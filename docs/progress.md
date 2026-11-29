@@ -2515,6 +2515,38 @@ step 3b before the stop:
 - Changes: `toyclim radiation` offline only. No model code path changed.
 
 
+## 2026-11-29 — Code review of branch `p4-clouds`: two fixes, one finding rejected against CAM (branch `p4-clouds`)
+
+A `/code-review` of the branch (it read the last five commits' Rust closely and sampled
+the surface-flux and boundary-layer code) reported three items:
+
+1. **`lts_stratus` caps the stratus with the wrong level (rejected).** The claim: the cap
+   max(RH_k, RH_{k+1}) should use the pair (k−1, k). Checked against ESCOMP/CAM tag
+   `cam_cesm2_2_rel`, `src/physics/cam/cloud_fraction.F90`, `cldfrc` (fetched 2026-11-29):
+   CAM searches the pairs (k−1, k) with `pmid(k) >= premib`, puts the stratus in k and caps
+   it with `max(rh(k), rh(kp1))`, `kp1 = min(k+1, pver)`, "limit the stratus cloud by rh in
+   both layers below the inversion". `low.rs` does the same, including the 750 hPa test on
+   level k and the clamp at the lowest level. No change to the physics; a one-line comment
+   quoting CAM added at the cap.
+2. **`rust-version` (fixed).** The workspace declared 1.80, but the code uses
+   `usize::is_multiple_of` (1.87), `Option::is_none_or` and `iter::repeat_n` (1.82) in
+   about 15 places (also older files: `grid.rs`, `fft.rs`, `gauss.rs`, `npy.rs`). Raised
+   to `rust-version = "1.87"`. Only 1.96 and 1.99 are installed, so 1.87 is the floor
+   these calls need, not a tested build.
+3. **`[convection] budget_sigma` parsing (fixed).** It accepted only TOML floats and had no
+   range check. It now goes through `num()` (integers accepted) and must lie in [0, 1):
+   the probe layer is σ_k ≥ `budget_sigma`, 0 is the whole column and 1 would hold no full
+   level. All existing cases use 0.87.
+
+### Checks
+
+- `cargo fmt --check`, `cargo clippy -- -D warnings`: OK; `cargo test`: 142 passed,
+  7 ignored, 0 failed
+- `scripts/regress --against bd61061` (P0 list, 1 and 8 threads): PASS, all six cases
+  byte-identical, ≈ 11 min (`out/p4/codereview/regress_against_bd61061.log`)
+- No model result changed; the Q13 runs stand.
+
+
 ## Open questions for the owner
 
 Latest ruling each; history in [open-questions.md](progress/open-questions.md), closed ones in

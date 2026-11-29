@@ -180,6 +180,7 @@ impl DiagnosticClouds {
         }
         let (k, _) = best?;
         let rh = |k: usize| q[k] / self.cond.qsat(ctx.planet, t[k], ctx.p[k]);
+        // CAM cldfrc caps with "both layers below the inversion" (k and k+1), not the pair
         let cap = rh(k).max(rh((k + 1).min(l - 1)));
         Some((k, strat.min(cap).max(0.0), lts))
     }

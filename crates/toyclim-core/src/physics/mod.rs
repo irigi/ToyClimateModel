@@ -645,10 +645,17 @@ pub fn build_world(
     let mut conv_params = conv.params.clone();
     let probe_sigma = match conv_params.remove("budget_sigma") {
         None => None,
-        Some(v) => Some(
-            v.as_float()
-                .ok_or("[convection] budget_sigma must be a number")?,
-        ),
+        Some(v) => {
+            let t = toml::Table::from_iter([("budget_sigma".to_string(), v)]);
+            let s = num(&t, "budget_sigma", 0.0).map_err(|e| format!("[convection] {e}"))?;
+            // the layer is σ_k ≥ budget_sigma; every full level has σ_k < 1
+            if !(0.0..1.0).contains(&s) {
+                return Err(format!(
+                    "[convection] budget_sigma must be in [0, 1), got {s}"
+                ));
+            }
+            Some(s)
+        }
     };
     let conv = SchemeConfig::new(&conv.scheme, conv_params);
     let probe = |stage| -> Result<Box<dyn ColumnScheme>, String> {
