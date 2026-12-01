@@ -1,6 +1,6 @@
 //! `[clouds] scheme = "diagnostic"`: knobs and their validation (docs/tuning.md).
 
-use super::{ConvectiveCloud, DiagnosticClouds, LowCloud, LowRh};
+use super::{ConvectiveCloud, DeepDeck, DiagnosticClouds, LowCloud, LowRh, LtsLevel};
 use crate::physics::condensation::Condensable;
 use crate::physics::radiation::cloud_optics::CloudOpticsParams;
 use crate::physics::{boolean, check_keys, num, RadiationEnv};
@@ -42,6 +42,8 @@ pub const CLOUD_KEYS: &[&str] = &[
     "lts_intercept",
     "low_thickness",
     "low_thickness_pressure",
+    "low_thickness_deep",
+    "lts_level",
 ];
 
 /// Knobs that `low_cloud = "slingo"` and `"slingo_lts"` read.
@@ -56,7 +58,7 @@ const GATED_LOW_KEYS: &[&str] = &[
 /// Knobs that only `low_cloud = "slingo"` reads.
 const SLINGO_LOW_KEYS: &[&str] = &["inv_slope", "inv_offset"];
 /// Knobs that only `low_cloud = "slingo_lts"` reads.
-const LTS_LOW_KEYS: &[&str] = &["lts_slope", "lts_intercept"];
+const LTS_LOW_KEYS: &[&str] = &["lts_slope", "lts_intercept", "lts_level"];
 
 /// A string option of `[clouds]` from `choices` (name, value); the first is the default.
 fn choice<T: Copy>(p: &toml::Table, key: &str, choices: &[(&str, T)]) -> Result<T, String> {
@@ -137,6 +139,16 @@ pub(crate) fn diagnostic_clouds(
         lts_intercept: num(p, "lts_intercept", d.lts_intercept)?,
         low_thickness: num(p, "low_thickness", d.low_thickness)?,
         low_thickness_pressure: num(p, "low_thickness_pressure", d.low_thickness_pressure)?,
+        lts_level: choice(
+            p,
+            "lts_level",
+            &[("700hpa", LtsLevel::P700), ("sigma07", LtsLevel::Sigma07)],
+        )?,
+        low_thickness_deep: choice(
+            p,
+            "low_thickness_deep",
+            &[("exempt", DeepDeck::Exempt), ("cap", DeepDeck::Cap)],
+        )?,
         ..d
     };
     for (keys, ok, need) in [
@@ -186,8 +198,10 @@ pub(crate) fn diagnostic_clouds(
     if c.low_thickness > 0.0 && c.convective == ConvectiveCloud::Anvil {
         return Err("[clouds] low_thickness is not implemented for convective = \"anvil\"".into());
     }
-    if p.contains_key("low_thickness_pressure") && c.low_thickness <= 0.0 {
-        return Err("[clouds] low_thickness_pressure needs low_thickness > 0".into());
+    for k in ["low_thickness_pressure", "low_thickness_deep"] {
+        if p.contains_key(k) && c.low_thickness <= 0.0 {
+            return Err(format!("[clouds] {k} needs low_thickness > 0"));
+        }
     }
     if c.inv_offset.is_nan() {
         return Err("[clouds] inv_offset must be a number".into());

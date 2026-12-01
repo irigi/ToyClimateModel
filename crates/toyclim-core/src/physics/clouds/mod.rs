@@ -118,10 +118,33 @@ pub struct DiagnosticClouds {
     /// as coded in CAM).
     pub lts_slope: f64,
     pub lts_intercept: f64,
+    /// "slingo_lts": where θ of the upper level is taken (see [`LtsLevel`]).
+    pub lts_level: LtsLevel,
     /// Physical thickness H \[m\] of low stratiform cloud (0 = off) and the pressure \[Pa\]
     /// below which (p > bound) a layer counts as low; see [`Self::cap_low_water`].
     pub low_thickness: f64,
     pub low_thickness_pressure: f64,
+    /// Whether a low deck whose top layer has stratiform cloud directly above it (p ≤
+    /// `low_thickness_pressure`) is exempt from the thickness cap (see [`DeepDeck`]).
+    pub low_thickness_deep: DeepDeck,
+}
+
+/// Upper level of the stability of `low_cloud = "slingo_lts"`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum LtsLevel {
+    /// θ at 700 hPa, T interpolated linearly in ln p (Klein & Hartmann 1993, eq. 1).
+    P700,
+    /// θ of the level with σ nearest 0.7 (the P4 form, CAM's "level nearest 700 hPa").
+    Sigma07,
+}
+
+/// Treatment of a low stratiform deck that continues above `low_thickness_pressure`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum DeepDeck {
+    /// Exempt: deep stratiform (frontal) cloud is not a boundary-layer deck (P5 first item 3).
+    Exempt,
+    /// Capped like any other deck (the P4 form of 2026-12-01).
+    Cap,
 }
 
 /// Low-cloud treatment of [`DiagnosticClouds`].
@@ -188,8 +211,10 @@ impl DiagnosticClouds {
             inv_offset: 0.667,
             lts_slope: 0.057,
             lts_intercept: -0.5573,
+            lts_level: LtsLevel::P700,
             low_thickness: 0.0,
             low_thickness_pressure: 68000.0,
+            low_thickness_deep: DeepDeck::Exempt,
         }
     }
 
@@ -256,6 +281,11 @@ impl DiagnosticClouds {
     /// w_k ← w_k (1 − (1 − f) c_s (1 − c_v) / c). Mid and high cloud, the convective cloud
     /// and the cover are unchanged.
     ///
+    /// With `low_thickness_deep = "exempt"` (the default since 2026-12-01, P5 first item 3) a
+    /// deck whose top layer has a layer with stratiform cloud directly above it, at
+    /// p ≤ `low_thickness_pressure`, is not capped: it is the lower part of a deep
+    /// (frontal) stratiform cloud, not a boundary-layer deck. `"cap"` is the P4 form.
+    ///
     /// On entry `m` holds the fraction in block 0, the in-cloud water w_k in block 1 and the
     /// stratiform share of low layers (0 elsewhere) in block 2; on exit the usual
     /// `[fraction | liquid | ice]` memory. Returns Σ c_k w_k (the grid-mean path).
@@ -274,7 +304,12 @@ impl DiagnosticClouds {
                 k1 += 1;
                 depth += dz(k1);
             }
-            let f = (self.low_thickness / depth).min(1.0);
+            let deep = k > 0 && m[2 * l + k - 1] < 0.0;
+            let f = if deep && self.low_thickness_deep == DeepDeck::Exempt {
+                1.0
+            } else {
+                (self.low_thickness / depth).min(1.0)
+            };
             for j in k..=k1 {
                 m[l + j] *= 1.0 - (1.0 - f) * m[2 * l + j];
             }
@@ -385,6 +420,8 @@ impl ColumnScheme for DiagnosticClouds {
                 m[l + k] = w;
                 if ctx.p[k] > self.low_thickness_pressure {
                     m[2 * l + k] = cs * (1.0 - cv) / c;
+                } else if cs > 0.0 {
+                    m[2 * l + k] = -1.0; // marks stratiform cloud above the low bound
                 }
                 continue;
             }
@@ -409,5 +446,7 @@ impl ColumnScheme for DiagnosticClouds {
 mod tests;
 #[cfg(test)]
 mod tests_lts;
+#[cfg(test)]
+mod tests_p5;
 #[cfg(test)]
 mod tests_thick;

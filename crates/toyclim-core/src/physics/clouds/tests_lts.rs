@@ -8,9 +8,12 @@ use crate::surface::{Tile, TileKind};
 const K_TOP: usize = 21;
 const K_BASE: usize = 22;
 
+/// The P4 (CAM) form, θ of the level with σ nearest 0.7; the 700 hPa form is tested in
+/// `tests_p5.rs`.
 fn lts_scheme() -> DiagnosticClouds {
     DiagnosticClouds {
         low_cloud: LowCloud::SlingoLts,
+        lts_level: LtsLevel::Sigma07,
         ..DiagnosticClouds::new(Condensable::water())
     }
 }
