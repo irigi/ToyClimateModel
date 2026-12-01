@@ -40,6 +40,8 @@ pub const CLOUD_KEYS: &[&str] = &[
     "inv_offset",
     "lts_slope",
     "lts_intercept",
+    "low_thickness",
+    "low_thickness_pressure",
 ];
 
 /// Knobs that `low_cloud = "slingo"` and `"slingo_lts"` read.
@@ -133,6 +135,8 @@ pub(crate) fn diagnostic_clouds(
         inv_offset: num(p, "inv_offset", d.inv_offset)?,
         lts_slope: num(p, "lts_slope", d.lts_slope)?,
         lts_intercept: num(p, "lts_intercept", d.lts_intercept)?,
+        low_thickness: num(p, "low_thickness", d.low_thickness)?,
+        low_thickness_pressure: num(p, "low_thickness_pressure", d.low_thickness_pressure)?,
         ..d
     };
     for (keys, ok, need) in [
@@ -172,6 +176,18 @@ pub(crate) fn diagnostic_clouds(
         if v.is_nan() || v <= 0.0 {
             return Err(format!("[clouds] {k} must be > 0"));
         }
+    }
+    if c.low_thickness.is_nan() || c.low_thickness < 0.0 {
+        return Err("[clouds] low_thickness must be ≥ 0 (m; 0 = off)".into());
+    }
+    if c.low_thickness_pressure.is_nan() || c.low_thickness_pressure <= 0.0 {
+        return Err("[clouds] low_thickness_pressure must be > 0".into());
+    }
+    if c.low_thickness > 0.0 && c.convective == ConvectiveCloud::Anvil {
+        return Err("[clouds] low_thickness is not implemented for convective = \"anvil\"".into());
+    }
+    if p.contains_key("low_thickness_pressure") && c.low_thickness <= 0.0 {
+        return Err("[clouds] low_thickness_pressure needs low_thickness > 0".into());
     }
     if c.inv_offset.is_nan() {
         return Err("[clouds] inv_offset must be a number".into());

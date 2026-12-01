@@ -29,6 +29,9 @@
 //! - In-cloud water mixing ratio r = min(β q_sat(T, p), r_max), split into ice and liquid
 //!   with f_ice(T) of the condensable; path r Δp / g.
 //! - No clouds above σ_min.
+//! - Optional physical thickness of low stratiform cloud (`low_thickness` = H \[m\], 0 = off,
+//!   the default): see [`DiagnosticClouds::cap_low_water`]. With it the water path of a low
+//!   stratiform deck no longer depends on how its layers are split.
 //!
 //! Convective cloud geometry, `convective` = "column" (default, the P4 scheme) or "anvil":
 //! see [`anvil`]. Low cloud, `low_cloud` = "rh" (default, the P4 scheme), "slingo" or "slingo_lts": see
@@ -115,6 +118,10 @@ pub struct DiagnosticClouds {
     /// as coded in CAM).
     pub lts_slope: f64,
     pub lts_intercept: f64,
+    /// Physical thickness H \[m\] of low stratiform cloud (0 = off) and the pressure \[Pa\]
+    /// below which (p > bound) a layer counts as low; see [`Self::cap_low_water`].
+    pub low_thickness: f64,
+    pub low_thickness_pressure: f64,
 }
 
 /// Low-cloud treatment of [`DiagnosticClouds`].
@@ -181,6 +188,8 @@ impl DiagnosticClouds {
             inv_offset: 0.667,
             lts_slope: 0.057,
             lts_intercept: -0.5573,
+            low_thickness: 0.0,
+            low_thickness_pressure: 68000.0,
         }
     }
 
@@ -217,6 +226,73 @@ impl DiagnosticClouds {
             return 0.0;
         }
         (self.conv_coef * (1.0 + p * 86400.0).ln()).min(self.conv_max)
+    }
+
+    /// Physical thickness of low stratiform cloud (P4 question 13, owner decision after the v4
+    /// analysis, 2026-11-29; off unless `low_thickness` > 0).
+    ///
+    /// The defect it removes: the in-cloud water path of a layer is r Δp / g, so a stratus
+    /// that fills one model layer carries water in proportion to the layer's thickness (at L26
+    /// the 744–831 hPa layer is about 0.9 km deep; splitting it in two halves the water of a
+    /// stratus that fills one half; `docs/progress.md`, 2026-11-27).
+    ///
+    /// Source of H: Wood, R., 2012: Stratocumulus clouds. Mon. Wea. Rev. 140, 2373–2423,
+    /// p. 2378 (read from the author's copy of the published PDF): field studies (his
+    /// Fig. 5b) show "the majority of cases showing thicknesses from 200–500 m, a median
+    /// value of 320 m, and a tendency for thicker clouds (median 420 m) in mid- and high
+    /// latitudes"; satellite adiabatic estimates "200–300 m over most of the cold subtropical
+    /// eastern oceans to 400 m or more over the midlatitude oceans and continents"; "200 < h
+    /// < 400 m almost everywhere". Default when on: the median, 320 m (one value at all
+    /// latitudes, P-4).
+    ///
+    /// Rule: a deck is a maximal run of adjacent layers with p_k > `low_thickness_pressure`
+    /// (680 hPa, the low-cloud class of ISCCP and CALIPSO-GOCCP used for the P4 comparisons)
+    /// and a stratiform fraction c_s > 0 (the RH cloud after freeze-dry, or the Slingo /
+    /// stability stratus where it is larger). Its depth D = Σ Δz_k with
+    /// Δz_k = (R T_k / g) ln(p_{k+1/2} / p_{k−1/2}) (dry, hydrostatic). The deck keeps the
+    /// fraction f = min(1, H / D) of its water: a deck H thick carries the water of r over H,
+    /// whatever the layers. In a layer that also holds convective cloud c_v, only the
+    /// stratiform share of the cover, c_s (1 − c_v) / c, is thinned:
+    /// w_k ← w_k (1 − (1 − f) c_s (1 − c_v) / c). Mid and high cloud, the convective cloud
+    /// and the cover are unchanged.
+    ///
+    /// On entry `m` holds the fraction in block 0, the in-cloud water w_k in block 1 and the
+    /// stratiform share of low layers (0 elsewhere) in block 2; on exit the usual
+    /// `[fraction | liquid | ice]` memory. Returns Σ c_k w_k (the grid-mean path).
+    fn cap_low_water(&self, ctx: &ColumnCtx, t: &[f64], m: &mut [f64]) -> f64 {
+        let l = t.len();
+        let r_g = ctx.planet.gas_constant / ctx.planet.gravity;
+        let dz = |k: usize| r_g * t[k] * (ctx.p_half[k + 1] / ctx.p_half[k]).ln();
+        let mut k = 0;
+        while k < l {
+            if m[2 * l + k] <= 0.0 {
+                k += 1;
+                continue;
+            }
+            let (mut k1, mut depth) = (k, dz(k));
+            while k1 + 1 < l && m[2 * l + k1 + 1] > 0.0 {
+                k1 += 1;
+                depth += dz(k1);
+            }
+            let f = (self.low_thickness / depth).min(1.0);
+            for j in k..=k1 {
+                m[l + j] *= 1.0 - (1.0 - f) * m[2 * l + j];
+            }
+            k = k1 + 1;
+        }
+        let mut path = 0.0;
+        for k in 0..l {
+            let (c, w) = (m[k], m[l + k]);
+            if c <= 0.0 {
+                m[2 * l + k] = 0.0;
+                continue;
+            }
+            let fi = self.cond.ice_fraction(t[k]);
+            m[l + k] = (1.0 - fi) * w;
+            m[2 * l + k] = fi * w;
+            path += c * w;
+        }
+        path
     }
 
     /// Fourth-block fraction of a layer at `sigma` with stratiform fraction `cs`, convective
@@ -280,6 +356,7 @@ impl ColumnScheme for DiagnosticClouds {
         let cc = self.convective(st.conv_precip);
         let inv = self.column_inversion(ctx, st, q, &sfc.tiles);
         let (mut path, mut conv_path) = (0.0, 0.0);
+        let thick = self.low_thickness > 0.0;
         for k in 0..l {
             if ctx.sigma[k] < self.sigma_min {
                 continue;
@@ -302,11 +379,22 @@ impl ColumnScheme for DiagnosticClouds {
                     conv_path += w;
                 }
             }
-            let fi = self.cond.ice_fraction(st.t[k]);
             m[k] = c;
+            if thick {
+                // provisional: water and the stratiform share, split by `cap_low_water`
+                m[l + k] = w;
+                if ctx.p[k] > self.low_thickness_pressure {
+                    m[2 * l + k] = cs * (1.0 - cv) / c;
+                }
+                continue;
+            }
+            let fi = self.cond.ice_fraction(st.t[k]);
             m[l + k] = (1.0 - fi) * w;
             m[2 * l + k] = fi * w;
             path += c * w;
+        }
+        if thick {
+            path = self.cap_low_water(ctx, &st.t, m);
         }
         diag[0] += path;
         if self.cre_split && conv_path > 0.0 {
@@ -321,3 +409,5 @@ impl ColumnScheme for DiagnosticClouds {
 mod tests;
 #[cfg(test)]
 mod tests_lts;
+#[cfg(test)]
+mod tests_thick;
