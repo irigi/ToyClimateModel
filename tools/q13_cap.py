@@ -292,6 +292,180 @@ def cmd_size(a):
     return out
 
 
+# ---------------------------------------------------------------- offline knob screen (step 3)
+# (label, rh_crit_surface, rh_crit_upper, rh_crit_exponent, water_ratio, water_max); the run's
+# own knobs (r3) first. Logged ranges (docs/tuning.md): RH_c 0.75–0.95, exponent 1–8,
+# water_ratio 0.005–0.05, water_max 1e-4–1e-3.
+KNOBSETS = [
+    ("r3", 0.95, 0.80, 4.0, 0.03, 1.5e-4),
+    ("beta.04", 0.95, 0.80, 4.0, 0.04, 1.5e-4),
+    ("beta.05", 0.95, 0.80, 4.0, 0.05, 1.5e-4),
+    ("rmax2e-4", 0.95, 0.80, 4.0, 0.03, 2.0e-4),
+    ("rmax3e-4", 0.95, 0.80, 4.0, 0.03, 3.0e-4),
+    ("u.75", 0.95, 0.75, 4.0, 0.03, 1.5e-4),
+    ("s.85", 0.85, 0.80, 4.0, 0.03, 1.5e-4),
+    ("s.75", 0.75, 0.80, 4.0, 0.03, 1.5e-4),
+    ("n8", 0.95, 0.80, 8.0, 0.03, 1.5e-4),
+    ("s.85+beta.05", 0.85, 0.80, 4.0, 0.05, 1.5e-4),
+    ("u.75+beta.05", 0.95, 0.75, 4.0, 0.05, 1.5e-4),
+    ("rmax2e-4+beta.05", 0.95, 0.80, 4.0, 0.05, 2.0e-4),
+]
+COVER_BANDS = [("20°S–20°N", -20, 20), ("32–57°N", 32, 57), ("45–60°S", -60, -45),
+               ("60–77°N", 60, 77), ("global", -90, 90)]
+
+
+def mr_total(c):
+    """Maximum-random total cover of one column (top first)."""
+    clear, prev = 1.0, 0.0
+    for x in c:
+        clear = clear * (1 - max(x, prev)) / (1 - prev) if prev < 1 else 0.0
+        prev = x
+    return 1 - clear
+
+
+def do_screen(args):
+    path, step, lon_stride, h = args
+    run = Run(path)
+    sh = sigma_half(run)
+
+    def ld(n):
+        return np.load(run.path / "fields" / f"{n}_{step:06d}.npy").astype(float).reshape(
+            -1, run.nlat, run.nlon)
+
+    cl, cls, T, q, rh, om = (ld(n) for n in ("cl", "cl_split", "t", "q", "rh", "omega"))
+    ps, ts, land, sic = (ld(n)[0] for n in ("ps", "ts", "land", "sic"))
+    s0, mu = insolation(step * run.dt, run.lat)
+    lons = np.arange(0, run.nlon, lon_stride)
+    nk = len(KNOBSETS)
+    nv = nk + 1  # + clear
+    rad = np.zeros((run.nlat, nv, 2))
+    cov = np.zeros((run.nlat, nk))
+    lwp = np.zeros((run.nlat, nk))
+    cnt = np.zeros(run.nlat)
+    cols, idx = [], []
+    for i in range(run.nlat):
+        for j in lons:
+            p_half = sh * ps[i, j]
+            dp = np.diff(p_half)
+            p = run.sigma * ps[i, j]
+            r_ = rh[:, i, j]
+            qs = q[:, i, j] / np.maximum(r_, 1e-9)
+            c_run = cl[:, i, j]
+            cs_run = np.minimum(cls[:, i, j], c_run)
+            cv = np.clip(np.where(cs_run < 1, 1 - (1 - c_run) / np.maximum(1 - cs_run, 1e-12), 0.0),
+                         0, 1)
+            col1 = lambda x: x[:, None]  # noqa: E731
+            rh_run = rh_cloud(col1(r_), col1(q[:, i, j]), col1(om[:, i, j]), col1(p),
+                              col1(run.sigma), 0.95, 0.80, 4.0, 0.8)[:, 0]
+            extra = np.clip(cs_run - rh_run, 0, 1)  # the run's stratus where it beat the RH cloud
+            fi = np.clip((273.15 - T[:, i, j]) / 20.0, 0, 1)
+            dz = RD * T[:, i, j] / G * np.log(p_half[1:] / np.maximum(p_half[:-1], 1e-6))
+            fl = land[i, j]
+            snow = np.clip((273.0 - ts[i, j]) / 10.0, 0, 1)
+            a_land = [0.15 * (1 - snow) + 0.96 * snow, 0.30 * (1 - snow) + 0.68 * snow]
+            a_ocn = [0.06 * (1 - sic[i, j]) + 0.73 * sic[i, j], 0.06 * (1 - sic[i, j]) + 0.33 * sic[i, j]]
+            alb = [a_ocn[b] * (1 - fl) + a_land[b] * fl for b in range(2)]
+            base = {"p_half": list(p_half), "t": list(T[:, i, j]), "q": list(q[:, i, j]),
+                    "ts": float(ts[i, j]), "albedo": alb, "s0": float(s0[i]),
+                    "mu0": float(mu[i]), "t_eff": 5772.0, "co2_ppm": 400.0, "mu_min": 0.05}
+            cols.append(dict(base))
+            idx.append((i, nk))
+            for ik, (_, s, u, n, beta, rmax) in enumerate(KNOBSETS):
+                c_rh = rh_cloud(col1(r_), col1(q[:, i, j]), col1(om[:, i, j]), col1(p),
+                                col1(run.sigma), s, u, n, 0.8)[:, 0]
+                cs = np.maximum(c_rh, extra)
+                c = 1 - (1 - cs) * (1 - cv)
+                w = np.where(c > 0, np.minimum(beta * qs, rmax) * dp / G, 0.0)
+                if h > 0:
+                    w = w * factors(c, cs, cv, dz, p, None, False, h, "ii")
+                col = dict(base)
+                col["cloud"] = list(c) + list((1 - fi) * w) + list(fi * w)
+                cols.append(col)
+                idx.append((i, ik))
+                cov[i, ik] += mr_total(c)
+                lwp[i, ik] += float(np.sum(c * (1 - fi) * w))
+            cnt[i] += 1
+    res = radiate(cols)
+    for (i, iv), (o, s) in zip(idx, res):
+        rad[i, iv, 0] += o
+        rad[i, iv, 1] += s
+    return rad, cov, lwp, cnt
+
+
+def cmd_screen(a):
+    """Offline screen of in-range knob sets on a run's own state (variants c–f of step 3):
+    the RH cloud recomputed with each set (the run's stratus and convective cloud kept, as in
+    `q13_v4.py screen`), water with its β and r_max, the thickness cap `--cap` m (form ii),
+    then the model's radiation offline. Changes are against the run's own knobs (first set)
+    evaluated the same way, and are added to the run's online climatology."""
+    run = Run(ROOT / a.run)
+    steps = [int(f.stem.split("_")[-1]) for t, f in run.snaps("cl") if t >= run.year]
+    jobs = [(str(run.path), s, a.lon_stride, a.cap) for s in steps]
+    tot = None
+    with Pool(a.workers) as pool:
+        for n, r in enumerate(pool.imap(do_screen, jobs)):
+            tot = list(r) if tot is None else [x + y for x, y in zip(tot, r)]
+            print(f"  snapshot {n + 1}/{len(jobs)}", file=sys.stderr)
+    rad, cov, lwp, cnt = tot
+    rad /= cnt[:, None, None]
+    cov /= cnt[:, None]
+    lwp /= cnt[:, None]
+    lat, w = run.lat, run.w
+    nk = len(KNOBSETS)
+
+    def clim(n):
+        return np.load(run.path / "climatology" / f"mean_{n}.npy").astype(float).reshape(
+            run.nlat, run.nlon)
+
+    def zon(x):
+        return x.mean(axis=1)
+
+    on = {"sw": zon(clim("asr") - clim("asr_cs")), "lw": zon(clim("olr_cs") - clim("olr")),
+          "clt": zon(clim("clt")), "asr": zon(clim("asr")), "olr": zon(clim("olr")),
+          "rsdt": zon(clim("rsdt"))}
+    sw = rad[:, nk, 1][:, None] - rad[:, :nk, 1]   # SW CRE per set (clear − cloudy SW up)
+    lw = rad[:, nk, 0][:, None] - rad[:, :nk, 0]
+    obs = wp.obs(ROOT / "reference/raw/cloud_cci")
+    ok = np.isfinite(obs["lwp"])
+    ceres = np.load(ROOT / "reference/derived" / f"t{run.meta['truncation']}" / "clt_ceres.npy"
+                    ).astype(float).mean(axis=0).mean(axis=-1)
+    out = {"run": a.run, "cap": a.cap, "sets": {}, "lat": list(lat), "ceres_clt": list(ceres)}
+    g = lambda z, lo, hi: band(lat, w, z, lo, hi)  # noqa: E731
+    print(f"\n### offline knob screen on {a.run} (cap {a.cap} m), year 2, {len(steps)} snapshots; "
+          "estimates = online + offline change from the r3 set\n")
+    print("| set | Δ global SW / LW / net | est. albedo | est. net TOA | est. SW / LW CRE | "
+          "est. 20°S–20°N net CRE | est. cover | " + " | ".join(
+              f"cover {b[0]} (CERES)" for b in COVER_BANDS[:-1]) + " | LWP 20°S–20°N / 15–35°N / "
+          "45–65°S / global |")
+    print("|---" * (8 + len(COVER_BANDS) - 1) + "|")
+    alb0 = 1 - g(on["asr"], -90, 90) / g(on["rsdt"], -90, 90)
+    ntoa0 = g(on["asr"], -90, 90) - g(on["olr"], -90, 90)
+    for ik, ks in enumerate(KNOBSETS):
+        dsw = sw[:, ik] - sw[:, 0]
+        dlw = lw[:, ik] - lw[:, 0]
+        dcov = cov[:, ik] - cov[:, 0]
+        e = {"knobs": ks[1:], "d_glob_sw": g(dsw, -90, 90), "d_glob_lw": g(dlw, -90, 90)}
+        e["albedo"] = alb0 - e["d_glob_sw"] / g(on["rsdt"], -90, 90)
+        e["net_toa"] = ntoa0 + e["d_glob_sw"] + e["d_glob_lw"]
+        e["sw_cre"] = g(on["sw"], -90, 90) + e["d_glob_sw"]
+        e["lw_cre"] = g(on["lw"], -90, 90) + e["d_glob_lw"]
+        e["trop_net"] = g(on["sw"] + on["lw"] + dsw + dlw, -20, 20)
+        e["zonal_cover"] = list(on["clt"] + dcov)
+        e["cover"] = {b: g(on["clt"] + dcov, lo, hi) for b, lo, hi in COVER_BANDS}
+        e["ceres"] = {b: g(ceres, lo, hi) for b, lo, hi in COVER_BANDS}
+        e["lwp"] = {b: g(lwp[:, ik], lo, hi) * 1e3 for b, lo, hi in LWP_BANDS}
+        out["sets"][ks[0]] = e
+        print(f"| {ks[0]} | {e['d_glob_sw']:+.1f} / {e['d_glob_lw']:+.1f} / "
+              f"{e['d_glob_sw'] + e['d_glob_lw']:+.1f} | {e['albedo']:.3f} | {e['net_toa']:+.1f} | "
+              f"{e['sw_cre']:.1f} / {e['lw_cre']:.1f} | {e['trop_net']:.1f} | "
+              f"{e['cover']['global']:.3f} | " + " | ".join(
+                  f"{e['cover'][b[0]]:.3f} ({e['ceres'][b[0]]:.3f})" for b in COVER_BANDS[:-1])
+              + " | " + " / ".join(f"{e['lwp'][b]:.1f}" for b in ("20S-20N", "15-35N", "45-65S",
+                                                                  "global")) + " |")
+    print("\nCloud_cci liquid: " + ", ".join(
+        f"{b} {wp.band_mean(obs['lat'][ok], obs['lwp'][ok], lo, hi) * 1e3:.1f}"
+        for b, lo, hi in LWP_BANDS))
+    return out
 
 
 def cmd_fig(a):
@@ -326,16 +500,17 @@ def cmd_fig(a):
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("cmd", choices=["size", "fig"])
+    ap.add_argument("cmd", choices=["size", "fig", "screen"])
     ap.add_argument("run")
     ap.add_argument("--lon-stride", type=int, default=2)
     ap.add_argument("--workers", type=int, default=12)
+    ap.add_argument("--cap", type=float, default=320.0)
     ap.add_argument("--json")
     a = ap.parse_args()
     if a.cmd == "fig":
         cmd_fig(a)
         return
-    out = cmd_size(a)
+    out = cmd_screen(a) if a.cmd == "screen" else cmd_size(a)
     if a.json:
         pathlib.Path(a.json).write_text(json.dumps(out, indent=1))
 

@@ -28,7 +28,7 @@ Format per SPEC.md §10 item 10. Newest entry at the bottom.
 | P1 Surface exchange, boundary layer, sequential physics, SCM (detail) | 2026-11-16: criteria 1–4, 6, 7 met; APE gate fails only the 35–60° westerlies row at T21, T42 and T63 (open question 6; owner: P2 proceeds, retest after P3/P4); §9.8 tracer-fixer trigger fired (2.3%/day) and was resolved by grid-point semi-Lagrangian humidity transport (T42: 0.12%/day) |
 | P2 Land, snow, sea ice, precipitation phase | 2026-11-18 (PR #6): acceptance 1–5 and 7 met (5 after the owner restated G and the sea-ice rule, question 8: G 1.71, perennial ice ≤ 271.37 K); 6 (bistability) open, retest after P4 (question 7); defect 1 diagnosed |
 | P3 Radiation (multi-band two-stream, semi-gray) | 2026-11-18 (PR #7): acceptance 1, 2, 3, 5 met (1 and 2 as restated by the owner against RRTMG, question 9); 4: numerically stable, closure and G met, but drifts to a snowball, retest in P4 with clouds (question 10). Earth T21: subtropical jets form, 14 of 19 P5 rows would pass |
-| P4 Clouds, Earth-like energy balance | 2026-11-22 (PR #8, draft): gate with frozen knobs: 1, 2 and 5 met; 3: shape met, cover 0.497; 4: 2×CO₂ +11.1 K. Question 11 settled: CO₂ band refits failed the adoption conditions, the semi-gray CO₂ forcing error (+8 %/+29 %) and excess stratospheric cooling are an accepted limitation. Question 13: shallow convection off by default (regress identical); running-mean cloud (a) failed offline; both Frierson shallow treatments reproduce the paper in its slab setup but collapse the APE Hadley cell (−70 %) with prescribed SST. Question 13 (b), 2026-11-22/23: Slingo (1987) anvil option implemented (off by default); T21 Earth tropical net CRE −41 at best against CERES −14.6; slab pair with it ΔT 9.6 K but tropical SW cloud feedback larger (+1.08 against +0.81); review round 2026-11-23: Earth tropical excess = boundary-layer stratiform cloud (−27.7 of 27.9 W m⁻²); fixed-SST factorial reproduces 86 % of the slab loss (SST 79 %, CO₂ 16–21 %); owner chose Slingo (1987) low cloud (2026-11-23): implemented, off by default; separating run: the slab SST pattern carries 85 % of the SST-driven loss; **stopped at owner step 3**: L26 does not resolve the trade inversion that Slingo's eq. (8) needs (question 13). Heat-transport pair: 400 ppm 306.5 K ice-free, not equilibrated (trend −0.037 K/yr); 800 ppm failed the humidity envelope at 311 K; no warming estimate. Question 6 closed as a limitation; 7 to be rerun before P6. 2026-11-23/24: owner chose (vi)/(A), "slingo_lts" implemented (off by default); **stopped at step 4**: best tropical net CRE with criteria 1–2 and cover ≥ 0.5 is −39.8 to −42.2 against CERES −14.6 (question 13); 2026-11-24, step 4b: r6 (`water_max` 1e-4, `rh_crit_upper` 0.75, case files only): T42 gate 1, 2, 5 and cover 0.567 met, **shape row fails** (no northern storm-track maximum); 400 ppm slab **297.1 K** (ice-free), 2×CO₂ +3.53 K (800 ppm not equilibrated); **stopped at step 7** (question 13). Q7 rerun: cold start stays ice-covered, both branches hold; Q7 closed by the owner (2026-11-24). Screen after step 7 (2026-11-25): r1, r3, r5 all fail (r3 passes T42 but its 400 ppm slab melts to 295.6 K; at fixed SST the new low cloud adds +14.8 W m⁻² net CRE, mostly tropical SW); **stopped at step D** (question 13). Owner (2026-11-25): r3 candidate, the 283–293 K closing condition withdrawn (row 4 open, revisit with P6); r3 gate: T42 1, 2, 5 and cover 0.545 met, **shape row fails** (northern maximum on the 68.4° edge row by 0.005); slab 400 ppm 295.62 K, 2×CO₂ +2.96 K (both equilibrated); regress no regression; **stopped at step 1** (question 13). Owner (2026-11-25 evening): EIS law (Wood & Bretherton 2006) in P4, step A first; 2026-11-26: (a) the cover deficit is mid-latitude (−0.14 to −0.17 at 32–57°N, −0.24 to −0.30 over the Southern Ocean), the northern cap is below CERES too; **(b) fails**: EIS raises 68–80°N (+0.013) more than 45–65°N (+0.006); **stopped at step A** (question 13). Owner (2026-11-26): diagnosis. GOCCP: the deficit is low cloud; freeze-dry corrected to CAM (RH cloud only, p ≥ 750 hPa); T21 toggles (freeze-dry, gate, RH_c) bring 32–57°N at best to −0.123 against CERES (target within 0.08): **stopped at step 3** (question 13) Owner (2026-11-26 afternoon): **plan change, the P5 convection item is done inside P4; P5 starts after P4 closes with the final convection and clouds**. Boundary-layer humidity diagnosis: near-surface ocean RH 0.05–0.15 below ICOADS (winter 40–60° 0.67–0.70 against 0.80–0.82), winter evaporation +33/+62 %, global P 2.92 (T21) / 3.20 (T42) against GPCP 2.69; RH pinned at `rh_ref` through frequent mid-latitude convection and the mixing; only `rh_ref` 0.8 moves RH and cloud (32–57°N −0.091, but criterion 2 fails); **stopped for the owner** (question 13) Owner (2026-11-26 evening): screen, trigger T (SPEEDY) built and off; s1–s6 at T21, **no variant meets the bar** (winter RH met only by s6 with `ri_crit` 0.25, 0.782 / 0.797, but P correlation 0.627 against ≥ 0.694); **stopped at step 4** (question 13) Owner (2026-11-26 late evening): resolution / mixing-depth diagnosis; near-surface RH set by `ri_crit`, not by L30/L32; low cloud moved by neither (scheme thresholds); L32 tropical net CRE −26.8; **stopped and reported** (question 13) Owner (2026-11-27): why v4 works, threshold check, T42 L32; **stopped early**: the v4 tropical CRE gain is arithmetic (93 % reproduced at L26 by halving the low-cloud water); with NCEP daily humidity the scheme makes less mid-latitude low cloud than with the model's (0.21 against 0.34, GOCCP 0.50) (question 13) |
+| P4 Clouds, Earth-like energy balance | 2026-11-22 (PR #8, draft): gate with frozen knobs: 1, 2 and 5 met; 3: shape met, cover 0.497; 4: 2×CO₂ +11.1 K. Question 11 settled: CO₂ band refits failed the adoption conditions, the semi-gray CO₂ forcing error (+8 %/+29 %) and excess stratospheric cooling are an accepted limitation. Question 13: shallow convection off by default (regress identical); running-mean cloud (a) failed offline; both Frierson shallow treatments reproduce the paper in its slab setup but collapse the APE Hadley cell (−70 %) with prescribed SST. Question 13 (b), 2026-11-22/23: Slingo (1987) anvil option implemented (off by default); T21 Earth tropical net CRE −41 at best against CERES −14.6; slab pair with it ΔT 9.6 K but tropical SW cloud feedback larger (+1.08 against +0.81); review round 2026-11-23: Earth tropical excess = boundary-layer stratiform cloud (−27.7 of 27.9 W m⁻²); fixed-SST factorial reproduces 86 % of the slab loss (SST 79 %, CO₂ 16–21 %); owner chose Slingo (1987) low cloud (2026-11-23): implemented, off by default; separating run: the slab SST pattern carries 85 % of the SST-driven loss; **stopped at owner step 3**: L26 does not resolve the trade inversion that Slingo's eq. (8) needs (question 13). Heat-transport pair: 400 ppm 306.5 K ice-free, not equilibrated (trend −0.037 K/yr); 800 ppm failed the humidity envelope at 311 K; no warming estimate. Question 6 closed as a limitation; 7 to be rerun before P6. 2026-11-23/24: owner chose (vi)/(A), "slingo_lts" implemented (off by default); **stopped at step 4**: best tropical net CRE with criteria 1–2 and cover ≥ 0.5 is −39.8 to −42.2 against CERES −14.6 (question 13); 2026-11-24, step 4b: r6 (`water_max` 1e-4, `rh_crit_upper` 0.75, case files only): T42 gate 1, 2, 5 and cover 0.567 met, **shape row fails** (no northern storm-track maximum); 400 ppm slab **297.1 K** (ice-free), 2×CO₂ +3.53 K (800 ppm not equilibrated); **stopped at step 7** (question 13). Q7 rerun: cold start stays ice-covered, both branches hold; Q7 closed by the owner (2026-11-24). Screen after step 7 (2026-11-25): r1, r3, r5 all fail (r3 passes T42 but its 400 ppm slab melts to 295.6 K; at fixed SST the new low cloud adds +14.8 W m⁻² net CRE, mostly tropical SW); **stopped at step D** (question 13). Owner (2026-11-25): r3 candidate, the 283–293 K closing condition withdrawn (row 4 open, revisit with P6); r3 gate: T42 1, 2, 5 and cover 0.545 met, **shape row fails** (northern maximum on the 68.4° edge row by 0.005); slab 400 ppm 295.62 K, 2×CO₂ +2.96 K (both equilibrated); regress no regression; **stopped at step 1** (question 13). Owner (2026-11-25 evening): EIS law (Wood & Bretherton 2006) in P4, step A first; 2026-11-26: (a) the cover deficit is mid-latitude (−0.14 to −0.17 at 32–57°N, −0.24 to −0.30 over the Southern Ocean), the northern cap is below CERES too; **(b) fails**: EIS raises 68–80°N (+0.013) more than 45–65°N (+0.006); **stopped at step A** (question 13). Owner (2026-11-26): diagnosis. GOCCP: the deficit is low cloud; freeze-dry corrected to CAM (RH cloud only, p ≥ 750 hPa); T21 toggles (freeze-dry, gate, RH_c) bring 32–57°N at best to −0.123 against CERES (target within 0.08): **stopped at step 3** (question 13) Owner (2026-11-26 afternoon): **plan change, the P5 convection item is done inside P4; P5 starts after P4 closes with the final convection and clouds**. Boundary-layer humidity diagnosis: near-surface ocean RH 0.05–0.15 below ICOADS (winter 40–60° 0.67–0.70 against 0.80–0.82), winter evaporation +33/+62 %, global P 2.92 (T21) / 3.20 (T42) against GPCP 2.69; RH pinned at `rh_ref` through frequent mid-latitude convection and the mixing; only `rh_ref` 0.8 moves RH and cloud (32–57°N −0.091, but criterion 2 fails); **stopped for the owner** (question 13) Owner (2026-11-26 evening): screen, trigger T (SPEEDY) built and off; s1–s6 at T21, **no variant meets the bar** (winter RH met only by s6 with `ri_crit` 0.25, 0.782 / 0.797, but P correlation 0.627 against ≥ 0.694); **stopped at step 4** (question 13) Owner (2026-11-26 late evening): resolution / mixing-depth diagnosis; near-surface RH set by `ri_crit`, not by L30/L32; low cloud moved by neither (scheme thresholds); L32 tropical net CRE −26.8; **stopped and reported** (question 13) Owner (2026-11-27): why v4 works, threshold check, T42 L32; **stopped early**: the v4 tropical CRE gain is arithmetic (93 % reproduced at L26 by halving the low-cloud water); with NCEP daily humidity the scheme makes less mid-latitude low cloud than with the model's (0.21 against 0.34, GOCCP 0.50) (question 13). Owner (2026-11-29): low stratiform cloud gets a physical thickness (Wood 2012, 320 m, `low_thickness`, off by default); 2026-12-01: T21 (a) tropical net CRE −26.4 (s1 −39.8), P corr 0.747, net TOA +12.4; **stopped at step 3**: the same at L32 gives −19.2, 7.2 W m⁻² from (a) (> 3); the remaining level dependence is cover (LTS level index, RH fraction per half-layer), not water (question 13) |
 | P5 Earth gate (prescribed ocean) | not started |
 | P6 Ocean (Ekman, reduced-gravity layer), coupled Earth | not started |
 | P7 Exoplanet gates | not started |
@@ -2547,6 +2547,164 @@ the surface-flux and boundary-layer code) reported three items:
 - No model result changed; the Q13 runs stand.
 
 
+## 2026-12-01 — Question 13, owner decision after the v4 analysis: low-cloud thickness; **stopped at step 3, run (b) differs from (a) by 7.2 W m⁻² in the tropics** (branch `p4-clouds`)
+
+Owner decision of 2026-11-29 (follows bd61061 / 5e079e5; recorded under question 13): route B
+closed (SPEC.md keeps L26); the level-dependent stratus water path is a defect, fixed by giving
+low stratiform cloud a physical thickness; option 3 not taken, convection stays at the defaults
+and the convection item closes with "no variant met the bar"; goal: close P4 under the ruling of
+2026-11-25. Steps 1–2 done, step 3 stopped by its stop rule after runs (a) and (b); variants
+c–f, steps 4–5 not run. Nothing adopted, no default changed.
+
+### Step 1 — sources and offline sizing
+
+**Fetched and read:** Wood, R. (2012), *Stratocumulus clouds*, Mon. Wea. Rev. 140, 2373–2423,
+the author's copy of the published PDF (atmos.washington.edu/~robwood/papers/reviews/
+MWR-D-11-00121.1.pdf), pp. 2378 and 2386–2387. Transcribed (p. 2378):
+- thickness from field studies (his Fig. 5b): "the majority of cases showing thicknesses from
+  200–500 m, a median value of 320 m, and a tendency for thicker clouds (median 420 m) in mid-
+  and high latitudes"; "200 < h < 400 m almost everywhere";
+- from MODIS LWP with an adiabatic assumption (Fig. 5a): "200–300 m over most of the cold
+  subtropical eastern oceans to 400 m or more over the midlatitude oceans and continents";
+- climatological LWP of stratocumulus regions 40–150 g m⁻² (grid mean; cloud-conditional
+  higher).
+Caps tested: 200 (low), 320 (central, the median), 500 m (high).
+
+**Not fetched:** MAC-LWP (Elsaesser et al. 2017): the GES DISC files
+(`/data/LWP/MACLWP_mean.1/`) redirect to an Earthdata login (HTTP 401). Cloud_cci AVHRR-PM v3 is
+kept with its stated biases (liquid −3.2 g m⁻² against A-Train; ice weak).
+
+**Offline sizing** (`tools/q13_cap.py size`, s1 = `out/p4/q13scr/s1_ref` year 2, 74 snapshots,
+every column; the model's own radiation offline, daily-mean insolation; changes from the offline
+uncapped case added to s1's online climatology; `out/p4/q13cap/size_s1.json`). Cap rule:
+Δz_k = (R T_k / g) ln(p_{k+1/2}/p_{k−1/2}); a deck keeps min(1, H/D) of its stratiform water;
+(i) the LTS stratus layer where the stratus sets the layer (64 % of the 20°S–20°N columns);
+(ii) every deck of adjacent layers with p > 680 hPa and stratiform fraction > 0.
+
+| variant | Δ 20°S–20°N SW / LW / net | est. 20°S–20°N net (CERES −14.6) | Δ global SW / LW | est. global SW / LW (CERES −45.2 / +25.8) |
+|---|---|---|---|---|
+| s1 (online) | — | −39.8 | — | −53.1 / 27.2 |
+| (i) 200 / 320 / 500 m | +8.3 / +6.1 / +3.6 net | −31.5 / −33.7 / −36.2 | SW +6.1 / +4.4 / +2.4 | −47.0 / −48.7 / −50.7 |
+| (ii) 200 m | +22.0 / −1.3 / **+20.7** | −19.1 | +14.0 / −0.8 | −39.1 / 26.4 |
+| **(ii) 320 m** | +17.1 / −0.8 / **+16.3** | −23.5 | +10.8 / −0.5 | −42.3 / 26.7 |
+| (ii) 500 m | +11.5 / −0.4 / **+11.0** | −28.8 | +7.2 / −0.3 | −45.9 / 26.9 |
+
+Liquid water path (g m⁻², × Cloud_cci): s1 10°S–10°N 99.8 (×4.7), 20°S–20°N 80.7 (×3.8), 15–35°N
+45.9 (×1.8), 15–35°S 42.9 (×1.4), 45–65°S 55.6 (×0.7), global 59.6 (×1.5); (i) 320 m ×4.4, 3.4,
+1.5, 1.2, 0.6, 1.4; (ii) 320 m ×3.5, 2.6, 1.2, 0.9, **0.3**, 1.0. Offline check: global liquid +
+ice 80.4 against the online `clwvi` 80.7.
+
+**Stated before any run: form (ii), 320 m.** (ii) is the form that removes the defect: the
+v4 gain (2026-11-27) was the whole stratiform low group, and in 36 % of the tropical columns the
+level-dependent cloud is the RH stratus, which (i) leaves alone. 320 m is the source's median,
+taken as the central published value, not chosen on the result. (ii) brings the global and
+subtropical liquid path to Cloud_cci and the tropics from ×3.8 to ×2.6. It costs the Southern
+Ocean (×0.65 → ×0.26), where the model's low cloud sits in multi-layer decks. The thickness is a
+fixed published value, not a knob; the source's 200–500 m is recorded in `docs/tuning.md`.
+Stop rule of step 1 not met (+16.3 ≥ 5).
+
+Figure `docs/figures/P4/q13_cap_size.png`. Left panel: s1 liquid path peaks at 115 g m⁻² at the
+equator against Cloud_cci's ~20; (ii) lowers the peak only to ~90, so most of the equatorial
+excess is not low stratiform cloud. At 50–65°S (ii) takes the model from ~55 to ~25 while
+Cloud_cci rises to 100–130. North of 40°N (ii) takes it from Cloud_cci's level (~55) to ~35.
+Right panel: the net CRE change of (ii) 320 m peaks at +19 W m⁻² at the equator and +12 near
+55°S; (i) stays below 8 everywhere.
+
+### Step 2 — implementation (off by default)
+
+- `[clouds] low_thickness` = H [m] (0 = off, default) and `low_thickness_pressure` (68 000 Pa,
+  the ISCCP / GOCCP low class). Doc comment `DiagnosticClouds::cap_low_water`
+  (`physics/clouds/mod.rs`) with the citation and the transcribed numbers. Only the stratiform
+  share c_s (1 − c_v) / c of a layer's cover is thinned; cover, convective, mid and high cloud
+  unchanged. Rejected with `convective = "anvil"` (not implemented there).
+- Column tests (`physics/clouds/tests_thick.rs`, 5): off is value-for-value the scheme without
+  the option, only low decks are thinned to H/D; convective water kept; the stability stratus is
+  thinned like any deck; config keys; **layer splitting** (L26 → L27, the 744–831 hPa layer
+  split; overcast, r at the cap): with 320 m, case (a) stratus in both halves: water ratio 1.0001,
+  SW CRE −119.97 against −119.89; case (b) stratus in the lower half only: water 1.023, SW
+  −121.03 against −119.89; without the cap case (b) water 0.50, SW −138.5 against −170.9.
+  Stated tolerances: water 3 %, SW 3 %, **LW 3 W m⁻²**. The LW CRE differs by 2.7 (a) / 0.8 (b)
+  W m⁻² with the cap and by 2.9 / 0.8 without it at identical water: the radiation treats each
+  layer as isothermal and an opaque deck emits from its top, which the split moves. The test
+  also requires that the cap adds nothing to that (capped within 0.5 W m⁻² of uncapped). **For the
+  owner:** the LW part is met only relative to the radiation's own layer resolution.
+- No T or q change (asserted in every test). `scripts/check`: OK (147 passed, 7 ignored).
+- `docs/tuning.md`: option row and change-log line. Commit 833d6e1.
+
+### Step 3 — T21 runs (a) and (b) (Earth AMIP 1 + 1 years, year 2; `cases/bench/p4_q13cap/`,
+`out/p4/q13cap/`, binary `out/p4/q13cap/toyclim_833d6e1`, 4 threads each, ≈ 48 min; both rc 0,
+max grid Courant 2.8 / 3.7, no instability)
+
+`tools/q13_cap_report.py` (new; `out/p4/q13cap/report_ab.txt`); s1 water paths from the offline
+reconstruction; v4 (L32, no cap) for comparison.
+
+| run | albedo | OLR | net TOA | SW / LW CRE | crit. 1–2 | cover | shape | band error | 20°S–20°N net CRE (CERES −14.6) | 32–57°N cover − CERES | closure |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| s1 | 0.303 | 233.8 | +3.24 | −53.1 / 27.2 | met | 0.550 | fails (N max 0.665 at 69°, not local) | 10.93 | −39.8 | −0.159 | 0.33 |
+| **a** | 0.277 | 233.7 | **+12.38** | −43.9 / 27.2 | **fails (net TOA)** | 0.557 | fails (N and S max at 69°) | 8.27 | **−26.4** | −0.151 | 0.32 |
+| **b** (L32) | 0.266 | 234.2 | +15.48 | −40.6 / 27.1 | fails | 0.543 | fails (N) | 6.81 | **−19.2** | −0.160 | 0.33 |
+| v4 (L32, no cap) | 0.280 | 233.9 | +11.01 | −45.5 / 27.6 | fails | 0.543 | fails (N) | 7.35 | −26.8 | −0.154 | 0.33 |
+
+Cover by band (CERES 90–65°S 0.654, 65–40°S 0.869, 40–20°S 0.635, 20°S–20°N 0.639, 20–40°N
+0.549, 40–65°N 0.704, 65–90°N 0.726): a 0.636, 0.578, 0.377, 0.619, 0.439, 0.567, 0.695; b 0.631,
+0.608, 0.379, 0.584, 0.406, 0.562, 0.699 (s1 0.634, 0.588, 0.376, 0.608, 0.416, 0.562, 0.686).
+
+| run | low 40–60°N DJF, ocean (GOCCP 0.497) | low 40–60°S JJA (0.584) | LWP 10°S–10°N / 20°S–20°N / 15–35°N / 15–35°S / 45–65°S / global (Cloud_cci 21.1 / 21.5 / 26.2 / 31.3 / 85.0 / 39.2) |
+|---|---|---|---|
+| s1 | 0.348 | 0.378 | 99.8 / 80.7 / 45.9 / 42.9 / 55.6 / 59.6 |
+| a | 0.348 | 0.381 | 76.0 / 59.0 / 32.9 / 31.1 / **21.7** / 39.7 (×3.6 / 2.7 / 1.3 / 1.0 / 0.3 / 1.0) |
+| b | 0.442 | 0.418 | 63.0 / 52.0 / 31.4 / 28.8 / 25.0 / 37.0 |
+| v4 | 0.437 | 0.434 | — (no `cldwp`) |
+
+| run | P global (GPCP 2.69) | P corr | Hadley N / S (NCEP 6.24 / 8.16) | RH 40–60°N DJF / S JJA (ICOADS 0.802 / 0.819) | NW Pacific JJA land / ocean (GPCP 8.51 / 6.01) | 10–30°N JJA (3.50) | u200 max DJF N / S, JJA N / S |
+|---|---|---|---|---|---|---|---|
+| s1 | 2.92 | 0.704 | 5.47 / 10.88 | 0.700 / 0.673 | 10.91 / 6.63 | 4.50 | 42.1 at 36°, 33.7 at −42°, 17.8 at 42°, 46.4 at −30° |
+| a | 3.01 | **0.747** | 5.24 / 11.34 | 0.697 / 0.672 | 9.98 / 7.39 | 4.71 | 44.5, 36.0, 18.8, 47.9 (same latitudes) |
+| b | 3.19 | 0.687 | 5.70 / 9.35 | 0.698 / 0.678 | 8.15 / 8.66 | 4.97 | 43.1, 36.3, 16.0, 47.3 |
+| v4 | 3.14 | 0.722 | 5.66 / 11.00 | 0.692 / 0.667 | 8.74 / 4.80 | 4.09 | 45.1, 35.7, 18.7, 47.3 |
+
+- **(a) against s1:** the cap moves the tropical net CRE by +13.4 W m⁻² online (+16.3 offline
+  estimate), band error 10.93 → 8.27, global SW CRE −53.1 → −43.9. Criterion 1 fails on the net
+  TOA (+12.4), as expected with nothing rebalanced (variants c–f were to use this room). Cover
+  hardly moves (0.550 → 0.557); the shape row fails as in s1. Southern Ocean liquid ×0.3.
+- **Does v4's precipitation gain follow the dimmer cloud? The correlation gain does, the monsoon
+  shift does not.** a raises the P correlation 0.704 → 0.747 (v4 0.722) with the same levels as
+  s1. NW Pacific JJA ocean rain rises in a (6.63 → 7.39; GPCP 6.01), while v4 cuts it to 4.80,
+  so v4's reversed monsoon shift is a level effect, not a cloud effect. Global P rises in a
+  (2.92 → 3.01).
+- **(b) against (a): 7.2 W m⁻² in the tropics (−19.2 against −26.4), over the 3 W m⁻² limit.**
+  The water dependence is halved: 20°S–20°N online `clwvi` a 71.7 / b 64.3 g m⁻² (gap 7.4)
+  against s1 92.2 / v4 77.7 (gap 14.5), and that gap now follows the cover. What is left is the
+  **cover**, from the two level-set effects named on 2026-11-27 and not touched by the cap
+  (20°S–20°N, year 2):
+  - the LTS stratus: `cl_lts` 0.114 (a) → 0.049 (b), because the "σ nearest 0.7" level of the
+    stability law moves from 0.696 to 0.721 (LTS 10.54 → 8.70 K);
+  - the RH stratus: a's 787 hPa layer (total / stratiform 0.247 / 0.188) becomes 0.142 / 0.096 at
+    766 hPa and 0.105 / 0.057 at 809 hPa in b (a fraction per half-layer, maximum-overlapped,
+    covers less than the whole layer did).
+  The split between these two was not measured (it needs an offline run on b's state or one
+  more run).
+- Figure `docs/figures/P4/q13_cap_t21_ab.png`. Cover: s1, a, b and v4 lie on top of each other,
+  about 0.25–0.3 below CERES at 40–65°S and about 0.15 below it at 30–60°N. Net CRE: the
+  tropical minimum rises from −48 (s1) to about −35 (a), and b is 7–10 W m⁻² less negative than a
+  at 15°S–15°N. Over 40–65°S all runs sit at about −20 against CERES −40. Liquid path: a and b
+  peak at 78–86 g m⁻² at the equator (s1 115, Cloud_cci ~20). They are 25–40 at 50–65°S, where
+  Cloud_cci has 80–130, and about 30 at 40–60°N, against 50–60.
+
+**Stop rule of step 3 met ("run (b) differs from (a) by more than 3 W m⁻² in the tropics").**
+Variants c–f were not screened or run (the offline screen `tools/q13_cap.py screen` is built
+and smoke-tested, not used); steps 4–5 not run; the T42 control case
+`cases/bench/p4_q13cap/t42_r3.toml` is written, not run.
+
+### Checks
+
+- `scripts/check`: OK. `scripts/regress --against 5e079e5` (P0 list, 1 and 8 threads, run one
+  job at a time to stay within 16 threads; a first start with 4 parallel jobs was stopped by
+  PID after 4 minutes because it oversubscribed the machine): PASS, all six cases byte-identical against 5e079e5 at 1 and 8 threads, and 1 vs 8 threads identical (`out/p4/q13cap/regress_against_5e079e5.log`)
+- Not fetched: MAC-LWP (Earthdata login). Not read: anything beyond Wood (2012) pp. 2373–2388,
+  2405 (thickness, liquid water, the feedback diagram).
+
+
 ## Open questions for the owner
 
 Latest ruling each; history in [open-questions.md](progress/open-questions.md), closed ones in
@@ -2906,6 +3064,49 @@ Latest ruling each; history in [open-questions.md](progress/open-questions.md), 
         bound, not knobs.
     (4) Park: record the deficits as a limitation and return to r3.
     (5) Another route of the owner's choosing.
+    **Owner decision after the v4 analysis (2026-11-29, follows bd61061 and 5e079e5; full text
+    in the history file):** the early stop was correct; route B closed (SPEC.md keeps L26). The
+    level-dependent stratus water (r Δp / g with the layer filled) is a defect: give low
+    stratiform cloud a physical thickness (scheme fix, not a lower `water_max`), Earth target the
+    observed liquid water path by band. Option 3 not taken: gate depth and freeze-dry stay as
+    published; convection stays at the defaults (`ri_crit` 1, `rh_ref` unchanged, trigger T off)
+    and the convection item closes with "no variant met the bar"; the mid-latitude low-cloud and
+    near-surface humidity deficits are limitations and P5 candidates (EIS, gate depth, freeze-dry
+    bound, `ri_crit` in combination). Goal: close P4 under the ruling of 2026-11-25. Steps: 1
+    source and offline sizing (forms (i) stratus only, (ii) all low stratiform); 2 option off by
+    default with a layer-splitting column test; 3 T21: (a) r3 + cap, (b) the same at L32
+    (tropical net CRE within 3 W m⁻² of (a)), c–f ≤ 4 in-range variants from an offline screen on
+    (a); fixed selection rule; 4 T42 1 + 1 screen of the candidate and r3; 5 gate and closing.
+    Stops: no source or no cap moving the tropical net CRE by 5 W m⁻² offline; the splitting
+    test cannot be met; (b) − (a) > 3 W m⁻² in the tropics; shape row or criteria 1, 2, 5 fail
+    at T42; instability; regress.
+    **Result (2026-12-01, entry above): stopped at step 3, (b) differs from (a) by 7.2 W m⁻².**
+    - Step 1: Wood (2012) read; median 320 m (majority 200–500 m). Offline on s1, (ii) 320 m
+      moves the tropical net CRE by +16.3 W m⁻² ((i) +6.1); global liquid path to Cloud_cci
+      (×1.0), tropics ×3.8 → ×2.6, Southern Ocean ×0.65 → ×0.26. Form (ii), 320 m, chosen before
+      any run. MAC-LWP not fetched (Earthdata login).
+    - Step 2: `low_thickness`, off and byte-identical; splitting test met for water (≤ 2.3 %) and
+      SW (≤ 1 %), and for LW within 3 W m⁻²: that LW difference (up to 2.9 W m⁻² for an
+      overcast opaque deck) is there without the cap at identical water. It comes from the
+      radiation's isothermal layers, and the cap adds nothing to it.
+    - (a): tropical net CRE −39.8 → −26.4, band error 10.93 → 8.27, P correlation 0.704 →
+      0.747 (the correlation gain follows the dimmer cloud; v4's reversed NW Pacific monsoon
+      shift does not, it is a level effect). Net TOA +12.4 (criterion 1 fails, nothing
+      rebalanced yet); shape row fails; Southern Ocean liquid ×0.3.
+    - (b): −19.2. The remaining level dependence is cover, not water: the stability law's
+      "σ nearest 0.7" level moves to 0.721 at L32 (`cl_lts` 0.114 → 0.049, LTS 10.5 → 8.7 K), and
+      a per-half-layer RH fraction covers less than the whole layer did (stratiform 0.188 at
+      787 hPa → 0.096 / 0.057). Not separated.
+    **Owner, choose:**
+    (1) Take θ for the stability law at 700 hPa (interpolated in ln p) instead of at the level
+        nearest σ 0.7. Klein & Hartmann define LTS with θ at 700 hPa; the code follows CAM's
+        "level nearest 700 hPa". That would be a correction to the definition, not a knob.
+        Then repeat (b), or first measure offline on b's state how much of the 7.2 it removes.
+    (2) Rule that (b) has served its diagnostic purpose: the water dependence that the decision
+        named is gone, and the remaining cover dependence comes from the RH fraction per layer at
+        a level set SPEC.md no longer allows. Then continue with c–f on (a).
+    (3) Park the cap: record it as off and close question 13's tropical item as a limitation.
+    (4) Another route of the owner's choosing.
 
 Closed: 1 License — MIT. 3 f32 HS asymmetry — accepted as recorded (2026-11-18). 5 Courant
 trigger — replaced (2026-11-18). 6 APE westerlies — known limitation (2026-11-23). 7 P2 bistability — both branches hold at 1361 W m⁻² from a proper cold start (2026-11-24); sweep (record) once the knobs are frozen. 8 P2 G, sea ice
