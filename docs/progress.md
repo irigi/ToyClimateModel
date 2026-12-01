@@ -18,7 +18,7 @@ Read "P4 hand-over to P5" below (state, limitations, options, P5 first items), t
 it before the owner rules on it.
 
 **The plan is `SPEC.md`.** Part I (M0–M6) is accepted; Part II (§9) is milestones **P0–P11**.
-PRs #5–#7 (P1–P3) are proposed for merging; #8 (P4) is open (the owner merges). P0–P9 are
+PRs #5–#7 (P1–P3) are merged; #8 (P4, handed over) is ready to merge (the owner merges). P0–P9 are
 authorised; P10 and P11 need a go-ahead. The "M7–M11 first steps" are a **prototype** (SPEC.md
 §9.1), not accepted results. `scripts/check` runs fmt + clippy + all tests (≈ 1 min in release).
 This file holds the status, the milestone summaries, the P4 hand-over, the latest entries and the
