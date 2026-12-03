@@ -60,7 +60,8 @@ const SLINGO_LOW_KEYS: &[&str] = &["inv_slope", "inv_offset"];
 /// Knobs that only `low_cloud = "slingo_lts"` reads.
 const LTS_LOW_KEYS: &[&str] = &["lts_slope", "lts_intercept", "lts_level"];
 
-/// A string option of `[clouds]` from `choices` (name, value); the first is the default.
+/// A string option of `[clouds]` from `choices` (name, value); the first is the default and
+/// must match `DiagnosticClouds::new`.
 fn choice<T: Copy>(p: &toml::Table, key: &str, choices: &[(&str, T)]) -> Result<T, String> {
     match p.get(key) {
         None => Ok(choices[0].1),
@@ -83,6 +84,23 @@ pub(crate) fn diagnostic_clouds(
     check_keys("[clouds]", p, CLOUD_KEYS)?;
     let cond = moisture.ok_or("[clouds] needs a [moisture] block")?;
     let d = DiagnosticClouds::new(cond.clone());
+    let convective = match p.get("convective") {
+        None => ConvectiveCloud::Column,
+        Some(v) => match v.as_str() {
+            Some("column") => ConvectiveCloud::Column,
+            Some("anvil") => ConvectiveCloud::Anvil,
+            _ => {
+                return Err(format!(
+                    "[clouds] convective = {v}: expected \"column\" or \"anvil\""
+                ))
+            }
+        },
+    };
+    // The thickness cap is not implemented for the anvil geometry: there its default is off.
+    let low_thickness_default = match convective {
+        ConvectiveCloud::Column => d.low_thickness,
+        ConvectiveCloud::Anvil => 0.0,
+    };
     let c = DiagnosticClouds {
         rh_crit_surface: num(p, "rh_crit_surface", d.rh_crit_surface)?,
         rh_crit_upper: num(p, "rh_crit_upper", d.rh_crit_upper)?,
@@ -97,18 +115,7 @@ pub(crate) fn diagnostic_clouds(
         freeze_dry_pressure: num(p, "freeze_dry_pressure", d.freeze_dry_pressure)?,
         cre_split: boolean(p, "cre_split", false)?,
         cre_split_low_sigma: num(p, "cre_split_low_sigma", 0.0)?,
-        convective: match p.get("convective") {
-            None => ConvectiveCloud::Column,
-            Some(v) => match v.as_str() {
-                Some("column") => ConvectiveCloud::Column,
-                Some("anvil") => ConvectiveCloud::Anvil,
-                _ => {
-                    return Err(format!(
-                        "[clouds] convective = {v}: expected \"column\" or \"anvil\""
-                    ))
-                }
-            },
-        },
+        convective,
         core_share: num(p, "core_share", d.core_share)?,
         deep_sigma: num(p, "deep_sigma", d.deep_sigma)?,
         shallow_sigma: num(p, "shallow_sigma", d.shallow_sigma)?,
@@ -118,16 +125,16 @@ pub(crate) fn diagnostic_clouds(
             p,
             "low_cloud",
             &[
+                ("slingo_lts", LowCloud::SlingoLts),
                 ("rh", LowCloud::Rh),
                 ("slingo", LowCloud::Slingo),
-                ("slingo_lts", LowCloud::SlingoLts),
             ],
         )?,
         low_sigma: num(p, "low_sigma", d.low_sigma)?,
         low_rh: choice(
             p,
             "low_rh",
-            &[("slingo", LowRh::Slingo), ("sundqvist", LowRh::Sundqvist)],
+            &[("sundqvist", LowRh::Sundqvist), ("slingo", LowRh::Slingo)],
         )?,
         low_rh_crit: num(p, "low_rh_crit", d.low_rh_crit)?,
         low_omega: num(p, "low_omega", d.low_omega)?,
@@ -137,7 +144,7 @@ pub(crate) fn diagnostic_clouds(
         inv_offset: num(p, "inv_offset", d.inv_offset)?,
         lts_slope: num(p, "lts_slope", d.lts_slope)?,
         lts_intercept: num(p, "lts_intercept", d.lts_intercept)?,
-        low_thickness: num(p, "low_thickness", d.low_thickness)?,
+        low_thickness: num(p, "low_thickness", low_thickness_default)?,
         low_thickness_pressure: num(p, "low_thickness_pressure", d.low_thickness_pressure)?,
         lts_level: choice(
             p,

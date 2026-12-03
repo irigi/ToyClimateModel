@@ -25,7 +25,7 @@ fn scheme(h: f64) -> DiagnosticClouds {
     DiagnosticClouds {
         water_max: 1.5e-4,
         low_thickness: h,
-        ..DiagnosticClouds::new(Condensable::water())
+        ..DiagnosticClouds::p4_reference(Condensable::water())
     }
 }
 
@@ -112,7 +112,7 @@ fn thickness_caps_only_low_stratiform_decks() {
     let (mref, pathref, ..) = run(
         &DiagnosticClouds {
             water_max: 1.5e-4,
-            ..DiagnosticClouds::new(Condensable::water())
+            ..DiagnosticClouds::p4_reference(Condensable::water())
         },
         &geo,
         &cloudy,
@@ -298,7 +298,7 @@ fn thickness_applies_to_the_stability_stratus() {
     assert!((w1 - f * w0).abs() < 1e-12, "{w1} {}", f * w0);
 }
 
-/// Config: keys parsed, defaults off, bad values and combinations rejected.
+/// Config: keys parsed, defaults, bad values and combinations rejected.
 #[test]
 fn thickness_config_keys() {
     let env = crate::physics::RadiationEnv {
@@ -310,13 +310,15 @@ fn thickness_config_keys() {
         let t: toml::Table = toml::from_str(s).unwrap();
         config::diagnostic_clouds(&t, Some(&cond), &env).map(|x| x.0)
     };
+    // 320 m by default since the P5 freeze (owner decision of 2026-12-02); off for the anvil
     let d = parse("").unwrap();
-    assert_eq!(d.low_thickness, 0.0);
+    assert_eq!(d.low_thickness, 320.0);
     assert_eq!(d.low_thickness_pressure, 68000.0);
+    assert_eq!(parse("convective = \"anvil\"").unwrap().low_thickness, 0.0);
     let c = parse("low_thickness = 320").unwrap();
     assert_eq!(c.low_thickness, 320.0);
     assert!(parse("low_thickness = -1.0").is_err());
-    assert!(parse("low_thickness_pressure = 70000.0").is_err());
+    assert!(parse("low_thickness = 0\nlow_thickness_pressure = 70000.0").is_err());
     assert!(parse("low_thickness = 320.0\nlow_thickness_pressure = 0.0").is_err());
     assert!(parse("low_thickness = 320.0\nconvective = \"anvil\"").is_err());
 }

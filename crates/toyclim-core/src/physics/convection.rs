@@ -116,8 +116,9 @@ pub enum Shallow {
 /// `deep_requires_pt` is set: then also P_T > 0 is required, as in the paper (§2a, after
 /// eq. 4: "The simplest criterion for deep convection is that both P_T and P_q are
 /// positive"; §2b "Deep convection: P_T > 0, P_q > 0"); columns with P_q > 0 and
-/// P_T ≤ 0 are then left alone and counted in `conv_skipped`. Off by default (P4
-/// question 13 side item; the owner decides after seeing the APE numbers).
+/// P_T ≤ 0 are then left alone and counted in `conv_skipped`. On by default since the P5
+/// freeze (owner decision of 2026-12-02, ruling 2: the configuration validated on Earth is the
+/// model default for every world; `docs/tuning.md`).
 pub struct SimplifiedBettsMiller {
     pub cond: Condensable,
     /// Relaxation time τ \[s\] (2 h).
@@ -127,7 +128,7 @@ pub struct SimplifiedBettsMiller {
     /// Shallow convection for P_q ≤ 0, P_T > 0 (key `shallow = "shallower" | "qref" |
     /// "none"`; none by default since 2026-11-22, P4 question 13).
     pub shallow: Shallow,
-    /// Require P_T > 0 for deep convection (key `deep_requires_pt`, default false).
+    /// Require P_T > 0 for deep convection (key `deep_requires_pt`, default true since the P5 freeze).
     pub deep_requires_pt: bool,
     /// Diagnostic switch (key `keep_lowest`, default 0; P4 question 13, 2026-11-26): deep
     /// convection leaves the lowest `keep_lowest` levels unchanged. The parcel still starts
@@ -135,8 +136,8 @@ pub struct SimplifiedBettsMiller {
     /// levels from the top down to the last one above them, so the scheme still conserves
     /// moist enthalpy. Not a published variant; only with `shallow = "none"`.
     pub keep_lowest: usize,
-    /// Boundary-layer humidity trigger RH_cnv (key `bl_trigger_rh`, 0 = off, the default; knob
-    /// range 0.80–0.90; P4 question 13, owner decision 2026-11-26). Deep convection runs only
+    /// Boundary-layer humidity trigger RH_cnv (key `bl_trigger_rh`, 0 = off; default 0.85 since the
+    /// P5 freeze, owner decision of 2026-12-02; knob range 0.80–0.90; P4 question 13, owner decision 2026-11-26). Deep convection runs only
     /// where the layer-mean relative humidity Σ q Δp / Σ q_s(T) Δp exceeds RH_cnv both in the
     /// boundary layer (full levels σ ≥ 0.9) and in the layer above it (0.77 ≤ σ < 0.9);
     /// otherwise the column is left alone and counted in `conv_skipped`. After the SPEEDY

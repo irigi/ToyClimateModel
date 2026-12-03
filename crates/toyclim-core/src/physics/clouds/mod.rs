@@ -181,13 +181,13 @@ impl DiagnosticClouds {
     pub fn new(cond: Condensable) -> Self {
         DiagnosticClouds {
             cond,
-            rh_crit_surface: 0.95,
-            rh_crit_upper: 0.9,
+            rh_crit_surface: 0.8236,
+            rh_crit_upper: 0.7941,
             rh_crit_exponent: 4.0,
-            conv_coef: 0.125,
-            conv_max: 0.8,
-            water_ratio: 0.03,
-            water_max: 5e-4,
+            conv_coef: 0.1619,
+            conv_max: 0.4404,
+            water_ratio: 0.0233,
+            water_max: 1.1655e-4,
             sigma_min: 0.1,
             freeze_dry_q: 3e-3,
             freeze_dry_min: 0.15,
@@ -200,9 +200,9 @@ impl DiagnosticClouds {
             shallow_sigma: 0.8,
             anvil_water: 3.5e-5,
             conv_water_path: 1.0,
-            low_cloud: LowCloud::Rh,
+            low_cloud: LowCloud::SlingoLts,
             low_sigma: 0.8,
-            low_rh: LowRh::Slingo,
+            low_rh: LowRh::Sundqvist,
             low_rh_crit: 0.8,
             low_omega: 0.1,
             low_gate: true,
@@ -210,11 +210,30 @@ impl DiagnosticClouds {
             inv_slope: 6.67,
             inv_offset: 0.667,
             lts_slope: 0.057,
-            lts_intercept: -0.5573,
+            lts_intercept: -0.3655,
             lts_level: LtsLevel::P700,
-            low_thickness: 0.0,
+            low_thickness: 320.0,
             low_thickness_pressure: 68000.0,
             low_thickness_deep: DeepDeck::Exempt,
+        }
+    }
+
+    /// The defaults before the P5 freeze (2026-12-02): the values the column tests were
+    /// written against (RH low cloud with Slingo's RH law, no thickness cap, the P4 knobs).
+    #[cfg(test)]
+    pub(crate) fn p4_reference(cond: Condensable) -> Self {
+        DiagnosticClouds {
+            rh_crit_surface: 0.95,
+            rh_crit_upper: 0.9,
+            conv_coef: 0.125,
+            conv_max: 0.8,
+            water_ratio: 0.03,
+            water_max: 5e-4,
+            low_cloud: LowCloud::Rh,
+            low_rh: LowRh::Slingo,
+            lts_intercept: -0.5573,
+            low_thickness: 0.0,
+            ..Self::new(cond)
         }
     }
 

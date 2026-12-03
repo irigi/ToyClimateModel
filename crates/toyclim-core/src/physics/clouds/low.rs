@@ -85,7 +85,8 @@
 //!
 //! Here: f_ocn = the area fraction of the `Ocean` tiles of the cell and SST their
 //! area-weighted skin temperature (no tiles: no stratus; the paper uses the surface air
-//! temperature, 0.5–1 K cooler over the decks: a stated deviation, kept as in CAM).
+//! temperature, 0.5–1 K cooler over the decks: a stated deviation, kept as in CAM; confirmed
+//! by the owner's ruling 3 of 2026-12-02).
 //! θ(700): `lts_level = "700hpa"` (default since 2026-12-01, P5 first item 1) interpolates T
 //! linearly in ln p to 700 hPa as the paper defines it; `"sigma07"` is the P4 form, the level
 //! with σ nearest 0.7 (CAM's "level nearest 700 hPa"), kept to reproduce the P4 runs.

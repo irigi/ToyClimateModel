@@ -5,7 +5,7 @@ use crate::physics::column::testing::Geometry;
 use crate::physics::radiation::solver::cloud_cover;
 
 fn scheme() -> DiagnosticClouds {
-    DiagnosticClouds::new(Condensable::water())
+    DiagnosticClouds::p4_reference(Condensable::water())
 }
 
 #[test]

@@ -36,7 +36,7 @@ fn lts_on(half: &[f64], level: LtsLevel) -> f64 {
     let s = DiagnosticClouds {
         low_cloud: LowCloud::SlingoLts,
         lts_level: level,
-        ..DiagnosticClouds::new(Condensable::water())
+        ..DiagnosticClouds::p4_reference(Condensable::water())
     };
     let w = vec![0.0; l];
     let mut ctx = geo.ctx(&planet, None, 1200.0);
@@ -83,7 +83,7 @@ fn lts_at_700_hpa_needs_the_level_inside_the_column() {
     let planet = crate::planet::Planet::earth();
     let s = DiagnosticClouds {
         low_cloud: LowCloud::SlingoLts,
-        ..DiagnosticClouds::new(Condensable::water())
+        ..DiagnosticClouds::p4_reference(Condensable::water())
     };
     let ctx = geo.ctx(&planet, None, 1200.0);
     let t: Vec<f64> = geo.p.iter().map(|&p| t_lnp(p)).collect();
@@ -124,7 +124,7 @@ fn thick(h: f64, deep: DeepDeck) -> DiagnosticClouds {
         water_max: 1.5e-4,
         low_thickness: h,
         low_thickness_deep: deep,
-        ..DiagnosticClouds::new(Condensable::water())
+        ..DiagnosticClouds::p4_reference(Condensable::water())
     }
 }
 
@@ -164,9 +164,10 @@ fn p5_config_keys() {
     assert_eq!(d.low_thickness_deep, DeepDeck::Exempt);
     let c = parse("low_cloud = \"slingo_lts\"\nlts_level = \"sigma07\"").unwrap();
     assert_eq!(c.lts_level, LtsLevel::Sigma07);
-    assert!(parse("lts_level = \"sigma07\"").is_err()); // needs slingo_lts
+    assert!(parse("low_cloud = \"rh\"\nlts_level = \"sigma07\"").is_err()); // needs slingo_lts
     assert!(parse("low_cloud = \"slingo_lts\"\nlts_level = \"850hpa\"").is_err());
     let c = parse("low_thickness = 320\nlow_thickness_deep = \"cap\"").unwrap();
     assert_eq!(c.low_thickness_deep, DeepDeck::Cap);
-    assert!(parse("low_thickness_deep = \"cap\"").is_err()); // needs low_thickness
+    // needs low_thickness > 0 (320 m by default since the P5 freeze)
+    assert!(parse("low_thickness = 0\nlow_thickness_deep = \"cap\"").is_err());
 }
