@@ -178,6 +178,8 @@ const TJ16_KEYS: &[&str] = &[
     "convection",
     "tau_convection",
     "rh_convection",
+    "deep_requires_pt",
+    "bl_trigger_rh",
 ];
 const GRAY_FORCING_KEYS: &[&str] = &[
     "type",
