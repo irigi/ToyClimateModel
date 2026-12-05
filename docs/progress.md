@@ -1,6 +1,6 @@
 # Progress log
 
-## READ THIS FIRST — P4 closed on 2026-12-04; P5 is current (plan revised 2026-11-12)
+## READ THIS FIRST — P5 accepted on 2026-12-05; cleanup, then P6a (plan revised 2026-11-12)
 
 **Start at P5.** P4 closed on 2026-12-04 under the owner's ruling of 2026-12-03: criteria 1, 2,
 3 and 5 met at the P5 stage-F gate of de09870, row 4 recorded from the equilibrated slab pair
@@ -12,7 +12,8 @@ change must keep P4 criteria 1, 2, 3 and 5 passing in the final gate. The P4 sum
 **P5 is met under the SPEC.md rule** (2026-12-05, entry 2026-12-04/05): gate A (all changes) meets
 P4 criteria 1, 2, 3 and 5 and fails one P5 row (NH snow, a ruled limitation); cost 27.8 min per
 model year idle. Step 4 is done (P2 land reruns, regress PASS with one new patch, completion-plan
-step 6). **Do not start P6** before the owner has read the report; open questions 16–18 are new.
+step 6). **Accepted by the owner on 2026-12-05** (decision recorded at the end of that entry):
+gate A's settings are final; P6a is authorised, P6b is not; a cleanup comes first (ruling 11).
 
 **The plan is `SPEC.md`.** Part I (M0–M6) is accepted; Part II (§9) is milestones **P0–P11**.
 PRs #5–#7 (P1–P3) are merged; #8 (P4, handed over) is ready to merge (the owner merges). P0–P9 are
@@ -41,8 +42,8 @@ Format per SPEC.md §10 item 10. Newest entry at the bottom.
 | P2 Land, snow, sea ice, precipitation phase | 2026-11-18 (PR #6): acceptance 1–5 and 7 met (5 after the owner restated G and the sea-ice rule, question 8: G 1.71, perennial ice ≤ 271.37 K); 6 (bistability) open, retest after P4 (question 7); defect 1 diagnosed |
 | P3 Radiation (multi-band two-stream, semi-gray) | 2026-11-18 (PR #7): acceptance 1, 2, 3, 5 met (1 and 2 as restated by the owner against RRTMG, question 9); 4: numerically stable, closure and G met, but drifts to a snowball, retest in P4 with clouds (question 10). Earth T21: subtropical jets form, 14 of 19 P5 rows would pass |
 | P4 Clouds, Earth-like energy balance | **closed 2026-12-04** (owner ruling of 2026-12-03): 1, 2, 3 (cover 0.674, shape in every year) and 5 met at the P5 gate of de09870; 4: slab 400 ppm 299.63 K (outside 283–293 K, open with the owner), 2×CO₂ +3.65 K, both equilibrated. Summary below; archive [P4.md](progress/P4.md) |
-| P5 Earth gate (prescribed ocean) | **met under the SPEC rule 2026-12-05** (branch `p5-earth-gate`): gate A (frozen defaults, S_c 8.8, sponge, pressure-surface T diffusion) T42 1 + 5 years meets P4 criteria 1, 2, 3 (shape in every year) and 5; **P5 rows 18 / 19** (NH snow fails, ruled a limitation); G 1.54; cost 27.8 min per year idle; spectral Courant max 0.838 (years 2–3), never above 1.0. Control gate B (T diffused along σ) also 18 / 19, G 2.00. Run-health record and radiation-interval option (off) added, bitwise neutral. P2 land reruns pass (slab50 not equilibrated after 15 years, question 17); regress PASS. P6 waits for the owner |
-| P6 Ocean (Ekman, reduced-gravity layer), coupled Earth | not started |
+| P5 Earth gate (prescribed ocean) | **accepted 2026-12-05** (owner; met under the SPEC rule; branch `p5-earth-gate`, PR #9): gate A (frozen defaults, S_c 8.8, sponge, pressure-surface T diffusion) T42 1 + 5 years meets P4 criteria 1, 2, 3 (shape in every year) and 5; **P5 rows 18 / 19** (NH snow fails, ruled a limitation); G 1.54; cost 27.8 min per year idle; spectral Courant max 0.838 (years 2–3), never above 1.0. Control gate B (T diffused along σ) also 18 / 19, G 2.00. Run-health record and radiation-interval option (off) added, bitwise neutral. P2 land reruns pass (slab50 not equilibrated after 15 years, question 17); regress PASS (the `testworld_t21` snow patch signed off) |
+| P6 Ocean (Ekman, reduced-gravity layer), coupled Earth | P6a authorised 2026-12-05 (after the cleanup); P6b not started |
 | P7 Exoplanet gates | not started |
 | P8 Local statistics, downscaling, biomes, exports | not started |
 | P9 Viewer | not started |
@@ -1976,6 +1977,40 @@ is implemented as warnings only.
   for the radiation-interval option), above the ~700 guide. Not split in this round; the next
   change to it should move the scheme registry into its own file.
 
+### Owner decision on the P5 report (2026-12-05, follows aaba8c8; recorded here)
+
+1. **P5 is accepted as met:** gate A, 18 / 19 rows, NH snow a recorded limitation. Gate A's
+   settings are final. Push `p5-earth-gate` and open the pull request; the owner merges (merge
+   commit, no squash, so the cited commits stay reachable).
+2. The regress reference patch `testworld_t21.sed` (`snow_cover_scale` 8.8) is **signed off**.
+3. Question 18 is **closed**: the record is complete.
+4. Question 17: **option (b).** Continue `testworld_t42_slab50` from its restart until the
+   10-year equilibrium test passes, then evaluate G, EF and the ice rule there. Cap: 30 more
+   years. The row stays accepted as recorded until then.
+5. `testworld_t21` gets the gate settings (sponge, `temperature = "pressure"`) in a separate
+   commit after the P5 commit; regress for that case references the new commit from then on.
+6. Time step: Earth T42 stays at 15 min. Courant 0.838 on 6 days in 6 years is accepted as
+   recorded. From now on every run has the Courant abort on (default settings); report the
+   Courant maximum and the number of steps above 0.8 with every run.
+7. Question 16: the proposal is adopted for P7, items 2, 3 and 4 as written. Item 1 without the
+   planet-scaled wind estimate: the start step is the resolution default scaled with the planet
+   radius, and the shortening ladder at restart points does the rest. Until P11, a world outside
+   the calibrated radiation range is refused unless the explicit override is set. Nothing of
+   this is implemented now; it is the first item of P7. The owner edits SPEC.md.
+8. P4 row 4 stays recorded as not met on temperature (299.63 K) and met on warming (+3.65 K).
+   Nothing is tuned on it. It is measured again after any correction of the energy balance.
+9. The Earth net TOA of +4.45 W m⁻² is diagnosed now and corrected only after an owner ruling.
+   No tuning in this round.
+10. **P6a is authorised.** P6b is not started.
+11. Cleanup after the P5 close, before P6a: no rewriting of git history; every cleanup commit
+    bitwise neutral for the model output; nothing deleted without an owner ruling, only moved or
+    listed; cleanup commits separate from the P5 commit and from P6a work.
+
+Steps 0 (housekeeping and the ruling-4 continuation), 1 (cleanup), 2 (records left out of the P5
+report), 3 (energy-balance diagnosis, proposal only), 4 (P6a) and 5 (report) follow on a new
+branch, with the stop conditions of the decision; they are recorded in the next entry. This
+branch ends with this record (ruling 1).
+
 ## Open questions for the owner
 
 Latest ruling each; history in [open-questions.md](progress/open-questions.md), closed ones in
@@ -2053,6 +2088,9 @@ Latest ruling each; history in [open-questions.md](progress/open-questions.md), 
       400 K;
     - P-5 is implemented as warnings (P0 deviation); proposed: refusals with an explicit
       override that every record and scorecard prints.
+    - **Owner (2026-12-05, ruling 7):** adopted for P7 as its first item (items 2, 3, 4 as
+      written; item 1 without the planet-scaled wind estimate; out-of-range worlds refused
+      unless overridden until P11). Nothing implemented now; the owner edits SPEC.md.
 
 17. **P2 row 5: the test-world slab is not equilibrated after 15 years** (2026-12-05; entry
     2026-12-04/05, step 4).
@@ -2070,20 +2108,12 @@ Latest ruling each; history in [open-questions.md](progress/open-questions.md), 
     - **Recommendation:** (b), as an overnight run before P6; the G, EF and ice numbers barely
       moved between the two runs' years 10–15 (G went from 1.78 to 1.44 with the settings,
       both far below 2.0), so (b) is unlikely to change the row.
-
-18. **P5 failing row: NH snow cover** (2026-12-05; P5 report in the 2026-12-04/05 entry).
-    - **Evidence:** gate A February 27.9 million km² (35–58), August 0.9 (< 10, passes); gate B
-      27.7; the stage-F gate 23.7 with S_c 15. S_c 8.8 is the lower end of the sourced range
-      (ISBA, BATS; 2026-12-03 entry). The rest is snow mass: about 30 % of the area with Rutgers
-      cover ≥ 0.5 has S < 5 kg m⁻² (step 1c of 2026-12-03), with warm winter margins (land T2m
-      bias +3.0 K in gate A) and snowfall 1.6× GPCP.
-    - **Ruled (2026-12-04, ruling 3):** a recorded limitation (snow mass). No further change.
-    - **Open for the owner:** only whether the record is complete; P5 is met with this one row
-      failing.
+    - **Owner (2026-12-05, ruling 4):** option (b), cap 30 more years; the row stays accepted
+      as recorded until then. Runs on the next branch.
 
 Closed: 1 License — MIT. 3 f32 HS asymmetry — accepted as recorded (2026-11-18). 5 Courant
 trigger — replaced (2026-11-18). 6 APE westerlies — known limitation (2026-11-23). 7 P2 bistability — both branches hold at 1361 W m⁻² from a proper cold start (2026-11-24); sweep (record) once the knobs are frozen. 8 P2 G, sea ice
 — restated, met (2026-11-18). 9 P3 ranges — vs RRTMG, met (2026-11-18). 10 P3 drift — closed
 (2026-11-23). 11 CO₂ term — forcing error accepted, band off (2026-11-22). 12 Equilibrium test —
 10-year version, ±0.3 W m⁻² (2026-11-21). 14 Decisions of 2026-11-23 — record, history file. 15 T21 shape row — option (a) with a
-control gate (2026-12-04); both gates pass (2026-12-05).
+control gate (2026-12-04); both gates pass (2026-12-05). 18 P5 NH snow row — recorded limitation, record complete (2026-12-05).

@@ -336,3 +336,15 @@ Moved unchanged from `docs/progress.md` on 2026-12-05 (question 15, with its res
       row in every year and pass 18 of 19 P5 rows (snow fails); A is the result (2026-12-04/05
       entry, step 3).
 
+Moved unchanged from `docs/progress.md` on 2026-12-05 (question 18, with the owner's ruling appended).
+
+18. **P5 failing row: NH snow cover** (2026-12-05; P5 report in the 2026-12-04/05 entry).
+    - **Evidence:** gate A February 27.9 million km² (35–58), August 0.9 (< 10, passes); gate B
+      27.7; the stage-F gate 23.7 with S_c 15. S_c 8.8 is the lower end of the sourced range
+      (ISBA, BATS; 2026-12-03 entry). The rest is snow mass: about 30 % of the area with Rutgers
+      cover ≥ 0.5 has S < 5 kg m⁻² (step 1c of 2026-12-03), with warm winter margins (land T2m
+      bias +3.0 K in gate A) and snowfall 1.6× GPCP.
+    - **Ruled (2026-12-04, ruling 3):** a recorded limitation (snow mass). No further change.
+    - **Open for the owner:** only whether the record is complete; P5 is met with this one row
+      failing.
+    - **Owner (2026-12-05, ruling 3):** closed; the record is complete.
