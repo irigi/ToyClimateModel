@@ -348,3 +348,24 @@ Moved unchanged from `docs/progress.md` on 2026-12-05 (question 18, with the own
     - **Open for the owner:** only whether the record is complete; P5 is met with this one row
       failing.
     - **Owner (2026-12-05, ruling 3):** closed; the record is complete.
+
+Moved unchanged from `docs/progress.md` on 2026-12-05 (question 16, with the owner's ruling, cleanup step 1a).
+
+16. **P7: numerical safety on planets outside Earth's range** (2026-12-04; entry 2026-12-04/05,
+    "Step 0c"). The run-health record now reports the spectral Courant number, the top wind,
+    the closures and the fixer, and aborts after 24 consecutive steps above 1.0. Gaps against
+    SPEC.md for the owner:
+    - the envelope (P-5) reaches 10 bar, the semi-gray radiation is calibrated to 1 bar (2–3 bar
+      extrapolated, OLR errors up to 23–37 W m⁻²); the fix is P11 (k-tables), so 3–10 bar worlds
+      have no validated radiation until then;
+    - SPEC.md has no time-step rule for other planets beyond §9.8 "reduce Δt for that case";
+      proposed: `dt = "auto"`, a shortening ladder at restart points, and a half-time-step
+      comparison as a standard check for every new planet;
+    - no range checks of T and p against the radiation fit and the saturation curve; proposed
+      as counters in the run-health record with warnings, and an abort below 100 K or above
+      400 K;
+    - P-5 is implemented as warnings (P0 deviation); proposed: refusals with an explicit
+      override that every record and scorecard prints.
+    - **Owner (2026-12-05, ruling 7):** adopted for P7 as its first item (items 2, 3, 4 as
+      written; item 1 without the planet-scaled wind estimate; out-of-range worlds refused
+      unless overridden until P11). Nothing implemented now; the owner edits SPEC.md.
