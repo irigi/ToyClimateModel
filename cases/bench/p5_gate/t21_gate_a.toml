@@ -170,5 +170,5 @@ temperature = "pressure"
 [climatology]
 start = "365.25day"
 every = "6h"
-maps = ["ts", "tas", "tos", "sic", "snw", "mrso", "precip", "evap", "pw", "olr", "asr", "psl", "u200", "clt", "clwvi", "olr_cs", "asr_cs", "rsdt", "cl_lts", "lts", "precip_conv", "precip_ls", "cape", "conv_active", "conv_skipped", "conv_top_p", "pblh", "huss", "lhf", "rh_low", "wlow", "qlow_bl", "qlev1_bl", "qlow_conv", "qlev1_conv", "qlow_ls", "qlev1_ls"]
+maps = ["ts", "tas", "tos", "sic", "snw", "mrso", "precip", "evap", "surface_heat", "pw", "olr", "asr", "psl", "u200", "clt", "clwvi", "olr_cs", "asr_cs", "rsdt", "cl_lts", "lts", "precip_conv", "precip_ls", "cape", "conv_active", "conv_skipped", "conv_top_p", "pblh", "huss", "lhf", "rh_low", "wlow", "qlow_bl", "qlev1_bl", "qlow_conv", "qlev1_conv", "qlow_ls", "qlev1_ls"]
 monthly = true
