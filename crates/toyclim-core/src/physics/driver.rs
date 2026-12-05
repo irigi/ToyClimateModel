@@ -20,6 +20,7 @@ use crate::system::orbit::Orbit;
 use crate::Real;
 use rayon::prelude::*;
 use std::ops::Range;
+use std::sync::atomic::{AtomicU64, Ordering};
 
 /// Typed handle of a registered diagnostic.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -175,8 +176,15 @@ pub struct PhysicsDriver {
     /// per point; see [`ColumnScheme::memory`]); part of the restart state.
     memory: Vec<Real>,
     mem_len: usize,
+    /// Length of the held block of one scheme ([`ColumnScheme::held`]), stored after the
+    /// shared memory in each point's slot (`[point][mem_len + held_len]`).
+    held_len: usize,
     /// The σ levels, kept when a scheme needs ω ([`ColumnScheme::needs_omega`]).
     omega_levels: Option<SigmaLevels>,
+    /// Profiling only: thread time per scheme, then the column set-up and copy-out \[ns\],
+    /// summed over the rayon workers. Timing reads the clock only; the results are the same
+    /// with profiling on or off.
+    scheme_ns: Option<Vec<AtomicU64>>,
 }
 
 impl PhysicsDriver {
@@ -192,9 +200,18 @@ impl PhysicsDriver {
         let active = !schemes.is_empty();
         let w = (3 + ntracers) * l;
         let mem_len = schemes.iter().map(|s| s.memory(l)).max().unwrap_or(0);
+        let held_len = schemes.iter().map(|s| s.held(l)).max().unwrap_or(0);
         PhysicsDriver {
-            memory: vec![0.0; if active { n * mem_len.max(1) } else { 0 }],
+            memory: vec![
+                0.0;
+                if active {
+                    n * (mem_len + held_len).max(1)
+                } else {
+                    0
+                }
+            ],
             mem_len,
+            held_len,
             diag: Grid3::filled(registry.len(), n, 0.0),
             tend: PhysTend {
                 du: z.clone(),
@@ -217,7 +234,30 @@ impl PhysicsDriver {
                 .any(|s| s.needs_omega())
                 .then(|| levels.clone()),
             schemes,
+            scheme_ns: None,
         }
+    }
+
+    /// Turn the per-scheme timers on or off (see [`Self::scheme_profile`]).
+    pub fn set_profiling(&mut self, on: bool) {
+        self.scheme_ns = on.then(|| {
+            (0..self.schemes.len() + 1)
+                .map(|_| AtomicU64::new(0))
+                .collect()
+        });
+    }
+
+    /// Thread time per scheme and for the column set-up and copy-out (`"column io"`) \[s\],
+    /// summed over the rayon workers; empty unless profiling is on.
+    pub fn scheme_profile(&self) -> Vec<(&'static str, f64)> {
+        let Some(ns) = &self.scheme_ns else {
+            return Vec::new();
+        };
+        let names = self.schemes.iter().map(|s| s.name()).chain(["column io"]);
+        names
+            .zip(ns)
+            .map(|(n, t)| (n, t.load(Ordering::Relaxed) as f64 * 1e-9))
+            .collect()
     }
 
     pub fn is_empty(&self) -> bool {
@@ -226,7 +266,7 @@ impl PhysicsDriver {
 
     /// The per-column memory (`[point][slot]`), empty when no scheme keeps any.
     pub fn memory(&self) -> &[Real] {
-        if self.mem_len == 0 {
+        if self.mem_len + self.held_len == 0 {
             &[]
         } else {
             &self.memory
@@ -240,7 +280,34 @@ impl PhysicsDriver {
     pub fn set_memory(&mut self, m: &[Real]) -> Result<(), String> {
         let n = self.insol.len();
         let l = self.sigma.len();
-        if self.mem_len == 4 * l && n > 0 && m.len() == n * 3 * l {
+        let (ml, hl) = (self.mem_len, self.held_len);
+        if hl > 0 && n > 0 && m.len() != n * (ml + hl) && m.len().is_multiple_of(n) {
+            // a restart from a run without the held block (e.g. radiation every step): the
+            // shared memory is restored and the held block starts empty (flag 0), so the
+            // scheme recomputes in its first step
+            let old = m.len() / n;
+            if old > ml {
+                return Err(format!(
+                    "physics memory: {old} values per point, expected {ml}"
+                ));
+            }
+            log::info!("restart: physics memory without the held block, which starts empty");
+            let mut padded = vec![0.0 as Real; n * ml];
+            for p in 0..n {
+                padded[p * ml..p * ml + old].copy_from_slice(&m[p * old..(p + 1) * old]);
+            }
+            let mut full = vec![0.0 as Real; n * (ml + hl)];
+            for p in 0..n {
+                full[p * (ml + hl)..p * (ml + hl) + ml]
+                    .copy_from_slice(&padded[p * ml..(p + 1) * ml]);
+            }
+            if old == 3 * l && ml == 4 * l {
+                log::info!("restart: cloud memory without the CRE-split block, padded with zeros");
+            }
+            self.memory.copy_from_slice(&full);
+            return Ok(());
+        }
+        if self.mem_len == 4 * l && hl == 0 && n > 0 && m.len() == n * 3 * l {
             log::info!("restart: cloud memory without the CRE-split block, padded with zeros");
             for p in 0..n {
                 let dst = &mut self.memory[p * 4 * l..(p + 1) * 4 * l];
@@ -256,10 +323,26 @@ impl PhysicsDriver {
                 self.memory().len()
             ));
         }
-        if self.mem_len > 0 {
+        if self.mem_len + self.held_len > 0 {
             self.memory.copy_from_slice(m);
         }
         Ok(())
+    }
+
+    /// Lengths of a physics-memory restart array that [`Self::set_memory`] accepts: this
+    /// run's layout, and those of a run without the held block or without the CRE-split
+    /// block of the cloud memory.
+    pub fn accepted_memory_lengths(&self) -> Vec<usize> {
+        let n = self.insol.len();
+        let l = self.sigma.len();
+        let mut v = vec![self.memory().len()];
+        if self.held_len > 0 {
+            v.push(n * self.mem_len);
+        }
+        if self.mem_len == 4 * l {
+            v.push(n * 3 * l);
+        }
+        v
     }
 
     /// Largest specific humidity (tracer 0) of the state the physics last saw.
@@ -313,10 +396,13 @@ impl PhysicsDriver {
         let surface = cx.surface;
         let dtp = cx.dt;
         let mem_len = self.mem_len;
-        let mslot = mem_len.max(1);
+        let held_len = self.held_len;
+        let mslot = (mem_len + held_len).max(1);
+        let prof = self.scheme_ns.as_deref();
         let row = |sc: &mut ColumnScratch, (j, (((out, diag), exch), mem)): RowJob| {
             let coslat = (1.0 - tr.grid.mu[j] * tr.grid.mu[j]).sqrt() as Real;
             for i in 0..nlon {
+                let t_col = prof.map(|_| std::time::Instant::now());
                 let p = j * nlon + i;
                 let st = &mut sc.st;
                 st.begin(dtp);
@@ -357,6 +443,11 @@ impl PhysicsDriver {
                     let mm = &mem[i * mslot..i * mslot + mem_len];
                     sfc.cloud.extend(mm.iter().map(|&x| x as f64));
                 }
+                sfc.held.clear();
+                if held_len > 0 {
+                    let hh = &mem[i * mslot + mem_len..i * mslot + mem_len + held_len];
+                    sfc.held.extend(hh.iter().map(|&x| x as f64));
+                }
                 if let Some(sf) = surface {
                     sf.tiles_at(p, dtp, &mut sfc.tiles);
                     sfc.ustar_prev = sf.ustar[p];
@@ -381,8 +472,15 @@ impl PhysicsDriver {
                     omega: &sc.omega,
                 };
                 sc.diag.fill(0.0);
-                for (ph, r) in schemes.iter().zip(ranges) {
+                let mut in_schemes = 0u64;
+                for (k, (ph, r)) in schemes.iter().zip(ranges).enumerate() {
+                    let t_s = prof.map(|_| std::time::Instant::now());
                     ph.apply(&ctx, st, sfc, &mut sc.diag[r.clone()], &mut sc.work);
+                    if let (Some(ns), Some(t_s)) = (prof, t_s) {
+                        let d = t_s.elapsed().as_nanos() as u64;
+                        ns[k].fetch_add(d, Ordering::Relaxed);
+                        in_schemes += d;
+                    }
                 }
                 // the surface's extra linearised emission leaves at the top
                 if let Some(id) = olr {
@@ -424,6 +522,16 @@ impl PhysicsDriver {
                     for (x, &y) in mm.iter_mut().zip(&sfc.cloud) {
                         *x = y as Real;
                     }
+                }
+                if held_len > 0 {
+                    let hh = &mut mem[i * mslot + mem_len..i * mslot + mem_len + held_len];
+                    for (x, &y) in hh.iter_mut().zip(&sfc.held) {
+                        *x = y as Real;
+                    }
+                }
+                if let (Some(ns), Some(t_col)) = (prof, t_col) {
+                    let d = t_col.elapsed().as_nanos() as u64;
+                    ns[schemes.len()].fetch_add(d.saturating_sub(in_schemes), Ordering::Relaxed);
                 }
             }
         };

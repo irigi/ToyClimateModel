@@ -1,27 +1,24 @@
 # Progress log
 
-## READ THIS FIRST — P4 handed over to P5 on 2026-12-01 (plan revised 2026-11-12)
+## READ THIS FIRST — P4 closed on 2026-12-04; P5 is current (plan revised 2026-11-12)
 
-**Start at P5. Do not return to P4.** Owner decision of 2026-12-01: P4 is **not closed**, but its
-remaining work is carried into P5, where the clouds, convection and boundary layer are tuned
-**jointly**:
-- P4 criterion 3 (cover and the shape row) and row 4 are open rows of the P5 gate.
-- P4 criteria 1, 2 and 5 are measured again there with the final knobs.
-- P4 completion-plan step 6 (APE Control T42, instellation sweep) runs after the P5 freeze.
-- Defaults stay as frozen on 2026-11-21, and every option added since stays off until the P5
-  freeze.
-- SPEC.md is not edited and no criterion is weakened. This overrides SPEC.md §10 item 1's "lowest
-  milestone not met" for P4 only.
+**Start at P5.** P4 closed on 2026-12-04 under the owner's ruling of 2026-12-03: criteria 1, 2,
+3 and 5 met at the P5 stage-F gate of de09870, row 4 recorded from the equilibrated slab pair
+(400 ppm 299.63 K, outside 283–293 K and open with the owner; 2×CO₂ +3.65 K). Any later P5
+change must keep P4 criteria 1, 2, 3 and 5 passing in the final gate. The P4 summary is under
+"Milestone summaries"; the hand-over to P5 and all P4 entries are in
+[docs/progress/P4.md](progress/P4.md).
 
-Read "P4 hand-over to P5" below (state, limitations, options, P5 first items), then the
-2026-12-01 (evening) entry, whose joint-sweep proposal is **waiting for the owner**. Do not run
-it before the owner rules on it.
+**P5 is met under the SPEC.md rule** (2026-12-05, entry 2026-12-04/05): gate A (all changes) meets
+P4 criteria 1, 2, 3 and 5 and fails one P5 row (NH snow, a ruled limitation); cost 27.8 min per
+model year idle. Step 4 is done (P2 land reruns, regress PASS with one new patch, completion-plan
+step 6). **Do not start P6** before the owner has read the report; open questions 16–18 are new.
 
 **The plan is `SPEC.md`.** Part I (M0–M6) is accepted; Part II (§9) is milestones **P0–P11**.
 PRs #5–#7 (P1–P3) are merged; #8 (P4, handed over) is ready to merge (the owner merges). P0–P9 are
 authorised; P10 and P11 need a go-ahead. The "M7–M11 first steps" are a **prototype** (SPEC.md
 §9.1), not accepted results. `scripts/check` runs fmt + clippy + all tests (≈ 1 min in release).
-This file holds the status, the milestone summaries, the P4 hand-over, the latest entries and the
+This file holds the status, the milestone summaries, the latest entries and the
 open questions. Older entries are archived unchanged in [docs/progress/](progress/); open the
 archive only where a summary points to it.
 
@@ -43,8 +40,8 @@ Format per SPEC.md §10 item 10. Newest entry at the bottom.
 | P1 Surface exchange, boundary layer, sequential physics, SCM (detail) | 2026-11-16: criteria 1–4, 6, 7 met; APE gate fails only the 35–60° westerlies row at T21, T42 and T63 (open question 6; owner: P2 proceeds, retest after P3/P4); §9.8 tracer-fixer trigger fired (2.3%/day) and was resolved by grid-point semi-Lagrangian humidity transport (T42: 0.12%/day) |
 | P2 Land, snow, sea ice, precipitation phase | 2026-11-18 (PR #6): acceptance 1–5 and 7 met (5 after the owner restated G and the sea-ice rule, question 8: G 1.71, perennial ice ≤ 271.37 K); 6 (bistability) open, retest after P4 (question 7); defect 1 diagnosed |
 | P3 Radiation (multi-band two-stream, semi-gray) | 2026-11-18 (PR #7): acceptance 1, 2, 3, 5 met (1 and 2 as restated by the owner against RRTMG, question 9); 4: numerically stable, closure and G met, but drifts to a snowball, retest in P4 with clouds (question 10). Earth T21: subtropical jets form, 14 of 19 P5 rows would pass |
-| P4 Clouds, Earth-like energy balance | **Handed over to P5 by the owner on 2026-12-01; not closed** (PR #8). T42 gate with frozen knobs (2026-11-21): 1, 2 and 5 met; 3: cover 0.497, shape met; 4: 2×CO₂ +11.1 K. r3 (case files only): 1, 2, 5 and cover 0.545 met, **shape fails**; slab 295.6 K, +2.96 K. Question 13 rounds (2026-11-22 to 2026-12-01: anvil, Slingo / stability stratus, EIS, freeze-dry correction, humidity and convection screens, levels, low-cloud thickness) left the tropical net CRE at −26 to −41 against CERES −14.6. **Carried open into the P5 gate: criterion 3 (cover and shape) and row 4.** Criteria 1, 2 and 5 are measured again in P5. Questions 6, 7, 10, 11 and 12 are closed. Details: "P4 hand-over to P5"; full row and history in [P4.md](progress/P4.md) |
-| P5 Earth gate (prescribed ocean) | **current** (from 2026-12-01). Stage F run (2026-12-02/03 entry). **Frozen defaults** = cloud set r1 (x889) + `bl_trigger_rh` 0.85 + `deep_requires_pt` true, model defaults for every world. Gate T42 1 + 5 years: P4 criteria 1, 2, 3 (cover 0.674; shape in the 5-year mean and in each of the six years) and 5 met; **P5 rows 16 / 19: fails NH snow (Feb 23.7), cost (34.5 min per year idle) and G (2.12, one Amazon cell)**. Stop rule (more than two rows): stopped for the owner; P4 not closed; step 6 not run. Spectral Courant 1.01 > 0.8 flagged. P1–P3 single-column reruns pass; long reruns and the slab pair running |
+| P4 Clouds, Earth-like energy balance | **closed 2026-12-04** (owner ruling of 2026-12-03): 1, 2, 3 (cover 0.674, shape in every year) and 5 met at the P5 gate of de09870; 4: slab 400 ppm 299.63 K (outside 283–293 K, open with the owner), 2×CO₂ +3.65 K, both equilibrated. Summary below; archive [P4.md](progress/P4.md) |
+| P5 Earth gate (prescribed ocean) | **met under the SPEC rule 2026-12-05** (branch `p5-earth-gate`): gate A (frozen defaults, S_c 8.8, sponge, pressure-surface T diffusion) T42 1 + 5 years meets P4 criteria 1, 2, 3 (shape in every year) and 5; **P5 rows 18 / 19** (NH snow fails, ruled a limitation); G 1.54; cost 27.8 min per year idle; spectral Courant max 0.838 (years 2–3), never above 1.0. Control gate B (T diffused along σ) also 18 / 19, G 2.00. Run-health record and radiation-interval option (off) added, bitwise neutral. P2 land reruns pass (slab50 not equilibrated after 15 years, question 17); regress PASS. P6 waits for the owner |
 | P6 Ocean (Ekman, reduced-gravity layer), coupled Earth | not started |
 | P7 Exoplanet gates | not started |
 | P8 Local statistics, downscaling, biomes, exports | not started |
@@ -159,423 +156,21 @@ Accepted milestones, with the rows the owner sent to a retest; numbers copied fr
   gray; RRTMG as reference (Koll & Cronin 2018 inaccessible).
 - Archive: [docs/progress/P3.md](progress/P3.md)
 
-## P4 hand-over to P5 (owner decision of 2026-12-01; P4 is **not** closed)
-
-**Plan change (owner, 2026-12-01, follows 68ec5b5; SPEC.md not edited, no criterion weakened or
-ruled met).** The low-cloud thickness round ended at its step 3; variants c–f, the T42 screen and
-the gate were not run. Cloud and convection tuning is done **jointly in P5**:
-- P4 criterion 3 (cover and the shape row) and row 4 are carried **open** into the P5 gate.
-  Criteria 1, 2 and 5 are measured again there with the final knobs.
-- Completion-plan step 6 (APE Control T42, P2 instellation sweep) moves to after the P5 freeze.
-- Defaults stay as frozen on 2026-11-21. Every option added since then stays off.
-- This supersedes the 2026-11-26 rule "P5 starts only after P4 closes".
-
-**State as measured** (Earth AMIP; T42 L26 Δt 15 min, 1 + 5 years; T21 L26 Δt 20 min, 1 + 1
-years, year 2; slab: T21 aquaplanet, 20 m, ≥ 30 years)
-
-| # | Criterion | Frozen knobs, T42 (2026-11-21) | r3, T42 (2026-11-25) | Run (a) = r3 + corrected freeze-dry + `low_thickness` 320 m, T21 (2026-12-01) | Carried into P5 |
-|---|---|---|---|---|---|
-| 1 | Albedo 0.27–0.33; OLR 228–250; net TOA ±8 | 0.280; 242.5; +2.53 | 0.301; 238.4; −0.56 | 0.277; 233.7; **+12.38** | re-measure |
-| 2 | SW CRE −30 to −60; LW CRE +15 to +35 | −44.6; +19.9 | −52.0; +24.2 | −43.9; +27.2 | re-measure |
-| 3 | Cover 0.5–0.75; shape (ITCZ and storm-track maxima, subtropical minima) | **0.497**; shape met | 0.545; **shape fails** (N 40–70° maximum 0.668 on the 68.4° edge row; local in 2 of 5 years) | 0.557; **shape fails** (N and S maxima on the 69° row) | **open** |
-| 4 | Slab 400 ppm T_s 283–293 K; 2×CO₂ 1.5–6 K (record) | 288.38–288.52 K; **+11.06 K** | **295.62 K**; +2.96 K (both equilibrated, ice-free) | not run | **open** (283–293 K withdrawn as a closing condition on 2026-11-25; measured once on an equilibrated pair with the final knobs) |
-| 5 | Energy closure ≤ 0.5 W m⁻² | 0.31 | 0.30 | 0.32 | re-measure |
-| — | 20°S–20°N net CRE (CERES −14.6); band error (`tools/cre_bands.py`) | — ; 11.48 | −41.4; 10.09 | −26.4; 8.27 (s1, without the cap: −39.8; 10.93) | target |
-
-Frozen knobs: `low_cloud = "rh"`, RH_c 0.95 / 0.90, β 0.03, `water_max` 5e-4, freeze-dry on
-(corrected to CAM on 2026-11-26: RH cloud only, p ≥ 750 hPa; with these knobs it only changes
-high ground, so the gate was not rerun). Shallow convection, "anvil", `deep_requires_pt` and the
-CO₂ band are off. r3: `low_cloud = "slingo_lts"`, `water_max` 1.5e-4, `rh_crit_upper` 0.80.
-These are case files only, not adopted. The r3 gate predates the freeze-dry correction.
-Slab-pair attribution of the warming (question 14): convective cloud loss on warm SST; complete
-sea-ice melt on a slab without ocean heat transport; semi-gray CO₂ forcing +8 % / +29 %.
-
-**Limitations handed to P5** (evidence in [P4.md](progress/P4.md) and the 2026-12-01 entry below)
-- **Tropical net CRE.** −39.8 (s1) / −41.4 (r3, T42) against CERES −14.6. The excess is
-  boundary-layer stratiform cloud (−27.7 of 27.9 W m⁻²). The cap brings it to −26.4 at T21, but
-  only with net TOA +12.4, which fails criterion 1 with nothing rebalanced. The liquid path is
-  still ×2.7 (20°S–20°N) to ×3.6 (10°S–10°N) of Cloud_cci.
-- **Mid-latitude low cloud.**
-  - Cover at 32–57°N is 0.15–0.17 below CERES; winter low cloud over the 40–60°N ocean is 0.35
-    against 0.50 (GOCCP).
-  - No in-range toggle of freeze-dry, gate or RH_c brought it within 0.08 of CERES.
-  - With NCEP daily humidity the scheme makes even less (0.21), so it is the scheme's thresholds,
-    not only the humidity.
-- **Near-surface RH.**
-  - Winter ocean RH at 40–60° is 0.67–0.70 against ICOADS 0.80–0.82.
-  - Winter evaporation is +33 / +62 %; global P is 2.92 (T21) / 3.20 (T42) against GPCP 2.69.
-  - RH is set by `ri_crit` and `rh_ref`, not by the levels.
-  - `ri_crit` 0.25 meets the RH targets but drops the P correlation to 0.627 (bar ≥ 0.694).
-- **Southern Ocean.**
-  - Cover at 40–65°S is 0.25–0.30 below CERES.
-  - Net CRE there is about −20 against CERES −40.
-  - Liquid path is ×0.3 of Cloud_cci with the cap and ×0.65 without it.
-- **Level dependence of the cover** (the cap removed the water part):
-  - (b) − (a) is 7.2 W m⁻² at 20°S–20°N.
-  - Source 1: the stability law's "σ nearest 0.7" level (`cl_lts` 0.114 → 0.049 at L32).
-  - Source 2: the RH fraction per half-layer (787 hPa stratiform 0.188 → 0.096 / 0.057).
-  - The split between the two is not measured.
-- **Longwave layer-splitting difference.** Splitting one layer of an opaque overcast deck changes
-  the surface/TOA LW by up to 2.9 W m⁻² at identical water. This comes from the radiation's
-  isothermal layers, without the cap, and the column test tolerates it at 3 W m⁻²
-  (`physics/clouds/tests_thick.rs`).
-- **Question 14 (decisions of 2026-11-23).**
-  - Q6: the APE westerlies are a known limitation, so the P5 jet and SLP rows are the binding
-    circulation test.
-  - Semi-gray CO₂ forcing error accepted.
-  - CAM's −0.125 K/hPa stratus trigger omitted as a stated deviation.
-  - L26 does not resolve the trade inversion (Slingo eq. (8) kept, off).
-  - Heat-transport pair: record only.
-  - The warming is revisited with the P6 ocean.
-
-**Options available to P5** (all implemented with SCM/column tests, off or at their defaults;
-ranges in `docs/tuning.md`)
-
-| Option | Key | Default | What it does / evidence so far |
-|---|---|---|---|
-| Stability stratus | `[clouds] low_cloud = "slingo_lts"`, `lts_slope`, `lts_intercept` | "rh" | Slingo eqs. (5)–(7) gate + Klein & Hartmann stratus (CAM `cldfrc` form). Basis of r3: cover 0.545 at T42; it drives the tropical excess. |
-| Low-cloud thickness | `[clouds] low_thickness` (320 m when on), `low_thickness_pressure` | 0 (off) | Wood (2012). At T21: tropical net CRE −39.8 → −26.4, P correlation 0.704 → 0.747; still level-dependent through the cover. |
-| Corrected freeze-dry | `freeze_dry_pressure` 75 000 Pa (fixed, published) | on, corrected 2026-11-26 | A source correction, already in the code; the frozen gate was not rerun with it. |
-| Trigger T (SPEEDY) | `[convection] bl_trigger_rh` | 0 (off) | Range 0.80–0.90 when on. s2/s3: P correlation 0.664 / 0.644, Hadley N 4.35 / 3.98, SW CRE −64.7 / −61.5. |
-| Shallow convection | `[convection] shallow = "shallower"` / `"qref"` | "none" | Frierson (2007). Reproduces the paper on a slab; the Hadley cell falls 70 % with prescribed SST. |
-| Critical Richardson number | `[boundary_layer] ri_crit` | 1 | Range 0.25–1. 0.5: winter RH 0.734 / 0.737, P correlation 0.679. 0.25: 0.762–0.782 / 0.748–0.797, P correlation 0.627–0.681. |
-| SBM reference RH | `[convection] rh_ref` | 0.7 | Frierson (2007) §4b tested 0.5–0.8; the range is **not yet logged in `docs/tuning.md`**. 0.8: 32–57°N cover −0.091, but SW CRE −60.9 (criterion 2 fails). |
-| Deep criterion | `[convection] deep_requires_pt` | false | Small on its own (b/e in the humidity diagnosis). |
-| EIS | `tools/eis_check.py` (offline only, no model option) | — | Wood & Bretherton (2006). It raises 68–80°N more than 45–65°N, so it failed the shape test (b). |
-
-**P5 first items** (recorded on the owner's instruction; **not done now**)
-1. **700 hPa for the stability law.** Take θ at 700 hPa by interpolation in ln p (the
-   Klein & Hartmann definition), not at the level with σ nearest 0.7
-   (`physics/clouds/low.rs`, `k700`).
-   - Do it as a definition correction with a column test.
-   - Measure offline on run (b)'s state how much of the 7.2 W m⁻² it removes, then repeat
-     (a)/(b).
-2. **Klein & Hartmann (1993, J. Climate 6, 1587–1606).**
-   - *Reading done on 2026-12-01 at the owner's request* from the PDF the owner supplied; notes
-     in [docs/papers/klein1993.md](papers/klein1993.md).
-   - The CAM constants are confirmed: Fig. 13, y = 5.70 x − 55.73 %, r² 0.884, 24 seasonal
-     points from five subtropical regions and China, stability 13–22 °C.
-   - Two definition differences remain for P5. Neither is changed yet:
-     - θ at 700 mb, not the level nearest σ 0.7 (item 1);
-     - the paper's lower level is **surface air temperature** at sea-level pressure, while the
-       code, like CAM, uses the SST. Over the decks the air is 0.5–1 °C cooler, so the code's
-       LTS is about 0.5–1 K low, about 3–6 % less stratus at the published slope.
-   - Also still to do: correct the doc comment of `physics/clouds/low.rs`, which says the paper
-     was not read.
-3. **Cap form for deep decks.** Exempt from `low_thickness` the decks that continue above
-   680 hPa: deep stratiform or frontal cloud is not a boundary-layer deck. Add a column test
-   before any run.
-
----
-
-## 2026-12-01 — Question 13, owner decision after the v4 analysis: low-cloud thickness; **stopped at step 3, run (b) differs from (a) by 7.2 W m⁻² in the tropics** (branch `p4-clouds`)
-
-Owner decision of 2026-11-29 (follows bd61061 / 5e079e5; recorded under question 13): route B
-closed (SPEC.md keeps L26); the level-dependent stratus water path is a defect, fixed by giving
-low stratiform cloud a physical thickness; option 3 not taken, convection stays at the defaults
-and the convection item closes with "no variant met the bar"; goal: close P4 under the ruling of
-2026-11-25. Steps 1–2 done, step 3 stopped by its stop rule after runs (a) and (b); variants
-c–f, steps 4–5 not run. Nothing adopted, no default changed.
-
-### Step 1 — sources and offline sizing
-
-**Fetched and read:** Wood, R. (2012), *Stratocumulus clouds*, Mon. Wea. Rev. 140, 2373–2423,
-the author's copy of the published PDF (atmos.washington.edu/~robwood/papers/reviews/
-MWR-D-11-00121.1.pdf), pp. 2378 and 2386–2387. Transcribed (p. 2378):
-- thickness from field studies (his Fig. 5b): "the majority of cases showing thicknesses from
-  200–500 m, a median value of 320 m, and a tendency for thicker clouds (median 420 m) in mid-
-  and high latitudes"; "200 < h < 400 m almost everywhere";
-- from MODIS LWP with an adiabatic assumption (Fig. 5a): "200–300 m over most of the cold
-  subtropical eastern oceans to 400 m or more over the midlatitude oceans and continents";
-- climatological LWP of stratocumulus regions 40–150 g m⁻² (grid mean; cloud-conditional
-  higher).
-Caps tested: 200 (low), 320 (central, the median), 500 m (high).
-
-**Not fetched:** MAC-LWP (Elsaesser et al. 2017): the GES DISC files
-(`/data/LWP/MACLWP_mean.1/`) redirect to an Earthdata login (HTTP 401). Cloud_cci AVHRR-PM v3 is
-kept with its stated biases (liquid −3.2 g m⁻² against A-Train; ice weak).
-
-**Offline sizing** (`tools/q13_cap.py size`, s1 = `out/p4/q13scr/s1_ref` year 2, 74 snapshots,
-every column; the model's own radiation offline, daily-mean insolation; changes from the offline
-uncapped case added to s1's online climatology; `out/p4/q13cap/size_s1.json`). Cap rule:
-Δz_k = (R T_k / g) ln(p_{k+1/2}/p_{k−1/2}); a deck keeps min(1, H/D) of its stratiform water;
-(i) the LTS stratus layer where the stratus sets the layer (64 % of the 20°S–20°N columns);
-(ii) every deck of adjacent layers with p > 680 hPa and stratiform fraction > 0.
-
-| variant | Δ 20°S–20°N SW / LW / net | est. 20°S–20°N net (CERES −14.6) | Δ global SW / LW | est. global SW / LW (CERES −45.2 / +25.8) |
-|---|---|---|---|---|
-| s1 (online) | — | −39.8 | — | −53.1 / 27.2 |
-| (i) 200 / 320 / 500 m | +8.3 / +6.1 / +3.6 net | −31.5 / −33.7 / −36.2 | SW +6.1 / +4.4 / +2.4 | −47.0 / −48.7 / −50.7 |
-| (ii) 200 m | +22.0 / −1.3 / **+20.7** | −19.1 | +14.0 / −0.8 | −39.1 / 26.4 |
-| **(ii) 320 m** | +17.1 / −0.8 / **+16.3** | −23.5 | +10.8 / −0.5 | −42.3 / 26.7 |
-| (ii) 500 m | +11.5 / −0.4 / **+11.0** | −28.8 | +7.2 / −0.3 | −45.9 / 26.9 |
-
-Liquid water path (g m⁻², × Cloud_cci): s1 10°S–10°N 99.8 (×4.7), 20°S–20°N 80.7 (×3.8), 15–35°N
-45.9 (×1.8), 15–35°S 42.9 (×1.4), 45–65°S 55.6 (×0.7), global 59.6 (×1.5); (i) 320 m ×4.4, 3.4,
-1.5, 1.2, 0.6, 1.4; (ii) 320 m ×3.5, 2.6, 1.2, 0.9, **0.3**, 1.0. Offline check: global liquid +
-ice 80.4 against the online `clwvi` 80.7.
-
-**Stated before any run: form (ii), 320 m.** (ii) is the form that removes the defect: the
-v4 gain (2026-11-27) was the whole stratiform low group, and in 36 % of the tropical columns the
-level-dependent cloud is the RH stratus, which (i) leaves alone. 320 m is the source's median,
-taken as the central published value, not chosen on the result. (ii) brings the global and
-subtropical liquid path to Cloud_cci and the tropics from ×3.8 to ×2.6. It costs the Southern
-Ocean (×0.65 → ×0.26), where the model's low cloud sits in multi-layer decks. The thickness is a
-fixed published value, not a knob; the source's 200–500 m is recorded in `docs/tuning.md`.
-Stop rule of step 1 not met (+16.3 ≥ 5).
-
-Figure `docs/figures/P4/q13_cap_size.png`. Left panel: s1 liquid path peaks at 115 g m⁻² at the
-equator against Cloud_cci's ~20; (ii) lowers the peak only to ~90, so most of the equatorial
-excess is not low stratiform cloud. At 50–65°S (ii) takes the model from ~55 to ~25 while
-Cloud_cci rises to 100–130. North of 40°N (ii) takes it from Cloud_cci's level (~55) to ~35.
-Right panel: the net CRE change of (ii) 320 m peaks at +19 W m⁻² at the equator and +12 near
-55°S; (i) stays below 8 everywhere.
-
-### Step 2 — implementation (off by default)
-
-- `[clouds] low_thickness` = H [m] (0 = off, default) and `low_thickness_pressure` (68 000 Pa,
-  the ISCCP / GOCCP low class). Doc comment `DiagnosticClouds::cap_low_water`
-  (`physics/clouds/mod.rs`) with the citation and the transcribed numbers. Only the stratiform
-  share c_s (1 − c_v) / c of a layer's cover is thinned; cover, convective, mid and high cloud
-  unchanged. Rejected with `convective = "anvil"` (not implemented there).
-- Column tests (`physics/clouds/tests_thick.rs`, 5): off is value-for-value the scheme without
-  the option, only low decks are thinned to H/D; convective water kept; the stability stratus is
-  thinned like any deck; config keys; **layer splitting** (L26 → L27, the 744–831 hPa layer
-  split; overcast, r at the cap): with 320 m, case (a) stratus in both halves: water ratio 1.0001,
-  SW CRE −119.97 against −119.89; case (b) stratus in the lower half only: water 1.023, SW
-  −121.03 against −119.89; without the cap case (b) water 0.50, SW −138.5 against −170.9.
-  Stated tolerances: water 3 %, SW 3 %, **LW 3 W m⁻²**. The LW CRE differs by 2.7 (a) / 0.8 (b)
-  W m⁻² with the cap and by 2.9 / 0.8 without it at identical water: the radiation treats each
-  layer as isothermal and an opaque deck emits from its top, which the split moves. The test
-  also requires that the cap adds nothing to that (capped within 0.5 W m⁻² of uncapped). **For the
-  owner:** the LW part is met only relative to the radiation's own layer resolution.
-- No T or q change (asserted in every test). `scripts/check`: OK (147 passed, 7 ignored).
-- `docs/tuning.md`: option row and change-log line. Commit 833d6e1.
-
-### Step 3 — T21 runs (a) and (b) (Earth AMIP 1 + 1 years, year 2; `cases/bench/p4_q13cap/`,
-`out/p4/q13cap/`, binary `out/p4/q13cap/toyclim_833d6e1`, 4 threads each, ≈ 48 min; both rc 0,
-max grid Courant 2.8 / 3.7, no instability)
-
-`tools/q13_cap_report.py` (new; `out/p4/q13cap/report_ab.txt`); s1 water paths from the offline
-reconstruction; v4 (L32, no cap) for comparison.
-
-| run | albedo | OLR | net TOA | SW / LW CRE | crit. 1–2 | cover | shape | band error | 20°S–20°N net CRE (CERES −14.6) | 32–57°N cover − CERES | closure |
-|---|---|---|---|---|---|---|---|---|---|---|---|
-| s1 | 0.303 | 233.8 | +3.24 | −53.1 / 27.2 | met | 0.550 | fails (N max 0.665 at 69°, not local) | 10.93 | −39.8 | −0.159 | 0.33 |
-| **a** | 0.277 | 233.7 | **+12.38** | −43.9 / 27.2 | **fails (net TOA)** | 0.557 | fails (N and S max at 69°) | 8.27 | **−26.4** | −0.151 | 0.32 |
-| **b** (L32) | 0.266 | 234.2 | +15.48 | −40.6 / 27.1 | fails | 0.543 | fails (N) | 6.81 | **−19.2** | −0.160 | 0.33 |
-| v4 (L32, no cap) | 0.280 | 233.9 | +11.01 | −45.5 / 27.6 | fails | 0.543 | fails (N) | 7.35 | −26.8 | −0.154 | 0.33 |
-
-Cover by band (CERES 90–65°S 0.654, 65–40°S 0.869, 40–20°S 0.635, 20°S–20°N 0.639, 20–40°N
-0.549, 40–65°N 0.704, 65–90°N 0.726): a 0.636, 0.578, 0.377, 0.619, 0.439, 0.567, 0.695; b 0.631,
-0.608, 0.379, 0.584, 0.406, 0.562, 0.699 (s1 0.634, 0.588, 0.376, 0.608, 0.416, 0.562, 0.686).
-
-| run | low 40–60°N DJF, ocean (GOCCP 0.497) | low 40–60°S JJA (0.584) | LWP 10°S–10°N / 20°S–20°N / 15–35°N / 15–35°S / 45–65°S / global (Cloud_cci 21.1 / 21.5 / 26.2 / 31.3 / 85.0 / 39.2) |
-|---|---|---|---|
-| s1 | 0.348 | 0.378 | 99.8 / 80.7 / 45.9 / 42.9 / 55.6 / 59.6 |
-| a | 0.348 | 0.381 | 76.0 / 59.0 / 32.9 / 31.1 / **21.7** / 39.7 (×3.6 / 2.7 / 1.3 / 1.0 / 0.3 / 1.0) |
-| b | 0.442 | 0.418 | 63.0 / 52.0 / 31.4 / 28.8 / 25.0 / 37.0 |
-| v4 | 0.437 | 0.434 | — (no `cldwp`) |
-
-| run | P global (GPCP 2.69) | P corr | Hadley N / S (NCEP 6.24 / 8.16) | RH 40–60°N DJF / S JJA (ICOADS 0.802 / 0.819) | NW Pacific JJA land / ocean (GPCP 8.51 / 6.01) | 10–30°N JJA (3.50) | u200 max DJF N / S, JJA N / S |
-|---|---|---|---|---|---|---|---|
-| s1 | 2.92 | 0.704 | 5.47 / 10.88 | 0.700 / 0.673 | 10.91 / 6.63 | 4.50 | 42.1 at 36°, 33.7 at −42°, 17.8 at 42°, 46.4 at −30° |
-| a | 3.01 | **0.747** | 5.24 / 11.34 | 0.697 / 0.672 | 9.98 / 7.39 | 4.71 | 44.5, 36.0, 18.8, 47.9 (same latitudes) |
-| b | 3.19 | 0.687 | 5.70 / 9.35 | 0.698 / 0.678 | 8.15 / 8.66 | 4.97 | 43.1, 36.3, 16.0, 47.3 |
-| v4 | 3.14 | 0.722 | 5.66 / 11.00 | 0.692 / 0.667 | 8.74 / 4.80 | 4.09 | 45.1, 35.7, 18.7, 47.3 |
-
-- **(a) against s1:** the cap moves the tropical net CRE by +13.4 W m⁻² online (+16.3 offline
-  estimate), band error 10.93 → 8.27, global SW CRE −53.1 → −43.9. Criterion 1 fails on the net
-  TOA (+12.4), as expected with nothing rebalanced (variants c–f were to use this room). Cover
-  hardly moves (0.550 → 0.557); the shape row fails as in s1. Southern Ocean liquid ×0.3.
-- **Does v4's precipitation gain follow the dimmer cloud? The correlation gain does, the monsoon
-  shift does not.** a raises the P correlation 0.704 → 0.747 (v4 0.722) with the same levels as
-  s1. NW Pacific JJA ocean rain rises in a (6.63 → 7.39; GPCP 6.01), while v4 cuts it to 4.80,
-  so v4's reversed monsoon shift is a level effect, not a cloud effect. Global P rises in a
-  (2.92 → 3.01).
-- **(b) against (a): 7.2 W m⁻² in the tropics (−19.2 against −26.4), over the 3 W m⁻² limit.**
-  The water dependence is halved: 20°S–20°N online `clwvi` a 71.7 / b 64.3 g m⁻² (gap 7.4)
-  against s1 92.2 / v4 77.7 (gap 14.5), and that gap now follows the cover. What is left is the
-  **cover**, from the two level-set effects named on 2026-11-27 and not touched by the cap
-  (20°S–20°N, year 2):
-  - the LTS stratus: `cl_lts` 0.114 (a) → 0.049 (b), because the "σ nearest 0.7" level of the
-    stability law moves from 0.696 to 0.721 (LTS 10.54 → 8.70 K);
-  - the RH stratus: a's 787 hPa layer (total / stratiform 0.247 / 0.188) becomes 0.142 / 0.096 at
-    766 hPa and 0.105 / 0.057 at 809 hPa in b (a fraction per half-layer, maximum-overlapped,
-    covers less than the whole layer did).
-  The split between these two was not measured (it needs an offline run on b's state or one
-  more run).
-- Figure `docs/figures/P4/q13_cap_t21_ab.png`. Cover: s1, a, b and v4 lie on top of each other,
-  about 0.25–0.3 below CERES at 40–65°S and about 0.15 below it at 30–60°N. Net CRE: the
-  tropical minimum rises from −48 (s1) to about −35 (a), and b is 7–10 W m⁻² less negative than a
-  at 15°S–15°N. Over 40–65°S all runs sit at about −20 against CERES −40. Liquid path: a and b
-  peak at 78–86 g m⁻² at the equator (s1 115, Cloud_cci ~20). They are 25–40 at 50–65°S, where
-  Cloud_cci has 80–130, and about 30 at 40–60°N, against 50–60.
-
-**Stop rule of step 3 met ("run (b) differs from (a) by more than 3 W m⁻² in the tropics").**
-Variants c–f were not screened or run (the offline screen `tools/q13_cap.py screen` is built
-and smoke-tested, not used); steps 4–5 not run; the T42 control case
-`cases/bench/p4_q13cap/t42_r3.toml` is written, not run.
-
-### Checks
-
-- `scripts/check`: OK. `scripts/regress --against 5e079e5` (P0 list, 1 and 8 threads, run one
-  job at a time to stay within 16 threads; a first start with 4 parallel jobs was stopped by
-  PID after 4 minutes because it oversubscribed the machine): PASS, all six cases byte-identical against 5e079e5 at 1 and 8 threads, and 1 vs 8 threads identical (`out/p4/q13cap/regress_against_5e079e5.log`)
-- Not fetched: MAC-LWP (Earthdata login). Not read: anything beyond Wood (2012) pp. 2373–2388,
-  2405 (thickness, liquid water, the feedback diagram).
-
-
-## 2026-12-01 (evening) — P4 handed over to P5 (owner decision of 2026-12-01): hand-over, archive, joint-sweep proposal; **proposal only, nothing run** (branch `p4-clouds`)
-
-**Done**
-- Hand-over written: the section "P4 hand-over to P5" above (state table, open rows,
-  limitations, options, P5 first items), the "READ THIS FIRST" note and the status table.
-- Archive (SPEC.md §10 item 10): moved unchanged to [P4.md](progress/P4.md):
-  - the P4 status row as it stood;
-  - the "P4 state (as of 2026-11-26 afternoon)" section;
-  - the entries from 2026-11-23 (review round) to 2026-11-29 (code review).
-
-  The full question 13 text (rulings and results of 2026-11-23 to 2026-12-01) moved unchanged to
-  [open-questions.md](progress/open-questions.md), leaving the current ruling below. The
-  2026-12-01 thickness entry stays here as the latest P4 entry. No other file changed in content.
-- Paper notes (at the owner's request): `docs/papers/slingo1987.md` and
-  `docs/papers/klein1993.md`. The PDFs are copied to `reference/raw/papers/`, which is
-  git-ignored and not redistributed.
-- No model run, no code change, no default changed. `docs/tuning.md` gets one change-log row
-  (hand-over; defaults stay as frozen on 2026-11-21).
-- PR #8 description updated: what is met, what is carried open; not merged.
-
-### Proposal for the joint P5 sweep (not run; for the owner)
-
-**Principle.** Clouds, convection and the boundary layer are tuned together, on Earth targets
-only, at T21 first and confirmed at T42. Nothing is chosen by the 2×CO₂ warming or by an
-aquaplanet temperature. Defaults change only at the freeze, and every change is logged in
-`docs/tuning.md`.
-
-**Knobs and ranges** (as logged in `docs/tuning.md`; base = r3 + corrected freeze-dry + cap,
-after the three P5 first items)
-
-| Group | Knob | Range in the sweep | Logged range | Why in / out |
-|---|---|---|---|---|
-| Cloud | `rh_crit_surface`, `rh_crit_upper` | 0.75–0.95 each | 0.75–0.95 | low and upper cover; shape row |
-| Cloud | `water_ratio` β, `water_max` | 0.005–0.05; 1e-4–1e-3 | same | albedo, criterion 1–2 rebalance after the cap |
-| Cloud | `conv_coef`, `conv_max` | 0.05–0.25; 0.3–0.8 | same | tropical deep cloud |
-| Cloud | `lts_intercept` (slope fixed at 0.057) | −0.75 to −0.35 | same | stratus amount; one of the pair, so the published slope stays |
-| Cloud | `low_thickness` | off / 320 m | fixed 320 m when on | on/off only; 200–500 m is the source range, not a knob range |
-| Convection | `rh_ref` | 0.7 / 0.8 | **not logged** | Frierson (2007) §4b tested 0.5–0.8; the range must be logged before the sweep (owner) |
-| Convection | `bl_trigger_rh` | off / 0.85 | 0.80–0.90 when on | trigger T, middle of its range |
-| Convection | `deep_requires_pt` | off / on | option | the paper's deep criterion |
-| BL | `ri_crit` | 1 / 0.5 / 0.25 | 0.25–1 | near-surface RH (the one lever that moved it) |
-| Held | `rh_crit_exponent`, `low_sigma`, `low_rh_crit`, `r_liquid`, `r_ice`, `k_lw_liquid`, `tau`, `background_k`, `gustiness`, `charnock` | defaults | logged | not implicated by any Q13 diagnosis; optics stay published |
-| Excluded | `shallow` | "none" | option | Hadley −70 % with prescribed SST, an Earth-target failure already measured; one diagnostic run only if the owner wants it |
-
-**Earth targets and how they are combined.**
-- **Hard filters.** A run must pass all of these to be eligible:
-  - P4 criteria 1 and 2;
-  - cover ≥ 0.51 (T21);
-  - closure ≤ 0.5 W m⁻²;
-  - global P 2.4–3.4 mm/day (P5 row);
-  - zonal P correlation ≥ 0.694 (no worse than s1 − 0.01, as in the earlier bars);
-  - no instability and no shorter time step.
-- **Score J.** The sum of squared normalised errors, with the tolerances fixed before any run.
-  Equal weights; ties go to the run with fewer default changes.
-
-  | # | Error | Normalised by |
-  |---|---|---|
-  | E1 | CERES CRE band error (7 bands, SW and LW) | 5 W m⁻² |
-  | E2 | \|20°S–20°N net CRE − CERES\| | 10 W m⁻² |
-  | E3 | Cover RMS against CERES over the 7 bands | 0.08 |
-  | E4 | RMS of ln(LWP / Cloud_cci) over 10°S–10°N, 15–35°N/S, 45–65°S and global | ln 2 |
-  | E5 | Winter low cover over the 40–60°N/S ocean against GOCCP (mean of the two) | 0.10 |
-  | E6 | Winter near-surface ocean RH, 40–60°N/S, against ICOADS | 0.05 |
-  | E7 | Hadley N/S strength against NCEP (relative) | 0.25 |
-  | E8 | 0.85 − zonal P correlation, when positive | 0.10 |
-
-- **Shape row.** Applied only at T42 (stage E), as a filter, not a score.
-
-**Design** (machine ≤ 16 threads)
-- **Stage A, the three P5 first items.**
-  - Code and column tests, the K&H reading, an offline check on (b), then (a′)/(b′) at T21.
-  - Two runs, about 1 h wall.
-  - Stop if (b′) − (a′) is still > 3 W m⁻² in the tropics; the owner then rules on the cap.
-- **Stage B, convection × BL screen online.**
-  - T21 1 + 1, full factorial `ri_crit` 3 × `rh_ref` 2 × trigger 2 × `deep_requires_pt` 2:
-    **24 runs**.
-  - Cloud knobs at the base; monthly 3-D snapshots kept for stage C.
-  - Four lanes of 4 threads, about 48 min per run (measured for (a)/(b)): 6 batches, about
-    **5 h wall**.
-- **Stage C, offline cloud rebalance.**
-  - On each stage-B state (year 2): 64 Latin-hypercube cloud sets inside the ranges above, with
-    `toyclim radiation` through the `tools/q13_cap.py screen` path. That is 1536 column-radiation
-    evaluations, single-threaded workers, ≤ 16.
-  - Time not measured; estimate ≤ 2 h, to be timed on the first state before the rest.
-  - The best set per state is kept by E1–E5 under criteria 1–2 and cover.
-  - Offline misses the cloud feedback on humidity and circulation, so stage D confirms online.
-- **Stage D, online confirmation.**
-  - T21 1 + 1 of the 8 best (convection/BL, cloud) pairs by offline J: 2 batches, about 1.7 h wall.
-  - Selection: lowest J among the runs that pass the hard filters.
-  - If none passes: stop and report.
-- **Stage E, T42 screen for the shape row.**
-  - T42 1 + 1 of the 2 best and the r3 control: two lanes of 6 threads plus one of 4.
-  - About 2–2.5 h wall (estimate from the r3 gate: 5.9 h for 6 model years at 6 threads).
-  - Shape test (`scorecard.earth_energy`) on year 2. Reported with it:
-    - whether the northern 40–70° maximum is local and not on the poleward edge row;
-    - cover at 57–80°N against CERES;
-    - the same test on CERES cover at T42 resolution.
-  - One year is noisy (r3 was local in 2 of 5 single years), so the gate decides on the 5-year
-    mean as criterion 3 says. If both candidates fail the 1-year shape row: stop and report
-    with the per-year table; no new variant.
-- **Stage F, freeze and acceptance.**
-  - Log the defaults.
-  - Rerun the accepted P1–P3 criteria listed below if a convection or BL default changed.
-  - Run `scripts/regress` with deliberate-change reference patches; the owner signs off on those.
-  - Then, in parallel within 16 threads, about 7 h wall:
-    - the P5 gate (T42 L26 1 + 5, about 6 h at 6 threads; P4 criteria 1, 2, 3, 5 from the same
-      run);
-    - the 400/800 ppm slab pair (≥ 30 years, 5–7 h) for row 4.
-  - Then completion-plan step 6 (APE Control T42, instellation sweep).
-- **Total.** About 12 h wall for stages A–E (35 runs plus offline). Stage F: about 7 h, plus
-  about 15 h of P1–P3 reruns if a convection or BL default changed (estimate from the
-  2026-11-26 route list).
-
-**P1–P3 criteria to rerun if a default changes** (the P1–P3 cases have no clouds; the regress
-cases have no clouds, but four of the six use SBM convection)
-- **Cloud defaults only** (including turning on `slingo_lts` or `low_thickness`):
-  - no P1–P3 rerun; regress unchanged;
-  - P4 gate and P5 gate only.
-- **A convection default** (`rh_ref`, `bl_trigger_rh`, `deep_requires_pt`, `shallow`):
-  - P1 1 (SCM chain conservation), 3 (diurnal cycle, ocean part), 5 (APE T42 1 + 3, about 4 h)
-    and 7 (viewer);
-  - P2 1–6 (5: T42 test world slab, about 9 h; 6: the bistability pair);
-  - P3 3 (SCM RCE with its 2×CO₂ row) and 4 (T21 slab 10 years);
-  - new regress references for the SBM cases (moist HS SBM, gray aquaplanet, testworld,
-    tidally locked gray).
-  - Not affected: P1 2, 4 and 6, and P3 1, 2 and 5.
-- **A boundary-layer default** (`ri_crit`, `background_k`, …):
-  - P1 1, 2, 3, 5 and 7;
-  - P2 1–6;
-  - P3 3 and 4;
-  - new regress references for the moist cases.
-  - Not affected: P1 4 (neutral drag) and 6 (HS / TJ16).
-
-**Owner decisions this proposal needs.**
-1. Log a range for `rh_ref`; 0.5–0.8 is what Frierson (2007) tested.
-2. Accept the J tolerances and the hard filters as written, or change them.
-3. Shallow convection: excluded, or one diagnostic run.
-4. Whether stage C (offline) may stand in for an online cloud-knob screen.
-
-### Checks
-- `scripts/check`: OK (fmt, clippy, all tests; `out/p4/handover/check.log`)
-- `scripts/regress --against 68ec5b5`: PASS, all six cases byte-identical at 1 and 8 threads, and 1 vs 8 threads identical (`out/p4/handover/regress_against_68ec5b5.log`; docs-only change, run one job at a time)
-- No figure was produced in this session.
-- Not fetched or not read:
-  - Klein & Hartmann (1993): AMS 403 to me, as before. The owner then supplied the PDF, so it
-    was read (p. 1587–1592, 1601–1605; pp. 1593–1600, the regional seasonal cycles, not read).
-  - MAC-LWP: Earthdata login.
-
-**Next step:** P5, after the owner rules on the proposal: stage A (the three first items).
-
+### P4 Clouds, Earth-like energy balance (closed 2026-12-04, owner ruling of 2026-12-03)
+- Closed on the P5 stage-F gate of de09870 (T42 L26, 1 + 5 years, frozen defaults: cloud set x889,
+  `bl_trigger_rh` 0.85, `deep_requires_pt` true): 1 albedo 0.302, OLR 232.7, net TOA +4.81;
+  2 SW / LW CRE −52.5 / +26.9; 3 cover 0.674, shape in the 5-year mean and in each of six years;
+  5 energy closure 0.30 W m⁻². Any later P5 change must keep 1, 2, 3 and 5 passing.
+- 4 (T21 slab aquaplanet, 20 m, 45 years, means of years 41–45, both equilibrated by §9.5.2):
+  400 ppm T_s **299.63 K**, outside 283–293 K (withdrawn as a closing condition, 2026-11-25;
+  open with the owner); 2×CO₂ warming **+3.65 K** (1.5–6 K). Ice-free at 400 ppm.
+- Limitations carried on: tropical net CRE about −39 against CERES −14.4 (structural, P6 risk
+  list); mid-latitude low cloud and Southern Ocean cover below CERES; near-surface winter ocean
+  RH 0.67–0.70 against 0.80–0.82; semi-gray CO₂ forcing +8 % / +29 %; L26 does not resolve the
+  trade inversion; APE westerlies (question 6); warming revisited with the P6 ocean.
+- Questions 6, 7, 10, 11 and 12 closed; question 13 stays in the list (tropical net CRE
+  accepted as a recorded limit on 2026-12-03, no more cloud tuning).
+- Archive: [docs/progress/P4.md](progress/P4.md) (all entries and the hand-over to P5)
 
 ## 2026-12-01/02 — P5: owner decision on the joint sweep; step 0, stages A–E (branch `p5-earth-gate`)
 
@@ -1469,6 +1064,918 @@ Also waiting:
 open; step 6 is not run; no new variant. The overnight reruns are reported when they finish.
 
 
+## 2026-12-03/04 — P5: owner decision after the gate; overnight results, P4 close, diagnoses, cost, gate rerun (branch `p5-earth-gate`)
+
+**Owner decision after the gate (2026-12-03, follows de09870; recorded here).**
+- **Rulings:**
+  1. The stop was correct. The overnight runs finish as planned.
+  2. **P4:** the gate met criteria 1, 2, 3 and 5, with the shape row in every year. P4 closes
+     when the slab pair is in (step 0). Any later change in P5 must keep these four criteria
+     passing in the final gate.
+  3. **Time step:** the §9.8 value 0.8 is not waived. 1.01 is at the stability limit of the time
+     scheme, too thin a margin for P6 and other planets. Find where the peak wind is before
+     shortening the step (step 1a).
+  4. **Cost:** optimisation is authorised if the results stay bitwise identical. Radiation
+     called less often than every step is the fallback only (step 2).
+  5. **Snow:** check the cover formula against a published scheme before tuning
+     `snow_cover_scale`; the SPEC.md form was written from memory (step 1c).
+  6. **G:** no remedy until the cause is known (step 1b).
+     - G was 1.82–1.90 in the two 5-year gates before the convection change, and 1.97–2.14 in
+       every T42 run with a new convection setting. The cell is on flat lowland.
+     - If the cause is the convection trigger, G stays as a recorded failing row; SPEC.md P5
+       allows up to two.
+  7. **Tropical net CRE** (−39 against CERES −14.4) is accepted as a recorded structural limit,
+     with the dense-screen evidence. It goes on the P6 risk list. No more cloud tuning.
+  8. **Regress reference:** push the branch `regress-ref-p5-freeze`. The four patches are signed
+     off once `scripts/regress --against 7d5da9c` passes.
+- **Step 0:**
+  - add the overnight runs, regress, `scripts/check` and the viewer check to the entry;
+  - slab pair: if both runs are equilibrated by the §9.5.2 rule, record T_s and the warming for
+    row 4 and mark P4 closed (criteria 1, 2, 3 and 5 met at the gate of de09870; row 4 recorded
+    and open with the owner). Write the closing entry with the limitations and archive the older
+    entries (§10 item 10). Otherwise report and leave P4 open on that point only;
+  - completion-plan step 6 runs after this round's final gate, not now.
+- **Step 1, diagnoses, no model change:**
+  - (a) peak wind: level, latitude and season of the |v|_max behind 1.01, how often it is above
+    0.8, and the top-level maximum against the sponge trigger (150 m/s);
+  - (b) the G cell (4.2°S 67.5°W), in the gate and in the P4 r3 gate: convective and
+    large-scale rain, steady or episodic, where G peaks and this cell's ratio, whether the
+    hotspot exists at T21. State the cause: orographic, the convection settings, or not decided;
+  - (c) snow cover: fetch and read at least one published scheme (to be checked: Roesch et al.
+    2001; Niu & Yang 2007), transcribe form and constants, compare with SPEC.md §9.4.5 and
+    15 kg m⁻².
+- **Step 2, cost:**
+  - profile and optimise with bitwise-identical results: regress identical, and a 2-day run of
+    the gate case identical to the binary of de09870;
+  - target ≤ 27 min per model year at T42 L26 on 8 threads, idle machine, at step 3a's time step;
+  - if not met: radiation at most one hour apart, after one T21 year with and without (change in
+    criteria 1–2).
+- **Step 3, changes for the gate rerun (each tested before 3-D):**
+  - (a) time step: if the top-level winds exceed 150 m/s, enable the sponge with its logged
+    values for the Earth and world cases, and check on a T42 year that the spectral Courant
+    number is ≤ 0.8 at 15 min. Otherwise, or if the sponge is not enough: 12 min for the T42
+    Earth case. Do not raise the diffusion;
+  - (b) snow: correct the form or value to the source if it departs, as a logged correction; log
+    a range from the sources; size the value offline on the Rutgers monthly extent with the
+    model's snow mass, inside the range. The rest is a limitation (warm margins). Rerun the P2
+    snow column test;
+  - (c) G: only if step 1b says orographic, the §9.8 item (hyperdiffusion on T minus a reference
+    profile along σ) as an option, off in the idealized regress cases, with a resting-atmosphere
+    test over a mountain. Otherwise no change, and G is a recorded failing row;
+  - state the final list of changes before the step 4 runs.
+- **Step 4, check and gate:**
+  - T21 Earth AMIP 1 + 1 years with all changes: hard filters, P4 criteria 1–2, shape row and P5
+    rows, against r1 at T21;
+  - the gate, T42 L26 Earth AMIP 1 + 5 years: P4 criteria 1, 2, 3 and 5 with the shape row per
+    year; the full P5 scorecard; the spectral Courant number; cost from the idle measurement;
+  - then the P2 land reruns (rows 2, 3 and 5) with the final settings; new regress references
+    where a default changed (patches for sign-off); completion-plan step 6;
+  - the P5 report: if at most two rows fail, state that P5 is met under the SPEC.md rule, with
+    each failing row and its evidence under "Open questions". Do not start P6.
+- **Stop and report if:**
+  - an overnight run or later rerun fails an accepted P1–P3 criterion;
+  - the step 2 bitwise check cannot be met;
+  - the T21 check or the gate fails a hard filter, the shape row or P4 criterion 1, 2 or 5, or
+    the gate fails more than two P5 rows (no new variant, no cloud retuning);
+  - a run is unstable; regress regresses where it must be identical.
+- **Rules unchanged:** ≤ 16 threads, cost measured on an idle machine, Earth targets only, nothing
+  chosen by the 2×CO₂ warming or an aquaplanet temperature, no criterion weakened, SPEC.md not
+  edited, P5 thresholds unchanged.
+
+### Step 1a — peak wind (`tools/p5_wind.py`, run `out/p5/G/wind/t42_wind`)
+
+The gate continued from its final restart (1 January of year 7) to day 2495 (end of October),
+configuration unchanged, with daily 3-D u (`cases/bench/p5_diag/t42_wind.toml`, 4 threads).
+
+- **The peak is at the top level, in the southern polar-night jet.** The year's maximum,
+  158.3 m/s (spectral Courant number 0.95 at 15 min), is at σ 0.0024, 71.2°S, day of year 263
+  (late September).
+- The daily maximum is on the top two levels (σ 0.0024 / 0.0072) on 202 of 304 days. Every day
+  above 0.8 (133.3 m/s) has its maximum at σ 0.0024 (14 days) or 0.0072 (6 days), at 60–71°S.
+- Fraction of days above 0.8: **6.6 %** (all in August–September; September 58 %). In the
+  gate's 5-day diagnostics (441 rows, 6 years) it is 15.7 %, maximum 168.8 m/s (1.01).
+- Year maximum per level: 158.3 (σ 0.0024), 146.2 (0.0072), 125.3 (0.0138), 110.5 (0.0237);
+  the tropospheric jet peaks at 117.2 m/s (σ 0.139). Only the top two levels exceed 133 m/s.
+- **Top-level maximum against the §9.8 sponge trigger: 158.3 m/s > 150 m/s** (3 of 304 days).
+  In the gate's 6 years, max u per year was 161.1, 155.9, 168.1, 147.7, 168.8, 150.6.
+- Figure `out/p5/G/wind/ana/wind.png`:
+  - left, daily max |u| per level: the top level (red) climbs from about 75 m/s in April to
+    145–158 m/s in September, above the 0.8 line (133) from day ≈ 240 to 275; σ 0.19 stays
+    below 120;
+  - middle, profile of the year maximum: about 100–117 m/s from σ 0.03 to 0.3, rising
+    steeply above σ 0.02 to 158 at the top;
+  - right, latitude of the daily maximum: northern high latitudes (σ 0.0072) in
+    January–February, the subtropical jets in March–June, 60–71°S from July; every day above
+    0.8 is at 60–71°S in August–September.
+
+So step 3a is the sponge (below).
+
+### Step 1b — the G cell, 4.2°S 67.5°W (`tools/p5_gcell.py`, `tools/p5_gcell_years.py`)
+
+Hourly stations on the cell and its 8 neighbours, in two one-year continuations:
+- the P5 gate (new convection), January–October of year 7 (the wind run above);
+- the P4 r3 gate (old convection, binary 923fb1c), a full year 7
+  (`cases/bench/p5_diag/t42_r3_cont.toml`, `out/p5/G/r3cont/t42_r3_cont`).
+
+| year 7, January–October | P cell / neighbours | ratio | convective cell / nb | large-scale cell / nb | large-scale share cell | top 10 % of days carry | cell above nb |
+|---|---|---|---|---|---|---|---|
+| old convection (r3) | 9.16 / 5.26 | **1.74** | 7.51 / 4.64 | 1.65 / 0.63 | 0.18 | 41 % of the excess | 60 % of days |
+| new convection (frozen) | 8.71 / 5.11 | **1.70** | 2.70 / 2.04 | 6.01 / 3.07 | 0.69 | 41 % | 58 % |
+
+- In the full r3 year the cell ratio is 1.77 (convective 7.64 / 4.61, large-scale 1.76 / 0.71).
+  The year's G is 1.90, at 18.1°N 42.2°E (as in the P4 frozen gate).
+- **Steady with episodes, the same in both.** The daily excess is 5–15 mm/day on most
+  wet-season days, with episodes of 25–45 mm/day in September. The top 10 % of days carry 41 %
+  of it in both runs.
+- Per-year cell ratio from the 5-day snapshots of the P5 gate: 1.80, 2.18, 2.09, 1.99, 1.74,
+  1.77. From the 10-day snapshots of the P4 r3 gate: 1.84, 1.31, 1.74, 1.91, 2.61, 1.57. The
+  year-to-year spread in either configuration covers both 5-year means (1.84 old, 2.12 new).
+- Where G peaks (5-year means): P4 frozen gate 1.897 at 18.1°N 42.2°E (the cell 1.85); P4 r6
+  1.860 and r3 1.841 at the cell; P5 gate 2.116 at the cell.
+- T21: no hotspot. The largest western-Amazon ratio is 0.95–1.15 in a1, the stage-B states and
+  r1 (stage-F analysis).
+- Orography around the cell (T42 spectral): the cell is at 8 m, its western neighbour in a Gibbs
+  trough at −69 m, the truncated Andes (146–786 m) 2–4 cells to the west. The ETOPO5 mean over
+  the cell and its neighbours is 30–134 m.
+- Figure `out/p5/G/gcell.png`:
+  - top, monthly bars, cell beside the neighbour mean: old convection, the cell's excess is red
+    (convective) from November to May and partly blue in September–October; new convection,
+    the same excess is mostly blue (large-scale) in every month;
+  - bottom, daily excess: the same shape in both runs, small positive values most days with
+    spikes in September.
+
+**Cause: orographic** by the owner's test. The hotspot is on the same cell at similar strength
+with the old convection (1.74 against 1.70 over the same months; 1.84 against 2.12 over 5 years,
+inside each configuration's spread between years), and it is a T42 feature. The convection
+change alters the kind of rain at the cell (82 % convective → 69 % large-scale) but not the
+ratio. So step 3c applies.
+
+### Step 1c — snow cover against published schemes
+
+Read (PDFs fetched and converted with `pdftotext`):
+- Niu & Yang (2007), JGR 112, D21101:
+  - eq. 2, BATS: f = h / (10 z₀g + h), z₀g = 0.01 m;
+  - eq. 3, Yang et al. (1997): f = tanh(h / (2.5 z₀g));
+  - eq. 4, their new form: f = tanh(h / (2.5 z₀g (ρ_sno/ρ_new)^m)), ρ_new = 100 kg m⁻³,
+    m = 1.6;
+  - CLM LSM 1.0: f = min(1, h / 0.05 m);
+  - bulk snow densities 176 kg m⁻³ (October) to 318 (May).
+- Essery (2007), ECMWF seminar, pp. 130–131:
+  - Douville et al. (1995, ISBA): f = S / (S + 5 ρ_s z₀);
+  - Verseghy (1991, CLASS): f = min(10 S / ρ_s, 1);
+  - Roesch et al. (2001, ECHAM5): f = 0.95 tanh(0.1 S) · (S / (S + 0.15 σ_z))^½;
+  - Essery's figure uses ρ_s = 300 kg m⁻³ and z₀ = 0.02 m.
+
+Comparison:
+- **Form:** ours, f = S/(S + S_c), is the ISBA form, and also BATS written in snow mass. It
+  does not depart from the sources.
+- **Value:** S_c = 5 ρ z₀ (ISBA, z₀ 0.01–0.02 m) or 10 z₀g ρ (BATS), at ρ 176–318 kg m⁻³, spans
+  **8.8–31.8 kg m⁻²**. The value 15 is inside the range; it does not depart either.
+- **Not read in the original:** Roesch et al. (2001) and Douville et al. (1995), seen only
+  through Essery (2007).
+
+### Step 3b — snow: sizing inside the range (`tools/p5_snow_size.py`)
+
+The stage-F gate's monthly snow mass through f = S/(S + S_c), counted as the scorecard counts
+it (NH extent, million km²):
+
+| S_c | Jan | Feb | Mar | Apr | Oct | Nov | Dec |
+|---|---|---|---|---|---|---|---|
+| Rutgers | 46.8 | **46.3** | 41.4 | 31.4 | 17.7 | 33.6 | 43.0 |
+| 3 (outside the sources) | 33.5 | 35.1 | 30.0 | 20.0 | 9.1 | 23.6 | 30.3 |
+| **8.8 (lower end)** | 25.8 | **27.6** | 24.5 | 16.9 | 5.3 | 15.7 | 22.6 |
+| 15 (before) | 21.8 | 23.7 | 21.5 | 15.1 | 4.0 | 12.1 | 18.6 |
+| 31.8 (upper end) | 16.1 | 18.0 | 17.0 | 12.3 | 2.6 | 7.9 | 13.1 |
+
+- Every month is below Rutgers at any S_c in the range, so the sized value is the lower end,
+  **8.8 kg m⁻²**, now the model default (docs/tuning.md).
+- Offline, February is 27.6 against the row's 35–58, so the row still fails offline. The
+  albedo feedback of the extra cover is only in the online runs.
+- What remains is too little snow mass: in February, 30 % of the land with Rutgers cover ≥ 0.5
+  has S < 5 kg m⁻², and 47 % has S < 15. It is recorded as a limitation (warm margins).
+- June–September: model 0.8–2.5, Rutgers 4.3–11.7, at any S_c.
+- Figure `out/p5/G/snow/size.png`: Rutgers (black) above every curve in every month. The
+  February band (grey, 35–58) is reached only by S_c 1–3, outside the sources. The curves for
+  8.8–31.8 are 18–28 in February and close to zero from June to September.
+- **P2 snow column test, rerun at S_c 8.8: pass.** Snow melt holds T_s at or below freezing (end
+  270.50 K, snow 40 → 0.10 kg m⁻², bucket 56.2 → 100.4). Trace snow on warm land stays bounded
+  (max 284.8 K). Sea ice grows 1.000 → 1.105 m in the cold and melts 0.3 → 0 m in the warm.
+
+### Step 3c — T diffusion with the pressure-surface correction (option)
+
+- **The option:** `[diffusion] temperature = "pressure"`; the default "sigma" is off in every
+  idealized and regress case. It diffuses T − T_ref(σ p_s) instead of T on σ surfaces:
+  - T ← R + D (T − R), with D the implicit hyperdiffusion factor and R the spectral reference
+    field at the new p_s; ℓ = 0 is untouched;
+  - T_ref is the U.S. Standard Atmosphere 1976 below 20 km: 288.15 K, 6.5 K/km, 216.65 K above
+    22 632 Pa;
+  - below the reference tropopause the profile separates, T₀ σ^a (p_s/p₀)^a, so those levels
+    share one transform. Only the levels the tropopause crosses get their own. The shared path
+    matches the per-level analysis to 2.8e-13 K (test
+    `reference_temperature_spec_matches_per_level_analysis`).
+- **Resting atmosphere over a mountain** (test `mountain_rest_with_pressure_surface_diffusion`):
+  - setup: T21 L26, a 2500 m Gaussian mountain at 30°N 90°E, T = T_ref(p) in hydrostatic
+    balance, 5 days, no physics;
+  - max |u|: no diffusion 0.68 m/s (the σ-coordinate pressure-gradient error), T diffused on σ
+    2.44 m/s, **with the correction 0.56 m/s**;
+  - the correction removes the circulation the diffusion drives.
+- **Cost:** 2-day bench of the gate case, 4 threads, loaded machine. The diffusion phase goes
+  from 3.2 to 5.7 ms per step, about 1 % of the step.
+
+### Step 3a — sponge: the T42 year (`cases/bench/p5_diag/t42_sponge.toml`, `out/p5/G/sponge`)
+
+The gate continued one year from its final restart (day 2191.5 → 2556.75) with the sponge on at
+its logged values, dt 15 min, 6-hourly diagnostics and daily 3-D u (4 threads, 104 min wall on a
+loaded machine).
+- **Largest |u| of the year: 131.9 m/s (6-hourly rows), spectral Courant number 0.792 ≤ 0.8.**
+  No 6-hourly row and no daily snapshot is above 0.8.
+- **The margin is thin (1 %)** and the peak has moved down. It is now the southern subtropical
+  jet: 131.8 m/s at σ 0.139, 37.7°S, day 231 (August). In the year without the sponge, that
+  level's maximum was 117.2 m/s (January–October). One year cannot tell a sponge effect on the
+  tropospheric jet from year-to-year spread.
+- The top levels are held at 70 (σ 0.0024), 80 (0.0072) and 73 m/s (0.0138), against 158 /
+  146 / 125 without the sponge.
+- Figure `out/p5/G/sponge/ana/wind.png`:
+  - left, daily max |u| per level: the top three levels stay at 10–45 m/s all year; σ 0.19
+    (purple) is the highest at 80–118 m/s;
+  - middle, profile of the year maximum: it peaks at σ 0.14 just under the 0.8 line and falls
+    to 70–80 m/s above σ 0.03;
+  - right, latitude of the daily maximum: the 30–50° jets of the winter hemisphere all year; no
+    point above 0.8.
+- **Decision by the owner's rule: the sponge, dt stays 15 min.** The gate rerun reports the
+  spectral Courant number per year. If a year goes above 0.8, it is reported and 12 min is the
+  rule's next step.
+
+### Step 3a — sponge: single-column test
+
+The sponge had no single-column test, so one was added: `sponge_conserves_energy_and_damps_only_the_top`,
+L26, logged values, one day of 15-min steps.
+- c_p T + kinetic energy is conserved to 1e-13 (relative).
+- The kinetic energy removed equals the `sponge_heat` diagnostic.
+- The top level decays by (1 + Δt/τ)^-96 ≈ e^-1.
+- Damping weakens monotonically downward, and levels at σ ≥ 0.02 are untouched.
+
+### Final list of changes for step 4 (stated before the runs)
+
+1. Sponge on at its logged values (σ_top 0.02, τ 1 day) for the Earth and world cases; dt stays
+   15 min (step 3a).
+2. `[diffusion] temperature = "pressure"` for the same cases (step 3c).
+3. `snow_cover_scale` default 8.8 kg m⁻² (step 3b).
+4. The bitwise-identical cost optimisations (step 2).
+
+### Step 4 — T21 check (`cases/bench/p5_gate/t21_check.toml`, `out/p5/G/t21/t21_check`): **stopped, the shape row fails in year 2**
+
+T21 L26 Earth AMIP 1 + 1 years, year 2, binary with all four changes. 730.5 days in 3619 s on
+2 threads (loaded machine); max grid Courant number 0.387; stable.
+
+| run | hard filters | albedo / OLR / net TOA | SW / LW CRE | cover | trop. net CRE | map / zonal P corr | J | P5 rows | shape (years 1 / 2) |
+|---|---|---|---|---|---|---|---|---|---|
+| r1 (stage F) | pass | 0.308 / 228.9 / +6.64 | −55.0 / 30.4 | 0.678 | −36.2 | 0.722 / 0.850 | 21.07 | 15 / 18 | pass / pass (N max 58.1°) |
+| **check** | pass | 0.311 / 228.3 / +6.15 | −55.7 / 30.7 | 0.687 | −36.2 | 0.700 / 0.807 | 21.88 | 14 / 18 (loses zonal P corr) | pass / **fail** (N max 69.2°, edge row) |
+
+- Hard filters and P4 criteria 1–2 pass. Energy closure 0.07 W m⁻². Global P 2.99 mm/day.
+- **Shape row, per year** (`tools/p5_shape.py`, `cl` snapshots with maximum-random overlap; the
+  form that disqualified r2 in stage F):
+  - year 1 passes (max 0.715 at 58.1°);
+  - **year 2 fails**: the 40–70°N maximum is on the poleward row, 0.734 at 69.2° against 0.731
+    at 63.7° and 0.722 at 58.1°. The margin is 0.003; the band is a plateau over 58–69°.
+- The same test on the year-2 climatology of the model's `clt` (`scorecard.earth_energy`)
+  passes by 0.001 (0.732 at 63.7° against 0.731 at 69.2°). The two forms disagree by less than
+  their own spread. Read with the stage-F precedent, the shape row fails.
+- Against r1 (year 2, snapshot form):
+  - cover rose by 0.029 at 63.7° and 0.032 at 69.2°, and fell by 0.056 at 74.7°;
+  - r1's 40–70°N maximum is a clear local maximum at 58.1° (0.711 against 0.687 at 63.7°).
+- P5 rows against r1:
+  - zonal P correlation 0.807 (r1 0.850; lost);
+  - SLP DJF / JJA correlation 0.711 / 0.878 (r1 0.818 / 0.908; still pass);
+  - NH snow Feb 25.0 Mkm² (r1 22.1; target 35–58, still fails);
+  - G at T21 2.19 (r1 2.07);
+  - land T2m RMSE 5.34 K (r1 5.77).
+  - The cost row is not counted at T21.
+- **By the stop rule, the gate rerun was not started.** A launcher queued behind the regress
+  was cancelled before it ran.
+- Diagnostic, not a new variant: three leave-one-out T21 runs of the step-3 changes, to tell
+  the owner which change moves the northern cover (`cases/bench/p5_diag/loo/`, `out/p5/G/loo/`:
+  sponge off; T diffusion along σ; S_c 15). Each ran 730.5 days in about 3650 s on 2 threads
+  and was stable.
+
+**Leave-one-out (T21, 1 + 1 years, year 2; `out/p5/G/loo/score.json`):**
+
+| run | hard filters | albedo / OLR / net TOA | cover | trop. net CRE | map / zonal P corr | J | P5 rows | shape (years 1 / 2), N max |
+|---|---|---|---|---|---|---|---|---|
+| check (all changes) | pass | 0.311 / 228.3 / +6.15 | 0.687 | −36.2 | 0.700 / 0.807 | 21.88 | 14 / 18 | pass / **fail**, 69.2° |
+| without the sponge | pass | 0.309 / 228.8 / +6.33 | 0.678 | −36.1 | 0.714 / 0.826 | 20.11 | 15 / 18 (loses zonal P corr) | pass / pass, 58.1° |
+| T diffusion along σ | pass | 0.309 / 228.2 / +6.92 | 0.678 | −35.2 | 0.726 / 0.883 | 19.56 | 15 / 18, none lost | pass / pass, 58.1° |
+| S_c 15 | pass | 0.310 / 228.2 / +6.52 | 0.681 | −36.0 | 0.721 / 0.852 | 21.45 | 14 / 18 (loses SLP corr) | pass / pass, 63.7° |
+| r1 (none) | pass | 0.308 / 228.9 / +6.64 | 0.678 | −36.2 | 0.722 / 0.850 | 21.07 | 15 / 18 | pass / pass, 58.1° |
+
+- **Removing any one of the three changes restores the shape row in both years.** No single
+  change carries the failure.
+- The year-2 40–70°N profiles (climatology, model `clt`) are flat over 58–69° in all runs. The
+  maximum moves among 58.1°, 63.7° and 69.2° by 0.01–0.03, the same size as the differences
+  between runs that differ by one change.
+- Reading: the check's year 2 is one realisation of a plateau that sits within about 0.01 of
+  failing in every run. That is year-to-year spread at T21, not an effect of one change.
+- The zonal P correlation spreads just as widely: 0.807–0.883 across runs one change apart.
+  The highest J (worst) is the check, 21.88; the lowest is the run with T diffusion along σ,
+  19.56.
+- These runs are diagnostics, not candidates. Nothing was changed. The choice goes to the owner
+  (open question below).
+
+**Spread over four years (T21; the check and r1 each continued two years from their restarts,
+`cases/bench/p5_diag/t21_check_cont.toml`, `t21_r1_cont.toml`, `out/p5/G/t21cont/`; r1 with the
+binary of de09870; both stable).** Shape row per year, from the `cl` snapshots:
+
+| run | year 1 | year 2 | year 3 | year 4 | mean of years 2–4 |
+|---|---|---|---|---|---|
+| check (all changes) | pass, 58.1° | **fail**, 69.2° (by 0.003) | pass, 52.6° | pass, 58.1° | **fail**, 0.727 at 69.2° |
+| r1 (no changes) | pass, 58.1° | pass, 58.1° | **fail**, 69.2° (by 0.003) | pass, 52.6° | **fail**, 0.709 at 69.2° |
+
+- **r1 itself fails the shape row in one of four years, and in its three-year mean, at T21.**
+  The check does the same. Neither set of changes is the cause. The T21 northern maximum
+  wanders among 52.6°, 58.1° and 69.2° from year to year, within 0.01–0.03 of the edge row.
+- At T42 (the gate of de09870) the shape row passed in all six years with the maximum at
+  54.4–57.2°, four or more rows inside the band. The T21 shape row does not separate these settings; the T42 gate decides it.
+
+### Step 0 — overnight runs (frozen settings, binary of de09870)
+
+- **Regress against 7d5da9c** (ruling 8; state A = the current code with S_c 15, worktree
+  `scratchpad/wtA`, `--threads "1 4" --jobs 1`, log `out/p5/G/regress_7d5da9c.log`): **PASS**.
+  All six cases (four with the reference patches) identical at 1 and 4 threads, and
+  thread-independent (120–348 files each). The four patches are signed off by the owner's
+  ruling. The snow default (8.8) and the case changes need new references; they wait for the
+  owner's choice after the T21 stop.
+- **land_world_t21** (P2 rows 2–3): water closure 1.8e-6 mm/day (≤ 1e-3), energy closure
+  0.12 W m⁻² (≤ 0.5). **Pass.** Max grid Courant number 1.78 (the P2 run: 1.90).
+- **APE Control T42** (P1 row 5): easterlies pass; peak westerlies 8.0 / 7.9 m/s pass;
+  P − E 4.6e-6 pass; closure 0.005 W m⁻² pass; G 1.22 pass. Westerlies 35–60° fail at
+  −3.17 m/s, the limitation accepted under question 6. Spectral Courant number 0.49.
+- **Bistability pair: wrong case run overnight.** The queue ran the P2 gray cases
+  `cases/bench/p2_bistability/{warm,ice}.toml`. Both reach one climate (ice edge 41.5°, T_s
+  279.8 / 279.7 K), the known P2 result. The criterion was accepted (question 7, 2026-11-24)
+  on the cold start `cases/bench/p4_retest/bistab_cold.toml`. That case is rerunning
+  (`out/p5/G/bistab/bistab_cold`); the warm branch is slab_t21_400.
+- **bistab_cold rerun** (frozen defaults, 12 years T21, ended 05:00 UTC): stays fully
+  ice-covered, concentration 1.000 in every cell over years 8–12, ice edge at the equator rows.
+  Global T_s 218.7 (year 1) → 208.5 K (year 12), still cooling 0.23 K/yr. This matches the
+  accepted run (218.4 → 208.1 K). **The ice branch holds.** The warm branch is evaluated when
+  slab_t21_400 ends.
+- **Slab pair** (`cases/bench/p4_aquaplanet/gate_t21_{400,800}.toml`, T21 L26 aquaplanet, 20 m
+  slab, de09870 binary, 45 years, ended 11:55 UTC; `tools/equilibrium.py`, last 10 years):
+
+  | run | annual-mean T_s, years 36–45 | trend | net TOA | TOA − residual | climatology T_s (years 41–45) |
+  |---|---|---|---|---|---|
+  | 400 ppm | 299.50–299.71 K | +0.0094 K/yr | −0.081 | −0.019 W m⁻² | 299.629 K |
+  | 800 ppm | 303.20–303.42 K | −0.0091 K/yr | −0.003 | +0.041 W m⁻² | 303.281 K |
+
+  - Both **equilibrated** by §9.5.2 (|trend| < 0.02 K/yr, |TOA − residual| ≤ 0.3 W m⁻²).
+  - **P4 row 4:** 400 ppm T_s 299.63 K, outside 283–293 K (withdrawn as a closing condition on
+    2026-11-25, recorded and open with the owner). **2×CO₂ warming +3.65 K**, inside 1.5–6 K
+    (recorded). Warming by band: 3.91 K at 0–30°, 3.50 K at 30–50°, 3.32 K at 50–90°. The
+    400 ppm run is ice-free (frozen knobs of 2026-11-21: 288.4 K, +11.06 K; r3: 295.6 K,
+    +2.96 K).
+  - **Bistability (P2 row 6):** `tools/p2_bistab.py slab_t21_400 bistab_cold`: warm branch
+    open water everywhere (299.6 K), ice branch fully covered (209.1 K over years 8–12). **Both
+    branches hold.**
+  - **P4 closed** (owner ruling 2: criteria 1, 2, 3 and 5 met at the gate of de09870, row 4
+    recorded). The P4 hand-over section and the two 2026-12-01 entries moved unchanged to
+    [P4.md](progress/P4.md) (old lines 162–579); the summary is under "Milestone summaries".
+  - The P4 close used the de09870 defaults. The four changes of this round are not in the slab
+    pair, so the final gate must show criteria 1, 2, 3 and 5 again (ruling 2).
+- **`scripts/check`** (working tree with the four changes, idle machine, 2026-12-04 ~12:00 UTC):
+  fmt and clippy clean; 155 tests pass, 0 fail, 7 ignored. **OK.**
+- **Viewer check** (P1 row 7; extension rebuilt from the working tree with `./run --build-only`,
+  owner's double-precision Godot 4.3): `godot4 --headless --path godot --quit-after 600 --
+  --case=testworld_t21 --run` loads the world and advances 1411 steps (19.6 days, 133–145
+  steps/s), exit 0, no errors. **Pass.** `testworld_t21.toml` does not have the case changes
+  yet (they wait for question 15).
+- **testworld_t42_slab50** (P2 row 5, de09870 binary, case as of 14:37 UTC on 2026-12-03,
+  before the sponge and diffusion lines were added; climatology years 10–15; ended 06:28 UTC):
+  - G **1.78** (4.2°S 165.9°E, 4.9 mm/day; the P2 value was 1.71); pass;
+  - EF over ice-free ocean: 0 cells (2774 EF ocean cells, all with ice); pass;
+  - perennial ice (annual concentration ≥ 0.95): 2542 cells, annual-mean `tos` ≤ 271.367 K,
+    none above T_f + 0.1 K; pass;
+  - equilibrium: net TOA − closure residual −0.71 W m⁻² over the last 5 years (the P2 value
+    was −0.79; the P2 limit was ±1 W m⁻²). The case writes one diagnostics row a year, so the
+    T_s trend of §9.5.2 cannot be formed from annual means. Under the current rule (10 years,
+    ±0.3 W m⁻², open question 12) the TOA part gives −0.94 W m⁻² and would fail. The P2 row
+    was accepted under the earlier rule, and the result has not changed. The current rule
+    would need daily diagnostics and a longer run.
+- Threads: in the night of 2026-12-03 the sponge year, the r3 continuation, the wind run and a
+  regress with 4 jobs ran on top of the 16 overnight threads, above the 16-thread limit. The
+  regress was stopped and restarted with `--jobs 1`.
+
+## 2026-12-04/05 — P5: owner decision on question 15; step 0 (step 2 write-up, radiation interval, run-health record, P7 proposal), cost, two gates (branch `p5-earth-gate`)
+
+**Owner decision on question 15 (2026-12-04; recorded here).**
+- **Rulings:**
+  1. The stop was correct, and the four-year diagnostic settles it: r1 itself fails the T21
+     shape row in one year of four. The T21 shape row is no longer a stop condition. The
+     criterion is unchanged: it is decided at T42, per year and in the 5-year mean.
+  2. Option (a): the gate runs with all changes. A control gate runs beside it (step 3).
+  3. Steps 1a, 1b, 1c, 3a, 3b, 3c are accepted as reported. S_c 8.8 stays. The snow row is
+     expected to fail and is recorded as a limitation (snow mass).
+  4. testworld_t42_slab50: accepted as recorded (unchanged from the accepted P2 result). Its
+     rerun with the final settings writes daily diagnostics.
+  5. Nothing heavy starts before the slab pair ends. The gate does not start before the cost
+     decision of step 2.
+  6. Numerical safety: the spectral Courant number is a stability limit, not a calibration
+     value, and the safe time step depends on the planet. A run outside the limit must not pass
+     unnoticed. Step 0 adds a run-health record now; the rest is a proposal for P7.
+- **Step 0** (light work while the slab pair runs): the missing step 2 section (what was
+  optimised, the bitwise check, the profile before and after, `scripts/check` and the viewer);
+  radiation at an interval as an option, off by default and bitwise identical when off
+  (held heating rates and surface fluxes, 1 h; doc comment on the zenith angle and the model
+  compared with; column test of energy closure); the run-health record (spectral Courant number
+  every step: maximum with level, latitude and day, fraction of steps above 0.8; top-level
+  wind maximum, closure residuals, largest humidity-fixer correction; scorecard prints it with
+  pass / warning / fail; abort after a proposed number of consecutive steps above 1.0; the two
+  gates run with the abort off); a proposal only for P7 (time step chosen or shortened by the
+  model, a half-time-step comparison for every new planet, range checks of T and p against the
+  validity of the radiation and saturation formulas), with the gaps under "Open questions".
+- **Step 1** (when the slab pair ends): equilibrium by §9.5.2, T_s and warming for row 4, the
+  warm branch of the bistability test; if equilibrated, close P4 as ruled on 2026-12-03.
+- **Step 2** (cost, idle machine): T42 L26, 8 threads, the binary and case of the gate rerun with
+  the run-health record on. At most 30 min per model year: no radiation interval, report the
+  margin. Above 30: one T21 1 + 1 run with the 1 h interval against t21_check (hard filters,
+  P4 criteria 1–2, diurnal range row, energy closure); if these pass, the interval goes into both
+  gates and the cost is measured again; if one fails, stop.
+- **Step 3** (two gates in parallel, T42 L26 Earth AMIP 1 + 5 years, 6 threads each): gate A all
+  changes; gate B the same without `temperature = "pressure"`. Rule fixed now: A is the result if
+  it meets P4 criteria 1, 2, 3, 5 and fails at most two P5 rows; B replaces A only if A does not
+  and B does; if both do, A stays and B measures what the diffusion does; if neither: stop, no
+  new variant. A year of the chosen gate above 0.8 is reported with level and latitude; the step
+  is not changed without a ruling.
+- **Step 4** (after the gate): P2 land reruns with the final settings, regress references where a
+  default changed (patches), completion-plan step 6, the P5 report. No P6.
+- **Stop if:** slab pair not equilibrated or warm branch fails; the radiation interval fails its
+  column test or the T21 comparison; the run-health record changes a result; neither gate meets
+  the rule; a run is unstable; regress regresses where it must be identical.
+- **Rules unchanged:** ≤ 16 threads (counted before each launch), cost on an idle machine, Earth
+  targets only, nothing chosen by the 2×CO₂ warming or an aquaplanet temperature, no criterion
+  weakened, SPEC.md not edited, P5 thresholds unchanged, no cloud retuning.
+- **Owner's timing note (this session):** no model run before 23:35 local time on 2026-12-04.
+
+### Step 1 — already done before this decision arrived
+
+The slab pair had ended (11:55 UTC on 2026-12-04) and was reported in the 2026-12-03/04 entry,
+"Step 0 — overnight runs": both runs equilibrated by §9.5.2 (trends +0.0094 / −0.0091 K/yr,
+TOA − residual −0.019 / +0.041 W m⁻²), 400 ppm T_s 299.63 K (outside 283–293 K, open with the
+owner), 2×CO₂ +3.65 K; the warm branch holds (open water everywhere, 299.6 K) and the ice branch
+holds (209.1 K, full cover). P4 was closed then as ruled on 2026-12-03; the status table, "READ
+THIS FIRST" and the archive ([P4.md](progress/P4.md)) were updated in that entry. Nothing is
+repeated here; no slab run was running when this session started.
+
+### Step 2 of 2026-12-03 — cost optimisation, bitwise identical (the missing section)
+
+**What was optimised** (no change of arithmetic; only the order of independent work):
+1. Semi-Lagrangian humidity transport (`primitive/semi_lagrangian.rs`): the 26 levels are
+   advected in parallel (before: one level after the other, rows parallel inside each); the
+   Cartesian wind components are built in parallel over rows; the departure-point
+   interpolation finds the four neighbour indices once for the three wind components
+   (`bilinear3`, the same arithmetic per component); the scatter back to `[lev][point]` is
+   parallel over levels.
+2. Tracer masses for the fixers (`grid_tracer_mass_ps`): p_s is synthesised once per step
+   instead of once per mass call; the level sums run in parallel over fixed 1024-point chunks
+   with the levels summed in order at each point (fixed order, so the same sums); the
+   clipping of negatives and the τ·P update are parallel element-wise.
+3. Radiation (`radiation/solver.rs`, `mod.rs`): the clear-sky layer optics and longwave
+   transmissions of a column are computed once and reused for the cloud-free layers of the
+   cloudy column (adding a zero cloud optical depth is bitwise the same) and for the second
+   solve of the CRE split (`fluxes_again`, test `fluxes_again_is_bitwise_a_fresh_call`).
+4. Profiling only: per-scheme thread-time counters in the physics driver and a separate
+   `sl_transport` phase in `toyclim bench` (the clock is read, nothing else).
+
+**Bitwise check** (`out/p5/G/bitwise/`): 2 model days of the gate case from the stage-F gate's
+final restart (step 210 384), 4 threads, binary of de09870 against the optimised binary:
+**665 files compared (fields, stations, restart arrays, `diagnostics.csv`; `meta.json` and
+`restart.json` excluded for the git hash), 0 differ.** Wall time 60.5 s → 39.1 s on a loaded
+machine (−35 %). `scripts/regress --against 7d5da9c` (2026-12-03/04 entry) ran on the optimised
+code and passed: all six cases identical at 1 and 4 threads.
+
+**Profile before and after** (T42 L26 Earth AMIP, `toyclim bench`):
+
+| | before (step 1a, de09870, 8 threads, idle) | after (this session, 8 threads, idle) |
+|---|---|---|
+| ms per step | 59.4 | 47.57 (median of 8 tries, 47.32–47.66) |
+| min per model year | 34.5 | **27.8** (27.65–27.85) |
+| physics | 37.0 ms (62.3 %) | 28.4 ms (60.1 %) |
+| implicit solve incl. semi-Lagrangian transport (before) / transport alone (after) | 15.1 ms (25.4 %) | 10.4 ms (22.1 %) |
+
+The "implicit" phase of step 1a contained the semi-Lagrangian transport (it was timed with
+the semi-implicit solve); the new profile times it separately (`sl_transport`). Physics by
+scheme (thread time, share of physics; 4-thread loaded profile of 2026-12-03,
+`out/p5/G/cost/`): radiation 50 %, SBM 20 %, column set-up and copy-out 7.5 %, boundary layer
+8.7 %, clouds 6.3 %, dry adjustment 4.5 %, the rest < 2 % each.
+
+`scripts/check` (fmt, clippy, 155 tests) and the viewer check passed on this code on
+2026-12-04 (2026-12-03/04 entry, step 0); they are run again on this session's code below.
+
+### Step 0a — radiation called at an interval (option, off by default)
+
+- `[radiation] interval = "1h"` (semigray / two-stream scheme only); absent or "0" = every physics
+  step, and then the code path is the old one (`TwoStream::apply` returns early into
+  `apply_held` only when the interval is positive). Code: `physics/radiation/held.rs`.
+- A full solve runs in the first physics step of each interval (⌊t/I⌋ changed since t − Δt) and
+  whenever the held block is empty. It solves with a horizontal top flux of 1, so its shortwave
+  results are per unit of incoming flux.
+- Held per column (a new per-column block in the driver, `ColumnScheme::held`, saved in the
+  restart's `physics_memory` after the cloud memory): shortwave heating per layer and band fluxes
+  at the surface per unit incoming flux, longwave heating per layer, longwave down at the surface,
+  OLR, the surface emission the call saw, the cloud and clear-sky diagnostics.
+- Between calls the shortwave is the held per-unit values times the current S·μ₀; the
+  longwave is held. **Zenith angle:** the call uses μ₀ at the call time (clipped below at
+  `mu_min` = 0.05, as every step does), so a call in darkness solves with the low-sun path and a
+  sunrise inside the interval gets low-sun transmissivities; between calls only the incoming flux
+  follows the sun. **Compared with:** ECMWF's IFS, where the full radiation runs hourly (earlier
+  every 3 h) and the shortwave is updated every step from the transmissivities of the last call
+  and the current solar zenith angle, with the longwave held (IFS Documentation Cy28r1 Part IV;
+  ECMWF memos on the radiation grid and the reorganisation of the radiation calculations; Hogan
+  & Bozzo 2015, ECMWF Tech. Memo, on the error of a fixed μ₀ over 3 h). These were seen through
+  search summaries, not read in full (listed under "Not read").
+- **Energy.** Atmosphere and surface use the same held numbers. If a tile's band albedo
+  changed since the call, the difference in absorbed shortwave is reflected to space (removed
+  from `asr` and the TOA net); the change of the tiles' emission σT_s⁴ since the call leaves at
+  the top (added to `olr`), as SPEC.md §9.4.1 has it for the surface solve's linearised change.
+- **Column test** `held_radiation_closes_energy_between_calls` (3 h of 15-min steps, interval
+  1 h, sunrise after the first call, surface warming 0.7 K and albedo rising every step): every
+  step closes TOA net = atmospheric heating + surface absorption to 1e-6 W m⁻² (pass); calls at
+  0, 1 h and 2 h exactly; shortwave after sunrise before the next call. **Pass.**
+- A restart from a run without the held block starts the block empty (a call in the first
+  step); a restart of a run with it is bitwise continued (the block is in `physics_memory`).
+
+### Step 0b — run-health record (diagnostic only)
+
+- Code: `primitive/health.rs`. Every step, from the winds the explicit dynamics uses (the n
+  level): the spectral Courant number C = |v|max Δt √(M(M+1)) / a with |v| = √(u² + v²), its
+  maximum with level, σ, latitude, longitude and day; steps with C > 0.8 and > 1.0 and their
+  fractions; the longest run above 1.0; the daily maximum of C (for per-year values); the
+  top-level wind maximum; the largest single-step humidity-fixer correction (clipping +
+  semi-Lagrangian mass fixer + spectral negative fixer) as a fraction of the vapour mass. The
+  runner adds the energy closure of the atmosphere and the water closure (atmosphere and system)
+  of the run segment, computed as `tools/scorecard.py` does, and writes the record to
+  `meta.json` (`run_health`) and `run_health.json` at every output step, at the end, and before
+  an abort.
+- `tools/scorecard.py` prints the record after the checks (any suite) with pass / warning /
+  fail: Courant max and per year pass ≤ 0.8, warning ≤ 1.0, fail above; longest run above 1.0
+  fails at the abort length; top-level wind warning above 150 m s⁻¹ (§9.8 sponge trigger);
+  closures fail above 0.5 W m⁻² and 1e-3 mm/day; fixer step warning above 0.1 % of the vapour
+  mass. It is reported, not counted as an acceptance row.
+- **Abort:** `[dynamics] courant_abort = N`, default **N = 24** consecutive steps with C > 1.0
+  (0 = off). Reasoning (also in the module documentation): for C slightly above 1 the
+  leapfrog's computational mode at the truncation wavenumber grows by C + √(C² − 1) per step
+  (1.15 at C = 1.01, 1.37 at 1.05), while the ∇⁸ hyperdiffusion damps that wavenumber by
+  1/(1 + 2Δt/τ_h) = 0.83 per step at T42. Single steps just above 1.0 are damped, which is why
+  the T42 Earth runs at 1.01 were stable. A violation of a few per cent held for 24 steps
+  (6 h at T42, 12 h at T21) amplifies a grid-scale mode by about 1.13²⁴ ≈ 20 even after the
+  damping: that is a flow outside the scheme's limit, not a gust. The two gates set
+  `courant_abort = 0`.
+- Not in the restart: a continued run starts a new record (it cannot change a result).
+- Test `courant_peak_level_and_abort` (peak level, latitude, longitude, the value against the
+  formula, the abort after three steps above 1.0 with N = 3, off with 0): pass.
+- **Bitwise:** the build with the record and the radiation option (`out/p5/toyclim_h1`) against
+  the build before them (`toyclim_g3`, all four changes of 2026-12-03), both from a cold start
+  (`out/p5/H/bitwise/`, compare every file except `meta.json`, `restart.json`,
+  `run_health.json`): gate case (T42, 2 days; g3 on 4 threads, h1 on 8) **490 files, 0 differ**;
+  T21 check case (30 days, 4 threads each) **781 files, 0 differ**. The record changes no result,
+  and the radiation option off is the old path.
+  - First attempt: h1 rejected `courant_abort` in the schema-2 `[dynamics]` block (a second
+    struct, `config/v2.rs`, lowers it); fixed, rebuilt, rerun.
+  - The 2-day record of gate A: C max 0.486 (81.0 m/s at σ 0.0072, 9.8°S, day 0.80), no step
+    above 0.8; top-level wind 69.1 m/s; largest fixer step 0.010 % of the vapour mass; segment
+    closures from the cold start: energy −0.150 W m⁻², water −2.8e-3 mm/day (a 2-day spin-up
+    from the jw06 state; the gates report the closure over their climatology window).
+- Housekeeping: `primitive/mod.rs` had grown to 792 lines with the step-3c code; the T
+  diffusion reference (`tdiff.rs`) and the semi-Lagrangian step and fixer (`sl_step.rs`) moved
+  to their own files unchanged (656 lines).
+
+### Step 2 — cost on an idle machine: 27.8 min per model year, no radiation interval
+
+Binary `out/p5/toyclim_h1` (the gate binary), case `out/p5/H/cost/gate_a_60d.toml` (the gate A
+case: sponge, pressure diffusion, run-health on, abort off; 60 days from a cold start),
+`toyclim bench`, 8 threads, script `out/p5/H/cost/idle_bench.sh` (starts only when no Godot job
+runs and the 1-minute load is below 1.0 at two checks 30 s apart; samples the other processes
+every 5 s during the bench).
+
+- Two earlier attempts were invalid: another session's headless Godot checks (≈ 9 cores) ran
+  during them (52.1 and 61.9 ms/step, load up to 14). They are not used.
+- Eight tries between 00:48 and 01:44 on 2026-12-05, all on an idle machine (no other process
+  above 30 % of a core in any sample; the script's own filter wrongly counted the bench itself,
+  whose name `top` truncates to "toyclim+", so it labelled all eight "interfering": the samples
+  contain only that name; the script now excludes the bench by its PID): **47.32 – 47.66 ms/step, median 47.57 ms/step = 27.8 min per model
+  year** (35 064 steps). Profile (try 1): physics 28.4 ms (60.1 %; radiation 51 % of it),
+  semi-Lagrangian transport 10.4 ms (22.1 %), spectral dynamics 5.8 ms, diffusion 1.8 ms.
+- **At most 30: the gates run without a radiation interval. Margin 2.2 min per model year
+  (7.3 %).** The T21 interval check was therefore not run; the option stays off by default and
+  untested in 3-D.
+- Run-health of the 60 days: C max 0.671 (111.8 m/s at σ 0.192, 40.5°, day 34.2), no step above
+  0.8; top-level wind 69.1 m/s.
+
+### Step 3 — two gates: A meets the rule and is the result; B meets it too and measures the diffusion
+
+Both from a cold start (jw06), T42 L26 Earth AMIP 1 + 5 years (2191.5 days), binary
+`out/p5/toyclim_h1`, 6 threads each in parallel (12 of 16; nothing else running at the launch,
+01:44 on 2026-12-05), abort off (`courant_abort = 0`). Cases `cases/bench/p5_gate/t42_gate_a.toml`
+(all changes: frozen defaults, S_c 8.8, sponge, `temperature = "pressure"`) and
+`t42_gate_b.toml` (the same without `temperature = "pressure"`). Both ended with exit 0, no NaN,
+after 16 780 s (A) and 16 632 s (B). Climatology years 2–6 (7306 samples). Output
+`out/p5/H/gates/`, analysis `out/p5/H/gates/analyze.sh`.
+
+**P4 criteria 1, 2, 3 and 5, mean of years 2–6 (`tools/scorecard.py --suite earth_energy`): both pass.**
+
+| criterion | A | B | range |
+|---|---|---|---|
+| 1 planetary albedo | 0.304 | 0.303 | 0.27–0.33 |
+| 1 OLR | 232.4 | 232.5 | 228–250 |
+| 1 net TOA | +4.45 | +4.51 | ±8 |
+| 2 SW / LW CRE | −52.7 / +27.0 | −52.5 / +26.9 | −30 to −60 / +15 to +35 |
+| 3 total cloud cover | 0.678 | 0.677 | 0.5–0.75 |
+| 3 shape row (years 2–6) | pass | pass | |
+| 5 energy closure (atmosphere) | **0.02** W m⁻² | 0.30 W m⁻² | ≤ 0.5 |
+
+**Shape row per year (`tools/p5_shape.py --years 6`, `out/p5/H/gates/shape.txt`): every year
+passes in both gates.**
+
+| year | A: cover / 57–80°N / N max (lat) / S max (lat) | B: cover / 57–80°N / N max (lat) / S max (lat) |
+|---|---|---|
+| 1 | 0.675 / 0.686 / 0.719 (57.2°) / 0.817 (46.0°) | 0.675 / 0.687 / 0.710 (54.4°) / 0.826 (48.8°) |
+| 2 | 0.678 / 0.699 / 0.733 (54.4°) / 0.811 (46.0°) | 0.679 / 0.701 / 0.720 (57.2°) / 0.820 (46.0°) |
+| 3 | 0.678 / 0.702 / 0.731 (57.2°) / 0.805 (46.0°) | 0.680 / 0.707 / 0.737 (57.2°) / 0.822 (46.0°) |
+| 4 | 0.681 / 0.707 / 0.720 (60.0°) / 0.819 (48.8°) | 0.678 / 0.700 / 0.736 (54.4°) / 0.803 (46.0°) |
+| 5 | 0.678 / 0.692 / 0.720 (54.4°) / 0.808 (48.8°) | 0.678 / 0.701 / 0.732 (54.4°) / 0.819 (46.0°) |
+| 6 | 0.677 / 0.698 / 0.722 (54.4°) / 0.830 (46.0°) | 0.679 / 0.689 / 0.733 (54.4°) / 0.813 (48.8°) |
+| **2–6** | **pass** 0.678 / 0.700 / 0.722 (54.4°) / 0.813 (46.0°) | **pass** 0.679 / 0.699 / 0.729 (54.4°) / 0.815 (46.0°) |
+
+Every northern and southern maximum is a local maximum; subtropical minima 0.50–0.54; ITCZ
+0.82–0.84 (CERES: N max 0.759 at 57.2°, S max 0.930 at 60.0°).
+
+**P5 scorecard, mean of years 2–6 (`tools/scorecard.py --suite earth_amip`, `tools/p5_rows.py`,
+`out/p5/H/gates/rows.md`), with the stage-F gate F for comparison.**
+
+| P5 row | A | B | F (stage F, 2026-12-03) |
+|---|---|---|---|
+| global P 2.4–3.4 | ✓ 3.16 | ✓ 3.17 | ✓ 3.18 |
+| zonal P corr ≥ 0.85 | ✓ 0.876 | ✓ 0.866 | ✓ 0.878 |
+| tropical peak 5–9 | ✓ 6.79 at 7° | ✓ 6.75 at 7° | ✓ 6.63 at 7° |
+| subtropical minima < 2.5 | ✓ 1.88 / 1.90 | ✓ 1.93 / 1.95 | ✓ 1.95 / 1.99 |
+| P map corr ≥ 0.60 | ✓ 0.797 | ✓ 0.784 | ✓ 0.793 |
+| land T2m RMSE ≤ 4.5 K | ✓ 3.80 (bias +3.04) | ✓ 3.87 (+3.11) | ✓ 4.02 (+3.18) |
+| Jul−Jan T2m corr ≥ 0.90 | ✓ 0.976 | ✓ 0.978 | ✓ 0.969 |
+| Jul−Jan amplitude 0.75–1.3 | ✓ 0.933 | ✓ 0.940 | ✓ 0.924 |
+| SLP DJF / JJA corr ≥ 0.60 | ✓ 0.899 / 0.944 | ✓ 0.910 / 0.909 | ✓ 0.899 / 0.954 |
+| jets 200 hPa 30–55 at 25–45° | ✓ 41.3 at 38°N, 47.2 at 35°S | ✓ 40.8 at 38°N, 47.5 at 32°S | ✓ 39.3, 45.9 |
+| monsoon ≥ 3 | ✓ 15.51 | ✓ 16.10 | ✓ 16.35 |
+| Köppen main ≥ 60 % | ✓ 74.7 % | ✓ 73.7 % | ✓ 74.3 % |
+| named regions | ✓ all nine | ✓ all | ✓ all |
+| diurnal range | ✓ Sahara 12.2, tropical ocean 0.46 K | ✓ 12.2 / 0.46 | ✓ 12.1 / 0.48 |
+| NH snow Feb 35–58 / Aug < 10 | **✗ 27.9** / 0.9 | **✗ 27.7** / 1.2 | ✗ 23.7 / 0.8 |
+| G ≤ 2.0 | ✓ **1.54** at 18.1°N 42.2°E | ✓ 2.00 at 4.2°S 67.5°W | ✗ 2.12 (Amazon cell) |
+| energy closure ≤ 0.5 | ✓ 0.02 | ✓ 0.30 | ✓ 0.30 |
+| water closure ≤ 1e-3 mm/day | ✓ 7.6e-7 | ✓ 2.6e-6 | ✓ 6.3e-7 |
+| cost ≤ 30 min per year | ✓ **27.8** (step 2, idle, 8 threads) | ✓ (same binary; the diffusion option is not in the profile) | ✗ 34.5 idle |
+| **rows passed** | **18 / 19** | **18 / 19** | 16 / 19 |
+
+The scorecard's own cost row reads the wall time of the run (46.6 / 46.2 min per year, two
+6-thread gates side by side) and prints a fail. That is not the measurement the row asks for
+(T42 L26, 8 threads, idle machine); the row is decided by step 2. Counted with the scorecard's
+reading instead, both gates fail two rows (snow, cost): the rule's outcome is the same.
+
+Sweep numbers (`tools/p5_score.py`, years 2–6): J 20.86 (A) and 19.34 (B); 20°S–20°N net CRE
+−39.1 / −38.5 (CERES −14.4); E1–E8 A 2.07 2.47 0.83 1.01 0.65 2.80 0.70 0.00.
+
+**The rule.** A meets P4 criteria 1, 2, 3 and 5 and fails at most two P5 rows (snow only on the
+step-2 cost; snow and cost on the scorecard's reading), so **A is the result**. B meets the rule
+as well, so A stays and B is the measure of the diffusion:
+- G: 1.54 (A) against 2.00 (B). The Amazon cell's 5-year ratio is 1.35 in A (6.45 against 4.77
+  mm/day in its neighbours) and 2.00 in B (10.09 against 5.05). In A, G peaks at 18.1°N 42.2°E
+  (Asir, the P4 frozen gate's location); in B, at the Amazon cell.
+- Per year (`tools/p5_gcell_years.py`, 5-day snapshots), cell ratio, A: 1.10, 1.61, 1.77, 1.43,
+  1.15, 1.20. B: 1.82, 2.65, 1.77, 1.62, 1.55, 2.18. The per-year G from 73 snapshots is noisier
+  (A 3.0–5.4, B 2.6–4.3, at scattered places; a one-year mean of 73 snapshots is not the
+  climatology the row uses).
+- Atmospheric energy closure: 0.02 (A) against 0.30 W m⁻² (B). Everything else is within the
+  run-to-run spread: albedo, OLR, CRE, cover and shape differ by ≤ 0.002, ≤ 0.2 W m⁻² and
+  ≤ 0.01. J is 1.5 lower in B (E1, E2 and E6 slightly lower).
+
+**Run health (the record, years by 365.25 days; figure `docs/figures/P5/gates_ab_health.png`).**
+
+| | A | B |
+|---|---|---|
+| spectral Courant max | 0.838 (139.6 m/s, σ 0.139, 40.5°S 67.5°E, day 593.7) | 0.821 (136.8 m/s, σ 0.139, 37.7°S 118.1°E, day 974.2) |
+| per year | 0.759, **0.838**, **0.838**, 0.772, 0.751, 0.771 | **0.808**, 0.784, **0.821**, 0.800, 0.800, 0.767 |
+| steps above 0.8 / 1.0 | 250 / 0 of 210 384 (0.12 %) | 38 / 0 (0.02 %) |
+| days with a step above 0.8 | 544, 592, 593, 594, 597, 742 | 190, 974 |
+| top-level wind max | 69.1 m/s (12.6°S, day 0.7, spin-up) | 69.0 m/s |
+| energy / water closure, whole run | −0.022 W m⁻² / −1.25e-6 mm/day | −0.300 / −2.33e-7 |
+| largest fixer step | 0.0102 % (day 0, the cold start) | 0.0102 % |
+
+- **A, the chosen gate, has C > 0.8 in years 2 and 3** (owner rule: report with level and latitude,
+  no change of the step without a ruling). Year 2: 0.838 at σ 0.139 (about 140 hPa, near the top of
+  the jet core), 40.5°S 67.5°E, day 593.7 (mid-August, southern winter);
+  the five days above 0.8 in year 2 are one southern-winter jet episode (days 592–597) and one
+  in late June (day 544). Year 3: 0.838 (139.5 m/s) at σ 0.163
+  (about 165 hPa), 43.3°N 154.7°E (the northwest Pacific jet), day 742.3 (mid-January, northern
+  winter). The record keeps the location of the run's maximum only; this one comes from a
+  deterministic rerun of gate A (cold start to day 735, then days 735–750 with a new record,
+  `out/p5/H/gates/c3/`): its daily maxima are identical to gate A's to the last digit (days
+  540–545 and 742 checked), and its day-593.66 peak is the same point.
+- Nothing above 1.0 in either gate; the longest run above 1.0 is 0 steps, so the abort (off
+  here) would not have fired. The Δt was not changed.
+- The figure: upper panel, the daily maximum of the spectral Courant number for 6 years, A blue
+  and B orange; both stay mostly at 0.45–0.75 with excursions to 0.8 in southern winter, none
+  near the 1.0 line; the first weeks rise from 0.4 (spin-up). Lower panel, the Amazon cell's
+  annual ratio per year: A below B in five of six years (equal in year 3), A never above 2.
+
+### Step 4 — after the gate: P2 land reruns, regress, completion-plan step 6
+
+Final settings = gate A: the frozen defaults, S_c 8.8, and in the Earth and world cases the
+sponge and `temperature = "pressure"`. The P2 cases already had both lines (added on
+2026-12-03); binary `out/p5/toyclim_h1`; `out/p5/H/step4/`.
+
+- **land_world_t21** (P2 rows 2–3; 3 years T21, 8 threads, 1051 s): system water budget
+  **7.3e-7 mm/day** (≤ 1e-3) and system energy closure **0.14 W m⁻²** (≤ 0.5). **Pass** (with
+  de09870 on 2026-12-04: 1.8e-6 and 0.12). G 1.50; spectral Courant max 0.355; fixer
+  0.39 % per day.
+- **testworld_t42_slab50** (P2 row 5; 15 years T42, 8 threads, now with daily diagnostics as
+  ruled; 26 246 s; `tools/p2_slab_rows.py`, new, which reproduces the de09870 run's numbers
+  exactly: G 1.78, 2774 EF ocean cells, 2542 perennial cells ≤ 271.367 K):
+  - G **1.44** (7.0°S 42.2°E); EF over ice-free ocean: 0 cells (2797 EF ocean cells, all
+    with ice); perennial ice: 2585 cells, annual-mean `tos` ≤ 271.369 K, none above
+    T_f + 0.1 K. **These three parts pass.**
+  - **Equilibrium (new, from the daily diagnostics): not equilibrated.** `tools/equilibrium.py`,
+    last 10 years: T_s trend **−0.146 K/yr** (limit 0.02), TOA − residual −1.10 W m⁻² (limit
+    ±0.3). Under the P2 rule of the time (5 years, ±1 W m⁻²): trend **−0.087 K/yr** (fails),
+    TOA − residual −0.78 (passes). Annual-mean T_s, years 1–15: 282.40, 279.59, 278.12,
+    276.93, 276.40, 275.89, 275.56, 275.34, 275.24, 275.02, 274.82, 274.78, 274.71, 274.63,
+    274.47 K; annual net TOA (from `cum_toa_net`) −4.39 … −1.09 (year 9) … −0.82 (year 15).
+    Climatology (years 10–15): T_s 274.55 K and sea-ice fraction 0.232, against 275.08 K and
+    0.227 in the de09870 run (S_c 15 there, no sponge, T diffused along σ).
+  - Figure `docs/figures/P5/slab50_rerun_ts.png`: upper panel, global-mean T_s from the daily
+    rows (thin, with the seasonal cycle of about 4 K), the annual means (dots) and the de09870
+    run's yearly rows (squares, single January instants). The annual means decay
+    exponentially from 282 K and still fall by 0.1–0.15 K per year at the end. The old run's
+    January instants lie near the rerun's seasonal minima, so it was likely on a similar path,
+    which its one row a year could not show. Lower panel, annual net TOA: negative every year,
+    shrinking from −4.9 to −0.4 to −0.8 W m⁻².
+  - Reading: a 50 m slab with sea ice started warm (jw06) is not equilibrated after 15 years.
+    The run is stable. Under ruling 4 the row stays accepted as recorded; the measured trend
+    goes to the owner (question 17). Not a stop condition of this decision.
+- **Regress** (`scripts/regress --against de09870 --threads "1 4" --jobs 1`, `out/p5/H/regress_de09870_b.log`): **PASS.** All six cases identical to de09870 at 1
+  and 4 threads and thread-independent (120–348 files each).
+  - New reference patch, for the owner's sign-off: `scripts/regress_ref_patches/testworld_t21.sed`
+    adds `snow_cover_scale = 8.8` under `[surface.land]` of the reference copy (the default
+    changed from 15 on 2026-12-03; the only regress case with land snow). The other five cases
+    have no land and need no patch.
+  - `scripts/regress_compare.py` now leaves out the run-health record (`run_health.json` and the
+    `run_health` key of `meta.json`), which the reference build does not write. Its neutrality
+    is the step 0b bitwise check.
+  - The first attempt (`out/p5/H/regress_de09870.log`) failed on exactly these two points: the
+    patch put the key under `[surface]` (the reference build rejected it), and the comparator
+    counted the run-health file and key. No result file differed in any case.
+  - Not changed: `testworld_t21.toml` (the regress and viewer case) keeps T diffused along σ and
+    no sponge. de09870 cannot run `temperature = "pressure"`, so adding the gate settings to it
+    would make it uncomparable; they are case settings, not defaults. For the owner: add them
+    with the next reference commit, or keep the case as the regress base.
+- **Completion-plan step 6** (SPEC.md §9.6 step 6, record only):
+  - APE Control T42 and the bistability pair were run with the frozen physics on 2026-12-03/04
+    (2026-12-03/04 entry, "Step 0 — overnight runs"): APE easterlies, peak westerlies 8.0 /
+    7.9 m/s, P − E, closure and G pass, westerlies 35–60° −3.17 m/s (question 6, accepted);
+    bistability: warm branch open water (299.6 K), ice branch full cover (209.1 K). This round's
+    changes do not reach those cases (the sponge and the pressure diffusion are Earth and world
+    case lines; S_c acts on land snow and the cases have no land), so they were not rerun.
+  - The P2 instellation sweep (P2 acceptance 6, *record*; `cases/bench/p5_step6/sweep_{98..88}.toml`,
+    `out/p5/H/sweep/`, table `out/p5/H/sweep/table.txt` from `tools/p2_sweep_table.py`, figure from `tools/p2_sweep_fig.py`): T21 L26
+    slab 50 m with the frozen P5 defaults; every member continues the equilibrated 400 ppm warm
+    state (`out/p5/F/rerun/slab_t21_400`, year 45, 299.63 K at 100 %) for 15 years (46–60), with
+    luminosity and instellation scaled together; climatology years 51–60; ice edge = most
+    equatorward latitude with zonal annual-mean sic ≥ 0.15. Two threads per member; all six exit
+    0. Run health: Courant max 0.59–0.72, no step above 0.8.
+
+    | S / S₀ | T_s (51–60) [K] | ice fraction | ice edge N / S | trend last 5 / 10 yr [K/yr] | year 60 [K] |
+    |---|---|---|---|---|---|
+    | 100 % (parent, years 36–45) | 299.63 | 0.000 | none | −0.009 / +0.009 | 299.56 (year 45) |
+    | 98 % | 297.22 | 0.000 | none | −0.013 / −0.011 | 297.18 |
+    | 96 % | 294.91 | 0.000 | none | −0.018 / −0.025 | 294.83 |
+    | 94 % | 292.29 | 0.011 | 74.7° / 80.3° | −0.010 / −0.079 | 292.05 |
+    | 92 % | 286.79 | 0.115 | 58.1° / 58.1° | −0.418 / −0.572 | 284.62 |
+    | 90 % | 279.42 | 0.239 | 41.5° / 41.5° | −1.263 / −1.307 | 273.54 |
+    | 88 % | 263.17 | 0.465 | 19.4° / 19.4° | −6.174 / −4.378 | 239.09 |
+
+    - Figure `docs/figures/P5/instellation_sweep.png` (opened). Upper panel, global annual-mean
+      T_s from the daily diagnostics: the 100 % parent is flat near 299.6 K over years 30–45;
+      98 % and 96 % settle within about 5 years at 297.2 and 294.9 K; 94 % flattens near 292 K
+      after about 8 years; 92 % and 90 % keep cooling at a slowly decreasing rate (to 284.6 and
+      273.5 K at year 60); 88 % cools faster each year after year 54 (to 239 K at year 60), the
+      runaway of the ice–albedo feedback. Lower panel, global sea-ice fraction at each year-end
+      output (instantaneous, so it carries the season of the output day): zero at 98 % and 96 %,
+      about 0.02 at 94 %, levelling near 0.16 at 92 % from year 55, rising steadily to 0.37 at
+      90 % and accelerating to 0.79 at 88 %.
+    - Reading (record, nothing chosen from it): 98–94 % are equilibrated by the §9.5.2 trend
+      test (|trend| < 0.02 K/yr over the last 5 years; the 10-year trend of 94 % still carries
+      the first years). 92 % and 90 % are not equilibrated after 15 years and their tabulated
+      edges are transient; 88 % is heading to a snowball (ice cover 0.79 and accelerating at
+      year 60). The warm branch at the frozen defaults therefore loses stability between 94 %
+      and 92 %, or, if 92 % levels off (its ice fraction is flat over years 55–60 while T_s still
+      falls 0.4 K/yr), between 92 % and 88 %. Pinning the point would need the 92 % and 90 %
+      members run on; that is not part of this decision and is left for the owner.
+
+### The P5 report
+
+**P5 is met under the SPEC.md rule** (§9.6 P5: "continue with P6 only if at most two rows
+fail"): the gate (gate A, T42 L26 Earth AMIP 1 + 5 years, mean of years 2–6) fails **one** of
+the 19 rows, NH snow cover. With the scorecard's own cost reading (the parallel run's wall time)
+it fails two, snow and cost; the step-2 idle measurement (27.8 min per year on 8 threads) is the
+row's definition. The same gate meets P4 criteria 1, 2, 3 (shape row in every year) and 5.
+
+- Failing row, NH snow (February 27.9 million km², range 35–58; August 0.9 passes): evidence
+  under question 18. Ruled a limitation (snow mass) by the owner on 2026-12-04 (ruling 3).
+- §9.8 conditional items checked for it on 2026-12-03 (step 4f of the 2026-12-02/03 entry): none
+  covers snow cover. The knob in `docs/tuning.md` (S_c) is at the lower end of its sourced range.
+- The §9.8 time-step item: the spectral Courant number of the gate is above 0.8 in years 2
+  and 3 (0.838 at σ 0.139, 40.5°S, and at σ 0.163, 43.3°N), on 6 days in 6 years, never above
+  1.0. Reported; the step is not changed without a ruling (owner rule of 2026-12-04).
+- Recorded and not acceptance rows: tropical net CRE −39.1 (CERES −14.4), a structural limit on
+  the P6 risk list (owner, 2026-12-03); the 30-class Köppen agreement 43.9 % (main groups 74.7 %;
+  `docs/scorecards/P5_earth_amip_gate_a_2026-12-05.json`).
+- Not done: the T21 cost (a *record* item of the cost row) was not measured on an idle machine
+  in this round; the maps, cross sections and the ten-city station distributions of the
+  *record* list are not produced as a set (the gate writes the fields and 12 stations).
+- P6 is not started (owner).
+
+### Step 0c — proposal for P7: a planet outside Earth's range must not run silently wrong (nothing implemented)
+
+What SPEC.md already requires: P-5, a run outside the envelope refuses or warns loudly (in P0
+this was implemented as warnings only); §9.4.4, abort when q > 0.1 on 100 consecutive steps;
+§9.8, reduce Δt for a case whose spectral Courant number exceeds 0.8 (by hand, after the
+fact); §9.3.2, default steps 15 min at T42 and 30 min at T21; P7 compares with published
+benchmarks but has no numerical check of its own; P11 brings k-tables for thin and thick
+atmospheres. Proposal:
+
+1. **Time step chosen by the model.** `dt = "auto"`: before the run, Δt from the truncation
+   and a planet-scaled wind estimate (for example the thermal-wind or cyclostrophic scale from
+   the equator-to-pole instellation contrast and the rotation rate), rounded down to a divisor of
+   the output interval, with the estimate and its inputs written to `meta.json`. **Shortened by
+   the model:** when the run-health record shows C > 0.8 for more than a set share of a model
+   day, the run stops at the next restart point and continues from that restart with the next
+   shorter step of a fixed ladder (15 → 12 → 10 → 7.5 min at T42), recomputing the semi-implicit
+   matrices (SPEC.md §5.3) and starting the leapfrog with a forward step. The decision is taken
+   only at restart points and written to the record, so a run stays reproducible from its
+   config and record. No increase of the diffusion (§9.8).
+2. **Half-time-step comparison, standard for every new planet** (`tools/dt_check.py`): from the
+   same spun-up restart, one T21 year at Δt and at Δt/2. Compared: global means of T_s,
+   precipitation, OLR and planetary albedo, and the zonal means of u and T. Pass when every
+   difference is inside the year-to-year spread of the Δt run (or 0.5 K / 5 % where one year
+   gives no spread). A failure goes to the planet's report like a failed benchmark; Δt is then
+   the smaller one.
+3. **Range checks against formula validity**, as counters in the run-health record (fraction of
+   column-steps outside each range, and the extreme), with a warning, and an abort only for
+   values no formula covers:
+   - radiation: the semi-gray fit covers T_s 250–310 K, CO₂ 100–10 000 ppm and p_s 0.3–1 bar
+     (2–3 bar extrapolated, recorded errors 23–37 W m⁻²) (P3, docs/radiation/); layer
+     temperatures and the window Planck-fraction fit have their own fitted ranges;
+   - saturation: one Clausius–Clapeyron curve over liquid with constant L (TJ16 eqs. 1–5) at all
+     temperatures; its error grows with the distance from 273 K (the size per range is to be
+     measured against a reference formula in P7, not assumed here), and q > 0.1 is outside the
+     dilute envelope (already an abort after 100 steps);
+   - pressure: surface pressure outside 0.1–10 bar, and model-top pressures where the L26 top
+     does not hold the stratosphere (§9.8 "longer levels");
+   - temperatures below 100 K or above 400 K anywhere: abort (no scheme was calibrated there).
+4. **Envelope check at load time**, turned from warnings into refusals for the hard limits of
+   P-5 (with an explicit `allow_outside_envelope = true` that the record and every scorecard
+   then print).
+
+**Gaps against SPEC.md** (question 16 below): the envelope reaches 10 bar but the radiation is
+calibrated to 1 bar (3 bar extrapolated) and P11 holds the fix; there is no Δt rule for other
+planets beyond "reduce Δt for that case"; no range check of T or p against the formulas; and P-5
+is implemented as warnings only.
+
+### Not fetched or not read
+
+- IFS Documentation Cy28r1 Part IV ch. 2, the ECMWF Technical Memorandum on the reorganisation of
+  the radiation calls (2014) and Hogan & Bozzo (2015, ECMWF Tech. Memo): seen only through
+  search-result summaries, not read in the original. The held-radiation doc comment cites them
+  for the treatment (shortwave rescaled by the current S·μ₀, longwave held); the option is off
+  and unused.
+- Roesch et al. (2001) and Douville et al. (1995): not read in the original (as recorded on
+  2026-12-03; S_c from Essery 2007 and Niu & Yang 2007).
+- Klein & Hartmann (1993) is read; the CAM3 note is not (unchanged since 2026-11-23).
+- Nothing else was fetched in this session.
+
+### Checks on this session's code
+
+- **`scripts/check`** (working tree with the run-health record and the radiation option,
+  2026-12-05 ~02:00, 4 threads beside the two gates): fmt and clippy clean; 157 tests pass
+  (two new: `courant_peak_level_and_abort`, `held_radiation_closes_energy_between_calls`),
+  0 fail. **OK** (`out/p5/H/check.txt`).
+- **Viewer check** (P1 row 7; extension rebuilt from the working tree with `./run --build-only`,
+  owner's double-precision Godot 4.3; `RAYON_NUM_THREADS=4`): `godot4 --headless --path godot
+  --quit-after 600 -- --case=testworld_t21 --run` loads the world and advances 373 steps (5.2
+  days, 35–42 steps/s with 12 threads busy), exit 0, no errors. **Pass**
+  (`out/p5/H/viewer.log`).
+- **File length:** `crates/toyclim-core/src/physics/mod.rs` is 757 lines (745 at de09870; +12
+  for the radiation-interval option), above the ~700 guide. Not split in this round; the next
+  change to it should move the scheme registry into its own file.
+
 ## Open questions for the owner
 
 Latest ruling each; history in [open-questions.md](progress/open-questions.md), closed ones in
@@ -1494,7 +2001,7 @@ Latest ruling each; history in [open-questions.md](progress/open-questions.md), 
       - Defaults stay as frozen on 2026-11-21, and every option added since stays off.
       - SPEC.md is not edited.
     - **P5 first items:** the 700 hPa interpolation, reading Klein & Hartmann (1993), and the cap
-      form that exempts decks continuing above 680 hPa. All are listed in "P4 hand-over to P5".
+      form that exempts decks continuing above 680 hPa. All are listed in "P4 hand-over to P5" (archived in [P4.md](progress/P4.md)).
     - **Owner decision on the sweep proposal (2026-12-01):** the four questions ruled; stages
       A–E run with the changes recorded in the 2026-12-01/02 entry.
     - **Result (2026-12-02):** candidate d7.
@@ -1524,9 +2031,59 @@ Latest ruling each; history in [open-questions.md](progress/open-questions.md), 
       - whether the §9.8 time-step trigger (spectral Courant 1.01 > 0.8, as in every T42 Earth
         run) applies to the gate;
       - sign-off of the regress reference patches (local commit 7d5da9c).
+    - **Rulings of 2026-12-03 and 2026-12-04, and the result (2026-12-05):** the snow row is a
+      recorded limitation (snow mass); the Courant number is a stability limit, monitored by the
+      run-health record; the patches of 7d5da9c are signed off. Gate A (2026-12-04/05 entry):
+      cost 27.8 min per year on an idle machine, G 1.54, P5 rows 18 / 19 (snow fails); the
+      tropical net CRE (−39.1, CERES −14.4) stays a recorded structural limit (P6 risk list).
+      What remains open is the owner's to close.
+
+16. **P7: numerical safety on planets outside Earth's range** (2026-12-04; entry 2026-12-04/05,
+    "Step 0c"). The run-health record now reports the spectral Courant number, the top wind,
+    the closures and the fixer, and aborts after 24 consecutive steps above 1.0. Gaps against
+    SPEC.md for the owner:
+    - the envelope (P-5) reaches 10 bar, the semi-gray radiation is calibrated to 1 bar (2–3 bar
+      extrapolated, OLR errors up to 23–37 W m⁻²); the fix is P11 (k-tables), so 3–10 bar worlds
+      have no validated radiation until then;
+    - SPEC.md has no time-step rule for other planets beyond §9.8 "reduce Δt for that case";
+      proposed: `dt = "auto"`, a shortening ladder at restart points, and a half-time-step
+      comparison as a standard check for every new planet;
+    - no range checks of T and p against the radiation fit and the saturation curve; proposed
+      as counters in the run-health record with warnings, and an abort below 100 K or above
+      400 K;
+    - P-5 is implemented as warnings (P0 deviation); proposed: refusals with an explicit
+      override that every record and scorecard prints.
+
+17. **P2 row 5: the test-world slab is not equilibrated after 15 years** (2026-12-05; entry
+    2026-12-04/05, step 4).
+    - **Evidence:** the rerun with the final settings writes daily diagnostics (ruling 4). G 1.44,
+      the EF and perennial-ice parts pass; but T_s still falls: −0.146 K/yr over the last 10
+      years, −0.087 K/yr over the last 5 (limit 0.02 in both rules); net TOA −0.4 to −0.8 W m⁻²
+      in years 12–15. The accepted P2 run (and the de09870 rerun) wrote one row a year, so its
+      trend was never measured. Figure `docs/figures/P5/slab50_rerun_ts.png`.
+    - **Not done:** no longer run, and no change to the row (it stays accepted as recorded under
+      ruling 4).
+    - **Options:** (a) keep it as recorded; (b) continue the rerun from its restart until the
+      §9.5.2 test passes (from the decay of the annual means about 15–25 more years, about
+      7–12 h on 8 threads) and evaluate G, EF and the ice rule there; (c) a shorter spin-up
+      for the case (a colder initial state).
+    - **Recommendation:** (b), as an overnight run before P6; the G, EF and ice numbers barely
+      moved between the two runs' years 10–15 (G went from 1.78 to 1.44 with the settings,
+      both far below 2.0), so (b) is unlikely to change the row.
+
+18. **P5 failing row: NH snow cover** (2026-12-05; P5 report in the 2026-12-04/05 entry).
+    - **Evidence:** gate A February 27.9 million km² (35–58), August 0.9 (< 10, passes); gate B
+      27.7; the stage-F gate 23.7 with S_c 15. S_c 8.8 is the lower end of the sourced range
+      (ISBA, BATS; 2026-12-03 entry). The rest is snow mass: about 30 % of the area with Rutgers
+      cover ≥ 0.5 has S < 5 kg m⁻² (step 1c of 2026-12-03), with warm winter margins (land T2m
+      bias +3.0 K in gate A) and snowfall 1.6× GPCP.
+    - **Ruled (2026-12-04, ruling 3):** a recorded limitation (snow mass). No further change.
+    - **Open for the owner:** only whether the record is complete; P5 is met with this one row
+      failing.
 
 Closed: 1 License — MIT. 3 f32 HS asymmetry — accepted as recorded (2026-11-18). 5 Courant
 trigger — replaced (2026-11-18). 6 APE westerlies — known limitation (2026-11-23). 7 P2 bistability — both branches hold at 1361 W m⁻² from a proper cold start (2026-11-24); sweep (record) once the knobs are frozen. 8 P2 G, sea ice
 — restated, met (2026-11-18). 9 P3 ranges — vs RRTMG, met (2026-11-18). 10 P3 drift — closed
 (2026-11-23). 11 CO₂ term — forcing error accepted, band off (2026-11-22). 12 Equilibrium test —
-10-year version, ±0.3 W m⁻² (2026-11-21). 14 Decisions of 2026-11-23 — record, history file.
+10-year version, ±0.3 W m⁻² (2026-11-21). 14 Decisions of 2026-11-23 — record, history file. 15 T21 shape row — option (a) with a
+control gate (2026-12-04); both gates pass (2026-12-05).

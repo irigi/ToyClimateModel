@@ -43,12 +43,21 @@ pub trait Model: Send {
     fn failure(&self) -> Option<String> {
         None
     }
+    /// Run-health record (spectral Courant number, top wind, fixer; see
+    /// `primitive::health`), if the model keeps one.
+    fn health(&self) -> Option<serde_json::Value> {
+        None
+    }
     /// Spectral state for a restart (both leapfrog levels), plus scalar counters.
     fn restart_state(&self) -> (Vec<RestartArray>, Vec<(String, f64)>);
     /// Switch the per-phase wall-clock timers on or off (no effect on results).
     fn set_profiling(&mut self, _on: bool) {}
     /// Accumulated wall time per phase \[s\] since profiling was switched on.
     fn profile(&self) -> Vec<(&'static str, f64)> {
+        Vec::new()
+    }
+    /// Thread time per column scheme \[s\], summed over workers (profiling only).
+    fn physics_profile(&self) -> Vec<(&'static str, f64)> {
         Vec::new()
     }
     /// Restore from [`Model::restart_state`] output.

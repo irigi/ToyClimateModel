@@ -226,10 +226,13 @@ pub struct SwScratch {
     rb: Vec<f64>,
     rbd: Vec<f64>,
     lay: Vec<Layer>,
-    tau: Vec<f64>,
-    ssa: Vec<f64>,
-    g: Vec<f64>,
     trs: Vec<f64>,
+    /// Clear-sky layers `[band * nlev + k]` and longwave transmissions of the last
+    /// [`solve`]: the clear column uses them, and so do the cloud-free layers of the cloudy
+    /// column, whose optics are bitwise the same (adding a zero cloud optical depth);
+    /// [`solve_reusing_clear`] takes them over for another cloud field on the same column.
+    clear_lay: Vec<Layer>,
+    clear_trs: Vec<f64>,
 }
 
 impl SwScratch {
@@ -270,6 +273,57 @@ pub fn solve(
     out: &mut Fluxes,
     s: &mut SwScratch,
 ) {
+    clear_layers(gas, b, s);
+    solve_with_clear(gas, clouds, b, out, s);
+}
+
+/// [`solve`] for the same gas optics and boundary as the previous call on `s` (the same
+/// column), with other clouds: the clear-sky layers of that call are reused. Bitwise the
+/// same result as [`solve`].
+pub fn solve_reusing_clear(
+    gas: &LayerOptics,
+    clouds: Option<&CloudOptics>,
+    b: &Boundary,
+    out: &mut Fluxes,
+    s: &mut SwScratch,
+) {
+    solve_with_clear(gas, clouds, b, out, s);
+}
+
+/// The clear-sky shortwave layers and longwave transmissions of every band into `s`.
+fn clear_layers(gas: &LayerOptics, b: &Boundary, s: &mut SwScratch) {
+    let l = gas.nlev;
+    s.clear_lay.clear();
+    if b.s0 > 0.0 && b.mu0 > 0.0 {
+        for band in 0..gas.nsw {
+            for k in 0..l {
+                let i = band * l + k;
+                let (t, ws, wsg) = (
+                    gas.sw_tau[i],
+                    gas.sw_tau[i] * gas.sw_ssa[i],
+                    gas.sw_tau[i] * gas.sw_ssa[i] * gas.sw_g[i],
+                );
+                let ssa = if t > 0.0 { ws / t } else { 0.0 };
+                let g = if ws > 0.0 { wsg / ws } else { 0.0 };
+                s.clear_lay.push(layer(t, ssa, g, b.mu0));
+            }
+        }
+    }
+    s.clear_trs.clear();
+    s.clear_trs.extend(
+        gas.lw_tau[..gas.nlw * l]
+            .iter()
+            .map(|&t| (-DIFFUSIVITY * t).exp()),
+    );
+}
+
+fn solve_with_clear(
+    gas: &LayerOptics,
+    clouds: Option<&CloudOptics>,
+    b: &Boundary,
+    out: &mut Fluxes,
+    s: &mut SwScratch,
+) {
     let l = gas.nlev;
     out.sw_net.clear();
     out.sw_net.resize(l + 1, 0.0);
@@ -303,31 +357,36 @@ pub fn solve(
                     continue;
                 }
                 let scale = wcol * unit;
-                s.tau.clear();
-                s.ssa.clear();
-                s.g.clear();
-                for k in 0..l {
-                    let i = band * l + k;
-                    let (mut t, mut ws, mut wsg) = (
-                        gas.sw_tau[i],
-                        gas.sw_tau[i] * gas.sw_ssa[i],
-                        gas.sw_tau[i] * gas.sw_ssa[i] * gas.sw_g[i],
-                    );
-                    if let Some(c) = cl {
-                        let x = c.frac[k] / cc;
-                        let o = &c.optics;
-                        let tc = x * o.sw_tau[i];
-                        t += tc;
-                        ws += tc * o.sw_ssa[i];
-                        wsg += tc * o.sw_ssa[i] * o.sw_g[i];
-                    }
-                    s.tau.push(t);
-                    s.ssa.push(if t > 0.0 { ws / t } else { 0.0 });
-                    s.g.push(if ws > 0.0 { wsg / ws } else { 0.0 });
-                }
                 let mut lay = std::mem::take(&mut s.lay);
                 lay.clear();
-                lay.extend((0..l).map(|k| layer(s.tau[k], s.ssa[k], s.g[k], b.mu0)));
+                let clear = &s.clear_lay[band * l..(band + 1) * l];
+                match cl {
+                    None => lay.extend_from_slice(clear),
+                    Some(c) => {
+                        for k in 0..l {
+                            if c.frac[k] == 0.0 {
+                                // no cloud in this layer: the clear-sky layer, bitwise
+                                lay.push(clear[k]);
+                                continue;
+                            }
+                            let i = band * l + k;
+                            let (mut t, mut ws, mut wsg) = (
+                                gas.sw_tau[i],
+                                gas.sw_tau[i] * gas.sw_ssa[i],
+                                gas.sw_tau[i] * gas.sw_ssa[i] * gas.sw_g[i],
+                            );
+                            let x = c.frac[k] / cc;
+                            let o = &c.optics;
+                            let tc = x * o.sw_tau[i];
+                            t += tc;
+                            ws += tc * o.sw_ssa[i];
+                            wsg += tc * o.sw_ssa[i] * o.sw_g[i];
+                            let ssa = if t > 0.0 { ws / t } else { 0.0 };
+                            let g = if ws > 0.0 { wsg / ws } else { 0.0 };
+                            lay.push(layer(t, ssa, g, b.mu0));
+                        }
+                    }
+                }
                 let (top, dn) = sw_band(&lay, b.albedo[band], scale, &mut out.sw_net, s);
                 s.lay = lay;
                 out.sw_up_top += scale * top;
@@ -339,27 +398,31 @@ pub fn solve(
         }
         // longwave
         for band in 0..gas.nlw {
+            let clear_trs = &s.clear_trs[band * l..(band + 1) * l];
+            let trs = &mut s.trs;
             let tr = |k: usize| {
                 let i = band * l + k;
-                let mut t = gas.lw_tau[i];
-                if let Some(c) = cl {
-                    t += c.frac[k] / cc * c.optics.lw_tau[i];
+                match cl {
+                    Some(c) if c.frac[k] != 0.0 => {
+                        let t = gas.lw_tau[i] + c.frac[k] / cc * c.optics.lw_tau[i];
+                        (-DIFFUSIVITY * t).exp()
+                    }
+                    _ => clear_trs[k],
                 }
-                (-DIFFUSIVITY * t).exp()
             };
             let src = &b.lw_source[band * l..(band + 1) * l];
             let mut dn = 0.0;
-            s.trs.clear();
+            trs.clear();
             for k in 0..l {
                 let t = tr(k);
-                s.trs.push(t);
+                trs.push(t);
                 dn = dn * t + src[k] * (1.0 - t);
                 out.lw_down[k + 1] += wcol * dn;
             }
             let mut up = b.lw_sfc[band];
             out.lw_up[l] += wcol * up;
             for k in (0..l).rev() {
-                let t = s.trs[k];
+                let t = trs[k];
                 up = up * t + src[k] * (1.0 - t);
                 out.lw_up[k] += wcol * up;
             }

@@ -211,6 +211,9 @@ pub struct SurfaceExchange {
     /// kept by the driver between steps: `[frac (L) | liquid path (L) | ice path (L)]`,
     /// fraction per layer and in-cloud water paths \[kg m⁻²\]. Empty without a cloud scheme.
     pub cloud: Vec<f64>,
+    /// The held block of the one scheme that keeps one ([`ColumnScheme::held`]; the
+    /// radiation fluxes held between calls), kept by the driver between steps.
+    pub held: Vec<f64>,
 }
 
 impl SurfaceExchange {
@@ -219,9 +222,11 @@ impl SurfaceExchange {
     pub fn begin(&mut self) {
         let tiles = std::mem::take(&mut self.tiles);
         let cloud = std::mem::take(&mut self.cloud);
+        let held = std::mem::take(&mut self.held);
         *self = SurfaceExchange {
             tiles,
             cloud,
+            held,
             ..Default::default()
         };
     }
@@ -272,6 +277,11 @@ pub trait ColumnScheme: Send + Sync {
     /// [`SurfaceExchange::cloud`] (the driver keeps one buffer of the largest length, saved
     /// in restarts).
     fn memory(&self, _nlev: usize) -> usize {
+        0
+    }
+    /// Length of a private per-column block this scheme keeps between physics steps in
+    /// [`SurfaceExchange::held`] (saved in restarts). At most one scheme of a run may use it.
+    fn held(&self, _nlev: usize) -> usize {
         0
     }
     /// Whether this scheme reads [`ColumnCtx::omega`] (the driver then computes it).

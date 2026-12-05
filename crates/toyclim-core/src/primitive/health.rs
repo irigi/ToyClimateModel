@@ -1,0 +1,276 @@
+//! Run-health record (owner decision of 2026-12-04, step 0; SPEC.md §9.8 "Shorter time
+//! step"). Diagnostic only: it reads the state the explicit tendencies use and changes no
+//! result.
+//!
+//! - The spectral Courant number C = |v|_max Δt √(M(M+1)) / a at every step (owner,
+//!   2026-11-18, open question 5), |v| the true wind speed √(u² + v²) on the full levels of
+//!   the n level, Δt the model time step. Recorded: its maximum with level, latitude and
+//!   day; the number of steps above 0.8 (the §9.8 trigger) and above 1.0 (the stability
+//!   limit of the leapfrog for the resolved wavenumbers); the longest run of consecutive
+//!   steps above 1.0; the daily maxima (for per-year statistics).
+//! - The maximum wind speed on the top level (the §9.8 sponge trigger, 150 m s⁻¹).
+//! - The largest single-step correction of the humidity fixers (negative clipping, the
+//!   semi-Lagrangian mass fixer, the spectral negative fixer), as a fraction of the global
+//!   vapour mass.
+//!
+//! **Abort.** With `[dynamics] courant_abort = N` (default [`DEFAULT_ABORT_STEPS`]; 0 turns
+//! it off) the run stops with a message when C > 1.0 on N consecutive steps. Reasoning for
+//! N = 24 (6 h at the T42 step of 15 min, 12 h at T21): for C slightly above 1 the
+//! leapfrog's computational mode at the highest resolved wavenumber grows by
+//! C + √(C² − 1) per step (1.15 at C = 1.01, 1.37 at C = 1.05), while the implicit ∇⁸
+//! hyperdiffusion damps that wavenumber by 1 / (1 + 2Δt/τ_h) = 0.83 per step at T42
+//! (τ_h 2.4 h). Single steps above 1.0 are therefore damped or harmless, and the T42 Earth
+//! runs of P4–P5 went to 1.01 at single diagnostics rows without any sign of noise. A
+//! violation of a few per cent sustained over 24 steps amplifies a grid-scale mode by about
+//! 1.13²⁴ ≈ 20 even after the damping: that is no longer a transient gust but a flow that
+//! is outside the scheme's limit, and the numbers from then on are not trustworthy. NaN and
+//! blow-ups are caught separately (every step).
+//!
+//! The record covers the run segment since the model was built (a run continued from a
+//! restart starts a new record; it is not part of the restart state, so it cannot change a
+//! continued run).
+
+use crate::Real;
+use rayon::prelude::*;
+use serde::Serialize;
+
+/// Default of `[dynamics] courant_abort` (consecutive steps with C > 1.0); see the module
+/// documentation for the reasoning.
+pub const DEFAULT_ABORT_STEPS: u64 = 24;
+/// §9.8 trigger for a shorter time step.
+pub const WARN: f64 = 0.8;
+/// Stability limit of the explicit (leapfrog) advection at the truncation wavenumber.
+pub const LIMIT: f64 = 1.0;
+
+/// Where and when a maximum occurred.
+#[derive(Debug, Clone, Copy, Default, Serialize)]
+pub struct Peak {
+    /// The value (Courant number, wind speed \[m s⁻¹\] or fraction).
+    pub value: f64,
+    /// Wind speed at the peak \[m s⁻¹\] (Courant and wind peaks).
+    pub wind: f64,
+    /// Level index (0 = top), its σ, latitude and longitude \[degrees\].
+    pub level: usize,
+    pub sigma: f64,
+    pub lat: f64,
+    pub lon: f64,
+    /// Model day of the step (time / 86 400 s).
+    pub day: f64,
+}
+
+/// The run-health record.
+#[derive(Debug, Clone, Default, Serialize)]
+pub struct RunHealth {
+    /// Model time step \[s\] and the factor √(M(M+1)) / a \[m⁻¹\].
+    pub dt: f64,
+    pub wavenumber: f64,
+    /// Steps recorded, and the model day of the first one.
+    pub steps: u64,
+    pub first_day: f64,
+    /// Largest spectral Courant number.
+    pub courant_max: Peak,
+    /// Steps with C > 0.8 and C > 1.0, and their fractions of `steps`.
+    pub steps_above_warn: u64,
+    pub steps_above_limit: u64,
+    pub fraction_above_warn: f64,
+    pub fraction_above_limit: f64,
+    /// Longest run of consecutive steps with C > 1.0.
+    pub longest_above_limit: u64,
+    /// Abort threshold (consecutive steps above 1.0; 0 = off).
+    pub abort_steps: u64,
+    /// Largest wind speed on the top level \[m s⁻¹\].
+    pub top_wind_max: Peak,
+    /// Largest single-step humidity-fixer correction, fraction of the global vapour mass.
+    pub fixer_max: Peak,
+    /// Largest C of each model day since `first_day` (index = day − floor(first_day)).
+    pub daily_courant_max: Vec<f64>,
+    #[serde(skip)]
+    run_above_limit: u64,
+}
+
+impl RunHealth {
+    pub fn new(dt: f64, mmax: usize, radius: f64, abort_steps: u64) -> Self {
+        let m = mmax as f64;
+        RunHealth {
+            dt,
+            wavenumber: (m * (m + 1.0)).sqrt() / radius,
+            abort_steps,
+            first_day: f64::NAN,
+            ..Default::default()
+        }
+    }
+
+    /// Record one step from the grid winds U = u cos φ, V = v cos φ (`[lev][lat·lon]`) of the
+    /// state the dynamics uses, `inv_cos2[j]` = 1 / cos² φ_j.
+    #[allow(clippy::too_many_arguments)]
+    pub fn record_winds(
+        &mut self,
+        time: f64,
+        u: &[&[Real]],
+        v: &[&[Real]],
+        inv_cos2: &[Real],
+        lat: &[f64],
+        lon: &[f64],
+        sigma: &[f64],
+    ) {
+        let nlon = lon.len();
+        // per level: (largest speed², point); the first point wins ties (fixed order)
+        let per: Vec<(f64, usize)> = u
+            .par_iter()
+            .zip(v.par_iter())
+            .map(|(uk, vk)| {
+                let mut best = (-1.0f64, 0usize);
+                for (j, &ic2) in inv_cos2.iter().enumerate() {
+                    let r = j * nlon..(j + 1) * nlon;
+                    for (i, (&a, &b)) in uk[r.clone()].iter().zip(&vk[r]).enumerate() {
+                        let s2 = ((a * a + b * b) * ic2) as f64;
+                        if s2 > best.0 {
+                            best = (s2, j * nlon + i);
+                        }
+                    }
+                }
+                best
+            })
+            .collect();
+        let mut k_best = 0;
+        for (k, p) in per.iter().enumerate() {
+            if p.0 > per[k_best].0 {
+                k_best = k;
+            }
+        }
+        let day = time / 86_400.0;
+        if self.steps == 0 {
+            self.first_day = day;
+        }
+        self.steps += 1;
+        let peak = |k: usize| {
+            let (s2, p) = per[k];
+            let w = s2.max(0.0).sqrt();
+            Peak {
+                value: w,
+                wind: w,
+                level: k,
+                sigma: sigma[k],
+                lat: lat[p / nlon].to_degrees(),
+                lon: lon[p % nlon].to_degrees(),
+                day,
+            }
+        };
+        let mut best = peak(k_best);
+        let c = best.wind * self.dt * self.wavenumber;
+        best.value = c;
+        if c > self.courant_max.value {
+            self.courant_max = best;
+        }
+        let top = peak(0);
+        if top.value > self.top_wind_max.value {
+            self.top_wind_max = top;
+        }
+        if c > WARN {
+            self.steps_above_warn += 1;
+        }
+        if c > LIMIT {
+            self.steps_above_limit += 1;
+            self.run_above_limit += 1;
+            self.longest_above_limit = self.longest_above_limit.max(self.run_above_limit);
+        } else {
+            self.run_above_limit = 0;
+        }
+        self.fraction_above_warn = self.steps_above_warn as f64 / self.steps as f64;
+        self.fraction_above_limit = self.steps_above_limit as f64 / self.steps as f64;
+        let d = (day.floor() - self.first_day.floor()).max(0.0) as usize;
+        if self.daily_courant_max.len() <= d {
+            self.daily_courant_max.resize(d + 1, 0.0);
+        }
+        self.daily_courant_max[d] = self.daily_courant_max[d].max(c);
+    }
+
+    /// Record the humidity fixers' correction of one step (`moved`, same unit as `vapour`).
+    pub fn record_fixer(&mut self, time: f64, moved: f64, vapour: f64) {
+        if vapour > 0.0 {
+            let f = moved.abs() / vapour;
+            if f > self.fixer_max.value {
+                self.fixer_max = Peak {
+                    value: f,
+                    day: time / 86_400.0,
+                    ..Default::default()
+                };
+            }
+        }
+    }
+
+    /// The abort message, if C has been above 1.0 on `abort_steps` consecutive steps.
+    pub fn failure(&self) -> Option<String> {
+        (self.abort_steps > 0 && self.run_above_limit >= self.abort_steps).then(|| {
+            let p = &self.courant_max;
+            format!(
+                "spectral Courant number |v|max Δt √(M(M+1))/a above {LIMIT} on {} consecutive \
+                 steps (largest {:.3}: {:.1} m/s at σ {:.4}, {:.1}° lat, day {:.2}); the time \
+                 step is too long for this flow (SPEC.md §9.8). Shorten dt, or set \
+                 [dynamics] courant_abort = 0 to run on.",
+                self.run_above_limit, p.value, p.wind, p.sigma, p.lat, p.day
+            )
+        })
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn courant_peak_level_and_abort() {
+        // two levels, 2 × 4 points; a 100 m/s wind at level 1, row 1, point 2
+        let (nlat, nlon) = (2, 4);
+        let ic2 = vec![1.0 as Real; nlat];
+        let lat = [0.5, -0.5];
+        let lon = [0.0, 1.0, 2.0, 3.0];
+        let sigma = [0.1, 0.9];
+        let z = vec![0.0 as Real; nlat * nlon];
+        let mut u1 = z.clone();
+        u1[nlon + 2] = 100.0;
+        let radius = 6.371e6;
+        let mut h = RunHealth::new(900.0, 42, radius, 3);
+        for s in 0..3 {
+            h.record_winds(
+                s as f64 * 900.0,
+                &[&z, &u1],
+                &[&z, &z],
+                &ic2,
+                &lat,
+                &lon,
+                &sigma,
+            );
+        }
+        let c = 100.0 * 900.0 * (42.0f64 * 43.0).sqrt() / radius;
+        assert!((h.courant_max.value - c).abs() < 1e-12);
+        assert_eq!(h.courant_max.level, 1);
+        assert!((h.courant_max.lat - (-0.5f64).to_degrees()).abs() < 1e-12);
+        assert!((h.courant_max.lon - 2.0f64.to_degrees()).abs() < 1e-12);
+        assert_eq!(h.top_wind_max.value, 0.0);
+        assert_eq!(h.steps_above_limit, 0);
+        assert!(h.failure().is_none());
+        // 200 m/s: C ≈ 1.2 > 1 on three consecutive steps → abort
+        u1[nlon + 2] = 200.0;
+        for s in 3..5 {
+            h.record_winds(
+                s as f64 * 900.0,
+                &[&z, &u1],
+                &[&z, &z],
+                &ic2,
+                &lat,
+                &lon,
+                &sigma,
+            );
+            assert!(h.failure().is_none());
+        }
+        h.record_winds(5.0 * 900.0, &[&z, &u1], &[&z, &z], &ic2, &lat, &lon, &sigma);
+        assert!(h.failure().is_some());
+        assert_eq!(h.steps_above_limit, 3);
+        assert_eq!(h.longest_above_limit, 3);
+        assert_eq!(h.daily_courant_max.len(), 1);
+        // off
+        h.abort_steps = 0;
+        assert!(h.failure().is_none());
+    }
+}

@@ -614,6 +614,18 @@ pub fn build_world(
             }
             ts.clouds = diagnostic.as_ref().map(|d| d.1.clone());
             ts.cre_split = diagnostic.as_ref().is_some_and(|d| d.0.cre_split);
+            if let Some(v) = p.get("interval") {
+                // radiation called at an interval (radiation/held.rs); off by default
+                let d: crate::config::Duration = v
+                    .as_str()
+                    .ok_or("[radiation] interval must be a duration string, e.g. \"1h\"")?
+                    .parse()
+                    .map_err(|e| format!("[radiation] interval: {e}"))?;
+                ts.interval = d.seconds();
+                if ts.interval < 0.0 {
+                    return Err("[radiation] interval must not be negative".into());
+                }
+            }
             schemes.push(Box::new(ts));
         }
         other => {

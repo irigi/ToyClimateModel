@@ -132,11 +132,17 @@ impl SemiLagrangian {
         (jj * nlon + (i + shift).rem_euclid(nlon)) as usize
     }
 
-    fn bilinear(&self, f: &[f64], loc: &Loc) -> f64 {
+    /// Bilinear interpolation of the three fields `f` at `loc` (the four indices are found
+    /// once; each field is interpolated with the same arithmetic as a single one).
+    fn bilinear3(&self, f: &[Vec<f64>; 3], loc: &Loc) -> [f64; 3] {
         let (j, i) = (loc.j0, loc.i0);
-        let a = f[self.index(j, i)] * (1.0 - loc.fx) + f[self.index(j, i + 1)] * loc.fx;
-        let b = f[self.index(j + 1, i)] * (1.0 - loc.fx) + f[self.index(j + 1, i + 1)] * loc.fx;
-        a * (1.0 - loc.fy) + b * loc.fy
+        let (p00, p01) = (self.index(j, i), self.index(j, i + 1));
+        let (p10, p11) = (self.index(j + 1, i), self.index(j + 1, i + 1));
+        f.each_ref().map(|f| {
+            let a = f[p00] * (1.0 - loc.fx) + f[p01] * loc.fx;
+            let b = f[p10] * (1.0 - loc.fx) + f[p11] * loc.fx;
+            a * (1.0 - loc.fy) + b * loc.fy
+        })
     }
 
     /// Cubic Lagrange interpolation clipped to the 2 × 2 surrounding values.
@@ -189,17 +195,22 @@ impl SemiLagrangian {
         let n = nlat * nlon;
         // Cartesian wind components on the grid
         let mut vel = [vec![0.0; n], vec![0.0; n], vec![0.0; n]];
-        for j in 0..nlat {
-            let (sl, cl) = (self.sinlat[j], self.coslat[j]);
-            for i in 0..nlon {
-                let p = j * nlon + i;
-                let (ue, vn) = (u[p] as f64 / cl, v[p] as f64 / cl);
-                let (sx, cx) = (self.sinlon[i], self.coslon[i]);
-                vel[0][p] = -ue * sx - vn * sl * cx;
-                vel[1][p] = ue * cx - vn * sl * sx;
-                vel[2][p] = vn * cl;
-            }
-        }
+        let [v0, v1, v2] = &mut vel;
+        v0.par_chunks_mut(nlon)
+            .zip(v1.par_chunks_mut(nlon))
+            .zip(v2.par_chunks_mut(nlon))
+            .enumerate()
+            .for_each(|(j, ((r0, r1), r2))| {
+                let (sl, cl) = (self.sinlat[j], self.coslat[j]);
+                for i in 0..nlon {
+                    let p = j * nlon + i;
+                    let (ue, vn) = (u[p] as f64 / cl, v[p] as f64 / cl);
+                    let (sx, cx) = (self.sinlon[i], self.coslon[i]);
+                    r0[i] = -ue * sx - vn * sl * cx;
+                    r1[i] = ue * cx - vn * sl * sx;
+                    r2[i] = vn * cl;
+                }
+            });
         let h = 0.5 * tau / self.radius;
         dst.par_chunks_mut(nlon).enumerate().for_each(|(j, row)| {
             for (i, out) in row.iter_mut().enumerate() {
@@ -207,11 +218,7 @@ impl SemiLagrangian {
                 let mut xm = x;
                 for _ in 0..ITERATIONS {
                     let loc = self.locate(xm[2].clamp(-1.0, 1.0).asin(), xm[1].atan2(xm[0]));
-                    let w = [
-                        self.bilinear(&vel[0], &loc),
-                        self.bilinear(&vel[1], &loc),
-                        self.bilinear(&vel[2], &loc),
-                    ];
+                    let w = self.bilinear3(&vel, &loc);
                     let mut y = [x[0] - h * w[0], x[1] - h * w[1], x[2] - h * w[2]];
                     let norm = (y[0] * y[0] + y[1] * y[1] + y[2] * y[2]).sqrt();
                     y.iter_mut().for_each(|c| *c /= norm);
@@ -313,9 +320,12 @@ pub(crate) fn transport(
 ) {
     let l = src.nlev();
     let n = src.level_len();
-    for k in 0..l {
-        sl.horizontal(&src[k], &u[k], &v[k], tau, &mut dst[k]);
-    }
+    // levels in parallel (each level's rows are parallel too)
+    dst.levels_mut()
+        .collect::<Vec<_>>()
+        .into_par_iter()
+        .enumerate()
+        .for_each(|(k, d)| sl.horizontal(&src[k], &u[k], &v[k], tau, d));
     let nlon = sl.nlon;
     let rows: Vec<Vec<f64>> = (0..sl.nlat)
         .into_par_iter()
@@ -336,13 +346,17 @@ pub(crate) fn transport(
             out
         })
         .collect();
-    for (j, row) in rows.iter().enumerate() {
-        for k in 0..l {
-            for i in 0..nlon {
-                dst[k][j * nlon + i] = row[k * nlon + i] as Real;
+    dst.levels_mut()
+        .collect::<Vec<_>>()
+        .into_par_iter()
+        .enumerate()
+        .for_each(|(k, d)| {
+            for (j, row) in rows.iter().enumerate() {
+                for i in 0..nlon {
+                    d[j * nlon + i] = row[k * nlon + i] as Real;
+                }
             }
-        }
-    }
+        });
     debug_assert_eq!(n, sl.nlat * sl.nlon);
 }
 

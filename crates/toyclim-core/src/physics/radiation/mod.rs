@@ -11,6 +11,7 @@
 
 pub mod cloud_optics;
 pub mod gray;
+mod held;
 pub mod offline;
 pub mod planck;
 pub mod semigray;
@@ -70,6 +71,9 @@ pub struct TwoStream {
     /// convective cloud removed (same in-cloud water), reported as `olr_nc` and `asr_nc`.
     /// The fluxes that heat the model are unchanged.
     pub cre_split: bool,
+    /// Calling interval \[s\] (`[radiation] interval`); 0 (default) = every physics step.
+    /// See [`TwoStream::apply_held`].
+    pub interval: f64,
 }
 
 impl TwoStream {
@@ -86,6 +90,7 @@ impl TwoStream {
             planetary_albedo: None,
             clouds: None,
             cre_split: false,
+            interval: 0.0,
         }
     }
 
@@ -103,6 +108,40 @@ impl TwoStream {
 
     /// As [`Self::fluxes`] with reusable scratch space.
     pub fn fluxes_with(
+        &self,
+        ctx: &ColumnCtx,
+        st: &ColumnState,
+        sfc: &SurfaceExchange,
+        clouds: Option<&solver::CloudOptics>,
+        out: &mut Fluxes,
+        w: &mut RadWork,
+    ) {
+        self.fluxes_impl(ctx, st, sfc, clouds, out, w);
+    }
+
+    /// As [`Self::fluxes_with`] for the same column (state, surface and boundary) as the
+    /// previous call on `w`, with other clouds: the gas optics, sources, albedos and
+    /// clear-sky layers of that call are reused. Bitwise the same result.
+    pub fn fluxes_again(
+        &self,
+        ctx: &ColumnCtx,
+        clouds: Option<&solver::CloudOptics>,
+        out: &mut Fluxes,
+        w: &mut RadWork,
+    ) {
+        let bnd = Boundary {
+            s0: ctx.insolation,
+            mu0: ctx.cos_zenith.max(self.mu_min),
+            sw_weights: &self.weights,
+            albedo: &w.albedo,
+            lw_source: &w.source,
+            lw_sfc: &w.lw_sfc,
+        };
+        solver::solve_reusing_clear(&w.optics, clouds, &bnd, out, &mut w.sw);
+        self.top_reflectance(ctx, out);
+    }
+
+    fn fluxes_impl(
         &self,
         ctx: &ColumnCtx,
         st: &ColumnState,
@@ -168,6 +207,11 @@ impl TwoStream {
             lw_sfc,
         };
         solver::solve(optics, clouds, &bnd, out, sw);
+        self.top_reflectance(ctx, out);
+    }
+
+    /// The optional extra top reflectance (`reflectance` or a prescribed planetary albedo).
+    fn top_reflectance(&self, ctx: &ColumnCtx, out: &mut Fluxes) {
         let s0 = ctx.insolation;
         if s0 > 0.0 && (self.reflectance > 0.0 || self.planetary_albedo.is_some()) {
             let r = match self.planetary_albedo {
@@ -239,6 +283,13 @@ impl ColumnScheme for TwoStream {
     fn name(&self) -> &'static str {
         "two_stream_radiation"
     }
+    fn held(&self, nlev: usize) -> usize {
+        if self.interval > 0.0 {
+            held::len(nlev, self.opacity.sw_bands())
+        } else {
+            0
+        }
+    }
     fn diagnostics(&self) -> &'static [&'static str] {
         if self.clouds.is_some() && self.cre_split {
             &[
@@ -260,6 +311,10 @@ impl ColumnScheme for TwoStream {
         diag: &mut [f64],
         _work: &mut Workspace,
     ) {
+        if self.interval > 0.0 {
+            self.apply_held(ctx, st, sfc, diag);
+            return;
+        }
         let l = st.nlev;
         let split = self.cre_split && self.clouds.is_some() && sfc.cloud.len() >= 4 * l;
         let mut nc = (0.0, 0.0);
@@ -278,7 +333,7 @@ impl ColumnScheme for TwoStream {
                         cl.frac.clear();
                         cl.frac.extend_from_slice(strat);
                     }
-                    self.fluxes_with(ctx, st, sfc, any.then_some(&cl), g, work);
+                    self.fluxes_again(ctx, any.then_some(&cl), g, work);
                     nc = (g.lw_up[0], g.sw_net[0]);
                 });
             }

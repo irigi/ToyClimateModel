@@ -271,3 +271,117 @@ fn cold_start_snow_on_ice() {
     let bad = src.replace("initial_thickness = 3.0\n", "");
     assert!(from_config(&Config::parse(&bad).unwrap()).is_err());
 }
+
+/// A resting atmosphere over a mountain (T21 L26, no physics), horizontally uniform on
+/// pressure surfaces with the reference profile T_ref(p) and in hydrostatic balance with the
+/// orography, after `days` with the T diffusion on σ surfaces or with the pressure-surface
+/// correction (τ_h = `tau_h` hours; 0 = no diffusion): max |u| \[m/s\].
+fn mountain_rest_umax(pressure: bool, tau_h: f64, days: f64) -> f64 {
+    let mut m = mountain_rest(pressure, tau_h);
+    run_days(&mut m, days);
+    m.conservation()[3]
+}
+
+/// The model of `mountain_rest_umax` at its initial state.
+fn mountain_rest(pressure: bool, tau_h: f64) -> Primitive {
+    let planet = Planet::earth();
+    let levels = SigmaLevels::from_half(vertical::L26_HALF.to_vec());
+    let tr = Transform::new(21, planet.radius);
+    let (nlat, nlon) = (tr.nlat(), tr.nlon());
+    // Gaussian mountain, 2500 m, half-width 1500 km, at 30°N 90°E; truncated to T21
+    let mut phis = tr.grid_zeros();
+    let (lat0, lon0) = (30f64.to_radians(), 90f64.to_radians());
+    for j in 0..nlat {
+        for i in 0..nlon {
+            let (la, lo) = (tr.grid.lat[j], tr.grid.lon[i]);
+            let c = la.sin() * lat0.sin() + la.cos() * lat0.cos() * (lo - lon0).cos();
+            let d = planet.radius * c.clamp(-1.0, 1.0).acos();
+            phis[j * nlon + i] = (planet.gravity * 2500.0 * (-(d / 1.5e6).powi(2)).exp()) as Real;
+        }
+    }
+    let phis = tr.synthesis(&tr.analysis(&phis));
+    // hydrostatic surface pressure under T = T0 (p/p0)^a: Φ_s = R T0/a (1 − (p_s/p0)^a)
+    let (t0, p0, a): (f64, f64, f64) = (288.15, 101_325.0, 0.190_263);
+    let lnps_g: Vec<Real> = phis
+        .iter()
+        .map(|&f| {
+            let x = 1.0 - a * f as f64 / (planet.gas_constant * t0);
+            (p0.ln() + x.ln() / a) as Real
+        })
+        .collect();
+    let mut s = PeState::zeros(levels.nlev, tr.layout.len());
+    s.lnps = tr.analysis(&lnps_g);
+    let ps: Vec<f64> = tr
+        .synthesis(&s.lnps)
+        .iter()
+        .map(|x| (*x as f64).exp())
+        .collect();
+    for k in 0..levels.nlev {
+        let g: Vec<Real> = ps
+            .iter()
+            .map(|&p| (reference_temperature(levels.full[k] * p) - planet.t_ref) as Real)
+            .collect();
+        s.tmp[k].copy_from_slice(&tr.analysis(&g));
+    }
+    let settings = PeSettings {
+        dt: 1800.0,
+        diffusion_order: 4,
+        diffusion_tau: tau_h * 3600.0,
+        diffusion_t_pressure: pressure,
+        filter: RawFilter {
+            nu: 0.1,
+            alpha: 0.53,
+        },
+        mass_fixer: true,
+        energy_fixer: false,
+    };
+    let init = PeInitial {
+        state: s,
+        phis_grid: phis,
+    };
+    Primitive::new(tr, planet, settings, levels, init, Vec::new())
+}
+
+/// The shared-transform path of `reference_temperature_spec` (separable profile below the
+/// reference tropopause, constant above) equals the per-level analysis of
+/// `reference_temperature(σ p_s) − T̄` to round-off, on every level of L26 over a mountain.
+#[test]
+fn reference_temperature_spec_matches_per_level_analysis() {
+    let m = mountain_rest(true, 2.4);
+    let fast = m.reference_temperature_spec(&m.curr.lnps);
+    let ps: Vec<f64> =
+        m.tr.synthesis(&m.curr.lnps)
+            .iter()
+            .map(|x| (*x as f64).exp())
+            .collect();
+    let mut worst = 0.0f64;
+    for (k, f) in fast.iter().enumerate() {
+        let g: Vec<Real> = ps
+            .iter()
+            .map(|&p| (reference_temperature(m.levels.full[k] * p) - m.planet.t_ref) as Real)
+            .collect();
+        let slow = m.tr.analysis(&g);
+        for (a, b) in f.iter().zip(&slow) {
+            worst = worst.max((a - b).norm() as f64);
+        }
+    }
+    eprintln!("reference temperature: largest coefficient difference {worst:.2e} K");
+    assert!(worst < 1e-9, "{worst}");
+}
+
+/// SPEC.md §9.8 "Temperature diffusion over mountains" (owner decision of 2026-12-03, step
+/// 3c): with the pressure-surface correction a resting atmosphere over a mountain stays at
+/// rest (winds from the σ-coordinate pressure-gradient error only); with T diffused on σ
+/// surfaces the diffusion itself drives a circulation.
+#[test]
+fn mountain_rest_with_pressure_surface_diffusion() {
+    let none = mountain_rest_umax(false, 0.0, 5.0);
+    let sig = mountain_rest_umax(false, 2.4, 5.0);
+    let prs = mountain_rest_umax(true, 2.4, 5.0);
+    eprintln!(
+        "resting atmosphere over a 2500 m mountain, T21 L26, 5 days: max|u| without diffusion \
+         {none:.3} m/s, T on sigma {sig:.3} m/s, pressure-surface correction {prs:.3} m/s"
+    );
+    assert!(prs < 0.25 * sig, "sigma {sig}, pressure {prs}");
+    assert!(prs < 1.5 * none, "no diffusion {none}, pressure {prs}");
+}
