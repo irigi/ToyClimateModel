@@ -37,7 +37,7 @@ CASES=(
 )
 
 find_case() { # tree name -> path relative to tree
-  (cd "$1" && find cases -name "$2.toml" | sort | head -n1)
+  (cd "$1" && find cases -path cases/archive -prune -o -name "$2.toml" -print | sort | head -n1)
 }
 
 build_ref() { # sha binary-copy: worktree target/regress/src-<sha>, build, copy the binary
@@ -153,7 +153,7 @@ ratchet() {
   if [ "$skip_hs" = 0 ]; then
     echo "== Held–Suarez T42 L20 1200 days (M5 criteria)"
     local hs
-    hs=$(find cases -name held_suarez.toml | head -n1)
+    hs=$(find cases -path cases/archive -prune -o -name held_suarez.toml -print | head -n1)
     RAYON_NUM_THREADS=8 target/release/toyclim run --config "$hs" --out "$OUT/hs" > "$OUT/hs.log" 2>&1 \
       || { echo "HS run failed"; fail=1; }
     python3 tools/zonal_mean.py "$OUT/hs" --hs-criteria -o "$OUT/hs_zonal_mean.png" | tee "$OUT/hs_criteria.txt"
@@ -165,7 +165,7 @@ ratchet() {
     for gs in "${gates[@]}"; do
       set -- $gs
       local name=$1 suite=$2 cfg
-      cfg=$(find cases -name "$name.toml" | head -n1)
+      cfg=$(find cases -path cases/archive -prune -o -name "$name.toml" -print | head -n1)
       echo "== gate $name ($suite scorecard)"
       RAYON_NUM_THREADS=8 target/release/toyclim run --config "$cfg" --out "$OUT/$name" > "$OUT/$name.log" 2>&1 \
         || { echo "$name run failed"; fail=1; continue; }
