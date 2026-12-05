@@ -13,6 +13,7 @@ and P5 searches are in [archive/](archive/README.md).
 | `p2_slab_rows.py` | G, EF over ice-free ocean, perennial ice vs T_f on a slab run | P2 row 5 |
 | `p2_bistab.py` | both branches of the bistability pair hold | P2 row 6 |
 | `p2_sweep_table.py` | instellation sweep table (T_s, ice, ice edges, trends) | P2 row 6 sweep (record) |
+| `codron_oht.py` | implied ocean heat transport (total, Ekman, diffusive), equatorial SST minimum, ocean conservation residual, rows against Codron (2012) Fig. 4 | P6a rows |
 | `p2_sweep_fig.py` | instellation sweep figure | P2 row 6 sweep (record) |
 | `p5_rows.py` | the P5 rows of several runs as a table | P5 gate |
 | `p5_shape.py` | the shape row of P4 criterion 3 per model year | P4 criterion 3 at the P5 gate |
