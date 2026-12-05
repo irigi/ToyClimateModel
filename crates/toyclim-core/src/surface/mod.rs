@@ -30,6 +30,7 @@ pub mod albedo;
 pub mod geography;
 pub mod land;
 pub mod ocean_slab;
+pub mod ocean_transport;
 pub mod prescribed;
 pub mod sea_ice;
 pub mod soil;
@@ -156,6 +157,8 @@ pub struct SurfaceParams {
     pub snow_cap: f64,
     pub soil: SoilColumn,
     pub albedo: AlbedoParams,
+    /// Horizontal heat transport of the slab ocean (P6a; None = off, the default).
+    pub transport: Option<ocean_transport::Params>,
 }
 
 impl Default for SurfaceParams {
@@ -177,6 +180,7 @@ impl Default for SurfaceParams {
             snow_cap: 5000.0,
             soil: SoilColumn::layered(2.0e6, 1.0, None),
             albedo: AlbedoParams::default(),
+            transport: None,
         }
     }
 }
@@ -225,6 +229,14 @@ pub struct Surface {
     pub prescribed: Option<prescribed::PrescribedOcean>,
     /// Sea-ice concentration set by [`Self::prescribe`] (empty without a prescribed ocean).
     pub sic_prescribed: Vec<f64>,
+    /// Ocean transport (empty or None unless `params.transport` is set): the surface stress of
+    /// the last physics step \[N m⁻²\], the Ekman and diffusive heating per ocean area
+    /// \[W m⁻²\] and the finite-volume geometry.
+    pub taux: Vec<f64>,
+    pub tauy: Vec<f64>,
+    pub ocean_ekman: Vec<f64>,
+    pub ocean_diffusion: Vec<f64>,
+    pub ocean_grid: Option<ocean_transport::OceanGrid>,
 }
 
 impl Surface {
@@ -232,7 +244,17 @@ impl Surface {
     pub fn aquaplanet(params: SurfaceParams, ts: Vec<f64>) -> Self {
         let n = ts.len();
         let z = vec![0.0; n];
+        let tz = if params.transport.is_some() {
+            z.clone()
+        } else {
+            Vec::new()
+        };
         Surface {
+            taux: tz.clone(),
+            tauy: tz.clone(),
+            ocean_ekman: tz.clone(),
+            ocean_diffusion: tz,
+            ocean_grid: None,
             land_albedo: vec![params.albedo.land; n],
             params,
             land_fraction: z.clone(),
@@ -353,7 +375,7 @@ impl Surface {
             );
             t.albedo_bands = ab.ocean;
             // the q-flux heats the mixed layer under ice and open water alike
-            t.g0 = -self.qflux[p];
+            t.g0 = -self.ocean_heat_in(p);
             out.push(t);
         }
         if f[SLOT_ICE] > 0.0 {
@@ -421,7 +443,7 @@ impl Surface {
                     }),
                     rain,
                     snow,
-                    qflux: self.qflux[p],
+                    qflux: self.ocean_heat_in(p),
                 };
                 let r = sea_ice::step(self, p, &o, frac, dt);
                 uptake += (1.0 - fl) * r.uptake;
@@ -447,9 +469,46 @@ impl Surface {
             self.fluxes.qflux[p] = if self.params.fixed {
                 0.0
             } else {
-                (1.0 - fl) * self.qflux[p]
+                (1.0 - fl) * self.ocean_heat_in(p)
             };
+            if !self.taux.is_empty() {
+                self.taux[p] = e[X::TAUX];
+                self.tauy[p] = e[X::TAUY];
+            }
         }
+    }
+
+    /// Heat into the mixed layer per ocean area besides the surface fluxes \[W m⁻²\]: the
+    /// prescribed q-flux plus, with the ocean transport on, its Ekman and diffusive heating.
+    pub fn ocean_heat_in(&self, p: usize) -> f64 {
+        if self.ocean_ekman.is_empty() {
+            self.qflux[p]
+        } else {
+            self.qflux[p] + self.ocean_ekman[p] + self.ocean_diffusion[p]
+        }
+    }
+
+    /// Recompute the ocean transport heating from the mixed-layer temperature and the stress
+    /// of the last physics step (no-op when the transport is off).
+    pub fn update_transport(&mut self) {
+        let (Some(p), Some(g)) = (self.params.transport, self.ocean_grid.as_ref()) else {
+            return;
+        };
+        let ocean: Vec<f64> = self.land_fraction.iter().map(|&l| 1.0 - l).collect();
+        ocean_transport::heating(
+            g,
+            &p,
+            &self.t_ml,
+            &self.taux,
+            &self.tauy,
+            &ocean,
+            self.params.ocean_c,
+            self.params.t_freeze_sea,
+            ocean_transport::Heating {
+                ekman: &mut self.ocean_ekman,
+                diffusion: &mut self.ocean_diffusion,
+            },
+        );
     }
 
     /// Energy content of point p relative to liquid water at 0 K reference \[J m⁻²\]:
@@ -487,6 +546,10 @@ impl Surface {
             let x: Vec<f64> = self.soil_t.iter().map(|t| t[k]).collect();
             v.push((format!("grid_soil_t{k}"), pack(&x)));
         }
+        if !self.taux.is_empty() {
+            v.push(("grid_ocean_taux".to_string(), pack(&self.taux)));
+            v.push(("grid_ocean_tauy".to_string(), pack(&self.tauy)));
+        }
         if !self.sic_prescribed.is_empty() {
             v.push((
                 "grid_sic_prescribed".to_string(),
@@ -522,6 +585,10 @@ impl Surface {
         }
         if !self.sic_prescribed.is_empty() {
             get("grid_sic_prescribed", &mut self.sic_prescribed)?;
+        }
+        if !self.taux.is_empty() {
+            get("grid_ocean_taux", &mut self.taux)?;
+            get("grid_ocean_tauy", &mut self.tauy)?;
         }
         Ok(())
     }

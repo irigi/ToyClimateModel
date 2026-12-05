@@ -267,6 +267,7 @@ impl Primitive {
         };
         if let Some(sfc) = self.surface.as_mut() {
             sfc.prescribe(self.steps as f64 * self.settings.dt);
+            sfc.update_transport();
         }
         let cx = DriverCtx {
             tr: &self.tr,

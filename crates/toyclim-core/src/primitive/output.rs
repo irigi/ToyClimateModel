@@ -136,6 +136,13 @@ impl Primitive {
                 "land",
                 "bucket",
             ]);
+            if self
+                .surface
+                .as_ref()
+                .is_some_and(|s| !s.ocean_ekman.is_empty())
+            {
+                v.extend_from_slice(&["ocean_ekman_heat", "ocean_diff_heat", "uo", "vo"]);
+            }
         }
         let reg = &self.physics.registry;
         if !reg.precip_parts().is_empty() {
@@ -196,6 +203,29 @@ impl Primitive {
                 }
             }),
             "sic" => self.surface_field(|s, p| s.sic(p)),
+            // ocean transport heating per cell area [W m⁻²] (P6a; integrates to zero) and the
+            // Ekman current M / (ρ_w H) [m s⁻¹] from the last step's stress
+            "ocean_ekman_heat" | "ocean_diff_heat" | "uo" | "vo" => {
+                let s = self.surface.as_ref()?;
+                let (g, tp) = (s.ocean_grid.as_ref()?, s.params.transport?);
+                let h = s.params.ocean_c / crate::surface::ocean_transport::C_WATER; // ρ_w H
+                self.surface_field(|s, p| {
+                    let o = 1.0 - s.land_fraction[p];
+                    match name {
+                        "ocean_ekman_heat" => o * s.ocean_ekman[p],
+                        "ocean_diff_heat" => o * s.ocean_diffusion[p],
+                        _ => {
+                            let (mx, my) = crate::surface::ocean_transport::ekman_mass(
+                                s.taux[p],
+                                s.tauy[p],
+                                g.coriolis(p),
+                                tp.epsilon,
+                            );
+                            o * if name == "uo" { mx } else { my } / h
+                        }
+                    }
+                })
+            }
             "sit" => self.surface_field(|s, p| s.ice_h[p]),
             "snw" => self.surface_field(|s, p| s.snow[p]),
             // runoff [kg m⁻² s⁻¹] and cap energy [W m⁻²] of the last step (cell means)
@@ -277,6 +307,16 @@ impl Primitive {
             let w: Vec<Real> = (0..sf.len()).map(|p| sf.water(p) as Real).collect();
             v.push(("surface_energy", self.tr.integrate(&e)));
             v.push(("surface_water", self.tr.integrate(&w)));
+            // ocean transport (P6a): global mean of its heating [W m⁻²], zero to round-off
+            if !sf.ocean_ekman.is_empty() {
+                let h: Vec<Real> = (0..sf.len())
+                    .map(|p| {
+                        ((1.0 - sf.land_fraction[p]) * (sf.ocean_ekman[p] + sf.ocean_diffusion[p]))
+                            as Real
+                    })
+                    .collect();
+                v.push(("ocean_transport_net", self.tr.integrate(&h) / area));
+            }
         }
         // fixed set of names for the whole run (the CSV header is written at step 0)
         if self.surface.is_some() || !self.physics.is_empty() {

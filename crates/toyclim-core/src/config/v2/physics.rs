@@ -67,6 +67,10 @@ pub(super) fn lower_surface(s: &SurfaceV2) -> Result<Table, ConfigError> {
     let mut ocean_map = vec![
         ("mixed_layer_depth", "mixed_layer_depth"),
         ("heat_transport", "ocean_heat_transport"),
+        ("diffusivity", "ocean_diffusivity"),
+        ("ekman", "ocean_ekman"),
+        ("ekman_epsilon", "ocean_ekman_epsilon"),
+        ("ekman_alpha", "ocean_ekman_alpha"),
         ("albedo", "ocean_albedo"),
         ("initial", "initial"),
     ];
