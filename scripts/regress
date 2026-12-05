@@ -10,6 +10,9 @@
 #       runs from its own tree, so case reorganisation and schema migration are allowed.
 #       scripts/regress_ref_patches/<case>.sed, if present, is applied to the reference
 #       copy of a case whose outputs were changed on purpose (documented in the patch).
+#       scripts/regress_ref_patches/<case>.base, if present, names the commit from which that
+#       case's own outputs changed on purpose (first non-comment word); when <git-ref> is older,
+#       the case is compared against that commit instead (built separately), without patches.
 #
 #   scripts/regress [--skip-hs] [--skip-gates]
 #       Milestone ratchet (P-7): all --ignored tests, Held–Suarez T42 L20 1200 days and the
@@ -37,23 +40,36 @@ find_case() { # tree name -> path relative to tree
   (cd "$1" && find cases -name "$2.toml" | sort | head -n1)
 }
 
+build_ref() { # sha binary-copy: worktree target/regress/src-<sha>, build, copy the binary
+  local sha=$1 src=$ROOT/target/regress/src-$1 tgt=$ROOT/target/regress/target
+  if [ ! -d "$src" ]; then
+    git worktree add --detach "$src" "$sha" >/dev/null || exit 2
+  fi
+  echo "== building reference $sha"
+  (cd "$src" && cargo build -q --release -p toyclim-headless --target-dir "$tgt") || exit 2
+  cp "$tgt/release/toyclim" "$2"
+}
+
+case_base() { # name ref-sha -> the case's base commit (12 hex) if ref-sha is strictly older
+  local f=$ROOT/scripts/regress_ref_patches/$1.base b
+  [ -f "$f" ] || return 0
+  b=$(grep -v '^[[:space:]]*#' "$f" | awk 'NF {print $1; exit}')
+  b=$(git rev-parse --short=12 "$b^{commit}") || exit 2
+  if [ "$b" != "$2" ] && git merge-base --is-ancestor "$2" "$b"; then echo "$b"; fi
+}
+
 against() {
   local ref=$1 threads=$2 jobs=$3 only=$4
   local sha
   sha=$(git rev-parse --short=12 "$ref^{commit}") || { echo "unknown ref $ref"; exit 2; }
-  local src=$ROOT/target/regress/src-$sha tgt=$ROOT/target/regress/target
-  if [ ! -d "$src" ]; then
-    git worktree add --detach "$src" "$sha" >/dev/null || exit 2
-  fi
-  echo "== building reference $ref ($sha)"
-  (cd "$src" && cargo build -q --release -p toyclim-headless --target-dir "$tgt") || exit 2
+  local src=$ROOT/target/regress/src-$sha d=$OUT/against-$sha
+  rm -rf "$d"; mkdir -p "$d"
+  # Snapshot the binaries so rebuilds during the run cannot mix builds.
+  build_ref "$sha" "$d/toyclim_ref"
   echo "== building working tree"
   cargo build -q --release -p toyclim-headless || exit 2
-  local d=$OUT/against-$sha
-  rm -rf "$d"; mkdir -p "$d"
-  # Snapshot both binaries so rebuilds during the run cannot mix builds.
-  cp "$tgt/release/toyclim" "$d/toyclim_ref"; cp "$ROOT/target/release/toyclim" "$d/toyclim_new"
-  local refbin=$d/toyclim_ref newbin=$d/toyclim_new
+  cp "$ROOT/target/release/toyclim" "$d/toyclim_new"
+  local newbin=$d/toyclim_new
 
   # Job list: side tree bin case length threads
   local jobsfile=$d/jobs.txt
@@ -62,24 +78,32 @@ against() {
     set -- $c
     local name=$1 len=$2
     [ -n "$only" ] && [ "$only" != "$name" ] && continue
-    local pr pn
-    pr=$(find_case "$src" "$name"); pn=$(find_case "$ROOT" "$name")
+    local pr pn csrc=$src cbin=$d/toyclim_ref base
+    # A case whose own outputs changed on purpose at a later commit than <git-ref> is
+    # compared against that commit (scripts/regress_ref_patches/<case>.base).
+    base=$(case_base "$name" "$sha") || exit 2
+    if [ -n "$base" ]; then
+      csrc=$ROOT/target/regress/src-$base cbin=$d/toyclim_base_$base
+      [ -x "$cbin" ] || build_ref "$base" "$cbin"
+      echo "case $name compared against its base commit $base (older than it: $sha)"
+    fi
+    pr=$(find_case "$csrc" "$name"); pn=$(find_case "$ROOT" "$name")
     if [ -z "$pr" ] || [ -z "$pn" ]; then
       echo "case $name not found (ref: '${pr}', new: '${pn}')"; exit 2
     fi
     # A reviewed sed patch can bring the reference copy of a case up to the current
     # outputs (e.g. added climatology maps); the comparison itself stays byte for byte.
     local patch=$ROOT/scripts/regress_ref_patches/$name.sed
-    if [ -f "$patch" ]; then
-      sed -f "$patch" "$src/$pr" > "$src/$pr.regress.toml"
-      if cmp -s "$src/$pr" "$src/$pr.regress.toml"; then
+    if [ -f "$patch" ] && [ -z "$base" ]; then
+      sed -f "$patch" "$csrc/$pr" > "$csrc/$pr.regress.toml"
+      if cmp -s "$csrc/$pr" "$csrc/$pr.regress.toml"; then
         echo "patch $patch did not change $pr"; exit 2
       fi
       pr=$pr.regress.toml
       echo "reference case $name patched with $(basename "$patch")"
     fi
     for t in $threads; do
-      echo "ref $src $refbin $pr $len $t $name" >> "$jobsfile"
+      echo "ref $csrc $cbin $pr $len $t $name" >> "$jobsfile"
       echo "new $ROOT $newbin $pn $len $t $name" >> "$jobsfile"
     done
   done
