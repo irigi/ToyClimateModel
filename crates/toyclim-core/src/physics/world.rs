@@ -1,0 +1,334 @@
+//! The world physics of config schema 2 (SPEC.md §9.3.2), built from the typed blocks in the
+//! order of §9.3.3, and the block parsers it shares (`kprofile`, `semigray`). Moved unchanged
+//! from `physics/mod.rs` (cleanup of 2026-12-05).
+
+use super::registry::sbm;
+use super::*;
+
+const GRAY_KEYS: &[&str] = &[
+    "reflectance",
+    "tau_eq",
+    "tau_pole",
+    "latitude_dependence",
+    "f_linear",
+    "tau_q",
+    "tau_sw",
+    "albedo",
+    "t_surface_default",
+];
+const KPROFILE_KEYS: &[&str] = &[
+    "ri_crit",
+    "surface_layer_fraction",
+    "background_k",
+    "frictional_heating",
+    "gustiness",
+    "charnock",
+    "z0_ocean_min",
+    "z0_land",
+    "z0_ice",
+    "z0h_ratio",
+    "gust_unstable",
+    "gust_stable",
+];
+
+/// The K-profile boundary layer of a `[boundary_layer] scheme = "kprofile"` block.
+pub fn kprofile(t: &toml::Table) -> Result<KProfile, String> {
+    check_keys("[boundary_layer]", t, KPROFILE_KEYS)?;
+    let d = KProfile::default();
+    let e = ExchangeParams::default();
+    Ok(KProfile {
+        exchange: ExchangeParams {
+            gustiness: num(t, "gustiness", e.gustiness)?,
+            charnock: num(t, "charnock", e.charnock)?,
+            z0_ocean_min: num(t, "z0_ocean_min", e.z0_ocean_min)?,
+            z0_land: num(t, "z0_land", e.z0_land)?,
+            z0_ice: num(t, "z0_ice", e.z0_ice)?,
+            z0h_ratio: num(t, "z0h_ratio", e.z0h_ratio)?,
+            gust_unstable: num(t, "gust_unstable", e.gust_unstable)?,
+            gust_stable: num(t, "gust_stable", e.gust_stable)?,
+        },
+        ri_crit: num(t, "ri_crit", d.ri_crit)?,
+        surface_layer_fraction: num(t, "surface_layer_fraction", d.surface_layer_fraction)?,
+        background_k: num(t, "background_k", d.background_k)?,
+        frictional_heating: boolean(t, "frictional_heating", d.frictional_heating)?,
+    })
+}
+
+/// The semi-gray opacities of a `[radiation] scheme = "semigray"` block.
+pub fn semigray(p: &toml::Table, co2_ppm: f64) -> Result<radiation::semigray::SemiGray, String> {
+    check_keys("[radiation]", p, radiation::semigray::KEYS)?;
+    let d = radiation::semigray::SemiGray::default();
+    let sg = radiation::semigray::SemiGray {
+        vis_edge: num(p, "vis_edge", d.vis_edge)?,
+        nir_weak_share: num(p, "nir_weak_share", d.nir_weak_share)?,
+        rayleigh: array(p, "rayleigh", d.rayleigh)?,
+        k_wv: array(p, "k_wv", d.k_wv)?,
+        dry_abs: array(p, "dry_abs", d.dry_abs)?,
+        wv_p_ref: num(p, "wv_p_ref", d.wv_p_ref)?,
+        wv_n: num(p, "wv_n", d.wv_n)?,
+        ozone_tau: num(p, "ozone_tau", d.ozone_tau)?,
+        ozone_p: num(p, "ozone_p", d.ozone_p)?,
+        ozone_width: num(p, "ozone_width", d.ozone_width)?,
+        lw_rest: array(p, "lw_rest", d.lw_rest)?,
+        lw_window: array(p, "lw_window", d.lw_window)?,
+        lw_rest_strong: array(p, "lw_rest_strong", d.lw_rest_strong)?,
+        lw_strong_share: num(p, "lw_strong_share", d.lw_strong_share)?,
+        window: d.window,
+        lw_n: num(p, "lw_n", d.lw_n)?,
+        lw_p_ref: num(p, "lw_p_ref", d.lw_p_ref)?,
+        lw_n_co2: num(p, "lw_n_co2", d.lw_n_co2)?,
+        lw_co2_curvature: num(p, "lw_co2_curvature", d.lw_co2_curvature)?,
+        lw_co2_band: array(p, "lw_co2_band", d.lw_co2_band)?,
+        co2_ppm,
+        ..d
+    };
+    if !(0.0..=1.0).contains(&sg.lw_strong_share) {
+        return Err("[radiation] lw_strong_share must be in [0, 1]".into());
+    }
+    if sg.lw_co2_band[0] < 0.0
+        || sg.lw_co2_band[1] <= 0.0
+        || sg.lw_co2_band[2] < 0.0
+        || sg.lw_co2_band[3] <= 0.0
+    {
+        return Err("[radiation] lw_co2_band = [l >= 0, c_ref > 0, kappa0 >= 0, c_win > 0]".into());
+    }
+    if !(0.0..=1.0).contains(&sg.nir_weak_share) {
+        return Err("[radiation] nir_weak_share must be in [0, 1]".into());
+    }
+    Ok(sg)
+}
+
+/// Build the world physics of the typed blocks (SPEC.md §9.3.2) in the order of §9.3.3.
+/// `sponge`: the `[dynamics.sponge]` table if enabled.
+pub fn build_world(
+    pc: &PhysicsConfig,
+    sponge: Option<&toml::Table>,
+    moisture: Option<&Condensable>,
+    env: &RadiationEnv,
+) -> Result<Schemes, String> {
+    let mut schemes: Schemes = Vec::new();
+    // 1. radiation (with the experimental clouds inside the gray scheme)
+    let mut diagnostic: Option<(clouds::DiagnosticClouds, CloudOpticsParams)> = None;
+    let clouds = match &pc.clouds {
+        None => None,
+        Some(c) => match c.scheme.as_str() {
+            "none" => None,
+            "rh_prototype" => {
+                check_keys("[clouds]", &c.params, &["rh_crit", "sw_reflect", "lw_tau"])?;
+                let cond = moisture.ok_or("[clouds] needs a [moisture] block")?;
+                Some(radiation::Clouds {
+                    cond: cond.clone(),
+                    rh_crit: num(&c.params, "rh_crit", 0.8)?,
+                    sw_reflect: num(&c.params, "sw_reflect", 0.25)?,
+                    lw_tau: num(&c.params, "lw_tau", 3.0)?,
+                })
+            }
+            "diagnostic" => {
+                diagnostic = Some(clouds::diagnostic_clouds(&c.params, moisture, env)?);
+                None
+            }
+            other => {
+                return Err(format!(
+                    "unknown clouds scheme {other:?} (none, diagnostic, rh_prototype)"
+                ))
+            }
+        },
+    };
+    let r = &pc.radiation;
+    match r.scheme.as_str() {
+        "gray" => {
+            check_keys("[radiation]", &r.params, GRAY_KEYS)?;
+            if diagnostic.is_some() {
+                return Err(
+                    "[clouds] scheme \"diagnostic\" needs [radiation] scheme \"semigray\"".into(),
+                );
+            }
+            let d = GrayRadiation::default();
+            schemes.push(Box::new(GrayRadiation {
+                tau_eq: num(&r.params, "tau_eq", d.tau_eq)?,
+                tau_pole: num(&r.params, "tau_pole", d.tau_pole)?,
+                latitude_dependence: boolean(
+                    &r.params,
+                    "latitude_dependence",
+                    d.latitude_dependence,
+                )?,
+                f_linear: num(&r.params, "f_linear", d.f_linear)?,
+                tau_q: num(&r.params, "tau_q", d.tau_q)?,
+                tau_sw: num(&r.params, "tau_sw", d.tau_sw)?,
+                reflectance: num(&r.params, "reflectance", d.reflectance)?,
+                albedo: num(&r.params, "albedo", d.albedo)?,
+                t_surface_default: num(&r.params, "t_surface_default", d.t_surface_default)?,
+                clouds,
+            }))
+        }
+        "none" => {
+            if clouds.is_some() || diagnostic.is_some() {
+                return Err("[clouds] needs radiation".into());
+            }
+        }
+        "semigray" => {
+            if clouds.is_some() {
+                return Err("the rh_prototype clouds work only inside the gray scheme".into());
+            }
+            let sg = semigray(&r.params, env.co2_ppm)?;
+            let p = &r.params;
+            let mut ts = radiation::TwoStream::new(Box::new(sg), env.t_eff);
+            let a = num(p, "albedo", ts.albedo[0])?;
+            ts.albedo = [a, a];
+            ts.t_surface_default = num(p, "t_surface_default", ts.t_surface_default)?;
+            ts.reflectance = num(p, "reflectance", 0.0)?;
+            if let Some(a) = p.get("planetary_albedo") {
+                let a = a
+                    .as_float()
+                    .ok_or("[radiation] planetary_albedo must be a number")?;
+                if !(0.0..1.0).contains(&a) {
+                    return Err("[radiation] planetary_albedo must be in [0, 1)".into());
+                }
+                ts.planetary_albedo = Some(a);
+            }
+            if !(0.0..1.0).contains(&ts.reflectance) {
+                return Err("[radiation] reflectance must be in [0, 1)".into());
+            }
+            ts.clouds = diagnostic.as_ref().map(|d| d.1.clone());
+            ts.cre_split = diagnostic.as_ref().is_some_and(|d| d.0.cre_split);
+            if let Some(v) = p.get("interval") {
+                // radiation called at an interval (radiation/held.rs); off by default
+                let d: crate::config::Duration = v
+                    .as_str()
+                    .ok_or("[radiation] interval must be a duration string, e.g. \"1h\"")?
+                    .parse()
+                    .map_err(|e| format!("[radiation] interval: {e}"))?;
+                ts.interval = d.seconds();
+                if ts.interval < 0.0 {
+                    return Err("[radiation] interval must not be negative".into());
+                }
+            }
+            schemes.push(Box::new(ts));
+        }
+        other => {
+            return Err(format!(
+                "unknown radiation scheme {other:?} (gray, semigray, none)"
+            ))
+        }
+    }
+    // 2. surface fluxes + boundary layer + surface energy balance
+    let b = &pc.boundary_layer;
+    match b.scheme.as_str() {
+        "kprofile" => schemes.push(Box::new(kprofile(&b.params)?)),
+        "tj16" => {
+            return Err(
+                "boundary_layer scheme \"tj16\" (with Rayleigh drag) was replaced by \"kprofile\" \
+                 in P1; the TJ16 scheme remains inside [forcing] type = \"moist_held_suarez\""
+                    .into(),
+            )
+        }
+        other => {
+            return Err(format!(
+                "unknown boundary_layer scheme {other:?} (kprofile)"
+            ))
+        }
+    }
+    // 3.–4. convection
+    let conv = pc
+        .convection
+        .clone()
+        .unwrap_or_else(|| SchemeConfig::new("dry", toml::Table::new()));
+    // diagnostic moisture-budget probes (budget.rs), only with `budget_sigma`
+    let mut conv_params = conv.params.clone();
+    let probe_sigma = match conv_params.remove("budget_sigma") {
+        None => None,
+        Some(v) => {
+            let t = toml::Table::from_iter([("budget_sigma".to_string(), v)]);
+            let s = num(&t, "budget_sigma", 0.0).map_err(|e| format!("[convection] {e}"))?;
+            // the layer is σ_k ≥ budget_sigma; every full level has σ_k < 1
+            if !(0.0..1.0).contains(&s) {
+                return Err(format!(
+                    "[convection] budget_sigma must be in [0, 1), got {s}"
+                ));
+            }
+            Some(s)
+        }
+    };
+    let conv = SchemeConfig::new(&conv.scheme, conv_params);
+    let probe = |stage| -> Result<Box<dyn ColumnScheme>, String> {
+        Ok(Box::new(budget::MoistureProbe {
+            cond: moisture
+                .ok_or("[convection] budget_sigma needs a [moisture] block")?
+                .clone(),
+            sigma_min: probe_sigma.unwrap_or(0.0),
+            stage,
+        }))
+    };
+    if probe_sigma.is_some() {
+        schemes.push(probe(budget::ProbeStage::BoundaryLayer)?);
+    }
+    match conv.scheme.as_str() {
+        "none" => check_keys("[convection]", &conv.params, &[])?,
+        "dry" => {
+            check_keys("[convection]", &conv.params, &[])?;
+            schemes.push(Box::new(DryAdjustment::default()));
+        }
+        "sbm" | "simplified_betts_miller" => {
+            check_keys(
+                "[convection]",
+                &conv.params,
+                &[
+                    "tau",
+                    "rh_ref",
+                    "shallow",
+                    "deep_requires_pt",
+                    "keep_lowest",
+                    "bl_trigger_rh",
+                ],
+            )?;
+            let cond = moisture.ok_or("convection \"sbm\" needs a [moisture] block")?;
+            schemes.push(Box::new(DryAdjustment::default()));
+            schemes.push(Box::new(sbm(cond, &conv.params, "tau", "rh_ref")?));
+        }
+        other => {
+            return Err(format!(
+                "unknown convection scheme {other:?} (sbm, dry, none)"
+            ))
+        }
+    }
+    // 5. large-scale condensation
+    if let Some(c) = &pc.condensation {
+        check_keys("[condensation]", c, &["reevaporation"])?;
+        if boolean(c, "reevaporation", false)? {
+            return Err("condensation.reevaporation is not implemented yet (P2)".into());
+        }
+    }
+    if probe_sigma.is_some() {
+        schemes.push(probe(budget::ProbeStage::Convection)?);
+    }
+    if let Some(cond) = moisture {
+        schemes.push(Box::new(LargeScaleCondensation { cond: cond.clone() }));
+        if probe_sigma.is_some() {
+            schemes.push(probe(budget::ProbeStage::Condensation)?);
+        }
+        schemes.push(Box::new(PrecipitationFall { cond: cond.clone() }));
+    }
+    // 6. cloud diagnosis (for the next radiation call)
+    if let Some((d, _)) = diagnostic {
+        schemes.push(Box::new(d));
+    }
+    // 7. sponge
+    if let Some(s) = sponge {
+        check_keys("[dynamics.sponge]", s, &["enabled", "sigma_top", "tau"])?;
+        if boolean(s, "enabled", false)? {
+            let d = Sponge::default();
+            schemes.push(Box::new(Sponge {
+                sigma_top: num(s, "sigma_top", d.sigma_top)?,
+                tau: seconds(s, "tau", d.tau)?,
+            }));
+        }
+    }
+    Ok(schemes)
+}
+
+/// Whether `schemes` couple to a surface model (the K-profile surface solve).
+pub fn needs_surface(schemes: &Schemes) -> bool {
+    schemes
+        .iter()
+        .any(|s| s.name() == "kprofile_boundary_layer")
+}

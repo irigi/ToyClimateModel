@@ -355,11 +355,6 @@ impl PhysicsDriver {
         })
     }
 
-    /// Exchange slots of point `p`.
-    pub fn exchange_at(&self, p: usize) -> &[f64] {
-        &self.exchange[p * Exchange::N..(p + 1) * Exchange::N]
-    }
-
     /// Evaluate all schemes on state `s`; results in [`Self::tend`], [`Self::diag`] and
     /// [`Self::exchange`].
     pub fn run(&mut self, cx: &DriverCtx, s: &PeState) {
