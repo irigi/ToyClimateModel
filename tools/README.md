@@ -1,0 +1,45 @@
+# Tools
+
+Python tools for runs under `out/`. Run them with `.venv/bin/python -I tools/<tool>.py`. The
+radiation tools need the RRTMG environment, `.rrtmg/bin/python -I`. The one-off diagnostics of the P4
+and P5 searches are in [archive/](archive/README.md).
+
+| Tool | What it computes | Used by |
+|---|---|---|
+| `scorecard.py` | gate scorecards (aquaplanet, earth_energy, earth_amip suites; storm index G) | every gate; P1, P4, P5 rows; `scripts/regress` |
+| `koppen.py` | Köppen–Geiger classes from a monthly climatology | `scorecard.py` (Köppen row), `downscale.py`, `export_layers.py` |
+| `earth_maps.py` | model-vs-reference maps of an Earth AMIP run | P2 row 7 and P5 record figures |
+| `equilibrium.py` | §9.5.2 equilibrium test (10-year T_s trend, net TOA vs closure residual) | P2 row 5, P3 row 4, P4 row 4, every slab run |
+| `p2_slab_rows.py` | G, EF over ice-free ocean, perennial ice vs T_f on a slab run | P2 row 5 |
+| `p2_bistab.py` | both branches of the bistability pair hold | P2 row 6 |
+| `p2_sweep_table.py` | instellation sweep table (T_s, ice, ice edges, trends) | P2 row 6 sweep (record) |
+| `p2_sweep_fig.py` | instellation sweep figure | P2 row 6 sweep (record) |
+| `p5_rows.py` | the P5 rows of several runs as a table | P5 gate |
+| `p5_shape.py` | the shape row of P4 criterion 3 per model year | P4 criterion 3 at the P5 gate |
+| `p5_score.py` | score table of gate candidates (P5 rows, E-metrics) | P5 gate report |
+| `cre_bands.py` | cloud radiative effect by latitude band vs CERES EBAF | P4 criterion 2; `p5_shape.py`, `p5_score.py` |
+| `q13_cap_report.py` | report tables of cloud runs (CRE, cover, water path) | `p5_shape.py`, `p5_score.py` |
+| `q13_step1.py`, `q13_v4.py` | cloud-profile and threshold helpers of question 13 | `p5_shape.py`, `q13_cap_report.py` |
+| `bl_humidity.py` | near-surface RH, evaporation, precipitation by region | `q13_*` helpers (question 13 record) |
+| `cloud_split.py` | low / middle / high cloud vs CALIPSO-GOCCP | `q13_*` helpers (question 13 record) |
+| `hadley_ref.py` | Hadley-cell reference from NCEP/NCAR | `bl_humidity.py` |
+| `water_path.py` | liquid and ice water paths vs ESA Cloud_cci | `q13_*` helpers, `p5_score.py` |
+| `inversion_check.py` | trade-inversion resolution at L26 (Slingo 1987 low cloud) | cited by the cloud code; `lts_check.py` |
+| `lts_check.py` | offline check of the LTS stratus law | cited by the cloud code (run without `-I`: it imports `inversion_check`) |
+| `calibrate_radiation.py` | semi-gray knob fit against RRTMG | P3 row 2 |
+| `rce_rrtmg.py` | RRTMG single-column RCE on L26 | P3 row 3 |
+| `rce_strat.py` | stratospheric 2×CO₂ cooling in single-column RCE | P3 record |
+| `co2_forcing.py` | clear-sky 2×CO₂ forcing on saved states vs RRTMG | question 11 (closed), P4 record |
+| `state_columns.py` | RRTMG columns of saved states for the radiation fit | `calibrate_radiation.py --state-cols` |
+| `scm_plot.py` | single-column run plots | P1 rows 1–3, P2 row 1 |
+| `zonal_mean.py` | zonal-mean cross sections; Held–Suarez metrics | M5; `scripts/regress`; P5 record |
+| `tidally_locked.py` | tidally locked maps and the M5 metrics | M5; `scripts/night_runs` |
+| `moist_stats.py` | zonal P and E, water budget | `scripts/night_runs`; P1 record |
+| `station_stats.py` | station series and distributions | P5 record (ten cities); `scripts/night_runs` |
+| `plot_field.py` | map, polar or zonal plot of an output field | `scripts/night_runs` |
+| `point_rain.py` | point-scale rain statistics (stochastic downscaling, uncalibrated) | `scripts/night_runs` (P8 groundwork) |
+| `downscale.py` | monthly climatology downscaled to the heightmap; Köppen there | `scripts/night_runs` (P8 groundwork) |
+| `export_layers.py` | map layers for other tools | `scripts/night_runs` (P8 groundwork) |
+| `fetch_reference.py` | Earth reference data (`reference/derived/`) | Earth cases and scorecards |
+| `make_planet.py` | procedural test-world heightmap | `cases/worlds/` |
+| `make_ape_sst.py` | APE Control SST maps, optional offset | `cases/bench/p4_feedback/` |
