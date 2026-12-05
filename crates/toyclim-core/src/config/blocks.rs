@@ -135,8 +135,17 @@ pub struct DiffusionConfig {
     /// e-folding time τ_h at the truncation wavenumber; default 2.4 h.
     #[serde(default = "default_diff_tau")]
     pub tau: Duration,
+    /// Surface along which temperature is diffused (SPEC.md §9.8, "Temperature diffusion over
+    /// mountains"; owner decision of 2026-12-03, step 3c): "sigma" (default) diffuses T on σ
+    /// surfaces; "pressure" diffuses T minus the reference profile T_ref(σ p_s), the
+    /// pressure-surface correction (`primitive::reference_temperature`).
+    #[serde(default = "default_diff_temperature")]
+    pub temperature: String,
 }
 
+fn default_diff_temperature() -> String {
+    "sigma".into()
+}
 fn default_diff_order() -> u32 {
     4
 }
@@ -149,6 +158,7 @@ impl Default for DiffusionConfig {
         DiffusionConfig {
             order: default_diff_order(),
             tau: default_diff_tau(),
+            temperature: default_diff_temperature(),
         }
     }
 }
@@ -325,8 +335,12 @@ pub struct SurfaceConfig {
     /// Initial bucket fill fraction (default 0.75 = fully wet).
     #[serde(default = "default_bucket_init")]
     pub initial_bucket: f64,
-    /// Snow cover scale S_c of f_snow = S/(S + S_c) on land \[kg m⁻²\] (default 15) and the
-    /// snow cap \[kg m⁻²\] (default 5000).
+    /// Snow cover scale S_c of f_snow = S/(S + S_c) on land \[kg m⁻²\] (default 8.8) and the
+    /// snow cap \[kg m⁻²\] (default 5000). The form is that of ISBA (Douville et al. 1995,
+    /// S_c = 5 ρ_s z₀) and BATS (S_c = 10 z₀g ρ_s, z₀g = 0.01 m), as given by Essery (2007,
+    /// ECMWF seminar) and Niu & Yang (2007, JGR 112, D21101, eq. 2); with z₀ 0.01–0.02 m and
+    /// the bulk densities 176–318 kg m⁻³ of Niu & Yang (2007) the sources span 8.8–31.8. 8.8
+    /// is the lower end, sized offline on the Rutgers NH extent (docs/tuning.md, 2026-12-03).
     #[serde(default = "default_snow_cover")]
     pub snow_cover_scale: f64,
     #[serde(default = "default_snow_cap")]
@@ -381,7 +395,7 @@ fn default_soil_k() -> f64 {
     1.0
 }
 fn default_snow_cover() -> f64 {
-    15.0
+    8.8
 }
 fn default_snow_cap() -> f64 {
     5000.0
@@ -478,4 +492,7 @@ pub struct DynamicsConfig {
     /// Tracer (humidity) transport: `"spectral"` (default; Part I and the idealized
     /// comparators) or `"semi_lagrangian"` (grid-point, SPEC.md §9.8).
     pub tracer_transport: Option<String>,
+    /// Stop the run when the spectral Courant number exceeds 1.0 on this many consecutive
+    /// steps (run-health record, `primitive::health`); default 24, 0 = off.
+    pub courant_abort: Option<u64>,
 }

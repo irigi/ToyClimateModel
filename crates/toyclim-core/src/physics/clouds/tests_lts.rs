@@ -8,10 +8,13 @@ use crate::surface::{Tile, TileKind};
 const K_TOP: usize = 21;
 const K_BASE: usize = 22;
 
+/// The P4 (CAM) form, θ of the level with σ nearest 0.7; the 700 hPa form is tested in
+/// `tests_p5.rs`.
 fn lts_scheme() -> DiagnosticClouds {
     DiagnosticClouds {
         low_cloud: LowCloud::SlingoLts,
-        ..DiagnosticClouds::new(Condensable::water())
+        lts_level: LtsLevel::Sigma07,
+        ..DiagnosticClouds::p4_reference(Condensable::water())
     }
 }
 
@@ -259,15 +262,17 @@ fn lts_config_keys() {
     assert_eq!(c.low_cloud, LowCloud::SlingoLts);
     assert_eq!(
         (c.lts_slope, c.lts_intercept, c.low_omega),
-        (0.05, -0.5573, 0.2)
+        (0.05, -0.3655, 0.2)
     );
     assert!(c.needs_omega());
-    assert_eq!(parse("").unwrap().low_cloud, LowCloud::Rh);
-    assert!(parse("lts_slope = 0.05").is_err());
+    // default since the P5 freeze (owner decision of 2026-12-02)
+    assert_eq!(parse("").unwrap().low_cloud, LowCloud::SlingoLts);
+    assert_eq!(parse("lts_slope = 0.05").unwrap().lts_slope, 0.05);
+    assert!(parse("low_cloud = \"rh\"\nlts_slope = 0.05").is_err());
     assert!(parse("low_cloud = \"slingo\"\nlts_slope = 0.05").is_err());
     assert!(parse("low_cloud = \"slingo_lts\"\ninv_slope = 6").is_err());
     assert!(parse("low_cloud = \"slingo_lts\"\nlts_slope = -1").is_err());
-    assert!(parse("low_omega = 0.2").is_err());
+    assert!(parse("low_cloud = \"rh\"\nlow_omega = 0.2").is_err());
 }
 
 /// `low_gate = false` (diagnostic, owner decision after step A, 2026-11-26): under subsidence
@@ -301,5 +306,5 @@ fn low_gate_off_keeps_rh_cloud_under_subsidence() {
             .unwrap()
             .low_gate
     );
-    assert!(parse("low_gate = false").is_err());
+    assert!(parse("low_cloud = \"rh\"\nlow_gate = false").is_err());
 }

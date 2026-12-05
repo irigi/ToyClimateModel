@@ -51,7 +51,7 @@ correlations are area-weighted and centred; seasons from the monthly climatology
 - diurnal 2 m range from hourly stations `sahara` and `tropical_pacific` (mean daily
   max − min of the window);
 - NH snow cover extent in February and August: Σ area × land fraction × S/(S + S_c) of
-  the monthly-mean snow (S_c = 15 kg m⁻²), against Σ area × the Rutgers cover;
+  the monthly-mean snow (the run's S_c), against Σ area × the Rutgers cover;
 - G and the closures from the world metrics; cost from the run log, if given.
 """
 import argparse
@@ -435,9 +435,13 @@ def earth_amip(run, meta, c, info, diag, m):
                        if (day == dd).sum() >= 20]
                 rec[f"diurnal_range_{nm}_K"] = float(np.mean(rng))
 
-    # NH snow cover extent [million km2]
+    # NH snow cover extent [million km2]: the model's cover formula f = S / (S + S_c) on the
+    # monthly-mean snow mass, with the run's own S_c (`surface.snow_cover_scale`; 15 kg m⁻²
+    # in runs that do not record it)
     snw = M("snw")
-    fs = snw / (snw + 15.0)
+    s_c = float(((meta.get("config") or {}).get("surface") or {}).get("snow_cover_scale", 15.0))
+    rec["snow_cover_scale"] = s_c
+    fs = snw / (snw + s_c)
     snc = np.nan_to_num(R("snc"))
     nh = (latd > 0)[:, None]
     for nm, mo in [("Feb", 1), ("Aug", 7)]:
@@ -568,6 +572,66 @@ def earth_energy(run, meta, c, info, diag, m):
 SUITES = {"aquaplanet": aquaplanet, "earth_amip": earth_amip, "earth_energy": earth_energy}
 
 
+def health_rows(meta):
+    """The run-health record (`meta.json` → `run_health`, written by the model; owner decision
+    of 2026-12-04) as rows (name, status, value), status "pass" / "warning" / "fail":
+    - spectral Courant number max: pass ≤ 0.8 (SPEC.md §9.8 trigger), warning ≤ 1.0 (the
+      leapfrog stability limit), fail above; per model year of 365.25 days the same rule;
+    - longest run of consecutive steps above 1.0: fail when it reaches the abort length;
+    - top-level wind max: pass ≤ 150 m/s (§9.8 sponge trigger), warning above;
+    - closures of the run segment: energy (atmosphere) ≤ 0.5 W/m², water (system, or the
+      atmosphere without a surface) ≤ 1e-3 mm/day, fail above;
+    - largest single-step humidity-fixer correction: warning above 0.1 % of the vapour mass
+      (the §9.8 trigger is 1 %/day on average; one step at a tenth of that is unusual)."""
+    h = meta.get("run_health")
+    if not h:
+        return []
+    rows = []
+    def st(v, warn, fail=None):
+        if v is None:
+            return "n/a"
+        if fail is not None and v > fail:
+            return "fail"
+        return "warning" if v > warn else "pass"
+    c = h["courant_max"]
+    rows.append(("spectral Courant number max", st(c["value"], 0.8, 1.0),
+                 f"{c['value']:.3f} ({c['wind']:.1f} m/s at σ {c['sigma']:.4f}, "
+                 f"{c['lat']:.1f}° lat, {c['lon']:.1f}° lon, day {c['day']:.2f})"))
+    rows.append(("steps above 0.8 / 1.0", "warning" if h["steps_above_warn"] else "pass",
+                 f"{h['steps_above_warn']} / {h['steps_above_limit']} of {h['steps']} "
+                 f"({100 * h['fraction_above_warn']:.2f} % / {100 * h['fraction_above_limit']:.3f} %)"))
+    ab = h.get("abort_steps", 0)
+    lon_run = h["longest_above_limit"]
+    rows.append(("longest run above 1.0 (steps)",
+                 "fail" if ab and lon_run >= ab else ("warning" if lon_run else "pass"),
+                 f"{lon_run} (abort at {ab or 'off'})"))
+    daily = h.get("daily_courant_max") or []
+    d0 = h.get("first_day") or 0.0
+    if daily:
+        import math
+        per = {}
+        for i, v in enumerate(daily):
+            y = int(math.floor((math.floor(d0) + i) / 365.25)) + 1
+            per[y] = max(per.get(y, 0.0), v)
+        for y, v in sorted(per.items()):
+            rows.append((f"  year {y} Courant max", st(v, 0.8, 1.0), f"{v:.3f}"))
+    t = h["top_wind_max"]
+    rows.append(("top-level wind max", st(t["value"], 150.0),
+                 f"{t['value']:.1f} m/s at {t['lat']:.1f}° lat, day {t['day']:.2f}"))
+    cl = h.get("closure", {})
+    e = cl.get("energy_atm_W_m2")
+    rows.append(("energy closure (atmosphere, run segment)",
+                 st(None if e is None else abs(e), 0.5, 0.5),
+                 "n/a" if e is None else f"{e:+.3f} W/m² over {cl.get('window_days', 0):.0f} days"))
+    w = cl.get("water_system_mm_day", cl.get("water_atm_mm_day"))
+    rows.append(("water closure (run segment)", st(None if w is None else abs(w), 1e-3, 1e-3),
+                 "n/a" if w is None else f"{w:+.2e} mm/day"))
+    f = h["fixer_max"]
+    rows.append(("largest humidity-fixer step", st(f["value"], 1e-3),
+                 f"{100 * f['value']:.4f} % of the vapour mass (day {f['day']:.2f})"))
+    return rows
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("run")
@@ -597,6 +661,11 @@ def main():
     word = ("would pass", "would fail") if a.record else ("PASS", "FAIL")
     for name, c in checks:
         print(f"  {word[0] if c else word[1]:10s}  {name}")
+    hr = health_rows(meta)
+    if hr:
+        print("  run health (model record, not an acceptance row):")
+        for name, status, val in hr:
+            print(f"    {status:8s} {name}: {val}")
     if not a.suite:
         return
     if a.record:
@@ -619,6 +688,7 @@ def main():
             "truncation": meta["truncation"], "suite": a.suite,
             "pass": None if a.record else ok, "record_only": a.record,
             "checks": [{"name": n, "pass": bool(c)} for n, c in checks], "metrics": m,
+            "run_health": [{"name": n, "status": st, "value": v} for n, st, v in hr],
         }, indent=1))
         print(f)
     raise SystemExit(0 if ok or a.record else 1)

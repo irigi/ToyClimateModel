@@ -485,3 +485,132 @@ fn co2_band() {
         );
     assert!(d > 0.5, "ΔOLR = {d}");
 }
+
+/// The second call of the CRE split (`fluxes_again`, which reuses the gas optics and the
+/// clear-sky layers of the call before it on the same column) is bitwise the same as a
+/// fresh call with those clouds, with and without sun and cloud-free layers.
+#[test]
+fn fluxes_again_is_bitwise_a_fresh_call() {
+    let mut r = Rng(0x2545_f491_4f6c_dd1d);
+    let geo = Geometry::l26();
+    let l = geo.dp.len();
+    let planet = Planet::earth();
+    for case in 0..30 {
+        let (nsw, nlw) = (3, 2);
+        let gas = random_optics(&mut r, l, nsw, nlw, 0.3);
+        let scheme = TwoStream::new(Box::new(Fixed(gas, vec![0.5, 0.3, 0.2])), 5772.0);
+        let t: Vec<f64> = (0..l).map(|_| 180.0 + 120.0 * r.next()).collect();
+        let sfc = ocean(250.0 + 50.0 * r.next(), [r.next(), r.next()]);
+        let st = state(&t, None);
+        let mut ctx = geo.ctx(&planet, None, 1800.0);
+        ctx.insolation = if case % 3 == 0 {
+            0.0
+        } else {
+            1361.0 * r.next()
+        };
+        ctx.cos_zenith = 0.05 + 0.95 * r.next();
+        let optics = random_optics(&mut r, l, nsw, nlw, 5.0);
+        let frac = |r: &mut Rng| -> Vec<f64> {
+            (0..l)
+                .map(|_| if r.next() < 0.4 { r.next() } else { 0.0 })
+                .collect()
+        };
+        let a = CloudOptics {
+            frac: frac(&mut r),
+            optics: optics.clone(),
+        };
+        let b = CloudOptics {
+            frac: frac(&mut r),
+            optics,
+        };
+        let clouds_b = (case % 5 != 0).then_some(&b);
+        let mut w = RadWork::default();
+        let (mut fa, mut fb) = (Fluxes::default(), Fluxes::default());
+        scheme.fluxes_with(&ctx, &st, &sfc, Some(&a), &mut fa, &mut w);
+        scheme.fluxes_again(&ctx, clouds_b, &mut fb, &mut w);
+        let mut fresh = Fluxes::default();
+        scheme.fluxes(&ctx, &st, &sfc, clouds_b, &mut fresh);
+        let bits = |f: &Fluxes| -> Vec<u64> {
+            f.sw_net
+                .iter()
+                .chain(&f.lw_up)
+                .chain(&f.lw_down)
+                .chain(&f.sw_down_sfc)
+                .chain([
+                    &f.sw_up_top,
+                    &f.cloud_cover,
+                    &f.clear_sw_up_top,
+                    &f.clear_olr,
+                ])
+                .map(|x| x.to_bits())
+                .collect()
+        };
+        assert_eq!(bits(&fb), bits(&fresh), "case {case}");
+    }
+}
+
+/// Radiation at an interval (`held.rs`): over 3 h of 15-min steps with a 1 h interval, the
+/// sun rising and setting, the surface warming and its albedo changing between calls, every
+/// step closes the column budget: TOA net = atmospheric heating + surface absorption, to
+/// 1e-6 W m⁻². Also: calls happen once per hour, and between calls the shortwave follows the
+/// incoming flux.
+#[test]
+fn held_radiation_closes_energy_between_calls() {
+    let mut r = Rng(0x0123_4567_89ab_cdef);
+    let geo = Geometry::l26();
+    let l = geo.dp.len();
+    let planet = Planet::earth();
+    let (nsw, nlw) = (3, 2);
+    let gas = random_optics(&mut r, l, nsw, nlw, 0.3);
+    let mut scheme = TwoStream::new(Box::new(Fixed(gas, vec![0.5, 0.3, 0.2])), 5772.0);
+    scheme.interval = 3600.0;
+    let t: Vec<f64> = (0..l).map(|_| 190.0 + 100.0 * r.next()).collect();
+    let mut sfc = ocean(285.0, [0.1, 0.2]);
+    sfc.held.resize(scheme.held(l), 0.0);
+    let dt = 900.0;
+    let mut calls = 0;
+    let mut last_flag_time = -1.0;
+    for n in 0..12 {
+        let time = n as f64 * dt;
+        let mut st = state(&t, None);
+        let mut ctx = geo.ctx(&planet, None, if n == 0 { dt } else { 2.0 * dt });
+        ctx.time = time;
+        // the sun rises after step 1 and sets after step 9
+        let mu = if (2..10).contains(&n) {
+            0.1 + 0.08 * n as f64
+        } else {
+            0.0
+        };
+        ctx.cos_zenith = mu;
+        ctx.insolation = 1361.0 * mu;
+        // the surface changes between calls
+        sfc.tiles[0].ts = 285.0 + 0.7 * n as f64;
+        sfc.tiles[0].albedo_bands = [0.1 + 0.03 * n as f64, 0.2 + 0.02 * n as f64];
+        sfc.begin();
+        let before = sfc.held.clone();
+        let mut diag = vec![0.0; 5];
+        scheme.apply(&ctx, &mut st, &mut sfc, &mut diag, &mut Workspace::new(l));
+        if sfc.held != before {
+            calls += 1;
+            last_flag_time = time;
+        }
+        let atm: f64 = (0..l)
+            .map(|k| st.dt[k] * planet.cp * geo.dp[k] / planet.gravity)
+            .sum();
+        let sfc_net = sfc.sw_down * (1.0 - sfc.albedo()) + sfc.lw_down - sfc.lw_emission();
+        let toa = diag[2] - diag[1];
+        assert!(
+            (toa - (atm + sfc_net)).abs() < 1e-6,
+            "step {n}: {toa} vs {atm} + {sfc_net}"
+        );
+        assert!((toa - sfc.toa_net).abs() < 1e-9);
+        if mu > 0.0 {
+            assert!(sfc.sw_down > 0.0, "step {n}: no shortwave after sunrise");
+        } else {
+            assert_eq!(sfc.sw_down, 0.0);
+        }
+    }
+    // calls at 0, 1 h and 2 h
+    assert_eq!(calls, 3);
+    assert_eq!(last_flag_time, 7200.0);
+}

@@ -309,3 +309,42 @@ Moved unchanged from `docs/progress.md` on 2026-11-23 (old line ranges 2593–25
      (208 K); the warm branch has no ice equatorward of 50°. Both branches hold at 1361 W m⁻².
    - The earlier melt came from a warm initial state.
    - The instellation sweep (record) runs once, after the cloud knobs are frozen.
+
+Moved unchanged from `docs/progress.md` on 2026-12-05 (question 15, with its result appended).
+
+15. **P5 step 4: the T21 check fails the shape row in year 2 by 0.003** (2026-12-04; entry
+    2026-12-03/04, "Step 4 — T21 check" and "Leave-one-out"). Hard filters and P4 criteria 1–2
+    pass. Removing any one of the three changes restores the shape row in both years, so no
+    single change carries the failure; the 58–69°N plateau is within about 0.01 of failing in
+    every run. The gate rerun was not started. Options:
+    - (a) run the gate with all changes as stated. Its five years test the shape row on more
+      than one year, and the T21 year-2 result is read as spread;
+    - (b) gate without the pressure-surface T diffusion. That run has the best T21 J (19.56) and
+      zonal P corr (0.883), but step 1b found the G hotspot orographic, so G likely stays a
+      failing row (2.0–2.2 at T42);
+    - (c) more T21 years of the check (for example 1 + 3) before the gate, to measure the
+      year-to-year spread of the shape row: about 2 h on 2 threads.
+    - (c) was run as a diagnostic (four T21 years each of the check and r1): r1 fails the shape
+      row in one of four years and in its three-year mean, just as the check does. The T21
+      shape row does not separate the settings.
+    - Recommendation: (a). The T42 gate decides the shape row; each change has its own test
+      (Courant number, G, snow).
+    - **Owner (2026-12-04): option (a), with a control gate B without the pressure-surface T
+      diffusion; the T21 shape row is no longer a stop condition (decided at T42, per year and
+      in the 5-year mean).** Closed; rulings in the 2026-12-04/05 entry.
+    - **Result (2026-12-05):** gates A and B both meet P4 criteria 1, 2, 3 and 5 with the shape
+      row in every year and pass 18 of 19 P5 rows (snow fails); A is the result (2026-12-04/05
+      entry, step 3).
+
+Moved unchanged from `docs/progress.md` on 2026-12-05 (question 18, with the owner's ruling appended).
+
+18. **P5 failing row: NH snow cover** (2026-12-05; P5 report in the 2026-12-04/05 entry).
+    - **Evidence:** gate A February 27.9 million km² (35–58), August 0.9 (< 10, passes); gate B
+      27.7; the stage-F gate 23.7 with S_c 15. S_c 8.8 is the lower end of the sourced range
+      (ISBA, BATS; 2026-12-03 entry). The rest is snow mass: about 30 % of the area with Rutgers
+      cover ≥ 0.5 has S < 5 kg m⁻² (step 1c of 2026-12-03), with warm winter margins (land T2m
+      bias +3.0 K in gate A) and snowfall 1.6× GPCP.
+    - **Ruled (2026-12-04, ruling 3):** a recorded limitation (snow mass). No further change.
+    - **Open for the owner:** only whether the record is complete; P5 is met with this one row
+      failing.
+    - **Owner (2026-12-05, ruling 3):** closed; the record is complete.

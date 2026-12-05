@@ -10,6 +10,10 @@
 //! physics driver a state and receives total tendencies (SPEC.md §9.3.1).
 
 pub mod cases;
+pub mod health;
+mod sl_step;
+mod tdiff;
+pub use tdiff::reference_temperature;
 pub mod implicit;
 pub mod levels;
 mod output;
@@ -37,6 +41,7 @@ use crate::system::orbit::Orbit;
 use crate::time::leapfrog::{scale_by, RawFilter};
 use crate::Real;
 use implicit::SemiImplicit;
+use rayon::prelude::*;
 use tendencies::{ColumnConsts, DynCtx, DynWork};
 use vertical::SigmaLevels;
 
@@ -46,6 +51,9 @@ pub struct PeSettings {
     pub dt: f64,
     pub diffusion_order: u32,
     pub diffusion_tau: f64,
+    /// Diffuse T minus `reference_temperature(σ p_s)` instead of T on σ surfaces (SPEC.md
+    /// §9.8 pressure-surface correction; `[diffusion] temperature = "pressure"`).
+    pub diffusion_t_pressure: bool,
     pub filter: RawFilter,
     /// Restore the global dry mass after every step (shift of the ℓ = 0 coefficient of
     /// ln p_s). ln p_s models conserve ∫ ln p_s, not ∫ p_s, without it.
@@ -118,7 +126,7 @@ pub struct Primitive {
     /// ∫ f² dA / Σ_m w_m |f_ℓm|² of the transform's spectral normalisation \[m²\].
     ke_norm: f64,
     /// Wall time per phase (see [`PHASES`]) when profiling is on.
-    timers: Option<[f64; 9]>,
+    timers: Option<[f64; 10]>,
     /// Semi-Lagrangian transport of the grid-point tracers (`PeState::gq`), if used.
     sl: Option<semi_lagrangian::SemiLagrangian>,
     /// Global mass of each grid-point tracer after physics, before transport (target of
@@ -126,16 +134,19 @@ pub struct Primitive {
     sl_target: Vec<f64>,
     /// Consecutive steps with specific humidity above 0.1 somewhere (SPEC.md §9.4.4).
     q_high_steps: u64,
+    /// Run-health record (spectral Courant number, top wind, fixer; diagnostic only).
+    pub health: health::RunHealth,
 }
 
 /// Phases reported by [`Model::profile`].
-pub const PHASES: [&str; 9] = [
+pub const PHASES: [&str; 10] = [
     "physics",
     "dyn_synthesis",
     "dyn_grid_kernel",
     "dyn_tracers",
     "dyn_analysis",
     "implicit",
+    "sl_transport",
     "diffusion_filter",
     "fixers",
     "other",
@@ -177,6 +188,12 @@ impl Primitive {
                 .then(|| semi_lagrangian::SemiLagrangian::new(&tr.grid, tr.radius as f64)),
             sl_target: Vec::new(),
             q_high_steps: 0,
+            health: health::RunHealth::new(
+                settings.dt,
+                tr.mmax(),
+                planet.radius,
+                health::DEFAULT_ABORT_STEPS,
+            ),
             isol: Vec::new(),
             ke_norm: harmonic_norm(&tr),
             prev: init.state.clone(),
@@ -209,81 +226,25 @@ impl Primitive {
     /// ∫ Σ_k q_k Δσ_k p_s dA of a grid-point tracer \[Pa m²\] (= g × mass).
     fn grid_tracer_mass(&self, q: &Grid3, lnps: &[Complex]) -> f64 {
         let ps: Vec<Real> = self.tr.synthesis(lnps).iter().map(|x| x.exp()).collect();
-        let mut w = vec![0.0 as Real; ps.len()];
-        for k in 0..self.nlev() {
-            let ds = self.levels.dsigma[k] as Real;
-            for (x, (qq, p)) in w.iter_mut().zip(q[k].iter().zip(&ps)) {
-                *x += qq * ds * p;
-            }
-        }
-        self.tr.integrate(&w)
+        self.grid_tracer_mass_ps(q, &ps)
     }
 
-    /// Semi-Lagrangian step of the grid-point tracers into `next`: Q* = q^{base} + τ·P
-    /// (physics), carried to n+1 by the level-n winds of the dynamics workspace. Records
-    /// the mass of Q* for the fixer; returns the water mass removed where Q* < 0 (round-off
-    /// of the physics) \[Pa m²\].
-    fn sl_step(&mut self, first: bool, next: &mut PeState) -> f64 {
-        let Some(sl) = &self.sl else {
-            return 0.0;
-        };
-        let (base, tau) = if first {
-            (&self.curr, self.settings.dt)
-        } else {
-            (&self.prev, 2.0 * self.settings.dt)
-        };
-        let phys = (!self.physics.is_empty()).then_some(&self.physics.tend);
-        let mut targets = Vec::with_capacity(base.gq.len());
-        let mut clipped0 = 0.0;
-        for it in 0..base.gq.len() {
-            let mut qs = base.gq[it].clone();
-            if let Some(ph) = phys {
-                for (x, y) in qs.as_mut_slice().iter_mut().zip(ph.dq[it].as_slice()) {
-                    *x += tau as Real * y;
+    /// [`Self::grid_tracer_mass`] with the grid surface pressure given (summed over the
+    /// levels in order at each point, in parallel over points).
+    fn grid_tracer_mass_ps(&self, q: &Grid3, ps: &[Real]) -> f64 {
+        let mut w = vec![0.0 as Real; ps.len()];
+        let ds: Vec<Real> = self.levels.dsigma.iter().map(|&d| d as Real).collect();
+        const CHUNK: usize = 1024;
+        w.par_chunks_mut(CHUNK).enumerate().for_each(|(c, wc)| {
+            let (off, m) = (c * CHUNK, wc.len());
+            for (k, &d) in ds.iter().enumerate() {
+                let qk = &q[k][off..off + m];
+                for ((x, qq), p) in wc.iter_mut().zip(qk).zip(&ps[off..off + m]) {
+                    *x += qq * d * p;
                 }
             }
-            let before = self.grid_tracer_mass(&qs, &base.lnps);
-            qs.as_mut_slice().iter_mut().for_each(|x| *x = x.max(0.0));
-            let after = self.grid_tracer_mass(&qs, &base.lnps);
-            if it == 0 {
-                clipped0 = after - before;
-            }
-            targets.push(after);
-            semi_lagrangian::transport(
-                sl,
-                &qs,
-                &self.work.grids.u,
-                &self.work.grids.v,
-                &self.work.sdl,
-                &self.levels.full,
-                &self.levels.dsigma,
-                tau,
-                &mut next.gq[it],
-            );
-        }
-        self.sl_target = targets;
-        clipped0
-    }
-
-    /// Multiplicative global mass fixer of the grid-point tracers of the new state;
-    /// returns the absolute mass correction of tracer 0 \[Pa m²\].
-    fn sl_fix_mass(&mut self) -> f64 {
-        let mut moved0 = 0.0;
-        for it in 0..self.sl_target.len() {
-            let m = self.grid_tracer_mass(&self.curr.gq[it], &self.curr.lnps);
-            let target = self.sl_target[it];
-            if m > 0.0 {
-                let scale = (target / m) as Real;
-                self.curr.gq[it]
-                    .as_mut_slice()
-                    .iter_mut()
-                    .for_each(|x| *x *= scale);
-            }
-            if it == 0 {
-                moved0 = (target - m).abs();
-            }
-        }
-        moved0
+        });
+        self.tr.integrate(&w)
     }
 
     /// Shift ln p_s by a constant so the global mass equals `mass_target`.
@@ -442,6 +403,22 @@ impl Model for Primitive {
             &mut self.ntend,
             dyn_t.as_mut(),
         );
+        {
+            // run-health record from the winds of the n level (read only)
+            let g = &self.work.grids;
+            let l = self.nlev();
+            let u: Vec<&[Real]> = (0..l).map(|k| &g.u[k][..]).collect();
+            let v: Vec<&[Real]> = (0..l).map(|k| &g.v[k][..]).collect();
+            self.health.record_winds(
+                self.steps as f64 * self.settings.dt,
+                &u,
+                &v,
+                &self.tr.inv_cos2,
+                &self.tr.grid.lat,
+                &self.tr.grid.lon,
+                &self.levels.full,
+            );
+        }
         lap = tendencies::Lap::new();
         let dt = self.settings.dt as Real;
         let mut next = match self.spare.take() {
@@ -449,6 +426,9 @@ impl Model for Primitive {
             _ => self.curr.clone(),
         };
         let clipped = self.sl_step(first, &mut next);
+        // the semi-Lagrangian transport is timed on its own (slot 1 is free: the dynamics
+        // phases have their own timers)
+        lap.add(&mut t.as_mut(), 1);
         let (lay, radius) = (&self.tr.layout, self.tr.radius);
         if first {
             let minus = &self.curr;
@@ -492,6 +472,16 @@ impl Model for Primitive {
             scale_by(&mut next.tmp[k], diff);
             for tq in next.tracers.iter_mut() {
                 scale_by(&mut tq[k], diff);
+            }
+        }
+        if self.settings.diffusion_t_pressure {
+            // T ← R + D (T − R) = D T + (1 − D) R with R the reference profile at σ p_s
+            // (implicit diffusion of T − R; ℓ = 0 untouched since D = 1 there)
+            let r = self.reference_temperature_spec(&next.lnps);
+            for (k, rk) in r.iter().enumerate() {
+                for ((c, x), d) in next.tmp[k].iter_mut().zip(rk).zip(diff) {
+                    *c += x * (1.0 - d);
+                }
             }
         }
         if self.track_diffusion() {
@@ -578,14 +568,21 @@ impl Model for Primitive {
         let moved = tracers::fix_negative(&self.tr, &self.curr.lnps, ds, &mut self.curr.tracers);
         let moved_sl = self.sl_fix_mass();
         self.budget.fixer += (moved + moved_sl + clipped) / self.planet.gravity;
+        if let Some(&vapour) = self.sl_target.first() {
+            self.health.record_fixer(
+                self.steps as f64 * self.settings.dt,
+                moved + moved_sl + clipped,
+                vapour,
+            );
+        }
         lap.add(&mut t.as_mut(), 7);
         self.steps += 1;
         if let (Some(acc), Some(t), Some(d)) = (self.timers.as_mut(), t, dyn_t) {
-            let parts = [t[0], d[0], d[1], d[2], d[3], t[5], t[6], t[7]];
+            let parts = [t[0], d[0], d[1], d[2], d[3], t[5], t[1], t[6], t[7]];
             for (a, x) in acc.iter_mut().zip(parts) {
                 *a += x;
             }
-            acc[8] += t_start.elapsed().as_secs_f64() - parts.iter().sum::<f64>();
+            acc[9] += t_start.elapsed().as_secs_f64() - parts.iter().sum::<f64>();
         }
     }
 
@@ -617,21 +614,30 @@ impl Model for Primitive {
         self.curr.is_finite() && self.prev.is_finite()
     }
     fn failure(&self) -> Option<String> {
-        (self.q_high_steps > 100).then(|| {
-            format!(
-                "specific humidity above 0.1 kg/kg for {} consecutive steps: the atmosphere is \
-                 outside the dilute envelope this model supports (SPEC.md §9.4.4)",
-                self.q_high_steps
-            )
-        })
+        (self.q_high_steps > 100)
+            .then(|| {
+                format!(
+                    "specific humidity above 0.1 kg/kg for {} consecutive steps: the atmosphere \
+                     is outside the dilute envelope this model supports (SPEC.md §9.4.4)",
+                    self.q_high_steps
+                )
+            })
+            .or_else(|| self.health.failure())
+    }
+    fn health(&self) -> Option<serde_json::Value> {
+        serde_json::to_value(&self.health).ok()
     }
     fn set_profiling(&mut self, on: bool) {
-        self.timers = on.then_some([0.0; 9]);
+        self.timers = on.then_some([0.0; 10]);
+        self.physics.set_profiling(on);
     }
     fn profile(&self) -> Vec<(&'static str, f64)> {
         self.timers
             .map(|t| PHASES.iter().copied().zip(t).collect())
             .unwrap_or_default()
+    }
+    fn physics_profile(&self) -> Vec<(&'static str, f64)> {
+        self.physics.scheme_profile()
     }
     fn restart_state(&self) -> (Vec<RestartArray>, Vec<(String, f64)>) {
         self.save_restart()

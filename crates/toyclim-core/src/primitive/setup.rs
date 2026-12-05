@@ -254,10 +254,20 @@ pub fn from_config(cfg: &Config) -> Result<Primitive, String> {
             )
         }
     }
+    let diffusion_t_pressure = match cfg.diffusion.temperature.as_str() {
+        "sigma" => false,
+        "pressure" => true,
+        other => {
+            return Err(format!(
+                "[diffusion] temperature = \"{other}\": expected \"sigma\" or \"pressure\""
+            ))
+        }
+    };
     let settings = PeSettings {
         dt: cfg.dt.seconds(),
         diffusion_order: cfg.diffusion.order,
         diffusion_tau: cfg.diffusion.tau.seconds(),
+        diffusion_t_pressure,
         filter: RawFilter {
             nu: cfg.time_filter.nu as Real,
             alpha: cfg.time_filter.alpha as Real,
@@ -281,5 +291,8 @@ pub fn from_config(cfg: &Config) -> Result<Primitive, String> {
     m.surface = surface;
     m.mass_target = m.mass_of(&m.curr.lnps);
     m.condensable = moisture;
+    if let Some(n) = cfg.dynamics.as_ref().and_then(|d| d.courant_abort) {
+        m.health.abort_steps = n;
+    }
     Ok(m)
 }

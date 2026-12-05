@@ -57,8 +57,11 @@
 //! `cam_cesm2_2_rel`, `src/physics/cam/cloud_fraction.F90`, subroutine `cldfrc`, and
 //! `bld/namelist_files/namelist_defaults_cam.xml` (fetched 2026-11-23), with the same
 //! constants quoted on the CESM forum (bb.cgd.ucar.edu thread "parameterization of cloud in
-//! CAM3"); **neither the 1993 paper nor the CAM3 technical note (NCAR/TN-464+STR) was read**
-//! (AMS 403; UCAR servers refused the download). Code written independently; nothing copied.
+//! CAM3"). The CAM3 technical note (NCAR/TN-464+STR) was not read (UCAR servers refused the
+//! download). **The 1993 paper was read on 2026-12-01** from the owner's copy (notes in
+//! `docs/papers/klein1993.md`): eq. (1) Δθ = θ(700 mb) − θ(sea-level pressure, surface air
+//! temperature); Fig. 13 y = 5.70 x − 55.73 (%, °C), r² 0.884, which is CAM's 0.057 / −0.5573.
+//! Code written independently; nothing copied.
 //! Transcribed from the CAM source:
 //! - strat = min(1, max(0, f_ocn ((θ(k700) − θ_s) · 0.057 − 0.5573))), k700 the level nearest
 //!   700 hPa by reference pressure;
@@ -81,19 +84,26 @@
 //! low cloud forms under subsidence too; everything else is unchanged.
 //!
 //! Here: f_ocn = the area fraction of the `Ocean` tiles of the cell and SST their
-//! area-weighted skin temperature (no tiles: no stratus); k700 = the level with σ nearest 0.7.
+//! area-weighted skin temperature (no tiles: no stratus; the paper uses the surface air
+//! temperature, 0.5–1 K cooler over the decks: a stated deviation, kept as in CAM; confirmed
+//! by the owner's ruling 3 of 2026-12-02).
+//! θ(700): `lts_level = "700hpa"` (default since 2026-12-01, P5 first item 1) interpolates T
+//! linearly in ln p to 700 hPa as the paper defines it; `"sigma07"` is the P4 form, the level
+//! with σ nearest 0.7 (CAM's "level nearest 700 hPa"), kept to reproduce the P4 runs.
 //! Knobs `lts_slope` (0.057 K⁻¹) and `lts_intercept` (−0.5573); `lts_slope = 0` leaves the
 //! gated RH cloud alone (the "gate only" diagnostic variant). Freeze-dry multiplies the
 //! RH cloud only, not the stratus (as CAM; corrected 2026-11-26); σ_min is unchanged.
 //! Diagnostics `cl_lts` (the stratus placed, after the RH cap) and `lts` (θ(k700) − θ_s \[K\], 0 without open ocean) in the slots of
 //! `cl_inv` and `inv_dthdp`.
 
-use super::{DiagnosticClouds, LowCloud, LowRh};
+use super::{DiagnosticClouds, LowCloud, LowRh, LtsLevel};
 use crate::physics::column::{ColumnCtx, ColumnState};
 use crate::surface::{Tile, TileKind};
 
 /// Lapse rate of the θ_s height correction \[K m⁻¹\] (CAM `lapse`, U.S. Standard Atmosphere).
 const LTS_LAPSE: f64 = 6.5e-3;
+/// Upper level of the stability, 700 hPa \[Pa\] (Klein & Hartmann 1993, eq. 1).
+const LTS_P: f64 = 70000.0;
 
 impl DiagnosticClouds {
     /// Slingo (1987) eq. (6) with threshold `crit` (his 0.8): [max(0, (RH_e − crit)/(1 − crit))]²,
@@ -161,12 +171,25 @@ impl DiagnosticClouds {
         let theta = |k: usize| t[k] * (1.0e5 / ctx.p[k]).powf(kappa);
         let theta_s =
             (sst - LTS_LAPSE * ctx.phis / ctx.planet.gravity) * (1.0e5 / ctx.ps).powf(kappa);
-        let k700 = (0..l).min_by(|&a, &b| {
-            (ctx.sigma[a] - 0.7)
-                .abs()
-                .total_cmp(&(ctx.sigma[b] - 0.7).abs())
-        })?;
-        let lts = theta(k700) - theta_s;
+        let theta700 = match self.lts_level {
+            LtsLevel::P700 => {
+                // T interpolated linearly in ln p to 700 hPa, then θ (Klein & Hartmann 1993
+                // eq. 1: θ at 700 mb); no stratus if 700 hPa is not inside the column
+                let k = (1..l).find(|&k| ctx.p[k - 1] < LTS_P && ctx.p[k] >= LTS_P)?;
+                let x = (LTS_P / ctx.p[k - 1]).ln() / (ctx.p[k] / ctx.p[k - 1]).ln();
+                let t700 = t[k - 1] + (t[k] - t[k - 1]) * x;
+                t700 * (1.0e5 / LTS_P).powf(kappa)
+            }
+            LtsLevel::Sigma07 => {
+                let k700 = (0..l).min_by(|&a, &b| {
+                    (ctx.sigma[a] - 0.7)
+                        .abs()
+                        .total_cmp(&(ctx.sigma[b] - 0.7).abs())
+                })?;
+                theta(k700)
+            }
+        };
+        let lts = theta700 - theta_s;
         let strat = (f_ocn * (self.lts_slope * lts + self.lts_intercept)).clamp(0.0, 1.0);
         let mut best: Option<(usize, f64)> = None;
         for k in 1..l {

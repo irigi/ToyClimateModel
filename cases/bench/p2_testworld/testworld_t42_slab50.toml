@@ -11,6 +11,8 @@ levels = "L26"
 dt = "15min"
 length = "5479day"
 output_every = "365.25day"
+# owner decision of 2026-12-04, ruling 4: the rerun with the final settings writes daily diagnostics
+diagnostics_every = "1day"
 output_fields = ["ts", "tos", "sic", "sit", "snw", "mrso", "precip", "tas", "land", "orog"]
 initial_condition = { case = "jw06", perturbed = true }
 station_every = "1h"
@@ -86,6 +88,14 @@ scheme = "kprofile"
 tracer_transport = "semi_lagrangian"
 energy_fixer = true
 
+# P5 step 3a (owner decision of 2026-12-03): sponge on at its logged values for the Earth and
+# world cases (SPEC.md §9.4.3, §9.8 "top-level winds exceed 150 m/s": 158 m/s at σ 0.0024 in
+# the T42 Earth gate; docs/tuning.md)
+[dynamics.sponge]
+enabled = true
+sigma_top = 0.02
+tau = "1day"
+
 [convection]
 scheme = "sbm"
 
@@ -109,6 +119,9 @@ enabled = true
 [diffusion]
 order = 4
 tau = "2.4h"
+# P5 step 3c (owner decision of 2026-12-03): T diffused minus the reference profile along σ
+# (SPEC.md §9.8 pressure-surface correction; docs/tuning.md)
+temperature = "pressure"
 
 [climatology]
 start = "3652day"

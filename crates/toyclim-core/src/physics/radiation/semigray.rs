@@ -380,4 +380,5 @@ pub const KEYS: &[&str] = &[
     "t_surface_default",
     "reflectance",
     "planetary_albedo",
+    "interval",
 ];

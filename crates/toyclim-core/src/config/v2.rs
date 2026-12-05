@@ -116,6 +116,8 @@ pub struct DynamicsV2 {
     pub energy_fixer: bool,
     pub sponge: Option<Table>,
     pub tracer_transport: Option<String>,
+    /// Consecutive steps above Courant 1.0 before the run stops (`primitive::health`).
+    pub courant_abort: Option<u64>,
 }
 
 /// A schema-2 configuration as written.
@@ -269,6 +271,9 @@ impl ConfigV2 {
             }
             if let Some(sp) = &d.sponge {
                 put(&mut dt, "sponge", Value::Table(sp.clone()));
+            }
+            if let Some(n) = d.courant_abort {
+                put(&mut dt, "courant_abort", n as i64);
             }
             t.insert("dynamics".into(), Value::Table(dt));
         }

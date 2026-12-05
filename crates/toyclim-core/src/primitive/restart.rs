@@ -110,11 +110,12 @@ impl Primitive {
                 .ok_or("restart lacks physics_memory (the clouds of the last step)")?;
             // a restart without the diagnostic CRE-split block holds 3/4 of the memory
             // (see `PhysicsDriver::set_memory`, which checks the layout)
-            let stored = if a.1.len() == n.div_ceil(2) {
-                n
-            } else if n.is_multiple_of(4) && a.1.len() == (n / 4 * 3).div_ceil(2) {
-                n / 4 * 3
-            } else {
+            let Some(stored) = self
+                .physics
+                .accepted_memory_lengths()
+                .into_iter()
+                .find(|&m| a.1.len() == m.div_ceil(2))
+            else {
                 return Err("physics_memory: wrong size".into());
             };
             let mut m = vec![0.0 as Real; stored];

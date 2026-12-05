@@ -42,7 +42,7 @@ impl Default for AlbedoParams {
             snow_melt: [0.10, 0.15],
             ice_dry: [0.73, 0.33],
             ice_melt: [0.075, 0.075],
-            snow_cover_land: 15.0,
+            snow_cover_land: 8.8,
             snow_cover_ice: 0.02 * 330.0,
         }
     }

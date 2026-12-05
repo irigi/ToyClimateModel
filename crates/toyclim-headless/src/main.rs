@@ -421,6 +421,9 @@ fn run_model(config: &Config, out: &Path, restart_dir: Option<&Path>) -> Result<
     }
     let t0 = Instant::now();
     let start_step = model.step_count();
+    let first_diag = (model.time(), model.diagnostics());
+    let meta_path = out.join("meta.json");
+    let health = |model: &dyn Model| write_health(model, &first_diag, &planet, &meta_path);
     while model.step_count() < total {
         model.step();
         let s = model.step_count();
@@ -435,9 +438,11 @@ fn run_model(config: &Config, out: &Path, restart_dir: Option<&Path>) -> Result<
         // Checking every step is cheap (a scan of the spectral state) and stops a blow-up
         // before it pollutes outputs and statistics.
         if let Some(why) = model.failure() {
+            health(model.as_ref())?;
             bail!("step {s} (t = {:.3} d): {why}", model.time() / 86400.0);
         }
         if !model.is_finite() {
+            health(model.as_ref())?;
             let crash = out.join("restart_crash");
             dump_restart(model.as_ref(), config, &crash)?;
             bail!(
@@ -451,6 +456,7 @@ fn run_model(config: &Config, out: &Path, restart_dir: Option<&Path>) -> Result<
             write_diag(model.as_ref(), &mut diag)?;
         }
         if output_step {
+            health(model.as_ref())?;
             write_fields(model.as_ref(), &fields, &fields_dir)?;
             station_io::write(&stations, &station_dir)?;
             if let Some(c) = &clim {
@@ -474,7 +480,74 @@ fn run_model(config: &Config, out: &Path, restart_dir: Option<&Path>) -> Result<
         "done: {days:.2} model days in {wall:.2} s wall ({:.2} model days / s)",
         days / wall.max(1e-9)
     );
+    health(model.as_ref())?;
     dump_restart(model.as_ref(), config, &out.join("restart"))?;
+    Ok(())
+}
+
+/// Write the model's run-health record (if any) into `meta.json` under `run_health`,
+/// with the energy and water closure residuals of the run segment (first diagnostics of the
+/// segment to now, computed as `tools/scorecard.py` does), and to `run_health.json`.
+fn write_health(
+    model: &dyn Model,
+    first: &(f64, Vec<(&'static str, f64)>),
+    planet: &toyclim_core::planet::Planet,
+    meta_path: &Path,
+) -> Result<()> {
+    let Some(mut h) = model.health() else {
+        return Ok(());
+    };
+    let (t1, d1) = (model.time(), model.diagnostics());
+    let (t0, d0) = first;
+    let get = |d: &[(&str, f64)], k: &str| d.iter().find(|(n, _)| *n == k).map(|x| x.1);
+    let span = t1 - t0;
+    let area = 4.0 * std::f64::consts::PI * planet.radius * planet.radius;
+    let rate = |k: &str| Some((get(&d1, k)? - get(d0, k)?) / span / area);
+    let mut closure = serde_json::Map::new();
+    closure.insert("window_days".into(), (span / 86400.0).into());
+    if span > 0.0 {
+        if let (Some(e1), Some(e0), Some(toa), Some(sfc)) = (
+            get(&d1, "energy"),
+            get(d0, "energy"),
+            rate("cum_toa_net"),
+            rate("cum_sfc_net"),
+        ) {
+            let lat = |d: &[(&str, f64)]| get(d, "latent_energy").unwrap_or(0.0);
+            let de = (e1 + lat(&d1) - e0 - lat(d0)) / span / area;
+            closure.insert("energy_atm_W_m2".into(), (de - (toa - sfc)).into());
+        }
+        let lv = 2.5e6; // water, as the scorecard
+        if let (Some(dw), Some(p), Some(e)) = (
+            rate("latent_energy").map(|x| x / lv),
+            rate("cum_precip"),
+            rate("cum_evap"),
+        ) {
+            closure.insert("water_atm_mm_day".into(), ((dw - (e - p)) * 86400.0).into());
+            if let (Some(dws), Some(ro), Some(oc)) = (
+                rate("surface_water"),
+                rate("cum_runoff"),
+                rate("cum_ocean_uptake"),
+            ) {
+                closure.insert(
+                    "water_system_mm_day".into(),
+                    ((dw + dws + ro + oc) * 86400.0).into(),
+                );
+            }
+        }
+    }
+    if let Some(o) = h.as_object_mut() {
+        o.insert("closure".into(), serde_json::Value::Object(closure));
+        o.insert("model_day".into(), (t1 / 86400.0).into());
+    }
+    let mut meta: serde_json::Value = serde_json::from_str(&fs::read_to_string(meta_path)?)?;
+    if let Some(o) = meta.as_object_mut() {
+        o.insert("run_health".into(), h.clone());
+    }
+    fs::write(meta_path, serde_json::to_string_pretty(&meta)?)?;
+    fs::write(
+        meta_path.with_file_name("run_health.json"),
+        serde_json::to_string_pretty(&h)?,
+    )?;
     Ok(())
 }
 
@@ -502,6 +575,29 @@ fn bench(config: &Config) -> Result<()> {
             secs * 1e3 / total as f64,
             100.0 * secs / wall
         );
+    }
+    if let Some(h) = model.health() {
+        let c = &h["courant_max"];
+        println!(
+            "  run health: spectral Courant max {:.3} ({:.1} m/s, σ {:.4}, lat {:.1}, day {:.2}); \
+             steps above 0.8 / 1.0: {} / {}; top-level wind max {:.1} m/s",
+            c["value"].as_f64().unwrap_or(f64::NAN),
+            c["wind"].as_f64().unwrap_or(f64::NAN),
+            c["sigma"].as_f64().unwrap_or(f64::NAN),
+            c["lat"].as_f64().unwrap_or(f64::NAN),
+            c["day"].as_f64().unwrap_or(f64::NAN),
+            h["steps_above_warn"],
+            h["steps_above_limit"],
+            h["top_wind_max"]["value"].as_f64().unwrap_or(f64::NAN),
+        );
+    }
+    let phys = model.physics_profile();
+    let phys_total: f64 = phys.iter().map(|(_, s)| s).sum();
+    if phys_total > 0.0 {
+        println!("  physics by scheme (thread time summed over workers, share of physics):");
+        for (name, secs) in &phys {
+            println!("    {name:<20} {:5.1}%", 100.0 * secs / phys_total);
+        }
     }
     if !model.is_finite() {
         bail!("state became non-finite");

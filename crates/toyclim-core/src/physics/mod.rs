@@ -178,6 +178,8 @@ const TJ16_KEYS: &[&str] = &[
     "convection",
     "tau_convection",
     "rh_convection",
+    "deep_requires_pt",
+    "bl_trigger_rh",
 ];
 const GRAY_FORCING_KEYS: &[&str] = &[
     "type",
@@ -236,10 +238,10 @@ fn sbm(
         tau: 1.0 / rate(t, tau_key, 1.0 / 7200.0)?,
         rh_ref: num(t, rh_key, 0.7)?,
         shallow,
-        deep_requires_pt: boolean(t, "deep_requires_pt", false)?,
+        deep_requires_pt: boolean(t, "deep_requires_pt", true)?,
         keep_lowest: keep as usize,
         bl_trigger_rh: {
-            let r = num(t, "bl_trigger_rh", 0.0)?;
+            let r = num(t, "bl_trigger_rh", 0.85)?;
             if !(0.0..1.0).contains(&r) {
                 return Err(format!(
                     "[convection] bl_trigger_rh = {r}: expected 0 (off) or 0 < x < 1"
@@ -265,7 +267,8 @@ fn sbm(
 /// `sst_width` 26° or `sst_uniform`) and boundary-layer mixing (`p_pbl` 850 hPa,
 /// `p_strato` 100 hPa), sequential in the paper's order. Needs a `[moisture]` block.
 /// Optional `convection = "sbm"` (simplified Betts–Miller, `tau_convection` 2 h,
-/// `rh_convection` 0.7; before the condensation, TJ16 Sect. 6.1).
+/// `rh_convection` 0.7; before the condensation, TJ16 Sect. 6.1); `deep_requires_pt` and
+/// `bl_trigger_rh` as in `[convection]`, with the model defaults (P5 freeze, 2026-12-03).
 ///
 /// `type = "gray_aquaplanet"` (schema 1): an alias for the world physics with gray
 /// radiation (`tau_eq`, `tau_pole`, `f_linear`, `tau_q`, `tau_sw`, `albedo`, `sst_uniform`),
@@ -611,6 +614,18 @@ pub fn build_world(
             }
             ts.clouds = diagnostic.as_ref().map(|d| d.1.clone());
             ts.cre_split = diagnostic.as_ref().is_some_and(|d| d.0.cre_split);
+            if let Some(v) = p.get("interval") {
+                // radiation called at an interval (radiation/held.rs); off by default
+                let d: crate::config::Duration = v
+                    .as_str()
+                    .ok_or("[radiation] interval must be a duration string, e.g. \"1h\"")?
+                    .parse()
+                    .map_err(|e| format!("[radiation] interval: {e}"))?;
+                ts.interval = d.seconds();
+                if ts.interval < 0.0 {
+                    return Err("[radiation] interval must not be negative".into());
+                }
+            }
             schemes.push(Box::new(ts));
         }
         other => {
