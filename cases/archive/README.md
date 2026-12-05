@@ -12,7 +12,7 @@ The progress log and the run directories under `out/` cite the old paths.
 exist here and in the kept cases (`earth_amip_t42`, `bistab_cold`, `sweep_88`–`sweep_98`). To run
 an archived case, give its full path.
 
-**Still loads:** on 2026-12-05 all 181 files parsed with the current config
+**Still loads:** on 2026-12-05 all 185 files parsed with the current config
 (`toyclim list-cases --dir cases/archive`, no INVALID). None was run again.
 
 | Folder or group | Used by (log entry; P4 entries are in `docs/progress/P4.md`) |
@@ -28,6 +28,7 @@ an archived case, give its full path.
 | `bench/p4_aquaplanet/gate2_t21_800.toml` | continuation of the 800 ppm slab to year 55 (2026-11-21); superseded by the frozen-default rerun of the pair |
 | `bench/p4_earth/rhc/` | 2026-11-21 (P4 completion plan): RH-critical round |
 | `bench/p4_earth/anvil/` | 2026-11-22, question 13 (b) step 3: T21 Earth AMIP with the anvil geometry |
+| `bench/neale_hoskins2000/q13/` | P4 question 13 step 4 (2026-11-21/22): APE Control T21 with the SBM shallow-convection variants (diagnostic) |
 | `bench/p4_review/` | 2026-11-23, question 13 review round |
 | `bench/p4_slingo/` | 2026-11-23 (afternoon), question 13 (iv): Slingo low cloud |
 | `bench/p4_lts/t21/`, `t21b/`, `t21r/`, `step5/`, `step6/`, `gate/` | 2026-11-23 to 2026-11-24, question 13 (vi)/(A): stability stratus rounds and the r6 gate |
