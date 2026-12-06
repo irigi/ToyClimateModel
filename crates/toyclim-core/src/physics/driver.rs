@@ -100,7 +100,11 @@ impl Exchange {
     /// Rain and snow reaching the surface \[kg m⁻² s⁻¹\].
     pub const RAIN: usize = 4 * MAX_TILES + 5;
     pub const SNOW: usize = 4 * MAX_TILES + 6;
-    pub const N: usize = 4 * MAX_TILES + 7;
+    /// Cell-mean surface stress on the surface (the momentum flux out of the atmosphere)
+    /// \[N m⁻²\], for the Ekman transport of the ocean (P6a).
+    pub const TAUX: usize = 4 * MAX_TILES + 7;
+    pub const TAUY: usize = 4 * MAX_TILES + 8;
+    pub const N: usize = 4 * MAX_TILES + 9;
 }
 
 /// Physics tendencies per level: cos φ-weighted (du, dv), dT and tracer tendencies.
@@ -355,11 +359,6 @@ impl PhysicsDriver {
         })
     }
 
-    /// Exchange slots of point `p`.
-    pub fn exchange_at(&self, p: usize) -> &[f64] {
-        &self.exchange[p * Exchange::N..(p + 1) * Exchange::N]
-    }
-
     /// Evaluate all schemes on state `s`; results in [`Self::tend`], [`Self::diag`] and
     /// [`Self::exchange`].
     pub fn run(&mut self, cx: &DriverCtx, s: &PeState) {
@@ -510,6 +509,8 @@ impl PhysicsDriver {
                 e[Exchange::RAIN] = sfc.rain;
                 e[Exchange::SNOW] = sfc.snow;
                 e[Exchange::USTAR] = sfc.ustar;
+                e[Exchange::TAUX] = sfc.taux;
+                e[Exchange::TAUY] = sfc.tauy;
                 e[Exchange::PRECIP] = sfc.rain + sfc.snow;
                 e[Exchange::EVAP] = sfc.evap;
                 e[Exchange::TOA_NET] = toa_net;

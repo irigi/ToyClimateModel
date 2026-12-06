@@ -66,6 +66,7 @@ until then are reproducible; do not tune).
 | 2026-12-03 | `[dynamics.sponge] enabled` in the Earth and world cases (SPEC.md §9.8 "top-level winds exceed 150 m/s"; owner decision of 2026-12-03, steps 1a / 3a) | false → **true** at the logged values (σ_top 0.02, τ 1 day), in `cases/bench/earth_amip/earth_amip_t21.toml`, `earth_amip_t42.toml`, `cases/worlds/testworld.toml`, `cases/bench/p2_testworld/testworld_t42_slab50.toml`, `cases/bench/p2_budget/land_world_t21.toml` and the step-4 cases; the model default stays false | **Not tuning**: the §9.8 decision rule. Step 1a: the gate's peak wind 158–169 m/s at σ 0.0024, 60–71°S, Aug–Sep (spectral Courant number up to 1.01). T42 year with the sponge (`out/p5/G/sponge`): max |u| 131.9 m/s, spectral Courant number 0.792 ≤ 0.8 at dt 15 min; top levels 70 / 80 / 73 m/s. Single-column test `sponge_conserves_energy_and_damps_only_the_top`. T21 check: shape row fails in year 2 (step 4, stopped; leave-one-out pending) |
 | 2026-12-04 | `[dynamics] courant_abort` (new; owner decision of 2026-12-04, step 0, ruling 6) | (new) **24** consecutive steps with spectral Courant number > 1.0 stop the run; 0 = off; gates A and B run with 0 | **Not tuning**: a run-health safeguard, diagnostic otherwise (bitwise identical: 490 + 781 files). N = 24 from the leapfrog computational-mode growth C + √(C² − 1) against the ∇⁸ damping 1/(1 + 2Δt/τ_h) ≈ 0.83 per step at T42 (reasoning in `primitive/health.rs`). |
 | 2026-12-04 | `[radiation] interval` (new option; owner decision of 2026-12-04, step 0a; SPEC.md §9.4.1) | (new) default off ("0", every physics step); "1h" tested in the column only | **Not tuning and not used**: the cost on the idle machine was 27.8 min per model year ≤ 30 (step 2), so no case uses it. IFS treatment (shortwave per unit incoming flux rescaled by S·μ₀ each step, longwave held); column test `held_radiation_closes_energy_between_calls`. |
+| 2026-12-05 | `testworld_t21` (regress and viewer case): `[dynamics.sponge]` on and `[diffusion] temperature = "pressure"` (owner decision of 2026-12-05, ruling 5) | case settings σ / off → the gate A settings | Not a default change: the case gets the settings every Earth and world case has had since 2026-12-03. Its outputs change on purpose; `scripts/regress` compares it with commit f2aab04 when the reference is older (`scripts/regress_ref_patches/testworld_t21.base`). |
 
 ## Dynamical core (Part I; frozen regression base)
 
@@ -73,7 +74,7 @@ until then are reproducible; do not tune).
 |---|---|---|---|---|---|
 | Hyperdiffusion order p (∇²ᵖ) | `[diffusion] order` | 4 | 2–4 | fixed | SPEC.md §4.5 |
 | Hyperdiffusion time τ_h at ℓ = M | `[diffusion] tau` | 2.4 h (T42) | — | fixed per resolution | SPEC.md §4.5; HS94 practice |
-| Temperature diffusion surface | `[diffusion] temperature` | "sigma" (Earth cases from 2026-12-03: "pressure") | sigma / pressure | option | SPEC.md §9.8; reference profile U.S. Standard Atmosphere 1976 |
+| Temperature diffusion surface | `[diffusion] temperature` | "sigma" (Earth and world cases from 2026-12-03, `testworld_t21` from 2026-12-05: "pressure") | sigma / pressure | option | SPEC.md §9.8; reference profile U.S. Standard Atmosphere 1976 |
 | RAW filter ν | `[time_filter] nu` | 0.1 | — | fixed | Williams (2009) |
 | RAW filter α | `[time_filter] alpha` | 0.53 | — | fixed | Williams (2009) |
 | Reference temperature T̄ | (code) | 300 K | ≥ warmest typical T | fixed | SPEC.md §5.2 |
@@ -178,7 +179,7 @@ marked **[knob]** there).
 | Parameter | Key | Default | Range | Status | Source |
 |---|---|---|---|---|---|
 | Hyperdiffusion energy fixer | `energy_fixer` | false (worlds: true) | — | fixed | SPEC.md §9.4.3 |
-| Sponge on/off | `sponge.enabled` | false (Earth and world cases from 2026-12-03: true) | — | decision rule §9.8 | SPEC.md §9.4.3 |
+| Sponge on/off | `sponge.enabled` | false (Earth and world cases from 2026-12-03, `testworld_t21` from 2026-12-05: true) | — | decision rule §9.8 | SPEC.md §9.4.3 |
 | Sponge bottom σ | `sponge.sigma_top` | 0.02 | — | knob | SPEC.md §9.4.3 |
 | Sponge time at the top level | `sponge.tau` | 1 day | — | knob | SPEC.md §9.4.3 |
 | Abort after consecutive steps with spectral Courant number > 1.0 | `courant_abort` | 24 (0 = off) | — | safeguard (not a knob) | owner decision 2026-12-04; `primitive/health.rs` |
@@ -246,6 +247,7 @@ constants are published values, not tuned.
 | Ice LW absorption | (code) | 0.005 + 1/r_e m² g⁻¹ | — | fixed | NCAR CAM / Ebert & Curry (1992) |
 | SW optics liquid / ice | (code) | Slingo (1989) / Ebert & Curry (1992), 4 bands; near-IR bands combined by the star's flux | — | fixed | coefficients via the NCAR CAM source (papers paywalled) |
 | Convective cloud geometry | `convective` | "column" | "column", "anvil" | option (P4 q13 (b)) | "anvil" after Slingo (1987) §3c |
+| Convective / stratiform split of the cloud radiative effect (diagnostic output, extra radiation calls, changes nothing) | `cre_split`, `cre_split_low_sigma` | false, 0 | — | diagnostic (on in the P5 gates) | P4 question 13 (b), 2026-11-22 |
 | Deep-convection core share of C_c ("anvil") | `core_share` | 0.25 | 0.1–0.5 | knob (P4) | Slingo (1987) §3c: "only 25% … the full depth" |
 | Deep convection if the top is above σ ("anvil") | `deep_sigma` | 0.4 | — | fixed (published) | Slingo (1987) eq. (2): "above 400 mb" |
 | σ at and below which the shallow remainder sits ("anvil") | `shallow_sigma` | 0.8 | 0.7–0.9 | knob (P4) | my reading of Slingo's "low-level"; his low/middle threshold 2 km |

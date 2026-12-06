@@ -87,6 +87,13 @@ scheme = "kprofile"
 tracer_transport = "semi_lagrangian"
 energy_fixer = true
 
+# Gate settings of P5 gate A (owner ruling 5 of 2026-12-05): sponge on at its logged values
+# (SPEC.md §9.4.3, §9.8; docs/tuning.md) and T diffused along pressure surfaces (below).
+[dynamics.sponge]
+enabled = true
+sigma_top = 0.02
+tau = "1day"
+
 [convection]
 scheme = "sbm"
 
@@ -109,6 +116,9 @@ enabled = true
 [diffusion]
 order = 4
 tau = "2.4h"
+# P5 gate A setting (owner ruling 5 of 2026-12-05): T diffused minus the reference profile
+# along σ, the SPEC.md §9.8 pressure-surface correction
+temperature = "pressure"
 
 [climatology]
 start = "90day"

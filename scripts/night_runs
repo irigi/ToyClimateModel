@@ -18,7 +18,7 @@ step() { # lane name cmd...
   "$@" >> "$L/$lane.$name.out" 2>&1; local rc=$?
   echo "[$(date +%F' '%T)] END   $name rc=$rc wall=$(( $(date +%s)-t0 ))s" >> "$L/$lane.log"
 }
-case_path() { find cases -name "$1.toml" | head -n1; }
+case_path() { find cases -path cases/archive -prune -o -name "$1.toml" -print | head -n1; }
 run() { step "$1" "run_$2" $B run --config "$(case_path $3)" --out out/$2 "${@:4}"; }
 
 laneA() { # ~4 h: 10-year gray aquaplanet

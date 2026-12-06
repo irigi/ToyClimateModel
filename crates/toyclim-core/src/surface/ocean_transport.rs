@@ -1,0 +1,404 @@
+//! Horizontal heat transport of the slab ocean (P6a, SPEC.md §9.4.8): Ekman transport after
+//! Codron (2012, Clim. Dyn. 38, 379–389; notes and the transcribed constants in
+//! `docs/papers/codron2012.md`) and horizontal diffusion of the mixed-layer temperature.
+//!
+//! - **Ekman mass transport**, eq. (3) of the paper, per unit width \[kg m⁻¹ s⁻¹\]:
+//!   M_x = (ε τ_x + f τ_y) / (ε² + f²), M_y = (ε τ_y − f τ_x) / (ε² + f²), with the surface
+//!   stress τ on the ocean and the Rayleigh drag ε (paper: 10⁻⁵ s⁻¹), which keeps M finite at
+//!   the equator.
+//! - **1.5-layer scheme** (§2.2, eqs. 4–6): the Ekman flow carries the mixed-layer temperature
+//!   T_s, and an equal and opposite return flow carries T_d = α T_s + (1 − α) T₀ (α = 2/3, T₀ the
+//!   freezing point of sea water). The heat flux through an interface is therefore
+//!   c_w M_n L (T_s − T_d) = c_w M_n L (1 − α)(T_s − T₀), with T_s taken upstream (§2.4:
+//!   "upstream advection scheme"). A divergent Ekman flux cools the cell, which stands in for
+//!   upwelling.
+//! - **Diffusion** (§2.4): flux −C_ml D ∂T_s/∂n through each interface, C_ml = ρ c_w H the
+//!   mixed-layer heat capacity; D = 25 000 m² s⁻¹ for 50 m in the paper. (Eq. 6 prints
+//!   "−D ΔT_s"; read as down-gradient diffusion, see the notes.)
+//!
+//! **Finite volumes on the Gaussian grid.** Cell (j, i) has the area 2π a² w_j / N_lon (w_j the
+//! Gaussian weight), so that the sum of the cell heatings, weighted as
+//! [`crate::spectral::Transform::integrate`] weights them, is zero to round-off: every
+//! interface flux leaves one cell and enters its neighbour. Row edges lie at
+//! μ = 1 − Σ_{k ≤ j} w_k (north to south). An interface between two cells carries the flux
+//! times the smaller of their ocean fractions, so nothing crosses a coast (the paper sets the
+//! mass flux to zero at ocean–continent boundaries). The heating is per ocean area and enters
+//! the mixed layer the way the prescribed q-flux does, under open water and ice alike.
+//!
+//! The stress is the cell-mean stress of the previous physics step (on open water and on sea
+//! ice: the ice is taken to pass the stress on, a choice the paper does not state).
+
+use crate::grid::GaussianGrid;
+
+/// Specific heat of the mixed layer's water \[J kg⁻¹ K⁻¹\], as in
+/// [`super::ocean_slab::heat_capacity`].
+pub const C_WATER: f64 = 4000.0;
+
+/// The Ekman part of the transport.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub enum Ekman {
+    /// No Ekman transport.
+    None,
+    /// Codron (2012) §2.2: return-flow temperature diagnosed from T_s (eq. 4).
+    OnePointFive,
+}
+
+/// Settings of the transport (`[surface.ocean]` keys `diffusivity`, `ekman`, `ekman_epsilon`,
+/// `ekman_alpha`).
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct Params {
+    /// Horizontal diffusivity D \[m² s⁻¹\].
+    pub diffusivity: f64,
+    pub ekman: Ekman,
+    /// Rayleigh drag ε \[s⁻¹\].
+    pub epsilon: f64,
+    /// Return-flow coefficient α of eq. (4).
+    pub alpha: f64,
+}
+
+/// Geometry of the finite volumes (built once from the Gaussian grid).
+#[derive(Debug, Clone)]
+pub struct OceanGrid {
+    pub nlat: usize,
+    pub nlon: usize,
+    /// Cell area per row \[m²\].
+    area: Vec<f64>,
+    /// Coriolis parameter per row \[s⁻¹\].
+    f: Vec<f64>,
+    /// Length of a zonal-flux interface (a meridian segment) per row \[m\], and the distance
+    /// between neighbouring centres along the row \[m\].
+    len_x: Vec<f64>,
+    dx: Vec<f64>,
+    /// Length of the meridional-flux interface between rows j and j + 1 (a latitude-circle
+    /// segment) \[m\], and the centre distance \[m\]; `nlat − 1` entries.
+    len_y: Vec<f64>,
+    dy: Vec<f64>,
+}
+
+impl OceanGrid {
+    pub fn new(g: &GaussianGrid, radius: f64, rotation_rate: f64) -> Self {
+        let (nlat, nlon) = (g.nlat, g.nlon);
+        let dl = 2.0 * std::f64::consts::PI / nlon as f64;
+        // μ at the row edges, north to south: 1, 1 − w_0, …, −1
+        let mut mu_edge = vec![1.0f64; nlat + 1];
+        for j in 0..nlat {
+            mu_edge[j + 1] = mu_edge[j] - g.weights[j];
+        }
+        mu_edge[nlat] = -1.0;
+        let area = (0..nlat)
+            .map(|j| radius * radius * dl * g.weights[j])
+            .collect();
+        let f = g
+            .lat
+            .iter()
+            .map(|&p| 2.0 * rotation_rate * p.sin())
+            .collect();
+        let len_x = (0..nlat)
+            .map(|j| {
+                radius
+                    * (mu_edge[j].clamp(-1.0, 1.0).asin() - mu_edge[j + 1].clamp(-1.0, 1.0).asin())
+            })
+            .collect();
+        let dx = g.lat.iter().map(|&p| radius * p.cos() * dl).collect();
+        let len_y = (1..nlat)
+            .map(|j| radius * (1.0 - mu_edge[j] * mu_edge[j]).max(0.0).sqrt() * dl)
+            .collect();
+        let dy = (0..nlat - 1)
+            .map(|j| radius * (g.lat[j] - g.lat[j + 1]))
+            .collect();
+        OceanGrid {
+            nlat,
+            nlon,
+            area,
+            f,
+            len_x,
+            dx,
+            len_y,
+            dy,
+        }
+    }
+
+    /// Coriolis parameter at grid point `p` \[s⁻¹\].
+    pub fn coriolis(&self, p: usize) -> f64 {
+        self.f[p / self.nlon]
+    }
+
+    /// Largest explicit diffusion number D Δt / Δx² over the grid (stable up to 1/4 in 2-D).
+    pub fn diffusion_number(&self, d: f64, dt: f64) -> f64 {
+        let mn = self
+            .dx
+            .iter()
+            .chain(self.dy.iter())
+            .fold(f64::INFINITY, |m, &x| m.min(x));
+        d * dt / (mn * mn)
+    }
+}
+
+/// The transport heating of one step.
+pub struct Heating<'a> {
+    /// Heating by the Ekman transport and by diffusion, per ocean area \[W m⁻²\].
+    pub ekman: &'a mut [f64],
+    pub diffusion: &'a mut [f64],
+}
+
+/// Ekman mass transport (eq. 3) \[kg m⁻¹ s⁻¹\] from the stress on the ocean \[N m⁻²\].
+pub fn ekman_mass(taux: f64, tauy: f64, f: f64, eps: f64) -> (f64, f64) {
+    let d = eps * eps + f * f;
+    ((eps * taux + f * tauy) / d, (eps * tauy - f * taux) / d)
+}
+
+/// Compute the heatings from the mixed-layer temperature `t` \[K\], the stress (`taux`,
+/// `tauy`), the ocean fraction `ocean` per cell, the mixed-layer heat capacity `c_ml`
+/// \[J m⁻² K⁻¹\] and the freezing point `t0` \[K\]. Deterministic and serial in a fixed order.
+#[allow(clippy::too_many_arguments)]
+pub fn heating(
+    g: &OceanGrid,
+    p: &Params,
+    t: &[f64],
+    taux: &[f64],
+    tauy: &[f64],
+    ocean: &[f64],
+    c_ml: f64,
+    t0: f64,
+    out: Heating,
+) {
+    let (nlat, nlon) = (g.nlat, g.nlon);
+    // net heat into each cell [W], Ekman and diffusion separately
+    let mut ek = vec![0.0f64; nlat * nlon];
+    let mut di = vec![0.0f64; nlat * nlon];
+    let ekman_on = p.ekman == Ekman::OnePointFive;
+    let mass = |q: usize, j: usize| ekman_mass(taux[q], tauy[q], g.f[j], p.epsilon);
+    // heat carried by a unit Ekman mass flux leaving cell q (1.5-layer: T_s − T_d)
+    let carried = |q: usize| C_WATER * (1.0 - p.alpha) * (t[q] - t0);
+    // zonal interfaces: between (j, i) and (j, i + 1), periodic
+    for j in 0..nlat {
+        for i in 0..nlon {
+            let a = j * nlon + i;
+            let b = j * nlon + (i + 1) % nlon;
+            let w = ocean[a].min(ocean[b]);
+            if w <= 0.0 {
+                continue;
+            }
+            let l = g.len_x[j] * w;
+            if ekman_on {
+                let mn = 0.5 * (mass(a, j).0 + mass(b, j).0); // eastward
+                let up = if mn >= 0.0 { a } else { b };
+                let fl = mn * l * carried(up);
+                ek[a] -= fl;
+                ek[b] += fl;
+            }
+            if p.diffusivity > 0.0 {
+                let fl = -c_ml * p.diffusivity * (t[b] - t[a]) / g.dx[j] * l;
+                di[a] -= fl;
+                di[b] += fl;
+            }
+        }
+    }
+    // meridional interfaces: between (j, i) (north) and (j + 1, i) (south)
+    for j in 0..nlat - 1 {
+        for i in 0..nlon {
+            let n = j * nlon + i;
+            let s = (j + 1) * nlon + i;
+            let w = ocean[n].min(ocean[s]);
+            if w <= 0.0 {
+                continue;
+            }
+            let l = g.len_y[j] * w;
+            if ekman_on {
+                let mn = 0.5 * (mass(n, j).1 + mass(s, j + 1).1); // northward
+                let up = if mn >= 0.0 { s } else { n };
+                let fl = mn * l * carried(up);
+                ek[s] -= fl;
+                ek[n] += fl;
+            }
+            if p.diffusivity > 0.0 {
+                let fl = -c_ml * p.diffusivity * (t[n] - t[s]) / g.dy[j] * l; // northward
+                di[s] -= fl;
+                di[n] += fl;
+            }
+        }
+    }
+    for j in 0..nlat {
+        for i in 0..nlon {
+            let q = j * nlon + i;
+            let oa = ocean[q] * g.area[j];
+            let (e, d) = if oa > 0.0 {
+                (ek[q] / oa, di[q] / oa)
+            } else {
+                (0.0, 0.0)
+            };
+            out.ekman[q] = e;
+            out.diffusion[q] = d;
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn setup(nlat: usize, nlon: usize) -> (GaussianGrid, OceanGrid) {
+        let g = GaussianGrid::new(nlat, nlon);
+        let og = OceanGrid::new(&g, 6.371e6, 7.292e-5);
+        (g, og)
+    }
+
+    /// Area-weighted global sum of a heating per ocean area, as `Transform::integrate` and the
+    /// budget weight it, against the sum of its magnitudes.
+    fn global(g: &GaussianGrid, og: &OceanGrid, h: &[f64], ocean: &[f64]) -> (f64, f64) {
+        let (mut s, mut a) = (0.0, 0.0);
+        for j in 0..g.nlat {
+            for i in 0..g.nlon {
+                let q = j * g.nlon + i;
+                s += h[q] * ocean[q] * og.area[j];
+                a += (h[q] * ocean[q] * og.area[j]).abs();
+            }
+        }
+        (s, a)
+    }
+
+    #[test]
+    fn areas_sum_to_the_sphere_and_edges_close() {
+        let (g, og) = setup(32, 64);
+        let total: f64 = og.area.iter().sum::<f64>() * g.nlon as f64;
+        let a = 6.371e6f64;
+        assert!((total / (4.0 * std::f64::consts::PI * a * a) - 1.0).abs() < 1e-12);
+        // meridian segments add up to pole-to-pole
+        let lx: f64 = og.len_x.iter().sum();
+        assert!((lx / (std::f64::consts::PI * a) - 1.0).abs() < 1e-12);
+    }
+
+    #[test]
+    fn ekman_mass_is_the_classic_drift_away_from_the_equator() {
+        // eq. (3): for ε ≪ f, M = (τ_y / f, −τ_x / f); at the equator M = τ / ε
+        let (mx, my) = ekman_mass(0.1, 0.0, 1e-4, 1e-5);
+        assert!((my - (-0.1 / 1e-4)).abs() / 1e3 < 0.011);
+        // the down-wind part is ε/f of the cross-wind drift
+        assert!((mx / -my - 0.1).abs() < 1e-12);
+        let (mx, my) = ekman_mass(-0.05, 0.02, 0.0, 1e-5);
+        assert_eq!((mx, my), (-0.05 / 1e-5, 0.02 / 1e-5));
+    }
+
+    /// Heat conservation of the transport (P6a: 1e-3 W m⁻²): with random temperatures,
+    /// stresses and a land mask, the global integral of the heating vanishes to round-off.
+    #[test]
+    fn transport_conserves_heat_with_coasts() {
+        let (g, og) = setup(32, 64);
+        let n = g.nlat * g.nlon;
+        let mut x = 12345u64;
+        let mut rnd = || {
+            x ^= x << 13;
+            x ^= x >> 7;
+            x ^= x << 17;
+            (x >> 11) as f64 / (1u64 << 53) as f64
+        };
+        let t: Vec<f64> = (0..n).map(|_| 271.35 + 30.0 * rnd()).collect();
+        let tx: Vec<f64> = (0..n).map(|_| 0.3 * (rnd() - 0.5)).collect();
+        let ty: Vec<f64> = (0..n).map(|_| 0.3 * (rnd() - 0.5)).collect();
+        let ocean: Vec<f64> = (0..n)
+            .map(|_| {
+                let r = rnd();
+                if r < 0.2 {
+                    0.0
+                } else if r < 0.3 {
+                    r
+                } else {
+                    1.0
+                }
+            })
+            .collect();
+        let p = Params {
+            diffusivity: 25_000.0,
+            ekman: Ekman::OnePointFive,
+            epsilon: 1e-5,
+            alpha: 2.0 / 3.0,
+        };
+        let (mut e, mut d) = (vec![0.0; n], vec![0.0; n]);
+        heating(
+            &og,
+            &p,
+            &t,
+            &tx,
+            &ty,
+            &ocean,
+            super::super::ocean_slab::heat_capacity(50.0),
+            271.35,
+            Heating {
+                ekman: &mut e,
+                diffusion: &mut d,
+            },
+        );
+        let area = 4.0 * std::f64::consts::PI * 6.371e6f64.powi(2);
+        for h in [&e, &d] {
+            let (s, a) = global(&g, &og, h, &ocean);
+            assert!(a > 0.0);
+            // global-mean residual in W m⁻² of the planet's area
+            assert!((s / area).abs() < 1e-9, "residual {} W/m²", s / area);
+        }
+        // no heating on land
+        for q in 0..n {
+            if ocean[q] == 0.0 {
+                assert_eq!((e[q], d[q]), (0.0, 0.0));
+            }
+        }
+    }
+
+    /// Easterly trades on both sides of the equator drive a divergent Ekman flow: the
+    /// equatorial cells cool and the transport out of the tropics is poleward (Codron 2012 §2.2,
+    /// Fig. 4); diffusion of a warm-equator profile is poleward and cools the equator.
+    #[test]
+    fn trades_cool_the_equator_and_carry_heat_poleward() {
+        let (g, og) = setup(32, 64);
+        let n = g.nlat * g.nlon;
+        let mut t = vec![0.0; n];
+        let mut tx = vec![0.0; n];
+        for j in 0..g.nlat {
+            let lat = g.lat[j];
+            for i in 0..g.nlon {
+                t[j * g.nlon + i] = 271.35 + 30.0 * lat.cos().powi(2);
+                // easterlies within 30°, westerlies beyond
+                tx[j * g.nlon + i] = -0.08 * (3.0 * lat).cos();
+            }
+        }
+        let ty = vec![0.0; n];
+        let ocean = vec![1.0; n];
+        let p = Params {
+            diffusivity: 25_000.0,
+            ekman: Ekman::OnePointFive,
+            epsilon: 1e-5,
+            alpha: 2.0 / 3.0,
+        };
+        let (mut e, mut d) = (vec![0.0; n], vec![0.0; n]);
+        heating(
+            &og,
+            &p,
+            &t,
+            &tx,
+            &ty,
+            &ocean,
+            super::super::ocean_slab::heat_capacity(50.0),
+            271.35,
+            Heating {
+                ekman: &mut e,
+                diffusion: &mut d,
+            },
+        );
+        let eq = g.nlat / 2; // first row south of the equator
+        assert!(
+            e[(eq - 1) * g.nlon] < 0.0 && e[eq * g.nlon] < 0.0,
+            "equator cools"
+        );
+        assert!(d[(eq - 1) * g.nlon] < 0.0, "diffusion cools the equator");
+        // implied northward transport across 20°N: heat lost by everything south of it
+        let mut s = 0.0;
+        for j in 0..g.nlat {
+            if g.lat[j] < 20f64.to_radians() {
+                s -= e[j * g.nlon] * og.area[j] * g.nlon as f64;
+            }
+        }
+        assert!(s > 0.0, "poleward Ekman heat transport at 20°N: {s} W");
+        // symmetric forcing: hemispheres mirror
+        let r = e[(eq - 3) * g.nlon] / e[(eq + 2) * g.nlon];
+        assert!((r - 1.0).abs() < 1e-9);
+    }
+}

@@ -79,6 +79,41 @@ pub fn surface_params(
     p
 }
 
+/// The ocean transport settings of a surface block (None: off). Only a slab ocean can carry
+/// them.
+pub fn transport_params(
+    sc: &SurfaceConfig,
+) -> Result<Option<crate::surface::ocean_transport::Params>, String> {
+    use crate::surface::ocean_transport::{Ekman, Params};
+    let ekman = match sc.ocean_ekman.as_str() {
+        "none" => Ekman::None,
+        "1.5layer" => Ekman::OnePointFive,
+        other => {
+            return Err(format!(
+                "[surface.ocean] ekman = \"{other}\": expected \"none\" or \"1.5layer\""
+            ))
+        }
+    };
+    if sc.ocean_diffusivity < 0.0 || sc.ocean_ekman_epsilon <= 0.0 {
+        return Err("[surface.ocean] diffusivity must be ≥ 0 and ekman_epsilon > 0".into());
+    }
+    if !(0.0..=1.0).contains(&sc.ocean_ekman_alpha) {
+        return Err("[surface.ocean] ekman_alpha must lie in [0, 1]".into());
+    }
+    if ekman == Ekman::None && sc.ocean_diffusivity == 0.0 {
+        return Ok(None);
+    }
+    if sc.fixed {
+        return Err("[surface.ocean] diffusivity and ekman need model = \"slab\"".into());
+    }
+    Ok(Some(Params {
+        diffusivity: sc.ocean_diffusivity,
+        ekman,
+        epsilon: sc.ocean_ekman_epsilon,
+        alpha: sc.ocean_ekman_alpha,
+    }))
+}
+
 /// Solar-day angular frequency of an orbit \[rad/s\] (None without a diurnal cycle).
 pub fn solar_day_frequency(orbit: Option<&crate::system::orbit::Orbit>) -> Option<f64> {
     let o = orbit?;
@@ -281,9 +316,27 @@ pub fn from_config(cfg: &Config) -> Result<Primitive, String> {
         Some(sc) => {
             let lf = moisture.as_ref().map_or(0.0, |c| c.latent_heat_fusion);
             let t_eff = cfg.system.as_ref().map_or(5772.0, |s| s.star.t_eff);
-            let params = surface_params(sc, lf, t_eff, solar_day_frequency(orbit.as_ref()));
+            let mut params = surface_params(sc, lf, t_eff, solar_day_frequency(orbit.as_ref()));
+            params.transport = transport_params(sc)?;
             let year = orbit.as_ref().map(|o| o.year);
-            Some(build_surface(sc, params, &tr, &planet, &mut init, year)?)
+            let mut sfc = build_surface(sc, params, &tr, &planet, &mut init, year)?;
+            if let Some(p) = sfc.params.transport {
+                let g = crate::surface::ocean_transport::OceanGrid::new(
+                    &tr.grid,
+                    planet.radius,
+                    planet.rotation_rate,
+                );
+                let nu = g.diffusion_number(p.diffusivity, settings.dt);
+                if nu > 0.25 {
+                    return Err(format!(
+                        "[surface.ocean] diffusivity {} m²/s is unstable at this resolution and \
+                         time step (D Δt / Δx² = {nu:.3} > 0.25 at the smallest cell)",
+                        p.diffusivity
+                    ));
+                }
+                sfc.ocean_grid = Some(g);
+            }
+            Some(sfc)
         }
     };
     let mut m = Primitive::new(tr, planet, settings, levels, init, physics);

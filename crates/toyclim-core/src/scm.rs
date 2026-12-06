@@ -295,6 +295,9 @@ impl Scm {
             t_eff,
             crate::primitive::setup::solar_day_frequency(orbit.as_ref()),
         );
+        if crate::primitive::setup::transport_params(&st.surface)?.is_some() {
+            return Err("the ocean transport (diffusivity, ekman) needs the 3-D model".into());
+        }
         let mut surface = Surface::aquaplanet(params, vec![st.t_surface]);
         if st.land {
             surface.set_land(&[1.0], 0.0);
@@ -433,6 +436,8 @@ impl Scm {
             ex[X::MELT + t.slot] = t.melt;
         }
         ex[X::USTAR] = sfc.ustar;
+        ex[X::TAUX] = sfc.taux;
+        ex[X::TAUY] = sfc.tauy;
         ex[X::RAIN] = sfc.rain;
         ex[X::SNOW] = sfc.snow;
         let radiation = which.iter().any(|&i| {

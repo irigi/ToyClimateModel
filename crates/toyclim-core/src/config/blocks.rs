@@ -370,6 +370,21 @@ pub struct SurfaceConfig {
     /// Earth-like value 50; default 0 (off).
     #[serde(default)]
     pub ocean_heat_transport: f64,
+    /// Horizontal diffusivity of the mixed-layer temperature \[m² s⁻¹\] (SPEC.md §9.4.8 slab
+    /// "optional horizontal diffusion"; Codron 2012 §2.4: 25 000 for a 50 m slab). Default 0
+    /// (off). `[surface.ocean] diffusivity`.
+    #[serde(default)]
+    pub ocean_diffusivity: f64,
+    /// Ekman heat transport after Codron (2012): "none" (default) or "1.5layer" (§2.2).
+    /// `[surface.ocean] ekman`.
+    #[serde(default = "default_ocean_ekman")]
+    pub ocean_ekman: String,
+    /// Rayleigh drag ε of the Ekman balance \[s⁻¹\] (Codron 2012 §5.1: 1e-5).
+    #[serde(default = "default_ekman_epsilon")]
+    pub ocean_ekman_epsilon: f64,
+    /// Return-flow coefficient α of Codron (2012) eq. (4) (2/3).
+    #[serde(default = "default_ekman_alpha")]
+    pub ocean_ekman_alpha: f64,
     /// Prescribed monthly SST \[K\]: `.npy` of shape (12, nlat, nlon) on the model's
     /// Gaussian grid (rows north to south, column k at longitude 2πk/nlon), interpolated
     /// linearly between mid-months of the calendar. Needs `fixed = true`; replaces
@@ -382,6 +397,16 @@ pub struct SurfaceConfig {
     /// (default 2 and 1, the CICE prescribed-ice mode; see `surface::prescribed`).
     #[serde(default = "default_prescribed_ice_h")]
     pub prescribed_ice_thickness: [f64; 2],
+}
+
+fn default_ocean_ekman() -> String {
+    "none".into()
+}
+fn default_ekman_epsilon() -> f64 {
+    1e-5
+}
+fn default_ekman_alpha() -> f64 {
+    2.0 / 3.0
 }
 
 fn default_prescribed_ice_h() -> [f64; 2] {

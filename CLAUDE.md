@@ -7,7 +7,8 @@
   to the archive (SPEC.md §10 item 10). **SPEC.md is the plan.**
   Part I (§1–§8, milestones M0–M6) is accepted; Part II (§9, milestones P0–P11) is the
   current work.
-- P4 was handed over to P5 on 2026-12-01 (`docs/progress.md`, "READ THIS FIRST"); start at P5.
+- P5 was accepted on 2026-12-05 (`docs/progress.md`, "READ THIS FIRST"); start at P6a (P6b needs
+  the owner's go-ahead).
 - Continue at the lowest milestone whose acceptance criteria are not all met (SPEC.md
   §9.6). P0–P9 are authorised, in order. Do not start P10 or P11 without the owner's
   go-ahead.

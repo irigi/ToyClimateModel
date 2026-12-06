@@ -46,13 +46,6 @@ pub fn hyperdiffusion_factors(lay: &Layout, order: u32, tau: f64, dt_eff: f64) -
         .collect()
 }
 
-/// a += s·b
-pub fn axpy(a: &mut [Complex], s: Real, b: &[Complex]) {
-    for (x, y) in a.iter_mut().zip(b) {
-        *x += y * s;
-    }
-}
-
 /// Set ψ to −a u₀ sin φ: the spectral coefficient of solid-body rotation with speed u₀ at the
 /// equator. sin φ = μ = √(2/3) P̄_1^0.
 pub fn solid_body_psi(lay: &Layout, u0: Real, radius: Real) -> Vec<Complex> {
