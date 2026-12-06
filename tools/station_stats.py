@@ -30,6 +30,9 @@ def main():
     ap.add_argument("--scale", type=float, default=1.0, help="multiply data, e.g. 3600 for precip kg/m2/s -> mm/h")
     ap.add_argument("--unit", default="", help="unit label after scaling")
     ap.add_argument("--by-month", action="store_true", help="statistics per calendar month (needs an [orbit])")
+    ap.add_argument("--from-day", type=float, default=0.0,
+                    help="drop samples before this model day (e.g. the spin-up, or the t = 0 record, which "
+                         "holds 0 for diagnosed fields such as tas before the first physics step)")
     ap.add_argument("-o", "--output", default=None)
     a = ap.parse_args()
     if a.by_month:
@@ -37,11 +40,13 @@ def main():
 
     d = pathlib.Path(a.run) / "stations"
     meta = json.loads((d / "stations.json").read_text())
-    t = np.load(d / "time.npy") / 86400.0
+    t = t_days = np.load(d / "time.npy") / 86400.0
     x = np.load(d / f"{a.field}.npy")
     if x.ndim == 3:
         x = x[:, :, -1 if a.level is None else a.level]
     x = x * a.scale
+    keep = t >= a.from_day * (1.0 if t is t_days else 86400.0)
+    t, x = t[keep], x[keep]
     names = [s["name"] for s in meta["stations"]]
     idx = range(len(names)) if a.station is None else [names.index(a.station)]
 
@@ -75,10 +80,13 @@ def by_month(a):
     d = run / "stations"
     smeta = json.loads((d / "stations.json").read_text())
     t = np.load(d / "time.npy")
+    t_days = None
     x = np.load(d / f"{a.field}.npy")
     if x.ndim == 3:
         x = x[:, :, -1 if a.level is None else a.level]
     x = x * a.scale
+    keep = t >= a.from_day * (1.0 if t is t_days else 86400.0)
+    t, x = t[keep], x[keep]
     months = cal["months"]
     mi = ((t / cal["year"]) % 1.0 * len(months)).astype(int).clip(0, len(months) - 1)
     names = [s_["name"] for s_ in smeta["stations"]]
