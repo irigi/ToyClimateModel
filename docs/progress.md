@@ -218,6 +218,39 @@ The owner decision of 2026-12-05 is recorded at the end of the last P5 entry
 
 <!-- ENTRY_BODY -->
 
+**Interim record (2026-12-06 03:30; the full entry follows when the runs finish).**
+
+- Gate: model runs waited for the other session (user, 2026-12-05): `~/Projects/machine-is-free`
+  appeared at 01:53, the runs started at 02:15:00 (load 0.01). Script `out/p6a/night.sh`,
+  log `out/p6a/night.log`.
+- **Step 2, T21 cost (idle machine, nothing above 30 % CPU during the bench):** t21_gate_a,
+  60 days, 4320 steps in 50.755 s on 8 threads: 11.749 ms/step, 1.18 model days/s,
+  **5.15 min per model year** (T42 gate: 34.5).
+- **Step 1g verification (cleanup commits and the P6a ocean code, ocean off), all PASS:**
+  - `scripts/regress --against 70f2e51 --threads "1 4" --jobs 1`: PASS (testworld_t21 against
+    its base f2aab04 per ruling 5; every case identical at 1 and 4 threads);
+  - `scripts/check`: OK (fmt, clippy, all tests);
+  - one-year T21 gate A, build 70c1721 vs the P5 build (aaba8c8 Rust): **identical, 2440 files**
+    (`scripts/regress_compare.py`);
+  - viewer: `godot4 --headless --path godot --quit-after 600 -- --case=testworld_t21 --run`,
+    452 steps (6.28 days, 45–47 steps/s with 14 threads busy), exit 0, no errors.
+- **Step 3a (T42 gate A, `tools/energy_diag.py`, `out/p6a/energy_gate_a_t42.txt`):** net TOA,
+  maps +4.63 and diagnostics (`cum_toa_net`, days 370–2192) +4.45; CERES EBAF Ed4.1 +1.02;
+  the parts sum to (diagnostics − CERES) within **+0.18 W m⁻²** (limit 0.5). Global split
+  (W m⁻²): insolation −0.08, clear-sky SW reflection +2.96, SW CRE −7.25, clear-sky OLR +6.76,
+  LW CRE +1.22, total +3.61. Tropics 20°S–20°N: SW CRE −23.6 and clear-sky OLR +10.5 W m⁻² of
+  band area (contribution −4.33); every band poleward of 40° contributes positive (+1.0 to +3.1).
+  Ocean +3.30 and land +0.30 contributions; the land/ocean split carries the diurnal aliasing of the
+  6-hourly samples, kept in the insolation term by the albedo form (land −3.4 W m⁻² of land).
+  Ocean surface net: from the T21 gate A run (map `surface_heat`), reference von Schuckmann et al.
+  (2023, ESSD 15, 1675): EEI 0.76 ± 0.2 W m⁻² (2006–2020), about 89 % into the ocean, so about
+  +0.95 W m⁻² of ocean area (abstract read; the main text's per-ocean-area value not verified).
+- P6a code: `surface/ocean_transport.rs` (Codron 2012 Ekman 1.5-layer and diffusion), offline
+  conservation test residual < 1e-9 W m⁻² with coasts; cases `cases/bench/codron2012/`.
+- Running at 03:26 (16 threads): slab50 c1 (day 6436), T21 gate A 1 + 5 years (day 610), Earth
+  slab s1 (day 512), Codron Ekman (day 281); then Codron diffusion and inert. No Courant abort.
+
+
 
 ## Open questions for the owner
 
