@@ -43,7 +43,7 @@ Format per SPEC.md §10 item 10. Newest entry at the bottom.
 | P3 Radiation (multi-band two-stream, semi-gray) | 2026-11-18 (PR #7): acceptance 1, 2, 3, 5 met (1 and 2 as restated by the owner against RRTMG, question 9); 4: numerically stable, closure and G met, but drifts to a snowball, retest in P4 with clouds (question 10). Earth T21: subtropical jets form, 14 of 19 P5 rows would pass |
 | P4 Clouds, Earth-like energy balance | **closed 2026-12-04** (owner ruling of 2026-12-03): 1, 2, 3 (cover 0.674, shape in every year) and 5 met at the P5 gate of de09870; 4: slab 400 ppm 299.63 K (outside 283–293 K, open with the owner), 2×CO₂ +3.65 K, both equilibrated. Summary below; archive [P4.md](progress/P4.md) |
 | P5 Earth gate (prescribed ocean) | **accepted 2026-12-05** (summary below; archive [P5.md](progress/P5.md)) (owner; met under the SPEC rule; branch `p5-earth-gate`, PR #9): gate A (frozen defaults, S_c 8.8, sponge, pressure-surface T diffusion) T42 1 + 5 years meets P4 criteria 1, 2, 3 (shape in every year) and 5; **P5 rows 18 / 19** (NH snow fails, ruled a limitation); G 1.54; cost 27.8 min per year idle; spectral Courant max 0.838 (years 2–3), never above 1.0. Control gate B (T diffused along σ) also 18 / 19, G 2.00. Run-health record and radiation-interval option (off) added, bitwise neutral. P2 land reruns pass (slab50 not equilibrated after 15 years, question 17); regress PASS (the `testworld_t21` snow patch signed off) |
-| P6 Ocean (Ekman, reduced-gravity layer), coupled Earth | P6a authorised 2026-12-05 (after the cleanup); P6b not started |
+| P6 Ocean (Ekman, reduced-gravity layer), coupled Earth | P6a: scheme and conservation done; **OHT peak row fails** (2.0 against 3.1 PW, question 19); P6b not started |
 | P7 Exoplanet gates | not started |
 | P8 Local statistics, downscaling, biomes, exports | not started |
 | P9 Viewer | not started |
@@ -216,41 +216,208 @@ The owner decision of 2026-12-05 is recorded at the end of the last P5 entry
 ([P5.md](progress/P5.md)). Steps 0–5 are done on this branch; the P5 branch ends with the record
 (PR #9). No model ran before 23:35 (user).
 
-<!-- ENTRY_BODY -->
+Runs: `out/p6a/night.sh` started on the other session's go file (`~/Projects/machine-is-free`
+at 01:53, start 02:15:00, load 0.01), all lanes rc 0, last run done 2026-12-06 22:25; log
+`out/p6a/night.log`. At most 16 threads throughout. **No Courant abort in any run**; spectral
+Courant max (run-health record, ruling 6) and steps above 0.8:
 
-**Interim record (2026-12-06 03:30; the full entry follows when the runs finish).**
+| Run | Courant max | Steps > 0.8 | Steps > 1.0 |
+|---|---|---|---|
+| T21 gate A 1 + 5 years | 0.545 | 0 | 0 |
+| slab50 c1 / c2 / c3 (T42, 15 min) | 0.576 / 0.585 / 0.589 | 0 | 0 |
+| Earth slab s4 (T21) | 0.609 | 0 | 0 |
+| Codron inert / diffusion / Ekman (T21) | 0.626 / 0.597 / 0.574 | 0 | 0 |
 
-- Gate: model runs waited for the other session (user, 2026-12-05): `~/Projects/machine-is-free`
-  appeared at 01:53, the runs started at 02:15:00 (load 0.01). Script `out/p6a/night.sh`,
-  log `out/p6a/night.log`.
-- **Step 2, T21 cost (idle machine, nothing above 30 % CPU during the bench):** t21_gate_a,
-  60 days, 4320 steps in 50.755 s on 8 threads: 11.749 ms/step, 1.18 model days/s,
-  **5.15 min per model year** (T42 gate: 34.5).
-- **Step 1g verification (cleanup commits and the P6a ocean code, ocean off), all PASS:**
-  - `scripts/regress --against 70f2e51 --threads "1 4" --jobs 1`: PASS (testworld_t21 against
-    its base f2aab04 per ruling 5; every case identical at 1 and 4 threads);
-  - `scripts/check`: OK (fmt, clippy, all tests);
-  - one-year T21 gate A, build 70c1721 vs the P5 build (aaba8c8 Rust): **identical, 2440 files**
-    (`scripts/regress_compare.py`);
-  - viewer: `godot4 --headless --path godot --quit-after 600 -- --case=testworld_t21 --run`,
-    452 steps (6.28 days, 45–47 steps/s with 14 threads busy), exit 0, no errors.
-- **Step 3a (T42 gate A, `tools/energy_diag.py`, `out/p6a/energy_gate_a_t42.txt`):** net TOA,
-  maps +4.63 and diagnostics (`cum_toa_net`, days 370–2192) +4.45; CERES EBAF Ed4.1 +1.02;
-  the parts sum to (diagnostics − CERES) within **+0.18 W m⁻²** (limit 0.5). Global split
-  (W m⁻²): insolation −0.08, clear-sky SW reflection +2.96, SW CRE −7.25, clear-sky OLR +6.76,
-  LW CRE +1.22, total +3.61. Tropics 20°S–20°N: SW CRE −23.6 and clear-sky OLR +10.5 W m⁻² of
-  band area (contribution −4.33); every band poleward of 40° contributes positive (+1.0 to +3.1).
-  Ocean +3.30 and land +0.30 contributions; the land/ocean split carries the diurnal aliasing of the
-  6-hourly samples, kept in the insolation term by the albedo form (land −3.4 W m⁻² of land).
-  Ocean surface net: from the T21 gate A run (map `surface_heat`), reference von Schuckmann et al.
-  (2023, ESSD 15, 1675): EEI 0.76 ± 0.2 W m⁻² (2006–2020), about 89 % into the ocean, so about
-  +0.95 W m⁻² of ocean area (abstract read; the main text's per-ocean-area value not verified).
-- P6a code: `surface/ocean_transport.rs` (Codron 2012 Ekman 1.5-layer and diffusion), offline
-  conservation test residual < 1e-9 W m⁻² with coasts; cases `cases/bench/codron2012/`.
-- Running at 03:26 (16 threads): slab50 c1 (day 6436), T21 gate A 1 + 5 years (day 610), Earth
-  slab s1 (day 512), Codron Ekman (day 281); then Codron diffusion and inert. No Courant abort.
+The per-output "max Courant" in the run logs is another number: |u|/cos φ · Δt/Δx at the
+equator, the maximum of `column_row` (`primitive/tendencies.rs:213`). It grows as 1/cos φ on
+the polar Gaussian rows (cos φ ≈ 0.024 at T42), so about 16 m s⁻¹ on the last row reads 2.0.
+In slab50 c2 it went to 2.007 (day 10957), while the spectral number stayed at 0.585. It is
+not the stability measure and not the abort's.
 
+### Step 1g, verification (all PASS)
 
+- `scripts/regress --against 70f2e51 --threads "1 4" --jobs 1`: PASS; testworld_t21 against
+  its gate-settings base (ruling 5); every case identical at 1 and 4 threads.
+- `scripts/check`: OK.
+- One-year T21 gate A, build 70c1721 (P6a code, ocean off) against the P5 build: identical,
+  2440 files.
+- Viewer: 452 steps headless, exit 0, no errors.
+
+### Step 2, T21 cost and the gate A figures
+
+- T21 gate A, 60 days on an idle machine, 8 threads: 11.749 ms/step, 1.18 model days/s,
+  **5.15 min per model year** (T42 gate: 34.5 under load, 27.8 idle).
+- Figures from the T42 gate A run (`out/p5/H/gates/gate_a`), in `docs/figures/P6a/`:
+  - `gate_a_t42_maps.png`:
+    - Precipitation against GPCP: the ITCZ and the storm tracks are in place. There is too
+      much rain over the Bay of Bengal and the Maritime Continent (> 12 mm/day) and along
+      45–55° in both storm tracks. The zonal-mean peak is 6.7 against 5.9 mm/day; the
+      southern storm-track maximum is 4.5 against 3.1.
+    - Land 2 m T against NCEP: close everywhere. The northern high latitudes are a few K
+      warm (zonal 70–90°N about +5 K).
+    - Köppen: A, B, C, D and E in the right places. The Sahara/Arabia B belt is narrower,
+      the B in Australia and the western US is smaller, and the Tibetan E is missing.
+    - u at 200 hPa: the jets sit within 5° of NCEP. In JJA the southern jet peaks at 47
+      against 40 m s⁻¹.
+  - `gate_a_t42_zonal.png`:
+    - Two jets of 40–44 m s⁻¹ at 45° near σ 0.15, and weak easterlies at the equator near the
+      top.
+    - The tropopause is cold (184–190 K) at the equator near σ 0.1, and the temperature
+      structure is smooth.
+    - The eddy T variance peaks over Antarctica near the surface (>200 K²; the ice-sheet
+      boundary layer) and in the NH at 35–40° aloft.
+    - Hadley cells of about +6 and −10 × 10¹⁰ kg s⁻¹ (annual mean, the southern stronger)
+      reach to 30°; Ferrel cells to 60°.
+  - `gate_a_t42_stations_tas.png` and `gate_a_t42_stations_precip.png`: ten-city stations,
+    years 2–6 (`tools/station_stats.py --from-day 365.25`, new option; the t = 0 record holds
+    0 for tas before the first physics step).
+    - Seasonal cycles: Yakutsk 231–300 K (sd 17 K), Prague 257–308 K, the tropical stations
+      within ±1–3 K. Delhi has the most intense rain (216 mm/day as a 6-h rate), Cairo and
+      the Sahara are almost dry (0.23 and 0.43 mm/day).
+    - The 10-colour cycle repeats: Delhi shares the tropical Pacific's colour, Reykjavík the
+      Sahara's. The precipitation histogram is not readable beyond its first bins; the
+      numbers are in `out/p6a/fig/gate_a_t42_stations_*.txt`.
+
+### Step 3a, energy balance against CERES EBAF Ed4.1 (`tools/energy_diag.py`)
+
+| Run | Net TOA maps | Net TOA diag. | CERES | Closure (limit 0.5) | Insolation | Clear-sky SW refl. | SW CRE | Clear-sky OLR | LW CRE |
+|---|---|---|---|---|---|---|---|---|---|
+| T42 gate A | +4.63 | **+4.45** | +1.02 | +0.18 | −0.08 | +2.96 | −7.25 | +6.76 | +1.22 |
+| T21 gate A (AMIP, years 2–6) | +6.48 | **+6.27** | +1.06 | +0.21 | −0.06 | +3.38 | −10.09 | +7.29 | +4.91 |
+
+- **Model too high:** the clear-sky OLR is too low (+6.8 to +7.3 W m⁻², +8.5 to +10.9 W m⁻²
+  of band area at 40°S–20°N). Clear-sky SW reflection is too low at the poles (+14 to +16
+  W m⁻² of band area poleward of 65°).
+- **The other way:** tropical SW CRE is too strong (−23.6 / −23.8 W m⁻² of band area, the
+  recorded tropical CRE limit).
+- **T21 is 1.8 W m⁻² above T42:** mostly LW CRE (+3.7) and SW CRE (−2.8). The bias depends on
+  the resolution.
+- **Ocean surface net, T21 gate A:** **+10.43 W m⁻² of ocean area** against about +0.95
+  (von Schuckmann et al. 2023, ESSD 15, 1675: EEI 0.76 ± 0.2 W m⁻² in 2006–2020, about 89 % into the
+  ocean): a difference of +9.5 W m⁻². Global surface net
+  +6.97 W m⁻². Under AMIP the ocean takes up what the TOA gains, and on a slab that warms the
+  ocean (step 3b).
+
+### Step 3b, Earth slab T21, gate A, 50 m, 400 ppm (`cases/bench/p6/earth_slab/`)
+
+| Segment | Years | T_s (10-yr mean) | Ice | Trend (10 yr) | Equilibrium |
+|---|---|---|---|---|---|
+| s1 | 1–10 | 290.89 | 0.052 | +0.813 K/yr | no |
+| s2 | 11–20 | 294.55 | 0.021 | +0.105 | no |
+| s3 | 21–30 | 294.91 | 0.017 | +0.045 | no (5-yr 0.021) |
+| s4 | 31–40 | **294.88** | **0.018** | **−0.004** | **yes** |
+
+- **Result:** equilibrated within the 60-year cap. **T_s 294.88 K, 2.9 K above the 284–292 K
+  range: fails.** Ice-cover fraction 0.018, with the zonal ice edge at 80.3°N / 69.2°S. Net
+  TOA within the ±0.3 rule.
+- **Beside it:** the T21 AMIP net TOA is +6.27 W m⁻² at T_s 289.50 K. The effective feedback
+  is 6.27 / 5.39 K = **1.16 W m⁻² K⁻¹**.
+- **Not a runaway:** T_s levelled off and net TOA went from +10.2 to 0.
+
+### Step 3c, knobs and one bounded correction (proposal only, nothing run)
+
+- **What a fix needs:** at the effective feedback of 1.16 W m⁻² K⁻¹, getting T_s into
+  284–292 K needs about −3.4 W m⁻² at T21 (to 292 K), and −5 W m⁻² for |net TOA| ≤ 1.5
+  against CERES +1.06.
+- **Knobs and their place in the split:**
+  - **Clear-sky OLR, +7.3, the largest positive term:** the semigray radiation is fitted
+    to RRTMG and may not be refitted on a climate target (tuning.md), so the lever is the
+    humidity. SBM `rh_ref` 0.7 (owner range 0.5–0.8) sets the free-tropospheric humidity
+    after convection (Frierson 2007 §4b).
+  - **Polar clear-sky SW:** prescribed sea-ice albedos are CAM6 values; bare sea ice
+    0.73 / 0.33 is a knob without a range in tuning.md.
+  - **Clouds:** water_ratio, rh_crit and conv_* are frozen at P5. Making clouds brighter to
+    offset a clear-sky error is a compensating error, and it would worsen the recorded
+    tropical CRE.
+- **Proposal: one knob, one step.**
+  - Set `[convection] rh_ref` from 0.7 to 0.6, inside the owner's range.
+  - Test: T21 and T42 AMIP 1 + 5 years. Accept only if |net TOA − CERES| ≤ 1.5 at both
+    resolutions and P5 rows stay 18 / 19 at T42; then rerun the 3b slab.
+  - The size of the effect is unknown: no run, no paper number for this model.
+  - It is chosen on Earth targets only (CERES, P5 rows). The slab T_s is a check, not the
+    target.
+  - Cost: about 2 h at T21 and 3 h at T42 on 8 threads.
+
+### Step 4, P6a: Codron (2012) aquaplanet, T21, gate A, 50 m slab + sea ice, 25 years
+
+- **Code:** `surface/ocean_transport.rs`, finite volumes on the Gaussian grid:
+  - Ekman mass transport, eq. (3), ε 1e-5 s⁻¹;
+  - 1.5-layer return temperature, eq. (4): α 2/3, T₀ 271.35 K, upstream;
+  - diffusion D 25 000 m² s⁻¹;
+  - no flux through coasts.
+- **Single-column conservation test:** offline, residual < 1e-9 W m⁻². Ocean off by default,
+  bitwise neutral (step 1g).
+- **Climatology and figure:** years 16–25 (`out/p6a/codron/all.oht.txt`), figure
+  `docs/figures/P6a/codron_oht_sst.png`.
+
+| Row (SPEC.md §9.6) | Model, Ekman run | Codron (2012) Fig. 4, 1.5-layer | Result |
+|---|---|---|---|
+| OHT peak N (±30 %) | +2.02 PW | +3.1 PW | **FAIL** (−35 %) |
+| OHT peak S (±30 %) | −2.01 PW | −3.0 PW | **FAIL** (−33 %) |
+| Peak latitude N / S (±6°) | 16.6°N / 16.6°S | 18°N / 19°S | PASS |
+| Equatorial SST minimum | 2.23 K (30.25 °C at the equator, 32.5 °C at ±14°) | ≈ 1 K | PASS |
+| Ocean heat conservation (1e-3 W m⁻²) | max 8.4e-15 | — | PASS |
+
+- **Parts:** Ekman +1.87 / −1.87 PW at ±16.6° (paper +2.8 / −2.6). Diffusive +0.88 / −0.87 PW
+  at ±38.8° (paper +1.35 / −1.3). Diffusion-only run: +0.89 / −0.86 PW at ±33.2° (paper 1.15
+  at 30°).
+- **Climate against the paper (Fig. 3):**
+
+  | Run | Equator | Maxima | Global T_s | Ice |
+  |---|---|---|---|---|
+  | Inert | 35.6 °C | 36.2–36.3 °C at ±8° | 300.5 K | none; poles 12 °C |
+  | Diffusion | 35.6 °C | 35.8–36.0 °C at ±8° | — | none |
+  | Ekman | 30.3 °C | — | — | none |
+
+  - Paper: inert 27 °C at the equator, an ice edge near 55°, and diffusion warming the
+    climate by 5–10 K.
+  - Diffusion changes the tropics by < 0.1 K here, because there is no ice to melt. The inert
+    run already has a 0.6 K equatorial minimum (the row is met in the inert run too), and
+    Ekman deepens it to 2.2 K.
+- **Not equilibrated:** none of the three runs passed the equilibrium test within the 25 years
+  (trends +0.037 / +0.043 / +0.021 K/yr). The paper's set-up reached steady state in about
+  20 years.
+- **Diagnosis: the shortfall is in the trade-wind stress, not the scheme.**
+  - At 19°: mean Ekman current 0.024 m s⁻¹, M = ρH·v ≈ 1230 kg m⁻¹ s⁻¹, so τ_x ≈ −f M ≈ −0.058 N m⁻².
+  - c_w M L (1 − α)(T_s − T₀) = 4000 × 4.7e10 × (33.8 K / 3) ≈ 2.1 PW, which is the measured
+    Ekman peak.
+  - The tropical T_s − T₀ (≈ 34 K) is as large as in the paper.
+  - The paper's 2.8 PW would need M about 50 % larger: τ_x about −0.085 N m⁻² at 17°.
+  - Our trades are weaker. The Hadley cell is weak (u200 15 m s⁻¹ at 25°), with no ice and
+    a weak pole-to-equator SST gradient.
+- **Stop condition:** a P6a row fails with the scheme implemented as in the paper. No tuning,
+  nothing else run (open question 19).
+- **Ruling 4, slab50 continued 30 years (T42, 15 min):** **not equilibrated at the cap.**
+
+  | Segment | Trend (10 yr) | Net TOA − residual | Last annual T_s |
+  |---|---|---|---|
+  | c1 | −0.071 K/yr | −0.49 W m⁻² | 273.93 K |
+  | c2 | −0.019 K/yr (passes) | −0.35 W m⁻² (fails) | 274.01 K |
+  | c3 | −0.026 K/yr (fails) | −0.32 W m⁻² (fails by 0.02) | 273.79 K |
+
+  - **The rows at the end of c3:** G 1.44 at 7.0°S, 42.2°E (19.7 mm/day). EF: 2801 ocean
+    cells, none ice-free. Perennial ice in 2638 cells, tos max 271.368 K (none above
+    T_f + 0.1). **PASS**, the same as at year 15 (G 1.44).
+  - **Outcome:** no flip, so the stop condition of ruling 4 does not apply. The row stays as
+    recorded, and question 17 gets the result.
+
+### Commits on `p6a-ocean`
+
+b66ccf5 (Codron 2012 notes), 70c1721 (ocean transport code, ocean off), a589e84 (cases and
+`tools/codron_oht.py`), 2978bd3, 01f2ba1 (`surface_heat` map in t21_gate_a), fd95570
+(`tools/energy_diag.py`), dfc06c7 (interim record), this entry with `tools/station_stats.py
+--from-day` (default unchanged) and the figures.
+
+### Not fetched or not read
+
+- von Schuckmann et al. (2023): the main text was not read, only the abstract. The +0.95 W m⁻²
+  of ocean area is my arithmetic: 0.76 × 0.89 / 0.71.
+- Codron (2012): the journal version was not seen; the accepted manuscript was read in full.
+  The paper does not state the aquaplanet insolation, CO₂, sea-ice albedos or averaging
+  period, and does not say whether its runs used the variable α.
+- Frierson (2007) §4b was not reread for the size of the `rh_ref` effect.
+- Klein & Hartmann (1993) and the CAM3 note: still not read (as recorded in P4).
+- CERES EBAF: used from the local derived files of `tools/fetch_reference.py`, not refetched.
 
 ## Open questions for the owner
 
@@ -334,6 +501,49 @@ Latest ruling each; history in [open-questions.md](progress/open-questions.md), 
       both far below 2.0), so (b) is unlikely to change the row.
     - **Owner (2026-12-05, ruling 4):** option (b), cap 30 more years; the row stays accepted
       as recorded until then. Runs on the next branch.
+    - **Result (2026-12-06, ruling 4):** 30 more years (c1–c3), **not equilibrated at the cap**.
+      - c3: trend −0.026 K/yr, net TOA − residual −0.32 W m⁻² (limits 0.02 and 0.3); T_s about
+        273.8 K, still falling slowly.
+      - Rows at the end of c3: G 1.44, the EF and perennial-ice parts pass, as at year 15.
+      - No flip, so the row stays as recorded. Open only for the owner to close.
+
+19. **P6a: the Codron (2012) heat-transport peak fails (−35 % / −33 %; limit ±30 %)**
+    (2026-12-06; entry 2026-12-05/06, step 4).
+    - **Evidence:**
+      - Ekman run, 1.5-layer as in the paper: +2.02 / −2.01 PW at ±16.6°, against +3.1 at 18°N
+        and −3.0 PW at 19°S.
+      - Rows passing: peak latitudes, the equatorial minimum (2.2 K) and conservation (8e-15).
+      - The aquaplanet is ice-free and 9 K warmer than the paper's at the equator (inert run
+        35.6 °C against 27 °C; poles 12 °C).
+      - Trade stress about −0.058 N m⁻² at 19°; the paper's transport needs about −0.085.
+      - No run equilibrated in 25 years (trends 0.02–0.04 K/yr).
+    - **Not done:** no tuning (stop condition), no further runs.
+    - **Options:**
+      - (a) Record the failure as caused by the atmosphere (weak trades in a warm, ice-free
+        aquaplanet). Keep P6a open until the Earth energy-balance correction (question 20),
+        then rerun the three cases.
+      - (b) Rerun now with the paper's unstated settings varied: no diurnal cycle, or
+        perpetual equinox. This is not tuning, but the paper gives no values.
+      - (c) Continue the three runs to equilibrium first: about 15 more years, 4 h at 2 threads
+        each, or 1.3 h at 8.
+    - **Recommendation:** (c) with (a). The rows should be judged at equilibrium, and the warm
+      bias is the same one that question 20 addresses.
+
+20. **Step 3b: the Earth slab equilibrates at 294.88 K, 2.9 K above 284–292 K**
+    (2026-12-06; entry 2026-12-05/06, steps 3a–3c).
+    - **Evidence:**
+      - Equilibrium in s4 (years 31–40), ice-cover fraction 0.018.
+      - T21 AMIP net TOA +6.27 (T42 +4.45; CERES +1.06). Effective feedback 1.16 W m⁻² K⁻¹.
+      - Ocean surface net under AMIP +10.4 W m⁻² against about +0.95 published.
+    - **Proposal (3c):** `rh_ref` 0.7 → 0.6 (inside the owner's range 0.5–0.8). Test with T21
+      and T42 AMIP 1 + 5 years; accept only if |net TOA − CERES| ≤ 1.5 at both and the P5
+      rows stay 18 / 19; then rerun the slab.
+    - **Not done:** nothing tuned or run (proposal only, as ruled).
+
+21. **Resolution dependence of the energy balance** (2026-12-06; entry, step 3a): T21 gate A
+    nets +1.8 W m⁻² more than T42 (LW CRE +3.7, SW CRE −2.8). P5 froze the knobs on T42; the
+    slab and the aquaplanet benchmarks run at T21. **Question:** should a correction (question
+    20) be accepted on T42, on T21, or on both?
 
 Closed: 1 License — MIT. 3 f32 HS asymmetry — accepted as recorded (2026-11-18). 5 Courant
 trigger — replaced (2026-11-18). 6 APE westerlies — known limitation (2026-11-23). 7 P2 bistability — both branches hold at 1361 W m⁻² from a proper cold start (2026-11-24); sweep (record) once the knobs are frozen. 8 P2 G, sea ice
