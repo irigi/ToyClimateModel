@@ -188,9 +188,16 @@ func _allowed_scales() -> Array:
 	for s in 4:
 		if expert_raw or d.scales.has(SCALES[s]):
 			var n := _scale_count(s)
+			if n == 0:
+				continue
+			# Expert: only the scales the chosen variable has (probe the latest "Now")
+			if expert_raw and archive != null and not archive.is_available(
+					"raw:" + raw_var, s, n - 1 if s == 3 else 0, false):
+				continue
 			# flow maps: only where the run has the fields (probe the latest "Now" sample)
-			if n > 0 and (expert_raw or map_available(s, n - 1 if s == 3 else 0)):
-				out.append(s)
+			if not expert_raw and not map_available(s, n - 1 if s == 3 else 0):
+				continue
+			out.append(s)
 	return out
 
 
@@ -258,6 +265,9 @@ func refresh() -> void:
 		index = 0
 	index = clampi(index, 0, maxi(_scale_count(scale) - 1, 0))
 	var d: Dictionary = defs[map_id]
+	# the anomaly applies only where its checkbox is shown (see _sync_controls)
+	if anomaly and not _anomaly_allowed():
+		anomaly = false
 	var style: String = "raw" if expert_raw else d["style"]
 	var unit := ""
 	var classes := {}
@@ -764,7 +774,9 @@ func _sync_controls() -> void:
 	ui.period.text = period_label()
 	ui.alt.visible = d.has("alt_product") and archive != null and not expert_raw
 	ui.alt.text = d.get("alt_label", "")
-	ui.anomaly.visible = scale == 3 and archive != null and d.has("anomaly") and not expert_raw
+	ui.anomaly.visible = _anomaly_allowed()
+	ui.alt.set_pressed_no_signal(alt)
+	ui.anomaly.set_pressed_no_signal(anomaly)
 	ui.maps.visible = not expert_raw
 	ui.level.visible = not expert_raw and d["style"] == "winds"
 	ui.level.select(WIND_ORDER.find(wind_level))
@@ -825,9 +837,14 @@ func toggle_expert() -> void:
 func select_map(id: String) -> void:
 	if defs.has(id):
 		map_id = id
+		# a live model puts only the fields of the current map in its snapshots
 		if model != null and archive == null:
 			model.set_fields(live_fields())
 		refresh()
+
+
+func _anomaly_allowed() -> bool:
+	return scale == 3 and archive != null and defs[map_id].has("anomaly") and not expert_raw
 
 
 func _status(s: String) -> void:

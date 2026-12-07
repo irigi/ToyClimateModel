@@ -101,6 +101,10 @@ fn to_real(v: &[f32]) -> Vec<crate::Real> {
     v.iter().map(|&x| x as crate::Real).collect()
 }
 
+fn anomaly_sel(sel: TimeSel) -> bool {
+    matches!(sel, TimeSel::Snapshot { anomaly: true, .. })
+}
+
 fn range(d: &[f32]) -> (f32, f32) {
     d.iter()
         .filter(|x| x.is_finite())
@@ -150,8 +154,9 @@ impl Explorer {
                 _ => a.has_monthly("huss") && a.has_monthly("tas"),
             },
             Product::Clouds => a.has("clt", sel),
-            Product::SnowCover => a.has("snw", sel),
-            Product::SeaIce => a.has("sic", sel),
+            // covers, not anomalies: an anomaly of snow mass is not a cover fraction
+            Product::SnowCover => !anomaly_sel(sel) && a.has("snw", sel),
+            Product::SeaIce => !anomaly_sel(sel) && a.has("sic", sel),
             Product::Koppen | Product::PlainClass => {
                 !snap && a.has_monthly("tas") && a.has_monthly("precip")
             }
