@@ -14,6 +14,32 @@ use godot::prelude::*;
 use std::sync::Arc;
 use toyclim_core::config::Config;
 use toyclim_core::runtime::{Command, ModelRunner, Snapshot};
+use toyclim_core::system::orbit::Orbit;
+
+mod archive;
+
+/// A FORMAT_RF image from row-major f32 data (row 0 = north, column 0 = 0°E).
+pub(crate) fn rf_image(width: usize, height: usize, data: &[f32]) -> Option<Gd<Image>> {
+    let bytes: Vec<u8> = data.iter().flat_map(|x| x.to_le_bytes()).collect();
+    Image::create_from_data(
+        width as i32,
+        height as i32,
+        false,
+        Format::RF,
+        &PackedByteArray::from(bytes.as_slice()),
+    )
+}
+
+/// A FORMAT_RGBA8 image from row-major RGBA bytes.
+pub(crate) fn rgba_image(width: usize, height: usize, px: &[u8]) -> Option<Gd<Image>> {
+    Image::create_from_data(
+        width as i32,
+        height as i32,
+        false,
+        Format::RGBA8,
+        &PackedByteArray::from(px),
+    )
+}
 
 struct ToyclimExtension;
 
@@ -31,6 +57,10 @@ pub struct ClimateModel {
     /// Snapshot pinned by `refresh()`, so one frame reads one consistent state.
     snap: Option<Arc<Snapshot>>,
     last_error: GString,
+    /// Orbit of the loaded case (None: no orbit, e.g. shallow water).
+    orbit: Option<Orbit>,
+    /// Heightmap of the loaded case, resolved to a path.
+    heightmap: Option<std::path::PathBuf>,
 }
 
 #[godot_api]
@@ -48,6 +78,9 @@ impl ClimateModel {
     fn load_config(&mut self, path: GString, image_width: i64, image_height: i64) -> bool {
         self.runner = None;
         self.snap = None;
+        // a failed load must not leave the previous case's world behind
+        self.heightmap = None;
+        self.orbit = None;
         let path = std::path::PathBuf::from(path.to_string());
         let result = Config::from_file(&path)
             .map_err(|e| e.to_string())
@@ -57,11 +90,23 @@ impl ClimateModel {
                 let json = serde_json::to_value(&cfg).map_err(|e| e.to_string())?;
                 let size = (image_width > 0 && image_height > 0)
                     .then_some((image_width as usize, image_height as usize));
-                Ok(ModelRunner::start(model, json, size))
+                let heightmap = cfg
+                    .surface
+                    .as_ref()
+                    .and_then(|s| s.heightmap.as_ref())
+                    .map(std::path::PathBuf::from);
+                let orbit = cfg
+                    .planet
+                    .resolve()
+                    .ok()
+                    .and_then(|p| cfg.orbit.as_ref().map(|o| o.resolve(p.rotation_rate)));
+                Ok((ModelRunner::start(model, json, size), heightmap, orbit))
             });
         match result {
-            Ok(r) => {
+            Ok((r, heightmap, orbit)) => {
                 self.runner = Some(r);
+                self.heightmap = heightmap;
+                self.orbit = orbit;
                 self.last_error = GString::new();
                 true
             }
@@ -188,13 +233,52 @@ impl ClimateModel {
     fn get_field_image(&self, name: GString, level: i64) -> Option<Gd<Image>> {
         let f = self.field(&name)?;
         let lev = (level.max(0) as usize).min(f.nlev.saturating_sub(1));
-        let bytes: Vec<u8> = f.level(lev).iter().flat_map(|x| x.to_le_bytes()).collect();
-        Image::create_from_data(
-            f.width as i32,
-            f.height as i32,
-            false,
-            Format::RF,
-            &PackedByteArray::from(bytes.as_slice()),
+        rf_image(f.width, f.height, f.level(lev))
+    }
+
+    /// Mean elevation \[m\] of the case's heightmap on a `width` × `height` grid
+    /// (FORMAT_RF); null without a heightmap.
+    #[func]
+    fn get_relief_image(&self, width: i64, height: i64) -> Option<Gd<Image>> {
+        let r = self.relief(width, height)?;
+        rf_image(r.width, r.height, &r.elev)
+    }
+
+    /// Land fraction of the case's heightmap on a `width` × `height` grid (FORMAT_RF).
+    #[func]
+    fn get_land_image(&self, width: i64, height: i64) -> Option<Gd<Image>> {
+        let r = self.relief(width, height)?;
+        rf_image(r.width, r.height, &r.land)
+    }
+
+    /// Surface colour without climate classes (FORMAT_RGBA8): neutral land by elevation,
+    /// ocean by depth; for the live planet view of a running case.
+    #[func]
+    fn get_bare_surface_image(&self, width: i64, height: i64) -> Option<Gd<Image>> {
+        let r = self.relief(width, height).unwrap_or_else(|| {
+            toyclim_core::atlas::Relief::aquaplanet(width.max(2) as usize, height.max(2) as usize)
+        });
+        let px = toyclim_core::atlas::surface::colour(&toyclim_core::atlas::surface::Inputs {
+            relief: &r,
+            plain: None,
+            month_t: None,
+            month_p: None,
+            snow: None,
+            sea_ice: None,
+        });
+        rgba_image(r.width, r.height, &px)
+    }
+
+    /// Sun now: (declination, substellar longitude) in degrees; zero without an orbit.
+    #[func]
+    fn get_sun(&self) -> Vector2 {
+        let (Some(o), Some(s)) = (&self.orbit, &self.snap) else {
+            return Vector2::ZERO;
+        };
+        let p = o.sun(s.time);
+        Vector2::new(
+            p.declination.to_degrees() as real,
+            p.substellar_lon.to_degrees() as real,
         )
     }
     /// Same data as a flat PackedFloat32Array (for custom processing in GDScript).
@@ -239,6 +323,12 @@ fn resolve_relative_inputs(cfg: &mut Config, config_path: &std::path::Path) {
 }
 
 impl ClimateModel {
+    fn relief(&self, width: i64, height: i64) -> Option<toyclim_core::atlas::Relief> {
+        let p = self.heightmap.as_ref()?;
+        toyclim_core::atlas::Relief::from_file(p, width.max(2) as usize, height.max(2) as usize)
+            .ok()
+    }
+
     fn field(&self, name: &GString) -> Option<&toyclim_core::runtime::SnapshotField> {
         let n = name.to_string();
         self.snap.as_ref()?.fields.iter().find(|f| f.name == n)

@@ -1,0 +1,669 @@
+extends Node
+## Explorer mode of the viewer (SPEC.md P9, V0): named maps with plain legends, one
+## timeline (year, season, month, now), atlas cartography, a point view with a climate
+## chart. Data come from a saved run (`ClimateArchive`) or, for "now" only, from the live
+## model (`ClimateModel`). All products are computed in Rust; this script uploads images,
+## sets shader parameters and builds the UI. Map definitions: explorer/maps.json.
+
+const ClimateChart := preload("res://explorer/climate_chart.gd")
+
+const SCALES := ["year", "season", "month", "now"]
+const SCALE_NAMES := ["Year", "Season", "Month", "Now"]
+## Display grid of the products (0.5°).
+const DISPLAY_W := 720
+const DISPLAY_H := 360
+## Live snapshots: map → [model field, level (-1 = lowest), scale, offset, unit].
+const LIVE_FIELDS := {
+	"rainfall": ["precip", 0, 86400.0, 0.0, "mm/day"],
+	"temperature": ["tas", 0, 1.0, -273.15, "°C"],
+	"humidity": ["rh", -1, 100.0, 0.0, "%"],
+	"clouds": ["clt", 0, 100.0, 0.0, "%"],
+}
+
+var host: Node  # main.gd
+var archive: RefCounted  # ClimateArchive, or null in live mode
+var model: Node  # ClimateModel in live mode
+var info := {}
+var defs := {}
+var order := []
+
+var map_id := "planet"
+var scale := 0
+var index := 0
+var anomaly := false
+var alt := false
+var expert_raw := false  # archive Expert mode: a raw variable instead of a map
+var raw_var := ""
+var raw_level := 0
+var playing := false
+var play_accum := 0.0
+var projection := 0  # 0 globe, 1 map, 2 equal-area map
+
+var globe_mat: ShaderMaterial
+var map_mat: ShaderMaterial
+var tex := {}
+var cmap_seq: Texture2D
+var cmap_div: Texture2D
+var ui := {}
+var panel: PanelContainer
+var bar: PanelContainer
+var last_status := ""
+var legend_key := ""
+
+
+func setup(host_: Node, layer: CanvasLayer, seq: Texture2D, div: Texture2D) -> void:
+	host = host_
+	cmap_seq = seq
+	cmap_div = div
+	var f := FileAccess.open("res://explorer/maps.json", FileAccess.READ)
+	var parsed = JSON.parse_string(f.get_as_text())
+	defs = parsed["maps"]
+	order = parsed["order"]
+	globe_mat = ShaderMaterial.new()
+	globe_mat.shader = load("res://shaders/atlas_globe.gdshader")
+	map_mat = ShaderMaterial.new()
+	map_mat.shader = load("res://shaders/atlas_map.gdshader")
+	_build_ui(layer)
+
+
+# ---------------------------------------------------------------- sources
+
+func open_archive(path: String) -> bool:
+	archive = ClassDB.instantiate("ClimateArchive")
+	if not archive.open(path, DISPLAY_W, DISPLAY_H):
+		ui.status.text = archive.get_last_error()
+		push_error("cannot open run %s: %s" % [path, archive.get_last_error()])
+		archive = null
+		return false
+	model = null
+	info = archive.get_info()
+	_set_tex("relief", archive.get_relief())
+	_set_tex("land", archive.get_land())
+	_set_common(info.get("has_heightmap", false), float(info.get("radius", 6.371e6)))
+	ui.source.text = "%s (T%d, %s)" % [path.get_file(), info.truncation, info.get("planet", "")]
+	_fill_raw_vars()
+	if _scale_count(0) > 0:
+		scale = 0
+	else:
+		scale = 3
+	refresh()
+	return true
+
+
+func use_live(m: Node) -> void:
+	archive = null
+	model = m
+	info = {}
+	var r = m.get_relief_image(DISPLAY_W, DISPLAY_H)
+	var has_relief: bool = r != null
+	if has_relief:
+		_set_tex("relief", r)
+		_set_tex("land", m.get_land_image(DISPLAY_W, DISPLAY_H))
+	_set_tex("surface", m.get_bare_surface_image(DISPLAY_W, DISPLAY_H))
+	_set_common(has_relief, 6.371e6)
+	ui.source.text = "live model"
+	scale = 3
+	index = 0
+	refresh()
+
+
+## Fields the live model must put in its snapshots for the current map.
+func live_fields() -> PackedStringArray:
+	var out := PackedStringArray(["clt"])
+	if LIVE_FIELDS.has(map_id):
+		out.append(LIVE_FIELDS[map_id][0])
+	return out
+
+
+func _set_common(has_relief: bool, radius: float) -> void:
+	for m in [globe_mat, map_mat]:
+		m.set_shader_parameter("has_relief", has_relief)
+		m.set_shader_parameter("planet_radius", radius)
+		# coarse heightmaps need a stronger relief to read; 0.5° display: ×30
+		m.set_shader_parameter("relief_exaggeration", 30.0)
+
+
+func _set_tex(name: String, img: Image) -> void:
+	if img == null:
+		return
+	var t: ImageTexture = tex.get(name)
+	if t == null or t.get_width() != img.get_width() or t.get_height() != img.get_height():
+		t = ImageTexture.create_from_image(img)
+		tex[name] = t
+	else:
+		t.update(img)
+	var uniforms := {"field": ["field", "field_nearest"], "relief": ["relief"], "land": ["land"],
+			"surface": ["surface"], "clouds": ["clouds"]}
+	for m in [globe_mat, map_mat]:
+		for u in uniforms.get(name, []):
+			m.set_shader_parameter(u, t)
+
+
+# ---------------------------------------------------------------- time
+
+func _scale_count(s: int) -> int:
+	if archive == null:
+		return 1 if s == 3 else 0
+	match s:
+		0:
+			return 1 if info.monthly_vars.size() > 0 or info.mean_vars.size() > 0 else 0
+		1:
+			return 4 if info.monthly_vars.size() > 0 else 0
+		2:
+			return info.months.size() if info.monthly_vars.size() > 0 else 0
+		_:
+			return info.snapshot_days.size()
+
+
+func _allowed_scales() -> Array:
+	var d: Dictionary = defs[map_id]
+	var out := []
+	for s in 4:
+		if expert_raw or d.scales.has(SCALES[s]):
+			var n := _scale_count(s)
+			if n == 0:
+				continue
+			# Expert: only the scales the chosen variable has (probe the latest "Now")
+			if expert_raw and archive != null and not archive.is_available(
+					"raw:" + raw_var, s, n - 1 if s == 3 else 0, false):
+				continue
+			out.append(s)
+	return out
+
+
+func period_label() -> String:
+	match scale:
+		0:
+			return "annual mean"
+		1:
+			return "%s mean" % info.seasons[index] if archive else ""
+		2:
+			return "%s mean" % info.months[index] if archive else ""
+		_:
+			if archive == null:
+				return "now, day %.2f" % model.get_time_days()
+			return "day %.1f%s" % [info.snapshot_days[index], " (anomaly)" if anomaly else ""]
+
+
+func set_scale(s: int) -> void:
+	scale = s
+	index = 0
+	anomaly = anomaly and s == 3
+	refresh()
+
+
+func step_index(d: int) -> void:
+	var n := _scale_count(scale)
+	if n > 0:
+		index = posmod(index + d, n)
+		refresh()
+
+
+func process(dt: float) -> void:
+	if not playing:
+		return
+	play_accum += dt
+	var period := 0.12 if scale == 3 else 0.8
+	if play_accum >= period:
+		play_accum = 0.0
+		step_index(1)
+
+
+# ---------------------------------------------------------------- drawing
+
+## Re-draw the current map; called on any change and, in live mode, on new snapshots.
+func refresh() -> void:
+	var allowed := _allowed_scales()
+	if allowed.is_empty():
+		_status("no data for %s" % defs[map_id].title)
+		return
+	if not allowed.has(scale):
+		scale = allowed[0]
+		index = 0
+	index = clampi(index, 0, maxi(_scale_count(scale) - 1, 0))
+	var d: Dictionary = defs[map_id]
+	# the anomaly applies only where its checkbox is shown (see _sync_controls)
+	if anomaly and not _anomaly_allowed():
+		anomaly = false
+	var style: String = "raw" if expert_raw else d["style"]
+	var unit := ""
+	var classes := {}
+	var mat_style := 1
+	_set_param("bold_line_on", false)
+	_set_param("land_only", false)
+	_set_param("value_scale", 1.0)
+	_set_param("value_offset", 0.0)
+	_set_param("sun_mode", 0)
+	_set_param("has_clouds", false)
+	match style:
+		"planet":
+			mat_style = 4
+			_draw_planet()
+		"relief":
+			mat_style = 3
+			unit = "m"
+			classes = d.classes["m"]
+		"categorical":
+			mat_style = 2
+			if not _upload_product(d["product"]):
+				return
+			_set_param("land_only", d.get("land_only", false))
+			classes = {"colours": d["class_colours"]}
+		"raw":
+			mat_style = 0
+			var r := _upload_product("raw:" + raw_var, raw_level)
+			if r.is_empty():
+				return
+			unit = r.get("unit", "")
+			var lo: float = r["min"]
+			var hi: float = r["max"]
+			var signed := lo < 0.0 and hi > 0.0
+			if signed:
+				var m := maxf(-lo, hi)
+				lo = -m
+				hi = m
+			_set_param("vmin", lo)
+			_set_param("vmax", hi)
+			_set_param("colormap", cmap_div if signed else cmap_seq)
+			ui.legend_title.text = "%s%s: %s … %s" % [raw_var, " [%s]" % unit if unit != "" else "",
+					host._num(lo), host._num(hi)]
+		_:
+			var prod: String = d.get("alt_product", d["product"]) if alt else d["product"]
+			if archive != null:
+				var r := _upload_product(prod)
+				if r.is_empty():
+					return
+				unit = r["unit"]
+			else:
+				var lf: Array = LIVE_FIELDS.get(map_id, [])
+				if lf.is_empty() or not _upload_live(lf):
+					_status("%s is not available from the live model" % d.title)
+					return
+				unit = lf[4]
+			classes = d["anomaly"] if anomaly and d.has("anomaly") else d["classes"].get(unit, {})
+			if d.has("bold_line") and not anomaly:
+				_set_param("bold_line_on", true)
+				_set_param("bold_value", float(d["bold_line"]))
+	_set_param("style", mat_style)
+	if mat_style in [1, 2, 3]:
+		_apply_classes(classes)
+	var key := "%s|%s|%s|%s|%s" % [map_id, style, unit, anomaly, alt]
+	if key != legend_key or style == "raw":
+		legend_key = key
+		_build_legend(style, classes, unit)
+	var cap: String = d.get("caption_anomaly", "") if anomaly and d.has("caption_anomaly") else d.get("caption", "")
+	cap = cap.replace("{scale}", period_label()).replace("{unit}", unit)
+	ui.caption.text = "" if expert_raw else cap
+	_sync_controls()
+	_status("")
+
+
+func _set_param(name: String, v) -> void:
+	globe_mat.set_shader_parameter(name, v)
+	map_mat.set_shader_parameter(name, v)
+
+
+func _upload_product(prod: String, level: int = 0) -> Dictionary:
+	var r: Dictionary = archive.get_product(prod, scale, index, anomaly, level) if archive else {}
+	if r.is_empty() or not r.has("image"):
+		var err: String = archive.get_last_error() if archive else "no saved run"
+		_status(err)
+		return {}
+	_set_tex("field", r["image"])
+	return r
+
+
+func _upload_live(lf: Array) -> bool:
+	var name: String = lf[0]
+	var n: int = model.get_level_count(name)
+	if n == 0:
+		return false
+	var level: int = n - 1 if lf[1] < 0 else lf[1]
+	var img: Image = model.get_field_image(name, level)
+	if img == null:
+		return false
+	_set_tex("field", img)
+	_set_param("value_scale", lf[2])
+	_set_param("value_offset", lf[3])
+	return true
+
+
+func _draw_planet() -> void:
+	if archive != null:
+		var img: Image = archive.get_surface(scale, index)
+		if img != null:
+			_set_tex("surface", img)
+		var c: Dictionary = archive.get_product("clouds", scale, index, false, 0)
+		if c.has("image"):
+			_set_tex("clouds", c["image"])
+			_set_param("has_clouds", true)
+			_set_param("cloud_scale", 1.0)
+		var sun: Vector2 = archive.get_sun(scale, index)
+		_set_param("sun_mode", [0, 2, 2, 1][scale])
+		_set_param("sun_declination", sun.x)
+		_set_param("sun_lon", sun.y)
+	else:
+		if model.get_level_count("clt") > 0:
+			_set_tex("clouds", model.get_field_image("clt", 0))
+			_set_param("has_clouds", true)
+			_set_param("cloud_scale", 100.0)
+		var sun: Vector2 = model.get_sun()
+		_set_param("sun_mode", 1 if sun != Vector2.ZERO else 0)
+		_set_param("sun_declination", sun.x)
+		_set_param("sun_lon", sun.y)
+
+
+func _ramp(colours: Array, n: int) -> PackedColorArray:
+	var g := Gradient.new()
+	var offs := PackedFloat32Array()
+	var cols := PackedColorArray()
+	for i in colours.size():
+		offs.append(float(i) / maxi(colours.size() - 1, 1))
+		cols.append(Color(colours[i]))
+	g.offsets = offs
+	g.colors = cols
+	var out := PackedColorArray()
+	for i in n:
+		out.append(g.sample(float(i) / maxi(n - 1, 1)))
+	return out
+
+
+## Colours of the classes: explicit "colours", or a "ramp" sampled to n_edges + 1.
+func _class_colours(c: Dictionary) -> PackedColorArray:
+	var edges: Array = c.get("edges", [])
+	if c.has("colours"):
+		var out := PackedColorArray()
+		for h in c["colours"]:
+			out.append(Color(h))
+		return out
+	return _ramp(c.get("ramp", ["#000000", "#ffffff"]), edges.size() + 1)
+
+
+func _apply_classes(c: Dictionary) -> void:
+	var edges := PackedFloat32Array()
+	for e in c.get("edges", []):
+		edges.append(float(e))
+	var cols := _class_colours(c)
+	edges.resize(32)
+	var cols_full := cols.duplicate()
+	cols_full.resize(33)
+	_set_param("n_edges", c.get("edges", []).size())
+	_set_param("edges", edges)
+	_set_param("colors", cols_full)
+
+
+# ---------------------------------------------------------------- legend
+
+func _build_legend(style: String, c: Dictionary, unit: String) -> void:
+	for ch in ui.legend.get_children():
+		ch.queue_free()
+	if style == "raw":
+		return
+	ui.legend_title.text = ""
+	if style == "planet":
+		ui.legend_title.text = "What you see"
+		_legend_text("Model output: snow, sea ice, cloud cover, the sun.")
+		_legend_text("Diagnosed: vegetation colours from the climate classes.")
+		_legend_text("Drawn detail: the fine cloud texture.")
+		return
+	var cols := _class_colours(c)
+	if style == "categorical":
+		var names: PackedStringArray = archive.get_class_names("plain") if archive else PackedStringArray()
+		ui.legend_title.text = "Climate classes"
+		for i in names.size():
+			_legend_row(cols[i], names[i])
+		return
+	var edges: Array = c.get("edges", [])
+	ui.legend_title.text = "%s%s" % [unit, " (anomaly)" if anomaly else ""]
+	var n := edges.size()
+	for k in range(n, -1, -1):
+		var label: String
+		if k == n:
+			label = "≥ %s" % _fmt(edges[n - 1])
+		elif k == 0:
+			label = "< %s" % _fmt(edges[0])
+		else:
+			label = "%s – %s" % [_fmt(edges[k - 1]), _fmt(edges[k])]
+		_legend_row(cols[k], label)
+
+
+func _fmt(x: float) -> String:
+	return str(int(x)) if absf(x - round(x)) < 1e-6 else str(x)
+
+
+func _legend_row(c: Color, text: String) -> void:
+	var row := HBoxContainer.new()
+	var sw := ColorRect.new()
+	sw.color = c
+	sw.custom_minimum_size = Vector2(22, 13)
+	row.add_child(sw)
+	var l := Label.new()
+	l.text = text
+	l.add_theme_font_size_override("font_size", 12)
+	row.add_child(l)
+	ui.legend.add_child(row)
+
+
+func _legend_text(text: String) -> void:
+	var l := Label.new()
+	l.text = text
+	l.autowrap_mode = TextServer.AUTOWRAP_WORD
+	l.add_theme_font_size_override("font_size", 12)
+	ui.legend.add_child(l)
+
+
+# ---------------------------------------------------------------- point view
+
+func pick(lat: float, lon: float) -> void:
+	var where := "%.1f°%s %.1f°%s" % [absf(lat), "N" if lat >= 0 else "S",
+			absf(wrapf(lon, -180, 180)), "E" if wrapf(lon, -180, 180) >= 0 else "W"]
+	if archive == null:
+		ui.chart.set_data(PackedFloat64Array(), PackedFloat64Array(), PackedStringArray(), "")
+		ui.point.text = "%s: climate charts need a saved run (--run-dir)." % where
+		return
+	var d: Dictionary = archive.get_point(lat, lon)
+	if d.is_empty():
+		ui.point.text = "%s: %s" % [where, archive.get_last_error()]
+		return
+	var t: PackedFloat64Array = d["t"]
+	var p: PackedFloat64Array = d["p"]
+	var mat := 0.0
+	var map := 0.0
+	for i in t.size():
+		mat += t[i] / t.size()
+		map += p[i]
+	var header := "%s  ·  %s (%s)\nmean %.1f °C, %d mm/yr, model height %d m" % [
+			where, d["plain"], d["koppen"], mat, roundi(map), roundi(d["orography"])]
+	ui.chart.set_data(t, p, info.months, header)
+	ui.point.text = ""
+
+
+# ---------------------------------------------------------------- UI
+
+func _build_ui(layer: CanvasLayer) -> void:
+	panel = PanelContainer.new()
+	panel.position = Vector2(8, 8)
+	layer.add_child(panel)
+	var box := VBoxContainer.new()
+	box.custom_minimum_size = Vector2(300, 0)
+	panel.add_child(box)
+	var title := Label.new()
+	title.text = "Explorer   (Tab: expert)"
+	title.add_theme_font_size_override("font_size", 16)
+	box.add_child(title)
+	ui.source = Label.new()
+	ui.source.modulate = Color(1, 1, 1, 0.7)
+	box.add_child(ui.source)
+
+	ui.maps = ItemList.new()
+	ui.maps.auto_height = true
+	for id in order:
+		ui.maps.add_item(defs[id].title)
+	ui.maps.item_selected.connect(func(i): alt = false; select_map(order[i]))
+	box.add_child(ui.maps)
+
+	ui.raw_box = VBoxContainer.new()
+	ui.raw = OptionButton.new()
+	ui.raw.item_selected.connect(func(i): raw_var = ui.raw.get_item_text(i); refresh())
+	ui.raw_box.add_child(ui.raw)
+	ui.raw_level = SpinBox.new()
+	ui.raw_level.min_value = 0
+	ui.raw_level.max_value = 60
+	ui.raw_level.prefix = "level "
+	ui.raw_level.value_changed.connect(func(v): raw_level = int(v); refresh())
+	ui.raw_box.add_child(ui.raw_level)
+	ui.raw_box.visible = false
+	box.add_child(ui.raw_box)
+
+	ui.alt = CheckBox.new()
+	ui.alt.toggled.connect(func(on): alt = on; refresh())
+	box.add_child(ui.alt)
+	ui.anomaly = CheckBox.new()
+	ui.anomaly.text = "anomaly against the month's climate"
+	ui.anomaly.toggled.connect(func(on): anomaly = on; refresh())
+	box.add_child(ui.anomaly)
+	ui.proj = OptionButton.new()
+	for n in ["Globe", "Map", "Equal-area map"]:
+		ui.proj.add_item(n)
+	ui.proj.item_selected.connect(func(i): set_projection(i))
+	box.add_child(ui.proj)
+
+	ui.legend_title = Label.new()
+	box.add_child(ui.legend_title)
+	ui.legend = VBoxContainer.new()
+	ui.legend.add_theme_constant_override("separation", 1)
+	box.add_child(ui.legend)
+	ui.caption = Label.new()
+	ui.caption.autowrap_mode = TextServer.AUTOWRAP_WORD
+	ui.caption.custom_minimum_size = Vector2(300, 0)
+	ui.caption.add_theme_font_size_override("font_size", 12)
+	ui.caption.modulate = Color(1, 1, 1, 0.8)
+	box.add_child(ui.caption)
+
+	ui.chart = ClimateChart.new()
+	ui.chart.custom_minimum_size = Vector2(300, 190)
+	box.add_child(ui.chart)
+	ui.point = Label.new()
+	ui.point.autowrap_mode = TextServer.AUTOWRAP_WORD
+	ui.point.custom_minimum_size = Vector2(300, 0)
+	box.add_child(ui.point)
+	ui.status = Label.new()
+	ui.status.add_theme_color_override("font_color", Color(1, 0.5, 0.4))
+	ui.status.autowrap_mode = TextServer.AUTOWRAP_WORD
+	ui.status.custom_minimum_size = Vector2(300, 0)
+	box.add_child(ui.status)
+
+	# timeline
+	bar = PanelContainer.new()
+	bar.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE)
+	bar.offset_top = -44
+	bar.offset_left = 320
+	bar.offset_right = -8
+	bar.offset_bottom = -8
+	layer.add_child(bar)
+	var row := HBoxContainer.new()
+	bar.add_child(row)
+	ui.scale_buttons = []
+	var group := ButtonGroup.new()
+	for s in 4:
+		var b := Button.new()
+		b.text = SCALE_NAMES[s]
+		b.toggle_mode = true
+		b.button_group = group
+		b.pressed.connect(func(): set_scale(s))
+		row.add_child(b)
+		ui.scale_buttons.append(b)
+	ui.play = Button.new()
+	ui.play.text = "▶"
+	ui.play.custom_minimum_size = Vector2(36, 0)
+	ui.play.pressed.connect(func(): playing = not playing; ui.play.text = "❚❚" if playing else "▶")
+	row.add_child(ui.play)
+	ui.slider = HSlider.new()
+	ui.slider.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	ui.slider.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	ui.slider.value_changed.connect(func(v): if int(v) != index: index = int(v); refresh())
+	row.add_child(ui.slider)
+	ui.period = Label.new()
+	ui.period.custom_minimum_size = Vector2(190, 0)
+	row.add_child(ui.period)
+
+
+func _fill_raw_vars() -> void:
+	ui.raw.clear()
+	var names := {}
+	for v in info.monthly_vars:
+		names[v] = true
+	for v in info.snapshot_vars:
+		names[v] = true
+	var keys := names.keys()
+	keys.sort()
+	for k in keys:
+		ui.raw.add_item(k)
+	raw_var = keys[0] if keys.size() > 0 else ""
+	for i in ui.raw.item_count:
+		if ui.raw.get_item_text(i) == "tas":
+			ui.raw.select(i)
+			raw_var = "tas"
+
+
+func _sync_controls() -> void:
+	var d: Dictionary = defs[map_id]
+	var allowed := _allowed_scales()
+	for s in 4:
+		ui.scale_buttons[s].disabled = not allowed.has(s)
+		ui.scale_buttons[s].set_pressed_no_signal(s == scale)
+	var n := _scale_count(scale)
+	ui.slider.max_value = maxi(n - 1, 0)
+	ui.slider.editable = n > 1
+	ui.slider.set_value_no_signal(index)
+	ui.period.text = period_label()
+	ui.alt.visible = d.has("alt_product") and archive != null and not expert_raw
+	ui.alt.text = d.get("alt_label", "")
+	ui.anomaly.visible = _anomaly_allowed()
+	ui.alt.set_pressed_no_signal(alt)
+	ui.anomaly.set_pressed_no_signal(anomaly)
+	ui.maps.visible = not expert_raw
+	ui.raw_box.visible = expert_raw
+	for i in order.size():
+		if order[i] == map_id:
+			ui.maps.select(i)
+	for i in ui.raw.item_count:
+		if ui.raw.get_item_text(i) == raw_var:
+			ui.raw.select(i)
+	ui.raw_level.set_value_no_signal(raw_level)
+
+
+func set_projection(p: int) -> void:
+	projection = p
+	ui.proj.select(p)
+	map_mat.set_shader_parameter("projection", 1 if p == 2 else 0)
+	host.show_projection(p)
+
+
+func set_visible(on: bool) -> void:
+	panel.visible = on
+	bar.visible = on
+
+
+## Archive mode: Tab switches between the maps and the raw variables (Expert).
+func toggle_expert() -> void:
+	expert_raw = not expert_raw
+	refresh()
+
+
+func select_map(id: String) -> void:
+	if defs.has(id):
+		map_id = id
+		# a live model puts only the fields of the current map in its snapshots
+		if model != null and archive == null:
+			model.set_fields(live_fields())
+		refresh()
+
+
+func _anomaly_allowed() -> bool:
+	return scale == 3 and archive != null and defs[map_id].has("anomaly") and not expert_raw
+
+
+func _status(s: String) -> void:
+	last_status = s
+	ui.status.text = s

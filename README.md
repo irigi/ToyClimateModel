@@ -155,6 +155,22 @@ the library to `godot/bin/` and opens the viewer. For a stock Godot download use
 ```
 
 Viewer options after `--`: `--case=<name anywhere under cases/, or a path>`, `--field=`, `--level=`,
-`--run`, `--sps=<steps per second>`, `--map`, `--screenshot=<png> --after=<seconds>`.
-Keys: space run/pause, M map/globe; drag rotates, wheel zooms. Headless check:
+`--run`, `--sps=<steps per second>`, `--map`, `--expert`, `--screenshot=<png> --after=<seconds>`.
+Keys: space run/pause, M map/globe, Tab Explorer/Expert; drag rotates, wheel zooms; click a
+place for its climate chart. Headless check:
 `godot4 --headless --path godot --quit-after 600` (after `./run --build-only`).
+
+**Explorer** (SPEC.md P9): named maps (live planet, rainfall, temperature, humidity,
+climate classes, relief, cloud cover) with atlas legends, a timeline (year, season, month,
+now) and a Walter–Lieth climate chart for a clicked place. It opens by itself for live
+cases with near-surface temperature, and plays back saved runs:
+
+```bash
+./run -- --run-dir=out/p5/H/gates/gate_a --map-id=climate --projection=equal-area
+```
+
+Explorer options: `--run-dir=`, `--map-id=`, `--scale=year|season|month|now`, `--index=`,
+`--anomaly`, `--alt` (temperature reduced to sea level), `--projection=globe|map|equal-area`,
+`--pick=<lat>,<lon>`, `--raw=<variable>` (Expert view of a saved run). Headless check of a
+saved run (every map at every scale): `godot4 --headless --path godot -- --run-dir=<run>`.
+Screenshots of a run: `scripts/explorer_screenshots <run> <dir>`.

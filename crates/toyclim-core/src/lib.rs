@@ -9,6 +9,7 @@
 // would obscure the correspondence with the equations.
 #![allow(clippy::needless_range_loop)]
 
+pub mod atlas;
 pub mod atmosphere;
 pub mod build;
 pub mod climatology;

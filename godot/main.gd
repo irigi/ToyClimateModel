@@ -3,13 +3,22 @@ extends Node3D
 ## shows one field on a globe or a flat map. The scene is built in code; the model logic
 ## lives in Rust, this script only moves images to textures and handles the UI.
 ##
+## Two modes (Tab switches): Explorer (named maps, timeline, point view; SPEC.md P9,
+## explorer/explorer.gd) and Expert (every field and level, the M3 viewer).
+##
 ## Command line (after `--`):
 ##   --case=<name in cases/ (any subfolder) or path to .toml>   default: williamson6
+##   --run-dir=<saved run directory>: play back a saved run in the Explorer (no live model)
 ##   --field=<name>  --level=<n>  --run  --sps=<model steps per second, 0 = max>
-##   --map (start in the flat map view)
+##   --map (start in the flat map view)   --expert (start in Expert mode)
+##   Explorer: --map-id=<planet|rainfall|temperature|humidity|climate|relief|clouds>
+##     --scale=<year|season|month|now> --index=<n> --anomaly --alt
+##     --projection=<globe|map|equal-area> --pick=<lat>,<lon> --raw=<var>
 ##   --screenshot=<png path> [--after=<seconds, default 3>]: save the window and quit
 ## In headless mode (`--headless`) the model runs at once and progress is printed every
-## second, which is the M3 check: godot4 --headless --path godot --quit-after 600
+## second, which is the M3 check: godot4 --headless --path godot --quit-after 600.
+## With --run-dir in headless mode every Explorer map is drawn at every time scale and
+## the result printed (the saved-run playback check); the exit code is 1 on a failure.
 
 const DEFAULT_CASE := "williamson6"
 ## First match is shown after loading a case.
@@ -39,7 +48,13 @@ var camera: Camera3D
 var globe: MeshInstance3D
 var map_rect: TextureRect
 var ui := {}
+var ui_layer: CanvasLayer
+var expert_panel: PanelContainer
 var dragging := false
+var press_pos := Vector2.ZERO
+var explorer: Node
+var explorer_on := false
+var placeholder_2x1: ImageTexture
 
 var start_step := -1
 var last_print_ms := 0
@@ -58,15 +73,177 @@ func _ready() -> void:
 	print("toyclim viewer: ", model.version(), ", Godot ", Engine.get_version_info().string)
 	_build_scene()
 	_build_ui()
-	_load_case(args.get("case", DEFAULT_CASE))
-	if args.has("sps"):
-		model.set_steps_per_second(float(args["sps"]))
-	if headless or args.has("run"):
-		model.run()
-	if args.has("map"):
-		_toggle_view()
+	explorer = load("res://explorer/explorer.gd").new()
+	add_child(explorer)
+	explorer.setup(self, ui_layer, cmap_seq, cmap_div)
+	if args.has("run-dir"):
+		var dir := _run_dir_path(args["run-dir"])
+		if not explorer.open_archive(dir):
+			if headless:
+				get_tree().quit(1)
+			return
+		_set_explorer(true)
+		_apply_explorer_args()
+		if headless:
+			_playback_check()
+			return
+	else:
+		_load_case(args.get("case", DEFAULT_CASE))
+		if args.has("sps"):
+			model.set_steps_per_second(float(args["sps"]))
+		if headless or args.has("run"):
+			model.run()
+		if args.has("map"):
+			_toggle_view()
+		if known_fields.has("tas") and not args.has("expert"):
+			explorer.use_live(model)
+			model.set_fields(explorer.live_fields())
+			_set_explorer(true)
+			_apply_explorer_args()
 	if args.has("screenshot"):
 		_screenshot(args["screenshot"], float(args.get("after", 3.0)))
+
+
+func _run_dir_path(d: String) -> String:
+	if d.is_absolute_path():
+		return d
+	return repo_root.path_join(d)
+
+
+func _apply_explorer_args() -> void:
+	if args.has("raw"):
+		explorer.raw_var = args["raw"]
+		explorer.expert_raw = true
+	if args.has("map-id"):
+		explorer.map_id = args["map-id"]
+	explorer.alt = args.has("alt")
+	if args.has("scale"):
+		explorer.scale = maxi(explorer.SCALES.find(args["scale"]), 0)
+	explorer.index = int(args.get("index", 0))
+	explorer.anomaly = args.has("anomaly")
+	var proj := ["globe", "map", "equal-area"].find(args.get("projection", "globe"))
+	explorer.set_projection(maxi(proj, 0))
+	if explorer.archive == null and model != null and explorer_on:
+		model.set_fields(explorer.live_fields())
+	explorer.refresh()
+	if args.has("pick"):
+		var ll: PackedStringArray = args["pick"].split(",")
+		explorer.pick(float(ll[0]), float(ll[1]))
+
+
+## Headless check of a saved run: every map at every allowed scale (first and last index).
+func _playback_check() -> void:
+	var failures := 0
+	var drawn := 0
+	for id in explorer.order:
+		explorer.map_id = id
+		explorer.expert_raw = false
+		for s in explorer._allowed_scales():
+			var n: int = explorer._scale_count(s)
+			for i in ([0, n - 1] if n > 1 else [0]):
+				explorer.scale = s
+				explorer.index = i
+				explorer.refresh()
+				var ok: bool = explorer.last_status == ""
+				drawn += 1
+				if not ok:
+					failures += 1
+				print("toyclim explorer: %-12s %-6s %3d  %s" % [id, explorer.SCALES[s], i,
+						"ok" if ok else "FAILED: " + explorer.last_status])
+	explorer.pick(48.0, 10.0)
+	print("toyclim explorer: point 48N 10E: ", explorer.ui.chart.header.replace("\n", " | "))
+	failures += _ui_check()
+	print("toyclim explorer: %d maps drawn, %d failed" % [drawn, failures])
+	get_tree().quit(0 if failures == 0 else 1)
+
+
+## Headless checks of the explorer's controls (review of PR #13): returns the failures.
+func _ui_check() -> int:
+	var bad := 0
+	var check := func(name: String, ok: bool) -> int:
+		print("toyclim explorer: ui %-40s %s" % [name, "ok" if ok else "FAILED"])
+		return 0 if ok else 1
+	var n_now: int = explorer._scale_count(3)
+	if n_now > 0:
+		# the anomaly is dropped (and unchecked) on a map without one
+		explorer.select_map("temperature")
+		explorer.scale = 3
+		explorer.anomaly = true
+		explorer.refresh()
+		bad += check.call("anomaly on temperature/now", explorer.anomaly and explorer.ui.anomaly.button_pressed)
+		explorer.select_map("humidity")
+		bad += check.call("anomaly cleared on humidity", not explorer.anomaly and not explorer.ui.anomaly.button_pressed)
+		bad += check.call("humidity/now drawn", explorer.last_status == "")
+	# the sea-level checkbox follows the state
+	explorer.select_map("temperature")
+	explorer.alt = true
+	explorer.refresh()
+	explorer.ui.maps.item_selected.emit(explorer.order.find("rainfall"))
+	explorer.select_map("temperature")
+	bad += check.call("alt unchecked after a map change", not explorer.alt and not explorer.ui.alt.button_pressed)
+	# Expert: a snapshot-only variable falls back to Now
+	var snap_only := ""
+	for v in explorer.info.snapshot_vars:
+		if not explorer.info.monthly_vars.has(v) and not explorer.info.mean_vars.has(v):
+			snap_only = v
+			break
+	if snap_only != "" and n_now > 0:
+		explorer.expert_raw = true
+		explorer.raw_var = snap_only
+		explorer.scale = 0
+		explorer.refresh()
+		bad += check.call("expert %s falls back to now" % snap_only, explorer.scale == 3 and explorer.last_status == "")
+		explorer.expert_raw = false
+	# keys reach the viewer while a button has the focus
+	explorer.select_map("rainfall")
+	explorer.scale = 2
+	explorer.refresh()
+	explorer.ui.scale_buttons[2].grab_focus()
+	var key := InputEventKey.new()
+	key.keycode = KEY_SPACE
+	key.pressed = true
+	var was: bool = explorer.playing
+	get_viewport().push_input(key)
+	bad += check.call("space plays with a button focused", explorer.playing != was)
+	get_viewport().push_input(key)
+	explorer.ui.slider.grab_focus()
+	var i0: int = explorer.index
+	key.keycode = KEY_RIGHT
+	get_viewport().push_input(key)
+	bad += check.call("right steps once with the slider focused", explorer.index == posmod(i0 + 1, explorer._scale_count(2)))
+	key.keycode = KEY_TAB
+	get_viewport().push_input(key)
+	bad += check.call("tab switches to expert", explorer.expert_raw)
+	get_viewport().push_input(key)
+	return bad
+
+
+func _set_explorer(on: bool) -> void:
+	explorer_on = on
+	explorer.set_visible(on)
+	expert_panel.visible = not on
+	# leave room for the explorer's side panel and timeline
+	map_rect.offset_left = 320.0 if on else 0.0
+	map_rect.offset_bottom = -52.0 if on else 0.0
+	camera.h_offset = -0.45 if on else 0.0
+	if on:
+		globe.material_override = explorer.globe_mat
+		map_rect.material = explorer.map_mat
+		map_rect.texture = placeholder_2x1
+		explorer.set_projection(explorer.projection)
+	else:
+		globe.material_override = globe_mat
+		map_rect.material = map_mat
+		map_rect.texture = field_tex
+		if field != "":
+			_select_field(field)
+
+
+## Called by the explorer: 0 globe, 1 and 2 flat maps.
+func show_projection(p: int) -> void:
+	map_rect.visible = p != 0
+	globe.visible = p == 0
+	ui.view.text = "Globe" if map_rect.visible else "Map"
 
 
 func _screenshot(path: String, after: float) -> void:
@@ -217,6 +394,9 @@ func _build_scene() -> void:
 func _build_ui() -> void:
 	var layer := CanvasLayer.new()
 	add_child(layer)
+	ui_layer = layer
+	var ph := Image.create(2, 1, false, Image.FORMAT_RGBA8)
+	placeholder_2x1 = ImageTexture.create_from_image(ph)
 
 	map_rect = TextureRect.new()
 	map_rect.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -230,6 +410,7 @@ func _build_ui() -> void:
 	var panel := PanelContainer.new()
 	panel.position = Vector2(8, 8)
 	layer.add_child(panel)
+	expert_panel = panel
 	var box := VBoxContainer.new()
 	box.custom_minimum_size = Vector2(260, 0)
 	panel.add_child(box)
@@ -292,7 +473,7 @@ func _build_ui() -> void:
 	ui.error.autowrap_mode = TextServer.AUTOWRAP_WORD
 	box.add_child(ui.error)
 	var hint := Label.new()
-	hint.text = "drag: rotate  wheel: zoom\nspace: run/pause  M: map/globe"
+	hint.text = "drag: rotate  wheel: zoom\nspace: run/pause  M: map/globe\nTab: explorer"
 	hint.modulate = Color(1, 1, 1, 0.6)
 	box.add_child(hint)
 
@@ -337,6 +518,8 @@ func _select_field(f: String) -> void:
 	for i in ui.field.item_count:
 		if ui.field.get_item_text(i) == f:
 			ui.field.select(i)
+	if explorer_on:
+		return
 	model.set_fields(PackedStringArray([f]))
 	var cmap := cmap_div if SIGNED_FIELDS.has(f) else cmap_seq
 	globe_mat.set_shader_parameter("colormap", cmap)
@@ -359,7 +542,8 @@ func _show_field() -> void:
 		field_tex = ImageTexture.create_from_image(img)
 		globe_mat.set_shader_parameter("field", field_tex)
 		map_mat.set_shader_parameter("field", field_tex)
-		map_rect.texture = field_tex
+		if not explorer_on:
+			map_rect.texture = field_tex
 	else:
 		field_tex.update(img)
 	if ui.auto.button_pressed:
@@ -401,11 +585,16 @@ func _toggle_view() -> void:
 
 # ---------------------------------------------------------------- frame loop
 
-func _process(_dt: float) -> void:
+func _process(dt: float) -> void:
+	if explorer != null:
+		explorer.process(dt)
 	if model == null or not model.refresh():
 		return
 	_sync_field_list()
-	_show_field()
+	if explorer_on and explorer.archive == null:
+		explorer.refresh()
+	elif not explorer_on:
+		_show_field()
 	var step: int = model.get_step()
 	if start_step < 0:
 		start_step = step
@@ -436,7 +625,7 @@ func _num(x: float) -> String:
 
 
 func _exit_tree() -> void:
-	if model != null and headless:
+	if model != null and headless and not args.has("run-dir"):
 		model.refresh()
 		var n: int = model.get_step() - maxi(start_step, 0)
 		print("toyclim: finished at step %d, day %.4f (advanced %d steps)%s" % [
@@ -444,12 +633,53 @@ func _exit_tree() -> void:
 				"" if n > 0 else "  -- MODEL DID NOT ADVANCE"])
 
 
-func _unhandled_input(event: InputEvent) -> void:
-	if event is InputEventKey and event.pressed and not event.echo:
-		if event.keycode == KEY_SPACE:
+## Viewer keys are handled before the GUI, so that a focused button, slider or list does not
+## swallow them (Space would re-press the button, Tab move the focus, arrows move the
+## slider); a focused text field keeps its keys.
+func _input(event: InputEvent) -> void:
+	if not (event is InputEventKey and event.pressed and not event.echo):
+		return
+	if not event.keycode in [KEY_SPACE, KEY_M, KEY_TAB, KEY_LEFT, KEY_RIGHT]:
+		return
+	if get_viewport().gui_get_focus_owner() is LineEdit:
+		return
+	_handle_key(event)
+	get_viewport().set_input_as_handled()
+
+
+func _handle_key(event: InputEventKey) -> void:
+	if event.keycode == KEY_SPACE:
+		if explorer_on and explorer.archive != null:
+			explorer.ui.play.pressed.emit()
+		else:
 			_toggle_run()
-		elif event.keycode == KEY_M:
+	elif event.keycode == KEY_M:
+		if explorer_on:
+			explorer.set_projection(0 if explorer.projection != 0 else 1)
+		else:
 			_toggle_view()
+	elif event.keycode == KEY_TAB:
+		if explorer.archive != null:
+			explorer.toggle_expert()
+		elif known_fields.size() > 0:
+			_set_explorer(not explorer_on)
+			if explorer_on:
+				explorer.use_live(model)
+				model.set_fields(explorer.live_fields())
+	elif explorer_on and event.keycode == KEY_RIGHT:
+		explorer.step_index(1)
+	elif explorer_on and event.keycode == KEY_LEFT:
+		explorer.step_index(-1)
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT:
+		if event.pressed:
+			press_pos = event.position
+		elif explorer_on and event.position.distance_to(press_pos) < 4.0:
+			var ll = _pick_lat_lon(event.position)
+			if ll != null:
+				explorer.pick(ll.x, ll.y)
 	if map_rect == null or map_rect.visible:
 		return
 	if event is InputEventMouseButton:
@@ -463,3 +693,35 @@ func _unhandled_input(event: InputEvent) -> void:
 		var k := 0.005 * (camera.position.z - 1.0) / 2.2
 		pivot.rotation.y -= event.relative.x * k
 		pivot.rotation.x = clampf(pivot.rotation.x - event.relative.y * k, -1.5, 1.5)
+
+
+## (lat, lon) in degrees under a screen position, or null off the planet.
+func _pick_lat_lon(pos: Vector2):
+	if map_rect.visible:
+		var r := map_rect.get_global_rect()
+		var w := minf(r.size.x, 2.0 * r.size.y)
+		var h := w / 2.0
+		var o := r.position + (r.size - Vector2(w, h)) / 2.0
+		var uv := (pos - o) / Vector2(w, h)
+		if uv.x < 0 or uv.x > 1 or uv.y < 0 or uv.y > 1:
+			return null
+		if explorer.projection == 2:
+			var x := (uv.x - 0.5) * 4.0 * sqrt(2.0)
+			var y := (0.5 - uv.y) * 2.0 * sqrt(2.0)
+			if x * x / 8.0 + y * y / 2.0 > 1.0:
+				return null
+			var th := asin(clampf(y / sqrt(2.0), -1, 1))
+			var lat := rad_to_deg(asin(clampf((2 * th + sin(2 * th)) / PI, -1, 1)))
+			return Vector2(lat, 180.0 * x / (2.0 * sqrt(2.0) * maxf(cos(th), 1e-6)))
+		return Vector2(90.0 - uv.y * 180.0, (uv.x - 0.5) * 360.0)
+	var from := camera.project_ray_origin(pos)
+	var dir := camera.project_ray_normal(pos)
+	# ray against the unit sphere at the origin
+	var b := from.dot(dir)
+	var c := from.length_squared() - 1.0
+	var disc := b * b - c
+	if disc < 0:
+		return null
+	var p := from + dir * (-b - sqrt(disc))
+	# SphereMesh: longitude 0 at +Z, growing towards +X; latitude from y
+	return Vector2(rad_to_deg(asin(clampf(p.y, -1, 1))), rad_to_deg(atan2(p.x, p.z)))
