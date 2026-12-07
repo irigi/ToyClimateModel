@@ -4,7 +4,8 @@
 //! output; nothing here feeds back into the model.
 //!
 //! Climatological winds come from the monthly climatology when the run kept the wind
-//! components there, else from the weather stream averaged over the selected months.
+//! components there, else from the weather stream averaged over the selected months (only
+//! where the stream has samples in them).
 //! **Steadiness** is |mean wind vector| / mean wind speed (1 = always from the same
 //! direction, 0 = no prevailing direction), from the weather stream (or, at the surface,
 //! from the climatology of the wind speed `sfcwind`).
@@ -126,6 +127,18 @@ impl Explorer {
             .is_some_and(|w| !w.is_empty() && vars.iter().all(|v| w.has(v)))
     }
 
+    /// Whether the weather stream has all of `vars` and at least one sample in `months`.
+    fn stream_covers(&self, vars: &[&str], months: &[usize]) -> bool {
+        if !self.stream_has(vars) {
+            return false;
+        }
+        let a = &self.archive;
+        let w = a.weather.as_ref().expect("checked");
+        w.times
+            .iter()
+            .any(|t| months.contains(&a.month_of_step((t / a.dt).round() as u64)))
+    }
+
     /// Means over the weather samples of the selected calendar months: per var, the mean
     /// field; plus the mean speed of the first two vars (u, v) when `speed`.
     fn stream_mean(
@@ -186,8 +199,8 @@ impl Explorer {
         if vars.iter().all(|v| self.archive.has(v, sel)) {
             return vars.iter().map(|v| self.archive.field(v, sel, 0)).collect();
         }
-        if !matches!(sel, TimeSel::Snapshot { .. }) && self.stream_has(vars) {
-            let months = self.months_for(sel);
+        let months = self.months_for(sel);
+        if !matches!(sel, TimeSel::Snapshot { .. }) && self.stream_covers(vars, &months) {
             return Ok(self.stream_mean(vars, &months, false)?.0);
         }
         Err(format!("{} not available for this period", vars.join(", ")))
@@ -199,7 +212,7 @@ impl Explorer {
         if v.iter().all(|x| a.has(x, sel)) {
             return true;
         }
-        !matches!(sel, TimeSel::Snapshot { .. }) && self.stream_has(&v)
+        !matches!(sel, TimeSel::Snapshot { .. }) && self.stream_covers(&v, &self.months_for(sel))
     }
 
     /// Wind at `level` for `sel`, coloured by the temperature's departure from its zonal
@@ -208,41 +221,33 @@ impl Explorer {
         let vars = level.vars();
         let nlon = self.archive.grid.nlon;
         let snap = matches!(sel, TimeSel::Snapshot { .. });
-        let (u, v, t, steady): (Vec<f32>, Vec<f32>, Vec<f32>, Option<Vec<f32>>) =
-            if !snap && self.stream_has(&vars) {
-                let months = self.months_for(sel);
-                let (m, sp) = self.stream_mean(&vars, &months, true)?;
-                let sp = sp.expect("asked for speed");
-                let st = (0..sp.len())
-                    .map(|q| {
-                        let mv = (m[0][q] as f64).hypot(m[1][q] as f64);
-                        (mv / (sp[q] as f64).max(1e-6)).clamp(0.0, 1.0) as f32
-                    })
-                    .collect();
-                let mut it = m.into_iter();
-                let (u, v, t) = (it.next().unwrap(), it.next().unwrap(), it.next().unwrap());
-                (u, v, t, Some(st))
+        // the climatology first (fields_for), the stream where the climatology lacks them
+        let f = self.fields_for(&vars, sel)?;
+        let ratio = |u: &[f32], v: &[f32], sp: &[f32]| -> Vec<f32> {
+            (0..sp.len())
+                .map(|q| {
+                    let mv = (u[q] as f64).hypot(v[q] as f64);
+                    (mv / (sp[q] as f64).max(1e-6)).clamp(0.0, 1.0) as f32
+                })
+                .collect()
+        };
+        // steadiness: from the stream where it covers the months, else (surface) sfcwind
+        let steady = if snap {
+            None
+        } else {
+            let months = self.months_for(sel);
+            if self.stream_covers(&vars[..2], &months) {
+                let (m, sp) = self.stream_mean(&vars[..2], &months, true)?;
+                Some(ratio(&m[0], &m[1], &sp.expect("asked for speed")))
+            } else if level == WindLevel::Surface && self.archive.has("sfcwind", sel) {
+                let sp = self.archive.field("sfcwind", sel, 0)?;
+                Some(ratio(&f[0], &f[1], &sp))
             } else {
-                let f = self.fields_for(&vars, sel)?;
-                let st = (!snap && level == WindLevel::Surface && self.archive.has("sfcwind", sel))
-                    .then(|| self.archive.field("sfcwind", sel, 0))
-                    .transpose()?
-                    .map(|sp| {
-                        (0..sp.len())
-                            .map(|q| {
-                                let mv = (f[0][q] as f64).hypot(f[1][q] as f64);
-                                (mv / (sp[q] as f64).max(1e-6)).clamp(0.0, 1.0) as f32
-                            })
-                            .collect()
-                    });
-                let mut it = f.into_iter();
-                (
-                    it.next().unwrap(),
-                    it.next().unwrap(),
-                    it.next().unwrap(),
-                    st,
-                )
-            };
+                None
+            }
+        };
+        let mut it = f.into_iter();
+        let (u, v, t) = (it.next().unwrap(), it.next().unwrap(), it.next().unwrap());
         let ta = zonal_anomaly(&t, nlon, None);
         let w = steady.unwrap_or_else(|| vec![1.0; u.len()]);
         Ok(self.flow_image(&u, &v, &ta, &w))
@@ -271,7 +276,10 @@ impl Explorer {
 
     pub fn ocean_available(&self, sel: TimeSel) -> bool {
         let a = &self.archive;
-        a.has("tauu", sel) && a.has("tauv", sel) && a.has("tos", sel)
+        a.planet.rotation_rate.abs() > 0.0
+            && a.has("tauu", sel)
+            && a.has("tauv", sel)
+            && a.has("tos", sel)
     }
 
     /// Wind-driven surface drift: the Ekman transport (τ × k̂)/(ρ₀ f) spread over an
@@ -279,6 +287,14 @@ impl Explorer {
     /// < 0.5); |f| is held at its 5° value nearer the equator, where Ekman theory fails.
     /// Coloured by the SST departure from the zonal-mean SST of the ocean. Labelled in the
     /// viewer as wind-driven drift only (no gyres or boundary currents before P6b).
+    ///
+    /// Source of the relation: R. H. Stewart, *Introduction to Physical Oceanography*,
+    /// §9.3 "Ekman Mass Transport" (LibreTexts edition, read 2026-12-07):
+    /// f M_Ey = −T_xz(0), f M_Ex = T_yz(0), M_E in kg m⁻¹ s⁻¹, "to the right of the wind in
+    /// the northern hemisphere". The page gives no density, layer depth or equatorial limit:
+    /// ρ₀ = 1025 kg m⁻³ (a standard seawater value), the 50 m layer that turns the transport
+    /// into a drift speed, and the 5° floor on |f| are display choices of this viewer, not
+    /// from the source. No drift on a non-rotating planet (f = 0).
     pub fn ocean_drift(&mut self, sel: TimeSel) -> Result<FlowImage, String> {
         const RHO0: f64 = 1025.0;
         const DEPTH: f64 = 50.0;
@@ -293,6 +309,9 @@ impl Explorer {
         };
         let land = self.land_fraction();
         let f5 = self.archive.planet.coriolis(5f64.to_radians()).abs();
+        if f5.is_nan() || f5 <= 1e-12 {
+            return Err("no Ekman drift on a non-rotating planet".into());
+        }
         let mut u = vec![0.0f32; g.len()];
         let mut v = vec![0.0f32; g.len()];
         let mut w = vec![0.0f32; g.len()];
@@ -689,6 +708,9 @@ mod tests {
         assert!((t[5] - 279.0).abs() < 0.01, "{}", t[5]);
         // climatological wind from the stream (January only has samples)
         assert!(e.wind_available(WindLevel::Surface, TimeSel::Month(0)));
+        // the stream has January only: no June winds (and no error from a "true" answer)
+        assert!(!e.wind_available(WindLevel::Surface, TimeSel::Month(5)));
+        assert!(e.wind(WindLevel::Surface, TimeSel::Month(5)).is_err());
         let f = e.wind(WindLevel::Surface, TimeSel::Month(0)).unwrap();
         let px = |row: usize| &f.data[(row * 32 + 3) * 4..(row * 32 + 3) * 4 + 4];
         assert!(
@@ -753,6 +775,14 @@ mod tests {
         let mut e = Explorer::open(&dir, 32, 16).unwrap();
         // eastward stress: transport to the right of the wind (south in the NH, north in the SH)
         let f = e.ocean_drift(TimeSel::Year).unwrap();
+        {
+            // a non-rotating planet has no Ekman drift (f = 0): unavailable, not inf/NaN
+            let omega = e.archive.planet.rotation_rate;
+            e.archive.planet.rotation_rate = 0.0;
+            assert!(!e.ocean_available(TimeSel::Year));
+            assert!(e.ocean_drift(TimeSel::Year).is_err());
+            e.archive.planet.rotation_rate = omega;
+        }
         let v_at = |row: usize| f.data[(row * 32 + 8) * 4 + 1];
         assert!(v_at(3) < 0.0 && v_at(12) > 0.0, "{} {}", v_at(3), v_at(12));
         assert_eq!(f.data[(3 * 32 + 8) * 4], 0.0);

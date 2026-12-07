@@ -66,7 +66,7 @@ impl WeatherStream {
             .map(|e| e.file_name().to_string_lossy().into_owned())
             .filter(|f| f.ends_with(".npy"))
             .collect();
-        files.sort();
+        sort_chunk_names(&mut files);
         let mut chunks = Vec::new();
         let mut times = Vec::new();
         let mut index = Vec::new();
@@ -174,5 +174,27 @@ impl WeatherStream {
     /// Chunk count (for tests).
     pub fn nchunks(&self) -> usize {
         self.chunks.len()
+    }
+}
+
+/// Chunk files in step order: by the step number in the name, not as text (the names are
+/// zero-padded to 8 digits and widen past step 99 999 999).
+fn sort_chunk_names(files: &mut [String]) {
+    files.sort_by_key(|f| {
+        let stem = f.trim_end_matches(".npy");
+        (stem.parse::<u64>().unwrap_or(u64::MAX), f.clone())
+    });
+}
+
+#[cfg(test)]
+mod chunk_order_tests {
+    #[test]
+    fn chunks_sort_by_step_past_eight_digits() {
+        let mut f: Vec<String> = ["100000000.npy", "99999990.npy", "00000000.npy"]
+            .iter()
+            .map(|s| s.to_string())
+            .collect();
+        super::sort_chunk_names(&mut f);
+        assert_eq!(f, ["00000000.npy", "99999990.npy", "100000000.npy"]);
     }
 }

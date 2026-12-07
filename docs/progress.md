@@ -660,7 +660,35 @@ change to the core is new output (the weather stream) and display-side code in `
 - The secondary statements of the monsoon thresholds were read only as search summaries.
 - FAO-56 chapter 3 was read: the γ constants (cp 1.013 × 10⁻³ MJ kg⁻¹ °C⁻¹, ε 0.622, λ 2.45 MJ
   kg⁻¹) and e°(T) = 0.6108 exp(17.27 T / (T + 237.3)).
-- The Ekman formula and the steadiness ratio are textbook, not checked against a source.
+- The Ekman relation is now checked against Stewart, *Introduction to Physical Oceanography*
+  §9.3 (see the review fixes below). The steadiness ratio is a definition, not taken from a
+  source.
+
+**Review of PR #14 (2026-12-07), fixes:**
+1. A failed draw switches the flow layer off, so no particles, isobars or H/L marks stay
+   over the next map. Every failure path reports through `_status`.
+   - New headless check: on the T21 explorer run it fails without the fix and passes with
+     it. The T42 run has no "Now" winds, so the check is skipped there.
+2. Winds come from the monthly climatology first, and from the stream only where the
+   climatology lacks them. The stream counts as available only if it has samples in the
+   selected months; steadiness comes from the stream only in that case.
+   - Test: with a stream of January only, June winds are unavailable instead of an error.
+   - The T21 Year winds screenshot was compared with `docs/figures/P9/winds_surface_year.png`:
+     the same flow and the same highs and lows (1013, 1015, 993 hPa …). Only the dot colours
+     shift, because the annual means now come from the climatology.
+3. No Ekman drift on a non-rotating planet: the map is unavailable there and the product
+   returns an error, where it used to return inf or NaN (test).
+4. Weather chunks are sorted by the step number in the name, not as text (test across the
+   8-digit boundary).
+5. An unknown `--wind-level` now gives a warning and keeps "surface" (checked with `sfc`).
+6. Ekman relation cited in `ocean_drift`: Stewart §9.3, f M_Ey = −T_x, f M_Ex = T_y. The
+   source gives no ρ₀ = 1025, no 50 m layer and no 5° floor; these are recorded as display
+   choices of the viewer.
+- Found, not fixed: 37 of the 1499 "Now" steps of the T21 explorer run have no winds (the
+  output snapshots without the stream fields, step 0 among them). The Winds map shows
+  "uas, vas, tas not available" there. This gap was there before these fixes.
+- Playback checks: T21 explorer 68 maps drawn and T42 gate A 44 drawn, 0 failed on each; all
+  UI checks pass. `scripts/check` and the M3 live check pass.
 
 ## Open questions for the owner
 

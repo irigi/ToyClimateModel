@@ -122,7 +122,10 @@ func _apply_explorer_args() -> void:
 	explorer.index = int(args.get("index", 0))
 	explorer.anomaly = args.has("anomaly")
 	if args.has("wind-level"):
-		explorer.wind_level = args["wind-level"]
+		if explorer.WIND_LEVELS.has(args["wind-level"]):
+			explorer.wind_level = args["wind-level"]
+		else:
+			push_warning("--wind-level=%s: expected one of %s; keeping %s" % [args["wind-level"], explorer.WIND_LEVELS.keys(), explorer.wind_level])
 	var proj := ["globe", "map", "equal-area"].find(args.get("projection", "globe"))
 	explorer.set_projection(maxi(proj, 0))
 	if explorer.archive == null and model != null and explorer_on:
@@ -230,7 +233,20 @@ func _ui_check() -> int:
 		explorer.refresh()
 		bad += check.call("expert %s falls back to now" % snap_only, explorer.scale == 3 and explorer.last_status == "")
 		explorer.expert_raw = false
-	# keys reach the viewer while a button has the focus
+	# a failed draw after Winds leaves no particles (review of PR #14)
+	explorer.select_map("winds")
+	explorer.scale = 3
+	explorer.index = maxi(explorer._scale_count(3) - 1, 0)
+	explorer.refresh()
+	if explorer.last_status == "" and explorer.flow.particles.emitting:
+		explorer.expert_raw = true
+		explorer.raw_var = "no_such_variable"
+		explorer.refresh()
+		bad += check.call("failed draw after winds stops particles",
+				explorer.last_status != "" and not explorer.flow.particles.emitting)
+		explorer.expert_raw = false
+		explorer.raw_var = explorer.info.snapshot_vars[0] if explorer.info.snapshot_vars.size() > 0 else ""
+
 	explorer.select_map("rainfall")
 	explorer.scale = 2
 	explorer.refresh()

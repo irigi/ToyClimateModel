@@ -850,3 +850,7 @@ func _anomaly_allowed() -> bool:
 func _status(s: String) -> void:
 	last_status = s
 	ui.status.text = s
+	# every failed draw reports here: no particles, isobars or H/L marks of an earlier map
+	# may stay over it
+	if s != "":
+		_flow_off()
