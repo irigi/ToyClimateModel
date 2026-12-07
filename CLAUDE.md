@@ -10,8 +10,9 @@
 - P5 was accepted on 2026-12-05 (`docs/progress.md`, "READ THIS FIRST"); start at P6a (P6b needs
   the owner's go-ahead).
 - Continue at the lowest milestone whose acceptance criteria are not all met (SPEC.md
-  §9.6). P0–P9 are authorised, in order. Do not start P10 or P11 without the owner's
-  go-ahead.
+  §9.6). P0–P7, PV (vegetation), P8, P9 are authorised, in that order. The viewer stages
+  V0/V1 of P9 and the world generator P10 (G1–G3) run in parallel with the physics
+  (owner, 2026-12-07). Do not start P11 without the owner's go-ahead.
 - The physics, surface and tools written under the old labels "M7–M11" are a prototype,
   not accepted work (SPEC.md §9.1). Do not build on them beyond what §9 says.
 - Follow the session protocol in SPEC.md §10:
