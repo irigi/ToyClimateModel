@@ -99,6 +99,9 @@ system:
 - `[planet]` (radius, gravity, `rotation_period` for free rotation, negative = retrograde)
   and `[atmosphere]` (surface pressure, gas composition → R_d and c_p).
 - `[[stations]]` where you want weather statistics.
+- `weather = { every = "6h" }` (optional `fields`, `chunk_days`, `start`): the weather stream
+  for the explorer's "Now" maps, wind particles and meteogram: 2-D fields every 6 h, stored
+  as f16 in `weather/` (about 25 MB per field and year at T42). Output only.
 
 World physics (typed blocks): `[radiation] scheme = "gray"`, `[boundary_layer] scheme =
 "kprofile"` (bulk surface fluxes with Louis stability and Charnock roughness, K-profile

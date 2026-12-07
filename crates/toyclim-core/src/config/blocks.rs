@@ -464,6 +464,26 @@ pub struct ClimatologyConfig {
     pub monthly: bool,
 }
 
+/// The weather stream (SPEC.md P9 V1): `weather = { every = "6h" }`, optionally with
+/// `fields = [...]` (2-D fields; default [`crate::weather::DEFAULT_FIELDS`]) and
+/// `chunk_days` (samples per file, default 30 days) and `start` (first sample time).
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct WeatherConfig {
+    pub every: Duration,
+    #[serde(default)]
+    pub fields: Vec<String>,
+    #[serde(default = "default_chunk_days")]
+    pub chunk_days: f64,
+    /// No samples before this time (e.g. after a spin-up); default 0.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub start: Option<Duration>,
+}
+
+fn default_chunk_days() -> f64 {
+    30.0
+}
+
 /// A point at which time series are recorded.
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]

@@ -6,20 +6,24 @@
 //! - [`archive`]: open a run directory (`meta.json`, `climatology/`, `fields/`).
 //! - [`time`]: the explorer's time scales (year, season, month, snapshot) and seasons as
 //!   quarters of the orbit.
+//! - [`flow`]: winds, Ekman drift, pressure centres, heat transport, meteogram (V1).
 //! - [`koppen`]: Köppen–Geiger classes (port of `tools/koppen.py`, Peel et al. 2007) and
 //!   the 14 plain classes of the explorer legend.
 //! - [`products`]: the explorer's maps on a regular display grid.
 //! - [`regrid`]: smooth, non-overshooting interpolation to the display grid.
 //! - [`relief`]: a heightmap averaged to the display grid (elevation and land fraction).
 //! - [`surface`]: the diagnostic surface colour of the live planet view.
+//! - [`weather`]: the run's 6-hourly weather stream (V1).
 
 pub mod archive;
+pub mod flow;
 pub mod koppen;
 pub mod products;
 pub mod regrid;
 pub mod relief;
 pub mod surface;
 pub mod time;
+pub mod weather;
 
 pub use archive::RunArchive;
 pub use products::{Product, ProductImage};

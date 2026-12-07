@@ -29,6 +29,7 @@ pub mod surface;
 pub mod system;
 pub mod time;
 pub mod util;
+pub mod weather;
 
 pub use spectral::{Complex, Layout, Transform};
 

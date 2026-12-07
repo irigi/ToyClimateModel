@@ -246,8 +246,10 @@ impl Primitive {
             "psl" => one(self.sea_level_pressure()),
             // precipitable water [kg m⁻² = mm]
             "pw" => self.column_water().and_then(one),
-            // Pressure-level fields: <name><hPa>, e.g. t850, u850, v250, phi500.
-            _ if PRESSURE_FIELDS.contains(&name) => {
+            // Pressure-level fields: <name><hPa>, e.g. t850, u850, v250, phi500. The listed
+            // ones are in the default output; any other level of u, v, t, vor, div, phi, q,
+            // rh or omega can be asked for by name (weather stream, stations).
+            _ if PRESSURE_FIELDS.contains(&name) || is_pressure_field(name) => {
                 let split = name.find(|c: char| c.is_ascii_digit())?;
                 let (base, hpa) = name.split_at(split);
                 let hpa: f64 = hpa.parse().ok()?;
@@ -350,4 +352,17 @@ impl Primitive {
         }
         v
     }
+}
+
+/// `<base><hPa>` with a base field that has model levels, e.g. `v250`, `t300`.
+fn is_pressure_field(name: &str) -> bool {
+    let Some(split) = name.find(|c: char| c.is_ascii_digit()) else {
+        return false;
+    };
+    let (base, hpa) = name.split_at(split);
+    matches!(
+        base,
+        "u" | "v" | "t" | "vor" | "div" | "phi" | "q" | "rh" | "omega"
+    ) && hpa.chars().all(|c| c.is_ascii_digit())
+        && hpa.parse::<u32>().is_ok_and(|p| (1..=1100).contains(&p))
 }

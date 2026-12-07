@@ -1,9 +1,10 @@
 //! `ClimateArchive`: a saved run opened for the explorer (SPEC.md P9, V0). A thin wrapper
 //! over [`toyclim_core::atlas`]; all computation happens there.
 
-use crate::{rf_image, rgba_image};
+use crate::{rf_image, rgba_image, rgbaf_image};
 use godot::classes::Image;
 use godot::prelude::*;
+use toyclim_core::atlas::flow::{FlowImage, WindLevel};
 use toyclim_core::atlas::koppen;
 use toyclim_core::atlas::products::Explorer;
 use toyclim_core::atlas::time::{mid_time, season_label};
@@ -201,6 +202,132 @@ impl ClimateArchive {
         }
         d
     }
+
+    /// Whether a flow product can be drawn: "wind:surface|850|250", "ocean", "pressure",
+    /// "heat" (heat transport, climatology only) or "meteogram" (weather stream).
+    #[func]
+    fn has_flow(&self, kind: GString, scale: i64, index: i64) -> bool {
+        let (Some(ex), Some(sel)) = (&self.ex, self.sel(scale, index, false)) else {
+            return false;
+        };
+        let k = kind.to_string();
+        match k.as_str() {
+            "ocean" => ex.ocean_available(sel),
+            "pressure" => ex.pressure_available(sel),
+            "heat" => ex.heat_transport_available(),
+            "meteogram" => ex.meteogram_available(),
+            _ => k
+                .strip_prefix("wind:")
+                .and_then(WindLevel::parse)
+                .is_some_and(|l| ex.wind_available(l, sel)),
+        }
+    }
+
+    /// Wind at a level ("surface", "850", "250") as {image (FORMAT_RGBAF: u, v, T
+    /// departure from the zonal mean, steadiness), min, max (of the T departure)}.
+    #[func]
+    fn get_wind(&mut self, level: GString, scale: i64, index: i64) -> VarDictionary {
+        let sel = self.sel(scale, index, false);
+        let (Some(ex), Some(sel)) = (self.ex.as_mut(), sel) else {
+            return VarDictionary::new();
+        };
+        let Some(l) = WindLevel::parse(&level.to_string()) else {
+            return VarDictionary::new();
+        };
+        let r = ex.wind(l, sel);
+        self.flow_dict(r)
+    }
+
+    /// Wind-driven (Ekman) surface drift, as `get_wind` (value: SST departure from the
+    /// zonal-mean SST of the ocean; weight 0 on land and under sea ice).
+    #[func]
+    fn get_ocean(&mut self, scale: i64, index: i64) -> VarDictionary {
+        let sel = self.sel(scale, index, false);
+        let (Some(ex), Some(sel)) = (self.ex.as_mut(), sel) else {
+            return VarDictionary::new();
+        };
+        let r = ex.ocean_drift(sel);
+        self.flow_dict(r)
+    }
+
+    /// Sea-level pressure: {image (FORMAT_RF, hPa), min, max, centres: [lat, lon, hPa,
+    /// 1 high / 0 low, ...]}.
+    #[func]
+    fn get_pressure(&mut self, scale: i64, index: i64) -> VarDictionary {
+        let mut d = VarDictionary::new();
+        let sel = self.sel(scale, index, false);
+        let (Some(ex), Some(sel)) = (self.ex.as_mut(), sel) else {
+            return d;
+        };
+        match ex.pressure(sel) {
+            Ok((img, centres)) => {
+                if let Some(im) = rf_image(img.width, img.height, &img.data) {
+                    d.set("image", &im);
+                }
+                d.set("min", img.range.0 as f64);
+                d.set("max", img.range.1 as f64);
+                let c: PackedFloat64Array = centres
+                    .iter()
+                    .flat_map(|c| [c.lat, c.lon, c.hpa, if c.high { 1.0 } else { 0.0 }])
+                    .collect();
+                d.set("centres", &c);
+            }
+            Err(e) => self.last_error = GString::from(e.as_str()),
+        }
+        d
+    }
+
+    /// Northward energy transport [PW]: {lat, total, atmosphere, ocean} (north to south;
+    /// atmosphere and ocean only when the run kept the surface energy flux).
+    #[func]
+    fn get_heat_transport(&mut self) -> VarDictionary {
+        let mut d = VarDictionary::new();
+        let Some(ex) = self.ex.as_mut() else { return d };
+        match ex.heat_transport() {
+            Ok(h) => {
+                let pk = |v: &[f64]| -> PackedFloat64Array { v.iter().copied().collect() };
+                d.set("lat", &pk(&h.lat));
+                d.set("total", &pk(&h.total));
+                if let (Some(a), Some(o)) = (&h.atmosphere, &h.ocean) {
+                    d.set("atmosphere", &pk(a));
+                    d.set("ocean", &pk(o));
+                }
+            }
+            Err(e) => self.last_error = GString::from(e.as_str()),
+        }
+        d
+    }
+
+    /// The weather at a point around the "Now" sample `index`, `days` either side:
+    /// {days, now, units: {key: unit}, <key>: PackedFloat32Array} with keys t, precip,
+    /// snow, psl, wind, dir, clt (those the stream has).
+    #[func]
+    fn get_meteogram(&mut self, lat: f64, lon: f64, index: i64, days: f64) -> VarDictionary {
+        let mut d = VarDictionary::new();
+        let Some(&step) = self
+            .steps
+            .get((index.max(0) as usize).min(self.steps.len().saturating_sub(1)))
+        else {
+            return d;
+        };
+        let Some(ex) = self.ex.as_mut() else { return d };
+        match ex.meteogram(lat, lon, step, days) {
+            Ok(m) => {
+                let dd: PackedFloat64Array = m.days.iter().copied().collect();
+                d.set("days", &dd);
+                d.set("now", m.now as i64);
+                let mut units = VarDictionary::new();
+                for (k, u, v) in &m.series {
+                    let pv: PackedFloat32Array = v.iter().copied().collect();
+                    d.set(k.as_str(), &pv);
+                    units.set(k.as_str(), u.as_str());
+                }
+                d.set("units", &units);
+            }
+            Err(e) => self.last_error = GString::from(e.as_str()),
+        }
+        d
+    }
 }
 
 fn strings(v: &[String]) -> PackedStringArray {
@@ -208,6 +335,21 @@ fn strings(v: &[String]) -> PackedStringArray {
 }
 
 impl ClimateArchive {
+    fn flow_dict(&mut self, r: Result<FlowImage, String>) -> VarDictionary {
+        let mut d = VarDictionary::new();
+        match r {
+            Ok(f) => {
+                if let Some(im) = rgbaf_image(f.width, f.height, &f.data) {
+                    d.set("image", &im);
+                }
+                d.set("min", f.value_range.0 as f64);
+                d.set("max", f.value_range.1 as f64);
+            }
+            Err(e) => self.last_error = GString::from(e.as_str()),
+        }
+        d
+    }
+
     fn sel(&self, scale: i64, index: i64, anomaly: bool) -> Option<TimeSel> {
         let ex = self.ex.as_ref()?;
         let i = index.max(0) as usize;

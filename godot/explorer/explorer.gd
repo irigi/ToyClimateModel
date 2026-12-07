@@ -1,11 +1,14 @@
 extends Node
-## Explorer mode of the viewer (SPEC.md P9, V0): named maps with plain legends, one
+## Explorer mode of the viewer (SPEC.md P9, V0 and V1): named maps with plain legends, one
 ## timeline (year, season, month, now), atlas cartography, a point view with a climate
 ## chart. Data come from a saved run (`ClimateArchive`) or, for "now" only, from the live
 ## model (`ClimateModel`). All products are computed in Rust; this script uploads images,
 ## sets shader parameters and builds the UI. Map definitions: explorer/maps.json.
 
 const ClimateChart := preload("res://explorer/climate_chart.gd")
+const HeatChart := preload("res://explorer/heat_chart.gd")
+const MeteogramChart := preload("res://explorer/meteogram.gd")
+const FlowLayer := preload("res://explorer/flow_layer.gd")
 
 const SCALES := ["year", "season", "month", "now"]
 const SCALE_NAMES := ["Year", "Season", "Month", "Now"]
@@ -19,6 +22,20 @@ const LIVE_FIELDS := {
 	"humidity": ["rh", -1, 100.0, 0.0, "%"],
 	"clouds": ["clt", 0, 100.0, 0.0, "%"],
 }
+## Wind levels: id → [label, live (u, v, T) fields, particle speed (px/s per m/s), colour
+## limit of the temperature departure (K)].
+const WIND_LEVELS := {
+	"surface": ["Surface (10 m)", ["uas", "vas", "tas"], 3.0, 6.0],
+	"850": ["850 hPa (≈1.5 km)", ["u850", "v850", "t850"], 2.2, 6.0],
+	"250": ["250 hPa (jet streams)", ["u250", "v250", "t250"], 0.9, 6.0],
+}
+const WIND_ORDER := ["surface", "850", "250"]
+## Ekman drift: particle speed (px/s per m/s), colour limit of the SST departure (K).
+const OCEAN_SPEED := 500.0
+const OCEAN_LIMIT := 3.0
+## Isobar interval [hPa]; the meteogram's half window [days].
+const ISOBAR_HPA := 4.0
+const METEOGRAM_DAYS := 3.0
 
 var host: Node  # main.gd
 var archive: RefCounted  # ClimateArchive, or null in live mode
@@ -49,6 +66,10 @@ var panel: PanelContainer
 var bar: PanelContainer
 var last_status := ""
 var legend_key := ""
+var flow: Node  # FlowLayer
+var wind_level := "surface"
+var centres := PackedFloat64Array()  # [lat, lon, hPa, high, ...] of the drawn isobars
+var picked = null  # Vector2(lat, lon) of the point view, or null
 
 
 func setup(host_: Node, layer: CanvasLayer, seq: Texture2D, div: Texture2D) -> void:
@@ -63,6 +84,9 @@ func setup(host_: Node, layer: CanvasLayer, seq: Texture2D, div: Texture2D) -> v
 	globe_mat.shader = load("res://shaders/atlas_globe.gdshader")
 	map_mat = ShaderMaterial.new()
 	map_mat.shader = load("res://shaders/atlas_map.gdshader")
+	flow = FlowLayer.new()
+	add_child(flow)
+	_set_param("particles", flow.texture())
 	_build_ui(layer)
 
 
@@ -112,6 +136,9 @@ func live_fields() -> PackedStringArray:
 	var out := PackedStringArray(["clt"])
 	if LIVE_FIELDS.has(map_id):
 		out.append(LIVE_FIELDS[map_id][0])
+	if map_id == "winds":
+		out.append_array(PackedStringArray(WIND_LEVELS[wind_level][1]))
+		out.append("psl")
 	return out
 
 
@@ -133,7 +160,7 @@ func _set_tex(name: String, img: Image) -> void:
 	else:
 		t.update(img)
 	var uniforms := {"field": ["field", "field_nearest"], "relief": ["relief"], "land": ["land"],
-			"surface": ["surface"], "clouds": ["clouds"]}
+			"surface": ["surface"], "clouds": ["clouds"], "iso": ["iso_field"]}
 	for m in [globe_mat, map_mat]:
 		for u in uniforms.get(name, []):
 			m.set_shader_parameter(u, t)
@@ -167,8 +194,22 @@ func _allowed_scales() -> Array:
 			if expert_raw and archive != null and not archive.is_available(
 					"raw:" + raw_var, s, n - 1 if s == 3 else 0, false):
 				continue
+			# flow maps: only where the run has the fields (probe the latest "Now" sample)
+			if not expert_raw and not map_available(s, n - 1 if s == 3 else 0):
+				continue
 			out.append(s)
 	return out
+
+
+## Whether the current map has data at (scale, index); always true for the V0 maps, whose
+## availability the products report themselves.
+func map_available(s: int, i: int) -> bool:
+	match defs[map_id].style:
+		"winds":
+			return model != null if archive == null else archive.has_flow("wind:" + wind_level, s, i)
+		"ocean":
+			return archive != null and archive.has_flow("ocean", s, i)
+	return true
 
 
 func period_label() -> String:
@@ -200,6 +241,8 @@ func step_index(d: int) -> void:
 
 
 func process(dt: float) -> void:
+	if centres.size() > 0:
+		ui.marks.queue_redraw()
 	if not playing:
 		return
 	play_accum += dt
@@ -235,6 +278,9 @@ func refresh() -> void:
 	_set_param("value_offset", 0.0)
 	_set_param("sun_mode", 0)
 	_set_param("has_clouds", false)
+	var flow_on := false
+	var iso_on := false
+	centres = PackedFloat64Array()
 	match style:
 		"planet":
 			mat_style = 4
@@ -249,6 +295,47 @@ func refresh() -> void:
 				return
 			_set_param("land_only", d.get("land_only", false))
 			classes = {"colours": d["class_colours"]}
+		"winds":
+			mat_style = 5
+			unit = "K"
+			var lv: Array = WIND_LEVELS[wind_level]
+			var img: Image = null
+			if archive != null:
+				var r: Dictionary = archive.get_wind(wind_level, scale, index)
+				if not r.has("image"):
+					_flow_off()
+					_status(archive.get_last_error())
+					return
+				img = r["image"]
+				if wind_level == "surface" and archive.has_flow("pressure", scale, index):
+					var pr: Dictionary = archive.get_pressure(scale, index)
+					if pr.has("image"):
+						_set_tex("iso", pr["image"])
+						_set_param("iso_interval", ISOBAR_HPA)
+						iso_on = true
+						centres = pr.get("centres", PackedFloat64Array())
+			else:
+				img = model.get_flow_image(lv[1][0], lv[1][1], lv[1][2])
+				if img == null:
+					_flow_off()
+					_status("the live model has no %s yet" % ", ".join(lv[1]))
+					return
+				if wind_level == "surface" and model.get_level_count("psl") > 0:
+					_set_tex("iso", model.get_field_image("psl", 0))
+					_set_param("iso_interval", ISOBAR_HPA * 100.0)  # live psl in Pa
+					iso_on = true
+			flow.show_flow(img, lv[2], lv[3])
+			flow_on = true
+		"ocean":
+			mat_style = 5
+			unit = "K"
+			var r: Dictionary = archive.get_ocean(scale, index) if archive else {}
+			if not r.has("image"):
+				_flow_off()
+				_status(archive.get_last_error() if archive else "ocean drift needs a saved run")
+				return
+			flow.show_flow(r["image"], OCEAN_SPEED, OCEAN_LIMIT)
+			flow_on = true
 		"raw":
 			mat_style = 0
 			var r := _upload_product("raw:" + raw_var, raw_level)
@@ -284,10 +371,15 @@ func refresh() -> void:
 			if d.has("bold_line") and not anomaly:
 				_set_param("bold_line_on", true)
 				_set_param("bold_value", float(d["bold_line"]))
+	if not flow_on:
+		flow.hide_flow()
+	_set_param("has_particles", flow_on)
+	_set_param("has_iso", iso_on)
+	ui.marks.queue_redraw()
 	_set_param("style", mat_style)
 	if mat_style in [1, 2, 3]:
 		_apply_classes(classes)
-	var key := "%s|%s|%s|%s|%s" % [map_id, style, unit, anomaly, alt]
+	var key := "%s|%s|%s|%s|%s|%s|%s" % [map_id, style, unit, anomaly, alt, wind_level, scale == 3]
 	if key != legend_key or style == "raw":
 		legend_key = key
 		_build_legend(style, classes, unit)
@@ -295,7 +387,16 @@ func refresh() -> void:
 	cap = cap.replace("{scale}", period_label()).replace("{unit}", unit)
 	ui.caption.text = "" if expert_raw else cap
 	_sync_controls()
+	_update_point_view()
 	_status("")
+
+
+func _flow_off() -> void:
+	flow.hide_flow()
+	_set_param("has_particles", false)
+	_set_param("has_iso", false)
+	centres = PackedFloat64Array()
+	ui.marks.queue_redraw()
 
 
 func _set_param(name: String, v) -> void:
@@ -406,6 +507,17 @@ func _build_legend(style: String, c: Dictionary, unit: String) -> void:
 		_legend_text("Diagnosed: vegetation colours from the climate classes.")
 		_legend_text("Drawn detail: the fine cloud texture.")
 		return
+	if style == "winds" or style == "ocean":
+		var what := "air" if style == "winds" else "water"
+		ui.legend_title.text = "Moving dots: the %s %s" % [what, "now" if scale == 3 else "on average"]
+		_legend_row(Color(1.0, 0.42, 0.22), "warmer than average for its latitude")
+		_legend_row(Color(0.93, 0.93, 0.90), "about average")
+		_legend_row(Color(0.30, 0.62, 1.0), "colder than average for its latitude")
+		if style == "winds" and scale != 3:
+			_legend_text("Faint dots: unsteady winds (no prevailing direction); bright: steady.")
+		if style == "winds" and wind_level == "surface":
+			_legend_text("White lines: isobars every %d hPa; H and L: high and low pressure." % ISOBAR_HPA)
+		return
 	var cols := _class_colours(c)
 	if style == "categorical":
 		var names: PackedStringArray = archive.get_class_names("plain") if archive else PackedStringArray()
@@ -455,6 +567,7 @@ func _legend_text(text: String) -> void:
 # ---------------------------------------------------------------- point view
 
 func pick(lat: float, lon: float) -> void:
+	picked = Vector2(lat, lon)
 	var where := "%.1f°%s %.1f°%s" % [absf(lat), "N" if lat >= 0 else "S",
 			absf(wrapf(lon, -180, 180)), "E" if wrapf(lon, -180, 180) >= 0 else "W"]
 	if archive == null:
@@ -476,7 +589,29 @@ func pick(lat: float, lon: float) -> void:
 			where, d["plain"], d["koppen"], mat, roundi(map), roundi(d["orography"])]
 	ui.chart.set_data(t, p, info.months, header)
 	ui.point.text = ""
+	_update_point_view()
 
+
+func _meteogram_on() -> bool:
+	return archive != null and scale == 3 and picked != null and archive.has_flow("meteogram", scale, index)
+
+
+## Which point chart to show (climate chart, meteogram in Now, heat transport on the flow
+## maps) and the meteogram's data for the current time.
+func _update_point_view() -> void:
+	var flow_map: bool = not expert_raw and defs[map_id].style in ["winds", "ocean"]
+	var heat: bool = flow_map and archive != null and scale != 3 and archive.has_flow("heat", scale, index)
+	if heat and ui.heat.lat.size() == 0:
+		ui.heat.set_data(archive.get_heat_transport())
+	var meteo := _meteogram_on()
+	if meteo:
+		var m: Dictionary = archive.get_meteogram(picked.x, picked.y, index, METEOGRAM_DAYS)
+		var where := "%.1f°%s %.1f°%s" % [absf(picked.x), "N" if picked.x >= 0 else "S",
+				absf(wrapf(picked.y, -180, 180)), "E" if wrapf(picked.y, -180, 180) >= 0 else "W"]
+		ui.meteo.set_data(m, "%s  ·  weather around day %.1f" % [where, info.snapshot_days[index]])
+	ui.heat.visible = heat
+	ui.meteo.visible = meteo and not heat
+	ui.chart.visible = not heat and not meteo
 
 # ---------------------------------------------------------------- UI
 
@@ -522,6 +657,11 @@ func _build_ui(layer: CanvasLayer) -> void:
 	ui.anomaly.text = "anomaly against the month's climate"
 	ui.anomaly.toggled.connect(func(on): anomaly = on; refresh())
 	box.add_child(ui.anomaly)
+	ui.level = OptionButton.new()
+	for id in WIND_ORDER:
+		ui.level.add_item(WIND_LEVELS[id][0])
+	ui.level.item_selected.connect(func(i): _set_wind_level(WIND_ORDER[i]))
+	box.add_child(ui.level)
 	ui.proj = OptionButton.new()
 	for n in ["Globe", "Map", "Equal-area map"]:
 		ui.proj.add_item(n)
@@ -543,6 +683,14 @@ func _build_ui(layer: CanvasLayer) -> void:
 	ui.chart = ClimateChart.new()
 	ui.chart.custom_minimum_size = Vector2(300, 190)
 	box.add_child(ui.chart)
+	ui.meteo = MeteogramChart.new()
+	ui.meteo.custom_minimum_size = Vector2(300, 230)
+	ui.meteo.visible = false
+	box.add_child(ui.meteo)
+	ui.heat = HeatChart.new()
+	ui.heat.custom_minimum_size = Vector2(300, 160)
+	ui.heat.visible = false
+	box.add_child(ui.heat)
 	ui.point = Label.new()
 	ui.point.autowrap_mode = TextServer.AUTOWRAP_WORD
 	ui.point.custom_minimum_size = Vector2(300, 0)
@@ -552,6 +700,13 @@ func _build_ui(layer: CanvasLayer) -> void:
 	ui.status.autowrap_mode = TextServer.AUTOWRAP_WORD
 	ui.status.custom_minimum_size = Vector2(300, 0)
 	box.add_child(ui.status)
+
+	# H and L labels of the isobar map, drawn over the map or globe
+	ui.marks = Control.new()
+	ui.marks.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	ui.marks.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	ui.marks.draw.connect(_draw_marks)
+	layer.add_child(ui.marks)
 
 	# timeline
 	bar = PanelContainer.new()
@@ -623,6 +778,8 @@ func _sync_controls() -> void:
 	ui.alt.set_pressed_no_signal(alt)
 	ui.anomaly.set_pressed_no_signal(anomaly)
 	ui.maps.visible = not expert_raw
+	ui.level.visible = not expert_raw and d["style"] == "winds"
+	ui.level.select(WIND_ORDER.find(wind_level))
 	ui.raw_box.visible = expert_raw
 	for i in order.size():
 		if order[i] == map_id:
@@ -643,6 +800,32 @@ func set_projection(p: int) -> void:
 func set_visible(on: bool) -> void:
 	panel.visible = on
 	bar.visible = on
+	ui.marks.visible = on
+	if not on:
+		_flow_off()
+
+
+func _set_wind_level(lv: String) -> void:
+	wind_level = lv
+	if model != null and archive == null:
+		model.set_fields(live_fields())
+	refresh()
+
+
+func _draw_marks() -> void:
+	var font := ThemeDB.fallback_font
+	for i in range(0, centres.size(), 4):
+		var pos = host.lat_lon_to_screen(centres[i], centres[i + 1])
+		if pos == null or pos.x < 330 or pos.y > ui.marks.size.y - 70:
+			continue
+		var high := centres[i + 3] > 0.5
+		var col := Color(0.55, 0.8, 1.0) if high else Color(1.0, 0.5, 0.4)
+		ui.marks.draw_string_outline(font, pos + Vector2(-7, 8), "H" if high else "L",
+				HORIZONTAL_ALIGNMENT_LEFT, -1, 22, 4, Color(0, 0, 0, 0.7))
+		ui.marks.draw_string(font, pos + Vector2(-7, 8), "H" if high else "L",
+				HORIZONTAL_ALIGNMENT_LEFT, -1, 22, col)
+		ui.marks.draw_string(font, pos + Vector2(-12, 22), "%d" % roundi(centres[i + 2]),
+				HORIZONTAL_ALIGNMENT_LEFT, -1, 11, col)
 
 
 ## Archive mode: Tab switches between the maps and the raw variables (Expert).
@@ -667,3 +850,7 @@ func _anomaly_allowed() -> bool:
 func _status(s: String) -> void:
 	last_status = s
 	ui.status.text = s
+	# every failed draw reports here: no particles, isobars or H/L marks of an earlier map
+	# may stay over it
+	if s != "":
+		_flow_off()

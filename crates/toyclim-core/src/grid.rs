@@ -167,6 +167,16 @@ impl PointSampler {
         }
     }
 
+    /// Flat indices of the (up to four, possibly repeated) grid points used.
+    pub fn neighbours(&self, nlon: usize) -> [usize; 4] {
+        [
+            self.j0 * nlon + self.k0,
+            self.j0 * nlon + self.k1,
+            self.j1 * nlon + self.k0,
+            self.j1 * nlon + self.k1,
+        ]
+    }
+
     /// Interpolated value of a `[lat][lon]` field with `nlon` longitudes.
     #[inline]
     pub fn sample(&self, field: &[crate::Real], nlon: usize) -> f64 {

@@ -1,5 +1,5 @@
 //! Minimal reader/writer for NumPy `.npy` files (format version 1.0), little-endian,
-//! C order, dtypes `<f4` and `<f8`.
+//! C order, dtypes `<f2` (as raw bits, [`F16`]), `<f4` and `<f8`.
 
 use std::fs::File;
 use std::io::{BufReader, BufWriter, Read, Write};
@@ -48,6 +48,22 @@ impl NpyElement for f64 {
         let mut a = [0u8; 8];
         a.copy_from_slice(&b[..8]);
         f64::from_le_bytes(a)
+    }
+}
+
+/// IEEE half precision, kept as its bit pattern (convert with
+/// [`crate::weather::f16_from_f32`] / [`crate::weather::f16_to_f32`]).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct F16(pub u16);
+
+impl NpyElement for F16 {
+    const DESCR: &'static str = "<f2";
+    const SIZE: usize = 2;
+    fn write_le(self, out: &mut Vec<u8>) {
+        out.extend_from_slice(&self.0.to_le_bytes());
+    }
+    fn read_le(b: &[u8]) -> Self {
+        F16(u16::from_le_bytes([b[0], b[1]]))
     }
 }
 

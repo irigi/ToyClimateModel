@@ -121,6 +121,11 @@ func _apply_explorer_args() -> void:
 		explorer.scale = maxi(explorer.SCALES.find(args["scale"]), 0)
 	explorer.index = int(args.get("index", 0))
 	explorer.anomaly = args.has("anomaly")
+	if args.has("wind-level"):
+		if explorer.WIND_LEVELS.has(args["wind-level"]):
+			explorer.wind_level = args["wind-level"]
+		else:
+			push_warning("--wind-level=%s: expected one of %s; keeping %s" % [args["wind-level"], explorer.WIND_LEVELS.keys(), explorer.wind_level])
 	var proj := ["globe", "map", "equal-area"].find(args.get("projection", "globe"))
 	explorer.set_projection(maxi(proj, 0))
 	if explorer.archive == null and model != null and explorer_on:
@@ -138,20 +143,54 @@ func _playback_check() -> void:
 	for id in explorer.order:
 		explorer.map_id = id
 		explorer.expert_raw = false
-		for s in explorer._allowed_scales():
-			var n: int = explorer._scale_count(s)
-			for i in ([0, n - 1] if n > 1 else [0]):
-				explorer.scale = s
-				explorer.index = i
-				explorer.refresh()
-				var ok: bool = explorer.last_status == ""
-				drawn += 1
-				if not ok:
-					failures += 1
-				print("toyclim explorer: %-12s %-6s %3d  %s" % [id, explorer.SCALES[s], i,
-						"ok" if ok else "FAILED: " + explorer.last_status])
+		var levels: Array = explorer.WIND_ORDER if explorer.defs[id].style == "winds" else [""]
+		for lv in levels:
+			if lv != "":
+				explorer.wind_level = lv
+			var name: String = id + ("" if lv == "" else ":" + lv)
+			for s in explorer._allowed_scales():
+				var n: int = explorer._scale_count(s)
+				for i in ([0, n - 1] if n > 1 else [0]):
+					if not explorer.map_available(s, i):
+						print("toyclim explorer: %-12s %-6s %3d  n/a (no data in this run)" % [name, explorer.SCALES[s], i])
+						continue
+					explorer.scale = s
+					explorer.index = i
+					explorer.refresh()
+					var ok: bool = explorer.last_status == ""
+					drawn += 1
+					if not ok:
+						failures += 1
+					print("toyclim explorer: %-12s %-6s %3d  %s" % [name, explorer.SCALES[s], i,
+							"ok" if ok else "FAILED: " + explorer.last_status])
+	explorer.wind_level = "surface"
+	explorer.map_id = "rainfall"
+	explorer.scale = 0
+	explorer.index = 0
+	explorer.refresh()
 	explorer.pick(48.0, 10.0)
 	print("toyclim explorer: point 48N 10E: ", explorer.ui.chart.header.replace("\n", " | "))
+	# V1: meteogram and heat transport, where the run has them
+	var n_now: int = explorer._scale_count(3)
+	if n_now > 0 and explorer.archive.has_flow("meteogram", 3, n_now - 1):
+		explorer.scale = 3
+		explorer.index = n_now - 1
+		explorer.refresh()
+		explorer.pick(48.0, 10.0)
+		var m: Dictionary = explorer.ui.meteo.d
+		var ok: bool = m.has("days") and m["days"].size() > 1 and explorer.ui.meteo.visible
+		print("toyclim explorer: meteogram 48N 10E: %s" % ("%d samples, keys %s" % [m["days"].size(), m["units"].keys()] if ok else "FAILED: " + explorer.archive.get_last_error()))
+		drawn += 1
+		failures += 0 if ok else 1
+	if explorer.archive.has_flow("heat", 0, 0):
+		var h: Dictionary = explorer.archive.get_heat_transport()
+		var ok: bool = h.has("total") and h["total"].size() > 2
+		var peak := 0.0
+		for v in h.get("total", []):
+			peak = maxf(peak, v)
+		print("toyclim explorer: heat transport: %s" % ("peak northward %.2f PW" % peak if ok else "FAILED"))
+		drawn += 1
+		failures += 0 if ok else 1
 	failures += _ui_check()
 	print("toyclim explorer: %d maps drawn, %d failed" % [drawn, failures])
 	get_tree().quit(0 if failures == 0 else 1)
@@ -194,7 +233,20 @@ func _ui_check() -> int:
 		explorer.refresh()
 		bad += check.call("expert %s falls back to now" % snap_only, explorer.scale == 3 and explorer.last_status == "")
 		explorer.expert_raw = false
-	# keys reach the viewer while a button has the focus
+	# a failed draw after Winds leaves no particles (review of PR #14)
+	explorer.select_map("winds")
+	explorer.scale = 3
+	explorer.index = maxi(explorer._scale_count(3) - 1, 0)
+	explorer.refresh()
+	if explorer.last_status == "" and explorer.flow.particles.emitting:
+		explorer.expert_raw = true
+		explorer.raw_var = "no_such_variable"
+		explorer.refresh()
+		bad += check.call("failed draw after winds stops particles",
+				explorer.last_status != "" and not explorer.flow.particles.emitting)
+		explorer.expert_raw = false
+		explorer.raw_var = explorer.info.snapshot_vars[0] if explorer.info.snapshot_vars.size() > 0 else ""
+
 	explorer.select_map("rainfall")
 	explorer.scale = 2
 	explorer.refresh()
@@ -725,3 +777,35 @@ func _pick_lat_lon(pos: Vector2):
 	var p := from + dir * (-b - sqrt(disc))
 	# SphereMesh: longitude 0 at +Z, growing towards +X; latitude from y
 	return Vector2(rad_to_deg(asin(clampf(p.y, -1, 1))), rad_to_deg(atan2(p.x, p.z)))
+
+
+## Screen position of (lat, lon) in degrees on the current map or globe, or null where it
+## is not visible (behind the globe, outside the equal-area ellipse).
+func lat_lon_to_screen(lat: float, lon: float):
+	var phi := deg_to_rad(lat)
+	var lam := deg_to_rad(wrapf(lon, -180.0, 180.0))
+	if map_rect.visible:
+		var r := map_rect.get_global_rect()
+		var w := minf(r.size.x, 2.0 * r.size.y)
+		var h := w / 2.0
+		var o := r.position + (r.size - Vector2(w, h)) / 2.0
+		var uv: Vector2
+		if explorer.projection == 2:
+			# Mollweide: 2θ + sin 2θ = π sin φ (Newton)
+			var th := phi
+			for i in 12:
+				var f := 2.0 * th + sin(2.0 * th) - PI * sin(phi)
+				var df := 2.0 + 2.0 * cos(2.0 * th)
+				if absf(df) < 1e-9:
+					break
+				th -= f / df
+			var x := 2.0 * sqrt(2.0) / PI * lam * cos(th)
+			var y := sqrt(2.0) * sin(th)
+			uv = Vector2(x / (4.0 * sqrt(2.0)) + 0.5, 0.5 - y / (2.0 * sqrt(2.0)))
+		else:
+			uv = Vector2(lam / TAU + 0.5, (90.0 - lat) / 180.0)
+		return o + uv * Vector2(w, h)
+	var p := Vector3(cos(phi) * sin(lam), sin(phi), cos(phi) * cos(lam))
+	if (camera.global_position - p).dot(p) <= 0.05:
+		return null
+	return camera.unproject_position(p)

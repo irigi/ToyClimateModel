@@ -1,6 +1,6 @@
 {
-  "_doc": "Explorer maps (SPEC.md P9, V0). style: planet | classes | categorical | relief. 'classes' are keyed by the unit the product returns; 'edges' has n values and the colours n + 1 (class 0 is below the first edge); 'ramp' colours are interpolated to n + 1 classes. 'scales' lists the time scales that make sense (year, season, month, now). Captions may use {scale} and {unit}.",
-  "order": ["planet", "rainfall", "temperature", "humidity", "climate", "relief", "clouds"],
+  "_doc": "Explorer maps (SPEC.md P9, V0). style: planet | classes | categorical | relief | winds | ocean (V1: particles over a muted map). 'classes' are keyed by the unit the product returns; 'edges' has n values and the colours n + 1 (class 0 is below the first edge); 'ramp' colours are interpolated to n + 1 classes. 'scales' lists the time scales that make sense (year, season, month, now). Captions may use {scale} and {unit}.",
+  "order": ["planet", "rainfall", "temperature", "humidity", "winds", "ocean", "climate", "relief", "clouds"],
   "maps": {
     "planet": {
       "title": "Live planet",
@@ -53,6 +53,18 @@
               "ramp": ["#a6611a", "#d2a86a", "#efdcad", "#e9efd0", "#bfe0c0", "#80c6c0", "#3f9fbf", "#2166a8", "#163d7a"]}
       },
       "caption": "Near-surface relative humidity, {scale}, in {unit}. Climatology: from the monthly mean humidity, temperature and pressure; now: the lowest model level."
+    },
+    "winds": {
+      "title": "Winds",
+      "style": "winds",
+      "scales": ["year", "season", "month", "now"],
+      "caption": "Wind at the chosen level, {scale}. Dots move with the wind (speed exaggerated for display), coloured by how warm the air is for its latitude: red air carries heat poleward, blue air cold equatorward. In climate means, faint dots mark winds that often change direction."
+    },
+    "ocean": {
+      "title": "Ocean drift",
+      "style": "ocean",
+      "scales": ["year", "season", "month"],
+      "caption": "Wind-driven surface drift only, {scale}: the Ekman transport of the wind stress over an assumed 50 m surface layer (to the right of the wind in the north, the left in the south; damped near the equator). No gyres or boundary currents until the ocean milestone P6b. Dots: sea-surface temperature against the ocean average at the same latitude."
     },
     "climate": {
       "title": "Climate classes",

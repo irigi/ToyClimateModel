@@ -59,6 +59,12 @@ Any distribution can be computed afterwards in Python. No per-cell online histog
 - **Implemented in M2** (SPEC §6 "Stations"). Precipitation arrives with M7.
   Config keys: `[[stations]]`, `station_every`, `station_fields`; example
   `cases/core/williamson5_stations.toml`.
+- **Weather stream for the viewer (P9 V1, owner answer of 2026-12-07):** maps of 16 2-D
+  fields (surface weather; u, v, T at 850 and 250 hPa) every 6 h, f16 with a per-field
+  offset and scale (`crate::weather`, files in `weather/`). It feeds the explorer's "Now"
+  timeline, its wind particles and the meteogram; it is not a statistics product (those
+  stay with the stations). Optional (`weather = { every = "6h" }`), output only, and
+  bitwise neutral for the model state.
 
 ## Point-scale extremes: stochastic downscaling
 

@@ -13,9 +13,11 @@ use toyclim_core::config::{Config, ModelKind};
 use toyclim_core::grid::GaussianGrid;
 use toyclim_core::io::{
     climatology as clim_io, meta::RunMeta, npy, restart, stations as station_io,
+    weather as weather_io,
 };
 use toyclim_core::model::Model;
 use toyclim_core::stations::StationRecorder;
+use toyclim_core::weather::WeatherRecorder;
 
 #[derive(Parser)]
 #[command(name = "toyclim", version, about = "Toy spectral climate model")]
@@ -382,6 +384,16 @@ fn run_model(config: &Config, out: &Path, restart_dir: Option<&Path>) -> Result<
         StationRecorder::new(model.as_ref(), &config.stations, &config.station_fields);
     let station_every = config.steps_per_station_sample();
     let station_dir = out.join("stations");
+    let weather_dir = out.join("weather");
+    let mut weather = match &config.weather {
+        Some(w) => {
+            let rec = WeatherRecorder::new(model.as_ref(), w, config.dt.seconds())
+                .map_err(anyhow::Error::msg)?;
+            weather_io::write_meta(&rec, &weather_dir, config.dt.seconds())?;
+            Some(rec)
+        }
+        None => None,
+    };
     let clim_dir = out.join("climatology");
     let mut clim = match &config.climatology {
         Some(c) => {
@@ -408,6 +420,9 @@ fn run_model(config: &Config, out: &Path, restart_dir: Option<&Path>) -> Result<
     };
     if restart_dir.is_some() {
         station_io::read_into(&mut stations, &station_dir, model.time())?;
+        if let Some(w) = &weather {
+            weather_io::truncate_after(w, &weather_dir, model.time())?;
+        }
         if let Some(c) = clim.as_mut() {
             clim_io::read_into(c, &clim_dir)?;
         }
@@ -418,6 +433,9 @@ fn run_model(config: &Config, out: &Path, restart_dir: Option<&Path>) -> Result<
         stations
             .record(model.as_ref())
             .map_err(anyhow::Error::msg)?;
+        if let Some(w) = weather.as_mut() {
+            w.maybe_sample(model.as_ref()).map_err(anyhow::Error::msg)?;
+        }
     }
     let t0 = Instant::now();
     let start_step = model.step_count();
@@ -434,6 +452,12 @@ fn run_model(config: &Config, out: &Path, restart_dir: Option<&Path>) -> Result<
         }
         if let Some(c) = clim.as_mut() {
             c.maybe_sample(model.as_ref());
+        }
+        if let Some(w) = weather.as_mut() {
+            if w.maybe_sample(model.as_ref()).map_err(anyhow::Error::msg)? {
+                weather_io::write_chunk(w, &weather_dir)?;
+                w.clear();
+            }
         }
         // Checking every step is cheap (a scan of the spectral state) and stops a blow-up
         // before it pollutes outputs and statistics.
@@ -459,6 +483,9 @@ fn run_model(config: &Config, out: &Path, restart_dir: Option<&Path>) -> Result<
             health(model.as_ref())?;
             write_fields(model.as_ref(), &fields, &fields_dir)?;
             station_io::write(&stations, &station_dir)?;
+            if let Some(w) = &weather {
+                weather_io::write_chunk(w, &weather_dir)?;
+            }
             if let Some(c) = &clim {
                 clim_io::write(c, &clim_dir, model.grid().nlon)?;
             }
@@ -473,6 +500,9 @@ fn run_model(config: &Config, out: &Path, restart_dir: Option<&Path>) -> Result<
                 model.time() / 86400.0
             );
         }
+    }
+    if let Some(w) = &weather {
+        weather_io::write_chunk(w, &weather_dir)?;
     }
     let wall = t0.elapsed().as_secs_f64();
     let days = (model.step_count() - start_step) as f64 * model.dt() / 86400.0;

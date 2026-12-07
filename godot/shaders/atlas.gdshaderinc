@@ -5,7 +5,10 @@
 //
 // Styles: 0 continuous colormap; 1 classed (edges + colours, isolines at the edges);
 // 2 categorical (value = class index, borders between classes, ocean masked);
-// 3 relief (hypsometric classes of the elevation texture); 4 live planet.
+// 3 relief (hypsometric classes of the elevation texture); 4 live planet; 5 flow base (a
+// dark, muted map under wind or ocean-drift particles, V1).
+// Overlays (any style but 4): isobars of `iso_field` every `iso_interval`; the particle
+// layer (premultiplied RGBA, equirectangular, see explorer/flow_layer.gd).
 
 uniform int style = 1;
 uniform sampler2D field : filter_linear, repeat_enable;
@@ -47,6 +50,13 @@ uniform int sun_mode = 0;
 uniform float sun_declination = 0.0; // degrees
 uniform float sun_lon = 0.0;         // substellar longitude, degrees
 uniform float time_s = 0.0;          // animates the cloud detail
+
+// V1 overlays
+uniform sampler2D iso_field : filter_linear, repeat_enable;
+uniform bool has_iso = false;
+uniform float iso_interval = 4.0;
+uniform sampler2D particles : filter_linear, repeat_enable;
+uniform bool has_particles = false;
 
 const float DEG = 0.017453292519943295;
 
@@ -220,6 +230,12 @@ vec3 atlas_colour(float lat, float lon) {
 		float coord;
 		c = classed(texture(relief, vin(uv, textureSize(relief, 0))).r, coord);
 		iso = edge_line(coord, isoline_strength * 0.5);
+	} else if (style == 5) {
+		float z = has_relief ? texture(relief, vin(uv, textureSize(relief, 0))).r : -4000.0;
+		float lnd = has_relief ? texture(land, vin(uv, textureSize(land, 0))).r : 0.0;
+		vec3 sea = mix(vec3(0.13, 0.17, 0.24), vec3(0.08, 0.10, 0.16), clamp(-z / 5000.0, 0.0, 1.0));
+		vec3 ground = mix(vec3(0.26, 0.26, 0.24), vec3(0.42, 0.40, 0.37), clamp(z / 4000.0, 0.0, 1.0));
+		c = mix(sea, ground, smoothstep(0.3, 0.7, lnd));
 	} else if (style == 2) {
 		float k = texture(field_nearest, vin(uv, textureSize(field_nearest, 0))).r;
 		c = colors[clamp(int(round(k)), 0, 32)].rgb;
@@ -247,6 +263,20 @@ vec3 atlas_colour(float lat, float lon) {
 	c *= mix(1.0, hillshade(uv, lat), on_land);
 	c = mix(c, vec3(0.12), iso);
 	c = mix(c, vec3(0.05), coastline(uv));
-	c = mix(c, vec3(0.0), graticule(lat, lon));
+	c = mix(c, style == 5 ? vec3(0.4) : vec3(0.0), graticule(lat, lon));
+	// isobars: not over high ground (sea-level pressure is an extrapolation there) nor
+	// near the poles
+	float ground = has_relief ? texture(relief, vin(uv, textureSize(relief, 0))).r : 0.0;
+	if (has_iso && ground < 1500.0 && abs(lat) < 80.0) {
+		vec2 iu = vin(uv, textureSize(iso_field, 0));
+		float pv = texture(iso_field, iu).r;
+		float x = pv / iso_interval;
+		float d = abs(x - round(x)) / max(fwidth(x), 1e-6);
+		c = mix(c, vec3(0.92), (1.0 - clamp(d, 0.0, 1.0)) * 0.55);
+	}
+	if (has_particles) {
+		vec4 q = texture(particles, uv);
+		c = c * (1.0 - q.a) + q.rgb;
+	}
 	return c;
 }
