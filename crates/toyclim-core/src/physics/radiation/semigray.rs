@@ -17,6 +17,14 @@
 //! - Optional ozone-like visible absorber: total column τ_O₃ (0 = off, the default),
 //!   distributed in ln p as a Gaussian of width `ozone_width` around `ozone_p`.
 //!
+//! **Longwave ozone** (`lw_ozone_tau`, owner decision of 2026-12-07 on question 22): an
+//! Earth-composition term like the shortwave `ozone_tau`, 0 by default, so a world without
+//! ozone has no ozone absorption. The 9.6 µm ozone band lies inside the 8–14 µm window, so the
+//! term is a gray absorption optical depth (vertical, column total `lw_ozone_tau`) of the
+//! window band, distributed in the layers with the same ln-p Gaussian as the shortwave ozone
+//! (`ozone_p`, `ozone_width`). Its value is fitted to the OLR change that ozone makes in RRTMG
+//! on Earth columns (`tools/calibrate_lw_ozone.py`).
+//!
 //! **Longwave**, two bands after Geen, Czaja & Haigh (2016, GRL 43, 8314): the 8–14 µm
 //! `window` and the `rest`; the rest may be split into two pseudo-bands, weak and strong
 //! (share `lw_strong_share` of its Planck flux in the strong one, coefficients `lw_rest`
@@ -153,6 +161,9 @@ pub struct SemiGray {
     pub ozone_tau: f64,
     pub ozone_p: f64,
     pub ozone_width: f64,
+    /// Longwave ozone: column absorption optical depth of the window band (vertical), placed
+    /// like the shortwave ozone (`ozone_p`, `ozone_width`); 0 = no ozone (the default).
+    pub lw_ozone_tau: f64,
     /// Longwave `rest` band (weak part): a, b, c, d; the strong part and its share of the
     /// rest band's Planck flux.
     pub lw_rest: [f64; 4],
@@ -190,6 +201,7 @@ impl Default for SemiGray {
             ozone_tau: 0.0,
             ozone_p: 1000.0,
             ozone_width: 1.0,
+            lw_ozone_tau: 0.0,
             lw_rest: [0.532771, 24.6202, 518.083, 0.0],
             lw_rest_strong: [7.83502, 30.9345, 19261.6, 3.83602],
             lw_strong_share: 0.426911,
@@ -270,7 +282,7 @@ impl Opacity for SemiGray {
             let x = (ctx.p[k] / self.ozone_p).ln() / self.ozone_width;
             (-0.5 * x * x).exp() * ctx.dp[k] / ctx.p[k]
         };
-        let oz_sum: f64 = if self.ozone_tau > 0.0 {
+        let oz_sum: f64 = if self.ozone_tau > 0.0 || self.lw_ozone_tau > 0.0 {
             (0..l).map(oz).sum()
         } else {
             0.0
@@ -281,8 +293,11 @@ impl Opacity for SemiGray {
             let m = ctx.dp[k] / g; // layer mass [kg m⁻²]
                                    // shortwave
             let mut abs_vis = 0.0;
+            let mut win_o3 = 0.0;
             if oz_sum > 0.0 {
+                // the shortwave expression as before the longwave term (bitwise neutral)
                 abs_vis = self.ozone_tau * oz(k) / oz_sum;
+                win_o3 = self.lw_ozone_tau * oz(k) / oz_sum;
             }
             let pw = (ctx.p[k] / self.wv_p_ref).powf(self.wv_n);
             let absorb = [
@@ -305,7 +320,7 @@ impl Opacity for SemiGray {
             let rest = (pd * (a + b * (c * qk).ln_1p()) + d * pc).max(0.0);
             let strong = (pd * (a2 + b2 * (c2 * qk).ln_1p()) + d2 * pc).max(0.0);
             let win = (pd * (aw + bw * qk) + dw * pc + cw * qk * qk * pr).max(0.0);
-            out.lw_tau[k] = win * x / DIFFUSIVITY;
+            out.lw_tau[k] = win * x / DIFFUSIVITY + win_o3;
             out.lw_tau[l + k] = rest * x / DIFFUSIVITY;
             out.lw_tau[2 * l + k] = strong * x / DIFFUSIVITY;
             if self.co2_band_on() {
@@ -367,6 +382,7 @@ pub const KEYS: &[&str] = &[
     "ozone_tau",
     "ozone_p",
     "ozone_width",
+    "lw_ozone_tau",
     "lw_rest",
     "lw_window",
     "lw_rest_strong",

@@ -614,3 +614,75 @@ fn held_radiation_closes_energy_between_calls() {
     assert_eq!(calls, 3);
     assert_eq!(last_flag_time, 7200.0);
 }
+
+/// Longwave ozone (`lw_ozone_tau`, owner decision of 2026-12-07): 0 leaves every optical depth
+/// bitwise as without the key; a positive value adds window-band absorption only, placed like
+/// the shortwave ozone, lowers the OLR of a moist column, keeps OLR = σT⁴ for an isothermal
+/// column, and the column budget closes.
+#[test]
+fn lw_ozone_term() {
+    let geo = Geometry::l26();
+    let l = geo.dp.len();
+    let planet = Planet::earth();
+    let ctx = geo.ctx(&planet, None, 1800.0);
+    let (t, q) = moist_adiabat(&geo, 290.0, 0.75);
+    let st = state(&t, Some(&q));
+    let optics = |sg: &SemiGray| {
+        let mut o = LayerOptics::new(l, sg.sw_bands(), sg.lw_bands());
+        sg.layer_optics(&ctx, &st, &mut o);
+        o
+    };
+    let sw_oz = SemiGray {
+        ozone_tau: super::semigray::EARTH_OZONE_TAU,
+        ozone_p: super::semigray::EARTH_OZONE_P,
+        ..SemiGray::default()
+    };
+    for base in [SemiGray::default(), sw_oz] {
+        let zero = SemiGray {
+            lw_ozone_tau: 0.0,
+            ..base.clone()
+        };
+        let (a, b) = (optics(&base), optics(&zero));
+        assert!(a.lw_tau == b.lw_tau && a.sw_tau == b.sw_tau && a.sw_ssa == b.sw_ssa);
+        let on = SemiGray {
+            lw_ozone_tau: 0.5,
+            ozone_p: super::semigray::EARTH_OZONE_P,
+            ..base.clone()
+        };
+        let (b0, c) = (
+            optics(&SemiGray {
+                ozone_p: super::semigray::EARTH_OZONE_P,
+                ..base.clone()
+            }),
+            optics(&on),
+        );
+        // only the window band (index 0) changes, by 0.5 in the column, mostly in the stratosphere
+        assert_eq!(b0.lw_tau[l..], c.lw_tau[l..]);
+        assert_eq!(b0.sw_tau, c.sw_tau);
+        let add: Vec<f64> = (0..l).map(|k| c.lw_tau[k] - b0.lw_tau[k]).collect();
+        assert!(add.iter().all(|x| *x >= 0.0));
+        assert!((add.iter().sum::<f64>() - 0.5).abs() < 1e-12);
+        let strat: f64 = (0..l).filter(|&k| ctx.p[k] < 2e4).map(|k| add[k]).sum();
+        assert!(strat > 0.8 * 0.5, "{strat}");
+        assert!(olr(&on, 290.0) < olr(&base, 290.0) - 1.0);
+    }
+    // isothermal column: OLR = σT⁴ with the ozone on
+    let q1 = vec![0.01; l];
+    let st = state(&vec![260.0; l], Some(&q1));
+    let sfc = ocean(260.0, [0.06, 0.06]);
+    let mut f = Fluxes::default();
+    let on = SemiGray {
+        lw_ozone_tau: 0.5,
+        ozone_p: super::semigray::EARTH_OZONE_P,
+        ..SemiGray::default()
+    };
+    TwoStream::new(Box::new(on.clone()), 5772.0).fluxes(&ctx, &st, &sfc, None, &mut f);
+    let b = STEFAN_BOLTZMANN * 260f64.powi(4);
+    assert!((f.lw_up[0] - b).abs() < 1e-9 * b, "{} {b}", f.lw_up[0]);
+    // energy: TOA net = atmospheric heating + surface absorption
+    let scheme = TwoStream::new(Box::new(on), 5772.0);
+    let mut st = state(&t, Some(&q));
+    let mut sfc = ocean(290.0, [0.06, 0.06]);
+    let (toa, atm, sn) = budget(&scheme, &geo, &mut st, &mut sfc, 800.0, 0.6);
+    assert!((toa - atm - sn).abs() < 1e-6, "{toa} vs {atm} + {sn}");
+}

@@ -1189,3 +1189,40 @@ Moved unchanged from `docs/progress.md` on 2026-12-01 (old line range 2717–310
         a level set SPEC.md no longer allows. Then continue with c–f on (a).
     (3) Park the cap: record it as off and close question 13's tropical item as a limitation.
     (4) Another route of the owner's choosing.
+
+### Question 22 as posed (2026-12-07), answered by the owner decision of 2026-12-07 (option (a) with a longwave ozone term)
+
+22. **Step 1a: the longwave scheme's bias depends on the reference; refit not started**
+    (2026-12-07; entry 2026-12-07, step 1a).
+    - **Evidence:** on 24 576 clear-sky columns of T42 gate A the scheme's share of the
+      +6.76 W m⁻² clear-sky OLR term (CERES − model) depends on the reference.
+      - Against RRTMG **without ozone** (the P3 fit target): **+4.59 (68 %)**.
+      - Against RRTMG **with Earth ozone** (what CERES sees; the scheme has no ozone):
+        **−2.29 (−34 %)**: the scheme's OLR is too *high*.
+      - The model's state against NCEP explains +3.74: humidity +2.70, mostly tropical (the
+        free troposphere is 12 % too moist there and 30–40 % at high latitudes), temperature
+        +1.14 (1–3 K too cold poleward of 40°).
+      - CERES itself sits +7.8 above RRTMG on the NCEP state: the clear-sky sampling of CERES
+        and NCEP's humidity are candidates, not quantified.
+      - On the P3 check column: OLR 250.0 against 255.1 (no ozone) and 247.0 (ozone).
+        dOLR/dT_s is 1.68 against 1.92 / 1.82, and the 2×CO₂ change 4.91 against 4.12 / 3.87:
+        these two are scheme errors under either reference.
+    - **Not done:** step 2. A refit to the reference without ozone would raise the clear-sky
+      OLR by about 4.6 W m⁻² by leaving out the ozone absorption that the Earth column has:
+      the compensating error that ruling 2(iii) rejects.
+    - **Options:**
+      - (a) Refit against RRTMG **with ozone** for Earth columns (APE ozone, as in the
+        calibration's shortwave). The mean-residual, slope and 2×CO₂ requirements of step 2 are
+        kept. Two parts to choose:
+        - the LW form needs an ozone term, which is a new term and needs a ruling: an Earth
+          ozone column in the window band, analogous to the shortwave `ozone_tau`;
+        - or the composition is fitted into the existing terms for Earth only.
+      - (b) Refit against RRTMG without ozone as the step text reads, accepting the
+        compensating error.
+      - (c) No refit of the level. Correct only the slope and the CO₂ terms (scheme errors
+        under both references) and treat the remaining net TOA as a state error (the
+        humidity, a convection question under ruling 8).
+    - **Recommendation:** (a) with a window-band ozone term. It removes a known missing
+      absorber rather than fitting a compensating bias. By the numbers above it would leave the
+      Earth net TOA about 2 W m⁻² *further* from CERES, so the humidity (+2.7 W m⁻²) and the
+      CERES clear-sky comparison become the next items.

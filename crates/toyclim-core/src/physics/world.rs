@@ -69,6 +69,7 @@ pub fn semigray(p: &toml::Table, co2_ppm: f64) -> Result<radiation::semigray::Se
         ozone_tau: num(p, "ozone_tau", d.ozone_tau)?,
         ozone_p: num(p, "ozone_p", d.ozone_p)?,
         ozone_width: num(p, "ozone_width", d.ozone_width)?,
+        lw_ozone_tau: num(p, "lw_ozone_tau", d.lw_ozone_tau)?,
         lw_rest: array(p, "lw_rest", d.lw_rest)?,
         lw_window: array(p, "lw_window", d.lw_window)?,
         lw_rest_strong: array(p, "lw_rest_strong", d.lw_rest_strong)?,
@@ -91,6 +92,9 @@ pub fn semigray(p: &toml::Table, co2_ppm: f64) -> Result<radiation::semigray::Se
         || sg.lw_co2_band[3] <= 0.0
     {
         return Err("[radiation] lw_co2_band = [l >= 0, c_ref > 0, kappa0 >= 0, c_win > 0]".into());
+    }
+    if sg.lw_ozone_tau < 0.0 {
+        return Err("[radiation] lw_ozone_tau must be >= 0".into());
     }
     if !(0.0..=1.0).contains(&sg.nir_weak_share) {
         return Err("[radiation] nir_weak_share must be in [0, 1]".into());

@@ -125,6 +125,61 @@ SOURCES = {
         "2001-2020 as extracted by T. Eidhammer (NCAR), Zenodo doi:10.5281/zenodo.10426438 "
         "(the NASA copy needs an Earthdata login).",
         "CC BY 4.0 (Zenodo extract); NASA data, no restrictions"),
+    # Owner decision of 2026-12-07, step 1b (clear-sky OLR, CERES against RRTMG): a second
+    # reanalysis, daily columns, and the greenhouse gases of the CERES period. Raw only.
+    "ncep2_air_p": (
+        f"{PSL}/ncep.reanalysis2.derived/LTMs/pressure/air.mon.ltm.1991-2020.nc",
+        "air.mon.ltm.1991-2020.nc",
+        "Kanamitsu, M. et al. (2002): NCEP-DOE AMIP-II Reanalysis (R-2). Bull. Amer. Meteor. "
+        "Soc. 83, 1631-1643. Air temperature on pressure levels, long-term monthly means "
+        "1991-2020.",
+        "public domain (NOAA PSL)"),
+    "ncep2_rhum_p": (
+        f"{PSL}/ncep.reanalysis2.derived/LTMs/pressure/rhum.mon.ltm.1991-2020.nc",
+        "rhum.mon.ltm.1991-2020.nc",
+        "Kanamitsu et al. (2002), NCEP-DOE Reanalysis 2 relative humidity on pressure levels, "
+        "long-term monthly means 1991-2020 (R-2 has no specific humidity on pressure levels).",
+        "public domain (NOAA PSL)"),
+    "ncep_daily_air_2015": (
+        f"{PSL}/ncep.reanalysis.dailyavgs/pressure/air.2015.nc", "air.2015.nc",
+        "Kalnay et al. (1996), NCEP/NCAR reanalysis daily-mean air temperature on pressure "
+        "levels, 2015 (with reference/raw/ncep_daily_p/shum.2015.nc).",
+        "public domain (NOAA PSL)"),
+    "ncep_skt": (
+        f"{PSL}/ncep.reanalysis.derived/surface_gauss/skt.sfc.mon.ltm.1991-2020.nc",
+        "skt.sfc.mon.ltm.1991-2020.nc",
+        "Kalnay et al. (1996), NCEP/NCAR reanalysis skin temperature (T62 Gaussian grid), "
+        "long-term monthly means 1991-2020.",
+        "public domain (NOAA PSL)"),
+    "gml_co2": (
+        "https://gml.noaa.gov/webdata/ccgg/trends/co2/co2_annmean_gl.txt", "co2_annmean_gl.txt",
+        "Lan, X., Tans, P. and Thoning, K.W.: Trends in globally-averaged CO2 determined from "
+        "NOAA Global Monitoring Laboratory measurements (annual global means).",
+        "public domain (NOAA GML)"),
+    "gml_ch4": (
+        "https://gml.noaa.gov/webdata/ccgg/trends/ch4/ch4_annmean_gl.txt", "ch4_annmean_gl.txt",
+        "Lan, X., Thoning, K.W. and Dlugokencky, E.J.: Trends in globally-averaged CH4, N2O "
+        "and SF6 determined from NOAA Global Monitoring Laboratory measurements (CH4).",
+        "public domain (NOAA GML)"),
+    "gml_n2o": (
+        "https://gml.noaa.gov/webdata/ccgg/trends/n2o/n2o_annmean_gl.txt", "n2o_annmean_gl.txt",
+        "Lan, Thoning and Dlugokencky, NOAA GML trends (N2O annual global means).",
+        "public domain (NOAA GML)"),
+    "gml_cfc11": (
+        "https://gml.noaa.gov/aftp/data/hats/cfcs/cfc11/combined/HATS_global_F11.txt",
+        "HATS_global_F11.txt",
+        "Montzka, S.A. et al., NOAA GML HATS combined data set, CFC-11 global means.",
+        "public domain (NOAA GML)"),
+    "gml_cfc12": (
+        "https://gml.noaa.gov/aftp/data/hats/cfcs/cfc12/combined/HATS_global_F12.txt",
+        "HATS_global_F12.txt",
+        "Montzka et al., NOAA GML HATS combined data set, CFC-12 global means.",
+        "public domain (NOAA GML)"),
+    "gml_ccl4": (
+        "https://gml.noaa.gov/aftp/data/hats/solvents/CCl4/combined/HATS_global_CCl4.txt",
+        "HATS_global_CCl4.txt",
+        "Montzka et al., NOAA GML HATS combined data set, CCl4 global means.",
+        "public domain (NOAA GML)"),
 }
 
 

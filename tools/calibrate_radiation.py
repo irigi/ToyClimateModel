@@ -151,6 +151,14 @@ def main():
                    help="with --co2-band: stage 1 fits the water-vapour and dry terms to the 400 ppm columns (OLR, "
                         "LW down, T_s pairs) and the 400 ppm state OLR with the band held; stage 2 fits only the band "
                         "to the CO2 pairs and the state forcing")
+    a.add_argument("--mean-1bar-scale", type=float, default=0.0,
+                   help="add the mean OLR residual over the 1 bar, 400 ppm, T_s 270-300 K columns (all RH) as one "
+                        "residual of this scale [W m-2] (owner decision of 2026-12-07, step 2; 0 = off, the P3 fit)")
+    a.add_argument("--lw-only", action="store_true",
+                   help="fit only the longwave; the shortwave knobs and the Earth ozone are taken from --start "
+                        "(default docs/radiation/calibration.json) and only their residuals are reported")
+    a.add_argument("--start-lw", action="store_true",
+                   help="start the longwave fit from the knobs of --start (default: Geen et al. 2016 values)")
     args = a.parse_args()
     from scipy.optimize import least_squares
 
@@ -230,6 +238,8 @@ def main():
     pc, pt = np.array(pairs_co2), np.array(pairs_ts)
     at400 = np.array([c["co2"] == 400 for c in fit_lw])
     pt400 = pt[at400[pt[:, 0]]]
+    mean1 = np.array([c["ps"] == 1e5 and c["co2"] == 400 and 270 <= c["ts"] <= 300 and c["t_strat"] == T_STRAT
+                      for c in fit_lw])
 
     stage = {"n": 0}  # 0: joint fit; 1: water vapour and dry terms; 2: CO2 band only
 
@@ -267,8 +277,9 @@ def main():
         f_r = ref_olr[pc[:, 0]] - ref_olr[pc[:, 1]]
         s_m = olr[pt[:, 1]] - olr[pt[:, 0]]
         s_r = ref_olr[pt[:, 1]] - ref_olr[pt[:, 0]]
+        extra = ([float((olr - ref_olr)[mean1].mean()) / args.mean_1bar_scale] if args.mean_1bar_scale > 0 else [])
         return np.concatenate([(olr - ref_olr) / 8.0, (dn - ref_dn) / 8.0,
-                               (f_m - f_r) / args.forcing_scale, (s_m - s_r) / args.slope_scale, st_res])
+                               (f_m - f_r) / args.forcing_scale, (s_m - s_r) / args.slope_scale, st_res, extra])
 
     x0 = np.array([0.1, 23.8, 254.0, 0.2023, 0.2150, 147.11, 1.0814e4, 0.0954, 0.0, 0.0,
                    2.0, 200.0, 254.0, 1.0, 0.4, 0.0])
@@ -288,6 +299,10 @@ def main():
         free[[3, 7, 9, 13, 15]] = False
     else:
         free = np.ones(len(x0), bool)
+        if args.start_lw:
+            p3 = json.loads(pathlib.Path(args.start or OUT / "calibration.json").read_text())["knobs"]
+            x0 = np.array(list(p3["lw_rest"]) + list(p3["lw_window"]) + [p3["lw_n"], p3["lw_n_co2"]]
+                          + list(p3["lw_rest_strong"]) + [p3["lw_strong_share"], p3["lw_co2_curvature"]])
     x0 = np.clip(x0, lo, hi)
 
     def _expand(y):
@@ -365,11 +380,19 @@ def main():
         # absorption: relative (10 % target); reflected: 5 W m-2 scale
         return np.concatenate([(atm - ra) / (0.10 * ra), (up - ru) / 5.0])
 
-    y0 = np.array([0.12, 0.01, 0.0, 0.002, 0.1, 0.6, 0.0, 0.01, 0.05])
-    s = least_squares(sw_res, y0, bounds=([0.03, 0, 0, 0, 0, 0.05, 0, 0, 0], [0.4, 0.02, 0.02, 1, 50, 0.95, 2, 2, 5]),
-                      x_scale=[0.05, 0.01, 0.01, 0.002, 0.1, 0.1, 0.2, 0.01, 0.05], max_nfev=400)
-    ys = s.x
-    print("shortwave fit:", np.round(ys, 5), flush=True)
+    if args.lw_only:
+        st = json.loads(pathlib.Path(args.start or OUT / "calibration.json").read_text())
+        k0 = st["knobs"]
+        ys = np.array(list(k0["rayleigh"]) + list(k0["k_wv"]) + [k0["nir_weak_share"], k0["wv_n"]]
+                      + list(k0["dry_abs"]))
+        print("shortwave knobs kept from", args.start or OUT / "calibration.json", flush=True)
+    else:
+        y0 = np.array([0.12, 0.01, 0.0, 0.002, 0.1, 0.6, 0.0, 0.01, 0.05])
+        s = least_squares(sw_res, y0, bounds=([0.03, 0, 0, 0, 0, 0.05, 0, 0, 0],
+                                              [0.4, 0.02, 0.02, 1, 50, 0.95, 2, 2, 5]),
+                          x_scale=[0.05, 0.01, 0.01, 0.002, 0.1, 0.1, 0.2, 0.01, 0.05], max_nfev=400)
+        ys = s.x
+        print("shortwave fit:", np.round(ys, 5), flush=True)
 
     # Earth ozone column (the other knobs fixed)
     sw3 = sw_set(True)
@@ -380,8 +403,11 @@ def main():
     def oz_res(z):
         return sw_res(ys, cols3, ra3, ru3, {"ozone_tau": z[0], "ozone_p": z[1]})
 
-    s = least_squares(oz_res, [0.03, 1000.0], bounds=([0, 100], [1, 20000]), x_scale=[0.01, 500])
-    oz = s.x
+    if args.lw_only:
+        oz = np.array([st["earth_ozone"]["ozone_tau"], st["earth_ozone"]["ozone_p"]])
+    else:
+        s = least_squares(oz_res, [0.03, 1000.0], bounds=([0, 100], [1, 20000]), x_scale=[0.01, 500])
+        oz = s.x
     print("ozone fit:", np.round(oz, 5), flush=True)
 
     # ---- residuals
@@ -455,6 +481,11 @@ def main():
         sl = (pick(1e5, 0.75, 400, 300)["olr"] - pick(1e5, 0.75, 400, 270)["olr"]) / 30
         slr = (pick(1e5, 0.75, 400, 300)["olr_ref"] - pick(1e5, 0.75, 400, 270)["olr_ref"]) / 30
         lines.append(f"| dOLR/dT_s 270–300 K [W m⁻² K⁻¹] | {sl:.2f} | {slr:.2f} |")
+        sel = [x for x in rows if x["ps"] == 1e5 and x["co2"] == 400 and 270 <= x["ts"] <= 300
+               and x["t_strat"] == T_STRAT]
+        m1 = np.mean([x["olr"] - x["olr_ref"] for x in sel])
+        lines.append(f"| mean OLR residual, 1 bar, 400 ppm, T_s 270–300 K, RH 0.5–1 ({len(sel)} columns) | "
+                     f"{m1:+.2f} | 0 |")
     (out_dir / "calibration.md").write_text("\n".join(lines) + "\n")
     print("\n".join(lines))
 
