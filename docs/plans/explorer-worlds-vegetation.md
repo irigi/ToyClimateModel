@@ -17,8 +17,14 @@ New requests in the same message:
 - **vegetation–climate feedback**, with different starting states (forest everywhere,
   desert everywhere), since the two can end in different climates.
 
-**Nothing here changes SPEC.md.** The owner edits it. Three parts of the plan collide with
-the current text and need a ruling (section 6):
+> **Status (2026-12-07):** the owner accepted this plan (answers in section 6) and SPEC.md
+> now holds it: §9.1 (order), §9.4.10 and milestone PV, P9 (V0/V1/V2) and P10. **Where
+> this plan and SPEC.md differ, SPEC.md wins**; the acceptance criteria are SPEC.md's. The
+> text below is kept as written for the ruling, so "draft" and "needs a ruling" describe the
+> state before 2026-12-07.
+
+As written for the ruling: nothing here changed SPEC.md, and three parts of the plan
+collided with its text (section 6):
 
 - **Vegetation dynamics are a non-goal** (§1). §9.4.5 says "no prognostic vegetation". Biome
   feedback sits in P11, "needs go-ahead".
@@ -173,7 +179,7 @@ colours.
 8. **Acceptance (proposed):**
    - The headless check passes for an Earth full-physics world and for a saved-run
      playback.
-   - Screenshots of every map at Month and Year go to `docs/figures/explorer/`. Each is
+   - Screenshots of every map at Month and Year go to `docs/figures/P9/`. Each is
      opened and described.
    - The owner checks the visuals.
 
