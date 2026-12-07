@@ -55,3 +55,8 @@ an archived case, give its full path.
 - `p5_sweep/F/t42_r1.toml` (years 1–2 of the stage-F gate that closed P4).
 - `p5_gate/t42_gate.toml` (the stage-F gate), `t42_gate_a.toml`, `t42_gate_b.toml` and `t21_gate_a.toml`.
 - `p5_step6/` (P2 sweep), `p6/`.
+
+**Removed options (2026-12-07).** The archived cases that set `[clouds] convective = "anvil"` (or
+its knobs), `low_cloud = "slingo"`, `low_rh`, `low_gate`, `lts_level` or `low_thickness_deep`
+no longer parse: these options were removed (owner decision of 2026-12-06, ruling 7). Run them
+with a build of 2e56431 or earlier.

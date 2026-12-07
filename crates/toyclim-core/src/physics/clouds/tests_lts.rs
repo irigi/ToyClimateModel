@@ -8,12 +8,11 @@ use crate::surface::{Tile, TileKind};
 const K_TOP: usize = 21;
 const K_BASE: usize = 22;
 
-/// The P4 (CAM) form, θ of the level with σ nearest 0.7; the 700 hPa form is tested in
-/// `tests_p5.rs`.
+/// "slingo_lts" on the P4 knobs (θ at 700 hPa, as since 2026-12-01; until 2026-12-07 these
+/// tests used the P4 form, the level with σ nearest 0.7, which was removed).
 fn lts_scheme() -> DiagnosticClouds {
     DiagnosticClouds {
         low_cloud: LowCloud::SlingoLts,
-        lts_level: LtsLevel::Sigma07,
         ..DiagnosticClouds::p4_reference(Condensable::water())
     }
 }
@@ -81,18 +80,17 @@ fn deck() -> (Vec<f64>, Vec<f64>) {
     (theta, rh)
 }
 
-/// LTS = θ(σ nearest 0.7) − SST (p_s = 1000 hPa, φ_s = 0) for the deck column.
+/// LTS = θ(700 hPa) − SST (p_s = 1000 hPa, φ_s = 0) for the column with potential
+/// temperature `theta`, T interpolated linearly in ln p (Klein & Hartmann 1993, eq. 1).
 fn lts_of(theta: &[f64], sst: f64) -> f64 {
     let geo = Geometry::l26();
-    let k700 = (0..26)
-        .min_by(|&a, &b| {
-            (geo.sigma[a] - 0.7)
-                .abs()
-                .total_cmp(&(geo.sigma[b] - 0.7).abs())
-        })
+    let kappa = crate::planet::Planet::earth().kappa();
+    let t = |k: usize| theta[k] * (geo.p[k] / 1.0e5).powf(kappa);
+    let k = (1..26)
+        .find(|&k| geo.p[k - 1] < 7.0e4 && geo.p[k] >= 7.0e4)
         .unwrap();
-    assert!((geo.sigma[k700] - 0.696).abs() < 2e-3);
-    theta[k700] - sst
+    let x = (7.0e4 / geo.p[k - 1]).ln() / (geo.p[k] / geo.p[k - 1]).ln();
+    (t(k - 1) + (t(k) - t(k - 1)) * x) * (1.0e5_f64 / 7.0e4).powf(kappa) - sst
 }
 
 /// Under subsidence (gate shuts the RH low cloud), the stratus sits in the lower level of
@@ -151,8 +149,7 @@ fn lts_stratus_open_ocean_only() {
 }
 
 /// The RH cap max(RH_k, RH_{k+1}) and the combination with the RH cloud by maximum; the
-/// gate still suppresses the RH low cloud under subsidence; `lts_slope = 0` is the gate
-/// alone (identical to "slingo" without its inversion cloud).
+/// gate still suppresses the RH low cloud under subsidence.
 #[test]
 fn lts_stratus_cap_gate_and_combination() {
     let (theta, mut rh) = deck();
@@ -182,7 +179,7 @@ fn lts_stratus_cap_gate_and_combination() {
     let sst = 292.0;
     let strat = (0.057 * lts_of(&theta, sst) - 0.5573).clamp(0.0, 1.0);
     let (m_up, _) = run(&s, &theta, &rh, -0.2, vec![ocean(1.0, sst)]);
-    let c6 = DiagnosticClouds::slingo_rh(0.999, 0.8);
+    let c6 = DiagnosticClouds::stratiform(0.999, s.rh_crit(Geometry::l26().sigma[K_BASE]));
     assert!(c6 > strat && strat > 0.3, "{c6} {strat}");
     assert!((m_up[K_BASE] - c6).abs() < 1e-12);
     // under subsidence the stratus remains, the RH cloud of the other low layers is gone
@@ -190,22 +187,6 @@ fn lts_stratus_cap_gate_and_combination() {
     assert!((m_dn[K_BASE] - strat).abs() < 1e-12);
     for k in K_BASE + 1..26 {
         assert_eq!(m_dn[k], 0.0, "k {k}");
-    }
-    // gate alone: the same as "slingo" with no inversion cloud (θ neutral there)
-    let gate = DiagnosticClouds {
-        lts_slope: 0.0,
-        ..lts_scheme()
-    };
-    let slingo = DiagnosticClouds {
-        low_cloud: LowCloud::Slingo,
-        ..lts_scheme()
-    };
-    let neutral = vec![300.0; 26];
-    let rh = vec![0.95; 26];
-    for omega in [0.05, -0.03, -0.2] {
-        let (a, _) = run(&gate, &neutral, &rh, omega, vec![ocean(1.0, 300.0)]);
-        let (b, _) = run(&slingo, &neutral, &rh, omega, vec![ocean(1.0, 300.0)]);
-        assert_eq!(a[..26], b[..26], "ω {omega}");
     }
 }
 
@@ -232,11 +213,6 @@ fn lts_random_columns_in_range() {
             Tile::new(TileKind::Land, 1.0 - f, 290.0, 1e6, 0.2),
         ];
         let s = DiagnosticClouds {
-            convective: if case % 2 == 0 {
-                ConvectiveCloud::Column
-            } else {
-                ConvectiveCloud::Anvil
-            },
             cre_split: case % 3 == 0,
             ..lts_scheme()
         };
@@ -247,8 +223,7 @@ fn lts_random_columns_in_range() {
     }
 }
 
-/// Configuration: the option parses, its knobs need it, the Slingo eq. (8) knobs do not go
-/// with it, and the default stays "rh".
+/// Configuration: the option parses, its knobs need it, and it is the default.
 #[test]
 fn lts_config_keys() {
     use crate::physics::RadiationEnv;
@@ -269,42 +244,6 @@ fn lts_config_keys() {
     assert_eq!(parse("").unwrap().low_cloud, LowCloud::SlingoLts);
     assert_eq!(parse("lts_slope = 0.05").unwrap().lts_slope, 0.05);
     assert!(parse("low_cloud = \"rh\"\nlts_slope = 0.05").is_err());
-    assert!(parse("low_cloud = \"slingo\"\nlts_slope = 0.05").is_err());
-    assert!(parse("low_cloud = \"slingo_lts\"\ninv_slope = 6").is_err());
     assert!(parse("low_cloud = \"slingo_lts\"\nlts_slope = -1").is_err());
     assert!(parse("low_cloud = \"rh\"\nlow_omega = 0.2").is_err());
-}
-
-/// `low_gate = false` (diagnostic, owner decision after step A, 2026-11-26): under subsidence
-/// the RH low cloud is what it is under full ascent; the stratus is unchanged; the key parses
-/// only with a gated low cloud; the default keeps the gate.
-#[test]
-fn low_gate_off_keeps_rh_cloud_under_subsidence() {
-    let (theta, _) = deck();
-    let rh = vec![0.97; 26];
-    let sst = 292.0;
-    let on = lts_scheme();
-    let off = DiagnosticClouds {
-        low_gate: false,
-        ..lts_scheme()
-    };
-    let (up, d_up) = run(&on, &theta, &rh, -0.2, vec![ocean(1.0, sst)]);
-    let (dn_off, d_off) = run(&off, &theta, &rh, 0.05, vec![ocean(1.0, sst)]);
-    let (dn_on, _) = run(&on, &theta, &rh, 0.05, vec![ocean(1.0, sst)]);
-    assert_eq!(up[..26], dn_off[..26]);
-    assert_eq!(d_up, d_off);
-    assert!(dn_on[K_BASE + 1] == 0.0 && dn_off[K_BASE + 1] > 0.0);
-    let env = crate::physics::RadiationEnv::default();
-    let cond = Condensable::water();
-    let parse = |s: &str| {
-        let t: toml::Table = toml::from_str(s).unwrap();
-        config::diagnostic_clouds(&t, Some(&cond), &env).map(|(c, _)| c)
-    };
-    assert!(parse("low_cloud = \"slingo_lts\"").unwrap().low_gate);
-    assert!(
-        !parse("low_cloud = \"slingo_lts\"\nlow_gate = false")
-            .unwrap()
-            .low_gate
-    );
-    assert!(parse("low_cloud = \"rh\"\nlow_gate = false").is_err());
 }

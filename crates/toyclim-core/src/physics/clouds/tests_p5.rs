@@ -1,6 +1,6 @@
 //! Single-column tests of the P5 first items (owner decision of 2026-12-01): θ at 700 hPa
-//! for the stability stratus (`lts_level`) and the exemption of deep decks from the
-//! low-cloud thickness cap (`low_thickness_deep`).
+//! for the stability stratus and the exemption of deep decks from the low-cloud thickness
+//! cap.
 
 use super::*;
 use crate::physics::column::testing::Geometry;
@@ -29,13 +29,12 @@ fn lts_exact() -> f64 {
 }
 
 /// The `lts` diagnostic of "slingo_lts" on the `t_lnp` column (RH 0.9) of the level set `half`.
-fn lts_on(half: &[f64], level: LtsLevel) -> f64 {
+fn lts_on(half: &[f64]) -> f64 {
     let geo = Geometry::new(half, 1.0e5);
     let l = geo.p.len();
     let planet = crate::planet::Planet::earth();
     let s = DiagnosticClouds {
         low_cloud: LowCloud::SlingoLts,
-        lts_level: level,
         ..DiagnosticClouds::p4_reference(Condensable::water())
     };
     let w = vec![0.0; l];
@@ -60,20 +59,14 @@ fn lts_on(half: &[f64], level: LtsLevel) -> f64 {
     diag[2]
 }
 
-/// With T linear in ln p the interpolated stability is exact and the same on L26 and L32;
-/// the P4 form (level with σ nearest 0.7) is not, and moves between the two level sets.
+/// With T linear in ln p the interpolated stability is exact and the same on L26 and L32.
 #[test]
 fn lts_at_700_hpa_is_independent_of_the_levels() {
     let exact = lts_exact();
-    let a = lts_on(&L26_HALF, LtsLevel::P700);
-    let b = lts_on(&L32_HALF, LtsLevel::P700);
+    let a = lts_on(&L26_HALF);
+    let b = lts_on(&L32_HALF);
     assert!((a - exact).abs() < 1e-9, "L26 {a} exact {exact}");
     assert!((b - exact).abs() < 1e-9, "L32 {b} exact {exact}");
-    let a4 = lts_on(&L26_HALF, LtsLevel::Sigma07);
-    let b4 = lts_on(&L32_HALF, LtsLevel::Sigma07);
-    // σ 0.696 against 0.721 on this column: about 1 K apart
-    assert!((a4 - b4).abs() > 0.5, "P4 form L26 {a4} L32 {b4}");
-    assert!((a4 - exact).abs() < 0.5, "P4 form L26 {a4} exact {exact}");
 }
 
 /// No stratus (and no LTS) when 700 hPa is above the model top or below the lowest level.
@@ -119,32 +112,27 @@ fn low_water(s: &DiagnosticClouds, cloudy: &dyn Fn(f64) -> bool) -> f64 {
         .sum()
 }
 
-fn thick(h: f64, deep: DeepDeck) -> DiagnosticClouds {
+fn thick(h: f64) -> DiagnosticClouds {
     DiagnosticClouds {
         water_max: 1.5e-4,
         low_thickness: h,
-        low_thickness_deep: deep,
         ..DiagnosticClouds::p4_reference(Condensable::water())
     }
 }
 
-/// A deck that continues above 680 hPa keeps its water with "exempt" and is capped with
-/// "cap"; a deck that ends below 680 hPa is capped the same way by both.
+/// A deck that continues above 680 hPa keeps its water; a deck that ends below 680 hPa is
+/// capped.
 #[test]
 fn deep_decks_are_exempt_from_the_thickness_cap() {
     let deep = |p: f64| p > 45000.0;
     let shallow = |p: f64| p > 72000.0;
-    let off = thick(0.0, DeepDeck::Exempt);
-    let exempt = thick(320.0, DeepDeck::Exempt);
-    let cap = thick(320.0, DeepDeck::Cap);
+    let off = thick(0.0);
+    let exempt = thick(320.0);
     let w0 = low_water(&off, &deep);
     assert!(w0 > 0.0);
     assert_eq!(low_water(&exempt, &deep), w0);
-    let wc = low_water(&cap, &deep);
-    assert!(wc < 0.5 * w0, "capped {wc} uncapped {w0}");
     let s0 = low_water(&off, &shallow);
     let se = low_water(&exempt, &shallow);
-    assert_eq!(se, low_water(&cap, &shallow));
     assert!(se < 0.5 * s0, "capped {se} uncapped {s0}");
 }
 
@@ -159,15 +147,17 @@ fn p5_config_keys() {
         let t: toml::Table = toml::from_str(s).unwrap();
         config::diagnostic_clouds(&t, Some(&cond), &env).map(|x| x.0)
     };
-    let d = parse("").unwrap();
-    assert_eq!(d.lts_level, LtsLevel::P700);
-    assert_eq!(d.low_thickness_deep, DeepDeck::Exempt);
-    let c = parse("low_cloud = \"slingo_lts\"\nlts_level = \"sigma07\"").unwrap();
-    assert_eq!(c.lts_level, LtsLevel::Sigma07);
-    assert!(parse("low_cloud = \"rh\"\nlts_level = \"sigma07\"").is_err()); // needs slingo_lts
-    assert!(parse("low_cloud = \"slingo_lts\"\nlts_level = \"850hpa\"").is_err());
-    let c = parse("low_thickness = 320\nlow_thickness_deep = \"cap\"").unwrap();
-    assert_eq!(c.low_thickness_deep, DeepDeck::Cap);
-    // needs low_thickness > 0 (320 m by default since the P5 freeze)
-    assert!(parse("low_thickness = 0\nlow_thickness_deep = \"cap\"").is_err());
+    // the options removed on 2026-12-07 are unknown keys now
+    assert!(parse("").is_ok());
+    for k in [
+        "lts_level = \"sigma07\"",
+        "low_thickness_deep = \"cap\"",
+        "low_gate = false",
+        "low_rh = \"slingo\"",
+        "convective = \"anvil\"",
+        "inv_slope = 6.67",
+    ] {
+        assert!(parse(k).is_err(), "{k}");
+    }
+    assert!(parse("low_cloud = \"slingo\"").is_err());
 }
