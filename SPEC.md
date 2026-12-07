@@ -12,11 +12,11 @@ conventions, the numerical method, and milestones with acceptance tests.
 
 - **Part I, §1–§8: the dynamical core and viewer, milestones M0–M6.** Accepted. This is
   the regression base; its criteria must keep passing.
-- **Part II, §9: Phase 2, milestones P0–P11.** Everything that turns the core into a
+- **Part II, §9: Phase 2, milestones P0–P11 and PV.** Everything that turns the core into a
   world simulator: surface, boundary layer, snow and ice, radiation, clouds, ocean,
-  validation gates, downscaling and biomes. **This is where current work is.** It replaces
-  the earlier sketch of "M7–M12"; the code written under those labels is a prototype
-  (§9.1).
+  validation gates, vegetation, downscaling and biomes, the viewer and the world
+  generator. **This is where current work is.** It replaces the earlier sketch of
+  "M7–M12"; the code written under those labels is a prototype (§9.1).
 - §10: session protocol. §11: references.
 
 A session starts by reading this file, then `docs/progress.md` (status table), and
@@ -49,7 +49,9 @@ continues at the lowest unmet milestone: §9.6.
 **Non-goals**
 
 - Reproducing Earth's weather or climate in detail; forecasting.
-- A deep ocean circulation, cloud microphysics, atmospheric chemistry, vegetation dynamics.
+- A deep ocean circulation, cloud microphysics, atmospheric chemistry, a carbon cycle,
+  vegetation carbon, plant types beyond trees and grass. *(Owner, 2026-12-07: vegetation
+  dynamics was a non-goal; the tree/grass/bare feedback of §9.4.10 is now in scope.)*
 - Atmospheres outside the envelope of §9.2 (Mars-like, Venus-like, non-water condensables)
   until P11.
 - Nonhydrostatic dynamics, regional models, data assimilation.
@@ -65,6 +67,7 @@ crates/
   toyclim-core/            library: numerics, models, physics, I/O. No Godot dependency.
   toyclim-headless/        binary `toyclim`: runs cases, writes output, benchmarks
   toyclim-godot/           cdylib (gdext): thin wrapper exposing the model to Godot
+  toyclim-terrain/         library: world generator (P10). No Godot dependency.
 godot/                     Godot project (viewer)
 cases/                     TOML configs for test cases and experiments
 tools/                     Python analysis and plotting (requirements.txt: numpy, matplotlib)
@@ -679,8 +682,13 @@ work. What happens to each piece:
 | Prescribed zonal q-flux | kept as an option; superseded by P6 |
 | Python tools (Köppen, downscaling, point rain, export) | keep; calibrated and extended in P8 |
 
-Phase 2 milestones are **P0–P11** (§9.6), done in order. P0–P9 are authorised by the owner
-(2026-11-12). **P10 and P11 need the owner's go-ahead.** Branches are named
+Phase 2 milestones are **P0–P11** (§9.6), done in order, with the vegetation milestone
+**PV between P7 and P8**. P0–P9 are authorised by the owner (2026-11-12). **P11 needs the
+owner's go-ahead.** *(Owner, 2026-12-07:)* PV is authorised in that place. Two tracks run
+**in parallel** with the physics milestones, because they change no physics: the viewer
+stages V0 and V1 of P9, and the world generator P10 (stages G1–G3). Physics runs keep
+priority on threads. The plan behind these changes is
+`docs/plans/explorer-worlds-vegetation.md`. Branches are named
 `p<n>-<short-name>`; figures go to `docs/figures/P<n>/`.
 
 #### 9.1.1 Known defects of the prototype (evidence: `docs/figures/M9/testworld_t42_*.png`)
@@ -1146,7 +1154,9 @@ heightmap, no 50% threshold). Each tile has its own T_s, albedo, roughness and w
 - Water: bucket (Manabe 1969), capacity 150 kg m⁻² **[knob]**, β = min(1, W / (0.75 W_max)),
   runoff when full (`mrro`, leaves the system; the ocean is an infinite reservoir).
 - Albedo and roughness from optional maps, else defaults (§9.4.6).
-- No prognostic vegetation.
+- Vegetation: off by default (today's behaviour). With `[vegetation] mode = "prognostic"`
+  the land tile's albedo, roughness, bucket capacity and β come from the tree, grass and
+  bare fractions of §9.4.10 (PV).
 
 **Snow** (on land and on sea ice).
 
@@ -1176,7 +1186,9 @@ Per tile and per shortwave band (visible / near-IR). Defaults to transcribe from
 source (e.g. the values used by Shields et al. 2013 or a CESM/CCSM description); starting
 values **[knobs]**: ocean 0.06 / 0.06; bare land 0.15 / 0.30; sea ice 0.70 / 0.45; snow
 0.90 / 0.60 at T_s ≤ 263 K, falling linearly to 0.75 / 0.45 at 273 K. Snow-covered tiles
-blend with f_snow. Until P3, a single broadband value is the Sun-weighted mean of the two.
+blend with f_snow. *(Owner, 2026-12-07, for PV:)* bare land may take its two-band albedo
+from an optional soil albedo map (Earth: a published background soil albedo; generated
+worlds: the generator's hint map); the default stays the constant above. Until P3, a single broadband value is the Sun-weighted mean of the two.
 There is **no temperature switch** for ice any more; albedo follows the ice and snow state.
 
 #### 9.4.7 Clouds (P4)
@@ -1250,6 +1262,43 @@ Not represented: deep overturning (no AMOC), eddies, salinity, tides.
   temperature–precipitation (Whittaker) biome.
 - Rivers: route the runoff climatology downhill on the fine heightmap (D8 flow directions,
   depression filling), giving discharge maps and lakes in closed basins.
+
+#### 9.4.10 Vegetation (PV; owner, 2026-12-07)
+
+Purpose: the vegetation–climate feedback, and with it the possibility of different
+equilibria from different starts. Mechanisms: albedo and moisture (Charney 1975), snow
+masking by forest, roughness, root-zone water. Published reference experiments: the green
+or desert Sahara (Claussen 1998; Brovkin et al. 1998) and the "green planet vs desert
+world" extremes (Fraedrich, Kleidon & Lunkeit 1999; Kleidon, Fraedrich & Heimann 2000).
+Fetch the papers and transcribe forms and constants before implementing; the paper wins.
+
+- **State per land tile:** tree fraction f_t and grass fraction f_g; bare = 1 − f_t − f_g.
+- **Equilibrium** f_t*, f_g*: continuous functions of the growing degree-days above 0 °C
+  (generalised to the planet's calendar as the Köppen rules of §9.4.9) and of the annual
+  precipitation, after VECODE (Brovkin, Ganopolski & Svirezhev 1997). A variant with
+  P/PET in place of precipitation is a labelled generalisation, not the default.
+- **Dynamics:** df/dt = (f* − f)/τ with the published τ for trees (decades) and grass
+  (years).
+- **Coupling:** `synchronous` (vegetation updated daily with the real τ) or `asynchronous`
+  (default for equilibrium experiments): run N years (default 2, after spin-up), compute f*
+  from that climatology, relax f by an accelerated step, repeat until the change per
+  iteration is below a tolerance. The result is an equilibrium, not a transient; say so in
+  every figure that uses it.
+- **Surface parameters** from the fractions, **[knobs]** with citations: snow-free
+  two-band albedo (trees, grass, and bare soil from the soil map of §9.4.6); snow albedo
+  with canopy masking by trees; roughness blended in log space (about 1 m trees, 0.05 m
+  grass, 0.005 m bare as starting values); bucket capacity by root depth (the Earth land
+  mean stays 150 kg m⁻²); β with the bare-soil part limited to a thin top layer.
+- **Start modes:** `init = "forest"` (f_t = 1 on snow-free land), `"desert"` (f = 0),
+  `"diagnosed"` (f* from a first climatology), `"map:<file>"` (observed or generator map).
+- **Not modelled:** carbon, CO₂ fertilisation, fire, plant types beyond trees and grass.
+
+```toml
+[vegetation]
+mode = "prognostic"        # or "off" (default until PV is accepted)
+init = "diagnosed"         # "forest" | "desert" | "diagnosed" | "map:<file>"
+coupling = "asynchronous"  # or "synchronous"
+```
 
 ### 9.5 Validation infrastructure
 
@@ -1596,6 +1645,32 @@ figure that mirrors the paper's key figure. Minimum set:
 **Accept:** items 1–7 and 9 pass their criteria; item 8 recorded. A benchmark that fails
 goes to "Open questions" with the evidence; more than two failures block P8.
 
+#### PV — Vegetation–climate feedback (after P7, before P8; owner, 2026-12-07)
+
+Implement §9.4.10. Branch `pv-vegetation`, figures in `docs/figures/PV/`.
+
+1. Single-column tests first: with vegetation changing, column + surface energy and water
+   closure to the P1 tolerances (1e-6 W m⁻², 1e-9 kg m⁻² s⁻¹); surface parameters
+   continuous in f_t, f_g, and pure states reproduce the knob values exactly; relaxation
+   with the right τ under idealised forcing; the asynchronous iteration converges on a
+   fixed climate.
+2. `mode = "off"` is bitwise identical to the state before PV (`scripts/regress`).
+3. Earth, T42 (T21 reported beside it, as for P6a): from `init = "diagnosed"`, the
+   equilibrium map aggregated to forest / grass / desert agrees with a published potential
+   natural vegetation map (e.g. Ramankutty & Foley 1999) on **at least 60 % of the land
+   area**.
+4. The P5 rows rerun with vegetation on: a row that turns from pass to fail is a blocker,
+   not a tuning target.
+5. *Record:* Earth from `init = "forest"` and `init = "desert"`: global land temperature and
+   precipitation differences, the map of regions that end differently, West Africa,
+   compared with Fraedrich et al. (1999) and Claussen (1998).
+6. *Record:* the test world and two generated worlds (P10) from both starts.
+
+Tuning only on Earth targets (the potential vegetation map, clear-sky land albedo against
+CERES), logged in `docs/tuning.md`; never on the forest/desert experiments or exoplanets.
+
+**Accept:** items 1–4 pass; 5 and 6 recorded.
+
 #### P8 — Local statistics, downscaling, biomes, exports (the owner's headline outputs)
 
 Implement §9.4.9 and finish the tools.
@@ -1604,8 +1679,9 @@ Implement §9.4.9 and finish the tools.
 2. Point-rain and gust generators calibrated on the P5/P6 Earth run against public hourly
    station data from at least 20 stations in different Köppen classes, half of them held
    out.
-3. Downscaling per §9.4.9; Köppen, Holdridge, Whittaker; rivers and lakes; snow line and
-   `glacier` mask; wind roses; ocean-current maps.
+3. Downscaling per §9.4.9; Köppen, Holdridge, Whittaker (from the PV vegetation state when
+   it is on); rivers and lakes (routed on the generator's fine relief where the world has
+   one); snow line and `glacier` mask; wind roses; ocean-current maps.
 4. Export: 16-bit PNG and GeoTIFF layers with a JSON legend; one command
    (`tools/make_atlas.py <run>`) that produces the complete set for a world.
 
@@ -1623,20 +1699,104 @@ Implement §9.4.9 and finish the tools.
   model's 20 largest.
 - `make_atlas.py` runs on the Earth run, the test world and a tidally locked world.
 
-#### P9 — Viewer
+#### P9 — Viewer (revised 2026-12-07)
 
-Wind particles or streamlines, ocean currents, day/night shading, layer toggles (surface
-temperature, precipitation, snow, sea ice, clouds, biomes), clicking a point to see its
-monthly statistics, a planet set-up panel that writes a schema-2 TOML, playback of saved
-output. The UI stays in GDScript; data handling in Rust.
+A climate explorer for scientific world building. The UI stays in GDScript and Godot; all
+data handling (regridding, climatology products, classes, anomalies) is in Rust. Detail:
+`docs/plans/explorer-worlds-vegetation.md`, sections 1–2.
 
-**Accept:** headless check as in M3 for a full-physics world; screenshots in
-`docs/figures/P9/`; the owner checks the visuals.
+- **Two modes.** *Explorer*: named maps with plain legends. *Expert*: every field, level
+  and diagnostic (the present viewer), cross-sections later. Each Explorer map links to
+  its underlying field.
+- **One timeline** for every map: Now (live model or weather playback), Month, Season
+  (quarters of the orbit), Year; an anomaly toggle against the climatology.
+- **Atlas cartography:** classed colour scales with isolines, relief shading under every
+  layer, coastlines and graticule, January/July pairs, temperature actual or reduced to
+  sea level; globe, equal-area, polar and substellar projections. One data file per map
+  (classes, colours, units, captions).
+- **Explorer maps:** live planet (default), rainfall, temperature, humidity (relative
+  humidity; aridity P/PET in climate mode), ocean currents (coloured warm or cold relative
+  to the zonal-mean SST), climate classes, winds (surface, 850 and 250 hPa particles
+  coloured by the temperature anomaly they carry; prevailing winds with steadiness;
+  isobars; poleward heat transport graph), relief and water, clouds.
+- **Climate classes:** 14 plain classes over Köppen, one hue family per main group so that
+  similar climates look similar (tropical greens, dry sand to orange, temperate
+  yellow-green, continental blue to violet, polar grey to white); the Köppen code on
+  hover; all 30 codes in Expert.
+- **Live planet view:** surface colour from the vegetation state (diagnosed from the
+  climate until PV), seasonal browning and snow, sea ice, relief lit by the model's sun,
+  clouds from the model's cover with sub-grid detail that keeps the cell mean, a thin
+  atmosphere limb. Earth palette for vegetation; an optional per-world tint for
+  exoplanets, labelled as an assumption. Everything that is not model output is labelled.
+- **Point view:** Walter–Lieth climate chart, class, wind rose, snow months, growing season;
+  a meteogram in Now; comparison with a second point or similar Earth places.
+- **Annotations:** ITCZ, subtropical highs, storm tracks, monsoon regions, rain shadows,
+  snow line, detected from the fields.
 
-#### P10 — Procedural terrain (needs go-ahead; write its own spec first)
+Stages:
 
-Plate-tectonics-like terrain generation producing the heightmap that `[surface] geography`
-reads. Out of scope until the owner asks; the first step is a short spec appended here.
+- **V0** (in parallel now; no model change): mode split, playback of saved output,
+  regridding and classed colours, relief base, maps rainfall, temperature, humidity
+  (relative), climate classes (Köppen ported to Rust and identical to `tools/koppen.py` on
+  the Earth run), relief, live planet (diagnostic vegetation) with clouds; point climate
+  chart; equal-area projection.
+- **V1** (in parallel now; I/O only): a 6-hourly weather output stream (about 10 surface
+  fields plus u, v, T at 850 and 250 hPa, f16), bitwise neutral for the physics
+  (`scripts/regress`); meteogram; GPU wind particles; prevailing winds and isobars; heat
+  transport graph; Ekman-drift current map (labelled); a potential-evaporation diagnostic
+  for P/PET (published form, cited); first annotations.
+- **V2** (after P6b, PV and P8): gyres and boundary currents, rivers and lakes, downscaled
+  maps, Whittaker and Holdridge, prognostic vegetation in the live view, atlas pages,
+  side-by-side planets, the planet set-up panel that writes a schema-2 TOML.
+
+**Accept:** headless check as in M3 for a full-physics world and for a saved-run playback;
+screenshots of every map at Month and Year in `docs/figures/P9/`, each looked at and
+described; V1 output bitwise neutral; the owner checks the visuals.
+
+#### P10 — World generator (spec accepted by the owner 2026-12-07; runs in parallel)
+
+A deterministic generator (seed + parameters → world) for alternative Earths and
+exoplanets, whose maps are the model's initial and boundary conditions. Detail:
+`docs/plans/explorer-worlds-vegetation.md`, section 3. New crate `toyclim-terrain` (no
+Godot, no `unsafe`), CLI `toyclim world generate <params.toml>`, a generator panel in the
+viewer (preview at low resolution, bake in the background, painting of masks and ridges).
+
+- **Outputs** (`worlds/<name>/`): fine heightmap and bathymetry (equirectangular, default
+  0.25°), land fraction via `geography.rs`, sub-grid orography variance, a bare-soil albedo
+  hint, optional initial vegetation map (PV), `world.json` (seed, parameters, version,
+  hypsometry), and a ready schema-2 world TOML. The same world runs at any truncation.
+- **Modes:** new planet (plates); alternative Earth from ETOPO (sea-level shift, removing or
+  scaling ranges, moving continents, opening or closing straits, user-supplied
+  palaeogeography); painted world from an image (mask or sketch plus ridge strokes, relief
+  filled in).
+- **G1, plates and crust:** icosphere grid; N plates by randomised flood fill, each
+  continental or oceanic with an Euler pole; isostatic elevation (bimodal hypsometry);
+  ocean depth from seafloor age (depth ∝ √age, Parsons & Sclater 1977); boundaries
+  classified by relative velocity and stamped (orogen, trench and arc, island arc,
+  mid-ocean ridge or rift, transform); hotspot chains; fractal detail with the spectral
+  slope measured on ETOPO; sea level set to the requested land fraction.
+- **G2, erosion and drainage:** stream-power incision solved implicitly (after Braun &
+  Willett 2013), hillslope diffusion, depression filling (Planchon & Darboux 2002) with
+  endorheic basins kept where asked; optional second pass with a model run's rain
+  (labelled, not a physics feedback).
+- **G3, editing and import:** the alternative-Earth and painted-world modes.
+- **G4** (only if the owner finds G1 shapes too artificial): a short time-stepped plate
+  simulation (after Cortial et al. 2019).
+
+Fetch the cited papers before implementing; the paper wins.
+
+**Accept:**
+
+1. Deterministic: same seed and parameters give an identical heightmap on 1 and 8 threads.
+2. Land fraction within 0.01 of the target.
+3. Hypsometry bimodal with modes within ±1 km of Earth's (measured on ETOPO) for Earth-like
+   parameters; *record* otherwise.
+4. *Record:* topography power-spectrum slope against ETOPO; drainage area–length exponent
+   (Hack's law) against a published value.
+5. Robustness: ten random seeds run as worlds at T21 with full physics for 1 year, all
+   finish with the Courant abort on and no limiter firing; closures as in the P2 rows.
+6. Alternative Earth with all edits off reproduces ETOPO at the model resolution exactly; a
+   painted mask is reproduced to within one fine pixel at the coast.
 
 #### P11 — Extended envelope (needs go-ahead, item by item)
 
@@ -1646,7 +1806,6 @@ reads. Out of scope until the owner asks; the first step is a short spec appende
 - CO₂ condensation; non-water condensables (methane);
 - several stars (the beam list), moons (eclipses, tidal heating as a surface flux);
 - thermodynamic refinements of sea ice; ice-sheet elevation feedback;
-- biome feedback (albedo and roughness from the diagnosed biome, iterated);
 - validation against owner-supplied ExoPlaSim runs.
 
 ### 9.7 Known structural limits (state them in the README and in atlas legends)
@@ -1659,8 +1818,9 @@ reads. Out of scope until the owner asks; the first step is a short spec appende
   disagree with each other on clouds; landing inside their spread is the best available.
 - No ozone and no stratospheric chemistry: the stratosphere is too cold and not a target.
 - No sub-grid orographic drag: winter jets tend to be too strong and too zonal.
-- One saturation curve, no cloud microphysics, no aerosols, no carbon or vegetation
-  dynamics, no ice-sheet flow.
+- One saturation curve, no cloud microphysics, no aerosols, no carbon cycle, no ice-sheet
+  flow. Vegetation (PV) has two types only, and its equilibrium comes from accelerated
+  asynchronous coupling: transients are not modelled.
 - Spectral advection of moisture produces small negative values that a global fixer
   repairs (monitored, §9.8).
 
@@ -1698,7 +1858,9 @@ work, write the evidence in "Open questions for the owner", and continue elsewhe
    `docs/design-decisions.md` and `docs/tuning.md`. Open the archive `docs/progress/` only
    where a summary points to it. Continue at the
    lowest milestone whose acceptance criteria are not all met: first Part I (§8), then
-   P0–P9 in order (§9.6). Do not start P10 or P11 without the owner's go-ahead.
+   P0–P7, PV, P8, P9 in order (§9.6). The viewer stages V0 and V1 and the generator P10
+   (G1–G3) may run in parallel (owner, 2026-12-07). Do not start P11 without the owner's
+   go-ahead.
 2. One branch per work segment, `p<n>-<short-name>` (Part I work: `m<n>-…`), from the
    latest merged state; commit after each passing test group; open a PR when the segment is
    done. `main` holds accepted work only.
