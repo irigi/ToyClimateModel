@@ -310,15 +310,13 @@ fn thickness_config_keys() {
         let t: toml::Table = toml::from_str(s).unwrap();
         config::diagnostic_clouds(&t, Some(&cond), &env).map(|x| x.0)
     };
-    // 320 m by default since the P5 freeze (owner decision of 2026-12-02); off for the anvil
+    // 320 m by default since the P5 freeze (owner decision of 2026-12-02)
     let d = parse("").unwrap();
     assert_eq!(d.low_thickness, 320.0);
     assert_eq!(d.low_thickness_pressure, 68000.0);
-    assert_eq!(parse("convective = \"anvil\"").unwrap().low_thickness, 0.0);
     let c = parse("low_thickness = 320").unwrap();
     assert_eq!(c.low_thickness, 320.0);
     assert!(parse("low_thickness = -1.0").is_err());
     assert!(parse("low_thickness = 0\nlow_thickness_pressure = 70000.0").is_err());
     assert!(parse("low_thickness = 320.0\nlow_thickness_pressure = 0.0").is_err());
-    assert!(parse("low_thickness = 320.0\nconvective = \"anvil\"").is_err());
 }

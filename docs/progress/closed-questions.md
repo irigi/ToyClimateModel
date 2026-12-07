@@ -369,3 +369,29 @@ Moved unchanged from `docs/progress.md` on 2026-12-05 (question 16, with the own
     - **Owner (2026-12-05, ruling 7):** adopted for P7 as its first item (items 2, 3, 4 as
       written; item 1 without the planet-scaled wind estimate; out-of-range worlds refused
       unless overridden until P11). Nothing implemented now; the owner edits SPEC.md.
+
+17. **P2 row 5: the test-world slab is not equilibrated after 15 years** (2026-12-05; entry
+    2026-12-04/05, step 4).
+    - **Evidence:** the rerun with the final settings writes daily diagnostics (ruling 4). G 1.44,
+      the EF and perennial-ice parts pass; but T_s still falls: −0.146 K/yr over the last 10
+      years, −0.087 K/yr over the last 5 (limit 0.02 in both rules); net TOA −0.4 to −0.8 W m⁻²
+      in years 12–15. The accepted P2 run (and the de09870 rerun) wrote one row a year, so its
+      trend was never measured. Figure `docs/figures/P5/slab50_rerun_ts.png`.
+    - **Not done:** no longer run, and no change to the row (it stays accepted as recorded under
+      ruling 4).
+    - **Options:** (a) keep it as recorded; (b) continue the rerun from its restart until the
+      §9.5.2 test passes (from the decay of the annual means about 15–25 more years, about
+      7–12 h on 8 threads) and evaluate G, EF and the ice rule there; (c) a shorter spin-up
+      for the case (a colder initial state).
+    - **Recommendation:** (b), as an overnight run before P6; the G, EF and ice numbers barely
+      moved between the two runs' years 10–15 (G went from 1.78 to 1.44 with the settings,
+      both far below 2.0), so (b) is unlikely to change the row.
+    - **Owner (2026-12-05, ruling 4):** option (b), cap 30 more years; the row stays accepted
+      as recorded until then. Runs on the next branch.
+    - **Result (2026-12-06, ruling 4):** 30 more years (c1–c3), **not equilibrated at the cap**.
+      - c3: trend −0.026 K/yr, net TOA − residual −0.32 W m⁻² (limits 0.02 and 0.3); T_s about
+        273.8 K, still falling slowly.
+      - Rows at the end of c3: G 1.44, the EF and perennial-ice parts pass, as at year 15.
+      - No flip, so the row stays as recorded. Open only for the owner to close.
+    - **Owner (2026-12-06, ruling 6):** closed as recorded: not equilibrated by the 10-year test
+      after 45 years (−0.026 K/yr, −0.32 W m⁻²); G, EF and the ice rule unchanged and passing.

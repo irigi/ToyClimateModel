@@ -126,7 +126,6 @@ water_ratio = 0.02330
 rh_crit_surface = 0.8236
 scheme = "diagnostic"
 low_cloud = "slingo_lts"
-low_rh = "sundqvist"
 water_max = 1.1655e-04
 rh_crit_upper = 0.7941
 cre_split = true

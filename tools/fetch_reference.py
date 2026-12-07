@@ -69,6 +69,18 @@ SOURCES = {
         "Kalnay et al. (1996), NCEP/NCAR reanalysis zonal wind on pressure levels, "
         "long-term monthly means 1991-2020.",
         "public domain (NOAA PSL)"),
+    "ncep_uflx": (
+        f"{PSL}/ncep.reanalysis.derived/surface_gauss/uflx.sfc.mon.ltm.1991-2020.nc",
+        "uflx.sfc.mon.ltm.1991-2020.nc",
+        "Kalnay et al. (1996), NCEP/NCAR reanalysis zonal momentum flux at the surface (T62 "
+        "Gaussian grid), long-term monthly means 1991-2020 (owner decision of 2026-12-06, "
+        "step 1c: the trade-wind stress).",
+        "public domain (NOAA PSL)"),
+    "ncep_land": (
+        f"{PSL}/ncep.reanalysis/surface_gauss/land.sfc.gauss.nc", "land.sfc.gauss.nc",
+        "Kalnay et al. (1996), NCEP/NCAR reanalysis land-sea mask on its T62 Gaussian grid "
+        "(the ocean points of ncep_uflx).",
+        "public domain (NOAA PSL)"),
     "oisst_sst": (
         f"{PSL}/noaa.oisst.v2/sst.ltm.1991-2020.nc", "sst.ltm.1991-2020.nc",
         "Reynolds, R.W. et al. (2002): An improved in situ and satellite SST analysis for "

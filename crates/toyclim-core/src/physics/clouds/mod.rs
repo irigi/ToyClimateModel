@@ -33,9 +33,13 @@
 //!   the default): see [`DiagnosticClouds::cap_low_water`]. With it the water path of a low
 //!   stratiform deck no longer depends on how its layers are split.
 //!
-//! Convective cloud geometry, `convective` = "column" (default, the P4 scheme) or "anvil":
-//! see [`anvil`]. Low cloud, `low_cloud` = "rh" (default, the P4 scheme), "slingo" or "slingo_lts": see
-//! [`low`].
+//! Low cloud, `low_cloud` = "slingo_lts" (default since the P5 freeze) or "rh" (the P4
+//! scheme): see [`low`]. The convective cloud fills the convecting depth. The options that were
+//! tested in P4 and P5 and not adopted (the Slingo (1987) "anvil" geometry, his inversion cloud
+//! `low_cloud = "slingo"`, his RH law `low_rh = "slingo"`, `low_gate = false`,
+//! `lts_level = "sigma07"` and `low_thickness_deep = "cap"`) were removed on 2026-12-07
+//! (owner decision of 2026-12-06, ruling 7; `docs/cleanup-2026-12-05.md`); the last commit
+//! with them is 2e56431.
 //!
 //! Diagnostic: `clwvi`, the grid-mean condensed water path \[kg m⁻²\] (the total cover
 //! `clt` comes from the radiation, which uses these clouds in the next step).
@@ -53,7 +57,6 @@
 //! stored in-cloud water; the layers above keep the total), so `olr_nc` and `asr_nc` become
 //! the fluxes without low stratiform cloud.
 
-mod anvil;
 mod config;
 mod low;
 
@@ -88,63 +91,23 @@ pub struct DiagnosticClouds {
     /// With `cre_split`: σ at and below which the extra call drops the stratiform cloud
     /// instead of the convective cloud (0 = off, the convective split).
     pub cre_split_low_sigma: f64,
-    /// Convective cloud geometry.
-    pub convective: ConvectiveCloud,
-    /// "anvil": share of C_c in the full-depth core, σ of the top above which convection is
-    /// deep, σ at and below which the shallow remainder sits, anvil in-cloud water content
-    /// \[kg m⁻³\], cap of the convective in-cloud water path \[kg m⁻²\].
-    pub core_share: f64,
-    pub deep_sigma: f64,
-    pub shallow_sigma: f64,
-    pub anvil_water: f64,
-    pub conv_water_path: f64,
-    /// Low cloud: the RH scheme of P4 or Slingo (1987) eqs. (5)–(9).
+    /// Low cloud: the RH scheme of P4 or the gated RH cloud plus the stability stratus.
     pub low_cloud: LowCloud,
-    /// "slingo": σ at and below which eqs. (6)–(7) apply; the RH law there; its threshold;
-    /// ω \[Pa s⁻¹\] of full ascent in eq. (7).
+    /// "slingo_lts": σ at and below which the Slingo (1987) eq. (7) gate applies; ω
+    /// \[Pa s⁻¹\] of full ascent in eq. (7).
     pub low_sigma: f64,
-    pub low_rh: LowRh,
-    pub low_rh_crit: f64,
     pub low_omega: f64,
-    /// Diagnostic switch (P4 question 13, owner decision after step A, 2026-11-26): false
-    /// drops the eq. (7) subsidence gate (factor 1 at every ω); default true.
-    pub low_gate: bool,
-    /// "slingo": inversion search below this pressure \[Pa\]; eq. (8) slope \[hPa K⁻¹\] and
-    /// offset.
+    /// "slingo_lts": the stratus is placed in the most stable pair of levels below this
+    /// pressure \[Pa\] (CAM `premib`).
     pub inv_pressure: f64,
-    pub inv_slope: f64,
-    pub inv_offset: f64,
     /// "slingo_lts": slope \[K⁻¹\] and intercept of the stratus law (Klein & Hartmann 1993
     /// as coded in CAM).
     pub lts_slope: f64,
     pub lts_intercept: f64,
-    /// "slingo_lts": where θ of the upper level is taken (see [`LtsLevel`]).
-    pub lts_level: LtsLevel,
     /// Physical thickness H \[m\] of low stratiform cloud (0 = off) and the pressure \[Pa\]
     /// below which (p > bound) a layer counts as low; see [`Self::cap_low_water`].
     pub low_thickness: f64,
     pub low_thickness_pressure: f64,
-    /// Whether a low deck whose top layer has stratiform cloud directly above it (p ≤
-    /// `low_thickness_pressure`) is exempt from the thickness cap (see [`DeepDeck`]).
-    pub low_thickness_deep: DeepDeck,
-}
-
-/// Upper level of the stability of `low_cloud = "slingo_lts"`.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum LtsLevel {
-    /// θ at 700 hPa, T interpolated linearly in ln p (Klein & Hartmann 1993, eq. 1).
-    P700,
-    /// θ of the level with σ nearest 0.7 (the P4 form, CAM's "level nearest 700 hPa").
-    Sigma07,
-}
-
-/// Treatment of a low stratiform deck that continues above `low_thickness_pressure`.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum DeepDeck {
-    /// Exempt: deep stratiform (frontal) cloud is not a boundary-layer deck (P5 first item 3).
-    Exempt,
-    /// Capped like any other deck (the P4 form of 2026-12-01).
-    Cap,
 }
 
 /// Low-cloud treatment of [`DiagnosticClouds`].
@@ -152,29 +115,9 @@ pub enum DeepDeck {
 pub enum LowCloud {
     /// The Sundqvist RH cloud at every level (the P4 scheme).
     Rh,
-    /// Slingo (1987): RH cloud suppressed under subsidence, plus inversion cloud.
-    Slingo,
     /// Slingo's suppressed RH cloud plus the lower-tropospheric-stability stratus law
     /// (Klein & Hartmann 1993) in place of his inversion cloud.
     SlingoLts,
-}
-
-/// RH law of the Slingo low cloud C_L'.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum LowRh {
-    /// Slingo's eq. (6) with RH_e (eq. 5).
-    Slingo,
-    /// This scheme's Sundqvist fraction with RH_c(σ).
-    Sundqvist,
-}
-
-/// Convective cloud geometry of [`DiagnosticClouds`].
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum ConvectiveCloud {
-    /// C_c over the whole convecting depth with β q_sat in-cloud water (the P4 scheme).
-    Column,
-    /// Slingo (1987): core + low-level shallow part + anvil at the top, capped water path.
-    Anvil,
 }
 
 impl DiagnosticClouds {
@@ -194,32 +137,19 @@ impl DiagnosticClouds {
             freeze_dry_pressure: 75000.0,
             cre_split: false,
             cre_split_low_sigma: 0.0,
-            convective: ConvectiveCloud::Column,
-            core_share: 0.25,
-            deep_sigma: 0.4,
-            shallow_sigma: 0.8,
-            anvil_water: 3.5e-5,
-            conv_water_path: 1.0,
             low_cloud: LowCloud::SlingoLts,
             low_sigma: 0.8,
-            low_rh: LowRh::Sundqvist,
-            low_rh_crit: 0.8,
             low_omega: 0.1,
-            low_gate: true,
             inv_pressure: 75000.0,
-            inv_slope: 6.67,
-            inv_offset: 0.667,
             lts_slope: 0.057,
             lts_intercept: -0.3655,
-            lts_level: LtsLevel::P700,
             low_thickness: 320.0,
             low_thickness_pressure: 68000.0,
-            low_thickness_deep: DeepDeck::Exempt,
         }
     }
 
     /// The defaults before the P5 freeze (2026-12-02): the values the column tests were
-    /// written against (RH low cloud with Slingo's RH law, no thickness cap, the P4 knobs).
+    /// written against (RH low cloud, no thickness cap, the P4 knobs).
     #[cfg(test)]
     pub(crate) fn p4_reference(cond: Condensable) -> Self {
         DiagnosticClouds {
@@ -230,7 +160,6 @@ impl DiagnosticClouds {
             water_ratio: 0.03,
             water_max: 5e-4,
             low_cloud: LowCloud::Rh,
-            low_rh: LowRh::Slingo,
             lts_intercept: -0.5573,
             low_thickness: 0.0,
             ..Self::new(cond)
@@ -291,8 +220,8 @@ impl DiagnosticClouds {
     ///
     /// Rule: a deck is a maximal run of adjacent layers with p_k > `low_thickness_pressure`
     /// (680 hPa, the low-cloud class of ISCCP and CALIPSO-GOCCP used for the P4 comparisons)
-    /// and a stratiform fraction c_s > 0 (the RH cloud after freeze-dry, or the Slingo /
-    /// stability stratus where it is larger). Its depth D = Σ Δz_k with
+    /// and a stratiform fraction c_s > 0 (the RH cloud after freeze-dry, or the stability
+    /// stratus where it is larger). Its depth D = Σ Δz_k with
     /// Δz_k = (R T_k / g) ln(p_{k+1/2} / p_{k−1/2}) (dry, hydrostatic). The deck keeps the
     /// fraction f = min(1, H / D) of its water: a deck H thick carries the water of r over H,
     /// whatever the layers. In a layer that also holds convective cloud c_v, only the
@@ -300,10 +229,9 @@ impl DiagnosticClouds {
     /// w_k ← w_k (1 − (1 − f) c_s (1 − c_v) / c). Mid and high cloud, the convective cloud
     /// and the cover are unchanged.
     ///
-    /// With `low_thickness_deep = "exempt"` (the default since 2026-12-01, P5 first item 3) a
-    /// deck whose top layer has a layer with stratiform cloud directly above it, at
-    /// p ≤ `low_thickness_pressure`, is not capped: it is the lower part of a deep
-    /// (frontal) stratiform cloud, not a boundary-layer deck. `"cap"` is the P4 form.
+    /// A deck whose top layer has a layer with stratiform cloud directly above it, at
+    /// p ≤ `low_thickness_pressure`, is not capped: it is the lower part of a deep (frontal)
+    /// stratiform cloud, not a boundary-layer deck (P5 first item 3, 2026-12-01).
     ///
     /// On entry `m` holds the fraction in block 0, the in-cloud water w_k in block 1 and the
     /// stratiform share of low layers (0 elsewhere) in block 2; on exit the usual
@@ -324,7 +252,7 @@ impl DiagnosticClouds {
                 depth += dz(k1);
             }
             let deep = k > 0 && m[2 * l + k - 1] < 0.0;
-            let f = if deep && self.low_thickness_deep == DeepDeck::Exempt {
+            let f = if deep {
                 1.0
             } else {
                 (self.low_thickness / depth).min(1.0)
@@ -371,8 +299,6 @@ impl ColumnScheme for DiagnosticClouds {
         match (self.cre_split, self.low_cloud) {
             (false, LowCloud::Rh) => &["clwvi"],
             (true, LowCloud::Rh) => &["clwvi", "cc_conv", "cwp_conv"],
-            (false, LowCloud::Slingo) => &["clwvi", "cl_inv", "inv_dthdp"],
-            (true, LowCloud::Slingo) => &["clwvi", "cc_conv", "cwp_conv", "cl_inv", "inv_dthdp"],
             (false, LowCloud::SlingoLts) => &["clwvi", "cl_lts", "lts"],
             (true, LowCloud::SlingoLts) => &["clwvi", "cc_conv", "cwp_conv", "cl_lts", "lts"],
         }
@@ -402,10 +328,6 @@ impl ColumnScheme for DiagnosticClouds {
         let Some(q) = st.humidity() else {
             return;
         };
-        if self.convective == ConvectiveCloud::Anvil {
-            self.apply_anvil(ctx, st, q, &sfc.tiles, m, diag);
-            return;
-        }
         let (planet, g) = (ctx.planet, ctx.planet.gravity);
         let cc = self.convective(st.conv_precip);
         let inv = self.column_inversion(ctx, st, q, &sfc.tiles);
@@ -421,7 +343,7 @@ impl ColumnScheme for DiagnosticClouds {
             } else {
                 0.0
             };
-            let cs = self.layer_cloud(ctx, qs, q[k], k, cv, inv);
+            let cs = self.layer_cloud(ctx, qs, q[k], k, inv);
             let c = 1.0 - (1.0 - cs) * (1.0 - cv);
             if c <= 0.0 {
                 continue;
