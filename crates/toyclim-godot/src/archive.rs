@@ -1,0 +1,225 @@
+//! `ClimateArchive`: a saved run opened for the explorer (SPEC.md P9, V0). A thin wrapper
+//! over [`toyclim_core::atlas`]; all computation happens there.
+
+use crate::{rf_image, rgba_image};
+use godot::classes::Image;
+use godot::prelude::*;
+use toyclim_core::atlas::koppen;
+use toyclim_core::atlas::products::Explorer;
+use toyclim_core::atlas::time::{mid_time, season_label};
+use toyclim_core::atlas::{Product, TimeSel};
+
+/// Time scales of the explorer's timeline, as the viewer passes them.
+pub const SCALE_YEAR: i64 = 0;
+pub const SCALE_SEASON: i64 = 1;
+pub const SCALE_MONTH: i64 = 2;
+pub const SCALE_NOW: i64 = 3;
+
+/// A saved run directory for the explorer.
+#[derive(GodotClass)]
+#[class(init, base = RefCounted)]
+pub struct ClimateArchive {
+    base: Base<RefCounted>,
+    ex: Option<Explorer>,
+    /// Snapshot steps of the "Now" timeline (those with near-surface temperature).
+    steps: Vec<u64>,
+    last_error: GString,
+}
+
+#[godot_api]
+impl ClimateArchive {
+    /// Open a run directory for display on a `width` × `height` grid.
+    #[func]
+    fn open(&mut self, path: GString, width: i64, height: i64) -> bool {
+        let dir = std::path::PathBuf::from(path.to_string());
+        match Explorer::open(&dir, width.max(2) as usize, height.max(2) as usize) {
+            Ok(ex) => {
+                self.steps = ex.archive.snapshot_steps(&["tas"]);
+                self.ex = Some(ex);
+                self.last_error = GString::new();
+                true
+            }
+            Err(e) => {
+                self.ex = None;
+                self.last_error = GString::from(e.as_str());
+                false
+            }
+        }
+    }
+
+    #[func]
+    fn get_last_error(&self) -> GString {
+        self.last_error.clone()
+    }
+
+    /// Run summary: truncation, month and season names, snapshot days, variable lists,
+    /// whether a heightmap was found, tidal locking.
+    #[func]
+    fn get_info(&self) -> VarDictionary {
+        let mut d = VarDictionary::new();
+        let Some(ex) = &self.ex else { return d };
+        let a = &ex.archive;
+        d.set("truncation", a.truncation as i64);
+        d.set("dir", a.dir.to_string_lossy().as_ref());
+        d.set("months", &strings(&a.months));
+        let seasons: Vec<String> = a
+            .seasons()
+            .iter()
+            .map(|m| season_label(m, &a.months))
+            .collect();
+        d.set("seasons", &strings(&seasons));
+        let days: PackedFloat64Array = self
+            .steps
+            .iter()
+            .map(|&s| s as f64 * a.dt / 86400.0)
+            .collect();
+        d.set("snapshot_days", &days);
+        d.set("monthly_vars", &strings(&a.monthly_vars));
+        d.set("mean_vars", &strings(&a.mean_vars));
+        let snaps: Vec<String> = a.snapshots.keys().cloned().collect();
+        d.set("snapshot_vars", &strings(&snaps));
+        d.set("has_heightmap", a.heightmap.is_some());
+        d.set("tidally_locked", a.orbit.tidally_locked);
+        d.set("year_days", a.orbit.year / 86400.0);
+        d.set("radius", a.planet.radius);
+        d.set("planet", a.planet.name.as_str());
+        d
+    }
+
+    /// Names of the classes of "koppen" or "plain".
+    #[func]
+    fn get_class_names(&self, which: GString) -> PackedStringArray {
+        match which.to_string().as_str() {
+            "koppen" => koppen::CLASSES.iter().map(|s| GString::from(*s)).collect(),
+            _ => koppen::PLAIN.iter().map(|s| GString::from(*s)).collect(),
+        }
+    }
+
+    /// Whether `product` (see `Product::parse`) can be drawn at the selection.
+    #[func]
+    fn is_available(&self, product: GString, scale: i64, index: i64, anomaly: bool) -> bool {
+        let (Some(ex), Some(sel)) = (&self.ex, self.sel(scale, index, anomaly)) else {
+            return false;
+        };
+        Product::parse(&product.to_string(), 0).is_some_and(|p| ex.available(&p, sel))
+    }
+
+    /// A product as {image (FORMAT_RF), unit, min, max}; empty on error (see
+    /// `get_last_error`). `level` applies to raw 3-D snapshot fields.
+    #[func]
+    fn get_product(
+        &mut self,
+        product: GString,
+        scale: i64,
+        index: i64,
+        anomaly: bool,
+        level: i64,
+    ) -> VarDictionary {
+        let mut d = VarDictionary::new();
+        let sel = self.sel(scale, index, anomaly);
+        let Some(ex) = self.ex.as_mut() else { return d };
+        let Some(p) = Product::parse(&product.to_string(), level.max(0) as usize) else {
+            self.last_error = GString::from(format!("unknown product {product}").as_str());
+            return d;
+        };
+        let Some(sel) = sel else { return d };
+        match ex.product(&p, sel) {
+            Ok(img) => {
+                if let Some(im) = rf_image(img.width, img.height, &img.data) {
+                    d.set("image", &im);
+                }
+                d.set("unit", img.unit.as_str());
+                d.set("min", img.range.0 as f64);
+                d.set("max", img.range.1 as f64);
+            }
+            Err(e) => self.last_error = GString::from(e.as_str()),
+        }
+        d
+    }
+
+    /// The live planet view's surface colour (FORMAT_RGBA8) at the selection.
+    #[func]
+    fn get_surface(&mut self, scale: i64, index: i64) -> Option<Gd<Image>> {
+        let sel = self.sel(scale, index, false)?;
+        let ex = self.ex.as_mut()?;
+        match ex.surface_rgba(sel) {
+            Ok(px) => rgba_image(ex.relief.width, ex.relief.height, &px),
+            Err(e) => {
+                self.last_error = GString::from(e.as_str());
+                None
+            }
+        }
+    }
+
+    /// Mean elevation \[m\] on the display grid (FORMAT_RF).
+    #[func]
+    fn get_relief(&self) -> Option<Gd<Image>> {
+        let r = &self.ex.as_ref()?.relief;
+        rf_image(r.width, r.height, &r.elev)
+    }
+
+    /// Land fraction on the display grid (FORMAT_RF).
+    #[func]
+    fn get_land(&self) -> Option<Gd<Image>> {
+        let r = &self.ex.as_ref()?.relief;
+        rf_image(r.width, r.height, &r.land)
+    }
+
+    /// Sun at the middle of the selection: (declination, substellar longitude) in
+    /// degrees. For the whole year: the equinox geometry at the year's start.
+    #[func]
+    fn get_sun(&self, scale: i64, index: i64) -> Vector2 {
+        let (Some(ex), Some(sel)) = (&self.ex, self.sel(scale, index, false)) else {
+            return Vector2::ZERO;
+        };
+        let a = &ex.archive;
+        let t = mid_time(sel, &a.orbit, a.nmonths(), a.dt).unwrap_or(0.0);
+        let s = a.orbit.sun(t);
+        let dec = if sel == TimeSel::Year {
+            0.0
+        } else {
+            s.declination.to_degrees()
+        };
+        Vector2::new(dec as real, s.substellar_lon.to_degrees() as real)
+    }
+
+    /// Monthly climate at (lat, lon) in degrees: {t (°C), p (mm/month), koppen, plain,
+    /// orography (m)}; empty without a monthly climatology.
+    #[func]
+    fn get_point(&mut self, lat: f64, lon: f64) -> VarDictionary {
+        let mut d = VarDictionary::new();
+        let Some(ex) = self.ex.as_mut() else { return d };
+        match ex.point(lat, lon) {
+            Ok(pc) => {
+                d.set("t", &pc.t.iter().copied().collect::<PackedFloat64Array>());
+                d.set("p", &pc.p.iter().copied().collect::<PackedFloat64Array>());
+                d.set("koppen", koppen::CLASSES[pc.koppen]);
+                d.set("plain", koppen::PLAIN[koppen::plain_class(pc.koppen)]);
+                d.set("orography", pc.orography);
+            }
+            Err(e) => self.last_error = GString::from(e.as_str()),
+        }
+        d
+    }
+}
+
+fn strings(v: &[String]) -> PackedStringArray {
+    v.iter().map(|s| GString::from(s.as_str())).collect()
+}
+
+impl ClimateArchive {
+    fn sel(&self, scale: i64, index: i64, anomaly: bool) -> Option<TimeSel> {
+        let ex = self.ex.as_ref()?;
+        let i = index.max(0) as usize;
+        Some(match scale {
+            SCALE_YEAR => TimeSel::Year,
+            SCALE_SEASON => TimeSel::Season(i.min(3)),
+            SCALE_MONTH => TimeSel::Month(i.min(ex.archive.nmonths() - 1)),
+            SCALE_NOW => TimeSel::Snapshot {
+                step: *self.steps.get(i.min(self.steps.len().checked_sub(1)?))?,
+                anomaly,
+            },
+            _ => return None,
+        })
+    }
+}

@@ -1,0 +1,92 @@
+{
+  "_doc": "Explorer maps (SPEC.md P9, V0). style: planet | classes | categorical | relief. 'classes' are keyed by the unit the product returns; 'edges' has n values and the colours n + 1 (class 0 is below the first edge); 'ramp' colours are interpolated to n + 1 classes. 'scales' lists the time scales that make sense (year, season, month, now). Captions may use {scale} and {unit}.",
+  "order": ["planet", "rainfall", "temperature", "humidity", "climate", "relief", "clouds"],
+  "maps": {
+    "planet": {
+      "title": "Live planet",
+      "style": "planet",
+      "scales": ["year", "season", "month", "now"],
+      "caption": "The planet as seen from space. Vegetation is diagnosed from the climate classes (green in the growing season, dry or dormant otherwise; Earth colours) until the vegetation milestone. Snow, sea ice and cloud cover are model output; the fine cloud texture is drawn detail. Lighting: year, atlas light; month and season, the noon sun of the season everywhere (polar night is dark); now, the model's sun with day and night."
+    },
+    "rainfall": {
+      "title": "Rainfall",
+      "product": "rainfall",
+      "style": "classes",
+      "scales": ["year", "season", "month", "now"],
+      "classes": {
+        "mm/yr": {"edges": [100, 250, 500, 750, 1000, 1500, 2000, 3000],
+                  "ramp": ["#f3e6c4", "#e2cf8e", "#bdd07c", "#7fbf72", "#3fa27a", "#2b7fae", "#284f9e", "#33267a", "#5a1a6e"]},
+        "mm/month": {"edges": [10, 25, 50, 75, 100, 150, 200, 300],
+                  "ramp": ["#f3e6c4", "#e2cf8e", "#bdd07c", "#7fbf72", "#3fa27a", "#2b7fae", "#284f9e", "#33267a", "#5a1a6e"]},
+        "mm/day": {"edges": [0.5, 1, 2, 4, 8, 16, 32, 64],
+                  "ramp": ["#f3e6c4", "#e2cf8e", "#bdd07c", "#7fbf72", "#3fa27a", "#2b7fae", "#284f9e", "#33267a", "#5a1a6e"]}
+      },
+      "anomaly": {"edges": [-8, -4, -2, -0.5, 0.5, 2, 4, 8],
+                  "ramp": ["#8c510a", "#bf812d", "#dfc27d", "#f6e8c3", "#f5f5f5", "#c7eae5", "#80cdc1", "#35978f", "#01665e"]},
+      "caption_anomaly": "Precipitation, {scale}: difference from the climatology of the same calendar month, in {unit}.",
+      "caption": "Precipitation, {scale}, in {unit} (rain and snow). Model grid, interpolated; not downscaled."
+    },
+    "temperature": {
+      "title": "Temperature",
+      "product": "temperature",
+      "alt_product": "temperature_sl",
+      "alt_label": "reduced to sea level",
+      "style": "classes",
+      "bold_line": 0,
+      "scales": ["year", "season", "month", "now"],
+      "classes": {
+        "°C": {"edges": [-40, -35, -30, -25, -20, -15, -10, -5, 0, 5, 10, 15, 20, 25, 30, 35],
+               "ramp": ["#2b0b57", "#3b2f8f", "#3f64b5", "#6aa1d6", "#b5daee", "#eef6e4", "#fbe7a1", "#f6b55a", "#e7722f", "#c2311f", "#7f0e1c"]}
+      },
+      "anomaly": {"edges": [-10, -6, -3, -1, 1, 3, 6, 10],
+                  "ramp": ["#2166ac", "#4393c3", "#92c5de", "#d1e5f0", "#f7f7f7", "#fddbc7", "#f4a582", "#d6604d", "#b2182b"]},
+      "caption_anomaly": "Near-surface air temperature, {scale}: difference from the climatology of the same calendar month, in {unit}.",
+      "caption": "Near-surface air temperature, {scale}, in {unit}; bold line 0 °C. 'Reduced to sea level' adds 6.5 K per km of model orography (atlas convention)."
+    },
+    "humidity": {
+      "title": "Humidity",
+      "product": "humidity",
+      "style": "classes",
+      "scales": ["year", "season", "month", "now"],
+      "classes": {
+        "%": {"edges": [20, 30, 40, 50, 60, 70, 80, 90],
+              "ramp": ["#a6611a", "#d2a86a", "#efdcad", "#e9efd0", "#bfe0c0", "#80c6c0", "#3f9fbf", "#2166a8", "#163d7a"]}
+      },
+      "caption": "Near-surface relative humidity, {scale}, in {unit}. Climatology: from the monthly mean humidity, temperature and pressure; now: the lowest model level."
+    },
+    "climate": {
+      "title": "Climate classes",
+      "product": "plain",
+      "detail_product": "koppen",
+      "style": "categorical",
+      "land_only": true,
+      "scales": ["year"],
+      "class_colours": ["#006d4a", "#1f9a6e", "#86c9a3", "#f2a541", "#f3d9a0", "#d9772e", "#e8c27a", "#d8cf3a", "#a8d84e", "#6aa84f", "#6e8fd6", "#4b3a99", "#a9a9b3", "#f2f4f8"],
+      "caption": "Climate classes from the monthly temperature and precipitation (Köppen–Geiger after Peel et al. 2007, grouped into plain classes; similar climates share a hue). Classified per pixel from the interpolated climate. Click a place for its Köppen code and climate chart."
+    },
+    "relief": {
+      "title": "Relief",
+      "style": "relief",
+      "scales": ["year", "season", "month", "now"],
+      "classes": {
+        "m": {"edges": [-6000, -4000, -2000, -200, 0, 200, 500, 1000, 2000, 3000, 4000, 5000],
+              "colours": ["#0c2350", "#173a73", "#22548f", "#3a78ad", "#8cbad6", "#5d9a52", "#9cbf6a", "#d9d08a", "#d2ad6e", "#b07f50", "#8b5a3c", "#bfb3ad", "#f4f1ee"]}
+      },
+      "caption": "Elevation and ocean depth of the world's heightmap (m), with hillshade. Rivers and lakes come with P8."
+    },
+    "clouds": {
+      "title": "Cloud cover",
+      "product": "clouds",
+      "style": "classes",
+      "scales": ["year", "season", "month", "now"],
+      "classes": {
+        "%": {"edges": [10, 20, 30, 40, 50, 60, 70, 80, 90],
+              "ramp": ["#0d2a47", "#2a4a6a", "#4d6c89", "#7590a8", "#9fb4c6", "#c6d3de", "#e3e9ee", "#f6f8fa"]}
+      },
+      "anomaly": {"edges": [-30, -20, -10, -3, 3, 10, 20, 30],
+                  "ramp": ["#8c510a", "#bf812d", "#dfc27d", "#f6e8c3", "#f5f5f5", "#d1e5f0", "#92c5de", "#4393c3", "#2166ac"]},
+      "caption_anomaly": "Total cloud cover, {scale}: difference from the climatology of the same calendar month, in {unit}.",
+      "caption": "Total cloud cover, {scale}, in {unit}."
+    }
+  }
+}

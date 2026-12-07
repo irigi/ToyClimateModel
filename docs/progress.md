@@ -45,9 +45,10 @@ Format per SPEC.md §10 item 10. Newest entry at the bottom.
 | P5 Earth gate (prescribed ocean) | **accepted 2026-12-05** (summary below; archive [P5.md](progress/P5.md)) (owner; met under the SPEC rule; branch `p5-earth-gate`, PR #9): gate A (frozen defaults, S_c 8.8, sponge, pressure-surface T diffusion) T42 1 + 5 years meets P4 criteria 1, 2, 3 (shape in every year) and 5; **P5 rows 18 / 19** (NH snow fails, ruled a limitation); G 1.54; cost 27.8 min per year idle; spectral Courant max 0.838 (years 2–3), never above 1.0. Control gate B (T diffused along σ) also 18 / 19, G 2.00. Run-health record and radiation-interval option (off) added, bitwise neutral. P2 land reruns pass (slab50 not equilibrated after 15 years, question 17); regress PASS (the `testworld_t21` snow patch signed off) |
 | P6 Ocean (Ekman, reduced-gravity layer), coupled Earth | P6a: scheme and conservation done; **OHT peak row fails** (2.0 against 3.1 PW, question 19); P6b not started |
 | P7 Exoplanet gates | not started |
+| PV Vegetation–climate feedback (new 2026-12-07, between P7 and P8) | not started |
 | P8 Local statistics, downscaling, biomes, exports | not started |
-| P9 Viewer | not started |
-| P10 Procedural terrain | needs go-ahead |
+| P9 Viewer | **V0 done 2026-12-07** (branch `p9-v0-explorer`, stacked on `explorer`): Explorer and Expert modes, timeline, 7 maps, climate chart, playback of saved runs; headless checks pass; screenshots `docs/figures/P9/` for the owner. V1 next |
+| P10 World generator | spec accepted 2026-12-07 (SPEC.md P10); G1–G3 run in parallel with the physics; not started |
 | P11 Extended envelope | needs go-ahead |
 
 ## Versions
@@ -418,6 +419,111 @@ b66ccf5 (Codron 2012 notes), 70c1721 (ocean transport code, ocean off), a589e84 
 - Frierson (2007) §4b was not reread for the size of the `rh_ref` effect.
 - Klein & Hartmann (1993) and the CAM3 note: still not read (as recorded in P4).
 - CERES EBAF: used from the local derived files of `tools/fetch_reference.py`, not refetched.
+
+## 2026-12-07 — P9 stage V0: the explorer (branch `p9-v0-explorer`)
+
+The owner's request of 2026-12-07 led to a plan (`docs/plans/explorer-worlds-vegetation.md`). The
+owner answered six questions, all as recommended, and authorised a one-time SPEC.md edit (P9
+rewritten, P10 accepted, new milestone PV). Branch `explorer` (draft PR #12) holds the plan and
+the SPEC.md edit. This branch builds V0 on top of it. No physics changed: `toyclim-core` gains a
+display-only module `atlas/`.
+
+**Code:**
+- **`toyclim-core/src/atlas/`** (no Godot):
+  - `archive.rs` opens a run directory (meta, monthly and mean climatology, snapshots), with
+    year, season, month and snapshot selections, anomalies against the month's climatology, and
+    the run's orbit.
+  - `time.rs` defines seasons as quarters of the orbit by solar longitude, with boundaries at
+    250°, 340°, 70° and 160°. This gives Dec–Feb … Sep–Nov on Earth, and every season gets a
+    month on eccentric orbits.
+  - `koppen.rs` is a port of `tools/koppen.py` plus the 14 plain classes.
+  - `products.rs` holds the maps on a 720 × 360 display grid.
+  - `regrid.rs` is a cubic interpolation, clamped to the four surrounding cell values. It does
+    not overshoot, so there is no negative rain.
+  - `relief.rs` averages the heightmap to the display grid.
+  - `surface.rs` gives the diagnostic surface colour of the live planet.
+- **`toyclim-godot`:**
+  - new class `ClimateArchive`;
+  - `ClimateModel` gains `get_relief_image`, `get_land_image`, `get_bare_surface_image` and
+    `get_sun`.
+- **Godot:**
+  - `explorer/explorer.gd`, `explorer/climate_chart.gd` (Walter–Lieth chart) and
+    `explorer/maps.json` (classes, colours, captions as data);
+  - shaders `atlas.gdshaderinc`, `atlas_globe`, `atlas_map` (equirectangular and Mollweide):
+    - classed colours with isolines and a bold 0 °C line;
+    - hillshade on land, coastlines, graticule;
+    - the categorical climate map;
+    - the planet view with three lighting modes: atlas light for the year; noon of the season
+      for month and season, which shows the polar night; the model's sun with day and night for
+      now. Clouds get sub-grid detail that keeps the cell mean except where it clamps;
+  - `main.gd` gains run-directory playback, Tab for the modes, click-to-pick on the map and the
+    globe, and a headless playback check.
+- **`scripts/explorer_screenshots`.**
+
+**Checks:**
+- `scripts/check` passes (fmt, clippy on all toolchains, all tests). There are 9 new atlas tests:
+  seasons, archive selections and anomalies, units and classes, cubic interpolation (exactness
+  and no overshoot), relief, surface colours, and Köppen textbook places.
+- **Köppen port against `tools/koppen.py`: identical in every cell.** T21 `out/p6a/t21/gate_a`:
+  2048 of 2048 cells. T42 `out/p5/H/gates/gate_a`: 8192 of 8192. The comparison ran on copies
+  in the scratchpad; nothing was written to `out/`. The ignored test
+  `identical_to_tools_koppen_py` repeats it.
+- **Headless playback check** (`--run-dir`, every map at every allowed scale, first and last
+  index): T21 gate A **43 drawn, 0 failed**; T42 gate A **43 drawn, 0 failed**.
+- **M3 live check:** williamson6 advanced 22 685 steps. The test world runs in the explorer's
+  live mode (708 steps in the headless check).
+
+**Figures** (`docs/figures/P9/`, T42 gate A, July = month index 6). I opened each one:
+- `rainfall_year` (equal-area):
+  - The ITCZ, the South Pacific and South Atlantic convergence zones, the deserts (Sahara, Arabia,
+    Australia, Kalahari, Atacama) under 250 mm, and the storm tracks are all visible.
+  - The class borders are smooth after the cubic interpolation. With bilinear interpolation the
+    first version showed stair steps.
+  - The first version also had grey patches in the lowest class: an isoline artefact, fixed.
+- `rainfall_month6`: the July monsoon. India and the Sahel rain belt are wet; the Mediterranean,
+  and also central Europe, are under 25 mm (the summer-dry model bias seen in the climate map).
+- `temperature_month6`: the hot NH continents, a bold 0 °C line around Antarctica and Greenland,
+  and the cold plateaus of Tibet and the Andes.
+- `temperature_sl_year`: the same map reduced to sea level, so the plateaus disappear.
+- `humidity_year` and `humidity_month6`: ocean 70–80 %; Sahara, Arabia, Australia and the
+  Kalahari below 30 %; in July the dry area spreads to Central Asia and the western US.
+- `clouds_year` and `clouds_month6`: storm tracks and the Southern Ocean above 80 %; the
+  subtropical deserts below 20 %; in July the Mediterranean and central Asia are nearly clear.
+- `climate_year` (equal-area, plain classes):
+  - Tropical rainforest along the Amazon, Congo and Indonesia; savanna belts; the Sahara–Arabia
+    hot desert; steppe around it; humid continental and taiga across Eurasia and North America;
+    tundra and ice caps.
+  - **Model finding:** western and central Europe come out Mediterranean (Csa/Csb), not oceanic
+    (Cfb). The chart at 48°N 10°E shows a dry July–August (about 30 mm/month) at 1507 mm/yr. At
+    T21 the same place is Csa. This is a model result, not a viewer error: the class is
+    identical to `tools/koppen.py`.
+- `relief_year` (equirectangular): atlas tints and hillshade. A green strip at about 82°S near the
+  dateline is the Ross Ice Shelf (about 50 m), real data. A half-texel clamp keeps the poles
+  from blending with each other.
+- `planet_year`, `planet_month0`, `planet_month6` (globe):
+  - January: the low NH sun and a dark Arctic, a dry Sahel, dormant Europe.
+  - July: green Europe and Sahel.
+  - The first version lit a climatological month at an arbitrary time of day, leaving half the
+    globe in night. Noon lighting fixed it.
+- `planet_now` (map, day 500): the terminator, snapshot clouds.
+- `temperature_now_anomaly` (day 500): synoptic warm and cold anomalies of ±10 K.
+- `expert_raw_olr`: the Expert view of a raw variable with automatic range.
+- `live_testworld_planet` (live test world, day 28.6): day and night from the model's sun. The
+  land is bare (no climate classes while a case runs); the 1° heightmap gives blocky coasts.
+
+**Not done in V0, as planned:**
+- the 6-hourly weather stream, the meteogram, wind particles, isobars, the ocean map, P/PET and
+  annotations (all V1);
+- rivers, lakes, downscaling and biomes (V2);
+- Köppen hover (done as click instead, which shows the code in the chart);
+- the live mode has no climatology, so no classes and no point chart.
+
+**Merge note:** this entry sits just before the open questions, as PR #11's entry does. If #11
+merges first, the two inserts conflict trivially; I'll rebase on request.
+
+**Not fetched or not read:** none needed for V0. The Köppen rules are the existing tool's (Peel et
+al. 2007, already transcribed). The Walter–Lieth chart convention (10 °C = 20 mm, compressed
+above 100 mm) is from general knowledge and not checked against a source.
 
 ## Open questions for the owner
 
