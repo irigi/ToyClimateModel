@@ -2,6 +2,7 @@
 //! `fields/<name>_<step>.npy` snapshots, all on the run's Gaussian grid.
 
 use super::time::{seasons, TimeSel};
+use super::weather::WeatherStream;
 use crate::grid::GaussianGrid;
 use crate::io::npy;
 use crate::planet::Planet;
@@ -30,6 +31,9 @@ pub struct RunArchive {
     /// Heightmap of the run's surface, resolved to an existing file (None: aquaplanet or
     /// not found).
     pub heightmap: Option<PathBuf>,
+    /// The weather stream (6-hourly samples), if the run wrote one. Its samples are also
+    /// listed in `snapshots` (as steps), so "Now" steps through them.
+    pub weather: Option<WeatherStream>,
     /// Monthly climatologies already read, `[month][lat·lon]`.
     cache: HashMap<String, Vec<Vec<f32>>>,
 }
@@ -155,8 +159,16 @@ impl RunArchive {
                 }
             }
         }
+        let weather = WeatherStream::open(dir, grid.len()).transpose()?;
+        if let (Some(w), true) = (&weather, dt > 0.0) {
+            for (v, _, _) in &w.fields {
+                let s = snapshots.entry(v.clone()).or_default();
+                s.extend(w.times.iter().map(|t| (t / dt).round() as u64));
+            }
+        }
         for steps in snapshots.values_mut() {
             steps.sort_unstable();
+            steps.dedup();
         }
         Ok(RunArchive {
             dir: dir.to_path_buf(),
@@ -170,6 +182,7 @@ impl RunArchive {
             mean_vars,
             snapshots,
             heightmap,
+            weather,
             cache: HashMap::new(),
         })
     }
@@ -267,7 +280,13 @@ impl RunArchive {
             }
             TimeSel::Snapshot { step, anomaly } => {
                 let p = self.dir.join("fields").join(format!("{v}_{step:06}.npy"));
-                let (d, shape) = read_f32(&p)?;
+                let (d, shape) = match self.weather_sample(v, step) {
+                    Some(i) if !p.exists() => {
+                        let w = self.weather.as_mut().expect("weather_sample checked it");
+                        (w.field(v, i)?, vec![n])
+                    }
+                    _ => read_f32(&p)?,
+                };
                 let nlev = d.len() / n;
                 if nlev == 0 || d.len() % n != 0 {
                     return Err(format!("{}: unexpected shape {shape:?}", p.display()));
@@ -286,11 +305,23 @@ impl RunArchive {
         }
     }
 
+    /// The weather-stream sample of `v` at `step`, if the stream has it.
+    pub fn weather_sample(&self, v: &str, step: u64) -> Option<usize> {
+        let w = self.weather.as_ref()?;
+        if !w.has(v) {
+            return None;
+        }
+        w.sample_at(step as f64 * self.dt)
+    }
+
     /// Number of levels of a snapshot variable (1 for 2-D fields, 0 if absent).
     pub fn snapshot_levels(&self, v: &str) -> usize {
         let Some(step) = self.snapshots.get(v).and_then(|s| s.first()) else {
             return 0;
         };
+        if self.weather_sample(v, *step).is_some() {
+            return 1;
+        }
         let p = self.dir.join("fields").join(format!("{v}_{step:06}.npy"));
         read_f32(&p).map_or(0, |(d, _)| d.len() / self.grid.len())
     }

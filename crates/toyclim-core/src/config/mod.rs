@@ -91,6 +91,9 @@ pub struct Config {
     /// Fields sampled at stations (default: all 2D fields of the model / lowest level).
     #[serde(default)]
     pub station_fields: Vec<String>,
+    /// The weather stream (SPEC.md P9 V1): 2-D fields every few hours, f16, output only.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub weather: Option<WeatherConfig>,
     /// Star, orbit and atmosphere inputs with their derived values (schema 2 only;
     /// written to `meta.json` with the config echo).
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -218,6 +221,15 @@ impl Config {
             let r = se.0 / self.dt.0;
             if se.0 <= 0.0 || (r - r.round()).abs() > 1e-9 * r.max(1.0) {
                 return bad("station_every must be a positive whole multiple of dt");
+            }
+        }
+        if let Some(w) = &self.weather {
+            let r = w.every.0 / self.dt.0;
+            if w.every.0 <= 0.0 || (r - r.round()).abs() > 1e-9 * r.max(1.0) {
+                return bad("weather.every must be a positive whole multiple of dt");
+            }
+            if w.chunk_days.partial_cmp(&0.0) != Some(std::cmp::Ordering::Greater) {
+                return bad("weather.chunk_days must be > 0");
             }
         }
         for st in &self.stations {

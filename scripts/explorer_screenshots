@@ -1,7 +1,9 @@
 #!/usr/bin/env bash
 # Screenshots of every Explorer map of a saved run at Year and Month, plus the live planet
-# view at Now and a few views (SPEC.md P9 acceptance). Software OpenGL under xvfb.
+# view at Now and a few views (SPEC.md P9 acceptance); the V1 flow maps (winds at three
+# levels, ocean drift, meteogram) when the run has the data. Software OpenGL under xvfb.
 # Usage: scripts/explorer_screenshots <run dir> <output dir> [month index, default 6]
+#        [Now index for the V1 shots, default 100]
 set -euo pipefail
 cd "$(dirname "$0")/.."
 run=${1:?run directory}
@@ -9,11 +11,12 @@ out=${2:?output directory}
 month=${3:-6}
 godot=${GODOT4_BINARY:-$HOME/.local/bin/godot4}
 mkdir -p "$out"
+out=$(realpath "$out")
 shot() {  # name, viewer args...
   local name=$1; shift
   timeout 180 xvfb-run -a -s "-screen 0 1600x900x24" "$godot" --rendering-driver opengl3 \
     --path godot --resolution 1600x900 -- --run-dir="$run" "$@" \
-    --screenshot="$PWD/$out/$name.png" --after=4 2>&1 | grep -E 'screenshot|ERROR' || true
+    --screenshot="$out/$name.png" --after=4 2>&1 | grep -E 'screenshot|ERROR' || true
 }
 for m in rainfall temperature humidity clouds; do
   shot "${m}_year" --map-id=$m --scale=year --projection=equal-area --pick=48,10
@@ -28,3 +31,13 @@ shot planet_month0 --map-id=planet --scale=month --index=0 --projection=globe
 shot planet_now --map-id=planet --scale=now --index=100 --projection=map
 shot temperature_now_anomaly --map-id=temperature --scale=now --index=100 --anomaly --projection=equal-area
 shot expert_raw_olr --raw=olr --scale=year --projection=map
+# V1: winds (with isobars and the heat-transport graph), ocean drift, meteogram in Now
+now=${4:-100}
+shot winds_surface_year --map-id=winds --wind-level=surface --scale=year --projection=map
+shot winds_surface_month${month} --map-id=winds --wind-level=surface --scale=month --index="$month" --projection=map
+shot winds_850_month0 --map-id=winds --wind-level=850 --scale=month --index=0 --projection=map
+shot winds_250_month0 --map-id=winds --wind-level=250 --scale=month --index=0 --projection=equal-area
+shot winds_surface_now --map-id=winds --wind-level=surface --scale=now --index="$now" --projection=map --pick=50,10
+shot winds_250_now_globe --map-id=winds --wind-level=250 --scale=now --index="$now" --projection=globe
+shot ocean_year --map-id=ocean --scale=year --projection=map
+shot ocean_month${month} --map-id=ocean --scale=month --index="$month" --projection=map

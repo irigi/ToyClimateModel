@@ -156,6 +156,7 @@ pub struct ConfigV2 {
     pub stations: Option<Value>,
     pub station_every: Option<Value>,
     pub station_fields: Option<Value>,
+    pub weather: Option<Value>,
     pub scm: Option<Value>,
 }
 
@@ -242,6 +243,7 @@ impl ConfigV2 {
             "stations",
             "station_every",
             "station_fields",
+            "weather",
             "scm",
         ] {
             if let Some(v) = raw.get(key) {

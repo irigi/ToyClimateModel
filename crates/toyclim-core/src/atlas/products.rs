@@ -141,7 +141,11 @@ impl Explorer {
             Product::Temperature { .. } => a.has("tas", sel),
             Product::Humidity => match sel {
                 TimeSel::Snapshot { step, anomaly } => {
-                    !anomaly && a.has("rh", TimeSel::Snapshot { step, anomaly })
+                    let s = TimeSel::Snapshot {
+                        step,
+                        anomaly: false,
+                    };
+                    !anomaly && (a.has("rh", s) || (a.has("huss", s) && a.has("tas", s)))
                 }
                 _ => a.has_monthly("huss") && a.has_monthly("tas"),
             },
@@ -173,8 +177,6 @@ impl Explorer {
     /// from the monthly mean specific humidity, temperature and sea-level pressure (the
     /// surface pressure from the hypsometric equation with the model orography).
     fn rh_month(&mut self, m: usize, orog: &[f32]) -> Result<Vec<f32>, String> {
-        let planet = self.archive.planet.clone();
-        let water = Condensable::water();
         let q = self.archive.monthly("huss")?[m].clone();
         let t = self.archive.monthly("tas")?[m].clone();
         let psl = if self.archive.has_monthly("psl") {
@@ -182,16 +184,24 @@ impl Explorer {
         } else {
             None
         };
-        Ok((0..q.len())
+        Ok(self.rh_from(&q, &t, psl.as_deref(), orog))
+    }
+
+    /// Relative humidity \[0–1\] from specific humidity, temperature and sea-level
+    /// pressure (surface pressure from the hypsometric equation with the model orography).
+    fn rh_from(&self, q: &[f32], t: &[f32], psl: Option<&[f32]>, orog: &[f32]) -> Vec<f32> {
+        let planet = &self.archive.planet;
+        let water = Condensable::water();
+        (0..q.len())
             .map(|i| {
                 let z = orog[i].max(0.0) as f64;
                 let tk = t[i] as f64;
-                let p0 = psl.as_ref().map_or(planet.p0, |p| p[i] as f64);
+                let p0 = psl.map_or(planet.p0, |p| p[i] as f64);
                 let tbar = tk + 0.5 * DISPLAY_LAPSE * z;
                 let ps = p0 * (-planet.gravity * z / (planet.gas_constant * tbar)).exp();
-                (q[i] as f64 / water.qsat(&planet, tk, ps)).clamp(0.0, 1.0) as f32
+                (q[i] as f64 / water.qsat(planet, tk, ps)).clamp(0.0, 1.0) as f32
             })
-            .collect())
+            .collect()
     }
 
     /// Months of a climatological selection.
@@ -262,12 +272,25 @@ impl Explorer {
                 Ok(self.image(self.regrid(&g), "°C"))
             }
             Product::Humidity => {
-                let g = if matches!(sel, TimeSel::Snapshot { .. }) {
-                    // lowest model level of the snapshot's relative humidity
-                    a.field("rh", sel, usize::MAX)?
-                        .iter()
-                        .map(|x| x.clamp(0.0, 1.0))
-                        .collect()
+                let g = if let TimeSel::Snapshot { step, .. } = sel {
+                    if a.snapshots.get("rh").is_some_and(|s| s.contains(&step)) {
+                        // lowest model level of the snapshot's relative humidity
+                        a.field("rh", sel, usize::MAX)?
+                            .iter()
+                            .map(|x| x.clamp(0.0, 1.0))
+                            .collect()
+                    } else {
+                        // weather stream: near-surface humidity, temperature, pressure
+                        let q = a.field("huss", sel, 0)?;
+                        let t = a.field("tas", sel, 0)?;
+                        let psl = if a.has("psl", sel) {
+                            Some(a.field("psl", sel, 0)?)
+                        } else {
+                            None
+                        };
+                        let orog = a.orography();
+                        self.rh_from(&q, &t, psl.as_deref(), &orog)
+                    }
                 } else {
                     let orog = a.orography();
                     let months = self.months_of(sel);

@@ -47,7 +47,7 @@ Format per SPEC.md §10 item 10. Newest entry at the bottom.
 | P7 Exoplanet gates | not started |
 | PV Vegetation–climate feedback (new 2026-12-07, between P7 and P8) | not started |
 | P8 Local statistics, downscaling, biomes, exports | not started |
-| P9 Viewer | **V0 done 2026-12-07** (branch `p9-v0-explorer`, stacked on `explorer`): Explorer and Expert modes, timeline, 7 maps, climate chart, playback of saved runs; headless checks pass; screenshots `docs/figures/P9/` for the owner. V1 next |
+| P9 Viewer | **V0 done 2026-12-07** (branch `p9-v0-explorer`, stacked on `explorer`): Explorer and Expert modes, timeline, 7 maps, climate chart, playback of saved runs. **V1 mostly done 2026-12-07** (branch `p9-v1-weather`, stacked on V0): weather stream (bitwise neutral), winds with isobars, ocean drift, heat transport, meteogram; P/PET and the monsoon annotation wait for papers (question 23). Screenshots `docs/figures/P9/` for the owner |
 | P10 World generator | spec accepted 2026-12-07 (SPEC.md P10); G1–G3 run in parallel with the physics; not started |
 | P11 Extended envelope | needs go-ahead |
 
@@ -525,6 +525,121 @@ merges first, the two inserts conflict trivially; I'll rebase on request.
 al. 2007, already transcribed). The Walter–Lieth chart convention (10 °C = 20 mm, compressed
 above 100 mm) is from general knowledge and not checked against a source.
 
+## 2026-12-07 — P9 stage V1: weather stream, winds, ocean drift, meteogram (branch `p9-v1-weather`)
+
+This branch is stacked on `p9-v0-explorer` (PR #13). The model physics is unchanged: the only
+change to the core is new output (the weather stream) and display-side code in `atlas/`.
+
+**Code:**
+- **Weather stream** (`toyclim-core/src/weather.rs`, `io/weather.rs`): config
+  `weather = { every = "6h" }`, with optional `fields`, `chunk_days` and `start`. It writes 16
+  2-D fields: tas, huss, precip, prsn, psl, uas, vas, clt, snw, sic, and u, v, T at 850 and
+  250 hPa.
+  - Storage is f16 with a per-field offset and scale (pressure as a departure from 1013.25 hPa,
+    temperatures in °C, precipitation in mm/day, humidity in g/kg). Files are chunked by 30
+    days and are rewritten at each output step.
+  - A restart into the same directory truncates later samples.
+  - Size: T21, 1 year = 93 MB for the 16 fields (T42: about 25 MB per field and year, as
+    planned).
+- **Pressure levels.** Any `<u|v|t|vor|div|phi|q|rh|omega><hPa>` can be asked for by name. The
+  default output list is unchanged.
+- **`atlas/weather.rs`** reads the stream. Its samples join the "Now" timeline.
+- **`atlas/flow.rs`** holds the new display products:
+  - winds at the surface, 850 and 250 hPa, coloured by the temperature departure from the
+    zonal mean. Steadiness (|mean vector| / mean speed) comes from the stream, or from
+    `sfcwind` at the surface;
+  - the Ekman drift, (τ × k̂)/(ρ₀ f) over an assumed 50 m layer, with |f| held at its 5° value
+    nearer the equator, coloured by the SST departure from the ocean zonal mean;
+  - sea-level pressure with highs and lows: a strict extremum within 1500 km (at least 1.6
+    grid spacings), ≥ 1 hPa from the neighbourhood mean, not above 1000 m, and equatorward of
+    75°;
+  - the northward energy transport from the TOA net radiation and `surface_heat`, each
+    corrected by its global mean;
+  - the meteogram series.
+- **Godot:**
+  - `ClimateArchive` gains has_flow, get_wind, get_ocean, get_pressure, get_heat_transport
+    and get_meteogram; `ClimateModel.get_flow_image` serves live mode.
+  - **GPU particles:** `shaders/flow_particles.gdshader` and `explorer/flow_layer.gd`. The
+    particles live in an equirectangular SubViewport; trails come from a multiply-fade, and
+    the map and globe shaders composite the layer.
+  - Isobars (not above 1500 m, nor poleward of 80°) and H/L labels.
+  - New maps "Winds" (level chooser) and "Ocean drift" (its caption says "wind-driven surface
+    drift only").
+  - `explorer/heat_chart.gd`, and `explorer/meteogram.gd` (shown in Now after a click).
+  - `--wind-level=`, and a playback check that covers the wind levels, the meteogram and the
+    heat transport.
+- **New case** `cases/bench/p9/t21_explorer.toml`: gate A at T21, 1 + 1 years, with the stream
+  in year 2 and extra climatology maps (uas, vas, sfcwind, tauu, tauv, shf, rsds, rlds, rlus,
+  prsn, ps, u/v/t at 850 and 250 hPa). Run `out/p9/t21_explorer`: 803 s wall at 8 threads,
+  sharing the machine with regress.
+
+**Checks:**
+- **Bitwise neutrality of the stream:**
+  - Test world T21, 6 days, with and without `weather`: every output file is identical.
+    `meta.json` and `restart.json` differ only in the config echo.
+  - Restart seam: 4 days, then a restart to 6 days in the same directory. The stream is
+    byte-identical to the uninterrupted run (25 samples, 4 chunks).
+  - Stored `tas` is within 0.016 K of the f32 snapshot.
+- **`scripts/regress --against main`** (the six P0 cases at 1 and 8 threads, plus new t1
+  against t8): **PASS**. All 18 comparisons are identical, 309–348 files each. The cases do
+  not use the stream; this shows that the config, pressure-level and I/O changes are
+  neutral.
+- `scripts/check` passes: 164 core tests, including the new f16 tests (every f16 value
+  round-trips), the transform ranges, the stream reader, stream winds and steadiness, the
+  meteogram, the Ekman direction, the heat-transport symmetry and the pressure centres.
+- **Headless playback:**
+  - `out/p9/t21_explorer`: **68 drawn, 0 failed**. The meteogram at 48°N 10°E has 13 samples
+    with t, precip, snow, psl, wind, dir and clt. Heat transport peaks at 4.76 PW northward.
+    "Now" at index 0, a spin-up snapshot before the stream starts, is reported n/a for the
+    winds.
+  - Old T42 gate A (no wind data): **44 drawn, 0 failed**. The flow maps are not offered,
+    and only the total heat transport is drawn.
+  - M3 live check passes.
+- **Heat transport checked against numpy:** T21 total peak 4.76 PW at about 35°N, −3.99 PW in
+  the south; ocean (implied by the surface flux) max 1.84 PW; atmosphere max 4.59 PW. T42 gate
+  A total: 4.76 / −3.97 PW.
+
+**Figures** (`docs/figures/P9/`, T21 explorer run; I opened each one):
+- `winds_surface_month6` (July mean):
+  - The subtropical highs are in place but weak: North Pacific 1016, Azores 1015, south
+    Atlantic 1015, south Indian 1022 hPa (observed about 1020–1025).
+  - The thermal and monsoon lows are deep: Sahara 989, Arabia/Pakistan 979, East Asia 986 hPa
+    (observed about 1000–1005). The Southern Ocean lows are 971–983 hPa.
+  - Red air over the summer continents; the trades and westerlies are steady.
+- `winds_surface_year`: the annual-mean pattern, with weaker centres.
+- `winds_surface_now` (day 381, mid-January): synoptic lows of 955–985 hPa in both storm
+  tracks, with warm (red) air ahead of the lows and cold (blue) air behind.
+  - The meteogram for 50°N 10°E: T between −1 and 7 °C, rain most days with some snow, a low of
+    972 hPa on day 382, and wind up to 11 m/s.
+- `winds_850_month0`, `winds_250_month0` (January): westerly belts; the 250 hPa jet streams
+  stand out in the snapshot `winds_250_now_globe` (day 381), as long streaks with
+  eddies.
+- `ocean_year`: trade-wind drift away from the equator and westerly drift towards it, with cold
+  (blue) water along Peru, California and Benguela.
+- `ocean_month6` (July): the strong Somali/Arabian Sea drift of the southwest monsoon.
+- **Model findings:**
+  - The weak subtropical highs and the deep thermal lows (above) at T21.
+  - The implied ocean transport is northward across the equator (+1 to +1.8 PW between 40°S
+    and 20°N). The observed transport is southward in the southern tropics, so this reflects
+    the surface-flux bias under prescribed SST.
+  - At T21 after 1 year, 48°N 10°E is Dsa, against Csb at T42 (the V0 finding of a summer-dry
+    Europe).
+
+**Not done in V1:**
+- P/PET and the monsoon annotation: the papers could not be fetched (question 23).
+- The ITCZ and subtropical-high annotations were left for the same pass as the monsoon, so the
+  first annotation set ships complete; the H/L centres already mark the highs.
+- Wind particles over the globe use the same 2-px dots as the map, so they are coarse when
+  zoomed.
+
+**Not fetched:**
+- Priestley & Taylor (1972): AMS 403; a direct download was not allowed.
+- Wang & Ding (2008): Elsevier stub; the author's copy did not resolve.
+- The secondary statements of the monsoon thresholds were read only as search summaries.
+- FAO-56 chapter 3 was read: the γ constants (cp 1.013 × 10⁻³ MJ kg⁻¹ °C⁻¹, ε 0.622, λ 2.45 MJ
+  kg⁻¹) and e°(T) = 0.6108 exp(17.27 T / (T + 237.3)).
+- The Ekman formula and the steadiness ratio are textbook, not checked against a source.
+
 ## Open questions for the owner
 
 Latest ruling each; history in [open-questions.md](progress/open-questions.md), closed ones in
@@ -650,6 +765,20 @@ Latest ruling each; history in [open-questions.md](progress/open-questions.md), 
     nets +1.8 W m⁻² more than T42 (LW CRE +3.7, SW CRE −2.8). P5 froze the knobs on T42; the
     slab and the aquaplanet benchmarks run at T21. **Question:** should a correction (question
     20) be accepted on T42, on T21, or on both?
+23. **P9 V1: two published definitions could not be fetched** (2026-12-07; entry "P9 stage
+    V1"). Number 22 is in PR #11. CLAUDE.md requires the paper before a published scheme is
+    implemented, so both items are not done:
+    - **P/PET.** Priestley & Taylor (1972, MWR 100, 81–92) is refused by the AMS site to
+      automated fetching (HTTP 403), and a direct download was not allowed in this session.
+      FAO-56 chapter 3 was read (γ constants, e°(T)); its Δ and γ equations are images.
+    - **Monsoon annotation.** Wang & Ding (2008, DAO 44, 165–183) is behind Elsevier, and the
+      author's open copy does not resolve. Secondary sources disagree: the 2008 paper is
+      quoted with an annual range > 300 mm and > 50 % of the annual mean; Wang et al. (2011)
+      and IPCC AR6 use an annual range > 2.5 mm/day; the regional domains of Wang et al.
+      (2012) use > 2 mm/day and > 55 % in local summer.
+    **Question:** can you provide the two papers (or allow the download)? And which monsoon
+    definition do you want: AR6's (2.5 mm/day, the current standard, recommended) or the
+    2008 one?
 
 Closed: 1 License — MIT. 3 f32 HS asymmetry — accepted as recorded (2026-11-18). 5 Courant
 trigger — replaced (2026-11-18). 6 APE westerlies — known limitation (2026-11-23). 7 P2 bistability — both branches hold at 1361 W m⁻² from a proper cold start (2026-11-24); sweep (record) once the knobs are frozen. 8 P2 G, sea ice

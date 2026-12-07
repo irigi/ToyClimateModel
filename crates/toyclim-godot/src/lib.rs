@@ -30,6 +30,18 @@ pub(crate) fn rf_image(width: usize, height: usize, data: &[f32]) -> Option<Gd<I
     )
 }
 
+/// A FORMAT_RGBAF image from row-major RGBA floats.
+pub(crate) fn rgbaf_image(width: usize, height: usize, data: &[f32]) -> Option<Gd<Image>> {
+    let bytes: Vec<u8> = data.iter().flat_map(|x| x.to_le_bytes()).collect();
+    Image::create_from_data(
+        width as i32,
+        height as i32,
+        false,
+        Format::RGBAF,
+        &PackedByteArray::from(bytes.as_slice()),
+    )
+}
+
 /// A FORMAT_RGBA8 image from row-major RGBA bytes.
 pub(crate) fn rgba_image(width: usize, height: usize, px: &[u8]) -> Option<Gd<Image>> {
     Image::create_from_data(
@@ -229,6 +241,28 @@ impl ClimateModel {
         let f = self.field(&name)?;
         let lev = (level.max(0) as usize).min(f.nlev.saturating_sub(1));
         rf_image(f.width, f.height, f.level(lev))
+    }
+
+    /// Wind for the explorer's particles (FORMAT_RGBAF): u, v [m/s], the departure of `t`
+    /// from its zonal mean [K], weight 1. Null unless all three are in the snapshot.
+    #[func]
+    fn get_flow_image(&self, u: GString, v: GString, t: GString) -> Option<Gd<Image>> {
+        let (fu, fv, ft) = (self.field(&u)?, self.field(&v)?, self.field(&t)?);
+        let (w, h) = (fu.width, fu.height);
+        if (fv.width, fv.height, ft.width, ft.height) != (w, h, w, h) {
+            return None;
+        }
+        let (du, dv, dt) = (fu.level(0), fv.level(0), ft.level(0));
+        let mut data = Vec::with_capacity(w * h * 4);
+        for r in 0..h {
+            let row = &dt[r * w..(r + 1) * w];
+            let mean = row.iter().map(|&x| x as f64).sum::<f64>() / w as f64;
+            for c in 0..w {
+                let i = r * w + c;
+                data.extend_from_slice(&[du[i], dv[i], (dt[i] as f64 - mean) as f32, 1.0]);
+            }
+        }
+        rgbaf_image(w, h, &data)
     }
 
     /// Mean elevation \[m\] of the case's heightmap on a `width` × `height` grid
