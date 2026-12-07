@@ -123,6 +123,8 @@ func _apply_explorer_args() -> void:
 	explorer.anomaly = args.has("anomaly")
 	var proj := ["globe", "map", "equal-area"].find(args.get("projection", "globe"))
 	explorer.set_projection(maxi(proj, 0))
+	if explorer.archive == null and model != null and explorer_on:
+		model.set_fields(explorer.live_fields())
 	explorer.refresh()
 	if args.has("pick"):
 		var ll: PackedStringArray = args["pick"].split(",")
@@ -150,8 +152,70 @@ func _playback_check() -> void:
 						"ok" if ok else "FAILED: " + explorer.last_status])
 	explorer.pick(48.0, 10.0)
 	print("toyclim explorer: point 48N 10E: ", explorer.ui.chart.header.replace("\n", " | "))
+	failures += _ui_check()
 	print("toyclim explorer: %d maps drawn, %d failed" % [drawn, failures])
 	get_tree().quit(0 if failures == 0 else 1)
+
+
+## Headless checks of the explorer's controls (review of PR #13): returns the failures.
+func _ui_check() -> int:
+	var bad := 0
+	var check := func(name: String, ok: bool) -> int:
+		print("toyclim explorer: ui %-40s %s" % [name, "ok" if ok else "FAILED"])
+		return 0 if ok else 1
+	var n_now: int = explorer._scale_count(3)
+	if n_now > 0:
+		# the anomaly is dropped (and unchecked) on a map without one
+		explorer.select_map("temperature")
+		explorer.scale = 3
+		explorer.anomaly = true
+		explorer.refresh()
+		bad += check.call("anomaly on temperature/now", explorer.anomaly and explorer.ui.anomaly.button_pressed)
+		explorer.select_map("humidity")
+		bad += check.call("anomaly cleared on humidity", not explorer.anomaly and not explorer.ui.anomaly.button_pressed)
+		bad += check.call("humidity/now drawn", explorer.last_status == "")
+	# the sea-level checkbox follows the state
+	explorer.select_map("temperature")
+	explorer.alt = true
+	explorer.refresh()
+	explorer.ui.maps.item_selected.emit(explorer.order.find("rainfall"))
+	explorer.select_map("temperature")
+	bad += check.call("alt unchecked after a map change", not explorer.alt and not explorer.ui.alt.button_pressed)
+	# Expert: a snapshot-only variable falls back to Now
+	var snap_only := ""
+	for v in explorer.info.snapshot_vars:
+		if not explorer.info.monthly_vars.has(v) and not explorer.info.mean_vars.has(v):
+			snap_only = v
+			break
+	if snap_only != "" and n_now > 0:
+		explorer.expert_raw = true
+		explorer.raw_var = snap_only
+		explorer.scale = 0
+		explorer.refresh()
+		bad += check.call("expert %s falls back to now" % snap_only, explorer.scale == 3 and explorer.last_status == "")
+		explorer.expert_raw = false
+	# keys reach the viewer while a button has the focus
+	explorer.select_map("rainfall")
+	explorer.scale = 2
+	explorer.refresh()
+	explorer.ui.scale_buttons[2].grab_focus()
+	var key := InputEventKey.new()
+	key.keycode = KEY_SPACE
+	key.pressed = true
+	var was: bool = explorer.playing
+	get_viewport().push_input(key)
+	bad += check.call("space plays with a button focused", explorer.playing != was)
+	get_viewport().push_input(key)
+	explorer.ui.slider.grab_focus()
+	var i0: int = explorer.index
+	key.keycode = KEY_RIGHT
+	get_viewport().push_input(key)
+	bad += check.call("right steps once with the slider focused", explorer.index == posmod(i0 + 1, explorer._scale_count(2)))
+	key.keycode = KEY_TAB
+	get_viewport().push_input(key)
+	bad += check.call("tab switches to expert", explorer.expert_raw)
+	get_viewport().push_input(key)
+	return bad
 
 
 func _set_explorer(on: bool) -> void:
@@ -569,30 +633,46 @@ func _exit_tree() -> void:
 				"" if n > 0 else "  -- MODEL DID NOT ADVANCE"])
 
 
-func _unhandled_input(event: InputEvent) -> void:
-	if event is InputEventKey and event.pressed and not event.echo:
-		if event.keycode == KEY_SPACE:
-			if explorer_on and explorer.archive != null:
-				explorer.ui.play.pressed.emit()
-			else:
-				_toggle_run()
-		elif event.keycode == KEY_M:
+## Viewer keys are handled before the GUI, so that a focused button, slider or list does not
+## swallow them (Space would re-press the button, Tab move the focus, arrows move the
+## slider); a focused text field keeps its keys.
+func _input(event: InputEvent) -> void:
+	if not (event is InputEventKey and event.pressed and not event.echo):
+		return
+	if not event.keycode in [KEY_SPACE, KEY_M, KEY_TAB, KEY_LEFT, KEY_RIGHT]:
+		return
+	if get_viewport().gui_get_focus_owner() is LineEdit:
+		return
+	_handle_key(event)
+	get_viewport().set_input_as_handled()
+
+
+func _handle_key(event: InputEventKey) -> void:
+	if event.keycode == KEY_SPACE:
+		if explorer_on and explorer.archive != null:
+			explorer.ui.play.pressed.emit()
+		else:
+			_toggle_run()
+	elif event.keycode == KEY_M:
+		if explorer_on:
+			explorer.set_projection(0 if explorer.projection != 0 else 1)
+		else:
+			_toggle_view()
+	elif event.keycode == KEY_TAB:
+		if explorer.archive != null:
+			explorer.toggle_expert()
+		elif known_fields.size() > 0:
+			_set_explorer(not explorer_on)
 			if explorer_on:
-				explorer.set_projection(0 if explorer.projection != 0 else 1)
-			else:
-				_toggle_view()
-		elif event.keycode == KEY_TAB:
-			if explorer.archive != null:
-				explorer.toggle_expert()
-			elif known_fields.size() > 0:
-				_set_explorer(not explorer_on)
-				if explorer_on:
-					explorer.use_live(model)
-					model.set_fields(explorer.live_fields())
-		elif explorer_on and event.keycode == KEY_RIGHT:
-			explorer.step_index(1)
-		elif explorer_on and event.keycode == KEY_LEFT:
-			explorer.step_index(-1)
+				explorer.use_live(model)
+				model.set_fields(explorer.live_fields())
+	elif explorer_on and event.keycode == KEY_RIGHT:
+		explorer.step_index(1)
+	elif explorer_on and event.keycode == KEY_LEFT:
+		explorer.step_index(-1)
+
+
+func _unhandled_input(event: InputEvent) -> void:
 	if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT:
 		if event.pressed:
 			press_pos = event.position

@@ -4,6 +4,14 @@ extends Control
 ## that months where the precipitation curve lies below the temperature curve are arid
 ## (dotted yellow) and the others humid (blue). Above 100 mm the precipitation scale is
 ## reduced tenfold and the area filled dark blue, as in Walter & Lieth's charts.
+##
+## Convention checked against H. Walter (1970), "Ergänzende Betrachtungen zu der im
+## Klimadiagramm-Weltatlas verwendeten Klimadarstellung", Erdkunde 24, 145–149, p. 147:
+## "ein Maßstab im Verhältnis 10° C = 20 mm" (Gaussen's ratio, assuming the temperature curve
+## runs parallel to potential evaporation); "Monate mit über 100 mm Regen als schwarze
+## Flächen bei gleichzeitiger Reduktion des Maßstabes auf 1/10"; Abb. 2: dotted = relatively
+## arid, hatched = relatively humid, black = perhumid season. (Here: arid yellow, humid light
+## blue, perhumid dark blue.)
 
 var t := PackedFloat64Array()
 var p := PackedFloat64Array()
@@ -36,7 +44,7 @@ func _peq(mm: float) -> float:
 
 
 func _y(v: float, top: float, h: float) -> float:
-	v = minf(v, T_TOP)
+	v = clampf(v, T_MIN, T_TOP)  # very cold months (ice caps) sit on the bottom line
 	return top + h * (1.0 - (v - T_MIN) / (T_TOP - T_MIN))
 
 

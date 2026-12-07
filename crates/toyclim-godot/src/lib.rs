@@ -78,30 +78,35 @@ impl ClimateModel {
     fn load_config(&mut self, path: GString, image_width: i64, image_height: i64) -> bool {
         self.runner = None;
         self.snap = None;
+        // a failed load must not leave the previous case's world behind
+        self.heightmap = None;
+        self.orbit = None;
         let path = std::path::PathBuf::from(path.to_string());
         let result = Config::from_file(&path)
             .map_err(|e| e.to_string())
             .and_then(|mut cfg| {
                 resolve_relative_inputs(&mut cfg, &path);
-                self.heightmap = cfg
-                    .surface
-                    .as_ref()
-                    .and_then(|s| s.heightmap.as_ref())
-                    .map(std::path::PathBuf::from);
-                self.orbit = cfg
-                    .planet
-                    .resolve()
-                    .ok()
-                    .and_then(|p| cfg.orbit.as_ref().map(|o| o.resolve(p.rotation_rate)));
                 let model = toyclim_core::build::build_model(&cfg)?;
                 let json = serde_json::to_value(&cfg).map_err(|e| e.to_string())?;
                 let size = (image_width > 0 && image_height > 0)
                     .then_some((image_width as usize, image_height as usize));
-                Ok(ModelRunner::start(model, json, size))
+                let heightmap = cfg
+                    .surface
+                    .as_ref()
+                    .and_then(|s| s.heightmap.as_ref())
+                    .map(std::path::PathBuf::from);
+                let orbit = cfg
+                    .planet
+                    .resolve()
+                    .ok()
+                    .and_then(|p| cfg.orbit.as_ref().map(|o| o.resolve(p.rotation_rate)));
+                Ok((ModelRunner::start(model, json, size), heightmap, orbit))
             });
         match result {
-            Ok(r) => {
+            Ok((r, heightmap, orbit)) => {
                 self.runner = Some(r);
+                self.heightmap = heightmap;
+                self.orbit = orbit;
                 self.last_error = GString::new();
                 true
             }

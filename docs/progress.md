@@ -518,6 +518,28 @@ display-only module `atlas/`.
 - Köppen hover (done as click instead, which shows the code in the chart);
 - the live mode has no climatology, so no classes and no point chart.
 
+**Review of PR #13 (2026-12-07), fixes:**
+1. The live mode tells the model the new map's fields on every map change and after
+   `--map-id`. Checked with a screenshot of the live test world on Rainfall.
+2. The anomaly is cleared where its checkbox is hidden: other maps, other scales, Expert.
+3. The sea-level and anomaly checkboxes now follow the state.
+4. In Expert, only the scales the variable has are offered (a snapshot-only variable falls
+   back to Now).
+5. Space, Tab, M and the arrow keys are handled before the GUI, so a focused control does not
+   take them; a text field keeps them.
+   - Headless, only Tab failed before the fix. A focused slider steps the timeline by
+     itself, and a key press alone did not re-press a button in the test. All three keys are
+     checked now.
+6. The climate chart clamps very cold months to its bottom line (Antarctic point, mean
+   −43.7 °C).
+7. A failed case load no longer keeps the previous world's relief and orbit.
+8. Snow cover and sea ice have no anomaly product.
+9. The Walter–Lieth convention is now checked against Walter (1970), Erdkunde 24, 145–149
+   (the text read from the PDF): 10 °C = 20 mm; above 100 mm black, with the scale reduced to
+   1/10. The citation is in `climate_chart.gd`.
+- New headless UI checks in the playback check (8 checks): all pass on T42 and T21 gate A;
+  43 maps drawn, 0 failed on each. `scripts/check` and the M3 check pass.
+
 **Merge note:** this entry sits just before the open questions, as PR #11's entry does. If #11
 merges first, the two inserts conflict trivially; I'll rebase on request.
 
