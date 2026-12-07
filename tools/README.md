@@ -15,6 +15,8 @@ and P5 searches are in [archive/](archive/README.md).
 | `p2_sweep_table.py` | instellation sweep table (T_s, ice, ice edges, trends) | P2 row 6 sweep (record) |
 | `energy_diag.py` | net TOA minus CERES EBAF split into insolation, clear-sky SW, SW CRE, clear-sky OLR, LW CRE (global, bands, ocean/land), closure against `cum_toa_net`, ocean surface net | owner decision 2026-12-05 step 3a |
 | `codron_oht.py` | implied ocean heat transport (total, Ekman, diffusive), equatorial SST minimum, ocean conservation residual, rows against Codron (2012) Fig. 4 | P6a rows |
+| `radiation_attrib.py` | clear-sky OLR, LW↓ and reflected SW of the model scheme against RRTMG (with and without ozone) on a run's own columns; the model state against NCEP (T, q); zonal figure | owner decision 2026-12-06 steps 1a, 1b |
+| `trade_stress.py` | trade-wind stress estimated as f ∫v dp/g in the boundary layer, run against NCEP (and NCEP uflx) | owner decision 2026-12-06 step 1c |
 | `p2_sweep_fig.py` | instellation sweep figure | P2 row 6 sweep (record) |
 | `p5_rows.py` | the P5 rows of several runs as a table | P5 gate |
 | `p5_shape.py` | the shape row of P4 criterion 3 per model year | P4 criterion 3 at the P5 gate |

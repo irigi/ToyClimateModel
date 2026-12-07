@@ -15,6 +15,11 @@ summaries are under "Milestone summaries"; all entries are archived in
 - Every run has the Courant abort on and reports the Courant maximum and the steps above 0.8.
 - The current entry (2026-12-05/06) holds the cleanup, the records, the diagnosis and P6a.
 
+**Owner decision of 2026-12-06** (entry 2026-12-07): the cleanup options are removed (d6a8593).
+The clear-sky attribution of step 1 is done. **The longwave refit (step 2) waits for question 22:**
+against RRTMG with Earth ozone the scheme's clear-sky OLR is 2.3 W m⁻² too high; against the P3
+reference without ozone it is 4.6 too low. The model's humidity explains +2.7 W m⁻² of the term.
+
 **The plan is `SPEC.md`.** Part I (M0–M6) is accepted; Part II (§9) is milestones **P0–P11**.
 PRs #5–#8 (P1–P4) are merged; #9 (P5) is ready to merge (the owner merges, with a merge commit). P0–P9 are
 authorised; P10 and P11 need a go-ahead. The "M7–M11 first steps" are a **prototype** (SPEC.md
@@ -43,7 +48,7 @@ Format per SPEC.md §10 item 10. Newest entry at the bottom.
 | P3 Radiation (multi-band two-stream, semi-gray) | 2026-11-18 (PR #7): acceptance 1, 2, 3, 5 met (1 and 2 as restated by the owner against RRTMG, question 9); 4: numerically stable, closure and G met, but drifts to a snowball, retest in P4 with clouds (question 10). Earth T21: subtropical jets form, 14 of 19 P5 rows would pass |
 | P4 Clouds, Earth-like energy balance | **closed 2026-12-04** (owner ruling of 2026-12-03): 1, 2, 3 (cover 0.674, shape in every year) and 5 met at the P5 gate of de09870; 4: slab 400 ppm 299.63 K (outside 283–293 K, open with the owner), 2×CO₂ +3.65 K, both equilibrated. Summary below; archive [P4.md](progress/P4.md) |
 | P5 Earth gate (prescribed ocean) | **accepted 2026-12-05** (summary below; archive [P5.md](progress/P5.md)) (owner; met under the SPEC rule; branch `p5-earth-gate`, PR #9): gate A (frozen defaults, S_c 8.8, sponge, pressure-surface T diffusion) T42 1 + 5 years meets P4 criteria 1, 2, 3 (shape in every year) and 5; **P5 rows 18 / 19** (NH snow fails, ruled a limitation); G 1.54; cost 27.8 min per year idle; spectral Courant max 0.838 (years 2–3), never above 1.0. Control gate B (T diffused along σ) also 18 / 19, G 2.00. Run-health record and radiation-interval option (off) added, bitwise neutral. P2 land reruns pass (slab50 not equilibrated after 15 years, question 17); regress PASS (the `testworld_t21` snow patch signed off) |
-| P6 Ocean (Ekman, reduced-gravity layer), coupled Earth | P6a: scheme and conservation done; **OHT peak row fails** (2.0 against 3.1 PW, question 19); P6b not started |
+| P6 Ocean (Ekman, reduced-gravity layer), coupled Earth | P6a: scheme and conservation done; **OHT peak row fails** (2.0 against 3.1 PW, question 19; rerun after the energy-balance correction, ruling 5); the correction (longwave refit) is held at question 22; P6b not started |
 | P7 Exoplanet gates | not started |
 | PV Vegetation–climate feedback (new 2026-12-07, between P7 and P8) | not started |
 | P8 Local statistics, downscaling, biomes, exports | not started |
@@ -729,6 +734,283 @@ result, not the process of equilibration."
 - **Viewer quirk, not fixed:** the timeline slider shows no track at index 0. The same
   pixels appear in the committed T21 figures; it is cosmetic and was there before.
 
+## 2026-12-07 — Owner decision on the P6a report: cleanup, clear-sky attribution; stopped before the refit (branch `lw-refit`)
+
+Owner decision of 2026-12-06 (follows b48c7ad, PR #10 merged by the owner as 2e56431).
+
+**Rulings:**
+- Question 20: `rh_ref` is not a correction.
+- Ruling 3: the correction is a refit of the semi-gray longwave against RRTMG only.
+- Question 21: a correction is accepted at T42, with T21 reported beside it.
+- Question 19: option (a); the Codron runs are rerun after the correction.
+- Question 17: closed.
+- Ruling 7: remove the cleanup options.
+- Ruling 8: P6b not started, and no cloud, convection or surface knob changed.
+
+**Result:** steps 0 and 1 are done. **The session stopped before step 2**, because the step 2
+condition depends on a choice of reference that is the owner's (question 22). No model physics
+was changed and nothing was tuned. Courant: the one model run of the round (step 1d) did not fire
+the abort; its maximum is below.
+
+### Step 0, housekeeping (ruling 7): commit d6a8593, bitwise neutral
+
+- **Removed** (`docs/cleanup-2026-12-05.md`, "remove"), with their tests:
+  - `[clouds] convective = "anvil"`, with `core_share`, `deep_sigma`, `shallow_sigma`,
+    `anvil_water` and `conv_water_path` (`physics/clouds/anvil.rs` deleted);
+  - `low_cloud = "slingo"`, with `inv_slope` and `inv_offset`;
+  - `low_rh` and `low_rh_crit`; `low_gate`; `lts_level`; `low_thickness_deep`.
+- **Kept code paths:** the defaults ("column", Sundqvist under the eq. 7 gate, θ at 700 hPa, deep
+  decks exempt) stay, and their tests now run on the defaults.
+- **Cases and docs:**
+  - `cases/bench/p5_sweep/F/t42_r1.toml` dropped its explicit `low_rh = "sundqvist"`, which
+    is the default.
+  - Archived cases that set the removed keys no longer parse (note in `cases/archive/README.md`;
+    use 2e56431).
+  - tuning.md: the knob rows are gone and a log row is added.
+- **Checks:** `scripts/check` OK. `scripts/regress --against 2e56431` PASS (6 cases × 1 and
+  8 threads, identical). `t21_gate_a` 2 days identical to 2e56431 (469 files). Nothing in `out/`
+  was deleted.
+- **For the P7 first item (ruling 7, noted only):** `temperature = "pressure"` and the sponge stay
+  case settings. The reference profile of the pressure-surface diffusion is the U.S. Standard
+  Atmosphere 1976 (`docs/tuning.md`); before P7 it needs a form that does not assume Earth's
+  atmosphere. Nothing implemented.
+
+### Step 1a, clear-sky longwave: scheme or state (`tools/radiation_attrib.py lw`, `state`)
+
+**Method:**
+- **Columns:** T42 gate A (`out/p5/H/gates/gate_a`), 24 snapshots evenly over years 2–6
+  (the seasons cycle through them), every 8th longitude and every latitude: 24 576 clear-sky
+  columns.
+- **Model side:** the model's own scheme, offline through `toyclim radiation`, reproduces the
+  snapshots' `olr_cs` to −0.06 W m⁻² (global).
+- **RRTMG side:** RRTMG through climlab, as in `tools/calibrate_radiation.py` (CO₂ 400 ppm, the
+  other gases at climlab's APE defaults), in two settings:
+  - **no ozone:** the P3 calibration reference;
+  - **with ozone:** climlab's APE ozone at each column's latitude, the Earth composition that
+    CERES sees.
+- **Why both:** the semi-gray longwave has no ozone, and on the P3 check column ozone lowers the
+  RRTMG OLR by 8.1 W m⁻².
+- **Scheme part:** RRTMG(state) − scheme(state), the share of the step 3a term (CERES − model,
+  +6.76) that the scheme makes.
+
+| | Global | 90–65S | 65–40S | 40–20S | 20S–20N | 20–40N | 40–65N | 65–90N |
+|---|---|---|---|---|---|---|---|---|
+| 3a term, clear-sky OLR (contribution) | **+6.76** | −0.02 | +1.16 | +0.93 | +3.50 | +0.63 | +0.50 | +0.05 |
+| Scheme part, RRTMG without ozone | **+4.59 (68 %)** | +0.23 | +0.60 | +0.47 | +1.92 | +0.58 | +0.56 | +0.22 |
+| Scheme part, RRTMG with ozone | **−2.29 (−34 %)** | +0.07 | −0.27 | −0.67 | −0.48 | −0.56 | −0.35 | −0.03 |
+| LW↓ surface, model − RRTMG without ozone (band mean) | +0.84 | +2.27 | +2.21 | −2.18 | −0.02 | +0.75 | +3.22 | +4.24 |
+
+- **The two references disagree in sign.** Against its own fit target the scheme's OLR is
+  4.6 W m⁻² too low, more than half of the term. Against the composition CERES measures it is
+  2.3 W m⁻² too *high*, because it has no ozone.
+- **P3 check column** (1 bar, RH 0.75; `out/lwrefit/attrib/p3_column_o3.txt`):
+
+  | | OLR at 290 K | dOLR/dT_s, 270–300 K | ΔOLR, 400 → 800 ppm |
+  |---|---|---|---|
+  | toyclim | 250.0 | 1.68 | 4.91 |
+  | RRTMG without ozone | 255.1 | 1.92 | 4.12 |
+  | RRTMG with ozone | 247.0 | 1.82 | 3.87 |
+
+  - The level bias changes sign with the reference.
+  - Under either reference the slope is too low and the CO₂ change too high: those are scheme
+    errors either way.
+- **LW↓ at the surface:** global +0.84 W m⁻² against the reference without ozone and −1.18 with
+  ozone. The poles are +2 to +4 W m⁻² of band area.
+
+**State** (`state`): monthly means of the model's T, q, T_s and p_s per calendar month, from the
+366 snapshots of years 2–6, on 12 288 columns. They are compared with the NCEP/NCAR reanalysis
+1991–2020 monthly means:
+- T at 1000–10 hPa, q at 1000–300 hPa; above that, the model's own values;
+- `reference/raw/ncep_air_p`, `ncep_shum_p`, already fetched;
+- RRTMG with ozone.
+
+The table gives the clear-sky OLR change when the NCEP state replaces the model's, as
+contributions to the global mean.
+
+| | Global | 90–65S | 65–40S | 40–20S | 20S–20N | 20–40N | 40–65N | 65–90N |
+|---|---|---|---|---|---|---|---|---|
+| NCEP T | +1.14 | −0.09 | +0.39 | +0.36 | +0.44 | +0.02 | +0.05 | −0.03 |
+| NCEP q | **+2.70** | +0.11 | +0.13 | +0.03 | **+1.53** | +0.34 | +0.38 | +0.17 |
+| Both | **+3.74** | +0.02 | +0.51 | +0.35 | +1.92 | +0.34 | +0.46 | +0.15 |
+| NCEP − model T, mass mean p > 100 hPa (band mean, K) | | +2.65 | +3.23 | +1.26 | +0.74 | +0.25 | +1.68 | +2.45 |
+| NCEP / model q, 300–900 hPa (band mean) | | 0.63 | 0.93 | 1.07 | 0.88 | 0.94 | 0.82 | 0.69 |
+
+**Reading of the state:**
+- The model's free troposphere is **too moist**: q 12 % above NCEP in the tropics and 30–40 %
+  above it near the poles.
+- It is also **too cold** at middle and high latitudes: 1.3–3.2 K below NCEP, with the coldest
+  biases poleward of 40°.
+- The humidity carries most of the state part. Its zonal maximum, +7.8 W m⁻² near 8°N (figure),
+  sits on the term's tropical maximum.
+
+**Closing the budget (global, W m⁻²):** CERES 266.14 − model maps 259.38 = +6.76. In terms of
+the sampled columns this is:
+- scheme with ozone −2.29;
+- the model's state against NCEP +3.74;
+- CERES against RRTMG on the NCEP state +7.83 (266.14 − 258.31);
+- sampling −2.53: the monthly-mean columns against the instantaneous ones −1.55, and the sample
+  against the maps −0.98.
+
+The +7.83 between CERES and RRTMG on the NCEP monthly state is as large as the whole term, and it
+is not the model's. Its candidates:
+- CERES EBAF Ed4.1 clear-sky fluxes come from cloud-free scenes, which are drier than the mean
+  column (the model's clear sky is its full column with the cloud removed);
+- NCEP's humidity;
+- the monthly-mean columns;
+- the APE gases.
+
+None of these was quantified (not fetched: the CERES clear-sky definition papers).
+
+**Against the stop condition:**
+- Measured against the P3 reference, as the step text reads ("as in
+  tools/calibrate_radiation.py"), the scheme carries 68 % of the term and step 2 would follow.
+- Measured against Earth's composition it carries −34 %, and the stop condition holds.
+- A refit to the reference without ozone would raise the model's clear-sky OLR by about
+  4.6 W m⁻². It would make the scheme too high against the Earth column by about 7 W m⁻² and
+  close the CERES gap by leaving the ozone absorption out. That is the compensating error that
+  ruling 2(iii) rejects.
+- So I stopped and report (question 22).
+
+### Step 1b, clear-sky shortwave (`tools/radiation_attrib.py sw`)
+
+**Method:**
+- **Columns:** the same 24 snapshots and columns; the 12 288 sunlit ones count.
+- **Sun:** cos zenith and flux come from the model's orbit, transcribed from `system/orbit.rs`.
+  The snapshot's radiation belongs to model time (s − 1)·dt: there the terminator matches
+  exactly, and at s·dt 126 cells differ.
+- **Surface albedo:** rebuilt from the snapshot tiles by the `surface/albedo.rs` rules, with
+  sea ice bare.
+- **Check:** the offline scheme reproduces the snapshots' clear-sky ASR to −0.05 W m⁻² (global),
+  and to −0.03 and −0.01 in the polar bands, so the model's sea ice is effectively bare.
+- **Comparison:** the reflected clear-sky SW of the scheme (Earth ozone knobs) against RRTMG
+  with ozone.
+
+| | Global | 90–65S | 65–40S | 40–20S | 20S–20N | 20–40N | 40–65N | 65–90N |
+|---|---|---|---|---|---|---|---|---|
+| 3a term, clear-sky SW reflection (contribution) | **+2.96** | +0.72 | +0.58 | −0.08 | +0.35 | +0.72 | +0.10 | +0.57 |
+| Scheme part (RRTMG − scheme) | **−2.80** | −0.32 | −0.46 | −0.39 | −0.84 | −0.32 | −0.22 | −0.24 |
+| Surface albedo change that closes the band (term − scheme part) | | +0.14 | +0.04 | +0.01 | +0.01 | +0.03 | +0.01 | +0.13 |
+
+- **Not the scheme:** it reflects 2.8 W m⁻² *more* than RRTMG on the same columns, so it does not
+  explain the model's too-low clear-sky reflection; 5.8 W m⁻² remains for the surface and the
+  state.
+- **Poleward of 65°: the sea-ice surface.**
+  - The sea-ice zone carries +1.00 of the +1.29 W m⁻² of the two polar bands: +0.60 south,
+    +0.40 north (cells with ice in any month).
+  - Ice-sheet and other land carries +0.25.
+  - The scheme reflects a little more there too (−0.39 over sea ice).
+  - Closing the polar bands needs about +0.14 of surface albedo over the sunlit polar cells.
+  - The model's prescribed sea ice is effectively bare (0.73 / 0.33, broadband about 0.53),
+    because snow on the prescribed ice is negligible (check above).
+- **Elsewhere:**
+  - +0.41 over land at 20–40N (zonal peak +10 W m⁻² at 18°N, the Sahara and Arabia, under the
+    bare-land albedo 0.15 / 0.30);
+  - +1.71 over open ocean between 65°S and 65°N, where the scheme also reflects more (−0.90
+    at 20S–20N, −0.36 at 20–40N).
+  - The model has no aerosol and a constant ocean albedo of 0.06. These were not separated
+    (diagnosis only).
+
+### Step 1c, trade winds (`tools/trade_stress.py`; no runs)
+
+**Method:**
+- **No stress in the outputs:** gate A saved neither the surface stress nor u, only v in 3-D.
+- **Estimate:** the stress comes from the boundary-layer momentum balance, τ_x ≈ f ∫ v dp/g over
+  σ ≥ 0.8. This is the lower Hadley branch, which carries the Ekman transport of the stress; it
+  neglects the stress at the layer top and the eddy fluxes.
+- **Fields:** ocean cells, years 2–6.
+- **NCEP side:** the same estimate on NCEP/NCAR v (1000–700 hPa, ocean, 1991–2020).
+- **Check:** NCEP's own surface momentum flux, `uflx`, newly fetched for this step with its
+  land mask (`tools/fetch_reference.py`: `ncep_uflx`, `ncep_land`).
+
+| 5–30°, annual mean, ocean (N m⁻²) | NH mean | NH extreme | SH mean | SH extreme |
+|---|---|---|---|---|
+| NCEP uflx (the reanalysis's stress) | −0.035 | | −0.046 | |
+| NCEP, estimate | −0.037 | −0.065 at 20°N | −0.085 | −0.132 at 20°S |
+| T42 gate A, estimate | −0.061 (×1.65) | −0.108 at 23.7°N | −0.082 (×0.97) | −0.116 at 20.9°S |
+| T21 gate A, estimate | −0.037 (×1.00) | −0.067 at 19.4°N | −0.080 (×0.95) | −0.107 at 19.4°S |
+
+- **Robustness:** the same ratios hold with σ ≥ 0.85 (T42 1.61 / 1.07, T21 0.98 / 1.04). With
+  σ ≥ 0.7 they are T42 1.56 / 0.92 and T21 0.71 / 0.88.
+- **Accuracy of the estimate:** it matches NCEP's stress in the north and is 1.8× too strong in
+  the south, so it compares the model with NCEP only on a like-for-like basis.
+- **Result: on Earth the trades are not weak.** T21 matches NCEP in both hemispheres; T42 is
+  as NCEP in the south and about 1.6× stronger in the north.
+- **So the weak trades of the Codron runs** (about −0.058 against about −0.085 N m⁻² needed,
+  question 19) are not an Earth bias of the circulation. They belong to the warm, ice-free
+  aquaplanet state.
+
+### Step 1d, record: T21 AMIP 1 + 2 years with `rh_ref` 0.6
+
+**Setup:** `cases/bench/lwrefit/t21_rhref06.toml`, which is `t21_gate_a` with `rh_ref` 0.6,
+1 + 2 years, dt 20 min, Courant abort on. Run `out/lwrefit/t21/rhref06`, rc 0.
+
+**Health:**
+- Courant maximum 0.542, 0 steps above 0.8.
+- Closure: energy 0.073 W m⁻², water −7e-6 mm/day.
+
+**Net TOA** (`cum_toa_net`):
+
+| Years | `t21_gate_a` (`rh_ref` 0.7) | `rh_ref` 0.6 | Difference |
+|---|---|---|---|
+| 2–3 | +6.17 | +7.58 | **+1.41** |
+| 2 | +5.82 | +7.60 | |
+| 3 | +6.38 | +7.42 | |
+
+**Global means from the climatology maps** (rh 0.6 years 2–3 against gate A years 2–6, so the
+windows differ):
+
+| | Change |
+|---|---|
+| OLR | −0.33 |
+| Clear-sky OLR | −0.13 |
+| ASR | +0.98 |
+| SW CRE | −55.51 → −54.49 (+1.02) |
+| LW CRE | +0.20 |
+| Cover | 0.68, unchanged |
+| Precipitable water | +0.43 kg m⁻² |
+
+**Reading:** the change has the sign the owner expected (ruling 2(ii)). Net TOA rises by about
+1.4 W m⁻², through weaker SW cloud forcing. The clear-sky OLR does not rise. Nothing is chosen
+from it.
+
+### Figures (`docs/figures/lwrefit/`)
+
+- `clear_sky_attribution_t42.png`, left panel: the zonal clear-sky OLR term peaks at
+  13 W m⁻² near 10°N and 10 W m⁻² near 50°S.
+  - The scheme part without ozone is a nearly flat +3 to +7 W m⁻²; with ozone it is negative
+    from about 70°S to 90°N (−5 in the subtropics, about 0 at the equator) and positive only over
+    Antarctica (up to +3.5).
+  - The NCEP-humidity part peaks at +7.8 near 8°N, on the term's tropical maximum.
+  - The NCEP-temperature part reaches +5 near 45°S.
+- `clear_sky_attribution_t42.png`, right panel: the clear-sky SW term peaks at +17 W m⁻² over
+  both polar sea-ice zones and +10 at 18°N. The scheme part is negative at every latitude: −2 to
+  −3 in the tropics, down to −9 at the poles.
+- `trade_stress_gate_a.png`: the gate A estimates lie on the NCEP estimate in the southern
+  trades (−0.11 to −0.13 N m⁻² at 20°S).
+  - At T42 the northern trades are stronger (−0.11 at 24°N against −0.065); T21 follows NCEP.
+  - NCEP's own stress (dotted) is weaker than the estimate in the south.
+  - Poleward of 35° the estimate fails: it grows far above uflx, where the eddy fluxes matter.
+
+### Commits on `lw-refit`
+
+- d6a8593: the cleanup (step 0).
+- Step 1 commit:
+  - tools: `tools/radiation_attrib.py`, `tools/trade_stress.py`, `fetch_reference.py` (two
+    sources);
+  - the case `cases/bench/lwrefit/t21_rhref06.toml`;
+  - the figures and this entry.
+- Outputs: `out/lwrefit/attrib/` (`lw`, `state`, `sw` .txt / .json / .npz), `out/lwrefit/trade_stress_*`,
+  `out/lwrefit/t21/rhref06`.
+
+### Not fetched or not read
+
+- The CERES EBAF clear-sky definition papers (Loeb et al. 2018; the Ed4.2 "total-region" clear
+  sky). The size of the clear-sky sampling bias was therefore not quantified.
+- A satellite wind-stress climatology (for example SCOW). NCEP uflx stands in for it.
+- The ozone, CH₄, N₂O and CFC amounts of 2001–2020 against climlab's APE defaults (not
+  compared).
+- PSL refused connections (504) for about 30 minutes; the download succeeded later.
+
 ## Open questions for the owner
 
 Latest ruling each; history in [open-questions.md](progress/open-questions.md), closed ones in
@@ -793,30 +1075,6 @@ Latest ruling each; history in [open-questions.md](progress/open-questions.md), 
     - **2026-12-05:** P5 accepted (ruling 1); every sub-question above is ruled. Kept in the list
       only because the owner has not closed it; nothing is pending on this side.
 
-17. **P2 row 5: the test-world slab is not equilibrated after 15 years** (2026-12-05; entry
-    2026-12-04/05, step 4).
-    - **Evidence:** the rerun with the final settings writes daily diagnostics (ruling 4). G 1.44,
-      the EF and perennial-ice parts pass; but T_s still falls: −0.146 K/yr over the last 10
-      years, −0.087 K/yr over the last 5 (limit 0.02 in both rules); net TOA −0.4 to −0.8 W m⁻²
-      in years 12–15. The accepted P2 run (and the de09870 rerun) wrote one row a year, so its
-      trend was never measured. Figure `docs/figures/P5/slab50_rerun_ts.png`.
-    - **Not done:** no longer run, and no change to the row (it stays accepted as recorded under
-      ruling 4).
-    - **Options:** (a) keep it as recorded; (b) continue the rerun from its restart until the
-      §9.5.2 test passes (from the decay of the annual means about 15–25 more years, about
-      7–12 h on 8 threads) and evaluate G, EF and the ice rule there; (c) a shorter spin-up
-      for the case (a colder initial state).
-    - **Recommendation:** (b), as an overnight run before P6; the G, EF and ice numbers barely
-      moved between the two runs' years 10–15 (G went from 1.78 to 1.44 with the settings,
-      both far below 2.0), so (b) is unlikely to change the row.
-    - **Owner (2026-12-05, ruling 4):** option (b), cap 30 more years; the row stays accepted
-      as recorded until then. Runs on the next branch.
-    - **Result (2026-12-06, ruling 4):** 30 more years (c1–c3), **not equilibrated at the cap**.
-      - c3: trend −0.026 K/yr, net TOA − residual −0.32 W m⁻² (limits 0.02 and 0.3); T_s about
-        273.8 K, still falling slowly.
-      - Rows at the end of c3: G 1.44, the EF and perennial-ice parts pass, as at year 15.
-      - No flip, so the row stays as recorded. Open only for the owner to close.
-
 19. **P6a: the Codron (2012) heat-transport peak fails (−35 % / −33 %; limit ±30 %)**
     (2026-12-06; entry 2026-12-05/06, step 4).
     - **Evidence:**
@@ -838,6 +1096,11 @@ Latest ruling each; history in [open-questions.md](progress/open-questions.md), 
         each, or 1.3 h at 8.
     - **Recommendation:** (c) with (a). The rows should be judged at equilibrium, and the warm
       bias is the same one that question 20 addresses.
+    - **Owner (2026-12-06, ruling 5):** option (a). The row stays failing, P6a stays open, and the
+      three runs are rerun after the correction to the 10-year equilibrium test (cap 60 years).
+    - **Step 1c (2026-12-07):** Earth's trades in gate A are not weak (boundary-layer estimate
+      against NCEP: T21 ×1.00 / ×0.95, T42 ×1.65 / ×0.97, NH / SH). The weak aquaplanet trades
+      belong to its warm, ice-free state, not to an Earth bias of the circulation.
 
 20. **Step 3b: the Earth slab equilibrates at 294.88 K, 2.9 K above 284–292 K**
     (2026-12-06; entry 2026-12-05/06, steps 3a–3c).
@@ -849,14 +1112,56 @@ Latest ruling each; history in [open-questions.md](progress/open-questions.md), 
       and T42 AMIP 1 + 5 years; accept only if |net TOA − CERES| ≤ 1.5 at both and the P5
       rows stay 18 / 19; then rerun the slab.
     - **Not done:** nothing tuned or run (proposal only, as ruled).
+    - **Owner (2026-12-06, ruling 2):** `rh_ref` is not a correction (radiation bias against its
+      reference, wrong sign through cloud, compensating error). Ruling 3: refit the semi-gray
+      longwave against RRTMG. Step 1d records the `rh_ref` 0.6 change (entry 2026-12-07). The
+      refit is held at question 22.
 
 21. **Resolution dependence of the energy balance** (2026-12-06; entry, step 3a): T21 gate A
     nets +1.8 W m⁻² more than T42 (LW CRE +3.7, SW CRE −2.8). P5 froze the knobs on T42; the
     slab and the aquaplanet benchmarks run at T21. **Question:** should a correction (question
     20) be accepted on T42, on T21, or on both?
+    **Owner (2026-12-06, ruling 4):** at T42; T21 is reported beside it and must not end further
+    from CERES than now (+5.2 above); the T21 − T42 difference is a recorded limitation.
+
+22. **Step 1a: the longwave scheme's bias depends on the reference; refit not started**
+    (2026-12-07; entry 2026-12-07, step 1a).
+    - **Evidence:** on 24 576 clear-sky columns of T42 gate A the scheme's share of the
+      +6.76 W m⁻² clear-sky OLR term (CERES − model) depends on the reference.
+      - Against RRTMG **without ozone** (the P3 fit target): **+4.59 (68 %)**.
+      - Against RRTMG **with Earth ozone** (what CERES sees; the scheme has no ozone):
+        **−2.29 (−34 %)**: the scheme's OLR is too *high*.
+      - The model's state against NCEP explains +3.74: humidity +2.70, mostly tropical (the
+        free troposphere is 12 % too moist there and 30–40 % at high latitudes), temperature
+        +1.14 (1–3 K too cold poleward of 40°).
+      - CERES itself sits +7.8 above RRTMG on the NCEP state: the clear-sky sampling of CERES
+        and NCEP's humidity are candidates, not quantified.
+      - On the P3 check column: OLR 250.0 against 255.1 (no ozone) and 247.0 (ozone).
+        dOLR/dT_s is 1.68 against 1.92 / 1.82, and the 2×CO₂ change 4.91 against 4.12 / 3.87:
+        these two are scheme errors under either reference.
+    - **Not done:** step 2. A refit to the reference without ozone would raise the clear-sky
+      OLR by about 4.6 W m⁻² by leaving out the ozone absorption that the Earth column has:
+      the compensating error that ruling 2(iii) rejects.
+    - **Options:**
+      - (a) Refit against RRTMG **with ozone** for Earth columns (APE ozone, as in the
+        calibration's shortwave). The mean-residual, slope and 2×CO₂ requirements of step 2 are
+        kept. Two parts to choose:
+        - the LW form needs an ozone term, which is a new term and needs a ruling: an Earth
+          ozone column in the window band, analogous to the shortwave `ozone_tau`;
+        - or the composition is fitted into the existing terms for Earth only.
+      - (b) Refit against RRTMG without ozone as the step text reads, accepting the
+        compensating error.
+      - (c) No refit of the level. Correct only the slope and the CO₂ terms (scheme errors
+        under both references) and treat the remaining net TOA as a state error (the
+        humidity, a convection question under ruling 8).
+    - **Recommendation:** (a) with a window-band ozone term. It removes a known missing
+      absorber rather than fitting a compensating bias. By the numbers above it would leave the
+      Earth net TOA about 2 W m⁻² *further* from CERES, so the humidity (+2.7 W m⁻²) and the
+      CERES clear-sky comparison become the next items.
+
 23. **P9 V1: two published definitions could not be fetched** (2026-12-07; entry "P9 stage
-    V1"). Number 22 is in PR #11. CLAUDE.md requires the paper before a published scheme is
-    implemented, so both items are not done:
+    V1"). Number 22 is the longwave refit above. CLAUDE.md requires the paper before a
+    published scheme is implemented, so both items are not done:
     - **P/PET.** Priestley & Taylor (1972, MWR 100, 81–92) is refused by the AMS site to
       automated fetching (HTTP 403), and a direct download was not allowed in this session.
       FAO-56 chapter 3 was read (γ constants, e°(T)); its Δ and γ equations are images.
@@ -874,4 +1179,4 @@ trigger — replaced (2026-11-18). 6 APE westerlies — known limitation (2026-1
 — restated, met (2026-11-18). 9 P3 ranges — vs RRTMG, met (2026-11-18). 10 P3 drift — closed
 (2026-11-23). 11 CO₂ term — forcing error accepted, band off (2026-11-22). 12 Equilibrium test —
 10-year version, ±0.3 W m⁻² (2026-11-21). 14 Decisions of 2026-11-23 — record, history file. 15 T21 shape row — option (a) with a
-control gate (2026-12-04); both gates pass (2026-12-05). 16 P7 numerical safety — adopted as the first item of P7 (2026-12-05). 18 P5 NH snow row — recorded limitation, record complete (2026-12-05).
+control gate (2026-12-04); both gates pass (2026-12-05). 16 P7 numerical safety — adopted as the first item of P7 (2026-12-05). 18 P5 NH snow row — recorded limitation, record complete (2026-12-05). 17 P2 slab50 equilibrium — closed as recorded, rows pass (2026-12-06).
