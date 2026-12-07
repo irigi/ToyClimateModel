@@ -170,6 +170,21 @@ impl RunArchive {
             steps.sort_unstable();
             steps.dedup();
         }
+        // Spin-up is not shown (owner, 2026-12-07: "I want to see the finished result, not
+        // the process of equilibration"): "Now" starts where the climatology starts. A
+        // variable saved only during spin-up (e.g. a one-off orography) keeps its steps.
+        let spinup_end = meta
+            .pointer("/config/climatology/start")
+            .and_then(Value::as_f64)
+            .filter(|&t| t > 0.0 && dt > 0.0);
+        if let Some(t0) = spinup_end {
+            let s0 = (t0 / dt).round() as u64;
+            for steps in snapshots.values_mut() {
+                if steps.iter().any(|&s| s >= s0) {
+                    steps.retain(|&s| s >= s0);
+                }
+            }
+        }
         Ok(RunArchive {
             dir: dir.to_path_buf(),
             truncation: meta.get("truncation").and_then(Value::as_u64).unwrap_or(0) as usize,
@@ -381,6 +396,28 @@ pub(crate) mod tests {
         npy::write(&dir.join("fields/tas_002000.npy"), &snap, &[8, 16]).unwrap();
         npy::write(&dir.join("fields/precip_002000.npy"), &snap, &[8, 16]).unwrap();
         dir
+    }
+
+    #[test]
+    fn spinup_snapshots_hidden() {
+        let dir = fake_run("spinup");
+        let m = dir.join("meta.json");
+        let mut meta: Value = serde_json::from_str(&std::fs::read_to_string(&m).unwrap()).unwrap();
+        // climatology from step 1500 (dt 1800 s): tas 1000 is spin-up, tas and precip 2000 not
+        meta["config"]["climatology"] = serde_json::json!({"start": 1500.0 * 1800.0});
+        std::fs::write(&m, meta.to_string()).unwrap();
+        // a field saved only during spin-up keeps its step
+        let n = 8 * 16;
+        npy::write(
+            &dir.join("fields/orog_000000.npy"),
+            &vec![0.0f32; n],
+            &[8, 16],
+        )
+        .unwrap();
+        let a = RunArchive::open(&dir).unwrap();
+        assert_eq!(a.snapshot_steps(&["tas"]), vec![2000]);
+        assert_eq!(a.snapshot_steps(&["precip"]), vec![2000]);
+        assert_eq!(a.snapshot_steps(&["orog"]), vec![0]);
     }
 
     #[test]

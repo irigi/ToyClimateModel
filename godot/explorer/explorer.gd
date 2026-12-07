@@ -237,6 +237,12 @@ func step_index(d: int) -> void:
 	var n := _scale_count(scale)
 	if n > 0:
 		index = posmod(index + d, n)
+		# "Now": skip the steps this map has no data at, in the direction of the step
+		if archive != null and scale == 3:
+			for k in n:
+				if _now_has(index):
+					break
+				index = posmod(index + d, n)
 		refresh()
 
 
@@ -268,6 +274,9 @@ func refresh() -> void:
 	# the anomaly applies only where its checkbox is shown (see _sync_controls)
 	if anomaly and not _anomaly_allowed():
 		anomaly = false
+	# "Now" lists the steps of all variables; land on the nearest one this map has
+	if archive != null and scale == 3 and not _now_has(index):
+		index = _nearest_now(index)
 	var style: String = "raw" if expert_raw else d["style"]
 	var unit := ""
 	var classes := {}
@@ -402,6 +411,30 @@ func _flow_off() -> void:
 func _set_param(name: String, v) -> void:
 	globe_mat.set_shader_parameter(name, v)
 	map_mat.set_shader_parameter(name, v)
+
+
+## Whether the current map (or Expert variable) has data at "Now" step `i` of a saved run.
+func _now_has(i: int) -> bool:
+	if expert_raw:
+		return archive.is_available("raw:" + raw_var, 3, i, false)
+	var d: Dictionary = defs[map_id]
+	match d.style:
+		"winds", "ocean":
+			return map_available(3, i)
+		"planet", "relief":
+			return true
+	var prod: String = d.get("alt_product", d["product"]) if alt else d["product"]
+	return archive.is_available(prod, 3, i, anomaly)
+
+
+## The "Now" step nearest to `i` that the current map has (`i` itself if none has).
+func _nearest_now(i: int) -> int:
+	var n := _scale_count(3)
+	for k in range(1, n):
+		for j in [i - k, i + k]:
+			if j >= 0 and j < n and _now_has(j):
+				return j
+	return i
 
 
 func _upload_product(prod: String, level: int = 0) -> Dictionary:
