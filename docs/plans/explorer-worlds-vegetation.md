@@ -554,6 +554,23 @@ with the hysteresis map.
 
 ## 6. Questions for the owner
 
+**Owner answers of 2026-12-07** (all six as recommended):
+
+1. Vegetation becomes a milestone **between P7 and P8**.
+2. The scheme is **trees / grass / bare** (VECODE-style), with asynchronous acceleration.
+3. The acceptance threshold is **60 %** of land area against the potential natural
+   vegetation map (three classes); the forest-start and desert-start runs are a record.
+4. The generator spec (section 3) is **accepted**. G1–G3 are built in parallel with the
+   physics, and physics runs keep thread priority. G4 only if G1 shapes look too artificial
+   to the owner.
+5. The V1 weather stream **counts as I/O**. It is done now, with `scripts/regress` showing
+   the physics bitwise unchanged.
+6. Exoplanet vegetation uses the **Earth palette with an optional per-world tint**, labelled
+   as an assumption.
+
+The SPEC.md edits of section 5 are the owner's. Until they are made, this file is the record
+of the decision. The questions as asked:
+
 1. **Vegetation as a milestone.** Lift the non-goal and place track B between P7 and P8 (my
    recommendation), or after P8?
 2. **The vegetation scheme.** VECODE-style trees, grass and bare with asynchronous
