@@ -233,6 +233,24 @@ func _ui_check() -> int:
 		explorer.refresh()
 		bad += check.call("expert %s falls back to now" % snap_only, explorer.scale == 3 and explorer.last_status == "")
 		explorer.expert_raw = false
+	# "Now" lands on and steps through only the steps the map has (Expert land: 10-day
+	# snapshots between the 6-hourly stream steps)
+	if snap_only != "" and n_now > 0:
+		explorer.expert_raw = true
+		explorer.raw_var = snap_only
+		explorer.scale = 3
+		explorer.index = n_now - 1
+		explorer.refresh()
+		var ok: bool = explorer.last_status == ""
+		var i0: int = explorer.index
+		explorer.step_index(-1)
+		ok = ok and explorer.last_status == "" and explorer.index != i0
+		var i1: int = explorer.index
+		explorer.step_index(1)
+		ok = ok and explorer.last_status == "" and explorer.index == i0
+		print("toyclim explorer: now steps for %s: %d -> %d -> %d" % [snap_only, i0, i1, explorer.index])
+		bad += check.call("now steps over steps without %s" % snap_only, ok)
+		explorer.expert_raw = false
 	# a failed draw after Winds leaves no particles (review of PR #14)
 	explorer.select_map("winds")
 	explorer.scale = 3

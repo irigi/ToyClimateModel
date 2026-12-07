@@ -684,11 +684,50 @@ change to the core is new output (the weather stream) and display-side code in `
 6. Ekman relation cited in `ocean_drift`: Stewart §9.3, f M_Ey = −T_x, f M_Ex = T_y. The
    source gives no ρ₀ = 1025, no 50 m layer and no 5° floor; these are recorded as display
    choices of the viewer.
-- Found, not fixed: 37 of the 1499 "Now" steps of the T21 explorer run have no winds (the
-  output snapshots without the stream fields, step 0 among them). The Winds map shows
-  "uas, vas, tas not available" there. This gap was there before these fixes.
+- The 37 wind-less "Now" steps of the T21 explorer run were the year-1 spin-up snapshots
+  (days 0–360, before the weather stream starts). Fixed by the next two items.
 - Playback checks: T21 explorer 68 maps drawn and T42 gate A 44 drawn, 0 failed on each; all
   UI checks pass. `scripts/check` and the M3 live check pass.
+
+**Equilibrated part only, and the T42 explorer run (2026-12-07):**
+
+The owner asked for this: "In general, I want equilibrated part, I want to see finished
+result, not the process of equilibration."
+- **Spin-up hidden.** A saved run's "Now" timeline starts at its climatology `start`, like
+  the Year, Season and Month means.
+  - A variable saved only during spin-up keeps its steps (e.g. a one-off orography).
+  - In `atlas/archive.rs`, tested.
+  - T21 explorer run: 1499 → 1462 "Now" steps.
+- **Nearest step with data.** On "Now", the explorer moves to the nearest step the chosen
+  map or Expert variable has. Stepping and play skip the steps without its data, in their
+  direction.
+  - Example: `land` is saved every 10 days, between the 6-hourly stream steps.
+  - Headless check "now steps over steps without …" passes on all three runs.
+- **T42 explorer run.** `cases/bench/p9/t42_explorer.toml`, run in `out/p9/t42_explorer`:
+  gate A continued from its year-6 restart (day 2191.5) for year 7, with the weather stream
+  and the V1 climatology maps.
+  - Physics unchanged. The Courant abort is on; gate A itself ran with it off.
+  - 365.25 days in 1638 s at 12 threads (0.22 model days/s); 983 MB.
+  - Health: daily Courant maximum ≤ 0.73. The logged "max Courant" (1.0–1.8) is a
+    different quantity; gate A's own log has a median of 1.36.
+  - Playback: 71 maps drawn, 0 failed; all UI checks pass.
+  - Heat transport peaks at 4.74 PW northward (gate A at T21: 4.76).
+  - Meteogram at 48°N 10°E: 13 samples.
+- **Figures** in `docs/figures/P9/`, opened and described:
+  - `t42_winds_sfc_year.png`: trades and westerlies. The subtropical highs are 1013–1019 hPa,
+    stronger than the T21 run's 1006–1015. Southern Ocean lows 977–979 hPa. Thermal lows
+    over the Sahara (997–998) and India (995).
+  - `t42_winds_250_jan.png`: January westerlies at 250 hPa. Warm air (red) over the North
+    Pacific and North Atlantic jets.
+  - `t42_ocean_year.png`: Ekman drift. Poleward drift in the trade belts, equatorward drift
+    under the westerlies, divergence along the equator.
+  - `t42_rain_year.png`: ITCZ and the Maritime Continent above 2000 mm/yr; Sahara,
+    Kalahari, Atacama and Australia below 250 mm/yr.
+- **Model finding:** 48°N 10°E (southern Germany) comes out as Csa (Mediterranean):
+  1596 mm/yr, but a dry July–August below 40 mm. On Earth it is Cfb, wet in summer. This is
+  a bias of the model (summer drying of mid-latitude land), not of the viewer.
+- **Viewer quirk, not fixed:** the timeline slider shows no track at index 0. The same
+  pixels appear in the committed T21 figures; it is cosmetic and was there before.
 
 ## Open questions for the owner
 
