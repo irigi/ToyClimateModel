@@ -687,6 +687,93 @@ fn lw_ozone_term() {
     assert!((toa - atm - sn).abs() < 1e-6, "{toa} vs {atm} + {sn}");
 }
 
+/// The longwave ozone term's own placement (`lw_ozone_p`, `lw_ozone_width`; question 25 step
+/// 3b): unset or equal to the shortwave values, bitwise the old term; set, the same column total
+/// in the window band only, centred at its own pressure; the shortwave is untouched; energy
+/// closes.
+#[test]
+fn lw_ozone_own_placement() {
+    let geo = Geometry::l26();
+    let l = geo.dp.len();
+    let planet = Planet::earth();
+    let ctx = geo.ctx(&planet, None, 1800.0);
+    let (t, q) = moist_adiabat(&geo, 290.0, 0.75);
+    let st = state(&t, Some(&q));
+    let optics = |sg: &SemiGray| {
+        let mut o = LayerOptics::new(l, sg.sw_bands(), sg.lw_bands());
+        sg.layer_optics(&ctx, &st, &mut o);
+        o
+    };
+    let base = SemiGray {
+        ozone_tau: super::semigray::EARTH_OZONE_TAU,
+        ozone_p: super::semigray::EARTH_OZONE_P,
+        lw_ozone_tau: 0.0438,
+        ..SemiGray::default()
+    };
+    let same = SemiGray {
+        lw_ozone_p: Some(base.ozone_p),
+        lw_ozone_width: Some(base.ozone_width),
+        ..base.clone()
+    };
+    let (a, b) = (optics(&base), optics(&same));
+    for (x, y) in a.lw_tau.iter().zip(&b.lw_tau) {
+        assert!((x - y).abs() <= 1e-15 * x.abs().max(1e-300), "{x} {y}");
+    }
+    assert_eq!(a.sw_tau, b.sw_tau);
+    let high = SemiGray {
+        lw_ozone_p: Some(1000.0),
+        lw_ozone_width: Some(0.5),
+        ..base.clone()
+    };
+    let none = SemiGray {
+        lw_ozone_tau: 0.0,
+        ..base.clone()
+    };
+    let (c, z) = (optics(&high), optics(&none));
+    assert_eq!(c.sw_tau, a.sw_tau);
+    assert_eq!(c.lw_tau[l..], z.lw_tau[l..]);
+    let add: Vec<f64> = (0..l).map(|k| c.lw_tau[k] - z.lw_tau[k]).collect();
+    assert!(add.iter().all(|x| *x >= 0.0));
+    assert!((add.iter().sum::<f64>() - 0.0438).abs() < 1e-12);
+    let kmax = (0..l)
+        .max_by(|&i, &j| (add[i] / geo.dp[i]).total_cmp(&(add[j] / geo.dp[j])))
+        .unwrap();
+    assert!(
+        ctx.p[kmax] > 300.0 && ctx.p[kmax] < 3000.0,
+        "{}",
+        ctx.p[kmax]
+    );
+    let above: f64 = (0..l).filter(|&k| ctx.p[k] < 3000.0).map(|k| add[k]).sum();
+    assert!(above > 0.8 * 0.0438, "{above}");
+    // a placement far below the column underflows every weight: no term, never NaN
+    let far = SemiGray {
+        lw_ozone_p: Some(1e7),
+        lw_ozone_width: Some(0.05),
+        ..base.clone()
+    };
+    let f = optics(&far);
+    assert!(f.lw_tau.iter().all(|x| x.is_finite()));
+    assert_eq!(f.lw_tau, z.lw_tau);
+    // the configuration rejects non-finite and degenerate placements
+    for bad in [
+        "lw_ozone_p = inf",
+        "lw_ozone_p = 0.0",
+        "lw_ozone_width = inf",
+        "lw_ozone_width = 0.001",
+    ] {
+        let k: toml::Table = toml::from_str(bad).unwrap();
+        let e = crate::physics::semigray(&k, 400.0).unwrap_err();
+        assert!(e.contains("lw_ozone_p must be finite"), "{bad}: {e}");
+    }
+    let k: toml::Table = toml::from_str("lw_ozone_p = 7000.0\nlw_ozone_width = 0.8").unwrap();
+    assert!(crate::physics::semigray(&k, 400.0).is_ok());
+    let mut st = state(&t, Some(&q));
+    let mut sfc = ocean(290.0, [0.06, 0.06]);
+    let scheme = TwoStream::new(Box::new(high), 5772.0);
+    let (toa, atm, sn) = budget(&scheme, &geo, &mut st, &mut sfc, 800.0, 0.6);
+    assert!((toa - atm - sn).abs() < 1e-6, "{toa} vs {atm} + {sn}");
+}
+
 /// The numbers of tests 4–7 for the `[radiation]` knobs of a TOML file named by the
 /// environment variable `TOYCLIM_RAD_KNOBS` (step 3a of the owner decision of 2026-12-08:
 /// a refit evaluated against the P3 criteria). Run with

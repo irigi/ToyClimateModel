@@ -160,6 +160,10 @@ def main():
     a.add_argument("--window-n", action="store_true",
                    help="form option (owner decision of 2026-12-08, step 3b): fit a separate pressure exponent "
                         "lw_n_window of the window band's line term")
+    a.add_argument("--lwdn-max", type=float, nargs=2, metavar=("PS_BAR", "RMS"),
+                   help="hard bound (owner decision on question 25, step 3c): the surface LW down rms over the "
+                        "fitted columns at surface pressure PS_BAR [bar] must not exceed RMS [W m-2]; added as a "
+                        "one-sided penalty residual (excess / 0.002 W m-2) and checked after the fit")
     a.add_argument("--start-lw", action="store_true",
                    help="start the longwave fit from the knobs of --start (default: Geen et al. 2016 values)")
     args = a.parse_args()
@@ -243,6 +247,13 @@ def main():
     pc, pt = np.array(pairs_co2), np.array(pairs_ts)
     at400 = np.array([c["co2"] == 400 for c in fit_lw])
     pt400 = pt[at400[pt[:, 0]]]
+    bound_sel = np.array([args.lwdn_max is not None and abs(c["ps"] - args.lwdn_max[0] * 1e5) < 1.0
+                          and c["t_strat"] == T_STRAT for c in fit_lw])
+    if args.lwdn_max:
+        if args.two_stage:
+            sys.exit("--lwdn-max enters only the joint fit; it cannot be used with --two-stage")
+        if not bound_sel.any():
+            sys.exit(f"--lwdn-max: no fitted columns at {args.lwdn_max[0]} bar")
     mean1 = np.array([c["ps"] == 1e5 and c["co2"] == 400 and 270 <= c["ts"] <= 300 and c["t_strat"] == T_STRAT
                       for c in fit_lw])
 
@@ -283,6 +294,9 @@ def main():
         s_m = olr[pt[:, 1]] - olr[pt[:, 0]]
         s_r = ref_olr[pt[:, 1]] - ref_olr[pt[:, 0]]
         extra = ([float((olr - ref_olr)[mean1].mean()) / args.mean_1bar_scale] if args.mean_1bar_scale > 0 else [])
+        if args.lwdn_max:
+            rms = float(np.sqrt(((dn - ref_dn)[bound_sel] ** 2).mean()))
+            extra.append(max(0.0, rms - args.lwdn_max[1]) / 0.002)
         return np.concatenate([(olr - ref_olr) / 8.0, (dn - ref_dn) / 8.0,
                                (f_m - f_r) / args.forcing_scale, (s_m - s_r) / args.slope_scale, st_res, extra])
 
@@ -311,8 +325,12 @@ def main():
     if args.window_n:
         if args.co2_band:
             sys.exit("--window-n is a form option of the fit without --co2-band")
-        # the window band's own pressure exponent, started at the shared lw_n
-        x0, lo, hi = np.append(x0, x0[8]), np.append(lo, 0.0), np.append(hi, 2.0)
+        # the window band's own pressure exponent, started at the shared lw_n (or at --start's own value)
+        n0 = x0[8]
+        if args.start_lw:
+            n0 = json.loads(pathlib.Path(args.start or OUT / "calibration.json").read_text())["knobs"].get(
+                "lw_n_window", n0)
+        x0, lo, hi = np.append(x0, n0), np.append(lo, 0.0), np.append(hi, 2.0)
         free = np.append(free, True)
     x0 = np.clip(x0, lo, hi)
 
@@ -354,6 +372,12 @@ def main():
         print(f"state {d['name']}: F {d['F']:.3f} (RRTMG {d['F_ref']:.3f}), band errors "
               f"{np.round(d['F_band_err'], 3)}, OLR {d['olr']:.2f} (RRTMG {d['olr_ref']:.2f})", flush=True)
     print("longwave fit:", np.round(xl, 5), "cost", s.cost, flush=True)
+    if args.lwdn_max:
+        rr = toyclim(lw_knobs(xl), cols_lw, tmp)
+        dn_f = np.array([c["lw_down_sfc"] for c in rr])
+        rms_b = float(np.sqrt(((dn_f - ref_dn)[bound_sel] ** 2).mean()))
+        print(f"bound: LW down rms at {args.lwdn_max[0]} bar {rms_b:.3f} (limit {args.lwdn_max[1]}): "
+              f"{'met' if rms_b <= args.lwdn_max[1] + 1e-9 else 'NOT MET'}", flush=True)
 
     # ---- shortwave reference (Sun)
     def sw_set(ozone):

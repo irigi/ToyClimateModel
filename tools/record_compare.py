@@ -34,6 +34,7 @@ ROOT = pathlib.Path(__file__).resolve().parent.parent
 YEAR = ra.YEAR
 BANDS = ra.BANDS
 G_AREA = 4.0 * np.pi * 6.371e6 ** 2
+WIN = [2, 3]  # first and last model year compared (--years; default 2-3)
 
 
 def net_toa(run):
@@ -48,7 +49,11 @@ def net_toa(run):
         i0, i1 = np.argmin(np.abs(t - t0)), np.argmin(np.abs(t - t1))
         return float((c[i1] - c[i0]) / (t[i1] - t[i0]) / area)
 
-    return {"y2-3": rate(YEAR, 3 * YEAR), "y2": rate(YEAR, 2 * YEAR), "y3": rate(2 * YEAR, 3 * YEAR)}
+    a0, a1 = WIN
+    out = {"window": rate((a0 - 1) * YEAR, a1 * YEAR)}
+    for y in range(a0, a1 + 1):
+        out[f"y{y}"] = rate((y - 1) * YEAR, y * YEAR)
+    return out
 
 
 def energy_split(run, tmp):
@@ -76,7 +81,7 @@ def maps(run):
 
 def t_bias(run, stride=2):
     r = ra.Run(run)
-    steps = [s for s in r.steps if YEAR - 1 <= s * r.dt <= 3 * YEAR + 1]
+    steps = [s for s in r.steps if (WIN[0] - 1) * YEAR - 1 <= s * r.dt <= WIN[1] * YEAR + 1]
     t1, la1, lo1, lev = cr.load("ncep_air_p", "air", "air.mon.ltm.1991-2020.nc")
     t1 = cr.kelvin(t1)
     keep = lev <= 300.0
@@ -122,7 +127,11 @@ def main():
     ap.add_argument("--control", required=True)
     ap.add_argument("runs", nargs="+")
     ap.add_argument("--out", required=True)
+    ap.add_argument("--years", type=int, nargs=2, default=[2, 3],
+                    help="first and last model year of the window (default 2 3; the T42 gate: 2 6); the "
+                         "climatology maps are the run's own window")
     a = ap.parse_args()
+    WIN[:] = a.years
     out = pathlib.Path(a.out)
     out.mkdir(parents=True, exist_ok=True)
     res = {}
@@ -138,10 +147,11 @@ def main():
         if name == c:
             continue
         cv = res[c]
-        lines.append(f"## {name} − {c} (years 2-3)")
-        lines.append(f"net TOA (cum) {v['net_toa']['y2-3']:+.2f} vs {cv['net_toa']['y2-3']:+.2f}: "
-                     f"Δ {v['net_toa']['y2-3'] - cv['net_toa']['y2-3']:+.2f} (year 2 Δ "
-                     f"{v['net_toa']['y2'] - cv['net_toa']['y2']:+.2f}, year 3 Δ {v['net_toa']['y3'] - cv['net_toa']['y3']:+.2f})")
+        lines.append(f"## {name} − {c} (years {WIN[0]}-{WIN[1]})")
+        per_year = ", ".join(f"year {y} Δ {v['net_toa'][f'y{y}'] - cv['net_toa'][f'y{y}']:+.2f}"
+                             for y in range(WIN[0], WIN[1] + 1))
+        lines.append(f"net TOA (cum) {v['net_toa']['window']:+.2f} vs {cv['net_toa']['window']:+.2f}: "
+                     f"Δ {v['net_toa']['window'] - cv['net_toa']['window']:+.2f} ({per_year})")
         lines.append("energy split Δ (model − CERES terms): " + ", ".join(
             f"{k} {v['energy'][k] - cv['energy'][k]:+.2f}" for k in v["energy"] if isinstance(v["energy"][k], float)))
         lines.append("maps Δ: " + ", ".join(f"{k} {v['maps'][k] - cv['maps'][k]:+.3f}" for k in v["maps"]

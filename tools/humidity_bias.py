@@ -20,6 +20,13 @@ References (nearest grid point, months 1-12):
 - NCEP R1 1991-2020 `rhum` (1000-300 hPa) and NCEP-DOE R2 `rhum` (1000-100 hPa) as stored; their
   saturation convention is not stated in the files and was not verified (see docs/progress.md).
 
+Stratosphere (owner decision on question 25, 2026-12-08: ERA5 primary, 100-10 hPa first): when
+`reference/derived/era5_wb2_strat_monthly.npz` exists (tools/era5_strat.py: 48-hour samples of 10
+years, 70-10 hPa), its 70, 30, 20 and 10 hPa levels are added to the 13 climatology levels (50 hPa
+stays the 1990-2019 climatology). ERA5 RH there is computed from its T and q with the mixed rule.
+Temperature is also compared with NCEP/NCAR R1 and NCEP-DOE R2 1991-2020 (`air`, 1000-10 hPa, as
+stored), reported beside ERA5.
+
 Output: `humidity_bias.json` / `.txt` in --out: per season (ann, DJF, JJA), surface (all, land,
 ocean), band and level the model's mean RH under each rule and the references' RH, plus
 q_model / q_ERA5 − 1 and T_model − T_ERA5; the global precipitable water of the run's climatology
@@ -39,6 +46,7 @@ import clear_sky_reference as cr  # noqa: E402
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 ERA5 = ROOT / "reference" / "derived" / "era5_wb2_monthly.npz"
+ERA5_STRAT = ROOT / "reference" / "derived" / "era5_wb2_strat_monthly.npz"
 EPS_IFS = 0.621981
 T0, TICE = 273.16, 250.16
 
@@ -91,7 +99,18 @@ def main():
     if a.years:
         lo, hi = (a.years[0] - 1) * ra.YEAR - 1.0, a.years[1] * ra.YEAR + 1.0
         steps = [s for s in steps if lo <= s * run.dt <= hi]
-    e5 = np.load(ERA5)
+    e5 = dict(np.load(ERA5))
+    if ERA5_STRAT.exists():
+        st = np.load(ERA5_STRAT)
+        add = [k for k, x in enumerate(st["level"]) if x not in e5["level"]]
+        lev_all = np.concatenate([st["level"][add], e5["level"]]).astype(float)
+        order = np.argsort(lev_all)
+        e5["level"] = lev_all[order]
+        for key in ("t", "q"):
+            e5[key] = np.concatenate([st[key][:, add], e5[key]], axis=1)[:, order]
+        p_add = (st["level"][add].astype(float) * 100.0)[None, :, None, None]
+        rh_add = st["q"][:, add] / qsat_ifs(st["t"][:, add].astype(float), p_add, "mixed")
+        e5["rh"] = np.concatenate([rh_add * (100.0 if e5["rh"].max() > 5 else 1.0), e5["rh"]], axis=1)[:, order]
     lev = e5["level"].astype(float)  # hPa, top first
     pt = lev * 100.0
     lons = list(range(0, len(run.lon), a.lon_stride))
@@ -127,7 +146,13 @@ def main():
     la5, lo5 = e5["lat"].astype(float), e5["lon"].astype(float)
     r1, la1, lo1, lev1 = cr.load("ncep_rhum_p", "rhum", "rhum.mon.ltm.1991-2020.nc")
     r2, la2, lo2, lev2 = cr.load("ncep2_rhum_p", "rhum", "rhum.mon.ltm.1991-2020.nc")
-    ref = {k: np.full((12, nl, nlat, nlon), np.nan) for k in ("era5_rh", "era5_q", "era5_t", "r1_rh", "r2_rh")}
+    t1, la1t, lo1t, lev1t = cr.load("ncep_air_p", "air", "air.mon.ltm.1991-2020.nc")
+    t2, la2t, lo2t, lev2t = cr.load("ncep2_air_p", "air", "air.mon.ltm.1991-2020.nc")
+    t1, t2 = cr.kelvin(t1), cr.kelvin(t2)
+    ref = {k: np.full((12, nl, nlat, nlon), np.nan)
+           for k in ("era5_rh", "era5_q", "era5_t", "r1_rh", "r2_rh", "r1_t", "r2_t")}
+    k1t = [int(np.where(np.isclose(lev1t, x))[0][0]) if np.isclose(lev1t, x).any() else -1 for x in lev]
+    k2t = [int(np.where(np.isclose(lev2t, x))[0][0]) if np.isclose(lev2t, x).any() else -1 for x in lev]
     k1 = [int(np.where(np.isclose(lev1, x))[0][0]) if np.isclose(lev1, x).any() else -1 for x in lev]
     k2 = [int(np.where(np.isclose(lev2, x))[0][0]) if np.isclose(lev2, x).any() else -1 for x in lev]
     for j in range(nlat):
@@ -138,7 +163,13 @@ def main():
             ref["era5_rh"][:, :, j, ii] = e5["rh"][:, :, j5, i5] / (100.0 if e5["rh"].max() > 5 else 1.0)
             ref["era5_q"][:, :, j, ii] = e5["q"][:, :, j5, i5]
             ref["era5_t"][:, :, j, ii] = e5["t"][:, :, j5, i5]
+            j1t, i1t = cr.nearest(la1t, lo1t, run.lat[j], run.lon[i])
+            j2t, i2t = cr.nearest(la2t, lo2t, run.lat[j], run.lon[i])
             for kk in range(nl):
+                if k1t[kk] >= 0:
+                    ref["r1_t"][:, kk, j, ii] = t1[:, k1t[kk], j1t, i1t]
+                if k2t[kk] >= 0:
+                    ref["r2_t"][:, kk, j, ii] = t2[:, k2t[kk], j2t, i2t]
                 if k1[kk] >= 0:
                     ref["r1_rh"][:, kk, j, ii] = r1[:, k1[kk], j1, i1] / 100.0
                 if k2[kk] >= 0:
@@ -177,7 +208,9 @@ def main():
                     rows.append({"p": float(pl), **{f"rh_{r}": avg(mod[r], s) for r in rules},
                                  "rh_era5": avg(ref["era5_rh"], s), "rh_r1": avg(ref["r1_rh"], s),
                                  "rh_r2": avg(ref["r2_rh"], s), "q_era5": ratio(mod["q"], ref["era5_q"], s),
-                                 "dT_era5": avg(mod["t"] - ref["era5_t"], s)})
+                                 "dT_era5": avg(mod["t"] - ref["era5_t"], s),
+                                 "dT_r1": avg(mod["t"] - ref["r1_t"], s), "dT_r2": avg(mod["t"] - ref["r2_t"], s),
+                                 "q_model": avg(mod["q"], s), "q_era5_abs": avg(ref["era5_q"], s)})
                 res["by"][f"{sname}/{surf}/{bname}"] = rows
     clim = pathlib.Path(a.run) / "climatology" / "mean_pw.npy"
     gw = np.cos(np.radians(la5))[:, None] * np.ones((1, len(lo5)))
@@ -190,15 +223,16 @@ def main():
     (out / "humidity_bias.json").write_text(json.dumps(res, indent=1))
 
     lines = [f"{a.run}: {len(steps)} snapshots; RH in % (model under rules model / water / mixed; ERA5 mixed; "
-             "R1, R2 as stored); q/ERA5 − 1; T − ERA5 [K]"]
+             "R1, R2 as stored); q/ERA5 − 1; T − ERA5 / R1 / R2 [K]"]
     for key in ("ann/all", "DJF/all", "JJA/all"):
         for b in ["global"] + res["bands"]:
-            lines.append(f"\n{key}/{b} | p | RH model | RH water | RH mixed | ERA5 | R1 | R2 | q/ERA5−1 | T−ERA5")
+            lines.append(f"\n{key}/{b} | p | RH model | RH water | RH mixed | ERA5 | R1 | R2 | q/ERA5−1 | T−ERA5 | T−R1 | T−R2")
             for r in res["by"][f"{key}/{b}"]:
                 f = lambda x, fm="{:.0f}", s=100: "" if x is None else fm.format(s * x)  # noqa: E731
                 lines.append(f"{key}/{b} | {r['p']:.0f} | {f(r['rh_model'])} | {f(r['rh_water'])} | {f(r['rh_mixed'])} | "
                              f"{f(r['rh_era5'])} | {f(r['rh_r1'])} | {f(r['rh_r2'])} | {f(r['q_era5'], '{:+.0f}')} | "
-                             f"{f(r['dT_era5'], '{:+.1f}', 1)}")
+                             f"{f(r['dT_era5'], '{:+.1f}', 1)} | {f(r['dT_r1'], '{:+.1f}', 1)} | "
+                             f"{f(r['dT_r2'], '{:+.1f}', 1)}")
     lines.append(f"\nPW: {res['pw']}")
     (out / "humidity_bias.txt").write_text("\n".join(lines) + "\n")
     print("\n".join(lines[:40]))
