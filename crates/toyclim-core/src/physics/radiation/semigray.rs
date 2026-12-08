@@ -23,7 +23,10 @@
 //! term is a gray absorption optical depth (vertical, column total `lw_ozone_tau`) of the
 //! window band, distributed in the layers with the same ln-p Gaussian as the shortwave ozone
 //! (`ozone_p`, `ozone_width`). Its value is fitted to the OLR change that ozone makes in RRTMG
-//! on Earth columns (`tools/calibrate_lw_ozone.py`).
+//! on Earth columns (`tools/calibrate_lw_ozone.py`). Optionally (owner decision on question 25,
+//! 2026-12-08, step 3b: an offline refit of its vertical placement; nothing adopted) the term
+//! has its own Gaussian, `lw_ozone_p` \[Pa\] and `lw_ozone_width` (each unset = the shortwave
+//! value), fitted with `tools/fit_lw_ozone_profile.py`.
 //!
 //! **Longwave**, two bands after Geen, Czaja & Haigh (2016, GRL 43, 8314): the 8–14 µm
 //! `window` and the `rest`; the rest may be split into two pseudo-bands, weak and strong
@@ -164,6 +167,10 @@ pub struct SemiGray {
     /// Longwave ozone: column absorption optical depth of the window band (vertical), placed
     /// like the shortwave ozone (`ozone_p`, `ozone_width`); 0 = no ozone (the default).
     pub lw_ozone_tau: f64,
+    /// Own centre pressure \[Pa\] and ln-p width of the longwave ozone term; None = the
+    /// shortwave `ozone_p` / `ozone_width` (the default).
+    pub lw_ozone_p: Option<f64>,
+    pub lw_ozone_width: Option<f64>,
     /// Longwave `rest` band (weak part): a, b, c, d; the strong part and its share of the
     /// rest band's Planck flux.
     pub lw_rest: [f64; 4],
@@ -206,6 +213,8 @@ impl Default for SemiGray {
             ozone_p: 1000.0,
             ozone_width: 1.0,
             lw_ozone_tau: 0.0,
+            lw_ozone_p: None,
+            lw_ozone_width: None,
             lw_rest: [0.532771, 24.6202, 518.083, 0.0],
             lw_rest_strong: [7.83502, 30.9345, 19261.6, 3.83602],
             lw_strong_share: 0.426911,
@@ -292,6 +301,25 @@ impl Opacity for SemiGray {
         } else {
             0.0
         };
+        // the longwave term's own placement (step 3b option); None: the shortwave weights
+        let own = (self.lw_ozone_tau > 0.0
+            && (self.lw_ozone_p.is_some() || self.lw_ozone_width.is_some()))
+        .then(|| {
+            let (p0, w0) = (
+                self.lw_ozone_p.unwrap_or(self.ozone_p),
+                self.lw_ozone_width.unwrap_or(self.ozone_width),
+            );
+            let wk: Vec<f64> = (0..l)
+                .map(|k| {
+                    let x = (ctx.p[k] / p0).ln() / w0;
+                    (-0.5 * x * x).exp() * ctx.dp[k] / ctx.p[k]
+                })
+                .collect();
+            let sum: f64 = wk.iter().sum();
+            wk.into_iter()
+                .map(|w| self.lw_ozone_tau * w / sum)
+                .collect::<Vec<f64>>()
+        });
         for k in 0..l {
             let qk = q.map_or(0.0, |q| q[k].max(0.0));
             let x = ctx.dp[k] / P0 * (G0 / g); // Δp/p₀ of an Earth column of equal mass
@@ -303,6 +331,9 @@ impl Opacity for SemiGray {
                 // the shortwave expression as before the longwave term (bitwise neutral)
                 abs_vis = self.ozone_tau * oz(k) / oz_sum;
                 win_o3 = self.lw_ozone_tau * oz(k) / oz_sum;
+            }
+            if let Some(w) = &own {
+                win_o3 = w[k];
             }
             let pw = (ctx.p[k] / self.wv_p_ref).powf(self.wv_n);
             let absorb = [
@@ -389,6 +420,8 @@ pub const KEYS: &[&str] = &[
     "ozone_p",
     "ozone_width",
     "lw_ozone_tau",
+    "lw_ozone_p",
+    "lw_ozone_width",
     "lw_rest",
     "lw_window",
     "lw_rest_strong",

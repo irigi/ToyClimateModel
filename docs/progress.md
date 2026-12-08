@@ -67,7 +67,7 @@ Format per SPEC.md §10 item 10. Newest entry at the bottom.
 | P3 Radiation (multi-band two-stream, semi-gray) | 2026-11-18 (PR #7): acceptance 1, 2, 3, 5 met (1 and 2 as restated by the owner against RRTMG, question 9); 4: numerically stable, closure and G met, but drifts to a snowball, retest in P4 with clouds (question 10). Earth T21: subtropical jets form, 14 of 19 P5 rows would pass |
 | P4 Clouds, Earth-like energy balance | **closed 2026-12-04** (owner ruling of 2026-12-03): 1, 2, 3 (cover 0.674, shape in every year) and 5 met at the P5 gate of de09870; 4: slab 400 ppm 299.63 K (outside 283–293 K, open with the owner), 2×CO₂ +3.65 K, both equilibrated. Summary below; archive [P4.md](progress/P4.md) |
 | P5 Earth gate (prescribed ocean) | **accepted 2026-12-05** (summary below; archive [P5.md](progress/P5.md)) (owner; met under the SPEC rule; branch `p5-earth-gate`, PR #9): gate A (frozen defaults, S_c 8.8, sponge, pressure-surface T diffusion) T42 1 + 5 years meets P4 criteria 1, 2, 3 (shape in every year) and 5; **P5 rows 18 / 19** (NH snow fails, ruled a limitation); G 1.54; cost 27.8 min per year idle; spectral Courant max 0.838 (years 2–3), never above 1.0. Control gate B (T diffused along σ) also 18 / 19, G 2.00. Run-health record and radiation-interval option (off) added, bitwise neutral. P2 land reruns pass (slab50 not equilibrated after 15 years, question 17); regress PASS (the `testworld_t21` snow patch signed off) |
-| P6 Ocean (Ekman, reduced-gravity layer), coupled Earth | P6a: scheme and conservation done; **OHT peak row fails** (2.0 against 3.1 PW, question 19; rerun after the energy-balance correction, ruling 5); the correction: longwave ozone term fitted, base refit stopped (question 24), surface terms sized; 2026-12-08: humidity diagnosis done, ozone run stopped the combined run (question 25); P6b not started |
+| P6 Ocean (Ekman, reduced-gravity layer), coupled Earth | P6a: scheme and conservation done; **OHT peak row fails** (2.0 against 3.1 PW, question 19; rerun after the energy-balance correction, ruling 5); the correction: longwave ozone term fitted, base refit stopped (question 24), surface terms sized; 2026-12-08: humidity diagnosis done, ozone run stopped the combined run (question 25); question 25: T42 record with `ifs_mixed` + snow on ice keeps the P5 rows (G 1.38), net TOA 2.10 below CERES, stratosphere +6 to +14 K at 50–20 hPa from missing CO₂ cooling (question 26); P6b not started |
 | P7 Exoplanet gates | not started |
 | PV Vegetation–climate feedback (new 2026-12-07, between P7 and P8) | not started |
 | P8 Local statistics, downscaling, biomes, exports | not started |
@@ -1957,6 +1957,614 @@ tests come from `radiation_report_knobs` (`TOYCLIM_RAD_KNOBS=<file>`); RCE uses
 - **Buck (1981) and Alduchov & Eskridge (1996):** not read; their constants are taken as quoted
   in IFS Part IV eq. 7.5.
 
+## 2026-12-08 — Owner decision on question 25: Courant measures, T42 record run, longwave heating rates, ozone placement, bounded window fit, humidity proposal (branch `p6a-t42-mixed`)
+
+**Decision** (2026-12-08, follows PR #17), in short:
+- options (a) and (b) of question 25 in parallel; (c) is not run;
+- the ozone term stays off in every 3-D run, and no default changes;
+- the window-exponent refit of 2026-12-08 is not adopted (LW↓ rms at 0.3 bar was 8.05);
+- ERA5 is the primary state reference, with R1 and R2 beside it;
+- P6a stays open and P6b is not started.
+
+**Outcome:** no stop condition fired.
+- **Step 1:** the abort's Courant measure is the right one for the spectral model, and the P5
+  record (0.838, never above 1.0) stands.
+- **Step 2:** the T42 record run (`ifs_mixed` + `snow_on_ice` 0.5, no ozone, 1 + 5 years) keeps
+  every P5 row of gate A, and G improves from 1.54 to 1.38.
+  - Net TOA: from +4.47 to **−1.26** (cumulative, years 2–6), against CERES +1.02.
+    `energy_diag` puts it 2.10 W m⁻² below CERES; gate A was 3.61 above.
+  - PW 25.23 kg m⁻², against ERA5 24.27 and gate A 27.12: two thirds of the excess is gone.
+  - **The stratosphere warms by about 5 K at 70–10 hPa**: 50 / 30 / 20 hPa go to +6.1 / +13.2 /
+    +14.1 K against ERA5.
+  - Gate A's stratosphere was 25–70 % too moist at 30–70 hPa, and that water cooled it, a
+    compensating error. The mixed rule leaves it 34–64 % too dry.
+- **Step 3a:** the +11 to +13 K at 30–20 hPa is missing longwave cooling, mostly by CO₂
+  (RRTMG CO₂ cools 2.35 K/day at 23 hPa). It is not the shortwave ozone heating and not the
+  level spacing. No formula departs from its source.
+- **Step 3b:** the ozone term's own placement barely moves in the joint fit (71 hPa, width
+  0.80, against 64 hPa and 1.0). A gray window absorber cannot give ozone's emission cooling
+  at 7–24 hPa at any placement; the smallest form that can is proposed (two-part ozone band).
+- **Step 3c:** the window-exponent form with LW↓ rms at 0.3 bar ≤ 8 (7.99) passes every
+  offline P3 criterion as written. Not adopted.
+- **Step 4:** proposal only. The 850 hPa excess comes from the large-scale condensation
+  removing water only at grid saturation.
+- **Step 5:** both T21 records keep 17 of 19 rows (the control has 16). The trigger at 0.80
+  adds +1.55 W m⁻² on the new state.
+
+### Step 1: the two Courant measures (no code changed)
+
+**What each one measures** (code: `primitive/health.rs`, `primitive/tendencies.rs` `explicit` /
+`column_row`, `toyclim-headless/src/main.rs`):
+
+| | health monitor (`run_health.json`, the abort) | log line "max Courant" |
+|---|---|---|
+| formula | C = \|v\| Δt √(M(M+1)) / a, \|v\| = √(u² + v²) | C = (\|u\| / cos φ) Δt · nlon / (2π a) |
+| components | both wind components | zonal wind only |
+| length scale | the spectral truncation: the shortest resolved wavelength 2πa / √(M(M+1)), the same at every latitude | the grid spacing at the latitude, 2πa cos φ / nlon |
+| time step | Δt (20 min T21, 15 min T42) | Δt |
+| levels | all 26 full levels | all 26 full levels |
+| sampling | every step, the n-level winds of the dynamics | the single step at which output is written (every 5 days in the record runs) |
+| kept | maximum with level, latitude, day; steps > 0.8 and > 1.0; longest run > 1.0; daily maxima | one value per output in the log |
+
+- **Check of the reading:** the log values of a 6-hourly run from the T21 control restart are
+  reproduced from the u snapshots by the second formula (0.676 / 0.652 / 0.655 / 0.648 logged,
+  0.676 / 0.653 / 0.655 / 0.647 recomputed; `scratchpad` run, not kept).
+- **At the equator the two differ only by the scale:** nlon / (2π √(M(M+1))) = 0.474 (T21),
+  0.479 (T42); the log line would read half the health value. **Toward the poles the log line
+  grows as 1 / cos φ:** on the last Gaussian row cos φ = 0.074 (T21, 85.8°) and 0.037 (T42,
+  87.9°), i.e. ×13.5 and ×26.8.
+- **Where the maxima sit** (from 6-hourly u, v snapshots, continued from the control restarts):
+
+  | | T21 control, 90 days, 360 snapshots | T42 gate A, 30 days, 120 snapshots |
+  |---|---|---|
+  | health measure, max over snapshots | 0.409 (run record over all steps 0.413) | 0.719 (record 0.726) |
+  | its location | σ 0.14–0.19 (levels 10–12), median 36° latitude: the jet cores | levels 10–13, median 40°: the jet cores |
+  | log measure, max over snapshots / mean | 0.866 / 0.439 | 2.536 / 1.399 |
+  | its location | the last Gaussian row (85.8°) in 355 of 360 snapshots, any level | 87.9° in 120 of 120 |
+  | largest log value | u 33.4 m s⁻¹ at 85.8°, level 4 (health 0.375 at that time) | u 32.8 m s⁻¹ at 87.9°, level 14 (health 0.536) |
+
+  In the full gate A log (439 lines, 6 years) the log line exceeds 1.0 in 397 lines and reaches
+  3.44; the health record over the same 210 384 steps has a maximum of 0.838 and no step above
+  1.0. The 0.83–1.12 log-line peaks of the T21 record runs of 2026-12-08 are the same polar-row
+  quantity (T21 control 1.033 at day 1015).
+- **Which one is right for this model:** the advection is spectral. A spherical harmonic Y_n^m
+  has its local zonal wavenumber m / (a cos φ) bounded by √(n(n+1)) / a (it is evanescent
+  poleward of cos φ = m / √(n(n+1))), so the largest advective frequency anywhere is |v|
+  √(M(M+1)) / a — the health formula. For solid-body rotation the exact eigenvalues are
+  m u_eq / a ≤ M u_eq / a, slightly below it. The log line's grid spacing at 85–88° is not a
+  resolved scale of the spectral model; it is a grid-point-model formula and overstates the
+  stability limit by 1/cos φ near the poles while understating it by about 2 at the equator.
+- **Not in either measure: the vertical advection**, which is explicit (centred, Simmons &
+  Burridge) in the dynamics. Estimated from σ̇ at the half levels (column continuity from u, v,
+  δ and ∇ln p_s of 6-hourly snapshots, `scratchpad/tools/vert_courant.py`), |σ̇| Δt / Δσ_full:
+  at most **0.23** at T21 (30 days, half level σ 0.21) and **0.45** at T42 (30 days, σ 0.18).
+  Below the horizontal maxima (0.41 / 0.72 in the same windows) at every half level.
+- **Answers:**
+  - The abort uses the health measure (`RunHealth::record_winds`, `courant_abort` = 24
+    consecutive steps above 1.0).
+  - The P5 record "maximum 0.838, never above 1.0" (`docs/progress/P5.md`, gate A run-health
+    table) is the health measure: spectral, every step, both components, all levels.
+  - **The record stands.** The abort's measure does not understate the horizontal Courant
+    number of the spectral advection; the vertical Courant number, which neither measures, is
+    below it. No stop condition.
+  - **Correction to 2026-12-08:** that entry called the log line a "5-day maximum". It is a
+    single-step sample at each output, of the grid-point formula above.
+- **Consequence for the stop rule of this round** ("log-line maximum exceeds the control's by
+  more than 0.2"): the log line is dominated by the zonal wind on the last Gaussian row and is
+  reported as asked, with the health measure beside it.
+
+### Step 2: T42 record run (`cases/bench/humid/t42_mixed_snow.toml`, `out/q25/t42/mixed_snow`)
+
+- **Set-up:** gate A with `saturation = "ifs_mixed"`, `snow_on_ice` 0.5 and the moisture
+  budget; no ozone; Courant abort on.
+  - Length and scoring as the P5 gate: 1 + 5 years, scored on years 2–6.
+  - Compared with gate A (`out/p5/H/gates/gate_a`) by:
+    - `record_compare.py --years 2 6` (new option, default unchanged);
+    - `p5_rows.py`, `humidity_bias.py --years 2 6 --lon-stride 2`, `moisture_budget.py`.
+  - Outputs under `out/q25/cmp/`, `out/q25/rh/`.
+
+**Energy balance against CERES EBAF** (`energy_diag.py`, maps of years 2–6; terms are
+model − CERES contributions to the net TOA):
+
+| quantity | gate A | mixed + snow | Δ |
+|---|---|---|---|
+| net TOA, cum. integral, years 2–6 [W m⁻²] (CERES +1.02) | +4.47 | **−1.26** | −5.71 (years 2…6: −5.17, −5.73, …) |
+| dN against CERES | +3.61 | **−2.10** | −5.71 |
+| — clear-sky SW reflection | +2.96 | +1.80 | −1.16 |
+| — SW CRE | −7.25 | −4.34 | +2.92 |
+| — clear-sky OLR | +6.76 | +1.44 | −5.32 |
+| — LW CRE | +1.22 | −0.92 | −2.15 |
+| OLR / clear-sky OLR | 232.39 / 259.38 | 239.85 / 264.70 | +7.47 / +5.32 |
+| cloud cover | 0.677 | 0.672 | −0.006 |
+
+- **Where the −2.10 sits:** the 20°S–20°N band contributes −6.01, from SW CRE −6.08 (the
+  tropical clouds reflect 18 W m⁻² more than CERES in the band mean). The southern ocean
+  partly offsets it: 65–40°S +2.13, 90–65°S +0.65.
+- **By surface:** ocean −0.81, land −1.30.
+- The year-by-year net TOA is steady: −1.08, −1.29, −1.13, −1.28, −1.41 for years 2–6.
+- The T21 effects (step 5) carry over to T42 almost unchanged: −6.41 at T21 against −5.71
+  here.
+
+**P5 rows** (`out/q25/cmp/p5_rows_t42.md`):
+
+| P5 row | gate A (T42) | mixed + snow (T42) |
+|---|---|---|
+| global P 2.4–3.4 | ✓ 3.16 | ✓ **3.39** |
+| zonal P corr ≥ 0.85 | ✓ 0.876 | ✓ 0.888 |
+| tropical peak 5–9 | ✓ 6.79 at 7° | ✓ 7.01 at 7° |
+| subtropical minima < 2.5 | ✓ 1.88 / 1.90 | ✓ 2.18 / 2.16 |
+| P map corr ≥ 0.60 | ✓ 0.797 | ✓ 0.806 |
+| land T2m RMSE ≤ 4.5 K | ✓ 3.80 (bias +3.04) | ✓ **2.65** (bias +1.70) |
+| Jul−Jan T2m corr ≥ 0.90 | ✓ 0.976 | ✓ 0.986 |
+| Jul−Jan amplitude 0.75–1.3 | ✓ 0.933 | ✓ 0.955 |
+| SLP DJF/JJA corr ≥ 0.60 | ✓ 0.899 / 0.944 | ✓ 0.903 / 0.958 |
+| jets 200 hPa 30–55 at 25–45° | ✓ 41.3 at 38°, 47.2 at −35° | ✓ 39.6 at 38°, 44.2 at −32° |
+| monsoon ≥ 3 | ✓ 15.51 | ✓ 14.62 |
+| Köppen main ≥ 60 % | ✓ 0.747 | ✓ 0.730 |
+| named regions | ✓ all | ✓ all |
+| diurnal range | ✓ 12.2 / 0.46 | ✓ 12.1 / 0.50 |
+| NH snow Feb/Aug | ✗ 27.9 / 0.9 | ✗ 30.0 / 1.3 |
+| G ≤ 2.0 | ✓ 1.54 | ✓ **1.38** |
+| energy closure ≤ 0.5 | ✓ 0.02 | ✓ 0.01 |
+| water closure ≤ 1e-3 | ✓ 7.6e-07 | ✓ 7.0e-08 |
+| cost ≤ 30 min/yr | (P5 record 27.8, idle) | not measured idle (see below) |
+
+- **No row changes state.** 18 / 19 with the cost row as recorded for gate A, against gate A's
+  18 / 19.
+- The tool's own cost figure reads the wall time, which was contended in both runs. For gate A
+  it gives 46.6 against its idle record of 27.8; for this run, 41.8 (15 043 s for 6 years,
+  8 threads, with the T21 runs and the fits on the other threads until 12:54 UTC).
+  The new run is therefore not slower; an idle measurement was not made.
+- **Rows that moved:**
+  - global P rose to 3.39, 0.01 below the limit;
+  - the subtropical minima rose by 0.3 (still < 2.5);
+  - land T2m RMSE fell from 3.80 to 2.65;
+  - G fell from 1.54 to 1.38.
+
+**Precipitation** (GPCP 2.69 mm/day):
+- Global: 3.39, against gate A 3.16.
+- **Convective share of the surface precipitation:** 0.170 (0.58 of 3.39), against gate A
+  0.210 (0.66 of 3.16). At 10°S–10°N: 1.33 of 5.05, against 1.67 of 4.75.
+- **Subtropical minima:** 2.18 / 2.16, against gate A 1.88 / 1.90.
+- Evaporation 3.38 (+0.23).
+- **Moisture budget at 10°S–10°N** [mm/day]: boundary layer +4.36, convection −1.33, large
+  scale −3.72, advection +0.72. Large-scale condensation is the main sink in every band, as at
+  T21.
+
+**State against ERA5** (annual, years 2–6; the 100–10 hPa levels from `tools/era5_strat.py`,
+the rest from WB2 as before):
+
+| p [hPa] | T−ERA5 gate A | T−ERA5 run | T−R1 / T−R2 run | q/ERA5 − 1 gate A | q/ERA5 − 1 run | RH mixed run / ERA5 |
+|---|---|---|---|---|---|---|
+| 10 | −2.3 | **+2.8** | +2.4 / +2.8 | −3 % | −64 % | 0 / 0 |
+| 20 | +8.8 | **+14.1** | +14.2 / +14.2 | +12 % | −58 % | 0 / 1 |
+| 30 | +7.9 | **+13.2** | +13.1 / +13.3 | +25 % | −53 % | 0 / 2 |
+| 50 | +1.2 | **+6.1** | +6.0 / +6.1 | +49 % | −42 % | 1 / 2 |
+| 70 | −2.7 | +1.4 | +1.0 / +1.0 | +72 % | −31 % | 7 / 13 |
+| 100 | −5.2 | −2.3 | −3.2 / −3.2 | +112 % | −14 % | 30 / 18 |
+| 150 | −7.3 | −5.6 | −6.5 / −6.4 | +157 % | +4 % | 48 / 19 |
+| 200 | −5.2 | −5.0 | −5.9 / −5.8 | +112 % | −5 % | 60 / 24 |
+| 300 | −0.4 | −1.6 | −2.3 / −2.3 | +67 % | 0 % | 56 / 32 |
+| 500 | +0.2 | −0.8 | −0.8 / −0.7 | +36 % | +11 % | 50 / 37 |
+| 700 | −0.2 | −1.0 | −1.0 / −1.0 | +22 % | +12 % | 59 / 46 |
+| 850 | −0.4 | −1.0 | −1.2 / −1.3 | +20 % | +17 % | **80 / 63** |
+| 925 | +1.2 | +0.7 | +0.1 / −0.1 | +11 % | +7 % | 79 / 77 |
+| 1000 | +0.8 | +0.4 | −0.1 / −0.6 | +2 % | −1 % | 74 / 76 |
+
+- **By band, T − ERA5 at 50 / 30 / 20 hPa (gate A → run):**
+
+  | band | 50 hPa | 30 hPa | 20 hPa |
+  |---|---|---|---|
+  | 20°S–20°N | −0.5 → +5.2 | +3.8 → +9.8 | +3.3 → +9.1 |
+  | 40–65°N | +2.5 → +6.5 | +10.6 → +15.2 | +12.1 → +16.9 |
+  | 65–90°N | +9.1 → +13.7 | +20.9 → +25.3 | +22.3 → +26.7 |
+  | 65–40°S | +5.1 → +8.9 | +14.9 → +18.8 | +16.8 → +20.8 |
+  | 90–65°S | +14.3 → +18.8 | +28.4 → +32.6 | +31.4 → +35.4 |
+
+  R1 and R2 agree with ERA5 within 1 K at these levels (largest gap: 90–65°S, where R1 is
+  0.8–0.9 K warmer than ERA5 at 30–20 hPa).
+- **Reading:**
+  - The run is 1.5–5 K warmer than gate A at every level from 100 to 10 hPa, in every band.
+  - The stratospheric water fell from +12 to +72 % (gate A, 20–70 hPa) to −31 to −64 %. In
+    gate A that excess water emitted and cooled the stratosphere: RRTMG's stratospheric H₂O
+    cools 0.24–0.36 K/day at 7–52 hPa on the drier T21 control (3a). Its removal accounts for
+    the warming.
+  - **Gate A's colder stratosphere was a compensating error.** The underlying gap is the
+    missing CO₂ cooling (3a).
+  - ERA5's stratospheric water includes methane oxidation, which the model does not have. The
+    q deficit growing with height (−14 % at 100 hPa, −64 % at 10 hPa) is consistent with that
+    (not verified against a source).
+  - Tropopause 100–200 hPa: from −5.2 / −7.3 / −5.2 to −2.3 / −5.6 / −5.0, better.
+  - Upper troposphere: q excess gone (300 hPa 0 %); RH at 150–250 hPa still 2–2.5 times ERA5.
+  - 850 hPa: q +17 %, RH 80 against 63, almost unchanged (gate A 81).
+- **Precipitable water:** 25.23 kg m⁻² (gate A 27.12, ERA5 24.27): from +2.85 to +0.96. By band
+  (Δ against gate A): tropics 40.92 (−3.02), 40–65°N 15.16 (−1.68), 65–90°N 8.10 (−1.87).
+
+**Run health (both Courant measures):**
+
+| | gate A | mixed + snow |
+|---|---|---|
+| health (spectral, every step; the abort's measure): max | 0.838 | 0.850 (day 1699, 37.7°S, σ 0.14, 142 m s⁻¹) |
+| steps > 0.8 / > 1.0 | 250 / 0 | 33 / 0 |
+| log line (grid zonal, one step per output): max | 3.440 | 3.283 (−0.16) |
+| log lines > 1.0 | 397 of 439 | 393 of 439 |
+| energy / water closure | | −0.011 W m⁻² / −1.2e-06 mm/day |
+
+The abort did not fire, and the log-line maximum is below the control's, so neither stop
+condition fired.
+
+**Figure `docs/figures/q25/t42_bias_era5.png`** (opened):
+- Four panels, gate A (blue) and the run (red), years 2–6; global on the left, 20°S–20°N on
+  the right.
+- **Top, T − ERA5:** the run's curve lies to the right of gate A's above 150 hPa, by about 5 K
+  at 70–10 hPa; it peaks at +14 K at 20 hPa globally and +10 K at 30 hPa in the tropics. Below
+  300 hPa it is 0.5–1.5 K colder than gate A.
+- **Bottom, q / ERA5 − 1:** gate A's large excess (peak +157 % global, +130 % tropics at
+  150 hPa) is gone. The run lies near 0 from 300 to 150 hPa, at +10–17 % from 850 to 400 hPa,
+  and turns negative above 100 hPa (−64 % at 10 hPa).
+
+### Step 3: longwave, offline
+
+#### 3a. Heating rates against RRTMG (`tools/heating_rates.py`, `out/q25/hr/t21_control`)
+
+- **Columns:** the T21 control (`out/humid/t21/budget`, the run that carries the +11 to +13 K at
+  30–20 hPa), 8 snapshots of years 2–3 × every 8th longitude × 32 latitudes = 2048 columns,
+  1024 sunlit. Clear sky, surface to the model top (σ = 0). Diurnal and seasonal means through
+  the fixed-UTC snapshots. RRTMG: CO₂ 400 ppm, APE gases and ozone, the same albedo.
+- **Gas split of RRTMG:** each gas's term is RRTMG minus RRTMG without that gas (overlap
+  included in each).
+  - longwave: ozone, CO₂, and water above 100 hPa;
+  - shortwave: ozone.
+- **Level spacing:** every layer split into 4 and averaged back. **FDH:** the scheme difference ÷
+  RRTMG's damping rate for +1 K above 100 hPa.
+- **Global mean [K/day]:**
+
+  | p [hPa] | scheme total | RRTMG total | LW scheme − RRTMG | SW scheme − RRTMG | RRTMG LW: CO₂ / O₃ / H₂O above 100 hPa | SW ozone: scheme / RRTMG | spacing (scheme / RRTMG) | FDH ΔT [K] | run T − ERA5 [K] |
+  |---|---|---|---|---|---|---|---|---|---|
+  | 7 | −0.09 | +0.71 | +1.76 | −2.56 | −1.90 / −0.27 / −0.17 | 0.44 / 2.71 | 0.00 / +0.15 | −12.5 | (10 hPa: +2.3) |
+  | 14 | −0.12 | −1.52 | **+2.58** | −1.18 | −2.76 / −0.47 / −0.24 | 0.76 / 1.71 | +0.02 / +0.19 | **+16.3** | (20 hPa: +13.5) |
+  | 23 | −0.15 | −1.64 | **+1.77** | −0.28 | **−2.35** / −0.12 / −0.33 | 0.88 / 0.99 | +0.02 / +0.11 | **+20.1** | +13.5 (20) / +11.4 (30) |
+  | 36 | −0.14 | −0.78 | +0.52 | +0.13 | −1.39 / +0.27 / −0.36 | 0.79 / 0.55 | +0.01 / +0.03 | +12.7 | +11.4 (30) |
+  | 52 | −0.07 | −0.07 | −0.25 | +0.25 | −0.60 / +0.39 / −0.32 | 0.62 / 0.30 | 0.00 / −0.01 | 0.0 | +2.4 (50) |
+  | 68 | −0.01 | +0.22 | −0.49 | +0.27 | −0.15 / +0.31 / −0.24 | 0.47 / 0.16 | −0.01 / −0.01 | −8.2 | −2.9 (70) |
+  | 83 | 0.00 | +0.25 | −0.50 | +0.24 | +0.01 / +0.23 / −0.22 | 0.37 / 0.09 | −0.01 / −0.01 | −6.5 | |
+  | 98 | −0.05 | +0.20 | −0.44 | +0.19 | +0.02 / +0.19 / +0.21 | 0.30 / 0.07 | −0.01 / −0.01 | — | −5.0 (100) |
+
+  Above about 5 hPa the comparison has no meaning for the bias. The top layer (0–4.8 hPa) gets
+  0.07 K/day of SW ozone heating in the scheme against 7.0 in RRTMG, and its damping rate is
+  tiny, so the FDH is undefined there. The ERA5 comparison stops at 10 hPa.
+- **By band, at 23 hPa:**
+
+  | band | LW scheme − RRTMG | FDH ΔT | run T − ERA5 (20 / 30 hPa) |
+  |---|---|---|---|
+  | 20°S–20°N | +1.30 | +12.8 | +8.6 / +7.2 |
+  | 40–65°N | +2.17 | +26.4 | — |
+  | 65–90°N | +2.70 | +33.2 | — |
+  | 90–65°S | +3.21 | +35.5 | — |
+
+  The R1 bias at 20 / 30 hPa is +15.9 / +13.5 at 40–65°N, +25.4 / +23.2 at 65–90°N and +33.0 /
+  +30.1 at 90–65°S. The FDH estimate follows the observed pattern: smallest in the tropics, largest
+  over the poles.
+- **Which term carries the +11 to +13 K at 30–20 hPa: missing longwave cooling, mostly CO₂.**
+  - **The scheme's stratosphere sits in radiative balance:** total heating 0 to −0.15 K/day
+    from 100 to 7 hPa.
+  - **RRTMG on the same temperatures cools 14–36 hPa by 0.8–1.6 K/day.** That is
+    1.8–2.6 K/day more longwave cooling than the scheme has at 14–23 hPa.
+  - RRTMG's CO₂ alone cools 2.35 K/day at 23 hPa. Its ozone emission (−0.12 to −0.47 at
+    14–23 hPa) and the stratospheric water (−0.24 to −0.33) are smaller.
+  - In the semi-gray scheme CO₂ is a gray opacity term of the rest and window bands, scaled with
+    ln(CO₂/360 ppm) (0.11 of its opacity at 400 ppm). Question 11 found its stratospheric
+    behaviour wrong in the other direction too: under 2×CO₂ it cools the stratosphere far more
+    than RRTMG (−7.5 K at 14 hPa in the SCM against −1.7 K).
+  - **Shortwave:** the scheme heats 37–100 hPa by 0.13–0.27 K/day more than RRTMG and
+    14–23 hPa by 0.3–1.2 less. Its ozone sits at 64 hPa (Gaussian width 1 in ln p), RRTMG's
+    higher. At 30–20 hPa the SW works against the warm bias, not for it.
+  - **Level spacing:** the ×4 split changes the heating by ≤ 0.02 (scheme) and ≤ 0.19 K/day
+    (RRTMG) at 7–100 hPa, an order smaller than the longwave difference. **Not the cause.**
+  - **FDH:** the scheme difference is worth +12.7 / +20.1 / +16.3 K at 36 / 23 / 14 hPa, against
+    the run's +11.4 (30 hPa) and +13.5 (20 hPa) against ERA5. At 70–100 hPa the scheme cools
+    0.44–0.50 K/day more than RRTMG, an FDH of −6 to −8 K. The run is 3–5 K too cold there:
+    the missing ozone LW absorption, which RRTMG puts at +0.19 to +0.31 K/day.
+- **The CO₂ band of question 11** (`lw_co2_band`, band3 of 2026-11-22, Jeevanjee et al. 2021),
+  offline variant on the same columns:
+  - It adds cooling where it is missing: −1.88 K/day at 23 hPa and −3.58 at 14 hPa.
+  - It removes cooling at 36–100 hPa (+0.4 to +0.8 K/day).
+  - FDH with the band: −5.3 / −25.3 K at 23 / 14 hPa (overshoot), and +21 / +24 / +17 K at
+    36 / 52 / 68 hPa (worse than now).
+  - Its band-centre emitting level is a single gray level, so the cooling it moves lands as a
+    narrow layer. It does not fix the profile.
+- **Source check (stop condition):** no departure found.
+  - Each term follows its cited form: the gray two-band longwave after Geen et al. (2016), the
+    CO₂ band after Jeevanjee et al. (2021) as transcribed, the ozone Gaussian of the P3
+    calibration.
+  - The missing stratospheric CO₂ cooling is the gray form's structure; question 11 already
+    recorded it (2×CO₂ stratospheric cooling −7.5 K at 14 hPa in the SCM against RRTMG −1.7).
+    It is not a transcription error.
+- **Figure `docs/figures/q25/heating_rates_t21.png`** (opened). Two rows (global, 20°S–20°N) of
+  three panels, 300–2 hPa:
+  - **Left:** the scheme's total heating (blue) hugs zero through the stratosphere. RRTMG's
+    (black) is negative from 10 to 40 hPa, with a minimum of −1.6 (global) / −1.0 K/day
+    (tropics) near 20 hPa, and rises to +7 K/day at the top from SW ozone. The scheme's SW
+    ozone peaks at 0.9 K/day near 25 hPa; RRTMG's grows upward.
+  - **Middle:** the LW difference (red) is +2 to +2.6 K/day at 10–25 hPa and −0.5 at
+    50–100 hPa. RRTMG's CO₂ cooling (green dots) mirrors it above 40 hPa. The CO₂-band
+    variant (green dash-dot) reaches −3.6 at 14 hPa. The level-spacing line (grey) stays near
+    zero.
+  - **Right:** the FDH ΔT (red) runs +13 / +20 / +16 K at 36 / 23 / 14 hPa, next to the run's
+    ERA5 bias (black dashed, +11 to +13 K). Both turn negative below 50 hPa. The CO₂-band FDH
+    (green) swings from +24 at 50 hPa to −25 at 14 hPa.
+
+#### 3b. Ozone term: its own placement (`[radiation] lw_ozone_p`, `lw_ozone_width`; `tools/fit_lw_ozone_profile.py`, `out/q25/o3fit`)
+
+- **New option** (`physics/radiation/semigray.rs`, `world.rs`):
+  - The longwave ozone term gets its own centre pressure and ln-p width. Each one unset = the
+    shortwave value, which is exactly the old code path. No case sets them.
+  - Unit test `lw_ozone_own_placement`: the same values reproduce the old term; with its own
+    values the term keeps the column total, only the window band changes, and energy closes.
+- **Targets, on the 2048 columns of 3a:** RRTMG(ozone) − RRTMG(no ozone), as the per-column OLR
+  effect and the band-mean LW heating at the layers above 200 hPa.
+- **Weights, stated in the tool before fitting:**
+  - a column-rms OLR error of 1 W m⁻² counts as much as a band-profile rms heating error of
+    0.1 K/day;
+  - base LW knobs: P3; SW unchanged;
+  - Nelder-Mead from three starts.
+
+| fit | τ | p [hPa] | width | ΔOLR scheme / RRTMG | column rms | OLR residual by band, 90S→90N | heating rms above 200 hPa [K/day] |
+|---|---|---|---|---|---|---|---|
+| question 22 (SW placement) | 0.0438 | 64.3 | 1.00 | −6.70 / −6.73 | 0.80 | +0.40, +0.85, +0.17, −0.78, 0.00, +0.90, +0.80 | 0.24 |
+| **joint** | 0.0422 | 71.1 | 0.80 | −6.68 / −6.73 | 0.81 | +0.32, +0.86, +0.21, −0.76, +0.04, +0.92, +0.77 | **0.235** |
+| OLR only (reference) | 0.0377 | 3.7 | 0.21 | −6.72 | 0.56 | −0.32 … +0.60 | 2.35 |
+| heating only (reference) | 0.0573 | 92.3 | 1.00 | −8.63 | 2.16 | −0.6 to −2.9 | 0.236 |
+
+- **Global-mean ozone LW heating [K/day]:**
+
+  | p [hPa] | 7 | 14 | 23 | 36 | 52 | 68 | 98 | 136 | 188 |
+  |---|---|---|---|---|---|---|---|---|---|
+  | RRTMG | −0.27 | −0.47 | −0.12 | +0.27 | +0.39 | +0.31 | +0.19 | +0.13 | +0.09 |
+  | question 22 term | +0.14 | +0.12 | +0.17 | +0.28 | +0.32 | +0.29 | +0.20 | +0.12 | +0.06 |
+  | joint fit | +0.03 | +0.06 | +0.13 | +0.27 | +0.36 | +0.35 | +0.25 | +0.14 | +0.06 |
+
+- **Reading:**
+  - **The placement was not the fault.** The question 22 term already matches RRTMG's ozone LW
+    heating at 36–200 hPa (warming of 0.2–0.4 K/day, which RRTMG has too). The joint refit
+    barely moves it (71 hPa, width 0.80).
+  - The 50–30 hPa warming of the 2026-12-08 ozone run is what ozone's longwave does in RRTMG on
+    that state. The run was already too warm there because of the missing CO₂ cooling (3a).
+  - **A gray window absorber cannot give the emission-side cooling.** In every fit its heating
+    stays ≥ 0 at 7–24 hPa, where RRTMG has −0.12 to −0.47 K/day. The upwelling window
+    radiance it absorbs (brightness 260–290 K) outweighs its emission at the local 210–240 K,
+    at any placement.
+  - The OLR-only fit shows the trade: it puts a thin absorber at 3.7 hPa and heats it by
+    several K/day.
+- **Smallest form that can** (proposal, not coded):
+  - Split the 9.6 µm interval out of the window as its own band: a Planck fraction of about
+    0.05–0.06 of σT⁴ near 250 K for 980–1100 cm⁻¹, to be computed with the window's Planck
+    table.
+  - Give it two sub-bands like `lw_strong_share`:
+    - a strong core, opaque above about 20 hPa, which emits to space from the warm upper
+      stratosphere and cools it;
+    - weak wings, thin, which absorb the upwelling radiance below 30 hPa and warm 30–100 hPa.
+  - Parameters: core share, core τ, wing τ (the core and wings sharing the ozone profile), fitted
+    to the same two targets.
+  - This is a new term, so it waits for a ruling. It would fix 0.1–0.5 K/day at 7–24 hPa. **The
+    larger missing cooling at 14–36 hPa is CO₂'s (1.4–2.8 K/day), which no ozone form can
+    supply.**
+
+#### 3c. Window-exponent form with LW↓ rms at 0.3 bar ≤ 8.0 as a hard bound
+
+- **Method:**
+  - `calibrate_radiation.py --window-n --mean-1bar-scale 0.25` (the s 0.25 point of 2026-12-08)
+    with the new `--lwdn-max PS RMS`: a one-sided penalty, (excess) / 0.002 W m⁻², added to the
+    residuals and checked after the fit.
+  - Started from the 2026-12-08 window fit. A first run with the limit 8.0 ended at
+    8.0000025, on the boundary but strictly above it, so it was refitted with the limit 7.99
+    from there (`out/q25/win/cal_m0.25_b799`).
+  - Tests 4–7 with `radiation_report_knobs` on `out/q25/win/b799_knobs.toml`; RCE with the P3
+    RCE case and these knobs (`out/q25/win/rce_{400,800}_b799`).
+- **Knobs:** `lw_n` 0.7714, `lw_n_window` 0.3289. The rest are within 1 % of the 2026-12-08
+  window fit (`calibration.json`).
+
+| P3 criterion | limit | P3 defaults | window s 0.25 (2026-12-08) | **window s 0.25, LW↓(0.3 bar) ≤ 8** | verdict |
+|---|---|---|---|---|---|
+| 1 structure (tests 1–3) | code tests | pass | pass | pass (same code) | pass |
+| 2 OLR rms at 0.3 / 0.5 / 1 bar | ≤ 4 | 2.95 / 2.57 / 4.86 | 3.25 / 3.14 / 2.77 | **3.26 / 3.13 / 2.78** | pass |
+| 2 LW↓ rms at 0.3 / 0.5 / 1 bar | ≤ 8 each | 8.99 / 5.11 / 5.30 | 8.05 / 5.75 / 4.11 | **7.99 / 5.74 / 4.12** | **pass** |
+| 2 SW absorption, rms relative (no ozone / ozone) | ≤ 10 % | pass | 7.3 / 8.2 % | 7.3 / 8.2 % (unchanged, --lw-only) | pass |
+| test 4: OLR(288 K) within 8 of 251.1; slope 265–300 K 1.7–2.5 | | 246.19, 1.716 | 249.60, 1.726 | **249.60, 1.726** | pass |
+| test 5: 2×CO₂ ΔOLR 2.5–5 | | pass | 4.80 | **4.80** | pass |
+| test 6: absorption 0.17–0.24, albedo 0.107 ± 0.015 | | pass | 0.196, 0.116 | 0.196, 0.116 | pass |
+| test 7: spectrum shift (no ozone, Earth) | | pass | pass | pass | pass |
+| 3 RCE T_s 283–293 K, 400 / 800 ppm | | 287.45 / 291.54 | 285.49 / 289.54 | **285.49 / 289.53 (+4.05)** | pass |
+| 4 aquaplanet | 3-D | — | — | not evaluable offline | — |
+| 5 cost | | 21 % | same code | same code | pass |
+
+- **Other numbers (not P3 criteria):**
+  - 1-bar mean OLR residual −1.02 (question 22 target ±1, just outside);
+  - dOLR/dT_s 270–300 K 1.70 (RRTMG 1.92);
+  - ΔOLR 400 → 800 ppm at 290 K 5.13 (RRTMG 4.12);
+  - OLR at 290 K, RH 0.75: 253.5 (RRTMG 255.1).
+- **Every offline P3 criterion passes as written.** The bound costs almost nothing: 0.01 W m⁻²
+  of OLR rms and 0.01 of LW↓ at 0.5 / 1 bar against the unbounded fit.
+- Criterion 4 (aquaplanet) needs a 3-D run. **Nothing is adopted;** no case sets these knobs.
+
+### Step 4: the lower-tropospheric humidity that `ifs_mixed` leaves (proposal only, no code)
+
+**The state.** T21, years 2–3, RH at 850 hPa under the mixed rule, ERA5 63 % globally and 65 % at
+20°S–20°N:
+
+| run | RH 850 global / tropics | q / ERA5 − 1 at 850 hPa | convective share of P (10°S–10°N) | SW CRE change vs control |
+|---|---|---|---|---|
+| control | 83 / 83 | +26 % | 0.68 of 2.98 (1.34 of 4.5) | — |
+| mixed + snow (5a) | 82 / 83 | +22 % | 0.65 of 3.18 (1.15 of 4.7) | +1.58 |
+| mixed + snow + trigger 0.80 (5b) | 80 / 82 | +19 % | 1.07 of 3.11 (2.20 of 4.7) | +3.12 |
+| rh_ref 0.8 (2026-12-08) | 83 / 83 | +26 % | 0.47 of 3.14 | +1.69 |
+
+The moisture budget of 5a (mm/day, 10°S–10°N): boundary layer +4.55, convection −1.15, large-scale
+condensation −3.54, advection +0.22. The large-scale condensation, which removes water only at
+100 % grid-box RH, stays the main sink in every band. The 850 hPa excess is therefore the
+removal pathway: the lower troposphere fills to grid-scale saturation before it rains. The
+saturation curve is not the cause there (the curves agree within 3 % at 285–300 K, and the
+mixed rule moved RH 850 by one point).
+
+**Candidates with a published source.** Expected effects are my estimates, with the reasoning
+given; none was run.
+
+| # | change | source | RH 850 | low cloud | SW CRE (net TOA) |
+|---|---|---|---|---|---|
+| a | **Large-scale condensation below saturation:** relax q towards RH_lsc(σ) q_sat with τ_lsc = 4 h wherever RH > RH_lsc(σ) = 0.9 + 0.1 (σ² − 1) (0.87 at σ 0.85, 0.80 at σ 0) | SPEEDY v41 (Molteni & Kucharski, ICTP), appendix B.3 eqs. 22–24 and the parameter table (read, `reference/raw/papers/speedy/`) | largest of the list: grid points now held at 100 % are capped near 87 %; the mean RH 850 is 82, so it falls by the saturated share times about 13 points, of order −3 to −8 | **down strongly:** the model's RH cloud (Sundqvist form, RH_c 0.82 at the surface) gives a fraction of 1 at saturation but 1 − √((1 − 0.87)/(1 − 0.82)) ≈ 0.15 at 87 %; the LTS stratus is unaffected | weaker by several W m⁻² up to more than 10 unless the cloud RH is made relative to RH_lsc (SPEEDY does that: RH_cl 0.30 → RH′_cl 1.0, eqs. 26–28); a cloud change, so it reopens the frozen cloud knobs |
+| b | **Salinity on the ocean q_sat:** q_s = 0.98 q_sat(T_s) | IFS Cy41r2 Part IV §8.10.3 eq. 8.161, after Sverdrup et al. (1942) (read) | −1 to −2 points: the IFS text says the 2 % equals about 13 % of the air–sea humidity difference; evaporation (3.18 against GPCP precipitation 2.69) should fall by a few per cent | small decrease (through RH) | +0.3 to +1 W m⁻² (fewer low clouds), clear-sky OLR up slightly (less water) |
+| c | **Frierson (2007) shallow convection** ("shallower", the question 13 gap; implemented, off) | Frierson (2007) JAS 64, §2c eqs. 7–9 (transcribed 2026-11-22) | **up or unchanged:** it carries boundary-layer water to 850–700 hPa. The P4 Earth T42 pair (old physics, `out/p4/earth_amip_t42` against `out/p4/shallow_score/earth_amip_t42`): PW 23.9 → 25.4 kg m⁻² | cover 0.56 → 0.45 in that pair | +7 to +9 W m⁻² net TOA in that pair (+2.5 → +11.3); zonal precipitation correlation 0.820 → 0.663, G 1.90 → 2.04. Not a remedy for the PW excess |
+| d | **SPEEDY shallow convection** between the two lowest layers (moisture flux F* q_sat max(RH_N − RH_N−1, 0), F* = Δp_N / (g τ_shc), τ_shc 6 h; condition MSE_N > MSS_N−1) | SPEEDY v41 B.8 eqs. 64–67 (read) | small: in L26 the two lowest layers are σ 0.99 and 0.97, below 850 hPa; it dries the surface layer and moistens the one above. A version over the boundary layer would need a mapping the source does not give | small | small |
+| e | **Deep-convection trigger** `bl_trigger_rh` 0.80 (logged range 0.80–0.90) | SPEEDY v41 B.2 eq. 8 (RH_cnv 0.9); ICOADS | measured: −2 points (5b against 5a), −1 in the tropics | cover −0.01 | measured SW CRE +1.54, net TOA +1.55 on the new state |
+| f | **SBM reference RH** `rh_ref` 0.8 | Frierson (2007) §4b range 0.5–0.8 | measured: 0 | — | measured SW CRE +1.69, net TOA −1.50 |
+
+**Not candidates:** re-evaporation of rain is not modelled (`[condensation] reevaporation` is
+not implemented); adding it would moisten the lower troposphere, the wrong sign. A boundary-layer
+nonlocal term (Holtslag & Boville 1993, CAM 3.0 TN-464 §4.11) moves water up out of the surface
+layer; its sign at 850 hPa depends on the boundary-layer depth and is not estimated.
+
+**Reading.** Only (a) addresses the pathway the budget shows (large-scale condensation at grid
+saturation). It is also the one that breaks the cloud scheme's calibration, because the frozen
+RH cloud gives its cover from grid RH near saturation. A consistent version is (a) together with
+a cloud RH scale relative to RH_lsc, which is a cloud change (question 13 territory). (b) is a
+small, published, Earth-only correction with the right sign. (c) moistens. (e) and (f) are
+measured and small at 850 hPa.
+
+**Proposal:** (b) as an option with a column test and a T21 record; (a) only as a design with
+its cloud counterpart, for a ruling, since it reopens the frozen clouds.
+
+### Step 5: T21 records, 1 + 2 years, against the T21 control (`out/humid/t21/budget`)
+
+`cases/bench/humid/t21_mixed_snow.toml` (5a) and `t21_mixed_snow_trig080.toml` (5b), runs
+`out/q25/t21/`, compared over years 2–3 (`out/q25/cmp/t21`, `out/q25/rh/t21_*`). Neither is
+chosen by its net TOA.
+
+| quantity | control | 5a mixed + snow | 5b + trigger 0.80 |
+|---|---|---|---|
+| PW [kg m⁻²] (ERA5 24.27) | 27.33 | **25.62 (−1.71)** | 25.40 (−1.93) |
+| PW excess removed | — | 56 % | 63 % |
+| PW Δ by band, 90S→90N | — | −1.2, −1.5, −1.2, −2.3, −1.2, −1.5, −1.7 | −1.3, −1.7, −2.1, −1.9, −1.7, −2.4, −1.9 |
+| precipitation [mm/day] (GPCP 2.69) | 2.98 | 3.18 | 3.11 |
+| convective / large-scale P (budget) | 0.68 / 2.31 | 0.65 / 2.53 | 1.07 / 2.04 |
+| clear-sky OLR [W m⁻²] | 258.88 | 264.05 (+5.17) | 263.76 (+4.88) |
+| net TOA, cum. [W m⁻²] | +6.26 | **−0.15 (−6.41)** | +1.39 (−4.87) |
+| Δ split: clear SW / SW CRE / clear OLR / LW CRE | — | −1.08 / +1.58 / −5.16 / −1.77 | −1.30 / +3.12 / −4.87 / −1.82 |
+| dN against CERES (energy_diag) | +5.38 | −1.03 | +0.54 |
+| q / ERA5 − 1, global, 850 / 500 / 300 / 200 / 100 hPa [%] | +26 / +35 / +74 / +115 / +82 | +22 / +13 / +9 / +2 / −29 | +19 / +16 / +14 / +5 / −24 |
+| RH (IFS mixed) global, 850 / 500 / 200 hPa (ERA5 63 / 37 / 24) | 83 / 67 / 139 | 82 / 54 / 60 | 80 / 55 / 61 |
+| T − R1 global, 300 / 200 / 100 / 50 hPa [K] | −2.1 / −6.1 / −5.9 / +2.4 | −2.8 / −5.3 / −3.2 / +6.6 | −2.8 / −5.5 / −3.2 / +6.6 |
+| T − ERA5 global, 100 / 70 / 50 / 30 / 20 / 10 hPa [K] | −5.0 / −2.9 / +2.4 / +11.4 / +13.5 / +2.3 | −2.3 / +0.8 / +6.6 / +15.2 / +16.8 / +5.0 | −2.4 / +1.4 / +6.7 / +14.8 / +16.2 / +4.3 |
+| q / ERA5 − 1, 50 / 30 / 20 / 10 hPa | −9 / −42 / −59 / −75 % | −66 / −79 / −86 / −91 % | similar to 5a |
+| P5 rows at T21 (information) | 16 / 19 | **17 / 19** | **17 / 19** |
+| P5 rows that change | — | + G (1.97); zonal P corr 0.830 still fails | + G (1.77); zonal P corr 0.838 still fails |
+| Courant maximum (log line / health) | 1.03 / 0.52 | 1.13 / 0.52 | 1.07 / 0.52 |
+
+- **Additivity:** the single-factor effects of 2026-12-08 (mixed −6.15, snow −0.17) sum to
+  −6.32 against −6.41 measured.
+  - The trigger adds +1.55 on the new state against +1.38 on the control, mostly through the
+    SW CRE (+1.54).
+  - The cost rows (25.6 / 25.7 min per year) were measured on 3 contended threads and are not
+    comparable with the control's 11.8.
+- **Subtropical minima:** 2.31 / 2.27 (5a) and 2.29 / 1.95 (5b). The row that `mixed` alone
+  failed (2.56 / 2.22) passes again with snow on ice.
+- **The T21 effects carry to T42** (step 2): Δ net TOA −6.41 at T21 against −5.71 at T42; PW
+  −1.71 against −1.89.
+
+### Step 6: report and proposal
+
+**T42 state** (step 2):
+- net TOA 2.10 W m⁻² below CERES (gate A: 3.61 above);
+- PW +0.96 over ERA5 (gate A: +2.85);
+- P5 rows unchanged, G 1.38;
+- the stratosphere 1.5–5 K warmer than gate A from 100 to 10 hPa;
+- 850 hPa still 17 % too moist.
+
+**Predicted effects of the candidate terms at T42** (offline, or measured at T21; not run at
+T42):
+
+| term | net TOA | 100–10 hPa T | basis |
+|---|---|---|---|
+| longwave ozone, question 22 placement (0.0438; the joint refit 0.0422, 71 hPa, 0.80 gives the same OLR effect: −6.68 against −6.70) | **+3.8** (3-D T21 measured +3.78; the offline ΔOLR is −6.79 on T42 columns, −6.73 on T21, so the T21 ratio carries) | 150–70 hPa +1.7 to +7 K (right way: the run is −5.6 / −2.3 at 150 / 100 hPa); **50 hPa +4.4 K global, +6.1 K in the tropics (wrong way: the run is already +6.1 there)** | T21 run of 2026-12-08; offline 3b |
+| ozone with the joint placement | same as above within 0.1 W m⁻² | 0.04–0.11 K/day less heating at 7–23 hPa, 0.04–0.06 more at 50–70 hPa: FDH within ±2 K | 3b heating profiles |
+| aerosol (design of 2026-12-08) | −0.4 to −1.1 | none | design, not coded |
+| bl_trigger_rh 0.80 (option) | +1.55 (T21 on the new state) | none | 5b |
+
+**Predicted T42 net TOA against CERES for the full set:**
+- mixed + snow + ozone + aerosol: −2.10 + 3.8 − (0.4 to 1.1) = **+0.6 to +1.3 W m⁻²** above
+  CERES (model net TOA about +1.6 to +2.3);
+- with the trigger as well: +2.2 to +2.9.
+- These assume additivity, which held to 0.1 W m⁻² for mixed + snow at T21.
+- **The full set would bring the energy balance within 1.3 W m⁻² of CERES, but it would push
+  the 50 hPa bias from +6 K to about +10 K, on top of +13 to +14 K at 30–20 hPa.**
+
+**P5 rows at risk with the full set:**
+- **global P** at 3.39, against the limit 3.4. The ozone term lowered the T21 precipitation by
+  0.13, so it would help, but the trigger at T21 lowered it by 0.07 too.
+- **subtropical minima** at 2.18 / 2.16 (< 2.5): the mixed rule alone failed this row at T21.
+- **cost:** not measured idle for the new state.
+- NH snow fails as before (a recorded limitation).
+
+**What to run next** (my recommendation; nothing is run without a ruling):
+1. **The stratospheric CO₂ cooling first.** It is the term behind the +11 to +14 K at 30–20 hPa
+   (3a), and every candidate change (ozone term, drier stratosphere) uncovers it further. The
+   question 11 band moves the cooling but in a single layer (FDH −25 K at 14 hPa, +21 to +24 K
+   at 36–52 hPa). The smallest candidate, by analogy with `lw_strong_share` and the 3b ozone
+   form:
+   - a CO₂ 15 µm band with an opaque core, emitting from the upper stratosphere, and wings;
+   - fitted to RRTMG's CO₂ heating rates and the 2×CO₂ forcing at fixed temperatures (no
+     warming target).
+   - Offline first, with the heating-rate tool of 3a as the check.
+2. **The stratospheric water source** (methane oxidation), to be read and sized: the run is
+   42–64 % too dry at 50–10 hPa against ERA5.
+3. Then the ozone term (two-part form of 3b, or the gray term as is) on top. Then a T42 record
+   run of the set.
+4. **Humidity:** the salinity factor (step 4 (b)) as an option with a column test and a T21
+   record. The SPEEDY-type condensation below saturation (step 4 (a)) as a design with its
+   cloud counterpart, for a ruling.
+5. An idle cost measurement of the T42 configuration (30 days, 8 threads).
+
+### New code (off by default, bitwise neutral)
+
+- **`[radiation] lw_ozone_p`, `lw_ozone_width`** (`semigray.rs`, `world.rs`):
+  - the longwave ozone term's own Gaussian in ln p; unset = the shortwave placement;
+  - unit test `lw_ozone_own_placement`.
+- **Neutrality:** a 12-day t21_gate_a with the branch build against main 16b75c6: 524 files,
+  all identical except meta.json's `git_hash` ("-dirty").
+- **`scripts/check`:** passes (fmt, clippy, tests).
+- **Tools:**
+  - `heating_rates.py`: scheme against RRTMG heating rates by gas, level spacing, FDH; figure;
+  - `fit_lw_ozone_profile.py`;
+  - `era5_strat.py`: ERA5 T and q at 70–10 hPa from WB2, 48-h samples;
+  - `humidity_bias.py`: stratospheric levels, T − R1 / R2 columns;
+  - `record_compare.py --years`;
+  - `calibrate_radiation.py --lwdn-max PS RMS` (one-sided bound).
+- **Cases** `cases/bench/humid/`: `t42_mixed_snow`, `t21_mixed_snow`, `t21_mixed_snow_trig080`.
+- **Outputs** `out/q25/` (not committed):
+  - `t42/`, `t21/`, `cmp/`, `rh/`, `hr/`, `o3fit/`, `win/`, `neutral/`;
+  - binaries in `bin/`.
+
+### Figures (`docs/figures/q25/`, all opened)
+
+- `heating_rates_t21.png` (3a);
+- `lw_ozone_placement.png` (3b);
+- `t42_bias_era5.png` (step 2).
+
+### Not fetched or not read
+
+- **ERA5 above 100 hPa:** sampled, not a full climatology. One 48-h WB2 chunk per month, every
+  third year of 1991–2018 (10 years). Checked at 50 hPa against the WB2 1990–2019 climatology: annual
+  global −0.004 K, monthly zonal-mean rms 0.79 K, maximum 4.2 K.
+- **SPEEDY v41:** a separate appendix B link gave 404. The document fetched as
+  `km_ver41_appendixA.pdf` contains the parametrisations (sections B.1–B.9), and the equations
+  quoted in step 4 were read there (B.3 condensation, B.8 vertical diffusion with shallow
+  convection).
+- **SpeedyWeather large-scale condensation page:** 404.
+- **NCEP R1 / R2 RH convention:** still not verified.
+- **MACv2 gridded aerosol data and Mauritsen et al. (2012):** still not read.
+- **Methane oxidation source of stratospheric water:** not looked up. The link to the q
+  deficit is my reading, without a source.
+
+
 ## Open questions for the owner
 
 Latest ruling each; history in [open-questions.md](progress/open-questions.md), closed ones in
@@ -2129,7 +2737,8 @@ Latest ruling each; history in [open-questions.md](progress/open-questions.md), 
 
 
 25. **Stratospheric response of the longwave ozone term, and the next humidity step**
-    (2026-12-08; entry 2026-12-08).
+    (2026-12-08; entry 2026-12-08) — **answered 2026-12-08:** options (a) and (b) in parallel,
+    (c) not run; worked in the entry "Owner decision on question 25", follow-up question 26.
     - **Evidence:**
       - The ozone term (0.0438, placed like the SW ozone at 6430 Pa) raises the T21 net TOA by
         +3.78 (offline +5 to +6.8). It warms 100–70 hPa (right way) and 50–30 hPa (wrong way:
@@ -2149,6 +2758,33 @@ Latest ruling each; history in [open-questions.md](progress/open-questions.md), 
       towards ERA5 everywhere above 850 hPa. The ozone term needs a heating-rate check before
       it is combined. Both items warm 50 hPa, so the T42 record run has to report the
       stratosphere first.
+
+26. **The stratospheric longwave before the ozone term** (2026-12-08; entry 2026-12-08,
+    question 25).
+    - **Evidence:**
+      - At T42 the IFS mixed-phase rule with snow on ice keeps every P5 row (G 1.38) and brings
+        the PW to +0.96 over ERA5. The net TOA moves from 3.61 above CERES to 2.10 below.
+      - It removes a compensating error in the stratosphere: the excess water there had been
+        cooling it. T − ERA5 is now +6.1 / +13.2 / +14.1 K at 50 / 30 / 20 hPa, with the
+        stratosphere 42–64 % too dry at 50–10 hPa.
+      - Heating rates against RRTMG (3a) put the cause on missing longwave CO₂ cooling
+        (2.35 K/day at 23 hPa). The ozone term (+3.8 W m⁻²) warms 50 hPa by a further 4.4 K.
+      - A gray window absorber cannot give ozone's emission cooling, and the question 11 CO₂
+        band moves the cooling into a single layer.
+    - **Options:**
+      - (a) Design and fit offline a stratospheric CO₂ term: a 15 µm core and wings, with
+        RRTMG CO₂ heating rates and the 2×CO₂ forcing at fixed T as targets. Then the ozone
+        term on top, then a T42 record of the set.
+      - (b) Take the ozone term (gray, question 22 placement) and the aerosol into a T42
+        record now. Predicted net TOA +0.6 to +1.3 above CERES, with 50 hPa about +10 K.
+      - (c) The two-part ozone band of 3b first, then (a).
+    - Also for a ruling:
+      - a methane-oxidation water source (to be read);
+      - the salinity factor 0.98 (step 4 (b)) as an option;
+      - the SPEEDY-type condensation below saturation with its cloud counterpart (step 4 (a)),
+        a design only.
+    - **Recommendation:** (a). Every candidate change exposes the missing CO₂ cooling further,
+      and it is the largest stratospheric term.
 
 Closed: 1 License — MIT. 3 f32 HS asymmetry — accepted as recorded (2026-11-18). 5 Courant
 trigger — replaced (2026-11-18). 6 APE westerlies — known limitation (2026-11-23). 7 P2 bistability — both branches hold at 1361 W m⁻² from a proper cold start (2026-11-24); sweep (record) once the knobs are frozen. 8 P2 G, sea ice
