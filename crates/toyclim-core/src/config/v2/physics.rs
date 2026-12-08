@@ -73,6 +73,7 @@ pub(super) fn lower_surface(s: &SurfaceV2) -> Result<Table, ConfigError> {
         ("ekman_alpha", "ocean_ekman_alpha"),
         ("albedo", "ocean_albedo"),
         ("initial", "initial"),
+        ("salinity", "ocean_salinity"),
     ];
     match ocean.get("model").and_then(Value::as_str).unwrap_or("slab") {
         "slab" => {}

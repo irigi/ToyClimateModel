@@ -83,6 +83,47 @@
 //! band: at the band-centre opacity (τ_flux ≈ 1600 at the surface) it would not change the
 //! emission. Turning the band on adds a fourth longwave band to the solve.
 //!
+//! **Optional stratospheric CO₂ term** (`lw_co2_strat = [l, κ₀, p_D]`, absent = off; owner decision
+//! on question 26, 2026-12-09): the exponential band of Jeevanjee et al. (2021), eqs. (1)–(2),
+//! κ(ν) = κ₀ exp(−|ν − ν₀|/l), cut into three gray sub-bands, |ν − ν₀| in
+//! [0, 1), [1, 2.5), [2.5, 4.5) × l on both sides of ν₀ = 667.5 cm⁻¹ (the upper side cut at the
+//! window edge). Sub-band j absorbs with κ₀ exp(−m_j) (m_j the midpoint of its edges in units of
+//! l, the geometric mean of κ over it), pressure-broadened linearly as in eq. (2):
+//! dτ_flux = D κ₀ e^(−m_j) q_c (max(p, p_D)/p_ref) dp/g, D = 1.5, p_ref = 100 hPa, q_c the CO₂ mass
+//! mixing ratio; to it is added the weak rest band's own optical depth of the layer (the water
+//! lines and continuum that overlap the CO₂ band; the paper's H₂O emission level, eqs. 8–9).
+//! Each sub-band emits from its own level (τ ∝ κ p²), so the CO₂ cooling spreads over ln p
+//! instead of one layer (the single gray band above). p_D (0 = the paper's linear form) stops the
+//! pressure broadening where the lines become Doppler-broadened: the Lorentz half-width of CO₂
+//! lines, about 0.07 cm⁻¹ atm⁻¹, falls to the Doppler half-width, (ν/c)√(2 ln2 kT/m) ≈ 5e-4 cm⁻¹ at
+//! 667 cm⁻¹ and 220 K, near 8 hPa (my estimate from these standard expressions; p_D is fitted).
+//! Planck fractions: the integral of πB_ν
+//! over the two intervals, out of the two rest pseudo-bands in proportion. Exclusive with
+//! `lw_co2_band`.
+//!
+//! **Optional two-part ozone band** (`lw_ozone_band = [f, τ_core, τ_wing]`, absent = off;
+//! question 26): the 980–1080 cm⁻¹ interval (RRTMG longwave band 7, key absorbers H₂O and O₃;
+//! climlab `rrtmg_lw.py` band limits) carved out of the window as two sub-bands with the ozone
+//! weights w_k (Σ w_k = 1; the Gaussian of `lw_ozone_p` / `lw_ozone_width`, each unset = the
+//! shortwave value): a core (share f of the interval's Planck flux, vertical column optical
+//! depth τ_core) and wings (share 1 − f, τ_wing), each on top of the window band's own layer
+//! optical depth. An opaque core emits to space from the top of the ozone layer (cooling the
+//! upper stratosphere); thin wings absorb the upwelling window radiance below (warming
+//! 30–100 hPa); one gray term can do only the second. Exclusive with `lw_ozone_tau` > 0.
+//!
+//! **Optional Earth-composition aerosol** (`aerosol_tau`, `aerosol_ssa`, `aerosol_g` = [visible,
+//! near-IR], `aerosol_lw_tau`, `aerosol_exp`; owner decision of 2026-12-09, ruling 4): column
+//! extinction optical depth, single-scattering albedo and asymmetry per shortwave band group
+//! (both near-IR bands take the near-IR values), added to each layer's gas optics with ω and g
+//! weighted by scattering; and a non-scattering absorption optical depth in the window (and in
+//! the ozone band carved from it). Each layer gets the column fraction σ_{k+½}^{m+1} −
+//! σ_{k−½}^{m+1} (dτ/dσ ∝ σ^m, m = `aerosol_exp`). Earth values (`tools/macv2_aerosol.py`) are
+//! global annual means of the MACv2 climatology (Kinne 2019, Tellus B 71,
+//! doi:10.1080/16000889.2019.1623639; data ftp-projects.mpimet.mpg.de/aerocom/climatology/
+//! MACv2_2018): τ 0.1346 / 0.0809, ω 0.9176 / 0.9566, g 0.7136 / 0.6942 (5772 K flux-weighted
+//! over the bands), window absorption τ 0.0200, m 3.19 from the ECHAM-HAM height fractions of
+//! its Table 3. Off (bitwise) when both optical depths are 0, the default.
+//!
 //! All knobs are refitted to RRTMG clear-sky fluxes by `tools/calibrate_radiation.py`;
 //! the fitted values and residuals are in `docs/radiation/` and these defaults.
 
@@ -137,9 +178,45 @@ impl WindowTable {
     }
 }
 
-/// Cache of the window Planck fractions (filled on first use; not a knob).
+/// Planck fraction of a set of wavelength intervals \[m\], tabulated like [`WindowTable`].
+#[derive(Debug, Clone)]
+struct IntervalTable {
+    intervals: Vec<[f64; 2]>,
+    values: Vec<f64>,
+}
+
+impl IntervalTable {
+    fn direct(intervals: &[[f64; 2]], t: f64) -> f64 {
+        intervals
+            .iter()
+            .map(|e| planck::fraction_between(e[0], e[1], t))
+            .sum()
+    }
+    fn new(intervals: Vec<[f64; 2]>) -> Self {
+        let values = (0..TABLE_N)
+            .map(|i| Self::direct(&intervals, TABLE_T0 + i as f64 * TABLE_DT))
+            .collect();
+        IntervalTable { intervals, values }
+    }
+    fn get(&self, t: f64) -> f64 {
+        let x = (t - TABLE_T0) / TABLE_DT;
+        if x >= 0.0 && x < (TABLE_N - 1) as f64 {
+            let i = x as usize;
+            let w = x - i as f64;
+            (1.0 - w) * self.values[i] + w * self.values[i + 1]
+        } else {
+            Self::direct(&self.intervals, t)
+        }
+    }
+}
+
+/// Cache of the window Planck fractions (filled on first use; not a knob), and of the
+/// sub-bands of the optional stratospheric CO₂ term and ozone band.
 #[derive(Debug, Clone, Default)]
-pub struct PlanckCache(std::sync::OnceLock<WindowTable>);
+pub struct PlanckCache(
+    std::sync::OnceLock<WindowTable>,
+    std::sync::OnceLock<Vec<IntervalTable>>,
+);
 
 /// Knobs of the semi-gray scheme (`[radiation]` keys of the same names).
 #[derive(Debug, Clone)]
@@ -193,6 +270,21 @@ pub struct SemiGray {
     /// Optional CO₂ band (see the module doc): l \[cm⁻¹\] (0 = off), c_ref \[ppm\],
     /// κ₀ \[m² kg⁻¹\], c_win \[ppm\].
     pub lw_co2_band: [f64; 4],
+    /// Optional stratospheric CO₂ term (see the module doc): l \[cm⁻¹\], κ₀ \[m² kg⁻¹\],
+    /// p_D \[Pa\]; None = off (the default).
+    pub lw_co2_strat: Option<[f64; 3]>,
+    /// Optional two-part ozone band (see the module doc): core share f, τ_core, τ_wing;
+    /// None = off (the default).
+    pub lw_ozone_band: Option<[f64; 3]>,
+    /// Optional Earth-composition aerosol (see the module doc): extinction optical depth,
+    /// single-scattering albedo and asymmetry of the column in the visible and the near-IR
+    /// bands, the absorption optical depth of the window, and the profile exponent m
+    /// (dτ/dσ ∝ σ^m). Off when both optical depths are 0 (the default).
+    pub aerosol_tau: [f64; 2],
+    pub aerosol_ssa: [f64; 2],
+    pub aerosol_g: [f64; 2],
+    pub aerosol_lw_tau: f64,
+    pub aerosol_exp: f64,
     /// CO₂ volume mixing ratio \[ppm\] (from the atmosphere composition).
     pub co2_ppm: f64,
     /// Window Planck fractions for `window` (built on first use).
@@ -226,6 +318,13 @@ impl Default for SemiGray {
             lw_n_co2: 0.0,
             lw_co2_curvature: 0.223756,
             lw_co2_band: [0.0, 1.0, 50.0, 1.0],
+            lw_co2_strat: None,
+            lw_ozone_band: None,
+            aerosol_tau: [0.0; 2],
+            aerosol_ssa: [1.0; 2],
+            aerosol_g: [0.0; 2],
+            aerosol_lw_tau: 0.0,
+            aerosol_exp: 3.19,
             co2_ppm: 400.0,
             table: PlanckCache::default(),
         }
@@ -256,6 +355,90 @@ impl SemiGray {
     }
 }
 
+/// Sub-band edges of the stratospheric CO₂ term, |ν − ν₀| in units of l.
+pub const CO2_STRAT_EDGES: [f64; 4] = [0.0, 1.0, 2.5, 4.5];
+/// Interval of the two-part ozone band \[m⁻¹\]: RRTMG longwave band 7, 980–1080 cm⁻¹.
+pub const OZONE_BAND: [f64; 2] = [98_000.0, 108_000.0];
+
+impl SemiGray {
+    fn n_co2_strat(&self) -> usize {
+        if self.lw_co2_strat.is_some() {
+            CO2_STRAT_EDGES.len() - 1
+        } else {
+            0
+        }
+    }
+    fn n_ozone_band(&self) -> usize {
+        if self.lw_ozone_band.is_some() {
+            2
+        } else {
+            0
+        }
+    }
+    /// First band index of the stratospheric CO₂ sub-bands.
+    fn co2_strat_first(&self) -> usize {
+        3 + usize::from(self.co2_band_on())
+    }
+    /// Wavelength intervals \[m\] of the stratospheric CO₂ sub-bands (two per sub-band; the
+    /// upper side cut at the window's long-wave edge) and of the ozone band.
+    fn extra_intervals(&self) -> Vec<Vec<[f64; 2]>> {
+        let mut out = Vec::new();
+        if let Some([l, _, _]) = self.lw_co2_strat {
+            let l = l * 100.0; // m⁻¹
+            let nu_win = 1.0 / self.window[1];
+            for j in 0..CO2_STRAT_EDGES.len() - 1 {
+                let (a, b) = (CO2_STRAT_EDGES[j] * l, CO2_STRAT_EDGES[j + 1] * l);
+                let lo = [CO2_NU0 - b, CO2_NU0 - a];
+                let hi = [CO2_NU0 + a, (CO2_NU0 + b).min(nu_win)];
+                let mut v = vec![[1.0 / lo[1], 1.0 / lo[0]]];
+                if hi[1] > hi[0] {
+                    v.push([1.0 / hi[1], 1.0 / hi[0]]);
+                }
+                out.push(v);
+            }
+        }
+        if self.lw_ozone_band.is_some() {
+            out.push(vec![[1.0 / OZONE_BAND[1], 1.0 / OZONE_BAND[0]]]);
+        }
+        out
+    }
+    /// Planck fractions of the extra intervals at temperature t.
+    fn extra_fractions(&self, t: f64) -> Vec<f64> {
+        let iv = self.extra_intervals();
+        let tabs = self
+            .table
+            .1
+            .get_or_init(|| iv.iter().cloned().map(IntervalTable::new).collect());
+        iv.iter()
+            .enumerate()
+            .map(|(i, v)| match tabs.get(i) {
+                Some(tb) if tb.intervals == *v => tb.get(t),
+                _ => IntervalTable::direct(v, t),
+            })
+            .collect()
+    }
+    /// The ozone weights of the layers (Σ = 1; zeros if every weight underflows).
+    fn aerosol_on(&self) -> bool {
+        self.aerosol_tau.iter().any(|&t| t > 0.0) || self.aerosol_lw_tau > 0.0
+    }
+    fn ozone_weights(&self, ctx: &ColumnCtx, l: usize) -> Vec<f64> {
+        let p0 = self.lw_ozone_p.unwrap_or(self.ozone_p);
+        let w0 = self.lw_ozone_width.unwrap_or(self.ozone_width);
+        let wk: Vec<f64> = (0..l)
+            .map(|k| {
+                let x = (ctx.p[k] / p0).ln() / w0;
+                (-0.5 * x * x).exp() * ctx.dp[k] / ctx.p[k]
+            })
+            .collect();
+        let sum: f64 = wk.iter().sum();
+        if sum > 0.0 && sum.is_finite() {
+            wk.into_iter().map(|w| w / sum).collect()
+        } else {
+            vec![0.0; l]
+        }
+    }
+}
+
 /// Band centre of the CO₂ band \[m⁻¹\] (Jeevanjee et al. 2021, Table 1: 667.5 cm⁻¹).
 const CO2_NU0: f64 = 66_750.0;
 /// Reference pressure of κ₀ \[Pa\] and the paper's diffusivity factor (Table 1, eq. 2).
@@ -277,11 +460,8 @@ impl Opacity for SemiGray {
         3
     }
     fn lw_bands(&self) -> usize {
-        if self.co2_band_on() {
-            4
-        } else {
-            3
-        }
+        let base = if self.co2_band_on() { 4 } else { 3 };
+        base + self.n_co2_strat() + self.n_ozone_band()
     }
     fn layer_optics(&self, ctx: &ColumnCtx, st: &ColumnState, out: &mut LayerOptics) {
         let l = st.nlev;
@@ -325,6 +505,16 @@ impl Opacity for SemiGray {
                 vec![0.0; l]
             }
         });
+        let oz_band = self.lw_ozone_band.map(|v| (v, self.ozone_weights(ctx, l)));
+        let s0 = self.co2_strat_first();
+        let o0 = s0 + self.n_co2_strat();
+        let qc = self.co2_ppm * 1e-6 * M_CO2 * ctx.planet.gas_constant / R_MOLAR;
+        let aer = self.aerosol_on().then(|| {
+            let e = self.aerosol_exp + 1.0;
+            (0..l)
+                .map(|k| ctx.sigma_half[k + 1].powf(e) - ctx.sigma_half[k].powf(e))
+                .collect::<Vec<f64>>()
+        });
         for k in 0..l {
             let qk = q.map_or(0.0, |q| q[k].max(0.0));
             let x = ctx.dp[k] / P0 * (G0 / g); // Δp/p₀ of an Earth column of equal mass
@@ -366,9 +556,48 @@ impl Opacity for SemiGray {
             out.lw_tau[l + k] = rest * x / DIFFUSIVITY;
             out.lw_tau[2 * l + k] = strong * x / DIFFUSIVITY;
             if self.co2_band_on() {
-                let qc = self.co2_ppm * 1e-6 * M_CO2 * ctx.planet.gas_constant / R_MOLAR;
                 let tau = CO2_D * self.lw_co2_band[2] * qc * (ctx.p[k] / CO2_P_REF) * m;
                 out.lw_tau[3 * l + k] = tau / DIFFUSIVITY;
+            }
+            if let Some([_, kappa0, p_d]) = self.lw_co2_strat {
+                let pb = ctx.p[k].max(p_d);
+                let base = CO2_D * kappa0 * qc * (pb / CO2_P_REF) * m / DIFFUSIVITY;
+                let weak = out.lw_tau[l + k];
+                for j in 0..CO2_STRAT_EDGES.len() - 1 {
+                    let mid = 0.5 * (CO2_STRAT_EDGES[j] + CO2_STRAT_EDGES[j + 1]);
+                    out.lw_tau[(s0 + j) * l + k] = base * (-mid).exp() + weak;
+                }
+            }
+            if let Some(([_, t_core, t_wing], w)) = &oz_band {
+                let bg = win * x / DIFFUSIVITY;
+                out.lw_tau[o0 * l + k] = t_core * w[k] + bg;
+                out.lw_tau[(o0 + 1) * l + k] = t_wing * w[k] + bg;
+            }
+            if let Some(w) = &aer {
+                // shortwave: extinction added to the gas layer, ω and g weighted by scattering
+                for band in 0..3 {
+                    let j = usize::from(band > 0);
+                    let i = band * l + k;
+                    let ta = self.aerosol_tau[j] * w[k];
+                    let t = out.sw_tau[i] + ta;
+                    let s_gas = out.sw_tau[i] * out.sw_ssa[i];
+                    let s_aer = ta * self.aerosol_ssa[j];
+                    let s = s_gas + s_aer;
+                    out.sw_g[i] = if s > 0.0 {
+                        (s_gas * out.sw_g[i] + s_aer * self.aerosol_g[j]) / s
+                    } else {
+                        0.0
+                    };
+                    out.sw_ssa[i] = if t > 0.0 { s / t } else { 0.0 };
+                    out.sw_tau[i] = t;
+                }
+                // longwave: absorption in the window and the ozone band carved from it
+                let ta = self.aerosol_lw_tau * w[k];
+                out.lw_tau[k] += ta;
+                if oz_band.is_some() {
+                    out.lw_tau[o0 * l + k] += ta;
+                    out.lw_tau[(o0 + 1) * l + k] += ta;
+                }
             }
         }
     }
@@ -409,6 +638,34 @@ impl Opacity for SemiGray {
         if self.co2_band_on() {
             out[3] = cw + cweak + ccore;
         }
+        if self.lw_co2_strat.is_some() || self.lw_ozone_band.is_some() {
+            let fr = self.extra_fractions(t);
+            let n = self.n_co2_strat();
+            if n > 0 {
+                // out of the two rest pseudo-bands in proportion (at most all of them)
+                let rest = out[1] + out[2];
+                let total: f64 = fr[..n].iter().sum();
+                let scale = if total > rest { rest / total } else { 1.0 };
+                let keep = if rest > 0.0 {
+                    (rest - total * scale) / rest
+                } else {
+                    0.0
+                };
+                out[1] *= keep;
+                out[2] *= keep;
+                let s0 = self.co2_strat_first();
+                for j in 0..n {
+                    out[s0 + j] = fr[j] * scale;
+                }
+            }
+            if let Some([f, _, _]) = self.lw_ozone_band {
+                let o3 = fr[n].min(out[0]);
+                out[0] -= o3;
+                let o0 = self.co2_strat_first() + n;
+                out[o0] = f * o3;
+                out[o0 + 1] = (1.0 - f) * o3;
+            }
+        }
     }
 }
 
@@ -436,6 +693,13 @@ pub const KEYS: &[&str] = &[
     "lw_n_co2",
     "lw_co2_curvature",
     "lw_co2_band",
+    "lw_co2_strat",
+    "lw_ozone_band",
+    "aerosol_tau",
+    "aerosol_ssa",
+    "aerosol_g",
+    "aerosol_lw_tau",
+    "aerosol_exp",
     "lw_p_ref",
     "albedo",
     "t_surface_default",

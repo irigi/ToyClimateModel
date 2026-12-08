@@ -86,6 +86,9 @@ pub struct Tile {
     pub albedo_bands: [f64; 2],
     /// Evaporation efficiency β ∈ [0, 1].
     pub beta: f64,
+    /// Factor on the saturation specific humidity of the surface (1; the ocean's salinity
+    /// factor on open water, `[surface.ocean] salinity`).
+    pub qsat_factor: f64,
     /// Momentum roughness \[m\] for land tiles (0 = the default).
     pub z0: f64,
     /// Latent heat of the tile's evaporation above L_v \[J/kg\]: L_f × the share that
@@ -119,6 +122,7 @@ impl Tile {
             albedo,
             albedo_bands: [albedo; 2],
             beta: 1.0,
+            qsat_factor: 1.0,
             z0: 0.0,
             fusion: 0.0,
             ts_new: ts,
@@ -159,6 +163,9 @@ pub struct SurfaceParams {
     pub albedo: AlbedoParams,
     /// Horizontal heat transport of the slab ocean (P6a; None = off, the default).
     pub transport: Option<ocean_transport::Params>,
+    /// Salinity factor on q_sat over open water (1 = off, the default; IFS Cy41r2 Part IV
+    /// §8.10.3 eq. 8.161: 0.98, after Sverdrup et al. 1942).
+    pub ocean_qsat_factor: f64,
 }
 
 impl Default for SurfaceParams {
@@ -181,6 +188,7 @@ impl Default for SurfaceParams {
             soil: SoilColumn::layered(2.0e6, 1.0, None),
             albedo: AlbedoParams::default(),
             transport: None,
+            ocean_qsat_factor: 1.0,
         }
     }
 }
@@ -390,6 +398,7 @@ impl Surface {
                 ab.broadband(ab.ocean),
             );
             t.albedo_bands = ab.ocean;
+            t.qsat_factor = pr.ocean_qsat_factor;
             // the q-flux heats the mixed layer under ice and open water alike
             t.g0 = -self.ocean_heat_in(p);
             out.push(t);

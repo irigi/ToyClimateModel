@@ -354,3 +354,37 @@ fn conservation_with_ifs_mixed_saturation() {
     }
     assert!(rain > 0.0, "the moist land column rains: {rain}");
 }
+
+/// `[scm.surface] salinity` (question 26, ruling 4; IFS Cy41r2 Part IV eq. 8.161): the open
+/// ocean evaporates from 0.98 q_sat. The column conserves energy and water with every scheme
+/// and the chain, evaporates less than with the factor 1, and the factor 1 is the default.
+#[test]
+fn salinity_factor_conserves_and_evaporates_less() {
+    let salt = OCEAN.replace("[scm.surface]\n", "[scm.surface]\nsalinity = 0.98\n");
+    assert_ne!(salt, OCEAN);
+    let mut evap = [0.0; 2];
+    for (n, text) in [OCEAN.to_string(), salt].iter().enumerate() {
+        let mut s = scm(text);
+        for step in 0..96 {
+            for i in 0..s.schemes.len() {
+                let r = s.step_with(&[i]);
+                check(
+                    &r,
+                    &format!("salinity {n} step {step} {}", s.schemes[i].name()),
+                );
+            }
+            let r = s.step();
+            check(&r, &format!("salinity {n} step {step} chain"));
+            evap[n] += r.diag[s.diag_index("evap").unwrap()] * s.settings.dt;
+        }
+    }
+    assert!(evap[1] < evap[0] && evap[1] > 0.8 * evap[0], "{evap:?}");
+    let one = OCEAN.replace("[scm.surface]\n", "[scm.surface]\nsalinity = 1.0\n");
+    let (mut a, mut b) = (scm(OCEAN), scm(&one));
+    for _ in 0..24 {
+        let (ra, rb) = (a.step(), b.step());
+        assert_eq!(ra.diag, rb.diag);
+    }
+    let bad = OCEAN.replace("[scm.surface]\n", "[scm.surface]\nsalinity = 0.5\n");
+    assert!(Scm::from_config(&Config::parse(&bad).unwrap()).is_err());
+}

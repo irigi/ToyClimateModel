@@ -836,3 +836,232 @@ fn lw_n_window_option() {
     };
     assert!(olr(&steeper, 288.0) > o);
 }
+
+/// The longwave package of question 26 (`lw_co2_strat`, `lw_ozone_band`): band counts and
+/// Planck fractions, the zero-amount limits, the isothermal limit and energy closure.
+#[test]
+fn lw_package_options() {
+    let geo = Geometry::l26();
+    let l = geo.dp.len();
+    let planet = Planet::earth();
+    let ctx = geo.ctx(&planet, None, 1800.0);
+    let (t, q) = moist_adiabat(&geo, 290.0, 0.75);
+    let st = state(&t, Some(&q));
+    let base = SemiGray {
+        ozone_tau: super::semigray::EARTH_OZONE_TAU,
+        ozone_p: super::semigray::EARTH_OZONE_P,
+        lw_n_window: Some(0.33),
+        ..SemiGray::default()
+    };
+    let pkg = SemiGray {
+        lw_co2_strat: Some([10.2, 50.0, 800.0]),
+        lw_ozone_band: Some([0.5, 5.0, 0.03]),
+        ..base.clone()
+    };
+    // off: three bands; on: three CO₂ sub-bands and two ozone sub-bands
+    assert_eq!(base.lw_bands(), 3);
+    assert_eq!(pkg.lw_bands(), 8);
+    // Planck fractions: non-negative, sum 1, the window and rest only lose flux
+    for tk in [120.0, 200.0, 250.0, 300.0, 330.0, 1200.0] {
+        let (mut a, mut b) = (vec![0.0; 3], vec![0.0; 8]);
+        base.lw_planck_fraction(tk, &mut a);
+        pkg.lw_planck_fraction(tk, &mut b);
+        assert!(b.iter().all(|x| *x >= 0.0), "{tk}: {b:?}");
+        assert!((b.iter().sum::<f64>() - 1.0).abs() < 1e-12, "{tk}: {b:?}");
+        assert!(b[0] <= a[0] && b[1] <= a[1] && b[2] <= a[2]);
+        // the ozone band is 980-1080 cm⁻¹ of the window; the CO₂ sub-bands 621-713 cm⁻¹
+        let o3 = crate::physics::radiation::planck::fraction_between(
+            1.0 / 108_000.0,
+            1.0 / 98_000.0,
+            tk,
+        );
+        assert!((b[6] + b[7] - o3).abs() < 1e-6, "{tk}");
+        assert!((a[0] - b[0] - o3).abs() < 1e-6, "{tk}");
+    }
+    let optics = |sg: &SemiGray, st: &ColumnState| {
+        let mut o = LayerOptics::new(l, sg.sw_bands(), sg.lw_bands());
+        sg.layer_optics(&ctx, st, &mut o);
+        o
+    };
+    let (a, b) = (optics(&base, &st), optics(&pkg, &st));
+    assert_eq!(a.sw_tau, b.sw_tau);
+    assert_eq!(a.lw_tau[..3 * l], b.lw_tau[..3 * l]);
+    // CO₂ sub-bands: the weak band's opacity plus a CO₂ part decreasing outward
+    for k in 0..l {
+        let (c0, c1, c2) = (
+            b.lw_tau[3 * l + k],
+            b.lw_tau[4 * l + k],
+            b.lw_tau[5 * l + k],
+        );
+        assert!(c0 > c1 && c1 > c2 && c2 > a.lw_tau[l + k], "{k}");
+    }
+    // no CO₂: the sub-bands carry exactly the weak band's opacity
+    let no_co2 = SemiGray {
+        co2_ppm: 0.0,
+        ..pkg.clone()
+    };
+    let c = optics(&no_co2, &st);
+    for j in 3..6 {
+        assert_eq!(c.lw_tau[j * l..(j + 1) * l], c.lw_tau[l..2 * l]);
+    }
+    // no ozone in the band: both sub-bands carry the window's opacity, and the fluxes equal
+    // those of the package without the band (the flux is only split)
+    let no_o3 = SemiGray {
+        lw_ozone_band: Some([0.5, 0.0, 0.0]),
+        ..pkg.clone()
+    };
+    let d = optics(&no_o3, &st);
+    assert_eq!(d.lw_tau[6 * l..7 * l], d.lw_tau[..l]);
+    assert_eq!(d.lw_tau[7 * l..8 * l], d.lw_tau[..l]);
+    let only_co2 = SemiGray {
+        lw_ozone_band: None,
+        ..pkg.clone()
+    };
+    let sfc = ocean(290.0, [0.06, 0.06]);
+    let lw = |sg: &SemiGray| {
+        let mut f = Fluxes::default();
+        TwoStream::new(Box::new(sg.clone()), 5772.0).fluxes(&ctx, &st, &sfc, None, &mut f);
+        f
+    };
+    let (f1, f2) = (lw(&no_o3), lw(&only_co2));
+    for k in 0..=l {
+        assert!((f1.lw_up[k] - f2.lw_up[k]).abs() < 1e-9, "{k}");
+        assert!((f1.lw_down[k] - f2.lw_down[k]).abs() < 1e-9, "{k}");
+    }
+    // the package cools 10-40 hPa more than the base (the stratospheric CO₂ emission)
+    let (fa, fb) = (lw(&base), lw(&pkg));
+    let heat = |f: &Fluxes, k: usize| {
+        let net = |i: usize| f.lw_down[i] - f.lw_up[i];
+        (net(k) - net(k + 1)) * planet.gravity / (planet.cp * geo.dp[k]) * 86400.0
+    };
+    for k in 0..l {
+        if ctx.p[k] > 1000.0 && ctx.p[k] < 4000.0 {
+            assert!(
+                heat(&fb, k) < heat(&fa, k) - 0.3,
+                "{}: {} {}",
+                ctx.p[k],
+                heat(&fb, k),
+                heat(&fa, k)
+            );
+        }
+    }
+    // isothermal column at the surface temperature: OLR = σT⁴
+    let iso = state(&vec![260.0; l], Some(&vec![0.01; l]));
+    let sfc_iso = ocean(260.0, [0.06, 0.06]);
+    let mut f = Fluxes::default();
+    TwoStream::new(Box::new(pkg.clone()), 5772.0).fluxes(&ctx, &iso, &sfc_iso, None, &mut f);
+    let bb = STEFAN_BOLTZMANN * 260f64.powi(4);
+    assert!((f.lw_up[0] - bb).abs() < 1e-9 * bb, "{} {bb}", f.lw_up[0]);
+    // energy: TOA net = atmospheric heating + surface net (Sun, with the package)
+    let mut st2 = state(&t, Some(&q));
+    let mut sfc2 = ocean(290.0, [0.06, 0.06]);
+    let scheme = TwoStream::new(Box::new(pkg), 5772.0);
+    let (toa, atm, sn) = budget(&scheme, &geo, &mut st2, &mut sfc2, 800.0, 0.6);
+    assert!((toa - atm - sn).abs() < 1e-6, "{toa} vs {atm} + {sn}");
+}
+
+/// The Earth-composition aerosol option (owner decision of 2026-12-09, ruling 4): neutral when
+/// off, the column optical depths distributed exactly, more reflection and less sunlight at the
+/// surface, isothermal limit, energy closure.
+#[test]
+fn aerosol_option() {
+    let geo = Geometry::l26();
+    let l = geo.dp.len();
+    let planet = Planet::earth();
+    let ctx = geo.ctx(&planet, None, 1800.0);
+    let (t, q) = moist_adiabat(&geo, 290.0, 0.75);
+    let st = state(&t, Some(&q));
+    let base = SemiGray {
+        ozone_tau: super::semigray::EARTH_OZONE_TAU,
+        ozone_p: super::semigray::EARTH_OZONE_P,
+        lw_ozone_band: Some([0.5, 5.0, 0.03]),
+        ..SemiGray::default()
+    };
+    // off: other aerosol knobs set, both optical depths 0 -> identical optics
+    let off = SemiGray {
+        aerosol_ssa: [0.9, 0.95],
+        aerosol_g: [0.7, 0.7],
+        aerosol_exp: 2.0,
+        ..base.clone()
+    };
+    let aer = SemiGray {
+        aerosol_tau: [0.1346, 0.0809],
+        aerosol_ssa: [0.9176, 0.9566],
+        aerosol_g: [0.7136, 0.6942],
+        aerosol_lw_tau: 0.02,
+        aerosol_exp: 3.19,
+        ..base.clone()
+    };
+    let optics = |sg: &SemiGray| {
+        let mut o = LayerOptics::new(l, sg.sw_bands(), sg.lw_bands());
+        sg.layer_optics(&ctx, &st, &mut o);
+        o
+    };
+    let (a, b, c) = (optics(&base), optics(&off), optics(&aer));
+    assert_eq!(a.sw_tau, b.sw_tau);
+    assert_eq!(a.sw_ssa, b.sw_ssa);
+    assert_eq!(a.sw_g, b.sw_g);
+    assert_eq!(a.lw_tau, b.lw_tau);
+    // column totals: τ per band group, the window and both ozone sub-bands; nothing else
+    let col = |o: &LayerOptics, band: usize, v: &dyn Fn(&LayerOptics, usize) -> f64| {
+        (0..l).map(|k| v(o, band * l + k)).sum::<f64>()
+    };
+    let tau = |o: &LayerOptics, i: usize| o.sw_tau[i];
+    for (band, want) in [(0, 0.1346), (1, 0.0809), (2, 0.0809)] {
+        let d = col(&c, band, &tau) - col(&a, band, &tau);
+        assert!((d - want).abs() < 1e-12, "{band}: {d}");
+        // the aerosol's scattering optical depth: τ ω added
+        let sca = |o: &LayerOptics, i: usize| o.sw_tau[i] * o.sw_ssa[i];
+        let ds = col(&c, band, &sca) - col(&a, band, &sca);
+        let w = if band == 0 {
+            0.1346 * 0.9176
+        } else {
+            0.0809 * 0.9566
+        };
+        assert!((ds - w).abs() < 1e-12, "{band}: {ds}");
+    }
+    for k in 0..l {
+        for i in [k, l + k, 2 * l + k] {
+            assert!((0.0..=1.0).contains(&c.sw_ssa[i]) && (0.0..=1.0).contains(&c.sw_g[i]));
+        }
+    }
+    let ltau = |o: &LayerOptics, i: usize| o.lw_tau[i];
+    let nb = aer.lw_bands();
+    for band in 0..nb {
+        let d = col(&c, band, &ltau) - col(&a, band, &ltau);
+        let want = if band == 0 || band >= nb - 2 {
+            0.02
+        } else {
+            0.0
+        };
+        assert!((d - want).abs() < 1e-12, "lw {band}: {d}");
+    }
+    // the profile: the share below each half level is 1 − σ^(m+1) (about 79 % below 3 km,
+    // σ 0.70; MACv2 Table 3 gives 82 %)
+    for h in 1..l {
+        let low: f64 = (h..l).map(|k| c.sw_tau[k] - a.sw_tau[k]).sum();
+        let want = 0.1346 * (1.0 - ctx.sigma_half[h].powf(4.19));
+        assert!((low - want).abs() < 1e-12, "{h}: {low} {want}");
+    }
+    // with the Sun: less shortwave reaches the surface, the TOA net shortwave falls over a
+    // dark ocean, and the energy closes
+    let run = |sg: &SemiGray| {
+        let mut s = state(&t, Some(&q));
+        let mut sfc = ocean(290.0, [0.06, 0.06]);
+        let scheme = TwoStream::new(Box::new(sg.clone()), 5772.0);
+        let r = budget(&scheme, &geo, &mut s, &mut sfc, 1000.0, 0.6);
+        (r, sfc.sw_down)
+    };
+    let ((toa0, _, _), sw0) = run(&base);
+    let ((toa1, atm1, sn1), sw1) = run(&aer);
+    assert!((toa1 - atm1 - sn1).abs() < 1e-6, "{toa1} vs {atm1} + {sn1}");
+    assert!(sw1 < sw0 - 5.0, "{sw1} {sw0}");
+    assert!(toa1 < toa0, "{toa1} {toa0}");
+    // isothermal column at the surface temperature: OLR = σT⁴
+    let iso = state(&vec![260.0; l], Some(&vec![0.01; l]));
+    let sfc_iso = ocean(260.0, [0.06, 0.06]);
+    let mut f = Fluxes::default();
+    TwoStream::new(Box::new(aer), 5772.0).fluxes(&ctx, &iso, &sfc_iso, None, &mut f);
+    let bb = STEFAN_BOLTZMANN * 260f64.powi(4);
+    assert!((f.lw_up[0] - bb).abs() < 1e-9 * bb, "{} {bb}", f.lw_up[0]);
+}
