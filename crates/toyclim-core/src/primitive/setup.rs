@@ -192,13 +192,17 @@ fn build_surface(
         let lat: Vec<f64> = (0..tr.ngrid())
             .map(|p| tr.grid.lat[p / tr.grid.nlon])
             .collect();
-        let o = crate::surface::prescribed::PrescribedOcean::new(
+        let mut o = crate::surface::prescribed::PrescribedOcean::new(
             &sst,
             sic.as_deref(),
             &lat,
             sc.prescribed_ice_thickness,
             year,
         )?;
+        if sc.prescribed_ice_snow.is_nan() || sc.prescribed_ice_snow < 0.0 {
+            return Err("surface.ocean.snow_on_ice must be a depth >= 0 [m]".into());
+        }
+        o.snow_cap = sc.prescribed_ice_snow * sfc.params.rho_snow;
         sfc.set_prescribed(o);
     } else if sc.prescribed_sic.is_some() {
         return Err("surface.prescribed_sic needs prescribed_sst".into());

@@ -229,6 +229,9 @@ pub struct Surface {
     pub prescribed: Option<prescribed::PrescribedOcean>,
     /// Sea-ice concentration set by [`Self::prescribe`] (empty without a prescribed ocean).
     pub sic_prescribed: Vec<f64>,
+    /// Snow on prescribed ice released into the ocean by a shrinking concentration since
+    /// the last [`Self::apply_physics`] \[kg m⁻² of ocean\] (only with the snow option).
+    pub ice_snow_released: Vec<f64>,
     /// Ocean transport (empty or None unless `params.transport` is set): the surface stress of
     /// the last physics step \[N m⁻²\], the Ekman and diffusive heating per ocean area
     /// \[W m⁻²\] and the finite-volume geometry.
@@ -275,6 +278,7 @@ impl Surface {
             },
             prescribed: None,
             sic_prescribed: Vec::new(),
+            ice_snow_released: Vec::new(),
             t_ml: ts,
         }
     }
@@ -292,6 +296,7 @@ impl Surface {
     /// Use a prescribed ocean: sets the SST, concentration and ice for time 0.
     pub fn set_prescribed(&mut self, o: prescribed::PrescribedOcean) {
         self.sic_prescribed = vec![0.0; self.len()];
+        self.ice_snow_released = vec![0.0; self.len()];
         self.prescribed = Some(o);
         self.prescribe(0.0);
     }
@@ -305,11 +310,22 @@ impl Surface {
         };
         let w = o.weights(t);
         let tf = self.params.t_freeze_sea;
+        let snow_on = o.snow_cap > 0.0;
         for p in 0..self.t_ml.len() {
             let (sst, a) = o.at(p, w);
             self.t_ml[p] = sst;
             if a > 0.0 && self.ice_h[p] <= 0.0 {
                 self.ice_ts[p] = tf;
+            }
+            if snow_on {
+                // snow keeps its depth on the remaining ice; the snow of the vanished ice
+                // goes to the ocean (released in the next apply_physics)
+                let a0 = self.sic_prescribed[p];
+                if a < a0 {
+                    let keep = self.ice_snow[p] * a / a0;
+                    self.ice_snow_released[p] += self.ice_snow[p] - keep;
+                    self.ice_snow[p] = keep;
+                }
             }
             self.sic_prescribed[p] = a;
             self.ice_h[p] = a * o.floe[p];

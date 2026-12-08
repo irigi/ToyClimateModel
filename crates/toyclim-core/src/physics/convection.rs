@@ -169,8 +169,12 @@ impl SimplifiedBettsMiller {
         // moist adiabat: dT/dln p = (R T/c_p)(1 + L q_s/(R T)) / (1 + ε L² q_s/(c_p R T²))
         let f = |tt: f64, pp: f64| {
             let qs = self.cond.qsat(planet, tt, pp);
-            rd * tt / cp * (1.0 + lv * qs / (rd * tt))
-                / (1.0 + eps * lv * lv * qs / (cp * rd * tt * tt))
+            let slope = if self.cond.ifs_mixed {
+                lv / cp * self.cond.dqsat_dt(qs, tt)
+            } else {
+                eps * lv * lv * qs / (cp * rd * tt * tt)
+            };
+            rd * tt / cp * (1.0 + lv * qs / (rd * tt)) / (1.0 + slope)
         };
         let rk4 = |t: f64, p0: f64, h: f64| {
             let k1 = f(t, p0);

@@ -48,6 +48,15 @@ pub trait Model: Send {
     fn health(&self) -> Option<serde_json::Value> {
         None
     }
+    /// Switch on the moisture budget by process from model time `start` (diagnostic only;
+    /// `primitive::qbudget`).
+    fn enable_moisture_budget(&mut self, _start: f64) -> Result<(), String> {
+        Err("moisture_budget needs the primitive-equation model".into())
+    }
+    /// The accumulated moisture budget, if on.
+    fn moisture_budget(&self) -> Option<serde_json::Value> {
+        None
+    }
     /// Spectral state for a restart (both leapfrog levels), plus scalar counters.
     fn restart_state(&self) -> (Vec<RestartArray>, Vec<(String, f64)>);
     /// Switch the per-phase wall-clock timers on or off (no effect on results).

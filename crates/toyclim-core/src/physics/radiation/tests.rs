@@ -686,3 +686,66 @@ fn lw_ozone_term() {
     let (toa, atm, sn) = budget(&scheme, &geo, &mut st, &mut sfc, 800.0, 0.6);
     assert!((toa - atm - sn).abs() < 1e-6, "{toa} vs {atm} + {sn}");
 }
+
+/// The numbers of tests 4–7 for the `[radiation]` knobs of a TOML file named by the
+/// environment variable `TOYCLIM_RAD_KNOBS` (step 3a of the owner decision of 2026-12-08:
+/// a refit evaluated against the P3 criteria). Run with
+/// `TOYCLIM_RAD_KNOBS=<file> cargo test --release -- --ignored --nocapture radiation_report_knobs`.
+#[test]
+#[ignore]
+fn radiation_report_knobs() {
+    let Ok(path) = std::env::var("TOYCLIM_RAD_KNOBS") else {
+        println!("TOYCLIM_RAD_KNOBS not set");
+        return;
+    };
+    let k: toml::Table = toml::from_str(&std::fs::read_to_string(&path).unwrap()).unwrap();
+    let sg = crate::physics::semigray(&k, 400.0).unwrap();
+    let o288 = olr(&sg, 288.0);
+    let slope = (olr(&sg, 300.0) - olr(&sg, 265.0)) / 35.0;
+    let d2 = o288
+        - olr(
+            &SemiGray {
+                co2_ppm: 800.0,
+                ..sg.clone()
+            },
+            288.0,
+        );
+    println!("knobs {path}");
+    println!(
+        "test 4: OLR(288) {o288:.2} (RRTMG 251.1, within 8), slope 265-300 K {slope:.3} (1.7-2.5)"
+    );
+    println!("test 5: 2xCO2 dOLR {d2:.2} (2.5-5)");
+    let earth = SemiGray {
+        ozone_tau: super::semigray::EARTH_OZONE_TAU,
+        ozone_p: super::semigray::EARTH_OZONE_P,
+        ..sg.clone()
+    };
+    let (a, r) = sw_fractions(&earth, 5772.0, 25.0);
+    println!("test 6: absorption {a:.3} (0.17-0.24), albedo {r:.3} (RRTMG 0.107 +- 0.015)");
+    for (name, s) in [("no ozone", sg.clone()), ("earth", earth)] {
+        let (a5, r5) = sw_fractions(&s, 5772.0, 25.0);
+        let (a3, r3) = sw_fractions(&s, 3000.0, 25.0);
+        println!(
+            "test 7 ({name}): 5772 K {a5:.3}/{r5:.3} -> 3000 K {a3:.3}/{r3:.3}: {}",
+            a3 > a5 && r3 < r5
+        );
+    }
+}
+
+/// `lw_n_window` (step 3b form option): unset or equal to `lw_n` leaves the OLR bitwise
+/// unchanged; a larger exponent makes the window more transparent aloft (higher OLR).
+#[test]
+fn lw_n_window_option() {
+    let sg = SemiGray::default();
+    let o = olr(&sg, 288.0);
+    let same = SemiGray {
+        lw_n_window: Some(sg.lw_n),
+        ..sg.clone()
+    };
+    assert_eq!(olr(&same, 288.0).to_bits(), o.to_bits());
+    let steeper = SemiGray {
+        lw_n_window: Some(sg.lw_n + 0.5),
+        ..sg.clone()
+    };
+    assert!(olr(&steeper, 288.0) > o);
+}

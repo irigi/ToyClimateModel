@@ -17,6 +17,7 @@ pub use tdiff::reference_temperature;
 pub mod implicit;
 pub mod levels;
 mod output;
+pub mod qbudget;
 mod restart;
 pub(crate) mod semi_lagrangian;
 pub mod setup;
@@ -136,6 +137,8 @@ pub struct Primitive {
     q_high_steps: u64,
     /// Run-health record (spectral Courant number, top wind, fixer; diagnostic only).
     pub health: health::RunHealth,
+    /// Moisture budget by process (diagnostic only; [`qbudget`]).
+    qbudget: Option<qbudget::MoistureBudget>,
 }
 
 /// Phases reported by [`Model::profile`].
@@ -188,6 +191,7 @@ impl Primitive {
                 .then(|| semi_lagrangian::SemiLagrangian::new(&tr.grid, tr.radius as f64)),
             sl_target: Vec::new(),
             q_high_steps: 0,
+            qbudget: None,
             health: health::RunHealth::new(
                 settings.dt,
                 tr.mmax(),
@@ -384,6 +388,10 @@ impl Model for Primitive {
                 self.q_high_steps = 0;
             }
         }
+        if self.qbudget.is_some() {
+            let tau = if first { 1.0 } else { 2.0 } * self.settings.dt;
+            self.qbudget_physics(tau);
+        }
         lap.add(&mut t.as_mut(), 0);
         let phys = (!self.physics.is_empty()).then_some(&self.physics.tend);
         let cx = DynCtx {
@@ -511,6 +519,7 @@ impl Model for Primitive {
                 .map(|q| self.grid_tracer_mass(q, &curr.lnps))
                 .collect();
             let f = self.settings.filter;
+            let qb_on = self.qbudget_active();
             let (p, c) = (&self.prev, &mut self.curr);
             f.apply(
                 p.vor.as_slice(),
@@ -538,6 +547,7 @@ impl Model for Primitive {
             // grid-point tracers: classic Robert–Asselin (α = 1, x^{n+1} untouched), whose
             // weights are all non-negative, so the filter cannot create negative values
             let h = 0.5 * f.nu;
+            let qb_before = (qb_on && !curr.gq.is_empty()).then(|| curr.gq[0].as_slice().to_vec());
             for it in 0..curr.gq.len() {
                 let (pq, nq) = (p.gq[it].as_slice(), c.gq[it].as_slice());
                 for ((x, a), b) in curr.gq[it].as_mut_slice().iter_mut().zip(pq).zip(nq) {
@@ -559,6 +569,15 @@ impl Model for Primitive {
                         .for_each(|x| *x *= scale);
                 }
             }
+            if let Some(before) = qb_before {
+                let ps: Vec<Real> = self
+                    .tr
+                    .synthesis(&curr.lnps)
+                    .iter()
+                    .map(|x| x.exp())
+                    .collect();
+                self.qbudget_add("time_filter", &before, curr.gq[0].as_slice(), &ps);
+            }
         }
         self.spare = Some(std::mem::replace(&mut self.prev, curr));
         lap.add(&mut t.as_mut(), 6);
@@ -567,7 +586,19 @@ impl Model for Primitive {
         }
         let ds = &self.levels.dsigma;
         let moved = tracers::fix_negative(&self.tr, &self.curr.lnps, ds, &mut self.curr.tracers);
+        let qb_before = (self.qbudget_active() && !self.curr.gq.is_empty())
+            .then(|| self.curr.gq[0].as_slice().to_vec());
         let moved_sl = self.sl_fix_mass();
+        if let Some(before) = qb_before {
+            let ps: Vec<Real> = self
+                .tr
+                .synthesis(&self.curr.lnps)
+                .iter()
+                .map(|x| x.exp())
+                .collect();
+            let after = self.curr.gq[0].as_slice().to_vec();
+            self.qbudget_add("sl_mass_fixer", &before, &after, &ps);
+        }
         self.budget.fixer += (moved + moved_sl + clipped) / self.planet.gravity;
         if let Some(&vapour) = self.sl_target.first() {
             self.health.record_fixer(
@@ -627,6 +658,12 @@ impl Model for Primitive {
     }
     fn health(&self) -> Option<serde_json::Value> {
         serde_json::to_value(&self.health).ok()
+    }
+    fn enable_moisture_budget(&mut self, start: f64) -> Result<(), String> {
+        Primitive::enable_moisture_budget(self, start)
+    }
+    fn moisture_budget(&self) -> Option<serde_json::Value> {
+        self.moisture_budget_json()
     }
     fn set_profiling(&mut self, on: bool) {
         self.timers = on.then_some([0.0; 10]);

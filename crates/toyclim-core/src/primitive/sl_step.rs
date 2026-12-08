@@ -21,6 +21,9 @@ impl Primitive {
         let phys = (!self.physics.is_empty()).then_some(&self.physics.tend);
         let mut targets = Vec::with_capacity(base.gq.len());
         let mut clipped0 = 0.0;
+        // moisture budget (diagnostic): Q* before and after the clip
+        let mut qb: Option<(Vec<Real>, Vec<Real>)> = None;
+        let qb_on = self.qbudget_active();
         let ps: Vec<Real> = self
             .tr
             .synthesis(&base.lnps)
@@ -36,9 +39,13 @@ impl Primitive {
                     .for_each(|(x, y)| *x += tau as Real * y);
             }
             let before = self.grid_tracer_mass_ps(&qs, &ps);
+            let unclipped = (qb_on && it == 0).then(|| qs.as_slice().to_vec());
             qs.as_mut_slice()
                 .par_iter_mut()
                 .for_each(|x| *x = x.max(0.0));
+            if let Some(u) = unclipped {
+                qb = Some((u, qs.as_slice().to_vec()));
+            }
             let after = self.grid_tracer_mass_ps(&qs, &ps);
             if it == 0 {
                 clipped0 = after - before;
@@ -57,6 +64,11 @@ impl Primitive {
             );
         }
         self.sl_target = targets;
+        if let Some((unclipped, clipped)) = qb {
+            self.qbudget_add("sl_clip", &unclipped, &clipped, &ps);
+            let after = next.gq[0].as_slice().to_vec();
+            self.qbudget_add("sl_advection", &clipped, &after, &ps);
+        }
         clipped0
     }
 

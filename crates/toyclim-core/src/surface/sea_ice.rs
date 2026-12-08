@@ -57,6 +57,10 @@ pub fn step(s: &mut Surface, p: usize, o: &OceanFluxes, frac: f64, dt: f64) -> O
     let (h_max, snow_cap, h0) = (pr.ice_h_max, pr.snow_cap, pr.ice_h0);
     let a = s.sic(p);
     let w = 1.0 - a;
+    let presc_snow_cap = s.prescribed.as_ref().map_or(0.0, |x| x.snow_cap);
+    if pr.fixed && presc_snow_cap > 0.0 {
+        return prescribed_with_snow(s, p, o, frac, dt, presc_snow_cap);
+    }
     if pr.fixed {
         // the ocean takes any flux; prescribed ice (super::prescribed) is part of it:
         // its skin temperature moves, snow and sublimation exchange with the reservoir
@@ -152,5 +156,192 @@ pub fn step(s: &mut Surface, p: usize, o: &OceanFluxes, frac: f64, dt: f64) -> O
     OceanResult {
         uptake: up,
         ice_cap: cap,
+    }
+}
+
+/// Prescribed ice with snow on it (the CAM 3.0 rule, [`super::prescribed::PrescribedOcean::
+/// snow_cap`]), per ocean area. Snowfall on the ice accumulates; rain on it runs into the
+/// ocean; sublimation takes snow first, then the (prescribed, unchanged) ice from the ocean
+/// reservoir; frost adds to the snow; surface melt energy melts snow first (meltwater to the
+/// ocean), the rest goes to the prescribed ocean as without snow; snow above `cap` per ice
+/// area and the snow of ice that the prescribed concentration removed go to the ocean. The
+/// snow insulates the ice and brightens it through the tile ([`super::Surface::tiles_at`]).
+/// Water is conserved: Δ(snow) + uptake Δt = (rain + snow − evaporation) Δt + released.
+fn prescribed_with_snow(
+    s: &mut Surface,
+    p: usize,
+    o: &OceanFluxes,
+    frac: f64,
+    dt: f64,
+    cap: f64,
+) -> OceanResult {
+    let pr = &s.params;
+    let a = s.sic(p);
+    let w = 1.0 - a;
+    let lf = pr.lf;
+    let e = w * o.open.map_or(0.0, |x| x.1);
+    let mut up = o.rain + w * o.snow - e + s.ice_snow_released[p] / dt;
+    s.ice_snow_released[p] = 0.0;
+    let mut sn = s.ice_snow[p];
+    if a > 0.0 {
+        let fx = o.ice.expect("ice fluxes for an ice-covered cell");
+        sn += a * o.snow * dt;
+        let subl = a * fx.evap * dt;
+        if subl >= 0.0 {
+            let take = subl.min(sn);
+            sn -= take;
+            up -= (subl - take) / dt;
+        } else {
+            sn -= subl; // frost
+        }
+        if lf > 0.0 {
+            let ms = sn.min(a * fx.melt * dt / lf);
+            sn -= ms;
+            up += ms / dt;
+        }
+        let sn_max = a * cap;
+        if sn > sn_max {
+            up += (sn - sn_max) / dt;
+            sn = sn_max;
+        }
+        s.ice_ts[p] = (s.ice_ts[p] + frac * fx.dts).min(pr.t_melt);
+    } else {
+        up += sn / dt;
+        sn = 0.0;
+    }
+    s.ice_snow[p] = sn;
+    OceanResult {
+        uptake: up,
+        ice_cap: 0.0,
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::surface::prescribed::PrescribedOcean;
+    use crate::surface::{SurfaceParams, TileKind};
+
+    /// One ocean point with prescribed ice: concentration 0.9 in month 0 down to 0 in
+    /// month 6 and back (a 360 s year), SST 271.35 K; `cap` = snow cap per ice area.
+    fn surface(cap: f64) -> Surface {
+        let params = SurfaceParams {
+            fixed: true,
+            ..Default::default()
+        };
+        let mut s = Surface::aquaplanet(params, vec![271.35]);
+        let sic: Vec<f64> = (0..12)
+            .map(|m| 0.9 * (1.0 - (m.min(12 - m) as f64) / 6.0))
+            .collect();
+        let mut o =
+            PrescribedOcean::new(&[271.35; 12], Some(&sic), &[1.2], [2.0, 1.0], 360.0).unwrap();
+        o.snow_cap = cap;
+        s.set_prescribed(o);
+        s
+    }
+
+    fn fluxes(k: usize, a: f64) -> OceanFluxes {
+        // snowfall, rain, open-water evaporation, sublimation (frost every 7th step) and
+        // melt (every 5th step of steps 600-699) that vary from step to step
+        let x = k as f64;
+        OceanFluxes {
+            open: (a < 1.0).then_some((10.0, 2e-5 * (1.0 + (0.3 * x).sin()))),
+            ice: (a > 0.0).then_some(IceFluxes {
+                dts: 0.1 * (0.7 * x).cos(),
+                ground: 5.0,
+                evap: if k.is_multiple_of(7) { -1e-5 } else { 1.5e-5 },
+                melt: if k.is_multiple_of(5) && (600..700).contains(&k) {
+                    80.0
+                } else {
+                    0.0
+                },
+            }),
+            rain: 3e-5 * (1.0 + (0.2 * x).cos()),
+            snow: 6e-5 * (1.0 + (0.5 * x).sin()),
+            qflux: 0.0,
+        }
+    }
+
+    /// Water: Δ(snow on ice) + Σ uptake Δt = Σ (rain + snow − evaporation) Δt over a year in
+    /// which the prescribed ice grows, shrinks to nothing and returns.
+    #[test]
+    fn snow_on_prescribed_ice_conserves_water() {
+        for cap in [165.0, 1e-3] {
+            let mut s = surface(cap);
+            let dt = 0.5;
+            let (mut inflow, mut uptake) = (0.0, 0.0);
+            let w0 = s.ice_snow[0] + s.ice_snow_released[0];
+            let mut max_depth = 0.0f64;
+            for k in 0..1440 {
+                s.prescribe(k as f64 * dt);
+                let a = s.sic(0);
+                let o = fluxes(k, a);
+                let e = (1.0 - a) * o.open.map_or(0.0, |x| x.1) + a * o.ice.map_or(0.0, |x| x.evap);
+                inflow += (o.rain + o.snow - e) * dt;
+                let r = step(&mut s, 0, &o, 1.0, dt);
+                uptake += r.uptake * dt;
+                assert_eq!(r.ice_cap, 0.0);
+                assert!(s.ice_snow[0] >= 0.0 && s.ice_snow_released[0] == 0.0);
+                if a > 0.0 {
+                    max_depth = max_depth.max(s.ice_snow[0] / a);
+                    assert!(s.ice_snow[0] / a <= cap * (1.0 + 1e-12), "cap {cap}");
+                } else {
+                    assert_eq!(s.ice_snow[0], 0.0);
+                }
+            }
+            let dw = s.ice_snow[0] - w0;
+            let err = dw + uptake - inflow;
+            assert!(
+                err.abs() < 1e-12 * inflow.abs().max(1.0),
+                "cap {cap}: {err:e}"
+            );
+            assert!(
+                max_depth > 0.5 * cap.min(0.01),
+                "snow accumulated: {max_depth}"
+            );
+        }
+    }
+
+    /// Off (cap 0): no snow on the ice, every flux goes to the ocean as before.
+    #[test]
+    fn snow_on_prescribed_ice_off_is_unchanged() {
+        let mut s = surface(0.0);
+        for k in 0..100 {
+            s.prescribe(k as f64 * 0.5);
+            let a = s.sic(0);
+            let o = fluxes(k, a);
+            let r = step(&mut s, 0, &o, 1.0, 0.5);
+            let e = (1.0 - a) * o.open.map_or(0.0, |x| x.1) + a * o.ice.map_or(0.0, |x| x.evap);
+            let want = o.rain + o.snow - e;
+            assert!(
+                (r.uptake - want).abs() <= 1e-15 * want.abs(),
+                "{} {want}",
+                r.uptake
+            );
+            assert_eq!(s.ice_snow[0], 0.0);
+        }
+    }
+
+    /// Snow insulates the ice (smaller conductance) and brightens it.
+    #[test]
+    fn snow_on_prescribed_ice_insulates_and_brightens() {
+        let mut s = surface(165.0);
+        s.prescribe(15.0);
+        let ice = |s: &Surface| {
+            let mut t = Vec::new();
+            s.tiles_at(0, 1.0, &mut t);
+            *t.iter().find(|x| x.kind == TileKind::SeaIce).unwrap()
+        };
+        s.ice_ts[0] = 260.0;
+        let bare = ice(&s);
+        s.ice_snow[0] = 0.9 * 100.0;
+        let snowy = ice(&s);
+        assert!(snowy.g1 < 0.6 * bare.g1, "{} {}", snowy.g1, bare.g1);
+        assert!(
+            snowy.albedo > bare.albedo + 0.05,
+            "{} {}",
+            snowy.albedo,
+            bare.albedo
+        );
     }
 }

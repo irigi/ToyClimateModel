@@ -310,3 +310,47 @@ fn sea_ice_grows_in_the_cold_and_melts_in_the_warm() {
         check(&m.step(), "after the ice");
     }
 }
+
+/// Step 2d option (owner decision of 2026-12-08): with the IFS mixed-phase saturation every
+/// scheme and the chain still conserve energy and water, in a warm moist land column, the
+/// ocean column and the cold snow and sea-ice columns; the moist land column still rains.
+#[test]
+fn conservation_with_ifs_mixed_saturation() {
+    let mixed = |t: &str| t.replace("[moisture]\n", "[moisture]\nsaturation = \"ifs_mixed\"\n");
+    let land = {
+        let text = DRY_LAND.replace("beta = 0.0", "beta = 0.5").replace(
+            "[convection]\nscheme = \"dry\"",
+            "[convection]\nscheme = \"sbm\"\n\n[moisture]\ncondensable = \"water\"",
+        );
+        let mut s = scm(&mixed(&text));
+        assert!(s.cond.as_ref().unwrap().ifs_mixed);
+        for k in 0..s.state.nlev {
+            let c = s.cond.clone().unwrap();
+            s.state.q[k] = 0.95 * c.qsat(&s.planet, s.state.t[k], s.p[k]);
+        }
+        s
+    };
+    let mut rain = 0.0;
+    for (name, mut s) in [
+        ("moist_land", land),
+        ("ocean", scm(&mixed(OCEAN))),
+        ("snow_melt", scm(&mixed(SNOW))),
+        ("sea_ice", scm(&mixed(ICE))),
+    ] {
+        assert!(s.cond.as_ref().unwrap().ifs_mixed, "{name}");
+        for step in 0..96 {
+            for i in 0..s.schemes.len() {
+                let r = s.step_with(&[i]);
+                check(&r, &format!("{name} step {step} {}", s.schemes[i].name()));
+            }
+            let r = s.step();
+            check(&r, &format!("{name} step {step} chain"));
+            if name == "moist_land" {
+                for d in ["precip_conv", "precip_ls"] {
+                    rain += r.diag[s.diag_index(d).unwrap()] * s.settings.dt;
+                }
+            }
+        }
+    }
+    assert!(rain > 0.0, "the moist land column rains: {rain}");
+}

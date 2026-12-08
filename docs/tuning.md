@@ -69,6 +69,10 @@ until then are reproducible; do not tune).
 | 2026-12-05 | `testworld_t21` (regress and viewer case): `[dynamics.sponge]` on and `[diffusion] temperature = "pressure"` (owner decision of 2026-12-05, ruling 5) | case settings σ / off → the gate A settings | Not a default change: the case gets the settings every Earth and world case has had since 2026-12-03. Its outputs change on purpose; `scripts/regress` compares it with commit f2aab04 when the reference is older (`scripts/regress_ref_patches/testworld_t21.base`). |
 | 2026-12-07 | Removed options (owner decision of 2026-12-06, ruling 7; `docs/cleanup-2026-12-05.md`): `[clouds] convective = "anvil"` with `core_share`, `deep_sigma`, `shallow_sigma`, `anvil_water`, `conv_water_path`; `low_cloud = "slingo"` with `inv_slope`, `inv_offset`; `low_rh` and `low_rh_crit`; `low_gate`; `lts_level`; `low_thickness_deep` | the keys are unknown now; the code paths of the defaults ("column", "sundqvist", gate on, "700hpa", "exempt") stay | **Not tuning**: no default changes, bitwise neutral (scripts/regress). The rows of these knobs left the table below; the log rows above that name them are history. Archived cases that set them no longer parse; the last commit with the options is 2e56431. |
 | 2026-12-07 | `[radiation] lw_ozone_tau` (new key; owner decision of 2026-12-07, ruling 3 on question 22) | (new) default **0**: no longwave ozone, every case unchanged (no case sets it) | **Not adopted, proposal only.** Window-band absorption optical depth placed like the shortwave ozone (`ozone_p`, `ozone_width`). Fitted to RRTMG with minus RRTMG without ozone on the 24 576 T42 gate A columns (`tools/calibrate_lw_ozone.py`): **0.0438** with the P3 base knobs (global ΔOLR −6.79 against RRTMG −6.88, column rms 0.76 W m⁻²). The base-term refit (`tools/calibrate_radiation.py --lw-only --mean-1bar-scale`) cannot meet the 1-bar mean within ±1 W m⁻² without worsening the 0.3 / 0.5 bar residuals (stop condition; frontier in `docs/progress.md`, entry 2026-12-07/08), so no longwave knob changed. |
+| 2026-12-08 | `[moisture] saturation` (new key; owner decision of 2026-12-08, step 2b/2d) | (new) default **"liquid"** (TJ16 eq. 1, unchanged); option "ifs_mixed" | **Not adopted, option only.** IFS Cy41r2 Part IV eqs. 7.4–7.6, 7.90 (Tetens over water a₃ 17.502, a₄ 32.19; over ice 22.587, −0.7; mixed α = ((T − 250.16)/23)²), used by every scheme through `Condensable::qsat` / `dqsat_dt`. Bitwise neutral when off. Record run `out/humid/t21/mixed` (docs/progress.md, entry 2026-12-08). |
+| 2026-12-08 | `[surface.ocean] snow_on_ice` (new key; owner decision of 2026-12-08, step 4) | (new) default **0** (off) | **Not adopted, option only.** Prognostic snow on prescribed sea ice, maximum depth in m (CAM 3.0, Collins et al. 2004 TN-464 §6.1, cap 0.5 m in uncoupled runs, ρ_s 330 kg m⁻³). Column conservation tests `surface::sea_ice::tests::snow_on_prescribed_ice_*`; bitwise neutral when off. T21 record run with 0.5 m `out/humid/t21/snow`. |
+| 2026-12-08 | `[radiation] lw_n_window` (new key; owner decision of 2026-12-08, step 3b) | (new) default **absent** (the window band uses `lw_n`, unchanged) | **Not adopted, offline fit only.** A separate pressure exponent of the window band, fitted with `tools/calibrate_radiation.py --window-n`: 0.338 (P3 weights), 0.331 (s 0.25). No case sets it. |
+| 2026-12-08 | Record runs, T21 AMIP 1 + 2 years against t21_gate_a (owner decision of 2026-12-08, steps 1, 2d, 4; `cases/bench/humid/`, runs `out/humid/t21/`; **no default changed**) | — | Earth targets only. `lw_ozone_tau` 0.0438, `[moisture] saturation = "ifs_mixed"`, `bl_trigger_rh` 0.80 (logged range 0.80–0.90), `rh_ref` 0.8 (logged range 0.5–0.8), `snow_on_ice` 0.5. Numbers in docs/progress.md, entry 2026-12-08. Nothing adopted. |
 
 ## Dynamical core (Part I; frozen regression base)
 
@@ -138,11 +142,13 @@ tests only).
 | Sea-water freezing point | `[surface.sea_ice] freezing_point` | 271.35 K | — | fixed | SPEC.md §9.4.5; CAM6 −1.8 °C |
 | Ice, snow conductivity | (code) | 2.034, 0.31 W m⁻¹ K⁻¹ | — | fixed | CAM6 §8.2 table |
 | Ice, snow density | (code) | 917, 330 kg m⁻³ | — | fixed | CAM6 §8.2 table |
+| Snow on prescribed sea ice, maximum depth | `[surface.ocean] snow_on_ice` | 0 m (off) | 0 or 0.5 m | option (not adopted) | CAM 3.0, Collins et al. (2004) TN-464 §6.1 (2026-12-08) |
 | Latent heat of fusion, T_freeze | (condensable) | 3.34e5 J kg⁻¹, 273.15 K | — | fixed | CAM6 §8.2 table |
 | Sea-ice concentration scale h₀ | `[surface.sea_ice] h0` | 0.5 m | 0.2–1 | knob | SPEC.md §9.4.5 |
 | Prescribed sea-ice floe thickness, NH / SH (AMIP ocean) | `[surface.ocean] ice_thickness` | 2 m / 1 m | 0.5–3 m | knob (P5) | CICE prescribed-ice mode (CICE documentation for CESM 1.0, Hunke & Lipscomb); the CAM6 Scientific Guide §8 gives 2 m / 0.5 m |
 | Sea-ice thickness cap | `max_thickness` | 50 m | — | fixed | SPEC.md §9.4.5 |
 | Ice fraction ramp of condensate | (condensable `ice_ramp`) | 20 K below T_freeze | 10–40 | knob | SPEC.md §9.4.4 |
+| Saturation curve of every scheme | `[moisture] saturation` | "liquid" (TJ16 eq. 1, fixed L) | "liquid", "ifs_mixed" | option (not adopted) | IFS Cy41r2 Part IV eqs. 7.4–7.6, 7.90 (2026-12-08) |
 
 ## Orbit defaults (become derived quantities in config schema v2, P0)
 
@@ -225,6 +231,7 @@ climate target.
 | LW window a_w, b_w, c_w, d_w | `lw_window` | 0, 346, 2047, 0.0659 | — | fitted | RRTMG fit; Geen et al. (2016) form |
 | Window edges | (code) | 8–14 µm | — | fixed | Geen et al. (2016) |
 | LW line pressure exponent n, p_ref | `lw_n`, `lw_p_ref` | 0.453, 1e5 Pa | 0–2 | fitted | RRTMG fit (SPEC.md §9.4.1 knob n) |
+| LW window-band pressure exponent | `lw_n_window` | absent (= `lw_n`) | 0–2 | offline fit only (0.338 P3 weights, 0.331 s 0.25; not set in any case) | `tools/calibrate_radiation.py --window-n` (2026-12-08) |
 | CO₂ pressure exponent, curvature κ | `lw_n_co2`, `lw_co2_curvature` | 0, 0.224 | — | fitted | RRTMG fit |
 | Diffusivity factor | (code) | 1.66 | — | fixed | SPEC.md §9.4.1 |
 | Two-stream method | (code) | δ-scaled PIFM | — | fixed | Joseph et al. (1976); Zdunkowski et al. (1980); RRTMG_SW default |

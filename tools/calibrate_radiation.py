@@ -157,6 +157,9 @@ def main():
     a.add_argument("--lw-only", action="store_true",
                    help="fit only the longwave; the shortwave knobs and the Earth ozone are taken from --start "
                         "(default docs/radiation/calibration.json) and only their residuals are reported")
+    a.add_argument("--window-n", action="store_true",
+                   help="form option (owner decision of 2026-12-08, step 3b): fit a separate pressure exponent "
+                        "lw_n_window of the window band's line term")
     a.add_argument("--start-lw", action="store_true",
                    help="start the longwave fit from the knobs of --start (default: Geen et al. 2016 values)")
     args = a.parse_args()
@@ -197,6 +200,8 @@ def main():
              "lw_rest_strong": x[10:14], "lw_strong_share": x[14], "lw_co2_curvature": x[15]}
         if args.co2_band:
             k["lw_co2_band"] = x[16:20]
+        if args.window_n:
+            k["lw_n_window"] = x[-1]
         return k
 
     # model-state columns (P4 question 11): RRTMG OLR at two CO2 amounts
@@ -303,6 +308,12 @@ def main():
             p3 = json.loads(pathlib.Path(args.start or OUT / "calibration.json").read_text())["knobs"]
             x0 = np.array(list(p3["lw_rest"]) + list(p3["lw_window"]) + [p3["lw_n"], p3["lw_n_co2"]]
                           + list(p3["lw_rest_strong"]) + [p3["lw_strong_share"], p3["lw_co2_curvature"]])
+    if args.window_n:
+        if args.co2_band:
+            sys.exit("--window-n is a form option of the fit without --co2-band")
+        # the window band's own pressure exponent, started at the shared lw_n
+        x0, lo, hi = np.append(x0, x0[8]), np.append(lo, 0.0), np.append(hi, 2.0)
+        free = np.append(free, True)
     x0 = np.clip(x0, lo, hi)
 
     def _expand(y):

@@ -77,6 +77,10 @@ pub fn semigray(p: &toml::Table, co2_ppm: f64) -> Result<radiation::semigray::Se
         window: d.window,
         lw_n: num(p, "lw_n", d.lw_n)?,
         lw_p_ref: num(p, "lw_p_ref", d.lw_p_ref)?,
+        lw_n_window: p
+            .contains_key("lw_n_window")
+            .then(|| num(p, "lw_n_window", d.lw_n))
+            .transpose()?,
         lw_n_co2: num(p, "lw_n_co2", d.lw_n_co2)?,
         lw_co2_curvature: num(p, "lw_co2_curvature", d.lw_co2_curvature)?,
         lw_co2_band: array(p, "lw_co2_band", d.lw_co2_band)?,

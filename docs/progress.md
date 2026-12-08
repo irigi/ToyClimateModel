@@ -28,6 +28,17 @@ reference without ozone it is 4.6 too low. The model's humidity explains +2.7 W 
   0.3 / 0.5 bar residuals. No knob changed.
 - The combined proposal and question 24 wait for the owner.
 
+**Owner decision of 2026-12-08 on question 24** (entry 2026-12-08): **stopped at the combined
+run.**
+- The ozone term (T21, +3.78 W m⁻²) warms 50–30 hPa the wrong way.
+- The humidity diagnosis is done:
+  - RH is 17–23 points too high below 700 hPa against ERA5;
+  - the budget closes;
+  - the IFS mixed-phase saturation removes 57 % of the PW excess and lowers the net TOA by
+    6.15.
+- Snow on ice, the window exponent and the aerosol design are done; nothing is adopted.
+- Question 25 waits for the owner.
+
 **The plan is `SPEC.md`.** Part I (M0–M6) is accepted; Part II (§9) is milestones **P0–P11**.
 PRs #5–#8 (P1–P4) are merged; #9 (P5) is ready to merge (the owner merges, with a merge commit). P0–P9 are
 authorised; P10 and P11 need a go-ahead. The "M7–M11 first steps" are a **prototype** (SPEC.md
@@ -56,7 +67,7 @@ Format per SPEC.md §10 item 10. Newest entry at the bottom.
 | P3 Radiation (multi-band two-stream, semi-gray) | 2026-11-18 (PR #7): acceptance 1, 2, 3, 5 met (1 and 2 as restated by the owner against RRTMG, question 9); 4: numerically stable, closure and G met, but drifts to a snowball, retest in P4 with clouds (question 10). Earth T21: subtropical jets form, 14 of 19 P5 rows would pass |
 | P4 Clouds, Earth-like energy balance | **closed 2026-12-04** (owner ruling of 2026-12-03): 1, 2, 3 (cover 0.674, shape in every year) and 5 met at the P5 gate of de09870; 4: slab 400 ppm 299.63 K (outside 283–293 K, open with the owner), 2×CO₂ +3.65 K, both equilibrated. Summary below; archive [P4.md](progress/P4.md) |
 | P5 Earth gate (prescribed ocean) | **accepted 2026-12-05** (summary below; archive [P5.md](progress/P5.md)) (owner; met under the SPEC rule; branch `p5-earth-gate`, PR #9): gate A (frozen defaults, S_c 8.8, sponge, pressure-surface T diffusion) T42 1 + 5 years meets P4 criteria 1, 2, 3 (shape in every year) and 5; **P5 rows 18 / 19** (NH snow fails, ruled a limitation); G 1.54; cost 27.8 min per year idle; spectral Courant max 0.838 (years 2–3), never above 1.0. Control gate B (T diffused along σ) also 18 / 19, G 2.00. Run-health record and radiation-interval option (off) added, bitwise neutral. P2 land reruns pass (slab50 not equilibrated after 15 years, question 17); regress PASS (the `testworld_t21` snow patch signed off) |
-| P6 Ocean (Ekman, reduced-gravity layer), coupled Earth | P6a: scheme and conservation done; **OHT peak row fails** (2.0 against 3.1 PW, question 19; rerun after the energy-balance correction, ruling 5); the correction: longwave ozone term fitted, base refit stopped (question 24), surface terms sized, proposal 2026-12-08; P6b not started |
+| P6 Ocean (Ekman, reduced-gravity layer), coupled Earth | P6a: scheme and conservation done; **OHT peak row fails** (2.0 against 3.1 PW, question 19; rerun after the energy-balance correction, ruling 5); the correction: longwave ozone term fitted, base refit stopped (question 24), surface terms sized; 2026-12-08: humidity diagnosis done, ozone run stopped the combined run (question 25); P6b not started |
 | P7 Exoplanet gates | not started |
 | PV Vegetation–climate feedback (new 2026-12-07, between P7 and P8) | not started |
 | P8 Local statistics, downscaling, biomes, exports | not started |
@@ -86,6 +97,8 @@ Format per SPEC.md §10 item 10. Newest entry at the bottom.
   `micromamba create -p ./.rrtmg -c conda-forge python=3.12 climlab climlab-rrtmg numpy scipy
   matplotlib-base cycler pillow kiwisolver fonttools pyparsing python-dateutil contourpy`.
   Used only by `tools/calibrate_radiation.py`; the model does not depend on it.
+- Python tool: `numcodecs` (owner approval 2026-12-08, ruling 4), in `.venv/`, used only by
+  `tools/era5_wb2.py fetch` to decode the WeatherBench 2 ERA5 zarr chunks.
 
 ---
 
@@ -1431,6 +1444,519 @@ negative change moves toward CERES.
   (ams.confex.com/ams/pdfpapers/112718.pdf), not the 2011 Optics Express paper.
 - **The MACv2 gridded climatology files:** not fetched (size only).
 
+## 2026-12-08 — Owner decision on question 24: ozone record run, humidity diagnosis, window exponent, snow on ice, aerosol design; stopped by the ozone run (branch `p6a-humidity`)
+
+**Decision** (2026-12-08, follows 2a65381 / PR #16), in short:
+- option (iv) first: the longwave ozone term measured in a run;
+- the humidity diagnosis is the main item;
+- the longwave base is worked offline only;
+- snow on prescribed ice as an option, and the aerosol term as a design;
+- every run is a T21 record run against t21_gate_a; no default changes and no gate;
+- the round ends with one combined proposal for a T42 gate;
+- ERA5 is the second data set.
+
+**Outcome:**
+- **Stopped at the combined run.** The ozone run moves the stratospheric temperature bias the
+  wrong way at 50–30 hPa, a stop condition. Against R1 and ERA5, the 20°S–20°N bias at 50 hPa
+  goes from −0.7 / −0.9 K to +5.4 / +5.2 K, and the global bias from +2.4 to +6.8 / +6.9 K.
+  The tropopause (150–100 hPa) and 70 hPa improve by 1.7–7 K. Steps 6 (combined run) and 7
+  (T42 proposal) were therefore not made: both include the ozone term.
+- The steps that do not depend on the ozone term were finished:
+  - step 2 (humidity diagnosis);
+  - step 3 (window exponent, offline);
+  - step 4 (snow on ice);
+  - step 5 (aerosol design).
+- Steps 2b and 2c find no defect:
+  - every scheme uses the curve it cites (TJ16 eq. 1, liquid);
+  - the budget closes to 0.007 mm/day.
+- **Run health:** no Courant abort in any run.
+  - The health monitor (the abort's metric) peaks at 0.51–0.55, with no step above 0.8.
+  - The 5-day `max Courant` log line peaks at 0.83–1.12 in single windows in every run,
+    including the unchanged control (1.03). The two diagnostics differ; this was not
+    investigated further.
+
+### Step 1: ozone record run (`cases/bench/humid/t21_o3.toml`, `out/humid/t21/o3`)
+
+T21 AMIP, 1 + 2 years, gate A with `lw_ozone_tau` 0.0438. The control is
+`out/humid/t21/budget`: t21_gate_a with the moisture budget switched on, which is bitwise
+identical in all fields. Both are compared over years 2–3 with `tools/record_compare.py`
+(`out/humid/cmp/o3/`).
+
+| quantity | control | ozone | Δ |
+|---|---|---|---|
+| net TOA, cum. integral, years 2–3 [W m⁻²] | +6.26 | +10.04 | **+3.78** (year 2 +3.87, year 3 +3.69) |
+| energy_diag dN against CERES | +5.38 | +9.15 | +3.77 |
+| — clear-sky SW reflection term | +3.41 | +3.50 | +0.08 |
+| — SW CRE term | −10.03 | −10.59 | −0.56 |
+| — clear-sky OLR term | +7.24 | +13.41 | +6.17 |
+| — LW CRE term | +4.84 | +2.94 | −1.91 |
+| OLR / clear-sky OLR | 228.24 / 258.88 | 223.98 / 252.72 | −4.26 / −6.17 |
+| precipitable water [kg m⁻²] (ERA5 24.27) | 27.33 | 28.17 | **+0.84** |
+| precipitation [mm/day] | 2.98 | 2.85 | −0.13 |
+| P5 rows at T21 (information) | 16 / 19 | 16 / 19 | land T2m RMSE fails (4.90), G passes (1.93) |
+
+- **Measured against offline:** the clear-sky OLR falls by 6.17 W m⁻², at the offline
+  −6.79 (RRTMG −6.88). The net TOA rises only +3.78, against the offline +5 to +6.8. The
+  difference is the LW cloud term (−1.91: high clouds now cover more of a smaller clear-sky
+  emission) and the SW cloud term (−0.56).
+- **PW** rises by 0.84 kg m⁻², mostly in the tropics (+1.51). The warmer tropopause lets more
+  water through: q at 100 hPa against ERA5 goes from +82 % to +164 %. This works against the
+  humidity item.
+- **Temperature bias against R1 1991–2020, by band [K]** (control → ozone):
+
+  | band | 200 hPa | 150 hPa | 100 hPa | 70 hPa | 50 hPa | 30 hPa | 20 hPa | 10 hPa |
+  |---|---|---|---|---|---|---|---|---|
+  | global | −6.1 → −4.8 | −7.8 → −6.0 | −5.9 → −2.8 | −3.4 → +1.7 | **+2.4 → +6.8** | **+11.3 → +12.5** | +13.5 → +12.6 | +1.9 → +1.5 |
+  | 20°S–20°N | −2.3 → −0.9 | −2.6 → −0.9 | −3.7 → −0.5 | −5.5 → +1.5 | **−0.7 → +5.4** | **+7.6 → +9.5** | +9.4 → +8.7 | −1.6 → −2.8 |
+  | 40–65°N | −9.7 → −8.4 | −14.3 → −12.4 | −9.9 → −6.9 | −3.3 → +0.4 | **+4.0 → +7.2** | **+13.5 → +14.2** | +15.9 → +15.1 | +4.0 → +4.2 |
+  | 65–90N | −15.8 → −14.4 | −18.6 → −17.0 | −10.7 → −9.1 | +0.3 → +1.5 | +11.2 → +11.6 | +23.2 → +22.3 | +25.4 → +24.4 | +10.7 → +12.2 |
+
+  ERA5 (1990–2019, mixed-phase RH, `tools/humidity_bias.py`) agrees:
+  - 50 hPa: global +2.4 → +6.9, 20°S–20°N −0.9 → +5.2, 40–65°N +4.4 → +7.6;
+  - 100 hPa: global −5.0 → −1.9, 20°S–20°N −1.9 → +1.3.
+- **Reading.** The term places its absorption like the shortwave ozone (`ozone_p` 6430 Pa,
+  `ozone_width` 1). Window-band absorption there warms the 70–30 hPa layer by 4–7 K in the
+  tropics and subtropics. That is right at 100–70 hPa, where the model was too cold, and
+  wrong at 50–30 hPa, which was already warm. In the real stratosphere the 9.6 µm band mainly
+  cools by emission above the ozone maximum; a single gray absorber in the window band
+  absorbs upwelling tropospheric radiation at every level where it sits. The vertical
+  placement and the missing emission-side cooling are open questions for the owner
+  (question 25 below); the term is not adopted.
+
+### Step 2: humidity diagnosis
+
+#### 2a. RH against ERA5, R1 and R2 (`tools/era5_wb2.py`, `tools/humidity_bias.py`)
+
+- **ERA5 route.** WeatherBench 2 ERA5 hourly climatology 1990–2019, 64 × 32, 13 levels
+  (`numcodecs` installed per ruling 4). 344 MB raw; derived monthly
+  `reference/derived/era5_wb2_monthly.npz`. Global TCWV 24.27 kg m⁻².
+- **ERA5 RH is "with respect to saturation over mixed phase"** (ERA5 documentation, Guideline 10,
+  read verbatim). The model RH is therefore computed three ways from the same snapshots:
+  - with the model's own curve (TJ16, liquid);
+  - with IFS Tetens over water;
+  - with the IFS mixed-phase rule.
+  R1 and R2 RH are compared as stored (their convention was not verified, see below).
+- Annual global RH [%]. The model columns are own rule / water / mixed; the reference columns
+  are ERA5 / R1 / R2. The q bias is against ERA5.
+
+  | level | T42 gate A model | ERA5 / R1 / R2 | q / ERA5 − 1 (T42) | T21 model | q / ERA5 − 1 (T21) |
+  |---|---|---|---|---|---|
+  | 850 hPa | 80 / 79 / 81 | 63 / 62 / 68 | +20 % | 82 / 82 / 83 | +26 % |
+  | 500 hPa | 51 / 52 / 61 | 37 / 41 / 38 | +36 % | 55 / 56 / 67 | +35 % |
+  | 300 hPa | — | 33 / 39 / 32 | — | 59 / 66 / 99 | +74 % |
+  | 200 hPa | 63 / 80 / 136 | 24 / – / 37 | +112 % | 64 / 81 / 139 | +115 % |
+
+  T21 is the control `out/humid/t21/budget`, years 2–3.
+- **By band (T21, own rule / mixed vs ERA5):**
+  - 20°S–20°N: 850 hPa 83 vs 65, 500 hPa 42 / 43 vs 35, 150 hPa 66 / 163 vs 35;
+  - 65–90°N: 850 hPa 87 / 94 vs 64, 500 hPa 81 / 118 vs 49, 200 hPa 76 / 189 vs 7, with
+    q +70 % / +77 % / +277 % and T at 200 hPa −16.2 K.
+- **Seasons** (DJF / JJA rows in `out/humid/rh/*/humidity_bias.txt`): the polar excess is
+  present in both seasons and is not systematically largest in winter. At 65–90°N, q at
+  850 hPa is +68 % in DJF and +61 % in JJA; at 500 hPa it is +24 % and +107 %.
+- **PW excess by band (T21, model − ERA5, kg m⁻²):**
+
+  | 90–65S | 65–40S | 40–20S | 20S–20N | 20–40N | 40–65N | 65–90N |
+  |---|---|---|---|---|---|---|
+  | +1.03 | +2.76 | +2.67 | +2.65 | +3.58 | **+4.74** | +3.28 |
+
+  In absolute terms the largest excess is in the northern mid-latitudes. The tropics are only
+  +7 % (41.5 vs 38.9).
+- **The RH excess is real, not a definition effect.** Under the model's own curve, which gives
+  the lowest model RH, the lower troposphere is 17–23 points too moist everywhere. RH under the
+  mixed rule (ERA5's) is higher still.
+- **Figures** `docs/figures/humid/rh_t42_gate_a.png` and `rh_t21_gate_a.png` (opened). Six
+  panels each:
+  - **Model RH (mixed rule):** two subtropical dry tongues (20–30 % at 500 hPa near ±25°),
+    saturated or supersaturated (> 100 %, white) poleward of ±50° at all heights above
+    700 hPa, and above about 250 hPa everywhere.
+  - **ERA5:** dry tongues reaching 15–25 % from 600 to 200 hPa, a moist tropical column
+    (50–60 % up to 150 hPa), and 10–20 % in the polar upper troposphere.
+  - **Model − ERA5:** within ±10 points only in the subtropical mid-troposphere cores; 20–40
+    points too moist in the lowest 150 hPa; more than +40 poleward of 50° and above 300 hPa.
+  - **Own rule − mixed rule:** 0 to −10 points below the 0 °C level, then down to below −40
+    above 400 hPa and poleward of 50°. This is the size of the curve difference.
+  - **Model − R1 and − R2:** the same pattern. R1 has no RH above 300 hPa.
+  - T21 looks like T42 but with a single, broader tropical maximum and weaker dry tongues.
+
+#### 2b. Saturation formula per scheme
+
+- Every scheme calls one function, `Condensable::qsat`:
+  - large-scale condensation: `physics/condensation.rs`, the LS step;
+  - the SBM parcel and reference profile: `physics/convection.rs`;
+  - clouds: `physics/clouds/mod.rs` and `clouds/low.rs`;
+  - the boundary-layer surface q_sat at T_s: `physics/boundary_layer.rs`;
+  - the moisture probes and the atlas.
+- That function is Thatcher & Jablonowski (2016) eq. 1: over liquid at every temperature,
+  fixed L = 2.5 × 10⁶ J kg⁻¹, e₀ 610.78 Pa at 273.16 K. SPEC.md §9.4.4 says "One saturation
+  curve (over liquid) is used at all temperatures; document this." **The code matches its
+  source; this is not a defect** by the stop rule's definition. It is a documented
+  simplification.
+- The ice fraction of condensate (`ice_ramp`) only splits the latent heat. It does not change
+  q_sat.
+- **Ratio of the model's curve to the IFS curves** (Cy41r2 Part IV eqs. 7.4–7.6, 7.90):
+
+  | T [K] | model / IFS water | model / IFS mixed (= ice below 250.16 K) |
+  |---|---|---|
+  | 300 | 0.974 | 0.974 |
+  | 263 | 1.000 | 1.070 |
+  | 243 | 1.042 | 1.395 |
+  | 213 | 1.248 | 2.131 |
+  | 193 | 1.627 | 3.034 |
+
+- **Offline sizing** (`tools/saturation_rule.py`, every snapshot column, fixed state). PW change
+  in kg m⁻². The lower bound cuts q to the new q_sat; the upper bound keeps the RH relative to
+  each scheme's curve.
+
+  | rule | T21 global | T42 global | 65–90° bands |
+  |---|---|---|---|
+  | water | −0.10 / −0.03 | — | — |
+  | mixed (IFS) | −0.31 / −0.46 | −0.27 / −0.43 | −0.34 to −0.79 |
+  | ice below 273 K | −0.35 / −0.56 | −0.30 / −0.53 | — |
+
+  The PW excess over ERA5 is +3.05 (T21) and +2.85 (T42). **No rule reaches a quarter of the
+  excess offline (0.76).** The curve explains most of the upper-tropospheric RH excess but
+  little of the PW, which sits below 700 hPa.
+
+#### 2c. Moisture budget by process (`[climatology] moisture_budget`, `tools/moisture_budget.py`)
+
+- **New diagnostic, output only:**
+  - per-scheme Δq in the physics driver;
+  - semi-Lagrangian clip, advection, mass fixer and time filter in the dynamics
+    (`primitive/qbudget.rs`).
+  - The grid-point humidity has no hyperdiffusion, so that term is absent by construction.
+- **Bitwise neutral:**
+  - off: 549 / 549 files identical with main;
+  - on: all fields identical; only the configuration echo in restart.json and meta.json
+    differs.
+- **Closure over years 2–3 of the control:**
+  - physics total +0.0009 mm/day against E − P of the maps +0.0032;
+  - all terms +0.0068 mm/day against the storage change −0.0002 mm/day.
+  - **No conservation defect.**
+- **Column tendency [mm/day]:**
+
+  | process | global | 90–60S | 60–30S | 30–10S | 10S–10N | 10–30N | 30–60N | 60–90N |
+  |---|---|---|---|---|---|---|---|---|
+  | boundary layer (= evaporation) | +2.99 | +0.43 | +2.55 | +4.07 | +4.18 | +4.21 | +2.22 | +0.81 |
+  | convection (SBM + dry adj.) | −0.68 | −0.11 | −0.40 | −0.48 | −1.34 | −0.87 | −0.61 | −0.36 |
+  | large-scale condensation | −2.31 | −0.85 | −2.57 | −1.77 | −3.12 | −2.92 | −2.03 | −1.18 |
+  | advection (SL) | +0.04 | +0.54 | +0.47 | −1.77 | +0.35 | −0.37 | +0.45 | +0.75 |
+  | negative fill (clip + fixer) | −0.04 | −0.01 | −0.03 | −0.04 | −0.06 | −0.05 | −0.03 | −0.01 |
+  | rain evaporation / time filter / other | 0.00 | | | | | | | |
+
+- **Figure** `docs/figures/humid/moisture_budget_t21.png` (opened). Eight panels of
+  ∂q/∂t (g/kg/day) against latitude and σ:
+  - **Boundary layer:** a source of 1–2+ below σ 0.75 between 40°S and 40°N, strongest at
+    σ ≈ 0.87 in the subtropics.
+  - **Advection:** removes −0.5 to −1 at σ 0.8–0.95 in the subtropics (the trades carry it
+    equatorward and up). It moistens +0.1 to +0.5 above σ 0.7, with two plumes at ±25–40°
+    and a tropical one up to σ 0.3.
+  - **Large-scale condensation:** the main sink everywhere, −0.2 to −1 through the
+    troposphere, strongest at σ 0.8 in the tropics and storm tracks.
+  - **Convection:** a weak sink, −0.2 to −0.5, confined below σ 0.7 and near the equator.
+  - The other four panels are blank at this scale.
+- **Tropical excess (20°S–20°N, +20 % q at 850 hPa, RH 83 vs 65):**
+  - Convection removes only 1.34 of 4.6 mm/day at 10°S–10°N. Globally the convective
+    precipitation is 0.67 of 2.98 mm/day (22 %); large-scale condensation does the rest.
+  - SBM relaxes towards rh_ref 0.7 only in columns where deep convection fires. With the P5
+    trigger (`bl_trigger_rh` 0.85, `deep_requires_pt`), that is rare. The lower troposphere
+    therefore fills to grid-scale saturation (LS sink at σ 0.79: −0.81 g/kg/day) before it
+    rains.
+  - The excess is a **removal-pathway** effect: too little convective drying. The curve is not
+    the cause, since at 285–300 K the curves agree within 3 %.
+- **High-latitude excess (60–90°, +70 to +100 % at 850–500 hPa, RH 81–87 vs 49–64):**
+  - The local source is small (boundary layer +0.13 to +0.30 g/kg/day near the surface).
+    Advection brings +0.10 to +0.17 at σ 0.5–0.8, i.e. poleward transport.
+  - The only sink is large-scale condensation at 100 % RH on the liquid curve. Convection is
+    near zero above σ 0.9.
+  - The air is therefore held at liquid saturation, which at 243–263 K is 7–40 % above the
+    mixed / ice curve. Together with a model that is 3–16 K too cold aloft, this leaves q too
+    high against a reference whose RH is 49–64 % w.r.t. mixed.
+  - This excess is a **saturation-curve plus transport** effect. Its PW weight is small:
+    65–90°N has PW 9.85 vs ERA5 6.57, but the two polar caps cover 9 % of the globe. It is
+    large in percent but contributes ≈ 0.2 of the +3.05 global excess. Most of the global
+    excess comes from 20–65° (+2.7 to +4.7 kg m⁻²), where large-scale condensation is again
+    the main sink.
+
+#### 2d. Single-factor record runs (T21 AMIP 1 + 2 years, years 2–3 against the control)
+
+**Stated before running** (in the case headers, `cases/bench/humid/`):
+
+| run | change | source / range | expected |
+|---|---|---|---|
+| `mixed` | `[moisture] saturation = "ifs_mixed"` (every scheme) | IFS Cy41r2 Part IV eqs. 7.4–7.6, 7.90 (the rule of ERA5's RH) | PW down, offline −0.3 to −0.5 kg m⁻² (2b); upper-tropospheric q down most |
+| `trigger080` | `bl_trigger_rh` 0.85 → 0.80 | logged range 0.80–0.90 (SPEEDY v41 B.2 eq. 8; ICOADS) | more deep convection in the tropics (2c: convection removes too little), drier lower troposphere, PW down |
+| `rhref08` | `rh_ref` 0.7 → 0.8 | logged range 0.5–0.8 (Frierson 2007 §4b) | PW down by about 0.4 (the mirror of the rh_ref 0.6 record, +0.43) |
+
+**Results.** Global means. The "PW excess removed" row is the fraction of the T21 excess over
+ERA5 TCWV (+3.05 kg m⁻²).
+
+| quantity | control | mixed | trigger080 | rhref08 |
+|---|---|---|---|---|
+| PW [kg m⁻²] (ERA5 24.27) | 27.33 | **25.60 (−1.74)** | 27.13 (−0.20) | 26.70 (−0.64) |
+| PW excess removed | — | **57 %** | 7 % | 21 % |
+| PW Δ by band, 90S→90N (7 bands) | — | −1.2, −1.5, −1.5, −2.1, −1.4, −1.6, −1.9 | −0.1, 0.0, −0.3, −0.2, −0.3, −0.4, −0.2 | −0.3, −0.3, +0.1, −1.6, −0.1, 0.0, +0.1 |
+| precipitation [mm/day] (GPCP 2.69) | 2.98 | 3.18 | 2.94 | 3.14 |
+| convective / large-scale P (budget) | 0.68 / 2.31 | 0.64 / 2.54 | 1.14 / 1.81 | 0.47 / 2.67 |
+| clear-sky OLR [W m⁻²] | 258.88 | 264.35 (+5.46) | 259.00 (+0.12) | 260.01 (+1.12) |
+| net TOA, cum. [W m⁻²] | +6.26 | **+0.11 (−6.15)** | +7.64 (+1.38) | +4.76 (−1.50) |
+| Δ split: clear SW / SW CRE / clear OLR / LW CRE | — | −0.31 / +1.39 / −5.46 / −1.79 | −0.08 / +1.40 / +0.12 / −0.07 | −0.08 / +1.69 / −1.12 / −2.00 |
+| dN against CERES (energy_diag) | +5.38 | −0.76 | +6.76 | +3.91 |
+| q / ERA5 − 1, global, 850 / 500 / 300 / 200 / 100 hPa [%] | +26 / +35 / +74 / +115 / +82 | +22 / +11 / +6 / −1 / −28 | +23 / +39 / +84 / +131 / +98 | +26 / +19 / +46 / +89 / +60 |
+| RH (IFS mixed) global, 850 / 500 / 200 hPa (ERA5 63 / 37 / 24) | 83 / 67 / 139 | 82 / 54 / 60 | 81 / 67 / 140 | 83 / 65 / 130 |
+| T − R1 global, 300 / 200 / 100 / 50 hPa [K] | −2.1 / −6.1 / −5.9 / +2.4 | −3.0 / −5.5 / −3.2 / +6.8 | −1.7 / −5.9 / −6.1 / +2.0 | −2.6 / −6.2 / −5.8 / +2.7 |
+| P5 rows at T21 (information) | 16 / 19 | 16 / 19 | **18 / 19** | 15 / 19 |
+| P5 rows that change | — | + G (1.76), + land T2m (3.47); − subtropical minima (2.56 / 2.22) | + zonal P corr (0.853), + G (1.65) | − named regions (central Australia), G 2.01 |
+| Courant maximum (log line / health monitor) | 1.03 / 0.52 | 0.93 / 0.52 | 1.04 / 0.51 | 1.12 (day 60) / 0.54 |
+
+- **The mixed-phase rule is the only change that reaches a quarter of the PW excess**, and it
+  goes far beyond the offline estimate: −1.74 against −0.3 to −0.5. Three things add to it:
+  - the direct cap aloft;
+  - the 2.6 % lower Tetens water curve at 300 K, which also lowers the surface q_sat in the
+    boundary layer (evaporation +0.19 mm/day, but a lower boundary-layer q);
+  - the response: a drier column emits more (clear-sky OLR +5.5), and the troposphere cools
+    by about 1.0 K at 700–300 hPa (against ERA5), which removes more water.
+  - **It removes the upper-tropospheric excess** (200 hPa +115 % → −1 %; tropical 100 hPa now
+    −24 %, too dry). **It leaves the lower-tropospheric excess** (850 hPa +26 % → +22 %; RH 82
+    vs 63). That part is the removal-pathway problem of 2c.
+  - **Energy:** the net TOA falls by 6.15 W m⁻², from +6.26 to +0.11 (dN against CERES +5.38
+    → −0.76). That is the largest single term measured in this round, and it overshoots on its
+    own at T21.
+  - **Stratosphere:** like the ozone run, it warms 70–30 hPa by 3.7–5.6 K (global 50 hPa
+    +2.4 → +6.8). The upper troposphere and stratosphere are drier, so they emit less.
+  - **Precipitation:** rises to 3.18 (GPCP 2.69), and the subtropical-minima row fails.
+- **The trigger at 0.80** doubles the tropical convective rain (2.60 vs 1.34 mm/day at
+  10°S–10N) as expected. But the PW barely moves (−0.20): convection only replaces large-scale
+  condensation as the sink, at nearly the same RH. The q excess aloft rises (the deeper
+  convection detrains higher). The SW CRE weakens (+1.40), so the net TOA rises. Best P5 count
+  (18 / 19).
+- **rh_ref 0.8:** PW −0.64 (expected −0.4; the sign as expected). It is concentrated in the
+  tropics (−1.55) and reduces the mid- and upper-tropospheric excess (500 hPa +35 → +19 %).
+  Convective rain falls to 0.47 mm/day. Net TOA −1.50: the clear-sky OLR rises 1.1 and the LW
+  CRE falls 2.0, partly offset by SW CRE +1.69. Loses a P5 row at T21.
+- **Best humidity change for step 6:** `saturation = "ifs_mixed"` has a published source and
+  reduces the q bias (PW −57 % of the excess; the q profile improves at every level above
+  850 hPa). It was **not combined** because step 6 was stopped by the ozone condition.
+- **Figure** `docs/figures/humid/q_bias_record_runs.png` (opened). Five panels; lines are
+  control, o3, mixed, trigger080 and rhref08.
+  - **q / ERA5 − 1, global and 20°S–20°N:** every run except mixed has a maximum of +100 to
+    +200 % at 150 hPa. o3 is the moistest above 300 hPa (+190 % at 100 hPa in the tropics).
+    Mixed (green) stays within ±25 % from 600 to 150 hPa and turns negative at 100 hPa
+    (−24 to −28 %). Below 700 hPa all five lie together at +10 to +26 %.
+  - **40–65°N and 65–90°N:** the 150–200 hPa maximum (+170 to +280 %) falls to +30 / +80 %
+    with mixed. The lower-tropospheric +40 to +70 % is barely changed by any run.
+  - **Global RH (mixed rule) against ERA5 (dashed):** all runs are 15–20 points moist at
+    850 hPa. Above 400 hPa the non-mixed runs climb to 130–140 % at 200 hPa (supersaturated
+    with respect to ice), while mixed stays at 55–60 %. ERA5 falls from 75 % at 1000 hPa to
+    18 % at 150 hPa.
+
+### Step 3: longwave base, offline
+
+#### 3a. The s 0.25 refit against the P3 criteria as written
+
+The refit is the 1-bar mean scale 0.25 point of the frontier (`out/lwo3/cal_m025`). Offline
+tests come from `radiation_report_knobs` (`TOYCLIM_RAD_KNOBS=<file>`); RCE uses
+`toyclim scm` with the P3 RCE case.
+
+| P3 criterion | as written | P3 defaults | s 0.25 refit | verdict |
+|---|---|---|---|---|
+| 1 structure (tests 1–3) | code tests | pass | pass (same code) | pass |
+| 2 OLR rms ≤ 4 at 0.3 / 0.5 / 1 bar | ≤ 4 | 2.95 / 2.57 / 4.86 | 3.44 / 3.36 / 3.01 | pass |
+| 2 LW↓ rms ≤ 8 | per pressure | 8.99 / 5.11 / 5.30 | **9.57** / 5.65 / 5.20 | **fail at 0.3 bar** (pooled 0.3–1 bar ≈ 7.1 under the question 9 reading; P3 defaults ≈ 6.7) |
+| 2 SW | ≤ 10 % | pass | 7.3 / 8.2 % | pass |
+| test 4 OLR(288) within 8 of 251.1; slope 1.7–2.5 | | 246.19, 1.716 | 249.42, **1.695** | **fail (slope)** |
+| test 5 2×CO₂ ΔOLR 2.5–5 | | pass | 4.71 | pass |
+| test 6 absorption 0.17–0.24, albedo 0.107 ± 0.015 | | pass | 0.196, 0.116 | pass |
+| test 7 spectrum shift | | pass | pass | pass |
+| 3 RCE T_s 283–293 K, 2×CO₂ | | 287.45 / 291.54 (+4.09) | 285.50 / 289.27 (+3.77) | pass |
+| 4 aquaplanet | 3-D | — | not evaluable offline | — |
+| 5 cost | | 21 % | same code | pass |
+
+**The s 0.25 refit fails two criteria as written:** the test 4 slope and the 0.3 bar LW↓ rms.
+
+#### 3b. A separate pressure exponent for the window band (`lw_n_window`)
+
+- `calibrate_radiation.py --window-n` frees one exponent for the window line term, start
+  `lw_n`, bounds 0–2. The fit uses the P3 weights, with and without the 1-bar mean scale 0.25.
+  Runs are in `out/humid/win/`.
+- Rows are 0.3 / 0.5 / 1 bar; OLR and LW↓ rms are in W m⁻². Slope, ΔOLR and the 1-bar mean
+  come from `calibration.md`; the P3 test 4–5 values come from `radiation_report_knobs`.
+
+| fit | `lw_n` / `lw_n_window` | OLR rms | LW↓ rms | 1-bar mean OLR residual | dOLR/dT_s 270–300 (calib.) / test 4 slope | ΔOLR 2×CO₂ (calib. / test 5) |
+|---|---|---|---|---|---|---|
+| P3 defaults | 0.453 / — | 2.95 / 2.57 / 4.86 | 8.99 / 5.11 / 5.30 | ≈ −4.4 | 1.68 / 1.716 | 4.91 / — |
+| s 0.25 refit | 0.457 / — | 3.44 / 3.36 / 3.01 | 9.57 / 5.65 / 5.20 | −1.05 | 1.66 / 1.695 | 4.99 / 4.71 |
+| window, P3 weights | 0.779 / 0.338 | 2.96 / 2.60 / 4.54 | **7.52** / 5.26 / **4.08** | −3.97 | 1.71 / 1.742 | 5.06 / 4.72 |
+| window, s 0.25 | 0.771 / 0.331 | 3.25 / 3.14 / 2.77 | 8.05 / 5.75 / 4.11 | **−1.01** | 1.70 / **1.726** | 5.13 / 4.80 |
+
+- **The second exponent moves the frontier.** At the same 1-bar mean (−1.0) it improves on the
+  s 0.25 refit in every OLR rms (by 0.19 / 0.22 / 0.24) and in LW↓ at 0.3 and 1 bar (−1.5 / −1.1).
+- **Window s 0.25 against the P3 criteria:**
+  - test 4 now passes: OLR(288) 249.60, slope 1.726;
+  - test 5 passes (4.80), and tests 6 and 7 pass (SW unchanged);
+  - criterion 2 OLR passes;
+  - **LW↓ at 0.3 bar is 8.05, still above 8 per pressure** (pooled 0.3–1 bar ≈ 6.4);
+  - RCE: 285.49 K at 400 ppm and 289.54 K at 800 ppm, ΔT +4.05. Pass.
+- **It does not reach the P3 0.3 / 0.5 bar OLR rms** (2.95 / 2.57). The frontier of
+  question 24 is shifted, not removed.
+- **Exponents:** the window band falls off with pressure much more weakly (0.33) than the
+  lines (0.77). The window continuum is a self-broadened water-vapour term, closer to
+  pressure-independent per unit water mass than the line wings.
+- **Slope and 2×CO₂:** the slope rises from 1.66 to 1.70 (calib.) and from 1.695 to 1.726
+  (test 4); the 2×CO₂ ΔOLR rises from 4.99 to 5.13 (calib.) and from 4.71 to 4.80 (test 5).
+  Both change, so **the CO₂-band variant of question 11 was not fitted**.
+- **Nothing is adopted;** no case sets `lw_n_window`.
+
+### Step 4: snow on prescribed sea ice (`[surface.ocean] snow_on_ice`, `out/humid/t21/snow`)
+
+- **The CAM 3.0 rule** (Collins et al. 2004, TN-464 §6.1):
+  - snow on sea ice is prognostic;
+  - it accumulates from snowfall and melts by the surface energy balance;
+  - the depth is capped at 0.5 m in uncoupled runs, with ρ_s 330 kg m⁻³;
+  - rain has no effect.
+- **Implementation:**
+  - the snow is kept per ice area;
+  - when the prescribed concentration shrinks, the snow on the lost ice goes to the ocean;
+  - sublimation takes snow first; frost adds to it;
+  - meltwater and the excess above the cap go to the ocean;
+  - the existing CAM6 snow-cover albedo and conduction (S/(S + 6.6 kg m⁻²), k_s 0.31) act
+    on it.
+- **Column tests** (`surface::sea_ice::tests`):
+  - `snow_on_prescribed_ice_conserves_water`: 1e-12 relative, caps 165 and 0.001 kg m⁻²,
+    concentration 0.9 → 0 → 0.9;
+  - `snow_on_prescribed_ice_off_is_unchanged`;
+  - `snow_on_prescribed_ice_insulates_and_brightens`.
+  - All pass. Bitwise neutral when off: 550 / 550 files.
+- **T21 record run, 0.5 m, years 2–3 against the control:**
+
+  | quantity | control | snow | Δ |
+  |---|---|---|---|
+  | net TOA, cum. [W m⁻²] | +6.26 | +6.09 | −0.17 (year 2 +0.29, year 3 −0.63) |
+  | clear-sky SW term | | | −0.85 (clear-sky ASR −0.85) |
+  | SW CRE term / clear-sky OLR term / LW CRE term | | | +0.45 / +0.31 / −0.07 |
+  | PW [kg m⁻²] | 27.33 | 27.19 | −0.15 (90–65S −0.51) |
+  | T − R1 90–65S, 300 / 200 hPa | −4.1 / −11.2 | −4.7 / −11.6 | −0.7 / −0.4 |
+  | P5 rows at T21 (information) | 16 / 19 | 16 / 19 | land T2m RMSE 4.43 → 3.95, G 2.05 → 1.94 pass; named regions fail (central Australia) |
+
+- **Reading.** Snow brightens the ice: clear-sky ASR falls by 0.85 W m⁻². The clouds return
+  about half of it (+0.45 SW CRE), and the net TOA changes by only −0.17. The year-to-year
+  noise of a single 2-year T21 run is ± 0.4 (year 2 +0.29, year 3 −0.63). The polar southern
+  troposphere cools by 0.4–0.7 K, which is the wrong way against R1 there.
+- The P5 changes (land T2m, G, named regions) lie at grid points far from sea ice. They are
+  the internal variability of a 2-year T21 window, not an effect of the option.
+
+### Step 5: design proposal, Earth-composition aerosol (no code)
+
+- **Form.** One aerosol layer in the semi-gray two-stream, shaped like the ozone term: a
+  vertical column optical depth spread by a profile, with three parts:
+  - **Shortwave:** extinction τ_a in each SW band, scaled from 550 nm by an Ångström law,
+    with a single-scattering albedo ω_a and an asymmetry g_a. It is added to the Rayleigh /
+    dry-air optics of each layer, using the same δ-two-stream combination as the clouds
+    (optical depths add; ω and g weighted by scattering).
+  - **Longwave:** an absorption optical depth in the window band only (coarse dust and sea
+    salt).
+  - **Vertical profile:** exponential in height with scale height H_a above the surface
+    (∝ p^{H/H_a} in σ).
+- **Parameters** (Earth values from MACv2, Kinne 2019, JAMES 11, global annual means):
+
+  | key | meaning | Earth value | source |
+  |---|---|---|---|
+  | `aerosol_tau` | column AOD at 550 nm | 0.122 (fine 0.063, coarse 0.058; anthropogenic 0.032) | Kinne (2019) |
+  | `aerosol_angstrom` | Ångström exponent | ≈ 0.72 (AOD 0.144 at 0.45 µm, 0.081 at 1.0 µm) | Kinne (2019) |
+  | `aerosol_ssa` | single-scattering albedo at 550 nm | 0.941 | Kinne (2019) |
+  | `aerosol_g` | asymmetry parameter | 0.702 | Kinne (2019) |
+  | `aerosol_lw_tau` | window-band absorption τ | ≈ 0.05 (AOD 0.049 at 10 µm) | Kinne (2019) |
+  | `aerosol_h` | scale height | 1.5–2 km (to be fitted) | Kinne (2019) gives four altitude regimes; to be read |
+
+- **Expected size**, Kinne's direct effect at TOA:
+  - total aerosol −2.3 W m⁻² clear-sky, −1.1 all-sky;
+  - IR +1.2 clear-sky, +0.66 all-sky.
+  - In the model's terms: net TOA −0.4 to −1.1 W m⁻², clear-sky SW reflection +2 to +2.5.
+- **Calibration:** τ, ω and g are taken from the paper. H_a and the Ångström split are fitted
+  only against RRTMG (the P3 tool and columns) with an aerosol profile of those optics. No
+  fit against CERES.
+- **Source data:** MACv2 global means (read). The gridded monthly MACv2 climatology could later
+  give a latitude / season field; it was not fetched.
+- **A world without aerosol** (default, every non-Earth world): all parameters 0. The term is
+  then absent and the code bitwise neutral, as with `lw_ozone_tau`. A world generator could
+  set dust-like values for dry worlds, but that is not proposed here.
+- **Ordering:** aerosol belongs with the clear-sky SW items. The clear-sky SW reflection term
+  of the control is +3.41 W m⁻² against CERES (too little reflection), and an aerosol term of
+  +2 to +2.5 would close most of it.
+
+### Steps 6 and 7: not made (stop condition)
+
+- The ozone run moved the 50–30 hPa temperature bias the wrong way (step 1). Step 6 combines
+  the ozone term with the humidity and snow items, and step 7 predicts a T42 gate from it.
+  Both were therefore left undone.
+- No Earth-slab equilibrium estimate was made.
+- The measured T21 effects that a later proposal could use (years 2–3, net TOA from the
+  cumulative integral):
+
+  | item | Δ net TOA | Δ PW | 50 hPa T bias (global) | P5 rows at T21 |
+  |---|---|---|---|---|
+  | `lw_ozone_tau` 0.0438 | +3.78 | +0.84 | +2.4 → +6.8 (wrong way) | 16 / 19 |
+  | `saturation = "ifs_mixed"` | −6.15 | −1.74 | +2.4 → +6.8 (wrong way) | 16 / 19 |
+  | `snow_on_ice` 0.5 | −0.17 | −0.15 | +2.4 → +2.6 | 16 / 19 |
+  | `bl_trigger_rh` 0.80 | +1.38 | −0.20 | +2.4 → +2.0 | 18 / 19 |
+  | `rh_ref` 0.8 | −1.50 | −0.64 | +2.4 → +2.7 | 15 / 19 |
+
+  Summed, ozone + mixed + snow give −2.5 W m⁻² at T21 if the effects add. That is not measured.
+  The T21 control is at +6.26, and T42 gate A at +4.46 (2026-12-03).
+
+### New code (all off by default, bitwise neutral)
+
+- **Moisture budget diagnostic** (`[climatology] moisture_budget`):
+  - physics driver per-scheme Δq;
+  - `primitive/qbudget.rs`;
+  - headless writes `climatology/moisture_budget.json`.
+- **`[moisture] saturation = "ifs_mixed"`:**
+  - `Condensable::qsat` / `dqsat_dt`, and the LS condensation and SBM parcel slopes;
+  - unit test `ifs_mixed_saturation` (values against eqs. 7.4–7.6 and 7.90, continuity at
+    250.16 / 273.16 K, slope against a finite difference);
+  - single-column test `conservation_with_ifs_mixed_saturation`: every scheme and the chain
+    conserve energy (1e-6) and water (1e-9) in four columns (moist land, ocean, snow melt,
+    sea ice), and the land column rains.
+- **`[surface.ocean] snow_on_ice`:** three column tests.
+- **`[radiation] lw_n_window`:** test `lw_n_window_option`.
+- **`radiation_report_knobs`** (ignored test): P3 tests 4–7 for a knob file.
+- **Neutrality:** a 12-day t21_gate_a variant with the final build against main 3a012fc gives
+  551 files, all identical except meta.json's `git_hash` ("-dirty"). The budget option on
+  changes only the configuration echo. `cargo test --release`: 169 + 8 + 2 pass.
+  `cargo fmt --check` and `cargo clippy --all-targets -D warnings` are clean.
+- **Tools:**
+  - `era5_wb2.py` (fetch / derive ERA5);
+  - `humidity_bias.py`, `saturation_rule.py`, `moisture_budget.py`, `record_compare.py`,
+    `humid_profiles.py`;
+  - `calibrate_radiation.py --window-n`.
+- **Python dependency:** `numcodecs` 0.17.1 in `.venv/` (owner ruling 4 of 2026-12-08), used
+  only by `tools/era5_wb2.py fetch` to decode the zarr chunks.
+- **Cases** `cases/bench/humid/`: `t21_budget`, `t21_o3`, `t21_mixed`, `t21_trigger080`,
+  `t21_rhref08`, `t21_snow`.
+- **Outputs** under `out/humid/`:
+  - runs in `t21/`;
+  - `rh/`, `cmp/`, `win/`, `p3/`, `neutral/`;
+  - binaries in `bin/` (`toyclim_round` ran the 2d and snow runs).
+
+### Figures (`docs/figures/humid/`, all opened)
+
+- `rh_t42_gate_a.png`, `rh_t21_gate_a.png` (step 2a);
+- `moisture_budget_t21.png` (step 2c);
+- `q_bias_record_runs.png` (step 2d).
+
+### Not fetched or not read
+
+- **NCEP R1 and R2 relative-humidity convention** (over water or ice at cold temperatures):
+  not verified. R1 and R2 RH are compared as stored.
+- **Kinne (2019)** altitude regimes: the paper's four regimes were noted but its vertical
+  profiles were not transcribed. The MACv2 gridded files were not fetched.
+- **Mauritsen et al. (2012):** still unread (Wiley 403).
+- **IFS Cy41r2 Part IV:** the direct ECMWF PDF link was too large for the fetch tool. The same
+  document came through the second link and was read with pdftotext
+  (`reference/raw/papers/ifs_cy41r2/`).
+- **Buck (1981) and Alduchov & Eskridge (1996):** not read; their constants are taken as quoted
+  in IFS Part IV eq. 7.5.
+
 ## Open questions for the owner
 
 Latest ruling each; history in [open-questions.md](progress/open-questions.md), closed ones in
@@ -1597,6 +2123,32 @@ Latest ruling each; history in [open-questions.md](progress/open-questions.md), 
       and aerosol items with it.
     - **Also needed:** allow `numcodecs` (or another route) if ERA5 should replace R2 as the
       second data set.
+    - **Owner ruling (2026-12-08):** (iv) first with the ozone term measured in a run; (i) not
+      adopted this round; (iii) a as an option and d as a design. Outcome in entry 2026-12-08;
+      follow-up is question 25.
+
+
+25. **Stratospheric response of the longwave ozone term, and the next humidity step**
+    (2026-12-08; entry 2026-12-08).
+    - **Evidence:**
+      - The ozone term (0.0438, placed like the SW ozone at 6430 Pa) raises the T21 net TOA by
+        +3.78 (offline +5 to +6.8). It warms 100–70 hPa (right way) and 50–30 hPa (wrong way:
+        global +2.4 → +6.8 K, tropics −0.7 → +5.4 against R1). It also moistens the column
+        (PW +0.84).
+      - The IFS mixed-phase saturation (`saturation = "ifs_mixed"`, published) removes 57 % of
+        the PW excess and the upper-tropospheric q excess. It lowers the net TOA by 6.15 and
+        also warms 50 hPa by 4.4 K. The lower-tropospheric excess (+20–26 % at 850 hPa) stays;
+        the budget points to too little convective drying.
+    - **Options:**
+      - (a) Keep the ozone term off and take `ifs_mixed` with snow on ice to a T42 record run
+        (no ozone). Then decide the longwave with that state.
+      - (b) Refit the ozone term's vertical placement (`ozone_p` / `ozone_width` of the LW part
+        separately, RRTMG heating-rate profiles as the target) before any run with it.
+      - (c) Run step 6 as written despite the stop, for information.
+    - **Recommendation:** (a) then (b). The humidity change has a source and moves the state
+      towards ERA5 everywhere above 850 hPa. The ozone term needs a heating-rate check before
+      it is combined. Both items warm 50 hPa, so the T42 record run has to report the
+      stratosphere first.
 
 Closed: 1 License — MIT. 3 f32 HS asymmetry — accepted as recorded (2026-11-18). 5 Courant
 trigger — replaced (2026-11-18). 6 APE westerlies — known limitation (2026-11-23). 7 P2 bistability — both branches hold at 1361 W m⁻² from a proper cold start (2026-11-24); sweep (record) once the knobs are frozen. 8 P2 G, sea ice

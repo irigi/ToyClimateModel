@@ -176,6 +176,10 @@ pub struct SemiGray {
     /// Pressure exponent n of the line terms and its reference pressure \[Pa\].
     pub lw_n: f64,
     pub lw_p_ref: f64,
+    /// Pressure exponent of the window band's line term (a_w + b_w q); None = `lw_n` (the
+    /// default). A form option of step 3b of the owner decision of 2026-12-08 (offline fit
+    /// only; nothing adopted).
+    pub lw_n_window: Option<f64>,
     /// Pressure exponent of the CO₂ terms and the curvature κ of their amount dependence.
     pub lw_n_co2: f64,
     pub lw_co2_curvature: f64,
@@ -209,6 +213,7 @@ impl Default for SemiGray {
             window: [8e-6, 14e-6],
             lw_n: 0.453076,
             lw_p_ref: P0,
+            lw_n_window: None,
             lw_n_co2: 0.0,
             lw_co2_curvature: 0.223756,
             lw_co2_band: [0.0, 1.0, 50.0, 1.0],
@@ -319,7 +324,8 @@ impl Opacity for SemiGray {
             let pc = pr.powf(self.lw_n_co2) * lc;
             let rest = (pd * (a + b * (c * qk).ln_1p()) + d * pc).max(0.0);
             let strong = (pd * (a2 + b2 * (c2 * qk).ln_1p()) + d2 * pc).max(0.0);
-            let win = (pd * (aw + bw * qk) + dw * pc + cw * qk * qk * pr).max(0.0);
+            let pdw = self.lw_n_window.map_or(pd, |n| pr.powf(n));
+            let win = (pdw * (aw + bw * qk) + dw * pc + cw * qk * qk * pr).max(0.0);
             out.lw_tau[k] = win * x / DIFFUSIVITY + win_o3;
             out.lw_tau[l + k] = rest * x / DIFFUSIVITY;
             out.lw_tau[2 * l + k] = strong * x / DIFFUSIVITY;
@@ -388,6 +394,7 @@ pub const KEYS: &[&str] = &[
     "lw_rest_strong",
     "lw_strong_share",
     "lw_n",
+    "lw_n_window",
     "lw_n_co2",
     "lw_co2_curvature",
     "lw_co2_band",
