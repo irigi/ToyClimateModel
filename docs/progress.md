@@ -39,6 +39,16 @@ run.**
 - Snow on ice, the window exponent and the aerosol design are done; nothing is adopted.
 - Question 25 waits for the owner.
 
+**Owner decision of 2026-12-09 on question 27** (entry "Owner decision on question 27"): **stopped at
+step 2.**
+- Map of form B at 5 stratospheric heating weights, each with the 1-bar mean OLR within ±1.9 W m⁻² of
+  RRTMG, plus the fallback (b799 base + ozone band). None passes every P3 criterion:
+  - test 5 (2×CO₂ ΔOLR ≤ 5) fails at W_s ≥ 0.5;
+  - the RCE 2×CO₂ warming (≤ 4.5 K) fails at W_s 0 and 0.5 and in the fallback.
+- The stratospheric warm bias is now a recorded limitation (ruling 4).
+- Kinne (2019) Table 3 clear-sky aerosol value recorded.
+- Question 28 waits for the owner.
+
 **Owner decision of 2026-12-09 on question 26** (entry 2026-12-09): **stopped at the SCM RCE.**
 - The longwave package was fitted to RRTMG only. The stratospheric CO₂ term is not used by the
   fit (κ₀ at its lower bound); the base's own CO₂ term does the cooling.
@@ -76,7 +86,7 @@ Format per SPEC.md §10 item 10. Newest entry at the bottom.
 | P3 Radiation (multi-band two-stream, semi-gray) | 2026-11-18 (PR #7): acceptance 1, 2, 3, 5 met (1 and 2 as restated by the owner against RRTMG, question 9); 4: numerically stable, closure and G met, but drifts to a snowball, retest in P4 with clouds (question 10). Earth T21: subtropical jets form, 14 of 19 P5 rows would pass |
 | P4 Clouds, Earth-like energy balance | **closed 2026-12-04** (owner ruling of 2026-12-03): 1, 2, 3 (cover 0.674, shape in every year) and 5 met at the P5 gate of de09870; 4: slab 400 ppm 299.63 K (outside 283–293 K, open with the owner), 2×CO₂ +3.65 K, both equilibrated. Summary below; archive [P4.md](progress/P4.md) |
 | P5 Earth gate (prescribed ocean) | **accepted 2026-12-05** (summary below; archive [P5.md](progress/P5.md)) (owner; met under the SPEC rule; branch `p5-earth-gate`, PR #9): gate A (frozen defaults, S_c 8.8, sponge, pressure-surface T diffusion) T42 1 + 5 years meets P4 criteria 1, 2, 3 (shape in every year) and 5; **P5 rows 18 / 19** (NH snow fails, ruled a limitation); G 1.54; cost 27.8 min per year idle; spectral Courant max 0.838 (years 2–3), never above 1.0. Control gate B (T diffused along σ) also 18 / 19, G 2.00. Run-health record and radiation-interval option (off) added, bitwise neutral. P2 land reruns pass (slab50 not equilibrated after 15 years, question 17); regress PASS (the `testworld_t21` snow patch signed off) |
-| P6 Ocean (Ekman, reduced-gravity layer), coupled Earth | P6a: scheme and conservation done; **OHT peak row fails** (2.0 against 3.1 PW, question 19; rerun after the energy-balance correction, ruling 5); the correction: longwave ozone term fitted, base refit stopped (question 24), surface terms sized; 2026-12-08: humidity diagnosis done, ozone run stopped the combined run (question 25); question 25: T42 record with `ifs_mixed` + snow on ice keeps the P5 rows (G 1.38), net TOA 2.10 below CERES, stratosphere +6 to +14 K at 50–20 hPa from missing CO₂ cooling (question 26); question 26: longwave package fitted, fails the SCM RCE (295.38 K), salinity and MACv2 aerosol options added (question 27); P6b not started |
+| P6 Ocean (Ekman, reduced-gravity layer), coupled Earth | P6a: scheme and conservation done; **OHT peak row fails** (2.0 against 3.1 PW, question 19; rerun after the energy-balance correction, ruling 5); the correction: longwave ozone term fitted, base refit stopped (question 24), surface terms sized; 2026-12-08: humidity diagnosis done, ozone run stopped the combined run (question 25); question 25: T42 record with `ifs_mixed` + snow on ice keeps the P5 rows (G 1.38), net TOA 2.10 below CERES, stratosphere +6 to +14 K at 50–20 hPa from missing CO₂ cooling (question 26); question 26: longwave package fitted, fails the SCM RCE (295.38 K), salinity and MACv2 aerosol options added (question 27); question 27: no point of the trade-off map nor the fallback passes P3 (test 5 or the RCE CO₂ range), stratospheric bias recorded as a limitation (question 28); P6b not started |
 | P7 Exoplanet gates | not started |
 | PV Vegetation–climate feedback (new 2026-12-07, between P7 and P8) | not started |
 | P8 Local statistics, downscaling, biomes, exports | not started |
@@ -3007,7 +3017,7 @@ t21_mixed_snow + salinity 0.98 + aerosol. 1 + 2 years, compared over years 2–3
 - **Still open from before:** NCEP R1 / R2 RH convention not verified; Mauritsen et al.
   (2012) not read.
 
-## 2026-12-09 — Owner decision on question 27: trade-off map of the longwave form B (branch `p6a-lw-tradeoff`)
+## 2026-12-09 — Owner decision on question 27: trade-off map of the longwave form B; stopped, no point passes P3 (branch `p6a-lw-tradeoff`)
 
 ### Step 1: weights, stated before the fits (written 23:40, before any fit of this round ran)
 - **Form B:** the base's 17 knobs, `lw_n_window` included, fitted together; no CO₂ term (the CO₂
@@ -3031,6 +3041,185 @@ t21_mixed_snow + salinity 0.98 + aerosol. 1 + 2 years, compared over years 2–3
   T21 control columns of 2026-12-09, against RRTMG with ozone. The metric is the root mean square over
   the levels at 10–300 hPa (global-mean pressure) of each level's rms, as the 100–10 hPa number.
 - These weights are not revised after a fit (ruling 3).
+
+### Outcome: stopped at step 2. Neither a point of the map nor the fallback passes every P3 criterion
+- **W_s ≥ 0.5:** offline test 5 fails. The 2×CO₂ ΔOLR at 288 K is 5.20–6.48 W m⁻² (limit 2.5–5;
+  RRTMG 4.05).
+- **W_s = 0:** test 5 passes (4.93), and the RCE is 289.85 K, but its 2×CO₂ warming is **+4.87 K**
+  (limit 1.5–4.5).
+- **Fallback** (the b799 base held, plus the two-part ozone band): RCE 289.53 K, 2×CO₂ warming
+  **+4.85 K** (fails). Without the ozone band the same base gave 285.49 / +4.04 (2026-12-08). The
+  band's longwave ozone greenhouse (−6.7 W m⁻² of OLR) warms the RCE by 4 K, and the warmer RCE has a
+  larger CO₂ response.
+- Under ruling 4, **the stratospheric warm bias is now a recorded limitation of the semi-gray
+  scheme.** Steps 3–5 were not run. No default changed and nothing is proposed for freezing.
+
+**Reading of the fallback:** "the window-exponent base of step 3c" is taken as the bounded window
+fit of question 25, step 3c (`out/q25/win/cal_m0.25_b799`, entry 2026-12-08). It is the only
+window-exponent base, and it was the start of 2026-12-09.
+
+### Step 1: the map (`out/q27/w*`; `tools/fit_lw_package.py fit --no-co2 --w-strat W --olr-mean-bound 1.9`)
+- Five fits ran in parallel, each followed by the ozone band on Earth columns and the report. Pinned
+  binary `out/q27/bin/toyclim` (main 854056c).
+- P3 offline tests 4–7 use `radiation_report_knobs` with the knobs without the ozone band (test 4's
+  RRTMG reference has none). The RCE uses the q25 b799 RCE cases with the longwave lines replaced by
+  the knobs including the ozone band, and it settled in every run (the last year equals the year
+  before to 0.01 K; energy residual 6e-10 W m⁻²).
+- **The mean-OLR bound is active in every fit.** The 1-bar mean residual sits at −1.90 (its edge), and
+  the slope at its bound of 1.75.
+- **Evaluation cap:** W_s 0.5–2.0 stopped at the cap of 300 evaluations; W_s 0 converged in 235.
+- **Two families:**
+  - W_s 0 and 0.5 land on one family (lw_n 0.62–0.63, strong-band share 0.40–0.42);
+  - W_s 1–2 land on the other (lw_n 0.36–0.39, share 0.18–0.21, the CO₂ pressure exponent ≈ 0, as
+    B on 2026-12-09). This family's stratospheric cooling comes with a 2×CO₂ ΔOLR of 5.9–6.5.
+
+**P3 criteria as written, per point** (SPEC.md P3; RRTMG values in brackets where used):
+
+| P3 criterion (limit) | P3 defaults | W_s 0 | 0.5 | 1.0 | 1.5 | 2.0 | fallback (b799 + O₃ band) |
+|---|---|---|---|---|---|---|---|
+| 1 tests 1–3 (code) | pass | pass | pass | pass | pass | pass | pass |
+| 2 OLR rms 0.3 / 0.5 / 1 bar (≤ 8) | 2.95 / 2.57 / 4.86 | 4.68 / 2.35 / 2.87 | 5.02 / 2.39 / 3.30 | 7.90 / 3.46 / 4.61 | 7.90 / 3.54 / 4.87 | 7.90 / 3.60 / 5.54 | 3.26 / 3.13 / 2.78 |
+| 2 LW↓ rms 0.3 / 0.5 / 1 bar (≤ 8) | 8.99 / 5.11 / 5.30 | 7.90 / 5.25 / 4.73 | 7.90 / 5.14 / 4.92 | 7.90 / 5.40 / 6.97 | 7.90 / 5.35 / 7.05 | 7.90 / 5.59 / 7.90 | 7.99 / 5.74 / 4.12 |
+| 2 SW absorption (≤ 10 %) | 7.3 / 8.2 % | unchanged (no SW knob fitted) | ← | ← | ← | ← | ← |
+| test 4 OLR(288) (251.1 ± 8); slope 265–300 K (1.7–2.5) | 246.19, 1.716 | 248.95, 1.774 | 248.99, 1.775 | 249.11, 1.768 | 249.07, 1.766 | 248.96, 1.760 | 249.60, 1.726 |
+| **test 5 2×CO₂ ΔOLR (2.5–5)** | 4.61 | 4.93 | **5.20 fail** | **5.95 fail** | **6.08 fail** | **6.48 fail** | 4.80 |
+| test 6 absorption 0.17–0.24, albedo 0.107 ± 0.015 | 0.196, 0.116 | same | same | same | same | same | same |
+| test 7 spectrum shift | pass | pass | pass | pass | pass | pass | pass |
+| 3 RCE T_s (283–293 K) | 287.45 | 289.85 | 289.98 | 291.14 | 291.18 | 291.36 | 289.53 |
+| **3 RCE 2×CO₂ warming (1.5–4.5 K)** | +4.09 | **+4.87 fail** | **+5.05 fail** | +3.58 | +3.45 | +3.57 | **+4.85 fail** |
+| 4 aquaplanet (3-D) | closed (q10) | not run (no point qualified offline) | ← | ← | ← | ← | ← |
+| 5 radiation share of a T42 L26 step (< 40 %) | 29.1–29.3 % | 35.8–36.2 % | (form B) | 35.8–36.4 % | (form B) | (form B) | 35.9–36.2 % |
+| **qualifies** | — | no | no | no | no | no | **no** |
+
+- The 2026-12-08/09 P3 defaults RCE (287.45 / +4.09) is the P3 case as committed. It has no longwave
+  ozone.
+- **Cost row:** `toyclim bench` on `cases/bench/humid/t42_mixed_snow.toml` with each knob set, 1
+  model day, one thread, two repeats. Share = physics share × the radiation share of physics. W_s 0.5,
+  1.5 and 2.0 have the same five bands as W_s 0 and 1.0, so they were not run separately. The load
+  average was 2.6–8.3 during the measurement (my RCE runs had just finished), so the machine was not
+  idle.
+
+**Other numbers per point:**
+
+| | P3 defaults | W_s 0 | 0.5 | 1.0 | 1.5 | 2.0 | fallback |
+|---|---|---|---|---|---|---|---|
+| fit cost | — | 1454.0 | 1847.7 | 2530.1 | 2770.9 | 3243.0 | — |
+| mean 1-bar OLR residual 270–300 K [W m⁻²] | −4.37 | −1.90 | −1.90 | −1.90 | −1.90 | −1.90 | −1.02 |
+| dOLR/dT_s 270–300 K (RRTMG 1.916) | 1.683 | 1.750 | 1.750 | 1.750 | 1.750 | 1.750 | 1.698 |
+| 2×CO₂ ΔOLR at 288 K, no ozone (RRTMG 4.05) | 4.61 | 4.92 | 5.20 | 5.94 | 6.08 | 6.48 | 4.80 |
+| 2×CO₂ ΔOLR at 288 K, with ozone (RRTMG 3.80) | 4.61 (no LW O₃) | 4.70 | 4.94 | 5.55 | 5.68 | 6.06 | 4.58 |
+| Earth heating rms 100–10 hPa [K/day] | 1.33 | 1.16 | 1.14 | **0.89** | 0.90 | 0.92 | 1.37 |
+| Earth heating rms 300–120 hPa | 0.26 | **0.23** | 0.27 | 0.64 | 0.65 | 0.69 | 0.50 |
+| **Earth heating rms 300–10 hPa** (selection metric) | 0.99 | 0.87 | 0.86 | **0.77** | 0.78 | 0.80 | 1.05 |
+| Earth clear-sky OLR bias vs RRTMG (with O₃) | +1.79 | −2.84 | −2.82 | −2.74 | −2.77 | −3.01 | −1.91 |
+| P3-column stratospheric heating rms 0.3 / 0.5 / 1 / 2 / 3 bar | 2.22 / 1.50 / 0.71 / 0.53 / 0.47 | 2.10 / 1.45 / 0.78 / 0.58 / 0.51 | 2.08 / 1.43 / 0.76 / 0.55 / 0.48 | 1.02 / 0.68 / 0.54 / 0.39 / 0.31 | 0.92 / 0.75 / 0.56 / 0.40 / 0.30 | 0.94 / 0.76 / 0.56 / 0.41 / 0.31 | 2.18 / 1.51 / 0.80 / 0.61 / 0.53 |
+| OLR rms 2 / 3 bar (recorded) | 11.34 / 18.87 | 7.95 / 14.07 | 10.50 / 18.19 | 16.74 / 28.43 | 16.93 / 28.35 | 18.55 / 30.86 | 6.77 / 12.68 |
+| LW↓ rms 2 / 3 bar (recorded) | 8.28 / 11.18 | 6.63 / 8.73 | 7.84 / 10.46 | 11.78 / 15.89 | 11.61 / 15.49 | 13.77 / 18.93 | 5.43 / 7.92 |
+| ozone band f, τ_core, τ_wing | — | 0.121, 10.42, 0.239 | 0.121, 10.48, 0.240 | 0.116, 11.31, 0.256 | 0.116, 11.31, 0.256 | 0.113, 11.91, 0.264 | 0.120, 10.48, 0.240 |
+| ozone OLR effect, global (RRTMG −6.73) | — | −6.72 | −6.72 | −6.71 | −6.71 | −6.71 | −6.71 |
+| ozone column rms / heating rms above 200 hPa | — | 0.85 / 0.102 | 0.85 / 0.102 | 0.86 / 0.100 | 0.85 / 0.100 | 0.86 / 0.099 | 0.86 / 0.102 |
+
+- **Ozone OLR effect by band**, 90S → 90N:
+  - W_s 1.0: −2.29, −5.26, −7.54, −8.06, −7.43, −5.47, −3.70;
+  - every point within 0.05 of this;
+  - RRTMG: −3.03, −6.22, −7.60, −7.16, −7.35, −6.44, −4.74.
+- **What the map shows:**
+  - With the 1-bar mean OLR held within ±1.9, the best 100–10 hPa error is 0.89 K/day (W_s 1.0),
+    against 0.64 with no OLR bound on 2026-12-09.
+  - The fits that cool the stratosphere (W_s ≥ 1) do it with the base's CO₂ term at pressure exponent
+    ≈ 0. That term also makes the 2×CO₂ ΔOLR at fixed T 1.5–2.4 W m⁻² larger than RRTMG's, and test
+    5 fails.
+  - The fits that pass test 5 (W_s 0, fallback) leave the stratospheric heating as in the P3 defaults.
+  - The longwave ozone band, which every point needs for the ozone greenhouse, warms the RCE to
+    289.5–290 K, where the 2×CO₂ warming exceeds 4.5 K.
+  - The form cannot meet test 5, the RCE CO₂ range and the 100–10 hPa heating together.
+- **Selection rule (step 2):** no point qualifies, so the fallback applies. The fallback fails
+  criterion 3, so the first stop condition holds.
+
+**Figure** `docs/figures/q27/tradeoff_map.png` (opened). Three panels against W_s:
+- **Left:** Earth-column heating rms.
+  - 300–10 hPa falls from 0.87 (W_s 0) to 0.77 (W_s 1) and rises slightly to 0.80 (W_s 2).
+  - 100–10 hPa drops from 1.16 to 0.89 between W_s 0.5 and 1.
+  - 300–120 hPa jumps from 0.27 to 0.64 at the same step (the family change).
+  - The fallback (dashed) is worse than every point at 100–10 hPa and better than W_s ≥ 1 at
+    300–120 hPa.
+- **Centre:** RCE T_s 289.9–291.4 K, inside the grey 283–293 K band at every point; fallback 289.5 K.
+- **Right:** test 5 ΔOLR rises 4.93 → 6.48 and crosses its limit of 5 between W_s 0 and 0.5. The RCE
+  2×CO₂ warming is above its limit of 4.5 at W_s 0 and 0.5 (4.87, 5.05) and below it at W_s ≥ 1
+  (3.45–3.58). No W_s is under both limits.
+
+### Step 2: column tests
+The trade-off map adds no code to the model, only fit-tool options, so the column tests are those of
+2026-12-09: `lw_package_options` and `aerosol_option` pass in `scripts/check`. P3 offline tests 1–7
+on every point and the fallback are in the table above.
+
+### Steps 3–5: not run (stop condition 1)
+- No T21 or T42 run was made, and nothing is proposed for freezing.
+- **Idle-machine cost row and radiation share:** not measured, and they need a window from the owner.
+  The share above was measured on a busy machine.
+- **Remaining biases:** unchanged from 2026-12-09 (T21 with `ifs_mixed` + snow, no longwave package):
+  - stratosphere against ERA5 +6.7 / +15.2 / +16.7 K at 50 / 30 / 20 hPa — the recorded limitation
+    (ruling 4);
+  - 850 hPa q +21 %.
+
+### Aerosol (ruling 5): the SSA beyond 1.46 µm, recorded
+- **The option keeps SSA and g at their 1.46 µm values beyond 1.46 µm** (`tools/macv2_aerosol.py`,
+  unchanged).
+- **File values** (MACv2 `gt_t_*` global means, 2026-12-09): SSA at 1.78–3.47 µm 0.02–0.37 (medians
+  0.04–0.05), while the AOD continues smoothly from 1.46 µm. Not explained in the README or the
+  description.
+- **Clear-sky TOA net, with − without, on the 2048 T21 control columns** (aerosol uniform everywhere):
+
+| | TOA net | TOA solar | TOA IR (−ΔOLR) | surface net solar | surface LW↓ |
+|---|---|---|---|---|---|
+| scheme (held SSA) | −3.63 | −4.19 | +0.56 | −8.08 | +1.85 |
+| RRTMG, SSA held as the scheme | −3.62 | −4.17 | +0.55 | −6.27 | +1.84 |
+| RRTMG, file SSA | **−2.63** | −3.17 | +0.55 | −8.25 | +1.84 |
+| **Kinne (2019), ACP 19, 10919, Table 3, total aerosol, clear sky** | **−2.3** | −3.5 | +1.2 | −7.4 | +2.8 (surface IR) |
+| Kinne (2019) Table 3, all sky | −1.1 | −1.8 | +0.66 | −5.5 | +1.5 |
+
+- Kinne's clear-sky value uses the gridded monthly aerosol, which is larger over land and bright
+  surfaces.
+- His IR term (+1.2) is twice the scheme's (+0.56), from coarse dust and sea salt across the whole
+  IR, not only the window.
+- His surface clear-sky total is −4.6 (solar + IR); ours is −6.2 (scheme), and −4.4 / −6.4 for RRTMG
+  held / file SSA.
+- **Source:** Table 3 was read from the journal's spreadsheet of the table
+  (`acp-19-10919-2019-t03.xlsx`, fetched 2026-12-09). The article HTML was read up to Section 8 by a
+  fetch agent; the PDF was too large to fetch.
+
+### Code and tools
+- `tools/fit_lw_package.py`: options `--w-strat`, `--olr-mean-bound`; `report` adds the 300–120 and
+  300–10 hPa rms and the 1-bar mean OLR residual. No model code changed.
+- Outputs (not committed): `out/q27/w0`, `w0.5`, `w1.0`, `w1.5`, `w2.0`, `fallback` (fit, ozone,
+  report, `p3_tests.log`, `rce/`), `out/q27/cost`, `out/q27/bin`.
+
+### Figures (`docs/figures/q27/`, opened)
+- `tradeoff_map.png` (step 1).
+
+### Measured numbers (summary)
+- **Selection metric (300–10 hPa) per W_s 0 / 0.5 / 1 / 1.5 / 2:** 0.87 / 0.86 / 0.77 / 0.78 / 0.80
+  K/day; fallback 1.05; P3 defaults 0.99.
+- **Test 5:** 4.93 / 5.20 / 5.95 / 6.08 / 6.48; fallback 4.80.
+- **RCE:** 289.85 / 289.98 / 291.14 / 291.18 / 291.36 K, 2×CO₂ +4.87 / +5.05 / +3.58 / +3.45 / +3.57;
+  fallback 289.53, +4.85.
+- **Cost share:** form B 35.8–36.4 %, P3 defaults 29.1–29.3 % (busy machine).
+- **Aerosol clear-sky TOA:** −3.63 (scheme), −3.62 / −2.63 (RRTMG held / file SSA), −2.3 (Kinne 2019
+  Table 3).
+
+### Not fetched or not read
+- **Kinne (2019), ACP:**
+  - only Tables 2 and 3 (spreadsheets) were read in full;
+  - the text up to Section 8 was read by a fetch agent, Sections 9–11 and the appendices only as an
+    unverified summary;
+  - the PDF was not fetched (size limit).
+- Not explained: the MACv2 SSA anomaly at 1.78–3.47 µm.
+- The criterion 4 aquaplanet was not run for any point (none qualified offline).
+- Still open from before:
+  - the Doppler / Lorentz widths (from memory);
+  - NCEP R1 / R2 RH convention not verified;
+  - Mauritsen et al. (2012) not read;
+  - methane oxidation not looked up (ruling 5 of question 26).
 
 ## Open questions for the owner
 
@@ -3255,7 +3444,9 @@ Latest ruling each; history in [open-questions.md](progress/open-questions.md), 
     - **Recommendation:** (a). Every candidate change exposes the missing CO₂ cooling further,
       and it is the largest stratospheric term.
 
-27. **The longwave package fails the SCM RCE** (2026-12-09; entry 2026-12-09).
+27. **The longwave package fails the SCM RCE** (2026-12-09; entry 2026-12-09) — **answered
+    2026-12-09:** trade-off map of form B, fallback b799 + ozone band; worked in the entry "Owner
+    decision on question 27", follow-up question 28.
     - **Evidence:**
       - Fitted to RRTMG only, the exponential CO₂ term is not used (κ₀ at its lower bound
         in every fit). The base's own CO₂ term with pressure exponent 0 gives the
@@ -3283,6 +3474,31 @@ Latest ruling each; history in [open-questions.md](progress/open-questions.md), 
       ozone band and the base's CO₂ term already do the work the package was meant to do. The
       open item is the flux–heating balance, which needs a ruling on weights rather than a new
       term.
+
+28. **No longwave set passes P3 with the ozone band** (2026-12-09; entry "Owner decision on question
+    27").
+    - **Evidence:**
+      - Form B with the 1-bar mean OLR bound: the fits that cool the stratosphere (W_s ≥ 1, 100–10 hPa
+        rms 0.89 against 1.33) fail test 5 (2×CO₂ ΔOLR 5.9–6.5, limit 5).
+      - The fits that pass test 5 (W_s 0, fallback) fail the RCE CO₂ range: +4.85 to +4.87 K (limit
+        4.5).
+      - The longwave ozone band itself warms the RCE by 4 K (b799: 285.49 → 289.53 K), and the
+        warmer RCE responds more to CO₂ (+4.04 → +4.85).
+      - Ruling 4: the stratospheric warm bias is now a recorded limitation.
+    - **Options:**
+      - (a) Close the longwave work. Keep every new key as an off option, and go on with P6a's own
+        open row (the OHT peak) on the present radiation.
+      - (b) Step 3 as a record with the set that does pass P3 offline: the b799 base alone (no
+        longwave ozone; 2026-12-08: RCE 285.49 / +4.04, test 5 4.80, criterion 2 met), with
+        `ifs_mixed` + snow + salinity + aerosol. Criterion 4 (the aquaplanet) has not been run for
+        it.
+      - (c) Owner ruling on the RCE case. The P3 RCE case has no longwave ozone, so adding the real
+        ozone greenhouse moves it 4 K warmer. Whether criterion 3 is to be met with or without the
+        longwave ozone is the owner's call; I do not change the case or the limits.
+    - Also for a ruling: the idle-machine window for the cost row and the radiation share.
+    - **Recommendation:** (a), with (b) as a record only if the owner wants the b799 base in 3-D. The
+      map shows that the semi-gray form trades the stratospheric cooling against the CO₂ forcing, and
+      no weight resolves it.
 
 Closed: 1 License — MIT. 3 f32 HS asymmetry — accepted as recorded (2026-11-18). 5 Courant
 trigger — replaced (2026-11-18). 6 APE westerlies — known limitation (2026-11-23). 7 P2 bistability — both branches hold at 1361 W m⁻² from a proper cold start (2026-11-24); sweep (record) once the knobs are frozen. 8 P2 G, sea ice
