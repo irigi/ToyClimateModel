@@ -112,7 +112,7 @@ def main():
     o = []
     lw22, _ = hr.scheme(cols, q22, g, cp, o)
     res22 = bmean(lw22 - base_lw) - qr_b
-    fits["q22"] = {"lw_ozone_tau": 0.0438, "lw_ozone_p": float(sw_kn.get("ozone_p", 0)), "lw_ozone_width": 1.0,
+    fits["q22"] = {"lw_ozone_tau": 0.0438, "lw_ozone_p": float(sw_kn.get("ozone_p", 1000.0)), "lw_ozone_width": 1.0,
                    "dolr_scheme": float(((np.array(o) - base_olr) * w).sum() / w.sum()),
                    "dolr_rrtmg": float((d_olr_r * w).sum() / w.sum()),
                    "dolr_column_rms": float(np.sqrt((((np.array(o) - base_olr - d_olr_r) ** 2) * w).sum() / w.sum())),

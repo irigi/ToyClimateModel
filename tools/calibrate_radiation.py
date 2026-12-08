@@ -249,6 +249,11 @@ def main():
     pt400 = pt[at400[pt[:, 0]]]
     bound_sel = np.array([args.lwdn_max is not None and abs(c["ps"] - args.lwdn_max[0] * 1e5) < 1.0
                           and c["t_strat"] == T_STRAT for c in fit_lw])
+    if args.lwdn_max:
+        if args.two_stage:
+            sys.exit("--lwdn-max enters only the joint fit; it cannot be used with --two-stage")
+        if not bound_sel.any():
+            sys.exit(f"--lwdn-max: no fitted columns at {args.lwdn_max[0]} bar")
     mean1 = np.array([c["ps"] == 1e5 and c["co2"] == 400 and 270 <= c["ts"] <= 300 and c["t_strat"] == T_STRAT
                       for c in fit_lw])
 

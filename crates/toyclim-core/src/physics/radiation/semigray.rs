@@ -316,9 +316,14 @@ impl Opacity for SemiGray {
                 })
                 .collect();
             let sum: f64 = wk.iter().sum();
-            wk.into_iter()
-                .map(|w| self.lw_ozone_tau * w / sum)
-                .collect::<Vec<f64>>()
+            // a placement far outside the column underflows every weight: no term, not 0/0
+            if sum > 0.0 && sum.is_finite() {
+                wk.into_iter()
+                    .map(|w| self.lw_ozone_tau * w / sum)
+                    .collect::<Vec<f64>>()
+            } else {
+                vec![0.0; l]
+            }
         });
         for k in 0..l {
             let qk = q.map_or(0.0, |q| q[k].max(0.0));

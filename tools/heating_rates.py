@@ -140,7 +140,8 @@ def build_columns(run, snapshots, stride):
     for s in run.pick(snapshots):
         t, q, ps, ts, land, sic, snw = (run.f(n, s).astype(float) for n in
                                         ("t", "q", "ps", "ts", "land", "sic", "snw"))
-        dec, flux, sub = ra.sun(orbit, s * run.dt, omega)
+        # model time (s - 1) dt, as tools/radiation_attrib.py: the radiation of step s runs at its start
+        dec, flux, sub = ra.sun(orbit, (s - 1) * run.dt, omega)
         for j in range(len(run.lat)):
             for i in range(0, len(run.lon), stride):
                 mu = np.sin(lat_r[j]) * np.sin(dec) + np.cos(lat_r[j]) * np.cos(dec) * np.cos(

@@ -2068,7 +2068,7 @@ model − CERES contributions to the net TOA):
 
 | quantity | gate A | mixed + snow | Δ |
 |---|---|---|---|
-| net TOA, cum. integral, years 2–6 [W m⁻²] (CERES +1.02) | +4.47 | **−1.26** | −5.71 (years 2…6: −5.17, −5.73, …) |
+| net TOA, cum. integral, years 2–6 [W m⁻²] (CERES +1.02) | +4.47 | **−1.26** | −5.71 (years 2…6: −5.17, −5.73, −5.69, −6.16, −5.79) |
 | dN against CERES | +3.61 | **−2.10** | −5.71 |
 | — clear-sky SW reflection | +2.96 | +1.80 | −1.16 |
 | — SW CRE | −7.25 | −4.34 | +2.92 |
@@ -2230,6 +2230,13 @@ condition fired.
   | 83 | 0.00 | +0.25 | −0.50 | +0.24 | +0.01 / +0.23 / −0.22 | 0.37 / 0.09 | −0.01 / −0.01 | −6.5 | |
   | 98 | −0.05 | +0.20 | −0.44 | +0.19 | +0.02 / +0.19 / +0.21 | 0.30 / 0.07 | −0.01 / −0.01 | — | −5.0 (100) |
 
+  **Rerun after review (PR #18):** the columns first took the Sun at s·Δt; `radiation_attrib.py`
+  uses (s − 1)·Δt, the start of the step. Rerun with that time (`out/q25/hr/t21_control_v2`,
+  `out/q25/o3fit_v2`):
+  - the longwave terms and the 3b ozone fits are identical;
+  - the shortwave differences move by ≤ 0.08 K/day;
+  - the FDH moves by ≤ 0.2 K at 14–100 hPa globally (≤ 0.5 K in the tropics).
+  The tables and the figure are from the first run.
   Above about 5 hPa the comparison has no meaning for the bias. The top layer (0–4.8 hPa) gets
   0.07 K/day of SW ozone heating in the scheme against 7.0 in RRTMG, and its damping rate is
   tiny, so the FDH is undefined there. The ERA5 comparison stops at 10 hPa.

@@ -88,7 +88,8 @@ def fetch():
                     have[name] = to_64x32(x, lat).astype(np.float32)
                     print(name, flush=True)
                 np.savez_compressed(cache, **have)
-    np.savez_compressed(cache, **have, lat=lat.reshape(32, 8).mean(axis=1))
+    have["lat"] = lat.reshape(32, 8).mean(axis=1)  # replaces the stored copy on a rerun
+    np.savez_compressed(cache, **have)
     (RAW / "DOWNLOADED").write_text(datetime.date.today().isoformat() + "\n" + BASE + "\n")
 
 

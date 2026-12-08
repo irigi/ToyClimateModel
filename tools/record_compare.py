@@ -50,7 +50,7 @@ def net_toa(run):
         return float((c[i1] - c[i0]) / (t[i1] - t[i0]) / area)
 
     a0, a1 = WIN
-    out = {"y2-3": rate((a0 - 1) * YEAR, a1 * YEAR)}  # key kept: the whole window
+    out = {"window": rate((a0 - 1) * YEAR, a1 * YEAR)}
     for y in range(a0, a1 + 1):
         out[f"y{y}"] = rate((y - 1) * YEAR, y * YEAR)
     return out
@@ -148,9 +148,10 @@ def main():
             continue
         cv = res[c]
         lines.append(f"## {name} − {c} (years {WIN[0]}-{WIN[1]})")
-        lines.append(f"net TOA (cum) {v['net_toa']['y2-3']:+.2f} vs {cv['net_toa']['y2-3']:+.2f}: "
-                     f"Δ {v['net_toa']['y2-3'] - cv['net_toa']['y2-3']:+.2f} (year 2 Δ "
-                     f"{v['net_toa']['y2'] - cv['net_toa']['y2']:+.2f}, year 3 Δ {v['net_toa']['y3'] - cv['net_toa']['y3']:+.2f})")
+        per_year = ", ".join(f"year {y} Δ {v['net_toa'][f'y{y}'] - cv['net_toa'][f'y{y}']:+.2f}"
+                             for y in range(WIN[0], WIN[1] + 1))
+        lines.append(f"net TOA (cum) {v['net_toa']['window']:+.2f} vs {cv['net_toa']['window']:+.2f}: "
+                     f"Δ {v['net_toa']['window'] - cv['net_toa']['window']:+.2f} ({per_year})")
         lines.append("energy split Δ (model − CERES terms): " + ", ".join(
             f"{k} {v['energy'][k] - cv['energy'][k]:+.2f}" for k in v["energy"] if isinstance(v["energy"][k], float)))
         lines.append("maps Δ: " + ", ".join(f"{k} {v['maps'][k] - cv['maps'][k]:+.3f}" for k in v["maps"]

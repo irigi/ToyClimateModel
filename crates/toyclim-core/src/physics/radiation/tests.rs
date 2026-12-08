@@ -745,6 +745,28 @@ fn lw_ozone_own_placement() {
     );
     let above: f64 = (0..l).filter(|&k| ctx.p[k] < 3000.0).map(|k| add[k]).sum();
     assert!(above > 0.8 * 0.0438, "{above}");
+    // a placement far below the column underflows every weight: no term, never NaN
+    let far = SemiGray {
+        lw_ozone_p: Some(1e7),
+        lw_ozone_width: Some(0.05),
+        ..base.clone()
+    };
+    let f = optics(&far);
+    assert!(f.lw_tau.iter().all(|x| x.is_finite()));
+    assert_eq!(f.lw_tau, z.lw_tau);
+    // the configuration rejects non-finite and degenerate placements
+    for bad in [
+        "lw_ozone_p = inf",
+        "lw_ozone_p = 0.0",
+        "lw_ozone_width = inf",
+        "lw_ozone_width = 0.001",
+    ] {
+        let k: toml::Table = toml::from_str(bad).unwrap();
+        let e = crate::physics::semigray(&k, 400.0).unwrap_err();
+        assert!(e.contains("lw_ozone_p must be finite"), "{bad}: {e}");
+    }
+    let k: toml::Table = toml::from_str("lw_ozone_p = 7000.0\nlw_ozone_width = 0.8").unwrap();
+    assert!(crate::physics::semigray(&k, 400.0).is_ok());
     let mut st = state(&t, Some(&q));
     let mut sfc = ocean(290.0, [0.06, 0.06]);
     let scheme = TwoStream::new(Box::new(high), 5772.0);

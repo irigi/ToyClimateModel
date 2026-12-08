@@ -108,10 +108,15 @@ pub fn semigray(p: &toml::Table, co2_ppm: f64) -> Result<radiation::semigray::Se
     if sg.lw_ozone_tau < 0.0 {
         return Err("[radiation] lw_ozone_tau must be >= 0".into());
     }
-    if sg.lw_ozone_p.is_some_and(|x| x.is_nan() || x <= 0.0)
-        || sg.lw_ozone_width.is_some_and(|x| x.is_nan() || x <= 0.0)
+    if sg.lw_ozone_p.is_some_and(|x| !x.is_finite() || x <= 0.0)
+        || sg
+            .lw_ozone_width
+            .is_some_and(|x| !x.is_finite() || x < 0.01)
     {
-        return Err("[radiation] lw_ozone_p and lw_ozone_width must be > 0".into());
+        return Err(
+            "[radiation] lw_ozone_p must be finite and > 0, lw_ozone_width finite and >= 0.01"
+                .into(),
+        );
     }
     if !(0.0..=1.0).contains(&sg.nir_weak_share) {
         return Err("[radiation] nir_weak_share must be in [0, 1]".into());
