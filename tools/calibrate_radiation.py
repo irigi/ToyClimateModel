@@ -24,6 +24,7 @@ docs/radiation/calibration.png.
 
 import argparse
 import json
+import os
 import pathlib
 import re
 import subprocess
@@ -35,7 +36,7 @@ import numpy as np
 
 warnings.filterwarnings("ignore")
 ROOT = pathlib.Path(__file__).resolve().parent.parent
-BIN = ROOT / "target" / "release" / "toyclim"
+BIN = pathlib.Path(os.environ.get("TOYCLIM_BIN", ROOT / "target" / "release" / "toyclim"))  # a copy for long fits
 OUT = ROOT / "docs" / "radiation"
 
 # the model's constants (Planet::earth, Condensable::water)

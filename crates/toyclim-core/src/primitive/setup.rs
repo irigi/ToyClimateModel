@@ -42,6 +42,15 @@ pub fn ape_control_sst(lat: f64) -> f64 {
     273.15 + t
 }
 
+/// `[surface.ocean] salinity` must be a factor in (0.9, 1] (IFS: 0.98).
+pub fn check_salinity(sc: &SurfaceConfig) -> Result<(), String> {
+    if sc.ocean_salinity > 0.9 && sc.ocean_salinity <= 1.0 {
+        Ok(())
+    } else {
+        Err("surface.ocean.salinity must be a factor in (0.9, 1] (IFS 0.98)".into())
+    }
+}
+
 /// Surface parameters of `sc`: `lf` the condensable's latent heat of fusion (0 = dry),
 /// `t_eff` the star's effective temperature (band weights of the albedo), `omega_day` the
 /// solar-day angular frequency (None: no diurnal cycle; sets the top soil layer).
@@ -62,6 +71,7 @@ pub fn surface_params(
         ice_h_max: sc.ice_h_max,
         bucket_capacity: sc.bucket_capacity,
         snow_cap: sc.snow_cap,
+        ocean_qsat_factor: sc.ocean_salinity,
         soil: match sc.land_heat_capacity {
             Some(c) => SoilColumn::single(c),
             None => SoilColumn::layered(sc.soil_heat_capacity, sc.soil_conductivity, omega_day),
@@ -321,6 +331,7 @@ pub fn from_config(cfg: &Config) -> Result<Primitive, String> {
             let lf = moisture.as_ref().map_or(0.0, |c| c.latent_heat_fusion);
             let t_eff = cfg.system.as_ref().map_or(5772.0, |s| s.star.t_eff);
             let mut params = surface_params(sc, lf, t_eff, solar_day_frequency(orbit.as_ref()));
+            check_salinity(sc)?;
             params.transport = transport_params(sc)?;
             let year = orbit.as_ref().map(|o| o.year);
             let mut sfc = build_surface(sc, params, &tr, &planet, &mut init, year)?;

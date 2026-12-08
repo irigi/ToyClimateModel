@@ -197,7 +197,7 @@ impl ColumnScheme for KProfile {
         for (i, t) in sfc.tiles[..nt].iter().enumerate() {
             let (z0m, z0h) = sf::roughness(ex, t.kind, t.z0, sfc.ustar_prev, g);
             let q_eff = cond.map_or(0.0, |c| {
-                t.beta * c.qsat(planet, t.ts, ctx.ps) + (1.0 - t.beta) * qa
+                t.beta * t.qsat_factor * c.qsat(planet, t.ts, ctx.ps) + (1.0 - t.beta) * qa
             });
             let svs = cp * t.ts * (1.0 + 0.608 * q_eff);
             let ri = g * za * (sva - svs) / (svs * wind * wind);
@@ -281,7 +281,7 @@ impl ColumnScheme for KProfile {
                 Some(c) => {
                     let d_e = t.beta * rho_a * ch[i] * wind;
                     let de = d_e / (1.0 + d_e * b);
-                    let qs = c.qsat(planet, t.ts, ctx.ps);
+                    let qs = t.qsat_factor * c.qsat(planet, t.ts, ctx.ps);
                     (de * (qs - a_q), de * c.dqsat_dt(qs, t.ts))
                 }
                 None => (0.0, 0.0),
@@ -407,7 +407,11 @@ impl ColumnScheme for KProfile {
         let qs_sfc: f64 = cond.map_or(0.0, |c| {
             sfc.tiles[..nt]
                 .iter()
-                .map(|t| t.frac * (t.beta * c.qsat(planet, t.ts_new, ctx.ps) + (1.0 - t.beta) * ql))
+                .map(|t| {
+                    t.frac
+                        * (t.beta * t.qsat_factor * c.qsat(planet, t.ts_new, ctx.ps)
+                            + (1.0 - t.beta) * ql)
+                })
                 .sum()
         });
         let huss = qs_sfc + (ql - qs_sfc) * rh2;

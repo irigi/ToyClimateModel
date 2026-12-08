@@ -53,6 +53,7 @@ latitude and pressures (the Earth composition CERES sees; the semi-gray longwave
 import argparse
 import json
 import multiprocessing as mp
+import os
 import pathlib
 import subprocess
 import sys
@@ -63,7 +64,7 @@ import numpy as np
 
 warnings.filterwarnings("ignore")
 ROOT = pathlib.Path(__file__).resolve().parent.parent
-BIN = ROOT / "target" / "release" / "toyclim"
+BIN = pathlib.Path(os.environ.get("TOYCLIM_BIN", ROOT / "target" / "release" / "toyclim"))  # a copy for long fits
 BANDS = [("90-65S", -90, -65), ("65-40S", -65, -40), ("40-20S", -40, -20), ("20S-20N", -20, 20),
          ("20-40N", 20, 40), ("40-65N", 40, 65), ("65-90N", 65, 90)]
 YEAR = 365.25 * 86400.0

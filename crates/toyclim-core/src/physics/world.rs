@@ -92,6 +92,19 @@ pub fn semigray(p: &toml::Table, co2_ppm: f64) -> Result<radiation::semigray::Se
         lw_n_co2: num(p, "lw_n_co2", d.lw_n_co2)?,
         lw_co2_curvature: num(p, "lw_co2_curvature", d.lw_co2_curvature)?,
         lw_co2_band: array(p, "lw_co2_band", d.lw_co2_band)?,
+        lw_co2_strat: p
+            .contains_key("lw_co2_strat")
+            .then(|| array(p, "lw_co2_strat", [0.0; 3]))
+            .transpose()?,
+        lw_ozone_band: p
+            .contains_key("lw_ozone_band")
+            .then(|| array(p, "lw_ozone_band", [0.0; 3]))
+            .transpose()?,
+        aerosol_tau: array(p, "aerosol_tau", d.aerosol_tau)?,
+        aerosol_ssa: array(p, "aerosol_ssa", d.aerosol_ssa)?,
+        aerosol_g: array(p, "aerosol_g", d.aerosol_g)?,
+        aerosol_lw_tau: num(p, "aerosol_lw_tau", d.aerosol_lw_tau)?,
+        aerosol_exp: num(p, "aerosol_exp", d.aerosol_exp)?,
         co2_ppm,
         ..d
     };
@@ -115,6 +128,53 @@ pub fn semigray(p: &toml::Table, co2_ppm: f64) -> Result<radiation::semigray::Se
     {
         return Err(
             "[radiation] lw_ozone_p must be finite and > 0, lw_ozone_width finite and >= 0.01"
+                .into(),
+        );
+    }
+    if let Some([l, kappa0, p_d]) = sg.lw_co2_strat {
+        // the upper side of the band stays below the window edge (714.3 cm⁻¹) up to l 10.4
+        if !(l > 0.0
+            && l <= 10.4
+            && kappa0.is_finite()
+            && kappa0 >= 0.0
+            && p_d.is_finite()
+            && p_d >= 0.0)
+        {
+            return Err(
+                "[radiation] lw_co2_strat = [l in (0, 10.4] cm-1, kappa0 >= 0, p_D >= 0 Pa]".into(),
+            );
+        }
+        if sg.lw_co2_band[0] > 0.0 {
+            return Err("[radiation] lw_co2_strat and lw_co2_band are exclusive".into());
+        }
+    }
+    if let Some([f, t_core, t_wing]) = sg.lw_ozone_band {
+        if !((0.0..=1.0).contains(&f)
+            && t_core.is_finite()
+            && t_core >= 0.0
+            && t_wing.is_finite()
+            && t_wing >= 0.0)
+        {
+            return Err(
+                "[radiation] lw_ozone_band = [f in [0, 1], tau_core >= 0, tau_wing >= 0]".into(),
+            );
+        }
+        if sg.lw_ozone_tau > 0.0 {
+            return Err("[radiation] lw_ozone_band and lw_ozone_tau > 0 are exclusive".into());
+        }
+    }
+    let fin = |x: f64| x.is_finite();
+    if !(sg.aerosol_tau.iter().all(|&t| fin(t) && t >= 0.0)
+        && sg.aerosol_ssa.iter().all(|s| (0.0..=1.0).contains(s))
+        && sg.aerosol_g.iter().all(|g| (-1.0..=1.0).contains(g))
+        && fin(sg.aerosol_lw_tau)
+        && sg.aerosol_lw_tau >= 0.0
+        && fin(sg.aerosol_exp)
+        && sg.aerosol_exp > -1.0)
+    {
+        return Err(
+            "[radiation] aerosol_tau >= 0, aerosol_ssa in [0, 1], aerosol_g in [-1, 1], \
+             aerosol_lw_tau >= 0, aerosol_exp > -1"
                 .into(),
         );
     }

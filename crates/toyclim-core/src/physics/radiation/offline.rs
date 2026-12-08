@@ -64,6 +64,9 @@ pub struct Result {
 /// `scheme`); each column's own CO₂ replaces the composition's.
 pub fn evaluate(knobs: &toml::Table, cols: &[Column]) -> std::result::Result<Vec<Result>, String> {
     let base = crate::physics::semigray(knobs, 400.0)?;
+    // fill the Planck tables once, so the per-column copies share them
+    let mut frac = vec![0.0; super::Opacity::lw_bands(&base)];
+    super::Opacity::lw_planck_fraction(&base, 250.0, &mut frac);
     cols.iter().map(|c| one(&base, c)).collect()
 }
 

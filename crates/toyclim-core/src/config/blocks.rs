@@ -415,6 +415,18 @@ pub struct SurfaceConfig {
     /// `[surface.ocean] snow_on_ice`.
     #[serde(default, skip_serializing_if = "is_zero")]
     pub prescribed_ice_snow: f64,
+    /// Salinity factor on the open-ocean saturation humidity (IFS Cy41r2 Part IV eq. 8.161:
+    /// 0.98); 1 = off (default). `[surface.ocean] salinity`.
+    #[serde(default = "one", skip_serializing_if = "is_one")]
+    pub ocean_salinity: f64,
+}
+
+fn one() -> f64 {
+    1.0
+}
+
+fn is_one(x: &f64) -> bool {
+    *x == 1.0
 }
 
 fn is_zero(x: &f64) -> bool {

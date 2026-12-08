@@ -23,6 +23,7 @@
 //! beta = 1.0                 # initial wetness of the bucket (land)
 //! t_initial = 300.0          # surface (soil, mixed layer, ice surface) temperature [K]
 //! snow = 0.0                 # initial snow on land [kg m⁻²]
+//! salinity = 1.0             # ocean: factor on q_sat over open water (IFS 0.98; 1 = off)
 //! ice_thickness = 0.0        # initial mean sea-ice thickness [m]
 //! ice_snow = 0.0             # initial snow on the ice per ocean area [kg m⁻²]
 //! ```
@@ -138,6 +139,7 @@ impl ScmSettings {
             "snow",
             "ice_thickness",
             "ice_snow",
+            "salinity",
         ];
         if let Some(k) = s.keys().find(|k| !SKEYS.contains(&k.as_str())) {
             return Err(format!("unknown key {k:?} in [scm.surface]"));
@@ -165,6 +167,12 @@ impl ScmSettings {
         if s.contains_key("albedo") {
             let key = if land { "land_albedo" } else { "ocean_albedo" };
             sc.insert(key.into(), toml::Value::Float(get_num(s, "albedo", 0.3)?));
+        }
+        if !land && s.contains_key("salinity") {
+            sc.insert(
+                "ocean_salinity".into(),
+                toml::Value::Float(get_num(s, "salinity", 1.0)?),
+            );
         }
         let surface: SurfaceConfig = toml::Value::Table(sc)
             .try_into()
@@ -295,6 +303,7 @@ impl Scm {
             t_eff,
             crate::primitive::setup::solar_day_frequency(orbit.as_ref()),
         );
+        crate::primitive::setup::check_salinity(&st.surface)?;
         if crate::primitive::setup::transport_params(&st.surface)?.is_some() {
             return Err("the ocean transport (diffusivity, ekman) needs the 3-D model".into());
         }
