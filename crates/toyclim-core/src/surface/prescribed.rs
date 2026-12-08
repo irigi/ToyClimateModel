@@ -13,7 +13,8 @@
 //!   knob in `docs/tuning.md`. The ice skin temperature comes from the zero-layer energy
 //!   balance of [`super::sea_ice`] (conduction to a base at the freezing point, surface
 //!   melt above T_melt); melt and conduction energy go to the prescribed ocean, and snow
-//!   falling on the ice joins the ocean reservoir (no snow on prescribed ice).
+//!   falling on the ice joins the ocean reservoir (no snow on prescribed ice), unless the
+//!   snow option is on ([`PrescribedOcean::snow_cap`], `[surface.ocean] snow_on_ice`).
 //!
 //! Like the fixed SST, this is not energy-conserving for the system: the ocean takes any
 //! flux. The atmosphere's budget and the water budget (ocean as a reservoir) still close.
@@ -28,6 +29,13 @@ pub struct PrescribedOcean {
     pub floe: Vec<f64>,
     /// Year length \[s\].
     pub year: f64,
+    /// Snow on the prescribed ice (option, off = 0): the CAM 3.0 rule (Collins et al. 2004,
+    /// NCAR/TN-464+STR §6.1: "snow depth on sea ice is prognostic as snow accumulates when
+    /// precipitation falls as snow, and it melts when allowed by the surface energy balance.
+    /// For uncoupled simulations only, the maximum snow depth is fixed at 0.5 m. Rain has no
+    /// effect on sea ice or snow on sea ice"; eq. 6.3), cap as snow mass per ice area
+    /// \[kg m⁻²\] (depth × ρ_s, 0.5 m × 330 kg m⁻³ = 165). See [`super::sea_ice::step`].
+    pub snow_cap: f64,
 }
 
 impl PrescribedOcean {
@@ -83,6 +91,7 @@ impl PrescribedOcean {
                 .map(|&l| if l >= 0.0 { thickness[0] } else { thickness[1] })
                 .collect(),
             year,
+            snow_cap: 0.0,
         })
     }
 

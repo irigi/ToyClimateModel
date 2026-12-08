@@ -131,12 +131,16 @@ pub struct DriverCtx<'a> {
     pub dt: f64,
 }
 
-/// One row's output slices: (row, ((tendencies, diagnostics), exchange)).
+/// One row's output slices: (row, ((((tendencies, diagnostics), exchange), memory),
+/// moisture budget)).
 type RowJob<'a> = (
     usize,
     (
-        ((&'a mut [Real], &'a mut [Real]), &'a mut [f64]),
-        &'a mut [Real],
+        (
+            ((&'a mut [Real], &'a mut [Real]), &'a mut [f64]),
+            &'a mut [Real],
+        ),
+        &'a mut [f64],
     ),
 );
 
@@ -153,6 +157,9 @@ struct ColumnScratch {
     omega: Vec<f64>,
     div: Vec<f64>,
     vg: Vec<f64>,
+    /// Moisture budget: tracer-0 tendency accumulated up to the previous scheme (empty
+    /// unless the budget is on).
+    qprev: Vec<f64>,
 }
 
 /// The column physics of a model and everything it needs between calls.
@@ -189,6 +196,11 @@ pub struct PhysicsDriver {
     /// summed over the rayon workers. Timing reads the clock only; the results are the same
     /// with profiling on or off.
     scheme_ns: Option<Vec<AtomicU64>>,
+    /// Moisture budget (diagnostic only, [`Self::set_moisture_budget`]): per row, scheme and
+    /// level the zonal sum Σ_i (∂q/∂t)_scheme Δp_i of tracer 0 \[Pa s⁻¹\] of the latest
+    /// call, `[row][scheme][lev]`; one unused slot per row when off.
+    pub row_qbudget: Vec<f64>,
+    qb_len: usize,
 }
 
 impl PhysicsDriver {
@@ -239,7 +251,21 @@ impl PhysicsDriver {
                 .then(|| levels.clone()),
             schemes,
             scheme_ns: None,
+            row_qbudget: vec![0.0; tr.nlat()],
+            qb_len: 0,
         }
+    }
+
+    /// Record the tracer-0 tendency of each scheme as zonal sums per level
+    /// ([`Self::row_qbudget`]); diagnostic only, the results are the same on or off.
+    pub fn set_moisture_budget(&mut self, nlat: usize) {
+        self.qb_len = self.schemes.len() * self.sigma.len();
+        self.row_qbudget = vec![0.0; nlat * self.qb_len.max(1)];
+    }
+
+    /// Slots per row of [`Self::row_qbudget`] (schemes × levels; 0 when off).
+    pub fn qbudget_len(&self) -> usize {
+        self.qb_len
     }
 
     /// Turn the per-scheme timers on or off (see [`Self::scheme_profile`]).
@@ -398,8 +424,12 @@ impl PhysicsDriver {
         let held_len = self.held_len;
         let mslot = (mem_len + held_len).max(1);
         let prof = self.scheme_ns.as_deref();
-        let row = |sc: &mut ColumnScratch, (j, (((out, diag), exch), mem)): RowJob| {
+        let qb_len = self.qb_len;
+        let row = |sc: &mut ColumnScratch, (j, ((((out, diag), exch), mem), qb)): RowJob| {
             let coslat = (1.0 - tr.grid.mu[j] * tr.grid.mu[j]).sqrt() as Real;
+            if qb_len > 0 {
+                qb.fill(0.0);
+            }
             for i in 0..nlon {
                 let t_col = prof.map(|_| std::time::Instant::now());
                 let p = j * nlon + i;
@@ -471,10 +501,19 @@ impl PhysicsDriver {
                     omega: &sc.omega,
                 };
                 sc.diag.fill(0.0);
+                sc.qprev.fill(0.0);
                 let mut in_schemes = 0u64;
                 for (k, (ph, r)) in schemes.iter().zip(ranges).enumerate() {
                     let t_s = prof.map(|_| std::time::Instant::now());
                     ph.apply(&ctx, st, sfc, &mut sc.diag[r.clone()], &mut sc.work);
+                    if qb_len > 0 && ntr > 0 {
+                        let b = &mut qb[k * l..(k + 1) * l];
+                        for m in 0..l {
+                            let d = st.dq[m];
+                            b[m] += (d - sc.qprev[m]) * sc.dp[m];
+                            sc.qprev[m] = d;
+                        }
+                    }
                     if let (Some(ns), Some(t_s)) = (prof, t_s) {
                         let d = t_s.elapsed().as_nanos() as u64;
                         ns[k].fetch_add(d, Ordering::Relaxed);
@@ -542,6 +581,7 @@ impl PhysicsDriver {
             .zip(self.row_diag.par_chunks_mut(nlon * dslot))
             .zip(self.exchange.par_chunks_mut(nlon * Exchange::N))
             .zip(self.memory.par_chunks_mut(nlon * mslot))
+            .zip(self.row_qbudget.par_chunks_mut(qb_len.max(1)))
             .enumerate();
         let scratch = || ColumnScratch {
             st: ColumnState::new(l, ntr),
@@ -557,6 +597,7 @@ impl PhysicsDriver {
             omega: vec![0.0; if omega_levels.is_some() { l } else { 0 }],
             div: vec![0.0; if omega_levels.is_some() { l } else { 0 }],
             vg: vec![0.0; if omega_levels.is_some() { l } else { 0 }],
+            qprev: vec![0.0; if qb_len > 0 { l } else { 0 }],
         };
         jobs.for_each_init(scratch, row);
         // Scatter the column-major buffers (`[point][du | dv | dT | dq]`) to

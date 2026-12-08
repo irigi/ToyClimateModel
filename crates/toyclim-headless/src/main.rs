@@ -413,6 +413,11 @@ fn run_model(config: &Config, out: &Path, restart_dir: Option<&Path>) -> Result<
                         config.orbit.as_ref().unwrap().months.clone(),
                     ));
                 }
+                if c.moisture_budget {
+                    model
+                        .enable_moisture_budget(c.start.seconds())
+                        .map_err(anyhow::Error::msg)?;
+                }
                 cl
             })
         }
@@ -488,6 +493,12 @@ fn run_model(config: &Config, out: &Path, restart_dir: Option<&Path>) -> Result<
             }
             if let Some(c) = &clim {
                 clim_io::write(c, &clim_dir, model.grid().nlon)?;
+                if let Some(b) = model.moisture_budget() {
+                    fs::write(
+                        clim_dir.join("moisture_budget.json"),
+                        serde_json::to_string(&b)?,
+                    )?;
+                }
             }
             let d = model.diagnostics();
             let courant = d

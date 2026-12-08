@@ -89,6 +89,7 @@ pub(super) fn lower_surface(s: &SurfaceV2) -> Result<Table, ConfigError> {
                 ("sst", "prescribed_sst"),
                 ("sea_ice", "prescribed_sic"),
                 ("ice_thickness", "prescribed_ice_thickness"),
+                ("snow_on_ice", "prescribed_ice_snow"),
             ]);
         }
         "wind_driven" => {

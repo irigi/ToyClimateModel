@@ -204,6 +204,10 @@ pub struct MoistureConfig {
     /// Initial humidity: "tj16" (Thatcher & Jablonowski 2016 eq. A1, default), "dry".
     #[serde(default = "default_initial_q")]
     pub initial: String,
+    /// Saturation rule: "liquid" (the single liquid curve, default) or "ifs_mixed" (water
+    /// only; `physics::condensation` module doc).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub saturation: Option<String>,
 }
 
 fn default_condensable() -> String {
@@ -229,6 +233,15 @@ impl MoistureConfig {
         }
         if let Some(v) = self.t0 {
             c.t0 = v;
+        }
+        match self.saturation.as_deref() {
+            None | Some("liquid") => {}
+            Some("ifs_mixed") if c.name == "water" => c.ifs_mixed = true,
+            Some(other) => {
+                return Err(ConfigError::Invalid(format!(
+                    "[moisture] saturation {other:?}: \"liquid\" or \"ifs_mixed\" (water only)"
+                )))
+            }
         }
         Ok(c)
     }
@@ -397,6 +410,15 @@ pub struct SurfaceConfig {
     /// (default 2 and 1, the CICE prescribed-ice mode; see `surface::prescribed`).
     #[serde(default = "default_prescribed_ice_h")]
     pub prescribed_ice_thickness: [f64; 2],
+    /// Snow on the prescribed ice: largest snow depth \[m\] of the CAM 3.0 rule (0.5 there;
+    /// see `surface::prescribed`); 0 = off (default, snow falls into the ocean).
+    /// `[surface.ocean] snow_on_ice`.
+    #[serde(default, skip_serializing_if = "is_zero")]
+    pub prescribed_ice_snow: f64,
+}
+
+fn is_zero(x: &f64) -> bool {
+    *x == 0.0
 }
 
 fn default_ocean_ekman() -> String {
@@ -462,6 +484,10 @@ pub struct ClimatologyConfig {
     /// Also keep per-calendar-month means of the maps (needs an `[orbit]`).
     #[serde(default)]
     pub monthly: bool,
+    /// Also accumulate the moisture budget by process from `start` on, written to
+    /// `climatology/moisture_budget.json` (diagnostic only; `primitive::qbudget`).
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub moisture_budget: bool,
 }
 
 /// The weather stream (SPEC.md P9 V1): `weather = { every = "6h" }`, optionally with

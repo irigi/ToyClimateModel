@@ -9,6 +9,16 @@
 //! f_ice(T) = clamp((T_freeze − T)/ΔT_ice, 0, 1), ΔT_ice = 20 K **[knob]**; latent heating
 //! uses L_v + f_ice L_f. Condensables without a latent heat of fusion (the TJ16 bundle)
 //! produce liquid only.
+//!
+//! **Saturation rule option** (owner decision of 2026-12-08, step 2d; off by default):
+//! `[moisture] saturation = "ifs_mixed"` replaces the single liquid curve in every scheme by
+//! the mixed-phase saturation of the ECMWF IFS (Cy41r2 Part IV, ECMWF 2016, §7.2.1 and
+//! §7.5): q_sat = ε e_sat / (p − (1 − ε) e_sat) (eq. 7.4), Tetens e = a₁ exp(a₃ (T − T₀) /
+//! (T − a₄)) (eq. 7.5) with a₁ = 611.21 Pa, a₃ = 17.502, a₄ = 32.19 K over water (Buck 1981)
+//! and a₃ = 22.587, a₄ = −0.7 K over ice (Alduchov & Eskridge 1996), T₀ = 273.16 K;
+//! e_sat = α e_w + (1 − α) e_i (eq. 7.90) with α = ((T − T_ice)/(T₀ − T_ice))² between
+//! T_ice = 250.16 K and T₀, 0 below, 1 above (eq. 7.6). It is the rule of ERA5's relative
+//! humidity on pressure levels. The latent heating keeps L_v + f_ice L_f.
 
 use super::column::{ColumnCtx, ColumnScheme, ColumnState, SurfaceExchange, Workspace};
 use crate::planet::Planet;
@@ -38,6 +48,40 @@ pub struct Condensable {
     /// Width of the mixed-phase range below `t_freeze` \[K\] (f_ice ramp).
     #[serde(default = "default_ice_ramp")]
     pub ice_ramp: f64,
+    /// Saturation over the IFS mixed phase instead of the single liquid curve (module doc;
+    /// water only, off by default).
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub ifs_mixed: bool,
+}
+
+/// IFS Cy41r2 constants (module doc).
+const IFS_A1: f64 = 611.21;
+const IFS_T0: f64 = 273.16;
+const IFS_TICE: f64 = 250.16;
+const IFS_W: (f64, f64) = (17.502, 32.19);
+const IFS_I: (f64, f64) = (22.587, -0.7);
+
+/// e_sat \[Pa\] and d e_sat / dT of the IFS mixed phase (eqs. 7.5, 7.6, 7.90).
+fn ifs_esat(t: f64) -> (f64, f64) {
+    let tet = |(a3, a4): (f64, f64)| {
+        let e = IFS_A1 * (a3 * (t - IFS_T0) / (t - a4)).exp();
+        (e, e * a3 * (IFS_T0 - a4) / ((t - a4) * (t - a4)))
+    };
+    let (ew, dw) = tet(IFS_W);
+    let (ei, di) = tet(IFS_I);
+    if t >= IFS_T0 {
+        (ew, dw)
+    } else if t <= IFS_TICE {
+        (ei, di)
+    } else {
+        let x = (t - IFS_TICE) / (IFS_T0 - IFS_TICE);
+        let a = x * x;
+        let da = 2.0 * x / (IFS_T0 - IFS_TICE);
+        (
+            a * ew + (1.0 - a) * ei,
+            a * dw + (1.0 - a) * di + da * (ew - ei),
+        )
+    }
 }
 
 fn default_t_freeze() -> f64 {
@@ -63,6 +107,7 @@ impl Condensable {
             latent_heat_fusion: 3.34e5,
             t_freeze: default_t_freeze(),
             ice_ramp: default_ice_ramp(),
+            ifs_mixed: false,
         }
     }
 
@@ -97,13 +142,26 @@ impl Condensable {
 
     /// Saturation specific humidity q_sat(T, p) = (ε e₀ / p) exp(−L/R_v (1/T − 1/T₀))
     /// (TJ16 eq. 1).
+    /// With `ifs_mixed`: IFS eq. 7.4 with the mixed-phase e_sat (module doc), e_sat capped
+    /// at p/2.
     pub fn qsat(&self, planet: &Planet, t: f64, p: f64) -> f64 {
+        if self.ifs_mixed {
+            let eps = self.epsilon(planet);
+            let e = ifs_esat(t).0.min(0.5 * p);
+            return eps * e / (p - (1.0 - eps) * e);
+        }
         self.epsilon(planet) * self.e0 / p
             * (-(self.latent_heat / self.r_vapor) * (1.0 / t - 1.0 / self.t0)).exp()
     }
 
-    /// dq_sat/dT = q_sat L / (R_v T²).
+    /// dq_sat/dT = q_sat L / (R_v T²). With `ifs_mixed`: q_sat d ln e_sat/dT (1 + (1 − ε)
+    /// q_sat / ε), ε = R_d/R_v of Earth air (287.04 / r_vapor).
     pub fn dqsat_dt(&self, qs: f64, t: f64) -> f64 {
+        if self.ifs_mixed {
+            let (e, de) = ifs_esat(t);
+            let eps = 287.04 / self.r_vapor;
+            return qs * de / e * (1.0 + (1.0 - eps) * qs / eps);
+        }
         qs * self.latent_heat / (self.r_vapor * t * t)
     }
 }
@@ -143,7 +201,12 @@ impl ColumnScheme for LargeScaleCondensation {
             let (t, q) = (st.t[k], st.q[k]);
             let qs = self.cond.qsat(planet, t, ctx.p[k]);
             if q > qs {
-                let c = (q - qs) / (ctx.dt * (1.0 + lv * lv * qs / (cp * rv * t * t)));
+                let slope = if self.cond.ifs_mixed {
+                    lv / cp * self.cond.dqsat_dt(qs, t)
+                } else {
+                    lv * lv * qs / (cp * rv * t * t)
+                };
+                let c = (q - qs) / (ctx.dt * (1.0 + slope));
                 let fi = self.cond.ice_fraction(t);
                 st.add_t(k, (lv + fi * lf) / cp * c);
                 st.add_q(0, k, -c);
@@ -218,6 +281,48 @@ impl ColumnScheme for PrecipitationFall {
 mod tests {
     use super::*;
     use crate::physics::column::testing::Geometry;
+
+    /// The IFS mixed-phase option (step 2d of 2026-12-08): Tetens values over water and ice
+    /// (IFS Cy41r2 Part IV eqs. 7.4-7.6, 7.90), continuity at T_ice and T₀, the slope against
+    /// a finite difference, and the liquid curve unchanged when off.
+    #[test]
+    fn ifs_mixed_saturation() {
+        let e = Planet::earth();
+        let liq = Condensable::water();
+        let mix = Condensable {
+            ifs_mixed: true,
+            ..Condensable::water()
+        };
+        let eps = mix.epsilon(&e);
+        let q = |es: f64, p: f64| eps * es / (p - (1.0 - eps) * es);
+        // 293.16 K: water; 233.16 K: ice
+        let ew = 611.21 * (17.502 * 20.0 / (293.16 - 32.19f64)).exp();
+        let ei = 611.21 * (22.587 * -40.0 / (233.16 + 0.7f64)).exp();
+        assert!((mix.qsat(&e, 293.16, 9e4) / q(ew, 9e4) - 1.0).abs() < 1e-12);
+        assert!((mix.qsat(&e, 233.16, 3e4) / q(ei, 3e4) - 1.0).abs() < 1e-12);
+        // halfway in the mixed range: α = 0.25
+        let t: f64 = 0.5 * (250.16 + 273.16);
+        let (ew, ei) = (
+            611.21 * (17.502 * (t - 273.16) / (t - 32.19)).exp(),
+            611.21 * (22.587 * (t - 273.16) / (t + 0.7)).exp(),
+        );
+        assert!((mix.qsat(&e, t, 5e4) / q(0.25 * ew + 0.75 * ei, 5e4) - 1.0).abs() < 1e-12);
+        for tc in [250.16, 273.16] {
+            let (a, b) = (mix.qsat(&e, tc - 1e-9, 5e4), mix.qsat(&e, tc + 1e-9, 5e4));
+            assert!((a / b - 1.0).abs() < 1e-8, "continuous at {tc}");
+        }
+        for t in [200.0, 240.0, 255.0, 265.0, 280.0, 300.0] {
+            let qs = mix.qsat(&e, t, 5e4);
+            let fd = (mix.qsat(&e, t + 1e-3, 5e4) - mix.qsat(&e, t - 1e-3, 5e4)) / 2e-3;
+            assert!(
+                (mix.dqsat_dt(qs, t) / fd - 1.0).abs() < 1e-4,
+                "slope at {t}"
+            );
+        }
+        // colder than the liquid curve below freezing (ice), close to it above
+        assert!(mix.qsat(&e, 220.0, 2e4) < 0.6 * liq.qsat(&e, 220.0, 2e4));
+        assert!((mix.qsat(&e, 300.0, 1e5) / liq.qsat(&e, 300.0, 1e5) - 1.0).abs() < 0.05);
+    }
 
     #[test]
     fn qsat_water_values() {
