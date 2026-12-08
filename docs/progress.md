@@ -2109,8 +2109,8 @@ model − CERES contributions to the net TOA):
 | water closure ≤ 1e-3 | ✓ 7.6e-07 | ✓ 7.0e-08 |
 | cost ≤ 30 min/yr | (P5 record 27.8, idle) | not measured idle (see below) |
 
-- **No row changes state.** 18 / 19 with the cost row as recorded for gate A, against gate A's
-  18 / 19.
+- **No scored row changes state.** Gate A is 18 / 19 with its idle cost record. The run is
+  17 / 19 plus the cost row, which was not measured idle.
 - The tool's own cost figure reads the wall time, which was contended in both runs. For gate A
   it gives 46.6 against its idle record of 27.8; for this run, 41.8 (15 043 s for 6 years,
   8 threads, with the T21 runs and the fits on the other threads until 12:54 UTC).
