@@ -34,6 +34,20 @@ latitude and pressures (the Earth composition CERES sees; the semi-gray longwave
   `ozone_tau`, `ozone_p`) and of RRTMG with ozone; the rebuilt albedo is checked against the
   snapshot `asr_cs`; the reflection change for +0.05 surface albedo (model scheme) gives the
   albedo change that would close a band's term.
+- `terms`: offline sizes of surface terms (owner decision of 2026-12-07, step 3a–c), the model
+  scheme only, on the sunlit columns of `sw`: reflected SW at the top for the rebuilt albedo and
+  for (a) snow on the prescribed sea ice at the CAM 3.0 cap depth (Collins et al. 2004,
+  NCAR/TN-464+STR §6.1, §6.3: snow on prescribed ice is prognostic, at most 0.5 m; snow albedo
+  0.96 / 0.68 dry, −0.10 / −0.15 per K of melt above −1 °C; cover h_s / (h_s + 0.02 m)); (b) bare
+  land from a background-albedo map: CERES EBAF Ed4.1 clear-sky surface albedo
+  (sfc_sw_up_clr_t / sfc_sw_down_clr_t, 2001–2020), the median of the snow-free months (albedo
+  < 0.45) of each 1° cell (`--soil-stat min`: the darkest month), averaged onto the model cell,
+  split into two bands with the model's vis : nir ratio 1 : 2; (c) ocean from the broadband form of Jin, Charlock & Rutledge (AMS 2006
+  preprint 5.5, "A parameterization of spectral and broadband ocean surface albedo", eqs. 1–4,
+  10): α = f_dir α_dir(1.34, μ, σ) + f_dif α_dif(1.34, σ) + 0.006, σ² = 0.003 + 0.00512 w (Cox &
+  Munk), clear-sky diffuse fraction `--fdif` and wind `--wind`. Clear-sky TOA changes; the
+  all-sky change is bracketed by the clear-sky value × (1 − the snapshot's cloud cover) (clouds
+  mask fully) and the clear-sky value (clouds transparent).
 """
 
 import argparse
@@ -91,10 +105,18 @@ def _domain(ph, t, ts):
 
 
 def rrtmg_lw(c):
-    """Clear-sky OLR and surface LW↓ for column dict c (ph, t, q, ts, lat, ozone)."""
+    """Clear-sky OLR and surface LW↓ for column dict c (ph, t, q, ts, lat, ozone).
+
+    Optional keys (default: the attribution set-up of 2026-12-07): `gases`, a dict of volume mixing
+    ratios that replaces climlab's defaults and the 400 ppm CO2 (keys as climlab's `absorber_vmr`);
+    `q_exact`: hand climlab q/(1 − q), because climlab reads `specific_humidity` as a mixing ratio
+    (vmr = q·M_d/M_w), which understates the vapour of a specific humidity q by the factor 1 − q."""
     import climlab
-    r = climlab.radiation.RRTMG_LW(state=_domain(c["ph"], c["t"], c["ts"]), specific_humidity=c["q"].copy())
+    q = c["q"] / (1.0 - c["q"]) if c.get("q_exact") else c["q"].copy()
+    r = climlab.radiation.RRTMG_LW(state=_domain(c["ph"], c["t"], c["ts"]), specific_humidity=q)
     r.absorber_vmr["CO2"] = CO2 * 1e-6
+    for k, v in c.get("gases", {}).items():
+        r.absorber_vmr[k] = v
     p = 0.5 * (c["ph"][1:] + c["ph"][:-1]) / 100.0
     r.absorber_vmr["O3"] = ozone_profile(c["lat"], p) if c["ozone"] else 0.0 * p
     r.compute_diagnostics()
@@ -502,19 +524,150 @@ def cmd_fig(a):
     fig.savefig(a.fig, dpi=120)
 
 
+# ---------------------------------------------------------------- terms (step 3a-c)
+JIN_P = [0.0088445, -1.03884, 4.008862, -4.98572, 2.366114, -4.4432, 0.70689245, -7.840964, -3.5638735,
+         -2.358853, 10.05397]
+
+
+def fresnel(n, mu):
+    """Flat-surface Fresnel reflectance, unpolarised, incidence cos mu."""
+    mu = np.clip(mu, 1e-6, 1.0)
+    si = np.sqrt(1 - mu ** 2)
+    st = si / n
+    ct = np.sqrt(1 - st ** 2)
+    rs = ((mu - n * ct) / (mu + n * ct)) ** 2
+    rp = ((ct - n * mu) / (ct + n * mu)) ** 2
+    return 0.5 * (rs + rp)
+
+
+def jin_ocean(mu, wind, fdif, n=1.34):
+    """Broadband ocean albedo, Jin et al. (2006) eqs. 1, 2, 4, 10."""
+    sg = np.sqrt(0.003 + 0.00512 * wind)
+    p = JIN_P
+    f = (p[0] + p[1] * mu + p[2] * mu ** 2 + p[3] * mu ** 3 + p[4] * sg + p[5] * mu * sg) * \
+        np.exp(p[6] + p[7] * mu + p[8] * mu ** 2 + p[9] * sg + p[10] * mu * sg)
+    a_dir = fresnel(n, mu) - f  # n = 1.34: r_f(n)/r_f(1.34) = 1
+    a_dif = -0.1479 - 0.0161 * sg + 0.1609 * n - 0.0193 * n * sg
+    return (1 - fdif) * a_dir + fdif * a_dif + 0.006, a_dif + 0.006
+
+
+def ceres_background_albedo(run, stat="median"):
+    """CERES clear-sky surface albedo of the snow-free months (albedo < 0.45) of each 1° cell, their
+    median (`stat` = "median") or the darkest month ("min"); NaN where no month is snow-free; mean
+    onto the model grid."""
+    import netCDF4
+    d = netCDF4.Dataset(ROOT / "reference/raw/ceres_ebaf/CERES_EBAF_Ed4.1_2001-2020.nc")
+    up, dn = (np.asarray(d.variables[v][:], float) for v in ("sfc_sw_up_clr_t_mon", "sfc_sw_down_clr_t_mon"))
+    la, lo = np.asarray(d.variables["lat"][:], float), np.asarray(d.variables["lon"][:], float)
+    alb = np.where(dn > 20.0, up / np.maximum(dn, 1e-9), np.nan)
+    free = np.where(alb < 0.45, alb, np.nan)
+    amin = np.nanmin(free, axis=0) if stat == "min" else np.nanmedian(free, axis=0)
+    out = np.full((len(run.lat), len(run.lon)), np.nan)
+    dla, dlo = abs(run.lat[0] - run.lat[1]) / 2, (run.lon[1] - run.lon[0]) / 2
+    for j, y in enumerate(run.lat):
+        sj = np.abs(la - y) <= dla
+        for i, x in enumerate(run.lon):
+            si = np.abs(((lo - x + 180) % 360) - 180) <= dlo
+            b = amin[np.ix_(sj, si)]
+            if np.isfinite(b).mean() > 0.5:
+                out[j, i] = np.nanmean(b)
+    return out
+
+
+def cmd_terms(a):
+    run = Run(a.run)
+    orbit = run.meta["config"]["orbit"]
+    omega = float(run.meta["config"]["planet"].get("rotation_rate") or 7.292e-5)
+    lat_r = np.radians(run.lat)
+    fv = 0.48815  # visible_fraction(5772 K) of surface/albedo.rs
+    soil = ceres_background_albedo(run, a.soil_stat)
+    cols, w, lat, kind, clt, var = [], [], [], [], [], {k: [] for k in ("snow_ice", "soil", "ocean", "ocean_dif")}
+    for s in run.pick(a.snapshots):
+        ts, land, sic, snw, cl = (run.f(n, s).astype(float) for n in ("ts", "land", "sic", "snw", "clt"))
+        t, q, ps = (run.f(n, s).astype(float) for n in ("t", "q", "ps"))
+        dec, flux, sub = sun(orbit, (s - 1) * run.dt, omega)
+        for j in range(len(run.lat)):
+            for i in range(0, len(run.lon), a.lon_stride):
+                mu = np.sin(lat_r[j]) * np.sin(dec) + np.cos(lat_r[j]) * np.cos(dec) * np.cos(np.radians(run.lon[i]) - sub)
+                if mu <= 0.0:
+                    continue
+                L, A, S, T = land[j, i], sic[j, i], max(snw[j, i], 0.0), ts[j, i]
+                base = rebuilt_albedo(L, A, S, T)
+                fo = 1.0 - L
+                # (a) snow at 0.5 m on the prescribed ice (cover 0.5 / 0.52)
+                fs = 0.5 / 0.52
+                ice_snow = (1 - fs) * melt([0.73, 0.33], [0.075, 0.075], T) + fs * melt([0.96, 0.68], [0.10, 0.15], T)
+                a_ice = base + fo * A * (ice_snow - melt([0.73, 0.33], [0.075, 0.075], T))
+                # (b) background albedo map for the snow-free land part
+                ab = soil[j, i]
+                if np.isfinite(ab) and L > 0:
+                    v = ab / (fv + 2 * (1 - fv))
+                    fsn = S / (S + 8.8)
+                    a_soil = base + L * (1 - fsn) * (np.array([v, 2 * v]) - np.array([0.15, 0.30]))
+                else:
+                    a_soil = base
+                # (c) ocean, Jin et al. form
+                oc, ocd = jin_ocean(max(mu, 0.05), a.wind, a.fdif)
+                a_oc = base + fo * (1 - A) * (oc - 0.06)
+                a_ocd = base + fo * (1 - A) * (ocd - 0.06)
+                c = {"ph": run.half * ps[j, i], "t": t[:, j, i], "q": np.maximum(q[:, j, i], 0.0), "ts": T,
+                     "lat": run.lat[j], "albedo": base, "s0": flux * mu, "mu0": max(mu, 0.05)}
+                cols.append(c)
+                for k, x in (("snow_ice", a_ice), ("soil", a_soil), ("ocean", a_oc), ("ocean_dif", a_ocd)):
+                    var[k].append(np.clip(x, 0.0, 1.0))
+                w.append(run.w[j])
+                lat.append(run.lat[j])
+                kind.append(0 if L > 0.5 else (1 if A > 0.15 else 2))
+                clt.append(cl[j, i])
+    # all columns (incl. night) count in the area mean: weight sum over all sampled columns
+    nall = len(run.pick(a.snapshots)) * len(range(0, len(run.lon), a.lon_stride))
+    wsum = nall * run.w.sum()
+    w, lat, clt = np.array(w), np.array(lat), np.array(clt)
+    kn = sw_knobs(run.meta)
+    up0 = np.array([x["sw_up_top"] for x in toyclim(cols, kn)])
+    out = pathlib.Path(a.out)
+    out.mkdir(parents=True, exist_ok=True)
+    res = {"run": str(run.path), "wind": a.wind, "fdif": a.fdif, "soil_stat": a.soil_stat, "sunlit_columns": len(cols),
+           "soil_map_cells": int(np.isfinite(soil).sum())}
+    arrs = {"lat": lat, "w": w, "clt": clt, "kind": np.array(kind), "up_base": up0}
+    for k, alb in var.items():
+        up = np.array([x["sw_up_top"] for x in toyclim([{**c, "albedo": al} for c, al in zip(cols, alb)], kn)])
+        d = -(up - up0)  # net TOA change [W m-2], positive = more absorbed
+        arrs[f"up_{k}"] = up
+        g = lambda x: float((x * w).sum() / wsum)  # noqa: E731
+        res[k] = {"clear": g(d), "masked": g(d * (1 - clt)),
+                  "bands_clear": {n: float((d * w)[(lat >= lo) & (lat < hi)].sum() / wsum) for n, lo, hi in BANDS}}
+        print(f"{k}: net TOA change clear-sky {res[k]['clear']:+.3f}, cloud-masked {res[k]['masked']:+.3f} W m-2",
+              flush=True)
+    # sun-weighted ocean albedo of the Jin form over the sampled open-ocean columns
+    oc = np.array(kind) == 2
+    s0 = np.array([c["s0"] for c in cols])
+    a_j = np.array([jin_ocean(c["mu0"], a.wind, a.fdif)[0] for c in cols])
+    res["jin_sun_weighted_open_ocean"] = float((a_j * s0 * w)[oc].sum() / (s0 * w)[oc].sum())
+    res["jin_diffuse"] = float(jin_ocean(0.5, a.wind, a.fdif)[1])
+    np.savez(out / "terms_columns.npz", **arrs)
+    np.save(out / "soil_map.npy", soil)
+    (out / "terms_summary.json").write_text(json.dumps(res, indent=1))
+    print(json.dumps({k: v for k, v in res.items() if not isinstance(v, dict)}, indent=1))
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("cmd", choices=["lw", "state", "sw", "fig"])
+    ap.add_argument("cmd", choices=["lw", "state", "sw", "fig", "terms"])
     ap.add_argument("run")
     ap.add_argument("--out", required=True)
     ap.add_argument("--snapshots", type=int, default=24)
     ap.add_argument("--lon-stride", type=int, default=8)
     ap.add_argument("--procs", type=int, default=8)
     ap.add_argument("--fig", help="fig: output PNG")
+    ap.add_argument("--wind", type=float, default=7.0, help="terms: 10 m wind for the ocean albedo [m s-1]")
+    ap.add_argument("--soil-stat", choices=["median", "min"], default="median",
+                    help="terms: statistic of the snow-free months for the land map")
+    ap.add_argument("--fdif", type=float, default=0.15, help="terms: clear-sky diffuse fraction at the surface")
     a = ap.parse_args()
     if not BIN.exists():
         sys.exit(f"{BIN} missing: cargo build --release")
-    {"lw": cmd_lw, "state": cmd_state, "sw": cmd_sw, "fig": cmd_fig}[a.cmd](a)
+    {"lw": cmd_lw, "state": cmd_state, "sw": cmd_sw, "fig": cmd_fig, "terms": cmd_terms}[a.cmd](a)
 
 
 if __name__ == "__main__":

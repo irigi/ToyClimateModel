@@ -20,6 +20,14 @@ The clear-sky attribution of step 1 is done. **The longwave refit (step 2) waits
 against RRTMG with Earth ozone the scheme's clear-sky OLR is 2.3 W m⁻² too high; against the P3
 reference without ozone it is 4.6 too low. The model's humidity explains +2.7 W m⁻² of the term.
 
+**Owner decision of 2026-12-07 on question 22** (entry 2026-12-07/08):
+- RRTMG passes the CIRC benchmark (|ΔOLR| ≤ 1.3 W m⁻²).
+- CERES − RRTMG on the best observed state leaves 3.1–5.5 W m⁻² unexplained.
+- The longwave ozone term (`lw_ozone_tau`, default 0) is coded and fitted (0.0438).
+- **The base refit stopped:** the form cannot reach ±1 W m⁻² at 1 bar without worsening the
+  0.3 / 0.5 bar residuals. No knob changed.
+- The combined proposal and question 24 wait for the owner.
+
 **The plan is `SPEC.md`.** Part I (M0–M6) is accepted; Part II (§9) is milestones **P0–P11**.
 PRs #5–#8 (P1–P4) are merged; #9 (P5) is ready to merge (the owner merges, with a merge commit). P0–P9 are
 authorised; P10 and P11 need a go-ahead. The "M7–M11 first steps" are a **prototype** (SPEC.md
@@ -48,7 +56,7 @@ Format per SPEC.md §10 item 10. Newest entry at the bottom.
 | P3 Radiation (multi-band two-stream, semi-gray) | 2026-11-18 (PR #7): acceptance 1, 2, 3, 5 met (1 and 2 as restated by the owner against RRTMG, question 9); 4: numerically stable, closure and G met, but drifts to a snowball, retest in P4 with clouds (question 10). Earth T21: subtropical jets form, 14 of 19 P5 rows would pass |
 | P4 Clouds, Earth-like energy balance | **closed 2026-12-04** (owner ruling of 2026-12-03): 1, 2, 3 (cover 0.674, shape in every year) and 5 met at the P5 gate of de09870; 4: slab 400 ppm 299.63 K (outside 283–293 K, open with the owner), 2×CO₂ +3.65 K, both equilibrated. Summary below; archive [P4.md](progress/P4.md) |
 | P5 Earth gate (prescribed ocean) | **accepted 2026-12-05** (summary below; archive [P5.md](progress/P5.md)) (owner; met under the SPEC rule; branch `p5-earth-gate`, PR #9): gate A (frozen defaults, S_c 8.8, sponge, pressure-surface T diffusion) T42 1 + 5 years meets P4 criteria 1, 2, 3 (shape in every year) and 5; **P5 rows 18 / 19** (NH snow fails, ruled a limitation); G 1.54; cost 27.8 min per year idle; spectral Courant max 0.838 (years 2–3), never above 1.0. Control gate B (T diffused along σ) also 18 / 19, G 2.00. Run-health record and radiation-interval option (off) added, bitwise neutral. P2 land reruns pass (slab50 not equilibrated after 15 years, question 17); regress PASS (the `testworld_t21` snow patch signed off) |
-| P6 Ocean (Ekman, reduced-gravity layer), coupled Earth | P6a: scheme and conservation done; **OHT peak row fails** (2.0 against 3.1 PW, question 19; rerun after the energy-balance correction, ruling 5); the correction (longwave refit) is held at question 22; P6b not started |
+| P6 Ocean (Ekman, reduced-gravity layer), coupled Earth | P6a: scheme and conservation done; **OHT peak row fails** (2.0 against 3.1 PW, question 19; rerun after the energy-balance correction, ruling 5); the correction: longwave ozone term fitted, base refit stopped (question 24), surface terms sized, proposal 2026-12-08; P6b not started |
 | P7 Exoplanet gates | not started |
 | PV Vegetation–climate feedback (new 2026-12-07, between P7 and P8) | not started |
 | P8 Local statistics, downscaling, biomes, exports | not started |
@@ -1011,6 +1019,418 @@ from it.
   compared).
 - PSL refused connections (504) for about 30 minutes; the download succeeded later.
 
+## 2026-12-07/08 — Owner decision on question 22: reference check, longwave ozone, surface terms; stopped at the refit (branch `p6a-lw-ozone`)
+
+**Decision** (2026-12-07, follows f9bb24b / PR #11), in short:
+- option (a) of question 22 with a longwave ozone term, an Earth-composition parameter that is
+  0 by default;
+- fit targets are RRTMG only: the base terms without ozone, the ozone term with ozone;
+- no cloud, convection or surface knob changes and no gate run;
+- one combined proposal at the end;
+- the monsoon annotation uses the 2.5 mm/day definition (ruling 5);
+- P6a stays open and P6b is not started.
+
+**Outcome:**
+- step 0 passes;
+- step 1a passes (RRTMG is within 2 W m⁻² of line-by-line);
+- step 1b leaves **3.1–5.5 W m⁻² unexplained** (> 3);
+- step 2 **stopped**: the base terms cannot meet ±1 W m⁻² at 1 bar without worsening the
+  0.3 / 0.5 bar residuals (stop condition). The ozone term itself is fitted. No knob changed and
+  the T21 record run was not made;
+- steps 3 and 4 were done offline.
+
+### Step 0 (ruling 2)
+
+- PR #11 had already been rebased on main 8c9bddb and merged by the owner (bec8438) before the
+  ruling arrived, so the merge commit that ruling 2 asks for was not made. The docs/progress.md
+  conflict was resolved by keeping both sets of entries, main's first.
+- **`scripts/regress --against 2e56431 --threads "1 8"` on bec8438: PASS.** All 18 comparisons
+  are identical (6 cases × t1, t8, t1-vs-t8, 120–348 files each), with only the signed-off
+  reference patches applied (`out/lwo3/regress_2e56431.log`).
+- `scripts/check` passes on the branch.
+
+### Step 1a, RRTMG set-up against a published benchmark (`tools/rrtmg_benchmark.py`)
+
+**Benchmark:** CIRC Phase I, clear-sky cases 1–5 with LBLRTM fluxes (Oreopoulos et al. 2012,
+JGR 117, D06118). Inputs and outputs were fetched from earth.gsfc.nasa.gov/climate/models/circ
+into `reference/raw/circ/`; the values are transcribed in the tool's docstring. The cases run
+through climlab's RRTMG_LW exactly as `radiation_attrib.rrtmg_lw` builds a column.
+
+| Case | T_s [K] | PW [kg m⁻²] | LBLRTM OLR | RRTMG (Δ) | Δ with the CIRC level T | Δ with APE minor gases | LBL LW↓ | RRTMG LW↓ Δ | Δ with level T |
+|---|---|---|---|---|---|---|---|---|---|
+| 1 SGP Sep | 297.67 | 11.8 | 304.30 | 304.12 (−0.18) | −0.18 | +0.34 | 288.22 | **+9.17** | +0.03 |
+| 2 SGP Jul | 308.71 | 49.0 | 292.68 | 293.98 (+1.30) | +1.28 | +1.76 | 439.25 | +2.01 | +0.26 |
+| 3 SGP May | 299.86 | 23.3 | 280.80 | 281.18 (+0.38) | +0.36 | +0.88 | 333.03 | **+9.07** | +0.25 |
+| 4 NSA May | 266.63 | 3.2 | 230.53 | 229.89 (−0.64) | −0.65 | −0.54 | 192.37 | +0.45 | +0.40 |
+| 5 = 4, 2×CO₂ | 266.63 | 3.2 | 229.22 | 228.53 (−0.69) | −0.70 | −0.57 | 195.69 | +0.94 | +0.89 |
+
+- **PASS:** |ΔOLR| ≤ 1.30 W m⁻² in every case (criterion 2).
+- 2×CO₂ (case 4 → 5): LBLRTM 1.31, RRTMG 1.36 W m⁻².
+- **Set-up as used:**
+  - **Levels:** climlab puts layer temperatures at the layer midpoints. Interface temperatures
+    are linear in p between them, the top interface takes the top layer's T, and the bottom
+    interface is T_s.
+  - **Model top:** CIRC reaches 0.07 / 0.10 hPa. The attribution columns reach σ = 0, i.e.
+    0 hPa.
+  - **Surface emissivity:** 1. The LBLRTM surface emission equals σT_s⁴ to 0.1 W m⁻².
+  - **Gases:** the benchmark's own (CO₂ 360 / 375 / 750 ppm, CH₄ 1700 ppb, N₂O 310–320 ppb,
+    CFC-11 278, CFC-12 503, CCl₄ 110 ppt, O₃ 287–350 DU). H₂O is handed over as
+    q = vmr·M_w/M_d, so climlab rebuilds the CIRC volume mixing ratio exactly.
+- **Finding, not a failure:** with a skin much warmer than the lowest air (cases 1 and 3, 8 and
+  6 K), the bottom interface at T_s puts **+9 W m⁻²** into the surface LW↓. The OLR is not
+  affected. This matters for every LW↓ comparison against RRTMG; the model's columns have a
+  smaller skin–air contrast.
+- The APE minor gases (CH₄ 1650, N₂O 306 ppb, no CFCs) raise the OLR by 0.1–0.5 W m⁻².
+
+### Step 1b, the +7.83 W m⁻² between CERES and RRTMG on the NCEP monthly state (`tools/clear_sky_reference.py`)
+
+**Method:**
+- The 12 288 monthly columns of 2026-12-07: T42 gate A, years 2–6, every 8th longitude.
+- RRTMG with APE ozone.
+- Each candidate is swapped in alone against its parent.
+- The base `v0` reproduces 258.31.
+
+| Candidate | Parent | Global OLR | Δ | 90–65S | 65–40S | 40–20S | 20S–20N | 20–40N | 40–65N | 65–90N |
+|---|---|---|---|---|---|---|---|---|---|---|
+| v0: the state of 2026-12-07 | | 258.31 | | | | | | | | |
+| gas: CO₂ 390.6 ppm, CH₄ 1809, N₂O 324 ppb, CFC-11 240, CFC-12 526, CCl₄ 88 ppt (NOAA GML 2001–2020) | v0 | 257.94 | **−0.36** | −0.01 | −0.05 | −0.06 | −0.13 | −0.06 | −0.04 | −0.01 |
+| qx: q handed to climlab as q/(1 − q) | gas | 257.88 | −0.06 | | | | −0.04 | | | |
+| R1 q rebuilt from monthly RH, q_sat over water | gas | 258.25 | +0.31 | +0.04 | +0.16 | +0.02 | −0.09 | +0.00 | +0.12 | +0.04 |
+| R1 q rebuilt from monthly RH, q_sat over ice below 0 °C | gas | 259.66 | +1.71 | +0.10 | +0.43 | +0.23 | +0.27 | +0.19 | +0.37 | +0.13 |
+| **up:** R2 q at 300–100 hPa instead of the model's | gas | 259.66 | **+1.72** | +0.05 | +0.01 | +0.14 | **+1.07** | +0.34 | +0.09 | +0.03 |
+| r2_low: NCEP-DOE R2 T and q over R1's ranges | gas | 260.13 | +2.19 | +0.09 | +0.41 | +0.22 | +0.76 | +0.23 | +0.35 | +0.13 |
+| r2: R2 q also at 300–100 hPa | r2_low | 262.06 | +1.93 | +0.05 | +0.02 | +0.15 | +1.20 | +0.36 | +0.11 | +0.04 |
+| skt: R1 skin temperature instead of the model's T_s | gas | 256.66 | −1.28 | −0.33 | −0.06 | −0.11 | +0.03 | −0.01 | −0.43 | −0.36 |
+| **daily:** mean of R1 daily-mean columns (2015, every 3rd day, 137 216 columns) − OLR of the month's mean column | | | **+1.05** | +0.07 | +0.21 | +0.20 | +0.16 | +0.15 | +0.20 | +0.07 |
+
+**Reading, candidate by candidate:**
+- **Gas amounts:** −0.36. The 2001–2020 gases lower the reference and widen the gap. The
+  q convention adds −0.06.
+- **Second data set:** NCEP-DOE R2 (1991–2020 monthly long-term means; R2 has no specific
+  humidity on pressure levels, so q comes from RH·q_sat). ERA5 could not be used, see "Not
+  fetched".
+  - Below 300 hPa, R2 against R1 is between +0.5 and +1.9. The RH → q rule alone moves R1 by
+    +0.31 (water) or +1.71 (ice), so the rule, not the reanalysis, carries most of it.
+  - **Above 300 hPa the state of 2026-12-07 used the model's q.** The model is too moist there
+    (step 3e). R2's q gives +1.72, almost all of it tropical. This **1.7 W m⁻² belongs to the
+    model's state, not to the reference.**
+- **Monthly-mean against instantaneous columns (observed):** +1.05. These are daily means, so
+  the synoptic part only; the diurnal cycle is not resolved.
+- **CERES definition** (EBAF Ed4.1 Data Quality Summary, read in full,
+  `reference/raw/papers/ceres_dqs/`):
+  - `clr_t` (clear sky for the total region) = the observed cloud-free flux + ΔC, with ΔC
+    from Fu–Liou on GEOS-5.4.1 T, q and O₃.
+  - It is "defined in a manner that is more in line with how clear-sky fluxes are represented
+    in climate models". It is the right product, and it was already the one used.
+  - Global LW ΔC = −2.2 W m⁻² (`clr_c` 268.30 → `clr_t` 266.13 in the file). Interannual σ is
+    0.15; the regional uncertainty is 1 W m⁻² (RMS against MERRA-2, ERA-Interim and ERA5).
+  - Regional clear-sky TOA LW uncertainty: 4.6 W m⁻² (DQS Table 6-1). The DQS gives no global
+    value.
+  - Using `clr_c` would widen the gap by 2.2.
+- **Skin temperature:** R1's skin is colder than the model's AMIP T_s at high latitudes
+  (−1.28). T_s is observed SST in the model, so this measures R1's skin, not a model error; it
+  is not counted.
+- **Not covered:** aerosol. The MACv2 clear-sky longwave effect is +1.2 W m⁻² at TOA (Kinne
+  2019, step 3d), and CERES sees it while RRTMG here has none. Counting it would widen the gap
+  by about 1.2.
+
+**Remaining:** CERES 266.14 − RRTMG(best observed state, instantaneous) = 266.14 − (258.31 −
+0.42 + 1.72 + 1.05) = **5.48 W m⁻²** with R1 below 300 hPa. With R2 throughout it is
+266.14 − (262.06 − 0.06 + 1.05) = **3.09**. Counting the aerosol longwave, 4.3–6.7.
+
+**Against the stop condition:** the unexplained part stays above 3 W m⁻². Step 1a shows
+RRTMG within 1.3 W m⁻² of line-by-line, positive in the moist case. So 1b does not change which
+reference is right, and step 2 went ahead under the rule. The remainder sits on the observed
+side: reanalysis upper-tropospheric humidity (R1 and R2 differ by up to 1.9 W m⁻² aloft), the
+diurnal sampling, and the CERES clear-sky product.
+
+### Step 1c, the step 1a table of 2026-12-07 restated
+
+CERES `clr_t` 266.14 − model maps 259.38 = **+6.76 W m⁻²** (global; T42 gate A):
+
+| Part | 2026-12-07 | Restated | Uncertainty, source |
+|---|---|---|---|
+| Scheme (model scheme − RRTMG with ozone, same columns) | −2.29 | −2.29 | RRTMG − LBLRTM −0.7 to +1.3 (CIRC, step 1a); APE ozone profile not checked |
+| Model state (observed − model state, RRTMG) | +3.74 | **+5.46** (+3.74, plus the upper-tropospheric q, +1.72, that 2026-12-07 counted in the reference) | ±1.5: R1 against R2 below 300 hPa, RH → q rule |
+| Sampling: model monthly against instantaneous columns, sample against maps | −2.53 | −2.53 | 2026-12-07 |
+| Reference chain: gases and q convention | (in the +7.83) | −0.42 | ±0.05 |
+| Reference chain: observed monthly against daily columns | (in the +7.83) | +1.05 | synoptic only; diurnal part not resolved |
+| **Unexplained** (CERES − RRTMG on the best observed state) | +7.83 (whole chain) | **+5.48** (R2 throughout: +3.09; with the aerosol longwave: +1.2 more) | CERES regional 4.6; ΔC regional 1, global interannual 0.15 |
+| Sum | +6.75 | +6.75 | |
+
+### Step 2, longwave correction (ruling 3)
+
+**Code** (`physics/radiation/semigray.rs`, `world.rs`):
+- New key `[radiation] lw_ozone_tau`, default 0.
+- It adds a gray absorption optical depth to the window band (the 9.6 µm band lies in
+  8–14 µm). It is spread over the layers with the shortwave ozone's ln-p Gaussian (`ozone_p`,
+  `ozone_width`).
+- **Bitwise neutral:** a 5-day `t21_gate_a` (semigray, SW ozone on) gives identical output from
+  the main binary and the branch, 469 files. None of the six regress cases uses semigray.
+- **Column test `lw_ozone_term`:**
+  - 0 leaves every optical depth unchanged;
+  - the term adds exactly τ to the window band only, more than 80 % of it above 200 hPa;
+  - it lowers the OLR;
+  - OLR = σT⁴ for an isothermal column;
+  - TOA net = heating + surface to 1e-6.
+
+**Ozone term** (`tools/calibrate_lw_ozone.py`):
+- Target: RRTMG(APE ozone) − RRTMG(no ozone) on the 24 576 instantaneous clear-sky columns of
+  T42 gate A, with the RRTMG results of 2026-12-07.
+- Model: the scheme's ΔOLR between τ and 0. One parameter, area-weighted least squares; the
+  base knobs are held.
+
+| Base knobs | lw_ozone_tau | ΔOLR RRTMG | ΔOLR scheme | Column rms | Band residuals (90–65S … 65–90N) |
+|---|---|---|---|---|---|
+| P3 | **0.0438** | −6.88 | −6.79 | 0.76 | +0.38, +0.86, +0.09, −0.71, +0.02, +0.97, +0.83 |
+| Refit, scale 0.25 (below) | 0.0435 | −6.88 | −6.79 | 0.76 | same within 0.01 |
+
+The term reproduces the global ozone effect within 0.1 W m⁻² and every band within 1 W m⁻².
+
+**Base terms** (`tools/calibrate_radiation.py --lw-only --start-lw --mean-1bar-scale s`):
+- Fit set and weights as in P3, stated before fitting: 630 columns at 0.3 / 0.5 / 1 bar, OLR
+  and LW↓ / 8, CO₂ pairs / 1, T_s pairs / 2. RRTMG without ozone.
+- One residual is added: the mean OLR residual over the twelve 1-bar, 400 ppm columns with T_s
+  270–300 K (RH 0.5 / 0.75 / 1), divided by s.
+- The shortwave and the Earth ozone are kept from P3.
+- s = 0.25 was the stated choice; s = 1.0, 0.5 and 0.1 map what the form can meet
+  (`tools/refit_frontier.py`).
+
+| | P3 (recorded) | s 1.0 | s 0.5 | **s 0.25** | s 0.1 |
+|---|---|---|---|---|---|
+| Mean OLR residual, 1 bar, 270–300 K (target ±1) | −4.37 | −3.65 | −2.44 | **−1.05** | −0.21 |
+| 0.3 bar OLR max / rms | 11.08 / 2.95 | 10.89 / 2.97 | 10.57 / 3.12 | 10.20 / **3.44** | 9.96 / 3.71 |
+| 0.3 bar LW↓ max / rms | 17.71 / 8.99 | 17.92 / 9.11 | 18.57 / 9.32 | **19.59 / 9.57** | 20.21 / 9.73 |
+| 0.5 bar OLR max / rms | 6.22 / 2.57 | 6.55 / 2.59 | 7.10 / 2.83 | **7.93 / 3.36** | 8.45 / 3.77 |
+| 0.5 bar LW↓ max / rms | 16.73 / 5.11 | 17.34 / 5.21 | 18.36 / 5.40 | **19.51 / 5.65** | 20.20 / 5.81 |
+| 1 bar OLR max / rms | 9.59 / 4.86 | 8.95 / 4.30 | 7.94 / 3.51 | 6.76 / 3.01 | 6.03 / 3.00 |
+| 1 bar LW↓ max / rms | 15.21 / 5.30 | 14.74 / 5.24 | 13.95 / 5.19 | 13.06 / 5.20 | 13.43 / 5.24 |
+| OLR at 290 K, RH 0.75 (RRTMG 255.1) | 250.0 | 250.7 | 251.9 | 253.2 | 254.1 |
+| dOLR/dT_s 270–300 K (RRTMG 1.92) | 1.68 | 1.68 | 1.67 | 1.66 | 1.66 |
+| ΔOLR 400 → 800 ppm (RRTMG 4.12) | 4.91 | 4.93 | 4.96 | 4.99 | 5.01 |
+
+**Stop condition met:**
+- Every pull of the 1-bar mean toward 0 worsens the 0.3 and 0.5 bar residuals beyond their
+  recorded values, already at s = 1.0, where the mean only reaches −3.65.
+- The slope and the CO₂ change do not improve either: the form ties them to the level.
+- So no knob was changed. The P3 tests 1–7 and the SCM RCE rerun were not needed and not run,
+  because the defaults are unchanged (`scripts/check` passes).
+- The T21 AMIP record and the regress reference patches were not made. None of the six regress
+  cases uses semigray, so a future default change needs no patch there.
+- **What the form meets:** the ozone term (fitted). With the stated weights, the 1-bar mean
+  comes within 1.05 of ±1, at a cost of +0.5 / +0.8 W m⁻² OLR rms at 0.3 / 0.5 bar.
+- **Effect on the T42 columns, clear-sky OLR against the gate's scheme:**
+  - ozone term with the P3 base: **−6.79**;
+  - s 0.25 base + ozone term: **−3.60** (the base alone +3.19). The scheme then sits −1.31
+    below RRTMG with ozone, against +2.29 above it now.
+
+### Step 3, sizes of the other terms (offline, `tools/radiation_attrib.py terms`, `tools/state_bias.py`)
+
+**Method:** the 12 288 sunlit columns of the `sw` attribution (T42 gate A, 24 snapshots), the
+model's own scheme. Each number is the net TOA change, global mean over all sampled columns
+including night. It is bracketed by the clear-sky value (clouds transparent) and the clear-sky
+value × (1 − the snapshot's cloud cover) (clouds mask fully).
+
+| Item | Source | Clear sky | Cloud-masked | Bands (clear sky; 90–65S … 65–90N) |
+|---|---|---|---|---|
+| (a) Snow on the prescribed sea ice at 0.5 m | CAM 3.0 TN-464 §6.1, §6.3 | **−1.23** | **−0.49** | −0.51, −0.06, 0, 0, 0, −0.08, −0.56 |
+| (b) Snow-free land albedo from the CERES map (median of snow-free months) | CERES EBAF Ed4.1 surface | +1.16 | +0.43 | 0, +0.01, +0.11, +0.30, +0.22, +0.40, +0.12 |
+| (b′) Same, darkest month | as (b) | +1.70 | +0.66 | |
+| (c) Ocean, Jin et al. form, clear sky (f_dif 0.15, 7 m s⁻¹) | Jin, Charlock & Rutledge (AMS 2006 preprint 5.5) | +0.89 | +0.19 | −0.06, −0.33, +0.17, +0.87, +0.30, −0.01, −0.05 |
+| (c′) Ocean, diffuse albedo (overcast case) | as (c) | −1.00 | −0.27 | |
+| (d) Aerosol, MACv2 total direct effect | Kinne (2019) ACP 19, 10919, Table 3 | −2.3 (solar −3.5, IR +1.2) | all sky −1.1 (solar −1.8, IR +0.66) | |
+
+**(a) Why snow on the prescribed sea ice is negligible: the design.**
+- `surface/sea_ice.rs` (`pr.fixed` branch) and `surface/prescribed.rs`: snow falling on
+  prescribed ice joins the ocean reservoir, and `ice_snow` is never incremented. The snapshot
+  `snw` is land snow.
+- This is documented ("no snow on prescribed ice"), not a defect. It differs from the source the
+  ice thickness came from: CAM 3.0 (Collins et al. 2004, NCAR/TN-464+STR, §6.1) keeps snow on
+  prescribed ice prognostic, "the maximum snow depth is fixed at 0.5 m". Its §6.3 albedos (snow
+  0.96 / 0.68, bare ice 0.73 / 0.33, melt −0.10 / −0.15 per K, cover h_s/(h_s + 0.02 m)) are
+  ours already.
+- The table's value is the cap, an upper bound: 96 % cover all year, melt darkening from the
+  cell T_s.
+- A prognostic snow would sit between 0 and −1.2 clear-sky (−0.5 cloud-masked), mostly in
+  spring before the melt.
+
+**(b) Bare land:**
+- The map is the CERES EBAF Ed4.1 clear-sky surface albedo (sfc_sw_up_clr_t / down, the
+  MODIS-based surface product). It takes the median of the months with albedo < 0.45 per 1°
+  cell, is averaged onto 6931 T42 cells, and is split into bands with the model's 1 : 2 ratio.
+- It is darker than 0.15 / 0.30 (broadband 0.227) almost everywhere except the deserts.
+- So it would **raise** the net TOA by 0.4–1.2, away from CERES. The model's clear-sky
+  reflection deficit over land at 20–40N (+0.41 of 2026-12-07) is therefore not the land
+  albedo; the aerosol is the candidate there (dust).
+- **Proposed form:** SPEC.md §9.4.6's optional soil albedo map, filled for Earth with this
+  snow-free surface albedo (until PV splits vegetation from soil). Off by default.
+
+**(c) Ocean:**
+- The Jin form gives the sun-weighted open-ocean albedo **0.058** in clear sky and a diffuse
+  albedo of 0.065, against the constant 0.06.
+- The all-sky effect lies between +0.19 and −0.54: **about −0.2 ± 0.4**, the smallest term.
+- Its own corrections were not applied: f_c of eqs. 11–13, the foam of eq. 14, chlorophyll.
+
+**(d) Aerosol:**
+- From Kinne (2019) Table 3, the present-day total aerosol direct effect: −1.1 W m⁻² all sky and
+  −2.3 clear sky.
+- **As an Earth-composition term** (like ozone, off for other worlds) it would close 3.5 of the
+  +2.96 W m⁻² clear-sky SW reflection term (more than all of it). It adds +1.2 to the clear-sky
+  longwave greenhouse.
+- Size only; no climatology file was fetched (MACv2 is gridded, monthly, 1°).
+
+**(e) Humidity and temperature** (`tools/state_bias.py`, model monthly means against R1 and R2
+1991–2020 on their pressure levels; figure `docs/figures/lwo3/state_bias_t42.png`):
+
+| Level [hPa] | T − R1, global [K] | T − R1, 65–90N | q / R1 − 1, global | 20S–20N | 65–90N | q / R2 − 1, global |
+|---|---|---|---|---|---|---|
+| 1000 | +0.8 | +4.0 | −5 % | −4 % | +33 % | −2 % |
+| 850 | −0.6 | +1.7 | +26 % | +26 % | +41 % | +13 % |
+| 700 | −0.3 | +1.2 | +21 % | +28 % | +45 % | +17 % |
+| 500 | +0.2 | +0.7 | +28 % | +36 % | +66 % | +56 % |
+| 400 | +0.1 | +0.3 | +38 % | +46 % | +96 % | +111 % |
+| 300 | −1.1 | −2.9 | +11 % | +5 % | +119 % | +157 % |
+| 200 | −6.1 | −16.3 | | | | +88 % |
+| 150 | −8.2 | −20.0 | | | | +49 % |
+| 100 | −6.1 | −12.7 | | | | +25 % |
+| 30 | +7.8 | +19.9 | | | | |
+
+- **Moisture:**
+  - The excess sits in the free troposphere, 850–400 hPa, not at the surface: the lowest level
+    is −5 % against R1.
+  - Precipitable water 1000–300 hPa is 24.8 kg m⁻² against 20.5 (R1) and 21.2 (R2), +21 %.
+  - Tropics: 39.5 against 31.7. High latitudes: +46 % at 65–90N.
+  - Strongest in summer over land: JJA 40–65N 25.8 against 19.1.
+  - R2 (RH over ice) puts the upper-tropospheric excess at +100–160 % at 400–300 hPa, R1 at
+    +11–38 %. The upper-level observed humidity is poorly constrained.
+- **Temperature:**
+  - Below 400 hPa the model is within ±1 K except the subtropical 850 hPa (−2.1 K at 40–20S,
+    the trade inversion) and the Arctic surface (+4 K at 1000 hPa).
+  - **The cold bias is the upper troposphere and tropopause:** −6 K at 200 hPa globally, −16 to
+    −20 K at 200–150 hPa poleward of 65°, −2 to −3 K in the tropics.
+  - The stratosphere at 50–20 hPa is +8 to +9 K globally and up to +31 K over Antarctica.
+  - R1 and R2 agree within 0.4 K.
+- **Candidate processes (diagnosis only):**
+  - **Moisture:** the vertical moisture transport by convection and the boundary layer above
+    the boundary layer. The excess starts at 925–850 hPa and grows with height, while the
+    lowest level is right. This points at detrainment / mixing (SBM `rh_ref` relaxation, the
+    shallow-convection gap of question 13) rather than surface evaporation.
+  - **Temperature:** too much longwave cooling at the extratropical tropopause and too little
+    in the stratosphere. Both are signatures of a missing ozone longwave term: ozone absorbs
+    upwelling 9.6 µm radiation and warms the tropopause layer, and it cools the stratosphere by
+    emission. The upper-level water excess adds to the cooling at 300–200 hPa.
+  - The stratospheric warm bias is also where L26 has few levels and the shortwave ozone sits
+    (ozone_p 64 hPa).
+- **Figure `state_bias_t42.png`** (four panels, annual zonal means):
+  - **T against R1 and R2 (top):** almost identical. A blue band of −6 K or less spans
+    300–100 hPa poleward of 30° in both hemispheres and deepens to −20 K near the poles. The
+    tropics are −2 to −4 K at 100–200 hPa. Red (> +6 K) covers 50–10 hPa poleward of 40°.
+  - **q / R1 − 1 (bottom left, 1000–300 hPa):** +20–50 % in the tropics at 500–300 hPa and
+    more than +60 % at 300–500 hPa near both poles.
+  - **q / R2 − 1 (bottom right, to 100 hPa):** saturates above +60 % from 600 to 150 hPa except
+    a dry patch (−20 to −40 %) at 150–200 hPa, 40–60°S.
+
+### Step 4, proposal (nothing run)
+
+**Predicted net TOA at T42**, from model − CERES = **+3.61 W m⁻²** (maps +4.63 against CERES
++1.02; the cum value is +4.45). Offline, instantaneous radiative effects at fixed state. A
+negative change moves toward CERES.
+
+| Item | Source | Predicted Δ net TOA |
+|---|---|---|
+| L1. Longwave ozone term, τ 0.0438, with the P3 base | RRTMG (ruling 3) | **+5 to +6.8** (clear sky +6.79; ozone sits above most clouds) |
+| L2. Instead of L1: base refit s 0.25 + ozone term | RRTMG, worsens 0.3 / 0.5 bar | +3.0 to +3.6 |
+| a. Snow on prescribed ice, CAM 3.0 rule (prognostic, cap 0.5 m) | Collins et al. 2004 | −0.5 to −1.2 (cap bound) |
+| b. Soil / background albedo map | CERES EBAF surface | +0.4 to +1.2 |
+| c. Ocean zenith-angle albedo | Jin et al. 2006 | −0.2 ± 0.4 |
+| d. Aerosol direct effect as an Earth-composition term | Kinne 2019 (MACv2) | −1.1 (all sky) |
+
+**Totals against CERES:**
+- **Step 3 items only (a–d):** +3.61 − 0.86 + 0.80 − 0.18 − 1.1 = **+2.3** (range +1.2 to
+  +3.4).
+- **With L1:** **+8 (+6 to +10)**.
+- **With L2:** **+5.5 (+4.2 to +7)**.
+- Every combination stays above 1.5 W m⁻². The physically complete longwave (ozone) moves the
+  model further from CERES. This confirms what question 22 expected: the present clear-sky
+  agreement rests on the missing ozone absorption compensating the too-moist, too-cold state and
+  the too-low base terms.
+
+**Single knob (Hourdin et al. 2017 read; Mauritsen et al. 2012 not obtained):**
+- Hourdin et al.: the global energy balance is "a dominant shared target", adjusted "in
+  atmosphere-only simulations exposed to observed sea surface temperatures". The parameters used
+  are first those "entering in the parameterization of clouds" (their Fig. 1, after Mauritsen et
+  al. 2012: entrainment, conversion of cloud water to rain, cloud inhomogeneity, ice fall
+  speed), then snow and sea-ice albedo.
+- In this model the corresponding cloud knob is the in-cloud water cap **`[clouds] water_max`**
+  (frozen at 1.1655e-4 kg/kg; logged range 1e-4–1e-3). It plays the role of the conversion
+  threshold to rain in Hourdin's item (f).
+- **Logged sensitivities** (T21, P4 configuration, so indicative):
+  - 1e-4 → 1.5e-4: net TOA +8.99 → +4.21;
+  - 2e-4 → 3e-4: +3.70 → +1.14;
+  - that is about −10 W m⁻² per 1e-4 near the frozen value, and −2.6 per 1e-4 above 2e-4.
+- **To close:**
+  - step 3 items only: about +2.3, so water_max ≈ 1.4e-4 (range 1.3–1.5e-4);
+  - with L1: +8, so ≈ 2.5–3e-4.
+- **Its cost (from the logged runs):**
+  - **P4 criterion 3 / tropical net CRE:** from about −31 to −38 W m⁻² at 1.5e-4 (CERES −14.6),
+    i.e. it worsens a recorded failure.
+  - The 10°S–10°N water path moves away from Cloud_cci (the reason the range was lowered on
+    2026-11-24).
+  - Albedo +0.015 per 0.5e-4.
+- **P5 rows:** the albedo and net TOA rows move toward CERES. The logged water_max runs were
+  P4 runs scored on P4 criteria, not on the P5 rows, so the effect on the other P5 rows is not
+  known without a T42 run.
+- **Not recommended alone.** A cloud knob would close the balance by compensating the
+  humidity error of step 3e. The physically preferred lever is the free-tropospheric humidity
+  (convection / boundary layer). It is outside this round (ruling 4) and needs a ruling.
+
+### Figures (`docs/figures/lwo3/`)
+
+- **`refit_frontier.png`, left: OLR rms against the 1-bar mean residual.**
+  - The 1-bar rms (green) falls from 4.86 to 3.0 as the mean goes from −4.4 to −0.2.
+  - The 0.3 and 0.5 bar curves (blue, orange) rise monotonically from 2.95 / 2.57 to
+    3.71 / 3.77.
+  - No point lies in the grey ±1 band with both curves at their P3 values.
+- **`refit_frontier.png`, right: LW↓ rms.** 0.3 bar rises 8.99 → 9.73, 0.5 bar 5.11 → 5.81,
+  1 bar flat at 5.2–5.3.
+- **`state_bias_t42.png`:** described under step 3e.
+
+### Commits on `p6a-lw-ozone`
+
+- Single commit, containing:
+  - the `lw_ozone_tau` key (default 0, bitwise neutral) and its column test;
+  - the tools: `rrtmg_benchmark.py`, `clear_sky_reference.py`, `calibrate_lw_ozone.py`,
+    `state_bias.py`, `refit_frontier.py`; `radiation_attrib.py` (`terms`, gas and q options);
+    `calibrate_radiation.py` (`--lw-only`, `--start-lw`, `--mean-1bar-scale`, the 1-bar mean in
+    the report); `fetch_reference.py` (NCEP-DOE R2 T and RH, R1 daily T 2015, R1 skin T, NOAA
+    GML gases);
+  - the figures, tuning.md and this entry.
+- Outputs:
+  - `out/lwo3/`: `bench/`, `ref/`, `cal_m*/`, `o3_*/`, `terms*/`, `state/`, `neutral/`,
+    `regress_2e56431.log`;
+  - papers under `reference/raw/papers/` (cam3, jin2004, kinne, tuning, ceres_dqs).
+
+### Not fetched or not read
+
+- **Loeb et al. (2020, J. Climate 33)**, the EBAF Ed4.1 paper: OpenSky bot check, data.ucar 404,
+  AMS 403. The DQS was read instead.
+- **ERA5 as the second data set:** the WeatherBench2 zarr copy needs the `numcodecs` package.
+  Its installation was refused by the session's permission check, so NCEP-DOE R2 stands in.
+  **Owner: allow the package (or another ERA5 route) if ERA5 is wanted.**
+- **HCFC-22** (NOAA GML file, 404): kept at 0 as before.
+- **Sub-daily observed columns:** the diurnal part of the instantaneous bias is not covered.
+- **Mauritsen et al. (2012, JAMES):** Wiley returns 403 to automated fetching. Its Fig. 1
+  parameter list is quoted from Hourdin et al. (2017), which was read
+  (NOAA repository PDF).
+- **Perovich et al. (2002)**, SHEBA snow-covered sea-ice albedo: Wiley 403. The CAM 3.0 snow
+  rule was used instead.
+- **The CICE / CESM documentation pages:** www2.cesm.ucar.edu presents a certificate chain that
+  is rejected. The CAM 3.0 technical note was read from the WRF mirror
+  (www2.mmm.ucar.edu/wrf/site_linked_files/phys_refs/sw_lw/CAM.pdf).
+- **Jin et al.:** the open 2006 conference preprint was read
+  (ams.confex.com/ams/pdfpapers/112718.pdf), not the 2011 Optics Express paper.
+- **The MACv2 gridded climatology files:** not fetched (size only).
+
 ## Open questions for the owner
 
 Latest ruling each; history in [open-questions.md](progress/open-questions.md), closed ones in
@@ -1124,40 +1544,8 @@ Latest ruling each; history in [open-questions.md](progress/open-questions.md), 
     **Owner (2026-12-06, ruling 4):** at T42; T21 is reported beside it and must not end further
     from CERES than now (+5.2 above); the T21 − T42 difference is a recorded limitation.
 
-22. **Step 1a: the longwave scheme's bias depends on the reference; refit not started**
-    (2026-12-07; entry 2026-12-07, step 1a).
-    - **Evidence:** on 24 576 clear-sky columns of T42 gate A the scheme's share of the
-      +6.76 W m⁻² clear-sky OLR term (CERES − model) depends on the reference.
-      - Against RRTMG **without ozone** (the P3 fit target): **+4.59 (68 %)**.
-      - Against RRTMG **with Earth ozone** (what CERES sees; the scheme has no ozone):
-        **−2.29 (−34 %)**: the scheme's OLR is too *high*.
-      - The model's state against NCEP explains +3.74: humidity +2.70, mostly tropical (the
-        free troposphere is 12 % too moist there and 30–40 % at high latitudes), temperature
-        +1.14 (1–3 K too cold poleward of 40°).
-      - CERES itself sits +7.8 above RRTMG on the NCEP state: the clear-sky sampling of CERES
-        and NCEP's humidity are candidates, not quantified.
-      - On the P3 check column: OLR 250.0 against 255.1 (no ozone) and 247.0 (ozone).
-        dOLR/dT_s is 1.68 against 1.92 / 1.82, and the 2×CO₂ change 4.91 against 4.12 / 3.87:
-        these two are scheme errors under either reference.
-    - **Not done:** step 2. A refit to the reference without ozone would raise the clear-sky
-      OLR by about 4.6 W m⁻² by leaving out the ozone absorption that the Earth column has:
-      the compensating error that ruling 2(iii) rejects.
-    - **Options:**
-      - (a) Refit against RRTMG **with ozone** for Earth columns (APE ozone, as in the
-        calibration's shortwave). The mean-residual, slope and 2×CO₂ requirements of step 2 are
-        kept. Two parts to choose:
-        - the LW form needs an ozone term, which is a new term and needs a ruling: an Earth
-          ozone column in the window band, analogous to the shortwave `ozone_tau`;
-        - or the composition is fitted into the existing terms for Earth only.
-      - (b) Refit against RRTMG without ozone as the step text reads, accepting the
-        compensating error.
-      - (c) No refit of the level. Correct only the slope and the CO₂ terms (scheme errors
-        under both references) and treat the remaining net TOA as a state error (the
-        humidity, a convection question under ruling 8).
-    - **Recommendation:** (a) with a window-band ozone term. It removes a known missing
-      absorber rather than fitting a compensating bias. By the numbers above it would leave the
-      Earth net TOA about 2 W m⁻² *further* from CERES, so the humidity (+2.7 W m⁻²) and the
-      CERES clear-sky comparison become the next items.
+22. **Longwave reference** — answered 2026-12-07 (option (a) with a longwave ozone term); the
+    result is question 24.
 
 23. **P9 V1: two published definitions could not be fetched** (2026-12-07; entry "P9 stage
     V1"). Number 22 is the longwave refit above. CLAUDE.md requires the paper before a
@@ -1173,6 +1561,42 @@ Latest ruling each; history in [open-questions.md](progress/open-questions.md), 
     **Question:** can you provide the two papers (or allow the download)? And which monsoon
     definition do you want: AR6's (2.5 mm/day, the current standard, recommended) or the
     2008 one?
+    **Owner (2026-12-07, ruling 5):** the monsoon annotation uses the 2.5 mm/day definition
+    (Wang et al. 2011, IPCC AR6) from a source read in full. P/PET and anything that needs
+    Priestley & Taylor (1972) or Wang & Ding (2008) stays undone until the owner supplies the
+    papers. Not yet implemented (not part of the 2026-12-07 steps).
+
+24. **Longwave base terms and the energy balance after the ozone term** (2026-12-08; entry
+    2026-12-07/08, steps 2 and 4).
+    - **Evidence:**
+      - The ozone term fits RRTMG on Earth columns: ΔOLR −6.79 against −6.88, every band
+        within 1 W m⁻².
+      - The base terms cannot be refitted to the 1-bar mean ±1 W m⁻² without worsening the
+        0.3 / 0.5 bar residuals: at s 0.25 the mean is −1.05, and the OLR rms rises 2.95 → 3.44
+        and 2.57 → 3.36. The slope (1.66–1.68 against 1.92) and the 2×CO₂ change (4.9–5.0
+        against 4.12) do not improve under any weighting.
+      - Predicted T42 net TOA against CERES:
+        - surface and aerosol terms (a–d) only: +2.3 (+1.2 to +3.4);
+        - with the ozone term on the P3 base: +8;
+        - with the s 0.25 refit + ozone: +5.5.
+      - The model's free troposphere is 21 % too moist (PW), and its extratropical tropopause
+        is 6–20 K too cold.
+    - **Options:**
+      - (i) Adopt the ozone term together with the s 0.25 base refit, accepting the 0.3 /
+        0.5 bar loss. The scheme then sits −1.3 W m⁻² below RRTMG with ozone on Earth columns.
+      - (ii) Adopt nothing in the longwave until a form change (for example a separate
+        pressure dependence of the window band, or the CO₂ band of question 11) is ruled. The
+        scheme keeps its +2.3 W m⁻² compensating bias against the Earth column.
+      - (iii) Adopt the step 3 items with sources (a, c, d; b raises the net TOA and is
+        proposed as the §9.4.6 map, off) and close the rest with one cloud knob (`water_max`
+        about 1.4e-4 without the longwave, 2.5–3e-4 with it), which worsens the tropical CRE.
+      - (iv) Treat the humidity (convection / boundary layer) as the next item before any
+        energy-balance knob.
+    - **Recommendation:** (iv) and (i). The humidity error carries +2.7 to +5.5 W m⁻² of the
+      clear-sky term, and a cloud knob would only compensate it. Do (iii)'s sourced surface
+      and aerosol items with it.
+    - **Also needed:** allow `numcodecs` (or another route) if ERA5 should replace R2 as the
+      second data set.
 
 Closed: 1 License — MIT. 3 f32 HS asymmetry — accepted as recorded (2026-11-18). 5 Courant
 trigger — replaced (2026-11-18). 6 APE westerlies — known limitation (2026-11-23). 7 P2 bistability — both branches hold at 1361 W m⁻² from a proper cold start (2026-11-24); sweep (record) once the knobs are frozen. 8 P2 G, sea ice
