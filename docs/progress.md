@@ -3007,6 +3007,31 @@ t21_mixed_snow + salinity 0.98 + aerosol. 1 + 2 years, compared over years 2–3
 - **Still open from before:** NCEP R1 / R2 RH convention not verified; Mauritsen et al.
   (2012) not read.
 
+## 2026-12-09 — Owner decision on question 27: trade-off map of the longwave form B (branch `p6a-lw-tradeoff`)
+
+### Step 1: weights, stated before the fits (written 23:40, before any fit of this round ran)
+- **Form B:** the base's 17 knobs, `lw_n_window` included, fitted together; no CO₂ term (the CO₂
+  sub-bands and the separate CO₂ term are dropped, ruling 2). Then the two-part ozone band is fitted on
+  the Earth columns with the base held, as on 2026-12-09.
+- **Start:** `out/q25/win/cal_m0.25_b799/calibration.json`, the same as B on 2026-12-09.
+- **Kept from 2026-12-09, unchanged** (`tools/fit_lw_package.py`, docstring):
+  - OLR and LW↓ per column: residual / 8 W m⁻²;
+  - the CO₂ change between neighbouring amounts: / 1 W m⁻²;
+  - the T_s response at 400 ppm: / 2 W m⁻² per 10 K;
+  - tropospheric heating: mass-weighted per column group, σ 1.0 K/day;
+  - hard bounds: OLR and LW↓ rms ≤ 7.9 W m⁻² per fitted p_s, and dOLR/dT_s ≥ 1.75 (1 bar, RH 0.75,
+    400 ppm, 270–300 K). Penalty scale 0.5 then 0.002 W m⁻².
+- **Varied: the stratospheric heating weight only.** W_s = 1/σ_s = **0, 0.5, 1.0, 1.5, 2.0
+  (K/day)⁻¹**. 2.0 (σ 0.5 K/day) is the value of 2026-12-09, and 0 removes the stratospheric layers
+  from the fit.
+- **New hard bound, every fit:** |mean(OLR − OLR_RRTMG)| ≤ **1.9 W m⁻²**, over the 1 bar, 400 ppm columns
+  at 270, 280, 290, 300 K and RH 0.5, 0.75, 1 (12 columns). 1.9 is the owner's ±2 with the same margin
+  as 7.9 under 8, and it uses the same one-sided penalty.
+- **Selection metric:** the Earth-column heating error over 300–10 hPa. Columns: the 2048 clear-sky
+  T21 control columns of 2026-12-09, against RRTMG with ozone. The metric is the root mean square over
+  the levels at 10–300 hPa (global-mean pressure) of each level's rms, as the 100–10 hPa number.
+- These weights are not revised after a fit (ruling 3).
+
 ## Open questions for the owner
 
 Latest ruling each; history in [open-questions.md](progress/open-questions.md), closed ones in
