@@ -39,6 +39,16 @@ run.**
 - Snow on ice, the window exponent and the aerosol design are done; nothing is adopted.
 - Question 25 waits for the owner.
 
+**Owner decision of 2026-12-09 on question 28** (entry "Owner decision on question 28"): **path N;
+no stop.**
+- One longwave fit with the 2×CO₂ bound (4.45) passes P3 offline with the ozone band in the RCE
+  (+4.41 K). **Criterion 4 fails:** the T21 aquaplanet is not steady after 10 years.
+- A control on current code without the set fails it too (299.5 K, +0.24 K/yr, against 286.5 K
+  when question 10 was closed): question 29.
+- Path N T42 (`ifs_mixed` + snow on ice 0.5 + salinity 0.98) keeps gate A's 17 / 19 P5 rows. Net
+  TOA −0.83 W m⁻² against CERES +1.02; the rest is the tropical SW CRE.
+- Freeze proposal and the closing knob (named, not run) wait for the owner (question 29).
+
 **Owner decision of 2026-12-09 on question 27** (entry "Owner decision on question 27"): **stopped at
 step 2.**
 - Map of form B at 5 stratospheric heating weights, each with the 1-bar mean OLR within ±1.9 W m⁻² of
@@ -86,7 +96,7 @@ Format per SPEC.md §10 item 10. Newest entry at the bottom.
 | P3 Radiation (multi-band two-stream, semi-gray) | 2026-11-18 (PR #7): acceptance 1, 2, 3, 5 met (1 and 2 as restated by the owner against RRTMG, question 9); 4: numerically stable, closure and G met, but drifts to a snowball, retest in P4 with clouds (question 10). Earth T21: subtropical jets form, 14 of 19 P5 rows would pass |
 | P4 Clouds, Earth-like energy balance | **closed 2026-12-04** (owner ruling of 2026-12-03): 1, 2, 3 (cover 0.674, shape in every year) and 5 met at the P5 gate of de09870; 4: slab 400 ppm 299.63 K (outside 283–293 K, open with the owner), 2×CO₂ +3.65 K, both equilibrated. Summary below; archive [P4.md](progress/P4.md) |
 | P5 Earth gate (prescribed ocean) | **accepted 2026-12-05** (summary below; archive [P5.md](progress/P5.md)) (owner; met under the SPEC rule; branch `p5-earth-gate`, PR #9): gate A (frozen defaults, S_c 8.8, sponge, pressure-surface T diffusion) T42 1 + 5 years meets P4 criteria 1, 2, 3 (shape in every year) and 5; **P5 rows 18 / 19** (NH snow fails, ruled a limitation); G 1.54; cost 27.8 min per year idle; spectral Courant max 0.838 (years 2–3), never above 1.0. Control gate B (T diffused along σ) also 18 / 19, G 2.00. Run-health record and radiation-interval option (off) added, bitwise neutral. P2 land reruns pass (slab50 not equilibrated after 15 years, question 17); regress PASS (the `testworld_t21` snow patch signed off) |
-| P6 Ocean (Ekman, reduced-gravity layer), coupled Earth | P6a: scheme and conservation done; **OHT peak row fails** (2.0 against 3.1 PW, question 19; rerun after the energy-balance correction, ruling 5); the correction: longwave ozone term fitted, base refit stopped (question 24), surface terms sized; 2026-12-08: humidity diagnosis done, ozone run stopped the combined run (question 25); question 25: T42 record with `ifs_mixed` + snow on ice keeps the P5 rows (G 1.38), net TOA 2.10 below CERES, stratosphere +6 to +14 K at 50–20 hPa from missing CO₂ cooling (question 26); question 26: longwave package fitted, fails the SCM RCE (295.38 K), salinity and MACv2 aerosol options added (question 27); question 27: no point of the trade-off map nor the fallback passes P3 (test 5 or the RCE CO₂ range), stratospheric bias recorded as a limitation (question 28); P6b not started |
+| P6 Ocean (Ekman, reduced-gravity layer), coupled Earth | P6a: scheme and conservation done; **OHT peak row fails** (2.0 against 3.1 PW, question 19; rerun after the energy-balance correction, ruling 5); the correction: longwave ozone term fitted, base refit stopped (question 24), surface terms sized; 2026-12-08: humidity diagnosis done, ozone run stopped the combined run (question 25); question 25: T42 record with `ifs_mixed` + snow on ice keeps the P5 rows (G 1.38), net TOA 2.10 below CERES, stratosphere +6 to +14 K at 50–20 hPa from missing CO₂ cooling (question 26); question 26: longwave package fitted, fails the SCM RCE (295.38 K), salinity and MACv2 aerosol options added (question 27); question 27: no point of the trade-off map nor the fallback passes P3 (test 5 or the RCE CO₂ range), stratospheric bias recorded as a limitation (question 28); question 28: longwave fit with the 2×CO₂ bound passes P3 offline but fails criterion 4 (the aquaplanet), which current code fails too; path N T42 (`ifs_mixed` + snow + salinity) keeps 17 / 19 P5 rows, net TOA 1.85 below CERES; freeze proposal (question 29); P6b not started |
 | P7 Exoplanet gates | not started |
 | PV Vegetation–climate feedback (new 2026-12-07, between P7 and P8) | not started |
 | P8 Local statistics, downscaling, biomes, exports | not started |
@@ -3247,6 +3257,321 @@ on every point and the fallback are in the table above.
   (status 0), the fit reruns with the cap raised to 1000, and this entry says so.
 - No weight is revised after the fit.
 
+### Outcome: path N. Criterion 4 failed, so the longwave work is closed; the T42 record keeps the P5 rows
+- **Step 1, the fit:** it converged in 192 evaluations (status 3, xtol), so the cap was not raised.
+  The 2×CO₂ bound is active (4.4504 against 4.45). The set passes every P3 criterion offline,
+  including the RCE with the ozone band (+4.41 K), at a busy-machine cost share of 37.0–37.1 %.
+  Path L qualified.
+- **Path L:**
+  - column tests pass;
+  - the T21 record has no stop (the stratosphere and 100 hPa checks pass);
+  - **criterion 4 fails.** The T21 aquaplanet is not in a steady climate after 10 years (+0.32 K/yr
+    over years 5–10; net TOA +1.04 W m⁻²).
+  - By ruling, path N. The path L T42 had started early; it was stopped at day 480 and is not
+    scored.
+- **The control shows that criterion 4 fails on current code without the set** (+0.24 K/yr,
+  299.5 K, against 286.5 K steady when question 10 was closed). The failure is therefore not
+  specific to the longwave set; question 29.
+- **Step 3, path N** (T42, gate length, `ifs_mixed` + snow on ice 0.5 + salinity 0.98, aerosol off):
+  - 17 / 19 P5 rows, the same as gate A. No row lost; G 1.40, P 3.36: no stop.
+  - Net TOA −0.83 W m⁻² (diagnostics, years 2–6) against CERES +1.02.
+- **Step 4:** freeze proposal (question 29). More than 1.5 W m⁻² remains against CERES, so the
+  closing knob is named below and not run.
+
+### Step 1: the fit (`out/q28/fit`; `tools/fit_lw_package.py fit --no-co2 --w-strat 0 --olr-mean-bound 1.9 --co2-288-max 4.45`, then `ozone`)
+- Converged in 192 evaluations (status 3, xtol); cost 1497.18. Cap 300, not raised.
+- Knobs (`out/q28/fit/package_knobs.toml`):
+  - `lw_rest = [0.26857, 26.443, 673.28, 0.0088626]`
+  - `lw_window = [1.3433e-06, 268.14, 6127.8, 0.061945]`
+  - `lw_n = 0.63268`, `lw_n_co2 = 0.036010`
+  - `lw_rest_strong = [15.116, 272.34, 1902.4, 4.3173]`, `lw_strong_share = 0.42338`
+  - `lw_co2_curvature = 0.22576`, `lw_n_window = 0.34917`
+  - `lw_ozone_band = [0.12099, 10.384, 0.23858]` (fitted with the base held)
+
+**P3 table** (offline; the RCE with the ozone band, ruling 2):
+
+| P3 criterion | limit | Q28 set | verdict |
+|---|---|---|---|
+| 1 tests 1–7 | as written | test 4: 248.97 W m⁻², slope 1.774; test 5: 4.45; test 6: 0.196 / 0.116; test 7 passes | pass |
+| 2 OLR rms ≤ 8 at 0.3 / 0.5 / 1 bar | ≤ 8 | 4.94 / 2.58 / 2.52 | pass |
+| 2 LW↓ rms ≤ 8 at 0.3 / 0.5 / 1 bar | ≤ 8 | 7.90 / 5.35 / 4.70 | pass |
+| 3 SCM RCE | 283–293 K | 289.86 K (the year before: 289.86); energy residual 5.9e-10 | pass |
+| 3 2×CO₂ | +1.5 to +4.5 K | 294.27 K: **+4.41** | pass |
+| 4 T21 aquaplanet, 10 years | steady, closure ≤ 0.5, G ≤ 2.0 | +0.32 K/yr (years 5–10), net TOA +1.04; closure 0.055, G 1.35 | **fail** (see below) |
+| 5 radiation share of a T42 step | < 40 % | 37.0–37.1 % (busy machine; P3 defaults 29.3–29.5 %) | pass |
+
+At 2 / 3 bar (not a criterion): OLR rms 7.18 / 13.22, LW↓ 6.27 / 8.25.
+
+**Other numbers:**
+
+| quantity | value |
+|---|---|
+| mean 1-bar OLR residual (12 columns) | −1.90 W m⁻² (bound ±1.9) |
+| dOLR/dT_s | 1.750 (bound ≥ 1.75) |
+| 2×CO₂ ΔOLR, 288 K column, without / with ozone | 4.45 / 4.26 W m⁻² |
+| Earth heating rms 100–10 / 300–120 / 300–10 hPa | 1.14 / 0.25 / 0.86 K/day |
+| Earth clear-sky OLR bias | −2.82 W m⁻² |
+| stratospheric heating rms by band | 2.15 / 1.49 / 0.77 / 0.55 / 0.48 K/day |
+| ozone band f, τ_core, τ_wing | 0.121, 10.38, 0.2386 |
+| ozone band dOLR (RRTMG) | −6.72 (−6.73) W m⁻²; column rms 0.85, heating rms 0.102 K/day |
+| ozone band OLR effect by latitude band | −2.30, −5.29, −7.54, −8.06, −7.41, −5.48, −3.72 W m⁻² |
+
+### Path L
+**Column tests:** `lw_package_options`, `aerosol_option` and
+`salinity_factor_conserves_and_evaporates_less` pass; `scripts/check` OK (173 lib tests).
+
+**T21 record, 1 + 2 years** (`cases/bench/q28/t21_lw_sal_aer.toml`, `out/q28/t21/lw_sal_aer`):
+`ifs_mixed` + snow on ice 0.5 + salinity 0.98 + aerosol + the Q28 longwave set.
+- Run health: Courant max 0.467, no step above 0.8; energy 0.085 W m⁻²; water −5.3e-6 mm/day.
+- **Net TOA**, years 2–3: +2.61 W m⁻². The same record without the longwave set
+  (`out/q26/t21/sal_aer`) gives −1.04, and the control (`out/humid/t21/budget`) +6.26.
+- **Split against the control:** clear SW −5.02, SW CRE +5.24, clear OLR −0.01, LW CRE −3.86.
+- Maps N 2.78, diagnostics 2.57 (CERES 1.06).
+- PW Δ −1.70 kg m⁻²; P 2.97 mm/day.
+- Moisture budget: boundary layer 2.974, convection −0.586, large-scale −2.387 mm/day.
+- q/ERA5−1 at 850 / 500 / 300 / 200 / 100 / 50 / 30 / 20 / 10 hPa:
+  +22 / +14 / +9 / +4 / −10 / −49 / −67 / −76 / −85 %.
+- RH at 850 / 500 / 200 hPa: 81 / 54 / 58 % (ERA5 63 / 37 / 24).
+- **T − ERA5 (K)** at 200 / 150 / 100 / 70 / 50 / 30 / 20 / 10 hPa:
+
+| band | control | sal_aer (no LW set) | lw_sal_aer |
+|---|---|---|---|
+| global | −5.2 −6.9 −5.0 −2.9 +2.4 +11.4 +13.5 +2.3 | −4.6 −5.0 −2.4 +0.9 +6.7 +15.2 +16.7 +5.0 | −3.8 −4.2 −0.7 +4.3 +9.1 +12.6 +9.5 −4.3 |
+| 20S–20N | −1.2 −0.8 −1.9 −4.9 −0.9 +7.2 +8.6 −1.9 | −2.3 −1.1 −0.5 +0.1 +4.9 +11.9 +12.3 +1.0 | −1.7 −0.3 +1.9 +5.3 +8.5 +10.0 +5.5 −9.0 |
+| 20–40N | −2.3 −4.2 −4.3 −5.1 −2.5 +5.8 +8.8 −0.7 | −2.3 −3.1 −2.5 −1.7 +2.2 +10.6 +13.0 +2.5 | −1.2 −1.7 −0.1 +1.9 +5.3 +8.6 +5.8 −7.4 |
+| 40–20S | −3.0 −4.7 −3.6 −3.0 −0.2 +7.0 +9.6 +0.5 | −2.1 −3.1 −2.3 −0.6 +3.5 +11.1 +13.0 +3.1 | −1.3 −1.9 +0.2 +3.1 +6.6 +9.1 +5.9 −6.8 |
+| 40–65N | −9.5 −14.2 −9.9 −3.0 +4.4 +14.1 +16.5 +4.4 | −7.5 −10.5 −6.0 +0.2 +7.5 +16.7 +18.9 +6.8 | −6.2 −9.2 −4.4 +2.3 +8.8 +13.7 +11.5 −1.8 |
+| 65–40S | −11.0 −14.6 −8.4 +0.4 +8.7 +19.0 +21.0 +8.3 | −7.9 −9.9 −4.1 +3.1 +10.8 +21.1 +23.2 +10.7 | −7.5 −9.7 −3.5 +4.7 +11.9 +17.7 +15.7 +2.4 |
+| 65–90N | −16.2 −18.8 −10.6 +0.5 +11.5 +24.2 +26.4 +11.4 | −13.1 −13.6 −4.9 +5.2 +15.0 +26.3 +27.8 +12.7 | −11.9 −12.6 −4.3 +6.2 +15.3 +22.3 +20.4 +5.5 |
+| 90–65S | −10.9 −12.5 −4.8 +6.5 +17.7 +31.0 +33.8 +16.7 | −8.3 −7.9 +0.3 +10.6 +21.3 +34.5 +37.3 +19.7 | −7.9 −8.5 −1.3 +9.1 +19.2 +28.3 +28.0 +13.3 |
+
+- **Stop checks pass:**
+  - The largest rise against `sal_aer` at 50 / 30 / 20 hPa is +3.6 K (tropics, 50 hPa); the
+    limit is 5.
+  - The tropical 100 hPa bias is +1.9 against −0.5 K: 1.4 K worse in magnitude, against a
+    limit of 2.
+  - Noted: at 70 hPa in the tropics the bias goes from +0.1 to +5.3 K.
+- **P5 rows (T21):** 16 / 19, the same count as `sal_aer` and the control, but different rows.
+  - Fails: zonal P correlation 0.816, named regions (central Australia wrong), NH snow 30.3 / 0.1.
+  - G 1.88 passes (control 2.05).
+  - Table: `out/q28/cmp/p5_rows_t21.md`.
+
+**Criterion 4: T21 aquaplanet, 10 years.**
+- Case `cases/bench/q28/aquaplanet_t21_lw.toml`, run `out/q28/aqua/lw`. It is the question 10 case
+  (`cases/bench/p4_aquaplanet/aquaplanet_t21.toml`, clouds) with the longwave set; the length is
+  10 years and the climatology covers years 6–10.
+- The control `cases/bench/q28/aquaplanet_t21_ctl.toml` (`out/q28/aqua/ctl`) is the same case on
+  current code with the P3 default longwave. It was run to attribute the result, not to choose
+  anything.
+
+| T21 aquaplanet | Q10 retest (2026-11-18, P4 code) | control, current code | Q28 set |
+|---|---|---|---|
+| T_s at the end of years 0, 2, 4, 6, 8, 10 (K) | 286.5 (years 11–30) | 285.9, 293.6, 297.1, 298.8, 299.2, 299.5 | 285.9, 295.5, 299.2, 300.6, 301.5, 301.7 |
+| T_s trend, years 5–10 / 8–10 (K/yr) | −0.004 (20 years) | +0.24 / +0.16 | +0.32 / +0.07 |
+| net TOA, years 6–10 (W m⁻²) | −0.17 | +0.90 | +1.04 |
+| closure (W m⁻²) | 0.10 | 0.061 | 0.055 |
+| G | 1.21 | 1.35 | 1.35 |
+| Courant max, steps > 0.8 | — | 0.765 / 0 | 0.779 / 0 |
+| planetary albedo | — | 0.295 | 0.297 |
+
+- **Verdict: criterion 4 fails.**
+  - The trend fails 0.02 K/yr.
+  - Net TOA minus the closure residual is +0.98 / +0.84 W m⁻², outside ±0.3 (question 12).
+- Measured with the yearly instantaneous T_s in `diagnostics.csv`: the case writes one row per
+  year, so `tools/equilibrium.py` (which needs ≥ 12 rows per year) cannot be applied.
+- Both runs approach a state 13–15 K warmer than the P4 retest. Net TOA falls to 0.2–0.4 W m⁻² in
+  year 10. The set adds 2.2 K.
+- Not attributed: which change since 2026-11-18 warms the case.
+  - Candidates are the P5 cloud and convection freeze of 2026-12-03 (`conv_coef`, `conv_max`,
+    `water_ratio`, `water_max`, the `low_cloud` / LTS settings, `bl_trigger_rh`,
+    `deep_requires_pt`) and the surface changes of P5 and P6a.
+  - I did not run the bisection; question 29.
+- Figure: `docs/figures/q28/aquaplanet_drift.png`.
+
+**Path L ends here; path N by ruling.** The path L T42 (`cases/bench/q28/t42_path_l.toml`) was
+started early to save time. It was stopped at day 480 and is kept unscored in
+`out/q28/t42/path_l_stopped`.
+
+### Step 3: T42 record, path N (`cases/bench/q28/t42_path_n.toml`, `out/q28/t42/path_n`)
+- `cases/bench/humid/t42_mixed_snow.toml` (`ifs_mixed` + snow on ice 0.5) plus ocean salinity
+  0.98, aerosol off, P3 default longwave. Gate length (1 + 5 years), 8 threads.
+- 14 624 s wall, alongside the 4-thread control aquaplanet.
+- Run health:
+  - Courant max 0.795; no step above 0.8; no abort;
+  - energy −0.012 W m⁻²; water −1.4e-6 mm/day.
+
+**P5 rows (19), years 2–6** (`tools/p5_rows.py`, `out/q28/cmp/p5_rows_t42.md`):
+
+| P5 row | gate A | Q25 T42 record (`out/q25/t42/mixed_snow`) | path N |
+|---|---|---|---|
+| global P 2.4–3.4 | ✓ 3.16 | ✓ 3.39 | ✓ 3.36 |
+| zonal P corr ≥ 0.85 | ✓ 0.876 | ✓ 0.888 | ✓ 0.892 |
+| tropical peak 5–9 | ✓ 6.79 at 7° | ✓ 7.01 at 7° | ✓ 7.00 at 7° |
+| subtropical minima < 2.5 | ✓ 1.88 / 1.90 | ✓ 2.18 / 2.16 | ✓ 2.20 / 2.10 |
+| P map corr ≥ 0.60 | ✓ 0.797 | ✓ 0.806 | ✓ 0.797 |
+| land T2m RMSE ≤ 4.5 K | ✓ 3.80 (bias +3.04) | ✓ 2.65 (+1.70) | ✓ 2.43 (+1.45) |
+| Jul−Jan T2m corr ≥ 0.90 | ✓ 0.976 | ✓ 0.986 | ✓ 0.985 |
+| Jul−Jan amplitude 0.75–1.3 | ✓ 0.933 | ✓ 0.955 | ✓ 0.985 |
+| SLP DJF/JJA corr ≥ 0.60 | ✓ 0.899 / 0.944 | ✓ 0.903 / 0.958 | ✓ 0.909 / 0.951 |
+| jets 200 hPa 30–55 at 25–45° | ✓ 41.3 at 38°, 47.2 at −35° | ✓ 39.6 at 38°, 44.2 at −32° | ✓ 40.2 at 38°, 43.7 at −32° |
+| monsoon ≥ 3 | ✓ 15.51 | ✓ 14.62 | ✓ 16.95 |
+| Köppen main ≥ 60 % | ✓ 0.747 | ✓ 0.730 | ✓ 0.737 |
+| named regions | ✓ all | ✓ all | ✓ all |
+| diurnal range | ✓ 12.2 / 0.46 | ✓ 12.1 / 0.50 | ✓ 12.2 / 0.50 |
+| NH snow Feb/Aug | ✗ 27.9 / 0.9 | ✗ 30.0 / 1.3 | ✗ 30.4 / 1.0 |
+| G ≤ 2.0 | ✓ 1.54 | ✓ 1.38 | ✓ 1.40 |
+| energy closure ≤ 0.5 | ✓ 0.02 | ✓ 0.01 | ✓ 0.01 |
+| water closure ≤ 1e-3 | ✓ 7.6e-07 | ✓ 7.0e-08 | ✓ 9.9e-07 |
+| cost ≤ 30 min/yr | ✗ 46.6 | ✗ 41.8 | ✗ 40.6 (**busy machine**) |
+| rows passed | 17 / 19 | 17 / 19 | 17 / 19 |
+
+- **Stop checks:** no row lost against gate A (0 of the allowed 2); G 1.40 inside its band; P 3.36 ≤ 3.4
+  (0.04 from the limit). No stop.
+- NH snow is the recorded limitation of P5. The cost row was measured on a busy machine (the control
+  aquaplanet and other sessions ran alongside); see "Cost" below.
+
+**Net TOA against CERES EBAF** (`tools/record_compare.py --control out/p5/H/gates/gate_a --years 2 6`,
+`out/q28/cmp/t42/`; energy split by `tools/energy_diag.py`, model − CERES as contributions to N):
+
+| run | N diag | N maps | insolation | clear SW | SW CRE | clear OLR | LW CRE | N − CERES |
+|---|---|---|---|---|---|---|---|---|
+| gate A | +4.45 | +4.63 | −0.08 | +2.96 | −7.25 | +6.76 | +1.22 | **+3.61** |
+| Q25 T42 record | −1.26 | −1.08 | −0.08 | +1.80 | −4.34 | +1.44 | −0.92 | **−2.10** |
+| path N | −0.83 | −0.66 | −0.07 | +1.73 | −3.50 | +1.40 | −1.24 | **−1.68** |
+
+CERES +1.02 W m⁻² on the T42 grid. Path N by band (contributions to the global N − CERES):
+
+| band | clear SW | SW CRE | clear OLR | LW CRE | N − CERES |
+|---|---|---|---|---|---|
+| 90–65S | +0.37 | +0.44 | −0.03 | −0.11 | +0.66 |
+| 65–40S | +0.51 | +1.12 | +0.37 | +0.26 | +2.21 |
+| 40–20S | −0.10 | +0.06 | +0.13 | −0.27 | −0.26 |
+| 20S–20N | +0.24 | **−5.46** | +0.96 | −1.49 | **−5.77** |
+| 20–40N | +0.60 | −0.46 | −0.02 | −0.16 | −0.00 |
+| 40–65N | −0.11 | +0.65 | −0.01 | +0.31 | +0.89 |
+| 65–90N | +0.22 | +0.15 | −0.01 | +0.22 | +0.60 |
+
+The tropical SW CRE is −16.3 W m⁻² too strong as a band mean (question 13's tropical CRE
+excess). The other bands partly cancel it.
+
+**Precipitation and the subtropical minima:** global 3.36 mm/day (gate A 3.16); tropical peak 7.00
+at 7°; subtropical minima 2.20 / 2.10 (limit 2.5; gate A 1.88 / 1.90); zonal correlation 0.892; map
+correlation 0.797.
+
+**Humidity against ERA5** (`tools/humidity_bias.py --years 2 6 --lon-stride 2`, global annual mean):
+
+| p (hPa) | gate A RH / q−1 | Q25 record RH / q−1 | path N RH / q−1 | ERA5 RH |
+|---|---|---|---|---|
+| 850 | 80 / +20 % | 78 / +17 % | 78 / +15 % | 63 |
+| 700 | 60 / +22 % | 56 / +12 % | 56 / +10 % | 46 |
+| 500 | 51 / +36 % | 42 / +11 % | 42 / +7 % | 37 |
+| 300 | 54 / +67 % | 34 / −0 % | 34 / −6 % | 32 |
+| 200 | 63 / +112 % | 28 / −5 % | 28 / −10 % | 24 |
+| 100 | 35 / +112 % | 10 / −14 % | 10 / −16 % | 18 |
+
+Stratospheric T − R1 (path N, years 2–6) at 50 / 30 / 20 hPa, global +6.0 / +13.0 / +14.1 K; tropics
++5.6 / +10.1 / +9.9; 90–65S +17.8 / +31.5 / +34.5. That is gate A +4.9 to +5.2 K. The rise
+comes from `ifs_mixed` (the Q25 record has the same), as recorded in question 25.
+
+### Step 4: report and freeze proposal
+**Items, sources and measured effects (T42, years 2–6):**
+
+| item | source | from → to | measured effect |
+|---|---|---|---|
+| `saturation = "ifs_mixed"` + `snow_on_ice = 0.5` | IFS Cy41r2 Part IV (mixed-phase saturation); question 24/25 | gate A → Q25 T42 record | N −5.71 W m⁻²; clear OLR −5.32, LW CRE −2.15, SW CRE +2.92, clear SW −1.16; PW −1.89 kg m⁻²; RH 850 80 → 78 %, q 300 hPa +67 % → 0; land T2m RMSE 3.80 → 2.65; rows 17 → 17; strat. +5 K |
+| `[surface.ocean] salinity = 0.98` | IFS Cy41r2 Part IV eq. 8.161; Sverdrup (1942) | Q25 T42 record → path N | N +0.43; SW CRE +0.84, LW CRE −0.32, clear SW −0.07, clear OLR −0.04; PW −0.50; P −0.035 mm/day; q 850 +17 → +15 %; land T2m RMSE 2.65 → 2.43; rows 17 → 17 |
+| longwave set Q28 | this entry | — | closed (criterion 4) |
+| MACv2 aerosol | Kinne (2019) | — | off on path N |
+
+**What remains** (path N against CERES and ERA5):
+- **Net TOA −1.68 W m⁻²** against CERES (maps; diagnostics −1.85), almost all of it from the tropical
+  SW CRE (−5.46 as a global contribution), partly cancelled at 65–40S (+2.21).
+- **Stratosphere:** +6 / +13 / +14 K globally at 50 / 30 / 20 hPa against R1; a recorded
+  limitation (ruling 5 of question 28). The LW set would have lowered 30 / 20 hPa by about 3–7 K at
+  T21 and raised 70 hPa in the tropics by 5 K.
+- **850 hPa humidity:** RH 78 % against ERA5 63 %, q +15 %.
+- **Omitted on path N, with sizes:**
+  - LW ozone band: offline dOLR −6.72 W m⁻² on the Earth columns (RRTMG −6.73). In the T21
+    record the whole LW set changed net TOA by +3.65 W m⁻² (+2.61 against −1.04 for `sal_aer`;
+    clear OLR −0.01 and LW CRE −3.86 against the control). That is the set with its refitted
+    base, not the band alone.
+  - MACv2 aerosol: offline clear-sky TOA −3.63 W m⁻² (RRTMG −3.62; Kinne 2019 Table 3 clear-sky
+    −2.3, all-sky −1.1). Including it would move path N's N about −1 to −2 W m⁻² further from
+    CERES (not run at T42).
+- NH snow (recorded limitation) and the cost row (busy machine).
+
+**Closing knob (named, not run; −1.68 > 1.5 W m⁻² remains):**
+- The term is the tropical SW CRE. The knob that acts on it is the convective cloud cover cap
+  `conv_max` (P5 frozen 0.4404; convective cover c = min(cap, b ln(1 + P))). The in-cloud water
+  ratio `water_ratio` acts on all clouds at once, so it would also move the extratropics, where
+  the split is already of the other sign.
+- **Cost:**
+  - it reopens the P5 frozen cloud set (an owner decision);
+  - one T42 gate-length run per value, about 4 h wall at 8 threads on a busy machine. At least 2
+    values, so 8–10 h;
+  - P4 criteria 1–3 (cover 0.5–0.75 and the shape row) and the 19 P5 rows must be rechecked;
+  - criterion 4 of P3 cannot be used to check it until question 29 is resolved.
+- I have not run it.
+
+**Freeze proposal (question 29):** freeze path N's three settings (`saturation = "ifs_mixed"`,
+`snow_on_ice = 0.5`, `[surface.ocean] salinity = 0.98`) as the Earth settings. Keep the P3 default
+longwave and the aerosol off. Whether they become model defaults (with the P1–P3 reruns and new
+regression references) or Earth-case settings is the owner's call. Nothing is frozen or changed
+by me.
+
+### Cost (ruling 7: busy values, marked)
+- **Idle-machine measurement (requested; the machine was not idle):**
+  - At 05:00 the machine was busy (steamwebhelper 100 %, Firefox 20 %).
+  - Run at 07:20, with Godot jobs of another session from 07:29:
+    - gate A 49.216 ms/step = 28.8 min/yr (one Firefox sample interfering; the P5 idle record is
+      27.8);
+    - `t42_mixed_snow` 53.518 ms/step = 31.3 min/yr (Godot interfering).
+  - Radiation share at 1 thread: P3 defaults 64.9 % × 45.5 % ≈ 29.5 %; W_s 1.0 set 36.4 %; fallback
+    36.6 / 36.2 %.
+  - Q28 set 37.0–37.1 % (defaults 29.3–29.5 %).
+- **Path N T42:** 40.6 min/yr at 8 threads, busy (alongside a 4-thread run).
+- All busy values; the idle window is the owner's to announce.
+
+### Code, cases and tools
+- `tools/fit_lw_package.py`: option `--co2-288-max` (the one-sided 2×CO₂ bound on the 288 K column);
+  the fit records the optimizer status and the bound's value. No model code changed.
+- Cases (`cases/bench/q28/`):
+  - `aquaplanet_t21_lw.toml`, `aquaplanet_t21_ctl.toml`;
+  - `t21_lw_sal_aer.toml`;
+  - `t42_path_l.toml` (stopped), `t42_path_n.toml`.
+- Outputs (not committed): `out/q28/fit`, `out/q28/aqua/{lw,ctl}`, `out/q28/t21/lw_sal_aer`,
+  `out/q28/t42/{path_n,path_l_stopped}`, `out/q28/cmp/`, `out/q28/bench_*.txt`.
+
+### Figures (`docs/figures/q28/`, opened)
+- `aquaplanet_drift.png`: the T21 aquaplanet, end-of-year global T_s and annual net TOA over 10 years,
+  control (current code, P3 default longwave) against the Q28 set. Both rise from 285.9 K and level
+  off near 299.5 / 301.7 K. The net TOA falls from 10.7 / 14.2 W m⁻² in year 1 to 0.2–0.4 in year 10.
+  The dashed line marks the question 10 retest (286.5 K).
+
+### Measured numbers (summary)
+- **Fit:** 192 evaluations, status 3; test 5 4.45; RCE 289.86 K, +4.41 K; cost share 37.0–37.1 % (busy).
+- **T21 record (with the set):** N +2.61 (without −1.04, control +6.26); 16 / 19 rows.
+- **Aquaplanet, 10 years:** set +0.32 K/yr, 301.7 K; control +0.24 K/yr, 299.5 K.
+  Question 10: 286.5 K, −0.004 K/yr.
+- **T42 path N:** 17 / 19 rows (gate A 17, Q25 17); N −0.83 (diagnostics) against CERES +1.02;
+  split clear SW +1.73, SW CRE −3.50, clear OLR +1.40, LW CRE −1.24; P 3.36; minima 2.20 / 2.10;
+  RH 850 78 % (ERA5 63).
+
+### Not fetched or not read
+- Nothing new was fetched this round.
+- Not run:
+  - the bisection of the aquaplanet warming since question 10;
+  - the closing knob;
+  - path N with the aerosol;
+  - the T42 of path L (stopped at day 480).
+- Still open from before:
+  - Kinne (2019) Sections 9–11 and the appendices (unverified summary only), and the PDF;
+  - the MACv2 SSA anomaly at 1.78–3.47 µm;
+  - the Doppler / Lorentz widths (from memory);
+  - the NCEP R1 / R2 RH convention;
+  - Mauritsen et al. (2012);
+  - methane oxidation.
+
 ## Open questions for the owner
 
 Latest ruling each; history in [open-questions.md](progress/open-questions.md), closed ones in
@@ -3502,7 +3827,8 @@ Latest ruling each; history in [open-questions.md](progress/open-questions.md), 
       term.
 
 28. **No longwave set passes P3 with the ozone band** (2026-12-09; entry "Owner decision on question
-    27").
+    27") — **answered 2026-12-09:** one fit with a 2×CO₂ bound, then path L or N; worked in the
+    entry "Owner decision on question 28" (path N), follow-up question 29.
     - **Evidence:**
       - Form B with the 1-bar mean OLR bound: the fits that cool the stratosphere (W_s ≥ 1, 100–10 hPa
         rms 0.89 against 1.33) fail test 5 (2×CO₂ ΔOLR 5.9–6.5, limit 5).
@@ -3525,6 +3851,34 @@ Latest ruling each; history in [open-questions.md](progress/open-questions.md), 
     - **Recommendation:** (a), with (b) as a record only if the owner wants the b799 base in 3-D. The
       map shows that the semi-gray form trades the stratospheric cooling against the CO₂ forcing, and
       no weight resolves it.
+
+29. **Path N freeze proposal; P3 criterion 4 fails on current code** (2026-12-09; entry "Owner
+    decision on question 28").
+    - **Evidence:**
+      - The T42 record of path N (`ifs_mixed` + snow on ice 0.5 + salinity 0.98, P3 longwave,
+        aerosol off) passes 17 / 19 P5 rows, like gate A and the question 25 record. It fails NH
+        snow (recorded limitation) and cost (40.6 min/yr, busy machine).
+      - Net TOA −0.83 W m⁻² against CERES +1.02 (gate A +4.45). Almost all of the −1.68 (maps) is
+        the tropical SW CRE.
+      - The T21 aquaplanet of question 10 on current code (P3 default longwave) warms from 285.9 to
+        299.5 K in 10 years (+0.24 K/yr over years 5–10, net TOA +0.90 W m⁻²). On P4 code it held
+        286.5 K (−0.004 K/yr). The Q28 longwave set adds 2.2 K. The change that warms it is not
+        bisected.
+    - **For a ruling:**
+      - (i) Freeze path N's three settings as the Earth settings: as model defaults (with the P1–P3
+        reruns and new regression references) or as Earth-case settings.
+      - (ii) P3 criterion 4 on current code: (a) bisect the warming since 2026-11-18 (T21, 10 years
+        per step, about 2 h each on 4 threads); (b) a 30-year run as for question 10, to see
+        whether it settles; (c) record it, and recheck at the P6/P7 close.
+      - (iii) The closing knob: `conv_max` (convective cover cap) against the tropical SW CRE. It
+        reopens the P5 cloud set; at least 2 T42 gate-length runs (8–10 h busy) and a P4 / P5
+        recheck. Not run.
+      - The idle window for the cost row (ruling 7) is still the owner's to announce.
+    - **Recommendation:**
+      - (i) as Earth-case settings until (ii) is known;
+      - (ii)(a), because an accepted criterion that no longer holds on current code is a
+        regression to locate before anything is frozen as a default;
+      - (iii) not before (ii).
 
 Closed: 1 License — MIT. 3 f32 HS asymmetry — accepted as recorded (2026-11-18). 5 Courant
 trigger — replaced (2026-11-18). 6 APE westerlies — known limitation (2026-11-23). 7 P2 bistability — both branches hold at 1361 W m⁻² from a proper cold start (2026-11-24); sweep (record) once the knobs are frozen. 8 P2 G, sea ice
