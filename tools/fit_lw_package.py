@@ -59,6 +59,10 @@ question 27 decision):
 - `--olr-mean-bound B`: one more hard bound, |mean(OLR - OLR_RRTMG)| over the 1 bar, 400 ppm columns at
   270, 280, 290, 300 K and RH 0.5, 0.75, 1 (12 columns) at most B (1.9 W m-2: the owner's +-2 with the
   margin of the 7.9 bound), the same one-sided penalty (excess / s).
+Question 28 (owner decision of 2026-12-09, follows PR #20): `--co2-288-max X`, one more hard bound, the
+2xCO2 change of the OLR at fixed temperature on the 1 bar, 288 K, RH 0.75 moist-adiabat column without
+ozone (the column of `report` and of P3 offline test 5), OLR(400 ppm) - OLR(800 ppm) <= X (4.45 W m-2:
+RRTMG 4.05 plus 10 %), the same one-sided penalty (excess / s). The fit records the optimizer status.
 `report` adds the Earth-column heating rms over the levels at 300-120 hPa and 300-10 hPa (the selection
 metric: the root mean square over those levels of each level's rms against RRTMG, as the 100-10 hPa
 number).
@@ -215,9 +219,21 @@ def stats(ref, olr, dn, hr, sel):
 
 W_STRAT = 1.0 / SIG_STRAT
 OLR_MEAN_BOUND = None
+CO2_288_MAX = None
+_C288 = {}
 
 
-def residuals(ref, olr, dn, hr, bscale=0.002):
+def co2_288(knobs):
+    """OLR(400) - OLR(800) on the 1 bar, 288 K, RH 0.75 column (question 28 bound; P3 test 5's column)."""
+    if "cols" not in _C288:
+        ph, t, q = cal.moist_adiabat(288.0, 1e5, 0.75, cal.l26_half())
+        _C288["cols"] = [cal.column(ph, t, q, 288.0, c) for c in (400, 800)]
+        _C288["tmp"] = pathlib.Path(tempfile.mkdtemp(prefix="toyclim_c288_"))
+    r = cal.toyclim(knobs, _C288["cols"], _C288["tmp"])
+    return r[0]["olr"] - r[1]["olr"]
+
+
+def residuals(ref, olr, dn, hr, bscale=0.002, d2=None):
     f = ref.fit
     i_fit = np.where(f)[0]
     pos = {g: n for n, g in enumerate(i_fit)}
@@ -245,6 +261,8 @@ def residuals(ref, olr, dn, hr, bscale=0.002):
         m = np.array([pos[i] for i in ref.olr_mean_set])
         bias = float((olr[m] - ro[m]).mean())
         parts.append([max(0.0, abs(bias) - OLR_MEAN_BOUND) / bscale])
+    if CO2_288_MAX is not None:
+        parts.append([max(0.0, d2 - CO2_288_MAX) / bscale])
     return np.concatenate([np.atleast_1d(np.asarray(p, float)) for p in parts])
 
 
@@ -268,16 +286,18 @@ def fit(a):
     def res(y):
         x = x0.copy()
         x[free] = y
-        olr, dn, hr = evaluate(ref, knobs_of(x, not a.no_co2), ref.fit, tmp)
+        kn = knobs_of(x, not a.no_co2)
+        olr, dn, hr = evaluate(ref, kn, ref.fit, tmp)
         n_eval["n"] += 1
-        r = residuals(ref, olr, dn, hr, bs["s"])
+        r = residuals(ref, olr, dn, hr, bs["s"], co2_288(kn) if CO2_288_MAX is not None else None)
         if n_eval["n"] % 50 == 0:
             print(f"eval {n_eval['n']}: cost {0.5 * float(r @ r):.3f}", flush=True)
         return r
 
-    global W_STRAT, OLR_MEAN_BOUND
-    W_STRAT, OLR_MEAN_BOUND = a.w_strat, a.olr_mean_bound
-    print(f"weights: w_strat {W_STRAT} (K/day)^-1, olr mean bound {OLR_MEAN_BOUND}", flush=True)
+    global W_STRAT, OLR_MEAN_BOUND, CO2_288_MAX
+    W_STRAT, OLR_MEAN_BOUND, CO2_288_MAX = a.w_strat, a.olr_mean_bound, a.co2_288_max
+    print(f"weights: w_strat {W_STRAT} (K/day)^-1, olr mean bound {OLR_MEAN_BOUND}, 2xCO2 288 K max {CO2_288_MAX}",
+          flush=True)
     for tag, x in [("start", x0)]:
         olr, dn, hr = evaluate(ref, knobs_of(x, not a.no_co2), np.ones(len(ref.ts), bool), tmp)
         print(tag, json.dumps(stats(ref, olr, dn, hr, np.ones(len(ref.ts), bool)), indent=0), flush=True)
@@ -286,7 +306,7 @@ def fit(a):
         s = least_squares(res, y, bounds=(LO[free], HI[free]), x_scale=np.maximum(np.abs(x0[free]), 0.05),
                           max_nfev=a.max_nfev)
         y = s.x
-        print(f"phase s={bs['s']}: cost {s.cost:.3f}, nfev {s.nfev}", flush=True)
+        print(f"phase s={bs['s']}: cost {s.cost:.3f}, nfev {s.nfev}, status {s.status} ({s.message})", flush=True)
     xf = x0.copy()
     xf[free] = y
     kn = {k: (v.tolist() if np.ndim(v) else float(v)) for k, v in knobs_of(xf, not a.no_co2).items()}
@@ -294,12 +314,15 @@ def fit(a):
     st = stats(ref, olr, dn, hr, np.ones(len(ref.ts), bool))
     print("fit", json.dumps(st, indent=0), "\nknobs", json.dumps(kn), "cost", s.cost, flush=True)
     (out / "package_fit.json").write_text(json.dumps({"knobs": kn, "start": a.start, "cost": s.cost,
-                                                      "nfev": s.nfev, "stats": st, "no_co2": a.no_co2,
+                                                      "nfev": s.nfev, "status": int(s.status), "message": s.message,
+                                                      "co2_288": co2_288(knobs_of(xf, not a.no_co2)),
+                                                      "stats": st, "no_co2": a.no_co2,
                                                       "fix_co2": a.fix_co2,
                                                       "weights": {"flux": 8.0, "forcing": 1.0, "slope": 2.0,
                                                                   "w_strat": W_STRAT, "heat_trop": SIG_TROP,
                                                                   "bound": BOUND, "slope_min": SLOPE_MIN,
-                                                                  "olr_mean_bound": OLR_MEAN_BOUND}}, indent=1))
+                                                                  "olr_mean_bound": OLR_MEAN_BOUND,
+                                                                  "co2_288_max": CO2_288_MAX}}, indent=1))
 
 
 def ozone(a):
@@ -529,6 +552,8 @@ def main():
                    help="the CO2 term on but held at its start values (l 10.2, kappa0 50, p_D 1000), the base free")
     f.add_argument("--w-strat", type=float, default=1.0 / SIG_STRAT,
                    help="stratospheric heating weight 1/sigma [(K/day)^-1] (question 27); default 2 (2026-12-09)")
+    f.add_argument("--co2-288-max", type=float, default=None,
+                   help="hard bound on the 2xCO2 OLR change at 288 K, 1 bar, RH 0.75, no ozone [W m-2] (question 28)")
     f.add_argument("--olr-mean-bound", type=float, default=None,
                    help="hard bound on |mean 1 bar 270-300 K 400 ppm OLR residual| [W m-2] (question 27)")
     o = sub.add_parser("ozone")

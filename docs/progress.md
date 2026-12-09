@@ -3221,6 +3221,32 @@ on every point and the fallback are in the table above.
   - Mauritsen et al. (2012) not read;
   - methane oxidation not looked up (ruling 5 of question 26).
 
+## 2026-12-09 — Owner decision on question 28: one longwave fit with a 2×CO₂ bound (branch `p6a-lw-co2bound`)
+
+**Branch base:** PR #20 was still open when this round started (07:40), so this branch starts from
+`p6a-lw-tradeoff` (dee2df0), not from main. It needs that round's fit options. Nothing was merged by me.
+
+### Step 1: weights, stated before the fit (written 07:45, before the fit ran)
+- **Form B:** the base's 17 knobs with `lw_n_window`, no CO₂ term; start
+  `out/q25/win/cal_m0.25_b799/calibration.json` (as in questions 26 and 27). Then the two-part ozone
+  band on the Earth columns with the base held.
+- **Unchanged from the question 27 entry:**
+  - OLR and LW↓ / 8 W m⁻²;
+  - CO₂ pairs / 1 W m⁻²;
+  - T_s pairs / 2 W m⁻²;
+  - tropospheric heating σ 1.0 K/day, mass-weighted;
+  - bounds: OLR and LW↓ rms ≤ 7.9 per fitted p_s, dOLR/dT_s ≥ 1.75, and the mean 1-bar OLR residual
+    (270–300 K, 400 ppm, 12 columns) within ±1.9 W m⁻²;
+  - penalty scale 0.5, then 0.002 W m⁻².
+- **W_s = 0** (ruling 5): the stratospheric layers are not in the fit.
+- **New hard bound:** OLR(400 ppm) − OLR(800 ppm) ≤ **4.45 W m⁻²** (RRTMG 4.05 + 10 %), on the 1 bar,
+  288 K, RH 0.75 moist-adiabat column without ozone. That is the column of the report's 2×CO₂ number,
+  and P3 test 5 gives the same value to 0.01 W m⁻². It uses the same one-sided penalty, with no margin
+  under the owner's 4.45.
+- **Evaluation cap:** 300 per phase as before. If the optimizer reports that it has not converged
+  (status 0), the fit reruns with the cap raised to 1000, and this entry says so.
+- No weight is revised after the fit.
+
 ## Open questions for the owner
 
 Latest ruling each; history in [open-questions.md](progress/open-questions.md), closed ones in
