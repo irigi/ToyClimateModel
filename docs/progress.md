@@ -3231,6 +3231,9 @@ on every point and the fallback are in the table above.
   - Mauritsen et al. (2012) not read;
   - methane oxidation not looked up (ruling 5 of question 26).
 
+**Review of PR #20 (2026-12-10):** `/code-review` of the PR's diff found nothing to report, so no
+fixes were made. The review was not posted on GitHub. The owner merged the PR the same day.
+
 ## 2026-12-09 — Owner decision on question 28: one longwave fit with a 2×CO₂ bound (branch `p6a-lw-co2bound`)
 
 **Branch base:** PR #20 was still open when this round started (07:40), so this branch starts from
@@ -3571,6 +3574,10 @@ by me.
   - the NCEP R1 / R2 RH convention;
   - Mauritsen et al. (2012);
   - methane oxidation.
+
+**Review of PR #21 (2026-12-10):** `/code-review` of the PR's diff against main found nothing to
+report, so no fixes were made. The diff still held PR #20's commits, so those were reviewed a second
+time. The review was not posted on GitHub. The owner merged the PR the same day.
 
 ## Open questions for the owner
 
