@@ -3579,6 +3579,74 @@ by me.
 report, so no fixes were made. The diff still held PR #20's commits, so those were reviewed a second
 time. The review was not posted on GitHub. The owner merged the PR the same day.
 
+## 2026-12-10 — Owner decision on question 29: aquaplanet check, path L T42 record, cost, freeze proposal (branch `p6a-q29-pathl`)
+
+**Decision** (2026-12-10, follows PR #21), in short:
+- PRs #20 and #21 are merged by the owner; this branch starts from main 1e7e87f.
+- The aquaplanet gate of the question 28 decision is withdrawn (the owner's error). The case run is
+  P4 row 4, recorded not met at 299.63 K and withdrawn as a closing condition on 2026-11-25. P3
+  criterion 4 stays closed as ruled on 2026-11-23. No criterion changes.
+- Question 29 (ii): no bisection and no 30-year run. Step 1 checks the control against the P4 record.
+- Path L is reopened: the question 28 longwave set with the ozone band, plus `ifs_mixed`,
+  `snow_on_ice` 0.5, salinity 0.98 and the MACv2 aerosol. No new fit and no change to the set.
+- Question 29 (iii): `conv_max` is not run; the P5 cloud set stays frozen.
+- Question 29 (i): no freeze this round; step 4 prepares the owner's ruling.
+- The stratospheric warm bias, the 850 hPa humidity excess and the tropical 70 hPa warming of the
+  set are recorded limitations, not targets.
+- P6a stays open, P6b is not started. Physics runs keep priority on threads.
+
+### Step 0
+- Branch `p6a-q29-pathl` from main 1e7e87f (PR #21 merged). Pinned binary `out/q29/bin/toyclim`
+  (release build of 1e7e87f).
+- `scripts/check` passes (fmt, clippy, 173 + 8 + 2 tests, including the column tests of the path L
+  options: `lw_package_options`, `aerosol_option`, `salinity_factor_conserves_and_evaporates_less`,
+  `conservation_with_ifs_mixed_saturation`).
+- The review entries for PRs #20 and #21 are at the end of the question 27 and 28 entries.
+
+### Step 1: the question 28 control against the P4 row 4 record (no new runs; `tools/aqua_vs_record.py`)
+- **The record:** the P4 row 4 run is `out/p5/F/rerun/slab_t21_400`. Its case is
+  `cases/bench/p4_aquaplanet/gate_t21_400.toml`, it ran 45 years from day 0 with daily diagnostics
+  rows, and the gate binary was built from 20d9a75 plus the changes committed as de09870. The
+  climatology of years 41–45 gives the 299.63 K.
+- **The control:** `out/q28/aqua/ctl`, case `cases/bench/q28/aquaplanet_t21_ctl.toml`, run with
+  854056c (main of 2026-12-09), 10 years with one diagnostics row per year.
+- **Case differences:** only the header comments, the description, the length (45 against
+  10 years), `diagnostics_every = "1day"` in the record (not set in the control: one row per output,
+  i.e. per year) and the climatology start (day 14 610 against 1826.25). The physics blocks are
+  identical. The control was derived from `aquaplanet_t21.toml`, the question 10 case, whose
+  physics block is the same.
+- **Code differences between the two binaries:** everything added since de09870, i.e. the P5
+  run-health record and radiation-interval option, the P6a ocean transport, `lw_ozone_tau`,
+  `lw_ozone_p` / `lw_ozone_width`, `ifs_mixed`, the moisture budget, `snow_on_ice`, `lw_n_window`,
+  the longwave package keys, salinity and the aerosol, and the cleanup of 2026-12-06 (d6a8593). All
+  are off in this case, and each was checked bitwise neutral when it was added. One default changed
+  after de09870: the land snow-cover scale S_c, 15 → 8.8 kg m⁻² (aaba8c8, P5). It acts only on land
+  snow, and this aquaplanet has no land.
+
+| Year | T_s, end of year, record (K) | control (K) | Δ | Net TOA, annual mean, record (W m⁻²) | control | Annual-mean T_s, record (daily rows) |
+|---|---|---|---|---|---|---|
+| 0 | 285.88 | 285.88 | 0.00 | | | |
+| 1 | 290.75 | 290.75 | 0.00 | 10.73 | 10.73 | 287.84 |
+| 2 | 293.55 | 293.55 | 0.00 | 8.54 | 8.54 | 291.81 |
+| 3 | 295.60 | 295.60 | 0.00 | 5.85 | 5.85 | 294.40 |
+| 4 | 297.12 | 297.12 | 0.00 | 4.57 | 4.57 | 296.09 |
+| 5 | 298.17 | 298.17 | 0.00 | 3.09 | 3.09 | 297.30 |
+| 6 | 298.77 | 298.77 | 0.00 | 2.16 | 2.16 | 298.16 |
+| 7 | 299.27 | 299.27 | 0.00 | 1.17 | 1.17 | 298.72 |
+| 8 | 299.16 | 299.16 | 0.00 | 0.65 | 0.65 | 299.03 |
+| 9 | 299.44 | 299.44 | 0.00 | 0.14 | 0.14 | 299.14 |
+| 10 | 299.49 | 299.49 | 0.00 | 0.38 | 0.38 | 299.27 |
+
+- **The control reproduces the record bitwise.** All 11 diagnostics rows of the control equal the
+  record's rows at the same steps in every column (as text), and all 77 yearly field files
+  (`ts`, `tos`, `sic`, `sit`, `snw`, `precip`, `tas` at years 0–10) are byte-identical
+  (`cmp`). The difference at year 10 is 0 K, within the 0.5 K of the step.
+- **Result: the item is closed as the known P4 row 4.** The 299.5 K of question 28 is the P4 row 4
+  state (299.63 K at years 41–45 of the same run), reached in about 10 years from the jw06/tj16
+  start. Nothing changed between de09870 and main in this case. The 286.5 K of question 10 was
+  measured on the cloud knobs of 2026-11-18, before the Earth cloud tuning (ruling 2).
+- Output: `out/q29/aqua/ctl_vs_p4row4.{txt,json}`.
+
 ## Open questions for the owner
 
 Latest ruling each; history in [open-questions.md](progress/open-questions.md), closed ones in
