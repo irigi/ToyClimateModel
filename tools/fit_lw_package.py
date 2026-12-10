@@ -50,6 +50,18 @@ column, OLR(O3) - OLR(no O3), residual / 1 W m-2 (area-weighted rms); the ozone 
 Q(O3) - Q(no O3) as band means over the seven latitude bands at the layers above 200 hPa, residual /
 0.1 K/day. Parameters f, tau_core, tau_wing; the placement (lw_ozone_p, lw_ozone_width) is the shortwave
 ozone's unless --placement, which fits it too. Nelder-Mead in transformed variables from three starts.
+
+Question 27 (owner decision of 2026-12-09, follows PR #19): the trade-off map of form B (`--no-co2`).
+Weights as above, unchanged, except two options stated before the fits (docs/progress.md, entry of the
+question 27 decision):
+- `--w-strat W`: the stratospheric heating weight 1 / sigma in (K/day)^-1; W = 0 drops the stratospheric
+  layers from the fit; the default 2 (sigma 0.5) is the value of 2026-12-09;
+- `--olr-mean-bound B`: one more hard bound, |mean(OLR - OLR_RRTMG)| over the 1 bar, 400 ppm columns at
+  270, 280, 290, 300 K and RH 0.5, 0.75, 1 (12 columns) at most B (1.9 W m-2: the owner's +-2 with the
+  margin of the 7.9 bound), the same one-sided penalty (excess / s).
+`report` adds the Earth-column heating rms over the levels at 300-120 hPa and 300-10 hPa (the selection
+metric: the root mean square over those levels of each level's rms against RRTMG, as the 100-10 hPa
+number).
 """
 
 import argparse
@@ -141,6 +153,8 @@ class Ref:
         self.pc, self.pt = np.array(self.pc), np.array(self.pt)
         # the P3 offline test 4 slope (1 bar, RH 0.75, 400 ppm), 270 -> 300 K here
         self.slope_pair = (idx[(1e5, 270.0, 0.75, 400.0)], idx[(1e5, 300.0, 0.75, 400.0)])
+        # question 27: the 1 bar, 400 ppm, 270-300 K columns of the mean OLR bound
+        self.olr_mean_set = [idx[(1e5, float(t), r, 400.0)] for t in (270, 280, 290, 300) for r in RHS]
 
 
 def heating(cols, res):
@@ -199,6 +213,10 @@ def stats(ref, olr, dn, hr, sel):
     return out
 
 
+W_STRAT = 1.0 / SIG_STRAT
+OLR_MEAN_BOUND = None
+
+
 def residuals(ref, olr, dn, hr, bscale=0.002):
     f = ref.fit
     i_fit = np.where(f)[0]
@@ -214,7 +232,7 @@ def residuals(ref, olr, dn, hr, bscale=0.002):
     dp = np.diff(ref.ph[f], axis=1)
     dp_st = (dp * st).sum(1, keepdims=True)
     dp_tr = (dp * ~st).sum(1, keepdims=True)
-    w = np.where(st, np.sqrt(dp / dp_st) / SIG_STRAT, np.sqrt(dp / dp_tr) / SIG_TROP)
+    w = np.where(st, np.sqrt(dp / dp_st) * W_STRAT, np.sqrt(dp / dp_tr) / SIG_TROP)
     parts.append((e * w).ravel())
     for ps in FIT_PS:
         m = ref.ps[f] == ps
@@ -223,6 +241,10 @@ def residuals(ref, olr, dn, hr, bscale=0.002):
     a, b = pos[ref.slope_pair[0]], pos[ref.slope_pair[1]]
     slope = (olr[b] - olr[a]) / 30.0
     parts.append([max(0.0, SLOPE_MIN - slope) * 30.0 / bscale])
+    if OLR_MEAN_BOUND is not None:
+        m = np.array([pos[i] for i in ref.olr_mean_set])
+        bias = float((olr[m] - ro[m]).mean())
+        parts.append([max(0.0, abs(bias) - OLR_MEAN_BOUND) / bscale])
     return np.concatenate([np.atleast_1d(np.asarray(p, float)) for p in parts])
 
 
@@ -253,6 +275,9 @@ def fit(a):
             print(f"eval {n_eval['n']}: cost {0.5 * float(r @ r):.3f}", flush=True)
         return r
 
+    global W_STRAT, OLR_MEAN_BOUND
+    W_STRAT, OLR_MEAN_BOUND = a.w_strat, a.olr_mean_bound
+    print(f"weights: w_strat {W_STRAT} (K/day)^-1, olr mean bound {OLR_MEAN_BOUND}", flush=True)
     for tag, x in [("start", x0)]:
         olr, dn, hr = evaluate(ref, knobs_of(x, not a.no_co2), np.ones(len(ref.ts), bool), tmp)
         print(tag, json.dumps(stats(ref, olr, dn, hr, np.ones(len(ref.ts), bool)), indent=0), flush=True)
@@ -272,8 +297,9 @@ def fit(a):
                                                       "nfev": s.nfev, "stats": st, "no_co2": a.no_co2,
                                                       "fix_co2": a.fix_co2,
                                                       "weights": {"flux": 8.0, "forcing": 1.0, "slope": 2.0,
-                                                                  "heat_strat": SIG_STRAT, "heat_trop": SIG_TROP,
-                                                                  "bound": BOUND}}, indent=1))
+                                                                  "w_strat": W_STRAT, "heat_trop": SIG_TROP,
+                                                                  "bound": BOUND, "slope_min": SLOPE_MIN,
+                                                                  "olr_mean_bound": OLR_MEAN_BOUND}}, indent=1))
 
 
 def ozone(a):
@@ -389,6 +415,8 @@ def report(a):
         st = (gp >= 10.0) & (gp <= 100.0)
         lev[tag] = {"rms": rms.round(3).tolist(), "bias": bias.round(3).tolist(),
                     "rms_100_10hPa": float(np.sqrt((rms[st] ** 2).mean())),
+                    "rms_300_120hPa": float(np.sqrt((rms[(gp >= 120.0) & (gp <= 300.0)] ** 2).mean())),
+                    "rms_300_10hPa": float(np.sqrt((rms[(gp >= 10.0) & (gp <= 300.0)] ** 2).mean())),
                     "olr_bias": float(((np.array(o) - z["R_olr"][:, 0]) * w).sum() / w.sum())}
     out["earth_heating"] = {"p_hPa": gp.round(2).tolist(), **lev}
     # 2xCO2 at fixed temperature, 1 bar, 288 K, RH 0.75, with and without ozone
@@ -417,6 +445,9 @@ def report(a):
     i270, i300 = list(tsv).index(270), list(tsv).index(300)
     olr0, dn0, hr0 = evaluate(ref, {}, np.ones(len(ref.ts), bool), tmp)
     o_0 = olr0[m]
+    mm = np.array(ref.olr_mean_set)
+    out["olr_mean_1bar_270_300"] = {"package": float((olr[mm] - ref.olr[mm]).mean()),
+                                    "p3_defaults": float((olr0[mm] - ref.olr[mm]).mean())}
     out["dolr_dts_270_300"] = {"package": float((o_s[i300] - o_s[i270]) / 30), "rrtmg": float((o_r[i300] - o_r[i270]) / 30),
                                "p3_defaults": float((o_0[i300] - o_0[i270]) / 30)}
     out["p3_stats"] = stats(ref, olr, dn, hrr, np.ones(len(ref.ts), bool))
@@ -496,6 +527,10 @@ def main():
     f.add_argument("--no-co2", action="store_true", help="base only (the CO2 term off): the reference refit")
     f.add_argument("--fix-co2", action="store_true",
                    help="the CO2 term on but held at its start values (l 10.2, kappa0 50, p_D 1000), the base free")
+    f.add_argument("--w-strat", type=float, default=1.0 / SIG_STRAT,
+                   help="stratospheric heating weight 1/sigma [(K/day)^-1] (question 27); default 2 (2026-12-09)")
+    f.add_argument("--olr-mean-bound", type=float, default=None,
+                   help="hard bound on |mean 1 bar 270-300 K 400 ppm OLR residual| [W m-2] (question 27)")
     o = sub.add_parser("ozone")
     o.add_argument("--fit", required=True)
     o.add_argument("--earth-run", required=True)
