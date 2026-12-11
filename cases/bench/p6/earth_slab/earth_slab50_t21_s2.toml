@@ -155,6 +155,10 @@ geography = "reference/derived/earth_heightmap.npy"
 # 50 m slab, no q-flux (heat_transport 0, the default); prognostic sea ice below
 model = "slab"
 mixed_layer_depth = 50.0
+# Earth-case setting (owner decision on question 30, 2026-12-11, ruling 3): ocean salinity,
+# q_s = 0.98 q_sat (IFS Cy41r2 Part IV eq. 8.161; Sverdrup 1942). Snow on ice is the
+# prognostic snow of the sea-ice scheme here; `snow_on_ice` acts only on prescribed ice.
+salinity = 0.98
 initial = "tj16"
 
 [surface.sea_ice]

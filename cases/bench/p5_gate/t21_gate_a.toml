@@ -155,6 +155,11 @@ geography = "reference/derived/earth_heightmap.npy"
 model = "prescribed"
 sst = "reference/derived/t21/tos.npy"
 sea_ice = "reference/derived/t21/sic.npy"
+# Earth-case settings (owner decision on question 30, 2026-12-11, ruling 3): ocean salinity,
+# q_s = 0.98 q_sat (IFS Cy41r2 Part IV eq. 8.161; Sverdrup 1942), and snow on the prescribed
+# sea ice, maximum depth 0.5 m (CAM 3.0, Collins et al. 2004 TN-464 §6.1)
+salinity = 0.98
+snow_on_ice = 0.5
 initial = "tj16"
 
 [surface.land]

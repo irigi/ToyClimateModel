@@ -204,8 +204,11 @@ pub struct MoistureConfig {
     /// Initial humidity: "tj16" (Thatcher & Jablonowski 2016 eq. A1, default), "dry".
     #[serde(default = "default_initial_q")]
     pub initial: String,
-    /// Saturation rule: "liquid" (the single liquid curve, default) or "ifs_mixed" (water
-    /// only; `physics::condensation` module doc).
+    /// Saturation rule: "ifs_mixed" (water only; `physics::condensation` module doc) or
+    /// "liquid" (the single liquid curve). Default (owner decision on question 30,
+    /// 2026-12-11): "ifs_mixed" for water whose curve is not overridden (`latent_heat`,
+    /// `e0`, `t0` absent), "liquid" otherwise. The idealized TJ16 bundle always uses
+    /// "liquid" (TJ16 eq. 1; `primitive::setup`).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub saturation: Option<String>,
 }
@@ -235,6 +238,13 @@ impl MoistureConfig {
             c.t0 = v;
         }
         match self.saturation.as_deref() {
+            None if c.name == "water"
+                && self.latent_heat.is_none()
+                && self.e0.is_none()
+                && self.t0.is_none() =>
+            {
+                c.ifs_mixed = true
+            }
             None | Some("liquid") => {}
             Some("ifs_mixed") if c.name == "water" => c.ifs_mixed = true,
             Some(other) => {

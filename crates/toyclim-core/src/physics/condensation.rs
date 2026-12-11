@@ -10,7 +10,9 @@
 //! uses L_v + f_ice L_f. Condensables without a latent heat of fusion (the TJ16 bundle)
 //! produce liquid only.
 //!
-//! **Saturation rule option** (owner decision of 2026-12-08, step 2d; off by default):
+//! **Saturation rule** (owner decision of 2026-12-08, step 2d; the default for water in the
+//! world physics since the owner decision on question 30, 2026-12-11; the idealized TJ16
+//! bundle keeps the liquid curve; `saturation = "liquid"` selects it in any case):
 //! `[moisture] saturation = "ifs_mixed"` replaces the single liquid curve in every scheme by
 //! the mixed-phase saturation of the ECMWF IFS (Cy41r2 Part IV, ECMWF 2016, §7.2.1 and
 //! §7.5): q_sat = ε e_sat / (p − (1 − ε) e_sat) (eq. 7.4), Tetens e = a₁ exp(a₃ (T − T₀) /
@@ -49,7 +51,7 @@ pub struct Condensable {
     #[serde(default = "default_ice_ramp")]
     pub ice_ramp: f64,
     /// Saturation over the IFS mixed phase instead of the single liquid curve (module doc;
-    /// water only, off by default).
+    /// water only; set by `MoistureConfig::resolve`, the presets leave it off).
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub ifs_mixed: bool,
 }
