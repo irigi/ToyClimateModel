@@ -3,6 +3,7 @@ completion plan, step 2; SPEC.md §9.6).
 
     .rrtmg/bin/python -I tools/co2_forcing.py out/<run> [--lon-stride 4] [--co2 400 800]
         [--knobs-json <calibration.json> --tag <name>] [--q-scale 0.5 --tag <name>]
+        [--rrtmg-ozone] [--drop-knob aerosol_lw_tau ...] [--procs 8] [--tag <name>]
 
 `out/<run>` must hold 3-D snapshots `fields/t_*.npy`, `q_*.npy` and 2-D `ps_*.npy`, `ts_*.npy`
 (e.g. `cases/bench/p4_aquaplanet/snap_t21_400.toml`). Every snapshot after step 0 is used;
@@ -12,7 +13,10 @@ The forcing is the instantaneous clear-sky top-of-atmosphere longwave forcing,
 OLR(co2_lo) − OLR(co2_hi), with temperatures, humidity and surface unchanged and no
 stratospheric adjustment, evaluated with the same semi-gray code as the model
 (`toyclim radiation`, knobs from the run's `[radiation]` block) and with RRTMG (climlab, as in
-`tools/calibrate_radiation.py`: other gases at climlab's defaults, no ozone). Also reported:
+`tools/calibrate_radiation.py`: other gases at climlab's defaults, no ozone; with `--rrtmg-ozone`
+the APE ozone of climlab at each column's latitude, as `tools/radiation_attrib.py`, for a run whose
+longwave has an ozone term). `--drop-knob` removes a key from the semi-gray knobs (e.g. the
+aerosol's window absorption) to separate its part. Also reported:
 the change of surface downward longwave, and the forcing by latitude band.
 
 Writes `<run>/co2_forcing.json` and prints a summary.
@@ -46,6 +50,14 @@ def main():
     ap.add_argument("--strat-from", help="hybrid-state test: replace the temperature above sigma = --strat-sigma "
                     "by the time-mean temperature of this run (same grid); written as co2_forcing_<tag>.json")
     ap.add_argument("--strat-sigma", type=float, default=0.1)
+    ap.add_argument("--rrtmg-ozone", action="store_true", help="RRTMG with the APE ozone at each column's "
+                    "latitude (tools/radiation_attrib.py); written as co2_forcing_<tag>.json")
+    ap.add_argument("--drop-knob", action="append", default=[], help="remove this key from the semi-gray "
+                    "knobs (repeatable); written as co2_forcing_<tag>.json")
+    ap.add_argument("--procs", type=int, default=1, help="worker processes for RRTMG")
+    ap.add_argument("--from-day", type=float, default=0.0, help="use only snapshots after this model day")
+    ap.add_argument("--n-snap", type=int, default=0, help="use N snapshots evenly spaced over those left "
+                    "(0 = all)")
     a = ap.parse_args()
     run = pathlib.Path(a.run)
     meta = json.loads((run / "meta.json").read_text())
@@ -56,8 +68,17 @@ def main():
     knobs = {k: v for k, v in ((cfg.get("physics") or {}).get("radiation") or {}).items() if k != "scheme"}
     if a.knobs_json:
         knobs.update(json.loads(pathlib.Path(a.knobs_json).read_text())["knobs"])
+    for k in a.drop_knob:
+        knobs.pop(k, None)
     steps = sorted(int(p.stem.split("_")[1]) for p in (run / "fields").glob("t_*.npy"))
     steps = [s for s in steps if s > 0] or steps
+    if a.from_day > 0.0:
+        dt_s = float(cfg.get("dt") or 0.0)
+        if dt_s <= 0.0:
+            sys.exit("--from-day needs the time step in meta.json (config.dt)")
+        steps = [s for s in steps if s * dt_s > a.from_day * 86400.0]
+    if a.n_snap > 0 and len(steps) > a.n_snap:
+        steps = [steps[int(round(i))] for i in np.linspace(0, len(steps) - 1, a.n_snap)]
     if not steps:
         sys.exit(f"{run}/fields has no t_*.npy snapshots")
     strat = None
@@ -99,6 +120,12 @@ def main():
         return np.array([x["olr"] for x in out]), np.array([x["lw_down_sfc"] for x in out])
 
     def ref(co2):
+        if a.rrtmg_ozone or a.procs > 1:
+            import radiation_attrib as ra
+            cs = [{"ph": ph, "t": t, "q": q, "ts": ts, "lat": la, "ozone": a.rrtmg_ozone,
+                   "gases": {"CO2": co2 * 1e-6}} for (ph, t, q, ts), la in zip(cols, lats)]
+            r = np.array(ra._pool_map(ra.rrtmg_lw, cs, max(1, a.procs)))
+            return r[:, 0], r[:, 1]
         o, d = [], []
         for n, (ph, t, q, ts) in enumerate(cols):
             x = rrtmg(ph, t, q, ts, co2)
@@ -123,7 +150,7 @@ def main():
         print(f"{name:8s}: F = {res[name]['forcing_toa_W_m2']:.3f} W/m² (bands {bands}); "
               f"OLR({lo:g}) = {res[name]['olr_lo_W_m2']:.1f}; ΔLW↓sfc = {res[name]['lw_down_sfc_change_W_m2']:.3f}",
               flush=True)
-    if "rrtmg" not in res:
+    if "rrtmg" not in res and not a.rrtmg_ozone:
         prev = json.loads((run / "co2_forcing.json").read_text()) if (run / "co2_forcing.json").exists() else None
         if prev and prev.get("columns") == len(cols) and a.q_scale == 1.0 and not a.strat_from:
             res["rrtmg"] = prev["rrtmg"]
@@ -132,8 +159,9 @@ def main():
         res["ratio_semigray_to_rrtmg"] = res["semigray"]["forcing_toa_W_m2"] / res["rrtmg"]["forcing_toa_W_m2"]
     res.update({"run": str(run), "snapshots": steps, "columns": len(cols), "co2_ppm": [lo, hi],
                 "knobs": knobs, "q_scale": a.q_scale,
-                "strat_from": a.strat_from, "strat_sigma": a.strat_sigma})
-    tagged = a.knobs_json or a.q_scale != 1.0 or a.strat_from
+                "strat_from": a.strat_from, "strat_sigma": a.strat_sigma,
+                "rrtmg_ozone": a.rrtmg_ozone, "dropped_knobs": a.drop_knob})
+    tagged = a.knobs_json or a.q_scale != 1.0 or a.strat_from or a.rrtmg_ozone or a.drop_knob
     dest = run / (f"co2_forcing_{a.tag}.json" if tagged else "co2_forcing.json")
     dest.write_text(json.dumps(res, indent=1))
     print(f"ratio semi-gray / RRTMG = {res.get('ratio_semigray_to_rrtmg', float('nan')):.3f}; wrote {dest}")
