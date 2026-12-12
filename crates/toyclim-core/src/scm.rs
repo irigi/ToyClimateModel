@@ -304,8 +304,12 @@ impl Scm {
             crate::primitive::setup::solar_day_frequency(orbit.as_ref()),
         );
         crate::primitive::setup::check_salinity(&st.surface)?;
-        if crate::primitive::setup::transport_params(&st.surface)?.is_some() {
-            return Err("the ocean transport (diffusivity, ekman) needs the 3-D model".into());
+        if crate::primitive::setup::transport_params(&st.surface)?.is_some()
+            || st.surface.wind_ocean.is_some()
+        {
+            return Err(
+                "the ocean transport (diffusivity, ekman, wind_driven) needs the 3-D model".into(),
+            );
         }
         let mut surface = Surface::aquaplanet(params, vec![st.t_surface]);
         if st.land {

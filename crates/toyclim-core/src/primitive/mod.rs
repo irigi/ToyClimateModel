@@ -271,7 +271,7 @@ impl Primitive {
         };
         if let Some(sfc) = self.surface.as_mut() {
             sfc.prescribe(self.steps as f64 * self.settings.dt);
-            sfc.update_transport();
+            sfc.update_transport(self.settings.dt);
         }
         let cx = DriverCtx {
             tr: &self.tr,
@@ -655,9 +655,14 @@ impl Model for Primitive {
                 )
             })
             .or_else(|| self.health.failure())
+            .or_else(|| self.surface.as_ref()?.wind_ocean.as_ref()?.failure())
     }
     fn health(&self) -> Option<serde_json::Value> {
-        serde_json::to_value(&self.health).ok()
+        let mut v = serde_json::to_value(&self.health).ok()?;
+        if let Some(o) = self.surface.as_ref().and_then(|s| s.wind_ocean.as_ref()) {
+            v["ocean"] = serde_json::to_value(&o.health).ok()?;
+        }
+        Some(v)
     }
     fn enable_moisture_budget(&mut self, start: f64) -> Result<(), String> {
         Primitive::enable_moisture_budget(self, start)

@@ -33,7 +33,7 @@
 use super::column::{ColumnCtx, ColumnScheme, ColumnState, SurfaceExchange, Workspace};
 use super::radiation::STEFAN_BOLTZMANN;
 use super::surface_flux::{self as sf, ExchangeParams, KARMAN};
-use crate::surface::MAX_TILES;
+use crate::surface::{TileKind, MAX_TILES};
 
 /// K-profile boundary layer with the coupled surface solve.
 #[derive(Debug, Clone)]
@@ -360,6 +360,18 @@ impl ColumnScheme for KProfile {
         // momentum: J = −D_m x_L⁺ → x_L⁺ = A / (1 + B D_m)
         let (ul, vl) = (a_u / (1.0 + b * dm), a_v / (1.0 + b * dm));
         let (taux, tauy) = (dm * ul, dm * vl);
+        // stress on the water alone: its tiles' own drag, the same wind
+        let (mut sea, mut drag) = (0.0, 0.0);
+        for (t, c) in sfc.tiles[..nt].iter().zip(&cd) {
+            if t.kind != TileKind::Land {
+                sea += t.frac;
+                drag += t.frac * rho_a * c * wind;
+            }
+        }
+        if sea > 0.0 {
+            sfc.tau_sea[0] += drag / sea * ul;
+            sfc.tau_sea[1] += drag / sea * vl;
+        }
 
         // back substitution and the new state (frictional heating from the KE change)
         back(&mut eu[..l], fco, ul);

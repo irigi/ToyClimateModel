@@ -94,7 +94,7 @@ stress on unchanged, as in P6a.
 
 r follows the Stommel width (1.5 cells at 30°), so it vanishes with Ω and a non-rotating planet has no
 steady state. Floor: **r ≥ 10⁻⁶ s⁻¹** (12 days). It bounds the speed at τ/(ρHr) = 0.25 m s⁻¹ for 0.1 N m⁻². On
-Earth r is about 1.3 × 10⁻⁵ (T21), 6 × 10⁻⁶ (T42) and 3 × 10⁻⁶ (T85): the floor is inactive. A choice, not from a paper and not
+Earth r is 1.6 × 10⁻⁵ (T21), 8 × 10⁻⁶ (T42) and 4 × 10⁻⁶ s⁻¹ (T85): the floor is inactive. A choice, not from a paper and not
 a tuning knob.
 
 ## Order of operations, per atmosphere step Δt

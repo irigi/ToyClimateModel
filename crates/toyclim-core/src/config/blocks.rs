@@ -437,6 +437,51 @@ pub struct SurfaceConfig {
     /// 0.98); 1 = off (default). `[surface.ocean] salinity`.
     #[serde(default = "one", skip_serializing_if = "is_one")]
     pub ocean_salinity: f64,
+    /// The wind-driven ocean (P6b, SPEC.md §9.4.8); absent = off.
+    /// `[surface.ocean] model = "wind_driven"`.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub wind_ocean: Option<WindOceanConfig>,
+}
+
+/// Keys of `[surface.ocean]` with `model = "wind_driven"` (docs/p6b-coupling.md).
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(deny_unknown_fields, default)]
+pub struct WindOceanConfig {
+    /// Depth H of the moving layer, mixed layer included \[m\] (SPEC.md §9.4.8: 400, knob).
+    pub layer_depth: f64,
+    /// Reduced gravity g′ \[m s⁻²\] (0.03, knob).
+    pub reduced_gravity: f64,
+    /// Width of the Stommel boundary layer at 30° in grid cells, which sets the friction (1.5,
+    /// knob), and the smallest friction \[s⁻¹\] (1e-6; a slow rotator needs one).
+    pub stommel_cells: f64,
+    pub friction_min: f64,
+    /// Horizontal diffusivity of both boxes \[m² s⁻¹\]: Codron's (2012) 25 000 for 50 m, scaled
+    /// inversely with the total depth as in §2.4 there (3125 for 400 m).
+    pub diffusivity: f64,
+    /// Vertical diffusivity \[m² s⁻¹\]: O(1e-5) above 1000 m (Waterhouse et al. 2014, JPO 44,
+    /// 1854–1872).
+    pub vertical_diffusivity: f64,
+    /// Drag ε of the Ekman flow \[s⁻¹\] (Codron 2012: 1e-5).
+    pub ekman_epsilon: f64,
+    /// Initial thermocline temperature \[K\]; absent: T₀ + α (T_s − T₀), α = 2/3 (Codron 2012
+    /// eq. 4).
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub initial_deep: Option<f64>,
+}
+
+impl Default for WindOceanConfig {
+    fn default() -> Self {
+        WindOceanConfig {
+            layer_depth: 400.0,
+            reduced_gravity: 0.03,
+            stommel_cells: 1.5,
+            friction_min: 1e-6,
+            diffusivity: 3125.0,
+            vertical_diffusivity: 1e-5,
+            ekman_epsilon: 1e-5,
+            initial_deep: None,
+        }
+    }
 }
 
 fn one() -> f64 {

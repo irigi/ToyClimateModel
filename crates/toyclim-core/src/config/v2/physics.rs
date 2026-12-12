@@ -94,11 +94,7 @@ pub(super) fn lower_surface(s: &SurfaceV2) -> Result<Table, ConfigError> {
                 ("snow_on_ice", "prescribed_ice_snow"),
             ]);
         }
-        "wind_driven" => {
-            return Err(invalid(
-                "ocean model \"wind_driven\" is not implemented yet (P6)",
-            ))
-        }
+        "wind_driven" => return lower_wind_ocean(s, ocean, t),
         other => return Err(invalid(format!("unknown ocean model {other:?}"))),
     }
     ocean_map.push(("model", ""));
@@ -111,6 +107,45 @@ pub(super) fn lower_surface(s: &SurfaceV2) -> Result<Table, ConfigError> {
             t.insert(to.to_string(), v.clone());
         }
     }
+    lower_land_and_ice(s, &mut t)?;
+    Ok(t)
+}
+
+/// `model = "wind_driven"` (P6b): its own keys go into the nested block `wind_ocean`.
+fn lower_wind_ocean(s: &SurfaceV2, ocean: &Table, mut t: Table) -> Result<Table, ConfigError> {
+    put(&mut t, "mixed_layer_depth", 50.0);
+    let mut own = Table::new();
+    for (k, v) in ocean {
+        let to = match k.as_str() {
+            "model" => continue,
+            "mixed_layer_depth" | "initial" => k.as_str(),
+            "albedo" => "ocean_albedo",
+            "salinity" => "ocean_salinity",
+            "layer_depth"
+            | "reduced_gravity"
+            | "stommel_cells"
+            | "friction_min"
+            | "diffusivity"
+            | "vertical_diffusivity"
+            | "ekman_epsilon"
+            | "initial_deep" => {
+                own.insert(k.clone(), v.clone());
+                continue;
+            }
+            _ => {
+                return Err(invalid(format!(
+                    "key {k:?} in [surface.ocean] is unknown for model \"wind_driven\""
+                )))
+            }
+        };
+        t.insert(to.to_string(), v.clone());
+    }
+    t.insert("wind_ocean".into(), Value::Table(own));
+    lower_land_and_ice(s, &mut t)?;
+    Ok(t)
+}
+
+fn lower_land_and_ice(s: &SurfaceV2, t: &mut Table) -> Result<(), ConfigError> {
     if let Some(land) = &s.land {
         copy_params(
             "surface.land",
@@ -125,7 +160,7 @@ pub(super) fn lower_surface(s: &SurfaceV2) -> Result<Table, ConfigError> {
                 ("snow_cover_scale", "snow_cover_scale"),
                 ("snow_cap", "snow_cap"),
             ],
-            &mut t,
+            t,
         )?;
     }
     // Sea ice: zero-layer thermodynamics (P2).
@@ -135,7 +170,7 @@ pub(super) fn lower_surface(s: &SurfaceV2) -> Result<Table, ConfigError> {
             let on = v
                 .as_bool()
                 .ok_or_else(|| invalid("sea_ice.enabled must be a bool"))?;
-            put(&mut t, "sea_ice", on);
+            put(t, "sea_ice", on);
         }
         copy_params(
             "surface.sea_ice",
@@ -147,8 +182,8 @@ pub(super) fn lower_surface(s: &SurfaceV2) -> Result<Table, ConfigError> {
                 ("initial_thickness", "initial_ice"),
                 ("initial_snow", "initial_ice_snow"),
             ],
-            &mut t,
+            t,
         )?;
     }
-    Ok(t)
+    Ok(())
 }

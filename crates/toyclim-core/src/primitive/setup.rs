@@ -174,6 +174,7 @@ fn build_surface(
     .map(|x| x as f64)
     .collect();
     let mut sfc = Surface::aquaplanet(params, ts);
+    let mut openings = None;
     if let Some(path) = &sc.heightmap {
         let (h, nlat_h, nlon_h) = crate::io::heightmap::read(std::path::Path::new(path))
             .map_err(|e| format!("heightmap {path}: {e}"))?;
@@ -189,6 +190,9 @@ fn build_surface(
         init.state.lnps = tr.analysis(&lnps);
         init.phis_grid = geo.phis;
         sfc.set_land(&geo.land_fraction, sc.initial_bucket);
+        if sc.wind_ocean.is_some() {
+            openings = Some(geography::sea_openings(&tr.grid, &h, nlat_h, nlon_h));
+        }
     }
     if sc.ocean_heat_transport != 0.0 {
         ocean_slab::set_qflux(&mut sfc, tr, sc.ocean_heat_transport);
@@ -243,7 +247,93 @@ fn build_surface(
     } else if sc.initial_ice_snow > 0.0 {
         return Err("surface.sea_ice.initial_snow needs initial_thickness > 0 and sea ice".into());
     }
+    if let Some(wc) = &sc.wind_ocean {
+        let o = build_wind_ocean(sc, wc, &sfc, tr, planet, openings)?;
+        sfc.set_wind_ocean(o);
+    }
     Ok(sfc)
+}
+
+/// The wind-driven ocean at rest (P6b, docs/p6b-coupling.md).
+fn build_wind_ocean(
+    sc: &SurfaceConfig,
+    wc: &crate::config::WindOceanConfig,
+    sfc: &Surface,
+    tr: &Transform,
+    planet: &crate::planet::Planet,
+    openings: Option<geography::Openings>,
+) -> Result<crate::surface::ocean_heat::WindOcean, String> {
+    use crate::surface::{ocean_heat, ocean_wind};
+    if sc.fixed || sfc.params.transport.is_some() || sc.ocean_heat_transport != 0.0 {
+        return Err(
+            "[surface.ocean] model = \"wind_driven\" excludes a fixed SST, the slab's \
+             diffusivity and ekman keys, and a prescribed heat transport"
+                .into(),
+        );
+    }
+    let positive = [
+        wc.reduced_gravity,
+        wc.stommel_cells,
+        wc.friction_min,
+        wc.ekman_epsilon,
+        sc.mixed_layer_depth,
+    ];
+    let not_negative = [wc.diffusivity, wc.vertical_diffusivity];
+    if !positive.iter().all(|&x| x > 0.0 && x.is_finite())
+        || !not_negative.iter().all(|&x| x >= 0.0 && x.is_finite())
+        || !wc.layer_depth.is_finite()
+        || wc.layer_depth <= 2.0 * sc.mixed_layer_depth
+    {
+        return Err(
+            "[surface.ocean] reduced_gravity, stommel_cells, friction_min and ekman_epsilon must be \
+             > 0, the diffusivities ≥ 0 and layer_depth > 2 × mixed_layer_depth"
+                .into(),
+        );
+    }
+    let (n, nlon) = (tr.ngrid(), tr.nlon());
+    let sea: Vec<f64> = sfc.land_fraction.iter().map(|l| 1.0 - l).collect();
+    let o = openings.unwrap_or_else(|| geography::Openings {
+        east: vec![1.0; n],
+        south: vec![1.0; n - nlon],
+    });
+    let grid = ocean_wind::CGrid::partial(
+        &tr.grid,
+        planet.radius,
+        planet.rotation_rate,
+        &sea,
+        &o.east,
+        &o.south,
+    );
+    let t0 = sfc.params.t_freeze_sea;
+    let deep = match wc.initial_deep {
+        Some(t) if t < t0 => {
+            return Err("[surface.ocean] initial_deep is below the freezing point".into())
+        }
+        Some(t) => vec![t; n],
+        None => sfc
+            .t_ml
+            .iter()
+            .map(|t| t0 + 2.0 / 3.0 * (t - t0).max(0.0))
+            .collect(),
+    };
+    let params = ocean_heat::Params {
+        layer: ocean_wind::LayerParams {
+            depth: wc.layer_depth,
+            reduced_gravity: wc.reduced_gravity,
+            friction: ocean_wind::friction(
+                planet.radius,
+                planet.rotation_rate,
+                nlon,
+                wc.stommel_cells,
+                wc.friction_min,
+            ),
+        },
+        mixed_depth: sc.mixed_layer_depth,
+        diffusivity: wc.diffusivity,
+        kappa: wc.vertical_diffusivity,
+        epsilon: wc.ekman_epsilon,
+    };
+    Ok(ocean_heat::WindOcean::new(grid, params, deep))
 }
 
 /// Build the primitive-equation model from a run configuration.
