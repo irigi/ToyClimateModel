@@ -133,6 +133,20 @@ fn surface_heat_closes_and_water_moves() {
             let x = m.field(f).unwrap_or_else(|| panic!("no field {f}"));
             assert!(x.data.iter().all(|v| v.is_finite()), "{f}");
         }
+        // the stress on the water as an output (question 33, step 2): by name only, and the
+        // very stress the ocean took
+        let s = m.surface.as_ref().unwrap();
+        for (f, want) in [("tauu_sea", &s.taux), ("tauv_sea", &s.tauy)] {
+            assert!(
+                !m.field_names().contains(&f),
+                "{f} must not be in the default output"
+            );
+            let x = m.field(f).unwrap_or_else(|| panic!("no field {f}"));
+            assert!(want.iter().any(|v| *v != 0.0), "{f}: no stress");
+            for (a, b) in x.data.iter().zip(want.iter()) {
+                assert_eq!(*a, *b as toyclim_core::Real, "{f}");
+            }
+        }
     }
 }
 
