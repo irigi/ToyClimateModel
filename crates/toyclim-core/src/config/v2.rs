@@ -112,8 +112,7 @@ fn default_geography() -> String {
 #[derive(Debug, Clone, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct DynamicsV2 {
-    #[serde(default)]
-    pub energy_fixer: bool,
+    pub energy_fixer: Option<bool>,
     pub sponge: Option<Table>,
     pub tracer_transport: Option<String>,
     /// Consecutive steps above Courant 1.0 before the run stops (`primitive::health`).
@@ -255,6 +254,9 @@ impl ConfigV2 {
             (Some(_), Some(v)) => put(&mut t, "dt", v.clone()),
             _ => match self.truncation {
                 42 => put(&mut t, "dt", "15min"),
+                // 3-D model: 20 min since 2026-12-12 (question 32, ruling 6); the single column
+                // has no dynamics and keeps 30 min
+                21 if self.model == ModelKind::Primitive => put(&mut t, "dt", "20min"),
                 21 => put(&mut t, "dt", "30min"),
                 m => return Err(invalid(format!("dt is required at T{m}"))),
             },
@@ -267,7 +269,9 @@ impl ConfigV2 {
         }
         if let Some(d) = &self.dynamics {
             let mut dt = Table::new();
-            put(&mut dt, "energy_fixer", d.energy_fixer);
+            if let Some(on) = d.energy_fixer {
+                put(&mut dt, "energy_fixer", on);
+            }
             if let Some(tt) = &d.tracer_transport {
                 put(&mut dt, "tracer_transport", tt.as_str());
             }

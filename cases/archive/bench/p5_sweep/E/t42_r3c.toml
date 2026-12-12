@@ -157,6 +157,8 @@ initial = "tj16"
 bucket_capacity = 150.0
 
 [diffusion]
+# Earlier default, pinned when the defaults changed (owner, 2026-12-12, question 32, ruling 6).
+temperature = "sigma"
 order = 4
 tau = "2.4h"
 
@@ -165,3 +167,7 @@ start = "365.25day"
 every = "6h"
 maps = ["ts", "tas", "tos", "sic", "snw", "mrso", "precip", "evap", "pw", "olr", "asr", "psl", "u200", "clt", "clwvi", "olr_cs", "asr_cs", "rsdt", "cl_lts", "lts", "precip_conv", "precip_ls", "cape", "conv_active", "conv_skipped", "conv_top_p", "pblh", "huss", "lhf", "rh_low", "wlow", "qlow_bl", "qlev1_bl", "qlow_conv", "qlev1_conv", "qlow_ls", "qlev1_ls"]
 monthly = true
+
+# Earlier default, pinned when the defaults changed (owner, 2026-12-12, question 32, ruling 6).
+[dynamics.sponge]
+enabled = false

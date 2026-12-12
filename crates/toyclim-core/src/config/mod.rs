@@ -131,8 +131,31 @@ impl Config {
             s.ocean_ekman_return
                 .get_or_insert_with(|| blocks::DEFAULT_EKMAN_RETURN.into());
         }
+        c.fill_numerics();
         c.validate()?;
         Ok(c)
+    }
+
+    /// Defaults of `[dynamics]` for the primitive-equation model (see [`DynamicsConfig`]).
+    fn fill_numerics(&mut self) {
+        if self.model != ModelKind::Primitive {
+            return;
+        }
+        let world = self.physics.is_some();
+        let d = self.dynamics.get_or_insert_with(Default::default);
+        d.energy_fixer.get_or_insert(true);
+        d.tracer_transport
+            .get_or_insert_with(|| "semi_lagrangian".into());
+        if world {
+            let sponge = d.sponge.get_or_insert_with(toml::Table::new);
+            for (k, v) in toml::toml! {
+                enabled = true
+                sigma_top = 0.02
+                tau = "1day"
+            } {
+                sponge.entry(k).or_insert(v);
+            }
+        }
     }
 
     /// Build the physics once to check scheme names and parameters.

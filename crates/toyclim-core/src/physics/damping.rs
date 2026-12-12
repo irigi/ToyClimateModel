@@ -2,7 +2,7 @@
 
 use super::column::{ColumnCtx, ColumnScheme, ColumnState, SurfaceExchange, Workspace};
 
-/// Sponge (SPEC.md §9.4.3, `[dynamics.sponge]`, off by default): linear damping of u, v
+/// Sponge (SPEC.md §9.4.3, `[dynamics.sponge]`, on by default): linear damping of u, v
 /// towards zero where σ < `sigma_top`, rate k(σ) = k_top ((σ_top − σ)/(σ_top − σ_1))², so the
 /// time scale is `tau` at the top full level σ_1. Implicit in time; the kinetic energy
 /// removed is returned as heat in the same layer (frictional heating).

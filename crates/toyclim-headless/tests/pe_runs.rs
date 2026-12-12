@@ -23,6 +23,11 @@ lon = 10.0
 name = "b"
 lat = -20.0
 lon = 200.0
+[diffusion]
+temperature = "sigma"
+[dynamics]
+energy_fixer = false
+tracer_transport = "spectral"
 [planet]
 preset = "earth"
 [forcing]
@@ -117,6 +122,11 @@ lat = 0.0
 lon = 30.0
 [moisture]
 condensable = "water"
+[diffusion]
+temperature = "sigma"
+[dynamics]
+energy_fixer = false
+tracer_transport = "spectral"
 [planet]
 preset = "earth"
 [forcing]
@@ -140,7 +150,7 @@ fn moist_bitwise_and_sane() {
 /// depend on the thread count.
 #[test]
 fn moist_semi_lagrangian_bitwise_and_sane() {
-    let text = format!("{MOIST}[dynamics]\ntracer_transport = \"semi_lagrangian\"\n");
+    let text = MOIST.replace("\"spectral\"", "\"semi_lagrangian\"");
     moist_case(&text, "s");
 }
 
@@ -194,6 +204,11 @@ condensable = "water"
 diurnal = true
 [surface]
 heightmap = "{}"
+[diffusion]
+temperature = "sigma"
+[dynamics]
+energy_fixer = false
+tracer_transport = "spectral"
 [planet]
 preset = "earth"
 [forcing]
@@ -272,6 +287,11 @@ condensable = "water"
 diurnal = true
 [surface]
 mixed_layer_depth = 20.0
+[diffusion]
+temperature = "sigma"
+[dynamics]
+energy_fixer = false
+tracer_transport = "spectral"
 [planet]
 preset = "earth"
 [forcing]
@@ -361,7 +381,12 @@ scheme = "diagnostic"
 scheme = "kprofile"
 [convection]
 scheme = "sbm"
+[diffusion]
+temperature = "sigma"
+[dynamics.sponge]
+enabled = false
 [dynamics]
+energy_fixer = false
 tracer_transport = "semi_lagrangian"
 [surface]
 geography = "aquaplanet"
@@ -455,6 +480,11 @@ heightmap = "{}"
 fixed = true
 prescribed_sst = "{}"
 prescribed_sic = "{}"
+[diffusion]
+temperature = "sigma"
+[dynamics]
+energy_fixer = false
+tracer_transport = "spectral"
 [planet]
 preset = "earth"
 [forcing]

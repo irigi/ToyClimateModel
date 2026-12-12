@@ -96,6 +96,8 @@ initial = "tj16"
 bucket_capacity = 150.0
 
 [diffusion]
+# Earlier default, pinned when the defaults changed (owner, 2026-12-12, question 32, ruling 6).
+temperature = "sigma"
 order = 4
 tau = "2.4h"
 
