@@ -593,8 +593,8 @@ pub struct DynamicsConfig {
     /// Return the kinetic energy removed by hyperdiffusion as a uniform heating
     /// (SPEC.md §9.4.3); default on.
     pub energy_fixer: Option<bool>,
-    /// `[dynamics.sponge]`: `enabled`, `sigma_top` (0.02), `tau` ("1day"). Default: on with the
-    /// typed world physics; the idealized bundles have none.
+    /// `[dynamics.sponge]`: `enabled` (false), `sigma_top` (0.02), `tau` ("1day"). A case with
+    /// the typed world physics and no such table gets it on; the idealized bundles have none.
     pub sponge: Option<toml::Table>,
     /// Tracer (humidity) transport: `"semi_lagrangian"` (default; grid-point, SPEC.md
     /// §9.8) or `"spectral"` (Part I and the idealized comparators).

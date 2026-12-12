@@ -268,6 +268,12 @@ geography = "aquaplanet"
     let sponge = c.dynamics.as_ref().unwrap().sponge.as_ref().unwrap();
     assert_eq!(sponge["enabled"].as_bool(), Some(true));
     assert_eq!(sponge["sigma_top"].as_float(), Some(0.02));
+    // a table of the case's own, without `enabled`, still means off (no merged default)
+    let own = Config::parse(&base(&format!("{ok}[dynamics.sponge]\nsigma_top = 0.05\n"))).unwrap();
+    let m = crate::primitive::from_config(&own).unwrap();
+    assert!(m.physics.schemes.iter().all(|s| s.name() != "sponge"));
+    let sponge = own.dynamics.as_ref().unwrap().sponge.as_ref().unwrap();
+    assert!(!sponge.contains_key("enabled"));
     for bad in [
         ok.replace("r_liquid = 12.0", "bogus = 1"),
         ok.replace("rh_crit_surface = 0.92", "rh_crit_surface = 1.2"),

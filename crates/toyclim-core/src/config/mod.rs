@@ -146,15 +146,14 @@ impl Config {
         d.energy_fixer.get_or_insert(true);
         d.tracer_transport
             .get_or_insert_with(|| "semi_lagrangian".into());
-        if world {
-            let sponge = d.sponge.get_or_insert_with(toml::Table::new);
-            for (k, v) in toml::toml! {
+        // Only a case without the table gets the default sponge: a table without `enabled`
+        // has always meant off (`physics::world`), and stays so.
+        if world && d.sponge.is_none() {
+            d.sponge = Some(toml::toml! {
                 enabled = true
                 sigma_top = 0.02
                 tau = "1day"
-            } {
-                sponge.entry(k).or_insert(v);
-            }
+            });
         }
     }
 

@@ -304,11 +304,57 @@ fn dump_restart(model: &dyn Model, config: &Config, dir: &Path) -> Result<()> {
     Ok(())
 }
 
+/// The numerics a run steps with, read from a config echo: `dt`, `[diffusion]` and the
+/// `[dynamics]` options that change the solution. Keys an echo lacks take the defaults from
+/// before 2026-12-12 (no fixer, spectral transport, no sponge): only echoes written before the
+/// defaults changed lack them, since `Config::parse` now fills them in.
+fn numerics_of(echo: &serde_json::Value) -> serde_json::Value {
+    let d = &echo["dynamics"];
+    let sponge = &d["sponge"];
+    let sponge = if sponge["enabled"].as_bool().unwrap_or(false) {
+        serde_json::json!({
+            "sigma_top": sponge.get("sigma_top").cloned().unwrap_or(0.02.into()),
+            "tau": sponge.get("tau").cloned().unwrap_or("1day".into()),
+        })
+    } else {
+        "off".into()
+    };
+    serde_json::json!({
+        "dt": echo["dt"],
+        "diffusion": echo["diffusion"],
+        "energy_fixer": d["energy_fixer"].as_bool().unwrap_or(false),
+        "tracer_transport": d["tracer_transport"].as_str().unwrap_or("spectral"),
+        "sponge": sponge,
+    })
+}
+
+/// Refuse a restart whose stored config stepped with other numerics than `config`: a changed
+/// dt or default would otherwise switch the scheme in the middle of a run without a word.
+fn check_restart_numerics(stored: &serde_json::Value, config: &Config) -> Result<()> {
+    if stored.is_null() {
+        log::warn!("restart has no config echo; numerics not checked");
+        return Ok(());
+    }
+    let (old, new) = (
+        numerics_of(stored),
+        numerics_of(&serde_json::to_value(config)?),
+    );
+    if old != new {
+        bail!(
+            "the restart stepped with other numerics than this config; pin them in the case \
+             to continue\n  restart: {old}\n  config:  {new}"
+        );
+    }
+    Ok(())
+}
+
 fn run_model(config: &Config, out: &Path, restart_dir: Option<&Path>) -> Result<()> {
     let planet = config.planet.resolve()?;
     let mut model = build_model(config).map_err(anyhow::Error::msg)?;
     if let Some(dir) = restart_dir {
         let r = restart::read(dir).with_context(|| format!("reading restart {}", dir.display()))?;
+        check_restart_numerics(&r.config, config)
+            .with_context(|| format!("restarting from {}", dir.display()))?;
         model
             .load_restart_state(&r.arrays, &r.scalars)
             .map_err(anyhow::Error::msg)?;
@@ -648,4 +694,47 @@ fn bench(config: &Config) -> Result<()> {
 
 fn rayon_threads() -> String {
     std::env::var("RAYON_NUM_THREADS").unwrap_or_else(|_| "default".into())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    const CASE: &str = r#"
+model = "primitive"
+truncation = 21
+levels = 10
+dt = "30min"
+length = "1day"
+output_every = "1day"
+forcing = { type = "held_suarez" }
+"#;
+
+    /// Same numerics pass; another dt, transport or fixer is refused; an echo from before the
+    /// defaults changed (no `[dynamics]`, σ diffusion) matches only the pinned earlier values.
+    #[test]
+    fn restart_numerics_must_match() {
+        let cfg = Config::parse(CASE).unwrap();
+        let echo = serde_json::to_value(&cfg).unwrap();
+        check_restart_numerics(&echo, &cfg).unwrap();
+        check_restart_numerics(&serde_json::Value::Null, &cfg).unwrap();
+        for other in [
+            CASE.replace("30min", "20min"),
+            format!("{CASE}[dynamics]\ntracer_transport = \"spectral\"\n"),
+            format!("{CASE}[dynamics]\nenergy_fixer = false\n"),
+        ] {
+            let c = Config::parse(&other).unwrap();
+            assert!(check_restart_numerics(&echo, &c).is_err(), "{other}");
+        }
+        let mut old = echo.clone();
+        old["dynamics"] = serde_json::Value::Null;
+        old["diffusion"]["temperature"] = "sigma".into();
+        assert!(check_restart_numerics(&old, &cfg).is_err());
+        let pinned = Config::parse(&format!(
+            "{CASE}[diffusion]\ntemperature = \"sigma\"\n\
+             [dynamics]\nenergy_fixer = false\ntracer_transport = \"spectral\"\n"
+        ))
+        .unwrap();
+        check_restart_numerics(&old, &pinned).unwrap();
+    }
 }
