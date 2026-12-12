@@ -4,6 +4,8 @@
 # paper's Figs. 3-4). Atmosphere: P5 gate A physics at T21 (cases/bench/p5_gate/t21_gate_a.toml,
 # frozen defaults, nothing tuned for this case), aquaplanet, 400 ppm, Earth orbit (the paper
 # does not state its insolation). T0 of eq. (4) = 271.35 K, the model's sea-water freezing point.
+# Return flow: this is the record of 2026-12-06 / 2026-12-11 (years 0-25) and keeps its form,
+# T_d from the cell of the surface flow. The continuations c1-c3 take the paper's (§2.4).
 schema = 2
 description = "P6a Codron (2012) aquaplanet, T21, slab 50 m + sea ice: ekman"
 model = "primitive"
@@ -95,6 +97,8 @@ diffusivity = 25000.0
 ekman = "1.5layer"
 ekman_epsilon = 1e-5
 ekman_alpha = 0.6666666666666666
+# the form this run was made with (the default since 2026-12-12 is "source")
+ekman_return = "surface"
 
 [surface.sea_ice]
 enabled = true

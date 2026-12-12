@@ -41,6 +41,13 @@ seen; it may differ in layout, and possibly in wording.
     paper uses upstream (§2.4).
   - Energy is conserved if both cells use the same interface value.
   - A divergent Ekman flux cools the cell, which stands in for upwelling (no explicit upwelling).
+- **Which cell the return flow takes T_d from** (reread 2026-12-12). §2.4: "With the upstream scheme,
+  the temperature of the advected deep water could become higher than the surface one in the case of a
+  strong surface temperature gradient and a weak vertical gradient". T_d ≤ T_s in one cell (eq. 4), so
+  this needs T_d from the other cell: upstream of the return flow. The flux is then
+  M [T_from − α T_into − (1 − α) T₀]. The paper does not write it out. Model key `ekman_return`.
+- **ρ and C are not given.** The diffusive transport of Fig. 4 is 1.04 × the one computed from the
+  SST of Fig. 3 with the model's ρ C = 4.0e6 J m⁻³ K⁻¹, so the paper's is about 4.17e6.
 - **Optional variable α** (p. 3): α goes from 1/3 for a purely divergent cell (ratio
   (M₁ − M₂)/(|M₁| + |M₂|) → −1) to 1 for a purely convergent one (ratio → 1). This mitigates the
   spurious warming of convergent cells. The paper does not give the form between the end points,
@@ -83,8 +90,8 @@ seen; it may differ in layout, and possibly in wording.
   - They start from an idealised SST and reach a steady state in about 20 years.
   - Annual means are shown. There is a seasonal cycle (Figs. 6–7).
 - **Not stated** for the aquaplanet: the insolation details (obliquity, eccentricity, the
-  diurnal cycle), the CO₂, the length of the averaging period, the sea-ice albedos and T₀'s
-  value. Here T₀ = 271.35 K, the model's freezing point of sea water.
+  diurnal cycle), the CO₂, the length of the averaging period, the sea-ice albedos, whether the
+  stress passes through sea ice, the wind stress and T₀'s value. Here T₀ = 271.35 K, the model's freezing point of sea water.
 
 ## Results to compare (aquaplanet, annual and zonal means)
 
@@ -110,10 +117,17 @@ seen; it may differ in layout, and possibly in wording.
 - **Read from Fig. 3** (p. 4; zonal-mean slab temperature):
   - no transport: peaks about 27 °C at the equator;
   - diffusion: about 33 °C at the equator;
-  - 1.5-layer: about **33.8 °C at the equator, with maxima of about 34.8 °C near ±10°**, so the
-    equatorial minimum is about 1 K deep;
-  - the ice edge (−1.8 °C) moves from about 55° (no transport) to about 65–70° (diffusion,
-    Ekman).
+  - 1.5-layer: **33.0 °C at the equator, with maxima of 34.4 °C (S) and 34.1 °C (N) near ±7.5°**, so
+    the equatorial minimum is 1.1–1.4 K deep;
+  - the ice edge (−1.8 °C) moves from about 50° (no transport; the text says the same) to about
+    65–70° (diffusion, Ekman).
+  - *Corrected on 2026-12-12 from the vector curves; until then this read 33.8 °C, 34.8 °C near ±10°
+    and 55°.*
+- **Digitised curves:** `codron2012_figs.json`, the vector paths of Figs. 3 and 4 (2026-12-12; their
+  vertices lie on the paper's 3.75° grid). Peaks: diffusion only ±1.17 / 1.16 PW at ±31.9°; 1.5-layer
+  total +3.11 at 16.9°N / −2.97 at 20.6°S, Ekman +2.79 / −2.67 at ±16.9°, diffusive ±1.35 at ±39.4°;
+  2-layer total ±1.72 at ±9.4°. The P6a row keeps its transcribed values (+3.1 at 18°N, −3.0 at 19°S).
+- **The wind stress is not given**: no figure, table or number (full text searched 2026-12-12).
 - **Fig. 5** (2-layer): the deep layer is about 5 K below the surface layer in the tropics, and
   the surface layer has a small equatorial minimum.
 

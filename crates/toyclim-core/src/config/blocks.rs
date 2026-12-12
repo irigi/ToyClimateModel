@@ -409,6 +409,14 @@ pub struct SurfaceConfig {
     /// Return-flow coefficient α of Codron (2012) eq. (4) (2/3).
     #[serde(default = "default_ekman_alpha")]
     pub ocean_ekman_alpha: f64,
+    /// Cell whose temperature T_d the Ekman return flow carries through an interface: "source"
+    /// (default), the cell it comes from (Codron 2012 §2.4, upstream); "surface", the cell the
+    /// surface flow comes from (the form used until 2026-12-12). `[surface.ocean] ekman_return`.
+    #[serde(
+        default = "default_ekman_return",
+        skip_serializing_if = "is_default_ekman_return"
+    )]
+    pub ocean_ekman_return: String,
     /// Prescribed monthly SST \[K\]: `.npy` of shape (12, nlat, nlon) on the model's
     /// Gaussian grid (rows north to south, column k at longitude 2πk/nlon), interpolated
     /// linearly between mid-months of the calendar. Needs `fixed = true`; replaces
@@ -452,6 +460,13 @@ fn default_ekman_epsilon() -> f64 {
 }
 fn default_ekman_alpha() -> f64 {
     2.0 / 3.0
+}
+
+fn default_ekman_return() -> String {
+    "source".into()
+}
+fn is_default_ekman_return(s: &str) -> bool {
+    s == "source"
 }
 
 fn default_prescribed_ice_h() -> [f64; 2] {

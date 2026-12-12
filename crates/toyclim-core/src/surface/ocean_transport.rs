@@ -8,10 +8,15 @@
 //!   the equator.
 //! - **1.5-layer scheme** (§2.2, eqs. 4–6): the Ekman flow carries the mixed-layer temperature
 //!   T_s, and an equal and opposite return flow carries T_d = α T_s + (1 − α) T₀ (α = 2/3, T₀ the
-//!   freezing point of sea water). The heat flux through an interface is therefore
-//!   c_w M_n L (T_s − T_d) = c_w M_n L (1 − α)(T_s − T₀), with T_s taken upstream (§2.4:
-//!   "upstream advection scheme"). A divergent Ekman flux cools the cell, which stands in for
-//!   upwelling.
+//!   freezing point of sea water). The heat flux through an interface is c_w M_n L (T_s − T_d),
+//!   with both temperatures upstream (§2.4: "upstream advection scheme"). Upstream is meant per
+//!   flow ([`ReturnCell`]): the return flow runs the other way, so its T_d is that of the cell the
+//!   surface flow enters, and the flux is c_w M_n L [T_s,from − α T_s,into − (1 − α) T₀]. §2.4
+//!   implies it: "the temperature of the advected deep water could become higher than the surface
+//!   one in the case of a strong surface temperature gradient", which cannot happen when both
+//!   come from one cell. The earlier form (until 2026-12-12) took both from the cell the surface
+//!   flow leaves, c_w M_n L (1 − α)(T_s,from − T₀); it stays selectable. A divergent Ekman flux
+//!   cools the cell, which stands in for upwelling.
 //! - **Diffusion** (§2.4): flux −C_ml D ∂T_s/∂n through each interface, C_ml = ρ c_w H the
 //!   mixed-layer heat capacity; D = 25 000 m² s⁻¹ for 50 m in the paper. (Eq. 6 prints
 //!   "−D ΔT_s"; read as down-gradient diffusion, see the notes.)
@@ -43,8 +48,19 @@ pub enum Ekman {
     OnePointFive,
 }
 
+/// The cell whose T_d the return flow carries through an interface (`[surface.ocean]`
+/// `ekman_return`; owner decision on question 31, 2026-12-12, on the reading of §2.4).
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub enum ReturnCell {
+    /// "source" (default): the cell the return flow comes from, i.e. upstream of the return
+    /// flow.
+    Source,
+    /// "surface": the cell the surface flow comes from (the form used until 2026-12-12).
+    Surface,
+}
+
 /// Settings of the transport (`[surface.ocean]` keys `diffusivity`, `ekman`, `ekman_epsilon`,
-/// `ekman_alpha`).
+/// `ekman_alpha`, `ekman_return`).
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct Params {
     /// Horizontal diffusivity D \[m² s⁻¹\].
@@ -54,6 +70,8 @@ pub struct Params {
     pub epsilon: f64,
     /// Return-flow coefficient α of eq. (4).
     pub alpha: f64,
+    /// Where the return flow takes its temperature.
+    pub return_cell: ReturnCell,
 }
 
 /// Geometry of the finite volumes (built once from the Gaussian grid).
@@ -168,8 +186,14 @@ pub fn heating(
     let mut di = vec![0.0f64; nlat * nlon];
     let ekman_on = p.ekman == Ekman::OnePointFive;
     let mass = |q: usize, j: usize| ekman_mass(taux[q], tauy[q], g.f[j], p.epsilon);
-    // heat carried by a unit Ekman mass flux leaving cell q (1.5-layer: T_s − T_d)
-    let carried = |q: usize| C_WATER * (1.0 - p.alpha) * (t[q] - t0);
+    // heat carried by a unit Ekman mass flux from cell `from` into cell `into` (1.5-layer:
+    // T_s − T_d, T_d of eq. 4)
+    let carried = |from: usize, into: usize| match p.return_cell {
+        ReturnCell::Source => {
+            C_WATER * ((1.0 - p.alpha) * (t[from] - t0) + p.alpha * (t[from] - t[into]))
+        }
+        ReturnCell::Surface => C_WATER * (1.0 - p.alpha) * (t[from] - t0),
+    };
     // zonal interfaces: between (j, i) and (j, i + 1), periodic
     for j in 0..nlat {
         for i in 0..nlon {
@@ -182,8 +206,8 @@ pub fn heating(
             let l = g.len_x[j] * w;
             if ekman_on {
                 let mn = 0.5 * (mass(a, j).0 + mass(b, j).0); // eastward
-                let up = if mn >= 0.0 { a } else { b };
-                let fl = mn * l * carried(up);
+                let (up, dn) = if mn >= 0.0 { (a, b) } else { (b, a) };
+                let fl = mn * l * carried(up, dn);
                 ek[a] -= fl;
                 ek[b] += fl;
             }
@@ -206,8 +230,8 @@ pub fn heating(
             let l = g.len_y[j] * w;
             if ekman_on {
                 let mn = 0.5 * (mass(n, j).1 + mass(s, j + 1).1); // northward
-                let up = if mn >= 0.0 { s } else { n };
-                let fl = mn * l * carried(up);
+                let (up, dn) = if mn >= 0.0 { (s, n) } else { (n, s) };
+                let fl = mn * l * carried(up, dn);
                 ek[s] -= fl;
                 ek[n] += fl;
             }
@@ -241,6 +265,17 @@ mod tests {
         let g = GaussianGrid::new(nlat, nlon);
         let og = OceanGrid::new(&g, 6.371e6, 7.292e-5);
         (g, og)
+    }
+
+    /// The paper's settings (ε 1e-5 s⁻¹, α 2/3, D 25 000 m² s⁻¹) with either return flow.
+    fn params(return_cell: ReturnCell) -> Params {
+        Params {
+            diffusivity: 25_000.0,
+            ekman: Ekman::OnePointFive,
+            epsilon: 1e-5,
+            alpha: 2.0 / 3.0,
+            return_cell,
+        }
     }
 
     /// Area-weighted global sum of a heating per ocean area, as `Transform::integrate` and the
@@ -307,38 +342,34 @@ mod tests {
                 }
             })
             .collect();
-        let p = Params {
-            diffusivity: 25_000.0,
-            ekman: Ekman::OnePointFive,
-            epsilon: 1e-5,
-            alpha: 2.0 / 3.0,
-        };
-        let (mut e, mut d) = (vec![0.0; n], vec![0.0; n]);
-        heating(
-            &og,
-            &p,
-            &t,
-            &tx,
-            &ty,
-            &ocean,
-            super::super::ocean_slab::heat_capacity(50.0),
-            271.35,
-            Heating {
-                ekman: &mut e,
-                diffusion: &mut d,
-            },
-        );
-        let area = 4.0 * std::f64::consts::PI * 6.371e6f64.powi(2);
-        for h in [&e, &d] {
-            let (s, a) = global(&g, &og, h, &ocean);
-            assert!(a > 0.0);
-            // global-mean residual in W m⁻² of the planet's area
-            assert!((s / area).abs() < 1e-9, "residual {} W/m²", s / area);
-        }
-        // no heating on land
-        for q in 0..n {
-            if ocean[q] == 0.0 {
-                assert_eq!((e[q], d[q]), (0.0, 0.0));
+        for p in [params(ReturnCell::Source), params(ReturnCell::Surface)] {
+            let (mut e, mut d) = (vec![0.0; n], vec![0.0; n]);
+            heating(
+                &og,
+                &p,
+                &t,
+                &tx,
+                &ty,
+                &ocean,
+                super::super::ocean_slab::heat_capacity(50.0),
+                271.35,
+                Heating {
+                    ekman: &mut e,
+                    diffusion: &mut d,
+                },
+            );
+            let area = 4.0 * std::f64::consts::PI * 6.371e6f64.powi(2);
+            for h in [&e, &d] {
+                let (s, a) = global(&g, &og, h, &ocean);
+                assert!(a > 0.0);
+                // global-mean residual in W m⁻² of the planet's area
+                assert!((s / area).abs() < 1e-9, "residual {} W/m²", s / area);
+            }
+            // no heating on land
+            for q in 0..n {
+                if ocean[q] == 0.0 {
+                    assert_eq!((e[q], d[q]), (0.0, 0.0));
+                }
             }
         }
     }
@@ -362,43 +393,94 @@ mod tests {
         }
         let ty = vec![0.0; n];
         let ocean = vec![1.0; n];
-        let p = Params {
-            diffusivity: 25_000.0,
-            ekman: Ekman::OnePointFive,
-            epsilon: 1e-5,
-            alpha: 2.0 / 3.0,
-        };
-        let (mut e, mut d) = (vec![0.0; n], vec![0.0; n]);
-        heating(
-            &og,
-            &p,
-            &t,
-            &tx,
-            &ty,
-            &ocean,
-            super::super::ocean_slab::heat_capacity(50.0),
-            271.35,
-            Heating {
-                ekman: &mut e,
-                diffusion: &mut d,
-            },
-        );
-        let eq = g.nlat / 2; // first row south of the equator
-        assert!(
-            e[(eq - 1) * g.nlon] < 0.0 && e[eq * g.nlon] < 0.0,
-            "equator cools"
-        );
-        assert!(d[(eq - 1) * g.nlon] < 0.0, "diffusion cools the equator");
-        // implied northward transport across 20°N: heat lost by everything south of it
-        let mut s = 0.0;
-        for j in 0..g.nlat {
-            if g.lat[j] < 20f64.to_radians() {
-                s -= e[j * g.nlon] * og.area[j] * g.nlon as f64;
+        for p in [params(ReturnCell::Source), params(ReturnCell::Surface)] {
+            let (mut e, mut d) = (vec![0.0; n], vec![0.0; n]);
+            heating(
+                &og,
+                &p,
+                &t,
+                &tx,
+                &ty,
+                &ocean,
+                super::super::ocean_slab::heat_capacity(50.0),
+                271.35,
+                Heating {
+                    ekman: &mut e,
+                    diffusion: &mut d,
+                },
+            );
+            let eq = g.nlat / 2; // first row south of the equator
+            assert!(
+                e[(eq - 1) * g.nlon] < 0.0 && e[eq * g.nlon] < 0.0,
+                "equator cools"
+            );
+            assert!(d[(eq - 1) * g.nlon] < 0.0, "diffusion cools the equator");
+            // implied northward transport across 20°N: heat lost by everything south of it
+            let mut s = 0.0;
+            for j in 0..g.nlat {
+                if g.lat[j] < 20f64.to_radians() {
+                    s -= e[j * g.nlon] * og.area[j] * g.nlon as f64;
+                }
             }
+            assert!(s > 0.0, "poleward Ekman heat transport at 20°N: {s} W");
+            // symmetric forcing: hemispheres mirror
+            let r = e[(eq - 3) * g.nlon] / e[(eq + 2) * g.nlon];
+            assert!((r - 1.0).abs() < 1e-9);
         }
-        assert!(s > 0.0, "poleward Ekman heat transport at 20°N: {s} W");
-        // symmetric forcing: hemispheres mirror
-        let r = e[(eq - 3) * g.nlon] / e[(eq + 2) * g.nlon];
-        assert!((r - 1.0).abs() < 1e-9);
+    }
+
+    /// Where the two forms of the return flow differ: one meridional interface, two ocean cells,
+    /// the north one 6 K colder. With T_d from the cell the return flow comes from, the flux
+    /// differs from the single-cell form by c_w M L α (T_from − T_into): more heat when the
+    /// surface flow runs from warm to cold (trades), less when it runs from cold to warm
+    /// (westerlies). With equal temperatures the forms agree.
+    #[test]
+    fn return_flow_cell_changes_the_flux_with_the_expected_sign() {
+        let (g, og) = setup(32, 64);
+        let n = g.nlat * g.nlon;
+        let (j, i) = (10, 5); // rows 10 (north) and 11 (south), near 30°N
+        let (nn, ss) = (j * g.nlon + i, (j + 1) * g.nlon + i);
+        let mut ocean = vec![0.0; n];
+        ocean[nn] = 1.0;
+        ocean[ss] = 1.0;
+        let ty = vec![0.0; n];
+        let northward = |taux: f64, dt: f64, rc: ReturnCell| {
+            let mut t = vec![285.0; n];
+            t[ss] += dt;
+            let (mut e, mut d) = (vec![0.0; n], vec![0.0; n]);
+            heating(
+                &og,
+                &params(rc),
+                &t,
+                &vec![taux; n],
+                &ty,
+                &ocean,
+                super::super::ocean_slab::heat_capacity(50.0),
+                271.35,
+                Heating {
+                    ekman: &mut e,
+                    diffusion: &mut d,
+                },
+            );
+            e[nn] * og.area[j] // W into the north cell through the only open interface
+        };
+        let (src, srf) = (ReturnCell::Source, ReturnCell::Surface);
+        for (taux, sign) in [(-0.05, 1.0), (0.05, -1.0)] {
+            let m = 0.5
+                * (ekman_mass(taux, 0.0, og.f[j], 1e-5).1
+                    + ekman_mass(taux, 0.0, og.f[j + 1], 1e-5).1);
+            assert!(m * sign > 0.0, "easterlies drive the surface flow north");
+            let diff = northward(taux, 6.0, src) - northward(taux, 6.0, srf);
+            // α (T_from − T_into) = ±(2/3) 6 K; the product with M is northward in both cases
+            let expect = C_WATER * m.abs() * og.len_y[j] * (2.0 / 3.0) * 6.0;
+            assert!(
+                (diff / expect - 1.0).abs() < 1e-12,
+                "{diff} against {expect}"
+            );
+            let magnitude = northward(taux, 6.0, src).abs() - northward(taux, 6.0, srf).abs();
+            assert!(magnitude * sign > 0.0);
+            let (a, b) = (northward(taux, 0.0, src), northward(taux, 0.0, srf));
+            assert!((a / b - 1.0).abs() < 1e-12);
+        }
     }
 }
