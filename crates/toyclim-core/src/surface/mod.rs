@@ -31,6 +31,7 @@ pub mod geography;
 pub mod land;
 pub mod ocean_slab;
 pub mod ocean_transport;
+pub mod ocean_wind;
 pub mod prescribed;
 pub mod sea_ice;
 pub mod soil;
