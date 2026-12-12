@@ -136,15 +136,15 @@ pub struct DiffusionConfig {
     #[serde(default = "default_diff_tau")]
     pub tau: Duration,
     /// Surface along which temperature is diffused (SPEC.md §9.8, "Temperature diffusion over
-    /// mountains"; owner decision of 2026-12-03, step 3c): "sigma" (default) diffuses T on σ
-    /// surfaces; "pressure" diffuses T minus the reference profile T_ref(σ p_s), the
-    /// pressure-surface correction (`primitive::reference_temperature`).
+    /// mountains"; owner decision of 2026-12-03, step 3c): "pressure" (default since
+    /// 2026-12-12) diffuses T minus the reference profile T_ref(σ p_s), the pressure-surface
+    /// correction (`primitive::reference_temperature`); "sigma" diffuses T on σ surfaces.
     #[serde(default = "default_diff_temperature")]
     pub temperature: String,
 }
 
 fn default_diff_temperature() -> String {
-    "sigma".into()
+    "pressure".into()
 }
 fn default_diff_order() -> u32 {
     4
@@ -583,18 +583,21 @@ pub struct PhysicsConfig {
     pub clouds: Option<SchemeConfig>,
 }
 
-/// Dynamical-core options of Phase 2 (`[dynamics]`).
+/// Dynamical-core options of Phase 2 (`[dynamics]`). Defaults of the primitive-equation model
+/// since 2026-12-12 (owner, question 32, ruling 6; docs/design-decisions.md): the numerics the Earth
+/// gate was accepted with. [`super::Config::parse`] fills them in, so the config echo names them.
+/// Older cases pin the earlier values (off, spectral, σ, no fixer, 30 min at T21).
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct DynamicsConfig {
     /// Return the kinetic energy removed by hyperdiffusion as a uniform heating
-    /// (SPEC.md §9.4.3; off for Part I cases).
-    #[serde(default)]
-    pub energy_fixer: bool,
-    /// `[dynamics.sponge]`: `enabled`, `sigma_top` (0.02), `tau` ("1day").
+    /// (SPEC.md §9.4.3); default on.
+    pub energy_fixer: Option<bool>,
+    /// `[dynamics.sponge]`: `enabled` (false), `sigma_top` (0.02), `tau` ("1day"). A case with
+    /// the typed world physics and no such table gets it on; the idealized bundles have none.
     pub sponge: Option<toml::Table>,
-    /// Tracer (humidity) transport: `"spectral"` (default; Part I and the idealized
-    /// comparators) or `"semi_lagrangian"` (grid-point, SPEC.md §9.8).
+    /// Tracer (humidity) transport: `"semi_lagrangian"` (default; grid-point, SPEC.md
+    /// §9.8) or `"spectral"` (Part I and the idealized comparators).
     pub tracer_transport: Option<String>,
     /// Stop the run when the spectral Courant number exceeds 1.0 on this many consecutive
     /// steps (run-health record, `primitive::health`); default 24, 0 = off.

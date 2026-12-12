@@ -88,6 +88,8 @@ albedo = 0.06
 initial = "tj16"
 
 [diffusion]
+# Earlier default, pinned when the defaults changed (owner, 2026-12-12, question 32, ruling 6).
+temperature = "sigma"
 order = 4
 tau = "2.4h"
 
@@ -95,3 +97,7 @@ tau = "2.4h"
 start = "365.25day"
 every = "1h"
 maps = ["ts", "tos", "sic", "olr", "asr", "olr_cs", "asr_cs", "olr_nc", "asr_nc", "clt", "clwvi", "cc_conv", "cwp_conv", "precip", "precip_conv", "precip_ls", "conv_active", "conv_skipped", "cape", "rsdt"]
+
+# Earlier default, pinned when the defaults changed (owner, 2026-12-12, question 32, ruling 6).
+[dynamics.sponge]
+enabled = false
