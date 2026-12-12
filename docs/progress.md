@@ -4497,7 +4497,7 @@ the data set's repository (Carver and Merose 2023, 22nd Conf. on AI for Env. Sci
 
 | Test | Rule | Measured |
 |---|---|---|
-| heat against the surface flux, random coasts and winds | 1e-6 W m⁻² | 5e-12 to 7e-10 |
+| heat against the surface flux, random coasts and winds | 1e-6 W m⁻² | 1e-12 to 7e-10 |
 | same, strong wind with the limiter active (155 cells) | 1e-6 | 3e-11 or less |
 | volume | 1e-12 of the layer | ≤ 3e-17 |
 | temperatures outside the initial range | 1e-9 K | 0 |
