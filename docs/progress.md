@@ -4477,6 +4477,52 @@ rerun in 3-D beyond short identity checks, and nothing was tuned. Lines are thos
 **Not read again:** the Codron (2012) and Stommel (1948) papers; the review used the notes in `docs/papers/`.
 Nothing was fetched, and no figure was made.
 
+
+## 2026-12-12 — Owner decision on question 32, steps 1–5: housekeeping, design and code of the coupled ocean (branch `p6b-ocean`)
+
+**Step 1.** Rulings 2, 3, 4 and 9 written down (`docs/owner-rules.md`, `docs/design-decisions.md`, "READ THIS FIRST",
+CLAUDE.md). The ARCO-ERA5 citation in `tools/era5_stress.py` was wrong in its details and is corrected against the README of
+the data set's repository (Carver and Merose 2023, 22nd Conf. on AI for Env. Science, Amer. Meteor. Soc., 4A.1).
+
+**Step 4, design:** [docs/p6b-coupling.md](p6b-coupling.md), committed before the code (aca5738). Choices that go beyond SPEC.md §9.4.8:
+- The layer's transport already contains the Ekman transport. The mixed layer therefore gets (H_s/H) U + (H_d/H) M/ρ and the
+  thermocline water the rest; adding Codron's full M would count part of it twice.
+- The thermocline box has the moving thickness H_d + η, so heat and volume close exactly while the layer adjusts.
+- Coasts come from connected sea areas in the heightmap. Every sea-fraction threshold up to 0.7 left Central America open at T21.
+- The stress is that on the water tiles, not the cell mean. Friction has a floor of 1e-6 s⁻¹ (inactive on Earth).
+- Diffusivity 3125 m² s⁻¹ in both boxes (Codron's D ∝ 1/depth); vertical diffusivity 1e-5 m² s⁻¹.
+
+**Step 5, code and tests** (577551a): `surface/ocean_heat.rs`, `surface/geography.rs` (`sea_openings`), `surface/ocean_wind.rs`
+(partial cells, mean transports, thin-layer limiter), keys of `[surface.ocean] model = "wind_driven"`.
+
+| Test | Rule | Measured |
+|---|---|---|
+| heat against the surface flux, random coasts and winds | 1e-6 W m⁻² | 5e-12 to 7e-10 |
+| same, strong wind with the limiter active (155 cells) | 1e-6 | 3e-11 or less |
+| volume | 1e-12 of the layer | ≤ 3e-17 |
+| temperatures outside the initial range | 1e-9 K | 0 |
+| 4 Ω, 0.1 Ω, −Ω, 0 Ω, half radius (also with 4 Ω), T85, T85 with half radius | the same rules | pass; at most 5 heat and 4 layer sub-steps |
+| energy of the free flow with partial cells, 100 days | ±10 % | 0.998–1.002 |
+| 3-D, T21 L26, 108 steps, surface heat closure | 1e-3 W m⁻² | 1e-9 |
+| restart after an odd number of steps; 1 against 3 threads | bitwise | bitwise |
+| all sea; all land | run and close | pass |
+| Stommel gyre (criterion 1) after the change | unchanged | T42 6.20 %, T21 11.54 %, T85 5.37 % |
+
+**Review** (own, before the first long run): the diff read line by line; tests for the signs of the Ekman drift, upwelling,
+streamfunction and boundary currents, for energy with partial cells and for the water stress were missing and are added. One of
+these new tests failed at first: it expected warming where uniform water sinks. The right value is 0, which the code gives; the
+expectation was corrected, not the code.
+
+**Suite `earth_coupled`** (`tools/ocean_score.py`): the boxes and rules of P6b criterion 2 are fixed in the file before the
+first coupled run.
+
+**Thread rule not kept for a few minutes:** `scripts/regress` (4 jobs, up to 4 threads each) ran beside the step 2 runs, load
+about 20 instead of 16.
+
+**Not fetched or not read:** Waterhouse et al. (2014), only the abstract (PDF refused); Zebiak and Cane (1987), McCreary and Yu
+(1992) and Ledwell et al. (1993) not read; the GFDL thesis chapter not reachable. The structure of the Zebiak–Cane ocean is taken from
+Cane's own book chapter.
+
 ## Open questions for the owner
 
 Latest ruling each; history in [open-questions.md](progress/open-questions.md), closed ones in

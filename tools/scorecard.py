@@ -569,7 +569,19 @@ def earth_energy(run, meta, c, info, diag, m):
     return checks
 
 
-SUITES = {"aquaplanet": aquaplanet, "earth_amip": earth_amip, "earth_energy": earth_energy}
+def earth_coupled(run, meta, c, info, diag, m):
+    """P6b criterion 2; rules and code in tools/ocean_score.py."""
+    import sys
+
+    sys.modules.setdefault("scorecard", sys.modules[__name__])
+    sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
+    import ocean_score
+
+    return ocean_score.earth_coupled(run, meta, c, info, diag, m)
+
+
+SUITES = {"aquaplanet": aquaplanet, "earth_amip": earth_amip, "earth_energy": earth_energy,
+          "earth_coupled": earth_coupled}
 
 
 def health_rows(meta):
@@ -651,7 +663,7 @@ def main():
           f"({info['count']} climatology samples)")
     skip = {"zonal_precip_mm_day", "lat_deg", "u_low_zonal", "zonal_precip_ref_mm_day"}
     for k, v in m.items():
-        if k == "earth_amip":
+        if k in ("earth_amip", "earth_coupled"):
             for kk, vv in v.items():
                 if kk not in skip:
                     print(f"  {kk}: {vv}")
