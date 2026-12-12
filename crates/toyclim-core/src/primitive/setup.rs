@@ -94,13 +94,22 @@ pub fn surface_params(
 pub fn transport_params(
     sc: &SurfaceConfig,
 ) -> Result<Option<crate::surface::ocean_transport::Params>, String> {
-    use crate::surface::ocean_transport::{Ekman, Params};
+    use crate::surface::ocean_transport::{Ekman, Params, ReturnCell};
     let ekman = match sc.ocean_ekman.as_str() {
         "none" => Ekman::None,
         "1.5layer" => Ekman::OnePointFive,
         other => {
             return Err(format!(
                 "[surface.ocean] ekman = \"{other}\": expected \"none\" or \"1.5layer\""
+            ))
+        }
+    };
+    let return_cell = match sc.ocean_ekman_return.as_str() {
+        "source" => ReturnCell::Source,
+        "surface" => ReturnCell::Surface,
+        other => {
+            return Err(format!(
+                "[surface.ocean] ekman_return = \"{other}\": expected \"source\" or \"surface\""
             ))
         }
     };
@@ -121,6 +130,7 @@ pub fn transport_params(
         ekman,
         epsilon: sc.ocean_ekman_epsilon,
         alpha: sc.ocean_ekman_alpha,
+        return_cell,
     }))
 }
 

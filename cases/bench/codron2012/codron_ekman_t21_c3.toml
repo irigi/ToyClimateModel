@@ -7,6 +7,9 @@
 # paper's Figs. 3-4). Atmosphere: P5 gate A physics at T21 (cases/bench/p5_gate/t21_gate_a.toml,
 # frozen defaults, nothing tuned for this case), aquaplanet, 400 ppm, Earth orbit (the paper
 # does not state its insolation). T0 of eq. (4) = 271.35 K, the model's sea-water freezing point.
+# Question 31 (owner decision of 2026-12-12, ruling 2): T_d of the return flow comes from the cell the
+# return flow comes from (Codron 2012 §2.4, upstream). c1 starts from the equilibrium of the earlier
+# form (year 25, out/q30/runs/codron_ekman_0/restart).
 schema = 2
 description = "P6a Codron (2012) aquaplanet, T21, slab 50 m + sea ice: ekman, continuation 3 (years 45-55)"
 model = "primitive"
@@ -98,6 +101,7 @@ diffusivity = 25000.0
 ekman = "1.5layer"
 ekman_epsilon = 1e-5
 ekman_alpha = 0.6666666666666666
+ekman_return = "source"
 
 [surface.sea_ice]
 enabled = true

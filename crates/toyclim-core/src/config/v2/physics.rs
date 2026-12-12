@@ -71,6 +71,7 @@ pub(super) fn lower_surface(s: &SurfaceV2) -> Result<Table, ConfigError> {
         ("ekman", "ocean_ekman"),
         ("ekman_epsilon", "ocean_ekman_epsilon"),
         ("ekman_alpha", "ocean_ekman_alpha"),
+        ("ekman_return", "ocean_ekman_return"),
         ("albedo", "ocean_albedo"),
         ("initial", "initial"),
         ("salinity", "ocean_salinity"),
