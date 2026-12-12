@@ -104,7 +104,11 @@ pub fn transport_params(
             ))
         }
     };
-    let return_cell = match sc.ocean_ekman_return.as_str() {
+    let return_cell = match sc
+        .ocean_ekman_return
+        .as_deref()
+        .unwrap_or(crate::config::DEFAULT_EKMAN_RETURN)
+    {
         "source" => ReturnCell::Source,
         "surface" => ReturnCell::Surface,
         other => {

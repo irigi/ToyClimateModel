@@ -17,9 +17,10 @@
 //!   the Coriolis averages are antisymmetric under the discrete energy product, so neither
 //!   creates energy by its space discretisation.
 //! - **Time step:** forward-backward for gravity (η first, then u and v with the new η), the
-//!   Coriolis term alternating (u then v, then v then u), friction implicit. Stable for
-//!   c Δt √(1/Δx² + 1/Δy²) < 1 and f Δt < 2, c = √(g′H) ≈ 3.5 m s⁻¹; [`Layer::step`] sub-cycles.
-//!   This replaces the implicit gravity solve SPEC.md mentions: c is so small that no elliptic
+//!   Coriolis term alternating (u then v, then v then u), friction implicit. Each term alone is
+//!   stable for ω_max Δt < 2 ([`CGrid::gravity_limit`]; on a uniform grid
+//!   c Δt √(1/Δx² + 1/Δy²) < 1, c = √(g′H) ≈ 3.5 m s⁻¹) and f Δt < 2; [`Layer::step`]
+//!   sub-cycles with a margin for the two together. This replaces the implicit gravity solve SPEC.md mentions: c is so small that no elliptic
 //!   solve is needed.
 //! - Serial, in a fixed order: deterministic.
 
@@ -96,17 +97,30 @@ impl CGrid {
         }
     }
 
-    /// Largest stable step of the gravity waves \[s\] over the rows that hold ocean.
+    /// Largest stable step of the gravity waves \[s\]: 2 / ω_max, with ω_max² bounded by
+    /// Gershgorin's theorem on the discrete operator, 2 c² max_cells Σ_(open faces) length /
+    /// (centre distance · area). The bound holds for any coasts and is within 0.1 % of ω_max² on
+    /// the all-ocean sphere. (The uniform-grid formula 1 / (c √(1/Δx² + 1/Δy²)) is not a bound:
+    /// it overstates the limit by 12 % at the polar rows.) Infinite without an open face.
     pub fn gravity_limit(&self, p: &LayerParams) -> f64 {
-        let c = (p.reduced_gravity * p.depth).sqrt();
+        let (nlat, nlon) = (self.nlat, self.nlon);
         let mut k2 = 0.0f64;
-        for j in 0..self.nlat {
-            if (0..self.nlon).any(|i| self.ocean[j * self.nlon + i]) {
-                let dy = self.dy[j.saturating_sub(1)].min(self.dy[j.min(self.nlat - 2)]);
-                k2 = k2.max(1.0 / (self.dx[j] * self.dx[j]) + 1.0 / (dy * dy));
+        for j in 0..nlat {
+            for i in 0..nlon {
+                let q = j * nlon + i;
+                let west = j * nlon + (i + nlon - 1) % nlon;
+                let x = f64::from(self.open_u[q]) + f64::from(self.open_u[west]);
+                let mut s = x * self.len_u[j] / self.dx[j];
+                if j > 0 && self.open_v[q - nlon] {
+                    s += self.len_v[j - 1] / self.dy[j - 1];
+                }
+                if j + 1 < nlat && self.open_v[q] {
+                    s += self.len_v[j] / self.dy[j];
+                }
+                k2 = k2.max(s / self.area[j]);
             }
         }
-        1.0 / (c * k2.sqrt())
+        2.0 / (2.0 * p.reduced_gravity * p.depth * k2).sqrt()
     }
 }
 

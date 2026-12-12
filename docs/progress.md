@@ -4409,6 +4409,62 @@ What a change of each default would require:
 - The diffusion and inert Codron runs were not repeated: the return flow does not act in them.
 - P6b beyond criterion 1 was not started.
 
+## 2026-12-12 — Owner decision on question 32, step 0: code review of PR #24 (branch `p6b-q32-review`)
+
+**State found:** PR #24 was already merged (20:41 CET, 9e8b5b1) when the decision arrived, so the
+review could not come before the merge. The diff reviewed is the PR's, 808f10f..7a02ae2; the fixes are
+on a branch of their own, off main. Nothing on main was rewritten. Steps 1–9 wait for this branch.
+
+**Result:** six findings, all fixed. **No reported P6a number and no test result changes**; nothing was
+rerun in 3-D beyond short identity checks, and nothing was tuned. Lines are those of 7a02ae2.
+
+| # | Where | Finding | Fix and test | Results it changes |
+|---|---|---|---|---|
+| 1 | `surface/ocean_wind.rs:99–110` | `gravity_limit` used the uniform-grid formula, which is no bound on the sphere: at the polar rows it overstates the stable step by 12 % (T21 13 310 s against 11 934, T42 3363 / 3011, T85 845 / 756). The factor 0.5 in `step` hid it, so no run was unstable. | Gershgorin bound from the open faces of the grid (T21 11 923 s). Test `gravity_limit_bounds_the_discrete_waves`: power iteration on the layer, with and without coasts; it fails if the old 12 % is put back. | none (layer uncoupled; steady state does not depend on the step) |
+| 2 | `config/blocks.rs:415–419` | The config echo left `ekman_return` out when it was "source". The echoes of the runs of question 30 ("surface") and question 31 ("source") are identical: a saved run does not say which form it used. | With the Ekman transport on, the echo always names the form; without it the echo is unchanged. Test `ekman_return_is_resolved_and_echoed` (the key had no test). | none |
+| 3 | `tools/codron_split.py:79` | Follows from 2: the guard against the wrong `--form` could never fire. | Refuses a mismatch; says so when the run does not record its form. Not a test: checked by hand on the saved run. | none: the two splits on record used the right form (old/surface, new/source) |
+| 4 | `tests/ocean_layer.rs:196–197` | The mass test took `max(v/a)`, and `f64::max` drops NaN: a layer that blew up would have passed. The first step is 0/0. | Values must be finite, and the largest error above 0. | none (1.5e-16 as before) |
+| 5 | `tools/trade_stress.py:99–107` | Source "currents" used `uo`, `vo` as currents, but they are cell means (ocean fraction × current): too weak a stress in cells with some land. | Divided by the ocean fraction. | none: used on aquaplanets only (same to 3e-10 N m⁻²) |
+| 6 | `tools/trade_stress.py:168–176` | `V_mean` was written as 0 for a stress that was measured directly. | Written as null. | the `V_mean` entries of `out/q31/stress_*.json`, which are quoted nowhere |
+
+**Tests that were missing, added** (the code passes them unchanged):
+- `transport_respects_walls_turning_and_mirror`, both return forms: heat of two basins separated by land
+  is conserved in each; turning the planet past the date line turns the heating; mirroring it at the
+  equator mirrors it.
+- `the_layer_knows_no_first_column_and_no_leak`: the same for the layer, the turn bit for bit.
+
+**Read and found correct:**
+- `ocean_transport.rs`: eq. (3) and its signs; both return forms, upstream on either flow direction; mass
+  flux at the interface; closed coasts and partial cells; no flux at the poles; periodic rows; heating
+  per ocean area.
+- `ocean_wind.rs`: face indices at the poles and the date line; masks; energy-neutral Coriolis and
+  pressure terms; units; sub-step count; the Stommel test's forcing, solution and rule.
+- Config lowering and refusal of unknown values; the four Codron cases; `ekman_analytic.py` (shares no code with the
+  model); `era5_stress.py` (sign, mask, sampling), except its citation, which is step 1.
+
+**Not defects, but P6b has to settle them** (step 4):
+- `stommel_friction` is 0 without rotation and very small on a synchronous rotator: the layer then has
+  almost no friction, and no steady state at Ω = 0.
+- The Coriolis order alternates (`Layer::odd`), so this flag has to be in the restart.
+- The stress handed to the ocean is the cell mean over land, ice and water; in coastal cells that is not the
+  stress on the water. It did not matter on the aquaplanet.
+- Nothing checks the Courant number of the Ekman advection.
+
+**Return flow of the saved Ekman runs** (their echo does not say): `out/q30/runs/codron_ekman_0` "surface"
+(build fa6b91a, before the key), `out/q31/runs/codron_ekman_c1` and `_c2` "source" (3cc511c).
+
+**Checks:**
+- `scripts/check`: OK. `scripts/regress --against 9e8b5b1 --threads "1 4"`: **PASS**, six of six identical at
+  1 and 4 threads and between them.
+- Codron Ekman case (`codron_ekman_t21.toml`, "surface"), 10 days, merged build against this branch: identical
+  (309 files). The "source" form was not run in 3-D again; its transport code is untouched.
+- `tools/ekman_analytic.py`: pass; grid errors as recorded ("source" T21 +11.3 %).
+- Stommel gyre at default settings: T42 **6.20 %** (rule 10 %), T21 11.54 %, T85 5.37 %, as recorded.
+- Trade stress and split of the question 31 Ekman run: the recorded numbers.
+
+**Not read again:** the Codron (2012) and Stommel (1948) papers; the review used the notes in `docs/papers/`.
+Nothing was fetched, and no figure was made.
+
 ## Open questions for the owner
 
 Latest ruling each; history in [open-questions.md](progress/open-questions.md), closed ones in
