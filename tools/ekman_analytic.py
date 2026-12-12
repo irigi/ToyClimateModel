@@ -44,7 +44,7 @@ CW, RHO, H = 4000.0, 1000.0, 50.0
 
 
 def stress(lat, lon, wave):
-    """Trades and westerlies, easterlies of 0.07 N m⁻² near 18° [N m⁻²]."""
+    """Trades and westerlies, easterlies of 0.037 N m⁻² near 23° [N m⁻²]."""
     s, c = np.sin(lat), np.cos(lat)
     tx = -0.02 * c**8 - 0.30 * s**2 * c**6 + 0.12 * (s * c) ** 2 * (1 - np.exp(-((lat / 0.6) ** 6)))
     ty = -0.012 * np.sin(3 * lat) * c

@@ -1,9 +1,19 @@
-"""Trade-wind strength of a run against NCEP/NCAR (owner decision of 2026-12-06, step 1c; no runs).
+"""Trade-wind stress of a run against NCEP/NCAR and ERA5 (owner decisions of 2026-12-06, step 1c,
+and of 2026-12-12 on question 31, step 4; no runs).
 
     python tools/trade_stress.py out/<run> [out/<run> ...] [--sigma 0.8] [--json out.json] [--fig out.png]
 
-The Earth runs do not save the surface stress or u (only v in 3-D). The stress is estimated
-from the zonal momentum balance of the boundary layer: with no acceleration, the Coriolis force
+Each run is measured with the best source it saved (repair of 2026-12-12; before, only the
+estimate existed and the tool stopped on runs without v snapshots):
+
+1. "saved": climatology/mean_tauu.npy, the model's own stress;
+2. "currents": climatology/mean_uo.npy and mean_vo.npy of an ocean-transport run. These are the
+   Ekman currents M / (ρ_w H) of eq. (3) of Codron (2012), which is linear in the stress, so
+   τ_x = ε M_x − f M_y holds exactly for time means. This is the stress that drives the ocean;
+3. "estimate": from v (snapshots, or the climatology's zonal_v of an aquaplanet), as below. It
+   is printed beside 1 and 2 wherever v is there, so that its error is known.
+
+The estimate, for runs that saved neither stress nor u: it comes from the zonal momentum balance of the boundary layer: with no acceleration, the Coriolis force
 on the layer's meridional mass flux balances the surface stress (the stress at the layer top
 and the eddy momentum flux convergence inside it neglected),
 
@@ -17,7 +27,9 @@ pressure = sea-level pressure from `ncep_slp`, so ocean points only; v below 100
 momentum flux, Gaussian grid), its ocean zonal mean is printed beside it as the reanalysis's
 own stress, to check the estimate.
 
-Model: snapshots of years 2 on (time ≥ 365.25 days), v and ps, ocean cells (land fraction of
+ERA5 (`tools/era5_stress.py`), if fetched, is printed with its sampling error.
+
+Model estimate: snapshots of years 2 on (time ≥ 365.25 days), v and ps, ocean cells (land fraction of
 the snapshot < 0.5); zonal means over ocean cells. Printed per hemisphere for 5–30°: the mean
 and the extreme of V and of the estimated τ_x, and the ratio model / NCEP.
 """
@@ -25,10 +37,12 @@ and the extreme of V and of the estimated τ_x, and the ratio model / NCEP.
 import argparse
 import json
 import pathlib
+import sys
 
 import numpy as np
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(ROOT / "tools"))
 G, OMEGA, YEAR = 9.80616, 7.292e-5, 365.25 * 86400.0
 
 
@@ -42,6 +56,13 @@ def model_profile(run, sigma_b):
     ds = np.diff(half) * (sig >= sigma_b)
     steps = sorted(int(p.stem.split("_")[1]) for p in (run / "fields").glob("v_*.npy"))
     steps = [s for s in steps if s * dt >= YEAR - 1.0]
+    if not steps:
+        # no snapshots of v: the climatology's zonal mean over all longitudes (aquaplanet only;
+        # zonal means of v and ps, their eddy product neglected)
+        z = run / "climatology" / "zonal_v.npy"
+        if not (z.exists() and aquaplanet(meta)):
+            return lat, None, 0
+        return lat, (ds @ np.load(z).astype(float)) * np.load(run / "climatology/zonal_ps.npy") / G, 0
     acc, cnt = 0.0, 0.0
     for s in steps:
         v = np.load(run / "fields" / f"v_{s:06d}.npy").astype(float)
@@ -52,6 +73,40 @@ def model_profile(run, sigma_b):
         cnt = cnt + ocean
     vz = (acc.sum(axis=1) / np.maximum(cnt.sum(axis=1), 1))
     return lat, vz, len(steps)
+
+
+def aquaplanet(meta):
+    return not (meta["config"].get("surface") or {}).get("heightmap")
+
+
+def ocean_mask(run, meta, shape, land=None):
+    if aquaplanet(meta):
+        return np.ones(shape, bool)
+    f = [pathlib.Path(land)] if land else sorted((run / "fields").glob("land_*.npy"))
+    if not f:
+        raise SystemExit(f"{run}: no land field saved; give one with --land")
+    return np.load(f[0]).reshape(shape) < 0.5
+
+
+def direct_profile(run, land=None):
+    """(source, ocean zonal-mean τ_x and τ_y [N m⁻²]) from what the run saved, or None."""
+    run = pathlib.Path(run)
+    meta = json.loads((run / "meta.json").read_text())
+    c = run / "climatology"
+    if (c / "mean_tauu.npy").exists():
+        tx, ty, src = np.load(c / "mean_tauu.npy"), np.load(c / "mean_tauv.npy"), "saved"
+    elif (c / "mean_vo.npy").exists():
+        s = meta["config"]["surface"]
+        h = 1000.0 * s["mixed_layer_depth"]  # ρ_w H, the model's ρ_w
+        eps = s["ocean_ekman_epsilon"]
+        f = 2 * meta["planet"]["rotation_rate"] * np.sin(np.asarray(meta["grid"]["lat"], float))[:, None]
+        mx, my = np.load(c / "mean_uo.npy") * h, np.load(c / "mean_vo.npy") * h
+        tx, ty, src = eps * mx - f * my, eps * my + f * mx, "currents"
+    else:
+        return None
+    o = ocean_mask(run, meta, tx.shape, land)
+    n = np.maximum(o.sum(axis=1), 1)
+    return src, np.where(o, tx, 0.0).sum(axis=1) / n, np.where(o, ty, 0.0).sum(axis=1) / n
 
 
 def nc(name, var):
@@ -110,9 +165,11 @@ def ncep_uflx(ocean_ncep_grid=None):
     return lat, -np.nanmean(um, axis=1)
 
 
-def summarise(lat, vz):
-    f = 2 * OMEGA * np.sin(np.radians(lat))
-    tau = f * vz
+def summarise(lat, vz, tau=None):
+    if tau is None:
+        tau = 2 * OMEGA * np.sin(np.radians(lat)) * vz
+    else:
+        vz = np.zeros_like(tau)
     out = {}
     for hs, s in [("N", (lat >= 5) & (lat <= 30)), ("S", (lat <= -5) & (lat >= -30))]:
         k = np.argmin(tau[s])
@@ -125,6 +182,7 @@ def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("runs", nargs="+")
     ap.add_argument("--sigma", type=float, default=0.8)
+    ap.add_argument("--land", help="land-fraction .npy for a run with continents that saved none")
     ap.add_argument("--json")
     ap.add_argument("--fig")
     a = ap.parse_args()
@@ -141,15 +199,37 @@ def main():
                             [("N", (la_u >= 5) & (la_u <= 30)), ("S", (la_u <= -5) & (la_u >= -30))]}
         print(f"NCEP surface stress (uflx, ocean zonal mean, 5–30° mean): N {res['ncep_uflx']['N']:+.3f}, S {res['ncep_uflx']['S']:+.3f}")
     curves = [("NCEP (f V)", la_n, tau_n)]
+    import era5_stress
+    if (era5_stress.RAW / "samples.npz").exists():
+        la_e, te, ee = era5_stress.profile()
+        se, _ = summarise(la_e, None, te)
+        res["era5"] = se
+        print("ERA5 surface stress (sampled, ocean): " + "; ".join(
+            f"{h} mean {se[h]['tau_mean']:+.3f}, min {se[h]['tau_min']:+.4f} ± "
+            f"{ee[np.argmin(np.abs(la_e - se[h]['tau_min_lat']))]:.4f} at {se[h]['tau_min_lat']:.1f}" for h in "NS"))
+        curves.append(("ERA5 (surface stress)", la_e, te))
     for r in a.runs:
+        label = pathlib.Path(r).name + f" T{json.loads((pathlib.Path(r) / 'meta.json').read_text())['truncation']}"
         la, vz, n = model_profile(r, a.sigma)
-        s, tau = summarise(la, vz)
-        ratio = {hs: s[hs]["tau_mean"] / sn[hs]["tau_mean"] for hs in "NS"}
-        res["runs"][r] = {"snapshots": n, **s, "ratio_to_ncep": ratio}
-        print(f"{r} ({n} snapshots): N mean {s['N']['tau_mean']:+.3f} (×{ratio['N']:.2f} of NCEP), min "
-              f"{s['N']['tau_min']:+.3f} at {s['N']['tau_min_lat']:.1f}; S mean {s['S']['tau_mean']:+.3f} "
-              f"(×{ratio['S']:.2f}), min {s['S']['tau_min']:+.3f} at {s['S']['tau_min_lat']:.1f}")
-        curves.append((pathlib.Path(r).name + f" T{json.loads((pathlib.Path(r) / 'meta.json').read_text())['truncation']}", la, tau))
+        d = direct_profile(r, a.land)
+        e = res["runs"][r] = {}
+        if d:
+            s, _ = summarise(la, None, d[1])
+            e.update(source=d[0], lat=la.tolist(), taux=d[1].tolist(), tauy=d[2].tolist(), **s)
+            print(f"{r} [{d[0]}]: " + "; ".join(
+                f"{h} mean {s[h]['tau_mean']:+.4f}, min {s[h]['tau_min']:+.4f} at {s[h]['tau_min_lat']:.1f}" for h in "NS"))
+            curves.append((f"{label} ({d[0]})", la, d[1]))
+        if vz is not None:
+            s, tau = summarise(la, vz)
+            ratio = {hs: s[hs]["tau_mean"] / sn[hs]["tau_mean"] for hs in "NS"}
+            e["estimate"] = {"snapshots": n, **s, "ratio_to_ncep": ratio, "lat": la.tolist(), "taux": tau.tolist()}
+            print(f"{r} [estimate f V, {n or 'climatology'}{' snapshots' if n else ''}]: " + "; ".join(
+                f"{h} mean {s[h]['tau_mean']:+.4f} (×{ratio[h]:.2f} of NCEP f V), min {s[h]['tau_min']:+.4f} at {s[h]['tau_min_lat']:.1f}"
+                for h in "NS"))
+            if not d:
+                curves.append((f"{label} (f V)", la, tau))
+        if not e:
+            print(f"{r}: no stress, no ocean currents and no usable v saved")
     if a.json:
         pathlib.Path(a.json).write_text(json.dumps(res, indent=1))
     if a.fig:
@@ -163,7 +243,7 @@ def main():
             ax.plot(uf[0], uf[1], "k:", label="NCEP uflx (surface stress)")
         ax.axhline(0, color="0.6", lw=0.6)
         ax.set(xlim=(-45, 45), ylim=(-0.2, 0.3), xlabel="latitude [°]", ylabel="zonal stress over ocean [N m⁻²]",
-               title=f"τ_x ≈ f ∫v dp/g, σ ≥ {a.sigma}, annual mean")
+               title=f"zonal stress, annual mean; f V: τ_x ≈ f ∫v dp/g, σ ≥ {a.sigma}")
         ax.grid(alpha=0.3)
         ax.legend(fontsize=8)
         fig.tight_layout()
