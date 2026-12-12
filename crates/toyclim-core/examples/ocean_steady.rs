@@ -6,7 +6,8 @@
 //!
 //! STRESS_DIR holds mean_tauu.npy, mean_tauv.npy [N m⁻²] (stress on the surface; float32,
 //! [lat][lon], north to south). Writes vo_layer.npy, uo_layer.npy [m s⁻¹], psi.npy [Sv] and
-//! zos.npy [m], means over the last year. Prints the largest change of η over each tenth.
+//! zos.npy [m]; the transports are means over the last year (or the whole run, if shorter)
+//! and η is its final value. Prints the largest change of η over each tenth.
 
 use std::path::Path;
 use toyclim_core::config::Config;
@@ -32,22 +33,25 @@ fn main() {
     o.params.layer.friction *= a[5].parse::<f64>().unwrap();
     let (p, dt) = (o.params.layer, 1200.0);
     let (steps, year) = ((years * 26298.0) as usize, 26298);
+    assert!(steps > 0, "YEARS must cover at least one step of {dt} s");
+    // Mean over the last year, or over the whole run when it is shorter than a year.
+    let (window, tenth) = (year.min(steps), (steps / 10).max(1));
     let mut last = o.layer.eta.clone();
     let (mut e, mut s) = (vec![0.0; o.total.0.len()], vec![0.0; o.total.1.len()]);
     for n in 1..=steps {
         let t = o
             .layer
             .step_transport(&o.grid, &p, &tx, &ty, dt, -f64::INFINITY);
-        if n > steps - year {
+        if n > steps - window {
             let add = |sum: &mut [f64], x: &[f64]| {
                 sum.iter_mut()
                     .zip(x)
-                    .for_each(|(a, b)| *a += b / year as f64);
+                    .for_each(|(a, b)| *a += b / window as f64);
             };
             add(&mut e, &t.east);
             add(&mut s, &t.south);
         }
-        if n % (steps / 10) == 0 {
+        if n % tenth == 0 {
             let d = |(x, y): (&f64, &f64)| (x - y).abs();
             let c = o.layer.eta.iter().zip(&last).map(d).fold(0.0, f64::max);
             println!(
