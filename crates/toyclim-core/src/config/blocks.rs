@@ -412,11 +412,10 @@ pub struct SurfaceConfig {
     /// Cell whose temperature T_d the Ekman return flow carries through an interface: "source"
     /// (default), the cell it comes from (Codron 2012 §2.4, upstream); "surface", the cell the
     /// surface flow comes from (the form used until 2026-12-12). `[surface.ocean] ekman_return`.
-    #[serde(
-        default = "default_ekman_return",
-        skip_serializing_if = "is_default_ekman_return"
-    )]
-    pub ocean_ekman_return: String,
+    /// [`super::Config::parse`] fills the default in when the Ekman transport is on, so that the
+    /// config echo of such a run names its form; without the transport the key stays out of it.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub ocean_ekman_return: Option<String>,
     /// Prescribed monthly SST \[K\]: `.npy` of shape (12, nlat, nlon) on the model's
     /// Gaussian grid (rows north to south, column k at longitude 2πk/nlon), interpolated
     /// linearly between mid-months of the calendar. Needs `fixed = true`; replaces
@@ -462,12 +461,8 @@ fn default_ekman_alpha() -> f64 {
     2.0 / 3.0
 }
 
-fn default_ekman_return() -> String {
-    "source".into()
-}
-fn is_default_ekman_return(s: &str) -> bool {
-    s == "source"
-}
+/// Default of `[surface.ocean] ekman_return`.
+pub const DEFAULT_EKMAN_RETURN: &str = "source";
 
 fn default_prescribed_ice_h() -> [f64; 2] {
     [2.0, 1.0]

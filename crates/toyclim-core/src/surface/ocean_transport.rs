@@ -483,4 +483,63 @@ mod tests {
             assert!((a / b - 1.0).abs() < 1e-12);
         }
     }
+
+    /// Coasts, the date line and the hemispheres (review of PR #24), for both return flows:
+    /// heat in each of two basins separated by walls of land is conserved by itself; turning the
+    /// planet by some columns turns the heating; mirroring it about the equator (τ_y odd) mirrors
+    /// the heating.
+    #[test]
+    fn transport_respects_walls_turning_and_mirror() {
+        let (g, og) = setup(32, 64);
+        let (nlat, nlon) = (g.nlat, g.nlon);
+        let n = nlat * nlon;
+        let mut rng = crate::util::SplitMix64(3);
+        let mut field =
+            |a: f64, b: f64| -> Vec<f64> { (0..n).map(|_| a + b * rng.symmetric()).collect() };
+        let (t, tx, ty) = (field(286.0, 14.0), field(0.0, 0.15), field(0.0, 0.15));
+        // walls at columns 0 and 30, partial coasts elsewhere
+        let ocean: Vec<f64> = field(0.8, 0.5)
+            .iter()
+            .enumerate()
+            .map(|(q, x)| match q % nlon {
+                0 | 30 => 0.0,
+                _ => x.clamp(0.0, 1.0),
+            })
+            .collect();
+        let run = |rc, at: &dyn Fn(usize) -> usize, sy: f64| {
+            let v = |x: &[f64], s: f64| -> Vec<f64> { (0..n).map(|q| s * x[at(q)]).collect() };
+            let (mut e, mut d) = (vec![0.0; n], vec![0.0; n]);
+            let out = Heating {
+                ekman: &mut e,
+                diffusion: &mut d,
+            };
+            let (t, x, y, o) = (v(&t, 1.0), v(&tx, 1.0), v(&ty, sy), v(&ocean, 1.0));
+            heating(&og, &params(rc), &t, &x, &y, &o, 2e8, 271.35, out);
+            [e, d]
+        };
+        let turn = |q: usize| q / nlon * nlon + (q % nlon + 23) % nlon;
+        let mirror = |q: usize| (nlat - 1 - q / nlon) * nlon + q % nlon;
+        for rc in [ReturnCell::Source, ReturnCell::Surface] {
+            let base = run(rc, &|q| q, 1.0);
+            for h in &base {
+                for basin in [1..30, 31..nlon] {
+                    let (mut s, mut a) = (0.0, 0.0);
+                    for q in (0..n).filter(|q| basin.contains(&(q % nlon))) {
+                        let x = h[q] * ocean[q] * og.area[q / nlon];
+                        s += x;
+                        a += x.abs();
+                    }
+                    assert!(a > 0.0 && (s / a).abs() < 1e-12, "leak {s} of {a}");
+                }
+            }
+            for (at, sy) in [(&turn as &dyn Fn(usize) -> usize, 1.0), (&mirror, -1.0)] {
+                for (h, b) in run(rc, at, sy).iter().zip(&base) {
+                    let top = b.iter().fold(0.0f64, |m, x| m.max(x.abs()));
+                    for q in 0..n {
+                        assert!((h[q] - b[at(q)]).abs() <= 1e-10 * top, "cell {q}");
+                    }
+                }
+            }
+        }
+    }
 }

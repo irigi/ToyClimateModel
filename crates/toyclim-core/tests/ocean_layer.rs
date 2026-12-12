@@ -194,7 +194,11 @@ fn mass_is_conserved_and_coasts_are_closed() {
         let ty: Vec<f64> = (0..nlat * nlon).map(|_| 0.3 * rng.symmetric()).collect();
         s.step(&cg, &p, &tx, &ty, 1200.0);
         let (v, a) = s.volume(&cg);
-        worst = worst.max(v.abs() / a);
+        // f64::max drops a NaN, so a layer that blew up would pass without this
+        assert!(a.is_finite() && v.is_finite());
+        if a > 0.0 {
+            worst = worst.max(v.abs() / a);
+        }
         for j in 0..nlat {
             for i in 0..nlon {
                 let q = j * nlon + i;
@@ -211,7 +215,7 @@ fn mass_is_conserved_and_coasts_are_closed() {
             }
         }
     }
-    assert!(moved);
+    assert!(moved && worst > 0.0);
     println!("largest |volume| / Σ|η| area: {worst:.1e}");
     assert!(worst <= 1e-13, "{worst}");
 }
@@ -242,4 +246,99 @@ fn free_flow_keeps_its_energy() {
     let e1 = s.energy(&cg, &p);
     println!("energy after 208 days / initial: {:.6}", e1 / e0);
     assert!((e1 / e0 - 1.0).abs() < 0.05);
+}
+
+/// `CGrid::gravity_limit` is a true limit (review of PR #24): 2 / ω_max of the discrete gravity
+/// operator, found here by power iteration on the layer itself (one step of length 1 s from rest
+/// with η gives η̈ = −ω² η for an eigenvector), is never below it, and at most 1 % above it on the
+/// all-ocean sphere, where the polar rows decide.
+#[test]
+fn gravity_limit_bounds_the_discrete_waves() {
+    let p = LayerParams {
+        depth: 400.0,
+        reduced_gravity: 0.03,
+        friction: 0.0,
+    };
+    let (nlat, nlon) = (32, 64);
+    let g = GaussianGrid::new(nlat, nlon);
+    let zero = vec![0.0; nlat * nlon];
+    let mut rng = SplitMix64(11);
+    let coasts: Vec<bool> = (0..nlat * nlon).map(|_| rng.symmetric() < 0.6).collect();
+    for (ocean, sphere) in [(vec![true; nlat * nlon], true), (coasts, false)] {
+        let cg = CGrid::new(&g, A, 0.0, &ocean); // no rotation: gravity alone
+        let mut eta: Vec<f64> = (0..nlat * nlon)
+            .map(|q| if ocean[q] { rng.symmetric() } else { 0.0 })
+            .collect();
+        let mut w2 = 0.0;
+        for _ in 0..4000 {
+            let norm = eta.iter().map(|x| x * x).sum::<f64>().sqrt();
+            eta.iter_mut().for_each(|x| *x /= norm);
+            let mut s = Layer::at_rest(&cg);
+            s.eta.copy_from_slice(&eta);
+            s.step(&cg, &p, &zero, &zero, 1.0); // η unchanged, u = −g′ ∇η
+            s.step(&cg, &p, &zero, &zero, 1.0); // η −= H ∇·u
+            let next: Vec<f64> = eta.iter().zip(&s.eta).map(|(a, b)| a - b).collect();
+            w2 = next.iter().map(|x| x * x).sum::<f64>().sqrt();
+            eta = next;
+        }
+        let (exact, limit) = (2.0 / w2.sqrt(), cg.gravity_limit(&p));
+        println!("sphere {sphere}: 2/ω_max {exact:.1} s, gravity_limit {limit:.1} s");
+        assert!(limit <= exact * (1.0 + 1e-9), "{limit} above {exact}");
+        assert!(!sphere || limit > 0.99 * exact);
+    }
+}
+
+/// The date line and the poles (review of PR #24): turning coasts, stress and start by any number
+/// of columns turns the result, bit for bit; and two basins separated by a wall of land each keep
+/// their own volume.
+#[test]
+fn the_layer_knows_no_first_column_and_no_leak() {
+    let (nlat, nlon) = (32, 64);
+    let g = GaussianGrid::new(nlat, nlon);
+    let mut rng = SplitMix64(5);
+    // land: two meridional walls at columns 0 and 30, both poles included, and scattered islands
+    let ocean: Vec<bool> = (0..nlat * nlon)
+        .map(|q| q % nlon != 0 && q % nlon != 30 && rng.symmetric() < 0.8)
+        .collect();
+    let tx: Vec<f64> = (0..nlat * nlon).map(|_| 0.2 * rng.symmetric()).collect();
+    let ty: Vec<f64> = (0..nlat * nlon).map(|_| 0.2 * rng.symmetric()).collect();
+    let p = LayerParams {
+        depth: 400.0,
+        reduced_gravity: 0.03,
+        friction: stommel_friction(A, OMEGA, nlon, 1.5),
+    };
+    let run = |shift: usize| -> (CGrid, Layer) {
+        fn turn<T: Copy>(x: &[T], nlon: usize, k: usize) -> Vec<T> {
+            (0..x.len())
+                .map(|q| x[q / nlon * nlon + (q % nlon + k) % nlon])
+                .collect()
+        }
+        let cg = CGrid::new(&g, A, OMEGA, &turn(&ocean, nlon, shift));
+        let mut s = Layer::at_rest(&cg);
+        let (x, y) = (turn(&tx, nlon, shift), turn(&ty, nlon, shift));
+        for _ in 0..200 {
+            s.step(&cg, &p, &x, &y, 14400.0);
+        }
+        (cg, s)
+    };
+    let (cg, s) = run(0);
+    for k in [1, 17, 63] {
+        let (_, t) = run(k);
+        for q in 0..nlat * nlon {
+            let o = q / nlon * nlon + (q % nlon + k) % nlon;
+            assert_eq!(t.eta[q].to_bits(), s.eta[o].to_bits());
+            assert_eq!(t.u[q].to_bits(), s.u[o].to_bits());
+            if q < (nlat - 1) * nlon {
+                assert_eq!(t.v[q].to_bits(), s.v[o].to_bits());
+            }
+        }
+    }
+    for basin in [1..30, 31..nlon] {
+        let (mut v, mut a) = (0.0, 0.0);
+        for q in (0..nlat * nlon).filter(|q| basin.contains(&(q % nlon))) {
+            v += s.eta[q] * cg.area[q / nlon];
+            a += (s.eta[q] * cg.area[q / nlon]).abs();
+        }
+        assert!(a > 0.0 && (v / a).abs() < 1e-13, "{v} of {a}");
+    }
 }

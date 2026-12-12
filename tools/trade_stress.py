@@ -79,13 +79,13 @@ def aquaplanet(meta):
     return not (meta["config"].get("surface") or {}).get("heightmap")
 
 
-def ocean_mask(run, meta, shape, land=None):
+def ocean_fraction(run, meta, shape, land=None):
     if aquaplanet(meta):
-        return np.ones(shape, bool)
+        return np.ones(shape)
     f = [pathlib.Path(land)] if land else sorted((run / "fields").glob("land_*.npy"))
     if not f:
         raise SystemExit(f"{run}: no land field saved; give one with --land")
-    return np.load(f[0]).reshape(shape) < 0.5
+    return 1.0 - np.load(f[0]).astype(float).reshape(shape)
 
 
 def direct_profile(run, land=None):
@@ -101,10 +101,13 @@ def direct_profile(run, land=None):
         eps = s["ocean_ekman_epsilon"]
         f = 2 * meta["planet"]["rotation_rate"] * np.sin(np.asarray(meta["grid"]["lat"], float))[:, None]
         mx, my = np.load(c / "mean_uo.npy") * h, np.load(c / "mean_vo.npy") * h
+        # uo and vo are cell means (ocean fraction × current): back to the stress on the ocean
+        o = np.maximum(ocean_fraction(run, meta, mx.shape, land), 1e-9)
+        mx, my = mx / o, my / o
         tx, ty, src = eps * mx - f * my, eps * my + f * mx, "currents"
     else:
         return None
-    o = ocean_mask(run, meta, tx.shape, land)
+    o = ocean_fraction(run, meta, tx.shape, land) > 0.5
     n = np.maximum(o.sum(axis=1), 1)
     return src, np.where(o, tx, 0.0).sum(axis=1) / n, np.where(o, ty, 0.0).sum(axis=1) / n
 
@@ -168,12 +171,10 @@ def ncep_uflx(ocean_ncep_grid=None):
 def summarise(lat, vz, tau=None):
     if tau is None:
         tau = 2 * OMEGA * np.sin(np.radians(lat)) * vz
-    else:
-        vz = np.zeros_like(tau)
     out = {}
     for hs, s in [("N", (lat >= 5) & (lat <= 30)), ("S", (lat <= -5) & (lat >= -30))]:
         k = np.argmin(tau[s])
-        out[hs] = {"V_mean": float(vz[s].mean()), "tau_mean": float(tau[s].mean()),
+        out[hs] = {"V_mean": None if vz is None else float(vz[s].mean()), "tau_mean": float(tau[s].mean()),
                    "tau_min": float(tau[s][k]), "tau_min_lat": float(lat[s][k])}
     return out, tau
 

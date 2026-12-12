@@ -113,7 +113,7 @@ impl Config {
                 .as_integer()
                 .ok_or_else(|| ConfigError::Invalid("schema must be an integer".into()))?,
         };
-        let c = match schema {
+        let mut c = match schema {
             1 => {
                 raw.remove("schema");
                 Config::deserialize(toml::Value::Table(raw))?
@@ -127,6 +127,10 @@ impl Config {
             }
             n => return Err(ConfigError::Invalid(format!("unknown schema {n} (1, 2)"))),
         };
+        if let Some(s) = c.surface.as_mut().filter(|s| s.ocean_ekman != "none") {
+            s.ocean_ekman_return
+                .get_or_insert_with(|| blocks::DEFAULT_EKMAN_RETURN.into());
+        }
         c.validate()?;
         Ok(c)
     }
@@ -389,5 +393,40 @@ tau = "2.4h"
         assert!(!m("r_vapor = 500.0").unwrap().ifs_mixed);
         assert!(!m("t0 = 273.15").unwrap().ifs_mixed);
         assert!(m("saturation = \"ice\"").is_err());
+    }
+
+    /// `[surface.ocean] ekman_return` (review of PR #24): "source" by default, "surface" kept,
+    /// anything else refused; the config echo of a run with the Ekman transport names the form,
+    /// and that of a run without it does not change.
+    #[test]
+    fn ekman_return_is_resolved_and_echoed() {
+        use crate::primitive::setup::transport_params;
+        use crate::surface::ocean_transport::ReturnCell;
+        let case = concat!(
+            env!("CARGO_MANIFEST_DIR"),
+            "/../../cases/bench/codron2012/codron_ekman_t21.toml"
+        );
+        let text = std::fs::read_to_string(case).unwrap();
+        let line = "ekman_return = \"surface\"";
+        assert!(text.contains(line));
+        let form = |t: &str| {
+            let sc = Config::parse(t).unwrap().surface.unwrap();
+            let cell = transport_params(&sc).unwrap().unwrap().return_cell;
+            (cell, serde_json::to_value(&sc).unwrap())
+        };
+        let (cell, echo) = form(&text);
+        assert_eq!(cell, ReturnCell::Surface);
+        assert_eq!(echo["ocean_ekman_return"], "surface");
+        let (cell, echo) = form(&text.replace(line, ""));
+        assert_eq!(cell, ReturnCell::Source);
+        assert_eq!(echo["ocean_ekman_return"], "source");
+        let bad = Config::parse(&text.replace(line, "ekman_return = \"deep\"")).unwrap();
+        assert!(transport_params(&bad.surface.unwrap()).is_err());
+        let off = text
+            .replace(line, "")
+            .replace("ekman = \"1.5layer\"", "ekman = \"none\"");
+        let sc = Config::parse(&off).unwrap().surface.unwrap();
+        let echo = serde_json::to_value(&sc).unwrap();
+        assert!(echo.get("ocean_ekman_return").is_none());
     }
 }

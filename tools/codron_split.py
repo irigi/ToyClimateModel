@@ -76,7 +76,9 @@ def main():
     run, work = pathlib.Path(a.run), pathlib.Path(tempfile.mkdtemp())
     meta, c = json.loads((run / "meta.json").read_text()), run / "climatology"
     s = meta["config"]["surface"]
-    if (got := s.get("ocean_ekman_return")) != (None if a.form == "source" else "surface") and got is not None:
+    if (got := s.get("ocean_ekman_return")) is None:
+        print(f"note: {run} (build {meta.get('git_hash')}) does not record its return flow; --form {a.form} is taken on trust")
+    elif got != a.form:
         raise SystemExit(f"run was made with ekman_return = {got}")
     lat = np.degrees(np.asarray(meta["grid"]["lat"], float))
     w = np.polynomial.legendre.leggauss(len(lat))[1]
