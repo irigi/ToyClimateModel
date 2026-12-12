@@ -143,6 +143,13 @@ impl Primitive {
             {
                 v.extend_from_slice(&["ocean_ekman_heat", "ocean_diff_heat", "uo", "vo"]);
             }
+            if self
+                .surface
+                .as_ref()
+                .is_some_and(|s| s.wind_ocean.is_some())
+            {
+                v.extend_from_slice(WIND_OCEAN_FIELDS);
+            }
         }
         let reg = &self.physics.registry;
         if !reg.precip_parts().is_empty() {
@@ -207,6 +214,9 @@ impl Primitive {
             // Ekman current M / (ρ_w H) [m s⁻¹] from the last step's stress
             "ocean_ekman_heat" | "ocean_diff_heat" | "uo" | "vo" => {
                 let s = self.surface.as_ref()?;
+                if s.wind_ocean.is_some() {
+                    return self.wind_ocean_field(name);
+                }
                 let (g, tp) = (s.ocean_grid.as_ref()?, s.params.transport?);
                 let h = s.params.ocean_c / crate::surface::ocean_transport::C_WATER; // ρ_w H
                 self.surface_field(|s, p| {
@@ -226,6 +236,7 @@ impl Primitive {
                     }
                 })
             }
+            x if WIND_OCEAN_FIELDS.contains(&x) => self.wind_ocean_field(name),
             "sit" => self.surface_field(|s, p| s.ice_h[p]),
             "snw" => self.surface_field(|s, p| s.snow[p]),
             // runoff [kg m⁻² s⁻¹] and cap energy [W m⁻²] of the last step (cell means)
@@ -309,6 +320,15 @@ impl Primitive {
             let w: Vec<Real> = (0..sf.len()).map(|p| sf.water(p) as Real).collect();
             v.push(("surface_energy", self.tr.integrate(&e)));
             v.push(("surface_water", self.tr.integrate(&w)));
+            if let Some(o) = &sf.wind_ocean {
+                // heat of the thermocline box (global integral) [J]; with it, the mixed layer's
+                // transport heating is minus its change
+                let d: Vec<Real> = (0..sf.len())
+                    .map(|p| ((1.0 - sf.land_fraction[p]) * o.deep_heat(p)) as Real)
+                    .collect();
+                v.push(("ocean_deep_energy", self.tr.integrate(&d)));
+                v.push(("ocean_limited_cells", o.limited as f64));
+            }
             // ocean transport (P6a): global mean of its heating [W m⁻²], zero to round-off
             if !sf.ocean_ekman.is_empty() {
                 let h: Vec<Real> = (0..sf.len())
@@ -353,6 +373,45 @@ impl Primitive {
         v
     }
 }
+
+impl Primitive {
+    /// Fields of the wind-driven ocean (P6b); 0 (temperature: T_s of the cell) without sea.
+    fn wind_ocean_field(&self, name: &str) -> Option<GridField> {
+        let o = self.surface.as_ref()?.wind_ocean.as_ref()?;
+        let (h, hs) = (o.params.layer.depth, o.params.mixed_depth);
+        let psi = (name == "ocean_psi").then(|| o.streamfunction());
+        self.surface_field(|s, p| {
+            let sea = 1.0 - s.land_fraction[p];
+            match name {
+                "ocean_ekman_heat" => sea * s.ocean_ekman[p],
+                "ocean_diff_heat" => sea * s.ocean_diffusion[p],
+                "uo" => o.velocity(&o.mixed, hs, p).0,
+                "vo" => o.velocity(&o.mixed, hs, p).1,
+                "uo_layer" => o.velocity(&o.total, h, p).0,
+                "vo_layer" => o.velocity(&o.total, h, p).1,
+                // height of the free surface over a resting deep ocean
+                "zos" => o.layer.eta[p] * o.params.layer.reduced_gravity / self.planet.gravity,
+                "ocean_psi" => psi.as_ref().map_or(0.0, |x| x[p]),
+                "ocean_td" if sea > 0.0 => o.t_deep[p],
+                "ocean_td" => s.ts_cell(p),
+                "ocean_w" if sea > 0.0 => o.upwelling[p] / o.grid.sea_area(p),
+                _ => 0.0,
+            }
+        })
+    }
+}
+
+/// Further fields of the wind-driven ocean: mean velocity of the layer \[m s⁻¹\], sea-surface
+/// height \[m\], transport streamfunction \[Sv\], thermocline temperature \[K\], upwelling into the
+/// mixed layer \[m s⁻¹\].
+const WIND_OCEAN_FIELDS: &[&str] = &[
+    "uo_layer",
+    "vo_layer",
+    "zos",
+    "ocean_psi",
+    "ocean_td",
+    "ocean_w",
+];
 
 /// `<base><hPa>` with a base field that has model levels, e.g. `v250`, `t300`.
 fn is_pressure_field(name: &str) -> bool {

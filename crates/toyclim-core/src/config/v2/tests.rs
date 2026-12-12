@@ -204,7 +204,7 @@ fn unknown_and_unimplemented_keys_are_errors() {
         "[radiation]\nscheme = \"gray\"\n[boundary_layer]\nscheme = \"kprofile\"\nbogus = 2\n",
         "[forcing]\ntype = \"held_suarez\"\n[radiation]\nscheme = \"gray\"\n",
         "[orbit]\nsemi_major_axis = 1.0\nbogus = 2\n",
-        "[surface.ocean]\nmodel = \"wind_driven\"\n",
+        "[surface.ocean]\nmodel = \"wind_driven\"\nekman = \"1.5layer\"\n",
         "[dynamics.sponge]\nenabled = true\n",
         "[dynamics]\ntracer_transport = \"lagrangian\"\n",
         "[star]\nt_eff = 3000.0\nluminosity = 0.01\nmass = 0.2\n",

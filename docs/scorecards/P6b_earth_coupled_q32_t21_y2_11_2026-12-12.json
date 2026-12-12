@@ -1,0 +1,517 @@
+{
+ "run": "out/q32/wind/s1",
+ "run_git_hash": "577551af46d0",
+ "tool_git_hash": "d96ce2565ea4",
+ "truncation": 21,
+ "suite": "earth_coupled",
+ "pass": null,
+ "record_only": true,
+ "checks": [
+  {
+   "name": "subtropical gyres of the right sense in all 5 basins",
+   "pass": true
+  },
+  {
+   "name": "subpolar gyres anticlockwise, North Atlantic and North Pacific",
+   "pass": false
+  },
+  {
+   "name": "boundary currents on the western sides",
+   "pass": true
+  },
+  {
+   "name": "eastward circumpolar flow through Drake Passage",
+   "pass": true
+  },
+  {
+   "name": "North Atlantic and North Pacific subtropical gyres 15\u201370 Sv",
+   "pass": false
+  },
+  {
+   "name": "20\u201330\u00b0: east \u2265 2 K colder than west in \u2265 4 of 5 basins",
+   "pass": false
+  },
+  {
+   "name": "equatorial Pacific: east \u2265 2 K colder than west",
+   "pass": false
+  },
+  {
+   "name": "tos RMSE 60\u00b0S\u201360\u00b0N \u2264 3.5 K",
+   "pass": false
+  },
+  {
+   "name": "sea-ice extent within a factor 1.6 in each hemisphere",
+   "pass": true
+  },
+  {
+   "name": "K\u00f6ppen main group \u2265 50 % of land",
+   "pass": false
+  },
+  {
+   "name": "G \u2264 2.0",
+   "pass": true
+  },
+  {
+   "name": "energy closure within 0.5 W/m\u00b2 (atmosphere and system)",
+   "pass": true
+  },
+  {
+   "name": "water closure within 1e-3 mm/day",
+   "pass": true
+  },
+  {
+   "name": "global-mean T_s 284\u2013292 K",
+   "pass": false
+  },
+  {
+   "name": "equilibrated (tools/equilibrium.py)",
+   "pass": false
+  }
+ ],
+ "metrics": {
+  "global_ts_K": 283.22496396864733,
+  "global_precip_mm_day": 2.631658232612423,
+  "global_evap_mm_day": 2.627898649181902,
+  "global_pw_mm": 16.822990738386466,
+  "global_olr_W_m2": 226.30224724904582,
+  "global_asr_W_m2": 237.21187824821686,
+  "global_tas_K": 282.61843815761415,
+  "window_days": 3651.75,
+  "net_toa_W_m2": 10.620101165700394,
+  "net_surface_W_m2": 10.687773582115065,
+  "atm_energy_tendency_W_m2": 0.044634899635475504,
+  "energy_closure_atm_W_m2": 0.1123073160501471,
+  "diffusion_ke_W_m2": 2.858358432873866,
+  "window_precip_mm_day": 2.635748678829892,
+  "window_evap_mm_day": 2.6362293359392965,
+  "p_minus_e_rel": 0.00018232750195585856,
+  "water_closure_kg_m2_s": 2.738409422964763e-11,
+  "fixer_percent_per_day": 0.3544556109623199,
+  "surface_energy_tendency_W_m2": 10.700008159322579,
+  "energy_closure_system_W_m2": 0.11230731605328614,
+  "ice_cap_flux_W_m2": 0.012234577204374018,
+  "runoff_mm_day": 0.22065108528596744,
+  "water_closure_system_mm_day": 2.3659858433757263e-06,
+  "spectral_courant_max": 0.4057278993266001,
+  "planetary_albedo": 0.3029338440605499,
+  "planetary_albedo_source": "climatology",
+  "storm_index_G": 1.5991870164871216,
+  "storm_index_cell_latlon": [
+   13.84448373438486,
+   61.875
+  ],
+  "zonal_precip_mm_day": [
+   0.28534072637557983,
+   0.341675728559494,
+   0.48278772830963135,
+   0.8176259398460388,
+   1.2637302875518799,
+   1.6718708276748657,
+   2.0366618633270264,
+   2.32566499710083,
+   2.5764472484588623,
+   2.486173391342163,
+   2.210918664932251,
+   2.1758131980895996,
+   2.624812602996826,
+   3.780918836593628,
+   4.328136444091797,
+   3.7591452598571777,
+   3.4019250869750977,
+   3.8676917552948,
+   3.795501470565796,
+   2.960153579711914,
+   2.4448812007904053,
+   2.4240777492523193,
+   2.526097059249878,
+   2.698772668838501,
+   2.808012008666992,
+   2.5693657398223877,
+   2.107297897338867,
+   1.3996760845184326,
+   0.7623500823974609,
+   0.41246068477630615,
+   0.19366224110126495,
+   0.08228590339422226
+  ],
+  "lat_deg": [
+   85.7605871204438,
+   80.26877907225,
+   74.74454036863577,
+   69.21297616937085,
+   63.67863556109686,
+   58.14295404920328,
+   52.606526034345265,
+   47.06964205968768,
+   41.53246124665608,
+   35.99507841127159,
+   30.457553961152087,
+   24.91992862994861,
+   19.38223134643438,
+   13.84448373438486,
+   8.306702856518806,
+   2.768903007736009,
+   -2.768903007736009,
+   -8.306702856518806,
+   -13.84448373438486,
+   -19.38223134643438,
+   -24.91992862994861,
+   -30.457553961152087,
+   -35.99507841127159,
+   -41.53246124665608,
+   -47.06964205968768,
+   -52.606526034345265,
+   -58.14295404920328,
+   -63.67863556109686,
+   -69.21297616937085,
+   -74.74454036863577,
+   -80.26877907225,
+   -85.7605871204438
+  ],
+  "earth_amip": {
+   "global_precip_mm_day": 2.6316281701357953,
+   "global_precip_ref_mm_day": 2.695144112373974,
+   "zonal_precip_corr": 0.8201353855346538,
+   "tropical_peak": {
+    "mm_day": 4.328561305999756,
+    "lat": 8.306702856518806
+   },
+   "tropical_peak_ref": {
+    "mm_day": 5.355036612406062,
+    "lat": 8.306702856518806
+   },
+   "subtropical_min_NH_mm_day": 2.175846576690674,
+   "subtropical_min_NH_ref_mm_day": 1.7813283102223068,
+   "subtropical_min_SH_mm_day": 2.424086332321167,
+   "subtropical_min_SH_ref_mm_day": 1.9919478279686396,
+   "precip_map_corr": 0.6497961402208807,
+   "zonal_precip_ref_mm_day": [
+    0.49126268780673854,
+    0.6196100633339181,
+    0.9119285708099294,
+    1.3812352422391996,
+    1.8892674249752115,
+    2.339144919222842,
+    2.4422503277116143,
+    2.5514487447217107,
+    2.7406404840342775,
+    2.5922574120001327,
+    2.1240869858071774,
+    1.7813283102223068,
+    1.9290129008262131,
+    2.937775878931916,
+    5.355036612406062,
+    4.762576924307116,
+    4.021195593241525,
+    3.6417478458364108,
+    2.647354741662639,
+    1.9919478279686396,
+    1.9977949181823835,
+    2.3286117811027607,
+    2.6890263240008303,
+    2.9515723502263427,
+    2.8697995976544917,
+    2.9946015663444996,
+    3.062839037273079,
+    2.0745141141427057,
+    1.1497517653818552,
+    0.7449048469667712,
+    0.4419518247086671,
+    0.3613734553667503
+   ],
+   "land_tas_rmse_K": 6.808040025519092,
+   "land_tas_bias_K": -6.080864271710939,
+   "land_tas_jul_jan_corr": 0.974807301532913,
+   "land_tas_jul_jan_amplitude_ratio": 1.0435375771580566,
+   "psl_DJF_corr": 0.8834022159281476,
+   "psl_JJA_corr": 0.8659359086690506,
+   "jet200_NH_DJF": {
+    "u": 33.16625213623047,
+    "lat": 30.457553961152087
+   },
+   "jet200_NH_DJF_ref": {
+    "u": 41.76499586304028,
+    "lat": 30.457553961152087
+   },
+   "jet200_SH_JJA": {
+    "u": 33.32221221923828,
+    "lat": -30.457553961152087
+   },
+   "jet200_SH_JJA_ref": {
+    "u": 39.528135577837624,
+    "lat": -30.457553961152087
+   },
+   "monsoon_jja_minus_djf_mm_day": 10.366185358224424,
+   "monsoon_jja_minus_djf_mm_day_ref": 8.490377207159362,
+   "koppen_main_group_agreement": 0.4765297946800647,
+   "koppen_30class_agreement": 0.26250805821337775,
+   "named_regions": {
+    "Sahara": {
+     "expected": "B",
+     "model": "B",
+     "cells": 14
+    },
+    "Arabia": {
+     "expected": "B",
+     "model": "B",
+     "cells": 4
+    },
+    "central Australia": {
+     "expected": "B",
+     "model": "C",
+     "cells": 3
+    },
+    "Amazon": {
+     "expected": "A",
+     "model": "C",
+     "cells": 6
+    },
+    "Congo": {
+     "expected": "A",
+     "model": "C",
+     "cells": 4
+    },
+    "Borneo/Sumatra": {
+     "expected": "A",
+     "model": "A",
+     "cells": 3
+    },
+    "central Siberia": {
+     "expected": "D",
+     "model": "D",
+     "cells": 12
+    },
+    "Greenland interior": {
+     "expected": "E",
+     "model": "E",
+     "cells": 6
+    },
+    "Antarctica": {
+     "expected": "E",
+     "model": "E",
+     "cells": 160
+    }
+   },
+   "diurnal_range_sahara_K": 10.985407829284668,
+   "diurnal_range_tropical_pacific_K": 0.43769145011901855,
+   "snow_cover_scale": 8.8,
+   "nh_snow_extent_Feb_Mkm2": 40.361993186681346,
+   "nh_snow_extent_Feb_ref_Mkm2": 46.22159838526408,
+   "nh_snow_extent_Aug_Mkm2": 2.8425263291881446,
+   "nh_snow_extent_Aug_ref_Mkm2": 4.267535808282831,
+   "cost_min_per_model_year": 6.309716666666667
+  },
+  "earth_coupled": {
+   "gyres": {
+    "North Atlantic": {
+     "Sv": 4.798156135430476,
+     "row": 11,
+     "opposite_Sv": 0.5286878346240592,
+     "lat": 24.91992862994861,
+     "boundary_current_at": 0.09090909090909091,
+     "boundary_current_lon": 286.875,
+     "boundary_current_m_s": 0.00831508170813322
+    },
+    "North Pacific": {
+     "Sv": 7.251010272513229,
+     "row": 10,
+     "opposite_Sv": 0.8300921128671225,
+     "lat": 30.457553961152087,
+     "boundary_current_at": 0.047619047619047616,
+     "boundary_current_lon": 129.375,
+     "boundary_current_m_s": 0.008039427921175957
+    },
+    "South Atlantic": {
+     "Sv": 4.706980102728595,
+     "row": 21,
+     "opposite_Sv": 0.23664902813134125,
+     "lat": -30.457553961152087,
+     "boundary_current_at": 0.08333333333333333,
+     "boundary_current_lon": 315.0,
+     "boundary_current_m_s": -0.006651367526501417
+    },
+    "South Pacific": {
+     "Sv": 9.587805932999917,
+     "row": 22,
+     "opposite_Sv": 0.06234716370765743,
+     "lat": -35.99507841127159,
+     "boundary_current_at": 0.0,
+     "boundary_current_lon": 151.875,
+     "boundary_current_m_s": -0.0013813204132020473
+    },
+    "South Indian": {
+     "Sv": 2.9003651549742906,
+     "row": 21,
+     "opposite_Sv": 0.6104391301470904,
+     "lat": -30.457553961152087,
+     "boundary_current_at": 0.0,
+     "boundary_current_lon": 33.75,
+     "boundary_current_m_s": -0.0063155218958854675
+    },
+    "North Atlantic subpolar": {
+     "Sv": 0.43966867543041427,
+     "row": 5,
+     "opposite_Sv": 0.2940890029082772
+    },
+    "North Pacific subpolar": {
+     "Sv": 0.00015893818554410524,
+     "row": 6,
+     "opposite_Sv": 1.4476537188034284
+    }
+   },
+   "circumpolar_Sv": 3.345467347528414,
+   "tos_east_minus_west_K": {
+    "North Atlantic": {
+     "model": -3.754791259765625,
+     "observed": -4.8691736857095975
+    },
+    "North Pacific": {
+     "model": -0.223114013671875,
+     "observed": -4.092890421549498
+    },
+    "South Atlantic": {
+     "model": -0.5892333984375,
+     "observed": -4.963208516438783
+    },
+    "South Pacific": {
+     "model": -2.182373046875,
+     "observed": -5.3743311564127225
+    },
+    "South Indian": {
+     "model": 0.245208740234375,
+     "observed": -2.34195582071942
+    }
+   },
+   "equatorial_pacific_east_minus_west_K": {
+    "model": 0.34229060581753856,
+    "observed": -4.2150492289709405
+   },
+   "tos_rmse_K": 4.248642444445083,
+   "tos_bias_K": -3.6386047612247188,
+   "ice_extent_Mkm2": {
+    "NH": {
+     "model": 18.9011338412186,
+     "observed": 13.433428463878819,
+     "model_min_max": [
+      14.3432749742188,
+      23.3096670619039
+     ],
+     "observed_min_max": [
+      7.530837470090584,
+      18.15688234558248
+     ]
+    },
+    "SH": {
+     "model": 17.1353788927705,
+     "observed": 17.009563465157715,
+     "model_min_max": [
+      11.359190887844747,
+      23.53584068705361
+     ],
+     "observed_min_max": [
+      6.928261668768959,
+      23.90171314521585
+     ]
+    }
+   },
+   "ts_K": 283.22496396864733,
+   "equilibrium": [
+    "  closure residual   -0.112 W/m\u00b2",
+    "  TOA \u2212 residual     +10.732 W/m\u00b2  (|\u00b7| \u2264 0.3: no)",
+    "NOT EQUILIBRATED"
+   ]
+  }
+ },
+ "run_health": [
+  {
+   "name": "spectral Courant number max",
+   "status": "pass",
+   "value": "0.421 (104.0 m/s at \u03c3 0.1923, 36.0\u00b0 lat, 140.6\u00b0 lon, day 3309.43)"
+  },
+  {
+   "name": "steps above 0.8 / 1.0",
+   "status": "pass",
+   "value": "0 / 0 of 262980 (0.00 % / 0.000 %)"
+  },
+  {
+   "name": "longest run above 1.0 (steps)",
+   "status": "pass",
+   "value": "0 (abort at 24)"
+  },
+  {
+   "name": "  year 1 Courant max",
+   "status": "pass",
+   "value": "0.260"
+  },
+  {
+   "name": "  year 2 Courant max",
+   "status": "pass",
+   "value": "0.344"
+  },
+  {
+   "name": "  year 3 Courant max",
+   "status": "pass",
+   "value": "0.391"
+  },
+  {
+   "name": "  year 4 Courant max",
+   "status": "pass",
+   "value": "0.380"
+  },
+  {
+   "name": "  year 5 Courant max",
+   "status": "pass",
+   "value": "0.364"
+  },
+  {
+   "name": "  year 6 Courant max",
+   "status": "pass",
+   "value": "0.401"
+  },
+  {
+   "name": "  year 7 Courant max",
+   "status": "pass",
+   "value": "0.352"
+  },
+  {
+   "name": "  year 8 Courant max",
+   "status": "pass",
+   "value": "0.362"
+  },
+  {
+   "name": "  year 9 Courant max",
+   "status": "pass",
+   "value": "0.383"
+  },
+  {
+   "name": "  year 10 Courant max",
+   "status": "pass",
+   "value": "0.421"
+  },
+  {
+   "name": "  year 11 Courant max",
+   "status": "pass",
+   "value": "0.401"
+  },
+  {
+   "name": "top-level wind max",
+   "status": "pass",
+   "value": "18.7 m/s at 8.3\u00b0 lat, day 2677.01"
+  },
+  {
+   "name": "energy closure (atmosphere, run segment)",
+   "status": "pass",
+   "value": "+0.112 W/m\u00b2 over 3652 days"
+  },
+  {
+   "name": "water closure (run segment)",
+   "status": "pass",
+   "value": "+1.89e-06 mm/day"
+  },
+  {
+   "name": "largest humidity-fixer step",
+   "status": "pass",
+   "value": "0.0241 % of the vapour mass (day 1859.24)"
+  }
+ ]
+}

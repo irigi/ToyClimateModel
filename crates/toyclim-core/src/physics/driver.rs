@@ -104,7 +104,11 @@ impl Exchange {
     /// \[N m⁻²\], for the Ekman transport of the ocean (P6a).
     pub const TAUX: usize = 4 * MAX_TILES + 7;
     pub const TAUY: usize = 4 * MAX_TILES + 8;
-    pub const N: usize = 4 * MAX_TILES + 9;
+    /// Surface stress on the water part of the cell (open water and sea ice) \[N m⁻²\], for the
+    /// wind-driven ocean (P6b); 0 without water.
+    pub const TAUX_SEA: usize = 4 * MAX_TILES + 9;
+    pub const TAUY_SEA: usize = 4 * MAX_TILES + 10;
+    pub const N: usize = 4 * MAX_TILES + 11;
 }
 
 /// Physics tendencies per level: cos φ-weighted (du, dv), dT and tracer tendencies.
@@ -550,6 +554,7 @@ impl PhysicsDriver {
                 e[Exchange::USTAR] = sfc.ustar;
                 e[Exchange::TAUX] = sfc.taux;
                 e[Exchange::TAUY] = sfc.tauy;
+                [e[Exchange::TAUX_SEA], e[Exchange::TAUY_SEA]] = sfc.tau_sea;
                 e[Exchange::PRECIP] = sfc.rain + sfc.snow;
                 e[Exchange::EVAP] = sfc.evap;
                 e[Exchange::TOA_NET] = toa_net;

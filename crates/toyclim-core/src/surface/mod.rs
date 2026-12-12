@@ -29,6 +29,7 @@
 pub mod albedo;
 pub mod geography;
 pub mod land;
+pub mod ocean_heat;
 pub mod ocean_slab;
 pub mod ocean_transport;
 pub mod ocean_wind;
@@ -249,6 +250,10 @@ pub struct Surface {
     pub ocean_ekman: Vec<f64>,
     pub ocean_diffusion: Vec<f64>,
     pub ocean_grid: Option<ocean_transport::OceanGrid>,
+    /// Wind-driven ocean (P6b; None = off). With it `taux`, `tauy` are the stress on the water,
+    /// `ocean_diffusion` is its horizontal diffusion and `ocean_ekman` everything else it brings
+    /// into the mixed layer.
+    pub wind_ocean: Option<ocean_heat::WindOcean>,
 }
 
 impl Surface {
@@ -267,6 +272,7 @@ impl Surface {
             ocean_ekman: tz.clone(),
             ocean_diffusion: tz,
             ocean_grid: None,
+            wind_ocean: None,
             land_albedo: vec![params.albedo.land; n],
             params,
             land_fraction: z.clone(),
@@ -300,6 +306,16 @@ impl Surface {
                 self.bucket[p] = initial_bucket * self.params.bucket_capacity;
             }
         }
+    }
+
+    /// Couple the wind-driven ocean.
+    pub fn set_wind_ocean(&mut self, o: ocean_heat::WindOcean) {
+        let z = vec![0.0; self.len()];
+        self.taux = z.clone();
+        self.tauy = z.clone();
+        self.ocean_ekman = z.clone();
+        self.ocean_diffusion = z;
+        self.wind_ocean = Some(o);
     }
 
     /// Use a prescribed ocean: sets the SST, concentration and ice for time 0.
@@ -494,12 +510,21 @@ impl Surface {
             self.fluxes.ice_cap[p] = cap;
             self.fluxes.qflux[p] = if self.params.fixed {
                 0.0
+            } else if self.wind_ocean.is_some() {
+                // its transport heating is an exchange with the thermocline water, which
+                // `energy` counts: no source
+                (1.0 - fl) * self.qflux[p]
             } else {
                 (1.0 - fl) * self.ocean_heat_in(p)
             };
             if !self.taux.is_empty() {
-                self.taux[p] = e[X::TAUX];
-                self.tauy[p] = e[X::TAUY];
+                let (x, y) = if self.wind_ocean.is_some() {
+                    (X::TAUX_SEA, X::TAUY_SEA)
+                } else {
+                    (X::TAUX, X::TAUY)
+                };
+                self.taux[p] = e[x];
+                self.tauy[p] = e[y];
             }
         }
     }
@@ -515,8 +540,19 @@ impl Surface {
     }
 
     /// Recompute the ocean transport heating from the mixed-layer temperature and the stress
-    /// of the last physics step (no-op when the transport is off).
-    pub fn update_transport(&mut self) {
+    /// of the last physics step (no-op when the transport is off). The wind-driven ocean is
+    /// advanced by `dt` \[s\], the step the next [`Self::apply_physics`] applies its heating over.
+    pub fn update_transport(&mut self, dt: f64) {
+        if let Some(o) = self.wind_ocean.as_mut() {
+            o.advance(
+                &self.t_ml,
+                (&self.taux, &self.tauy),
+                dt,
+                &mut self.ocean_ekman,
+                &mut self.ocean_diffusion,
+            );
+            return;
+        }
         let (Some(p), Some(g)) = (self.params.transport, self.ocean_grid.as_ref()) else {
             return;
         };
@@ -545,7 +581,9 @@ impl Surface {
         let ocean = if pr.fixed {
             0.0
         } else {
+            let deep = self.wind_ocean.as_ref().map_or(0.0, |o| o.deep_heat(p));
             pr.ocean_c * self.t_ml[p] - pr.lf * (pr.rho_ice * self.ice_h[p] + self.ice_snow[p])
+                + deep
         };
         let land = pr.soil.heat(&self.soil_t[p]) - pr.lf * self.snow[p];
         (1.0 - fl) * ocean + fl * land
@@ -575,6 +613,13 @@ impl Surface {
         if !self.taux.is_empty() {
             v.push(("grid_ocean_taux".to_string(), pack(&self.taux)));
             v.push(("grid_ocean_tauy".to_string(), pack(&self.tauy)));
+        }
+        if let Some(o) = &self.wind_ocean {
+            v.extend(
+                o.state()
+                    .into_iter()
+                    .map(|(n, x)| (n.to_string(), pack(&x))),
+            );
         }
         if !self.sic_prescribed.is_empty() {
             v.push((
@@ -615,6 +660,9 @@ impl Surface {
         if !self.taux.is_empty() {
             get("grid_ocean_taux", &mut self.taux)?;
             get("grid_ocean_tauy", &mut self.tauy)?;
+        }
+        if let Some(o) = self.wind_ocean.as_mut() {
+            o.load_state(get)?;
         }
         Ok(())
     }

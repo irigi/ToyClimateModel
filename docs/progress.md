@@ -1,8 +1,20 @@
 # Progress log
 
-## READ THIS FIRST — P5 accepted on 2026-12-05; cleanup, then P6a (plan revised 2026-11-12)
+## READ THIS FIRST — P6a closed on 2026-12-12; current work P6b (plan revised 2026-11-12)
 
-**Start at P6a.** P5 was accepted by the owner on 2026-12-05: gate A meets 18 of 19 P5 rows (NH
+**Start at P6b.** The standing owner rules are in [docs/owner-rules.md](owner-rules.md).
+
+**Owner decision of 2026-12-12 on question 32** (entries "Owner decision on question 32"):
+- **P6a is closed.** The transport peak row is recorded as **not met** (+1.84 / −1.72 PW, −41 / −43 %);
+  cause: the aquaplanet atmosphere (weaker trades, flatter SST gradient). The scheme equals the paper's
+  equations to rounding. The criterion is not changed. Grid error of the "source" form at T21: +11 %.
+- **P6b has its go-ahead.** Criterion 1 is met at T42 (6.2 %; T21, 11.5 %, does not meet it). Criterion 2 is
+  scored at T42; T21 is for development and spin-up only. No knob moves before a first full scorecard.
+- The layer's explicit sub-stepped time step is accepted, with a condition (docs/design-decisions.md).
+- Numerics: one set for every moist case becomes the default only if its record runs pass (step 2).
+- P7 scouting runs are records; P7 is not opened for acceptance.
+
+P5 was accepted by the owner on 2026-12-05: gate A meets 18 of 19 P5 rows (NH
 snow a recorded limitation) and P4 criteria 1, 2, 3 and 5; its settings are final. The P4 and P5
 summaries are under "Milestone summaries"; all entries are archived in
 [docs/progress/P4.md](progress/P4.md) and [docs/progress/P5.md](progress/P5.md).
@@ -122,7 +134,7 @@ Format per SPEC.md §10 item 10. Newest entry at the bottom.
 | P3 Radiation (multi-band two-stream, semi-gray) | 2026-11-18 (PR #7): acceptance 1, 2, 3, 5 met (1 and 2 as restated by the owner against RRTMG, question 9); 4: numerically stable, closure and G met, but drifts to a snowball, retest in P4 with clouds (question 10). Earth T21: subtropical jets form, 14 of 19 P5 rows would pass |
 | P4 Clouds, Earth-like energy balance | **closed 2026-12-04** (owner ruling of 2026-12-03): 1, 2, 3 (cover 0.674, shape in every year) and 5 met at the P5 gate of de09870; 4: slab 400 ppm 299.63 K (outside 283–293 K, open with the owner), 2×CO₂ +3.65 K, both equilibrated. Summary below; archive [P4.md](progress/P4.md) |
 | P5 Earth gate (prescribed ocean) | **accepted 2026-12-05** (summary below; archive [P5.md](progress/P5.md)) (owner; met under the SPEC rule; branch `p5-earth-gate`, PR #9): gate A (frozen defaults, S_c 8.8, sponge, pressure-surface T diffusion) T42 1 + 5 years meets P4 criteria 1, 2, 3 (shape in every year) and 5; **P5 rows 18 / 19** (NH snow fails, ruled a limitation); G 1.54; cost 27.8 min per year idle; spectral Courant max 0.838 (years 2–3), never above 1.0. Control gate B (T diffused along σ) also 18 / 19, G 2.00. Run-health record and radiation-interval option (off) added, bitwise neutral. P2 land reruns pass (slab50 not equilibrated after 15 years, question 17); regress PASS (the `testworld_t21` snow patch signed off) |
-| P6 Ocean (Ekman, reduced-gravity layer), coupled Earth | P6a: scheme and conservation done; **OHT peak row fails** (2.0 against 3.1 PW, question 19; rerun after the energy-balance correction, ruling 5); the correction: longwave ozone term fitted, base refit stopped (question 24), surface terms sized; 2026-12-08: humidity diagnosis done, ozone run stopped the combined run (question 25); question 25: T42 record with `ifs_mixed` + snow on ice keeps the P5 rows (G 1.38), net TOA 2.10 below CERES, stratosphere +6 to +14 K at 50–20 hPa from missing CO₂ cooling (question 26); question 26: longwave package fitted, fails the SCM RCE (295.38 K), salinity and MACv2 aerosol options added (question 27); question 27: no point of the trade-off map nor the fallback passes P3 (test 5 or the RCE CO₂ range), stratospheric bias recorded as a limitation (question 28); question 28: longwave fit with the 2×CO₂ bound passes P3 offline but fails criterion 4 (the aquaplanet), which current code fails too; path N T42 (`ifs_mixed` + snow + salinity) keeps 17 / 19 P5 rows, net TOA 1.85 below CERES; freeze proposal (question 29); question 29: aquaplanet closed as P4 row 4, path L T42 keeps 17 / 19 rows, N − CERES +0.66, idle cost 34.2 min/yr; freeze choice (question 30); **question 30: path N frozen, reruns pass, Earth slab 288.13 K; the Codron peak fails at equilibrium (+1.75 / −1.66 PW, question 31)**; **question 31, second part: return flow corrected, peak +1.84 / −1.72 PW still fails, three rows pass, Earth slab 287.95 K; proposal "record as not met and close"**; P6b: criterion 1 passes (uncoupled layer), the rest waits for the owner |
+| P6 Ocean (Ekman, reduced-gravity layer), coupled Earth | P6a: scheme and conservation done; **OHT peak row fails** (2.0 against 3.1 PW, question 19; rerun after the energy-balance correction, ruling 5); the correction: longwave ozone term fitted, base refit stopped (question 24), surface terms sized; 2026-12-08: humidity diagnosis done, ozone run stopped the combined run (question 25); question 25: T42 record with `ifs_mixed` + snow on ice keeps the P5 rows (G 1.38), net TOA 2.10 below CERES, stratosphere +6 to +14 K at 50–20 hPa from missing CO₂ cooling (question 26); question 26: longwave package fitted, fails the SCM RCE (295.38 K), salinity and MACv2 aerosol options added (question 27); question 27: no point of the trade-off map nor the fallback passes P3 (test 5 or the RCE CO₂ range), stratospheric bias recorded as a limitation (question 28); question 28: longwave fit with the 2×CO₂ bound passes P3 offline but fails criterion 4 (the aquaplanet), which current code fails too; path N T42 (`ifs_mixed` + snow + salinity) keeps 17 / 19 P5 rows, net TOA 1.85 below CERES; freeze proposal (question 29); question 29: aquaplanet closed as P4 row 4, path L T42 keeps 17 / 19 rows, N − CERES +0.66, idle cost 34.2 min/yr; freeze choice (question 30); **question 30: path N frozen, reruns pass, Earth slab 288.13 K; the Codron peak fails at equilibrium (+1.75 / −1.66 PW, question 31)**; **question 31, second part: return flow corrected, peak +1.84 / −1.72 PW still fails, three rows pass, Earth slab 287.95 K; proposal "record as not met and close"**; **P6a closed 2026-12-12, peak row recorded as not met (owner, question 32)**; P6b: go-ahead 2026-12-12; criterion 1 met at T42 (6.2 %), coupling in work |
 | P7 Exoplanet gates | not started |
 | PV Vegetation–climate feedback (new 2026-12-07, between P7 and P8) | not started |
 | P8 Local statistics, downscaling, biomes, exports | not started |
@@ -4466,6 +4478,104 @@ rerun in 3-D beyond short identity checks, and nothing was tuned. Lines are thos
 Nothing was fetched, and no figure was made.
 
 
+## 2026-12-12 — Owner decision on question 32, steps 1–5: housekeeping, design and code of the coupled ocean (branch `p6b-ocean`)
+
+**Step 1.** Rulings 2, 3, 4 and 9 written down (`docs/owner-rules.md`, `docs/design-decisions.md`, "READ THIS FIRST",
+CLAUDE.md). The ARCO-ERA5 citation in `tools/era5_stress.py` was wrong in its details and is corrected against the README of
+the data set's repository (Carver and Merose 2023, 22nd Conf. on AI for Env. Science, Amer. Meteor. Soc., 4A.1).
+
+**Step 4, design:** [docs/p6b-coupling.md](p6b-coupling.md), committed before the code (aca5738). Choices that go beyond SPEC.md §9.4.8:
+- The layer's transport already contains the Ekman transport. The mixed layer therefore gets (H_s/H) U + (H_d/H) M/ρ and the
+  thermocline water the rest; adding Codron's full M would count part of it twice.
+- The thermocline box has the moving thickness H_d + η, so heat and volume close exactly while the layer adjusts.
+- Coasts come from connected sea areas in the heightmap. Every sea-fraction threshold up to 0.7 left Central America open at T21.
+- The stress is that on the water tiles, not the cell mean. Friction has a floor of 1e-6 s⁻¹ (inactive on Earth).
+- Diffusivity 3125 m² s⁻¹ in both boxes (Codron's D ∝ 1/depth); vertical diffusivity 1e-5 m² s⁻¹.
+
+**Step 5, code and tests** (577551a): `surface/ocean_heat.rs`, `surface/geography.rs` (`sea_openings`), `surface/ocean_wind.rs`
+(partial cells, mean transports, thin-layer limiter), keys of `[surface.ocean] model = "wind_driven"`.
+
+| Test | Rule | Measured |
+|---|---|---|
+| heat against the surface flux, random coasts and winds | 1e-6 W m⁻² | 1e-12 to 7e-10 |
+| same, strong wind with the limiter active (155 cells) | 1e-6 | 3e-11 or less |
+| volume | 1e-12 of the layer | ≤ 3e-17 |
+| temperatures outside the initial range | 1e-9 K | 0 |
+| 4 Ω, 0.1 Ω, −Ω, 0 Ω, half radius (also with 4 Ω), T85, T85 with half radius | the same rules | pass; at most 5 heat and 4 layer sub-steps |
+| energy of the free flow with partial cells, 100 days | ±10 % | 0.998–1.002 |
+| 3-D, T21 L26, 108 steps, surface heat closure | 1e-3 W m⁻² | 1e-9 |
+| restart after an odd number of steps; 1 against 3 threads | bitwise | bitwise |
+| all sea; all land | run and close | pass |
+| Stommel gyre (criterion 1) after the change | unchanged | T42 6.20 %, T21 11.54 %, T85 5.37 % |
+
+**Review** (own, before the first long run): the diff read line by line; tests for the signs of the Ekman drift, upwelling,
+streamfunction and boundary currents, for energy with partial cells and for the water stress were missing and are added. One of
+these new tests failed at first: it expected warming where uniform water sinks. The right value is 0, which the code gives; the
+expectation was corrected, not the code.
+
+**Suite `earth_coupled`** (`tools/ocean_score.py`): the boxes and rules of P6b criterion 2 are fixed in the file before the
+first coupled run.
+
+**Thread rule not kept for a few minutes:** `scripts/regress` (4 jobs, up to 4 threads each) ran beside the step 2 runs, load
+about 20 instead of 16.
+
+**Not fetched or not read:** Waterhouse et al. (2014), only the abstract (PDF refused); Zebiak and Cane (1987), McCreary and Yu
+(1992) and Ledwell et al. (1993) not read; the GFDL thesis chapter not reachable. The structure of the Zebiak–Cane ocean is taken from
+Cane's own book chapter.
+
+## 2026-12-12 — Owner decision on question 32, step 6: one and ten years of Earth with the wind-driven ocean (branch `p6b-ocean`); STOPPED before step 7
+
+**Runs** (T21, build 577551a, cases `cases/bench/p6/earth_wind/`): year 1 (`out/q32/wind/y1`), years 2–11 (`out/q32/wind/s1`, 10 threads, 6.3 min
+per model year). Model year 1 and years 2–11:
+
+| | year 1 | years 2–11 |
+|---|---|---|
+| surface heat against its fluxes, whole run [W m⁻²] (rule 1e-3) | −3.3e-12 | 3.1e-12 |
+| largest over one day | 3.5e-9 | 1.4e-8 |
+| system energy closure [W m⁻²] | −0.094 | −0.112 |
+| largest spectral Courant number; steps above 0.8 | 0.410; 0 | 0.421; 0 |
+| sub-steps of heat / layer; cells limited | 1 / 1; 0 | 1 / 1; 0 |
+| largest \|η\| [m] | 41.5 | 120 |
+
+**Cost** (30 days, idle machine, twice each): 8 threads 12.6 ms/step slab, 13.0 wind-driven: the ocean takes 0.45 ms, 3.5 %.
+1 thread: 64 ms both, the difference (−0.3 %) is below the scatter (3 %).
+
+**Adjustment of T_d.** Uptake of the deep box (global mean) 12.7 W m⁻² in year 1–2, 8.6 in year 10–11: e-folding 22 years
+(21.7 from all years, 22.2 from year 4). From this fit, not measured: 0.3 W m⁻² after about **84 years**, 0.9 at year 60. T_d at 30°N
+rose from 280.9 to 286.2 K. T_s 284.0 → 282.2 (year 4) → 283.8 K. The layer has its own slow adjustment (below).
+
+**Scorecard, a record of a run far from equilibrium** (`docs/scorecards/P6b_earth_coupled_q32_t21_y2_11_2026-12-12.json`): passes: subtropical
+sense, western boundary currents, Drake eastward (3.3 Sv), sea ice, G, both closures. Fails: subpolar sense, size of the northern
+gyres (4.8 and 7.3 Sv against 15–70), east–west contrast (2 of 5 basins at −2 K or colder in the east, 4 needed), cold tongue (+0.3 K, observed −4.2), tos RMSE
+(4.25 K, bias −3.6), Köppen (47.7 %), T_s (283.2 K), equilibrium (net TOA +10.6 W m⁻²).
+
+**Stop condition "gyre of the wrong sense": the North Pacific subpolar gyre.** North of 48°N the ten-year mean flows clockwise, 1.45 Sv;
+anticlockwise 0.00. The scorecard first passed this: my rule asked only for more than 0 Sv. It now asks that the right sense exceeds
+the other, as for the subtropical gyres (stricter). Diagnosis with the model's layer alone, same coasts, this run's mean cell stress, constant
+(`crates/toyclim-core/examples/ocean_steady.rs`), right / wrong sense [Sv]:
+
+| basin | run, years 2–11 | layer, year 10 | layer, steady (150 yr) | steady, half friction | quarter |
+|---|---|---|---|---|---|
+| North Atlantic | 4.8 / 0.5 | 5.4 / 0.8 | 5.8 / 0.0 | 9.6 / 0.2 | 14.4 / 1.2 |
+| North Pacific | 7.3 / 0.8 | 7.7 / 0.9 | 8.0 / 1.0 | 13.4 / 1.5 | 19.3 / 2.4 |
+| South Atlantic | 4.7 / 0.2 | 4.5 / 1.2 | 3.5 / 1.4 | 6.3 / 3.7 | 11.7 / 7.9 |
+| South Pacific | 9.6 / 0.1 | 9.6 / 0.1 | 7.2 / 0.0 | 11.0 / 0.2 | 15.9 / 0.9 |
+| South Indian | 2.9 / 0.6 | 2.5 / 2.3 | **1.4 / 5.0** | 3.2 / 7.5 | 7.3 / 9.4 |
+| North Atlantic subpolar | 0.4 / 0.3 | 0.6 / 0.2 | 0.4 / 1.2 | 1.1 / 2.0 | 2.6 / 3.1 |
+| North Pacific subpolar | **0.0 / 1.45** | 0.1 / 1.5 | 1.15 / 1.4 | 1.8 / 1.6 | 3.0 / 1.0 |
+
+- **North Pacific: mostly spin-up.** The wind is right (stress curl +0.4 to +0.5e-7 N m⁻³ at 52–64°N). The layer alone gives the same wrong flow
+  after 10 years and an anticlockwise 1.15 Sv at 58°N when steady. What stays "wrong" is the edge of the subtropical gyre at 52.6°N.
+- **South Indian: a limit of my scoring rule.** In the steady layer the interior flows north, the right way (1.4 Sv); the 5.0 Sv southward are the
+  western boundary current, which also carries 5.0 Sv that entered the basin elsewhere (net flow of the row). The rule, made for closed
+  basins, would fail this row at equilibrium. Not changed: that would loosen a rule after seeing a result.
+- The friction columns are a diagnosis. No knob was changed. They agree with the estimate that 15 Sv is out of reach at T21.
+- Limits: the cells' mean stress in place of the stress on the water; no seasons; no heat.
+
+**Second stop condition, expected:** no equilibrium in 60 years. Both are question 33.
+
+Not done: step 7, the T42 plan (its length depends on question 33), step 8 (waits for PR #26). No paper was needed or fetched in this step.
+
 ## 2026-12-12 — Owner decision on question 32, steps 2–3: numerics defaults (branch `numerics-defaults`)
 
 **Step 2, record runs** (build c1f942e, T21, 3 threads each; cases `cases/bench/q32/*_set.toml`; the old set was rerun beside the new):
@@ -4502,6 +4612,10 @@ Nothing was fetched, and no figure was made.
 Latest ruling each; history in [open-questions.md](progress/open-questions.md), closed ones in
 [closed-questions.md](progress/closed-questions.md).
 
+33. **P6b, the T21 run to equilibrium** (2026-12-12; entry "step 6"). Stopped before step 7. (a) May the stop condition on the gyres be judged at
+    equilibrium, not in spin-up? (b) May the cap go from 60 to 100 model years? T21 costs 6.3 min per year, 8 to 9.5 h for the remaining 73–89.
+    (c) In a basin with a net flow through the row (South Indian), may the sense be read from the interior flow, not counting the western
+    boundary current? Recommended: yes to all three. Without (c) the row is scored with the rule as it stands.
 2. **Station time series and a procedural-terrain milestone** (scoping answers in
    `docs/design-decisions.md`; both extend the SPEC). Owner (2026-11-23): no decision now.
 4. **Earth-gate thresholds of P5/P6** (2026-11-12). Owner (2026-11-23): unchanged until a P5
@@ -4871,6 +4985,8 @@ Latest ruling each; history in [open-questions.md](progress/open-questions.md), 
       - Also for a ruling: forward-backward gravity with sub-steps in the P6b layer, instead of the semi-implicit
         step of SPEC.md §9.4.8.
       - The regress bases are signed off and the numerics choices are deferred to the opening of P7.
+    - **Owner (2026-12-12, decision on question 32): P6a is closed**, the peak row recorded as not met, the
+      criterion unchanged; the layer's explicit time step accepted with a condition; go-ahead for the rest of P6b.
     - Asked before the decision: sign-off of the regress bases at the freeze commit fa6b91a (they replace the
       three sed patches; entry of 2026-12-12, review of PR #23); whether any physics or numerics choice
       of the ruling 7 list should become a default.

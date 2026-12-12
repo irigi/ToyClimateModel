@@ -199,6 +199,8 @@ pub struct SurfaceExchange {
     /// Surface stress on the atmosphere's momentum (momentum flux into the surface).
     pub taux: f64,
     pub tauy: f64,
+    /// Stress on the water part of the cell (open water and sea ice), x and y \[N m⁻²\].
+    pub tau_sea: [f64; 2],
     /// Friction velocity of this step \[m s⁻¹\].
     pub ustar: f64,
     /// Change of the surface's upward longwave emission by the implicit surface solve

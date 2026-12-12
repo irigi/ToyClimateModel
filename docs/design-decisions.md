@@ -113,6 +113,17 @@ parameter tweaking or terrain painting.
 | Exported layers | `.npy` fields and climatologies; PNG via tools; GeoTIFF not yet |
 | Live weather view | done (M3): Godot viewer with globe/map, runs any case live (`./run`) |
 
+## Time step of the reduced-gravity ocean layer (owner, 2026-12-12)
+
+SPEC.md §9.4.8 asks for semi-implicit Coriolis and gravity terms in the layer of P6b. **Accepted in
+its place** (question 32, ruling 3; SPEC.md is not edited): the explicit step of `surface/ocean_wind.rs`,
+forward-backward for gravity, alternating for Coriolis, implicit for friction, in sub-steps. The
+layer's wave speed √(g′H) is only 3.5 m s⁻¹, so no elliptic solve is needed.
+
+**Condition:** the number of sub-steps is computed from the stability limits for the planet and grid at
+hand (radius, rotation rate, g′, H, row spacing), and tests cover 4 Ω, a synchronous rotator, half
+Earth's radius and T85.
+
 ## Numerics defaults of the 3-D model (owner, 2026-12-12, question 32, ruling 6)
 
 One set for every case with moist physics, the one the Earth gate was accepted with. Since 2026-12-12 it is
