@@ -4142,7 +4142,8 @@ every run; it never fired. "Before" is the last record with the P5 settings unle
 
 ### Open for the close of P6a
 - The Codron peak row (question 31). Every other P6a row passes.
-- The owner's sign-off of the three regress patches.
+- The owner's sign-off of the regress references at the freeze commit (the sed patches of step 3
+  were replaced by `.base` files on 2026-12-12; entry below).
 
 ### Not fetched or not read
 - Nothing was fetched this round. Codron (2012) was not reread; its numbers are those transcribed on
@@ -4151,6 +4152,54 @@ every run; it never fired. "Before" is the last record with the P5 settings unle
 - The surface wind stress of the Codron runs was not measured directly: `tools/trade_stress.py`
   stops on their output, so M above is inferred.
 - Still open from before: the list at the end of the question 29 entry is unchanged.
+
+## 2026-12-12 — Review of PR #23: four fixes (branch `p6a-q30-freeze`)
+
+A code review of PR #23 found four defects. All four are fixed on the branch. No tuning: nothing
+in `docs/tuning.md` changes.
+
+1. **`r_vapor` override and the `ifs_mixed` default** (`config/blocks.rs`). The default went to
+   `ifs_mixed` unless `latent_heat`, `e0` or `t0` was set. `r_vapor` was missing, although it is
+   part of the liquid curve. A case that set only `r_vapor` silently lost its curve. It now keeps
+   the liquid curve. Test `saturation_default_is_ifs_mixed_for_water` covers `r_vapor` and `t0`.
+   No case in `cases/` overrides the curve, so no run changes.
+2. **`dqsat_dt` with `ifs_mixed`** (`physics/condensation.rs`). The slope had three defects:
+   - It used ε = 287.04 / R_v instead of the planet's R_d / R_v, which `qsat` uses.
+   - It ignored the cap of e_sat at p/2 in `qsat`. It now returns 0 there, where q_sat is flat.
+   - The boundary layer passed the salinity-scaled q_sat into the nonlinear factor
+     (1 + (1 − ε) q_sat / ε). It now takes the slope of the unscaled q_sat, times the factor.
+
+   The signature is now `dqsat_dt(planet, qs, t, p)`. New checks in `ifs_mixed_saturation`: the
+   slope against finite differences for R_d = 188.9 (CO₂) at 260 K / 500 hPa and 300 K / 1000 hPa
+   (< 1e-4), and a zero slope at 330 K / 200 hPa (capped).
+3. **P9 explorer cases** (`cases/bench/p9/t21_explorer.toml`, `t42_explorer.toml`). These cases
+   were missing gate A's `salinity = 0.98` and `snow_on_ice = 0.5`; both now have them. Apart
+   from output settings and the Courant abort, they now match gate A key for key. The T42
+   explorer now restarts from `out/q28/t42/path_n/restart`: 2191.5 days, 210 384 steps, frozen
+   gate A physics. The pre-freeze `out/p5/H/gates/gate_a/restart` is not used. A 1-day T21 run
+   parses the case and echoes salinity 0.98 and ice snow 0.5. The explorer runs in `out/p9/` are
+   from before the freeze and were not rerun.
+4. **Regress references** (`scripts/regress_ref_patches/`). The sed line `saturation =
+   "ifs_mixed"` broke `--against` for every ref before 0875f0b (2026-12-08). `[moisture]` rejects
+   unknown fields, so the old build refused the patched case. The line is removed from the three
+   `.sed` files. `gray_aquaplanet_t21.base` and `tidally_locked_gray_t21.base` (new) and
+   `testworld_t21.base` (was f2aab04) name fa6b91a57b42. A ref older than the freeze is compared
+   against the freeze build. **For the owner's sign-off**, in place of the three patches.
+
+**Measured:**
+- `scripts/check`: OK (fmt, clippy, all tests).
+- `scripts/regress --against fa6b91a --threads 1`: **PASS**. All six cases are identical (120,
+  309, 309, 329, 348 and 312 files), so fixes 1 and 2 leave them unchanged.
+- `scripts/regress --against 441bcdc --threads 1` (P5 merge): **PASS**, six of six identical.
+  The three world cases are compared against fa6b91a. Before the fix they ended in "RUN FAILED".
+- T21 gate A, 30 days, freeze build vs fixed build: 599 of 599 files identical. Salinity acts
+  only on ocean tiles, and their surface temperature is prescribed, so the slope is not used.
+- Earth slab `earth_slab50_t21_s1`, 30 days: not bitwise (25 of 54 field files differ).
+  - Day 30: max |Δts| 8.9 K (divergence of the weather), global-mean Δts +0.042 K, Δtas +0.034 K.
+  - The changed term is (1 − ε) · 0.02 · q_sat / ε ≈ 2·10⁻⁴ relative to the slope.
+  - Not rerun: the P6a Earth slab row (288.13 K, step 4 above) was measured with the freeze build.
+    The change is expected to sit far inside the 284–292 K window, but that is not measured.
+  - The slab tests with Codron-style transport have no salinity and are unaffected.
 
 ## Open questions for the owner
 
@@ -4517,7 +4566,8 @@ Latest ruling each; history in [open-questions.md](progress/open-questions.md), 
         benchmark.
     - **Recommendation:** (b), then (a) if the scheme reproduces the paper offline. The earlier
       diagnosis (weak trades) is an inference, and this round removed one of its supports.
-    - Also for a ruling: sign-off of the three regress patches; whether any physics or numerics choice
+    - Also for a ruling: sign-off of the regress bases at the freeze commit fa6b91a (they replace the
+      three sed patches; entry of 2026-12-12, review of PR #23); whether any physics or numerics choice
       of the ruling 7 list should become a default.
 
 Closed: 1 License — MIT. 3 f32 HS asymmetry — accepted as recorded (2026-11-18). 5 Courant

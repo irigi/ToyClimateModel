@@ -1,9 +1,14 @@
 # P9 V1 explorer at T42 (owner, 2026-12-07: "I want to see the finished result, not the
 # process of equilibration"). Gate A (cases/bench/p5_gate/t42_gate_a.toml) continued from its
-# year-6 restart (out/p5/H/gates/gate_a/restart) for one year (days 2191.5-2556.75) with the
-# 6-hourly weather stream and the climatology maps of the wind, ocean-drift, heat-transport
-# and P/PET maps (as cases/bench/p9/t21_explorer.toml). Physics unchanged; output only.
-# Run: toyclim run --config <this> --restart out/p5/H/gates/gate_a/restart --out out/p9/t42_explorer
+# year-6 restart for one year (days 2191.5-2556.75) with the 6-hourly weather stream and the
+# climatology maps of the wind, ocean-drift, heat-transport and P/PET maps (as
+# cases/bench/p9/t21_explorer.toml). Physics unchanged; output only.
+# Since 2026-12-12 this is the frozen gate A (path N: ifs_mixed saturation by default, salinity
+# and snow on ice below). Its year-6 restart is the path N record's (out/q28/t42/path_n/restart,
+# 2191.5 days): that run is the frozen gate A physics (bitwise identical over 5 days, question
+# 30 step 2) and differs from the gate case only in the Courant abort and one diagnostic. The
+# pre-freeze restart out/p5/H/gates/gate_a/restart belongs to the old physics; do not use it.
+# Run: toyclim run --config <this> --restart out/q28/t42/path_n/restart --out out/p9/t42_explorer
 # P5 gate A (owner decision of 2026-12-04 on question 15, step 3): the candidate. T42 L26 Earth
 # AMIP 1 + 5 years from a cold start with the frozen cloud and convection defaults and all
 # changes of 2026-12-03: the sponge (3a), T diffusion with the pressure-surface correction (3c),
@@ -165,6 +170,11 @@ model = "prescribed"
 sst = "reference/derived/t42/tos.npy"
 sea_ice = "reference/derived/t42/sic.npy"
 initial = "tj16"
+# Earth-case settings (owner decision on question 30, 2026-12-11, ruling 3): ocean salinity,
+# q_s = 0.98 q_sat (IFS Cy41r2 Part IV eq. 8.161; Sverdrup 1942), and snow on the prescribed
+# sea ice, maximum depth 0.5 m (CAM 3.0, Collins et al. 2004 TN-464 §6.1)
+salinity = 0.98
+snow_on_ice = 0.5
 
 [surface.land]
 bucket_capacity = 150.0

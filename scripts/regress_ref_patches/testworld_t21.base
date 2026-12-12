@@ -1,4 +1,8 @@
 # Owner ruling 5 of 2026-12-05: testworld_t21 got the gate settings of P5 gate A (sponge,
-# temperature = "pressure") in this commit. Regress for the case references it from then on:
-# against an older commit, scripts/regress compares this case with this commit instead.
-f2aab04b3bd9
+# temperature = "pressure") in f2aab04b3bd9; until 2026-12-12 that was the base named here.
+# Question 30 freeze (owner decision of 2026-12-11, ruling 3): the default saturation rule of the
+# world physics became "ifs_mixed" (IFS Cy41r2 Part IV eqs. 7.4-7.6, 7.90) in this commit, so the
+# case's outputs changed on purpose here. A sed line stating `saturation` cannot replace this:
+# the key exists only since 0875f0b (2026-12-08) and [moisture] rejects unknown fields, so older
+# builds would refuse the patched case. Deliberate change, for the owner's sign-off.
+fa6b91a57b42

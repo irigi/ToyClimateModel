@@ -386,6 +386,8 @@ tau = "2.4h"
         assert!(!m("saturation = \"liquid\"").unwrap().ifs_mixed);
         assert!(!m("e0 = 600.0").unwrap().ifs_mixed);
         assert!(!m("latent_heat = 2.4e6").unwrap().ifs_mixed);
+        assert!(!m("r_vapor = 500.0").unwrap().ifs_mixed);
+        assert!(!m("t0 = 273.15").unwrap().ifs_mixed);
         assert!(m("saturation = \"ice\"").is_err());
     }
 }

@@ -281,8 +281,11 @@ impl ColumnScheme for KProfile {
                 Some(c) => {
                     let d_e = t.beta * rho_a * ch[i] * wind;
                     let de = d_e / (1.0 + d_e * b);
-                    let qs = t.qsat_factor * c.qsat(planet, t.ts, ctx.ps);
-                    (de * (qs - a_q), de * c.dqsat_dt(qs, t.ts))
+                    // d(f q_sat)/dT = f dq_sat/dT, with q_sat unscaled inside the slope
+                    let q0 = c.qsat(planet, t.ts, ctx.ps);
+                    let qs = t.qsat_factor * q0;
+                    let dq = t.qsat_factor * c.dqsat_dt(planet, q0, t.ts, ctx.ps);
+                    (de * (qs - a_q), de * dq)
                 }
                 None => (0.0, 0.0),
             };
