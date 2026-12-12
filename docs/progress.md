@@ -47,6 +47,15 @@ frozen; question 31 waits for the owner.**
 - Earth slab 288.13 K (passes 284–292). Codron peak +1.75 / −1.66 PW against +3.1 / −3.0: fails, P6a
   stays open.
 
+**Second owner decision of 2026-12-12 on question 31** (entry "Owner decision on question 31, second
+part"): **no stop; question 31 waits for the owner.**
+- The Ekman return flow takes the temperature of the cell it comes from (`ekman_return`, default
+  "source"). New equilibrium: peak **+1.84 / −1.72 PW, still fails**; the other three P6a rows pass.
+- The scheme equals the paper's equations to 7e-15. The shortfall is the atmosphere's: weaker mass
+  transport (63–73 %) and a smaller temperature contrast (28–30 %). Proposal: record as not met and close.
+- Earth slab 287.95 K with the merged build (replaces 288.13). P6b criterion 1 passes (layer uncoupled).
+- The numerics choices (table in the entry) are settled at the opening of P7.
+
 **Owner decision of 2026-12-10 on question 29** (entry "Owner decision on question 29"): **no stop;
 question 30 waits for the owner.**
 - The aquaplanet control of question 28 is bitwise identical to the P4 row 4 run (years 0–10):
@@ -113,7 +122,7 @@ Format per SPEC.md §10 item 10. Newest entry at the bottom.
 | P3 Radiation (multi-band two-stream, semi-gray) | 2026-11-18 (PR #7): acceptance 1, 2, 3, 5 met (1 and 2 as restated by the owner against RRTMG, question 9); 4: numerically stable, closure and G met, but drifts to a snowball, retest in P4 with clouds (question 10). Earth T21: subtropical jets form, 14 of 19 P5 rows would pass |
 | P4 Clouds, Earth-like energy balance | **closed 2026-12-04** (owner ruling of 2026-12-03): 1, 2, 3 (cover 0.674, shape in every year) and 5 met at the P5 gate of de09870; 4: slab 400 ppm 299.63 K (outside 283–293 K, open with the owner), 2×CO₂ +3.65 K, both equilibrated. Summary below; archive [P4.md](progress/P4.md) |
 | P5 Earth gate (prescribed ocean) | **accepted 2026-12-05** (summary below; archive [P5.md](progress/P5.md)) (owner; met under the SPEC rule; branch `p5-earth-gate`, PR #9): gate A (frozen defaults, S_c 8.8, sponge, pressure-surface T diffusion) T42 1 + 5 years meets P4 criteria 1, 2, 3 (shape in every year) and 5; **P5 rows 18 / 19** (NH snow fails, ruled a limitation); G 1.54; cost 27.8 min per year idle; spectral Courant max 0.838 (years 2–3), never above 1.0. Control gate B (T diffused along σ) also 18 / 19, G 2.00. Run-health record and radiation-interval option (off) added, bitwise neutral. P2 land reruns pass (slab50 not equilibrated after 15 years, question 17); regress PASS (the `testworld_t21` snow patch signed off) |
-| P6 Ocean (Ekman, reduced-gravity layer), coupled Earth | P6a: scheme and conservation done; **OHT peak row fails** (2.0 against 3.1 PW, question 19; rerun after the energy-balance correction, ruling 5); the correction: longwave ozone term fitted, base refit stopped (question 24), surface terms sized; 2026-12-08: humidity diagnosis done, ozone run stopped the combined run (question 25); question 25: T42 record with `ifs_mixed` + snow on ice keeps the P5 rows (G 1.38), net TOA 2.10 below CERES, stratosphere +6 to +14 K at 50–20 hPa from missing CO₂ cooling (question 26); question 26: longwave package fitted, fails the SCM RCE (295.38 K), salinity and MACv2 aerosol options added (question 27); question 27: no point of the trade-off map nor the fallback passes P3 (test 5 or the RCE CO₂ range), stratospheric bias recorded as a limitation (question 28); question 28: longwave fit with the 2×CO₂ bound passes P3 offline but fails criterion 4 (the aquaplanet), which current code fails too; path N T42 (`ifs_mixed` + snow + salinity) keeps 17 / 19 P5 rows, net TOA 1.85 below CERES; freeze proposal (question 29); question 29: aquaplanet closed as P4 row 4, path L T42 keeps 17 / 19 rows, N − CERES +0.66, idle cost 34.2 min/yr; freeze choice (question 30); **question 30: path N frozen, reruns pass, Earth slab 288.13 K; the Codron peak fails at equilibrium (+1.75 / −1.66 PW, question 31)**; P6b not started |
+| P6 Ocean (Ekman, reduced-gravity layer), coupled Earth | P6a: scheme and conservation done; **OHT peak row fails** (2.0 against 3.1 PW, question 19; rerun after the energy-balance correction, ruling 5); the correction: longwave ozone term fitted, base refit stopped (question 24), surface terms sized; 2026-12-08: humidity diagnosis done, ozone run stopped the combined run (question 25); question 25: T42 record with `ifs_mixed` + snow on ice keeps the P5 rows (G 1.38), net TOA 2.10 below CERES, stratosphere +6 to +14 K at 50–20 hPa from missing CO₂ cooling (question 26); question 26: longwave package fitted, fails the SCM RCE (295.38 K), salinity and MACv2 aerosol options added (question 27); question 27: no point of the trade-off map nor the fallback passes P3 (test 5 or the RCE CO₂ range), stratospheric bias recorded as a limitation (question 28); question 28: longwave fit with the 2×CO₂ bound passes P3 offline but fails criterion 4 (the aquaplanet), which current code fails too; path N T42 (`ifs_mixed` + snow + salinity) keeps 17 / 19 P5 rows, net TOA 1.85 below CERES; freeze proposal (question 29); question 29: aquaplanet closed as P4 row 4, path L T42 keeps 17 / 19 rows, N − CERES +0.66, idle cost 34.2 min/yr; freeze choice (question 30); **question 30: path N frozen, reruns pass, Earth slab 288.13 K; the Codron peak fails at equilibrium (+1.75 / −1.66 PW, question 31)**; **question 31, second part: return flow corrected, peak +1.84 / −1.72 PW still fails, three rows pass, Earth slab 287.95 K; proposal "record as not met and close"**; P6b: criterion 1 passes (uncoupled layer), the rest waits for the owner |
 | P7 Exoplanet gates | not started |
 | PV Vegetation–climate feedback (new 2026-12-07, between P7 and P8) | not started |
 | P8 Local statistics, downscaling, biomes, exports | not started |
@@ -4204,6 +4213,202 @@ in `docs/tuning.md` changes.
     The change is expected to sit far inside the 284–292 K window, but that is not measured.
   - The slab tests with Codron-style transport have no salinity and are unaffected.
 
+## 2026-12-12 — Owner decision on question 31, second part: return flow, direct stress, analytic test, P6b criterion 1 (branch `p6a-q31-return-flow`)
+
+**No stop condition was met.** The step 3 pass rule with the paper's stress is withdrawn by the owner as
+not testable (the paper does not give its stress). The peak row is unchanged and still failing.
+
+### The four P6a rows
+
+Ekman run continued from year 25 to a new equilibrium (years 35–45, climatology of that segment):
+
+| Row | Codron Fig. 4 | Old return flow ("surface") | **New ("source")** | Result |
+|---|---|---|---|---|
+| OHT peak N (±30 %) | +3.1 PW | +1.75 (−44 %) | **+1.84 (−41 %)** | **FAIL** |
+| OHT peak S (±30 %) | −3.0 PW | −1.66 (−45 %) | **−1.72 (−43 %)** | **FAIL** |
+| Peak latitude (±6°) | 18°N / 19°S | ±16.6° | ±16.6° | pass |
+| Equatorial SST minimum | present | 2.20 K | 1.71 K | pass |
+| Conservation (≤ 1e-3 W m⁻²) | — | 9.6e-15 | 7.7e-15 | pass |
+
+- Equilibrium: years 25–35 fail (+0.034 K/yr); years 35–45 pass (−0.015 K/yr, TOA − residual
+  −0.08 W m⁻²). 20 of the 30 years allowed.
+- The trend passes by a small margin, and T_s fell from 296.22 to 296.09 K over the segment.
+- Figure `docs/figures/P6a/codron_oht_sst_q31.png`:
+  - SST: the two runs agree between 10° and 40°; the new one is 0.4 K warmer at the equator and about
+    1 K warmer at the poles.
+  - Transport: the Ekman part no longer peaks at ±5.5° (1.75 → 1.43 PW) and is weaker poleward of 40°.
+    Both totals stay below the ±30 % bars of the paper's peaks.
+
+### Why the peak is low
+
+**The scheme is right.** Analytic test, rule stated before the first run: the code's Ekman and diffusive
+transports equal an independent evaluation of the paper's equations within 1e-12 of the maximum at every
+latitude. Largest error **7.0e-15** (T21 and T42, both forms, zonal and wavy states).
+
+- Grid error against the continuous equations at the NH Ekman peak (record, no rule): "source" +11.3 %
+  at T21, +2.1 % at T42, +1.0 % at T85; "surface" +2.7, +0.5, +0.2 %. The corrected form carries more
+  first-order grid diffusion.
+
+**Split of the Ekman shortfall** (new run, at ±16.6°; paper at ±16.9°):
+
+| | N ours / paper | S ours / paper | Share of the shortfall N / S |
+|---|---|---|---|
+| Ekman heat transport | +1.69 / +2.79 PW (×0.61) | −1.58 / −2.67 (×0.59) | |
+| Mass transport [kg m⁻¹ s⁻¹] | 1043 / 1492 (×0.70) | 975 / 1427 (×0.68) | 71 / 72 % |
+| Temperature contrast | 10.5 / 12.2 K (×0.86) | 10.6 / 12.2 K (×0.86) | 30 / 28 % |
+| Rest (scheme, grid, covariance) | ×1.01 | ×1.00 | −1 / 0 % |
+| τ_x at the peak [N m⁻²] | −0.0486 / −0.0667 | −0.0455 / −0.0638 | |
+| Trade maximum [N m⁻²] | −0.061 / −0.074 | −0.057 / −0.072 | |
+
+- **The paper's mass transport and stress are inferred** by inverting the scheme on Figs. 3 and 4. They
+  are not published and are no independent test.
+- Reading errors: 0.005 PW and 0.02 K, negligible. The paper's ρC is not given; if it is 4 % above ours
+  (its diffusive transport suggests so), mass transport explains 63–65 % and ρC 8 %.
+- Offline through the model's code, total peak N / S in PW (paper +3.11 / −2.97):
+  our stress and SST +1.83 / −1.72; our stress, paper SST +2.41 / −2.28 (at ±22.2°); inferred stress,
+  our SST +2.43 / −2.32; both from the paper +3.02 / −2.85. Either one alone would bring the peak inside
+  ±30 %. These are offline numbers, not model results.
+- Figure `docs/figures/P6a/codron_split_q31.png`:
+  - Stress: ours is weaker than the inferred one from 5° to 25° and in the westerlies, with the trade
+    maximum at 19.4° against 20.6°. The inferred trades exceed those of ERA5 over Earth's ocean.
+  - SST: our tropics are 4–6 K colder and our water poleward of 35° is warmer (about 8 K at 60°):
+    a much flatter gradient.
+  - Transport: the two offline curves lie about halfway between our run and the paper's.
+
+**Ocean zonal stress, measured directly** (`tools/trade_stress.py`: saved stress, or the ocean currents
+inverted; annual means, N m⁻²):
+
+| | N mean 5–30° | N peak | S mean | S peak |
+|---|---|---|---|---|
+| ERA5 (360 hourly samples in 10 years) | −0.041 | −0.0575 ± 0.0008 at 16.8° | −0.050 | −0.0678 ± 0.0011 at −16.5° |
+| T21 gate A (saved, before the freeze) | −0.043 | −0.0649 at 19.4° | −0.049 | −0.0622 at −13.8° |
+| T42 gate A (saved, before the freeze) | −0.047 | −0.0666 at 18.1° | −0.044 | −0.0609 at −15.3° |
+| Codron diffusion run | −0.030 | −0.0467 at 13.8° | −0.031 | −0.0478 at −13.8° |
+| Codron Ekman run, old form | −0.042 | −0.0608 at 19.4° | −0.039 | −0.0579 at −19.4° |
+| **Codron Ekman run, new form** | −0.042 | −0.0606 at 19.4° | −0.039 | −0.0573 at −19.4° |
+
+- On Earth the model's trade maxima are 13–16 % above ERA5 in the north and 8–10 % below in the south.
+- The earlier estimate f·V overstates the northern peaks by 36–43 % (T42 −0.095 against −0.067 saved).
+  The statement of 2026-12-07 that the T42 trades are 1.6 times NCEP's came from it and does not hold.
+- The inert run saved no stress; only the f·V estimate exists.
+
+**Not established:** why this atmosphere gives a flatter SST gradient and weaker trades than LMDZ. The
+paper does not give insolation, CO₂ or albedos, and our aquaplanet has no ice where the paper's has ice
+poleward of 65–70°.
+
+### Options for the peak row (owner)
+
+- **(a) Record as not met and close P6a (proposed, standing rule 1).** One diagnostic round is done and the
+  cause is measured outside the ocean code. No later milestone builds on the number: the scheme is exact,
+  conserving and tested, and P6b tests the transport with Earth's winds.
+- (b) Vary the unstated settings (insolation, albedos). About 25 years per run. Choosing the value that
+  fits would be tuning on a benchmark.
+- (c) Rerun at T42. It removes most of the grid error, which raises the T21 transport, so the peak could
+  fall. Cost not measured.
+
+### Step 1: leftovers
+
+- `earth_amip` T21 and T42: salinity 0.98 and snow on ice 0.5; a 1-day run accepts each.
+- **T42 gate A, 5 days, merged build against the path N record: bitwise identical** (54 field files,
+  6 station files, 3 diagnostics lines; 224 restart and 176 climatology files against the verify run).
+- **Codron (2012) reread** (accepted manuscript, all 11 pages):
+  - *Agrees with the code:* eqs. 1–6, ε, α, T₀, D, 50 m, no flux at coasts. Eq. 6 prints −DΔT_s; read as
+    down-gradient, which Fig. 4 confirms.
+  - *Differs or ambiguous:* the return-flow cell (corrected here); ρC not given (about 4.17e6 from Fig. 4
+    against our 4.0e6 J m⁻³ K⁻¹); whether the optional variable α was used; whether stress passes
+    through ice.
+  - *Not stated:* wind stress or surface wind, insolation, CO₂, averaging period, albedos.
+  - *Stated:* LMDZ, 48 × 48 points, 19 levels, steady in about 20 years, one-layer sea ice, seasonal cycle.
+    §5.2 says its westerlies are too close to the equator and its midlatitude SST gradient too steep.
+- `docs/papers/codron2012.md`: three reading errors corrected, with the old values noted. The entry of
+  2026-12-06 has a dated note on −0.085 N m⁻² (about −0.067 / −0.064 is right).
+
+### Step 2: Earth slab
+
+Segment s3 (years 20–30) rerun from the same restart with the merged build (boundary-layer slope correction):
+
+| | Freeze build | **Merged build** |
+|---|---|---|
+| T_s (climatology) | 288.13 K | **287.95 K** (−0.18 K; stop limit 0.3) |
+| Sea-ice fraction | 0.084 | 0.087 |
+| T_s trend, TOA − residual | +0.013 K/yr, −0.09 W m⁻² | −0.018 K/yr, −0.19 W m⁻² |
+
+Passes 284–292 K and the equilibrium test; the trend is close to its 0.02 limit. The shift is about twice
+the year-to-year spread (0.10 K), from one run each, so it is not shown to come from the correction.
+
+### Step 3: return flow
+
+- New key `[surface.ocean] ekman_return`, default "source"; "surface" keeps the earlier form and is bitwise
+  the earlier code (5 days from year 25: 16 field, 225 restart, 64 climatology files).
+- Column tests, before the 3-D run: heat conserved to rounding in both forms; the two forms differ with the
+  expected sign. Pass.
+- `codron_ekman_t21.toml` (record of years 0–25) pins "surface"; `_c1` to `_c3` take the default.
+
+### Step 6: P6b criterion 1
+
+`surface/ocean_wind.rs`: linear 1.5-layer model, Arakawa C grid on the Gaussian grid, H 400 m,
+g′ 0.03 m s⁻², r for a Stommel layer of 1.5 cells. **Nothing calls it and it has no key.** Tests in
+`crates/toyclim-core/tests/ocean_layer.rs`, rules written before the first run:
+
+| Test | Rule | Result |
+|---|---|---|
+| Stommel gyre, T42, 20–40°N × 60°, default parameters, local error beyond 3 r/β | ≤ 10 % | **6.2 %, pass** |
+| Volume under random coasts and stress, 2000 calls | ≤ 1e-13 | **1.5e-16, pass** |
+| Flow through closed faces, η on land | exactly 0 | **0, pass** |
+| Energy of free flow, 208 days (extra) | within 5 % | +0.002 % |
+
+- Record, no rule: T21 **11.5 %**, T85 5.4 %. The error does not go to zero with resolution, because the
+  sphere is compared with a β-plane solution. At T21 the layer would not meet the 10 %.
+- T42 ψ maximum 7.97 Sv against 7.80.
+- **Differs from SPEC.md §9.4.8:** gravity is forward-backward and the Coriolis term alternates, with sub-steps,
+  instead of the semi-implicit step. The wave speed is only 3.5 m s⁻¹. For the owner.
+- **Order of work:** Stommel (1948) was read after the tests had passed, not before as the project rule asks. Its
+  eqs. (9), (10), (19), (20) equal what the test uses (`docs/papers/stommel1948.md`).
+
+### Numerics choices for the opening of P7 (nothing changed)
+
+Which benchmark and gate case of P1–P6a sets what:
+
+| Cases | Sponge | T diffusion | Tracers | Energy fixer | Δt at T21 |
+|---|---|---|---|---|---|
+| `codron2012`, `earth_amip`, `humid`, `lwrefit`, `p2_budget` land world, `p2_testworld`, `p5_gate/t21_gate_a` and `t42_gate_a`, `p6/earth_slab`, `p9`, `q26`, `q28/t21_lw_sal_aer`, path L, path N, `worlds/testworld` | on | pressure | semi-Lagrangian | on | 20 min |
+| `p5_gate/t42_gate_b` (control) | on | σ | semi-Lagrangian | on | — |
+| `frierson2007`, `neale_hoskins2000`, `p2_bistability`, `p3_aquaplanet`, `p4_aquaplanet`, `p4_earth`, `p4_feedback`, `p4_retest`, `p5_gate/t42_gate`, `p5_step6`, `p5_sweep`, `q28/aquaplanet`, `worlds/gray_aquaplanet`, `worlds/tidally_locked_gray` | off | σ | semi-Lagrangian, except `ape_control_t63` (spectral) | on | 20 min, except `f07_none_t21`, `f07_shallower_t21`, `ape_control_t21` (30 min) |
+| `cases/core/jw06*`, `cases/idealized/*` (15 cases, no surface) | off | σ | default (spectral) | off | set in each case |
+| **Model default** | **off** | **σ** | **spectral** | **off** | **30 min** |
+
+What a change of each default would require:
+
+| New default | Cases that must pin the old value (or be rerun) | Regress cases touched | Other |
+|---|---|---|---|
+| Sponge on | rows 3 and 4 | all but `testworld_t21` | SPEC.md default |
+| T diffusion on pressure surfaces | rows 2, 3 and 4 | all but `testworld_t21` | SPEC.md default |
+| Semi-Lagrangian tracers | `ape_control_t63`; row 4 (only those with moisture can change) | the two moist Held–Suarez cases | — |
+| Energy fixer on | row 4 | the three Held–Suarez cases | — |
+| 20 min at T21 | the three 30-min cases | none | SPEC.md §9.3.2 text (30 min) |
+
+- With the old values pinned, every result stays bitwise and no rerun is needed. To score a case with a new
+  default instead, it must be rerun; for row 3 that means P1–P4 evidence.
+- Sponge and T diffusion decide the most: all P1–P4 aquaplanet evidence was made without them, and all P5–P6a
+  evidence with them. A P7 case written from bare defaults would run with the untested combination "off / σ /
+  spectral / no fixer / 30 min".
+- Read from the case files, not tested by running.
+
+### Checks
+
+- `scripts/check`: OK. `scripts/regress --against 808f10f --threads 1`: **PASS**, six of six identical.
+- Courant abort on in all runs. Maxima in the run-health record: Ekman 0.483 and 0.528, Earth slab 0.480; no step above 0.8.
+  The logs print a different, yearly maximum, up to 0.782 (slab); it also stays below 1.0.
+
+### Not fetched, not read, not done
+
+- The journal version of Codron (2012): only the accepted manuscript was read.
+- Not checked: the citation "Carver & Merose 2023" for ARCO-ERA5 in `tools/era5_stress.py` is from memory.
+- ERA5 stress is a sample of 360 hourly fields, not the full record.
+- The saved T21 and T42 stresses come from gate A before the freeze; no new atmosphere run was made, as ruled.
+- The diffusion and inert Codron runs were not repeated: the return flow does not act in them.
+- P6b beyond criterion 1 was not started.
+
 ## Open questions for the owner
 
 Latest ruling each; history in [open-questions.md](progress/open-questions.md), closed ones in
@@ -4569,7 +4774,16 @@ Latest ruling each; history in [open-questions.md](progress/open-questions.md), 
         benchmark.
     - **Recommendation:** (b), then (a) if the scheme reproduces the paper offline. The earlier
       diagnosis (weak trades) is an inference, and this round removed one of its supports.
-    - Also for a ruling: sign-off of the regress bases at the freeze commit fa6b91a (they replace the
+    - **Update 2026-12-12, after the second decision** (entry "Owner decision on question 31, second part"):
+      - Option (b) is done as far as it can be: the scheme equals the paper's equations to 7e-15. The paper does
+        not give its stress, so the rule with the paper's stress is withdrawn as not testable.
+      - With the corrected return flow the peak is +1.84 / −1.72 PW (−41 / −43 %): still fails. The other three
+        rows pass.
+      - **Proposal: record as not met and close P6a** (standing rule 1). Waiting for the ruling.
+      - Also for a ruling: forward-backward gravity with sub-steps in the P6b layer, instead of the semi-implicit
+        step of SPEC.md §9.4.8.
+      - The regress bases are signed off and the numerics choices are deferred to the opening of P7.
+    - Asked before the decision: sign-off of the regress bases at the freeze commit fa6b91a (they replace the
       three sed patches; entry of 2026-12-12, review of PR #23); whether any physics or numerics choice
       of the ruling 7 list should become a default.
 

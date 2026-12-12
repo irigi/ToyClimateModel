@@ -11,7 +11,7 @@
 //! 3. **Coasts.** In the same run the velocity on every closed face and η on every land cell are
 //!    exactly 0.
 //!
-//! Stommel (1948) on a β-plane, f and β at the sector's middle latitude φ₀, x = a cos φ₀ (λ − λ_w),
+//! Stommel (1948), eqs. (9), (10), (19), (20) (docs/papers/stommel1948.md), on a β-plane, f and β at the sector's middle latitude φ₀, x = a cos φ₀ (λ − λ_w),
 //! y = a (φ − φ_s), 0 ≤ x ≤ L, 0 ≤ y ≤ b: r ∇²ψ + β ψ_x = −(F π / ρ b) sin(π y / b), ψ = 0 on the
 //! walls, so ψ = (F b / ρ r π) sin(π y / b) [1 − p e^{Ax} − q e^{Bx}], A, B = −β/2r ± √((β/2r)² +
 //! (π/b)²), p = (1 − e^{BL}) / (e^{AL} − e^{BL}), q = 1 − p. The stress is zonal and chosen so that
