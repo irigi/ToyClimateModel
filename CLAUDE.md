@@ -7,8 +7,9 @@
   to the archive (SPEC.md §10 item 10). **SPEC.md is the plan.**
   Part I (§1–§8, milestones M0–M6) is accepted; Part II (§9, milestones P0–P11) is the
   current work.
-- P5 was accepted on 2026-12-05 (`docs/progress.md`, "READ THIS FIRST"); start at P6a (P6b needs
-  the owner's go-ahead).
+- P6a was closed on 2026-12-12 (`docs/progress.md`, "READ THIS FIRST"); start at P6b (go-ahead
+  given the same day).
+- The standing owner rules are in `docs/owner-rules.md`; they apply to every session.
 - Continue at the lowest milestone whose acceptance criteria are not all met (SPEC.md
   §9.6). P0–P7, PV (vegetation), P8, P9 are authorised, in that order. The viewer stages
   V0/V1 of P9 and the world generator P10 (G1–G3) run in parallel with the physics

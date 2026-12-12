@@ -4,7 +4,9 @@
     .venv/bin/python -I tools/era5_stress.py fetch     # reference/raw/era5_stress/samples.npz
     .venv/bin/python -I tools/era5_stress.py show
 
-Source: ARCO-ERA5 (Carver & Merose 2023, Google), hourly, 0.25°, public bucket over HTTPS, no
+Source: ARCO-ERA5 (Carver, R. W., and Merose, A., 2023: ARCO-ERA5: An Analysis-Ready Cloud-Optimized
+Reanalysis Dataset. 22nd Conf. on AI for Env. Science, Denver, CO, Amer. Meteor. Soc., 4A.1; citation
+checked on 2026-12-12 against the README of github.com/google-research/arco-era5), hourly, 0.25°, public bucket over HTTPS, no
 account: https://storage.googleapis.com/gcp-public-data-arco-era5/ar/full_37-1h-0p25deg-chunk-1.zarr-v3
 Variable mean_eastward_turbulent_surface_stress (metss, N m⁻², the stress on the surface, positive
 eastward, mean over the hour). Hersbach et al. (2020), QJRMS 146, 1999-2049. Copernicus licence.
