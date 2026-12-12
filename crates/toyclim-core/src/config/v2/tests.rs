@@ -52,7 +52,13 @@ fn earth_example_derives_instellation_year_and_air() {
     assert_eq!(p.p0, 1.0e5);
     // L26 named set and the default T21 time step
     assert_eq!(c.sigma_half.as_deref(), Some(&L26_HALF[..]));
-    assert_eq!(c.dt.0, 1800.0);
+    assert_eq!(c.dt.0, 1200.0);
+    // the numerics defaults (question 32, ruling 6), as the config echo shows them
+    let d = c.dynamics.as_ref().unwrap();
+    assert_eq!(d.energy_fixer, Some(true));
+    assert_eq!(d.tracer_transport.as_deref(), Some("semi_lagrangian"));
+    assert!(d.sponge.is_none()); // this bundle has no typed physics to carry one
+    assert_eq!(c.diffusion.temperature, "pressure");
     let s = c.system.as_ref().unwrap();
     assert_eq!(s.star, Star::sun());
     assert!(
@@ -257,7 +263,17 @@ geography = "aquaplanet"
             .unwrap(),
     );
     assert!(r < d, "clouds must follow condensation: {names:?}");
-    assert_eq!(*names.last().unwrap(), "diagnostic_clouds");
+    // only the sponge (on by default) comes after the clouds
+    assert_eq!(names[names.len() - 2..], ["diagnostic_clouds", "sponge"]);
+    let sponge = c.dynamics.as_ref().unwrap().sponge.as_ref().unwrap();
+    assert_eq!(sponge["enabled"].as_bool(), Some(true));
+    assert_eq!(sponge["sigma_top"].as_float(), Some(0.02));
+    // a table of the case's own, without `enabled`, still means off (no merged default)
+    let own = Config::parse(&base(&format!("{ok}[dynamics.sponge]\nsigma_top = 0.05\n"))).unwrap();
+    let m = crate::primitive::from_config(&own).unwrap();
+    assert!(m.physics.schemes.iter().all(|s| s.name() != "sponge"));
+    let sponge = own.dynamics.as_ref().unwrap().sponge.as_ref().unwrap();
+    assert!(!sponge.contains_key("enabled"));
     for bad in [
         ok.replace("r_liquid = 12.0", "bogus = 1"),
         ok.replace("rh_crit_surface = 0.92", "rh_crit_surface = 1.2"),

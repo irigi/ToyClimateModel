@@ -21,6 +21,8 @@ rotation_factor = 2
 type = "held_suarez"
 
 [diffusion]
+# Earlier default, pinned when the defaults changed (owner, 2026-12-12, question 32, ruling 6).
+temperature = "sigma"
 order = 4
 tau = "2.4h"
 
@@ -28,3 +30,8 @@ tau = "2.4h"
 start = "200day"
 every = "6h"
 maps = ["ps", "t850", "u250"]
+
+# Earlier default, pinned when the defaults changed (owner, 2026-12-12, question 32, ruling 6).
+[dynamics]
+energy_fixer = false
+tracer_transport = "spectral"

@@ -123,3 +123,22 @@ layer's wave speed √(g′H) is only 3.5 m s⁻¹, so no elliptic solve is need
 **Condition:** the number of sub-steps is computed from the stability limits for the planet and grid at
 hand (radius, rotation rate, g′, H, row spacing), and tests cover 4 Ω, a synchronous rotator, half
 Earth's radius and T85.
+
+## Numerics defaults of the 3-D model (owner, 2026-12-12, question 32, ruling 6)
+
+One set for every case with moist physics, the one the Earth gate was accepted with. Since 2026-12-12 it is
+what a case gets that does not name these keys:
+
+| Key | New default | Earlier default |
+|---|---|---|
+| `[dynamics.sponge]` | on, σ < 0.02, 1 day (with the typed physics; the idealized bundles have no sponge) | off |
+| `[diffusion] temperature` | `"pressure"` | `"sigma"` |
+| `[dynamics] tracer_transport` | `"semi_lagrangian"` | `"spectral"` |
+| `[dynamics] energy_fixer` | `true` | `false` |
+| `dt` at T21 (schema 2) | 20 min | 30 min |
+
+- Every older case file that relied on an earlier default names it now and stays bitwise identical. No accepted
+  result is rescored.
+- The config echo in `meta.json` names the filled-in values.
+- The single-column model has no dynamics; its 30 min at T21 is unchanged. At T42 the default stays 15 min.
+- The defaults hold for the dry 3-D model too. SPEC.md §9.3.2 still says 30 min; it is not edited.

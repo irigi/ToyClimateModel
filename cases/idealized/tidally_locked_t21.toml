@@ -22,6 +22,8 @@ type = "tidally_locked"
 substellar_lon = 180.0
 
 [diffusion]
+# Earlier default, pinned when the defaults changed (owner, 2026-12-12, question 32, ruling 6).
+temperature = "sigma"
 order = 4
 tau = "2.4h"
 
@@ -29,3 +31,8 @@ tau = "2.4h"
 start = "100day"
 every = "6h"
 maps = ["ps", "t850", "u850", "v850", "u250", "t500"]
+
+# Earlier default, pinned when the defaults changed (owner, 2026-12-12, question 32, ruling 6).
+[dynamics]
+energy_fixer = false
+tracer_transport = "spectral"

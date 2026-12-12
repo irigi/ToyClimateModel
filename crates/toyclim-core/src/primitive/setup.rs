@@ -397,7 +397,7 @@ pub fn from_config(cfg: &Config) -> Result<Primitive, String> {
         .dynamics
         .as_ref()
         .and_then(|d| d.tracer_transport.as_deref())
-        .unwrap_or("spectral");
+        .unwrap_or("semi_lagrangian");
     match transport {
         "spectral" => {}
         "semi_lagrangian" => {
@@ -442,7 +442,11 @@ pub fn from_config(cfg: &Config) -> Result<Primitive, String> {
             alpha: cfg.time_filter.alpha as Real,
         },
         mass_fixer: cfg.mass_fixer.unwrap_or(true),
-        energy_fixer: cfg.dynamics.as_ref().is_some_and(|d| d.energy_fixer),
+        energy_fixer: cfg
+            .dynamics
+            .as_ref()
+            .and_then(|d| d.energy_fixer)
+            .unwrap_or(true),
     };
     let orbit = cfg.orbit.as_ref().map(|o| o.resolve(planet.rotation_rate));
     let surface = match &cfg.surface {

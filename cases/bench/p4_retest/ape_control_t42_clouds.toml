@@ -91,6 +91,8 @@ albedo = 0.06
 enabled = false
 
 [diffusion]
+# Earlier default, pinned when the defaults changed (owner, 2026-12-12, question 32, ruling 6).
+temperature = "sigma"
 order = 4
 tau = "2.4h"
 
@@ -99,3 +101,7 @@ tau = "2.4h"
 start = "365day"
 every = "6h"
 maps = ["precip", "precip_conv", "precip_ls", "evap", "pw", "ts", "tas", "olr", "asr", "shf", "lhf", "u_low", "sfcwind", "psl", "pblh", "clt", "olr_cs", "asr_cs", "rsdt"]
+
+# Earlier default, pinned when the defaults changed (owner, 2026-12-12, question 32, ruling 6).
+[dynamics.sponge]
+enabled = false

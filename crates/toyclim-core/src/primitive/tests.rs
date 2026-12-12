@@ -2,10 +2,13 @@
 use super::*;
 use crate::config::Config;
 
+/// The dry core as the M4 tests were accepted with (the numerics defaults of 2026-12-12 off).
 pub(crate) fn pe(t: usize, lev: &str, dt: &str, case: &str, planet: &str) -> Primitive {
     let toml = format!(
         "model = \"primitive\"\ntruncation = {t}\n{lev}\ndt = \"{dt}\"\nlength = \"1day\"\n\
-         output_every = \"{dt}\"\ninitial_condition = {case}\n[planet]\n{planet}\n"
+         output_every = \"{dt}\"\ninitial_condition = {case}\n[planet]\n{planet}\n\
+         [diffusion]\ntemperature = \"sigma\"\n\
+         [dynamics]\nenergy_fixer = false\ntracer_transport = \"spectral\"\n"
     );
     from_config(&Config::parse(&toml).unwrap()).unwrap()
 }

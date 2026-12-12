@@ -38,6 +38,8 @@ preset = "earth"
 type = "moist_held_suarez"
 
 [diffusion]
+# Earlier default, pinned when the defaults changed (owner, 2026-12-12, question 32, ruling 6).
+temperature = "sigma"
 order = 4
 tau = "2.4h"
 
@@ -45,3 +47,8 @@ tau = "2.4h"
 start = "180day"
 every = "6h"
 maps = ["ps", "precip", "evap", "pw", "t850", "u850"]
+
+# Earlier default, pinned when the defaults changed (owner, 2026-12-12, question 32, ruling 6).
+[dynamics]
+energy_fixer = false
+tracer_transport = "spectral"
