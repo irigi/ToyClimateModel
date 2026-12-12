@@ -4465,6 +4465,38 @@ rerun in 3-D beyond short identity checks, and nothing was tuned. Lines are thos
 **Not read again:** the Codron (2012) and Stommel (1948) papers; the review used the notes in `docs/papers/`.
 Nothing was fetched, and no figure was made.
 
+
+## 2026-12-12 — Owner decision on question 32, steps 2–3: numerics defaults (branch `numerics-defaults`)
+
+**Step 2, record runs** (build c1f942e, T21, 3 threads each; cases `cases/bench/q32/*_set.toml`; the old set was rerun beside the new):
+
+| | APE control old | new | gray aquaplanet old | new | tidally locked gray old | new |
+|---|---|---|---|---|---|---|
+| P1 rows passed | 5 of 6 | 5 of 6 | – | – | – | – |
+| T_s [K] | 286.30 (prescribed) | 286.30 | 283.87 | 284.08 | 271.77 | 271.56 |
+| jet [m/s] | 39.7 | 39.4 | 40.3 (top level) | 27.4 | 63.5 | 62.9 |
+| largest zonal-mean wind on the top level [m/s] | 24.2 | 0.2 | 40.3 | 0.6 | 37.7 | 0.2 |
+| energy closure [W m⁻²] | 0.100 (atm.) | 0.108 (atm.) | −0.116 | −0.130 | +0.043 | +0.037 |
+| largest Courant number | 0.559 | 0.375 | 0.374 | 0.322 | 0.530 | 0.545 |
+
+- The failing P1 row is the westerlies at 35–60° (question 6), as before. No step above 0.8 in any run. Precipitation of the APE run
+  4.66 → 4.71 mm/day, G 1.30 → 1.33. Scorecards: `docs/scorecards/P1_aquaplanet_q32_t21_{old,set}_2026-12-12.json`.
+- The time step changed only in the APE run (30 → 20 min). The gray world's fastest wind was a polar jet on the top level;
+  without it the jet is the tropospheric one at 36°.
+- The two gray worlds ran 455 and 365 days, means from day 90. The tidally locked world is far from equilibrium in both runs
+  (net TOA −37 W m⁻²): a comparison of equal runs, not of climates.
+
+**Step 3, defaults:** table in docs/design-decisions.md. 232 case files pin the earlier values
+(`tools/archive/pin_numerics_2026-12-12.py`), archived cases included.
+- The five settings in force, read from all 287 3-D case files before and after: 0 differ.
+- 5 days, old build and old file against new build and pinned file, bitwise identical: `t42_gate_b`, `f07_none_t21`,
+  `ape_control_t63`, `earth_amip_t21` (p4_earth), `ape_control_t21`, `jw06_t42`, `moist_held_suarez_t21`, `tidally_locked_t21`.
+- `scripts/regress --against c1f942e --threads 1`: PASS, six of six identical. `scripts/check`: OK.
+- First attempt: the 20 min also reached the single-column cases; the checks caught it, and they keep 30 min.
+- Two tests that stated the old defaults state the new ones; the older 3-D test fixtures pin the old values.
+- **For the owner:** the new defaults also hold for new dry 3-D cases; ruling 6 speaks of moist physics.
+- Not run: the pinned cases other than those named; they rest on the comparison of settings.
+
 ## Open questions for the owner
 
 Latest ruling each; history in [open-questions.md](progress/open-questions.md), closed ones in
