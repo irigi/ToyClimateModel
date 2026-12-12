@@ -11,7 +11,9 @@ the way each number is taken are fixed here.
   at 15-45 degrees latitude; subpolar gyre (North Atlantic, North Pacific: the only basins closed
   on the poleward side): over 48-65 N with the opposite sense looked for. "Right sense": the
   subtropical gyres clockwise in the north, anticlockwise in the south; the subpolar gyres
-  anticlockwise.
+  anticlockwise. Each must exceed the largest transport of the other sense. (For the subpolar gyres the
+  code first asked only for more than 0 Sv, which passed a reversed North Pacific; made stricter on
+  2026-12-12 after the first 10-year run.)
 - Western boundary current: in the row of the subtropical gyre's maximum, the fastest poleward flow
   lies in the western quarter of the basin.
 - Circumpolar flow: the eastward transport of the layer through 67 W between 52 S and 72 S is
@@ -177,7 +179,7 @@ def earth_coupled(run, meta, c, info, diag, m):
         ("subtropical gyres of the right sense in all 5 basins",
          bool(main) and all(g["Sv"] > g["opposite_Sv"] for g in main)),
         ("subpolar gyres anticlockwise, North Atlantic and North Pacific",
-         bool(sub) and all(g["Sv"] > 0 for g in sub)),
+         bool(sub) and all(g["Sv"] > g["opposite_Sv"] for g in sub)),
         ("boundary currents on the western sides",
          bool(main) and all(g.get("boundary_current_at", 1) <= 0.25 for g in main)),
         ("eastward circumpolar flow through Drake Passage", rec.get("circumpolar_Sv", -1) > 0),

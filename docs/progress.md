@@ -4523,11 +4523,68 @@ about 20 instead of 16.
 (1992) and Ledwell et al. (1993) not read; the GFDL thesis chapter not reachable. The structure of the Zebiak–Cane ocean is taken from
 Cane's own book chapter.
 
+## 2026-12-12 — Owner decision on question 32, step 6: one and ten years of Earth with the wind-driven ocean (branch `p6b-ocean`); STOPPED before step 7
+
+**Runs** (T21, build 577551a, cases `cases/bench/p6/earth_wind/`): year 1 (`out/q32/wind/y1`), years 2–11 (`out/q32/wind/s1`, 10 threads, 6.3 min
+per model year). Model year 1 and years 2–11:
+
+| | year 1 | years 2–11 |
+|---|---|---|
+| surface heat against its fluxes, whole run [W m⁻²] (rule 1e-3) | −3.3e-12 | 3.1e-12 |
+| largest over one day | 3.5e-9 | 1.4e-8 |
+| system energy closure [W m⁻²] | −0.094 | −0.112 |
+| largest spectral Courant number; steps above 0.8 | 0.410; 0 | 0.421; 0 |
+| sub-steps of heat / layer; cells limited | 1 / 1; 0 | 1 / 1; 0 |
+| largest \|η\| [m] | 41.5 | 120 |
+
+**Cost** (30 days, idle machine, twice each): 8 threads 12.6 ms/step slab, 13.0 wind-driven: the ocean takes 0.45 ms, 3.5 %.
+1 thread: 64 ms both, the difference (−0.3 %) is below the scatter (3 %).
+
+**Adjustment of T_d.** Uptake of the deep box (global mean) 12.7 W m⁻² in year 1–2, 8.6 in year 10–11: e-folding 22 years
+(21.7 from all years, 22.2 from year 4). From this fit, not measured: 0.3 W m⁻² after about **84 years**, 0.9 at year 60. T_d at 30°N
+rose from 280.9 to 286.2 K. T_s 284.0 → 282.2 (year 4) → 283.8 K. The layer has its own slow adjustment (below).
+
+**Scorecard, a record of a run far from equilibrium** (`docs/scorecards/P6b_earth_coupled_q32_t21_y2_11_2026-12-12.json`): passes: subtropical
+sense, western boundary currents, Drake eastward (3.3 Sv), sea ice, G, both closures. Fails: subpolar sense, size of the northern
+gyres (4.8 and 7.3 Sv against 15–70), east–west contrast (2 of 5 basins at −2 K or colder in the east, 4 needed), cold tongue (+0.3 K, observed −4.2), tos RMSE
+(4.25 K, bias −3.6), Köppen (47.7 %), T_s (283.2 K), equilibrium (net TOA +10.6 W m⁻²).
+
+**Stop condition "gyre of the wrong sense": the North Pacific subpolar gyre.** North of 48°N the ten-year mean flows clockwise, 1.45 Sv;
+anticlockwise 0.00. The scorecard first passed this: my rule asked only for more than 0 Sv. It now asks that the right sense exceeds
+the other, as for the subtropical gyres (stricter). Diagnosis with the model's layer alone, same coasts, this run's mean cell stress, constant
+(`crates/toyclim-core/examples/ocean_steady.rs`), right / wrong sense [Sv]:
+
+| basin | run, years 2–11 | layer, year 10 | layer, steady (150 yr) | steady, half friction | quarter |
+|---|---|---|---|---|---|
+| North Atlantic | 4.8 / 0.5 | 5.4 / 0.8 | 5.8 / 0.0 | 9.6 / 0.2 | 14.4 / 1.2 |
+| North Pacific | 7.3 / 0.8 | 7.7 / 0.9 | 8.0 / 1.0 | 13.4 / 1.5 | 19.3 / 2.4 |
+| South Atlantic | 4.7 / 0.2 | 4.5 / 1.2 | 3.5 / 1.4 | 6.3 / 3.7 | 11.7 / 7.9 |
+| South Pacific | 9.6 / 0.1 | 9.6 / 0.1 | 7.2 / 0.0 | 11.0 / 0.2 | 15.9 / 0.9 |
+| South Indian | 2.9 / 0.6 | 2.5 / 2.3 | **1.4 / 5.0** | 3.2 / 7.5 | 7.3 / 9.4 |
+| North Atlantic subpolar | 0.4 / 0.3 | 0.6 / 0.2 | 0.4 / 1.2 | 1.1 / 2.0 | 2.6 / 3.1 |
+| North Pacific subpolar | **0.0 / 1.45** | 0.1 / 1.5 | 1.15 / 1.4 | 1.8 / 1.6 | 3.0 / 1.0 |
+
+- **North Pacific: mostly spin-up.** The wind is right (stress curl +0.4 to +0.5e-7 N m⁻³ at 52–64°N). The layer alone gives the same wrong flow
+  after 10 years and an anticlockwise 1.15 Sv at 58°N when steady. What stays "wrong" is the edge of the subtropical gyre at 52.6°N.
+- **South Indian: a limit of my scoring rule.** In the steady layer the interior flows north, the right way (1.4 Sv); the 5.0 Sv southward are the
+  western boundary current, which also carries 5.0 Sv that entered the basin elsewhere (net flow of the row). The rule, made for closed
+  basins, would fail this row at equilibrium. Not changed: that would loosen a rule after seeing a result.
+- The friction columns are a diagnosis. No knob was changed. They agree with the estimate that 15 Sv is out of reach at T21.
+- Limits: the cells' mean stress in place of the stress on the water; no seasons; no heat.
+
+**Second stop condition, expected:** no equilibrium in 60 years. Both are question 33.
+
+Not done: step 7, the T42 plan (its length depends on question 33), step 8 (waits for PR #26). No paper was needed or fetched in this step.
+
 ## Open questions for the owner
 
 Latest ruling each; history in [open-questions.md](progress/open-questions.md), closed ones in
 [closed-questions.md](progress/closed-questions.md).
 
+33. **P6b, the T21 run to equilibrium** (2026-12-12; entry "step 6"). Stopped before step 7. (a) May the stop condition on the gyres be judged at
+    equilibrium, not in spin-up? (b) May the cap go from 60 to 100 model years? T21 costs 6.3 min per year, 8 to 9.5 h for the remaining 73–89.
+    (c) In a basin with a net flow through the row (South Indian), may the sense be read from the interior flow, not counting the western
+    boundary current? Recommended: yes to all three. Without (c) the row is scored with the rule as it stands.
 2. **Station time series and a procedural-terrain milestone** (scoping answers in
    `docs/design-decisions.md`; both extend the SPEC). Owner (2026-11-23): no decision now.
 4. **Earth-gate thresholds of P5/P6** (2026-11-12). Owner (2026-11-23): unchanged until a P5
