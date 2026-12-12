@@ -243,7 +243,23 @@ pub fn from_config(cfg: &Config) -> Result<Primitive, String> {
     let tr = Transform::new(cfg.truncation, planet.radius);
     let mut init = cases::build(&tr, &planet, &levels, &cfg.initial_condition)?;
     let moisture = match &cfg.moisture {
-        Some(m) => Some(m.resolve().map_err(|e| e.to_string())?),
+        Some(m) => {
+            let mut c = m.resolve().map_err(|e| e.to_string())?;
+            // The idealized bundles are frozen regression physics (SPEC.md §9.1, P1
+            // criterion 6): TJ16 prescribes its single liquid curve (TJ16 eq. 1), so the
+            // world default "ifs_mixed" (question 30) does not reach them.
+            if cfg.physics.is_none() {
+                if m.saturation.as_deref() == Some("ifs_mixed") {
+                    return Err(
+                        "[moisture] saturation = \"ifs_mixed\" needs the typed world \
+                                physics; the idealized bundles use TJ16 eq. 1"
+                            .into(),
+                    );
+                }
+                c.ifs_mixed = false;
+            }
+            Some(c)
+        }
         None => None,
     };
     let sponge = cfg.dynamics.as_ref().and_then(|d| d.sponge.as_ref());
@@ -363,4 +379,39 @@ pub fn from_config(cfg: &Config) -> Result<Primitive, String> {
         m.health.abort_steps = n;
     }
     Ok(m)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    const TJ16: &str = r#"
+model = "primitive"
+truncation = 21
+levels = 10
+dt = "30min"
+length = "1day"
+output_every = "1day"
+initial_condition = { case = "jw06", perturbed = true }
+[moisture]
+condensable = "water"
+[planet]
+preset = "earth"
+[forcing]
+type = "moist_held_suarez"
+"#;
+
+    /// Question 30: the world default "ifs_mixed" does not reach the TJ16 bundle, and an
+    /// explicit "ifs_mixed" there is refused (the bundle prescribes TJ16 eq. 1).
+    #[test]
+    fn tj16_bundle_keeps_liquid_saturation() {
+        let ok = Config::parse(TJ16).unwrap();
+        assert!(from_config(&ok).is_ok());
+        let mixed = TJ16.replace(
+            "condensable = \"water\"",
+            "condensable = \"water\"\nsaturation = \"ifs_mixed\"",
+        );
+        let err = from_config(&Config::parse(&mixed).unwrap()).err().unwrap();
+        assert!(err.contains("TJ16 eq. 1"), "{err}");
+    }
 }

@@ -375,4 +375,19 @@ tau = "2.4h"
         assert!(Config::parse(&EXAMPLE.replace("\"6h\"", "\"45min\"")).is_err());
         assert!(Config::parse(&format!("{EXAMPLE}\n[bogus]\nx=1")).is_err());
     }
+
+    /// Owner decision on question 30 (2026-12-11): "ifs_mixed" is the default saturation rule
+    /// for water; "liquid" stays selectable, and an overridden curve keeps the liquid form.
+    #[test]
+    fn saturation_default_is_ifs_mixed_for_water() {
+        let m = |s: &str| toml::from_str::<MoistureConfig>(s).unwrap().resolve();
+        assert!(m("condensable = \"water\"").unwrap().ifs_mixed);
+        assert!(m("saturation = \"ifs_mixed\"").unwrap().ifs_mixed);
+        assert!(!m("saturation = \"liquid\"").unwrap().ifs_mixed);
+        assert!(!m("e0 = 600.0").unwrap().ifs_mixed);
+        assert!(!m("latent_heat = 2.4e6").unwrap().ifs_mixed);
+        assert!(!m("r_vapor = 500.0").unwrap().ifs_mixed);
+        assert!(!m("t0 = 273.15").unwrap().ifs_mixed);
+        assert!(m("saturation = \"ice\"").is_err());
+    }
 }

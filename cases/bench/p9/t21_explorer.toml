@@ -1,5 +1,6 @@
 # P9 V1 explorer demo (2026-12-07): P5 gate A at T21 (cases/bench/p5_gate/t21_gate_a.toml),
-# physics unchanged, 1 + 1 years, with the weather stream (6-hourly, second year) and extra
+# physics unchanged (frozen path N since 2026-12-12: ifs_mixed saturation by default,
+# salinity and snow on ice below, as in gate A), 1 + 1 years, with the weather stream (6-hourly, second year) and extra
 # climatology maps for the wind, ocean-drift, heat-transport and P/PET maps. Output only:
 # the model state is the same as gate A's (weather stream and climatology are read-only).
 schema = 2
@@ -156,6 +157,11 @@ model = "prescribed"
 sst = "reference/derived/t21/tos.npy"
 sea_ice = "reference/derived/t21/sic.npy"
 initial = "tj16"
+# Earth-case settings (owner decision on question 30, 2026-12-11, ruling 3): ocean salinity,
+# q_s = 0.98 q_sat (IFS Cy41r2 Part IV eq. 8.161; Sverdrup 1942), and snow on the prescribed
+# sea ice, maximum depth 0.5 m (CAM 3.0, Collins et al. 2004 TN-464 §6.1)
+salinity = 0.98
+snow_on_ice = 0.5
 
 [surface.land]
 bucket_capacity = 150.0

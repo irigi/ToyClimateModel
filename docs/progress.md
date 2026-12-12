@@ -39,6 +39,14 @@ run.**
 - Snow on ice, the window exponent and the aerosol design are done; nothing is adopted.
 - Question 25 waits for the owner.
 
+**Owner decision of 2026-12-11 on question 30** (entry "Owner decision on question 30"): **path N is
+frozen; question 31 waits for the owner.**
+- `saturation = "ifs_mixed"` is the model default; salinity 0.98 and snow on ice 0.5 are Earth-case
+  settings. The energy-balance work has ended.
+- Cost 29.5 min/yr on the idle machine (passes). No P1–P4 criterion that passed before fails.
+- Earth slab 288.13 K (passes 284–292). Codron peak +1.75 / −1.66 PW against +3.1 / −3.0: fails, P6a
+  stays open.
+
 **Owner decision of 2026-12-10 on question 29** (entry "Owner decision on question 29"): **no stop;
 question 30 waits for the owner.**
 - The aquaplanet control of question 28 is bitwise identical to the P4 row 4 run (years 0–10):
@@ -105,7 +113,7 @@ Format per SPEC.md §10 item 10. Newest entry at the bottom.
 | P3 Radiation (multi-band two-stream, semi-gray) | 2026-11-18 (PR #7): acceptance 1, 2, 3, 5 met (1 and 2 as restated by the owner against RRTMG, question 9); 4: numerically stable, closure and G met, but drifts to a snowball, retest in P4 with clouds (question 10). Earth T21: subtropical jets form, 14 of 19 P5 rows would pass |
 | P4 Clouds, Earth-like energy balance | **closed 2026-12-04** (owner ruling of 2026-12-03): 1, 2, 3 (cover 0.674, shape in every year) and 5 met at the P5 gate of de09870; 4: slab 400 ppm 299.63 K (outside 283–293 K, open with the owner), 2×CO₂ +3.65 K, both equilibrated. Summary below; archive [P4.md](progress/P4.md) |
 | P5 Earth gate (prescribed ocean) | **accepted 2026-12-05** (summary below; archive [P5.md](progress/P5.md)) (owner; met under the SPEC rule; branch `p5-earth-gate`, PR #9): gate A (frozen defaults, S_c 8.8, sponge, pressure-surface T diffusion) T42 1 + 5 years meets P4 criteria 1, 2, 3 (shape in every year) and 5; **P5 rows 18 / 19** (NH snow fails, ruled a limitation); G 1.54; cost 27.8 min per year idle; spectral Courant max 0.838 (years 2–3), never above 1.0. Control gate B (T diffused along σ) also 18 / 19, G 2.00. Run-health record and radiation-interval option (off) added, bitwise neutral. P2 land reruns pass (slab50 not equilibrated after 15 years, question 17); regress PASS (the `testworld_t21` snow patch signed off) |
-| P6 Ocean (Ekman, reduced-gravity layer), coupled Earth | P6a: scheme and conservation done; **OHT peak row fails** (2.0 against 3.1 PW, question 19; rerun after the energy-balance correction, ruling 5); the correction: longwave ozone term fitted, base refit stopped (question 24), surface terms sized; 2026-12-08: humidity diagnosis done, ozone run stopped the combined run (question 25); question 25: T42 record with `ifs_mixed` + snow on ice keeps the P5 rows (G 1.38), net TOA 2.10 below CERES, stratosphere +6 to +14 K at 50–20 hPa from missing CO₂ cooling (question 26); question 26: longwave package fitted, fails the SCM RCE (295.38 K), salinity and MACv2 aerosol options added (question 27); question 27: no point of the trade-off map nor the fallback passes P3 (test 5 or the RCE CO₂ range), stratospheric bias recorded as a limitation (question 28); question 28: longwave fit with the 2×CO₂ bound passes P3 offline but fails criterion 4 (the aquaplanet), which current code fails too; path N T42 (`ifs_mixed` + snow + salinity) keeps 17 / 19 P5 rows, net TOA 1.85 below CERES; freeze proposal (question 29); question 29: aquaplanet closed as P4 row 4, path L T42 keeps 17 / 19 rows, N − CERES +0.66, idle cost 34.2 min/yr; freeze choice (question 30); P6b not started |
+| P6 Ocean (Ekman, reduced-gravity layer), coupled Earth | P6a: scheme and conservation done; **OHT peak row fails** (2.0 against 3.1 PW, question 19; rerun after the energy-balance correction, ruling 5); the correction: longwave ozone term fitted, base refit stopped (question 24), surface terms sized; 2026-12-08: humidity diagnosis done, ozone run stopped the combined run (question 25); question 25: T42 record with `ifs_mixed` + snow on ice keeps the P5 rows (G 1.38), net TOA 2.10 below CERES, stratosphere +6 to +14 K at 50–20 hPa from missing CO₂ cooling (question 26); question 26: longwave package fitted, fails the SCM RCE (295.38 K), salinity and MACv2 aerosol options added (question 27); question 27: no point of the trade-off map nor the fallback passes P3 (test 5 or the RCE CO₂ range), stratospheric bias recorded as a limitation (question 28); question 28: longwave fit with the 2×CO₂ bound passes P3 offline but fails criterion 4 (the aquaplanet), which current code fails too; path N T42 (`ifs_mixed` + snow + salinity) keeps 17 / 19 P5 rows, net TOA 1.85 below CERES; freeze proposal (question 29); question 29: aquaplanet closed as P4 row 4, path L T42 keeps 17 / 19 rows, N − CERES +0.66, idle cost 34.2 min/yr; freeze choice (question 30); **question 30: path N frozen, reruns pass, Earth slab 288.13 K; the Codron peak fails at equilibrium (+1.75 / −1.66 PW, question 31)**; P6b not started |
 | P7 Exoplanet gates | not started |
 | PV Vegetation–climate feedback (new 2026-12-07, between P7 and P8) | not started |
 | P8 Local statistics, downscaling, biomes, exports | not started |
@@ -3940,6 +3948,259 @@ Nothing is frozen or changed. No knob was tuned in this round, so `docs/tuning.m
   - Mauritsen et al. (2012);
   - methane oxidation.
 
+## 2026-12-11/12 — Owner decision on question 30: freeze of path N, reruns for the new default, P6a reruns (branch `p6a-q30-freeze`)
+
+**Decision** (2026-12-11, follows PR #22), in short:
+- Path N is frozen. The longwave stays at the P3 default; the question 28 longwave set, the ozone
+  band and the MACv2 aerosol stay in the code, off, as a recorded candidate (path L, T42 record
+  `out/q29/t42/path_l`). The energy-balance work ends here.
+- `saturation = "ifs_mixed"` becomes the model default. `salinity = 0.98` and `snow_on_ice = 0.5`
+  are Earth-case settings.
+- The −1.68 W m⁻² against CERES, the tropical SW cloud effect, the stratospheric warm bias and the
+  850 hPa humidity excess are recorded limitations. `conv_max` is not run.
+- The cost row stays at 30 min/yr. P6a stays open, P6b is not started.
+- No physics is Earth-only (ruling 7): the audit is below.
+
+**Result:** no P1–P4 criterion that passed before fails with the new default. The Earth slab now
+passes its 284–292 K check. **The Codron heat-transport peak still fails, and by more than before**
+(question 31).
+
+### Step 1: cost on the idle machine (`out/q30/cost/`)
+- Procedure of question 29, step 3. Window opened by the owner, 10:17–11:28 on 2026-12-11; 1-minute
+  load 0.48–0.86 at the start of each valid try. Three gate A tries overlapped by Firefox were
+  discarded. An earlier session at load 10 is in `out/q30/cost/first_session/`, also discarded.
+
+| case | 8 threads, 60 days [ms/step] | mean | min / model year | radiation share of a step (1 thread) |
+|---|---|---|---|---|
+| gate A (before the freeze) | 49.41 / 49.57 / 47.97 | 48.98 | 28.6 | 31.6 / 31.4 % |
+| **path N** | 50.35 / 50.41 / 50.42 | 50.40 | **29.5** | 29.8 / 29.9 % |
+
+- **The cost row passes (≤ 30), by 0.5 min/yr.** No optimisation was needed. The path N case also
+  writes the moisture-budget diagnostic.
+
+### Step 2: freeze (commit fa6b91a)
+- Default changed in `config/blocks.rs`. It applies to water in the world physics. Two exemptions
+  keep the liquid curve: the idealized TJ16 bundle (its paper's eq. 1; an explicit `ifs_mixed` is
+  refused there) and any case that overrides `latent_heat`, `e0` or `t0`.
+- Earth-case keys: `salinity` and `snow_on_ice` in the four P5 gate cases; `salinity` in the Earth
+  slab cases. `snow_on_ice` acts only on prescribed ice, so the slab cannot take it.
+- `docs/tuning.md`: change-log row of 2026-12-11 and three table rows.
+- **Check:** the frozen T42 gate A is bitwise identical to the path N record over 5 days (460 field
+  files). The path N record is therefore the record of the frozen gate.
+- **P4 criteria from `out/q28/t42/path_n`, years 2–6 (no new run):**
+
+| P4 criterion | Path N | Gate A (P5) | Result |
+|---|---|---|---|
+| 1 albedo / OLR / net TOA | 0.296 / 240.2 / −0.66 | 0.304 / 232.4 / +4.45 | pass |
+| 2 SW / LW CRE | −48.9 / +24.5 | −52.7 / +27.0 | pass |
+| 3 cover; shape row | 0.667; every year 1–6 | 0.678; every year | pass |
+| 5 energy closure | 0.014 W m⁻² | 0.02 | pass |
+
+### Ruling 7: keys the Earth cases set that the defaults do not
+- **Planet properties:** star, orbit, atmosphere composition, `ozone_tau` / `ozone_p`, geography,
+  prescribed SST and ice files, `salinity`, `snow_on_ice`, water as condensable and its initial
+  state, initial ocean, `mixed_layer_depth` 50 m (default 20), sea ice on.
+- **Run control and diagnostics:** `cre_split`, `budget_sigma`, `courant_abort`, `moisture_budget`;
+  `bucket_capacity` 150 equals the default.
+- **Physics or numerics choices found, reported and not changed:**
+  - `[dynamics.sponge]` on (default off);
+  - `[diffusion] temperature = "pressure"` (default along σ);
+  - `tracer_transport = "semi_lagrangian"` (default spectral);
+  - `energy_fixer = true` (default false);
+  - Δt 20 min at T21 (default 30);
+  - scheme choices that a case has to make: semi-gray radiation, diagnostic clouds, SBM, K-profile;
+  - only in the old P2 `earth_amip` cases: `latitude_dependence = true` and `reflectance = 0.23`,
+    which are Earth-shaped prescriptions.
+
+### Step 3: every P1–P4 criterion with the new default
+Binary of fa6b91a (`out/q30/bin/toyclim_fa6b91a`), outputs `out/q30/runs/`, Courant abort on in
+every run; it never fired. "Before" is the last record with the P5 settings unless stated.
+
+| Criterion | Before | New default | Result |
+|---|---|---|---|
+| P1 1 SCM conservation | 4e-9 W m⁻² | 6.7e-9 W m⁻² (≤ 1e-6), water 1.3e-17 | pass |
+| P1 3 diurnal range, dry land / ocean | 8.59 / 0.747 K | 8.59 / 0.751 K | pass |
+| P1 5 APE T42: tropical easterlies | −5.27 m/s | −5.36 m/s | pass |
+| — peak westerlies N / S | 8.00 / 7.88 m/s | 8.25 / 8.22 m/s | pass |
+| — P = E (relative) | 4.6e-6 | 1.9e-5 | pass |
+| — energy closure | 0.005 W m⁻² | 0.006 W m⁻² | pass |
+| — G | 1.22 | 1.20 | pass |
+| — westerlies at 35–60° | −3.17 m/s | −3.05 m/s | **fails as before** (limitation, question 6) |
+| P2 2 water budget (≤ 1e-3 mm/day) | 7.3e-7 | 3.1e-6 | pass |
+| P2 3 energy closure (≤ 0.5 W m⁻²) | 0.14 | 0.14 | pass |
+| P2 5 test world T42: G | 1.44 | 1.43 | pass |
+| — EF over ice-free ocean | 0 of 2801 cells | 0 of 2817 | pass |
+| — perennial ice, warmest `tos` | 271.368 K | 271.364 K (2647 cells) | pass |
+| — equilibrium | no, at year 45 | **yes**, year 65: −0.0097 K/yr, −0.298 W m⁻² | passes by 0.002 W m⁻² |
+| P2 6 bistability: warm / cold branch | 299.6 / 209.1 K, hold | 295.6 / 207.7 K, hold | pass |
+| P3 3 SCM RCE (283–293 K) | 287.45 K | 284.12 K | pass |
+| — 2×CO₂ (1.5–4.5 K) | +4.10 K | +4.42 K | pass, 0.08 K inside the limit |
+| P3 5 radiation share (< 40 %) | 31.5 % | 29.9 % | pass |
+| P4 4 400 ppm T_s (283–293 K; record only) | 299.63 K | 295.57 K | **outside, as before** |
+| — 2×CO₂ warming (1.5–6 K; record only) | +3.65 K | +3.84 K | inside |
+
+- **P4 4:** both runs equilibrated (years 36–45). 800 ppm: 299.41 K (303.28). Warming by band
+  4.10 / 3.46 / 3.82 K at 0–30 / 30–50 / 50–90° (3.91 / 3.50 / 3.32).
+- **APE humidity fixer** 0.40 % per day (0.37; trigger 1 %).
+- **Test world:** continued from year 45 of the old-default run (c3), so the new default acts on
+  years 45–65 only. c4 (years 45–55) missed the flux limit, −0.341 W m⁻²; c5 passed.
+- **Cold branch:** still cooling at −0.25 K/yr after 12 years, fully ice-covered.
+
+**Judged unaffected, not run as separate cases:**
+- P1 2 (stiff land) and P1 4 (neutral C_D): dry tests without a saturation curve; they pass in
+  `cargo test`.
+- P1 6 (Held–Suarez): dry. The moist TJ16 cases are identical to main without a patch.
+- P1 7 (viewer): no viewer code changed.
+- P2 1 (snow / sea-ice column conservation): runs in `cargo test` with the new default; passes.
+- P2 4 (restart and threads): the restart test passes, and regress is identical at 1 and 4 threads.
+- P2 7 (Earth scorecard, a record): superseded by the T42 record of path N.
+- P3 1 and 2 (offline tests and calibration): the columns are prescribed, and no radiation code or
+  constant changed.
+- P3 4 (T21 aquaplanet): closed by ruling on 2026-11-23. The steady 400 ppm run above
+  (+0.008 K/yr) is consistent with it.
+- P4 1, 2, 3, 5: step 2.
+
+**Regress** (`--against 3cd76d9 --threads "1 4" --jobs 1`): **PASS**. **For the owner's sign-off:**
+`scripts/regress_ref_patches/{gray_aquaplanet_t21,testworld_t21,tidally_locked_gray_t21}.sed` add
+`saturation = "ifs_mixed"` to the reference copy. With them the outputs are identical.
+
+### Step 4: P6a with the frozen settings
+
+**Earth slab T21** (`cases/bench/p6/earth_slab/`, cold start, 50 m, 400 ppm):
+
+| Segment | Years | T_s, last year | Trend | TOA − residual | Equilibrium |
+|---|---|---|---|---|---|
+| s1 | 1–10 | 287.45 K | +0.323 K/yr | +1.86 W m⁻² | no |
+| s2 | 11–20 | 287.78 K | +0.048 | +0.02 | no |
+| s3 | 21–30 | 287.87 K | +0.013 | −0.09 | **yes** |
+
+- **T_s 288.13 K (climatology of s3; before 294.88 K): inside 284–292 K, passes.** The segment table
+  uses the once-a-day diagnostics rows, which read 0.25 K lower.
+- Sea-ice fraction 0.084 (0.018), same method in both.
+
+**Codron (2012) aquaplanet, T21:**
+
+| Row | Codron Fig. 4 | Before (2026-12-06) | Frozen settings | Result |
+|---|---|---|---|---|
+| OHT peak N (±30 %) | +3.1 PW | +2.02 (−35 %) | **+1.75 (−44 %)** | **FAIL** |
+| OHT peak S (±30 %) | −3.0 PW | −2.01 (−33 %) | **−1.66 (−45 %)** | **FAIL** |
+| Peak latitude (±6°) | 18°N / 19°S | ±16.6° | ±16.6° | pass |
+| Equatorial SST minimum | present | 2.23 K | 2.20 K | pass |
+| Conservation (≤ 1e-3 W m⁻²) | — | 8.4e-15 | 9.6e-15 | pass |
+
+| Run | Equator SST | Global T_s | Ice | Trend | TOA − residual | Equilibrium |
+|---|---|---|---|---|---|---|
+| inert, years 25–35 | 31.9 °C (35.6) | 296.2 K (300.4) | none | −0.014 K/yr | −0.07 W m⁻² | yes |
+| diffusion, years 25–35 | 31.8 °C (35.6) | 297.4 K (301.5) | none | +0.017 | +0.11 | yes |
+| Ekman, years 15–25 | 26.6 °C (30.3) | 295.9 K (299.4) | none | +0.012 | +0.11 | yes |
+
+(earlier run in brackets)
+
+- **The runs are now judged at equilibrium.** On 2026-12-06 none of the three was.
+- **Diffusion run:** peak +0.78 / −0.77 PW at ±27.7° (before +0.89 / −0.86 at ±33.2°; paper 1.15 PW at
+  30°). Diffusion warms the global mean by 1.2 K over the inert run (paper 5–10 K, where it melts ice).
+  It was continued once: after 25 years the trend was +0.0216 K/yr, just over the limit.
+- **Why the peak is weaker.** The Ekman heat transport at ±16.6° is proportional to
+  M (T_s − T₀), with M the Ekman mass transport and T₀ 271.35 K:
+
+| ±16.6° | Ekman part | T_s − T₀ | M (from the other two) |
+|---|---|---|---|
+| N | 1.87 → 1.56 PW (−17 %) | 34.0 → 30.4 K (−11 %) | −7 % |
+| S | 1.87 → 1.47 PW (−21 %) | 34.1 → 30.3 K (−11 %) | −12 % |
+
+- **This speaks against the reason given for option (a) of question 19.** The rerun was to show
+  whether a less warm climate restores the peak. The climate moved towards the paper's (inert
+  equator 35.6 → 31.9 °C, paper 27 °C), and the peak moved away from it. The cooler ocean carries less
+  heat per unit of mass, and the trades did not strengthen. No ice forms; the paper has an ice edge
+  near 55°.
+- Stop condition of step 4: runs finished, ocean scheme unchanged, options in question 31.
+
+### Courant record
+
+| run | max | steps > 0.8 | steps > 1.0 |
+|---|---|---|---|
+| ape_control_t42 | 0.648 | 0 | 0 |
+| land_world_t21 | 0.334 | 0 | 0 |
+| testworld c4 / c5 (T42) | 0.609 / 0.612 | 0 | 0 |
+| slab_t21_400 | 0.787 | 0 | 0 |
+| **slab_t21_800** | **0.887** | **626** | 0 |
+| bistab_cold | 0.724 | 0 | 0 |
+| earth_slab s1 / s2 / s3 | 0.474 / 0.465 / 0.480 | 0 | 0 |
+| codron inert 0 / 1 | 0.570 / 0.522 | 0 | 0 |
+| codron diffusion 0 / 1 | 0.522 / 0.530 | 0 | 0 |
+| codron Ekman | 0.546 | 0 | 0 |
+
+### Figure (opened)
+- `docs/figures/P6a/codron_oht_sst_q30.png`.
+  - Left, zonal-mean SST: inert and diffusion are flat at 32 °C within about 10° of the equator. Ekman
+    peaks at 28.9 °C near ±14°, with a dip to 26.6 °C at the equator. Diffusion is the warmest at the
+    poles (about 10 °C, against 8 °C for Ekman and 6 °C for inert).
+  - Right, northward heat transport: the Ekman total peaks at ±16.6°, below the lower end of both of
+    Codron's error bars (about ±2.1 PW). Its Ekman part peaks at ±5.5° and turns against the total
+    poleward of about 35°. The diffusive part peaks near ±39° and opposes the Ekman part at ±5.5°. The
+    diffusion run stays below 0.8 PW.
+
+### Open for the close of P6a
+- The Codron peak row (question 31). Every other P6a row passes.
+- The owner's sign-off of the regress references at the freeze commit (the sed patches of step 3
+  were replaced by `.base` files on 2026-12-12; entry below).
+
+### Not fetched or not read
+- Nothing was fetched this round. Codron (2012) was not reread; its numbers are those transcribed on
+  2026-12-06.
+- Not run: the P2 Earth scorecard cases and the P3 offline tools (reasons above); `conv_max`.
+- The surface wind stress of the Codron runs was not measured directly: `tools/trade_stress.py`
+  stops on their output, so M above is inferred.
+- Still open from before: the list at the end of the question 29 entry is unchanged.
+
+## 2026-12-12 — Review of PR #23: four fixes (branch `p6a-q30-freeze`)
+
+A code review of PR #23 found four defects. All four are fixed on the branch. No tuning: nothing
+in `docs/tuning.md` changes.
+
+1. **`r_vapor` override and the `ifs_mixed` default** (`config/blocks.rs`). The default went to
+   `ifs_mixed` unless `latent_heat`, `e0` or `t0` was set. `r_vapor` was missing, although it is
+   part of the liquid curve. A case that set only `r_vapor` silently lost its curve. It now keeps
+   the liquid curve. Test `saturation_default_is_ifs_mixed_for_water` covers `r_vapor` and `t0`.
+   No case in `cases/` overrides the curve, so no run changes.
+2. **`dqsat_dt` with `ifs_mixed`** (`physics/condensation.rs`). The slope had three defects:
+   - It used ε = 287.04 / R_v instead of the planet's R_d / R_v, which `qsat` uses.
+   - It ignored the cap of e_sat at p/2 in `qsat`. It now returns 0 there, where q_sat is flat.
+   - The boundary layer passed the salinity-scaled q_sat into the nonlinear factor
+     (1 + (1 − ε) q_sat / ε). It now takes the slope of the unscaled q_sat, times the factor.
+
+   The signature is now `dqsat_dt(planet, qs, t, p)`. New checks in `ifs_mixed_saturation`: the
+   slope against finite differences for R_d = 188.9 (CO₂) at 260 K / 500 hPa and 300 K / 1000 hPa
+   (< 1e-4), and a zero slope at 330 K / 200 hPa (capped).
+3. **P9 explorer cases** (`cases/bench/p9/t21_explorer.toml`, `t42_explorer.toml`). These cases
+   were missing gate A's `salinity = 0.98` and `snow_on_ice = 0.5`; both now have them. Apart
+   from output settings and the Courant abort, they now match gate A key for key. The T42
+   explorer now restarts from `out/q28/t42/path_n/restart`: 2191.5 days, 210 384 steps, frozen
+   gate A physics. The pre-freeze `out/p5/H/gates/gate_a/restart` is not used. A 1-day T21 run
+   parses the case and echoes salinity 0.98 and ice snow 0.5. The explorer runs in `out/p9/` are
+   from before the freeze and were not rerun.
+4. **Regress references** (`scripts/regress_ref_patches/`). The sed line `saturation =
+   "ifs_mixed"` broke `--against` for every ref before 0875f0b (2026-12-08). `[moisture]` rejects
+   unknown fields, so the old build refused the patched case. The line is removed from the three
+   `.sed` files. `gray_aquaplanet_t21.base` and `tidally_locked_gray_t21.base` (new) and
+   `testworld_t21.base` (was f2aab04) name fa6b91a57b42. A ref older than the freeze is compared
+   against the freeze build. **For the owner's sign-off**, in place of the three patches.
+
+**Measured:**
+- `scripts/check`: OK (fmt, clippy, all tests).
+- `scripts/regress --against fa6b91a --threads 1`: **PASS**. All six cases are identical (120,
+  309, 309, 329, 348 and 312 files), so fixes 1 and 2 leave them unchanged.
+- `scripts/regress --against 441bcdc --threads 1` (P5 merge): **PASS**, six of six identical.
+  The three world cases are compared against fa6b91a. Before the fix they ended in "RUN FAILED".
+- T21 gate A, 30 days, freeze build vs fixed build: 599 of 599 files identical. Salinity acts
+  only on ocean tiles, and their surface temperature is prescribed, so the slope is not used.
+- Earth slab `earth_slab50_t21_s1`, 30 days: not bitwise (25 of 54 field files differ).
+  - Day 30: max |Δts| 8.9 K (divergence of the weather), global-mean Δts +0.042 K, Δtas +0.034 K.
+  - The changed term is (1 − ε) · 0.02 · q_sat / ε ≈ 2·10⁻⁴ relative to the slope.
+  - Not rerun: the P6a Earth slab row (288.13 K, step 4 above) was measured with the freeze build.
+    The change is expected to sit far inside the 284–292 K window, but that is not measured.
+  - The slab tests with Codron-style transport have no salinity and are unaffected.
+
 ## Open questions for the owner
 
 Latest ruling each; history in [open-questions.md](progress/open-questions.md), closed ones in
@@ -4251,7 +4512,9 @@ Latest ruling each; history in [open-questions.md](progress/open-questions.md), 
       - (iii) not before (ii).
 
 30. **Freeze: path N or path L, as model defaults or as Earth-case settings** (2026-12-11; entry
-    "Owner decision on question 29").
+    "Owner decision on question 29") — **answered 2026-12-11:** path N frozen, `ifs_mixed` as
+    model default, salinity and snow on ice as Earth-case settings; worked in the entry "Owner decision
+    on question 30"; follow-up question 31.
     - **Evidence:**
       - Step 1: the question 28 aquaplanet control is bitwise identical to the P4 row 4 run over
         years 0–10; closed as P4 row 4.
@@ -4280,6 +4543,32 @@ Latest ruling each; history in [open-questions.md](progress/open-questions.md), 
         2×CO₂ forcing poleward of 60°, and it costs 18 % more per step. Path N keeps the accepted P3
         longwave and the smaller tropopause bias. Before freezing, measure path N on the idle
         machine (about 20 min): its busy-ratio estimate, 31.3 min/yr, is above the 30 min/yr row.
+
+31. **P6a: the Codron peak fails by more with the frozen settings** (2026-12-12; entry "Owner
+    decision on question 30", step 4). Follows question 19.
+    - **Evidence:**
+      - Ekman run at equilibrium: +1.75 / −1.66 PW (−44 % / −45 %; before −35 % / −33 %; limit
+        ±30 %). The other three P6a rows pass.
+      - The aquaplanet is 3.7 K cooler at the equator than before and closer to the paper, and the
+        peak is weaker. Cooler water explains about 11 % of the loss, weaker mass transport 7–12 %.
+      - The aquaplanet is still ice-free and 5 K warmer at the equator than the paper's (inert run).
+      - Earth's trades are not weak against NCEP (question 19, step 1c, gate A before this freeze).
+      - The Earth slab passes: 288.13 K.
+    - **Options:**
+      - (a) Record the row as a limitation of the atmosphere on this aquaplanet, and close P6a with
+        it. The scheme itself is tested by conservation, the peak latitude and the equatorial
+        minimum. The coupled Earth of P6b then tests the transport where the trades are realistic.
+      - (b) Test the scheme apart from the atmosphere: drive it offline with the paper's wind stress
+        and SST, and compare the transport. Needs the stress from the paper's figures (to be read).
+        About a day of work, no long run. It would show whether the scheme or the trades fall short.
+      - (c) Vary settings the paper does not state (diurnal cycle, perpetual equinox): about 25 years
+        per run, 8–14 h on 2 threads. Choosing the setting that fits would come close to tuning on a
+        benchmark.
+    - **Recommendation:** (b), then (a) if the scheme reproduces the paper offline. The earlier
+      diagnosis (weak trades) is an inference, and this round removed one of its supports.
+    - Also for a ruling: sign-off of the regress bases at the freeze commit fa6b91a (they replace the
+      three sed patches; entry of 2026-12-12, review of PR #23); whether any physics or numerics choice
+      of the ruling 7 list should become a default.
 
 Closed: 1 License — MIT. 3 f32 HS asymmetry — accepted as recorded (2026-11-18). 5 Courant
 trigger — replaced (2026-11-18). 6 APE westerlies — known limitation (2026-11-23). 7 P2 bistability — both branches hold at 1361 W m⁻² from a proper cold start (2026-11-24); sweep (record) once the knobs are frozen. 8 P2 G, sea ice

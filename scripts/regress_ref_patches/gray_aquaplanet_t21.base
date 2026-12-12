@@ -1,0 +1,6 @@
+# Question 30 freeze (owner decision of 2026-12-11, ruling 3): the default saturation rule of the
+# world physics became "ifs_mixed" (IFS Cy41r2 Part IV eqs. 7.4-7.6, 7.90) in this commit, so the
+# case's outputs changed on purpose here. A sed line stating `saturation` cannot replace this:
+# the key exists only since 0875f0b (2026-12-08) and [moisture] rejects unknown fields, so older
+# builds would refuse the patched case. Deliberate change, for the owner's sign-off.
+fa6b91a57b42

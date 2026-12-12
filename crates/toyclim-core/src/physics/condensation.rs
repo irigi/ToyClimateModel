@@ -10,7 +10,9 @@
 //! uses L_v + f_ice L_f. Condensables without a latent heat of fusion (the TJ16 bundle)
 //! produce liquid only.
 //!
-//! **Saturation rule option** (owner decision of 2026-12-08, step 2d; off by default):
+//! **Saturation rule** (owner decision of 2026-12-08, step 2d; the default for water in the
+//! world physics since the owner decision on question 30, 2026-12-11; the idealized TJ16
+//! bundle keeps the liquid curve; `saturation = "liquid"` selects it in any case):
 //! `[moisture] saturation = "ifs_mixed"` replaces the single liquid curve in every scheme by
 //! the mixed-phase saturation of the ECMWF IFS (Cy41r2 Part IV, ECMWF 2016, §7.2.1 and
 //! §7.5): q_sat = ε e_sat / (p − (1 − ε) e_sat) (eq. 7.4), Tetens e = a₁ exp(a₃ (T − T₀) /
@@ -49,7 +51,7 @@ pub struct Condensable {
     #[serde(default = "default_ice_ramp")]
     pub ice_ramp: f64,
     /// Saturation over the IFS mixed phase instead of the single liquid curve (module doc;
-    /// water only, off by default).
+    /// water only; set by `MoistureConfig::resolve`, the presets leave it off).
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub ifs_mixed: bool,
 }
@@ -154,12 +156,16 @@ impl Condensable {
             * (-(self.latent_heat / self.r_vapor) * (1.0 / t - 1.0 / self.t0)).exp()
     }
 
-    /// dq_sat/dT = q_sat L / (R_v T²). With `ifs_mixed`: q_sat d ln e_sat/dT (1 + (1 − ε)
-    /// q_sat / ε), ε = R_d/R_v of Earth air (287.04 / r_vapor).
-    pub fn dqsat_dt(&self, qs: f64, t: f64) -> f64 {
+    /// dq_sat/dT at (t, p), given `qs` = `qsat(planet, t, p)`: q_sat L / (R_v T²). With
+    /// `ifs_mixed`: q_sat d ln e_sat/dT (1 + (1 − ε) q_sat / ε), ε = `epsilon(planet)` as
+    /// in `qsat`, and 0 where `qsat` caps e_sat at p/2 (q_sat is flat there).
+    pub fn dqsat_dt(&self, planet: &Planet, qs: f64, t: f64, p: f64) -> f64 {
         if self.ifs_mixed {
             let (e, de) = ifs_esat(t);
-            let eps = 287.04 / self.r_vapor;
+            if e >= 0.5 * p {
+                return 0.0;
+            }
+            let eps = self.epsilon(planet);
             return qs * de / e * (1.0 + (1.0 - eps) * qs / eps);
         }
         qs * self.latent_heat / (self.r_vapor * t * t)
@@ -202,7 +208,7 @@ impl ColumnScheme for LargeScaleCondensation {
             let qs = self.cond.qsat(planet, t, ctx.p[k]);
             if q > qs {
                 let slope = if self.cond.ifs_mixed {
-                    lv / cp * self.cond.dqsat_dt(qs, t)
+                    lv / cp * self.cond.dqsat_dt(planet, qs, t, ctx.p[k])
                 } else {
                     lv * lv * qs / (cp * rv * t * t)
                 };
@@ -315,10 +321,25 @@ mod tests {
             let qs = mix.qsat(&e, t, 5e4);
             let fd = (mix.qsat(&e, t + 1e-3, 5e4) - mix.qsat(&e, t - 1e-3, 5e4)) / 2e-3;
             assert!(
-                (mix.dqsat_dt(qs, t) / fd - 1.0).abs() < 1e-4,
+                (mix.dqsat_dt(&e, qs, t, 5e4) / fd - 1.0).abs() < 1e-4,
                 "slope at {t}"
             );
         }
+        // the slope uses the planet's ε (a CO2 atmosphere), and is 0 where e_sat is capped
+        let co2 = Planet {
+            gas_constant: 188.9,
+            ..Planet::earth()
+        };
+        for (t, p) in [(260.0, 5e4), (300.0, 1e5)] {
+            let qs = mix.qsat(&co2, t, p);
+            let fd = (mix.qsat(&co2, t + 1e-3, p) - mix.qsat(&co2, t - 1e-3, p)) / 2e-3;
+            let d = mix.dqsat_dt(&co2, qs, t, p);
+            assert!((d / fd - 1.0).abs() < 1e-4, "CO2 slope at {t}");
+        }
+        let (t, p) = (330.0, 2e4); // e_sat ≈ 17 kPa > p/2
+        let qs = mix.qsat(&e, t, p);
+        assert_eq!(mix.qsat(&e, t + 1.0, p), qs);
+        assert_eq!(mix.dqsat_dt(&e, qs, t, p), 0.0);
         // colder than the liquid curve below freezing (ice), close to it above
         assert!(mix.qsat(&e, 220.0, 2e4) < 0.6 * liq.qsat(&e, 220.0, 2e4));
         assert!((mix.qsat(&e, 300.0, 1e5) / liq.qsat(&e, 300.0, 1e5) - 1.0).abs() < 0.05);

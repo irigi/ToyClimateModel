@@ -170,7 +170,7 @@ impl SimplifiedBettsMiller {
         let f = |tt: f64, pp: f64| {
             let qs = self.cond.qsat(planet, tt, pp);
             let slope = if self.cond.ifs_mixed {
-                lv / cp * self.cond.dqsat_dt(qs, tt)
+                lv / cp * self.cond.dqsat_dt(planet, qs, tt, pp)
             } else {
                 eps * lv * lv * qs / (cp * rd * tt * tt)
             };
