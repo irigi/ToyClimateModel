@@ -458,6 +458,9 @@ not the stability measure and not the abort's.
   - The paper's 2.8 PW would need M about 50 % larger: τ_x about −0.085 N m⁻² at 17°.
   - Our trades are weaker. The Hadley cell is weak (u200 15 m s⁻¹ at 25°), with no ice and
     a weak pole-to-equator SST gradient.
+  - *Note of 2026-12-12 (question 31): the −0.085 N m⁻² is too large. It scaled an M taken at 19° and
+    used f there. Inverting the scheme at the paper's own peak (±16.9°) gives τ_x −0.067 N / −0.064 S
+    with the corrected return flow. Entry "Owner decision on question 31, second part".*
 - **Stop condition:** a P6a row fails with the scheme implemented as in the paper. No tuning,
   nothing else run (open question 19).
 - **Ruling 4, slab50 continued 30 years (T42, 15 min):** **not equilibrated at the cap.**
