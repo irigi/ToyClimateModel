@@ -1,0 +1,26 @@
+# Linsenmeier, Pascale & Lucarini (2015): high obliquity and eccentric orbits
+
+Linsenmeier, M., S. Pascale, and V. Lucarini (2015), *Climate of Earth-like planets with high
+obliquity and eccentric orbits: implications for habitability conditions*, Planet. Space Sci. 105,
+43–59. Read as arXiv:1401.5323 (Fig. 3 read off the rendered page 11).
+Transcribed for the P7 scouting pass of 2026-12-13 (record, not acceptance).
+Case: `cases/bench/linsenmeier2015/lin15_e00o90_t21.toml`.
+
+## Configuration (Tables 1–2, §2)
+
+PlaSim, T21, 10 levels; aquaplanet; radius 6300 km; Ω = 7.29×10⁻⁵ s⁻¹; g = 9.81 m s⁻²; CO₂ 380 ppm;
+year 360 d; day 24 h; ocean albedo 0.069; slab 50 m (10 m in one sensitivity run), ρ = 1030 kg m⁻³,
+c = 4180 J kg⁻¹ K⁻¹, no horizontal diffusion; 0-layer Semtner sea ice, albedo 0.7, density 920,
+c 2070, conductivity 2.03 W m⁻¹ K⁻¹, thickness 0.1 m to h_i,max (Table 1: 9 m; Table 2: 3 m for all
+listed experiments); S* = 1365 W m⁻². Experiment E00o90: e = 0, θ = 90°, ω = 0°, 50 m, 3 m.
+
+## Key numbers (Fig. 3 left, warm state at S = S*, read off the plot, ±2 K)
+
+θ = 90°, e = 0: annual-mean T_s ≈ 296 K at the equator and ≈ 317 K at the poles (pole − equator
+≈ +21 K); polar annual range ≈ 312–327 K. θ = 0°: ≈ 304 K equator, ≈ 210–215 K poles. Critical
+obliquity for the reversal of the annual-mean insolation gradient θ_c ≈ 55° (text, §3).
+
+## What the model can and cannot do (scouting)
+
+- Sea-ice albedo fixed at 0.7: no key (model's own). Ocean constants: the model's water.
+- The model's own full physics (semigray, diagnostic clouds), not PlaSim's.

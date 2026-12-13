@@ -1,0 +1,93 @@
+# P7 scouting (record, not acceptance; owner instruction of 2026-12-12, step 3).
+# Kaspi & Showman (2015), "Atmospheric dynamics of terrestrial exoplanets over a wide range of
+# orbital and atmospheric parameters", ApJ 804, 60 (arXiv:1407.6349v2, read). Notes:
+# docs/papers/kaspi_showman2015.md.
+# ATMOSPHERIC-MASS SWEEP point p_s = 3 bar (KS15 §3.3: "We use no convection scheme and do not vary
+# optical thickness despite increasing atmospheric mass"; Figs. 13-15).
+# Transcribed (KS15 §2.1):
+#   gray LW, tau = [f_l sigma + (1 - f_l) sigma^4][tau_e + (tau_p - tau_e) sin^2(lat)],
+#     tau_e = 8.4, tau_p = 2.2, f_l = 0.2 (eq. 8); sigma_SB = 5.6734e-8
+#   insolation R_s = S0/4 [1 + Delta_s/4 (1 - 3 sin^2 lat)] exp(-tau_s sigma^2), S0 = 1360 W m^-2,
+#     Delta_s = 1.2, tau_s = 0.08 (eq. 10); "perpetual equinox", hemispherically symmetric
+#   slab ocean 1 m, c_po = 3989 J kg^-1 K^-1, rho = 1035 kg m^-3, albedo 0.35; no clouds, ice, snow
+#   roughness 5e-3 m (momentum), 1e-5 m (heat, moisture); gustiness 1 m/s; Monin-Obukhov
+#   Betts-Miller-like convection, 2 h, RH 70 %; vapour-liquid only, L = 2.5e6, e0 = 610.78 Pa,
+#     T0 = 273.16 K, R_v = 461.5; R_d = 287, c_p = 1004
+#   T42 L30 (top full level 0.46 % of p_s); del^8 hyperdiffusion 12 h; spin-up >= 1500 days,
+#     averages over >= 1500 days
+# CLOSEST RUNNABLE APPROXIMATION (record as problems):
+#   - insolation: the model has no prescribed P2 profile; perpetual equinox with daily-mean
+#     insolation (diurnal off) instead, which gives S0/pi at the equator (433 against 442 W m^-2)
+#     and 0 at the poles (against 136 W m^-2).
+#   - SW absorption along the slant path (tau/mu0) in the model, vertical in KS15 eq. 10.
+#   - roughness: model defaults (Charnock over ocean); slab heat capacity: the model's water.
+#   - T21 L26, run length limited by the 2 h wall-clock cap (much shorter than 1500 + 1500 d).
+schema = 2
+description = "P7 scouting: Kaspi & Showman (2015) gray aquaplanet, p_s = 3 bar, no convection scheme, T21 L26"
+model = "primitive"
+truncation = 21
+levels = "L26"
+length = "730day"
+output_every = "365day"
+output_fields = ["ts", "precip", "ps"]
+# NOTE (P7 scouting finding, 2026-12-13): with the jw06 start this case ran at p_s = 1e5 Pa, not at
+# the surface_pressure below (jw06 sets p_s = 1e5 Pa); kept as the record. See ks15_p3_iso_t21.toml.
+initial_condition = { case = "jw06", perturbed = true }
+
+[star]
+t_eff = 5772.0
+luminosity = 0.99927
+mass = 1.0
+
+[orbit]
+semi_major_axis = 1.0
+eccentricity = 0.0
+obliquity = 0.0
+spin = "free"
+diurnal = false
+instellation = 1360.0
+
+[planet]
+preset = "earth"
+rotation_factor = 1.0
+
+[atmosphere]
+surface_pressure = 300000.0
+composition = { N2 = 0.7808, O2 = 0.2095, Ar = 0.0093, CO2 = 0.0004 }
+
+[moisture]
+condensable = "water"
+initial = "tj16"
+saturation = "liquid"
+
+[radiation]
+scheme = "gray"
+tau_eq = 8.4
+tau_pole = 2.2
+latitude_dependence = true
+f_linear = 0.2
+tau_sw = 0.08
+reflectance = 0.0
+
+[boundary_layer]
+scheme = "kprofile"
+
+[convection]
+scheme = "none"
+
+[surface]
+geography = "aquaplanet"
+
+[surface.ocean]
+model = "slab"
+mixed_layer_depth = 1.0
+albedo = 0.35
+initial = "tj16"
+
+[surface.sea_ice]
+enabled = false
+
+[climatology]
+start = "365day"
+every = "6h"
+maps = ["ts", "tas", "precip", "evap", "pw", "olr", "asr", "t850", "u850", "v850", "u200"]
