@@ -102,7 +102,7 @@ impl VegetationConfig {
         if !(self.relaxation > 0.0 && self.relaxation <= 1.0) {
             return Err("[vegetation] relaxation must be in (0, 1]".into());
         }
-        if !(self.tolerance > 0.0) {
+        if self.tolerance.partial_cmp(&0.0) != Some(std::cmp::Ordering::Greater) {
             return Err("[vegetation] tolerance must be > 0".into());
         }
         Ok(())

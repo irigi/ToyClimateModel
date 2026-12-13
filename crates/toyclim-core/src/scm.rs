@@ -576,3 +576,5 @@ impl Scm {
 
 #[cfg(test)]
 mod tests;
+#[cfg(test)]
+mod vegetation_tests;

@@ -42,7 +42,11 @@ use super::*;
 use crate::surface::albedo::blend;
 
 fn pure_states() -> [(&'static str, f64, f64); 3] {
-    [("forest", 1.0, 1.0), ("grass", 0.0, 1.0), ("bare", 0.0, 0.0)]
+    [
+        ("forest", 1.0, 1.0),
+        ("grass", 0.0, 1.0),
+        ("bare", 0.0, 0.0),
+    ]
 }
 
 #[test]
@@ -57,7 +61,11 @@ fn pure_states_reproduce_knobs() {
             "grass" => (pr.albedo_grass, pr.z0_grass, pr.bucket_grass),
             _ => (bare, pr.z0_bare, pr.bucket_bare),
         };
-        assert_eq!(pr.snow_free_albedo(&c, bare), alb, "{name} snow-free albedo");
+        assert_eq!(
+            pr.snow_free_albedo(&c, bare),
+            alb,
+            "{name} snow-free albedo"
+        );
         assert_eq!(
             pr.albedo(&c, bare, snow_alb, 0.0, 0.0, 330.0),
             (alb, 0.0),
@@ -107,7 +115,9 @@ fn parameters_continuous_in_fractions() {
         x
     };
     let bound = [1.0, 1.0, 1.0, 6.0, 150.0, 5.0, 5.0, 5.0, 5.0];
-    let names = ["alb_vis", "alb_nir", "s_eff", "z0", "W_max", "beta20", "beta90", "beta140", "beta240"];
+    let names = [
+        "alb_vis", "alb_nir", "s_eff", "z0", "W_max", "beta20", "beta90", "beta140", "beta240",
+    ];
     let mut worst = vec![0.0f64; bound.len()];
     for s in [0.0, 20.0] {
         for i in 0..=n {
@@ -145,7 +155,10 @@ fn parameters_continuous_in_fractions() {
         }
     }
     for k in 0..bound.len() {
-        eprintln!("continuity: {} max |Δ|/h = {:.4} (bound {})", names[k], worst[k], bound[k]);
+        eprintln!(
+            "continuity: {} max |Δ|/h = {:.4} (bound {})",
+            names[k], worst[k], bound[k]
+        );
     }
 }
 
@@ -173,7 +186,10 @@ fn equilibrium_forms_match_papers() {
         let a = pr.vegetated_equilibrium(g, p - 1e-9);
         let b = pr.vegetated_equilibrium(g, p + 1e-9);
         let c = pr.vegetated_equilibrium(g, p);
-        assert!((a - c).abs() < 1e-6 && (b - c).abs() < 1e-6, "jump at P = {p}: {a} {c} {b}");
+        assert!(
+            (a - c).abs() < 1e-6 && (b - c).abs() < 1e-6,
+            "jump at P = {p}: {a} {c} {b}"
+        );
     }
     eprintln!(
         "equilibrium: P_half(25 °C) = {p_half:.1} mm, f = {f:.4}; v*(60, 200, 500 mm) = \
@@ -236,7 +252,10 @@ fn relaxation_has_the_right_tau() {
         (tv, pr.tau_grass, "v >= v_min"),
         (tl, pr.tau_tree, "v < v_min"),
     ] {
-        eprintln!("relaxation: {what}: relative error of tau {:.2e}", got / want - 1.0);
+        eprintln!(
+            "relaxation: {what}: relative error of tau {:.2e}",
+            got / want - 1.0
+        );
         assert!((got / want - 1.0).abs() < 1e-3, "{what}: {got} vs {want}");
     }
     // step-size independence over 3600 days
@@ -249,7 +268,11 @@ fn relaxation_has_the_right_tau() {
         (v.tree[0], v.vegetated[0])
     };
     let (a, b) = (run(1), run(30));
-    eprintln!("relaxation: 3600 d, daily vs 30-day steps: Δf {:.2e}, Δv {:.2e}", (a.0 - b.0).abs(), (a.1 - b.1).abs());
+    eprintln!(
+        "relaxation: 3600 d, daily vs 30-day steps: Δf {:.2e}, Δv {:.2e}",
+        (a.0 - b.0).abs(),
+        (a.1 - b.1).abs()
+    );
     assert!((a.0 - b.0).abs() < 1e-12 && (a.1 - b.1).abs() < 1e-12);
 }
 
@@ -300,7 +323,9 @@ fn asynchronous_iteration_converges_on_fixed_climate() {
         ..Default::default()
     };
     let rep = iterate_asynchronous(&mut veg, &set, |_| climates.clone(), |v| v);
-    let rem = (veg.tree[0] - fstar).abs().max((veg.vegetated[0] - vstar).abs());
+    let rem = (veg.tree[0] - fstar)
+        .abs()
+        .max((veg.vegetated[0] - vstar).abs());
     eprintln!(
         "async w = 0.5: {} iterations (predicted {k_pred}), remaining distance {rem:.2e} \
          (bound {:.2e}); f* {fstar:.4}, v* {vstar:.4}",
@@ -330,13 +355,17 @@ fn asynchronous_iteration_with_feedback_converges() {
             |v| v,
         );
         let eq = pr.equilibrium(&climate(veg.vegetated[0]));
-        let gap = (veg.tree[0] - eq.0).abs().max((veg.vegetated[0] - eq.1).abs());
+        let gap = (veg.tree[0] - eq.0)
+            .abs()
+            .max((veg.vegetated[0] - eq.1).abs());
         eprintln!(
             "async feedback from {start}: {:?}, v = {:.4}, gap {gap:.2e}",
             rep.changes, veg.vegetated[0]
         );
         assert!(rep.converged && gap < set.tolerance);
         // a further step changes less than the tolerance
-        assert!(async_step(&mut veg.clone(), &[Some(climate(veg.vegetated[0]))], 1.0) < set.tolerance);
+        assert!(
+            async_step(&mut veg.clone(), &[Some(climate(veg.vegetated[0]))], 1.0) < set.tolerance
+        );
     }
 }

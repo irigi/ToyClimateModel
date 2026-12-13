@@ -289,9 +289,14 @@ impl Surface {
         let s = self.snow[p];
         let sg = s / (s + self.params.albedo.snow_cover_land);
         let c = v.cover(p);
-        let (a, _) =
-            v.params
-                .albedo(&c, self.land_albedo[p], snow_albedo, sg, s, self.params.rho_snow);
+        let (a, _) = v.params.albedo(
+            &c,
+            self.land_albedo[p],
+            snow_albedo,
+            sg,
+            s,
+            self.params.rho_snow,
+        );
         (a, v.params.roughness(&c))
     }
 }

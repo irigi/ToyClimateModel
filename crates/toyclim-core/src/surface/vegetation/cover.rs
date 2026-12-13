@@ -124,7 +124,11 @@ impl VegetationParams {
         };
         mix(
             c.weights(),
-            [b(self.bucket_tree), b(self.bucket_grass), b(self.bucket_bare)],
+            [
+                b(self.bucket_tree),
+                b(self.bucket_grass),
+                b(self.bucket_bare),
+            ],
         )
     }
 }

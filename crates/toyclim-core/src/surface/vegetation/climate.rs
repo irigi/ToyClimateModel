@@ -89,7 +89,13 @@ impl ClimateAccumulator {
     /// Add a step from time `t` \[s\] of length `dt` with `tas` \[K\] and precipitation
     /// \[kg m⁻² s⁻¹\] per point. The step goes to the part of its midpoint. Returns the
     /// climatology when the step reaches the end of the span (it counts in full), else None.
-    pub fn add(&mut self, t: f64, dt: f64, tas: &[f64], precip: &[f64]) -> Option<Vec<AnnualClimate>> {
+    pub fn add(
+        &mut self,
+        t: f64,
+        dt: f64,
+        tas: &[f64],
+        precip: &[f64],
+    ) -> Option<Vec<AnnualClimate>> {
         let mid = t + 0.5 * dt;
         let phase = (mid / self.year).rem_euclid(1.0);
         let k = ((phase * self.parts as f64) as usize).min(self.parts - 1);
