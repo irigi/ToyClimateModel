@@ -254,6 +254,17 @@ impl Primitive {
             "surface_heat" if !self.physics.exchange.is_empty() => {
                 one(self.exchange_field(crate::physics::driver::Exchange::SFC_NET))
             }
+            // stress on the water (open water and ice tiles, per sea area) [N m⁻²] of the last
+            // physics step, the stress the wind-driven ocean takes (0 without sea). By name only:
+            // not in the default output, so cases that write every field are unchanged.
+            "tauu_sea" | "tauv_sea" if !self.physics.exchange.is_empty() => {
+                use crate::physics::driver::Exchange as X;
+                one(self.exchange_field(if name == "tauu_sea" {
+                    X::TAUX_SEA
+                } else {
+                    X::TAUY_SEA
+                }))
+            }
             "psl" => one(self.sea_level_pressure()),
             // precipitable water [kg m⁻² = mm]
             "pw" => self.column_water().and_then(one),

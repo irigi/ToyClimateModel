@@ -280,7 +280,10 @@ fn jw_terms(lat: f64) -> (f64, f64) {
     )
 }
 
-/// Jablonowski & Williamson (2006) baroclinic wave on σ = η levels, p_s = 1000 hPa.
+/// Jablonowski & Williamson (2006) baroclinic wave on σ = η levels. The paper's surface
+/// pressure is 1000 hPa; here it is the planet's (`[atmosphere] surface_pressure`, P7 scouting of
+/// 2026-12-13: a fixed 1000 hPa ran every other pressure at 1 bar without a word), with the
+/// same profiles in η, so an Earth case is unchanged bit for bit.
 pub fn jw06(tr: &Transform, planet: &Planet, lev: &SigmaLevels, perturbed: bool) -> PeInitial {
     let l = lev.nlev;
     let a = planet.radius;
@@ -322,7 +325,7 @@ pub fn jw06(tr: &Transform, planet: &Planet, lev: &SigmaLevels, perturbed: bool)
         s.div[k].copy_from_slice(&d);
         s.tmp[k].copy_from_slice(&tr.analysis(&t));
     }
-    s.lnps = constant(tr, 1.0e5f64.ln());
+    s.lnps = constant(tr, planet.p0.ln());
     // Surface geopotential: eq. (7) at η = 1 (Φ̄(1) = 0).
     let evs = (1.0 - jw::ETA0) * PI / 2.0;
     let mut phis = Vec::with_capacity(nlat * nlon);

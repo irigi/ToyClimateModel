@@ -128,7 +128,8 @@ fn lower_wind_ocean(s: &SurfaceV2, ocean: &Table, mut t: Table) -> Result<Table,
             | "diffusivity"
             | "vertical_diffusivity"
             | "ekman_epsilon"
-            | "initial_deep" => {
+            | "initial_deep"
+            | "initial_state" => {
                 own.insert(k.clone(), v.clone());
                 continue;
             }

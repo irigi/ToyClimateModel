@@ -14,6 +14,16 @@ the way each number is taken are fixed here.
   anticlockwise. Each must exceed the largest transport of the other sense. (For the subpolar gyres the
   code first asked only for more than 0 Sv, which passed a reversed North Pacific; made stricter on
   2026-12-12 after the first 10-year run.)
+- SENSE OF A GYRE, FROM THE INTERIOR FLOW (owner, question 33, ruling 4, 2026-12-13; written before the
+  equilibrium run was scored; the same rule in every basin; the boxes are unchanged). In a row, the
+  interior of the basin is every sea cell of its run east of the western quarter, i.e. at relative
+  position k/(n-1) > 0.25 from the western coast (the quarter the boundary-current row uses). The
+  interior transport of the row is the layer's northward transport summed over those cells, sign
+  reversed: southward interior flow = clockwise = positive. Over the rows of the gyre's box, the
+  largest interior transport of the right sense must exceed the largest of the other sense. The
+  sense rows of the scorecard use this rule; the verdicts of the earlier rule (largest value of the
+  sum from the eastern coast, which includes the western boundary current) are recorded beside them
+  under "gyre_sense_earlier_rule". The size row (15-70 Sv) is measured as before.
 - Western boundary current: in the row of the subtropical gyre's maximum, the fastest poleward flow
   lies in the western quarter of the basin.
 - Circumpolar flow: the eastward transport of the layer through 67 W between 52 S and 72 S is
@@ -73,6 +83,24 @@ def gyre(rows, v, width, sea, lond, window, want):
     return out
 
 
+def gyre_interior(rows, v, width, sea, lond, window, want):
+    """Sense of a gyre from the interior flow (question 33, ruling 4): the largest interior transport
+    [Sv] of the sense `want` (+1 clockwise) over the rows, the largest of the other sense, and the row
+    of the first. Interior: the sea cells of the row's basin run east of its western quarter."""
+    out = {"Sv": 0.0, "row": None, "opposite_Sv": 0.0}
+    for j in rows:
+        run = basin_run(sea[j], lond, window)
+        n = len(run)
+        if n < 4:
+            continue
+        inner = [run[k] for k in range(n) if k / (n - 1) > 0.25]
+        t = -float((v[j, inner] * width[j]).sum()) * 1e-6
+        if want * t > out["Sv"]:
+            out.update(Sv=want * t, row=int(j))
+        out["opposite_Sv"] = max(out["opposite_Sv"], -want * t)
+    return out
+
+
 def east_west(tos, sea, latd, lond, window, sign):
     d = []
     for j in np.where((latd * sign >= 20) & (latd * sign <= 30))[0]:
@@ -123,10 +151,11 @@ def earth_coupled(run, meta, c, info, diag, m):
         u = np.load(c / "mean_uo_layer.npy")
         dlon = 2 * np.pi / nlon
         width = h * a * np.cos(lat) * dlon
-        gy = {}
+        gy, gi = {}, {}
         for name, (win, sign) in WINDOWS.items():
             rows = np.where((latd * sign >= 15) & (latd * sign <= 45))[0]
             g = gyre(rows, v, width, sea, lond, win, sign)
+            gi[name] = gyre_interior(rows, v, width, sea, lond, win, sign)
             if g["row"] is not None:
                 r = basin_run(sea[g["row"]], lond, win)
                 k = int(np.argmax(sign * v[g["row"], r]))
@@ -137,7 +166,9 @@ def earth_coupled(run, meta, c, info, diag, m):
         for name, win in (("North Atlantic", (295, 360)), ("North Pacific", (140, 235))):
             rows = np.where((latd >= 48) & (latd <= 65))[0]
             gy[f"{name} subpolar"] = gyre(rows, v, width, sea, lond, win, -1)
+            gi[f"{name} subpolar"] = gyre_interior(rows, v, width, sea, lond, win, -1)
         rec["gyres"] = gy
+        rec["gyres_interior"] = gi
         i = int(np.argmin(np.abs(lond - 293)))
         rows = np.where((latd <= -52) & (latd >= -72))[0]
         mu = 1 - np.concatenate([[0], np.cumsum(w[:, 0] / w[:, 0].sum() * 2)])
@@ -172,14 +203,24 @@ def earth_coupled(run, meta, c, info, diag, m):
     m["earth_coupled"] = rec
 
     gy = rec.get("gyres", {})
+    gi = rec.get("gyres_interior", {})
     main = [gy[n] for n in WINDOWS if n in gy]
-    sub = [gy[f"{n} subpolar"] for n in ("North Atlantic", "North Pacific")] if gy else []
+    main_i = [gi[n] for n in WINDOWS if n in gi]
+    sub_i = [gi[f"{n} subpolar"] for n in ("North Atlantic", "North Pacific")] if gi else []
+    sense = lambda gs: bool(gs) and all(g["Sv"] > g["opposite_Sv"] for g in gs)  # noqa: E731
+    if gy:
+        rec["gyre_sense_earlier_rule"] = {
+            "subtropical_right_sense_all_5": sense(main),
+            "subpolar_right_sense_both": sense([gy[f"{n} subpolar"]
+                                                for n in ("North Atlantic", "North Pacific")]),
+            "per_basin": {n: g["Sv"] > g["opposite_Sv"] for n, g in gy.items()},
+        }
+        rec["gyre_sense_interior_rule"] = {n: g["Sv"] > g["opposite_Sv"] for n, g in gi.items()}
     factor = lambda x: max(x["model"], 1e-9) / x["observed"]  # noqa: E731
     return [
-        ("subtropical gyres of the right sense in all 5 basins",
-         bool(main) and all(g["Sv"] > g["opposite_Sv"] for g in main)),
-        ("subpolar gyres anticlockwise, North Atlantic and North Pacific",
-         bool(sub) and all(g["Sv"] > g["opposite_Sv"] for g in sub)),
+        ("subtropical gyres of the right sense in all 5 basins (interior flow)", sense(main_i)),
+        ("subpolar gyres anticlockwise, North Atlantic and North Pacific (interior flow)",
+         sense(sub_i)),
         ("boundary currents on the western sides",
          bool(main) and all(g.get("boundary_current_at", 1) <= 0.25 for g in main)),
         ("eastward circumpolar flow through Drake Passage", rec.get("circumpolar_Sv", -1) > 0),

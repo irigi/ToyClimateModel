@@ -467,6 +467,16 @@ pub struct WindOceanConfig {
     /// eq. 4).
     #[serde(skip_serializing_if = "Option::is_none")]
     pub initial_deep: Option<f64>,
+    /// Directory with the ocean state to start from (question 34, step 4); absent: the ocean
+    /// starts at rest from `initial` and `initial_deep`. Arrays of the run's grid, north to
+    /// south, f32 or f64: `tos.npy` (mixed layer, sea cells) \[K\], `ocean_td.npy` (thermocline)
+    /// \[K\], `ocean_eta.npy` (layer interface) \[m\], each `[nlat, nlon]`, and optionally
+    /// `ocean_u.npy` (east faces) `[nlat, nlon]` and `ocean_v.npy` (south faces) `[nlat − 1,
+    /// nlon]` \[m s⁻¹\] (both or neither; absent: at rest). Land cells and closed faces are set
+    /// to 0; temperatures outside freezing − 10 K to 373.15 K (wrong units) and a thermocline
+    /// box thinner than the mixed layer are refused.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub initial_state: Option<String>,
 }
 
 impl Default for WindOceanConfig {
@@ -480,6 +490,7 @@ impl Default for WindOceanConfig {
             vertical_diffusivity: 1e-5,
             ekman_epsilon: 1e-5,
             initial_deep: None,
+            initial_state: None,
         }
     }
 }

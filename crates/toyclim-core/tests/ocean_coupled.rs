@@ -22,7 +22,10 @@ fn map(name: &str, f: impl Fn(f64, f64) -> f32) -> String {
             )
         })
         .collect();
-    let p = std::env::temp_dir().join(format!("toyclim_{}_{name}.npy", std::process::id()));
+    // one file per call: tests run as threads of one process (review of question 34, step 4)
+    static CALLS: std::sync::atomic::AtomicUsize = std::sync::atomic::AtomicUsize::new(0);
+    let k = CALLS.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+    let p = std::env::temp_dir().join(format!("toyclim_{}_{name}_{k}.npy", std::process::id()));
     npy::write(&p, &h, &[nh, mh]).unwrap();
     p.to_str().unwrap().to_string()
 }
@@ -42,7 +45,16 @@ fn continents() -> String {
 }
 
 fn build(geography: &str, initial: &str) -> Primitive {
-    let s = format!(
+    build_with(geography, initial, "")
+}
+
+/// `extra`: more keys of `[surface.ocean]`.
+fn build_with(geography: &str, initial: &str, extra: &str) -> Primitive {
+    from_config(&Config::parse(&build_string(geography, initial, extra)).unwrap()).unwrap()
+}
+
+fn build_string(geography: &str, initial: &str, extra: &str) -> String {
+    format!(
         r#"
 schema = 2
 description = "wind-driven ocean, short test"
@@ -75,11 +87,11 @@ geography = "{geography}"
 [surface.ocean]
 model = "wind_driven"
 initial = {initial}
+{extra}
 [surface.sea_ice]
 enabled = true
 "#
-    );
-    from_config(&Config::parse(&s).unwrap()).unwrap()
+    )
 }
 
 fn steps(m: &mut Primitive, n: usize) {
@@ -133,12 +145,40 @@ fn surface_heat_closes_and_water_moves() {
             let x = m.field(f).unwrap_or_else(|| panic!("no field {f}"));
             assert!(x.data.iter().all(|v| v.is_finite()), "{f}");
         }
+        // the stress on the water as an output (question 33, step 2): by name only, and the
+        // very stress the ocean took
+        let s = m.surface.as_ref().unwrap();
+        for (f, want) in [("tauu_sea", &s.taux), ("tauv_sea", &s.tauy)] {
+            assert!(
+                !m.field_names().contains(&f),
+                "{f} must not be in the default output"
+            );
+            let x = m.field(f).unwrap_or_else(|| panic!("no field {f}"));
+            assert!(want.iter().any(|v| *v != 0.0), "{f}: no stress");
+            for (a, b) in x.data.iter().zip(want.iter()) {
+                assert_eq!(*a, *b as toyclim_core::Real, "{f}");
+            }
+        }
     }
 }
 
 #[test]
 fn restart_and_threads_are_bitwise() {
+    restart_and_threads(&continents(), "");
+}
+
+/// Question 34, step 2 (d): the same with each width of the scan.
+#[test]
+#[ignore]
+fn restart_and_threads_are_bitwise_width_scan() {
     let g = continents();
+    for cells in [1.0, 0.75, 0.5] {
+        restart_and_threads(&g, &format!("stommel_cells = {cells}"));
+        println!("width {cells}: restart and threads bitwise");
+    }
+}
+
+fn restart_and_threads(g: &str, extra: &str) {
     let bits = |m: &Primitive| -> Vec<u64> {
         let (a, _) = m.restart_state();
         a.iter()
@@ -152,11 +192,11 @@ fn restart_and_threads_are_bitwise() {
             .build()
             .unwrap()
     };
-    let mut a = build(&g, "\"tj16\"");
+    let mut a = build_with(g, "\"tj16\"", extra);
     // an odd number of steps, so that the Coriolis parity matters
     pool(3).install(|| steps(&mut a, 7));
     let (arr, sc) = a.restart_state();
-    let mut b = build(&g, "\"tj16\"");
+    let mut b = build_with(g, "\"tj16\"", extra);
     b.load_restart_state(&arr, &sc).unwrap();
     pool(3).install(|| steps(&mut a, 6));
     pool(1).install(|| steps(&mut b, 6));
@@ -198,4 +238,183 @@ fn bad_settings_are_refused() {
             .and_then(|c| from_config(&c).map(|_| ()));
         assert_eq!(r.is_ok(), ok, "{key}: {r:?}");
     }
+}
+
+/// `[surface.ocean] initial_state` (question 34, step 4). PASS RULES (stated before the first
+/// run): (a) a state written from a model after 7 steps and read into a fresh one gives the
+/// same mixed-layer temperature on the sea cells, thermocline temperature on the sea cells,
+/// η, u and v, bit for bit; (b) the model's own starting state written and read back runs 6
+/// steps bit for bit like the default start; (c) a missing file, a wrong shape, a value not
+/// finite, a temperature in °C or 250 K, u without v and `initial_deep` beside the key are
+/// refused.
+fn write_state(m: &Primitive, dir: &std::path::Path) {
+    std::fs::create_dir_all(dir).unwrap();
+    let s = m.surface.as_ref().unwrap();
+    let o = s.wind_ocean.as_ref().unwrap();
+    let (nlat, nlon) = (o.grid.nlat, o.grid.nlon);
+    let w = |n: &str, x: &[f64], rows: usize| npy::write(&dir.join(n), x, &[rows, nlon]).unwrap();
+    w("tos.npy", &s.t_ml, nlat);
+    w("ocean_td.npy", &o.t_deep, nlat);
+    w("ocean_eta.npy", &o.layer.eta, nlat);
+    w("ocean_u.npy", &o.layer.u, nlat);
+    w("ocean_v.npy", &o.layer.v, nlat - 1);
+}
+
+fn ocean_bits(m: &Primitive) -> Vec<u64> {
+    let s = m.surface.as_ref().unwrap();
+    let o = s.wind_ocean.as_ref().unwrap();
+    let sea = |q: &usize| o.grid.ocean[*q] > 0.0;
+    let n = s.t_ml.len();
+    (0..n)
+        .filter(sea)
+        .flat_map(|q| [s.t_ml[q], o.t_deep[q]])
+        .chain(o.layer.eta.iter().copied())
+        .chain(o.layer.u.iter().copied())
+        .chain(o.layer.v.iter().copied())
+        .map(f64::to_bits)
+        .collect()
+}
+
+fn scratch(name: &str) -> std::path::PathBuf {
+    std::env::temp_dir().join(format!("toyclim_ocean_state_{}_{name}", std::process::id()))
+}
+
+#[test]
+fn initial_state_is_read_bit_for_bit() {
+    let g = continents();
+    // (a)
+    let mut a = build(&g, "\"tj16\"");
+    steps(&mut a, 7);
+    let d = scratch("a");
+    write_state(&a, &d);
+    let b = build_with(
+        &g,
+        "\"tj16\"",
+        &format!("initial_state = \"{}\"", d.display()),
+    );
+    assert!(ocean_bits(&a) == ocean_bits(&b), "(a) state differs");
+    let o = a.surface.as_ref().unwrap().wind_ocean.as_ref().unwrap();
+    assert!(
+        o.layer.u.iter().any(|x| *x != 0.0),
+        "(a) the ocean did not move"
+    );
+    // (b)
+    let mut c = build(&g, "\"tj16\"");
+    let d = scratch("b");
+    write_state(&c, &d);
+    let mut e = build_with(
+        &g,
+        "\"tj16\"",
+        &format!("initial_state = \"{}\"", d.display()),
+    );
+    steps(&mut c, 6);
+    steps(&mut e, 6);
+    let all = |m: &Primitive| -> Vec<u64> {
+        let (x, _) = m.restart_state();
+        x.iter()
+            .flat_map(|(_, v)| v.iter().flat_map(|z| [z.re, z.im]))
+            .map(f64::to_bits)
+            .chain(ocean_bits(m))
+            .collect()
+    };
+    assert!(all(&c) == all(&e), "(b) run differs");
+    for k in ["a", "b"] {
+        std::fs::remove_dir_all(scratch(k)).ok();
+    }
+}
+
+/// A change to a written state directory.
+type Edit = Box<dyn Fn(&std::path::Path)>;
+
+#[test]
+fn bad_initial_states_are_refused() {
+    let g = continents();
+    let m = build(&g, "\"tj16\"");
+    let (nlat, nlon) = (32usize, 64usize);
+    let try_dir =
+        |name: &str, edit: &dyn Fn(&std::path::Path), extra: &str| -> Result<(), String> {
+            let d = scratch(name);
+            write_state(&m, &d);
+            edit(&d);
+            let s = format!("initial_state = \"{}\"\n{extra}", d.display());
+            let r = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+                let cfg =
+                    Config::parse(&build_string(&g, "\"tj16\"", &s)).map_err(|e| e.to_string())?;
+                from_config(&cfg).map(|_| ())
+            }))
+            .unwrap_or_else(|_| Err("panic".into()));
+            std::fs::remove_dir_all(&d).ok();
+            r
+        };
+    let put = |n: &'static str, x: Vec<f64>, rows: usize| {
+        move |d: &std::path::Path| npy::write(&d.join(n), &x, &[rows, nlon]).unwrap()
+    };
+    let sea = (0..nlat * nlon)
+        .find(|&q| {
+            m.surface
+                .as_ref()
+                .unwrap()
+                .wind_ocean
+                .as_ref()
+                .unwrap()
+                .grid
+                .ocean[q]
+                > 0.0
+        })
+        .unwrap();
+    let mut cold = m
+        .surface
+        .as_ref()
+        .unwrap()
+        .wind_ocean
+        .as_ref()
+        .unwrap()
+        .t_deep
+        .clone();
+    cold[sea] = 250.0;
+    let celsius: Vec<f64> = (m.surface.as_ref().unwrap().t_ml.iter())
+        .map(|t| t - 273.15)
+        .collect();
+    let mut nan = cold.clone();
+    nan[sea] = f64::NAN;
+    let cases: Vec<(&str, Edit, &str)> = vec![
+        ("ok", Box::new(|_: &std::path::Path| {}), ""),
+        (
+            "missing",
+            Box::new(|d: &std::path::Path| std::fs::remove_file(d.join("ocean_eta.npy")).unwrap()),
+            "",
+        ),
+        ("celsius", Box::new(put("tos.npy", celsius, nlat)), ""),
+        ("cold", Box::new(put("ocean_td.npy", cold, nlat)), ""),
+        ("nan", Box::new(put("ocean_td.npy", nan, nlat)), ""),
+        (
+            "u_alone",
+            Box::new(|d: &std::path::Path| std::fs::remove_file(d.join("ocean_v.npy")).unwrap()),
+            "",
+        ),
+        (
+            "deep",
+            Box::new(|_: &std::path::Path| {}),
+            "initial_deep = 280.0",
+        ),
+    ];
+    for (name, edit, extra) in cases {
+        let r = try_dir(name, edit.as_ref(), extra);
+        println!("{name}: {r:?}");
+        assert_eq!(r.is_ok(), name == "ok", "{name}: {r:?}");
+    }
+    // a wrong shape
+    let r = try_dir(
+        "rows",
+        &|d: &std::path::Path| {
+            npy::write(
+                &d.join("ocean_td.npy"),
+                &vec![280.0; (nlat - 1) * nlon],
+                &[nlat - 1, nlon],
+            )
+            .unwrap()
+        },
+        "",
+    );
+    assert!(r.is_err(), "rows: {r:?}");
 }
