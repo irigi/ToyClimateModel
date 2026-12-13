@@ -4678,6 +4678,60 @@ P > 26 mm/yr): exclude glacier cells? (e) the four keys beyond SPEC.md's three.
 
 Next: PV item 3 (3-D coupling, the Earth equilibrium map) needs the owner's go-ahead for its runs.
 
+## 2026-12-13 — Owner decision on questions 35/36: vegetation rulings 6–10, review (branch `pv-vegetation`)
+
+The five vegetation questions of the entry above are question 36 (a)–(e); rulings 6–10 (2026-12-13).
+Files touched: `surface/vegetation/{mod,climate,tests}.rs`, `scm.rs`, `scm/vegetation.rs`,
+`scm/vegetation_tests.rs`, `docs/design-decisions.md`, `docs/papers/vecode.md`, `docs/pv-vegetation-design.md`,
+this entry. `surface/mod.rs` not touched (700 lines, ruling 11). No 3-D run, nothing tuned, SPEC.md not edited.
+
+- **Rulings 6 and 8** recorded in `docs/design-decisions.md` ("Vegetation (PV)"): trees on T̄ as a temporary
+  departure, replaced by a seasonal form before PV runs on any planet other than Earth; the bare-soil water
+  rule a labelled assumption and knob, not tuned. Rulings 7, 9, 10 recorded there too.
+- **Ruling 7** (τ in physical time): τ was already in seconds (`YEAR` = 365.25 × 86 400 s); the doc says so.
+- **Ruling 9** (no vegetation under permanent snow or ice, from the model state): the climatology carries the
+  snow-free fraction of the time (steps that end with no land snow); f* = v* = 0 when it is 0. A glacier cell
+  (snow at the cap) is a case of this. **Why the forms do not give zero by themselves:** f_B of 1997 needs only
+  T̄ > −15 °C, and v* (Bathiany 2012) has no temperature cut-off at all: GDD₀ only moves its precipitation
+  thresholds (GDD₀ = 0 gives P₁ = 26 mm/yr). CLIMBER-2 keeps glaciers as a surface type of its own, so VECODE
+  never had to.
+
+| Test (rule written before its first run) | Rule | Measured |
+|---|---|---|
+| `permanent_snow_gives_no_vegetation` (module) | T̄ −5 °C, GDD₀ 200, P 300 mm: no snow-free time gives (0, 0) exactly, snow-free 0.1 gives f*, v* > 0; accumulator 0 and 0.5 | (0, 0); (0.646, 1.0); 0 and 0.5 |
+| `frozen_column_keeps_zero_vegetation` (column) | 80°N, 250 K, 500 kg m⁻² snow, diagnosed, synchronous, 2 orbits: snow at every step end, snow-free 0, f = v = 0 every step | 35 065 steps, min snow 500.0 kg m⁻², max f, v 0, snow-free 0 and 0 |
+| `time_scale_in_seconds_for_any_orbit` (column) | star mass 1 and 4 M☉ (years differ > 1 %): fractions bitwise equal at 10 day boundaries, analytic in seconds to 1e-12 | years 365.256 and 182.628 d; bitwise equal; 1.1e-16 |
+
+  The frozen column is also too dry for vegetation without the rule (T̄ 193 / 177 K, P 1.1 / 0.0 mm/yr: the
+  forms give (0, 0) there as well); the module test is the one that shows the rule bite.
+- **Step (c), the GDD tree constants: not found** (second search; details in `docs/papers/vecode.md`). Read:
+  Brovkin et al. (2002, GBC) again, Brovkin et al. (1999, Global Ecol. Biogeogr. 8, 509; words only), Clim.
+  Past 18, 1897 (2022) §2.1 (points to Brovkin 2002). Not open: Cramer et al. (2001) (HAL bot check, no file on
+  PIK PuRe), Brovkin et al. (2006, Clim. Dyn.) (HTML instead of the PDF). The form is not switched.
+  **Proposed seasonal form:** keep the published structure of Brovkin et al. (2002) eq. (A11) in G₀ =
+  GDD₀ with its published f_max = 0.95 and G_min = 800 K d, and obtain the four unpublished constants (c, a,
+  a_for, b) by a least-squares fit to the 1997 T̄-form over Earth's present land climatology (an Earth-only
+  fit, logged in `docs/tuning.md`). Trees then vanish wherever the growing season is below 800 K d whatever
+  the annual mean, and a cold-mean planet with a warm summer can grow them.
+- **Step (d):** `scripts/regress --against main --threads "1 8" --jobs 1` (reference 4e1502418dbd, the four
+  standing sed patches): **PASS**, all 18 comparisons identical (old vs new at 1 and at 8 threads, new 1 vs 8):
+  held_suarez_t21 120 files, moist_held_suarez_t21 309, moist_held_suarez_sbm_t21 309, gray_aquaplanet_t21 329,
+  testworld_t21 348, tidally_locked_gray_t21 312. Run on commit 3e3c713 + the docs commit; the review fix below
+  touches only the climate accumulator, which `mode = "off"` never builds.
+- **Step (e), review of the branch diff against main.** One fix: a climatology restarted inside an orbit
+  (`iterate_vegetation` at a time that is not on an orbit boundary) pooled the rest of that orbit with the
+  next, weighting the seasons unevenly. Now the rest of the orbit is skipped and T̄, GDD₀ weight the parts
+  equally (as `from_parts`). New test `climatology_from_inside_an_orbit` (sinusoidal tas, restart at day
+  100 of 360): relative difference to a full orbit 0 (its first run, with the rest of the orbit kept, missed
+  by 1.3e-3; the rule's description was corrected, its criterion unchanged). The column numbers are
+  unchanged to the printed digits (asynchronous column: 7 iterations, f 0.0043, v 0.4717, T̄ 324.34 K).
+  Noted, not changed: with vegetation on, a pure bare state takes `z0_bare` = 0.004 m, not the cell's
+  `land_z0` (the albedo takes the cell's bare-land albedo); the accumulator is not in the restart file
+  (needed for item 3).
+- Checks: `cargo fmt --check` OK; `cargo clippy --all-targets -- -D warnings` OK; `cargo test -p toyclim-core`
+  194 + 4 + 12 + 5 passed (4 test threads).
+- PR #28 still open at the end of this session: origin/main not merged, no pull request opened.
+
 ## Open questions for the owner
 
 Latest ruling each; history in [open-questions.md](progress/open-questions.md), closed ones in
