@@ -37,6 +37,13 @@
 //!   time gives f* = v* = 0 exactly, while the same climate with a snow-free fraction of 0.1 gives
 //!   f* > 0 and v* > 0 (the forms alone do not give zero); the accumulator reports a snow-free
 //!   fraction of exactly 0 when every step ends with snow and exactly 0.5 when half do.
+//! - `climatology_from_inside_an_orbit` (code review, 2026-12-13; written before its first run):
+//!   tas = 280 + 20 sin(2π t / year) K in daily steps of a 360-day orbit; a climatology restarted
+//!   at day 100 completes after 620 days, and its T̄ and GDD₀ equal those of a climatology over
+//!   one full orbit from day 0 to 1e-9 relative. (Corrected after its first run: the first
+//!   version said it "holds the rest of that orbit and one full orbit"; with that content the
+//!   part containing day 100 weights its days unevenly and missed by 1.3e-3. The criterion is
+//!   unchanged; the code now skips the rest of the orbit after a restart.)
 //! - `asynchronous_iteration_with_feedback_converges` (beyond item 1): a climate whose
 //!   precipitation rises with v (P = 150 + 100 v mm/yr, GDD₀ 10 000 K d, as the conceptual model
 //!   of Brovkin et al. 1998) converges within 20 iterations to a state with
@@ -414,4 +421,35 @@ fn permanent_snow_gives_no_vegetation() {
     );
     assert_eq!(out[0].snow_free, 0.0);
     assert_eq!(out[1].snow_free, 0.5);
+}
+
+#[test]
+fn climatology_from_inside_an_orbit() {
+    let year = 360.0 * DAY;
+    let tas = |t: f64| 280.0 + 20.0 * (2.0 * std::f64::consts::PI * t / year).sin();
+    let run = |start: usize| {
+        let mut acc = ClimateAccumulator::new(year, 12, 1, 1);
+        acc.restart(start as f64 * DAY);
+        let mut k = start;
+        loop {
+            let t = k as f64 * DAY;
+            let mid = t + 0.5 * DAY;
+            if let Some(c) = acc.add(t, DAY, &[tas(mid)], &[1e-5], &[true]) {
+                return (c[0], k + 1 - start);
+            }
+            k += 1;
+        }
+    };
+    let (full, n_full) = run(0);
+    let (inside, n_inside) = run(100);
+    let rel = ((inside.t_mean - full.t_mean) / full.t_mean)
+        .abs()
+        .max(((inside.gdd0 - full.gdd0) / full.gdd0).abs());
+    eprintln!(
+        "inside an orbit: {n_full} and {n_inside} days; T {:.6} / {:.6} K, GDD0 {:.4} / {:.4}; \
+         max relative difference {rel:.2e}",
+        full.t_mean, inside.t_mean, full.gdd0, inside.gdd0
+    );
+    assert_eq!((n_full, n_inside), (360, 620));
+    assert!(rel < 1e-9);
 }

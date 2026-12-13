@@ -65,6 +65,8 @@ pub struct ClimateAccumulator {
     sf_sum: Vec<f64>,
     /// Index of the orbit at whose start the current climatology ends.
     end: i64,
+    /// Steps whose midpoint is before this time \[s\] are not counted (after a restart).
+    skip_until: f64,
 }
 
 impl ClimateAccumulator {
@@ -81,18 +83,21 @@ impl ClimateAccumulator {
             p_sum: vec![0.0; npts],
             sf_sum: vec![0.0; npts],
             end: span as i64,
+            skip_until: 0.0,
         }
     }
 
     /// Drop the sums and start a new climatology at time `t` \[s\]; it ends at the orbit
-    /// boundary `span` orbits after the start of the orbit containing `t` (`t` on a boundary:
-    /// `span` full orbits).
+    /// boundary `span` orbits after the first boundary at or after `t`. Steps before that
+    /// boundary are not counted, so the climatology holds exactly `span` full orbits.
     pub fn restart(&mut self, t: f64) {
         self.t_sum.fill(0.0);
         self.w_sum.fill(0.0);
         self.p_sum.fill(0.0);
         self.sf_sum.fill(0.0);
-        self.end = (t / self.year).floor() as i64 + self.span as i64;
+        let first = (t / self.year).ceil();
+        self.skip_until = first * self.year;
+        self.end = first as i64 + self.span as i64;
     }
 
     /// Add a step from time `t` \[s\] of length `dt` with `tas` \[K\], precipitation
@@ -108,6 +113,9 @@ impl ClimateAccumulator {
         snow_free: &[bool],
     ) -> Option<Vec<AnnualClimate>> {
         let mid = t + 0.5 * dt;
+        if mid < self.skip_until {
+            return None;
+        }
         let phase = (mid / self.year).rem_euclid(1.0);
         let k = ((phase * self.parts as f64) as usize).min(self.parts - 1);
         for p in 0..self.npts {
@@ -127,9 +135,13 @@ impl ClimateAccumulator {
         }
     }
 
-    /// The climatology accumulated so far; resets the sums.
+    /// The climatology accumulated so far; resets the sums. T̄ and GDD₀ weight every part of
+    /// the orbit that has data equally (as [`AnnualClimate::from_parts`]), so a span that
+    /// starts inside an orbit (after [`ClimateAccumulator::restart`] at any time) does not
+    /// weight the seasons unevenly; P and the snow-free fraction are time means.
     pub fn finish(&mut self) -> Vec<AnnualClimate> {
         let wt: f64 = self.w_sum.iter().sum();
+        let filled = self.w_sum.iter().filter(|&&w| w > 0.0).count() as f64;
         let out = (0..self.npts)
             .map(|p| {
                 let (mut tm, mut g) = (0.0, 0.0);
@@ -137,13 +149,13 @@ impl ClimateAccumulator {
                     let w = self.w_sum[k];
                     if w > 0.0 {
                         let tk = self.t_sum[p * self.parts + k] / w;
-                        tm += tk * w;
-                        g += (tk - T_ZERO).max(0.0) * w;
+                        tm += tk;
+                        g += (tk - T_ZERO).max(0.0);
                     }
                 }
                 AnnualClimate {
-                    t_mean: tm / wt,
-                    gdd0: DAYS_PER_YEAR * g / wt,
+                    t_mean: tm / filled,
+                    gdd0: DAYS_PER_YEAR * g / filled,
                     precip: self.p_sum[p] / wt,
                     snow_free: self.sf_sum[p] / wt,
                 }
