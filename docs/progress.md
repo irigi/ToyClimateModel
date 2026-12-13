@@ -4621,7 +4621,7 @@ Not done: step 7, the T42 plan (its length depends on question 33), step 8 (wait
 and with ERA5's, by 37–92 % in every box above 2 Sv** (rule 20 %). As ruled, nothing is concluded from the T21 run; it continues as a
 record (step 1, below). Diagnosis and split below; question 34.
 
-### Step 1: the T21 run (running)
+### Step 1: the T21 run (equilibrated at year 100)
 
 - Segments 2–10 (`cases/bench/p6/earth_wind/earth_wind_t21_s2.toml` … `_s10`, years 11–20, then 10 years each to year 100), chained
   by `out/q33/wind/chain.sh` from the year-11 restart of `out/q32/wind/s1`; build 4e15024 (copied binary), 8 threads. The chain
@@ -4637,12 +4637,36 @@ record (step 1, below). Diagnosis and split below; question 34.
   rule's verdicts are kept in the scorecard as `gyre_sense_earlier_rule`. The size row is measured as before.
   - On the years 2–11 run (spin-up, not scored) both rules agree except the North Atlantic subpolar box: the earlier rule passes
     it, the interior rule fails it (0.12 Sv clockwise, 0 anticlockwise).
-- Not done yet: the scorecard at equilibrium (both rules). The run is not finished.
+- **Equilibrium reached in segment 10 (years 90–100), measured.** Annual-mean T_s 291.33–291.48 K (`tools/equilibrium.py`), trend
+  −0.004 K/yr; net TOA +0.130, closure −0.071, TOA − residual +0.200 W m⁻² (≤ 0.3). Years 81–90 had passed the trend (−0.001 K/yr)
+  but not TOA − residual (+0.447). Ocean heat against its fluxes 2.3e-10 W m⁻² (largest over a row interval 5.7e-9); deep uptake
+  0.27 W m⁻²; Courant max 0.475, no step above 0.8 in 262 980; max |η| 139 m; one heat and one layer sub-step; no limited cell.
+  None of the decision's stop conditions on the run was reached.
+- **Scorecard at equilibrium** (`docs/scorecards/P6b_earth_coupled_q33_t21_y90_100_2026-12-13.json`, record only, window years
+  90–100): 8 of 15 rows would pass. T_s 291.0 K (scorecard, climatology window; passes 284–292), OLR 237.6, albedo 0.301, energy
+  closure 0.071 W m⁻², water closure 1.5e-6 mm/day, G and Köppen main group (66 %) pass, equilibrated.
+
+  | Box | Earlier rule: right / other, Sv | Interior rule: right / other, Sv | Sense, earlier / interior |
+  |---|---|---|---|
+  | North Atlantic | 6.42 / 0.13 | 6.31 / 0.00 | pass / pass |
+  | North Pacific | 8.56 / 0.88 | 8.50 / 0.00 | pass / pass |
+  | South Atlantic | 3.08 / 0.93 | 2.86 / 0.26 | pass / pass |
+  | South Pacific | 6.36 / 0.07 | 6.29 / 0.00 | pass / pass |
+  | South Indian | 1.31 / 4.37 | 0.62 / 0.86 | **fail / fail** |
+  | North Atlantic subpolar | 0.47 / 0.79 | 0.34 / 0.40 | **fail / fail** |
+  | North Pacific subpolar | 1.47 / 0.42 | 1.12 / 0.00 | pass / pass |
+
+  Both rules give the same verdicts at equilibrium: the subtropical-sense row and the subpolar-sense row would fail (South Indian;
+  North Atlantic subpolar). The other rows that would fail: gyre size 15–70 Sv (NA 6.4, NP 8.6), east–west contrast at 20–30°
+  (NA −3.7 K, others −1.3…+0.1, observed −2.3…−5.4), equatorial Pacific east − west +0.8 K (observed −4.2), tos RMSE 4.0 K (bias
+  +2.3 K), sea-ice extent (NH 9.3 against 13.4 Mkm², SH 0.66 against 17.0). Boundary currents on the western sides and the Drake
+  Passage flow (9.4 Sv) would pass. Under the step-2 stop nothing is concluded from these numbers; the size row and both sense
+  failures are where the step-2 steady layer at T21 already put them (friction-limited interior; South Indian and NA subpolar wrong
+  with the T21 model stress).
 - **Segments 3–5 (years 21–50), measured:** not in equilibrium; annual-mean T_s 286.3 → 287.7, 287.9 → 289.0, 289.0 → 290.1 K;
   10-year trend +0.162, +0.120, +0.106 K/yr; at year 50 net TOA +2.47 W m⁻², closure −0.075, TOA − residual +2.54 W m⁻². Segment 6
-  started 04:27 UTC. **Expected only:** at this pace T_s passes 292 K before year 100 and the trend does not fall below 0.02 K/yr by
-  year 100, so both stop conditions of the decision (no equilibrium at 100; T_s outside 284–292 K) are likely to be reached; the
-  run is then reported with its trend and fit and not extended.
+  started 04:27 UTC. (A projection made at year 50, that T_s would pass 292 K and not equilibrate by year 100, was wrong: the
+  warming slowed; years 51–80 trends +0.075, +0.051, +0.018 K/yr, T_s 290.6, 291.0, 291.2 K at years 60, 70, 80.)
 
 ### Step 2: why the gyres are weak (the layer alone)
 
@@ -4786,7 +4810,7 @@ default friction to 0.22–0.70 at a quarter of it, never into the ±20 % band.
   the total overturning. The RAPID values come from the project's data page, without a journal citation.
 - No paper on the Stommel friction-limited interior was fetched; the saturation statement follows from the analytic solution in
   `tests/ocean_layer.rs` (Stommel 1948, notes in `docs/papers/stommel1948.md`).
-- Not done: the T21 scorecard at equilibrium (run continuing), the T42 run (owner), step 5 (PV column tests; held back while the
+- Not done: the T42 run (owner), step 5 (PV column tests; held back while the
   step-2 stop is open).
 
 ## Open questions for the owner
