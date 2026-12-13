@@ -76,7 +76,7 @@ vegetation, "a century for boreal forests"). Knobs, not tuned.
 ```toml
 [vegetation]
 mode = "off"               # default; "prognostic"
-init = "forest"            # "forest" | "desert" | "diagnosed" | "map:<file>"
+init = "diagnosed"         # default; "forest" | "desert" | "map:<file>"
 coupling = "asynchronous"  # or "synchronous"
 # optional, asynchronous only (defaults shown):
 years = 2                  # orbits per iteration

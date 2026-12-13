@@ -136,7 +136,7 @@ Format per SPEC.md §10 item 10. Newest entry at the bottom.
 | P5 Earth gate (prescribed ocean) | **accepted 2026-12-05** (summary below; archive [P5.md](progress/P5.md)) (owner; met under the SPEC rule; branch `p5-earth-gate`, PR #9): gate A (frozen defaults, S_c 8.8, sponge, pressure-surface T diffusion) T42 1 + 5 years meets P4 criteria 1, 2, 3 (shape in every year) and 5; **P5 rows 18 / 19** (NH snow fails, ruled a limitation); G 1.54; cost 27.8 min per year idle; spectral Courant max 0.838 (years 2–3), never above 1.0. Control gate B (T diffused along σ) also 18 / 19, G 2.00. Run-health record and radiation-interval option (off) added, bitwise neutral. P2 land reruns pass (slab50 not equilibrated after 15 years, question 17); regress PASS (the `testworld_t21` snow patch signed off) |
 | P6 Ocean (Ekman, reduced-gravity layer), coupled Earth | P6a: scheme and conservation done; **OHT peak row fails** (2.0 against 3.1 PW, question 19; rerun after the energy-balance correction, ruling 5); the correction: longwave ozone term fitted, base refit stopped (question 24), surface terms sized; 2026-12-08: humidity diagnosis done, ozone run stopped the combined run (question 25); question 25: T42 record with `ifs_mixed` + snow on ice keeps the P5 rows (G 1.38), net TOA 2.10 below CERES, stratosphere +6 to +14 K at 50–20 hPa from missing CO₂ cooling (question 26); question 26: longwave package fitted, fails the SCM RCE (295.38 K), salinity and MACv2 aerosol options added (question 27); question 27: no point of the trade-off map nor the fallback passes P3 (test 5 or the RCE CO₂ range), stratospheric bias recorded as a limitation (question 28); question 28: longwave fit with the 2×CO₂ bound passes P3 offline but fails criterion 4 (the aquaplanet), which current code fails too; path N T42 (`ifs_mixed` + snow + salinity) keeps 17 / 19 P5 rows, net TOA 1.85 below CERES; freeze proposal (question 29); question 29: aquaplanet closed as P4 row 4, path L T42 keeps 17 / 19 rows, N − CERES +0.66, idle cost 34.2 min/yr; freeze choice (question 30); **question 30: path N frozen, reruns pass, Earth slab 288.13 K; the Codron peak fails at equilibrium (+1.75 / −1.66 PW, question 31)**; **question 31, second part: return flow corrected, peak +1.84 / −1.72 PW still fails, three rows pass, Earth slab 287.95 K; proposal "record as not met and close"**; **P6a closed 2026-12-12, peak row recorded as not met (owner, question 32)**; P6b: go-ahead 2026-12-12; criterion 1 met at T42 (6.2 %), coupling in work |
 | P7 Exoplanet gates | not started |
-| PV Vegetation–climate feedback (new 2026-12-07, between P7 and P8) | not started |
+| PV Vegetation–climate feedback (new 2026-12-07, between P7 and P8) | 2026-12-13 (branch `pv-vegetation`): item 1 (single-column tests) passes, item 2 (`mode = "off"` bitwise) see the entry; no 3-D coupling yet |
 | P8 Local statistics, downscaling, biomes, exports | not started |
 | P9 Viewer | **V0 done 2026-12-07** (branch `p9-v0-explorer`, stacked on `explorer`): Explorer and Expert modes, timeline, 7 maps, climate chart, playback of saved runs. **V1 mostly done 2026-12-07** (branch `p9-v1-weather`, stacked on V0): weather stream (bitwise neutral), winds with isobars, ocean drift, heat transport, meteogram; P/PET and the monsoon annotation wait for papers (question 23). Screenshots `docs/figures/P9/` for the owner |
 | P10 World generator | spec accepted 2026-12-07 (SPEC.md P10); G1–G3 run in parallel with the physics; not started |
@@ -4606,6 +4606,77 @@ Not done: step 7, the T42 plan (its length depends on question 33), step 8 (wait
 - Two tests that stated the old defaults state the new ones; the older 3-D test fixtures pin the old values.
 - **For the owner:** the new defaults also hold for new dry 3-D cases; ruling 6 speaks of moist physics.
 - Not run: the pinned cases other than those named; they rest on the comparison of settings.
+
+## 2026-12-13 — Owner decision on question 34, step 7: PV item 1, the single-column tests (branch `pv-vegetation`)
+
+Worktree of its own (rule 8); files touched: `crates/toyclim-core/src/surface/vegetation/` (new),
+`surface/mod.rs`, `surface/land.rs`, `scm.rs`, `scm/vegetation.rs` and `scm/vegetation_tests.rs` (new),
+`config/vegetation.rs` (new), `config/mod.rs`, `config/v2.rs`, `primitive/setup.rs`, `docs/papers/vecode.md`,
+`docs/pv-vegetation-design.md`, this entry. **No 3-D run of PV**: the 3-D model refuses
+`mode = "prognostic"` at set-up until item 3. No default changed, nothing tuned.
+
+**Papers** ([docs/papers/vecode.md](papers/vecode.md), every constant with its page). Read: Brovkin,
+Ganopolski & Svirezhev (1997) (scan, all pages); Brovkin et al. (2002, GBC); Goosse et al. (2010, LOVECLIM);
+Bathiany, Claussen & Fraedrich (2012); Brovkin et al. (1998, JGR); Claussen et al. (1999, GRL); Brovkin et al.
+(2003, Clim. Change); BATS 1e (Dickinson et al. 1993); Petoukhov et al. (2000) §4. Findings that change the
+plan of SPEC.md §9.4.10 (the paper wins):
+- Brovkin et al. (1997) fit trees to the **mean annual temperature** and precipitation (eq. 2, all constants
+  given); GDD₀ and a desert fraction appear only in the later VECODE (2002), whose tree constants c, a, a_for,
+  b are not published in any source that could be opened. Used: trees from eq. (2) of 1997; the vegetated
+  fraction v* in GDD₀ and P from Bathiany et al. (2012) eq. (1) (constants given); f* = min(f_B, v*).
+- VECODE integrates f and v (grass = v − f), with τ_v = τ_g for v ≥ 0.1 and τ_t below; τ comes from NPP, no
+  fixed value is published. τ_t = 100 yr, τ_g = 10 yr from the ranges in Claussen et al. (1999): knobs.
+- Surface knobs: albedo trees 0.05 / 0.23, grass 0.10 / 0.30, roughness 1.0 / 0.02 m (BATS Table 2), bare
+  roughness 0.004 m (Brovkin et al. 1998), canopy snow masking d/(10 z₀ + d) (BATS), buckets 250 / 150 / 100
+  kg m⁻² (LOVECLIM Table 3).
+
+**Design** ([docs/pv-vegetation-design.md](pv-vegetation-design.md)): state (f, v) per land point; GDD₀ from
+12 equal parts of the orbit, normalised to 365.25 days, and P in mm per 365.25 days (calendar-free, rule 5);
+exact exponential steps; synchronous (daily) and asynchronous (N orbits, accelerated step, tolerance)
+couplings; β per type over its own root depth of a bottom-filled bucket (the bare part sees the top 100
+kg m⁻²); the fractions change only between steps, water above a shrunken capacity leaves as runoff.
+Keys: `[vegetation] mode` ("off" default | "prognostic"), `init` ("diagnosed" default | "forest" | "desert" |
+"map:<file>", the last 3-D only), `coupling` ("asynchronous" default | "synchronous"), and `years` (2),
+`relaxation` (1), `tolerance` (0.01), `max_iterations` (20).
+
+**Tests** (rules in the files' doc comments, written before the first run; `cargo test -p toyclim-core`,
+optimized test profile):
+
+| Test | Rule | Measured |
+|---|---|---|
+| closure, moist land column, fractions changed before every step (672 states), every scheme + chain, 96 rounds | \|ΔE\| < 1e-6 W m⁻², \|ΔW\| < 1e-9 kg m⁻² s⁻¹ every step | max 9.1e-11 W m⁻², 1.1e-17 kg m⁻² s⁻¹; 14.2 kg m⁻² ran off from shrinking buckets |
+| same, snowmelt column (canopy masking) | same | max 4.0e-10 W m⁻², 1.8e-17 kg m⁻² s⁻¹ |
+| full forest bucket turns bare between steps | closure; W ≤ 100 after; runoff ≥ W₀ − 101 | W 249.96 → 100.00, runoff 149.96 kg m⁻², residuals −3.7e-11 W m⁻², 0 |
+| pure states | knobs reproduced bitwise | all `==` (albedo, z₀, W_max, β; bare + snow = the model without PV) |
+| continuity, 41 × 41 grid in (f, v), h = 1e-7 | \|Δ\|/h ≤ 1 (albedo, s_eff), 6 (z₀), 150 (W_max), 5 (β) | max 0.60, 0.28, 0.69; 3.91; 100; 1.31 |
+| equilibrium forms against the papers' figures | Brovkin 1997 half point; Bathiany Fig. 2 ranges; v* continuous at P₁, P₂ | P_half(25 °C) 1086 mm, f = f_max f₁/2; v*(60, 200, 500 mm) = 0, 0.507, 0.933 |
+| relaxation, daily exact steps | e-folding = τ_t, τ_g, τ_t (v < 0.1) to 1e-3 | 100.0000, 10.0000, 100.0000 yr; 3600 d with 30-day vs daily steps: 2.5e-14 |
+| synchronous coupling on the column (test τ 20 d / 5 d) | analytic to 1e-12, a step at each of 10 day boundaries | 1.1e-16, 10 steps |
+| asynchronous iteration, fixed climate | w = 1: 2 iterations, exact; w = 0.5: predicted count, remainder ≤ tol (1−w)/w | 2 iterations, exact; 9 = 9, 7.8e-4 ≤ 1e-3 |
+| asynchronous with a P(v) feedback (beyond item 1) | converges, gap < 0.01 | 5 iterations from desert and from forest, gaps 2.8e-3, 1.6e-3 |
+| asynchronous on the moist land column, `diagnosed`, 1 orbit per iteration | converges within 20 | 7 iterations, last change 3.7e-3; f 0.004, v 0.47 (T̄ 324 K, GDD₀ 18 697, P 698 mm); 8 model years in 1.6 s |
+| `mode = "off"` on the column (2 variants) | records bitwise equal over 48 steps | equal |
+| 3-D with `prognostic` | refused at set-up naming PV item 3 | refused |
+
+One rule was corrected after its first run: the step-size check compared 3630 with 3650 days (30-day steps
+cannot make 10 years); now 3600 days on both sides, tolerance unchanged.
+
+**Item 2:** `scripts/regress --against main --threads 1 --jobs 1` (reference 4e1502418dbd, the four
+standing sed patches applied to the reference copies as usual): **PASS**, all six cases identical
+(held_suarez_t21 120 files, moist_held_suarez_t21 309, moist_held_suarez_sbm_t21 309, gray_aquaplanet_t21 329,
+testworld_t21 348, tidally_locked_gray_t21 312). Only one thread count was run (the thread budget of this
+session), so the t1-vs-t8 check of the script was not made.
+
+**Only expected, not measured:** the effect of vegetation on any 3-D climate; the Earth land-mean bucket
+(150 kg m⁻²) of item 3; how the monthly GDD₀ compares with daily sums on Earth.
+
+**Questions for the owner (to be numbered):** (a) trees on mean annual temperature (1997) and v* on GDD₀
+(Bathiany 2012) in place of SPEC.md's all-GDD form, until the GDD tree constants are found; (b) fixed τ
+100 / 10 yr in place of VECODE's NPP-based τ; (c) bare-soil β: bottom-filled bucket, bare part limited to the
+top 100 kg m⁻² (LOVECLIM's desert bucket, not thin); (d) v* > 0 on frozen land (GDD₀ = 0 needs only
+P > 26 mm/yr): exclude glacier cells? (e) the four keys beyond SPEC.md's three.
+
+Next: PV item 3 (3-D coupling, the Earth equilibrium map) needs the owner's go-ahead for its runs.
 
 ## Open questions for the owner
 

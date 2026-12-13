@@ -1,7 +1,8 @@
 //! Land water and snow of one cell (SPEC.md §9.4.5), per unit land area.
 //!
 //! - Bucket (Manabe 1969): capacity W_max = 150 kg m⁻² **[knob]**, evaporation efficiency
-//!   β = min(1, W / (0.75 W_max)), runoff (`mrro`) when full; runoff leaves the system.
+//!   β = min(1, W / (0.75 W_max)), runoff (`mrro`) when full; runoff leaves the system. With
+//!   prognostic vegetation W_max and β come from the fractions ([`super::vegetation`]).
 //! - Snow water equivalent S: snowfall accumulates; the snow-covered fraction
 //!   f_snow = S / (S + 15 kg m⁻²) **[knob]** evaporates with β = 1 and sublimates
 //!   (L_v + L_f); the surface temperature is held at T_melt while snow remains and the
