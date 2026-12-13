@@ -150,7 +150,7 @@ Format per SPEC.md §10 item 10. Newest entry at the bottom.
 | PV Vegetation–climate feedback (new 2026-12-07, between P7 and P8) | not started |
 | P8 Local statistics, downscaling, biomes, exports | not started |
 | P9 Viewer | **V0 done 2026-12-07** (branch `p9-v0-explorer`, stacked on `explorer`): Explorer and Expert modes, timeline, 7 maps, climate chart, playback of saved runs. **V1 mostly done 2026-12-07** (branch `p9-v1-weather`, stacked on V0): weather stream (bitwise neutral), winds with isobars, ocean drift, heat transport, meteogram; P/PET and the monsoon annotation wait for papers (question 23). Screenshots `docs/figures/P9/` for the owner |
-| P10 World generator | spec accepted 2026-12-07 (SPEC.md P10); G1–G3 run in parallel with the physics; not started |
+| P10 World generator | spec accepted 2026-12-07 (SPEC.md P10); **stages revised 2026-12-13** (plate history in place of the snapshot G1, import first; `docs/plans/p10-tectonic-history.md`, in force when the owner merges `p10-tectonic-history`); G1–G3 run in parallel with the physics; not started |
 | P11 Extended envelope | needs go-ahead |
 
 ## Versions
@@ -4958,11 +4958,37 @@ committed by a pipe that hid the exit code (5cbd889) and fixed in the next commi
   data set; Trenberth & Fasullo (2017) refused (503). The uncertainty of the observed transport is not in the data set.
 - Not done: step 5 (T42 run, stopped), the T42 scorecard; step 7 results pending.
 
+## 2026-12-13 — P10: proposal for a plate history in the world generator (branch `p10-tectonic-history`); planning only
+
+A second session, in its own worktree (owner rule 8). Files touched: `docs/plans/p10-tectonic-history.md` (new), `SPEC.md` (P10
+only), `docs/plans/explorer-worlds-vegetation.md` (one note in section 3), this file (this entry, the P10 status row, question 36).
+No code, no run, no figure, no tuning change.
+
+- **Asked by the user in the session:** a proposal for simulating the plate history, and the roadmap updated for it.
+- **Proposal** ([docs/plans/p10-tectonic-history.md](plans/p10-tectonic-history.md)): G1 becomes a history of about 1 Gyr of rigid
+  plates that carry their own crust (exact rigid motion); the heightmap import is built first (G3a); G2 becomes the remap of any
+  saved moment; G4 becomes an optional force balance. Out of scope: mantle convection, a carbon cycle, ice-sheet sea level.
+- **SPEC.md P10** is edited on this branch (stages, order of work, rows 7–13). Owner rule 4: a change of SPEC.md needs the owner; it
+  takes effect when the owner merges the branch. Until then the accepted text of 2026-12-07 stands. The labels G1–G3 keep their
+  meaning.
+- **TropoPlate** (closed alpha, installed on this machine) was looked at as a comparison: only its README, licence, notices, session
+  log, example-world JSON and its itch.io pages. Not decompiled (its licence forbids it). Its method is not published.
+- **Measured:** nothing. **Expected only:** a 1 Gyr history in about a minute on the laptop (operation count). **Not done:** no paper
+  fetched (list in section 8 of the proposal); `docs/tuning.md` and the entries of 2026-12-07 to 2026-12-12 on the longwave and the
+  energy balance were not read in full by this session (their rulings were read in "READ THIS FIRST" and in the open questions).
+- **Merge note:** this entry and question 36 sit where the P6b session writes its own; the conflict is trivial.
+- **Next step:** the owner's ruling on question 36; then G3a (import), tests first.
+
 ## Open questions for the owner
 
 Latest ruling each; history in [open-questions.md](progress/open-questions.md), closed ones in
 [closed-questions.md](progress/closed-questions.md).
 
+36. **P10: plate history in place of the snapshot G1** (2026-12-13; entry "P10: proposal for a plate history").
+    - For a ruling: (a) the revision and its order of work (import, history, remap, editing; forces optional); (b) acceptance rows
+      7–13; (c) 1 Gyr as the default length; (d) whether an exported TropoPlate heightmap may be used for the import record (its
+      licence: personal, non-commercial use; it would not be committed).
+    - Recommended: (a) yes; (b) as written; (c) yes; (d) the owner's call.
 35. **P6b: the review of step 4 moved one reported number; the T42 run waits** (2026-12-13; entry "Owner decision on question 34").
     `ocean_steady` ran without the thin-layer bound. With the bound the q33 T42 steady layer changes by at most 0.05 Sv; one reported value
     crosses a rounding step (South Atlantic, T42 model stress, −4.4 → −4.3 Sv, −88 % either way); no verdict changes; T21 identical. The
