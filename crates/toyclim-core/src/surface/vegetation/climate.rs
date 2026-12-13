@@ -6,7 +6,10 @@
 //! - T̄: time mean of `tas`;
 //! - GDD₀ = 365.25 d × time mean of max(T̄ₖ − 273.15 K, 0) over the parts (with equal parts this is
 //!   (365.25 d / n) Σₖ max(T̄ₖ − 273.15, 0)): degree-days per 365.25 days on any orbit;
-//! - P: mean precipitation rate (converted to mm per 365.25 days where used).
+//! - P: mean precipitation rate (converted to mm per 365.25 days where used);
+//! - the snow-free fraction of the time: the share of the steps that end with no snow on the
+//!   land. Zero means a snow-free season of zero length (permanent snow or ice, glacier cells
+//!   at the snow cap included), and then the equilibrium is bare (owner, question 36 (d)).
 
 use super::{Vegetation, DAYS_PER_YEAR, YEAR};
 
@@ -22,6 +25,8 @@ pub struct AnnualClimate {
     pub gdd0: f64,
     /// Mean precipitation rate \[kg m⁻² s⁻¹\].
     pub precip: f64,
+    /// Fraction of the time with no snow on the land (0 = permanent snow or ice).
+    pub snow_free: f64,
 }
 
 impl AnnualClimate {
@@ -30,14 +35,15 @@ impl AnnualClimate {
         self.precip * YEAR
     }
 
-    /// From the mean temperatures of equal parts of the orbit \[K\] and the mean precipitation
-    /// rate.
-    pub fn from_parts(t_parts: &[f64], precip: f64) -> Self {
+    /// From the mean temperatures of equal parts of the orbit \[K\], the mean precipitation
+    /// rate and the snow-free fraction of the time.
+    pub fn from_parts(t_parts: &[f64], precip: f64, snow_free: f64) -> Self {
         let n = t_parts.len() as f64;
         AnnualClimate {
             t_mean: t_parts.iter().sum::<f64>() / n,
             gdd0: DAYS_PER_YEAR * t_parts.iter().map(|t| (t - T_ZERO).max(0.0)).sum::<f64>() / n,
             precip,
+            snow_free,
         }
     }
 }
@@ -52,10 +58,11 @@ pub struct ClimateAccumulator {
     /// Orbits per climatology.
     pub span: usize,
     npts: usize,
-    /// Σ tas Δt per point and part, Σ Δt per part, Σ P Δt per point.
+    /// Σ tas Δt per point and part, Σ Δt per part, Σ P Δt and Σ (snow-free) Δt per point.
     t_sum: Vec<f64>,
     w_sum: Vec<f64>,
     p_sum: Vec<f64>,
+    sf_sum: Vec<f64>,
     /// Index of the orbit at whose start the current climatology ends.
     end: i64,
 }
@@ -72,6 +79,7 @@ impl ClimateAccumulator {
             t_sum: vec![0.0; npts * parts],
             w_sum: vec![0.0; parts],
             p_sum: vec![0.0; npts],
+            sf_sum: vec![0.0; npts],
             end: span as i64,
         }
     }
@@ -83,11 +91,13 @@ impl ClimateAccumulator {
         self.t_sum.fill(0.0);
         self.w_sum.fill(0.0);
         self.p_sum.fill(0.0);
+        self.sf_sum.fill(0.0);
         self.end = (t / self.year).floor() as i64 + self.span as i64;
     }
 
-    /// Add a step from time `t` \[s\] of length `dt` with `tas` \[K\] and precipitation
-    /// \[kg m⁻² s⁻¹\] per point. The step goes to the part of its midpoint. Returns the
+    /// Add a step from time `t` \[s\] of length `dt` with `tas` \[K\], precipitation
+    /// \[kg m⁻² s⁻¹\] and whether the land is free of snow at its end, per point. The step goes
+    /// to the part of its midpoint. Returns the
     /// climatology when the step reaches the end of the span (it counts in full), else None.
     pub fn add(
         &mut self,
@@ -95,6 +105,7 @@ impl ClimateAccumulator {
         dt: f64,
         tas: &[f64],
         precip: &[f64],
+        snow_free: &[bool],
     ) -> Option<Vec<AnnualClimate>> {
         let mid = t + 0.5 * dt;
         let phase = (mid / self.year).rem_euclid(1.0);
@@ -102,6 +113,9 @@ impl ClimateAccumulator {
         for p in 0..self.npts {
             self.t_sum[p * self.parts + k] += tas[p] * dt;
             self.p_sum[p] += precip[p] * dt;
+            if snow_free[p] {
+                self.sf_sum[p] += dt;
+            }
         }
         self.w_sum[k] += dt;
         let reached = ((t + dt) / self.year).floor() as i64;
@@ -131,12 +145,14 @@ impl ClimateAccumulator {
                     t_mean: tm / wt,
                     gdd0: DAYS_PER_YEAR * g / wt,
                     precip: self.p_sum[p] / wt,
+                    snow_free: self.sf_sum[p] / wt,
                 }
             })
             .collect();
         self.t_sum.fill(0.0);
         self.w_sum.fill(0.0);
         self.p_sum.fill(0.0);
+        self.sf_sum.fill(0.0);
         out
     }
 }

@@ -81,14 +81,22 @@ impl ScmVegetation {
 impl Scm {
     /// After a step from `t0` of length `dt` with surface air temperature `tas` \[K\] and
     /// precipitation `precip` \[kg m⁻² s⁻¹\]: accumulate, and move the fractions (synchronous).
-    pub(super) fn vegetation_after_step(&mut self, t0: f64, dt: f64, tas: f64, precip: f64) {
+    /// `snow_free`: no snow on the land at the end of the step.
+    pub(super) fn vegetation_after_step(
+        &mut self,
+        t0: f64,
+        dt: f64,
+        tas: f64,
+        precip: f64,
+        snow_free: bool,
+    ) {
         let Some(vc) = self.vegetation.as_mut() else {
             return;
         };
         let Some(veg) = self.surface.vegetation.as_mut() else {
             return;
         };
-        if let Some(c) = vc.acc.add(t0, dt, &[tas], &[precip]) {
+        if let Some(c) = vc.acc.add(t0, dt, &[tas], &[precip], &[snow_free]) {
             vc.last = Some(c[0]);
             vc.fresh = true;
             if vc.diagnose {

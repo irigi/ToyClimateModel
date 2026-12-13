@@ -32,6 +32,11 @@
 //!   ocean point untouched. w = 0.5, tolerance 1e-3, from forest: converged at the predicted
 //!   iteration k (first k with w(1 − w)^{k−1} r₀ < tolerance, r₀ the initial distance) and the
 //!   remaining distance ≤ tolerance (1 − w)/w.
+//! - `permanent_snow_gives_no_vegetation` (owner, question 36 (d); written 2026-12-13 before its
+//!   first run): a cold, wet climate (T̄ = −5 °C, GDD₀ = 200 K d, P = 300 mm) with no snow-free
+//!   time gives f* = v* = 0 exactly, while the same climate with a snow-free fraction of 0.1 gives
+//!   f* > 0 and v* > 0 (the forms alone do not give zero); the accumulator reports a snow-free
+//!   fraction of exactly 0 when every step ends with snow and exactly 0.5 when half do.
 //! - `asynchronous_iteration_with_feedback_converges` (beyond item 1): a climate whose
 //!   precipitation rises with v (P = 150 + 100 v mm/yr, GDD₀ 10 000 K d, as the conceptual model
 //!   of Brovkin et al. 1998) converges within 20 iterations to a state with
@@ -282,6 +287,7 @@ fn fixed_climate() -> AnnualClimate {
         t_mean: 273.15 + 10.0,
         gdd0: 3500.0,
         precip: 600.0 / YEAR,
+        snow_free: 1.0,
     }
 }
 
@@ -343,6 +349,7 @@ fn asynchronous_iteration_with_feedback_converges() {
         t_mean: 273.15 + 27.0,
         gdd0: 10_000.0,
         precip: (150.0 + 100.0 * v) / YEAR,
+        snow_free: 1.0,
     };
     let set = AsyncSettings::default();
     for start in [0.0, 1.0] {
@@ -368,4 +375,43 @@ fn asynchronous_iteration_with_feedback_converges() {
             async_step(&mut veg.clone(), &[Some(climate(veg.vegetated[0]))], 1.0) < set.tolerance
         );
     }
+}
+
+#[test]
+fn permanent_snow_gives_no_vegetation() {
+    let pr = VegetationParams::default();
+    let mut c = AnnualClimate {
+        t_mean: 273.15 - 5.0,
+        gdd0: 200.0,
+        precip: 300.0 / YEAR,
+        snow_free: 0.0,
+    };
+    let frozen = pr.equilibrium(&c);
+    c.snow_free = 0.1;
+    let thawing = pr.equilibrium(&c);
+    eprintln!("permanent snow: equilibrium {frozen:?}; with a snow-free fraction 0.1: {thawing:?}");
+    assert_eq!(frozen, (0.0, 0.0));
+    assert!(thawing.0 > 0.0 && thawing.1 > 0.0);
+    let year = 360.0 * DAY;
+    let mut acc = ClimateAccumulator::new(year, 12, 1, 2);
+    let mut out = None;
+    let mut k = 0usize;
+    while out.is_none() {
+        let t = k as f64 * DAY;
+        out = acc.add(
+            t,
+            DAY,
+            &[260.0, 260.0],
+            &[0.0, 0.0],
+            &[false, k.is_multiple_of(2)],
+        );
+        k += 1;
+    }
+    let out = out.unwrap();
+    eprintln!(
+        "permanent snow: snow-free fractions {} and {} after {k} days",
+        out[0].snow_free, out[1].snow_free
+    );
+    assert_eq!(out[0].snow_free, 0.0);
+    assert_eq!(out[1].snow_free, 0.5);
 }

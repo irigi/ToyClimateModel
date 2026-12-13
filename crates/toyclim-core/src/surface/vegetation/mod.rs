@@ -15,12 +15,19 @@
 //!   1.03 / (1 + α_d ((P − P₁)/e^{γδ})²) − 0.03, P₁ = β_d e^{γδ/2},
 //!   P₂ = P₁ + e^{γδ}/√(0.03 α_d), δ = GDD₀ − 900 K d; α_d = 0.0011, β_d = 28 mm/yr,
 //!   γ = 1.7e-4 (K d)⁻¹;
-//! - f* = min(f_B, v*) (keeps grass ≥ 0; the two forms come from different fits).
+//! - f* = min(f_B, v*) (keeps grass ≥ 0; the two forms come from different fits);
+//! - f* = v* = 0 where the climatology has no snow-free time (owner, question 36 (d): no
+//!   vegetation under permanent snow or ice, from the model's own state). Neither form gives
+//!   zero there by itself: f_B needs only T̄ > −15 °C, and v* has no temperature cut-off at all
+//!   (GDD₀ only moves its precipitation thresholds; at GDD₀ = 0, P₁ = 26 mm/yr), because VECODE
+//!   treats ice as a land type of its own (CLIMBER-2: glaciers beside trees, grass, desert).
 //!
 //! **Dynamics** (Brovkin et al. 2002, A8–A10): df/dt = (f* − f)/τ_t, dv/dt = (v* − v)/τ_v with
 //! τ_v = τ_g for v ≥ v_min = 0.1, τ_t below; integrated exactly over a step, then f ← min(f, v).
 //! τ_t = 100 yr, τ_g = 10 yr **[knobs]**: VECODE derives τ from NPP and publishes no fixed value;
-//! these are the ends of the ranges of Claussen et al. (1999, GRL 26, 2037), p. 2039.
+//! these are the ends of the ranges of Claussen et al. (1999, GRL 26, 2037), p. 2039. They are in
+//! physical time (seconds; a "year" here is 365.25 days of 86 400 s), never in the planet's own
+//! orbits (owner, question 36 (b)).
 //!
 //! Surface parameters from the fractions: [`cover`]. Climatology and the asynchronous
 //! iteration: [`climate`].
@@ -149,8 +156,12 @@ impl VegetationParams {
         1.0 - d
     }
 
-    /// Equilibrium (f*, v*) for one orbit's climate.
+    /// Equilibrium (f*, v*) for one orbit's climate: bare under permanent snow or ice (a
+    /// snow-free season of zero length; owner, question 36 (d)), else the two forms.
     pub fn equilibrium(&self, c: &AnnualClimate) -> (f64, f64) {
+        if c.snow_free <= 0.0 {
+            return (0.0, 0.0);
+        }
         let p_mm = c.precip_mm_per_year();
         let v = self.vegetated_equilibrium(c.gdd0, p_mm);
         let f = self.tree_equilibrium(c.t_mean - 273.15, p_mm).min(v);

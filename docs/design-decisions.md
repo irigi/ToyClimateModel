@@ -142,3 +142,25 @@ what a case gets that does not name these keys:
 - The config echo in `meta.json` names the filled-in values.
 - The single-column model has no dynamics; its 30 min at T21 is unchanged. At T42 the default stays 15 min.
 - The defaults hold for the dry 3-D model too. SPEC.md §9.3.2 still says 30 min; it is not edited.
+
+## Vegetation (PV): departures and assumptions (owner, 2026-12-13, question 36)
+
+- **Trees by mean annual temperature (ruling 6, a departure).** The tree equilibrium uses the
+  form of Brovkin et al. (1997, Ecol. Model. 101, 251), eq. (2), in the mean annual temperature
+  T̄. VECODE as published later uses growing degree days, but its tree constants are not printed
+  (`docs/papers/vecode.md`). T̄ does not see the seasons, so the form is accepted only as a
+  temporary one: it is replaced by a form that sees the seasons **before PV runs on any planet
+  other than Earth**.
+- **Time scales (ruling 7).** τ_t = 100 yr and τ_g = 10 yr are knobs in physical time (seconds;
+  a year is 365.25 × 86 400 s), never in the planet's own years.
+- **The bare-soil water rule (ruling 8, a labelled assumption and knob, not tuned).** The bucket
+  capacity is the cover-weighted sum of 250 / 150 / 100 kg m⁻² (trees / grass / bare, from
+  LOVECLIM), and β is the cover-weighted sum of a bottom-filled bucket per cover type
+  (`docs/pv-vegetation-design.md` §6). No paper read gives a bare-soil rule in this form; it is
+  an assumption, labelled as such in the code, and is not tuned.
+- **Permanent snow or ice (ruling 9).** No vegetation where the model's own climatology has a
+  snow-free season of zero length (snow on the land at the end of every step of the orbit; a
+  glacier cell at the snow cap is a case of this). It is decided from the model state, not from
+  an Earth glacier map.
+- **Config keys (ruling 10).** The four keys beyond SPEC.md, `years`, `relaxation`, `tolerance` and
+  `max_iterations` under `[vegetation]` are accepted.

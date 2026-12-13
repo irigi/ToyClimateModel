@@ -20,6 +20,15 @@
 //! - `asynchronous_iteration_on_the_column` (several model years, about 2 s): the moist land
 //!   column, `init = "diagnosed"`, `coupling = "asynchronous"`, `years = 1`: the iteration
 //!   converges (change < 0.01) within 20 iterations.
+//! - `frozen_column_keeps_zero_vegetation` (owner, question 36 (d); written 2026-12-13 before its
+//!   first run): the snowmelt column made cold (80°N, air and surface 250 K, 500 kg m⁻² of snow),
+//!   `init = "diagnosed"`, synchronous, two orbits: snow on the land at the end of every step,
+//!   the climatology's snow-free fraction exactly 0, and f = v = 0 at every step.
+//! - `time_scale_in_seconds_for_any_orbit` (owner, question 36 (b); written 2026-12-13 before its
+//!   first run): the synchronous test above on two columns whose orbits differ only by the star
+//!   mass (1 and 4 M☉: the year halves, the instellation stays): the two years differ by more than
+//!   1 %, and at each of the 10 day boundaries the fractions of the two columns are bitwise equal
+//!   and equal the analytic curve with τ in seconds to 1e-12.
 //! - `mode_off_is_unchanged`: the dry and the moist land columns with `[vegetation] mode =
 //!   "off"` (with and without the other keys) build no vegetation and give records (T_s, every
 //!   diagnostic, residuals) bitwise equal to the same case without the block over 48 steps.
@@ -140,6 +149,7 @@ fn synchronous_coupling_relaxes_with_tau() {
         t_mean: 273.15 + 10.0,
         gdd0: 3500.0,
         precip: 600.0 / YEAR,
+        snow_free: 1.0,
     };
     let (f0, v0) = (0.05, 0.2);
     let target = {
@@ -254,4 +264,109 @@ fn three_d_refuses_prognostic() {
         .expect("must fail");
     eprintln!("3-D with vegetation: {err}");
     assert!(err.contains("PV item 3"));
+}
+
+#[test]
+fn frozen_column_keeps_zero_vegetation() {
+    let text = SNOW
+        .replace("lat = 55.0", "lat = 80.0")
+        .replace("t_air = 278.0", "t_air = 250.0")
+        .replace("t_initial = 272.0", "t_initial = 250.0")
+        .replace("snow = 40.0", "snow = 500.0");
+    let mut s = scm(&format!(
+        "{text}\n[vegetation]\nmode = \"prognostic\"\ninit = \"diagnosed\"\n\
+         coupling = \"synchronous\"\n"
+    ));
+    let year = s.vegetation.as_ref().unwrap().acc.year;
+    let steps = (2.0 * year / s.settings.dt).ceil() as usize;
+    let (mut min_snow, mut vmax, mut climates) = (f64::INFINITY, 0.0f64, Vec::new());
+    for _ in 0..steps {
+        s.step();
+        min_snow = min_snow.min(s.surface.snow[0]);
+        let veg = s.surface.vegetation.as_ref().unwrap();
+        vmax = vmax.max(veg.vegetated[0]).max(veg.tree[0]);
+        let vc = s.vegetation.as_mut().unwrap();
+        if vc.fresh {
+            vc.fresh = false;
+            climates.push(vc.last.unwrap());
+        }
+    }
+    let pr = &s.surface.vegetation.as_ref().unwrap().params;
+    for c in &climates {
+        let free = AnnualClimate {
+            snow_free: 1.0,
+            ..*c
+        };
+        eprintln!(
+            "frozen column: T {:.2} K, GDD0 {:.1}, P {:.1} mm/yr, snow-free {}; without the rule \
+             the equilibrium would be {:?}",
+            c.t_mean,
+            c.gdd0,
+            c.precip_mm_per_year(),
+            c.snow_free,
+            pr.equilibrium(&free)
+        );
+    }
+    eprintln!("frozen column: {steps} steps, min snow {min_snow:.1} kg/m², max f, v {vmax}");
+    assert!(min_snow > 0.0 && vmax == 0.0 && climates.len() == 2);
+    assert!(climates.iter().all(|c| c.snow_free == 0.0));
+}
+
+#[test]
+fn time_scale_in_seconds_for_any_orbit() {
+    let clim = AnnualClimate {
+        t_mean: 273.15 + 10.0,
+        gdd0: 3500.0,
+        precip: 600.0 / YEAR,
+        snow_free: 1.0,
+    };
+    let (f0, v0) = (0.05, 0.2);
+    let mut cols = Vec::new();
+    for mass in ["1.0", "4.0"] {
+        let text = DRY_LAND.replace("mass = 1.0", &format!("mass = {mass}"));
+        let mut s = scm(&format!("{text}{VEG_SYNC}"));
+        let veg = s.surface.vegetation.as_mut().unwrap();
+        veg.params.tau_tree = 20.0 * DAY;
+        veg.params.tau_grass = 5.0 * DAY;
+        veg.set(0, f0, v0);
+        s.vegetation.as_mut().unwrap().last = Some(clim);
+        cols.push(s);
+    }
+    let years: Vec<f64> = cols
+        .iter()
+        .map(|s| s.vegetation.as_ref().unwrap().acc.year)
+        .collect();
+    let target = cols[0]
+        .surface
+        .vegetation
+        .as_ref()
+        .unwrap()
+        .params
+        .equilibrium(&clim);
+    let per_day = (DAY / cols[0].settings.dt).round() as usize;
+    let (mut err, mut same) = (0.0f64, true);
+    for day in 1..=10 {
+        let mut now = Vec::new();
+        for s in cols.iter_mut() {
+            for _ in 0..per_day {
+                s.step();
+            }
+            let veg = s.surface.vegetation.as_ref().unwrap();
+            now.push((veg.tree[0], veg.vegetated[0]));
+        }
+        same &=
+            now[0].0.to_bits() == now[1].0.to_bits() && now[0].1.to_bits() == now[1].1.to_bits();
+        let t = day as f64 * DAY;
+        let fa = target.0 + (f0 - target.0) * (-t / (20.0 * DAY)).exp();
+        let va = target.1 + (v0 - target.1) * (-t / (5.0 * DAY)).exp();
+        err = err.max((now[0].0 - fa).abs()).max((now[0].1 - va).abs());
+    }
+    eprintln!(
+        "time scale: years {:.3} and {:.3} days; fractions bitwise equal {same}; max error vs \
+         analytic {err:.2e}",
+        years[0] / DAY,
+        years[1] / DAY
+    );
+    assert!((years[0] / years[1] - 1.0).abs() > 0.01);
+    assert!(same && err < 1e-12);
 }

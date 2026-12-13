@@ -551,7 +551,8 @@ impl Scm {
                 .diag_index("tas")
                 .map_or(self.state.t[self.state.nlev - 1], |i| diag[i]);
             let precip = self.sfc.rain + self.sfc.snow;
-            self.vegetation_after_step(t0, dt, tas, precip);
+            let snow_free = self.surface.snow[0] <= 0.0;
+            self.vegetation_after_step(t0, dt, tas, precip, snow_free);
         }
         ScmRecord {
             time: self.time,

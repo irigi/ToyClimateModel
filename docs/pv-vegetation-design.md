@@ -140,14 +140,24 @@ Checked with `scripts/regress --against main --threads 1`.
 
 ## 9. Departures from SPEC.md §9.4.10 and other points for the owner
 
+Answered by the owner on 2026-12-13 (question 36 (a)–(e), rulings 6–10; recorded in
+`docs/design-decisions.md`):
+
 1. f* for trees uses the mean annual temperature (Brovkin et al. 1997, the cited paper), not GDD₀; GDD₀
-   enters through v* (Bathiany et al. 2012). The GDD tree constants were not found.
+   enters through v* (Bathiany et al. 2012). The GDD tree constants were not found. **Ruling 6:** accepted
+   as a temporary departure; replaced by a form that sees the seasons before PV runs on any planet other
+   than Earth.
 2. The state is (f, v) and grass relaxes through v with τ_v = τ_g or τ_t (VECODE), not g with its own τ.
-3. τ is fixed (100 / 10 yr) where VECODE derives it from NPP.
-4. β of bare soil: bottom-up bucket and C_b = 100 kg m⁻² (section 6).
+3. τ is fixed (100 / 10 yr) where VECODE derives it from NPP. **Ruling 7:** accepted as knobs in physical
+   time (seconds), never in the planet's own years (test `time_scale_in_seconds_for_any_orbit`).
+4. β of bare soil: bottom-up bucket and C_b = 100 kg m⁻² (section 6). **Ruling 8:** a labelled assumption
+   and knob, not tuned.
 5. The Earth mean bucket of 150 kg m⁻² is not enforced (needs the Earth map, item 3).
 6. VECODE's constants are fitted to Earth's vegetation; using them on any planet is SPEC.md's premise.
-   v* > 0 needs only P > P₁ ≈ 26 mm/yr when GDD₀ = 0: grass on permanently frozen land. CLIMBER-2 excludes
-   glaciers as their own surface type; here only `init = "forest"` treats glacier cells apart. Recorded,
-   not fixed (rule 6 applies to what non-Earth cases show).
-7. Keys beyond SPEC.md's three: `years`, `relaxation`, `tolerance`, `max_iterations`.
+   v* > 0 needs only P > P₁ ≈ 26 mm/yr when GDD₀ = 0, and f_B > 0 only T̄ > −15 °C: neither form gives
+   zero under permanent snow, because CLIMBER-2 treats glaciers as a surface type of their own.
+   **Ruling 9:** f* = v* = 0 where the model's climatology has a snow-free fraction of zero (snow on the
+   land at the end of every step of the orbit; glacier cells at the snow cap included). Tests
+   `permanent_snow_gives_no_vegetation`, `frozen_column_keeps_zero_vegetation`.
+7. Keys beyond SPEC.md's three: `years`, `relaxation`, `tolerance`, `max_iterations`. **Ruling 10:**
+   accepted.
