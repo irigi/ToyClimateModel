@@ -5081,7 +5081,13 @@ this entry. `surface/mod.rs` not touched (700 lines, ruling 11). No 3-D run, not
   (needed for item 3).
 - Checks: `cargo fmt --check` OK; `cargo clippy --all-targets -- -D warnings` OK; `cargo test -p toyclim-core`
   194 + 4 + 12 + 5 passed (4 test threads).
-- PR #28 was then merged; origin/main merged into `pv-vegetation` (docs/progress.md resolved, both sides kept); see the follow-up below.
+- PR #28 was then merged; origin/main merged into `pv-vegetation` (docs/progress.md resolved, both sides kept).
+- **After the merge (question 37, step 1):** one conflict, `docs/progress.md` (main's entries for questions 33 and 34 and the
+  PV entries both kept, main's first; the vegetation questions numbered 36 (a)–(e), answered, also in the list of open questions).
+  `scripts/regress --against origin/main --threads "1 4" --jobs 1` (reference f081cc77858f, the four standing sed patches): **PASS**,
+  18 of 18 identical (120 / 309 / 309 / 329 / 348 / 312 files). Vegetation and column tests 16 of 16; `cargo test -p toyclim-core`
+  194 lib + 2 + 6 + 12 + 6 passed; fmt and clippy clean. Ruling 7 of question 37: the seasonal tree form is not switched; the
+  proposal is in the pull request, to be decided at PV item 3.
 
 ## Open questions for the owner
 
