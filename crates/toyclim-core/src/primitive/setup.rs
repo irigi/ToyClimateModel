@@ -331,7 +331,9 @@ fn load_ocean_state(
                 t0 - 10.0
             ));
         }
-        if hd + eta[q] <= hs {
+        // the layer's own bound is exactly hd + η = hs (ocean_heat.rs, eta_min = hs − hd), which
+        // a limited cell reaches (review of question 34, step 4); 1e-6 m of rounding is allowed
+        if hd + eta[q] < hs - 1e-6 {
             return Err(format!(
                 "{}: cell {q}: the thermocline box ({} m) would be thinner than the mixed layer",
                 dir.display(),

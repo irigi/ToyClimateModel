@@ -22,7 +22,10 @@ fn map(name: &str, f: impl Fn(f64, f64) -> f32) -> String {
             )
         })
         .collect();
-    let p = std::env::temp_dir().join(format!("toyclim_{}_{name}.npy", std::process::id()));
+    // one file per call: tests run as threads of one process (review of question 34, step 4)
+    static CALLS: std::sync::atomic::AtomicUsize = std::sync::atomic::AtomicUsize::new(0);
+    let k = CALLS.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+    let p = std::env::temp_dir().join(format!("toyclim_{}_{name}_{k}.npy", std::process::id()));
     npy::write(&p, &h, &[nh, mh]).unwrap();
     p.to_str().unwrap().to_string()
 }

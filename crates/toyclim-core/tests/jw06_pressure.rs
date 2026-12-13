@@ -7,6 +7,9 @@
 //! checked by `scripts/regress` against main, whose jw06 cases must stay identical); (2) with `surface_pressure` 0.3 and 3 bar the global mean surface pressure
 //! of the start is that pressure to 1e-6, on a flat planet.
 
+// `Real` is f32 in the f32 build, so the casts to f64 are not redundant there
+#![allow(clippy::unnecessary_cast)]
+
 use toyclim_core::config::Config;
 use toyclim_core::model::Model;
 use toyclim_core::primitive::from_config;
