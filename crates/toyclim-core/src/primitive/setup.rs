@@ -398,6 +398,23 @@ fn build_wind_ocean(
                 .into(),
         );
     }
+    let munk = match wc.friction.as_str() {
+        "stommel" => false,
+        "munk"
+            if wc.munk_cells > 0.0
+                && wc.munk_cells.is_finite()
+                && wc.munk_friction > 0.0
+                && wc.munk_friction.is_finite() =>
+        {
+            true
+        }
+        "munk" => return Err("[surface.ocean] munk_cells and munk_friction must be > 0".into()),
+        f => {
+            return Err(format!(
+                "[surface.ocean] friction = \"{f}\": expected \"stommel\" or \"munk\""
+            ))
+        }
+    };
     let (n, nlon) = (tr.ngrid(), tr.nlon());
     let sea: Vec<f64> = sfc.land_fraction.iter().map(|l| 1.0 - l).collect();
     let o = openings.unwrap_or_else(|| geography::Openings {
@@ -412,6 +429,11 @@ fn build_wind_ocean(
         &o.east,
         &o.south,
     );
+    let grid = if munk {
+        grid.with_munk(&tr.grid, planet.radius, planet.rotation_rate, wc.munk_cells)
+    } else {
+        grid
+    };
     let t0 = sfc.params.t_freeze_sea;
     let deep = match wc.initial_deep {
         Some(t) if t < t0 => {
@@ -428,13 +450,17 @@ fn build_wind_ocean(
         layer: ocean_wind::LayerParams {
             depth: wc.layer_depth,
             reduced_gravity: wc.reduced_gravity,
-            friction: ocean_wind::friction(
-                planet.radius,
-                planet.rotation_rate,
-                nlon,
-                wc.stommel_cells,
-                wc.friction_min,
-            ),
+            friction: if munk {
+                wc.munk_friction
+            } else {
+                ocean_wind::friction(
+                    planet.radius,
+                    planet.rotation_rate,
+                    nlon,
+                    wc.stommel_cells,
+                    wc.friction_min,
+                )
+            },
         },
         mixed_depth: sc.mixed_layer_depth,
         diffusivity: wc.diffusivity,
