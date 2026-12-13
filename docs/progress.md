@@ -4,6 +4,10 @@
 
 **Start at P6b.** The standing owner rules are in [docs/owner-rules.md](owner-rules.md).
 
+**Owner decision of 2026-12-13 on questions 35 and 36** (entry of that name): T42 path-B run started (running); **Munk viscosity
+stopped at step 3** (no slip fails M1/M2 through zonal sidewall layers; free slip matches; question 37); vegetation rulings applied
+on `pv-vegetation`, waiting for PR #28.
+
 **Owner decision of 2026-12-13 on question 34** (entry "Owner decision on question 34"): **stopped before step 5; question 35.**
 - No Stommel width passes the Sverdrup-interior test (best 0.5 cells at T42: 51 % short); none adopted; a lateral-viscosity proposal is
   written (not coded). Ocean heat transport: no part above twice the observed. `[surface.ocean] initial_state` and the jw06 pressure fix
@@ -4958,19 +4962,71 @@ committed by a pipe that hid the exit code (5cbd889) and fixed in the next commi
   data set; Trenberth & Fasullo (2017) refused (503). The uncertainty of the observed transport is not in the data set.
 - Not done: step 5 (T42 run, stopped), the T42 scorecard; step 7 results pending.
 
+## 2026-12-13 — Owner decision on questions 35 and 36: T42 path-B run started; Munk estimate and scheme (STOPPED at step 3); vegetation rulings (branch `p6b-q35`, `pv-vegetation`)
+
+### Step 1: T42 path-B run (running)
+Started 2026-12-13 15:30 UTC, 8 threads, binary of f282779 (`out/q34/bin/toyclim-t42b`), chain `out/q34/t42/chain.sh`
+(pipefail added before the start), start files `out/q34/init/t42_b` (T21 years 90–100 temperatures on the T42 grid, 6278 sea
+cells, T_s 271.4–303.3 K, no cell with T_d > T_s; the bounded T42 layer). At 17:20 UTC: day 879, about 8 model days per minute
+with the machine shared (load up to 36 from other work), so about 7.5 h per 10-year segment; the 24 h limit will end it after 2 or 3
+segments (20–30 years). Scorecard: when it stops (next entry).
+
+### Step 2: analytic estimate for the Munk form (before coding)
+Written out in `docs/p6b-lateral-viscosity-proposal.md`, "Question 35, step 2" (`out/q35/munk_estimate.py`). Interior over Sverdrup
+= (1 − e^{−R})/R, **R = A k⁴ L / β + r k² L / β**, with the proposal's A = β (cΔx)³: R_A = (π/b)⁴ L (cΔx)³. Rule 4's basin at T42:
+0.97 / 0.92 / 0.83 / 0.72 / 0.61 at c = 0.5 … 1.5 (at 6δ from the wall, r = 0), passing for c ≤ 1.07; T21 passes only for c ≤ 0.54.
+The proposal's floor r = 5e-7 alone takes R = 0.33, so the Munk friction default is 1e-7. Resolution: **Griffies and Hallberg (2000),
+Mon. Wea. Rev. 128, 2935, §2e (read)**: noisy if Δx > L_bdy ∝ (A/β)^{1/3}, common practice two grid points in the layer, read as
+**c ≥ 1**. Expected: c = 1 passes at T42, nothing resolved passes at T21. The proposal's "Sverdrupian at any A" is wrong and corrected
+(true only for δ ≪ (b⁴/π⁴L)^{1/3} = 340 km in rule 4's basin). Missed by the estimate: zonal coasts with no slip.
+
+### Step 3: Munk viscosity coded; **STOP: M1 and M2 fail**
+`surface/ocean_wind/viscosity.rs`: A(∇D − k×∇ζ) in a variational C-grid form (exactly energy-dissipating for any coasts and A),
+no slip by ghost values, A(φ) = β(φ)(c a cos φ Δλ)³, explicit with sub-steps of at most 1/rate (Gershgorin bound). Keys
+`[surface.ocean] friction = "stommel" | "munk"`, `munk_cells` (1), `munk_friction` (1e-7). **Departure, labelled:** div–curl form, not the
+stress form of the proposal (no angular-momentum conservation). Tests `tests/ocean_munk.rs`, rules M1–M5 stated before the first run.
+- M4 passes (Σ E u·t = −2Φ to 1e-12, one step of 1/rate keeps 0.71 of the energy, A = 0 bitwise over 500 steps); the exact reference
+  reproduces Stommel to 1e-3 and Munk's overshoot (1.160 against 1 + e^{−π/√3} = 1.163). M5: `scripts/regress --against main
+  --threads 1` PASS, 6/6 identical (stommel unchanged).
+- **M1 fails** (constant A, δ = 1 cell, rule 1's basin): T42 ψ max 13.8 Sv against the exact 27.9, interior error 50 %, boundary current
+  59 %; T85 51 % / 47 %. **M2 (rule 4) fails at every c at T42**: worst row 64, 77, 86, 92, 94 % for c = 0.5, 0.75, 1.0, 1.25, 1.5
+  (`out/q35/munk_scan.log`). M3: one extra reversal in one row (c = 0.5, T42) and two rows (M1 T85).
+- **Diagnostic (not a rule):** with free slip at the zonal walls (as the separable reference), the same basin matches: boundary current
+  within 7 % (T42) and 2 % (T85), rule 4's worst row 14 % and 7 %. Cause: no slip on a zonal coast makes a sidewall layer of width
+  ≈ (A L / β)^{1/4} ≈ 600 km at T42 (b = 2224 km). No coding error found; no fix round attempted, because the changes that would pass
+  (free slip, or another reference for M1) are design or test changes for the owner. No steady Earth layer, no coupled run. Question 37.
+
+### Step 5: vegetation (branch `pv-vegetation`, worktree agent; commits 3e3c713, 5d2be41, 28830ec, d7afc4e)
+- Rulings 6–10 in `docs/design-decisions.md` ("Vegetation (PV)"). Ruling 7: τ was already in seconds; test with years of 365.256 and
+  182.628 days: bitwise equal fractions, analytic to 1.1e-16. Ruling 9: equilibrium zero where the snow-free fraction of the climatology is
+  0 (glaciers included, from the model's state); module test (0, 0) with no snow-free time against (0.646, 1.0) with 0.1; frozen column
+  (80°N, 250 K, 500 kg m⁻² snow, two orbits) zero at every step. Why the forms did not give zero: the 1997 tree form needs only T̄ > −15 °C,
+  Bathiany's v* has no temperature cut-off (26 mm/yr at GDD₀ = 0), CLIMBER-2 had glaciers as a separate type.
+- (c) The degree-day tree constants were not found (Brovkin 2002 lists them as "const."; Brovkin 1999 GEB in words; Cramer 2001 and
+  Brovkin 2006 not open). Proposed seasonal form: Brovkin 2002 eq. A11 in GDD₀ with f_max 0.95, G_min 800 K d, and c, a, a_for, b fitted on
+  Earth's present land climatology to the 1997 form (logged in tuning.md). Not switched.
+- (d) `scripts/regress --against main --threads "1 8"`: PASS, 18/18 identical. (e) Review: one fix (a climatology started inside an orbit),
+  test added; noted: bare roughness fixed at 0.004 m with vegetation on; the climate accumulator is not in the restart file.
+- (a) waits for PR #28 (open); then merge, number 36 (a)–(e), push, pull request.
+
+### Not fetched, not read
+Bryan, Manabe & Pacanowski (1975) (403); Griffies (2004) not fetched; MOM5 manual chapter 25 read in part (no Munk criterion found);
+Munk (1950) pages 85–93 still not read (his zonal-wall treatment unknown); Pedlosky's sidewall-layer scale quoted from memory, not
+read. Vegetation: as listed above.
+
 ## Open questions for the owner
 
 Latest ruling each; history in [open-questions.md](progress/open-questions.md), closed ones in
 [closed-questions.md](progress/closed-questions.md).
 
-35. **P6b: the review of step 4 moved one reported number; the T42 run waits** (2026-12-13; entry "Owner decision on question 34").
-    `ocean_steady` ran without the thin-layer bound. With the bound the q33 T42 steady layer changes by at most 0.05 Sv; one reported value
-    crosses a rounding step (South Atlantic, T42 model stress, −4.4 → −4.3 Sv, −88 % either way); no verdict changes; T21 identical. The
-    width-scan layers were also unbounded (lowest η down to −1136 m; listed). No width passes the Sverdrup-interior test.
-    - For a ruling: (a) go-ahead for step 5, the T42 path-B run (ready: bounded T42 layer, T21 equilibrium temperatures, width 1.5,
-      ≤ 40 years / 24 h); (b) whether to code the lateral-viscosity proposal (`docs/p6b-lateral-viscosity-proposal.md`; a new default
-      needs the owner).
-    - Recommended: (a) yes; (b) yes, behind a key with "stommel" bitwise the present code, tests first.
+37. **P6b: Munk viscosity with no slip fails; free slip matches** (2026-12-13; entry "Owner decision on questions 35 and 36").
+    No slip on zonal coasts makes sidewall layers ≈ (A L/β)^{1/4} (600 km at T42) that halve the gyre; M1 and rule 4 fail at every c.
+    With free slip at the zonal walls the layer matches the separable solution (rule 4 worst row 14 % at T42, 7 % at T85).
+    - For a ruling: (a) free slip at all coasts (no normal flow, ζ = 0 at coastal corners), with M1 restated against the free-slip
+      reference and M2/M3 unchanged; or (b) keep no slip and stop the Munk line; or (c) another form (e.g. biharmonic).
+    - Also: rule 4's measuring point for Munk at max(3 r/β, 6 δ) (stated in the test, to be confirmed).
+    - Recommended: (a), as one round, tests first; rule 4 at T42 then decides.
+35. **P6b, the T42 run and the viscosity** — answered 2026-12-13 (rulings 1–5 of questions 35/36); follow-up question 37.
 34. **P6b, friction and the T42 plan** — answered 2026-12-13 (step-2 stop closed; width by a numerical rule; path B up to 40 years /
     24 h); worked in the entry "Owner decision on question 34"; follow-up question 35.
 33. **P6b, the T21 run to equilibrium** — answered 2026-12-13 (yes to (a), (b), (c) on the owner's terms); worked in the entry "Owner
