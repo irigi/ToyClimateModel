@@ -4638,6 +4638,11 @@ record (step 1, below). Diagnosis and split below; question 34.
   - On the years 2–11 run (spin-up, not scored) both rules agree except the North Atlantic subpolar box: the earlier rule passes
     it, the interior rule fails it (0.12 Sv clockwise, 0 anticlockwise).
 - Not done yet: the scorecard at equilibrium (both rules). The run is not finished.
+- **Segments 3–5 (years 21–50), measured:** not in equilibrium; annual-mean T_s 286.3 → 287.7, 287.9 → 289.0, 289.0 → 290.1 K;
+  10-year trend +0.162, +0.120, +0.106 K/yr; at year 50 net TOA +2.47 W m⁻², closure −0.075, TOA − residual +2.54 W m⁻². Segment 6
+  started 04:27 UTC. **Expected only:** at this pace T_s passes 292 K before year 100 and the trend does not fall below 0.02 K/yr by
+  year 100, so both stop conditions of the decision (no equilibrium at 100; T_s outside 284–292 K) are likely to be reached; the
+  run is then reported with its trend and fit and not extended.
 
 ### Step 2: why the gyres are weak (the layer alone)
 
@@ -4730,8 +4735,41 @@ default friction to 0.22–0.70 at a quarter of it, never into the ±20 % band.
 
 ### Steps 4 and 5
 
-- **Step 4 (P7 scouting):** running in a separate git worktree (agent, at most 4 threads, one run at a time). Results go into its own
-  report; not in this entry.
+- **Step 4 (P7 scouting), done:** record, not acceptance; P7 not opened, nothing fixed, tuned or scored. Report
+  [`docs/scouting/p7_scouting_2026-12-13.md`](scouting/p7_scouting_2026-12-13.md), cases in `cases/bench/{merlis_schneider2010,thai,
+  kaspi_showman2015,linsenmeier2015,haqq_misra2018,yang2013}/`, paper notes in `docs/papers/`. T21 L26, merged defaults, 4 threads.
+
+  | Item | Run | Length | Courant max / >0.8 | Closure W m⁻² | Ours | Paper |
+  |---|---|---|---|---|---|---|
+  | 1 | ms10_fast | 1460 d | 0.499 / 0 | +0.033 | T_s 263.6 K; night min **224.1**; u_eq +41 m/s | night ≥ ~240 K |
+  | 1 | ms10_slow | 1095 d | 0.366 / 0 | +0.011 | 263.2 K; night min 246.0 | ≥ ~240 K |
+  | 3 | THAI hab1 | 2196 d, still cooling | 0.661 / 0 | +0.032 | 249.8 K; albedo **0.198**; cloud effect **−2.3** | 231.6–245.6; 0.22–0.28; −16.8…−38.0 |
+  | 3 | THAI ben1 | 1098 d | 0.490 / 0 | +0.048 | **228.2 K**; OLR 168.6; albedo 0.253 | 213–220; 160–164; 0.27–0.30 |
+  | 2 | ks15_rot1 | 730 d | 0.346 / 0 | +0.177 | 296.4 K; eq−pole **60.5** K | ~40 K (fig.) |
+  | 2 | ks15_rot8th | 730 d | 0.407 / 0 | +0.031 | 294.3 K; eq−pole 39.6 K | ~29 K (fig.) |
+  | 9 | ks15_p03/p1/p3_iso | 730 d | 0.53 / 0.31 / 0.23, 0 | +0.16…+0.28 | eq−pole 62.4 / 59.8 / 59.1 K | ~46 / 42 / 37.5 (fig.) |
+  | 9 | ks15_p03, p3 (jw06 start) | 730 d | 0.38 / 0 | +0.232 | identical: ran at 1 bar | invalid |
+  | 7 | lin15_o90 | **aborted** day 1582 (q > 0.1) | **0.840 / 248** | +0.035 | poles 306/323 K at equinox | poles ~317 |
+  | 4 | hm18_3000k | **aborted** day 304 (q > 0.1) | 0.531 / 0 | +0.008 | 296.6 K rising; albedo **0.084** | temperate |
+  | 6 | yang13_s1600 | **aborted** day 263 (q > 0.1) | 0.218 / 0 | +0.031 | 295.9 K rising; albedo **0.16** | albedo 0.53; 246 K |
+
+  Ranked list (the agent's; explanations marked as hypotheses are not separated):
+  1. The `jw06` start ignores `[atmosphere] surface_pressure` (sets 10⁵ Pa, no warning): every non-1-bar case with that start ran at
+     1 bar. Recorded, not fixed (two case files carry a NOTE; `_iso` reruns used).
+  2. Three temperate cases (Yang 2013, HM18 3000 K, Linsenmeier 90°) leave the dilute envelope (q > 0.1 abort, warmest point
+     329–330 K); items 4, 6, 7 cannot finish.
+  3. Courant margin: 0.840 with 248 steps > 0.8 in Linsenmeier 90°.
+  4. Spin-up: slabs and night-side ice reaching the 50 m cap do not equilibrate within the run lengths.
+  5–10. Missing for the cases: non-blackbody stellar spectra; a fixed ice-albedo key; composition-dependent near-IR absorption;
+     idealised gray forcings (P2 insolation, M&S `tau_q`, fixed roughness); an all-land preset; a dynamic ocean (Ferreira 2014).
+  11. Red-star planets absorb too much (diagnostic cloud optics, semigray near-IR): Hab1 cloud SW −10 against −22…−48 W m⁻²;
+     HM18/Yang albedo far too low (hypothesis: this drives problem 2). The most consequential bias found.
+  12–15. Ben1 8 K warm; KS15 equator−pole 10–22 K too large (trends with rotation and pressure of the paper's sign); M&S fast
+     night side 224 K; Linsenmeier polar summers too hot.
+
+  Not run: Shields 2013, Boutle 2017, Bolmont 2016 (fetched, not read). Not fetched/read: Noda 2017 (HTML only), Ferreira 2014
+  (wrong arXiv id), Komacek & Abbot 2019. No figures, no scorecards. Deviations: Hab1 on a 1 m slab (as the UM run), Yang star mass
+  from Kepler's law; two 5-s load checks on 2 threads beside a 4-thread run.
 - **Step 5 (PV column tests):** not started.
 
 ### Checks
@@ -4748,7 +4786,8 @@ default friction to 0.22–0.70 at a quarter of it, never into the ±20 % band.
   the total overturning. The RAPID values come from the project's data page, without a journal citation.
 - No paper on the Stommel friction-limited interior was fetched; the saturation statement follows from the analytic solution in
   `tests/ocean_layer.rs` (Stommel 1948, notes in `docs/papers/stommel1948.md`).
-- Not done: the T21 scorecard at equilibrium (run continuing), the T42 run (owner), step 5.
+- Not done: the T21 scorecard at equilibrium (run continuing), the T42 run (owner), step 5 (PV column tests; held back while the
+  step-2 stop is open).
 
 ## Open questions for the owner
 
