@@ -138,8 +138,12 @@ def main():
     ap.add_argument("stress")
     ap.add_argument("layer", nargs="?")
     ap.add_argument("--json")
+    ap.add_argument("--friction-factor", type=float, default=1.0,
+                    help="the layer's friction relative to the case's (ocean_steady FRICTION_FACTOR; "
+                         "question 34 width scan: width / 1.5); moves the 3 r/beta point")
     p = ap.parse_args()
     g = load_grid(pathlib.Path(p.run))
+    g["r"] *= p.friction_factor
     sh = (g["nlat"], g["nlon"])
     tx = np.load(pathlib.Path(p.stress) / "mean_tauu.npy").astype(float).reshape(sh)
     ty = np.load(pathlib.Path(p.stress) / "mean_tauv.npy").astype(float).reshape(sh)

@@ -4,6 +4,11 @@
 
 **Start at P6b.** The standing owner rules are in [docs/owner-rules.md](owner-rules.md).
 
+**Owner decision of 2026-12-13 on question 34** (entry "Owner decision on question 34"): **stopped before step 5; question 35.**
+- No Stommel width passes the Sverdrup-interior test (best 0.5 cells at T42: 51 % short); none adopted; a lateral-viscosity proposal is
+  written (not coded). Ocean heat transport: no part above twice the observed. `[surface.ocean] initial_state` and the jw06 pressure fix
+  are in, tested, regress PASS. The T42 run is ready but not started: the step-4 review moved one reported q33 value (−4.4 → −4.3 Sv).
+
 **Owner decision of 2026-12-13 on question 33** (entry "Owner decision on question 33"): **stopped at step 2; question 34.**
 - Every row of criterion 2 is judged at equilibrium; T21 may run to 100 years; the gyre sense is read from the interior flow (rule in
   `tools/ocean_score.py`, written before scoring). T21 stays a record, no knob changes.
@@ -4813,19 +4818,161 @@ default friction to 0.22–0.70 at a quarter of it, never into the ±20 % band.
 - Not done: the T42 run (owner), step 5 (PV column tests; held back while the
   step-2 stop is open).
 
+## 2026-12-13 — Owner decision on question 34: review, width scan, heat transport, ocean start from files, jw06 (branch `p6b-q33`); STOPPED before step 5
+
+**Stopped before step 5 (the T42 run), on the first stop condition.** The review of step 4 found that
+`examples/ocean_steady.rs` (the layer alone) ran without the coupled model's thin-layer bound (η ≥ H_s − H_d = −300 m;
+it used η_min = −∞). Rerun with the bound, the q33 T42 steady layer (model stress) changes by at most 0.05 Sv in every
+box, but one value reported in the q33 table crosses a rounding step: South Atlantic, T42 model stress, layer −4.35 →
+**−4.30 Sv** (reported −4.4, error −88 % either way). No verdict changes. The T21 layer is byte for byte identical (its
+η never reaches the bound). Taken literally the condition is met, so the T42 run was not started; question 35.
+
+### Step 0: review of `p6b-q33` against main (code review, high)
+
+Two findings, both in `tools/sverdrup.py`, both fixed (272464a); neither changes a reported number or verdict:
+1. A box without a usable row counted as a pass. Now "NOT EVALUATED", and the layer is not called right. No q33 box was
+   without a row.
+2. The row of largest |Sverdrup| could favour rows next to land (one-sided differences). Measured on the four q33 steady
+   layers: the one-sided cells are 0–3 per selected row; replaced by the centred value of their sea neighbours, every box of
+   at least 2 Sv moves by at most 1.4 %, except the T21 model North Pacific subpolar row, 2.61 → 2.73 Sv (−37 → −40 %). The
+   tool now prints the one-sided cells and their share.
+Not yet pushed at the time of this entry; pushed with the pull request below.
+
+### Step 1: the analytic test of the Sverdrup interior (rule 4 of `tests/ocean_layer.rs`, stated before the run)
+
+Basin 20°–40° N, 67.5° of longitude (6500 × 2200 km), the stress of rule 1; the layer's ψ at the first point at least 3 r/β
+and one cell from the western wall against curl τ/(ρβ) times the distance to the eastern wall; tolerance 20 %. Expected from
+the analytic Stommel solution, before the run: 0.15 (T21) and 0.22 (T42) of Sverdrup at the present width. **Measured: fails,
+as expected**: T21 worst row 3.25 / 28.16 Sv (miss 88.5 %), T42 3.54 / 16.29 (78.2 %), steady in 3 and 5 periods.
+Rule 5 (no grid-scale wave at the western boundary: ψ rises to one maximum and falls, no step against that above 1e-3 of the
+row's maximum): passes at the present width in both basins at T21 and T42 (wiggle 0, no row with v changing sign twice).
+
+### Step 2: width scan (rules (a)–(d) stated before the run)
+
+| width [cells] | (a) rule 4 worst row, T21 / T42: layer / Sverdrup | (b) Stommel test, T42, default g′ (10 %) | (c) rule 5 | (d) planets and grids; restart and threads |
+|---|---|---|---|---|
+| 1.5 | 0.12 / 0.22 (miss 88 / 78 %) | 6.20 % | pass | pass |
+| 1.0 | 0.15 / 0.29 (85 / 72 %) | 7.61 % | pass | pass |
+| 0.75 | 0.18 / 0.37 (82 / 63 %) | 8.49 % | pass | pass |
+| 0.5 | 0.23 / 0.49 (77 / 51 %) | 9.35 % | pass | pass |
+
+(d): `tests/ocean_heat.rs` rule 5 at each width (4 Ω, 10-day synchronous, −Ω, 0 Ω, half radius, half radius with 4 Ω, T85,
+T85 half radius): heat 3e-12 to 7e-10 W m⁻², volume ≤ 6e-19, no range excess, at most 5 heat and 4 layer sub-steps
+(`out/q34/planets_scan.log`); `tests/ocean_coupled.rs` restart after 7 steps and 1 against 3 threads bitwise at each width.
+**No width passes (a), so none is adopted; the default stays 1.5 cells; nothing is logged in docs/tuning.md.** The proposal for a
+scale-selective viscosity is written, not coded: [docs/p6b-lateral-viscosity-proposal.md](p6b-lateral-viscosity-proposal.md)
+(Munk 1950, read: `docs/papers/munk1950.md`). In short: A ∇²u with no slip, A(φ) = β(φ)(c a cos φ Δλ)³ so that the Munk width is
+c cells at every latitude (explicit limit ≥ 8700 s at T21), linear friction down to a floor of about 5e-7 s⁻¹, new keys with
+"stommel" bitwise the present code; tests listed there.
+
+Steady Earth layers per width (`ocean_steady`, 200 years at T21, 300 at T42, from rest; interior transport to 3 r/β of that width,
+`tools/sverdrup.py --friction-factor`; Sverdrup / layer [Sv]; `out/q34/scan_table.py`). **These runs had no thin-layer bound**
+(see the stop above); their lowest η is given, and where it is below −300 m the coupled model would have limited those cells:
+
+| box | T21 model: 1.5 / 1.0 / 0.75 / 0.5 | T21 ERA5 | T42 model | T42 ERA5 |
+|---|---|---|---|---|
+| North Atlantic | 14.1/5.4, 18.4/6.8, 20.6/7.6, 20.6/10.3 | 16.3/6.6, 21.1/8.3, 23.4/8.8, 23.4/12.4 | 34.5/11.0, 36.9/13.0, 38.1/13.4, 38.1/19.2 | 23.3/9.2, 26.1/10.7, 27.1/10.8, 27.1/15.0 |
+| North Pacific | 28.4/6.0, 31.2/5.3, 31.9/6.7, 31.9/10.1 | 37.8/5.7, 40.3/5.3, 40.8/6.8, 40.8/11.0 | 52.5/10.6, 54.8/13.5, 55.3/13.1, 55.3/19.6 | 43.1/8.0, 43.5/11.2, 43.7/13.6, 43.9/17.9 |
+| South Atlantic | −16.7/−1.9, −19.9/−4.5, −21.1/−3.5, −21.1/−6.4 | −24.3/−2.3, −28.0/−2.6, −28.0/−3.4, −30.0/−4.1 | −35.8/−4.3, −38.0/−5.1, −38.0/−6.9, −39.2/−10.2 | −29.9/−5.0, −32.0/−6.2, −32.0/−8.5, −32.9/+1.5 |
+| South Pacific | −28.8/−6.7, −30.9/−8.5, −32.3/−10.3, −33.4/−12.6 | −29.8/−6.9, −32.5/−9.4, −34.4/−11.6, −34.4/−14.6 | −44.0/−9.2, −45.6/−14.2, −46.5/−17.1, −46.5/−22.1 | −36.7/−11.6, −37.9/−14.9, −39.0/−17.6, −40.1/−21.8 |
+| South Indian | −13.7/+0.4, −15.6/+0.6, −16.5/+0.6, −17.6/+0.4 | −39.4/−4.2, −45.7/−4.8, −45.7/−6.9, −48.7/−9.8 | −54.9/−4.7, −59.1/−6.7, −60.5/−7.8, −60.5/−17.8 | −52.5/−5.7, −54.0/−8.5, −55.4/−11.1, −56.8/−17.0 |
+| NA subpolar | 0.5/−0.1, −4.5/−0.8, −6.8/−0.9, −9.1/−0.8 | 0.6/−0.5, −4.4/−3.6, −11.3/−6.5, −25.0/−5.1 | −28.6/−5.8, −38.6/−1.7, −40.4/+0.3, −42.6/−2.0 | −16.5/−7.5, −40.7/−7.8, −42.9/−5.9, −47.9/−11.0 |
+| NP subpolar | 2.6/1.6, 4.0/1.9, −5.9/−0.9, −12.4/−1.6 | −22.5/−0.3, −29.1/−1.6, −32.0/−2.6, −38.8/−2.5 | −32.6/−2.8, −38.4/−2.3, −43.0/−4.6, −46.5/−9.1 | −38.1/−3.2, −45.4/−2.2, −46.8/−3.4, −48.3/−6.1 |
+| lowest η [m] | −145, −214, −282, −411 | −210, −307, −401, −585 | −316, −452, −580, −810 | −410, −601, −786, −1136 |
+
+(The Sverdrup column changes with the width because 3 r/β moves.) At 0.5 cells the layer still carries 0.3–0.5 of the Sverdrup
+transport in the subtropical boxes, as the analytic solution says. Observed: RAPID, 31.7 ± 2.2 Sv Florida Straits (q33 entry).
+
+### Step 3: ocean heat transport by part, and the 3 K (figure `docs/figures/P6b/q34_oht_split.png`, `tools/ocean_heat_split.py`)
+
+From the T21 years 90–100 climatology (exact total from the flow and diffusion heating of the mixed layer; parts from the mean
+fields) against **Trenberth, Zhang, Fasullo and Cheng (2019), J. Climate 32, 4567–4583**, values of their Fig. 4a (global,
+2000–2016, CC BY 4.0 data set doi:10.5065/9v3y-fn61, read): observed peaks **+1.77 PW at 17.5° N, −1.04 PW at 15.5° S**.
+
+| part | N peak [PW] | S peak [PW] |
+|---|---|---|
+| total (exact) | +0.81 at 16.6° | −0.71 at 33.2° |
+| Ekman | +0.47 at 13.8° | −0.26 at 13.8° |
+| gyre (mixed layer) | +0.01 | −0.00 |
+| deep box (gyre in the thermocline box) | +0.18 at 24.9° | −0.06 |
+| net mass | +0.13 | −0.04 |
+| mixed-layer diffusion (exact) | +0.05 | −0.09 |
+| thermocline diffusion | +0.45 at 38.8° | −0.50 at 38.8° |
+
+No part is above twice the observed peak (3.54 / 2.08 PW): the stop condition of step 3 is not met. The parts from the mean
+fields miss the exact total by at most 0.36 PW (at 55° S: seasonal and transient covariances); the global mean removed before
+integrating, −0.258 W m⁻², is the thermocline box's uptake (0.27 W m⁻²).
+Figure (opened): left, the model total is about half the observed in the tropics (0.81 against 1.77 PW north) but equals or exceeds
+it south of 40° S (−0.56 against −0.52 PW at 55° S); Ekman dominates the tropics, thermocline diffusion the midlatitudes, the gyres
+carry little. Middle, coupled minus slab: +17 K at 70° S, +10 K at 85° N, ~0 in the tropics; sea ice −0.73 at 70° S and −0.34 at
+75° N. Right: clear-sky absorbed solar +54 W m⁻² at 65° S and +29 at 75° N, clouds giving back −21 and −15, OLR +21 and +12.
+**Where the 3 K comes from (measured, from existing output):** the slab run has **no ocean transport at all** (`ocean_ekman = "none"`,
+diffusivity 0, no q-flux). Global ASR +3.9 W m⁻² (234.06 → 237.95), of which about +1.8 from south of 55° S and +1.2 from north
+of 55° N (band means × area share), +1.1 from tropical clouds (−30…0°). South of 55° S (32.7e12 m² of sea): the ocean brings
+0.557 PW across 55° S and gives 16.7 W m⁻² per sea area to the atmosphere; sea ice 0.49 → 0.05, T_s 264.8 → 278.0 K, TOA net
+−75.2 → −66.7 W m⁻². *Interpretation (not separated by a run):* the coupled ocean carries about the observed transport into the
+Southern Ocean, the slab carried none; the ice and its albedo go with it, and the global warming follows the high-latitude albedo
+loss. The SH sea-ice extent (0.66 Mkm² against 17.0 observed) says the Southern Ocean is now too warm for the transport it gets,
+which points at the atmosphere and ice (not separated). Nothing changed on this account (ruling 4).
+
+### Step 4: `[surface.ocean] initial_state` (default off)
+
+Reads `tos.npy`, `ocean_td.npy`, `ocean_eta.npy` and optionally `ocean_u.npy` / `ocean_v.npy` of the run's grid; land and closed
+faces set to 0; refuses missing files, wrong shapes, non-finite values, temperatures outside freezing − 10 K to 373.15 K (units),
+a thermocline box thinner than the mixed layer, u without v, and `initial_deep` or an initial ice thickness beside it.
+Tests (rules stated before the run, `tests/ocean_coupled.rs`): a state written after 7 steps and read into a fresh model is bit
+for bit the same; the model's own start written and read runs 6 steps bit for bit like the default; all refusals happen. **Review**
+(code review, high) found three problems, all fixed (2e9077d): the loader refused the layer's own bound (η = H_s − H_d exactly);
+`ocean_steady` had no thin-layer bound and wrote states at any friction factor (the source of the stop above); the test heightmap
+file was shared between test threads. `tools/ocean_init_files.py` puts the T21 equilibrium temperatures on the T42 grid (6278 sea
+cells, T_s 271.4–303.3 K, T_d never above T_s). The T42 layer for path B is ready (300 years with the bound, lowest η −300.0 m,
+20 cells limited in the last year): `out/q34/init/layer_t42`. The case files `cases/bench/p6/earth_wind/earth_wind_t42_b1`–`b4`
+and the chain `out/q34/t42/chain.sh` (stops on equilibrium, heat residual, non-zero exit, T_s outside 284–292 K for ten years,
+the 24 h limit) are written; **not started**.
+
+### Step 6: jw06 surface pressure
+
+`primitive/cases.rs` `jw06` took ln p_s = ln 1e5; now ln of the planet's surface pressure (same η profiles). Test
+`tests/jw06_pressure.rs` (rules stated before the run): at 1 bar the spectral ln p_s is bit for bit the earlier value; 0.3 and 3 bar
+starts have that mean pressure to 1e-6. `scripts/regress --against main --threads 1`: **PASS**, six of six identical (with the
+initial_state key and the jw06 change). Reruns as a record (KS15 pressure cases, jw06 start, T21, 730 days, 4 threads each,
+`out/q34/ks15/`): 0.3 bar: p_s 30 000 Pa throughout, T_s 290.05 K, equator 299.4, poles (> 70°) 251.1, Courant 0.56, none above 0.8;
+3 bar: p_s 300 000 Pa, T_s 303.07 K, equator 311.9, poles 266.0, Courant 0.25. (The scouting's isothermal-start reruns: 290.2 and
+303.7 K.)
+
+### Step 7: PV single-column tests
+
+Running in a separate worktree (branch `pv-vegetation`, 2 threads, no 3-D run); its results are not in this entry.
+
+### Checks
+
+`cargo fmt --check`; `cargo clippy --all-targets -- -D warnings` (the exit code of clippy itself); tests `ocean_layer`, `ocean_heat`,
+`ocean_coupled`, `jw06_pressure` pass (ignored scans run as above); `scripts/regress --against main --threads 1` PASS.
+Thread limit: for about 15 minutes the load reached 16–17 (scan 6 + layer 1 + KS15 8 + the PV agent's compiles). One clippy failure was
+committed by a pipe that hid the exit code (5cbd889) and fixed in the next commit.
+
+### Not fetched, not read, not done
+
+- Munk (1950) pages 85–93 not read; Bryan, Manabe & Pacanowski (1975) and Griffies (2004) not fetched.
+- Trenberth & Caron (2001) and the AMS copy of Trenberth et al. (2019) refused (403); the 2019 paper's text was not read, only its
+  data set; Trenberth & Fasullo (2017) refused (503). The uncertainty of the observed transport is not in the data set.
+- Not done: step 5 (T42 run, stopped), the T42 scorecard; step 7 results pending.
+
 ## Open questions for the owner
 
 Latest ruling each; history in [open-questions.md](progress/open-questions.md), closed ones in
 [closed-questions.md](progress/closed-questions.md).
 
-34. **P6b: the layer's interior is friction-limited; the gyre-size row cannot pass at T42 with the default r** (2026-12-13; entry
-    "Owner decision on question 33"). The steady layer gives 10–45 % of the Sverdrup transport of its own stress in every box, at T21 and
-    T42, with model and ERA5 stress (rule: within 20 %). Cause measured: the friction (Stommel width 1.5 cells, r/β 780 / 400 km against
-    about 150 km needed); the code matches the Stommel solution. The model's T42 winds are not weak (curl above ERA5's). Expected at T42:
-    North Atlantic 11–13 Sv against 15. The T21 run continues to year 100 as a record; nothing is concluded from it.
-    - For a ruling: (a) the T42 plan, A from rest (45–50 h) or B from the T21 ocean plus the steady T42 layer (10–20 h, needs a new
-      initialisation key); (b) whether a proposal on r may be made before the first full scorecard, given that step 2 isolates it.
-    - Recommended: B once the T21 run is equilibrated; on (b), the owner's call (ruling 5 of question 33 says after the scorecard).
+35. **P6b: the review of step 4 moved one reported number; the T42 run waits** (2026-12-13; entry "Owner decision on question 34").
+    `ocean_steady` ran without the thin-layer bound. With the bound the q33 T42 steady layer changes by at most 0.05 Sv; one reported value
+    crosses a rounding step (South Atlantic, T42 model stress, −4.4 → −4.3 Sv, −88 % either way); no verdict changes; T21 identical. The
+    width-scan layers were also unbounded (lowest η down to −1136 m; listed). No width passes the Sverdrup-interior test.
+    - For a ruling: (a) go-ahead for step 5, the T42 path-B run (ready: bounded T42 layer, T21 equilibrium temperatures, width 1.5,
+      ≤ 40 years / 24 h); (b) whether to code the lateral-viscosity proposal (`docs/p6b-lateral-viscosity-proposal.md`; a new default
+      needs the owner).
+    - Recommended: (a) yes; (b) yes, behind a key with "stommel" bitwise the present code, tests first.
+34. **P6b, friction and the T42 plan** — answered 2026-12-13 (step-2 stop closed; width by a numerical rule; path B up to 40 years /
+    24 h); worked in the entry "Owner decision on question 34"; follow-up question 35.
 33. **P6b, the T21 run to equilibrium** — answered 2026-12-13 (yes to (a), (b), (c) on the owner's terms); worked in the entry "Owner
     decision on question 33"; follow-up question 34.
 2. **Station time series and a procedural-terrain milestone** (scoping answers in
