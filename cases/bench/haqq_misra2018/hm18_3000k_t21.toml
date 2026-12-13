@@ -1,0 +1,81 @@
+# P7 scouting (record, not acceptance; owner instruction of 2026-12-12, step 3).
+# Haqq-Misra et al. (2018), ApJ 852, 67 (arXiv:1710.00435v4, read): circulation regimes of
+# synchronous rotators. Simulations and their parameters: Kopparapu et al. (2017), "Habitable moist
+# atmospheres on terrestrial planets near the inner edge of the habitable zone around M-dwarfs",
+# ApJ 845, 5 (arXiv:1705.10362, read), Table 1 and §2. Notes: docs/papers/haqq_misra2018.md.
+# Case: T_eff = 3000 K, L = 0.00183 L_sun, M = 0.143 M_sun, F_P = 0.955 F_E, P = 8.83 d (Kopparapu
+# Table 1, first 3000 K row): a "Rhines rotator" (HM18: 3000-3300 K, period ~5-20 d; thermally
+# direct day-night circulation plus mid-latitude turbulence-driven zonal jets).
+# Transcribed (Kopparapu §2): Earth-sized aquaplanet, 1 bar N2 with H2O, no CO2; 50 m thermodynamic
+#   slab ocean, no ocean heat transport; sea ice (CICE); ocean albedo 0.07 (vis) / 0.06 (near-IR);
+#   sea-ice albedo 0.67 / 0.3, snow 0.8 / 0.68; BT-Settl spectrum; CAM 4x5 degrees, 40 levels to ~1 mb.
+#   (HM18 §2 calls the ocean a "swamp ocean"; Kopparapu §2 says 50 m slab, which is used here.)
+# CLOSEST RUNNABLE APPROXIMATION (record as problems):
+#   - blackbody star at 3000 K, not BT-Settl; broadband ocean albedo (model default 0.06);
+#     the model's own sea-ice and snow albedos.
+#   - a from a = sqrt(L / F) = 0.04377 AU; the derived period 8.85 d (< 1 % from 8.83 d).
+#   - T21 L26 instead of 4x5 degrees L40; run length limited by the 2 h cap (50 m slab not in
+#     equilibrium).
+schema = 2
+description = "P7 scouting: Haqq-Misra et al. (2018) / Kopparapu et al. (2017) 3000 K, 8.83 d synchronous aquaplanet, T21 L26"
+model = "primitive"
+truncation = 21
+levels = "L26"
+length = "1800day"
+output_every = "100day"
+output_fields = ["ts", "precip", "clt", "olr", "asr", "sic", "ps"]
+initial_condition = { case = "jw06", perturbed = true }
+
+[star]
+t_eff = 3000.0
+luminosity = 0.00183
+mass = 0.143
+
+[orbit]
+semi_major_axis = 0.043775
+eccentricity = 0.0
+obliquity = 0.0
+spin = "synchronous"
+substellar_lon = 180.0
+months = ["all"]
+year = "8.83day"
+
+[planet]
+preset = "earth"
+name = "hm18-3000k"
+
+[atmosphere]
+surface_pressure = 100000.0
+composition = { N2 = 1.0 }
+
+[moisture]
+condensable = "water"
+initial = "tj16"
+
+[radiation]
+scheme = "semigray"
+
+[clouds]
+scheme = "diagnostic"
+
+[boundary_layer]
+scheme = "kprofile"
+
+[convection]
+scheme = "sbm"
+
+[surface]
+geography = "aquaplanet"
+
+[surface.ocean]
+model = "slab"
+mixed_layer_depth = 50.0
+initial = "tj16"
+
+[surface.sea_ice]
+enabled = true
+
+[climatology]
+start = "900day"
+every = "6h"
+maps = ["ts", "tas", "precip", "evap", "pw", "olr", "asr", "rsdt", "clt", "sic", "t850", "t500", "u850", "v850", "u200"]

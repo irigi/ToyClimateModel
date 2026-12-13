@@ -35,6 +35,8 @@ struct World {
     flux: f64,
     /// Share of land cells (0 = all sea, 1 = none).
     land: f64,
+    /// Stommel width in grid cells (the friction; question 34 scans it).
+    cells: f64,
 }
 
 const EARTH: World = World {
@@ -46,6 +48,7 @@ const EARTH: World = World {
     stress: 0.2,
     flux: 0.0,
     land: 0.3,
+    cells: 1.5,
 };
 
 struct Run {
@@ -94,7 +97,7 @@ fn run(w: World, uniform: bool) -> Run {
         layer: LayerParams {
             depth: 400.0,
             reduced_gravity: 0.03,
-            friction: friction(w.radius, w.omega, nlon, 1.5, 1e-6),
+            friction: friction(w.radius, w.omega, nlon, w.cells, 1e-6),
         },
         mixed_depth: 50.0,
         diffusivity: 3125.0,
@@ -261,8 +264,23 @@ fn closed_faces_carry_nothing_and_upwelling_closes_the_mixed_layer() {
 
 #[test]
 fn other_planets_and_grids() {
+    planets(1.5);
+}
+
+/// Question 34, step 2 (d): rule 5 with each width of the scan.
+#[test]
+#[ignore]
+fn other_planets_and_grids_width_scan() {
+    for cells in [1.0, 0.75, 0.5] {
+        println!("width {cells} cells");
+        planets(cells);
+    }
+}
+
+fn planets(cells: f64) {
     let short = World {
         steps: 600,
+        cells,
         ..EARTH
     };
     check(
@@ -314,6 +332,7 @@ fn other_planets_and_grids() {
             nlat: 128,
             dt: 600.0,
             steps: 150,
+            cells,
             ..EARTH
         },
     );
@@ -324,6 +343,7 @@ fn other_planets_and_grids() {
             dt: 600.0,
             radius: 0.5 * A,
             steps: 100,
+            cells,
             ..EARTH
         },
     );
