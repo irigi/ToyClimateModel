@@ -1829,7 +1829,11 @@ Fetch the cited papers before implementing; the paper wins.
     per Gyr, belt height against belt age, each beside a published Earth value; wall time
     of a 1 Gyr history and of one remap.
 
-Rows 7–13 were added on 2026-12-13 (`docs/plans/p10-tectonic-history.md`, sections 6 and 10).
+14. Time budget (owner, 2026-12-13): the history of a world and the remap of one moment
+    together finish within one night on the laptop (taken as 10 h at 8 threads); it is
+    separate from the climate's cost, and climate runs keep priority on threads.
+
+Rows 7–14 were added on 2026-12-13 (`docs/plans/p10-tectonic-history.md`, sections 6 and 10).
 The default length of the history is 1 Gyr.
 
 #### P11 — Extended envelope (needs go-ahead, item by item)

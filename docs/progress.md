@@ -4987,7 +4987,7 @@ Latest ruling each; history in [open-questions.md](progress/open-questions.md), 
 [closed-questions.md](progress/closed-questions.md).
 
 36. **P10: plate history in place of the snapshot G1** — answered 2026-12-13 in the session (entry "P10: proposal for a plate
-    history"): (a) yes, with the import first; (b) rows 7–13 accepted as written (row 13 a record); (c) 1 Gyr is the default length;
+    history"): (a) yes, with the import first; (b) rows 7–13 accepted as written (row 13 a record); (c) 1 Gyr is the default length; time budget: history and one remap within one night (row 14);
     (d) an exported TropoPlate heightmap may be used for the import record, kept on the owner's machine and not committed. The
     SPEC.md edit is in force when the branch `p10-tectonic-history` is merged.
 35. **P6b: the review of step 4 moved one reported number; the T42 run waits** (2026-12-13; entry "Owner decision on question 34").

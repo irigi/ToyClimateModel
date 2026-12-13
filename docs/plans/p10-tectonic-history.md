@@ -211,7 +211,16 @@ Rows 1–6 of SPEC.md P10 stay. Added:
     Earth value once that value is read; wall time of a 1 Gyr history and of one remap on
     the laptop.
 
+14. **Time budget** (owner, 2026-12-13): the history of a world and the remap of one moment
+    together finish within one night on the laptop, taken here as 10 hours at 8 threads.
+    Minutes to hours are fine. It is separate from the climate's budget; climate runs keep
+    priority on threads. The preview stays under a second.
+
 Row 5 (ten seeds run at T21 for a year) stays the row that matters most to the model.
+
+The budget of row 14 is far above the estimates of section 11. The room may be spent on a
+finer world grid or a finer remap, which is a choice for G1a and G2 once their cost is
+measured.
 
 ## 7. Stages, tests first
 
