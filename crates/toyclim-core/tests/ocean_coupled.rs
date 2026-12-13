@@ -320,6 +320,9 @@ fn initial_state_is_read_bit_for_bit() {
     }
 }
 
+/// A change to a written state directory.
+type Edit = Box<dyn Fn(&std::path::Path)>;
+
 #[test]
 fn bad_initial_states_are_refused() {
     let g = continents();
@@ -371,7 +374,7 @@ fn bad_initial_states_are_refused() {
         .collect();
     let mut nan = cold.clone();
     nan[sea] = f64::NAN;
-    let cases: Vec<(&str, Box<dyn Fn(&std::path::Path)>, &str)> = vec![
+    let cases: Vec<(&str, Edit, &str)> = vec![
         ("ok", Box::new(|_: &std::path::Path| {}), ""),
         (
             "missing",
