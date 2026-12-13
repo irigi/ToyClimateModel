@@ -5058,7 +5058,13 @@ read. Vegetation: as listed above.
 - Not done: step 3 (code review), step 4 (steady Earth layers at T42 and T21), step 5 (proposal). No coupled run.
 
 ### Vegetation step 5(a)
-VEG_PENDING
+- PR #28 was confirmed merged.
+- origin/main (f081cc7) merged into `pv-vegetation` (01fbf7b, 19b798c). One conflict, in `docs/progress.md`; both sides' entries kept.
+- Questions numbered 36 (a)–(e).
+- `scripts/regress --against origin/main --threads "1 4" --jobs 1` with mode "off": **PASS, 18/18 identical**.
+- Vegetation and column tests 16/16 pass; fmt and clippy clean.
+- **PR #30** opened, not merged. Its body carries the seasonal-form proposal as text (ruling 7), for the owner to decide at PV
+  item 3.
 
 ### Not fetched, not read
 - The free-slip Munk solution in a fetched source: Pedlosky (1996) and Vallis were not fetched.
