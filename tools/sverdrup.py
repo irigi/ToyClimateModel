@@ -25,7 +25,13 @@ RULE "THE LAYER IS RIGHT" (stated 2026-12-13, before the first steady run of ste
   |layer - Sverdrup| <= 20 % of |Sverdrup|. Below 2 Sv only the sense is reported, with no amplitude check.
   The 20 %: the grid error of criterion 1 (Stommel gyre T21 11.5 %, T42 6.2 %), the 5 % boundary-layer
   residual, and coasts of partial cells that the analytic test did not have.
-- The layer is right at a resolution and stress if every box with at least 2 Sv passes. Applied to T21 and
+- The layer is right at a resolution and stress if every box with at least 2 Sv passes. A box with no usable
+  row is NOT EVALUATED, and then the layer is not called right (review of question 34, step 0).
+- Each box also reports how many of its cells took the one-sided difference and their share of the Sverdrup
+  transport (review of question 34, step 0: the row of largest |Sverdrup| could favour rows next to land). On
+  the q33 steady layers the share is at most 6 % in the boxes of at least 2 Sv but the T21 ERA5 North Pacific
+  subpolar row (34 %); with the centred value of the sea neighbours in the row in its place no box of at least
+  2 Sv moves by more than 1.4 %, except the T21 model North Pacific subpolar row (2.61 -> 2.73 Sv). Applied to T21 and
   T42, each with the model's stress and the ERA5 stress. A miss stops the step (question 33 stop condition).
 """
 import argparse
@@ -88,7 +94,7 @@ def transports(g, tx, ty, v=None):
             west = 0.5 * (ty[j, run[k0 - 1]] + ty[j, run[k0]]) if k0 > 0 else ty[j, run[0]]
             iy = ty[j, run[-1]] - west
             # d(tau_x cos phi)/(a cos phi dphi) per cell, centred, one-sided at land
-            ix = 0.0
+            ix, one_n, one_ix = 0.0, 0, 0.0
             for i in cells:
                 jn, js = j - 1, j + 1  # north, south (rows run north to south)
                 okn = jn >= 0 and sea[jn, i]
@@ -103,11 +109,15 @@ def transports(g, tx, ty, v=None):
                 else:
                     d = 0.0
                 ix += d / (a * c) * dx
+                if not (okn and oks):
+                    one_n += 1
+                    one_ix += d / (a * c) * dx
             # northward transport [m3/s] = (iy - ix) / (rho beta); clockwise positive = minus that
             sv = -(iy - ix) / (RHO * beta) * 1e-6
             lay = None if v is None else float(-(v[j, cells] * g["h"] * dx).sum() * 1e-6)
             rec = dict(row=int(j), lat=float(g["latd"][j]), cells=len(cells), boundary_cells=k0,
-                       sverdrup_Sv=float(sv), layer_Sv=lay)
+                       sverdrup_Sv=float(sv), layer_Sv=lay, one_sided_cells=one_n,
+                       one_sided_share_Sv=float(one_ix / (RHO * beta) * 1e-6))
             if best is None or abs(sv) > abs(best["sverdrup_Sv"]):
                 best = rec
         if best is not None:
@@ -144,10 +154,17 @@ def main():
         lay = "" if b["layer_Sv"] is None else f"{b['layer_Sv']:7.2f}"
         err = "" if b.get("error") is None else f"{100 * b['error']:+6.1f}%"
         verdict = {True: "pass", False: "MISS", None: "sense only"}[b.get("pass")] if v is not None else ""
-        print(f"{n:26s} {b['lat']:6.1f} {b['cells']:5d} {b['sverdrup_Sv']:9.2f} {lay:>7s} {err:>7s}  {verdict}")
+        print(f"{n:26s} {b['lat']:6.1f} {b['cells']:5d} {b['sverdrup_Sv']:9.2f} {lay:>7s} {err:>7s}  {verdict}"
+              f"  (one-sided {b['one_sided_cells']} cells, {b['one_sided_share_Sv']:+.2f} Sv)")
     if v is not None:
-        ok = all(b is None or b["pass"] is not False for b in res.values())
-        print("THE LAYER IS RIGHT" if ok else "THE LAYER MISSES ITS SVERDRUP TRANSPORT")
+        missing = [n for n, b in res.items() if b is None]
+        miss = any(b is not None and b["pass"] is False for b in res.values())
+        if miss:
+            print("THE LAYER MISSES ITS SVERDRUP TRANSPORT")
+        elif missing:
+            print("NOT EVALUATED: " + ", ".join(missing))
+        else:
+            print("THE LAYER IS RIGHT")
     if p.json:
         pathlib.Path(p.json).write_text(json.dumps(dict(T=g["T"], r=g["r"], stress=p.stress, layer=p.layer,
                                                         boxes=res), indent=1))
