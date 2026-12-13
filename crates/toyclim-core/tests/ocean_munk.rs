@@ -1,51 +1,73 @@
 //! Munk's lateral viscosity in the wind-driven layer (owner decision on question 35, ruling 3 and
 //! step 3; proposal `docs/p6b-lateral-viscosity-proposal.md`; `surface::ocean_wind::viscosity`).
 //!
-//! PASS RULES (stated 2026-12-13, before the first run of this file):
+//! PASS RULES, SECOND STATEMENT (owner decision on question 37, rulings 1-5; stated 2026-12-13
+//! before the coasts were changed to free slip and before any run of this version). The first
+//! statement (no slip at every coast) is kept in git history (commit d28cb4e) and its result in
+//! `docs/design-decisions.md`.
+//!
+//! Boundary rule (ruling 1): free slip at every coast, the same on every planet: no flow through
+//! the coast (closed faces carry nothing) and no tangential stress (ζ = 0 at every vorticity
+//! corner that touches a closed face). Reference for the free-slip condition: Farneti, *Physical
+//! oceanography* lecture notes (ICTP, 2023), ch. 6, eq. 6.95 and p. 66: "Zero vorticity (ζ = 0).
+//! Since ψ = 0 along the boundary, this is equivalent to ∂²ψ/∂n² = 0 … This is called a
+//! 'free-slip' condition." No fetched source gives the free-slip solution itself; its derivation
+//! is in `docs/p6b-lateral-viscosity-proposal.md`, "Question 37: the free-slip reference".
 //!
 //! M1. **Munk gyre (code check).** Basin of `tests/ocean_layer.rs` rule 1 (20°–40°N, 60° of
 //!     longitude, closed), default H, 25 g′ (the steady state does not depend on g′), the stress of
 //!     rule 1, a **constant** A = β₀ Δx₀³ (Munk width δ = (A/β₀)^{1/3} of one cell at the basin's
 //!     middle latitude φ₀) and r = 1e-7 s⁻¹. Reference: the exact steady solution of the same
-//!     β-plane problem, Munk (1950) eq. 6 with the r term, ψ = Ψ(x) sin(π y / b), ψ = 0 on all walls
-//!     and ∂ψ/∂x = 0 on the east and west walls (no slip, his eq. 7), four exponentials and a
-//!     constant; it reduces to Munk's eqs. 20W–22 when δ ≪ b, L. At every ψ point beyond the first
-//!     countercurrent (x ≥ 4π δ / √3, his eq. 24) and at least 2δ from the north and south walls
-//!     (where the separable solution does not satisfy no slip), |ψ − ψ_exact| ≤ 0.10 ψ_exact; and
-//!     in every such row, the largest ψ (the transport of the western boundary current, 1.16–1.17
-//!     times the interior in Munk's eq. 26) is within 10 % of the exact row maximum. T42 and T85
-//!     must pass; T21 is recorded. Expected: pass at T42 and T85 (a centred scheme with δ = 1 cell;
-//!     rule 1's Stommel test passes at 6 % with a layer of 1.5 cells).
-//! M2. **Sverdrup interior** (rule 4 of `tests/ocean_layer.rs` for the Munk scheme). Rule 4's basin
-//!     (67.5° of longitude), the production A(φ) = β(φ) (c a cos φ Δλ)³ and r = 1e-7, 25 g′. In every
-//!     row, the layer's ψ at the first ψ point at least max(3 r/β, 6 δ_row) and at least one cell
-//!     east of the western wall is within 20 % of the Sverdrup ψ there (as rule 4). The 6 δ is three
-//!     e-foldings of Munk's envelope e^{−x/2δ}, as rule 4's 3 r/β is three e-foldings of Stommel's
-//!     e^{−βx/r}: rule 4's distance read for the Munk layer (to be confirmed by the owner).
-//!     **Expected, from the analytic estimate (`out/q35/munk_estimate.py`, before the run):** layer /
-//!     Sverdrup at that point 0.97, 0.92, 0.83, 0.72 at T42 and 0.83, 0.61, 0.42, 0.32 at T21 for
-//!     c = 0.5, 0.75, 1.0, 1.25: T42 passes for c ≤ 1.07, T21 only for c ≤ 0.54. T42 must pass; T21
-//!     is recorded.
-//! M3. **No grid-scale wave** (rule 5 of `tests/ocean_layer.rs` for the Munk scheme). In the basins of
-//!     M1 and M2, along every row, counting only steps of ψ above 1e-3 of the row's largest |ψ|, ψ
-//!     reverses direction no more often than the exact solution of the row (A, β of the row edge, the
-//!     same r and points) does. (Munk's profile itself may show one countercurrent.)
-//! M4. **Energy.** On the sphere with random coasts (T21) and random velocities: the viscous term's
-//!     energy change Σ E u·t equals −2Φ to 1e-12 of 2Φ, and Φ ≥ 0; one forward step of the viscous
-//!     term alone of length 1 / rate does not raise Σ E u²; with A = 0 the layer is bit for bit the
-//!     layer without viscosity over 500 steps.
-//! M5. **Off.** `friction = "stommel"` builds no viscosity; bitwise identity of the whole model is
-//!     checked by `scripts/regress --against main`.
-//!
-//! RESULT (2026-12-13, first run, recorded): M4 passes; **M1 fails** at T42 and T85 and **M2 fails at every c at
-//! T42** with no slip on all coasts; with free slip at the zonal walls (a diagnostic) the layer matches the
-//! separable solution (boundary current 7 % / 2 %, M2 14 % / 7 % at T42 / T85). Stopped per the owner's rule;
-//! `docs/p6b-lateral-viscosity-proposal.md`, "Question 35".
+//!     β-plane problem, Munk (1950) eq. 6 with the r term, ψ = Ψ(x) sin(π y / b), with **free
+//!     slip on every wall**: ψ = 0 and ∂²ψ/∂x² = 0 on the east and west walls; sin(π y / b) gives
+//!     ψ = ∂²ψ/∂y² = 0 on the north and south walls, so the separable solution holds free slip on
+//!     all four walls. Four exponentials and a constant; for δ ≪ b, L its western layer is
+//!     ψ_I [1 − e^{−ξ/2}(cos(√3ξ/2) − sin(√3ξ/2)/√3)], ξ = x/δ, whose maximum is
+//!     1 + e^{−2π/(3√3)} = 1.298 times ψ_I at ξ = 4π/(3√3) (checked by
+//!     `exact_row_solution_free_slip_layer`). Points and thresholds unchanged from the first
+//!     statement: at every ψ point with x ≥ 4π δ / √3 and at least 2δ from the north and south
+//!     walls, |ψ − ψ_exact| ≤ 0.10 ψ_exact; and in every such row, the row's largest ψ (the
+//!     western boundary current) is within 10 % of the exact row maximum. T42 and T85 must pass;
+//!     T21 is recorded. Expected: pass at T42 and T85 (the free-slip-zonal diagnostic of the first
+//!     round gave a boundary current within 7 % / 2 %; its interior error 13.6 % / 26 % sat at the
+//!     unresolved no-slip eastern layer, which free slip removes).
+//! M2. **Sverdrup interior** (rule 4 of `tests/ocean_layer.rs` for the Munk scheme; ruling 3). Rule
+//!     4's basin (67.5° of longitude), the production A(φ) = β(φ) (c a cos φ Δλ)³ and r = 1e-7,
+//!     25 g′. In every row, the layer's ψ at the first ψ point at least 6 δ_row (and at least
+//!     3 r/β and one cell) east of the western wall is within 20 % of the Sverdrup ψ there. If any
+//!     row has fewer than 3 ψ columns east of that point, the test fails until the basin is widened
+//!     (never the rule). **Expected** (`out/q35/munk_estimate.py`): layer / Sverdrup 0.97, 0.92,
+//!     0.83, 0.72 at T42 for c = 0.5, 0.75, 1.0, 1.25 (pass for c ≤ 1.07); T21 only for c ≤ 0.54.
+//!     T42 must pass at c = 1; T21 is recorded.
+//! M3. **No grid-scale wave** (rule 5 of `tests/ocean_layer.rs`). In the basins of M1 and M2, along
+//!     every row, counting only steps of ψ above 1e-3 of the row's largest |ψ|, ψ reverses
+//!     direction no more often than the free-slip exact solution of the row (A, β of the row edge,
+//!     the same r and points) does.
+//! M4. **Energy** (unchanged). On the sphere with random coasts (T21) and random velocities: the
+//!     viscous term's energy change Σ E u·t equals −2Φ to 1e-12 of 2Φ, and Φ ≥ 0; one forward step
+//!     of the viscous term alone of length 1 / rate does not raise Σ E u²; with A = 0 the layer is
+//!     bit for bit the layer without viscosity over 500 steps.
+//! M5. **Off** (unchanged). `friction = "stommel"` builds no viscosity; bitwise identity of the whole
+//!     model is checked by `scripts/regress --against main`.
+//! M6. **Solid-body rotation** (ruling 4). T42 all-ocean sphere, production A(φ) for c = 1, the
+//!     layer velocity u = U cos φ, v = 0 (no divergence, no shear in a frame turning with it): the
+//!     div–curl form gives it a false tendency. Reported per row as the rate −t_u / u [s⁻¹] (a
+//!     drag if positive, a push if negative). PASS if the largest |rate| ≤ 0.1 × the friction floor
+//!     (the default `munk_friction` 1e-7, and the floor chosen by M7). **Expected (analytic, before
+//!     the run):** −t_u/u = (2/a²)(A + A′ tan φ) = (2A(φ)/a²)(1 − 4 tan²φ) with A ∝ cos⁴φ; at the
+//!     equator 2A₀/a² = 3.45e-8 s⁻¹ (A₀ = 7.0e5 m² s⁻¹ at T42, c = 1), and −2.8e-8 (a push) near
+//!     50.8°. The owner's estimate A/a² ≈ 7e-9 is A at 40° over a²; the factor 2 and the A′ term
+//!     raise it. Expected: **FAIL** against 1e-8 (0.35 of the floor 1e-7) unless M7 picks a floor of
+//!     at least 3.5e-7.
+//! M7. **Friction floor** (ruling 5). Candidates 1e-9, 1e-8, 1e-7, 1e-6 s⁻¹; the floor is the
+//!     smallest candidate for which (i) M3 holds at T21 and T42 in the basins of M1 (constant A)
+//!     and M2 (c = 1) with r = that floor, and (ii) the planet and grid checks of
+//!     `tests/ocean_heat.rs` rule 5 (`other_planets_and_grids`) pass with friction = "munk",
+//!     c = 1 and that floor. Not tuned on Earth's gyres. A proposal to the owner, not a default.
 //!
 //! WIDTH RULE (owner, question 34 ruling 2, applied to c): the smallest c of 0.5, 0.75, 1.0, 1.25,
 //! 1.5 for which M2 holds at T42, M3 holds at T21 and T42, and the planet, grid, restart and thread
-//! checks (`tests/ocean_heat.rs` rule 5, `tests/ocean_coupled.rs`) pass with it. A proposal to the
-//! owner, not a default.
+//! checks pass with it. A proposal to the owner, not a default.
 
 #![allow(clippy::needless_range_loop)] // index-heavy linear algebra
 
@@ -114,9 +136,10 @@ fn quartic(p2: f64, p1: f64, p0: f64) -> [C; 4] {
     r
 }
 
-/// The exact Ψ(x) of A Ψ'''' − (2Ak² + r) Ψ'' − β Ψ' + (Ak⁴ + rk²) Ψ = G on 0 ≤ x ≤ L with Ψ = Ψ' = 0
-/// at both ends (the separable Munk problem with linear friction; ψ_x = H v).
-fn exact_row(a: f64, r: f64, beta: f64, k: f64, l: f64, g: f64) -> impl Fn(f64) -> f64 {
+/// The exact Ψ(x) of A Ψ'''' − (2Ak² + r) Ψ'' − β Ψ' + (Ak⁴ + rk²) Ψ = G on 0 ≤ x ≤ L with Ψ = 0 and,
+/// at both ends, Ψ' = 0 (no slip) or, if `free`, Ψ'' = 0 (free slip); the separable Munk problem
+/// with linear friction, ψ_x = H v.
+fn exact_row(a: f64, r: f64, beta: f64, k: f64, l: f64, g: f64, free: bool) -> impl Fn(f64) -> f64 {
     let d = (a / beta).cbrt(); // δ; x in units of δ
     let (kd, rr) = (k * d, r * d * d / a);
     let mu = quartic(-(2.0 * kd * kd + rr), -1.0, kd.powi(4) + rr * kd * kd);
@@ -132,8 +155,9 @@ fn exact_row(a: f64, r: f64, beta: f64, k: f64, l: f64, g: f64) -> impl Fn(f64) 
     for i in 0..4 {
         m[0][i] = phi(i, 0.0);
         m[1][i] = phi(i, lx);
-        m[2][i] = mu[i].mul(phi(i, 0.0));
-        m[3][i] = mu[i].mul(phi(i, lx));
+        let d = if free { mu[i].mul(mu[i]) } else { mu[i] };
+        m[2][i] = d.mul(phi(i, 0.0));
+        m[3][i] = d.mul(phi(i, lx));
     }
     m[0][4] = C(-psi_p, 0.0);
     m[1][4] = C(-psi_p, 0.0);
@@ -179,8 +203,6 @@ fn reversals(line: &[f64], tol: f64) -> usize {
 enum Visc {
     /// Constant A for a Munk width of one cell at the basin's middle latitude (M1).
     Constant,
-    /// The same with free slip at the zonal walls (a diagnostic, not a rule).
-    ConstantFreeSlipZonal,
     /// The production A(φ) for a width of c cells (M2).
     Cells(f64),
 }
@@ -190,9 +212,11 @@ struct Gyre {
     /// largest error of a row maximum.
     interior: f64,
     current: f64,
-    /// M2: per row, layer and Sverdrup ψ at the measuring point; the largest |ratio − 1|.
+    /// M2: per row, layer and Sverdrup ψ at the measuring point; the largest |ratio − 1|; the
+    /// fewest ψ columns east of the measuring point (ruling 3: at least 3).
     sverdrup_rows: Vec<(f64, f64)>,
     sverdrup: f64,
+    beyond: usize,
     /// M3: rows with more reversals than the exact row solution; the largest excess.
     extra_rows: usize,
     psi_max: f64,
@@ -201,7 +225,7 @@ struct Gyre {
     substeps: usize,
 }
 
-fn gyre(nlat: usize, cols: usize, speedup: f64, visc: Visc) -> Gyre {
+fn gyre(nlat: usize, cols: usize, speedup: f64, visc: Visc, r: f64) -> Gyre {
     let nlon = 2 * nlat;
     let g = GaussianGrid::new(nlat, nlon);
     let edge: Vec<f64> = row_edges(&g).iter().map(|m| m.asin()).collect();
@@ -223,10 +247,9 @@ fn gyre(nlat: usize, cols: usize, speedup: f64, visc: Visc) -> Gyre {
     let dx0 = A * mid.cos() * dl;
     let cg = CGrid::new(&g, A, OMEGA, &ocean);
     let (cg, a_of) = match visc {
-        Visc::Constant | Visc::ConstantFreeSlipZonal => {
+        Visc::Constant => {
             let a0 = beta * dx0.powi(3);
-            let zonal = matches!(visc, Visc::Constant);
-            let v = Viscosity::with_coasts(&cg, &vec![a0; nlat], &vec![a0; nlat - 1], zonal);
+            let v = Viscosity::new(&cg, &vec![a0; nlat], &vec![a0; nlat - 1]);
             let mut cg = cg;
             cg.viscosity = Some(v);
             (cg, Box::new(move |_: f64| a0) as Box<dyn Fn(f64) -> f64>)
@@ -240,7 +263,7 @@ fn gyre(nlat: usize, cols: usize, speedup: f64, visc: Visc) -> Gyre {
     let p = LayerParams {
         depth: 400.0,
         reduced_gravity: 0.03 * speedup,
-        friction: R_MUNK,
+        friction: r,
     };
     let b = A * (north - south);
     let l = dx0 * cols as f64;
@@ -298,7 +321,7 @@ fn gyre(nlat: usize, cols: usize, speedup: f64, visc: Visc) -> Gyre {
     // the exact solution: M1 with the basin's β and A; M3 row by row
     let gg = f0 * PI / (RHO * b);
     let a_mid = a_of(mid);
-    let ex = exact_row(a_mid, R_MUNK, beta, PI / b, l, gg);
+    let ex = exact_row(a_mid, r, beta, PI / b, l, gg, true);
     let delta = (a_mid / beta).cbrt();
     let curl = |phi: f64| -f0 * PI / b * (k * (phi - south)).sin();
     let n = cols - 1;
@@ -307,6 +330,7 @@ fn gyre(nlat: usize, cols: usize, speedup: f64, visc: Visc) -> Gyre {
         current: 0.0,
         sverdrup_rows: Vec::new(),
         sverdrup: 0.0,
+        beyond: usize::MAX,
         extra_rows: 0,
         psi_max: old.iter().fold(0.0f64, |m, x| m.max(x.2)),
         exact_max: 0.0,
@@ -337,15 +361,16 @@ fn gyre(nlat: usize, cols: usize, speedup: f64, visc: Visc) -> Gyre {
         let beta_e = 2.0 * OMEGA * phi.cos() / A;
         let d_row = (a_of(phi) / beta_e).cbrt();
         let first = (1..=n)
-            .find(|&i| dx0 * i as f64 >= (3.0 * R_MUNK / beta).max(6.0 * d_row).max(dx0))
+            .find(|&i| dx0 * i as f64 >= (3.0 * r / beta).max(6.0 * d_row).max(dx0))
             .unwrap_or(n);
+        out.beyond = out.beyond.min(n - first);
         let east = A * phi.cos() * dl * (cols - first) as f64;
         let sv = -curl(phi) / (RHO * beta_e) * east;
         let lay = row[first - 1].2;
         out.sverdrup_rows.push((lay, sv));
         out.sverdrup = out.sverdrup.max((lay / sv - 1.0).abs());
         // M3 at this row: the row's own exact solution
-        let er = exact_row(a_of(phi), R_MUNK, beta_e, PI / b, l, gg);
+        let er = exact_row(a_of(phi), r, beta_e, PI / b, l, gg, true);
         let mut model = vec![0.0];
         model.extend(row.iter().map(|x| x.2));
         model.push(0.0);
@@ -365,7 +390,7 @@ fn report(name: &str, g: &Gyre) {
         .collect();
     println!(
         "{name}: M1 interior {:.2} %, boundary current {:.2} %; ψ max {:.2} Sv (exact {:.2}); \
-         M2 layer / Sverdrup [Sv] {} worst miss {:.1} %; M3 rows with extra reversals {}; \
+         M2 layer / Sverdrup [Sv] {} worst miss {:.1} % ({} columns beyond); M3 rows with extra reversals {}; \
          {} periods, {} sub-steps",
         100.0 * g.interior,
         100.0 * g.current,
@@ -373,6 +398,7 @@ fn report(name: &str, g: &Gyre) {
         g.exact_max / 1e6,
         rows.join(" "),
         100.0 * g.sverdrup,
+        g.beyond,
         g.extra_rows,
         g.periods,
         g.substeps
@@ -386,7 +412,7 @@ fn exact_row_solution_is_munk_and_stommel() {
     let (beta, k, l, g) = (2e-11, PI / 2.2e6, 6.5e6, 1e-7);
     // Stommel limit, against the closed form
     let r = 5e-6;
-    let st = exact_row(1e-3, r, beta, k, l, g);
+    let st = exact_row(1e-3, r, beta, k, l, g, false);
     let h = -beta / (2.0 * r);
     let d = (h * h + k * k).sqrt();
     let (ea, eb) = (h + d, h - d);
@@ -397,7 +423,7 @@ fn exact_row_solution_is_munk_and_stommel() {
     }
     // Munk limit, small δ against the basin: overshoot 1.163
     let a = beta * 3e4f64.powi(3); // δ = 30 km
-    let mu = exact_row(a, 0.0, beta, k, l, g);
+    let mu = exact_row(a, 0.0, beta, k, l, g, false);
     let delta = 3e4;
     let xm = 2.0 * PI / 3f64.sqrt() * delta;
     let interior = g / (a * k.powi(4)) * (1.0 - (-a * k.powi(4) / beta * (l - xm)).exp());
@@ -487,42 +513,64 @@ fn viscosity_never_creates_energy() {
     }
 }
 
-/// M1 at T42. **FAILS (2026-12-13, recorded; question 35 stop):** ψ max 13.8 Sv against 27.9, interior 50 %,
-/// boundary current 59 %: the no-slip zonal walls (see `munk_gyre_free_slip_zonal_walls`). Ignored so
-/// that the suite stays green; run with --ignored.
+/// The free-slip reference: the exact row solution with Ψ'' = 0 against the boundary-layer formula
+/// ψ_I [1 − e^{−ξ/2}(cos(√3ξ/2) − sin(√3ξ/2)/√3)] (derivation in the proposal, "Question 37"), and
+/// its maximum 1 + e^{−2π/(3√3)} = 1.298 ψ_I.
+#[test]
+fn exact_row_solution_free_slip_layer() {
+    let (beta, k, l, g) = (2e-11, PI / 2.2e6, 6.5e6, 1e-7);
+    let delta = 3e4;
+    let a = beta * delta * delta * delta;
+    let fs = exact_row(a, 0.0, beta, k, l, g, true);
+    let interior = |x: f64| g / (a * k.powi(4)) * (1.0 - (-a * k.powi(4) / beta * (l - x)).exp());
+    let s3 = 3f64.sqrt();
+    let mut worst = 0.0f64;
+    for i in 1..400 {
+        let x = 0.025 * i as f64 * delta;
+        let xi = x / delta;
+        let layer = 1.0 - (-xi / 2.0).exp() * ((s3 * xi / 2.0).cos() - (s3 * xi / 2.0).sin() / s3);
+        worst = worst.max((fs(x) / interior(x) - layer).abs());
+    }
+    let xm = 4.0 * PI / (3.0 * s3) * delta;
+    let ratio = fs(xm) / interior(xm);
+    println!("free-slip layer: worst |ψ/ψ_I − formula| {worst:.2e}, maximum {ratio:.4}");
+    assert!(worst < 0.01);
+    assert!((ratio - 1.2984).abs() < 0.01);
+}
+
+/// M1 and M3 at T42.
 #[test]
 #[ignore]
 fn munk_gyre_t42() {
-    let g = gyre(64, 64 * 2 / 6, 25.0, Visc::Constant);
+    let g = gyre(64, 64 * 2 / 6, 25.0, Visc::Constant, R_MUNK);
     report("M1 T42", &g);
-    assert!(g.interior <= 0.10 && g.current <= 0.10);
+    assert!(g.interior <= 0.10 && g.current <= 0.10, "M1");
     assert_eq!(g.extra_rows, 0, "M3");
 }
 
-/// Diagnostic (not a rule): M1's basin with free slip at the zonal walls, where the separable
-/// reference holds its boundary conditions. A record.
-#[test]
-#[ignore]
-fn munk_gyre_free_slip_zonal_walls() {
-    for nlat in [32, 64, 128] {
-        let g = gyre(nlat, nlat * 2 / 6, 25.0, Visc::ConstantFreeSlipZonal);
-        report(
-            &format!("free-slip zonal walls T{}", (nlat * 2 - 1) / 3),
-            &g,
-        );
-    }
-}
-
-/// M1 at T85 (rule) and T21 (record).
+/// M1 and M3 at T85 (rule) and T21 (record).
 #[test]
 #[ignore]
 fn munk_gyre_t85_t21() {
-    let t21 = gyre(32, 32 * 2 / 6, 25.0, Visc::Constant);
+    let t21 = gyre(32, 32 * 2 / 6, 25.0, Visc::Constant, R_MUNK);
     report("M1 T21 (record)", &t21);
-    let t85 = gyre(128, 128 * 2 / 6, 25.0, Visc::Constant);
+    let t85 = gyre(128, 128 * 2 / 6, 25.0, Visc::Constant, R_MUNK);
     report("M1 T85", &t85);
-    assert!(t85.interior <= 0.10 && t85.current <= 0.10);
+    assert!(t85.interior <= 0.10 && t85.current <= 0.10, "M1");
     assert_eq!(t85.extra_rows, 0, "M3");
+}
+
+/// M2 and M3 at T42 with c = 1 (rule); T21 recorded.
+#[test]
+#[ignore]
+fn munk_sverdrup_interior_t42() {
+    let t21 = gyre(32, 32 * 2 * 3 / 16, 25.0, Visc::Cells(1.0), R_MUNK);
+    report("M2 T21 c 1 (record)", &t21);
+    let t42 = gyre(64, 64 * 2 * 3 / 16, 25.0, Visc::Cells(1.0), R_MUNK);
+    report("M2 T42 c 1", &t42);
+    assert!(t42.beyond >= 3, "ruling 3: widen the basin");
+    assert!(t42.sverdrup <= 0.20, "M2");
+    assert_eq!(t42.extra_rows, 0, "M3");
 }
 
 /// M2 and M3 for each c of the width rule, at T21 and T42, in the basins of M2 (rule 4) and M1
@@ -535,11 +583,83 @@ fn munk_width_scan() {
             let t = (nlat * 2 - 1) / 3;
             report(
                 &format!("c {c} T{t} rule-4 basin"),
-                &gyre(nlat, nlat * 2 * 3 / 16, 25.0, Visc::Cells(c)),
+                &gyre(nlat, nlat * 2 * 3 / 16, 25.0, Visc::Cells(c), R_MUNK),
             );
             report(
                 &format!("c {c} T{t} rule-1 basin"),
-                &gyre(nlat, nlat * 2 / 6, 25.0, Visc::Cells(c)),
+                &gyre(nlat, nlat * 2 / 6, 25.0, Visc::Cells(c), R_MUNK),
+            );
+        }
+    }
+}
+
+/// The false tendency of solid-body rotation u = U cos φ on an all-ocean sphere, per row:
+/// (latitude [°], −t_u / u, the analytic (2A/a²)(1 − 4 tan²φ)).
+fn solid_body(nlat: usize, cells: f64) -> Vec<(f64, f64, f64)> {
+    let nlon = 2 * nlat;
+    let g = GaussianGrid::new(nlat, nlon);
+    let cg = CGrid::new(&g, A, OMEGA, &vec![true; nlat * nlon]).with_munk(&g, A, OMEGA, cells);
+    let v = cg.viscosity.as_ref().unwrap();
+    let mut s = Layer::at_rest(&cg);
+    for q in 0..s.u.len() {
+        s.u[q] = 10.0 * g.lat[q / nlon].cos();
+    }
+    let (mut tu, mut tv) = (vec![0.0; s.u.len()], vec![0.0; s.v.len()]);
+    v.tendency(&s.u, &s.v, &mut tu, &mut tv);
+    (0..nlat)
+        .map(|j| {
+            let phi = g.lat[j];
+            let q = j * nlon;
+            let a = munk_viscosity(A, OMEGA, nlon, cells, phi);
+            (
+                phi.to_degrees(),
+                -tu[q] / s.u[q],
+                2.0 * a / (A * A) * (1.0 - 4.0 * phi.tan().powi(2)),
+            )
+        })
+        .collect()
+}
+
+/// M6: solid-body rotation at T42, c = 1, against a tenth of the default floor 1e-7.
+#[test]
+fn solid_body_rotation_false_drag() {
+    let rows = solid_body(64, 1.0);
+    let mut worst = (0.0f64, 0.0f64);
+    for (k, (lat, rate, exact)) in rows.iter().enumerate() {
+        if k % 4 == 0 && *lat > 0.0 {
+            println!("{lat:7.2}°: rate {rate:+.3e} 1/s (analytic {exact:+.3e})");
+        }
+        if rate.abs() > worst.1.abs() {
+            worst = (*lat, *rate);
+        }
+    }
+    let floor = 1e-7;
+    println!(
+        "M6 T42 c 1: largest |rate| {:.3e} 1/s at {:.1}°, {:.3} of the floor {floor:e}",
+        worst.1.abs(),
+        worst.0,
+        worst.1.abs() / floor
+    );
+    assert!(
+        worst.1.abs() <= 0.1 * floor,
+        "M6: false drag above a tenth of the floor"
+    );
+}
+
+/// M7 (i): M3 at T21 and T42 in the basins of M1 and M2 for each floor candidate. A record.
+#[test]
+#[ignore]
+fn munk_floor_scan() {
+    for r in [1e-9, 1e-8, 1e-7, 1e-6] {
+        for nlat in [32, 64] {
+            let t = (nlat * 2 - 1) / 3;
+            report(
+                &format!("floor {r:e} T{t} rule-1 basin, constant A"),
+                &gyre(nlat, nlat * 2 / 6, 25.0, Visc::Constant, r),
+            );
+            report(
+                &format!("floor {r:e} T{t} rule-4 basin, c 1"),
+                &gyre(nlat, nlat * 2 * 3 / 16, 25.0, Visc::Cells(1.0), r),
             );
         }
     }

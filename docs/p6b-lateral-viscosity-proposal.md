@@ -126,3 +126,55 @@ Coded as above (`surface/ocean_wind/viscosity.rs`, keys `friction`, `munk_cells`
   analytic estimate and the test's reference left out. Not a coding error found; no independent check of the no-slip
   case exists.
 - Per the owner's stop condition, no steady Earth layers were run with it.
+
+## Question 37: the free-slip reference (derivation; written 2026-12-13 before the run)
+
+Owner ruling 1 on question 37: free slip at every coast. Ruling 2: M1 is restated against the
+free-slip reference, from a fetched, cited source, or a derivation written here.
+
+**Fetched and read:** R. Farneti, *Physical Oceanography* lecture notes, ICTP 2023, ch. 5–6
+(`PDO_notes_2023_ch5_6.pdf`, ictp.it), §6.3.1, eq. 6.95 and p. 66. It defines the two conditions
+for the Munk model, quoted: "1. Zero vorticity (ζ = 0). Since ψ = 0 along the boundary, this is
+equivalent to ∂²ψ/∂n² = 0 … At x = 0, this condition becomes ∂v/∂x = 0: there is no horizontal shear
+at the boundary. This is called a 'free-slip' condition. 2. No flow along the boundary … ∂ψ/∂n = 0
+… a 'no-slip' condition. Either could be used, and we will solve the 'no-slip' problem." It solves
+only the no-slip case (its eq. 6.102).
+
+**Not found or not read:** a fetched source that gives the free-slip Munk solution. Pedlosky
+(*Ocean Circulation Theory*, 1996) and Vallis (*AOFD*) were not fetched. Three other lecture notes
+returned no usable text: UBC EOSC 512 ch. 5 and EOSC 579 "lecture_munk" (the free-slip case is not
+in either), and Trieste "CD notes ch6–7" (over 10 MB, not fetched).
+The solution below is derived here.
+
+**Problem.** On the β-plane, 0 ≤ x ≤ L, 0 ≤ y ≤ b, with Munk's eq. 6 plus linear friction r:
+
+  A ∇⁴ψ − r ∇²ψ − β ψ_x = −curl τ / ρ, with curl τ = −F sin(π y / b).
+
+Take ψ = Ψ(x) sin(k y), k = π / b. Then ψ = 0 and ψ_yy = −k² ψ = 0 on y = 0 and y = b. On a zonal wall
+ψ_yy = 0 is ζ = 0 (ψ_xx vanishes along the wall because ψ does). So the separable form holds free
+slip on the north and south walls exactly. Ψ satisfies
+
+  A Ψ'''' − (2Ak² + r) Ψ'' − β Ψ' + (Ak⁴ + rk²) Ψ = G, with G = F/ρ,
+
+with free slip on the east and west walls: Ψ = 0 and Ψ'' = 0 at x = 0 and at x = L.
+
+The solution is a constant, G / (Ak⁴ + rk²), plus four exponentials e^{μx}. The μ are the roots of
+A μ⁴ − (2Ak² + r) μ² − β μ + (Ak⁴ + rk²) = 0. The four boundary conditions fix the four
+coefficients. The test code solves this 4 × 4 system exactly (`exact_row`, `free = true`). The
+no-slip version (`free = false`) replaces Ψ'' = 0 by Ψ' = 0.
+
+**Western layer, δ ≪ b, L, r = 0.** Write ξ = x/δ with δ = (A/β)^{1/3}. At leading order,
+φ'''' − φ' = 0 for φ = Ψ − Ψ_I. The roots decaying to the east are λ = −1/2 ± i√3/2. With
+φ = Re(C e^{λξ}):
+- Ψ(0) = 0 gives Re C = −Ψ_I;
+- Ψ''(0) = 0 gives Re(C λ²) = 0, with λ² = −1/2 − i√3/2, so Im C = Re C / √3.
+
+Hence
+
+  Ψ = Ψ_I [1 − e^{−ξ/2} (cos(√3ξ/2) − sin(√3ξ/2)/√3)].
+
+(No slip, Ψ'(0) = 0, gives the + sign: Munk's layer.) The free-slip ψ has its maximum where
+v ∝ Ψ' = 0, at ξ = 4π/(3√3) = 2.418. There ψ = (1 + e^{−2π/(3√3)}) Ψ_I = 1.298 Ψ_I. Munk's no-slip
+value is 1 + e^{−π/√3} = 1.163 at ξ = 2π/√3. On the wall v = Ψ'(0) = Ψ_I/(√3 δ), a jet against the
+coast instead of v = 0. The test `exact_row_solution_free_slip_layer` checks the exact row solution
+against this formula and against 1.298.

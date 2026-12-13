@@ -37,6 +37,9 @@ struct World {
     land: f64,
     /// Stommel width in grid cells (the friction; question 34 scans it).
     cells: f64,
+    /// With a positive value: friction = "munk" with c = 1 and this floor \[s⁻¹\] instead of the
+    /// Stommel friction (question 37, rule M7 of `tests/ocean_munk.rs`).
+    munk_floor: f64,
 }
 
 const EARTH: World = World {
@@ -49,6 +52,7 @@ const EARTH: World = World {
     flux: 0.0,
     land: 0.3,
     cells: 1.5,
+    munk_floor: 0.0,
 };
 
 struct Run {
@@ -92,12 +96,19 @@ fn run(w: World, uniform: bool) -> Run {
             .collect()
     };
     let (wu, wv) = (share(n), share(n - nlon));
-    let grid = CGrid::partial(&g, w.radius, w.omega, &frac, &wu, &wv);
+    let mut grid = CGrid::partial(&g, w.radius, w.omega, &frac, &wu, &wv);
+    if w.munk_floor > 0.0 {
+        grid = grid.with_munk(&g, w.radius, w.omega, 1.0);
+    }
     let params = Params {
         layer: LayerParams {
             depth: 400.0,
             reduced_gravity: 0.03,
-            friction: friction(w.radius, w.omega, nlon, w.cells, 1e-6),
+            friction: if w.munk_floor > 0.0 {
+                w.munk_floor
+            } else {
+                friction(w.radius, w.omega, nlon, w.cells, 1e-6)
+            },
         },
         mixed_depth: 50.0,
         diffusivity: 3125.0,
@@ -277,11 +288,32 @@ fn other_planets_and_grids_width_scan() {
     }
 }
 
+/// Question 37, rule M7 (ii) of `tests/ocean_munk.rs`: rule 5 with friction = "munk", c = 1,
+/// for each floor candidate. A record: prints pass or the failure of each.
+#[test]
+#[ignore]
+fn other_planets_and_grids_munk_floor_scan() {
+    for floor in [1e-9, 1e-8, 1e-7, 1e-6] {
+        println!("munk floor {floor:e}");
+        let r = std::panic::catch_unwind(|| {
+            planets_of(World {
+                munk_floor: floor,
+                ..EARTH
+            })
+        });
+        println!("munk floor {floor:e}: {}", if r.is_ok() { "PASS" } else { "FAIL" });
+    }
+}
+
 fn planets(cells: f64) {
+    planets_of(World { cells, ..EARTH });
+}
+
+fn planets_of(base: World) {
+    let cells = base.cells;
     let short = World {
         steps: 600,
-        cells,
-        ..EARTH
+        ..base
     };
     check(
         "4 Omega",
@@ -333,7 +365,7 @@ fn planets(cells: f64) {
             dt: 600.0,
             steps: 150,
             cells,
-            ..EARTH
+            ..base
         },
     );
     check(
@@ -344,7 +376,7 @@ fn planets(cells: f64) {
             radius: 0.5 * A,
             steps: 100,
             cells,
-            ..EARTH
+            ..base
         },
     );
 }
