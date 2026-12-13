@@ -42,6 +42,11 @@ fn continents() -> String {
 }
 
 fn build(geography: &str, initial: &str) -> Primitive {
+    build_with(geography, initial, "")
+}
+
+/// `extra`: more keys of `[surface.ocean]`.
+fn build_with(geography: &str, initial: &str, extra: &str) -> Primitive {
     let s = format!(
         r#"
 schema = 2
@@ -75,6 +80,7 @@ geography = "{geography}"
 [surface.ocean]
 model = "wind_driven"
 initial = {initial}
+{extra}
 [surface.sea_ice]
 enabled = true
 "#
@@ -152,7 +158,21 @@ fn surface_heat_closes_and_water_moves() {
 
 #[test]
 fn restart_and_threads_are_bitwise() {
+    restart_and_threads(&continents(), "");
+}
+
+/// Question 34, step 2 (d): the same with each width of the scan.
+#[test]
+#[ignore]
+fn restart_and_threads_are_bitwise_width_scan() {
     let g = continents();
+    for cells in [1.0, 0.75, 0.5] {
+        restart_and_threads(&g, &format!("stommel_cells = {cells}"));
+        println!("width {cells}: restart and threads bitwise");
+    }
+}
+
+fn restart_and_threads(g: &str, extra: &str) {
     let bits = |m: &Primitive| -> Vec<u64> {
         let (a, _) = m.restart_state();
         a.iter()
@@ -166,11 +186,11 @@ fn restart_and_threads_are_bitwise() {
             .build()
             .unwrap()
     };
-    let mut a = build(&g, "\"tj16\"");
+    let mut a = build_with(g, "\"tj16\"", extra);
     // an odd number of steps, so that the Coriolis parity matters
     pool(3).install(|| steps(&mut a, 7));
     let (arr, sc) = a.restart_state();
-    let mut b = build(&g, "\"tj16\"");
+    let mut b = build_with(g, "\"tj16\"", extra);
     b.load_restart_state(&arr, &sc).unwrap();
     pool(3).install(|| steps(&mut a, 6));
     pool(1).install(|| steps(&mut b, 6));
