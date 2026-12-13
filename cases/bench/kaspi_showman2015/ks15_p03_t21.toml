@@ -31,7 +31,8 @@ length = "730day"
 output_every = "365day"
 output_fields = ["ts", "precip", "ps"]
 # NOTE (P7 scouting finding, 2026-12-13): with the jw06 start this case ran at p_s = 1e5 Pa, not at
-# the surface_pressure below (jw06 sets p_s = 1e5 Pa); kept as the record. See ks15_p03_iso_t21.toml.
+# the surface_pressure below (jw06 set p_s = 1e5 Pa). Fixed in question 34, step 6 (jw06 now takes
+# the planet's surface pressure); rerun as a record on 2026-12-13 (out/q34/ks15/).
 initial_condition = { case = "jw06", perturbed = true }
 
 [star]
