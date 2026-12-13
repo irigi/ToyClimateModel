@@ -250,8 +250,114 @@ fn build_surface(
     if let Some(wc) = &sc.wind_ocean {
         let o = build_wind_ocean(sc, wc, &sfc, tr, planet, openings)?;
         sfc.set_wind_ocean(o);
+        if let Some(dir) = &wc.initial_state {
+            if wc.initial_deep.is_some() || sc.initial_ice > 0.0 {
+                return Err(
+                    "[surface.ocean] initial_state excludes initial_deep and an initial \
+                            sea-ice thickness"
+                        .into(),
+                );
+            }
+            load_ocean_state(&mut sfc, std::path::Path::new(dir), tr)?;
+        }
     }
     Ok(sfc)
+}
+
+/// `[surface.ocean] initial_state` (question 34, step 4): the mixed-layer temperature of the sea
+/// cells, the thermocline temperature and the layer from files; see `WindOceanConfig`.
+fn load_ocean_state(
+    sfc: &mut Surface,
+    dir: &std::path::Path,
+    tr: &Transform,
+) -> Result<(), String> {
+    let (nlat, nlon) = (tr.grid.nlat, tr.grid.nlon);
+    let read = |name: &str, rows: usize| -> Result<Option<Vec<f64>>, String> {
+        let p = dir.join(name);
+        if !p.exists() {
+            return Ok(None);
+        }
+        let (d, shape) = crate::io::npy::read::<f64>(&p)
+            .or_else(|_| {
+                crate::io::npy::read::<f32>(&p)
+                    .map(|(d, s)| (d.iter().map(|&x| f64::from(x)).collect(), s))
+            })
+            .map_err(|e| format!("{}: {e}", p.display()))?;
+        if shape != [rows, nlon] {
+            return Err(format!(
+                "{}: shape {shape:?}, expected [{rows}, {nlon}]",
+                p.display()
+            ));
+        }
+        if let Some(i) = d.iter().position(|x| !x.is_finite()) {
+            return Err(format!("{}: value {i} is not finite", p.display()));
+        }
+        Ok(Some(d))
+    };
+    let need = |name: &str| -> Result<Vec<f64>, String> {
+        read(name, nlat)?.ok_or_else(|| format!("{}: missing", dir.join(name).display()))
+    };
+    let (tos, td, eta) = (
+        need("tos.npy")?,
+        need("ocean_td.npy")?,
+        need("ocean_eta.npy")?,
+    );
+    let (u, v) = match (read("ocean_u.npy", nlat)?, read("ocean_v.npy", nlat - 1)?) {
+        (Some(u), Some(v)) => (Some(u), Some(v)),
+        (None, None) => (None, None),
+        _ => {
+            return Err(format!(
+                "{}: ocean_u.npy and ocean_v.npy go together",
+                dir.display()
+            ))
+        }
+    };
+    let t0 = sfc.params.t_freeze_sea;
+    let o = sfc.wind_ocean.as_mut().expect("wind-driven ocean");
+    let (hs, hd) = (
+        o.params.mixed_depth,
+        o.params.layer.depth - o.params.mixed_depth,
+    );
+    for q in (0..nlat * nlon).filter(|&q| o.grid.ocean[q] > 0.0) {
+        // a guard against wrong units (°C), not a physical bound: the model's own mixed layer
+        // and thermocline can sit a little below freezing (tj16 start, mixing under ice)
+        let bad = |t: f64| !(t0 - 10.0..=373.15).contains(&t);
+        if bad(tos[q]) || bad(td[q]) {
+            return Err(format!(
+                "{}: cell {q}: tos {} K or ocean_td {} K outside {} to 373.15 K (units?)",
+                dir.display(),
+                tos[q],
+                td[q],
+                t0 - 10.0
+            ));
+        }
+        if hd + eta[q] <= hs {
+            return Err(format!(
+                "{}: cell {q}: the thermocline box ({} m) would be thinner than the mixed layer",
+                dir.display(),
+                hd + eta[q]
+            ));
+        }
+    }
+    for q in 0..nlat * nlon {
+        let sea = o.grid.ocean[q] > 0.0;
+        if sea {
+            sfc.t_ml[q] = tos[q];
+            o.t_deep[q] = td[q];
+        }
+        o.layer.eta[q] = if sea { eta[q] } else { 0.0 };
+        o.layer.u[q] = match &u {
+            Some(u) if o.grid.open_u[q] > 0.0 => u[q],
+            _ => 0.0,
+        };
+        if q < (nlat - 1) * nlon {
+            o.layer.v[q] = match &v {
+                Some(v) if o.grid.open_v[q] > 0.0 => v[q],
+                _ => 0.0,
+            };
+        }
+    }
+    Ok(())
 }
 
 /// The wind-driven ocean at rest (P6b, docs/p6b-coupling.md).

@@ -7,7 +7,9 @@
 //! STRESS_DIR holds mean_tauu.npy, mean_tauv.npy [N m⁻²] (stress on the surface; float32,
 //! [lat][lon], north to south). Writes vo_layer.npy, uo_layer.npy [m s⁻¹], psi.npy [Sv] and
 //! zos.npy [m]; the transports are means over the last year (or the whole run, if shorter)
-//! and η is its final value. Prints the largest change of η over each tenth.
+//! and η is its final value. Also the final state of the layer in the form of
+//! `[surface.ocean] initial_state`: ocean_eta.npy [m], ocean_u.npy (east faces) and ocean_v.npy
+//! (south faces, nlat − 1 rows) [m s⁻¹]. Prints the largest change of η over each tenth.
 
 use std::path::Path;
 use toyclim_core::config::Config;
@@ -72,4 +74,12 @@ fn main() {
     w("vo_layer.npy", uv.iter().map(|x| x.1).collect());
     w("psi.npy", o.streamfunction());
     w("zos.npy", o.layer.eta.clone());
+    w("ocean_eta.npy", o.layer.eta.clone());
+    w("ocean_u.npy", o.layer.u.clone());
+    npy::write(
+        &out.join("ocean_v.npy"),
+        &o.layer.v,
+        &[o.grid.nlat - 1, o.grid.nlon],
+    )
+    .unwrap();
 }
