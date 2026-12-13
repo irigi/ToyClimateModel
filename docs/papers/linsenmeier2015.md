@@ -24,3 +24,8 @@ obliquity for the reversal of the annual-mean insolation gradient θ_c ≈ 55° 
 
 - Sea-ice albedo fixed at 0.7: no key (model's own). Ocean constants: the model's water.
 - The model's own full physics (semigray, diagnostic clouds), not PlaSim's.
+
+## Scouting result (2026-12-13, record)
+
+`lin15_e00o90_t21` aborted at day 1581.9 (fifth polar summer) on the dilute-moisture guard (q > 0.1 kg/kg for
+101 steps); spectral Courant reached 0.840 with 248 steps above 0.8. See `docs/scouting/p7_scouting_2026-12-13.md`.

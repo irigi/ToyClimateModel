@@ -23,3 +23,9 @@ arXiv:1710.00435v4. P7 scouting pass of 2026-12-13 (record, not acceptance). Cas
 
 Noda et al. (2017), Icarus 282, 1–18 (the alternative comparator of SPEC.md P7 item 4): the Kyoto
 repository and CORE links returned HTML instead of the PDF; not read.
+
+## Scouting result (2026-12-13, record)
+
+`hm18_3000k_t21` aborted at day 303.8 on the dilute-moisture guard (q > 0.1 kg/kg for 101 steps) after warming
+3.5 K per 100 days with a planetary albedo falling to 0.084 under 80 % cloud cover. See
+`docs/scouting/p7_scouting_2026-12-13.md`.
