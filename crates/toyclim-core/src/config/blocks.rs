@@ -457,7 +457,7 @@ pub struct WindOceanConfig {
     pub friction_min: f64,
     /// Friction scheme: "stommel" (default; the linear friction above alone) or "munk" (owner,
     /// question 35, ruling 3): Munk's lateral viscosity with a width of `munk_cells` grid cells
-    /// at every latitude, no slip at the coasts, and the linear friction `munk_friction` instead
+    /// at every latitude, free slip at every coast, and the linear friction `munk_friction` instead
     /// of the Stommel friction (`surface::ocean_wind::viscosity`).
     #[serde(skip_serializing_if = "is_stommel")]
     pub friction: String,

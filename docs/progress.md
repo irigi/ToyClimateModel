@@ -4,6 +4,9 @@
 
 **Start at P6b.** The standing owner rules are in [docs/owner-rules.md](owner-rules.md).
 
+**Owner decision of 2026-12-13 on question 37** (entry of that name): Munk with free slip, one round: **stopped**. M1 at T42
+(10.8 %), rule 4 at c = 1 (22 %) and the solid-body false drag (3.4e-8 s⁻¹) fail; question 38. The T42 run continues.
+
 **Owner decision of 2026-12-13 on questions 35 and 36** (entry of that name): T42 path-B run started (running); **Munk viscosity
 stopped at step 3** (no slip fails M1/M2 through zonal sidewall layers; free slip matches; question 37); vegetation rulings applied
 on `pv-vegetation`, waiting for PR #28.
@@ -5014,18 +5017,70 @@ Bryan, Manabe & Pacanowski (1975) (403); Griffies (2004) not fetched; MOM5 manua
 Munk (1950) pages 85–93 still not read (his zonal-wall treatment unknown); Pedlosky's sidewall-layer scale quoted from memory, not
 read. Vegetation: as listed above.
 
+## 2026-12-13 — Owner decision on question 37: free slip, one round (STOPPED at step 2); vegetation 5(a); T42 run (branch `p6b-q37`, `pv-vegetation`)
+
+### T42 path-B run (question 35, step 1): running
+- Segment 1 (years 0–10) ended at 21:15 UTC with exit 0, after 20 652 s of wall time.
+- Surface heat residual 3.3e-10 W m⁻²; largest over a row interval 1.1e-8.
+- Run-health Courant 0.72; layer friction 8.05e-6; 20 cells limited at the most.
+- Annual T_s 290.61, 290.36, 290.23, 290.20, 290.26, 290.31, 290.30, 290.25, 290.25, 290.15 K: inside 284–292 K.
+- Trend −0.027 K/yr. Net TOA −0.82 W m⁻²; TOA − residual −0.84 W m⁻². **Not in equilibrium** (limits 0.02 K/yr and 0.3 W m⁻²).
+- Segment 2 started at 21:15 UTC with 65 747 s of wall time left. Scorecard when the chain ends: T42_SCORECARD_PENDING.
+- Per the owner's instruction, nothing in the main folder was touched while the chain ran; all new work was in worktrees.
+
+### Munk viscosity, free slip (step 2): **STOP**
+- Tests restated first and committed (ce7a797), then the coasts changed, then one run:
+  - The free-slip reference is the separable solution with ψ = ψ_xx = 0 on the east and west walls; it holds free slip on all
+    four walls. The condition is from Farneti, ICTP notes 2023, eq. 6.95 (read). No fetched source gives the solution itself;
+    its derivation is in `docs/p6b-lateral-viscosity-proposal.md`, "Question 37: the free-slip reference". The western layer
+    is ψ_I[1 − e^{−ξ/2}(cos(√3ξ/2) − sin(√3ξ/2)/√3)], with a maximum of 1.298 ψ_I.
+  - M2 measures at 6 δ_row, with at least 3 columns beyond.
+  - M6: solid-body rotation.
+  - M7: the friction floor, chosen by M3 and the planet checks.
+- Code: one boundary rule, free slip, in `viscosity.rs`: a corner touching a closed face carries no ζ term. The no-slip ghosts
+  and the diagnostic switch are removed. The no-slip result is in `docs/design-decisions.md`.
+- Results (logs `out/q37/` in the worktree; table in the proposal, "Question 37, step 2"):
+  - The free-slip reference matches the layer formula to 2.9e-3, with a maximum of 1.300.
+  - **M1 T42 fails**: interior **10.82 %** (limit 10 %), boundary current 9.43 %; ψ max 35.36 Sv against 32.38 Sv exact.
+  - M1 T85 passes: 3.78 % / 7.15 %. At T21 no point qualifies (a record).
+  - **M2 at T42, c = 1, fails**: the worst row is 0.78 of Sverdrup (22.0 % short; 0.83 was expected). It has 16 columns beyond
+    the measuring point.
+  - M2 at T42 passes only for c ≤ 0.75 (13.1 %). Those widths are below one cell (Griffies & Hallberg: unresolved), and
+    c = 0.5 has extra reversals in 6 rows.
+  - M3: 0 extra reversals in every basin at T21 and T42 at every floor (c ≥ 0.75). M4 passes: Σ E u·t = −2Φ = −6.243e9.
+  - **M6 fails**: largest |−t_u/u| = **3.43e-8 s⁻¹** at 1.4°, and −2.69e-8 (a push) at 54°. The analytic
+    (2A/a²)(1 − 4 tan²φ) matches every row to 1 %. That is 0.34 of the old floor 1e-7, and 343 times the allowed tenth of
+    the floor that M7 picks. The owner's estimate of 7e-9 is A(40°)/a²; the factor 2 and the A′ tan φ term were missing.
+  - M7: M3 and all eight planet and grid checks pass at 1e-9, 1e-8, 1e-7 and 1e-6, so the floor by the rule is **1e-9**.
+  - M5: `scripts/regress --against origin/main` (f081cc7, the merge of PR #28) `--threads 1`: **PASS, 6/6 identical** (stommel unchanged).
+  - Ordinary tests: ocean_layer 6, ocean_heat 12, ocean_coupled 6, ocean_munk 3 passed (the failing rules are `--ignored`, so the suite stays green). fmt clean; clippy `--all-targets -D warnings` clean.
+- Stop conditions met: M1 and rule 4 fail after one round, and the false drag breaks ruling 4.
+- Not done: step 3 (code review), step 4 (steady Earth layers at T42 and T21), step 5 (proposal). No coupled run.
+
+### Vegetation step 5(a)
+VEG_PENDING
+
+### Not fetched, not read
+- The free-slip Munk solution in a fetched source: Pedlosky (1996) and Vallis were not fetched.
+- UBC EOSC 512 ch. 5 and EOSC 579 "lecture_munk" were fetched as text; neither has the free-slip case.
+- Trieste "CD notes ch6–7": over 10 MB, not fetched.
+- Munk (1950) pages 85–93 still not read.
+
 ## Open questions for the owner
 
 Latest ruling each; history in [open-questions.md](progress/open-questions.md), closed ones in
 [closed-questions.md](progress/closed-questions.md).
 
-37. **P6b: Munk viscosity with no slip fails; free slip matches** (2026-12-13; entry "Owner decision on questions 35 and 36").
-    No slip on zonal coasts makes sidewall layers ≈ (A L/β)^{1/4} (600 km at T42) that halve the gyre; M1 and rule 4 fail at every c.
-    With free slip at the zonal walls the layer matches the separable solution (rule 4 worst row 14 % at T42, 7 % at T85).
-    - For a ruling: (a) free slip at all coasts (no normal flow, ζ = 0 at coastal corners), with M1 restated against the free-slip
-      reference and M2/M3 unchanged; or (b) keep no slip and stop the Munk line; or (c) another form (e.g. biharmonic).
-    - Also: rule 4's measuring point for Munk at max(3 r/β, 6 δ) (stated in the test, to be confirmed).
-    - Recommended: (a), as one round, tests first; rule 4 at T42 then decides.
+38. **P6b: the Munk line fails with free slip too** (2026-12-13; entry "Owner decision on question 37").
+    One round: M1 at T42 interior 10.82 % (limit 10 %), rule 4 at T42 with c = 1 22.0 % short (limit 20 %), and the div–curl
+    form's solid-body false drag 3.43e-8 s⁻¹, against a floor of 1e-9 by the rule (1e-7 before). T85 passes M1 (3.8 %).
+    - For a ruling: (a) end the Munk line and keep "stommel" (its rule-4 failure stays recorded); or (b) the stress-divergence form
+      (no solid-body drag by construction), as one more round, with A constant in latitude (A′ = 0 removes the tan φ term)
+      and M1/M2 unchanged; or (c) Munk at T85 only, a record.
+    - Recommended: (a) for the T42 scorecard work; (b) only if a lateral viscosity is wanted for other planets, since at T42
+      δ = 1 cell sits on M1's limit whatever the form.
+37. **P6b, Munk with no slip** — answered 2026-12-13 (free slip, one round); worked in the entry "Owner decision on question 37";
+    follow-up question 38.
 35. **P6b, the T42 run and the viscosity** — answered 2026-12-13 (rulings 1–5 of questions 35/36); follow-up question 37.
 34. **P6b, friction and the T42 plan** — answered 2026-12-13 (step-2 stop closed; width by a numerical rule; path B up to 40 years /
     24 h); worked in the entry "Owner decision on question 34"; follow-up question 35.

@@ -178,3 +178,40 @@ v ∝ Ψ' = 0, at ξ = 4π/(3√3) = 2.418. There ψ = (1 + e^{−2π/(3√3)}) 
 value is 1 + e^{−π/√3} = 1.163 at ξ = 2π/√3. On the wall v = Ψ'(0) = Ψ_I/(√3 δ), a jet against the
 coast instead of v = 0. The test `exact_row_solution_free_slip_layer` checks the exact row solution
 against this formula and against 1.298.
+
+## Question 37, step 2: free slip, one round, result (2026-12-13): STOP
+
+The tests were restated and committed first (ce7a797). Then the coasts were changed to free slip
+(a corner that touches a closed face carries no ζ term), and the tests ran once. Logs:
+`out/q37/munk_ignored.log`, `out/q37/planets_floor.log`, `out/q37/regress.log` (git-ignored).
+
+| Rule | Case | Measured | Limit | Expected before the run | Result |
+|---|---|---|---|---|---|
+| free-slip reference | exact row vs layer formula | 2.9e-3 off; maximum 1.300 | 0.01; 1.298 | — | pass |
+| M1 | T42, constant A, δ = 1 cell | interior **10.82 %**, boundary current 9.43 %, ψ max 35.36 / 32.38 Sv | 10 %, 10 % | pass | **FAIL** (interior) |
+| M1 | T85 | interior 3.78 %, boundary current 7.15 % | 10 %, 10 % | pass | pass |
+| M1 | T21 (record) | no point qualifies: 4πδ/√3 and 2δ from the walls leave none | — | — | vacuous |
+| M2 | T42, c = 1, r = 1e-7 | worst row 0.78 of Sverdrup (**22.0 %** short; 16 columns beyond) | 20 % | 0.83 (17 %) | **FAIL** |
+| M2 | T21, c = 1 (record) | 73 % short | — | 58 % short | record |
+| M3 | every basin, T21 and T42, every floor | 0 rows with extra reversals (except c = 0.5 at T42: 6 rows) | 0 | — | pass at c ≥ 0.75 |
+| M4 | energy | Σ E u·t = −2Φ = −6.243e9; energy kept 0.784 after one step of 1/rate | — | — | pass |
+| M6 | solid body, T42, c = 1 | largest \|−t_u/u\| **3.43e-8 s⁻¹** at 1.4°; −2.69e-8 at 54° | 0.1 × floor | 3.45e-8 (analytic) | **FAIL** at every candidate floor up to 1e-7 |
+| M7 | floor scan | M3 and the planet and grid checks pass at 1e-9, 1e-8, 1e-7 and 1e-6 | — | — | floor = **1e-9** (smallest candidate) |
+
+Notes:
+- **M6 against the floor of M7.** The rule picks the floor 1e-9, so the false drag is 343 times
+  the allowed tenth (1e-10). Even the old floor 1e-7 gives 0.34 of it, so ruling 4 is broken
+  either way. The discrete operator matches the analytic (2A/a²)(1 − 4 tan²φ) to 1 % in every row.
+  So the false drag comes from the form (div–curl with A ∝ cos⁴φ), not from a bug.
+- **M1 at T42** misses by 0.8 points; at T85 it passes with room (3.8 %). The error falls with
+  resolution, as a discretisation error of a layer one cell wide would.
+- **M2 at T42.** Measured 0.78 of Sverdrup against 0.83 expected. The analytic estimate was
+  0.05 too optimistic.
+- The width scan (M2 at T42) passes only for c ≤ 0.75 (13.1 %; 3.1 % at c = 0.5). Those widths are
+  below one cell, which Griffies & Hallberg (2000) call unresolved, and c = 0.5 shows grid
+  reversals in 6 rows.
+
+**Stop (owner rules for question 37):** M1 and rule 4 still fail with free slip after this one
+round, and the false drag breaks ruling 4. Steps 3–5 (review, steady Earth layers, proposal) are
+not done. The code stays behind `friction = "munk"`. "stommel" is checked bitwise by the
+regression in the progress entry.

@@ -20,10 +20,12 @@
 //! layer's energy, [`super::Layer::energy`]). Then dE/dt = −2 ρ H Φ ≤ 0 exactly, for any coasts
 //! and any A ≥ 0, and on a uniform grid the tendency is the usual centred A (∂D/∂x − ∂ζ/∂y).
 //!
-//! **No slip** (Munk's eq. 7b): at a corner where one of the two faces along a direction is
-//! closed and the other open, the closed one takes the ghost value minus the open one, so the
-//! tangential velocity vanishes at the coast (ζ = 2u/Δ there). The normal velocity is already 0
-//! on closed faces. Ghosts are linear in the velocities, so Φ stays a sum of squares.
+//! **Free slip at every coast** (owner, question 37, ruling 1; the same rule on every planet): no
+//! flow through the coast (closed faces carry no velocity) and no tangential stress: ζ = 0, i.e.
+//! no ζ term, at every corner that touches a closed face (Farneti, ICTP notes 2023, eq. 6.95:
+//! ζ = 0 ⇔ ∂²ψ/∂n² = 0 on the coast). Partly open faces keep their open share in the circulation.
+//! The no-slip version (question 35) failed M1 and M2 through ~600 km sidewall layers on the
+//! zonal coasts; it is recorded in `docs/design-decisions.md`, not kept as a code path.
 //!
 //! **A from a numerical rule** ([`munk_viscosity`]): A(φ) = β(φ) (c a cos φ Δλ)³, so that Munk's
 //! width (A/β)^{1/3} is `c` grid cells at every latitude; β = 2|Ω| cos φ / a. A latitude-dependent
@@ -61,13 +63,6 @@ impl Viscosity {
     /// The operator for viscosities `a_rows` at the cell centres (per row) and `a_edges` at the
     /// corners (per row edge between rows j and j + 1, length nlat − 1) \[m² s⁻¹\].
     pub fn new(g: &CGrid, a_rows: &[f64], a_edges: &[f64]) -> Self {
-        Self::with_coasts(g, a_rows, a_edges, true)
-    }
-
-    /// [`Self::new`], with no slip along zonal coasts only if `zonal_no_slip` (free slip there
-    /// otherwise; meridional coasts always no slip). A diagnostic: Munk's separable solution
-    /// holds no slip only at the eastern and western walls.
-    pub fn with_coasts(g: &CGrid, a_rows: &[f64], a_edges: &[f64], zonal_no_slip: bool) -> Self {
         let (nlat, nlon) = (g.nlat, g.nlon);
         assert_eq!(a_rows.len(), nlat);
         assert_eq!(a_edges.len(), nlat - 1);
@@ -106,7 +101,7 @@ impl Viscosity {
                 v.push(a_rows[j] / g.sea_area(q), &e);
             }
         }
-        // vorticity at the corners, with the no-slip ghosts
+        // vorticity at the corners away from the coasts (free slip: ζ = 0 at a coast corner)
         for j in 0..nlat - 1 {
             if a_edges[j] <= 0.0 {
                 continue;
@@ -118,28 +113,16 @@ impl Viscosity {
                 let (vw, ve) = (j * nlon + i, j * nlon + (i + 1) % nlon);
                 let (wn, ws) = (g.open_u[un], g.open_u[us]);
                 let (ww, we) = (g.open_v[vw], g.open_v[ve]);
-                if wn + ws + ww + we <= 0.0 {
+                if wn <= 0.0 || ws <= 0.0 || ww <= 0.0 || we <= 0.0 {
                     continue;
                 }
-                if !zonal_no_slip && ((wn <= 0.0) != (ws <= 0.0)) {
-                    continue; // free slip at a zonal coast: ζ = 0 there
-                }
                 // circulation, counter-clockwise: +v_e dy − u_n dx_n − v_w dy + u_s dx_s
-                let (mut cn, mut cs) = (-dxn * wn, dxs * ws);
-                let (mut cw, mut ce) = (-dy * ww, dy * we);
-                if wn <= 0.0 && ws > 0.0 {
-                    cs += dxn * ws; // ghost u_n = −u_s
-                }
-                if ws <= 0.0 && wn > 0.0 {
-                    cn -= dxs * wn; // ghost u_s = −u_n
-                }
-                if ww <= 0.0 && we > 0.0 {
-                    ce += dy * we; // ghost v_w = −v_e
-                }
-                if we <= 0.0 && ww > 0.0 {
-                    cw -= dy * ww; // ghost v_e = −v_w
-                }
-                let e = [(un, cn), (us, cs), (nu + vw, cw), (nu + ve, ce)];
+                let e = [
+                    (un, -dxn * wn),
+                    (us, dxs * ws),
+                    (nu + vw, -dy * ww),
+                    (nu + ve, dy * we),
+                ];
                 v.push(a_edges[j] / area, &e);
             }
         }
