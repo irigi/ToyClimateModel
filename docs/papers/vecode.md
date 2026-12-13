@@ -95,6 +95,16 @@ and page are given here; the doc comment of that file repeats them.
   cited by Brovkin et al. (2002) ("in preparation") was not found. Cramer et al. (2001, Global
   Change Biol. 7, 357) has a VECODE appendix but every open copy (HAL, PuRe) refused automated
   access. Brovkin et al. (1997) itself has only the T-based eq. (2).
+- **Second search, 2026-12-13 (owner question 36, step (c)): the GDD tree constants are still
+  not found.** Read: Brovkin et al. (2002, GBC 16, 1139) again (Table 3 and Appendix A: a, a_for,
+  b, c listed as "const."); Brovkin, Ganopolski, Claussen, Kubatzki & Petoukhov (1999, Global
+  Ecol. Biogeogr. 8, 509–517; AWI ePIC 13568, all 6 pages: VECODE described in words as a
+  function of precipitation, temperature and growing degree-days, no equations, no constants);
+  the Clim. Past 18, 1897 (2022) CLIMBER-2 Sahara paper, §2.1 (cites Brovkin et al. 1997 for the
+  method and Brovkin et al. 2002 for the parameter values; the last third of the page was not
+  read). Not open: Cramer et al. (2001) on HAL (bot check again) and on PIK PuRe (item_11485, no
+  file attached); Brovkin et al. (2006, Clim. Dyn.) at UCLouvain (returned an HTML page, not the
+  PDF). The form stays as it is (ruling 6); a seasonal form is proposed in `docs/progress.md`.
 - Wang, Mysak, Wang & Brovkin (2005, Clim. Dyn. 24, 469): not open.
 - The ECHAM5 report (Roeckner et al. 2003, MPI Report 349) was opened to look for a bare-soil
   evaporation rule; its land chapter does not give one. No other source for "β of bare soil
