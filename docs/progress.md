@@ -4977,18 +4977,19 @@ No code, no run, no figure, no tuning change.
   fetched (list in section 8 of the proposal); `docs/tuning.md` and the entries of 2026-12-07 to 2026-12-12 on the longwave and the
   energy balance were not read in full by this session (their rulings were read in "READ THIS FIRST" and in the open questions).
 - **Merge note:** this entry and question 36 sit where the P6b session writes its own; the conflict is trivial.
-- **Next step:** the owner's ruling on question 36; then G3a (import), tests first.
+- **Answers of 2026-12-13 (question 36):** the revision with the import first; rows 7–13 as written; 1 Gyr by default; a TropoPlate
+  export may be used for the import record, kept local.
+- **Next step:** the merge of this branch; then G3a (import), tests first.
 
 ## Open questions for the owner
 
 Latest ruling each; history in [open-questions.md](progress/open-questions.md), closed ones in
 [closed-questions.md](progress/closed-questions.md).
 
-36. **P10: plate history in place of the snapshot G1** (2026-12-13; entry "P10: proposal for a plate history").
-    - For a ruling: (a) the revision and its order of work (import, history, remap, editing; forces optional); (b) acceptance rows
-      7–13; (c) 1 Gyr as the default length; (d) whether an exported TropoPlate heightmap may be used for the import record (its
-      licence: personal, non-commercial use; it would not be committed).
-    - Recommended: (a) yes; (b) as written; (c) yes; (d) the owner's call.
+36. **P10: plate history in place of the snapshot G1** — answered 2026-12-13 in the session (entry "P10: proposal for a plate
+    history"): (a) yes, with the import first; (b) rows 7–13 accepted as written (row 13 a record); (c) 1 Gyr is the default length;
+    (d) an exported TropoPlate heightmap may be used for the import record, kept on the owner's machine and not committed. The
+    SPEC.md edit is in force when the branch `p10-tectonic-history` is merged.
 35. **P6b: the review of step 4 moved one reported number; the T42 run waits** (2026-12-13; entry "Owner decision on question 34").
     `ocean_steady` ran without the thin-layer bound. With the bound the q33 T42 steady layer changes by at most 0.05 Sv; one reported value
     crosses a rounding step (South Atlantic, T42 model stress, −4.4 → −4.3 Sv, −88 % either way); no verdict changes; T21 identical. The

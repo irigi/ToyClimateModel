@@ -1,7 +1,7 @@
 # Proposal: a tectonic history for the world generator (P10)
 
 Date: 2026-12-13. Branch `p10-tectonic-history`. **Planning only: no code, no run.**
-Status: a proposal. It revises the P10 stages that the owner accepted on 2026-12-07
+Status: accepted in the session of 2026-12-13 (answers in section 10). It revises the P10 stages that the owner accepted on 2026-12-07
 (`docs/plans/explorer-worlds-vegetation.md`, section 3; SPEC.md P10). The SPEC.md edit on
 this branch takes effect when the owner merges it.
 
@@ -266,6 +266,16 @@ read. Its Discord and videos were not read.
   section 7 on the owner's machine; it is not committed to this repository.
 
 ## 10. Questions for the owner
+
+**Answers of 2026-12-13** (given in the session, all as recommended):
+
+1. The revision is accepted, with the import built first.
+2. Rows 7–13 are accepted as written; row 13 stays a record.
+3. The default length of the history is 1 Gyr.
+4. An exported TropoPlate heightmap may be used for the record of section 7. It stays on
+   the owner's machine and is not committed.
+
+The questions as asked:
 
 1. **The revision itself:** history in place of the snapshot G1, with the order of section 1?
    (Recommended.) Merging this branch is the acceptance.

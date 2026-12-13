@@ -1829,7 +1829,8 @@ Fetch the cited papers before implementing; the paper wins.
     per Gyr, belt height against belt age, each beside a published Earth value; wall time
     of a 1 Gyr history and of one remap.
 
-Rows 7–13 were proposed on 2026-12-13 (`docs/plans/p10-tectonic-history.md`, section 6).
+Rows 7–13 were added on 2026-12-13 (`docs/plans/p10-tectonic-history.md`, sections 6 and 10).
+The default length of the history is 1 Gyr.
 
 #### P11 — Extended envelope (needs go-ahead, item by item)
 
