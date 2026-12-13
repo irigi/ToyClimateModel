@@ -7,9 +7,11 @@ mod blocks;
 mod duration;
 mod envelope;
 pub mod v2;
+mod vegetation;
 
 pub use blocks::*;
 pub use duration::Duration;
+pub use vegetation::{Coupling, VegetationConfig};
 
 #[cfg(test)]
 use crate::planet::Planet;
@@ -94,6 +96,9 @@ pub struct Config {
     /// The weather stream (SPEC.md P9 V1): 2-D fields every few hours, f16, output only.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub weather: Option<WeatherConfig>,
+    /// Prognostic vegetation (PV); absent = `mode = "off"`.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub vegetation: Option<VegetationConfig>,
     /// Star, orbit and atmosphere inputs with their derived values (schema 2 only;
     /// written to `meta.json` with the config echo).
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -248,6 +253,9 @@ impl Config {
             if se.0 <= 0.0 || (r - r.round()).abs() > 1e-9 * r.max(1.0) {
                 return bad("station_every must be a positive whole multiple of dt");
             }
+        }
+        if let Some(v) = &self.vegetation {
+            v.validate().map_err(ConfigError::Invalid)?;
         }
         if let Some(w) = &self.weather {
             let r = w.every.0 / self.dt.0;

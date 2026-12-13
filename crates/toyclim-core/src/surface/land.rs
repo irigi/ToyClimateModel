@@ -35,6 +35,7 @@ pub fn step(
     dt: f64,
 ) -> LandResult {
     let (fs, beta) = s.land_cover(p);
+    let capacity = s.bucket_capacity(p);
     let pr = &s.params;
     let lf = pr.lf;
     let beff = fs + (1.0 - fs) * beta;
@@ -77,9 +78,11 @@ pub fn step(
         t[0] -= m * lf / pr.soil.c[0];
     }
     let mut r = 0.0;
-    if w > pr.bucket_capacity {
-        r += w - pr.bucket_capacity;
-        w = pr.bucket_capacity;
+    // with vegetation the capacity follows the fractions: water above a capacity that shrank
+    // since the last step leaves here as runoff too
+    if w > capacity {
+        r += w - capacity;
+        w = capacity;
     }
     let mut cap = 0.0;
     if sn > pr.snow_cap {

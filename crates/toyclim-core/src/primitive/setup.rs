@@ -338,6 +338,11 @@ fn build_wind_ocean(
 
 /// Build the primitive-equation model from a run configuration.
 pub fn from_config(cfg: &Config) -> Result<Primitive, String> {
+    if cfg.vegetation.as_ref().is_some_and(|v| v.prognostic()) {
+        return Err("[vegetation] mode = \"prognostic\": the 3-D coupling is not built yet (PV \
+                    item 3); the single-column model (toyclim scm) supports it"
+            .into());
+    }
     let planet = cfg.planet.resolve().map_err(|e| e.to_string())?;
     let levels = match (&cfg.sigma_half, cfg.levels) {
         (Some(h), _) => SigmaLevels::from_half(h.clone()),

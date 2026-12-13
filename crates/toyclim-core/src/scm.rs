@@ -36,6 +36,9 @@
 //! the large-scale forcing). Insolation comes from the config's `[star]`/`[orbit]`.
 //! Each step records the energy and water residuals of column + surface against the
 //! boundary fluxes the schemes report (§9.5.1 conservation test).
+//!
+//! A land column may carry prognostic vegetation (`[vegetation] mode = "prognostic"`, PV):
+//! [`vegetation`].
 
 use crate::config::SurfaceConfig;
 use crate::config::{Config, Duration, ModelKind};
@@ -45,6 +48,9 @@ use crate::planet::Planet;
 use crate::primitive::vertical::SigmaLevels;
 use crate::surface::Surface;
 use crate::system::orbit::Orbit;
+
+pub mod vegetation;
+pub use vegetation::ScmVegetation;
 
 /// Settings of the `[scm]` block.
 #[derive(Debug, Clone)]
@@ -260,6 +266,8 @@ pub struct Scm {
     /// The surface (one point).
     pub surface: Surface,
     pub time: f64,
+    /// Prognostic vegetation controller (None: `[vegetation]` off).
+    pub vegetation: Option<ScmVegetation>,
     work: Workspace,
     sfc: SurfaceExchange,
 }
@@ -323,7 +331,24 @@ impl Scm {
                 surface.t_ml[0] = surface.params.t_freeze_sea;
             }
         }
-        Ok(Self::new(st, planet, cond, schemes, levels, orbit, surface))
+        let veg = match cfg.vegetation.as_ref().filter(|v| v.prognostic()) {
+            None => None,
+            Some(vc) => {
+                let year = orbit
+                    .as_ref()
+                    .map_or(crate::surface::vegetation::YEAR, |o| o.year);
+                Some(ScmVegetation::setup(
+                    vc,
+                    &mut surface,
+                    st.land,
+                    st.beta,
+                    year,
+                )?)
+            }
+        };
+        let mut scm = Self::new(st, planet, cond, schemes, levels, orbit, surface);
+        scm.vegetation = veg;
+        Ok(scm)
     }
 
     pub fn new(
@@ -377,6 +402,7 @@ impl Scm {
             state,
             surface,
             time: 0.0,
+            vegetation: None,
             work: Workspace::new(l),
             sfc: SurfaceExchange::default(),
             settings: st,
@@ -517,7 +543,16 @@ impl Scm {
                 s.v[k] = vg - sn * a + c * b;
             }
         }
+        let t0 = self.time;
         self.time += dt;
+        if self.vegetation.is_some() {
+            // between steps: the next step sees the new fractions (design note §7)
+            let tas = self
+                .diag_index("tas")
+                .map_or(self.state.t[self.state.nlev - 1], |i| diag[i]);
+            let precip = self.sfc.rain + self.sfc.snow;
+            self.vegetation_after_step(t0, dt, tas, precip);
+        }
         ScmRecord {
             time: self.time,
             ts: self.surface.ts_cell(0),
