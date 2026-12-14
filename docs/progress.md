@@ -4,6 +4,11 @@
 
 **Start at P6b.** The standing owner rules are in [docs/owner-rules.md](owner-rules.md).
 
+**Owner decision of 2026-12-14 on question 38** (entry of that name): **the Munk line has ended**, friction stays "stommel"; the code is
+removed (tag `munk-record-2026-12-14`), `scripts/check` and the regression against main pass. Gyre size, east–west contrast and
+equatorial Pacific contrast will be recorded as not met at the close. The T42 run continues (at most to year 50); southern sea ice and
+the first P7 item are worked on the branches `p6b-q38` and `p7-humidity-abort`.
+
 **Owner decision of 2026-12-13 on question 37** (entry of that name): Munk with free slip, one round: **stopped**. M1 at T42
 (10.8 %), rule 4 at c = 1 (22 %) and the solid-body false drag (3.4e-8 s⁻¹) fail; question 38. **First full T42 scorecard**
 (path B, years 30–40; record): 10 of 15 rows would pass; not in equilibrium at year 40 (TOA − residual −0.36 W m⁻²); NA gyre 12.7 Sv,
@@ -4986,6 +4991,8 @@ Mon. Wea. Rev. 128, 2935, §2e (read)**: noisy if Δx > L_bdy ∝ (A/β)^{1/3}, 
 (true only for δ ≪ (b⁴/π⁴L)^{1/3} = 340 km in rule 4's basin). Missed by the estimate: zonal coasts with no slip.
 
 ### Step 3: Munk viscosity coded; **STOP: M1 and M2 fail**
+(Removed from the tree on 2026-12-14, question 38; code and tests at the tag `munk-record-2026-12-14`.)
+
 `surface/ocean_wind/viscosity.rs`: A(∇D − k×∇ζ) in a variational C-grid form (exactly energy-dissipating for any coasts and A),
 no slip by ghost values, A(φ) = β(φ)(c a cos φ Δλ)³, explicit with sub-steps of at most 1/rate (Gershgorin bound). Keys
 `[surface.ocean] friction = "stommel" | "munk"`, `munk_cells` (1), `munk_friction` (1e-7). **Departure, labelled:** div–curl form, not the
@@ -5039,7 +5046,8 @@ Chain `out/q34/t42/chain.sh`: 8 threads, binary of f282779, start 2026-12-13 15:
   - annual T_s 290.1–290.6 K in all 40 years (limit 284–292).
 - **Not in equilibrium at the limit.** T_s passes (+0.005 K/yr, limit 0.02); TOA − residual fails: −0.364 W m⁻² against 0.3.
   - Fit: the decade means of TOA − residual (−0.838, −0.668, −0.489, −0.364) follow −0.99 e^{−t/35.5 yr} to 0.02 W m⁻².
-  - The fit would reach 0.3 near year 42. That is a projection, not measured.
+  - In that fit t is the **midpoint** of the 10-year window. It reaches 0.3 at a midpoint of year 42–43, so the test would pass
+    for a run that ends near **year 47–48**, not 42 (corrected in the review of 2026-12-14). That is a projection, not measured.
 - **Scorecard** `docs/scorecards/P6b_earth_coupled_q35_t42_y30_40_2026-12-14.json` (record; window years 30–40, 3652 days): **10 of
   15 rows would pass**.
   - Global means: T_s 290.4 K, OLR 241.9 W m⁻², ASR 241.5 W m⁻², albedo 0.290, net TOA −0.35 W m⁻², precipitation 3.37 mm/day.
@@ -5081,6 +5089,8 @@ Chain `out/q34/t42/chain.sh`: 8 threads, binary of f282779, start 2026-12-13 15:
   scorecard was computed from the main folder (the reference data lives only there) after the chain had ended.
 
 ### Munk viscosity, free slip (step 2): **STOP**
+(Removed from the tree on 2026-12-14, question 38; code and tests at the tag `munk-record-2026-12-14`.)
+
 - Tests restated first and committed (ce7a797), then the coasts changed, then one run:
   - The free-slip reference is the separable solution with ψ = ψ_xx = 0 on the east and west walls; it holds free slip on all
     four walls. The condition is from Farneti, ICTP notes 2023, eq. 6.95 (read). No fetched source gives the solution itself;
@@ -5124,12 +5134,37 @@ Chain `out/q34/t42/chain.sh`: 8 threads, binary of f282779, start 2026-12-13 15:
 - Trieste "CD notes ch6–7": over 10 MB, not fetched.
 - Munk (1950) pages 85–93 still not read.
 
+## 2026-12-14 — Owner decision on question 38, step 1: Munk removed, review of PR #31 (branch `p6b-q37`)
+
+**Question number:** this is question 38 of the P6b line. PR #29 (P10, plate history) also uses the number 38 for another question;
+it is not renumbered (ruling 6).
+
+### Removal
+- Tag `munk-record-2026-12-14` at fb6cde0 (pushed). Then three revert commits: 823c00c (of 2f58c99), f3e1e3e (of ce7a797),
+  0b7cec4 (of d28cb4e). The code, the keys `friction`, `munk_cells`, `munk_friction` and the tests are gone; `docs/` was kept.
+- Measured: `crates`, `cases`, `tools`, `scripts`, `Cargo.toml` and `Cargo.lock` do not differ from main (f081cc7). What is left in the PR
+  against main: this file, `docs/design-decisions.md`, the proposal, and the T42 scorecard of years 30–40.
+
+### Review of the remaining diff
+- The T42 scorecard was computed again from a copy of the run: every printed value is the same; 10 of 15 rows would pass. Spot checks of the
+  Munk numbers and of the T42 chain table against their logs agree. No defect that changes a scorecard number.
+- **One error fixed:** the equilibrium projection. The fit uses the midpoint of each 10-year window, so TOA − residual reaches
+  0.3 W m⁻² for a run ending near year 47–48, not at year 42. Still a projection.
+- **One limitation noted:** the observed sea-ice extent (13.0 / 15.8 Mkm²) applies the 15 % threshold to a long-term mean
+  concentration, which widens the edge. No verdict depends on it.
+
+### Checks
+- `scripts/check` (fmt, clippy, all tests in release, 8 threads): OK.
+- `scripts/regress --against origin/main --threads "1 4" --jobs 2`: **PASS**, all six cases bit for bit identical, at 1 and 4 threads and between them.
+- Steps 2–5 of the decision are recorded on the branch `p6b-q38`, so that this PR does not wait for the T42 run.
+
 ## Open questions for the owner
 
 Latest ruling each; history in [open-questions.md](progress/open-questions.md), closed ones in
 [closed-questions.md](progress/closed-questions.md).
 
-38. **P6b: the Munk line fails with free slip too** (2026-12-13; entry "Owner decision on question 37").
+38. **P6b: the Munk line fails with free slip too** (2026-12-13; entry "Owner decision on question 37"). **Answered 2026-12-14: (a)**, the line
+    ends and the code leaves the tree; worked in the entry "Owner decision on question 38". (PR #29 uses 38 for another question.)
     One round: M1 at T42 interior 10.82 % (limit 10 %), rule 4 at T42 with c = 1 22.0 % short (limit 20 %), and the div–curl
     form's solid-body false drag 3.43e-8 s⁻¹, against a floor of 1e-9 by the rule (1e-7 before). T85 passes M1 (3.8 %).
     - For a ruling: (a) end the Munk line and keep "stommel" (its rule-4 failure stays recorded); or (b) the stress-divergence form

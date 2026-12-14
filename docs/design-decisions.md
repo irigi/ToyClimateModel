@@ -145,6 +145,9 @@ what a case gets that does not name these keys:
 
 ## Coasts of the Munk lateral viscosity: free slip (owner, 2026-12-13, question 37, ruling 1)
 
+**Ended on 2026-12-14 (owner decision on question 38): the only friction is "stommel". What follows is a record; its code, keys and
+tests are at the tag `munk-record-2026-12-14`, not in the tree.**
+
 - With `[surface.ocean] friction = "munk"`, every coast is free slip: no flow through the coast
   and no tangential stress (ζ = 0 at every vorticity corner that touches a closed face). There
   is one rule, the same on every planet, and no switch.

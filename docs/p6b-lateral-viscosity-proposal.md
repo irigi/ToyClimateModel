@@ -1,7 +1,10 @@
 # Proposal: a scale-selective (lateral) viscosity for the wind-driven layer (P6b)
 
-Status: **coded behind `friction = "munk"` (question 35); the no-slip scheme FAILS its tests (M1, M2), see
-"Question 35" at the end. Default "stommel" unchanged.** Originally: proposal only, not coded (owner decision on question 34, step 2: no Stommel width passed
+**The line ended on 2026-12-14 (owner decision on question 38): not adopted, the only friction is "stommel". The code, its keys
+and its tests are not in the tree; they are at the tag `munk-record-2026-12-14`.** This file is the record.
+
+Status of 2026-12-13, superseded by the line above: coded behind `friction = "munk"` (question 35); the no-slip scheme fails its
+tests (M1, M2), and so does free slip ("Question 37, step 2", at the end). Originally: proposal only, not coded (owner decision on question 34, step 2: no Stommel width passed
 (a)–(d), so none is adopted and this proposal is written instead). Any change of a default needs the owner.
 
 ## Why
