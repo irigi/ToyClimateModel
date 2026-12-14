@@ -5069,7 +5069,7 @@ Chain `out/q34/t42/chain.sh`: 8 threads, binary of f282779, start 2026-12-13 15:
   - Rows that would fail:
     - **gyre size 15–70 Sv: North Atlantic 12.7 Sv** (North Pacific 16.8 passes), recorded per ruling 2 and not acted on;
     - east–west contrast at 20–30°: model NA −6.0, NP −1.1, SA −3.1, SP −2.5, SI −1.6 K against observed −5.3, −2.8, −5.9, −6.0,
-      −1.7 K (2 of 5 basins ≥ 2 K colder in the east where needed);
+      −1.7 K (3 of 5 basins at least 2 K colder in the east; 4 needed);
     - equatorial Pacific east − west −0.24 K (observed −4.3);
     - sea ice: NH 9.0 against 13.0 Mkm² (passes within 1.6×), **SH 0.16 against 15.8**;
     - equilibrated.
