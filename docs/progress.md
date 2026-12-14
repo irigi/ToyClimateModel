@@ -5,7 +5,9 @@
 **Start at P6b.** The standing owner rules are in [docs/owner-rules.md](owner-rules.md).
 
 **Owner decision of 2026-12-13 on question 37** (entry of that name): Munk with free slip, one round: **stopped**. M1 at T42
-(10.8 %), rule 4 at c = 1 (22 %) and the solid-body false drag (3.4e-8 s⁻¹) fail; question 38. The T42 run continues.
+(10.8 %), rule 4 at c = 1 (22 %) and the solid-body false drag (3.4e-8 s⁻¹) fail; question 38. **First full T42 scorecard**
+(path B, years 30–40; record): 10 of 15 rows would pass; not in equilibrium at year 40 (TOA − residual −0.36 W m⁻²); NA gyre 12.7 Sv,
+SH sea ice 0.16 Mkm². Vegetation PR #30 open.
 
 **Owner decision of 2026-12-13 on questions 35 and 36** (entry of that name): T42 path-B run started (running); **Munk viscosity
 stopped at step 3** (no slip fails M1/M2 through zonal sidewall layers; free slip matches; question 37); vegetation rulings applied
@@ -5019,14 +5021,64 @@ read. Vegetation: as listed above.
 
 ## 2026-12-13 — Owner decision on question 37: free slip, one round (STOPPED at step 2); vegetation 5(a); T42 run (branch `p6b-q37`, `pv-vegetation`)
 
-### T42 path-B run (question 35, step 1): running
-- Segment 1 (years 0–10) ended at 21:15 UTC with exit 0, after 20 652 s of wall time.
-- Surface heat residual 3.3e-10 W m⁻²; largest over a row interval 1.1e-8.
-- Run-health Courant 0.72; layer friction 8.05e-6; 20 cells limited at the most.
-- Annual T_s 290.61, 290.36, 290.23, 290.20, 290.26, 290.31, 290.30, 290.25, 290.25, 290.15 K: inside 284–292 K.
-- Trend −0.027 K/yr. Net TOA −0.82 W m⁻²; TOA − residual −0.84 W m⁻². **Not in equilibrium** (limits 0.02 K/yr and 0.3 W m⁻²).
-- Segment 2 started at 21:15 UTC with 65 747 s of wall time left. Scorecard when the chain ends: T42_SCORECARD_PENDING.
-- Per the owner's instruction, nothing in the main folder was touched while the chain ran; all new work was in worktrees.
+### T42 path-B run (question 35, step 1): **the first full T42 scorecard; at the limit, not in equilibrium**
+Chain `out/q34/t42/chain.sh`: 8 threads, binary of f282779, start 2026-12-13 15:30 UTC.
+
+| Segment | Years | Wall | Heat residual [W m⁻²] | Courant max | T_s trend [K/yr] | TOA − residual [W m⁻²] |
+|---|---|---|---|---|---|---|
+| b1 | 0–10 | 20 652 s | 3.3e-10 | 0.72 | −0.027 | −0.838 |
+| b2 | 10–20 | 23 397 s | 3.8e-10 | 0.74 | −0.007 | −0.668 |
+| b3 | 20–30 | 19 775 s | 3.9e-10 | 0.79 | +0.014 | −0.489 |
+| b4 | 30–40 | 19 858 s | 4.1e-10 | 0.74 | +0.005 | −0.364 |
+
+- **Ended at year 40** on 2026-12-14 at 14:45 UTC ("END: year 40 reached without equilibrium"), inside the 24 h limit. It was
+  not extended.
+- **Stop checks**, none tripped:
+  - ocean heat against its fluxes ≤ 4.1e-10 W m⁻² (limit 1e-3);
+  - no step above Courant 0.8 in 4 × 350 640 steps (the abort is at 24 steps above 1.0);
+  - annual T_s 290.1–290.6 K in all 40 years (limit 284–292).
+- **Not in equilibrium at the limit.** T_s passes (+0.005 K/yr, limit 0.02); TOA − residual fails: −0.364 W m⁻² against 0.3.
+  - Fit: the decade means of TOA − residual (−0.838, −0.668, −0.489, −0.364) follow −0.99 e^{−t/35.5 yr} to 0.02 W m⁻².
+  - The fit would reach 0.3 near year 42. That is a projection, not measured.
+- **Scorecard** `docs/scorecards/P6b_earth_coupled_q35_t42_y30_40_2026-12-14.json` (record; window years 30–40, 3652 days): **10 of
+  15 rows would pass**.
+  - Global means: T_s 290.4 K, OLR 241.9 W m⁻², ASR 241.5 W m⁻², albedo 0.290, net TOA −0.35 W m⁻², precipitation 3.37 mm/day.
+  - Pass: energy closure 0.016 W m⁻² (atmosphere and system), water closure 1.1e-7 mm/day, G 1.39, Köppen main group 70.6 %,
+    tos RMSE 3.28 K (bias +1.53 K).
+  - Run health: Courant max 0.736, top wind 25.3 m/s.
+  - Cost 33.1 min per model year at 8 threads, on a shared machine.
+
+  | Box | Earlier rule: right / other, Sv | Interior rule: right / other, Sv | Sense, earlier / interior |
+  |---|---|---|---|
+  | North Atlantic | 12.70 / 0.85 | 12.59 / 0.00 | pass / pass |
+  | North Pacific | 16.79 / 1.70 | 16.79 / 0.00 | pass / pass |
+  | South Atlantic | 8.10 / 2.90 | 7.88 / 2.84 | pass / pass |
+  | South Pacific | 12.12 / 3.95 | 12.12 / 3.71 | pass / pass |
+  | South Indian | 5.44 / 7.19 | 4.88 / 3.24 | **fail** / pass |
+  | North Atlantic subpolar | 4.30 / 2.98 | 2.57 / 1.23 | pass / pass |
+  | North Pacific subpolar | 4.84 / 0.06 | 4.77 / 0.00 | pass / pass |
+
+  - **The rule decides one row.** With the interior rule (`tools/ocean_score.py`, written before scoring in question 33) both
+    sense rows pass. With the earlier rule the subtropical row fails on the South Indian.
+  - Rows that pass:
+    - both sense rows (interior rule);
+    - boundary currents on the western sides;
+    - Drake Passage, 14.3 Sv eastward;
+    - tos RMSE, Köppen, G, energy and water closure;
+    - T_s.
+  - Rows that would fail:
+    - **gyre size 15–70 Sv: North Atlantic 12.7 Sv** (North Pacific 16.8 passes), recorded per ruling 2 and not acted on;
+    - east–west contrast at 20–30°: model NA −6.0, NP −1.1, SA −3.1, SP −2.5, SI −1.6 K against observed −5.3, −2.8, −5.9, −6.0,
+      −1.7 K (2 of 5 basins ≥ 2 K colder in the east where needed);
+    - equatorial Pacific east − west −0.24 K (observed −4.3);
+    - sea ice: NH 9.0 against 13.0 Mkm² (passes within 1.6×), **SH 0.16 against 15.8**;
+    - equilibrated.
+  - Against the T21 record at its equilibrium (question 33, years 90–100): T42 gyres are about twice as strong (NA 12.7 against
+    6.4 Sv, NP 16.8 against 8.6). The South Indian and NA subpolar boxes turn to the right sense in the interior. T_s is 0.6 K
+    cooler, and tos RMSE 3.3 against 4.0 K.
+  - Nothing is tuned (ruling 5). The warm climate and the missing southern ice stand as recorded.
+- Per the owner's instruction, nothing in the main folder was touched while the chain ran; all new work was in worktrees. The
+  scorecard was computed from the main folder (the reference data lives only there) after the chain had ended.
 
 ### Munk viscosity, free slip (step 2): **STOP**
 - Tests restated first and committed (ce7a797), then the coasts changed, then one run:
