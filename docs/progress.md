@@ -5158,6 +5158,106 @@ it is not renumbered (ruling 6).
 - `scripts/regress --against origin/main --threads "1 4" --jobs 2`: **PASS**, all six cases bit for bit identical, at 1 and 4 threads and between them.
 - Steps 2–5 of the decision are recorded on the branch `p6b-q38`, so that this PR does not wait for the T42 run.
 
+## 2026-12-14 — Owner decision on question 38, steps 2–5 (branch `p6b-q38`)
+
+### Step 2: T42 run beyond year 40 (running)
+- Two segments of 5 years (`cases/bench/p6/earth_wind/earth_wind_t42_b5.toml`, `_b6.toml`; they differ from b4 in text, length and climatology
+  start only). Started 2026-12-14 21:02 UTC from the year-40 restart, binary of f282779 (checksum checked), 8 threads, same stop checks.
+- Projection, not measured: TOA − residual about −0.32 W m⁻² at year 45 and −0.285 at year 50 (limit 0.3).
+
+### Step 3: why the Southern Ocean stays ice-free (existing output only)
+Tools: `tools/southern_budget.py`, `tools/cloud_sizing.py`. Sea area south of 55° S, W m⁻², positive = into the sea.
+
+| term | T42 wind-driven, years 30–40 | T21 wind-driven, years 90–100 | T21 slab Earth gate | T42 AMIP (path N: observed sea surface and ice) | observed |
+|---|---|---|---|---|---|
+| absorbed solar, surface* | +96.1 | +93.3 | +71.2 | +79.8 | +66.0 |
+| net longwave* | −59.8 | −58.9 | −48.6 | −52.1 | −36.2 |
+| sensible heat* | −0.5 | −6.8 | −4.5 | +8.5 | +0.4 |
+| latent heat | −52.9 | −46.4 | −26.4 | −27.5 | −21.5 |
+| heat brought by the ocean | +16.9 | +13.5 | 0 | – | about +16 (0.52 PW across 55° S) |
+| sum | −0.1 | −5.4 | −8.3 | +8.7 | – |
+| T_s [K]; sea-ice fraction | 281.1; 0.00 | 280.8; 0.02 | 267.9; 0.41 | 269.2; 0.35 | –; 0.35 |
+| TOA absorbed solar, all-sky / clear-sky | 149.6 / 192.1 | 147.4 / 190.9 | 125.0 / 155.1 | 133.9 / 167.5 | 111.9 / 164.0 |
+| cloud cover | 0.67 | 0.71 | 0.69 | 0.69 | 0.90 |
+
+- *Estimated:* the coupled and slab runs did not store these. They come from fits to the P9 explorer runs (same radiation and exchange code),
+  with an error of 0–2 W m⁻² per term for the area mean there. The sum of a steady run should be near 0 and is not used in the fit: it is the test. The
+  split is good for T42 and uncertain by 5–8 W m⁻² at T21.
+- Observed: CERES EBAF Ed4.1 (radiation), NCEP/NCAR 1991–2020 (latent, sensible; a model product), Trenberth et al. (2019; ocean).
+  The observed column is averaged on the data's own grids; the excesses below use CERES on the model grid (109.8 instead of 111.9 at T42).
+
+**Where the heat comes from**
+1. **The ocean's share is about right.** It brings 13–17 W m⁻², as observed. The slab brings none, and has ice for that reason.
+2. **The sun's share is too large, before any ocean is coupled.** With observed sea surface and ice, the atmosphere already lets in
+   24 W m⁻² too much at the top south of 55° S: 17 from missing cloud reflection, 7 from clear sky. Cover is 0.69 against 0.89.
+3. **Ice loss adds the rest.** Coupled, the clear-sky excess grows from 7 to 31 W m⁻²; clouds over open water give about 9 back. The total excess is 40 (whole rows
+   weighted by sea area).
+- The slab shows the same cloud error (21 W m⁻²), hidden by too much ice.
+- *Interpretation, not separated by a run:* a correct ocean transport meets a sea that already absorbs about 24 W m⁻² too much. At T21,
+  +13.5 W m⁻² of ocean heat goes with +12.9 K, about 1 K per W m⁻², ice feedback included.
+
+**The global warmth is the southern warmth**
+- T42 against the AMIP run: +1.74 K, of which +1.05 from south of 55° S (+11.7 K there) and +0.63 from 55–30° S (+4.0 K). The tropics give +0.1, the north ~0.
+- T21 against the slab: +3.04 K, of which +1.13 and +0.42 from the same bands, +0.74 from north of 55° N, +0.54 from 30–55° N.
+- By term, T42 against AMIP, global W m⁻²: clear-sky solar +1.43, cloud solar +0.51, clear-sky longwave −2.59, cloud longwave +0.89. South of 55° S alone
+  clear-sky solar gives +1.69: the lost ice.
+- T21 against the slab: clear-sky solar +5.88, cloud solar −2.00, clear-sky longwave −5.13, cloud longwave +1.96.
+
+**Which change could help** (48 snapshots of the AMIP run through the model's own radiation; temperature, humidity and surface held fixed;
+offline minus stored fluxes: −0.5 to −0.7 solar, +0.1 longwave in the global mean). Change of absorbed solar and of net TOA:
+
+| change | sea south of 55° S, solar | net there | sea 20° S–20° N, solar | global net |
+|---|---|---|---|---|
+| needed | about −17 | – | 0 | – |
+| CAM 3.0 liquid/ice split (−10 to −40 °C instead of 0 to −20 °C) | −2.3 | −0.2 | −1.7 | −0.3 |
+| `water_ratio` × 1.5 | −4.2 | −0.2 | −1.9 | +0.3 |
+| `water_ratio` × 2 | −6.4 | +0.3 | −3.2 | +0.9 |
+| low-cloud ω rule off (Slingo 1987, eq. 7) | −5.5 | −4.6 | −8.0 | −4.8 |
+| freeze-dry off | −0.8 | −0.3 | 0.0 | −0.1 |
+| `rh_crit_surface` 0.75 | −0.1 | −0.1 | +0.6 | +0.3 |
+
+- More water or more liquid in the same clouds does not help: the extra reflection is paid back by trapped longwave. The deficit is cover.
+- The ω rule removes low cloud wherever the air does not rise. It is the largest single lever, and it is a third of what is missing.
+- A first look with two snapshots gave −17 for the ω rule; 48 snapshots give −5.5. The small sample was wrong.
+
+**Proposal: no change now; record the southern sea-ice row as not met.** The one candidate worth a run, if the owner wants a round:
+- **Switch off the ω rule for low cloud** (the humidity cloud below σ 0.8 no longer scaled by upward motion).
+- *Planet-independent:* yes. It removes a rule made for Earth's subtropics and adds no latitude or planet dependence.
+- *Expected, not run:* about 4–5 K colder south of 55° S, so some winter ice, but probably not the 9.9 Mkm² the row needs. Global T_s about 3 K lower (near 287 K).
+- *Cost:* it was introduced against too much subtropical low cloud. The tropical net cloud effect, already about 25 W m⁻² too strong, gets about 7 W m⁻² worse
+  over the sea. The P5 set was tuned jointly with it, so all P4 and P5 rows need a rerun; the tropical cloud and the global cover rows are at risk. NH ice (9.0 of 13.0 Mkm², passes) would grow.
+
+### Step 4: P7, the humidity aborts
+On branch `p7-humidity-abort` (its own PR): a coding defect of the longwave at low CO₂, fixed with a column test.
+
+### Step 5: P6b rows
+| Row of criterion 2 | T42, years 30–40 | status |
+|---|---|---|
+| Criterion 1, layer alone against Stommel, T42 | 6.2 % | met |
+| Subtropical gyres, right sense in 5 basins (interior rule) | yes (earlier rule: South Indian fails) | met |
+| Subpolar gyres, right sense (interior rule) | yes (earlier rule: yes) | met |
+| Boundary currents in the west | yes | met |
+| Eastward flow through Drake Passage | 14.3 Sv | met |
+| North Atlantic and North Pacific gyres 15–70 Sv | 12.7 / 16.8 Sv | **not met** (ruling 3) |
+| East at least 2 K colder at 20–30° in 4 of 5 basins | 3 of 5 | **not met** (ruling 3) |
+| Equatorial Pacific, east at least 2 K colder | −0.24 K | **not met** (ruling 3) |
+| SST error 60° S–60° N ≤ 3.5 K | 3.28 K | met |
+| Sea ice within a factor 1.6, both hemispheres | N 9.0 of 13.0, **S 0.16 of 15.8** Mkm² | not met; **waits on step 3** |
+| Köppen main groups ≥ 50 % | yes | met |
+| G ≤ 2 | 1.39 | met |
+| Energy closure < 0.5 W m⁻² | 0.016 | met |
+| Water closure < 1e-3 mm/day | 1.1e-7 | met |
+| Global T_s 284–292 K | 290.4 K | met |
+| Equilibrated | −0.364 W m⁻² (limit 0.3) | not met at year 40; **waits on the run** |
+
+"Met" here is the year 30–40 record. SPEC scores at equilibrium, so the run's last scorecard replaces these values.
+
+### Not done, not read
+- No run with any cloud change. The response of temperature, ice and circulation is an estimate.
+- The source of the 7 W m⁻² clear-sky excess (surface albedo, no aerosol) was not separated.
+- Trenberth et al. (2019) and Slingo (1987) were read in earlier sessions, Collins et al. (2004) §4.5.3 likewise; none was reread. NCEP/NCAR sensible heat was newly
+  fetched (`reference/raw/ncep_shtfl`); CERES surface fluxes are in the file used since P4.
+
 ## Open questions for the owner
 
 Latest ruling each; history in [open-questions.md](progress/open-questions.md), closed ones in
