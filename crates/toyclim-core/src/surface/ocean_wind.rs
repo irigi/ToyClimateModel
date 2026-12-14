@@ -1,8 +1,8 @@
 //! Reduced-gravity upper ocean layer (SPEC.md §9.4.8, P6b): a linear 1.5-layer shallow-water
 //! model of the wind-driven gyres on the ocean cells of the Gaussian grid.
 //!
-//!   ∂u/∂t − f v = −g′ ∂η/∂x + τ_x/(ρH) − r u [+ A ∇²u]
-//!   ∂v/∂t + f u = −g′ ∂η/∂y + τ_y/(ρH) − r v [+ A ∇²v]
+//!   ∂u/∂t − f v = −g′ ∂η/∂x + τ_x/(ρH) − r u
+//!   ∂v/∂t + f u = −g′ ∂η/∂y + τ_y/(ρH) − r v
 //!   ∂η/∂t + H ∇·(u, v) = 0
 //!
 //! The coupling to the mixed layer and the thermocline water is in [`super::ocean_heat`]
@@ -25,13 +25,9 @@
 //!   c Δt √(1/Δx² + 1/Δy²) < 1, c = √(g′H) ≈ 3.5 m s⁻¹) and f Δt < 2; [`Layer::step`]
 //!   sub-cycles with a margin for the two together. This replaces the implicit gravity solve
 //!   SPEC.md mentions: c is so small that no elliptic solve is needed.
-//! - **Lateral viscosity** (bracketed terms): only with `friction = "munk"` ([`viscosity`],
-//!   question 35); explicit, its tendency taken at the start of each velocity update.
 //! - Serial, in a fixed order: deterministic.
 
 use crate::grid::GaussianGrid;
-
-pub mod viscosity;
 
 /// Reference density of the layer \[kg m⁻³\], as in [`super::ocean_slab::heat_capacity`].
 pub const RHO: f64 = 1000.0;
@@ -69,8 +65,6 @@ pub struct CGrid {
     pub open_v: Vec<f64>,
     /// Sea fraction of the cells.
     pub ocean: Vec<f64>,
-    /// Lateral viscosity (Munk), absent with `friction = "stommel"` ([`viscosity`]).
-    pub viscosity: Option<viscosity::Viscosity>,
 }
 
 impl CGrid {
@@ -137,27 +131,7 @@ impl CGrid {
             open_u,
             open_v,
             ocean: ocean.to_vec(),
-            viscosity: None,
         }
-    }
-
-    /// This grid with Munk's lateral viscosity for a width of `cells` cells
-    /// ([`viscosity::Viscosity::munk`]).
-    pub fn with_munk(
-        mut self,
-        g: &GaussianGrid,
-        radius: f64,
-        rotation_rate: f64,
-        cells: f64,
-    ) -> Self {
-        self.viscosity = Some(viscosity::Viscosity::munk(
-            &self,
-            g,
-            radius,
-            rotation_rate,
-            cells,
-        ));
-        self
     }
 
     /// Open length of the east and of the south face of cell `q` \[m\].
@@ -313,10 +287,7 @@ impl Layer {
         eta_min: f64,
     ) -> Transport {
         let fmax = g.f_v.iter().fold(0.0f64, |m, f| m.max(f.abs()));
-        let mut lim = (0.5 * g.gravity_limit(p)).min(0.5 / fmax.max(1e-30));
-        if let Some(v) = &g.viscosity {
-            lim = lim.min(1.0 / v.rate.max(1e-30));
-        }
+        let lim = (0.5 * g.gravity_limit(p)).min(0.5 / fmax.max(1e-30));
         let n = (dt / lim).ceil().max(1.0) as usize;
         let mut mean = Transport {
             east: vec![0.0; self.u.len()],
@@ -388,22 +359,12 @@ impl Layer {
         for (s, x) in sum.south.iter_mut().zip(&south) {
             *s += x;
         }
-        // the viscous tendency of the velocities at the start of the velocity update (forward)
-        let visc = g.viscosity.as_ref().map(|v| {
-            let (mut tu, mut tv) = (vec![0.0; self.u.len()], vec![0.0; self.v.len()]);
-            v.tendency(&self.u, &self.v, &mut tu, &mut tv);
-            (tu, tv)
-        });
-        let (vu, vv) = match &visc {
-            Some((tu, tv)) => (Some(tu.as_slice()), Some(tv.as_slice())),
-            None => (None, None),
-        };
         if self.odd {
-            self.update_v(g, p, tauy, vv, dt);
-            self.update_u(g, p, taux, vu, dt);
+            self.update_v(g, p, tauy, dt);
+            self.update_u(g, p, taux, dt);
         } else {
-            self.update_u(g, p, taux, vu, dt);
-            self.update_v(g, p, tauy, vv, dt);
+            self.update_u(g, p, taux, dt);
+            self.update_v(g, p, tauy, dt);
         }
         self.odd = !self.odd;
     }
@@ -416,14 +377,7 @@ impl Layer {
         self.odd = odd;
     }
 
-    fn update_u(
-        &mut self,
-        g: &CGrid,
-        p: &LayerParams,
-        taux: &[f64],
-        visc: Option<&[f64]>,
-        dt: f64,
-    ) {
+    fn update_u(&mut self, g: &CGrid, p: &LayerParams, taux: &[f64], dt: f64) {
         let (nlat, nlon) = (g.nlat, g.nlon);
         for j in 0..nlat {
             let au = g.len_u[j] * g.dx[j];
@@ -450,25 +404,14 @@ impl Layer {
                         * g.dy[j]
                         * (g.open_v[q] * self.v[q] + g.open_v[e] * self.v[e]);
                 }
-                let mut a = 0.25 * fv / au
-                    - p.reduced_gravity * (self.eta[e] - self.eta[q]) / g.dx[j]
+                let a = 0.25 * fv / au - p.reduced_gravity * (self.eta[e] - self.eta[q]) / g.dx[j]
                     + 0.5 * (taux[q] + taux[e]) / (RHO * p.depth);
-                if let Some(t) = visc {
-                    a += t[q];
-                }
                 self.u[q] = (self.u[q] + dt * a) / (1.0 + dt * p.friction);
             }
         }
     }
 
-    fn update_v(
-        &mut self,
-        g: &CGrid,
-        p: &LayerParams,
-        tauy: &[f64],
-        visc: Option<&[f64]>,
-        dt: f64,
-    ) {
+    fn update_v(&mut self, g: &CGrid, p: &LayerParams, tauy: &[f64], dt: f64) {
         let nlon = g.nlon;
         for j in 0..g.nlat - 1 {
             for i in 0..nlon {
@@ -480,11 +423,8 @@ impl Layer {
                 let (s, sw, nw) = (q + nlon, (j + 1) * nlon + w, j * nlon + w);
                 let wu = |k: usize| g.open_u[k] * self.u[k];
                 let fu = g.f_v[j] * 0.25 * (wu(q) + wu(nw) + wu(s) + wu(sw));
-                let mut a = -fu - p.reduced_gravity * (self.eta[q] - self.eta[s]) / g.dy[j]
+                let a = -fu - p.reduced_gravity * (self.eta[q] - self.eta[s]) / g.dy[j]
                     + 0.5 * (tauy[q] + tauy[s]) / (RHO * p.depth);
-                if let Some(t) = visc {
-                    a += t[q];
-                }
                 self.v[q] = (self.v[q] + dt * a) / (1.0 + dt * p.friction);
             }
         }

@@ -455,21 +455,6 @@ pub struct WindOceanConfig {
     /// knob), and the smallest friction \[s⁻¹\] (1e-6; a slow rotator needs one).
     pub stommel_cells: f64,
     pub friction_min: f64,
-    /// Friction scheme: "stommel" (default; the linear friction above alone) or "munk" (owner,
-    /// question 35, ruling 3): Munk's lateral viscosity with a width of `munk_cells` grid cells
-    /// at every latitude, no slip at the coasts, and the linear friction `munk_friction` instead
-    /// of the Stommel friction (`surface::ocean_wind::viscosity`).
-    #[serde(skip_serializing_if = "is_stommel")]
-    pub friction: String,
-    /// Munk width (A/β)^{1/3} in grid cells (knob; chosen by the numerical rule of question 34,
-    /// ruling 2: the smallest c that passes the layer tests).
-    #[serde(skip_serializing_if = "is_one_cell")]
-    pub munk_cells: f64,
-    /// Linear friction with `friction = "munk"` \[s⁻¹\] (knob, 1e-7: r k² L / β at most 0.05 in
-    /// the 2200 × 6500 km basin of rule 4, `out/q35/munk_estimate.py`; a slow rotator, A → 0,
-    /// keeps it, which gives it a steady state, e-folding 116 days).
-    #[serde(skip_serializing_if = "is_munk_floor")]
-    pub munk_friction: f64,
     /// Horizontal diffusivity of both boxes \[m² s⁻¹\]: Codron's (2012) 25 000 for 50 m, scaled
     /// inversely with the total depth as in §2.4 there (3125 for 400 m).
     pub diffusivity: f64,
@@ -501,9 +486,6 @@ impl Default for WindOceanConfig {
             reduced_gravity: 0.03,
             stommel_cells: 1.5,
             friction_min: 1e-6,
-            friction: "stommel".into(),
-            munk_cells: 1.0,
-            munk_friction: 1e-7,
             diffusivity: 3125.0,
             vertical_diffusivity: 1e-5,
             ekman_epsilon: 1e-5,
@@ -515,18 +497,6 @@ impl Default for WindOceanConfig {
 
 fn one() -> f64 {
     1.0
-}
-
-fn is_stommel(s: &str) -> bool {
-    s == "stommel"
-}
-
-fn is_one_cell(x: &f64) -> bool {
-    *x == 1.0
-}
-
-fn is_munk_floor(x: &f64) -> bool {
-    *x == 1e-7
 }
 
 fn is_one(x: &f64) -> bool {
