@@ -301,10 +301,7 @@ fn other_planets_and_grids_munk_floor_scan() {
                 ..EARTH
             })
         });
-        println!(
-            "munk floor {floor:e}: {}",
-            if r.is_ok() { "PASS" } else { "FAIL" }
-        );
+        println!("munk floor {floor:e}: {}", if r.is_ok() { "PASS" } else { "FAIL" });
     }
 }
 
@@ -314,7 +311,10 @@ fn planets(cells: f64) {
 
 fn planets_of(base: World) {
     let cells = base.cells;
-    let short = World { steps: 600, ..base };
+    let short = World {
+        steps: 600,
+        ..base
+    };
     check(
         "4 Omega",
         World {

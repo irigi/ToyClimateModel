@@ -65,12 +65,6 @@
 //!     `tests/ocean_heat.rs` rule 5 (`other_planets_and_grids`) pass with friction = "munk",
 //!     c = 1 and that floor. Not tuned on Earth's gyres. A proposal to the owner, not a default.
 //!
-//! RESULT (2026-12-13, free slip, one round; question 37 stop): **M1 fails at T42** (interior
-//! 10.82 %, boundary current 9.43 %; T85 passes, 3.78 % / 7.15 %); **M2 fails at T42, c = 1**
-//! (22.0 % short); M3 and M4 pass; **M6 fails** (3.43e-8 s⁻¹, as the analytic 3.45e-8); M7 picks
-//! the floor 1e-9 (everything passes at every candidate). `docs/p6b-lateral-viscosity-proposal.md`,
-//! "Question 37, step 2". The failing tests are --ignored so that the suite stays green.
-//!
 //! WIDTH RULE (owner, question 34 ruling 2, applied to c): the smallest c of 0.5, 0.75, 1.0, 1.25,
 //! 1.5 for which M2 holds at T42, M3 holds at T21 and T42, and the planet, grid, restart and thread
 //! checks pass with it. A proposal to the owner, not a default.
@@ -626,10 +620,8 @@ fn solid_body(nlat: usize, cells: f64) -> Vec<(f64, f64, f64)> {
         .collect()
 }
 
-/// M6: solid-body rotation at T42, c = 1, against a tenth of the default floor 1e-7. **FAILS
-/// (2026-12-13, recorded; question 37 stop):** 3.43e-8 s⁻¹. Ignored so that the suite stays green.
+/// M6: solid-body rotation at T42, c = 1, against a tenth of the default floor 1e-7.
 #[test]
-#[ignore]
 fn solid_body_rotation_false_drag() {
     let rows = solid_body(64, 1.0);
     let mut worst = (0.0f64, 0.0f64);
