@@ -1238,6 +1238,25 @@ Not done (next): the records after G3a (one externally made world to equilibrium
 the test world beside it) need the owner's exported world; PNG / GeoTIFF input would need a dependency beyond SPEC.md §2 (convert
 to `.npy` meanwhile); sub-grid orography variance and the bare-soil albedo hint are later outputs (G2). G1a not started.
 
+### Checks
+- Threads: at most 16 at once, stated on each command, `set -o pipefail`. Step 4 runs: frozen binary
+  `out/q43/step4/toyclim_96baaf4`, at most 2 runs × 4 threads.
+- `scripts/check` OK on `q43-sw-star-bands` and on `p10-g3a-import` (the whole stack; `q44-cloud-optics-cause` changes one doc comment, `q37-tree-form-fit` no Rust). `scripts/regress --against origin/main`
+  PASS with the shortwave key off. Code review of the stack: no important findings.
+- No figure was produced in this session (tables only).
+- `out/papers` and `out/` are not committed.
+
+### Not fetched, not read, not done
+- Not fetchable: Slingo (1989, J. Atmos. Sci. 46, 1419–1427; AMS 403) and Ebert & Curry (1992, J. Geophys. Res. 97, 3831–3836;
+  AGU/Wiley). Not in `out/papers`: Priestley & Taylor (1972). Linsenmeier et al. (2015) read through §4.3 only.
+- Ruling 1 (cloud optics) not built; Hab 1 and Yang not rerun for it; the deep-convection share for Yang not measured
+  (question 46).
+- Ruling 5: the column tests of the tree form not written; the 1997 form is the only one (question 47).
+- Ruling 7: P/PET not done.
+- Step 4: why the key cools the Linsenmeier summer pole by ≈ 6 K is not measured (no clear-sky or cloud maps saved); no Yang run
+  with the key (the step asked for one red-star case: Hab 1).
+- P10: the G3a records need the owner's exported world; PNG / GeoTIFF input not done; G1a not started.
+
 ## Open questions for the owner
 
 Latest ruling each; history in [open-questions.md](progress/open-questions.md), closed ones in
