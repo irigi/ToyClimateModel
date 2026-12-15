@@ -88,6 +88,15 @@ impl CloudOpticsParams {
     /// Optics for liquid and ice effective radii `r_liquid`, `r_ice` \[µm\] (clamped to
     /// the ranges of the fits), liquid longwave coefficient `k_lw_liquid` \[m² g⁻¹\] and a
     /// star of temperature `t_eff` \[K\] (near-IR band weights).
+    ///
+    /// **Known limitation under cool stars** (question 44; docs/progress.md, entry 2026-12-16):
+    /// the three near-IR bands are averaged into one set (τ, τω, τωg weighted by the star's
+    /// flux), and a thick cloud's reflectance falls steeply with 1 − ω. The absorbing
+    /// 2.38–4.0 µm band has 6 % of the near-IR weight under the Sun (combined liquid ω 0.979)
+    /// but 19 % at 2600 K (ω 0.938), so the averaged set reflects far less than the three bands
+    /// would separately: in RRTMG with the same clouds, ×1.13 less cloud effect under the Sun,
+    /// ×1.44 at 3400 K, ×2.54 at 2600 K (`tools/cloud_optics_cause.py`). The repair is separate
+    /// near-IR cloud bands; it waits for the papers (question 46).
     pub fn new(r_liquid: f64, r_ice: f64, k_lw_liquid: f64, t_eff: f64) -> Self {
         let rl = r_liquid.clamp(4.2, 16.0);
         let ri = r_ice.clamp(13.0, 130.0);

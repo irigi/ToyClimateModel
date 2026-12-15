@@ -16,6 +16,9 @@ the third humidity abort is the dilute envelope at a 328 K summer pole (question
 obliquity 90° recorded NOT MET, E00o60 is the obliquity benchmark; keys B6, B8a, B8d, B9 added (off by default, bitwise neutral).
 Cloud and hot-shortwave sizing done offline; the scouting cases rerun with the keys. New questions 43–45.
 
+**Owner decision of 2026-12-16 on questions 43–45** (entry of that name): question 44's cause found and stated (the averaging of
+the near-IR cloud bands), the repair stopped on unfetchable papers (question 46); question 45 diagnosed from saved output.
+
 **The plan is `SPEC.md`.** Part I (M0–M6) is accepted; Part II (§9) is milestones **P0–P11**.
 P0–P6 are closed or accepted; PRs are merged by the owner. P0–P9 and PV are
 authorised; P10 runs in parallel; P11 needs a go-ahead. The "M7–M11 first steps" are a **prototype** (SPEC.md
@@ -1034,16 +1037,87 @@ incident): 10 of the 12 columns at 340 K dropped, **the reference holds to 330 K
 - B5, B8b, B8c, B10 wait (ruling 6). No cloud tuning; no change to the semi-gray scheme.
 
 
+## 2026-12-16 — Owner decision on questions 43–45: cloud optics cause, star-following shortwave, tree form, P10 import (branches `q44-cloud-optics-cause`, `q43-sw-star-bands`, `q37-tree-form-fit`, `p10-g3a-import`, stacked in that order)
+
+**Decision (owner, 2026-12-16, after PR #36), recorded:** (1) question 44 approved as a repair: state the cause in the code, then
+make cloud optics follow the star's spectrum with published band properties for liquid and ice (fetched, cited, transcribed), no
+fit to any exoplanet case; column tests first; default only if every Sun case stays bitwise, else behind a key with a question;
+(2) question 43: the proposed shortwave form as a second scheme behind a key, off by default, fitted to reference columns only
+(RRTMG, 250–330 K, Sun and 3000–3400 K), logged as a radiation fit; no SPEC.md edit; (3) question 45 recorded, short diagnosis
+from saved output only; (4) the missing substellar deck in Yang stays a record, no convection or cloud tuning; (5) question 37:
+the season-aware tree form (Brovkin et al. 2002 eq. A11, f_max 0.95, G_min 800 K d), constants from Cramer 2001 / Brovkin 2006
+if they give them, else fitted to the 1997 form on Earth's land; the 1997 form stays selectable; column stage only; (6) P10 may
+start at the first stage of `docs/plans/p10-tectonic-history.md`; (7) question 23: P/PET only if Priestley & Taylor (1972) is in
+`out/papers`; (8) at most 16 threads, stated on every command. Papers in `out/papers` (never committed): Brovkin et al. 2006,
+Cramer et al. 2001, Klein & Hartmann 1993, Slingo (J. M.) 1987, Wang & Ding 2008.
+
+### Step 1: question 45, Linsenmeier E00o60 (saved output `out/q39b/runs/lin15_o60`, years 6–10; no rerun)
+
+Global means: T_s 294.54 K, absorbed SW 227.78, OLR 227.30, net +0.48 W m⁻², planetary albedo 0.333, cloud cover 0.844,
+P 4.24 mm/day. Zonal annual means:
+
+| Latitude | T_s [K] | Insolation | ASR | OLR | Net | Albedo | Cloud |
+|---|---|---|---|---|---|---|---|
+| equator | 288.2 | 334.9 | ≈ 226 | ≈ 225 | ≈ +1 | 0.325 | 0.889 |
+| 13.8° | — | — | — | — | — | 0.350 | 0.896 |
+| 10–35° bands | — | — | — | — | −8 to −10 | — | — |
+| poles | 308.1–308.5 | 374–376 | — | — | +37 to +42 | 0.28–0.30 | 0.81 |
+
+Implied northward atmospheric transport (from the zonal TOA net, slab storage negligible over the 5 years): **equatorward**, peak
+≈ 1.2 PW at 45–52° in each hemisphere (−1.04 PW at 47° N, +1.20 at 52.6° S). The equator is in local TOA balance with
+insolation 335 W m⁻² and albedo 0.33 under cloud cover 0.8–0.9 in every month. Paper (Linsenmeier et al. 2015, arXiv:1401.5323;
+HTML through §4.3 read): Fig. 3 equator ≈ 300 K, poles ≈ 308 K; Fig. 6a annual transport near zero at 60°; no albedo, TOA or
+cloud numbers. **Diagnosis:** transport moves heat toward the equator (the right sign under a 20 K pole–equator contrast) but the
+equator stays cold, so the deficit is radiative at the equator: a planetary albedo of 0.33 under near-overcast cloud. A 300 K
+equator in local balance would need an albedo near 0.2 (estimate from the TOA balance, not measured). Without the paper's cloud
+numbers this cannot be split into cloud amount and cloud optics. Recorded; no tuning.
+
+### Step 2, ruling 1: the cause of question 44 (`tools/cloud_optics_cause.py`; RRTMG_SW of climlab 0.9.2 as for question 39)
+
+**Cause, in the code** (`radiation/cloud_optics.rs`, `CloudOpticsParams::new`): the model has two shortwave albedo bands, so the
+three near-infrared Slingo / Ebert & Curry bands (0.69–1.19, 1.19–2.38, 2.38–4.0 µm) are combined into one set by averaging τ,
+τω and τωg with the star's Planck weights. The 2.38–4.0 µm band absorbs (ω ≈ 0.72 for liquid); its weight is 6 % of the near-IR
+under the Sun (weights 0.63 / 0.31 / 0.06, combined ω 0.979) but 19 % at 2600 K (0.29 / 0.52 / 0.19, combined ω 0.938). The
+reflectance of a thick cloud falls steeply with 1 − ω, so the averaged single-scattering albedo, not the band properties,
+removes most of the near-IR reflection under a cool star. Two-stream sizing (δ-Eddington, LWP 100 g m⁻²): per-band / combined
+near-IR reflectance 1.20 (Sun), 1.34 (3400 K), 1.44 (2600 K).
+
+Measured on the saved cloud fields (sunlit columns of 4–5 snapshots; CRE_SW in W m⁻² at the columns' mean incident flux):
+
+| Case (run) | R0 RRTMG own optics | R1 published optics per RRTMG band | R2 the model's two sets in RRTMG | M the model |
+|---|---|---|---|---|
+| Hab 1, 2600 K (`out/q39b/hab1_3d`, 2320 columns, 480.7 W m⁻²) | −48.19 (albedo 0.248) | −50.56 (0.253) | −19.92 (0.189) | −18.77 (0.203) |
+| Yang, 3400 K (`yang_fix`, 1856 columns, 854.6) | −219.28 (0.298) | −232.48 (0.313) | −161.29 (0.230) | −167.38 (0.236) |
+| Earth gate A, Sun (`out/p5/H/gates/gate_a`, 3941 columns, 825.1) | −188.63 (0.335) | −195.74 (0.343) | −172.73 (0.315) | −171.39 (0.317) |
+
+R1 vs R2 isolates the combination (same solver, same cloud, same band properties): ×2.54 at 2600 K, ×1.44 at 3400 K, ×1.13
+under the Sun. The model reproduces R2 (M within 1–6 W m⁻²), and the published optics per band reproduce RRTMG's own
+(R1 within 5 %). **So the repair is to keep the near-IR bands separate** (each its own solver band, weighted by the star),
+which also changes the Sun: +23 W m⁻² more cloud reflection on the Earth gate's sunlit columns (R1 − R2), so it cannot be the
+default (it would be behind a key with a question).
+
+**Stopped here (owner stop: "the reference papers for the cloud optics cannot be fetched").** The band constants in the code were
+transcribed from the NCAR CAM source, not from the papers; Slingo (1989, J. Atmos. Sci. 46, 1419–1427) is refused to automated
+fetching by the AMS site (HTTP 403) and Ebert & Curry (1992, J. Geophys. Res. 97, 3831–3836) is behind AGU/Wiley; neither is in
+`out/papers` (the Slingo there is J. M. Slingo 1987, the cloud cover scheme). No code changed for ruling 1; Hab 1 and Yang were
+not rerun; the deep-convection share for Yang is not measured. Question 46.
+
 ## Open questions for the owner
 
 Latest ruling each; history in [open-questions.md](progress/open-questions.md), closed ones in
 [closed-questions.md](progress/closed-questions.md).
 
-45. **P7: Linsenmeier E00o60 equator 12 K too cold** (step 5): poles match Fig. 3, equator 288 against ≈ 300 K. Recorded.
+46. **P7: cloud optics under other stars (question 44, ruling 1): stopped, papers not fetchable** (entry 2026-12-16, step 2).
+    Cause stated: the averaging of the three near-IR Slingo / Ebert & Curry bands into one set (R1 vs R2: ×2.54 at 2600 K, ×1.44 at
+    3400 K, ×1.13 under the Sun). The repair (separate near-IR cloud bands weighted by the star) changes the Earth gate's sunlit
+    cloud effect by −23 W m⁻², so it would go behind a key. Needed: Slingo (1989) and Ebert & Curry (1992) in `out/papers`.
+45. **P7: Linsenmeier E00o60 equator 12 K too cold** (step 5): poles match Fig. 3, equator 288 against ≈ 300 K. Recorded;
+    diagnosed 2026-12-16 from saved output: transport is equatorward (≈ 1.2 PW at 45–52°), the deficit is the equator's albedo
+    0.33 under cloud cover 0.89; the paper gives no cloud numbers to split it.
 44. **P7: cloud optics under red stars** (step 2). With the same cloud RRTMG reflects 2.6× (Hab 1) and 1.3× (Yang) the model's
     shortwave cloud effect, almost all near-infrared; under the Sun within 10 %. This is the whole Hab 1 albedo gap and a quarter of
     Yang's; the rest of Yang's is the missing thick substellar deck. Any change is cloud optics (question 13), which the rules
-    reserve for the owner.
+    reserve for the owner. Ruling 1 of 2026-12-16: repair approved; cause stated, stopped on the papers (question 46).
 43. **P7: the semi-gray shortwave above 300 K and under red stars** (step 3). Proposal: a star-following near-IR k-distribution
     (~20 gray terms, weights from the RRTMG band shares) plus a visible-band water term. It holds 3000–3400 K over 250–330 K
     (rms 3–5 W m⁻²); for the Sun it needs the visible term. Changes Earth columns at 260–300 K by up to 8 W m⁻² at the surface. A
