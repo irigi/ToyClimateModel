@@ -32,6 +32,10 @@
 //! - `mode_off_is_unchanged`: the dry and the moist land columns with `[vegetation] mode =
 //!   "off"` (with and without the other keys) build no vegetation and give records (T_s, every
 //!   diagnostic, residuals) bitwise equal to the same case without the block over 48 steps.
+//! - `single_scheme_steps_feed_no_zero_tas` (review of PRs #29–#33, 2026-12-15; written before
+//!   its first run): the moist land column with synchronous vegetation; 4 steps of each scheme
+//!   alone (`step_with`); the accumulated mean temperature is above 150 K for every scheme (a
+//!   scheme that does not write `tas` left its slot at 0 K, and that went into the climatology).
 //! - `three_d_refuses_prognostic`: the T21 test world with `mode = "prognostic"` fails at set-up
 //!   with a message naming PV item 3.
 
@@ -369,4 +373,19 @@ fn time_scale_in_seconds_for_any_orbit() {
     );
     assert!((years[0] / years[1] - 1.0).abs() > 0.01);
     assert!(same && err < 1e-12);
+}
+
+#[test]
+fn single_scheme_steps_feed_no_zero_tas() {
+    let n = moist_land_with(VEG_SYNC).schemes.len();
+    for i in 0..n {
+        let mut s = moist_land_with(VEG_SYNC);
+        for _ in 0..4 {
+            s.step_with(&[i]);
+        }
+        let name = s.schemes[i].name();
+        let c = s.vegetation.as_mut().unwrap().acc.finish()[0];
+        eprintln!("{name} alone: climatology T {:.2} K", c.t_mean);
+        assert!(c.t_mean > 150.0, "{name} alone: T {}", c.t_mean);
+    }
 }

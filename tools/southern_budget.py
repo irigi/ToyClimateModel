@@ -9,7 +9,8 @@ Those three are ESTIMATED from monthly maps with linear fits to runs of the same
   atmospheric solar absorption / rsdt ~ pw, sqrt(pw), clwvi, clt, sea ice, cloud effect / rsdt, mean sun;
   rlds / (sigma tas^4) ~ ln pw, clt, clwvi, tas;   shf ~ w dT, dT, w, 1, sea ice, sic dT (dT = ts - tas);   rlus = sigma ts^4.
 Printed: the rms of each fit per cell and month, its area-mean error south of the latitude in the fit runs, and for each
-run the CLOSURE: estimated net surface flux + ocean heating - storage. It is not used in the fits, so it is their test.
+run the CLOSURE: estimated net surface flux + ocean heating. Storage is not subtracted (it is not stored), so the closure is
+zero only for a run in equilibrium over the averaged years. It is not used in the fits, so it is their test.
 Signs: positive = into the surface water/ice. W m^-2 of sea area south of the latitude.
 Observations: CERES EBAF Ed4.1 (TOA and surface radiation), NCEP/NCAR latent and sensible heat 1991-2020 (a model product,
 weakly constrained here); their sum does not close, the residual is printed, not distributed.

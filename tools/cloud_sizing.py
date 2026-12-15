@@ -80,6 +80,8 @@ def main():
     o = c["orbit"]
     steps = sorted(int(p.stem.split("_")[-1]) for p in (run / "fields").glob("cldwp_*.npy"))
     steps = [s for s in steps if s * dt / 86400 >= a.from_day]
+    if not steps:
+        raise SystemExit(f"{run}: no stored cldwp snapshot at or after day {a.from_day}")
     steps = [steps[i] for i in np.unique(np.linspace(0, len(steps) - 1, a.snapshots).round().astype(int))]
     js = np.arange(0, nl, a.lon_stride)
     res = np.zeros((len(ramps), n, 2, 2))  # ramp, row, (all, sea weight), (asr, olr)
@@ -120,7 +122,9 @@ def main():
                             albedo=alb, s0=float(s0 * mu), mu0=float(mu), t_eff=5772.0, co2_ppm=400.0, mu_min=0.05)
                 for r, (name, (t0, wd, fb)) in enumerate(ramps.items()):
                     x = qs[:, i, j]
-                    wp = cwp[:, i, j] * np.minimum(fb * BETA * x, WMAX) / np.minimum(BETA * x, WMAX)
+                    # water scaled by the ratio of min(beta q_sat, water_max); 1 where q_sat = 0 (no water to scale)
+                    den = np.minimum(BETA * x, WMAX)
+                    wp = cwp[:, i, j] * np.divide(np.minimum(fb * BETA * x, WMAX), den, out=np.ones_like(den), where=den > 0)
                     cc = cl[:, i, j]
                     if a.cover:
                         ph = sh * ps[i, j]

@@ -282,6 +282,11 @@ It is the default Explorer view.
 
 ## 3. World generator (track G, draft spec for P10)
 
+> **2026-12-13:** the stages of 3.3 are revised by
+> [p10-tectonic-history.md](p10-tectonic-history.md): G1 becomes a simulated plate history,
+> the heightmap import (G3a) is built first, and G4 becomes an optional force balance. That
+> file wins where the two differ; the rest of this section stands.
+
 ### 3.1 Purpose and outputs
 
 A deterministic generator (seed + parameters → world) for alternative Earths and

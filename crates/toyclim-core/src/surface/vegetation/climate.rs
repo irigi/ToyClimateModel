@@ -16,6 +16,20 @@ use super::{Vegetation, DAYS_PER_YEAR, YEAR};
 /// Freezing point used for the growing degree-days \[K\] (0 °C).
 const T_ZERO: f64 = 273.15;
 
+/// Relative round-off (in orbits) within which a time counts as an orbit boundary: times are
+/// sums of steps, so a boundary can come out a few ulps early or late.
+const BOUNDARY_TOL: f64 = 1e-9;
+
+/// Whole orbits completed by time `t` \[s\], with a boundary missed by round-off counted.
+fn orbits_done(t: f64, year: f64) -> f64 {
+    let x = t / year;
+    if (x - x.round()).abs() <= BOUNDARY_TOL {
+        x.round()
+    } else {
+        x.floor()
+    }
+}
+
 /// One orbit's climatology at a land point.
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct AnnualClimate {
@@ -95,7 +109,14 @@ impl ClimateAccumulator {
         self.w_sum.fill(0.0);
         self.p_sum.fill(0.0);
         self.sf_sum.fill(0.0);
-        let first = (t / self.year).ceil();
+        // a time that is a boundary up to the round-off of summed steps counts as that
+        // boundary (else a whole orbit would be skipped)
+        let x = t / self.year;
+        let first = if (x - x.round()).abs() <= BOUNDARY_TOL {
+            x.round()
+        } else {
+            x.ceil()
+        };
         self.skip_until = first * self.year;
         self.end = first as i64 + self.span as i64;
     }
@@ -126,7 +147,7 @@ impl ClimateAccumulator {
             }
         }
         self.w_sum[k] += dt;
-        let reached = ((t + dt) / self.year).floor() as i64;
+        let reached = orbits_done(t + dt, self.year) as i64;
         if reached >= self.end {
             self.end = reached + self.span as i64;
             Some(self.finish())
