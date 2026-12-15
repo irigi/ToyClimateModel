@@ -38,7 +38,9 @@
 //! - rest: dτ/d(p/p₀) = (p/p_ref)^n [a + b ln(1 + c q)] + (p/p_ref)^n_c d ln(CO₂/360 ppm);
 //! - window: dτ/d(p/p₀) = (p/p_ref)^n [a_w + b_w q] + (p/p_ref)^n_c d_w ln(CO₂/360 ppm)
 //!   + c_w q² (p/p_ref);
-//! - ln(CO₂/360) stands for L + κL² (`lw_co2_curvature`, 0 in Geen's form);
+//! - ln(CO₂/360) stands for L + κL² (`lw_co2_curvature`, 0 in Geen's form) from 100 ppm, the
+//!   lowest CO₂ of the fit, upwards, and for its tangent at 100 ppm below (the parabola turns
+//!   at L = −1/(2κ), 39 ppm, and gave a planet without CO₂ an opaque CO₂ greenhouse; 2026-12-14);
 //! - each clamped at ≥ 0, divided by the diffusivity 1.66 (the solver's τ is vertical).
 //!
 //! The pressure factors extend Geen's Earth form (n = 0, no p in the q² term) to other
@@ -335,10 +337,16 @@ impl SemiGray {
     /// The CO₂ amount term: L + κL² with L = ln(CO₂/360 ppm). The curvature κ lets the
     /// forcing per doubling grow with the amount, as in the RRTMG reference (about 3.4,
     /// 4.1 and 5.1 W m⁻² per doubling at 100–280, 400–800 and 2000–10000 ppm for the
-    /// 290 K column).
-    fn co2_log(&self) -> f64 {
+    /// 290 K column). The parabola holds in the range of the fit; below [`CO2_FIT_MIN`] it goes
+    /// on along its tangent there, so less CO₂ never adds opacity.
+    pub(super) fn co2_log(&self) -> f64 {
         let l = (self.co2_ppm.max(1e-9) / 360.0).ln();
-        l + self.lw_co2_curvature * l * l
+        let k = self.lw_co2_curvature;
+        if self.co2_ppm >= CO2_FIT_MIN {
+            return l + k * l * l;
+        }
+        let l1 = (CO2_FIT_MIN / 360.0).ln();
+        l1 + k * l1 * l1 + (1.0 + 2.0 * k * l1).max(0.0) * (l - l1)
     }
     fn co2_band_on(&self) -> bool {
         self.lw_co2_band[0] > 0.0
@@ -439,6 +447,9 @@ impl SemiGray {
     }
 }
 
+/// Lowest CO₂ \[ppm\] of the columns the longwave was fitted to (SPEC.md P3 acceptance 2;
+/// `tools/calibrate_radiation.py`).
+const CO2_FIT_MIN: f64 = 100.0;
 /// Band centre of the CO₂ band \[m⁻¹\] (Jeevanjee et al. 2021, Table 1: 667.5 cm⁻¹).
 const CO2_NU0: f64 = 66_750.0;
 /// Reference pressure of κ₀ \[Pa\] and the paper's diffusivity factor (Table 1, eq. 2).

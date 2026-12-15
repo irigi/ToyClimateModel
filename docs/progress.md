@@ -160,7 +160,7 @@ Format per SPEC.md §10 item 10. Newest entry at the bottom.
 | P4 Clouds, Earth-like energy balance | **closed 2026-12-04** (owner ruling of 2026-12-03): 1, 2, 3 (cover 0.674, shape in every year) and 5 met at the P5 gate of de09870; 4: slab 400 ppm 299.63 K (outside 283–293 K, open with the owner), 2×CO₂ +3.65 K, both equilibrated. Summary below; archive [P4.md](progress/P4.md) |
 | P5 Earth gate (prescribed ocean) | **accepted 2026-12-05** (summary below; archive [P5.md](progress/P5.md)) (owner; met under the SPEC rule; branch `p5-earth-gate`, PR #9): gate A (frozen defaults, S_c 8.8, sponge, pressure-surface T diffusion) T42 1 + 5 years meets P4 criteria 1, 2, 3 (shape in every year) and 5; **P5 rows 18 / 19** (NH snow fails, ruled a limitation); G 1.54; cost 27.8 min per year idle; spectral Courant max 0.838 (years 2–3), never above 1.0. Control gate B (T diffused along σ) also 18 / 19, G 2.00. Run-health record and radiation-interval option (off) added, bitwise neutral. P2 land reruns pass (slab50 not equilibrated after 15 years, question 17); regress PASS (the `testworld_t21` snow patch signed off) |
 | P6 Ocean (Ekman, reduced-gravity layer), coupled Earth | P6a: scheme and conservation done; **OHT peak row fails** (2.0 against 3.1 PW, question 19; rerun after the energy-balance correction, ruling 5); the correction: longwave ozone term fitted, base refit stopped (question 24), surface terms sized; 2026-12-08: humidity diagnosis done, ozone run stopped the combined run (question 25); question 25: T42 record with `ifs_mixed` + snow on ice keeps the P5 rows (G 1.38), net TOA 2.10 below CERES, stratosphere +6 to +14 K at 50–20 hPa from missing CO₂ cooling (question 26); question 26: longwave package fitted, fails the SCM RCE (295.38 K), salinity and MACv2 aerosol options added (question 27); question 27: no point of the trade-off map nor the fallback passes P3 (test 5 or the RCE CO₂ range), stratospheric bias recorded as a limitation (question 28); question 28: longwave fit with the 2×CO₂ bound passes P3 offline but fails criterion 4 (the aquaplanet), which current code fails too; path N T42 (`ifs_mixed` + snow + salinity) keeps 17 / 19 P5 rows, net TOA 1.85 below CERES; freeze proposal (question 29); question 29: aquaplanet closed as P4 row 4, path L T42 keeps 17 / 19 rows, N − CERES +0.66, idle cost 34.2 min/yr; freeze choice (question 30); **question 30: path N frozen, reruns pass, Earth slab 288.13 K; the Codron peak fails at equilibrium (+1.75 / −1.66 PW, question 31)**; **question 31, second part: return flow corrected, peak +1.84 / −1.72 PW still fails, three rows pass, Earth slab 287.95 K; proposal "record as not met and close"**; **P6a closed 2026-12-12, peak row recorded as not met (owner, question 32)**; P6b: go-ahead 2026-12-12; criterion 1 met at T42 (6.2 %), coupling in work; **2026-12-13: stopped at question 33 step 2, the layer's interior is friction-limited (10–45 % of Sverdrup), question 34**; T21 run to year 100 continuing; **2026-12-15: T42 equilibrated at year 50, 11 of 15 rows of criterion 2 (4 not met: three by ruling 3 of question 38, southern ice); close proposed (question 40)** |
-| P7 Exoplanet gates | not started |
+| P7 Exoplanet gates | first scouting item: two of three humidity aborts traced to the longwave at low CO₂ and fixed (2026-12-14); question 39 |
 | PV Vegetation–climate feedback (new 2026-12-07, between P7 and P8) | 2026-12-13 (branch `pv-vegetation`): item 1 (single-column tests) passes, item 2 (`mode = "off"` bitwise) regress PASS; no 3-D coupling yet |
 | P8 Local statistics, downscaling, biomes, exports | not started |
 | P9 Viewer | **V0 done 2026-12-07** (branch `p9-v0-explorer`, stacked on `explorer`): Explorer and Expert modes, timeline, 7 maps, climate chart, playback of saved runs. **V1 mostly done 2026-12-07** (branch `p9-v1-weather`, stacked on V0): weather stream (bitwise neutral), winds with isobars, ocean drift, heat transport, meteogram; P/PET and the monsoon annotation wait for papers (question 23). Screenshots `docs/figures/P9/` for the owner |
@@ -5436,6 +5436,62 @@ No code, no run, no figure, no tuning change.
   export may be used for the import record, kept local.
 - **Next step:** the merge of this branch; then G3a (import), tests first.
 
+## 2026-12-14 — P7, first scouting item: the humidity aborts (branch `p7-humidity-abort`; owner decision on question 38, ruling 7)
+
+**Result: a coding defect of the longwave at low CO₂, fixed with a column test.** No default, no Earth result and no knob changes.
+
+### Reproduced
+- Yang et al. (2013) case, main f081cc7, 3 threads, more output fields: aborts at step 18920, day 262.8, the step of the scouting run
+  ("specific humidity above 0.1 kg/kg for 101 consecutive steps"). Global T_s 295.9 K, warmest 329.8 K, vapour 158 kg m⁻².
+
+### Cause
+- The CO₂ terms of the semi-gray longwave use L + κL², L = ln(CO₂/360 ppm), κ = 0.224, fitted to RRTMG from 100 to 10 000 ppm. The parabola has its
+  minimum at 39 ppm. **Below that, less CO₂ gives more opacity.** With no CO₂ (the code's floor is 1e-9 ppm) the term is +132 instead of negative.
+- Clear-sky OLR of the model minus RRTMG (climlab 0.9.2, no ozone; moist adiabat, 1 bar, RH 0.6), W m⁻²:
+
+| T_s | 0 ppm, before | 0 ppm, after | 1 ppm, before → after | 10 ppm, before → after | 100 ppm (unchanged) |
+|---|---|---|---|---|---|
+| 250 K | −72.0 | +8.5 | −21.4 → −1.9 | −8.8 → +0.6 | −1.8 |
+| 290 K | −150.8 | +3.2 | −42.2 → −14.1 | −16.8 → −8.3 | −3.9 |
+| 310 K | −140.2 | +11.1 | −37.0 → −12.3 | −18.3 → −11.3 | −7.5 |
+
+- Both M-star cases that abort (Yang 2013, Haqq-Misra 2018 at 3000 K) have N₂ and no CO₂, which is inside the supported envelope (SPEC.md P-5, CO₂ up to
+  1 %). They gained about 95–140 W m⁻² (absorbed solar minus OLR in the snapshots) and warmed until the surface air passed 0.1 kg/kg. The guard itself was right.
+- Earth cases (348–800 ppm) and the THAI cases (400 ppm) never reach that branch.
+
+### Fix
+- Below 100 ppm, the lowest CO₂ of the fit, the term continues along its tangent (`semigray.rs`, `co2_log`). No new knob; nothing fitted. From 100 ppm upwards it is the
+  same expression, bit for bit.
+- Sized offline against three other forms (value held at the parabola's minimum; with a floor; plain logarithm with a floor): the tangent has the smallest OLR error at 0 ppm.
+- Test `low_co2_is_transparent`: OLR never rises with CO₂ from 0 to 10 000 ppm at four temperatures; within 20 W m⁻² of RRTMG from 0 to 100 ppm; bitwise from 100 ppm.
+- Left over: the surface longwave is up to 27 W m⁻² off below 100 ppm (270 K column, 0.1 ppm).
+
+### The two cases with the fix (records, not acceptance; stopped for the checks at day 400, then continued)
+| | abort before | day 400: global T_s / warmest [K] | ASR / OLR [W m⁻²] | planetary albedo | paper |
+|---|---|---|---|---|---|
+| Yang 2013, 3400 K, 1600 W m⁻² | day 262.8 | 288.6 / 313.4 | 295.6 / 283.2, still warming slowly | 0.26 (0.16 at the abort) | 0.53; 246 K |
+| Haqq-Misra 2018, 3000 K | day 303.8 | 283.3 / 313.7 | 263.5 / 270.7 | 0.19 (0.08) | temperate |
+
+- Largest humidity in the Yang case at day 400: 0.036 kg/kg.
+- **Both ran the full 1800 days without an abort** (ended 2026-12-15). Day 1800: Yang 295.1 K global, ASR − OLR +8.8 W m⁻², still warming
+  (planetary albedo about 0.25); Haqq-Misra 282.5 K, −4.5 W m⁻². Records only, not acceptance runs.
+- **What remains is not this defect.** The upper troposphere is still very warm and stable (257 K at 100 hPa, 276 K at 270 hPa on the day side at day 300), deep convection
+  runs in about 1 % of columns or fewer, and the thick reflecting cloud of the paper is absent. Question 39.
+- The Haqq-Misra run shows a log-grid Courant number up to 2.3 (not the spectral one that the abort watches).
+
+### The third abort is a different matter
+- Linsenmeier et al. (2015), obliquity 90°, day 1581.9: CO₂ 380 ppm, so this fix does not touch it. Not rerun. Its poles reach 323 K at the equinox and pass
+  330 K in polar summer, where saturated surface air holds 0.1 kg/kg. *Interpretation:* the run leaves the supported envelope. Not diagnosed further.
+
+### Checks
+- `scripts/check` (8 threads): OK.
+- `scripts/regress --against origin/main --threads "1 4" --jobs 2`: **PASS**, all six cases bit for bit identical. None of them uses the semi-gray longwave below 100 ppm;
+  the bitwise rule of the new test covers the Earth amounts.
+
+### Not fetched, not read, not done
+- No paper was fetched; the numbers of Yang (2013) and Haqq-Misra (2018) are those transcribed in the scouting.
+- No tuning; no aquaplanet or exoplanet result was used to choose the form.
+
 ## 2026-12-15 — Review of PRs #29–#33 (one combined diff) and its fixes (branch `review-fixes-29-33-pr`)
 
 Asked by the owner in the session: a code review of PRs #29–#33 as one diff, the merge conflict of #31 removed, the findings
@@ -5492,6 +5548,12 @@ Latest ruling each; history in [open-questions.md](progress/open-questions.md), 
       low-cloud ω rule off (planet-independent), gives about −5 W m⁻² there and costs about −8 W m⁻² of tropical cloud reflection.
     - For a ruling: (a) close P6b with the four rows recorded as not met (recommended); or (b) one tuning round with the ω rule off,
       followed by P4/P5 reruns, before closing.
+39. **P7: hot, convection-free atmospheres under red stars** (2026-12-14; entry "P7, first scouting item"). With the CO₂ defect fixed the M-star cases
+    stay in the supported range, but the planetary albedo is 0.26 against 0.53 in Yang et al. (2013).
+    - Seen: near-infrared starlight heats the vapour aloft, the column is stable, deep convection runs in about 1 % of columns or fewer, and no thick cloud forms over the substellar point.
+    - Two suspects, neither tested: (i) the near-infrared absorption by well-mixed gases (`dry_abs`, 0.41) is Earth's O₂, CO₂ and CH₄ and does not follow the planet's
+      composition, so it also acts in pure N₂; (ii) the near-infrared band shares are fitted to the Sun and the same for every star.
+    - Recommended: size both offline against a line-by-line or correlated-k reference for a 3000–3400 K star before any change. This is a design matter, not a defect fix.
 38. **P6b: the Munk line fails with free slip too** (2026-12-13; entry "Owner decision on question 37"). **Answered 2026-12-14: (a)**, the line
     ends and the code leaves the tree; worked in the entry "Owner decision on question 38". (PR #29 uses 38 for another question.)
     One round: M1 at T42 interior 10.82 % (limit 10 %), rule 4 at T42 with c = 1 22.0 % short (limit 20 %), and the div–curl

@@ -363,6 +363,45 @@ fn co2_doubling_forcing() {
     assert!((2.5..=5.0).contains(&d), "ΔOLR = {d}");
 }
 
+/// Little or no CO₂ (P7 humidity aborts, 2026-12-14): the clear-sky OLR never rises with added
+/// CO₂, from none to 1 % by volume; from 0 to 100 ppm it is within 20 W m⁻² of RRTMG for the same
+/// column (climlab 0.9.2, no ozone); from 100 ppm upwards the fitted L + κL² is kept bit for bit.
+/// The limit of 20 was set after the form had been sized offline (worst −15 W m⁻², 290 K); with
+/// the parabola at all amounts 0 ppm is off by −151 W m⁻² there.
+#[test]
+fn low_co2_is_transparent() {
+    let with = |co2_ppm: f64| SemiGray {
+        co2_ppm,
+        ..SemiGray::default()
+    };
+    for ts in [230.0, 260.0, 288.0, 310.0] {
+        let mut last = f64::INFINITY;
+        for c in [
+            0.0, 1e-9, 1e-6, 1e-3, 0.1, 1.0, 10.0, 39.0, 99.9, 100.0, 400.0, 1e4,
+        ] {
+            let o = olr(&with(c), ts);
+            assert!(o <= last + 1e-9, "T_s {ts}, {c} ppm: {o} after {last}");
+            last = o;
+        }
+    }
+    for (c, rrtmg) in [
+        (0.0, 282.16),
+        (0.1, 281.20),
+        (1.0, 277.69),
+        (10.0, 268.58),
+        (50.0, 261.14),
+        (100.0, 258.11),
+    ] {
+        let o = olr(&with(c), 288.0);
+        assert!((o - rrtmg).abs() < 20.0, "{c} ppm: {o} against {rrtmg}");
+    }
+    let k = SemiGray::default().lw_co2_curvature;
+    for c in [100.0, 280.0, 348.0, 380.0, 400.0, 800.0, 2000.0, 1e4] {
+        let l = (c / 360.0f64).ln();
+        assert_eq!(with(c).co2_log().to_bits(), (l + k * l * l).to_bits());
+    }
+}
+
 /// Test 6: Clear-sky shortwave, Sun, cos zenith 0.5, 25 kg m⁻² of water, ocean albedo:
 /// atmospheric absorption 17–24 %, planetary albedo within 0.015 of RRTMG for the same
 /// column (restated 2026-11-18, open question 9). Earth configuration: the calibrated
