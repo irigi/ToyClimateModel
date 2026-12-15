@@ -114,6 +114,10 @@ and page are given here; the doc comment of that file repeats them.
   side of the rule stated before the fit (> 0.15). The difference sits in cells with GDD₀ ≤ 800 K d (14.6 % of
   land, 86 % of the squared difference), the cold oceanic climates where eq. (2) overestimates trees (Brovkin et al.
   1997, p. 259). **Assumption, not adopted; the code is unchanged** (owner stop, question 47).
+  **Owner decision on questions 43, 46 and 47, ruling 5 (option (a)):** the difference is accepted as the intended
+  effect of G_min; the constants go in as fitted (full precision, `VegetationParams::default`), labelled an
+  assumption, c at its upper bound; selectable as `[vegetation] tree_form = "gdd_a11"`, the 1997 form stays the
+  default (`"brovkin1997"`); vegetation itself stays off by default, no 3-D coupling yet.
 - Wang, Mysak, Wang & Brovkin (2005, Clim. Dyn. 24, 469): not open.
 - The ECHAM5 report (Roeckner et al. 2003, MPI Report 349) was opened to look for a bare-soil
   evaporation rule; its land chapter does not give one. No other source for "β of bare soil
