@@ -12,6 +12,10 @@ suspects first; a planet-following term only on the terms of ruling 4. The decis
 of [P6.md](progress/P6.md). **Done the same day:** both suspects sized, neither explains the albedo or the heating aloft (no code);
 the third humidity abort is the dilute envelope at a 328 K summer pole (question 42); the next scouting items need the owner.
 
+**Owner decision of 2026-12-15 on questions 39 and 42** (entry of that name): 39 closed as sized (the gap is cloud); Linsenmeier
+obliquity 90° recorded NOT MET, E00o60 is the obliquity benchmark; keys B6, B8a, B8d, B9 added (off by default, bitwise neutral).
+Cloud and hot-shortwave sizing done offline; the scouting cases rerun with the keys. New questions 43–45.
+
 **The plan is `SPEC.md`.** Part I (M0–M6) is accepted; Part II (§9) is milestones **P0–P11**.
 P0–P6 are closed or accepted; PRs are merged by the owner. P0–P9 and PV are
 authorised; P10 runs in parallel; P11 needs a go-ahead. The "M7–M11 first steps" are a **prototype** (SPEC.md
@@ -894,11 +898,156 @@ target; (6) one line in the PV item 3 list; (7) at most 16 threads. No default c
 - RRTMG's within-band solar weighting and its 1050 hPa table edge are limitations of the reference; RRTMG's gravity is Earth's.
 - No code for ruling 4 (not applicable); no tuning; no long run beyond the reproduction.
 
+## 2026-12-15 — Owner decision on questions 39 and 42: cloud sizing, hot shortwave proposal, case-fidelity keys, scouting reruns (branch `q39-42-owner-decision`)
+
+Owner decision of 2026-12-15 (follows PR #35). Rulings: (1) question 39 closed as sized, the gap is cloud, no code; (2) question 42
+option (a): Linsenmeier obliquity 90° recorded **NOT MET**, stays on the P7 list, the 0.1 kg/kg limit stays, no variant; a lower
+obliquity above the paper's critical one may be run as the obliquity benchmark; (3) semi-gray shortwave above 300 K: an offline
+proposal only; (4) red-star cloud: offline sizing only, no cloud tuning, 0.53 and the THAI ranges comparisons only; (5) A3: no
+changed default, a case may switch on the sponge; (6) keys B6, B8a, B8d, B9 approved, off by default, bitwise neutral; (7) at most
+16 threads. **No default changed, nothing tuned, no fitted constant changed** (no `docs/tuning.md` entry: nothing to log).
+
+### Step 1
+- `tools/test_join_climatology.py` rerun (4 threads): **PASS**, 180 climatology files, 240 samples, largest difference 3.2e-15 (sums)
+  and 1.2e-15 (means) of the field maximum.
+- Rulings 1 and 2 written into the open questions; 39 and 42 moved to [closed-questions.md](progress/closed-questions.md).
+- **Obliquity benchmark:** the paper (arXiv:1401.5323v4, Tables 1–2, read) ran θ ∈ {0, 60, 90}; θ_c ≈ 55° (§2.2). E00o60 (e = 0,
+  50 m) is the only case above θ_c besides 90°; compared with **Fig. 3 left** (red), read off the plot (±2 K). Case
+  `cases/bench/linsenmeier2015/lin15_e00o60_t21.toml`, sea-ice albedo 0.7 of Table 1 through key B6.
+
+### Step 2: cloud sizing, offline (`tools/cloud_sw_sizing.py`, RRTMG_SW as for question 39)
+RRTMG gets the model's own cloud (cover, liquid and ice path from `cl` and `cldwp`, ice share from the model's temperature ramp,
+maximum-random overlap, McICA; r_liq 10 µm, r_ice 30 µm) under the case's star, on the day-side columns (cos zenith > 0.05).
+Reflected flux per unit incident = albedo; CRE_SW = clear − all-sky reflected; W m⁻² of the columns' mean incident flux.
+Hab 1: a 30-day continuation of the scouting run with 3-D fields (`out/q39b/hab1_3d`, 5 snapshots, 2320 columns, 1595 icy with the
+broadband ice albedo inverted from the run's clear-sky ASR). Yang: `p7/yang_fix`, 4 snapshots, 1856 columns. Earth control:
+P5 gate A (T42), 4 snapshots, 1903 ice-free ocean columns (25 % of the incident flux on land or ice left out).
+
+| case (incident) | albedo: run / model offline / RRTMG, same cloud | CRE_SW model / RRTMG (vis, NIR) | cover | day-side cloud water path |
+|---|---|---|---|---|
+| Hab 1, 2600 K (481) | 0.204 / **0.203** / **0.248** | −18.8 / −48.2 (−6.8, −41.4) | 0.73 | 0.052 kg m⁻² |
+| Yang, 3400 K (855) | – / **0.236** / **0.298** | −167.4 / −219.3 (−63.4, −155.9) | 0.94 | 0.093 |
+| Earth, Sun (846) | – / **0.316** / **0.333** | −175.1 / −192.1 (−112.6, −79.4) | 0.77 | 0.065 (all columns) |
+
+RRTMG with more cloud (deck: cover ≥ 0.8 below σ 0.68 and ≥ 0.6 above σ 0.44 where the layer has water; water × 2, 4, 8):
+
+| case | deck | deck, water × 2 / × 4 / × 8 | model cover, water × 2 / × 4 / × 8 |
+|---|---|---|---|
+| Hab 1 | 0.267 | 0.304 / 0.338 / 0.365 | 0.278 / 0.309 / 0.335 |
+| Yang | 0.354 | 0.407 / 0.448 / 0.476 | 0.355 / 0.403 / 0.438 |
+| Earth | 0.396 | 0.483 / 0.562 / 0.623 | 0.403 / 0.471 / 0.527 |
+
+- **Control:** under the Sun the model's cloud reflects within 10 % of RRTMG (CRE −175 against −192; albedo 0.316 against 0.333).
+- **(a) Cloud optics in the near-infrared:** with the same cloud RRTMG reflects 1.31× (Yang) and **2.57×** (Hab 1) the model's CRE;
+  RRTMG's cloud effect is 71 % (Yang) and 86 % (Hab 1) near-infrared, against 41 % under the Sun. The model's clouds reflect too
+  little near-infrared light, which matters little for the Sun and much for red stars (question 13's optics).
+- **(b) Too little cloud or water:** Hab 1 has more day-side cloud water (0.052 kg m⁻²) than LMD-G (0.033, Sergeev et al. 2022)
+  and a cover near ROCKE-3D's 0.77: (a) alone brings its albedo from 0.203 to 0.248, inside the THAI range 0.22–0.28 (a
+  comparison), and the CRE from −19 to −48 (THAI −22 to −48 for CRE_SW, Table 4). The Hab 1 gap is **(a) essentially all**.
+  Yang: cover is already 0.94; cloud water is 1.4× the Earth control, against "several times Earth's" in the paper (no number).
+  Of the gap from 0.236 to Yang's 0.49 (Table 1; text 0.53), (a) is 0.062 (24 %); a substellar deck adds 0.056, deck with 4×
+  water 0.150 more; even deck with 8× water in RRTMG (0.476) stays below 0.49. The Yang gap is (a) one quarter and **(b) three
+  quarters**, the missing thick substellar deck with several times the water.
+- Not tuned; nothing changed.
+
+### Step 3: semi-gray shortwave above 300 K, offline (`tools/sw_hot_proposal.py`; no model change)
+Columns: Earth air (400 ppm, no ozone), moist adiabats on L26 under 200 K, T_s 250–340 K, RH 0.75 and 1, cos zenith 0.25/0.5/0.87,
+surface albedo 0.06/0.25 (120 columns). Reference RRTMG_SW, one run per band, so any star is the Planck-weighted sum (checked exact
+against a direct run). RRTMG fails beyond its tables at 340 K (p_s 1206–1275 hPa: 1105 W m⁻² absorbed above 500 hPa of 870
+incident): 10 of the 12 columns at 340 K dropped, **the reference holds to 330 K**. rms (model − RRTMG) of the surface down flux
+[W m⁻² at the column's incident flux], 250–300 K / 310–340 K (max |error| 310–340):
+
+| form | Sun | 3400 K | 3000 K |
+|---|---|---|---|
+| (1) current (two gray terms, Sun-fitted shares) | 6.6 / 29.6 (60) | 19.0 / 69.9 (148) | 32.3 / 69.0 (149) |
+| (2) best two-term refit over 250–340 K | 10.7 / 8.1 (16) | 12.4 / 22.2 (40) | 14.8 / 22.8 (42) |
+| (3) N gray terms, weights per RRTMG band, star-following | 7.3 / 24.3 (50) | **3.8 / 4.8 (13)** | **3.4 / 3.2 (9)** |
+
+- **Why it fails above 300 K: the form, not only the constants.** (2) shows that refitting the two terms trades the Earth range
+  against the hot range (Sun 6.6 → 10.7 at 250–300 K) and cannot hold the red stars (rms 22, max 40). Two gray terms cannot follow a
+  band whose absorption grows with the square root of a vapour path that rises 30-fold; and the shares are the Sun's for every star.
+- A star-following k-distribution (3) holds for 3000–3400 K over 250–330 K. For the Sun one piece is missing: RRTMG absorbs by water
+  in 0.45–0.78 µm (band 12850–16000 cm⁻¹ mostly), which the model calls visible and leaves water-free: 4 W m⁻² of 500 incident at
+  260 K, 14 at 300 K, **28 at 320 K, 37 at 330 K**. The current constants hide it in the near-IR terms at 260–300 K. Moving the visible
+  edge to 0.625 µm (tried: `--vis-edge`) fixes the red stars further (max 4–6) but moves Rayleigh scattering into the wrong band for
+  the Sun; the clean form is a weak water term in the visible band. **Proposal:** (i) near-IR water absorption as ~20 gray terms
+  with weights from the star's Planck shares of the RRTMG bands (no per-star constant), (ii) a water term in the visible band fitted
+  on the same columns. (ii) is not emulated (no knob); a SPEC.md/tuning decision for the owner.
+- **Earth columns 260–300 K** (Sun, RH 0.75, albedo 0.06, cos zenith 0.5, 500 W m⁻²), (3) against the current scheme: surface
+  down +6.9, +7.8, +3.3, −0.7, +5.3 W m⁻² at 260, 270, 280, 290, 300 K; atmosphere −6.2, −6.8, −2.3, +1.1, −5.9; reflected
+  −0.4 to +0.9. Error against RRTMG at the surface: current −6.0…+6.2, (3) +0.9…+8.1.
+- **The too-hot Linsenmeier pole** (o90 run, days 1560–1582, 4224 sunlit ice-free columns poleward of 70° N, clear sky, mean T_s
+  323.4 K, incident 1003.5 W m⁻²): absorbed RRTMG 906.6 / current 911.8 / (3) 904.2; surface 626.3 / 598.7 / 653.3; atmosphere
+  280.3 / 313.1 / 250.8 W m⁻². The current scheme gives the surface **28 W m⁻² less** than RRTMG and the column 5 W m⁻² more: it
+  cannot explain a too-warm surface, at most ≈ 1–2 K of the column through the 5 W m⁻² (0.6 %). The bias (≈ 1 K at the top of the
+  paper's range) is not the shortwave scheme.
+
+### Step 4: the keys (ruling 6)
+| key | schema 2 | effect |
+|---|---|---|
+| B6 | `[surface] ice_snow_albedo = a` or `[vis, nir]` | sea ice and snow albedo fixed at every temperature |
+| B8a | `[orbit] p2_insolation = Δs` | KS15 eq. 10 at the top, (S/4)[1 + (Δs/4)(1 − 3 sin²φ)]; perpetual equinox only, 0 ≤ Δs ≤ 2 |
+| B8d | `[boundary_layer] z0_ocean = [z0m, z0h]` | fixed open-ocean roughness in place of Charnock |
+| B9 | `[surface] geography = "all_land"` | every cell land, flat (Φ_s and p_s as the aquaplanet) |
+
+- Tests first, 7 new: each key's rule and a **bitwise off-state** test against a copy of the code before the key; the B9 rule first
+  said "Φ_s exactly 0", which the jw06 start does not have even on the aquaplanet; corrected to "bitwise the aquaplanet's" (one fix
+  round). Refusals tested: P2 with diurnal, obliquity, eccentricity, locking, Δs outside [0, 2]; z0 ≤ 0, a single value, a one-element list; albedo
+  outside [0, 1] or one value in a list; all_land with a wind-driven or prescribed ocean (all_land with a heightmap is refused in the code, not tested).
+- Checks in the gray KS15 case: `rsdt` equator row 441.29, pole row 137.67 W m⁻² (exactly the formula), area mean 340.000.
+- `scripts/check`: OK (fmt, clippy, 241 tests; one clippy fix, an unused import). `scripts/regress --against fda7d84` at 1 and 4
+  threads: **PASS**, all 6 cases identical. The 5 scouting cases (Ben 1, Hab 1, KS15 Ω_E, Yang, Linsenmeier o90), 30 days, fda7d84
+  against this build: **identical** (228–317 files each).
+
+### Step 5: the scouting cases with the keys (records, not acceptance)
+| case | run | ours | before the keys | paper |
+|---|---|---|---|---|
+| THAI Ben 1, all-land | 1098 d, mean 366–1098, 2 threads, 31 min | T_s 228.2, OLR 168.6, αp 0.253, day/night 260.3/194.1 | 228.2, 168.6, 0.253, 260.4/194.0 | T_s 213–220, OLR 160–164, αp 0.27–0.30 |
+| KS15 Ω_E, P2 + z0 | 3000 d, mean 1500–3000, 2 threads, 138 min | equator − pole rows **40.4 K**; one jet 34 m/s at ±36°; Hadley edge 24.9° | 60.5 K; jets ±33°, ±66°; 24.9° | ≈ 40 K (Fig. 8a); one jet ≈ 30 m/s at 45°; ≈ 30° |
+| KS15 Ω_E/8, P2 + z0 | same | **30.9 K**; jets 31 m/s at ±53°; Hadley edge 58.1° | 39.6 K; 53–58° | ≈ 29 K |
+| KS15 change Ω_E/8 → Ω_E | | **+9.5 K** | +20.9 | ≈ +11 |
+| Linsenmeier E00o60 (new) | 3600 d, years 6–10, 6 threads, 98 min | poles 308.4 (range 300.1–317.7), **equator 288.0** (287.1–289.0), pole − equator +20.3; global 294.5; clouds 0.84; no ice | – | poles ≈ 308 (300–316), equator ≈ 300 (297–302) (Fig. 3 left) |
+| THAI Hab 1, ice 0.25 + z0 | 7320 d = 1200 orbits, mean 4392–7320, 4 threads, 223 min | T_s **252.3**, day/night 269.2/234.2, αp **0.156**, CRE net **−8.5** (SW −17.5, LW +9.0), clouds 0.54, sea ice 0.73 | T_s 249.8, αp 0.198, CRE net −2.3 (not at equilibrium) | T_s 231.6–245.6; αp 0.22–0.28; CRE net −16.8…−38.0 |
+
+- KS15: with the P2 profile both the equator-to-pole contrast and its change with rotation are the paper's within the reading
+  error; the second (66°) jet is gone. Spectral Courant max 0.38 / 0.44; no sponge needed (ruling 5 not used). Closure +0.12 / +0.02.
+- Ben 1: B9 makes the case faithful but changes nothing measurable (≤ 0.09 K): the 1 m heightmap was already effectively flat. The
+  bias against THAI (8–15 K warm, αp low) stays; it is not the geography.
+- Linsenmeier o60: no abort; Courant max 0.66; closure +0.04 W m⁻²; net TOA +0.48 (climatology), T_s drift +0.4 K over years 6–10,
+  0.0 in year 10. The poles are the paper's; the **equator is ≈ 12 K too cold**, so pole − equator is +20 against ≈ +8. New, recorded.
+- Hab 1: **not at equilibrium**: net TOA −2.46 W m⁻² over the window, and the 610-day means of T_as swing between 248 and 258 K
+  over the whole run (an oscillation of the sea-ice edge, not a drift); closure +0.03 W m⁻², Courant max 0.71. With the protocol's
+  ice albedo 0.25 (in place of the model's ≈ 0.5–0.7) the planetary albedo falls from 0.198 to 0.156 and T_s rises 2.5 K: further
+  from THAI (0.22–0.28, 232–246 K) than before. Expected from step 2: the missing near-infrared cloud reflection (CRE −8.5 against
+  −16.8 to −38.0); the faithful ice albedo removes a compensation. Not tuned.
+
+### Checks
+- Threads: at most 16 at once (stated on each command; `set -o pipefail`). Long runs in the background in `--release`, binary of
+  this branch copied to `out/q39b/runs/` before starting.
+- No figure was produced in this session (tables only).
+
+### Not fetched, not read, not done
+- Linsenmeier et al. (2015): Fig. 3 read off the rendered page; no tabulated values exist for θ = 60°.
+- Sergeev et al. (2022) cloud water by model beyond LMD-G; Yang et al. (2013) give no cloud-water number.
+- The visible-band water term of the step 3 proposal is not emulated (no knob); RRTMG above 330 K is outside its tables.
+- The Linsenmeier pole sizing is clear sky (the o90 run saved no cloud water).
+- B5, B8b, B8c, B10 wait (ruling 6). No cloud tuning; no change to the semi-gray scheme.
+
+
 ## Open questions for the owner
 
 Latest ruling each; history in [open-questions.md](progress/open-questions.md), closed ones in
 [closed-questions.md](progress/closed-questions.md).
 
+45. **P7: Linsenmeier E00o60 equator 12 K too cold** (step 5): poles match Fig. 3, equator 288 against ≈ 300 K. Recorded.
+44. **P7: cloud optics under red stars** (step 2). With the same cloud RRTMG reflects 2.6× (Hab 1) and 1.3× (Yang) the model's
+    shortwave cloud effect, almost all near-infrared; under the Sun within 10 %. This is the whole Hab 1 albedo gap and a quarter of
+    Yang's; the rest of Yang's is the missing thick substellar deck. Any change is cloud optics (question 13), which the rules
+    reserve for the owner.
+43. **P7: the semi-gray shortwave above 300 K and under red stars** (step 3). Proposal: a star-following near-IR k-distribution
+    (~20 gray terms, weights from the RRTMG band shares) plus a visible-band water term. It holds 3000–3400 K over 250–330 K
+    (rms 3–5 W m⁻²); for the Sun it needs the visible term. Changes Earth columns at 260–300 K by up to 8 W m⁻² at the surface. A
+    form change and a fit on Earth columns: a SPEC.md and tuning decision. Not the Linsenmeier pole.
 41. **P10: plate history in place of the snapshot G1** — answered 2026-12-13 in the session (entry "P10: proposal for a plate
     history"): (a) yes, with the import first; (b) rows 7–13 accepted as written (row 13 a record); (c) 1 Gyr is the default length; time budget: history and one remap within one night (row 14);
     (d) an exported TropoPlate heightmap may be used for the import record, kept on the owner's machine and not committed. The
