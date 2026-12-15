@@ -164,3 +164,25 @@ tests are at the tag `munk-record-2026-12-14`, not in the tree.**
   the stress form. It never creates energy, but it does not conserve angular momentum. A layer in
   solid-body rotation feels a false tendency (2A/a²)(1 − 4 tan²φ), with A ∝ cos⁴φ (test M6,
   `tests/ocean_munk.rs`).
+
+## Vegetation (PV): departures and assumptions (owner, 2026-12-13, question 36)
+
+- **Trees by mean annual temperature (ruling 6, a departure).** The tree equilibrium uses the
+  form of Brovkin et al. (1997, Ecol. Model. 101, 251), eq. (2), in the mean annual temperature
+  T̄. VECODE as published later uses growing degree days, but its tree constants are not printed
+  (`docs/papers/vecode.md`). T̄ does not see the seasons, so the form is accepted only as a
+  temporary one: it is replaced by a form that sees the seasons **before PV runs on any planet
+  other than Earth**.
+- **Time scales (ruling 7).** τ_t = 100 yr and τ_g = 10 yr are knobs in physical time (seconds;
+  a year is 365.25 × 86 400 s), never in the planet's own years.
+- **The bare-soil water rule (ruling 8, a labelled assumption and knob, not tuned).** The bucket
+  capacity is the cover-weighted sum of 250 / 150 / 100 kg m⁻² (trees / grass / bare, from
+  LOVECLIM), and β is the cover-weighted sum of a bottom-filled bucket per cover type
+  (`docs/pv-vegetation-design.md` §6). No paper read gives a bare-soil rule in this form; it is
+  an assumption, labelled as such in the code, and is not tuned.
+- **Permanent snow or ice (ruling 9).** No vegetation where the model's own climatology has a
+  snow-free season of zero length (snow on the land at the end of every step of the orbit; a
+  glacier cell at the snow cap is a case of this). It is decided from the model state, not from
+  an Earth glacier map.
+- **Config keys (ruling 10).** The four keys beyond SPEC.md, `years`, `relaxation`, `tolerance` and
+  `max_iterations` under `[vegetation]` are accepted.

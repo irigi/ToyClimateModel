@@ -36,6 +36,7 @@ pub mod ocean_wind;
 pub mod prescribed;
 pub mod sea_ice;
 pub mod soil;
+pub mod vegetation;
 
 use crate::model::RestartArray;
 use crate::spectral::Complex;
@@ -254,6 +255,8 @@ pub struct Surface {
     /// `ocean_diffusion` is its horizontal diffusion and `ocean_ekman` everything else it brings
     /// into the mixed layer.
     pub wind_ocean: Option<ocean_heat::WindOcean>,
+    /// Prognostic vegetation of the land (PV, [`vegetation`]; None = off, as without PV).
+    pub vegetation: Option<vegetation::Vegetation>,
 }
 
 impl Surface {
@@ -273,6 +276,7 @@ impl Surface {
             ocean_diffusion: tz,
             ocean_grid: None,
             wind_ocean: None,
+            vegetation: None,
             land_albedo: vec![params.albedo.land; n],
             params,
             land_fraction: z.clone(),
@@ -383,10 +387,13 @@ impl Surface {
         [(1.0 - fl) * (1.0 - a), (1.0 - fl) * a, fl]
     }
 
-    /// Land snow cover fraction and the soil wetness β of point p.
+    /// Land snow cover fraction (with vegetation the evaporating s_eff) and soil wetness β.
     pub fn land_cover(&self, p: usize) -> (f64, f64) {
         let s = self.snow[p];
         let fs = s / (s + self.params.albedo.snow_cover_land);
+        if let Some(v) = &self.vegetation {
+            return v.land_cover(p, fs, s, self.bucket[p], self.params.rho_snow);
+        }
         let beta = (self.bucket[p] / (0.75 * self.params.bucket_capacity)).clamp(0.0, 1.0);
         (fs, beta)
     }
@@ -441,12 +448,12 @@ impl Surface {
             let st = &self.soil_t[p];
             let (g0, g1) = pr.soil.uptake(st, dtp);
             let (fs, beta) = self.land_cover(p);
-            let alb = albedo::blend(self.land_albedo[p], ab.snow(st[0], pr.t_melt), fs);
+            let (alb, z0) = self.land_albedo_z0(p, ab.snow(st[0], pr.t_melt), fs);
             let mut t = Tile::new(TileKind::Land, f[SLOT_LAND], st[0], 0.0, ab.broadband(alb));
             t.albedo_bands = alb;
             t.g0 = g0;
             t.g1 = g1;
-            t.z0 = self.land_z0[p];
+            t.z0 = z0;
             let beff = fs + (1.0 - fs) * beta;
             t.beta = beff;
             if self.snow[p] > 0.0 {
@@ -621,6 +628,10 @@ impl Surface {
                     .map(|(n, x)| (n.to_string(), pack(&x))),
             );
         }
+        if let Some(g) = &self.vegetation {
+            v.push(("grid_veg_tree".to_string(), pack(&g.tree)));
+            v.push(("grid_veg_vegetated".to_string(), pack(&g.vegetated)));
+        }
         if !self.sic_prescribed.is_empty() {
             v.push((
                 "grid_sic_prescribed".to_string(),
@@ -663,6 +674,10 @@ impl Surface {
         }
         if let Some(o) = self.wind_ocean.as_mut() {
             o.load_state(get)?;
+        }
+        if let Some(g) = self.vegetation.as_mut() {
+            get("grid_veg_tree", &mut g.tree)?;
+            get("grid_veg_vegetated", &mut g.vegetated)?;
         }
         Ok(())
     }

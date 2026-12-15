@@ -157,6 +157,7 @@ pub struct ConfigV2 {
     pub station_fields: Option<Value>,
     pub weather: Option<Value>,
     pub scm: Option<Value>,
+    pub vegetation: Option<Value>,
 }
 
 /// Derived system quantities and the inputs they came from (echoed in `meta.json`).
@@ -244,6 +245,7 @@ impl ConfigV2 {
             "station_fields",
             "weather",
             "scm",
+            "vegetation",
         ] {
             if let Some(v) = raw.get(key) {
                 t.insert(key.into(), v.clone());
