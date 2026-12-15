@@ -50,3 +50,6 @@ is not printed (figures only).
 - Fixed ocean roughness: Charnock over the ocean in the model; not set.
 - Land planet: no geography key for "all land"; a uniform 1 m heightmap (`out/scout/thai_all_land.npy`,
   git-ignored) is used for Ben 1.
+- Since 2026-12-15 (owner decision on questions 39 and 42, ruling 6) the three are keys, off by default:
+  `[surface] ice_snow_albedo = 0.25`, `[boundary_layer] z0_ocean = [0.01, 0.001]`, `[surface] geography =
+  "all_land"`; used in `cases/bench/thai/hab1_keys_t21.toml` and `ben1_land_t21.toml`.

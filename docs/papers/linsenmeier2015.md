@@ -18,7 +18,15 @@ listed experiments); S* = 1365 W m⁻². Experiment E00o90: e = 0, θ = 90°, ω
 
 θ = 90°, e = 0: annual-mean T_s ≈ 296 K at the equator and ≈ 317 K at the poles (pole − equator
 ≈ +21 K); polar annual range ≈ 312–327 K. θ = 0°: ≈ 304 K equator, ≈ 210–215 K poles. Critical
-obliquity for the reversal of the annual-mean insolation gradient θ_c ≈ 55° (text, §3).
+obliquity for the reversal of the annual-mean insolation gradient θ_c ≈ 55° (§2.2).
+
+θ = 60°, e = 0 (experiment E00o60, Table 2: 50 m, h_i,max 3 m; read 2026-12-15 from arXiv:1401.5323v4 and the
+PDF page 11): the only obliquity above θ_c other than 90° that the paper ran (Table 1: θ ∈ {0, 60, 90}).
+No numbers in the text; Fig. 3 left (red), read off the plot, ±2 K: annual mean ≈ 300 K at the equator,
+≈ 308 K at the poles (pole − equator ≈ +8 K); annual minimum–maximum ≈ 300–316 K at the poles, ≈ 297–302 K
+at the equator. Fig. 4(b): monthly zonal-mean T_s (shading only). §3: annual-mean meridional heat transport
+"nearly zero at θ = 60°" (Fig. 6a). Owner decision on question 42 (ruling 2): this case is the obliquity
+benchmark, case `cases/bench/linsenmeier2015/lin15_e00o60_t21.toml`; o90 is recorded NOT MET.
 
 ## What the model can and cannot do (scouting)
 

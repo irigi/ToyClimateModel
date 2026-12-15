@@ -899,28 +899,10 @@ target; (6) one line in the PV item 3 list; (7) at most 16 threads. No default c
 Latest ruling each; history in [open-questions.md](progress/open-questions.md), closed ones in
 [closed-questions.md](progress/closed-questions.md).
 
-42. **P7: the Linsenmeier obliquity-90° case leaves the dilute envelope** (2026-12-15; entry "Owner decision on questions 39 and 40", step 5).
-    Reproduced: abort at day 1581.875. Not a defect: the summer pole reaches 327.5–328.1 K (paper ≈ 312–327 K) and its near-saturated
-    surface air (RH 0.94) holds 0.1007 kg/kg, above the 0.1 of SPEC.md §9.4.4. Options, none taken: (a) record the case as outside the
-    envelope and drop it from P7; (b) raise the envelope (a SPEC.md change); (c) run it at a lower instellation or a deeper slab as a
-    labelled variant (a different experiment from the paper's). The polar summer being a degree too hot is scouting bias 15.
 41. **P10: plate history in place of the snapshot G1** — answered 2026-12-13 in the session (entry "P10: proposal for a plate
     history"): (a) yes, with the import first; (b) rows 7–13 accepted as written (row 13 a record); (c) 1 Gyr is the default length; time budget: history and one remap within one night (row 14);
     (d) an exported TropoPlate heightmap may be used for the import record, kept on the owner's machine and not committed. The
     SPEC.md edit is in force when the branch `p10-tectonic-history` is merged.
-39. **P7: hot, convection-free atmospheres under red stars** (2026-12-14; entry "P7, first scouting item"). With the CO₂ defect fixed the M-star cases
-    stay in the supported range, but the planetary albedo is 0.26 against 0.53 in Yang et al. (2013).
-    - Seen: near-infrared starlight heats the vapour aloft, the column is stable, deep convection runs in about 1 % of columns or fewer, and no thick cloud forms over the substellar point.
-    - Two suspects, neither tested: (i) the near-infrared absorption by well-mixed gases (`dry_abs`, 0.41) is Earth's O₂, CO₂ and CH₄ and does not follow the planet's
-      composition, so it also acts in pure N₂; (ii) the near-infrared band shares are fitted to the Sun and the same for every star.
-    - Recommended: size both offline against a line-by-line or correlated-k reference for a 3000–3400 K star before any change. This is a design matter, not a defect fix.
-    - **Owner (2026-12-15):** size both offline; a planet-following term only on the terms of ruling 4; 0.53 a comparison, never a target.
-    - **Sized (2026-12-15, entry "Owner decision on questions 39 and 40"):** neither explains a large part. Against RRTMG_SW with the star
-      imposed per band (within 4.4 W m⁻² of the line-by-line values of Yang et al. 2016 at 250–340 K, 3400 K) the model's clear-sky
-      albedo on the run's own day side is 0.040 against 0.041; (i) changes it by 0.0000, (ii) by −0.0013 (share 0.60, a deliberately large change); RRTMG puts more starlight above
-      σ 0.5 (0.384 of the incident) than the model (0.354). No code written. The gap is cloud. Recorded besides: above 300 K the
-      semi-gray scheme absorbs too much low down (320 K, 3400 K star: 80 W m⁻² at the surface against 137). **Open for the owner:**
-      whether question 39 closes as sized, and whether the semi-gray fit is extended above 300 K (a refit, i.e. tuning on Earth columns).
 36. **PV, the vegetation forms** — answered 2026-12-13, rulings 6–10: (a) trees on T̄ accepted as a temporary departure, replaced by
     a seasonal form before PV runs on another planet (question 37, ruling 7: not switched now; the proposal is in the PV pull request,
     decided at PV item 3); (b) τ 100 / 10 yr accepted as knobs in physical time; (c) the bare-soil water rule a labelled assumption and
@@ -1009,4 +991,4 @@ trigger — replaced (2026-11-18). 6 APE westerlies — known limitation (2026-1
 — restated, met (2026-11-18). 9 P3 ranges — vs RRTMG, met (2026-11-18). 10 P3 drift — closed
 (2026-11-23). 11 CO₂ term — forcing error accepted, band off (2026-11-22). 12 Equilibrium test —
 10-year version, ±0.3 W m⁻² (2026-11-21). 14 Decisions of 2026-11-23 — record, history file. 15 T21 shape row — option (a) with a
-control gate (2026-12-04); both gates pass (2026-12-05). 16 P7 numerical safety — adopted as the first item of P7 (2026-12-05). 18 P5 NH snow row — recorded limitation, record complete (2026-12-05). 17 P2 slab50 equilibrium — closed as recorded, rows pass (2026-12-06). 19–22, 24–31 P6a and the energy balance — closed with P6a (2026-12-12) and P6 (2026-12-15). 33–35, 37, 38 P6b runs, friction and Munk — answered (2026-12-13/14). 40 P6b close — (a), closed with four rows not met (2026-12-15).
+control gate (2026-12-04); both gates pass (2026-12-05). 16 P7 numerical safety — adopted as the first item of P7 (2026-12-05). 18 P5 NH snow row — recorded limitation, record complete (2026-12-05). 17 P2 slab50 equilibrium — closed as recorded, rows pass (2026-12-06). 19–22, 24–31 P6a and the energy balance — closed with P6a (2026-12-12) and P6 (2026-12-15). 33–35, 37, 38 P6b runs, friction and Munk — answered (2026-12-13/14). 40 P6b close — (a), closed with four rows not met (2026-12-15). 39 red-star suspects — closed as sized, the gap is cloud (2026-12-15). 42 Linsenmeier obliquity 90° — recorded NOT MET, stays on the P7 list, envelope unchanged (2026-12-15).
