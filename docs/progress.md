@@ -1189,11 +1189,46 @@ to split it. One run, no spread; not a result for question 42.
 
 **Cost:** key on 30 % (T21 Earth) to 31 % (Hab 1) slower: 10 terms in place of 3.
 
+### Step 5, ruling 5: the season-aware tree form (`tools/fit_tree_gdd.py`; column stage not reached)
+
+Constants: Cramer et al. (2001) and Brovkin et al. (2006), the owner's copies in `out/papers`, read in full: neither gives c, a,
+a_for, b of Brovkin et al. (2002) eq. A11 (`docs/papers/vecode.md`, third search). So the four were fitted to the 1997 form
+(eq. 2) over Earth's present land: T42 reference climate (NCEP/NCAR 2 m temperature, GPCP, 1991–2020), land fraction ≥ 0.5,
+2622 cells, area weights; T̄, GDD₀ and P from the 12 monthly means as `climate.rs` computes them; f_max 0.95, G_min 800 K d.
+Rule written into the tool before the first fit: area-weighted rms ≤ 0.10 close, > 0.15 large (the owner's stop).
+
+| | Value |
+|---|---|
+| c, a, a_for, b | 1.0 (at its upper bound), 3.148, 34.18, 3.73 × 10⁻⁵ |
+| rms new − 1997 over land | **0.158 (large)**; mean |Δ| 0.055, max 0.945 |
+| mean tree fraction | 0.486 (1997), 0.467 (new); forest class (f > 0.5) agrees on 94.2 % of land |
+| cells with GDD₀ ≤ 800 K d | 14.6 % of land; rms 0.385; mean f 0.200 (1997) vs 0 (new); 86.3 % of the squared difference |
+| cells with GDD₀ > 800 K d | 85.4 % of land; rms 0.063; mean f 0.535 vs 0.546 |
+| GDD₀ ≤ 800 K d with 1997 f > 0.5 | 3.4 % of land; e.g. T̄ −0.3 to −5.5 °C, GDD₀ 570–780 K d, P 760–1840 mm/yr: f 0.92–0.94 → 0 |
+
+**Stopped (owner stop: large difference to the 1997 form on Earth's land).** The difference is structural: the published
+G_min removes trees wherever the summer is too cool, whatever the annual mean, which is the purpose of the form and the cold
+oceanic case Brovkin et al. (1997, p. 259) name as eq. (2)'s weakness; no choice of the four constants can bring those cells
+back. No Rust code; the 1997 form stays the only one. The column tests the owner listed (no trees below 800 K d; a cold-mean
+column with a warm summer grows them; Earth land close to 1997) were not written. Question 47. Fit result
+`docs/papers/tree_gdd_fit.json`.
+
+### Step 7, ruling 7: P/PET
+
+Priestley & Taylor (1972) is not in `out/papers`, so P/PET stays undone (question 23 unchanged).
+
 ## Open questions for the owner
 
 Latest ruling each; history in [open-questions.md](progress/open-questions.md), closed ones in
 [closed-questions.md](progress/closed-questions.md).
 
+47. **PV, the season-aware tree form (question 37, ruling 5): stopped, large difference** (entry 2026-12-16, step 5). Neither
+    Cramer 2001 nor Brovkin 2006 gives the four constants; fitted to the 1997 form on Earth's land with the published G_min
+    800 K d: rms 0.158 (> 0.15, the "large" bound stated before the fit). 86 % of the squared difference is in cells with
+    GDD₀ ≤ 800 K d (14.6 % of land), where the new form has no trees by construction and the 1997 form gives up to 0.94 — the cold
+    oceanic climates where Brovkin et al. (1997, p. 259) say eq. (2) overestimates trees. Elsewhere rms 0.063. Options: (a) accept
+    the difference as the intended effect of G_min and build the column stage; (b) give Brovkin et al. (2002) Table A1 values
+    another source. No Rust code; the 1997 form stays.
 46. **P7: cloud optics under other stars (question 44, ruling 1): stopped, papers not fetchable** (entry 2026-12-16, step 2).
     Cause stated: the averaging of the three near-IR Slingo / Ebert & Curry bands into one set (R1 vs R2: ×2.54 at 2600 K, ×1.44 at
     3400 K, ×1.13 under the Sun). The repair (separate near-IR cloud bands weighted by the star) changes the Earth gate's sunlit
