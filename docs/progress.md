@@ -18,6 +18,7 @@ Cloud and hot-shortwave sizing done offline; the scouting cases rerun with the k
 
 **Owner decision of 2026-12-16 on questions 43–45** (entry of that name): question 44's cause found and stated (the averaging of
 the near-IR cloud bands), the repair stopped on unfetchable papers (question 46); question 45 diagnosed from saved output.
+The star-following shortwave (question 43) is built behind `[radiation] sw_form = "star_bands"`, off by default.
 
 **The plan is `SPEC.md`.** Part I (M0–M6) is accepted; Part II (§9) is milestones **P0–P11**.
 P0–P6 are closed or accepted; PRs are merged by the owner. P0–P9 and PV are
@@ -1102,6 +1103,92 @@ fetching by the AMS site (HTTP 403) and Ebert & Curry (1992, J. Geophys. Res. 97
 `out/papers` (the Slingo there is J. M. Slingo 1987, the cloud cover scheme). No code changed for ruling 1; Hab 1 and Yang were
 not rerun; the deep-convection share for Yang is not measured. Question 46.
 
+### Step 3, ruling 2: the star-following shortwave form behind a key (`[radiation] sw_form = "star_bands"`, off by default)
+
+**Form** (`radiation/star_bands.rs`, doc comment): the semi-gray two-stream solver unchanged; the shortwave is a sum of gray
+terms, each with an albedo band (visible / near-IR), a Rayleigh optical depth at p₀, a water-vapour mass absorption k_wv and a
+dry absorber (ozone stays on the visible terms as in `two_term`). A star's term weights are w_i = Σ_b s_b(T_eff) W[b][i]: s_b the
+Planck share of each of the 14 RRTMG_SW bands, W a per-band table. No per-star or per-planet constant.
+
+**Fit** (`tools/fit_sw_star_bands.py`, log `out/q43/fit/fit.log`, entry in `docs/tuning.md` as a radiation fit): reference
+columns only, RRTMG_SW of climlab 0.9.2, moist adiabats with surface 250–330 K, Sun and 3000 / 3400 K (36 columns, cos zenith
+0.5); per band a non-negative least-squares fit of W over a candidate grid (41 terms: 20 visible, 21 near-IR), then backward
+elimination with a tolerance of 1 W m⁻² fixed beforehand, leaving **10 terms**. rms against RRTMG (reflected at TOA / down at the
+surface / absorbed above 500 hPa, W m⁻²):
+
+| Star | star_bands | two_term (current) |
+|---|---|---|
+| Sun | 7.42 / 3.52 / 6.34 | 4.52 / 18.37 / 5.83 |
+| 3400 K | 1.61 / 3.84 / 6.85 | 9.80 / 44.13 / 18.51 |
+| 3000 K | 1.45 / 3.67 / 8.55 | 10.97 / 48.56 / 27.56 |
+
+The Sun's reflected rms is worse (+2.9) and its surface rms 5× better; the red stars are better in all three. The model run on the
+same columns gives the fit's numbers exactly (emulator check).
+
+**Column tests first** (`radiation/star_bands_tests.rs`): energy closure 1e-6 at 2600 / 3400 / 5772 K clear and cloudy; weights
+sum to 1 and the visible share rises with T_eff; rms against the RRTMG fixture (`testdata/star_bands_rrtmg.json`) ≤ 10 W m⁻² per
+star (Sun 7.19 / 2.71 / 5.39, 3400 K 1.50 / 3.54 / 4.11, 3000 K 1.36 / 3.33 / 5.14); key absent or `"two_term"` bitwise; bad
+tables refused. All pass; one slip in the test itself (the cloudy diagnostics buffer was too short) was fixed, no code change.
+
+**Key off is bitwise:** `scripts/regress --against origin/main` (6 world cases × threads 1 and 4): **PASS**, all identical, 1 vs 4
+threads identical. The o90 key-off run below aborts on the same step (113895, day 1581.875) with the same Courant record (0.840,
+248 steps > 0.8) as the P6 scouting run. Code review (`/code-review medium` on the whole stack): no important findings. `scripts/check`: OK.
+
+### Step 4: key on (records, not acceptance; frozen binary of `96baaf4`, 4 threads per run, 2 runs at a time)
+
+**Earth, T21 gate A, fixed SST** (`cases/bench/q43/t21_gate_a_star_bands.toml`), P5 scorecard beside the current scheme
+(`out/q43/step4/t21_{off,on}_earth_{amip,energy}.txt`):
+
+| | key off | key on |
+|---|---|---|
+| P5 rows passed | 16/19 (fail: zonal precip corr 0.827, NH snow, G 2.013) | 16/19 (fail: zonal precip 0.822, subtropical minima NH 2.519, NH snow; G 1.93 passes) |
+| T_s / land tas RMSE [K] | 288.78 / 3.05 | 288.71 / 2.87 |
+| ASR / OLR / net TOA [W m⁻²] | 235.79 / 235.24 / +0.31 | 231.13 / 234.39 / **−3.47** |
+| planetary / clear-sky albedo | 0.307 / 0.151 | 0.321 / 0.161 |
+| SW / LW CRE [W m⁻²] | −53.0 / 28.6 | −54.5 / 28.8 |
+| precipitation [mm/day] | 3.15 | 3.25 |
+| cost [min per model year] | 11.3 | 14.7 |
+
+The `earth_energy` suite passes in both. Key on reflects 4.7 W m⁻² more: the fit's Sun reflected rms (7.4 against 4.5) shows in
+3-D as a clear-sky albedo +0.010. This is why it is not a default candidate without a decision.
+
+**Red star, THAI Hab 1 with the protocol's ice albedo 0.25** (2600 K, outside the fit's 3000–3400 K; `hab1_keys_t21.toml` /
+`cases/bench/q43/hab1_keys_star_bands.toml`, 7320 days; window the whole run as for question 42; neither run is at equilibrium:
+net TOA −2.5 / −2.4, the sea-ice edge oscillation of question 42):
+
+| | key off | key on | Sergeev et al. 2022 Table 4 (four models) |
+|---|---|---|---|
+| T_s [K] | 252.3 | 254.1 | 231.6–245.6 |
+| planetary albedo | 0.156 | 0.144 | 0.22–0.28 |
+| clear-sky albedo | 0.078 | 0.066 | — |
+| CRE_SW / CRE_LW [W m⁻²] | −17.5 / 9.0 | −17.5 / 9.0 | −21.8…−48.1 / 5.1…15.5 |
+| cloud cover / cloud water [kg m⁻²] | 0.54 / 0.027 | 0.58 / 0.032 | — / 0.033 (LMD-G, lowest) |
+| energy closure / Courant max | +0.032 / 0.71 | +0.013 / 0.72 | |
+| wall time | 3.0 h | 4.0 h | |
+
+Key on absorbs more near-IR in the atmosphere (clear-sky albedo −0.012) and moves Hab 1 a further 1.8 K **away** from THAI. The
+cloud effect does not change (cloud optics untouched): the Hab 1 gap is cloud optics (question 44/46), not the gas shortwave.
+
+**Linsenmeier E00o90** (`lin15_e00o90_t21.toml` / `cases/bench/q43/lin15_e00o90_star_bands.toml`, Sun, 2520 days):
+
+| | key off | key on |
+|---|---|---|
+| outcome | **aborted** day 1581.9 (q > 0.1, as in P6) | finished 2520 days; climatology days 1800–2520 |
+| T_s global / equator / poles annual [K] | — | 291.6 / 281.4 / 311.3 (N), 311.7 (S) |
+| poles at the solstices, summer / winter [K] | — | 319.8–321.4 / 304.4 |
+| warmest point [K] | 328–330 (P6 record) | 322.9 (December) |
+| albedo / net TOA / cloud cover | — | 0.340 / +0.22 / 0.84 |
+| Courant max / steps > 0.8 | 0.840 / 248 | 0.862 / 336 |
+| energy closure [W m⁻²] | — | +0.029 |
+
+Paper (Fig. 3): poles ≈ 317 K. With the key the summer pole stays below the dilute envelope and the run finishes; the annual
+poles are 311 K and the equator 281 K, so the cold equator of question 45 appears here too. Why the key cools the summer pole by
+≈ 6 K is not measured: the clear-sky offline sizing of question 42 gave the current scheme 28 W m⁻² *less* surface sunlight than
+RRTMG at that pole, so the cooling is not from the clear-sky surface flux; the key-on run saved no clear-sky or cloud-water maps
+to split it. One run, no spread; not a result for question 42.
+
+**Cost:** key on 30 % (T21 Earth) to 31 % (Hab 1) slower: 10 terms in place of 3.
+
 ## Open questions for the owner
 
 Latest ruling each; history in [open-questions.md](progress/open-questions.md), closed ones in
@@ -1122,6 +1209,10 @@ Latest ruling each; history in [open-questions.md](progress/open-questions.md), 
     (~20 gray terms, weights from the RRTMG band shares) plus a visible-band water term. It holds 3000–3400 K over 250–330 K
     (rms 3–5 W m⁻²); for the Sun it needs the visible term. Changes Earth columns at 260–300 K by up to 8 W m⁻² at the surface. A
     form change and a fit on Earth columns: a SPEC.md and tuning decision. Not the Linsenmeier pole.
+    Ruling 2 of 2026-12-16: built as a second scheme, `[radiation] sw_form = "star_bands"`, off, key off bitwise (entry
+    2026-12-16, steps 3–4). 10 terms; rms 1.5–3.8 W m⁻² (red stars), Sun surface 3.5 against 18.4. Key on: Earth T21 net TOA
+    −3.5 (albedo +0.014, P5 16/19 as before), Hab 1 1.8 K warmer (further from THAI), Linsenmeier o90 finishes (poles 311 K
+    annual), 30 % slower. Open for the owner: whether red-star cases should run with the key.
 41. **P10: plate history in place of the snapshot G1** — answered 2026-12-13 in the session (entry "P10: proposal for a plate
     history"): (a) yes, with the import first; (b) rows 7–13 accepted as written (row 13 a record); (c) 1 Gyr is the default length; time budget: history and one remap within one night (row 14);
     (d) an exported TropoPlate heightmap may be used for the import record, kept on the owner's machine and not committed. The
