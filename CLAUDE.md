@@ -7,8 +7,8 @@
   to the archive (SPEC.md §10 item 10). **SPEC.md is the plan.**
   Part I (§1–§8, milestones M0–M6) is accepted; Part II (§9, milestones P0–P11) is the
   current work.
-- P6a was closed on 2026-12-12 (`docs/progress.md`, "READ THIS FIRST"); start at P6b (go-ahead
-  given the same day).
+- P6 was closed on 2026-12-15 (owner decision on questions 39 and 40, `docs/progress.md`, "READ THIS
+  FIRST"); start at P7.
 - The standing owner rules are in `docs/owner-rules.md`; they apply to every session.
 - Continue at the lowest milestone whose acceptance criteria are not all met (SPEC.md
   §9.6). P0–P7, PV (vegetation), P8, P9 are authorised, in that order. The viewer stages
