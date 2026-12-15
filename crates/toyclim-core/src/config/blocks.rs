@@ -288,6 +288,10 @@ pub struct OrbitConfig {
     /// is set (Earth's 1 January is ≈ 280°).
     #[serde(default)]
     pub months: Vec<String>,
+    /// Δs of the prescribed P2 insolation profile (case-fidelity key B8a; off when absent):
+    /// see [`crate::system::orbit::Orbit::p2_insolation`].
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub p2_insolation: Option<f64>,
 }
 
 fn default_year() -> Duration {
@@ -322,6 +326,7 @@ impl OrbitConfig {
             substellar_lon: self.substellar_lon.to_radians(),
             diurnal: self.diurnal,
             rotation_rate,
+            p2_insolation: self.p2_insolation,
         }
     }
 }
@@ -341,6 +346,10 @@ pub struct SurfaceConfig {
     /// Equirectangular heightmap (.npy, float32/64, `[lat][lon]`, row 0 north, metres; ≤ 0 is
     /// ocean). Path relative to the working directory. Absent → aquaplanet.
     pub heightmap: Option<String>,
+    /// Every cell land, flat (case-fidelity key B9, owner decision on questions 39 and 42,
+    /// ruling 6; schema 2: `[surface] geography = "all_land"`). Default false.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub all_land: bool,
     /// Land as one layer of this heat capacity \[J m⁻² K⁻¹\] instead of the 5-layer soil
     /// (prototype land; single-column stability tests).
     pub land_heat_capacity: Option<f64>,
@@ -353,6 +362,10 @@ pub struct SurfaceConfig {
     pub land_albedo: Option<f64>,
     /// Broadband ocean albedo (default 0.06).
     pub ocean_albedo: Option<f64>,
+    /// Prescribed two-band albedo of sea ice and snow (case-fidelity key B6; default: the CAM6
+    /// form). Checked by `primitive::setup::check_surface_keys`.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub ice_snow_albedo: Option<Vec<f64>>,
     /// Bucket capacity \[kg m⁻²\] (default 150).
     #[serde(default = "default_bucket")]
     pub bucket_capacity: f64,

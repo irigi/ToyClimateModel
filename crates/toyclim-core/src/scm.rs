@@ -303,6 +303,9 @@ impl Scm {
             (None, None) => return Err("scm needs `levels` or `sigma_half`".into()),
         };
         let orbit = cfg.orbit.as_ref().map(|o| o.resolve(planet.rotation_rate));
+        if let Some(o) = &orbit {
+            o.check()?;
+        }
         let lf = cond.as_ref().map_or(0.0, |c| c.latent_heat_fusion);
         let t_eff = cfg.system.as_ref().map_or(5772.0, |s| s.star.t_eff);
         let params = crate::primitive::setup::surface_params(
@@ -312,6 +315,7 @@ impl Scm {
             crate::primitive::setup::solar_day_frequency(orbit.as_ref()),
         );
         crate::primitive::setup::check_salinity(&st.surface)?;
+        crate::primitive::setup::check_surface_keys(&st.surface)?;
         if crate::primitive::setup::transport_params(&st.surface)?.is_some()
             || st.surface.wind_ocean.is_some()
         {

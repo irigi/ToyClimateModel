@@ -86,7 +86,29 @@ pub fn surface_params(
     if let Some(a) = sc.land_albedo {
         p.albedo.land = [a, a];
     }
+    if let Some(a) = &sc.ice_snow_albedo {
+        if let [v, n] = a[..] {
+            p.albedo.ice_snow_fixed = Some([v, n]);
+        }
+    }
     p
+}
+
+/// The case-fidelity keys of the surface block (owner decision on questions 39 and 42, ruling
+/// 6): `ice_snow_albedo` two values in \[0, 1\]; `all_land` not with an ocean that needs sea.
+pub fn check_surface_keys(sc: &SurfaceConfig) -> Result<(), String> {
+    if let Some(a) = &sc.ice_snow_albedo {
+        if a.len() != 2 || a.iter().any(|x| !(0.0..=1.0).contains(x)) {
+            return Err(
+                "[surface] ice_snow_albedo must be a number or [visible, near-IR], each in [0, 1]"
+                    .into(),
+            );
+        }
+    }
+    if sc.all_land && (sc.wind_ocean.is_some() || sc.prescribed_sst.is_some()) {
+        return Err("[surface] geography = \"all_land\" has no sea for this ocean model".into());
+    }
+    Ok(())
 }
 
 /// The ocean transport settings of a surface block (None: off). Only a slab ocean can carry
@@ -175,6 +197,13 @@ fn build_surface(
     .collect();
     let mut sfc = Surface::aquaplanet(params, ts);
     let mut openings = None;
+    if sc.all_land {
+        if sc.heightmap.is_some() {
+            return Err("[surface] all_land and a heightmap exclude each other".into());
+        }
+        // flat: Φ_s and the initial surface pressure stay the aquaplanet's
+        sfc.set_land(&vec![1.0; tr.ngrid()], sc.initial_bucket);
+    }
     if let Some(path) = &sc.heightmap {
         let (h, nlat_h, nlon_h) = crate::io::heightmap::read(std::path::Path::new(path))
             .map_err(|e| format!("heightmap {path}: {e}"))?;
@@ -564,6 +593,9 @@ pub fn from_config(cfg: &Config) -> Result<Primitive, String> {
             .unwrap_or(true),
     };
     let orbit = cfg.orbit.as_ref().map(|o| o.resolve(planet.rotation_rate));
+    if let Some(o) = &orbit {
+        o.check()?;
+    }
     let surface = match &cfg.surface {
         None => None,
         Some(sc) => {
@@ -571,6 +603,7 @@ pub fn from_config(cfg: &Config) -> Result<Primitive, String> {
             let t_eff = cfg.system.as_ref().map_or(5772.0, |s| s.star.t_eff);
             let mut params = surface_params(sc, lf, t_eff, solar_day_frequency(orbit.as_ref()));
             check_salinity(sc)?;
+            check_surface_keys(sc)?;
             params.transport = transport_params(sc)?;
             let year = orbit.as_ref().map(|o| o.year);
             let mut sfc = build_surface(sc, params, &tr, &planet, &mut init, year)?;

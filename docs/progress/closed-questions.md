@@ -726,3 +726,31 @@ Moved unchanged from `docs/progress.md` on 2026-12-05 (question 16, with the own
     - Asked before the decision: sign-off of the regress bases at the freeze commit fa6b91a (they replace the
       three sed patches; entry of 2026-12-12, review of PR #23); whether any physics or numerics choice
       of the ruling 7 list should become a default.
+
+## Closed on 2026-12-15 by the owner decision on questions 39 and 42 (moved unchanged from `docs/progress.md`, the ruling added)
+
+39. **P7: hot, convection-free atmospheres under red stars** (2026-12-14; entry "P7, first scouting item"). With the CO₂ defect fixed the M-star cases
+    stay in the supported range, but the planetary albedo is 0.26 against 0.53 in Yang et al. (2013).
+    - Seen: near-infrared starlight heats the vapour aloft, the column is stable, deep convection runs in about 1 % of columns or fewer, and no thick cloud forms over the substellar point.
+    - Two suspects, neither tested: (i) the near-infrared absorption by well-mixed gases (`dry_abs`, 0.41) is Earth's O₂, CO₂ and CH₄ and does not follow the planet's
+      composition, so it also acts in pure N₂; (ii) the near-infrared band shares are fitted to the Sun and the same for every star.
+    - Recommended: size both offline against a line-by-line or correlated-k reference for a 3000–3400 K star before any change. This is a design matter, not a defect fix.
+    - **Owner (2026-12-15):** size both offline; a planet-following term only on the terms of ruling 4; 0.53 a comparison, never a target.
+    - **Sized (2026-12-15, entry "Owner decision on questions 39 and 40"):** neither explains a large part. Against RRTMG_SW with the star
+      imposed per band (within 4.4 W m⁻² of the line-by-line values of Yang et al. 2016 at 250–340 K, 3400 K) the model's clear-sky
+      albedo on the run's own day side is 0.040 against 0.041; (i) changes it by 0.0000, (ii) by −0.0013 (share 0.60, a deliberately large change); RRTMG puts more starlight above
+      σ 0.5 (0.384 of the incident) than the model (0.354). No code written. The gap is cloud. Recorded besides: above 300 K the
+      semi-gray scheme absorbs too much low down (320 K, 3400 K star: 80 W m⁻² at the surface against 137). **Open for the owner:**
+      whether question 39 closes as sized, and whether the semi-gray fit is extended above 300 K (a refit, i.e. tuning on Earth columns).
+    - **Owner (2026-12-15, decision on questions 39 and 42, ruling 1):** closed as sized: neither suspect; the gap is cloud. No code.
+      Ruling 3: no change to the semi-gray scheme or its defaults above 300 K now, an offline proposal only; ruling 4: red-star
+      cloud sized offline only, no cloud tuning.
+42. **P7: the Linsenmeier obliquity-90° case leaves the dilute envelope** (2026-12-15; entry "Owner decision on questions 39 and 40", step 5).
+    Reproduced: abort at day 1581.875. Not a defect: the summer pole reaches 327.5–328.1 K (paper ≈ 312–327 K) and its near-saturated
+    surface air (RH 0.94) holds 0.1007 kg/kg, above the 0.1 of SPEC.md §9.4.4. Options, none taken: (a) record the case as outside the
+    envelope and drop it from P7; (b) raise the envelope (a SPEC.md change); (c) run it at a lower instellation or a deeper slab as a
+    labelled variant (a different experiment from the paper's). The polar summer being a degree too hot is scouting bias 15.
+    - **Owner (2026-12-15, decision on questions 39 and 42, ruling 2):** option (a) in this form: recorded as **NOT MET** (leaves the
+      dilute envelope at the summer pole, bias 15) and kept on the P7 list; the 0.1 kg/kg limit is not raised; no variant at another
+      instellation or slab depth; a lower obliquity above the paper's critical one may be run as the obliquity benchmark if the paper
+      reports one. Closed.

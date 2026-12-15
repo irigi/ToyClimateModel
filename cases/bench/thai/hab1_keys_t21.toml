@@ -1,0 +1,96 @@
+# Case-fidelity rerun (owner decision on questions 39 and 42 of 2026-12-15, ruling 6 and step 5;
+# record, not acceptance). Copy of cases/bench/thai/hab1_t21.toml with the approved keys switched on:
+#  [surface] ice_snow_albedo = 0.25 and [boundary_layer] z0_ocean = [0.01, 0.001] (Fauchez 2020 Table 2).
+#  Length 7320 d = 1200 orbits, mean over the last 2928 d (the 2196 d scouting run was not at equilibrium).
+#  Left: blackbody 2600 K star, 1 m slab, T21 L26.
+#  Everything else, and the problems recorded in cases/bench/thai/hab1_t21.toml that the keys do not remove, as there.
+# P7 scouting (record, not acceptance; owner instruction of 2026-12-12, step 3).
+# THAI Hab 1, TRAPPIST-1e aquaplanet with 1 bar N2 + 400 ppm CO2.
+# Protocol: Fauchez et al. (2020), Geosci. Model Dev. 13, 707-716, Tables 1-2 (read).
+# Results: Sergeev et al. (2022), Planet. Sci. J. 3, 212 (arXiv:2109.11459v2, read), Tables 1-4.
+# Notes: docs/papers/thai.md.
+# Transcribed (Fauchez 2020 Tables 1-2; Sergeev 2022 Table 1):
+#   star 2600 K BT-Settl (Fe/H = 0); a = 0.02928 AU; P_orb = P_rot = 6.1 d; e = 0; obliquity 0;
+#   S = 900 W m^-2; radius 5797 km (Sergeev) / 5798 km (Turbet); g = 9.12 m s^-2;
+#   1 bar N2 + 400 ppm CO2, dry molecular mass 28 g/mol; initial state isothermal 300 K;
+#   slab ocean, no horizontal heat transport, 4e6 J m^-3 K^-1, 100 m deep;
+#   albedo 0.06 (liquid), 0.25 (ice or snow), fixed bolometric;
+#   roughness 0.01 m (momentum), 0.001 m (heat); no sub-grid gravity-wave drag.
+# CLOSEST RUNNABLE APPROXIMATION (record as problems):
+#   - star: the model has only a blackbody spectrum at t_eff (2600 K), not BT-Settl.
+#   - ice and snow albedo: the model's own sea-ice albedo; no key fixes it at 0.25.
+#   - ocean roughness: the model's Charnock form, not a fixed 0.01 / 0.001 m.
+#   - slab depth 1 m instead of 100 m, as the UM used in THAI (Sergeev 2022 Table 2, which
+#     states that the slab setup does not affect the time-averaged steady state), so that the
+#     2 h run gets near equilibrium.
+#   - T21 L26; average over the last part of a run limited to 2 h wall clock.
+# Star mass from Kepler's law with a = 0.02928 AU, P = 6.1 d (0.0900 M_sun); L = S a^2 / 1361.
+schema = 2
+description = "P7 scouting: THAI Hab 1 (TRAPPIST-1e aquaplanet, N2 + 400 ppm CO2), full physics, T21 L26"
+model = "primitive"
+truncation = 21
+levels = "L26"
+length = "7320day"
+output_every = "610day"
+output_fields = ["ts", "precip", "clt", "olr", "asr", "sic", "ps"]
+initial_condition = { case = "isothermal", temperature = 300.0 }
+
+[star]
+t_eff = 2600.0
+luminosity = 5.6693e-4
+mass = 0.0900
+
+[orbit]
+semi_major_axis = 0.02928
+eccentricity = 0.0
+obliquity = 0.0
+spin = "synchronous"
+substellar_lon = 180.0
+months = ["all"]
+instellation = 900.0
+year = "6.1day"
+
+[planet]
+preset = "earth"
+name = "trappist-1e"
+radius = 5797000.0
+gravity = 9.12
+
+[atmosphere]
+surface_pressure = 100000.0
+composition = { N2 = 0.9996, CO2 = 0.0004 }
+
+[moisture]
+condensable = "water"
+initial = "tj16"
+
+[radiation]
+scheme = "semigray"
+
+[clouds]
+scheme = "diagnostic"
+
+[boundary_layer]
+scheme = "kprofile"
+z0_ocean = [0.01, 0.001]
+
+[convection]
+scheme = "sbm"
+
+[surface]
+geography = "aquaplanet"
+ice_snow_albedo = 0.25
+
+[surface.ocean]
+model = "slab"
+mixed_layer_depth = 1.0
+albedo = 0.06
+initial = 300.0
+
+[surface.sea_ice]
+enabled = true
+
+[climatology]
+start = "4392day"
+every = "6h"
+maps = ["ts", "tas", "precip", "evap", "pw", "olr", "asr", "olr_cs", "asr_cs", "rsdt", "clt", "clwvi", "sic", "t850", "u850", "v850", "u200"]

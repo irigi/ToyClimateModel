@@ -35,3 +35,6 @@ Cases: `cases/bench/kaspi_showman2015/`.
   set; perpetual equinox with daily-mean insolation (`diurnal = false`, obliquity 0) gives 0 at the poles.
   This biases the equator-to-pole difference upward; recorded as a problem.
 - SW absorption along the slant path in the model; fixed roughness not settable (Charnock).
+- Since 2026-12-15 (owner decision on questions 39 and 42, ruling 6): `[orbit] p2_insolation = 1.2` sets the
+  eq. 10 profile at the top (442 W m⁻² equator, 136 poles) and `[boundary_layer] z0_ocean = [5e-3, 1e-5]` the
+  roughness; used in `cases/bench/kaspi_showman2015/ks15_rot1_p2_t21.toml` and `ks15_rot8th_p2_t21.toml`.

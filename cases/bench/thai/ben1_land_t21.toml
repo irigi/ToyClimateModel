@@ -1,0 +1,82 @@
+# Case-fidelity rerun (owner decision on questions 39 and 42 of 2026-12-15, ruling 6 and step 5;
+# record, not acceptance). Copy of cases/bench/thai/ben1_t21.toml with the approved keys switched on:
+#  [surface] geography = "all_land": every cell land, flat (in place of the 1 m heightmap
+#  out/scout/thai_all_land.npy). Roughness was already the protocol's (z0_land 0.01, ratio 0.1).
+#  Length 1098 d, as the scouting run (near equilibrium there).
+#  Everything else, and the problems recorded in cases/bench/thai/ben1_t21.toml that the keys do not remove, as there.
+# P7 scouting (record, not acceptance; owner instruction of 2026-12-12, step 3).
+# THAI Ben 1, TRAPPIST-1e dry land planet with 1 bar N2 + 400 ppm CO2.
+# Protocol: Fauchez et al. (2020), Geosci. Model Dev. 13, 707-716, Tables 1-2 (read).
+# Results: Turbet et al. (2022), Planet. Sci. J. 3, 211 (arXiv:2109.11457v2, read), Tables 1, 4.
+# Notes: docs/papers/thai.md.
+# Transcribed (Fauchez 2020 Tables 1-2; Turbet 2022 Table 1):
+#   star 2600 K BT-Settl; a = 0.02928 AU; P = 6.1 d synchronous; e = 0; obliquity 0;
+#   S = 900 W m^-2; radius 5798 km; g = 9.12 m s^-2; 1 bar N2 + 400 ppm CO2 (28 g/mol), dry;
+#   initial state isothermal 300 K; land only (sand), albedo 0.3, heat capacity 2e6 J m^-3 K^-1,
+#   thermal inertia 2000 J m^-2 K^-1 s^-1/2 (-> conductivity 2000^2 / 2e6 = 2 W m^-1 K^-1),
+#   depth > 3 m; roughness 0.01 m (momentum), 0.001 m (heat); no gravity-wave drag,
+#   no CO2 condensation.
+# CLOSEST RUNNABLE APPROXIMATION (record as problems):
+#   - star: blackbody at 2600 K, not BT-Settl.
+#   - all-land planet: the model has no "land planet" geography; a uniform 1 m heightmap
+#     out/scout/thai_all_land.npy (git-ignored, made by the scouting session) stands in.
+#   - soil: the model's 5-layer soil with the transcribed heat capacity and conductivity.
+#   - T21 L26, run length limited to 2 h wall clock.
+schema = 2
+description = "P7 scouting: THAI Ben 1 (TRAPPIST-1e dry land planet, N2 + 400 ppm CO2), T21 L26"
+model = "primitive"
+truncation = 21
+levels = "L26"
+length = "1098day"
+output_every = "61day"
+output_fields = ["ts", "olr", "asr", "ps"]
+initial_condition = { case = "isothermal", temperature = 300.0 }
+
+[star]
+t_eff = 2600.0
+luminosity = 5.6693e-4
+mass = 0.0900
+
+[orbit]
+semi_major_axis = 0.02928
+eccentricity = 0.0
+obliquity = 0.0
+spin = "synchronous"
+substellar_lon = 180.0
+months = ["all"]
+instellation = 900.0
+year = "6.1day"
+
+[planet]
+preset = "earth"
+name = "trappist-1e"
+radius = 5798000.0
+gravity = 9.12
+
+[atmosphere]
+surface_pressure = 100000.0
+composition = { N2 = 0.9996, CO2 = 0.0004 }
+
+[radiation]
+scheme = "semigray"
+
+[boundary_layer]
+scheme = "kprofile"
+z0_land = 0.01
+z0h_ratio = 0.1
+
+[convection]
+scheme = "dry"
+
+[surface]
+geography = "all_land"
+
+[surface.land]
+albedo = 0.3
+soil_heat_capacity = 2.0e6
+soil_conductivity = 2.0
+
+[climatology]
+start = "366day"
+every = "6h"
+maps = ["ts", "tas", "olr", "asr", "rsdt", "t850", "u850", "v850", "u200"]

@@ -71,6 +71,7 @@ fn orbit_from_meta(meta: &Value, rotation_rate: f64) -> Orbit {
         .unwrap_or(false);
     o.substellar_lon = deg("substellar_lon", o.substellar_lon);
     o.diurnal = c.get("diurnal").and_then(Value::as_bool).unwrap_or(true);
+    o.p2_insolation = num(c, "p2_insolation");
     o
 }
 

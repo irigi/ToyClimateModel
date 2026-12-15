@@ -29,6 +29,7 @@ const KPROFILE_KEYS: &[&str] = &[
     "z0h_ratio",
     "gust_unstable",
     "gust_stable",
+    "z0_ocean",
 ];
 
 /// The K-profile boundary layer of a `[boundary_layer] scheme = "kprofile"` block.
@@ -46,6 +47,16 @@ pub fn kprofile(t: &toml::Table) -> Result<KProfile, String> {
             z0h_ratio: num(t, "z0h_ratio", e.z0h_ratio)?,
             gust_unstable: num(t, "gust_unstable", e.gust_unstable)?,
             gust_stable: num(t, "gust_stable", e.gust_stable)?,
+            z0_ocean: match t.get("z0_ocean") {
+                None => None,
+                Some(_) => {
+                    let z = array(t, "z0_ocean", [0.0; 2])?;
+                    if z.iter().any(|&x| x.is_nan() || x <= 0.0) {
+                        return Err("[boundary_layer] z0_ocean must be two lengths > 0 [m]".into());
+                    }
+                    Some(z)
+                }
+            },
         },
         ri_crit: num(t, "ri_crit", d.ri_crit)?,
         surface_layer_fraction: num(t, "surface_layer_fraction", d.surface_layer_fraction)?,

@@ -56,11 +56,20 @@ pub(super) fn lower_physics(c: &ConfigV2, t: &mut Table) -> Result<(), ConfigErr
 
 pub(super) fn lower_surface(s: &SurfaceV2) -> Result<Table, ConfigError> {
     let mut t = Table::new();
-    if s.geography != "aquaplanet" {
-        put(&mut t, "heightmap", s.geography.as_str());
+    match s.geography.as_str() {
+        "aquaplanet" => {}
+        "all_land" => put(&mut t, "all_land", true),
+        path => put(&mut t, "heightmap", path),
     }
     if let Some(x) = s.orography_filter {
         put(&mut t, "orography_filter", x);
+    }
+    if let Some(a) = &s.ice_snow_albedo {
+        let pair = match a {
+            Value::Array(v) => v.clone(),
+            x => vec![x.clone(), x.clone()],
+        };
+        t.insert("ice_snow_albedo".into(), Value::Array(pair));
     }
     let empty = Table::new();
     let ocean = s.ocean.as_ref().unwrap_or(&empty);

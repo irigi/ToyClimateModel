@@ -63,6 +63,11 @@ pub struct ExchangeParams {
     /// Gust = 10 m wind + `gust_unstable`·u* (unstable) or `gust_stable`·u* (3, 1).
     pub gust_unstable: f64,
     pub gust_stable: f64,
+    /// Fixed open-ocean roughness \[z₀m, z₀h\] \[m\] in place of Charnock (case-fidelity key
+    /// B8d, owner decision on questions 39 and 42, ruling 6; `[boundary_layer] z0_ocean`; off =
+    /// None). Values come from the case's paper (THAI: 0.01 / 0.001 m, Fauchez et al. 2020
+    /// Table 2; Kaspi & Showman 2015 §2.1.2: 5e-3 / 1e-5 m).
+    pub z0_ocean: Option<[f64; 2]>,
 }
 
 impl Default for ExchangeParams {
@@ -76,6 +81,7 @@ impl Default for ExchangeParams {
             z0h_ratio: 0.1,
             gust_unstable: 3.0,
             gust_stable: 1.0,
+            z0_ocean: None,
         }
     }
 }
@@ -115,6 +121,10 @@ pub fn roughness(
 ) -> (f64, f64) {
     use crate::surface::TileKind;
     match kind {
+        TileKind::Ocean if p.z0_ocean.is_some() => {
+            let [m, h] = p.z0_ocean.unwrap_or_default();
+            (m, h)
+        }
         TileKind::Ocean => {
             let z0 = (p.charnock * ustar_prev * ustar_prev / gravity).max(p.z0_ocean_min);
             (z0, z0)
@@ -189,6 +199,47 @@ mod tests {
         }
         eprintln!("C_D(10 m, 10 m/s, neutral) = {cd:.3e}, u* = {ustar:.3} m/s");
         assert!((1.0e-3..=1.6e-3).contains(&cd), "C_D = {cd}");
+    }
+
+    /// Case-fidelity key B8d (owner decision on questions 39 and 42, ruling 6), rule written
+    /// before the code: with `z0_ocean = [z₀m, z₀h]` the open-ocean roughness is exactly those
+    /// two lengths for any stored u* and gravity (sea ice and land unchanged); with the key off
+    /// (None) every tile kind gives **bitwise** the roughness of the code before the key
+    /// (Charnock with the floor over the ocean).
+    #[test]
+    fn fixed_ocean_roughness_and_off_state() {
+        use crate::surface::TileKind;
+        let before = |p: &ExchangeParams, kind: TileKind, z0_tile: f64, us: f64, g: f64| match kind
+        {
+            TileKind::Ocean => {
+                let z0 = (p.charnock * us * us / g).max(p.z0_ocean_min);
+                (z0, z0)
+            }
+            TileKind::SeaIce => (p.z0_ice, p.z0_ice * p.z0h_ratio),
+            TileKind::Land => {
+                let z0 = if z0_tile > 0.0 { z0_tile } else { p.z0_land };
+                (z0, z0 * p.z0h_ratio)
+            }
+        };
+        let off = ExchangeParams::default();
+        assert_eq!(off.z0_ocean, None);
+        let on = ExchangeParams {
+            z0_ocean: Some([5e-3, 1e-5]),
+            ..ExchangeParams::default()
+        };
+        for kind in [TileKind::Ocean, TileKind::SeaIce, TileKind::Land] {
+            for (z0_tile, us, g) in [(0.0, 0.0, 9.81), (0.3, 0.27, 9.12), (0.0, 1.9, 13.73)] {
+                let (a, b) = roughness(&off, kind, z0_tile, us, g);
+                let (c, d) = before(&off, kind, z0_tile, us, g);
+                assert_eq!((a.to_bits(), b.to_bits()), (c.to_bits(), d.to_bits()));
+                let r = roughness(&on, kind, z0_tile, us, g);
+                if kind == TileKind::Ocean {
+                    assert_eq!(r, (5e-3, 1e-5));
+                } else {
+                    assert_eq!(r, (c, d));
+                }
+            }
+        }
     }
 
     /// F and dF/dRi are continuous at Ri = 0 (b = 2b′), F decreases monotonically with Ri

@@ -1,0 +1,90 @@
+# Obliquity benchmark (owner decision on questions 39 and 42 of 2026-12-15, ruling 2): E00o60, the only
+# obliquity above the paper's critical one (theta_c ~ 55°, §2.2) besides 90° (Table 2). Compared with Fig. 3
+# left (red, warm state at S*): equator annual mean ~300 K, poles ~308 K, polar range ~300-316 K (read off, ±2 K).
+# Sea-ice albedo 0.7 as Table 1 (key B6, ruling 6). Length 3600 d (10 years), monthly climatology
+# over years 6-10. Otherwise a copy of lin15_e00o90_t21.toml (recorded NOT MET).
+# P7 scouting (record, not acceptance; owner instruction of 2026-12-12, step 3).
+# Linsenmeier, Pascale & Lucarini (2015), "Climate of Earth-like planets with high obliquity and
+# eccentric orbits: implications for habitability conditions", Planet. Space Sci. 105, 43-59
+# (arXiv:1401.5323, read). Notes: docs/papers/linsenmeier2015.md.
+# Experiment E00o60 (Table 2): e = 0, obliquity 60°, azimuthal obliquity 0, 50 m slab, h_i,max 3 m.
+# Transcribed (Table 1; §2): PlaSim T21 L10, aquaplanet; radius 6300 km; Omega = 7.29e-5 s^-1;
+#   g = 9.81 m s^-2; CO2 380 ppm; year 360 d; day 24 h; ocean albedo 0.069 (ice- and snow-free);
+#   slab 50 m, rho 1030 kg m^-3, c 4180 J kg^-1 K^-1, no horizontal diffusion;
+#   thermodynamic sea ice (0-layer Semtner), albedo 0.7, conductivity 2.03, min 0.1 m, max 3 m
+#   (Table 2 value for E00o60; Table 1 lists 9 m); S = S* = 1365 W m^-2 (the warm state, Fig. 3).
+# CLOSEST RUNNABLE APPROXIMATION (record as problems):
+#   - sea-ice albedo: the model's own (no key fixes it at 0.7); slab: the model's water constants.
+#   - year 360 d by an explicit override; star mass 1 M_sun, a and L chosen to match it (S = 1365).
+#   - full model physics (semigray, diagnostic clouds) instead of PlaSim's; T21 L26.
+#   - run length limited by the 2 h wall-clock cap; a 50 m slab is not in equilibrium then.
+schema = 2
+description = "P7 scouting: Linsenmeier et al. (2015) E00o60 aquaplanet, obliquity 60°, 50 m slab, T21 L26"
+model = "primitive"
+truncation = 21
+levels = "L26"
+length = "3600day"
+output_every = "360day"
+output_fields = ["ts", "precip", "sic", "clt", "ps"]
+initial_condition = { case = "jw06", perturbed = true }
+
+[star]
+t_eff = 5772.0
+luminosity = 0.98374
+mass = 1.0
+
+[orbit]
+semi_major_axis = 0.990384
+eccentricity = 0.0
+obliquity = 60.0
+spin = "free"
+diurnal = true
+year = "360day"
+instellation = 1365.0
+
+[planet]
+preset = "earth"
+name = "lin15-o60"
+radius = 6300000.0
+gravity = 9.81
+rotation_rate = 7.29e-5
+
+[atmosphere]
+surface_pressure = 100000.0
+composition = { N2 = 0.7808, O2 = 0.2095, Ar = 0.0093, CO2 = 0.00038 }
+
+[moisture]
+condensable = "water"
+initial = "tj16"
+
+[radiation]
+scheme = "semigray"
+
+[clouds]
+scheme = "diagnostic"
+
+[boundary_layer]
+scheme = "kprofile"
+
+[convection]
+scheme = "sbm"
+
+[surface]
+geography = "aquaplanet"
+ice_snow_albedo = 0.7
+
+[surface.ocean]
+model = "slab"
+mixed_layer_depth = 50.0
+albedo = 0.069
+initial = "tj16"
+
+[surface.sea_ice]
+enabled = true
+max_thickness = 3.0
+
+[climatology]
+start = "1800day"
+every = "6h"
+monthly = true
+maps = ["ts", "tas", "precip", "evap", "pw", "olr", "asr", "rsdt", "clt", "sic", "t850", "u850", "u200"]
