@@ -193,10 +193,23 @@ pub fn semigray(p: &toml::Table, co2_ppm: f64) -> Result<radiation::semigray::Se
         return Err("[radiation] nir_weak_share must be in [0, 1]".into());
     }
     let sw_star_bands = sw_form(p)?;
+    let separate =
+        match p.get("cloud_nir_bands") {
+            None => false,
+            Some(v) => match v.as_str() {
+                Some("combined") => false,
+                Some("separate") => true,
+                _ => return Err(
+                    "[radiation] cloud_nir_bands: expected \"combined\" (default) or \"separate\""
+                        .into(),
+                ),
+            },
+        };
     Ok(radiation::semigray::SemiGray {
         sw_star_bands,
         ..sg
-    })
+    }
+    .with_cloud_nir_bands(separate))
 }
 
 /// `sw_form` ("two_term", the default, or "star_bands") and, for "star_bands", an optional

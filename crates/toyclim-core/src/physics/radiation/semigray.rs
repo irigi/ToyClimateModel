@@ -129,6 +129,7 @@
 //! All knobs are refitted to RRTMG clear-sky fluxes by `tools/calibrate_radiation.py`;
 //! the fitted values and residuals are in `docs/radiation/` and these defaults.
 
+use super::cloud_bands;
 use super::planck;
 use super::solver::{LayerOptics, DIFFUSIVITY};
 use super::star_bands::StarBands;
@@ -293,6 +294,10 @@ pub struct SemiGray {
     /// The star-following shortwave form (`sw_form = "star_bands"`, [`super::star_bands`]);
     /// None = the two-term form (the default). The longwave is the same in both.
     pub sw_star_bands: Option<StarBands>,
+    /// Separate near-IR cloud bands (`cloud_nir_bands = "separate"`, [`super::cloud_bands`]):
+    /// per solver band, (gas term, Slingo cloud band); None = `"combined"` (the default), one
+    /// solver band per gas term. Set with [`SemiGray::with_cloud_nir_bands`].
+    pub cloud_split: Option<cloud_bands::Split>,
     /// Window Planck fractions for `window` (built on first use).
     pub table: PlanckCache,
 }
@@ -333,12 +338,66 @@ impl Default for SemiGray {
             aerosol_exp: 3.19,
             co2_ppm: 400.0,
             sw_star_bands: None,
+            cloud_split: None,
             table: PlanckCache::default(),
         }
     }
 }
 
 impl SemiGray {
+    /// The scheme with the near-IR cloud bands kept apart (`separate`) or combined (the
+    /// default); call after `sw_star_bands` is set.
+    pub fn with_cloud_nir_bands(self, separate: bool) -> Self {
+        let cloud_split = separate.then(|| {
+            let n = self.gas_sw_bands();
+            cloud_bands::split(n, |i| self.gas_albedo_band(i))
+        });
+        SemiGray {
+            cloud_split,
+            ..self
+        }
+    }
+
+    /// Number of gas shortwave terms (solver bands without the cloud split).
+    fn gas_sw_bands(&self) -> usize {
+        self.sw_star_bands.as_ref().map_or(3, |s| s.terms.len())
+    }
+
+    /// Surface-albedo band of gas term `band`.
+    fn gas_albedo_band(&self, band: usize) -> usize {
+        match &self.sw_star_bands {
+            Some(sb) => sb.terms[band].albedo_band,
+            None => usize::from(band > 0),
+        }
+    }
+
+    /// Fraction of the star's flux in each gas term (without the cloud split).
+    fn gas_sw_weights(&self, t_eff: f64, out: &mut [f64]) {
+        if let Some(sb) = &self.sw_star_bands {
+            sb.term_weights(t_eff, out);
+            return;
+        }
+        let vis = planck::fraction_below(self.vis_edge, t_eff);
+        out[0] = vis;
+        out[1] = (1.0 - vis) * self.nir_weak_share;
+        out[2] = (1.0 - vis) * (1.0 - self.nir_weak_share);
+    }
+
+    /// Copy each gas term's shortwave layer optics into its solver bands of the cloud split
+    /// (in place, from the last band down, so no source is overwritten before it is read).
+    fn spread_split(&self, l: usize, out: &mut LayerOptics) {
+        let Some(split) = &self.cloud_split else {
+            return;
+        };
+        for (e, &(i, _)) in split.iter().enumerate().rev() {
+            if e != i {
+                for a in [&mut out.sw_tau, &mut out.sw_ssa, &mut out.sw_g] {
+                    a.copy_within(i * l..(i + 1) * l, e * l);
+                }
+            }
+        }
+    }
+
     /// The CO₂ amount term: L + κL² with L = ln(CO₂/360 ppm). The curvature κ lets the
     /// forcing per doubling grow with the amount, as in the RRTMG reference (about 3.4,
     /// 4.1 and 5.1 W m⁻² per doubling at 100–280, 400–800 and 2000–10000 ppm for the
@@ -473,7 +532,9 @@ fn planck_density(nu: f64, t: f64) -> f64 {
 
 impl Opacity for SemiGray {
     fn sw_bands(&self) -> usize {
-        self.sw_star_bands.as_ref().map_or(3, |s| s.terms.len())
+        self.cloud_split
+            .as_ref()
+            .map_or_else(|| self.gas_sw_bands(), |s| s.len())
     }
     fn lw_bands(&self) -> usize {
         let base = if self.co2_band_on() { 4 } else { 3 };
@@ -604,8 +665,8 @@ impl Opacity for SemiGray {
             }
             if let Some(w) = &aer {
                 // shortwave: extinction added to the gas layer, ω and g weighted by scattering
-                for band in 0..self.sw_bands() {
-                    let j = self.sw_albedo_band(band);
+                for band in 0..self.gas_sw_bands() {
+                    let j = self.gas_albedo_band(band);
                     let i = band * l + k;
                     let ta = self.aerosol_tau[j] * w[k];
                     let t = out.sw_tau[i] + ta;
@@ -629,22 +690,36 @@ impl Opacity for SemiGray {
                 }
             }
         }
+        self.spread_split(l, out);
     }
     fn sw_weights(&self, t_eff: f64, out: &mut [f64]) {
-        if let Some(sb) = &self.sw_star_bands {
-            sb.term_weights(t_eff, out);
+        if let Some(split) = &self.cloud_split {
+            // the gas terms' weights, shared out over the Slingo near-IR bands by the star
+            let mut gas = vec![0.0; self.gas_sw_bands()];
+            self.gas_sw_weights(t_eff, &mut gas);
+            let shares = match &self.sw_star_bands {
+                Some(sb) => cloud_bands::star_band_shares(sb, t_eff),
+                None => vec![cloud_bands::nir_shares(t_eff); gas.len()],
+            };
+            for (o, &(i, j)) in out.iter_mut().zip(split) {
+                *o = if j == 0 {
+                    gas[i]
+                } else {
+                    gas[i] * shares[i][j - 1]
+                };
+            }
             return;
         }
-        let vis = planck::fraction_below(self.vis_edge, t_eff);
-        out[0] = vis;
-        out[1] = (1.0 - vis) * self.nir_weak_share;
-        out[2] = (1.0 - vis) * (1.0 - self.nir_weak_share);
+        self.gas_sw_weights(t_eff, out);
     }
     fn sw_albedo_band(&self, band: usize) -> usize {
-        match &self.sw_star_bands {
-            Some(sb) => sb.terms[band].albedo_band,
-            None => usize::from(band > 0),
+        match &self.cloud_split {
+            Some(split) => self.gas_albedo_band(split[band].0),
+            None => self.gas_albedo_band(band),
         }
+    }
+    fn sw_cloud_band(&self, band: usize) -> Option<usize> {
+        self.cloud_split.as_ref().map(|split| split[band].1)
     }
     fn lw_planck_fraction(&self, t: f64, out: &mut [f64]) {
         let tab = self.table.0.get_or_init(|| WindowTable::new(self.window));
@@ -740,6 +815,7 @@ pub const KEYS: &[&str] = &[
     "sw_form",
     "sw_terms",
     "sw_term_weights",
+    "cloud_nir_bands",
     "albedo",
     "t_surface_default",
     "reflectance",

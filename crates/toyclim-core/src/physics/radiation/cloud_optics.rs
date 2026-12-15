@@ -2,22 +2,31 @@
 //!
 //! Shortwave, per Slingo band i: τ = W (a_i + b_i / r_e) with W in g m⁻², 1 − ω = c_i + d_i r_e,
 //! g = e_i + f_i r_e (r_e in µm).
-//! - Liquid: Slingo, A. (1989), J. Atmos. Sci. 46, 1419–1427, the four bands 0.25–0.69,
-//!   0.69–1.19, 1.19–2.38 and 2.38–4.00 µm; valid for r_e 4.2–16 µm.
-//! - Ice: Ebert, E. E. and Curry, J. A. (1992), J. Geophys. Res. 97, 3831–3836, valid for
-//!   r_e 13–130 µm, in the four-band form of NCAR CCM3/CAM.
-//! - The coefficients are transcribed from the NCAR CAM source (`slingo_liq_optics.F90`,
-//!   `ebert_curry_ice_optics.F90`, ESCOMP/CAM on GitHub; not GPL), which quotes both
-//!   papers. The papers themselves were not accessible (paywalled, 2026-11-18).
+//! - Liquid: Slingo, A. (1989), J. Atmos. Sci. 46, 1419–1427, Table 1, the four-band rows
+//!   ("values for version 10, 6, 5 and 3": 0.25–0.69, 0.69–1.19, 1.19–2.38 and 2.38–4.00 µm);
+//!   valid for r_e 4.2–16 µm (§2).
+//! - Ice: Ebert, E. E. and Curry, J. A. (1992), J. Geophys. Res. 97, 3831–3836, Table 2, valid for
+//!   r_e 13–130 µm, in the four-band form of NCAR CCM3/CAM: bands 1, 2 and 4 here are E&C bands 1
+//!   (0.25–0.7), 2 (0.7–1.3) and 5 (2.5–3.5 µm); band 3 here (1.19–2.38 µm) is the mean of E&C
+//!   bands 3 (1.3–1.9) and 4 (1.9–2.5 µm) weighted by E&C's solar weights w_3 = 0.1149 and
+//!   w_4 = 0.0372 (recomputed from Table 2: c 1.861e-2, d 8.328e-4, e 0.794, f 7.267e-4).
+//! - **Checked against both papers** (owner decision on questions 43, 46 and 47, ruling 1; the
+//!   owner's copies in `out/papers`, read 2026-12-15): every constant below equals the papers'
+//!   tables. First transcribed (2026-11-18) from the NCAR CAM source (`slingo_liq_optics.F90`,
+//!   `ebert_curry_ice_optics.F90`). The CAM 3.0 technical note (Collins et al. 2004,
+//!   NCAR/TN-464+STR, §4.8.4, eqs. 4.190–4.197, p. 109–110) names the same forms and four
+//!   intervals but does not print the coefficients.
 //!
 //! Longwave: absorption optical depth k W, the same in every band (gray clouds). Liquid
-//! k = 0.090361 m² g⁻¹ and ice k = 0.005 + 1/r_e m² g⁻¹ (r_e in µm), both as in CAM. These
-//! are vertical optical depths: the solver applies the diffusivity 1.66, so the liquid flux
-//! coefficient is 0.150 m² g⁻¹ (SPEC.md §9.4.1 quotes k_lw ≈ 0.14).
+//! k = 0.090361 m² g⁻¹ and ice k = 0.005 + 1/r_e m² g⁻¹ (r_e in µm), both as printed in the CAM
+//! 3.0 note (§4.9.5, eqs. 4.362–4.364, p. 136). These are vertical optical depths: the solver
+//! applies the diffusivity 1.66, so the liquid flux coefficient is 0.150 m² g⁻¹ (SPEC.md §9.4.1
+//! quotes k_lw ≈ 0.14).
 //!
 //! The model's shortwave bands map onto these by their surface-albedo band: the visible
 //! band uses Slingo band 1, the near-IR bands use bands 2–4 combined with weights equal to
-//! the star's flux in each (τ, τω and τωg averaged).
+//! the star's flux in each (τ, τω and τωg averaged), unless `[radiation] cloud_nir_bands =
+//! "separate"` keeps the three near-IR bands apart ([`super::cloud_bands`]).
 
 use super::planck::fraction_between;
 
@@ -39,7 +48,7 @@ const EBERT_CURRY: [[f64; 6]; 4] = [
 ];
 
 /// Band edges of the four Slingo bands \[m\].
-const EDGES: [f64; 5] = [0.25e-6, 0.69e-6, 1.19e-6, 2.38e-6, 4.0e-6];
+pub const EDGES: [f64; 5] = [0.25e-6, 0.69e-6, 1.19e-6, 2.38e-6, 4.0e-6];
 
 /// Mass extinction \[m² kg⁻¹\], single-scattering albedo and asymmetry of one band.
 #[derive(Debug, Clone, Copy, PartialEq)]
@@ -55,6 +64,9 @@ pub struct BandOptics {
 pub struct CloudOpticsParams {
     pub liquid: [BandOptics; 2],
     pub ice: [BandOptics; 2],
+    /// The four Slingo bands apart (for `cloud_nir_bands = "separate"`).
+    pub liquid_bands: [BandOptics; 4],
+    pub ice_bands: [BandOptics; 4],
     pub k_lw_liquid: f64,
     pub k_lw_ice: f64,
 }
@@ -84,6 +96,18 @@ fn combine(bands: &[BandOptics], w: &[f64]) -> BandOptics {
     }
 }
 
+/// τ, ω, g of a layer with liquid and ice paths `lwp`, `iwp` \[kg m⁻²\] in one band.
+fn mix(l: &BandOptics, i: &BandOptics, lwp: f64, iwp: f64) -> (f64, f64, f64) {
+    let (tl, ti) = (lwp * l.k_ext, iwp * i.k_ext);
+    let t = tl + ti;
+    if t <= 0.0 {
+        return (0.0, 0.0, 0.0);
+    }
+    let ws = tl * l.ssa + ti * i.ssa;
+    let wsg = tl * l.ssa * l.g + ti * i.ssa * i.g;
+    (t, ws / t, wsg / ws)
+}
+
 impl CloudOpticsParams {
     /// Optics for liquid and ice effective radii `r_liquid`, `r_ice` \[µm\] (clamped to
     /// the ranges of the fits), liquid longwave coefficient `k_lw_liquid` \[m² g⁻¹\] and a
@@ -96,7 +120,7 @@ impl CloudOpticsParams {
     /// but 19 % at 2600 K (ω 0.938), so the averaged set reflects far less than the three bands
     /// would separately: in RRTMG with the same clouds, ×1.13 less cloud effect under the Sun,
     /// ×1.44 at 3400 K, ×2.54 at 2600 K (`tools/cloud_optics_cause.py`). The repair is separate
-    /// near-IR cloud bands; it waits for the papers (question 46).
+    /// near-IR cloud bands, `[radiation] cloud_nir_bands = "separate"` ([`super::cloud_bands`]).
     pub fn new(r_liquid: f64, r_ice: f64, k_lw_liquid: f64, t_eff: f64) -> Self {
         let rl = r_liquid.clamp(4.2, 16.0);
         let ri = r_ice.clamp(13.0, 130.0);
@@ -108,6 +132,8 @@ impl CloudOpticsParams {
         CloudOpticsParams {
             liquid: [liq[0], combine(&liq[1..], &w)],
             ice: [ice[0], combine(&ice[1..], &w)],
+            liquid_bands: [liq[0], liq[1], liq[2], liq[3]],
+            ice_bands: [ice[0], ice[1], ice[2], ice[3]],
             k_lw_liquid: 1000.0 * k_lw_liquid,
             k_lw_ice: 1000.0 * (0.005 + 1.0 / ri),
         }
@@ -116,15 +142,12 @@ impl CloudOpticsParams {
     /// Shortwave optical depth, single-scattering albedo and asymmetry of a layer with
     /// in-cloud liquid and ice paths `lwp`, `iwp` \[kg m⁻²\] in surface-albedo band `ab`.
     pub fn shortwave(&self, ab: usize, lwp: f64, iwp: f64) -> (f64, f64, f64) {
-        let (l, i) = (&self.liquid[ab], &self.ice[ab]);
-        let (tl, ti) = (lwp * l.k_ext, iwp * i.k_ext);
-        let t = tl + ti;
-        if t <= 0.0 {
-            return (0.0, 0.0, 0.0);
-        }
-        let ws = tl * l.ssa + ti * i.ssa;
-        let wsg = tl * l.ssa * l.g + ti * i.ssa * i.g;
-        (t, ws / t, wsg / ws)
+        mix(&self.liquid[ab], &self.ice[ab], lwp, iwp)
+    }
+
+    /// As [`Self::shortwave`] in Slingo band `j` (0–3) alone.
+    pub fn shortwave_band(&self, j: usize, lwp: f64, iwp: f64) -> (f64, f64, f64) {
+        mix(&self.liquid_bands[j], &self.ice_bands[j], lwp, iwp)
     }
 
     /// Longwave absorption optical depth (vertical) of a layer.
