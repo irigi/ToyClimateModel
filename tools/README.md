@@ -10,6 +10,7 @@ and P5 searches are in [archive/](archive/README.md).
 | `koppen.py` | Köppen–Geiger classes from a monthly climatology | `scorecard.py` (Köppen row), `downscale.py`, `export_layers.py` |
 | `earth_maps.py` | model-vs-reference maps of an Earth AMIP run | P2 row 7 and P5 record figures |
 | `equilibrium.py` | §9.5.2 equilibrium test (10-year T_s trend, net TOA vs closure residual) | P2 row 5, P3 row 4, P4 row 4, every slab run |
+| `join_climatology.py` | joins the online climatologies, diagnostics and stations of a run continued in segments (sums added); test `test_join_climatology.py` (two halves of one run reproduce its climatology) | P6b T42 years 40–50 (ruling 3 of 2026-12-15) |
 | `p2_slab_rows.py` | G, EF over ice-free ocean, perennial ice vs T_f on a slab run | P2 row 5 |
 | `p2_bistab.py` | both branches of the bistability pair hold | P2 row 6 |
 | `p2_sweep_table.py` | instellation sweep table (T_s, ice, ice edges, trends) | P2 row 6 sweep (record) |
@@ -31,6 +32,7 @@ and P5 searches are in [archive/](archive/README.md).
 | `inversion_check.py` | trade-inversion resolution at L26 (Slingo 1987 low cloud) | cited by the cloud code; `lts_check.py` |
 | `lts_check.py` | offline check of the LTS stratus law | cited by the cloud code (run without `-I`: it imports `inversion_check`) |
 | `calibrate_radiation.py` | semi-gray knob fit against RRTMG | P3 row 2 |
+| `redstar_sw.py` | offline red-star shortwave: semi-gray vs RRTMG_SW with a blackbody imposed per band, Yang et al. (2016) columns and a run's own day side | question 39 |
 | `rce_rrtmg.py` | RRTMG single-column RCE on L26 | P3 row 3 |
 | `rce_strat.py` | stratospheric 2×CO₂ cooling in single-column RCE | P3 record |
 | `co2_forcing.py` | clear-sky 2×CO₂ forcing on saved states vs RRTMG | question 11 (closed), P4 record |
