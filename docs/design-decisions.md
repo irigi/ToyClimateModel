@@ -143,6 +143,28 @@ what a case gets that does not name these keys:
 - The single-column model has no dynamics; its 30 min at T21 is unchanged. At T42 the default stays 15 min.
 - The defaults hold for the dry 3-D model too. SPEC.md §9.3.2 still says 30 min; it is not edited.
 
+## Coasts of the Munk lateral viscosity: free slip (owner, 2026-12-13, question 37, ruling 1)
+
+**Ended on 2026-12-14 (owner decision on question 38): the only friction is "stommel". What follows is a record; its code, keys and
+tests are at the tag `munk-record-2026-12-14`, not in the tree.**
+
+- With `[surface.ocean] friction = "munk"`, every coast is free slip: no flow through the coast
+  and no tangential stress (ζ = 0 at every vorticity corner that touches a closed face). There
+  is one rule, the same on every planet, and no switch.
+- **No slip, the first version, failed and is recorded here, not kept as code.** With no slip at
+  every coast (question 35, commit d28cb4e), the T42 test gyre (M1) carried 13.8 Sv against 27.9 Sv
+  exact; the errors were 50–59 % at T42 and T85. Rule 4 (M2) missed by 64–94 % at every c from 0.5
+  to 1.5.
+- The cause is the no-slip zonal coasts. They grow sidewall layers about (A L / β)^{1/4} ≈ 600 km
+  wide at T42, which halve the gyre. With free slip on the zonal walls (a diagnostic), the
+  boundary current came within 7 % (T42) and 2 % (T85) of the exact solution.
+- Details: `docs/p6b-lateral-viscosity-proposal.md`, "Question 35, step 3", and
+  `docs/progress.md`, the entry for questions 35 and 36.
+- **Departure, accepted (ruling 4):** the operator is the div–curl (vector-invariant) form, not
+  the stress form. It never creates energy, but it does not conserve angular momentum. A layer in
+  solid-body rotation feels a false tendency (2A/a²)(1 − 4 tan²φ), with A ∝ cos⁴φ (test M6,
+  `tests/ocean_munk.rs`).
+
 ## Vegetation (PV): departures and assumptions (owner, 2026-12-13, question 36)
 
 - **Trees by mean annual temperature (ruling 6, a departure).** The tree equilibrium uses the
