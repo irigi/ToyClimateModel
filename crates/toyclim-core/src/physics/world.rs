@@ -192,7 +192,62 @@ pub fn semigray(p: &toml::Table, co2_ppm: f64) -> Result<radiation::semigray::Se
     if !(0.0..=1.0).contains(&sg.nir_weak_share) {
         return Err("[radiation] nir_weak_share must be in [0, 1]".into());
     }
-    Ok(sg)
+    let sw_star_bands = sw_form(p)?;
+    Ok(radiation::semigray::SemiGray {
+        sw_star_bands,
+        ..sg
+    })
+}
+
+/// `sw_form` ("two_term", the default, or "star_bands") and, for "star_bands", an optional
+/// table in place of the fitted one (`sw_terms`, `sw_term_weights`; used by
+/// `tools/fit_sw_star_bands.py`).
+fn sw_form(p: &toml::Table) -> Result<Option<radiation::star_bands::StarBands>, String> {
+    let form = match p.get("sw_form") {
+        None => "two_term",
+        Some(v) => v.as_str().ok_or("[radiation] sw_form must be a string")?,
+    };
+    let table = p.contains_key("sw_terms") || p.contains_key("sw_term_weights");
+    match form {
+        "two_term" if table => {
+            Err("[radiation] sw_terms / sw_term_weights need sw_form = \"star_bands\"".into())
+        }
+        "two_term" => Ok(None),
+        "star_bands" if !table => Ok(Some(radiation::star_bands::StarBands::fitted())),
+        "star_bands" => {
+            let rows = |key: &str| -> Result<Vec<Vec<f64>>, String> {
+                let err = || format!("[radiation] {key} must be an array of arrays of numbers");
+                p.get(key)
+                    .and_then(|v| v.as_array())
+                    .ok_or_else(err)?
+                    .iter()
+                    .map(|r| {
+                        r.as_array()
+                            .ok_or_else(err)?
+                            .iter()
+                            .map(|x| {
+                                x.as_float()
+                                    .or_else(|| x.as_integer().map(|i| i as f64))
+                                    .ok_or_else(err)
+                            })
+                            .collect()
+                    })
+                    .collect()
+            };
+            let terms = rows("sw_terms")?
+                .into_iter()
+                .map(|r| {
+                    <[f64; 4]>::try_from(r.as_slice())
+                        .map_err(|_| "[radiation] sw_terms: four numbers per term".to_string())
+                })
+                .collect::<Result<Vec<_>, _>>()?;
+            let weights = rows("sw_term_weights")?;
+            radiation::star_bands::StarBands::from_arrays(&terms, &weights).map(Some)
+        }
+        other => Err(format!(
+            "[radiation] sw_form = {other:?}: expected \"two_term\" or \"star_bands\""
+        )),
+    }
 }
 
 /// Build the world physics of the typed blocks (SPEC.md §9.3.2) in the order of §9.3.3.
