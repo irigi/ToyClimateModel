@@ -159,7 +159,7 @@ Format per SPEC.md §10 item 10. Newest entry at the bottom.
 | P3 Radiation (multi-band two-stream, semi-gray) | 2026-11-18 (PR #7): acceptance 1, 2, 3, 5 met (1 and 2 as restated by the owner against RRTMG, question 9); 4: numerically stable, closure and G met, but drifts to a snowball, retest in P4 with clouds (question 10). Earth T21: subtropical jets form, 14 of 19 P5 rows would pass |
 | P4 Clouds, Earth-like energy balance | **closed 2026-12-04** (owner ruling of 2026-12-03): 1, 2, 3 (cover 0.674, shape in every year) and 5 met at the P5 gate of de09870; 4: slab 400 ppm 299.63 K (outside 283–293 K, open with the owner), 2×CO₂ +3.65 K, both equilibrated. Summary below; archive [P4.md](progress/P4.md) |
 | P5 Earth gate (prescribed ocean) | **accepted 2026-12-05** (summary below; archive [P5.md](progress/P5.md)) (owner; met under the SPEC rule; branch `p5-earth-gate`, PR #9): gate A (frozen defaults, S_c 8.8, sponge, pressure-surface T diffusion) T42 1 + 5 years meets P4 criteria 1, 2, 3 (shape in every year) and 5; **P5 rows 18 / 19** (NH snow fails, ruled a limitation); G 1.54; cost 27.8 min per year idle; spectral Courant max 0.838 (years 2–3), never above 1.0. Control gate B (T diffused along σ) also 18 / 19, G 2.00. Run-health record and radiation-interval option (off) added, bitwise neutral. P2 land reruns pass (slab50 not equilibrated after 15 years, question 17); regress PASS (the `testworld_t21` snow patch signed off) |
-| P6 Ocean (Ekman, reduced-gravity layer), coupled Earth | P6a: scheme and conservation done; **OHT peak row fails** (2.0 against 3.1 PW, question 19; rerun after the energy-balance correction, ruling 5); the correction: longwave ozone term fitted, base refit stopped (question 24), surface terms sized; 2026-12-08: humidity diagnosis done, ozone run stopped the combined run (question 25); question 25: T42 record with `ifs_mixed` + snow on ice keeps the P5 rows (G 1.38), net TOA 2.10 below CERES, stratosphere +6 to +14 K at 50–20 hPa from missing CO₂ cooling (question 26); question 26: longwave package fitted, fails the SCM RCE (295.38 K), salinity and MACv2 aerosol options added (question 27); question 27: no point of the trade-off map nor the fallback passes P3 (test 5 or the RCE CO₂ range), stratospheric bias recorded as a limitation (question 28); question 28: longwave fit with the 2×CO₂ bound passes P3 offline but fails criterion 4 (the aquaplanet), which current code fails too; path N T42 (`ifs_mixed` + snow + salinity) keeps 17 / 19 P5 rows, net TOA 1.85 below CERES; freeze proposal (question 29); question 29: aquaplanet closed as P4 row 4, path L T42 keeps 17 / 19 rows, N − CERES +0.66, idle cost 34.2 min/yr; freeze choice (question 30); **question 30: path N frozen, reruns pass, Earth slab 288.13 K; the Codron peak fails at equilibrium (+1.75 / −1.66 PW, question 31)**; **question 31, second part: return flow corrected, peak +1.84 / −1.72 PW still fails, three rows pass, Earth slab 287.95 K; proposal "record as not met and close"**; **P6a closed 2026-12-12, peak row recorded as not met (owner, question 32)**; P6b: go-ahead 2026-12-12; criterion 1 met at T42 (6.2 %), coupling in work; **2026-12-13: stopped at question 33 step 2, the layer's interior is friction-limited (10–45 % of Sverdrup), question 34**; T21 run to year 100 continuing |
+| P6 Ocean (Ekman, reduced-gravity layer), coupled Earth | P6a: scheme and conservation done; **OHT peak row fails** (2.0 against 3.1 PW, question 19; rerun after the energy-balance correction, ruling 5); the correction: longwave ozone term fitted, base refit stopped (question 24), surface terms sized; 2026-12-08: humidity diagnosis done, ozone run stopped the combined run (question 25); question 25: T42 record with `ifs_mixed` + snow on ice keeps the P5 rows (G 1.38), net TOA 2.10 below CERES, stratosphere +6 to +14 K at 50–20 hPa from missing CO₂ cooling (question 26); question 26: longwave package fitted, fails the SCM RCE (295.38 K), salinity and MACv2 aerosol options added (question 27); question 27: no point of the trade-off map nor the fallback passes P3 (test 5 or the RCE CO₂ range), stratospheric bias recorded as a limitation (question 28); question 28: longwave fit with the 2×CO₂ bound passes P3 offline but fails criterion 4 (the aquaplanet), which current code fails too; path N T42 (`ifs_mixed` + snow + salinity) keeps 17 / 19 P5 rows, net TOA 1.85 below CERES; freeze proposal (question 29); question 29: aquaplanet closed as P4 row 4, path L T42 keeps 17 / 19 rows, N − CERES +0.66, idle cost 34.2 min/yr; freeze choice (question 30); **question 30: path N frozen, reruns pass, Earth slab 288.13 K; the Codron peak fails at equilibrium (+1.75 / −1.66 PW, question 31)**; **question 31, second part: return flow corrected, peak +1.84 / −1.72 PW still fails, three rows pass, Earth slab 287.95 K; proposal "record as not met and close"**; **P6a closed 2026-12-12, peak row recorded as not met (owner, question 32)**; P6b: go-ahead 2026-12-12; criterion 1 met at T42 (6.2 %), coupling in work; **2026-12-13: stopped at question 33 step 2, the layer's interior is friction-limited (10–45 % of Sverdrup), question 34**; T21 run to year 100 continuing; **2026-12-15: T42 equilibrated at year 50, 11 of 15 rows of criterion 2 (4 not met: three by ruling 3 of question 38, southern ice); close proposed (question 40)** |
 | P7 Exoplanet gates | not started |
 | PV Vegetation–climate feedback (new 2026-12-07, between P7 and P8) | not started |
 | P8 Local statistics, downscaling, biomes, exports | not started |
@@ -5160,10 +5160,34 @@ it is not renumbered (ruling 6).
 
 ## 2026-12-14 — Owner decision on question 38, steps 2–5 (branch `p6b-q38`)
 
-### Step 2: T42 run beyond year 40 (running)
+### Step 2: T42 run beyond year 40: **equilibrated at year 50**
 - Two segments of 5 years (`cases/bench/p6/earth_wind/earth_wind_t42_b5.toml`, `_b6.toml`; they differ from b4 in text, length and climatology
   start only). Started 2026-12-14 21:02 UTC from the year-40 restart, binary of f282779 (checksum checked), 8 threads, same stop checks.
-- Projection, not measured: TOA − residual about −0.32 W m⁻² at year 45 and −0.285 at year 50 (limit 0.3).
+  Wall time 4.8 h and 3.6 h (shared machine). Ended 2026-12-15 05:22 UTC.
+- Stop checks, none tripped: ocean heat against its fluxes ≤ 1.1e-8 W m⁻²; no step above Courant 0.8 (max 0.715 / 0.740); annual T_s 290.27–290.51 K.
+- Equilibrium test (`tools/equilibrium.py` on the joined diagnostics):
+  - years 35–45: T_s trend +0.001 K/yr, TOA − residual **−0.307** W m⁻² (limit 0.3): not equilibrated;
+  - years 40–50: T_s trend +0.0146 K/yr, TOA − residual **−0.300** W m⁻² (net TOA −0.284, residual +0.016): **equilibrated**, on the limit.
+  - The projection was −0.32 at year 45 and −0.285 at year 50.
+- **Scorecard** `docs/scorecards/P6b_earth_coupled_q38_t42_y40_50_2026-12-15.json` (record; window years 40–50, 3651.5 days): **11 of 15 rows would pass.**
+  - The two segments write one 5-year climatology each. `out/q38/t42/joinclim.py` adds their raw sums and sample counts as the model does
+    (7305 + 7305 samples; mean = sum / count, maps to f32) and joins the hourly stations; `tools/scorecard.py` is unchanged.
+    The record's run-health block covers b6 only; b5: Courant max 0.715, top wind 29.4 m/s, energy closure −0.016 W m⁻².
+  - Global means: T_s 290.27 K, OLR 241.7, ASR 241.5 W m⁻², albedo 0.290, precipitation 3.36 mm/day.
+
+  | Box | Earlier rule: right / other, Sv | Interior rule: right / other, Sv | Sense, earlier / interior |
+  |---|---|---|---|
+  | North Atlantic | 12.53 / 0.86 | 12.42 / 0.00 | pass / pass |
+  | North Pacific | 16.65 / 1.93 | 16.65 / 0.00 | pass / pass |
+  | South Atlantic | 7.96 / 3.07 | 7.65 / 3.07 | pass / pass |
+  | South Pacific | 11.74 / 4.20 | 11.72 / 4.10 | pass / pass |
+  | South Indian | 5.20 / 7.38 | 4.64 / 3.41 | **fail** / pass |
+  | North Atlantic subpolar | 4.43 / 3.48 | 1.52 / 1.39 | pass / pass |
+  | North Pacific subpolar | 4.80 / 0.05 | 4.65 / 0.00 | pass / pass |
+
+  - As at year 40 the rule decides one row: interior rule, both sense rows pass; earlier rule, the subtropical row fails on the South Indian.
+  - The North Atlantic subpolar gyre is weaker in the interior than at year 40 (1.52 against 1.39 Sv; 2.57 against 1.23 then).
+  - Against years 30–40 nothing changed verdict except "equilibrated". Every other number moved by at most 0.4 Sv or 0.1 K.
 
 ### Step 3: why the Southern Ocean stays ice-free (existing output only)
 Tools: `tools/southern_budget.py`, `tools/cloud_sizing.py`. Sea area south of 55° S, W m⁻², positive = into the sea.
@@ -5231,26 +5255,26 @@ offline minus stored fluxes: −0.5 to −0.7 solar, +0.1 longwave in the global
 On branch `p7-humidity-abort` (its own PR): a coding defect of the longwave at low CO₂, fixed with a column test.
 
 ### Step 5: P6b rows
-| Row of criterion 2 | T42, years 30–40 | status |
+| Row of criterion 2 | T42, years 40–50 (equilibrium) | status |
 |---|---|---|
 | Criterion 1, layer alone against Stommel, T42 | 6.2 % | met |
 | Subtropical gyres, right sense in 5 basins (interior rule) | yes (earlier rule: South Indian fails) | met |
-| Subpolar gyres, right sense (interior rule) | yes (earlier rule: yes) | met |
+| Subpolar gyres, right sense (interior rule) | yes (earlier rule: yes; NA subpolar interior 1.52 / 1.39 Sv, a narrow margin) | met |
 | Boundary currents in the west | yes | met |
-| Eastward flow through Drake Passage | 14.3 Sv | met |
-| North Atlantic and North Pacific gyres 15–70 Sv | 12.7 / 16.8 Sv | **not met** (ruling 3) |
-| East at least 2 K colder at 20–30° in 4 of 5 basins | 3 of 5 | **not met** (ruling 3) |
-| Equatorial Pacific, east at least 2 K colder | −0.24 K | **not met** (ruling 3) |
-| SST error 60° S–60° N ≤ 3.5 K | 3.28 K | met |
-| Sea ice within a factor 1.6, both hemispheres | N 9.0 of 13.0, **S 0.16 of 15.8** Mkm² | not met; **waits on step 3** |
-| Köppen main groups ≥ 50 % | yes | met |
-| G ≤ 2 | 1.39 | met |
+| Eastward flow through Drake Passage | 13.7 Sv | met |
+| North Atlantic and North Pacific gyres 15–70 Sv | 12.5 / 16.6 Sv | **not met** (ruling 3) |
+| East at least 2 K colder at 20–30° in 4 of 5 basins | 3 of 5 (NA −6.3, NP −1.1, SA −3.3, SP −2.4, SI −1.4 K) | **not met** (ruling 3) |
+| Equatorial Pacific, east at least 2 K colder | −0.24 K (observed −4.3) | **not met** (ruling 3) |
+| SST error 60° S–60° N ≤ 3.5 K | 3.24 K | met |
+| Sea ice within a factor 1.6, both hemispheres | N 9.3 of 13.0, **S 0.19 of 15.8** Mkm² | **not met**; step 3 proposes no change (the one candidate is yours to decide) |
+| Köppen main groups ≥ 50 % | 70.2 % | met |
+| G ≤ 2 | 1.34 | met |
 | Energy closure < 0.5 W m⁻² | 0.016 | met |
-| Water closure < 1e-3 mm/day | 1.1e-7 | met |
-| Global T_s 284–292 K | 290.4 K | met |
-| Equilibrated | −0.364 W m⁻² (limit 0.3) | not met at year 40; **waits on the run** |
+| Water closure < 1e-3 mm/day | 1.5e-8 | met |
+| Global T_s 284–292 K | 290.3 K | met |
+| Equilibrated | −0.300 W m⁻² (limit 0.3), +0.015 K/yr | **met at year 50** |
 
-"Met" here is the year 30–40 record. SPEC scores at equilibrium, so the run's last scorecard replaces these values.
+Scored at equilibrium (years 40–50). **11 of 15 met; the 4 not met are the 3 rows of ruling 3 and the southern sea ice.** Nothing waits on a run.
 
 ### Not done, not read
 - No run with any cloud change. The response of temperature, ice and circulation is an estimate.
@@ -5263,6 +5287,14 @@ On branch `p7-humidity-abort` (its own PR): a coding defect of the longwave at l
 Latest ruling each; history in [open-questions.md](progress/open-questions.md), closed ones in
 [closed-questions.md](progress/closed-questions.md).
 
+40. **P6b: close, and the southern sea ice** (2026-12-15; entry "Owner decision on question 38, steps 2–5"; 39 is in PR #32, P7).
+    The T42 run is in equilibrium at year 50 (TOA − residual −0.300 W m⁻², on the limit) and scores 11 of 15 rows. Not met: gyre size
+    (North Atlantic 12.5 Sv), east–west contrast (3 of 5), equatorial Pacific (−0.24 K), southern sea ice (0.19 of 15.8 Mkm²).
+    - Southern ice: the ocean brings about the observed heat; the atmosphere lets in about 24 W m⁻² too much sunlight south of
+      55° S even over observed sea surface and ice (17 of it cloud). No offline cloud change closes it; the largest, switching the
+      low-cloud ω rule off (planet-independent), gives about −5 W m⁻² there and costs about −8 W m⁻² of tropical cloud reflection.
+    - For a ruling: (a) close P6b with the four rows recorded as not met (recommended); or (b) one tuning round with the ω rule off,
+      followed by P4/P5 reruns, before closing.
 38. **P6b: the Munk line fails with free slip too** (2026-12-13; entry "Owner decision on question 37"). **Answered 2026-12-14: (a)**, the line
     ends and the code leaves the tree; worked in the entry "Owner decision on question 38". (PR #29 uses 38 for another question.)
     One round: M1 at T42 interior 10.82 % (limit 10 %), rule 4 at T42 with c = 1 22.0 % short (limit 20 %), and the div–curl
