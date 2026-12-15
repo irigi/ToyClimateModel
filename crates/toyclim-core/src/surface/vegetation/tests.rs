@@ -44,6 +44,11 @@
 //!   version said it "holds the rest of that orbit and one full orbit"; with that content the
 //!   part containing day 100 weights its days unevenly and missed by 1.3e-3. The criterion is
 //!   unchanged; the code now skips the rest of the orbit after a restart.)
+//! - `restart_on_a_boundary_reached_by_summed_steps` (review of PRs #29–#33, 2026-12-15;
+//!   written before its first run): a 360-day orbit in steps of 86 400 / 7 s, the time a running
+//!   sum of the steps as in the model; restarted at the time reached after one orbit of steps
+//!   (one orbit up to round-off), the climatology completes after exactly one more orbit of
+//!   steps (2520), not two orbits or one orbit and a step.
 //! - `asynchronous_iteration_with_feedback_converges` (beyond item 1): a climate whose
 //!   precipitation rises with v (P = 150 + 100 v mm/yr, GDD₀ 10 000 K d, as the conceptual model
 //!   of Brovkin et al. 1998) converges within 20 iterations to a state with
@@ -452,4 +457,33 @@ fn climatology_from_inside_an_orbit() {
     );
     assert_eq!((n_full, n_inside), (360, 620));
     assert!(rel < 1e-9);
+}
+
+#[test]
+fn restart_on_a_boundary_reached_by_summed_steps() {
+    let year = 360.0 * DAY;
+    let dt = DAY / 7.0;
+    let per_orbit = 7 * 360;
+    for orbits in 1..=5 {
+        let mut t = 0.0;
+        for _ in 0..orbits * per_orbit {
+            t += dt;
+        }
+        let mut acc = ClimateAccumulator::new(year, 12, 1, 1);
+        acc.restart(t);
+        let mut n = 0;
+        loop {
+            n += 1;
+            let done = acc.add(t, dt, &[280.0], &[1e-5], &[true]).is_some();
+            t += dt;
+            if done || n > 3 * per_orbit {
+                break;
+            }
+        }
+        eprintln!(
+            "restart after {orbits} orbit(s) of summed steps (t / year − {orbits} = {:.2e}): {n} steps",
+            (t - n as f64 * dt) / year - orbits as f64
+        );
+        assert_eq!(n, per_orbit, "after {orbits} orbit(s)");
+    }
 }

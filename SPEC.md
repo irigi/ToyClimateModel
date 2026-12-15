@@ -1753,35 +1753,50 @@ Stages:
 screenshots of every map at Month and Year in `docs/figures/P9/`, each looked at and
 described; V1 output bitwise neutral; the owner checks the visuals.
 
-#### P10 — World generator (spec accepted by the owner 2026-12-07; runs in parallel)
+#### P10 — World generator (spec accepted by the owner 2026-12-07; stages revised 2026-12-13; runs in parallel)
 
 A deterministic generator (seed + parameters → world) for alternative Earths and
 exoplanets, whose maps are the model's initial and boundary conditions. Detail:
-`docs/plans/explorer-worlds-vegetation.md`, section 3. New crate `toyclim-terrain` (no
-Godot, no `unsafe`), CLI `toyclim world generate <params.toml>`, a generator panel in the
-viewer (preview at low resolution, bake in the background, painting of masks and ridges).
+`docs/plans/explorer-worlds-vegetation.md`, section 3, and for the plate history
+`docs/plans/p10-tectonic-history.md`, which wins where the two differ. New crate
+`toyclim-terrain` (no Godot, no `unsafe`), CLI `toyclim world generate <params.toml>`, a
+generator panel in the viewer (preview at low resolution, bake in the background, painting
+of masks and ridges).
 
 - **Outputs** (`worlds/<name>/`): fine heightmap and bathymetry (equirectangular, default
   0.25°), land fraction via `geography.rs`, sub-grid orography variance, a bare-soil albedo
   hint, optional initial vegetation map (PV), `world.json` (seed, parameters, version,
-  hypsometry), and a ready schema-2 world TOML. The same world runs at any truncation.
-- **Modes:** new planet (plates); alternative Earth from ETOPO (sea-level shift, removing or
-  scaling ranges, moving continents, opening or closing straits, user-supplied
-  palaeogeography); painted world from an image (mask or sketch plus ridge strokes, relief
-  filled in).
-- **G1, plates and crust:** icosphere grid; N plates by randomised flood fill, each
-  continental or oceanic with an Euler pole; isostatic elevation (bimodal hypsometry);
-  ocean depth from seafloor age (depth ∝ √age, Parsons & Sclater 1977); boundaries
-  classified by relative velocity and stamped (orogen, trench and arc, island arc,
-  mid-ocean ridge or rift, transform); hotspot chains; fractal detail with the spectral
-  slope measured on ETOPO; sea level set to the requested land fraction.
-- **G2, erosion and drainage:** stream-power incision solved implicitly (after Braun &
-  Willett 2013), hillslope diffusion, depression filling (Planchon & Darboux 2002) with
-  endorheic basins kept where asked; optional second pass with a model run's rain
-  (labelled, not a physics feedback).
-- **G3, editing and import:** the alternative-Earth and painted-world modes.
-- **G4** (only if the owner finds G1 shapes too artificial): a short time-stepped plate
-  simulation (after Cortial et al. 2019).
+  hypsometry), and a ready schema-2 world TOML. The same world runs at any truncation. A
+  world with a history also keeps its saved moments.
+- **Modes:** new planet (plates with a history); alternative Earth from ETOPO (sea-level
+  shift, removing or scaling ranges, moving continents, opening or closing straits,
+  user-supplied palaeogeography); painted world from an image (mask or sketch plus ridge
+  strokes, relief filled in); imported heightmap.
+- **Order of work:** G3a, G1a, G1b, G2, G3b. G4 only on the owner's request.
+- **G1, plates and crust with a history** *(2026-12-13: replaces the single snapshot)*:
+  rigid plates on an icosphere, each carrying its own crust (type, thickness, age, age of
+  the last mountain building, rock class) on a grid fixed to the plate, so that rigid motion
+  is exact; about 1 Gyr from a start of old continental cores, with moments saved.
+  - **G1a:** motion about Euler poles; new ocean crust in gaps, subduction in overlaps;
+    isostatic elevation (bimodal hypsometry); ocean depth from seafloor age (depth ∝ √age,
+    Parsons & Sclater 1977); sea level from a conserved ocean volume, set so that the final
+    moment has the requested land fraction.
+  - **G1b:** trenches and arcs, continental collision with crust volume conserved, joining
+    of plates along recorded sutures, rifting of large old continents, hotspot chains, decay
+    of mountain belts with their age.
+- **G2, remap of a moment: erosion and drainage:** rasterise a saved moment to the fine
+  grid; fractal detail with the spectral slope measured on ETOPO and an amplitude set by the
+  setting; stream-power incision solved implicitly (after Braun & Willett 2013), hillslope
+  diffusion, depression filling (Planchon & Darboux 2002) with endorheic basins kept where
+  asked; optional second pass with a model run's rain (labelled, not a physics feedback).
+- **G3, editing and import:** **G3a**, built first: any heightmap becomes a world.
+  **G3b:** the alternative-Earth and painted-world modes; a painted world can be given a
+  history from its mask.
+- **G4** (only if the owner finds the G1 plate motions arbitrary): plate speeds from a
+  balance of slab pull, ridge push, basal drag and collision resistance (after Forsyth &
+  Uyeda 1975), in place of drawn speeds.
+- **Not in scope:** mantle convection, a carbon cycle (volcanic outgassing is recorded
+  only), ice sheets changing sea level through the history.
 
 Fetch the cited papers before implementing; the paper wins.
 
@@ -1797,6 +1812,29 @@ Fetch the cited papers before implementing; the paper wins.
    finish with the Courant abort on and no limiter firing; closures as in the P2 rows.
 6. Alternative Earth with all edits off reproduces ETOPO at the model resolution exactly; a
    painted mask is reproduced to within one fine pixel at the coast.
+7. Import: a heightmap given to the import yields, at the model resolution, the land
+   fraction and orography that `geography.rs` gives for that file directly (exact), and the
+   world TOML it writes runs.
+8. Rigid motion: a plate turned through a full circle with no boundary event returns every
+   crust field unchanged to 1e-12.
+9. Cover: at every step each world cell has exactly one owner after the boundary rules; the
+   plate areas sum to the sphere to round-off.
+10. Budgets over 1 Gyr: continental crust volume changes only by the listed sources and
+    sinks, closed to 1e-9 relative; ocean volume conserved to round-off.
+11. Spreading test: one ridge opening at a constant speed gives age = distance / half-speed
+    to one cell and the depth of the transcribed depth–age law.
+12. Saved moments identical on 1 and 8 threads; a history continued from a saved moment is
+    identical to an uninterrupted one.
+13. *Record:* seafloor area against age, the oldest seafloor, plate sizes, supercontinents
+    per Gyr, belt height against belt age, each beside a published Earth value; wall time
+    of a 1 Gyr history and of one remap.
+
+14. Time budget (owner, 2026-12-13): the history of a world and the remap of one moment
+    together finish within one night on the laptop (taken as 10 h at 8 threads); it is
+    separate from the climate's cost, and climate runs keep priority on threads.
+
+Rows 7–14 were added on 2026-12-13 (`docs/plans/p10-tectonic-history.md`, sections 6 and 10).
+The default length of the history is 1 Gyr.
 
 #### P11 — Extended envelope (needs go-ahead, item by item)
 

@@ -164,7 +164,7 @@ Format per SPEC.md §10 item 10. Newest entry at the bottom.
 | PV Vegetation–climate feedback (new 2026-12-07, between P7 and P8) | 2026-12-13 (branch `pv-vegetation`): item 1 (single-column tests) passes, item 2 (`mode = "off"` bitwise) regress PASS; no 3-D coupling yet |
 | P8 Local statistics, downscaling, biomes, exports | not started |
 | P9 Viewer | **V0 done 2026-12-07** (branch `p9-v0-explorer`, stacked on `explorer`): Explorer and Expert modes, timeline, 7 maps, climate chart, playback of saved runs. **V1 mostly done 2026-12-07** (branch `p9-v1-weather`, stacked on V0): weather stream (bitwise neutral), winds with isobars, ocean drift, heat transport, meteogram; P/PET and the monsoon annotation wait for papers (question 23). Screenshots `docs/figures/P9/` for the owner |
-| P10 World generator | spec accepted 2026-12-07 (SPEC.md P10); G1–G3 run in parallel with the physics; not started |
+| P10 World generator | spec accepted 2026-12-07 (SPEC.md P10); **stages revised 2026-12-13** (plate history in place of the snapshot G1, import first; `docs/plans/p10-tectonic-history.md`, accepted by the owner's merge of PR #29 on 2026-12-15, which went into `p6b-q35`; brought to main by the review-fixes PR); G1–G3 run in parallel with the physics; not started |
 | P11 Extended envelope | needs go-ahead |
 
 ## Versions
@@ -5413,6 +5413,29 @@ Scored at equilibrium (years 40–50). **11 of 15 met; the 4 not met are the 3 r
 - Trenberth et al. (2019) and Slingo (1987) were read in earlier sessions, Collins et al. (2004) §4.5.3 likewise; none was reread. NCEP/NCAR sensible heat was newly
   fetched (`reference/raw/ncep_shtfl`); CERES surface fluxes are in the file used since P4.
 
+## 2026-12-13 — P10: proposal for a plate history in the world generator (branch `p10-tectonic-history`); planning only
+
+A second session, in its own worktree (owner rule 8). Files touched: `docs/plans/p10-tectonic-history.md` (new), `SPEC.md` (P10
+only), `docs/plans/explorer-worlds-vegetation.md` (one note in section 3), this file (this entry, the P10 status row, question 41, first numbered 36, then 38).
+No code, no run, no figure, no tuning change.
+
+- **Asked by the user in the session:** a proposal for simulating the plate history, and the roadmap updated for it.
+- **Proposal** ([docs/plans/p10-tectonic-history.md](plans/p10-tectonic-history.md)): G1 becomes a history of about 1 Gyr of rigid
+  plates that carry their own crust (exact rigid motion); the heightmap import is built first (G3a); G2 becomes the remap of any
+  saved moment; G4 becomes an optional force balance. Out of scope: mantle convection, a carbon cycle, ice-sheet sea level.
+- **SPEC.md P10** is edited on this branch (stages, order of work, rows 7–13). Owner rule 4: a change of SPEC.md needs the owner; it
+  takes effect when the owner merges the branch. Until then the accepted text of 2026-12-07 stands. The labels G1–G3 keep their
+  meaning.
+- **TropoPlate** (closed alpha, installed on this machine) was looked at as a comparison: only its README, licence, notices, session
+  log, example-world JSON and its itch.io pages. Not decompiled (its licence forbids it). Its method is not published.
+- **Measured:** nothing. **Expected only:** a 1 Gyr history in about a minute on the laptop (operation count). **Not done:** no paper
+  fetched (list in section 8 of the proposal); `docs/tuning.md` and the entries of 2026-12-07 to 2026-12-12 on the longwave and the
+  energy balance were not read in full by this session (their rulings were read in "READ THIS FIRST" and in the open questions).
+- **Merge note:** this entry and question 41 sit where the P6b session writes its own; the conflict is trivial.
+- **Answers of 2026-12-13 (question 41; numbered 36 in this branch's first commits, 38 at the merge of `p6b-q35`, and 41 on 2026-12-15 because PR #31 also uses 38 and PRs #32 and #33 use 39 and 40):** the revision with the import first; rows 7–13 as written; 1 Gyr by default; a TropoPlate
+  export may be used for the import record, kept local.
+- **Next step:** the merge of this branch; then G3a (import), tests first.
+
 ## 2026-12-14 — P7, first scouting item: the humidity aborts (branch `p7-humidity-abort`; owner decision on question 38, ruling 7)
 
 **Result: a coding defect of the longwave at low CO₂, fixed with a column test.** No default, no Earth result and no knob changes.
@@ -5469,11 +5492,54 @@ Scored at equilibrium (years 40–50). **11 of 15 met; the 4 not met are the 3 r
 - No paper was fetched; the numbers of Yang (2013) and Haqq-Misra (2018) are those transcribed in the scouting.
 - No tuning; no aquaplanet or exoplanet result was used to choose the form.
 
+## 2026-12-15 — Review of PRs #29–#33 (one combined diff) and its fixes (branch `review-fixes-29-33-pr`)
+
+Asked by the owner in the session: a code review of PRs #29–#33 as one diff, the merge conflict of #31 removed, the findings
+fixed in a new PR; then #32 merged with main after #31 and #33 were merged. Files touched: `scm.rs`, `surface/vegetation/climate.rs`, the two vegetation test files, `tools/southern_budget.py`, `tools/cloud_sizing.py`, this file, and the
+files of PR #29 (`SPEC.md` P10, `docs/plans/p10-tectonic-history.md`, `docs/plans/explorer-worlds-vegetation.md`). No default
+changed, nothing tuned, no run beyond the tests.
+
+- **#31 conflict:** origin/main (with #30) merged into `p6b-q37` (commit 201de58): only `docs/progress.md` and
+  `docs/design-decisions.md`, both sides kept; open questions 38, 37, 36 (PV), 35 (answered; main's open 35 superseded).
+- **#29 was merged into `p6b-q35`, not main**, and `p6b-q35` is in neither main nor #31 (#31 carries the Munk revert, so
+  `p6b-q35` itself must not be merged: it holds the Munk code). This branch carries exactly the diff of #29 (35a0baa..7838bb5)
+  onto main. **Its question is renumbered 38 → 41**: #31 uses 38 (Munk), #32 39 and #33 40. The P10 status row now says the
+  revision was accepted by the owner's merge of #29 (2026-12-15).
+- **Fix 1, `tas` of a partial step** (`Scm::step_with` with a subset of schemes): the vegetation took `tas` from the step's
+  diagnostics even when the boundary layer had not run, i.e. 0 K into the climatology. Now only from a scheme that ran, else
+  the lowest level. Ordinary runs (`step`, every scheme) are unchanged. Test `single_scheme_steps_feed_no_zero_tas`
+  (rule written before its run): before the fix `gray_radiation` alone gave T̄ = 0.00 K (fail); after it 292.6–300.0 K for
+  all six schemes.
+- **Fix 2, orbit boundaries reached by summed steps** (`ClimateAccumulator`): `restart` took the ceiling of t / year and `add`
+  the floor of (t + Δt) / year, so a time a few ulps past (before) a boundary skipped a whole orbit (or ran a step late). Both
+  now count a time within 1e-9 orbits of a boundary as the boundary. Test `restart_on_a_boundary_reached_by_summed_steps`
+  (360-day orbit, Δt = 86 400 / 7 s, restarts after 1–5 orbits of summed steps, offsets −8.3e-13 to +1.7e-13 orbits): before
+  the fix 5041 steps after 1 orbit (fail), after it 2520 steps in all five.
+- **Fix 3, tools of #33** (merged since; first made on the branch `p6b-q38-tool-fixes`, carried here): `southern_budget.py` says that its closure has
+  no storage term (zero only in equilibrium); `cloud_sizing.py` stops with a message when no snapshot is left after
+  `--from-day`, and no longer divides 0/0 where q_sat = 0 (identical result wherever q_sat > 0). The tools were not rerun.
+- **Withdrawn finding:** the vegetation's roughness replaces `land_z0`, but `land_z0` is 0 everywhere (the boundary layer's
+  0.1 m); no orographic roughness is lost. Not changed.
+- **#32 conflict:** after the owner merged #31 and #33, origin/main was merged into `p7-humidity-abort` (62273f7), docs only:
+  main's P6 and PV status rows with #32's P7 row; main's entries, then the P7 entry; questions 40, 39 (P7), 38–35 (main's
+  answered 35 supersedes the open one). Radiation tests 28 of 28 on the merged tree.
+- **Checked, no change:** the CO₂ tangent of #32 (continuous at 100 ppm, slope ≥ 0, bitwise from 100 ppm up); the PV constants
+  against the module citations; pure states give the knobs; the CERES and NCEP files read by `southern_budget.py` are 12-month
+  climatologies, as its month weights assume.
+
+### Checks
+- `scripts/check` (fmt, clippy, all tests in release): OK.
+- `scripts/regress --against e3877ea --threads "1 4" --jobs 2` (main before #31 and #33, which change no Rust code; the standing reference patches): **PASS**, 18 of 18 comparisons identical (120 / 309 / 309 / 329 / 348 / 312 files).
+
 ## Open questions for the owner
 
 Latest ruling each; history in [open-questions.md](progress/open-questions.md), closed ones in
 [closed-questions.md](progress/closed-questions.md).
 
+41. **P10: plate history in place of the snapshot G1** — answered 2026-12-13 in the session (entry "P10: proposal for a plate
+    history"): (a) yes, with the import first; (b) rows 7–13 accepted as written (row 13 a record); (c) 1 Gyr is the default length; time budget: history and one remap within one night (row 14);
+    (d) an exported TropoPlate heightmap may be used for the import record, kept on the owner's machine and not committed. The
+    SPEC.md edit is in force when the branch `p10-tectonic-history` is merged.
 40. **P6b: close, and the southern sea ice** (2026-12-15; entry "Owner decision on question 38, steps 2–5"; 39 is in PR #32, P7).
     The T42 run is in equilibrium at year 50 (TOA − residual −0.300 W m⁻², on the limit) and scores 11 of 15 rows. Not met: gyre size
     (North Atlantic 12.5 Sv), east–west contrast (3 of 5), equatorial Pacific (−0.24 K), southern sea ice (0.19 of 15.8 Mkm²).

@@ -546,10 +546,18 @@ impl Scm {
         let t0 = self.time;
         self.time += dt;
         if self.vegetation.is_some() {
-            // between steps: the next step sees the new fractions (design note §7)
-            let tas = self
-                .diag_index("tas")
-                .map_or(self.state.t[self.state.nlev - 1], |i| diag[i]);
+            // between steps: the next step sees the new fractions (design note §7). `tas` only
+            // from a scheme that ran this step (a subset in `step_with` leaves its slot at 0 K);
+            // else the lowest level's temperature.
+            let tas_ran = self
+                .schemes
+                .iter()
+                .position(|sc| sc.diagnostics().contains(&"tas"))
+                .is_some_and(|i| which.contains(&i));
+            let tas = match self.diag_index("tas") {
+                Some(i) if tas_ran => diag[i],
+                _ => self.state.t[self.state.nlev - 1],
+            };
             let precip = self.sfc.rain + self.sfc.snow;
             let snow_free = self.surface.snow[0] <= 0.0;
             self.vegetation_after_step(t0, dt, tas, precip, snow_free);
