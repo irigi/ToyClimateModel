@@ -74,6 +74,8 @@ pub struct OrbitV2 {
     pub year: Option<Duration>,
     #[serde(default)]
     pub allow_inconsistent: bool,
+    /// Δs of a prescribed P2 insolation profile (case-fidelity key B8a; off when absent).
+    pub p2_insolation: Option<f64>,
 }
 
 fn default_spin() -> String {
@@ -96,10 +98,13 @@ pub struct AtmosphereV2 {
 #[derive(Debug, Clone, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct SurfaceV2 {
-    /// "aquaplanet" or a heightmap path.
+    /// "aquaplanet", "all_land" (every cell land, flat; case-fidelity key B9) or a heightmap path.
     #[serde(default = "default_geography")]
     pub geography: String,
     pub orography_filter: Option<f64>,
+    /// Prescribed albedo of sea ice and snow, a number or \[visible, near-IR\] (case-fidelity
+    /// key B6; off when absent).
+    pub ice_snow_albedo: Option<Value>,
     pub ocean: Option<Table>,
     pub land: Option<Table>,
     pub sea_ice: Option<Table>,
@@ -454,6 +459,9 @@ impl ConfigV2 {
         if let Some(d) = o.diurnal {
             put(&mut orbit, "diurnal", d);
         }
+        if let Some(d) = o.p2_insolation {
+            put(&mut orbit, "p2_insolation", d);
+        }
         if !o.months.is_empty() {
             let m: Vec<Value> = o.months.iter().map(|s| Value::from(s.as_str())).collect();
             put(&mut orbit, "months", Value::Array(m));
@@ -483,3 +491,5 @@ impl ConfigV2 {
 mod physics;
 #[cfg(test)]
 mod tests;
+#[cfg(test)]
+mod tests_keys;

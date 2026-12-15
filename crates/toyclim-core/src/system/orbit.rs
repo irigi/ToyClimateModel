@@ -29,6 +29,16 @@ pub struct Orbit {
     pub diurnal: bool,
     /// Sidereal rotation rate Ω \[s⁻¹\] (copied from the planet).
     pub rotation_rate: f64,
+    /// Prescribed annual-mean insolation profile (case-fidelity key B8a, owner decision on
+    /// questions 39 and 42, ruling 6; `[orbit] p2_insolation`, off = None): Δs of Kaspi &
+    /// Showman (2015, ApJ 804, 60) eq. (10), whose top-of-atmosphere value is
+    /// (S/4) \[1 + (Δs/4)(1 − 3 sin²φ)\] (KS15: S0 = 1360 W m⁻², Δs = 1.2; the factor
+    /// exp(−τs σ²) of eq. (10) is the gray scheme's absorption, not part of this key). The same
+    /// at every longitude and time; only for a perpetual-equinox orbit (no diurnal cycle,
+    /// obliquity and eccentricity 0, not locked: [`Orbit::check`]). The slant path keeps the
+    /// daily-mean cos zenith 0.5 (vertical absorption, B8c, is not approved).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub p2_insolation: Option<f64>,
 }
 
 /// Sun position at one time.
@@ -58,7 +68,32 @@ impl Orbit {
             substellar_lon: PI,
             diurnal: true,
             rotation_rate,
+            p2_insolation: None,
         }
+    }
+
+    /// Consistency of the options: the P2 profile needs a perpetual equinox and
+    /// 0 ≤ Δs ≤ 2 (no negative flux at the poles).
+    pub fn check(&self) -> Result<(), String> {
+        if let Some(d) = self.p2_insolation {
+            if self.diurnal
+                || self.tidally_locked
+                || self.obliquity != 0.0
+                || self.eccentricity != 0.0
+            {
+                return Err(
+                    "[orbit] p2_insolation needs diurnal = false, obliquity 0, eccentricity 0 \
+                            and a free spin (a perpetual-equinox annual mean)"
+                        .into(),
+                );
+            }
+            if !(0.0..=2.0).contains(&d) {
+                return Err(format!(
+                    "[orbit] p2_insolation = {d}: Δs must lie in [0, 2]"
+                ));
+            }
+        }
+        Ok(())
     }
 
     fn anomalies_from_solar_longitude(&self, ls: f64) -> f64 {
@@ -121,8 +156,12 @@ impl Orbit {
     }
 
     /// Top-of-atmosphere insolation \[W m⁻²\] at (lat, lon): instantaneous if `diurnal`
-    /// (or tidally locked), otherwise the daily mean.
+    /// (or tidally locked), otherwise the daily mean; the P2 profile when `p2_insolation` is set.
     pub fn insolation(&self, sun: &SunPosition, lat: f64, lon: f64) -> f64 {
+        if let Some(d) = self.p2_insolation {
+            let s2 = lat.sin() * lat.sin();
+            return sun.flux / 4.0 * (1.0 + d / 4.0 * (1.0 - 3.0 * s2));
+        }
         let (sd, cd) = (sun.declination.sin(), sun.declination.cos());
         if self.diurnal || self.tidally_locked {
             let mu = lat.sin() * sd + lat.cos() * cd * (lon - sun.substellar_lon).cos();
@@ -190,6 +229,76 @@ mod tests {
             od.diurnal = false;
             let dm = od.insolation(&s, lat, 0.0);
             assert!((mean - dm).abs() < 0.5, "lat {lat}: {mean} vs {dm}");
+        }
+    }
+
+    /// The insolation and cos zenith as they were before the P2 key (copied from the code of
+    /// fda7d84), for the bitwise check of the key's off state.
+    fn insolation_before(o: &Orbit, sun: &SunPosition, lat: f64, lon: f64) -> (f64, f64) {
+        let (sd, cd) = (sun.declination.sin(), sun.declination.cos());
+        if o.diurnal || o.tidally_locked {
+            let mu = lat.sin() * sd + lat.cos() * cd * (lon - sun.substellar_lon).cos();
+            (sun.flux * mu.max(0.0), mu.max(0.0))
+        } else {
+            let x = (-lat.tan() * sun.declination.tan()).clamp(-1.0, 1.0);
+            let h0 = x.acos();
+            (
+                sun.flux / PI * (h0 * lat.sin() * sd + lat.cos() * cd * h0.sin()),
+                0.5,
+            )
+        }
+    }
+
+    /// Case-fidelity key B8a (owner decision on questions 39 and 42, ruling 6), rule written
+    /// before the code: with `p2_insolation` = Δs the top-of-atmosphere flux is Kaspi & Showman
+    /// (2015) eq. (10) at σ = 0, (S0/4)[1 + (Δs/4)(1 − 3 sin²φ)], the same at every longitude
+    /// and time; its area mean is S0/4 to 1e-12; equator (S0/4)(1 + Δs/4), pole
+    /// (S0/4)(1 − Δs/2) to 1e-12; the slant path keeps the daily-mean cos zenith 0.5. With the
+    /// key off (None), insolation and cos zenith equal the code before the key **bitwise** for
+    /// diurnal, daily-mean and tidally locked orbits.
+    #[test]
+    fn p2_insolation_profile_and_off_state() {
+        let mut o = Orbit::earth_like(7.292e-5);
+        o.eccentricity = 0.0;
+        o.obliquity = 0.0;
+        o.diurnal = false;
+        o.instellation = 1360.0;
+        o.p2_insolation = Some(1.2);
+        let q = 1360.0 / 4.0;
+        // area mean by Gauss–Legendre in μ = sin φ (exact for this polynomial)
+        let g = crate::spectral::gauss::gauss_legendre(32);
+        let mut mean = 0.0;
+        for (&mu, &w) in g.0.iter().zip(&g.1) {
+            let s = o.sun(123.4 * 86400.0);
+            mean += w * o.insolation(&s, mu.asin(), 1.0) / 2.0;
+        }
+        assert!((mean / q - 1.0).abs() < 1e-12, "{mean}");
+        for t in [0.0, 1e6, 3e7] {
+            let s = o.sun(t);
+            for lon in [0.0, 2.0, 5.0] {
+                let eq = o.insolation(&s, 0.0, lon);
+                let pole = o.insolation(&s, std::f64::consts::FRAC_PI_2, lon);
+                assert!((eq / (q * 1.3) - 1.0).abs() < 1e-12, "{eq}");
+                assert!((pole / (q * 0.4) - 1.0).abs() < 1e-12, "{pole}");
+                assert_eq!(o.cos_zenith(&s, 0.7, lon), 0.5);
+            }
+        }
+        // off: bitwise the code before the key
+        for (diurnal, locked) in [(true, false), (false, false), (true, true)] {
+            let mut o = Orbit::earth_like(7.292e-5);
+            o.diurnal = diurnal;
+            o.tidally_locked = locked;
+            assert_eq!(o.p2_insolation, None);
+            for t in [0.0, 4.4e6, 1.7e7] {
+                let s = o.sun(t);
+                for lat in [-1.3f64, -0.4, 0.0, 0.2, 1.1] {
+                    for lon in [0.0, 1.0, 3.5] {
+                        let (i0, m0) = insolation_before(&o, &s, lat, lon);
+                        assert_eq!(o.insolation(&s, lat, lon).to_bits(), i0.to_bits());
+                        assert_eq!(o.cos_zenith(&s, lat, lon).to_bits(), m0.to_bits());
+                    }
+                }
+            }
         }
     }
 }

@@ -9,6 +9,8 @@
 //! - snow over ice covers f_s = h_s / (h_s + 0.02 m) (with ρ_s = 330 kg m⁻³:
 //!   S / (S + 6.6 kg m⁻²)).
 //!
+//! Both are replaced by one prescribed value when `ice_snow_fixed` is set (case key B6).
+//!
 //! Ocean 0.06 / 0.06 and bare land 0.15 / 0.30: SPEC.md §9.4.6 starting values **[knobs]**,
 //! not from a paper. Snow on land covers f_snow = S / (S + 15 kg m⁻²) **[knob]**.
 
@@ -30,6 +32,11 @@ pub struct AlbedoParams {
     /// S_c of the snow cover fraction S / (S + S_c) on land and on sea ice \[kg m⁻²\].
     pub snow_cover_land: f64,
     pub snow_cover_ice: f64,
+    /// Prescribed albedo of sea ice and of snow (on ice and on land), at every temperature, in
+    /// place of the CAM6 form (case-fidelity key B6, owner decision on questions 39 and 42,
+    /// ruling 6; `[surface] ice_snow_albedo`; off = None). Values come from the case's paper
+    /// (THAI: 0.25 bolometric, Fauchez et al. 2020 Table 2).
+    pub ice_snow_fixed: Option<Bands>,
 }
 
 impl Default for AlbedoParams {
@@ -44,6 +51,7 @@ impl Default for AlbedoParams {
             ice_melt: [0.075, 0.075],
             snow_cover_land: 8.8,
             snow_cover_ice: 0.02 * 330.0,
+            ice_snow_fixed: None,
         }
     }
 }
@@ -58,10 +66,16 @@ impl AlbedoParams {
         [dry[0] - loss[0] * d, dry[1] - loss[1] * d]
     }
     pub fn snow(&self, ts: f64, t_melt: f64) -> Bands {
-        Self::melt(self.snow_dry, self.snow_melt, ts, t_melt)
+        match self.ice_snow_fixed {
+            Some(a) => a,
+            None => Self::melt(self.snow_dry, self.snow_melt, ts, t_melt),
+        }
     }
     pub fn ice(&self, ts: f64, t_melt: f64) -> Bands {
-        Self::melt(self.ice_dry, self.ice_melt, ts, t_melt)
+        match self.ice_snow_fixed {
+            Some(a) => a,
+            None => Self::melt(self.ice_dry, self.ice_melt, ts, t_melt),
+        }
     }
 }
 
@@ -113,5 +127,39 @@ mod tests {
         assert!((m[0] - 0.86).abs() < 1e-12 && (m[1] - 0.53).abs() < 1e-12);
         let i = a.ice(273.15, 273.15);
         assert!((i[0] - 0.655).abs() < 1e-12 && (i[1] - 0.255).abs() < 1e-12);
+    }
+
+    /// Case-fidelity key B6 (owner decision on questions 39 and 42, ruling 6), rule written
+    /// before the code: with `ice_snow_albedo` set, bare sea ice and snow (on ice and on land)
+    /// have exactly that two-band albedo at every surface temperature, so any blend of them is
+    /// that value to 1 ulp; with it off (None), `ice` and `snow` equal **bitwise** the
+    /// CAM6 two-band form of the code before the key.
+    #[test]
+    fn prescribed_ice_and_snow_albedo_and_off_state() {
+        let before = |dry: Bands, loss: Bands, ts: f64| {
+            let d = (ts - (273.15 - 1.0)).clamp(0.0, 1.0);
+            [dry[0] - loss[0] * d, dry[1] - loss[1] * d]
+        };
+        let off = AlbedoParams::default();
+        assert_eq!(off.ice_snow_fixed, None);
+        let on = AlbedoParams {
+            ice_snow_fixed: Some([0.25, 0.25]),
+            ..AlbedoParams::default()
+        };
+        for ts in [230.0, 271.0, 272.6, 273.15, 290.0] {
+            let (i, s) = (off.ice(ts, 273.15), off.snow(ts, 273.15));
+            let (i0, s0) = (
+                before([0.73, 0.33], [0.075, 0.075], ts),
+                before([0.96, 0.68], [0.10, 0.15], ts),
+            );
+            assert_eq!(i.map(f64::to_bits), i0.map(f64::to_bits));
+            assert_eq!(s.map(f64::to_bits), s0.map(f64::to_bits));
+            assert_eq!(on.ice(ts, 273.15), [0.25, 0.25]);
+            assert_eq!(on.snow(ts, 273.15), [0.25, 0.25]);
+            for f in [0.0, 0.3, 1.0] {
+                let b = blend(on.ice(ts, 273.15), on.snow(ts, 273.15), f);
+                assert!((b[0] - 0.25).abs() <= f64::EPSILON && (b[1] - 0.25).abs() <= f64::EPSILON);
+            }
+        }
     }
 }
