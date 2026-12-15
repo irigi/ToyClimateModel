@@ -4995,6 +4995,8 @@ committed by a pipe that hid the exit code (5cbd889) and fixed in the next commi
 | Haqq-Misra 2018, 3000 K | day 303.8 | 283.3 / 313.7 | 263.5 / 270.7 | 0.19 (0.08) | temperate |
 
 - Largest humidity in the Yang case at day 400: 0.036 kg/kg.
+- **Both ran the full 1800 days without an abort** (ended 2026-12-15). Day 1800: Yang 295.1 K global, ASR − OLR +8.8 W m⁻², still warming
+  (planetary albedo about 0.25); Haqq-Misra 282.5 K, −4.5 W m⁻². Records only, not acceptance runs.
 - **What remains is not this defect.** The upper troposphere is still very warm and stable (257 K at 100 hPa, 276 K at 270 hPa on the day side at day 300), deep convection
   runs in about 1 % of columns or fewer, and the thick reflecting cloud of the paper is absent. Question 39.
 - The Haqq-Misra run shows a log-grid Courant number up to 2.3 (not the spectral one that the abort watches).
