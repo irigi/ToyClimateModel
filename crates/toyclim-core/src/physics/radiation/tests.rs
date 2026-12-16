@@ -31,7 +31,7 @@ impl Opacity for Fixed {
     fn layer_optics(&self, _: &ColumnCtx, _: &ColumnState, out: &mut LayerOptics) {
         *out = self.0.clone();
     }
-    fn sw_weights(&self, _: f64, out: &mut [f64]) {
+    fn sw_weights(&self, _: &super::spectrum::Spectrum, out: &mut [f64]) {
         out.copy_from_slice(&self.1);
     }
     fn sw_albedo_band(&self, band: usize) -> usize {
@@ -107,7 +107,10 @@ fn energy_closes_for_random_columns() {
         let (nsw, nlw) = (3, 2);
         let gas = random_optics(&mut r, l, nsw, nlw, 0.3);
         let w = [0.5, 0.3, 0.2];
-        let scheme = TwoStream::new(Box::new(Fixed(gas.clone(), w.to_vec())), 5772.0);
+        let scheme = TwoStream::new(
+            Box::new(Fixed(gas.clone(), w.to_vec())),
+            &super::spectrum::Spectrum::Blackbody(5772.0),
+        );
         let t: Vec<f64> = (0..l).map(|_| 180.0 + 120.0 * r.next()).collect();
         let alb = [r.next(), r.next()];
         let mut sfc = ocean(250.0 + 50.0 * r.next(), alb);
@@ -172,7 +175,7 @@ fn transparent_and_conservative_atmospheres() {
     let sfc = ocean(280.0, alb);
     let clear = TwoStream::new(
         Box::new(Fixed(LayerOptics::new(l, 3, 1), w.clone())),
-        5772.0,
+        &super::spectrum::Spectrum::Blackbody(5772.0),
     );
     let mut f = Fluxes::default();
     clear.fluxes(&ctx, &st, &sfc, None, &mut f);
@@ -186,7 +189,10 @@ fn transparent_and_conservative_atmospheres() {
             o.sw_g[b * l + k] = 0.7;
         }
     }
-    let scat = TwoStream::new(Box::new(Fixed(o, w)), 5772.0);
+    let scat = TwoStream::new(
+        Box::new(Fixed(o, w)),
+        &super::spectrum::Spectrum::Blackbody(5772.0),
+    );
     let black = ocean(280.0, [0.0, 0.0]);
     scat.fluxes(&ctx, &st, &black, None, &mut f);
     let reflected_plus_transmitted = f.sw_up_top + f.sw_down_sfc.iter().sum::<f64>();
@@ -208,7 +214,11 @@ fn isothermal_column_olr() {
     let st = state(&vec![260.0; l], Some(&q));
     let sfc = ocean(260.0, [0.06, 0.06]);
     let mut f = Fluxes::default();
-    TwoStream::new(Box::<SemiGray>::default(), 5772.0).fluxes(&ctx, &st, &sfc, None, &mut f);
+    TwoStream::new(
+        Box::<SemiGray>::default(),
+        &super::spectrum::Spectrum::Blackbody(5772.0),
+    )
+    .fluxes(&ctx, &st, &sfc, None, &mut f);
     let b = STEFAN_BOLTZMANN * 260f64.powi(4);
     assert!((f.lw_up[0] - b).abs() < 1e-9 * b, "{} {b}", f.lw_up[0]);
     assert!(f.lw_down[l] > 0.5 * b && f.lw_down[l] < b);
@@ -241,7 +251,7 @@ fn solver_reproduces_gray_longwave() {
                     ..Default::default()
                 },
             }),
-            5772.0,
+            &super::spectrum::Spectrum::Blackbody(5772.0),
         );
         let mut st2 = state(&t, None);
         let mut s2 = ocean(290.0, [0.3, 0.3]);
@@ -308,7 +318,11 @@ fn olr(sg: &SemiGray, ts: f64) -> f64 {
     let st = state(&t, Some(&q));
     let sfc = ocean(ts, [0.06, 0.06]);
     let mut f = Fluxes::default();
-    TwoStream::new(Box::new(sg.clone()), 5772.0).fluxes(&ctx, &st, &sfc, None, &mut f);
+    TwoStream::new(
+        Box::new(sg.clone()),
+        &super::spectrum::Spectrum::Blackbody(5772.0),
+    )
+    .fluxes(&ctx, &st, &sfc, None, &mut f);
     f.lw_up[0]
 }
 
@@ -330,7 +344,11 @@ fn sw_fractions(sg: &SemiGray, t_eff: f64, pw: f64) -> (f64, f64) {
     let st = state(&t, Some(&q));
     let sfc = ocean(288.0, [0.06, 0.06]);
     let mut f = Fluxes::default();
-    TwoStream::new(Box::new(sg.clone()), t_eff).fluxes(&ctx, &st, &sfc, None, &mut f);
+    TwoStream::new(
+        Box::new(sg.clone()),
+        &super::spectrum::Spectrum::Blackbody(t_eff),
+    )
+    .fluxes(&ctx, &st, &sfc, None, &mut f);
     let atm = f.sw_net[0] - f.sw_net[q.len()];
     (atm / 1000.0, f.sw_up_top / 1000.0)
 }
@@ -537,7 +555,10 @@ fn fluxes_again_is_bitwise_a_fresh_call() {
     for case in 0..30 {
         let (nsw, nlw) = (3, 2);
         let gas = random_optics(&mut r, l, nsw, nlw, 0.3);
-        let scheme = TwoStream::new(Box::new(Fixed(gas, vec![0.5, 0.3, 0.2])), 5772.0);
+        let scheme = TwoStream::new(
+            Box::new(Fixed(gas, vec![0.5, 0.3, 0.2])),
+            &super::spectrum::Spectrum::Blackbody(5772.0),
+        );
         let t: Vec<f64> = (0..l).map(|_| 180.0 + 120.0 * r.next()).collect();
         let sfc = ocean(250.0 + 50.0 * r.next(), [r.next(), r.next()]);
         let st = state(&t, None);
@@ -601,7 +622,10 @@ fn held_radiation_closes_energy_between_calls() {
     let planet = Planet::earth();
     let (nsw, nlw) = (3, 2);
     let gas = random_optics(&mut r, l, nsw, nlw, 0.3);
-    let mut scheme = TwoStream::new(Box::new(Fixed(gas, vec![0.5, 0.3, 0.2])), 5772.0);
+    let mut scheme = TwoStream::new(
+        Box::new(Fixed(gas, vec![0.5, 0.3, 0.2])),
+        &super::spectrum::Spectrum::Blackbody(5772.0),
+    );
     scheme.interval = 3600.0;
     let t: Vec<f64> = (0..l).map(|_| 190.0 + 100.0 * r.next()).collect();
     let mut sfc = ocean(285.0, [0.1, 0.2]);
@@ -715,11 +739,15 @@ fn lw_ozone_term() {
         ozone_p: super::semigray::EARTH_OZONE_P,
         ..SemiGray::default()
     };
-    TwoStream::new(Box::new(on.clone()), 5772.0).fluxes(&ctx, &st, &sfc, None, &mut f);
+    TwoStream::new(
+        Box::new(on.clone()),
+        &super::spectrum::Spectrum::Blackbody(5772.0),
+    )
+    .fluxes(&ctx, &st, &sfc, None, &mut f);
     let b = STEFAN_BOLTZMANN * 260f64.powi(4);
     assert!((f.lw_up[0] - b).abs() < 1e-9 * b, "{} {b}", f.lw_up[0]);
     // energy: TOA net = atmospheric heating + surface absorption
-    let scheme = TwoStream::new(Box::new(on), 5772.0);
+    let scheme = TwoStream::new(Box::new(on), &super::spectrum::Spectrum::Blackbody(5772.0));
     let mut st = state(&t, Some(&q));
     let mut sfc = ocean(290.0, [0.06, 0.06]);
     let (toa, atm, sn) = budget(&scheme, &geo, &mut st, &mut sfc, 800.0, 0.6);
@@ -808,7 +836,10 @@ fn lw_ozone_own_placement() {
     assert!(crate::physics::semigray(&k, 400.0).is_ok());
     let mut st = state(&t, Some(&q));
     let mut sfc = ocean(290.0, [0.06, 0.06]);
-    let scheme = TwoStream::new(Box::new(high), 5772.0);
+    let scheme = TwoStream::new(
+        Box::new(high),
+        &super::spectrum::Spectrum::Blackbody(5772.0),
+    );
     let (toa, atm, sn) = budget(&scheme, &geo, &mut st, &mut sfc, 800.0, 0.6);
     assert!((toa - atm - sn).abs() < 1e-6, "{toa} vs {atm} + {sn}");
 }
@@ -959,7 +990,11 @@ fn lw_package_options() {
     let sfc = ocean(290.0, [0.06, 0.06]);
     let lw = |sg: &SemiGray| {
         let mut f = Fluxes::default();
-        TwoStream::new(Box::new(sg.clone()), 5772.0).fluxes(&ctx, &st, &sfc, None, &mut f);
+        TwoStream::new(
+            Box::new(sg.clone()),
+            &super::spectrum::Spectrum::Blackbody(5772.0),
+        )
+        .fluxes(&ctx, &st, &sfc, None, &mut f);
         f
     };
     let (f1, f2) = (lw(&no_o3), lw(&only_co2));
@@ -988,13 +1023,17 @@ fn lw_package_options() {
     let iso = state(&vec![260.0; l], Some(&vec![0.01; l]));
     let sfc_iso = ocean(260.0, [0.06, 0.06]);
     let mut f = Fluxes::default();
-    TwoStream::new(Box::new(pkg.clone()), 5772.0).fluxes(&ctx, &iso, &sfc_iso, None, &mut f);
+    TwoStream::new(
+        Box::new(pkg.clone()),
+        &super::spectrum::Spectrum::Blackbody(5772.0),
+    )
+    .fluxes(&ctx, &iso, &sfc_iso, None, &mut f);
     let bb = STEFAN_BOLTZMANN * 260f64.powi(4);
     assert!((f.lw_up[0] - bb).abs() < 1e-9 * bb, "{} {bb}", f.lw_up[0]);
     // energy: TOA net = atmospheric heating + surface net (Sun, with the package)
     let mut st2 = state(&t, Some(&q));
     let mut sfc2 = ocean(290.0, [0.06, 0.06]);
-    let scheme = TwoStream::new(Box::new(pkg), 5772.0);
+    let scheme = TwoStream::new(Box::new(pkg), &super::spectrum::Spectrum::Blackbody(5772.0));
     let (toa, atm, sn) = budget(&scheme, &geo, &mut st2, &mut sfc2, 800.0, 0.6);
     assert!((toa - atm - sn).abs() < 1e-6, "{toa} vs {atm} + {sn}");
 }
@@ -1087,7 +1126,10 @@ fn aerosol_option() {
     let run = |sg: &SemiGray| {
         let mut s = state(&t, Some(&q));
         let mut sfc = ocean(290.0, [0.06, 0.06]);
-        let scheme = TwoStream::new(Box::new(sg.clone()), 5772.0);
+        let scheme = TwoStream::new(
+            Box::new(sg.clone()),
+            &super::spectrum::Spectrum::Blackbody(5772.0),
+        );
         let r = budget(&scheme, &geo, &mut s, &mut sfc, 1000.0, 0.6);
         (r, sfc.sw_down)
     };
@@ -1100,7 +1142,8 @@ fn aerosol_option() {
     let iso = state(&vec![260.0; l], Some(&vec![0.01; l]));
     let sfc_iso = ocean(260.0, [0.06, 0.06]);
     let mut f = Fluxes::default();
-    TwoStream::new(Box::new(aer), 5772.0).fluxes(&ctx, &iso, &sfc_iso, None, &mut f);
+    TwoStream::new(Box::new(aer), &super::spectrum::Spectrum::Blackbody(5772.0))
+        .fluxes(&ctx, &iso, &sfc_iso, None, &mut f);
     let bb = STEFAN_BOLTZMANN * 260f64.powi(4);
     assert!((f.lw_up[0] - bb).abs() < 1e-9 * bb, "{} {bb}", f.lw_up[0]);
 }

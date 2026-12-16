@@ -152,7 +152,7 @@ pub(crate) fn diagnostic_clouds(
         num(p, "r_liquid", 10.0)?,
         num(p, "r_ice", 30.0)?,
         num(p, "k_lw_liquid", 0.090361)?,
-        env.t_eff,
+        &env.spectrum,
     );
     Ok((c, optics))
 }

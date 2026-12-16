@@ -337,7 +337,7 @@ pub fn build_world(
             }
             let sg = semigray(&r.params, env.co2_ppm)?;
             let p = &r.params;
-            let mut ts = radiation::TwoStream::new(Box::new(sg), env.t_eff);
+            let mut ts = radiation::TwoStream::new(Box::new(sg), &env.spectrum);
             let a = num(p, "albedo", ts.albedo[0])?;
             ts.albedo = [a, a];
             ts.t_surface_default = num(p, "t_surface_default", ts.t_surface_default)?;

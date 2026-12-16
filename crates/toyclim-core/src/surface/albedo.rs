@@ -87,6 +87,16 @@ pub fn blend(bare: Bands, snow: Bands, f: f64) -> Bands {
     ]
 }
 
+/// Fraction of the star's flux below λ = 0.7 µm: [`visible_fraction`] for a blackbody (bitwise
+/// as before), the table's own share for a tabulated spectrum (`[star] spectrum`).
+pub fn visible_fraction_of(spectrum: &crate::physics::radiation::spectrum::Spectrum) -> f64 {
+    use crate::physics::radiation::spectrum::Spectrum;
+    match spectrum {
+        Spectrum::Blackbody(t) => visible_fraction(*t),
+        Spectrum::Table(_) => spectrum.fraction_below(0.7e-6),
+    }
+}
+
 /// Fraction of a blackbody spectrum at temperature `t` \[K\] below λ = 0.7 µm, from the
 /// series F(x) = 15/π⁴ Σₙ e^{−nx}/n (x³ + 3x²/n + 6x/n² + 6/n³), x = hc/(λkT).
 pub fn visible_fraction(t: f64) -> f64 {

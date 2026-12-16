@@ -60,12 +60,17 @@ fn column(sg: SemiGray, t_eff: f64, cloudy: bool) -> (f64, Fluxes) {
     let l = geo.dp.len();
     let planet = Planet::earth();
     let (t, q) = moist_adiabat(&geo, 290.0, 0.8);
-    let mut sch = TwoStream::new(Box::new(sg), t_eff);
+    let mut sch = TwoStream::new(Box::new(sg), &super::spectrum::Spectrum::Blackbody(t_eff));
     let mut sfc = SurfaceExchange::default();
     let mut tile = Tile::new(TileKind::Ocean, 1.0, 290.0, f64::INFINITY, 0.06);
     tile.albedo_bands = [0.06, 0.25];
     sfc.tiles.push(tile);
-    sch.clouds = Some(CloudOpticsParams::new(10.0, 30.0, 0.090361, t_eff));
+    sch.clouds = Some(CloudOpticsParams::new(
+        10.0,
+        30.0,
+        0.090361,
+        &super::spectrum::Spectrum::Blackbody(t_eff),
+    ));
     if cloudy {
         sfc.cloud = cloud_memory(l);
     }
@@ -185,9 +190,9 @@ fn cloud_bands_weights() {
         assert_eq!(Opacity::sw_cloud_band(&gas, 0), None);
         for t_eff in [2500.0, 2600.0, 3400.0, 5772.0, 7000.0] {
             let mut wg = vec![0.0; n_gas];
-            Opacity::sw_weights(&gas, t_eff, &mut wg);
+            Opacity::sw_weights(&gas, &super::spectrum::Spectrum::Blackbody(t_eff), &mut wg);
             let mut ws = vec![0.0; split.len()];
-            Opacity::sw_weights(&sep, t_eff, &mut ws);
+            Opacity::sw_weights(&sep, &super::spectrum::Spectrum::Blackbody(t_eff), &mut ws);
             for (i, &w) in wg.iter().enumerate() {
                 let s: f64 = split
                     .iter()
@@ -202,15 +207,23 @@ fn cloud_bands_weights() {
             }
             assert!(ws.iter().all(|&x| x >= 0.0));
             if star {
-                for sh in cloud_bands::star_band_shares(&StarBands::fitted(), t_eff) {
+                for sh in cloud_bands::star_band_shares(
+                    &StarBands::fitted(),
+                    &super::spectrum::Spectrum::Blackbody(t_eff),
+                ) {
                     assert!(sh.iter().all(|&x| x >= 0.0));
                     assert!((sh.iter().sum::<f64>() - 1.0).abs() < 1e-12, "{sh:?}");
                 }
             } else {
                 // the two-term shares are the combined set's weights: τ of the combined set is
                 // the share-weighted mean of the three bands
-                let sh = cloud_bands::nir_shares(t_eff);
-                let c = CloudOpticsParams::new(10.0, 30.0, 0.090361, t_eff);
+                let sh = cloud_bands::nir_shares(&super::spectrum::Spectrum::Blackbody(t_eff));
+                let c = CloudOpticsParams::new(
+                    10.0,
+                    30.0,
+                    0.090361,
+                    &super::spectrum::Spectrum::Blackbody(t_eff),
+                );
                 let k: f64 = (0..3).map(|j| sh[j] * c.liquid_bands[j + 1].k_ext).sum();
                 assert!(
                     (k - c.liquid[1].k_ext).abs() < 1e-9 * k,

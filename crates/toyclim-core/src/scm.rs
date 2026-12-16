@@ -291,12 +291,8 @@ impl Scm {
             .as_ref()
             .ok_or("an scm case needs the typed physics blocks")?;
         let sponge = cfg.dynamics.as_ref().and_then(|d| d.sponge.as_ref());
-        let schemes = crate::physics::build_world(
-            pc,
-            sponge,
-            cond.as_ref(),
-            &crate::physics::RadiationEnv::from_system(cfg.system.as_ref()),
-        )?;
+        let env = crate::physics::RadiationEnv::from_system(cfg.system.as_ref())?;
+        let schemes = crate::physics::build_world(pc, sponge, cond.as_ref(), &env)?;
         let levels = match (&cfg.sigma_half, cfg.levels) {
             (Some(h), _) => SigmaLevels::from_half(h.clone()),
             (None, Some(n)) => SigmaLevels::equal(n),
@@ -307,11 +303,10 @@ impl Scm {
             o.check()?;
         }
         let lf = cond.as_ref().map_or(0.0, |c| c.latent_heat_fusion);
-        let t_eff = cfg.system.as_ref().map_or(5772.0, |s| s.star.t_eff);
         let params = crate::primitive::setup::surface_params(
             &st.surface,
             lf,
-            t_eff,
+            &env.spectrum,
             crate::primitive::setup::solar_day_frequency(orbit.as_ref()),
         );
         crate::primitive::setup::check_salinity(&st.surface)?;

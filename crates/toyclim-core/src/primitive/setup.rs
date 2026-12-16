@@ -52,12 +52,12 @@ pub fn check_salinity(sc: &SurfaceConfig) -> Result<(), String> {
 }
 
 /// Surface parameters of `sc`: `lf` the condensable's latent heat of fusion (0 = dry),
-/// `t_eff` the star's effective temperature (band weights of the albedo), `omega_day` the
+/// `spectrum` the star's spectrum (band weights of the albedo), `omega_day` the
 /// solar-day angular frequency (None: no diurnal cycle; sets the top soil layer).
 pub fn surface_params(
     sc: &SurfaceConfig,
     lf: f64,
-    t_eff: f64,
+    spectrum: &crate::physics::radiation::spectrum::Spectrum,
     omega_day: Option<f64>,
 ) -> crate::surface::SurfaceParams {
     use crate::surface::{albedo, soil::SoilColumn, SurfaceParams};
@@ -78,7 +78,7 @@ pub fn surface_params(
         },
         ..Default::default()
     };
-    p.albedo.visible_fraction = albedo::visible_fraction(t_eff);
+    p.albedo.visible_fraction = albedo::visible_fraction_of(spectrum);
     p.albedo.snow_cover_land = sc.snow_cover_scale;
     if let Some(a) = sc.ocean_albedo {
         p.albedo.ocean = [a, a];
@@ -511,13 +511,9 @@ pub fn from_config(cfg: &Config) -> Result<Primitive, String> {
         None => None,
     };
     let sponge = cfg.dynamics.as_ref().and_then(|d| d.sponge.as_ref());
+    let env = crate::physics::RadiationEnv::from_system(cfg.system.as_ref())?;
     let physics = match &cfg.physics {
-        Some(pc) => crate::physics::build_world(
-            pc,
-            sponge,
-            moisture.as_ref(),
-            &crate::physics::RadiationEnv::from_system(cfg.system.as_ref()),
-        )?,
+        Some(pc) => crate::physics::build_world(pc, sponge, moisture.as_ref(), &env)?,
         None => {
             if sponge.is_some() {
                 return Err("[dynamics.sponge] needs the typed world physics".into());
@@ -600,8 +596,8 @@ pub fn from_config(cfg: &Config) -> Result<Primitive, String> {
         None => None,
         Some(sc) => {
             let lf = moisture.as_ref().map_or(0.0, |c| c.latent_heat_fusion);
-            let t_eff = cfg.system.as_ref().map_or(5772.0, |s| s.star.t_eff);
-            let mut params = surface_params(sc, lf, t_eff, solar_day_frequency(orbit.as_ref()));
+            let omega_day = solar_day_frequency(orbit.as_ref());
+            let mut params = surface_params(sc, lf, &env.spectrum, omega_day);
             check_salinity(sc)?;
             check_surface_keys(sc)?;
             params.transport = transport_params(sc)?;
