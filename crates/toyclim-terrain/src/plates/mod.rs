@@ -547,8 +547,8 @@ impl Plates {
         let line = -INSIDE_EDGES * self.grid.max_edge();
         for (p, new) in psi.into_iter().enumerate() {
             let pl = &mut self.plates[p];
-            for k in 0..n {
-                let (a, b) = (pl.psi[k], new[k]);
+            for (k, &b) in new.iter().enumerate() {
+                let a = pl.psi[k];
                 let area = self.grid.area[k];
                 if a >= line && b < line {
                     // the edge passed the cell outwards: crust made as it passed, unless the crust

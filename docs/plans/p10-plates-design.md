@@ -62,7 +62,31 @@ each other like fingers where old and young crust alternate along the edge (over
 
 ## 3. What the prototype measured
 
-RESULTS_PLACEHOLDER
+Tolerances of the rows are those of `history::tests`, unchanged. The largest age error is given as a fraction of the allowed one.
+
+| Row | Set-up | Result |
+|---|---|---|
+| 8 | one plate, full circle in 360 steps | ψ and crust bitwise unchanged, centres within 1e-12: **pass** |
+| 11 | the original test (level 5, 665 cells) | 0 cells over, worst 0.65; 0.77 if the first edge is drawn from whole cells: **pass** (before: 42 over, worst 2.06) |
+| 11 | ridge oblique to the motion, levels 4 / 5 | 0 over, worst 0.86 / 0.78 |
+| 11 | one plate at rest, so the ridge moves | 0 over, worst 0.61 / 0.58 |
+| 11 | two unrelated poles | 0 over, worst 0.62 / 0.68 |
+| 11 | three plates, triple junction | 0 over, worst 0.63 / 0.57; edge within 0.17 of a cell of the exact place |
+| 9 | at every step of all runs above and below (wandering: every 10th) | one owner per cell, areas to 1e-12, crust cells within 1 % of the sphere: **pass** |
+| 9 | the original three plates, 400 Myr | widest gap 0.06, overlap 0.07 of a cell edge (limit 0.5) |
+| 9 | eight wandering plates with continents, ten seeds, 400 Myr, level 4 | widest gap 0.24, overlap 0.19 |
+| 9 | the same, seed 11, 1000 Myr, level 5 | widest gap 0.16, overlap 0.38 |
+| – | closing ocean, before contact | consumed 0.976 and made 1.026 of the exact areas; continental volume bitwise unchanged |
+| 12 | restart after 50 of 100 steps; 1 and 8 threads | bitwise: **pass** |
+
+Rows 9 and 11 are checked in the same runs with the same constants; nothing was adjusted per geometry. Two faults were found by the tests and corrected on the
+way: round-off at a cell centre lying exactly on an edge (`REST`, `INSIDE_EDGES`), and the choice of the upper plate per cell (section 2).
+
+**Cost** (one core, machine shared with climate runs, with a check every tenth step): level 5 (10 242 cells) 0.07 s per step; level 7
+(163 842 cells, 8 plates) 0.44 s per step. At level 7 and 0.25 Myr per step, 1 Gyr is 4000 steps, so **about half an hour (estimated, not run)**,
+against row 14's ten hours. Only 10 Myr were run at level 7.
+
+**Not tested:** collisions beyond removing and booking the lower crust; plates splitting or joining; 1 Gyr at level 7; more than 8 plates; ages at ridges after the motion has changed.
 
 ## 4. Limits of the method
 
@@ -187,6 +211,8 @@ than 7.1 km (arcs, hotspots) stands higher by (h − 7.1 km) (ρ_m − ρ_o)/(ρ
 
 At every step: continental volume = start + `arc` (cells turned continental bring their whole thickness) + `plume` on continents − `eroded`,
 to 1e-9 relative over 1 Gyr. Sum in cell order on one thread. Build this check first; run it in every test of section 5.
+
+The state of the random generator must go into the save, or a restarted history draws different events (row 12).
 
 ## 8. Order of work for Opus
 

@@ -14,6 +14,9 @@
 //!   same cells and the same tolerance. `check_ridges` is the general form: the edge of two plates
 //!   with scores linear in x is a great circle that moves with the mean of the two rotations; a cell is
 //!   traced back with its own plate until it meets that circle.
+//! - *Added after the first run:* `cover_wandering_plates`, ten seeds of eight plates with continents whose
+//!   motions change every 50 Myr, the limits of row 9 unchanged (checked every tenth step). It found that
+//!   the upper plate must be decided per pair, not per cell.
 //! - **Row 12**, `restart_and_threads`: bitwise.
 
 use super::*;
@@ -255,7 +258,8 @@ fn ridges_of_other_shapes() {
     let minus = |v: V3| v.map(|c| -c);
     let tilted = normalize([0.3, -0.5, 0.8]);
     // (name, centres, motion): the ridge lies between the centres
-    let cases: [(&str, Vec<V3>, Vec<(V3, f64)>); 4] = [
+    type Case = (&'static str, Vec<V3>, Vec<(V3, f64)>);
+    let cases: [Case; 4] = [
         // the pole is 25° off the ridge's great circle, so the ridge opens obliquely
         (
             "oblique ridge",

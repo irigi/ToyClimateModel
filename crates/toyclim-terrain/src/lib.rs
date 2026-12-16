@@ -13,6 +13,7 @@
 
 pub mod history;
 pub mod import;
+/// Prototype: plates with sub-cell edges (`docs/plans/p10-plates-design.md`).
 pub mod plates;
 pub mod world;
 
