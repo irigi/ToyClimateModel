@@ -15,7 +15,18 @@
 //!   1.03 / (1 + α_d ((P − P₁)/e^{γδ})²) − 0.03, P₁ = β_d e^{γδ/2},
 //!   P₂ = P₁ + e^{γδ}/√(0.03 α_d), δ = GDD₀ − 900 K d; α_d = 0.0011, β_d = 28 mm/yr,
 //!   γ = 1.7e-4 (K d)⁻¹;
-//! - f* = min(f_B, v*) (keeps grass ≥ 0; the two forms come from different fits);
+//! - trees, alternative (`[vegetation] tree_form = "gdd_a11"`, off by default; owner decision on
+//!   questions 43, 46 and 47, ruling 5): the structure of Brovkin et al. (2002) eq. (A11) in the
+//!   growing degree-days G = GDD₀ \[K d\]: f_G = f_max (1 − e^{−c(G−G_min)}) P^a /
+//!   (P^a + a_for (G−G_min)² e^{b(G−G_min)}) for G > G_min, else 0; f_max = 0.95 and
+//!   G_min = 800 K d published (Table 3). **c, a, a_for, b are an assumption:** the paper lists them
+//!   as "const." without values, and they were fitted to the 1997 form over Earth's present land
+//!   (`tools/fit_tree_gdd.py`, `docs/papers/tree_gdd_fit.json`, `docs/tuning.md`): c = 1.0 sits
+//!   at the fit's upper bound, a = 3.148, a_for = 34.18, b = 3.73e-5 (K d)⁻¹. The area-weighted
+//!   rms difference to the 1997 form over Earth's land, 0.158, is accepted as the intended effect
+//!   of G_min (owner, question 47 (a)): no trees where the summer is too short, whatever the
+//!   annual mean, and trees where a cold mean comes with a warm summer;
+//! - f* = min(f_tree, v*) (keeps grass ≥ 0; the two forms come from different fits);
 //! - f* = v* = 0 where the climatology has no snow-free time (owner, question 36 (d): no
 //!   vegetation under permanent snow or ice, from the model's own state). Neither form gives
 //!   zero there by itself: f_B needs only T̄ > −15 °C, and v* has no temperature cut-off at all
@@ -36,6 +47,8 @@ pub mod climate;
 pub mod cover;
 #[cfg(test)]
 mod tests;
+#[cfg(test)]
+mod tree_form_tests;
 
 pub use climate::{AnnualClimate, ClimateAccumulator};
 pub use cover::Cover;
@@ -65,6 +78,15 @@ pub struct VegetationParams {
     pub tree_a: f64,
     pub tree_beta: f64,
     pub tree_gamma: f64,
+    /// Which tree form ([`TreeForm`]; the 1997 form by default).
+    pub tree_form: TreeForm,
+    /// GDD form (module doc): f_max is `tree_fmax`; G_min \[K d\] published, c \[(K d)⁻¹\],
+    /// a, a_for \[(mm/yr)^a (K d)⁻²\], b \[(K d)⁻¹\] fitted (an assumption).
+    pub tree_g_min: f64,
+    pub tree_gdd_c: f64,
+    pub tree_gdd_a: f64,
+    pub tree_gdd_a_for: f64,
+    pub tree_gdd_b: f64,
     /// Bathiany et al. (2012) eq. (1): α_d \[(mm/yr)⁻²\], β_d \[mm/yr\], γ \[(K d)⁻¹\], GDD offset
     /// \[K d\].
     pub veg_alpha: f64,
@@ -104,6 +126,13 @@ impl Default for VegetationParams {
             tree_a: 2.6e6,
             tree_beta: 0.45,
             tree_gamma: 0.155,
+            tree_form: TreeForm::Brovkin1997,
+            tree_g_min: 800.0,
+            // as fitted (docs/papers/tree_gdd_fit.json), full precision; c at the bound 1.0
+            tree_gdd_c: 0.9999999999717322,
+            tree_gdd_a: 3.147661493771708,
+            tree_gdd_a_for: 34.18444511117607,
+            tree_gdd_b: 3.726830288086632e-05,
             veg_alpha: 0.0011,
             veg_beta: 28.0,
             veg_gamma: 1.7e-4,
@@ -138,6 +167,19 @@ impl VegetationParams {
         self.tree_fmax * f1 * pa / (pa + f2)
     }
 
+    /// Equilibrium tree fraction of the GDD form (module doc) for growing degree-days `gdd0`
+    /// \[K d\] and precipitation `p_mm` \[mm/yr\] (0 at or below G_min).
+    pub fn tree_equilibrium_gdd(&self, gdd0: f64, p_mm: f64) -> f64 {
+        let x = gdd0 - self.tree_g_min;
+        if x <= 0.0 || p_mm <= 0.0 {
+            return 0.0;
+        }
+        let f1 = 1.0 - (-self.tree_gdd_c * x).exp();
+        let pa = p_mm.powf(self.tree_gdd_a);
+        let f2 = self.tree_gdd_a_for * x * x * (self.tree_gdd_b * x).exp();
+        self.tree_fmax * f1 * pa / (pa + f2)
+    }
+
     /// Equilibrium vegetated fraction of Bathiany et al. (2012) eq. (1) for growing degree-days
     /// `gdd0` \[K d\] and precipitation `p_mm` \[mm/yr\].
     pub fn vegetated_equilibrium(&self, gdd0: f64, p_mm: f64) -> f64 {
@@ -164,7 +206,11 @@ impl VegetationParams {
         }
         let p_mm = c.precip_mm_per_year();
         let v = self.vegetated_equilibrium(c.gdd0, p_mm);
-        let f = self.tree_equilibrium(c.t_mean - 273.15, p_mm).min(v);
+        let f = match self.tree_form {
+            TreeForm::Brovkin1997 => self.tree_equilibrium(c.t_mean - 273.15, p_mm),
+            TreeForm::GddA11 => self.tree_equilibrium_gdd(c.gdd0, p_mm),
+        }
+        .min(v);
         (f, v)
     }
 
@@ -174,6 +220,27 @@ impl VegetationParams {
             self.tau_grass
         } else {
             self.tau_tree
+        }
+    }
+}
+
+/// Tree equilibrium form (`[vegetation] tree_form`).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum TreeForm {
+    /// Brovkin et al. (1997) eq. (2) in the mean annual temperature (`"brovkin1997"`, default).
+    Brovkin1997,
+    /// The Brovkin et al. (2002) A11 structure in GDD₀, fitted constants (`"gdd_a11"`).
+    GddA11,
+}
+
+impl TreeForm {
+    pub fn parse(s: &str) -> Result<Self, String> {
+        match s {
+            "brovkin1997" => Ok(TreeForm::Brovkin1997),
+            "gdd_a11" => Ok(TreeForm::GddA11),
+            o => Err(format!(
+                "[vegetation] tree_form = \"{o}\": expected \"brovkin1997\" or \"gdd_a11\""
+            )),
         }
     }
 }

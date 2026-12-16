@@ -1,12 +1,13 @@
 //! `[vegetation]` block (PV, SPEC.md §9.4.10; docs/pv-vegetation-design.md §5).
 
-use crate::surface::vegetation::{climate::AsyncSettings, Init};
+use crate::surface::vegetation::{climate::AsyncSettings, Init, TreeForm};
 use serde::{Deserialize, Serialize};
 
 /// `[vegetation]`: `mode` "off" (default) | "prognostic"; `init` "forest" | "desert" |
 /// "diagnosed" (default) | "map:<file>"; `coupling` "asynchronous" (default) | "synchronous";
 /// for the asynchronous coupling `years` (2), `relaxation` (1), `tolerance` (0.01) and
-/// `max_iterations` (20).
+/// `max_iterations` (20); `tree_form` "brovkin1997" (default) | "gdd_a11" (module doc of
+/// `surface::vegetation`).
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct VegetationConfig {
@@ -24,6 +25,8 @@ pub struct VegetationConfig {
     pub tolerance: f64,
     #[serde(default = "default_max_iterations")]
     pub max_iterations: usize,
+    #[serde(default = "default_tree_form")]
+    pub tree_form: String,
 }
 
 fn default_mode() -> String {
@@ -43,6 +46,9 @@ fn default_relaxation() -> f64 {
 }
 fn default_tolerance() -> f64 {
     AsyncSettings::default().tolerance
+}
+fn default_tree_form() -> String {
+    "brovkin1997".into()
 }
 fn default_max_iterations() -> usize {
     AsyncSettings::default().max_iterations
@@ -65,6 +71,18 @@ impl VegetationConfig {
 
     pub fn init(&self) -> Result<Init, String> {
         Init::parse(&self.init)
+    }
+
+    pub fn tree_form(&self) -> Result<TreeForm, String> {
+        TreeForm::parse(&self.tree_form)
+    }
+
+    /// The vegetation constants with the chosen tree form.
+    pub fn params(&self) -> Result<crate::surface::vegetation::VegetationParams, String> {
+        Ok(crate::surface::vegetation::VegetationParams {
+            tree_form: self.tree_form()?,
+            ..Default::default()
+        })
     }
 
     pub fn coupling(&self) -> Result<Coupling, String> {
@@ -95,6 +113,7 @@ impl VegetationConfig {
             ));
         }
         self.init()?;
+        self.tree_form()?;
         self.coupling()?;
         if self.years == 0 || self.max_iterations == 0 {
             return Err("[vegetation] years and max_iterations must be ≥ 1".into());

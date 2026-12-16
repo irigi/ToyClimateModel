@@ -15,9 +15,7 @@
 use super::Scm;
 use crate::config::{Coupling, VegetationConfig};
 use crate::surface::vegetation::climate::{self, AsyncReport, AsyncSettings};
-use crate::surface::vegetation::{
-    AnnualClimate, ClimateAccumulator, Init, Vegetation, VegetationParams, DAY,
-};
+use crate::surface::vegetation::{AnnualClimate, ClimateAccumulator, Init, Vegetation, DAY};
 use crate::surface::Surface;
 
 /// Number of equal parts of the orbit for the growing degree-days (SPEC.md §9.4.9).
@@ -52,7 +50,7 @@ impl ScmVegetation {
         }
         let coupling = vc.coupling()?;
         let init = vc.init()?;
-        let mut veg = Vegetation::new(VegetationParams::default(), 1);
+        let mut veg = Vegetation::new(vc.params()?, 1);
         match &init {
             Init::Forest if surface.snow[0] < surface.params.snow_cap => veg.set(0, 1.0, 1.0),
             Init::Forest | Init::Desert | Init::Diagnosed => veg.set(0, 0.0, 0.0),
