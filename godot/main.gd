@@ -3,11 +3,15 @@ extends Node3D
 ## shows one field on a globe or a flat map. The scene is built in code; the model logic
 ## lives in Rust, this script only moves images to textures and handles the UI.
 ##
-## Two modes (Tab switches): Explorer (named maps, timeline, point view; SPEC.md P9,
-## explorer/explorer.gd) and Expert (every field and level, the M3 viewer).
+## Three screens, each a panel on the left (exactly one is shown): the start page
+## (start_page.gd: saved runs and live cases with maps), the Explorer (named maps, timeline,
+## point view; SPEC.md P9, explorer/explorer.gd) and Expert (every field and level, the M3
+## viewer). Tab switches between Explorer and Expert where the case has explorer maps.
 ##
 ## Command line (after `--`):
-##   --case=<name in cases/ (any subfolder) or path to .toml>   default: williamson6
+##   (nothing): the start page; in headless mode the default case williamson6 (M3 check)
+##   --runs-dir=<folder with saved runs for the start page>   default: out/ of the repository
+##   --case=<name in cases/ (any subfolder) or path to .toml>: run a case live
 ##   --run-dir=<saved run directory>: play back a saved run in the Explorer (no live model)
 ##   --field=<name>  --level=<n>  --run  --sps=<model steps per second, 0 = max>
 ##   --map (start in the flat map view)   --expert (start in Expert mode)
@@ -15,6 +19,7 @@ extends Node3D
 ##     --scale=<year|season|month|now> --index=<n> --anomaly --alt
 ##     --projection=<globe|map|equal-area> --pick=<lat>,<lon> --raw=<var>
 ##   --screenshot=<png path> [--after=<seconds, default 3>]: save the window and quit
+##   --ui-check: headless layout check of the left side (ui_check.gd, scripts/viewer_check)
 ## In headless mode (`--headless`) the model runs at once and progress is printed every
 ## second, which is the M3 check: godot4 --headless --path godot --quit-after 600.
 ## With --run-dir in headless mode every Explorer map is drawn at every time scale and
@@ -27,6 +32,10 @@ const PREFERRED_FIELDS := ["h", "tas", "ts", "t850", "vor", "t"]
 const SIGNED_FIELDS := ["vor", "div", "u", "v", "eta", "pv", "u850", "v850", "u250",
 	"vor850", "uas", "vas", "omega", "q_flux", "surface_heat", "shf", "lhf"]
 const SPEEDS := [0.0, 3000.0, 1000.0, 300.0, 100.0, 30.0, 10.0, 3.0, 1.0]
+## Margin around the left panels; their width; where the map and timeline begin.
+const MARGIN := 8.0
+const LEFT_W := 318.0
+const CONTENT_LEFT := MARGIN + LEFT_W + 8.0
 
 var model: Node
 var repo_root: String
@@ -49,11 +58,17 @@ var globe: MeshInstance3D
 var map_rect: TextureRect
 var ui := {}
 var ui_layer: CanvasLayer
-var expert_panel: PanelContainer
+var expert_panel: ScrollContainer
 var dragging := false
 var press_pos := Vector2.ZERO
 var explorer: Node
 var explorer_on := false
+var start_page: Node
+## "start", "explorer" or "expert": which left panel is shown (_set_mode).
+var mode := ""
+## Expert view: flat map instead of the globe.
+var expert_map := false
+var case_loaded := false
 var placeholder_2x1: ImageTexture
 
 var start_step := -1
@@ -76,32 +91,50 @@ func _ready() -> void:
 	explorer = load("res://explorer/explorer.gd").new()
 	add_child(explorer)
 	explorer.setup(self, ui_layer, cmap_seq, cmap_div)
+	start_page = load("res://start_page.gd").new()
+	add_child(start_page)
+	start_page.setup(self, ui_layer, _run_dir_path(args.get("runs-dir", "out")))
 	if args.has("run-dir"):
-		var dir := _run_dir_path(args["run-dir"])
-		if not explorer.open_archive(dir):
+		if not open_run(_run_dir_path(args["run-dir"])):
 			if headless:
 				get_tree().quit(1)
-			return
-		_set_explorer(true)
-		_apply_explorer_args()
-		if headless:
-			_playback_check()
-			return
-	else:
-		_load_case(args.get("case", DEFAULT_CASE))
-		if args.has("sps"):
-			model.set_steps_per_second(float(args["sps"]))
-		if headless or args.has("run"):
-			model.run()
-		if args.has("map"):
-			_toggle_view()
-		if known_fields.has("tas") and not args.has("expert"):
-			explorer.use_live(model)
-			model.set_fields(explorer.live_fields())
-			_set_explorer(true)
+				return
+			show_start()
+			start_page.ui.status.text = "Cannot open %s: %s" % [args["run-dir"], explorer.ui.status.text]
+		else:
 			_apply_explorer_args()
+			if headless and not args.has("ui-check"):
+				_playback_check()
+				return
+	elif args.has("case") or args.has("expert") or (headless and not args.has("ui-check")):
+		# headless without arguments: the M3 check runs the default case
+		var ok := open_case(args.get("case", DEFAULT_CASE), not args.has("expert"), false)
+		if ok:
+			if args.has("sps"):
+				model.set_steps_per_second(float(args["sps"]))
+			if headless or args.has("run"):
+				model.run()
+			if args.has("map") and mode == "expert":
+				_toggle_view()
+			if mode == "explorer":
+				_apply_explorer_args()
+		elif not headless:
+			show_start()
+			start_page.ui.status.text = "Cannot load %s: %s" % [args.get("case", DEFAULT_CASE), ui.error.text]
+	else:
+		show_start()
 	if args.has("screenshot"):
 		_screenshot(args["screenshot"], float(args.get("after", 3.0)))
+	if args.has("ui-check"):
+		_ui_layout_check()
+
+
+## The layout check of the left side (godot/ui_check.gd); exit code 1 on a failure.
+func _ui_layout_check() -> void:
+	var c = load("res://ui_check.gd").new(self)
+	var label: String = "run " + args["run-dir"] if args.has("run-dir") else "case " + args.get("case", "(none)")
+	var bad: int = await c.run(label)
+	get_tree().quit(0 if bad == 0 else 1)
 
 
 func _run_dir_path(d: String) -> String:
@@ -288,25 +321,96 @@ func _ui_check() -> int:
 	return bad
 
 
-func _set_explorer(on: bool) -> void:
-	explorer_on = on
-	explorer.set_visible(on)
-	expert_panel.visible = not on
+## Show one screen: "start", "explorer" or "expert". Exactly one left panel is visible.
+func _set_mode(m: String) -> void:
+	mode = m
+	explorer_on = m == "explorer"
+	start_page.set_visible(m == "start")
+	explorer.set_visible(m == "explorer")
+	expert_panel.visible = m == "expert"
 	# leave room for the explorer's side panel and timeline
-	map_rect.offset_left = 320.0 if on else 0.0
-	map_rect.offset_bottom = -52.0 if on else 0.0
-	camera.h_offset = -0.45 if on else 0.0
-	if on:
-		globe.material_override = explorer.globe_mat
-		map_rect.material = explorer.map_mat
-		map_rect.texture = placeholder_2x1
-		explorer.set_projection(explorer.projection)
+	map_rect.offset_left = CONTENT_LEFT if explorer_on else 0.0
+	map_rect.offset_bottom = -52.0 if explorer_on else 0.0
+	camera.h_offset = -0.45 if explorer_on else 0.0
+	match m:
+		"start":
+			globe.visible = false
+			map_rect.visible = false
+		"explorer":
+			globe.material_override = explorer.globe_mat
+			map_rect.material = explorer.map_mat
+			map_rect.texture = placeholder_2x1
+			explorer.set_projection(explorer.projection)
+		"expert":
+			globe.material_override = globe_mat
+			map_rect.material = map_mat
+			map_rect.texture = field_tex
+			map_rect.visible = expert_map
+			globe.visible = not expert_map
+			ui.view.text = "Globe" if expert_map else "Map"
+			if field != "":
+				_select_field(field)
+
+
+## The start page: saved runs and live cases. A running model is paused.
+func show_start() -> void:
+	if case_loaded:
+		model.pause()
+	explorer.playing = false
+	if start_page.runs.is_empty() and start_page.cases.is_empty():
+		start_page.scan()
+	_set_mode("start")
+
+
+## Open a saved run in the Explorer; false if it cannot be opened (message in the
+## explorer's status).
+func open_run(path: String) -> bool:
+	if case_loaded:
+		model.pause()
+	if not explorer.open_archive(path):
+		return false
+	_set_mode("explorer")
+	return true
+
+
+## Load a case and show it: in the Explorer if `explorer_wanted` and the case has
+## explorer maps, else in Expert. False if the case does not load (message in ui.error).
+func open_case(c: String, explorer_wanted: bool, apply_args := false) -> bool:
+	if not _load_case(c):
+		return false
+	if explorer_wanted and case_has_maps():
+		explorer.use_live(model)
+		model.set_fields(explorer.live_fields())
+		_set_mode("explorer")
+		if apply_args:
+			_apply_explorer_args()
 	else:
-		globe.material_override = globe_mat
-		map_rect.material = map_mat
-		map_rect.texture = field_tex
-		if field != "":
-			_select_field(field)
+		_set_mode("expert")
+	return true
+
+
+## Whether the loaded case has explorer maps: a primitive-equation model with near-surface
+## temperature (the shallow-water test cases have none).
+func case_has_maps() -> bool:
+	return case_loaded and known_fields.has("tas")
+
+
+## A left panel: a vertical scroll area from the top to the bottom of the window.
+func left_scroll(width: float) -> ScrollContainer:
+	var sc := ScrollContainer.new()
+	sc.anchor_left = 0.0
+	sc.anchor_right = 0.0
+	sc.anchor_top = 0.0
+	sc.anchor_bottom = 1.0
+	sc.offset_left = MARGIN
+	sc.offset_right = MARGIN + width
+	sc.offset_top = MARGIN
+	sc.offset_bottom = -MARGIN
+	sc.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	sc.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_AUTO
+	# clicks on the empty part below the panel reach the globe
+	sc.mouse_filter = Control.MOUSE_FILTER_PASS
+	return sc
 
 
 ## Called by the explorer: 0 globe, 1 and 2 flat maps.
@@ -376,16 +480,18 @@ func _case_path(c: String) -> String:
 	return direct
 
 
-func _load_case(c: String) -> void:
+func _load_case(c: String) -> bool:
 	var path := _case_path(c)
 	if not model.load_config(path, 0, 0):
 		var err: String = model.get_last_error()
 		push_error("cannot load %s: %s" % [path, err])
 		ui.error.text = err
-		if headless:
+		case_loaded = false
+		if headless and not args.has("ui-check"):
 			get_tree().quit(1)
-		return
+		return false
 	print("toyclim viewer: loaded ", path)
+	case_loaded = true
 	ui.error.text = ""
 	start_step = -1
 	known_fields = PackedStringArray()
@@ -404,6 +510,7 @@ func _load_case(c: String) -> void:
 	for i in ui.case.item_count:
 		if _case_path(ui.case.get_item_text(i)) == path:
 			ui.case.select(i)
+	return true
 
 
 # ---------------------------------------------------------------- scene
@@ -477,23 +584,47 @@ func _build_ui() -> void:
 	map_rect.visible = false
 	layer.add_child(map_rect)
 
+	expert_panel = left_scroll(LEFT_W)
+	expert_panel.name = "ExpertPanel"
+	expert_panel.visible = false
+	layer.add_child(expert_panel)
 	var panel := PanelContainer.new()
-	panel.position = Vector2(8, 8)
-	layer.add_child(panel)
-	expert_panel = panel
+	panel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	expert_panel.add_child(panel)
 	var box := VBoxContainer.new()
 	box.custom_minimum_size = Vector2(260, 0)
 	panel.add_child(box)
+	var head := HBoxContainer.new()
+	var title := Label.new()
+	title.text = "Expert"
+	title.add_theme_font_size_override("font_size", 16)
+	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	head.add_child(title)
+	var home := Button.new()
+	home.text = "Start page"
+	home.tooltip_text = "saved runs and live cases"
+	home.pressed.connect(show_start)
+	head.add_child(home)
+	box.add_child(head)
 
 	ui.case = OptionButton.new()
+	ui.case.clip_text = true  # long case names must not widen the panel
+	ui.case.fit_to_longest_item = false
 	for n in _case_names():
 		ui.case.add_item(n)
-	ui.case.item_selected.connect(func(i): _load_case(ui.case.get_item_text(i)))
+	ui.case.item_selected.connect(func(i): open_case(ui.case.get_item_text(i), false))
 	_row(box, "Case", ui.case)
 
 	ui.field = OptionButton.new()
+	ui.field.clip_text = true  # long field names must not widen the panel
+	ui.field.fit_to_longest_item = false
 	ui.field.item_selected.connect(func(i): _select_field(ui.field.get_item_text(i)))
 	_row(box, "Field", ui.field)
+	# a field with no values yet (diagnostics before the first step), in yellow
+	ui.note = Label.new()
+	ui.note.add_theme_color_override("font_color", Color(1.0, 0.86, 0.45))
+	ui.note.autowrap_mode = TextServer.AUTOWRAP_WORD
+	box.add_child(ui.note)
 
 	ui.level = SpinBox.new()
 	ui.level.min_value = 0
@@ -522,7 +653,7 @@ func _build_ui() -> void:
 	buttons.add_child(ui.run)
 	var step := Button.new()
 	step.text = "Step"
-	step.pressed.connect(func(): model.step(1))
+	step.pressed.connect(func(): if case_loaded: model.step(1))
 	buttons.add_child(step)
 	ui.view = Button.new()
 	ui.view.text = "Map"
@@ -543,7 +674,7 @@ func _build_ui() -> void:
 	ui.error.autowrap_mode = TextServer.AUTOWRAP_WORD
 	box.add_child(ui.error)
 	var hint := Label.new()
-	hint.text = "drag: rotate  wheel: zoom\nspace: run/pause  M: map/globe\nTab: explorer"
+	hint.text = "drag: rotate  wheel: zoom\nspace: run/pause  M: map/globe\nTab: explorer (cases with near-surface\ntemperature)"
 	hint.modulate = Color(1, 1, 1, 0.6)
 	box.add_child(hint)
 
@@ -616,8 +747,11 @@ func _show_field() -> void:
 			map_rect.texture = field_tex
 	else:
 		field_tex.update(img)
+	var fr: Vector2 = model.get_field_range(field, level)
+	ui.note.text = ("%s has no values yet (all zero): it is computed while the model runs. Press Space to run it." % field
+			if fr == Vector2.ZERO and model.get_step() == 0 else "")
 	if ui.auto.button_pressed:
-		var r: Vector2 = model.get_field_range(field, level)
+		var r: Vector2 = fr
 		if SIGNED_FIELDS.has(field):
 			var m := maxf(absf(r.x), absf(r.y))
 			r = Vector2(-m, m)
@@ -641,6 +775,8 @@ func _apply_range() -> void:
 
 
 func _toggle_run() -> void:
+	if not case_loaded:
+		return
 	if model.is_running():
 		model.pause()
 	else:
@@ -648,9 +784,10 @@ func _toggle_run() -> void:
 
 
 func _toggle_view() -> void:
-	map_rect.visible = not map_rect.visible
-	globe.visible = not map_rect.visible
-	ui.view.text = "Globe" if map_rect.visible else "Map"
+	expert_map = not expert_map
+	map_rect.visible = expert_map
+	globe.visible = not expert_map
+	ui.view.text = "Globe" if expert_map else "Map"
 
 
 # ---------------------------------------------------------------- frame loop
@@ -663,7 +800,7 @@ func _process(dt: float) -> void:
 	_sync_field_list()
 	if explorer_on and explorer.archive == null:
 		explorer.refresh()
-	elif not explorer_on:
+	elif mode == "expert":
 		_show_field()
 	var step: int = model.get_step()
 	if start_step < 0:
@@ -718,6 +855,8 @@ func _input(event: InputEvent) -> void:
 
 
 func _handle_key(event: InputEventKey) -> void:
+	if mode == "start":
+		return
 	if event.keycode == KEY_SPACE:
 		if explorer_on and explorer.archive != null:
 			explorer.ui.play.pressed.emit()
@@ -729,13 +868,17 @@ func _handle_key(event: InputEventKey) -> void:
 		else:
 			_toggle_view()
 	elif event.keycode == KEY_TAB:
-		if explorer.archive != null:
+		if explorer_on and explorer.archive != null:
+			# a saved run: maps <-> its raw variables, in the explorer's panel
 			explorer.toggle_expert()
-		elif known_fields.size() > 0:
-			_set_explorer(not explorer_on)
-			if explorer_on:
-				explorer.use_live(model)
-				model.set_fields(explorer.live_fields())
+		elif explorer_on:
+			_set_mode("expert")
+		elif case_has_maps():
+			explorer.use_live(model)
+			model.set_fields(explorer.live_fields())
+			_set_mode("explorer")
+		else:
+			ui.error.text = "This case has no explorer maps (no near-surface temperature): it stays in Expert."
 	elif explorer_on and event.keycode == KEY_RIGHT:
 		explorer.step_index(1)
 	elif explorer_on and event.keycode == KEY_LEFT:

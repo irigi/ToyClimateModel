@@ -1375,11 +1375,69 @@ heightmap; the import record waits for the owner's generation.
 - Not done: the import record (no heightmap); G1a row 11; Earth recalibration (ruling 4); Yang to equilibrium (the cases are
   1800 days as in `cases/bench/yang2013`); the Sun's blackbody bias.
 
+## 2026-12-16 — Owner task: repair the viewer (branch `viewer-repair`, worktree `tcm-wt-viewer`, based on main)
+
+**Task (owner, 2026-12-16):** with plain `./run` text overlapped on the left and the maps said no data was available from
+the live model. Asked for: exactly one left panel in every situation, a start page, greyed maps with reasons, a left panel
+that stays inside the window and scrolls. Changed: `godot/`, `crates/toyclim-godot`, `scripts/viewer_check`, the README
+viewer section. No change to `toyclim-core`, a default or SPEC.md was needed. At most 2 threads per command.
+
+### Step 1: the faults reproduced (measured)
+The owner's reading of the cause is confirmed: the default case williamson6 (shallow water, no `tas`) never reached
+`_set_explorer()`, so the explorer panel (built visible at (8, 8)) and the expert panel (also at (8, 8)) were both shown.
+Two more causes: Tab entered the explorer for any case with fields, williamson6 too, where every map but the planet said
+"not available from the live model" over the stale picture; and neither panel had a height limit (explorer 873 px, expert
+1746 px with the testworld diagnostics), so text ran off the bottom of a 900 px window.
+
+### Step 2: the check (fails before the fix)
+`godot/ui_check.gd`, run by `scripts/viewer_check <run> [runs folder]`: after start, Tab, Tab again, a change of case and
+Tab, at 1600 × 900 and 1280 × 720, for plain start, williamson6, `worlds/testworld_t21` and a saved run. Checked: exactly one
+left panel; no wider than 318 px (the start page: half the window); inside the window; scrolls when its content is taller;
+overlaps no other control; in the explorer every map draws or is greyed out with its reason shown; a live model at day 0
+says so, and stops saying so once it has stepped; the start page lists runs and cases. Before the fix: 24 failures (plain 6,
+williamson6 6, testworld 8, saved run 4). The width check was added later and was seen to fail (expert panel 483 px) with
+its fix taken out.
+
+### Steps 3–6: the fix
+- `main.gd`: one mode switch (start, explorer, expert). Each left panel is a ScrollContainer from the top to the bottom
+  of the window, 318 px wide; map and timeline start at 334 px. Tab switches explorer and expert only for cases with
+  `tas`, else a message; for a saved run it toggles the raw variables as before. A change of case keeps Expert.
+- Start page (`start_page.gd`; Rust class `ViewerCatalog` in `crates/toyclim-godot/src/catalog.rs`): the saved runs under
+  `--runs-dir=` (default `out/`) whose climatology holds a map variable or that have `tas` snapshots, with name, grid
+  (T, L), length (last `time_s` of `diagnostics.csv`, else the configured length marked `*`) and contents; a name filter;
+  the live cases with maps (primitive model with a `[surface]` block); a button to Expert, which still reaches every case.
+  Every panel has a "Start page" button.
+- Greyed maps: reasons in plain words in `maps.json` (`missing_run`, `missing_live`). Availability comes from the new
+  `ClimateArchive.any_available` / `any_flow` or the live field list. A map that was asked for but is not available
+  falls back to the first available map, with a note above the globe. A live model at day 0 says above the map that
+  rainfall, clouds, humidity and winds stay empty until it has run (Space); Expert says so for an all-zero field at step 0.
+
+### Step 7: measured
+- `scripts/viewer_check out/p9/t42_explorer`: OK, 257 checks passed, 0 failed. `scripts/viewer_check out/q39b/hab1_3d`
+  (tidally locked, trappist-1e): OK, 0 failed. Greyed for Hab 1: humidity, ocean drift, climate classes, relief. Greyed
+  for live testworld: ocean drift and climate classes (they need a saved run), cloud cover (no clouds). Greyed for T42: none.
+- Start page on the main `out/`: 1030 runs listed, 149 run folders hidden (nothing the explorer can show), 137 live cases;
+  scan 330–410 ms.
+- Screenshots of the viewer (not of model output; opened and described in the session report, not committed): start page
+  at both sizes, T42 explorer at both sizes, Hab 1 planet and temperature, testworld at day 0 and day 9.3, testworld Expert
+  at 1280 × 720, williamson6 Expert.
+
+### Checks
+- `scripts/check` OK (2 threads). Catalog tests `runs_are_found_and_described` and `cases_of_the_repository` pass.
+
+### Other faults seen, not fixed (the owner asked for a list only)
+- The start page lists every run alphabetically (1030); the P9 runs sit deep in the list (question 80).
+- "reduced to sea level" is offered for an aquaplanet run (Hab 1), where it does nothing.
+- In Expert, the flat map is drawn under the left panel (no left offset), as before.
+
 ## Open questions for the owner
 
 Latest ruling each; history in [open-questions.md](progress/open-questions.md), closed ones in
 [closed-questions.md](progress/closed-questions.md).
 
+80. **Viewer start page: which runs to list** (entry 2026-12-16, viewer repair): the main `out/` holds 1030 runs the explorer
+    can show (149 more have nothing to show); most are short test and record runs. The page lists all, alphabetically, with a
+    name filter. Keep that, or list only chosen folders (e.g. `out/p9/`) or the runs of at least a year first?
 52. **P10 G1a row 11 (ridge age and depth) not met** (entry 2026-12-16, questions 43/46/47, step 7): 42 of 665 ridge cells
     outside spacing/(ω cos φ) + dt, worst 2.06×; spurious young crust near λ ≈ −5.75° from the gap-fill rule. Rows 8, 9, 12 pass.
     Next session continues on the cover rules; the tolerance stays.

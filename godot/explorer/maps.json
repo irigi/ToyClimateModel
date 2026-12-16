@@ -1,5 +1,5 @@
 {
-  "_doc": "Explorer maps (SPEC.md P9, V0). style: planet | classes | categorical | relief | winds | ocean (V1: particles over a muted map). 'classes' are keyed by the unit the product returns; 'edges' has n values and the colours n + 1 (class 0 is below the first edge); 'ramp' colours are interpolated to n + 1 classes. 'scales' lists the time scales that make sense (year, season, month, now). Captions may use {scale} and {unit}.",
+  "_doc": "Explorer maps (SPEC.md P9, V0). style: planet | classes | categorical | relief | winds | ocean (V1: particles over a muted map). 'classes' are keyed by the unit the product returns; 'edges' has n values and the colours n + 1 (class 0 is below the first edge); 'ramp' colours are interpolated to n + 1 classes. 'scales' lists the time scales that make sense (year, season, month, now). Captions may use {scale} and {unit}. 'missing_run' / 'missing_live': the reason in plain words shown when a saved run / the live model has no data for the map (the map is then greyed out).",
   "order": ["planet", "rainfall", "temperature", "humidity", "winds", "ocean", "climate", "relief", "clouds"],
   "maps": {
     "planet": {
@@ -9,6 +9,8 @@
       "caption": "The planet as seen from space. Vegetation is diagnosed from the climate classes (green in the growing season, dry or dormant otherwise; Earth colours) until the vegetation milestone. Snow, sea ice and cloud cover are model output; the fine cloud texture is drawn detail. Lighting: year, atlas light; month and season, the noon sun of the season everywhere (polar night is dark); now, the model's sun with day and night."
     },
     "rainfall": {
+      "missing_run": "The run saved no precipitation (precip).",
+      "missing_live": "This model has no water cycle, so there is no rainfall.",
       "title": "Rainfall",
       "product": "rainfall",
       "style": "classes",
@@ -27,6 +29,8 @@
       "caption": "Precipitation, {scale}, in {unit} (rain and snow). Model grid, interpolated; not downscaled."
     },
     "temperature": {
+      "missing_run": "The run saved no near-surface air temperature (tas).",
+      "missing_live": "This model has no near-surface air temperature.",
       "title": "Temperature",
       "product": "temperature",
       "alt_product": "temperature_sl",
@@ -44,6 +48,8 @@
       "caption": "Near-surface air temperature, {scale}, in {unit}; bold line 0 °C. 'Reduced to sea level' adds 6.5 K per km of model orography (atlas convention)."
     },
     "humidity": {
+      "missing_run": "The run saved no near-surface humidity (monthly huss and tas, or rh snapshots).",
+      "missing_live": "This model carries no water vapour.",
       "title": "Humidity",
       "product": "humidity",
       "style": "classes",
@@ -55,18 +61,24 @@
       "caption": "Near-surface relative humidity, {scale}, in {unit}. Climatology: from the monthly mean humidity, temperature and pressure; now: the lowest model level."
     },
     "winds": {
+      "missing_run": "The run saved no winds (uas and vas, or a weather stream).",
+      "missing_live": "This model has no near-surface winds.",
       "title": "Winds",
       "style": "winds",
       "scales": ["year", "season", "month", "now"],
       "caption": "Wind at the chosen level, {scale}. Dots move with the wind (speed exaggerated for display), coloured by how warm the air is for its latitude: red air carries heat poleward, blue air cold equatorward. In climate means, faint dots mark winds that often change direction."
     },
     "ocean": {
+      "missing_run": "The run saved no wind stress and sea-surface temperature (tauu, tauv, tos), or the planet does not rotate.",
+      "missing_live": "Needs a saved run: the drift is drawn from the climate means of wind stress and sea-surface temperature.",
       "title": "Ocean drift",
       "style": "ocean",
       "scales": ["year", "season", "month"],
       "caption": "Wind-driven surface drift only, {scale}: the Ekman transport of the wind stress over an assumed 50 m surface layer (to the right of the wind in the north, the left in the south; damped near the equator). No gyres or boundary currents until the ocean milestone P6b. Dots: sea-surface temperature against the ocean average at the same latitude."
     },
     "climate": {
+      "missing_run": "The run has no monthly climate of temperature and precipitation.",
+      "missing_live": "Needs a saved run with a monthly climatology: the classes come from twelve monthly means.",
       "title": "Climate classes",
       "product": "plain",
       "detail_product": "koppen",
@@ -77,6 +89,8 @@
       "caption": "Climate classes from the monthly temperature and precipitation (Köppen–Geiger after Peel et al. 2007, grouped into plain classes; similar climates share a hue). Classified per pixel from the interpolated climate. Click a place for its Köppen code and climate chart."
     },
     "relief": {
+      "missing_run": "This world has no heightmap (an aquaplanet), so there is no relief to draw.",
+      "missing_live": "This world has no heightmap (an aquaplanet), so there is no relief to draw.",
       "title": "Relief",
       "style": "relief",
       "scales": ["year", "season", "month", "now"],
@@ -87,6 +101,8 @@
       "caption": "Elevation and ocean depth of the world's heightmap (m), with hillshade. Rivers and lakes come with P8."
     },
     "clouds": {
+      "missing_run": "The run saved no cloud cover (clt).",
+      "missing_live": "This model has no clouds.",
       "title": "Cloud cover",
       "product": "clouds",
       "style": "classes",

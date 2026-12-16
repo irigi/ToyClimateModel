@@ -105,6 +105,28 @@ impl ClimateArchive {
         Product::parse(&product.to_string(), 0).is_some_and(|p| ex.available(&p, sel))
     }
 
+    /// Whether `product` can be drawn at some index of `scale` (for "Now": at some step of
+    /// the timeline; for the climatological scales the index does not matter).
+    #[func]
+    fn any_available(&self, product: GString, scale: i64) -> bool {
+        let Some(p) = Product::parse(&product.to_string(), 0) else {
+            return false;
+        };
+        let Some(ex) = &self.ex else { return false };
+        self.indices(scale).any(|i| {
+            self.sel(scale, i, false)
+                .is_some_and(|s| ex.available(&p, s))
+        })
+    }
+
+    /// Whether the flow product `kind` (as `has_flow`) can be drawn at some index of
+    /// `scale`.
+    #[func]
+    fn any_flow(&self, kind: GString, scale: i64) -> bool {
+        self.indices(scale)
+            .any(|i| self.has_flow(kind.clone(), scale, i))
+    }
+
     /// A product as {image (FORMAT_RF), unit, min, max}; empty on error (see
     /// `get_last_error`). `level` applies to raw 3-D snapshot fields.
     #[func]
@@ -348,6 +370,16 @@ impl ClimateArchive {
             Err(e) => self.last_error = GString::from(e.as_str()),
         }
         d
+    }
+
+    /// The indices of a scale worth probing: every "Now" step; index 0 otherwise (the
+    /// availability of a climatological mean does not depend on the month or season).
+    fn indices(&self, scale: i64) -> std::ops::Range<i64> {
+        match (scale, &self.ex) {
+            (_, None) => 0..0,
+            (SCALE_NOW, _) => 0..self.steps.len() as i64,
+            _ => 0..1,
+        }
     }
 
     fn sel(&self, scale: i64, index: i64, anomaly: bool) -> Option<TimeSel> {
