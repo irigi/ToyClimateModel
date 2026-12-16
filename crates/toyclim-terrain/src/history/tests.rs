@@ -22,6 +22,20 @@
 //!   away at ω) to within one cell's travel time (spacing / (ω cos φ)) plus one step, and its depth equals the transcribed Parsons & Sclater (1977) law at its age exactly.
 //! - Row 12, `history_restart_and_threads`: a history of 100 steps is bitwise identical to 50 steps,
 //!   a save to JSON and a load, and 50 more; and the moment is identical when built on 1 and 8 threads.
+//! - Isostasy and sea level (plan §5.4; rules written 2026-12-16 before the code, owner decision on
+//!   questions 48–52, step 7):
+//!   - `airy_balance`: for continental crust 20, 35, 41.1 and 60 km thick, the pressure at a
+//!     compensation depth of 100 km below the datum, summed layer by layer, equals that of the
+//!     reference ocean column (water to the reference depth, oceanic crust, mantle) to 1e-6
+//!     relative.
+//!   - `sea_level_holds_the_ocean_volume`: three plates (level 4): the first moment has sea level 0
+//!     (|s| < 1e-6 m); after each of 50 steps of 2 Myr the basins below sea level hold the
+//!     conserved volume to 1e-9 relative.
+//!   - `young_sea_floor_floods_continents`: the same continents with all sea floor 0 Myr old and
+//!     100 Myr old: the sea level is higher and the land fraction lower for the young sea floor.
+//!   - Row 2, `land_fraction_at_final_moment`: three plates, 100 steps; the ocean volume solved for
+//!     a target land fraction of 0.1, 0.3 and 0.5 gives that moment's land fraction (area with
+//!     elevation > 0) within 0.01 of the target.
 //! - `depth_age_law`: d(0) = 2500 m, d(16) = 3900 m (eq. 21), d(100) = 6400 − 3200 e^{−100/62.8}
 //!   (eq. 22), continuous at the switch to 1e-9 m, increasing.
 
@@ -267,4 +281,101 @@ fn history_restart_and_threads() {
     );
     assert!(ja == jc, "restart differs");
     assert!(ja == jd, "threads differ");
+}
+
+#[test]
+fn airy_balance() {
+    let g = 9.81;
+    let d = 100_000.0;
+    let p_ocean = g
+        * (RHO_WATER * REFERENCE_OCEAN_DEPTH
+            + RHO_OCEANIC_CRUST * NEW_OCEAN_CRUST_THICKNESS
+            + RHO_MANTLE * (d - REFERENCE_OCEAN_DEPTH - NEW_OCEAN_CRUST_THICKNESS));
+    for h in [20_000.0, 35_000.0, 41_100.0, 60_000.0] {
+        let e = continental_elevation(h);
+        // crust from +e down to e - h, mantle from there to -d
+        let p_cont = g * (RHO_CONTINENTAL_CRUST * h + RHO_MANTLE * (d + e - h));
+        assert!(
+            ((p_cont - p_ocean) / p_ocean).abs() < 1e-6,
+            "{h}: {p_cont} vs {p_ocean}"
+        );
+        eprintln!("airy: crust {h} m -> elevation {e:.1} m above the datum");
+    }
+}
+
+fn land_fraction(h: &History, m: &Moment) -> f64 {
+    let total: f64 = h.grid.area.iter().sum();
+    m.elevation
+        .iter()
+        .zip(&h.grid.area)
+        .filter(|(e, _)| **e > 0.0)
+        .map(|(_, a)| a)
+        .sum::<f64>()
+        / total
+}
+
+fn held(h: &History, m: &Moment) -> f64 {
+    m.elevation
+        .iter()
+        .zip(&h.grid.area)
+        .map(|(e, a)| a * (-e).max(0.0))
+        .sum()
+}
+
+#[test]
+fn sea_level_holds_the_ocean_volume() {
+    let mut h = three_plates(4, 1);
+    let m = h.moment();
+    assert!(m.sea_level.abs() < 1e-6, "{}", m.sea_level);
+    let v = h.ocean_volume;
+    assert!(v > 0.0);
+    for _ in 0..50 {
+        h.step(2.0 * MYR);
+        let m = h.moment();
+        assert!(
+            ((held(&h, &m) - v) / v).abs() < 1e-9,
+            "{} vs {v}",
+            held(&h, &m)
+        );
+    }
+    eprintln!(
+        "sea level after 100 Myr: {:.1} m, land {:.3}",
+        h.moment().sea_level,
+        land_fraction(&h, &h.moment())
+    );
+}
+
+#[test]
+fn young_sea_floor_floods_continents() {
+    let mut levels = Vec::new();
+    for age in [0.0, 100.0] {
+        let mut h = three_plates(4, 1);
+        let v = h.ocean_volume;
+        for pl in &mut h.plates {
+            for c in &mut pl.crust {
+                if !c.continental {
+                    c.age = age;
+                }
+            }
+        }
+        h.ocean_volume = v;
+        let m = h.moment();
+        levels.push((m.sea_level, land_fraction(&h, &m)));
+    }
+    eprintln!("young / old sea floor: (sea level, land) {levels:?}");
+    assert!(levels[0].0 > levels[1].0 && levels[0].1 < levels[1].1);
+}
+
+#[test]
+fn land_fraction_at_final_moment() {
+    let mut h = three_plates(4, 1);
+    for _ in 0..100 {
+        h.step(2.0 * MYR);
+    }
+    for target in [0.1, 0.3, 0.5] {
+        h.ocean_volume = h.ocean_volume_for_land_fraction(target);
+        let f = land_fraction(&h, &h.moment());
+        eprintln!("row 2: target {target}, land {f:.4}");
+        assert!((f - target).abs() <= 0.01, "{target}: {f}");
+    }
 }
