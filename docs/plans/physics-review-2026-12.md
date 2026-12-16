@@ -103,7 +103,7 @@ committed case does this.
 
 ### 6. The temperature diffusion over mountains assumes Earth's atmosphere, and is now the default — CONFIRMED, partly known
 
-**Where:** `primitive/tdiff.rs:23`. The reference profile is the U.S. Standard Atmosphere in absolute pressure.
+**Where:** `primitive/tdiff.rs:15, 22`. The reference profile is the U.S. Standard Atmosphere in absolute pressure.
 `docs/progress/P6.md` already says it "needs a form that does not assume Earth's atmosphere" before P7; since then
 (2026-12-12) it became the default for all 3-D worlds, and the new form was not made.
 
