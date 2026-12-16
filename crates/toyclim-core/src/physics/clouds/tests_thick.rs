@@ -88,6 +88,7 @@ fn cre(m: &[f64], geo: &Geometry, t: &[f64], q: &[f64]) -> (f64, f64) {
         gravity: None,
         cloud,
         mu_min: Some(0.05),
+        spectrum: None,
     };
     let r = evaluate(&toml::Table::new(), &[col(None), col(Some(m.to_vec()))]).unwrap();
     (r[0].sw_up_top - r[1].sw_up_top, r[0].olr - r[1].olr)
@@ -302,7 +303,7 @@ fn thickness_applies_to_the_stability_stratus() {
 #[test]
 fn thickness_config_keys() {
     let env = crate::physics::RadiationEnv {
-        t_eff: 5772.0,
+        spectrum: crate::physics::radiation::spectrum::Spectrum::Blackbody(5772.0),
         ..Default::default()
     };
     let cond = Condensable::water();

@@ -12,6 +12,7 @@
 use super::cloud_optics::CloudOpticsParams;
 use super::semigray::SemiGray;
 use super::solver::{CloudOptics, Fluxes};
+use super::spectrum::Spectrum;
 use super::TwoStream;
 use crate::physics::column::{ColumnCtx, ColumnState, SurfaceExchange};
 use crate::planet::Planet;
@@ -29,7 +30,8 @@ pub struct Column {
     /// Surface temperature \[K\] and albedo \[visible, near-IR\].
     pub ts: f64,
     pub albedo: [f64; 2],
-    /// Stellar flux on a horizontal surface at the top \[W m⁻²\], cos zenith, star T_eff \[K\].
+    /// Stellar flux on a horizontal surface at the top \[W m⁻²\], cos zenith, star T_eff \[K\]
+    /// (a blackbody unless `spectrum` is given).
     pub s0: f64,
     pub mu0: f64,
     pub t_eff: f64,
@@ -44,6 +46,9 @@ pub struct Column {
     /// Floor of the cos zenith (default 1e-3).
     #[serde(default)]
     pub mu_min: Option<f64>,
+    /// A tabulated star spectrum (file as `[star] spectrum`); absent = a blackbody at `t_eff`.
+    #[serde(default)]
+    pub spectrum: Option<String>,
 }
 
 /// Fluxes of a column \[W m⁻²\]; half-level arrays from the top down.
@@ -67,10 +72,27 @@ pub fn evaluate(knobs: &toml::Table, cols: &[Column]) -> std::result::Result<Vec
     // fill the Planck tables once, so the per-column copies share them
     let mut frac = vec![0.0; super::Opacity::lw_bands(&base)];
     super::Opacity::lw_planck_fraction(&base, 250.0, &mut frac);
-    cols.iter().map(|c| one(&base, c)).collect()
+    // each spectrum file is read once
+    let mut tables: std::collections::BTreeMap<&str, Spectrum> = Default::default();
+    for c in cols {
+        if let Some(path) = c.spectrum.as_deref() {
+            if !tables.contains_key(path) {
+                tables.insert(path, crate::io::spectrum::read(std::path::Path::new(path))?);
+            }
+        }
+    }
+    cols.iter()
+        .map(|c| {
+            let spectrum = match c.spectrum.as_deref() {
+                Some(path) => tables[path].clone(),
+                None => Spectrum::Blackbody(c.t_eff),
+            };
+            one(&base, c, &spectrum)
+        })
+        .collect()
 }
 
-fn one(base: &SemiGray, c: &Column) -> std::result::Result<Result, String> {
+fn one(base: &SemiGray, c: &Column, spectrum: &Spectrum) -> std::result::Result<Result, String> {
     let l = c.t.len();
     if c.p_half.len() != l + 1 || c.q.len() != l {
         return Err(format!(
@@ -121,7 +143,7 @@ fn one(base: &SemiGray, c: &Column) -> std::result::Result<Result, String> {
         co2_ppm: c.co2_ppm,
         ..base.clone()
     };
-    let mut scheme = TwoStream::new(Box::new(sg), c.t_eff);
+    let mut scheme = TwoStream::new(Box::new(sg), spectrum);
     scheme.mu_min = c.mu_min.unwrap_or(1e-3);
     let mut cl = CloudOptics::default();
     let mut cloudy = false;
@@ -129,7 +151,7 @@ fn one(base: &SemiGray, c: &Column) -> std::result::Result<Result, String> {
         if m.len() != 3 * l {
             return Err(format!("cloud memory: {} values for {} layers", m.len(), l));
         }
-        scheme.clouds = Some(CloudOpticsParams::new(10.0, 30.0, 0.090361, c.t_eff));
+        scheme.clouds = Some(CloudOpticsParams::new(10.0, 30.0, 0.090361, spectrum));
         sfc.cloud = m.clone();
         cloudy = scheme.cloud_optics(&sfc, l, &mut cl);
     }
@@ -170,6 +192,7 @@ mod tests {
             gravity: None,
             cloud,
             mu_min: None,
+            spectrum: None,
         }
     }
 

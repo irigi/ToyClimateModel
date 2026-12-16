@@ -1,10 +1,10 @@
-//! The host star (SPEC.md §9.3.2). A blackbody spectrum; band fractions arrive with the
-//! radiation scheme in P3.
+//! The host star (SPEC.md §9.3.2). A blackbody spectrum unless `spectrum` names a tabulated one
+//! (owner decision on questions 48–52, ruling 3; [`crate::physics::radiation::spectrum`]).
 
 use serde::{Deserialize, Serialize};
 
 /// Stellar parameters, in solar units where noted.
-#[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Star {
     /// Effective temperature \[K\].
@@ -13,6 +13,10 @@ pub struct Star {
     pub luminosity: f64,
     /// Mass \[M☉\].
     pub mass: f64,
+    /// A tabulated spectrum (path of a file in the format of [`crate::io::spectrum`]); absent =
+    /// a blackbody at `t_eff`. Only its shape is used.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub spectrum: Option<String>,
 }
 
 impl Star {
@@ -22,6 +26,7 @@ impl Star {
             t_eff: 5772.0,
             luminosity: 1.0,
             mass: 1.0,
+            spectrum: None,
         }
     }
 
@@ -33,6 +38,7 @@ impl Star {
             t_eff: 2566.0,
             luminosity: 5.53e-4,
             mass: 0.0898,
+            spectrum: None,
         }
     }
 

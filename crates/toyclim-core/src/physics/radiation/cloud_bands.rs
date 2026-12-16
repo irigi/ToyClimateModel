@@ -31,7 +31,7 @@
 //! the band count: 3 → 7 bands (two-term), 10 → 22 (`star_bands`).
 
 use super::cloud_optics::EDGES;
-use super::planck::fraction_between;
+use super::spectrum::Spectrum;
 use super::star_bands::{StarBands, RRTMG_BANDS};
 
 /// The split: per solver band, (gas term, Slingo cloud band 0–3).
@@ -52,9 +52,9 @@ pub fn split(n: usize, albedo_band: impl Fn(usize) -> usize) -> Split {
 }
 
 /// The star's near-IR flux shares of Slingo bands 1–3 (over 0.69–4.0 µm, as the combined set).
-pub fn nir_shares(t_eff: f64) -> [f64; 3] {
+pub fn nir_shares(spectrum: &Spectrum) -> [f64; 3] {
     let w: Vec<f64> = (1..4)
-        .map(|i| fraction_between(EDGES[i], EDGES[i + 1], t_eff).max(1e-12))
+        .map(|i| spectrum.fraction_between(EDGES[i], EDGES[i + 1]).max(1e-12))
         .collect();
     let s: f64 = w.iter().sum();
     [w[0] / s, w[1] / s, w[2] / s]
@@ -62,10 +62,10 @@ pub fn nir_shares(t_eff: f64) -> [f64; 3] {
 
 /// Share of the flux of each near-IR `star_bands` term in Slingo bands 1–3 for a star at
 /// `t_eff` (`out[i]`, one row per term; rows of visible terms are not used).
-pub fn star_band_shares(sb: &StarBands, t_eff: f64) -> Vec<[f64; 3]> {
+pub fn star_band_shares(sb: &StarBands, spectrum: &Spectrum) -> Vec<[f64; 3]> {
     // near-IR Slingo bands extended to the ends of the spectrum [m]
     let ext = [0.0, EDGES[2], EDGES[3], f64::INFINITY];
-    let s = StarBands::band_shares(t_eff);
+    let s = StarBands::band_shares(spectrum);
     // o[b][j]: share of RRTMG band b's Planck flux in extended Slingo band j
     let o: Vec<[f64; 3]> = RRTMG_BANDS
         .iter()
@@ -75,7 +75,7 @@ pub fn star_band_shares(sb: &StarBands, t_eff: f64) -> Vec<[f64; 3]> {
             for (j, xj) in x.iter_mut().enumerate() {
                 let (a, b) = (l1.max(ext[j]), l2.min(ext[j + 1]));
                 if b > a {
-                    *xj = fraction_between(a, b, t_eff);
+                    *xj = spectrum.fraction_between(a, b);
                 }
             }
             let tot: f64 = x.iter().sum();
@@ -85,7 +85,7 @@ pub fn star_band_shares(sb: &StarBands, t_eff: f64) -> Vec<[f64; 3]> {
             x
         })
         .collect();
-    let fallback = nir_shares(t_eff);
+    let fallback = nir_shares(spectrum);
     (0..sb.terms.len())
         .map(|i| {
             let mut x = [0.0; 3];
