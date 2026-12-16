@@ -92,9 +92,9 @@ fn rigid_motion_full_circle() {
         h.step(MYR);
     }
     let p = &h.plates[0];
-    for k in 0..n {
-        assert_eq!(p.crust[k].continental, crust[k].continental);
-        assert_eq!(p.crust[k].thickness.to_bits(), crust[k].thickness.to_bits());
+    for (k, c0) in crust.iter().enumerate().take(n) {
+        assert_eq!(p.crust[k].continental, c0.continental);
+        assert_eq!(p.crust[k].thickness.to_bits(), c0.thickness.to_bits());
         let x = p.to_world(h.grid.pos[k]);
         let d = (0..3)
             .map(|i| (x[i] - h.grid.pos[k][i]).abs())
