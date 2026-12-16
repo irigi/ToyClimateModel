@@ -16,6 +16,8 @@ pub mod offline;
 pub mod planck;
 pub mod semigray;
 pub mod solver;
+pub mod star_bands;
+mod star_bands_table;
 
 pub use gray::{Clouds, GrayRadiation};
 
@@ -426,5 +428,7 @@ impl Opacity for GrayOpacity {
     }
 }
 
+#[cfg(test)]
+mod star_bands_tests;
 #[cfg(test)]
 mod tests;

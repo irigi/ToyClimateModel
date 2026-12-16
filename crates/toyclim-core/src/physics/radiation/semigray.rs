@@ -131,6 +131,7 @@
 
 use super::planck;
 use super::solver::{LayerOptics, DIFFUSIVITY};
+use super::star_bands::StarBands;
 use super::Opacity;
 use crate::physics::column::{ColumnCtx, ColumnState};
 
@@ -289,6 +290,9 @@ pub struct SemiGray {
     pub aerosol_exp: f64,
     /// CO₂ volume mixing ratio \[ppm\] (from the atmosphere composition).
     pub co2_ppm: f64,
+    /// The star-following shortwave form (`sw_form = "star_bands"`, [`super::star_bands`]);
+    /// None = the two-term form (the default). The longwave is the same in both.
+    pub sw_star_bands: Option<StarBands>,
     /// Window Planck fractions for `window` (built on first use).
     pub table: PlanckCache,
 }
@@ -328,6 +332,7 @@ impl Default for SemiGray {
             aerosol_lw_tau: 0.0,
             aerosol_exp: 3.19,
             co2_ppm: 400.0,
+            sw_star_bands: None,
             table: PlanckCache::default(),
         }
     }
@@ -468,7 +473,7 @@ fn planck_density(nu: f64, t: f64) -> f64 {
 
 impl Opacity for SemiGray {
     fn sw_bands(&self) -> usize {
-        3
+        self.sw_star_bands.as_ref().map_or(3, |s| s.terms.len())
     }
     fn lw_bands(&self) -> usize {
         let base = if self.co2_band_on() { 4 } else { 3 };
@@ -542,18 +547,31 @@ impl Opacity for SemiGray {
                 win_o3 = w[k];
             }
             let pw = (ctx.p[k] / self.wv_p_ref).powf(self.wv_n);
-            let absorb = [
-                abs_vis,
-                (self.k_wv[0] * qk * m + self.dry_abs[0] * x) * pw,
-                (self.k_wv[1] * qk * m + self.dry_abs[1] * x) * pw,
-            ];
-            for band in 0..3 {
-                let ray = self.rayleigh[band] * x;
-                let t = ray + absorb[band];
-                let i = band * l + k;
-                out.sw_tau[i] = t;
-                out.sw_ssa[i] = if t > 0.0 { ray / t } else { 0.0 };
-                out.sw_g[i] = 0.0;
+            if let Some(sb) = &self.sw_star_bands {
+                // the star-following form (star_bands.rs): gray terms of either albedo band
+                for (band, t) in sb.terms.iter().enumerate() {
+                    let ray = t.rayleigh * x;
+                    let vis_o3 = if t.albedo_band == 0 { abs_vis } else { 0.0 };
+                    let tau = ray + vis_o3 + (t.k_wv * qk * m + t.dry_abs * x) * pw;
+                    let i = band * l + k;
+                    out.sw_tau[i] = tau;
+                    out.sw_ssa[i] = if tau > 0.0 { ray / tau } else { 0.0 };
+                    out.sw_g[i] = 0.0;
+                }
+            } else {
+                let absorb = [
+                    abs_vis,
+                    (self.k_wv[0] * qk * m + self.dry_abs[0] * x) * pw,
+                    (self.k_wv[1] * qk * m + self.dry_abs[1] * x) * pw,
+                ];
+                for band in 0..3 {
+                    let ray = self.rayleigh[band] * x;
+                    let t = ray + absorb[band];
+                    let i = band * l + k;
+                    out.sw_tau[i] = t;
+                    out.sw_ssa[i] = if t > 0.0 { ray / t } else { 0.0 };
+                    out.sw_g[i] = 0.0;
+                }
             }
             // longwave (flux optical depths → vertical)
             let pr = ctx.p[k] / self.lw_p_ref;
@@ -586,8 +604,8 @@ impl Opacity for SemiGray {
             }
             if let Some(w) = &aer {
                 // shortwave: extinction added to the gas layer, ω and g weighted by scattering
-                for band in 0..3 {
-                    let j = usize::from(band > 0);
+                for band in 0..self.sw_bands() {
+                    let j = self.sw_albedo_band(band);
                     let i = band * l + k;
                     let ta = self.aerosol_tau[j] * w[k];
                     let t = out.sw_tau[i] + ta;
@@ -613,13 +631,20 @@ impl Opacity for SemiGray {
         }
     }
     fn sw_weights(&self, t_eff: f64, out: &mut [f64]) {
+        if let Some(sb) = &self.sw_star_bands {
+            sb.term_weights(t_eff, out);
+            return;
+        }
         let vis = planck::fraction_below(self.vis_edge, t_eff);
         out[0] = vis;
         out[1] = (1.0 - vis) * self.nir_weak_share;
         out[2] = (1.0 - vis) * (1.0 - self.nir_weak_share);
     }
     fn sw_albedo_band(&self, band: usize) -> usize {
-        usize::from(band > 0)
+        match &self.sw_star_bands {
+            Some(sb) => sb.terms[band].albedo_band,
+            None => usize::from(band > 0),
+        }
     }
     fn lw_planck_fraction(&self, t: f64, out: &mut [f64]) {
         let tab = self.table.0.get_or_init(|| WindowTable::new(self.window));
@@ -712,6 +737,9 @@ pub const KEYS: &[&str] = &[
     "aerosol_lw_tau",
     "aerosol_exp",
     "lw_p_ref",
+    "sw_form",
+    "sw_terms",
+    "sw_term_weights",
     "albedo",
     "t_surface_default",
     "reflectance",
