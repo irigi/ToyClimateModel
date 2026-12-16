@@ -13,6 +13,7 @@
 
 pub mod history;
 pub mod import;
+pub mod plates;
 pub mod world;
 
 #[cfg(test)]

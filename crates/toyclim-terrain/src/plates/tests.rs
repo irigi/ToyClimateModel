@@ -1,0 +1,504 @@
+//! Acceptance rows 8, 9, 11, 12 of SPEC.md P10 on the edge-following prototype. Written before its
+//! first run (2026-12-16):
+//!
+//! - **Row 8**, `rigid_motion`: one plate, 360 steps through a full circle about a tilted pole: ψ and
+//!   crust bitwise unchanged, cell centres back to 1e-12. Two plates turning together (the rules
+//!   on): nothing made or removed.
+//! - **Row 9**, in every multi-plate run at every step: each cell has one owner (by construction) and,
+//!   so that this is not empty, the two sides agree about their edge: no gap or overlap between the
+//!   plates' ψ wider than half a cell; the owned areas sum to 4π to 1e-12 relative; the crust cells
+//!   of all plates sum to 4π within 1 %.
+//! - **Row 11**, tolerance unchanged: every new sea-floor cell has the age distance / half-speed within one
+//!   longest cell edge over the local half-speed, plus one step; its depth is the law's at its age.
+//!   `original_row_11` is the set-up of `history::tests::spreading_ridge_age_and_depth`, with the
+//!   same cells and the same tolerance. `check_ridges` is the general form: the edge of two plates
+//!   with scores linear in x is a great circle that moves with the mean of the two rotations; a cell is
+//!   traced back with its own plate until it meets that circle.
+//! - **Row 12**, `restart_and_threads`: bitwise.
+
+use super::*;
+use std::f64::consts::PI;
+
+const Z: V3 = [0.0, 0.0, 1.0];
+const CAP_N: f64 = 4.0 * PI;
+
+fn ocean(made: f64) -> PlateCrust {
+    PlateCrust {
+        continental: false,
+        thickness: NEW_OCEAN_CRUST_THICKNESS,
+        made,
+    }
+}
+
+/// Row 9 at the present step; returns the moment, the widest gap and the widest overlap \[edges\].
+fn check_cover(h: &Plates) -> (PlateMoment, f64, f64) {
+    let m = h.moment();
+    let e = h.grid.max_edge();
+    let (mut gap, mut lap) = (0.0f64, 0.0f64);
+    for w in 0..h.grid.len() {
+        assert!(m.owner[w] < h.plates.len());
+        assert!(m.age[w].is_finite() && m.age[w] >= 0.0);
+        // a gap: no plate reaches the cell; an overlap: a second plate does
+        gap = gap.max(m.psi[w] / e);
+        lap = lap.max(-m.psi_next[w] / e);
+    }
+    let owned: f64 = (0..h.plates.len())
+        .map(|p| {
+            (0..h.grid.len())
+                .filter(|&w| m.owner[w] == p)
+                .map(|w| h.grid.area[w])
+                .sum::<f64>()
+        })
+        .sum();
+    assert!((owned / CAP_N - 1.0).abs() < 1e-12);
+    let crust: f64 = h
+        .plates
+        .iter()
+        .flat_map(|p| p.psi.iter().zip(&h.grid.area))
+        .filter(|(s, _)| **s < 0.0)
+        .map(|(_, a)| a)
+        .sum();
+    assert!(
+        gap <= 0.5 && lap <= 0.5,
+        "t {}: gap {gap:.3}, overlap {lap:.3} edges",
+        h.time
+    );
+    assert!(
+        (crust / CAP_N - 1.0).abs() < 0.01,
+        "t {}: crust cells cover {} of the sphere",
+        h.time,
+        crust / CAP_N
+    );
+    (m, gap, lap)
+}
+
+/// Run `steps` of `dt` with row 9 at each; prints and returns the last moment.
+fn run(name: &str, h: &mut Plates, dt: f64, steps: usize) -> PlateMoment {
+    assert!(dt <= h.longest_step(), "{name}: step too long");
+    let (mut gap, mut lap) = (0.0f64, 0.0f64);
+    let mut last = None;
+    for _ in 0..steps {
+        h.step(dt);
+        let (m, g, l) = check_cover(h);
+        (gap, lap) = (gap.max(g), lap.max(l));
+        last = Some(m);
+    }
+    eprintln!(
+        "{name}: widest gap {gap:.3}, overlap {lap:.3} of an edge; {:?}",
+        h.budget
+    );
+    last.unwrap()
+}
+
+/// Row 11 for plates whose scores are `centres[p]`·x. Returns (cells checked, worst error / tolerance).
+fn check_ridges(
+    name: &str,
+    h: &Plates,
+    m: &PlateMoment,
+    centres: &[V3],
+    motion: &[(V3, f64)],
+    dt: f64,
+) -> (usize, f64) {
+    let (t, e) = (h.time, h.grid.max_edge());
+    let spin = |p: usize| motion[p].0.map(|c| c * motion[p].1);
+    // normal of the edge of p and q at time s, positive on p's side
+    let edge = |p: usize, q: usize, s: f64| {
+        let (a, b) = (spin(p), spin(q));
+        let w = [0, 1, 2].map(|i| 0.5 * (a[i] + b[i]));
+        let l = dot(w, w).sqrt();
+        let n = normalize(sub(centres[p], centres[q]));
+        if l > 0.0 {
+            rotate(w.map(|c| c / l), l * s, n)
+        } else {
+            n
+        }
+    };
+    let (mut checked, mut worst, mut over, mut misplaced) = (0, 0.0f64, 0, 0.0f64);
+    for w in 0..h.grid.len() {
+        let (x, p) = (h.grid.pos[w], m.owner[w]);
+        // the first edge met going back with the plate
+        let depth = |a: f64| {
+            let y = rotate(motion[p].0, -motion[p].1 * a, x);
+            (0..centres.len())
+                .filter(|&q| q != p)
+                .map(|q| (dot(edge(p, q, t - a), y), q, y))
+                .min_by(|a, b| a.0.total_cmp(&b.0))
+                .unwrap()
+        };
+        let fine = 600;
+        let Some(i) = (0..=fine).find(|&i| depth(t * i as f64 / fine as f64).0 <= 0.0) else {
+            continue; // crust of the first moment
+        };
+        let a = t * i as f64 / fine as f64;
+        let (_, q, y) = depth(a);
+        let u = sub(cross(spin(p), y), cross(spin(q), y));
+        let half = 0.5 * dot(u, edge(p, q, t - a));
+        let tol = e / half + dt;
+        // spreading only, where one cell is at most a third of the run, and not at the old margin
+        if half <= 0.0 || tol > t / 3.0 || a >= t - e / half {
+            continue;
+        }
+        if i == 0 {
+            misplaced = misplaced.max(-depth(0.0).0.asin() / e);
+        }
+        let err = (m.age[w] - a).abs() / tol;
+        worst = worst.max(err);
+        over += usize::from(err > 1.0);
+        assert_eq!(m.depth[w], depth_age(m.age[w]));
+        checked += 1;
+    }
+    eprintln!(
+        "{name}: {checked} ridge cells, worst age error {worst:.3} of the tolerance, {over} over; \
+         edge misplaced by at most {misplaced:.3} of an edge"
+    );
+    assert!(checked > 100, "{name}");
+    assert_eq!(over, 0, "{name}: cells over the tolerance");
+    assert!(misplaced <= 1.0, "{name}");
+    (checked, worst)
+}
+
+#[test]
+fn rigid_motion() {
+    let one = |x: V3| PlateCrust {
+        continental: x[0] > 0.3,
+        thickness: 7000.0 + 1000.0 * x[1],
+        made: -50.0 * (1.0 + x[2]),
+    };
+    let pole = normalize([0.3, -0.5, 0.8]);
+    let steps = 360;
+    let w = 2.0 * PI / steps as f64;
+    for np in [1, 2] {
+        let motion = vec![(pole, w); np];
+        let mut h = Plates::new(
+            Icosphere::new(4),
+            &motion,
+            |p, x| if p == 0 { x[0] } else { -x[0] },
+            |_, x| one(x),
+            1,
+        );
+        let before = h.plates.clone();
+        for _ in 0..steps {
+            h.step(1.0);
+        }
+        for (a, b) in before.iter().zip(&h.plates) {
+            assert_eq!(a.crust, b.crust);
+            if np == 1 {
+                assert!(a
+                    .psi
+                    .iter()
+                    .zip(&b.psi)
+                    .all(|(x, y)| x.to_bits() == y.to_bits()));
+            } else {
+                let d = a.psi.iter().zip(&b.psi).map(|(x, y)| (x - y).abs());
+                let d = d.fold(0.0, f64::max) / h.grid.max_edge();
+                eprintln!("row 8, two plates together: edge moved by {d:.2e} of a cell edge");
+                assert!(d < 1e-9);
+            }
+            for &x in &h.grid.pos {
+                let y = b.to_world(x);
+                assert!((0..3).all(|i| (x[i] - y[i]).abs() < 1e-12));
+            }
+        }
+        assert_eq!(h.budget, Budget::default());
+    }
+}
+
+#[test]
+fn original_row_11() {
+    // a: the edge drawn as the line it is; b: from whole cells, as in the original test
+    for whole_cells in [false, true] {
+        let omega = 0.01;
+        let motion = [(Z, omega), (Z, -omega)];
+        let score = |p: usize, x: V3| {
+            let s = if p == 0 { 1.0 } else { -1.0 };
+            if whole_cells {
+                if x[1] >= 0.0 {
+                    s
+                } else {
+                    -s
+                }
+            } else {
+                s * x[1]
+            }
+        };
+        let mut h = Plates::new(Icosphere::new(5), &motion, score, |_, _| ocean(-200.0), 1);
+        let (dt, steps) = (0.5, 60);
+        let m = run("row 11, original", &mut h, dt, steps);
+        let t = dt * steps as f64;
+        let spacing = h.grid.max_edge();
+        let (mut checked, mut worst, mut over) = (0, 0.0f64, 0);
+        for k in 0..h.grid.len() {
+            let x = h.grid.pos[k];
+            let (lat, lon) = (x[2].asin(), x[1].atan2(x[0]));
+            if lat.abs() > 50f64.to_radians() || lon.abs() >= omega * t - spacing / lat.cos() {
+                continue;
+            }
+            let tol = spacing / (omega * lat.cos()) + dt;
+            let err = (m.age[k] - lon.abs() / omega).abs() / tol;
+            worst = worst.max(err);
+            over += usize::from(err > 1.0);
+            assert_eq!(m.depth[k], depth_age(m.age[k]));
+            checked += 1;
+        }
+        eprintln!(
+            "row 11, original set-up (first edge from whole cells: {whole_cells}): {checked} cells, \
+             worst {worst:.3} of the tolerance, {over} over"
+        );
+        assert!(checked > 100);
+        assert_eq!(over, 0);
+    }
+}
+
+#[test]
+fn ridges_of_other_shapes() {
+    let a = normalize([0.2, 0.9, 0.4]);
+    let minus = |v: V3| v.map(|c| -c);
+    let tilted = normalize([0.3, -0.5, 0.8]);
+    // (name, centres, motion): the ridge lies between the centres
+    let cases: [(&str, Vec<V3>, Vec<(V3, f64)>); 4] = [
+        // the pole is 25° off the ridge's great circle, so the ridge opens obliquely
+        (
+            "oblique ridge",
+            vec![a, minus(a)],
+            vec![(Z, 0.01), (Z, -0.01)],
+        ),
+        // one plate at rest: the ridge itself moves
+        (
+            "one plate at rest",
+            vec![a, minus(a)],
+            vec![(Z, 0.0), (Z, -0.02)],
+        ),
+        // two unrelated poles
+        (
+            "two poles",
+            vec![a, minus(a)],
+            vec![(Z, 0.012), (tilted, -0.008)],
+        ),
+        // three plates leaving a triple junction at `tilted`, closing on the far side
+        {
+            let e1 = normalize(cross(tilted, Z));
+            let e2 = cross(tilted, e1);
+            let dir = |i: usize| {
+                let f = 2.0 * PI * i as f64 / 3.0 + 0.4;
+                [0, 1, 2].map(|c| e1[c] * f.cos() + e2[c] * f.sin())
+            };
+            (
+                "triple junction",
+                (0..3).map(dir).collect(),
+                (0..3)
+                    .map(|i| (normalize(cross(tilted, dir(i))), 0.01))
+                    .collect(),
+            )
+        },
+    ];
+    for (name, centres, motion) in cases {
+        for level in [4, 5] {
+            let c = centres.clone();
+            let mut h = Plates::new(
+                Icosphere::new(level),
+                &motion,
+                |p, x| dot(c[p], x),
+                |p, _| ocean(-200.0 - 10.0 * p as f64),
+                2,
+            );
+            let m = run(name, &mut h, 0.5, 80);
+            check_ridges(
+                &format!("{name}, level {level}"),
+                &h,
+                &m,
+                &centres,
+                &motion,
+                0.5,
+            );
+        }
+    }
+}
+
+/// Two continents drift together across an ocean that goes under one of them.
+#[test]
+fn closing_ocean() {
+    let deg = PI / 180.0;
+    let at = |lon: f64| [(lon * deg).cos(), (lon * deg).sin(), 0.0];
+    let (ca, cb) = (at(-50.0), at(50.0));
+    let (w, dt, radius) = (0.01, 1.0, 20.0 * deg);
+    let mut h = Plates::new(
+        Icosphere::new(5),
+        &[(Z, w), (Z, -w)],
+        |p, x| if p == 0 { -x[1] } else { x[1] },
+        |p, x| {
+            let c = if p == 0 { ca } else { cb };
+            PlateCrust {
+                continental: angle(x, c) < radius,
+                thickness: 35_000.0,
+                made: -100.0 - p as f64,
+            }
+        },
+        2,
+    );
+    let volume = |h: &Plates| -> f64 {
+        h.plates
+            .iter()
+            .flat_map(|p| p.psi.iter().zip(&p.crust).zip(&h.grid.area))
+            .filter_map(|((s, c), a)| {
+                c.filter(|c| c.continental && h.inside(*s))
+                    .map(|c| a * c.thickness)
+            })
+            .sum()
+    };
+    let v0 = volume(&h);
+    // the coasts are 60° apart on the equator and approach at 2 ω: they meet at 52.4 Myr
+    let meet = 60.0 * deg / (2.0 * w);
+    run("closing ocean, before contact", &mut h, dt, 48);
+    assert!(h.time < meet);
+    assert_eq!(volume(&h), v0, "continental crust lost before contact");
+    assert_eq!(h.budget.collision_volume, 0.0);
+    // the two plates overrun a lune of angle 2 ω t on the near side: area 2 (2 ω t)
+    let lune = 4.0 * w * h.time;
+    let gone = h.budget.subducted_ocean_area / lune;
+    let made = h.budget.new_ocean_area / lune;
+    eprintln!("closing ocean: consumed {gone:.4}, made {made:.4} of the swept lunes");
+    assert!((gone - 1.0).abs() < 0.05 && (made - 1.0).abs() < 0.05);
+    run("closing ocean, after contact", &mut h, dt, 30);
+    let b = &h.budget;
+    let total = volume(&h) + b.collision_volume;
+    eprintln!(
+        "closing ocean: continental volume left {:.4}, booked {:.4}",
+        volume(&h) / v0,
+        b.collision_volume / v0
+    );
+    assert!(b.collision_volume > 0.0);
+    assert!((total / v0 - 1.0).abs() < 1e-9);
+    assert_eq!(b.subducted_continental_volume, 0.0);
+}
+
+/// The set-up of `history::tests::cover_one_owner`: three plates, different poles, 400 Myr.
+fn three_plates(level: usize, threads: usize) -> Plates {
+    let seeds = [
+        normalize([1.0, 0.2, 0.1]),
+        normalize([-0.5, 0.8, -0.2]),
+        normalize([-0.4, -0.7, 0.5]),
+    ];
+    Plates::new(
+        Icosphere::new(level),
+        &[
+            (Z, 0.004),
+            (normalize([1.0, 1.0, 0.0]), -0.006),
+            (normalize([0.2, -1.0, 0.4]), 0.003),
+        ],
+        |p, x| dot(seeds[p], x),
+        |p, x| PlateCrust {
+            continental: p == 0 && x[2] > 0.5,
+            thickness: if p == 0 && x[2] > 0.5 {
+                35000.0
+            } else {
+                7000.0
+            },
+            made: -50.0 - 10.0 * p as f64,
+        },
+        threads,
+    )
+}
+
+#[test]
+fn cover_three_plates() {
+    let mut h = three_plates(4, 2);
+    let m = run("row 9, three plates, 400 Myr", &mut h, 2.0, 200);
+    let mut a = vec![0.0; 3];
+    for (w, &p) in m.owner.iter().enumerate() {
+        a[p] += h.grid.area[w] / CAP_N;
+    }
+    eprintln!("row 9: areas after 400 Myr {a:?}");
+}
+
+#[test]
+fn restart_and_threads() {
+    let json = |h: &Plates| serde_json::to_string(&h.save()).unwrap();
+    let mut a = three_plates(4, 1);
+    let mut b = three_plates(4, 1);
+    let mut d = three_plates(4, 8);
+    for _ in 0..100 {
+        a.step(2.0);
+        d.step(2.0);
+    }
+    for _ in 0..50 {
+        b.step(2.0);
+    }
+    let mut c = Plates::load(serde_json::from_str(&json(&b)).unwrap(), 1);
+    for _ in 0..50 {
+        c.step(2.0);
+    }
+    assert!(json(&a) == json(&c), "restart differs");
+    assert!(json(&a) == json(&d), "threads differ");
+    // as text, because continents have depth NaN
+    assert!(format!("{:?}", a.moment()) == format!("{:?}", d.moment()));
+}
+
+/// Eight plates with five continents; poles and speeds are drawn anew every 50 Myr.
+fn wandering(seed: u64, level: usize, threads: usize, myr: f64, dt: f64) -> Plates {
+    let mut rng = crate::history::Rng::new(seed);
+    let centres: Vec<V3> = (0..8).map(|_| rng.unit_vector()).collect();
+    let land: Vec<V3> = (0..5).map(|_| rng.unit_vector()).collect();
+    let mut h = Plates::new(
+        Icosphere::new(level),
+        &[(Z, 0.0); 8],
+        |p, x| dot(centres[p], x),
+        |_, x| PlateCrust {
+            continental: land.iter().any(|&c| angle(x, c) < 0.45),
+            thickness: 35_000.0,
+            made: -50.0,
+        },
+        threads,
+    );
+    let (steps, every) = ((myr / dt) as usize, (50.0 / dt) as usize);
+    let (mut gap, mut lap, mut oldest) = (0.0f64, 0.0f64, 0.0f64);
+    for s in 0..steps {
+        if s % every == 0 {
+            for p in &mut h.plates {
+                p.pole = rng.unit_vector();
+                p.omega = 0.002 + 0.010 * rng.uniform();
+            }
+        }
+        h.step(dt);
+        if s % 10 == 9 || s + 1 == steps {
+            let (m, g, l) = check_cover(&h);
+            (gap, lap) = (gap.max(g), lap.max(l));
+            oldest = (0..m.age.len())
+                .filter(|&w| !m.continental[w])
+                .map(|w| m.age[w])
+                .fold(0.0, f64::max);
+        }
+    }
+    let alive = h
+        .plates
+        .iter()
+        .filter(|p| p.psi.iter().any(|&s| h.inside(s)));
+    eprintln!(
+        "wandering plates, seed {seed}, level {level}, {myr} Myr: widest gap {gap:.3}, overlap {lap:.3} of an edge; \
+         {} of 8 plates left, oldest sea floor {oldest:.0} Myr; {:?}",
+        alive.count(),
+        h.budget
+    );
+    h
+}
+
+#[test]
+fn cover_wandering_plates() {
+    for seed in 11..21 {
+        wandering(seed, 4, 2, 400.0, 2.0);
+    }
+}
+
+/// Record, not a criterion: cost of a step and a long history at a finer grid.
+#[test]
+#[ignore = "record of cost, minutes"]
+fn record_cost() {
+    for (level, dt, myr) in [(5, 1.0, 1000.0), (7, 0.25, 10.0)] {
+        let t = std::time::Instant::now();
+        let h = wandering(11, level, 2, myr, dt);
+        let s = t.elapsed().as_secs_f64() / (myr / dt);
+        eprintln!(
+            "level {level}, {} cells, 2 threads: {s:.4} s per step with a check every 10",
+            h.grid.len()
+        );
+    }
+}
