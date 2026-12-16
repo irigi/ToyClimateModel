@@ -105,6 +105,15 @@ and page are given here; the doc comment of that file repeats them.
   read). Not open: Cramer et al. (2001) on HAL (bot check again) and on PIK PuRe (item_11485, no
   file attached); Brovkin et al. (2006, Clim. Dyn.) at UCLouvain (returned an HTML page, not the
   PDF). The form stays as it is (ruling 6); a seasonal form is proposed in `docs/progress.md`.
+- **Third search, 2026-12-16 (owner decision on questions 43–45, ruling 5): the constants are not in the owner's
+  copies either.** Read in full from `out/papers` (not committed): Cramer et al. (2001, Global Change Biol. 7, 357–373;
+  VECODE is one of six DGVMs; Table 1 describes the processes in words, no equations or constants) and Brovkin et al.
+  (2006, Clim. Dyn. 26, 587; the EMIC land-cover intercomparison; no VECODE constants). So c, a, a_for, b were
+  **fitted** to the 1997 form over Earth's present land (`tools/fit_tree_gdd.py`, f_max 0.95 and G_min 800 K d
+  published): c 1.0 (at its bound), a 3.148, a_for 34.18, b 3.73 × 10⁻⁵; rms 0.158 against eq. (2), the "large"
+  side of the rule stated before the fit (> 0.15). The difference sits in cells with GDD₀ ≤ 800 K d (14.6 % of
+  land, 86 % of the squared difference), the cold oceanic climates where eq. (2) overestimates trees (Brovkin et al.
+  1997, p. 259). **Assumption, not adopted; the code is unchanged** (owner stop, question 47).
 - Wang, Mysak, Wang & Brovkin (2005, Clim. Dyn. 24, 469): not open.
 - The ECHAM5 report (Roeckner et al. 2003, MPI Report 349) was opened to look for a bare-soil
   evaporation rule; its land chapter does not give one. No other source for "β of bare soil
