@@ -1364,7 +1364,7 @@ heightmap; the import record waits for the owner's generation.
 
 ### Checks
 - Threads ≤ 16 at once, stated on each command, `set -o pipefail`.
-- PRs: #42 (`p10-g1a`), and the PRs of `q47-tree-gdd` and `q46-cloud-nir-bands`, all based on main; each shows #41's commits until #41 is merged.
+- PRs: #42 (`p10-g1a`), #43 (`q47-tree-gdd`), #44 (`q46-cloud-nir-bands`), all based on main; each shows #41's commits until #41 is merged.
 - `scripts/check` OK on all three branches; regress PASS on `q46-cloud-nir-bands` (key off) and PASS on `q47-tree-gdd` (vegetation off).
 - No figure produced (tables only). `out/` and `out/papers` are not committed.
 - The machine stood idle from about 03:00 to 07:15 and 07:46 to 10:00 between runs (session waiting), not a model issue.
