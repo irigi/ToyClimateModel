@@ -70,10 +70,45 @@ enum Cmd {
         #[arg(long)]
         columns: PathBuf,
     },
+    /// World generator (P10; toyclim-terrain).
+    World {
+        #[command(subcommand)]
+        cmd: WorldCmd,
+    },
     /// List the configs in a cases directory.
     ListCases {
         #[arg(long, default_value = "cases")]
         dir: PathBuf,
+    },
+}
+
+#[derive(Subcommand)]
+enum WorldCmd {
+    /// Import a heightmap as a world (G3a): writes <worlds-dir>/<name>/heightmap.npy,
+    /// world.json and <name>.toml (the template case with `[surface] geography` set).
+    Import {
+        /// The heightmap file.
+        source: PathBuf,
+        /// World name (letters, digits, '_' and '-').
+        #[arg(long)]
+        name: String,
+        /// npy, etopo5, i16be:NLATxNLON or i16le:NLATxNLON.
+        #[arg(long, default_value = "npy")]
+        format: String,
+        /// Row 0 of the source is the southernmost row.
+        #[arg(long)]
+        south_first: bool,
+        /// Longitude [°] of the western edge of the source's column 0.
+        #[arg(long, default_value_t = 0.0, allow_negative_numbers = true)]
+        lon0: f64,
+        /// Template case (schema 2, not a prescribed ocean).
+        #[arg(long, default_value = "cases/worlds/testworld_t21.toml")]
+        template: PathBuf,
+        #[arg(long, default_value = "worlds")]
+        worlds_dir: PathBuf,
+        /// Replace an existing world of the same name.
+        #[arg(long)]
+        force: bool,
     },
 }
 
@@ -115,6 +150,33 @@ fn main() -> Result<()> {
             run_scm(&c, &out)
         }
         Cmd::ListCases { dir } => list_cases(&dir),
+        Cmd::World {
+            cmd:
+                WorldCmd::Import {
+                    source,
+                    name,
+                    format,
+                    south_first,
+                    lon0,
+                    template,
+                    worlds_dir,
+                    force,
+                },
+        } => {
+            use toyclim_terrain::{import, world};
+            let req = world::ImportRequest {
+                name,
+                source,
+                format: import::Format::parse(&format).map_err(anyhow::Error::msg)?,
+                layout: import::Layout { south_first, lon0 },
+                template,
+                worlds_dir,
+                force,
+            };
+            let w = world::import_world(&req).map_err(anyhow::Error::msg)?;
+            println!("{}", w.case.display());
+            Ok(())
+        }
         Cmd::Radiation { knobs, columns } => {
             let k: toml::Table = toml::from_str(&fs::read_to_string(&knobs)?)
                 .with_context(|| format!("reading {}", knobs.display()))?;

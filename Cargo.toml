@@ -1,6 +1,6 @@
 [workspace]
 resolver = "2"
-members = ["crates/toyclim-core", "crates/toyclim-headless", "crates/toyclim-godot"]
+members = ["crates/toyclim-core", "crates/toyclim-headless", "crates/toyclim-godot", "crates/toyclim-terrain"]
 
 [workspace.package]
 version = "0.1.0"
@@ -10,6 +10,7 @@ rust-version = "1.87"
 
 [workspace.dependencies]
 toyclim-core = { path = "crates/toyclim-core" }
+toyclim-terrain = { path = "crates/toyclim-terrain" }
 serde = { version = "1", features = ["derive"] }
 serde_json = { version = "1", features = ["float_roundtrip"] }  # exact f64 restart scalars
 toml = "0.8"

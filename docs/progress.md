@@ -53,7 +53,7 @@ Format per SPEC.md §10 item 10. Newest entry at the bottom.
 | PV Vegetation–climate feedback (new 2026-12-07, between P7 and P8) | 2026-12-13 (branch `pv-vegetation`): item 1 (single-column tests) passes, item 2 (`mode = "off"` bitwise) regress PASS; no 3-D coupling yet. **To do in item 3:** the climate accumulator into the restart file; the seasonal tree form decided (question 37, ruling 7); the Earth land-mean bucket of 150 kg m⁻² checked on the Earth map; vegetation roughness must be combined with `land_z0` before terrain roughness is ever non-zero (owner, 2026-12-15, ruling 6) |
 | P8 Local statistics, downscaling, biomes, exports | not started |
 | P9 Viewer | **V0 done 2026-12-07** (branch `p9-v0-explorer`, stacked on `explorer`): Explorer and Expert modes, timeline, 7 maps, climate chart, playback of saved runs. **V1 mostly done 2026-12-07** (branch `p9-v1-weather`, stacked on V0): weather stream (bitwise neutral), winds with isobars, ocean drift, heat transport, meteogram; P/PET and the monsoon annotation wait for papers (question 23). Screenshots `docs/figures/P9/` for the owner |
-| P10 World generator | spec accepted 2026-12-07 (SPEC.md P10); **stages revised 2026-12-13** (plate history in place of the snapshot G1, import first; `docs/plans/p10-tectonic-history.md`, accepted by the owner's merge of PR #29 on 2026-12-15, which went into `p6b-q35`; brought to main by the review-fixes PR); G1–G3 run in parallel with the physics; not started |
+| P10 World generator | spec accepted 2026-12-07 (SPEC.md P10); **stages revised 2026-12-13** (plate history in place of the snapshot G1, import first; `docs/plans/p10-tectonic-history.md`, accepted by the owner's merge of PR #29 on 2026-12-15, which went into `p6b-q35`; brought to main by the review-fixes PR); G1–G3 run in parallel with the physics; **G3a (import) built 2026-12-16** (branch `p10-g3a-import`): rows 7 and 6 (ETOPO part) met bitwise; G1a not started |
 | P11 Extended envelope | needs go-ahead |
 
 ## Versions
@@ -1216,6 +1216,46 @@ column with a warm summer grows them; Earth land close to 1997) were not written
 ### Step 7, ruling 7: P/PET
 
 Priestley & Taylor (1972) is not in `out/papers`, so P/PET stays undone (question 23 unchanged).
+
+### Step 6, ruling 6: P10 stage G3a, the heightmap import (new crate `toyclim-terrain`)
+
+Built, tests first (`crates/toyclim-terrain/src/tests.rs`, `crates/toyclim-headless/tests/world_import.rs`):
+`toyclim world import <file> --name <n> [--format npy|etopo5|i16be:NLATxNLON|i16le:NLATxNLON] [--south-first] [--lon0 °]
+[--template case] [--worlds-dir worlds] [--force]` writes `worlds/<n>/heightmap.npy` (float32, row 0 north, column 0 at 0° E,
+metres), `world.json` (source path, format, layout, FNV-1a hash, shape, area-weighted hypsometry with 500 m bins) and `<n>.toml`
+(the template with `[surface] geography` set; a template with a prescribed observed ocean is refused). The import only flips,
+turns and converts to float32 as `io::heightmap::read` does; the model regrids the map itself. No Godot, no `unsafe`, no new
+external dependency; no physics change. `worlds/*/` is git-ignored (imported worlds stay on the owner's machine).
+
+| Row | Test | Result |
+|---|---|---|
+| 7, geography | synthetic 90 × 180 map, imported from float64 `.npy` and from a south-first, 180° W int16 file: land fraction and Φ_s at T21 and T42 against `geography.rs` on the source | **bitwise equal** |
+| 7, the TOML runs | import (south-first, lon0 −180) and `toyclim run` 1 day at T21 with the test-world template | runs |
+| 6, ETOPO part | `ETOPO5.DAT` imported with no edits against `reference/derived/earth_heightmap.npy` (ignored test: git-ignored data) | **bitwise equal** heightmap and geography at T21, T42 |
+| determinism | the same import twice: heightmap, `world.json`, TOML | byte-identical |
+
+Not done (next): the records after G3a (one externally made world to equilibrium at T21 with a slab ocean, one year at T42, and
+the test world beside it) need the owner's exported world; PNG / GeoTIFF input would need a dependency beyond SPEC.md §2 (convert
+to `.npy` meanwhile); sub-grid orography variance and the bare-soil albedo hint are later outputs (G2). G1a not started.
+
+### Checks
+- Threads: at most 16 at once, stated on each command, `set -o pipefail`. Step 4 runs: frozen binary
+  `out/q43/step4/toyclim_96baaf4`, at most 2 runs × 4 threads.
+- `scripts/check` OK on `q43-sw-star-bands` and on `p10-g3a-import` (the whole stack; `q44-cloud-optics-cause` changes one doc comment, `q37-tree-form-fit` no Rust). `scripts/regress --against origin/main`
+  PASS with the shortwave key off. Code review of the stack: no important findings.
+- No figure was produced in this session (tables only).
+- `out/papers` and `out/` are not committed.
+
+### Not fetched, not read, not done
+- Not fetchable: Slingo (1989, J. Atmos. Sci. 46, 1419–1427; AMS 403) and Ebert & Curry (1992, J. Geophys. Res. 97, 3831–3836;
+  AGU/Wiley). Not in `out/papers`: Priestley & Taylor (1972). Linsenmeier et al. (2015) read through §4.3 only.
+- Ruling 1 (cloud optics) not built; Hab 1 and Yang not rerun for it; the deep-convection share for Yang not measured
+  (question 46).
+- Ruling 5: the column tests of the tree form not written; the 1997 form is the only one (question 47).
+- Ruling 7: P/PET not done.
+- Step 4: why the key cools the Linsenmeier summer pole by ≈ 6 K is not measured (no clear-sky or cloud maps saved); no Yang run
+  with the key (the step asked for one red-star case: Hab 1).
+- P10: the G3a records need the owner's exported world; PNG / GeoTIFF input not done; G1a not started.
 
 ## Open questions for the owner
 

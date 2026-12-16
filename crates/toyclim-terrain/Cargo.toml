@@ -1,0 +1,12 @@
+[package]
+name = "toyclim-terrain"
+description = "World generator (P10): heightmap import (G3a); later the plate history and the remap. No Godot dependency."
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[dependencies]
+toyclim-core.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+toml.workspace = true

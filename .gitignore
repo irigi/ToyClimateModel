@@ -11,3 +11,5 @@ godot/.godot/
 godot/bin/
 *.import
 /.rrtmg/
+# worlds written by `toyclim world import` (P10): kept local, not committed
+/worlds/*/
