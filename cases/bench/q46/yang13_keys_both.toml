@@ -1,0 +1,91 @@
+# Owner decision on questions 43, 46 and 47 (2026-12-16), rulings 1-2 / step 4, record only (not acceptance).
+# Yang et al. (2013) S0 = 1600 W m-2, 3400 K, with both keys. Key-off beside it: yang13_keys_off.toml (same outputs).
+# Copy of yang2013/yang13_s1600_t21.toml with nothing else changed but the two keys and more saved fields (3-D cloud, T, q snapshots; conv climatology).
+# Keys: [radiation] cloud_nir_bands = "separate" (question 46: the three near-IR cloud bands kept apart,
+# weighted by the star; off by default) and sw_form = "star_bands" (question 43; off by default).
+# Ruling 2: red-star cases run with both keys, named here, with the key-off result beside them; the reason is
+# the keys' agreement with RRTMG reference columns (docs/progress.md, entry of 2026-12-16 for questions 43/46/47),
+# never agreement with a benchmark planet.
+# P7 scouting (record, not acceptance; owner instruction of 2026-12-12, step 3).
+# Yang, Cowan & Abbot (2013), "Stabilizing cloud feedback dramatically expands the habitable zone of
+# tidally locked planets", ApJL 771, L45 (arXiv:1307.0515, read). Notes: docs/papers/yang2013.md.
+# One point of the instellation sweep: S0 = 1600 W m^-2, tidally locked (1:1), M-star.
+# Transcribed (§2; Fig. 2 caption): CAM3/CAM4/CAM5 with a 50 m immobile mixed-layer ocean; M-star
+#   blackbody T_eff = 3400 K, L = 2.3 % L_sun; radius 2 R_E, gravity 1.4 g_E, orbital period 60 Earth days;
+#   obliquity 0, e = 0; 1 bar N2 + H2O, CO2 = 0; geothermal flux 0.
+# Paper's numbers at this point (§3, CAM3, M-star): planetary albedo 0.53 at 1600 W m^-2 (with clouds),
+#   0.04 without clouds; global-mean T_s 246 K (with clouds), 319 K (without); day-side high / low cloud
+#   cover ~60 % / 80 %. Albedo increases with S0 (Fig. 2c).
+# CLOSEST RUNNABLE APPROXIMATION (record as problems):
+#   - S = 1600 W m^-2 = 1.18 S_E is inside the envelope; the paper's sweep to 2600 W m^-2 is not.
+#   - star mass chosen so that Kepler's law gives the 60-day period with a = 0.1399 AU (the paper
+#     prescribes the period directly); model's own ocean and sea-ice albedos.
+#   - T21 L26; run length limited by the 2 h cap (a 50 m slab is not in equilibrium then).
+schema = 2
+description = "Q46 step 4: Yang 2013 S0 1600, 3400 K, T21 L26, 1800 d; sw_form = star_bands and cloud_nir_bands = separate"
+model = "primitive"
+truncation = 21
+levels = "L26"
+length = "1800day"
+output_every = "300day"
+output_fields = ["ts", "precip", "clt", "olr", "asr", "sic", "ps", "t", "q", "cl", "cldwp"]
+initial_condition = { case = "jw06", perturbed = true }
+
+[star]
+t_eff = 3400.0
+luminosity = 0.023
+mass = 0.10143
+
+[orbit]
+semi_major_axis = 0.139865
+eccentricity = 0.0
+obliquity = 0.0
+spin = "synchronous"
+substellar_lon = 180.0
+months = ["all"]
+year = "60day"
+instellation = 1600.0
+
+[planet]
+preset = "earth"
+name = "yang13"
+radius = 12742000.0
+gravity = 13.73
+
+[atmosphere]
+surface_pressure = 100000.0
+composition = { N2 = 1.0 }
+
+[moisture]
+condensable = "water"
+initial = "tj16"
+
+[radiation]
+scheme = "semigray"
+sw_form = "star_bands"
+cloud_nir_bands = "separate"
+
+[clouds]
+scheme = "diagnostic"
+
+[boundary_layer]
+scheme = "kprofile"
+
+[convection]
+scheme = "sbm"
+
+[surface]
+geography = "aquaplanet"
+
+[surface.ocean]
+model = "slab"
+mixed_layer_depth = 50.0
+initial = "tj16"
+
+[surface.sea_ice]
+enabled = true
+
+[climatology]
+start = "900day"
+every = "6h"
+maps = ["ts", "tas", "precip", "evap", "pw", "olr", "asr", "olr_cs", "asr_cs", "rsdt", "clt", "clwvi", "sic", "t850", "t500", "u850", "v850", "u200", "precip_conv", "conv_active"]

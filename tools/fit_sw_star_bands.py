@@ -29,6 +29,11 @@ albedos, 250-330 K, with RRTMG's fluxes per star), and <out>/fit.json with the r
 two-term form.
 
     .rrtmg/bin/python -I tools/fit_sw_star_bands.py --out <dir>   (one process; RRTMG comes from the cache)
+
+Second round (owner decision on questions 43, 46 and 47, ruling 3: one more round on the reference columns only, to
+reduce the Sun's reflected-flux error; docs/tuning.md): `--reflect-weight w` weights the reflected flux w times in
+each band's NNLS (1 = the first fit), `--vis-rayleigh` replaces the visible Rayleigh candidates, and the table and
+fixture are written only with `--write` (the defaults reproduce the first fit).
 """
 import argparse
 import json
@@ -50,7 +55,8 @@ import sw_hot_proposal as hp  # noqa: E402
 
 VIS_BANDS = [i for i, b in enumerate(rs.BANDS) if b[0] >= 12850]
 NIR_BANDS = [i for i in range(14) if i not in VIS_BANDS]
-VIS_TERMS = [(0, r, k, 0.0) for r in (0.03, 0.1, 0.3, 1.0) for k in (0.0, 3e-5, 1e-4, 3e-4, 1e-3)]
+VIS_RAYLEIGH = (0.03, 0.1, 0.3, 1.0)
+VIS_KS = (0.0, 3e-5, 1e-4, 3e-4, 1e-3)
 NIR_TERMS = [(1, r, k, d) for r in (0.0, 0.02) for d in (0.0, 0.406) for k in hp.KS]
 STARS = {"Sun": (None, 5772.0), "3400 K": (3400.0, 3400.0), "3000 K": (3000.0, 3000.0)}
 T_MAX = 330
@@ -94,7 +100,11 @@ def main():
     ap = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     ap.add_argument("--out", required=True)
     ap.add_argument("--cache", default=str(ROOT / "out/q39b/hot/per_band.npy"))
+    ap.add_argument("--reflect-weight", type=float, default=1.0)
+    ap.add_argument("--vis-rayleigh", type=float, nargs="+", default=list(VIS_RAYLEIGH))
+    ap.add_argument("--write", action="store_true", help="write the table and the test fixture")
     a = ap.parse_args()
+    qw = np.array([a.reflect_weight, 1.0, 1.0])  # weights of (reflected, surface, aloft) in each band's fit
     out = pathlib.Path(a.out)
     out.mkdir(parents=True, exist_ok=True)
     cols = hp.columns()
@@ -104,7 +114,8 @@ def main():
     cols = [c for c, s in zip(cols, sel) if s]
     per_band = per_band[:, sel, :]
     print(f"{len(cols)} columns, T_s 250-{T_MAX} K")
-    cand = VIS_TERMS + NIR_TERMS
+    vis_terms = [(0, r, k, 0.0) for r in a.vis_rayleigh for k in VIS_KS]
+    cand = vis_terms + NIR_TERMS
     resp = np.array([single(t, cols) for t in cand])  # [term, column, 3]
     ts = np.array([c["ts"] for c in cols])
     s0 = np.array([c["s0"] for c in cols])[:, None]
@@ -114,7 +125,7 @@ def main():
         w = np.zeros((14, len(cand)))
         for b in range(14):
             idx = [i for i in active if (cand[i][0] == 0) == (b in VIS_BANDS)]
-            x = hp.fit_weights(resp[idx], per_band[b])
+            x = hp.fit_weights(resp[idx] * qw, per_band[b] * qw)
             w[b, idx] = x / x.sum()
         return w
 
@@ -181,6 +192,9 @@ def main():
                   f"310-330 K {np.round(r['310-330'], 2)}  max |surface| {r['max_abs_sfc']:.1f}")
         fixture["stars"].append([name, t_model, (ref * s0)[fixture_idx].tolist()])
     (out / "fit.json").write_text(json.dumps(res, indent=1))
+    if not a.write:
+        print("not written (no --write)")
+        return
     FIXTURE.parent.mkdir(parents=True, exist_ok=True)
     FIXTURE.write_text(json.dumps(fixture))
     lines = ["//! Fitted table of `sw_form = \"star_bands\"` (`star_bands.rs`), written by",

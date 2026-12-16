@@ -9,6 +9,7 @@
 //!   [`GrayOpacity`] (the gray scheme's longwave optical depths in the generic solver; used
 //!   to test the solver against the gray scheme).
 
+pub mod cloud_bands;
 pub mod cloud_optics;
 pub mod gray;
 mod held;
@@ -39,6 +40,12 @@ pub trait Opacity: Send + Sync {
     fn sw_weights(&self, t_eff: f64, out: &mut [f64]);
     /// Surface albedo band (0 visible, 1 near-IR) seen by shortwave band `band`.
     fn sw_albedo_band(&self, band: usize) -> usize;
+    /// Slingo cloud band (0–3) whose cloud optics shortwave band `band` takes alone; None (the
+    /// default) = the band's surface-albedo band, with the near-IR Slingo bands combined
+    /// ([`cloud_optics`], [`cloud_bands`]).
+    fn sw_cloud_band(&self, _band: usize) -> Option<usize> {
+        None
+    }
     /// Planck fraction of σT⁴ in each longwave band at temperature `t` \[K\].
     fn lw_planck_fraction(&self, t: f64, out: &mut [f64]);
 }
@@ -249,7 +256,10 @@ impl TwoStream {
         for k in 0..nlev {
             let (lwp, iwp) = (m[nlev + k], m[2 * nlev + k]);
             for b in 0..nsw {
-                let (t, w, g) = par.shortwave(self.opacity.sw_albedo_band(b), lwp, iwp);
+                let (t, w, g) = match self.opacity.sw_cloud_band(b) {
+                    Some(j) => par.shortwave_band(j, lwp, iwp),
+                    None => par.shortwave(self.opacity.sw_albedo_band(b), lwp, iwp),
+                };
                 let i = b * nlev + k;
                 o.sw_tau[i] = t;
                 o.sw_ssa[i] = w;
@@ -428,6 +438,8 @@ impl Opacity for GrayOpacity {
     }
 }
 
+#[cfg(test)]
+mod cloud_bands_tests;
 #[cfg(test)]
 mod star_bands_tests;
 #[cfg(test)]
