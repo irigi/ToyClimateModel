@@ -1,0 +1,125 @@
+# Owner decision on questions 48-52, ruling 5 (question 52): the best measured variant of the G1a cover rules,
+# NOT adopted (row 11: 26 of 665 cells over, worst 1.65x; row 9 FAILS: 6 cells without owner at step 21).
+# Against crates/toyclim-terrain/src/history/mod.rs of main 23ca9e8 (before isostasy). docs/progress.md, entry of 2026-12-16.
+diff --git a/crates/toyclim-terrain/src/history/mod.rs b/crates/toyclim-terrain/src/history/mod.rs
+index a52d57b..5b9ed5d 100644
+--- a/crates/toyclim-terrain/src/history/mod.rs
++++ b/crates/toyclim-terrain/src/history/mod.rs
+@@ -560,19 +560,10 @@ impl History {
+     fn upper_conv(&self, w: usize, c: &[(usize, usize)]) -> (Option<(usize, usize)>, bool) {
+         let x = self.grid.pos[w];
+         let sample = |(p, k): (usize, usize)| self.plates[p].to_world(self.grid.pos[k]);
+-        let vel = |p: usize| {
+-            let pl = &self.plates[p];
+-            let v = cross(pl.pole, x);
+-            [pl.omega * v[0], pl.omega * v[1], pl.omega * v[2]]
+-        };
+         let converging = c.iter().enumerate().any(|(i, &a)| {
+-            c[i + 1..].iter().any(|&b| {
+-                let (xa, xb) = (sample(a), sample(b));
+-                let (va, vb) = (vel(a.0), vel(b.0));
+-                let d = [xa[0] - xb[0], xa[1] - xb[1], xa[2] - xb[2]];
+-                let u = [va[0] - vb[0], va[1] - vb[1], va[2] - vb[2]];
+-                dot(d, u) < 0.0
+-            })
++            c[i + 1..]
++                .iter()
++                .any(|&b| self.approach(x, a, self.side(a), b))
+         });
+         let up = if converging {
+             c.iter().copied().max_by(|&(p, k), &(q, l)| {
+@@ -591,6 +582,41 @@ impl History {
+         (up, converging)
+     }
+ 
++    /// Velocity of plate `p` at world point `x` \[rad/Myr on the unit sphere\].
++    fn velocity(&self, p: usize, x: [f64; 3]) -> [f64; 3] {
++        let pl = &self.plates[p];
++        let v = cross(pl.pole, x);
++        [pl.omega * v[0], pl.omega * v[1], pl.omega * v[2]]
++    }
++
++    /// A plate's side of a boundary near its grid cell `k`: the sum of the world positions of
++    /// its owned cells within two rings of `k` (zero if it owns none there). Single samples
++    /// interleave at a ridge and read as converging half the time (owner ruling 5 on question
++    /// 52); the local centre does not.
++    fn side(&self, (p, k): (usize, usize)) -> [f64; 3] {
++        let pl = &self.plates[p];
++        let mut m = [0.0; 3];
++        for &j in std::iter::once(&k).chain(&self.grid.neighbours[k]) {
++            for &i in std::iter::once(&j).chain(&self.grid.neighbours[j]) {
++                if pl.owned[i] {
++                    let y = pl.to_world(self.grid.pos[i]);
++                    m = [m[0] + y[0], m[1] + y[1], m[2] + y[2]];
++                }
++            }
++        }
++        m
++    }
++
++    /// Whether plate `a.0` (its side `sa`) and plate `b.0` near its cell `b.1` approach each
++    /// other at `x`: their sides move towards each other in the relative motion.
++    fn approach(&self, x: [f64; 3], a: (usize, usize), sa: [f64; 3], b: (usize, usize)) -> bool {
++        let sb = self.side(b);
++        let (va, vb) = (self.velocity(a.0, x), self.velocity(b.0, x));
++        let d = [sa[0] - sb[0], sa[1] - sb[1], sa[2] - sb[2]];
++        let u = [va[0] - vb[0], va[1] - vb[1], va[2] - vb[2]];
++        dot(d, u) < 0.0
++    }
++
+     /// Advance by `dt` \[Myr\]: move, age, then the rules.
+     pub fn step(&mut self, dt: f64) {
+         for pl in &mut self.plates {
+@@ -653,7 +679,51 @@ impl History {
+         if changed {
+             return true;
+         }
+-        // gaps: new ocean crust on the plate that owned the cell before the step (the plate that
++        // accretion at a plate's trailing edge (owner ruling 5 on question 52): an unowned cell of
++        // a plate's grid next to one it owns, whose position no other plate covers and where no
++        // other plate nearby approaches it (else it is a trench, where the cell a subducted plate
++        // left is not new crust), has come out of a spreading boundary (plan §5.1) and joins the
++        // plate as new ocean crust of age 0. The
++        // test is made per plate cell, not per world cell: nearest-cell sampling maps world cells
++        // onto a rotated plate grid with skips, so a plate cell can cross the boundary while no
++        // world cell is a gap there; left unclaimed it opened later inside the plate as spurious
++        // young crust and let the ridge wander (row 11 before this rule). Claims are collected
++        // against the state at the start of the round and applied in plate and cell order.
++        let mut claims = Vec::new();
++        for (p, pl) in self.plates.iter().enumerate() {
++            for j in 0..self.grid.len() {
++                if pl.owned[j] || !self.grid.neighbours[j].iter().any(|&i| pl.owned[i]) {
++                    continue;
++                }
++                let y = pl.to_world(self.grid.pos[j]);
++                let sp = self.side((p, j));
++                let open = self.plates.iter().enumerate().all(|(q, ql)| {
++                    if q == p {
++                        return true;
++                    }
++                    let kq = self.grid.nearest(ql.to_plate(y));
++                    !ql.owned[kq] && !self.approach(y, (p, j), sp, (q, kq))
++                });
++                if open {
++                    claims.push((p, j));
++                }
++            }
++        }
++        for (p, j) in claims {
++            self.plates[p].crust[j] = Crust {
++                continental: false,
++                thickness: NEW_OCEAN_CRUST_THICKNESS,
++                age: 0.0,
++            };
++            self.plates[p].owned[j] = true;
++            self.budget.new_ocean_area += self.grid.area[j];
++            changed = true;
++        }
++        if changed {
++            return true;
++        }
++        // gaps left (none expected after the accretion above; kept as the fallback): new ocean
++        // crust on the plate that owned the cell before the step (the plate that
+         // moved away from it), if it still has an owned cell within two rings of the plate-grid
+         // cell under the gap; else on the nearer plate (plan §5.1): the plate with an owned cell
+         // nearest to the gap's centre within those rings, plates equally near taking turns; no

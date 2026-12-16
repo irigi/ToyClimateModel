@@ -12,8 +12,12 @@
 //! is only sampling and the nearer sample owns the cell ([`History::upper`]); sea-floor
 //! depth from the age by Parsons & Sclater (1977) eqs. (21)–(22) ([`depth_age`]).
 //!
-//! **Not built yet** (sources not read, `docs/papers/g1a.md`): continental elevation by isostasy,
-//! sea level from a conserved ocean volume, the land fraction at the final moment; the G1b events.
+//! Elevation and sea level (plan §5.4; owner decision on questions 48–52, step 7): continents by
+//! Airy isostasy against an old-ocean column ([`continental_elevation`]), sea floor from the age;
+//! sea level from a conserved ocean volume ([`History::ocean_volume`], [`sea_level`]); the volume
+//! for a requested land fraction at the final moment ([`History::ocean_volume_for_land_fraction`]).
+//!
+//! **Not built yet:** the G1b events.
 //!
 //! Determinism: no random draw in a step; the cover is computed in parallel over world cells with
 //! each cell's result independent of the others, and the rules are applied in cell order, so the
@@ -347,9 +351,56 @@ pub struct Crust {
     pub age: f64,
 }
 
-/// Thickness given to new oceanic crust \[m\]: a placeholder carried for G1b's budgets, not yet
-/// used for any elevation (its source is not read; `docs/papers/g1a.md`).
-pub const NEW_OCEAN_CRUST_THICKNESS: f64 = 7000.0;
+/// Thickness given to new oceanic crust \[m\]: the mean igneous oceanic crust away from fracture
+/// zones and hotspots, 7.1 ± 0.8 km (White, McKenzie & O'Nions 1992, J. Geophys. Res. 97, 19683,
+/// abstract; `docs/papers/g1a.md`).
+pub const NEW_OCEAN_CRUST_THICKNESS: f64 = 7100.0;
+
+/// Mantle and sea-water density \[kg m⁻³\]: the values of Stein & Stein (1992, Nature 359, 123,
+/// p. 125), kept from Parsons & Sclater's plate model.
+pub const RHO_MANTLE: f64 = 3330.0;
+pub const RHO_WATER: f64 = 1000.0;
+/// Mean density of the continental crust \[kg m⁻³\] (Christensen & Mooney 1995, J. Geophys. Res.
+/// 100, 9761, abstract and p. 9778).
+pub const RHO_CONTINENTAL_CRUST: f64 = 2830.0;
+/// Density of oceanic crust \[kg m⁻³\]: 2.8 g cm⁻³ as in White et al. (1992), Fig. 8 caption
+/// (d = 2.8 d_m / 3.3 + d_w / 3.3).
+pub const RHO_OCEANIC_CRUST: f64 = 2800.0;
+/// Water depth of the reference ocean column of the Airy balance \[m\]: old sea floor, the
+/// asymptote of [`depth_age`] (Parsons & Sclater 1977 eq. 22). An assumption, stated in
+/// `docs/papers/g1a.md`: continental lithosphere is old and cold, so its column is balanced
+/// against old oceanic lithosphere rather than the hot ridge.
+pub const REFERENCE_OCEAN_DEPTH: f64 = 6400.0;
+
+/// Elevation \[m\] above the datum (the sea surface the depth–age law refers to) of continental
+/// crust `thickness` \[m\] thick, by Airy isostasy: equal pressure at a compensation depth with
+/// the reference ocean column (water [`REFERENCE_OCEAN_DEPTH`], oceanic crust
+/// [`NEW_OCEAN_CRUST_THICKNESS`], mantle below). Hydrostatic balance, no fitted constant:
+/// e = h (1 − ρ_c/ρ_m) − d_ref (1 − ρ_w/ρ_m) − h_o (1 − ρ_o/ρ_m).
+pub fn continental_elevation(thickness: f64) -> f64 {
+    thickness * (1.0 - RHO_CONTINENTAL_CRUST / RHO_MANTLE)
+        - REFERENCE_OCEAN_DEPTH * (1.0 - RHO_WATER / RHO_MANTLE)
+        - NEW_OCEAN_CRUST_THICKNESS * (1.0 - RHO_OCEANIC_CRUST / RHO_MANTLE)
+}
+
+/// Sea level \[m above the datum\] at which cells of heights `z` \[m\] and areas `area` hold
+/// `volume` \[sr·m\] of water below it: the root of Σ area · max(0, s − z) = volume, exact on the
+/// piecewise-linear curve (cells sorted by height, ties by index).
+pub fn sea_level(z: &[f64], area: &[f64], volume: f64) -> f64 {
+    let mut idx: Vec<usize> = (0..z.len()).collect();
+    idx.sort_by(|&a, &b| z[a].total_cmp(&z[b]).then(a.cmp(&b)));
+    let (mut a_sum, mut az_sum) = (0.0, 0.0);
+    for (n, &i) in idx.iter().enumerate() {
+        a_sum += area[i];
+        az_sum += area[i] * z[i];
+        // water held at the next cell's height (or without bound past the last)
+        let next = idx.get(n + 1).map_or(f64::INFINITY, |&j| z[j]);
+        if a_sum * next - az_sum >= volume {
+            return (volume + az_sum) / a_sum;
+        }
+    }
+    f64::INFINITY
+}
 
 /// A rigid plate: rotation from its own frame to the world, Euler pole (world frame), angular
 /// speed \[rad/Myr\], the cells of its grid it owns, and the crust on every cell of its grid (read
@@ -411,6 +462,9 @@ pub struct Saved {
     pub world_owner: Vec<usize>,
     pub plates: Vec<Plate>,
     pub budget: Budget,
+    /// Ocean volume \[sr·m\] (absent in saves from before isostasy: taken from the loaded moment).
+    #[serde(default)]
+    pub ocean_volume: Option<f64>,
 }
 
 /// One moment on the world grid.
@@ -419,8 +473,13 @@ pub struct Moment {
     pub owner: Vec<usize>,
     pub continental: Vec<bool>,
     pub age: Vec<f64>,
-    /// Sea-floor depth \[m\] for oceanic crust ([`depth_age`]); NaN on continents (not built).
+    /// Sea-floor depth \[m\] below the datum for oceanic crust ([`depth_age`]); NaN on continents.
     pub depth: Vec<f64>,
+    /// Elevation above sea level \[m\]: sea floor −depth, continents by
+    /// [`continental_elevation`], both less the sea level.
+    pub elevation: Vec<f64>,
+    /// Sea level above the datum \[m\] holding [`History::ocean_volume`].
+    pub sea_level: f64,
 }
 
 pub struct History {
@@ -436,6 +495,9 @@ pub struct History {
     pub steps: usize,
     /// Owner plate of every world cell after the last step (usize::MAX: none yet).
     pub world_owner: Vec<usize>,
+    /// Ocean volume \[sr·m\], a parameter of the world, conserved (plan §5.4): by default what
+    /// the first moment's basins hold below the datum, so that moment has sea level 0.
+    pub ocean_volume: f64,
     threads: usize,
 }
 
@@ -458,10 +520,61 @@ impl History {
             last_rounds: 0,
             steps: 0,
             world_owner: vec![usize::MAX; n],
+            ocean_volume: 0.0,
             threads: threads.max(1),
         };
         h.record_owners();
+        let z = h.heights(&h.owners());
+        h.ocean_volume = z
+            .iter()
+            .zip(&h.grid.area)
+            .map(|(z, a)| a * (-z).max(0.0))
+            .sum();
         h
+    }
+
+    /// Height above the datum of every world cell owned in `owners` (NaN for a gap).
+    fn heights(&self, owners: &[Option<(usize, usize)>]) -> Vec<f64> {
+        owners
+            .iter()
+            .map(|o| match *o {
+                Some((p, k)) => {
+                    let c = self.plates[p].crust[k];
+                    if c.continental {
+                        continental_elevation(c.thickness)
+                    } else {
+                        -depth_age(c.age)
+                    }
+                }
+                None => f64::NAN,
+            })
+            .collect()
+    }
+
+    /// The ocean volume \[sr·m\] that gives the present moment the land fraction `f` (plan §5.4,
+    /// acceptance row 2: solved once for the final moment): the sea level halfway between the
+    /// heights on either side of the area quantile.
+    pub fn ocean_volume_for_land_fraction(&self, f: f64) -> f64 {
+        let z = self.heights(&self.owners());
+        let area = &self.grid.area;
+        let total: f64 = area.iter().sum();
+        let mut idx: Vec<usize> = (0..z.len()).filter(|&i| z[i].is_finite()).collect();
+        idx.sort_by(|&a, &b| z[b].total_cmp(&z[a]).then(a.cmp(&b)));
+        let mut land = 0.0;
+        let mut s = z[idx[idx.len() - 1]];
+        for (n, &i) in idx.iter().enumerate() {
+            if land + area[i] > f * total {
+                let above = if n > 0 { z[idx[n - 1]] } else { z[i] + 1.0 };
+                s = 0.5 * (above + z[i]);
+                break;
+            }
+            land += area[i];
+        }
+        z.iter()
+            .zip(area)
+            .filter(|(z, _)| z.is_finite())
+            .map(|(z, a)| a * (s - z).max(0.0))
+            .sum()
     }
 
     fn record_owners(&mut self) {
@@ -480,6 +593,7 @@ impl History {
             world_owner: self.world_owner.clone(),
             plates: self.plates.clone(),
             budget: self.budget.clone(),
+            ocean_volume: Some(self.ocean_volume),
         }
     }
 
@@ -489,6 +603,9 @@ impl History {
         h.steps = s.steps;
         h.world_owner = s.world_owner;
         h.budget = s.budget;
+        if let Some(v) = s.ocean_volume {
+            h.ocean_volume = v;
+        }
         h
     }
 
@@ -727,6 +844,8 @@ impl History {
             continental: vec![false; n],
             age: vec![f64::NAN; n],
             depth: vec![f64::NAN; n],
+            elevation: vec![f64::NAN; n],
+            sea_level: 0.0,
         };
         for (w, o) in owners.iter().enumerate() {
             if let Some((p, k)) = *o {
@@ -738,6 +857,17 @@ impl History {
                     m.depth[w] = depth_age(cr.age);
                 }
             }
+        }
+        let z = self.heights(&owners);
+        let (zf, af): (Vec<f64>, Vec<f64>) = z
+            .iter()
+            .zip(&self.grid.area)
+            .filter(|(z, _)| z.is_finite())
+            .map(|(z, a)| (*z, *a))
+            .unzip();
+        m.sea_level = sea_level(&zf, &af, self.ocean_volume);
+        for (e, z) in m.elevation.iter_mut().zip(&z) {
+            *e = z - m.sea_level;
         }
         m
     }
