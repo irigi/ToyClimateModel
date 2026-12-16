@@ -54,7 +54,7 @@ Tidal heating [M]: F = (21/2)(k₂/Q) G M_p² R⁵ n e² / a⁶ / (4πR²). For 
 is worse than none: hence the direct flux.
 
 **Rejected:** a three-body orbit (changes nothing the climate sees in a decade); the moon's own change of distance to the
-star (flux ±2a_m/a_p, under 2 %: record it, do not model it); eclipses per grid point (a correction of minutes); a
+star (flux ±2a_m/a_p, about ±2.5 % at 27 R_p: record it, do not model it); eclipses per grid point (a correction of minutes); a
 latitude pattern of tidal heating (depends on an unknown interior); reusing the q-flux for F (it is re-centred to zero).
 
 ## Changes, all off by default
