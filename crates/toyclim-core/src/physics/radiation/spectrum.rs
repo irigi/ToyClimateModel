@@ -98,6 +98,39 @@ impl SpectrumTable {
     }
 }
 
+/// The model's shortwave range \[m\]: the RRTMG band edges 50 000 and 820 cm⁻¹, which hold
+/// every other shortwave edge (the two-term visible edge, the Slingo cloud bands).
+pub const SHORTWAVE_RANGE: (f64, f64) = (1e-2 / 50000.0, 1e-2 / 820.0);
+
+impl SpectrumTable {
+    /// A table used as a star's spectrum must reach the whole [`SHORTWAVE_RANGE`] and carry
+    /// flux in it; otherwise the band shares would be renormalised over what it covers, or be
+    /// 0/0 (code review of ruling 3).
+    pub fn check_shortwave(&self) -> Result<(), String> {
+        let (a, b) = SHORTWAVE_RANGE;
+        let (first, last) = (self.lo[0], self.hi[self.hi.len() - 1]);
+        if first > a * (1.0 + 1e-9) || last < b * (1.0 - 1e-9) {
+            return Err(format!(
+                "spectrum {}: covers {:.4}–{:.4} µm; the shortwave needs {:.4}–{:.4} µm",
+                self.source,
+                first * 1e6,
+                last * 1e6,
+                a * 1e6,
+                b * 1e6
+            ));
+        }
+        if self.fraction_below(b) - self.fraction_below(a) <= 0.0 {
+            return Err(format!(
+                "spectrum {}: no flux in the shortwave range {:.4}–{:.4} µm",
+                self.source,
+                a * 1e6,
+                b * 1e6
+            ));
+        }
+        Ok(())
+    }
+}
+
 /// The spectrum of a star.
 #[derive(Debug, Clone, PartialEq)]
 pub enum Spectrum {

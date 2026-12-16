@@ -20,6 +20,10 @@
 //!    near-IR cloud bands combined and separate; the shortwave weights are ≥ 0 and sum to 1.
 //! 7. Config: `[star] spectrum` is read with the system block; a missing file is refused at
 //!    load; without the key the echoed star has no `spectrum` entry (meta unchanged).
+//! 8. (Code review, added before the fix.) A table must reach the model's whole shortwave
+//!    range, the RRTMG band edges 0.2–12.1951 µm (50 000–820 cm⁻¹), which hold every other
+//!    shortwave edge, and carry flux inside it; otherwise it is refused when it is read, with a
+//!    message naming the file, instead of renormalising the band shares over what it covers.
 
 use std::sync::Arc;
 
@@ -297,4 +301,27 @@ rotation_period = "23.9345h"
     assert!(!echo.contains("spectrum"), "{echo}");
     let env = crate::physics::RadiationEnv::from_system(cfg.system.as_ref()).unwrap();
     assert_eq!(env.spectrum, Spectrum::Blackbody(5772.0));
+}
+
+#[test]
+fn table_must_cover_the_shortwave() {
+    let dir = std::env::temp_dir().join(format!("toyclim_spectrum_{}", std::process::id()));
+    std::fs::create_dir_all(&dir).unwrap();
+    let write = |name: &str, text: &str| {
+        let p = dir.join(name);
+        std::fs::write(&p, text).unwrap();
+        p
+    };
+    let ok = write("ok.txt", "0.2 1 1\n1 12.2 1\n");
+    assert!(crate::io::spectrum::read(&ok).is_ok());
+    for (name, text) in [
+        ("short.txt", "0.1 2.5 1\n"),
+        ("late.txt", "0.21 20 1\n"),
+        ("dark.txt", "0.1 0.2 1\n0.2 12.2 0\n12.2 20 1\n"),
+    ] {
+        let p = write(name, text);
+        let e = crate::io::spectrum::read(&p).unwrap_err();
+        assert!(e.contains(name) && e.contains("shortwave"), "{e}");
+    }
+    std::fs::remove_dir_all(&dir).ok();
 }

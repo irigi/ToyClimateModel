@@ -36,12 +36,12 @@ pub fn parse(text: &str, source: &str) -> Result<SpectrumTable, String> {
     SpectrumTable::new(&bins, source)
 }
 
-/// Read a spectrum file.
+/// Read a spectrum file; refused if it does not cover the model's shortwave range
+/// ([`SpectrumTable::check_shortwave`]).
 pub fn read(path: &Path) -> Result<Spectrum, String> {
     let text =
         std::fs::read_to_string(path).map_err(|e| format!("spectrum {}: {e}", path.display()))?;
-    Ok(Spectrum::Table(Arc::new(parse(
-        &text,
-        &path.display().to_string(),
-    )?)))
+    let table = parse(&text, &path.display().to_string())?;
+    table.check_shortwave()?;
+    Ok(Spectrum::Table(Arc::new(table)))
 }
