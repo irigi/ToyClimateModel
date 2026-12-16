@@ -37,7 +37,7 @@ beams are solved one after the other and added; the longwave is solved once.
 | Example (my arithmetic, circular) | Pair at 0.2 AU, two equal Suns, planet at 1.4 AU | Pair at 0.2 AU, 1 + 0.3 solar masses (light 1 + 0.01), planet at 1 AU |
 |---|---|---|
 | Period of the pair | 23 days | 29 days |
-| Sunlight over that period | about −0.5 to +1.5 % | about ±9.5 % |
+| Sunlight over that period | about −0.5 to +1.5 % | about −8 to +10 % |
 | Largest distance of the suns in the sky | 8° | 11° |
 
 The unequal pair pulses more, because the bright star itself moves. Over an ocean the heat capacity hides most of it.
