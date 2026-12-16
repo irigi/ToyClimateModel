@@ -174,6 +174,7 @@ fn sw_band(
     scale: f64,
     net: &mut [f64],
     s: &mut SwScratch,
+    keep_unit: bool,
 ) -> (f64, f64) {
     let l = lay.len();
     s.resize(l);
@@ -201,14 +202,31 @@ fn sw_band(
     }
     let mut top = 0.0;
     let mut sfc_down = 0.0;
-    s.unit.resize(l + 1, 0.0);
+    if keep_unit {
+        // the same arithmetic as below, keeping the net flux per unit incident flux
+        s.unit.resize(l + 1, 0.0);
+        for k in 0..=l {
+            let x = s.tt[k] - s.tb[k];
+            let d = 1.0 / (1.0 - s.ra[k] * s.rb[k]);
+            let up = (s.tb[k] * s.rbd[k] + x * s.rb[k]) * d;
+            let dn = (x + s.tb[k] * s.rbd[k] * s.ra[k]) * d;
+            s.unit[k] = s.tb[k] + dn - up;
+            net[k] += scale * s.unit[k];
+            if k == 0 {
+                top = up;
+            }
+            if k == l {
+                sfc_down = s.tb[k] + dn;
+            }
+        }
+        return (top, sfc_down);
+    }
     for k in 0..=l {
         let x = s.tt[k] - s.tb[k];
         let d = 1.0 / (1.0 - s.ra[k] * s.rb[k]);
         let up = (s.tb[k] * s.rbd[k] + x * s.rb[k]) * d;
         let dn = (x + s.tb[k] * s.rbd[k] * s.ra[k]) * d;
-        s.unit[k] = s.tb[k] + dn - up;
-        net[k] += scale * s.unit[k];
+        net[k] += scale * (s.tb[k] + dn - up);
         if k == 0 {
             top = up;
         }
@@ -241,7 +259,8 @@ pub struct SwScratch {
     /// solution of a band is reused for the next one with the same source and albedo (owner
     /// decision on questions 48–52, step 3: waste removed only where bitwise the same).
     clear_src: Vec<usize>,
-    /// Net flux per unit incident flux at the half levels of the last [`sw_band`] call.
+    /// Net flux per unit incident flux at the half levels of the last [`sw_band`] call that
+    /// kept it (only when the next band may reuse it).
     unit: Vec<f64>,
 }
 
@@ -310,7 +329,9 @@ fn clear_layers(gas: &LayerOptics, b: &Boundary, s: &mut SwScratch) {
             let r = band * l..(band + 1) * l;
             if band > 0 {
                 let q = (band - 1) * l..band * l;
-                if gas.sw_tau[r.clone()] == gas.sw_tau[q.clone()]
+                // the bottom level first: different terms differ there
+                if gas.sw_tau[r.end - 1] == gas.sw_tau[q.end - 1]
+                    && gas.sw_tau[r.clone()] == gas.sw_tau[q.clone()]
                     && gas.sw_ssa[r.clone()] == gas.sw_ssa[q.clone()]
                     && gas.sw_g[r.clone()] == gas.sw_g[q.clone()]
                 {
@@ -427,9 +448,11 @@ fn solve_with_clear(
                         }
                     }
                 }
-                let (top, dn) = sw_band(&lay, b.albedo[band], scale, &mut out.sw_net, s);
+                let keep =
+                    cl.is_none() && s.clear_src.get(band + 1).copied() == Some(s.clear_src[band]);
+                let (top, dn) = sw_band(&lay, b.albedo[band], scale, &mut out.sw_net, s, keep);
                 s.lay = lay;
-                last = cl.is_none().then_some((band, top, dn));
+                last = keep.then_some((band, top, dn));
                 out.sw_up_top += scale * top;
                 out.sw_down_sfc[band] += scale * dn;
                 if !cloudy {
