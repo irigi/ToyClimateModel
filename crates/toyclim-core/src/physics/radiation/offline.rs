@@ -233,4 +233,107 @@ mod tests {
         assert!(r[4].olr < r[0].olr - 5.0, "{} {}", r[4].olr, r[0].olr);
         assert!(evaluate(&k, &[column(Some(vec![0.0; 5]))]).is_err());
     }
+
+    /// Shortwave cost per column call (owner decision on questions 48–52, step 3; no profiler
+    /// is usable on this machine): the 8 cloudy columns of `testdata/cloud_bands_rrtmg.json`
+    /// (26 levels), each key combination built once as the 3-D model does, then per call the
+    /// cloud optics, the fluxes of a cloudy day column, of the same column without clouds and of
+    /// a night column (longwave only). Single thread; run alone on an idle machine:
+    /// `RAYON_NUM_THREADS=1 cargo test --release -p toyclim-core sw_cost_profile -- --ignored --nocapture --test-threads=1`
+    #[test]
+    #[ignore = "timing; run alone on an idle machine"]
+    fn sw_cost_profile() {
+        use std::time::Instant;
+        #[derive(Deserialize)]
+        struct Fx {
+            columns: Vec<Column>,
+        }
+        let fx: Fx = serde_json::from_str(include_str!("testdata/cloud_bands_rrtmg.json")).unwrap();
+        let reps = 4000;
+        let sun = Spectrum::Blackbody(5772.0);
+        for (form, sep) in [
+            ("two_term", "combined"),
+            ("star_bands", "combined"),
+            ("two_term", "separate"),
+            ("star_bands", "separate"),
+        ] {
+            let mut knobs = toml::Table::new();
+            knobs.insert("sw_form".into(), toml::Value::String(form.into()));
+            knobs.insert("cloud_nir_bands".into(), toml::Value::String(sep.into()));
+            let base = crate::physics::semigray(&knobs, 400.0).unwrap();
+            let mut scheme = TwoStream::new(Box::new(base), &sun);
+            scheme.clouds = Some(CloudOpticsParams::new(10.0, 30.0, 0.090361, &sun));
+            let nsw = crate::physics::radiation::Opacity::sw_bands(&*scheme.opacity);
+            let mut t = [0.0f64; 4];
+            for c in &fx.columns {
+                let l = c.t.len();
+                let planet = Planet::earth();
+                let ps = c.p_half[l];
+                let sigma_half: Vec<f64> = c.p_half.iter().map(|p| p / ps).collect();
+                let p: Vec<f64> = (0..l)
+                    .map(|k| 0.5 * (c.p_half[k] + c.p_half[k + 1]))
+                    .collect();
+                let dp: Vec<f64> = (0..l).map(|k| c.p_half[k + 1] - c.p_half[k]).collect();
+                let sigma: Vec<f64> = p.iter().map(|x| x / ps).collect();
+                let ctx = |insolation: f64| ColumnCtx {
+                    lat: 0.0,
+                    lon: 0.0,
+                    index: 0,
+                    sigma: &sigma,
+                    sigma_half: &sigma_half,
+                    ps,
+                    p: &p,
+                    dp: &dp,
+                    p_half: &c.p_half,
+                    phis: 0.0,
+                    time: 0.0,
+                    dt: 1.0,
+                    planet: &planet,
+                    cond: None,
+                    insolation,
+                    cos_zenith: c.mu0,
+                    omega: &[],
+                };
+                let mut st = ColumnState::new(l, 1);
+                st.t.copy_from_slice(&c.t);
+                st.q.copy_from_slice(&c.q);
+                let mut sfc = SurfaceExchange::default();
+                let mut tile = Tile::new(TileKind::Ocean, 1.0, c.ts, f64::INFINITY, c.albedo[0]);
+                tile.albedo_bands = c.albedo;
+                sfc.tiles.push(tile);
+                sfc.cloud = c.cloud.clone().unwrap();
+                let mut cl = CloudOptics::default();
+                let mut f = Fluxes::default();
+                let (day, night) = (ctx(c.s0), ctx(0.0));
+                let t0 = Instant::now();
+                for _ in 0..reps {
+                    std::hint::black_box(scheme.cloud_optics(&sfc, l, &mut cl));
+                }
+                t[0] += t0.elapsed().as_secs_f64();
+                for (i, (cx, cloud)) in [(&day, true), (&day, false), (&night, true)]
+                    .into_iter()
+                    .enumerate()
+                {
+                    let t0 = Instant::now();
+                    for _ in 0..reps {
+                        scheme.fluxes(cx, &st, &sfc, cloud.then_some(&cl), &mut f);
+                        std::hint::black_box(&f);
+                    }
+                    t[i + 1] += t0.elapsed().as_secs_f64();
+                }
+            }
+            let n = (reps * fx.columns.len()) as f64 * 1e-6;
+            eprintln!(
+                "{form:>10} {sep:>8}: {nsw:2} SW bands; µs per column call: cloud optics {:.2}, \
+                 cloudy day {:.2}, clear day {:.2}, night (LW only) {:.2}; SW of a cloudy day \
+                 {:.2}, of a clear day {:.2}",
+                t[0] / n,
+                t[1] / n,
+                t[2] / n,
+                t[3] / n,
+                (t[1] - t[3]) / n,
+                (t[2] - t[3]) / n
+            );
+        }
+    }
 }
