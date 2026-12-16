@@ -39,14 +39,20 @@ fn star_bands_energy_closes() {
         for ts in [260.0, 300.0, 320.0] {
             for cloudy in [false, true] {
                 let (t, q) = moist_adiabat(&geo, ts, 0.8);
-                let mut scheme = TwoStream::new(Box::new(star_bands()), t_eff);
+                let mut scheme = TwoStream::new(
+                    Box::new(star_bands()),
+                    &super::spectrum::Spectrum::Blackbody(t_eff),
+                );
                 let mut sfc = SurfaceExchange::default();
                 let mut tile = Tile::new(TileKind::Ocean, 1.0, ts, f64::INFINITY, 0.06);
                 tile.albedo_bands = [0.06, 0.25];
                 sfc.tiles.push(tile);
                 if cloudy {
                     scheme.clouds = Some(cloud_optics::CloudOpticsParams::new(
-                        10.0, 30.0, 0.090361, t_eff,
+                        10.0,
+                        30.0,
+                        0.090361,
+                        &super::spectrum::Spectrum::Blackbody(t_eff),
                     ));
                     let mut m = vec![0.0; 3 * l];
                     for k in [8, 18, 22] {
@@ -91,10 +97,10 @@ fn star_bands_weights_sum_to_one() {
     let mut out = vec![0.0; sb.terms.len()];
     let mut vis = Vec::new();
     for t_eff in [2500.0, 2600.0, 3000.0, 3400.0, 4500.0, 5772.0, 7000.0] {
-        let s = StarBands::band_shares(t_eff);
+        let s = StarBands::band_shares(&super::spectrum::Spectrum::Blackbody(t_eff));
         assert!(s.iter().all(|&x| x >= 0.0));
         assert!((s.iter().sum::<f64>() - 1.0).abs() < 1e-12);
-        sb.term_weights(t_eff, &mut out);
+        sb.term_weights(&super::spectrum::Spectrum::Blackbody(t_eff), &mut out);
         assert!(out.iter().all(|&x| x >= 0.0));
         assert!((out.iter().sum::<f64>() - 1.0).abs() < 1e-9, "{t_eff}");
         vis.push(
@@ -173,7 +179,8 @@ fn star_bands_keys() {
     sfc.tiles.push(tile);
     let run = |sg: SemiGray| {
         let mut f = Fluxes::default();
-        TwoStream::new(Box::new(sg), 3400.0).fluxes(&ctx, &st, &sfc, None, &mut f);
+        TwoStream::new(Box::new(sg), &super::spectrum::Spectrum::Blackbody(3400.0))
+            .fluxes(&ctx, &st, &sfc, None, &mut f);
         f
     };
     let parse = |s: &str| crate::physics::semigray(&toml::from_str(s).unwrap(), 400.0);

@@ -17,6 +17,7 @@ pub mod offline;
 pub mod planck;
 pub mod semigray;
 pub mod solver;
+pub mod spectrum;
 pub mod star_bands;
 mod star_bands_table;
 
@@ -36,8 +37,8 @@ pub trait Opacity: Send + Sync {
     /// Layer optical properties per band for one column (gas only; `out` has the shape
     /// set by the caller).
     fn layer_optics(&self, ctx: &ColumnCtx, col: &ColumnState, out: &mut LayerOptics);
-    /// Fraction of the stellar flux in each shortwave band for a star at `t_eff` \[K\].
-    fn sw_weights(&self, t_eff: f64, out: &mut [f64]);
+    /// Fraction of the stellar flux in each shortwave band for a star of this spectrum.
+    fn sw_weights(&self, spectrum: &spectrum::Spectrum, out: &mut [f64]);
     /// Surface albedo band (0 visible, 1 near-IR) seen by shortwave band `band`.
     fn sw_albedo_band(&self, band: usize) -> usize;
     /// Slingo cloud band (0–3) whose cloud optics shortwave band `band` takes alone; None (the
@@ -86,9 +87,9 @@ pub struct TwoStream {
 }
 
 impl TwoStream {
-    pub fn new(opacity: Box<dyn Opacity>, t_eff: f64) -> Self {
+    pub fn new(opacity: Box<dyn Opacity>, spectrum: &spectrum::Spectrum) -> Self {
         let mut weights = vec![0.0; opacity.sw_bands()];
-        opacity.sw_weights(t_eff, &mut weights);
+        opacity.sw_weights(spectrum, &mut weights);
         TwoStream {
             opacity,
             weights,
@@ -427,7 +428,7 @@ impl Opacity for GrayOpacity {
             out.sw_tau[k] = g.tau_sw * (h[k + 1].powi(2) - h[k].powi(2));
         }
     }
-    fn sw_weights(&self, _t_eff: f64, out: &mut [f64]) {
+    fn sw_weights(&self, _spectrum: &spectrum::Spectrum, out: &mut [f64]) {
         out[0] = 1.0;
     }
     fn sw_albedo_band(&self, _band: usize) -> usize {
@@ -440,6 +441,8 @@ impl Opacity for GrayOpacity {
 
 #[cfg(test)]
 mod cloud_bands_tests;
+#[cfg(test)]
+mod spectrum_tests;
 #[cfg(test)]
 mod star_bands_tests;
 #[cfg(test)]

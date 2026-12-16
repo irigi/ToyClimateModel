@@ -28,7 +28,7 @@
 //! the star's flux in each (τ, τω and τωg averaged), unless `[radiation] cloud_nir_bands =
 //! "separate"` keeps the three near-IR bands apart ([`super::cloud_bands`]).
 
-use super::planck::fraction_between;
+use super::spectrum::Spectrum;
 
 /// Slingo (1989) liquid coefficients `[a, b, c, d, e, f]` per band (a in m² g⁻¹, b in
 /// µm m² g⁻¹, d and f in µm⁻¹).
@@ -111,7 +111,7 @@ fn mix(l: &BandOptics, i: &BandOptics, lwp: f64, iwp: f64) -> (f64, f64, f64) {
 impl CloudOpticsParams {
     /// Optics for liquid and ice effective radii `r_liquid`, `r_ice` \[µm\] (clamped to
     /// the ranges of the fits), liquid longwave coefficient `k_lw_liquid` \[m² g⁻¹\] and a
-    /// star of temperature `t_eff` \[K\] (near-IR band weights).
+    /// star of this spectrum (near-IR band weights).
     ///
     /// **Known limitation under cool stars** (question 44; docs/progress.md, entry 2026-12-16):
     /// the three near-IR bands are averaged into one set (τ, τω, τωg weighted by the star's
@@ -121,11 +121,11 @@ impl CloudOpticsParams {
     /// would separately: in RRTMG with the same clouds, ×1.13 less cloud effect under the Sun,
     /// ×1.44 at 3400 K, ×2.54 at 2600 K (`tools/cloud_optics_cause.py`). The repair is separate
     /// near-IR cloud bands, `[radiation] cloud_nir_bands = "separate"` ([`super::cloud_bands`]).
-    pub fn new(r_liquid: f64, r_ice: f64, k_lw_liquid: f64, t_eff: f64) -> Self {
+    pub fn new(r_liquid: f64, r_ice: f64, k_lw_liquid: f64, spectrum: &Spectrum) -> Self {
         let rl = r_liquid.clamp(4.2, 16.0);
         let ri = r_ice.clamp(13.0, 130.0);
         let w: Vec<f64> = (1..4)
-            .map(|i| fraction_between(EDGES[i], EDGES[i + 1], t_eff).max(1e-12))
+            .map(|i| spectrum.fraction_between(EDGES[i], EDGES[i + 1]).max(1e-12))
             .collect();
         let liq: Vec<BandOptics> = SLINGO.iter().map(|c| band(c, rl)).collect();
         let ice: Vec<BandOptics> = EBERT_CURRY.iter().map(|c| band(c, ri)).collect();
@@ -162,7 +162,7 @@ mod tests {
 
     #[test]
     fn liquid_cloud_values() {
-        let c = CloudOpticsParams::new(10.0, 30.0, 0.090361, 5772.0);
+        let c = CloudOpticsParams::new(10.0, 30.0, 0.090361, &Spectrum::Blackbody(5772.0));
         // visible: τ per 100 g m⁻² at 10 µm = 100 (0.02817 + 0.1305) = 15.9, ω ≈ 1, g ≈ 0.854
         let (t, w, g) = c.shortwave(0, 0.1, 0.0);
         assert!((t - 15.867).abs() < 1e-3, "{t}");
@@ -178,7 +178,7 @@ mod tests {
 
     #[test]
     fn ice_and_mixtures() {
-        let c = CloudOpticsParams::new(10.0, 30.0, 0.090361, 5772.0);
+        let c = CloudOpticsParams::new(10.0, 30.0, 0.090361, &Spectrum::Blackbody(5772.0));
         let (ti, wi, gi) = c.shortwave(0, 0.0, 0.01);
         assert!((ti - 10.0 * (3.448e-3 + 2.431 / 30.0)).abs() < 1e-9, "{ti}");
         assert!(wi > 0.9999 && gi > 0.77 && gi < 0.80);
@@ -190,7 +190,7 @@ mod tests {
         assert!((g * w * t - gl * wl * tl - gj * wj * tj).abs() < 1e-9);
         assert_eq!(c.shortwave(0, 0.0, 0.0), (0.0, 0.0, 0.0));
         // a cooler star puts more of its near-IR in the absorbing long-wave bands
-        let m = CloudOpticsParams::new(10.0, 30.0, 0.090361, 3000.0);
+        let m = CloudOpticsParams::new(10.0, 30.0, 0.090361, &Spectrum::Blackbody(3000.0));
         assert!(m.liquid[1].ssa < c.liquid[1].ssa);
     }
 }

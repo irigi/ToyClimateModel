@@ -45,37 +45,42 @@ use surface_flux::ExchangeParams;
 pub type Schemes = Vec<Box<dyn ColumnScheme>>;
 
 /// What the radiation needs from the star and the atmosphere.
-#[derive(Debug, Clone, Copy, PartialEq)]
+#[derive(Debug, Clone, PartialEq)]
 pub struct RadiationEnv {
-    /// Effective temperature of the star \[K\].
-    pub t_eff: f64,
+    /// The star's spectrum: a blackbody at T_eff, or the `[star] spectrum` table.
+    pub spectrum: radiation::spectrum::Spectrum,
     /// CO₂ volume mixing ratio \[ppm\].
     pub co2_ppm: f64,
 }
 
 impl Default for RadiationEnv {
-    /// The Sun and 400 ppm (cases without `[star]` / `[atmosphere]` blocks).
+    /// The Sun as a 5772 K blackbody and 400 ppm (cases without `[star]` / `[atmosphere]`).
     fn default() -> Self {
         RadiationEnv {
-            t_eff: 5772.0,
+            spectrum: radiation::spectrum::Spectrum::Blackbody(5772.0),
             co2_ppm: 400.0,
         }
     }
 }
 
 impl RadiationEnv {
-    /// From the derived system information of a schema-2 config: the star's T_eff and the
-    /// CO₂ of the composition (0 if the composition has none).
-    pub fn from_system(sys: Option<&crate::config::v2::SystemInfo>) -> Self {
+    /// From the derived system information of a schema-2 config: the star's spectrum (its
+    /// table if `[star] spectrum` is set, else a blackbody at T_eff) and the CO₂ of the
+    /// composition (0 if the composition has none). Fails only on an unreadable table.
+    pub fn from_system(sys: Option<&crate::config::v2::SystemInfo>) -> Result<Self, String> {
         let d = RadiationEnv::default();
-        let Some(s) = sys else { return d };
-        RadiationEnv {
-            t_eff: s.star.t_eff,
+        let Some(s) = sys else { return Ok(d) };
+        let spectrum = match &s.star.spectrum {
+            Some(path) => crate::io::spectrum::read(std::path::Path::new(path))?,
+            None => radiation::spectrum::Spectrum::Blackbody(s.star.t_eff),
+        };
+        Ok(RadiationEnv {
+            spectrum,
             co2_ppm: s
                 .composition
                 .as_ref()
                 .map_or(d.co2_ppm, |c| c.get("CO2").copied().unwrap_or(0.0) * 1e6),
-        }
+        })
     }
 }
 

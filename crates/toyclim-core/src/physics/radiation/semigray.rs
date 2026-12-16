@@ -132,6 +132,7 @@
 use super::cloud_bands;
 use super::planck;
 use super::solver::{LayerOptics, DIFFUSIVITY};
+use super::spectrum::Spectrum;
 use super::star_bands::StarBands;
 use super::Opacity;
 use crate::physics::column::{ColumnCtx, ColumnState};
@@ -372,12 +373,12 @@ impl SemiGray {
     }
 
     /// Fraction of the star's flux in each gas term (without the cloud split).
-    fn gas_sw_weights(&self, t_eff: f64, out: &mut [f64]) {
+    fn gas_sw_weights(&self, spectrum: &Spectrum, out: &mut [f64]) {
         if let Some(sb) = &self.sw_star_bands {
-            sb.term_weights(t_eff, out);
+            sb.term_weights(spectrum, out);
             return;
         }
-        let vis = planck::fraction_below(self.vis_edge, t_eff);
+        let vis = spectrum.fraction_below(self.vis_edge);
         out[0] = vis;
         out[1] = (1.0 - vis) * self.nir_weak_share;
         out[2] = (1.0 - vis) * (1.0 - self.nir_weak_share);
@@ -692,14 +693,14 @@ impl Opacity for SemiGray {
         }
         self.spread_split(l, out);
     }
-    fn sw_weights(&self, t_eff: f64, out: &mut [f64]) {
+    fn sw_weights(&self, spectrum: &Spectrum, out: &mut [f64]) {
         if let Some(split) = &self.cloud_split {
             // the gas terms' weights, shared out over the Slingo near-IR bands by the star
             let mut gas = vec![0.0; self.gas_sw_bands()];
-            self.gas_sw_weights(t_eff, &mut gas);
+            self.gas_sw_weights(spectrum, &mut gas);
             let shares = match &self.sw_star_bands {
-                Some(sb) => cloud_bands::star_band_shares(sb, t_eff),
-                None => vec![cloud_bands::nir_shares(t_eff); gas.len()],
+                Some(sb) => cloud_bands::star_band_shares(sb, spectrum),
+                None => vec![cloud_bands::nir_shares(spectrum); gas.len()],
             };
             for (o, &(i, j)) in out.iter_mut().zip(split) {
                 *o = if j == 0 {
@@ -710,7 +711,7 @@ impl Opacity for SemiGray {
             }
             return;
         }
-        self.gas_sw_weights(t_eff, out);
+        self.gas_sw_weights(spectrum, out);
     }
     fn sw_albedo_band(&self, band: usize) -> usize {
         match &self.cloud_split {

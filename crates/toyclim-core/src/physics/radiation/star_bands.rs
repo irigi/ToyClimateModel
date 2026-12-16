@@ -29,7 +29,7 @@
 //! of the shortwave grows from 3 to 10 bands). The table is in `star_bands_table.rs`, written
 //! by that tool.
 
-use super::planck;
+use super::spectrum::Spectrum;
 
 /// RRTMG_SW bands 16–29 \[cm⁻¹\] in climlab's order (`tools/redstar_sw.py`, `BANDS`).
 pub const RRTMG_BANDS: [(f64, f64); 14] = [
@@ -125,21 +125,22 @@ impl StarBands {
         })
     }
 
-    /// Blackbody share of each RRTMG band for a star at `t_eff` \[K\], summing to 1.
-    pub fn band_shares(t_eff: f64) -> [f64; 14] {
+    /// Share of each RRTMG band in the star's spectrum (its Planck shares for a blackbody),
+    /// summing to 1.
+    pub fn band_shares(spectrum: &Spectrum) -> [f64; 14] {
         let mut s = [0.0; 14];
         for (x, &(lo, hi)) in s.iter_mut().zip(&RRTMG_BANDS) {
             // wavenumber [cm⁻¹] → wavelength [m]
-            *x = planck::fraction_between(1e-2 / hi, 1e-2 / lo, t_eff);
+            *x = spectrum.fraction_between(1e-2 / hi, 1e-2 / lo);
         }
         let sum: f64 = s.iter().sum();
         s.iter_mut().for_each(|x| *x /= sum);
         s
     }
 
-    /// Weights of the terms for a star at `t_eff` (Σ = 1).
-    pub fn term_weights(&self, t_eff: f64, out: &mut [f64]) {
-        let s = Self::band_shares(t_eff);
+    /// Weights of the terms for a star of this spectrum (Σ = 1).
+    pub fn term_weights(&self, spectrum: &Spectrum, out: &mut [f64]) {
+        let s = Self::band_shares(spectrum);
         out.iter_mut().for_each(|x| *x = 0.0);
         for (sb, w) in s.iter().zip(&self.weights) {
             for (o, wi) in out.iter_mut().zip(w) {

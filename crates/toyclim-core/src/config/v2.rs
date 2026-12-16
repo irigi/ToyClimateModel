@@ -401,8 +401,12 @@ impl ConfigV2 {
             }
             return Ok((planet, None));
         };
-        let star = self.star.unwrap_or_else(Star::sun);
+        let star = self.star.clone().unwrap_or_else(Star::sun);
         star.validate().map_err(invalid)?;
+        if let Some(path) = &star.spectrum {
+            // refused at load if the file is missing or malformed (read again by the radiation)
+            crate::io::spectrum::read(std::path::Path::new(path)).map_err(invalid)?;
+        }
         if !(o.semi_major_axis.is_finite() && o.semi_major_axis > 0.0) {
             return Err(invalid("orbit.semi_major_axis must be > 0"));
         }

@@ -139,7 +139,7 @@ fn deep_decks_are_exempt_from_the_thickness_cap() {
 #[test]
 fn p5_config_keys() {
     let env = crate::physics::RadiationEnv {
-        t_eff: 5772.0,
+        spectrum: crate::physics::radiation::spectrum::Spectrum::Blackbody(5772.0),
         ..Default::default()
     };
     let cond = Condensable::water();
