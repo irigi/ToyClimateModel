@@ -26,6 +26,14 @@ approves. This rule continues the P5 sweep rule the owner accepted on 2026-12-01
 (`docs/progress/P5.md`); what is new here is the clear-sky / cloud separation (5) and the
 "cloud no worse" condition (H2).
 
+**Accepted by the owner on 2026-12-16 (answer to checkpoint 1), H2 included, with five changes
+written in below:** N1 (net TOA preference), the offline precipitation estimate, the reference
+(path N), the year-to-year noise rule and one second round. **Reference:** "present default" and
+"accepted gate" mean **path N** as frozen on 2026-12-11 (`out/q28/t42/path_n`, T42 1 + 5 years,
+17 of 19 P5 rows), not the gate of 2026-12-05. All runs of the retuning are built from
+`cases/bench/q28/t42_path_n.toml` (Courant abort on, the default 24 steps, as decided on
+2026-12-05 and kept for path N).
+
 ### 1. Knobs and ranges (the ranges of this file, not widened)
 
 | Knob | Present (P5 frozen) | Range | Screen distribution |
@@ -72,7 +80,13 @@ they are hard filters (H1). J contains no clear-sky term (see 5).
   global P 2.4–3.4 mm/day; annual P map correlation against GPCP ≥ 0.694.
 - **H2, cloud no worse (new; section 5):** the global SW cloud part of the error against CERES,
   |D_SW|, no larger than the present default's on the same window.
-- **H3, a sound run:** no NaN, no abort, no humidity-fixer or Courant failure (P5 run-health record).
+- **H3, a sound run**, judged from the run-health record (`run_health.json`, as `tools/scorecard.py`
+  prints it): no NaN, no abort (the Courant abort is on), closures within their limits, no fixer
+  or Courant failure.
+- **N1, a preference, not an acceptance criterion:** net TOA within ±3 W m⁻² of CERES (+1.02), i.e.
+  −1.98 to +4.02 W m⁻². H1 keeps ±8. Reason (owner): J does not see the net flux, and a coupled run
+  would turn an imbalance into a temperature drift. Used in the candidate choice (6) and as a
+  tie-break in the winner rule (7).
 
 ### 5. Clear-sky and cloud errors kept apart
 
@@ -88,12 +102,15 @@ positive = the model keeps more energy than CERES). It is reported for every run
    state (humidity, snow, ice). They are stated for the baseline before the screen; a candidate whose
    global clear-sky part moves by more than 1 W m⁻² from the baseline is named, with the cause
    (state, not cloud).
-3. **H2 stops the clouds from hiding a clear-sky error.** The present default does it now: at the
-   P5 gate (T42, years 2–6) C_SW = +3.29 (the clear sky reflects too little) and D_SW = −7.07 (the
-   cloud reflects too much), in the tropics −23.45 W m⁻² of SW cloud against +10.64 of clear-sky LW.
-   The gas key reflects more in the clear sky (T21, both keys: C_SW = −1.20), so a retuned cloud
-   should need *less* SW cloud error, not more. H2 requires |D_SW| ≤ the default's on the same
-   window, measured by the T42 1 + 2-year run of the present default queued beside the baseline.
+3. **H2 stops the clouds from hiding a clear-sky error.** The present default does it now: path N
+   (T42, years 2–6) has C_SW = +1.73 (the clear sky reflects too little) and D_SW = −3.50 (the cloud
+   reflects too much); in the tropics (20°S–20°N band mean) D_SW = −16.33 against C_SW = +0.72 and
+   C_LW = +2.88 W m⁻². (The older gate of 2026-12-05 had +3.29, −7.07 and, in the tropics, −23.45
+   against C_LW +10.64.) The gas key reflects more in the clear sky (T21, both keys: C_SW = −1.20),
+   so a retuned cloud should need *less* SW cloud error, not more. H2 requires |D_SW| ≤ the
+   default's on the same window, measured by the T42 1 + 2-year run of the present default queued
+   beside the baseline. **H2 alone would let errors of opposite sign cancel between regions**, so
+   the tropical (20°S–20°N) D_SW is reported for every set and candidate beside the global one.
 4. **Compensation is reported for every run:** K_SW = min(|C_SW|, |D_SW|) when C_SW and D_SW have
    opposite signs (else 0), K_LW likewise; globally and per band. A winner whose K_SW or K_LW
    exceeds the default's is named. The LW is reported, not filtered: CERES EBAF clear-sky fluxes are
@@ -111,12 +128,25 @@ positive = the model keeps more energy than CERES). It is reported for every run
   with the case's keys and spectrum; if the check fails, one fix round, then stop and report.
 - **Sets:** the present set, the P5 named sets (a1, d4, d7), then 1024 Latin-hypercube sets, seed
   20261217, in the knobs and ranges of section 1.
-- **Offline eligible:** H1 (offline values; the map correlation from the online state), H2
-  (offline D_SW against the default's), and the shape test.
-- **Candidates (3 to 5), in this order:** the three lowest offline J among eligible sets, skipping
-  any set within 0.05 of an already chosen one (each knob scaled to its range, largest difference);
-  then the eligible set nearest the present knobs (same scaling), if not already chosen; then the
-  eligible set with the smallest |D_SW|, if not already chosen.
+- **Precipitation offline.** The present default has 3.36 mm/day at T42 (path N) against the H1
+  limit 3.4, and at T21 both keys raised it from 3.15 to 3.55; the cloud screen keeps the state's
+  precipitation and cannot see this. So: (a) the baseline's global precipitation and its atmospheric
+  energy budget (net radiative cooling of the atmosphere, surface sensible heat, latent heat = L·P)
+  are reported against the default's; (b) for every set the change in the atmosphere's net
+  radiative cooling against the baseline's own set, ΔQ_rad (TOA net minus surface net, offline, W
+  m⁻²), gives **P_est = P_baseline + ΔQ_rad / 29 W m⁻² per mm/day**, sensible heat held fixed.
+  **This is an approximation** (L_v ρ_w × 1 mm/day = 28.9 W m⁻²; the atmosphere's energy balance
+  with no change in sensible heat or transport into storage); (c) P_est is the offline value of the
+  H1 precipitation row. **If no set has P_est ≤ 3.4 mm/day, stop before the candidate runs** and
+  report the cause; the limit stays.
+- **Offline eligible:** H1 (offline values; P from P_est; the map correlation from the online
+  state), H2 (offline D_SW against the default's), and the shape test.
+- **Candidates (3 to 5) are picked from the eligible sets that meet N1**, in this order: the three
+  lowest offline J, skipping any set within 0.05 of an already chosen one (each knob scaled to its
+  range, largest difference); then the set nearest the present knobs (same scaling), if not already
+  chosen; then the set with the smallest |D_SW|, if not already chosen. **If fewer than three
+  eligible sets meet N1**, their number is stated and the list is filled up with the eligible sets
+  whose offline net TOA is closest to +1.02.
 - **Fewer than 3 eligible:** all of them are run and reported. **None eligible:** stop and report
   (the owner's stop line: no candidate passes the P5 energy rows within the ranges).
 - **Online:** T42 L26, 1 + 2 years each (score window years 2–3), two at a time at 6 threads, beside
@@ -125,22 +155,31 @@ positive = the model keeps more energy than CERES). It is reported for every run
 ### 7. The rule that chooses the winner (at checkpoint 2, for the owner)
 
 1. Eligible: H1, H2 and H3 met online.
-2. Among eligible candidates: the most P5 rows passed of 19, then the lowest J. The cost row is
-   recorded **NOT MET** for every keyed run (ruling 3) and counted as written.
-3. Every P5 row that passes in the present default (same window) and fails in the winner is named,
-   with its values; so is every E term that is worse.
-4. The winner is a proposal; the owner chooses. The T42 gate (1 + 5 years) and the 400/800 ppm slab
+2. Among eligible candidates: the most P5 rows passed of 19; **among those with the same count, one
+   that meets N1 comes before one that does not**; then the lowest J. The cost row is recorded
+   **NOT MET** for every keyed run (ruling 3) and counted as written.
+3. **Noise:** J and the row count are also given for years 2 and 3 separately. If two candidates
+   pass the same number of rows (and are equal on N1) and their J differs by less than the spread
+   between their own two years (the larger of the two candidates' |J(year 2) − J(year 3)|), the one
+   nearer the present knobs wins (scaling of section 6).
+4. Every P5 row that passes in the present default (same window) and fails in the winner is named,
+   with its values; so is every E term that is worse. **The cost row is left out when rows lost are
+   counted.**
+5. The winner is a proposal; the owner chooses. The T42 gate (1 + 5 years) and the 400/800 ppm slab
    pair follow only after the owner's answer.
 
 ### 8. What counts as failure
 
-- **No candidate eligible online** (H1 fails for all): stop and report; the ranges are not widened.
+- **No candidate eligible online** (H1, H2 or H3 fails for all): **one second screen** is allowed, on
+  the state of the candidate that came closest, with the same rule and ranges and **at most three more
+  runs**; after that, stop and report. The ranges are not widened.
+- **No set with P_est ≤ 3.4 mm/day offline:** stop before the candidate runs and report the cause.
 - The offline screen cannot reproduce the baseline (section 6 check) after one fix round: stop.
 - A candidate that is unstable fails H3; it is reported, not rerun with other numerics.
 - A switched-off key or input not bitwise identical: stop (owner's stop line).
 - At the later gate (not this checkpoint): any P4 criterion 1, 2, 3 or 5 failing at T42 1 + 5 years,
-  or a P5 row lost against the accepted gate, is reported as failure of the candidate; the default
-  is not changed in that session in any case.
+  or a P5 row lost against path N (the cost row left out), is reported as failure of the candidate;
+  the default is not changed in that session in any case.
 
 ## Change log
 
@@ -216,6 +255,7 @@ positive = the model keeps more energy than CERES). It is reported for every run
 | 2026-12-16 | VECODE tree form after Brovkin et al. (2002) eq. A11 in GDD₀ (owner decision on questions 43–45, ruling 5; `tools/fit_tree_gdd.py`) | — (no key, no code) | **Not adopted; stopped (owner stop: large difference to the 1997 form on Earth's land).** Neither Cramer et al. (2001) nor Brovkin et al. (2006) in out/papers gives the constants, so c, a, a_for, b were fitted to the 1997 form (eq. 2) over T42 present-day land (2622 cells, area weights), f_max 0.95 and G_min 800 K d published. Rule before the fit: rms ≤ 0.10 close, > 0.15 large. Result c 1.0 (at its bound), a 3.148, a_for 34.18, b 3.73e-5: **rms 0.158**, mean f 0.486 (1997) vs 0.467; cells with GDD₀ ≤ 800 K d (14.6 % of land) carry 86 % of the squared difference (rms 0.385 there, 0.063 elsewhere). Nothing set; the 1997 form stays. |
 | 2026-12-16 | VECODE tree form in GDD₀ made selectable (owner decision on questions 43, 46 and 47, ruling 5, option (a)) | `[vegetation] tree_form` = "brovkin1997" (default, unchanged) or "gdd_a11" | No new fit: the constants of the row below as fitted, at full precision (`docs/papers/tree_gdd_fit.json`: c 0.99999999997, at the fit's upper bound 1.0; a 3.14766; a_for 34.1844; b 3.72683e-5), labelled an assumption in the code. The rms 0.158 to the 1997 form on Earth's land is accepted as the intended effect of G_min. Column tests (`surface/vegetation/tree_form_tests.rs`): f* = 0 for GDD₀ ≤ 800 K d; a cold-mean column (T̄ −17.2 °C, GDD₀ 1235 K d, 500 mm/yr) gives f* 0.93 with the GDD form, 0 with the 1997 form; Earth's land reproduces the fit (rms 0.157939, means 0.485869 / 0.466868, forest-class agreement 0.94185). Default and vegetation off: unchanged. |
 | 2026-12-16 | Earth retuning with both shortwave keys | — | Rule fixed before any screen (section "Earth retuning with both shortwave keys: the rule"), owner decision on questions 53–55, step 1; checkpoint 1. No value changed. |
+| 2026-12-16 | Earth retuning rule | — | Accepted by the owner with N1, the offline precipitation estimate, path N as the reference, the noise rule and one second round (answer to checkpoint 1); written in before any screen. No value changed. |
 
 ## Dynamical core (Part I; frozen regression base)
 

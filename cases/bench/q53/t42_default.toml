@@ -1,11 +1,8 @@
-# P5 gate A (owner decision of 2026-12-04 on question 15, step 3): the candidate. T42 L26 Earth
-# AMIP 1 + 5 years from a cold start with the frozen cloud and convection defaults and all
-# changes of 2026-12-03: the sponge (3a), T diffusion with the pressure-surface correction (3c),
-# the snow cover scale 8.8 kg m⁻² (3b, model default) and the bitwise-identical optimisations.
-# Same as t42_gate2.toml plus the run-health record with the Courant abort off (comparable with
-# the gate of de09870).
+# Owner decision on questions 53-55, step 2 (answer to checkpoint 1): the present default on the same window.
+# Built from cases/bench/q28/t42_path_n.toml (the present default, path N, frozen 2026-12-11), 1 + 2 years,
+# Courant abort on (default). Scored on years 2-3.
 schema = 2
-description = "Earth AMIP T42 L26, P5 gate A as accepted (keys off, blackbody Sun); 1 + 2 years, the present default on the retuning window (questions 53-55)"
+description = "Present default (path N) on the retuning window: T42 1 + 2 years"
 model = "primitive"
 truncation = 42
 levels = "L26"
@@ -112,6 +109,8 @@ cp = 1004.64
 [moisture]
 condensable = "water"
 initial = "tj16"
+# owner decision on question 25, step 2/5: IFS Cy41r2 mixed-phase saturation (default "liquid")
+saturation = "ifs_mixed"
 
 [radiation]
 scheme = "semigray"
@@ -134,8 +133,7 @@ scheme = "kprofile"
 # (spectral transport: fixer 2.3%/day of the vapour mass at T42, APE Control)
 tracer_transport = "semi_lagrangian"
 energy_fixer = true
-# run-health record: no abort (owner decision of 2026-12-04, step 0)
-courant_abort = 0
+# Courant abort on (default, 24 steps; owner rules of 2026-12-08)
 
 # P5 step 3a (owner decision of 2026-12-03): sponge on at its logged values (SPEC.md §9.4.3,
 # §9.8 "top-level winds exceed 150 m/s"; step 1a: 158 m/s at σ 0.0024, 60-71°S, September)
@@ -153,15 +151,14 @@ budget_sigma = 0.87
 geography = "reference/derived/earth_heightmap.npy"
 
 [surface.ocean]
+# IFS Cy41r2 Part IV eq. 8.161: q_s = 0.98 q_sat over the ocean (Sverdrup 1942)
+salinity = 0.98
 # AMIP-style: OISST v2 monthly means, interpolated between mid-months; sea ice floes 2 m
 # (NH) / 1 m (SH) thick (CICE prescribed-ice mode; surface::prescribed)
 model = "prescribed"
 sst = "reference/derived/t42/tos.npy"
 sea_ice = "reference/derived/t42/sic.npy"
-# Earth-case settings (owner decision on question 30, 2026-12-11, ruling 3): ocean salinity,
-# q_s = 0.98 q_sat (IFS Cy41r2 Part IV eq. 8.161; Sverdrup 1942), and snow on the prescribed
-# sea ice, maximum depth 0.5 m (CAM 3.0, Collins et al. 2004 TN-464 §6.1)
-salinity = 0.98
+# CAM 3.0 snow on prescribed ice, maximum depth 0.5 m (default 0 = off)
 snow_on_ice = 0.5
 initial = "tj16"
 
@@ -176,6 +173,8 @@ tau = "2.4h"
 temperature = "pressure"
 
 [climatology]
+# moisture budget by process (diagnostic only, bitwise neutral)
+moisture_budget = true
 start = "365.25day"
 every = "6h"
 maps = ["ts", "tas", "tos", "sic", "snw", "mrso", "precip", "evap", "pw", "olr", "asr", "psl", "u200", "clt", "clwvi", "olr_cs", "asr_cs", "rsdt", "cl_lts", "lts", "precip_conv", "precip_ls", "cape", "conv_active", "conv_skipped", "conv_top_p", "pblh", "huss", "lhf", "rh_low", "wlow", "qlow_bl", "qlev1_bl", "qlow_conv", "qlev1_conv", "qlow_ls", "qlev1_ls"]
