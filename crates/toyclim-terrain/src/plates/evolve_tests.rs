@@ -244,6 +244,7 @@ fn crust_budget() {
     let mut s = GenerateSettings::default();
     s.collision.margin_share = get("SHARE", 0.0);
     s.collision.margin_thickness = get("MARGIN", 1.0);
+    s.collision.join_shortening_km = get("JOIN", 500.0);
     s.collision.arc_yield_m = get("YIELD", 0.0);
     s.collision.arc_continental_m = get("HCONT", 20_000.0);
     let seed = get("SEED", 301.0) as u64;
@@ -278,8 +279,8 @@ fn crust_budget() {
             let b = &h.budget;
             let v0 = b.continental_start;
             eprintln!(
-                "{tag} t {:.0}: area {:.3} vol/v0 {:.3} thick area {:.3} median h {:.1} km | eroded {:.3} arc {:.3} turned {:.3} | subducted {:.2} spheres, enclosed ocean {}",
-                h.time, area / f, vol / v0, thick / f, hs[hs.len() / 2] / 1e3, b.eroded / v0, b.arc / v0, b.turned / v0,
+                "joins {} collided {:.2} {tag} t {:.0}: area {:.3} vol/v0 {:.3} thick area {:.3} median h {:.1} km | eroded {:.3} arc {:.3} turned {:.3} | subducted {:.2} spheres, enclosed ocean {}",
+                h.joins.len(), b.collision_volume / v0, h.time, area / f, vol / v0, thick / f, hs[hs.len() / 2] / 1e3, b.eroded / v0, b.arc / v0, b.turned / v0,
                 b.subducted_ocean_area / f, h.enclosed_ocean_cells()
             );
         }
