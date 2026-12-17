@@ -222,6 +222,29 @@ Red stars are blackbodies at 3400, 3000 and 2600 K in both.
 the session stops and reports. The Earth retuning rule above is unchanged (ruling 5), including rain
 ≤ 3.4 mm/day. The MACv2 aerosol is not adopted; it is only measured offline (ruling 6).
 
+### Question 56, second decision: one corrected fit (fixed 2026-12-17, before the fit)
+
+Owner, question 56, second decision. The first fit missed the rule (change log, 2026-12-17). Its cause was a fault in the
+method: the least squares weighted errors per unit of incident flux while the rule is in W m⁻², and backward elimination can
+drop a term but never replace one (PR #59, `docs/plans/star-bands-refit-2.md`, checked).
+1. The ban on a second refit is lifted for **one** corrected fit. There is no third.
+2. The pass rule above stays exactly as it is: the Sun's limits (rms ≤ 2.5, |mean| ≤ 1.5 W m⁻²), the red-star rows, at most 14
+   terms, and the fewest terms that pass.
+3. Method changes, only these:
+   a. every residual in each band's NNLS is also multiplied by the column's incident flux S·μ₀ [W m⁻² / 1000], on top of the
+      group weight √(108/150);
+   b. elimination drops, at each step, the term whose removal gives the smallest **smooth measure**
+      M = (Σ rᵢ⁸)^(1/8). The rᵢ are all value / limit ratios of the rule's rows, taken on the fit columns only (the 108
+      adiabats and the 150 fit columns of year 2): the Sun's rms and |mean| for both groups, and every red-star row;
+   c. after elimination, for each size n ≤ 14 on the path: single terms are replaced, in turn, by the candidate (any of the
+      480, as long as every band keeps a term of its kind) that lowers M the most. Passes repeat until no replacement lowers M,
+      with no time limit and on the fit columns only. The resulting table of n terms is the one judged by the rule.
+4. **New held-out columns.** The old held-out group (year 3, seed 20261218) has been looked at and is dropped. 300 new columns
+   are drawn the same way: 150 from year 2 (seed 5602) and 150 from year 3 (seed 5603). These are not 777 or 778, nor the
+   earlier seeds, and no new column shares a (snapshot, row, longitude) cell with the fit group. The Sun rows must pass on
+   year 2 and on year 3 **separately**, as well as on the adiabats.
+The choice is the fewest n whose swapped table passes every line. If none of n ≤ 14 passes: stop; no third fit.
+
 ## Change log
 
 | Date | Parameter | Old → new | Reason, evidence |
