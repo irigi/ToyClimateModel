@@ -55,6 +55,18 @@ F_p = −F_q for a pair, so one edge serves both plates and neither gap nor over
 alone would make row 9 empty, the test also limits the disagreement of the two plates about their
 edge to half a cell.
 
+*Row 9's cover, changed 2026-12-17 (owner's ruling on question 103, PR E1).* The check "the crust cells of all
+pieces sum to 4π within 1 %" counted whole cells of each piece's own grid with ψ < 0. Edges often pass just
+beside a node, more often just outside (seed 103 at 450 Myr: 138 own-grid cells 0–0.1 edge outside, 80 within
+0–0.1 inside), so that count is too low where edges are long (seed 103 of the suture test: 0.9888 at 450 Myr).
+It is replaced by three checks at every checked step: the area enclosed by the pieces' edge lines (ψ = 0
+interpolated linearly in each grid triangle) is the sphere within 1 %; world cells with no piece cover less than
+1 %; world cells with more than one piece cover less than 1 %, checked apart from the holes so that the two cannot
+cancel. The rest of row 9 is unchanged (one owner; owned areas sum to 4π to 1e-12; gap and overlap ≤ 0.5 edge);
+the whole-cell count is still printed, as information. Measured with rulings 1–3 (all plate tests, ten suture
+seeds 101–110, wandering seeds 11–20): inside the lines 0.9978–1.0024, holes ≤ 0.0074, doubles ≤ 0.0084 (seed
+101), whole cells ≥ 0.9888. Sutures are not recomputed to remove the bias (owner, option (b) not taken).
+
 **The upper plate.** Continental crust is above oceanic, cell by cell. Otherwise one answer holds for the whole
 pair: the plate whose crust is younger on average where they first overlap, until they no longer
 converge anywhere. *Found in the prototype:* deciding cell by cell from the age makes plates grow through

@@ -20,7 +20,7 @@
 //!   closes to 1e-9 at every tenth step and at the end; collisions and joins happen.
 
 use super::edge::angle;
-use super::tests::{check_cover, run, wandering_plates, CAP_N, Z};
+use super::tests::{check_cover, run, wandering_plates, CoverRange, CAP_N, Z};
 use super::*;
 use std::f64::consts::PI;
 
@@ -260,6 +260,7 @@ fn sutures_stay_over_1_gyr() {
             2,
         );
         let (mut gap, mut lap) = (0.0f64, 0.0f64);
+        let mut cover = CoverRange::default();
         let (mut s0, mut f0) = (0usize, 0usize);
         for s in 0..500 {
             if s % 25 == 0 {
@@ -304,18 +305,19 @@ fn sutures_stay_over_1_gyr() {
                 }
             }
             if s % 5 == 4 {
-                let (_, g, l) = check_cover(&h);
+                let (_, g, l, c) = check_cover(&h);
                 (gap, lap) = (gap.max(g), lap.max(l));
+                cover.add(&c);
             }
         }
         let sliver = h.enclosed_ocean_cells();
-        eprintln!("seed {seed}: gap {gap:.3} overlap {lap:.3}; {} joins, {} pieces; suture cells x steps {s0}, flips {f0}; ocean cells enclosed by continent {sliver}", h.joins.len(), h.plates.len());
+        eprintln!("seed {seed}: gap {gap:.3} overlap {lap:.3}; {cover}; {} joins, {} pieces; suture cells x steps {s0}, flips {f0}; ocean cells enclosed by continent {sliver}", h.joins.len(), h.plates.len());
         seen += s0;
         flips += f0;
     }
     eprintln!("sutures: {flips} flips in {seen} suture cells x steps; while settling {settled}");
     assert!(seen > 100_000, "too few sutures to judge");
-    // measured: 5 flips in 3.0 million
+    // measured: 5 flips in 3.0 million (PR C); 1 flip in 1.8 million (PR E1, rulings 1-3: later joins)
     assert!(flips * 100_000 < seen, "sutures creep");
 }
 

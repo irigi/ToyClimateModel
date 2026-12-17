@@ -7,8 +7,13 @@
 //!   on): nothing made or removed.
 //! - **Row 9**, in every multi-plate run at every step: each cell has one owner (by construction) and,
 //!   so that this is not empty, the two sides agree about their edge: no gap or overlap between the
-//!   plates' ψ wider than half a cell; the owned areas sum to 4π to 1e-12 relative; the crust cells
-//!   of all plates sum to 4π within 1 %. `cover_three_plates` is the set-up of the first suite's
+//!   plates' ψ wider than half a cell; the owned areas sum to 4π to 1e-12 relative; *changed 2026-12-17 (owner's
+//!   ruling on question 103):* the area enclosed by the pieces' edge lines is 4π within 1 %, and the
+//!   world cells with no piece and those with more than one each cover less than 1 % (checked apart,
+//!   so that they cannot cancel). It replaces "the crust cells of all plates sum to 4π within 1 %":
+//!   that count of whole cells is biased low where edges pass just outside a node (seed 103 of
+//!   `sutures_stay_over_1_gyr`: 0.9888 at 450 Myr while the area inside the lines was right), and is
+//!   printed now as information (`Cover::cells`). `cover_three_plates` is the set-up of the first suite's
 //!   `cover_one_owner` (three plates, 400 Myr).
 //! - **Row 11**, tolerance unchanged: every new sea-floor cell has the age distance / half-speed within one
 //!   longest cell edge over the local half-speed, plus one step; its depth is the law's at its age.
@@ -38,7 +43,7 @@
 use super::edge::{angle, sub};
 use super::*;
 use crate::elevation::depth_age;
-use crate::grid::cross;
+use crate::grid::{cross, normalize};
 use std::f64::consts::PI;
 
 pub(super) const Z: V3 = [0.0, 0.0, 1.0];
@@ -53,8 +58,9 @@ fn ocean(made: f64) -> PlateCrust {
     }
 }
 
-/// Row 9 at the present step; returns the moment, the widest gap and the widest overlap \[edges\].
-pub(super) fn check_cover(h: &Plates) -> (PlateMoment, f64, f64) {
+/// Row 9 at the present step; returns the moment, the widest gap and the widest overlap \[edges\]
+/// and the cover.
+pub(super) fn check_cover(h: &Plates) -> (PlateMoment, f64, f64, Cover) {
     // the crust budget (design section 7), checked wherever the cover is
     assert!(
         h.budget_error().abs() < 1e-9,
@@ -82,25 +88,122 @@ pub(super) fn check_cover(h: &Plates) -> (PlateMoment, f64, f64) {
         })
         .sum();
     assert!((owned / CAP_N - 1.0).abs() < 1e-12);
-    let crust: f64 = h
-        .plates
-        .iter()
-        .flat_map(|p| p.psi.iter().zip(&h.grid.area))
-        .filter(|(s, _)| **s < 0.0)
-        .map(|(_, a)| a)
-        .sum();
     assert!(
         gap <= 0.5 && lap <= 0.5,
         "t {}: gap {gap:.3}, overlap {lap:.3} edges",
         h.time
     );
+    // the cover of the sphere, three ways (owner's ruling on question 103, 2026-12-17)
+    let c = cover_ways(h);
     assert!(
-        (crust / CAP_N - 1.0).abs() < 0.01,
-        "t {}: crust cells cover {} of the sphere",
-        h.time,
-        crust / CAP_N
+        (c.lines - 1.0).abs() < 0.01 && c.holes < 0.01 && c.doubles < 0.01,
+        "t {}: cover off: {c:?}",
+        h.time
     );
-    (m, gap, lap)
+    (m, gap, lap, c)
+}
+
+/// The cover of the sphere by the pieces (fractions of the sphere). `lines`: the area enclosed by the
+/// pieces' edge lines (ψ = 0 interpolated linearly in each triangle of the grid), summed over the
+/// pieces, over the area of all triangles. `holes` and `doubles`: world cells with no piece and with
+/// more than one piece (ψ < 0 sampled at the cell). `cells`: cells with ψ < 0 on the pieces' own
+/// grids (information only: biased low where edges pass just outside a node, question 103).
+#[derive(Debug)]
+pub(super) struct Cover {
+    pub lines: f64,
+    pub holes: f64,
+    pub doubles: f64,
+    pub cells: f64,
+}
+
+/// The extremes of [`Cover`] over the checked steps of a run, for the record.
+#[derive(Debug)]
+pub(super) struct CoverRange {
+    lines: (f64, f64),
+    holes: f64,
+    doubles: f64,
+    cells: f64,
+}
+
+impl Default for CoverRange {
+    fn default() -> Self {
+        CoverRange {
+            lines: (f64::INFINITY, f64::NEG_INFINITY),
+            holes: 0.0,
+            doubles: 0.0,
+            cells: f64::INFINITY,
+        }
+    }
+}
+
+impl CoverRange {
+    pub(super) fn add(&mut self, c: &Cover) {
+        self.lines = (self.lines.0.min(c.lines), self.lines.1.max(c.lines));
+        self.holes = self.holes.max(c.holes);
+        self.doubles = self.doubles.max(c.doubles);
+        self.cells = self.cells.min(c.cells);
+    }
+}
+
+impl std::fmt::Display for CoverRange {
+    fn fmt(&self, f: &mut std::fmt::Formatter) -> std::fmt::Result {
+        write!(
+            f,
+            "cover: inside the lines {:.4}–{:.4}, holes ≤ {:.4}, doubles ≤ {:.4}; whole own cells ≥ {:.4} (information)",
+            self.lines.0, self.lines.1, self.holes, self.doubles, self.cells
+        )
+    }
+}
+
+/// Measures the [`Cover`] at the present step.
+pub(super) fn cover_ways(h: &Plates) -> Cover {
+    let tri = |a: V3, b: V3, c: V3| 0.5 * dot(cross(sub(b, a), sub(c, a)), normalize(a)).abs();
+    let (mut own, mut line, mut full) = (0.0, 0.0, 0.0);
+    for f in &h.faces {
+        let x = f.map(|v| h.grid.pos[v]);
+        full += tri(x[0], x[1], x[2]);
+    }
+    for p in &h.plates {
+        for (s, a) in p.psi.iter().zip(&h.grid.area) {
+            if *s < 0.0 {
+                own += a;
+            }
+        }
+        for f in &h.faces {
+            let x = f.map(|v| h.grid.pos[v]);
+            let s = f.map(|v| p.psi[v]);
+            let all = tri(x[0], x[1], x[2]);
+            // the triangle cut off at the corner `i`, alone on its side of the line
+            let corner = |i: usize| {
+                let (j, k) = ((i + 1) % 3, (i + 2) % 3);
+                all * s[i] / (s[i] - s[j]) * s[i] / (s[i] - s[k])
+            };
+            line += match s.iter().filter(|s| **s < 0.0).count() {
+                0 => 0.0,
+                3 => all,
+                1 => corner((0..3).find(|&i| s[i] < 0.0).expect("one inside")),
+                _ => all - corner((0..3).find(|&i| s[i] >= 0.0).expect("one outside")),
+            };
+        }
+    }
+    let (mut holes, mut doubles) = (0.0, 0.0);
+    for w in 0..h.grid.len() {
+        let x = h.grid.pos[w];
+        match (0..h.plates.len())
+            .filter(|&p| h.psi_at(p, x) < 0.0)
+            .count()
+        {
+            0 => holes += h.grid.area[w] / CAP_N,
+            1 => {}
+            _ => doubles += h.grid.area[w] / CAP_N,
+        }
+    }
+    Cover {
+        lines: line / full,
+        holes,
+        doubles,
+        cells: own / CAP_N,
+    }
 }
 
 /// Run `steps` of `dt` with row 9 at each; prints and returns the last moment.
@@ -108,14 +211,16 @@ pub(super) fn run(name: &str, h: &mut Plates, dt: f64, steps: usize) -> PlateMom
     assert!(dt <= h.longest_step(), "{name}: step too long");
     let (mut gap, mut lap) = (0.0f64, 0.0f64);
     let mut last = None;
+    let mut cover = CoverRange::default();
     for _ in 0..steps {
         h.step(dt);
-        let (m, g, l) = check_cover(h);
+        let (m, g, l, c) = check_cover(h);
         (gap, lap) = (gap.max(g), lap.max(l));
+        cover.add(&c);
         last = Some(m);
     }
     eprintln!(
-        "{name}: widest gap {gap:.3}, overlap {lap:.3} of an edge; {:?}",
+        "{name}: widest gap {gap:.3}, overlap {lap:.3} of an edge; {cover}; {:?}",
         h.budget
     );
     last.unwrap()
@@ -515,6 +620,7 @@ pub(super) fn wandering_plates(
     );
     let (steps, every) = ((myr / dt) as usize, (50.0 / dt) as usize);
     let (mut gap, mut lap, mut oldest) = (0.0f64, 0.0f64, 0.0f64);
+    let mut cover = CoverRange::default();
     for s in 0..steps {
         if s % every == 0 {
             for p in 0..8 {
@@ -524,8 +630,9 @@ pub(super) fn wandering_plates(
         }
         h.step(dt);
         if s % 10 == 9 || s + 1 == steps {
-            let (m, g, l) = check_cover(&h);
+            let (m, g, l, c) = check_cover(&h);
             (gap, lap) = (gap.max(g), lap.max(l));
+            cover.add(&c);
             oldest = (0..m.age.len())
                 .filter(|&w| !m.continental[w])
                 .map(|w| m.age[w])
@@ -538,7 +645,7 @@ pub(super) fn wandering_plates(
         .filter(|p| p.psi.iter().any(|&s| h.inside(s)));
     eprintln!(
         "wandering plates, seed {seed}, level {level}, {myr} Myr: widest gap {gap:.3}, overlap {lap:.3} of an edge; \
-         {} of 8 plates left, oldest sea floor {oldest:.0} Myr; {:?}",
+         {} of 8 plates left, oldest sea floor {oldest:.0} Myr; {cover}; {:?}",
         alive.count(),
         h.budget
     );
