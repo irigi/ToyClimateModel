@@ -1818,8 +1818,10 @@ Owner order "rain fix (question 82), restart check (question 83), then D2 and D3
   the way: the shader first took cos φ as √(1 − μ²), which near the poles magnified the GPU's rounding of μ about a
   hundredfold (2,310 pixels within 10° of the poles off by up to 0.67); now cos φ directly.
 - **Cost per frame** (mean of 240 frames, vsync off, with and without drawn detail, live planet at Now, Intel UHD):
-  window 1600 × 900: globe 5.5–5.9 ms, map 6.2–6.6 ms; **window 1920 × 1002 (full screen): globe 7.1 ms, map
-  10.02 ms — over the plan's 10 ms.** Stopped there (question 85). Under software GL (xvfb) 26–29 ms, not a GPU figure.
+  window 1600 × 900: globe 5.5–5.9 ms, map 6.2–6.6 ms; **window 1920 × 1002 (full screen): globe 7.1 and 6.6 ms, map
+  10.02 and 9.64 ms in two runs (before and after the review fixes, which do not touch the shader): at the plan's 10 ms.**
+  Stopped there (question 85). Rain agreement on the GPU at the end: max 0.019 on the 0–1 check scale (0.04 mm/day) at
+  75°N, rms 0.0007 (cover's limit 0.02 is met with 0.0051). Under software GL (xvfb) 26–29 ms, not a GPU figure.
 - **Cost per step change** (the cell values on the CPU, once per Now step, on the main thread): 1.2–1.6 s on 2 threads
   in the viewer (`--detail-check` prints it); the module alone 2.2 s on 1 thread, 1.2 s on 2, 0.76 s on 4; on the owner's
   16 cores expected about 0.3 s (not measured). So drawn detail pauses while the timeline plays (the cover is then drawn
@@ -1857,8 +1859,9 @@ Latest ruling each; history in [open-questions.md](progress/open-questions.md), 
     drawn cloud ends straight where a cloudy cell meets a clear one (rule 6 cuts it at the edge). Owner to judge in D3;
     possible next steps: (a) let the pattern decide where rain ends between wet cells too (the edge rule with the ratio
     of the two cells' rain instead of wet or dry), and let the cloud recede before a clear cell; (b) accept.
-85. **D3: drawn detail costs 10.02 ms per frame at full screen** (entry 2026-12-17, drawn detail, D3; the plan's limit is
-    10 ms). Intel UHD, map view, 1920 × 1002 window (globe 7.1 ms; 1600 × 900: 5.5–6.6 ms). The shader evaluates ten
+85. **D3: drawn detail costs about 10 ms per frame at full screen** (entry 2026-12-17, drawn detail, D3; the plan's limit
+    is 10 ms). Intel UHD, map view, 1920 × 1002 window: 10.02 and 9.64 ms in two runs (globe 6.6–7.1 ms; 1600 × 900:
+    5.5–6.6 ms). The shader evaluates ten
     octave copies of value noise (eight hashes each) per pixel per frame. Options: (a) draw the detail once per step
     into an equirectangular texture (the picture does not change between steps; expected well under 1 ms per frame and
     a few tens of ms per step change, not measured; the texture must be fine enough, about 8192 × 4096 for T42, for the
