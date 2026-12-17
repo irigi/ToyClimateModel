@@ -237,13 +237,16 @@ impl SimplifiedBettsMiller {
 impl SimplifiedBettsMiller {
     /// Frierson's "shallower" shallow convection (see the type's doc comment) for a column
     /// with CAPE > 0 whose moisture adjustment over `top..l` would moisten. Returns false
-    /// (nothing done) when no level p_shall with zero precipitation exists.
+    /// (nothing done) when no level p_shall with zero precipitation exists. `crossing`: for
+    /// a column whose adjustment over `top..l` would dry (P_q > 0, the CAPE release where the
+    /// humidity trigger failed), require a zero crossing of the precipitation integral.
     fn shallow_adjust(
         &self,
         ctx: &ColumnCtx,
         st: &mut ColumnState,
         tp: &[f64],
         top: usize,
+        crossing: bool,
     ) -> bool {
         let l = st.nlev;
         let planet = ctx.planet;
@@ -258,12 +261,14 @@ impl SimplifiedBettsMiller {
             c += d(k);
             cum[k] = c;
         }
-        // a zero crossing is required: cum[j] > 0 ≥ cum[j − 1]. With P_q ≤ 0 (cum[top] ≤ 0, the
-        // shallow-convection case) the first j with cum[j] > 0 has it; with P_q > 0 (the
-        // CAPE release where the humidity trigger failed) the integral over top..l is positive
-        // and the first such j need not close the budget: there a crossing lower down, or
-        // nothing (question 91 review: the prototype lost water in this case).
-        let Some(j) = (top + 1..l).find(|&j| cum[j] > 0.0 && cum[j - 1] <= 0.0) else {
+        // With P_q ≤ 0 (cum[top] ≤ 0 up to rounding: the shallow-convection case) the first j
+        // with cum[j] > 0 has cum[j − 1] ≤ 0. With P_q > 0 the integral over top..l is
+        // positive and that j need not close the budget, so a zero crossing cum[j] > 0 ≥
+        // cum[j − 1] is required there: lower down, or nothing (question 91 review: the
+        // prototype clamped f and lost water in this case). The P_q ≤ 0 search is kept as it
+        // was, so that existing runs stay bitwise.
+        let Some(j) = (top + 1..l).find(|&j| cum[j] > 0.0 && (!crossing || cum[j - 1] <= 0.0))
+        else {
             return false;
         };
         // fraction of layer j − 1 that makes the integral exactly zero (d_{j−1} < 0)
@@ -406,12 +411,12 @@ impl ColumnScheme for SimplifiedBettsMiller {
             let done = pt > 0.0
                 && match self.shallow {
                     Shallow::None => false,
-                    Shallow::Shallower => self.shallow_adjust(ctx, st, tp, top),
+                    Shallow::Shallower => self.shallow_adjust(ctx, st, tp, top, false),
                     Shallow::Qref => self.qref_adjust(ctx, st, tp, top),
                 };
             if done {
                 diag[4] += 1.0;
-            } else if release && self.shallow_adjust(ctx, st, tp, top) {
+            } else if release && self.shallow_adjust(ctx, st, tp, top, false) {
                 diag[5] += 1.0;
             } else {
                 diag[3] += 1.0;
@@ -423,7 +428,7 @@ impl ColumnScheme for SimplifiedBettsMiller {
             return;
         }
         if self.bl_trigger_rh > 0.0 && !self.bl_triggered(ctx, st) {
-            if release && self.shallow_adjust(ctx, st, tp, top) {
+            if release && self.shallow_adjust(ctx, st, tp, top, true) {
                 diag[5] += 1.0;
             } else {
                 diag[3] += 1.0;
