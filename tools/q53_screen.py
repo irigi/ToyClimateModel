@@ -367,6 +367,11 @@ def main():
         e["eligible_q53"] = bool(e["crit12"] and e["cover"] >= 0.51 and f["closure"] and f["map_corr"]
                                  and 2.4 <= e["p_est"] <= 3.4 and e["h2"] and e["shape"])
         e["_x"] = scaled(sets[ik])
+    if table:  # set 0 is the run itself under its own radiation: the clear-sky shift of the score is not its own
+        own_e = res[0]
+        insol0 = (sc["p4"]["olr"] + sc["p4"]["net_toa"]) / (1 - sc["p4"]["albedo"])
+        own_e["net_toa"] += table["clear_reflected"]
+        own_e["albedo"] -= table["clear_reflected"] / insol0
     picks, note, n_elig, n_n1 = choose(res)
     n_p = sum(e["p_est"] <= 3.4 for e in res)
     print(f"{a.name}: {len(steps)} snapshots, {len(res)} sets; P_est <= 3.4: {n_p}; eligible {n_elig}; "
