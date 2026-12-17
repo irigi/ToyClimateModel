@@ -877,6 +877,34 @@ Moved unchanged from `docs/progress.md` on 2026-12-05 (question 16, with the own
     **Ruled (owner, 2026-12-17):** rule 1 holds over the picture; use `settle` (the advisor's f754995). Acceptance on the
     0.1° grid, four samples, cells over 1 mm/day: 95th percentile at most 5 %, no cell over 60 %; cover as it is; heaviest
     rain not capped. Done (same entry): 95th percentile 2.7–3.3 %, worst 10–20 %.
+89. **Intel GPU: rain over 0.02 at one texel at samples 0 and 496** (entry 2026-12-17, "Questions 87 and 88 solved").
+    0.0210 at 23.69°N, 152.45°E (GPU 1.296, CPU 1.338 mm/day) and 0.0205 at 89.69°S, 7.34°W (1.891 against 1.932);
+    1 of 563 200 checked texels each; samples 248 and 743, and cover and brightness everywhere, pass. Not caused by
+    `settle` (same texels without it: 0.0240, 0.0200). At both, the CPU's own values 1e-4° away differ from each other by
+    up to 0.09 and 3.0 mm/day: steep places. A possible cause, not tested (stopped): in `det_locate` the cell is forced
+    from the CPU's cell map but the place in the cell (px, py) is wrapped; a texel that f32 puts just across a border would
+    take its `smooth_min` weights from the neighbour on the wrong side. Options: (a) clamp px and py towards the forced
+    cell instead of wrapping and check the four samples again (one round); (b) a different limit for isolated texels
+    (needs you). Recommended: (a).
+    **Ruled (owner, 2026-12-17):** the 0.02 limit stays; a texel over it passes only if the GPU's value lies between the
+    smallest and largest of the CPU's values at the texel and 1e-4° N, S, E and W; at most 5 such texels per sample, more
+    is a failure; the check prints each; no clamping (option (a) was tested by the owner's advisor: no digit changes).
+    Written in `docs/plans/fine-detail.md` §9. Done (entry 2026-12-17, "Questions 89 and 90 answered"): samples 0, 248,
+    496 and 743 pass on the Intel GPU; one such texel in all (sample 0: GPU 0.6479 within the CPU's 0.6464–0.6916).
+90. **A rain spot at the tip of the polar cells** (entry 2026-12-17, "Questions 87 and 88 solved"). At a pole all the
+    polar cells meet; each has its own rain factor, fitted at points no nearer the pole than a quarter of the cell, while
+    near the tip they all draw from the same small piece of the planet. A cell whose points saw little cloud gets a large
+    factor, which multiplies the shared pattern at the tip: sample 496, a north polar cell, up to 47 mm/day at 0.3° from
+    the pole against a cell mean of 0.9; half its rain in the eighth of the cell nearest the pole. `settle` keeps the cell
+    mean right but not the shape. Not looked at by eye yet (step 6). It comes from the model grid (polar cells are
+    wedges), not from a rule that depends on latitude. Options: (a) fit the factors in `draw` on points even in latitude
+    weighted by area too (as `settle` integrates), so the tip is seen when the factor is set; (b) accept. Recommended:
+    look at it first, then (a).
+    **Ruled (owner, 2026-12-17):** take over the advisor's 693944e after review: at a pole `smooth_min` uses the mean of the
+    whole polar row (cells with `EMPTY_K` left out), CPU and shader, never more than a cell's own value; record test
+    `polar_rain`. Done (entry 2026-12-17, "Questions 89 and 90 answered"): taken over; rain within 0.5° of the pole 1.17
+    times the row mean (was 1.39), at most 28 mm/day (was 47; advisor's numbers); the poles by eye at samples 496 and 620
+    in `docs/figures/fine_detail/d3_poles.jpg`.
 
 104. **P10 plates: 5.6's own rifting cannot keep the plates** (entry 2026-12-17 (4), PR E2). With rest 150 Myr and wait 100
     Myr (both assumptions), the largest plate joins about every 40 Myr and never rests long enough: every split of seed 201

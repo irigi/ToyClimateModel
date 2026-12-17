@@ -44,6 +44,7 @@ const PRESENT := [
 const VIEW_SMOOTH := "Smooth view: interpolated between the model cells (cubic, never beyond the values of the neighbouring cells); no detail finer than the model grid is added."
 const VIEW_GRID := "Model grid view: each model cell drawn with its own value."
 const VIEW_DRAWN := "Drawn detail (INVENTED): the clouds and rain inside each model cell are made up by a pattern that moves with the model's 850 hPa wind; averaged over each model cell they give the model's own value. Only at Now; never in climate maps, scores or the values of a clicked place."
+const VIEW_DRAWN_COVER := "Its cover averages to clt_now, the cover of this step's clouds; the smooth view and the values of a clicked place show clt, the cover the radiation used, which is one step older."
 const VIEW_DRAWN_OLDER := "This hour is still being drawn: the drawn detail shown is of %s until it is ready."
 const VIEW_RELIEF_TIP := "Relief detail (temperature and rain corrected for the mountains inside a model cell) is not built yet: it needs the downscaling of milestone P8."
 ## Maps that can show drawn detail at "Now" (view 4 of docs/plans/fine-detail.md), with what
@@ -87,6 +88,8 @@ var bar: PanelContainer
 var reasons := {}
 ## Shown after a map that is not available here was asked for (until the next choice).
 var fallback_note := ""
+## why drawn detail is not shown at this step (set again by every refresh)
+var detail_note := ""
 ## Live model: the maps have no data yet (the model has not run).
 var live_note := ""
 var last_status := ""
@@ -125,6 +128,8 @@ var bake_tex := {}
 var bake_map_for := ""
 ## The next strip to draw into the hidden texture (−1: none being drawn), and what it will hold.
 var bake_strip := -1
+## the process frame the last strip was queued in
+var bake_frame := -1
 var bake_next := {}
 ## The caption without the note on an older drawn hour, and its end (`_set_caption`).
 var caption_head := ""
@@ -524,7 +529,7 @@ func process(dt: float) -> void:
 		ui.marks.queue_redraw()
 	_bake_step()
 	# drawn detail: collect an hour drawn in the background; show it if it is the one asked for
-	if archive != null and archive.detail_poll() >= 0 and det_waiting >= 0 and archive.detail_request(det_waiting) == 2:
+	if archive != null and archive.detail_poll() >= 0 and det_waiting >= 0 and archive.detail_request(det_waiting) != 1:
 		refresh()
 	if not playing:
 		return
@@ -689,6 +694,7 @@ func refresh() -> void:
 	_set_param("has_particles", flow_on)
 	_set_param("has_iso", iso_on)
 	ui.marks.queue_redraw()
+	detail_note = ""
 	var det := _detail_on() and _show_detail()
 	detail_shown = det
 	_set_param("has_detail", det)
@@ -714,6 +720,8 @@ func refresh() -> void:
 		cap = cap.replace("Classified per pixel from the interpolated climate.", "Classified per model cell.")
 	if det:
 		cap += " " + VIEW_DRAWN
+		if archive.is_available("raw:clt_now", 3, index, false):
+			cap += " " + VIEW_DRAWN_COVER
 	elif _has_view(style):
 		cap += " " + (VIEW_SMOOTH if smooth else VIEW_GRID)
 	caption_head = cap
@@ -751,7 +759,7 @@ func _live_data_note(style: String) -> String:
 func _set_live_note(s: String) -> void:
 	live_note = s
 	var parts := []
-	for t in [fallback_note, live_note]:
+	for t in [fallback_note, detail_note, live_note]:
 		if t != "":
 			parts.append(t)
 	ui.notice.text = "\n".join(parts)
@@ -870,7 +878,7 @@ func _show_detail() -> bool:
 	var st: int = archive.detail_request(index)
 	if st == 0:
 		det_waiting = -1
-		fallback_note = "Drawn detail is not available at this step: " + archive.get_last_error()
+		detail_note = "Drawn detail is not available at this step: " + archive.get_last_error()
 		return false
 	if st == 2:
 		det_waiting = -1
@@ -902,7 +910,7 @@ func _set_caption() -> void:
 func _bake_detail(i: int) -> bool:
 	var r: Dictionary = archive.get_detail(i)
 	if not r.has("cells0"):
-		fallback_note = "Drawn detail is not available at this step: " + archive.get_last_error()
+		detail_note = "Drawn detail is not available at this step: " + archive.get_last_error()
 		return false
 	if bake_vps.is_empty():
 		_make_bake(r["tex_w"], r["tex_h"])
@@ -911,7 +919,7 @@ func _bake_detail(i: int) -> bool:
 	if bake_map_for != run_id:
 		var m: Image = archive.get_detail_cell_map()
 		if m == null:
-			fallback_note = "Drawn detail is not available yet: its texture map is not made"
+			detail_note = "Drawn detail is not available yet: its texture map is not made"
 			return false
 		_set_bake_tex("det_cellmap", m)
 		bake_map_for = run_id
@@ -940,6 +948,7 @@ func _bake_detail(i: int) -> bool:
 	bake_next = {"key": _det_key(i), "index": i, "water": r["has_water"],
 			"r_liquid": r["r_liquid"], "ms": r.get("drawn_ms", 0.0)}
 	bake_strip = 0
+	bake_frame = -1
 	_bake_step()
 	return true
 
@@ -949,6 +958,17 @@ func _bake_detail(i: int) -> bool:
 func _bake_step() -> void:
 	if bake_strip < 0:
 		return
+	if archive == null:
+		# the live model: nothing to show the drawing on
+		bake_strip = -1
+		bake_next = {}
+		return
+	# at most one strip per frame: a strip queued and moved again before the frame is drawn
+	# would be skipped (refresh() from an input event, then process() in the same frame)
+	var frame := Engine.get_process_frames()
+	if frame == bake_frame:
+		return
+	bake_frame = frame
 	var back := bake_vps[1] if bake_vp == bake_vps[0] else bake_vps[0]
 	if bake_strip < BAKE_STRIPS:
 		var rect := bake_rects[bake_vps.find(back)]

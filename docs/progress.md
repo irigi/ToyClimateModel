@@ -1955,6 +1955,61 @@ are wall-clock on 2 threads under that load.
 - Checks (at 40d33cf): `scripts/check` OK; `scripts/viewer_check` on out/p9/t42_explorer OK (912 checks, 0 failed);
   module tests 19 pass, 4 ignored; `rain_extremes` passes the acceptance at all four samples; `--detail-check` as above.
 
+### Questions 89 and 90 answered: pole rule taken over, steep texels, switch frame, step 6 (checkpoint)
+Owner order "questions 89 and 90 answered, finish steps 4 and 6" (rulings: take over 693944e; 0.02 stays, a texel over it
+passes only between the CPU's own values at it and 1e-4° N/S/E/W, at most 5 per sample; 3.8–4.5 s per hour accepted on a
+busy machine; the strip aim of 30 ms for one more round). Branch `detail-d3` (#73, draft). Machine busy (load 14–22 of 16
+cores); times are wall-clock on 2 threads under that load.
+
+- **Step 1.** 693944e (the advisor's pole rule: at a pole `smooth_min` uses the mean of the whole polar row without
+  `EMPTY_K`, CPU `DetailGrid::pole_min` and shader `det_pole`; record test `polar_rain`) reviewed and taken over
+  (fast-forward); the mean never raises a cell above its own value (`min(own, pole)`), and the rule is about the cells
+  that meet at a pole, not about latitude. origin/main merged (closed-questions.md: all entries kept). Ruling 2 in
+  `detail_check.gd`: every texel over 0.02 is printed with the CPU's values at it and 1e-4° N/S/E/W (same channel
+  transform as the comparison); it passes only inside their range, at most 5 (`STEEP_MAX`); written in
+  `docs/plans/fine-detail.md` §9. **Intel UHD, four samples, all pass:** cover max 0.0074, 0.0079, 0.0014, 0.0035; rain
+  0.0210 (1 texel, steep: GPU 0.6479 within the CPU's 0.6464–0.6916), 0.0063, 0.0156, 0.0069; brightness 0.0020, 0.0010,
+  0.0015, 0.0008. `rain_extremes` with the pole rule (samples 0, 248, 496, 743): 95th percentile **2.7, 2.8, 3.3, 2.7 %**,
+  worst 16, 12, 20, 10 %; water in rain cells 95th percentile 1.1–1.6 %; draw 1.77–1.85 s + settle 2.28–2.98 s (load 14).
+- **Step 2, the switch frame.** Measured on the Intel GPU: the full `refresh()` of the Explorer 65–68 ms, the legend
+  2 ms, `set_texture` 0.04 ms, the first use of the new texture about 0. Fixed: at the switch only the texture and the
+  caption's time change (`_set_caption`; a full refresh only if detail was not shown before or the water or `r_liquid`
+  changed). Then two strips sometimes fell in one frame (+41 ms): 16 strips of 128 rows instead of 8. **Longest frame
+  while an hour is drawn: +24.3 and +24.6 ms (samples 248, 496, load ~15), +29.2 and +27.1 ms (load 22): aim 30 ms
+  met**; 145–158 ms of GPU work in all per hour. Draw + settle in the viewer 5.3–5.8 s per hour at load 22 (above the
+  accepted 3.8–4.5 s; 4.1 s at load 14 earlier in this round).
+- **Cost per frame** (Intel, 1600 × 900, load 22): globe 0.83–1.58 ms, map 1.98–2.24 ms (limit 10). Both about 1 ms more
+  than in the last entry (0.10–0.40, 0.65–0.99 ms at load ~13). Not the pole loop: with `det_pole` cut to one texel
+  (temporary) the map still took 2.17 ms. Cause not found; the load differs.
+- **Step 3 (step 6 of the earlier order).** *Left panel after Tab*: reproduced on a copy of the detail run with only its
+  monthly files (a run shorter than a year): the yearly mean of tas is NaN, printed as "-nane--9223372036854775808 …" in
+  a label that did not wrap: panel 518 px (limit 318) over the time bar; `ui_check` on that copy: 4 failed. Fixed: the
+  label wraps at the panel width and says "no values for this year (the run may be too short for it)"; `ui_check` on the
+  copy 0 failed. *Figures* (new options `--look=<lat>,<lon>`, `--zoom=<distance>`; all drawn panels labelled INVENTED;
+  sample 248, Now): `docs/figures/fine_detail/d3_before_after.jpg`. Globe: the smooth view spreads partial cover as a
+  veil, so it looks whiter; the drawn one has patches whose brightness comes from the drawn cloud water. Cloud and rain
+  maps: the drawn ones break the cells into patches and showers and keep the large structures (fronts, the ITCZ).
+  Closest zoom (1.3 radii, 15° S 174° E): drawn clouds with soft edges, no cell borders or seams visible. *Poles*
+  (`d3_poles.jpg`, rain at 75° view): north at 496 and 620 and south at 496, no spot at the pole; near the tip the drawn
+  rain keeps the wedge shape of the polar cells that the smooth view shows (at 620 N a thin streak along one meridian, at
+  496 S a fan), at 4–16 mm/day, not the earlier 47. The rays over Antarctica are the relief shading. The viewer's
+  `--look` cannot aim at 89° (it steers by the camera's longitude); 75° shows the pole in the upper disc.
+- **Step 4, code review** (`/code-review`, whole #73): five findings, all in the viewer, all fixed except
+  the choice in (v): (i) a strip could be skipped when a bake began outside `process()` (a key or slider), because
+  `process()` queued the next strip in the same frame (a band near the north pole would keep an older hour): now at most
+  one strip per process frame; (ii) switching to the live model during a bake called a method on a null archive: the
+  bake is dropped; (iii) an hour that failed to draw while another was drawing left "still being drawn" on screen: the
+  Explorer refreshes when the hour waited for is no longer being drawn, and shows the "not available" note; (iv) that
+  note stayed after later steps drew fine: drawn detail has its own note, cleared by every refresh; (v) the drawing's
+  cover averages to `clt_now` (same step's clouds, chosen in D1 so rain is not drawn under no cloud), while the Cloud
+  cover map and a clicked place show `clt` (the radiation's, one step older): the caption now says so where the run has
+  `clt_now`; which field the map should show is question 108. After the fixes: Intel `--detail-check` sample 0 passes
+  (cover 0.0074, rain 0.0210 at the one steep texel, brightness 0.0020; longest strip frame +26.9 ms; draw 6.1–6.5 s
+  per hour at load 28; cost per frame globe 2.98, map 2.85 ms); `scripts/check` OK (all tests pass); `scripts/viewer_check`
+  on out/p9/t42_explorer OK (every part 0 failed); `ui_check` on the monthly-only copy of the detail run 0 failed.
+- **Open, not done:** nothing stopped. The draw time over 4.5 s at load 22 and the ~1 ms rise of the cost per frame are
+  recorded, not chased. One new question, 108 (107 is taken on main).
+
 ## 2026-12-17 (3) — P10 plates PR E1 (owner's rulings 1–3) (stopped on row 9's cover, question 103; resumed after the ruling)
 
 Order of 2026-12-17: rulings 1–3 (no half-edge join; shortening averaged over the whole converging edge; crust beyond
@@ -2201,6 +2256,13 @@ The figures: none produced (numbers only).
 Latest ruling each; history in [open-questions.md](progress/open-questions.md), closed ones in
 [closed-questions.md](progress/closed-questions.md).
 
+108. **Drawn cover against the Cloud cover map: `clt_now` or `clt`** (entry 2026-12-17, "Questions 89 and 90 answered",
+    code review). The drawing averages per cell to `clt_now`, the cover of the step's own clouds (chosen in D1: with the
+    radiation's `clt`, one step older, about 5 % of raining cell-samples had no cloud). The Cloud cover map, the planet's
+    smooth view and a clicked place show `clt`. Where the clouds moved in one step the drawn cell and the smooth cell
+    differ (e.g. 70 % against 40 %). The caption now names both. Options: (a) keep, as captioned; (b) show `clt_now` at
+    Now in the map and the clicked values too, where the run has it (the climate scales keep `clt`); (c) draw with `clt`
+    (rain without cloud comes back in those cells). Recommended: (b).
 91. **0.3-bar crash on day 6** (entry 2026-12-17, P7 physics fixes, step 4). Gridpoint storms of large-scale condensation
     (258 mm/day, ω −0.84 Pa s⁻¹) drive the vertical Courant number of the explicit centred vertical advection to 1 at σ 0.09–0.13;
     a 2Δσ zigzag then grows 25 % per step. dt 10 min, `bl_trigger_rh = 0` or no convection survive but stay on the edge
@@ -2208,24 +2270,6 @@ Latest ruling each; history in [open-questions.md](progress/open-questions.md), 
     (b) a time step rule by surface pressure (workaround); (c) the cause: the moist physics at low pressure (SBM trigger and
     relaxation against instant grid-scale condensation), or a vertical advection without the explicit limit (as the humidity
     tracer already sub-steps). Needs the owner.
-90. **A rain spot at the tip of the polar cells** (entry 2026-12-17, "Questions 87 and 88 solved"). At a pole all the
-    polar cells meet; each has its own rain factor, fitted at points no nearer the pole than a quarter of the cell, while
-    near the tip they all draw from the same small piece of the planet. A cell whose points saw little cloud gets a large
-    factor, which multiplies the shared pattern at the tip: sample 496, a north polar cell, up to 47 mm/day at 0.3° from
-    the pole against a cell mean of 0.9; half its rain in the eighth of the cell nearest the pole. `settle` keeps the cell
-    mean right but not the shape. Not looked at by eye yet (step 6). It comes from the model grid (polar cells are
-    wedges), not from a rule that depends on latitude. Options: (a) fit the factors in `draw` on points even in latitude
-    weighted by area too (as `settle` integrates), so the tip is seen when the factor is set; (b) accept. Recommended:
-    look at it first, then (a).
-89. **Intel GPU: rain over 0.02 at one texel at samples 0 and 496** (entry 2026-12-17, "Questions 87 and 88 solved").
-    0.0210 at 23.69°N, 152.45°E (GPU 1.296, CPU 1.338 mm/day) and 0.0205 at 89.69°S, 7.34°W (1.891 against 1.932);
-    1 of 563 200 checked texels each; samples 248 and 743, and cover and brightness everywhere, pass. Not caused by
-    `settle` (same texels without it: 0.0240, 0.0200). At both, the CPU's own values 1e-4° away differ from each other by
-    up to 0.09 and 3.0 mm/day: steep places. A possible cause, not tested (stopped): in `det_locate` the cell is forced
-    from the CPU's cell map but the place in the cell (px, py) is wrapped; a texel that f32 puts just across a border would
-    take its `smooth_min` weights from the neighbour on the wrong side. Options: (a) clamp px and py towards the forced
-    cell instead of wrapping and check the four samples again (one round); (b) a different limit for isolated texels
-    (needs you). Recommended: (a).
 52. **P10 G1a row 11 (ridge age and depth) not met** (entry 2026-12-16, questions 43/46/47, step 7): 42 of 665 ridge cells
     outside spacing/(ω cos φ) + dt, worst 2.06×; spurious young crust near λ ≈ −5.75° from the gap-fill rule. Rows 8, 9, 12 pass.
     Next session continues on the cover rules; the tolerance stays.
