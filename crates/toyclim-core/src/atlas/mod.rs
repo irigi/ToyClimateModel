@@ -4,6 +4,8 @@
 //! display-side post-processing of model output; nothing feeds back into the model.
 //!
 //! - [`archive`]: open a run directory (`meta.json`, `climatology/`, `fields/`).
+//! - [`detail`]: drawn fine detail for the live planet view, **invented** and labelled,
+//!   with the model's cell means kept (`docs/plans/fine-detail.md`).
 //! - [`time`]: the explorer's time scales (year, season, month, snapshot) and seasons as
 //!   quarters of the orbit.
 //! - [`flow`]: winds, Ekman drift, pressure centres, heat transport, meteogram (V1).
@@ -16,6 +18,7 @@
 //! - [`weather`]: the run's 6-hourly weather stream (V1).
 
 pub mod archive;
+pub mod detail;
 pub mod flow;
 pub mod koppen;
 pub mod products;
