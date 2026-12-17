@@ -26,9 +26,10 @@
 //!
 //! Cells that rain without cloud: in the weather stream they have two causes (measured on
 //! the T42 explorer, entry of 2026-12-17 in `docs/progress.md`): the cover `clt` of a step
-//! comes from the radiation, which uses the clouds of the step before (45 %), and the model's
-//! large-scale condensation rains from saturated low layers that get no cloud under the
-//! Slingo low-cloud rules (the lowest layer, or sinking air at σ ≥ 0.8; 53 %). The first is
+//! comes from the radiation, which uses the clouds of the step before (about 5 % of such
+//! cell-samples over a month), and the model's large-scale condensation rains from saturated
+//! low layers that get no cloud under the Slingo low-cloud rules (the lowest layer, or sinking
+//! air at σ ≥ 0.8; about 95 %). The first is
 //! removed by drawing with `clt_now` (the cover of the same step's clouds) where the run has
 //! it. The second is the model's own: such a cell is drawn with rain shaped by the same
 //! pattern but no cloud, as the model has it (rule 6 forbids drawing cloud the model

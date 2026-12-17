@@ -778,3 +778,46 @@ fn dump_sample() {
         d.water.as_ref().map_or(0.0, |x| edge_ratio(&dg, x, 0.0))
     );
 }
+
+/// The rain factor's interpolation: continuous across cell edges (a jump between neighbouring
+/// fine points no larger than inside a cell), nowhere in a cell above the cell's own value, and
+/// zero in a cell whose value is zero.
+#[test]
+fn smooth_min_is_continuous_and_bounded() {
+    let g = grid(16, 32);
+    let dg = DetailGrid::new(&g, 6);
+    let k: Vec<f64> = (0..g.len())
+        .map(|i| {
+            if i % 7 == 3 {
+                0.0
+            } else {
+                1.0 + (i * 37 % 11) as f64
+            }
+        })
+        .collect();
+    let f = dg.smooth_min(&k);
+    let own = dg.spread(&k);
+    for p in 0..dg.len() {
+        assert!(
+            f[p] >= 0.0 && f[p] <= own[p] + 1e-12,
+            "above the cell's own value"
+        );
+        if own[p] == 0.0 {
+            assert_eq!(f[p], 0.0);
+        }
+    }
+    // largest jump between east-west neighbours across a cell edge against inside a cell: the
+    // interpolation is linear over half a cell, so a step is at most (range of k) / (sub / 2)
+    let (rows, cols) = dg.shape();
+    let mut across: f64 = 0.0;
+    for r in 0..rows {
+        for c in (dg.sub - 1..cols).step_by(dg.sub) {
+            across = across.max((f[r * cols + c] - f[r * cols + (c + 1) % cols]).abs());
+        }
+    }
+    let range = k.iter().cloned().fold(0.0, f64::max);
+    assert!(
+        across <= range / (dg.sub as f64 / 2.0) + 1e-9,
+        "jump across a cell edge {across}"
+    );
+}
