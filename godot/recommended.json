@@ -1,0 +1,23 @@
+{
+  "_doc": "The start page's recommended runs and live cases (owner, 2026-12-17, question 80). 'path' is relative to the runs folder (--runs-dir), 'case' to cases/. A run whose folder is missing is skipped. The maps an entry lacks are worked out when the page opens, by the same rules as the greyed-out map list. Titles and lines are written by hand: describe the run, never its quality.",
+  "runs": [
+    {"path": "p9/t42_explorer", "title": "Earth, T42, one year with every map",
+     "line": "Gate A physics (prescribed sea temperatures), year 7, with the 6-hourly weather stream."},
+    {"path": "q38/t42/eq6", "title": "Earth with its own ocean, T42",
+     "line": "Coupled wind-driven ocean (P6b), gate A atmosphere, years 45-50."},
+    {"path": "q46/runs/hab1_both", "title": "TRAPPIST-1e, tidally locked ocean planet",
+     "line": "THAI Hab 1 at T21, 2600 K star, 7320 days."},
+    {"path": "q46/runs/yang_both", "title": "Tidally locked planet, 60-day orbit, 3400 K star - not in equilibrium",
+     "line": "Yang et al. (2013) set-up at T21, 1800 days."},
+    {"path": "q50/records/tropoplate_t42_year", "title": "TropoPlate world, T42, one year",
+     "line": "Generated continents (P10), 50 m slab ocean, one year after the T21 spin-up."}
+  ],
+  "cases": [
+    {"case": "viewer/testworld_t21", "title": "Test world, live",
+     "line": "The committed test continents, Earth orbit, present physics, T21."},
+    {"case": "viewer/ocean_planet_t21", "title": "Ocean planet, live",
+     "line": "No land, Earth orbit, present physics, T21."},
+    {"case": "viewer/tidally_locked_t21", "title": "Tidally locked planet, live",
+     "line": "THAI Hab 1 set-up (TRAPPIST-1e) with the present physics, T21."}
+  ]
+}

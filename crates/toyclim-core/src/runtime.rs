@@ -45,9 +45,20 @@ pub struct SnapshotField {
     pub data: Vec<f32>,
     /// Min and max per level (for colour scaling).
     pub range: Vec<(f32, f32)>,
+    /// The same field on the model's Gaussian grid, `[lev][lat][lon]` (`nlat` × `nlon` per
+    /// level): the cell values, for a viewer's own interpolation and its point readout.
+    pub grid: Vec<f32>,
+    pub nlat: usize,
+    pub nlon: usize,
 }
 
 impl SnapshotField {
+    /// One level on the Gaussian grid, `[lat][lon]`.
+    pub fn grid_level(&self, lev: usize) -> &[f32] {
+        let n = self.nlat * self.nlon;
+        &self.grid[lev * n..(lev + 1) * n]
+    }
+
     /// Data of one level, `[row][col]`.
     pub fn level(&self, lev: usize) -> &[f32] {
         let n = self.width * self.height;
@@ -264,6 +275,7 @@ impl Worker {
             if let Some(f) = self.model.field(name) {
                 let mut data = Vec::with_capacity(f.nlev * self.regrid.width * self.regrid.height);
                 let mut range = Vec::with_capacity(f.nlev);
+                let grid: Vec<f32> = f.data[..f.nlev * npts].iter().map(|&x| x as f32).collect();
                 for lev in 0..f.nlev {
                     let img = self.regrid.regrid(&f.data[lev * npts..(lev + 1) * npts]);
                     let (lo, hi) = img
@@ -281,6 +293,9 @@ impl Worker {
                     height: self.regrid.height,
                     data,
                     range,
+                    grid,
+                    nlat: g.nlat,
+                    nlon: g.nlon,
                 });
             }
         }
@@ -348,6 +363,18 @@ mod tests {
         assert_eq!(s.fields.len(), 2);
         assert_eq!(s.fields[0].data.len(), 64 * 32);
         assert!(s.fields[0].range[0].0 > 7000.0); // RH depth ≈ 8 km
+                                                  // the Gaussian-grid copy: T21 is 32 × 64, every cell within the regridded range
+        let f = &s.fields[0];
+        assert_eq!((f.nlat, f.nlon, f.grid.len()), (32, 64, 32 * 64));
+        let (lo, hi) = f.range[0];
+        let (glo, ghi) = f
+            .grid_level(0)
+            .iter()
+            .fold((f32::MAX, f32::MIN), |(a, b), &x| (a.min(x), b.max(x)));
+        assert!(
+            glo <= lo && ghi >= hi,
+            "bilinear values lie within the cell values"
+        );
         r.send(Command::Run);
         wait_for(&r, |s| s.step > 10);
         r.send(Command::Pause);
