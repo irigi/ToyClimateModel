@@ -116,7 +116,7 @@ var det_waiting := -1
 ## two of them, `bake_vp` the one shown and the other drawn into in BAKE_STRIPS strips, one per
 ## frame, so that no frame draws a whole hour; shown when complete. Their material (shared: only
 ## the one drawn into is updated) and textures, and the run whose cell map it holds.
-const BAKE_STRIPS := 8
+const BAKE_STRIPS := 16
 var bake_vp: SubViewport
 var bake_vps: Array[SubViewport] = []
 var bake_rects: Array[ColorRect] = []
@@ -126,6 +126,9 @@ var bake_map_for := ""
 ## The next strip to draw into the hidden texture (−1: none being drawn), and what it will hold.
 var bake_strip := -1
 var bake_next := {}
+## The caption without the note on an older drawn hour, and its end (`_set_caption`).
+var caption_head := ""
+var caption_tail := ""
 ## Tidally locked planet: Vector2(lat, lon) of the substellar point and where it comes from,
 ## or null; `far_side` shows the side away from the star.
 var star = null
@@ -706,12 +709,11 @@ func refresh() -> void:
 		cap = cap.replace("Classified per pixel from the interpolated climate.", "Classified per model cell.")
 	if det:
 		cap += " " + VIEW_DRAWN
-		if det_baked_index != index:
-			cap += " " + VIEW_DRAWN_OLDER % _now_label(det_baked_index)
 	elif _has_view(style):
 		cap += " " + (VIEW_SMOOTH if smooth else VIEW_GRID)
-	cap += _planet_notes(style)
-	ui.caption.text = "" if expert_raw else cap
+	caption_head = cap
+	caption_tail = _planet_notes(style)
+	_set_caption()
 	_sync_controls()
 	_update_point_view()
 	_status("")
@@ -880,6 +882,15 @@ func _det_key(i: int) -> String:
 	return "%d|%d" % [archive.get_instance_id(), i]
 
 
+## The caption: what refresh() made of the map, the note on an older drawn hour, the notes on
+## the planet.
+func _set_caption() -> void:
+	var cap := caption_head
+	if detail_shown and det_baked_index != index:
+		cap += " " + VIEW_DRAWN_OLDER % _now_label(det_baked_index)
+	ui.caption.text = "" if expert_raw else cap + caption_tail
+
+
 ## Draw hour `i` (drawn by ClimateArchive) into the hidden detail texture, on the GPU
 ## (shaders/detail_bake.gdshader), in strips over the next BAKE_STRIPS frames (`_bake_step`); it
 ## is shown when complete. False (with a note) when the hour has no drawing.
@@ -946,13 +957,21 @@ func _bake_step() -> void:
 	bake_strip = -1
 	bake_vp = back
 	_set_param("det_tex", back.get_texture())
+	var light: bool = detail_shown and det_water == bake_next["water"] \
+			and det_r_liquid == bake_next["r_liquid"]
 	det_baked = bake_next["key"]
 	det_baked_index = bake_next["index"]
 	det_water = bake_next["water"]
 	det_r_liquid = bake_next["r_liquid"]
 	detail_ms = bake_next["ms"]
 	bake_next = {}
-	if det_baked.begins_with("%d|" % archive.get_instance_id()):
+	if not det_baked.begins_with("%d|" % archive.get_instance_id()):
+		return
+	if light:
+		# only the texture and the caption's note on the hour shown change: a full refresh would
+		# take a frame of about 65 ms (measured on the Intel GPU)
+		_set_caption()
+	else:
 		refresh()
 
 
