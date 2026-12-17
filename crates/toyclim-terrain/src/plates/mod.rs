@@ -193,6 +193,9 @@ const REST: f64 = 1e-10;
 /// A cell centre lying exactly on the first edge is put this far \[rad\] inside the lowest plate of
 /// the tie, so that it belongs to one plate.
 const TIE: f64 = 1e-9;
+/// Pieces of one plate closer than this many edges (a gap) or overlapping leave their common edge as
+/// it is.
+const SUTURE_EDGES: f64 = 0.5;
 /// Two plates converge when they overlap by this many edges somewhere in a step.
 const CONVERGE_EDGES: f64 = 0.01;
 
@@ -427,9 +430,16 @@ impl Plates {
         let mine = pl.psi[k];
         let (mut f, mut by) = (f64::NEG_INFINITY, None);
         for &(q, other) in others.iter().flatten() {
-            // pieces of one plate do not move against each other: their common edge, the suture,
-            // stays as it is, bit for bit (design 5.1)
-            let (g, cut) = if pl.plate == self.plates[q].plate || (mine + other).abs() < REST {
+            // pieces of one plate do not move against each other: where they touch or overlap
+            // their common edge, the suture, stays as it is, bit for bit (design 5.1); across a gap
+            // the piece may grow up to its plate-mate's edge, never into it, and never cuts it
+            let (g, cut) = if pl.plate == self.plates[q].plate {
+                if mine + other <= SUTURE_EDGES * self.grid.max_edge() {
+                    (mine, None)
+                } else {
+                    (-other, None)
+                }
+            } else if (mine + other).abs() < REST {
                 (mine, None)
             } else if mine + other >= 0.0 {
                 (0.5 * (mine - other), None)

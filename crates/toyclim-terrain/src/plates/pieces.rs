@@ -262,7 +262,9 @@ impl Plates {
         let f: Vec<f64> = (0..n)
             .map(|k| mate.psi[k].min(self.psi_at(s, xs[k])))
             .collect();
-        let psi = self.redistance(&f, true);
+        // only where the union changed the edge is it drawn anew: the mate's other edges keep their
+        // values
+        let psi = self.redistance(&f, false);
         let mut crust = mate.crust.clone();
         let mut made = 0.0;
         for k in 0..n {

@@ -13,6 +13,9 @@
 //!   which is deleted at the next step; numbers are never reused.
 //! - `merge_past_the_limit`: a plate cut into 30 pieces is merged back to [`MAX_PIECES`] in one step;
 //!   the merges are counted and the budget closes with the resampling booked.
+//! - *Added after the review of 2026-12-17:* `joined_plate_spreads`: a plate of two pieces (joined
+//!   at the start) spreads away from a third plate: new sea floor is made on both sides of the ridge
+//!   (on each the plate's share within 10 % of half), row 9 holds, the suture does not move.
 //! - `restart_with_draws` (row 12 with the generator): motions drawn from the history's generator
 //!   every 25 steps; 100 steps = 50, save, load, 50 bitwise.
 
@@ -238,4 +241,53 @@ fn restart_with_draws() {
     go(&mut c, 50);
     assert!(json(&a) == json(&c), "restart with draws differs");
     assert_ne!(a.rng, Rng::new(42));
+}
+
+#[test]
+fn joined_plate_spreads() {
+    let seeds = [
+        normalize([1.0, 0.3, 0.1]),
+        normalize([-0.4, 1.0, -0.2]),
+        normalize([-0.5, -0.8, 0.3]),
+    ];
+    let mut h = Plates::new(
+        Icosphere::new(4),
+        &[(Z, 0.0); 3],
+        |p, x| dot(seeds[p], x),
+        |_, _| PlateCrust {
+            continental: false,
+            thickness: NEW_OCEAN_CRUST_THICKNESS,
+            made: -100.0,
+        },
+        2,
+    );
+    // pieces 0 and 1 are one plate; the plate turns one way about z, piece 2 the other
+    h.join(0, 1);
+    h.set_motion(0, Z, 0.006);
+    h.set_motion(2, Z, -0.006);
+    let sets: Vec<_> = (0..2).map(|p| inside_cells(&h, p)).collect();
+    let young = |h: &Plates, ps: &[usize]| -> f64 {
+        ps.iter()
+            .map(|&p| {
+                (0..h.grid.len())
+                    .filter(|&k| {
+                        h.inside(h.plates[p].psi[k])
+                            && h.plates[p].crust[k].is_some_and(|c| c.made > 0.0)
+                    })
+                    .map(|k| h.grid.area[k])
+                    .sum::<f64>()
+            })
+            .sum()
+    };
+    run("joined plate spreads", &mut h, 2.0, 40);
+    let (a, b) = (young(&h, &[0, 1]), young(&h, &[2]));
+    eprintln!(
+        "joined plate spreads: young sea floor on the joined plate {a:.4}, on the third {b:.4} sr"
+    );
+    assert!(a > 0.0 && b > 0.0);
+    assert!((a / (a + b) - 0.5).abs() < 0.05, "{a} {b}");
+    // the suture: cells of piece 0 that were in piece 1 (or back) only where piece 2 met them
+    let moved = (inside_cells(&h, 0).intersection(&sets[1]).count())
+        + (inside_cells(&h, 1).intersection(&sets[0]).count());
+    assert_eq!(moved, 0, "the suture moved");
 }
