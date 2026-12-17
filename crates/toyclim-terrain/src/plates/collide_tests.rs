@@ -274,3 +274,56 @@ fn sutures_stay_over_1_gyr() {
     // measured: 5 flips in 3.0 million
     assert!(flips * 100_000 < seen, "sutures creep");
 }
+
+/// Figures of one collision (PR C checkpoint): the two discs of `two_discs_collide` written as CSV
+/// before contact (40 Myr), during it (55 Myr) and after the join with decay (120 Myr), to the
+/// folder in `P10_FIGURE_DIR` (default the system's temporary folder). `tools/p10_plates_plot.py`
+/// draws them.
+#[test]
+#[ignore = "writes CSV files for figures"]
+fn record_one_collision() {
+    let dir = std::env::var("P10_FIGURE_DIR")
+        .map(std::path::PathBuf::from)
+        .unwrap_or_else(|_| std::env::temp_dir());
+    let deg = PI / 180.0;
+    let at = |lon: f64| [(lon * deg).cos(), (lon * deg).sin(), 0.0];
+    let (ca, cb) = (at(-50.0), at(50.0));
+    let w = 0.01;
+    let mut h = Plates::new(
+        Icosphere::new(5),
+        &[(Z, w), (Z, -w)],
+        |p, x| if p == 0 { -x[1] } else { x[1] },
+        |p, x| {
+            let c = if p == 0 { ca } else { cb };
+            let land = super::edge::angle(x, c) < 20.0 * deg;
+            PlateCrust {
+                continental: land,
+                thickness: if land { 35_000.0 } else { 7100.0 },
+                made: -100.0 - p as f64,
+                belt: None,
+            }
+        },
+        2,
+    );
+    let v0 = h.continental_volume();
+    for (t, name) in [(40.0, "before"), (55.0, "during"), (120.0, "after")] {
+        while h.time < t - 1e-9 {
+            h.step(1.0);
+        }
+        let m = h.moment();
+        let path = dir.join(format!("p10_collision_{name}.csv"));
+        h.write_moment_csv(&m, &path).unwrap();
+        let top = m.thickness.iter().copied().fold(0.0, f64::max);
+        eprintln!(
+            "collision {name}, {} Myr: {} pieces, {} joins, thickest {top:.0} m, highest {:.0} m, \
+             sea level {:.0} m, budget error {:.1e} -> {}",
+            h.time,
+            h.plates.len(),
+            h.joins.len(),
+            m.elevation.iter().copied().fold(f64::MIN, f64::max),
+            m.sea_level,
+            (h.continental_volume() + h.budget.eroded) / v0 - 1.0,
+            path.display()
+        );
+    }
+}

@@ -34,10 +34,7 @@
 //! Determinism: no random draw; every new value depends only on the state before the step, so the
 //! result does not depend on the thread count.
 
-use crate::elevation::{
-    continental_elevation, depth_age, ocean_volume_for_land_fraction, sea_level,
-    NEW_OCEAN_CRUST_THICKNESS,
-};
+use crate::elevation::NEW_OCEAN_CRUST_THICKNESS;
 use crate::grid::{dot, normalize, Icosphere, Rng};
 use serde::{Deserialize, Serialize};
 
@@ -45,9 +42,12 @@ mod collide;
 #[cfg(test)]
 mod collide_tests;
 mod edge;
+mod moment;
 mod pieces;
 #[cfg(test)]
 mod pieces_tests;
+#[cfg(test)]
+mod sea_tests;
 #[cfg(test)]
 mod tests;
 
@@ -182,6 +182,8 @@ pub struct PlateMoment {
     /// World cells whose owner has no crust within two rings of the cell (a sliver narrower than a
     /// cell at a new edge); they are shown as new ocean crust.
     pub filled: usize,
+    /// Time of the last mountain building \[Myr\] (`PlateCrust::belt`); NaN where none.
+    pub belt: Vec<f64>,
 }
 
 pub struct Plates {
@@ -630,85 +632,5 @@ impl Plates {
         self.join_collided(&edge);
         self.decay_belts(dt);
         self.drop_empty_pieces();
-    }
-
-    /// The present moment on the world grid.
-    pub fn moment(&self) -> PlateMoment {
-        let mut m = self.moment_at_datum();
-        m.sea_level = sea_level(&m.elevation, &self.grid.area, self.ocean_volume);
-        for e in &mut m.elevation {
-            *e -= m.sea_level;
-        }
-        m
-    }
-
-    /// The present moment with heights above the datum (sea level 0).
-    fn moment_at_datum(&self) -> PlateMoment {
-        let cells = par_map(self.grid.len(), self.threads, |w| {
-            let x = self.grid.pos[w];
-            let (mut own, mut next) = ((f64::INFINITY, 0), f64::INFINITY);
-            for p in 0..self.plates.len() {
-                let v = self.psi_at(p, x);
-                if v < own.0 {
-                    next = own.0;
-                    own = (v, p);
-                } else {
-                    next = next.min(v);
-                }
-            }
-            (own, next, self.crust_at(own.1, x))
-        });
-        let mut m = PlateMoment {
-            owner: Vec::new(),
-            continental: Vec::new(),
-            thickness: Vec::new(),
-            age: Vec::new(),
-            depth: Vec::new(),
-            psi: Vec::new(),
-            psi_next: Vec::new(),
-            elevation: Vec::new(),
-            sea_level: 0.0,
-            filled: 0,
-        };
-        for ((psi, p), next, crust) in cells {
-            // no crust within two rings: a sliver of a plate narrower than a cell, at a new edge
-            m.filled += usize::from(crust.is_none());
-            let c = crust.unwrap_or(PlateCrust {
-                continental: false,
-                thickness: NEW_OCEAN_CRUST_THICKNESS,
-                made: self.time,
-                belt: None,
-            });
-            let age = self.time - c.made;
-            m.owner.push(p);
-            m.continental.push(c.continental);
-            m.thickness.push(c.thickness);
-            m.age.push(age);
-            m.depth.push(if c.continental {
-                f64::NAN
-            } else {
-                depth_age(age)
-            });
-            m.psi.push(psi);
-            m.psi_next.push(next);
-            m.elevation.push(if c.continental {
-                continental_elevation(c.thickness)
-            } else {
-                -depth_age(age)
-            });
-        }
-        m
-    }
-
-    /// Height above the datum \[m\] of every world cell at the present moment.
-    fn heights(&self) -> Vec<f64> {
-        self.moment_at_datum().elevation
-    }
-
-    /// The ocean volume \[sr·m\] that gives the present moment the land fraction nearest to `f`
-    /// that a sea level can give, and that fraction (acceptance row 2: solved once, for the final
-    /// moment; [`ocean_volume_for_land_fraction`]).
-    pub fn ocean_volume_for_land_fraction(&self, f: f64) -> (f64, f64) {
-        ocean_volume_for_land_fraction(&self.heights(), &self.grid.area, f)
     }
 }
