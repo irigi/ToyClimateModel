@@ -307,6 +307,12 @@ impl PhysicsDriver {
         }
     }
 
+    /// (slots of the schemes' own memory per point, slots per point in [`Self::memory`]): the
+    /// schemes' block comes first in each point's slot, then the held radiation's.
+    pub fn memory_layout(&self) -> (usize, usize) {
+        (self.mem_len, (self.mem_len + self.held_len).max(1))
+    }
+
     /// Restore the per-column memory (restart); `m` must have the length of [`Self::memory`].
     /// One exception: a restart written without the diagnostic CRE-split block of the cloud
     /// memory (3·L slots per column where this run keeps 4·L) is accepted and the extra

@@ -1430,6 +1430,93 @@ its fix taken out.
 - "reduced to sea level" is offered for an aquaplanet run (Hab 1), where it does nothing.
 - In Expert, the flat map is drawn under the left panel (no left offset), as before.
 
+## 2026-12-17 — Owner answer to the viewer checkpoint: parts A, B and C (branches `viewer-part-a` (PR #56, merged), `viewer-part-b` (PR #60), `viewer-part-c` (from `viewer-part-b`), worktree `tcm-wt-viewer`)
+
+**Task (owner, 2026-12-17):** viewer faults found in testing (A), correct maps for other planets (B), new content (C).
+No physics change, no default changed, SPEC.md unchanged; at most 2, later 4 threads; no long runs. Changed:
+`godot/`, `crates/toyclim-godot`, `crates/toyclim-core/src/atlas` (display and climate-class code only),
+`tools/koppen.py`, `tools/downscale.py`, `tools/export_layers.py`, `cases/viewer/` (new), `scripts/viewer_check`.
+Correction noted (owner): `out/q39b/hab1_3d` reaches about 295 K in the annual mean on the star-facing side, with open
+ocean there; the earlier screenshots showed the night side.
+
+### Part A (PR #56, merged)
+- Blocky maps: one texture was bound to the linear and the nearest sampler; the GLES3 driver keeps the filter on the
+  texture, so both drew nearest. A second texture for the nearest sampler fixes it. Switch "Smooth / Model grid"
+  (smooth is the default, the clamped cubic regridder; the grid view draws each model cell flat), for live and saved
+  runs; categorical maps stay sharp; the caption names the view; a click gives the model cell's value in both views.
+- The chart box shows the present values at the clicked place for a live model (never empty).
+- Case inputs checked before a case is listed as runnable (`inputs::resolve`, `--data-root=`); cases with a missing
+  file listed apart with the file named.
+- `cases/viewer/{testworld_t21, ocean_planet_t21, tidally_locked_t21}.toml`: live T21 cases with the present full
+  physics; every live map but ocean drift and climate classes fills in after two model days (checked).
+- Start page: a recommended list (`godot/recommended.json`), then "All runs" and "All cases" (answers question 80).
+- Measured: `scripts/viewer_check` 418 checks, 0 failed; the texture check fails 3 times with the shared texture back.
+
+### Part B (PR #60)
+- Tidally locked planets open centred on the substellar point, found from the run's own `rsdt` (area- and rsdt-weighted
+  mean direction; the orbit's substellar longitude where no rsdt was saved), with the day-night line and a ring at the
+  substellar point, also in the annual mean; a button turns to the other side. Measured: 0°, 180° for hab1_both,
+  yang_both, hab1_3d (as configured). On the globe the substellar point sits in the middle of the disc (within 3 px).
+- "Reduced to sea level" only where the world has relief; in Expert the flat map lies right of the panel.
+- Climate classes per 365.25 days (Rust `atlas::koppen` and `tools/koppen.py`), monthly limits a twelfth of that, any
+  number of model months; a planet without seasons is classified from annual values (SPEC.md §9.4.9), said in the legend.
+  Tests first (failed 5 times before the fix): the same climate gets the same class on a 6.1-day, a 365.25-day and a
+  700-day year; one-month calendar no longer crashes. Earth: 0 of 8192 cells differ (old Python, new Python, Rust) on
+  `out/p9/t42_explorer`.
+- After merging part A: both views work on maps centred on the star; a check clicks the substellar point and its antipode
+  in both views, on the map and the globe, and compares with the model cell (within half a cell; day side warmer than
+  night side by > 20 K). `scripts/viewer_check` 696 checks, 0 failed.
+
+### Part C
+- **Ocean currents** where a run saved them (`uo`, `vo`: the mixed layer, top `mixed_layer_depth` = 50 m; `uo_layer`,
+  `vo_layer`: depth mean of the whole moving layer, top `wind_ocean.layer_depth` = 400 m; depths read from the run's
+  config). The map is then called "Ocean currents", with a choice of the two layers, and the caption names the flow drawn;
+  other runs keep "Ocean drift" (Ekman drift from the wind stress), whose caption now says it is not the model's currents.
+  The ui-check compares the drawn flow with the saved numbers at 10 places in both layers (within 10° and 10 %); with the
+  layers swapped it fails at the Gulf Stream (26–34° off). A slab-ocean run with the Ekman transport (P6a, e.g.
+  `out/p6a/codron/ekman`) also saves `uo`, `vo`: its caption says "the slab ocean's Ekman current (P6a) … no gyres or
+  boundary currents", without the layer choice (found in code review).
+- **What `out/q38/t42/eq6` gets wrong (annual mean, measured from the saved `uo`, `vo`, `uo_layer`, `vo_layer`,
+  `ocean_psi`, `tauu`):**
+  - Western boundary currents are about 30–60 times too slow and far too wide: the Gulf Stream off Cape Hatteras (34.9°N 73.1°W)
+    moves at 3.0 cm/s (mixed layer) and 3.2 cm/s (whole layer), the Kuroshio (34.9°N 140.6°E) at 2.9 and 3.1 cm/s;
+    observed 1–2 m/s (textbook values, not measured here; likewise below). At 29.3°N the northward transport is about 11 Sv spread over 4–5 cells (about 1300 km); the
+    Florida Current carries about 30 Sv in about 100 km. The directions (north-east along the coast, then east) agree.
+  - The Antarctic Circumpolar Current is at most 9.8 cm/s (Drake Passage, 57.2°S 64.7°W); observed 20–50 cm/s.
+  - Equatorial Pacific: westward surface flow, as observed (4.2 cm/s at 1.4°S 140.6°W; 3.8 cm/s at 1.4°S 168.8°E; observed
+    South Equatorial Current 20–50 cm/s); the whole-layer mean is near zero (0.2 cm/s), no Equatorial Undercurrent (one layer).
+  - Equatorial Atlantic: the surface flow goes east-south-east (1.6 cm/s to 101° at 1.4°S 19.7°W), against the observed
+    westward South Equatorial Current, because the model's annual-mean zonal wind stress there is eastward
+    (tauu +0.008 N/m²); observed trades are westward (question 81).
+  - North Pacific gyre interior (29.3°N 149.1°W): 0.3–0.5 cm/s to the south-west, the right sense.
+- **Winds and ocean drift from monthly fields alone** (as the runs of `cases/bench/q53/t42_gate.toml` save `uas`, `vas`,
+  `tauu`, `tauv`): a Rust test with a fake run of monthly fields only, and a viewer check on a synthetic copy of
+  `out/p9/t42_explorer`'s monthly files without its weather stream and whole-run means (temporary folder, not committed):
+  both maps draw at the year, every season and month. Without `uas` and `tauu` the check fails (10 failures).
+- **TropoPlate** (`out/q50/records/tropoplate_t42_year`; nothing committed, screenshots included): every map its run has
+  draws (planet, rainfall, temperature, humidity, climate classes, relief, cloud cover), with relief and coastlines from
+  its own heightmap (`worlds/tropoplate/heightmap.npy`, found in the parent folders). It saved no winds and no wind stress:
+  winds and ocean drift are greyed out with "The run saved no winds (uas and vas, or a weather stream)". A run whose named
+  heightmap is missing now says so with the file's path, instead of calling the world an aquaplanet.
+
+### Checks (part C)
+- `scripts/check` OK (Rust tests 293 passed, 0 failed; new: `ocean_currents_and_monthly_winds`, and the monthly-only
+  drift in `ekman_heat_transport_and_centres`). `scripts/viewer_check out/p9/t42_explorer`: OK, 920 checks, 0 failed
+  (adds `q38/t42/eq6` and the synthetic monthly-only copy). `--ui-check` on `out/p6a/codron/ekman` (slab Ekman): 0 failed.
+- Code review (high): two findings, both fixed (slab-ocean `uo`, `vo` taken for P6b currents with a broken depth; the
+  layer pass of the check failing on runs without `uo_layer`).
+- Screenshots (viewer pictures of model output, opened and described in the session report, not committed): eq6 currents
+  in both layers, T42 drift, slab Ekman currents, the synthetic monthly-only winds (July), and every TropoPlate map.
+
+### Owner ruling on question 81 (2026-12-17)
+Accepted as a limitation of a one-layer ocean at T42; no tuning. **Open item:** the eastward annual-mean wind stress in the
+equatorial Atlantic of `out/q38/t42/eq6` (tauu +0.008 N/m² at 1.4°S 19.7°W) is checked again with the final retuned Earth run.
+Question closed.
+
+### Not done
+- No invented fine detail, rivers, lakes or planet set-up panel (owner: not now).
+- The q53 gate runs themselves were not run here (no long runs); their monthly fields were checked by the synthetic copy.
+
 ## 2026-12-17 — P10 plates: prototype to product, pieces, collisions (worktree `tcm-wt-plates`, branches `p10-plates-a/b/c`; owner rulings of 2026-12-17)
 
 Design: `docs/plans/p10-plates-design.md` (section 9 accepted by the owner). Tolerances of all rows unchanged. Machine shared
@@ -1486,6 +1573,98 @@ with three other sessions; at most 2 threads for builds and tests, `set -o pipef
   of a history at levels 5 and 7 with collisions. The cost record of the design (prototype, no events): level 5 0.07 s and
   level 7 0.44 s per step (design section 3; not re-measured this session).
 - Nothing from TropoPlate was opened or used (ruling 4).
+
+## 2026-12-17 — Drawn fine detail, work order steps 1–2 (branches `detail-d1` (PR), `detail-d2` (local, stopped); worktree `tcm-wt-viewer`)
+
+**Order (owner, 2026-12-17):** after part C, steps 1–4 of `docs/plans/fine-detail.md`; the seven rules of its section 2
+are the acceptance criteria. Stop if cell means are off by more than 30 % before the last correction anywhere that
+matters. At most 4 threads. Physics unchanged, no default changed, SPEC.md unchanged. **Stopped in step 2 (D2)** on that
+rule; steps 3 and 4 not started.
+
+### D1: optional output fields (PR)
+- New on request only (no default list changed): `cll`, `clm`, `clh`, cloud cover by band in σ = p/p_s (σ > 0.68,
+  0.44–0.68, < 0.44: the ISCCP bounds over a 1000 hPa surface, so the bands mean the same on planets with another surface
+  pressure; maximum-random overlap of `cl`, as `clt`), and `clt_now`, the cover of the latest step's clouds. `cl`, `cldwp`,
+  `cl_split` and these now also work with `[radiation] interval` (the held radiation's memory follows the clouds' in each
+  point's slot; before, they were missing then).
+  `clwvi` and `cwp_conv` are stored in g m⁻² when asked for in the weather stream. Already available by name and checked
+  in the D1 run: `clwvi`, `precip_conv`, `u200`, `v200`, and on levels `t`, `q`, `rh600`, `vor850` (also as monthly maps).
+- Test `cloud_cover_by_band_and_lag`: bands within the total, each in [0, 1], and the radiation's `clt` of a step equals
+  the previous step's `clt_now` (within 1e-5): the one-step lag of `clt`.
+- Default output bitwise unchanged: `scripts/regress --against f3ee638 --threads 2` PASS, all six cases identical
+  (120–1383 files each), before and after the code-review fixes.
+- Run `cases/bench/fine_detail/t42_detail.toml` (the P9 T42 explorer continued from its end, 2556.75 days, for 31 days; hourly
+  weather stream with the new fields; monthly `t`, `q`, `rh600`, `vor850`, `u200`, `v200`): 20.6 min wall with 2 threads,
+  in `out/viewer/t42_detail` of the worktree (not committed). It was made before the code review moved the bands from
+  pressure to σ, so its `cll`, `clm`, `clh` use 680 and 440 hPa; nothing else in it changed.
+
+**Why cells rain without cloud (in the model's own output).** Two causes, measured:
+1. **The one-step lag of `clt`**: the radiation computes `clt` from the clouds the cloud scheme stored at the step before;
+   `precip` is the current step's. Proven by the test above.
+2. **The model's own cloudless rain**: large-scale condensation in a saturated low layer that gets no cloud under the
+   Slingo low-cloud rules: a layer at σ ≥ 0.8 in sinking air (the vertical-motion factor sets its RH cloud to 0) or the
+   lowest layer (no RH cloud there by design). One day at every 15-min step with 3-D `rh`, `omega`, `cl` (scratch run):
+   838 cell-steps with rain > 0.1 mm/day and `clt` = 0: 374 lag only, 373 sinking low layer (level 22), 68 lowest layer,
+   23 trace or other.
+   Over the 31-day hourly stream, however, the lag is a small part: 36 270 cell-samples rain with `clt` = 0,
+   36 279 with `clt_now` = 0, 34 621 with both, so about 95 % are cause 2. They lie mostly at high northern latitudes
+   (median 57°N), 41 % over land, median 0.32 mm/day (90 % below 1.6, at most 8.6), and carry 0.15 % of all rain.
+   The first day after the restart is not typical: 5 such cells per sample on day 1 against 57 on day 31 and 35–73 all
+   through the explorer year (question 83).
+   The detail draws with `clt_now` where the run has it; cause 2 is drawn as rain shaped by the pattern without cloud, as
+   the model has it (rule 6: no cloud the model does not have).
+
+### D2: `atlas/detail` (local branch `detail-d2`, stopped)
+Ported from `tools/detail_prototype.py` (the same noise, hash and fits; port test against the prototype's numbers to
+1e-9). Tests that pass: cell means of cover, rain and water to 1e-6 with clear, overcast, dry and cloudless raining cells
+(rules 1, 6); same inputs give the same picture, also after a jump in time (4); moves with the wind east and west
+(retrograde), small features decorrelate faster (3); no seam (step across the first column edge within 15 % of the
+others), no bunching at the poles (spread and change over 100 km in a polar cap within 15 % and 20 % of the equator's)
+(5); retrograde, slowly rotating and tidally locked winds: rule 1 holds and the pattern keeps its spread within 0.8–1.25
+over 30 days; a dry planet gets no detail; no source outside `atlas/detail` uses it (7).
+
+**Stop rule fired.** On the D1 run (4 samples, T42, 8 × 8 points per cell), before the last correction:
+- cover: rms 0.006–0.029, worst cell 0.47;
+- rain, cells with ≥ 1 mm/day: rain-weighted error 6.4–10.9 %, median 0, but **196–210 of 2 500–3 000 cells (7 %) are off by
+  more than 30 %**, all with too much rain, about half next to a dry cell; their rain has a median of 2.5 mm/day and goes up
+  to 88 mm/day, 5 % of the rain of those cells. The 99th percentile of the error is 2.2–3.8 times the cell's rain.
+  Cause (expected, not tested): the rain factor is interpolated between cell centres, so a wet neighbour's factor spills
+  into a drier cell, and a factor cannot go below 0.
+- Rule 2 within cells (the point of most rain has cloud water in the cell's top quarter): 87–88 % of cloudy rainy cells on
+  the D1 run, 71 % on the rough synthetic test fields (the test asks 90 % and fails). Cause on the synthetic fields:
+  the interpolated cell shifts vary across a cell about as much as the pattern does.
+- Cost: 1.3–1.5 s per picture on the CPU (one thread, T42, 524 288 points); step 3 plans the GPU for drawing.
+No second fix round was started (the order says stop and report).
+
+### Checks
+- D1: `scripts/check` OK; `scripts/viewer_check out/p9/t42_explorer` OK (920 checks, 0 failed); code review (high): three
+  findings, all fixed (the case moved out of `cases/viewer/`, where it broke the catalogue test and would have shown as a
+  live case; bands in σ instead of Earth's pressures; `[radiation] interval` support).
+- D2 tests (local branch): 9 of 10 pass; `one_pattern_for_everything` fails (71 % against 90 %, see above).
+
+### Papers for step 4 (to fetch; DOIs looked up on 2026-12-17)
+- Holland, G. J. (1980), An analytic model of the wind and pressure profiles in hurricanes, Mon. Wea. Rev. 108, 1212–1218,
+  doi:10.1175/1520-0493(1980)108<1212:AAMOTW>2.0.CO;2 (the storm wind profile).
+- Bister, M., and K. A. Emanuel (2002), Low frequency variability of tropical cyclone potential intensity, 1, J. Geophys.
+  Res. 107(D24), 4801, doi:10.1029/2001JD000776 (the potential-intensity algorithm).
+- Camargo, S. J., K. A. Emanuel and A. H. Sobel (2007), Use of a genesis potential index to diagnose ENSO effects on
+  tropical cyclone genesis, J. Climate 20, 4819–4834, doi:10.1175/JCLI4282.1 (the genesis index of Emanuel and Nolan,
+  whose own 2004 paper is a conference preprint without a DOI).
+- Komacek, T. D., D. R. Chavas and D. S. Abbot (2020), Hurricane genesis is favorable on terrestrial exoplanets orbiting
+  late-type M dwarf stars, ApJ 898, 115, doi:10.3847/1538-4357/aba0b9.
+- Yan, M., and J. Yang (2020), Hurricanes on tidally locked terrestrial planets: fixed surface temperature experiments,
+  A&A 643, A37, doi:10.1051/0004-6361/202038203.
+
+### Question 83 checked (owner order of 2026-12-17, step 2)
+The restart itself is complete. Today's binary (commit 8b28e26, main merged), the P9 T42 explorer case with daily output
+and a 6-hourly weather stream, from `out/p9/t42_explorer/restart` (2556.75 days): 2 days in one run against 1 + 1 days
+through a restart are bitwise identical: 81 field files (with `cl`, `cldwp`, `cl_split`, `clt`, `clwvi`), all 225 restart
+files at the end, and the 6-hourly `clt`, `clt_now`, `precip`, `cll`. The low count of cells that rain without cloud after
+the restart is therefore most likely the physics changed on 2026-12-11 (fa6b91a: saturation curve, ocean salinity, snow on
+ice) between the restart's state of 2026-12-07 and today's binary. Question closed.
+
+### Not done
+- D2 PR, D3 (views and label), D4 (storms, conditions map): stopped (question 82).
 
 ## 2026-12-17 (2) — P10 plates: PR C finished, PR D `toyclim world generate` (worktree `tcm-wt-plates`, branches `p10-plates-c`, `p10-plates-d`; owner rulings on questions 101, 102 and τ)
 
@@ -1562,9 +1741,6 @@ Machine shared with other sessions (load 21 on 16 cores during the runs); histor
 Latest ruling each; history in [open-questions.md](progress/open-questions.md), closed ones in
 [closed-questions.md](progress/closed-questions.md).
 
-80. **Viewer start page: which runs to list** (entry 2026-12-16, viewer repair): the main `out/` holds 1030 runs the explorer
-    can show (149 more have nothing to show); most are short test and record runs. The page lists all, alphabetically, with a
-    name filter. Keep that, or list only chosen folders (e.g. `out/p9/`) or the runs of at least a year first?
 52. **P10 G1a row 11 (ridge age and depth) not met** (entry 2026-12-16, questions 43/46/47, step 7): 42 of 665 ridge cells
     outside spacing/(ω cos φ) + dt, worst 2.06×; spurious young crust near λ ≈ −5.75° from the gap-fill rule. Rows 8, 9, 12 pass.
     Next session continues on the cover rules; the tolerance stays.
