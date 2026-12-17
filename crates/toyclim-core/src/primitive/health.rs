@@ -219,7 +219,8 @@ impl RunHealth {
         sigma: &[f64],
     ) {
         let nlon = lon.len();
-        // per level: (largest |σ̇| of the two faces, point); first point wins ties
+        // per level: (largest |σ̇| of the two faces, point); first point wins ties; the first
+        // non-finite σ̇ of a level is its peak (as +∞), so a blow-up is named where it is
         let per: Vec<(f64, usize)> = (0..sdl.len())
             .into_par_iter()
             .map(|k| {
@@ -228,7 +229,12 @@ impl RunHealth {
                 let mut best = (-1.0f64, 0usize);
                 for (p, &b) in below.iter().enumerate() {
                     let a = above.map_or(0.0, |a| a[p]);
-                    let w = (b.abs().max(a.abs())) as f64;
+                    let (a, b) = (a as f64, b as f64);
+                    if !(a.is_finite() && b.is_finite()) {
+                        best = (f64::INFINITY, p);
+                        break;
+                    }
+                    let w = b.abs().max(a.abs());
                     if w > best.0 {
                         best = (w, p);
                     }
@@ -403,5 +409,14 @@ mod tests {
         // the spectral record is untouched
         assert_eq!(h.steps, 0);
         assert_eq!(h.courant_max.value, 0.0);
+        // a NaN face is the peak, at its own place (level 2 sees face 1 from above)
+        s1[nlon + 2] = Real::NAN;
+        h.record_vertical(1800.0, &[&s0, &s1, &z], &ds, &lat, &lon, &sigma);
+        let v = h.vertical_courant_last;
+        assert_eq!(v.value, f64::INFINITY);
+        assert_eq!(v.level, 1);
+        assert!((v.lat - (-0.5f64).to_degrees()).abs() < 1e-12);
+        assert!((v.lon - 2.0f64.to_degrees()).abs() < 1e-12);
+        assert_eq!(h.vertical_courant_max.value, f64::INFINITY);
     }
 }

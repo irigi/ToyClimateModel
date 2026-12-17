@@ -715,8 +715,8 @@ fn run_model(config: &Config, out: &Path, restart_dir: Option<&Path>) -> Result<
             let h = model.health();
             let vertical = h
                 .as_ref()
-                .and_then(|h| h["vertical_courant_last"]["value"].as_f64())
-                .map(|c| format!("  vertical {c:.3}"))
+                .and_then(|h| h.get("vertical_courant_last"))
+                .map(|p| format!("  vertical {}", courant_text(&p["value"])))
                 .unwrap_or_default();
             log::info!(
                 "step {s:>7}  day {:>9.3}  max Courant {courant:.3}{vertical}",
@@ -755,8 +755,8 @@ fn run_model(config: &Config, out: &Path, restart_dir: Option<&Path>) -> Result<
 fn vertical_courant_note(h: &serde_json::Value) -> Option<String> {
     let f = |p: &serde_json::Value| -> Option<String> {
         Some(format!(
-            "{:.3} at level {} (σ {:.4}), {:.1}° lat {:.1}° lon, day {:.3}",
-            p["value"].as_f64()?,
+            "{} at level {} (σ {:.4}), {:.1}° lat {:.1}° lon, day {:.3}",
+            courant_text(&p["value"]),
             p["level"].as_u64()?,
             p["sigma"].as_f64()?,
             p["lat"].as_f64()?,
@@ -769,6 +769,12 @@ fn vertical_courant_note(h: &serde_json::Value) -> Option<String> {
         f(&h["vertical_courant_last"])?,
         f(&h["vertical_courant_max"])?
     ))
+}
+
+/// A Courant number from the run-health JSON: serde writes a non-finite value as null.
+fn courant_text(v: &serde_json::Value) -> String {
+    v.as_f64()
+        .map_or_else(|| "non-finite".to_string(), |c| format!("{c:.3}"))
 }
 
 /// Write the model's run-health record (if any) into `meta.json` under `run_health`,
