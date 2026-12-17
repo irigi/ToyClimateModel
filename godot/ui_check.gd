@@ -328,11 +328,88 @@ func _check_locked_clicks(where: String) -> void:
 	await _frames(2)
 
 
+## Places where the drawn ocean currents are compared with the run's saved numbers (owner,
+## 2026-12-17, part C): name, lat, lon.
+const CURRENT_PLACES := [
+	["Gulf Stream off Cape Hatteras", 35.0, -74.0], ["Gulf Stream", 38.0, -68.0],
+	["Gulf Stream extension", 40.0, -55.0], ["Kuroshio", 34.0, 140.0],
+	["equatorial Pacific", 0.0, -140.0], ["western equatorial Pacific", 0.0, 170.0],
+	["equatorial Atlantic", 0.0, -20.0], ["Drake Passage", -57.0, -65.0],
+	["Agulhas", -36.0, 25.0], ["North Pacific gyre", 30.0, -150.0],
+]
+
+
+## A run with its own ocean currents: at each place of CURRENT_PLACES, in both layers, the
+## drawn flow (the image the dots follow, at the pixel of the cell centre) points the way
+## of the saved uo, vo of that model cell (within 10°, where the cell moves faster than
+## 1 cm/s) and has its speed (within 10 %: the pixel lies up to half a pixel from the cell
+## centre, and the speed changes fast near coasts). Prints the numbers for the report.
+func _check_currents(where: String) -> void:
+	var ex = host.explorer
+	if ex.archive == null or not ex._has_currents():
+		return
+	for layer in [false, true]:
+		var kind := "layer" if layer else "mixed"
+		if layer and not ex._has_currents("layer"):
+			continue  # a slab ocean's Ekman current (P6a): no whole-layer flow
+		var r: Dictionary = ex.archive.get_ocean(kind, 0, 0)
+		if not r.has("image"):
+			_report(where + ": currents (%s) drawn" % kind, false, ex.archive.get_last_error())
+			continue
+		var img: Image = r["image"]
+		var bad := []
+		for p in CURRENT_PLACES:
+			var su: Dictionary = ex.archive.get_cell("raw:" + ("uo_layer" if layer else "uo"), 0, 0, false, p[1], p[2])
+			var sv: Dictionary = ex.archive.get_cell("raw:" + ("vo_layer" if layer else "vo"), 0, 0, false, p[1], p[2])
+			if su.is_empty() or sv.is_empty():
+				bad.append("%s: no saved value (%s)" % [p[0], ex.archive.get_last_error()])
+				continue
+			var u0: float = su["value"]
+			var v0: float = sv["value"]
+			# the drawn flow at the pixel of the cell centre
+			var x := int(floor(fposmod(su["lon"], 360.0) / 360.0 * img.get_width()))
+			var y := int(floor((90.0 - su["lat"]) / 180.0 * img.get_height()))
+			var c: Color = img.get_pixel(clampi(x, 0, img.get_width() - 1), clampi(y, 0, img.get_height() - 1))
+			var s0 := Vector2(u0, v0).length()
+			var s1 := Vector2(c.r, c.g).length()
+			var dir0 := fposmod(rad_to_deg(atan2(u0, v0)), 360.0)
+			var dir1 := fposmod(rad_to_deg(atan2(c.r, c.g)), 360.0)
+			var d := absf(wrapf(dir1 - dir0, -180.0, 180.0))
+			print("toyclim ui-check: currents %s, %s (cell %s): saved %.1f cm/s to %.0f°, drawn %.1f cm/s to %.0f°" % [
+					kind, p[0], ex._where(su["lat"], su["lon"]), 100 * s0, dir0, 100 * s1, dir1])
+			if s0 > 0.01 and (d > 10.0 or absf(s1 - s0) > 0.10 * s0):
+				bad.append("%s: %.0f° off, %.1f vs %.1f cm/s" % [p[0], d, 100 * s1, 100 * s0])
+		_report(where + ": drawn currents (%s) follow the saved numbers at %d places" % [kind, CURRENT_PLACES.size()],
+				bad.is_empty(), "; ".join(bad))
+
+
+## `--expect-maps=a,b`: these maps of the explorer must draw (not be greyed out) for the
+## open run or case, at the year, every season and every month (part C: winds and ocean
+## drift from monthly fields alone).
+func _check_expected(where: String) -> void:
+	var ex = host.explorer
+	if not host.args.has("expect-maps") or ex.archive == null:
+		return
+	for id in str(host.args["expect-maps"]).split(","):
+		var bad := []
+		var keep: String = ex.map_id
+		ex.map_id = id
+		for s in 3:
+			for i in [1, 4, 12][s]:
+				if not ex.map_available(s, i):
+					bad.append("%s %d" % [["year", "season", "month"][s], i])
+		ex.map_id = keep
+		_report(where + ": map %s draws at the year, every season and month" % id,
+				ex.map_reason(id) == "" and bad.is_empty(), ex.map_reason(id) + " " + ", ".join(bad))
+
+
 ## The checks at both window sizes; the window is left at the first size.
 func check(where: String) -> void:
 	_check_maps(where)
 	await _check_views(where)
 	await _check_planet(where)
+	_check_currents(where)
+	_check_expected(where)
 	if host.mode == "start":
 		_check_start(where)
 	for s in SIZES:

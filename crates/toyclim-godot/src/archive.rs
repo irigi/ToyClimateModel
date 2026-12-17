@@ -74,6 +74,12 @@ impl ClimateArchive {
             d.set("substellar_source", source);
         }
         d.set("seasonless", ex.seasonless());
+        if let Some(h) = ex.archive.ocean_layer_depth {
+            d.set("ocean_layer_depth", h);
+        }
+        if let Some(hs) = ex.archive.mixed_layer_depth {
+            d.set("mixed_layer_depth", hs);
+        }
         let a = &ex.archive;
         d.set("truncation", a.truncation as i64);
         d.set("dir", a.dir.to_string_lossy().as_ref());
@@ -95,6 +101,10 @@ impl ClimateArchive {
         let snaps: Vec<String> = a.snapshots.keys().cloned().collect();
         d.set("snapshot_vars", &strings(&snaps));
         d.set("has_heightmap", a.heightmap.is_some());
+        d.set(
+            "heightmap_named",
+            a.heightmap_named.as_deref().unwrap_or(""),
+        );
         d.set("tidally_locked", a.orbit.tidally_locked);
         d.set("year_days", a.orbit.year / 86400.0);
         d.set("radius", a.planet.radius);
@@ -288,8 +298,11 @@ impl ClimateArchive {
         d
     }
 
-    /// Whether a flow product can be drawn: "wind:surface|850|250", "ocean", "pressure",
-    /// "heat" (heat transport, climatology only) or "meteogram" (weather stream).
+    /// Whether a flow product can be drawn: "wind:surface|850|250", "ocean" (any of the
+    /// three ocean flows), "ocean:drift" (wind-driven Ekman drift), "ocean:mixed" and
+    /// "ocean:layer" (the run's own currents of the mixed layer and of the whole moving
+    /// layer), "pressure", "heat" (heat transport, climatology only) or "meteogram"
+    /// (weather stream).
     #[func]
     fn has_flow(&self, kind: GString, scale: i64, index: i64) -> bool {
         let (Some(ex), Some(sel)) = (&self.ex, self.sel(scale, index, false)) else {
@@ -297,7 +310,10 @@ impl ClimateArchive {
         };
         let k = kind.to_string();
         match k.as_str() {
-            "ocean" => ex.ocean_available(sel),
+            "ocean" => ex.ocean_available(sel) || ex.ocean_currents_available(sel, false),
+            "ocean:drift" => ex.ocean_available(sel),
+            "ocean:mixed" => ex.ocean_currents_available(sel, false),
+            "ocean:layer" => ex.ocean_currents_available(sel, true),
             "pressure" => ex.pressure_available(sel),
             "heat" => ex.heat_transport_available(),
             "meteogram" => ex.meteogram_available(),
@@ -323,15 +339,21 @@ impl ClimateArchive {
         self.flow_dict(r)
     }
 
-    /// Wind-driven (Ekman) surface drift, as `get_wind` (value: SST departure from the
-    /// zonal-mean SST of the ocean; weight 0 on land and under sea ice).
+    /// An ocean flow, as `get_wind` (value: SST departure from the zonal-mean SST of the
+    /// ocean; weight 0 on land and under sea ice): `kind` "drift" (wind-driven Ekman drift
+    /// from the wind stress), "mixed" or "layer" (the run's own currents of the mixed
+    /// layer and of the whole moving layer).
     #[func]
-    fn get_ocean(&mut self, scale: i64, index: i64) -> VarDictionary {
+    fn get_ocean(&mut self, kind: GString, scale: i64, index: i64) -> VarDictionary {
         let sel = self.sel(scale, index, false);
         let (Some(ex), Some(sel)) = (self.ex.as_mut(), sel) else {
             return VarDictionary::new();
         };
-        let r = ex.ocean_drift(sel);
+        let r = match kind.to_string().as_str() {
+            "mixed" => ex.ocean_currents(sel, false),
+            "layer" => ex.ocean_currents(sel, true),
+            _ => ex.ocean_drift(sel),
+        };
         self.flow_dict(r)
     }
 

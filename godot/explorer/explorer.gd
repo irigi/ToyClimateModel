@@ -97,6 +97,9 @@ var smooth := true
 var star = null
 var star_source := ""
 var far_side := false
+## Ocean map of a run with its own currents: the whole moving layer (true) or the mixed
+## layer (false, the default).
+var ocean_layer := false
 ## _scale_has answers for the open run (reset when a run is opened).
 var scale_cache := {}
 
@@ -288,6 +291,9 @@ func map_reason(id: String) -> String:
 			for lv in (WIND_ORDER if d.style == "winds" else [wind_level]):
 				if _scale_has(id, s, lv):
 					return ""
+		var named: String = info.get("heightmap_named", "")
+		if d.has("missing_run_named") and named != "":
+			return d["missing_run_named"].replace("{path}", named)
 		return d.get("missing_run", "The run has no data for this map.")
 	if model == null:
 		return "No run or model is open."
@@ -349,6 +355,15 @@ func _update_availability() -> void:
 	reasons = {}
 	for id in order:
 		reasons[id] = map_reason(id)
+	# the ocean map: the run's own currents, where it saved them, else the wind drift
+	var currents := _has_currents()
+	for i in order.size():
+		var dd: Dictionary = defs[order[i]]
+		if dd.style == "ocean":
+			ui.maps.set_item_text(i, dd.get("title_currents", dd.title) if currents else dd.title)
+	if currents:
+		ui.ocean_level.set_item_text(0, "Surface layer (%s)" % _depth_text("mixed_layer_depth"))
+		ui.ocean_level.set_item_text(1, "Whole moving layer (%s)" % _depth_text("ocean_layer_depth"))
 	var lines := []
 	for i in order.size():
 		var why: String = reasons[order[i]]
@@ -388,6 +403,35 @@ func map_available(s: int, i: int) -> bool:
 		"ocean":
 			return archive != null and archive.has_flow("ocean", s, i)
 	return true
+
+
+## The ocean flow drawn for a saved run at (scale, index): the run's own currents where it
+## saved them ("mixed" or "layer", as chosen), else the wind drift ("drift"); "" if none.
+func _ocean_kind(s: int, i: int) -> String:
+	if archive == null:
+		return ""
+	var mine := "layer" if ocean_layer else "mixed"
+	if archive.has_flow("ocean:" + mine, s, i):
+		return mine
+	if archive.has_flow("ocean:mixed", s, i):
+		return "mixed"
+	return "drift" if archive.has_flow("ocean:drift", s, i) else ""
+
+
+## Whether the open run saved its own ocean currents (at any climate scale): `kind`
+## "mixed" (uo, vo) or "layer" (uo_layer, vo_layer).
+func _has_currents(kind := "mixed") -> bool:
+	if archive == null:
+		return false
+	for s in 3:
+		if archive.any_flow("ocean:" + kind, s):
+			return true
+	return false
+
+
+## "the top 50 m" from the run's config value `key`, or "of unknown depth" without one.
+func _depth_text(key: String) -> String:
+	return "the top %d m" % roundi(info[key]) if info.has(key) else "of unknown depth"
 
 
 func period_label() -> String:
@@ -521,7 +565,7 @@ func refresh() -> void:
 		"ocean":
 			mat_style = 5
 			unit = "K"
-			var r: Dictionary = archive.get_ocean(scale, index) if archive else {}
+			var r: Dictionary = archive.get_ocean(_ocean_kind(scale, index), scale, index) if archive else {}
 			if not r.has("image"):
 				_flow_off()
 				_status(archive.get_last_error() if archive else "ocean drift needs a saved run")
@@ -580,6 +624,11 @@ func refresh() -> void:
 		legend_key = key
 		_build_legend(style, classes, unit)
 	var cap: String = d.get("caption_anomaly", "") if anomaly and d.has("caption_anomaly") else d.get("caption", "")
+	var okind := _ocean_kind(scale, index) if style == "ocean" else ""
+	if okind == "mixed" or okind == "layer":
+		var fl: String = "flow_" + okind if info.has("ocean_layer_depth") else "flow_slab"
+		cap = d["caption_currents"].replace("{flow}", d[fl]
+				.replace("{hs}", _depth_text("mixed_layer_depth")).replace("{h}", _depth_text("ocean_layer_depth")))
 	cap = cap.replace("{scale}", period_label()).replace("{unit}", unit)
 	if d.has("caption_relief") and _has_relief():
 		cap += " " + d["caption_relief"]
@@ -1111,6 +1160,12 @@ func _build_ui(layer: CanvasLayer) -> void:
 		ui.level.add_item(WIND_LEVELS[id][0])
 	ui.level.item_selected.connect(func(i): _set_wind_level(WIND_ORDER[i]))
 	box.add_child(ui.level)
+	ui.ocean_level = OptionButton.new()
+	ui.ocean_level.add_item("Surface layer")
+	ui.ocean_level.add_item("Whole moving layer")
+	ui.ocean_level.item_selected.connect(func(i): ocean_layer = i == 1; refresh())
+	ui.ocean_level.visible = false
+	box.add_child(ui.ocean_level)
 	ui.proj = OptionButton.new()
 	for n in ["Globe", "Map", "Equal-area map"]:
 		ui.proj.add_item(n)
@@ -1261,6 +1316,8 @@ func _sync_controls() -> void:
 	ui.anomaly.set_pressed_no_signal(anomaly)
 	ui.maps.visible = not expert_raw
 	ui.level.visible = not expert_raw and d["style"] == "winds"
+	ui.ocean_level.visible = not expert_raw and d["style"] == "ocean" and _has_currents("layer")
+	ui.ocean_level.select(1 if ocean_layer else 0)
 	ui.level.select(WIND_ORDER.find(wind_level))
 	ui.view.visible = _has_view(d["style"])
 	ui.view.select(0 if smooth else 1)
