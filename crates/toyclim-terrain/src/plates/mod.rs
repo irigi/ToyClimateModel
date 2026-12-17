@@ -434,7 +434,15 @@ impl Plates {
     /// edge of `p` is out of reach.
     fn others(&self, p: usize, k: usize) -> Option<Vec<(usize, f64)>> {
         let pl = &self.plates[p];
-        if pl.psi[k].abs() >= self.band() {
+        // far from the edge: the cell and all its neighbours at the same cap. A cell at the cap with
+        // the edge beside it is within reach (a distance cannot jump like that, but the rule must
+        // be able to repair it: question 105)
+        let mine = pl.psi[k];
+        if mine.abs() >= self.band()
+            && self.grid.neighbours[k]
+                .iter()
+                .all(|&j| pl.psi[j].to_bits() == mine.to_bits())
+        {
             return None;
         }
         let x = pl.to_world(self.grid.pos[k]);
