@@ -40,8 +40,8 @@ use super::*;
 use crate::grid::cross;
 use std::f64::consts::PI;
 
-const Z: V3 = [0.0, 0.0, 1.0];
-const CAP_N: f64 = 4.0 * PI;
+pub(super) const Z: V3 = [0.0, 0.0, 1.0];
+pub(super) const CAP_N: f64 = 4.0 * PI;
 
 fn ocean(made: f64) -> PlateCrust {
     PlateCrust {
@@ -52,7 +52,14 @@ fn ocean(made: f64) -> PlateCrust {
 }
 
 /// Row 9 at the present step; returns the moment, the widest gap and the widest overlap \[edges\].
-fn check_cover(h: &Plates) -> (PlateMoment, f64, f64) {
+pub(super) fn check_cover(h: &Plates) -> (PlateMoment, f64, f64) {
+    // the crust budget (design section 7), checked wherever the cover is
+    assert!(
+        h.budget_error().abs() < 1e-9,
+        "t {}: crust budget off by {:e}",
+        h.time,
+        h.budget_error()
+    );
     let m = h.moment();
     let e = h.grid.max_edge();
     let (mut gap, mut lap) = (0.0f64, 0.0f64);
@@ -95,7 +102,7 @@ fn check_cover(h: &Plates) -> (PlateMoment, f64, f64) {
 }
 
 /// Run `steps` of `dt` with row 9 at each; prints and returns the last moment.
-fn run(name: &str, h: &mut Plates, dt: f64, steps: usize) -> PlateMoment {
+pub(super) fn run(name: &str, h: &mut Plates, dt: f64, steps: usize) -> PlateMoment {
     assert!(dt <= h.longest_step(), "{name}: step too long");
     let (mut gap, mut lap) = (0.0f64, 0.0f64);
     let mut last = None;
@@ -199,6 +206,7 @@ fn rigid_motion() {
             1,
         );
         let before = h.plates.clone();
+        let budget = h.budget.clone();
         for _ in 0..steps {
             h.step(1.0);
         }
@@ -221,7 +229,7 @@ fn rigid_motion() {
                 assert!((0..3).all(|i| (x[i] - y[i]).abs() < 1e-12));
             }
         }
-        assert_eq!(h.budget, Budget::default());
+        assert_eq!(h.budget, budget);
     }
 }
 
@@ -396,7 +404,7 @@ fn closing_ocean() {
 }
 
 /// The set-up of the first suite's `cover_one_owner`: three plates, different poles, 400 Myr.
-fn three_plates(level: usize, threads: usize) -> Plates {
+pub(super) fn three_plates(level: usize, threads: usize) -> Plates {
     let seeds = [
         normalize([1.0, 0.2, 0.1]),
         normalize([-0.5, 0.8, -0.2]),
@@ -477,9 +485,9 @@ fn wandering(seed: u64, level: usize, threads: usize, myr: f64, dt: f64) -> Plat
     let (mut gap, mut lap, mut oldest) = (0.0f64, 0.0f64, 0.0f64);
     for s in 0..steps {
         if s % every == 0 {
-            for p in &mut h.plates {
-                p.pole = rng.unit_vector();
-                p.omega = 0.002 + 0.010 * rng.uniform();
+            for p in 0..8 {
+                let pole = rng.unit_vector();
+                h.set_motion(p, pole, 0.002 + 0.010 * rng.uniform());
             }
         }
         h.step(dt);

@@ -38,10 +38,13 @@ use crate::elevation::{
     continental_elevation, depth_age, ocean_volume_for_land_fraction, sea_level,
     NEW_OCEAN_CRUST_THICKNESS,
 };
-use crate::grid::{dot, normalize, Icosphere};
+use crate::grid::{dot, normalize, Icosphere, Rng};
 use serde::{Deserialize, Serialize};
 
 mod edge;
+mod pieces;
+#[cfg(test)]
+mod pieces_tests;
 #[cfg(test)]
 mod tests;
 
@@ -61,12 +64,18 @@ pub struct PlateCrust {
     pub made: f64,
 }
 
-/// A rigid plate with its extent and its crust.
+/// A rigid **piece** (design 5.1) with its extent and its crust. A *plate* is the group of pieces
+/// with the same `plate` number; they share one motion, set by [`Plates::set_motion`], so their
+/// common edges stay at rest bit for bit.
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct EdgePlate {
+    /// Number of the piece; never reused.
+    pub id: u64,
+    /// Number of the plate the piece belongs to.
+    pub plate: u64,
     /// Images of the plate frame's axes in the world frame (the columns of its rotation).
     pub axes: [V3; 3],
-    /// Euler pole, world frame.
+    /// Euler pole, world frame (the plate's; change it only with [`Plates::set_motion`]).
     pub pole: V3,
     /// Angular speed \[rad/Myr\].
     pub omega: f64,
@@ -93,6 +102,17 @@ pub struct Budget {
     pub subducted_ocean_area: f64,
     /// Continental crust that left its plate, cumulative (returning crust is taken off again).
     pub collision_volume: f64,
+    /// Continental crust volume \[sr·m\] at the start (the budget of design section 7).
+    pub continental_start: f64,
+    /// Continental volume added by arcs (whole thickness of cells turned continental), by hotspots on
+    /// continents, and removed by the decay of belts \[sr·m\] (G1b; zero until those events exist).
+    pub arc: f64,
+    pub plume: f64,
+    pub eroded: f64,
+    /// Continental volume changed by the only resampling, the merge of a piece into its plate-mate
+    /// (design 5.1), and the number of merges.
+    pub resampled: f64,
+    pub merges: usize,
     /// Continental cells that left their plate under a plate whose crust is oceanic at the point
     /// where the ranking was asked (the centre of the nearest world cell: continental crust within
     /// half a cell of its coast), and with no plate cutting them (edge noise); counted, never taken
@@ -111,6 +131,9 @@ pub struct SavedPlates {
     pub budget: Budget,
     /// Ocean volume \[sr·m\] ([`Plates::ocean_volume`]).
     pub ocean_volume: f64,
+    pub next_id: u64,
+    /// State of the history's random generator, so a restart draws the same events.
+    pub rng: Rng,
 }
 
 /// One moment on the world grid.
@@ -149,6 +172,10 @@ pub struct Plates {
     /// Ocean volume \[sr·m\], a parameter of the world, conserved (plan §5.4): by default what the
     /// first moment's basins hold below the datum, so that moment has sea level 0.
     pub ocean_volume: f64,
+    /// Number for the next new piece or plate.
+    pub next_id: u64,
+    /// The history's random generator (seed 0 unless set); saved with the history.
+    pub rng: Rng,
     threads: usize,
 }
 
@@ -163,6 +190,12 @@ const INSIDE_EDGES: f64 = 1e-3;
 /// A gap or overlap narrower than this \[rad\] (0.6 mm on Earth) leaves both edges as they are. Plates
 /// that move together keep their edge bit for bit; a slow opening adds up until it is wider.
 const REST: f64 = 1e-10;
+/// A cell centre lying exactly on the first edge is put this far \[rad\] inside the lowest plate of
+/// the tie, so that it belongs to one plate.
+const TIE: f64 = 1e-9;
+/// Pieces of one plate closer than this many edges (a gap) or overlapping leave their common edge as
+/// it is.
+const SUTURE_EDGES: f64 = 0.5;
 /// Two plates converge when they overlap by this many edges somewhere in a step.
 const CONVERGE_EDGES: f64 = 0.01;
 
@@ -187,6 +220,8 @@ impl Plates {
             time: 0.0,
             budget: Budget::default(),
             ocean_volume: 0.0,
+            next_id: motion.len() as u64,
+            rng: Rng::new(0),
             threads: threads.max(1),
         };
         for (p, &(pole, omega)) in motion.iter().enumerate() {
@@ -197,15 +232,29 @@ impl Plates {
                         .filter(|&q| q != p)
                         .map(|q| score(q, x))
                         .fold(f64::NEG_INFINITY, f64::max);
-                    other - score(p, x)
+                    let f = other - score(p, x);
+                    // a centre exactly on the first edge goes to the lowest plate of the tie
+                    if f == 0.0 {
+                        let lowest = (0..motion.len()).find(|&q| score(q, x) == score(p, x));
+                        if lowest == Some(p) {
+                            -TIE
+                        } else {
+                            TIE
+                        }
+                    } else {
+                        f
+                    }
                 })
                 .collect();
-            // a score is not a distance: only its zero line is used
-            let psi = h.redistance(&f, true);
+            // a score is not a distance: only its zero line is used; the second pass draws the line
+            // from the distances themselves, so a step that leaves the edge alone changes nothing
+            let psi = h.redistance(&h.redistance(&f, true), false);
             let crust = (0..n)
                 .map(|k| h.inside(psi[k]).then(|| crust(p, h.grid.pos[k])))
                 .collect();
             h.plates.push(EdgePlate {
+                id: p as u64,
+                plate: p as u64,
                 axes: [[1.0, 0.0, 0.0], [0.0, 1.0, 0.0], [0.0, 0.0, 1.0]],
                 pole: normalize(pole),
                 omega,
@@ -213,6 +262,7 @@ impl Plates {
                 crust,
             });
         }
+        h.budget.continental_start = h.continental_volume();
         let z = h.heights();
         h.ocean_volume = z
             .iter()
@@ -230,6 +280,8 @@ impl Plates {
             upper: self.upper.clone(),
             budget: self.budget.clone(),
             ocean_volume: self.ocean_volume,
+            next_id: self.next_id,
+            rng: self.rng.clone(),
         }
     }
 
@@ -245,6 +297,8 @@ impl Plates {
             time: s.time,
             budget: s.budget,
             ocean_volume: s.ocean_volume,
+            next_id: s.next_id,
+            rng: s.rng,
             threads: threads.max(1),
         }
     }
@@ -337,6 +391,9 @@ impl Plates {
                 if self.plates[p].psi[k] + other >= depth {
                     continue;
                 }
+                if self.plates[p].plate == self.plates[q].plate {
+                    continue;
+                }
                 let pair = p.min(q) * np + p.max(q);
                 met[pair] = true;
                 if self.upper[pair].is_none() {
@@ -373,7 +430,16 @@ impl Plates {
         let mine = pl.psi[k];
         let (mut f, mut by) = (f64::NEG_INFINITY, None);
         for &(q, other) in others.iter().flatten() {
-            let (g, cut) = if (mine + other).abs() < REST {
+            // pieces of one plate do not move against each other: where they touch or overlap
+            // their common edge, the suture, stays as it is, bit for bit (design 5.1); across a gap
+            // the piece may grow up to its plate-mate's edge, never into it, and never cuts it
+            let (g, cut) = if pl.plate == self.plates[q].plate {
+                if mine + other <= SUTURE_EDGES * self.grid.max_edge() {
+                    (mine, None)
+                } else {
+                    (-other, None)
+                }
+            } else if (mine + other).abs() < REST {
                 (mine, None)
             } else if mine + other >= 0.0 {
                 (0.5 * (mine - other), None)
@@ -473,6 +539,7 @@ impl Plates {
             }
             pl.psi = new;
         }
+        self.drop_empty_pieces();
     }
 
     /// The present moment on the world grid.
