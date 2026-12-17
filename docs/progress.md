@@ -58,7 +58,7 @@ Format per SPEC.md §10 item 10. Newest entry at the bottom.
 | PV Vegetation–climate feedback (new 2026-12-07, between P7 and P8) | 2026-12-13 (branch `pv-vegetation`): item 1 (single-column tests) passes, item 2 (`mode = "off"` bitwise) regress PASS; no 3-D coupling yet. **To do in item 3:** the climate accumulator into the restart file; the seasonal tree form decided (question 37, ruling 7); the Earth land-mean bucket of 150 kg m⁻² checked on the Earth map; vegetation roughness must be combined with `land_z0` before terrain roughness is ever non-zero (owner, 2026-12-15, ruling 6); season-aware tree form `gdd_a11` column stage built behind `tree_form` (default `brovkin1997`, 2026-12-16) |
 | P8 Local statistics, downscaling, biomes, exports | not started |
 | P9 Viewer | **V0 done 2026-12-07** (branch `p9-v0-explorer`, stacked on `explorer`): Explorer and Expert modes, timeline, 7 maps, climate chart, playback of saved runs. **V1 mostly done 2026-12-07** (branch `p9-v1-weather`, stacked on V0): weather stream (bitwise neutral), winds with isobars, ocean drift, heat transport, meteogram; P/PET and the monsoon annotation wait for papers (question 23). Screenshots `docs/figures/P9/` for the owner |
-| P10 World generator | spec accepted 2026-12-07 (SPEC.md P10); **stages revised 2026-12-13** (plate history in place of the snapshot G1, import first; `docs/plans/p10-tectonic-history.md`, accepted by the owner's merge of PR #29 on 2026-12-15, which went into `p6b-q35`; brought to main by the review-fixes PR); G1–G3 run in parallel with the physics; **G3a (import) built 2026-12-16** (branch `p10-g3a-import`): rows 7 and 6 (ETOPO part) met bitwise; G1a not started; **G1a built 2026-12-16** (branch `p10-g1a`): rows 8, 9, 12 met, row 11 not met (question 52); import record waits for the heightmap; **plates design built 2026-12-17** (worktree `tcm-wt-plates`): #61, #62 merged (rows 2, 8, 9, 11, 12); PR C #64 (collisions, belts, joins, decay; row 10; questions 101, 102 ruled); PR D (`toyclim world generate --seed N`, short form: three worlds meet row 2, one ran 1 year at T21 without abort); PR E1 #68 merged (joining rules of 2026-12-17, row 9 by three cover checks, question 103); **PR E2 (rifting, motions) 2026-12-17**: acceptance on ten unseen seeds passes (rows 2, 8, 9, 10, 11, 12), questions 104 and 105 closed; missing arcs, hotspots, fine relief, erosion |
+| P10 World generator | spec accepted 2026-12-07 (SPEC.md P10); **stages revised 2026-12-13** (plate history in place of the snapshot G1, import first; `docs/plans/p10-tectonic-history.md`, accepted by the owner's merge of PR #29 on 2026-12-15, which went into `p6b-q35`; brought to main by the review-fixes PR); G1–G3 run in parallel with the physics; **G3a (import) built 2026-12-16** (branch `p10-g3a-import`): rows 7 and 6 (ETOPO part) met bitwise; G1a not started; **G1a built 2026-12-16** (branch `p10-g1a`): rows 8, 9, 12 met, row 11 not met (question 52); import record waits for the heightmap; **plates design built 2026-12-17** (worktree `tcm-wt-plates`): #61, #62 merged (rows 2, 8, 9, 11, 12); PR C #64 (collisions, belts, joins, decay; row 10; questions 101, 102 ruled); PR D (`toyclim world generate --seed N`, short form: three worlds meet row 2, one ran 1 year at T21 without abort); PR E1 #68 merged (joining rules of 2026-12-17, row 9 by three cover checks, question 103); **PR E2 (rifting, motions) 2026-12-17**: acceptance on ten unseen seeds passes (rows 2, 8, 9, 10, 11, 12), questions 104 and 105 closed, #76 merged; **PR F1 (crust budget: margins, arcs, rest thickness, pit check) 2026-12-17**: acceptance passes on ten seeds, question 106 closed, CHECKPOINT on question 107 (plate activity); missing hotspots, fine relief, erosion |
 | P11 Extended envelope | needs go-ahead |
 
 ## Versions
@@ -2051,19 +2051,137 @@ started. Step 2: the four papers read (in the main folder's `out/papers`); the d
   start volume per Gyr, against ≈ 0.4 of the crust per Gyr for Earth's erosion + delamination (Clift 2009: 2.9 km³/a over
   7.2·10⁹ km³).
 
+## 2026-12-17 (7) — P10 plates PR F1, the crust budget (owner's rulings 1–5 and the correction) — CHECKPOINT (branch `p10-plates-f1`)
+
+Orders "PR #76 accepted; next is the crust budget" and "Correction to the crust budget order" (the correction wins).
+Question 106 resolved by the correction: the share is Clift et al. 2009's (moved to the closed questions).
+
+### Built (design 5.3, 5.5, 5.5a; the prototype `46057c2` reviewed, its env-var test not taken over)
+- **Margins:** a share `margin_share` = 0.083 = 1 − 1.65/1.8 (Clift 2009, Table 8: river export 1.8 km³/a, sediment
+  subduction 1.65) of what the decay removes goes to new margin at the piece's cell that lost most. New margin is extended
+  crust, `margin_thickness` 0.742 h_ref = 30.5/41.1 (Christensen & Mooney 1995, Table 3).
+- **Arcs:** each ocean cell that goes under piece q feeds q with area × `arc_yield_m` once the crust is dropped (the
+  mark `PlateCrust::under`; feeding at the crossing gave 1.17 × the net subducted area through edge flicker). Receiver:
+  the cell with ψ nearest −d_arc, d_arc 150 km (Stern & Scholl 2010, p. 11). Yield **net of forearc erosion**, 0.847 km =
+  (3.779 − 1.332)/2.889 (Clift 2009 Table 1, summed: 32 trenches, 40 225 km); gross 1.308 km as a sensitivity run. No new
+  sink: forearc erosion and delamination are missing, which is why the yield is the net one (design 5.5a).
+- **Rest thickness (ruling 4):** `PlateCrust::rest`; each continental cell decays toward its own rest (start thickness,
+  or margin/arc 0.742 h_ref). Tests `decay_to_own_rest_thickness` (160 cells at rest bitwise unchanged, the others
+  within 0.45 m of rest after 10 τ, starting variation kept, share 0.0830 laid down, budget 1e-9) and
+  `arc_of_a_straight_trench` (arc 0.975 of yield × lune, crest ψ −0.020 against −0.0235, budget 1e-9).
+- **Pit check** in place of the thin-cell check: continental cells with all neighbours continental, more than 1.5 km
+  below the lowest; at most 0.2 % of continental cells (`pits`, `crust_line` in `evolve_tests.rs`).
+- **Sea floor turned continental is a source** (step 4): booked as `turned`, by cause `turned_by` (collisions, margins,
+  arcs). Not justified for collisions and margins: the ocean crust under new margin becomes continental crust out of
+  nothing. Proposed correction (not adopted, design 5.5a): none of it counts as continental; turned then comes only from
+  arcs. It is 0.11–0.23 of the start volume per Gyr, larger than the arcs.
+
+### Two fix rounds on the pits
+1. Pits were single 30.4 km cells (margin or arc) among 41.0 km collision overflow (seed 301: 23 of 2829). Round 1, the
+   overflow also at 0.742 h_ref: **row 2 failed on seed 301** (land 0.3131, cells of equal height flood together). Reverted.
+2. Round 2: the overflow stays at h_ref and raises margin or arc cells it reaches to h_ref (their rest with them). Seeds
+   301–310: pits 1, 4, 0, 0, 0, 0, 2, 3, 0, 2 (limit 0.2 %, about 6). Passed.
+
+Review (/code-review medium): two findings fixed: a receiver turned by `nearest_receiver` now rests at h_ref (a cell with
+no rest counts as h_ref); arc magma with no upper-piece cell within 1.5 d_arc + 2 cells is not added (counted in
+`arc_capped`).
+
+### Acceptance, ten seeds (all ignored tests pass, 1384 s)
+| seed | 301 | 302 | 303 | 304 | 305 | 306 | 307 | 308 | 309 | 310 |
+|---|---|---|---|---|---|---|---|---|---|---|
+| continental area | 0.262 | 0.295 | 0.295 | 0.332 | 0.303 | 0.301 | 0.299 | 0.297 | 0.284 | 0.277 |
+| volume / start | 0.668 | 0.740 | 0.726 | 0.829 | 0.761 | 0.753 | 0.759 | 0.742 | 0.690 | 0.712 |
+| median land [m] | 4324 | 3583 | 3767 | 926 | 3118 | 3526 | 3661 | 3818 | 3469 | 4108 |
+| continent flooded | 0.002 | 0.007 | 0.004 | 0.032 | 0.006 | 0.004 | 0.006 | 0.005 | 0.006 | 0.004 |
+| pits | 1 | 4 | 0 | 0 | 0 | 0 | 2 | 3 | 0 | 2 |
+
+No seed above 0.50. Earth's median land height is a few hundred metres (for comparison only).
+
+### Worlds 1–3 (`docs/figures/P10/plates/p10_world_s{1,2,3}_history.png`, opened)
+| seed, Myr | 250 | 500 | 750 | 1000 |
+|---|---|---|---|---|
+| 1: area / median land / flooded | 0.364 / 437 m / 0.065 | 0.348 / 458 / 0.050 | 0.330 / 826 / 0.029 | 0.295 / 3651 / 0.007 |
+| 2 | 0.391 / 582 / 0.094 | 0.376 / 519 / 0.074 | 0.344 / 685 / 0.043 | 0.310 / 1512 / 0.012 |
+| 3 | 0.390 / 674 / 0.090 | 0.353 / 715 / 0.052 | 0.328 / 627 / 0.027 | 0.297 / 3598 / 0.004 |
+
+Volume at 1000 Myr 0.760, 0.792 and 0.758 of the start (budget; moment within 0.007). **What the figures show:** at
+250–750 Myr Earth-like land, low continents (yellow, ≤ 1 km) with brown belts along sutures, green ridges and arcs at
+sea, wide flooded shelves; at 1000 Myr (seeds 1 and 3) the continental area has fallen to the land target, so the sea level
+drops below whole continents (−3.1 km on seed 1): the ocean floor shows green, the ridges reach near sea level, the land
+stands 3–6 km. Seed 2 keeps 0.31 and a median of 1.5 km. **The high land is the shrinking area, not the relief:** while
+the area stays above about 0.33 the median land is 0.4–0.8 km. Continental volume falls steadily (no steady state within
+1 Gyr).
+
+### Budget, km³/a (seed 1; seeds 2 and 3 in brackets), beside Clift et al. 2009
+| term | model | Clift 2009 |
+|---|---|---|
+| eroded (decay, net of what returns) | 4.61 (3.58, 4.33) | 1.8 river export + 1.1 delamination = 2.9 |
+| returned to margins | 0.38 (0.30, 0.36) | 1.8 − 1.65 = 0.15 |
+| arcs (continental) | 0.72 (0.67, 0.54) | 2.45 net of forearc erosion (3.78 gross) |
+| arc magma made, also on ocean | 1.36 (1.18, 1.10) | 3.78 |
+| sea floor turned continental | 1.40 (0.91, 1.31) | none (oceanic plateaus accreted ≤ 1.1) |
+| sea floor made [km²/a] | 1.91 (1.61, 1.57) | 3.41 (Bird 2003) |
+| sea floor subducted [km²/a] | 1.66 (1.43, 1.33) | 2.89 (Table 1) |
+
+The decay removes 1.2–1.6 × Clift's erosion + delamination, the arcs give 0.22–0.29 of Clift's net, half of the arc magma
+lands on ocean plates and goes under before it turns continental, and `turned` is as large as the arcs.
+
+### T21 year of seed 1 (step 8; `worlds/plates_s1/plates_s1_slab50.toml`, 4 threads)
+365 days in 730 s, no abort; Courant max 0.59 (day 1.9); water −2.1e-5 mm/day; **energy closure 1.34 W/m²**. Same world
+with land heights × 0.15 (coasts unchanged, median land 548 m, run kept outside the repo): **0.110 W/m²**. With PR D's
+world (land 0–0.6 km) it was 0.089, with E2's 0.83. **The closure error grows with land height**, so by the order no
+further search. Figure (opened) `p10_world_s1_t21_year.png`: days 90–365 2 m temperature 19.6 °C at |lat| < 10° to
+−35 °C beyond 70°, the high continents colder than the sea at their latitude; ITCZ 5–15° N, a rain band along one
+continent's east coast at 20–45° S (max 37 mm/day), dry continent interiors.
+
+### Step 10: why half of Bird's new sea floor (diagnosis, no change)
+Bird 2003 (read in an earlier session; the PDF could not be fetched again today, Wiley 403): 3.41 km²/a new sea floor,
+mean opening speed at ridges 46.6 mm/a (Table 3), so about 73 000 km of ridge; 13 plates for the speed ranges. Model,
+last moment (`tools/p10_plate_activity.py`), and history mean (budget):
+
+| run (final code) | plates | ridge [10³ km] | opening speed [mm/a] | rms speed | made | subducted | eroded | arcs | turned | area |
+|---|---|---|---|---|---|---|---|---|---|---|
+| base s1 | 5 | 80 | 35.4 | 37.7 | 1.91 | 1.66 | 4.61 | 0.72 | 1.40 | 0.295 |
+| min_plates 7, s1 | 7 | 73 | 23.6 | 26.2 | 2.33 | 2.02 | 5.57 | 0.84 | 1.72 | 0.272 |
+| min_plates 8, s1 | 8 | 91 | 30.2 | 31.2 | 2.78 | 2.42 | 6.43 | 1.07 | 1.88 | 0.243 |
+| all plates oceanic speeds, s1 | 5 | 57 | 26.6 | 24.5 | 1.72 | 1.48 | 4.27 | 0.63 | 1.31 | 0.307 |
+| gross yield 1308 m, s1 | 5 | 83 | 39.1 | 38.6 | 1.78 | 1.47 | 5.71 | 1.13 | 1.77 | 0.284 |
+| base s303 | 5 | 49 | 25.1 | 20.4 | 1.59 | 1.37 | 4.41 | 0.59 | 1.14 | 0.293 |
+| min_plates 7, s303 | 7 | 79 | 46.1 | 46.1 | 2.17 | 1.96 | 4.31 | 0.89 | 1.17 | 0.314 |
+| min_plates 8, s303 | 8 | 87 | 31.5 | 35.2 | 2.39 | 2.15 | 4.70 | 0.91 | 1.24 | 0.291 |
+| all plates oceanic speeds, s303 | 5 | 53 | 30.8 | 27.7 | 1.55 | 1.36 | 3.88 | 0.57 | 1.02 | 0.314 |
+| gross yield 1308 m, s303 | 5 | 59 | 40.8 | 35.2 | 1.64 | 1.37 | 5.10 | 1.12 | 1.48 | 0.299 |
+
+(made and subducted in km²/a, the rest in km³/a.) Findings:
+- **Ridge length is Earth's** (49–91 thousand km against about 73); the **opening speed is 0.5–0.8 of Bird's**, and the
+  history mean is below the last moment (worlds 1–3: 1.57–1.91 against 1.56–2.82 now).
+- **More plates make more sea floor:** min_plates 7 and 8 give +15 to +46 % sea floor and arcs +24 to +54 %, erosion
+  −2 to +40 %, area −0.05 to +0.02.
+- **Faster speeds alone do not:** all plates drawing Bird's oceanic speeds gave 0.90 and 0.97 of the base; slowed steps
+  were few (4–43 of the run). Not understood; not searched further.
+- **Gross yield:** arcs +57 % / +90 %, area −0.011 / +0.006, volume 0.728 / 0.764.
+Question 107.
+
+### Checks
+`scripts/check` (below in the PR). New tools: `tools/p10_crust_budget.py`, `tools/p10_plate_activity.py`.
+
+### Not done
+Hotspots (5.7) wait for the answer to question 107. The correction of `turned` is proposed, not built.
+
 ## Open questions for the owner
 
 Latest ruling each; history in [open-questions.md](progress/open-questions.md), closed ones in
 [closed-questions.md](progress/closed-questions.md).
 
-106. **P10 F1: the share of eroded crust kept at margins, f_margin: the papers disagree by more than 2×** (entry 2026-12-17
-    (6), design 5.5a). Clift et al. 2009 (closed global budget): 0.08–0.17 of the river export, 0.05–0.10 of the decay
-    (export + delamination); Clift & Vannucchi 2004: 7–37 % of trench sediment accreted, 83 % subducted at accretionary
-    margins; Stern & Scholl 2010: accretionary bodies keep ≈ 70 % of all sediment entering subduction zones. The arc yield
-    agrees (0.59–1.19 km, proposed 0.9). Options: (a) Clift 2009's budget, f = 0.10 of the decay (my recommendation:
-    the only closed global budget, and the one the arc yield balances against); (b) Stern & Scholl's 0.7; (c) build with
-    (a) and report (b) as a sensitivity run. Expected with (a), from the prototype's shares: volume ≈ 0.6 of the start,
-    area likely below 0.33 (the second stop rule).
+107. **P10 F1: plate activity, half of Bird's new sea floor** (entry 2026-12-17 (7), step 10). The model makes 1.57–1.91
+    km²/a against Bird's 3.41; ridge length is Earth's, the opening speed 0.5–0.8 of Bird's 46.6 mm/a, and only 5 plates.
+    Measured: min_plates 7–8 give +15 to +46 % sea floor, arcs +24 to +54 %, area −0.05 to +0.02; faster speeds alone
+    nothing. Proposal (resting on Bird 2003): (a) **the smallest number of plates from Bird's plate areas**: as many plates
+    as Bird's largest plates that cover a stated share of the surface (expected 7–8; needs Bird's Table 1 areas, so **the
+    PDF, please**: Wiley and peterbird.name refuse the download); (b) then, if sea floor stays short, find why the opening
+    speed at ridges stays below Bird's while the plate speeds are his (a check of the net-rotation removal and of the speed
+    after joins), before any change to speeds; (c) or keep 5 and record the half. Not adopted; hotspots (5.7) wait for the
+    answer.
 91. **0.3-bar crash on day 6** (entry 2026-12-17, P7 physics fixes, step 4). Gridpoint storms of large-scale condensation
     (258 mm/day, ω −0.84 Pa s⁻¹) drive the vertical Courant number of the explicit centred vertical advection to 1 at σ 0.09–0.13;
     a 2Δσ zigzag then grows 25 % per step. dt 10 min, `bl_trigger_rh = 0` or no convection survive but stay on the edge

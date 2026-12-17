@@ -209,8 +209,9 @@ per area subducted (5.5a: 0.847 km). The magma arrives when the sunk crust is dr
 passes back over it, so an edge trembling about a cell feeds no arc (found while building: feeding at the crossing gave
 1.17 × the net subducted area). Receiver: among q's cells inside within 1.5 d_arc of x, the one whose ψ is nearest to
 −d_arc (d_arc = 150 km: Stern & Scholl 2010, p. 11, a mature arc lies "100–200 km from the trench"); ties, the lower
-index; if none lies that near (cells of level 5 are 260 km wide), the nearest cell inside. Magma above h_max is not added
-and is counted (`arc_capped`). An oceanic cell becomes continental when it reaches the thickness of new margin
+index; if none lies that near (cells of level 5 are 260 km wide), the nearest cell inside within 1.5 d_arc + 2 cell
+widths; if none (the piece moved away while the crust was kept), the magma is not added. Magma above h_max, or with no
+receiver, is not added and is counted (`arc_capped`; review of PR F1). An oceanic cell becomes continental when it reaches the thickness of new margin
 (h_cont = `margin_thickness` × h_ref = 30.4 km, extended crust, 5.5a; it is also its rest thickness); its magma is then
 booked as `arc` and its ocean crust (7.1 km) as `turned`. Magma on ocean cells is counted as made (`arc_made`) but is
 continental only once its cell turns; if the cell goes under first, the magma goes with it. d_arc lies well inside the

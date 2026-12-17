@@ -845,3 +845,14 @@ Moved unchanged from `docs/progress.md` on 2026-12-05 (question 16, with the own
     **Owner ruling (2026-12-17):** the owner's fix (`a6ef86b`, branch `fable-plates-stuck`) is taken over: the rule
     skips a cell only if its neighbours are at the same cap; the renewal keeps no value above one cell edge beside the
     line. Rows 9 and 11 and their limits unchanged. Test `stuck_cell_is_repaired`. Resolved.
+106. **P10 F1: the share of eroded crust kept at margins, f_margin: the papers disagree by more than 2×** (entry 2026-12-17
+    (6), design 5.5a). Clift et al. 2009 (closed global budget): 0.08–0.17 of the river export, 0.05–0.10 of the decay
+    (export + delamination); Clift & Vannucchi 2004: 7–37 % of trench sediment accreted, 83 % subducted at accretionary
+    margins; Stern & Scholl 2010: accretionary bodies keep ≈ 70 % of all sediment entering subduction zones. The arc yield
+    agrees (0.59–1.19 km, proposed 0.9). Options: (a) Clift 2009's budget, f = 0.10 of the decay (my recommendation:
+    the only closed global budget, and the one the arc yield balances against); (b) Stern & Scholl's 0.7; (c) build with
+    (a) and report (b) as a sensitivity run. Expected with (a), from the prototype's shares: volume ≈ 0.6 of the start,
+    area likely below 0.33 (the second stop rule).
+    **Owner ruling (2026-12-17, "Correction to the crust budget order"):** the share is Clift's, about a tenth (river
+    export 1.8 km³/a, 1.65 subducted: f = 0.083); the yield is Table 1's (net 847 m used, gross 1308 m a sensitivity run);
+    chosen from the papers, never to reach an area. Built in PR F1. Resolved.
