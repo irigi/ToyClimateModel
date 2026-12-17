@@ -61,6 +61,10 @@ var waiting_shown := false
 var cap_period := ""
 ## The pause's drawing: whether it has cloud water, the droplet radius.
 var stop_info := {}
+## A drawing of the playback (not a saved hour) has been shown: a refresh must draw again.
+var det_shown_play := false
+## Which optional textures each slot has (isobars, clouds).
+var present := {}
 
 
 func _init(ex_) -> void:
@@ -148,10 +152,15 @@ func process(dt: float) -> void:
 		return
 	if not have_pair:
 		if arc.play_state(a) == 0:
-			# this hour cannot be prepared: play on as before
+			# this hour cannot be prepared: play on as before (step and refresh)
 			ex._status(arc.play_why(a))
+			ex.play_failed = true
 			abort()
+			release()
 			return
+		if arc.play_state(b) == 0:
+			# the hour after it cannot be: the next one that can
+			b = _after(a)
 		if arc.play_state(a) == 2 and arc.play_state(b) == 2:
 			_load(a, cur)
 			_load(b, 1 - cur)
@@ -204,6 +213,9 @@ func _load(i: int, s: int) -> void:
 
 
 func _up(name: String, img, s: int) -> void:
+	if not present.has(name):
+		present[name] = [false, false]
+	present[name][s] = img != null
 	if img == null:
 		return
 	var pair: Array = slots.get(name, [])
@@ -216,10 +228,18 @@ func _up(name: String, img, s: int) -> void:
 		pair[s].update(img)
 
 
-func _pair(name: String, uniform: String, nxt: String) -> void:
-	if slots.has(name):
-		ex._set_param(uniform, slots[name][cur])
-		ex._set_param(nxt, slots[name][1 - cur])
+## Bind the pair of textures `name`; an optional one (`flag`: has_iso, has_clouds) shows only
+## where hour a has it, held (not mixed) if hour b lacks it.
+func _pair(name: String, uniform: String, nxt: String, flag := "") -> void:
+	var p: Array = present.get(name, [false, false])
+	if not slots.has(name) or not p[cur]:
+		if flag != "":
+			ex._set_param(flag, false)
+		return
+	ex._set_param(uniform, slots[name][cur])
+	ex._set_param(nxt, slots[name][1 - cur] if p[1 - cur] else slots[name][cur])
+	if flag != "":
+		ex._set_param(flag, true)
 
 
 func _apply() -> void:
@@ -229,10 +249,10 @@ func _apply() -> void:
 		"winds":
 			# tied to the play: at normal speed as fast as when paused
 			ex.flow.set_pair(slots["flow"][cur], slots["flow"][1 - cur], f, lv[2] * rate / SPEEDS[1])
-			_pair("iso", "iso_field", "iso_next")
+			_pair("iso", "iso_field", "iso_next", "has_iso")
 		"planet":
 			_pair("surface", "surface", "surface_next")
-			_pair("clouds", "clouds", "clouds_next")
+			_pair("clouds", "clouds", "clouds_next", "has_clouds")
 		"field":
 			_pair("field", "field", "field_next")
 		"detail":
@@ -328,6 +348,8 @@ func baked(vp: SubViewport) -> void:
 	bake_wall = lerpf(bake_wall, (Time.get_ticks_msec() - bake_t0) / 1000.0, 0.3)
 	if stopping >= 0:
 		_shown(vp)
+		# the saved hour's own drawing is shown now
+		det_shown_play = false
 		det_prev_vp = null
 		ex._set_param("det_fade", 1.0)
 		ex.det_baked = ex._det_key(stopping)
@@ -343,6 +365,7 @@ func _shown(vp: SubViewport) -> void:
 
 
 func _rotate() -> void:
+	det_shown_play = true
 	det_prev_vp = ex.bake_vp
 	ex._set_param("det_prev", det_prev_vp.get_texture())
 	_shown(next_vp)
@@ -379,6 +402,14 @@ func _finish(h: int) -> void:
 	finishing = true
 	ex.refresh()
 	finishing = false
+	release()
+
+
+## Free the read-ahead (its RAM and its queued hours); after the refresh of a pause, which may
+## take its drawn hour over.
+func release() -> void:
+	if ex.archive != null:
+		ex.archive.play_stop()
 
 
 ## Leave the light step (the explorer's refresh takes over, at the index it was given: the play
@@ -403,3 +434,8 @@ func _reset() -> void:
 	note = ""
 	label = ""
 	ex.play_note = ""
+	present = {}
+	if det_shown_play:
+		ex.det_baked = ""
+		ex.det_baked_index = -1
+		det_shown_play = false

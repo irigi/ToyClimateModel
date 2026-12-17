@@ -249,8 +249,9 @@ impl Play {
             if st.ready.contains_key(&i) || st.pending.contains(&i) || st.missing.contains_key(&i) {
                 continue;
             }
+            // the next two hours always (else a small budget would stop the play for good)
             let need = st.bytes + (flight + 1) * st.largest.max(1);
-            if need > self.budget || flight >= 2 * self.threads {
+            if (need > self.budget && k > 2) || flight >= 2 * self.threads {
                 break;
             }
             st.pending.insert(i);
@@ -330,14 +331,25 @@ fn prepare(sh: &Arc<Shared>, i: usize) {
         if ex.is_none() {
             ex = Explorer::open(&sh.dir, sh.size.0, sh.size.1).ok();
         }
-        let r = ex.as_mut().map_or_else(
-            || Err("the run could not be opened".to_string()),
-            |e| make(sh, e, sh.steps[i]),
-        );
-        if let Some(e) = ex {
-            sh.explorers.lock().unwrap().push(e);
+        // a panic in one hour makes it missing (as the explorer's own drawing does), and loses
+        // that worker's copy of the run, not the worker
+        let r = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+            ex.as_mut().map_or_else(
+                || Err("the run could not be opened".to_string()),
+                |e| make(sh, e, sh.steps[i]),
+            )
+        }));
+        match r {
+            Ok(r) => {
+                if let Some(e) = ex {
+                    sh.explorers.lock().unwrap().push(e);
+                }
+                Some(r)
+            }
+            Err(_) => Some(Err(
+                "this hour could not be prepared (an internal error)".into()
+            )),
         }
-        Some(r)
     };
     let mut st = sh.store.lock().unwrap();
     st.pending.remove(&i);
@@ -413,6 +425,18 @@ fn make(sh: &Shared, ex: &mut Explorer, step: u64) -> Result<Hour, String> {
             // exactly as the viewer draws a paused hour (ClimateArchive::start_drawing)
             let mut d = detail::draw(dg, &w.cells(), radius, time, detail::VIEWER_SEED);
             d.settle(dg, &w.cells());
+            // the picture (shader and clicked values, `eval_at`) is drawn from the cells and the
+            // waves alone: the values at the fine points are not kept (about 25 MB an hour at T42)
+            for v in [
+                &mut d.g,
+                &mut d.cover,
+                &mut d.rain,
+                &mut d.cover_first,
+                &mut d.rain_first,
+            ] {
+                *v = Vec::new();
+            }
+            d.water = None;
             let ms = t0.elapsed().as_secs_f64() * 1e3;
             let surface = if *planet {
                 Some(ex.surface_rgba(sel)?)

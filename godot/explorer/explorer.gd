@@ -559,6 +559,9 @@ func process(dt: float) -> void:
 		refresh()
 	if not playing:
 		return
+	if scale != 3 and play.kind == "" and archive != null and archive.play_memory().z > 0:
+		# left "Now" while playing: free the read-ahead
+		play.release()
 	# "Now" of a saved run: the light step with hours prepared ahead (play.gd)
 	if scale == 3 and archive != null and not play_failed:
 		if play.kind == "" and not play.start():

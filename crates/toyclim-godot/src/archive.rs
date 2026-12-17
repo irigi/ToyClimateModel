@@ -491,6 +491,7 @@ impl ClimateArchive {
     /// Stop the read-ahead and free its hours (work in flight finishes unseen).
     #[func]
     fn play_stop(&mut self) {
+        // (the hours under way finish unseen)
         self.play = None;
     }
 
@@ -634,8 +635,17 @@ impl ClimateArchive {
         let f = f.clamp(0.0, 1.0);
         let arc = &ex.archive;
         let (ta, tb) = (sa as f64 * arc.dt, sb as f64 * arc.dt);
-        // across the end of the timeline (b before a) the time runs on from a
-        let tb = if tb < ta { ta + arc.dt } else { tb };
+        // across the end of the timeline (b before a) the time runs on from a by the spacing of
+        // the saved hours before a
+        let spacing = match a.max(0) as usize {
+            0 => self.steps.get(1).map_or(0, |s| s - self.steps[0]),
+            k => self.steps[k] - self.steps[k - 1],
+        };
+        let tb = if tb < ta {
+            ta + spacing as f64 * arc.dt
+        } else {
+            tb
+        };
         let r = arc.planet.radius;
         let cells = da.cells.between(&db.cells, f);
         let waves = if f <= 0.0 {
