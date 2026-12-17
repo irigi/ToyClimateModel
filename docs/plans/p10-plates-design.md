@@ -178,8 +178,8 @@ moved 0.39 of the volume, turned 0.09, eroded 0.11; thickest 45.9 km at 227 km f
 For continental cells thicker than their own rest thickness h_rest (owner's ruling 4 of 2026-12-17, 5.5a: the cell's
 starting thickness, or the thickness it was made at; h_ref, the mean continental thickness of the world's start, when
 unknown): h ← h_rest + (h − h_rest) exp(−dt/τ), τ = 100 Myr (owner, 2026-12-17). A share of the loss is laid down as new
-margin (5.5a: unfinished margin first, and a partial deposit never on a cell enclosed by continent, so that it
-cannot become a pit); the rest is booked as `eroded`. The formula is exact, so it does not depend on dt. *Before ruling 4 every
+margin (5.5a: a partial deposit not on an ocean cell enclosed by continent, so that it does not become a pit); the
+rest is booked as `eroded`. The formula is exact, so it does not depend on dt. *Before ruling 4 every
 cell decayed to the one h_ref, and old continents became one flat plateau (owner's prototype, 2026-12-17).*
 
 Source, **second-hand**: Baldwin, Whipple & Tucker (2003, J. Geophys. Res. 108(B3), 2158, doi:10.1029/2001JB000550,
@@ -297,9 +297,13 @@ sea floor also leaves oceanic crust beneath it, not continental. For arcs it is 
 owner (ruling 4 of question 107, PR 2):** a cell turned by collision overflow, by a margin or by an accreted arc keeps no
 ocean crust as continental (`Plates::strip_ocean`): only the arc magma on it stays (booked as `arc`), and the deposit
 fills it to its rest thickness. `turned` now comes only from arcs that build a cell up to the margin thickness (5.5);
-the area turned by any cause is counted (`turned_area`). **The last, partly filled cell:** unfinished cells are filled
-first, so a piece has at most one; and a cell whose neighbours are all continental is never left partly filled (it
-would be a pit): it is taken only if the deposit fills it, else the next cell is.
+the area turned by any cause is counted (`turned_area`). **The last, partly filled cell:** cells are filled nearest to
+the deposit's point first (an unfinished one too); an ocean cell whose neighbours all lie on continental crust of any
+piece (this one, a plate-mate, the colliding plate) is turned only if the deposit fills it, else the next cell is; only
+if no other cell takes the rest does the nearest such cell get it (a possible pit, counted by the acceptance's check,
+rather than crust past h_max). A collision on a piece with no continental cell no longer turns one ocean cell into a
+thin receiver: its crust goes to new margin at once. (Review of PR 2: filling unfinished cells first sent deposits
+across a continent; the enclosure was checked on the deposit's own piece only.)
 
 *Accretion of sunk arcs* (owner's ruling 5 of question 107, the advisor's prototype `4c140c9` reviewed): arc magma on sea
 floor (above 7.1 km) that goes under a piece is accreted to that piece as new margin (`accrete_to`, margin thickness)
@@ -334,7 +338,10 @@ margins, 50 km (volcanic) and 150 km (non-volcanic), half of each. **Review of t
 from the centre of the opened cell, which lies offshore by half a cell; a margin's width is measured from the coast, so
 here the cells beside the gap are donors at any width, and the others within `stretch_km` of them. At level 5 (cells about
 220 km apart) 100 km reaches only the cells beside the gap; any width below one spacing gives the same world. The
-prototype's 300 km (the order's fallback) and 500 km were measured by the advisor, not chosen here.
+prototype's 300 km (the order's fallback) and 500 km were measured by the advisor, not chosen here. *Open:* the review
+of PR 2 doubts that a continent–ocean transition is the width of the stretched margin; if the owner does not accept it,
+the fallback is 300 km as an assumption, and a source for the width of stretched continental crust is needed (for
+example a compilation of rifted-margin widths or stretching factors β; none in `out/papers`).
 *Test* `activity_tests::stretching_keeps_volume_and_makes_area`: volume to 1e-9 at every step, area made, no continental
 cell thinner than the margin thickness.
 

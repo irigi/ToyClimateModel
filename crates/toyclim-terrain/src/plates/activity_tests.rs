@@ -40,36 +40,66 @@ fn crust(continental: bool, thickness: f64) -> PlateCrust {
 }
 
 /// Ruling 5, stretching: both plates wholly continental (41 km), so the opening half opens at a
-/// coast all along. The test width is 1000 km, so that the cells beside the gap and those behind
-/// them give; the default (Clift 2009's 100 km) reaches only the cells beside the gap.
-#[test]
-fn stretching_keeps_volume_and_makes_area() {
+/// coast all along. At the default width (Clift 2009's 100 km, below one cell at level 5) the cells
+/// beside the gap give; at 1000 km those behind them too.
+fn stretching_case(width_km: f64) -> f64 {
     let mut h = hemispheres(5, 0.01, |_, _| crust(true, 41_000.0));
-    h.settings.stretch_km = 1000.0;
+    h.settings.stretch_km = width_km;
     let hm = h.margin_h();
     let v0 = h.continental_volume();
+    // the thinnest continental cell after a step among those at or above the margin thickness before
+    // it (donors; a cell of collision overflow left unfinished is thinner from the start)
     let mut thinnest = f64::MAX;
+    let land = |h: &Plates| -> Vec<Vec<Option<f64>>> {
+        h.plates
+            .iter()
+            .map(|pl| {
+                (0..h.grid.len())
+                    .map(|k| {
+                        pl.crust[k]
+                            .filter(|c| c.continental && h.inside(pl.psi[k]))
+                            .map(|c| c.thickness)
+                    })
+                    .collect()
+            })
+            .collect()
+    };
     for _ in 0..40 {
+        let before = land(&h);
         run("stretching", &mut h, 1.0, 1);
         // decay, arcs and margins off: collisions and stretching only move crust
         let v = h.continental_volume();
         assert!((v / v0 - 1.0).abs() < 1e-9, "t {}: {v} vs {v0}", h.time);
         assert!(h.budget_error().abs() < 1e-9);
-        for pl in &h.plates {
-            for (k, c) in pl.crust.iter().enumerate() {
-                if let Some(c) = c.filter(|c| c.continental && h.inside(pl.psi[k])) {
-                    thinnest = thinnest.min(c.thickness);
+        let after = land(&h);
+        if before.len() == after.len() {
+            for (b, a) in before.iter().zip(&after) {
+                for (b, a) in b.iter().zip(a) {
+                    if let (Some(b), Some(a)) = (b, a) {
+                        if *b >= hm * (1.0 - 1e-12) {
+                            thinnest = thinnest.min(*a);
+                        }
+                    }
                 }
             }
         }
     }
     let b = &h.budget;
     eprintln!(
-        "stretching: area made {:.4} sr, new sea floor {:.4} sr, thinnest continent {thinnest:.1} m (margin {hm:.1})",
+        "stretching at {width_km} km: area made {:.4} sr, new sea floor {:.4} sr, thinnest continent \
+         {thinnest:.1} m among those not thinner before (margin {hm:.1})",
         b.stretched_area, b.new_ocean_area
     );
     assert!(b.stretched_area > 0.0);
     assert!(thinnest >= hm * (1.0 - 1e-12), "{thinnest} < {hm}");
+    b.stretched_area
+}
+
+#[test]
+fn stretching_keeps_volume_and_makes_area() {
+    let default = stretching_case(collide::Settings::default().stretch_km);
+    let wide = stretching_case(1000.0);
+    assert!(wide >= default);
 }
 
 /// Ruling 5, accreted arcs: the sea floor of plate 1 carries 2 km of arc magma and goes under the

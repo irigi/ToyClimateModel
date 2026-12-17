@@ -208,7 +208,11 @@ impl Plates {
                 .map(|(k, d)| (k, 1.0 - d / w))
                 .collect();
             if cand.is_empty() {
-                cand = vec![(self.nearest_receiver(r, y), 1.0)];
+                // the nearest continental cell; a piece with none takes the crust as new margin
+                match self.nearest_continental(r, y) {
+                    Some(k) => cand = vec![(k, 1.0)],
+                    None => break,
+                }
             }
             v = self.fill(r, &cand, v, hmax, now);
             if v <= 0.0 {
@@ -298,12 +302,12 @@ impl Plates {
 
     /// Turn ocean cells of piece `r` (see [`Plates::takes_margin`]) into continent `h` thick (their rest
     /// thickness), and fill unfinished margin to its own rest thickness, until `v` \[sr·m\] is used;
-    /// returns what is left. Unfinished cells first, then the others nearest to the plate point `y`
-    /// first. A cell turned keeps no ocean crust (owner's ruling 4 of question 107, design 5.5a): only
-    /// the arc magma on it stays ([`Plates::strip_ocean`]), and the deposit fills it. The last cell may
-    /// stay thinner than its rest (unfinished); it is never one whose neighbours are all continental (it
-    /// would be a pit): such a cell is filled only if `v` fills it. `why` is the cause, for the
-    /// record.
+    /// returns what is left. Cells nearest to the plate point `y` first. A cell turned keeps no ocean
+    /// crust (owner's ruling 4 of question 107, design 5.5a): only the arc magma on it stays
+    /// ([`Plates::strip_ocean`]), and the deposit fills it. The last cell may stay thinner than its
+    /// rest (unfinished); an ocean cell whose neighbours all lie on continental crust (of any piece) is
+    /// turned only if `v` fills it (else it would be a pit), unless no other cell takes what is left.
+    /// `why` is the cause, for the record.
     pub(super) fn accrete_to(
         &mut self,
         r: usize,
@@ -314,17 +318,15 @@ impl Plates {
         _why: Turn,
     ) -> f64 {
         let pl = &self.plates[r];
-        let mut sea: Vec<(bool, f64, usize)> = (0..self.grid.len())
-            .filter_map(|k| {
-                let c =
-                    pl.crust[k].filter(|c| self.inside(pl.psi[k]) && self.takes_margin(c, h))?;
-                let unfinished =
-                    c.continental && c.rest.is_some_and(|rest| c.thickness < rest - 1.0);
-                Some((!unfinished, angle(self.grid.pos[k], y), k))
+        let mut sea: Vec<(f64, usize)> = (0..self.grid.len())
+            .filter(|&k| {
+                self.inside(pl.psi[k]) && pl.crust[k].is_some_and(|c| self.takes_margin(&c, h))
             })
+            .map(|k| (angle(self.grid.pos[k], y), k))
             .collect();
-        sea.sort_unstable_by(|a, b| a.0.cmp(&b.0).then(a.1.total_cmp(&b.1)).then(a.2.cmp(&b.2)));
-        for (_, _, k) in sea {
+        sea.sort_unstable_by(|a, b| a.0.total_cmp(&b.0).then(a.1.cmp(&b.1)));
+        let mut skipped = None;
+        for (_, k) in sea {
             if v <= 0.0 {
                 return 0.0;
             }
@@ -339,7 +341,8 @@ impl Plates {
             } else {
                 ((before.thickness - NEW_OCEAN_CRUST_THICKNESS).max(0.0), h)
             };
-            if v < (full - start) * area && self.enclosed(r, k) {
+            if !before.continental && v < (full - start) * area && self.enclosed(r, k) {
+                skipped = skipped.or(Some(k));
                 continue;
             }
             if !before.continental {
@@ -358,20 +361,50 @@ impl Plates {
             c.thickness += add / area;
             v -= add;
         }
+        // what no open cell took goes to the nearest enclosed cell skipped (a pit is better than crust
+        // past h_max, `deposit`'s last resort)
+        if let (Some(k), true) = (skipped, v > 0.0) {
+            self.strip_ocean(r, k);
+            let area = self.grid.area[k];
+            let c = self.plates[r].crust[k].as_mut().expect("crust");
+            (c.continental, c.rest) = (true, Some(h));
+            if now.is_some() {
+                c.belt = now;
+            }
+            let add = v.min((h - c.thickness).max(0.0) * area);
+            c.thickness += add / area;
+            v -= add;
+        }
         v
     }
 
-    /// Whether every neighbour of cell `k` of piece `r` is continental crust of `r`, inside.
+    /// Whether every neighbour of cell `k` of piece `r` lies, in the world, on continental crust of
+    /// some piece (this one, a plate-mate or the colliding plate).
     fn enclosed(&self, r: usize, k: usize) -> bool {
         let pl = &self.plates[r];
-        self.grid.neighbours[k]
-            .iter()
-            .all(|&j| self.inside(pl.psi[j]) && pl.crust[j].is_some_and(|c| c.continental))
+        self.grid.neighbours[k].iter().all(|&j| {
+            let x = pl.to_world(self.grid.pos[j]);
+            (0..self.plates.len()).any(|q| {
+                self.psi_at(q, x) < 0.0 && self.crust_at(q, x).is_some_and(|c| c.continental)
+            })
+        })
     }
 
-    /// The nearest continental cell of piece `r` to the plate point `y`; if `r` has none, its
-    /// nearest inside cell is turned continental, keeping only the arc magma on it
-    /// ([`Plates::strip_ocean`]; owner's ruling 4 of question 107).
+    /// The nearest continental cell of piece `r` to the plate point `y`, if it has one.
+    fn nearest_continental(&self, r: usize, y: V3) -> Option<usize> {
+        let pl = &self.plates[r];
+        (0..self.grid.len())
+            .filter(|&k| self.inside(pl.psi[k]) && pl.crust[k].is_some_and(|c| c.continental))
+            .min_by(|&a, &b| {
+                angle(self.grid.pos[a], y)
+                    .total_cmp(&angle(self.grid.pos[b], y))
+                    .then(a.cmp(&b))
+            })
+    }
+
+    /// As [`Plates::nearest_continental`]; if `r` has no continental cell, its nearest inside cell is
+    /// turned continental, keeping only the arc magma on it ([`Plates::strip_ocean`]; owner's ruling 4
+    /// of question 107): the last resort of [`Plates::deposit`], when no cell takes margin.
     fn nearest_receiver(&mut self, r: usize, y: V3) -> usize {
         let pl = &self.plates[r];
         let best = |land: bool| {
