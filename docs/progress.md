@@ -1736,6 +1736,65 @@ Machine shared with other sessions (load 21 on 16 cores during the runs); histor
 - Cortial, Peytavie, Galin & Guérin (2019), Computer Graphics Forum 38(2), doi:10.1111/cgf.13614 (comparison).
 - Still none for W_belt; and for the start (continental area, thickness spread, start sea-floor ages, motion period).
 
+## 2026-12-17 — Drawn detail: question 83 checked, D2 stopped again (branch `detail-d2-pr`, local; worktree `tcm-wt-viewer`)
+
+Owner order "rain fix (question 82), restart check (question 83), then D2 and D3".
+
+- **#67 (D1, contains #63):** origin/main merged (conflicts only in `docs/progress.md` and
+  `docs/progress/closed-questions.md`, all entries kept); question 82 closed with the owner's ruling; question 83 closed (below).
+  `scripts/check` OK, `scripts/viewer_check out/p9/t42_explorer` OK (920 checks, 0 failed), GitHub check green at 99aab9c.
+  Merged by the owner (8da3e6d).
+- **Question 83:** the restart is complete. Today's binary (8b28e26), P9 T42 explorer case with daily output and a 6-hourly
+  stream, from `out/p9/t42_explorer/restart`: 2 days in one run against 1 + 1 days through a restart are bitwise identical
+  (81 field files with `cl`, `cldwp`, `cl_split`, `clt`, `clwvi`; all 225 restart files; 6-hourly `clt`, `clt_now`, `precip`,
+  `cll`). Likely cause of the low count after the restart: the physics changed on 2026-12-11 (fa6b91a). Closed.
+- **D2:** the owner's commit 66463a9 (on the edge between two cells the rain factor is the smaller of the two; thicker cloud
+  water over rain) taken over on `detail-d2-pr` with the WIP module. Clippy lint (`type_complexity` in the planets test) fixed.
+  With the owner's fix all 10 tests of the module pass; rain outside the drawn cloud (rule 2 test) 0.54 % (limit 1 %).
+  Not yet code-reviewed.
+- **Softening light rain at dry cells.** Measure: mean jump between east-west neighbours across cell edges divided by the
+  jump inside cells, light rain (clipped at 1 mm/day). Owner's fix: 1.57 and 1.54 (T42 run, samples 248 and 496, sub 8), so
+  the cell edges show. Change: rain is kept where the cloud's field g + d exceeds EDGE_SLOPE (EDGE_MID − t), t falling from 1
+  to 0 across the half cell next to a dry cell (as `smooth_min`), with a soft edge, so rain ends along the pattern. Light-rain
+  measure 1.11 and 1.13; all rain 0.77/0.78 (owner's fix 0.70/0.72); cover 1.02/0.99 and water unchanged. Cell means stay
+  exact (`close`). Figure (scratch, not committed; region 36–81°S of sample 248: model cells, drawn rain linear and log,
+  before and after): straight block edges of light rain become ragged along the pattern; a few straight stretches remain;
+  light rain is somewhat lumpier.
+- **Stop: two rounds on one symptom.** The change puts rain outside the drawn cloud (rule 2 test, limit 1 %): first version
+  (mask on g alone) 6.0 %; round 1 (mask on the cloud's field g + d) 6.3 %; cause found: 47 of 971 rainy cells had their whole
+  rain shape masked, and `close` then filled them evenly; round 2 (floor 0.001 under the mask) 1.45 %. Stopped (question 84).
+  Kept as commit 4c3abfc on the local branch `detail-d2-pr`, not pushed.
+- Not done: D2 code review and PR, D3, D4.
+
+### D2 finished (owner order "question 84 solved: finish D2, then D3")
+- Owner's commit 039438f taken over (rain fades out where the drawn cover is below 5–20 % of the largest cover); question 84
+  closed with the owner's ruling; origin/main merged (no conflicts).
+- **Critical review of 66463a9 and 039438f** (own reading, then /code-review high). Own reading: no defect; added a test of
+  `smooth_min` (continuous across cell edges, never above the cell's own value, zero in a zero cell); the module doc gave the
+  first day's shares of the two causes of rain without cloud (45 %/53 %), now the month's (about 5 %/95 %). The review
+  found two, both fixed and tested:
+  1. A cell with cloud water but no cover (possible with the lagged `clt`, that is in every run without `clt_now`) had factor
+     0: it was filled as a uniform block and pulled its neighbours' water factor towards zero along the shared edges (66463a9).
+     Now such a cell gets water shaped by the pattern (as rain without cloud), and `fit_factor` gives a cell with nothing to
+     scale a factor that does not pull its neighbours down. Test `water_without_cover`: fails before the fix (uniform block,
+     sd 0), passes after. Not in the T42 detail run (it has `clt_now`: 0 such cells of 8192).
+  2. The rain gate of 039438f was measured against each cell's own largest cover, so the same cover could count differently
+     on the two sides of an edge. Now against `smooth_min` of the cells' largest covers: continuous across cells and never
+     above the cell's own, so every cell keeps a place to rain. Measured, the old gate showed no cut: test
+     `rain_gate_is_continuous_between_rainy_cells` (cover 0.6 against 0.1, rain 2 mm/day) gives an edge ratio of 0.95 with
+     the fix and 0.96 without; at 0.4/0.1 0.68/0.69. Kept as a guard.
+- **Numbers after the fixes** (T42 detail run, sub 8, samples 0, 248, 496, 743): rain outside the drawn cloud ≤ 0.005 %;
+  cells ≥ 1 mm/day off by more than 30 % before the last correction: 0 (the rain fit now converges, so this measure no
+  longer catches anything in rain; cover before the last correction: rms 0.006–0.029, max 0.47); heaviest rain under the
+  top quarter of cloud water in 98–99 % of cells; light-rain edge measure 1.11–1.13 (owner's first fix 1.54–1.57; between
+  two rainy cells the same); CPU draw 1.4–2.3 s per sample, single thread.
+- Figure `docs/figures/fine_detail/d2_rain_edges.png` (script `tools/fig_detail_rain_edges.py`; dumps from the ignored test
+  `dump_sample`): sample 248, 36–81°S, model cells and drawn rain, linear 0–2 and log 0.01–30 mm/day, with the rain factor
+  fix only and with the edge rule and gate. In the log panels the straight block edges of light rain become ragged; a few
+  straight stretches remain (top of the eastern band, near column 36), accepted by the owner until D3; light rain is
+  somewhat lumpier.
+- Tests of the module: 13 pass, 3 ignored (run data). `scripts/check` OK; `scripts/viewer_check out/p9/t42_explorer` OK (920 checks, 0 failed).
+
 ## Open questions for the owner
 
 Latest ruling each; history in [open-questions.md](progress/open-questions.md), closed ones in
