@@ -155,6 +155,16 @@ impl DetailGrid {
         self.bends.iter().fold(x, |x, t| t.turn(x, false))
     }
 
+    /// [`DetailGrid::bend`] of many points at once, in place (the same values; faster, as the
+    /// turns of different points overlap in the processor).
+    pub fn bend_all(&self, xs: &mut [[f64; 3]]) {
+        for t in &self.bends {
+            for x in xs.iter_mut() {
+                *x = t.turn(*x, false);
+            }
+        }
+    }
+
     /// The point of the straight cells that lies at the planet's point `x`.
     pub fn unbend(&self, x: [f64; 3]) -> [f64; 3] {
         self.bends.iter().rev().fold(x, |x, t| t.turn(x, true))
@@ -414,39 +424,33 @@ impl DetailGrid {
             .collect()
     }
 
-    /// Unit position vectors of the fine points.
+    /// Unit position vectors of the fine points (where they are drawn on the planet, bent).
     pub fn positions(&self) -> Vec<[f64; 3]> {
-        let mut out = Vec::with_capacity(self.len());
-        for &m in &self.fine_mu {
+        let cols = self.fine_lon.len();
+        let mut out = vec![[0.0; 3]; self.len()];
+        out.par_chunks_mut(cols).enumerate().for_each(|(r, row)| {
+            let m = self.fine_mu[r];
             let c = (1.0 - m * m).max(0.0).sqrt();
-            for &l in &self.fine_lon {
-                out.push(self.bend([c * l.cos(), c * l.sin(), m]));
+            for (x, &l) in row.iter_mut().zip(&self.fine_lon) {
+                *x = [c * l.cos(), c * l.sin(), m];
             }
-        }
+            self.bend_all(row);
+        });
         out
     }
 
-    /// The model's wind (u eastward, v northward, cell values \[m/s\]) at the fine points as
-    /// 3-D vectors \[m/s\].
-    pub fn velocities(&self, u: &[f64], v: &[f64]) -> Vec<[f64; 3]> {
+    /// The model's wind (u eastward, v northward, cell values \[m/s\]) at the fine points `pos`
+    /// (from [`DetailGrid::positions`]) as 3-D vectors \[m/s\].
+    pub fn velocities(&self, pos: &[[f64; 3]], u: &[f64], v: &[f64]) -> Vec<[f64; 3]> {
         let (us, vs) = (self.smooth(u), self.smooth(v));
-        let mut out = Vec::with_capacity(self.len());
-        let mut p = 0;
-        for &m in &self.fine_mu {
-            let c = (1.0 - m * m).max(0.0).sqrt();
-            for &l in &self.fine_lon {
+        pos.par_iter()
+            .enumerate()
+            .map(|(p, &x)| {
                 // the wind's east and north at the drawn place of the point
-                let x = self.bend([c * l.cos(), c * l.sin(), m]);
                 let (east, north) = east_north(x);
-                out.push([
-                    us[p] * east[0] + vs[p] * north[0],
-                    us[p] * east[1] + vs[p] * north[1],
-                    us[p] * east[2] + vs[p] * north[2],
-                ]);
-                p += 1;
-            }
-        }
-        out
+                [0, 1, 2].map(|i| us[p] * east[i] + vs[p] * north[i])
+            })
+            .collect()
     }
 }
 
@@ -619,11 +623,12 @@ pub struct CellWeather<'a> {
 pub struct Detail {
     /// The hidden pattern g.
     pub g: Vec<f64>,
-    /// Cloud cover \[0–1\], cell means exact.
+    /// Cloud cover \[0–1\], cell means exact at the fine points.
     pub cover: Vec<f64>,
-    /// Rain \[mm/day\], cell means exact.
+    /// Rain \[mm/day\]: as [`draw`] makes it, cell means exact at the fine points; after
+    /// [`Detail::settle`], over each cell's region instead (the fine points' means then differ).
     pub rain: Vec<f64>,
-    /// Cloud water path (the input's unit), cell means exact; None without input.
+    /// Cloud water path (the input's unit), None without input; cell means as for `rain`.
     pub water: Option<Vec<f64>>,
     /// Cover and rain before the last correction (for the plan's 30 % stop rule).
     pub cover_first: Vec<f64>,
@@ -686,14 +691,10 @@ impl Detail {
             } else {
                 0.0
             };
-            let f = c * (2.0 * g).exp() * (1.0 + (RAIN_THICK - 1.0) * wet)
-                + DRIZZLE * (2.0 * g).exp() * cp.water_bare[k];
+            let (b, t) = water_parts(c, g, cp.water_bare[k]);
             let ks = dg.smooth_min_at(&l, &cp.water_k);
-            parts = (
-                (c + DRIZZLE * cp.water_bare[k]) * (2.0 * g).exp() * ks,
-                (RAIN_THICK - 1.0) * c * (2.0 * g).exp() * ks,
-            );
-            cp.water_a[k] * (f * ks) + cp.water_b[k]
+            parts = (b * ks, t * ks);
+            cp.water_a[k] * ((b + t * wet) * ks) + cp.water_b[k]
         });
         let p = PointDetail {
             g,
@@ -704,78 +705,153 @@ impl Detail {
         (p, parts.0, parts.1)
     }
 
-    /// PROTOTYPE (question 88): the closing factors of rain and cloud water set again from the means
-    /// of the drawing over `sub` × `sub` points of equal area per bent cell. [`draw`] sets them at its
-    /// own points, a pattern's finest wavelength is only two of those wide, and rain that peaks between
-    /// them was not counted. Only the factors change (`cells`): the fine fields of `self` do not.
-    pub fn settle(&mut self, dg: &DetailGrid, w: &CellWeather, sub: usize) {
-        let (nlat, nlon) = (dg.nlat, dg.nlon);
+    /// Close the cell totals of rain and cloud water over each bent cell's whole region, not only
+    /// at the fine points (rule 1 of `docs/plans/fine-detail.md`, question 88). [`draw`] closes
+    /// them at its `sub` × `sub` points per cell; a pattern's finest wavelength is only about
+    /// two of those wide, and rain that peaks between them is not counted there, so the picture
+    /// between the points (the viewer's texture, [`Detail::eval_at`]) can be far off the model.
+    ///
+    /// Each cell with rain is integrated again on [`SETTLE_SUB`]² points (even in latitude and
+    /// longitude, weighted by area); where the rain factor this gives differs from the one before
+    /// by more than [`SETTLE_STEP`] (a hard cell), on twice as many points per side, up to
+    /// [`SETTLE_MAX`]² points. The closing factors of rain (`rain_a`, `rain_top`) and cloud water
+    /// (`water_a`) are set from these means. Rain and water are linear in their own cell's factor,
+    /// so the means come out exact on the points used, whatever the neighbouring cells do.
+    ///
+    /// Not changed: cells without rain (their cloud water keeps `draw`'s factor), cells whose rain
+    /// is filled evenly, cover, the pattern.
+    ///
+    /// After it, every field of `self` describes the settled drawing: `rain` and `water` are drawn
+    /// again at the fine points from the new factors, and `cells` gives the same values anywhere
+    /// ([`Detail::eval_at`]). Their means **at the fine points** are then no longer exactly the
+    /// model's (over each cell's region they are, to the accuracy of the integral).
+    /// `cover_first` and `rain_first` (before the closing factors) are unchanged.
+    pub fn settle(&mut self, dg: &DetailGrid, w: &CellWeather) {
+        let n = dg.nlat * dg.nlon;
         let this = &*self;
-        let dl = std::f64::consts::TAU / nlon as f64;
-        let cell = |k: usize, sub: usize| -> (f64, f64, f64) {
-            let n = (sub * sub) as f64;
-            let cp = &this.cells;
-            let (j, i) = (k / nlon, k % nlon);
-            let rain = w.rain[k].max(0.0);
-            let wt = w.water.map_or(0.0, |x| x[k].max(0.0));
-            let old = (
-                cp.rain_a[k],
-                cp.rain_top[k],
-                cp.water_a.get(k).copied().unwrap_or(0.0),
-            );
-            if rain <= 0.0 && wt <= 0.0 {
-                return old;
-            }
-            let (e0, e1) = (dg.mu_edges[j], dg.mu_edges[j + 1]);
-            let (mut sr, mut top, mut sb, mut st) = (0.0, 0.0f64, 0.0, 0.0);
-            for p in 0..sub * sub {
-                let mu = e0 + (e1 - e0) * ((p / sub) as f64 + 0.5) / sub as f64;
-                let lon = (i as f64 - 0.5 + ((p % sub) as f64 + 0.5) / sub as f64) * dl;
-                let c = (1.0 - mu * mu).max(0.0).sqrt();
-                let x = dg.bend([c * lon.cos(), c * lon.sin(), mu]);
-                let (e, b, t) = this.eval_loc(dg, x, &dg.locate(mu, lon));
-                sr += e.rain;
-                top = top.max(e.rain);
-                sb += b;
-                st += t * e.rain;
-            }
-            // evenly filled cells (b > 0, a = 0) stay as they are
-            let f = if sr > 0.0 && cp.rain_a[k] > 0.0 {
-                rain * n / sr
-            } else {
-                1.0
-            };
-            let m = (sb + if top > 0.0 { st / top } else { 0.0 }) / n;
-            let a = if m > 0.0 && old.2 > 0.0 {
-                wt / m
-            } else {
-                old.2
-            };
-            (old.0 * f, top * f, a)
-        };
-        let new: Vec<(f64, f64, f64)> = (0..nlat * nlon)
+        let new: Vec<Option<(f64, f64, f64)>> = (0..n)
             .into_par_iter()
             .map(|k| {
-                // cells whose factor changes by more than a tenth between two passes are hard ones:
-                // passes twice as fine, at most 8 times, until it settles
-                let (mut r, mut s, mut last) = (cell(k, sub), sub, this.cells.rain_a[k]);
-                while s < 8 * sub && (last - r.0).abs() > 0.1 * r.0 {
+                let mut s = SETTLE_SUB;
+                let mut last = this.cells.rain_a[k];
+                let mut r = this.settle_cell(dg, w, k, s)?;
+                while s < SETTLE_MAX && (r.0 - last).abs() > SETTLE_STEP * r.0 {
                     last = r.0;
                     s *= 2;
-                    r = cell(k, s);
+                    r = this.settle_cell(dg, w, k, s)?;
                 }
-                r
+                Some(r)
             })
             .collect();
-        for (k, (a, t, wa)) in new.into_iter().enumerate() {
-            self.cells.rain_a[k] = a;
-            self.cells.rain_top[k] = t;
-            if !self.cells.water_a.is_empty() {
-                self.cells.water_a[k] = wa;
+        for (k, x) in new.into_iter().enumerate() {
+            if let Some((a, top, wa)) = x {
+                self.cells.rain_a[k] = a;
+                self.cells.rain_top[k] = top;
+                if !self.cells.water_a.is_empty() {
+                    self.cells.water_a[k] = wa;
+                }
             }
         }
+        // the fine fields drawn again from the new factors, as `draw` does
+        let cp = &self.cells;
+        self.rain = apply(dg, &self.rain_first, &cp.rain_a, &cp.rain_b);
+        if let Some(water) = &mut self.water {
+            let ks = dg.smooth_min(&cp.water_k);
+            let (s, nlon, cols) = (dg.sub, dg.nlon, dg.nlon * dg.sub);
+            let (g, c, r) = (&self.g, &self.cover, &self.rain);
+            water.par_iter_mut().enumerate().for_each(|(p, x)| {
+                let k = (p / cols / s) * nlon + (p % cols) / s;
+                let (b, t) = water_parts(c[p], g[p], cp.water_bare[k]);
+                let wet = if cp.rain_top[k] > 0.0 {
+                    r[p] / cp.rain_top[k]
+                } else {
+                    0.0
+                };
+                *x = cp.water_a[k] * ((b + t * wet) * ks[p]) + cp.water_b[k];
+            });
+        }
+    }
+
+    /// [`Detail::settle`] for cell `k` on `sub` × `sub` points: the new (`rain_a`, `rain_top`,
+    /// `water_a`), or None to keep the cell as it is.
+    fn settle_cell(
+        &self,
+        dg: &DetailGrid,
+        w: &CellWeather,
+        k: usize,
+        sub: usize,
+    ) -> Option<(f64, f64, f64)> {
+        let cp = &self.cells;
+        let rain = w.rain[k].max(0.0);
+        // dry cells, and cells whose rain is filled evenly (no pattern to integrate)
+        if rain <= 0.0 || cp.rain_a[k] <= 0.0 {
+            return None;
+        }
+        let nlon = dg.nlon;
+        let (j, i) = (k / nlon, k % nlon);
+        let (e0, e1) = (dg.mu_edges[j], dg.mu_edges[j + 1]);
+        let dl = std::f64::consts::TAU / nlon as f64;
+        // sums of rain, of the cloud water's part without rain, and of its rain part times rain
+        // (b + t · rain / top, both before the water's factor); the largest rain
+        // points even in latitude and longitude, each weighted by its area (cos φ): even in μ
+        // (equal areas) they would crowd away from a pole, and in the cells at a pole leave the
+        // tip, where all of them meet, to a few points far apart
+        let (p0, p1) = (e0.clamp(-1.0, 1.0).asin(), e1.clamp(-1.0, 1.0).asin());
+        let place = |p: usize| -> (f64, f64, f64) {
+            let phi = p0 + (p1 - p0) * ((p / sub) as f64 + 0.5) / sub as f64;
+            let lon = (i as f64 - 0.5 + ((p % sub) as f64 + 0.5) / sub as f64) * dl;
+            (phi.sin(), lon, phi.cos())
+        };
+        let mut xs: Vec<[f64; 3]> = (0..sub * sub)
+            .map(|p| {
+                let (mu, lon, c) = place(p);
+                [c * lon.cos(), c * lon.sin(), mu]
+            })
+            .collect();
+        dg.bend_all(&mut xs);
+        // weighted sums of rain, of the cloud water's part without rain, and of its rain part
+        // times rain (b + t · rain / top, both before the water's factor); the largest rain
+        let (mut n, mut sr, mut top, mut sb, mut st) = (0.0, 0.0, 0.0f64, 0.0, 0.0);
+        for (p, &x) in xs.iter().enumerate() {
+            let (mu, lon, a) = place(p);
+            let (e, b, t) = self.eval_loc(dg, x, &dg.locate(mu, lon));
+            n += a;
+            sr += a * e.rain;
+            top = top.max(e.rain);
+            sb += a * b;
+            st += a * t * e.rain;
+        }
+        if sr <= 0.0 {
+            return None;
+        }
+        let f = rain * n / sr;
+        // the rain factor scales rain and its top alike, so rain / top (and with it the water's
+        // shape) stays as sampled; water_b is 0 wherever water_a > 0 (`close_factors`)
+        let wt = w.water.map_or(0.0, |x| x[k].max(0.0));
+        let m = (sb + if top > 0.0 { st / top } else { 0.0 }) / n;
+        let wa = match cp.water_a.get(k) {
+            Some(&a) if a > 0.0 && m > 0.0 => wt / m,
+            Some(&a) => a,
+            None => 0.0,
+        };
+        Some((cp.rain_a[k] * f, top * f, wa))
     }
 }
+
+/// The cloud water at a point before its factors, in two parts (b, t): b + t · rain / top, with
+/// cover `c`, pattern `g` and `bare` (1 in cells with water but no cover).
+fn water_parts(c: f64, g: f64, bare: f64) -> (f64, f64) {
+    let e = (2.0 * g).exp();
+    ((c + DRIZZLE * bare) * e, (RAIN_THICK - 1.0) * c * e)
+}
+
+/// [`Detail::settle`]: points per side of a cell at first (twice [`VIEWER_SUB`]).
+pub const SETTLE_SUB: usize = 16;
+/// [`Detail::settle`]: a cell is integrated again on twice as many points per side while its rain
+/// factor changes by more than this share.
+pub const SETTLE_STEP: f64 = 0.1;
+/// [`Detail::settle`]: at most this many points per side.
+pub const SETTLE_MAX: usize = 128;
 
 /// Cell shifts d with mean(shape(smooth(d))) close to `target` (damped fixed-point steps;
 /// the shifts are interpolated, so neighbours interact). The rest is closed by [`close`].
@@ -816,7 +892,7 @@ fn fit_factor(dg: &DetailGrid, f: &[f64], target: &[f64]) -> (Vec<f64>, Vec<f64>
         .collect();
     let drawn = |k: &[f64]| -> Vec<f64> {
         let ks = dg.smooth_min(k);
-        f.iter().zip(&ks).map(|(a, b)| a * b).collect()
+        f.par_iter().zip(&ks).map(|(a, b)| a * b).collect()
     };
     for _ in 0..40 {
         let m = dg.mean(&drawn(&k));
@@ -867,7 +943,7 @@ fn close_factors(
 /// `a x + b` with the cell factors of [`close_factors`].
 fn apply(dg: &DetailGrid, f: &[f64], a: &[f64], b: &[f64]) -> Vec<f64> {
     let (s, nlon, cols) = (dg.sub, dg.nlon, dg.nlon * dg.sub);
-    f.iter()
+    f.par_iter()
         .enumerate()
         .map(|(p, &x)| {
             let k = (p / cols / s) * nlon + (p % cols) / s;
@@ -910,14 +986,14 @@ pub struct CellParams {
 /// same picture) for a planet of `radius` \[m\].
 pub fn draw(dg: &DetailGrid, w: &CellWeather, radius: f64, time: f64, seed: u32) -> Detail {
     let pos = dg.positions();
-    let vel = dg.velocities(w.u, w.v);
+    let vel = dg.velocities(&pos, w.u, w.v);
     let octs = octaves(dg.nlat, dg.sub, radius);
     let g = pattern(&pos, &vel, &octs, radius, time, seed);
     let cover: Vec<f64> = w.cover.iter().map(|c| c.clamp(0.0, 1.0)).collect();
     let rain: Vec<f64> = w.rain.iter().map(|r| r.max(0.0)).collect();
 
     let cloud = |d: &[f64], soft: f64| -> Vec<f64> {
-        g.iter()
+        g.par_iter()
             .zip(d)
             .map(|(x, y)| ((x + y) / soft + 0.5).clamp(0.0, 1.0))
             .collect()
@@ -971,6 +1047,7 @@ pub fn draw(dg: &DetailGrid, w: &CellWeather, radius: f64, time: f64, seed: u32)
         }
     };
     let core: Vec<f64> = (0..g.len())
+        .into_par_iter()
         .map(|p| {
             let drizzle = DRIZZLE * (3.0 * g[p]).exp();
             let edge = ((g[p] + ds[p] + EDGE_SLOPE * (t[p] - EDGE_MID)) / EDGE_SOFT + 0.5)
@@ -1018,14 +1095,15 @@ pub fn draw(dg: &DetailGrid, w: &CellWeather, radius: f64, time: f64, seed: u32)
         cells.water_bare = bare_w.clone();
         let bare_w = dg.spread(&bare_w);
         let f: Vec<f64> = (0..g.len())
+            .into_par_iter()
             .map(|p| {
                 let wet = if rain_top[p] > 0.0 {
                     r[p] / rain_top[p]
                 } else {
                     0.0
                 };
-                c[p] * (2.0 * g[p]).exp() * (1.0 + (RAIN_THICK - 1.0) * wet)
-                    + DRIZZLE * (2.0 * g[p]).exp() * bare_w[p]
+                let (b, t) = water_parts(c[p], g[p], bare_w[p]);
+                b + t * wet
             })
             .collect();
         let (k, first) = fit_factor(dg, &f, &wt);

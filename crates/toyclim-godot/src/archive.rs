@@ -728,7 +728,10 @@ impl ClimateArchive {
         let need_map = self.detail.cell_map.is_none();
         let h = std::thread::spawn(move || {
             let t0 = std::time::Instant::now();
-            let d = detail::draw(&dg, &w.cells(), radius, time, detail::VIEWER_SEED);
+            let mut d = detail::draw(&dg, &w.cells(), radius, time, detail::VIEWER_SEED);
+            // the texture shows the drawing between the fine points too: the cell totals closed
+            // over each cell's region (rule 1, question 88)
+            d.settle(&dg, &w.cells());
             let ms = t0.elapsed().as_secs_f64() * 1e3;
             let (tw, th) = detail::VIEWER_TEX;
             let map = need_map.then(|| dg.cell_map(tw, th));

@@ -104,7 +104,7 @@ fn port_of_the_prototype() {
     let (u, v) = (vec![10.0; 128], vec![-3.0; 128]);
     let p = pattern(
         &dg.positions(),
-        &dg.velocities(&u, &v),
+        &dg.velocities(&dg.positions(), &u, &v),
         &octaves(8, 2, R),
         R,
         7200.0,
@@ -994,6 +994,122 @@ fn eval_at_matches_draw() {
     }
 }
 
+/// Means of rain and cloud water over each bent cell, on `n` × `n` points per cell even in latitude
+/// and longitude, weighted by area (midpoints: for n = 40 none of them is a point
+/// [`Detail::settle`] uses, which are on grids of 16, 32, 64 and 128 per side).
+fn region_means(d: &Detail, dg: &DetailGrid, n: usize) -> (Vec<f64>, Vec<f64>) {
+    let dl = std::f64::consts::TAU / dg.nlon as f64;
+    (0..dg.nlat * dg.nlon)
+        .map(|k| {
+            let (j, i) = (k / dg.nlon, k % dg.nlon);
+            let (p0, p1) = (
+                dg.mu_edges[j].clamp(-1.0, 1.0).asin(),
+                dg.mu_edges[j + 1].clamp(-1.0, 1.0).asin(),
+            );
+            let (mut r, mut w, mut a) = (0.0, 0.0, 0.0);
+            for p in 0..n * n {
+                let phi = p0 + (p1 - p0) * ((p / n) as f64 + 0.5) / n as f64;
+                let lon = (i as f64 - 0.5 + ((p % n) as f64 + 0.5) / n as f64) * dl;
+                let c = phi.cos();
+                let x = dg.bend([c * lon.cos(), c * lon.sin(), phi.sin()]);
+                let e = d.eval_at(dg, x[2], x[1].atan2(x[0]));
+                r += c * e.rain;
+                w += c * e.water.unwrap_or(0.0);
+                a += c;
+            }
+            (r / a, w / a)
+        })
+        .unzip()
+}
+
+/// Question 88: [`Detail::settle`] closes the cell totals of rain and cloud water over each cell's
+/// region (measured on points it does not use), leaves dry cells, clear cells and the cover as
+/// they are, and leaves the fine fields consistent with the cell values.
+#[test]
+fn settle_closes_cells_over_their_region() {
+    let g = grid(8, 16);
+    let dg = DetailGrid::new(&g, 4);
+    let (cover, rain, water) = weather(g.len());
+    let (u, v) = winds(&g, |r| [-12.0 * r[1], 12.0 * r[0], 0.0]);
+    let w = CellWeather {
+        cover: &cover,
+        rain: &rain,
+        water: Some(&water),
+        u: &u,
+        v: &v,
+    };
+    let before = draw(&dg, &w, R, 3.7e5, 5);
+    let mut d = draw(&dg, &w, R, 3.7e5, 5);
+    d.settle(&dg, &w);
+    let (r0, w0) = region_means(&before, &dg, 40);
+    let (r1, w1) = region_means(&d, &dg, 40);
+    // relative errors in the cells whose rain is drawn from the pattern
+    let errs = |m: &[f64], target: &[f64]| -> Vec<f64> {
+        let mut e: Vec<f64> = (0..g.len())
+            .filter(|&k| rain[k] > 0.0 && before.cells.rain_a[k] > 0.0 && target[k] > 0.0)
+            .map(|k| (m[k] / target[k] - 1.0).abs())
+            .collect();
+        e.sort_by(|a, b| a.total_cmp(b));
+        e
+    };
+    let (e0, e1) = (errs(&r0, &rain), errs(&r1, &rain));
+    let (q0, q1) = (e0[e0.len() * 9 / 10], e1[e1.len() * 9 / 10]);
+    let (we0, we1) = (errs(&w0, &water), errs(&w1, &water));
+    println!(
+        "rain over the cells' regions, 90th percentile / worst: {:.3} / {:.3} before, {:.3} / {:.3} after; water {:.3} / {:.3} before, {:.3} / {:.3} after ({} cells)",
+        q0,
+        e0[e0.len() - 1],
+        q1,
+        e1[e1.len() - 1],
+        we0[we0.len() * 9 / 10],
+        we0[we0.len() - 1],
+        we1[we1.len() * 9 / 10],
+        we1[we1.len() - 1],
+        e1.len()
+    );
+    assert!(
+        q1 < 0.03 && e1[e1.len() - 1] < 0.1,
+        "rain not closed over the regions"
+    );
+    assert!(q1 < 0.5 * q0, "settle did not improve the rain");
+    assert!(
+        we1[we1.len() * 9 / 10] < 0.03 && we1[we1.len() - 1] < 0.1,
+        "water not closed over the regions"
+    );
+    // dry cells and clear cells as they were: factors, and no rain anywhere in a dry cell
+    let cp = (&before.cells, &d.cells);
+    for k in 0..g.len() {
+        if rain[k] <= 0.0 {
+            assert_eq!(cp.0.rain_a[k], cp.1.rain_a[k]);
+            assert_eq!(cp.0.rain_top[k], cp.1.rain_top[k]);
+            assert_eq!(cp.0.water_a[k], cp.1.water_a[k]);
+            assert_eq!(r1[k], 0.0, "rain in a dry cell");
+        }
+        if cover[k] <= 0.0 && rain[k] <= 0.0 {
+            assert_eq!(w1[k], w0[k], "a clear cell changed");
+        }
+    }
+    assert_eq!(d.cover, before.cover);
+    assert_eq!(d.g, before.g);
+    // the fine fields are those of the settled cell values
+    let (_, cols) = dg.shape();
+    let mut worst: f64 = 0.0;
+    for p in 0..dg.len() {
+        let (mu, lon) = (dg.fine_mu[p / cols], dg.fine_lon[p % cols]);
+        let c0 = (1.0f64 - mu * mu).sqrt();
+        let x = dg.bend([c0 * lon.cos(), c0 * lon.sin(), mu]);
+        let e = d.eval_at(&dg, x[2], x[1].atan2(x[0]));
+        let rel = |a: f64, b: f64| (a - b).abs() / (1.0 + b.abs());
+        worst = worst
+            .max(rel(e.rain, d.rain[p]))
+            .max(rel(e.water.unwrap(), d.water.as_ref().unwrap()[p]));
+    }
+    assert!(
+        worst < 1e-9,
+        "fine fields against the cell values: {worst:e}"
+    );
+}
+
 /// The drawing on a regular latitude-longitude grid with straight and with bent cell borders, for
 /// figures: `TOYCLIM_DETAIL_RUN`, `TOYCLIM_DETAIL_DUMP`, `TOYCLIM_DETAIL_SAMPLE`.
 #[test]
@@ -1273,7 +1389,10 @@ fn cell_map_keeps_cell_areas() {
 /// The heaviest drawn rain (owner, step 5 of the order of 2026-12-17; not capped: the
 /// calibration decides): per sample of `TOYCLIM_DETAIL_SAMPLES` (default 0, 248, 496, 743) the
 /// model's heaviest cell, the drawn maximum at the drawing's own points and on a 0.1° grid, its
-/// 99.99th percentile there, and the share of the area over 500 mm/day.
+/// 99.99th percentile there, and the share of the area over 500 mm/day. Also rule 1 over the
+/// picture (question 88): the drawing as the viewer has it, settled ([`Detail::settle`]; not with
+/// `TOYCLIM_DETAIL_NO_SETTLE`), meets the owner's acceptance: in cells over 1 mm/day, the means on
+/// the 0.1° grid are within 5 % of the model's at the 95th percentile and within 60 % everywhere.
 #[test]
 #[ignore]
 fn rain_extremes() {
@@ -1292,6 +1411,7 @@ fn rain_extremes() {
     for i in samples {
         let step = steps[i];
         let w = SnapshotWeather::read(&mut a, step).unwrap();
+        let t0 = std::time::Instant::now();
         let mut d = draw(
             &dg,
             &w.cells(),
@@ -1299,16 +1419,24 @@ fn rain_extremes() {
             step as f64 * a.dt,
             VIEWER_SEED,
         );
-        if let Some(sub) = std::env::var("SETTLE").ok().and_then(|x| x.parse().ok()) {
-            let t0 = std::time::Instant::now();
-            d.settle(&dg, &w.cells(), sub);
-            println!("settle {sub}: {:.0} ms", t0.elapsed().as_secs_f64() * 1e3);
+        let t_draw = t0.elapsed().as_secs_f64();
+        // as the viewer draws it, unless asked for the drawing before `settle`
+        let settled = std::env::var("TOYCLIM_DETAIL_NO_SETTLE").is_err();
+        let t0 = std::time::Instant::now();
+        if settled {
+            d.settle(&dg, &w.cells());
         }
+        println!(
+            "sample {i}: draw {:.0} ms, settle {:.0} ms ({} threads)",
+            t_draw * 1e3,
+            t0.elapsed().as_secs_f64() * 1e3,
+            rayon::current_num_threads()
+        );
         let model_max = w.rain.iter().cloned().fold(0.0, f64::max);
         let fine_max = d.rain.iter().cloned().fold(0.0, f64::max);
         let (rows, cols) = (1800usize, 3600usize);
         use rayon::prelude::*;
-        let pts: Vec<(f64, f64, f64, usize)> = (0..rows * cols)
+        let pts: Vec<(f64, f64, f64, f64, usize)> = (0..rows * cols)
             .into_par_iter()
             .map(|p| {
                 let lat = 90.0 - (p / cols) as f64 * 0.1 - 0.05;
@@ -1316,38 +1444,83 @@ fn rain_extremes() {
                 let (mu, l) = (lat.to_radians().sin(), lon.to_radians());
                 let e = d.eval_at(&dg, mu, l);
                 let c = dg.loc_at(mu, l);
-                (e.rain, e.cover, lat.to_radians().cos(), c.j * g.nlon + c.i)
+                (
+                    e.rain,
+                    e.cover,
+                    e.water.unwrap_or(0.0),
+                    lat.to_radians().cos(),
+                    c.j * g.nlon + c.i,
+                )
             })
             .collect();
         // rule 1 over the continuous drawing (as the texture shows it): means over each bent
         // cell, by area, against the model
-        let (mut rs, mut cs, mut ws) = (vec![0.0; g.len()], vec![0.0; g.len()], vec![0.0; g.len()]);
-        for &(r, c, wgt, k) in &pts {
+        let n = g.len();
+        let (mut rs, mut cs, mut wts, mut ws) =
+            (vec![0.0; n], vec![0.0; n], vec![0.0; n], vec![0.0; n]);
+        for &(r, c, x, wgt, k) in &pts {
             rs[k] += r * wgt;
             cs[k] += c * wgt;
+            wts[k] += x * wgt;
             ws[k] += wgt;
         }
         let total_w = |f: &dyn Fn(usize) -> f64| -> f64 {
-            (0..g.len())
-                .map(|k| f(k) * g.weights[k / g.nlon])
-                .sum::<f64>()
-                / (2.0 * g.nlon as f64)
+            (0..n).map(|k| f(k) * g.weights[k / g.nlon]).sum::<f64>() / (2.0 * g.nlon as f64)
         };
         let rain_err = total_w(&|k| (rs[k] / ws[k] - w.rain[k].max(0.0)).abs())
             / total_w(&|k| w.rain[k].max(0.0));
         let cover_err = total_w(&|k| (cs[k] / ws[k] - w.cover[k].clamp(0.0, 1.0)).abs());
-        let mut rel: Vec<f64> = (0..g.len())
-            .filter(|&k| w.rain[k] > 1.0)
-            .map(|k| (rs[k] / ws[k] / w.rain[k] - 1.0).abs())
-            .collect();
-        rel.sort_by(|a, b| a.total_cmp(b));
-        println!(
-            "sample {i}: means over the bent cells of the drawing on a 0.1° grid (about 780 points per cell): cover mean |error| {cover_err:.4}; rain mean |error| / mean rain {rain_err:.3}; cells with over 1 mm/day: median |error| {:.1} %, 95th percentile {:.0} %, worst {:.0} %",
-            100.0 * rel[rel.len() / 2],
-            100.0 * rel[rel.len() * 95 / 100],
-            100.0 * rel[rel.len() - 1]
+        let sorted = |f: &dyn Fn(usize) -> Option<f64>| -> Vec<f64> {
+            let mut e: Vec<f64> = (0..n).filter_map(f).collect();
+            e.sort_by(|a, b| a.total_cmp(b));
+            e
+        };
+        let rel = sorted(&|k| (w.rain[k] > 1.0).then(|| (rs[k] / ws[k] / w.rain[k] - 1.0).abs()));
+        let (p50, p95, worst) = (
+            rel[rel.len() / 2],
+            rel[rel.len() * 95 / 100],
+            rel[rel.len() - 1],
         );
-        let mut v: Vec<(f64, f64)> = pts.iter().map(|x| (x.0, x.2)).collect();
+        println!(
+            "sample {i}: means over the bent cells of the drawing on a 0.1° grid (about 780 points per cell): cover mean |error| {cover_err:.4}; rain mean |error| / mean rain {rain_err:.3}; cells with over 1 mm/day: median |error| {:.1} %, 95th percentile {:.1} %, worst {:.0} %",
+            100.0 * p50,
+            100.0 * p95,
+            100.0 * worst
+        );
+        // cloud water in the cells that rain (settle leaves the others as draw made them)
+        if let Some(wt) = w.water.as_ref() {
+            let relw = sorted(&|k| {
+                (w.rain[k] > 0.0 && wt[k] > 0.0).then(|| (wts[k] / ws[k] / wt[k] - 1.0).abs())
+            });
+            let kw = (0..n)
+                .filter(|&k| w.rain[k] > 0.0 && wt[k] > 0.0)
+                .max_by(|&a, &b| {
+                    let e = |k: usize| (wts[k] / ws[k] / wt[k] - 1.0).abs();
+                    e(a).total_cmp(&e(b))
+                })
+                .unwrap();
+            println!(
+                "sample {i}: worst water cell: row {} column {}, model water {:.3e}, rain {:.2} mm/day, cover {:.3}, drawn {:.3e}",
+                kw / g.nlon,
+                kw % g.nlon,
+                wt[kw],
+                w.rain[kw],
+                w.cover[kw],
+                wts[kw] / ws[kw]
+            );
+            println!(
+                "sample {i}: cloud water in cells with rain: median |error| {:.1} %, 95th percentile {:.1} %, worst {:.0} %",
+                100.0 * relw[relw.len() / 2],
+                100.0 * relw[relw.len() * 95 / 100],
+                100.0 * relw[relw.len() - 1]
+            );
+        }
+        // the owner's acceptance of question 88 (2026-12-17)
+        if settled {
+            assert!(p95 <= 0.05, "sample {i}: 95th percentile {p95}");
+            assert!(worst <= 0.60, "sample {i}: worst cell {worst}");
+        }
+        let mut v: Vec<(f64, f64)> = pts.iter().map(|x| (x.0, x.3)).collect();
         let total: f64 = v.iter().map(|x| x.1).sum();
         let over: f64 = v.iter().filter(|x| x.0 > 500.0).map(|x| x.1).sum();
         v.sort_by(|x, y| x.0.total_cmp(&y.0));
