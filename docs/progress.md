@@ -1430,14 +1430,98 @@ its fix taken out.
 - "reduced to sea level" is offered for an aquaplanet run (Hab 1), where it does nothing.
 - In Expert, the flat map is drawn under the left panel (no left offset), as before.
 
+## 2026-12-17 — Owner answer to the viewer checkpoint: parts A, B and C (branches `viewer-part-a` (PR #56, merged), `viewer-part-b` (PR #60), `viewer-part-c` (from `viewer-part-b`), worktree `tcm-wt-viewer`)
+
+**Task (owner, 2026-12-17):** viewer faults found in testing (A), correct maps for other planets (B), new content (C).
+No physics change, no default changed, SPEC.md unchanged; at most 2, later 4 threads; no long runs. Changed:
+`godot/`, `crates/toyclim-godot`, `crates/toyclim-core/src/atlas` (display and climate-class code only),
+`tools/koppen.py`, `tools/downscale.py`, `tools/export_layers.py`, `cases/viewer/` (new), `scripts/viewer_check`.
+Correction noted (owner): `out/q39b/hab1_3d` reaches about 295 K in the annual mean on the star-facing side, with open
+ocean there; the earlier screenshots showed the night side.
+
+### Part A (PR #56, merged)
+- Blocky maps: one texture was bound to the linear and the nearest sampler; the GLES3 driver keeps the filter on the
+  texture, so both drew nearest. A second texture for the nearest sampler fixes it. Switch "Smooth / Model grid"
+  (smooth is the default, the clamped cubic regridder; the grid view draws each model cell flat), for live and saved
+  runs; categorical maps stay sharp; the caption names the view; a click gives the model cell's value in both views.
+- The chart box shows the present values at the clicked place for a live model (never empty).
+- Case inputs checked before a case is listed as runnable (`inputs::resolve`, `--data-root=`); cases with a missing
+  file listed apart with the file named.
+- `cases/viewer/{testworld_t21, ocean_planet_t21, tidally_locked_t21}.toml`: live T21 cases with the present full
+  physics; every live map but ocean drift and climate classes fills in after two model days (checked).
+- Start page: a recommended list (`godot/recommended.json`), then "All runs" and "All cases" (answers question 80).
+- Measured: `scripts/viewer_check` 418 checks, 0 failed; the texture check fails 3 times with the shared texture back.
+
+### Part B (PR #60)
+- Tidally locked planets open centred on the substellar point, found from the run's own `rsdt` (area- and rsdt-weighted
+  mean direction; the orbit's substellar longitude where no rsdt was saved), with the day-night line and a ring at the
+  substellar point, also in the annual mean; a button turns to the other side. Measured: 0°, 180° for hab1_both,
+  yang_both, hab1_3d (as configured). On the globe the substellar point sits in the middle of the disc (within 3 px).
+- "Reduced to sea level" only where the world has relief; in Expert the flat map lies right of the panel.
+- Climate classes per 365.25 days (Rust `atlas::koppen` and `tools/koppen.py`), monthly limits a twelfth of that, any
+  number of model months; a planet without seasons is classified from annual values (SPEC.md §9.4.9), said in the legend.
+  Tests first (failed 5 times before the fix): the same climate gets the same class on a 6.1-day, a 365.25-day and a
+  700-day year; one-month calendar no longer crashes. Earth: 0 of 8192 cells differ (old Python, new Python, Rust) on
+  `out/p9/t42_explorer`.
+- After merging part A: both views work on maps centred on the star; a check clicks the substellar point and its antipode
+  in both views, on the map and the globe, and compares with the model cell (within half a cell; day side warmer than
+  night side by > 20 K). `scripts/viewer_check` 696 checks, 0 failed.
+
+### Part C
+- **Ocean currents** where a run saved them (`uo`, `vo`: the mixed layer, top `mixed_layer_depth` = 50 m; `uo_layer`,
+  `vo_layer`: depth mean of the whole moving layer, top `wind_ocean.layer_depth` = 400 m; depths read from the run's
+  config). The map is then called "Ocean currents", with a choice of the two layers, and the caption names the flow drawn;
+  other runs keep "Ocean drift" (Ekman drift from the wind stress), whose caption now says it is not the model's currents.
+  The ui-check compares the drawn flow with the saved numbers at 10 places in both layers (within 10° and 10 %); with the
+  layers swapped it fails at the Gulf Stream (26–34° off). A slab-ocean run with the Ekman transport (P6a, e.g.
+  `out/p6a/codron/ekman`) also saves `uo`, `vo`: its caption says "the slab ocean's Ekman current (P6a) … no gyres or
+  boundary currents", without the layer choice (found in code review).
+- **What `out/q38/t42/eq6` gets wrong (annual mean, measured from the saved `uo`, `vo`, `uo_layer`, `vo_layer`,
+  `ocean_psi`, `tauu`):**
+  - Western boundary currents are about 30–60 times too slow and far too wide: the Gulf Stream off Cape Hatteras (34.9°N 73.1°W)
+    moves at 3.0 cm/s (mixed layer) and 3.2 cm/s (whole layer), the Kuroshio (34.9°N 140.6°E) at 2.9 and 3.1 cm/s;
+    observed 1–2 m/s (textbook values, not measured here; likewise below). At 29.3°N the northward transport is about 11 Sv spread over 4–5 cells (about 1300 km); the
+    Florida Current carries about 30 Sv in about 100 km. The directions (north-east along the coast, then east) agree.
+  - The Antarctic Circumpolar Current is at most 9.8 cm/s (Drake Passage, 57.2°S 64.7°W); observed 20–50 cm/s.
+  - Equatorial Pacific: westward surface flow, as observed (4.2 cm/s at 1.4°S 140.6°W; 3.8 cm/s at 1.4°S 168.8°E; observed
+    South Equatorial Current 20–50 cm/s); the whole-layer mean is near zero (0.2 cm/s), no Equatorial Undercurrent (one layer).
+  - Equatorial Atlantic: the surface flow goes east-south-east (1.6 cm/s to 101° at 1.4°S 19.7°W), against the observed
+    westward South Equatorial Current, because the model's annual-mean zonal wind stress there is eastward
+    (tauu +0.008 N/m²); observed trades are westward (question 81).
+  - North Pacific gyre interior (29.3°N 149.1°W): 0.3–0.5 cm/s to the south-west, the right sense.
+- **Winds and ocean drift from monthly fields alone** (as the runs of `cases/bench/q53/t42_gate.toml` save `uas`, `vas`,
+  `tauu`, `tauv`): a Rust test with a fake run of monthly fields only, and a viewer check on a synthetic copy of
+  `out/p9/t42_explorer`'s monthly files without its weather stream and whole-run means (temporary folder, not committed):
+  both maps draw at the year, every season and month. Without `uas` and `tauu` the check fails (10 failures).
+- **TropoPlate** (`out/q50/records/tropoplate_t42_year`; nothing committed, screenshots included): every map its run has
+  draws (planet, rainfall, temperature, humidity, climate classes, relief, cloud cover), with relief and coastlines from
+  its own heightmap (`worlds/tropoplate/heightmap.npy`, found in the parent folders). It saved no winds and no wind stress:
+  winds and ocean drift are greyed out with "The run saved no winds (uas and vas, or a weather stream)". A run whose named
+  heightmap is missing now says so with the file's path, instead of calling the world an aquaplanet.
+
+### Checks (part C)
+- `scripts/check` OK (Rust tests 293 passed, 0 failed; new: `ocean_currents_and_monthly_winds`, and the monthly-only
+  drift in `ekman_heat_transport_and_centres`). `scripts/viewer_check out/p9/t42_explorer`: OK, 920 checks, 0 failed
+  (adds `q38/t42/eq6` and the synthetic monthly-only copy). `--ui-check` on `out/p6a/codron/ekman` (slab Ekman): 0 failed.
+- Code review (high): two findings, both fixed (slab-ocean `uo`, `vo` taken for P6b currents with a broken depth; the
+  layer pass of the check failing on runs without `uo_layer`).
+- Screenshots (viewer pictures of model output, opened and described in the session report, not committed): eq6 currents
+  in both layers, T42 drift, slab Ekman currents, the synthetic monthly-only winds (July), and every TropoPlate map.
+
+### Not done
+- No invented fine detail, rivers, lakes or planet set-up panel (owner: not now).
+- The q53 gate runs themselves were not run here (no long runs); their monthly fields were checked by the synthetic copy.
+
 ## Open questions for the owner
 
 Latest ruling each; history in [open-questions.md](progress/open-questions.md), closed ones in
 [closed-questions.md](progress/closed-questions.md).
 
-80. **Viewer start page: which runs to list** (entry 2026-12-16, viewer repair): the main `out/` holds 1030 runs the explorer
-    can show (149 more have nothing to show); most are short test and record runs. The page lists all, alphabetically, with a
-    name filter. Keep that, or list only chosen folders (e.g. `out/p9/`) or the runs of at least a year first?
+81. **The wind-driven ocean of `out/q38/t42/eq6` against observed currents** (entry 2026-12-17, viewer parts A–C, part C):
+    western boundary currents about 30–60 times too slow and some 1300 km wide (Gulf Stream 3 cm/s, about 11 Sv at 29°N), the
+    Antarctic Circumpolar Current at most 9.8 cm/s, and an eastward surface flow in the equatorial Atlantic under an eastward
+    annual-mean wind stress (tauu +0.008 N/m² at 1.4°S 19.7°W). Shown as saved, not hidden. A physics item for P6b/P7, or
+    accepted for a one-layer ocean at T42?
 52. **P10 G1a row 11 (ridge age and depth) not met** (entry 2026-12-16, questions 43/46/47, step 7): 42 of 665 ridge cells
     outside spacing/(ω cos φ) + dt, worst 2.06×; spurious young crust near λ ≈ −5.75° from the gap-fill rule. Rows 8, 9, 12 pass.
     Next session continues on the cover rules; the tolerance stays.

@@ -754,3 +754,9 @@ Moved unchanged from `docs/progress.md` on 2026-12-05 (question 16, with the own
       dilute envelope at the summer pole, bias 15) and kept on the P7 list; the 0.1 kg/kg limit is not raised; no variant at another
       instellation or slab depth; a lower obliquity above the paper's critical one may be run as the obliquity benchmark if the paper
       reports one. Closed.
+80. **Viewer start page: which runs to list** (entry 2026-12-16, viewer repair): the main `out/` holds 1030 runs the explorer
+    can show (149 more have nothing to show); most are short test and record runs. The page lists all, alphabetically, with a
+    name filter. Keep that, or list only chosen folders (e.g. `out/p9/`) or the runs of at least a year first?
+    - **Owner (2026-12-17, answer to the viewer checkpoint, item 5):** first a short recommended list from a committed file
+      (`godot/recommended.json`), each entry saying which maps it lacks; everything else behind "All runs" and "All cases";
+      names never cut off. Done in viewer part A (PR #56). Closed.

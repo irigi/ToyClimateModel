@@ -11,6 +11,9 @@
 # a tidally locked run and live case are centred on the substellar point, with the
 # day-night line, turn to the other side, and give the right cell under a click in both
 # views; sea-level reduction only with relief; the expert flat map right of the panel.
+# Part C: the ocean's own currents against the saved numbers (q38/t42/eq6, if present), and
+# winds and ocean drift from monthly fields alone (a synthetic copy of the run's monthly
+# files in a temporary folder).
 # Usage: scripts/viewer_check <saved run directory> [runs folder] [data root]
 # The data root holds the git-ignored reference/derived/ (default: the runs folder's parent
 # if it has reference/derived/; the main checkout from a worktree).
@@ -56,6 +59,29 @@ for locked in q46/runs/hab1_both q39b/hab1_3d; do
   fi
 done
 check "tidally locked live case" --ui-check --case=viewer/tidally_locked_t21
+# part C: a run with the ocean's own currents (drawn flow against the saved uo, vo at the
+# Gulf Stream, the equator and other places), where the runs folder has one
+if [[ -f "$runs/q38/t42/eq6/meta.json" ]]; then
+  check "ocean currents q38/t42/eq6" --ui-check --run-dir="$runs/q38/t42/eq6"
+fi
+# part C: winds and ocean drift from monthly uas, vas, tauu, tauv alone (as the runs of
+# cases/bench/q53 save them): a synthetic copy of the saved run's monthly files, without its
+# weather stream and whole-run means, in a temporary folder (not model output as a run)
+mo=$(mktemp -d)
+trap 'rm -rf "$mo"' EXIT
+mkdir -p "$mo/monthly_only/climatology" "$mo/monthly_only/fields"
+cp "$run/meta.json" "$mo/monthly_only/"
+have=1
+for v in tas precip psl tos sic uas vas tauu tauv; do
+  [[ -f "$run/climatology/monthly_$v.npy" ]] || have=0
+  [[ $have -eq 1 ]] && cp "$run/climatology/monthly_$v.npy" "$mo/monthly_only/climatology/"
+done
+if [[ $have -eq 1 ]]; then
+  check "winds and ocean drift from monthly fields alone (synthetic copy)" --ui-check \
+    --run-dir="$mo/monthly_only" --expect-maps=winds,ocean
+else
+  echo "== skipped: $run has not all of monthly tas, precip, psl, tos, sic, uas, vas, tauu, tauv"
+fi
 check "live maps of cases/viewer after two model days" --live-maps-check
 if [[ $fail -ne 0 ]]; then
   echo "viewer_check: FAILED"
