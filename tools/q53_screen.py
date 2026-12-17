@@ -287,6 +287,9 @@ def main():
     ap.add_argument("--exe", required=True,
                     help="the toyclim binary whose `radiation` command runs the sets (its SHA-256 is recorded)")
     a = ap.parse_args()
+    if a.extra_knobs and not a.ref_exe:
+        # without a reference the extra knobs act on set 0 and the clear sky too and cancel in every difference
+        ap.error("--extra-knobs needs --ref-exe (the run's own radiation as set 0)")
     knobs, spectrum, t_eff = case_radiation(a.case)
     exe = pathlib.Path(a.exe).resolve()
     exe_sha = hashlib.sha256(exe.read_bytes()).hexdigest()
