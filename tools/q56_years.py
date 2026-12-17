@@ -17,8 +17,10 @@ Measured on the checkpoint-2 runs (`out/q53/t42_default`, `t42_base_both`): the 
 instantaneous snapshots at one time of day): y23 against the real score, SW CRE −53.7 against −48.7 W m⁻², J 22.22
 against 17.79 (default), 29.38 against 23.55 (baseline); row counts lose the map correlation, the diurnal range and G.
 So only the **difference** between the years is used: J(year) ≈ J(run) + J_snap(year) − J_snap(y23) (default: 18.14 /
-17.47; baseline: 24.06 / 23.06), and no per-year row count is claimed. Global energy and precipitation per year are exact
-from `diagnostics.csv` (6-hourly global means).
+17.47; baseline: 24.06 / 23.06), and no per-year row count is claimed. `diagnostics.csv` is written at the same 5-day
+cadence (73 rows a year, instantaneous), so global energy per year is biased the same way (baseline net TOA −5.00 from it
+against −6.14 from the climatology); per-year globals are likewise given as the climatology value plus the year's
+difference in `diagnostics.csv`.
 
     .venv/bin/python -I tools/q56_years.py out/q56/t42_base_new --out out/q56/years
 """
