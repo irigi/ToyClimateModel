@@ -50,6 +50,8 @@ pub const TAU0: f64 = 86400.0;
 pub const RAIN_SHARE: f64 = 0.4;
 /// Cell-mean rain \[mm/day\] at which that share is reached (by eye).
 pub const RAIN_FULL: f64 = 20.0;
+/// How much more cloud water stands over a cell's heaviest rain than over no rain (by eye).
+const RAIN_THICK: f64 = 3.0;
 /// Softness of the cloud edge, in units of g.
 const SOFT: f64 = 0.25;
 /// Weak drizzle term, so that every cloudy cell can carry its rain without a block.
@@ -159,6 +161,37 @@ impl DetailGrid {
         out
     }
 
+    /// Cell values interpolated linearly between the cell centres and the cells' edges and corners,
+    /// where the value is the smallest of the cells that meet there. Continuous, and nowhere in a
+    /// cell larger than the cell's own value.
+    pub fn smooth_min(&self, f: &[f64]) -> Vec<f64> {
+        let (s, nlat, nlon) = (self.sub, self.nlat, self.nlon);
+        let (rows, cols) = self.shape();
+        let at = |j: i64, i: i64| -> f64 {
+            let j = j.clamp(0, nlat as i64 - 1) as usize;
+            f[j * nlon + i.rem_euclid(nlon as i64) as usize]
+        };
+        // place in the cell from its centre, in half cells: -1 at one edge, 1 at the other
+        let place = |p: usize| 2.0 * ((p % s) as f64 + 0.5) / s as f64 - 1.0;
+        let mut out = Vec::with_capacity(rows * cols);
+        for r in 0..rows {
+            let (j, y) = ((r / s) as i64, place(r));
+            let (dj, wy) = (if y < 0.0 { -1 } else { 1 }, y.abs());
+            for c in 0..cols {
+                let (i, x) = ((c / s) as i64, place(c));
+                let (di, wx) = (if x < 0.0 { -1 } else { 1 }, x.abs());
+                let own = at(j, i);
+                let (ns, ew) = (own.min(at(j + dj, i)), own.min(at(j, i + di)));
+                let corner = ns.min(ew).min(at(j + dj, i + di));
+                out.push(
+                    (own * (1.0 - wx) + ew * wx) * (1.0 - wy)
+                        + (ns * (1.0 - wx) + corner * wx) * wy,
+                );
+            }
+        }
+        out
+    }
+
     /// Means over the model cells of a fine field.
     pub fn mean(&self, f: &[f64]) -> Vec<f64> {
         let (s, nlon, cols) = (self.sub, self.nlon, self.nlon * self.sub);
@@ -171,6 +204,17 @@ impl DetailGrid {
         }
         let n = (s * s) as f64;
         m.iter_mut().for_each(|x| *x /= n);
+        m
+    }
+
+    /// Largest value in each model cell of a fine field.
+    pub fn top(&self, f: &[f64]) -> Vec<f64> {
+        let (s, nlon, cols) = (self.sub, self.nlon, self.nlon * self.sub);
+        let mut m = vec![f64::NEG_INFINITY; self.nlat * nlon];
+        for (p, &x) in f.iter().enumerate() {
+            let k = (p / cols / s) * nlon + (p % cols) / s;
+            m[k] = m[k].max(x);
+        }
         m
     }
 
@@ -349,24 +393,32 @@ fn fit_shift(dg: &DetailGrid, shape: impl Fn(&[f64]) -> Vec<f64>, target: &[f64]
     d
 }
 
-/// `f` times a factor that varies smoothly between cells, with cell means close to target.
+/// `f` times a factor k that is continuous between cells, with cell means equal to target.
+///
+/// Each cell has its own value of k at its centre; on the edge to a neighbour k is the smaller of
+/// the two ([`DetailGrid::smooth_min`]). So a wet cell never spreads into a drier neighbour, and the
+/// factor falls to zero towards a dry cell. A cell's mean grows with its own value whatever the
+/// neighbours are, so the fit has a solution wherever f is not zero in the whole cell.
 fn fit_factor(dg: &DetailGrid, f: &[f64], target: &[f64]) -> Vec<f64> {
+    let mean_f = dg.mean(f);
     let mut k: Vec<f64> = target
         .iter()
-        .map(|&t| if t > 0.0 { 1.0 } else { 0.0 })
+        .zip(&mean_f)
+        .map(|(&t, &m)| if t > 0.0 && m > 0.0 { t / m } else { 0.0 })
         .collect();
+    let drawn = |k: &[f64]| -> Vec<f64> {
+        let ks = dg.smooth_min(k);
+        f.iter().zip(&ks).map(|(a, b)| a * b).collect()
+    };
     for _ in 0..40 {
-        let ks = dg.smooth(&k);
-        let fk: Vec<f64> = f.iter().zip(&ks).map(|(a, b)| a * b).collect();
-        let m = dg.mean(&fk);
+        let m = dg.mean(&drawn(&k));
         for ((x, t), y) in k.iter_mut().zip(target).zip(&m) {
             if *y > 0.0 {
-                *x = (*x * t / y).clamp(0.0, 1e6);
+                *x *= (t / y).clamp(0.25, 4.0);
             }
         }
     }
-    let ks = dg.smooth(&k);
-    f.iter().zip(&ks).map(|(a, b)| a * b).collect()
+    drawn(&k)
 }
 
 /// Make cell means exact: scale each cell (cells whose field is all zero are filled
@@ -443,10 +495,21 @@ pub fn draw(dg: &DetailGrid, w: &CellWeather, radius: f64, time: f64, seed: u32)
     let r_first = fit_factor(dg, &core, &rain);
     let r = close(dg, &r_first, &rain, None);
 
-    // cloud water: thicker where the pattern is strong, same mean over the cell
+    // cloud water: thicker where the pattern is strong and where it rains (up to RAIN_THICK times
+    // at the cell's heaviest rain), same mean over the cell
+    let rain_top = dg.spread(&dg.top(&r));
     let water = w.water.map(|wt| {
         let wt: Vec<f64> = wt.iter().map(|x| x.max(0.0)).collect();
-        let f: Vec<f64> = c.iter().zip(&g).map(|(c, g)| c * (2.0 * g).exp()).collect();
+        let f: Vec<f64> = (0..g.len())
+            .map(|p| {
+                let wet = if rain_top[p] > 0.0 {
+                    r[p] / rain_top[p]
+                } else {
+                    0.0
+                };
+                c[p] * (2.0 * g[p]).exp() * (1.0 + (RAIN_THICK - 1.0) * wet)
+            })
+            .collect();
         close(dg, &fit_factor(dg, &f, &wt), &wt, None)
     });
     Detail {

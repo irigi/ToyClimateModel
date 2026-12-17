@@ -562,6 +562,13 @@ fn real_run_numbers() {
             1,
         );
         let ms = t0.elapsed().as_secs_f64() * 1e3;
+        // raw f64 fields for a figure, where a folder is given
+        if let Ok(out) = std::env::var("TOYCLIM_DETAIL_OUT") {
+            for (n, f) in [("cover", &d.cover), ("rain", &d.rain)] {
+                let b: Vec<u8> = f.iter().flat_map(|x| x.to_le_bytes()).collect();
+                std::fs::write(std::path::Path::new(&out).join(format!("{n}_{i}.bin")), b).unwrap();
+            }
+        }
         let cm = dg.mean(&d.cover_first);
         let ce: Vec<f64> = cm.iter().zip(&cover).map(|(a, b)| (a - b).abs()).collect();
         let rms = (ce.iter().map(|x| x * x).sum::<f64>() / ce.len() as f64).sqrt();
