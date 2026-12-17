@@ -284,6 +284,10 @@ def main():
                     "gas table (or of --extra-knobs) between it and --exe; see `table_correction`")
     ap.add_argument("--extra-knobs", default="", help="TOML lines added to the radiation knobs of --exe only "
                     "(e.g. the MACv2 aerosol, for information)")
+    ap.add_argument("--own", help="JSON of the run's own cloud knobs (keys as KEYS), when the run is not at the present "
+                    "knobs (section 8 second screen)")
+    ap.add_argument("--p-offset", type=float, default=0.0, help="added to every P_est: the screen's rain error measured "
+                    "on the T42 runs (section 8: the estimate corrected by the error measured online)")
     ap.add_argument("--exe", required=True,
                     help="the toyclim binary whose `radiation` command runs the sets (its SHA-256 is recorded)")
     a = ap.parse_args()
@@ -309,6 +313,10 @@ def main():
     en = json.loads(pathlib.Path(a.energy).read_text())
     en0 = json.loads(pathlib.Path(a.energy_default).read_text())
     own = PRESENT
+    if a.own:  # section 8, second screen: the run is a candidate; set 0 is its own cloud knobs
+        ok = json.loads(pathlib.Path(a.own).read_text())
+        own = tuple(float(ok[k]) for k in KEYS) + (True,)
+        print("own knobs (set 0): " + ", ".join(f"{k} {ok[k]:.4g}" for k in KEYS))
     if a.check:
         sets, names = [own], ["own"]
     else:
@@ -358,7 +366,7 @@ def main():
     for ik, e in enumerate(res):
         dq = glob(cool[:, ik] - cool[:, 0])
         e["dq_rad"] = dq
-        e["p_est"] = sc["precip"] + dq / LV_RHO
+        e["p_est"] = sc["precip"] + dq / LV_RHO + a.p_offset
         e["d_sw"] = en["global"]["cre_sw"] + glob(sw[:, ik] - sw[:, 0])
         e["d_sw_trop"] = en["bands"]["20S-20N"]["mean"]["cre_sw"] + trop(sw[:, ik] - sw[:, 0])
         e["h2"] = bool(abs(e["d_sw"]) <= d0)
