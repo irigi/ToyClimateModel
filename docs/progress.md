@@ -1795,11 +1795,74 @@ Owner order "rain fix (question 82), restart check (question 83), then D2 and D3
   somewhat lumpier.
 - Tests of the module: 13 pass, 3 ignored (run data). `scripts/check` OK; `scripts/viewer_check out/p9/t42_explorer` OK (920 checks, 0 failed).
 
+### D3: the viewer (branch `detail-d3`; stopped on the 10 ms rule)
+- **What is built.** The Explorer's view menu has the four views of the plan (Smooth, Model grid, Relief detail, Drawn
+  detail (invented)). Relief detail is greyed out with the reason (it needs the P8 downscaling, not built). Drawn detail is
+  offered only at Now, for a saved run, on the live planet (on by default, owner ruling), Cloud cover and Rainfall
+  (off by default), never at Year, Season or Month, as an anomaly, the alternative product or in Expert mode. While it is
+  shown a red label on the map says "DRAWN DETAIL, INVENTED…" (so it is in every screenshot), and the caption says what
+  it is. Clicking a place still gives the model cell's values. The old fbm cloud noise of the planet view is gone: the
+  climate scales show the smooth cover.
+- **Same pattern on the GPU.** `atlas::detail` keeps the per-cell numbers of a drawing (`CellParams`: cloud shift,
+  closing factors, rain and water factors, edge and gate inputs, the wind) and the waves of the pattern at the time
+  (`Wave`: seed, weight, drift, scale, offset; the time arithmetic in f64 on the CPU). `Detail::eval_at` draws at any
+  point from them; test `eval_at_matches_draw`: equal to `draw` at every fine point to 1e-9. The shader
+  (`atlas.gdshaderinc`, `detail_at`) is a line-by-line port of `eval_at` (same integer hash, cell values as four
+  RGBA float textures, constants as uniforms from `shader_constants()`). `ClimateArchive.get_detail` / `detail_at` in
+  the GDExtension. `pattern` is now evaluated per point with rayon (bitwise the same values; prototype port test
+  unchanged); `smooth`, `smooth_min` and `mean` run per row in parallel.
+- **GPU against CPU** (`--detail-check`: the cover and the rain 0–2 mm/day rendered by the shader into a 1024 × 512 image,
+  against `detail_at` at every pixel centre; limit 0.02): on the owner's Intel UHD (TGL GT1, Mesa 25.2) cover max 0.0051
+  (T42 detail run, step 248), 0.0063 (step 600), 0.0051 (`out/p9/t42_explorer` step 100, `clt` and no cloud water);
+  rms about 0.0008; none of 524,288 pixels over 0.02. Rain (software GL, step 248): max 0.0047 (0.009 mm/day). Found on
+  the way: the shader first took cos φ as √(1 − μ²), which near the poles magnified the GPU's rounding of μ about a
+  hundredfold (2,310 pixels within 10° of the poles off by up to 0.67); now cos φ directly.
+- **Cost per frame** (mean of 240 frames, vsync off, with and without drawn detail, live planet at Now, Intel UHD):
+  window 1600 × 900: globe 5.5–5.9 ms, map 6.2–6.6 ms; **window 1920 × 1002 (full screen): globe 7.1 ms, map
+  10.02 ms — over the plan's 10 ms.** Stopped there (question 85). Under software GL (xvfb) 26–29 ms, not a GPU figure.
+- **Cost per step change** (the cell values on the CPU, once per Now step, on the main thread): 1.2–1.6 s on 2 threads
+  in the viewer (`--detail-check` prints it); the module alone 2.2 s on 1 thread, 1.2 s on 2, 0.76 s on 4; on the owner's
+  16 cores expected about 0.3 s (not measured). So drawn detail pauses while the timeline plays (the cover is then drawn
+  smooth and the caption says so) and comes back on pause.
+- **What the screenshots show** (scratch, not committed; T42 detail run, step 248): planet: broken cloud fields with
+  clear holes and sharp edges instead of the smooth cover; the label on top. Cloud cover map: the drawn cover is nearly
+  always either above 90 % or below 10 %; straight edges where a cloudy cell meets a clear one (rule 6 cuts the cloud at
+  the clear cell's edge). Rainfall map: rain areas often end in straight lines along cell edges, between a wet cell and
+  a dry or nearly dry one (example: 38–48°N, 20–5°W); question 86.
+- **Found and fixed on the way:** `CubicRegridder::regrid` panicked (clamp between +∞ and −∞) where all neighbours are
+  missing, as in the months a run shorter than a year has no data for (the T42 detail run: 10 of 12 months); it now
+  keeps the value missing (test `missing_field_stays_missing`). Not fixed: with that one-month run the Expert panel is
+  too wide after Tab (518 px against 318; the same with the godot files of D2, so not from D3).
+- Not done: the live (running) model has no drawn detail yet (saved runs only); D4.
+- **Code review** (/code-review high), three findings, all fixed: (1) playing the Now timeline would stall on every step
+  (the drawing runs on the main thread): detail pauses while playing; `drawn_ms` is reported only when `draw` ran; (2)
+  an early return in `refresh` could leave the previous map's invented values and label on screen: reset at the start
+  of `refresh`; (3) `--detail-check` could pass with no detail shown (both sides 0): it now fails then, and a failed read
+  forgets the last drawing.
+- Checks (at 33ea8a2): `scripts/check` OK; `scripts/viewer_check out/p9/t42_explorer` OK (912 checks, 0 failed: the 8 fewer
+  than before are the "case with a missing input file" checks, which do not apply since the worktree's git-ignored
+  `reference/derived` links to the main folder's data, so that saved runs in the worktree find the heightmap);
+  `--detail-check` on the owner's GPU as above. The fixes after the review were checked under software GL (cover and rain
+  agreement as before; step 249 drawn in 1155 ms).
+
 ## Open questions for the owner
 
 Latest ruling each; history in [open-questions.md](progress/open-questions.md), closed ones in
 [closed-questions.md](progress/closed-questions.md).
 
+86. **D3: straight edges of drawn rain and cloud along the model cells** (entry 2026-12-17, drawn detail, D3). In the
+    drawn rainfall map rain areas often end in straight lines along cell edges, next to dry cells and between a cell
+    with much rain and one with very little: the rain factor of `smooth_min` ramps from one cell's value to the other's
+    within the half cell next to the edge, so the class edges run along it (example: step 248, 38–48°N, 20–5°W). The
+    drawn cloud ends straight where a cloudy cell meets a clear one (rule 6 cuts it at the edge). Owner to judge in D3;
+    possible next steps: (a) let the pattern decide where rain ends between wet cells too (the edge rule with the ratio
+    of the two cells' rain instead of wet or dry), and let the cloud recede before a clear cell; (b) accept.
+85. **D3: drawn detail costs 10.02 ms per frame at full screen** (entry 2026-12-17, drawn detail, D3; the plan's limit is
+    10 ms). Intel UHD, map view, 1920 × 1002 window (globe 7.1 ms; 1600 × 900: 5.5–6.6 ms). The shader evaluates ten
+    octave copies of value noise (eight hashes each) per pixel per frame. Options: (a) draw the detail once per step
+    into an equirectangular texture (the picture does not change between steps; expected well under 1 ms per frame and
+    a few tens of ms per step change, not measured; the texture must be fine enough, about 8192 × 4096 for T42, for the
+    0.02 agreement); (b) evaluate per pixel at half resolution; (c) a different limit (needs you). Recommended: (a).
 52. **P10 G1a row 11 (ridge age and depth) not met** (entry 2026-12-16, questions 43/46/47, step 7): 42 of 665 ridge cells
     outside spacing/(ω cos φ) + dt, worst 2.06×; spurious young crust near λ ≈ −5.75° from the gap-fill rule. Rows 8, 9, 12 pass.
     Next session continues on the cover rules; the tolerance stays.
