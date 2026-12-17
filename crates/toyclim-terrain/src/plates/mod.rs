@@ -44,6 +44,8 @@ mod collide;
 #[cfg(test)]
 mod collide_tests;
 mod edge;
+#[cfg(test)]
+mod evolve_tests;
 mod moment;
 pub mod motion;
 mod pieces;

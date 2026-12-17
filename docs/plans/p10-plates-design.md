@@ -207,8 +207,8 @@ cell. (c) `arc` in the budget equals the volume added to 1e-9.
 ### 5.6 Rifting
 
 Every 10 Myr, for every plate with continental area above A_rift (a third of all continental crust **[choice]**) that
-has been assembled longer than T_rift (150 Myr **[source]**), draw from the seeded generator whether it splits (mean waiting time
-100 Myr **[source]**). Path:
+has been assembled longer than T_rift (150 Myr, *assumption*: no source read), draw from the seeded generator whether it splits (mean
+waiting time 100 Myr, *assumption*). Path:
 
 1. If a suture crosses the continent, part the plate there: all pieces on one side of the suture against the rest.
 2. Otherwise cut the largest piece with a great circle through its centre of continental area, of the direction (of 18 tried)
@@ -222,6 +222,36 @@ Rifted margins are not thinned in G1b; G2 draws the shelf. *Likely wish later:* 
 *Tests.* (a) Crust cells before = cells of both halves after, none twice, volume bitwise. (b) 20 Myr later row 11 holds on the new
 ridge. (c) With a suture present the split follows it exactly.
 
+### 5.6a What PR E2 built (2026-12-17), after the prototype `9d9725b`
+
+The prototype (`fable-plates-rift`, Fable) cut **every** piece of a plate along one function, so the number of pieces grew with
+each split of a plate of many pieces (seed 201: 57 pieces, overlap 0.522 of an edge); merging small continental pieces by
+nearest-cell copying failed (a cell without crust, overlap 1.84). PR E2 (`plates/rift.rs`, `plates/motion.rs`) instead:
+
+1. **Splits along a suture first** (item 1): a join records the ids of the pieces that came with the joined plate
+   (`Join::pieces`); the plate parts into those and the rest. No piece is cut, no crust or ψ changes (test (c), bitwise).
+   Only a join older than `rest_myr` is undone, the oldest first; each side keeps a tenth of the weight (*assumption*: the
+   subducting side of a collision keeps little continent: 0.11 of the land in the two-disc case).
+2. **Otherwise cuts only the largest piece** (items 2–3), as before through its centre of continental area, 18 directions,
+   wander of 2 edges (*assumption*, now `RiftSettings::wander_edges`); the plate's other pieces go whole to the side of
+   their centre; each side keeps a fifth of the weight. One piece is added per cut.
+3. **The cut function is renewed as a distance** before it is applied (found in review: with the wander it changed by up
+   to three edges per edge, so a node at the cap of ψ stood next to the line, out of the rule's reach and never renewed;
+   the two halves then overlapped by 1.2–1.5 edges where they closed again). The existing edges of the piece are not
+   renewed.
+4. **Opening** about the pole c × n at `opening` = 0.0073 rad/Myr, both halves together (**source:** Bird 2003, Table 3,
+   mean relative velocity at oceanic spreading ridges, 46.6 mm/a); the halves keep it for a newly drawn time (5.8).
+
+The driver `Plates::evolve` (new motions where due, net rotation removed, `step`, a new time for joined plates, 5.6's
+draw every 10 Myr, splits to keep 5 plates) keeps all its state in the save (`Evolution`); restart and threads are
+bitwise (`rift_tests::evolve_restart_and_threads`, and row 12 of the acceptance).
+
+*Measured* (level 5, 1 Gyr, default settings): seed 201 at most 12 pieces (10 at the end), row 9 gap / overlap 0.204 /
+0.166 of an edge; 26 joins, 25 splits, **all 25 to keep five plates** (20 along sutures, most at the step of a join);
+5.6's own draw never fired: the largest plate joins about every 40 Myr and never rests 150 Myr. With the smallest
+number off (`rule_alone`, seeds 301–303), 5.6's draw makes 1–3 splits per Gyr and the plates fall to 1–2 within
+250–750 Myr: **5.6's own rule cannot take over** with these numbers (question 104).
+
 ### 5.7 Hotspots
 
 N points fixed in the world frame. Each step adds volume r·dt (r **[source]**) to the crust cell above, on whichever plate it is. An island's height
@@ -232,12 +262,23 @@ it formed, within a cell. (b) `plume` = N r T to 1e-9.
 
 ### 5.8 Plate motions
 
-Each plate draws a pole and a speed (1–10 cm per year **[source]**, continental plates slower **[source]**) that it keeps for a drawn time (50–100 Myr **[source]**),
-redrawn at a join or a split. Then remove the net rotation: with A = Σ area, solve for Ω₀ such that Σ_w area (x × ((Ω_owner − Ω₀) × x)) = 0
-(a 3 × 3 system), and subtract Ω₀ from all plates. If fewer than 5 plates remain, split the largest oceanic one as in 5.6
-(so the planet does not seize up).
+Each plate draws a pole (uniform on the sphere) and an angular speed that it keeps for a drawn time, then draws again.
+*Speeds* (**source:** Bird 2003, doi:10.1029/2001GC000252, Table 1, Euler poles relative to the Pacific plate, the net
+rotation removed approximately by me: the area-weighted mean of the Euler vectors, 0.0121 rad/Myr): mostly continental
+plates (Africa, Antarctica, Eurasia, North America, South America, Somalia) 0.0025–0.0053 rad/Myr; the others (Sunda,
+India, Arabia, Australia, Pacific, Nazca, Philippine Sea) 0.0074–0.0164 rad/Myr. A plate whose area is at least half
+continental draws from the first range (*assumption*). *Durations* 50–100 Myr: **assumption**, no source found (owner's
+rule 3 of 2026-12-17: the present numbers kept). A join keeps the area-weighted motion (5.2) and a split the parent's ± half
+the opening; both draw a new time. Before every step the net rotation is removed: Ω₀ solves Σ a (I − x xᵀ) Ω₀ =
+Σ a (I − x xᵀ) Ω_plate over the cells inside all pieces (3 × 3), and is subtracted from every plate. If a plate is then
+faster than the cap (0.0164 rad/Myr, the time step's speed), all plates are slowed by one factor, which keeps the net
+rotation zero; such steps are counted (`Evolution::slowed`). If fewer than 5 plates remain, the largest plate (by area)
+is split at once, along a suture if one is old enough, else by a cut through the ocean (12 random points × 18 directions,
+least continental crust).
 
-*Tests.* (a) Net rotation after the correction < 1e-12 rad/Myr. (b) Ten seeds, 1 Gyr: never fewer than 4 plates, cover as in row 9.
+*Tests.* (a) `net_rotation_removed`: 2.6e-3 → 4.4e-18 rad/Myr, relative motions unchanged to 8.7e-19. (b)
+`evolve_tests::acceptance_ten_seeds`: ten seeds, 1 Gyr: never fewer than 4 plates after 100 Myr, row 9 as ruled for
+question 103.
 
 ## 6. Elevation and sea level
 
