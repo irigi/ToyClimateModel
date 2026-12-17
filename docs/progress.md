@@ -58,7 +58,7 @@ Format per SPEC.md §10 item 10. Newest entry at the bottom.
 | PV Vegetation–climate feedback (new 2026-12-07, between P7 and P8) | 2026-12-13 (branch `pv-vegetation`): item 1 (single-column tests) passes, item 2 (`mode = "off"` bitwise) regress PASS; no 3-D coupling yet. **To do in item 3:** the climate accumulator into the restart file; the seasonal tree form decided (question 37, ruling 7); the Earth land-mean bucket of 150 kg m⁻² checked on the Earth map; vegetation roughness must be combined with `land_z0` before terrain roughness is ever non-zero (owner, 2026-12-15, ruling 6); season-aware tree form `gdd_a11` column stage built behind `tree_form` (default `brovkin1997`, 2026-12-16) |
 | P8 Local statistics, downscaling, biomes, exports | not started |
 | P9 Viewer | **V0 done 2026-12-07** (branch `p9-v0-explorer`, stacked on `explorer`): Explorer and Expert modes, timeline, 7 maps, climate chart, playback of saved runs. **V1 mostly done 2026-12-07** (branch `p9-v1-weather`, stacked on V0): weather stream (bitwise neutral), winds with isobars, ocean drift, heat transport, meteogram; P/PET and the monsoon annotation wait for papers (question 23). Screenshots `docs/figures/P9/` for the owner |
-| P10 World generator | spec accepted 2026-12-07 (SPEC.md P10); **stages revised 2026-12-13** (plate history in place of the snapshot G1, import first; `docs/plans/p10-tectonic-history.md`, accepted by the owner's merge of PR #29 on 2026-12-15, which went into `p6b-q35`; brought to main by the review-fixes PR); G1–G3 run in parallel with the physics; **G3a (import) built 2026-12-16** (branch `p10-g3a-import`): rows 7 and 6 (ETOPO part) met bitwise; G1a not started; **G1a built 2026-12-16** (branch `p10-g1a`): rows 8, 9, 12 met, row 11 not met (question 52); import record waits for the heightmap; **plates design built 2026-12-17** (worktree `tcm-wt-plates`): #61, #62 merged (rows 2, 8, 9, 11, 12); PR C #64 (collisions, belts, joins, decay; row 10; questions 101, 102 ruled); PR D (`toyclim world generate --seed N`, short form: three worlds meet row 2, one ran 1 year at T21 without abort; missing rifting, arcs, hotspots, fine relief, erosion) |
+| P10 World generator | spec accepted 2026-12-07 (SPEC.md P10); **stages revised 2026-12-13** (plate history in place of the snapshot G1, import first; `docs/plans/p10-tectonic-history.md`, accepted by the owner's merge of PR #29 on 2026-12-15, which went into `p6b-q35`; brought to main by the review-fixes PR); G1–G3 run in parallel with the physics; **G3a (import) built 2026-12-16** (branch `p10-g3a-import`): rows 7 and 6 (ETOPO part) met bitwise; G1a not started; **G1a built 2026-12-16** (branch `p10-g1a`): rows 8, 9, 12 met, row 11 not met (question 52); import record waits for the heightmap; **plates design built 2026-12-17** (worktree `tcm-wt-plates`): #61, #62 merged (rows 2, 8, 9, 11, 12); PR C #64 (collisions, belts, joins, decay; row 10; questions 101, 102 ruled); PR D (`toyclim world generate --seed N`, short form: three worlds meet row 2, one ran 1 year at T21 without abort); PR E1 #68 merged (joining rules of 2026-12-17, row 9 by three cover checks, question 103); **PR E2 (rifting, motions) 2026-12-17**: acceptance on ten unseen seeds passes (rows 2, 8, 9, 10, 11, 12), questions 104 and 105 closed; missing arcs, hotspots, fine relief, erosion |
 | P11 Extended envelope | needs go-ahead |
 
 ## Versions
@@ -1877,6 +1877,78 @@ those steps. Piece 8 has a node at the ψ cap beside its own zero line, the mech
 pieces 8 and 3 were pieces of one plate (sutures held as −ψ of the first piece), parted along a suture at 374 Myr. A node
 at the cap is skipped by the rule (`others`), and the renewal keeps the values beside the line, so it is never corrected.
 A general fix changes the edge rule: question 105.
+
+
+## 2026-12-17 (5) — P10 plates PR E2 finished (owner's rulings on questions 104 and 105) (branch `p10-plates-e2`)
+
+Order "Questions 104 and 105 decided: finish E2". #68 (E1) merged with main twice (all entries of both sides kept),
+check green, merged by the owner; E2 has main with #68.
+
+### Done
+- **Question 105:** the owner's fix `a6ef86b` taken over (the edge rule skips a cell only if all its neighbours are at the
+  same cap; the renewal clamps the values beside the line to ±one edge). Reviewed: my first repair test passed without the
+  `others` change (the clamp alone moves the cell to −1 edge), so `stuck_cell_is_repaired` (level 5, one cell set to −cap
+  beside the edge) now asserts that the rule reaches the cell and that it is within 0.5 edge after one step: −3.00 →
+  −0.036 edges (without the change −1.000; the test fails).
+- **Question 104:** option (a) written into the design (5.6a): splits to keep five plates are the main rifting; their
+  moment follows joins elsewhere, not the age of a supercontinent (a known simplification). 5.6's own draw stays.
+- **Found in the worlds and fixed (5.2):** the overflow's last ocean cell takes only the rest, so it stays continental but
+  thin; these piled up: in seed 1 at 1 Gyr, **481 of 3647 continental cells were 7–20 km thick**, specks of sea inside
+  the continents in the figures. A thin continental cell (≤ h_ref / 2) is now filled before new sea floor is turned: 17
+  left. A new acceptance check: at most 2 % of continental cells that thin (16–24 per seed measured). Review fix: a cell
+  filled outside a belt keeps its belt time. Continental area is now lower, because it no longer counts those cells.
+
+### Measured (all with the fix)
+- Tests: `toyclim-terrain` 43 pass; all ignored plate tests pass (6, 1416 s, one thread each, `etopo5` skipped: its data is not here).
+- `acceptance_ten_seeds` (301–310, 1 Gyr, level 5): gap ≤ 0.252, overlap ≤ 0.353 edges (limit 0.5); cover inside the lines
+  0.998–1.001 of the sphere, holes ≤ 0.0072, doubles ≤ 0.0060 (limits 0.01); ≥ 5 plates after 100 Myr and 5–6 at the end;
+  at most 13 pieces; 17–30 joins, 14–27 splits (13–27 for the number); row 12 (1 thread against 2 threads restarted at 500
+  Myr) bitwise; row 11 passes; land 0.2997–0.3003 (row 2); thickest ≤ 71.6 km, nothing above h_max; continental area at
+  1 Gyr **0.271–0.329** (0.41 at the start); sea-floor mean age 176–278 Myr, oldest 1081–1150 Myr; 58–140 s per seed.
+- Suture test (ten seeds): 0 flips in 1 896 574 suture cell-steps. Seed 201: passes. 5.6's draw alone: 1–2 plates.
+
+### Worlds 1–3 (`toyclim world generate --seed N`, level 5, 1 Gyr, 1 thread: 132 / 86 / 66 s)
+| seed | land (icosphere / map) | sea level | highest | sea floor mean / oldest | joins | splits (sutures) | continental area | sea floor above sea level |
+|---|---|---|---|---|---|---|---|---|
+| 1 | 0.3000 / 0.3001 | −3365 m | 8510 m | 273 / 1148 Myr | 30 | 28 (22) | 0.279 | 0.023 |
+| 2 | 0.3000 / 0.2999 | −3188 m | 8330 m | 218 / 1123 Myr | 21 | 21 (15) | 0.290 | 0.012 |
+| 3 | 0.3000 / 0.3000 | −2729 m | 7875 m | 205 / 1105 Myr | 26 | 25 (21) | 0.301 | 0.001 |
+
+All splits are for the number of plates. Budget error ≤ 2.4e-15. New sea floor 0.042–0.045 sr/Myr (Bird 2003: 0.084).
+Figures (opened): `docs/figures/P10/plates/p10_world_s{1,2,3}_history.png`, elevation and plates at 250, 500, 750 and
+1000 Myr. They show continents that gather and part again (seed 2 has one large continent at 250–750 Myr, broken into
+four by 1 Gyr), belts along the sutures, ridges where plates part, and sea floor that is old far from the ridges.
+**What does not look like a real planet:**
+1. The continental area falls from 0.41 to 0.27–0.33, at or below the land target of 0.3. To make 30 % land the sea level
+   drops to the foot of the continents: the median continent stands **3.4–3.9 km** above sea level (Earth: about 0.8 km),
+   half the sphere is less than 2 km below it, and in seed 1 **2.3 % of the sphere is sea floor above sea level**, ridge
+   crests as long chains of islands (yellow lines in the 750 and 1000 Myr maps). Arcs (5.5) are the missing source of crust
+   (owner's ruling 3: the start value is not raised).
+2. Coasts are blocky, with straight stretches where plates were cut, and continents are flat plateaus with specks.
+3. No island arcs, no hotspot chains, no shelves, no erosion: the ocean is ridges and plain floor only.
+4. Every split is one to keep five plates, at the step of a join somewhere else (question 104, accepted simplification).
+
+### T21 year of seed 1 (`worlds/plates_s1/plates_s1_slab50.toml`, 50 m slab, 365 days, 4 threads)
+365 days in **678 s, no abort**; spectral Courant max 0.54 (day 1.4), no step above the warning; water closure −2.7e-5
+mm/day; **energy closure 0.83 W/m²** (PR D's world: 0.089; not looked into: the land now stands 3–4 km high). Figure
+(opened) `docs/figures/P10/plates/p10_world_s1_t21_year.png` (new `tools/p10_world_year_plot.py`): days 90–365 mean 2 m
+temperature 19.5 °C at |lat| < 10° to −34 °C beyond 70°, the high continents colder than the ocean at their latitude;
+rain in patches, an ITCZ near 8° N up to 29 mm/day over the ocean, dry continent interiors.
+
+### Proposed order for arcs (5.5) and hotspots (5.7)
+1. **Arcs first, alone (PR F1).** They answer the largest flaw above (continental area below the land target) and are
+   needed before hotspots matter. Papers first: y (arc magma per area subducted) from a published arc growth rate per
+   trench length (candidates from memory, not yet read: Reymer & Schubert 1984; Scholl & von Huene), d_arc from the arc–trench distance (Gill 1981 or
+   England et al. 2004 for slab depth under the arc), h_cont from crust that counts as continental. Build to 5.5 tests
+   (a)–(c), then rerun the ten-seed acceptance and see whether continental area holds near 0.41 over 1 Gyr. Level 5 needs
+   d_arc inside the band (2 edges at level 5 or a wider cap).
+2. **Hotspots second (PR F2),** small and separate: fixed world points, `plume` booked, chains sinking with age. Source r
+   from published plume fluxes (candidates from memory, not yet read: Sleep 1990, King & Adam 2014). It adds islands and plateaus; it
+   does not fix the area budget.
+3. Then the "fine relief" and G2 (erosion, drainage) under the existing plan.
+
+### Questions
+No new question. Next number 106.
 
 ## Open questions for the owner
 
