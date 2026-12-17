@@ -656,8 +656,13 @@ func refresh() -> void:
 			_set_param("vmin", lo)
 			_set_param("vmax", hi)
 			_set_param("colormap", cmap_div if signed else cmap_seq)
-			ui.legend_title.text = "%s%s: %s … %s" % [raw_var, " [%s]" % unit if unit != "" else "",
-					host._num(lo), host._num(hi)]
+			var name: String = raw_var + (" [%s]" % unit if unit != "" else "")
+			if is_finite(lo) and is_finite(hi):
+				ui.legend_title.text = "%s: %s … %s" % [name, host._num(lo), host._num(hi)]
+			else:
+				# a run shorter than the period: its mean has no values (NaN)
+				ui.legend_title.text = "%s: no values for this %s (the run may be too short for it)" \
+						% [name, ["year", "season", "month", "step"][scale]]
 		_:
 			var prod: String = d.get("alt_product", d["product"]) if alt else d["product"]
 			if archive != null:
@@ -1430,6 +1435,9 @@ func _build_ui(layer: CanvasLayer) -> void:
 	box.add_child(ui.side)
 
 	ui.legend_title = Label.new()
+	# long titles wrap: the panel keeps its width (a NaN range once widened it to 518 px)
+	ui.legend_title.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	ui.legend_title.custom_minimum_size = Vector2(PANEL_W, 0)
 	box.add_child(ui.legend_title)
 	ui.legend = VBoxContainer.new()
 	ui.legend.add_theme_constant_override("separation", 1)
