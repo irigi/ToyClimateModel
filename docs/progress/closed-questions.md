@@ -760,3 +760,11 @@ Moved unchanged from `docs/progress.md` on 2026-12-05 (question 16, with the own
     - **Owner (2026-12-17, answer to the viewer checkpoint, item 5):** first a short recommended list from a committed file
       (`godot/recommended.json`), each entry saying which maps it lacks; everything else behind "All runs" and "All cases";
       names never cut off. Done in viewer part A (PR #56). Closed.
+81. **The wind-driven ocean of `out/q38/t42/eq6` against observed currents** (entry 2026-12-17, viewer parts A–C, part C):
+    western boundary currents about 30–60 times too slow and some 1300 km wide (Gulf Stream 3 cm/s, about 11 Sv at 29°N), the
+    Antarctic Circumpolar Current at most 9.8 cm/s, and an eastward surface flow in the equatorial Atlantic under an eastward
+    annual-mean wind stress (tauu +0.008 N/m² at 1.4°S 19.7°W). Shown as saved, not hidden. A physics item for P6b/P7, or
+    accepted for a one-layer ocean at T42?
+    - **Owner (2026-12-17, ruling 1 of the order "finish part C, then drawn detail"):** accepted as a limitation of a one-layer
+      ocean at T42; no tuning. Open item: the eastward wind stress in the equatorial Atlantic is checked again with the final
+      retuned Earth run. Closed.
