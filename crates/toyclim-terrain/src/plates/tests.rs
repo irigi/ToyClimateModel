@@ -54,7 +54,7 @@ fn ocean(made: f64) -> PlateCrust {
 }
 
 /// Row 9 at the present step; returns the moment, the widest gap and the widest overlap \[edges\].
-pub(super) fn check_cover(h: &Plates) -> (PlateMoment, f64, f64) {
+pub(super) fn measure_cover(h: &Plates) -> (PlateMoment, f64, f64, f64) {
     // the crust budget (design section 7), checked wherever the cover is
     assert!(
         h.budget_error().abs() < 1e-9,
@@ -89,16 +89,22 @@ pub(super) fn check_cover(h: &Plates) -> (PlateMoment, f64, f64) {
         .filter(|(s, _)| **s < 0.0)
         .map(|(_, a)| a)
         .sum();
+    (m, gap, lap, crust / CAP_N)
+}
+
+/// Row 9 at the present step, its limits asserted; returns the moment, the widest gap and overlap.
+pub(super) fn check_cover(h: &Plates) -> (PlateMoment, f64, f64) {
+    let (m, gap, lap, crust) = measure_cover(h);
     assert!(
         gap <= 0.5 && lap <= 0.5,
         "t {}: gap {gap:.3}, overlap {lap:.3} edges",
         h.time
     );
     assert!(
-        (crust / CAP_N - 1.0).abs() < 0.01,
+        (crust - 1.0).abs() < 0.01,
         "t {}: crust cells cover {} of the sphere",
         h.time,
-        crust / CAP_N
+        crust
     );
     (m, gap, lap)
 }

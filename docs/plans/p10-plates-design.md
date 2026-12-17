@@ -202,6 +202,44 @@ Rifted margins are not thinned in G1b; G2 draws the shelf. *Likely wish later:* 
 *Tests.* (a) Crust cells before = cells of both halves after, none twice, volume bitwise. (b) 20 Myr later row 11 holds on the new
 ridge. (c) With a suture present the split follows it exactly.
 
+### 5.6a What a prototype of 5.6 and 5.8 showed (Fable, 2026-12-17, branch `fable-plates-rift`)
+
+`plates/rift.rs` and the ignored test `worlds_with_rifts`. **Prototype, not accepted code.** Three rules of this design were wrong:
+
+1. **The half-edge rule of 5.2 welds plates at once.** In the first three generated worlds 3–5 of 8 plates were joined within 3.4 Myr, after 2–92 km of
+   shortening. Rule removed.
+2. **Shortening must be averaged over the whole converging edge of the pair** (closing speed summed over the continental contact, divided by *all* cells of the
+   edge). Averaged over the contact only, a contact of one cell welds two large plates, and they must be split again: 20–28 joins per Gyr, now 11–22.
+3. **Overflow past h_max.** Doubling W without end either fills the whole continent or, on a small scrap, piles crust up to 80 km high. Beyond
+   4 W_belt the rest becomes new margin: the ocean cells nearest to the point turn continental at the reference thickness (booked as `turned`); if the piece is
+   full, the margins of the plate's other pieces, then of the nearest.
+
+Splitting: all pieces of the plate are cut by one function g, so a plate of many pieces needs no special case. To keep five plates, 12 random points × 18
+directions are tried and the path with the least continental crust is taken.
+
+Level 5, 1 Gyr, 8 plates, continental area 0.41 at the start, seeds 2 / 3 / 201, final rules:
+
+| | 2 | 3 | 201 |
+|---|---|---|---|
+| Widest gap / overlap (limit 0.5) | 0.18 / 0.19 | 0.22 / 0.25 | 0.24 / **0.52** |
+| Cover off by (limit 0.01) | 0.006 | 0.008 | 0.006 |
+| Fewest plates / most pieces | 4 / 29 | 3 / 38 | 4 / 57 |
+| Joins / splits | 14 / 12 | 21 / 20 | 22 / 21 |
+| Mean age of sea floor at the end, Myr | 200 | 187 | 174 |
+| Highest land at the end, km | 5.6 | 5.1 | 7.5 |
+| Wall time, 3 threads | 64 s | 78 s | 118 s |
+
+Open:
+
+- Seed 201 misses row 9 by a little, with 57 pieces. The number of pieces grows with every split of a plate of many pieces. Merging small
+  *continental* pieces by nearest-cell copying was tried and **fails** (a cell without crust, overlap 1.84, cover off by 0.02): do not repeat it as is.
+- Nearly all splits are made to keep the number of plates, at once after a join. 5.6's own draw is rare. Splits along sutures (5.6, item 1) are not built.
+- Continental area falls from 0.41 to 0.32–0.35 in 1 Gyr, because nothing makes new continent before 5.5 (arcs). When it comes near the land target, the sea
+  level falls below all continents and the whole land stands high (seed 201). The target needs a margin of continental area, about as on Earth (0.40 against 0.29, from memory).
+- Sea floor is too old (Earth's mean is about 64 Myr, Seton et al. 2020, from memory): speeds and plate number to be set from the sources.
+- `two_discs_collide` and `closing_ocean` fail only because their volume sum leaves out `turned`; the time of the join also follows rule 2.
+- Net rotation (5.8) is not removed.
+
 ### 5.7 Hotspots
 
 N points fixed in the world frame. Each step adds volume r·dt (r **[source]**) to the crust cell above, on whichever plate it is. An island's height

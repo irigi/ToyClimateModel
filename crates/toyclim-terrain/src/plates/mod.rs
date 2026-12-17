@@ -46,6 +46,9 @@ mod moment;
 mod pieces;
 #[cfg(test)]
 mod pieces_tests;
+pub mod rift;
+#[cfg(test)]
+mod rift_tests;
 #[cfg(test)]
 mod sea_tests;
 #[cfg(test)]
@@ -159,6 +162,8 @@ pub struct SavedPlates {
     pub shortening: Vec<(u64, u64, f64)>,
     #[serde(default)]
     pub joins: Vec<Join>,
+    #[serde(default)]
+    pub rifts: Vec<rift::Rift>,
 }
 
 /// One moment on the world grid.
@@ -209,6 +214,8 @@ pub struct Plates {
     pub shortening: Vec<(u64, u64, f64)>,
     /// The joins so far.
     pub joins: Vec<Join>,
+    /// The splits so far.
+    pub rifts: Vec<rift::Rift>,
     threads: usize,
 }
 
@@ -258,6 +265,7 @@ impl Plates {
             settings: Settings::default(),
             shortening: Vec::new(),
             joins: Vec::new(),
+            rifts: Vec::new(),
             threads: threads.max(1),
         };
         for (p, &(pole, omega)) in motion.iter().enumerate() {
@@ -322,6 +330,7 @@ impl Plates {
             settings: self.settings.clone(),
             shortening: self.shortening.clone(),
             joins: self.joins.clone(),
+            rifts: self.rifts.clone(),
         }
     }
 
@@ -342,6 +351,7 @@ impl Plates {
             settings: s.settings,
             shortening: s.shortening,
             joins: s.joins,
+            rifts: s.rifts,
             threads: threads.max(1),
         };
         // a save from before the belts (no h_ref): the continents' present mean thickness
@@ -634,7 +644,9 @@ impl Plates {
             }
         }
         for (key, v, m) in closing {
-            self.add_shortening(key.0, key.1, dt * v / m as f64);
+            // averaged over the whole converging edge: a small contact does not weld two large plates
+            let all = edge.iter().find(|e| e.0 == key).map_or(m, |e| e.1);
+            self.add_shortening(key.0, key.1, dt * v / all.max(1) as f64);
         }
         self.join_collided(&edge);
         self.decay_belts(dt);

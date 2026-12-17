@@ -177,6 +177,30 @@ impl Plates {
                 return;
             }
             w *= 2.0;
+            if w > 4.0 * self.rad(self.settings.belt_width_km) {
+                // the belt is full: the rest is added to the margin, ocean cells next to the point
+                // that become continent of the start's mean thickness
+                v = self.accrete(r, y, v, now);
+                // a scrap of a piece can be full: on to the margins of the other pieces, those of
+                // its plate first, then the nearest
+                let mut rest: Vec<usize> = (0..self.plates.len()).filter(|&q| q != r).collect();
+                rest.sort_by(|&a, &b| {
+                    let other = |q: usize| self.plates[q].plate != self.plates[r].plate;
+                    other(a)
+                        .cmp(&other(b))
+                        .then(self.psi_at(a, x).total_cmp(&self.psi_at(b, x)))
+                        .then(a.cmp(&b))
+                });
+                for q in rest {
+                    if v <= 0.0 {
+                        break;
+                    }
+                    v = self.accrete(q, self.plates[q].to_plate(x), v, now);
+                }
+                if v <= 0.0 {
+                    return;
+                }
+            }
             cand = self
                 .continental_within(r, y, w)
                 .into_iter()
@@ -186,6 +210,32 @@ impl Plates {
                 cand = vec![(self.nearest_receiver(r, y), 1.0)];
             }
         }
+    }
+
+    /// Turn ocean cells of piece `r`, nearest to the plate point `y` first, into continent of the
+    /// reference thickness until `v` \[sr·m\] is used; returns what is left when none is left.
+    fn accrete(&mut self, r: usize, y: V3, mut v: f64, now: Option<f64>) -> f64 {
+        let h = self.budget.reference_thickness;
+        let pl = &self.plates[r];
+        let mut sea: Vec<(f64, usize)> = (0..self.grid.len())
+            .filter(|&k| self.inside(pl.psi[k]) && pl.crust[k].is_some_and(|c| !c.continental))
+            .map(|k| (angle(self.grid.pos[k], y), k))
+            .collect();
+        sea.sort_unstable_by(|a, b| a.0.total_cmp(&b.0).then(a.1.cmp(&b.1)));
+        for (_, k) in sea {
+            if v <= 0.0 {
+                return 0.0;
+            }
+            let area = self.grid.area[k];
+            let c = self.plates[r].crust[k].as_mut().expect("crust");
+            let add = v.min((h - c.thickness).max(0.0) * area);
+            c.continental = true;
+            c.belt = now;
+            self.budget.turned += area * c.thickness;
+            c.thickness += add / area;
+            v -= add;
+        }
+        v
     }
 
     /// The nearest continental cell of piece `r` to the plate point `y`; if `r` has none, its
@@ -374,13 +424,12 @@ impl Plates {
     pub(super) fn join_collided(&mut self, edge: &[EdgeCount]) {
         let limit = self.rad(self.settings.join_shortening_km);
         let mut done: Vec<u64> = Vec::new();
-        for &((a, b), all, cc) in edge {
+        for &((a, b), _, _) in edge {
             if done.contains(&a) || done.contains(&b) || self.pieces_of(a).is_empty() {
                 continue;
             }
             let s = self.shortening_km(a, b);
-            let half = cc > 0 && 2 * cc >= all;
-            if self.rad(s) >= limit || half {
+            if self.rad(s) >= limit {
                 let (pole, omega) = self.joined_motion(a, b);
                 self.join(a, b);
                 self.set_motion(a, pole, omega);
@@ -390,7 +439,7 @@ impl Plates {
                     plate: a,
                     joined: b,
                     shortening_km: s,
-                    by_half_edge: half && s < self.settings.join_shortening_km,
+                    by_half_edge: false,
                 });
                 done.extend([a, b]);
             }
