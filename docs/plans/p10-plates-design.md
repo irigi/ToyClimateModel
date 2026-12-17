@@ -134,18 +134,26 @@ When step 6 removes a **continental** cell of piece b under continental piece a,
    weighted by (1 − d/W_belt); if none, the nearest continental cell of a.
 2. Raise their thickness by share × V / their area. If a cell would pass h_max (72 km, the thickest crust from
    seismic refraction, Tibetan Plateau: Christensen & Mooney 1995, p. 9763), the rest goes to
-   cells farther out (double W_belt, repeat). Never drop any volume.
+   cells farther out (2 W_belt, then 4 W_belt). What does not fit within 4 W_belt becomes new continental margin: the
+   ocean cells (thinner than h_ref) nearest to the point turn continental at h_ref, their own crust booked as `turned`;
+   a full piece passes the rest to the other pieces of its plate, then to the nearest (owner's ruling 3, 2026-12-17).
+   Nothing is piled above h_max (the only exception, no ocean cell left on the sphere, is counted). Never drop any volume.
 3. Set `belt` (time of the last mountain building) to now on the receivers.
-4. Add the removed width to the pair's `shortening`.
+4. Add to the pair's `shortening` the step times the closing speed summed over the continental contact, divided by
+   the number of cells of the pair's **whole converging edge** (owner's ruling 2, 2026-12-17: a contact of one cell
+   does not weld two large plates).
 
 **The stop.** Without one, a continent is swallowed whole (prototype: a third of two 20° continents, 25 Myr after contact).
-When `shortening` along the contact exceeds S_join (500 km, **assumption, no source**; a setting), or at least half of the pair's
-converging edge is continental on both sides, the two plates are joined (5.1) and the group gets a new motion: the
-area-weighted mean of the two angular velocity vectors.
+When `shortening` exceeds S_join (500 km, **assumption, no source**; a setting), the two plates are joined (5.1) and the
+group gets a new motion: the area-weighted mean of the two angular velocity vectors. *The half-edge rule (join when half
+of the converging edge is continent on continent) was removed by the owner on 2026-12-17 (ruling 1): it joined 3–5 of 8
+plates in the first 3.4 Myr of generated worlds (prototype of 2026-12-17, branch `fable-plates-rift`).*
 
 *Tests.* (a) Two discs collide: total continental volume constant to 1e-9 relative at every step (row 10). (b) They join;
 afterwards no volume moves. (c) Highest thickness lies within W_belt of the suture and never above h_max.
-(d) Joining happens within one step of the S_join crossing, computed from the closing speed.
+(d) Joining happens within one step of the S_join crossing, the shortening integrated in the test from each step's
+contact by rule 2. Measured (level 5, discs closing at 0.02 rad/Myr): contact at 53 Myr, joined at 79 Myr (79 expected);
+moved 0.39 of the volume, turned 0.09, eroded 0.11; thickest 45.9 km at 227 km from the suture; nothing above h_max.
 
 ### 5.3 Decay of belts
 

@@ -3,11 +3,14 @@
 //! When a continental cell of one piece goes under another piece, its volume is not lost: it is
 //! given to the continental cells of the upper piece within [`Settings::belt_width_km`] of the point,
 //! weighted by (1 − d/W) (if none, to the nearest continental cell); no cell is raised past
-//! [`Settings::max_thickness_m`], the rest going to cells farther out (W doubled, repeated); the
-//! receivers' `belt` is set to now. Where continent meets continent, the closing speed times the step
-//! is added to the pair's shortening; past [`Settings::join_shortening_km`], or when at least half of
-//! the cells that went under along the pair's edge in a step were continent under continent, the two
-//! plates are joined with the area-weighted mean of their angular velocities.
+//! [`Settings::max_thickness_m`], the rest going to cells farther out, up to 4 W; what does not fit
+//! there becomes new continental margin (ocean cells nearest to the point turned continental at
+//! h_ref, booked as `turned`; owner's ruling 3 of 2026-12-17). The receivers' `belt` is set to now.
+//! Where continent meets continent, the closing speed summed over the contact and divided by the
+//! number of cells of the pair's whole converging edge, times the step, is added to the pair's
+//! shortening (ruling 2: a short contact does not weld two large plates); past
+//! [`Settings::join_shortening_km`] the two plates are joined with the area-weighted mean of their
+//! angular velocities (ruling 1: no other rule joins them).
 //!
 //! Belts decay: continental crust thicker than the start's mean thickness h_ref relaxes as
 //! h ← h_ref + (h − h_ref) e^{−dt/τ}, exact for any step; the loss is booked as `eroded`.
@@ -80,9 +83,8 @@ pub struct Join {
     /// The plate kept and the plate joined into it.
     pub plate: u64,
     pub joined: u64,
-    /// Shortening at the join \[km\], and whether the half-edge rule decided it.
+    /// Shortening at the join \[km\].
     pub shortening_km: f64,
-    pub by_half_edge: bool,
 }
 
 impl Plates {
@@ -155,29 +157,10 @@ impl Plates {
         let y = self.plates[r].to_plate(x);
         let hmax = self.settings.max_thickness_m;
         let now = belt.then_some(self.time);
-        let mut w = self.rad(self.settings.belt_width_km);
-        let mut cand: Vec<(usize, f64)> = self
-            .continental_within(r, y, w)
-            .into_iter()
-            .map(|(k, d)| (k, 1.0 - d / w))
-            .collect();
-        if cand.is_empty() {
-            cand = vec![(self.nearest_receiver(r, y), 1.0)];
-        }
-        loop {
-            v = self.fill(r, &cand, v, hmax, now);
-            if v <= 0.0 {
-                return;
-            }
-            if w > std::f64::consts::PI {
-                // the whole piece is at the limit: the rest goes past it, never dropped
-                let k = cand[0].0;
-                self.raise(r, k, v, now);
-                self.budget.over_max_thickness += 1;
-                return;
-            }
-            w *= 2.0;
-            cand = self
+        let w0 = self.rad(self.settings.belt_width_km);
+        // the belt: within W, 2 W and 4 W, cells filled up to h_max (owner's ruling 3, 2026-12-17)
+        for w in [w0, 2.0 * w0, 4.0 * w0] {
+            let mut cand: Vec<(usize, f64)> = self
                 .continental_within(r, y, w)
                 .into_iter()
                 .map(|(k, d)| (k, 1.0 - d / w))
@@ -185,7 +168,66 @@ impl Plates {
             if cand.is_empty() {
                 cand = vec![(self.nearest_receiver(r, y), 1.0)];
             }
+            v = self.fill(r, &cand, v, hmax, now);
+            if v <= 0.0 {
+                return;
+            }
         }
+        // the belt is full: the rest becomes new margin, ocean cells nearest to the point turned
+        // continental at h_ref (booked as `turned`); a full scrap passes it on to the other pieces of
+        // its plate, then to the nearest pieces
+        v = self.accrete(r, y, v, now);
+        let mut rest: Vec<usize> = (0..self.plates.len()).filter(|&q| q != r).collect();
+        rest.sort_by(|&a, &b| {
+            let other = |q: usize| self.plates[q].plate != self.plates[r].plate;
+            other(a)
+                .cmp(&other(b))
+                .then(self.psi_at(a, x).total_cmp(&self.psi_at(b, x)))
+                .then(a.cmp(&b))
+        });
+        for q in rest {
+            if v <= 0.0 {
+                return;
+            }
+            v = self.accrete(q, self.plates[q].to_plate(x), v, now);
+        }
+        if v > 0.0 {
+            // no ocean cell left on the sphere: the only case in which crust passes h_max; counted
+            let k = self.nearest_receiver(r, y);
+            self.raise(r, k, v, now);
+            self.budget.over_max_thickness += 1;
+        }
+    }
+
+    /// Turn ocean cells of piece `r` thinner than h_ref, nearest to the plate point `y` first, into
+    /// continent of h_ref until `v` \[sr·m\] is used (the last one thinner); returns what is left.
+    fn accrete(&mut self, r: usize, y: V3, mut v: f64, now: Option<f64>) -> f64 {
+        let h = self.budget.reference_thickness;
+        let pl = &self.plates[r];
+        let mut sea: Vec<(f64, usize)> = (0..self.grid.len())
+            // only crust thinner than h_ref takes up volume: a thicker ocean cell would turn
+            // continental and take nothing, so that every ocean cell of the piece would turn
+            .filter(|&k| {
+                self.inside(pl.psi[k])
+                    && pl.crust[k].is_some_and(|c| !c.continental && c.thickness < h)
+            })
+            .map(|k| (angle(self.grid.pos[k], y), k))
+            .collect();
+        sea.sort_unstable_by(|a, b| a.0.total_cmp(&b.0).then(a.1.cmp(&b.1)));
+        for (_, k) in sea {
+            if v <= 0.0 {
+                return 0.0;
+            }
+            let area = self.grid.area[k];
+            let c = self.plates[r].crust[k].as_mut().expect("crust");
+            let add = v.min((h - c.thickness).max(0.0) * area);
+            c.continental = true;
+            c.belt = now;
+            self.budget.turned += area * c.thickness;
+            c.thickness += add / area;
+            v -= add;
+        }
+        v
     }
 
     /// The nearest continental cell of piece `r` to the plate point `y`; if `r` has none, its
@@ -374,13 +416,12 @@ impl Plates {
     pub(super) fn join_collided(&mut self, edge: &[EdgeCount]) {
         let limit = self.rad(self.settings.join_shortening_km);
         let mut done: Vec<u64> = Vec::new();
-        for &((a, b), all, cc) in edge {
+        for &((a, b), _, _) in edge {
             if done.contains(&a) || done.contains(&b) || self.pieces_of(a).is_empty() {
                 continue;
             }
             let s = self.shortening_km(a, b);
-            let half = cc > 0 && 2 * cc >= all;
-            if self.rad(s) >= limit || half {
+            if self.rad(s) >= limit {
                 let (pole, omega) = self.joined_motion(a, b);
                 self.join(a, b);
                 self.set_motion(a, pole, omega);
@@ -390,7 +431,6 @@ impl Plates {
                     plate: a,
                     joined: b,
                     shortening_km: s,
-                    by_half_edge: half && s < self.settings.join_shortening_km,
                 });
                 done.extend([a, b]);
             }

@@ -365,7 +365,13 @@ fn closing_ocean() {
             let c = if p == 0 { ca } else { cb };
             PlateCrust {
                 continental: angle(x, c) < radius,
-                thickness: 35_000.0,
+                // ocean crust of the new-crust thickness (only crust thinner than h_ref
+                // becomes new margin, owner's ruling 3)
+                thickness: if angle(x, c) < radius {
+                    35_000.0
+                } else {
+                    crate::elevation::NEW_OCEAN_CRUST_THICKNESS
+                },
                 made: -100.0 - p as f64,
                 belt: None,
             }
@@ -397,15 +403,18 @@ fn closing_ocean() {
     assert!((gone - 1.0).abs() < 0.05 && (made - 1.0).abs() < 0.05);
     run("closing ocean, after contact", &mut h, dt, 30);
     // since PR C (design 5.2) the crust of a collision moves to the upper plate: volume + eroded
-    // stays the start's (row 10)
+    // stays the start's (row 10); since the owner's ruling 3 of 2026-12-17 crust beyond 4 W_belt
+    // becomes new margin, its ocean crust booked as `turned`
     let b = &h.budget;
-    let total = volume(&h) + b.eroded;
+    let total = volume(&h) + b.eroded - b.turned;
     eprintln!(
-        "closing ocean: continental volume left {:.4}, moved {:.4}, eroded {:.4}",
+        "closing ocean: continental volume left {:.4}, moved {:.4}, eroded {:.4}, turned {:.4}",
         volume(&h) / v0,
         b.collision_volume / v0,
-        b.eroded / v0
+        b.eroded / v0,
+        b.turned / v0
     );
+    assert_eq!(b.over_max_thickness, 0);
     assert!(b.collision_volume > 0.0);
     assert!((total / v0 - 1.0).abs() < 1e-9);
     assert_eq!(b.continental_exits_uncut, 0);
@@ -492,7 +501,13 @@ pub(super) fn wandering_plates(
         |p, x| dot(centres[p], x),
         |_, x| PlateCrust {
             continental: land.iter().any(|&c| angle(x, c) < 0.45),
-            thickness: 35_000.0,
+            // ocean crust of the new-crust thickness (only crust thinner than h_ref
+            // becomes new margin, owner's ruling 3)
+            thickness: if land.iter().any(|&c| angle(x, c) < 0.45) {
+                35_000.0
+            } else {
+                crate::elevation::NEW_OCEAN_CRUST_THICKNESS
+            },
             made: -50.0,
             belt: None,
         },
