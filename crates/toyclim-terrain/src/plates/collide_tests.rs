@@ -42,6 +42,8 @@ fn two_discs_collide() {
                 thickness: if land { 35_000.0 } else { 7100.0 },
                 made: -100.0 - p as f64,
                 belt: None,
+                rest: None,
+                under: None,
             }
         },
         2,
@@ -56,7 +58,7 @@ fn two_discs_collide() {
         let before = h.budget.collision_volume;
         run("two discs", &mut h, dt, 1);
         // (a) row 10, written out
-        let v = h.continental_volume() + h.budget.eroded - h.budget.turned;
+        let v = h.continental_volume() + h.budget.eroded - h.budget.turned - h.budget.arc;
         assert!((v / v0 - 1.0).abs() < 1e-9, "t {}: {v} vs {v0}", h.time);
         // (d) the shortening of ruling 2, integrated here
         if joined.is_none() {
@@ -170,6 +172,8 @@ fn belts_decay() {
                 thickness: if x[2] > 0.8 { 60_000.0 } else { 35_000.0 },
                 made: -100.0,
                 belt: None,
+                rest: None,
+                under: None,
             },
             1,
         );
@@ -256,6 +260,8 @@ fn sutures_stay_over_1_gyr() {
                 },
                 made: -50.0,
                 belt: None,
+                rest: None,
+                under: None,
             },
             2,
         );
@@ -347,6 +353,8 @@ fn record_one_collision() {
                 thickness: if land { 35_000.0 } else { 7100.0 },
                 made: -100.0 - p as f64,
                 belt: None,
+                rest: None,
+                under: None,
             }
         },
         2,
@@ -387,6 +395,8 @@ fn decay_alone_and_after_an_old_save() {
             thickness: if x[2] > 0.5 { 60_000.0 } else { 35_000.0 },
             made: -10.0,
             belt: None,
+            rest: None,
+            under: None,
         },
         1,
     );
@@ -437,6 +447,8 @@ fn ocean_as_thick_as_h_ref_takes_no_margin() {
             thickness: 35_000.0,
             made: -100.0 - p as f64,
             belt: None,
+            rest: None,
+            under: None,
         },
         2,
     );
@@ -447,6 +459,9 @@ fn ocean_as_thick_as_h_ref_takes_no_margin() {
             .filter(|c| c.continental && c.made < 0.0)
             .count()
     };
+    // the collision rules alone: an arc would turn this 35 km ocean at once (it is thicker than new margin)
+    h.settings.arc_yield_m = 0.0;
+    h.settings.margin_share = 0.0;
     let n0 = old_land(&h);
     for _ in 0..90 {
         run("thick ocean", &mut h, 1.0, 1);
