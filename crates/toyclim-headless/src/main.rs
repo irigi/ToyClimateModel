@@ -110,9 +110,9 @@ enum WorldCmd {
         #[arg(long)]
         force: bool,
     },
-    /// Generate a world from a plate history (G1, short form: old continental cores, plates with
-    /// drawn motions, collisions, belts, rifting, arcs, eroded crust laid down at the margins; no
-    /// hotspots, fine relief or drainage yet) and write its last moment through the import path.
+    /// Generate a world from a plate history (G1, short form: cores, plates with drawn motions,
+    /// collisions, belts, rifting, arcs, eroded crust at margins; no hotspots, fine relief or drainage
+    /// yet) and write its last moment. --land sets the water at the start; it is kept after.
     Generate {
         #[arg(long)]
         seed: u64,
@@ -125,7 +125,7 @@ enum WorldCmd {
         /// Icosphere level of the history (overrides the settings).
         #[arg(long)]
         level: Option<usize>,
-        /// Land fraction of the last moment (overrides the settings).
+        /// Land fraction of the start; it sets the world's water, kept after (overrides the settings).
         #[arg(long)]
         land: Option<f64>,
         #[arg(long, default_value = "cases/worlds/testworld_t21.toml")]
@@ -246,14 +246,14 @@ fn main() -> Result<()> {
             };
             let (w, r) = world::generate_world(&req).map_err(anyhow::Error::msg)?;
             eprintln!(
-                "land fraction: target {}, icosphere {:.4}, heightmap {:.4}{}",
+                "land fraction: start {:.4} (target {}, map {:.4}{}); last moment {:.4} (map {:.4}), water kept to {:.1e}",
+                r.start_land_icosphere,
                 r.land_target,
+                r.start_land_heightmap,
+                r.land_reason.as_ref().map(|s| format!("; {s}")).unwrap_or_default(),
                 r.land_icosphere,
                 r.land_heightmap,
-                r.land_reason
-                    .as_ref()
-                    .map(|s| format!(" ({s})"))
-                    .unwrap_or_default()
+                r.water_error
             );
             eprintln!(
                 "heights {:.0} to {:.0} m (allowed {:.0} to {:.0}); sea level {:.0} m; {} plates, {} pieces, \
@@ -273,9 +273,6 @@ fn main() -> Result<()> {
                 "rifts: {} ({} to keep the number of plates); continental area {:.3}",
                 r.rifts, r.rifts_for_number, r.continental_area
             );
-            if let Some(w) = &r.continent_warning {
-                eprintln!("WARNING: {w}");
-            }
             eprintln!("missing: {}", r.missing);
             println!("{}", w.case.display());
             Ok(())

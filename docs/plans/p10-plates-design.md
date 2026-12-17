@@ -387,6 +387,13 @@ question 103.
 Move `continental_elevation`, `sea_level` and the ocean volume of PR #45 to this module unchanged in value. One addition: ocean crust thicker
 than 7.1 km (arcs, hotspots) stands higher by (h − 7.1 km) (ρ_m − ρ_o)/(ρ_m − ρ_w) while under water.
 
+**The world's water** (owner's ruling 1 of question 107, 2026-12-17): `land_fraction` sets the ocean volume at the start
+(`generate::set_water`, the nearest reachable land fraction, question 101), and it is constant afterwards; every moment,
+the snapshots and the last one, has the sea level of that water. Row 2 is checked on the start (icosphere and its map,
+0.01) and on the water (last moment's ocean volume = the start's to 1e-9); the last moment's land is reported. Until then
+the water was solved for the last moment, which drained the ocean when continents covered little more than the target
+(median land 3.6 km at 1 Gyr against 1.4–1.7 km with the water kept).
+
 ## 7. Crust budget (row 10)
 
 At every step: continental volume = start + `arc` (cells turned continental bring their whole thickness) + `plume` on continents − `eroded`,

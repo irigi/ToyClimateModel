@@ -67,6 +67,14 @@ pub struct Budget {
     /// off.
     pub continental_exits_under_ocean: usize,
     pub continental_exits_uncut: usize,
+    /// The world's water \[sr·m\], set at the start from the land fraction and kept (owner's ruling 1
+    /// of question 107; `generate::set_water`). 0 for a history not made by the generator.
+    #[serde(default)]
+    pub ocean_volume_start: f64,
+    /// Land fraction of the start moment: on the icosphere, on its map, and the one the sea level
+    /// reaches (row 2).
+    #[serde(default)]
+    pub land_start: [f64; 3],
 }
 
 /// What turned an ocean cell continental (an index of [`Budget::turned_by`]).

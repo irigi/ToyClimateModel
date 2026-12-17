@@ -172,8 +172,8 @@ pub struct GenerateRequest {
     pub worlds_dir: PathBuf,
     pub force: bool,
     pub threads: usize,
-    /// Earlier moments to write as `moment_<t>.csv` \[Myr\], each with the sea level of the land
-    /// target at that moment.
+    /// Earlier moments to write as `moment_<t>.csv` \[Myr\], each with the sea level of the world's
+    /// water (set at the start, kept).
     pub snapshots_myr: Vec<f64>,
 }
 
@@ -203,29 +203,29 @@ pub fn generate_world(
         req.threads,
         &req.snapshots_myr,
         |h| {
-            // the sea level does not act on the history; the saved ocean volume is kept
-            let keep = h.ocean_volume;
-            h.ocean_volume = h
-                .ocean_volume_for_land_fraction(req.settings.land_fraction)
-                .0;
             // written now: the owners are indices of the present pieces
             let m = h.moment();
             early.push((h.time, h.moment_csv(&m)));
-            h.ocean_volume = keep;
         },
     );
     let wall = t0.elapsed().as_secs_f64();
     let (z, nlat, nlon, m, report) = finish(&mut h, req.seed, &req.settings);
-    // acceptance row 2, on the icosphere and on the map that is written: a world that misses it is
-    // not written
+    // acceptance row 2 (owner's ruling 1 of question 107): the start's land fraction on the icosphere
+    // and on its map, and the water kept to 1e-9; a world that misses it is not written
+    if report.water_error > 1e-9 {
+        return Err(format!(
+            "row 2 missed: the ocean volume changed by {:.1e} of the start's",
+            report.water_error
+        ));
+    }
     let tol = crate::generate::LAND_TOLERANCE;
     for (what, f) in [
-        ("icosphere", report.land_icosphere),
-        ("heightmap", report.land_heightmap),
+        ("icosphere", report.start_land_icosphere),
+        ("heightmap", report.start_land_heightmap),
     ] {
         if (f - report.land_target).abs() > tol {
             return Err(format!(
-                "row 2 missed: land fraction {f:.4} on the {what}, target {} ± {tol}{}",
+                "row 2 missed: land fraction of the start {f:.4} on the {what}, target {} ± {tol}{}",
                 report.land_target,
                 report
                     .land_reason
