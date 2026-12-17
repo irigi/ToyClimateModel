@@ -1574,6 +1574,90 @@ with three other sessions; at most 2 threads for builds and tests, `set -o pipef
   level 7 0.44 s per step (design section 3; not re-measured this session).
 - Nothing from TropoPlate was opened or used (ruling 4).
 
+## 2026-12-17 — Drawn fine detail, work order steps 1–2 (branches `detail-d1` (PR), `detail-d2` (local, stopped); worktree `tcm-wt-viewer`)
+
+**Order (owner, 2026-12-17):** after part C, steps 1–4 of `docs/plans/fine-detail.md`; the seven rules of its section 2
+are the acceptance criteria. Stop if cell means are off by more than 30 % before the last correction anywhere that
+matters. At most 4 threads. Physics unchanged, no default changed, SPEC.md unchanged. **Stopped in step 2 (D2)** on that
+rule; steps 3 and 4 not started.
+
+### D1: optional output fields (PR)
+- New on request only (no default list changed): `cll`, `clm`, `clh`, cloud cover by band in σ = p/p_s (σ > 0.68,
+  0.44–0.68, < 0.44: the ISCCP bounds over a 1000 hPa surface, so the bands mean the same on planets with another surface
+  pressure; maximum-random overlap of `cl`, as `clt`), and `clt_now`, the cover of the latest step's clouds. `cl`, `cldwp`,
+  `cl_split` and these now also work with `[radiation] interval` (the held radiation's memory follows the clouds' in each
+  point's slot; before, they were missing then).
+  `clwvi` and `cwp_conv` are stored in g m⁻² when asked for in the weather stream. Already available by name and checked
+  in the D1 run: `clwvi`, `precip_conv`, `u200`, `v200`, and on levels `t`, `q`, `rh600`, `vor850` (also as monthly maps).
+- Test `cloud_cover_by_band_and_lag`: bands within the total, each in [0, 1], and the radiation's `clt` of a step equals
+  the previous step's `clt_now` (within 1e-5): the one-step lag of `clt`.
+- Default output bitwise unchanged: `scripts/regress --against f3ee638 --threads 2` PASS, all six cases identical
+  (120–1383 files each), before and after the code-review fixes.
+- Run `cases/bench/fine_detail/t42_detail.toml` (the P9 T42 explorer continued from its end, 2556.75 days, for 31 days; hourly
+  weather stream with the new fields; monthly `t`, `q`, `rh600`, `vor850`, `u200`, `v200`): 20.6 min wall with 2 threads,
+  in `out/viewer/t42_detail` of the worktree (not committed). It was made before the code review moved the bands from
+  pressure to σ, so its `cll`, `clm`, `clh` use 680 and 440 hPa; nothing else in it changed.
+
+**Why cells rain without cloud (in the model's own output).** Two causes, measured:
+1. **The one-step lag of `clt`**: the radiation computes `clt` from the clouds the cloud scheme stored at the step before;
+   `precip` is the current step's. Proven by the test above.
+2. **The model's own cloudless rain**: large-scale condensation in a saturated low layer that gets no cloud under the
+   Slingo low-cloud rules: a layer at σ ≥ 0.8 in sinking air (the vertical-motion factor sets its RH cloud to 0) or the
+   lowest layer (no RH cloud there by design). One day at every 15-min step with 3-D `rh`, `omega`, `cl` (scratch run):
+   838 cell-steps with rain > 0.1 mm/day and `clt` = 0: 374 lag only, 373 sinking low layer (level 22), 68 lowest layer,
+   23 trace or other.
+   Over the 31-day hourly stream, however, the lag is a small part: 36 270 cell-samples rain with `clt` = 0,
+   36 279 with `clt_now` = 0, 34 621 with both, so about 95 % are cause 2. They lie mostly at high northern latitudes
+   (median 57°N), 41 % over land, median 0.32 mm/day (90 % below 1.6, at most 8.6), and carry 0.15 % of all rain.
+   The first day after the restart is not typical: 5 such cells per sample on day 1 against 57 on day 31 and 35–73 all
+   through the explorer year (question 83).
+   The detail draws with `clt_now` where the run has it; cause 2 is drawn as rain shaped by the pattern without cloud, as
+   the model has it (rule 6: no cloud the model does not have).
+
+### D2: `atlas/detail` (local branch `detail-d2`, stopped)
+Ported from `tools/detail_prototype.py` (the same noise, hash and fits; port test against the prototype's numbers to
+1e-9). Tests that pass: cell means of cover, rain and water to 1e-6 with clear, overcast, dry and cloudless raining cells
+(rules 1, 6); same inputs give the same picture, also after a jump in time (4); moves with the wind east and west
+(retrograde), small features decorrelate faster (3); no seam (step across the first column edge within 15 % of the
+others), no bunching at the poles (spread and change over 100 km in a polar cap within 15 % and 20 % of the equator's)
+(5); retrograde, slowly rotating and tidally locked winds: rule 1 holds and the pattern keeps its spread within 0.8–1.25
+over 30 days; a dry planet gets no detail; no source outside `atlas/detail` uses it (7).
+
+**Stop rule fired.** On the D1 run (4 samples, T42, 8 × 8 points per cell), before the last correction:
+- cover: rms 0.006–0.029, worst cell 0.47;
+- rain, cells with ≥ 1 mm/day: rain-weighted error 6.4–10.9 %, median 0, but **196–210 of 2 500–3 000 cells (7 %) are off by
+  more than 30 %**, all with too much rain, about half next to a dry cell; their rain has a median of 2.5 mm/day and goes up
+  to 88 mm/day, 5 % of the rain of those cells. The 99th percentile of the error is 2.2–3.8 times the cell's rain.
+  Cause (expected, not tested): the rain factor is interpolated between cell centres, so a wet neighbour's factor spills
+  into a drier cell, and a factor cannot go below 0.
+- Rule 2 within cells (the point of most rain has cloud water in the cell's top quarter): 87–88 % of cloudy rainy cells on
+  the D1 run, 71 % on the rough synthetic test fields (the test asks 90 % and fails). Cause on the synthetic fields:
+  the interpolated cell shifts vary across a cell about as much as the pattern does.
+- Cost: 1.3–1.5 s per picture on the CPU (one thread, T42, 524 288 points); step 3 plans the GPU for drawing.
+No second fix round was started (the order says stop and report).
+
+### Checks
+- D1: `scripts/check` OK; `scripts/viewer_check out/p9/t42_explorer` OK (920 checks, 0 failed); code review (high): three
+  findings, all fixed (the case moved out of `cases/viewer/`, where it broke the catalogue test and would have shown as a
+  live case; bands in σ instead of Earth's pressures; `[radiation] interval` support).
+- D2 tests (local branch): 9 of 10 pass; `one_pattern_for_everything` fails (71 % against 90 %, see above).
+
+### Papers for step 4 (to fetch; DOIs looked up on 2026-12-17)
+- Holland, G. J. (1980), An analytic model of the wind and pressure profiles in hurricanes, Mon. Wea. Rev. 108, 1212–1218,
+  doi:10.1175/1520-0493(1980)108<1212:AAMOTW>2.0.CO;2 (the storm wind profile).
+- Bister, M., and K. A. Emanuel (2002), Low frequency variability of tropical cyclone potential intensity, 1, J. Geophys.
+  Res. 107(D24), 4801, doi:10.1029/2001JD000776 (the potential-intensity algorithm).
+- Camargo, S. J., K. A. Emanuel and A. H. Sobel (2007), Use of a genesis potential index to diagnose ENSO effects on
+  tropical cyclone genesis, J. Climate 20, 4819–4834, doi:10.1175/JCLI4282.1 (the genesis index of Emanuel and Nolan,
+  whose own 2004 paper is a conference preprint without a DOI).
+- Komacek, T. D., D. R. Chavas and D. S. Abbot (2020), Hurricane genesis is favorable on terrestrial exoplanets orbiting
+  late-type M dwarf stars, ApJ 898, 115, doi:10.3847/1538-4357/aba0b9.
+- Yan, M., and J. Yang (2020), Hurricanes on tidally locked terrestrial planets: fixed surface temperature experiments,
+  A&A 643, A37, doi:10.1051/0004-6361/202038203.
+
+### Not done
+- D2 PR, D3 (views and label), D4 (storms, conditions map): stopped (question 82).
+
 ## Open questions for the owner
 
 Latest ruling each; history in [open-questions.md](progress/open-questions.md), closed ones in
@@ -1590,6 +1674,18 @@ Latest ruling each; history in [open-questions.md](progress/open-questions.md), 
     suite's set-up. The row is met (0.0996 / 0.3000 / 0.4999) where the sea-floor age varies with place. Accept that row 2 is
     checked on worlds without such plateaus (generated worlds get varying ages and thicknesses), or ask for a rule (for
     example, the nearest reachable fraction)?
+83. **The T42 explorer restart and cloudless rain** (entry 2026-12-17, drawn detail, D1): the run continued from
+    `out/p9/t42_explorer/restart` has 5 cells per hourly sample that rain without cloud on its first day, 57 on day 31,
+    while the explorer year itself has 35–73 all year and 58 at its end. Something slow is not restored as it was (expected,
+    not tested: a state the restart does not keep, or keeps from an older binary). No physics change was made; check the
+    restart's completeness, or accept that a continued run needs a few weeks of spin-up?
+82. **Drawn detail stopped in D2 on the 30 % rule** (entry 2026-12-17, drawn detail): before the last correction 7 % of
+    the T42 cells with ≥ 1 mm/day carry more than 130 % of their rain (all too much, half next to a dry cell, up to 88 mm/day;
+    5 % of their rain); rule 2 holds in 87–88 % of cells by the within-cell measure (the test asks 90 %). Options: (a) a
+    second fix round on the rain factor (interpolate it in log space and let dry neighbours pull it down, or limit how far
+    a cell's factor reaches into its neighbour), then measure again; (b) accept the last correction as it is, with its faint
+    cell edges, and judge on the picture in D3; (c) change the rule's threshold (needs you). Recommended: (a), one round,
+    stopping again if it fails.
 52. **P10 G1a row 11 (ridge age and depth) not met** (entry 2026-12-16, questions 43/46/47, step 7): 42 of 665 ridge cells
     outside spacing/(ω cos φ) + dt, worst 2.06×; spurious young crust near λ ≈ −5.75° from the gap-fill rule. Rows 8, 9, 12 pass.
     Next session continues on the cover rules; the tolerance stays.
