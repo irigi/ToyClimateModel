@@ -32,6 +32,17 @@ const WIND_LEVELS := {
 	"250": ["250 hPa (jet streams)", ["u250", "v250", "t250"], 0.9, 6.0],
 }
 const WIND_ORDER := ["surface", "850", "250"]
+## The present values shown for a clicked place in a live model (field, level (-1 lowest),
+## scale, offset, unit, label).
+const PRESENT := [
+	["tas", 0, 1.0, -273.15, "°C", "temperature"],
+	["precip", 0, 86400.0, 0.0, "mm/day", "rain and snow"],
+	["rh", -1, 100.0, 0.0, "%", "relative humidity"],
+	["clt", 0, 100.0, 0.0, "%", "cloud cover"],
+]
+## Captions of the two views (the "Smooth / Model grid" switch).
+const VIEW_SMOOTH := "Smooth view: interpolated between the model cells (cubic, never beyond the values of the neighbouring cells); no detail finer than the model grid is added."
+const VIEW_GRID := "Model grid view: each model cell drawn with its own value."
 ## Ekman drift: particle speed (px/s per m/s), colour limit of the SST departure (K).
 const OCEAN_SPEED := 500.0
 const OCEAN_LIMIT := 3.0
@@ -79,6 +90,8 @@ var wind_level := "surface"
 var centres := PackedFloat64Array()  # [lat, lon, hPa, high, ...] of the drawn isobars
 var picked = null  # Vector2(lat, lon) of the point view, or null
 var live_has_relief := false
+## The smooth view (default) or the model grid.
+var smooth := true
 ## _scale_has answers for the open run (reset when a run is opened).
 var scale_cache := {}
 
@@ -117,6 +130,8 @@ func open_archive(path: String) -> bool:
 	_set_common(info.get("has_heightmap", false), float(info.get("radius", 6.371e6)))
 	ui.source.text = "%s (T%d, %s)" % [path.get_file(), info.truncation, info.get("planet", "")]
 	_fill_raw_vars()
+	archive.set_smooth(smooth)
+	_forget_pick()
 	live_note = ""
 	scale_cache = {}
 	_update_availability()
@@ -142,6 +157,7 @@ func use_live(m: Node) -> void:
 	ui.source.text = "live model"
 	live_has_relief = has_relief
 	expert_raw = false
+	_forget_pick()
 	scale = 3
 	index = 0
 	_update_availability()
@@ -156,6 +172,13 @@ func live_fields() -> PackedStringArray:
 	if map_id == "winds":
 		out.append_array(PackedStringArray(WIND_LEVELS[wind_level][1]))
 		out.append("psl")
+	# the present values at a clicked place
+	for pf in PRESENT:
+		if not out.has(pf[0]):
+			out.append(pf[0])
+	for w in ["uas", "vas"]:
+		if not out.has(w):
+			out.append(w)
 	return out
 
 
@@ -170,13 +193,18 @@ func _set_common(has_relief: bool, radius: float) -> void:
 func _set_tex(name: String, img: Image) -> void:
 	if img == null:
 		return
+	# Godot's compatibility renderer keeps the filter on the texture, not the sampler: one
+	# texture bound to a linear and a nearest sampler is drawn nearest (blocky). The
+	# categorical maps' nearest sampler gets its own texture.
+	if name == "field":
+		_set_tex("field_n", img)
 	var t: ImageTexture = tex.get(name)
 	if t == null or t.get_width() != img.get_width() or t.get_height() != img.get_height():
 		t = ImageTexture.create_from_image(img)
 		tex[name] = t
 	else:
 		t.update(img)
-	var uniforms := {"field": ["field", "field_nearest"], "relief": ["relief"], "land": ["land"],
+	var uniforms := {"field": ["field"], "field_n": ["field_nearest"], "relief": ["relief"], "land": ["land"],
 			"surface": ["surface"], "clouds": ["clouds"], "iso": ["iso_field"]}
 	for m in [globe_mat, map_mat]:
 		for u in uniforms.get(name, []):
@@ -252,20 +280,57 @@ func map_reason(id: String) -> String:
 		return d.get("missing_run", "The run has no data for this map.")
 	if model == null:
 		return "No run or model is open."
+	return live_reason(id, host.known_fields, live_has_relief)
+
+
+## Why map `id` cannot be drawn from a live model with these output fields ("" if it can).
+func live_reason(id: String, fields: PackedStringArray, has_relief: bool) -> String:
+	var d: Dictionary = defs[id]
 	var ok := false
 	match d.style:
 		"planet":
 			ok = true
 		"relief":
-			ok = live_has_relief
+			ok = has_relief
 		"winds":
-			ok = host.known_fields.has("uas")
+			ok = fields.has("uas")
 		"ocean", "categorical":
 			ok = false
 		_:
-			ok = LIVE_FIELDS.has(id) and host.known_fields.has(LIVE_FIELDS[id][0])
+			ok = LIVE_FIELDS.has(id) and fields.has(LIVE_FIELDS[id][0])
 	ok = ok and d.scales.has("now")
 	return "" if ok else d.get("missing_live", "The live model has no data for this map.")
+
+
+## The titles of the maps a saved run cannot show (for the start page), or null if the run
+## does not open. Uses the same rules as the greyed-out map list.
+func run_lacks(path: String):
+	var a = ClassDB.instantiate("ClimateArchive")
+	if not a.open(path, 16, 8):
+		return null
+	var keep := [archive, info, scale_cache, model]
+	archive = a
+	info = a.get_info()
+	scale_cache = {}
+	model = null
+	var out := []
+	for id in order:
+		if map_reason(id) != "":
+			out.append(defs[id].title)
+	archive = keep[0]
+	info = keep[1]
+	scale_cache = keep[2]
+	model = keep[3]
+	return out
+
+
+## The titles of the maps a live case cannot show, from its output fields.
+func live_lacks(fields: PackedStringArray, has_relief: bool) -> Array:
+	var out := []
+	for id in order:
+		if live_reason(id, fields, has_relief) != "":
+			out.append(defs[id].title)
+	return out
 
 
 ## Recompute which maps (and wind levels) the current source can draw; grey out the rest.
@@ -505,11 +570,22 @@ func refresh() -> void:
 		_build_legend(style, classes, unit)
 	var cap: String = d.get("caption_anomaly", "") if anomaly and d.has("caption_anomaly") else d.get("caption", "")
 	cap = cap.replace("{scale}", period_label()).replace("{unit}", unit)
+	if not smooth:
+		cap = cap.replace("Classified per pixel from the interpolated climate.", "Classified per model cell.")
+	if _has_view(style):
+		cap += " " + (VIEW_SMOOTH if smooth else VIEW_GRID)
 	ui.caption.text = "" if expert_raw else cap
 	_sync_controls()
 	_update_point_view()
 	_status("")
 	_set_live_note(_live_data_note(style))
+	if archive == null and picked != null:
+		_update_present()
+		var cell := _cell_text(picked.x, picked.y)
+		var lines := [_where(picked.x, picked.y)]
+		if cell != "":
+			lines.append(cell)
+		ui.point.text = "\n".join(lines)
 
 
 ## Live model: the maps' data come from the model's physics, which has not run at step 0
@@ -585,13 +661,19 @@ func _upload_product(prod: String, level: int = 0) -> Dictionary:
 	return r
 
 
+## Whether the Smooth / Model grid switch applies: the value maps and the climate classes.
+## Winds, ocean drift, the planet colours and relief are always drawn smooth.
+func _has_view(style: String) -> bool:
+	return not expert_raw and (style == "classes" or style == "categorical")
+
+
 func _upload_live(lf: Array) -> bool:
 	var name: String = lf[0]
 	var n: int = model.get_level_count(name)
 	if n == 0:
 		return false
 	var level: int = n - 1 if lf[1] < 0 else lf[1]
-	var img: Image = model.get_field_image(name, level)
+	var img: Image = model.get_display_image(name, level, smooth, DISPLAY_W, DISPLAY_H)
 	if img == null:
 		return false
 	_set_tex("field", img)
@@ -739,11 +821,18 @@ func _legend_text(text: String) -> void:
 
 func pick(lat: float, lon: float) -> void:
 	picked = Vector2(lat, lon)
-	var where := "%.1f°%s %.1f°%s" % [absf(lat), "N" if lat >= 0 else "S",
-			absf(wrapf(lon, -180, 180)), "E" if wrapf(lon, -180, 180) >= 0 else "W"]
-	if archive == null:
-		ui.chart.set_data(PackedFloat64Array(), PackedFloat64Array(), PackedStringArray(), "")
-		ui.point.text = "%s: climate charts need a saved run (--run-dir)." % where
+	var where := _where(lat, lon)
+	var cell := _cell_text(lat, lon)
+	if archive == null or not _has_monthly_climate():
+		# no monthly climate: no climate chart; the live model's present values instead
+		var lines := [where]
+		if cell != "":
+			lines.append(cell)
+		if archive != null:
+			lines.append("No climate chart: the run saved no monthly climate of temperature and precipitation.")
+		ui.point.text = "\n".join(lines)
+		_update_present()
+		_update_point_view()
 		return
 	var d: Dictionary = archive.get_point(lat, lon)
 	if d.is_empty():
@@ -759,8 +848,103 @@ func pick(lat: float, lon: float) -> void:
 	var header := "%s  ·  %s (%s)\nmean %.1f °C, %d mm/yr, model height %d m" % [
 			where, d["plain"], d["koppen"], mat, roundi(map), roundi(d["orography"])]
 	ui.chart.set_data(t, p, info.months, header)
-	ui.point.text = ""
+	ui.point.text = cell
 	_update_point_view()
+
+
+## A new source: the clicked place and its charts belong to the old one.
+func _forget_pick() -> void:
+	picked = null
+	ui.chart.set_data(PackedFloat64Array(), PackedFloat64Array(), PackedStringArray(), "")
+	ui.present_box.visible = false
+
+
+static func _where(lat: float, lon: float) -> String:
+	var lo := wrapf(lon, -180, 180)
+	return "%.1f°%s %.1f°%s" % [absf(lat), "N" if lat >= 0 else "S", absf(lo), "E" if lo >= 0 else "W"]
+
+
+## A number with about three significant digits.
+static func _short(x: float) -> String:
+	var a := absf(x)
+	if a >= 100.0 or a == 0.0:
+		return "%d" % roundi(x)
+	if a >= 10.0:
+		return "%.1f" % x
+	return "%.2f" % x
+
+
+func _has_monthly_climate() -> bool:
+	return archive != null and info.monthly_vars.has("tas") and info.monthly_vars.has("precip")
+
+
+## The current map's value in the model cell at (lat, lon), as the model computed it ("" for
+## maps without a single value: the planet, winds, ocean drift, relief).
+func _cell_text(lat: float, lon: float) -> String:
+	if expert_raw:
+		return ""
+	var d: Dictionary = defs[map_id]
+	if archive != null:
+		if not d.has("product"):
+			return ""
+		var prod: String = d.get("alt_product", d["product"]) if alt else d["product"]
+		var c: Dictionary = archive.get_cell(prod, scale, index, anomaly, lat, lon)
+		if c.is_empty():
+			return ""
+		var v: String = c["name"] if c.has("name") else "%s %s" % [_short(c["value"]), c["unit"]]
+		if d.has("detail_product"):
+			var k: Dictionary = archive.get_cell(d["detail_product"], scale, index, anomaly, lat, lon)
+			if k.has("name"):
+				v += " (%s)" % k["name"]
+		return "Model cell at %s: %s" % [_where(c["lat"], c["lon"]), v]
+	if not LIVE_FIELDS.has(map_id):
+		return ""
+	var lf: Array = LIVE_FIELDS[map_id]
+	var n: int = model.get_level_count(lf[0])
+	if n == 0:
+		return ""
+	var c: Dictionary = model.get_cell(lf[0], n - 1 if lf[1] < 0 else lf[1], lat, lon)
+	if c.is_empty():
+		return ""
+	return "Model cell at %s: %s %s" % [_where(c["lat"], c["lon"]), _short(c["value"] * lf[2] + lf[3]), lf[4]]
+
+
+## Live model: the present values at the clicked place (as far as the model has them), in
+## place of the climate chart.
+func _present_text(lat: float, lon: float) -> String:
+	var lines := []
+	var at := ""
+	for pf in PRESENT:
+		if not host.known_fields.has(pf[0]):
+			continue
+		var n: int = model.get_level_count(pf[0])
+		if n == 0:
+			continue
+		var c: Dictionary = model.get_cell(pf[0], n - 1 if pf[1] < 0 else pf[1], lat, lon)
+		if c.is_empty():
+			continue
+		at = _where(c["lat"], c["lon"])
+		lines.append("%s: %s %s" % [pf[5], _short(c["value"] * pf[2] + pf[3]), pf[4]])
+	if model.get_level_count("uas") > 0 and model.get_level_count("vas") > 0:
+		var u: Dictionary = model.get_cell("uas", 0, lat, lon)
+		var v: Dictionary = model.get_cell("vas", 0, lat, lon)
+		if not u.is_empty() and not v.is_empty():
+			var sp := sqrt(u["value"] * u["value"] + v["value"] * v["value"])
+			# the direction the wind comes from
+			var from := fposmod(rad_to_deg(atan2(-u["value"], -v["value"])), 360.0)
+			var names := ["N", "NE", "E", "SE", "S", "SW", "W", "NW"]
+			lines.append("wind (10 m): %s m/s from the %s" % [_short(sp), names[int(round(from / 45.0)) % 8]])
+	if lines.is_empty():
+		return ""
+	return "Now, day %.1f, in the model cell at %s:\n%s" % [model.get_time_days(), at, "\n".join(lines)]
+
+
+func _update_present() -> void:
+	var t := ""
+	if archive == null and picked != null:
+		t = _present_text(picked.x, picked.y)
+	ui.present.text = t
+	ui.present_box.visible = t != ""
 
 
 func _meteogram_on() -> bool:
@@ -782,7 +966,14 @@ func _update_point_view() -> void:
 		ui.meteo.set_data(m, "%s  ·  weather around day %.1f" % [where, info.snapshot_days[index]])
 	ui.heat.visible = heat
 	ui.meteo.visible = meteo and not heat
-	ui.chart.visible = not heat and not meteo
+	# never an empty chart: only for a run with a monthly climate
+	ui.chart.visible = not heat and not meteo and _has_monthly_climate() and picked != null
+	if archive != null:
+		ui.present_box.visible = false
+	if picked == null:
+		ui.point.text = ("Click a place on the map for its climate chart." if _has_monthly_climate()
+				else "Click a place on the map for its present values." if archive == null
+				else "Click a place on the map for the model cell's value.")
 
 # ---------------------------------------------------------------- UI
 
@@ -856,6 +1047,12 @@ func _build_ui(layer: CanvasLayer) -> void:
 		ui.proj.add_item(n)
 	ui.proj.item_selected.connect(func(i): set_projection(i))
 	box.add_child(ui.proj)
+	ui.view = OptionButton.new()
+	ui.view.add_item("Smooth")
+	ui.view.add_item("Model grid")
+	ui.view.tooltip_text = "Smooth: interpolated between the model cells. Model grid: each cell drawn flat."
+	ui.view.item_selected.connect(func(i): set_smooth(i == 0))
+	box.add_child(ui.view)
 
 	ui.legend_title = Label.new()
 	box.add_child(ui.legend_title)
@@ -880,6 +1077,13 @@ func _build_ui(layer: CanvasLayer) -> void:
 	ui.heat.custom_minimum_size = Vector2(PANEL_W, 160)
 	ui.heat.visible = false
 	box.add_child(ui.heat)
+	ui.present_box = PanelContainer.new()
+	ui.present_box.visible = false
+	ui.present = Label.new()
+	ui.present.autowrap_mode = TextServer.AUTOWRAP_WORD
+	ui.present.custom_minimum_size = Vector2(PANEL_W - 16, 0)
+	ui.present_box.add_child(ui.present)
+	box.add_child(ui.present_box)
 	ui.point = Label.new()
 	ui.point.autowrap_mode = TextServer.AUTOWRAP_WORD
 	ui.point.custom_minimum_size = Vector2(PANEL_W, 0)
@@ -983,6 +1187,8 @@ func _sync_controls() -> void:
 	ui.maps.visible = not expert_raw
 	ui.level.visible = not expert_raw and d["style"] == "winds"
 	ui.level.select(WIND_ORDER.find(wind_level))
+	ui.view.visible = _has_view(d["style"])
+	ui.view.select(0 if smooth else 1)
 	ui.raw_box.visible = expert_raw
 	for i in order.size():
 		if order[i] == map_id:
@@ -991,6 +1197,19 @@ func _sync_controls() -> void:
 		if ui.raw.get_item_text(i) == raw_var:
 			ui.raw.select(i)
 	ui.raw_level.set_value_no_signal(raw_level)
+
+
+## The smooth view or the model grid (the data are the same; a click shows the cell value
+## in both).
+func set_smooth(on: bool) -> void:
+	smooth = on
+	ui.view.select(0 if on else 1)
+	if archive != null:
+		archive.set_smooth(on)
+	legend_key = ""
+	refresh()
+	if picked != null:
+		pick(picked.x, picked.y)
 
 
 func set_projection(p: int) -> void:

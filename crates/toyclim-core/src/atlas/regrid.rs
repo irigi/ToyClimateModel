@@ -2,6 +2,8 @@
 //! (on the Gaussian nodes) and in longitude, separable, clamped to the range of the four
 //! surrounding grid values so it never overshoots (no negative rain, no new extremes).
 //! Smoother than bilinear for drawing contours of a coarse model; a display choice only.
+//! [`CubicRegridder::cells`] draws the model grid instead: each display pixel takes the value
+//! of the Gaussian cell it lies in (the viewer's "Model grid" view).
 
 use crate::grid::GaussianGrid;
 
@@ -102,6 +104,38 @@ impl CubicRegridder {
         }
     }
 
+    /// The model grid drawn flat: each display pixel takes the value of the Gaussian cell it
+    /// lies in. Cell edges in latitude are halfway between the Gaussian latitudes (the poles
+    /// for the first and last row); in longitude, halfway between the nodes.
+    pub fn cells(grid: &GaussianGrid, width: usize, height: usize) -> Self {
+        let one = |i: usize| Stencil {
+            idx: [i; 4],
+            w: [1.0, 0.0, 0.0, 0.0],
+            inner: [0, 0],
+        };
+        let rows = (0..height)
+            .map(|r| {
+                let phi = std::f64::consts::FRAC_PI_2
+                    - std::f64::consts::PI * (r as f64 + 0.5) / height as f64;
+                one(grid_row(grid, phi))
+            })
+            .collect();
+        let n = grid.nlon;
+        let cols = (0..width)
+            .map(|c| {
+                let x = (c as f64 + 0.5) / width as f64 * n as f64;
+                one((x.round() as usize) % n)
+            })
+            .collect();
+        CubicRegridder {
+            width,
+            height,
+            nlon: n,
+            rows,
+            cols,
+        }
+    }
+
     /// Interpolate one `[lat][lon]` field to a row-major `[height][width]` image.
     pub fn regrid(&self, f: &[f32]) -> Vec<f32> {
         let nlon = self.nlon;
@@ -136,6 +170,21 @@ impl CubicRegridder {
     }
 }
 
+/// The Gaussian row whose cell holds latitude `phi` \[rad\]: edges halfway between rows.
+pub fn grid_row(grid: &GaussianGrid, phi: f64) -> usize {
+    let lat = &grid.lat; // north to south
+    (0..grid.nlat - 1)
+        .find(|&j| phi > 0.5 * (lat[j] + lat[j + 1]))
+        .unwrap_or(grid.nlat - 1)
+}
+
+/// The Gaussian column whose cell holds longitude `lam` \[rad\] (any value).
+pub fn grid_col(grid: &GaussianGrid, lam: f64) -> usize {
+    let n = grid.nlon as f64;
+    ((lam.rem_euclid(std::f64::consts::TAU) / std::f64::consts::TAU * n).round() as usize)
+        % grid.nlon
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -163,6 +212,23 @@ mod tests {
                 (out[10 * 64 + c] as f64 - lam.sin()).abs() < 2e-3,
                 "col {c}"
             );
+        }
+        // the model grid view: every pixel is exactly one cell's value, the cell it lies in
+        let f: Vec<f32> = (0..g.len()).map(|i| i as f32).collect();
+        let c = CubicRegridder::cells(&g, 64, 32).regrid(&f);
+        for (k, &v) in c.iter().enumerate() {
+            let (row, col) = (k / 64, k % 64);
+            let phi =
+                std::f64::consts::FRAC_PI_2 - std::f64::consts::PI * (row as f64 + 0.5) / 32.0;
+            let lam = std::f64::consts::TAU * (col as f64 + 0.5) / 64.0;
+            let want = grid_row(&g, phi) * 32 + grid_col(&g, lam);
+            assert_eq!(v, want as f32);
+            // the nearest Gaussian latitude and node longitude
+            let j = v as usize / 32;
+            let near = (0..g.nlat)
+                .min_by(|&a, &b| (g.lat[a] - phi).abs().total_cmp(&(g.lat[b] - phi).abs()))
+                .unwrap();
+            assert_eq!(j, near, "row {row}");
         }
         // a spike: no overshoot, no negative values next to it
         let mut f = vec![0.0f32; g.len()];

@@ -1,0 +1,68 @@
+# Live case for the viewer (owner task of 2026-12-16/17, part A item 4): a tidally locked
+# planet at T21 with the present full physics, from committed inputs only. Copied from
+# cases/bench/thai/hab1_keys_t21.toml (THAI Hab 1 with the approved case-fidelity keys; its
+# notes and recorded problems apply) without the climatology and output fields; nothing else
+# changed. 1 m slab: the day side warms within days. Not a benchmark run.
+schema = 2
+description = "Viewer live case: a tidally locked ocean planet (THAI Hab 1, TRAPPIST-1e) at T21 with the full physics"
+model = "primitive"
+truncation = 21
+levels = "L26"
+length = "7320day"
+output_every = "610day"
+initial_condition = { case = "isothermal", temperature = 300.0 }
+
+[star]
+t_eff = 2600.0
+luminosity = 5.6693e-4
+mass = 0.0900
+
+[orbit]
+semi_major_axis = 0.02928
+eccentricity = 0.0
+obliquity = 0.0
+spin = "synchronous"
+substellar_lon = 180.0
+months = ["all"]
+instellation = 900.0
+year = "6.1day"
+
+[planet]
+preset = "earth"
+name = "trappist-1e"
+radius = 5797000.0
+gravity = 9.12
+
+[atmosphere]
+surface_pressure = 100000.0
+composition = { N2 = 0.9996, CO2 = 0.0004 }
+
+[moisture]
+condensable = "water"
+initial = "tj16"
+
+[radiation]
+scheme = "semigray"
+
+[clouds]
+scheme = "diagnostic"
+
+[boundary_layer]
+scheme = "kprofile"
+z0_ocean = [0.01, 0.001]
+
+[convection]
+scheme = "sbm"
+
+[surface]
+geography = "aquaplanet"
+ice_snow_albedo = 0.25
+
+[surface.ocean]
+model = "slab"
+mixed_layer_depth = 1.0
+albedo = 0.06
+initial = 300.0
+
+[surface.sea_ice]
+enabled = true
