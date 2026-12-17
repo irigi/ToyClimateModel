@@ -796,3 +796,11 @@ Moved unchanged from `docs/progress.md` on 2026-12-05 (question 16, with the own
       branch `fable-detail-rain`) is taken over: on the edge between two cells the rain factor is the smaller of the two,
       and cloud water is thicker where it rains; limits unchanged. Ruling 2: cells that rain without cloud in the model
       are drawn as rain without cloud. Closed.
+83. **The T42 explorer restart and cloudless rain** (entry 2026-12-17, drawn detail, D1): the run continued from
+    `out/p9/t42_explorer/restart` has 5 cells per hourly sample that rain without cloud on its first day, 57 on day 31,
+    while the explorer year itself has 35–73 all year and 58 at its end. Something slow is not restored as it was (expected,
+    not tested: a state the restart does not keep, or keeps from an older binary). No physics change was made; check the
+    restart's completeness, or accept that a continued run needs a few weeks of spin-up?
+    - **Checked (2026-12-17, owner order step 2):** 2 days in one run and 1 + 1 days through a restart, today's binary, T42
+      explorer case: bitwise identical, cloud fields and all restart files included. The restart is complete; the likely cause
+      is the physics changed on 2026-12-11 (fa6b91a) after the restart's state of 2026-12-07. Closed.

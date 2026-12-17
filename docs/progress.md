@@ -1655,6 +1655,14 @@ No second fix round was started (the order says stop and report).
 - Yan, M., and J. Yang (2020), Hurricanes on tidally locked terrestrial planets: fixed surface temperature experiments,
   A&A 643, A37, doi:10.1051/0004-6361/202038203.
 
+### Question 83 checked (owner order of 2026-12-17, step 2)
+The restart itself is complete. Today's binary (commit 8b28e26, main merged), the P9 T42 explorer case with daily output
+and a 6-hourly weather stream, from `out/p9/t42_explorer/restart` (2556.75 days): 2 days in one run against 1 + 1 days
+through a restart are bitwise identical: 81 field files (with `cl`, `cldwp`, `cl_split`, `clt`, `clwvi`), all 225 restart
+files at the end, and the 6-hourly `clt`, `clt_now`, `precip`, `cll`. The low count of cells that rain without cloud after
+the restart is therefore most likely the physics changed on 2026-12-11 (fa6b91a: saturation curve, ocean salinity, snow on
+ice) between the restart's state of 2026-12-07 and today's binary. Question closed.
+
 ### Not done
 - D2 PR, D3 (views and label), D4 (storms, conditions map): stopped (question 82).
 
@@ -1733,11 +1741,6 @@ Machine shared with other sessions (load 21 on 16 cores during the runs); histor
 Latest ruling each; history in [open-questions.md](progress/open-questions.md), closed ones in
 [closed-questions.md](progress/closed-questions.md).
 
-83. **The T42 explorer restart and cloudless rain** (entry 2026-12-17, drawn detail, D1): the run continued from
-    `out/p9/t42_explorer/restart` has 5 cells per hourly sample that rain without cloud on its first day, 57 on day 31,
-    while the explorer year itself has 35–73 all year and 58 at its end. Something slow is not restored as it was (expected,
-    not tested: a state the restart does not keep, or keeps from an older binary). No physics change was made; check the
-    restart's completeness, or accept that a continued run needs a few weeks of spin-up?
 52. **P10 G1a row 11 (ridge age and depth) not met** (entry 2026-12-16, questions 43/46/47, step 7): 42 of 665 ridge cells
     outside spacing/(ω cos φ) + dt, worst 2.06×; spurious young crust near λ ≈ −5.75° from the gap-fill rule. Rows 8, 9, 12 pass.
     Next session continues on the cover rules; the tolerance stays.
