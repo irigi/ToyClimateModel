@@ -804,6 +804,16 @@ Moved unchanged from `docs/progress.md` on 2026-12-05 (question 16, with the own
     - **Checked (2026-12-17, owner order step 2):** 2 days in one run and 1 + 1 days through a restart, today's binary, T42
       explorer case: bitwise identical, cloud fields and all restart files included. The restart is complete; the likely cause
       is the physics changed on 2026-12-11 (fa6b91a) after the restart's state of 2026-12-07. Closed.
+84. **D2: light rain at dry cells ends along the pattern, but some rain falls outside the drawn cloud** (entry 2026-12-17,
+    drawn detail, D2 stopped again). With the edge rule, 1.45 % of the rain in cloudy cells falls where the drawn cover is
+    below 0.01 (test limit 1 %; owner's fix alone 0.54 %); the light-rain edge measure falls from 1.55 to 1.12. Options:
+    (a) one more round: let the cloud edge follow the same rule next to dry cells, so that cloud and rain end together
+    (expected to bring the share under 1 %, not tested); (b) keep the owner's fix without the edge rule, open the D2 PR as it
+    is and judge the edges in D3; (c) a looser limit for this test (needs you). Recommended: (a).
+    - **Owner (2026-12-17, order "question 84 solved: finish D2, then D3", ruling 1):** none of (a)–(c): the owner's commit
+      039438f is taken over (rain fades out where the drawn cover is below 5–20 % of the cell's largest cover; rain outside the
+      cloud 1.45 % → 0.45 % in the test, at most 0.005 % on four T42 samples). The 1 % limit stays. Ruling 2: the few straight
+      edges left in very light rain are accepted for now and judged in D3. Closed.
 
 103. **P10 plates: row 9's crust cover against the world grid** (entry 2026-12-17 (3), PR E1). Seed 103 of the suture
     test: the own-cell cover is 0.9888 at 450 Myr (limit 0.99), while holes and doubles on the world grid are 0.0037 and

@@ -1,0 +1,943 @@
+//! Tests of the drawn detail: the seven rules of `docs/plans/fine-detail.md` section 2 and the
+//! work order's list (uniform field stays uniform, no seam, no pole bunching; retrograde,
+//! slowly rotating, tidally locked and dry planets). The planets' winds below are test
+//! inputs built from latitude and longitude; the module itself never sees either.
+use super::*;
+
+const R: f64 = 6.371e6;
+
+/// Deterministic pseudo-random numbers in [0, 1) for test inputs.
+fn rnd(i: usize, salt: u32) -> f64 {
+    hash([i as i64, 7, 3], salt) as f64 / 2f64.powi(32)
+}
+
+fn grid(nlat: usize, nlon: usize) -> GaussianGrid {
+    GaussianGrid::new(nlat, nlon)
+}
+
+/// Cell winds (u, v) of a 3-D wind field `f(r) -> vector` at the cell centres.
+fn winds(g: &GaussianGrid, f: impl Fn([f64; 3]) -> [f64; 3]) -> (Vec<f64>, Vec<f64>) {
+    let (mut u, mut v) = (Vec::new(), Vec::new());
+    for j in 0..g.nlat {
+        let (m, c) = (g.mu[j], (1.0 - g.mu[j] * g.mu[j]).sqrt());
+        for i in 0..g.nlon {
+            let (sl, cl) = g.lon[i].sin_cos();
+            let w = f([c * cl, c * sl, m]);
+            u.push(-sl * w[0] + cl * w[1]);
+            v.push(-m * cl * w[0] - m * sl * w[1] + c * w[2]);
+        }
+    }
+    (u, v)
+}
+
+/// A varied model moment: cover with clear and overcast cells, rain with dry cells and cells
+/// that rain without cloud (as the model has them), water only under cloud.
+fn weather(n: usize) -> (Vec<f64>, Vec<f64>, Vec<f64>) {
+    let mut cover = Vec::new();
+    let mut rain = Vec::new();
+    let mut water = Vec::new();
+    for i in 0..n {
+        let c = match i % 7 {
+            0 => 0.0,
+            1 => 1.0,
+            _ => rnd(i, 1),
+        };
+        let r = if c > 0.0 && rnd(i, 2) < 0.5 {
+            30.0 * rnd(i, 3).powi(3)
+        } else if c == 0.0 && i % 21 == 0 {
+            0.4 // raining without cloud
+        } else {
+            0.0
+        };
+        cover.push(c);
+        rain.push(r);
+        water.push(c * 0.1 * rnd(i, 4));
+    }
+    (cover, rain, water)
+}
+
+fn cell_errors(dg: &DetailGrid, f: &[f64], target: &[f64]) -> f64 {
+    dg.mean(f)
+        .iter()
+        .zip(target)
+        .map(|(m, t)| (m - t).abs() / t.abs().max(1e-3))
+        .fold(0.0, f64::max)
+}
+
+#[test]
+fn port_of_the_prototype() {
+    // values of tools/detail_prototype.py (noise3; pattern on Grid(8, 16, 2), u 10, v −3,
+    // 7200 s, seed 1), computed with numpy on 2026-12-17
+    let pts = [
+        [0.1, 0.2, 0.3],
+        [-1.7, 2.25, 5.5],
+        [13.3, -7.9, 0.01],
+        [100.5, -200.25, 3.75],
+    ];
+    let want = [
+        (
+            1,
+            [
+                -0.49210077966008176,
+                0.6515682949268996,
+                0.4462654459465614,
+                0.5236172656538036,
+            ],
+        ),
+        (
+            12345,
+            [
+                0.47075514071364366,
+                -0.033230259651005484,
+                0.2932884014545735,
+                0.1125413204442971,
+            ],
+        ),
+    ];
+    for (seed, vals) in want {
+        for (p, w) in pts.iter().zip(vals) {
+            assert!((noise3(*p, seed) - w).abs() < 1e-12, "{seed} {p:?}");
+        }
+    }
+    let g = grid(8, 16);
+    let dg = DetailGrid::new(&g, 2);
+    let (u, v) = (vec![10.0; 128], vec![-3.0; 128]);
+    let p = pattern(
+        &dg.positions(),
+        &dg.velocities(&u, &v),
+        &octaves(8, 2, R),
+        R,
+        7200.0,
+        1,
+    );
+    let want = [
+        (0, 0.19998979066521122),
+        (17, -0.3872170412662392),
+        (100, 0.1350581458052849),
+        (255, 0.08122005298715973),
+        (511, -0.3270930347236622),
+    ];
+    for (i, w) in want {
+        assert!((p[i] - w).abs() < 1e-9, "{i}: {} vs {w}", p[i]);
+    }
+}
+
+/// Rules 1 and 6: cell means of cover, rain and water are the model's (1e-6 relative); no
+/// cloud where the cell has none, no rain where it has none.
+#[test]
+fn cell_means_are_kept() {
+    let g = grid(32, 64);
+    let dg = DetailGrid::new(&g, 4);
+    let (cover, rain, water) = weather(g.len());
+    let (u, v) = winds(&g, |r| [-12.0 * r[1], 12.0 * r[0], 0.0]);
+    let w = CellWeather {
+        cover: &cover,
+        rain: &rain,
+        water: Some(&water),
+        u: &u,
+        v: &v,
+    };
+    for t in [0.0, 3.7e5, 1.234e8] {
+        let d = draw(&dg, &w, R, t, 7);
+        assert!(cell_errors(&dg, &d.cover, &cover) < 1e-6);
+        assert!(cell_errors(&dg, &d.rain, &rain) < 1e-6);
+        assert!(cell_errors(&dg, d.water.as_ref().unwrap(), &water) < 1e-6);
+        let (cs, rs) = (dg.spread(&cover), dg.spread(&rain));
+        for p in 0..dg.len() {
+            assert!((0.0..=1.0).contains(&d.cover[p]));
+            assert!(d.rain[p] >= 0.0 && d.rain[p].is_finite());
+            if cs[p] == 0.0 {
+                assert_eq!(d.cover[p], 0.0, "cloud in a clear cell");
+            }
+            if rs[p] == 0.0 {
+                assert_eq!(d.rain[p], 0.0, "rain in a dry cell");
+            }
+        }
+    }
+}
+
+/// Rule 2: rain falls out of the drawn cloud and cloud water is thickest where the pattern is
+/// highest (in cells that have cloud; cells that rain without cloud are the model's own).
+#[test]
+fn one_pattern_for_everything() {
+    let g = grid(32, 64);
+    let dg = DetailGrid::new(&g, 4);
+    let (cover, rain, water) = weather(g.len());
+    let (u, v) = (vec![5.0; g.len()], vec![0.0; g.len()]);
+    let w = CellWeather {
+        cover: &cover,
+        rain: &rain,
+        water: Some(&water),
+        u: &u,
+        v: &v,
+    };
+    let d = draw(&dg, &w, R, 1e5, 3);
+    let cs = dg.spread(&cover);
+    let (mut total, mut outside) = (0.0, 0.0);
+    for p in 0..dg.len() {
+        if cs[p] > 0.0 {
+            total += d.rain[p];
+            if d.cover[p] < 0.01 {
+                outside += d.rain[p];
+            }
+        }
+    }
+    println!("rain outside the drawn cloud: {:.5}", outside / total);
+    assert!(
+        outside < 0.01 * total,
+        "rain outside the drawn cloud: {}",
+        outside / total
+    );
+    // the heaviest rain lies under the thickest cloud: in each cloudy, rainy cell, the point of
+    // most rain has cloud water in the cell's top quarter (within a cell: the cell means
+    // themselves are the model's, independent in these test inputs)
+    let (cells, good) = rule2(&dg, &g, &d, &cover, &rain);
+    assert!(
+        cells > 100 && good as f64 >= 0.9 * cells as f64,
+        "{good} of {cells} cells"
+    );
+}
+
+fn correlation(pairs: &[(f64, f64)]) -> f64 {
+    let n = pairs.len() as f64;
+    let (ma, mb) = pairs
+        .iter()
+        .fold((0.0, 0.0), |s, p| (s.0 + p.0 / n, s.1 + p.1 / n));
+    let (mut ab, mut aa, mut bb) = (0.0, 0.0, 0.0);
+    for &(a, b) in pairs {
+        ab += (a - ma) * (b - mb);
+        aa += (a - ma) * (a - ma);
+        bb += (b - mb) * (b - mb);
+    }
+    ab / (aa * bb).sqrt()
+}
+
+/// Rule 4: the same inputs give the same picture, also after a jump in time and back.
+#[test]
+fn same_inputs_same_picture() {
+    let g = grid(16, 32);
+    let dg = DetailGrid::new(&g, 4);
+    let (cover, rain, water) = weather(g.len());
+    let (u, v) = winds(&g, |r| [-20.0 * r[1], 20.0 * r[0], 0.0]);
+    let w = CellWeather {
+        cover: &cover,
+        rain: &rain,
+        water: Some(&water),
+        u: &u,
+        v: &v,
+    };
+    let a = draw(&dg, &w, R, 5e5, 11);
+    let _jump = draw(&dg, &w, R, 5e5 + 18000.0, 11);
+    let b = draw(&dg, &w, R, 5e5, 11);
+    assert_eq!(a.cover, b.cover);
+    assert_eq!(a.rain, b.rain);
+    assert_eq!(a.water, b.water);
+    let other = draw(&dg, &w, R, 5e5, 12);
+    assert_ne!(a.cover, other.cover, "the seed matters");
+}
+
+/// Points on the equator, `n` per turn, moving east at `u` m/s.
+fn ring(n: usize, u: f64) -> (Vec<[f64; 3]>, Vec<[f64; 3]>) {
+    (0..n)
+        .map(|i| {
+            let l = std::f64::consts::TAU * i as f64 / n as f64;
+            ([l.cos(), l.sin(), 0.0], [-u * l.sin(), u * l.cos(), 0.0])
+        })
+        .unzip()
+}
+
+/// The lag (in points, eastward positive) at which g(t + dt) best matches g(t).
+fn best_lag(a: &[f64], b: &[f64], max: i64) -> i64 {
+    let n = a.len() as i64;
+    (-max..=max)
+        .max_by(|&x, &y| {
+            let c = |k: i64| -> f64 {
+                (0..n)
+                    .map(|i| a[i as usize] * b[(i + k).rem_euclid(n) as usize])
+                    .sum()
+            };
+            c(x).total_cmp(&c(y))
+        })
+        .unwrap()
+}
+
+/// Rule 3, also retrograde: the pattern moves with the model's wind, either way round.
+#[test]
+fn moves_with_the_wind_either_way() {
+    let n = 2048;
+    let octs = octaves(32, 4, R);
+    for u in [25.0, -25.0] {
+        let (pos, vel) = ring(n, u);
+        let dt = 3600.0 * 3.0;
+        let a = pattern(&pos, &vel, &octs, R, 2e5, 5);
+        let b = pattern(&pos, &vel, &octs, R, 2e5 + dt, 5);
+        let want = u * dt / R / (std::f64::consts::TAU / n as f64);
+        let lag = best_lag(&a, &b, 60) as f64;
+        assert!(
+            (lag - want).abs() <= 2.0,
+            "u {u}: lag {lag}, wind {want:.1}"
+        );
+    }
+}
+
+/// Rule 3: small features live shorter than large ones (no wind).
+#[test]
+fn small_features_live_shorter() {
+    let (pos, vel) = ring(4096, 0.0);
+    let octs = octaves(32, 8, R);
+    let one = |k: usize, t: f64| pattern(&pos, &vel, &octs[k..k + 1], R, t, 9);
+    let keep = |k: usize| {
+        let (a, b) = (one(k, 1e5), one(k, 1e5 + 4.0 * 3600.0));
+        correlation(&a.into_iter().zip(b).collect::<Vec<_>>())
+    };
+    let (big, small) = (keep(0), keep(octs.len() - 1));
+    assert!(octs[0].2 > 4.0 * octs[octs.len() - 1].2);
+    assert!(
+        big > small + 0.1,
+        "after 4 h: largest {big:.3}, smallest {small:.3}"
+    );
+}
+
+/// Rule 5, the work order's list: a uniform field stays statistically uniform: no seam at
+/// any longitude and no bunching at the poles (the same spread and the same change over a
+/// fixed distance in a polar cap as on the equator).
+#[test]
+fn uniform_without_seam_or_pole() {
+    let g = grid(32, 64);
+    let dg = DetailGrid::new(&g, 8);
+    let octs = octaves(32, 8, R);
+    let pos = dg.positions();
+    let p = pattern(&pos, &vec![[0.0; 3]; pos.len()], &octs, R, 1e6, 2);
+    let (rows, cols) = dg.shape();
+    // seam: the step across the first column edge (−Δλ/2 of cell 0) as any other
+    let step = |c0: usize, c1: usize| -> f64 {
+        (0..rows)
+            .map(|r| (p[r * cols + c0] - p[r * cols + c1]).abs())
+            .sum::<f64>()
+            / rows as f64
+    };
+    let seam = step(cols - 1, 0);
+    let others: f64 = (0..cols - 1).map(|c| step(c, c + 1)).sum::<f64>() / (cols - 1) as f64;
+    assert!(
+        (seam / others - 1.0).abs() < 0.15,
+        "seam {seam:.4} against {others:.4}"
+    );
+    // poles: spread and structure function at 100 km, polar cap against equator band
+    let d = 1e5 / R;
+    let stats = |centre: [f64; 3]| -> (f64, f64) {
+        let (mut s2, mut sf, mut n) = (0.0, 0.0, 0.0);
+        for i in 0..4000 {
+            let a = random_near(centre, 0.3, i);
+            let b = offset(a, d, rnd(i, 99) * std::f64::consts::TAU);
+            let ga = pattern(&[a], &[[0.0; 3]], &octs, R, 1e6, 2)[0];
+            let gb = pattern(&[b], &[[0.0; 3]], &octs, R, 1e6, 2)[0];
+            s2 += ga * ga;
+            sf += (ga - gb) * (ga - gb);
+            n += 1.0;
+        }
+        ((s2 / n).sqrt(), sf / n)
+    };
+    let (sp, fp) = stats([0.0, 0.0, 1.0]);
+    let (se, fe) = stats([1.0, 0.0, 0.0]);
+    assert!(
+        (sp / se - 1.0).abs() < 0.15,
+        "spread pole {sp:.3} equator {se:.3}"
+    );
+    assert!(
+        (fp / fe - 1.0).abs() < 0.2,
+        "change over 100 km pole {fp:.4} equator {fe:.4}"
+    );
+}
+
+/// A random unit vector within `radius` \[rad\] of `centre`.
+fn random_near(centre: [f64; 3], radius: f64, i: usize) -> [f64; 3] {
+    offset(
+        centre,
+        radius * rnd(i, 50).sqrt(),
+        rnd(i, 51) * std::f64::consts::TAU,
+    )
+}
+
+/// The point `dist` \[rad\] from `a` in direction `az` (any tangent frame).
+fn offset(a: [f64; 3], dist: f64, az: f64) -> [f64; 3] {
+    let helper = if a[2].abs() < 0.9 {
+        [0.0, 0.0, 1.0]
+    } else {
+        [1.0, 0.0, 0.0]
+    };
+    let e1 = normalize(cross(helper, a));
+    let e2 = cross(a, e1);
+    let t: Vec<f64> = (0..3)
+        .map(|k| az.cos() * e1[k] + az.sin() * e2[k])
+        .collect();
+    normalize([
+        dist.cos() * a[0] + dist.sin() * t[0],
+        dist.cos() * a[1] + dist.sin() * t[1],
+        dist.cos() * a[2] + dist.sin() * t[2],
+    ])
+}
+
+fn cross(a: [f64; 3], b: [f64; 3]) -> [f64; 3] {
+    [
+        a[1] * b[2] - a[2] * b[1],
+        a[2] * b[0] - a[0] * b[2],
+        a[0] * b[1] - a[1] * b[0],
+    ]
+}
+
+fn normalize(a: [f64; 3]) -> [f64; 3] {
+    let n = (a[0] * a[0] + a[1] * a[1] + a[2] * a[2]).sqrt();
+    [a[0] / n, a[1] / n, a[2] / n]
+}
+
+/// A test wind field: position (unit vector) to wind (3-D, m/s).
+type WindField = Box<dyn Fn([f64; 3]) -> [f64; 3]>;
+
+/// The planets of the owner's order: retrograde rotation (westward jets), a slow rotator
+/// (weak winds, one overturning cell from pole to pole), a tidally locked planet (outflow
+/// from the substellar point at 137°E, 20°N). For each: rule 1, finite values, and the
+/// pattern keeps its spread over 30 days of advection (nothing is stretched for long).
+#[test]
+fn other_planets() {
+    let g = grid(32, 64);
+    let dg = DetailGrid::new(&g, 4);
+    let (cover, rain, water) = weather(g.len());
+    let sub = {
+        let (la, lo) = (20f64.to_radians(), 137f64.to_radians());
+        [la.cos() * lo.cos(), la.cos() * lo.sin(), la.sin()]
+    };
+    let planets: Vec<(&str, WindField)> = vec![
+        ("retrograde", Box::new(|r| [30.0 * r[1], -30.0 * r[0], 0.0])),
+        (
+            "slow rotator",
+            Box::new(|r| {
+                // northward at the surface everywhere between the poles: v ∝ cos φ
+                let c = (1.0 - r[2] * r[2]).sqrt();
+                [-3.0 * r[2] * r[0], -3.0 * r[2] * r[1], 3.0 * c * c]
+            }),
+        ),
+        (
+            "tidally locked",
+            Box::new(move |r| {
+                // away from the substellar point: −(s − (s·r) r), speed 15 m/s · sin(angle)
+                let sr = sub[0] * r[0] + sub[1] * r[1] + sub[2] * r[2];
+                let t = [sub[0] - sr * r[0], sub[1] - sr * r[1], sub[2] - sr * r[2]];
+                [-15.0 * t[0], -15.0 * t[1], -15.0 * t[2]]
+            }),
+        ),
+    ];
+    for (name, f) in planets {
+        let (u, v) = winds(&g, f);
+        let w = CellWeather {
+            cover: &cover,
+            rain: &rain,
+            water: Some(&water),
+            u: &u,
+            v: &v,
+        };
+        let sd = |x: &[f64]| (x.iter().map(|a| a * a).sum::<f64>() / x.len() as f64).sqrt();
+        let first = draw(&dg, &w, R, 0.0, 4);
+        for days in [1.0, 10.0, 30.0] {
+            let d = draw(&dg, &w, R, days * 86400.0, 4);
+            assert!(cell_errors(&dg, &d.cover, &cover) < 1e-6, "{name}");
+            assert!(cell_errors(&dg, &d.rain, &rain) < 1e-6, "{name}");
+            assert!(
+                d.g.iter()
+                    .chain(&d.cover)
+                    .chain(&d.rain)
+                    .all(|x| x.is_finite()),
+                "{name}"
+            );
+            let ratio = sd(&d.g) / sd(&first.g);
+            assert!(
+                (0.8..1.25).contains(&ratio),
+                "{name}, day {days}: spread ratio {ratio:.3}"
+            );
+        }
+    }
+}
+
+/// Rule 6 and the work order: a planet with no water (no cover, no rain, no cloud water)
+/// gets no detail at all.
+#[test]
+fn dry_planet_gets_no_detail() {
+    let g = grid(16, 32);
+    let dg = DetailGrid::new(&g, 4);
+    let zero = vec![0.0; g.len()];
+    let (u, v) = (vec![10.0; g.len()], vec![2.0; g.len()]);
+    let w = CellWeather {
+        cover: &zero,
+        rain: &zero,
+        water: Some(&zero),
+        u: &u,
+        v: &v,
+    };
+    let d = draw(&dg, &w, R, 1e6, 1);
+    assert!(d.cover.iter().all(|&x| x == 0.0));
+    assert!(d.rain.iter().all(|&x| x == 0.0));
+    assert!(d.water.unwrap().iter().all(|&x| x == 0.0));
+}
+
+/// Rule 7: only the viewer's "Now" view may use the drawn detail: no source of the model,
+/// the scores, the climate classes or the stations refers to it.
+#[test]
+fn never_goes_back_into_the_model() {
+    let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("src");
+    let mut stack = vec![root.clone()];
+    let mut bad = Vec::new();
+    while let Some(d) = stack.pop() {
+        for e in std::fs::read_dir(&d).unwrap().flatten() {
+            let p = e.path();
+            if p.is_dir() {
+                stack.push(p);
+            } else if p.extension().is_some_and(|x| x == "rs") {
+                let rel = p
+                    .strip_prefix(&root)
+                    .unwrap()
+                    .to_string_lossy()
+                    .replace('\\', "/");
+                if rel.starts_with("atlas/detail") {
+                    continue;
+                }
+                let s = std::fs::read_to_string(&p).unwrap();
+                if s.contains("detail::")
+                    || s.contains("detail::{")
+                    || s.contains("use super::detail")
+                {
+                    bad.push(rel);
+                }
+            }
+        }
+    }
+    assert!(bad.is_empty(), "the drawn detail is used in {bad:?}");
+}
+
+/// The numbers of the plan's stop rule on a real run (not part of `cargo test`): cell means
+/// before the last correction, and the cells that rain without cloud with `clt` and with
+/// `clt_now`. `TOYCLIM_DETAIL_RUN=<run> cargo test --release -p toyclim-core real_run --
+/// --ignored --nocapture`.
+#[test]
+#[ignore]
+fn real_run_numbers() {
+    let Ok(run) = std::env::var("TOYCLIM_DETAIL_RUN") else {
+        eprintln!("set TOYCLIM_DETAIL_RUN");
+        return;
+    };
+    let dir = std::path::Path::new(&run);
+    let mut a = crate::atlas::RunArchive::open(dir).unwrap();
+    let meta: serde_json::Value =
+        serde_json::from_str(&std::fs::read_to_string(dir.join("meta.json")).unwrap()).unwrap();
+    let radius = meta["planet"]["radius"].as_f64().unwrap_or(R);
+    let g = a.grid.clone();
+    let ws = a.weather.as_mut().expect("weather stream");
+    let n = ws.len();
+    let now = ws.has("clt_now");
+    println!(
+        "{run}: {n} samples, clt_now {now}, clwvi {}",
+        ws.has("clwvi")
+    );
+    let dg = DetailGrid::new(&g, 8);
+    for i in [0, n / 3, 2 * n / 3, n - 1] {
+        let f = |ws: &mut crate::atlas::weather::WeatherStream, v: &str| -> Vec<f64> {
+            ws.field(v, i).unwrap().iter().map(|&x| x as f64).collect()
+        };
+        let clt = f(ws, "clt");
+        let cover = if now { f(ws, "clt_now") } else { clt.clone() };
+        let rain: Vec<f64> = f(ws, "precip").iter().map(|x| x * 86400.0).collect();
+        let water = ws.has("clwvi").then(|| f(ws, "clwvi"));
+        let (u, v) = (f(ws, "u850"), f(ws, "v850"));
+        let bare = |c: &[f64]| {
+            (0..c.len())
+                .filter(|&p| c[p] <= 0.0 && rain[p] > 0.1)
+                .count()
+        };
+        let t0 = std::time::Instant::now();
+        let d = draw(
+            &dg,
+            &CellWeather {
+                cover: &cover,
+                rain: &rain,
+                water: water.as_deref(),
+                u: &u,
+                v: &v,
+            },
+            radius,
+            i as f64 * 3600.0,
+            1,
+        );
+        let ms = t0.elapsed().as_secs_f64() * 1e3;
+        let (cs, mut all, mut out) = (dg.spread(&cover), 0.0, 0.0);
+        for p in (0..dg.len()).filter(|&p| cs[p] > 0.0) {
+            all += d.rain[p];
+            if d.cover[p] < 0.01 {
+                out += d.rain[p];
+            }
+        }
+        println!("  rain outside the drawn cloud: {:.5}", out / all);
+        // raw f64 fields for a figure, where a folder is given
+        if let Ok(out) = std::env::var("TOYCLIM_DETAIL_OUT") {
+            for (n, f) in [("cover", &d.cover), ("rain", &d.rain)] {
+                let b: Vec<u8> = f.iter().flat_map(|x| x.to_le_bytes()).collect();
+                std::fs::write(std::path::Path::new(&out).join(format!("{n}_{i}.bin")), b).unwrap();
+            }
+        }
+        let cm = dg.mean(&d.cover_first);
+        let ce: Vec<f64> = cm.iter().zip(&cover).map(|(a, b)| (a - b).abs()).collect();
+        let rms = (ce.iter().map(|x| x * x).sum::<f64>() / ce.len() as f64).sqrt();
+        let rm = dg.mean(&d.rain_first);
+        let mut rel: Vec<f64> = (0..rain.len())
+            .filter(|&p| rain[p] >= 1.0)
+            .map(|p| (rm[p] - rain[p]).abs() / rain[p])
+            .collect();
+        let wsum: f64 = (0..rain.len())
+            .filter(|&p| rain[p] >= 1.0)
+            .map(|p| rain[p])
+            .sum();
+        let wrel: f64 = (0..rain.len())
+            .filter(|&p| rain[p] >= 1.0)
+            .map(|p| (rm[p] - rain[p]).abs())
+            .sum::<f64>()
+            / wsum;
+        rel.sort_by(f64::total_cmp);
+        let q = |x: f64| rel[((rel.len() - 1) as f64 * x) as usize];
+        let over = rel.iter().filter(|&&x| x > 0.3).count();
+        let (cells, good) = rule2(&dg, &g, &d, &cover, &rain);
+        // the cells off by more than 30 %: next to a dry cell? how much rain?
+        let nb = |p: usize| -> bool {
+            let (j, i) = (p / g.nlon, p % g.nlon);
+            let mut any = false;
+            for (dj, di) in [(-1i64, 0i64), (1, 0), (0, -1), (0, 1)] {
+                let jj = j as i64 + dj;
+                if (0..g.nlat as i64).contains(&jj) {
+                    let ii = (i as i64 + di).rem_euclid(g.nlon as i64) as usize;
+                    any |= rain[jj as usize * g.nlon + ii] < 0.1;
+                }
+            }
+            any
+        };
+        let bad: Vec<usize> = (0..rain.len())
+            .filter(|&p| rain[p] >= 1.0 && (rm[p] - rain[p]).abs() / rain[p] > 0.3)
+            .collect();
+        let next_dry = bad.iter().filter(|&&p| nb(p)).count();
+        let bad_rain: f64 = bad.iter().map(|&p| rain[p]).sum();
+        let mut br: Vec<f64> = bad.iter().map(|&p| rain[p]).collect();
+        br.sort_by(f64::total_cmp);
+        let under: usize = bad.iter().filter(|&&p| rm[p] < rain[p]).count();
+        println!(
+            "  over 30 %: {} cells, {next_dry} next to a dry cell, {under} too little before closing; their rain \
+             median {:.1} max {:.1} mm/day, {:.3} of the rain >= 1 mm/day",
+            bad.len(),
+            br.get(br.len() / 2).copied().unwrap_or(0.0),
+            br.last().copied().unwrap_or(0.0),
+            bad_rain / wsum
+        );
+        println!(
+            "sample {i}: draw {ms:.0} ms; cover before closing rms {rms:.3} max {:.3}; rain >= 1 mm/day ({} cells) \
+             before closing: rain-weighted {:.3}, median {:.3}, 90 % {:.3}, 99 % {:.3}, max {:.3}, over 30 %: {over}; \
+             rain without cloud: clt {}, cover drawn {}; heaviest rain under the top quarter of cloud water \
+             in {good} of {cells} cells",
+            ce.iter().cloned().fold(0.0, f64::max),
+            rel.len(),
+            wrel,
+            q(0.5),
+            q(0.9),
+            q(0.99),
+            q(1.0),
+            bare(&clt),
+            bare(&cover)
+        );
+    }
+}
+
+/// Rule 2 within cells: of the cells with cover > 0.2 and rain > 1 mm/day, (number, number
+/// whose point of most rain has cloud water in the cell's top quarter).
+fn rule2(
+    dg: &DetailGrid,
+    g: &GaussianGrid,
+    d: &Detail,
+    cover: &[f64],
+    rain: &[f64],
+) -> (usize, usize) {
+    let wt = d.water.as_ref().unwrap();
+    let (s, cols) = (dg.sub, dg.nlon * dg.sub);
+    let (mut cells, mut good) = (0, 0);
+    for cell in 0..g.len() {
+        if cover[cell] <= 0.2 || rain[cell] <= 1.0 {
+            continue;
+        }
+        let (j, i) = (cell / g.nlon, cell % g.nlon);
+        let pts: Vec<usize> = (0..s * s)
+            .map(|k| (j * s + k / s) * cols + i * s + k % s)
+            .collect();
+        let top = *pts
+            .iter()
+            .max_by(|&&a, &&b| d.rain[a].total_cmp(&d.rain[b]))
+            .unwrap();
+        let mut ws: Vec<f64> = pts.iter().map(|&p| wt[p]).collect();
+        ws.sort_by(f64::total_cmp);
+        cells += 1;
+        good += usize::from(wt[top] >= ws[3 * ws.len() / 4]);
+    }
+    (cells, good)
+}
+
+/// Mean jump between east-west neighbouring fine points across a cell edge, divided by the
+/// same inside cells (1: the cell edges do not show; much more: they do). Over points where
+/// either side is above `floor`.
+pub(super) fn edge_ratio(dg: &DetailGrid, f: &[f64], floor: f64) -> f64 {
+    edge_ratio_where(dg, f, floor, |_, _| true)
+}
+
+/// As [`edge_ratio`], over the east-west cell edges where `pair(cell a, cell b)` holds, against
+/// the pairs inside the cells on either side of those edges.
+pub(super) fn edge_ratio_where(
+    dg: &DetailGrid,
+    f: &[f64],
+    floor: f64,
+    pair: impl Fn(usize, usize) -> bool,
+) -> f64 {
+    let (rows, cols) = dg.shape();
+    let cell = |r: usize, c: usize| (r / dg.sub) * dg.nlon + c / dg.sub;
+    let mut near = vec![false; dg.nlat * dg.nlon];
+    for j in 0..dg.nlat {
+        for i in 0..dg.nlon {
+            let (a, b) = (j * dg.nlon + i, j * dg.nlon + (i + 1) % dg.nlon);
+            if pair(a, b) {
+                near[a] = true;
+                near[b] = true;
+            }
+        }
+    }
+    let (mut ea, mut en, mut ia, mut inn) = (0.0f64, 0.0f64, 0.0f64, 0.0f64);
+    for r in 0..rows {
+        for c in 0..cols {
+            let (a, b) = (f[r * cols + c], f[r * cols + (c + 1) % cols]);
+            if a.max(b) <= floor {
+                continue;
+            }
+            if (c + 1) % dg.sub == 0 {
+                if !pair(cell(r, c), cell(r, (c + 1) % cols)) {
+                    continue;
+                }
+                ea += (a - b).abs();
+                en += 1.0;
+            } else if near[cell(r, c)] {
+                ia += (a - b).abs();
+                inn += 1.0;
+            }
+        }
+    }
+    (ea / en.max(1.0)) / (ia / inn.max(1.0)).max(1e-300)
+}
+
+/// Write one sample of a run's drawn detail as .npy for the figures (not part of `cargo
+/// test`): `TOYCLIM_DETAIL_RUN=<run> TOYCLIM_DETAIL_DUMP=<dir> TOYCLIM_DETAIL_SAMPLE=<i>`.
+#[test]
+#[ignore]
+fn dump_sample() {
+    let (Ok(run), Ok(out)) = (
+        std::env::var("TOYCLIM_DETAIL_RUN"),
+        std::env::var("TOYCLIM_DETAIL_DUMP"),
+    ) else {
+        eprintln!("set TOYCLIM_DETAIL_RUN and TOYCLIM_DETAIL_DUMP");
+        return;
+    };
+    let i: usize = std::env::var("TOYCLIM_DETAIL_SAMPLE")
+        .ok()
+        .and_then(|s| s.parse().ok())
+        .unwrap_or(0);
+    let dir = std::path::Path::new(&run);
+    let out = std::path::Path::new(&out);
+    std::fs::create_dir_all(out).unwrap();
+    let mut a = crate::atlas::RunArchive::open(dir).unwrap();
+    let g = a.grid.clone();
+    let ws = a.weather.as_mut().unwrap();
+    let f = |ws: &mut crate::atlas::weather::WeatherStream, v: &str| -> Vec<f64> {
+        ws.field(v, i).unwrap().iter().map(|&x| x as f64).collect()
+    };
+    let cover = if ws.has("clt_now") {
+        f(ws, "clt_now")
+    } else {
+        f(ws, "clt")
+    };
+    let rain: Vec<f64> = f(ws, "precip").iter().map(|x| x * 86400.0).collect();
+    let water = ws.has("clwvi").then(|| f(ws, "clwvi"));
+    let (u, v) = (f(ws, "u850"), f(ws, "v850"));
+    let dg = DetailGrid::new(&g, 8);
+    let d = draw(
+        &dg,
+        &CellWeather {
+            cover: &cover,
+            rain: &rain,
+            water: water.as_deref(),
+            u: &u,
+            v: &v,
+        },
+        R,
+        i as f64 * 3600.0,
+        1,
+    );
+    let (rows, cols) = dg.shape();
+    let w = |name: &str, x: &[f64], shape: &[usize]| {
+        let x: Vec<f32> = x.iter().map(|&v| v as f32).collect();
+        crate::io::npy::write(&out.join(format!("{name}.npy")), &x, shape).unwrap();
+    };
+    for (name, x) in [("rain", &d.rain), ("cover", &d.cover), ("g", &d.g)] {
+        w(name, x, &[rows, cols]);
+    }
+    if let Some(x) = &d.water {
+        w("water", x, &[rows, cols]);
+    }
+    w("cell_rain", &rain, &[g.nlat, g.nlon]);
+    w("cell_cover", &cover, &[g.nlat, g.nlon]);
+    w("fine_mu", &dg.fine_mu, &[rows]);
+    let both_wet = |a: usize, b: usize| rain[a] > 0.0 && rain[b] > 0.0;
+    println!(
+        "cells with water but no cover: {} of {}; largest water there {:.3}",
+        (0..g.len())
+            .filter(|&k| cover[k] <= 0.0 && water.as_ref().is_some_and(|w| w[k] > 0.0))
+            .count(),
+        g.len(),
+        (0..g.len())
+            .filter(|&k| cover[k] <= 0.0)
+            .map(|k| water.as_ref().map_or(0.0, |w| w[k]))
+            .fold(0.0, f64::max)
+    );
+    println!(
+        "edge ratio between two rainy cells: rain {:.2}, light rain {:.2}; water between a cell without cover and a cloudy one {:.2}",
+        edge_ratio_where(&dg, &d.rain, 0.01, both_wet),
+        edge_ratio_where(&dg, &d.rain.iter().map(|&x| x.min(1.0)).collect::<Vec<_>>(), 0.01, both_wet),
+        d.water.as_ref().map_or(0.0, |x| edge_ratio_where(&dg, x, 0.0, |a, b| {
+            let wa = water.as_ref().unwrap();
+            (cover[a] <= 0.0 && wa[a] > 0.0 && cover[b] > 0.0) || (cover[b] <= 0.0 && wa[b] > 0.0 && cover[a] > 0.0)
+        }))
+    );
+    println!(
+        "edge ratio: rain {:.2} (light rain only, < 1 mm/day: {:.2}), cover {:.2}, water {:.2}",
+        edge_ratio(&dg, &d.rain, 0.01),
+        edge_ratio(
+            &dg,
+            &d.rain.iter().map(|&x| x.min(1.0)).collect::<Vec<_>>(),
+            0.01
+        ),
+        edge_ratio(&dg, &d.cover, 0.0),
+        d.water.as_ref().map_or(0.0, |x| edge_ratio(&dg, x, 0.0))
+    );
+}
+
+/// The rain factor's interpolation: continuous across cell edges (a jump between neighbouring
+/// fine points no larger than inside a cell), nowhere in a cell above the cell's own value, and
+/// zero in a cell whose value is zero.
+#[test]
+fn smooth_min_is_continuous_and_bounded() {
+    let g = grid(16, 32);
+    let dg = DetailGrid::new(&g, 6);
+    let k: Vec<f64> = (0..g.len())
+        .map(|i| {
+            if i % 7 == 3 {
+                0.0
+            } else {
+                1.0 + (i * 37 % 11) as f64
+            }
+        })
+        .collect();
+    let f = dg.smooth_min(&k);
+    let own = dg.spread(&k);
+    for p in 0..dg.len() {
+        assert!(
+            f[p] >= 0.0 && f[p] <= own[p] + 1e-12,
+            "above the cell's own value"
+        );
+        if own[p] == 0.0 {
+            assert_eq!(f[p], 0.0);
+        }
+    }
+    // largest jump between east-west neighbours across a cell edge against inside a cell: the
+    // interpolation is linear over half a cell, so a step is at most (range of k) / (sub / 2)
+    let (rows, cols) = dg.shape();
+    let mut across: f64 = 0.0;
+    for r in 0..rows {
+        for c in (dg.sub - 1..cols).step_by(dg.sub) {
+            across = across.max((f[r * cols + c] - f[r * cols + (c + 1) % cols]).abs());
+        }
+    }
+    let range = k.iter().cloned().fold(0.0, f64::max);
+    assert!(
+        across <= range / (dg.sub as f64 / 2.0) + 1e-9,
+        "jump across a cell edge {across}"
+    );
+}
+
+/// Code review of D2, finding 1: a cell with cloud water but no cover (the lagged `clt`) gets
+/// water shaped by the pattern, and its cloudy neighbours' water does not drop to zero along
+/// the shared edges.
+#[test]
+fn water_without_cover() {
+    let g = grid(16, 32);
+    let dg = DetailGrid::new(&g, 8);
+    let n = g.len();
+    let mut cover = vec![0.6; n];
+    let water = vec![100.0; n];
+    let bare = 8 * 32 + 10;
+    cover[bare] = 0.0;
+    let (rain, u, v) = (vec![0.0; n], vec![5.0; n], vec![0.0; n]);
+    let w = CellWeather {
+        cover: &cover,
+        rain: &rain,
+        water: Some(&water),
+        u: &u,
+        v: &v,
+    };
+    let d = draw(&dg, &w, R, 1e5, 3);
+    let wd = d.water.unwrap();
+    let m = dg.mean(&wd);
+    assert!((m[bare] - 100.0).abs() < 1e-6 * 100.0);
+    let (_, cols) = dg.shape();
+    let pts: Vec<usize> = (0..8)
+        .flat_map(|r| (0..8).map(move |c| (8 * 8 + r) * cols + 10 * 8 + c))
+        .collect();
+    let mean = pts.iter().map(|&p| wd[p]).sum::<f64>() / 64.0;
+    let sd = (pts.iter().map(|&p| (wd[p] - mean).powi(2)).sum::<f64>() / 64.0).sqrt();
+    assert!(
+        sd > 0.2 * mean,
+        "the cell without cover is a uniform block: sd {sd}"
+    );
+    // the water factor (water / (cover e^{2g}), the factor fit to the cell means) in the western
+    // neighbour: on the column next to the shared edge it does not fall towards zero
+    let factor = |p: usize| wd[p] / (d.cover[p] * (2.0 * d.g[p]).exp()).max(1e-12);
+    let col = |c: usize| (0..8).map(|r| factor((8 * 8 + r) * cols + c)).sum::<f64>() / 8.0;
+    let (edge, centre) = (col(10 * 8 - 1), col(9 * 8 + 4));
+    assert!(
+        edge > 0.5 * centre,
+        "the neighbour's water factor drops along the edge: {edge} against {centre}"
+    );
+}
+
+/// Code review of D2, finding 2: between a cloudy rainy cell and a thinly clouded rainy one,
+/// rain is not cut along the cell edge. A guard: the gate measured against the cell's own
+/// largest cover (before the fix) gives the same ratio here (0.96 against 0.95), as on the T42
+/// run; the fix makes the gate continuous by construction (`smooth_min`).
+#[test]
+fn rain_gate_is_continuous_between_rainy_cells() {
+    let g = grid(16, 32);
+    let dg = DetailGrid::new(&g, 8);
+    let n = g.len();
+    // cover 0.6 in the western half of the longitudes, thin cloud in the eastern half
+    let cover: Vec<f64> = (0..n)
+        .map(|k| if k % 32 < 16 { 0.6 } else { 0.1 })
+        .collect();
+    let rain = vec![2.0; n];
+    let (u, v) = (vec![5.0; n], vec![0.0; n]);
+    let w = CellWeather {
+        cover: &cover,
+        rain: &rain,
+        water: None,
+        u: &u,
+        v: &v,
+    };
+    let d = draw(&dg, &w, R, 1e5, 3);
+    let differ = |a: usize, b: usize| (cover[a] - cover[b]).abs() > 0.3;
+    let ratio = edge_ratio_where(&dg, &d.rain, 0.01, differ);
+    println!("rain edge ratio between cloudy and thinly clouded cells: {ratio:.2}");
+    assert!(ratio < 2.0, "rain cut along the edge: {ratio:.2}");
+}
