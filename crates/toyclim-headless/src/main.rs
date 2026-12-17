@@ -111,9 +111,8 @@ enum WorldCmd {
         force: bool,
     },
     /// Generate a world from a plate history (G1, short form: old continental cores, plates with
-    /// drawn motions, collisions, mountain belts, rifting, volcanic arcs, eroded crust laid down at
-    /// the margins; no hotspots, fine relief or drainage yet) and write its last moment as a world
-    /// through the import path.
+    /// drawn motions, collisions, belts, rifting, arcs, eroded crust laid down at the margins; no
+    /// hotspots, fine relief or drainage yet) and write its last moment through the import path.
     Generate {
         #[arg(long)]
         seed: u64,
