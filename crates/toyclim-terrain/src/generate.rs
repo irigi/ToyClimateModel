@@ -7,9 +7,12 @@
 //! The history is driven by [`Plates::evolve`]: motions held for drawn times with the net rotation
 //! removed (design 5.8), rifting (5.6) and at least [`RiftSettings::min_plates`] plates.
 //!
-//! **Missing** (said plainly, also in every `world.json`): volcanic arcs, hotspots, fine relief
-//! (the map is nearest-cell, as coarse as the icosphere), erosion and drainage (G2). No new
-//! continental crust is made except new margin from collisions, so continental area falls.
+//! New continental crust comes from volcanic arcs (design 5.5), from the share of eroded crust laid
+//! down at the margins (5.5a) and from the ocean crust of cells turned continental (`turned`).
+//!
+//! **Missing** (said plainly, also in every `world.json`): hotspots, the crustal sinks other than the
+//! decay (forearc erosion, delamination, subducted passive margins: design 5.5a), fine relief (the
+//! map is nearest-cell, as coarse as the icosphere), erosion and drainage (G2).
 //!
 //! Every random draw comes from one generator ([`Rng`]) in a fixed order: the start from the
 //! seed, the motions and rifts from the history's own generator, which the save keeps (row 12).
@@ -22,8 +25,9 @@ use crate::plates::{PlateCrust, PlateMoment, Plates, Settings, V3};
 use serde::{Deserialize, Serialize};
 
 /// What the generated world lacks (design PR G, short form).
-pub const MISSING: &str = "volcanic arcs, hotspots, fine relief (nearest-cell map of the \
-                           icosphere), erosion and drainage (G2)";
+pub const MISSING: &str = "hotspots, crustal sinks other than the decay (forearc erosion, \
+                           delamination), fine relief (nearest-cell map of the icosphere), erosion \
+                           and drainage (G2)";
 
 /// The report warns when continental area is less than this above the land target: the sea level
 /// then falls below all continents and the whole land stands high (design 5.6a). *Assumption.*
@@ -152,6 +156,15 @@ impl GenerateSettings {
                 c.belt_decay_myr.is_some_and(|t| !pos(t)),
                 "collision.belt_decay_myr positive",
             ),
+            (
+                !((0.0..=1.0).contains(&c.margin_share)
+                    && c.margin_thickness > 0.0
+                    && c.margin_thickness <= 1.0
+                    && c.arc_yield_m >= 0.0
+                    && pos(c.arc_distance_km)),
+                "collision: 0 <= margin_share <= 1, 0 < margin_thickness <= 1, arc_yield_m >= 0, \
+                 arc_distance_km positive",
+            ),
         ];
         match bad.iter().find(|b| b.0) {
             Some((_, why)) => Err(format!("generate settings: {why}")),
@@ -244,12 +257,16 @@ pub fn start(seed: u64, s: &GenerateSettings, threads: usize) -> Plates {
         |p, x| dot(centres[p].0, x) + centres[p].1,
         |_, x| {
             if reach(x) < scale {
+                let h = (s.core_thickness_m + s.core_thickness_sd_m * thick.at(x))
+                    .clamp(16_000.0, s.collision.max_thickness_m);
+                // each cell's belts decay toward its own starting thickness (owner's ruling 4)
                 PlateCrust {
                     continental: true,
-                    thickness: (s.core_thickness_m + s.core_thickness_sd_m * thick.at(x))
-                        .clamp(16_000.0, s.collision.max_thickness_m),
+                    thickness: h,
                     made: -2000.0,
                     belt: None,
+                    rest: Some(h),
+                    under: None,
                 }
             } else {
                 PlateCrust {
@@ -257,6 +274,8 @@ pub fn start(seed: u64, s: &GenerateSettings, threads: usize) -> Plates {
                     thickness: crate::elevation::NEW_OCEAN_CRUST_THICKNESS,
                     made: -s.start_ocean_age_myr * (0.5 + 0.25 * age.at(x)).clamp(0.0, 1.0),
                     belt: None,
+                    rest: None,
+                    under: None,
                 }
             }
         },

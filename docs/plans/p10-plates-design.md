@@ -147,7 +147,10 @@ When step 6 removes a **continental** cell of piece b under continental piece a,
 2. Raise their thickness by share × V / their area. If a cell would pass h_max (72 km, the thickest crust from
    seismic refraction, Tibetan Plateau: Christensen & Mooney 1995, p. 9763), the rest goes to
    cells farther out (2 W_belt, then 4 W_belt). What does not fit within 4 W_belt becomes new continental margin: the
-   ocean cells (thinner than h_ref) nearest to the point turn continental at h_ref, their own crust booked as `turned`;
+   ocean cells (thinner than h_ref / 2) nearest to the point turn continental at h_ref, and cells made as new margin or
+   arc (0.742 h_ref, 5.5a) that the overflow reaches are filled to h_ref too (PR F1: left thinner inside the overflow
+   they were pits 1.6 km deep; making the overflow itself 0.742 h_ref thick instead gave so many cells of one height
+   that row 2 failed on seed 301); their own crust booked as `turned`;
    a full piece passes the rest to the other pieces of its plate, then to the nearest (owner's ruling 3, 2026-12-17).
    Continental cells left at most h_ref / 2 thick by an earlier overflow (its last cell takes only the rest) are filled
    before new ocean is turned: without this, generated worlds kept 13 % of their continental cells 7–20 km thick, specks
@@ -172,9 +175,11 @@ moved 0.39 of the volume, turned 0.09, eroded 0.11; thickest 45.9 km at 227 km f
 
 ### 5.3 Decay of belts
 
-For continental cells with h > h_ref (the mean continental thickness of the world's start):
-h ← h_ref + (h − h_ref) exp(−dt/τ), τ = 100 Myr (owner, 2026-12-17). Book the loss as `eroded`. The formula is exact,
-so it does not depend on dt.
+For continental cells thicker than their own rest thickness h_rest (owner's ruling 4 of 2026-12-17, 5.5a: the cell's
+starting thickness, or the thickness it was made at; h_ref, the mean continental thickness of the world's start, when
+unknown): h ← h_rest + (h − h_rest) exp(−dt/τ), τ = 100 Myr (owner, 2026-12-17). A share of the loss is laid down as new
+margin (5.5a); the rest is booked as `eroded`. The formula is exact, so it does not depend on dt. *Before ruling 4 every
+cell decayed to the one h_ref, and old continents became one flat plateau (owner's prototype, 2026-12-17).*
 
 Source, **second-hand**: Baldwin, Whipple & Tucker (2003, J. Geophys. Res. 108(B3), 2158, doi:10.1029/2001JB000550,
 p. ETG 7-2, para. 3) quote Pazzaglia & Brandon (1996): a global average decay timescale of 69 Myr, including isostatic
@@ -198,14 +203,96 @@ stays under half a cell throughout (the finger test).
 
 ### 5.5 Volcanic arcs
 
-Each **oceanic** cell that goes under at point x adds V_arc = its area × y to the upper piece, with y the thickness of
-magma per area subducted (about 0.5 km **[source]**: derive it from a published arc growth rate per trench length and the convergence rate).
-Receiver: among the upper piece's cells within 1.5 d_arc of x, the one whose ψ is nearest to −d_arc (d_arc = 170 km **[source]**);
-ties, the lower index. An oceanic cell becomes continental when its thickness passes h_cont (20 km **[source]**). Book as `arc`.
-d_arc must be inside the band: check it when the history is built (3 edges is about 200 km at level 7; at level 5 raise the cap or use 2 edges).
+Each **oceanic** cell that goes under a piece q at point x adds its area × y of magma to q, with y the thickness of magma
+per area subducted (5.5a: 0.847 km). The magma arrives when the sunk crust is dropped, half an edge beyond the line
+(`KEEP_EDGES`): a cell remembers the piece it went under (`PlateCrust::under`), and the mark is cleared if the edge
+passes back over it, so an edge trembling about a cell feeds no arc (found while building: feeding at the crossing gave
+1.17 × the net subducted area). Receiver: among q's cells inside within 1.5 d_arc of x, the one whose ψ is nearest to
+−d_arc (d_arc = 150 km: Stern & Scholl 2010, p. 11, a mature arc lies "100–200 km from the trench"); ties, the lower
+index; if none lies that near (cells of level 5 are 260 km wide), the nearest cell inside within 1.5 d_arc + 2 cell
+widths; if none (the piece moved away while the crust was kept), the magma is not added. Magma above h_max, or with no
+receiver, is not added and is counted (`arc_capped`; review of PR F1). An oceanic cell becomes continental when it reaches the thickness of new margin
+(h_cont = `margin_thickness` × h_ref = 30.4 km, extended crust, 5.5a; it is also its rest thickness); its magma is then
+booked as `arc` and its ocean crust (7.1 km) as `turned`. Magma on ocean cells is counted as made (`arc_made`) but is
+continental only once its cell turns; if the cell goes under first, the magma goes with it. d_arc lies well inside the
+band (3 edges).
 
-*Tests.* (a) Straight trench, constant convergence v for time T: arc volume = v T L y within 5 %. (b) The crest is at d_arc ± one
-cell. (c) `arc` in the budget equals the volume added to 1e-9.
+*Tests* (`crust_tests::arc_of_a_straight_trench`, level 5, convergence 0.04 rad/Myr for 50 Myr, test yield 300 m).
+(a) Arc volume = y × the swept lune within 5 %: measured 0.975 (the trench lags the lune by about a cell). (b) The crest is
+at d_arc ± one cell: ψ −0.0203 rad against −0.0235 (one cell 0.0413). (c) `arc` equals the volume added to 1e-9.
+
+### 5.5a The crust budget: arc yield, eroded crust at margins, new margin (PR F1, derivation before code)
+
+Owner's rulings of 2026-12-17 (after PR E2): eroded crust is not simply lost, a share goes to the continental margins and
+the rest is lost at trenches; the share and the arc yield come from published budgets (the prototype's 0.5 and 500 m were
+test values, not to be chosen to reach 0.41); new margin is extended crust; each cell decays to its own rest thickness.
+Papers read (in `out/papers`): Clift, Vannucchi & Morgan (2009), Earth-Sci. Rev. 97, 80–104,
+doi:10.1016/j.earscirev.2009.10.003; Clift & Vannucchi (2004), Rev. Geophys. 42, RG2001, doi:10.1029/2003RG000127;
+Stern & Scholl (2010), Int. Geol. Rev. 52, 1–31, doi:10.1080/00206810903332322; Christensen & Mooney (1995), JGR 100,
+9761–9788.
+
+*Arc yield y (magma thickness per area of ocean floor subducted).* The papers give a global arc rate or a rate per km of
+trench; y = rate / area subducted. Area subducted = area made at ridges, 0.108 m²/s = 3.41 km²/a (Bird 2003); with
+43 000 km of convergent margin (Stern & Scholl 2010, p. 15) the mean convergence is 79 km/Myr.
+
+| source | arc rate | y |
+|---|---|---|
+| Clift et al. 2009, abstract and Table 8: arcs needed to keep the crust constant | 3.8 km³/a (94 km³/Myr/km) | 1.11 km (1.19 per km of trench) |
+| Clift et al. 2009, abstract: lower bound if the crust is shrinking | 2.0 km³/a (50 km³/Myr/km) | 0.59 km |
+| Clift & Vannucchi 2004, abstract and §13: required average | 90–91 km³/Myr/km | 1.14 km |
+| Stern & Scholl 2010, after Scholl & von Huene 2009: juvenile crust at convergent margins | 2.7 km³/a | 0.79 km |
+| Stern & Scholl 2010, Fig. 3: oceanic 1.5 + continental arcs 1.0 | 2.5 km³/a | 0.73 km |
+
+They agree within a factor of 2 (0.59–1.19 km). **Owner's ruling of 2026-12-17 (after this table):** use Clift et al.
+(2009) Table 1 directly. Its 32 trenches (40 225 km) subduct 2.889 million km²/Myr, make 3.779 million km³/Myr of arc
+magma and erode 1.332 million km³/Myr of forearc (sums checked here). Gross yield 3.779 / 2.889 = **1.308 km** (0.692 at
+the 2.0 km³/a low end). The paper's magmatic column is the global rate needed for a steady crust, spread over the
+trenches in proportion to convergence (as in Clift & Vannucchi 2004, Table 1 note), not a measured rate per arc.
+
+*Gross or net of forearc erosion.* The model has **no forearc erosion, no delamination and no subduction of passive
+margins in collisions** (Clift's Table 8: 1.35, 1.1 and 0.43 km³/a; weathering, 0.4, is missing too), and no oceanic
+plateaus (+1.1; hotspots come in 5.7). Its only sink is the decay (5.3) less what is laid down at margins. In Clift's
+budget the gross arc rate balances all sinks; the forearc erosion is removed at the same trenches, per area subducted,
+by the same subduction. Without it a gross yield would make every trench a net source that on Earth it is not. **The
+model uses the yield net of forearc erosion: (3.779 − 1.332) / 2.889 = 0.847 km.** Delamination is taken as part of the
+decay (it thins thickened crust, as the decay does), so it is not netted here. The gross 1.308 km is reported as a
+sensitivity run.
+
+*Share of eroded crust kept at margins, f_margin* (question 106, resolved by the owner's ruling: about a tenth, from
+Clift et al. 2009). The papers below disagree by more than 2×; the owner took Clift's closed global budget:
+**f_margin = 1 − 1.65 / 1.8 = 0.083** of what the decay removes.
+
+| source | statement | f_margin of the export | of the decay (export + delamination) |
+|---|---|---|---|
+| Clift et al. 2009, abstract | export 1.8 km³/a, sediment subduction 1.65 km³/a | 0.08 | 0.05 |
+| Clift et al. 2009, abstract | sediment accreted to active margins ≈ 0.3 km³/a | 0.17 | 0.10 |
+| Clift & Vannucchi 2004, paragraph [39] | "only 7–37 % of the sediment reaching the trenches" is accreted; at accretionary margins "typically 83 %" subducted | 0.07–0.37 (0.17 typical) | — |
+| Stern & Scholl 2010, p. 15 | accretionary bodies "sequester approximately 70 % of all sediments entering subduction zones" | ≈ 0.7 | — |
+
+The laid-down crust goes to the piece's own ocean cells nearest to the cell that lost most in the step, as new margin
+(`accrete_to`); what finds no ocean cell is lost. Booked: `eroded` (lost), `returned` (laid down).
+
+*New margin thickness.* Christensen & Mooney (1995), Table 3 and abstract: extended crust 30.5 ± 5.3 km, the global mean
+41.1 km; new margin = 30.5 / 41.1 = **0.742** of h_ref (owner's ruling 3). Arcs in the same table: 38.7 ± 9.6 km.
+
+*Rest thickness (owner's ruling 4).* Each continental cell decays toward its own rest thickness (5.3): its starting
+thickness, or the thickness it was made at (new margin of eroded crust and arc cells: 0.742 h_ref; collision overflow,
+and margin or arc it reaches: h_ref). Unfinished
+margin, a continental cell more than 1 m below its rest, is filled before new ocean is turned (this replaces PR E2's rule
+for cells ≤ h_ref / 2; the owner's prototype found that the thin cells had moved to 20–30 km). Tests
+(`crust_tests::decay_to_own_rest_thickness`): volume conserved to 1e-9; cells at rest bitwise unchanged; cells 10 km above
+their rest come back within 0.45 m of their own start after 10 τ; the laid-down share is 0.0830.
+
+*Sea floor turned continental is a source* (`turned`: the ocean crust, up to 7.1 km, of every cell that becomes
+continental; magma it carried counts as `arc`). Split by cause (`turned_by`): collision crust beyond the belt (5.2), eroded
+crust laid down at margins, arcs. **Is it justified?** Not as it stands. Clift's budget has no source of this kind: the
+nearest is the accretion of oceanic plateaus (≤ 1.1 km³/a), and collisions *destroy* passive-margin crust (0.43 km³/a),
+while here a collision's overflow makes continental crust out of 7.1 km of ocean crust per cell. A sediment wedge laid on
+sea floor also leaves oceanic crust beneath it, not continental. For arcs it is small and nearly right (Clift et al.
+2009: oceanic arcs are rarely built on older ocean crust, so their whole thickness is magma). **Proposed correction (not
+adopted, for the owner):** a cell turned by collision overflow or by a margin keeps no ocean crust as continental: its
+ocean crust is booked as subducted, and the cell is filled from the deposit alone (from 0 to its rest thickness).
+`turned` then comes only from arcs.
 
 ### 5.6 Rifting
 

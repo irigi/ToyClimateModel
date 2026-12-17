@@ -55,6 +55,8 @@ fn two_halves(level: usize) -> Plates {
                 },
                 made: -80.0 + 20.0 * x[1],
                 belt: None,
+                rest: None,
+                under: None,
             }
         },
         1,
@@ -273,6 +275,8 @@ fn joined_plate_spreads() {
             thickness: NEW_OCEAN_CRUST_THICKNESS,
             made: -100.0,
             belt: None,
+            rest: None,
+            under: None,
         },
         2,
     );
@@ -332,6 +336,8 @@ fn restart_with_joins() {
                 },
                 made: -50.0,
                 belt: None,
+                rest: None,
+                under: None,
             },
             2,
         );

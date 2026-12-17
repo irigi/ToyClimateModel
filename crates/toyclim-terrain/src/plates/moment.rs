@@ -59,6 +59,8 @@ impl Plates {
                 thickness: NEW_OCEAN_CRUST_THICKNESS,
                 made: self.time,
                 belt: None,
+                rest: None,
+                under: None,
             });
             let age = self.time - c.made;
             m.owner.push(p);
