@@ -4,6 +4,7 @@ extends RefCounted
 ## 1. The shader and the CPU agree: the cover drawn by the shader (style 6, an
 ##    equirectangular image of 1024 × 512) against `ClimateArchive.detail_at` at every pixel
 ##    centre; the limit is 0.02 (the image is 8-bit, so 1/255 of it is rounding).
+## Also prints the CPU's time to draw a new step (once per step).
 ## 2. The cost per frame: the mean frame time of the live planet view at "Now" with and
 ##    without drawn detail (vsync off, 240 frames each, globe and map); the limit is 10 ms.
 ## The exit code is 1 on a failure. With DETAIL_CHECK_NO_COST=1 in the environment only part 1 runs.
@@ -42,11 +43,19 @@ func run(index: int) -> int:
 	ex.drawn["planet"] = true
 	ex.refresh()
 	await _frames(3)
-	if not ex._detail_on():
+	if not ex.detail_shown:
 		print("toyclim detail-check: no drawn detail at Now step %d: %s" % [index, ex.archive.get_last_error()])
 		return 1
 	var bad := 0
-	print("toyclim detail-check: Now step %d, cell values on the CPU in %.0f ms" % [ex.index, ex.detail_ms])
+	print("toyclim detail-check: Now step %d, cell values drawn on the CPU in %.0f ms (once per step)" % [ex.index, ex.detail_ms])
+	# the CPU's time for a new step (the cell values; once per step, not per frame)
+	var r2: Dictionary = ex.archive.get_detail(ex.index + 1)
+	print("toyclim detail-check: a new step (%d) drawn on the CPU in %.0f ms" % [ex.index + 1, r2.get("drawn_ms", -1.0)])
+	ex.refresh()
+	await _frames(3)
+	if not ex.detail_shown:
+		print("toyclim detail-check: drawn detail lost after redrawing step %d" % ex.index)
+		return 1
 	bad += await _agreement(ex, 6)
 	bad += await _agreement(ex, 7)
 	if not OS.has_environment("DETAIL_CHECK_NO_COST"):

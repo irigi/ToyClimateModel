@@ -241,8 +241,9 @@ impl ClimateArchive {
     /// `cells2`: cover a, b, rain a, b; `cells3`: water a, b, largest rain, bare rain + 2 bare
     /// water), the μ of the cell centres and edges (`mu`, FORMAT_RF, nlat + 1 × 2), the waves
     /// of the pattern (`waves`: fade, back, scale, offset each; `seeds`) and `has_water`,
-    /// `cover_name`, `ms` (time to draw). Empty with `get_last_error` when the step lacks an
-    /// input (cover, rain or the 850 hPa wind).
+    /// `cover_name` and `drawn_ms` (the time `draw` took, only when it ran: a step asked for again
+    /// is kept). Empty with `get_last_error` when the step lacks an input (cover, rain or the
+    /// 850 hPa wind).
     #[func]
     fn get_detail(&mut self, index: i64) -> VarDictionary {
         let mut out = VarDictionary::new();
@@ -252,12 +253,13 @@ impl ClimateArchive {
         let Some(ex) = self.ex.as_mut() else {
             return out;
         };
-        let t0 = std::time::Instant::now();
         if self.detail.as_ref().map(|d| d.0) != Some(step) {
+            let t0 = std::time::Instant::now();
             let a = &mut ex.archive;
             let w = match SnapshotWeather::read(a, step) {
                 Ok(w) => w,
                 Err(e) => {
+                    self.detail = None;
                     self.last_error = GString::from(format!("drawn detail: {e}").as_str());
                     return out;
                 }
@@ -272,6 +274,7 @@ impl ClimateArchive {
             );
             self.detail = Some((step, dg, d));
             out.set("cover_name", w.cover_name);
+            out.set("drawn_ms", t0.elapsed().as_secs_f64() * 1e3);
         }
         let (_, dg, d) = self.detail.as_ref().unwrap();
         let c = &d.cells;
@@ -317,7 +320,6 @@ impl ClimateArchive {
         out.set("nlat", nlat as i64);
         out.set("nlon", nlon as i64);
         out.set("has_water", !c.water_k.is_empty());
-        out.set("ms", t0.elapsed().as_secs_f64() * 1e3);
         out
     }
 

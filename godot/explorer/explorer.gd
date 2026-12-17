@@ -44,6 +44,7 @@ const PRESENT := [
 const VIEW_SMOOTH := "Smooth view: interpolated between the model cells (cubic, never beyond the values of the neighbouring cells); no detail finer than the model grid is added."
 const VIEW_GRID := "Model grid view: each model cell drawn with its own value."
 const VIEW_DRAWN := "Drawn detail (INVENTED): the clouds and rain inside each model cell are made up by a pattern that moves with the model's 850 hPa wind; averaged over each model cell they give the model's own value. Only at Now; never in climate maps, scores or the values of a clicked place."
+const VIEW_DRAWN_PAUSED := "Drawn detail pauses while the timeline plays (each new step takes about a second to draw); the cover is drawn smooth until you pause."
 const VIEW_RELIEF_TIP := "Relief detail (temperature and rain corrected for the mountains inside a model cell) is not built yet: it needs the downscaling of milestone P8."
 ## Maps that can show drawn detail at "Now" (view 4 of docs/plans/fine-detail.md), with what
 ## the shader draws: 0 the planet's clouds, 1 cloud cover in %, 2 rain in mm/day.
@@ -99,7 +100,9 @@ var live_has_relief := false
 var smooth := true
 ## Drawn detail chosen per map (on by default in the live planet view, owner 2026-12-17).
 var drawn := {"planet": true, "clouds": false, "rainfall": false}
-## Time [ms] the last drawn detail took on the CPU (the cell values for the shader).
+## Whether the last refresh shows drawn detail; the time [ms] the last new drawing took on
+## the CPU (the cell values for the shader; 0 when the step was kept).
+var detail_shown := false
 var detail_ms := 0.0
 ## Tidally locked planet: Vector2(lat, lon) of the substellar point and where it comes from,
 ## or null; `far_side` shows the side away from the star.
@@ -523,6 +526,10 @@ func refresh() -> void:
 	_set_param("value_offset", 0.0)
 	_set_param("sun_mode", 0)
 	_set_param("has_clouds", false)
+	# drawn detail only when this refresh uploads it (an early return below leaves it off)
+	_set_param("has_detail", false)
+	detail_shown = false
+	ui.detail_label.visible = false
 	var flow_on := false
 	var iso_on := false
 	centres = PackedFloat64Array()
@@ -626,7 +633,8 @@ func refresh() -> void:
 	_set_param("has_particles", flow_on)
 	_set_param("has_iso", iso_on)
 	ui.marks.queue_redraw()
-	var det := _detail_on() and _upload_detail()
+	var det := _detail_on() and not playing and _upload_detail()
+	detail_shown = det
 	_set_param("has_detail", det)
 	_set_param("detail_out", DETAIL_MAPS.get(map_id, 0))
 	ui.detail_label.visible = det
@@ -650,6 +658,8 @@ func refresh() -> void:
 		cap = cap.replace("Classified per pixel from the interpolated climate.", "Classified per model cell.")
 	if det:
 		cap += " " + VIEW_DRAWN
+	elif _detail_on() and playing:
+		cap += " " + VIEW_DRAWN_PAUSED
 	elif _has_view(style):
 		cap += " " + (VIEW_SMOOTH if smooth else VIEW_GRID)
 	cap += _planet_notes(style)
@@ -819,7 +829,7 @@ func _upload_detail() -> bool:
 	_set_param("det_k", r["consts"])
 	_set_param("det_nlat", r["nlat"])
 	_set_param("det_nlon", r["nlon"])
-	detail_ms = r.get("ms", 0.0)
+	detail_ms = r.get("drawn_ms", 0.0)
 	return true
 
 
@@ -1341,7 +1351,7 @@ func _build_ui(layer: CanvasLayer) -> void:
 	ui.play = Button.new()
 	ui.play.text = "▶"
 	ui.play.custom_minimum_size = Vector2(36, 0)
-	ui.play.pressed.connect(func(): playing = not playing; ui.play.text = "❚❚" if playing else "▶")
+	ui.play.pressed.connect(_toggle_play)
 	row.add_child(ui.play)
 	ui.slider = HSlider.new()
 	ui.slider.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -1406,6 +1416,14 @@ func _sync_controls() -> void:
 		if ui.raw.get_item_text(i) == raw_var:
 			ui.raw.select(i)
 	ui.raw_level.set_value_no_signal(raw_level)
+
+
+## Play or pause the timeline; on pause the drawn detail (paused while playing) comes back.
+func _toggle_play() -> void:
+	playing = not playing
+	ui.play.text = "❚❚" if playing else "▶"
+	if not playing and _detail_on():
+		refresh()
 
 
 ## The view menu: 0 smooth, 1 model grid, 2 relief detail (not built), 3 drawn detail.
