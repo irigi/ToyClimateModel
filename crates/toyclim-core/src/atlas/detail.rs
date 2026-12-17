@@ -61,6 +61,10 @@ const EDGE_SOFT: f64 = 0.5;
 /// What the edge leaves of the rain's shape at least, so that a cell whose shape the edge would
 /// remove entirely keeps it (else `close` would fill the cell evenly, cloud or not).
 const EDGE_FLOOR: f64 = 1e-3;
+/// Drawn cover, as a share of the cell's largest, below which no rain falls, and above which the
+/// cloud does not limit it (by eye).
+const GATE_LOW: f64 = 0.05;
+const GATE_HIGH: f64 = 0.2;
 /// Softness of the cloud edge, in units of g.
 const SOFT: f64 = 0.25;
 /// Weak drizzle term, so that every cloudy cell can carry its rain without a block.
@@ -506,12 +510,23 @@ pub fn draw(dg: &DetailGrid, w: &CellWeather, radius: f64, time: f64, seed: u32)
         .collect();
     let t = dg.smooth_min(&wet);
     let ds = dg.smooth(&d);
+    // rain needs real cloud above it: none where the drawn cover is below GATE_LOW of the cell's
+    // largest, all of it above GATE_HIGH. Relative to the cell's own largest cover, so that a
+    // cell always keeps a place to rain from, however thin its cloud
+    let c_top = dg.spread(&dg.top(&c));
+    let gate = |p: usize| -> f64 {
+        if c_top[p] > 0.0 {
+            ((c[p] / c_top[p] - GATE_LOW) / (GATE_HIGH - GATE_LOW)).clamp(0.0, 1.0)
+        } else {
+            1.0
+        }
+    };
     let core: Vec<f64> = (0..g.len())
         .map(|p| {
             let drizzle = DRIZZLE * (3.0 * g[p]).exp();
             let edge = ((g[p] + ds[p] + EDGE_SLOPE * (t[p] - EDGE_MID)) / EDGE_SOFT + 0.5)
                 .clamp(EDGE_FLOOR, 1.0);
-            (((g[p] + es[p]).max(0.0) + drizzle) * c[p] + drizzle * bare[p]) * edge
+            (((g[p] + es[p]).max(0.0) + drizzle) * c[p] + drizzle * bare[p]) * edge * gate(p)
         })
         .collect();
     let r_first = fit_factor(dg, &core, &rain);

@@ -182,6 +182,7 @@ fn one_pattern_for_everything() {
             }
         }
     }
+    println!("rain outside the drawn cloud: {:.5}", outside / total);
     assert!(
         outside < 0.01 * total,
         "rain outside the drawn cloud: {}",
@@ -565,6 +566,14 @@ fn real_run_numbers() {
             1,
         );
         let ms = t0.elapsed().as_secs_f64() * 1e3;
+        let (cs, mut all, mut out) = (dg.spread(&cover), 0.0, 0.0);
+        for p in (0..dg.len()).filter(|&p| cs[p] > 0.0) {
+            all += d.rain[p];
+            if d.cover[p] < 0.01 {
+                out += d.rain[p];
+            }
+        }
+        println!("  rain outside the drawn cloud: {:.5}", out / all);
         // raw f64 fields for a figure, where a folder is given
         if let Ok(out) = std::env::var("TOYCLIM_DETAIL_OUT") {
             for (n, f) in [("cover", &d.cover), ("rain", &d.rain)] {
