@@ -364,7 +364,8 @@ impl Scm {
         let p: Vec<f64> = levels.full.iter().map(|s| s * ps).collect();
         let dp: Vec<f64> = levels.dsigma.iter().map(|d| d * ps).collect();
         let ph: Vec<f64> = levels.half.iter().map(|s| s * ps).collect();
-        let ntr = usize::from(cond.is_some());
+        let extra: usize = schemes.iter().map(|s| s.extra_tracers()).sum();
+        let ntr = usize::from(cond.is_some()) + extra;
         let mut state = ColumnState::new(l, ntr);
         // initial profile: lapse rate from t_air at the lowest level, isothermal above the
         // tropopause; heights from the hydrostatic relation
@@ -526,6 +527,11 @@ impl Scm {
             let dq: f64 = (0..s.nlev)
                 .map(|k| (s.q[k] - q0[k]) * self.dp[k] / self.planet.gravity)
                 .sum();
+            // cloud condensate carried as a tracer
+            let dq = dq
+                + (s.nlev..s.q.len())
+                    .map(|i| (s.q[i] - q0[i]) * self.dp[i % s.nlev] / self.planet.gravity)
+                    .sum::<f64>();
             let dw = self.surface.water(0) - w_sfc0;
             water_residual = (dq + dw) / dt + f.runoff[0] + f.ocean_uptake[0];
         }

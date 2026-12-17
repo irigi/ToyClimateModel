@@ -82,10 +82,16 @@ impl Primitive {
                 }
                 for (it, gq) in s.gq.iter_mut().enumerate() {
                     let name = format!("{lvl}_gtracer{it}_{k:03}");
-                    let a = arrays
-                        .iter()
-                        .find(|(n, _)| *n == name)
-                        .ok_or_else(|| format!("restart lacks {name}"))?;
+                    let a = match arrays.iter().find(|(n, _)| *n == name) {
+                        Some(a) => a,
+                        // further tracers (prognostic cloud water) start from zero when the
+                        // restart was written without them
+                        None if it > 0 => {
+                            gq[k].fill(0.0);
+                            continue;
+                        }
+                        None => return Err(format!("restart lacks {name}")),
+                    };
                     if a.1.len() != gq[k].len().div_ceil(2) {
                         return Err(format!("{name}: wrong grid"));
                     }

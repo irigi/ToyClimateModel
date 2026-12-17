@@ -286,6 +286,10 @@ pub trait ColumnScheme: Send + Sync {
     fn held(&self, _nlev: usize) -> usize {
         0
     }
+    /// Number of tracers this scheme needs besides the condensable's vapour (tracer 0).
+    fn extra_tracers(&self) -> usize {
+        0
+    }
     /// Whether this scheme reads [`ColumnCtx::omega`] (the driver then computes it).
     fn needs_omega(&self) -> bool {
         false
