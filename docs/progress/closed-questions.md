@@ -785,3 +785,14 @@ Moved unchanged from `docs/progress.md` on 2026-12-05 (question 16, with the own
     **Owner ruling (2026-12-17):** use the nearest reachable fraction and report target, result and reason; row 2
     keeps its tolerance and every generated world must meet it; the plateau test checks the nearest-value rule.
     Resolved.
+82. **Drawn detail stopped in D2 on the 30 % rule** (entry 2026-12-17, drawn detail): before the last correction 7 % of
+    the T42 cells with ≥ 1 mm/day carry more than 130 % of their rain (all too much, half next to a dry cell, up to 88 mm/day;
+    5 % of their rain); rule 2 holds in 87–88 % of cells by the within-cell measure (the test asks 90 %). Options: (a) a
+    second fix round on the rain factor (interpolate it in log space and let dry neighbours pull it down, or limit how far
+    a cell's factor reaches into its neighbour), then measure again; (b) accept the last correction as it is, with its faint
+    cell edges, and judge on the picture in D3; (c) change the rule's threshold (needs you). Recommended: (a), one round,
+    stopping again if it fails.
+    - **Owner (2026-12-17, order "rain fix, restart check, then D2 and D3", ruling 1):** the owner's fix (commit 66463a9,
+      branch `fable-detail-rain`) is taken over: on the edge between two cells the rain factor is the smaller of the two,
+      and cloud water is thicker where it rains; limits unchanged. Ruling 2: cells that rain without cloud in the model
+      are drawn as rain without cloud. Closed.

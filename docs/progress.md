@@ -1738,13 +1738,6 @@ Latest ruling each; history in [open-questions.md](progress/open-questions.md), 
     while the explorer year itself has 35–73 all year and 58 at its end. Something slow is not restored as it was (expected,
     not tested: a state the restart does not keep, or keeps from an older binary). No physics change was made; check the
     restart's completeness, or accept that a continued run needs a few weeks of spin-up?
-82. **Drawn detail stopped in D2 on the 30 % rule** (entry 2026-12-17, drawn detail): before the last correction 7 % of
-    the T42 cells with ≥ 1 mm/day carry more than 130 % of their rain (all too much, half next to a dry cell, up to 88 mm/day;
-    5 % of their rain); rule 2 holds in 87–88 % of cells by the within-cell measure (the test asks 90 %). Options: (a) a
-    second fix round on the rain factor (interpolate it in log space and let dry neighbours pull it down, or limit how far
-    a cell's factor reaches into its neighbour), then measure again; (b) accept the last correction as it is, with its faint
-    cell edges, and judge on the picture in D3; (c) change the rule's threshold (needs you). Recommended: (a), one round,
-    stopping again if it fails.
 52. **P10 G1a row 11 (ridge age and depth) not met** (entry 2026-12-16, questions 43/46/47, step 7): 42 of 665 ridge cells
     outside spacing/(ω cos φ) + dt, worst 2.06×; spurious young crust near λ ≈ −5.75° from the gap-fill rule. Rows 8, 9, 12 pass.
     Next session continues on the cover rules; the tolerance stays.
