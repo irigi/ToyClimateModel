@@ -152,7 +152,12 @@ func _ready() -> void:
 	if args.has("ui-check"):
 		_ui_layout_check()
 	elif args.has("detail-check"):
-		var c = load("res://detail_check.gd").new(self)
+		var script: GDScript = load("res://detail_check.gd")
+		if script == null or not script.can_instantiate():
+			print("toyclim detail-check: detail_check.gd does not load")
+			get_tree().quit(1)
+			return
+		var c = script.new(self)
 		var bad: int = await c.run(int(args.get("index", 0)))
 		get_tree().quit(0 if bad == 0 else 1)
 	elif args.has("live-maps-check"):

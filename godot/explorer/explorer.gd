@@ -44,7 +44,7 @@ const PRESENT := [
 const VIEW_SMOOTH := "Smooth view: interpolated between the model cells (cubic, never beyond the values of the neighbouring cells); no detail finer than the model grid is added."
 const VIEW_GRID := "Model grid view: each model cell drawn with its own value."
 const VIEW_DRAWN := "Drawn detail (INVENTED): the clouds and rain inside each model cell are made up by a pattern that moves with the model's 850 hPa wind; averaged over each model cell they give the model's own value. Only at Now; never in climate maps, scores or the values of a clicked place."
-const VIEW_DRAWN_PAUSED := "Drawn detail pauses while the timeline plays (each new step takes about a second to draw); the cover is drawn smooth until you pause."
+const VIEW_DRAWN_OLDER := "This hour is still being drawn: the drawn detail shown is of %s until it is ready."
 const VIEW_RELIEF_TIP := "Relief detail (temperature and rain corrected for the mountains inside a model cell) is not built yet: it needs the downscaling of milestone P8."
 ## Maps that can show drawn detail at "Now" (view 4 of docs/plans/fine-detail.md), with what
 ## the shader draws: 0 the planet's clouds, 1 cloud cover in %, 2 rain in mm/day.
@@ -104,6 +104,20 @@ var drawn := {"planet": true, "clouds": false, "rainfall": false}
 ## the CPU (the cell values for the shader; 0 when the step was kept).
 var detail_shown := false
 var detail_ms := 0.0
+## The drawn detail baked into `bake_vp` ("<archive id>|<index>", "" none), whether it has
+## cloud water, the run's droplet radius [µm], and the "Now" index asked for and still being
+## drawn (−1 none).
+var det_baked := ""
+var det_baked_index := -1
+var det_water := false
+var det_r_liquid := 10.0
+var det_waiting := -1
+## The drawn-detail texture (one hour, drawn once on the GPU; its size from ClimateArchive),
+## its material and textures, and the run whose cell map it holds.
+var bake_vp: SubViewport
+var bake_mat: ShaderMaterial
+var bake_tex := {}
+var bake_map_for := ""
 ## Tidally locked planet: Vector2(lat, lon) of the substellar point and where it comes from,
 ## or null; `far_side` shows the side away from the star.
 var star = null
@@ -231,8 +245,7 @@ func _set_tex(name: String, img: Image) -> void:
 	else:
 		t.update(img)
 	var uniforms := {"field": ["field"], "field_n": ["field_nearest"], "relief": ["relief"], "land": ["land"],
-			"surface": ["surface"], "clouds": ["clouds"], "iso": ["iso_field"],
-			"det0": ["det0"], "det1": ["det1"], "det2": ["det2"], "det3": ["det3"], "det_mu": ["det_mu"]}
+			"surface": ["surface"], "clouds": ["clouds"], "iso": ["iso_field"]}
 	for m in [globe_mat, map_mat]:
 		for u in uniforms.get(name, []):
 			m.set_shader_parameter(u, t)
@@ -447,6 +460,11 @@ func _depth_text(key: String) -> String:
 	return "the top %d m" % roundi(info[key]) if info.has(key) else "of unknown depth"
 
 
+## "day 2567.1" of "Now" index `i` of a saved run.
+func _now_label(i: int) -> String:
+	return "day %.1f" % info.snapshot_days[i] if archive != null and i >= 0 and i < info.snapshot_days.size() else "an earlier hour"
+
+
 func period_label() -> String:
 	match scale:
 		0:
@@ -471,24 +489,45 @@ func set_scale(s: int) -> void:
 func step_index(d: int) -> void:
 	var n := _scale_count(scale)
 	if n > 0:
-		index = posmod(index + d, n)
-		# "Now": skip the steps this map has no data at, in the direction of the step
-		if archive != null and scale == 3:
-			for k in n:
-				if _now_has(index):
-					break
-				index = posmod(index + d, n)
+		index = _next_index(d)
 		refresh()
+
+
+## The index one step `d` away; at "Now" the steps this map has no data at are skipped, in the
+## direction of the step.
+func _next_index(d: int) -> int:
+	var n := _scale_count(scale)
+	if n <= 0:
+		return index
+	var i := posmod(index + d, n)
+	if archive != null and scale == 3:
+		for k in n:
+			if _now_has(i):
+				break
+			i = posmod(i + d, n)
+	return i
 
 
 func process(dt: float) -> void:
 	if centres.size() > 0:
 		ui.marks.queue_redraw()
+	# drawn detail: collect an hour drawn in the background; show it if it is the one asked for
+	if archive != null and archive.detail_poll() >= 0 and det_waiting >= 0 and archive.detail_request(det_waiting) == 2:
+		refresh()
 	if not playing:
 		return
 	play_accum += dt
 	var period := 0.12 if scale == 3 else 0.8
 	if play_accum >= period:
+		if _detail_on():
+			# play only as fast as the hours are drawn: step when the next one is ready
+			var nxt := _next_index(1)
+			if archive.detail_request(nxt) == 1:
+				return
+			play_accum = 0.0
+			step_index(1)
+			archive.detail_request(_next_index(1))
+			return
 		play_accum = 0.0
 		step_index(1)
 
@@ -633,7 +672,7 @@ func refresh() -> void:
 	_set_param("has_particles", flow_on)
 	_set_param("has_iso", iso_on)
 	ui.marks.queue_redraw()
-	var det := _detail_on() and not playing and _upload_detail()
+	var det := _detail_on() and _show_detail()
 	detail_shown = det
 	_set_param("has_detail", det)
 	_set_param("detail_out", DETAIL_MAPS.get(map_id, 0))
@@ -641,7 +680,7 @@ func refresh() -> void:
 	_set_param("style", mat_style)
 	if mat_style in [1, 2, 3]:
 		_apply_classes(classes)
-	var key := "%s|%s|%s|%s|%s|%s|%s|%s" % [map_id, style, unit, anomaly, alt, wind_level, scale == 3, det]
+	var key := "%s|%s|%s|%s|%s|%s|%s|%s|%s" % [map_id, style, unit, anomaly, alt, wind_level, scale == 3, det, det_water]
 	if key != legend_key or style == "raw":
 		legend_key = key
 		_build_legend(style, classes, unit)
@@ -658,8 +697,8 @@ func refresh() -> void:
 		cap = cap.replace("Classified per pixel from the interpolated climate.", "Classified per model cell.")
 	if det:
 		cap += " " + VIEW_DRAWN
-	elif _detail_on() and playing:
-		cap += " " + VIEW_DRAWN_PAUSED
+		if det_baked_index != index:
+			cap += " " + VIEW_DRAWN_OLDER % _now_label(det_baked_index)
 	elif _has_view(style):
 		cap += " " + (VIEW_SMOOTH if smooth else VIEW_GRID)
 	cap += _planet_notes(style)
@@ -808,29 +847,102 @@ func _detail_on() -> bool:
 	return _detail_possible() and drawn.get(map_id, false)
 
 
-## Upload the drawn detail of the current "Now" step to the shader; false (with a note) when
-## the step lacks an input.
-func _upload_detail() -> bool:
-	var r: Dictionary = archive.get_detail(index)
+## Show the drawn detail of the current "Now" hour: ask for it (drawn in the background) and,
+## once drawn, draw it into the detail texture; meanwhile the last hour drawn stays shown.
+## False (with a note) when it cannot be drawn at this step or nothing is drawn yet.
+func _show_detail() -> bool:
+	var st: int = archive.detail_request(index)
+	if st == 0:
+		det_waiting = -1
+		fallback_note = "Drawn detail is not available at this step: " + archive.get_last_error()
+		return false
+	if st == 2:
+		det_waiting = -1
+		if det_baked != _det_key(index) and not _bake_detail(index):
+			return false
+		return true
+	det_waiting = index
+	return det_baked.begins_with("%d|" % archive.get_instance_id())
+
+
+func _det_key(i: int) -> String:
+	return "%d|%d" % [archive.get_instance_id(), i]
+
+
+## Draw hour `i` (drawn by ClimateArchive) once into the detail texture, on the GPU
+## (shaders/detail_bake.gdshader) in the next frame.
+func _bake_detail(i: int) -> bool:
+	var r: Dictionary = archive.get_detail(i)
 	if not r.has("cells0"):
 		fallback_note = "Drawn detail is not available at this step: " + archive.get_last_error()
 		return false
-	for i in 4:
-		_set_tex("det%d" % i, r["cells%d" % i])
-	_set_tex("det_mu", r["mu"])
+	if bake_vp == null:
+		_make_bake(r["tex_w"], r["tex_h"])
+	# the model cell at each texel, once per run (worked out on the CPU in f64)
+	var run_id := "%d" % archive.get_instance_id()
+	if bake_map_for != run_id:
+		var m: Image = archive.get_detail_cell_map()
+		if m == null:
+			fallback_note = "Drawn detail is not available yet: its texture map is not made"
+			return false
+		_set_bake_tex("det_cellmap", m)
+		bake_map_for = run_id
+	for k in 4:
+		_set_bake_tex("det%d" % k, r["cells%d" % k])
+	_set_bake_tex("det_mu", r["mu"])
 	var waves: PackedFloat32Array = r["waves"]
 	var seeds: PackedInt32Array = r["seeds"]
+	var bends: PackedFloat32Array = r["bends"]
 	var nw := mini(seeds.size(), 16)
+	var nb := mini(bends.size() / 6, 20)
 	waves.resize(64)
 	seeds.resize(16)
-	_set_param("det_wave", waves)
-	_set_param("det_seed", seeds)
-	_set_param("det_nwaves", nw)
-	_set_param("det_k", r["consts"])
-	_set_param("det_nlat", r["nlat"])
-	_set_param("det_nlon", r["nlon"])
+	bends.resize(120)
+	bake_mat.set_shader_parameter("det_wave", waves)
+	bake_mat.set_shader_parameter("det_seed", seeds)
+	bake_mat.set_shader_parameter("det_nwaves", nw)
+	bake_mat.set_shader_parameter("det_bend", bends)
+	bake_mat.set_shader_parameter("det_nbends", nb)
+	bake_mat.set_shader_parameter("det_k", r["consts"])
+	bake_mat.set_shader_parameter("det_nlat", r["nlat"])
+	bake_mat.set_shader_parameter("det_nlon", r["nlon"])
+	bake_mat.set_shader_parameter("det_has_water", r["has_water"])
+	bake_mat.set_shader_parameter("det_tau", r["tau_per_water"])
+	bake_vp.render_target_update_mode = SubViewport.UPDATE_ONCE
+	det_baked = _det_key(i)
+	det_baked_index = i
+	det_water = r["has_water"]
+	det_r_liquid = r["r_liquid"]
 	detail_ms = r.get("drawn_ms", 0.0)
 	return true
+
+
+## The detail texture: a float SubViewport drawn on demand (made on first use: about 100 MB of
+## graphics memory, measured by --detail-check).
+func _make_bake(w: int, h: int) -> void:
+	bake_vp = SubViewport.new()
+	bake_vp.size = Vector2i(w, h)
+	bake_vp.use_hdr_2d = true
+	bake_vp.disable_3d = true
+	bake_vp.render_target_update_mode = SubViewport.UPDATE_DISABLED
+	var rect := ColorRect.new()
+	rect.size = Vector2(w, h)
+	bake_mat = ShaderMaterial.new()
+	bake_mat.shader = load("res://shaders/detail_bake.gdshader")
+	rect.material = bake_mat
+	bake_vp.add_child(rect)
+	add_child(bake_vp)
+	_set_param("det_tex", bake_vp.get_texture())
+
+
+func _set_bake_tex(name: String, img: Image) -> void:
+	var t: ImageTexture = bake_tex.get(name)
+	if t == null or t.get_width() != img.get_width() or t.get_height() != img.get_height():
+		t = ImageTexture.create_from_image(img)
+		bake_tex[name] = t
+		bake_mat.set_shader_parameter(name, t)
+	else:
+		t.update(img)
 
 
 ## Whether the Smooth / Model grid switch applies: the value maps and the climate classes.
@@ -936,7 +1048,9 @@ func _build_legend(style: String, c: Dictionary, unit: String) -> void:
 		_legend_text("Model output: snow, sea ice, cloud cover, the sun.")
 		_legend_text("Diagnosed: vegetation colours from the climate classes.")
 		if _detail_on():
-			_legend_text("Drawn detail (invented): the clouds inside the model cells.")
+			_legend_text("Drawn detail (invented): the clouds inside the model cells. "
+					+ ("Their brightness comes from the drawn cloud water (optical depth for droplets of %.0f µm, ice counted as liquid; reflection τ / (τ + 7.7))." % det_r_liquid
+					if det_water else "This run saved no cloud water: the brightness follows the cover alone (as without drawn detail)."))
 		return
 	if style == "winds" or style == "ocean":
 		var what := "air" if style == "winds" else "water"
@@ -1418,12 +1532,10 @@ func _sync_controls() -> void:
 	ui.raw_level.set_value_no_signal(raw_level)
 
 
-## Play or pause the timeline; on pause the drawn detail (paused while playing) comes back.
+## Play or pause the timeline (with drawn detail, as fast as its hours are drawn).
 func _toggle_play() -> void:
 	playing = not playing
 	ui.play.text = "❚❚" if playing else "▶"
-	if not playing and _detail_on():
-		refresh()
 
 
 ## The view menu: 0 smooth, 1 model grid, 2 relief detail (not built), 3 drawn detail.

@@ -1014,7 +1014,7 @@ fn dump_bends() {
         ("straight", DetailGrid::straight(&g, 8)),
         ("bent", DetailGrid::new(&g, 8)),
     ] {
-        let d = draw(&dg, &w.cells(), R, step as f64 * 3600.0, 1);
+        let d = draw(&dg, &w.cells(), R, step as f64 * a.dt, 1);
         let v: Vec<PointDetail> = {
             use rayon::prelude::*;
             (0..rows * cols)
@@ -1068,5 +1068,303 @@ fn dump_bends() {
             let file = std::path::Path::new(&out).join(format!("{name}_{n}.npy"));
             crate::io::npy::write(&file, &f, &[rows, cols]).unwrap();
         }
+    }
+}
+
+/// Unit vector at latitude, longitude \[rad\].
+fn unit(lat: f64, lon: f64) -> [f64; 3] {
+    [lat.cos() * lon.cos(), lat.cos() * lon.sin(), lat.sin()]
+}
+
+fn dist(a: [f64; 3], b: [f64; 3]) -> f64 {
+    ((a[0] - b[0]).powi(2) + (a[1] - b[1]).powi(2) + (a[2] - b[2]).powi(2)).sqrt()
+}
+
+/// Bent cell borders (question 86): bending and unbending cancel to 1e-12, everywhere,
+/// the poles included.
+#[test]
+fn bend_and_unbend_cancel() {
+    let dg = DetailGrid::new(&grid(32, 64), 8);
+    assert_eq!(dg.bends.len(), 18);
+    let mut worst: f64 = 0.0;
+    for i in 0..20000 {
+        let x = unit(
+            (2.0 * rnd(i, 1) - 1.0).asin(),
+            rnd(i, 2) * std::f64::consts::TAU,
+        );
+        worst = worst.max(dist(dg.unbend(dg.bend(x)), x));
+        worst = worst.max(dist(dg.bend(dg.unbend(x)), x));
+    }
+    for x in [[0.0, 0.0, 1.0], [0.0, 0.0, -1.0]] {
+        worst = worst.max(dist(dg.unbend(dg.bend(x)), x));
+    }
+    assert!(worst < 1e-12, "bend and unbend: {worst:e}");
+}
+
+/// Bending keeps every area: the Jacobian of the bending (the ratio of the areas of a tiny
+/// patch after and before, by central differences, error of the order h²) is 1 to 1e-6 at
+/// random places and at the poles. (A triangle drawn between three bent corners is no test:
+/// the bent edges curve, and the bulge between them is of the order h·|F''| of the area.)
+#[test]
+fn bending_keeps_areas() {
+    let dg = DetailGrid::new(&grid(32, 64), 8);
+    let h = 1e-6;
+    let mut worst: f64 = 0.0;
+    for i in 0..20000 {
+        let x = match i {
+            0 => [0.0, 0.0, 1.0],
+            1 => [0.0, 0.0, -1.0],
+            _ => unit(
+                (2.0 * rnd(i, 3) - 1.0).asin(),
+                rnd(i, 4) * std::f64::consts::TAU,
+            ),
+        };
+        let e1 = normalize(cross(
+            if x[2].abs() < 0.9 {
+                [0.0, 0.0, 1.0]
+            } else {
+                [1.0, 0.0, 0.0]
+            },
+            x,
+        ));
+        let e2 = cross(x, e1);
+        let d = |e: [f64; 3]| -> [f64; 3] {
+            let p = dg.bend(normalize([0, 1, 2].map(|k| x[k] + h * e[k])));
+            let m = dg.bend(normalize([0, 1, 2].map(|k| x[k] - h * e[k])));
+            [0, 1, 2].map(|k| (p[k] - m[k]) / (2.0 * h))
+        };
+        let n = cross(d(e1), d(e2));
+        let jac = (n[0] * n[0] + n[1] * n[1] + n[2] * n[2]).sqrt();
+        worst = worst.max((jac - 1.0).abs());
+    }
+    assert!(worst < 1e-6, "area changed by {worst:e}");
+}
+
+/// No seam at any longitude and nothing special at the poles: the bending moves points by the
+/// same amount (statistically) in every band of longitude and in the polar caps as on the
+/// equator, and continuously across longitude 0.
+#[test]
+fn bends_without_seam_or_pole() {
+    let dg = DetailGrid::new(&grid(32, 64), 8);
+    let cell = std::f64::consts::PI / 32.0;
+    let moved = |x: [f64; 3]| dist(dg.bend(x), x) / cell;
+    // continuity across longitude 0, at all latitudes
+    for i in 0..200 {
+        let lat = (2.0 * rnd(i, 6) - 1.0).asin();
+        let (a, b) = (moved(unit(lat, -1e-9)), moved(unit(lat, 1e-9)));
+        assert!((a - b).abs() < 1e-6, "jump at longitude 0: {a} {b}");
+    }
+    // mean displacement in 12 bands of longitude (equal-area sampling in each)
+    let band = |lon0: f64, lon1: f64, lat_lo: f64, lat_hi: f64, seed: u32| -> f64 {
+        let n = 3000;
+        (0..n)
+            .map(|i| {
+                let (z0, z1) = (lat_lo.sin(), lat_hi.sin());
+                let z = z0 + (z1 - z0) * rnd(i, seed);
+                moved(unit(z.asin(), lon0 + (lon1 - lon0) * rnd(i, seed + 1)))
+            })
+            .sum::<f64>()
+            / n as f64
+    };
+    let tau = std::f64::consts::TAU;
+    let half = std::f64::consts::FRAC_PI_2;
+    let all = band(0.0, tau, -half, half, 10);
+    for k in 0..12 {
+        let m = band(
+            k as f64 * tau / 12.0,
+            (k + 1) as f64 * tau / 12.0,
+            -half,
+            half,
+            20 + k,
+        );
+        assert!(
+            (m / all - 1.0).abs() < 0.25,
+            "longitude band {k}: {m:.3} against {all:.3}"
+        );
+    }
+    // the polar caps (0.5 rad, about five cells) against 400 caps of that size at random places:
+    // the bending varies from cap to cap, so a pole must only lie within their spread. (At two
+    // cells this drawing happens to have a quiet spot at the north pole, 0.12 cells against
+    // 0.13-0.31 elsewhere; quiet spots of that size are somewhere in every drawing.)
+    let cap = 0.5;
+    let in_cap = |c: [f64; 3], seed: u32| -> f64 {
+        (0..400)
+            .map(|i| moved(random_near(c, cap, i + 7919 * seed as usize)))
+            .sum::<f64>()
+            / 400.0
+    };
+    let mut others: Vec<f64> = (0..400)
+        .map(|k| {
+            let c = unit(
+                (2.0 * rnd(k, 60) - 1.0).asin(),
+                rnd(k, 61) * std::f64::consts::TAU,
+            );
+            in_cap(c, k as u32 + 1)
+        })
+        .collect();
+    others.sort_by(|a, b| a.total_cmp(b));
+    let (lo, hi) = (others[4], others[395]);
+    let north = in_cap([0.0, 0.0, 1.0], 9001);
+    let south = in_cap([0.0, 0.0, -1.0], 9002);
+    for (name, m) in [("north", north), ("south", south)] {
+        assert!(
+            m > lo && m < hi,
+            "{name} polar cap {m:.3} outside the 1-99 % of caps elsewhere ({lo:.3}-{hi:.3})"
+        );
+    }
+    println!("mean displacement {all:.3} cells; poles {north:.3} {south:.3}; caps elsewhere {lo:.3}-{hi:.3}");
+}
+
+/// The cell map of the viewer's texture: each cell covers its own area (bending keeps areas),
+/// up to the texels along its border; and it names the cell `eval_at` draws at each texel.
+#[test]
+fn cell_map_keeps_cell_areas() {
+    let g = grid(32, 64);
+    let (w, h) = (2048, 1024);
+    let mut means = Vec::new();
+    for (name, dg) in [
+        ("straight", DetailGrid::straight(&g, 8)),
+        ("bent", DetailGrid::new(&g, 8)),
+    ] {
+        let map = dg.cell_map(w, h);
+        let mut area = vec![0.0; g.len()];
+        for (p, &k) in map.iter().enumerate() {
+            let y = p / w;
+            let (n, s) = (
+                (90.0 - y as f64 * 180.0 / h as f64).to_radians().sin(),
+                (90.0 - (y + 1) as f64 * 180.0 / h as f64)
+                    .to_radians()
+                    .sin(),
+            );
+            area[k as usize] += (n - s) / (2.0 * w as f64);
+        }
+        let mut err: Vec<f64> = (0..g.len())
+            .map(|k| {
+                let j = k / g.nlon;
+                let own = (dg.mu_edges[j] - dg.mu_edges[j + 1]) / (2.0 * g.nlon as f64);
+                (area[k] / own - 1.0).abs()
+            })
+            .collect();
+        err.sort_by(|a, b| a.total_cmp(b));
+        let mean = err.iter().sum::<f64>() / err.len() as f64;
+        let max = err[err.len() - 1];
+        println!("{name}: cell areas in the texture, mean |error| {mean:.4}, max {max:.4}");
+        means.push(mean);
+        // the cell named is the one eval_at draws (its Loc): every 97th texel
+        for p in (0..w * h).step_by(97) {
+            let (y, x) = (p / w, p % w);
+            let lat = 90.0 - (y as f64 + 0.5) / h as f64 * 180.0;
+            let lon = (x as f64 + 0.5) / w as f64 * 360.0 - 180.0;
+            let l = dg.loc_at(lat.to_radians().sin(), lon.to_radians());
+            assert_eq!(map[p] as usize, l.j * g.nlon + l.i);
+        }
+    }
+    // the texture's rows do not fall on the cell edges (half a row of 32 in each cell: 1.6 %
+    // with straight cells); bent cells must be no worse than that, the texels along their
+    // longer, bent borders included
+    assert!(
+        means[1] < 1.5 * means[0] && means[0] < 0.02,
+        "areas: straight {:.4}, bent {:.4}",
+        means[0],
+        means[1]
+    );
+}
+
+/// The heaviest drawn rain (owner, step 5 of the order of 2026-12-17; not capped: the
+/// calibration decides): per sample of `TOYCLIM_DETAIL_SAMPLES` (default 0, 248, 496, 743) the
+/// model's heaviest cell, the drawn maximum at the drawing's own points and on a 0.1° grid, its
+/// 99.99th percentile there, and the share of the area over 500 mm/day.
+#[test]
+#[ignore]
+fn rain_extremes() {
+    let Ok(run) = std::env::var("TOYCLIM_DETAIL_RUN") else {
+        return;
+    };
+    let samples: Vec<usize> = std::env::var("TOYCLIM_DETAIL_SAMPLES")
+        .unwrap_or_else(|_| "0,248,496,743".into())
+        .split(',')
+        .map(|s| s.trim().parse().unwrap())
+        .collect();
+    let mut a = crate::atlas::RunArchive::open(std::path::Path::new(&run)).unwrap();
+    let g = a.grid.clone();
+    let steps = a.snapshot_steps(&["precip"]);
+    let dg = DetailGrid::new(&g, VIEWER_SUB);
+    for i in samples {
+        let step = steps[i];
+        let w = SnapshotWeather::read(&mut a, step).unwrap();
+        let d = draw(
+            &dg,
+            &w.cells(),
+            a.planet.radius,
+            step as f64 * a.dt,
+            VIEWER_SEED,
+        );
+        let model_max = w.rain.iter().cloned().fold(0.0, f64::max);
+        let fine_max = d.rain.iter().cloned().fold(0.0, f64::max);
+        let (rows, cols) = (1800usize, 3600usize);
+        use rayon::prelude::*;
+        let pts: Vec<(f64, f64, f64, usize)> = (0..rows * cols)
+            .into_par_iter()
+            .map(|p| {
+                let lat = 90.0 - (p / cols) as f64 * 0.1 - 0.05;
+                let lon = (p % cols) as f64 * 0.1 + 0.05;
+                let (mu, l) = (lat.to_radians().sin(), lon.to_radians());
+                let e = d.eval_at(&dg, mu, l);
+                let c = dg.loc_at(mu, l);
+                (e.rain, e.cover, lat.to_radians().cos(), c.j * g.nlon + c.i)
+            })
+            .collect();
+        // rule 1 over the continuous drawing (as the texture shows it): means over each bent
+        // cell, by area, against the model
+        let (mut rs, mut cs, mut ws) = (vec![0.0; g.len()], vec![0.0; g.len()], vec![0.0; g.len()]);
+        for &(r, c, wgt, k) in &pts {
+            rs[k] += r * wgt;
+            cs[k] += c * wgt;
+            ws[k] += wgt;
+        }
+        let total_w = |f: &dyn Fn(usize) -> f64| -> f64 {
+            (0..g.len())
+                .map(|k| f(k) * g.weights[k / g.nlon])
+                .sum::<f64>()
+                / (2.0 * g.nlon as f64)
+        };
+        let rain_err = total_w(&|k| (rs[k] / ws[k] - w.rain[k].max(0.0)).abs())
+            / total_w(&|k| w.rain[k].max(0.0));
+        let cover_err = total_w(&|k| (cs[k] / ws[k] - w.cover[k].clamp(0.0, 1.0)).abs());
+        let mut rel: Vec<f64> = (0..g.len())
+            .filter(|&k| w.rain[k] > 1.0)
+            .map(|k| (rs[k] / ws[k] / w.rain[k] - 1.0).abs())
+            .collect();
+        rel.sort_by(|a, b| a.total_cmp(b));
+        println!(
+            "sample {i}: means over the bent cells of the drawing on a 0.1° grid (about 780 points per cell): cover mean |error| {cover_err:.4}; rain mean |error| / mean rain {rain_err:.3}; cells with over 1 mm/day: median |error| {:.1} %, 95th percentile {:.0} %, worst {:.0} %",
+            100.0 * rel[rel.len() / 2],
+            100.0 * rel[rel.len() * 95 / 100],
+            100.0 * rel[rel.len() - 1]
+        );
+        let mut v: Vec<(f64, f64)> = pts.iter().map(|x| (x.0, x.2)).collect();
+        let total: f64 = v.iter().map(|x| x.1).sum();
+        let over: f64 = v.iter().filter(|x| x.0 > 500.0).map(|x| x.1).sum();
+        v.sort_by(|x, y| x.0.total_cmp(&y.0));
+        let grid_max = v[v.len() - 1];
+        let (mut acc, mut p9999) = (0.0, 0.0);
+        for x in v.iter().rev() {
+            acc += x.1;
+            if acc >= 1e-4 * total {
+                p9999 = x.0;
+                break;
+            }
+        }
+        // where the heaviest model cell is
+        let km = (0..g.len())
+            .max_by(|&x, &y| w.rain[x].total_cmp(&w.rain[y]))
+            .unwrap();
+        println!(
+            "sample {i} (step {step}): model's heaviest cell {model_max:.0} mm/day (row {}, column {}); drawn: max at the drawing's points {fine_max:.0}, on the 0.1° grid {:.0} mm/day (99.99th percentile by area {p9999:.0}); area over 500 mm/day {:.2e} of the planet",
+            km / g.nlon,
+            km % g.nlon,
+            grid_max.0,
+            over / total
+        );
     }
 }

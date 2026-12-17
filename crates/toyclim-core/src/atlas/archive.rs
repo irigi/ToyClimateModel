@@ -44,6 +44,9 @@ pub struct RunArchive {
     /// The ocean's mixed layer (or slab) depth H_s \[m\] (`config.surface.mixed_layer_depth`),
     /// where the configuration names it.
     pub mixed_layer_depth: Option<f64>,
+    /// Effective radius of the liquid cloud droplets \[µm\] (`config.physics.clouds.r_liquid`,
+    /// else the model's default).
+    pub r_liquid: f64,
     /// Monthly climatologies already read, `[month][lat·lon]`.
     cache: HashMap<String, Vec<Vec<f32>>>,
 }
@@ -205,8 +208,13 @@ impl RunArchive {
         let mixed_layer_depth = meta
             .pointer("/config/surface/mixed_layer_depth")
             .and_then(Value::as_f64);
+        let r_liquid = meta
+            .pointer("/config/physics/clouds/r_liquid")
+            .and_then(Value::as_f64)
+            .unwrap_or(crate::physics::clouds::R_LIQUID_DEFAULT);
         Ok(RunArchive {
             dir: dir.to_path_buf(),
+            r_liquid,
             ocean_layer_depth,
             mixed_layer_depth,
             truncation: meta.get("truncation").and_then(Value::as_u64).unwrap_or(0) as usize,

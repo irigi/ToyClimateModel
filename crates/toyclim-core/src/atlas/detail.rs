@@ -262,6 +262,35 @@ impl DetailGrid {
         }
     }
 
+    /// Where the planet's point (μ, λ) is drawn from: its place in the straight cells (the
+    /// cell and the interpolation weights), through the bends undone.
+    pub fn loc_at(&self, mu: f64, lon: f64) -> Loc {
+        if self.bends.is_empty() {
+            return self.locate(mu, lon);
+        }
+        let c0 = (1.0 - mu * mu).max(0.0).sqrt();
+        let y = self.unbend([c0 * lon.cos(), c0 * lon.sin(), mu]);
+        self.locate(y[2].clamp(-1.0, 1.0), y[1].atan2(y[0]))
+    }
+
+    /// The model cell (j · nlon + i) drawn at each texel centre of a `w` × `h` latitude-longitude
+    /// texture (rows from 90° southward, columns from −180° eastward; texel (x, y) at
+    /// lat = 90 − (y + ½) 180 / h, lon = (x + ½) 360 / w − 180 degrees), worked out in f64 as
+    /// [`Detail::eval_at`] does. The viewer's GPU takes the cell from it: in f32 it would put
+    /// points within about 1e-6 rad of a bent cell border into the neighbouring cell.
+    pub fn cell_map(&self, w: usize, h: usize) -> Vec<f32> {
+        (0..w * h)
+            .into_par_iter()
+            .map(|p| {
+                let (y, x) = (p / w, p % w);
+                let lat = 90.0 - (y as f64 + 0.5) / h as f64 * 180.0;
+                let lon = (x as f64 + 0.5) / w as f64 * 360.0 - 180.0;
+                let l = self.loc_at(lat.to_radians().sin(), lon.to_radians());
+                (l.j * self.nlon + l.i) as f32
+            })
+            .collect()
+    }
+
     /// [`DetailGrid::smooth`] at one point.
     pub fn smooth_at(&self, l: &Loc, f: &[f64]) -> f64 {
         let nlon = self.nlon;
@@ -621,12 +650,7 @@ impl Detail {
         let c0 = (1.0 - mu * mu).max(0.0).sqrt();
         let r = [c0 * lon.cos(), c0 * lon.sin(), mu];
         // the point of the straight cells that is drawn here: it says which cell this is
-        let l = if dg.bends.is_empty() {
-            dg.locate(mu, lon)
-        } else {
-            let y = dg.unbend(r);
-            dg.locate(y[2].clamp(-1.0, 1.0), y[1].atan2(y[0]))
-        };
+        let l = dg.loc_at(mu, lon);
         let k = l.j * dg.nlon + l.i;
         let (us, vs) = (dg.smooth_at(&l, &cp.u), dg.smooth_at(&l, &cp.v));
         let (east, north) = east_north(r);
@@ -944,6 +968,27 @@ pub fn shader_constants() -> [f64; 9] {
         SOFT, EDGE_SLOPE, EDGE_MID, EDGE_SOFT, EDGE_FLOOR, GATE_LOW, GATE_HIGH, DRIZZLE, RAIN_THICK,
     ]
 }
+
+/// Optical depth over which a cloud reflects half the light, in `brightness` (as in
+/// `tools/detail_prototype.py`).
+pub const REFLECT_HALF: f64 = 7.7;
+
+/// Visible optical depth per unit of condensed water path \[m² kg⁻¹\] for droplets of effective
+/// radius `r_liquid` \[µm\]: τ = 3 W / (2 ρ_w r_e). Ice is counted as liquid (`clwvi` holds
+/// both and does not tell them apart).
+pub fn tau_per_water(r_liquid: f64) -> f64 {
+    1.5 / (1000.0 * r_liquid * 1e-6)
+}
+
+/// The reflection of drawn cloud at a point: cover c times τ / (τ + 7.7), τ from the drawn
+/// cloud water W \[kg m⁻²\] (display only, the planet view).
+pub fn brightness(cover: f64, water: f64, r_liquid: f64) -> f64 {
+    let tau = tau_per_water(r_liquid) * water.max(0.0);
+    cover * tau / (tau + REFLECT_HALF)
+}
+
+/// Size of the viewer's drawn-detail texture (one hour drawn once on the GPU; question 85).
+pub const VIEWER_TEX: (usize, usize) = (4096, 2048);
 
 /// Seed of the drawn detail in the viewer (any fixed number: the same world, seed and time give
 /// the same picture).

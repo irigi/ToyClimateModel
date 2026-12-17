@@ -156,185 +156,23 @@ vec3 classed(float v, out float coord) {
 
 // ---------------------------------------------------------------------------------------
 // Drawn detail (view 4 of docs/plans/fine-detail.md; "Now" only; INVENTED, labelled on
-// screen): clouds and rain inside the model cells that keep each cell's mean. The same
-// pattern and cell values as toyclim_core::atlas::detail (`Detail::eval_at`), evaluated per
-// pixel; the values come from ClimateArchive.get_detail (explorer.gd `_upload_detail`).
+// screen): drawn once per hour into a latitude-longitude texture by detail_bake.gdshader
+// (explorer.gd `_bake_detail`): cover 0–1, rain mm/day, cloud water kg m⁻² (−1 without),
+// cloud brightness (−1 without cloud water). Texel centres at lon = (i + ½) 360 / W − 180.
 uniform bool has_detail = false;
 // 0 cloud cover 0–1 (planet), 1 cover in %, 2 rain in mm/day (the value maps)
 uniform int detail_out = 0;
-uniform sampler2D det0 : filter_nearest, repeat_disable; // d, e, u, v
-uniform sampler2D det1 : filter_nearest, repeat_disable; // wet, largest cover, rain k, water k
-uniform sampler2D det2 : filter_nearest, repeat_disable; // cover a, b, rain a, b
-uniform sampler2D det3 : filter_nearest, repeat_disable; // water a, b, largest rain, bare
-uniform sampler2D det_mu : filter_nearest, repeat_disable; // μ of cell centres; of edges
-uniform int det_nlat = 2;
-uniform int det_nlon = 4;
-uniform int det_nwaves = 0;
-uniform float det_wave[64]; // fade, back, scale, offset per wave
-uniform int det_seed[16];
-uniform float det_k[9]; // see toyclim_core::atlas::detail::shader_constants
+uniform sampler2D det_tex : filter_linear, repeat_disable;
 
-struct DetLoc {
-	int j;
-	int i;
-	int j0;
-	float wj;
-	int i0;
-	float wi;
-	float py;
-	float px;
-};
-
-uint det_hash(ivec3 q, uint seed) {
-	uint h = (uint(q.x) * 73856093u) ^ (uint(q.y) * 19349663u) ^ (uint(q.z) * 83492791u)
-			^ (seed * 2654435761u);
-	h = (h ^ (h >> 15u)) * 739982445u;
-	h = (h ^ (h >> 12u)) * 695872825u;
-	return h ^ (h >> 15u);
-}
-
-float det_noise(vec3 p, uint seed) {
-	vec3 fi = floor(p);
-	vec3 f = p - fi;
-	f = f * f * f * (f * (f * 6.0 - 15.0) + 10.0);
-	ivec3 b = ivec3(fi);
-	float o = 0.0;
-	for (int c = 0; c < 8; c++) {
-		ivec3 d = ivec3(c & 1, (c >> 1) & 1, (c >> 2) & 1);
-		vec3 w3 = mix(1.0 - f, f, vec3(d));
-		o += w3.x * w3.y * w3.z * (float(det_hash(b + d, seed)) / 2147483648.0 - 1.0);
-	}
-	return o;
-}
-
-float det_pattern(vec3 r, vec3 v) {
-	float g = 0.0;
-	for (int w = 0; w < 16; w++) {
-		if (w >= det_nwaves) {
-			break;
-		}
-		vec3 p = r - v * det_wave[4 * w + 1];
-		p = p / length(p) * det_wave[4 * w + 2] + det_wave[4 * w + 3];
-		g += det_wave[4 * w] * det_noise(p, uint(det_seed[w]));
-	}
-	return g;
-}
-
-float det_mu_c(int j) {
-	return texelFetch(det_mu, ivec2(j, 0), 0).r;
-}
-float det_mu_e(int j) {
-	return texelFetch(det_mu, ivec2(j, 1), 0).r;
-}
-
-DetLoc det_locate(float mu, float lon) {
-	float dl = 6.283185307179586 / float(det_nlon);
-	lon = mod(lon + 0.5 * dl, 6.283185307179586) - 0.5 * dl;
-	// first centre not north of mu, first edge south of mu (both run north to south)
-	int lo = 0;
-	int hi = det_nlat;
-	for (int it = 0; it < 12 && lo < hi; it++) {
-		int m = (lo + hi) / 2;
-		if (det_mu_c(m) > mu) { lo = m + 1; } else { hi = m; }
-	}
-	int k = lo;
-	lo = 0;
-	hi = det_nlat + 1;
-	for (int it = 0; it < 12 && lo < hi; it++) {
-		int m = (lo + hi) / 2;
-		if (det_mu_e(m) >= mu) { lo = m + 1; } else { hi = m; }
-	}
-	DetLoc l;
-	l.j = clamp(lo - 1, 0, det_nlat - 1);
-	if (k == 0) {
-		l.j0 = 0;
-		l.wj = 0.0;
-	} else if (k >= det_nlat) {
-		l.j0 = det_nlat - 2;
-		l.wj = 1.0;
-	} else {
-		float a = det_mu_c(k - 1);
-		l.j0 = k - 1;
-		l.wj = (a - mu) / (a - det_mu_c(k));
-	}
-	l.j0 = min(l.j0, det_nlat - 2);
-	float c = lon / dl;
-	float f = floor(c);
-	float x = (lon + 0.5 * dl) / dl;
-	l.i = int(mod(floor(x), float(det_nlon)));
-	l.i0 = int(mod(f, float(det_nlon)));
-	l.wi = c - f;
-	float e0 = det_mu_e(l.j);
-	float e1 = det_mu_e(l.j + 1);
-	l.py = 2.0 * (e0 - mu) / (e0 - e1) - 1.0;
-	l.px = 2.0 * (x - floor(x)) - 1.0;
-	return l;
-}
-
-vec4 det_cell(sampler2D t, int j, int i) {
-	return texelFetch(t, ivec2((i % det_nlon + det_nlon) % det_nlon, clamp(j, 0, det_nlat - 1)), 0);
-}
-
-// DetailGrid::smooth at the point, all four channels
-vec4 det_smooth(sampler2D t, DetLoc l) {
-	int j1 = min(l.j0 + 1, det_nlat - 1);
-	vec4 up = det_cell(t, l.j0, l.i0) * (1.0 - l.wi) + det_cell(t, l.j0, l.i0 + 1) * l.wi;
-	vec4 dn = det_cell(t, j1, l.i0) * (1.0 - l.wi) + det_cell(t, j1, l.i0 + 1) * l.wi;
-	return up * (1.0 - l.wj) + dn * l.wj;
-}
-
-// DetailGrid::smooth_min at the point, all four channels
-vec4 det_smooth_min(sampler2D t, DetLoc l) {
-	int dj = l.py < 0.0 ? -1 : 1;
-	int di = l.px < 0.0 ? -1 : 1;
-	float wy = abs(l.py);
-	float wx = abs(l.px);
-	vec4 own = det_cell(t, l.j, l.i);
-	vec4 ns = min(own, det_cell(t, l.j + dj, l.i));
-	vec4 ew = min(own, det_cell(t, l.j, l.i + di));
-	vec4 corner = min(min(ns, ew), det_cell(t, l.j + dj, l.i + di));
-	return (own * (1.0 - wx) + ew * wx) * (1.0 - wy) + (ns * (1.0 - wx) + corner * wx) * wy;
-}
-
-// Cover (0–1), rain (mm/day) and cloud water at (lat, lon) in degrees; with `full` false only
-// the cover (the planet view needs no more).
-vec3 detail_at(float lat, float lon, bool full) {
-	float mu = sin(lat * DEG);
-	float lr = lon * DEG;
-	DetLoc l = det_locate(mu, lr);
-	vec4 s0 = det_smooth(det0, l);
-	// cos φ directly: √(1 − μ²) would magnify the GPU's rounding of μ near the poles (by
-	// μ / cos φ, about 100 at 89.5°) and move the point in the noise lattice
-	float c0 = cos(lat * DEG);
-	float sl = sin(lr);
-	float cl = cos(lr);
-	vec3 r = vec3(c0 * cl, c0 * sl, mu);
-	vec3 v = vec3(-s0.z * sl - s0.w * mu * cl, s0.z * cl - s0.w * mu * sl, s0.w * c0);
-	float g = det_pattern(r, v);
-	vec4 a = det_cell(det2, l.j, l.i);
-	float c = a.x * clamp((g + s0.x) / det_k[0] + 0.5, 0.0, 1.0) + a.y;
-	if (!full) {
-		return vec3(c, 0.0, 0.0);
-	}
-	vec4 b = det_cell(det3, l.j, l.i);
-	vec4 m = det_smooth_min(det1, l);
-	float gate = m.y > 0.0 ? clamp((c / m.y - det_k[5]) / (det_k[6] - det_k[5]), 0.0, 1.0) : 1.0;
-	float drizzle = det_k[7] * exp(3.0 * g);
-	float edge = clamp((g + s0.x + det_k[1] * (m.x - det_k[2])) / det_k[3] + 0.5, det_k[4], 1.0);
-	float bare_w = floor(b.w * 0.5 + 0.25);
-	float bare_r = b.w - 2.0 * bare_w;
-	float core = ((max(g + s0.y, 0.0) + drizzle) * c + drizzle * bare_r) * edge * gate;
-	float rain = a.z * (core * m.z) + a.w;
-	float wet = b.z > 0.0 ? rain / b.z : 0.0;
-	float f = c * exp(2.0 * g) * (1.0 + (det_k[8] - 1.0) * wet) + det_k[7] * exp(2.0 * g) * bare_w;
-	return vec3(c, rain, b.x * (f * m.w) + b.y);
+vec4 detail_tex(float lat, float lon) {
+	return texture(det_tex, vec2(fract((lon + 180.0) / 360.0), (90.0 - lat) / 180.0));
 }
 
 // The value of a value map at a point: the drawn detail when it is on, else the field
 // texture.
 float map_value(vec2 uv, float lat, float lon) {
 	if (has_detail && detail_out > 0) {
-		vec3 d = detail_at(lat, lon, detail_out == 2);
+		vec4 d = detail_tex(lat, lon);
 		return detail_out == 1 ? 100.0 * d.x : d.y;
 	}
 	return texture(field, vin(uv, textureSize(field, 0))).r * value_scale + value_offset;
@@ -368,10 +206,15 @@ vec3 planet_colour(vec2 uv, float lat, float lon) {
 	vec3 col = base * light;
 	if (has_detail || has_clouds) {
 		// the model's cover, smooth; or, at "Now" with drawn detail, the invented detail
-		// whose mean over each model cell is the model's cover
-		float a = has_detail
-				? clamp(detail_at(lat, lon, false).x, 0.0, 1.0)
-				: clamp(texture(clouds, vin(uv, textureSize(clouds, 0))).r * cloud_scale / 100.0, 0.0, 1.0);
+		// whose mean over each model cell is the model's cover, as bright as its drawn cloud
+		// water makes it (c τ / (τ + 7.7)) where the run saved cloud water, else by its cover
+		float a;
+		if (has_detail) {
+			vec4 d = detail_tex(lat, lon);
+			a = clamp(d.w >= 0.0 ? d.w : d.x, 0.0, 1.0);
+		} else {
+			a = clamp(texture(clouds, vin(uv, textureSize(clouds, 0))).r * cloud_scale / 100.0, 0.0, 1.0);
+		}
 		float cl = real_sun ? (0.2 + 0.8 * max(cosz, 0.0)) * day : 1.0;
 		col = mix(col, vec3(0.97) * cl, a);
 	}
@@ -404,12 +247,6 @@ vec3 atlas_colour(float lat, float lon) {
 	vec2 uv = tex_uv(lat, lon);
 	vec3 c;
 	float iso = 0.0;
-	if (style == 6 || style == 7) {
-		// check of the drawn detail (viewer --detail-check), no overlays: 6 the cover as
-		// grey; 7 the rain, 0–2 mm/day as grey
-		vec3 d = has_detail ? detail_at(lat, lon, style == 7) : vec3(0.0);
-		return vec3(style == 6 ? clamp(d.x, 0.0, 1.0) : clamp(d.y / 2.0, 0.0, 1.0));
-	}
 	if (style == 4) {
 		c = planet_colour(uv, lat, lon);
 		return star_marks(mix(c, vec3(1.0), graticule(lat, lon) * 0.3), lat, lon);

@@ -61,7 +61,7 @@ mod config;
 mod low;
 
 pub(crate) use config::diagnostic_clouds;
-pub use config::CLOUD_KEYS;
+pub use config::{CLOUD_KEYS, R_LIQUID_DEFAULT};
 
 use super::column::{ColumnCtx, ColumnScheme, ColumnState, SurfaceExchange, Workspace};
 use super::condensation::Condensable;

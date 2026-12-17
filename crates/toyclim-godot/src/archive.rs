@@ -4,6 +4,8 @@
 use crate::{rf_image, rgba_image, rgbaf_image};
 use godot::classes::Image;
 use godot::prelude::*;
+use std::collections::VecDeque;
+use std::sync::Arc;
 use toyclim_core::atlas::detail::{self, Detail, DetailGrid, SnapshotWeather};
 use toyclim_core::atlas::flow::{FlowImage, WindLevel};
 use toyclim_core::atlas::koppen;
@@ -26,8 +28,38 @@ pub struct ClimateArchive {
     /// Snapshot steps of the "Now" timeline (those with near-surface temperature).
     steps: Vec<u64>,
     last_error: GString,
-    /// The drawn detail of the last "Now" step asked for (display only; view 4).
-    detail: Option<(u64, DetailGrid, Detail)>,
+    /// Drawn detail (display only; view 4): the hours drawn last, the one being drawn in the
+    /// background and the one asked for next.
+    detail: DetailCache,
+}
+
+/// Hours kept drawn (the one shown, the one before, the one prepared next).
+const DETAIL_KEEP: usize = 3;
+
+/// One drawn hour: the drawing and the time it took \[ms\].
+type Drawn = (Arc<DetailGrid>, Detail, f64);
+
+/// The background drawing of one hour (and of the run's cell map, with its first hour).
+type Worker = std::thread::JoinHandle<(Drawn, Option<Vec<f32>>)>;
+
+/// The drawn hours of a run and the background drawing of the next ([`ClimateArchive::
+/// detail_request`]). One hour is drawn at a time, on one thread (rayon inside `draw`).
+#[derive(Default)]
+struct DetailCache {
+    grid: Option<Arc<DetailGrid>>,
+    done: VecDeque<(u64, Drawn)>,
+    busy: Option<(u64, Worker)>,
+    /// The model cell at each texel centre of the viewer's texture ([`DetailGrid::cell_map`];
+    /// once per run, with its first hour).
+    cell_map: Option<Arc<Vec<f32>>>,
+    next: Option<u64>,
+    failed: Option<(u64, String)>,
+}
+
+impl DetailCache {
+    fn get(&self, step: u64) -> Option<&Drawn> {
+        self.done.iter().find(|d| d.0 == step).map(|d| &d.1)
+    }
 }
 
 #[godot_api]
@@ -38,6 +70,8 @@ impl ClimateArchive {
         let dir = std::path::PathBuf::from(path.to_string());
         match Explorer::open(&dir, width.max(2) as usize, height.max(2) as usize) {
             Ok(ex) => {
+                // a new run: forget its drawings (one still being drawn finishes unseen)
+                self.detail = DetailCache::default();
                 self.steps = ex.archive.snapshot_steps(&["tas"]);
                 self.ex = Some(ex);
                 self.last_error = GString::new();
@@ -235,48 +269,109 @@ impl ClimateArchive {
         d
     }
 
-    /// Drawn detail (view 4 of `docs/plans/fine-detail.md`, **invented**, display only) at "Now"
-    /// step `index`, for the shader: the cell values as four FORMAT_RGBAF images of nlon ×
-    /// nlat (`cells0`: d, e, u, v; `cells1`: wet, largest cover, rain factor, water factor;
-    /// `cells2`: cover a, b, rain a, b; `cells3`: water a, b, largest rain, bare rain + 2 bare
-    /// water), the μ of the cell centres and edges (`mu`, FORMAT_RF, nlat + 1 × 2), the waves
-    /// of the pattern (`waves`: fade, back, scale, offset each; `seeds`) and `has_water`,
-    /// `cover_name` and `drawn_ms` (the time `draw` took, only when it ran: a step asked for again
-    /// is kept). Empty with `get_last_error` when the step lacks an input (cover, rain or the
-    /// 850 hPa wind).
+    /// Ask for the drawn detail of "Now" step `index` (view 4 of `docs/plans/fine-detail.md`,
+    /// **invented**, display only). Never waits for the drawing: 2 drawn (ready for
+    /// [`get_detail`]), 1 being drawn or next in line (poll with [`detail_poll`]), 0 not possible
+    /// (`get_last_error` says why: the step lacks cover, rain or the 850 hPa wind). The inputs
+    /// are read here; the drawing runs in the background, one hour at a time; a later request
+    /// replaces one still waiting.
+    #[func]
+    fn detail_request(&mut self, index: i64) -> i64 {
+        let Some(TimeSel::Snapshot { step, .. }) = self.sel(SCALE_NOW, index, false) else {
+            return 0;
+        };
+        if self.detail.get(step).is_some() {
+            return 2;
+        }
+        if let Some((s, e)) = &self.detail.failed {
+            if *s == step {
+                self.last_error = GString::from(e.as_str());
+                return 0;
+            }
+        }
+        if self.detail.busy.as_ref().map(|b| b.0) == Some(step) {
+            return 1;
+        }
+        if self.detail.busy.is_some() {
+            self.detail.next = Some(step);
+            return 1;
+        }
+        if self.start_drawing(step) {
+            1
+        } else {
+            0
+        }
+    }
+
+    /// Collect a finished background drawing and start the one waiting; the step index (in
+    /// the "Now" timeline) of the hour just finished, else −1. Call once per frame while a
+    /// request is open.
+    #[func]
+    fn detail_poll(&mut self) -> i64 {
+        let finished = match &self.detail.busy {
+            Some((_, h)) if h.is_finished() => self.detail.busy.take(),
+            _ => None,
+        };
+        let Some((step, h)) = finished else {
+            return -1;
+        };
+        match h.join() {
+            Ok((drawn, map)) => {
+                if let Some(m) = map {
+                    self.detail.cell_map = Some(Arc::new(m));
+                }
+                self.detail.done.push_back((step, drawn));
+                while self.detail.done.len() > DETAIL_KEEP {
+                    self.detail.done.pop_front();
+                }
+            }
+            Err(_) => self.detail.failed = Some((step, "drawn detail: the drawing failed".into())),
+        }
+        if let Some(n) = self.detail.next.take() {
+            if self.detail.get(n).is_none() {
+                self.start_drawing(n);
+            }
+        }
+        self.steps
+            .iter()
+            .position(|&s| s == step)
+            .map_or(-1, |p| p as i64)
+    }
+
+    /// The drawn detail of "Now" step `index` for the shader, once [`detail_request`] said 2
+    /// (else empty): the cell values as four FORMAT_RGBAF images of nlon × nlat (`cells0`: d,
+    /// e, u, v; `cells1`: wet, largest cover, rain factor, water factor; `cells2`: cover a, b,
+    /// rain a, b; `cells3`: water a, b, largest rain, bare rain + 2 bare water), the μ of the
+    /// cell centres and edges (`mu`, FORMAT_RF, nlat + 1 × 2), the waves of the pattern
+    /// (`waves`: fade, back, scale, offset each; `seeds`), the bends of the cell borders
+    /// (`bends`: axis x, y, z, amplitude, wavenumber, phase each), `has_water`, `tau_per_water`
+    /// (the optical depth per kg m⁻² of cloud water for the run's droplets of `r_liquid` µm),
+    /// `drawn_ms` (the
+    /// time the drawing took).
     #[func]
     fn get_detail(&mut self, index: i64) -> VarDictionary {
         let mut out = VarDictionary::new();
         let Some(TimeSel::Snapshot { step, .. }) = self.sel(SCALE_NOW, index, false) else {
             return out;
         };
-        let Some(ex) = self.ex.as_mut() else {
+        let Some(r_liquid) = self.ex.as_ref().map(|e| e.archive.r_liquid) else {
             return out;
         };
-        if self.detail.as_ref().map(|d| d.0) != Some(step) {
-            let t0 = std::time::Instant::now();
-            let a = &mut ex.archive;
-            let w = match SnapshotWeather::read(a, step) {
-                Ok(w) => w,
-                Err(e) => {
-                    self.detail = None;
-                    self.last_error = GString::from(format!("drawn detail: {e}").as_str());
-                    return out;
-                }
-            };
-            let dg = DetailGrid::new(&a.grid, detail::VIEWER_SUB);
-            let d = detail::draw(
-                &dg,
-                &w.cells(),
-                a.planet.radius,
-                step as f64 * a.dt,
-                detail::VIEWER_SEED,
-            );
-            self.detail = Some((step, dg, d));
-            out.set("cover_name", w.cover_name);
-            out.set("drawn_ms", t0.elapsed().as_secs_f64() * 1e3);
-        }
-        let (_, dg, d) = self.detail.as_ref().unwrap();
+        let Some((dg, d, ms)) = self.detail.get(step) else {
+            self.last_error = GString::from("drawn detail: this hour is not drawn yet");
+            return out;
+        };
+        out.set("drawn_ms", *ms);
+        out.set("tex_w", detail::VIEWER_TEX.0 as i64);
+        out.set("tex_h", detail::VIEWER_TEX.1 as i64);
+        out.set("tau_per_water", detail::tau_per_water(r_liquid));
+        out.set("r_liquid", r_liquid);
+        let bends: Vec<f32> = dg
+            .bends
+            .iter()
+            .flat_map(|t| [t.axis[0], t.axis[1], t.axis[2], t.amp, t.k, t.phase].map(|x| x as f32))
+            .collect();
+        out.set("bends", &PackedFloat32Array::from(bends.as_slice()));
         let c = &d.cells;
         let (nlat, nlon) = (dg.nlat, dg.nlon);
         let n = nlat * nlon;
@@ -323,19 +418,36 @@ impl ClimateArchive {
         out
     }
 
-    /// The drawn detail of the last [`get_detail`] at a point, computed on the CPU from the same
+    /// The model cell drawn at each texel centre of the drawn-detail texture (FORMAT_RF, `tex_w`
+    /// × `tex_h` of [`get_detail`]; the cell j · nlon + i), once the run's first hour is drawn.
+    #[func]
+    fn get_detail_cell_map(&self) -> Option<Gd<Image>> {
+        let m = self.detail.cell_map.as_ref()?;
+        let (w, h) = detail::VIEWER_TEX;
+        rf_image(w, h, m)
+    }
+
+    /// The drawn detail of "Now" step `index` at a point, computed on the CPU from the same
     /// cell values as the shader: Vector3(cover 0–1, rain mm/day, cloud water or −1). For the
     /// check that the shader and the CPU agree.
     #[func]
-    fn detail_at(&self, lat: f64, lon: f64) -> Vector3 {
-        let Some((_, dg, d)) = self.detail.as_ref() else {
-            return Vector3::new(-1.0, -1.0, -1.0);
+    fn detail_at(&self, index: i64, lat: f64, lon: f64) -> Vector4 {
+        let none = Vector4::new(-1.0, -1.0, -1.0, -1.0);
+        let Some(TimeSel::Snapshot { step, .. }) = self.sel(SCALE_NOW, index, false) else {
+            return none;
+        };
+        let (Some((dg, d, _)), Some(ex)) = (self.detail.get(step), self.ex.as_ref()) else {
+            return none;
         };
         let p = d.eval_at(dg, lat.to_radians().sin(), lon.to_radians());
-        Vector3::new(
+        let b = p.water.map_or(-1.0, |w| {
+            detail::brightness(p.cover, w, ex.archive.r_liquid)
+        });
+        Vector4::new(
             p.cover as real,
             p.rain as real,
             p.water.unwrap_or(-1.0) as real,
+            b as real,
         )
     }
 
@@ -587,5 +699,42 @@ impl ClimateArchive {
             },
             _ => return None,
         })
+    }
+}
+
+impl ClimateArchive {
+    /// Read the inputs of `step` and start drawing it in the background; false (with
+    /// `last_error`) when the step lacks an input.
+    fn start_drawing(&mut self, step: u64) -> bool {
+        let Some(ex) = self.ex.as_mut() else {
+            return false;
+        };
+        let a = &mut ex.archive;
+        let w = match SnapshotWeather::read(a, step) {
+            Ok(w) => w,
+            Err(e) => {
+                let e = format!("drawn detail: {e}");
+                self.last_error = GString::from(e.as_str());
+                self.detail.failed = Some((step, e));
+                return false;
+            }
+        };
+        let dg = self
+            .detail
+            .grid
+            .get_or_insert_with(|| Arc::new(DetailGrid::new(&a.grid, detail::VIEWER_SUB)))
+            .clone();
+        let (radius, time) = (a.planet.radius, step as f64 * a.dt);
+        let need_map = self.detail.cell_map.is_none();
+        let h = std::thread::spawn(move || {
+            let t0 = std::time::Instant::now();
+            let d = detail::draw(&dg, &w.cells(), radius, time, detail::VIEWER_SEED);
+            let ms = t0.elapsed().as_secs_f64() * 1e3;
+            let (tw, th) = detail::VIEWER_TEX;
+            let map = need_map.then(|| dg.cell_map(tw, th));
+            ((dg, d, ms), map)
+        });
+        self.detail.busy = Some((step, h));
+        true
     }
 }
