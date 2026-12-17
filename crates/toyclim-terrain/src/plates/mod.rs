@@ -221,6 +221,9 @@ const INSIDE_EDGES: f64 = 1e-3;
 /// A gap or overlap narrower than this \[rad\] (0.6 mm on Earth) leaves both edges as they are. Plates
 /// that move together keep their edge bit for bit; a slow opening adds up until it is wider.
 const REST: f64 = 1e-10;
+/// Two pieces of one plate share a gap wider than this many edges as at a ridge; a narrower one is
+/// filled by the later piece alone.
+const MATE_GAP_EDGES: f64 = 0.5;
 /// A cell centre lying exactly on the first edge is put this far \[rad\] inside the lowest plate of
 /// the tie, so that it belongs to one plate.
 const TIE: f64 = 1e-9;
@@ -477,15 +480,21 @@ impl Plates {
         let mine = pl.psi[k];
         let (mut f, mut by) = (f64::NEG_INFINITY, None);
         for &(q, other) in others.iter().flatten() {
-            // pieces of one plate do not move against each other: where they touch or overlap
-            // their common edge, the suture, stays as it is, bit for bit, and is never cut (design
-            // 5.1); a gap between them (left from before a join) closes from both sides as a ridge
-            // would, so no strip of the plate is left without crust
+            // pieces of one plate do not move against each other. Their common edge, the suture, is
+            // held by the first piece; the later piece takes the complement, −ψ of the first. So the
+            // two readings of one edge through different grids cannot drift apart: the later edge is
+            // a function of the first, not a sum of steps. Only a gap wider than MATE_GAP_EDGES (new
+            // sea floor at the end of a suture, a gap from before a join) is shared as at a ridge.
+            let sum = mine + other;
             let (g, cut) = if pl.plate == self.plates[q].plate {
-                if mine + other > REST {
-                    (0.5 * (mine - other), None)
-                } else {
+                if sum.abs() < REST {
                     (mine, None)
+                } else if sum > MATE_GAP_EDGES * self.grid.max_edge() {
+                    (0.5 * (mine - other), None)
+                } else if p < q {
+                    (mine, None)
+                } else {
+                    (-other, (sum < 0.0).then_some(q))
                 }
             } else if (mine + other).abs() < REST {
                 (mine, None)

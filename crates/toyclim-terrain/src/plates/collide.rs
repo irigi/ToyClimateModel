@@ -274,6 +274,9 @@ impl Plates {
                 continue;
             }
             let (a, b) = (pl.plate, self.plates[q].plate);
+            if a == b {
+                continue;
+            }
             let key = (a.min(b), a.max(b));
             let x = pl.to_world(self.grid.pos[k]);
             // at the point where the ranking was asked ([`Plates::above`])

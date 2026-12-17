@@ -15,7 +15,8 @@
 //! - `row_10_over_1_gyr`: eight wandering plates with continents (level 4), 1000 Myr: the budget
 //!   closes to 1e-9 at every tenth step and at the end; collisions and joins happen.
 
-use super::tests::{run, wandering_plates, CAP_N, Z};
+use super::edge::angle;
+use super::tests::{check_cover, run, wandering_plates, CAP_N, Z};
 use super::*;
 use std::f64::consts::PI;
 
@@ -174,4 +175,106 @@ fn row_10_over_1_gyr() {
         "row 10, 1 Gyr: continental area {:.3} of the sphere",
         land / CAP_N
     );
+}
+
+/// Sutures stay where they are (design 5.1) and row 9 holds over 1 Gyr on seeds not used while the
+/// suture rule was written. A cell counts as suture cell when the edge of its piece is within one
+/// cell edge and every piece of another plate is out of reach (3 edges); the first step after a
+/// change of the pieces or joins, in which the two readings of the suture settle, is counted apart.
+#[test]
+#[ignore = "ten histories of 1 Gyr, a minute or two"]
+fn sutures_stay_over_1_gyr() {
+    let (mut seen, mut flips, mut settled) = (0usize, 0usize, 0usize);
+    for seed in 101..111 {
+        let mut rng = crate::grid::Rng::new(seed);
+        let centres: Vec<V3> = (0..8).map(|_| rng.unit_vector()).collect();
+        let land: Vec<V3> = (0..5).map(|_| rng.unit_vector()).collect();
+        let mut h = Plates::new(
+            crate::grid::Icosphere::new(4),
+            &[([0.0, 0.0, 1.0], 0.0); 8],
+            |p, x| dot(centres[p], x),
+            |_, x| PlateCrust {
+                continental: land.iter().any(|&c| angle(x, c) < 0.45),
+                thickness: 35_000.0,
+                made: -50.0,
+                belt: None,
+            },
+            2,
+        );
+        let (mut gap, mut lap) = (0.0f64, 0.0f64);
+        let (mut s0, mut f0) = (0usize, 0usize);
+        for s in 0..500 {
+            if s % 25 == 0 {
+                for p in 0..8 {
+                    let pole = rng.unit_vector();
+                    h.set_motion(p, pole, 0.002 + 0.010 * rng.uniform());
+                }
+            }
+            let before: Vec<(u64, Vec<f64>)> =
+                h.plates.iter().map(|p| (p.id, p.psi.clone())).collect();
+            let joins = h.joins.len();
+            let fresh = h.joins.last().is_some_and(|j| j.time > h.time - 4.0);
+            let mut sut: Vec<(usize, usize)> = Vec::new();
+            for p in 0..h.plates.len() {
+                for k in 0..h.grid.len() {
+                    if h.plates[p].psi[k].abs() > h.grid.max_edge() {
+                        continue;
+                    }
+                    let x = h.plates[p].to_world(h.grid.pos[k]);
+                    let alone = (0..h.plates.len()).all(|q| {
+                        h.plates[q].plate == h.plates[p].plate || h.psi_at(q, x) >= 0.99 * h.band()
+                    });
+                    if alone {
+                        sut.push((p, k));
+                    }
+                }
+            }
+            h.step(2.0);
+            let same = h.joins.len() == joins
+                && h.plates.len() == before.len()
+                && h.plates.iter().zip(&before).all(|(a, b)| a.id == b.0);
+            if same {
+                let f = sut
+                    .iter()
+                    .filter(|&&(p, k)| h.inside(before[p].1[k]) != h.inside(h.plates[p].psi[k]))
+                    .count();
+                if fresh {
+                    settled += f;
+                } else {
+                    s0 += sut.len();
+                    f0 += f;
+                }
+            }
+            if s % 5 == 4 {
+                let (_, g, l) = check_cover(&h);
+                (gap, lap) = (gap.max(g), lap.max(l));
+            }
+        }
+        let sliver: usize = (0..h.plates.len())
+            .map(|p| {
+                let pl = &h.plates[p];
+                (0..h.grid.len())
+                    .filter(|&k| {
+                        h.inside(pl.psi[k])
+                            && pl.crust[k].is_some_and(|c| !c.continental)
+                            && h.grid.neighbours[k].iter().all(|&j| {
+                                let x = pl.to_world(h.grid.pos[j]);
+                                h.plates.iter().enumerate().any(|(q, o)| {
+                                    o.plate == pl.plate
+                                        && h.psi_at(q, x) < 0.0
+                                        && h.crust_at(q, x).is_some_and(|c| c.continental)
+                                })
+                            })
+                    })
+                    .count()
+            })
+            .sum();
+        eprintln!("seed {seed}: gap {gap:.3} overlap {lap:.3}; {} joins, {} pieces; suture cells x steps {s0}, flips {f0}; ocean cells enclosed by continent {sliver}", h.joins.len(), h.plates.len());
+        seen += s0;
+        flips += f0;
+    }
+    eprintln!("sutures: {flips} flips in {seen} suture cells x steps; while settling {settled}");
+    assert!(seen > 100_000, "too few sutures to judge");
+    // measured: 5 flips in 3.0 million
+    assert!(flips * 100_000 < seen, "sutures creep");
 }
