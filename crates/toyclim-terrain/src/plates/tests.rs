@@ -566,3 +566,114 @@ fn record_cost() {
         );
     }
 }
+
+/// Cover of the sphere measured four ways: cells inside on the pieces' own grids; the area
+/// enclosed by the pieces' edge lines (exact for the triangles); world cells without a piece; and
+/// with more than one. Also the own-grid cells just inside and just outside an edge.
+pub(super) fn cover_ways(h: &Plates) -> String {
+    let e = h.grid.max_edge();
+    let tri = |a: V3, b: V3, c: V3| 0.5 * dot(cross(sub(b, a), sub(c, a)), normalize(a)).abs();
+    let (mut own, mut line, mut full) = (0.0, 0.0, 0.0);
+    let mut hist = [0usize; 10];
+    for (n, p) in h.plates.iter().enumerate() {
+        for (s, a) in p.psi.iter().zip(&h.grid.area) {
+            if *s < 0.0 {
+                own += a;
+            }
+            let b = (s / e / 0.1 + 5.0).floor();
+            if (0.0..10.0).contains(&b) {
+                hist[b as usize] += 1;
+            }
+        }
+        for f in &h.faces {
+            let x = f.map(|v| h.grid.pos[v]);
+            let s = f.map(|v| p.psi[v]);
+            let all = tri(x[0], x[1], x[2]);
+            if n == 0 {
+                full += all;
+            }
+            let neg = s.iter().filter(|s| **s < 0.0).count();
+            // the corner alone on its side of the line
+            let corner = |i: usize| {
+                let (j, k) = ((i + 1) % 3, (i + 2) % 3);
+                all * s[i] / (s[i] - s[j]) * s[i] / (s[i] - s[k])
+            };
+            line += match neg {
+                0 => 0.0,
+                3 => all,
+                1 => corner((0..3).find(|&i| s[i] < 0.0).unwrap()),
+                _ => all - corner((0..3).find(|&i| s[i] >= 0.0).unwrap()),
+            };
+        }
+    }
+    let (mut hole, mut two) = (0.0, 0.0);
+    for w in 0..h.grid.len() {
+        let c = (0..h.plates.len())
+            .filter(|&p| h.psi_at(p, h.grid.pos[w]) < 0.0)
+            .count();
+        if c == 0 {
+            hole += h.grid.area[w] / CAP_N;
+        } else {
+            two += (c - 1) as f64 * h.grid.area[w] / CAP_N;
+        }
+    }
+    format!(
+        "own cells {:.4} lines {:.4} holes {hole:.4} doubles {two:.4}; cells by psi/edge -0.5..0.5: {hist:?}",
+        own / CAP_N,
+        line / full
+    )
+}
+
+#[test]
+#[ignore = "diagnosis"]
+fn cover_diagnosis() {
+    let get = |k: &str, d: u64| {
+        std::env::var(k)
+            .ok()
+            .and_then(|s| s.parse().ok())
+            .unwrap_or(d)
+    };
+    let (seed, level) = (get("SEED", 103), get("LEVEL", 4) as usize);
+    let mut rng = crate::grid::Rng::new(seed);
+    let centres: Vec<V3> = (0..8).map(|_| rng.unit_vector()).collect();
+    let land: Vec<V3> = (0..5).map(|_| rng.unit_vector()).collect();
+    let mut h = Plates::new(
+        crate::grid::Icosphere::new(level),
+        &[([0.0, 0.0, 1.0], 0.0); 8],
+        |p, x| dot(centres[p], x),
+        |_, x| {
+            let l = land.iter().any(|&c| angle(x, c) < 0.45);
+            PlateCrust {
+                continental: l,
+                thickness: if l {
+                    35_000.0
+                } else {
+                    NEW_OCEAN_CRUST_THICKNESS
+                },
+                made: -50.0,
+                belt: None,
+            }
+        },
+        2,
+    );
+    for s in 0..500 {
+        if s % 25 == 0 {
+            for p in 0..8 {
+                let pole = rng.unit_vector();
+                h.set_motion(p, pole, 0.002 + 0.010 * rng.uniform());
+            }
+        }
+        h.step(2.0);
+        if s % 25 == 24 {
+            let plates: std::collections::BTreeSet<u64> =
+                h.plates.iter().map(|p| p.plate).collect();
+            eprintln!(
+                "t {} pieces {} plates {}: {}",
+                h.time,
+                h.plates.len(),
+                plates.len(),
+                cover_ways(&h)
+            );
+        }
+    }
+}
