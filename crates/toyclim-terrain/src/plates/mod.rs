@@ -491,7 +491,9 @@ impl Plates {
                     (mine, None)
                 } else if sum > MATE_GAP_EDGES * self.grid.max_edge() {
                     (0.5 * (mine - other), None)
-                } else if p < q {
+                } else if pl.id < self.plates[q].id {
+                    // the first piece is the one with the lower number, which never changes,
+                    // whatever the order of the pieces after a cut, a drop or a merge
                     (mine, None)
                 } else {
                     (-other, (sum < 0.0).then_some(q))
@@ -703,9 +705,10 @@ impl Plates {
         self.moment_at_datum().elevation
     }
 
-    /// The ocean volume \[sr·m\] that gives the present moment the land fraction `f` (acceptance
-    /// row 2: solved once, for the final moment).
-    pub fn ocean_volume_for_land_fraction(&self, f: f64) -> f64 {
+    /// The ocean volume \[sr·m\] that gives the present moment the land fraction nearest to `f`
+    /// that a sea level can give, and that fraction (acceptance row 2: solved once, for the final
+    /// moment; [`ocean_volume_for_land_fraction`]).
+    pub fn ocean_volume_for_land_fraction(&self, f: f64) -> (f64, f64) {
         ocean_volume_for_land_fraction(&self.heights(), &self.grid.area, f)
     }
 }

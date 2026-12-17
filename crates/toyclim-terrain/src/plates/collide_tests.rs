@@ -10,7 +10,8 @@
 //!   the closing speed over the contact, reaches S_join, computed from the first contact and the
 //!   closing speed 2 ω at the equator.
 //! - `belts_decay` (5.3 a, b): crust 60 km thick on a plate at rest, h_ref the start's mean: after
-//!   one τ the excess is 1/e of the start's to 1e-12 relative with dt = 1 and dt = 5 Myr; volume +
+//!   one τ (the default and 150 Myr) the excess is 1/e of the start's to 1e-12 relative with dt = 1
+//!   and dt = 5 Myr; volume +
 //!   eroded is the start's to 1e-9 (the budget).
 //! - `row_10_over_1_gyr`: eight wandering plates with continents (level 4), 1000 Myr: the budget
 //!   closes to 1e-9 at every tenth step and at the end; collisions and joins happen.
@@ -108,7 +109,13 @@ fn two_discs_collide() {
 
 #[test]
 fn belts_decay() {
-    for dt in [1.0, 5.0] {
+    // the default τ and another; both whole multiples of the steps
+    for (tau, dt) in [
+        (None, 1.0),
+        (None, 5.0),
+        (Some(150.0), 1.0),
+        (Some(150.0), 5.0),
+    ] {
         let mut h = Plates::new(
             Icosphere::new(4),
             &[(Z, 0.0), (Z, 0.0)],
@@ -128,6 +135,9 @@ fn belts_decay() {
             },
             1,
         );
+        if let Some(t) = tau {
+            h.settings.belt_decay_myr = Some(t);
+        }
         let tau = h.settings.belt_decay_myr.unwrap();
         let href = h.budget.reference_thickness;
         let (p, k) = (0..2)
@@ -142,7 +152,7 @@ fn belts_decay() {
         let excess = h.plates[p].crust[k].unwrap().thickness - href;
         let ratio = excess / excess0;
         eprintln!(
-            "5.3: dt {dt}: h_ref {href:.0} m, excess after one tau {ratio:.15} (1/e {:.15})",
+            "5.3: tau {tau}, dt {dt}: h_ref {href:.0} m, excess after one tau {ratio:.15} (1/e {:.15})",
             (-1f64).exp()
         );
         assert!((ratio / (-1f64).exp() - 1.0).abs() < 1e-12);
@@ -163,6 +173,10 @@ fn row_10_over_1_gyr() {
         h.joins.len(),
         h.plates.len(),
         h.budget.over_max_thickness
+    );
+    eprintln!(
+        "row 10, 1 Gyr: ocean cells enclosed by continent at sutures {}",
+        h.enclosed_ocean_cells()
     );
     assert!(h.budget_error().abs() < 1e-9);
     assert!(h.budget.collision_volume > 0.0);
@@ -250,25 +264,7 @@ fn sutures_stay_over_1_gyr() {
                 (gap, lap) = (gap.max(g), lap.max(l));
             }
         }
-        let sliver: usize = (0..h.plates.len())
-            .map(|p| {
-                let pl = &h.plates[p];
-                (0..h.grid.len())
-                    .filter(|&k| {
-                        h.inside(pl.psi[k])
-                            && pl.crust[k].is_some_and(|c| !c.continental)
-                            && h.grid.neighbours[k].iter().all(|&j| {
-                                let x = pl.to_world(h.grid.pos[j]);
-                                h.plates.iter().enumerate().any(|(q, o)| {
-                                    o.plate == pl.plate
-                                        && h.psi_at(q, x) < 0.0
-                                        && h.crust_at(q, x).is_some_and(|c| c.continental)
-                                })
-                            })
-                    })
-                    .count()
-            })
-            .sum();
+        let sliver = h.enclosed_ocean_cells();
         eprintln!("seed {seed}: gap {gap:.3} overlap {lap:.3}; {} joins, {} pieces; suture cells x steps {s0}, flips {f0}; ocean cells enclosed by continent {sliver}", h.joins.len(), h.plates.len());
         seen += s0;
         flips += f0;

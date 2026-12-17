@@ -70,35 +70,41 @@ pub fn sea_level(z: &[f64], area: &[f64], volume: f64) -> f64 {
 }
 
 /// The ocean volume \[sr·m\] that gives cells of heights `z` \[m above the datum\] and areas `area`
-/// the land fraction `f` (plan §5.4, acceptance row 2: solved once for the final moment): the sea
-/// level halfway between the heights on either side of the area quantile, so the land fraction is the
-/// largest reachable one not above `f`. Cells of equal height are flooded together (a plateau of
-/// sea floor of one age), so the sea level is put above the whole group the quantile falls in.
-/// Cells with a height that is not finite are left out.
-pub fn ocean_volume_for_land_fraction(z: &[f64], area: &[f64], f: f64) -> f64 {
+/// the land fraction `f` (plan §5.4, acceptance row 2: solved once for the final moment), and the
+/// land fraction it gives. Cells of equal height are flooded together, so only some fractions can be
+/// reached (a plateau of sea floor of one age floods all at once); the nearest reachable one to `f`
+/// is used (owner, question 101; ties: the lower), with the sea level halfway between the lowest
+/// land height and the highest flooded one. Cells with a height that is not finite are left out.
+pub fn ocean_volume_for_land_fraction(z: &[f64], area: &[f64], f: f64) -> (f64, f64) {
     let total: f64 = area.iter().sum();
     let mut idx: Vec<usize> = (0..z.len()).filter(|&i| z[i].is_finite()).collect();
     idx.sort_by(|&a, &b| z[b].total_cmp(&z[a]).then(a.cmp(&b)));
+    // the reachable fractions: land above the first n cells, at the ends of the groups of equal height
+    let mut best = (f.abs(), 0usize, 0.0);
     let mut land = 0.0;
-    let mut s = z[idx[idx.len() - 1]];
     for (n, &i) in idx.iter().enumerate() {
-        if land + area[i] > f * total {
-            // cells of equal height are flooded together: the sea level goes above the whole group
-            let mut m = n;
-            while m > 0 && z[idx[m - 1]] == z[i] {
-                m -= 1;
-            }
-            let above = if m > 0 { z[idx[m - 1]] } else { z[i] + 1.0 };
-            s = 0.5 * (above + z[i]);
-            break;
-        }
         land += area[i];
+        let end = idx.get(n + 1).is_none_or(|&j| z[j] != z[i]);
+        if end {
+            let d = (land / total - f).abs();
+            if d < best.0 {
+                best = (d, n + 1, land / total);
+            }
+        }
     }
-    z.iter()
+    let (_, m, reached) = best;
+    let s = match (m, idx.get(m)) {
+        (0, _) => z[idx[0]] + 1.0,
+        (_, Some(&j)) => 0.5 * (z[idx[m - 1]] + z[j]),
+        (_, None) => z[idx[m - 1]] - 1.0,
+    };
+    let volume = z
+        .iter()
         .zip(area)
         .filter(|(z, _)| z.is_finite())
         .map(|(z, a)| a * (s - z).max(0.0))
-        .sum()
+        .sum();
+    (volume, reached)
 }
 
 #[cfg(test)]

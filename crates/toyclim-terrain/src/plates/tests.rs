@@ -654,17 +654,23 @@ fn land_fraction_at_final_moment() {
         h.step(2.0);
     }
     for target in [0.1, 0.3, 0.5] {
-        h.ocean_volume = h.ocean_volume_for_land_fraction(target);
+        let (v, reached) = h.ocean_volume_for_land_fraction(target);
+        h.ocean_volume = v;
         let f = land_fraction(&h, &h.moment());
         eprintln!("row 2: target {target}, land {f:.4}");
+        assert!(
+            (f - reached).abs() < 1e-12,
+            "{f} against the solver's {reached}"
+        );
         assert!((f - target).abs() <= 0.01, "{target}: {f}");
     }
 }
 
 /// Row 2 on the set-up of the first suite, where each plate's old sea floor has one age: one
 /// plateau of equal depth covers a quarter of the sphere, and a sea level floods all of it or none.
-/// Recorded, not met for the target 0.5 (question 101): the solver gives the largest land fraction
-/// it can reach without passing the target, and no sea level gives one nearer.
+/// The owner's rule (question 101): the solver gives the reachable land fraction nearest to the
+/// target and reports it; for the target 0.5 that is 0.5563, outside row 2's 0.01, which a
+/// generated world must therefore not have (its ages and thicknesses vary with place).
 #[test]
 fn land_fraction_on_plateaus() {
     let mut h = three_plates(4, 1);
@@ -684,7 +690,8 @@ fn land_fraction_on_plateaus() {
         }
     }
     for target in [0.1, 0.3, 0.5] {
-        h.ocean_volume = h.ocean_volume_for_land_fraction(target);
+        let (v, reached) = h.ocean_volume_for_land_fraction(target);
+        h.ocean_volume = v;
         let f = land_fraction(&h, &h.moment());
         let below = reachable
             .iter()
@@ -696,9 +703,18 @@ fn land_fraction_on_plateaus() {
             .copied()
             .filter(|&r| r > target)
             .fold(1.0, f64::min);
+        let nearest = if target - below <= above - target {
+            below
+        } else {
+            above
+        };
         eprintln!(
             "row 2 on plateaus: target {target}, land {f:.4}; reachable around it {below:.4} and {above:.4}"
         );
-        assert!((f - below).abs() < 1e-9, "{target}: {f} against {below}");
+        assert!(
+            (f - nearest).abs() < 1e-9,
+            "{target}: {f} against {nearest}"
+        );
+        assert!((reached - f).abs() < 1e-12);
     }
 }

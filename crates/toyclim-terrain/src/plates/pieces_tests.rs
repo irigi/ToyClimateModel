@@ -306,3 +306,56 @@ fn joined_plate_spreads() {
         + (inside_cells(&h, 1).intersection(&sets[0]).count());
     assert_eq!(moved, 0, "the suture moved");
 }
+
+/// Row 12 with collisions, joins and sutures: eight plates with continents (level 4) whose motions
+/// are drawn from the history's own generator every 50 Myr; 300 Myr are bitwise the same as 150 Myr,
+/// a save, a load and 150 more.
+#[test]
+fn restart_with_joins() {
+    let json = |h: &Plates| serde_json::to_string(&h.save()).unwrap();
+    let start = || {
+        let mut rng = Rng::new(12);
+        let centres: Vec<V3> = (0..8).map(|_| rng.unit_vector()).collect();
+        let land: Vec<V3> = (0..5).map(|_| rng.unit_vector()).collect();
+        let mut h = Plates::new(
+            Icosphere::new(4),
+            &[(Z, 0.0); 8],
+            |p, x| dot(centres[p], x),
+            |_, x| PlateCrust {
+                continental: land.iter().any(|&c| super::edge::angle(x, c) < 0.45),
+                thickness: 35_000.0,
+                made: -50.0,
+                belt: None,
+            },
+            2,
+        );
+        h.rng = rng;
+        h
+    };
+    let go = |h: &mut Plates, steps: usize| {
+        for _ in 0..steps {
+            if ((h.time / 2.0).round() as usize).is_multiple_of(25) {
+                for p in 0..8 {
+                    let pole = h.rng.unit_vector();
+                    let omega = 0.002 + 0.010 * h.rng.uniform();
+                    h.set_motion(p, pole, omega);
+                }
+            }
+            h.step(2.0);
+        }
+    };
+    let (mut a, mut b) = (start(), start());
+    go(&mut a, 150);
+    go(&mut b, 75);
+    assert!(!b.joins.is_empty(), "no join before the save");
+    let mut c = Plates::load(serde_json::from_str(&json(&b)).unwrap(), 2);
+    go(&mut c, 75);
+    eprintln!(
+        "restart with joins: {} joins ({} before the save), {} pieces",
+        c.joins.len(),
+        b.joins.len(),
+        c.plates.len()
+    );
+    assert!(json(&a) == json(&c), "restart with joins differs");
+    check_cover(&c);
+}

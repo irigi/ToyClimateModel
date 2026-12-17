@@ -22,7 +22,7 @@ use serde::{Deserialize, Serialize};
 pub struct Settings {
     /// Planet radius \[km\]: a property of the planet (Earth's mean radius by default).
     pub radius_km: f64,
-    /// Width of the belt that receives the crust of a collision \[km\]. **PLACEHOLDER, no source
+    /// Width of the belt that receives the crust of a collision \[km\]. **Assumption, no source
     /// read** (design 5.2: 150 km).
     pub belt_width_km: f64,
     /// Largest continental crust thickness \[m\]: 72 km, the thickest continental crust measured by
@@ -30,10 +30,16 @@ pub struct Settings {
     /// p. 9763; orogens 30–72 km, p. 9766).
     pub max_thickness_m: f64,
     /// Shortening along a continental contact after which the two plates are joined \[km\].
-    /// **PLACEHOLDER, no source read** (design 5.2: 500 km).
+    /// **Assumption, no source read** (design 5.2: 500 km).
     pub join_shortening_km: f64,
     /// e-folding time of the excess thickness of a belt \[Myr\]; None switches the decay off.
-    /// **PLACEHOLDER, no source read** (design 5.3: 150 Myr).
+    /// Default 100 Myr (owner, 2026-12-17): Baldwin, Whipple & Tucker (2003, J. Geophys. Res. 108(B3),
+    /// 2158, p. ETG 7-2, para. 3) quote from Pazzaglia & Brandon (1996), **second-hand**, a global
+    /// average decay timescale of mean elevation of 69 Myr including isostatic compensation,
+    /// "effectively a topographic half-life" of an exponential decline: 69 / ln 2 = 99.5 Myr,
+    /// rounded. Were 69 Myr an e-folding time, the value would be 69 Myr. The value is for Earth's
+    /// climate; it stays a setting of each world, and a dry planet would need a longer time (the
+    /// same paragraph's sequel, para. 4, cites longer timescales in arid regions).
     pub belt_decay_myr: Option<f64>,
 }
 
@@ -44,7 +50,7 @@ impl Default for Settings {
             belt_width_km: 150.0,
             max_thickness_m: 72_000.0,
             join_shortening_km: 500.0,
-            belt_decay_myr: Some(150.0),
+            belt_decay_myr: Some(100.0),
         }
     }
 }
@@ -57,6 +63,11 @@ pub(super) struct Exit {
     pub r: usize,
     pub volume: f64,
 }
+
+/// Per pair of plates: cells on the converging edge, and those continent under continent.
+pub(super) type EdgeCount = ((u64, u64), usize, usize);
+/// Per pair of plates: sum of the closing speed \[rad/Myr\] over the contact, and its cells.
+pub(super) type Closing = ((u64, u64), f64, usize);
 
 /// A join of two plates.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -253,17 +264,11 @@ impl Plates {
     /// the new edge within half a cell. Per pair of plates (lower number first, in order): the
     /// number of such cells and of those that are continent under continent; and for the latter,
     /// the sum of the closing speed and their number.
-    pub(super) fn contact(
-        &self,
-        rule: &[(f64, Option<usize>)],
-    ) -> (
-        Vec<((u64, u64), usize, usize)>,
-        Vec<((u64, u64), f64, usize)>,
-    ) {
+    pub(super) fn contact(&self, rule: &[(f64, Option<usize>)]) -> (Vec<EdgeCount>, Vec<Closing>) {
         let n = self.grid.len();
         let near = 0.5 * self.grid.max_edge();
-        let mut edge: Vec<((u64, u64), usize, usize)> = Vec::new();
-        let mut closing: Vec<((u64, u64), f64, usize)> = Vec::new();
+        let mut edge: Vec<EdgeCount> = Vec::new();
+        let mut closing: Vec<Closing> = Vec::new();
         for (i, &(f, cut)) in rule.iter().enumerate() {
             let (p, k) = (i / n, i % n);
             let pl = &self.plates[p];
@@ -329,7 +334,7 @@ impl Plates {
     /// Join plates whose contact passed the rules of design 5.2. `edge[(a, b)]` counts, for this
     /// step, the cells that went under along the pair's edge and those that were continent under
     /// continent (in plate-pair order).
-    pub(super) fn join_collided(&mut self, edge: &[((u64, u64), usize, usize)]) {
+    pub(super) fn join_collided(&mut self, edge: &[EdgeCount]) {
         let limit = self.rad(self.settings.join_shortening_km);
         let mut done: Vec<u64> = Vec::new();
         for &((a, b), all, cc) in edge {
@@ -375,5 +380,29 @@ impl Plates {
             }
         }
         self.budget.eroded += lost;
+    }
+
+    /// Oceanic cells inside a piece whose neighbours all lie on continental crust of the same plate:
+    /// sea floor enclosed at a suture (a diagnostic; they are not filled, which would make crust).
+    pub fn enclosed_ocean_cells(&self) -> usize {
+        (0..self.plates.len())
+            .map(|p| {
+                let pl = &self.plates[p];
+                (0..self.grid.len())
+                    .filter(|&k| {
+                        self.inside(pl.psi[k])
+                            && pl.crust[k].is_some_and(|c| !c.continental)
+                            && self.grid.neighbours[k].iter().all(|&j| {
+                                let x = pl.to_world(self.grid.pos[j]);
+                                self.plates.iter().enumerate().any(|(q, o)| {
+                                    o.plate == pl.plate
+                                        && self.psi_at(q, x) < 0.0
+                                        && self.crust_at(q, x).is_some_and(|c| c.continental)
+                                })
+                            })
+                    })
+                    .count()
+            })
+            .sum()
     }
 }
