@@ -7,7 +7,8 @@ use godot::prelude::*;
 use serde_json::Value;
 use std::io::{Read, Seek, SeekFrom};
 use std::path::{Path, PathBuf};
-use toyclim_core::atlas::archive::{month_coverage, month_list};
+use toyclim_core::atlas::archive::month_coverage;
+use toyclim_core::atlas::weather::WeatherStream;
 use toyclim_core::config::{Config, ModelKind};
 
 /// Folders inside a run that are not runs themselves (skipped by the walk).
@@ -46,7 +47,7 @@ pub struct RunInfo {
     pub has_now: bool,
     pub planet: String,
     pub tidally_locked: bool,
-    /// "all months", "Jan and Feb only", or "" (no monthly climatology to tell).
+    /// "all months", "covers Jan only (Feb: 3 of 122 samples in part)", "months not known".
     pub months: String,
     /// The ocean's own currents (`uo`, `vo`) saved.
     pub has_currents: bool,
@@ -122,10 +123,27 @@ pub fn read_run(root: &Path, dir: &Path) -> Option<RunInfo> {
         })
         .filter(|v: &Vec<String>| !v.is_empty())
         .unwrap_or_else(|| (1..=12).map(|m| format!("M{m}")).collect());
-    let months = match month_coverage(dir, names.len(), None, |_| 0) {
-        Some(c) if c.iter().all(|&x| x) => "all months".to_string(),
-        Some(c) => format!("{} only", month_list(&c, &names)),
-        None => String::new(),
+    // which months the run covers, by the explorer's own rule (sums.json, else the weather
+    // stream's sample times, else a NaN scan)
+    let year = num("/calendar/year")
+        .or_else(|| num("/config/orbit/year"))
+        .unwrap_or(365.25 * 86400.0);
+    let dt = num("/config/dt").unwrap_or(0.0);
+    let ngrid =
+        (meta.pointer("/grid/nlat")?.as_u64()? * meta.pointer("/grid/nlon")?.as_u64()?) as usize;
+    let stream = WeatherStream::open(dir, ngrid).and_then(Result::ok);
+    let months = match month_coverage(
+        dir,
+        names.len(),
+        year,
+        dt,
+        stream.as_ref().map(|w| (w.times.as_slice(), w.every)),
+    ) {
+        Some(c) => match c.note(&names) {
+            n if n.is_empty() => "all months".to_string(),
+            n => n.trim_start_matches("this run ").to_string(),
+        },
+        None => "months not known".to_string(),
     };
     let saved = |v: &str| {
         has_file(&dir.join("climatology"), |n| {

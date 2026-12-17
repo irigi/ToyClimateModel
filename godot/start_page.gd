@@ -145,10 +145,11 @@ func _fill_runs() -> void:
 			len_txt += "*"
 			tip.append("* planned length (the run wrote no diagnostics)")
 		it.set_text(2, len_txt)
-		var what := []
+		# which months the run covers (every run: a run short of a year has no annual mean)
+		var what := [r["months"]]
 		if r["climatology"]:
 			# which months the climate means cover: a run short of a year has no annual mean
-			what.append("climate: " + r["months"] if r["months"] != "" else "climate")
+			what.append("climate")
 			if r["climate_from_days"] > 0.0:
 				tip.append("climate means from day %d" % roundi(r["climate_from_days"]))
 		if r["weather_hours"] > 0.0:

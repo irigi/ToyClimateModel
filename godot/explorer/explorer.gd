@@ -46,6 +46,7 @@ const VIEW_GRID := "Model grid view: each model cell drawn with its own value."
 const VIEW_DRAWN := "Drawn detail (INVENTED): the clouds and rain inside each model cell are made up by a pattern that moves with the model's 850 hPa wind; averaged over each model cell they give the model's own value. Only at Now; never in climate maps, scores or the values of a clicked place."
 const COVER_NOW := "Cloud cover: clt_now, the cover of this step's clouds (the map, the planet, the drawn detail and a clicked place; the model's clt, which the radiation used, is one step older)."
 const COVER_CLT := "Cloud cover: clt, the cover the radiation used (this run saved no clt_now, the cover of the step's own clouds)."
+const COVER_ANOMALY := "Cloud cover: clt, the cover the radiation used, against its climatology (the climatology is of clt)."
 const CLOUD_BRIGHT := "Cloud brightness: c τ / (τ + 7.7) of each model cell's cover c and cloud water (clwvi; optical depth τ for the run's droplets, ice counted as liquid), the formula of the drawn detail."
 const CLOUD_BY_COVER := "Cloud brightness follows the cover alone (this step has no cloud water)."
 const VIEW_DRAWN_OLDER := "This hour is still being drawn: the drawn detail shown is of %s until it is ready."
@@ -736,12 +737,16 @@ func refresh() -> void:
 		cap = cap.replace("Classified per pixel from the interpolated climate.", "Classified per model cell.")
 	if det:
 		cap += " " + VIEW_DRAWN
-	if archive != null and scale == 3 and not expert_raw and (map_id == "clouds" or map_id == "planet"):
-		cap += " " + (COVER_NOW if archive.cover_name(3, index) == "clt_now" else COVER_CLT)
-		if map_id == "planet" and not det:
-			cap += " " + (CLOUD_BRIGHT if archive.is_available("cloud_brightness", 3, index, false) else CLOUD_BY_COVER)
 	elif _has_view(style):
 		cap += " " + (VIEW_SMOOTH if smooth else VIEW_GRID)
+	# which cloud cover is shown at "Now" (owner, 2026-12-17, question 108)
+	if archive != null and scale == 3 and not expert_raw and (map_id == "clouds" or map_id == "planet"):
+		if anomaly:
+			cap += " " + COVER_ANOMALY
+		else:
+			cap += " " + (COVER_NOW if archive.cover_name(3, index) == "clt_now" else COVER_CLT)
+		if map_id == "planet" and not det:
+			cap += " " + (CLOUD_BRIGHT if archive.is_available("cloud_brightness", 3, index, false) else CLOUD_BY_COVER)
 	caption_head = cap
 	caption_tail = _planet_notes(style)
 	_set_caption()

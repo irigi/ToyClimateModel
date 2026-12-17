@@ -905,6 +905,16 @@ Moved unchanged from `docs/progress.md` on 2026-12-05 (question 16, with the own
     `polar_rain`. Done (entry 2026-12-17, "Questions 89 and 90 answered"): taken over; rain within 0.5° of the pole 1.17
     times the row mean (was 1.39), at most 28 mm/day (was 47; advisor's numbers); the poles by eye at samples 496 and 620
     in `docs/figures/fine_detail/d3_poles.jpg`.
+108. **Drawn cover against the Cloud cover map: `clt_now` or `clt`** (entry 2026-12-17, "Questions 89 and 90 answered",
+    code review). The drawing averages per cell to `clt_now`, the cover of the step's own clouds (chosen in D1: with the
+    radiation's `clt`, one step older, about 5 % of raining cell-samples had no cloud). The Cloud cover map, the planet's
+    smooth view and a clicked place show `clt`. Where the clouds moved in one step the drawn cell and the smooth cell
+    differ (e.g. 70 % against 40 %). The caption now names both. Options: (a) keep, as captioned; (b) show `clt_now` at
+    Now in the map and the clicked values too, where the run has it (the climate scales keep `clt`); (c) draw with `clt`
+    (rain without cloud comes back in those cells). Recommended: (b).
+    **Ruled (owner, 2026-12-17):** option (b): at "Now" the cloud map, the smooth planet and clicked values show
+    `clt_now` where the run has it, else `clt`, and the caption says which; written in `docs/plans/fine-detail.md` §10.
+    Done (entry 2026-12-17, "#73 accepted as still pictures"): `Explorer::cover_var`, checked in `ui_check`.
 
 104. **P10 plates: 5.6's own rifting cannot keep the plates** (entry 2026-12-17 (4), PR E2). With rest 150 Myr and wait 100
     Myr (both assumptions), the largest plate joins about every 40 Myr and never rests long enough: every split of seed 201

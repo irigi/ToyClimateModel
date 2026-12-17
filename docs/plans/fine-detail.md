@@ -165,3 +165,12 @@ more than 10 ms per frame on the owner's machine; a step needs a change of the p
    value (the advisor's 693944e, `DetailGrid::pole_min`, shader `det_pole`). The smallest of the row was rejected: it
    leaves a dry hole at the pole. The rule is about the cells of the grid that meet at a pole, on any planet.
 3. **Time per hour**: 3.8–4.5 s (draw and `settle`, 2 threads, busy machine) is accepted.
+
+## 10. Decided by the owner, 2026-12-17 (question 108, the smooth planet)
+
+1. **Cover at "Now"** (question 108, option (b)): the cloud map, the smooth planet and the values of a clicked place show
+   `clt_now` (the cover of the step's own clouds) where the run has it, else `clt`; the caption says which. The drawn
+   detail already averages to `clt_now`. The climate scales and the anomaly keep `clt` (the climatology is of `clt`).
+2. **Brightness of the smooth planet at "Now"**: the drawing's formula, c τ / (τ + 7.7), from each model cell's cover
+   and cloud water (`clwvi`), where the run saved cloud water; else by the cover alone. The formula lives with the
+   planet's colours (`surface::cloud_reflection`), so the product code does not refer to the drawing (rule 7).

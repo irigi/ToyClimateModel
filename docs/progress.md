@@ -2388,13 +2388,6 @@ Hotspots (5.7) wait for the answer to question 107. The correction of `turned` i
 Latest ruling each; history in [open-questions.md](progress/open-questions.md), closed ones in
 [closed-questions.md](progress/closed-questions.md).
 
-108. **Drawn cover against the Cloud cover map: `clt_now` or `clt`** (entry 2026-12-17, "Questions 89 and 90 answered",
-    code review). The drawing averages per cell to `clt_now`, the cover of the step's own clouds (chosen in D1: with the
-    radiation's `clt`, one step older, about 5 % of raining cell-samples had no cloud). The Cloud cover map, the planet's
-    smooth view and a clicked place show `clt`. Where the clouds moved in one step the drawn cell and the smooth cell
-    differ (e.g. 70 % against 40 %). The caption now names both. Options: (a) keep, as captioned; (b) show `clt_now` at
-    Now in the map and the clicked values too, where the run has it (the climate scales keep `clt`); (c) draw with `clt`
-    (rain without cloud comes back in those cells). Recommended: (b).
 107. **P10 F1: plate activity, half of Bird's new sea floor** (entry 2026-12-17 (7), step 10). The model makes 1.57–1.91
     km²/a against Bird's 3.41; ridge length is Earth's, the opening speed 0.5–0.8 of Bird's 46.6 mm/a, and only 5 plates.
     Measured: min_plates 7–8 give +15 to +46 % sea floor, arcs +24 to +54 %, area −0.05 to +0.02; faster speeds alone

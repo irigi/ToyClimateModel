@@ -243,9 +243,8 @@ func _check_start(where: String) -> void:
 	while it != null:
 		var r: Dictionary = sp.runs[it.get_metadata(0)]
 		var txt := it.get_text(3)
-		var ok: bool = txt.contains("winds") and txt.contains("currents") \
-				and (not r["climatology"] or r["months"] == "" or txt.contains("climate: " + r["months"])) \
-				and (r["weather_hours"] <= 0.0 or txt.contains("weather every"))
+		var ok: bool = txt.contains("winds") and txt.contains("currents") and r["months"] != "" \
+				and txt.begins_with(r["months"]) and (r["weather_hours"] <= 0.0 or txt.contains("weather every"))
 		if not ok:
 			nobad.append("%s: %s" % [r["name"], txt])
 		it = it.get_next()
@@ -490,6 +489,14 @@ func _check_rulings(where: String) -> void:
 		ex.refresh()
 		if not ex.ui.caption.text.contains(ex.COVER_NOW):
 			bad.append("caption does not name clt_now")
+		if not ex.ui.caption.text.contains(ex.VIEW_SMOOTH if ex.smooth else ex.VIEW_GRID):
+			bad.append("caption lost the view sentence")
+		if ex._anomaly_allowed():
+			ex.anomaly = true
+			ex.refresh()
+			if not ex.ui.caption.text.contains(ex.COVER_ANOMALY) or ex.ui.caption.text.contains(ex.COVER_NOW):
+				bad.append("anomaly caption does not name clt")
+			ex.anomaly = false
 		_report(where + ": at Now the cloud map shows clt_now and says so", bad.is_empty(), "; ".join(bad))
 		if a.is_available("raw:clwvi", 3, i, false):
 			var w: Dictionary = a.get_cell("raw:clwvi", 3, i, false, 10.0, 10.0)
