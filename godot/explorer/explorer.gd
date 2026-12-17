@@ -12,6 +12,8 @@ const FlowLayer := preload("res://explorer/flow_layer.gd")
 
 const SCALES := ["year", "season", "month", "now"]
 const SCALE_NAMES := ["Year", "Season", "Month", "Now"]
+## Width of the panel's content (the scroll area is main.gd's LEFT_W).
+const PANEL_W := 286.0
 ## Display grid of the products (0.5°).
 const DISPLAY_W := 720
 const DISPLAY_H := 360
@@ -62,14 +64,23 @@ var tex := {}
 var cmap_seq: Texture2D
 var cmap_div: Texture2D
 var ui := {}
-var panel: PanelContainer
+var panel: ScrollContainer
 var bar: PanelContainer
+## Map id -> why the map cannot be drawn from the current source ("" = it can).
+var reasons := {}
+## Shown after a map that is not available here was asked for (until the next choice).
+var fallback_note := ""
+## Live model: the maps have no data yet (the model has not run).
+var live_note := ""
 var last_status := ""
 var legend_key := ""
 var flow: Node  # FlowLayer
 var wind_level := "surface"
 var centres := PackedFloat64Array()  # [lat, lon, hPa, high, ...] of the drawn isobars
 var picked = null  # Vector2(lat, lon) of the point view, or null
+var live_has_relief := false
+## _scale_has answers for the open run (reset when a run is opened).
+var scale_cache := {}
 
 
 func setup(host_: Node, layer: CanvasLayer, seq: Texture2D, div: Texture2D) -> void:
@@ -106,6 +117,9 @@ func open_archive(path: String) -> bool:
 	_set_common(info.get("has_heightmap", false), float(info.get("radius", 6.371e6)))
 	ui.source.text = "%s (T%d, %s)" % [path.get_file(), info.truncation, info.get("planet", "")]
 	_fill_raw_vars()
+	live_note = ""
+	scale_cache = {}
+	_update_availability()
 	if _scale_count(0) > 0:
 		scale = 0
 	else:
@@ -126,8 +140,11 @@ func use_live(m: Node) -> void:
 	_set_tex("surface", m.get_bare_surface_image(DISPLAY_W, DISPLAY_H))
 	_set_common(has_relief, 6.371e6)
 	ui.source.text = "live model"
+	live_has_relief = has_relief
+	expert_raw = false
 	scale = 3
 	index = 0
+	_update_availability()
 	refresh()
 
 
@@ -186,19 +203,104 @@ func _allowed_scales() -> Array:
 	var d: Dictionary = defs[map_id]
 	var out := []
 	for s in 4:
-		if expert_raw or d.scales.has(SCALES[s]):
-			var n := _scale_count(s)
-			if n == 0:
-				continue
-			# Expert: only the scales the chosen variable has (probe the latest "Now")
-			if expert_raw and archive != null and not archive.is_available(
-					"raw:" + raw_var, s, n - 1 if s == 3 else 0, false):
-				continue
-			# flow maps: only where the run has the fields (probe the latest "Now" sample)
-			if not expert_raw and not map_available(s, n - 1 if s == 3 else 0):
-				continue
+		if expert_raw:
+			# Expert: only the scales the chosen variable has
+			if _scale_count(s) > 0 and (archive == null or archive.any_available("raw:" + raw_var, s)):
+				out.append(s)
+		elif d.scales.has(SCALES[s]) and _scale_has(map_id, s, wind_level):
 			out.append(s)
 	return out
+
+
+## Whether map `id` has data at some index of scale `s` (winds: at level `lv`). Live
+## model: only "Now", and map_reason decides.
+func _scale_has(id: String, s: int, lv: String) -> bool:
+	if _scale_count(s) == 0:
+		return false
+	if archive == null:
+		return true
+	var d: Dictionary = defs[id]
+	var prod: String = d.get("alt_product", d.get("product", "")) if alt and id == map_id else d.get("product", "")
+	var key := "%s|%d|%s|%s" % [id, s, lv, prod]
+	if not scale_cache.has(key):
+		var ok: bool
+		match d.style:
+			"planet":
+				ok = true
+			"relief":
+				ok = info.get("has_heightmap", false)
+			"winds":
+				ok = archive.any_flow("wind:" + lv, s)
+			"ocean":
+				ok = archive.any_flow("ocean", s)
+			_:
+				ok = archive.any_available(prod, s)
+		scale_cache[key] = ok
+	return scale_cache[key]
+
+
+## Why map `id` cannot be drawn from the current source, in plain words ("" if it can).
+func map_reason(id: String) -> String:
+	var d: Dictionary = defs[id]
+	if archive != null:
+		for s in 4:
+			if not d.scales.has(SCALES[s]):
+				continue
+			for lv in (WIND_ORDER if d.style == "winds" else [wind_level]):
+				if _scale_has(id, s, lv):
+					return ""
+		return d.get("missing_run", "The run has no data for this map.")
+	if model == null:
+		return "No run or model is open."
+	var ok := false
+	match d.style:
+		"planet":
+			ok = true
+		"relief":
+			ok = live_has_relief
+		"winds":
+			ok = host.known_fields.has("uas")
+		"ocean", "categorical":
+			ok = false
+		_:
+			ok = LIVE_FIELDS.has(id) and host.known_fields.has(LIVE_FIELDS[id][0])
+	ok = ok and d.scales.has("now")
+	return "" if ok else d.get("missing_live", "The live model has no data for this map.")
+
+
+## Recompute which maps (and wind levels) the current source can draw; grey out the rest.
+func _update_availability() -> void:
+	reasons = {}
+	for id in order:
+		reasons[id] = map_reason(id)
+	var lines := []
+	for i in order.size():
+		var why: String = reasons[order[i]]
+		ui.maps.set_item_disabled(i, why != "")
+		ui.maps.set_item_tooltip(i, why)
+		if why != "":
+			lines.append("%s: %s" % [defs[order[i]].title, why])
+	ui.unavailable.text = "" if lines.is_empty() else "Greyed out here:\n" + "\n".join(lines)
+	ui.unavailable.visible = not lines.is_empty()
+	var first_level := ""
+	for i in WIND_ORDER.size():
+		var ok := archive == null
+		if archive != null:
+			for s in 4:
+				ok = ok or archive.any_flow("wind:" + WIND_ORDER[i], s)
+		ui.level.set_item_disabled(i, not ok)
+		ui.level.set_item_tooltip(i, "" if ok else "The run saved no winds at this level.")
+		if ok and first_level == "":
+			first_level = WIND_ORDER[i]
+	if first_level != "" and ui.level.is_item_disabled(WIND_ORDER.find(wind_level)):
+		wind_level = first_level
+
+
+func _first_available_map() -> String:
+	for id in order:
+		if reasons.get(id, "") == "":
+			return id
+	return "planet"
 
 
 ## Whether the current map has data at (scale, index); always true for the V0 maps, whose
@@ -262,9 +364,13 @@ func process(dt: float) -> void:
 
 ## Re-draw the current map; called on any change and, in live mode, on new snapshots.
 func refresh() -> void:
+	if not expert_raw and reasons.get(map_id, "") != "":
+		# asked for a map this source cannot draw (--map-id, a new source): say why, show another
+		fallback_note = "%s is not available here: %s" % [defs[map_id].title, reasons[map_id]]
+		map_id = _first_available_map()
 	var allowed := _allowed_scales()
 	if allowed.is_empty():
-		_status("no data for %s" % defs[map_id].title)
+		_status("no data for %s" % ("the variable " + raw_var if expert_raw else defs[map_id].title))
 		return
 	if not allowed.has(scale):
 		scale = allowed[0]
@@ -326,8 +432,9 @@ func refresh() -> void:
 			else:
 				img = model.get_flow_image(lv[1][0], lv[1][1], lv[1][2])
 				if img == null:
+					# the snapshot with the new fields has not arrived yet (next frame)
 					_flow_off()
-					_status("the live model has no %s yet" % ", ".join(lv[1]))
+					_set_live_note("Waiting for the model to send %s …" % ", ".join(lv[1]))
 					return
 				if wind_level == "surface" and model.get_level_count("psl") > 0:
 					_set_tex("iso", model.get_field_image("psl", 0))
@@ -372,8 +479,12 @@ func refresh() -> void:
 				unit = r["unit"]
 			else:
 				var lf: Array = LIVE_FIELDS.get(map_id, [])
-				if lf.is_empty() or not _upload_live(lf):
+				if lf.is_empty():
 					_status("%s is not available from the live model" % d.title)
+					return
+				if not _upload_live(lf):
+					# the snapshot with the new field has not arrived yet (next frame)
+					_set_live_note("Waiting for the model to send %s …" % lf[0])
 					return
 				unit = lf[4]
 			classes = d["anomaly"] if anomaly and d.has("anomaly") else d["classes"].get(unit, {})
@@ -398,6 +509,33 @@ func refresh() -> void:
 	_sync_controls()
 	_update_point_view()
 	_status("")
+	_set_live_note(_live_data_note(style))
+
+
+## Live model: the maps' data come from the model's physics, which has not run at step 0
+## (rainfall, clouds and the 10 m winds are zero then); say so instead of drawing zeros as
+## if they were a climate.
+func _live_data_note(style: String) -> String:
+	if archive != null or model == null:
+		return ""
+	if model.get_step() == 0:
+		return "The model has not run yet (day 0): rainfall, clouds, humidity and winds are empty until it has run a few steps. Press Space to run it (Space again pauses)."
+	if style == "classes" and LIVE_FIELDS.has(map_id):
+		var lf: Array = LIVE_FIELDS[map_id]
+		var r: Vector2 = model.get_field_range(lf[0], 0)
+		if r == Vector2.ZERO:
+			return "No %s yet: the model has not computed it. It appears once the model has run for a while (Space runs and pauses)." % defs[map_id].title.to_lower()
+	return ""
+
+
+func _set_live_note(s: String) -> void:
+	live_note = s
+	var parts := []
+	for t in [fallback_note, live_note]:
+		if t != "":
+			parts.append(t)
+	ui.notice.text = "\n".join(parts)
+	ui.notice_box.visible = panel.visible and not parts.is_empty()
 
 
 func _flow_off() -> void:
@@ -649,18 +787,30 @@ func _update_point_view() -> void:
 # ---------------------------------------------------------------- UI
 
 func _build_ui(layer: CanvasLayer) -> void:
-	panel = PanelContainer.new()
-	panel.position = Vector2(8, 8)
+	panel = host.left_scroll(host.LEFT_W)
+	panel.name = "ExplorerPanel"
 	layer.add_child(panel)
+	var pc := PanelContainer.new()
+	pc.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	panel.add_child(pc)
 	var box := VBoxContainer.new()
-	box.custom_minimum_size = Vector2(300, 0)
-	panel.add_child(box)
+	box.custom_minimum_size = Vector2(PANEL_W, 0)
+	pc.add_child(box)
+	var head := HBoxContainer.new()
 	var title := Label.new()
-	title.text = "Explorer   (Tab: expert)"
+	title.text = "Explorer  (Tab: expert)"
 	title.add_theme_font_size_override("font_size", 16)
-	box.add_child(title)
+	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	head.add_child(title)
+	var home := Button.new()
+	home.text = "Start page"
+	home.tooltip_text = "saved runs and live cases"
+	home.pressed.connect(func(): host.show_start())
+	head.add_child(home)
+	box.add_child(head)
 	ui.source = Label.new()
 	ui.source.modulate = Color(1, 1, 1, 0.7)
+	ui.source.autowrap_mode = TextServer.AUTOWRAP_WORD
 	box.add_child(ui.source)
 
 	ui.maps = ItemList.new()
@@ -669,6 +819,12 @@ func _build_ui(layer: CanvasLayer) -> void:
 		ui.maps.add_item(defs[id].title)
 	ui.maps.item_selected.connect(func(i): alt = false; select_map(order[i]))
 	box.add_child(ui.maps)
+	ui.unavailable = Label.new()
+	ui.unavailable.autowrap_mode = TextServer.AUTOWRAP_WORD
+	ui.unavailable.add_theme_font_size_override("font_size", 11)
+	ui.unavailable.modulate = Color(1, 1, 1, 0.6)
+	ui.unavailable.visible = false
+	box.add_child(ui.unavailable)
 
 	ui.raw_box = VBoxContainer.new()
 	ui.raw = OptionButton.new()
@@ -708,31 +864,45 @@ func _build_ui(layer: CanvasLayer) -> void:
 	box.add_child(ui.legend)
 	ui.caption = Label.new()
 	ui.caption.autowrap_mode = TextServer.AUTOWRAP_WORD
-	ui.caption.custom_minimum_size = Vector2(300, 0)
+	ui.caption.custom_minimum_size = Vector2(PANEL_W, 0)
 	ui.caption.add_theme_font_size_override("font_size", 12)
 	ui.caption.modulate = Color(1, 1, 1, 0.8)
 	box.add_child(ui.caption)
 
 	ui.chart = ClimateChart.new()
-	ui.chart.custom_minimum_size = Vector2(300, 190)
+	ui.chart.custom_minimum_size = Vector2(PANEL_W, 190)
 	box.add_child(ui.chart)
 	ui.meteo = MeteogramChart.new()
-	ui.meteo.custom_minimum_size = Vector2(300, 230)
+	ui.meteo.custom_minimum_size = Vector2(PANEL_W, 230)
 	ui.meteo.visible = false
 	box.add_child(ui.meteo)
 	ui.heat = HeatChart.new()
-	ui.heat.custom_minimum_size = Vector2(300, 160)
+	ui.heat.custom_minimum_size = Vector2(PANEL_W, 160)
 	ui.heat.visible = false
 	box.add_child(ui.heat)
 	ui.point = Label.new()
 	ui.point.autowrap_mode = TextServer.AUTOWRAP_WORD
-	ui.point.custom_minimum_size = Vector2(300, 0)
+	ui.point.custom_minimum_size = Vector2(PANEL_W, 0)
 	box.add_child(ui.point)
 	ui.status = Label.new()
 	ui.status.add_theme_color_override("font_color", Color(1, 0.5, 0.4))
 	ui.status.autowrap_mode = TextServer.AUTOWRAP_WORD
-	ui.status.custom_minimum_size = Vector2(300, 0)
+	ui.status.custom_minimum_size = Vector2(PANEL_W, 0)
 	box.add_child(ui.status)
+
+	# notes over the map: no data yet (live), a map that is not available here
+	ui.notice_box = PanelContainer.new()
+	ui.notice_box.set_anchors_and_offsets_preset(Control.PRESET_TOP_WIDE)
+	ui.notice_box.offset_left = host.CONTENT_LEFT
+	ui.notice_box.offset_right = -host.MARGIN
+	ui.notice_box.offset_top = host.MARGIN
+	ui.notice_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	ui.notice_box.visible = false
+	ui.notice = Label.new()
+	ui.notice.autowrap_mode = TextServer.AUTOWRAP_WORD
+	ui.notice.add_theme_color_override("font_color", Color(1.0, 0.86, 0.45))
+	ui.notice_box.add_child(ui.notice)
+	layer.add_child(ui.notice_box)
 
 	# H and L labels of the isobar map, drawn over the map or globe
 	ui.marks = Control.new()
@@ -745,7 +915,7 @@ func _build_ui(layer: CanvasLayer) -> void:
 	bar = PanelContainer.new()
 	bar.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE)
 	bar.offset_top = -44
-	bar.offset_left = 320
+	bar.offset_left = host.CONTENT_LEFT
 	bar.offset_right = -8
 	bar.offset_bottom = -8
 	layer.add_child(bar)
@@ -834,6 +1004,7 @@ func set_visible(on: bool) -> void:
 	panel.visible = on
 	bar.visible = on
 	ui.marks.visible = on
+	ui.notice_box.visible = on and ui.notice.text != ""
 	if not on:
 		_flow_off()
 
@@ -849,7 +1020,7 @@ func _draw_marks() -> void:
 	var font := ThemeDB.fallback_font
 	for i in range(0, centres.size(), 4):
 		var pos = host.lat_lon_to_screen(centres[i], centres[i + 1])
-		if pos == null or pos.x < 330 or pos.y > ui.marks.size.y - 70:
+		if pos == null or pos.x < host.CONTENT_LEFT + 10 or pos.y > ui.marks.size.y - 70:
 			continue
 		var high := centres[i + 3] > 0.5
 		var col := Color(0.55, 0.8, 1.0) if high else Color(1.0, 0.5, 0.4)
@@ -870,6 +1041,7 @@ func toggle_expert() -> void:
 func select_map(id: String) -> void:
 	if defs.has(id):
 		map_id = id
+		fallback_note = ""
 		# a live model puts only the fields of the current map in its snapshots
 		if model != null and archive == null:
 			model.set_fields(live_fields())

@@ -17,6 +17,7 @@ use toyclim_core::runtime::{Command, ModelRunner, Snapshot};
 use toyclim_core::system::orbit::Orbit;
 
 mod archive;
+mod catalog;
 
 /// A FORMAT_RF image from row-major f32 data (row 0 = north, column 0 = 0°E).
 pub(crate) fn rf_image(width: usize, height: usize, data: &[f32]) -> Option<Gd<Image>> {

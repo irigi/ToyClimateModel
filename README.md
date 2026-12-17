@@ -153,20 +153,36 @@ the library to `godot/bin/` and opens the viewer. For a stock Godot download use
 `./run --single`. The binary is `$GODOT4_BINARY`, else `~/.local/bin/godot4`, else
 `godot4`/`godot` on `PATH`.
 
+Plain `./run` opens the **start page**: the saved runs under `out/` that the Explorer can
+show (name, grid, length, contents; `*` marks a planned length where the run wrote no
+diagnostics), the live cases with maps (primitive-equation cases with a surface) and a
+button to the Expert view, which reaches every case under `cases/` (the shallow-water and
+dynamical-core test cases too). `--runs-dir=<folder>` lists another runs folder, e.g. the
+main checkout's `out/` from a git worktree:
+
 ```bash
+./run -- --runs-dir=/path/to/ToyClimateModel/out
 ./run -- --case=galewsky --field=vor --run
 ```
 
-Viewer options after `--`: `--case=<name anywhere under cases/, or a path>`, `--field=`, `--level=`,
-`--run`, `--sps=<steps per second>`, `--map`, `--expert`, `--screenshot=<png> --after=<seconds>`.
-Keys: space run/pause, M map/globe, Tab Explorer/Expert; drag rotates, wheel zooms; click a
-place for its climate chart. Headless check:
-`godot4 --headless --path godot --quit-after 600` (after `./run --build-only`).
+Viewer options after `--`: `--runs-dir=`, `--case=<name anywhere under cases/, or a path>`,
+`--field=`, `--level=`, `--run`, `--sps=<steps per second>`, `--map`, `--expert`,
+`--screenshot=<png> --after=<seconds>`. Keys: space run/pause, M map/globe, Tab
+Explorer/Expert (only cases with near-surface temperature have Explorer maps); drag rotates,
+wheel zooms; click a place for its climate chart. Exactly one panel is shown on the left;
+it scrolls when the window is short. Headless checks (after `./run --build-only`):
+`godot4 --headless --path godot --quit-after 600` (the default case runs), and
+`scripts/viewer_check <run> [runs folder]` (the left panel after start, Tab and a change of
+case, at 1600 × 900 and 1280 × 720, for the start page, a case without temperature, a
+full-physics case and the saved run; and that every map draws or is greyed out with its
+reason).
 
 **Explorer** (SPEC.md P9): named maps (live planet, rainfall, temperature, humidity,
 climate classes, relief, cloud cover) with atlas legends, a timeline (year, season, month,
 now) and a Walter–Lieth climate chart for a clicked place. It opens by itself for live
-cases with near-surface temperature, and plays back saved runs:
+cases with near-surface temperature, and plays back saved runs. Maps that the run or the
+live model has no data for are greyed out, with the reason under the map list; a live
+model that has not run yet says so above the map:
 
 ```bash
 ./run -- --run-dir=out/p5/H/gates/gate_a --map-id=climate --projection=equal-area
