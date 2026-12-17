@@ -1681,9 +1681,6 @@ fn play_between() {
     for half in [1usize, 2, 3] {
         let mid = 248;
         let ((da, ta), (db, tb), (dm, tm)) = (hour(mid - half), hour(mid + half), hour(mid));
-        let mixv = |x: &[f64], y: &[f64]| -> Vec<f64> {
-            x.iter().zip(y).map(|(a, b)| 0.5 * (a + b)).collect()
-        };
         let mut di = da.clone();
         let (x, y) = (&da.cells, &db.cells);
         di.cells = x.between(y, 0.5);
