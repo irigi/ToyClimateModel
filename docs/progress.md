@@ -1962,8 +1962,10 @@ Owner order "#73 accepted as still pictures; missing months; then smooth playbac
 - **Ruling 3, periods without all their data.** Found: `out/viewer/t42_detail` has January only and 3 of February's 122
   six-hourly samples (`climatology/sums.json`), yet the viewer showed an annual mean (from the whole-run `mean_*`
   files), climate classes from NaN comparisons and a heat transport of 22 PW. Now `RunArchive` knows per month the
-  samples found against a whole month (`month_coverage`: `sums.json`'s `monthly_count`, else the weather stream's
-  sample times, else a NaN scan of monthly tas or precip; none of them: unknown, no year); a month counts with all its
+  samples found against a whole month (`month_coverage`: `sums.json`'s `monthly_count`, without monthly sums the months
+  of its `count` samples from `start_s` (a run with whole-run means only, e.g. the tidally locked runs' one-month
+  calendar), else the weather stream's sample times, else a NaN scan of monthly tas or precip; none of them: unknown,
+  no year); a month counts with all its
   samples (one short is rounding). The year, a season, a month, an anomaly against a month, the classes, the climate
   chart's class and year's mean, the vegetation colours and the heat chart need every month they use. The panel says
   which ("this run covers Jan only (Feb: 3 of 122 samples in part)"), the classes are greyed with that reason, the
@@ -1985,8 +1987,9 @@ Owner order "#73 accepted as still pictures; missing months; then smooth playbac
   against the formula, the ocean map's name, every start-page row); `viewer_check`: a synthetic copy of the run's
   monthly files with months 3–12 set to NaN (`--expect-months=Jan,Feb`). Code review: five findings (a caption chain
   broken by the cover sentence, the cover under an anomaly, unknown months taken as all, NaN-by-design fields taken
-  as missing months, the start page without the weather fallback), all fixed. `scripts/check` OK; `viewer_check` OK
-  (see the PR).
+  as missing months, the start page without the weather fallback), all fixed. The first full `viewer_check` failed on
+  `q46/runs/hab1_both` (no monthly sums: months unknown, every map greyed): fixed with the count fallback above.
+  `scripts/check` OK; `viewer_check` on out/p9/t42_explorer OK (1 026 checks, 0 failed).
 
 ### Questions 89 and 90 answered: pole rule taken over, steep texels, switch frame, step 6 (checkpoint)
 Owner order "questions 89 and 90 answered, finish steps 4 and 6" (rulings: take over 693944e; 0.02 stays, a texel over it
