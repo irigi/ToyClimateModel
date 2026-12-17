@@ -21,6 +21,7 @@ extends Node3D
 ##     --scale=<year|season|month|now> --index=<n> --anomaly --alt
 ##     --projection=<globe|map|equal-area> --pick=<lat>,<lon> --raw=<var>
 ##     --far-side (tidally locked planet: the side away from the star)
+##     --ocean-layer (ocean currents: the whole moving layer instead of the surface layer)
 ##     --view=<smooth|grid> (smooth: interpolated, the default; grid: the model cells)
 ##   --screenshot=<png path> [--after=<seconds, default 3>]: save the window and quit
 ##   --open-all (start page: open "All runs" and "All cases"), --scroll=<px> (scroll the left
@@ -181,6 +182,7 @@ func _apply_explorer_args() -> void:
 	if args.has("map-id"):
 		explorer.map_id = args["map-id"]
 	explorer.alt = args.has("alt") and explorer._has_relief()
+	explorer.ocean_layer = args.has("ocean-layer")
 	if args.has("far-side") and explorer.star != null:
 		explorer.far_side = true
 		explorer._centre_view()

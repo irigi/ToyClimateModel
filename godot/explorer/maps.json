@@ -70,12 +70,17 @@
       "caption": "Wind at the chosen level, {scale}. Dots move with the wind (speed exaggerated for display), coloured by how warm the air is for its latitude: red air carries heat poleward, blue air cold equatorward. In climate means, faint dots mark winds that often change direction."
     },
     "ocean": {
-      "missing_run": "The run saved no wind stress and sea-surface temperature (tauu, tauv, tos), or the planet does not rotate.",
+      "missing_run": "The run saved no ocean currents (uo, vo), nor the wind stress and sea-surface temperature (tauu, tauv, tos) for the wind drift, or the planet does not rotate.",
       "missing_live": "Needs a saved run: the drift is drawn from the climate means of wind stress and sea-surface temperature.",
       "title": "Ocean drift",
       "style": "ocean",
       "scales": ["year", "season", "month"],
-      "caption": "Wind-driven surface drift only, {scale}: the Ekman transport of the wind stress over an assumed 50 m surface layer (to the right of the wind in the north, the left in the south; damped near the equator). No gyres or boundary currents until the ocean milestone P6b. Dots: sea-surface temperature against the ocean average at the same latitude."
+      "caption": "Wind-driven surface drift only, {scale}: the Ekman transport of the wind stress over an assumed 50 m surface layer (to the right of the wind in the north, the left in the south; damped near the equator). Not the model's currents: this run saved none (no gyres or boundary currents). Dots: sea-surface temperature against the ocean average at the same latitude.",
+      "title_currents": "Ocean currents",
+      "caption_currents": "Ocean currents, {scale}, as the model saved them: {flow}. Dot speed exaggerated for display. Dots: sea-surface temperature against the ocean average at the same latitude.",
+      "flow_mixed": "the wind-driven ocean (P6b), velocity of the surface mixed layer, {hs} (the Ekman drift plus the flow of the moving layer below)",
+      "flow_layer": "the wind-driven ocean (P6b), mean velocity of the whole moving layer, {h} (gyres and boundary currents; one layer, so no undercurrents)",
+      "flow_slab": "the slab ocean's Ekman current (P6a), the wind-driven transport spread over the slab, {hs}; this ocean has no gyres or boundary currents"
     },
     "climate": {
       "missing_run": "The run has no monthly climate of temperature and precipitation.",
@@ -91,6 +96,7 @@
     },
     "relief": {
       "missing_run": "This world has no heightmap (an aquaplanet), so there is no relief to draw.",
+      "missing_run_named": "The run's heightmap ({path}) was not found next to the run or in its parent folders, so there is no relief or coastline to draw.",
       "missing_live": "This world has no heightmap (an aquaplanet), so there is no relief to draw.",
       "title": "Relief",
       "style": "relief",

@@ -388,3 +388,76 @@ fn mountain_rest_with_pressure_surface_diffusion() {
     assert!(prs < 0.25 * sig, "sigma {sig}, pressure {prs}");
     assert!(prs < 1.5 * none, "no diffusion {none}, pressure {prs}");
 }
+
+/// Fine detail D1 (owner, 2026-12-17): cloud cover by pressure band (`cll`, `clm`, `clh`) and
+/// of the latest clouds (`clt_now`), on request only. The radiation's `clt` of a step uses the
+/// clouds of the step before: it equals the previous step's `clt_now`. That lag is one of the
+/// two causes of cells that rain without cloud in the weather stream (docs/progress.md).
+#[test]
+fn cloud_cover_by_band_and_lag() {
+    use crate::model::Model;
+    let src = include_str!("../../../../cases/viewer/ocean_planet_t21.toml");
+    let mut m = from_config(&Config::parse(src).unwrap()).unwrap();
+    for _ in 0..4 {
+        m.step();
+    }
+    let get = |m: &Primitive, n: &str| m.field(n).unwrap_or_else(|| panic!("{n}")).data;
+    let (low, mid, high, now) = (
+        get(&m, "cll"),
+        get(&m, "clm"),
+        get(&m, "clh"),
+        get(&m, "clt_now"),
+    );
+    let mut cloudy = 0;
+    for p in 0..now.len() {
+        for c in [low[p], mid[p], high[p], now[p]] {
+            assert!((0.0..=1.0).contains(&c), "{c}");
+        }
+        // overlap: the total covers at least each band and at most their sum
+        let top = low[p].max(mid[p]).max(high[p]);
+        assert!(now[p] >= top - 1e-6 && now[p] <= low[p] + mid[p] + high[p] + 1e-6);
+        cloudy += usize::from(now[p] > 0.01);
+    }
+    assert!(cloudy > now.len() / 10, "{cloudy}");
+    m.step();
+    let clt = get(&m, "clt");
+    let worst = clt
+        .iter()
+        .zip(&now)
+        .map(|(a, b)| (*a as f64 - *b as f64).abs())
+        .fold(0.0, f64::max);
+    assert!(
+        worst < 1e-5,
+        "clt of a step = clt_now of the step before: {worst}"
+    );
+    assert!(get(&m, "clt_now") != now, "the clouds moved on");
+    // also with the held radiation's memory after the clouds' (`[radiation] interval`)
+    let held = src.replacen("[radiation]\n", "[radiation]\ninterval = \"1h\"\n", 1);
+    assert_ne!(held, src);
+    let mut h = from_config(&Config::parse(&held).unwrap()).unwrap();
+    h.step();
+    for n in ["cl", "cll", "clm", "clh", "clt_now"] {
+        assert!(h.field(n).is_some(), "{n} with interval");
+    }
+    // only with clouds; never in the default weather fields
+    let dry = pe(
+        21,
+        "levels = 10",
+        "30min",
+        "{ case = \"rest\", temperature = 250.0 }",
+        "preset = \"earth\"",
+    );
+    assert!(dry.field("cll").is_none() && dry.field("clt_now").is_none());
+    for n in [
+        "cll",
+        "clm",
+        "clh",
+        "clt_now",
+        "clwvi",
+        "precip_conv",
+        "u200",
+        "v200",
+    ] {
+        assert!(!crate::weather::DEFAULT_FIELDS.contains(&n), "{n}");
+    }
+}

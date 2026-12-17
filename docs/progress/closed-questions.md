@@ -754,6 +754,20 @@ Moved unchanged from `docs/progress.md` on 2026-12-05 (question 16, with the own
       dilute envelope at the summer pole, bias 15) and kept on the P7 list; the 0.1 kg/kg limit is not raised; no variant at another
       instellation or slab depth; a lower obliquity above the paper's critical one may be run as the obliquity benchmark if the paper
       reports one. Closed.
+80. **Viewer start page: which runs to list** (entry 2026-12-16, viewer repair): the main `out/` holds 1030 runs the explorer
+    can show (149 more have nothing to show); most are short test and record runs. The page lists all, alphabetically, with a
+    name filter. Keep that, or list only chosen folders (e.g. `out/p9/`) or the runs of at least a year first?
+    - **Owner (2026-12-17, answer to the viewer checkpoint, item 5):** first a short recommended list from a committed file
+      (`godot/recommended.json`), each entry saying which maps it lacks; everything else behind "All runs" and "All cases";
+      names never cut off. Done in viewer part A (PR #56). Closed.
+81. **The wind-driven ocean of `out/q38/t42/eq6` against observed currents** (entry 2026-12-17, viewer parts A–C, part C):
+    western boundary currents about 30–60 times too slow and some 1300 km wide (Gulf Stream 3 cm/s, about 11 Sv at 29°N), the
+    Antarctic Circumpolar Current at most 9.8 cm/s, and an eastward surface flow in the equatorial Atlantic under an eastward
+    annual-mean wind stress (tauu +0.008 N/m² at 1.4°S 19.7°W). Shown as saved, not hidden. A physics item for P6b/P7, or
+    accepted for a one-layer ocean at T42?
+    - **Owner (2026-12-17, ruling 1 of the order "finish part C, then drawn detail"):** accepted as a limitation of a one-layer
+      ocean at T42; no tuning. Open item: the eastward wind stress in the equatorial Atlantic is checked again with the final
+      retuned Earth run. Closed.
 102. **P10 plates: row 9 once plates join** (entry 2026-12-17, PR C). The two-round stop rule fired. Two pieces of one plate
     overlap up to 0.505 of a cell edge and growing (seed 11, 360 Myr). Options: (a) at a join, copy the joined piece onto its
     mate's grid once (one resampling per join, booked like a merge; no sutures as separate edges, the suture then recorded as a
@@ -771,6 +785,25 @@ Moved unchanged from `docs/progress.md` on 2026-12-05 (question 16, with the own
     **Owner ruling (2026-12-17):** use the nearest reachable fraction and report target, result and reason; row 2
     keeps its tolerance and every generated world must meet it; the plateau test checks the nearest-value rule.
     Resolved.
+82. **Drawn detail stopped in D2 on the 30 % rule** (entry 2026-12-17, drawn detail): before the last correction 7 % of
+    the T42 cells with ≥ 1 mm/day carry more than 130 % of their rain (all too much, half next to a dry cell, up to 88 mm/day;
+    5 % of their rain); rule 2 holds in 87–88 % of cells by the within-cell measure (the test asks 90 %). Options: (a) a
+    second fix round on the rain factor (interpolate it in log space and let dry neighbours pull it down, or limit how far
+    a cell's factor reaches into its neighbour), then measure again; (b) accept the last correction as it is, with its faint
+    cell edges, and judge on the picture in D3; (c) change the rule's threshold (needs you). Recommended: (a), one round,
+    stopping again if it fails.
+    - **Owner (2026-12-17, order "rain fix, restart check, then D2 and D3", ruling 1):** the owner's fix (commit 66463a9,
+      branch `fable-detail-rain`) is taken over: on the edge between two cells the rain factor is the smaller of the two,
+      and cloud water is thicker where it rains; limits unchanged. Ruling 2: cells that rain without cloud in the model
+      are drawn as rain without cloud. Closed.
+83. **The T42 explorer restart and cloudless rain** (entry 2026-12-17, drawn detail, D1): the run continued from
+    `out/p9/t42_explorer/restart` has 5 cells per hourly sample that rain without cloud on its first day, 57 on day 31,
+    while the explorer year itself has 35–73 all year and 58 at its end. Something slow is not restored as it was (expected,
+    not tested: a state the restart does not keep, or keeps from an older binary). No physics change was made; check the
+    restart's completeness, or accept that a continued run needs a few weeks of spin-up?
+    - **Checked (2026-12-17, owner order step 2):** 2 days in one run and 1 + 1 days through a restart, today's binary, T42
+      explorer case: bitwise identical, cloud fields and all restart files included. The restart is complete; the likely cause
+      is the physics changed on 2026-12-11 (fa6b91a) after the restart's state of 2026-12-07. Closed.
 
 103. **P10 plates: row 9's crust cover against the world grid** (entry 2026-12-17 (3), PR E1). Seed 103 of the suture
     test: the own-cell cover is 0.9888 at 450 Myr (limit 0.99), while holes and doubles on the world grid are 0.0037 and

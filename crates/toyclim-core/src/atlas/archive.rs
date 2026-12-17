@@ -31,9 +31,19 @@ pub struct RunArchive {
     /// Heightmap of the run's surface, resolved to an existing file (None: aquaplanet or
     /// not found).
     pub heightmap: Option<PathBuf>,
+    /// The heightmap the run's configuration names (`config.surface.heightmap`), found or
+    /// not (None: the run names none, an aquaplanet).
+    pub heightmap_named: Option<String>,
     /// The weather stream (6-hourly samples), if the run wrote one. Its samples are also
     /// listed in `snapshots` (as steps), so "Now" steps through them.
     pub weather: Option<WeatherStream>,
+    /// The wind-driven ocean's whole moving layer H \[m\] (`config.surface.wind_ocean.
+    /// layer_depth`); None without a wind-driven ocean (P6b). Its saved `uo`, `vo` are then
+    /// the mixed layer's velocity; without it, a slab ocean's Ekman current (P6a).
+    pub ocean_layer_depth: Option<f64>,
+    /// The ocean's mixed layer (or slab) depth H_s \[m\] (`config.surface.mixed_layer_depth`),
+    /// where the configuration names it.
+    pub mixed_layer_depth: Option<f64>,
     /// Monthly climatologies already read, `[month][lat·lon]`.
     cache: HashMap<String, Vec<Vec<f32>>>,
 }
@@ -123,9 +133,12 @@ impl RunArchive {
             .pointer("/config/dt")
             .and_then(Value::as_f64)
             .unwrap_or(0.0);
-        let heightmap = meta
+        let heightmap_named = meta
             .pointer("/config/surface/heightmap")
             .and_then(Value::as_str)
+            .map(String::from);
+        let heightmap = heightmap_named
+            .as_deref()
             .and_then(|h| resolve_input(dir, h));
 
         let mut monthly_vars = Vec::new();
@@ -186,8 +199,16 @@ impl RunArchive {
                 }
             }
         }
+        let ocean_layer_depth = meta
+            .pointer("/config/surface/wind_ocean/layer_depth")
+            .and_then(Value::as_f64);
+        let mixed_layer_depth = meta
+            .pointer("/config/surface/mixed_layer_depth")
+            .and_then(Value::as_f64);
         Ok(RunArchive {
             dir: dir.to_path_buf(),
+            ocean_layer_depth,
+            mixed_layer_depth,
             truncation: meta.get("truncation").and_then(Value::as_u64).unwrap_or(0) as usize,
             grid,
             planet,
@@ -198,6 +219,7 @@ impl RunArchive {
             mean_vars,
             snapshots,
             heightmap,
+            heightmap_named,
             weather,
             cache: HashMap::new(),
         })
