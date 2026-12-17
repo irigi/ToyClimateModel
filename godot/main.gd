@@ -23,6 +23,8 @@ extends Node3D
 ##     --far-side (tidally locked planet: the side away from the star)
 ##     --ocean-layer (ocean currents: the whole moving layer instead of the surface layer)
 ##     --view=<smooth|grid> (smooth: interpolated, the default; grid: the model cells)
+##     --look=<lat>,<lon> (the place in the middle of the globe), --zoom=<camera distance in
+##     planet radii, 1.3 (closest, as the mouse wheel) to 10>
 ##   --screenshot=<png path> [--after=<seconds, default 3>]: save the window and quit
 ##   --open-all (start page: open "All runs" and "All cases"), --scroll=<px> (scroll the left
 ##     panel before a screenshot)
@@ -222,6 +224,13 @@ func _apply_explorer_args() -> void:
 	if args.has("pick"):
 		var ll: PackedStringArray = args["pick"].split(",")
 		explorer.pick(float(ll[0]), float(ll[1]))
+	if args.has("look"):
+		var lk: PackedStringArray = args["look"].split(",")
+		set_view_lon(float(lk[1]), float(lk[0]))
+	if args.has("zoom"):
+		# the globe camera's distance from the centre in planet radii: 1.3 is the closest the
+		# mouse wheel goes, 10 the farthest
+		camera.position.z = clampf(float(args["zoom"]), 1.3, 10.0)
 
 
 ## Headless check of a saved run: every map at every allowed scale (first and last index).
