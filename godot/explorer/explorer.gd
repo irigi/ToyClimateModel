@@ -79,6 +79,11 @@ var wind_level := "surface"
 var centres := PackedFloat64Array()  # [lat, lon, hPa, high, ...] of the drawn isobars
 var picked = null  # Vector2(lat, lon) of the point view, or null
 var live_has_relief := false
+## Tidally locked planet: Vector2(lat, lon) of the substellar point and where it comes from,
+## or null; `far_side` shows the side away from the star.
+var star = null
+var star_source := ""
+var far_side := false
 ## _scale_has answers for the open run (reset when a run is opened).
 var scale_cache := {}
 
@@ -116,6 +121,9 @@ func open_archive(path: String) -> bool:
 	_set_tex("land", archive.get_land())
 	_set_common(info.get("has_heightmap", false), float(info.get("radius", 6.371e6)))
 	ui.source.text = "%s (T%d, %s)" % [path.get_file(), info.truncation, info.get("planet", "")]
+	_set_star(info.get("substellar", null), info.get("substellar_source", ""))
+	if alt and not _has_relief():
+		alt = false
 	_fill_raw_vars()
 	live_note = ""
 	scale_cache = {}
@@ -141,6 +149,9 @@ func use_live(m: Node) -> void:
 	_set_common(has_relief, 6.371e6)
 	ui.source.text = "live model"
 	live_has_relief = has_relief
+	var orbit: Dictionary = m.get_orbit_info()
+	_set_star(Vector2(0.0, orbit["substellar_lon"]) if orbit.get("tidally_locked", false) else null,
+			"the case's orbit")
 	expert_raw = false
 	scale = 3
 	index = 0
@@ -505,6 +516,9 @@ func refresh() -> void:
 		_build_legend(style, classes, unit)
 	var cap: String = d.get("caption_anomaly", "") if anomaly and d.has("caption_anomaly") else d.get("caption", "")
 	cap = cap.replace("{scale}", period_label()).replace("{unit}", unit)
+	if d.has("caption_relief") and _has_relief():
+		cap += " " + d["caption_relief"]
+	cap += _planet_notes(style)
 	ui.caption.text = "" if expert_raw else cap
 	_sync_controls()
 	_update_point_view()
@@ -544,6 +558,57 @@ func _flow_off() -> void:
 	_set_param("has_iso", false)
 	centres = PackedFloat64Array()
 	ui.marks.queue_redraw()
+
+
+## Whether the world has relief (a heightmap): the sea-level reduction and its caption
+## only there.
+func _has_relief() -> bool:
+	return live_has_relief if archive == null else bool(info.get("has_heightmap", false))
+
+
+## Notes on a planet that is not Earth: amounts per 365.25 days where the year differs;
+## climate classes from annual values without seasons; the substellar marks.
+func _planet_notes(style: String) -> String:
+	var out := ""
+	var year: float = float(info.get("year_days", 365.25))
+	if archive != null and absf(year - 365.25) > 0.5 and (map_id == "rainfall" or map_id == "climate"):
+		out += " Amounts per 365.25 days and per twelfth of that (the class limits are Earth amounts), not per the planet's year of %s days." % _days(year)
+	if map_id == "climate" and info.get("seasonless", false):
+		out += " This planet has no seasons (no obliquity, circular orbit): classified from annual values (SPEC.md 9.4.9)."
+	if star != null and style != "raw":
+		if style == "planet":
+			out += " Tidally locked: the star stands still, so the light of the substellar point holds at every scale."
+		out += " Gold dashed line: day-night line (the star on the horizon); gold ring: the substellar point (the star overhead) at %s, from %s." % [_place_text(star.x, star.y), star_source]
+	return out
+
+
+func _place_text(lat: float, lon: float) -> String:
+	var lo := wrapf(lon, -180.0, 180.0)
+	return "%.1f°%s %.1f°%s" % [absf(lat), "N" if lat >= 0 else "S", absf(lo), "E" if lo >= 0 else "W"]
+
+
+func _days(d: float) -> String:
+	return "%.1f" % d if d < 100.0 else "%d" % roundi(d)
+
+
+## Tidally locked planet: mark the substellar point and the day-night line, and centre the
+## view on the day side (`p`: Vector2(lat, lon) or null).
+func _set_star(p, source: String) -> void:
+	star = p
+	star_source = source
+	far_side = false
+	_set_param("star_on", star != null)
+	if star != null:
+		_set_param("star_lat", star.x)
+		_set_param("star_lon", star.y)
+	_centre_view()
+
+
+func _centre_view() -> void:
+	var lon := 0.0
+	if star != null:
+		lon = star.y + (180.0 if far_side else 0.0)
+	host.set_view_lon(wrapf(lon, -180.0, 180.0))
 
 
 func _set_param(name: String, v) -> void:
@@ -614,6 +679,11 @@ func _draw_planet() -> void:
 		_set_param("sun_mode", [0, 2, 2, 1][scale])
 		_set_param("sun_declination", sun.x)
 		_set_param("sun_lon", sun.y)
+		if star != null:
+			# tidally locked: the star stands still, so its light holds at every scale
+			_set_param("sun_mode", 1)
+			_set_param("sun_declination", star.x)
+			_set_param("sun_lon", star.y)
 	else:
 		if model.get_level_count("clt") > 0:
 			_set_tex("clouds", model.get_field_image("clt", 0))
@@ -755,7 +825,8 @@ func pick(lat: float, lon: float) -> void:
 	var map := 0.0
 	for i in t.size():
 		mat += t[i] / t.size()
-		map += p[i]
+		# amounts per twelfth of 365.25 days: the year's sum is 12 times the mean month
+		map += p[i] * 12.0 / t.size()
 	var header := "%s  ·  %s (%s)\nmean %.1f °C, %d mm/yr, model height %d m" % [
 			where, d["plain"], d["koppen"], mat, roundi(map), roundi(d["orography"])]
 	ui.chart.set_data(t, p, info.months, header)
@@ -856,6 +927,10 @@ func _build_ui(layer: CanvasLayer) -> void:
 		ui.proj.add_item(n)
 	ui.proj.item_selected.connect(func(i): set_projection(i))
 	box.add_child(ui.proj)
+	ui.side = Button.new()
+	ui.side.visible = false
+	ui.side.pressed.connect(func(): far_side = not far_side; _centre_view(); _sync_controls())
+	box.add_child(ui.side)
 
 	ui.legend_title = Label.new()
 	box.add_child(ui.legend_title)
@@ -975,7 +1050,9 @@ func _sync_controls() -> void:
 	ui.slider.editable = n > 1
 	ui.slider.set_value_no_signal(index)
 	ui.period.text = period_label()
-	ui.alt.visible = d.has("alt_product") and archive != null and not expert_raw
+	ui.alt.visible = d.has("alt_product") and archive != null and not expert_raw and _has_relief()
+	ui.side.visible = star != null
+	ui.side.text = "Turn to the day side" if far_side else "Turn to the night side"
 	ui.alt.text = d.get("alt_label", "")
 	ui.anomaly.visible = _anomaly_allowed()
 	ui.alt.set_pressed_no_signal(alt)

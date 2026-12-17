@@ -120,9 +120,60 @@ func _check_maps(where: String) -> void:
 			_report(where + ": live model that has run does not say it has not", not says, ex.ui.notice.text)
 
 
+## Other planets (owner, 2026-12-17, part B): a tidally locked planet is centred on its
+## substellar point with the marks on, and the side button turns the view by 180°; other
+## planets are centred at 0° without marks; "reduced to sea level" only with relief; the
+## expert flat map is right of the panel.
+func _check_planet(where: String) -> void:
+	var ex = host.explorer
+	if host.mode == "expert":
+		_report(where + ": expert flat map right of the panel",
+				host.map_rect.get_global_rect().position.x >= host.CONTENT_LEFT - 0.5,
+				str(host.map_rect.get_global_rect()))
+	if host.mode != "explorer" or ex.expert_raw:
+		return
+	var locked: bool = ex.info.get("tidally_locked", false) if ex.archive != null \
+			else host.model.get_orbit_info().get("tidally_locked", false)
+	var on: bool = ex.map_mat.get_shader_parameter("star_on")
+	if locked:
+		var sl: float = ex.star.y if ex.star != null else NAN
+		var c0: float = host.view_lon
+		var near := func(a: float, b: float): return absf(wrapf(a - b, -180.0, 180.0)) < 0.01
+		var ok: bool = ex.star != null and on and near.call(c0, sl if not ex.far_side else sl + 180.0) \
+				and near.call(rad_to_deg(host.pivot.rotation.y), c0) and ex.ui.side.visible
+		_report(where + ": tidally locked: centred on the substellar point, marks on", ok,
+				"star %s, centre %.2f, globe %.2f" % [ex.star, c0, rad_to_deg(host.pivot.rotation.y)])
+		ex.ui.side.pressed.emit()
+		await _frames(2)
+		var turned: bool = near.call(host.view_lon, c0 + 180.0)
+		ex.ui.side.pressed.emit()
+		await _frames(2)
+		_report(where + ": tidally locked: the side button turns to the other side and back",
+				turned and near.call(host.view_lon, c0), "%.2f" % host.view_lon)
+		_report(where + ": tidally locked: the caption names the substellar point",
+				ex.ui.caption.text.contains("substellar point"), ex.ui.caption.text)
+	else:
+		_report(where + ": not tidally locked: centred at 0°, no marks, no side button",
+				ex.star == null and not on and host.view_lon == 0.0 and not ex.ui.side.visible, "")
+	if ex.defs.has("temperature") and ex.reasons.get("temperature", "") == "":
+		var keep: String = ex.map_id
+		ex.select_map("temperature")
+		await _frames(2)
+		var relief: bool = ex._has_relief()
+		_report(where + ": 'reduced to sea level' switch only with relief (relief %s)" % relief,
+				not ex.ui.alt.visible or relief, "")
+		# the caption, where the map is drawn (a live model at step 0 draws nothing yet)
+		if ex.ui.caption.text.begins_with("Near-surface air temperature"):
+			var says: bool = ex.ui.caption.text.contains("Reduced to sea level")
+			_report(where + ": 'reduced to sea level' in the caption only with relief (relief %s)" % relief,
+					says == relief, ex.ui.caption.text)
+		ex.select_map(keep)
+
+
 ## The checks at both window sizes; the window is left at the first size.
 func check(where: String) -> void:
 	_check_maps(where)
+	await _check_planet(where)
 	if host.mode == "start":
 		var n: int = host.start_page.ui.runs.get_root().get_child_count() if host.start_page.ui.runs.get_root() else 0
 		_report(where + ": start page lists saved runs and live cases",

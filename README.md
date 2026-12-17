@@ -188,6 +188,17 @@ model that has not run yet says so above the map:
 ./run -- --run-dir=out/p5/H/gates/gate_a --map-id=climate --projection=equal-area
 ```
 
+Other planets: a tidally locked planet opens centred on its substellar point (found from the
+run's mean incoming sunshine `rsdt`; live, from the case's orbit), with the day-night line
+(gold dashes) and a gold ring at the substellar point on every map and scale; "Turn to the
+night side" turns the view by 180° (`--far-side`). The planet map keeps the star's light at
+every scale there. "Reduced to sea level" is offered only where the world has relief.
+Climate classes and rainfall amounts are per 365.25 days and per twelfth of that on every
+planet (the class limits are Earth amounts); a planet without seasons (no obliquity,
+circular orbit) and a one-month calendar are classified from annual values, and the caption
+says so (`tools/koppen.py` and `tools/downscale.py` follow the same rules; test:
+`.venv/bin/python -I tools/test_koppen.py`).
+
 Explorer options: `--run-dir=`, `--map-id=`, `--scale=year|season|month|now`, `--index=`,
 `--anomaly`, `--alt` (temperature reduced to sea level), `--projection=globe|map|equal-area`,
 `--pick=<lat>,<lon>`, `--raw=<variable>` (Expert view of a saved run). Headless check of a
