@@ -642,6 +642,7 @@ pub struct CellWeather<'a> {
 }
 
 /// The drawn detail at the fine points of a [`DetailGrid`] (rows north to south).
+#[derive(Clone)]
 pub struct Detail {
     /// The hidden pattern g.
     pub g: Vec<f64>,
@@ -877,16 +878,32 @@ pub const SETTLE_MAX: usize = 128;
 
 /// Cell shifts d with mean(shape(smooth(d))) close to `target` (damped fixed-point steps;
 /// the shifts are interpolated, so neighbours interact). The rest is closed by [`close`].
-fn fit_shift(dg: &DetailGrid, shape: impl Fn(&[f64]) -> Vec<f64>, target: &[f64]) -> Vec<f64> {
-    let mut d = vec![0.0; target.len()];
+fn fit_shift(
+    dg: &DetailGrid,
+    shape: impl Fn(&[f64]) -> Vec<f64>,
+    target: &[f64],
+    from: Option<&[f64]>,
+    tol: f64,
+) -> Vec<f64> {
+    let mut d = from.map_or_else(|| vec![0.0; target.len()], |f| f.to_vec());
     for _ in 0..40 {
         let m = dg.mean(&shape(&dg.smooth(&d)));
+        let mut worst: f64 = 0.0;
         for ((x, t), y) in d.iter_mut().zip(target).zip(&m) {
-            *x = (*x + 0.8 * (t - y)).clamp(-2.0, 2.0);
+            let new = (*x + 0.8 * (t - y)).clamp(-2.0, 2.0);
+            worst = worst.max((new - *x).abs());
+            *x = new;
+        }
+        ITERS.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+        if worst < tol {
+            break;
         }
     }
     d
 }
+
+/// Iterations of the fits (record tests).
+pub static ITERS: std::sync::atomic::AtomicUsize = std::sync::atomic::AtomicUsize::new(0);
 
 /// `f` times a factor k that is continuous between cells, with cell means equal to target.
 ///
@@ -894,7 +911,7 @@ fn fit_shift(dg: &DetailGrid, shape: impl Fn(&[f64]) -> Vec<f64>, target: &[f64]
 /// the two ([`DetailGrid::smooth_min`]). So a wet cell never spreads into a drier neighbour, and the
 /// factor falls to zero towards a dry cell. A cell's mean grows with its own value whatever the
 /// neighbours are, so the fit has a solution wherever f is not zero in the whole cell.
-fn fit_factor(dg: &DetailGrid, f: &[f64], target: &[f64]) -> (Vec<f64>, Vec<f64>) {
+fn fit_factor(dg: &DetailGrid, f: &[f64], target: &[f64], tol: f64) -> (Vec<f64>, Vec<f64>) {
     let mean_f = dg.mean(f);
     let mut k: Vec<f64> = target
         .iter()
@@ -926,7 +943,8 @@ fn fit_factor(dg: &DetailGrid, f: &[f64], target: &[f64]) -> (Vec<f64>, Vec<f64>
             }
         }
         // converged: the closing step is then a no-op to rounding
-        if worst < 1e-12 {
+        ITERS.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+        if worst < tol {
             break;
         }
     }
@@ -1007,6 +1025,20 @@ pub struct CellParams {
 /// Draw clouds, rain and cloud water at `time` \[s\] (any origin; the same time gives the
 /// same picture) for a planet of `radius` \[m\].
 pub fn draw(dg: &DetailGrid, w: &CellWeather, radius: f64, time: f64, seed: u32) -> Detail {
+    draw_from(dg, w, radius, time, seed, None, (0.0, 1e-12))
+}
+
+/// [`draw`] with the fits started from the cells of another hour and stopped at `tol` (shifts,
+/// factors): the closing factors keep the cell means exact at the fine points all the same.
+pub fn draw_from(
+    dg: &DetailGrid,
+    w: &CellWeather,
+    radius: f64,
+    time: f64,
+    seed: u32,
+    from: Option<&CellParams>,
+    tol: (f64, f64),
+) -> Detail {
     let pos = dg.positions();
     let vel = dg.velocities(&pos, w.u, w.v);
     let octs = octaves(dg.nlat, dg.sub, radius);
@@ -1020,7 +1052,13 @@ pub fn draw(dg: &DetailGrid, w: &CellWeather, radius: f64, time: f64, seed: u32)
             .map(|(x, y)| ((x + y) / soft + 0.5).clamp(0.0, 1.0))
             .collect()
     };
-    let d = fit_shift(dg, |x| cloud(x, SOFT), &cover);
+    let d = fit_shift(
+        dg,
+        |x| cloud(x, SOFT),
+        &cover,
+        from.map(|c| &c.d[..]),
+        tol.0,
+    );
     let c_first = cloud(&dg.smooth(&d), SOFT);
     let (cover_a, cover_b) = close_factors(dg, &c_first, &cover, Some(1.0));
     let c = apply(dg, &c_first, &cover_a, &cover_b);
@@ -1034,7 +1072,7 @@ pub fn draw(dg: &DetailGrid, w: &CellWeather, radius: f64, time: f64, seed: u32)
         .zip(&rain)
         .map(|(c, r)| c * RAIN_SHARE * (r / RAIN_FULL).clamp(0.05, 1.0).sqrt())
         .collect();
-    let e0 = fit_shift(dg, |x| cloud(x, 0.1), &share);
+    let e0 = fit_shift(dg, |x| cloud(x, 0.1), &share, from.map(|c| &c.e[..]), tol.0);
     let e: Vec<f64> = e0.iter().zip(&d).map(|(a, b)| a.min(b - 0.1)).collect();
     let es = dg.smooth(&e);
     let bare: Vec<f64> = cover
@@ -1077,7 +1115,7 @@ pub fn draw(dg: &DetailGrid, w: &CellWeather, radius: f64, time: f64, seed: u32)
             (((g[p] + es[p]).max(0.0) + drizzle) * c[p] + drizzle * bare[p]) * edge * gate(p)
         })
         .collect();
-    let (rain_k, r_first) = fit_factor(dg, &core, &rain);
+    let (rain_k, r_first) = fit_factor(dg, &core, &rain, tol.1);
     let (rain_a, rain_b) = close_factors(dg, &r_first, &rain, None);
     let r = apply(dg, &r_first, &rain_a, &rain_b);
 
@@ -1128,7 +1166,7 @@ pub fn draw(dg: &DetailGrid, w: &CellWeather, radius: f64, time: f64, seed: u32)
                 b + t * wet
             })
             .collect();
-        let (k, first) = fit_factor(dg, &f, &wt);
+        let (k, first) = fit_factor(dg, &f, &wt, tol.1);
         let (a, b) = close_factors(dg, &first, &wt, None);
         cells.water_k = k;
         cells.water_a = a;

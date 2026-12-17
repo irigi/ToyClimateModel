@@ -1595,3 +1595,181 @@ fn polar_rain() {
         }
     }
 }
+
+/// Record: time of an hour's drawing with looser, warm-started fits, and what it changes.
+#[test]
+#[ignore]
+fn play_speed() {
+    let Ok(run) = std::env::var("TOYCLIM_DETAIL_RUN") else {
+        return;
+    };
+    let mut a = crate::atlas::RunArchive::open(std::path::Path::new(&run)).unwrap();
+    let g = a.grid.clone();
+    let steps = a.snapshot_steps(&["precip"]);
+    let dg = DetailGrid::new(&g, VIEWER_SUB);
+    let mut prev: Option<CellParams> = None;
+    for i in [247usize, 248, 249, 250] {
+        let step = steps[i];
+        let w = SnapshotWeather::read(&mut a, step).unwrap();
+        let (r, t) = (a.planet.radius, step as f64 * a.dt);
+        let n0 = ITERS.load(std::sync::atomic::Ordering::Relaxed);
+        let t0 = std::time::Instant::now();
+        let mut full = draw(&dg, &w.cells(), r, t, VIEWER_SEED);
+        let t_full = t0.elapsed().as_secs_f64();
+        let n1 = ITERS.load(std::sync::atomic::Ordering::Relaxed);
+        let t0 = std::time::Instant::now();
+        full.settle(&dg, &w.cells());
+        let t_settle = t0.elapsed().as_secs_f64();
+        for (name, from, tol) in [
+            ("cold 1e-2", None, (1e-2, 1e-2)),
+            ("warm 1e-2", prev.as_ref(), (1e-2, 1e-2)),
+            ("cold 1e-3", None, (1e-3, 1e-3)),
+        ] {
+            let m0 = ITERS.load(std::sync::atomic::Ordering::Relaxed);
+            let t0 = std::time::Instant::now();
+            let mut d = draw_from(&dg, &w.cells(), r, t, VIEWER_SEED, from, tol);
+            let dt = t0.elapsed().as_secs_f64();
+            let m1 = ITERS.load(std::sync::atomic::Ordering::Relaxed);
+            d.settle(&dg, &w.cells());
+            let n = d.cover.len() as f64;
+            let dc = (d
+                .cover
+                .iter()
+                .zip(&full.cover)
+                .map(|(a, b)| (a - b).powi(2))
+                .sum::<f64>()
+                / n)
+                .sqrt();
+            let mr = full.rain.iter().sum::<f64>() / n;
+            let dr = d
+                .rain
+                .iter()
+                .zip(&full.rain)
+                .map(|(a, b)| (a - b).abs())
+                .sum::<f64>()
+                / n
+                / mr;
+            println!("hour {i} {name}: {:.0} ms, {} iterations (full {:.0} ms, {}; settle {:.0} ms); cover rms difference {dc:.4}, rain mean |difference| {:.3} of the mean", dt * 1e3, m1 - m0, t_full * 1e3, n1 - n0, t_settle * 1e3, dr);
+        }
+        prev = Some(full.cells.clone());
+    }
+}
+
+/// Record: the picture between two prepared hours, three ways, against the drawing of that hour
+/// itself: plain fade, fade with both pictures carried by the wind, and the pattern at its own
+/// time with the cells' numbers interpolated.
+#[test]
+#[ignore]
+fn play_between() {
+    use rayon::prelude::*;
+    let Ok(run) = std::env::var("TOYCLIM_DETAIL_RUN") else {
+        return;
+    };
+    let mut a = crate::atlas::RunArchive::open(std::path::Path::new(&run)).unwrap();
+    let g = a.grid.clone();
+    let steps = a.snapshot_steps(&["precip"]);
+    let dg = DetailGrid::new(&g, VIEWER_SUB);
+    let r = a.planet.radius;
+    let mut hour = |i: usize| {
+        let w = SnapshotWeather::read(&mut a, steps[i]).unwrap();
+        let t = steps[i] as f64 * a.dt;
+        let mut d = draw_from(&dg, &w.cells(), r, t, VIEWER_SEED, None, (1e-2, 1e-2));
+        d.settle(&dg, &w.cells());
+        (d, t)
+    };
+    let (rows, cols) = (360usize, 720usize);
+    for half in [1usize, 2, 3] {
+        let mid = 248;
+        let ((da, ta), (db, tb), (dm, tm)) = (hour(mid - half), hour(mid + half), hour(mid));
+        let mixv = |x: &[f64], y: &[f64]| -> Vec<f64> {
+            x.iter().zip(y).map(|(a, b)| 0.5 * (a + b)).collect()
+        };
+        let mut di = da.clone();
+        let (x, y) = (&da.cells, &db.cells);
+        di.cells = CellParams {
+            d: mixv(&x.d, &y.d),
+            cover_a: mixv(&x.cover_a, &y.cover_a),
+            cover_b: mixv(&x.cover_b, &y.cover_b),
+            e: mixv(&x.e, &y.e),
+            wet: mixv(&x.wet, &y.wet),
+            bare: mixv(&x.bare, &y.bare),
+            cover_top: mixv(&x.cover_top, &y.cover_top),
+            rain_k: x
+                .rain_k
+                .iter()
+                .zip(&y.rain_k)
+                .map(|(a, b)| {
+                    if *a >= EMPTY_K {
+                        *b
+                    } else if *b >= EMPTY_K {
+                        *a
+                    } else {
+                        0.5 * (a + b)
+                    }
+                })
+                .collect(),
+            rain_a: mixv(&x.rain_a, &y.rain_a),
+            rain_b: mixv(&x.rain_b, &y.rain_b),
+            rain_top: mixv(&x.rain_top, &y.rain_top),
+            water_bare: vec![],
+            water_k: vec![],
+            water_a: vec![],
+            water_b: vec![],
+            u: mixv(&x.u, &y.u),
+            v: mixv(&x.v, &y.v),
+        };
+        di.waves = waves(&octaves(g.nlat, VIEWER_SUB, r), r, tm, VIEWER_SEED);
+        let pts: Vec<[f64; 9]> = (0..rows * cols)
+            .into_par_iter()
+            .map(|p| {
+                let phi = (90.0 - ((p / cols) as f64 + 0.5) * 0.5).to_radians();
+                let lon = (((p % cols) as f64 + 0.5) * 0.5).to_radians();
+                let l = dg.loc_at(phi.sin(), lon);
+                let (u, v) = (dg.smooth_at(&l, &di.cells.u), dg.smooth_at(&l, &di.cells.v));
+                let at = |d: &Detail, dt: f64| {
+                    let la = (phi + v * dt / r).clamp(-1.57, 1.57);
+                    let e = d.eval_at(&dg, la.sin(), lon + u * dt / (r * phi.cos().max(0.05)));
+                    (e.cover, e.rain)
+                };
+                let m = at(&dm, 0.0);
+                let (a0, b0) = (at(&da, 0.0), at(&db, 0.0));
+                let (a1, b1) = (at(&da, ta - tm), at(&db, tb - tm));
+                let i = at(&di, 0.0);
+                [
+                    phi.cos(),
+                    m.0,
+                    0.5 * (a0.0 + b0.0),
+                    0.5 * (a1.0 + b1.0),
+                    i.0,
+                    m.1,
+                    0.5 * (a0.1 + b0.1),
+                    0.5 * (a1.1 + b1.1),
+                    i.1,
+                ]
+            })
+            .collect();
+        let s: f64 = pts.iter().map(|p| p[0]).sum();
+        let mean = |c: usize| pts.iter().map(|p| p[0] * p[c]).sum::<f64>() / s;
+        let rms = |c: usize, t: usize| {
+            (pts.iter()
+                .map(|p| p[0] * (p[c] - p[t]).powi(2))
+                .sum::<f64>()
+                / s)
+                .sqrt()
+        };
+        let sd = |c: usize| {
+            let m = mean(c);
+            (pts.iter().map(|p| p[0] * (p[c] - m).powi(2)).sum::<f64>() / s).sqrt()
+        };
+        for (n, c) in [
+            ("plain fade", 2),
+            ("carried fade", 3),
+            ("pattern in time", 4),
+        ] {
+            println!(
+                "{half} h before and after, {n}: cover mean {:.3} (true {:.3}), rms error {:.3}, contrast {:.3} (true {:.3}); rain mean {:.2} (true {:.2}), contrast {:.1} (true {:.1})",
+                mean(c), mean(1), rms(c, 1), sd(c), sd(1), mean(c + 4), mean(5), sd(c + 4), sd(5)
+            );
+        }
+    }
+}
