@@ -4,12 +4,12 @@ questions 53-55; the rule is in docs/tuning.md, "Earth retuning with both shortw
 
     .venv/bin/python -I tools/q53_screen.py out/q53/t42_base_both --case cases/bench/q53/t42_base_both.toml \
         --score <p5_score json> --name NAME --energy <energy_diag json of the run> \
-        --energy-default <energy_diag json of the present default> [--sets 1024] [--workers 12] \
-        [--json out.json] [--max-snaps N] [--check]
+        --energy-default <energy_diag json of the present default> --exe <toyclim binary> [--sets 1024] \
+        [--workers 12] [--json out.json] [--max-snaps N] [--check]
 
 The physics and the bookkeeping are those of P5 step 2b (`tools/archive/p5_dense.py`), with:
 - the model's radiation offline with the case's shortwave keys and star spectrum (`toyclim radiation`
-  of out/q53/toyclim; `sw_form`, `cloud_nir_bands` in the knobs, `spectrum` on every column);
+  of the binary given by --exe, whose SHA-256 goes into the output; `sw_form`, `cloud_nir_bands` in the knobs, `spectrum` on every column);
 - the present cloud set from the code (`physics/clouds/mod.rs`, P5 frozen), not the pre-P5 defaults;
 - year 2 only (every second 5-day snapshot: 37), every 8th longitude at T42 by default;
 - per set, beside the stage-C outputs: the SW cloud part of the error against CERES, D_SW, globally
@@ -27,6 +27,7 @@ check: albedo within 0.005, SW and LW cloud effect within 2 W m⁻²).
 """
 
 import argparse
+import hashlib
 import json
 import math
 import os
@@ -51,7 +52,6 @@ G, RD = po.G, po.RD
 KEYS = pd.KEYS
 # physics/clouds/mod.rs, CloudParams::default (P5 frozen 2026-12-03); low_thickness 320 m on
 PRESENT = (0.8236, 0.7941, 0.0233, 1.1655e-4, 0.1619, 0.4404, -0.3655, True)
-EXE = ROOT / "out/q53/toyclim"
 CERES_NET = 1.02
 LV_RHO = 28.9  # W m-2 per mm/day
 SPEC = {}  # filled from the case in main(): knobs text and spectrum path
@@ -71,7 +71,7 @@ def radiate(cols):
         kf.write_text(SPEC["knobs"])
         cf.write_text(json.dumps(cols))
         env = dict(os.environ, RAYON_NUM_THREADS="1")
-        r = subprocess.run([str(EXE), "radiation", "--knobs", str(kf), "--columns", str(cf)],
+        r = subprocess.run([SPEC["exe"], "radiation", "--knobs", str(kf), "--columns", str(cf)],
                            capture_output=True, text=True, check=True, env=env, cwd=ROOT)
     return [(x["olr"], x["sw_up_top"], x["lw_down_sfc"], x["sw_atm"]) for x in json.loads(r.stdout)]
 
@@ -196,7 +196,9 @@ def choose(res, n_best=3, gap=0.05):
         if all(np.max(np.abs(e["_x"] - f["_x"])) >= gap for f in picked):
             picked.append(e)
     why = {e["name"]: "lowest J" if e in n1 else "net TOA nearest +1.02" for e in picked}
-    src = n1 if len(n1) >= 3 else pool
+    # the next two picks come from the eligible sets that meet N1 only (section 6); the fill-up above is the only
+    # place where a set failing N1 may enter (code review of 2026-12-17)
+    src = n1
     x0 = scaled(PRESENT)
     for lab, key in (("nearest the present knobs", lambda e: np.max(np.abs(e["_x"] - x0))),
                      ("smallest |D_SW|", lambda e: abs(e["d_sw"]))):
@@ -225,9 +227,14 @@ def main():
     ap.add_argument("--max-snaps", type=int, default=0, help="timing tests only")
     ap.add_argument("--check", action="store_true")
     ap.add_argument("--json")
+    ap.add_argument("--exe", required=True,
+                    help="the toyclim binary whose `radiation` command runs the sets (its SHA-256 is recorded)")
     a = ap.parse_args()
     knobs, spectrum, t_eff = case_radiation(a.case)
-    spec = {"knobs": knobs, "spectrum": spectrum, "t_eff": t_eff}
+    exe = pathlib.Path(a.exe).resolve()
+    exe_sha = hashlib.sha256(exe.read_bytes()).hexdigest()
+    print(f"binary {exe} sha256 {exe_sha[:16]}")
+    spec = {"knobs": knobs, "spectrum": spectrum, "t_eff": t_eff, "exe": str(exe)}
     SPEC.update(spec)
     run = Run(ROOT / a.run)
     sc = json.loads(pathlib.Path(a.score).read_text())[a.name]
@@ -299,7 +306,7 @@ def main():
     if a.json:
         for e in res:
             e.pop("_x")
-        out = {"run": a.run, "name": a.name, "snapshots": len(steps), "lon_stride": a.lon_stride,
+        out = {"run": a.run, "name": a.name, "exe": str(exe), "exe_sha256": exe_sha, "snapshots": len(steps), "lon_stride": a.lon_stride,
                "seed": a.seed, "default_d_sw": en0["global"]["cre_sw"], "picks": picks, "note": note,
                "n_eligible": n_elig, "n_n1": n_n1, "n_p_ok": int(n_p), "sets": res}
         pathlib.Path(a.json).write_text(json.dumps(out, default=float))
