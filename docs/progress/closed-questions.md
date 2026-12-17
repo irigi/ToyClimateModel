@@ -814,3 +814,22 @@ Moved unchanged from `docs/progress.md` on 2026-12-05 (question 16, with the own
       039438f is taken over (rain fades out where the drawn cover is below 5–20 % of the cell's largest cover; rain outside the
       cloud 1.45 % → 0.45 % in the test, at most 0.005 % on four T42 samples). The 1 % limit stays. Ruling 2: the few straight
       edges left in very light rain are accepted for now and judged in D3. Closed.
+85. **D3: drawn detail costs about 10 ms per frame at full screen** (entry 2026-12-17, drawn detail, D3; the plan's limit
+    is 10 ms). Intel UHD, map view, 1920 × 1002 window: 10.02 and 9.64 ms in two runs (globe 6.6–7.1 ms; 1600 × 900:
+    5.5–6.6 ms). The shader evaluates ten
+    octave copies of value noise (eight hashes each) per pixel per frame. Options: (a) draw the detail once per step
+    into an equirectangular texture (the picture does not change between steps; expected well under 1 ms per frame and
+    a few tens of ms per step change, not measured; the texture must be fine enough, about 8192 × 4096 for T42, for the
+    0.02 agreement); (b) evaluate per pixel at half resolution; (c) a different limit (needs you). Recommended: (a).
+    **Ruled (owner, 2026-12-17):** (a): draw once per "Now" step into a texture (4096 × 2048 to start with); the 10 ms
+    limit stays. Done (entry 2026-12-17, "Questions 85 and 86 decided").
+86. **D3: straight edges of drawn rain and cloud along the model cells** (entry 2026-12-17, drawn detail, D3). In the
+    drawn rainfall map rain areas often end in straight lines along cell edges, next to dry cells and between a cell
+    with much rain and one with very little: the rain factor of `smooth_min` ramps from one cell's value to the other's
+    within the half cell next to the edge, so the class edges run along it (example: step 248, 38–48°N, 20–5°W). The
+    drawn cloud ends straight where a cloudy cell meets a clear one (rule 6 cuts it at the edge). Owner to judge in D3;
+    possible next steps: (a) let the pattern decide where rain ends between wet cells too (the edge rule with the ratio
+    of the two cells' rain instead of wet or dry), and let the cloud recede before a clear cell; (b) accept.
+    **Ruled (owner, 2026-12-17):** bent cell borders (the owner's prototype a4cdfa7, taken over); rules 1 and 6 hold over
+    each cell's bent region (`docs/plans/fine-detail.md` §2, §7). Done (same entry).
+

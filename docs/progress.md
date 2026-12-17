@@ -1847,25 +1847,91 @@ Owner order "rain fix (question 82), restart check (question 83), then D2 and D3
   `--detail-check` on the owner's GPU as above. The fixes after the review were checked under software GL (cover and rain
   agreement as before; step 249 drawn in 1155 ms).
 
+### Questions 85 and 86 decided: bent borders, one texture per hour, cloud brightness (stopped: questions 87, 88)
+Owner order "Questions 85 and 86 decided" (rulings: bent borders with rule 1 over the bent region; one texture per hour,
+10 ms and 0.02 stay; cloud brightness from cloud water). Branch `detail-d3` (#73, draft). **Stopped at step 2** on "the
+0.02 limit fails with the texture" and "two rounds of fixes on one symptom fail" (question 87); question 88 found on the way.
+
+- **Step 1, bent borders (owner's a4cdfa7, taken over).** Reviewed: bending, unbending, the wind frames at the bent place
+  and `eval_at` are right; `dump_bends` now uses the run's time step (step × dt, as the viewer) instead of 3600 s. Tests
+  added: `bend_and_unbend_cancel` (both orders, 20 000 points and both poles: under 1e-12); `bending_keeps_areas` (the
+  Jacobian by central differences, 20 000 points and both poles: 1 within 1e-6; a triangle between bent corners is no
+  test, its error is of the order h·|F''|, measured 1e-2 at h = 1e-4); `bends_without_seam_or_pole` (continuous across
+  longitude 0 at 200 latitudes; mean displacement in 12 bands of longitude within 25 % of the global 0.215 cells; the
+  polar caps of 5 cells rank 194 and 439 of 1000 caps elsewhere). Found: at 2 cells there is a quiet spot at the north
+  pole (0.12 cells against 0.13–0.31 elsewhere, rank 2 of 1000): a coincidence of this drawing (two of the six largest
+  turns have their axes 22° and 36° from the pole); more turns of smaller size do not even it out (the spread 2.2–2.4
+  times with 6, 12 or 24 turns per size, Python). `cell_map_keeps_cell_areas`: in a 2048 × 1024 texture the bent cells
+  cover their own areas to 0.3 % on average (max 3.7 %), straight cells to 1.6 % (the texture's rows do not fall on the
+  cell edges). Rules 1 and 6, the date and the price are written into `docs/plans/fine-detail.md` (§2, §7).
+- **Step 2, the texture.** The hour's drawing is drawn once on the GPU (`shaders/detail_bake.gdshader`, a SubViewport
+  with 2-D HDR) into a 4096 × 2048 latitude-longitude texture: cover, rain, cloud water, brightness; the views sample it
+  (`atlas.gdshaderinc` `detail_tex`). The shader's drawing moved to `shaders/detail.gdshaderinc` with the unbending.
+  Found: the target is stored as **half floats** (11-bit mantissa, about 5e-4 relative; read back as RGBAF): fine for
+  0.02, and rain up to 65 504 mm/day. Graphics memory: **+133 MB** (35 → 169 MB, Godot's monitor, Intel; 89 MB the
+  target, 32 MB the cell map). Cost per frame (Intel UHD, vsync off, 240 frames, with and without drawn detail):
+  globe 0.61 ms and map 1.59 ms at 1600 × 900; globe 0.35 ms and map 1.72 ms at 1920 × 1002 (before: up to 10.02 ms).
+  Drawing an hour into the texture costs **127 ms in one frame** (median of 9), once per hour: a visible stall, not
+  fixed (split into strips over several frames into a second texture: +89 MB; not done).
+- **GPU against CPU at the texel centres** (every 4th texel each way and all texels of the 4 rows next to each pole:
+  563 200; limit 0.02). Software GL, first: cover 1 texel over (0.034), brightness 4 (0.135): all five on bent cell
+  borders (the CPU a hair away, 1e-4°, gives the GPU's value; f32 puts points within ~1e-6 rad of a border into the
+  neighbouring cell). Round 1: the CPU works out the cell of every texel once per run in f64 (`DetailGrid::cell_map`,
+  the same code as `eval_at`, with the run's first hour in the background) and the GPU takes it from a texture: software
+  GL then cover max 0.0049, rain 0.0069, brightness 0.0011, none over. **On the owner's Intel GPU it fails**: cover 70
+  texels over (max 0.199 at 89.7°S), rain 21 (max 0.10), brightness 1–2 (0.023), nearly all within 1.3° of a pole.
+  Round 2: the sine of the unbending (arguments to ~130 rad) reduced to [0, 2π) first: no change. Stopped (question 87).
+- **Step 3, brightness** (built; not yet checked by eye beyond one screenshot): c τ / (τ + 7.7) with τ = 3 W / (2 ρ r_e),
+  W the drawn cloud water (`clwvi`, kg m⁻², ice counted as liquid), r_e the run's `[clouds] r_liquid` (default 10 µm,
+  now a named constant `R_LIQUID_DEFAULT` in the clouds config, value unchanged; `RunArchive.r_liquid`). Without
+  `clwvi` the cover alone, and the side text says so. GPU against CPU in brightness as above. Screenshot (scratch,
+  planet map, step 248): thin cloud grey and translucent, thick cloud white; the side text names 10 µm.
+- **Step 4, playing** (built; the stall above remains): `ClimateArchive.detail_request` / `detail_poll` draw one hour at
+  a time on a background thread and keep the last three; the window shows the last hour drawn meanwhile (the caption
+  says so) and never waits for the CPU: 163–172 frames drawn on the Intel GPU while the next hour was drawn (2.7–2.9 s
+  on 2 threads). Playing steps when the next hour is drawn and then asks for the one after. The CPU time per hour is
+  2.7–3.2 s on 2 threads (D3, straight cells: 1.2 s); the extra time of the bent cells is not investigated.
+- **Step 5, heaviest drawn rain** (T42 detail run, samples 0, 248, 496, 743; ignored test `rain_extremes`): the model's
+  heaviest cell 176, 241, 183, 237 mm/day; drawn, at the drawing's own points 1 640, 2 343, 1 758, 2 735 mm/day; on a
+  0.1° grid 2 084, 5 194, 27 838, 7 535 mm/day; 99.99th percentile by area 813, 824, 752, 843 mm/day; area over
+  500 mm/day 2.7–3.9e-4 of the planet. Not capped. The maxima between the points come with question 88.
+- **Not done** (stopped): steps 6 (the left panel after Tab with short runs) and 7 (figures before and after, closest
+  zoom, the poles looked at); /code-review, `scripts/viewer_check`; the bake stall.
+- Session note: until midway the xvfb runs let llvmpipe use all cores (420 % CPU), over the owner's limit of 4
+  threads; since then `LP_NUM_THREADS=2`.
+- Checks (at fdffa43): `scripts/check` OK; `scripts/viewer_check out/p9/t42_explorer` OK (912 checks, 0 failed);
+  module tests 21 pass, 4 ignored; `--detail-check` as above (passes under software GL, fails on the Intel GPU).
+
 ## Open questions for the owner
 
 Latest ruling each; history in [open-questions.md](progress/open-questions.md), closed ones in
 [closed-questions.md](progress/closed-questions.md).
 
-86. **D3: straight edges of drawn rain and cloud along the model cells** (entry 2026-12-17, drawn detail, D3). In the
-    drawn rainfall map rain areas often end in straight lines along cell edges, next to dry cells and between a cell
-    with much rain and one with very little: the rain factor of `smooth_min` ramps from one cell's value to the other's
-    within the half cell next to the edge, so the class edges run along it (example: step 248, 38–48°N, 20–5°W). The
-    drawn cloud ends straight where a cloudy cell meets a clear one (rule 6 cuts it at the edge). Owner to judge in D3;
-    possible next steps: (a) let the pattern decide where rain ends between wet cells too (the edge rule with the ratio
-    of the two cells' rain instead of wet or dry), and let the cloud recede before a clear cell; (b) accept.
-85. **D3: drawn detail costs about 10 ms per frame at full screen** (entry 2026-12-17, drawn detail, D3; the plan's limit
-    is 10 ms). Intel UHD, map view, 1920 × 1002 window: 10.02 and 9.64 ms in two runs (globe 6.6–7.1 ms; 1600 × 900:
-    5.5–6.6 ms). The shader evaluates ten
-    octave copies of value noise (eight hashes each) per pixel per frame. Options: (a) draw the detail once per step
-    into an equirectangular texture (the picture does not change between steps; expected well under 1 ms per frame and
-    a few tens of ms per step change, not measured; the texture must be fine enough, about 8192 × 4096 for T42, for the
-    0.02 agreement); (b) evaluate per pixel at half resolution; (c) a different limit (needs you). Recommended: (a).
+88. **Drawn rain keeps the cell totals only at the drawing's own points, not over the picture** (entry 2026-12-17,
+    "Questions 85 and 86 decided"). Rule 1 (1e-6) is enforced at the 64 points per cell from which the factors are fitted.
+    The texture and, before it, D3's per-pixel shader show the continuous drawing between them. Measured on a 0.1° grid
+    (about 780 points per bent cell; T42 detail run, samples 0, 248, 496, 743): cover keeps the means (mean |error|
+    0.002–0.004), rain does not: mean |error| 4–6 % of the mean rain; per cell (over 1 mm/day) median 3 %, 95th
+    percentile 17–21 %, worst 130 %, 200 %, 30 861 % and 8 430 %. The worst cells are those where a large rain factor
+    multiplies a pattern that peaks between the points (the drizzle term e^{3g}); they also give the heaviest drawn rain,
+    2 084–27 838 mm/day on the 0.1° grid against 1 640–2 735 mm/day at the points (not capped, as ordered). Over 30 % in
+    some cells: the plan's stop line. Options: (a) fit the factors on a finer set of points (sub 16 or 32: 4–16 times the
+    CPU time per hour) so that the picture between points follows; (b) fit them on the texture itself (per hour, on the
+    GPU: the texture's cell means, read back, then one correction pass); (c) make the pattern smoother at the finest
+    octave so that points between the fitted ones cannot peak much higher; (d) accept with the numbers recorded.
+    Recommended: measure (a) at sub 16 first (cheap), then decide.
+87. **Intel GPU and CPU disagree by up to 0.2 in cover near the poles** (entry 2026-12-17, "Questions 85 and 86
+    decided"). The texture against the CPU at its texel centres: under software GL (llvmpipe) all channels agree (cover
+    max 0.0049, rain 0.0069, brightness 0.0011; 0 of 563 200 over 0.02); on the owner's Intel UHD the cover fails at 70
+    texel centres (max 0.199 at 89.7°S), the rain at 21 (max 0.10, one at 1.3°S, 28.3°E) and the brightness at 2 (max
+    0.023), nearly all within 1.3° of a pole; rms 0.0006. Not the cell borders (fixed by the cell map: round 1) and not the
+    sine of large arguments in the unbending (range reduction: round 2, no change); the GPU is off by a steady amount over
+    runs of neighbouring texels where the CPU's own values a hair away agree, so it is a precision loss in some step of
+    the shader on Intel's hardware that is not yet found. Stopped here (two rounds; and "the 0.02 limit fails with the
+    texture"). Options: (a) find the step (write intermediate values of the shader for the failing texels and compare
+    them with the CPU's; perhaps half a day); (b) compute the texels within a few degrees of the poles on the CPU (about
+    2 % of the texels: about 0.4 s per hour on 2 threads, not measured) and upload them; (c) accept with the numbers
+    recorded. Recommended: (a), then (b) if the step cannot be made precise.
 52. **P10 G1a row 11 (ridge age and depth) not met** (entry 2026-12-16, questions 43/46/47, step 7): 42 of 665 ridge cells
     outside spacing/(ω cos φ) + dt, worst 2.06×; spurious young crust near λ ≈ −5.75° from the gap-fill rule. Rows 8, 9, 12 pass.
     Next session continues on the cover rules; the tolerance stays.
