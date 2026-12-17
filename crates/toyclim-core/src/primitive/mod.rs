@@ -427,6 +427,16 @@ impl Model for Primitive {
                 &self.tr.grid.lon,
                 &self.levels.full,
             );
+            // vertical Courant number from the σ̇ the explicit tendencies just used
+            let sdl: Vec<&[Real]> = (0..l).map(|k| &self.work.sdl[k][..]).collect();
+            self.health.record_vertical(
+                self.steps as f64 * self.settings.dt,
+                &sdl,
+                &self.levels.dsigma,
+                &self.tr.grid.lat,
+                &self.tr.grid.lon,
+                &self.levels.full,
+            );
         }
         lap = tendencies::Lap::new();
         let dt = self.settings.dt as Real;

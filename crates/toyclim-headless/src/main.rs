@@ -646,6 +646,8 @@ fn run_model(config: &Config, out: &Path, restart_dir: Option<&Path>) -> Result<
     let first_diag = (model.time(), model.diagnostics());
     let meta_path = out.join("meta.json");
     let health = |model: &dyn Model| write_health(model, &first_diag, &planet, &meta_path);
+    // steps with a vertical Courant number above 0.8 already reported in the log
+    let mut vertical_warned = 0u64;
     while model.step_count() < total {
         model.step();
         let s = model.step_count();
@@ -673,8 +675,13 @@ fn run_model(config: &Config, out: &Path, restart_dir: Option<&Path>) -> Result<
             health(model.as_ref())?;
             let crash = out.join("restart_crash");
             dump_restart(model.as_ref(), config, &crash)?;
+            let vertical = model
+                .health()
+                .and_then(|h| vertical_courant_note(&h))
+                .map(|n| format!("; {n}"))
+                .unwrap_or_default();
             bail!(
-                "non-finite state at step {s} (t = {:.3} d); state dumped to {}",
+                "non-finite state at step {s} (t = {:.3} d){vertical}; state dumped to {}",
                 model.time() / 86400.0,
                 crash.display()
             );
@@ -705,10 +712,28 @@ fn run_model(config: &Config, out: &Path, restart_dir: Option<&Path>) -> Result<
                 .find(|(n, _)| *n == "max_courant")
                 .map(|x| x.1)
                 .unwrap_or(f64::NAN);
+            let h = model.health();
+            let vertical = h
+                .as_ref()
+                .and_then(|h| h["vertical_courant_last"]["value"].as_f64())
+                .map(|c| format!("  vertical {c:.3}"))
+                .unwrap_or_default();
             log::info!(
-                "step {s:>7}  day {:>9.3}  max Courant {courant:.3}",
+                "step {s:>7}  day {:>9.3}  max Courant {courant:.3}{vertical}",
                 model.time() / 86400.0
             );
+            if let Some(h) = &h {
+                let n = h["vertical_steps_above_warn"].as_u64().unwrap_or(0);
+                if n > vertical_warned {
+                    log::warn!(
+                        "vertical Courant number above {} on {} steps since the last log line; {}",
+                        toyclim_core::primitive::health::WARN,
+                        n - vertical_warned,
+                        vertical_courant_note(h).unwrap_or_default()
+                    );
+                    vertical_warned = n;
+                }
+            }
         }
     }
     if let Some(w) = &weather {
@@ -723,6 +748,27 @@ fn run_model(config: &Config, out: &Path, restart_dir: Option<&Path>) -> Result<
     health(model.as_ref())?;
     dump_restart(model.as_ref(), config, &out.join("restart"))?;
     Ok(())
+}
+
+/// The vertical Courant numbers of a run-health record (last step and largest, with level,
+/// σ, place and day), for the log and error messages; None when the model records none.
+fn vertical_courant_note(h: &serde_json::Value) -> Option<String> {
+    let f = |p: &serde_json::Value| -> Option<String> {
+        Some(format!(
+            "{:.3} at level {} (σ {:.4}), {:.1}° lat {:.1}° lon, day {:.3}",
+            p["value"].as_f64()?,
+            p["level"].as_u64()?,
+            p["sigma"].as_f64()?,
+            p["lat"].as_f64()?,
+            p["lon"].as_f64()?,
+            p["day"].as_f64()?
+        ))
+    };
+    Some(format!(
+        "vertical Courant number |σ̇| Δt/Δσ of the last step {}; largest of the run {}",
+        f(&h["vertical_courant_last"])?,
+        f(&h["vertical_courant_max"])?
+    ))
 }
 
 /// Write the model's run-health record (if any) into `meta.json` under `run_health`,
