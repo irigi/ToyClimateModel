@@ -66,6 +66,9 @@ const EDGE_FLOOR: f64 = 1e-3;
 /// cloud does not limit it (by eye).
 const GATE_LOW: f64 = 0.05;
 const GATE_HIGH: f64 = 0.2;
+/// The factor of a cell that has a target but no shape to scale (see `fit_factor`); finite in
+/// f32, so that the shader's 0 · k stays 0.
+const EMPTY_K: f64 = 1e30;
 /// Softness of the cloud edge, in units of g.
 const SOFT: f64 = 0.25;
 /// Weak drizzle term, so that every cloudy cell can carry its rain without a block.
@@ -418,7 +421,18 @@ fn fit_factor(dg: &DetailGrid, f: &[f64], target: &[f64]) -> Vec<f64> {
     let mut k: Vec<f64> = target
         .iter()
         .zip(&mean_f)
-        .map(|(&t, &m)| if t > 0.0 && m > 0.0 { t / m } else { 0.0 })
+        .map(|(&t, &m)| {
+            if t > 0.0 && m > 0.0 {
+                t / m
+            } else if t > 0.0 {
+                // nothing to scale in this cell (`close` fills it): a factor that does not
+                // pull the neighbours' factors down on the shared edges (f is zero here, so the
+                // cell itself stays zero until `close`)
+                EMPTY_K
+            } else {
+                0.0
+            }
+        })
         .collect();
     let drawn = |k: &[f64]| -> Vec<f64> {
         let ks = dg.smooth_min(k);
@@ -427,7 +441,7 @@ fn fit_factor(dg: &DetailGrid, f: &[f64], target: &[f64]) -> Vec<f64> {
     for _ in 0..40 {
         let m = dg.mean(&drawn(&k));
         for ((x, t), y) in k.iter_mut().zip(target).zip(&m) {
-            if *y > 0.0 {
+            if *y > 0.0 && *x < EMPTY_K {
                 *x *= (t / y).clamp(0.25, 4.0);
             }
         }
@@ -511,10 +525,12 @@ pub fn draw(dg: &DetailGrid, w: &CellWeather, radius: f64, time: f64, seed: u32)
         .collect();
     let t = dg.smooth_min(&wet);
     let ds = dg.smooth(&d);
-    // rain needs real cloud above it: none where the drawn cover is below GATE_LOW of the cell's
-    // largest, all of it above GATE_HIGH. Relative to the cell's own largest cover, so that a
-    // cell always keeps a place to rain from, however thin its cloud
-    let c_top = dg.spread(&dg.top(&c));
+    // rain needs real cloud above it: none where the drawn cover is below GATE_LOW of the
+    // cell's largest, all of it above GATE_HIGH. The largest cover is interpolated as the rain
+    // factor ([`DetailGrid::smooth_min`]): continuous across cells, so the gate does not cut
+    // along a cell edge, and nowhere above the cell's own, so a cell always keeps a place to
+    // rain from (where its own largest cover is), however thin its cloud
+    let c_top = dg.smooth_min(&dg.top(&c));
     let gate = |p: usize| -> f64 {
         if c_top[p] > 0.0 {
             ((c[p] / c_top[p] - GATE_LOW) / (GATE_HIGH - GATE_LOW)).clamp(0.0, 1.0)
@@ -538,6 +554,14 @@ pub fn draw(dg: &DetailGrid, w: &CellWeather, radius: f64, time: f64, seed: u32)
     let rain_top = dg.spread(&dg.top(&r));
     let water = w.water.map(|wt| {
         let wt: Vec<f64> = wt.iter().map(|x| x.max(0.0)).collect();
+        // cells with cloud water but no cover (with the lagged `clt`, or water the cover
+        // scheme does not count): water shaped by the pattern, no cloud, as rain without cloud
+        let bare_w: Vec<f64> = cover
+            .iter()
+            .zip(&wt)
+            .map(|(c, x)| if *c <= 0.0 && *x > 0.0 { 1.0 } else { 0.0 })
+            .collect();
+        let bare_w = dg.spread(&bare_w);
         let f: Vec<f64> = (0..g.len())
             .map(|p| {
                 let wet = if rain_top[p] > 0.0 {
@@ -546,6 +570,7 @@ pub fn draw(dg: &DetailGrid, w: &CellWeather, radius: f64, time: f64, seed: u32)
                     0.0
                 };
                 c[p] * (2.0 * g[p]).exp() * (1.0 + (RAIN_THICK - 1.0) * wet)
+                    + DRIZZLE * (2.0 * g[p]).exp() * bare_w[p]
             })
             .collect();
         close(dg, &fit_factor(dg, &f, &wt), &wt, None)

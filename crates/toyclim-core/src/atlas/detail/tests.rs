@@ -685,7 +685,29 @@ fn rule2(
 /// same inside cells (1: the cell edges do not show; much more: they do). Over points where
 /// either side is above `floor`.
 pub(super) fn edge_ratio(dg: &DetailGrid, f: &[f64], floor: f64) -> f64 {
+    edge_ratio_where(dg, f, floor, |_, _| true)
+}
+
+/// As [`edge_ratio`], over the east-west cell edges where `pair(cell a, cell b)` holds, against
+/// the pairs inside the cells on either side of those edges.
+pub(super) fn edge_ratio_where(
+    dg: &DetailGrid,
+    f: &[f64],
+    floor: f64,
+    pair: impl Fn(usize, usize) -> bool,
+) -> f64 {
     let (rows, cols) = dg.shape();
+    let cell = |r: usize, c: usize| (r / dg.sub) * dg.nlon + c / dg.sub;
+    let mut near = vec![false; dg.nlat * dg.nlon];
+    for j in 0..dg.nlat {
+        for i in 0..dg.nlon {
+            let (a, b) = (j * dg.nlon + i, j * dg.nlon + (i + 1) % dg.nlon);
+            if pair(a, b) {
+                near[a] = true;
+                near[b] = true;
+            }
+        }
+    }
     let (mut ea, mut en, mut ia, mut inn) = (0.0f64, 0.0f64, 0.0f64, 0.0f64);
     for r in 0..rows {
         for c in 0..cols {
@@ -694,9 +716,12 @@ pub(super) fn edge_ratio(dg: &DetailGrid, f: &[f64], floor: f64) -> f64 {
                 continue;
             }
             if (c + 1) % dg.sub == 0 {
+                if !pair(cell(r, c), cell(r, (c + 1) % cols)) {
+                    continue;
+                }
                 ea += (a - b).abs();
                 en += 1.0;
-            } else {
+            } else if near[cell(r, c)] {
                 ia += (a - b).abs();
                 inn += 1.0;
             }
@@ -766,6 +791,27 @@ fn dump_sample() {
     w("cell_rain", &rain, &[g.nlat, g.nlon]);
     w("cell_cover", &cover, &[g.nlat, g.nlon]);
     w("fine_mu", &dg.fine_mu, &[rows]);
+    let both_wet = |a: usize, b: usize| rain[a] > 0.0 && rain[b] > 0.0;
+    println!(
+        "cells with water but no cover: {} of {}; largest water there {:.3}",
+        (0..g.len())
+            .filter(|&k| cover[k] <= 0.0 && water.as_ref().is_some_and(|w| w[k] > 0.0))
+            .count(),
+        g.len(),
+        (0..g.len())
+            .filter(|&k| cover[k] <= 0.0)
+            .map(|k| water.as_ref().map_or(0.0, |w| w[k]))
+            .fold(0.0, f64::max)
+    );
+    println!(
+        "edge ratio between two rainy cells: rain {:.2}, light rain {:.2}; water between a cell without cover and a cloudy one {:.2}",
+        edge_ratio_where(&dg, &d.rain, 0.01, both_wet),
+        edge_ratio_where(&dg, &d.rain.iter().map(|&x| x.min(1.0)).collect::<Vec<_>>(), 0.01, both_wet),
+        d.water.as_ref().map_or(0.0, |x| edge_ratio_where(&dg, x, 0.0, |a, b| {
+            let wa = water.as_ref().unwrap();
+            (cover[a] <= 0.0 && wa[a] > 0.0 && cover[b] > 0.0) || (cover[b] <= 0.0 && wa[b] > 0.0 && cover[a] > 0.0)
+        }))
+    );
     println!(
         "edge ratio: rain {:.2} (light rain only, < 1 mm/day: {:.2}), cover {:.2}, water {:.2}",
         edge_ratio(&dg, &d.rain, 0.01),
@@ -820,4 +866,78 @@ fn smooth_min_is_continuous_and_bounded() {
         across <= range / (dg.sub as f64 / 2.0) + 1e-9,
         "jump across a cell edge {across}"
     );
+}
+
+/// Code review of D2, finding 1: a cell with cloud water but no cover (the lagged `clt`) gets
+/// water shaped by the pattern, and its cloudy neighbours' water does not drop to zero along
+/// the shared edges.
+#[test]
+fn water_without_cover() {
+    let g = grid(16, 32);
+    let dg = DetailGrid::new(&g, 8);
+    let n = g.len();
+    let mut cover = vec![0.6; n];
+    let water = vec![100.0; n];
+    let bare = 8 * 32 + 10;
+    cover[bare] = 0.0;
+    let (rain, u, v) = (vec![0.0; n], vec![5.0; n], vec![0.0; n]);
+    let w = CellWeather {
+        cover: &cover,
+        rain: &rain,
+        water: Some(&water),
+        u: &u,
+        v: &v,
+    };
+    let d = draw(&dg, &w, R, 1e5, 3);
+    let wd = d.water.unwrap();
+    let m = dg.mean(&wd);
+    assert!((m[bare] - 100.0).abs() < 1e-6 * 100.0);
+    let (_, cols) = dg.shape();
+    let pts: Vec<usize> = (0..8)
+        .flat_map(|r| (0..8).map(move |c| (8 * 8 + r) * cols + 10 * 8 + c))
+        .collect();
+    let mean = pts.iter().map(|&p| wd[p]).sum::<f64>() / 64.0;
+    let sd = (pts.iter().map(|&p| (wd[p] - mean).powi(2)).sum::<f64>() / 64.0).sqrt();
+    assert!(
+        sd > 0.2 * mean,
+        "the cell without cover is a uniform block: sd {sd}"
+    );
+    // the water factor (water / (cover e^{2g}), the factor fit to the cell means) in the western
+    // neighbour: on the column next to the shared edge it does not fall towards zero
+    let factor = |p: usize| wd[p] / (d.cover[p] * (2.0 * d.g[p]).exp()).max(1e-12);
+    let col = |c: usize| (0..8).map(|r| factor((8 * 8 + r) * cols + c)).sum::<f64>() / 8.0;
+    let (edge, centre) = (col(10 * 8 - 1), col(9 * 8 + 4));
+    assert!(
+        edge > 0.5 * centre,
+        "the neighbour's water factor drops along the edge: {edge} against {centre}"
+    );
+}
+
+/// Code review of D2, finding 2: between a cloudy rainy cell and a thinly clouded rainy one,
+/// rain is not cut along the cell edge. A guard: the gate measured against the cell's own
+/// largest cover (before the fix) gives the same ratio here (0.96 against 0.95), as on the T42
+/// run; the fix makes the gate continuous by construction (`smooth_min`).
+#[test]
+fn rain_gate_is_continuous_between_rainy_cells() {
+    let g = grid(16, 32);
+    let dg = DetailGrid::new(&g, 8);
+    let n = g.len();
+    // cover 0.6 in the western half of the longitudes, thin cloud in the eastern half
+    let cover: Vec<f64> = (0..n)
+        .map(|k| if k % 32 < 16 { 0.6 } else { 0.1 })
+        .collect();
+    let rain = vec![2.0; n];
+    let (u, v) = (vec![5.0; n], vec![0.0; n]);
+    let w = CellWeather {
+        cover: &cover,
+        rain: &rain,
+        water: None,
+        u: &u,
+        v: &v,
+    };
+    let d = draw(&dg, &w, R, 1e5, 3);
+    let differ = |a: usize, b: usize| (cover[a] - cover[b]).abs() > 0.3;
+    let ratio = edge_ratio_where(&dg, &d.rain, 0.01, differ);
+    println!("rain edge ratio between cloudy and thinly clouded cells: {ratio:.2}");
+    assert!(ratio < 2.0, "rain cut along the edge: {ratio:.2}");
 }
