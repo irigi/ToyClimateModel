@@ -267,8 +267,9 @@ impl Plates {
     /// `5913b33`, where they had moved to 20–30 km).
     pub(super) fn takes_margin(&self, c: &PlateCrust, h: f64) -> bool {
         if c.continental {
-            c.rest.is_some_and(|rest| c.thickness < rest - 1.0)
-                || (self.made_as_margin(c) && c.thickness < h - 1.0)
+            // a cell with no rest of its own (an old save) rests at h_ref
+            let rest = c.rest.unwrap_or(self.budget.reference_thickness);
+            c.thickness < rest - 1.0 || (self.made_as_margin(c) && c.thickness < h - 1.0)
         } else {
             c.thickness <= 0.5 * h
         }
@@ -352,6 +353,7 @@ impl Plates {
         let k = best(false).expect("a receiving piece has a cell inside");
         let c = self.plates[r].crust[k].as_mut().expect("crust");
         c.continental = true;
+        c.rest = Some(self.budget.reference_thickness);
         let (a, t) = (self.grid.area[k], c.thickness);
         self.book_turned(a, t, Turn::Collision);
         k

@@ -39,7 +39,8 @@ pub struct Budget {
     /// (the volume stays continental).
     #[serde(default)]
     pub returned: f64,
-    /// Arc magma that found its receiver at h_max and was not added \[sr·m\] (counted, never added).
+    /// Arc magma not added \[sr·m\]: its receiver was at h_max, or the piece had no cell near the point
+    /// (counted, never added).
     #[serde(default)]
     pub arc_capped: f64,
     /// Sea floor that went under a piece that cut it and so fed an arc \[sr\] (the rest of
@@ -143,7 +144,8 @@ impl Plates {
     /// Volcanic arc (design 5.5): sea floor of `area` \[sr\] that went under piece `q` at the world point
     /// `x` adds `arc_yield_m` × `area` of magma to one cell of `q`: among its cells with crust inside
     /// within 1.5 d_arc of the point, the one whose ψ is nearest −d_arc (ties, the lower index); if none
-    /// lies that near, the nearest such cell. An ocean cell turns continental when it reaches the
+    /// lies that near, the nearest such cell within two cells more; if none, the magma is not added and
+    /// is counted in `arc_capped`. An ocean cell turns continental when it reaches the
     /// thickness of new margin (`margin_thickness` h_ref, its rest thickness); its magma is then booked
     /// as `arc`, its ocean crust as `turned`. Magma above h_max is counted in `arc_capped`.
     pub(super) fn arc(&mut self, q: usize, x: V3, area: f64) {
@@ -153,6 +155,7 @@ impl Plates {
         }
         let d = self.rad(self.settings.arc_distance_km);
         let Some(k) = self.arc_receiver(q, self.plates[q].to_plate(x), d) else {
+            self.budget.arc_capped += yield_m * area;
             return;
         };
         let (a, hmax) = (self.grid.area[k], self.settings.max_thickness_m);
@@ -208,12 +211,16 @@ impl Plates {
                     .then(a.cmp(&b))
             });
         near.or_else(|| {
-            // nothing that near (the cells of a coarse grid are wider than d_arc): the nearest cell
-            (0..self.grid.len()).filter(|&k| ok(k)).min_by(|&a, &b| {
-                angle(self.grid.pos[a], y)
-                    .total_cmp(&angle(self.grid.pos[b], y))
-                    .then(a.cmp(&b))
-            })
+            // nothing that near (the cells of a coarse grid are wider than d_arc): the nearest cell,
+            // if it lies within two cells more; else no receiver (the piece moved away)
+            let reach = 1.5 * d + 2.0 * self.grid.max_edge();
+            (0..self.grid.len())
+                .filter(|&k| ok(k) && angle(self.grid.pos[k], y) <= reach)
+                .min_by(|&a, &b| {
+                    angle(self.grid.pos[a], y)
+                        .total_cmp(&angle(self.grid.pos[b], y))
+                        .then(a.cmp(&b))
+                })
         })
     }
 }
