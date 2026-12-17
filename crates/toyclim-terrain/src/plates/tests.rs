@@ -55,6 +55,8 @@ fn ocean(made: f64) -> PlateCrust {
         thickness: NEW_OCEAN_CRUST_THICKNESS,
         made,
         belt: None,
+        rest: None,
+        under: None,
     }
 }
 
@@ -300,6 +302,8 @@ fn rigid_motion() {
         thickness: 7000.0 + 1000.0 * x[1],
         made: -50.0 * (1.0 + x[2]),
         belt: None,
+        rest: None,
+        under: None,
     };
     let pole = normalize([0.3, -0.5, 0.8]);
     let steps = 360;
@@ -479,6 +483,8 @@ fn closing_ocean() {
                 },
                 made: -100.0 - p as f64,
                 belt: None,
+                rest: None,
+                under: None,
             }
         },
         2,
@@ -493,6 +499,9 @@ fn closing_ocean() {
             })
             .sum()
     };
+    // the edges and the collision alone (arcs would add crust before contact)
+    h.settings.arc_yield_m = 0.0;
+    h.settings.margin_share = 0.0;
     let v0 = volume(&h);
     // the coasts are 60° apart on the equator and approach at 2 ω: they meet at 52.4 Myr
     let meet = 60.0 * deg / (2.0 * w);
@@ -550,6 +559,8 @@ pub(super) fn three_plates(level: usize, threads: usize) -> Plates {
             },
             made: -50.0 - 10.0 * p as f64,
             belt: None,
+            rest: None,
+            under: None,
         },
         threads,
     )
@@ -615,6 +626,8 @@ pub(super) fn wandering_plates(
             },
             made: -50.0,
             belt: None,
+            rest: None,
+            under: None,
         },
         threads,
     );

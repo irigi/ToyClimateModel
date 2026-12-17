@@ -41,8 +41,12 @@ use crate::grid::{dot, normalize, Icosphere, Rng};
 use serde::{Deserialize, Serialize};
 
 mod collide;
+mod crust;
+pub use crust::Budget;
 #[cfg(test)]
 mod collide_tests;
+#[cfg(test)]
+mod crust_tests;
 mod edge;
 #[cfg(test)]
 mod evolve_tests;
@@ -78,6 +82,16 @@ pub struct PlateCrust {
     /// Time of the last mountain building here \[Myr\] (design 5.2), if any.
     #[serde(default)]
     pub belt: Option<f64>,
+    /// Rest thickness of a continental cell \[m\], the thickness its belts decay toward (owner's ruling
+    /// 4 of 2026-12-17, design 5.3): its own starting thickness, or the thickness it was made at as new
+    /// margin or arc. None: h_ref (old saves, and cells turned before this existed).
+    #[serde(default)]
+    pub rest: Option<f64>,
+    /// Id of the piece this ocean crust went under, while it is kept beyond its own edge (design 5.5:
+    /// it feeds that piece's arc when it is dropped; cleared if the edge passes back over it, so an
+    /// edge trembling about a cell feeds no arc).
+    #[serde(default)]
+    pub under: Option<u64>,
 }
 
 /// A rigid **piece** (design 5.1) with its extent and its crust. A *plate* is the group of pieces
@@ -109,43 +123,6 @@ impl EdgePlate {
     pub fn to_plate(&self, x: V3) -> V3 {
         self.axes.map(|a| dot(a, x))
     }
-}
-
-/// What the edges made and removed, cumulative, on plate cells: areas \[sr\], volumes \[sr·m\].
-#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
-pub struct Budget {
-    pub new_ocean_area: f64,
-    pub subducted_ocean_area: f64,
-    /// Continental crust moved from a lower piece to an upper one by collisions \[sr·m\]
-    /// (design 5.2; conserved, so not a term of the budget).
-    pub collision_volume: f64,
-    /// Continental crust volume \[sr·m\] at the start (the budget of design section 7).
-    pub continental_start: f64,
-    /// Continental volume added by arcs (whole thickness of cells turned continental), by hotspots on
-    /// continents, and removed by the decay of belts \[sr·m\] (G1b; zero until those events exist).
-    pub arc: f64,
-    pub plume: f64,
-    pub eroded: f64,
-    /// Continental volume changed by the only resampling, the merge of a piece into its plate-mate
-    /// (design 5.1), and the number of merges.
-    pub resampled: f64,
-    pub merges: usize,
-    /// Oceanic crust turned continental to receive a collision's crust where the upper piece had
-    /// no continental cell (its whole thickness, a source of the budget) \[sr·m\].
-    #[serde(default)]
-    pub turned: f64,
-    /// Deposits that found every continental cell of the upper piece at the largest thickness.
-    #[serde(default)]
-    pub over_max_thickness: usize,
-    /// h_ref of the decay: the mean continental thickness at the start \[m\] (design 5.3).
-    #[serde(default)]
-    pub reference_thickness: f64,
-    /// Continental cells that left their plate under a plate whose crust is oceanic at the point
-    /// where the ranking was asked (the centre of the nearest world cell: continental crust within
-    /// half a cell of its coast), and with no plate cutting them (edge noise); counted, never taken
-    /// off.
-    pub continental_exits_under_ocean: usize,
-    pub continental_exits_uncut: usize,
 }
 
 /// A saved history.
@@ -609,6 +586,10 @@ impl Plates {
         }
         self.budget.continental_exits_under_ocean += under_ocean;
         self.budget.continental_exits_uncut += uncut;
+        // sea floor that went under and is now dropped: (id of the piece it went under, world point,
+        // area), for the arcs (design 5.5)
+        let ids: Vec<u64> = self.plates.iter().map(|pl| pl.id).collect();
+        let mut sunk: Vec<(u64, V3, f64)> = Vec::new();
         for (p, new) in psi.into_iter().enumerate() {
             let pl = &mut self.plates[p];
             for (k, &b) in new.iter().enumerate() {
@@ -618,14 +599,19 @@ impl Plates {
                     // the edge passed the cell outwards: crust made as it passed, unless the crust
                     // that was here a moment ago is still kept (continental crust never is: it went
                     // to the upper piece when it left)
-                    match pl.crust[k] {
-                        Some(_) => self.budget.subducted_ocean_area -= area,
+                    match pl.crust[k].as_mut() {
+                        Some(c) => {
+                            self.budget.subducted_ocean_area -= area;
+                            c.under = None;
+                        }
                         None => {
                             pl.crust[k] = Some(PlateCrust {
                                 continental: false,
                                 thickness: NEW_OCEAN_CRUST_THICKNESS,
                                 made: start + dt * (a - line) / (a - b),
                                 belt: None,
+                                rest: None,
+                                under: None,
                             });
                             self.budget.new_ocean_area += area;
                         }
@@ -633,11 +619,19 @@ impl Plates {
                 } else if a < line && b >= line {
                     match pl.crust[k] {
                         Some(c) if c.continental => pl.crust[k] = None,
-                        Some(_) => self.budget.subducted_ocean_area += area,
+                        Some(_) => {
+                            self.budget.subducted_ocean_area += area;
+                            if let (Some(q), Some(c)) = (rule[p * n + k].1, pl.crust[k].as_mut()) {
+                                c.under = Some(ids[q]);
+                            }
+                        }
                         None => {}
                     }
                 }
                 if b > keep {
+                    if let Some(q) = pl.crust[k].and_then(|c| c.under) {
+                        sunk.push((q, pl.to_world(self.grid.pos[k]), area));
+                    }
                     pl.crust[k] = None;
                 }
             }
@@ -662,6 +656,22 @@ impl Plates {
             self.deposit(r, e.x, e.volume, e.belt, e.from);
             if e.belt {
                 self.budget.collision_volume += e.volume;
+            }
+        }
+        for &(id, x, a) in &sunk {
+            // the piece it went under, if it still has cells inside; else the one lowest in ψ there
+            let q = (0..np)
+                .find(|&q| self.plates[q].id == id && self.has_inside(q))
+                .or_else(|| {
+                    (0..np).filter(|&q| self.has_inside(q)).min_by(|&a, &b| {
+                        self.psi_at(a, x)
+                            .total_cmp(&self.psi_at(b, x))
+                            .then(a.cmp(&b))
+                    })
+                });
+            if let Some(q) = q {
+                self.budget.arc_area += a;
+                self.arc(q, x, a);
             }
         }
         for (key, v) in closing {

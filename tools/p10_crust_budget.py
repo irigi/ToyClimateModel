@@ -1,0 +1,104 @@
+#!/usr/bin/env python3
+"""Crust budget of a generated world (P10, design 5.5a): the history's budget as shares of the
+starting continental volume, the same in km³/a beside Clift et al. (2009), and the land of the last
+moment (continental area, median land height, continent under the sea, pits).
+
+Usage: python tools/p10_crust_budget.py worlds/<name> [worlds/<name> ...]
+
+Reads <world>/plates.json (the saved history: budget [sr, sr·m], time [Myr], settings) and
+<world>/moment.csv (the last moment on the icosphere). Pits: continental cells whose six or five
+nearest cells (the icosphere's neighbours) are all continental and which lie more than 1.5 km below
+the lowest of them.
+"""
+import csv
+import json
+import pathlib
+import sys
+
+import numpy as np
+
+# Clift, Vannucchi & Morgan (2009), Earth-Sci. Rev. 97, 80-104 [km³/a, sea floor km²/a]: abstract,
+# Table 1 (sums over 32 trenches) and Table 8; Bird (2003) for the sea floor made.
+CLIFT = {
+    "eroded (decay)": "1.8 river export + 1.1 delamination = 2.9",
+    "returned to margins": "1.8 − 1.65 = 0.15 (accreted at trenches ≈ 0.3)",
+    "arcs": "3.78 gross, 2.45 net of 1.33 forearc erosion (Table 1)",
+    "arc magma made (also on ocean)": "3.78 (Table 1)",
+    "sea floor turned continental": "none (oceanic plateaus accreted ≤ 1.1)",
+    "sea floor made [km²/a]": "3.41 (Bird 2003)",
+    "sea floor subducted [km²/a]": "2.89 (Table 1)",
+}
+
+
+def neighbours(lat, lon, n=6):
+    la, lo = np.radians(lat), np.radians(lon)
+    x = np.stack([np.cos(la) * np.cos(lo), np.cos(la) * np.sin(lo), np.sin(la)], axis=1)
+    out = np.empty((len(x), n), dtype=int)
+    for i in range(0, len(x), 512):
+        d = x[i : i + 512] @ x.T
+        out[i : i + 512] = np.argsort(-d, axis=1)[:, 1 : n + 1]
+    # the 12 cells with five neighbours: drop a sixth that is much farther than the fifth
+    return x, out
+
+
+def world(path):
+    p = json.load(open(path / "plates.json"))
+    b, t = p["budget"], p["time"]
+    r_km = p["settings"].get("radius_km", 6371.0)
+    v0 = b["continental_start"]
+    rows = list(csv.DictReader(open(path / "moment.csv")))
+    lat = np.array([float(r["lat_deg"]) for r in rows])
+    lon = np.array([float(r["lon_deg"]) for r in rows])
+    cont = np.array([r["continental"] == "1" for r in rows])
+    th = np.array([float(r["thickness_m"]) for r in rows])
+    z = np.array([float(r["elevation_m"]) for r in rows])
+    n = len(rows)
+    vol = (th * cont).sum() * 4 * np.pi / n  # near-equal cells
+    x, nb = neighbours(lat, lon)
+    d6 = np.arccos(np.clip(np.einsum("ij,ij->i", x, x[nb[:, 5]]), -1, 1))
+    d5 = np.arccos(np.clip(np.einsum("ij,ij->i", x, x[nb[:, 4]]), -1, 1))
+    five = d6 > 1.3 * d5
+    pits = 0
+    for w in np.nonzero(cont)[0]:
+        js = nb[w, :5] if five[w] else nb[w]
+        if cont[js].all() and z[w] < z[js].min() - 1500.0:
+            pits += 1
+    land = np.sort(z[z > 0])
+    km3 = r_km**2 * 1e-3  # sr·m -> km³
+    per_a = 1.0 / (t * 1e6)
+    print(f"== {path.name}: {t:.0f} Myr")
+    print(
+        f"shares of the start: volume {vol / v0:.3f} (moment) / "
+        f"{(v0 + b['arc'] + b['turned'] - b['eroded'] + b.get('resampled', 0)) / v0:.3f} (budget); "
+        f"decay removed {(b['eroded'] + b.get('returned', 0)) / v0:.3f}, lost {b['eroded'] / v0:.3f}, "
+        f"returned {b.get('returned', 0) / v0:.3f}; arcs {b['arc'] / v0:.3f} (magma made "
+        f"{b.get('arc_made', 0) / v0:.3f}); turned {b['turned'] / v0:.3f} (by collisions, margins, arcs: "
+        + ", ".join(f"{x / v0:.3f}" for x in b.get("turned_by", [0, 0, 0]))
+        + ")"
+    )
+    print(
+        f"land: continental area {cont.mean():.3f}, median land height {np.median(land):.0f} m, "
+        f"continent under the sea {(cont & (z <= 0)).mean():.3f}, sea floor above it "
+        f"{(~cont & (z > 0)).mean():.3f}, pits {pits} of {cont.sum()}"
+    )
+    model = {
+        "eroded (decay)": (b["eroded"] + b.get("returned", 0)) * km3 * per_a,
+        "returned to margins": b.get("returned", 0) * km3 * per_a,
+        "arcs": b["arc"] * km3 * per_a,
+        "arc magma made (also on ocean)": b.get("arc_made", 0) * km3 * per_a,
+        "sea floor turned continental": b["turned"] * km3 * per_a,
+        "sea floor made [km²/a]": b["new_ocean_area"] * r_km**2 * per_a,
+        "sea floor subducted [km²/a]": b["subducted_ocean_area"] * r_km**2 * per_a,
+    }
+    print("| term | model [km³/a] | Clift et al. 2009 [km³/a] |\n|---|---|---|")
+    for k, v in model.items():
+        print(f"| {k} | {v:.2f} | {CLIFT[k]} |")
+    print(
+        f"(start continental volume {v0 * km3:.3g} km³; Earth's 7.2e9 km³, Stern & Scholl 2010; "
+        f"arc-fed share of the subducted area {b.get('arc_area', 0) / max(b['subducted_ocean_area'], 1e-30):.2f})"
+    )
+
+
+if __name__ == "__main__":
+    for a in sys.argv[1:]:
+        world(pathlib.Path(a))

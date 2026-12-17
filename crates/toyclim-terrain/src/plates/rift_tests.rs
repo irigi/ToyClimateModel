@@ -49,6 +49,8 @@ fn one_plate(level: usize) -> Plates {
                 },
                 made: -50.0,
                 belt: None,
+                rest: None,
+                under: None,
             }
         },
         2,
@@ -166,6 +168,8 @@ fn suture_split_follows_it_exactly() {
                 },
                 made: -100.0,
                 belt: None,
+                rest: None,
+                under: None,
             }
         },
         2,
@@ -329,6 +333,8 @@ fn stuck_cell_is_repaired() {
             thickness: NEW_OCEAN_CRUST_THICKNESS,
             made: -50.0,
             belt: None,
+            rest: None,
+            under: None,
         },
         2,
     );

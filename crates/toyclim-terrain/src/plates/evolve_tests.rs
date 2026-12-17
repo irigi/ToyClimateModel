@@ -7,8 +7,9 @@
 //!   thickest crust, and no deposit past it counted);
 //! - row 2: the land fraction of the last moment within 0.01 of the target on the icosphere and
 //!   the heightmap (`generate::finish`);
-//! - *added after the worlds of 2026-12-17:* at most 2 % of the continental cells are margin left
-//!   at most h_ref / 2 thick by the overflow (seed 1 had 13 % before the fix);
+//! - *pits (owner's order of 2026-12-17, PR F1, step 6, replacing PR E2's check of thin cells):*
+//!   continental cells whose neighbours are all continental and which lie more than 1.5 km below
+//!   the lowest of them: at most 0.2 % of the continental cells;
 //! - row 8: the largest piece of the last moment, alone, turned through a full circle: crust and
 //!   ψ bitwise, cell centres back to 1e-12;
 //! - row 11: every ocean cell of the last moment has the depth of the depth–age law and an age
@@ -54,23 +55,12 @@ fn checked_history(seed: u64, s: &GenerateSettings, threads: usize) -> (Plates, 
         .filter(|(_, s)| h.inside(**s))
         .filter_map(|(c, _)| c.map(|c| c.thickness))
         .fold(0.0, f64::max);
-    // margin cells left thin by the overflow (found in the worlds of PR E2: 481 of 3647 in seed 1)
-    let half = 0.5 * h.budget.reference_thickness;
-    let (thin, land) = h
-        .plates
-        .iter()
-        .flat_map(|p| p.crust.iter().zip(&p.psi))
-        .filter(|(_, s)| h.inside(**s))
-        .filter_map(|(c, _)| c.filter(|c| c.continental))
-        .fold((0, 0), |(t, l), c| {
-            (t + usize::from(c.thickness <= half), l + 1)
-        });
     let r = &h.evolution.rifts;
     let count = |f: &dyn Fn(&super::rift::Rift) -> bool| r.iter().filter(|x| f(x)).count();
     let line = format!(
         "seed {seed}: gap {gap:.3} overlap {lap:.3}; {cover}; plates ≥ {fewest} after 100 Myr, {} at the end; \
          pieces ≤ {most_pieces}, {} at the end; {} joins; rifts {} (for number {}, along sutures {}); thickest {:.1} km; \
-         slowed {} steps; continental cells at most h_ref / 2 thick {thin} of {land}; {:.0} s",
+         slowed {} steps; {:.0} s",
         h.plate_numbers().len(),
         h.plates.len(),
         h.joins.len(),
@@ -84,7 +74,6 @@ fn checked_history(seed: u64, s: &GenerateSettings, threads: usize) -> (Plates, 
     assert!(fewest >= 4, "{line}");
     assert!(thickest <= s.collision.max_thickness_m, "{line}");
     assert_eq!(h.budget.over_max_thickness, 0, "{line}");
-    assert!(thin * 50 <= land, "{line}");
     (h, line)
 }
 
@@ -120,6 +109,56 @@ fn row_8(h: &Plates) {
         let y = after.to_world(before.to_plate(x));
         assert!((0..3).all(|i| (x[i] - y[i]).abs() < 1e-12));
     }
+}
+
+/// Pits of the moment `m`: continental cells whose neighbours are all continental and which lie more
+/// than 1.5 km below the lowest of them. Returns (pits, continental cells).
+pub(super) fn pits(h: &Plates, m: &PlateMoment) -> (usize, usize) {
+    let land: Vec<usize> = (0..h.grid.len()).filter(|&w| m.continental[w]).collect();
+    let pits = land
+        .iter()
+        .filter(|&&w| {
+            let nb = &h.grid.neighbours[w];
+            nb.iter().all(|&j| m.continental[j])
+                && m.elevation[w]
+                    < nb.iter().map(|&j| m.elevation[j]).fold(f64::MAX, f64::min) - 1500.0
+        })
+        .count();
+    (pits, land.len())
+}
+
+/// The crust budget of the history and the land of the moment, for the record: continental volume
+/// and its terms as shares of the start, median height of the land, continent under the sea.
+pub(super) fn crust_line(h: &Plates, m: &PlateMoment) -> String {
+    let b = &h.budget;
+    let v0 = b.continental_start;
+    let mut land: Vec<f64> = (0..h.grid.len())
+        .filter(|&w| m.elevation[w] > 0.0)
+        .map(|w| m.elevation[w])
+        .collect();
+    land.sort_by(f64::total_cmp);
+    let sphere: f64 = h.grid.area.iter().sum();
+    let flooded: f64 = (0..h.grid.len())
+        .filter(|&w| m.continental[w] && m.elevation[w] <= 0.0)
+        .map(|w| h.grid.area[w])
+        .sum();
+    let dry_sea: f64 = (0..h.grid.len())
+        .filter(|&w| !m.continental[w] && m.elevation[w] > 0.0)
+        .map(|w| h.grid.area[w])
+        .sum();
+    format!(
+        "volume {:.3} of the start (eroded {:.3}, returned {:.3}, arcs {:.3}, turned {:.3}, arc capped {:.1e}); \
+         median land {:.0} m; continent under the sea {:.3}, sea floor above it {:.3} of the sphere",
+        h.continental_volume() / v0,
+        b.eroded / v0,
+        b.returned / v0,
+        b.arc / v0,
+        b.turned / v0,
+        b.arc_capped / v0,
+        land.get(land.len() / 2).copied().unwrap_or(f64::NAN),
+        flooded / sphere,
+        dry_sea / sphere
+    )
 }
 
 #[test]
@@ -178,7 +217,10 @@ fn acceptance_ten_seeds() {
             r.lowest_m,
             r.highest_m
         );
+        let (pit, land) = pits(&h, &m);
+        let line = format!("{line}; {}; pits {pit} of {land}", crust_line(&h, &m));
         eprintln!("{line}");
+        assert!(pit * 500 <= land, "seed {seed}: pits");
         for (what, f) in [
             ("icosphere", r.land_icosphere),
             ("heightmap", r.land_heightmap),

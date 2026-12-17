@@ -99,6 +99,8 @@ fn land_fraction_at_final_moment() {
                 },
                 made: -50.0 - 10.0 * p as f64 - 20.0 * (1.0 + x[0]),
                 belt: None,
+                rest: None,
+                under: None,
             }
         },
         1,
