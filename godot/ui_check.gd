@@ -120,14 +120,101 @@ func _check_maps(where: String) -> void:
 			_report(where + ": live model that has run does not say it has not", not says, ex.ui.notice.text)
 
 
+## The views and the point box: the smooth view and the model grid draw without a failure and
+## say which is on; the linear and the nearest sampler have their own textures (one shared
+## texture is drawn nearest by the compatibility renderer); a click gives the model cell's
+## value; the chart box is never empty.
+func _check_views(where: String) -> void:
+	var ex = host.explorer
+	if host.mode != "explorer" or ex.expert_raw:
+		return
+	var tf = ex.tex.get("field")
+	var tn = ex.tex.get("field_n")
+	if tf != null or tn != null:
+		_report(where + ": smooth and nearest samplers have separate textures", tf != tn and tn != null, "")
+	var keep_pick = ex.picked
+	var keep_map: String = ex.map_id
+	var style: String = ex.defs[keep_map].style
+	if not ex._has_view(style):
+		_report(where + ": no view switch where it does not apply (%s)" % keep_map,
+				not ex.ui.view.visible and not ex.ui.caption.text.contains(ex.VIEW_GRID)
+				and not ex.ui.caption.text.contains(ex.VIEW_SMOOTH), ex.ui.caption.text)
+	# both views on temperature and climate classes, where they draw; the cell value of a
+	# click on temperature (one value per cell)
+	for id in ["temperature", "climate"]:
+		if ex.reasons.get(id, "") != "":
+			continue
+		ex.select_map(id)
+		for sm in [false, true]:
+			ex.set_smooth(sm)
+			await _frames(2)
+			var want: String = ex.VIEW_SMOOTH if sm else ex.VIEW_GRID
+			var view := "smooth" if sm else "model grid"
+			_report("%s: %s: %s view draws and says so" % [where, id, view],
+					ex.ui.view.visible and ex.last_status == "" and ex.ui.caption.text.contains(want),
+					ex.last_status + " | " + ex.ui.caption.text)
+			if id == "temperature":
+				ex.pick(10.0, 20.0)
+				await _frames(2)
+				_report("%s: a click gives the model cell's value (%s view)" % [where, view],
+						ex.ui.point.text.contains("Model cell at") and ex.ui.point.text.contains("°C"), ex.ui.point.text)
+	ex.select_map(keep_map)
+	ex.pick(10.0, 20.0)
+	await _frames(2)
+	var chart_ok: bool = not ex.ui.chart.visible or (ex.picked != null and ex._has_monthly_climate())
+	_report(where + ": the chart box is shown only with a climate to draw", chart_ok,
+			"chart visible %s, monthly climate %s" % [ex.ui.chart.visible, ex._has_monthly_climate()])
+	if ex.archive == null:
+		var t: String = ex.ui.present.text
+		_report(where + ": live: the present values replace the chart (never an empty box)",
+				not ex.ui.chart.visible and ex.ui.present_box.visible == (t != "") and (not host.known_fields.has("tas") or t.contains("temperature")), t)
+	if keep_pick == null:
+		ex._forget_pick()
+
+
+## The start page: recommended entries (at least the committed live cases), each saying which
+## maps it lacks; a case whose input file is missing is listed apart with the file named, and
+## cannot start.
+func _check_start(where: String) -> void:
+	var sp = host.start_page
+	var n: int = sp.ui.runs.get_root().get_child_count() if sp.ui.runs.get_root() else 0
+	_report(where + ": start page lists saved runs and live cases",
+			n > 0 and sp.cases.size() > 0, "%d runs, %d cases in %s" % [n, sp.cases.size(), sp.runs_dir])
+	var cases_rec := 0
+	var bad := []
+	for r in sp.recommended:
+		cases_rec += 1 if r["kind"] == "case" else 0
+		if r["error"] != "":
+			bad.append("%s: %s" % [r["title"], r["error"]])
+	_report(where + ": recommended list with the live cases, every entry opens",
+			cases_rec == 3 and bad.is_empty(), "%d entries; %s" % [sp.recommended.size(), "; ".join(bad)])
+	var name := "bench/humid/t21_mixed_snow_trig080"
+	var blocked_names := []
+	for c in sp.blocked:
+		blocked_names.append(c["name"])
+	var runnable := false
+	for c in sp.cases:
+		runnable = runnable or c["name"] == name
+	var earth := "reference/derived/earth_heightmap.npy"
+	var here: bool = FileAccess.file_exists(host.repo_root.path_join(earth)) or host.args.has("data-root") \
+			and FileAccess.file_exists(host._run_dir_path(host.args["data-root"]).path_join(earth))
+	if here:
+		_report(where + ": %s starts with the reference data found" % name, runnable and not blocked_names.has(name), "")
+	else:
+		var named := false
+		for c in sp.blocked:
+			if c["name"] == name:
+				named = "; ".join(c["missing"]).contains(earth)
+		_report(where + ": %s is listed apart with the missing file named" % name, named and not runnable,
+				"blocked: %s" % ", ".join(blocked_names.slice(0, 5)))
+
+
 ## The checks at both window sizes; the window is left at the first size.
 func check(where: String) -> void:
 	_check_maps(where)
+	await _check_views(where)
 	if host.mode == "start":
-		var n: int = host.start_page.ui.runs.get_root().get_child_count() if host.start_page.ui.runs.get_root() else 0
-		_report(where + ": start page lists saved runs and live cases",
-				n > 0 and host.start_page.cases.size() > 0,
-				"%d runs, %d cases in %s" % [n, host.start_page.cases.size(), host.start_page.runs_dir])
+		_check_start(where)
 	for s in SIZES:
 		host.get_window().size = s
 		await _frames()
@@ -173,5 +260,65 @@ func run(label: String) -> int:
 	await check(label + ", case changed to worlds/testworld_t21")
 	await _tab()
 	await check(label + ", case changed, then Tab")
+	# a case whose input file is missing does not load, and the message names the file
+	if not FileAccess.file_exists(host.repo_root.path_join("reference/derived/earth_heightmap.npy")) \
+			and not host.args.has("data-root"):
+		var ok: bool = host.model.load_config(host._case_path("bench/humid/t21_mixed_snow_trig080"), 0, 0)
+		var err: String = host.model.get_last_error()
+		_report(label + ": a case with a missing input file does not start and names the file",
+				not ok and err.contains("earth_heightmap.npy"), err)
 	print("toyclim ui-check: %s: %d failed" % [label, failures])
+	return failures
+
+
+## The live maps of the viewer's cases after two model days: every map either has data or is
+## greyed out, and only ocean drift and climate classes (and relief on an ocean world) are.
+func live_maps(cases: Array) -> int:
+	var ex = host.explorer
+	for c in cases:
+		if not host.open_case(c, true):
+			_report("%s: loads" % c, false, host.ui.error.text)
+			continue
+		host.model.set_steps_per_second(0.0)
+		host.model.run()
+		var t0 := Time.get_ticks_msec()
+		while host.model.get_time_days() < 2.0 and Time.get_ticks_msec() - t0 < 300000:
+			await _frames(10)
+		host.model.pause()
+		await _frames(6)
+		var days: float = host.model.get_time_days()
+		_report("%s: ran 2 model days" % c, days >= 2.0, "%.2f days" % days)
+		var allowed := ["ocean", "climate"]
+		if not ex.live_has_relief:
+			allowed.append("relief")
+		var bad := []
+		var greyed := []
+		for id in ex.order:
+			if ex.reasons.get(id, "") != "":
+				greyed.append(id)
+				if not allowed.has(id):
+					bad.append("%s greyed: %s" % [id, ex.reasons[id]])
+				continue
+			ex.select_map(id)
+			var waited := 0
+			while waited < 40 and (ex.last_status != "" or ex.live_note.begins_with("Waiting")):
+				await _frames(2)
+				ex.refresh()
+				waited += 1
+			if ex.last_status != "" or ex.live_note != "":
+				bad.append("%s: %s%s" % [id, ex.last_status, ex.live_note])
+				continue
+			var f: String = ""
+			if ex.LIVE_FIELDS.has(id):
+				f = ex.LIVE_FIELDS[id][0]
+			elif ex.defs[id].style == "winds":
+				f = "uas"
+			if f != "":
+				var n: int = host.model.get_level_count(f)
+				var r: Vector2 = host.model.get_field_range(f, n - 1 if f == "rh" else 0) if n > 0 else Vector2.ZERO
+				if not r.y > r.x:
+					bad.append("%s: %s has no values (%s)" % [id, f, r])
+		_report("%s after %.1f days: every live map fills in but %s" % [c, days, ", ".join(allowed)], bad.is_empty(),
+				"; ".join(bad) + " (greyed: %s)" % ", ".join(greyed))
+	print("toyclim ui-check: live maps: %d failed" % failures)
 	return failures

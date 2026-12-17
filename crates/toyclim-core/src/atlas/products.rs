@@ -92,7 +92,12 @@ pub struct PointClimate {
 /// A saved run prepared for the explorer.
 pub struct Explorer {
     pub archive: RunArchive,
+    /// Clamped cubic regridder of the flows, the isobars and the planet colours (always
+    /// smooth: the view switch does not apply to them).
     pub regridder: CubicRegridder,
+    /// Regridder of the product maps and climate classes: `regridder`'s cubic or the
+    /// model cells, after [`Explorer::set_smooth`].
+    view: CubicRegridder,
     pub relief: Relief,
     koppen_cache: Option<Vec<f32>>,
 }
@@ -125,6 +130,7 @@ impl Explorer {
         };
         Ok(Explorer {
             archive,
+            view: regridder.clone(),
             regridder,
             relief,
             koppen_cache: None,
@@ -166,6 +172,11 @@ impl Explorer {
 
     fn regrid(&self, g: &[f32]) -> Vec<f32> {
         self.regridder.regrid(g)
+    }
+
+    /// Regrid for a product map, in the chosen view.
+    fn regrid_view(&self, g: &[f32]) -> Vec<f32> {
+        self.view.regrid(g)
     }
 
     fn image(&self, data: Vec<f32>, unit: &str) -> ProductImage {
@@ -227,8 +238,8 @@ impl Explorer {
         let nm = self.archive.nmonths();
         let t: Vec<Vec<f32>> = self.archive.monthly("tas")?.clone();
         let p: Vec<Vec<f32>> = self.archive.monthly("precip")?.clone();
-        let td: Vec<Vec<f32>> = t.iter().map(|f| self.regrid(f)).collect();
-        let pd: Vec<Vec<f32>> = p.iter().map(|f| self.regrid(f)).collect();
+        let td: Vec<Vec<f32>> = t.iter().map(|f| self.regrid_view(f)).collect();
+        let pd: Vec<Vec<f32>> = p.iter().map(|f| self.regrid_view(f)).collect();
         let n = self.regridder.width * self.regridder.height;
         let mut tt = vec![0.0; nm];
         let mut pp = vec![0.0; nm];
@@ -245,11 +256,99 @@ impl Explorer {
         Ok(codes)
     }
 
+    /// The display view: the smooth view (clamped cubic interpolation, the default) or the
+    /// model grid (each model cell drawn flat), for the product maps and climate classes;
+    /// flows, isobars and the planet colours stay smooth. Display only; the data are
+    /// unchanged.
+    pub fn set_smooth(&mut self, smooth: bool) {
+        let (w, h) = (self.regridder.width, self.regridder.height);
+        self.view = if smooth {
+            self.regridder.clone()
+        } else {
+            CubicRegridder::cells(&self.archive.grid, w, h)
+        };
+        self.koppen_cache = None;
+    }
+
     /// Draw a product for a selection.
     pub fn product(&mut self, p: &Product, sel: TimeSel) -> Result<ProductImage, String> {
         if !self.available(p, sel) {
             return Err(format!("{p:?} is not available for {sel:?}"));
         }
+        match p {
+            Product::Koppen => {
+                let k = self.koppen_display()?;
+                Ok(self.image(k, "class"))
+            }
+            Product::PlainClass => {
+                let k = self.koppen_display()?;
+                let p = k
+                    .iter()
+                    .map(|c| koppen::plain_class(*c as usize) as f32)
+                    .collect();
+                Ok(self.image(p, "class"))
+            }
+            _ => {
+                let (g, unit) = self.product_grid(p, sel)?;
+                Ok(self.image(self.regrid_view(&g), unit))
+            }
+        }
+    }
+
+    /// The value of a product in the model cell that holds (`lat`, `lon`) \[degrees\], with
+    /// its unit and the cell centre \[degrees\]: what the model computed there, in either view.
+    pub fn cell_value(
+        &mut self,
+        p: &Product,
+        sel: TimeSel,
+        lat: f64,
+        lon: f64,
+    ) -> Result<(f64, String, f64, f64), String> {
+        if !self.available(p, sel) {
+            return Err(format!("{p:?} is not available for {sel:?}"));
+        }
+        let g = &self.archive.grid;
+        let j = super::regrid::grid_row(g, lat.to_radians());
+        let i = super::regrid::grid_col(g, lon.to_radians());
+        let (clat, clon) = (g.lat[j].to_degrees(), g.lon[i].to_degrees());
+        let k = j * g.nlon + i;
+        match p {
+            Product::Koppen | Product::PlainClass => {
+                let ms = self.month_seconds();
+                let t: Vec<f64> = self
+                    .archive
+                    .monthly("tas")?
+                    .iter()
+                    .map(|f| f[k] as f64 - 273.15)
+                    .collect();
+                let pr: Vec<f64> = self
+                    .archive
+                    .monthly("precip")?
+                    .iter()
+                    .map(|f| (f[k] as f64 * ms).max(0.0))
+                    .collect();
+                let c = koppen::classify(&t, &pr);
+                let v = if matches!(p, Product::PlainClass) {
+                    koppen::plain_class(c)
+                } else {
+                    c
+                };
+                Ok((v as f64, "class".into(), clat, clon))
+            }
+            _ => {
+                let (f, unit) = self.product_grid(p, sel)?;
+                Ok((f[k] as f64, unit.to_string(), clat, clon))
+            }
+        }
+    }
+
+    /// A product on the model's Gaussian grid with its unit (not the climate classes, which
+    /// are classified on the display grid).
+    fn product_grid(
+        &mut self,
+        p: &Product,
+        sel: TimeSel,
+    ) -> Result<(Vec<f32>, &'static str), String> {
         let anomaly = matches!(sel, TimeSel::Snapshot { anomaly: true, .. });
         let a = &mut self.archive;
         match p {
@@ -261,7 +360,7 @@ impl Explorer {
                     _ => (a.orbit.year / a.nmonths() as f64, "mm/month"),
                 };
                 let g: Vec<f32> = g.iter().map(|x| (*x as f64 * k) as f32).collect();
-                Ok(self.image(self.regrid(&g), unit))
+                Ok((g, unit))
             }
             Product::Temperature { sea_level } => {
                 let mut g = a.field("tas", sel, 0)?;
@@ -274,7 +373,7 @@ impl Explorer {
                         *x += (DISPLAY_LAPSE * z.max(0.0) as f64) as f32;
                     }
                 }
-                Ok(self.image(self.regrid(&g), "°C"))
+                Ok((g, "°C"))
             }
             Product::Humidity => {
                 let g = if let TimeSel::Snapshot { step, .. } = sel {
@@ -310,37 +409,28 @@ impl Explorer {
                         .collect::<Vec<f32>>()
                 };
                 let g: Vec<f32> = g.iter().map(|x| 100.0 * x).collect();
-                Ok(self.image(self.regrid(&g), "%"))
+                Ok((g, "%"))
             }
             Product::Clouds => {
                 let g: Vec<f32> = a.field("clt", sel, 0)?.iter().map(|x| 100.0 * x).collect();
-                Ok(self.image(self.regrid(&g), "%"))
+                Ok((g, "%"))
             }
             Product::SnowCover => {
                 let g = a.field("snw", sel, 0)?;
                 let sc = surface::snow_cover_scale(a);
                 let g: Vec<f32> = g.iter().map(|s| s.max(0.0) / (s.max(0.0) + sc)).collect();
-                Ok(self.image(self.regrid(&g), "fraction"))
+                Ok((g, "fraction"))
             }
             Product::SeaIce => {
                 let g = a.field("sic", sel, 0)?;
-                Ok(self.image(self.regrid(&g), "fraction"))
+                Ok((g, "fraction"))
             }
-            Product::Koppen => {
-                let k = self.koppen_display()?;
-                Ok(self.image(k, "class"))
-            }
-            Product::PlainClass => {
-                let k = self.koppen_display()?;
-                let p = k
-                    .iter()
-                    .map(|c| koppen::plain_class(*c as usize) as f32)
-                    .collect();
-                Ok(self.image(p, "class"))
+            Product::Koppen | Product::PlainClass => {
+                Err("climate classes are classified on the display grid".into())
             }
             Product::Raw { var, level } => {
                 let g = a.field(var, sel, *level)?;
-                Ok(self.image(self.regrid(&g), ""))
+                Ok((g, ""))
             }
         }
     }
