@@ -173,17 +173,50 @@ impl Orbit {
         }
     }
 
-    /// Cosine of the stellar zenith angle (instantaneous; for daily means the
-    /// insolation-weighted value) — used for the slant path of shortwave absorption.
+    /// Cosine of the stellar zenith angle, used for the slant path of shortwave absorption:
+    /// instantaneous if `diurnal` (or tidally locked); otherwise the insolation-weighted daily
+    /// mean ([`daily_mean_cos_zenith`], 0 in polar night); 0.5 with the prescribed P2 profile
+    /// (`p2_insolation`, which has no sun geometry; key B8a).
     pub fn cos_zenith(&self, sun: &SunPosition, lat: f64, lon: f64) -> f64 {
         if self.diurnal || self.tidally_locked {
             (lat.sin() * sun.declination.sin()
                 + lat.cos() * sun.declination.cos() * (lon - sun.substellar_lon).cos())
             .max(0.0)
-        } else {
+        } else if self.p2_insolation.is_some() {
             0.5
+        } else {
+            daily_mean_cos_zenith(lat, sun.declination)
         }
     }
+}
+
+/// Insolation-weighted daily mean of the cosine of the zenith angle at latitude `lat` for
+/// declination `decl` \[rad\]: μ̄ = ∫ μ² dh / ∫ μ dh over the sunlit hour angles |h| ≤ h₀, with
+/// μ = a + b cos h, a = sin φ sin δ, b = cos φ cos δ and cos h₀ = −tan φ tan δ (h₀ = π in
+/// polar day). Both integrals in closed form:
+///
+/// ∫ μ dh = 2 (a h₀ + b sin h₀), ∫ μ² dh = 2 [a² h₀ + 2 a b sin h₀ + b² (h₀ + sin h₀ cos h₀) / 2],
+///
+/// so μ̄ = [a² h₀ + 2 a b sin h₀ + b² (h₀ + sin h₀ cos h₀)/2] / (a h₀ + b sin h₀). Weighting by
+/// μ (the flux on a horizontal surface) makes the daily-mean beam's slant path that of the
+/// average photon of the day. Derived here, not transcribed. Equator at equinox: π/4 ≈ 0.785;
+/// polar day: a + b²/(2a); polar night (no sunlit hours): 0.
+///
+/// Against the old fixed 0.5, high latitudes absorb more sunlight in total but their surface
+/// cools: the longer slant path absorbs more in the air, so less reaches the ground and less is
+/// reflected there (KS15 rot1, T21, days 60–120, 60–90°: air 20.9 → 36.9 W m⁻², surface
+/// 78.4 → 68.0, reflected by the surface 42.2 → 36.6, top 99.3 → 104.9; T_s −1.5 K).
+pub fn daily_mean_cos_zenith(lat: f64, decl: f64) -> f64 {
+    let x = (-lat.tan() * decl.tan()).clamp(-1.0, 1.0);
+    let h0 = x.acos();
+    let (a, b) = (lat.sin() * decl.sin(), lat.cos() * decl.cos());
+    let (sh, ch) = (h0.sin(), h0.cos());
+    let flux = a * h0 + b * sh;
+    if flux <= 0.0 {
+        return 0.0;
+    }
+    let sq = a * a * h0 + 2.0 * a * b * sh + b * b * (h0 + sh * ch) / 2.0;
+    (sq / flux).clamp(0.0, 1.0)
 }
 
 #[cfg(test)]
@@ -295,10 +328,88 @@ mod tests {
                     for lon in [0.0, 1.0, 3.5] {
                         let (i0, m0) = insolation_before(&o, &s, lat, lon);
                         assert_eq!(o.insolation(&s, lat, lon).to_bits(), i0.to_bits());
-                        assert_eq!(o.cos_zenith(&s, lat, lon).to_bits(), m0.to_bits());
+                        // the daily-mean cos zenith changed on purpose (physics review
+                        // 2026-12, finding 2; `daily_mean_cos_zenith_against_numerical_mean`)
+                        if diurnal {
+                            assert_eq!(o.cos_zenith(&s, lat, lon).to_bits(), m0.to_bits());
+                        }
                     }
                 }
             }
         }
+    }
+    /// Physics review 2026-12, finding 2: with `diurnal = false` the cos zenith is the
+    /// insolation-weighted daily mean, checked against a numerical average over the day
+    /// (∫ μ² dh / ∫ μ dh by the midpoint rule, 200 000 hour angles) at latitudes from pole to
+    /// pole and declinations from −30° to +30°, which includes polar day and polar night; the
+    /// orbit's daily-mean insolation is the same integral's ∫ μ dh, so its flux matches too.
+    #[test]
+    fn daily_mean_cos_zenith_against_numerical_mean() {
+        let n = 200_000;
+        let mut cases = (0, 0, 0); // polar day, polar night, ordinary
+        for decl_deg in [-30.0f64, -23.44, -10.0, 0.0, 5.0, 23.44, 30.0] {
+            let decl = decl_deg.to_radians();
+            for lat_deg in [
+                -90.0f64, -85.0, -70.0, -50.0, -20.0, 0.0, 15.0, 45.0, 66.0, 75.0, 89.0, 90.0,
+            ] {
+                let lat = lat_deg.to_radians();
+                let (mut s1, mut s2) = (0.0, 0.0);
+                for i in 0..n {
+                    let h = -PI + TAU * (i as f64 + 0.5) / n as f64;
+                    let mu = (lat.sin() * decl.sin() + lat.cos() * decl.cos() * h.cos()).max(0.0);
+                    s1 += mu;
+                    s2 += mu * mu;
+                }
+                let want = if s1 > 0.0 { s2 / s1 } else { 0.0 };
+                let got = daily_mean_cos_zenith(lat, decl);
+                assert!(
+                    (got - want).abs() < 1e-6,
+                    "lat {lat_deg} decl {decl_deg}: {got} vs {want}"
+                );
+                let x = -lat.tan() * decl.tan();
+                if x <= -1.0 {
+                    cases.0 += 1;
+                    assert!(got > 0.0);
+                } else if x >= 1.0 && decl != 0.0 {
+                    cases.1 += 1;
+                    assert_eq!(got, 0.0);
+                } else {
+                    cases.2 += 1;
+                }
+                // the same day through the orbit (flux 1, a sun at this declination)
+                let mut o = Orbit::earth_like(7.292e-5);
+                o.diurnal = false;
+                let sun = SunPosition {
+                    solar_longitude: 0.0,
+                    declination: decl,
+                    flux: 1.0,
+                    substellar_lon: 0.0,
+                };
+                assert_eq!(o.cos_zenith(&sun, lat, 1.0).to_bits(), got.to_bits());
+                let mean_flux = s1 / n as f64;
+                assert!((o.insolation(&sun, lat, 1.0) - mean_flux).abs() < 1e-6);
+            }
+        }
+        assert!(cases.0 >= 4 && cases.1 >= 4 && cases.2 >= 20, "{cases:?}");
+        // equator at equinox: π/4 (the review's 0.79)
+        assert!((daily_mean_cos_zenith(0.0, 0.0) - PI / 4.0).abs() < 1e-15);
+    }
+
+    /// With a day–night cycle (or locked) nothing changes: cos zenith is the instantaneous
+    /// value, bitwise as the code before (covered by `p2_insolation_profile_and_off_state`);
+    /// with the P2 profile the daily-mean value stays 0.5 (key B8a).
+    #[test]
+    fn daily_mean_only_without_diurnal_cycle() {
+        let mut o = Orbit::earth_like(7.292e-5);
+        o.diurnal = false;
+        let s = o.sun(o.year / 4.0);
+        assert!(
+            (o.cos_zenith(&s, 0.3, 0.0) - daily_mean_cos_zenith(0.3, s.declination)).abs() == 0.0
+        );
+        assert_ne!(o.cos_zenith(&s, 0.3, 0.0), 0.5);
+        o.eccentricity = 0.0;
+        o.obliquity = 0.0;
+        o.p2_insolation = Some(1.2);
+        assert_eq!(o.cos_zenith(&o.sun(0.0), 0.3, 0.0), 0.5);
     }
 }

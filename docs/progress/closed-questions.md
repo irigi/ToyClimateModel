@@ -833,3 +833,16 @@ Moved unchanged from `docs/progress.md` on 2026-12-05 (question 16, with the own
     **Ruled (owner, 2026-12-17):** bent cell borders (the owner's prototype a4cdfa7, taken over); rules 1 and 6 hold over
     each cell's bent region (`docs/plans/fine-detail.md` §2, §7). Done (same entry).
 
+
+103. **P10 plates: row 9's crust cover against the world grid** (entry 2026-12-17 (3), PR E1). Seed 103 of the suture
+    test: the own-cell cover is 0.9888 at 450 Myr (limit 0.99), while holes and doubles on the world grid are 0.0037 and
+    0.0036. The own-cell count is biased low at every edge (0.0135 in total at that step). Options: (a) measure the cover on
+    the world grid (holes and doubles each below 1 %, and their difference), which is what row 9 states ("each world cell
+    has exactly one owner"; the owned areas already sum to 4π to 1e-12); (b) keep the measure and look further for the cause
+    of the bias (a renewal of ψ near edges might remove it, but moves sutures, against 5.1); (c) keep both and accept that
+    seeds with long sutures fail. Recommended: (a). E2 (rifting, 5.8) waits for this, since its acceptance runs row 9.
+    **Owner ruling (2026-12-17):** option (a), made stricter: row 9's whole-cell count is replaced by three checks at
+    every checked step: the area inside the pieces' edge lines within 1 % of the sphere; world cells with no piece below
+    1 %; world cells with more than one piece below 1 %, not cancelling the holes. Sutures are not recomputed. The cause
+    (edges just outside nodes) was found on `fable-plates-cover` (8c7c70f). Done in PR E1: all plate tests pass;
+    inside the lines 0.9978–1.0024, holes ≤ 0.0074, doubles ≤ 0.0084. Resolved.
