@@ -74,3 +74,19 @@ func hide_flow() -> void:
 
 func texture() -> Texture2D:
 	return viewport.get_texture()
+
+
+## Playback (owner, 2026-12-17): the particles move with the flow `m` of the way from `cur` to
+## `nxt` (two prepared hours); never restarted. `speed_scale` as in show_flow.
+func set_pair(cur: Texture2D, nxt: Texture2D, m: float, speed_scale: float) -> void:
+	mat.set_shader_parameter("flow", cur)
+	mat.set_shader_parameter("flow_next", nxt)
+	mat.set_shader_parameter("flow_mix", m)
+	mat.set_shader_parameter("speed_scale", speed_scale)
+
+
+## Back to the flow of show_flow (a saved hour, no mix).
+func end_pair() -> void:
+	mat.set_shader_parameter("flow_mix", 0.0)
+	if flow_tex != null:
+		mat.set_shader_parameter("flow", flow_tex)

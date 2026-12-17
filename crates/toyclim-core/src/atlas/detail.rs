@@ -1022,6 +1022,62 @@ pub struct CellParams {
     pub v: Vec<f64>,
 }
 
+impl CellParams {
+    /// The cells' numbers a fraction `f` (0–1) of the way from `self` to `next`, for a picture
+    /// between two saved hours during playback (owner, 2026-12-17, ruling 6: drawn with the
+    /// pattern at its own time; record test `play_between`). Linear, but a factor that one hour
+    /// has no shape for ([`EMPTY_K`]) takes the other hour's (and stays empty if both are). A cell
+    /// that is dry at one hour has factor 0 there, so its rain grows from 0 with `f`.
+    pub fn between(&self, next: &CellParams, f: f64) -> CellParams {
+        // the hours themselves, bit for bit
+        if f <= 0.0 {
+            return self.clone();
+        }
+        if f >= 1.0 {
+            return next.clone();
+        }
+        let lin = |a: &Vec<f64>, b: &Vec<f64>| -> Vec<f64> {
+            if a.len() != b.len() {
+                return if f < 0.5 { a.clone() } else { b.clone() };
+            }
+            a.iter().zip(b).map(|(x, y)| x + f * (y - x)).collect()
+        };
+        let factor = |a: &Vec<f64>, b: &Vec<f64>| -> Vec<f64> {
+            if a.len() != b.len() {
+                return if f < 0.5 { a.clone() } else { b.clone() };
+            }
+            a.iter()
+                .zip(b)
+                .map(|(&x, &y)| match (x >= EMPTY_K, y >= EMPTY_K) {
+                    (true, true) => EMPTY_K,
+                    (true, false) => y,
+                    (false, true) => x,
+                    _ => x + f * (y - x),
+                })
+                .collect()
+        };
+        CellParams {
+            d: lin(&self.d, &next.d),
+            cover_a: lin(&self.cover_a, &next.cover_a),
+            cover_b: lin(&self.cover_b, &next.cover_b),
+            e: lin(&self.e, &next.e),
+            wet: lin(&self.wet, &next.wet),
+            bare: lin(&self.bare, &next.bare),
+            cover_top: lin(&self.cover_top, &next.cover_top),
+            rain_k: factor(&self.rain_k, &next.rain_k),
+            rain_a: lin(&self.rain_a, &next.rain_a),
+            rain_b: lin(&self.rain_b, &next.rain_b),
+            rain_top: lin(&self.rain_top, &next.rain_top),
+            water_bare: lin(&self.water_bare, &next.water_bare),
+            water_k: factor(&self.water_k, &next.water_k),
+            water_a: lin(&self.water_a, &next.water_a),
+            water_b: lin(&self.water_b, &next.water_b),
+            u: lin(&self.u, &next.u),
+            v: lin(&self.v, &next.v),
+        }
+    }
+}
+
 /// Draw clouds, rain and cloud water at `time` \[s\] (any origin; the same time gives the
 /// same picture) for a planet of `radius` \[m\].
 pub fn draw(dg: &DetailGrid, w: &CellWeather, radius: f64, time: f64, seed: u32) -> Detail {

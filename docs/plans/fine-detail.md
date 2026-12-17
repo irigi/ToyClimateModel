@@ -174,3 +174,32 @@ more than 10 ms per frame on the owner's machine; a step needs a change of the p
 2. **Brightness of the smooth planet at "Now"**: the drawing's formula, c τ / (τ + 7.7), from each model cell's cover
    and cloud water (`clwvi`), where the run saved cloud water; else by the cover alone. The formula lives with the
    planet's colours (`surface::cloud_reflection`), so the product code does not refer to the drawing (rule 7).
+
+## 11. Smooth playback (owner, 2026-12-17, rulings 5 and 6; PR B)
+
+1. **A light step.** While "Now" plays, no refresh: only the textures, the time label, the caption's note and the
+   pressure marks change (`godot/explorer/play.gd`). Any other change (a map, the slider, the view) leaves the light
+   step; it starts again on the next frame.
+2. **Read-ahead** (`toyclim-godot/src/play.rs`, `ClimateArchive.play_*`): the hours after the play head are prepared
+   by the same calls the explorer makes for a paused hour, on a pool of threads at nice 10 (all cores but two, or
+   `--play-threads`), kept in RAM up to `--play-ram` MB (2048), the hours behind the head dropped. Drawn detail is drawn
+   exactly as for a paused hour (`draw` and `settle`; the advisor's looser fits of `draw_from` are not used, so a pause
+   takes the hour over as it is). Nothing is kept on disk yet (ruling 5 allows it).
+3. **Between two saved hours** (ruling 6): the next hour's textures and the fraction of the way go to the shaders
+   (`play_mix`, `*_next`, the particles' `flow_next` and `flow_mix`); at 0 the shaders take the paths of a paused
+   picture. The planet's sun moves between the two hours. Drawn detail is drawn at times between the hours with the
+   cells' numbers interpolated (`CellParams::between`: linear; a factor without a shape, `EMPTY_K`, takes the other
+   hour's; a dry cell's factor 0 grows) and the pattern at its own time, one drawing per bake (16 strips), faded from
+   one to the next (`det_prev`, `det_fade`; three detail textures while playing). Only neighbouring saved hours are
+   interpolated (record test `play_between`: hours 4 or 6 apart give 30–70 % too much rain).
+4. **Wind particles** move with the interpolated flow and are never restarted; their speed follows the play's (at
+   normal speed as fast as when paused); the caption gives the exaggeration against the speed at which the wind
+   would carry the air at that play speed.
+5. **Speed** slow, normal, fast: 2, 8, 24 saved steps per second. If preparation falls behind, the speed eases down
+   (time constant 0.8 s) as the hours prepared ahead fall below 2 s of play, and the label says how many are ready;
+   the play never passes an hour not prepared.
+6. **Pause** on the nearest saved hour; with drawn detail that hour's own drawing is baked first (its own cells and
+   pattern) and the play stands still meanwhile. `--play-check` compares the paused picture, pixel for pixel, with the
+   same hour shown afresh.
+7. **GPU.** `./run` renders on the NVIDIA GPU when its driver is loaded (PRIME offload); `--no-nvidia` or
+   `TOYCLIM_NO_NVIDIA=1` keeps the default.

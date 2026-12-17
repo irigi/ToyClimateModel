@@ -8,6 +8,10 @@
 shader_type particles;
 
 uniform sampler2D flow : filter_linear, repeat_enable;
+// playback between two saved hours (owner, 2026-12-17): the next hour's flow and the fraction
+// of the way to it; 0 is the saved hour itself
+uniform sampler2D flow_next : filter_linear, repeat_enable;
+uniform float flow_mix = 0.0;
 uniform vec2 view_size = vec2(1440.0, 720.0);
 // screen pixels per second per m/s, at the equator
 uniform float speed_scale = 2.0;
@@ -56,6 +60,9 @@ void process() {
 	}
 	vec2 uv = pos / view_size;
 	vec4 w = texture(flow, uv);
+	if (flow_mix > 0.0) {
+		w = mix(w, texture(flow_next, uv), flow_mix);
+	}
 	float lat = 90.0 - uv.y * 180.0;
 	float cl = max(cos(radians(lat)), 0.15);
 	VELOCITY = vec3(w.x / cl, -w.y, 0.0) * speed_scale;

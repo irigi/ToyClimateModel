@@ -22,6 +22,7 @@ use toyclim_core::system::orbit::Orbit;
 mod archive;
 mod catalog;
 mod inputs;
+mod play;
 
 /// Data root for case inputs (`--data-root=`): where relative input paths are also looked
 /// up, e.g. the main checkout's git-ignored `reference/derived/` from a worktree.

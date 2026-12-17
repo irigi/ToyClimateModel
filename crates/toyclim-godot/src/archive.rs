@@ -1,12 +1,13 @@
 //! `ClimateArchive`: a saved run opened for the explorer (SPEC.md P9, V0). A thin wrapper
 //! over [`toyclim_core::atlas`]; all computation happens there.
 
+use crate::play::{Hour, Kind, Play};
 use crate::{rf_image, rgba_image, rgbaf_image};
 use godot::classes::Image;
 use godot::prelude::*;
 use std::collections::VecDeque;
 use std::sync::Arc;
-use toyclim_core::atlas::detail::{self, Detail, DetailGrid, SnapshotWeather};
+use toyclim_core::atlas::detail::{self, CellParams, Detail, DetailGrid, SnapshotWeather, Wave};
 use toyclim_core::atlas::flow::{FlowImage, WindLevel};
 use toyclim_core::atlas::koppen;
 use toyclim_core::atlas::products::Explorer;
@@ -31,13 +32,18 @@ pub struct ClimateArchive {
     /// Drawn detail (display only; view 4): the hours drawn last, the one being drawn in the
     /// background and the one asked for next.
     detail: DetailCache,
+    /// The run directory and the display grid it was opened for.
+    dir: std::path::PathBuf,
+    size: (usize, usize),
+    /// Playback read-ahead (`play_*`).
+    play: Option<Play>,
 }
 
 /// Hours kept drawn (the one shown, the one before, the one prepared next).
 const DETAIL_KEEP: usize = 3;
 
 /// One drawn hour: the drawing and the time it took \[ms\].
-type Drawn = (Arc<DetailGrid>, Detail, f64);
+type Drawn = (Arc<DetailGrid>, Arc<Detail>, f64);
 
 /// The background drawing of one hour (and of the run's cell map, with its first hour).
 type Worker = std::thread::JoinHandle<(Drawn, Option<Vec<f32>>)>;
@@ -52,6 +58,8 @@ struct DetailCache {
     /// The model cell at each texel centre of the viewer's texture ([`DetailGrid::cell_map`];
     /// once per run, with its first hour).
     cell_map: Option<Arc<Vec<f32>>>,
+    /// The cell map being made in the background (playback started before any hour was drawn).
+    map_job: Option<std::thread::JoinHandle<Vec<f32>>>,
     next: Option<u64>,
     failed: Option<(u64, String)>,
 }
@@ -72,6 +80,9 @@ impl ClimateArchive {
             Ok(ex) => {
                 // a new run: forget its drawings (one still being drawn finishes unseen)
                 self.detail = DetailCache::default();
+                self.play = None;
+                self.dir = dir.clone();
+                self.size = (width.max(2) as usize, height.max(2) as usize);
                 self.steps = ex.archive.snapshot_steps(&["tas"]);
                 self.ex = Some(ex);
                 self.last_error = GString::new();
@@ -316,6 +327,20 @@ impl ClimateArchive {
         if self.detail.get(step).is_some() {
             return 2;
         }
+        // drawn by the playback read-ahead (the same drawing): take it over
+        if let (Some(p), Ok(i)) = (&self.play, usize::try_from(index)) {
+            if let (Some(h), Some(dg)) = (p.get(i), &self.detail.grid) {
+                if let Hour::Detail { drawn, ms, .. } = h.as_ref() {
+                    self.detail
+                        .done
+                        .push_back((step, (dg.clone(), drawn.clone(), *ms)));
+                    while self.detail.done.len() > DETAIL_KEEP {
+                        self.detail.done.pop_front();
+                    }
+                    return 2;
+                }
+            }
+        }
         if let Some((s, e)) = &self.detail.failed {
             if *s == step {
                 self.last_error = GString::from(e.as_str());
@@ -383,7 +408,7 @@ impl ClimateArchive {
     /// time the drawing took).
     #[func]
     fn get_detail(&mut self, index: i64) -> VarDictionary {
-        let mut out = VarDictionary::new();
+        let out = VarDictionary::new();
         let Some(TimeSel::Snapshot { step, .. }) = self.sel(SCALE_NOW, index, false) else {
             return out;
         };
@@ -394,67 +419,254 @@ impl ClimateArchive {
             self.last_error = GString::from("drawn detail: this hour is not drawn yet");
             return out;
         };
-        out.set("drawn_ms", *ms);
-        out.set("tex_w", detail::VIEWER_TEX.0 as i64);
-        out.set("tex_h", detail::VIEWER_TEX.1 as i64);
-        out.set("tau_per_water", detail::tau_per_water(r_liquid));
-        out.set("r_liquid", r_liquid);
-        let bends: Vec<f32> = dg
-            .bends
-            .iter()
-            .flat_map(|t| [t.axis[0], t.axis[1], t.axis[2], t.amp, t.k, t.phase].map(|x| x as f32))
-            .collect();
-        out.set("bends", &PackedFloat32Array::from(bends.as_slice()));
-        let c = &d.cells;
-        let (nlat, nlon) = (dg.nlat, dg.nlon);
-        let n = nlat * nlon;
-        let pick = |v: &Vec<f64>, k: usize| v.get(k).copied().unwrap_or(0.0) as f32;
-        let pack = |f: [&Vec<f64>; 4]| -> Vec<f32> {
-            (0..n).flat_map(|k| f.map(|v| pick(v, k))).collect()
+        detail_dict(dg, &d.cells, &d.waves, r_liquid, *ms)
+    }
+
+    /// Start the playback read-ahead (owner, 2026-12-17, ruling 5) of map `kind` at "Now":
+    /// "winds:surface|850|250", "planet", "field:<product>", "detail" or "detail:planet" (with
+    /// the surface colours); `threads` 0: all
+    /// cores but two; `ram_mb`: the RAM for prepared hours. Replaces one running for another map.
+    #[func]
+    fn play_start(&mut self, kind: GString, threads: i64, ram_mb: i64) -> bool {
+        let k = kind.to_string();
+        let kind = match k.as_str() {
+            "planet" => Kind::Planet,
+            "detail" => Kind::Detail { planet: false },
+            "detail:planet" => Kind::Detail { planet: true },
+            _ => match (k.strip_prefix("winds:"), k.strip_prefix("field:")) {
+                (Some(l), _) => match WindLevel::parse(l) {
+                    Some(l) => Kind::Winds(l),
+                    None => return false,
+                },
+                (_, Some(p)) => Kind::Field(p.to_string()),
+                _ => return false,
+            },
         };
-        let bare: Vec<f64> = (0..n)
-            .map(|k| c.bare[k] + 2.0 * c.water_bare.get(k).copied().unwrap_or(0.0))
-            .collect();
-        let imgs = [
-            pack([&c.d, &c.e, &c.u, &c.v]),
-            pack([&c.wet, &c.cover_top, &c.rain_k, &c.water_k]),
-            pack([&c.cover_a, &c.cover_b, &c.rain_a, &c.rain_b]),
-            pack([&c.water_a, &c.water_b, &c.rain_top, &bare]),
-        ];
-        for (i, px) in imgs.iter().enumerate() {
-            if let Some(im) = rgbaf_image(nlon, nlat, px) {
-                out.set(format!("cells{i}").as_str(), &im);
+        let threads = threads.max(0) as usize;
+        if let Some(p) = &self.play {
+            if *p.kind() == kind && (threads == 0 || p.threads() == threads) {
+                return true;
             }
         }
-        let mut mu: Vec<f32> = dg.mu_centres.iter().map(|&x| x as f32).collect();
-        mu.push(0.0);
-        mu.extend(dg.mu_edges.iter().map(|&x| x as f32));
-        if let Some(im) = rf_image(nlat + 1, 2, &mu) {
-            out.set("mu", &im);
+        let Some(ex) = self.ex.as_ref() else {
+            return false;
+        };
+        let grid = if matches!(kind, Kind::Detail { .. }) {
+            let dg = self
+                .detail
+                .grid
+                .get_or_insert_with(|| {
+                    Arc::new(DetailGrid::new(&ex.archive.grid, detail::VIEWER_SUB))
+                })
+                .clone();
+            if self.detail.cell_map.is_none() && self.detail.map_job.is_none() {
+                let (tw, th) = detail::VIEWER_TEX;
+                let g = dg.clone();
+                self.detail.map_job = Some(std::thread::spawn(move || g.cell_map(tw, th)));
+            }
+            Some(dg)
+        } else {
+            None
+        };
+        match Play::new(
+            self.dir.clone(),
+            self.size,
+            kind,
+            self.steps.clone(),
+            grid,
+            threads,
+            ram_mb.max(16) as usize,
+        ) {
+            Ok(p) => {
+                self.play = Some(p);
+                true
+            }
+            Err(e) => {
+                self.last_error = GString::from(e.as_str());
+                false
+            }
         }
-        let waves: Vec<f32> = d
-            .waves
-            .iter()
-            .flat_map(|w| [w.fade as f32, w.back as f32, w.scale as f32, w.off as f32])
-            .collect();
-        let seeds: Vec<i32> = d.waves.iter().map(|w| w.seed as i32).collect();
-        out.set("waves", &PackedFloat32Array::from(waves.as_slice()));
-        out.set("seeds", &PackedInt32Array::from(seeds.as_slice()));
-        let k: Vec<f32> = detail::shader_constants()
-            .iter()
-            .map(|&x| x as f32)
-            .collect();
-        out.set("consts", &PackedFloat32Array::from(k.as_slice()));
-        out.set("nlat", nlat as i64);
-        out.set("nlon", nlon as i64);
-        out.set("has_water", !c.water_k.is_empty());
-        out
+    }
+
+    /// Stop the read-ahead and free its hours (work in flight finishes unseen).
+    #[func]
+    fn play_stop(&mut self) {
+        self.play = None;
+    }
+
+    /// The play head is at "Now" step `index`: prepare up to `ahead` hours after it.
+    #[func]
+    fn play_want(&mut self, index: i64, ahead: i64) {
+        if let Some(p) = &mut self.play {
+            p.want(index.max(0) as usize, ahead.max(1) as usize);
+        }
+    }
+
+    /// 2 prepared, 1 being prepared, 0 not possible at this hour (`play_why`); 0 without a
+    /// read-ahead.
+    #[func]
+    fn play_state(&self, index: i64) -> i64 {
+        self.play
+            .as_ref()
+            .map_or(0, |p| p.state(index.max(0) as usize) as i64)
+    }
+
+    #[func]
+    fn play_why(&self, index: i64) -> GString {
+        GString::from(
+            self.play
+                .as_ref()
+                .map_or(String::new(), |p| p.why(index.max(0) as usize))
+                .as_str(),
+        )
+    }
+
+    /// Hours prepared in a row after `index`.
+    #[func]
+    fn play_ready_ahead(&self, index: i64) -> i64 {
+        self.play
+            .as_ref()
+            .map_or(0, |p| p.ready_ahead(index.max(0) as usize) as i64)
+    }
+
+    /// Vector3(MB in prepared hours, the budget in MB, threads).
+    #[func]
+    fn play_memory(&self) -> Vector3 {
+        self.play.as_ref().map_or(Vector3::ZERO, |p| {
+            let (b, m) = p.memory();
+            Vector3::new(
+                (b as f64 / 1_048_576.0) as real,
+                (m as f64 / 1_048_576.0) as real,
+                p.threads() as real,
+            )
+        })
+    }
+
+    /// A prepared hour, as the viewer's own calls give it: winds {image, min, max, iso,
+    /// centres} (as `get_wind` and `get_pressure`), planet {surface, clouds, bright}, a field
+    /// {image, unit, min, max}, drawn detail as `get_detail`. Empty if it is not ready.
+    #[func]
+    fn play_get(&self, index: i64) -> VarDictionary {
+        let mut d = VarDictionary::new();
+        let (Some(p), Some(ex)) = (&self.play, &self.ex) else {
+            return d;
+        };
+        let Some(h) = p.get(index.max(0) as usize) else {
+            return d;
+        };
+        let (w, ht) = self.size;
+        match h.as_ref() {
+            Hour::Winds {
+                flow,
+                range,
+                iso,
+                centres,
+            } => {
+                if let Some(im) = rgbaf_image(w, ht, flow) {
+                    d.set("image", &im);
+                }
+                d.set("min", range.0 as f64);
+                d.set("max", range.1 as f64);
+                if let Some(im) = iso.as_ref().and_then(|v| rf_image(w, ht, v)) {
+                    d.set("iso", &im);
+                }
+                d.set("centres", &PackedFloat64Array::from(centres.as_slice()));
+            }
+            Hour::Planet {
+                surface,
+                clouds,
+                bright,
+            } => {
+                if let Some(im) = rgba_image(ex.relief.width, ex.relief.height, surface) {
+                    d.set("surface", &im);
+                }
+                if let Some(im) = clouds.as_ref().and_then(|v| rf_image(w, ht, v)) {
+                    d.set("clouds", &im);
+                }
+                d.set("bright", *bright);
+            }
+            Hour::Field { data, unit, range } => {
+                if let Some(im) = rf_image(w, ht, data) {
+                    d.set("image", &im);
+                }
+                d.set("unit", unit.as_str());
+                d.set("min", range.0 as f64);
+                d.set("max", range.1 as f64);
+            }
+            Hour::Detail { drawn, ms, surface } => {
+                if let Some(dg) = &self.detail.grid {
+                    d = detail_dict(dg, &drawn.cells, &drawn.waves, ex.archive.r_liquid, *ms);
+                }
+                if let Some(im) = surface
+                    .as_ref()
+                    .and_then(|s| rgba_image(ex.relief.width, ex.relief.height, s))
+                {
+                    d.set("surface", &im);
+                }
+            }
+        }
+        d
+    }
+
+    /// Drawn detail between two prepared hours `a` and `b` (owner, 2026-12-17, ruling 6): the
+    /// cells' numbers a fraction `f` of the way ([`CellParams::between`]), the pattern at its
+    /// own time (that fraction between the hours' times). As `get_detail`; empty unless both
+    /// hours are prepared. Never a saved hour's picture unless `f` is 0 or 1.
+    #[func]
+    fn play_detail_between(&self, a: i64, b: i64, f: f64) -> VarDictionary {
+        let (Some(p), Some(ex), Some(dg)) = (&self.play, &self.ex, &self.detail.grid) else {
+            return VarDictionary::new();
+        };
+        let (Some(ha), Some(hb)) = (p.get(a.max(0) as usize), p.get(b.max(0) as usize)) else {
+            return VarDictionary::new();
+        };
+        let (Hour::Detail { drawn: da, .. }, Hour::Detail { drawn: db, .. }) =
+            (ha.as_ref(), hb.as_ref())
+        else {
+            return VarDictionary::new();
+        };
+        let (Some(&sa), Some(&sb)) = (
+            self.steps.get(a.max(0) as usize),
+            self.steps.get(b.max(0) as usize),
+        ) else {
+            return VarDictionary::new();
+        };
+        let f = f.clamp(0.0, 1.0);
+        let arc = &ex.archive;
+        let (ta, tb) = (sa as f64 * arc.dt, sb as f64 * arc.dt);
+        // across the end of the timeline (b before a) the time runs on from a
+        let tb = if tb < ta { ta + arc.dt } else { tb };
+        let r = arc.planet.radius;
+        let cells = da.cells.between(&db.cells, f);
+        let waves = if f <= 0.0 {
+            da.waves.clone()
+        } else if f >= 1.0 {
+            db.waves.clone()
+        } else {
+            detail::waves(
+                &detail::octaves(dg.nlat, detail::VIEWER_SUB, r),
+                r,
+                ta + f * (tb - ta),
+                detail::VIEWER_SEED,
+            )
+        };
+        detail_dict(dg, &cells, &waves, arc.r_liquid, 0.0)
     }
 
     /// The model cell drawn at each texel centre of the drawn-detail texture (FORMAT_RF, `tex_w`
     /// × `tex_h` of [`get_detail`]; the cell j · nlon + i), once the run's first hour is drawn.
     #[func]
-    fn get_detail_cell_map(&self) -> Option<Gd<Image>> {
+    fn get_detail_cell_map(&mut self) -> Option<Gd<Image>> {
+        if self
+            .detail
+            .map_job
+            .as_ref()
+            .is_some_and(|j| j.is_finished())
+        {
+            if let Some(Ok(m)) = self.detail.map_job.take().map(|j| j.join()) {
+                self.detail.cell_map.get_or_insert(Arc::new(m));
+            }
+        }
         let m = self.detail.cell_map.as_ref()?;
         let (w, h) = detail::VIEWER_TEX;
         rf_image(w, h, m)
@@ -775,9 +987,73 @@ impl ClimateArchive {
             let ms = t0.elapsed().as_secs_f64() * 1e3;
             let (tw, th) = detail::VIEWER_TEX;
             let map = need_map.then(|| dg.cell_map(tw, th));
-            ((dg, d, ms), map)
+            ((dg, Arc::new(d), ms), map)
         });
         self.detail.busy = Some((step, h));
         true
     }
+}
+
+/// The drawn detail for the shader (see [`ClimateArchive::get_detail`]): the cells' numbers,
+/// the pattern's waves at the picture's time, the grid's bends and μ.
+fn detail_dict(
+    dg: &DetailGrid,
+    c: &CellParams,
+    waves: &[Wave],
+    r_liquid: f64,
+    ms: f64,
+) -> VarDictionary {
+    let mut out = VarDictionary::new();
+    out.set("drawn_ms", ms);
+    out.set("tex_w", detail::VIEWER_TEX.0 as i64);
+    out.set("tex_h", detail::VIEWER_TEX.1 as i64);
+    out.set("tau_per_water", detail::tau_per_water(r_liquid));
+    out.set("r_liquid", r_liquid);
+    let bends: Vec<f32> = dg
+        .bends
+        .iter()
+        .flat_map(|t| [t.axis[0], t.axis[1], t.axis[2], t.amp, t.k, t.phase].map(|x| x as f32))
+        .collect();
+    out.set("bends", &PackedFloat32Array::from(bends.as_slice()));
+    let (nlat, nlon) = (dg.nlat, dg.nlon);
+    let n = nlat * nlon;
+    let pick = |v: &Vec<f64>, k: usize| v.get(k).copied().unwrap_or(0.0) as f32;
+    let pack =
+        |f: [&Vec<f64>; 4]| -> Vec<f32> { (0..n).flat_map(|k| f.map(|v| pick(v, k))).collect() };
+    let bare: Vec<f64> = (0..n)
+        .map(|k| c.bare[k] + 2.0 * c.water_bare.get(k).copied().unwrap_or(0.0))
+        .collect();
+    let imgs = [
+        pack([&c.d, &c.e, &c.u, &c.v]),
+        pack([&c.wet, &c.cover_top, &c.rain_k, &c.water_k]),
+        pack([&c.cover_a, &c.cover_b, &c.rain_a, &c.rain_b]),
+        pack([&c.water_a, &c.water_b, &c.rain_top, &bare]),
+    ];
+    for (i, px) in imgs.iter().enumerate() {
+        if let Some(im) = rgbaf_image(nlon, nlat, px) {
+            out.set(format!("cells{i}").as_str(), &im);
+        }
+    }
+    let mut mu: Vec<f32> = dg.mu_centres.iter().map(|&x| x as f32).collect();
+    mu.push(0.0);
+    mu.extend(dg.mu_edges.iter().map(|&x| x as f32));
+    if let Some(im) = rf_image(nlat + 1, 2, &mu) {
+        out.set("mu", &im);
+    }
+    let waves_f: Vec<f32> = waves
+        .iter()
+        .flat_map(|w| [w.fade as f32, w.back as f32, w.scale as f32, w.off as f32])
+        .collect();
+    let seeds: Vec<i32> = waves.iter().map(|w| w.seed as i32).collect();
+    out.set("waves", &PackedFloat32Array::from(waves_f.as_slice()));
+    out.set("seeds", &PackedInt32Array::from(seeds.as_slice()));
+    let k: Vec<f32> = detail::shader_constants()
+        .iter()
+        .map(|&x| x as f32)
+        .collect();
+    out.set("consts", &PackedFloat32Array::from(k.as_slice()));
+    out.set("nlat", nlat as i64);
+    out.set("nlon", nlon as i64);
+    out.set("has_water", !c.water_k.is_empty());
+    out
 }

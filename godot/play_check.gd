@@ -3,11 +3,14 @@ extends RefCounted
 ## planet (smooth), drawn clouds and drawn rain, play "Now" for `--seconds` (default 20) from
 ## `--index` and record every frame's time. Prints the median, the 99th percentile and the
 ## longest frame, the hours played per second and, with `--skip=<s>`, the same after the
-## first s seconds (preparation). Needs `--run-dir` and a display (not headless); measures,
-## does not judge (exit code 0 unless the run cannot play).
+## first s seconds (preparation). Needs `--run-dir` and a display (not headless). Frame times
+## are measured, not judged. After each case the play is paused and the window compared, pixel
+## for pixel, with the same saved hour shown afresh (particles hidden in both): a paused picture
+## must be the saved hour itself; exit code 1 if it is not (`--no-pause-check` skips it).
 ##
 ## `--play-cases=winds,planet,clouds,rain` picks the cases; `--play-csv=<path>` writes every
-## frame (case, t [s], frame [ms], index).
+## frame (case, t [s], frame [ms], index); `--play-shot=<dir>` saves the window while each case
+## plays (play_<case>.png), just before it pauses.
 
 const CASES := {
 	"winds": ["winds", false],
@@ -54,6 +57,7 @@ func run() -> int:
 	if host.args.has("play-csv"):
 		csv = FileAccess.open(host.args["play-csv"], FileAccess.WRITE)
 		csv.store_line("case,t_s,frame_ms,index")
+	var bad := 0
 	print("toyclim play-check: %s, %s, window %s, %.0f s per case from Now step %d" % [
 			RenderingServer.get_video_adapter_name(), RenderingServer.get_video_adapter_vendor(),
 			host.get_window().size, secs, start])
@@ -100,12 +104,23 @@ func run() -> int:
 				last = ex.index
 			if csv != null:
 				csv.store_line("%s,%.4f,%.3f,%d" % [name, t, f, ex.index])
+		if host.args.has("play-shot"):
+			var img := host.get_viewport().get_texture().get_image()
+			img.save_png("%s/play_%s.png" % [host.args["play-shot"], name])
+		var p = ex.play
+		var mem: Vector3 = ex.archive.play_memory()
+		print("toyclim play-check: %-7s read-ahead %s: hours %d-%d at %.2f, %d ready ahead, %.0f of %.0f MB, %d threads; states %d %d %s" % [
+				name, p.kind if p.kind != "" else "(off%s)" % (", failed" if ex.play_failed else ""), p.a, p.b, p.f,
+				ex.archive.play_ready_ahead(p.a), mem.x, mem.y, mem.z, ex.archive.play_state(p.a),
+				ex.archive.play_state(p.b), ex.archive.play_why(p.a)])
 		ex._toggle_play()
+		if not host.args.has("no-pause-check"):
+			bad += await _pause_check(ex, name)
 		print("toyclim play-check: %-7s %s; %d steps in %.0f s (%.1f hours/s; from %d to %d)" % [
 				name, _stats(ms), steps, secs, steps / secs, i0, ex.index])
 		if skip > 0.0:
 			print("toyclim play-check: %-7s after the first %.0f s: %s" % [name, skip, _stats(late)])
-	return 0
+	return bad
 
 
 func _ms(t0: int) -> float:
@@ -144,3 +159,51 @@ func _profile(ex, start: int) -> void:
 			var t := Time.get_ticks_usec()
 			ex.refresh()
 			print("toyclim play-check: profile refresh of %s at step %d: %.1f ms" % [m, ex.index, _ms(t)])
+
+
+## Wait (at most a minute) until the pause has settled on a saved hour.
+func _settled(ex) -> bool:
+	var t0 := Time.get_ticks_msec()
+	while Time.get_ticks_msec() - t0 < 60000:
+		await _frames(1)
+		var det: bool = ex._detail_on()
+		if ex.play.kind == "" and ex.bake_strip < 0 and (not det or (ex.detail_shown and ex.det_baked_index == ex.index)):
+			await _frames(4)
+			return true
+	return false
+
+
+func _grab(ex) -> Image:
+	ex._set_param("has_particles", false)
+	await _frames(3)
+	return host.get_viewport().get_texture().get_image()
+
+
+## The paused picture against the same hour shown afresh (its drawing baked again by the
+## explorer's own path, its textures uploaded again by refresh).
+func _pause_check(ex, name: String) -> int:
+	if not await _settled(ex):
+		print("toyclim play-check: %-7s pause: did not settle on a saved hour  FAILED" % name)
+		return 1
+	var h: int = ex.index
+	var a: Image = await _grab(ex)
+	ex.det_baked = ""
+	ex.refresh()
+	if not await _settled(ex):
+		print("toyclim play-check: %-7s pause: the hour shown afresh did not settle  FAILED" % name)
+		return 1
+	var b: Image = await _grab(ex)
+	var diff := 0
+	var worst := 0.0
+	for y in range(0, a.get_height(), 2):
+		for x in range(0, a.get_width(), 2):
+			var d := a.get_pixel(x, y) - b.get_pixel(x, y)
+			var m := maxf(maxf(absf(d.r), absf(d.g)), absf(d.b))
+			if m > 0.0:
+				diff += 1
+				worst = maxf(worst, m)
+	var ok := diff == 0
+	print("toyclim play-check: %-7s pause on hour %d: the paused picture against the hour shown afresh: %d pixels differ (largest %.3f; every second pixel each way)  %s" % [
+			name, h, diff, worst, "ok" if ok else "FAILED"])
+	ex.refresh()
+	return 0 if ok else 1

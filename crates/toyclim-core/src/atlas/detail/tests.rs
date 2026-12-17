@@ -1686,38 +1686,7 @@ fn play_between() {
         };
         let mut di = da.clone();
         let (x, y) = (&da.cells, &db.cells);
-        di.cells = CellParams {
-            d: mixv(&x.d, &y.d),
-            cover_a: mixv(&x.cover_a, &y.cover_a),
-            cover_b: mixv(&x.cover_b, &y.cover_b),
-            e: mixv(&x.e, &y.e),
-            wet: mixv(&x.wet, &y.wet),
-            bare: mixv(&x.bare, &y.bare),
-            cover_top: mixv(&x.cover_top, &y.cover_top),
-            rain_k: x
-                .rain_k
-                .iter()
-                .zip(&y.rain_k)
-                .map(|(a, b)| {
-                    if *a >= EMPTY_K {
-                        *b
-                    } else if *b >= EMPTY_K {
-                        *a
-                    } else {
-                        0.5 * (a + b)
-                    }
-                })
-                .collect(),
-            rain_a: mixv(&x.rain_a, &y.rain_a),
-            rain_b: mixv(&x.rain_b, &y.rain_b),
-            rain_top: mixv(&x.rain_top, &y.rain_top),
-            water_bare: vec![],
-            water_k: vec![],
-            water_a: vec![],
-            water_b: vec![],
-            u: mixv(&x.u, &y.u),
-            v: mixv(&x.v, &y.v),
-        };
+        di.cells = x.between(y, 0.5);
         di.waves = waves(&octaves(g.nlat, VIEWER_SUB, r), r, tm, VIEWER_SEED);
         let pts: Vec<[f64; 9]> = (0..rows * cols)
             .into_par_iter()
@@ -1772,4 +1741,31 @@ fn play_between() {
             );
         }
     }
+}
+
+/// Cells between two hours: the ends are the hours themselves, bit for bit; a factor without a
+/// shape at one end takes the other end's.
+#[test]
+fn cells_between_hours() {
+    let a = CellParams {
+        d: vec![0.1, -0.4],
+        rain_k: vec![2.0, EMPTY_K],
+        water_k: vec![EMPTY_K, EMPTY_K],
+        u: vec![3.0, 4.0],
+        ..Default::default()
+    };
+    let b = CellParams {
+        d: vec![0.3, 0.2],
+        rain_k: vec![0.0, 5.0],
+        water_k: vec![1.0, EMPTY_K],
+        u: vec![-1.0, 4.0],
+        ..Default::default()
+    };
+    let m = a.between(&b, 0.25);
+    assert_eq!(m.d, vec![0.1 + 0.25 * (0.3 - 0.1), -0.4 + 0.25 * 0.6]);
+    assert_eq!(m.rain_k, vec![1.5, 5.0]);
+    assert_eq!(m.water_k, vec![1.0, EMPTY_K]);
+    let (s, e) = (a.between(&b, 0.0), a.between(&b, 1.0));
+    assert_eq!((s.d, s.u), (a.d.clone(), a.u.clone()));
+    assert_eq!((e.d, e.u), (b.d.clone(), b.u.clone()));
 }

@@ -60,6 +60,14 @@ uniform sampler2D iso_field : filter_linear, repeat_enable;
 uniform bool has_iso = false;
 uniform float iso_interval = 4.0;
 uniform sampler2D particles : filter_linear, repeat_enable;
+// Playback between two saved hours (owner, 2026-12-17, ruling 6): the next hour's textures and
+// the fraction of the way to it. 0 is the saved hour itself (the code paths of a paused
+// picture are then those without playback).
+uniform float play_mix = 0.0;
+uniform sampler2D field_next : filter_linear, repeat_enable;
+uniform sampler2D surface_next : source_color, filter_linear, repeat_enable;
+uniform sampler2D clouds_next : filter_linear, repeat_enable;
+uniform sampler2D iso_next : filter_linear, repeat_enable;
 uniform bool has_particles = false;
 
 const float DEG = 0.017453292519943295;
@@ -163,9 +171,17 @@ uniform bool has_detail = false;
 // 0 cloud cover 0–1 (planet), 1 cover in %, 2 rain in mm/day (the value maps)
 uniform int detail_out = 0;
 uniform sampler2D det_tex : filter_linear, repeat_disable;
+// playback: the drawing before, faded into det_tex as det_fade goes from 0 to 1 (1: det_tex alone)
+uniform sampler2D det_prev : filter_linear, repeat_disable;
+uniform float det_fade = 1.0;
 
 vec4 detail_tex(float lat, float lon) {
-	return texture(det_tex, vec2(fract((lon + 180.0) / 360.0), (90.0 - lat) / 180.0));
+	vec2 p = vec2(fract((lon + 180.0) / 360.0), (90.0 - lat) / 180.0);
+	vec4 d = texture(det_tex, p);
+	if (det_fade < 1.0) {
+		d = mix(texture(det_prev, p), d, det_fade);
+	}
+	return d;
 }
 
 // The value of a value map at a point: the drawn detail when it is on, else the field
@@ -175,11 +191,18 @@ float map_value(vec2 uv, float lat, float lon) {
 		vec4 d = detail_tex(lat, lon);
 		return detail_out == 1 ? 100.0 * d.x : d.y;
 	}
-	return texture(field, vin(uv, textureSize(field, 0))).r * value_scale + value_offset;
+	float f = texture(field, vin(uv, textureSize(field, 0))).r;
+	if (play_mix > 0.0) {
+		f = mix(f, texture(field_next, vin(uv, textureSize(field_next, 0))).r, play_mix);
+	}
+	return f * value_scale + value_offset;
 }
 
 vec3 planet_colour(vec2 uv, float lat, float lon) {
 	vec3 base = texture(surface, vin(uv, textureSize(surface, 0))).rgb;
+	if (play_mix > 0.0) {
+		base = mix(base, texture(surface_next, vin(uv, textureSize(surface_next, 0))).rgb, play_mix);
+	}
 	vec3 sun_local;
 	float cosz;
 	bool real_sun = sun_mode != 0;
@@ -213,7 +236,11 @@ vec3 planet_colour(vec2 uv, float lat, float lon) {
 			vec4 d = detail_tex(lat, lon);
 			a = clamp(d.w >= 0.0 ? d.w : d.x, 0.0, 1.0);
 		} else {
-			a = clamp(texture(clouds, vin(uv, textureSize(clouds, 0))).r * cloud_scale / 100.0, 0.0, 1.0);
+			float cv = texture(clouds, vin(uv, textureSize(clouds, 0))).r;
+			if (play_mix > 0.0) {
+				cv = mix(cv, texture(clouds_next, vin(uv, textureSize(clouds_next, 0))).r, play_mix);
+			}
+			a = clamp(cv * cloud_scale / 100.0, 0.0, 1.0);
 		}
 		float cl = real_sun ? (0.2 + 0.8 * max(cosz, 0.0)) * day : 1.0;
 		col = mix(col, vec3(0.97) * cl, a);
@@ -295,6 +322,9 @@ vec3 atlas_colour(float lat, float lon) {
 	if (has_iso && ground < 1500.0 && abs(lat) < 80.0) {
 		vec2 iu = vin(uv, textureSize(iso_field, 0));
 		float pv = texture(iso_field, iu).r;
+		if (play_mix > 0.0) {
+			pv = mix(pv, texture(iso_next, vin(uv, textureSize(iso_next, 0))).r, play_mix);
+		}
 		float x = pv / iso_interval;
 		float d = abs(x - round(x)) / max(fwidth(x), 1e-6);
 		c = mix(c, vec3(0.92), (1.0 - clamp(d, 0.0, 1.0)) * 0.55);

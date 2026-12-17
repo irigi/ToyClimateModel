@@ -524,9 +524,55 @@ func _check_rulings(where: String) -> void:
 				t == ("Ocean currents" if cur else "Wind push on the sea (no currents saved)"), t)
 
 
+var playback_done := false
+
+
+## Smooth playback at "Now" (owner, 2026-12-17, PR B), once per saved run with "Now" steps:
+## the play moves between saved hours with the hours prepared ahead, says that it interpolates,
+## and a pause lands on a saved hour with nothing mixed in. (The pictures themselves are
+## compared with --play-check, which needs a display.)
+func _check_playback(where: String) -> void:
+	var ex = host.explorer
+	if playback_done or ex.archive == null or host.mode != "explorer" or ex.expert_raw:
+		return
+	if ex._scale_count(3) < 3 or ex.reasons.get("winds", "") != "":
+		return
+	playback_done = true
+	var was := [ex.map_id, ex.scale, ex.index]
+	ex.select_map("winds")
+	ex.scale = 3
+	ex.index = 0
+	ex.refresh()
+	ex.play.threads = 2
+	ex._toggle_play()
+	var t0 := Time.get_ticks_msec()
+	var between := false
+	var moved := false
+	while Time.get_ticks_msec() - t0 < 20000 and not (between and moved):
+		await _frames(1)
+		var p = ex.play
+		between = between or (p.kind != "" and p.f > 0.0 and p.f < 1.0
+				and ex.ui.period.text.contains("between saved hours: interpolated")
+				and ex.ui.caption.text.contains(p.BETWEEN))
+		moved = moved or ex.index > 0
+	_report(where + ": playback moves between saved hours, prepared ahead", between and moved,
+			"kind '%s', index %d, f %.2f, label '%s'" % [ex.play.kind, ex.index, ex.play.f, ex.ui.period.text])
+	ex._toggle_play()
+	await _frames(2)
+	var mixed: float = ex.globe_mat.get_shader_parameter("play_mix")
+	_report(where + ": a pause lands on a saved hour", ex.play.kind == "" and mixed == 0.0
+			and not ex.ui.period.text.contains("between") and not ex.ui.caption.text.contains(ex.play.BETWEEN),
+			"kind '%s', mix %.2f, label '%s'" % [ex.play.kind, mixed, ex.ui.period.text])
+	ex.select_map(was[0])
+	ex.scale = was[1]
+	ex.index = was[2]
+	ex.refresh()
+
+
 ## The checks at both window sizes; the window is left at the first size.
 func check(where: String) -> void:
 	_check_rulings(where)
+	await _check_playback(where)
 	_check_maps(where)
 	await _check_views(where)
 	await _check_planet(where)
