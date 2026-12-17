@@ -38,3 +38,11 @@ Cases: `cases/bench/kaspi_showman2015/`.
 - Since 2026-12-15 (owner decision on questions 39 and 42, ruling 6): `[orbit] p2_insolation = 1.2` sets the
   eq. 10 profile at the top (442 W m⁻² equator, 136 poles) and `[boundary_layer] z0_ocean = [5e-3, 1e-5]` the
   roughness; used in `cases/bench/kaspi_showman2015/ks15_rot1_p2_t21.toml` and `ks15_rot8th_p2_t21.toml`.
+- Since 2026-12-17 (physics review 2026-12, finding 2; owner ruling 2 of that day): without a
+  diurnal cycle the slant path uses the insolation-weighted daily-mean cos zenith (π/4 at the equator,
+  falling towards the poles) in place of a fixed 0.5. The scouting numbers of the seven gray cases
+  without the P2 profile (`ks15_p03_t21`, `ks15_p03_iso_t21`, `ks15_p1_iso_t21`, `ks15_p3_t21`,
+  `ks15_p3_iso_t21`, `ks15_rot1_t21`, `ks15_rot8th_t21`) were made
+  with the fixed 0.5 and are not rerun; they are records, not accepted results. On `ks15_rot1_t21`
+  (days 60–120) the change is −3.3 W m⁻² absorbed globally (−6.9 at 0–30°, +5.6 at 60–90°) and
+  −1.5 K at the polar surface. The two P2 runs keep 0.5 and stay valid.

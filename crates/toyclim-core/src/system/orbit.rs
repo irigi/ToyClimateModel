@@ -201,6 +201,11 @@ impl Orbit {
 /// μ (the flux on a horizontal surface) makes the daily-mean beam's slant path that of the
 /// average photon of the day. Derived here, not transcribed. Equator at equinox: π/4 ≈ 0.785;
 /// polar day: a + b²/(2a); polar night (no sunlit hours): 0.
+///
+/// Against the old fixed 0.5, high latitudes absorb more sunlight in total but their surface
+/// cools: the longer slant path absorbs more in the air, so less reaches the ground and less is
+/// reflected there (KS15 rot1, T21, days 60–120, 60–90°: air 20.9 → 36.9 W m⁻², surface
+/// 78.4 → 68.0, reflected by the surface 42.2 → 36.6, top 99.3 → 104.9; T_s −1.5 K).
 pub fn daily_mean_cos_zenith(lat: f64, decl: f64) -> f64 {
     let x = (-lat.tan() * decl.tan()).clamp(-1.0, 1.0);
     let h0 = x.acos();
