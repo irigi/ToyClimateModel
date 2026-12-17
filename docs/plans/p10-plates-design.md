@@ -147,9 +147,10 @@ When step 6 removes a **continental** cell of piece b under continental piece a,
 2. Raise their thickness by share × V / their area. If a cell would pass h_max (72 km, the thickest crust from
    seismic refraction, Tibetan Plateau: Christensen & Mooney 1995, p. 9763), the rest goes to
    cells farther out (2 W_belt, then 4 W_belt). What does not fit within 4 W_belt becomes new continental margin: the
-   ocean cells (at most half as thick as new margin) nearest to the point turn continental as new margin, extended crust
-   0.742 h_ref thick (owner's ruling 3 of 2026-12-17, 5.5a; until PR F1 at h_ref, which left single cells of
-   eroded-crust margin 1.6 km below the overflow around them as pits), their own crust booked as `turned`;
+   ocean cells (thinner than h_ref / 2) nearest to the point turn continental at h_ref, and cells made as new margin or
+   arc (0.742 h_ref, 5.5a) that the overflow reaches are filled to h_ref too (PR F1: left thinner inside the overflow
+   they were pits 1.6 km deep; making the overflow itself 0.742 h_ref thick instead gave so many cells of one height
+   that row 2 failed on seed 301); their own crust booked as `turned`;
    a full piece passes the rest to the other pieces of its plate, then to the nearest (owner's ruling 3, 2026-12-17).
    Continental cells left at most h_ref / 2 thick by an earlier overflow (its last cell takes only the rest) are filled
    before new ocean is turned: without this, generated worlds kept 13 % of their continental cells 7–20 km thick, specks
@@ -274,8 +275,8 @@ The laid-down crust goes to the piece's own ocean cells nearest to the cell that
 41.1 km; new margin = 30.5 / 41.1 = **0.742** of h_ref (owner's ruling 3). Arcs in the same table: 38.7 ± 9.6 km.
 
 *Rest thickness (owner's ruling 4).* Each continental cell decays toward its own rest thickness (5.3): its starting
-thickness, or the thickness it was made at (all new margin, eroded crust and collision overflow alike, and arc cells:
-0.742 h_ref). Unfinished
+thickness, or the thickness it was made at (new margin of eroded crust and arc cells: 0.742 h_ref; collision overflow,
+and margin or arc it reaches: h_ref). Unfinished
 margin, a continental cell more than 1 m below its rest, is filled before new ocean is turned (this replaces PR E2's rule
 for cells ≤ h_ref / 2; the owner's prototype found that the thin cells had moved to 20–30 km). Tests
 (`crust_tests::decay_to_own_rest_thickness`): volume conserved to 1e-9; cells at rest bitwise unchanged; cells 10 km above

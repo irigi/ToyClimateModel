@@ -233,22 +233,23 @@ impl Plates {
     /// Angle from the world point `x` to the nearest cell of piece `q` that can become or fill margin
     /// (inside, [`Plates::takes_margin`]); None if it has none.
     fn nearest_margin(&self, q: usize, x: V3) -> Option<f64> {
-        let (h, pl) = (self.margin_h(), &self.plates[q]);
+        let (h, pl) = (self.budget.reference_thickness, &self.plates[q]);
         let y = pl.to_plate(x);
         (0..self.grid.len())
             .filter(|&k| {
-                self.inside(pl.psi[k]) && pl.crust[k].is_some_and(|c| Self::takes_margin(&c, h))
+                self.inside(pl.psi[k]) && pl.crust[k].is_some_and(|c| self.takes_margin(&c, h))
             })
             .map(|k| angle(self.grid.pos[k], y))
             .min_by(f64::total_cmp)
     }
 
-    /// Turn ocean cells of piece `r`, nearest to the plate point `y` first, into new margin until `v`
-    /// \[sr·m\] is used; returns what is left. New margin is extended crust, `margin_thickness` × h_ref
-    /// (owner's ruling 3 of 2026-12-17, design 5.5a), for collision overflow as for eroded crust: made
-    /// at h_ref, the overflow left single cells of eroded-crust margin 1.6 km below it as pits.
+    /// Turn ocean cells of piece `r`, nearest to the plate point `y` first, into continent of h_ref until
+    /// `v` \[sr·m\] is used (design 5.2); returns what is left. Cells made as new margin or arc that it
+    /// reaches are filled to h_ref as well: left at 0.742 h_ref inside the overflow around them, they
+    /// were pits 1.6 km deep (PR F1). (Making the overflow itself 0.742 h_ref thick gave so many cells
+    /// of one height that row 2 failed on seed 301.)
     fn accrete(&mut self, r: usize, y: V3, v: f64, now: Option<f64>) -> f64 {
-        let h = self.margin_h();
+        let h = self.budget.reference_thickness;
         self.accrete_to(r, y, v, now, h, Turn::Collision)
     }
 
@@ -259,16 +260,24 @@ impl Plates {
 
     /// Whether the crust `c` can take new margin made `h` thick: ocean crust at most h / 2 thick (so
     /// that every cell turned takes at least h / 2 of the volume; a cell about as thick as h would turn
-    /// and take nothing), or an **unfinished** margin or arc cell, continental and more than 1 m below
+    /// and take nothing); a cell made as new margin or arc reached by a thicker margin (a collision's
+    /// overflow at h_ref); or an **unfinished** margin or arc cell, continental and more than 1 m below
     /// its own rest thickness (the last cell of an earlier margin takes only what is left; filled
     /// first, so thin cells do not pile up as pits: PR E2's worlds, and the owner's prototype
     /// `5913b33`, where they had moved to 20–30 km).
-    pub(super) fn takes_margin(c: &PlateCrust, h: f64) -> bool {
+    pub(super) fn takes_margin(&self, c: &PlateCrust, h: f64) -> bool {
         if c.continental {
             c.rest.is_some_and(|rest| c.thickness < rest - 1.0)
+                || (self.made_as_margin(c) && c.thickness < h - 1.0)
         } else {
             c.thickness <= 0.5 * h
         }
+    }
+
+    /// Whether `c` was made as new margin or arc: its rest is the margin's thickness (5.5a).
+    fn made_as_margin(&self, c: &PlateCrust) -> bool {
+        c.rest
+            .is_some_and(|rest| (rest - self.margin_h()).abs() < 1.0)
     }
 
     /// Turn ocean cells of piece `r` (see [`Plates::takes_margin`]), nearest to the plate point `y` first,
@@ -288,7 +297,7 @@ impl Plates {
         let pl = &self.plates[r];
         let mut sea: Vec<(f64, usize)> = (0..self.grid.len())
             .filter(|&k| {
-                self.inside(pl.psi[k]) && pl.crust[k].is_some_and(|c| Self::takes_margin(&c, h))
+                self.inside(pl.psi[k]) && pl.crust[k].is_some_and(|c| self.takes_margin(&c, h))
             })
             .map(|k| (angle(self.grid.pos[k], y), k))
             .collect();
@@ -299,11 +308,14 @@ impl Plates {
             }
             let area = self.grid.area[k];
             let before = self.plates[r].crust[k].expect("crust");
+            // made as margin or arc, reached by a thicker margin: raised to it, its rest with it
+            let raise =
+                before.continental && self.made_as_margin(&before) && h > self.margin_h() + 1.0;
             if !before.continental {
                 self.book_turned(area, before.thickness, why);
             }
             let c = self.plates[r].crust[k].as_mut().expect("crust");
-            if !c.continental {
+            if !c.continental || raise {
                 c.continental = true;
                 c.rest = Some(h);
             }
