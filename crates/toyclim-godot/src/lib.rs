@@ -407,6 +407,23 @@ impl ClimateModel {
         rgba_image(r.width, r.height, &px)
     }
 
+    /// The case's orbit: {tidally_locked, seasonless (no obliquity, circular orbit),
+    /// substellar_lon (degrees, of a tidally locked planet)};
+    /// empty without an orbit.
+    #[func]
+    fn get_orbit_info(&self) -> VarDictionary {
+        let mut d = VarDictionary::new();
+        if let Some(o) = &self.orbit {
+            d.set("tidally_locked", o.tidally_locked);
+            d.set(
+                "seasonless",
+                o.obliquity.abs() < 1e-9 && o.eccentricity.abs() < 1e-9,
+            );
+            d.set("substellar_lon", o.substellar_lon.to_degrees());
+        }
+        d
+    }
+
     /// Sun now: (declination, substellar longitude) in degrees; zero without an orbit.
     #[func]
     fn get_sun(&self) -> Vector2 {

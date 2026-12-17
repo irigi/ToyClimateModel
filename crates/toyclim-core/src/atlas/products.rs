@@ -23,7 +23,9 @@ pub const DISPLAY_LAPSE: f64 = 0.0065;
 /// One of the explorer's maps.
 #[derive(Debug, Clone, PartialEq)]
 pub enum Product {
-    /// Precipitation: mm/yr (year), mm per month (season, month), mm/day (snapshot).
+    /// Precipitation: mm/yr (year), mm per month (season, month), mm/day (snapshot); a year
+    /// is 365.25 days and a month a twelfth of that on every planet (the atlas limits are
+    /// Earth amounts).
     Rainfall,
     /// Near-surface air temperature \[°C\], actual or reduced to sea level.
     Temperature { sea_level: bool },
@@ -82,7 +84,7 @@ pub struct ProductImage {
 pub struct PointClimate {
     /// Monthly mean near-surface temperature \[°C\].
     pub t: Vec<f64>,
-    /// Monthly precipitation \[mm per month\].
+    /// Monthly precipitation \[mm per twelfth of 365.25 days\] in each calendar month.
     pub p: Vec<f64>,
     pub koppen: usize,
     /// Model orography at the point \[m\].
@@ -137,9 +139,10 @@ impl Explorer {
         })
     }
 
-    /// Seconds in one calendar month.
+    /// Seconds of the monthly amounts: a twelfth of 365.25 days on every planet (the atlas
+    /// limits are Earth amounts; owner, 2026-12-17), not the calendar's own month.
     fn month_seconds(&self) -> f64 {
-        self.archive.orbit.year / self.archive.nmonths() as f64
+        koppen::EARTH_MONTH_S
     }
 
     /// Whether the product can be drawn for the selection.
@@ -235,6 +238,7 @@ impl Explorer {
             return Ok(k.clone());
         }
         let ms = self.month_seconds();
+        let seasonless = self.seasonless();
         let nm = self.archive.nmonths();
         let t: Vec<Vec<f32>> = self.archive.monthly("tas")?.clone();
         let p: Vec<Vec<f32>> = self.archive.monthly("precip")?.clone();
@@ -249,11 +253,50 @@ impl Explorer {
                     tt[m] = td[m][i] as f64 - 273.15;
                     pp[m] = (pd[m][i] as f64 * ms).max(0.0);
                 }
-                koppen::classify(&tt, &pp) as f32
+                koppen::classify_place(&tt, &pp, seasonless) as f32
             })
             .collect();
         self.koppen_cache = Some(codes.clone());
         Ok(codes)
+    }
+
+    /// A planet without seasons: no obliquity and a circular orbit, so every month of the
+    /// year has the same insolation. Its climate classes come from annual values (SPEC.md
+    /// §9.4.9).
+    pub fn seasonless(&self) -> bool {
+        let o = &self.archive.orbit;
+        o.obliquity.abs() < 1e-9 && o.eccentricity.abs() < 1e-9
+    }
+
+    /// The substellar point (latitude, longitude) \[degrees\] from the run's own annual mean
+    /// incoming sunshine `rsdt`: the direction of the rsdt- and area-weighted mean position
+    /// of the cells, which for sunshine ∝ cos(angle to the star) points at the star. None
+    /// without `rsdt`, or where the sunshine has no single centre (a planet that turns: the
+    /// mean points at a pole or nowhere).
+    pub fn substellar(&mut self) -> Option<(f64, f64)> {
+        let r = self.archive.field("rsdt", TimeSel::Year, 0).ok()?;
+        let g = &self.archive.grid;
+        let (mut x, mut y, mut z, mut tot) = (0.0, 0.0, 0.0, 0.0);
+        for j in 0..g.nlat {
+            let (sl, cl) = g.lat[j].sin_cos();
+            for i in 0..g.nlon {
+                let w = g.weights[j] * r[j * g.nlon + i].max(0.0) as f64;
+                let (so, co) = g.lon[i].sin_cos();
+                x += w * cl * co;
+                y += w * cl * so;
+                z += w * sl;
+                tot += w;
+            }
+        }
+        let h = (x * x + y * y).sqrt();
+        // a cos-law day side gives |mean| = 2/3 of the weight; a zonal band gives h ≈ 0
+        if tot <= 0.0 || h < 0.2 * tot {
+            return None;
+        }
+        Some((
+            z.atan2(h).to_degrees(),
+            y.atan2(x).to_degrees().rem_euclid(360.0),
+        ))
     }
 
     /// The display view: the smooth view (clamped cubic interpolation, the default) or the
@@ -327,7 +370,7 @@ impl Explorer {
                     .iter()
                     .map(|f| (f[k] as f64 * ms).max(0.0))
                     .collect();
-                let c = koppen::classify(&t, &pr);
+                let c = koppen::classify_place(&t, &pr, self.seasonless());
                 let v = if matches!(p, Product::PlainClass) {
                     koppen::plain_class(c)
                 } else {
@@ -355,9 +398,9 @@ impl Explorer {
             Product::Rainfall => {
                 let g = a.field("precip", sel, 0)?;
                 let (k, unit) = match sel {
-                    TimeSel::Year => (a.orbit.year, "mm/yr"),
+                    TimeSel::Year => (koppen::EARTH_YEAR_S, "mm/yr"),
                     TimeSel::Snapshot { .. } => (86400.0, "mm/day"),
-                    _ => (a.orbit.year / a.nmonths() as f64, "mm/month"),
+                    _ => (koppen::EARTH_MONTH_S, "mm/month"),
                 };
                 let g: Vec<f32> = g.iter().map(|x| (*x as f64 * k) as f32).collect();
                 Ok((g, unit))
@@ -518,7 +561,7 @@ impl Explorer {
             .collect();
         let orog = s.sample(&to_real(&self.archive.orography()), nlon);
         Ok(PointClimate {
-            koppen: koppen::classify(&t, &p),
+            koppen: koppen::classify_place(&t, &p, self.seasonless()),
             t,
             p,
             orography: orog,
@@ -575,6 +618,113 @@ mod tests {
         assert_eq!(koppen::CLASSES[pt.koppen], "Cfb");
         let rgba = e.surface_rgba(TimeSel::Month(6)).unwrap();
         assert_eq!(rgba.len(), 32 * 16 * 4);
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    /// The limits of the classes are amounts per Earth year (Peel et al. 2007): the same
+    /// climate (temperatures and precipitation rates) gets the same class on a 6.1-day, a
+    /// 365.25-day and a 700-day year (owner, 2026-12-17). The rates span desert to wet,
+    /// so the test sees the year length if the amounts follow the planet's own year.
+    #[test]
+    fn classes_per_earth_year() {
+        let n = 8 * 16;
+        let rates = [3.0e-7, 1.0e-6, 3.0e-6, 1.0e-5, 1.0e-4];
+        let mut by_year = Vec::new();
+        for (k, days) in [6.1, 365.25, 700.0].into_iter().enumerate() {
+            let dir = super::super::archive::tests::fake_run(&format!("peryear{k}"));
+            let m = dir.join("meta.json");
+            let mut meta: serde_json::Value =
+                serde_json::from_str(&std::fs::read_to_string(&m).unwrap()).unwrap();
+            meta["calendar"]["year"] = serde_json::json!(days * 86400.0);
+            std::fs::write(&m, meta.to_string()).unwrap();
+            let mut classes = Vec::new();
+            for r in rates {
+                let p: Vec<f32> = vec![r as f32; 12 * n];
+                npy::write(
+                    &dir.join("climatology/monthly_precip.npy"),
+                    &p,
+                    &[12, 8, 16],
+                )
+                .unwrap();
+                let mut e = Explorer::open(&dir, 32, 16).unwrap();
+                let k = e.product(&Product::Koppen, TimeSel::Year).unwrap();
+                let pt = e.point(45.0, 10.0).unwrap();
+                let (c, ..) = e
+                    .cell_value(&Product::Koppen, TimeSel::Year, 45.0, 10.0)
+                    .unwrap();
+                assert_eq!(pt.koppen as f64, c);
+                assert_eq!(k.data[0] as usize, pt.koppen);
+                classes.push(koppen::CLASSES[pt.koppen]);
+            }
+            let _ = std::fs::remove_dir_all(&dir);
+            by_year.push(classes);
+        }
+        assert_eq!(by_year[0], by_year[1], "6.1-day year");
+        assert_eq!(by_year[2], by_year[1], "700-day year");
+        // desert at the lowest rate, Cfb at the highest (as on Earth)
+        assert_eq!(by_year[1][0], "BWk");
+        assert_eq!(by_year[1][4], "Cfb");
+    }
+
+    /// The substellar point from the run's own sunshine: a cos-law day side centred at
+    /// 135°E, 0° is found within a degree (T5 grid); zonally even sunshine gives none.
+    #[test]
+    fn substellar_point_from_rsdt() {
+        let dir = super::super::archive::tests::fake_run("substellar");
+        let a = RunArchive::open(&dir).unwrap();
+        let g = a.grid.clone();
+        let (lat0, lon0) = (0.0f64, 135f64.to_radians());
+        let r: Vec<f32> = (0..g.nlat * g.nlon)
+            .map(|k| {
+                let (lat, lon) = (g.lat[k / g.nlon], g.lon[k % g.nlon]);
+                let c = lat.sin() * lat0.sin() + lat.cos() * lat0.cos() * (lon - lon0).cos();
+                (900.0 * c.max(0.0)) as f32
+            })
+            .collect();
+        npy::write(&dir.join("climatology/mean_rsdt.npy"), &r, &[8, 16]).unwrap();
+        let mut e = Explorer::open(&dir, 32, 16).unwrap();
+        let (lat, lon) = e.substellar().unwrap();
+        assert!(lat.abs() < 1.0 && (lon - 135.0).abs() < 1.0, "{lat} {lon}");
+        let even: Vec<f32> = (0..g.nlat * g.nlon)
+            .map(|k| (400.0 * g.lat[k / g.nlon].cos()) as f32)
+            .collect();
+        npy::write(&dir.join("climatology/mean_rsdt.npy"), &even, &[8, 16]).unwrap();
+        let mut e = Explorer::open(&dir, 32, 16).unwrap();
+        assert!(e.substellar().is_none());
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    /// A planet without seasons (no obliquity, circular orbit) is classified from its
+    /// annual values (SPEC.md §9.4.9), and says so.
+    #[test]
+    fn seasonless_planet_from_annual_values() {
+        let dir = super::super::archive::tests::fake_run("seasonless");
+        let m = dir.join("meta.json");
+        let mut meta: serde_json::Value =
+            serde_json::from_str(&std::fs::read_to_string(&m).unwrap()).unwrap();
+        meta["config"]["orbit"]["obliquity"] = serde_json::json!(0.0);
+        meta["config"]["orbit"]["eccentricity"] = serde_json::json!(0.0);
+        std::fs::write(&m, meta.to_string()).unwrap();
+        let n = 8 * 16;
+        // dry summer: 2 mm in months 5–8, 150 mm otherwise (per twelfth of 365.25 days)
+        let r = |mm: f64| (mm / (365.25 * 86400.0 / 12.0)) as f32;
+        let p: Vec<f32> = (0..12)
+            .flat_map(|mo| {
+                std::iter::repeat_n(r(if (5..9).contains(&mo) { 2.0 } else { 150.0 }), n)
+            })
+            .collect();
+        npy::write(
+            &dir.join("climatology/monthly_precip.npy"),
+            &p,
+            &[12, 8, 16],
+        )
+        .unwrap();
+        let mut e = Explorer::open(&dir, 32, 16).unwrap();
+        assert!(e.seasonless());
+        let pt = e.point(45.0, 10.0).unwrap();
+        let tm: f64 = (0..12).map(|mo| 280.0 + mo as f64 - 273.15).sum::<f64>() / 12.0;
+        let pm = (8.0 * 150.0 + 4.0 * 2.0) / 12.0;
+        assert_eq!(pt.koppen, koppen::classify(&[tm; 12], &[pm; 12]));
         let _ = std::fs::remove_dir_all(&dir);
     }
 }

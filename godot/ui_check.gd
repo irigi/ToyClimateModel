@@ -120,6 +120,62 @@ func _check_maps(where: String) -> void:
 			_report(where + ": live model that has run does not say it has not", not says, ex.ui.notice.text)
 
 
+## Other planets (owner, 2026-12-17, part B): a tidally locked planet is centred on its
+## substellar point with the marks on, and the side button turns the view by 180°; other
+## planets are centred at 0° without marks; "reduced to sea level" only with relief; the
+## expert flat map is right of the panel.
+func _check_planet(where: String) -> void:
+	var ex = host.explorer
+	if host.mode == "expert":
+		_report(where + ": expert flat map right of the panel",
+				host.map_rect.get_global_rect().position.x >= host.CONTENT_LEFT - 0.5,
+				str(host.map_rect.get_global_rect()))
+	if host.mode != "explorer" or ex.expert_raw:
+		return
+	var locked: bool = ex.info.get("tidally_locked", false) if ex.archive != null \
+			else host.model.get_orbit_info().get("tidally_locked", false)
+	var on: bool = ex.map_mat.get_shader_parameter("star_on")
+	if locked:
+		var sl: float = ex.star.y if ex.star != null else NAN
+		var c0: float = host.view_lon
+		var near := func(a: float, b: float): return absf(wrapf(a - b, -180.0, 180.0)) < 0.01
+		# the globe: the camera looks at the centre from the side of the centred place (the
+		# camera is shifted sideways in the explorer, so not the pivot's angle)
+		var cam: Vector3 = host.camera.get_camera_transform().origin
+		var cam_lon := rad_to_deg(atan2(cam.x, cam.z))
+		var ok: bool = ex.star != null and on and near.call(c0, sl if not ex.far_side else sl + 180.0) \
+				and absf(wrapf(cam_lon - c0, -180.0, 180.0)) < 0.5 and ex.ui.side.visible
+		_report(where + ": tidally locked: centred on the substellar point, marks on", ok,
+				"star %s, centre %.2f, globe camera at %.2f" % [ex.star, c0, cam_lon])
+		ex.ui.side.pressed.emit()
+		await _frames(2)
+		var turned: bool = near.call(host.view_lon, c0 + 180.0)
+		ex.ui.side.pressed.emit()
+		await _frames(2)
+		_report(where + ": tidally locked: the side button turns to the other side and back",
+				turned and near.call(host.view_lon, c0), "%.2f" % host.view_lon)
+		_report(where + ": tidally locked: the caption names the substellar point",
+				ex.ui.caption.text.contains("substellar point"), ex.ui.caption.text)
+		if ex.archive != null and ex.reasons.get("temperature", "") == "":
+			await _check_locked_clicks(where)
+	else:
+		_report(where + ": not tidally locked: centred at 0°, no marks, no side button",
+				ex.star == null and not on and host.view_lon == 0.0 and not ex.ui.side.visible, "")
+	if ex.defs.has("temperature") and ex.reasons.get("temperature", "") == "":
+		var keep: String = ex.map_id
+		ex.select_map("temperature")
+		await _frames(2)
+		var relief: bool = ex._has_relief()
+		_report(where + ": 'reduced to sea level' switch only with relief (relief %s)" % relief,
+				not ex.ui.alt.visible or relief, "")
+		# the caption, where the map is drawn (a live model at step 0 draws nothing yet)
+		if ex.ui.caption.text.begins_with("Near-surface air temperature"):
+			var says: bool = ex.ui.caption.text.contains("Reduced to sea level")
+			_report(where + ": 'reduced to sea level' in the caption only with relief (relief %s)" % relief,
+					says == relief, ex.ui.caption.text)
+		ex.select_map(keep)
+
+
 ## The views and the point box: the smooth view and the model grid draw without a failure and
 ## say which is on; the linear and the nearest sampler have their own textures (one shared
 ## texture is drawn nearest by the compatibility renderer); a click gives the model cell's
@@ -209,10 +265,74 @@ func _check_start(where: String) -> void:
 				"blocked: %s" % ", ".join(blocked_names.slice(0, 5)))
 
 
+## A tidally locked run, centred on the star, in both views, on the map and the globe: a
+## click at the substellar point and one on the night side (its antipode) land on the place
+## clicked (screen → place → screen), name the model cell nearest to that place, and the
+## day-side cell is much warmer than the night-side one (a map shifted by 180° fails here,
+## which a round trip alone would not see). On the globe the substellar point is in the
+## middle of the disc (owner, 2026-12-17).
+func _check_locked_clicks(where: String) -> void:
+	var ex = host.explorer
+	var keep := [ex.map_id, ex.projection, ex.smooth, ex.picked]
+	host.get_window().size = SIZES[0]
+	await _frames(3)
+	ex.select_map("temperature")
+	# half a grid spacing (nlon = 3T + 1 rounded up to the grid), with a margin
+	var half: float = 180.0 / (3 * int(ex.info.truncation) + 1) * 1.05
+	var star: Vector2 = ex.star
+	for proj in [1, 0]:
+		ex.set_projection(proj)
+		await _frames(3)
+		for sm in [false, true]:
+			ex.set_smooth(sm)
+			await _frames(2)
+			var what := "%s, %s view" % ["map" if proj == 1 else "globe", "smooth" if sm else "model grid"]
+			var vals := []
+			for night in [false, true]:
+				var tgt := Vector2(-star.x, wrapf(star.y + 180.0, -180.0, 180.0)) if night else star
+				ex.far_side = night and proj == 0  # the globe shows one side at a time
+				ex._centre_view()
+				await _frames(2)
+				var label := "%s: %s at %s" % [what, "night side" if night else "substellar point", ex._where(tgt.x, tgt.y)]
+				var scr = host.lat_lon_to_screen(tgt.x, tgt.y)
+				if scr == null:
+					_report(where + ": " + label + ": on screen", false, "")
+					continue
+				if proj == 0 and not night:
+					var mid: Vector2 = host.camera.unproject_position(Vector3.ZERO)
+					_report(where + ": globe: the substellar point in the middle of the disc",
+							scr.distance_to(mid) < 3.0, "%s vs %s" % [scr, mid])
+				var ll = host._pick_lat_lon(scr)
+				var back: bool = ll != null and absf(ll.x - tgt.x) < 1.0 and absf(wrapf(ll.y - tgt.y, -180.0, 180.0)) < 1.0
+				if not back:
+					_report(where + ": " + label + ": click lands on the place", false, str(ll))
+					continue
+				ex.pick(ll.x, ll.y)
+				await _frames(1)
+				var c: Dictionary = ex.archive.get_cell("temperature", ex.scale, ex.index, false, ll.x, ll.y)
+				var near: bool = absf(c["lat"] - tgt.x) <= half and absf(wrapf(c["lon"] - tgt.y, -180.0, 180.0)) <= half
+				_report(where + ": " + label + ": the click names the nearest model cell", near
+						and ex.ui.point.text.contains("Model cell at %s" % ex._where(c["lat"], c["lon"])),
+						"%s; cell %.2f, %.2f" % [ex.ui.point.text, c["lat"], c["lon"]])
+				vals.append(float(c["value"]))
+			if vals.size() == 2:
+				_report(where + ": %s: day-side cell much warmer than night side" % what,
+						vals[0] > vals[1] + 20.0, "%.1f vs %.1f" % vals)
+	ex.far_side = false
+	ex._centre_view()
+	ex.set_smooth(keep[2])
+	ex.set_projection(keep[1])
+	ex.select_map(keep[0])
+	if keep[3] == null:
+		ex._forget_pick()
+	await _frames(2)
+
+
 ## The checks at both window sizes; the window is left at the first size.
 func check(where: String) -> void:
 	_check_maps(where)
 	await _check_views(where)
+	await _check_planet(where)
 	if host.mode == "start":
 		_check_start(where)
 	for s in SIZES:

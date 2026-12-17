@@ -54,11 +54,26 @@ impl ClimateArchive {
     }
 
     /// Run summary: truncation, month and season names, snapshot days, variable lists,
-    /// whether a heightmap was found, tidal locking.
+    /// whether a heightmap was found, tidal locking, whether the planet has no seasons
+    /// (climate classes from annual values), and for a tidally locked planet the substellar
+    /// point found from the run's own sunshine (`substellar`: Vector2(lat, lon) in degrees).
     #[func]
-    fn get_info(&self) -> VarDictionary {
+    fn get_info(&mut self) -> VarDictionary {
         let mut d = VarDictionary::new();
-        let Some(ex) = &self.ex else { return d };
+        let Some(ex) = &mut self.ex else { return d };
+        if ex.archive.orbit.tidally_locked {
+            // from the run's own sunshine; without rsdt, from the run's orbit
+            let (p, source) = match ex.substellar() {
+                Some(p) => (p, "the run's mean incoming sunshine"),
+                None => (
+                    (0.0, ex.archive.orbit.substellar_lon.to_degrees()),
+                    "the run's orbit (no incoming sunshine saved)",
+                ),
+            };
+            d.set("substellar", Vector2::new(p.0 as real, p.1 as real));
+            d.set("substellar_source", source);
+        }
+        d.set("seasonless", ex.seasonless());
         let a = &ex.archive;
         d.set("truncation", a.truncation as i64);
         d.set("dir", a.dir.to_string_lossy().as_ref());
@@ -253,7 +268,8 @@ impl ClimateArchive {
         Vector2::new(dec as real, s.substellar_lon.to_degrees() as real)
     }
 
-    /// Monthly climate at (lat, lon) in degrees: {t (°C), p (mm/month), koppen, plain,
+    /// Monthly climate at (lat, lon) in degrees: {t (°C), p (mm per twelfth of 365.25 days in
+    /// each calendar month), koppen, plain,
     /// orography (m)}; empty without a monthly climatology.
     #[func]
     fn get_point(&mut self, lat: f64, lon: f64) -> VarDictionary {
