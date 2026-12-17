@@ -1795,6 +1795,46 @@ Owner order "rain fix (question 82), restart check (question 83), then D2 and D3
   somewhat lumpier.
 - Tests of the module: 13 pass, 3 ignored (run data). `scripts/check` OK; `scripts/viewer_check out/p9/t42_explorer` OK (920 checks, 0 failed).
 
+## 2026-12-17 (3) — P10 plates PR E1 (owner's rulings 1–3) (stopped on row 9's cover, question 103; resumed after the ruling)
+
+Order of 2026-12-17: rulings 1–3 (no half-edge join; shortening averaged over the whole converging edge; crust beyond
+4 W_belt becomes new margin), then E2 (rifting, 5.8). E1 built from the prototype `9d9725b` (`collide.rs`), reviewed.
+
+### Built and measured (`cargo test --release`, ignored tests included)
+- Two discs (level 5, closing at 0.02 rad/Myr): contact 53 Myr, joined **79 Myr against 79.00** expected from the test's
+  own integration of rule 2; the rule's edge count agrees with one counted from the geometry within 0.79–1.19; moved 0.39
+  of the volume, turned 0.09, eroded 0.11; thickest 45.9 km at 227 km from the suture; nothing above h_max. Volume +
+  eroded − turned = start to 1e-9 every step.
+- Closing ocean: volume + eroded − turned = start to 1e-9; turned 0.086 of the start's volume.
+- Row 10 over 1 Gyr (eight plates, level 4): budget error 1.6e-15; moved 0.19, eroded 0.13, turned 0.022; 3 joins.
+- Cost (prototype figure of the design, re-measured): level 5 0.042 s, level 7 0.31 s per step on 2 threads.
+- Review of the prototype found: (1) an ocean cell as thick as h_ref turned continental and took no volume, so every
+  ocean cell of the piece turned (the test worlds had 35 km ocean crust: closing ocean "turned" 6.7 × the start's volume,
+  row 10 0.72). Now only ocean crust at most h_ref / 2 thick becomes margin (each cell takes at least h_ref / 2); test worlds
+  have 7.1 km ocean crust, as generated worlds; a new test shows that 35 km ocean never turns. Code review (7 findings,
+  fixed): overflow went to the lowest-numbered piece when ψ was capped (now by distance to its nearest thin ocean cell);
+  overflow could go to the subducting plate and go under again (excluded); a test of the join time read the model's own
+  numbers (now checked against the geometry); stale diagnostics and half-edge leftovers removed.
+
+### Why it stopped
+`sutures_stay_over_1_gyr` (ignored test, ten seeds 101–110, eight plates, level 4) fails row 9's crust-cover check on
+seed 103: at 450 Myr the cells with ψ < 0, summed over all pieces in their own grids, cover **0.9888** of the sphere
+(limit 1 %). Seeds 101 and 102 reach 0.991. Over seed 103 the cover moves between 0.989 and 0.996 once one plate has four
+pieces (from 410 Myr). Measured at the failing step: on the world grid, holes (no piece) 0.0037 and doubles (two pieces)
+0.0036 of the sphere, which nearly cancel; every piece's own cells cover less than the same piece sampled on the world
+grid, in total by 0.0135 (0.0090 at edges against other plates, 0.0045 at sutures); the disagreeing cells have their own
+node just outside (0 to +0.25 edge) and are inside by interpolation 26 times against 8 the other way. So the shortfall is a
+bias of counting cells at edges, not crust lost (the budget closes to 1e-15), made larger by long sutures. E1 changes which
+seeds reach such plates (later joins), not the bias. I found no fix that keeps the measure and its limit: question 103.
+
+### Resumed after the ruling on question 103 (same day)
+Row 9's cover changed as ruled (design 5.1, test header of `tests.rs`): `cover_ways` taken from `8c7c70f` and
+reviewed (the diagnosis test with its environment switches was not taken). All 38 plate tests pass, ignored ones
+included (etopo5 import skipped: its data file is not in this worktree). Over every run: area inside the edge lines
+0.9978–1.0024 of the sphere, holes ≤ 0.0074, doubles ≤ 0.0084 (seed 101; the closest to a limit), gap ≤ 0.181 and
+overlap ≤ 0.281 edge; whole own cells ≥ 0.9888 (information). Suture test (seeds 101–110): 1 flip in 1.82 million
+suture cells × steps (PR C: 5 in 3.0 million). Question 103 closed.
+
 ## Open questions for the owner
 
 Latest ruling each; history in [open-questions.md](progress/open-questions.md), closed ones in

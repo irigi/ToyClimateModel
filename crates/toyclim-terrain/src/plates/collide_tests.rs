@@ -3,12 +3,15 @@
 //! (`tests::run`).
 //!
 //! - `two_discs_collide`: two continental discs (radius 20°, 35 km) on two plates that close at
-//!   2 ω across an ocean. (a) Row 10: the continental volume + eroded stays the start's to 1e-9 at
-//!   every step. (b) They are joined; from the step after the join no crust moves between pieces.
-//!   (c) The thickest crust lies within W_belt (plus one cell) of the suture and never above
-//!   h_max. (d) The join happens within one step of the time at which the shortening, the sum of
-//!   the closing speed over the contact, reaches S_join, computed from the first contact and the
-//!   closing speed 2 ω at the equator.
+//!   2 ω across an ocean. (a) Row 10: the continental volume + eroded − turned stays the start's to
+//!   1e-9 at every step (*changed 2026-12-17*, owner's ruling 3: crust beyond 4 W_belt becomes new
+//!   margin, booked as `turned`). (b) They are joined; from the step after the join no crust moves
+//!   between pieces. (c) The thickest crust lies within W_belt (plus one cell) of the suture and
+//!   never above h_max. (d) The join happens within one step of the time at which the shortening
+//!   reaches S_join, the shortening integrated by the test from each step's contact under ruling
+//!   2: dt × (closing speed summed over the continental contact) / (cells of the whole converging
+//!   edge); and the edge's cell count agrees with one counted from the geometry (cells of both
+//!   pieces within half an edge inside their edges on the converging side) within a factor 1.6.
 //! - `belts_decay` (5.3 a, b): crust 60 km thick on a plate at rest, h_ref the start's mean: after
 //!   one τ (the default and 150 Myr) the excess is 1/e of the start's to 1e-12 relative with dt = 1
 //!   and dt = 5 Myr; volume +
@@ -17,7 +20,7 @@
 //!   closes to 1e-9 at every tenth step and at the end; collisions and joins happen.
 
 use super::edge::angle;
-use super::tests::{check_cover, run, wandering_plates, CAP_N, Z};
+use super::tests::{check_cover, run, wandering_plates, CoverRange, CAP_N, Z};
 use super::*;
 use std::f64::consts::PI;
 
@@ -47,12 +50,43 @@ fn two_discs_collide() {
     let v0 = h.continental_volume();
     let (mut contact, mut joined) = (None, None);
     let mut moved_after_join = 0.0;
-    for _ in 0..90 {
+    let (mut short, mut expect) = (0.0, None);
+    let (mut lo, mut hi) = (f64::MAX, 0.0f64);
+    for _ in 0..200 {
         let before = h.budget.collision_volume;
         run("two discs", &mut h, dt, 1);
         // (a) row 10, written out
-        let v = h.continental_volume() + h.budget.eroded;
+        let v = h.continental_volume() + h.budget.eroded - h.budget.turned;
         assert!((v / v0 - 1.0).abs() < 1e-9, "t {}: {v} vs {v0}", h.time);
+        // (d) the shortening of ruling 2, integrated here
+        if joined.is_none() {
+            for &(_, all, sum) in &h.last_contact {
+                // the edge count checked from the geometry: cells of either piece within half an
+                // edge inside its edge on the converging side (x > 0) under the other plate, a band
+                // one edge wide, as the rule's band of half an edge on each side of the new edge
+                let e = h.grid.max_edge();
+                let geo = (0..2)
+                    .map(|p| {
+                        let pl = &h.plates[p];
+                        (0..h.grid.len())
+                            .filter(|&k| {
+                                let x = pl.to_world(h.grid.pos[k]);
+                                h.inside(pl.psi[k])
+                                    && pl.psi[k] >= -0.5 * e
+                                    && x[0] > 0.0
+                                    && h.psi_at(1 - p, x) < 0.5 * e
+                            })
+                            .count()
+                    })
+                    .sum::<usize>() as f64;
+                let ratio = all as f64 / geo;
+                (lo, hi) = (lo.min(ratio), hi.max(ratio));
+                short += dt * sum / all as f64 * s.radius_km;
+            }
+            if expect.is_none() && short >= s.join_shortening_km {
+                expect = Some(h.time);
+            }
+        }
         if contact.is_none() && !h.shortening.is_empty() {
             contact = Some(h.time);
         }
@@ -71,17 +105,21 @@ fn two_discs_collide() {
         }
     }
     let (tc, tj) = (contact.expect("contact"), joined.expect("join"));
-    // (d) shortening from the first contact step at 2 ω
-    let expect = tc - dt + (s.join_shortening_km / s.radius_km) / (2.0 * w);
+    let expect = expect.expect("shortening reaches S_join");
+    eprintln!(
+        "two discs: converging edge, cells counted by the rule / from the geometry {lo:.2}–{hi:.2}"
+    );
+    assert!(lo > 0.6 && hi < 1.6, "edge count off: {lo}–{hi}");
     eprintln!(
         "two discs: contact at {tc} Myr, joined at {tj} Myr (expected {expect:.2}); {:?}; moved {:.3e} of \
-         the volume, eroded {:.3e}",
+         the volume, eroded {:.3e}, turned {:.3e}",
         h.joins,
         h.budget.collision_volume / v0,
-        h.budget.eroded / v0
+        h.budget.eroded / v0,
+        h.budget.turned / v0
     );
     assert!((tj - expect).abs() <= dt, "join at {tj}, expected {expect}");
-    assert!(!h.joins[0].by_half_edge);
+    assert_eq!(h.budget.over_max_thickness, 0);
     // (b) nothing moves once joined
     assert_eq!(moved_after_join, 0.0);
     // (c) the thickest crust near the suture: within W_belt + one cell of the other piece's edge
@@ -209,13 +247,20 @@ fn sutures_stay_over_1_gyr() {
             |p, x| dot(centres[p], x),
             |_, x| PlateCrust {
                 continental: land.iter().any(|&c| angle(x, c) < 0.45),
-                thickness: 35_000.0,
+                // ocean crust of the new-crust thickness (only crust thinner than h_ref
+                // becomes new margin, owner's ruling 3)
+                thickness: if land.iter().any(|&c| angle(x, c) < 0.45) {
+                    35_000.0
+                } else {
+                    crate::elevation::NEW_OCEAN_CRUST_THICKNESS
+                },
                 made: -50.0,
                 belt: None,
             },
             2,
         );
         let (mut gap, mut lap) = (0.0f64, 0.0f64);
+        let mut cover = CoverRange::default();
         let (mut s0, mut f0) = (0usize, 0usize);
         for s in 0..500 {
             if s % 25 == 0 {
@@ -260,18 +305,19 @@ fn sutures_stay_over_1_gyr() {
                 }
             }
             if s % 5 == 4 {
-                let (_, g, l) = check_cover(&h);
+                let (_, g, l, c) = check_cover(&h);
                 (gap, lap) = (gap.max(g), lap.max(l));
+                cover.add(&c);
             }
         }
         let sliver = h.enclosed_ocean_cells();
-        eprintln!("seed {seed}: gap {gap:.3} overlap {lap:.3}; {} joins, {} pieces; suture cells x steps {s0}, flips {f0}; ocean cells enclosed by continent {sliver}", h.joins.len(), h.plates.len());
+        eprintln!("seed {seed}: gap {gap:.3} overlap {lap:.3}; {cover}; {} joins, {} pieces; suture cells x steps {s0}, flips {f0}; ocean cells enclosed by continent {sliver}", h.joins.len(), h.plates.len());
         seen += s0;
         flips += f0;
     }
     eprintln!("sutures: {flips} flips in {seen} suture cells x steps; while settling {settled}");
     assert!(seen > 100_000, "too few sutures to judge");
-    // measured: 5 flips in 3.0 million
+    // measured: 5 flips in 3.0 million (PR C); 1 flip in 1.8 million (PR E1, rulings 1-3: later joins)
     assert!(flips * 100_000 < seen, "sutures creep");
 }
 
@@ -369,4 +415,52 @@ fn decay_alone_and_after_an_old_save() {
     let mean = old.mean_continental_thickness();
     assert!(mean > 30_000.0);
     assert_eq!(old.budget.reference_thickness, mean);
+}
+
+/// Review of PR E1: ocean crust as thick as h_ref never becomes margin (it would turn continental
+/// and take no volume, so that every ocean cell would turn). The two discs of `two_discs_collide`
+/// on 35 km ocean crust: no cell of that old ocean turns continental (counted by its time of making,
+/// −100 or −101 Myr); what the belt cannot take goes to new 7.1 km sea floor made at the ridge, and
+/// nothing passes h_max; the budget closes (checked at every step by `run`).
+#[test]
+fn ocean_as_thick_as_h_ref_takes_no_margin() {
+    let deg = PI / 180.0;
+    let at = |lon: f64| [(lon * deg).cos(), (lon * deg).sin(), 0.0];
+    let (ca, cb) = (at(-50.0), at(50.0));
+    let w = 0.01;
+    let mut h = Plates::new(
+        Icosphere::new(5),
+        &[(Z, w), (Z, -w)],
+        |p, x| if p == 0 { -x[1] } else { x[1] },
+        |p, x| PlateCrust {
+            continental: super::edge::angle(x, if p == 0 { ca } else { cb }) < 20.0 * deg,
+            thickness: 35_000.0,
+            made: -100.0 - p as f64,
+            belt: None,
+        },
+        2,
+    );
+    let old_land = |h: &Plates| -> usize {
+        h.plates
+            .iter()
+            .flat_map(|p| p.crust.iter().flatten())
+            .filter(|c| c.continental && c.made < 0.0)
+            .count()
+    };
+    let n0 = old_land(&h);
+    for _ in 0..90 {
+        run("thick ocean", &mut h, 1.0, 1);
+        assert!(old_land(&h) <= n0, "t {}: old 35 km ocean turned", h.time);
+        if !h.joins.is_empty() {
+            break;
+        }
+    }
+    eprintln!(
+        "thick ocean: turned {:.3e} (new sea floor), raised past h_max {} times, joined at {:?}",
+        h.budget.turned,
+        h.budget.over_max_thickness,
+        h.joins.first().map(|j| j.time)
+    );
+    assert!(h.budget.turned > 0.0);
+    assert_eq!(h.budget.over_max_thickness, 0);
 }
