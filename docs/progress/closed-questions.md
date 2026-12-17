@@ -754,3 +754,18 @@ Moved unchanged from `docs/progress.md` on 2026-12-05 (question 16, with the own
       dilute envelope at the summer pole, bias 15) and kept on the P7 list; the 0.1 kg/kg limit is not raised; no variant at another
       instellation or slab depth; a lower obliquity above the paper's critical one may be run as the obliquity benchmark if the paper
       reports one. Closed.
+48. **The NCAR note for ruling 1**: the open CAM 3.0 note does not print the Slingo / Ebert & Curry shortwave coefficients;
+    the CCM3 (NCAR/TN-420) and CAM 5 notes could not be fetched (bot check, HTTP 401). The constants were checked against both
+    papers themselves (the owner's copies) and agree. Accept the papers as the check, or supply the note.
+    - **Owner (2026-12-16, decision on questions 48–52, ruling 1):** closed: the two papers are the check.
+49. **2600 K with star_bands** (ruling 2's check): aloft heating rms 10.96 W m⁻² against the rule's 10 (13.17 over 250–300 K);
+    reflected 1.33, surface 3.58. Not refitted. Accept for the red-star cases, or extend the fit range to 2600 K?
+    - **Owner (2026-12-16, ruling 2):** star_bands is used at 2600 K; the aloft row recorded **NOT MET** (10.96 against 10); no
+      refit. Closed.
+50. **The Sun under star_bands: blackbody against Kurucz** (step 3): the fit round failed (best Sun reflected 5.90 > 4.52).
+    About 4 W m⁻² of the bias is the 5772 K blackbody weighting against RRTMG's Kurucz Sun. Option: weight the Sun by a tabulated
+    solar spectrum (an input, not a fit), then refit once on the reference columns. Needs the owner.
+    - **Owner (2026-12-16, ruling 3):** a star may be given a tabulated spectrum as an input; without one it stays a blackbody,
+      bitwise; the Sun from a published, cited spectrum; pass rule with the table unchanged: reflected ≤ 4.52, surface and aloft
+      ≤ 3.52 + 1.0 and 6.34 + 1.0. Built the same day (`[star] spectrum`, TSIS-1 HSRS); the rule failed on the surface row
+      (4.55); follows in question 53. Closed.
