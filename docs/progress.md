@@ -1738,6 +1738,94 @@ Steps 3 (cloudy columns, prediction, the RRTMG comparison), 4 (screen with and w
 new table): all need a new table, and the stop rule stops them. The idle bench after the waste removal (question 55) is
 still not run.
 
+## 2026-12-17 — Owner decision on question 56, second ruling: the corrected fit, the screen, checkpoint 3 (branch `q53-retune`, PR #58)
+
+**Running at checkpoint 3:** the T42 queue of step 5 (`out/q56/queue_runs.sh`, two lanes of 4 threads = 8): the new baseline
+and the four candidates, 1 + 2 years each, about 7.3 h a run; started 11:31, expected to end about 09:30 on 2026-12-18.
+
+### Step 1: the rulings before the fit
+Rulings 1–4 in `docs/tuning.md` (6e2bdde), with the details the prototype of PR #59 left open: M = (Σ r⁸)^(1/8) over every rule
+ratio on the fit columns; replacement by any of the 480 candidates, to convergence, no time limit, at every size ≤ 14. New
+held-out columns: 150 of year 2 (seed 5602) and 150 of year 3 (seed 5603), none in a (snapshot, row, longitude) cell of the fit
+group (checked: 0 shared), RRTMG per band 1 min (6 processes).
+
+### PR #59 checked
+Its two causes hold: the first fit weighted residuals per unit flux, and pure elimination cannot replace a term (here: 14 terms
+M 1.306 → 0.999 by replacement). Its 100 s limit on the replacement and its swaps inside the elimination are not used.
+Its tables are not used: the fit was run here from the rulings.
+
+### Step 2: the corrected fit — **passes, 12 terms**
+`tools/fit_sw_star_bands.py q56 fit2 --write` (log `out/q56/fit2.log`). Largest rule ratio after replacement: 14 terms 0.892,
+13 0.871, **12 0.997**, 11 1.076, 10 1.212, 9 1.368, 8 2.15, … 3 13.3. Rows of the 12-term table [W m⁻², reflected / surface /
+aloft]:
+
+| Rows | limit | 12 terms |
+|---|---|---|
+| Sun (TSIS-1), adiabats rms / mean | 2.5 / ±1.5 | 1.81 / 2.05 / 2.02; −0.73 / −0.52 / −0.13 |
+| Sun, held-out year 2 rms / mean | 2.5 / ±1.5 | 1.80 / 2.38 / 1.78; −0.02 / +0.92 / +0.88 |
+| Sun, held-out year 3 rms / mean | 2.5 / ±1.5 | 1.73 / 2.44 / 1.83; +0.11 / **+1.49** / +0.71 |
+| 3400 K, 250–300 / 310–330 K rms | 1.70 / 4.54 / 7.99; 1.41 / 1.72 / 3.60 | 0.95 / 2.55 / 4.29; 0.56 / 1.20 / 3.07 |
+| 3000 K | 1.54 / 4.36 / 10.13; 1.25 / 1.54 / 3.75 | 0.98 / 3.05 / 5.56; 0.44 / 1.10 / 2.84 |
+| 2600 K | 1.47 / 4.23 / 13.17; 1.01 / 1.59 / 3.70 | 1.04 / 3.60 / 7.42; 0.56 / 1.28 / 2.59 |
+
+The tightest row is the Sun's surface mean on year 3 (+1.49, limit 1.5). Written: `star_bands_table.rs` (12 terms, 5 visible),
+the fixture (108 adiabats + 300 held-out columns, 0.42 MB) and the test `star_bands_against_rrtmg`, which now checks the
+whole rule through the model (it passes). Energy closure now also under the TSIS-1 spectrum (passes, 1e-6 W m⁻²). Emulator
+against the model ≤ 1.4e-12 W m⁻² (Sun). Default bitwise: a 2-day T42 run of `t42_default` with the old and the new binary,
+466 data files identical. `/code-review` (medium): one finding (`--extra-knobs` cancelled without `--ref-exe`), fixed.
+`scripts/check` OK; the check of PR #58 on GitHub green (see below).
+
+### PR #58 check repaired (owner's message)
+`catalog::tests::cases_of_the_repository` failed after the merge of #56: the two q53 cases name `[star] spectrum` relative to
+the repository root, and the config reader opens it while parsing. Fix in the viewer (`inputs::read_case`): a relative
+spectrum path is found by #56's rule for the other inputs before parsing, replaced only if the working folder does not hold
+it (a run from the root reads the file exactly as before). The test names each case that does not parse. 46 lines.
+
+### Step 3: the same cloudy columns, three radiations, RRTMG (`tools/q56_allsky.py`, `out/q56/allsky/allsky.json`)
+19 snapshots of the baseline run's year 2, 17 888 sunlit columns (8 889 open ocean), the screen's own cloud diagnosis for the
+present knobs. Global means [W m⁻², absorbed at the top / surface / atmosphere]:
+
+| | all-sky | clear-sky |
+|---|---|---|
+| default (two-term, blackbody) | 239.51 / 159.26 / 80.25 | 289.71 / 226.46 / 63.25 |
+| present table | 231.96 / 163.36 / 68.59 | 289.21 / 227.02 / 62.19 |
+| new table | 233.54 / 161.78 / **71.76** | 290.31 / 225.18 / 65.13 |
+| new + MACv2 (information) | 232.13 / 156.61 / 75.52 | 286.92 / 217.65 / 69.27 |
+
+Open ocean, ozone off in both, minus RRTMG with the same clouds (RRTMG all-sky 255.43 / 188.59 / 66.85): default +5.18 / −3.59
+/ **+8.76**; present −2.50 / +0.80 / **−3.30**; new −0.88 / −1.10 / **+0.21**; new + aerosol −2.99 / −7.04 / +4.06.
+Clear-sky: default −3.81, present −4.61, new −1.51 in the atmosphere. PR #55's +15.4 (default) and −7.9 (present) are not
+reproduced; here the columns are the screen's cloud diagnosis and RRTMG has the TSIS-1 Sun.
+
+**Prediction for the new baseline** (clouds and temperatures held): atmosphere +3.17 W m⁻² → rain **−0.110 mm/day**, net TOA
+**+1.59**. The screen's correction on its own 37 snapshots: +3.163 → −0.109 mm/day, all-sky reflected −1.581. So the baseline
+is predicted at **P 3.53 mm/day** (3.64 − 0.11) and **net TOA −4.56 W m⁻²** (−6.14 + 1.58). PR #59 expected +3.4 to +3.6
+and −0.12.
+
+### Step 4: the screen with the new table, and with MACv2 (`out/q56/screen_new*.json`)
+**How the rain estimate is corrected for the gas table** (`q53_screen.py --ref-exe`, `table_correction`): the sets are radiated
+with the new binary, set 0 (the run's own knobs) and a clear-sky copy with the run's binary. Every difference is then set k
+(new) minus the run's own radiation, so ΔQ, and with it P_est = P_run + ΔQ/28.9, contains the table's change of the atmosphere's
+cooling. Net TOA and albedo also get the table's clear-sky change. Clouds are held at the run's state, as for the knobs.
+Check: with the same binary on both sides the correction is 0 and the present knobs reproduce the run (identity test).
+
+| | P_est ≤ 3.4 | eligible | eligible with N1 | new baseline (present knobs) |
+|---|---|---|---|---|
+| new table | 289 | **8** | **7** | P_est 3.527, net TOA −4.56, D_SW −9.53, J 22.96 |
+| new table + MACv2 | 677 | 105 | 54 | P_est 3.422, net TOA −5.66, D_SW −7.57, J 21.25 |
+
+Best five eligible sets by J, without the aerosol: x784 J 16.23 (net TOA +2.81, P_est 3.38, D_SW −1.01, N1 yes), x317 16.46 (+4.20,
+3.35, +0.15, N1 **no**), x81 16.58 (+2.04, 3.37, −2.48), x527 16.77 (+1.79, 3.38, −2.77), x709 17.81 (+1.69, 3.35, −2.61).
+With the aerosol: x110 15.14 (+1.55, 3.33, +0.88), x600 15.22 (+1.64, 3.35, +1.71), x957 15.44 (+1.68, 3.31, +1.07), x784 15.68
+(+1.40, 3.29, +0.60), x74 15.70 (+0.94, 3.33, +0.78), all N1. Candidates by the rule (without aerosol): **x784, x81, x527** (lowest
+J), **x804** (smallest |D_SW|, J 19.09, net +1.33, D_SW −0.98); the "nearest the present knobs" pick is one of these. The
+aerosol is not adopted; its screen is information only.
+
+### Step 5: running
+Cases `cases/bench/q56/` (the q53 baseline case; the new table is compiled in): `t42_base_new` and `t42_cand_{x784,x81,x527,x804}`,
+binary `out/q56/toyclim_new` (sha256 4f712c5e…). Stop rules: the baseline's rain more than 0.1 mm/day from 3.53, a crash or the
+Courant abort.
+
 ## Open questions for the owner
 
 Latest ruling each; history in [open-questions.md](progress/open-questions.md), closed ones in
@@ -1760,6 +1848,9 @@ Latest ruling each; history in [open-questions.md](progress/open-questions.md), 
     high sun. The present table stays. Options: (a) record the rain row NOT MET with the keys (old option c); (b) the cloud key
     alone for Earth (old option b); (c) the owner restates the rule (for example the held-out reflected rows), which would allow
     the 14-term table; nothing more is fitted without a ruling.
+    **Owner (2026-12-17, second decision):** one corrected fit (flux weighting, smooth elimination, replacement), the rule
+    unchanged, 300 new held-out columns. **Result: passes with 12 terms**; screen: 8 sets eligible, 7 with N1; T42 baseline and
+    four candidates running (entry 2026-12-17, second ruling). In work.
 51. **Both shortwave keys on Earth.** Owner (2026-12-16, ruling 4): the recommended plan in two parts; part A (cost,
     calibration, gate) this session with both keys and the solar spectrum; part B (coupled T42 rerun, default change) waits.
     Step 3 (cost) done; steps 4–5 stopped by ruling 3's rule (question 53). Part A restated at about 17 h, part B about 57 h
