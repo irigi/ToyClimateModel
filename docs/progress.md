@@ -58,7 +58,7 @@ Format per SPEC.md §10 item 10. Newest entry at the bottom.
 | PV Vegetation–climate feedback (new 2026-12-07, between P7 and P8) | 2026-12-13 (branch `pv-vegetation`): item 1 (single-column tests) passes, item 2 (`mode = "off"` bitwise) regress PASS; no 3-D coupling yet. **To do in item 3:** the climate accumulator into the restart file; the seasonal tree form decided (question 37, ruling 7); the Earth land-mean bucket of 150 kg m⁻² checked on the Earth map; vegetation roughness must be combined with `land_z0` before terrain roughness is ever non-zero (owner, 2026-12-15, ruling 6); season-aware tree form `gdd_a11` column stage built behind `tree_form` (default `brovkin1997`, 2026-12-16) |
 | P8 Local statistics, downscaling, biomes, exports | not started |
 | P9 Viewer | **V0 done 2026-12-07** (branch `p9-v0-explorer`, stacked on `explorer`): Explorer and Expert modes, timeline, 7 maps, climate chart, playback of saved runs. **V1 mostly done 2026-12-07** (branch `p9-v1-weather`, stacked on V0): weather stream (bitwise neutral), winds with isobars, ocean drift, heat transport, meteogram; P/PET and the monsoon annotation wait for papers (question 23). Screenshots `docs/figures/P9/` for the owner |
-| P10 World generator | spec accepted 2026-12-07 (SPEC.md P10); **stages revised 2026-12-13** (plate history in place of the snapshot G1, import first; `docs/plans/p10-tectonic-history.md`, accepted by the owner's merge of PR #29 on 2026-12-15, which went into `p6b-q35`; brought to main by the review-fixes PR); G1–G3 run in parallel with the physics; **G3a (import) built 2026-12-16** (branch `p10-g3a-import`): rows 7 and 6 (ETOPO part) met bitwise; G1a not started; **G1a built 2026-12-16** (branch `p10-g1a`): rows 8, 9, 12 met, row 11 not met (question 52); import record waits for the heightmap |
+| P10 World generator | spec accepted 2026-12-07 (SPEC.md P10); **stages revised 2026-12-13** (plate history in place of the snapshot G1, import first; `docs/plans/p10-tectonic-history.md`, accepted by the owner's merge of PR #29 on 2026-12-15, which went into `p6b-q35`; brought to main by the review-fixes PR); G1–G3 run in parallel with the physics; **G3a (import) built 2026-12-16** (branch `p10-g3a-import`): rows 7 and 6 (ETOPO part) met bitwise; G1a not started; **G1a built 2026-12-16** (branch `p10-g1a`): rows 8, 9, 12 met, row 11 not met (question 52); import record waits for the heightmap; **plates design built 2026-12-17** (worktree `tcm-wt-plates`): PR A #61 (rows 2, 8, 9, 11, 12 in one suite; row 11 met; row 2 not met on worlds with wide plateaus of equal height, question 101), PR B #62 (pieces, budget check); PR C (collisions, belts, joins, decay) **stopped**: row 9 fails once plates join (question 102) |
 | P11 Extended envelope | needs go-ahead |
 
 ## Versions
@@ -1430,10 +1430,79 @@ its fix taken out.
 - "reduced to sea level" is offered for an aquaplanet run (Hab 1), where it does nothing.
 - In Expert, the flat map is drawn under the left panel (no left offset), as before.
 
+## 2026-12-17 — P10 plates: prototype to product, pieces, collisions (worktree `tcm-wt-plates`, branches `p10-plates-a/b/c`; owner rulings of 2026-12-17)
+
+Design: `docs/plans/p10-plates-design.md` (section 9 accepted by the owner). Tolerances of all rows unchanged. Machine shared
+with three other sessions; at most 2 threads for builds and tests, `set -o pipefail`. All numbers are from `cargo test --release`.
+
+### PR A (#61): the prototype becomes the history
+- `history` removed; `grid.rs` (icosphere, generator, now serialisable), `elevation.rs` (depth–age law, isostasy, sea level,
+  land-fraction solver, values unchanged); `Plates` keeps the conserved ocean volume, moments carry elevation and sea level.
+- Rows: **2** land 0.0996 / 0.3000 / 0.4999 for 0.1 / 0.3 / 0.5 (three plates, sea-floor age varying with place); **8**
+  bitwise (two plates together 2.4e-15 of an edge); **9** gap / overlap 0.06 / 0.07 edge (three plates, 400 Myr), 0.24 /
+  0.19 (ten wandering seeds); **11** (ignored before) 665 cells, worst 0.654 of the tolerance, none over; other ridge shapes
+  0.57–0.86; **12** bitwise.
+- Review findings: (1) the land-fraction solver split groups of equal height (target 0.3 gave 0.556); fixed, no value
+  changes where heights differ. (2) Row 2 on the first suite's set-up (one sea-floor age per plate, one depth over 0.257 of the
+  sphere): target 0.5 gives 0.2996, the next reachable value is 0.5563, so no sea level meets it (question 101). (3) The
+  closing-ocean check was vacuous (a field never written); continental exits are now counted by what cut them: 0 in the
+  closing ocean, 0–3 margin cells per seed in 400 Myr go under ocean at the ranking point (crust within half a cell of its
+  coast). (4) No moment shows a cell without crust (checked).
+
+### PR B (#62): pieces and plates (5.1), budget (section 7), generator state in the save
+- 5.1 a: two pieces of one plate, 1000 steps on a wandering pole: edge moved 0, crust bitwise. 5.1 b: join at 50, part at
+  100: same cells and crust. Cut: cells before = both halves, volume bitwise in cell order. Merge: 36 → 24 pieces, 12 merges.
+  Restart with generator draws bitwise. Budget closes to 1e-9 at every checked step of every test.
+- Found on the way: a cell centre exactly on the first edge belonged to no plate (now the lowest tied plate); the first step
+  moved edges by 1e-4 of an edge (the start is now a renewal fixed point). Review: a plate-mate blocked ridge growth (spreading
+  one-sided; new test: 0.933 against 0.951 sr of young sea floor); a merge redrew all of the mate's edges. Both fixed.
+
+### PR C (local commit `254a152` on `p10-plates-c`, not pushed): collisions, belts, joins, decay — STOPPED
+- Built: the crust of a continental cell that goes under moves to the upper piece (W_belt weighted, overflow outward past
+  h_max, never dropped); shortening from the closing speed on the contact strip; join at S_join or when half of the converging
+  edge is continent on continent (area-weighted mean motion); exact decay of belts; `Settings`.
+- Passing: two discs (level 5) collide: row 10 every step; contact at 53 Myr, joined at 56 Myr against 55.92 expected from
+  S_join and 2 ω; nothing moves after the join; thickest crust 64.3 km at 218 km from the suture (level-5 cells are 235 km),
+  never above 72 km; moved 2.4 % of the volume, eroded 0.5 %. Decay: excess after one τ = 1/e to 1e-12 with dt 1 and 5 Myr.
+- **Failing, the stop rule applies (two rounds of fixes on one symptom):** row 9 once plates join (eight wandering plates,
+  level 4). Round 1 (pieces of one plate that touch leave their suture alone, gaps under half a cell frozen): crust cells cover
+  0.988 of the sphere at 720 Myr (limit 1 %). Round 2 (gaps between plate-mates close from both sides): two pieces of one
+  plate overlap 0.505 of an edge at 360 Myr (seed 11; limit 0.5); measured every 20 Myr it grows 0.02 (50 Myr), 0.14 (210),
+  0.67 (310), while overlaps between plates stay ≤ 0.11. Cause, from the trace: the two pieces read each other's ψ through
+  different grids, so one reads a small gap and grows while its mate reads an overlap and stays; nothing cuts a plate-mate, so
+  the overlap ratchets. Question 102.
+
+### Sources (ruling 3)
+- Read: Christensen & Mooney (1995) p. 9763: thickest continental crust 72 km (Tibetan Plateau), orogens 30–72 km →
+  `max_thickness_m` = 72 km (the design's 70 km replaced).
+- **Placeholders, no source read:** W_belt 150 km, S_join 500 km, τ 150 Myr (config values marked so in `Settings`).
+- Papers for the owner (DOIs checked): Baldwin, Whipple & Tucker (2003), J. Geophys. Res. 108(B3), 2158,
+  doi:10.1029/2001JB000550 (time scale of post-orogenic decay; abstract only seen: 1–10 Myr for river incision alone,
+  lengthened by isostasy and thresholds); van Hinsbergen et al. (2012), PNAS 109(20), 7659–7664, doi:10.1073/pnas.1117262109
+  (India–Asia convergence and shortening; for S_join). No candidate found for the belt width.
+
+### Not done
+- PR C's figures of one collision (checkpoint 2), PR D (`toyclim world generate`, three seeds, the T21 run), the wall time
+  of a history at levels 5 and 7 with collisions. The cost record of the design (prototype, no events): level 5 0.07 s and
+  level 7 0.44 s per step (design section 3; not re-measured this session).
+- Nothing from TropoPlate was opened or used (ruling 4).
+
 ## Open questions for the owner
 
 Latest ruling each; history in [open-questions.md](progress/open-questions.md), closed ones in
 [closed-questions.md](progress/closed-questions.md).
+
+102. **P10 plates: row 9 once plates join** (entry 2026-12-17, PR C). The two-round stop rule fired. Two pieces of one plate
+    overlap up to 0.505 of a cell edge and growing (seed 11, 360 Myr). Options: (a) at a join, copy the joined piece onto its
+    mate's grid once (one resampling per join, booked like a merge; no sutures as separate edges, the suture then recorded as a
+    line of cells); (b) let plate-mates use the full rule with a fixed upper piece: the cut would bound their overlap as between plates
+    (expected, not tested), but the suture creeps (measured: 1–2 cells in 25 steps before PR B's fix); (c) freeze sutures (round 1) and accept a crust cover of 0.988 instead
+    of 0.99, a change of the test's limit, which needs you. Recommended: (a). PR D waits for this.
+101. **P10 row 2 on worlds with plateaus of equal height** (entry 2026-12-17, PR A). If old sea floor of one age covers more
+    than 0.01 of the sphere, a sea level floods all of it or none: target 0.5 → 0.2996 (next reachable 0.5563) on the first G1a
+    suite's set-up. The row is met (0.0996 / 0.3000 / 0.4999) where the sea-floor age varies with place. Accept that row 2 is
+    checked on worlds without such plateaus (generated worlds get varying ages and thicknesses), or ask for a rule (for
+    example, the nearest reachable fraction)?
 
 80. **Viewer start page: which runs to list** (entry 2026-12-16, viewer repair): the main `out/` holds 1030 runs the explorer
     can show (149 more have nothing to show); most are short test and record runs. The page lists all, alphabetically, with a
