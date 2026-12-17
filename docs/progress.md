@@ -33,7 +33,8 @@ made about 30 % cheaper with both keys, bitwise (question 55). G1a cover rules: 
 
 **Owner decision of 2026-12-16 on questions 53–55** (entry of that name): 53 and 54 recorded NOT MET, 55 accepted (cost row NOT
 MET with the keys). Earth retuning with both keys: rule fixed and accepted; the baseline fails the rain row (3.64 > 3.4) and no
-cloud set is eligible, stopped at checkpoint 2. Question 56 (2026-12-17): one refit of the star_bands table against RRTMG.
+cloud set is eligible, stopped at checkpoint 2. Question 56 (2026-12-17): one refit of the star_bands table against RRTMG,
+**failed its rule** (held-out Sun reflected rms 3.15 > 2.5 at 14 terms); present table kept, stopped for the owner.
 
 **The plan is `SPEC.md`.** Part I (M0–M6) is accepted; Part II (§9) is milestones **P0–P11**.
 P0–P6 are closed or accepted; PRs are merged by the owner. P0–P9 and PV are
@@ -1669,6 +1670,74 @@ its fix taken out.
 - "reduced to sea level" is offered for an aquaplanet run (Hab 1), where it does nothing.
 - In Expert, the flat map is drawn under the left panel (no left offset), as before.
 
+## 2026-12-17 — Owner decision on question 56: the star_bands refit failed its rule; stopped (branch `q53-retune`, PR #58)
+
+**Stopped by the order's stop rule: the refit misses its pass rule. No second refit, no relaxed rule; the present table
+stays. Steps 3–5 and 7 not done. Nothing is running.**
+
+### Step 1
+- The work of questions 48–55 committed in pieces (069c2ae progress 48–52, 259b488 closed 48–50, 68a76a7 P10 records tool and
+  test-world cases, a67e16b `restart_regrid.py`, 39b2360 progress 53–55 and question 56). Not committed: `scratchpad/`, the
+  TropoPlate cases and `docs/figures/P10/`. origin/main merged (7ffb666; one conflict in this file, both sides kept).
+- `/code-review` (medium) on the branch: two findings, both in `tools/q53_screen.py`, both fixed (fe481a6).
+  - The screen ran a fixed, untracked binary (`out/q53/toyclim`), so a screen "with the new table" could silently use the
+    old one. The binary is now a required `--exe`, and its SHA-256 goes into the output.
+  - When fewer than three sets met N1, the two extra picks could come from sets failing N1, against section 6 of the rule.
+    They now come from the N1 sets only.
+- PR: one, #58 (`q53-retune` → main). It carries the P10 records commits too. A separate records PR was planned, but a branch
+  named `q50-records` already exists, unpushed, in the worktree `tcm-wt-q50-records` with other commits, and was left alone.
+
+### Step 2: the refit (`tools/fit_sw_star_bands.py q56`)
+- The pass rule, columns, candidates and choice were committed before the fit (2e46c34; `docs/tuning.md`, "star_bands refit,
+  question 56"). Real columns: 150 clear-sky columns of `out/q53/t42_default` year 2 (fit; T_s 222–313 K, p_s 515–1039 hPa)
+  and 150 of year 3 (held out; T_s 232–305 K), each with a random snapshot, row, longitude and hour angle, μ ≥ 0.1.
+  RRTMG_SW per band took 1 min 51 s on 6 processes (`out/q56/real_per_band.npz`). The fit itself took about 2 minutes.
+- 480 candidates: 200 visible, now with dry absorption {0, 0.01, 0.05, 0.4} and Rayleigh 0.01–4; 280 near-IR, with k_wv up to
+  30 and dry up to 40. The full NNLS used 91 of them. The emulator (weights × single-term model runs) agrees with the model to
+  9e-13 W m⁻² for the Sun and 6e-6 for the red stars.
+- **Result: no table of ≤ 14 terms passes.** Largest value / limit over the rule's rows: 1.278 at 14 terms, 1.300 at 13,
+  1.318 at 12; 1.100 at 17 terms (the best on the path, over the cap); 1.501 for the full 91-term set. Rows [W m⁻²],
+  reflected / surface / absorbed above 500 hPa:
+
+| Rows | limit | present table (10) | 14 terms | 12 terms |
+|---|---|---|---|---|
+| Sun (TSIS-1) adiabats rms | 2.5 | 2.50 / 4.07 / 3.66 | 1.81 / 1.31 / 2.19 | 1.99 / 1.24 / 2.23 |
+| Sun adiabats mean | ±1.5 | +1.40 / +2.62 / −2.49 | +0.72 / −0.38 / −0.66 | +0.75 / +0.08 / −0.43 |
+| Sun held-out real rms | 2.5 | 3.74 / 7.07 / 3.49 | **3.15** / 1.90 / 2.40 | **3.29** / 2.09 / 1.51 |
+| Sun held-out real mean | ±1.5 | +3.32 / +6.32 / −2.68 | **+1.92** / +0.93 / −1.38 | **+1.93** / +1.34 / −0.79 |
+| Sun fit-year real rms (not a rule row) | — | 3.19 / 6.29 / 2.84 | 2.50 / 1.68 / 1.86 | 2.61 / 1.91 / 1.23 |
+| 3400 K, 310–330 K rms | present | 1.41 / 1.72 / 3.60 | 0.89 / 1.24 / 2.52 | 0.98 / 1.08 / **3.84** |
+| 3000 K, 310–330 K rms | present | 1.25 / 1.54 / 3.75 | 0.75 / 1.45 / 2.34 | 0.88 / 1.18 / **3.99** |
+| 2600 K, 310–330 K rms | present | 1.01 / 1.59 / 3.70 | 0.54 / **1.70** / 2.23 | 0.72 / 1.33 / **3.80** |
+| 2600 K, 250–300 K rms | present | 1.47 / 4.23 / 13.17 | 0.92 / 3.07 / 4.56 | 1.44 / 3.20 / 6.31 |
+
+  The 3400 K and 3000 K rows at 250–300 K pass at 12 and 14 terms.
+- **Why the held-out rows fail** (diagnosis, nothing fitted; `out/q56/diag_held.txt`): the Sun's reflected error is
+  proportional to the incident flux (correlation +0.98 fit, +0.99 held out), an over-reflection of a fixed fraction under high
+  sun. It sits over dark surfaces: ocean +1.91 (fit year) / +2.86 (held out), land +1.10 / +2.02, ice and snow −0.47 / −0.53
+  W m⁻². The held-out year samples more high-sun columns than the fit year.
+- **PR #55's claims checked against this.** (i) Too few candidate terms: confirmed for the adiabats. With wider candidates
+  every Sun row on the adiabats passes at 12–14 terms, where the present table misses most of them. (ii) Its 12-term
+  real-column rms 1.63 / 1.85 / 1.32: not reproduced for the reflected flux (here 2.61 on the fit year, 3.29 held out). Its
+  Sun was Kurucz and its fit and check columns came from one sample with ocean-like albedos; here the Sun is TSIS-1, the check is
+  another year, and the albedos include ice and snow. (iii) Red-star aloft at 12 / 14 terms 3.76–4.27 / 1.95–2.00: here
+  3.80–3.99 / 2.23–2.52, close. (iv) The cloudy-column absorption (+15.4 W m⁻² against RRTMG) and the rain estimates (−0.10
+  mm/day refit, −0.13 aerosol): **not checked** (step 3 needs a new table).
+- Table not written; `star_bands_table.rs`, its doc comment and the test fixture are unchanged, so no new column tests were
+  needed. The default is untouched (no Rust change on this branch in this session).
+
+### Step 6: near-surface winds and stress in the gate case
+- `cases/bench/q53/t42_gate.toml` now saves monthly and mean `uas`, `vas`, `tauu`, `tauv` (the output code already could:
+  read-only sampling of the boundary-layer diagnostics). A 2-day T42 run with and without them, 8 threads each: the 510 shared
+  files are byte-identical apart from the map-name lists in three JSON headers (state, restart and fields identical). 2-day
+  global means: uas +1.45, vas −0.12 m s⁻¹, tauu +0.024, tauv −0.004 N m⁻². No later coupled case exists yet in `cases/bench/q53/`;
+  the four maps are to be added when it is built.
+
+### Not done
+Steps 3 (cloudy columns, prediction, the RRTMG comparison), 4 (screen with and without MACv2), 5 (T42 runs) and 7 (cost of a
+new table): all need a new table, and the stop rule stops them. The idle bench after the waste removal (question 55) is
+still not run.
+
 ## Open questions for the owner
 
 Latest ruling each; history in [open-questions.md](progress/open-questions.md), closed ones in
@@ -1683,7 +1752,14 @@ Latest ruling each; history in [open-questions.md](progress/open-questions.md), 
     table against RRTMG (recommended), (b) the cloud key alone for Earth, (c) record the rain row NOT MET.
     **Owner (2026-12-17, question 56):** option (a): ONE refit against RRTMG_SW, radiation only, up to 14 terms, wider candidates;
     fit on the 108 adiabats and real clear columns of `out/q53/t42_default` with equal weight, other real columns held out; pass
-    rule committed in `docs/tuning.md` before the fit; the retuning rule unchanged; MACv2 aerosol measured offline only. In work.
+    rule committed in `docs/tuning.md` before the fit; the retuning rule unchanged; MACv2 aerosol measured offline only.
+    **Result (entry 2026-12-17, question 56): the refit missed its rule; stopped.** No table of ≤ 14 terms passes (best: 14 terms,
+    largest ratio 1.28). The 14-term table passes every Sun row on the adiabats (rms 1.81 / 1.31 / 2.19, present 2.50 / 4.07 / 3.66)
+    and the held-out surface and aloft rows. It fails three rows: the held-out reflected flux (rms 3.15 > 2.5, mean +1.92 > 1.5),
+    and 2600 K surface at 310–330 K (1.70 > 1.59). The error is a fixed fraction of the incident flux over dark surfaces under
+    high sun. The present table stays. Options: (a) record the rain row NOT MET with the keys (old option c); (b) the cloud key
+    alone for Earth (old option b); (c) the owner restates the rule (for example the held-out reflected rows), which would allow
+    the 14-term table; nothing more is fitted without a ruling.
 51. **Both shortwave keys on Earth.** Owner (2026-12-16, ruling 4): the recommended plan in two parts; part A (cost,
     calibration, gate) this session with both keys and the solar spectrum; part B (coupled T42 rerun, default change) waits.
     Step 3 (cost) done; steps 4–5 stopped by ruling 3's rule (question 53). Part A restated at about 17 h, part B about 57 h
