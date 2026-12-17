@@ -26,12 +26,12 @@ fn fraction_limits_and_profile() {
         freeze_dry_q: 0.0,
         ..scheme()
     };
-    assert_eq!(off.freeze_dry(1e-4, 95000.0), 1.0);
+    assert_eq!(off.freeze_dry(1e-4, 95000.0, 1.0), 1.0);
     let f = scheme();
-    assert!((f.freeze_dry(1.5e-3, 90000.0) - 0.5).abs() < 1e-12);
-    assert_eq!(f.freeze_dry(1e-4, 90000.0), 0.15);
-    assert_eq!(f.freeze_dry(5e-3, 90000.0), 1.0);
-    assert_eq!(f.freeze_dry(1e-4, 50000.0), 1.0);
+    assert!((f.freeze_dry(1.5e-3, 90000.0, 1.0) - 0.5).abs() < 1e-12);
+    assert_eq!(f.freeze_dry(1e-4, 90000.0, 1.0), 0.15);
+    assert_eq!(f.freeze_dry(5e-3, 90000.0, 1.0), 1.0);
+    assert_eq!(f.freeze_dry(1e-4, 50000.0, 1.0), 1.0);
 }
 
 /// Freeze-dry in a cold, dry saturated column: low cloud reduced, still no tendencies,
@@ -360,7 +360,7 @@ fn freeze_dry_rh_cloud_only_and_by_pressure() {
     let (q, qs) = (1e-3, 1e-3 / 0.99);
     let k = 22;
     let rh_cloud = DiagnosticClouds::stratiform(0.99, s.rh_crit(ctx.sigma[k]));
-    let fd = s.freeze_dry(q, ctx.p[k]);
+    let fd = s.freeze_dry(q, ctx.p[k], 1.0);
     assert!(fd < 0.5 && ctx.p[k] > 75000.0);
     assert!((s.layer_cloud(&ctx, qs, q, k, None) - rh_cloud * fd).abs() < 1e-12);
     // a stratus larger than the reduced RH cloud is not reduced (gated low cloud mode)
@@ -373,6 +373,6 @@ fn freeze_dry_rh_cloud_only_and_by_pressure() {
     // high ground: p = σ · 700 hPa < 750 hPa at every level, no reduction
     let p: Vec<f64> = ctx.sigma.iter().map(|s| s * 70000.0).collect();
     ctx.p = &p;
-    assert_eq!(s.freeze_dry(q, ctx.p[25]), 1.0);
+    assert_eq!(s.freeze_dry(q, ctx.p[25], 1.0), 1.0);
     assert!((s.layer_cloud(&ctx, qs, q, k, None) - rh_cloud).abs() < 1e-12);
 }

@@ -1204,6 +1204,10 @@ There is **no temperature switch** for ice any more; albedo follows the ice and 
   single-scattering albedo and asymmetry per band (transcribe, e.g. Slingo 1989);
   longwave absorption optical depth k_lw·LWP, k_lw ≈ 0.14 m² g⁻¹ **[knobs]**.
 - Tuned on Earth only (P-4).
+- Pressure levels, the freeze-dry humidity and the cap on in-cloud water are values at 1 bar
+  and follow the planet's reference surface pressure; the stability law is corrected by the
+  change of the moist adiabat with pressure (`docs/plans/low-cloud-pressure.md`). *(Owner,
+  2026-12-17.)*
 
 #### 9.4.8 Ocean (P6)
 
