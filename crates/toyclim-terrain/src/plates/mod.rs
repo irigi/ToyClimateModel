@@ -609,6 +609,7 @@ impl Plates {
         }
         self.budget.continental_exits_under_ocean += under_ocean;
         self.budget.continental_exits_uncut += uncut;
+        let mut sunk: Vec<(usize, V3, f64)> = Vec::new();
         for (p, new) in psi.into_iter().enumerate() {
             let pl = &mut self.plates[p];
             for (k, &b) in new.iter().enumerate() {
@@ -633,7 +634,12 @@ impl Plates {
                 } else if a < line && b >= line {
                     match pl.crust[k] {
                         Some(c) if c.continental => pl.crust[k] = None,
-                        Some(_) => self.budget.subducted_ocean_area += area,
+                        Some(_) => {
+                            self.budget.subducted_ocean_area += area;
+                            if let Some(q) = rule[p * n + k].1 {
+                                sunk.push((q, pl.to_world(self.grid.pos[k]), area));
+                            }
+                        }
                         None => {}
                     }
                 }
@@ -662,6 +668,11 @@ impl Plates {
             self.deposit(r, e.x, e.volume, e.belt, e.from);
             if e.belt {
                 self.budget.collision_volume += e.volume;
+            }
+        }
+        if self.settings.arc_yield_m > 0.0 {
+            for &(q, x, a) in &sunk {
+                self.arc(q, x, a);
             }
         }
         for (key, v) in closing {

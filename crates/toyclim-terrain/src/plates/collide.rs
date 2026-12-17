@@ -45,6 +45,15 @@ pub struct Settings {
     /// climate; it stays a setting of each world, and a dry planet would need a longer time (the
     /// same paragraph's sequel, para. 4, cites longer timescales in arid regions).
     pub belt_decay_myr: Option<f64>,
+    /// PROTOTYPE: share of the eroded crust laid down at the piece's own continental margin (the rest is
+    /// lost, as before). 0 = off.
+    pub margin_share: f64,
+    /// PROTOTYPE: thickness of that new margin, as a share of h_ref (thinner crust: a shelf).
+    pub margin_thickness: f64,
+    /// PROTOTYPE of 5.5: arc magma per area of sea floor subducted \[m\]. 0 = off.
+    pub arc_yield_m: f64,
+    /// PROTOTYPE of 5.5: thickness at which an arc cell counts as continental \[m\].
+    pub arc_continental_m: f64,
 }
 
 impl Default for Settings {
@@ -55,6 +64,10 @@ impl Default for Settings {
             max_thickness_m: 72_000.0,
             join_shortening_km: 500.0,
             belt_decay_myr: Some(100.0),
+            margin_share: 0.0,
+            margin_thickness: 1.0,
+            arc_yield_m: 0.0,
+            arc_continental_m: 20_000.0,
         }
     }
 }
@@ -226,8 +239,12 @@ impl Plates {
     /// continent of h_ref until `v` \[sr·m\] is used; returns what is left. The last cell turned may
     /// be thinner than h_ref (down to its ocean crust's thickness); continental cells at most h_ref / 2
     /// thick are candidates too, so a later overflow fills it before it turns new sea floor.
-    fn accrete(&mut self, r: usize, y: V3, mut v: f64, now: Option<f64>) -> f64 {
-        let h = self.budget.reference_thickness;
+    fn accrete(&mut self, r: usize, y: V3, v: f64, now: Option<f64>) -> f64 {
+        self.accrete_to(r, y, v, now, self.budget.reference_thickness)
+    }
+
+    /// [`Plates::accrete`] up to the thickness `h`.
+    fn accrete_to(&mut self, r: usize, y: V3, mut v: f64, now: Option<f64>, h: f64) -> f64 {
         let pl = &self.plates[r];
         let mut sea: Vec<(f64, usize)> = (0..self.grid.len())
             // only ocean crust at most half as thick as h_ref becomes margin, so that every cell
@@ -237,7 +254,11 @@ impl Plates {
             // like an ocean cell, so thin turned cells do not pile up (found in the worlds of PR E2:
             // 480–650 continental cells of 7.1–20 km in seed 1)
             .filter(|&k| {
-                self.inside(pl.psi[k]) && pl.crust[k].is_some_and(|c| c.thickness <= 0.5 * h)
+                self.inside(pl.psi[k])
+                    && pl.crust[k].is_some_and(|c| {
+                        // a continental cell not yet full is filled up, however thick already
+                        c.thickness <= 0.5 * h || (c.continental && c.thickness < 0.98 * h)
+                    })
             })
             .map(|k| (angle(self.grid.pos[k], y), k))
             .collect();
@@ -479,20 +500,77 @@ impl Plates {
         if href <= 0.0 {
             return;
         }
+        let share = self.settings.margin_share;
         let mut lost = 0.0;
+        // per piece: the volume eroded, and the cell that lost most (its margin grows first)
+        let mut per: Vec<(f64, f64, usize)> = Vec::new();
         for pl in &mut self.plates {
+            let mut e = (0.0, 0.0, 0);
             for (k, c) in pl.crust.iter_mut().enumerate() {
                 let inside = pl.psi[k] < -super::INSIDE_EDGES * self.grid.max_edge();
                 if let Some(c) = c.as_mut().filter(|c| c.continental && inside) {
                     if c.thickness > href {
                         let h = href + (c.thickness - href) * f;
-                        lost += self.grid.area[k] * (c.thickness - h);
+                        let v = self.grid.area[k] * (c.thickness - h);
+                        e.0 += v;
+                        if v > e.1 {
+                            (e.1, e.2) = (v, k);
+                        }
                         c.thickness = h;
                     }
                 }
             }
+            lost += e.0;
+            per.push(e);
         }
         self.budget.eroded += lost;
+        if share > 0.0 {
+            for (r, e) in per.into_iter().enumerate() {
+                if e.0 > 0.0 {
+                    let y = self.grid.pos[e.2];
+                    let left = self.accrete_to(
+                        r,
+                        y,
+                        share * e.0,
+                        None,
+                        href * self.settings.margin_thickness,
+                    );
+                    self.budget.eroded -= share * e.0 - left;
+                }
+            }
+        }
+    }
+
+    /// PROTOTYPE of 5.5: magma of `area` of sea floor that went under piece `r` at the world point `x`.
+    pub(super) fn arc(&mut self, r: usize, x: V3, area: f64) {
+        let y = self.plates[r].to_plate(x);
+        let d = self.rad(170.0);
+        let k0 = self.grid.nearest(y);
+        let pl = &self.plates[r];
+        let mut best: Option<(f64, usize)> = None;
+        for &j in std::iter::once(&k0).chain(&self.grid.neighbours[k0]) {
+            for &i in std::iter::once(&j).chain(&self.grid.neighbours[j]) {
+                if self.inside(pl.psi[i]) && pl.crust[i].is_some() {
+                    let m = (pl.psi[i] + d).abs();
+                    if best.is_none_or(|(b, l)| m < b || (m == b && i < l)) {
+                        best = Some((m, i));
+                    }
+                }
+            }
+        }
+        let Some((_, k)) = best else { return };
+        let a = self.grid.area[k];
+        let hc = self.settings.arc_continental_m;
+        let hmax = self.settings.max_thickness_m;
+        let c = self.plates[r].crust[k].as_mut().expect("crust");
+        let add = (self.settings.arc_yield_m * area / a).min((hmax - c.thickness).max(0.0));
+        c.thickness += add;
+        if c.continental {
+            self.budget.arc += add * a;
+        } else if c.thickness >= hc {
+            c.continental = true;
+            self.budget.arc += c.thickness * a;
+        }
     }
 
     /// Oceanic cells inside a piece whose neighbours all lie on continental crust of the same plate:

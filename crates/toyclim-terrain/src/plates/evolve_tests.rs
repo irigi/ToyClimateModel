@@ -230,3 +230,77 @@ fn rule_alone() {
         );
     }
 }
+
+/// PROTOTYPE record: where the continental crust goes. SEED, SHARE, YIELD, HCONT from the environment.
+#[test]
+#[ignore = "record: crust budget of one history"]
+fn crust_budget() {
+    let get = |k: &str, d: f64| {
+        std::env::var(k)
+            .ok()
+            .and_then(|v| v.parse().ok())
+            .unwrap_or(d)
+    };
+    let mut s = GenerateSettings::default();
+    s.collision.margin_share = get("SHARE", 0.0);
+    s.collision.margin_thickness = get("MARGIN", 1.0);
+    s.collision.arc_yield_m = get("YIELD", 0.0);
+    s.collision.arc_continental_m = get("HCONT", 20_000.0);
+    let seed = get("SEED", 301.0) as u64;
+    let mut h = start(seed, &s, 1);
+    let dt = time_step(&h, &s);
+    let steps = (s.myr / dt).round() as usize;
+    let tag = format!(
+        "seed {seed} share {} y {}",
+        s.collision.margin_share, s.collision.arc_yield_m
+    );
+    for i in 0..=steps {
+        if i > 0 {
+            h.evolve(dt);
+        }
+        if i == steps || i % (steps / 5) == 0 {
+            let (mut area, mut vol, mut thick) = (0.0, 0.0, 0.0);
+            let mut hs = Vec::new();
+            for p in &h.plates {
+                for (k, c) in p.crust.iter().enumerate() {
+                    if let Some(c) = c.filter(|c| c.continental && h.inside(p.psi[k])) {
+                        area += h.grid.area[k];
+                        vol += h.grid.area[k] * c.thickness;
+                        if c.thickness > 1.2 * h.budget.reference_thickness {
+                            thick += h.grid.area[k];
+                        }
+                        hs.push(c.thickness);
+                    }
+                }
+            }
+            hs.sort_by(f64::total_cmp);
+            let f = 4.0 * std::f64::consts::PI;
+            let b = &h.budget;
+            let v0 = b.continental_start;
+            eprintln!(
+                "{tag} t {:.0}: area {:.3} vol/v0 {:.3} thick area {:.3} median h {:.1} km | eroded {:.3} arc {:.3} turned {:.3} | subducted {:.2} spheres, enclosed ocean {}",
+                h.time, area / f, vol / v0, thick / f, hs[hs.len() / 2] / 1e3, b.eroded / v0, b.arc / v0, b.turned / v0,
+                b.subducted_ocean_area / f, h.enclosed_ocean_cells()
+            );
+        }
+    }
+    let (_, _, _, m, r) = finish(&mut h, seed, &s);
+    let mut z: Vec<f64> = (0..h.grid.len())
+        .filter(|&w| m.elevation[w] > 0.0)
+        .map(|w| m.elevation[w])
+        .collect();
+    z.sort_by(f64::total_cmp);
+    let wet = (0..h.grid.len())
+        .filter(|&w| m.continental[w] && m.elevation[w] <= 0.0)
+        .map(|w| h.grid.area[w])
+        .sum::<f64>();
+    let dry = (0..h.grid.len())
+        .filter(|&w| !m.continental[w] && m.elevation[w] > 0.0)
+        .map(|w| h.grid.area[w])
+        .sum::<f64>();
+    eprintln!("{tag} END: land {:.3} continental {:.3} sea level {:.0} median land height {:.0} m, shelf (wet continent) {:.3}, dry sea floor {:.3}",
+        r.land_icosphere, r.continental_area, m.sea_level, z[z.len() / 2], wet / 12.566, dry / 12.566);
+    if let Ok(f) = std::env::var("CSV") {
+        h.write_moment_csv(&m, std::path::Path::new(&f)).unwrap();
+    }
+}
