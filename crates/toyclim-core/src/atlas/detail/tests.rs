@@ -389,6 +389,9 @@ fn normalize(a: [f64; 3]) -> [f64; 3] {
     [a[0] / n, a[1] / n, a[2] / n]
 }
 
+/// A test wind field: position (unit vector) to wind (3-D, m/s).
+type WindField = Box<dyn Fn([f64; 3]) -> [f64; 3]>;
+
 /// The planets of the owner's order: retrograde rotation (westward jets), a slow rotator
 /// (weak winds, one overturning cell from pole to pole), a tidally locked planet (outflow
 /// from the substellar point at 137°E, 20°N). For each: rule 1, finite values, and the
@@ -402,7 +405,7 @@ fn other_planets() {
         let (la, lo) = (20f64.to_radians(), 137f64.to_radians());
         [la.cos() * lo.cos(), la.cos() * lo.sin(), la.sin()]
     };
-    let planets: Vec<(&str, Box<dyn Fn([f64; 3]) -> [f64; 3]>)> = vec![
+    let planets: Vec<(&str, WindField)> = vec![
         ("retrograde", Box::new(|r| [30.0 * r[1], -30.0 * r[0], 0.0])),
         (
             "slow rotator",
@@ -667,4 +670,102 @@ fn rule2(
         good += usize::from(wt[top] >= ws[3 * ws.len() / 4]);
     }
     (cells, good)
+}
+
+/// Mean jump between east-west neighbouring fine points across a cell edge, divided by the
+/// same inside cells (1: the cell edges do not show; much more: they do). Over points where
+/// either side is above `floor`.
+pub(super) fn edge_ratio(dg: &DetailGrid, f: &[f64], floor: f64) -> f64 {
+    let (rows, cols) = dg.shape();
+    let (mut ea, mut en, mut ia, mut inn) = (0.0f64, 0.0f64, 0.0f64, 0.0f64);
+    for r in 0..rows {
+        for c in 0..cols {
+            let (a, b) = (f[r * cols + c], f[r * cols + (c + 1) % cols]);
+            if a.max(b) <= floor {
+                continue;
+            }
+            if (c + 1) % dg.sub == 0 {
+                ea += (a - b).abs();
+                en += 1.0;
+            } else {
+                ia += (a - b).abs();
+                inn += 1.0;
+            }
+        }
+    }
+    (ea / en.max(1.0)) / (ia / inn.max(1.0)).max(1e-300)
+}
+
+/// Write one sample of a run's drawn detail as .npy for the figures (not part of `cargo
+/// test`): `TOYCLIM_DETAIL_RUN=<run> TOYCLIM_DETAIL_DUMP=<dir> TOYCLIM_DETAIL_SAMPLE=<i>`.
+#[test]
+#[ignore]
+fn dump_sample() {
+    let (Ok(run), Ok(out)) = (
+        std::env::var("TOYCLIM_DETAIL_RUN"),
+        std::env::var("TOYCLIM_DETAIL_DUMP"),
+    ) else {
+        eprintln!("set TOYCLIM_DETAIL_RUN and TOYCLIM_DETAIL_DUMP");
+        return;
+    };
+    let i: usize = std::env::var("TOYCLIM_DETAIL_SAMPLE")
+        .ok()
+        .and_then(|s| s.parse().ok())
+        .unwrap_or(0);
+    let dir = std::path::Path::new(&run);
+    let out = std::path::Path::new(&out);
+    std::fs::create_dir_all(out).unwrap();
+    let mut a = crate::atlas::RunArchive::open(dir).unwrap();
+    let g = a.grid.clone();
+    let ws = a.weather.as_mut().unwrap();
+    let f = |ws: &mut crate::atlas::weather::WeatherStream, v: &str| -> Vec<f64> {
+        ws.field(v, i).unwrap().iter().map(|&x| x as f64).collect()
+    };
+    let cover = if ws.has("clt_now") {
+        f(ws, "clt_now")
+    } else {
+        f(ws, "clt")
+    };
+    let rain: Vec<f64> = f(ws, "precip").iter().map(|x| x * 86400.0).collect();
+    let water = ws.has("clwvi").then(|| f(ws, "clwvi"));
+    let (u, v) = (f(ws, "u850"), f(ws, "v850"));
+    let dg = DetailGrid::new(&g, 8);
+    let d = draw(
+        &dg,
+        &CellWeather {
+            cover: &cover,
+            rain: &rain,
+            water: water.as_deref(),
+            u: &u,
+            v: &v,
+        },
+        R,
+        i as f64 * 3600.0,
+        1,
+    );
+    let (rows, cols) = dg.shape();
+    let w = |name: &str, x: &[f64], shape: &[usize]| {
+        let x: Vec<f32> = x.iter().map(|&v| v as f32).collect();
+        crate::io::npy::write(&out.join(format!("{name}.npy")), &x, shape).unwrap();
+    };
+    for (name, x) in [("rain", &d.rain), ("cover", &d.cover), ("g", &d.g)] {
+        w(name, x, &[rows, cols]);
+    }
+    if let Some(x) = &d.water {
+        w("water", x, &[rows, cols]);
+    }
+    w("cell_rain", &rain, &[g.nlat, g.nlon]);
+    w("cell_cover", &cover, &[g.nlat, g.nlon]);
+    w("fine_mu", &dg.fine_mu, &[rows]);
+    println!(
+        "edge ratio: rain {:.2} (light rain only, < 1 mm/day: {:.2}), cover {:.2}, water {:.2}",
+        edge_ratio(&dg, &d.rain, 0.01),
+        edge_ratio(
+            &dg,
+            &d.rain.iter().map(|&x| x.min(1.0)).collect::<Vec<_>>(),
+            0.01
+        ),
+        edge_ratio(&dg, &d.cover, 0.0),
+        d.water.as_ref().map_or(0.0, |x| edge_ratio(&dg, x, 0.0))
+    );
 }

@@ -52,6 +52,15 @@ pub const RAIN_SHARE: f64 = 0.4;
 pub const RAIN_FULL: f64 = 20.0;
 /// How much more cloud water stands over a cell's heaviest rain than over no rain (by eye).
 const RAIN_THICK: f64 = 3.0;
+/// Where rain ends next to a dry cell (by eye): rain is kept where g + d + EDGE_SLOPE (t −
+/// EDGE_MID) > 0 (g + d: the cloud's field), t falling from 1 to 0 across the half cell next to
+/// the dry cell; EDGE_SOFT is the softness of that edge in units of g.
+const EDGE_SLOPE: f64 = 8.0;
+const EDGE_MID: f64 = 0.4;
+const EDGE_SOFT: f64 = 0.5;
+/// What the edge leaves of the rain's shape at least, so that a cell whose shape the edge would
+/// remove entirely keeps it (else `close` would fill the cell evenly, cloud or not).
+const EDGE_FLOOR: f64 = 1e-3;
 /// Softness of the cloud edge, in units of g.
 const SOFT: f64 = 0.25;
 /// Weak drizzle term, so that every cloudy cell can carry its rain without a block.
@@ -486,10 +495,23 @@ pub fn draw(dg: &DetailGrid, w: &CellWeather, radius: f64, time: f64, seed: u32)
         .map(|(c, r)| if *c <= 0.0 && *r > 0.0 { 1.0 } else { 0.0 })
         .collect();
     let bare = dg.spread(&bare);
+    // towards a dry neighbour the pattern decides where the rain ends: t falls from 1 to 0
+    // across the half cell next to a dry cell (as the rain factor, [`DetailGrid::smooth_min`]),
+    // and rain is kept where the cloud's own field g + d exceeds EDGE_SLOPE (EDGE_MID − t), with
+    // a soft edge: near a dry cell only the thickest cloud rains, so the rain stays inside the
+    // cloud and ends along a contour of the pattern, not along the cell edge
+    let wet: Vec<f64> = rain
+        .iter()
+        .map(|&r| if r > 0.0 { 1.0 } else { 0.0 })
+        .collect();
+    let t = dg.smooth_min(&wet);
+    let ds = dg.smooth(&d);
     let core: Vec<f64> = (0..g.len())
         .map(|p| {
             let drizzle = DRIZZLE * (3.0 * g[p]).exp();
-            ((g[p] + es[p]).max(0.0) + drizzle) * c[p] + drizzle * bare[p]
+            let edge = ((g[p] + ds[p] + EDGE_SLOPE * (t[p] - EDGE_MID)) / EDGE_SOFT + 0.5)
+                .clamp(EDGE_FLOOR, 1.0);
+            (((g[p] + es[p]).max(0.0) + drizzle) * c[p] + drizzle * bare[p]) * edge
         })
         .collect();
     let r_first = fit_factor(dg, &core, &rain);
