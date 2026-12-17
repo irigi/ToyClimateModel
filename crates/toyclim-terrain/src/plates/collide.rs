@@ -209,15 +209,14 @@ impl Plates {
         }
     }
 
-    /// Angle from the world point `x` to the nearest ocean cell of piece `q` that can become margin
+    /// Angle from the world point `x` to the nearest cell of piece `q` that can become or fill margin
     /// (inside, at most h_ref / 2 thick); None if it has none.
     fn nearest_margin(&self, q: usize, x: V3) -> Option<f64> {
         let (h, pl) = (self.budget.reference_thickness, &self.plates[q]);
         let y = pl.to_plate(x);
         (0..self.grid.len())
             .filter(|&k| {
-                self.inside(pl.psi[k])
-                    && pl.crust[k].is_some_and(|c| !c.continental && c.thickness <= 0.5 * h)
+                self.inside(pl.psi[k]) && pl.crust[k].is_some_and(|c| c.thickness <= 0.5 * h)
             })
             .map(|k| angle(self.grid.pos[k], y))
             .min_by(f64::total_cmp)
@@ -225,8 +224,8 @@ impl Plates {
 
     /// Turn ocean cells of piece `r` at most h_ref / 2 thick, nearest to the plate point `y` first, into
     /// continent of h_ref until `v` \[sr·m\] is used; returns what is left. The last cell turned may
-    /// be thinner than h_ref (down to its ocean crust's thickness): it is continental, so the next
-    /// overflow nearby fills it first (the belt fill of [`Plates::deposit`] takes it).
+    /// be thinner than h_ref (down to its ocean crust's thickness); continental cells at most h_ref / 2
+    /// thick are candidates too, so a later overflow fills it before it turns new sea floor.
     fn accrete(&mut self, r: usize, y: V3, mut v: f64, now: Option<f64>) -> f64 {
         let h = self.budget.reference_thickness;
         let pl = &self.plates[r];
@@ -234,9 +233,11 @@ impl Plates {
             // only ocean crust at most half as thick as h_ref becomes margin, so that every cell
             // turned takes at least h_ref / 2 of the volume (a cell about as thick as h_ref would
             // turn and take nothing, and every ocean cell of the piece would turn)
+            // a margin cell turned before but left thin (the last of an earlier overflow) is filled
+            // like an ocean cell, so thin turned cells do not pile up (found in the worlds of PR E2:
+            // 480–650 continental cells of 7.1–20 km in seed 1)
             .filter(|&k| {
-                self.inside(pl.psi[k])
-                    && pl.crust[k].is_some_and(|c| !c.continental && c.thickness <= 0.5 * h)
+                self.inside(pl.psi[k]) && pl.crust[k].is_some_and(|c| c.thickness <= 0.5 * h)
             })
             .map(|k| (angle(self.grid.pos[k], y), k))
             .collect();
@@ -248,9 +249,11 @@ impl Plates {
             let area = self.grid.area[k];
             let c = self.plates[r].crust[k].as_mut().expect("crust");
             let add = v.min((h - c.thickness).max(0.0) * area);
-            c.continental = true;
+            if !c.continental {
+                c.continental = true;
+                self.budget.turned += area * c.thickness;
+            }
             c.belt = now;
-            self.budget.turned += area * c.thickness;
             c.thickness += add / area;
             v -= add;
         }
