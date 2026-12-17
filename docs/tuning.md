@@ -181,6 +181,47 @@ positive = the model keeps more energy than CERES). It is reported for every run
   or a P5 row lost against path N (the cost row left out), is reported as failure of the candidate;
   the default is not changed in that session in any case.
 
+## star_bands refit, question 56: the pass rule (fixed 2026-12-17, before the fit)
+
+Owner decision on question 56, rulings 1–4: **one** refit of the `star_bands` table against RRTMG_SW,
+radiation only (no climate number enters the fit). Options (b) and (c) of the question are rejected.
+This section was committed before the fit was run (`tools/fit_sw_star_bands.py q56`).
+
+**Columns.** (1) The present 108 moist adiabats (T_s 250–330 K, RH 0.75 / 1, μ 0.25 / 0.5 / 0.87,
+albedo 0.06 / 0.25; RRTMG cache `out/q39b/hot/per_band.npy`). (2) Fit group: 150 real clear-sky
+columns of `out/q53/t42_default`, model year 2: a random 5-day snapshot (all seasons), latitude row
+(all latitudes) and longitude, the snapshot's declination with a random hour angle, μ ≥ 0.1, seed
+20261217. (3) Held-out group: 150 columns sampled the same way from year 3, seed 20261218. Those
+columns are never used to choose a term or a weight. Real columns use the model's T, q and p_s on L26,
+400 ppm CO₂ and no ozone (as the adiabats), and one surface albedo for both bands (RRTMG takes one):
+ocean 0.06, sea ice 0.5, land 0.2 rising to 0.6 with snow cover S/(S + 8.8 kg m⁻²), mixed by the
+cell's fractions. Model and RRTMG see the same albedo. Adiabats and fit group have **equal total
+weight** in each band's NNLS: each real column's residuals carry √(108/150).
+
+**Candidates** (ruling 2). Visible terms: Rayleigh {0.01, 0.03, 0.06, 0.1, 0.2, 0.3, 0.6, 1, 2, 4}
+× k_wv {0, 3e-5, 1e-4, 3e-4, 1e-3} × dry {0, 0.01, 0.05, 0.4}. Near-IR terms: Rayleigh {0, 0.02}
+× k_wv {the 12 previous values, plus 10 and 30} × dry {0, 0.02, 0.05, 0.1, 0.2, 0.406, 1, 3, 10, 40}.
+Method as before: NNLS per RRTMG band with Σw = 1. Backward elimination drops, at each step, the term
+whose removal gives the smallest largest (value / limit) over the rule's rows below, with the Sun's
+rows taken on the adiabats and the **fit** group. Terms no band uses are dropped as they appear.
+
+**References.** The Sun is TSIS-1 (`cases/data/spectra/sun_tsis1_hsrs.txt`): RRTMG's per-band
+responses weighted by the file's band shares, and the model given the same file as `[star] spectrum`.
+Red stars are blackbodies at 3400, 3000 and 2600 K in both.
+
+**Pass rule** (owner, ruling 4; every line must hold):
+- Sun as TSIS-1, separately on the 108 adiabats and on the 150 **held-out** real columns: rms ≤ 2.5
+  W m⁻² and |mean| ≤ 1.5 W m⁻² for the reflected flux at the top, the downward flux at the surface and
+  the flux absorbed above 500 hPa;
+- 3400, 3000 and 2600 K: no rms (reflected, surface, aloft) worse than the present 10-term table's,
+  on the adiabats of 250–300 K and of 310–330 K separately (the present table measured by the same
+  code, same columns);
+- at most 14 terms; of the tables on the elimination path that pass, the one with the fewest terms.
+
+**If the rule is missed** on any line: no second refit, no relaxed rule. The present table stays and
+the session stops and reports. The Earth retuning rule above is unchanged (ruling 5), including rain
+≤ 3.4 mm/day. The MACv2 aerosol is not adopted; it is only measured offline (ruling 6).
+
 ## Change log
 
 | Date | Parameter | Old → new | Reason, evidence |
@@ -256,6 +297,7 @@ positive = the model keeps more energy than CERES). It is reported for every run
 | 2026-12-16 | VECODE tree form in GDD₀ made selectable (owner decision on questions 43, 46 and 47, ruling 5, option (a)) | `[vegetation] tree_form` = "brovkin1997" (default, unchanged) or "gdd_a11" | No new fit: the constants of the row below as fitted, at full precision (`docs/papers/tree_gdd_fit.json`: c 0.99999999997, at the fit's upper bound 1.0; a 3.14766; a_for 34.1844; b 3.72683e-5), labelled an assumption in the code. The rms 0.158 to the 1997 form on Earth's land is accepted as the intended effect of G_min. Column tests (`surface/vegetation/tree_form_tests.rs`): f* = 0 for GDD₀ ≤ 800 K d; a cold-mean column (T̄ −17.2 °C, GDD₀ 1235 K d, 500 mm/yr) gives f* 0.93 with the GDD form, 0 with the 1997 form; Earth's land reproduces the fit (rms 0.157939, means 0.485869 / 0.466868, forest-class agreement 0.94185). Default and vegetation off: unchanged. |
 | 2026-12-16 | Earth retuning with both shortwave keys | — | Rule fixed before any screen (section "Earth retuning with both shortwave keys: the rule"), owner decision on questions 53–55, step 1; checkpoint 1. No value changed. |
 | 2026-12-16 | Earth retuning rule | — | Accepted by the owner with N1, the offline precipitation estimate, path N as the reference, the noise rule and one second round (answer to checkpoint 1); written in before any screen. No value changed. |
+| 2026-12-17 | `star_bands` refit (question 56) | — | Pass rule, columns, candidates and choice fixed before the fit (section "star_bands refit, question 56"). No value changed. |
 
 ## Dynamical core (Part I; frozen regression base)
 
