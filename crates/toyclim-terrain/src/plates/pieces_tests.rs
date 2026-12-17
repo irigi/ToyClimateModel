@@ -218,7 +218,7 @@ fn restart_with_draws() {
     let json = |h: &Plates| serde_json::to_string(&h.save()).unwrap();
     let go = |h: &mut Plates, steps: usize| {
         for _ in 0..steps {
-            if (h.time / 2.0).round() as usize % 25 == 0 {
+            if ((h.time / 2.0).round() as usize).is_multiple_of(25) {
                 for p in 0..3 {
                     let pole = h.rng.unit_vector();
                     let omega = 0.002 + 0.004 * h.rng.uniform();
