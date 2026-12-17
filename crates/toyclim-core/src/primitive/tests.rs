@@ -431,6 +431,14 @@ fn cloud_cover_by_band_and_lag() {
         "clt of a step = clt_now of the step before: {worst}"
     );
     assert!(get(&m, "clt_now") != now, "the clouds moved on");
+    // also with the held radiation's memory after the clouds' (`[radiation] interval`)
+    let held = src.replacen("[radiation]\n", "[radiation]\ninterval = \"1h\"\n", 1);
+    assert_ne!(held, src);
+    let mut h = from_config(&Config::parse(&held).unwrap()).unwrap();
+    h.step();
+    for n in ["cl", "cll", "clm", "clh", "clt_now"] {
+        assert!(h.field(n).is_some(), "{n} with interval");
+    }
     // only with clouds; never in the default weather fields
     let dry = pe(
         21,

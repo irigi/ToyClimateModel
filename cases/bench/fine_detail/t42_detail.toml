@@ -5,7 +5,7 @@
 # precip_conv, u200, v200 (none in the default list); monthly climatology with temperature and
 # humidity on all levels, rh600, vor850 and the 200 hPa wind for the hurricane-conditions map
 # (work order step 4). Under 1 hour with 2 threads.
-# Run: toyclim run --config <this> --restart out/p9/t42_explorer/restart --out out/viewer/t42_detail
+# Run: toyclim run --config <this> --restart out/p9/t42_explorer/restart --out out/fine_detail/t42_detail
 schema = 2
 description = "Fine detail D1: the P9 T42 explorer continued for 31 days with the optional detail fields in the weather stream"
 model = "primitive"

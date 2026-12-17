@@ -112,12 +112,14 @@ impl Primitive {
         if self.curr.ntracers() > 0 {
             v.extend_from_slice(&["q", "rh", "pw"]);
         }
-        let mlen = self.physics.memory().len();
-        let (ng, nl) = (self.tr.ngrid(), self.nlev());
-        if mlen == ng * 3 * nl || mlen == ng * 4 * nl {
+        // the cloud scheme's block of the per-column memory (3·L, or 4·L with the CRE split),
+        // also with the held radiation's block after it (`[radiation] interval`)
+        let (mlen, _) = self.physics.memory_layout();
+        let nl = self.nlev();
+        if mlen == 3 * nl || mlen == 4 * nl {
             v.extend_from_slice(&["cl", "cldwp"]);
         }
-        if mlen == ng * 4 * nl {
+        if mlen == 4 * nl {
             // `[clouds] cre_split`: the fourth memory block
             v.push("cl_split");
         }
@@ -290,25 +292,21 @@ impl Primitive {
                 }
                 acc.and_then(one)
             }
-            // cloud cover by pressure band, maximum-random overlap of the layer fractions `cl`
-            // (as the radiation's total `clt`): `cll` p > 680 hPa, `clm` 440-680 hPa, `clh`
-            // p < 440 hPa (the ISCCP bands, as the CMIP variables cll, clm, clh), and
-            // `clt_now`, all layers. From the clouds of the latest physics step, whereas `clt`
+            // cloud cover by band, maximum-random overlap of the layer fractions `cl` (as the
+            // radiation's total `clt`), in σ = p / p_s so that the bands mean low, middle and
+            // high cloud on any planet: `cll` σ > 0.68, `clm` 0.44-0.68, `clh` σ < 0.44 (the
+            // ISCCP bounds 680 and 440 hPa over a 1000 hPa surface; CMIP's cll, clm, clh use the
+            // pressures themselves, so the two differ over high ground), and `clt_now`, all
+            // layers. From the clouds of the latest physics step, whereas `clt`
             // comes from the radiation of that step, which uses the clouds of the step before
             // (see `physics::clouds`). On request only (not in any default list); output only.
             "cll" | "clm" | "clh" | "clt_now" if self.output_field_names().contains(&"cl") => {
                 let cl = self.level_fields("cl")?;
                 let (n, l) = (self.tr.ngrid(), self.nlev());
-                let ps: Vec<Real> = self
-                    .tr
-                    .synthesis(&self.curr.lnps)
-                    .iter()
-                    .map(|x| x.exp())
-                    .collect();
                 let (lo, hi) = match name {
-                    "cll" => (680e2, f64::INFINITY),
-                    "clm" => (440e2, 680e2),
-                    "clh" => (0.0, 440e2),
+                    "cll" => (0.68, f64::INFINITY),
+                    "clm" => (0.44, 0.68),
+                    "clh" => (0.0, 0.44),
                     _ => (0.0, f64::INFINITY),
                 };
                 let mut col = Vec::with_capacity(l);
@@ -316,8 +314,8 @@ impl Primitive {
                     .map(|q| {
                         col.clear();
                         col.extend((0..l).filter_map(|k| {
-                            let pk = self.levels.full[k] * ps[q] as f64;
-                            (pk > lo && pk <= hi).then(|| cl[k * n + q] as f64)
+                            let s = self.levels.full[k];
+                            (s > lo && s <= hi).then(|| cl[k * n + q] as f64)
                         }));
                         crate::physics::radiation::solver::cloud_cover(&col) as Real
                     })
