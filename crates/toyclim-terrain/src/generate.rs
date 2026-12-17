@@ -387,7 +387,8 @@ pub struct Report {
     /// 107): on the icosphere and on the heightmap written.
     pub land_icosphere: f64,
     pub land_heightmap: f64,
-    /// |ocean volume of the last moment − the start's| / the start's (row 2: at most 1e-9).
+    /// |water the last moment holds (Σ area · depth below its sea level) − the start's| / the start's
+    /// (row 2: at most 1e-9); for a history without a recorded start, against its own ocean volume.
     pub water_error: f64,
     pub sea_level_m: f64,
     pub highest_m: f64,
@@ -454,8 +455,19 @@ pub fn finish(
         },
         land_icosphere: land_ico,
         land_heightmap: land_map,
-        water_error: (h.ocean_volume - h.budget.ocean_volume_start).abs()
-            / h.budget.ocean_volume_start.abs().max(f64::MIN_POSITIVE),
+        water_error: {
+            // the water the last moment holds, from its heights (not the stored volume); a history
+            // not made by the generator (no start water recorded) is compared with its own volume
+            let held: f64 = (0..h.grid.len())
+                .map(|w| h.grid.area[w] * (-m.elevation[w]).max(0.0))
+                .sum();
+            let start = if h.budget.ocean_volume_start > 0.0 {
+                h.budget.ocean_volume_start
+            } else {
+                h.ocean_volume
+            };
+            (held - start).abs() / start.abs().max(1.0)
+        },
         sea_level_m: m.sea_level,
         highest_m: m.elevation.iter().copied().fold(f64::MIN, f64::max),
         lowest_m: m.elevation.iter().copied().fold(f64::MAX, f64::min),
