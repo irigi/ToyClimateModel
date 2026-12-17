@@ -1,6 +1,6 @@
-//! Plate history with sub-cell plate edges: prototype of the design in
-//! `docs/plans/p10-plates-design.md` (SPEC.md P10, rows 8, 9, 11, 12). It stands beside
-//! [`crate::history`], whose grid ([`Icosphere`]) and depth-age law it uses.
+//! Plate history of P10 G1a with sub-cell plate edges (SPEC.md P10, rows 2, 8, 9, 11, 12; the
+//! design is `docs/plans/p10-plates-design.md`, accepted by the owner on 2026-12-17). The grid is
+//! [`crate::grid::Icosphere`]; elevation and sea level are [`crate::elevation`].
 //!
 //! **The edge.** Each plate carries, on its own rotating copy of the grid, the signed distance
 //! ψ \[rad\] to its own edge (negative inside, capped at ±[`Plates::band`]). A plate's extent is the
@@ -24,55 +24,31 @@
 //!
 //! **One owner.** A world cell belongs to the plate with the smallest ψ there (ties: lower plate).
 //!
+//! **Elevation and sea level** (plan §5.4): sea floor from its age, continents by Airy isostasy
+//! ([`crate::elevation`]); the ocean volume is a parameter of the history, by default what the first
+//! moment holds below the datum, and conserved; the sea level of every moment holds it.
+//!
 //! **Not built:** the G1b events. Where two continents overlap, the crust of the lower one is removed
 //! and booked ([`Budget::collision_volume`]).
 //!
 //! Determinism: no random draw; every new value depends only on the state before the step, so the
 //! result does not depend on the thread count.
 
-use crate::history::{depth_age, dot, normalize, Icosphere, NEW_OCEAN_CRUST_THICKNESS};
+use crate::elevation::{
+    continental_elevation, depth_age, ocean_volume_for_land_fraction, sea_level,
+    NEW_OCEAN_CRUST_THICKNESS,
+};
+use crate::grid::{dot, normalize, Icosphere};
 use serde::{Deserialize, Serialize};
 
+mod edge;
 #[cfg(test)]
 mod tests;
 
+pub use edge::rotate;
+use edge::{faces_of, par_map};
+
 type V3 = [f64; 3];
-
-fn cross(a: V3, b: V3) -> V3 {
-    [
-        a[1] * b[2] - a[2] * b[1],
-        a[2] * b[0] - a[0] * b[2],
-        a[0] * b[1] - a[1] * b[0],
-    ]
-}
-
-fn sub(a: V3, b: V3) -> V3 {
-    [a[0] - b[0], a[1] - b[1], a[2] - b[2]]
-}
-
-/// a + t (b − a)
-fn lerp(a: V3, b: V3, t: f64) -> V3 {
-    let d = sub(b, a);
-    [a[0] + t * d[0], a[1] + t * d[1], a[2] + t * d[2]]
-}
-
-/// Angle between two unit vectors; accurate when small.
-fn angle(a: V3, b: V3) -> f64 {
-    let d = sub(a, b);
-    2.0 * (0.5 * dot(d, d).sqrt()).min(1.0).asin()
-}
-
-/// Rotate `x` about the unit axis `a` by `theta` (Rodrigues' formula).
-pub fn rotate(a: V3, theta: f64, x: V3) -> V3 {
-    let (s, c) = theta.sin_cos();
-    let k = cross(a, x);
-    let d = dot(a, x) * (1.0 - c);
-    [
-        x[0] * c + k[0] * s + a[0] * d,
-        x[1] * c + k[1] * s + a[1] * d,
-        x[2] * c + k[2] * s + a[2] * d,
-    ]
-}
 
 /// Crust of one plate cell.
 #[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
@@ -115,9 +91,14 @@ impl EdgePlate {
 pub struct Budget {
     pub new_ocean_area: f64,
     pub subducted_ocean_area: f64,
+    /// Continental crust that left its plate, cumulative (returning crust is taken off again).
     pub collision_volume: f64,
-    /// Continental crust that went under oceanic crust; the ranking forbids it, so it should stay 0.
-    pub subducted_continental_volume: f64,
+    /// Continental cells that left their plate under a plate whose crust is oceanic at the point
+    /// where the ranking was asked (the centre of the nearest world cell: continental crust within
+    /// half a cell of its coast), and with no plate cutting them (edge noise); counted, never taken
+    /// off.
+    pub continental_exits_under_ocean: usize,
+    pub continental_exits_uncut: usize,
 }
 
 /// A saved history.
@@ -128,6 +109,8 @@ pub struct SavedPlates {
     pub plates: Vec<EdgePlate>,
     pub upper: Vec<Option<usize>>,
     pub budget: Budget,
+    /// Ocean volume \[sr·m\] ([`Plates::ocean_volume`]).
+    pub ocean_volume: f64,
 }
 
 /// One moment on the world grid.
@@ -143,6 +126,14 @@ pub struct PlateMoment {
     /// or an overlap (< 0) left between the two plates' own ideas of their common edge.
     pub psi: Vec<f64>,
     pub psi_next: Vec<f64>,
+    /// Height above sea level \[m\]: sea floor −depth, continents by [`continental_elevation`],
+    /// both less [`PlateMoment::sea_level`].
+    pub elevation: Vec<f64>,
+    /// Sea level above the datum \[m\] that holds [`Plates::ocean_volume`].
+    pub sea_level: f64,
+    /// World cells whose owner has no crust within two rings of the cell (a sliver narrower than a
+    /// cell at a new edge); they are shown as new ocean crust.
+    pub filled: usize,
 }
 
 pub struct Plates {
@@ -155,6 +146,9 @@ pub struct Plates {
     pub upper: Vec<Option<usize>>,
     pub time: f64,
     pub budget: Budget,
+    /// Ocean volume \[sr·m\], a parameter of the world, conserved (plan §5.4): by default what the
+    /// first moment's basins hold below the datum, so that moment has sea level 0.
+    pub ocean_volume: f64,
     threads: usize,
 }
 
@@ -171,44 +165,6 @@ const INSIDE_EDGES: f64 = 1e-3;
 const REST: f64 = 1e-10;
 /// Two plates converge when they overlap by this many edges somewhere in a step.
 const CONVERGE_EDGES: f64 = 0.01;
-
-fn faces_of(g: &Icosphere) -> (Vec<[usize; 3]>, Vec<Vec<usize>>) {
-    let mut faces = Vec::with_capacity(2 * g.len());
-    let mut around = vec![Vec::new(); g.len()];
-    for a in 0..g.len() {
-        for &b in g.neighbours[a].iter().filter(|&&b| b > a) {
-            for &c in g.neighbours[b].iter().filter(|&&c| c > b) {
-                if g.neighbours[a].binary_search(&c).is_ok() {
-                    for v in [a, b, c] {
-                        around[v].push(faces.len());
-                    }
-                    faces.push([a, b, c]);
-                }
-            }
-        }
-    }
-    (faces, around)
-}
-
-/// `f(0..n)` on `threads` threads, in order.
-fn par_map<T: Send>(n: usize, threads: usize, f: impl Fn(usize) -> T + Sync) -> Vec<T> {
-    if threads <= 1 || n < 2 {
-        return (0..n).map(f).collect();
-    }
-    let chunk = n.div_ceil(threads);
-    std::thread::scope(|s| {
-        let hs: Vec<_> = (0..n)
-            .step_by(chunk)
-            .map(|lo| {
-                let f = &f;
-                s.spawn(move || (lo..(lo + chunk).min(n)).map(f).collect::<Vec<_>>())
-            })
-            .collect();
-        hs.into_iter()
-            .flat_map(|h| h.join().expect("plate thread"))
-            .collect()
-    })
-}
 
 impl Plates {
     /// Plates at time 0. `score(p, x)` is a continuous function on the sphere; the plate with the
@@ -230,6 +186,7 @@ impl Plates {
             upper: vec![None; motion.len() * motion.len()],
             time: 0.0,
             budget: Budget::default(),
+            ocean_volume: 0.0,
             threads: threads.max(1),
         };
         for (p, &(pole, omega)) in motion.iter().enumerate() {
@@ -256,6 +213,12 @@ impl Plates {
                 crust,
             });
         }
+        let z = h.heights();
+        h.ocean_volume = z
+            .iter()
+            .zip(&h.grid.area)
+            .map(|(z, a)| a * (-z).max(0.0))
+            .sum();
         h
     }
 
@@ -266,6 +229,7 @@ impl Plates {
             plates: self.plates.clone(),
             upper: self.upper.clone(),
             budget: self.budget.clone(),
+            ocean_volume: self.ocean_volume,
         }
     }
 
@@ -280,6 +244,7 @@ impl Plates {
             upper: s.upper,
             time: s.time,
             budget: s.budget,
+            ocean_volume: s.ocean_volume,
             threads: threads.max(1),
         }
     }
@@ -302,39 +267,6 @@ impl Plates {
             .map(|p| p.omega.abs())
             .fold(0.0, f64::max);
         0.5 * self.grid.max_edge() / w
-    }
-
-    /// ψ of plate `p` at the world point `x`: linear in the triangle of the plate's grid around it.
-    fn psi_at(&self, p: usize, x: V3) -> f64 {
-        let pl = &self.plates[p];
-        let y = pl.to_plate(x);
-        let k = self.grid.nearest(y);
-        let psi = &pl.psi;
-        // far from the edge all values are the cap
-        if psi[k].abs() >= self.band()
-            && self.grid.neighbours[k]
-                .iter()
-                .all(|&j| psi[j].to_bits() == psi[k].to_bits())
-        {
-            return psi[k];
-        }
-        let mut best = (f64::NEG_INFINITY, psi[k]);
-        for &f in &self.around[k] {
-            let [a, b, c] = self.faces[f];
-            let (pa, pb, pc) = (self.grid.pos[a], self.grid.pos[b], self.grid.pos[c]);
-            let vol = dot(pa, cross(pb, pc));
-            let w = [
-                dot(y, cross(pb, pc)) / vol,
-                dot(y, cross(pc, pa)) / vol,
-                dot(y, cross(pa, pb)) / vol,
-            ];
-            let low = w[0].min(w[1]).min(w[2]);
-            if low > best.0 {
-                let v = (w[0] * psi[a] + w[1] * psi[b] + w[2] * psi[c]) / (w[0] + w[1] + w[2]);
-                best = (low, v);
-            }
-        }
-        best.1
     }
 
     /// The crust of plate `p` nearest to the world point `x`, within two rings of its cell.
@@ -429,98 +361,36 @@ impl Plates {
         }
     }
 
-    /// The rule at cell `k` of plate `p`: its new ψ before the distances are renewed.
-    fn new_edge(&self, p: usize, k: usize, others: &Option<Vec<(usize, f64)>>) -> f64 {
+    /// The rule at cell `k` of plate `p`: its new ψ before the distances are renewed, and the plate
+    /// that cut it back there (the upper plate of an overlap whose branch gave the value), if any.
+    fn new_edge(
+        &self,
+        p: usize,
+        k: usize,
+        others: &Option<Vec<(usize, f64)>>,
+    ) -> (f64, Option<usize>) {
         let pl = &self.plates[p];
         let mine = pl.psi[k];
-        let mut f = f64::NEG_INFINITY;
+        let (mut f, mut by) = (f64::NEG_INFINITY, None);
         for &(q, other) in others.iter().flatten() {
-            let g = if (mine + other).abs() < REST {
-                mine
+            let (g, cut) = if (mine + other).abs() < REST {
+                (mine, None)
             } else if mine + other >= 0.0 {
-                0.5 * (mine - other)
+                (0.5 * (mine - other), None)
             } else if self.above(p, q, pl.to_world(self.grid.pos[k])) {
-                mine
+                (mine, None)
             } else {
-                -other
+                (-other, Some(q))
             };
-            f = f.max(g);
+            if g > f {
+                (f, by) = (g, cut);
+            }
         }
         if f.is_finite() {
-            f
+            (f, by)
         } else {
-            mine
+            (mine, None)
         }
-    }
-
-    /// ψ from `f`, whose zero line is the edge: `f` itself on the cells of the triangles that the
-    /// edge crosses (so an edge that did not move is not touched), the distance to the edge on the
-    /// other cells within the band (on all of them with `renew_all`), the cap beyond.
-    fn redistance(&self, f: &[f64], renew_all: bool) -> Vec<f64> {
-        let (n, cap) = (f.len(), self.band());
-        let mut near = vec![false; n];
-        let mut segs: Vec<([usize; 3], V3, V3)> = Vec::new();
-        for t in &self.faces {
-            let neg = t.map(|v| f[v] < 0.0);
-            if neg[0] == neg[1] && neg[1] == neg[2] {
-                continue;
-            }
-            let mut ends = [[0.0; 3]; 2];
-            let mut m = 0;
-            for (i, j) in [(0, 1), (1, 2), (2, 0)] {
-                if neg[i] != neg[j] {
-                    let (a, b) = (t[i].min(t[j]), t[i].max(t[j]));
-                    let s = f[a] / (f[a] - f[b]);
-                    ends[m] = normalize(lerp(self.grid.pos[a], self.grid.pos[b], s));
-                    m += 1;
-                }
-            }
-            for &v in t {
-                near[v] = true;
-            }
-            segs.push((*t, ends[0], ends[1]));
-        }
-        let mut dist = vec![cap; n];
-        let mut seen = vec![usize::MAX; n];
-        let mut stack = Vec::new();
-        for (s, (t, a, b)) in segs.iter().enumerate() {
-            let ab = sub(*b, *a);
-            let l2 = dot(ab, ab);
-            stack.extend_from_slice(t);
-            for &v in t {
-                seen[v] = s;
-            }
-            while let Some(v) = stack.pop() {
-                let x = self.grid.pos[v];
-                let u = if l2 > 0.0 {
-                    (dot(sub(x, *a), ab) / l2).clamp(0.0, 1.0)
-                } else {
-                    0.0
-                };
-                let d = angle(x, normalize(lerp(*a, *b, u)));
-                if d >= cap {
-                    continue;
-                }
-                dist[v] = dist[v].min(d);
-                for &w in &self.grid.neighbours[v] {
-                    if seen[w] != s {
-                        seen[w] = s;
-                        stack.push(w);
-                    }
-                }
-            }
-        }
-        (0..n)
-            .map(|k| {
-                if near[k] && !renew_all {
-                    f[k].clamp(-cap, cap)
-                } else if f[k] < 0.0 {
-                    -dist[k]
-                } else {
-                    dist[k]
-                }
-            })
-            .collect()
     }
 
     /// Advance by `dt` \[Myr\]: move the plates, then find the new edges.
@@ -537,14 +407,36 @@ impl Plates {
         let others = par_map(n * np, self.threads, |i| self.others(i / n, i % n));
         self.decide_upper(&others);
         let this = &*self;
-        let f = par_map(n * np, this.threads, |i| {
+        let rule = par_map(n * np, this.threads, |i| {
             this.new_edge(i / n, i % n, &others[i])
         });
         let psi = par_map(np, this.threads, |p| {
-            this.redistance(&f[p * n..(p + 1) * n], false)
+            let f: Vec<f64> = rule[p * n..(p + 1) * n].iter().map(|r| r.0).collect();
+            this.redistance(&f, false)
         });
         let keep = KEEP_EDGES * self.grid.max_edge();
         let line = -INSIDE_EDGES * self.grid.max_edge();
+        // continental cells that leave: under continental crust of the plate that cut them, or not
+        let (mut under_ocean, mut uncut) = (0, 0);
+        for (p, new) in psi.iter().enumerate() {
+            let pl = &self.plates[p];
+            for (k, &b) in new.iter().enumerate() {
+                if pl.psi[k] < line && b >= line && pl.crust[k].is_some_and(|c| c.continental) {
+                    let x = pl.to_world(self.grid.pos[k]);
+                    match rule[p * n + k].1 {
+                        None => uncut += 1,
+                        // at the point where the ranking was asked ([`Plates::above`])
+                        Some(q) => {
+                            let xs = self.grid.pos[self.grid.nearest(x)];
+                            under_ocean +=
+                                usize::from(!self.crust_at(q, xs).is_some_and(|c| c.continental))
+                        }
+                    }
+                }
+            }
+        }
+        self.budget.continental_exits_under_ocean += under_ocean;
+        self.budget.continental_exits_uncut += uncut;
         for (p, new) in psi.into_iter().enumerate() {
             let pl = &mut self.plates[p];
             for (k, &b) in new.iter().enumerate() {
@@ -585,6 +477,16 @@ impl Plates {
 
     /// The present moment on the world grid.
     pub fn moment(&self) -> PlateMoment {
+        let mut m = self.moment_at_datum();
+        m.sea_level = sea_level(&m.elevation, &self.grid.area, self.ocean_volume);
+        for e in &mut m.elevation {
+            *e -= m.sea_level;
+        }
+        m
+    }
+
+    /// The present moment with heights above the datum (sea level 0).
+    fn moment_at_datum(&self) -> PlateMoment {
         let cells = par_map(self.grid.len(), self.threads, |w| {
             let x = self.grid.pos[w];
             let (mut own, mut next) = ((f64::INFINITY, 0), f64::INFINITY);
@@ -607,9 +509,13 @@ impl Plates {
             depth: Vec::new(),
             psi: Vec::new(),
             psi_next: Vec::new(),
+            elevation: Vec::new(),
+            sea_level: 0.0,
+            filled: 0,
         };
         for ((psi, p), next, crust) in cells {
             // no crust within two rings: a sliver of a plate narrower than a cell, at a new edge
+            m.filled += usize::from(crust.is_none());
             let c = crust.unwrap_or(PlateCrust {
                 continental: false,
                 thickness: NEW_OCEAN_CRUST_THICKNESS,
@@ -627,7 +533,23 @@ impl Plates {
             });
             m.psi.push(psi);
             m.psi_next.push(next);
+            m.elevation.push(if c.continental {
+                continental_elevation(c.thickness)
+            } else {
+                -depth_age(age)
+            });
         }
         m
+    }
+
+    /// Height above the datum \[m\] of every world cell at the present moment.
+    fn heights(&self) -> Vec<f64> {
+        self.moment_at_datum().elevation
+    }
+
+    /// The ocean volume \[sr·m\] that gives the present moment the land fraction `f` (acceptance
+    /// row 2: solved once, for the final moment).
+    pub fn ocean_volume_for_land_fraction(&self, f: f64) -> f64 {
+        ocean_volume_for_land_fraction(&self.heights(), &self.grid.area, f)
     }
 }
