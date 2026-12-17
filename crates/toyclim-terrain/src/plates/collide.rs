@@ -1,0 +1,376 @@
+//! Collision, mountain belts and their decay (design 5.2, 5.3; acceptance row 10).
+//!
+//! When a continental cell of one piece goes under another piece, its volume is not lost: it is
+//! given to the continental cells of the upper piece within [`Settings::belt_width_km`] of the point,
+//! weighted by (1 − d/W) (if none, to the nearest continental cell); no cell is raised past
+//! [`Settings::max_thickness_m`], the rest going to cells farther out (W doubled, repeated); the
+//! receivers' `belt` is set to now. Where continent meets continent, the closing speed times the step
+//! is added to the pair's shortening; past [`Settings::join_shortening_km`], or when at least half of
+//! the cells that went under along the pair's edge in a step were continent under continent, the two
+//! plates are joined with the area-weighted mean of their angular velocities.
+//!
+//! Belts decay: continental crust thicker than the start's mean thickness h_ref relaxes as
+//! h ← h_ref + (h − h_ref) e^{−dt/τ}, exact for any step; the loss is booked as `eroded`.
+
+use super::edge::angle;
+use super::{Plates, V3};
+use crate::grid::{cross, dot, normalize};
+use serde::{Deserialize, Serialize};
+
+/// Numbers of the G1b events. Each is either read from a paper (cited) or a placeholder.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct Settings {
+    /// Planet radius \[km\]: a property of the planet (Earth's mean radius by default).
+    pub radius_km: f64,
+    /// Width of the belt that receives the crust of a collision \[km\]. **PLACEHOLDER, no source
+    /// read** (design 5.2: 150 km).
+    pub belt_width_km: f64,
+    /// Largest continental crust thickness \[m\]: 72 km, the thickest continental crust measured by
+    /// seismic refraction (Tibetan Plateau), Christensen & Mooney (1995, J. Geophys. Res. 100, 9761,
+    /// p. 9763; orogens 30–72 km, p. 9766).
+    pub max_thickness_m: f64,
+    /// Shortening along a continental contact after which the two plates are joined \[km\].
+    /// **PLACEHOLDER, no source read** (design 5.2: 500 km).
+    pub join_shortening_km: f64,
+    /// e-folding time of the excess thickness of a belt \[Myr\]; None switches the decay off.
+    /// **PLACEHOLDER, no source read** (design 5.3: 150 Myr).
+    pub belt_decay_myr: Option<f64>,
+}
+
+impl Default for Settings {
+    fn default() -> Self {
+        Settings {
+            radius_km: 6371.0,
+            belt_width_km: 150.0,
+            max_thickness_m: 72_000.0,
+            join_shortening_km: 500.0,
+            belt_decay_myr: Some(150.0),
+        }
+    }
+}
+
+/// A continental cell that went under in this step.
+pub(super) struct Exit {
+    /// The world point of the cell that went under.
+    pub x: V3,
+    /// The piece that receives the volume (the one that cut the cell, else the one now there).
+    pub r: usize,
+    pub volume: f64,
+}
+
+/// A join of two plates.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct Join {
+    pub time: f64,
+    /// The plate kept and the plate joined into it.
+    pub plate: u64,
+    pub joined: u64,
+    /// Shortening at the join \[km\], and whether the half-edge rule decided it.
+    pub shortening_km: f64,
+    pub by_half_edge: bool,
+}
+
+impl Plates {
+    /// Angular distance \[rad\] of `km` on the planet.
+    fn rad(&self, km: f64) -> f64 {
+        km / self.settings.radius_km
+    }
+
+    /// Outward unit normal of piece `r`'s edge near the world point `x` (the gradient of ψ_r).
+    fn outward(&self, r: usize, x: V3) -> V3 {
+        let e1 = normalize(cross(
+            x,
+            if x[2].abs() < 0.9 {
+                [0.0, 0.0, 1.0]
+            } else {
+                [1.0, 0.0, 0.0]
+            },
+        ));
+        let e2 = cross(x, e1);
+        let h = 0.5 * self.grid.max_edge();
+        let at = |e: V3, s: f64| normalize([0, 1, 2].map(|i| x[i] + s * h * e[i]));
+        let g1 = self.psi_at(r, at(e1, 1.0)) - self.psi_at(r, at(e1, -1.0));
+        let g2 = self.psi_at(r, at(e2, 1.0)) - self.psi_at(r, at(e2, -1.0));
+        let g = [0, 1, 2].map(|i| g1 * e1[i] + g2 * e2[i]);
+        let l = dot(g, g).sqrt();
+        if l > 0.0 {
+            g.map(|c| c / l)
+        } else {
+            g
+        }
+    }
+
+    /// Speed \[rad/Myr\] at which piece `p` moves into piece `r` at `x`, normal to `r`'s edge.
+    pub(super) fn closing_speed(&self, p: usize, r: usize, x: V3) -> f64 {
+        let sp = self.plates[p].pole.map(|c| c * self.plates[p].omega);
+        let sr = self.plates[r].pole.map(|c| c * self.plates[r].omega);
+        let v = cross([0, 1, 2].map(|i| sp[i] - sr[i]), x);
+        -dot(v, self.outward(r, x))
+    }
+
+    /// Continental cells of piece `r` inside it, within `w` \[rad\] of the plate point `y`, with
+    /// their distance.
+    fn continental_within(&self, r: usize, y: V3, w: f64) -> Vec<(usize, f64)> {
+        let pl = &self.plates[r];
+        let k0 = self.grid.nearest(y);
+        let mut seen = vec![false; self.grid.len()];
+        let (mut stack, mut out) = (vec![k0], Vec::new());
+        seen[k0] = true;
+        while let Some(k) = stack.pop() {
+            let d = angle(self.grid.pos[k], y);
+            if d >= w && k != k0 {
+                continue;
+            }
+            if d < w && self.inside(pl.psi[k]) && pl.crust[k].is_some_and(|c| c.continental) {
+                out.push((k, d));
+            }
+            for &j in &self.grid.neighbours[k] {
+                if !seen[j] {
+                    seen[j] = true;
+                    stack.push(j);
+                }
+            }
+        }
+        out.sort_unstable_by_key(|c| c.0);
+        out
+    }
+
+    /// Give `v` \[sr·m\] of continental crust to piece `r` at the world point `x` (design 5.2).
+    pub(super) fn deposit(&mut self, r: usize, x: V3, mut v: f64) {
+        let y = self.plates[r].to_plate(x);
+        let hmax = self.settings.max_thickness_m;
+        let now = self.time;
+        let mut w = self.rad(self.settings.belt_width_km);
+        let mut cand: Vec<(usize, f64)> = self
+            .continental_within(r, y, w)
+            .into_iter()
+            .map(|(k, d)| (k, 1.0 - d / w))
+            .collect();
+        if cand.is_empty() {
+            cand = vec![(self.nearest_receiver(r, y), 1.0)];
+        }
+        loop {
+            v = self.fill(r, &cand, v, hmax, now);
+            if v <= 0.0 {
+                return;
+            }
+            if w > std::f64::consts::PI {
+                // the whole piece is at the limit: the rest goes past it, never dropped
+                let k = cand[0].0;
+                self.raise(r, k, v, now);
+                self.budget.over_max_thickness += 1;
+                return;
+            }
+            w *= 2.0;
+            cand = self
+                .continental_within(r, y, w)
+                .into_iter()
+                .map(|(k, d)| (k, 1.0 - d / w))
+                .collect();
+            if cand.is_empty() {
+                cand = vec![(self.nearest_receiver(r, y), 1.0)];
+            }
+        }
+    }
+
+    /// The nearest continental cell of piece `r` to the plate point `y`; if `r` has none, its
+    /// nearest inside cell is turned continental (its whole thickness booked as `turned`).
+    fn nearest_receiver(&mut self, r: usize, y: V3) -> usize {
+        let pl = &self.plates[r];
+        let best = |land: bool| {
+            (0..self.grid.len())
+                .filter(|&k| {
+                    self.inside(pl.psi[k]) && pl.crust[k].is_some_and(|c| c.continental || !land)
+                })
+                .min_by(|&a, &b| {
+                    angle(self.grid.pos[a], y)
+                        .total_cmp(&angle(self.grid.pos[b], y))
+                        .then(a.cmp(&b))
+                })
+        };
+        if let Some(k) = best(true) {
+            return k;
+        }
+        let k = best(false).expect("a receiving piece has a cell inside");
+        let c = self.plates[r].crust[k].as_mut().expect("crust");
+        c.continental = true;
+        self.budget.turned += self.grid.area[k] * c.thickness;
+        k
+    }
+
+    /// Spread `v` over `cand` (cell, weight) of piece `r` up to `hmax`; returns what is left.
+    fn fill(&mut self, r: usize, cand: &[(usize, f64)], mut v: f64, hmax: f64, now: f64) -> f64 {
+        let mut open: Vec<(usize, f64)> = cand
+            .iter()
+            .copied()
+            .filter(|&(k, wt)| wt > 0.0 && self.thickness(r, k) < hmax)
+            .collect();
+        while v > 0.0 && !open.is_empty() {
+            let total: f64 = open.iter().map(|c| c.1).sum();
+            let mut placed = 0.0;
+            let mut capped = false;
+            let mut next = Vec::with_capacity(open.len());
+            for &(k, wt) in &open {
+                let area = self.grid.area[k];
+                let room = (hmax - self.thickness(r, k)) * area;
+                let share = v * wt / total;
+                if share >= room {
+                    self.set_thickness(r, k, hmax, now);
+                    placed += room;
+                    capped = true;
+                } else {
+                    let h = self.thickness(r, k) + share / area;
+                    self.set_thickness(r, k, h, now);
+                    placed += share;
+                    next.push((k, wt));
+                }
+            }
+            if !capped {
+                return 0.0;
+            }
+            v -= placed;
+            open = next;
+        }
+        v.max(0.0)
+    }
+
+    fn thickness(&self, r: usize, k: usize) -> f64 {
+        self.plates[r].crust[k].map_or(0.0, |c| c.thickness)
+    }
+
+    fn set_thickness(&mut self, r: usize, k: usize, h: f64, now: f64) {
+        let c = self.plates[r].crust[k].as_mut().expect("receiver crust");
+        c.thickness = h;
+        c.belt = Some(now);
+    }
+
+    fn raise(&mut self, r: usize, k: usize, v: f64, now: f64) {
+        let h = self.thickness(r, k) + v / self.grid.area[k];
+        self.set_thickness(r, k, h, now);
+    }
+
+    /// The converging edges of this step: the cells of each piece cut back by another plate with
+    /// the new edge within half a cell. Per pair of plates (lower number first, in order): the
+    /// number of such cells and of those that are continent under continent; and for the latter,
+    /// the sum of the closing speed and their number.
+    pub(super) fn contact(
+        &self,
+        rule: &[(f64, Option<usize>)],
+    ) -> (
+        Vec<((u64, u64), usize, usize)>,
+        Vec<((u64, u64), f64, usize)>,
+    ) {
+        let n = self.grid.len();
+        let near = 0.5 * self.grid.max_edge();
+        let mut edge: Vec<((u64, u64), usize, usize)> = Vec::new();
+        let mut closing: Vec<((u64, u64), f64, usize)> = Vec::new();
+        for (i, &(f, cut)) in rule.iter().enumerate() {
+            let (p, k) = (i / n, i % n);
+            let pl = &self.plates[p];
+            let (Some(q), Some(c)) = (cut, pl.crust[k]) else {
+                continue;
+            };
+            if f.abs() > near || !self.inside(pl.psi[k]) {
+                continue;
+            }
+            let (a, b) = (pl.plate, self.plates[q].plate);
+            let key = (a.min(b), a.max(b));
+            let x = pl.to_world(self.grid.pos[k]);
+            // at the point where the ranking was asked ([`Plates::above`])
+            let xs = self.grid.pos[self.grid.nearest(x)];
+            let cc = c.continental && self.crust_at(q, xs).is_some_and(|c| c.continental);
+            match edge.iter_mut().find(|e| e.0 == key) {
+                Some(e) => {
+                    e.1 += 1;
+                    e.2 += usize::from(cc);
+                }
+                None => edge.push((key, 1, usize::from(cc))),
+            }
+            if cc {
+                let v = self.closing_speed(p, q, x);
+                match closing.iter_mut().find(|e| e.0 == key) {
+                    Some(e) => {
+                        e.1 += v;
+                        e.2 += 1;
+                    }
+                    None => closing.push((key, v, 1)),
+                }
+            }
+        }
+        edge.sort_by_key(|e| e.0);
+        closing.sort_by_key(|e| e.0);
+        (edge, closing)
+    }
+
+    /// The shortening \[km\] recorded for plates `a`, `b`.
+    pub fn shortening_km(&self, a: u64, b: u64) -> f64 {
+        let key = (a.min(b), a.max(b));
+        self.shortening
+            .iter()
+            .find(|s| (s.0, s.1) == key)
+            .map_or(0.0, |s| s.2 * self.settings.radius_km)
+    }
+
+    /// Add `d` \[rad\] to the shortening of plates `a`, `b`.
+    pub(super) fn add_shortening(&mut self, a: u64, b: u64, d: f64) {
+        let key = (a.min(b), a.max(b));
+        match self.shortening.iter_mut().find(|s| (s.0, s.1) == key) {
+            Some(s) => s.2 += d,
+            None => {
+                self.shortening.push((key.0, key.1, d));
+                self.shortening.sort_by_key(|s| (s.0, s.1));
+            }
+        }
+    }
+
+    /// Join plates whose contact passed the rules of design 5.2. `edge[(a, b)]` counts, for this
+    /// step, the cells that went under along the pair's edge and those that were continent under
+    /// continent (in plate-pair order).
+    pub(super) fn join_collided(&mut self, edge: &[((u64, u64), usize, usize)]) {
+        let limit = self.rad(self.settings.join_shortening_km);
+        let mut done: Vec<u64> = Vec::new();
+        for &((a, b), all, cc) in edge {
+            if done.contains(&a) || done.contains(&b) || self.pieces_of(a).is_empty() {
+                continue;
+            }
+            let s = self.shortening_km(a, b);
+            let half = cc > 0 && 2 * cc >= all;
+            if self.rad(s) >= limit || half {
+                let (pole, omega) = self.joined_motion(a, b);
+                self.join(a, b);
+                self.set_motion(a, pole, omega);
+                self.shortening.retain(|x| (x.0, x.1) != (a, b));
+                self.joins.push(Join {
+                    time: self.time,
+                    plate: a,
+                    joined: b,
+                    shortening_km: s,
+                    by_half_edge: half && s < self.settings.join_shortening_km,
+                });
+                done.extend([a, b]);
+            }
+        }
+    }
+
+    /// The decay of belts over `dt` (design 5.3); the loss is booked as `eroded`.
+    pub(super) fn decay_belts(&mut self, dt: f64) {
+        let Some(tau) = self.settings.belt_decay_myr else {
+            return;
+        };
+        let (f, href) = ((-dt / tau).exp(), self.budget.reference_thickness);
+        let mut lost = 0.0;
+        for pl in &mut self.plates {
+            for (k, c) in pl.crust.iter_mut().enumerate() {
+                let inside = pl.psi[k] < -super::INSIDE_EDGES * self.grid.max_edge();
+                if let Some(c) = c.as_mut().filter(|c| c.continental && inside) {
+                    if c.thickness > href {
+                        let h = href + (c.thickness - href) * f;
+                        lost += self.grid.area[k] * (c.thickness - h);
+                        c.thickness = h;
+                    }
+                }
+            }
+        }
+        self.budget.eroded += lost;
+    }
+}

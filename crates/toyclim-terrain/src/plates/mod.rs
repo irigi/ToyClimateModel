@@ -41,6 +41,9 @@ use crate::elevation::{
 use crate::grid::{dot, normalize, Icosphere, Rng};
 use serde::{Deserialize, Serialize};
 
+mod collide;
+#[cfg(test)]
+mod collide_tests;
 mod edge;
 mod pieces;
 #[cfg(test)]
@@ -48,6 +51,8 @@ mod pieces_tests;
 #[cfg(test)]
 mod tests;
 
+use collide::Exit;
+pub use collide::{Join, Settings};
 pub use edge::rotate;
 use edge::{faces_of, par_map};
 
@@ -62,6 +67,9 @@ pub struct PlateCrust {
     /// Time at which it was made \[Myr\], on the history's clock. Never changes, so an age carries
     /// no accumulated round-off.
     pub made: f64,
+    /// Time of the last mountain building here \[Myr\] (design 5.2), if any.
+    #[serde(default)]
+    pub belt: Option<f64>,
 }
 
 /// A rigid **piece** (design 5.1) with its extent and its crust. A *plate* is the group of pieces
@@ -100,7 +108,8 @@ impl EdgePlate {
 pub struct Budget {
     pub new_ocean_area: f64,
     pub subducted_ocean_area: f64,
-    /// Continental crust that left its plate, cumulative (returning crust is taken off again).
+    /// Continental crust moved from a lower piece to an upper one by collisions \[sr·m\]
+    /// (design 5.2; conserved, so not a term of the budget).
     pub collision_volume: f64,
     /// Continental crust volume \[sr·m\] at the start (the budget of design section 7).
     pub continental_start: f64,
@@ -113,6 +122,16 @@ pub struct Budget {
     /// (design 5.1), and the number of merges.
     pub resampled: f64,
     pub merges: usize,
+    /// Oceanic crust turned continental to receive a collision's crust where the upper piece had
+    /// no continental cell (its whole thickness, a source of the budget) \[sr·m\].
+    #[serde(default)]
+    pub turned: f64,
+    /// Deposits that found every continental cell of the upper piece at the largest thickness.
+    #[serde(default)]
+    pub over_max_thickness: usize,
+    /// h_ref of the decay: the mean continental thickness at the start \[m\] (design 5.3).
+    #[serde(default)]
+    pub reference_thickness: f64,
     /// Continental cells that left their plate under a plate whose crust is oceanic at the point
     /// where the ranking was asked (the centre of the nearest world cell: continental crust within
     /// half a cell of its coast), and with no plate cutting them (edge noise); counted, never taken
@@ -134,6 +153,12 @@ pub struct SavedPlates {
     pub next_id: u64,
     /// State of the history's random generator, so a restart draws the same events.
     pub rng: Rng,
+    #[serde(default)]
+    pub settings: Settings,
+    #[serde(default)]
+    pub shortening: Vec<(u64, u64, f64)>,
+    #[serde(default)]
+    pub joins: Vec<Join>,
 }
 
 /// One moment on the world grid.
@@ -176,6 +201,12 @@ pub struct Plates {
     pub next_id: u64,
     /// The history's random generator (seed 0 unless set); saved with the history.
     pub rng: Rng,
+    /// Numbers of the G1b events.
+    pub settings: Settings,
+    /// Shortening \[rad\] of each pair of plates in continental contact (lower number first).
+    pub shortening: Vec<(u64, u64, f64)>,
+    /// The joins so far.
+    pub joins: Vec<Join>,
     threads: usize,
 }
 
@@ -193,9 +224,6 @@ const REST: f64 = 1e-10;
 /// A cell centre lying exactly on the first edge is put this far \[rad\] inside the lowest plate of
 /// the tie, so that it belongs to one plate.
 const TIE: f64 = 1e-9;
-/// Pieces of one plate closer than this many edges (a gap) or overlapping leave their common edge as
-/// it is.
-const SUTURE_EDGES: f64 = 0.5;
 /// Two plates converge when they overlap by this many edges somewhere in a step.
 const CONVERGE_EDGES: f64 = 0.01;
 
@@ -222,6 +250,9 @@ impl Plates {
             ocean_volume: 0.0,
             next_id: motion.len() as u64,
             rng: Rng::new(0),
+            settings: Settings::default(),
+            shortening: Vec::new(),
+            joins: Vec::new(),
             threads: threads.max(1),
         };
         for (p, &(pole, omega)) in motion.iter().enumerate() {
@@ -263,6 +294,16 @@ impl Plates {
             });
         }
         h.budget.continental_start = h.continental_volume();
+        let land: f64 = (0..h.grid.len())
+            .flat_map(|k| h.plates.iter().map(move |pl| (k, pl)))
+            .filter(|(k, pl)| pl.crust[*k].is_some_and(|c| c.continental) && h.inside(pl.psi[*k]))
+            .map(|(k, _)| h.grid.area[k])
+            .sum();
+        h.budget.reference_thickness = if land > 0.0 {
+            h.budget.continental_start / land
+        } else {
+            0.0
+        };
         let z = h.heights();
         h.ocean_volume = z
             .iter()
@@ -282,6 +323,9 @@ impl Plates {
             ocean_volume: self.ocean_volume,
             next_id: self.next_id,
             rng: self.rng.clone(),
+            settings: self.settings.clone(),
+            shortening: self.shortening.clone(),
+            joins: self.joins.clone(),
         }
     }
 
@@ -299,6 +343,9 @@ impl Plates {
             ocean_volume: s.ocean_volume,
             next_id: s.next_id,
             rng: s.rng,
+            settings: s.settings,
+            shortening: s.shortening,
+            joins: s.joins,
             threads: threads.max(1),
         }
     }
@@ -431,13 +478,14 @@ impl Plates {
         let (mut f, mut by) = (f64::NEG_INFINITY, None);
         for &(q, other) in others.iter().flatten() {
             // pieces of one plate do not move against each other: where they touch or overlap
-            // their common edge, the suture, stays as it is, bit for bit (design 5.1); across a gap
-            // the piece may grow up to its plate-mate's edge, never into it, and never cuts it
+            // their common edge, the suture, stays as it is, bit for bit, and is never cut (design
+            // 5.1); a gap between them (left from before a join) closes from both sides as a ridge
+            // would, so no strip of the plate is left without crust
             let (g, cut) = if pl.plate == self.plates[q].plate {
-                if mine + other <= SUTURE_EDGES * self.grid.max_edge() {
-                    (mine, None)
+                if mine + other > REST {
+                    (0.5 * (mine - other), None)
                 } else {
-                    (-other, None)
+                    (mine, None)
                 }
             } else if (mine + other).abs() < REST {
                 (mine, None)
@@ -482,23 +530,46 @@ impl Plates {
         });
         let keep = KEEP_EDGES * self.grid.max_edge();
         let line = -INSIDE_EDGES * self.grid.max_edge();
-        // continental cells that leave: under continental crust of the plate that cut them, or not
+        let (edge, closing) = self.contact(&rule);
+        // continental cells that go under, read before anything changes
+        let mut exits = Vec::new();
         let (mut under_ocean, mut uncut) = (0, 0);
         for (p, new) in psi.iter().enumerate() {
             let pl = &self.plates[p];
             for (k, &b) in new.iter().enumerate() {
-                if pl.psi[k] < line && b >= line && pl.crust[k].is_some_and(|c| c.continental) {
-                    let x = pl.to_world(self.grid.pos[k]);
-                    match rule[p * n + k].1 {
-                        None => uncut += 1,
-                        // at the point where the ranking was asked ([`Plates::above`])
-                        Some(q) => {
-                            let xs = self.grid.pos[self.grid.nearest(x)];
-                            under_ocean +=
-                                usize::from(!self.crust_at(q, xs).is_some_and(|c| c.continental))
-                        }
+                if !(pl.psi[k] < line && b >= line) {
+                    continue;
+                }
+                let Some(c) = pl.crust[k] else { continue };
+                let x = pl.to_world(self.grid.pos[k]);
+                let cutter = rule[p * n + k].1;
+                let r = cutter.unwrap_or_else(|| {
+                    (0..np)
+                        .filter(|&q| q != p)
+                        .min_by(|&a, &b| {
+                            self.psi_at(a, x)
+                                .total_cmp(&self.psi_at(b, x))
+                                .then(a.cmp(&b))
+                        })
+                        .expect("another piece")
+                });
+                if !c.continental {
+                    continue;
+                }
+                // at the point where the ranking was asked ([`Plates::above`])
+                let xs = self.grid.pos[self.grid.nearest(x)];
+                match cutter {
+                    None => uncut += 1,
+                    Some(_) => {
+                        under_ocean +=
+                            usize::from(!self.crust_at(r, xs).is_some_and(|c| c.continental))
                     }
                 }
+                exits.push(Exit {
+                    x,
+                    r,
+                    volume: self.grid.area[k] * c.thickness,
+                });
             }
         }
         self.budget.continental_exits_under_ocean += under_ocean;
@@ -510,27 +581,25 @@ impl Plates {
                 let area = self.grid.area[k];
                 if a >= line && b < line {
                     // the edge passed the cell outwards: crust made as it passed, unless the crust
-                    // that was here a moment ago is still kept
+                    // that was here a moment ago is still kept (continental crust never is: it went
+                    // to the upper piece when it left)
                     match pl.crust[k] {
-                        Some(c) if c.continental => {
-                            self.budget.collision_volume -= area * c.thickness;
-                        }
                         Some(_) => self.budget.subducted_ocean_area -= area,
                         None => {
                             pl.crust[k] = Some(PlateCrust {
                                 continental: false,
                                 thickness: NEW_OCEAN_CRUST_THICKNESS,
                                 made: start + dt * (a - line) / (a - b),
+                                belt: None,
                             });
                             self.budget.new_ocean_area += area;
                         }
                     }
                 } else if a < line && b >= line {
                     match pl.crust[k] {
-                        Some(c) if c.continental => {
-                            self.budget.collision_volume += area * c.thickness;
-                        }
-                        _ => self.budget.subducted_ocean_area += area,
+                        Some(c) if c.continental => pl.crust[k] = None,
+                        Some(_) => self.budget.subducted_ocean_area += area,
+                        None => {}
                     }
                 }
                 if b > keep {
@@ -539,6 +608,16 @@ impl Plates {
             }
             pl.psi = new;
         }
+        // the crust of the exits goes to the upper pieces, in piece and cell order
+        for e in &exits {
+            self.deposit(e.r, e.x, e.volume);
+            self.budget.collision_volume += e.volume;
+        }
+        for (key, v, m) in closing {
+            self.add_shortening(key.0, key.1, dt * v / m as f64);
+        }
+        self.join_collided(&edge);
+        self.decay_belts(dt);
         self.drop_empty_pieces();
     }
 
@@ -587,6 +666,7 @@ impl Plates {
                 continental: false,
                 thickness: NEW_OCEAN_CRUST_THICKNESS,
                 made: self.time,
+                belt: None,
             });
             let age = self.time - c.made;
             m.owner.push(p);

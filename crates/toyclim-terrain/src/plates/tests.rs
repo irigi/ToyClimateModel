@@ -48,6 +48,7 @@ fn ocean(made: f64) -> PlateCrust {
         continental: false,
         thickness: NEW_OCEAN_CRUST_THICKNESS,
         made,
+        belt: None,
     }
 }
 
@@ -192,6 +193,7 @@ fn rigid_motion() {
         continental: x[0] > 0.3,
         thickness: 7000.0 + 1000.0 * x[1],
         made: -50.0 * (1.0 + x[2]),
+        belt: None,
     };
     let pole = normalize([0.3, -0.5, 0.8]);
     let steps = 360;
@@ -205,6 +207,8 @@ fn rigid_motion() {
             |_, x| one(x),
             1,
         );
+        // row 8 has no event: the decay of belts is one
+        h.settings.belt_decay_myr = None;
         let before = h.plates.clone();
         let budget = h.budget.clone();
         for _ in 0..steps {
@@ -362,6 +366,7 @@ fn closing_ocean() {
                 continental: angle(x, c) < radius,
                 thickness: 35_000.0,
                 made: -100.0 - p as f64,
+                belt: None,
             }
         },
         2,
@@ -390,12 +395,15 @@ fn closing_ocean() {
     eprintln!("closing ocean: consumed {gone:.4}, made {made:.4} of the swept lunes");
     assert!((gone - 1.0).abs() < 0.05 && (made - 1.0).abs() < 0.05);
     run("closing ocean, after contact", &mut h, dt, 30);
+    // since PR C (design 5.2) the crust of a collision moves to the upper plate: volume + eroded
+    // stays the start's (row 10)
     let b = &h.budget;
-    let total = volume(&h) + b.collision_volume;
+    let total = volume(&h) + b.eroded;
     eprintln!(
-        "closing ocean: continental volume left {:.4}, booked {:.4}",
+        "closing ocean: continental volume left {:.4}, moved {:.4}, eroded {:.4}",
         volume(&h) / v0,
-        b.collision_volume / v0
+        b.collision_volume / v0,
+        b.eroded / v0
     );
     assert!(b.collision_volume > 0.0);
     assert!((total / v0 - 1.0).abs() < 1e-9);
@@ -426,6 +434,7 @@ pub(super) fn three_plates(level: usize, threads: usize) -> Plates {
                 7000.0
             },
             made: -50.0 - 10.0 * p as f64,
+            belt: None,
         },
         threads,
     )
@@ -466,7 +475,13 @@ fn restart_and_threads() {
 }
 
 /// Eight plates with five continents; poles and speeds are drawn anew every 50 Myr.
-fn wandering(seed: u64, level: usize, threads: usize, myr: f64, dt: f64) -> Plates {
+pub(super) fn wandering_plates(
+    seed: u64,
+    level: usize,
+    threads: usize,
+    myr: f64,
+    dt: f64,
+) -> Plates {
     let mut rng = crate::grid::Rng::new(seed);
     let centres: Vec<V3> = (0..8).map(|_| rng.unit_vector()).collect();
     let land: Vec<V3> = (0..5).map(|_| rng.unit_vector()).collect();
@@ -478,6 +493,7 @@ fn wandering(seed: u64, level: usize, threads: usize, myr: f64, dt: f64) -> Plat
             continental: land.iter().any(|&c| angle(x, c) < 0.45),
             thickness: 35_000.0,
             made: -50.0,
+            belt: None,
         },
         threads,
     );
@@ -516,7 +532,7 @@ fn wandering(seed: u64, level: usize, threads: usize, myr: f64, dt: f64) -> Plat
 #[test]
 fn cover_wandering_plates() {
     for seed in 11..21 {
-        wandering(seed, 4, 2, 400.0, 2.0);
+        wandering_plates(seed, 4, 2, 400.0, 2.0);
     }
 }
 
@@ -526,7 +542,7 @@ fn cover_wandering_plates() {
 fn record_cost() {
     for (level, dt, myr) in [(5, 1.0, 1000.0), (7, 0.25, 10.0)] {
         let t = std::time::Instant::now();
-        let h = wandering(11, level, 2, myr, dt);
+        let h = wandering_plates(11, level, 2, myr, dt);
         let s = t.elapsed().as_secs_f64() / (myr / dt);
         eprintln!(
             "level {level}, {} cells, 2 threads: {s:.4} s per step with a check every 10",
@@ -629,6 +645,7 @@ fn land_fraction_at_final_moment() {
                     7000.0
                 },
                 made: -50.0 - 10.0 * p as f64 - 20.0 * (1.0 + x[0]),
+                belt: None,
             }
         },
         1,

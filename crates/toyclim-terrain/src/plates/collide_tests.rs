@@ -1,0 +1,177 @@
+//! Collision, mountain belts and their decay (design 5.2, 5.3), and row 10. Written before the code
+//! (2026-12-17). Every run checks row 9 and the crust budget (to 1e-9 relative) at every step
+//! (`tests::run`).
+//!
+//! - `two_discs_collide`: two continental discs (radius 20°, 35 km) on two plates that close at
+//!   2 ω across an ocean. (a) Row 10: the continental volume + eroded stays the start's to 1e-9 at
+//!   every step. (b) They are joined; from the step after the join no crust moves between pieces.
+//!   (c) The thickest crust lies within W_belt (plus one cell) of the suture and never above
+//!   h_max. (d) The join happens within one step of the time at which the shortening, the sum of
+//!   the closing speed over the contact, reaches S_join, computed from the first contact and the
+//!   closing speed 2 ω at the equator.
+//! - `belts_decay` (5.3 a, b): crust 60 km thick on a plate at rest, h_ref the start's mean: after
+//!   one τ the excess is 1/e of the start's to 1e-12 relative with dt = 1 and dt = 5 Myr; volume +
+//!   eroded is the start's to 1e-9 (the budget).
+//! - `row_10_over_1_gyr`: eight wandering plates with continents (level 4), 1000 Myr: the budget
+//!   closes to 1e-9 at every tenth step and at the end; collisions and joins happen.
+
+use super::tests::{run, wandering_plates, CAP_N, Z};
+use super::*;
+use std::f64::consts::PI;
+
+#[test]
+fn two_discs_collide() {
+    let deg = PI / 180.0;
+    let at = |lon: f64| [(lon * deg).cos(), (lon * deg).sin(), 0.0];
+    let (ca, cb) = (at(-50.0), at(50.0));
+    let (w, dt, radius) = (0.01, 1.0, 20.0 * deg);
+    let mut h = Plates::new(
+        Icosphere::new(5),
+        &[(Z, w), (Z, -w)],
+        |p, x| if p == 0 { -x[1] } else { x[1] },
+        |p, x| {
+            let c = if p == 0 { ca } else { cb };
+            let land = super::edge::angle(x, c) < radius;
+            PlateCrust {
+                continental: land,
+                thickness: if land { 35_000.0 } else { 7100.0 },
+                made: -100.0 - p as f64,
+                belt: None,
+            }
+        },
+        2,
+    );
+    let s = h.settings.clone();
+    let v0 = h.continental_volume();
+    let (mut contact, mut joined) = (None, None);
+    let mut moved_after_join = 0.0;
+    for _ in 0..90 {
+        let before = h.budget.collision_volume;
+        run("two discs", &mut h, dt, 1);
+        // (a) row 10, written out
+        let v = h.continental_volume() + h.budget.eroded;
+        assert!((v / v0 - 1.0).abs() < 1e-9, "t {}: {v} vs {v0}", h.time);
+        if contact.is_none() && !h.shortening.is_empty() {
+            contact = Some(h.time);
+        }
+        if let Some(tj) = joined {
+            if h.time > tj + dt {
+                moved_after_join += h.budget.collision_volume - before;
+            }
+        } else if !h.joins.is_empty() {
+            joined = Some(h.time);
+        }
+        // (c) never above h_max
+        for pl in &h.plates {
+            for c in pl.crust.iter().flatten() {
+                assert!(c.thickness <= s.max_thickness_m * (1.0 + 1e-12));
+            }
+        }
+    }
+    let (tc, tj) = (contact.expect("contact"), joined.expect("join"));
+    // (d) shortening from the first contact step at 2 ω
+    let expect = tc - dt + (s.join_shortening_km / s.radius_km) / (2.0 * w);
+    eprintln!(
+        "two discs: contact at {tc} Myr, joined at {tj} Myr (expected {expect:.2}); {:?}; moved {:.3e} of \
+         the volume, eroded {:.3e}",
+        h.joins,
+        h.budget.collision_volume / v0,
+        h.budget.eroded / v0
+    );
+    assert!((tj - expect).abs() <= dt, "join at {tj}, expected {expect}");
+    assert!(!h.joins[0].by_half_edge);
+    // (b) nothing moves once joined
+    assert_eq!(moved_after_join, 0.0);
+    // (c) the thickest crust near the suture: within W_belt + one cell of the other piece's edge
+    let (mut best, mut at_best) = (0.0, (0, 0));
+    for (p, pl) in h.plates.iter().enumerate() {
+        for (k, c) in pl.crust.iter().enumerate() {
+            if let Some(c) = c.filter(|c| c.continental && h.inside(pl.psi[k])) {
+                if c.thickness > best {
+                    (best, at_best) = (c.thickness, (p, k));
+                }
+            }
+        }
+    }
+    let (p, k) = at_best;
+    let x = h.plates[p].to_world(h.grid.pos[k]);
+    let d = h.psi_at(1 - p, x).abs();
+    let wb = s.belt_width_km / s.radius_km;
+    eprintln!(
+        "two discs: thickest {best:.0} m at {:.0} km from the suture",
+        d * s.radius_km
+    );
+    assert!(best > 35_000.0);
+    assert!(d <= wb + h.grid.max_edge(), "{d} > {wb}");
+}
+
+#[test]
+fn belts_decay() {
+    for dt in [1.0, 5.0] {
+        let mut h = Plates::new(
+            Icosphere::new(4),
+            &[(Z, 0.0), (Z, 0.0)],
+            |p, x| {
+                let s = x[0] + 0.1 * x[1] + 0.05 * x[2];
+                if p == 0 {
+                    s
+                } else {
+                    -s
+                }
+            },
+            |_, x| PlateCrust {
+                continental: x[2] > 0.3,
+                thickness: if x[2] > 0.8 { 60_000.0 } else { 35_000.0 },
+                made: -100.0,
+                belt: None,
+            },
+            1,
+        );
+        let tau = h.settings.belt_decay_myr.unwrap();
+        let href = h.budget.reference_thickness;
+        let (p, k) = (0..2)
+            .flat_map(|p| (0..h.grid.len()).map(move |k| (p, k)))
+            .find(|&(p, k)| {
+                h.inside(h.plates[p].psi[k])
+                    && h.plates[p].crust[k].is_some_and(|c| c.thickness == 60_000.0)
+            })
+            .unwrap();
+        let excess0 = 60_000.0 - href;
+        run("belts decay", &mut h, dt, (tau / dt).round() as usize);
+        let excess = h.plates[p].crust[k].unwrap().thickness - href;
+        let ratio = excess / excess0;
+        eprintln!(
+            "5.3: dt {dt}: h_ref {href:.0} m, excess after one tau {ratio:.15} (1/e {:.15})",
+            (-1f64).exp()
+        );
+        assert!((ratio / (-1f64).exp() - 1.0).abs() < 1e-12);
+        assert!(h.budget.eroded > 0.0);
+    }
+}
+
+#[test]
+fn row_10_over_1_gyr() {
+    let h = wandering_plates(11, 4, 2, 1000.0, 2.0);
+    eprintln!(
+        "row 10, 1 Gyr: budget error {:.2e}; moved by collisions {:.3} of the start's volume, eroded \
+         {:.3}, turned {:.2e}; {} joins; {} pieces; deposits past h_max {}",
+        h.budget_error(),
+        h.budget.collision_volume / h.budget.continental_start,
+        h.budget.eroded / h.budget.continental_start,
+        h.budget.turned / h.budget.continental_start,
+        h.joins.len(),
+        h.plates.len(),
+        h.budget.over_max_thickness
+    );
+    assert!(h.budget_error().abs() < 1e-9);
+    assert!(h.budget.collision_volume > 0.0);
+    let m = h.moment();
+    let land: f64 = (0..h.grid.len())
+        .filter(|&w| m.continental[w])
+        .map(|w| h.grid.area[w])
+        .sum();
+    eprintln!(
+        "row 10, 1 Gyr: continental area {:.3} of the sphere",
+        land / CAP_N
+    );
+}

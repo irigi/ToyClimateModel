@@ -54,6 +54,7 @@ fn two_halves(level: usize) -> Plates {
                     NEW_OCEAN_CRUST_THICKNESS
                 },
                 made: -80.0 + 20.0 * x[1],
+                belt: None,
             }
         },
         1,
@@ -63,6 +64,8 @@ fn two_halves(level: usize) -> Plates {
 #[test]
 fn two_pieces_of_one_plate() {
     let mut h = two_halves(4);
+    // no event: the decay of belts is one
+    h.settings.belt_decay_myr = None;
     h.rng = Rng::new(5);
     h.join(0, 1);
     assert_eq!(h.pieces_of(0), vec![0, 1]);
@@ -93,7 +96,18 @@ fn two_pieces_of_one_plate() {
 
 #[test]
 fn join_then_split_along_suture() {
+    // oceanic only, so that no collision joins the plates before the test does
     let mut h = two_halves(4);
+    for pl in &mut h.plates {
+        for c in pl.crust.iter_mut().flatten() {
+            *c = PlateCrust {
+                continental: false,
+                thickness: NEW_OCEAN_CRUST_THICKNESS,
+                ..*c
+            };
+        }
+    }
+    h.budget.continental_start = 0.0;
     // the two halves close on each other about the y axis
     h.set_motion(0, [0.0, 1.0, 0.0], 0.004);
     h.set_motion(1, [0.0, 1.0, 0.0], -0.004);
@@ -258,6 +272,7 @@ fn joined_plate_spreads() {
             continental: false,
             thickness: NEW_OCEAN_CRUST_THICKNESS,
             made: -100.0,
+            belt: None,
         },
         2,
     );
