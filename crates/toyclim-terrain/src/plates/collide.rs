@@ -62,6 +62,9 @@ pub(super) struct Exit {
     /// The piece that receives the volume (the one that cut the cell, else the one now there).
     pub r: usize,
     pub volume: f64,
+    /// Cut by another piece (a collision: the receivers become a belt); else the crust goes back
+    /// to its own piece.
+    pub belt: bool,
 }
 
 /// Per pair of plates: cells on the converging edge, and those continent under continent.
@@ -147,10 +150,10 @@ impl Plates {
     }
 
     /// Give `v` \[sr·m\] of continental crust to piece `r` at the world point `x` (design 5.2).
-    pub(super) fn deposit(&mut self, r: usize, x: V3, mut v: f64) {
+    pub(super) fn deposit(&mut self, r: usize, x: V3, mut v: f64, belt: bool) {
         let y = self.plates[r].to_plate(x);
         let hmax = self.settings.max_thickness_m;
-        let now = self.time;
+        let now = belt.then_some(self.time);
         let mut w = self.rad(self.settings.belt_width_km);
         let mut cand: Vec<(usize, f64)> = self
             .continental_within(r, y, w)
@@ -210,7 +213,14 @@ impl Plates {
     }
 
     /// Spread `v` over `cand` (cell, weight) of piece `r` up to `hmax`; returns what is left.
-    fn fill(&mut self, r: usize, cand: &[(usize, f64)], mut v: f64, hmax: f64, now: f64) -> f64 {
+    fn fill(
+        &mut self,
+        r: usize,
+        cand: &[(usize, f64)],
+        mut v: f64,
+        hmax: f64,
+        now: Option<f64>,
+    ) -> f64 {
         let mut open: Vec<(usize, f64)> = cand
             .iter()
             .copied()
@@ -249,13 +259,39 @@ impl Plates {
         self.plates[r].crust[k].map_or(0.0, |c| c.thickness)
     }
 
-    fn set_thickness(&mut self, r: usize, k: usize, h: f64, now: f64) {
+    fn set_thickness(&mut self, r: usize, k: usize, h: f64, now: Option<f64>) {
         let c = self.plates[r].crust[k].as_mut().expect("receiver crust");
         c.thickness = h;
-        c.belt = Some(now);
+        if now.is_some() {
+            c.belt = now;
+        }
     }
 
-    fn raise(&mut self, r: usize, k: usize, v: f64, now: f64) {
+    /// Whether piece `r` has a cell inside with crust.
+    pub(super) fn has_inside(&self, r: usize) -> bool {
+        let pl = &self.plates[r];
+        (0..self.grid.len()).any(|k| self.inside(pl.psi[k]) && pl.crust[k].is_some())
+    }
+
+    /// Mean thickness \[m\] of the continental crust inside the pieces; 0 without continents.
+    pub(super) fn mean_continental_thickness(&self) -> f64 {
+        let (mut v, mut a) = (0.0, 0.0);
+        for pl in &self.plates {
+            for (k, c) in pl.crust.iter().enumerate() {
+                if let Some(c) = c.filter(|c| c.continental && self.inside(pl.psi[k])) {
+                    v += self.grid.area[k] * c.thickness;
+                    a += self.grid.area[k];
+                }
+            }
+        }
+        if a > 0.0 {
+            v / a
+        } else {
+            0.0
+        }
+    }
+
+    fn raise(&mut self, r: usize, k: usize, v: f64, now: Option<f64>) {
         let h = self.thickness(r, k) + v / self.grid.area[k];
         self.set_thickness(r, k, h, now);
     }
@@ -366,6 +402,10 @@ impl Plates {
             return;
         };
         let (f, href) = ((-dt / tau).exp(), self.budget.reference_thickness);
+        // without continents at the start there is no h_ref to decay toward
+        if href <= 0.0 {
+            return;
+        }
         let mut lost = 0.0;
         for pl in &mut self.plates {
             for (k, c) in pl.crust.iter_mut().enumerate() {

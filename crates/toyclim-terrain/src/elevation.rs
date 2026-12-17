@@ -74,7 +74,7 @@ pub fn sea_level(z: &[f64], area: &[f64], volume: f64) -> f64 {
 /// land fraction it gives. Cells of equal height are flooded together, so only some fractions can be
 /// reached (a plateau of sea floor of one age floods all at once); the nearest reachable one to `f`
 /// is used (owner, question 101; ties: the lower), with the sea level halfway between the lowest
-/// land height and the highest flooded one. Cells with a height that is not finite are left out.
+/// land height and the highest flooded one. The lowest group of cells is always sea. Cells with a height that is not finite are left out.
 pub fn ocean_volume_for_land_fraction(z: &[f64], area: &[f64], f: f64) -> (f64, f64) {
     let total: f64 = area.iter().sum();
     let mut idx: Vec<usize> = (0..z.len()).filter(|&i| z[i].is_finite()).collect();
@@ -85,7 +85,9 @@ pub fn ocean_volume_for_land_fraction(z: &[f64], area: &[f64], f: f64) -> (f64, 
     for (n, &i) in idx.iter().enumerate() {
         land += area[i];
         let end = idx.get(n + 1).is_none_or(|&j| z[j] != z[i]);
-        if end {
+        // all land is not offered: a volume of 0 puts the sea level on the lowest cells, which
+        // then count as sea (elevation 0)
+        if end && n + 1 < idx.len() {
             let d = (land / total - f).abs();
             if d < best.0 {
                 best = (d, n + 1, land / total);
@@ -113,6 +115,29 @@ mod tests {
 
     /// d(0) = 2500 m, d(16) = 3900 m (eq. 21), d(100) = 6400 − 3200 e^{−100/62.8} (eq. 22),
     /// continuous at the switch to 1e-9 m, increasing.
+    /// Review of PR C: the target 1 (all land) gives the largest fraction a sea level can show,
+    /// with the lowest cells as sea, and the moment shows the fraction reported.
+    #[test]
+    fn all_land_is_not_reported() {
+        let z = [-10.0, -10.0, 5.0, 7.0, 7.0, 9.0];
+        let area = [1.0; 6];
+        for (f, want) in [
+            (1.0, 4.0 / 6.0),
+            (0.9, 4.0 / 6.0),
+            (0.0, 0.0),
+            (0.4, 3.0 / 6.0),
+        ] {
+            let (v, reached) = ocean_volume_for_land_fraction(&z, &area, f);
+            let s = sea_level(&z, &area, v);
+            let land = z.iter().filter(|&&z| z - s > 0.0).count() as f64 / 6.0;
+            assert!((reached - want).abs() < 1e-12, "{f}: {reached} vs {want}");
+            assert!(
+                (land - reached).abs() < 1e-12,
+                "{f}: shown {land}, reported {reached}"
+            );
+        }
+    }
+
     #[test]
     fn depth_age_law() {
         assert_eq!(depth_age(0.0), 2500.0);

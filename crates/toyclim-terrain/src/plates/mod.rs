@@ -299,16 +299,7 @@ impl Plates {
             });
         }
         h.budget.continental_start = h.continental_volume();
-        let land: f64 = (0..h.grid.len())
-            .flat_map(|k| h.plates.iter().map(move |pl| (k, pl)))
-            .filter(|(k, pl)| pl.crust[*k].is_some_and(|c| c.continental) && h.inside(pl.psi[*k]))
-            .map(|(k, _)| h.grid.area[k])
-            .sum();
-        h.budget.reference_thickness = if land > 0.0 {
-            h.budget.continental_start / land
-        } else {
-            0.0
-        };
+        h.budget.reference_thickness = h.mean_continental_thickness();
         let z = h.heights();
         h.ocean_volume = z
             .iter()
@@ -337,7 +328,7 @@ impl Plates {
     pub fn load(s: SavedPlates, threads: usize) -> Self {
         let grid = Icosphere::new(s.level);
         let (faces, around) = faces_of(&grid);
-        Plates {
+        let mut h = Plates {
             grid,
             faces,
             around,
@@ -352,7 +343,12 @@ impl Plates {
             shortening: s.shortening,
             joins: s.joins,
             threads: threads.max(1),
+        };
+        // a save from before the belts (no h_ref): the continents' present mean thickness
+        if h.budget.reference_thickness <= 0.0 {
+            h.budget.reference_thickness = h.mean_continental_thickness();
         }
+        h
     }
 
     /// Cap of ψ \[rad\].
@@ -529,6 +525,7 @@ impl Plates {
         let start = self.time;
         self.time += dt;
         if np < 2 {
+            self.decay_belts(dt);
             return;
         }
         let others = par_map(n * np, self.threads, |i| self.others(i / n, i % n));
@@ -555,20 +552,13 @@ impl Plates {
                 }
                 let Some(c) = pl.crust[k] else { continue };
                 let x = pl.to_world(self.grid.pos[k]);
-                let cutter = rule[p * n + k].1;
-                let r = cutter.unwrap_or_else(|| {
-                    (0..np)
-                        .filter(|&q| q != p)
-                        .min_by(|&a, &b| {
-                            self.psi_at(a, x)
-                                .total_cmp(&self.psi_at(b, x))
-                                .then(a.cmp(&b))
-                        })
-                        .expect("another piece")
-                });
                 if !c.continental {
                     continue;
                 }
+                // under the piece that cut it; a cell that nothing cut (the edge moved past it by
+                // the renewal alone) gives its crust back to its own piece, without a belt
+                let cutter = rule[p * n + k].1;
+                let r = cutter.unwrap_or(p);
                 // at the point where the ranking was asked ([`Plates::above`])
                 let xs = self.grid.pos[self.grid.nearest(x)];
                 match cutter {
@@ -582,6 +572,7 @@ impl Plates {
                     x,
                     r,
                     volume: self.grid.area[k] * c.thickness,
+                    belt: cutter.is_some(),
                 });
             }
         }
@@ -621,10 +612,26 @@ impl Plates {
             }
             pl.psi = new;
         }
-        // the crust of the exits goes to the upper pieces, in piece and cell order
+        // the crust of the exits goes to the upper pieces, in piece and cell order; a receiver that
+        // has no cell left inside after this step gives way to the piece lowest in ψ at the point
+        // that has one
         for e in &exits {
-            self.deposit(e.r, e.x, e.volume);
-            self.budget.collision_volume += e.volume;
+            let r = if self.has_inside(e.r) {
+                e.r
+            } else {
+                (0..np)
+                    .filter(|&q| self.has_inside(q))
+                    .min_by(|&a, &b| {
+                        self.psi_at(a, e.x)
+                            .total_cmp(&self.psi_at(b, e.x))
+                            .then(a.cmp(&b))
+                    })
+                    .expect("a piece with a cell inside")
+            };
+            self.deposit(r, e.x, e.volume, e.belt);
+            if e.belt {
+                self.budget.collision_volume += e.volume;
+            }
         }
         for (key, v, m) in closing {
             self.add_shortening(key.0, key.1, dt * v / m as f64);

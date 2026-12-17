@@ -327,3 +327,46 @@ fn record_one_collision() {
         );
     }
 }
+
+/// Review of PR C: a lone piece still decays (the step returns early with one piece), and a save
+/// from before the belts (no h_ref) decays toward the continents' present mean, not toward 0.
+#[test]
+fn decay_alone_and_after_an_old_save() {
+    let mut h = Plates::new(
+        Icosphere::new(3),
+        &[(Z, 0.01)],
+        |_, _| 1.0,
+        |_, x| PlateCrust {
+            continental: x[2] > 0.0,
+            thickness: if x[2] > 0.5 { 60_000.0 } else { 35_000.0 },
+            made: -10.0,
+            belt: None,
+        },
+        1,
+    );
+    let href = h.budget.reference_thickness;
+    let top = |h: &Plates| {
+        h.plates[0]
+            .crust
+            .iter()
+            .flatten()
+            .map(|c| c.thickness)
+            .fold(0.0, f64::max)
+    };
+    let before = top(&h);
+    h.step(10.0);
+    let tau = h.settings.belt_decay_myr.unwrap();
+    let want = href + (before - href) * (-10.0 / tau).exp();
+    eprintln!(
+        "lone piece: thickest {before:.0} -> {:.0} m (expected {want:.0})",
+        top(&h)
+    );
+    assert!((top(&h) - want).abs() < 1e-6 * want);
+    // an old save: no reference thickness
+    let mut s = serde_json::to_value(h.save()).unwrap();
+    s["budget"]["reference_thickness"] = 0.0.into();
+    let old = Plates::load(serde_json::from_value(s).unwrap(), 1);
+    let mean = old.mean_continental_thickness();
+    assert!(mean > 30_000.0);
+    assert_eq!(old.budget.reference_thickness, mean);
+}
