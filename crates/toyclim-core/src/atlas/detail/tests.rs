@@ -1292,13 +1292,18 @@ fn rain_extremes() {
     for i in samples {
         let step = steps[i];
         let w = SnapshotWeather::read(&mut a, step).unwrap();
-        let d = draw(
+        let mut d = draw(
             &dg,
             &w.cells(),
             a.planet.radius,
             step as f64 * a.dt,
             VIEWER_SEED,
         );
+        if let Some(sub) = std::env::var("SETTLE").ok().and_then(|x| x.parse().ok()) {
+            let t0 = std::time::Instant::now();
+            d.settle(&dg, &w.cells(), sub);
+            println!("settle {sub}: {:.0} ms", t0.elapsed().as_secs_f64() * 1e3);
+        }
         let model_max = w.rain.iter().cloned().fold(0.0, f64::max);
         let fine_max = d.rain.iter().cloned().fold(0.0, f64::max);
         let (rows, cols) = (1800usize, 3600usize);

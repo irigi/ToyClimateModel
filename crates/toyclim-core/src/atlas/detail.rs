@@ -646,12 +646,20 @@ impl Detail {
     /// The drawing at a point (μ = sin φ, longitude \[rad\]), as [`draw`] computes it at its
     /// fine points, from the cell values alone; what the viewer's shader computes per pixel.
     pub fn eval_at(&self, dg: &DetailGrid, mu: f64, lon: f64) -> PointDetail {
-        let cp = &self.cells;
         let c0 = (1.0 - mu * mu).max(0.0).sqrt();
         let r = [c0 * lon.cos(), c0 * lon.sin(), mu];
         // the point of the straight cells that is drawn here: it says which cell this is
         let l = dg.loc_at(mu, lon);
+        self.eval_loc(dg, r, &l).0
+    }
+
+    /// [`Detail::eval_at`] at the planet's point `r`, drawn from `l`; also the cloud water before its
+    /// closing factor without the thickening by rain, and the part of it that rain thickens.
+    fn eval_loc(&self, dg: &DetailGrid, r: [f64; 3], l: &Loc) -> (PointDetail, f64, f64) {
+        let cp = &self.cells;
+        let l = *l;
         let k = l.j * dg.nlon + l.i;
+        let mut parts = (0.0, 0.0);
         let (us, vs) = (dg.smooth_at(&l, &cp.u), dg.smooth_at(&l, &cp.v));
         let (east, north) = east_north(r);
         let v = [0, 1, 2].map(|i| us * east[i] + vs * north[i]);
@@ -680,13 +688,91 @@ impl Detail {
             };
             let f = c * (2.0 * g).exp() * (1.0 + (RAIN_THICK - 1.0) * wet)
                 + DRIZZLE * (2.0 * g).exp() * cp.water_bare[k];
-            cp.water_a[k] * (f * dg.smooth_min_at(&l, &cp.water_k)) + cp.water_b[k]
+            let ks = dg.smooth_min_at(&l, &cp.water_k);
+            parts = (
+                (c + DRIZZLE * cp.water_bare[k]) * (2.0 * g).exp() * ks,
+                (RAIN_THICK - 1.0) * c * (2.0 * g).exp() * ks,
+            );
+            cp.water_a[k] * (f * ks) + cp.water_b[k]
         });
-        PointDetail {
+        let p = PointDetail {
             g,
             cover: c,
             rain,
             water,
+        };
+        (p, parts.0, parts.1)
+    }
+
+    /// PROTOTYPE (question 88): the closing factors of rain and cloud water set again from the means
+    /// of the drawing over `sub` × `sub` points of equal area per bent cell. [`draw`] sets them at its
+    /// own points, a pattern's finest wavelength is only two of those wide, and rain that peaks between
+    /// them was not counted. Only the factors change (`cells`): the fine fields of `self` do not.
+    pub fn settle(&mut self, dg: &DetailGrid, w: &CellWeather, sub: usize) {
+        let (nlat, nlon) = (dg.nlat, dg.nlon);
+        let this = &*self;
+        let dl = std::f64::consts::TAU / nlon as f64;
+        let cell = |k: usize, sub: usize| -> (f64, f64, f64) {
+            let n = (sub * sub) as f64;
+            let cp = &this.cells;
+            let (j, i) = (k / nlon, k % nlon);
+            let rain = w.rain[k].max(0.0);
+            let wt = w.water.map_or(0.0, |x| x[k].max(0.0));
+            let old = (
+                cp.rain_a[k],
+                cp.rain_top[k],
+                cp.water_a.get(k).copied().unwrap_or(0.0),
+            );
+            if rain <= 0.0 && wt <= 0.0 {
+                return old;
+            }
+            let (e0, e1) = (dg.mu_edges[j], dg.mu_edges[j + 1]);
+            let (mut sr, mut top, mut sb, mut st) = (0.0, 0.0f64, 0.0, 0.0);
+            for p in 0..sub * sub {
+                let mu = e0 + (e1 - e0) * ((p / sub) as f64 + 0.5) / sub as f64;
+                let lon = (i as f64 - 0.5 + ((p % sub) as f64 + 0.5) / sub as f64) * dl;
+                let c = (1.0 - mu * mu).max(0.0).sqrt();
+                let x = dg.bend([c * lon.cos(), c * lon.sin(), mu]);
+                let (e, b, t) = this.eval_loc(dg, x, &dg.locate(mu, lon));
+                sr += e.rain;
+                top = top.max(e.rain);
+                sb += b;
+                st += t * e.rain;
+            }
+            // evenly filled cells (b > 0, a = 0) stay as they are
+            let f = if sr > 0.0 && cp.rain_a[k] > 0.0 {
+                rain * n / sr
+            } else {
+                1.0
+            };
+            let m = (sb + if top > 0.0 { st / top } else { 0.0 }) / n;
+            let a = if m > 0.0 && old.2 > 0.0 {
+                wt / m
+            } else {
+                old.2
+            };
+            (old.0 * f, top * f, a)
+        };
+        let new: Vec<(f64, f64, f64)> = (0..nlat * nlon)
+            .into_par_iter()
+            .map(|k| {
+                // cells whose factor changes by more than a tenth between two passes are hard ones:
+                // passes twice as fine, at most 8 times, until it settles
+                let (mut r, mut s, mut last) = (cell(k, sub), sub, this.cells.rain_a[k]);
+                while s < 8 * sub && (last - r.0).abs() > 0.1 * r.0 {
+                    last = r.0;
+                    s *= 2;
+                    r = cell(k, s);
+                }
+                r
+            })
+            .collect();
+        for (k, (a, t, wa)) in new.into_iter().enumerate() {
+            self.cells.rain_a[k] = a;
+            self.cells.rain_top[k] = t;
+            if !self.cells.water_a.is_empty() {
+                self.cells.water_a[k] = wa;
+            }
         }
     }
 }
