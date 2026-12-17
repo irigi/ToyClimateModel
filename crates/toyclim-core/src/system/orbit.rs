@@ -521,11 +521,15 @@ mod tests {
     /// Finding 3: a synchronous oblique planet on a circular orbit. The substellar point
     /// matches direct geometry, and traces the figure of eight: λ − λ₀ = A(t) − A(0) has two
     /// cycles per orbit (equal at L_s and L_s + π, where δ changes sign), crosses λ₀ on the
-    /// equator at L_s = 0 and π, and its largest excursion is the review's table (2.5°, 9.9°,
-    /// 19.5° at ε = 23°, 45°, 60°; to 0.1°).
+    /// equator at L_s = 0 and π, and its largest excursion is |atan √cos ε − atan(1/√cos ε)|
+    /// (at tan L_s = 1/√cos ε): 2.47°, 9.88°, 19.47° at ε = 23.44°, 45°, 60°, the review's
+    /// table (whose 2.5° is for ε = 23.44°, not 23°); checked to 0.001°.
     #[test]
     fn sun_longitude_synchronous_figure_of_eight() {
-        for (eps, amp) in [(23.0f64, 2.5f64), (45.0, 9.9), (60.0, 19.5)] {
+        for eps in [23.44f64, 45.0, 60.0] {
+            let c = eps.to_radians().cos().sqrt();
+            let amp = (c.atan() - (1.0 / c).atan()).abs().to_degrees();
+            assert!((amp - [2.4666, 9.8793, 19.4712][(eps as usize) / 30]).abs() < 1e-3);
             let year = 10.0 * 86400.0;
             let mut o = Orbit::earth_like(TAU / year);
             o.year = year;
@@ -550,7 +554,7 @@ mod tests {
                 assert!((s.declination + s2.declination).abs() < 1e-9);
             }
             assert!(
-                (max_dev.to_degrees() - amp).abs() < 0.1,
+                (max_dev.to_degrees() - amp).abs() < 1e-3,
                 "ε {eps}: {}",
                 max_dev.to_degrees()
             );
