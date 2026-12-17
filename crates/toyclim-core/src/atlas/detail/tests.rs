@@ -941,3 +941,52 @@ fn rain_gate_is_continuous_between_rainy_cells() {
     println!("rain edge ratio between cloudy and thinly clouded cells: {ratio:.2}");
     assert!(ratio < 2.0, "rain cut along the edge: {ratio:.2}");
 }
+
+/// The drawing evaluated at any point from the cell values ([`Detail::eval_at`], what the
+/// viewer's shader computes) equals [`draw`] at its fine points, with and without cloud water,
+/// on a moving pattern; and is continuous between fine points (no jump at cell edges larger
+/// than between the fine points themselves).
+#[test]
+fn eval_at_matches_draw() {
+    let g = grid(16, 32);
+    let dg = DetailGrid::new(&g, 4);
+    let (cover, rain, water) = weather(g.len());
+    let u: Vec<f64> = (0..g.len())
+        .map(|k| 10.0 * ((k % 7) as f64 - 3.0))
+        .collect();
+    let v: Vec<f64> = (0..g.len()).map(|k| 4.0 * ((k % 5) as f64 - 2.0)).collect();
+    for wat in [Some(&water[..]), None] {
+        let w = CellWeather {
+            cover: &cover,
+            rain: &rain,
+            water: wat,
+            u: &u,
+            v: &v,
+        };
+        let d = draw(&dg, &w, R, 3.7e5, 11);
+        let (_, cols) = dg.shape();
+        let mut worst: f64 = 0.0;
+        for p in 0..dg.len() {
+            let (mu, lon) = (dg.fine_mu[p / cols], dg.fine_lon[p % cols]);
+            let e = d.eval_at(&dg, mu, lon);
+            let rel = |a: f64, b: f64| (a - b).abs() / (1.0 + b.abs());
+            worst = worst
+                .max(rel(e.g, d.g[p]))
+                .max(rel(e.cover, d.cover[p]))
+                .max(rel(e.rain, d.rain[p]));
+            if let (Some(x), Some(y)) = (e.water, &d.water) {
+                worst = worst.max(rel(x, y[p]));
+            }
+            assert_eq!(e.water.is_some(), wat.is_some());
+        }
+        assert!(worst < 1e-9, "eval_at against draw: {worst:e}");
+        // longitudes outside [0, 2π) and the poles
+        let a = d.eval_at(&dg, 0.3, 1.0);
+        let b = d.eval_at(&dg, 0.3, 1.0 + std::f64::consts::TAU);
+        assert!((a.cover - b.cover).abs() < 1e-9);
+        for mu in [1.0, -1.0] {
+            let x = d.eval_at(&dg, mu, 0.5);
+            assert!(x.cover.is_finite() && x.rain.is_finite());
+        }
+    }
+}

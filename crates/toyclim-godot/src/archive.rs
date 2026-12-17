@@ -4,6 +4,7 @@
 use crate::{rf_image, rgba_image, rgbaf_image};
 use godot::classes::Image;
 use godot::prelude::*;
+use toyclim_core::atlas::detail::{self, Detail, DetailGrid, SnapshotWeather};
 use toyclim_core::atlas::flow::{FlowImage, WindLevel};
 use toyclim_core::atlas::koppen;
 use toyclim_core::atlas::products::Explorer;
@@ -25,6 +26,8 @@ pub struct ClimateArchive {
     /// Snapshot steps of the "Now" timeline (those with near-surface temperature).
     steps: Vec<u64>,
     last_error: GString,
+    /// The drawn detail of the last "Now" step asked for (display only; view 4).
+    detail: Option<(u64, DetailGrid, Detail)>,
 }
 
 #[godot_api]
@@ -230,6 +233,108 @@ impl ClimateArchive {
             Err(e) => self.last_error = GString::from(e.as_str()),
         }
         d
+    }
+
+    /// Drawn detail (view 4 of `docs/plans/fine-detail.md`, **invented**, display only) at "Now"
+    /// step `index`, for the shader: the cell values as four FORMAT_RGBAF images of nlon ×
+    /// nlat (`cells0`: d, e, u, v; `cells1`: wet, largest cover, rain factor, water factor;
+    /// `cells2`: cover a, b, rain a, b; `cells3`: water a, b, largest rain, bare rain + 2 bare
+    /// water), the μ of the cell centres and edges (`mu`, FORMAT_RF, nlat + 1 × 2), the waves
+    /// of the pattern (`waves`: fade, back, scale, offset each; `seeds`) and `has_water`,
+    /// `cover_name`, `ms` (time to draw). Empty with `get_last_error` when the step lacks an
+    /// input (cover, rain or the 850 hPa wind).
+    #[func]
+    fn get_detail(&mut self, index: i64) -> VarDictionary {
+        let mut out = VarDictionary::new();
+        let Some(TimeSel::Snapshot { step, .. }) = self.sel(SCALE_NOW, index, false) else {
+            return out;
+        };
+        let Some(ex) = self.ex.as_mut() else {
+            return out;
+        };
+        let t0 = std::time::Instant::now();
+        if self.detail.as_ref().map(|d| d.0) != Some(step) {
+            let a = &mut ex.archive;
+            let w = match SnapshotWeather::read(a, step) {
+                Ok(w) => w,
+                Err(e) => {
+                    self.last_error = GString::from(format!("drawn detail: {e}").as_str());
+                    return out;
+                }
+            };
+            let dg = DetailGrid::new(&a.grid, detail::VIEWER_SUB);
+            let d = detail::draw(
+                &dg,
+                &w.cells(),
+                a.planet.radius,
+                step as f64 * a.dt,
+                detail::VIEWER_SEED,
+            );
+            self.detail = Some((step, dg, d));
+            out.set("cover_name", w.cover_name);
+        }
+        let (_, dg, d) = self.detail.as_ref().unwrap();
+        let c = &d.cells;
+        let (nlat, nlon) = (dg.nlat, dg.nlon);
+        let n = nlat * nlon;
+        let pick = |v: &Vec<f64>, k: usize| v.get(k).copied().unwrap_or(0.0) as f32;
+        let pack = |f: [&Vec<f64>; 4]| -> Vec<f32> {
+            (0..n).flat_map(|k| f.map(|v| pick(v, k))).collect()
+        };
+        let bare: Vec<f64> = (0..n)
+            .map(|k| c.bare[k] + 2.0 * c.water_bare.get(k).copied().unwrap_or(0.0))
+            .collect();
+        let imgs = [
+            pack([&c.d, &c.e, &c.u, &c.v]),
+            pack([&c.wet, &c.cover_top, &c.rain_k, &c.water_k]),
+            pack([&c.cover_a, &c.cover_b, &c.rain_a, &c.rain_b]),
+            pack([&c.water_a, &c.water_b, &c.rain_top, &bare]),
+        ];
+        for (i, px) in imgs.iter().enumerate() {
+            if let Some(im) = rgbaf_image(nlon, nlat, px) {
+                out.set(format!("cells{i}").as_str(), &im);
+            }
+        }
+        let mut mu: Vec<f32> = dg.mu_centres.iter().map(|&x| x as f32).collect();
+        mu.push(0.0);
+        mu.extend(dg.mu_edges.iter().map(|&x| x as f32));
+        if let Some(im) = rf_image(nlat + 1, 2, &mu) {
+            out.set("mu", &im);
+        }
+        let waves: Vec<f32> = d
+            .waves
+            .iter()
+            .flat_map(|w| [w.fade as f32, w.back as f32, w.scale as f32, w.off as f32])
+            .collect();
+        let seeds: Vec<i32> = d.waves.iter().map(|w| w.seed as i32).collect();
+        out.set("waves", &PackedFloat32Array::from(waves.as_slice()));
+        out.set("seeds", &PackedInt32Array::from(seeds.as_slice()));
+        let k: Vec<f32> = detail::shader_constants()
+            .iter()
+            .map(|&x| x as f32)
+            .collect();
+        out.set("consts", &PackedFloat32Array::from(k.as_slice()));
+        out.set("nlat", nlat as i64);
+        out.set("nlon", nlon as i64);
+        out.set("has_water", !c.water_k.is_empty());
+        out.set("ms", t0.elapsed().as_secs_f64() * 1e3);
+        out
+    }
+
+    /// The drawn detail of the last [`get_detail`] at a point, computed on the CPU from the same
+    /// cell values as the shader: Vector3(cover 0–1, rain mm/day, cloud water or −1). For the
+    /// check that the shader and the CPU agree.
+    #[func]
+    fn detail_at(&self, lat: f64, lon: f64) -> Vector3 {
+        let Some((_, dg, d)) = self.detail.as_ref() else {
+            return Vector3::new(-1.0, -1.0, -1.0);
+        };
+        let p = d.eval_at(dg, lat.to_radians().sin(), lon.to_radians());
+        Vector3::new(
+            p.cover as real,
+            p.rain as real,
+            p.water.unwrap_or(-1.0) as real,
+        )
     }
 
     /// The live planet view's surface colour (FORMAT_RGBA8) at the selection.

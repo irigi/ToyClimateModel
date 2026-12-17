@@ -40,6 +40,7 @@
 //! (work order step 6 calibrates them once, on Earth).
 
 use crate::grid::GaussianGrid;
+use rayon::prelude::*;
 
 /// Roughness: amplitude of an octave ∝ λ^H (by eye; 1/3, a k^(−5/3) spectrum, looks too grainy).
 pub const H: f64 = 0.6;
@@ -86,6 +87,10 @@ pub struct DetailGrid {
     pub fine_mu: Vec<f64>,
     /// Longitude of the fine columns \[rad\].
     pub fine_lon: Vec<f64>,
+    /// μ of the cell centres (the Gaussian latitudes), north to south.
+    pub mu_centres: Vec<f64>,
+    /// μ of the cell edges, from 1 (north pole) to −1, `nlat + 1` values.
+    pub mu_edges: Vec<f64>,
     // linear interpolation between cell centres: row (j0, weight) and column (i0, weight)
     j0: Vec<usize>,
     wj: Vec<f64>,
@@ -140,11 +145,78 @@ impl DetailGrid {
             sub,
             fine_mu,
             fine_lon,
+            mu_centres: grid.mu.clone(),
+            mu_edges: edges,
             j0,
             wj,
             i0,
             wi,
         }
+    }
+
+    /// Where a point (μ = sin φ, longitude \[rad\]) lies: its cell, the interpolation between
+    /// cell centres of [`DetailGrid::smooth`] and its place in the cell of
+    /// [`DetailGrid::smooth_min`]. At the fine points it gives exactly what those use, so the
+    /// drawing can be evaluated anywhere (the viewer's shader does the same per pixel).
+    pub fn locate(&self, mu: f64, lon: f64) -> Loc {
+        let (nlat, nlon) = (self.nlat, self.nlon);
+        let dl = std::f64::consts::TAU / nlon as f64;
+        let lon = (lon + 0.5 * dl).rem_euclid(std::f64::consts::TAU) - 0.5 * dl;
+        let k = self.mu_centres.partition_point(|&c| c > mu);
+        let (j0, wj) = if k == 0 {
+            (0, 0.0)
+        } else if k >= nlat {
+            (nlat - 2, 1.0)
+        } else {
+            let c = &self.mu_centres;
+            (k - 1, (c[k - 1] - mu) / (c[k - 1] - c[k]))
+        };
+        let c = lon / dl;
+        let f = c.floor();
+        let x = (lon + 0.5 * dl) / dl;
+        let j = self
+            .mu_edges
+            .partition_point(|&e| e >= mu)
+            .saturating_sub(1)
+            .min(nlat - 1);
+        let e = &self.mu_edges;
+        Loc {
+            j,
+            i: (x.floor() as i64).rem_euclid(nlon as i64) as usize,
+            j0: j0.min(nlat.saturating_sub(2)),
+            wj,
+            i0: (f as i64).rem_euclid(nlon as i64) as usize,
+            wi: c - f,
+            py: 2.0 * (e[j] - mu) / (e[j] - e[j + 1]) - 1.0,
+            px: 2.0 * (x - x.floor()) - 1.0,
+        }
+    }
+
+    /// [`DetailGrid::smooth`] at one point.
+    pub fn smooth_at(&self, l: &Loc, f: &[f64]) -> f64 {
+        let nlon = self.nlon;
+        let (j, w) = (l.j0, l.wj);
+        let j1 = (j + 1).min(self.nlat - 1);
+        let (a, b, t) = (l.i0, (l.i0 + 1) % nlon, l.wi);
+        let up = f[j * nlon + a] * (1.0 - t) + f[j * nlon + b] * t;
+        let dn = f[j1 * nlon + a] * (1.0 - t) + f[j1 * nlon + b] * t;
+        up * (1.0 - w) + dn * w
+    }
+
+    /// [`DetailGrid::smooth_min`] at one point.
+    pub fn smooth_min_at(&self, l: &Loc, f: &[f64]) -> f64 {
+        let (nlat, nlon) = (self.nlat, self.nlon);
+        let at = |j: i64, i: i64| -> f64 {
+            let j = j.clamp(0, nlat as i64 - 1) as usize;
+            f[j * nlon + i.rem_euclid(nlon as i64) as usize]
+        };
+        let (j, i) = (l.j as i64, l.i as i64);
+        let (dj, wy) = (if l.py < 0.0 { -1 } else { 1 }, l.py.abs());
+        let (di, wx) = (if l.px < 0.0 { -1 } else { 1 }, l.px.abs());
+        let own = at(j, i);
+        let (ns, ew) = (own.min(at(j + dj, i)), own.min(at(j, i + di)));
+        let corner = ns.min(ew).min(at(j + dj, i + di));
+        (own * (1.0 - wx) + ew * wx) * (1.0 - wy) + (ns * (1.0 - wx) + corner * wx) * wy
     }
 
     /// Fine points: rows × columns.
@@ -164,17 +236,17 @@ impl DetailGrid {
     pub fn smooth(&self, f: &[f64]) -> Vec<f64> {
         let (rows, cols) = self.shape();
         let nlon = self.nlon;
-        let mut out = Vec::with_capacity(rows * cols);
-        for r in 0..rows {
+        let mut out = vec![0.0; rows * cols];
+        out.par_chunks_mut(cols).enumerate().for_each(|(r, row)| {
             let (j, w) = (self.j0[r], self.wj[r]);
             let j1 = (j + 1).min(self.nlat - 1);
-            for c in 0..cols {
+            for (c, o) in row.iter_mut().enumerate() {
                 let (a, b, t) = (self.i0[c], (self.i0[c] + 1) % nlon, self.wi[c]);
                 let up = f[j * nlon + a] * (1.0 - t) + f[j * nlon + b] * t;
                 let dn = f[j1 * nlon + a] * (1.0 - t) + f[j1 * nlon + b] * t;
-                out.push(up * (1.0 - w) + dn * w);
+                *o = up * (1.0 - w) + dn * w;
             }
-        }
+        });
         out
     }
 
@@ -190,22 +262,20 @@ impl DetailGrid {
         };
         // place in the cell from its centre, in half cells: -1 at one edge, 1 at the other
         let place = |p: usize| 2.0 * ((p % s) as f64 + 0.5) / s as f64 - 1.0;
-        let mut out = Vec::with_capacity(rows * cols);
-        for r in 0..rows {
+        let mut out = vec![0.0; rows * cols];
+        out.par_chunks_mut(cols).enumerate().for_each(|(r, row)| {
             let (j, y) = ((r / s) as i64, place(r));
             let (dj, wy) = (if y < 0.0 { -1 } else { 1 }, y.abs());
-            for c in 0..cols {
+            for (c, o) in row.iter_mut().enumerate() {
                 let (i, x) = ((c / s) as i64, place(c));
                 let (di, wx) = (if x < 0.0 { -1 } else { 1 }, x.abs());
                 let own = at(j, i);
                 let (ns, ew) = (own.min(at(j + dj, i)), own.min(at(j, i + di)));
                 let corner = ns.min(ew).min(at(j + dj, i + di));
-                out.push(
-                    (own * (1.0 - wx) + ew * wx) * (1.0 - wy)
-                        + (ns * (1.0 - wx) + corner * wx) * wy,
-                );
+                *o = (own * (1.0 - wx) + ew * wx) * (1.0 - wy)
+                    + (ns * (1.0 - wx) + corner * wx) * wy;
             }
-        }
+        });
         out
     }
 
@@ -213,14 +283,16 @@ impl DetailGrid {
     pub fn mean(&self, f: &[f64]) -> Vec<f64> {
         let (s, nlon, cols) = (self.sub, self.nlon, self.nlon * self.sub);
         let mut m = vec![0.0; self.nlat * nlon];
-        for (r, row) in f.chunks(cols).enumerate() {
-            let j = r / s;
-            for (c, &x) in row.iter().enumerate() {
-                m[j * nlon + c / s] += x;
-            }
-        }
         let n = (s * s) as f64;
-        m.iter_mut().for_each(|x| *x /= n);
+        // one model row per task; inside it the same order of sums as a plain loop
+        m.par_chunks_mut(nlon).enumerate().for_each(|(j, mrow)| {
+            for row in f[j * s * cols..(j + 1) * s * cols].chunks(cols) {
+                for (c, &x) in row.iter().enumerate() {
+                    mrow[c / s] += x;
+                }
+            }
+            mrow.iter_mut().for_each(|x| *x /= n);
+        });
         m
     }
 
@@ -277,6 +349,78 @@ impl DetailGrid {
         }
         out
     }
+}
+
+/// Where a point lies on the model grid ([`DetailGrid::locate`]).
+#[derive(Clone, Copy, Debug)]
+pub struct Loc {
+    /// Its cell (row north to south, column).
+    pub j: usize,
+    pub i: usize,
+    j0: usize,
+    wj: f64,
+    i0: usize,
+    wi: f64,
+    /// Place in the cell from its centre, in half cells (−1 at the northern or western edge).
+    py: f64,
+    px: f64,
+}
+
+/// One copy of one octave of the pattern at one time: the noise seed, the weight (amplitude ·
+/// fade · normalisation), `back` = (age − ½) τ / radius \[s/m\] (times the wind, how far the
+/// copy has moved on the unit sphere since the middle of its life), and the lattice scale and
+/// offset. The viewer's shader gets these as uniforms, so it draws the
+/// same pattern without doing the time arithmetic in single precision.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Wave {
+    pub seed: u32,
+    pub fade: f64,
+    pub back: f64,
+    pub scale: f64,
+    pub off: f64,
+}
+
+/// The copies of the octaves `octs` at `time` \[s\] for a planet of `radius` \[m\].
+pub fn waves(octs: &[(f64, f64, f64)], radius: f64, time: f64, seed: u32) -> Vec<Wave> {
+    let var: f64 = octs.iter().map(|o| o.1 * o.1).sum();
+    let norm = 1.0 / var.sqrt().max(1e-300);
+    let mut out = Vec::with_capacity(2 * octs.len());
+    for (k, &(wave, amp, tau)) in octs.iter().enumerate() {
+        for copy in 0..2u32 {
+            let x = time / tau + 0.5 * copy as f64;
+            let birth = x.floor();
+            let age = x - birth;
+            out.push(Wave {
+                seed: seed
+                    .wrapping_add((birth as i64 as u32).wrapping_mul(4))
+                    .wrapping_add(copy)
+                    .wrapping_add(1009 * k as u32),
+                fade: amp * (std::f64::consts::PI * age).sin() * norm,
+                back: (age - 0.5) * tau / radius,
+                scale: 2.0 / wave,
+                off: 17.3 * k as f64,
+            });
+        }
+    }
+    out
+}
+
+/// The pattern at one point `r` (unit vector) moving with `v` (\[m/s\], 3-D).
+pub fn pattern_at(r: [f64; 3], v: [f64; 3], waves: &[Wave]) -> f64 {
+    let mut g = 0.0;
+    for w in waves {
+        let mut p = [
+            r[0] - v[0] * w.back,
+            r[1] - v[1] * w.back,
+            r[2] - v[2] * w.back,
+        ];
+        let n = (p[0] * p[0] + p[1] * p[1] + p[2] * p[2]).sqrt();
+        for x in &mut p {
+            *x = *x / n * w.scale + w.off;
+        }
+        g += w.fade * noise3(p, w.seed);
+    }
+    g
 }
 
 /// 32-bit hash of an integer lattice point and a seed (the prototype's, wrapping u32).
@@ -341,32 +485,11 @@ pub fn pattern(
     time: f64,
     seed: u32,
 ) -> Vec<f64> {
-    let var: f64 = octs.iter().map(|o| o.1 * o.1).sum();
-    let norm = 1.0 / var.sqrt().max(1e-300);
-    let mut g = vec![0.0; pos.len()];
-    for (k, &(wave, amp, tau)) in octs.iter().enumerate() {
-        for copy in 0..2u32 {
-            let x = time / tau + 0.5 * copy as f64;
-            let birth = x.floor();
-            let age = x - birth;
-            let s = seed
-                .wrapping_add((birth as i64 as u32).wrapping_mul(4))
-                .wrapping_add(copy)
-                .wrapping_add(1009 * k as u32);
-            let fade = amp * (std::f64::consts::PI * age).sin() * norm;
-            let back = (age - 0.5) * tau / radius;
-            let (scale, off) = (2.0 / wave, 17.3 * k as f64);
-            for ((gp, r), v) in g.iter_mut().zip(pos).zip(vel) {
-                let mut p = [r[0] - v[0] * back, r[1] - v[1] * back, r[2] - v[2] * back];
-                let n = (p[0] * p[0] + p[1] * p[1] + p[2] * p[2]).sqrt();
-                for x in &mut p {
-                    *x = *x / n * scale + off;
-                }
-                *gp += fade * noise3(p, s);
-            }
-        }
-    }
-    g
+    let w = waves(octs, radius, time, seed);
+    pos.par_iter()
+        .zip(vel)
+        .map(|(r, v)| pattern_at(*r, *v, &w))
+        .collect()
 }
 
 /// One moment of the model in its cells (rows north to south), the input of [`draw`].
@@ -395,6 +518,70 @@ pub struct Detail {
     /// Cover and rain before the last correction (for the plan's 30 % stop rule).
     pub cover_first: Vec<f64>,
     pub rain_first: Vec<f64>,
+    /// The cell values and pattern waves that reproduce this drawing anywhere.
+    pub cells: CellParams,
+    pub waves: Vec<Wave>,
+}
+
+/// The drawing at one point: cover \[0–1\], rain \[mm/day\], cloud water (None without input).
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct PointDetail {
+    pub g: f64,
+    pub cover: f64,
+    pub rain: f64,
+    pub water: Option<f64>,
+}
+
+impl Detail {
+    /// The drawing at a point (μ = sin φ, longitude \[rad\]), as [`draw`] computes it at its
+    /// fine points, from the cell values alone; what the viewer's shader computes per pixel.
+    pub fn eval_at(&self, dg: &DetailGrid, mu: f64, lon: f64) -> PointDetail {
+        let cp = &self.cells;
+        let l = dg.locate(mu, lon);
+        let k = l.j * dg.nlon + l.i;
+        let c0 = (1.0 - mu * mu).max(0.0).sqrt();
+        let (sl, cl) = lon.sin_cos();
+        let r = [c0 * cl, c0 * sl, mu];
+        let (us, vs) = (dg.smooth_at(&l, &cp.u), dg.smooth_at(&l, &cp.v));
+        let v = [
+            us * -sl + vs * (-mu * cl),
+            us * cl + vs * (-mu * sl),
+            vs * c0,
+        ];
+        let g = pattern_at(r, v, &self.waves);
+        let ds = dg.smooth_at(&l, &cp.d);
+        let c_first = ((g + ds) / SOFT + 0.5).clamp(0.0, 1.0);
+        let c = cp.cover_a[k] * c_first + cp.cover_b[k];
+        let es = dg.smooth_at(&l, &cp.e);
+        let t = dg.smooth_min_at(&l, &cp.wet);
+        let top = dg.smooth_min_at(&l, &cp.cover_top);
+        let gate = if top > 0.0 {
+            ((c / top - GATE_LOW) / (GATE_HIGH - GATE_LOW)).clamp(0.0, 1.0)
+        } else {
+            1.0
+        };
+        let drizzle = DRIZZLE * (3.0 * g).exp();
+        let edge =
+            ((g + ds + EDGE_SLOPE * (t - EDGE_MID)) / EDGE_SOFT + 0.5).clamp(EDGE_FLOOR, 1.0);
+        let core = (((g + es).max(0.0) + drizzle) * c + drizzle * cp.bare[k]) * edge * gate;
+        let rain = cp.rain_a[k] * (core * dg.smooth_min_at(&l, &cp.rain_k)) + cp.rain_b[k];
+        let water = (!cp.water_k.is_empty()).then(|| {
+            let wet = if cp.rain_top[k] > 0.0 {
+                rain / cp.rain_top[k]
+            } else {
+                0.0
+            };
+            let f = c * (2.0 * g).exp() * (1.0 + (RAIN_THICK - 1.0) * wet)
+                + DRIZZLE * (2.0 * g).exp() * cp.water_bare[k];
+            cp.water_a[k] * (f * dg.smooth_min_at(&l, &cp.water_k)) + cp.water_b[k]
+        });
+        PointDetail {
+            g,
+            cover: c,
+            rain,
+            water,
+        }
+    }
 }
 
 /// Cell shifts d with mean(shape(smooth(d))) close to `target` (damped fixed-point steps;
@@ -416,7 +603,7 @@ fn fit_shift(dg: &DetailGrid, shape: impl Fn(&[f64]) -> Vec<f64>, target: &[f64]
 /// the two ([`DetailGrid::smooth_min`]). So a wet cell never spreads into a drier neighbour, and the
 /// factor falls to zero towards a dry cell. A cell's mean grows with its own value whatever the
 /// neighbours are, so the fit has a solution wherever f is not zero in the whole cell.
-fn fit_factor(dg: &DetailGrid, f: &[f64], target: &[f64]) -> Vec<f64> {
+fn fit_factor(dg: &DetailGrid, f: &[f64], target: &[f64]) -> (Vec<f64>, Vec<f64>) {
     let mean_f = dg.mean(f);
     let mut k: Vec<f64> = target
         .iter()
@@ -440,40 +627,90 @@ fn fit_factor(dg: &DetailGrid, f: &[f64], target: &[f64]) -> Vec<f64> {
     };
     for _ in 0..40 {
         let m = dg.mean(&drawn(&k));
+        let mut worst: f64 = 0.0;
         for ((x, t), y) in k.iter_mut().zip(target).zip(&m) {
             if *y > 0.0 && *x < EMPTY_K {
+                worst = worst.max((t / y - 1.0).abs());
                 *x *= (t / y).clamp(0.25, 4.0);
             }
         }
+        // converged: the closing step is then a no-op to rounding
+        if worst < 1e-12 {
+            break;
+        }
     }
-    drawn(&k)
+    let out = drawn(&k);
+    (k, out)
 }
 
-/// Make cell means exact: scale each cell (cells whose field is all zero are filled
-/// evenly), or, with `upper`, scale down or fill towards `upper` (1 for cover).
-fn close(dg: &DetailGrid, f: &[f64], target: &[f64], upper: Option<f64>) -> Vec<f64> {
+/// Make cell means exact: per cell, x ↦ a x + b. Scale each cell (cells whose field is all
+/// zero are filled evenly), or, with `upper`, scale down or fill towards `upper` (1 for cover).
+fn close_factors(
+    dg: &DetailGrid,
+    f: &[f64],
+    target: &[f64],
+    upper: Option<f64>,
+) -> (Vec<f64>, Vec<f64>) {
     let m = dg.mean(f);
+    m.iter()
+        .zip(target)
+        .map(|(&c, &t)| match upper {
+            None if c > 0.0 => (t / c, 0.0),
+            None => (0.0, t),
+            Some(u) => {
+                // x down + (u − x down) up
+                let down = if c > 0.0 { (t / c).min(1.0) } else { 0.0 };
+                let up = if c < u {
+                    ((t - c) / (u - c)).max(0.0)
+                } else {
+                    0.0
+                };
+                (down * (1.0 - up), u * up)
+            }
+        })
+        .unzip()
+}
+
+/// `a x + b` with the cell factors of [`close_factors`].
+fn apply(dg: &DetailGrid, f: &[f64], a: &[f64], b: &[f64]) -> Vec<f64> {
     let (s, nlon, cols) = (dg.sub, dg.nlon, dg.nlon * dg.sub);
-    let cell = |p: usize| (p / cols / s) * nlon + (p % cols) / s;
     f.iter()
         .enumerate()
         .map(|(p, &x)| {
-            let (c, t) = (m[cell(p)], target[cell(p)]);
-            match upper {
-                None if c > 0.0 => x * t / c,
-                None => t,
-                Some(u) => {
-                    let down = if c > 0.0 { (t / c).min(1.0) } else { 0.0 };
-                    let up = if c < u {
-                        ((t - c) / (u - c)).max(0.0)
-                    } else {
-                        0.0
-                    };
-                    x * down + (u - x * down) * up
-                }
-            }
+            let k = (p / cols / s) * nlon + (p % cols) / s;
+            a[k] * x + b[k]
         })
         .collect()
+}
+
+/// Everything per model cell that the drawing needs besides the pattern (rows north to south):
+/// with [`Detail::eval_at`] (and the viewer's shader, which gets these as textures) it can be
+/// drawn at any point.
+#[derive(Clone, Debug, Default)]
+pub struct CellParams {
+    /// Cloud: shift of the pattern, and the closing factors (cover = a c + b).
+    pub d: Vec<f64>,
+    pub cover_a: Vec<f64>,
+    pub cover_b: Vec<f64>,
+    /// Rain: shift, 1 where it rains, 1 where it rains without cloud, largest drawn cover,
+    /// factor (interpolated as `smooth_min`), closing factors.
+    pub e: Vec<f64>,
+    pub wet: Vec<f64>,
+    pub bare: Vec<f64>,
+    pub cover_top: Vec<f64>,
+    pub rain_k: Vec<f64>,
+    pub rain_a: Vec<f64>,
+    pub rain_b: Vec<f64>,
+    /// Cloud water: largest drawn rain, 1 where there is water but no cover, factor, closing
+    /// factors (empty without water input).
+    pub rain_top: Vec<f64>,
+    pub water_bare: Vec<f64>,
+    pub water_k: Vec<f64>,
+    pub water_a: Vec<f64>,
+    pub water_b: Vec<f64>,
+    /// The 850 hPa wind \[m/s\].
+    pub u: Vec<f64>,
+    pub v: Vec<f64>,
 }
 
 /// Draw clouds, rain and cloud water at `time` \[s\] (any origin; the same time gives the
@@ -494,7 +731,8 @@ pub fn draw(dg: &DetailGrid, w: &CellWeather, radius: f64, time: f64, seed: u32)
     };
     let d = fit_shift(dg, |x| cloud(x, SOFT), &cover);
     let c_first = cloud(&dg.smooth(&d), SOFT);
-    let c = close(dg, &c_first, &cover, Some(1.0));
+    let (cover_a, cover_b) = close_factors(dg, &c_first, &cover, Some(1.0));
+    let c = apply(dg, &c_first, &cover_a, &cover_b);
 
     // rain: the same pattern above a higher threshold, so inside the cloud; the share of the
     // cloudy area that rains grows with the cell's rain rate; a weak drizzle term follows
@@ -530,7 +768,8 @@ pub fn draw(dg: &DetailGrid, w: &CellWeather, radius: f64, time: f64, seed: u32)
     // factor ([`DetailGrid::smooth_min`]): continuous across cells, so the gate does not cut
     // along a cell edge, and nowhere above the cell's own, so a cell always keeps a place to
     // rain from (where its own largest cover is), however thin its cloud
-    let c_top = dg.smooth_min(&dg.top(&c));
+    let cover_top = dg.top(&c);
+    let c_top = dg.smooth_min(&cover_top);
     let gate = |p: usize| -> f64 {
         if c_top[p] > 0.0 {
             ((c[p] / c_top[p] - GATE_LOW) / (GATE_HIGH - GATE_LOW)).clamp(0.0, 1.0)
@@ -546,12 +785,34 @@ pub fn draw(dg: &DetailGrid, w: &CellWeather, radius: f64, time: f64, seed: u32)
             (((g[p] + es[p]).max(0.0) + drizzle) * c[p] + drizzle * bare[p]) * edge * gate(p)
         })
         .collect();
-    let r_first = fit_factor(dg, &core, &rain);
-    let r = close(dg, &r_first, &rain, None);
+    let (rain_k, r_first) = fit_factor(dg, &core, &rain);
+    let (rain_a, rain_b) = close_factors(dg, &r_first, &rain, None);
+    let r = apply(dg, &r_first, &rain_a, &rain_b);
 
     // cloud water: thicker where the pattern is strong and where it rains (up to RAIN_THICK times
     // at the cell's heaviest rain), same mean over the cell
-    let rain_top = dg.spread(&dg.top(&r));
+    let rain_top_cells = dg.top(&r);
+    let rain_top = dg.spread(&rain_top_cells);
+    let mut cells = CellParams {
+        d: d.clone(),
+        cover_a,
+        cover_b,
+        e,
+        wet,
+        bare: cover
+            .iter()
+            .zip(&rain)
+            .map(|(c, r)| if *c <= 0.0 && *r > 0.0 { 1.0 } else { 0.0 })
+            .collect(),
+        cover_top,
+        rain_k,
+        rain_a,
+        rain_b,
+        rain_top: rain_top_cells,
+        u: w.u.to_vec(),
+        v: w.v.to_vec(),
+        ..Default::default()
+    };
     let water = w.water.map(|wt| {
         let wt: Vec<f64> = wt.iter().map(|x| x.max(0.0)).collect();
         // cells with cloud water but no cover (with the lagged `clt`, or water the cover
@@ -561,6 +822,7 @@ pub fn draw(dg: &DetailGrid, w: &CellWeather, radius: f64, time: f64, seed: u32)
             .zip(&wt)
             .map(|(c, x)| if *c <= 0.0 && *x > 0.0 { 1.0 } else { 0.0 })
             .collect();
+        cells.water_bare = bare_w.clone();
         let bare_w = dg.spread(&bare_w);
         let f: Vec<f64> = (0..g.len())
             .map(|p| {
@@ -573,7 +835,12 @@ pub fn draw(dg: &DetailGrid, w: &CellWeather, radius: f64, time: f64, seed: u32)
                     + DRIZZLE * (2.0 * g[p]).exp() * bare_w[p]
             })
             .collect();
-        close(dg, &fit_factor(dg, &f, &wt), &wt, None)
+        let (k, first) = fit_factor(dg, &f, &wt);
+        let (a, b) = close_factors(dg, &first, &wt, None);
+        cells.water_k = k;
+        cells.water_a = a;
+        cells.water_b = b;
+        apply(dg, &first, &cells.water_a, &cells.water_b)
     });
     Detail {
         g,
@@ -582,6 +849,76 @@ pub fn draw(dg: &DetailGrid, w: &CellWeather, radius: f64, time: f64, seed: u32)
         water,
         cover_first: c_first,
         rain_first: r_first,
+        cells,
+        waves: waves(&octs, radius, time, seed),
+    }
+}
+
+/// The constants of the drawing in the order the viewer's shader takes them (`det_k`): SOFT,
+/// EDGE_SLOPE, EDGE_MID, EDGE_SOFT, EDGE_FLOOR, GATE_LOW, GATE_HIGH, DRIZZLE, RAIN_THICK.
+pub fn shader_constants() -> [f64; 9] {
+    [
+        SOFT, EDGE_SLOPE, EDGE_MID, EDGE_SOFT, EDGE_FLOOR, GATE_LOW, GATE_HIGH, DRIZZLE, RAIN_THICK,
+    ]
+}
+
+/// Seed of the drawn detail in the viewer (any fixed number: the same world, seed and time give
+/// the same picture).
+pub const VIEWER_SEED: u32 = 1;
+/// Fine points per model cell and direction of the viewer's drawing (the finest octave is
+/// about 1.9 / `VIEWER_SUB` of a cell).
+pub const VIEWER_SUB: usize = 8;
+
+/// One "Now" step of a saved run as the input of [`draw`]: cover (`clt_now` where the run has
+/// it, else `clt`, in [0, 1]), rain \[mm/day\], cloud water (`clwvi`, where the run has it) and
+/// the 850 hPa wind. Owned copies of [`CellWeather`]'s fields; an error names what is missing.
+pub struct SnapshotWeather {
+    pub cover: Vec<f64>,
+    pub rain: Vec<f64>,
+    pub water: Option<Vec<f64>>,
+    pub u: Vec<f64>,
+    pub v: Vec<f64>,
+    /// Which cover was used: `clt_now` or `clt`.
+    pub cover_name: &'static str,
+}
+
+impl SnapshotWeather {
+    pub fn read(a: &mut crate::atlas::RunArchive, step: u64) -> Result<Self, String> {
+        let sel = crate::atlas::TimeSel::Snapshot {
+            step,
+            anomaly: false,
+        };
+        let mut get = |v: &str| -> Result<Vec<f64>, String> {
+            if !a.has(v, sel) {
+                return Err(format!("no {v} at this step"));
+            }
+            Ok(a.field(v, sel, 0)?.iter().map(|&x| x as f64).collect())
+        };
+        let (cover, cover_name) = match get("clt_now") {
+            Ok(c) => (c, "clt_now"),
+            Err(_) => (get("clt")?, "clt"),
+        };
+        // cover is saved as a fraction (0–1); rain in kg m⁻² s⁻¹
+        let rain = get("precip")?.iter().map(|x| x * 86400.0).collect();
+        let water = get("clwvi").ok();
+        Ok(SnapshotWeather {
+            cover,
+            rain,
+            water,
+            u: get("u850")?,
+            v: get("v850")?,
+            cover_name,
+        })
+    }
+
+    pub fn cells(&self) -> CellWeather<'_> {
+        CellWeather {
+            cover: &self.cover,
+            rain: &self.rain,
+            water: self.water.as_deref(),
+            u: &self.u,
+            v: &self.v,
+        }
     }
 }
 

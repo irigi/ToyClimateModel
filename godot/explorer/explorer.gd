@@ -43,6 +43,11 @@ const PRESENT := [
 ## Captions of the two views (the "Smooth / Model grid" switch).
 const VIEW_SMOOTH := "Smooth view: interpolated between the model cells (cubic, never beyond the values of the neighbouring cells); no detail finer than the model grid is added."
 const VIEW_GRID := "Model grid view: each model cell drawn with its own value."
+const VIEW_DRAWN := "Drawn detail (INVENTED): the clouds and rain inside each model cell are made up by a pattern that moves with the model's 850 hPa wind; averaged over each model cell they give the model's own value. Only at Now; never in climate maps, scores or the values of a clicked place."
+const VIEW_RELIEF_TIP := "Relief detail (temperature and rain corrected for the mountains inside a model cell) is not built yet: it needs the downscaling of milestone P8."
+## Maps that can show drawn detail at "Now" (view 4 of docs/plans/fine-detail.md), with what
+## the shader draws: 0 the planet's clouds, 1 cloud cover in %, 2 rain in mm/day.
+const DETAIL_MAPS := {"planet": 0, "clouds": 1, "rainfall": 2}
 ## Ekman drift: particle speed (px/s per m/s), colour limit of the SST departure (K).
 const OCEAN_SPEED := 500.0
 const OCEAN_LIMIT := 3.0
@@ -92,6 +97,10 @@ var picked = null  # Vector2(lat, lon) of the point view, or null
 var live_has_relief := false
 ## The smooth view (default) or the model grid.
 var smooth := true
+## Drawn detail chosen per map (on by default in the live planet view, owner 2026-12-17).
+var drawn := {"planet": true, "clouds": false, "rainfall": false}
+## Time [ms] the last drawn detail took on the CPU (the cell values for the shader).
+var detail_ms := 0.0
 ## Tidally locked planet: Vector2(lat, lon) of the substellar point and where it comes from,
 ## or null; `far_side` shows the side away from the star.
 var star = null
@@ -219,7 +228,8 @@ func _set_tex(name: String, img: Image) -> void:
 	else:
 		t.update(img)
 	var uniforms := {"field": ["field"], "field_n": ["field_nearest"], "relief": ["relief"], "land": ["land"],
-			"surface": ["surface"], "clouds": ["clouds"], "iso": ["iso_field"]}
+			"surface": ["surface"], "clouds": ["clouds"], "iso": ["iso_field"],
+			"det0": ["det0"], "det1": ["det1"], "det2": ["det2"], "det3": ["det3"], "det_mu": ["det_mu"]}
 	for m in [globe_mat, map_mat]:
 		for u in uniforms.get(name, []):
 			m.set_shader_parameter(u, t)
@@ -616,10 +626,14 @@ func refresh() -> void:
 	_set_param("has_particles", flow_on)
 	_set_param("has_iso", iso_on)
 	ui.marks.queue_redraw()
+	var det := _detail_on() and _upload_detail()
+	_set_param("has_detail", det)
+	_set_param("detail_out", DETAIL_MAPS.get(map_id, 0))
+	ui.detail_label.visible = det
 	_set_param("style", mat_style)
 	if mat_style in [1, 2, 3]:
 		_apply_classes(classes)
-	var key := "%s|%s|%s|%s|%s|%s|%s" % [map_id, style, unit, anomaly, alt, wind_level, scale == 3]
+	var key := "%s|%s|%s|%s|%s|%s|%s|%s" % [map_id, style, unit, anomaly, alt, wind_level, scale == 3, det]
 	if key != legend_key or style == "raw":
 		legend_key = key
 		_build_legend(style, classes, unit)
@@ -634,7 +648,9 @@ func refresh() -> void:
 		cap += " " + d["caption_relief"]
 	if not smooth:
 		cap = cap.replace("Classified per pixel from the interpolated climate.", "Classified per model cell.")
-	if _has_view(style):
+	if det:
+		cap += " " + VIEW_DRAWN
+	elif _has_view(style):
 		cap += " " + (VIEW_SMOOTH if smooth else VIEW_GRID)
 	cap += _planet_notes(style)
 	ui.caption.text = "" if expert_raw else cap
@@ -771,6 +787,42 @@ func _upload_product(prod: String, level: int = 0) -> Dictionary:
 	return r
 
 
+## Whether drawn detail can be shown: a saved run at "Now", one of DETAIL_MAPS, not as an
+## anomaly or the alternative product, not in Expert mode. Never at the climate scales.
+func _detail_possible() -> bool:
+	return archive != null and scale == 3 and not expert_raw and not anomaly and not alt \
+			and DETAIL_MAPS.has(map_id)
+
+
+func _detail_on() -> bool:
+	return _detail_possible() and drawn.get(map_id, false)
+
+
+## Upload the drawn detail of the current "Now" step to the shader; false (with a note) when
+## the step lacks an input.
+func _upload_detail() -> bool:
+	var r: Dictionary = archive.get_detail(index)
+	if not r.has("cells0"):
+		fallback_note = "Drawn detail is not available at this step: " + archive.get_last_error()
+		return false
+	for i in 4:
+		_set_tex("det%d" % i, r["cells%d" % i])
+	_set_tex("det_mu", r["mu"])
+	var waves: PackedFloat32Array = r["waves"]
+	var seeds: PackedInt32Array = r["seeds"]
+	var nw := mini(seeds.size(), 16)
+	waves.resize(64)
+	seeds.resize(16)
+	_set_param("det_wave", waves)
+	_set_param("det_seed", seeds)
+	_set_param("det_nwaves", nw)
+	_set_param("det_k", r["consts"])
+	_set_param("det_nlat", r["nlat"])
+	_set_param("det_nlon", r["nlon"])
+	detail_ms = r.get("ms", 0.0)
+	return true
+
+
 ## Whether the Smooth / Model grid switch applies: the value maps and the climate classes.
 ## Winds, ocean drift, the planet colours and relief are always drawn smooth.
 func _has_view(style: String) -> bool:
@@ -873,7 +925,8 @@ func _build_legend(style: String, c: Dictionary, unit: String) -> void:
 		ui.legend_title.text = "What you see"
 		_legend_text("Model output: snow, sea ice, cloud cover, the sun.")
 		_legend_text("Diagnosed: vegetation colours from the climate classes.")
-		_legend_text("Drawn detail: the fine cloud texture.")
+		if _detail_on():
+			_legend_text("Drawn detail (invented): the clouds inside the model cells.")
 		return
 	if style == "winds" or style == "ocean":
 		var what := "air" if style == "winds" else "water"
@@ -1174,8 +1227,15 @@ func _build_ui(layer: CanvasLayer) -> void:
 	ui.view = OptionButton.new()
 	ui.view.add_item("Smooth")
 	ui.view.add_item("Model grid")
-	ui.view.tooltip_text = "Smooth: interpolated between the model cells. Model grid: each cell drawn flat."
-	ui.view.item_selected.connect(func(i): set_smooth(i == 0))
+	ui.view.add_item("Relief detail")
+	ui.view.add_item("Drawn detail (invented)")
+	ui.view.fit_to_longest_item = false
+	ui.view.clip_text = true
+	ui.view.set_item_disabled(2, true)
+	ui.view.set_item_tooltip(2, VIEW_RELIEF_TIP)
+	ui.view.set_item_tooltip(3, "Clouds and rain inside the model cells, made up; each cell's mean is the model's. Only at Now.")
+	ui.view.tooltip_text = "Smooth: interpolated between the model cells. Model grid: each cell drawn flat. Drawn detail: invented clouds and rain inside the cells (Now only)."
+	ui.view.item_selected.connect(set_view)
 	box.add_child(ui.view)
 	ui.side = Button.new()
 	ui.side.visible = false
@@ -1237,6 +1297,21 @@ func _build_ui(layer: CanvasLayer) -> void:
 	layer.add_child(ui.notice_box)
 
 	# H and L labels of the isobar map, drawn over the map or globe
+	# the label of drawn detail, on the map itself (so it is in every screenshot)
+	ui.detail_label = PanelContainer.new()
+	var sb := StyleBoxFlat.new()
+	sb.bg_color = Color(0.55, 0.12, 0.08, 0.85)
+	sb.set_content_margin_all(6)
+	ui.detail_label.add_theme_stylebox_override("panel", sb)
+	ui.detail_label.position = Vector2(host.CONTENT_LEFT + 8.0, 10.0)
+	ui.detail_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var dl := Label.new()
+	dl.text = "DRAWN DETAIL, INVENTED: clouds and rain inside the model cells are made up; each cell's mean is the model's"
+	dl.add_theme_font_size_override("font_size", 13)
+	ui.detail_label.add_child(dl)
+	ui.detail_label.visible = false
+	layer.add_child(ui.detail_label)
+
 	ui.marks = Control.new()
 	ui.marks.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	ui.marks.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -1319,8 +1394,10 @@ func _sync_controls() -> void:
 	ui.ocean_level.visible = not expert_raw and d["style"] == "ocean" and _has_currents("layer")
 	ui.ocean_level.select(1 if ocean_layer else 0)
 	ui.level.select(WIND_ORDER.find(wind_level))
-	ui.view.visible = _has_view(d["style"])
-	ui.view.select(0 if smooth else 1)
+	ui.view.visible = _has_view(d["style"]) or _detail_possible()
+	ui.view.set_item_disabled(1, not _has_view(d["style"]))
+	ui.view.set_item_disabled(3, not _detail_possible())
+	ui.view.select(3 if _detail_on() else (0 if smooth or not _has_view(d["style"]) else 1))
 	ui.raw_box.visible = expert_raw
 	for i in order.size():
 		if order[i] == map_id:
@@ -1329,6 +1406,21 @@ func _sync_controls() -> void:
 		if ui.raw.get_item_text(i) == raw_var:
 			ui.raw.select(i)
 	ui.raw_level.set_value_no_signal(raw_level)
+
+
+## The view menu: 0 smooth, 1 model grid, 2 relief detail (not built), 3 drawn detail.
+func set_view(i: int) -> void:
+	if i == 3:
+		drawn[map_id] = true
+		legend_key = ""
+		refresh()
+		return
+	if DETAIL_MAPS.has(map_id):
+		drawn[map_id] = false
+	if i == 2:
+		_sync_controls()
+		return
+	set_smooth(i == 0)
 
 
 ## The smooth view or the model grid (the data are the same; a click shows the cell value

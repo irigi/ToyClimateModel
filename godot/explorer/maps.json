@@ -6,7 +6,7 @@
       "title": "Live planet",
       "style": "planet",
       "scales": ["year", "season", "month", "now"],
-      "caption": "The planet as seen from space. Vegetation is diagnosed from the climate classes (green in the growing season, dry or dormant otherwise; Earth colours) until the vegetation milestone. Snow, sea ice and cloud cover are model output; the fine cloud texture is drawn detail. Lighting: year, atlas light; month and season, the noon sun of the season everywhere (polar night is dark); now, the model's sun with day and night."
+      "caption": "The planet as seen from space. Vegetation is diagnosed from the climate classes (green in the growing season, dry or dormant otherwise; Earth colours) until the vegetation milestone. Snow, sea ice and cloud cover are model output, drawn smooth; at Now the view Drawn detail (on by default) adds clouds inside the model cells that are invented, with each cell's mean cover the model's. Lighting: year, atlas light; month and season, the noon sun of the season everywhere (polar night is dark); now, the model's sun with day and night."
     },
     "rainfall": {
       "missing_run": "The run saved no precipitation (precip).",
