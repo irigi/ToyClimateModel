@@ -1766,6 +1766,35 @@ Owner order "rain fix (question 82), restart check (question 83), then D2 and D3
   Kept as commit 4c3abfc on the local branch `detail-d2-pr`, not pushed.
 - Not done: D2 code review and PR, D3, D4.
 
+### D2 finished (owner order "question 84 solved: finish D2, then D3")
+- Owner's commit 039438f taken over (rain fades out where the drawn cover is below 5–20 % of the largest cover); question 84
+  closed with the owner's ruling; origin/main merged (no conflicts).
+- **Critical review of 66463a9 and 039438f** (own reading, then /code-review high). Own reading: no defect; added a test of
+  `smooth_min` (continuous across cell edges, never above the cell's own value, zero in a zero cell); the module doc gave the
+  first day's shares of the two causes of rain without cloud (45 %/53 %), now the month's (about 5 %/95 %). The review
+  found two, both fixed and tested:
+  1. A cell with cloud water but no cover (possible with the lagged `clt`, that is in every run without `clt_now`) had factor
+     0: it was filled as a uniform block and pulled its neighbours' water factor towards zero along the shared edges (66463a9).
+     Now such a cell gets water shaped by the pattern (as rain without cloud), and `fit_factor` gives a cell with nothing to
+     scale a factor that does not pull its neighbours down. Test `water_without_cover`: fails before the fix (uniform block,
+     sd 0), passes after. Not in the T42 detail run (it has `clt_now`: 0 such cells of 8192).
+  2. The rain gate of 039438f was measured against each cell's own largest cover, so the same cover could count differently
+     on the two sides of an edge. Now against `smooth_min` of the cells' largest covers: continuous across cells and never
+     above the cell's own, so every cell keeps a place to rain. Measured, the old gate showed no cut: test
+     `rain_gate_is_continuous_between_rainy_cells` (cover 0.6 against 0.1, rain 2 mm/day) gives an edge ratio of 0.95 with
+     the fix and 0.96 without; at 0.4/0.1 0.68/0.69. Kept as a guard.
+- **Numbers after the fixes** (T42 detail run, sub 8, samples 0, 248, 496, 743): rain outside the drawn cloud ≤ 0.005 %;
+  cells ≥ 1 mm/day off by more than 30 % before the last correction: 0 (the rain fit now converges, so this measure no
+  longer catches anything in rain; cover before the last correction: rms 0.006–0.029, max 0.47); heaviest rain under the
+  top quarter of cloud water in 98–99 % of cells; light-rain edge measure 1.11–1.13 (owner's first fix 1.54–1.57; between
+  two rainy cells the same); CPU draw 1.4–2.3 s per sample, single thread.
+- Figure `docs/figures/fine_detail/d2_rain_edges.png` (script `tools/fig_detail_rain_edges.py`; dumps from the ignored test
+  `dump_sample`): sample 248, 36–81°S, model cells and drawn rain, linear 0–2 and log 0.01–30 mm/day, with the rain factor
+  fix only and with the edge rule and gate. In the log panels the straight block edges of light rain become ragged; a few
+  straight stretches remain (top of the eastern band, near column 36), accepted by the owner until D3; light rain is
+  somewhat lumpier.
+- Tests of the module: 13 pass, 3 ignored (run data). `scripts/check` OK; `scripts/viewer_check out/p9/t42_explorer` OK (920 checks, 0 failed).
+
 ## Open questions for the owner
 
 Latest ruling each; history in [open-questions.md](progress/open-questions.md), closed ones in
