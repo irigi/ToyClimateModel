@@ -11,6 +11,8 @@ extends Node3D
 ## Command line (after `--`):
 ##   (nothing): the start page; in headless mode the default case williamson6 (M3 check)
 ##   --runs-dir=<folder with saved runs for the start page>   default: out/ of the repository
+##   --data-root=<folder>: case input files (heightmaps, prescribed SST) are also looked up
+##     there, e.g. the main checkout that holds the git-ignored reference/derived/
 ##   --case=<name in cases/ (any subfolder) or path to .toml>: run a case live
 ##   --run-dir=<saved run directory>: play back a saved run in the Explorer (no live model)
 ##   --field=<name>  --level=<n>  --run  --sps=<model steps per second, 0 = max>
@@ -18,7 +20,11 @@ extends Node3D
 ##   Explorer: --map-id=<planet|rainfall|temperature|humidity|climate|relief|clouds>
 ##     --scale=<year|season|month|now> --index=<n> --anomaly --alt
 ##     --projection=<globe|map|equal-area> --pick=<lat>,<lon> --raw=<var>
+##     --far-side (tidally locked planet: the side away from the star)
+##     --view=<smooth|grid> (smooth: interpolated, the default; grid: the model cells)
 ##   --screenshot=<png path> [--after=<seconds, default 3>]: save the window and quit
+##   --open-all (start page: open "All runs" and "All cases"), --scroll=<px> (scroll the left
+##     panel before a screenshot)
 ##   --ui-check: headless layout check of the left side (ui_check.gd, scripts/viewer_check)
 ## In headless mode (`--headless`) the model runs at once and progress is printed every
 ## second, which is the M3 check: godot4 --headless --path godot --quit-after 600.
@@ -60,6 +66,10 @@ var ui := {}
 var ui_layer: CanvasLayer
 var expert_panel: ScrollContainer
 var dragging := false
+## Longitude at the centre of the explorer's flat map and the globe's start view (degrees;
+## the explorer centres tidally locked planets on the substellar point).
+var view_lon := 0.0
+var view_lat = null  # latitude to keep in the middle of the globe's disc, or null
 var press_pos := Vector2.ZERO
 var explorer: Node
 var explorer_on := false
@@ -85,6 +95,9 @@ func _ready() -> void:
 		return
 	model = ClassDB.instantiate("ClimateModel")
 	add_child(model)
+	# case inputs are also looked up under the data root (e.g. the main checkout's
+	# git-ignored reference/derived/ from a worktree)
+	model.set_data_root(_run_dir_path(args["data-root"]) if args.has("data-root") else "")
 	print("toyclim viewer: ", model.version(), ", Godot ", Engine.get_version_info().string)
 	_build_scene()
 	_build_ui()
@@ -106,7 +119,7 @@ func _ready() -> void:
 			if headless and not args.has("ui-check"):
 				_playback_check()
 				return
-	elif args.has("case") or args.has("expert") or (headless and not args.has("ui-check")):
+	elif args.has("case") or args.has("expert") or (headless and not args.has("ui-check") and not args.has("live-maps-check")):
 		# headless without arguments: the M3 check runs the default case
 		var ok := open_case(args.get("case", DEFAULT_CASE), not args.has("expert"), false)
 		if ok:
@@ -123,10 +136,28 @@ func _ready() -> void:
 			start_page.ui.status.text = "Cannot load %s: %s" % [args.get("case", DEFAULT_CASE), ui.error.text]
 	else:
 		show_start()
+		if args.has("open-all"):
+			# screenshots and checks: the "All runs" and "All cases" sections opened
+			start_page.ui.all_runs.button_pressed = true
+			start_page.ui.all_cases.button_pressed = true
+	if args.has("scroll"):
+		_scroll_left_panel(int(args["scroll"]))
 	if args.has("screenshot"):
 		_screenshot(args["screenshot"], float(args.get("after", 3.0)))
 	if args.has("ui-check"):
 		_ui_layout_check()
+	elif args.has("live-maps-check"):
+		var c = load("res://ui_check.gd").new(self)
+		var bad: int = await c.live_maps(["viewer/testworld_t21", "viewer/ocean_planet_t21", "viewer/tidally_locked_t21"])
+		get_tree().quit(0 if bad == 0 else 1)
+
+
+## Screenshots: scroll the shown left panel down by `px` pixels shortly before the shot.
+func _scroll_left_panel(px: int) -> void:
+	await get_tree().create_timer(maxf(float(args.get("after", 3.0)) - 1.0, 0.1)).timeout
+	var p: ScrollContainer = {"start": start_page.panel, "explorer": explorer.panel, "expert": expert_panel}.get(mode)
+	if p != null:
+		p.scroll_vertical = px
 
 
 ## The layout check of the left side (godot/ui_check.gd); exit code 1 on a failure.
@@ -149,7 +180,10 @@ func _apply_explorer_args() -> void:
 		explorer.expert_raw = true
 	if args.has("map-id"):
 		explorer.map_id = args["map-id"]
-	explorer.alt = args.has("alt")
+	explorer.alt = args.has("alt") and explorer._has_relief()
+	if args.has("far-side") and explorer.star != null:
+		explorer.far_side = true
+		explorer._centre_view()
 	if args.has("scale"):
 		explorer.scale = maxi(explorer.SCALES.find(args["scale"]), 0)
 	explorer.index = int(args.get("index", 0))
@@ -161,6 +195,10 @@ func _apply_explorer_args() -> void:
 			push_warning("--wind-level=%s: expected one of %s; keeping %s" % [args["wind-level"], explorer.WIND_LEVELS.keys(), explorer.wind_level])
 	var proj := ["globe", "map", "equal-area"].find(args.get("projection", "globe"))
 	explorer.set_projection(maxi(proj, 0))
+	if args.has("view"):
+		explorer.smooth = args["view"] != "grid"
+		if explorer.archive != null:
+			explorer.archive.set_smooth(explorer.smooth)
 	if explorer.archive == null and model != null and explorer_on:
 		model.set_fields(explorer.live_fields())
 	explorer.refresh()
@@ -328,10 +366,11 @@ func _set_mode(m: String) -> void:
 	start_page.set_visible(m == "start")
 	explorer.set_visible(m == "explorer")
 	expert_panel.visible = m == "expert"
-	# leave room for the explorer's side panel and timeline
-	map_rect.offset_left = CONTENT_LEFT if explorer_on else 0.0
+	# leave room for the left panel (explorer and expert) and the explorer's timeline
+	map_rect.offset_left = CONTENT_LEFT if m != "start" else 0.0
 	map_rect.offset_bottom = -52.0 if explorer_on else 0.0
 	camera.h_offset = -0.45 if explorer_on else 0.0
+	_aim_globe()
 	match m:
 		"start":
 			globe.visible = false
@@ -411,6 +450,37 @@ func left_scroll(width: float) -> ScrollContainer:
 	# clicks on the empty part below the panel reach the globe
 	sc.mouse_filter = Control.MOUSE_FILTER_PASS
 	return sc
+
+
+## Called by the explorer: centre the flat map on `lon` and turn the globe to it.
+## `lat`: the latitude at the middle of the globe's disc (null: the usual view from 20°N).
+func set_view_lon(lon: float, lat = null) -> void:
+	view_lon = lon
+	view_lat = lat
+	explorer.map_mat.set_shader_parameter("center_lon", lon)
+	pivot.rotation.y = deg_to_rad(lon)
+	pivot.rotation.x = deg_to_rad(-20.0) if lat == null else deg_to_rad(-float(lat))
+	_aim_globe()
+
+
+## With a latitude to centre (`view_lat`): turn the globe so that (view_lat, view_lon) is
+## in the middle of the disc. The camera is shifted sideways in the explorer (h_offset),
+## so the middle of the disc lies on the line from the globe's centre to the camera, not on
+## the pivot's axis; a few corrections of the pivot's angles put the place there.
+func _aim_globe() -> void:
+	if view_lat == null:
+		return
+	for i in 6:
+		var c := camera.get_camera_transform().origin
+		var lat := rad_to_deg(asin(clampf(c.y / c.length(), -1.0, 1.0)))
+		var lon := rad_to_deg(atan2(c.x, c.z))
+		pivot.rotation.y += deg_to_rad(wrapf(view_lon - lon, -180.0, 180.0))
+		pivot.rotation.x -= deg_to_rad(float(view_lat) - lat)
+
+
+## Centre of the flat map now: the explorer's, else 0.
+func _map_centre() -> float:
+	return view_lon if mode == "explorer" else 0.0
 
 
 ## Called by the explorer: 0 globe, 1 and 2 flat maps.
@@ -925,8 +995,8 @@ func _pick_lat_lon(pos: Vector2):
 				return null
 			var th := asin(clampf(y / sqrt(2.0), -1, 1))
 			var lat := rad_to_deg(asin(clampf((2 * th + sin(2 * th)) / PI, -1, 1)))
-			return Vector2(lat, 180.0 * x / (2.0 * sqrt(2.0) * maxf(cos(th), 1e-6)))
-		return Vector2(90.0 - uv.y * 180.0, (uv.x - 0.5) * 360.0)
+			return Vector2(lat, wrapf(180.0 * x / (2.0 * sqrt(2.0) * maxf(cos(th), 1e-6)) + _map_centre(), -180.0, 180.0))
+		return Vector2(90.0 - uv.y * 180.0, wrapf((uv.x - 0.5) * 360.0 + _map_centre(), -180.0, 180.0))
 	var from := camera.project_ray_origin(pos)
 	var dir := camera.project_ray_normal(pos)
 	# ray against the unit sphere at the origin
@@ -946,6 +1016,7 @@ func lat_lon_to_screen(lat: float, lon: float):
 	var phi := deg_to_rad(lat)
 	var lam := deg_to_rad(wrapf(lon, -180.0, 180.0))
 	if map_rect.visible:
+		lam = deg_to_rad(wrapf(lon - _map_centre(), -180.0, 180.0))
 		var r := map_rect.get_global_rect()
 		var w := minf(r.size.x, 2.0 * r.size.y)
 		var h := w / 2.0

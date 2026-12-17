@@ -54,11 +54,26 @@ impl ClimateArchive {
     }
 
     /// Run summary: truncation, month and season names, snapshot days, variable lists,
-    /// whether a heightmap was found, tidal locking.
+    /// whether a heightmap was found, tidal locking, whether the planet has no seasons
+    /// (climate classes from annual values), and for a tidally locked planet the substellar
+    /// point found from the run's own sunshine (`substellar`: Vector2(lat, lon) in degrees).
     #[func]
-    fn get_info(&self) -> VarDictionary {
+    fn get_info(&mut self) -> VarDictionary {
         let mut d = VarDictionary::new();
-        let Some(ex) = &self.ex else { return d };
+        let Some(ex) = &mut self.ex else { return d };
+        if ex.archive.orbit.tidally_locked {
+            // from the run's own sunshine; without rsdt, from the run's orbit
+            let (p, source) = match ex.substellar() {
+                Some(p) => (p, "the run's mean incoming sunshine"),
+                None => (
+                    (0.0, ex.archive.orbit.substellar_lon.to_degrees()),
+                    "the run's orbit (no incoming sunshine saved)",
+                ),
+            };
+            d.set("substellar", Vector2::new(p.0 as real, p.1 as real));
+            d.set("substellar_source", source);
+        }
+        d.set("seasonless", ex.seasonless());
         let a = &ex.archive;
         d.set("truncation", a.truncation as i64);
         d.set("dir", a.dir.to_string_lossy().as_ref());
@@ -125,6 +140,53 @@ impl ClimateArchive {
     fn any_flow(&self, kind: GString, scale: i64) -> bool {
         self.indices(scale)
             .any(|i| self.has_flow(kind.clone(), scale, i))
+    }
+
+    /// The display view of the products: smooth (clamped cubic interpolation, the
+    /// default) or the model grid (each cell drawn flat).
+    #[func]
+    fn set_smooth(&mut self, smooth: bool) {
+        if let Some(ex) = self.ex.as_mut() {
+            ex.set_smooth(smooth);
+        }
+    }
+
+    /// A product's value in the model cell that holds (`lat`, `lon`) \[degrees\]: {value,
+    /// unit, lat, lon (the cell centre)}; empty on error (see `get_last_error`).
+    #[func]
+    fn get_cell(
+        &mut self,
+        product: GString,
+        scale: i64,
+        index: i64,
+        anomaly: bool,
+        lat: f64,
+        lon: f64,
+    ) -> VarDictionary {
+        let mut d = VarDictionary::new();
+        let sel = self.sel(scale, index, anomaly);
+        let (Some(ex), Some(sel)) = (self.ex.as_mut(), sel) else {
+            return d;
+        };
+        let Some(p) = Product::parse(&product.to_string(), 0) else {
+            return d;
+        };
+        match ex.cell_value(&p, sel, lat, lon) {
+            Ok((v, unit, clat, clon)) => {
+                // climate classes: the class name too
+                match p {
+                    Product::Koppen => d.set("name", koppen::CLASSES[v as usize]),
+                    Product::PlainClass => d.set("name", koppen::PLAIN[v as usize]),
+                    _ => {}
+                }
+                d.set("value", v);
+                d.set("unit", unit.as_str());
+                d.set("lat", clat);
+                d.set("lon", clon);
+            }
+            Err(e) => self.last_error = GString::from(e.as_str()),
+        }
+        d
     }
 
     /// A product as {image (FORMAT_RF), unit, min, max}; empty on error (see
@@ -206,7 +268,8 @@ impl ClimateArchive {
         Vector2::new(dec as real, s.substellar_lon.to_degrees() as real)
     }
 
-    /// Monthly climate at (lat, lon) in degrees: {t (°C), p (mm/month), koppen, plain,
+    /// Monthly climate at (lat, lon) in degrees: {t (°C), p (mm per twelfth of 365.25 days in
+    /// each calendar month), koppen, plain,
     /// orography (m)}; empty without a monthly climatology.
     #[func]
     fn get_point(&mut self, lat: f64, lon: f64) -> VarDictionary {

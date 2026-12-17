@@ -50,6 +50,11 @@ uniform int sun_mode = 0;
 uniform float sun_declination = 0.0; // degrees
 uniform float sun_lon = 0.0;         // substellar longitude, degrees
 uniform float time_s = 0.0;          // animates the cloud detail
+// tidally locked planets: the day-night line (star on the horizon) and a ring at the
+// substellar point (star overhead), degrees
+uniform bool star_on = false;
+uniform float star_lat = 0.0;
+uniform float star_lon = 0.0;
 
 // V1 overlays
 uniform sampler2D iso_field : filter_linear, repeat_enable;
@@ -218,13 +223,32 @@ vec3 planet_colour(vec2 uv, float lat, float lon) {
 	return col;
 }
 
+// The day-night line and the substellar ring over colour `c` (star_on only).
+vec3 star_marks(vec3 c, float lat, float lon) {
+	if (!star_on) {
+		return c;
+	}
+	float p = lat * DEG, l = lon * DEG, p0 = star_lat * DEG, l0 = star_lon * DEG;
+	float cz = sin(p) * sin(p0) + cos(p) * cos(p0) * cos(l - l0);
+	float line = 1.0 - clamp(abs(cz) / max(fwidth(cz), 1e-6) * 0.6, 0.0, 1.0);
+	vec3 gold = vec3(1.0, 0.82, 0.25);
+	c = mix(c, vec3(0.05), line * 0.5);
+	c = mix(c, gold, line * 0.9 * step(0.5, fract((lat + lon) / 6.0)));
+	// ring of 4 degrees radius
+	float a = acos(clamp(cz, -1.0, 1.0)) / DEG;
+	float ring = 1.0 - clamp(abs(a - 4.0) / max(fwidth(a), 1e-6) * 0.5, 0.0, 1.0);
+	float dot_ = 1.0 - smoothstep(0.6, 1.2, a);
+	c = mix(c, vec3(0.05), max(ring, dot_) * 0.4);
+	return mix(c, gold, max(ring, dot_));
+}
+
 vec3 atlas_colour(float lat, float lon) {
 	vec2 uv = tex_uv(lat, lon);
 	vec3 c;
 	float iso = 0.0;
 	if (style == 4) {
 		c = planet_colour(uv, lat, lon);
-		return mix(c, vec3(1.0), graticule(lat, lon) * 0.3);
+		return star_marks(mix(c, vec3(1.0), graticule(lat, lon) * 0.3), lat, lon);
 	}
 	if (style == 3) {
 		float coord;
@@ -278,5 +302,5 @@ vec3 atlas_colour(float lat, float lon) {
 		vec4 q = texture(particles, uv);
 		c = c * (1.0 - q.a) + q.rgb;
 	}
-	return c;
+	return star_marks(c, lat, lon);
 }
