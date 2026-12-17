@@ -1571,3 +1571,19 @@ trigger — replaced (2026-11-18). 6 APE westerlies — known limitation (2026-1
 (2026-11-23). 11 CO₂ term — forcing error accepted, band off (2026-11-22). 12 Equilibrium test —
 10-year version, ±0.3 W m⁻² (2026-11-21). 14 Decisions of 2026-11-23 — record, history file. 15 T21 shape row — option (a) with a
 control gate (2026-12-04); both gates pass (2026-12-05). 16 P7 numerical safety — adopted as the first item of P7 (2026-12-05). 18 P5 NH snow row — recorded limitation, record complete (2026-12-05). 17 P2 slab50 equilibrium — closed as recorded, rows pass (2026-12-06). 19–22, 24–31 P6a and the energy balance — closed with P6a (2026-12-12) and P6 (2026-12-15). 33–35, 37, 38 P6b runs, friction and Munk — answered (2026-12-13/14). 40 P6b close — (a), closed with four rows not met (2026-12-15). 39 red-star suspects — closed as sized, the gap is cloud (2026-12-15). 42 Linsenmeier obliquity 90° — recorded NOT MET, stays on the P7 list, envelope unchanged (2026-12-15).
+
+### 2026-12-17 — Prototype: clouds that carry their own water (off by default; branch `fable-cloud-water`)
+
+Approved by the owner as a design with a small prototype. Document: `docs/plans/prognostic-cloud-water.md`. New key
+`[clouds] condensate = "prognostic"` (`physics/clouds/water.rs`, constants from IFS Cy41r2 Part IV ch. 7); no default, case or
+SPEC.md changed, nothing tuned.
+
+- Columns: water < 1e-10 kg m⁻² and energy < 1e-5 J m⁻² per step over 600 random columns; single-column model ≤ 7e-9 W m⁻².
+  3-D, key on, 120 days: water closes to 0.003 of 397 kg m⁻². Key off: 433 of 434 files of a 20-day T21 run identical to `origin/main`.
+- Earth T21, February–May, off → on: cloud water 70 → 124 g m⁻², shortwave cloud effect −61.3 → −71.4, longwave 29.0 → 33.2,
+  absorbed sunlight 223.3 → 212.4 W m⁻².
+- Yang 1600 W m⁻², off → on: albedo 0.402 → 0.396, night-side cover 0.79 → 0.30, T_s 268.1 → 264.4 K (not settled). The expected
+  albedo gain (+0.03 to +0.08, `cloud-deck-diagnosis.md`) did not appear.
+- Cost: 23–28 % per step at T21 on one thread.
+- Not done: T42, Hab 1, retuning, rain evaporation, the dependence of the ice fall speed on gravity. The ignored long tests were not run.
+- Figures: none.
