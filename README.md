@@ -153,36 +153,47 @@ the library to `godot/bin/` and opens the viewer. For a stock Godot download use
 `./run --single`. The binary is `$GODOT4_BINARY`, else `~/.local/bin/godot4`, else
 `godot4`/`godot` on `PATH`.
 
-Plain `./run` opens the **start page**: the saved runs under `out/` that the Explorer can
-show (name, grid, length, contents; `*` marks a planned length where the run wrote no
-diagnostics), the live cases with maps (primitive-equation cases with a surface) and a
-button to the Expert view, which reaches every case under `cases/` (the shallow-water and
-dynamical-core test cases too). `--runs-dir=<folder>` lists another runs folder, e.g. the
-main checkout's `out/` from a git worktree:
+Plain `./run` opens the **start page**: first a short list of recommended runs and live
+cases (`godot/recommended.json`; each says which maps it lacks; entries whose folder is
+missing are left out), then, behind "All runs", the saved runs under `out/` that the
+Explorer can show (name, grid, length, contents; `*` marks a planned length where the run
+wrote no diagnostics) and, behind "All cases", the live cases with maps
+(primitive-equation cases with a surface), the cases that cannot start here with the
+missing input file named, and a button to the Expert view, which reaches every case under
+`cases/` (the shallow-water and dynamical-core test cases too). The live cases for watching
+the model are in `cases/viewer/` (test world, ocean planet, tidally locked planet; T21,
+present physics, committed inputs only). `--runs-dir=<folder>` lists another runs folder,
+and `--data-root=<folder>` names where the git-ignored input files of the cases
+(`reference/derived/…`) are, e.g. the main checkout from a git worktree:
 
 ```bash
-./run -- --runs-dir=/path/to/ToyClimateModel/out
+./run -- --runs-dir=/path/to/ToyClimateModel/out --data-root=/path/to/ToyClimateModel
 ./run -- --case=galewsky --field=vor --run
 ```
 
-Viewer options after `--`: `--runs-dir=`, `--case=<name anywhere under cases/, or a path>`,
+Viewer options after `--`: `--runs-dir=`, `--data-root=`, `--case=<name anywhere under cases/, or a path>`,
 `--field=`, `--level=`, `--run`, `--sps=<steps per second>`, `--map`, `--expert`,
 `--screenshot=<png> --after=<seconds>`. Keys: space run/pause, M map/globe, Tab
 Explorer/Expert (only cases with near-surface temperature have Explorer maps); drag rotates,
-wheel zooms; click a place for its climate chart. Exactly one panel is shown on the left;
+wheel zooms; click a place for its climate chart (live: its present values) and the model
+cell's value. Exactly one panel is shown on the left;
 it scrolls when the window is short. Headless checks (after `./run --build-only`):
 `godot4 --headless --path godot --quit-after 600` (the default case runs), and
-`scripts/viewer_check <run> [runs folder]` (the left panel after start, Tab and a change of
-case, at 1600 × 900 and 1280 × 720, for the start page, a case without temperature, a
-full-physics case and the saved run; and that every map draws or is greyed out with its
-reason).
+`scripts/viewer_check <run> [runs folder] [data root]` (the left panel after start, Tab and
+a change of case, at 1600 × 900 and 1280 × 720, for the start page, a case without
+temperature, a full-physics case and the saved run; every map draws or is greyed out with
+its reason; both views, the cell value of a click, no empty chart box, a case with a
+missing input file; and the live maps of `cases/viewer/` after two model days).
 
 **Explorer** (SPEC.md P9): named maps (live planet, rainfall, temperature, humidity,
 climate classes, relief, cloud cover) with atlas legends, a timeline (year, season, month,
 now) and a Walter–Lieth climate chart for a clicked place. It opens by itself for live
 cases with near-surface temperature, and plays back saved runs. Maps that the run or the
 live model has no data for are greyed out, with the reason under the map list; a live
-model that has not run yet says so above the map:
+model that has not run yet says so above the map. **Smooth / Model grid**: the maps are
+drawn smooth by default (cubic interpolation between the model cells, never beyond the
+values of the neighbouring cells; no finer detail is added), or with each model cell flat;
+the caption says which. Climate classes are always drawn per class, without blending:
 
 ```bash
 ./run -- --run-dir=out/p5/H/gates/gate_a --map-id=climate --projection=equal-area
@@ -201,6 +212,6 @@ says so (`tools/koppen.py` and `tools/downscale.py` follow the same rules; test:
 
 Explorer options: `--run-dir=`, `--map-id=`, `--scale=year|season|month|now`, `--index=`,
 `--anomaly`, `--alt` (temperature reduced to sea level), `--projection=globe|map|equal-area`,
-`--pick=<lat>,<lon>`, `--raw=<variable>` (Expert view of a saved run). Headless check of a
+`--pick=<lat>,<lon>`, `--raw=<variable>` (Expert view of a saved run), `--view=smooth|grid`. Headless check of a
 saved run (every map at every scale): `godot4 --headless --path godot -- --run-dir=<run>`.
 Screenshots of a run: `scripts/explorer_screenshots <run> <dir>`.

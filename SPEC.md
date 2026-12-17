@@ -1748,6 +1748,10 @@ Stages:
 - **V2** (after P6b, PV and P8): gyres and boundary currents, rivers and lakes, downscaled
   maps, Whittaker and Holdridge, prognostic vegetation in the live view, atlas pages,
   side-by-side planets, the planet set-up panel that writes a schema-2 TOML.
+  **Drawn detail** (owner, 2026-12-17; `docs/plans/fine-detail.md`): clouds, rain cells and
+  storm shapes drawn inside the model cells so that every cell mean is the model's; invented,
+  labelled so on screen and in every export; only for "Now"; on by default in the live
+  planet view, off in all maps.
 
 **Accept:** headless check as in M3 for a full-physics world and for a saved-run playback;
 screenshots of every map at Month and Year in `docs/figures/P9/`, each looked at and
@@ -1850,8 +1854,9 @@ The default length of the history is 1 Gyr.
 
 - No deep ocean circulation: regions warmed by overturning on Earth (north-east Atlantic)
   will be too cold.
-- T42 cells are about 300 km: no tropical cyclones, fronts are smooth, mountains are low
-  and broad. Local detail comes from statistical downscaling and is labelled as such.
+- T42 cells are about 300 km: a few weak, too wide tropical storms and no hurricanes
+  (8 in one Earth year, at most 28 m s⁻¹; `docs/plans/fine-detail.md`), fronts are smooth,
+  mountains are low and broad. Local detail comes from statistical downscaling and is labelled as such.
 - Clouds are diagnostic and tuned on Earth. On tidally locked planets published models
   disagree with each other on clouds; landing inside their spread is the best available.
 - No ozone and no stratospheric chemistry: the stratosphere is too cold and not a target.

@@ -188,6 +188,8 @@ pub struct CaseInfo {
     pub description: String,
     /// Parse error, if any.
     pub error: String,
+    /// Input files that were not found ("key: path"); the case cannot start without them.
+    pub missing: Vec<String>,
 }
 
 fn case_names(base: &Path, rel: &str, out: &mut Vec<String>) {
@@ -221,15 +223,18 @@ fn case_names(base: &Path, rel: &str, out: &mut Vec<String>) {
     }
 }
 
-/// Every case below `cases_dir` (as `_case_names` in main.gd: `scm/`, `archive/` left out).
-pub fn scan_cases(cases_dir: &Path) -> Vec<CaseInfo> {
+/// Every case below `cases_dir` (as `_case_names` in main.gd: `scm/`, `archive/` left out),
+/// with the input files it lacks (looked up as the viewer loads them, see [`crate::inputs`]).
+pub fn scan_cases(cases_dir: &Path, data_root: Option<&Path>) -> Vec<CaseInfo> {
     let mut names = Vec::new();
     case_names(cases_dir, "", &mut names);
     names
         .into_iter()
-        .map(
-            |name| match Config::from_file(&cases_dir.join(format!("{name}.toml"))) {
-                Ok(c) => CaseInfo {
+        .map(|name| {
+            let path = cases_dir.join(format!("{name}.toml"));
+            match Config::from_file(&path) {
+                Ok(mut c) => CaseInfo {
+                    missing: crate::inputs::resolve(&mut c, &path, data_root),
                     truncation: c.truncation as u64,
                     model: match c.model {
                         ModelKind::ShallowWater => "shallow water",
@@ -250,9 +255,10 @@ pub fn scan_cases(cases_dir: &Path) -> Vec<CaseInfo> {
                     has_maps: false,
                     description: String::new(),
                     error: e.to_string(),
+                    missing: Vec::new(),
                 },
-            },
-        )
+            }
+        })
         .collect()
 }
 
@@ -299,22 +305,63 @@ impl ViewerCatalog {
         self.hidden_runs
     }
 
-    /// Cases below `cases_dir`: [{name, truncation, model, has_maps, description, error}].
+    /// A case's output fields and whether it has a heightmap, by building the model
+    /// without running it: {fields, has_relief}; {error} if it does not build (missing input
+    /// files are named).
+    #[func]
+    fn case_fields(&self, path: GString) -> VarDictionary {
+        let mut d = VarDictionary::new();
+        let path = PathBuf::from(path.to_string());
+        let built = Config::from_file(&path)
+            .map_err(|e| e.to_string())
+            .and_then(|mut cfg| {
+                let missing =
+                    crate::inputs::resolve(&mut cfg, &path, crate::data_root().as_deref());
+                if !missing.is_empty() {
+                    return Err(format!("input files not found: {}", missing.join("; ")));
+                }
+                let relief = cfg.surface.as_ref().is_some_and(|s| s.heightmap.is_some());
+                toyclim_core::build::build_model(&cfg).map(|m| (m, relief))
+            });
+        match built {
+            Ok((m, relief)) => {
+                let f: PackedStringArray =
+                    m.field_names().iter().map(|n| GString::from(*n)).collect();
+                d.set("fields", &f);
+                d.set("has_relief", relief);
+            }
+            Err(e) => d.set("error", e.as_str()),
+        }
+        d
+    }
+
+    /// Cases below `cases_dir`: [{name, truncation, model, has_maps, description, error,
+    /// missing (input files not found)}].
     #[func]
     fn list_cases(&self, cases_dir: GString) -> Array<VarDictionary> {
-        scan_cases(Path::new(&cases_dir.to_string()))
-            .iter()
-            .map(|c| {
-                let mut d = VarDictionary::new();
-                d.set("name", c.name.as_str());
-                d.set("truncation", c.truncation as i64);
-                d.set("model", c.model.as_str());
-                d.set("has_maps", c.has_maps);
-                d.set("description", c.description.as_str());
-                d.set("error", c.error.as_str());
-                d
-            })
-            .collect()
+        scan_cases(
+            Path::new(&cases_dir.to_string()),
+            crate::data_root().as_deref(),
+        )
+        .iter()
+        .map(|c| {
+            let mut d = VarDictionary::new();
+            d.set("name", c.name.as_str());
+            d.set("truncation", c.truncation as i64);
+            d.set("model", c.model.as_str());
+            d.set("has_maps", c.has_maps);
+            d.set("description", c.description.as_str());
+            d.set("error", c.error.as_str());
+            d.set(
+                "missing",
+                &c.missing
+                    .iter()
+                    .map(|m| GString::from(m.as_str()))
+                    .collect::<PackedStringArray>(),
+            );
+            d
+        })
+        .collect()
     }
 }
 
@@ -382,11 +429,54 @@ mod tests {
         let _ = std::fs::remove_dir_all(&root);
     }
 
+    /// The viewer's live cases (cases/viewer/) start from committed inputs and give every
+    /// live map its field (all but ocean drift and climate classes, which need a saved run).
+    #[test]
+    fn viewer_cases_have_the_live_fields() {
+        let dir = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../cases");
+        let cases = scan_cases(&dir, None);
+        let viewer: Vec<&CaseInfo> = cases
+            .iter()
+            .filter(|c| c.name.starts_with("viewer/"))
+            .collect();
+        assert_eq!(viewer.len(), 3);
+        for c in viewer {
+            assert!(
+                c.error.is_empty() && c.missing.is_empty() && c.has_maps,
+                "{c:?}"
+            );
+            assert_eq!(c.truncation, 21);
+            let path = dir.join(format!("{}.toml", c.name));
+            let mut cfg = Config::from_file(&path).unwrap();
+            assert!(crate::inputs::resolve(&mut cfg, &path, None).is_empty());
+            let model = toyclim_core::build::build_model(&cfg).unwrap();
+            let names = model.field_names();
+            for f in [
+                "tas", "precip", "rh", "clt", "uas", "vas", "psl", "u850", "v850", "t850",
+            ] {
+                assert!(names.contains(&f), "{}: no {f}", c.name);
+            }
+        }
+    }
+
     #[test]
     fn cases_of_the_repository() {
         let dir = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../cases");
-        let cases = scan_cases(&dir);
+        let cases = scan_cases(&dir, None);
         let get = |n: &str| cases.iter().find(|c| c.name == n).unwrap();
+        // committed inputs are found; the git-ignored Earth heightmap only where it exists
+        assert!(get("worlds/testworld_t21").missing.is_empty());
+        let earth = dir.join("../reference/derived/earth_heightmap.npy");
+        let m = &get("bench/humid/t21_mixed_snow_trig080").missing;
+        if earth.is_file() {
+            assert!(m.is_empty(), "{m:?}");
+        } else {
+            assert!(
+                m.iter()
+                    .any(|x| x == "geography: reference/derived/earth_heightmap.npy"),
+                "{m:?}"
+            );
+        }
         let w6 = get("core/williamson6");
         assert_eq!(w6.model, "shallow water");
         assert!(!w6.has_maps);

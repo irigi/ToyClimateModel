@@ -120,7 +120,7 @@ is shown as a relative map. Needs monthly temperature and humidity on levels, an
 Stop and report if: rule 1 fails after the smooth correction by more than 30 % of the mean anywhere that matters; view 4 costs
 more than 10 ms per frame on the owner's machine; a step needs a change of the physics.
 
-## 6. For the owner to decide
+## 6. Decided by the owner, 2026-12-17: both as recommended
 
 1. SPEC.md: add view 4 to P9 V2, and correct §9.7 to "T42 makes a few weak, too wide tropical storms and no hurricanes".
 2. Whether drawn detail is on by default in the live planet view (recommended: yes, with its label) and off in all maps (recommended).

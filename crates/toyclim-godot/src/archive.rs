@@ -142,6 +142,53 @@ impl ClimateArchive {
             .any(|i| self.has_flow(kind.clone(), scale, i))
     }
 
+    /// The display view of the products: smooth (clamped cubic interpolation, the
+    /// default) or the model grid (each cell drawn flat).
+    #[func]
+    fn set_smooth(&mut self, smooth: bool) {
+        if let Some(ex) = self.ex.as_mut() {
+            ex.set_smooth(smooth);
+        }
+    }
+
+    /// A product's value in the model cell that holds (`lat`, `lon`) \[degrees\]: {value,
+    /// unit, lat, lon (the cell centre)}; empty on error (see `get_last_error`).
+    #[func]
+    fn get_cell(
+        &mut self,
+        product: GString,
+        scale: i64,
+        index: i64,
+        anomaly: bool,
+        lat: f64,
+        lon: f64,
+    ) -> VarDictionary {
+        let mut d = VarDictionary::new();
+        let sel = self.sel(scale, index, anomaly);
+        let (Some(ex), Some(sel)) = (self.ex.as_mut(), sel) else {
+            return d;
+        };
+        let Some(p) = Product::parse(&product.to_string(), 0) else {
+            return d;
+        };
+        match ex.cell_value(&p, sel, lat, lon) {
+            Ok((v, unit, clat, clon)) => {
+                // climate classes: the class name too
+                match p {
+                    Product::Koppen => d.set("name", koppen::CLASSES[v as usize]),
+                    Product::PlainClass => d.set("name", koppen::PLAIN[v as usize]),
+                    _ => {}
+                }
+                d.set("value", v);
+                d.set("unit", unit.as_str());
+                d.set("lat", clat);
+                d.set("lon", clon);
+            }
+            Err(e) => self.last_error = GString::from(e.as_str()),
+        }
+        d
+    }
+
     /// A product as {image (FORMAT_RF), unit, min, max}; empty on error (see
     /// `get_last_error`). `level` applies to raw 3-D snapshot fields.
     #[func]
