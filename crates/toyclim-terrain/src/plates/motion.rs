@@ -41,6 +41,10 @@ pub struct MotionSettings {
     /// top of `oceanic_omega` (plates faster after a split or after the net rotation is removed
     /// slow all plates down together).
     pub cap: f64,
+    /// A join leaves the plate's time to draw a new motion as it was. Without it (the default of
+    /// this prototype) every join and split starts a new time, and since they come more often than
+    /// the times run out, plates hardly ever draw again: joins average their motions away.
+    pub join_keeps_time: bool,
 }
 
 impl Default for MotionSettings {
@@ -51,6 +55,7 @@ impl Default for MotionSettings {
             continental_share: 0.5,
             hold_myr: (50.0, 100.0),
             cap: 0.0164,
+            join_keeps_time: false,
         }
     }
 }
@@ -203,7 +208,9 @@ impl Plates {
         self.step(dt);
         for j in joins..self.joins.len() {
             let p = self.joins[j].plate;
-            self.hold(p);
+            if !self.evolution.motion.join_keeps_time {
+                self.hold(p);
+            }
         }
         let every = self.evolution.rift.every_myr;
         if self.time >= self.evolution.next_rift - 1e-9 {

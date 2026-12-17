@@ -272,3 +272,88 @@ fn rule_alone() {
         );
     }
 }
+
+/// Record (question 107): budget, sea floor made and land for settings from the environment:
+/// SEEDS, KEEP=1 (joins keep the time to the next motion), MINP, ACC (share of arcs accreted),
+/// TURN0=1 (no ocean crust turned), MYR. Land both for the land target and for a fixed amount of
+/// water (Earth's, 1.335e9 km3, and the start's own for the land target).
+#[test]
+#[ignore = "record"]
+fn activity() {
+    let env = |k: &str| std::env::var(k).ok().and_then(|v| v.parse::<f64>().ok());
+    let seeds = std::env::var("SEEDS").unwrap_or("1,2,3".into());
+    let mut s = GenerateSettings::default();
+    s.motion.join_keeps_time = env("KEEP") == Some(1.0);
+    s.rift.min_plates = env("MINP").unwrap_or(5.0) as usize;
+    s.collision.arc_accretion = env("ACC").unwrap_or(0.0);
+    s.collision.no_turned_ocean = env("TURN0") == Some(1.0);
+    s.collision.stretch_km = env("STRETCH").unwrap_or(0.0);
+    s.myr = env("MYR").unwrap_or(1000.0);
+    for seed in seeds.split(',').map(|x| x.parse::<u64>().unwrap()) {
+        let mut h = start(seed, &s, 2);
+        let water0 = h.ocean_volume_for_land_fraction(s.land_fraction).0;
+        let dt = time_step(&h, &s);
+        let n = (s.myr / dt).round() as usize;
+        let mut rms = 0.0;
+        for i in 0..n {
+            h.evolve(dt);
+            let (mut a, mut v2) = (0.0, 0.0);
+            for p in h.plate_numbers() {
+                let w = h.spin(p);
+                let ar = h.plate_areas(p).0;
+                a += ar;
+                v2 += ar * dot(w, w) * 2.0 / 3.0;
+            }
+            rms += (v2 / a).sqrt() * 6371.0 / n as f64;
+            if (i + 1) % (n / 4).max(1) != 0 {
+                continue;
+            }
+            let b = h.budget.clone();
+            let t = h.time;
+            let r2 = 6371.0f64 * 6371.0;
+            let km3 = |v: f64| v * r2 / 1000.0 / (t * 1e6);
+            let mut out = format!(
+                "seed {seed} {t:.0} Myr: stretched {:.3} collided {:.3} made {:.2} subducted {:.2} km2/a; eroded {:.2} returned {:.2} arcs {:.2} (magma {:.2}) turned {:.2} km3/a; volume {:.3}; rms {:.1}; joins {} rifts {};",
+                b.stretched_area * r2 / (t * 1e6),
+                b.collision_volume / b.reference_thickness * r2 / (t * 1e6),
+                b.new_ocean_area * r2 / (t * 1e6),
+                b.subducted_ocean_area * r2 / (t * 1e6),
+                km3(b.eroded), km3(b.returned), km3(b.arc), km3(b.arc_made), km3(b.turned),
+                h.continental_volume() / b.continental_start,
+                rms * n as f64 / (i + 1) as f64, h.joins.len(), h.evolution.rifts.len()
+            );
+            let keep = h.ocean_volume;
+            let target = h.ocean_volume_for_land_fraction(s.land_fraction).0;
+            for (name, v) in [
+                ("target", target),
+                ("earth water", 1.335e9 / r2 * 1000.0),
+                ("start water", water0),
+            ] {
+                h.ocean_volume = v;
+                let m = h.moment();
+                let sphere: f64 = h.grid.area.iter().sum();
+                let land: f64 = (0..h.grid.len())
+                    .filter(|&w| m.elevation[w] > 0.0)
+                    .map(|w| h.grid.area[w])
+                    .sum();
+                let cont: f64 = (0..h.grid.len())
+                    .filter(|&w| m.continental[w])
+                    .map(|w| h.grid.area[w])
+                    .sum();
+                let (pit, _) = pits(&h, &m);
+                if name == "target" {
+                    out += &format!(" area {:.3}, pits {pit};", cont / sphere);
+                }
+                let mut z: Vec<f64> = m.elevation.iter().copied().filter(|&e| e > 0.0).collect();
+                z.sort_by(f64::total_cmp);
+                out += &format!(
+                    " {name}: land {:.3} median {:.0} m,",
+                    land / sphere,
+                    z.get(z.len() / 2).copied().unwrap_or(0.0)
+                );
+            }
+            h.ocean_volume = keep;
+            eprintln!("{out}");
+        }
+    }
+}

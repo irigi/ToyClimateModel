@@ -18,6 +18,7 @@
 use super::crust::Turn;
 use super::edge::angle;
 use super::{PlateCrust, Plates, V3};
+use crate::elevation::NEW_OCEAN_CRUST_THICKNESS;
 use crate::grid::{cross, dot, normalize};
 use serde::{Deserialize, Serialize};
 
@@ -62,6 +63,19 @@ pub struct Settings {
     /// Distance of the arc from the trench \[km\]: Stern & Scholl (2010, Int. Geol. Rev. 52, p. 11) a
     /// mature arc lies 100–200 km from the trench; the middle, 150 km.
     pub arc_distance_km: f64,
+    /// Share of the arc magma carried by sea floor that goes under which is accreted to the upper
+    /// piece as new margin (the rest sinks). Clift et al. (2009): 88 % of the arc crust in the Taiwan
+    /// collision reaches the Asian margin. 0 (the default of this prototype): all of it sinks.
+    pub arc_accretion: f64,
+    /// Cells turned by a collision or a margin keep no ocean crust as continental (design 5.5a's
+    /// proposed correction): they are filled from the deposit alone.
+    pub no_turned_ocean: bool,
+    /// Width \[km\] of the continental crust that stretches where a plate opens at its coast: a cell
+    /// made there is continental, `margin_thickness` h_ref thick, as long as the continental cells of
+    /// the piece this near can give its volume without getting thinner than that. Volume is kept,
+    /// area is made (Bird 2003, Table 3: continental rifts make 0.0115 m2/s, collisions remove
+    /// 0.0136). 0 (the default of this prototype): no stretching.
+    pub stretch_km: f64,
 }
 
 impl Default for Settings {
@@ -76,6 +90,9 @@ impl Default for Settings {
             margin_thickness: 0.742,
             arc_yield_m: 847.0,
             arc_distance_km: 150.0,
+            arc_accretion: 0.0,
+            no_turned_ocean: false,
+            stretch_km: 0.0,
         }
     }
 }
@@ -313,7 +330,13 @@ impl Plates {
             let raise =
                 before.continental && self.made_as_margin(&before) && h > self.margin_h() + 1.0;
             if !before.continental {
-                self.book_turned(area, before.thickness, why);
+                if self.settings.no_turned_ocean {
+                    let magma = (before.thickness - NEW_OCEAN_CRUST_THICKNESS).max(0.0);
+                    self.budget.arc += magma * area;
+                    self.plates[r].crust[k].as_mut().expect("crust").thickness = magma;
+                } else {
+                    self.book_turned(area, before.thickness, why);
+                }
             }
             let c = self.plates[r].crust[k].as_mut().expect("crust");
             if !c.continental || raise {

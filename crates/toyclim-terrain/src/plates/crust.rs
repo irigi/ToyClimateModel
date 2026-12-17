@@ -8,6 +8,7 @@
 use super::edge::angle;
 use super::{Plates, V3};
 use crate::elevation::NEW_OCEAN_CRUST_THICKNESS;
+use crate::grid::dot;
 use serde::{Deserialize, Serialize};
 
 /// What the edges made and removed, cumulative, on plate cells: areas \[sr\], volumes \[sr·m\].
@@ -67,6 +68,9 @@ pub struct Budget {
     /// off.
     pub continental_exits_under_ocean: usize,
     pub continental_exits_uncut: usize,
+    /// Area made by stretching \[sr\] (see `Settings::stretch_km`).
+    #[serde(default)]
+    pub stretched_area: f64,
 }
 
 /// What turned an ocean cell continental (an index of [`Budget::turned_by`]).
@@ -138,6 +142,57 @@ impl Plates {
             }
             self.budget.eroded += lost - back;
             self.budget.returned += back;
+        }
+    }
+
+    /// Stretching of continental margins where a plate opens (see `Settings::stretch_km`): `opened`
+    /// are the (piece, cell) pairs that got new crust in this step.
+    pub(super) fn stretch(&mut self, opened: &[(usize, usize)]) {
+        let w = self.rad(self.settings.stretch_km);
+        let hm = self.margin_h();
+        if hm <= 0.0 {
+            return;
+        }
+        for &(p, k) in opened {
+            let pl = &self.plates[p];
+            if pl.crust[k].is_none_or(|c| c.continental) {
+                continue;
+            }
+            let y = self.grid.pos[k];
+            let touches = self.grid.neighbours[k]
+                .iter()
+                .any(|&j| pl.crust[j].is_some_and(|c| c.continental) && self.inside(pl.psi[j]));
+            if !touches {
+                continue;
+            }
+            let donors: Vec<(usize, f64)> = (0..self.grid.len())
+                .filter(|&j| dot(self.grid.pos[j], y) >= w.cos() && self.inside(pl.psi[j]))
+                .filter_map(|j| {
+                    let c = pl.crust[j].filter(|c| c.continental)?;
+                    let give = (c.thickness - hm) * self.grid.area[j];
+                    (give > 0.0).then_some((j, give))
+                })
+                .collect();
+            let all: f64 = donors.iter().map(|d| d.1).sum();
+            let need = hm * self.grid.area[k];
+            if all < need {
+                continue;
+            }
+            for &(j, give) in &donors {
+                let c = self.plates[p].crust[j].as_mut().expect("donor");
+                c.thickness -= give * need / all / self.grid.area[j];
+                c.rest = Some(
+                    c.rest
+                        .unwrap_or(self.budget.reference_thickness)
+                        .min(c.thickness),
+                );
+            }
+            let c = self.plates[p].crust[k].as_mut().expect("opened");
+            c.continental = true;
+            c.thickness = hm;
+            c.rest = Some(hm);
+            self.budget.stretched_area += self.grid.area[k];
+            self.budget.new_ocean_area -= self.grid.area[k];
         }
     }
 

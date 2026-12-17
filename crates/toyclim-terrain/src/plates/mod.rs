@@ -589,7 +589,8 @@ impl Plates {
         // sea floor that went under and is now dropped: (id of the piece it went under, world point,
         // area), for the arcs (design 5.5)
         let ids: Vec<u64> = self.plates.iter().map(|pl| pl.id).collect();
-        let mut sunk: Vec<(u64, V3, f64)> = Vec::new();
+        let mut sunk: Vec<(u64, V3, f64, f64)> = Vec::new();
+        let mut opened: Vec<(usize, usize)> = Vec::new();
         for (p, new) in psi.into_iter().enumerate() {
             let pl = &mut self.plates[p];
             for (k, &b) in new.iter().enumerate() {
@@ -614,6 +615,7 @@ impl Plates {
                                 under: None,
                             });
                             self.budget.new_ocean_area += area;
+                            opened.push((p, k));
                         }
                     }
                 } else if a < line && b >= line {
@@ -630,7 +632,9 @@ impl Plates {
                 }
                 if b > keep {
                     if let Some(q) = pl.crust[k].and_then(|c| c.under) {
-                        sunk.push((q, pl.to_world(self.grid.pos[k]), area));
+                        let h = pl.crust[k].map_or(0.0, |c| c.thickness);
+                        let magma = (h - NEW_OCEAN_CRUST_THICKNESS).max(0.0) * area;
+                        sunk.push((q, pl.to_world(self.grid.pos[k]), area, magma));
                     }
                     pl.crust[k] = None;
                 }
@@ -658,7 +662,10 @@ impl Plates {
                 self.budget.collision_volume += e.volume;
             }
         }
-        for &(id, x, a) in &sunk {
+        if self.settings.stretch_km > 0.0 {
+            self.stretch(&opened);
+        }
+        for &(id, x, a, magma) in &sunk {
             // the piece it went under, if it still has cells inside; else the one lowest in ψ there
             let q = (0..np)
                 .find(|&q| self.plates[q].id == id && self.has_inside(q))
@@ -672,6 +679,13 @@ impl Plates {
             if let Some(q) = q {
                 self.budget.arc_area += a;
                 self.arc(q, x, a);
+                let v = self.settings.arc_accretion * magma;
+                if v > 0.0 {
+                    let y = self.plates[q].to_plate(x);
+                    let hm = self.margin_h();
+                    let left = self.accrete_to(q, y, v, None, hm, crust::Turn::Arc);
+                    self.budget.arc += v - left;
+                }
             }
         }
         for (key, v) in closing {
