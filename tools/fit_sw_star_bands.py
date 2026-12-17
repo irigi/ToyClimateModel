@@ -257,7 +257,7 @@ def q56_model_shares(star):
     return tsis_shares() if star == "tsis" else model_shares(star)
 
 
-def real_columns(year, n, seed):
+def real_columns(year, n, seed, exclude=()):
     """n clear sunlit columns of out/q53/t42_default in model year `year` (2 or 3): a random snapshot, latitude
     row and longitude each, the snapshot's solar declination with a random hour angle, cos zenith >= 0.1. One
     surface albedo for both bands (RRTMG takes one): ocean 0.06, sea ice 0.5, land 0.2 rising to 0.6 with snow
@@ -277,7 +277,7 @@ def real_columns(year, n, seed):
         day = s * 900.0 / 86400.0
         dec = np.arcsin(np.sin(np.radians(23.44)) * np.sin(np.radians(280.0 + 360.0 * day / 365.25)))
         mu = np.sin(lat[j]) * np.sin(dec) + np.cos(lat[j]) * np.cos(dec) * np.cos(h)
-        if mu < 0.1:
+        if mu < 0.1 or (s, j, i) in exclude:
             continue
         g = {k: np.load(Q56_RUN / "fields" / f"{k}_{s:06d}.npy") for k in ("t", "q", "ps", "ts", "sic", "land", "snw")}
         land = float(np.clip(g["land"][j, i], 0, 1))
@@ -503,15 +503,217 @@ def q56_fit(a):
     print(f"wrote {TABLE.relative_to(ROOT)} and {FIXTURE.relative_to(ROOT)}")
 
 
+# ----------------------------------------------------------------------------------------------------------------
+# Question 56, second decision (owner, 2026-12-17): ONE corrected fit; docs/tuning.md, "Question 56, second decision".
+#   .rrtmg/bin/python -I tools/fit_sw_star_bands.py q56 columns2 --out out/q56   (300 new held-out columns + RRTMG)
+#   .rrtmg/bin/python -I tools/fit_sw_star_bands.py q56 fit2 --out out/q56 [--write]
+# ----------------------------------------------------------------------------------------------------------------
+Q56B_SEEDS = {"held_y2": (2, 5602), "held_y3": (3, 5603)}
+SMOOTH_P = 8
+
+
+def q56_columns2(a):
+    from multiprocessing import Pool
+    out = pathlib.Path(a.out)
+    real = json.loads((out / "real_columns.json").read_text())
+    taken = {tuple(c["where"][1:]) for c in real["fit"]}
+    groups, res = {}, {}
+    with Pool(a.procs) as pool:
+        for name, (year, seed) in Q56B_SEEDS.items():
+            cols = real_columns(year, Q56_N, seed, exclude=taken)
+            taken |= {tuple(c["where"][1:]) for c in cols}  # the two new groups are disjoint as well
+            pb = pool.map(hp.rrtmg_band, [(c, b) for b in range(14) for c in cols], chunksize=8)
+            groups[name], res[name] = cols, np.array(pb).reshape(14, len(cols), 3)
+            ts = np.array([c["ts"] for c in cols])
+            print(f"{name}: {len(cols)} columns, T_s {ts.min():.1f}-{ts.max():.1f} K (mean {ts.mean():.1f})")
+    (out / "held2_columns.json").write_text(json.dumps(groups))
+    np.savez(out / "held2_per_band.npz", **res)
+
+
+def q56_fit2(a):
+    out = pathlib.Path(a.out)
+    adi = [c for c in hp.columns() if c["ts"] <= T_MAX]
+    pb_a = np.load(a.cache)[:, np.array([c["ts"] <= T_MAX for c in hp.columns()]), :]
+    real = json.loads((out / "real_columns.json").read_text())
+    z = np.load(out / "real_per_band.npz")
+    h2 = json.loads((out / "held2_columns.json").read_text())
+    z2 = np.load(out / "held2_per_band.npz")
+    cols = {"adiabats": adi, "fit": real["fit"], "held_y2": h2["held_y2"], "held_y3": h2["held_y3"]}
+    pb = {"adiabats": pb_a, "fit": z["fit"], "held_y2": z2["held_y2"], "held_y3": z2["held_y3"]}
+    groups = {g: {"s0": np.array([c["s0"] for c in cs])[:, None]} for g, cs in cols.items()}
+    ts_a = np.array([c["ts"] for c in adi])
+    refs = {st: {g: np.einsum("b,bcx->cx", q56_shares(sv), pb[g]) for g in cols} for st, sv in Q56_STARS.items()}
+    shares = {st: q56_model_shares(sv) for st, sv in Q56_STARS.items()}
+    p_terms, p_w = present_table()
+    p_resp = {g: np.array([single(t, cs) for t in p_terms]) for g, cs in cols.items()}
+    p_rows = q56_rows(lambda st, g: np.einsum("i,icx->cx", shares[st] @ p_w, p_resp[g]), refs, groups, ts_a)
+    limits = {k: v for k, v in p_rows.items() if k[0] != "Sun (TSIS-1)"}
+    cand = Q56_VIS + Q56_NIR
+    resp = {g: np.array([single(t, cs) for t in cand]) for g, cs in cols.items()}
+    kind = np.array([t[0] for t in cand])
+    vis_band = np.array([b in VIS_BANDS for b in range(14)])
+    print(f"{len(cand)} candidates; columns: " + ", ".join(f"{g} {len(cs)}" for g, cs in cols.items()), flush=True)
+    # ruling 3a: group weight times the column's incident flux [W m-2 / 1000]
+    fr = np.concatenate([resp["adiabats"], resp["fit"]], axis=1)
+    fp = np.concatenate([pb["adiabats"], pb["fit"]], axis=1)
+    s0f = np.concatenate([groups["adiabats"]["s0"], groups["fit"]["s0"]]) / 1000.0
+    cw = np.concatenate([np.ones(len(adi)), np.full(len(cols["fit"]), np.sqrt(len(adi) / len(cols["fit"])))])[:, None] * s0f
+
+    def fit(active):
+        act = np.array(active)
+        w = np.zeros((14, len(cand)))
+        for b in range(14):
+            idx = act[(kind[act] == 0) == vis_band[b]]
+            if len(idx) == 0:
+                return None
+            x = hp.fit_weights(fr[idx] * cw, fp[b] * cw)
+            w[b, idx] = x / x.sum()
+        return w
+
+    def rows_of(w, gs):
+        mix = lambda st, g: np.einsum("i,icx->cx", shares[st] @ w, resp[g])  # noqa: E731
+        return q56_rows(mix, refs, {g: groups[g] for g in gs}, ts_a)
+
+    def ratios(w, sun_groups):
+        r = []
+        for (st, g, kind_), v in rows_of(w, ("adiabats",) + tuple(x for x in sun_groups if x != "adiabats")).items():
+            if st == "Sun (TSIS-1)":
+                if g in sun_groups:
+                    r.append(np.abs(v) / (SUN_RMS if kind_ == "rms" else SUN_MEAN))
+            else:
+                r.append(v / limits[(st, g, kind_)])
+        return np.concatenate(r)
+
+    def smooth(w):  # ruling 3b: (sum r^8)^(1/8) over every rule ratio on the fit columns
+        return float((ratios(w, ("adiabats", "fit")) ** SMOOTH_P).sum() ** (1 / SMOOTH_P))
+
+    def used(active, w):
+        return [i for i in active if np.any(w[:, i] > 1e-6)]
+
+    w = fit(range(len(cand)))
+    active = used(range(len(cand)), w)
+    path = {}
+    while len(active) > 2:
+        path[len(active)] = list(active)
+        best = None
+        for i in active:
+            trial = [j for j in active if j != i]
+            wt = fit(trial)
+            if wt is None:
+                continue
+            m = smooth(wt)
+            if best is None or m < best[0]:
+                best = (m, trial, wt)
+        if best is None:
+            break
+        active = used(best[1], best[2])
+        print(f"elimination: {len(active):3d} terms, M {best[0]:.3f}", flush=True)
+    # ruling 3c: single-term replacement to convergence, for every size <= 14 on the path
+    rule_groups = ("adiabats", "held_y2", "held_y3")
+    results = []
+    for n in sorted((k for k in path if k <= Q56_MAX_TERMS), reverse=True):
+        act = list(path[n])
+        m = smooth(fit(act))
+        m0, passes = m, 0
+        while True:
+            passes += 1
+            improved = False
+            for pos in range(len(act)):
+                best = None
+                for j in range(len(cand)):
+                    if j in act:
+                        continue
+                    trial = act[:pos] + [j] + act[pos + 1:]
+                    wt = fit(trial)
+                    if wt is None:
+                        continue
+                    v = smooth(wt)
+                    if v < m - 1e-9 and (best is None or v < best[0]):
+                        best = (v, j)
+                if best is not None:
+                    act[pos], m, improved = best[1], best[0], True
+            if not improved:
+                break
+        wt = fit(act)
+        act_used = used(act, wt)
+        rr = ratios(wt, rule_groups)
+        rows = rows_of(wt, ("adiabats", "fit", "held_y2", "held_y3"))
+        results.append({"n_path": n, "n": len(act_used), "terms": [cand[i] for i in act_used],
+                        "w": wt[:, act_used].tolist(), "M_before": m0, "M": m, "passes": passes,
+                        "rule_max": float(rr.max()), "pass": bool(rr.max() <= 1.0),
+                        "rows": {"|".join(k): v.tolist() for k, v in rows.items()}})
+        print(f"n {n:2d}: M {m0:.3f} -> {m:.3f} after {passes} passes; {len(act_used)} terms used; largest rule ratio "
+              f"(adiabats, held_y2, held_y3, red) {rr.max():.3f} {'PASS' if rr.max() <= 1 else 'fail'}", flush=True)
+    passing = [r for r in results if r["pass"]]
+    choice = min(passing, key=lambda r: (r["n"], r["rule_max"])) if passing else None
+
+    def fmt(rows):
+        lines = []
+        for k, v in rows.items():
+            st, g, kd = k.split("|")
+            lim = (SUN_RMS if kd == "rms" else SUN_MEAN) if st == "Sun (TSIS-1)" else limits[(st, g, kd)]
+            lim = np.broadcast_to(lim, (3,))
+            note = "" if (st != "Sun (TSIS-1)" or g != "fit") else "  (fit columns, not a rule row)"
+            lines.append(f"  {st:13s} {g:10s} {kd:4s} " + "  ".join(
+                f"{q} {x:+7.2f} (<= {lm:5.2f}{'' if abs(x) <= lm else ' FAIL'})" for q, x, lm in zip(QN, v, lim)) + note)
+        return "\n".join(lines)
+
+    print("present table (10 terms):\n" + fmt({"|".join(k): v for k, v in p_rows.items()}))
+    report = {"present": {"|".join(k): v.tolist() for k, v in p_rows.items()}, "results": results,
+              "choice": None if choice is None else choice["n"]}
+    (out / "q56_fit2.json").write_text(json.dumps(report, indent=1, default=float))
+    if choice is None:
+        print(f"NO table of <= {Q56_MAX_TERMS} terms passes the rule; not written")
+        return
+    print(f"chosen: {choice['n']} terms (the fewest that pass)\n" + fmt(choice["rows"]))
+    if not a.write:
+        print("not written (no --write)")
+        return
+    terms, weights = choice["terms"], np.array(choice["w"])
+    weights[weights <= 1e-6] = 0.0
+    weights /= weights.sum(axis=1, keepdims=True)
+    knobs = table_knobs(terms, weights)
+    for st, sv in Q56_STARS.items():  # the written table through the model itself, against the emulator
+        for g in ("adiabats", "held_y2", "held_y3"):
+            direct = q56_run(cols[g], sv, knobs)
+            emu = np.einsum("i,icx->cx", shares[st] @ weights, np.array([single(t, cols[g]) for t in terms]))
+            print(f"emulator check, new table, {st}, {g}: max |direct - emulated| "
+                  f"{np.abs((direct - emu) * groups[g]['s0']).max():.2e} W m-2")
+    keep = ("p_half", "t", "q", "ts", "albedo", "s0", "mu0", "co2_ppm")
+    r7 = lambda x: float(f"{x:.7g}")  # noqa: E731
+    fx = {"groups": {g: [{k: (list(map(r7, c[k])) if isinstance(c[k], list) else c[k]) for k in keep}
+                         for c in cols[g]] for g in ("adiabats", "held_y2", "held_y3")},
+          "stars": [{"name": st, "t_eff": 5772.0 if sv == "tsis" else float(sv), "tsis": sv == "tsis",
+                     "refs": {g: [list(map(r7, x)) for x in (refs[st][g] * groups[g]["s0"]).tolist()]
+                              for g in ("adiabats", "held_y2", "held_y3")}} for st, sv in Q56_STARS.items()],
+          "red_limits": [{"star": k[0], "range": k[1], "rms": list(map(r7, v))} for k, v in limits.items()],
+          "sun_rms": SUN_RMS, "sun_mean": SUN_MEAN}
+    FIXTURE.write_text(json.dumps(fx, separators=(",", ":")))
+    lines = ["//! Fitted table of `sw_form = \"star_bands\"` (`star_bands.rs`), written by",
+             "//! `tools/fit_sw_star_bands.py q56 fit2` (2026-12-17, question 56, second decision): RRTMG_SW per band",
+             "//! on the 108 moist adiabats (T_s 250-330 K) and 150 real clear columns of an Earth run, residuals in",
+             "//! W m-2; a radiation fit (docs/tuning.md). Do not edit by hand.", "",
+             "/// [albedo band, Rayleigh tau at p0, k_wv [m2 kg-1], dry tau at p0] per term.",
+             f"pub const TERMS: [[f64; 4]; {len(terms)}] = ["]
+    lines += [f"    [{float(t[0])!r}, {float(t[1])!r}, {float(t[2])!r}, {float(t[3])!r}]," for t in terms]
+    lines += ["];", "", "/// Weights per RRTMG band (`star_bands::RRTMG_BANDS` order) over the terms; rows sum to 1.",
+              f"pub const WEIGHTS: [[f64; {len(terms)}]; 14] = ["]
+    lines += ["    [" + ", ".join(repr(float(x)) for x in w) + "]," for w in weights.tolist()]
+    lines += ["];", ""]
+    TABLE.write_text("\n".join(lines))
+    subprocess.run(["rustfmt", "--edition", "2021", str(TABLE)], check=True)
+    print(f"wrote {TABLE.relative_to(ROOT)} and {FIXTURE.relative_to(ROOT)}")
+
+
 def q56_main(argv):
     ap = argparse.ArgumentParser(prog="fit_sw_star_bands.py q56")
-    ap.add_argument("what", choices=["columns", "fit"])
+    ap.add_argument("what", choices=["columns", "fit", "columns2", "fit2"])
     ap.add_argument("--out", required=True)
     ap.add_argument("--cache", default=str(ROOT / "out/q39b/hot/per_band.npy"))
     ap.add_argument("--procs", type=int, default=8)
     ap.add_argument("--write", action="store_true")
     a = ap.parse_args(argv)
-    (q56_columns if a.what == "columns" else q56_fit)(a)
+    {"columns": q56_columns, "fit": q56_fit, "columns2": q56_columns2, "fit2": q56_fit2}[a.what](a)
 
 
 if __name__ == "__main__":
