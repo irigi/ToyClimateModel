@@ -47,8 +47,90 @@ pub struct RunArchive {
     /// Effective radius of the liquid cloud droplets \[µm\] (`config.physics.clouds.r_liquid`,
     /// else the model's default).
     pub r_liquid: f64,
+    /// Calendar months the run covers (see [`month_coverage`]); a mean over months is shown
+    /// only if every one of them is covered (owner, 2026-12-17: "a period without all its
+    /// data is never shown as that period").
+    pub covered: Vec<bool>,
     /// Monthly climatologies already read, `[month][lat·lon]`.
     cache: HashMap<String, Vec<Vec<f32>>>,
+}
+
+/// Which calendar months of a run hold data: a month counts if its monthly climatology
+/// (`climatology/monthly_tas.npy`, else the first other monthly file) has a finite value in
+/// every cell (a month the run never reached is written as NaN). Without a monthly
+/// climatology, the months of the weather stream's samples (`month_of_time` of each sample
+/// time); with neither, None (unknown: whole-run means only).
+pub fn month_coverage(
+    dir: &Path,
+    nmonths: usize,
+    weather_times: Option<&[f64]>,
+    month_of_time: impl Fn(f64) -> usize,
+) -> Option<Vec<bool>> {
+    let clim = dir.join("climatology");
+    let mut files: Vec<PathBuf> = std::fs::read_dir(&clim)
+        .map(|rd| {
+            rd.flatten()
+                .map(|e| e.path())
+                .filter(|p| {
+                    p.file_name()
+                        .and_then(|n| n.to_str())
+                        .is_some_and(|n| n.starts_with("monthly_") && n.ends_with(".npy"))
+                })
+                .collect()
+        })
+        .unwrap_or_default();
+    files.sort();
+    let tas = clim.join("monthly_tas.npy");
+    if let Some(k) = files.iter().position(|p| *p == tas) {
+        files.swap(0, k);
+    }
+    for f in files {
+        let Ok((d, shape)) = read_f32(&f) else {
+            continue;
+        };
+        if shape.first() != Some(&nmonths) || d.is_empty() || d.len() % nmonths != 0 {
+            continue;
+        }
+        let per = d.len() / nmonths;
+        return Some(
+            d.chunks(per)
+                .map(|m| m.iter().all(|x| x.is_finite()))
+                .collect(),
+        );
+    }
+    let times = weather_times.filter(|t| !t.is_empty())?;
+    let mut out = vec![false; nmonths];
+    for &t in times {
+        out[month_of_time(t).min(nmonths - 1)] = true;
+    }
+    Some(out)
+}
+
+/// "Jan and Feb", "Jan–Jun and Sep": the covered months as runs of consecutive months.
+pub fn month_list(covered: &[bool], names: &[String]) -> String {
+    let mut runs: Vec<String> = Vec::new();
+    let mut m = 0;
+    while m < covered.len() {
+        if !covered[m] {
+            m += 1;
+            continue;
+        }
+        let a = m;
+        while m + 1 < covered.len() && covered[m + 1] {
+            m += 1;
+        }
+        runs.push(match m - a {
+            0 => names[a].clone(),
+            1 => format!("{} and {}", names[a], names[m]),
+            _ => format!("{}–{}", names[a], names[m]),
+        });
+        m += 1;
+    }
+    match runs.len() {
+        0 => "no month".into(),
+        1 => runs.remove(0),
+        n => format!("{} and {}", runs[..n - 1].join(", "), runs[n - 1]),
+    }
 }
 
 fn read_f32(path: &Path) -> Result<(Vec<f32>, Vec<usize>), String> {
@@ -208,6 +290,12 @@ impl RunArchive {
         let mixed_layer_depth = meta
             .pointer("/config/surface/mixed_layer_depth")
             .and_then(Value::as_f64);
+        let nm = months.len();
+        let year = orbit.year;
+        let covered = month_coverage(dir, nm, weather.as_ref().map(|w| w.times.as_slice()), |t| {
+            (((t / year).rem_euclid(1.0) * nm as f64) as usize).min(nm - 1)
+        })
+        .unwrap_or_else(|| vec![true; nm]);
         let r_liquid = meta
             .pointer("/config/physics/clouds/r_liquid")
             .and_then(Value::as_f64)
@@ -229,6 +317,7 @@ impl RunArchive {
             heightmap,
             heightmap_named,
             weather,
+            covered,
             cache: HashMap::new(),
         })
     }
@@ -246,14 +335,49 @@ impl RunArchive {
         self.monthly_vars.iter().any(|x| x == v)
     }
 
-    /// Whether `v` can be shown at `sel`.
+    /// Whether the run covers every calendar month (see [`month_coverage`]).
+    pub fn covers_year(&self) -> bool {
+        self.covered.iter().all(|&c| c)
+    }
+
+    /// Whether every month of `months` is covered.
+    pub fn covers(&self, months: &[usize]) -> bool {
+        months
+            .iter()
+            .all(|&m| self.covered.get(m).copied().unwrap_or(false))
+    }
+
+    /// Whether `v` has a monthly climatology for every calendar month (what the climate
+    /// classes, the vegetation colours and the climate chart's class need).
+    pub fn has_climate(&self, v: &str) -> bool {
+        self.has_monthly(v) && self.covers_year()
+    }
+
+    /// "" if the run covers every month, else e.g. "this run covers Jan and Feb only".
+    pub fn coverage_note(&self) -> String {
+        if self.covers_year() {
+            String::new()
+        } else {
+            format!(
+                "this run covers {} only",
+                month_list(&self.covered, &self.months)
+            )
+        }
+    }
+
+    /// Whether `v` can be shown at `sel`: a mean over months only if the run covers every
+    /// one of them (the year and the whole-run mean need every month).
     pub fn has(&self, v: &str, sel: TimeSel) -> bool {
         match sel {
-            TimeSel::Year => self.has_monthly(v) || self.mean_vars.iter().any(|x| x == v),
-            TimeSel::Season(_) | TimeSel::Month(_) => self.has_monthly(v),
+            TimeSel::Year => {
+                self.covers_year() && (self.has_monthly(v) || self.mean_vars.iter().any(|x| x == v))
+            }
+            TimeSel::Season(k) => self.has_monthly(v) && self.covers(&self.seasons()[k.min(3)]),
+            TimeSel::Month(m) => self.has_monthly(v) && self.covers(&[m]),
             TimeSel::Snapshot { step, anomaly } => {
                 self.snapshots.get(v).is_some_and(|s| s.contains(&step))
-                    && (!anomaly || self.has_monthly(v))
+                    && (!anomaly
+                        || (self.has_monthly(v) && self.covers(&[self.month_of_step(step)])))
             }
         }
     }

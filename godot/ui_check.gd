@@ -236,6 +236,21 @@ func _check_start(where: String) -> void:
 	var n: int = sp.ui.runs.get_root().get_child_count() if sp.ui.runs.get_root() else 0
 	_report(where + ": start page lists saved runs and live cases",
 			n > 0 and sp.cases.size() > 0, "%d runs, %d cases in %s" % [n, sp.cases.size(), sp.runs_dir])
+	# ruling 4: each run says which months it covers and whether it has currents, winds and
+	# weather
+	var nobad := []
+	var it: TreeItem = sp.ui.runs.get_root().get_first_child() if sp.ui.runs.get_root() else null
+	while it != null:
+		var r: Dictionary = sp.runs[it.get_metadata(0)]
+		var txt := it.get_text(3)
+		var ok: bool = txt.contains("winds") and txt.contains("currents") \
+				and (not r["climatology"] or r["months"] == "" or txt.contains("climate: " + r["months"])) \
+				and (r["weather_hours"] <= 0.0 or txt.contains("weather every"))
+		if not ok:
+			nobad.append("%s: %s" % [r["name"], txt])
+		it = it.get_next()
+	_report(where + ": every run says its months, winds, currents and weather", nobad.is_empty(),
+			"; ".join(nobad.slice(0, 3)))
 	var cases_rec := 0
 	var bad := []
 	for r in sp.recommended:
@@ -403,8 +418,108 @@ func _check_expected(where: String) -> void:
 				ex.map_reason(id) == "" and bad.is_empty(), ex.map_reason(id) + " " + ", ".join(bad))
 
 
+## Owner's rulings of 2026-12-17 on a saved run (checked once per run):
+## 3. a period without all its months is never shown as that period: with a coverage note the
+##    year, the seasons and months not covered, the classes, the heat chart and the planet's
+##    vegetation are greyed out, the note is on the screen, the climate chart has no class
+##    (`--expect-months=Jan,Feb`: the note names these months);
+## 1. at "Now" the cloud map and a clicked place show clt_now where the run has it, and the
+##    caption says which cover;
+## 2. the smooth planet at "Now" is as bright as c τ / (τ + 7.7) of the cell's cover and cloud
+##    water where the run saved cloud water;
+## 4. the ocean map without saved currents is "Wind push on the sea (no currents saved)".
+var rulings_done := false
+
+
+func _check_rulings(where: String) -> void:
+	var ex = host.explorer
+	if rulings_done or ex.archive == null or host.mode != "explorer" or ex.expert_raw:
+		return
+	rulings_done = true
+	var a = ex.archive
+	var info: Dictionary = ex.info
+	var note: String = info.get("coverage_note", "")
+	var covered: Array = info.get("covered", [])
+	if host.args.has("expect-months"):
+		var want := "this run covers %s only" % " and ".join(str(host.args["expect-months"]).split(","))
+		_report(where + ": the run's months are found", note == want, "'%s' against '%s'" % [note, want])
+	var bad := []
+	if note != "":
+		for p in ["rainfall", "temperature", "clouds"]:
+			if a.is_available(p, 0, 0, false):
+				bad.append(p + " at the year")
+			for s in 4:
+				if a.is_available(p, 1, s, false) and not a.covers(1, s):
+					bad.append("%s at season %d" % [p, s])
+			for m in covered.size():
+				if a.is_available(p, 2, m, false) and not covered[m]:
+					bad.append("%s at month %d" % [p, m])
+		if a.any_available("koppen", 0):
+			bad.append("climate classes")
+		if a.has_flow("heat", 0, 0):
+			bad.append("heat chart")
+		if not ex.reasons.get("climate", "").contains(note):
+			bad.append("no reason for the classes")
+		if not ex.ui.unavailable.text.contains(note):
+			bad.append("the note is not on the screen")
+		for s in 2:
+			if ex._scale_has("planet", s, ex.wind_level):
+				bad.append("planet at " + ["the year", "a season"][s])
+		var pt: Dictionary = a.get_point(45.0, 10.0)
+		if not pt.is_empty() and pt["koppen"] != "":
+			bad.append("a class at a point")
+	_report(where + ": periods without all their months are not shown (%s)" % (note if note != "" else "all months"),
+			bad.is_empty(), "; ".join(bad))
+	# 1 and 2: the first "Now" step with clt_now
+	var nn: int = ex._scale_count(3)
+	var i := -1
+	for k in nn:
+		if a.is_available("raw:clt_now", 3, k, false):
+			i = k
+			break
+	if i >= 0:
+		bad = []
+		var c: Dictionary = a.get_cell("clouds", 3, i, false, 10.0, 10.0)
+		var r: Dictionary = a.get_cell("raw:clt_now", 3, i, false, 10.0, 10.0)
+		if a.cover_name(3, i) != "clt_now" or absf(c["value"] - 100.0 * r["value"]) > 1e-3:
+			bad.append("cloud map %.3f against clt_now %.3f" % [c.get("value", -1.0), 100.0 * r.get("value", -1.0)])
+		var keep := [ex.map_id, ex.scale, ex.index]
+		ex.map_id = "clouds"
+		ex.scale = 3
+		ex.index = i
+		ex.refresh()
+		if not ex.ui.caption.text.contains(ex.COVER_NOW):
+			bad.append("caption does not name clt_now")
+		_report(where + ": at Now the cloud map shows clt_now and says so", bad.is_empty(), "; ".join(bad))
+		if a.is_available("raw:clwvi", 3, i, false):
+			var w: Dictionary = a.get_cell("raw:clwvi", 3, i, false, 10.0, 10.0)
+			var b: Dictionary = a.get_cell("cloud_brightness", 3, i, false, 10.0, 10.0)
+			var tau: float = 1.5 / (1000.0 * float(info.get("r_liquid", 10.0)) * 1e-6) * maxf(w["value"], 0.0)
+			var want: float = 100.0 * clampf(r["value"], 0.0, 1.0) * tau / (tau + 7.7)
+			ex.map_id = "planet"
+			var keep_drawn: bool = ex.drawn["planet"]
+			ex.drawn["planet"] = false
+			ex.refresh()
+			_report(where + ": smooth planet at Now as bright as c τ / (τ + 7.7)",
+					absf(b.get("value", -1.0) - want) < 1e-3 and ex.ui.caption.text.contains(ex.CLOUD_BRIGHT),
+					"%.3f against %.3f" % [b.get("value", -1.0), want])
+			ex.drawn["planet"] = keep_drawn
+		ex.map_id = keep[0]
+		ex.scale = keep[1]
+		ex.index = keep[2]
+		ex.refresh()
+	# 4
+	var oi: int = ex.order.find("ocean")
+	if oi >= 0:
+		var t: String = ex.ui.maps.get_item_text(oi)
+		var cur: bool = ex._has_currents()
+		_report(where + ": the ocean map's name says whether currents are saved",
+				t == ("Ocean currents" if cur else "Wind push on the sea (no currents saved)"), t)
+
+
 ## The checks at both window sizes; the window is left at the first size.
 func check(where: String) -> void:
+	_check_rulings(where)
 	_check_maps(where)
 	await _check_views(where)
 	await _check_planet(where)

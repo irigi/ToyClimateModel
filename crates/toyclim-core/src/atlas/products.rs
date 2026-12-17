@@ -31,8 +31,14 @@ pub enum Product {
     Temperature { sea_level: bool },
     /// Near-surface relative humidity \[%\].
     Humidity,
-    /// Total cloud cover \[%\].
+    /// Total cloud cover \[%\]: at "Now" `clt_now` (the cover of the step's own clouds) where
+    /// the run has it, else `clt` (the cover the radiation used, one step older; owner,
+    /// 2026-12-17, question 108). See [`Explorer::cover_var`].
     Clouds,
+    /// The planet view's cloud reflection \[%\] at "Now" where the run saved cloud water:
+    /// c τ / (τ + 7.7) of each model cell's cover and cloud water `clwvi`, the drawn detail's
+    /// formula ([`surface::cloud_reflection`]; owner, 2026-12-17).
+    CloudBrightness,
     /// Snow cover fraction S / (S + S_c).
     SnowCover,
     /// Sea-ice fraction.
@@ -55,6 +61,7 @@ impl Product {
             "temperature_sl" => Product::Temperature { sea_level: true },
             "humidity" => Product::Humidity,
             "clouds" => Product::Clouds,
+            "cloud_brightness" => Product::CloudBrightness,
             "snow" => Product::SnowCover,
             "sea_ice" => Product::SeaIce,
             "koppen" => Product::Koppen,
@@ -86,7 +93,8 @@ pub struct PointClimate {
     pub t: Vec<f64>,
     /// Monthly precipitation \[mm per twelfth of 365.25 days\] in each calendar month.
     pub p: Vec<f64>,
-    pub koppen: usize,
+    /// None if the run does not cover every month (the class needs all of them).
+    pub koppen: Option<usize>,
     /// Model orography at the point \[m\].
     pub orography: f64,
 }
@@ -160,16 +168,45 @@ impl Explorer {
                     };
                     !anomaly && (a.has("rh", s) || (a.has("huss", s) && a.has("tas", s)))
                 }
-                _ => a.has_monthly("huss") && a.has_monthly("tas"),
+                // every month the mean needs (a.has checks that the run covers them)
+                _ => a.has_monthly("huss") && a.has_monthly("tas") && a.has("tas", sel),
             },
-            Product::Clouds => a.has("clt", sel),
+            Product::Clouds => a.has("clt", sel) || Self::cover_var(a, sel) == "clt_now",
+            // "Now" only, with cloud water at the step
+            Product::CloudBrightness => {
+                matches!(sel, TimeSel::Snapshot { anomaly: false, .. })
+                    && self.available(&Product::Clouds, sel)
+                    && a.has("clwvi", sel)
+            }
             // covers, not anomalies: an anomaly of snow mass is not a cover fraction
             Product::SnowCover => !anomaly_sel(sel) && a.has("snw", sel),
             Product::SeaIce => !anomaly_sel(sel) && a.has("sic", sel),
             Product::Koppen | Product::PlainClass => {
-                !snap && a.has_monthly("tas") && a.has_monthly("precip")
+                // classes need every month of the year
+                !snap && a.has_climate("tas") && a.has_climate("precip")
             }
             Product::Raw { var, .. } => a.has(var, sel),
+        }
+    }
+
+    /// The cloud cover shown for a selection: `clt_now` at a "Now" step that has it (not
+    /// as an anomaly: the climatology is of `clt`), else `clt`.
+    pub fn cover_var(a: &RunArchive, sel: TimeSel) -> &'static str {
+        match sel {
+            TimeSel::Snapshot {
+                step,
+                anomaly: false,
+            } if a.has(
+                "clt_now",
+                TimeSel::Snapshot {
+                    step,
+                    anomaly: false,
+                },
+            ) =>
+            {
+                "clt_now"
+            }
+            _ => "clt",
         }
     }
 
@@ -455,7 +492,22 @@ impl Explorer {
                 Ok((g, "%"))
             }
             Product::Clouds => {
-                let g: Vec<f32> = a.field("clt", sel, 0)?.iter().map(|x| 100.0 * x).collect();
+                let v = Self::cover_var(a, sel);
+                let g: Vec<f32> = a.field(v, sel, 0)?.iter().map(|x| 100.0 * x).collect();
+                Ok((g, "%"))
+            }
+            Product::CloudBrightness => {
+                let c = a.field(Self::cover_var(a, sel), sel, 0)?;
+                let w = a.field("clwvi", sel, 0)?;
+                let rl = a.r_liquid;
+                let g: Vec<f32> = c
+                    .iter()
+                    .zip(&w)
+                    .map(|(&c, &w)| {
+                        (100.0 * surface::cloud_reflection(c.clamp(0.0, 1.0) as f64, w as f64, rl))
+                            as f32
+                    })
+                    .collect();
                 Ok((g, "%"))
             }
             Product::SnowCover => {
@@ -561,7 +613,10 @@ impl Explorer {
             .collect();
         let orog = s.sample(&to_real(&self.archive.orography()), nlon);
         Ok(PointClimate {
-            koppen: koppen::classify_place(&t, &p, self.seasonless()),
+            koppen: self
+                .archive
+                .covers_year()
+                .then(|| koppen::classify_place(&t, &p, self.seasonless())),
             t,
             p,
             orography: orog,
@@ -615,9 +670,89 @@ mod tests {
         let pt = e.point(45.0, 10.0).unwrap();
         assert_eq!(pt.t.len(), 12);
         assert!((pt.p[0] - 262.98).abs() < 0.01);
-        assert_eq!(koppen::CLASSES[pt.koppen], "Cfb");
+        assert_eq!(koppen::CLASSES[pt.koppen.unwrap()], "Cfb");
         let rgba = e.surface_rgba(TimeSel::Month(6)).unwrap();
         assert_eq!(rgba.len(), 32 * 16 * 4);
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    /// A run that covers January and February only (owner, 2026-12-17): no year, no season
+    /// that needs other months, no classes, no class at a point, no heat chart; the covered
+    /// months and "Now" still draw. At "Now" the cloud cover is the step's own `clt_now`, and
+    /// the planet's cloud brightness is c τ / (τ + 7.7) of each cell (the drawing's formula).
+    #[test]
+    fn missing_months_and_cover_now() {
+        let dir = super::super::archive::tests::fake_run("missing");
+        let n = 8 * 16;
+        let tas: Vec<f32> = (0..12)
+            .flat_map(|m| std::iter::repeat_n(if m < 2 { 280.0 } else { f32::NAN }, n))
+            .collect();
+        npy::write(&dir.join("climatology/monthly_tas.npy"), &tas, &[12, 8, 16]).unwrap();
+        npy::write(
+            &dir.join("climatology/monthly_precip.npy"),
+            &tas,
+            &[12, 8, 16],
+        )
+        .unwrap();
+        for v in ["asr", "olr", "tas"] {
+            npy::write(
+                &dir.join(format!("climatology/mean_{v}.npy")),
+                &vec![240.0f32; n],
+                &[8, 16],
+            )
+            .unwrap();
+        }
+        // step 2000 at dt 1800 s: clt 0.4 (one step old), clt_now 0.7, cloud water 0.05 kg m-2
+        npy::write(
+            &dir.join("fields/clt_002000.npy"),
+            &vec![0.4f32; n],
+            &[8, 16],
+        )
+        .unwrap();
+        npy::write(
+            &dir.join("fields/clt_now_002000.npy"),
+            &vec![0.7f32; n],
+            &[8, 16],
+        )
+        .unwrap();
+        npy::write(
+            &dir.join("fields/clwvi_002000.npy"),
+            &vec![0.05f32; n],
+            &[8, 16],
+        )
+        .unwrap();
+        let mut e = Explorer::open(&dir, 32, 16).unwrap();
+        let a = &e.archive;
+        assert_eq!(a.coverage_note(), "this run covers Jan and Feb only");
+        assert!(
+            !a.has("tas", TimeSel::Year),
+            "a whole-run mean is not the year's"
+        );
+        assert!(a.has("tas", TimeSel::Month(1)) && !a.has("tas", TimeSel::Month(2)));
+        // Dec-Feb needs December
+        assert!(!a.has("tas", TimeSel::Season(0)));
+        assert!(!e.available(&Product::Koppen, TimeSel::Year));
+        assert!(!e.heat_transport_available());
+        assert_eq!(e.point(45.0, 10.0).unwrap().koppen, None);
+        let now = TimeSel::Snapshot {
+            step: 2000,
+            anomaly: false,
+        };
+        assert_eq!(Explorer::cover_var(&e.archive, now), "clt_now");
+        let (c, ..) = e.cell_value(&Product::Clouds, now, 10.0, 10.0).unwrap();
+        assert!((c - 70.0).abs() < 1e-4, "{c}");
+        let (b, ..) = e
+            .cell_value(&Product::CloudBrightness, now, 10.0, 10.0)
+            .unwrap();
+        let want = 100.0 * super::surface::cloud_reflection(0.7, 0.05, e.archive.r_liquid);
+        assert!((b - want).abs() < 1e-3 && b < 70.0, "{b} {want}");
+        // the climatology is of clt: an anomaly keeps clt
+        let anom = TimeSel::Snapshot {
+            step: 2000,
+            anomaly: true,
+        };
+        assert_eq!(Explorer::cover_var(&e.archive, anom), "clt");
+        assert!(!e.available(&Product::CloudBrightness, anom));
         let _ = std::fs::remove_dir_all(&dir);
     }
 
@@ -652,9 +787,10 @@ mod tests {
                 let (c, ..) = e
                     .cell_value(&Product::Koppen, TimeSel::Year, 45.0, 10.0)
                     .unwrap();
-                assert_eq!(pt.koppen as f64, c);
-                assert_eq!(k.data[0] as usize, pt.koppen);
-                classes.push(koppen::CLASSES[pt.koppen]);
+                let pk = pt.koppen.unwrap();
+                assert_eq!(pk as f64, c);
+                assert_eq!(k.data[0] as usize, pk);
+                classes.push(koppen::CLASSES[pk]);
             }
             let _ = std::fs::remove_dir_all(&dir);
             by_year.push(classes);
@@ -724,7 +860,7 @@ mod tests {
         let pt = e.point(45.0, 10.0).unwrap();
         let tm: f64 = (0..12).map(|mo| 280.0 + mo as f64 - 273.15).sum::<f64>() / 12.0;
         let pm = (8.0 * 150.0 + 4.0 * 2.0) / 12.0;
-        assert_eq!(pt.koppen, koppen::classify(&[tm; 12], &[pm; 12]));
+        assert_eq!(pt.koppen, Some(koppen::classify(&[tm; 12], &[pm; 12])));
         let _ = std::fs::remove_dir_all(&dir);
     }
 }

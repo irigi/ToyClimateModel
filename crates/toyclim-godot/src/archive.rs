@@ -135,6 +135,13 @@ impl ClimateArchive {
         d.set("snapshot_days", &days);
         d.set("monthly_vars", &strings(&a.monthly_vars));
         d.set("mean_vars", &strings(&a.mean_vars));
+        // calendar months with data, and "" or e.g. "this run covers Jan and Feb only"
+        d.set(
+            "covered",
+            &a.covered.iter().copied().collect::<Array<bool>>(),
+        );
+        d.set("coverage_note", a.coverage_note().as_str());
+        d.set("r_liquid", a.r_liquid);
         let snaps: Vec<String> = a.snapshots.keys().cloned().collect();
         d.set("snapshot_vars", &strings(&snaps));
         d.set("has_heightmap", a.heightmap.is_some());
@@ -179,6 +186,32 @@ impl ClimateArchive {
             self.sel(scale, i, false)
                 .is_some_and(|s| ex.available(&p, s))
         })
+    }
+
+    /// The cloud cover the cloud map, the planet and a clicked place show at the selection:
+    /// "clt_now" or "clt" (see `Explorer::cover_var`).
+    #[func]
+    fn cover_name(&self, scale: i64, index: i64) -> GString {
+        match (&self.ex, self.sel(scale, index, false)) {
+            (Some(ex), Some(sel)) => GString::from(Explorer::cover_var(&ex.archive, sel)),
+            _ => GString::from("clt"),
+        }
+    }
+
+    /// Whether the run covers every month of the period (a "Now" step: always): a mean over
+    /// months is shown only with all of them (owner, 2026-12-17).
+    #[func]
+    fn covers(&self, scale: i64, index: i64) -> bool {
+        let (Some(ex), Some(sel)) = (&self.ex, self.sel(scale, index, false)) else {
+            return false;
+        };
+        let a = &ex.archive;
+        match sel {
+            TimeSel::Year => a.covers_year(),
+            TimeSel::Season(k) => a.covers(&a.seasons()[k]),
+            TimeSel::Month(m) => a.covers(&[m]),
+            TimeSel::Snapshot { .. } => true,
+        }
     }
 
     /// Whether the flow product `kind` (as `has_flow`) can be drawn at some index of
@@ -508,8 +541,13 @@ impl ClimateArchive {
             Ok(pc) => {
                 d.set("t", &pc.t.iter().copied().collect::<PackedFloat64Array>());
                 d.set("p", &pc.p.iter().copied().collect::<PackedFloat64Array>());
-                d.set("koppen", koppen::CLASSES[pc.koppen]);
-                d.set("plain", koppen::PLAIN[koppen::plain_class(pc.koppen)]);
+                // no class without every month (the chart says why)
+                d.set("koppen", pc.koppen.map_or("", |k| koppen::CLASSES[k]));
+                d.set(
+                    "plain",
+                    pc.koppen
+                        .map_or("", |k| koppen::PLAIN[koppen::plain_class(k)]),
+                );
                 d.set("orography", pc.orography);
             }
             Err(e) => self.last_error = GString::from(e.as_str()),
@@ -676,12 +714,14 @@ impl ClimateArchive {
         d
     }
 
-    /// The indices of a scale worth probing: every "Now" step; index 0 otherwise (the
-    /// availability of a climatological mean does not depend on the month or season).
+    /// The indices of a scale worth probing: every "Now" step, every season and month (a
+    /// run may not cover all of them), the year.
     fn indices(&self, scale: i64) -> std::ops::Range<i64> {
         match (scale, &self.ex) {
             (_, None) => 0..0,
             (SCALE_NOW, _) => 0..self.steps.len() as i64,
+            (SCALE_SEASON, _) => 0..4,
+            (SCALE_MONTH, Some(ex)) => 0..ex.archive.nmonths() as i64,
             _ => 0..1,
         }
     }

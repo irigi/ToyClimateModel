@@ -44,7 +44,10 @@ const PRESENT := [
 const VIEW_SMOOTH := "Smooth view: interpolated between the model cells (cubic, never beyond the values of the neighbouring cells); no detail finer than the model grid is added."
 const VIEW_GRID := "Model grid view: each model cell drawn with its own value."
 const VIEW_DRAWN := "Drawn detail (INVENTED): the clouds and rain inside each model cell are made up by a pattern that moves with the model's 850 hPa wind; averaged over each model cell they give the model's own value. Only at Now; never in climate maps, scores or the values of a clicked place."
-const VIEW_DRAWN_COVER := "Its cover averages to clt_now, the cover of this step's clouds; the smooth view and the values of a clicked place show clt, the cover the radiation used, which is one step older."
+const COVER_NOW := "Cloud cover: clt_now, the cover of this step's clouds (the map, the planet, the drawn detail and a clicked place; the model's clt, which the radiation used, is one step older)."
+const COVER_CLT := "Cloud cover: clt, the cover the radiation used (this run saved no clt_now, the cover of the step's own clouds)."
+const CLOUD_BRIGHT := "Cloud brightness: c τ / (τ + 7.7) of each model cell's cover c and cloud water (clwvi; optical depth τ for the run's droplets, ice counted as liquid), the formula of the drawn detail."
+const CLOUD_BY_COVER := "Cloud brightness follows the cover alone (this step has no cloud water)."
 const VIEW_DRAWN_OLDER := "This hour is still being drawn: the drawn detail shown is of %s until it is ready."
 const VIEW_RELIEF_TIP := "Relief detail (temperature and rain corrected for the mountains inside a model cell) is not built yet: it needs the downscaling of milestone P8."
 ## Maps that can show drawn detail at "Now" (view 4 of docs/plans/fine-detail.md), with what
@@ -310,7 +313,10 @@ func _scale_has(id: String, s: int, lv: String) -> bool:
 		var ok: bool
 		match d.style:
 			"planet":
-				ok = true
+				# a period the run does not fully cover is never shown as that period
+				ok = false
+				for i in _scale_count(s):
+					ok = ok or archive.covers(s, i)
 			"relief":
 				ok = info.get("has_heightmap", false)
 			"winds":
@@ -333,6 +339,8 @@ func map_reason(id: String) -> String:
 			for lv in (WIND_ORDER if d.style == "winds" else [wind_level]):
 				if _scale_has(id, s, lv):
 					return ""
+		if d.style == "categorical" and info.get("coverage_note", "") != "":
+			return "The classes need every month of the year: %s." % info["coverage_note"]
 		var named: String = info.get("heightmap_named", "")
 		if d.has("missing_run_named") and named != "":
 			return d["missing_run_named"].replace("{path}", named)
@@ -413,6 +421,8 @@ func _update_availability() -> void:
 		ui.maps.set_item_tooltip(i, why)
 		if why != "":
 			lines.append("%s: %s" % [defs[order[i]].title, why])
+	if archive != null and info.get("coverage_note", "") != "":
+		lines.append("The year, the seasons and months without data, the vegetation colours and the heat chart: %s." % info["coverage_note"])
 	ui.unavailable.text = "" if lines.is_empty() else "Greyed out here:\n" + "\n".join(lines)
 	ui.unavailable.visible = not lines.is_empty()
 	var first_level := ""
@@ -516,12 +526,18 @@ func _next_index(d: int) -> int:
 	if n <= 0:
 		return index
 	var i := posmod(index + d, n)
-	if archive != null and scale == 3:
+	if archive != null:
 		for k in n:
-			if _now_has(i):
+			if _index_has(i):
 				break
 			i = posmod(i + d, n)
 	return i
+
+
+## Whether index `i` of the current scale can be shown: at "Now" a step this map has; else a
+## period the run covers in every month.
+func _index_has(i: int) -> bool:
+	return _now_has(i) if scale == 3 else archive.covers(scale, i)
 
 
 func process(dt: float) -> void:
@@ -570,8 +586,8 @@ func refresh() -> void:
 	if anomaly and not _anomaly_allowed():
 		anomaly = false
 	# "Now" lists the steps of all variables; land on the nearest one this map has
-	if archive != null and scale == 3 and not _now_has(index):
-		index = _nearest_now(index)
+	if archive != null and not _index_has(index):
+		index = _nearest_index(index)
 	var style: String = "raw" if expert_raw else d["style"]
 	var unit := ""
 	var classes := {}
@@ -720,8 +736,10 @@ func refresh() -> void:
 		cap = cap.replace("Classified per pixel from the interpolated climate.", "Classified per model cell.")
 	if det:
 		cap += " " + VIEW_DRAWN
-		if archive.is_available("raw:clt_now", 3, index, false):
-			cap += " " + VIEW_DRAWN_COVER
+	if archive != null and scale == 3 and not expert_raw and (map_id == "clouds" or map_id == "planet"):
+		cap += " " + (COVER_NOW if archive.cover_name(3, index) == "clt_now" else COVER_CLT)
+		if map_id == "planet" and not det:
+			cap += " " + (CLOUD_BRIGHT if archive.is_available("cloud_brightness", 3, index, false) else CLOUD_BY_COVER)
 	elif _has_view(style):
 		cap += " " + (VIEW_SMOOTH if smooth else VIEW_GRID)
 	caption_head = cap
@@ -787,6 +805,8 @@ func _planet_notes(style: String) -> String:
 	var year: float = float(info.get("year_days", 365.25))
 	if archive != null and absf(year - 365.25) > 0.5 and (map_id == "rainfall" or map_id == "climate"):
 		out += " Amounts per 365.25 days and per twelfth of that (the class limits are Earth amounts), not per the planet's year of %s days." % _days(year)
+	if style == "planet" and archive != null and info.get("coverage_note", "") != "":
+		out += " Vegetation colours need every month of the year (%s): the land is drawn in neutral colours." % info["coverage_note"]
 	if map_id == "climate" and info.get("seasonless", false):
 		out += " This planet has no seasons (no obliquity, circular orbit): classified from annual values (SPEC.md 9.4.9)."
 	if star != null and style != "raw":
@@ -840,12 +860,13 @@ func _now_has(i: int) -> bool:
 	return archive.is_available(prod, 3, i, anomaly)
 
 
-## The "Now" step nearest to `i` that the current map has (`i` itself if none has).
-func _nearest_now(i: int) -> int:
-	var n := _scale_count(3)
+## The index of the current scale nearest to `i` that can be shown (`_index_has`; `i`
+## itself if none can).
+func _nearest_index(i: int) -> int:
+	var n := _scale_count(scale)
 	for k in range(1, n):
 		for j in [i - k, i + k]:
-			if j >= 0 and j < n and _now_has(j):
+			if j >= 0 and j < n and _index_has(j):
 				return j
 	return i
 
@@ -1059,7 +1080,9 @@ func _draw_planet() -> void:
 		var img: Image = archive.get_surface(scale, index)
 		if img != null:
 			_set_tex("surface", img)
-		var c: Dictionary = archive.get_product("clouds", scale, index, false, 0)
+		# at "Now" with cloud water: as bright as the drawn detail's formula makes the cell
+		var bright: bool = scale == 3 and archive.is_available("cloud_brightness", 3, index, false)
+		var c: Dictionary = archive.get_product("cloud_brightness" if bright else "clouds", scale, index, false, 0)
 		if c.has("image"):
 			_set_tex("clouds", c["image"])
 			_set_param("has_clouds", true)
@@ -1228,6 +1251,10 @@ func pick(lat: float, lon: float) -> void:
 		map += p[i] * 12.0 / t.size()
 	var header := "%s  ·  %s (%s)\nmean %.1f °C, %d mm/yr, model height %d m" % [
 			where, d["plain"], d["koppen"], mat, roundi(map), roundi(d["orography"])]
+	if info.get("coverage_note", "") != "":
+		# the class and the year's mean need every month: only the months the run covers
+		header = "%s  ·  no class or year's mean: %s\nmodel height %d m" % [
+				where, info["coverage_note"], roundi(d["orography"])]
 	ui.chart.set_data(t, p, info.months, header)
 	ui.point.text = cell
 	_update_point_view()

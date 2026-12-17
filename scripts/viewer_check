@@ -82,6 +82,30 @@ if [[ $have -eq 1 ]]; then
 else
   echo "== skipped: $run has not all of monthly tas, precip, psl, tos, sic, uas, vas, tauu, tauv"
 fi
+# owner, 2026-12-17: a run with January and February only (a synthetic copy of the run's
+# monthly files and whole-run means with months 3-12 set to NaN, as a run that stopped in
+# February writes them; not model output as a run): no year, season, classes, vegetation or
+# heat chart, and the screen says which months the run covers
+mm="$mo/jan_feb"
+mkdir -p "$mm/climatology" "$mm/fields"
+cp "$run/meta.json" "$mm/"
+cp "$run"/climatology/monthly_{tas,precip,clt,psl,tos,sic}.npy "$mm/climatology/" 2>/dev/null || true
+cp "$run"/climatology/mean_{asr,olr,tas}.npy "$mm/climatology/" 2>/dev/null || true
+python3 - "$mm/climatology" <<'PY'
+import struct, sys, pathlib
+for f in pathlib.Path(sys.argv[1]).glob("monthly_*.npy"):
+    b = bytearray(f.read_bytes())
+    hl = struct.unpack("<H", b[8:10])[0] if b[6] == 1 else struct.unpack("<I", b[8:12])[0]
+    off = (10 if b[6] == 1 else 12) + hl
+    head = b[off - hl:off].decode("latin1")
+    size = 8 if "'<f8'" in head else 4
+    nan = struct.pack("<d" if size == 8 else "<f", float("nan"))
+    n = (len(b) - off) // size
+    for k in range(n // 12 * 2, n):
+        b[off + k * size:off + (k + 1) * size] = nan
+    f.write_bytes(bytes(b))
+PY
+check "a run with Jan and Feb only (synthetic copy)" --ui-check --run-dir="$mm" --expect-months=Jan,Feb
 check "live maps of cases/viewer after two model days" --live-maps-check
 if [[ $fail -ne 0 ]]; then
   echo "viewer_check: FAILED"

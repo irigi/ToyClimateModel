@@ -1155,23 +1155,9 @@ pub fn shader_constants() -> [f64; 9] {
     ]
 }
 
-/// Optical depth over which a cloud reflects half the light, in `brightness` (as in
-/// `tools/detail_prototype.py`).
-pub const REFLECT_HALF: f64 = 7.7;
-
-/// Visible optical depth per unit of condensed water path \[m² kg⁻¹\] for droplets of effective
-/// radius `r_liquid` \[µm\]: τ = 3 W / (2 ρ_w r_e). Ice is counted as liquid (`clwvi` holds
-/// both and does not tell them apart).
-pub fn tau_per_water(r_liquid: f64) -> f64 {
-    1.5 / (1000.0 * r_liquid * 1e-6)
-}
-
-/// The reflection of drawn cloud at a point: cover c times τ / (τ + 7.7), τ from the drawn
-/// cloud water W \[kg m⁻²\] (display only, the planet view).
-pub fn brightness(cover: f64, water: f64, r_liquid: f64) -> f64 {
-    let tau = tau_per_water(r_liquid) * water.max(0.0);
-    cover * tau / (tau + REFLECT_HALF)
-}
+// The cloud reflection (display only, the planet view) is shared with the smooth planet at
+// "Now" (owner, 2026-12-17): its formula lives with the planet's colours.
+pub use super::surface::{cloud_reflection as brightness, tau_per_water, REFLECT_HALF};
 
 /// Size of the viewer's drawn-detail texture (one hour drawn once on the GPU; question 85).
 pub const VIEWER_TEX: (usize, usize) = (4096, 2048);

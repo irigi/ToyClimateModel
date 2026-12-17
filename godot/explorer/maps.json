@@ -72,7 +72,7 @@
     "ocean": {
       "missing_run": "The run saved no ocean currents (uo, vo), nor the wind stress and sea-surface temperature (tauu, tauv, tos) for the wind drift, or the planet does not rotate.",
       "missing_live": "Needs a saved run: the drift is drawn from the climate means of wind stress and sea-surface temperature.",
-      "title": "Ocean drift",
+      "title": "Wind push on the sea (no currents saved)",
       "style": "ocean",
       "scales": ["year", "season", "month"],
       "caption": "Wind-driven surface drift only, {scale}: the Ekman transport of the wind stress over an assumed 50 m surface layer (to the right of the wind in the north, the left in the south; damped near the equator). Not the model's currents: this run saved none (no gyres or boundary currents). Dots: sea-surface temperature against the ocean average at the same latitude.",
