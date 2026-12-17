@@ -6,7 +6,9 @@ extends RefCounted
 ##    shaders/detail_bake.gdshader, float channels) read back and compared at its texel centres
 ##    with `ClimateArchive.detail_at` (every 4th texel in each direction, and every texel of the
 ##    four rows nearest each pole): cover, rain 0–2 mm/day scaled to 0–1 (the light rain whose
-##    edges matter) and the cloud brightness; the limit is 0.02 for each.
+##    edges matter) and the cloud brightness; the limit is 0.02 for each. A texel over it passes
+##    only at a steep place: its GPU value between the CPU's at the texel and 1e-4° N, S, E and W;
+##    at most 5 such texels (owner's ruling on question 89).
 ## 2. The cost: the CPU's time to draw an hour (in the background, once per hour), the GPU's
 ##    time to draw it into the texture (in strips over several frames: the longest of them, the
 ##    aim is 30 ms more than a plain frame, and the extra time in all), and
@@ -22,6 +24,8 @@ const FRAME_LIMIT_MS := 10.0
 const BAKE_AIM_MS := 30.0
 const FRAMES := 240
 const STRIDE := 4
+## Texels over LIMIT accepted per sample, each only at a steep place (`_steep`; owner, question 89).
+const STEEP_MAX := 5
 const POLAR_ROWS := 4
 
 var host: Node
@@ -105,6 +109,7 @@ func _agreement(ex, index: int) -> int:
 	var worst := [0.0, 0.0, 0.0]
 	var sum2 := [0.0, 0.0, 0.0]
 	var over := [0, 0, 0]
+	var steep := [0, 0, 0]
 	var at := [Vector2.ZERO, Vector2.ZERO, Vector2.ZERO]
 	var n := 0
 	var rows: Array[int] = []
@@ -129,29 +134,48 @@ func _agreement(ex, index: int) -> int:
 				sum2[c] += d[c] * d[c]
 				if d[c] > LIMIT:
 					over[c] += 1
-					if over[c] <= 5:
-						_near_border(ex, index, lat, lon, c, g, p)
+					if _steep(ex, index, lat, lon, c, g, p):
+						steep[c] += 1
 				if d[c] > worst[c]:
 					worst[c] = d[c]
 					at[c] = Vector2(lat, lon)
 	var bad := 0
-	for c in (3 if water else 2):
-		bad += _report("GPU against CPU, %s" % names[c], worst[c] <= LIMIT,
-				"max %.4f at %.2f°, %.2f°; rms %.5f; %d of %d texel centres over %.2f (texture %d × %d)"
-				% [worst[c], at[c].x, at[c].y, sqrt(sum2[c] / n), over[c], n, LIMIT, w, h])
+	var nc := 3 if water else 2
+	var steep_all := 0
+	for c in nc:
+		steep_all += steep[c]
+	for c in nc:
+		# the owner's ruling on question 89: over the limit only at steep places (accepted, at most
+		# STEEP_MAX in all), never elsewhere
+		var ok: bool = over[c] == steep[c] and steep_all <= STEEP_MAX
+		bad += _report("GPU against CPU, %s" % names[c], ok,
+				"max %.4f at %.2f°, %.2f°; rms %.5f; %d of %d texel centres over %.2f, %d of them at steep places (texture %d × %d)"
+				% [worst[c], at[c].x, at[c].y, sqrt(sum2[c] / n), over[c], n, LIMIT, steep[c], w, h])
+	if steep_all > STEEP_MAX:
+		print("toyclim detail-check: %d texels over the limit at steep places: more than %d" % [steep_all, STEEP_MAX])
 	return bad
 
 
-## A texel over the limit: the CPU's values a hair (1e-4°, about 2e-6 rad) away in four
-## directions, to see whether the texel lies on a cell border where the drawing jumps.
-func _near_border(ex, index: int, lat: float, lon: float, c: int, g: Color, p: Vector4) -> void:
-	var gv: float = [g.r, g.g, g.a][c]
-	var cv: float = [p.x, p.y, p.w][c]
+## A texel over the limit: whether the GPU's value lies between the smallest and largest of the
+## CPU's at the texel and a hair (1e-4°, about 10 m) north, south, east and west, a steep place
+## where 32-bit rounding of the position alone can make the difference (owner's ruling on question
+## 89). Printed in either case.
+func _steep(ex, index: int, lat: float, lon: float, c: int, g: Color, p: Vector4) -> bool:
+	var pick := func(v: Vector4) -> float:
+		return [v.x, clampf(v.y / 2.0, 0.0, 1.0), v.w][c]
+	var gv: float = [g.r, clampf(g.g / 2.0, 0.0, 1.0), g.a][c]
+	var cv: float = pick.call(p)
+	var lo := cv
+	var hi := cv
 	var near := []
 	for o in [Vector2(1e-4, 0), Vector2(-1e-4, 0), Vector2(0, 1e-4), Vector2(0, -1e-4)]:
-		var q: Vector4 = ex.archive.detail_at(index, lat + o.x, lon + o.y)
-		near.append("%.4f" % [q.x, q.y, q.w][c])
-	print("toyclim detail-check:   texel %.5f°, %.5f° channel %d: GPU %.4f, CPU %.4f; CPU 1e-4° N, S, E, W: %s" % [lat, lon, c, gv, cv, ", ".join(near)])
+		var q: float = pick.call(ex.archive.detail_at(index, lat + o.x, lon + o.y))
+		lo = minf(lo, q)
+		hi = maxf(hi, q)
+		near.append("%.4f" % q)
+	var inside := gv >= lo and gv <= hi
+	print("toyclim detail-check:   texel %.5f°, %.5f° %s: GPU %.4f, CPU %.4f; CPU 1e-4° N, S, E, W: %s; %s" % [lat, lon, ["cover", "rain / 2", "brightness"][c], gv, cv, ", ".join(near), "steep place (accepted)" if inside else "outside the CPU's values"])
+	return inside
 
 
 ## The GPU's time to draw one hour into the texture, in strips over several frames: the longest

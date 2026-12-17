@@ -153,3 +153,15 @@ more than 10 ms per frame on the owner's machine; a step needs a change of the p
    from the means over each cell's region (16 × 16 points even in latitude and longitude, weighted by area, more where the
    factor has not settled); the viewer draws every hour with it. Acceptance as in §2. The heaviest drawn rain is not
    capped; it is calibrated in step 6 of §5.
+
+## 9. Decided by the owner, 2026-12-17 (questions 89 and 90)
+
+1. **GPU against CPU at steep places** (question 89): the 0.02 limit stays. A texel over it is accepted only if the GPU's
+   value lies between the smallest and largest of the CPU's values at the texel and 1e-4° north, south, east and west
+   (a steep place, where 32-bit rounding of the position, about 10 m, alone explains it); at most 5 such texels per
+   sample, more is a failure. The check (`--detail-check`) prints each of them. No clamping of the place in the cell.
+2. **The value at a pole** (question 90): in `smooth_min` the value beyond a polar row is the mean of that whole row
+   (the cells that meet at the pole; cells with nothing to scale left out), and a cell still never uses more than its own
+   value (the advisor's 693944e, `DetailGrid::pole_min`, shader `det_pole`). The smallest of the row was rejected: it
+   leaves a dry hole at the pole. The rule is about the cells of the grid that meet at a pole, on any planet.
+3. **Time per hour**: 3.8–4.5 s (draw and `settle`, 2 threads, busy machine) is accepted.
