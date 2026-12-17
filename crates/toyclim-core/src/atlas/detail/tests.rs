@@ -100,7 +100,7 @@ fn port_of_the_prototype() {
         }
     }
     let g = grid(8, 16);
-    let dg = DetailGrid::new(&g, 2);
+    let dg = DetailGrid::straight(&g, 2);
     let (u, v) = (vec![10.0; 128], vec![-3.0; 128]);
     let p = pattern(
         &dg.positions(),
@@ -967,8 +967,11 @@ fn eval_at_matches_draw() {
         let (_, cols) = dg.shape();
         let mut worst: f64 = 0.0;
         for p in 0..dg.len() {
+            // the planet's point at which the fine point p is drawn
             let (mu, lon) = (dg.fine_mu[p / cols], dg.fine_lon[p % cols]);
-            let e = d.eval_at(&dg, mu, lon);
+            let c0 = (1.0f64 - mu * mu).sqrt();
+            let x = dg.bend([c0 * lon.cos(), c0 * lon.sin(), mu]);
+            let e = d.eval_at(&dg, x[2], x[1].atan2(x[0]));
             let rel = |a: f64, b: f64| (a - b).abs() / (1.0 + b.abs());
             worst = worst
                 .max(rel(e.g, d.g[p]))
@@ -987,6 +990,83 @@ fn eval_at_matches_draw() {
         for mu in [1.0, -1.0] {
             let x = d.eval_at(&dg, mu, 0.5);
             assert!(x.cover.is_finite() && x.rain.is_finite());
+        }
+    }
+}
+
+/// The drawing on a regular latitude-longitude grid with straight and with bent cell borders, for
+/// figures: `TOYCLIM_DETAIL_RUN`, `TOYCLIM_DETAIL_DUMP`, `TOYCLIM_DETAIL_SAMPLE`.
+#[test]
+#[ignore]
+fn dump_bends() {
+    let get = |k: &str| std::env::var(k).ok();
+    let (Some(run), Some(out)) = (get("TOYCLIM_DETAIL_RUN"), get("TOYCLIM_DETAIL_DUMP")) else {
+        return;
+    };
+    let step: u64 = get("TOYCLIM_DETAIL_SAMPLE").map_or(248, |s| s.parse().unwrap());
+    std::fs::create_dir_all(&out).unwrap();
+    let mut a = crate::atlas::RunArchive::open(std::path::Path::new(&run)).unwrap();
+    let g = a.grid.clone();
+    let step = a.snapshot_steps(&["precip"])[step as usize];
+    let w = SnapshotWeather::read(&mut a, step).unwrap();
+    let (rows, cols) = (1800usize, 3600usize);
+    for (name, dg) in [
+        ("straight", DetailGrid::straight(&g, 8)),
+        ("bent", DetailGrid::new(&g, 8)),
+    ] {
+        let d = draw(&dg, &w.cells(), R, step as f64 * 3600.0, 1);
+        let v: Vec<PointDetail> = {
+            use rayon::prelude::*;
+            (0..rows * cols)
+                .into_par_iter()
+                .map(|p| {
+                    let lat = 90.0 - (p / cols) as f64 * 0.1 - 0.05;
+                    let lon = (p % cols) as f64 * 0.1 + 0.05;
+                    d.eval_at(&dg, lat.to_radians().sin(), lon.to_radians())
+                })
+                .collect()
+        };
+        // means over the straight model cells against the model
+        let (mut cm, mut rm, mut ar) = (vec![0.0; g.len()], vec![0.0; g.len()], vec![0.0; g.len()]);
+        let sg = DetailGrid::straight(&g, 8);
+        for (p, x) in v.iter().enumerate() {
+            let lat = (90.0 - (p / cols) as f64 * 0.1 - 0.05).to_radians();
+            let l = sg.locate(lat.sin(), ((p % cols) as f64 * 0.1 + 0.05).to_radians());
+            let k = l.j * g.nlon + l.i;
+            cm[k] += x.cover * lat.cos();
+            rm[k] += x.rain * lat.cos();
+            ar[k] += lat.cos();
+        }
+        let total = |f: &dyn Fn(usize) -> f64| -> f64 {
+            (0..g.len())
+                .map(|k| f(k) * g.weights[k / g.nlon])
+                .sum::<f64>()
+                / (2.0 * g.nlon as f64)
+        };
+        eprintln!(
+            "{name}: global rain {:.4} (model {:.4}), cover {:.4} ({:.4}); straight-cell means: cover mean |error| {:.4}, \
+             rain mean |error| / mean rain {:.3}; max rain {:.0}",
+            total(&|k| rm[k] / ar[k]),
+            total(&|k| w.rain[k].max(0.0)),
+            total(&|k| cm[k] / ar[k]),
+            total(&|k| w.cover[k].clamp(0.0, 1.0)),
+            total(&|k| (cm[k] / ar[k] - w.cover[k].clamp(0.0, 1.0)).abs()),
+            total(&|k| (rm[k] / ar[k] - w.rain[k].max(0.0)).abs()) / total(&|k| w.rain[k].max(0.0)),
+            v.iter().map(|x| x.rain).fold(0.0, f64::max)
+        );
+        for (n, f) in [
+            (
+                "cover",
+                v.iter().map(|x| x.cover as f32).collect::<Vec<_>>(),
+            ),
+            ("rain", v.iter().map(|x| x.rain as f32).collect()),
+            (
+                "water",
+                v.iter().map(|x| x.water.unwrap_or(0.0) as f32).collect(),
+            ),
+        ] {
+            let file = std::path::Path::new(&out).join(format!("{name}_{n}.npy"));
+            crate::io::npy::write(&file, &f, &[rows, cols]).unwrap();
         }
     }
 }

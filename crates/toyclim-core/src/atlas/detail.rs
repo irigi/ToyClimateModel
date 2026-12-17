@@ -80,6 +80,8 @@ const DRIZZLE: f64 = 0.01;
 /// longitude), so a cell mean is the plain mean of its points. Fine rows north to south,
 /// columns from the western edge of cell 0 (longitude −Δλ/2) eastward.
 pub struct DetailGrid {
+    /// Bends of the cell borders: a cell's drawn region is its straight cell moved by them.
+    pub bends: Vec<Twist>,
     pub nlat: usize,
     pub nlon: usize,
     pub sub: usize,
@@ -98,7 +100,74 @@ pub struct DetailGrid {
     wi: Vec<f64>,
 }
 
+/// One bend of the cell borders: a turn about `axis` by `amp` sin(`k` s + `phase`), s = axis · x.
+/// It keeps s and every area, and turning back by the same angle undoes it exactly.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Twist {
+    pub axis: [f64; 3],
+    pub amp: f64,
+    pub k: f64,
+    pub phase: f64,
+}
+
+impl Twist {
+    fn turn(&self, x: [f64; 3], back: bool) -> [f64; 3] {
+        let a = &self.axis;
+        let d = a[0] * x[0] + a[1] * x[1] + a[2] * x[2];
+        let t = self.amp * (self.k * d + self.phase).sin();
+        let (s, c) = (if back { -t } else { t }).sin_cos();
+        let k = [
+            a[1] * x[2] - a[2] * x[1],
+            a[2] * x[0] - a[0] * x[2],
+            a[0] * x[1] - a[1] * x[0],
+        ];
+        [0, 1, 2].map(|i| x[i] * c + k[i] * s + a[i] * d * (1.0 - c))
+    }
+}
+
+/// Bends of the cell borders, per size: (wavelength, displacement of one bend) in cell widths, by eye.
+const BENDS: [(f64, f64); 3] = [(3.0, 0.16), (1.2, 0.07), (0.5, 0.03)];
+/// Bends per size, about axes drawn at random on the sphere (no special place or direction).
+const BENDS_EACH: usize = 6;
+
+fn bends(nlat: usize) -> Vec<Twist> {
+    let cell = std::f64::consts::PI / nlat as f64;
+    let mut out = Vec::new();
+    for (o, &(wave, amp)) in BENDS.iter().enumerate() {
+        for i in 0..BENDS_EACH {
+            let u = |c: i64| hash([o as i64, i as i64, c], 77) as f64 / 2f64.powi(32);
+            let (z, l) = (2.0 * u(0) - 1.0, std::f64::consts::TAU * u(1));
+            let r = (1.0 - z * z).sqrt();
+            out.push(Twist {
+                axis: [r * l.cos(), r * l.sin(), z],
+                amp: amp * cell,
+                k: std::f64::consts::TAU / (wave * cell),
+                phase: std::f64::consts::TAU * u(2),
+            });
+        }
+    }
+    out
+}
+
 impl DetailGrid {
+    /// Where the point `x` of the straight cells lies on the planet.
+    pub fn bend(&self, x: [f64; 3]) -> [f64; 3] {
+        self.bends.iter().fold(x, |x, t| t.turn(x, false))
+    }
+
+    /// The point of the straight cells that lies at the planet's point `x`.
+    pub fn unbend(&self, x: [f64; 3]) -> [f64; 3] {
+        self.bends.iter().rev().fold(x, |x, t| t.turn(x, true))
+    }
+
+    /// With straight cell borders (for comparison).
+    pub fn straight(grid: &GaussianGrid, sub: usize) -> Self {
+        DetailGrid {
+            bends: Vec::new(),
+            ..Self::new(grid, sub)
+        }
+    }
+
     pub fn new(grid: &GaussianGrid, sub: usize) -> Self {
         let (nlat, nlon) = (grid.nlat, grid.nlon);
         let sub = sub.max(1);
@@ -140,6 +209,7 @@ impl DetailGrid {
             wi.push(c - f);
         }
         DetailGrid {
+            bends: bends(nlat),
             nlat,
             nlon,
             sub,
@@ -321,7 +391,7 @@ impl DetailGrid {
         for &m in &self.fine_mu {
             let c = (1.0 - m * m).max(0.0).sqrt();
             for &l in &self.fine_lon {
-                out.push([c * l.cos(), c * l.sin(), m]);
+                out.push(self.bend([c * l.cos(), c * l.sin(), m]));
             }
         }
         out
@@ -336,9 +406,9 @@ impl DetailGrid {
         for &m in &self.fine_mu {
             let c = (1.0 - m * m).max(0.0).sqrt();
             for &l in &self.fine_lon {
-                let (sl, cl) = l.sin_cos();
-                let east = [-sl, cl, 0.0];
-                let north = [-m * cl, -m * sl, c];
+                // the wind's east and north at the drawn place of the point
+                let x = self.bend([c * l.cos(), c * l.sin(), m]);
+                let (east, north) = east_north(x);
                 out.push([
                     us[p] * east[0] + vs[p] * north[0],
                     us[p] * east[1] + vs[p] * north[1],
@@ -349,6 +419,17 @@ impl DetailGrid {
         }
         out
     }
+}
+
+/// Unit vectors to the east and north at `x` (at a pole: along longitude 0).
+fn east_north(x: [f64; 3]) -> ([f64; 3], [f64; 3]) {
+    let c = (x[0] * x[0] + x[1] * x[1]).sqrt();
+    let (cl, sl) = if c > 0.0 {
+        (x[0] / c, x[1] / c)
+    } else {
+        (1.0, 0.0)
+    };
+    ([-sl, cl, 0.0], [-x[2] * cl, -x[2] * sl, c])
 }
 
 /// Where a point lies on the model grid ([`DetailGrid::locate`]).
@@ -537,17 +618,19 @@ impl Detail {
     /// fine points, from the cell values alone; what the viewer's shader computes per pixel.
     pub fn eval_at(&self, dg: &DetailGrid, mu: f64, lon: f64) -> PointDetail {
         let cp = &self.cells;
-        let l = dg.locate(mu, lon);
-        let k = l.j * dg.nlon + l.i;
         let c0 = (1.0 - mu * mu).max(0.0).sqrt();
-        let (sl, cl) = lon.sin_cos();
-        let r = [c0 * cl, c0 * sl, mu];
+        let r = [c0 * lon.cos(), c0 * lon.sin(), mu];
+        // the point of the straight cells that is drawn here: it says which cell this is
+        let l = if dg.bends.is_empty() {
+            dg.locate(mu, lon)
+        } else {
+            let y = dg.unbend(r);
+            dg.locate(y[2].clamp(-1.0, 1.0), y[1].atan2(y[0]))
+        };
+        let k = l.j * dg.nlon + l.i;
         let (us, vs) = (dg.smooth_at(&l, &cp.u), dg.smooth_at(&l, &cp.v));
-        let v = [
-            us * -sl + vs * (-mu * cl),
-            us * cl + vs * (-mu * sl),
-            vs * c0,
-        ];
+        let (east, north) = east_north(r);
+        let v = [0, 1, 2].map(|i| us * east[i] + vs * north[i]);
         let g = pattern_at(r, v, &self.waves);
         let ds = dg.smooth_at(&l, &cp.d);
         let c_first = ((g + ds) / SOFT + 0.5).clamp(0.0, 1.0);
