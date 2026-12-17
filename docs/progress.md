@@ -1955,6 +1955,47 @@ are wall-clock on 2 threads under that load.
 - Checks (at 40d33cf): `scripts/check` OK; `scripts/viewer_check` on out/p9/t42_explorer OK (912 checks, 0 failed);
   module tests 19 pass, 4 ignored; `rain_extremes` passes the acceptance at all four samples; `--detail-check` as above.
 
+### Smooth playback at "Now" (PR B, branch `play-b`; owner order of 2026-12-17, steps 2–10)
+Branch `play-b` on top of #73 (`detail-d3`); pushed, not opened as a PR while #73 is open (no stacked PRs). Machine
+load 11–61 during the measurements; the read-ahead ran on 2 threads (`--play-threads=2`, the session limit; by
+default it uses all cores but two, 14 here).
+
+- **Measured before** (`--play-check`, new: frame times while "Now" plays from step 240 of `out/viewer/t42_detail`,
+  1600 × 900, 20 s per map): winds median 497 / 494 ms per frame (Intel / NVIDIA: a full refresh per step, of which
+  the pressure centres took 420–490 ms); live planet 99th percentile 117 / 87 ms, longest 145 / 124 ms; drawn clouds
+  and rain 99th percentile 25–32 ms but 0.1–0.3 hours a second (one hour drawn at a time, 4–7 s each).
+- **Built** (`docs/plans/fine-detail.md` §11): a light step (no refresh while playing); a read-ahead on worker threads
+  at nice 10, each with its own small pool, nearest hour first, within `--play-ram` (2048 MB), the next two hours
+  always, freed on pause; the shaders mix the next hour's textures (`play_mix`, `*_next`; at 0 the paths of a paused
+  picture); particles on two flow textures with their speed tied to the play (caption: ×2.9 at normal speed, hourly
+  steps); drawn detail between hours with `CellParams::between` (`EMPTY_K` takes the other hour's factor; the ends
+  are the hours bit for bit, unit test `cells_between_hours`) and the pattern at its own time, faded from drawing to
+  drawing; speed slow / normal / fast (2 / 8 / 24 steps a second), easing down when fewer than 2 s of play are
+  prepared, the label saying how many hours are; pause on the nearest saved hour; `./run` on the NVIDIA GPU
+  (`--no-nvidia`). Pressure centres: cell vectors once, orography read once (a winds step 34–96 ms on the CPU).
+  Advisor's 4ce9bf3 taken over (`draw_from`, `play_speed`, `play_between`); playback uses the exact `draw`.
+- **Measured after** (50 s per map, statistics after the first 30 s, final code; load 11–17, then up to 61 for the
+  Intel rain case), 99th percentile / longest: NVIDIA winds 24.3 / 27.3 ms, planet 26.4 / 40.8, drawn clouds 25.7 /
+  31.7, drawn rain 24.0 / 29.8 (aim 33); Intel winds 17.9 / 18.8, planet 25.9 / 34.5, drawn clouds 27.3 / 34.5, drawn
+  rain 26.0 / 36.9 (aim 50). Medians 16.7 ms (60 Hz). Winds and planet play at 7.6–7.8 hours a second (asked 8);
+  drawn detail at 0.02–0.16 hours a second on 2 threads (limited by drawing, 4.5–8.7 s an hour at this load). Round 1
+  (before the review's fixes and the worker change) missed the NVIDIA aim at load 20–28 (winds 45.8 ms); NVIDIA winds
+  alone at load 15: 20.9 ms with vsync, 16.8 ms without (the misses come from the PRIME copy under load, not from
+  the drawing).
+- **Paused pictures unchanged**: after each map `--play-check` pauses and compares the window, pixel for pixel (every
+  second pixel each way, particles hidden), with the same hour shown afresh by the explorer's own path: 0 pixels
+  differ in all 24 comparisons (3 rounds × 4 maps × 2 GPUs). Detail check on the Intel GPU at samples 0, 248, 496, 743:
+  all pass (cover max 0.0014–0.0079, rain max 0.0063–0.0210 with one steep texel, brightness max 0.0008–0.0020;
+  longest frame while an hour is baked +13.2 to +18.1 ms, aim 30).
+- **Checks**: code review, eight findings, all fixed (a start hour without data now falls back to step and refresh; a
+  missing next hour is skipped; a playback drawing is never left as a saved hour; a panic makes an hour missing; the
+  read-ahead is freed on pause and off "Now"; the pattern across the timeline's end; no older isobars or clouds
+  mixed in; a small RAM limit slows the play instead of stopping it, tried with `--play-ram=64`). `scripts/check` OK;
+  `viewer_check` OK (1 028 checks; new: playback moves between saved hours and a pause lands on one, headless).
+- **Not done**: prepared hours on disk (ruling 5 allows it); textures on the model grid (the display grid's are
+  prepared off the main thread; an hour's upload is not visible in the frame times); the record tests `play_speed`
+  and `play_between` were not run again (the second now uses `CellParams::between`).
+
 ### #73 accepted as still pictures: missing months, clt_now, the smooth planet's brightness (rulings 1–4)
 Owner order "#73 accepted as still pictures; missing months; then smooth playback", step 1 (rulings 1–4 on #73). Branch
 `detail-d3`, origin/main merged (progress.md conflict: questions 107 and 108 both kept).
