@@ -1950,12 +1950,104 @@ rain in patches, an ITCZ near 8° N up to 29 mm/day over the ocean, dry continen
 ### Questions
 No new question. Next number 106.
 
+## 2026-12-17 — P7 physics fixes: low cloud at other pressures, daily-mean sun, sun longitude; regress by path; the 0.3-bar crash (worktree `tcm-wt-physfix`; PRs #70 (A, merged), #71 (B, merged), #72 (C, DO NOT MERGE), #74 (regress); owner rulings of 2026-12-17)
+
+Base origin/main 5f795f7; main moved during the session (viewer, terrain and output code only, checked: no change to a
+physics step), so the bitwise comparisons against 5f795f7 hold.
+
+### PR A (#70): low cloud at other surface pressures (`docs/plans/low-cloud-pressure.md`, rulings 1–2)
+
+- Wood & Bretherton (2006) read before coding (eqs. 3–6; LCL from RH₀ = 0.8; "the effect upon EIS of reasonable pressure
+  variations is even weaker"): no contradiction with section 3 of the design.
+- Built as designed, s = p₀ / 1 bar: pressure knobs × s, per-kg knobs ÷ s, LTS − [N(T_s, p₀) − N(T_s, 1 bar)]. No knob value
+  changed. SPEC.md §9.4.7 sentence added; `docs/tuning.md` change-log row.
+- Single-column tests first (`clouds/tests_pressure.rs`, 5 tests; forcing s = 1 or dropping N each fails a test).
+- Bitwise at 1 bar against 5f795f7: Earth gate A 30 d (523 files), APE 1 bar 40 d (315), KS15 3 bar gray 30 d (288);
+  `scripts/regress --against` all six cases identical at 1 and 4 threads (testworld: see below).
+- 200-day pairs, T21 L26, days 200–240 (main → A; design table in brackets; allowed 3 W m⁻²):
+
+| | cover | cloud SW (W m⁻²) | ASR (W m⁻²) |
+|---|---|---|---|
+| 0.5 bar | 0.700 → 0.701 (0.70 → 0.70) | 73.8 → 69.4 (74 → 69) | 236.7 → 241.1 (237 → 241) |
+| 3 bar | 0.645 → 0.796 (0.65 → 0.80) | 22.5 → 62.9 (22 → 63) | 255.8 → 215.4 (256 → 215) |
+
+  All within 0.5 W m⁻² of the table.
+
+### PR B (#71): insolation-weighted daily-mean cos zenith without a diurnal cycle (review finding 2; rulings 2–3)
+
+- μ̄ = ∫μ² dh / ∫μ dh in closed form; against a 200 000-point numerical mean at 12 latitudes × 7 declinations (polar day and
+  night included): within 1e-6; π/4 at the equator at equinox.
+- Bitwise: Earth gate A 30 d (523 files); `scripts/regress --against` all cases identical at 1 and 4 threads.
+- Cases with `diurnal = false`: Frierson 2007 ×5 (`tau_sw = 0`) and RCE 400/800 (explicit insolation) unchanged; KS15 P2 ×2
+  unchanged (keep 0.5); the seven KS15 gray cases change (accepted, ruling 2; noted in `docs/papers/kaspi_showman2015.md`).
+- `ks15_rot1_t21`, 120 d, days 60–120, main → B (one run each, variability not separated): absorbed at the top global
+  238.6 → 235.3 W m⁻² (0–30°: 292.6 → 285.6; 60–90°: 99.3 → 104.9); 60–90°: air 20.9 → 36.9, surface 78.4 → 68.0, reflected by
+  the surface 42.2 → 36.6 (surface = 0.65 rsds, air = top − surface); T_s −0.31 K global, −1.54 K at 60–90°; u200 −2.9 m s⁻¹.
+  Ruling 3's explanation holds: the surface absorbed sunlight falls near the poles. A rerun of the pair with `rsds` saved
+  reproduced the first ASR bitwise.
+
+### Regress (#74, ruling 1)
+
+`scripts/regress` found cases by file name; main's new `cases/viewer/testworld_t21.toml` became the reference for testworld
+(both PRs showed "DIFFER (1444 of 270 files)"). Against 5f795f7, testworld is identical for A and B (348 files, t1, t2, t1 vs t2).
+Fixed: cases named by path; a path missing in either tree stops (shown against 474b242, exit 2); `--only` unknown stops;
+testworld alone against origin/main: identical, PASS.
+
+### PR C (#72, DO NOT MERGE until the Earth retuning of questions 53–56 is frozen): sun longitude (finding 3)
+
+λ_ss = λ₀ − Ωt + [L_s(t) − L_s(0)] + [A(t) − A(0)], A = α − L_s (derivation in `system/orbit.rs`). Tests: ε = 0 bitwise the
+old result; synchronous e = 0 against direct geometry to 1e-9 rad, figure of eight with excursion 2.47°, 9.88°, 19.47° at
+ε = 23.44°, 45°, 60° (to 0.001°; the review's "2.5° at 23°" is the 23.44° value; code review found my test's 23°); slow
+rotators (prograde 50 d, retrograde 80 d, 3:2) to 1e-8; Earth's noon moves 9–10 min at most. Saved runs: 635 with obliquity,
+none synchronous or slow; P7 runs shifted: ε 23.44° (≤ 2.47°) q38/t42 ×4, q43/step4/t21 ×2, q46/runs/t21 ×2, q50 ×13, q53 ×2;
+large: q39b/runs/lin15_o60 (≤ 19.5°), q39b/bitwise/lin15_e00o90 ×2 and q43/step4/lin90 ×2 (ε 90°, up to 6 h of local time).
+
+### Step 4: why 0.3 bar crashes on day 6 (diagnosis only; no fix)
+
+Case: the design's `x_base` (APE Control, 0.3 bar, T21 L26, dt 20 min), origin/main binary; reproduced (non-finite at step 456,
+t = 6.333 d), also from a restart at day 5 and at day 6 (same step), and without clouds (step 464).
+
+1. **A gridpoint storm.** From day 5 one equatorial column pair (±2.8°, 129–135° E) rains 83 → 258 mm/day, all large-scale;
+   2 × 3 cells wide; ω −0.84 Pa s⁻¹ mid-column. Max |ω| over days 4–8: 0.12 Pa s⁻¹ at 1 bar, 0.74 at 0.5 bar, 0.9 at 0.3 bar.
+   Near-surface q 57 g kg⁻¹ (saturation at 300 K is 3.3× that at 1 bar); CAPE 17 000 J kg⁻¹; SBM reports the column skipped
+   (boundary-layer RH 0.7–0.8 < the trigger's 0.85); 265–342 of 2048 columns convect.
+2. **The vertical Courant number reaches 1.** Estimated |ω/p_s| Δt/Δσ: 0.29 at day 5.08 → 1.02 at day 5.83 at levels 9–10
+   (σ 0.09–0.13, Δσ 0.016–0.019); 1 bar: ≤ 0.06; 0.5 bar: 0.58 by day 8, rising. The logged "max Courant" is horizontal only
+   (0.22 on day 6) and does not show it.
+3. **The leapfrog's centred vertical advection goes unstable.** A vertical 2Δσ zigzag in T at the storm grows from 17 K (day 5.6)
+   to 52 K (day 5.9), then by about 25 % per step from step 433 (T −934 K at step 446), moving down one level per step against
+   the ascent (the 2Δ mode of centred differences travels against the flow); winds and ps follow from step 452. Leapfrog with
+   centred advection amplifies by C + √(C² − 1) above C = 1: 1.27 at C ≈ 1.03, as measured.
+4. **Toggles (12 days):** dt 10 min survives (C ≤ 0.55) but the zigzag still reaches 61.5 K by day 8 (1 bar: 8.8 K);
+   `bl_trigger_rh = 0` survives; no convection survives; `deep_requires_pt = false` crashes at step 456. All surviving 0.3-bar
+   runs keep the storms (228–299 mm/day large-scale), C ≈ 1.0 and zigzags of 62–115 K: they are on the edge, not cured.
+
+Cause, as measured: grid-scale condensation storms at low pressure (3.3× the vapour mixing ratio, latent heating released at the
+grid scale) drive the vertical Courant number of the explicit centred vertical advection to 1. The shorter step is a workaround.
+Not done: the 0.5-bar runs beyond day 8, other resolutions, and a fix (question 91).
+
+### Checks
+
+`/code-review` on each PR (A none; B one, ruling 2; C one, fixed; regress none); `scripts/check` OK on all four branches; CI
+green on #70–#72 (#74 pending at writing).
+
+### Not fetched, not read, not done
+
+All papers needed were read (Wood & Bretherton 2006). No knob tuned. PR C waits for the owner. No fix for the 0.3-bar crash.
+The figures: none produced (numbers only).
+
 ## Open questions for the owner
 
 Latest ruling each; history in [open-questions.md](progress/open-questions.md), closed ones in
 [closed-questions.md](progress/closed-questions.md).
 
-
+91. **0.3-bar crash on day 6** (entry 2026-12-17, P7 physics fixes, step 4). Gridpoint storms of large-scale condensation
+    (258 mm/day, ω −0.84 Pa s⁻¹) drive the vertical Courant number of the explicit centred vertical advection to 1 at σ 0.09–0.13;
+    a 2Δσ zigzag then grows 25 % per step. dt 10 min, `bl_trigger_rh = 0` or no convection survive but stay on the edge
+    (C ≈ 1 or zigzags of 60–115 K). Options for a ruling: (a) log the vertical Courant number and stop above 1 (diagnostic only);
+    (b) a time step rule by surface pressure (workaround); (c) the cause: the moist physics at low pressure (SBM trigger and
+    relaxation against instant grid-scale condensation), or a vertical advection without the explicit limit (as the humidity
+    tracer already sub-steps). Needs the owner.
 52. **P10 G1a row 11 (ridge age and depth) not met** (entry 2026-12-16, questions 43/46/47, step 7): 42 of 665 ridge cells
     outside spacing/(ω cos φ) + dt, worst 2.06×; spurious young crust near λ ≈ −5.75° from the gap-fill rule. Rows 8, 9, 12 pass.
     Next session continues on the cover rules; the tolerance stays.
