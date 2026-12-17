@@ -110,6 +110,33 @@ enum WorldCmd {
         #[arg(long)]
         force: bool,
     },
+    /// Generate a world from a plate history (G1, short form: old continental cores, plates with
+    /// simple motions, collisions and mountain belts; no rifting, arcs, hotspots, fine relief or
+    /// erosion yet) and write its last moment as a world through the import path.
+    Generate {
+        #[arg(long)]
+        seed: u64,
+        /// World name (default "plates_s<seed>").
+        #[arg(long)]
+        name: Option<String>,
+        /// Settings (TOML, `toyclim_terrain::generate::GenerateSettings`; missing keys default).
+        #[arg(long)]
+        settings: Option<PathBuf>,
+        /// Icosphere level of the history (overrides the settings).
+        #[arg(long)]
+        level: Option<usize>,
+        /// Land fraction of the last moment (overrides the settings).
+        #[arg(long)]
+        land: Option<f64>,
+        #[arg(long, default_value = "cases/worlds/testworld_t21.toml")]
+        template: PathBuf,
+        #[arg(long, default_value = "worlds")]
+        worlds_dir: PathBuf,
+        #[arg(long)]
+        force: bool,
+        #[arg(long, default_value_t = 2)]
+        threads: usize,
+    },
 }
 
 fn main() -> Result<()> {
@@ -174,6 +201,70 @@ fn main() -> Result<()> {
                 force,
             };
             let w = world::import_world(&req).map_err(anyhow::Error::msg)?;
+            println!("{}", w.case.display());
+            Ok(())
+        }
+        Cmd::World {
+            cmd:
+                WorldCmd::Generate {
+                    seed,
+                    name,
+                    settings,
+                    level,
+                    land,
+                    template,
+                    worlds_dir,
+                    force,
+                    threads,
+                },
+        } => {
+            use toyclim_terrain::{generate::GenerateSettings, world};
+            let mut s: GenerateSettings = match settings {
+                Some(p) => toml::from_str(&fs::read_to_string(&p)?)
+                    .with_context(|| format!("reading {}", p.display()))?,
+                None => GenerateSettings::default(),
+            };
+            if let Some(l) = level {
+                s.level = l;
+            }
+            if let Some(f) = land {
+                s.land_fraction = f;
+            }
+            let req = world::GenerateRequest {
+                name: name.unwrap_or_else(|| format!("plates_s{seed}")),
+                seed,
+                settings: s,
+                template,
+                worlds_dir,
+                force,
+                threads,
+            };
+            let (w, r) = world::generate_world(&req).map_err(anyhow::Error::msg)?;
+            eprintln!(
+                "land fraction: target {}, icosphere {:.4}, heightmap {:.4}{}",
+                r.land_target,
+                r.land_icosphere,
+                r.land_heightmap,
+                r.land_reason
+                    .as_ref()
+                    .map(|s| format!(" ({s})"))
+                    .unwrap_or_default()
+            );
+            eprintln!(
+                "heights {:.0} to {:.0} m (allowed {:.0} to {:.0}); sea level {:.0} m; {} plates, {} pieces, \
+                 {} joins; budget error {:.1e}; enclosed ocean cells {}",
+                r.lowest_m,
+                r.highest_m,
+                r.lowest_allowed_m,
+                r.highest_allowed_m,
+                r.sea_level_m,
+                r.plates_left,
+                r.pieces,
+                r.joins,
+                r.budget_error,
+                r.enclosed_ocean_cells
+            );
+            eprintln!("missing: {}", r.missing);
             println!("{}", w.case.display());
             Ok(())
         }

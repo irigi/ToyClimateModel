@@ -19,6 +19,7 @@ use serde::{Deserialize, Serialize};
 
 /// Numbers of the G1b events. Each is either read from a paper (cited) or a placeholder.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(default)]
 pub struct Settings {
     /// Planet radius \[km\]: a property of the planet (Earth's mean radius by default).
     pub radius_km: f64,

@@ -56,7 +56,7 @@ pub use collide::{Join, Settings};
 pub use edge::rotate;
 use edge::{faces_of, par_map};
 
-type V3 = [f64; 3];
+pub type V3 = [f64; 3];
 
 /// Crust of one plate cell.
 #[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
