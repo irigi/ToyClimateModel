@@ -69,12 +69,14 @@ pub(super) struct Exit {
     /// Cut by another piece (a collision: the receivers become a belt); else the crust goes back
     /// to its own piece.
     pub belt: bool,
+    /// The plate the crust came from: no new margin is made on it (it would go under again).
+    pub from: u64,
 }
 
-/// Per pair of plates: cells on the converging edge, and those continent under continent.
-pub(super) type EdgeCount = ((u64, u64), usize, usize);
-/// Per pair of plates: sum of the closing speed \[rad/Myr\] over the contact, and its cells.
-pub(super) type Closing = ((u64, u64), f64, usize);
+/// Per pair of plates: cells of the converging edge.
+pub(super) type EdgeCount = ((u64, u64), usize);
+/// Per pair of plates: sum of the closing speed \[rad/Myr\] over the continental contact.
+pub(super) type Closing = ((u64, u64), f64);
 
 /// A join of two plates.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -153,7 +155,7 @@ impl Plates {
     }
 
     /// Give `v` \[sr·m\] of continental crust to piece `r` at the world point `x` (design 5.2).
-    pub(super) fn deposit(&mut self, r: usize, x: V3, mut v: f64, belt: bool) {
+    pub(super) fn deposit(&mut self, r: usize, x: V3, mut v: f64, belt: bool, from: u64) {
         let y = self.plates[r].to_plate(x);
         let hmax = self.settings.max_thickness_m;
         let now = belt.then_some(self.time);
@@ -175,17 +177,21 @@ impl Plates {
         }
         // the belt is full: the rest becomes new margin, ocean cells nearest to the point turned
         // continental at h_ref (booked as `turned`); a full scrap passes it on to the other pieces of
-        // its plate, then to the nearest pieces
+        // its plate, then to the pieces of other plates nearest to the point by their nearest ocean
+        // cell that can take crust; never to the plate the crust came from (it would go under again)
         v = self.accrete(r, y, v, now);
-        let mut rest: Vec<usize> = (0..self.plates.len()).filter(|&q| q != r).collect();
-        rest.sort_by(|&a, &b| {
-            let other = |q: usize| self.plates[q].plate != self.plates[r].plate;
-            other(a)
-                .cmp(&other(b))
-                .then(self.psi_at(a, x).total_cmp(&self.psi_at(b, x)))
-                .then(a.cmp(&b))
-        });
-        for q in rest {
+        if v <= 0.0 {
+            return;
+        }
+        let mut rest: Vec<(bool, f64, usize)> = (0..self.plates.len())
+            .filter(|&q| q != r && self.plates[q].plate != from)
+            .filter_map(|q| {
+                let d = self.nearest_margin(q, x)?;
+                Some((self.plates[q].plate != self.plates[r].plate, d, q))
+            })
+            .collect();
+        rest.sort_by(|a, b| a.0.cmp(&b.0).then(a.1.total_cmp(&b.1)).then(a.2.cmp(&b.2)));
+        for (_, _, q) in rest {
             if v <= 0.0 {
                 return;
             }
@@ -199,17 +205,34 @@ impl Plates {
         }
     }
 
-    /// Turn ocean cells of piece `r` thinner than h_ref, nearest to the plate point `y` first, into
-    /// continent of h_ref until `v` \[sr·m\] is used (the last one thinner); returns what is left.
+    /// Angle from the world point `x` to the nearest ocean cell of piece `q` that can become margin
+    /// (inside, at most h_ref / 2 thick); None if it has none.
+    fn nearest_margin(&self, q: usize, x: V3) -> Option<f64> {
+        let (h, pl) = (self.budget.reference_thickness, &self.plates[q]);
+        let y = pl.to_plate(x);
+        (0..self.grid.len())
+            .filter(|&k| {
+                self.inside(pl.psi[k])
+                    && pl.crust[k].is_some_and(|c| !c.continental && c.thickness <= 0.5 * h)
+            })
+            .map(|k| angle(self.grid.pos[k], y))
+            .min_by(f64::total_cmp)
+    }
+
+    /// Turn ocean cells of piece `r` at most h_ref / 2 thick, nearest to the plate point `y` first, into
+    /// continent of h_ref until `v` \[sr·m\] is used; returns what is left. The last cell turned may
+    /// be thinner than h_ref (down to its ocean crust's thickness): it is continental, so the next
+    /// overflow nearby fills it first (the belt fill of [`Plates::deposit`] takes it).
     fn accrete(&mut self, r: usize, y: V3, mut v: f64, now: Option<f64>) -> f64 {
         let h = self.budget.reference_thickness;
         let pl = &self.plates[r];
         let mut sea: Vec<(f64, usize)> = (0..self.grid.len())
-            // only crust thinner than h_ref takes up volume: a thicker ocean cell would turn
-            // continental and take nothing, so that every ocean cell of the piece would turn
+            // only ocean crust at most half as thick as h_ref becomes margin, so that every cell
+            // turned takes at least h_ref / 2 of the volume (a cell about as thick as h_ref would
+            // turn and take nothing, and every ocean cell of the piece would turn)
             .filter(|&k| {
                 self.inside(pl.psi[k])
-                    && pl.crust[k].is_some_and(|c| !c.continental && c.thickness < h)
+                    && pl.crust[k].is_some_and(|c| !c.continental && c.thickness <= 0.5 * h)
             })
             .map(|k| (angle(self.grid.pos[k], y), k))
             .collect();
@@ -341,8 +364,8 @@ impl Plates {
 
     /// The converging edges of this step: the cells of each piece cut back by another plate with
     /// the new edge within half a cell. Per pair of plates (lower number first, in order): the
-    /// number of such cells and of those that are continent under continent; and for the latter,
-    /// the sum of the closing speed and their number.
+    /// number of such cells, and the sum of the closing speed over those that are continent under
+    /// continent (the contact).
     pub(super) fn contact(&self, rule: &[(f64, Option<usize>)]) -> (Vec<EdgeCount>, Vec<Closing>) {
         let n = self.grid.len();
         let near = 0.5 * self.grid.max_edge();
@@ -367,20 +390,14 @@ impl Plates {
             let xs = self.grid.pos[self.grid.nearest(x)];
             let cc = c.continental && self.crust_at(q, xs).is_some_and(|c| c.continental);
             match edge.iter_mut().find(|e| e.0 == key) {
-                Some(e) => {
-                    e.1 += 1;
-                    e.2 += usize::from(cc);
-                }
-                None => edge.push((key, 1, usize::from(cc))),
+                Some(e) => e.1 += 1,
+                None => edge.push((key, 1)),
             }
             if cc {
                 let v = self.closing_speed(p, q, x);
                 match closing.iter_mut().find(|e| e.0 == key) {
-                    Some(e) => {
-                        e.1 += v;
-                        e.2 += 1;
-                    }
-                    None => closing.push((key, v, 1)),
+                    Some(e) => e.1 += v,
+                    None => closing.push((key, v)),
                 }
             }
         }
@@ -410,13 +427,12 @@ impl Plates {
         }
     }
 
-    /// Join plates whose contact passed the rules of design 5.2. `edge[(a, b)]` counts, for this
-    /// step, the cells that went under along the pair's edge and those that were continent under
-    /// continent (in plate-pair order).
+    /// Join the pairs of plates converging this step (`edge`, in plate-pair order) whose shortening
+    /// passed S_join (design 5.2; the only rule, owner's ruling 1 of 2026-12-17).
     pub(super) fn join_collided(&mut self, edge: &[EdgeCount]) {
         let limit = self.rad(self.settings.join_shortening_km);
         let mut done: Vec<u64> = Vec::new();
-        for &((a, b), _, _) in edge {
+        for &((a, b), _) in edge {
             if done.contains(&a) || done.contains(&b) || self.pieces_of(a).is_empty() {
                 continue;
             }

@@ -10,7 +10,8 @@
 //!   never above h_max. (d) The join happens within one step of the time at which the shortening
 //!   reaches S_join, the shortening integrated by the test from each step's contact under ruling
 //!   2: dt × (closing speed summed over the continental contact) / (cells of the whole converging
-//!   edge); and that per-cell rate is never above the largest closing speed, 2 ω at the equator.
+//!   edge); and the edge's cell count agrees with one counted from the geometry (cells of both
+//!   pieces within half an edge inside their edges on the converging side) within a factor 1.6.
 //! - `belts_decay` (5.3 a, b): crust 60 km thick on a plate at rest, h_ref the start's mean: after
 //!   one τ (the default and 150 Myr) the excess is 1/e of the start's to 1e-12 relative with dt = 1
 //!   and dt = 5 Myr; volume +
@@ -50,6 +51,7 @@ fn two_discs_collide() {
     let (mut contact, mut joined) = (None, None);
     let mut moved_after_join = 0.0;
     let (mut short, mut expect) = (0.0, None);
+    let (mut lo, mut hi) = (f64::MAX, 0.0f64);
     for _ in 0..200 {
         let before = h.budget.collision_volume;
         run("two discs", &mut h, dt, 1);
@@ -59,7 +61,26 @@ fn two_discs_collide() {
         // (d) the shortening of ruling 2, integrated here
         if joined.is_none() {
             for &(_, all, sum) in &h.last_contact {
-                assert!(sum / all as f64 <= 2.0 * w * (1.0 + 1e-9));
+                // the edge count checked from the geometry: cells of either piece within half an
+                // edge inside its edge on the converging side (x > 0) under the other plate, a band
+                // one edge wide, as the rule's band of half an edge on each side of the new edge
+                let e = h.grid.max_edge();
+                let geo = (0..2)
+                    .map(|p| {
+                        let pl = &h.plates[p];
+                        (0..h.grid.len())
+                            .filter(|&k| {
+                                let x = pl.to_world(h.grid.pos[k]);
+                                h.inside(pl.psi[k])
+                                    && pl.psi[k] >= -0.5 * e
+                                    && x[0] > 0.0
+                                    && h.psi_at(1 - p, x) < 0.5 * e
+                            })
+                            .count()
+                    })
+                    .sum::<usize>() as f64;
+                let ratio = all as f64 / geo;
+                (lo, hi) = (lo.min(ratio), hi.max(ratio));
                 short += dt * sum / all as f64 * s.radius_km;
             }
             if expect.is_none() && short >= s.join_shortening_km {
@@ -85,6 +106,10 @@ fn two_discs_collide() {
     }
     let (tc, tj) = (contact.expect("contact"), joined.expect("join"));
     let expect = expect.expect("shortening reaches S_join");
+    eprintln!(
+        "two discs: converging edge, cells counted by the rule / from the geometry {lo:.2}–{hi:.2}"
+    );
+    assert!(lo > 0.6 && hi < 1.6, "edge count off: {lo}–{hi}");
     eprintln!(
         "two discs: contact at {tc} Myr, joined at {tj} Myr (expected {expect:.2}); {:?}; moved {:.3e} of \
          the volume, eroded {:.3e}, turned {:.3e}",
@@ -388,4 +413,52 @@ fn decay_alone_and_after_an_old_save() {
     let mean = old.mean_continental_thickness();
     assert!(mean > 30_000.0);
     assert_eq!(old.budget.reference_thickness, mean);
+}
+
+/// Review of PR E1: ocean crust as thick as h_ref never becomes margin (it would turn continental
+/// and take no volume, so that every ocean cell would turn). The two discs of `two_discs_collide`
+/// on 35 km ocean crust: no cell of that old ocean turns continental (counted by its time of making,
+/// −100 or −101 Myr); what the belt cannot take goes to new 7.1 km sea floor made at the ridge, and
+/// nothing passes h_max; the budget closes (checked at every step by `run`).
+#[test]
+fn ocean_as_thick_as_h_ref_takes_no_margin() {
+    let deg = PI / 180.0;
+    let at = |lon: f64| [(lon * deg).cos(), (lon * deg).sin(), 0.0];
+    let (ca, cb) = (at(-50.0), at(50.0));
+    let w = 0.01;
+    let mut h = Plates::new(
+        Icosphere::new(5),
+        &[(Z, w), (Z, -w)],
+        |p, x| if p == 0 { -x[1] } else { x[1] },
+        |p, x| PlateCrust {
+            continental: super::edge::angle(x, if p == 0 { ca } else { cb }) < 20.0 * deg,
+            thickness: 35_000.0,
+            made: -100.0 - p as f64,
+            belt: None,
+        },
+        2,
+    );
+    let old_land = |h: &Plates| -> usize {
+        h.plates
+            .iter()
+            .flat_map(|p| p.crust.iter().flatten())
+            .filter(|c| c.continental && c.made < 0.0)
+            .count()
+    };
+    let n0 = old_land(&h);
+    for _ in 0..90 {
+        run("thick ocean", &mut h, 1.0, 1);
+        assert!(old_land(&h) <= n0, "t {}: old 35 km ocean turned", h.time);
+        if !h.joins.is_empty() {
+            break;
+        }
+    }
+    eprintln!(
+        "thick ocean: turned {:.3e} (new sea floor), raised past h_max {} times, joined at {:?}",
+        h.budget.turned,
+        h.budget.over_max_thickness,
+        h.joins.first().map(|j| j.time)
+    );
+    assert!(h.budget.turned > 0.0);
+    assert_eq!(h.budget.over_max_thickness, 0);
 }

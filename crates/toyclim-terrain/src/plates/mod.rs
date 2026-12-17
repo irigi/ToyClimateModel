@@ -212,7 +212,7 @@ pub struct Plates {
     /// The contact of the last step, per pair of converging plates: cells of the whole converging
     /// edge, and the closing speed \[rad/Myr\] summed over the continental contact (a diagnostic, not
     /// saved: the shortening of the step is the step times their ratio).
-    pub last_contact: Vec<((u64, u64), usize, f64)>,
+    pub(super) last_contact: Vec<((u64, u64), usize, f64)>,
     threads: usize,
 }
 
@@ -530,6 +530,7 @@ impl Plates {
         let (n, np) = (self.grid.len(), self.plates.len());
         let start = self.time;
         self.time += dt;
+        self.last_contact.clear();
         if np < 2 {
             self.decay_belts(dt);
             return;
@@ -579,6 +580,7 @@ impl Plates {
                     r,
                     volume: self.grid.area[k] * c.thickness,
                     belt: cutter.is_some(),
+                    from: pl.plate,
                 });
             }
         }
@@ -634,13 +636,12 @@ impl Plates {
                     })
                     .expect("a piece with a cell inside")
             };
-            self.deposit(r, e.x, e.volume, e.belt);
+            self.deposit(r, e.x, e.volume, e.belt, e.from);
             if e.belt {
                 self.budget.collision_volume += e.volume;
             }
         }
-        self.last_contact.clear();
-        for (key, v, _) in closing {
+        for (key, v) in closing {
             // averaged over the pair's whole converging edge (owner's ruling 2 of 2026-12-17)
             let all = edge.iter().find(|e| e.0 == key).map_or(1, |e| e.1);
             self.add_shortening(key.0, key.1, dt * v / all as f64);
