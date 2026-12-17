@@ -44,6 +44,8 @@ mod collide;
 mod crust;
 pub use crust::Budget;
 #[cfg(test)]
+mod activity_tests;
+#[cfg(test)]
 mod collide_tests;
 #[cfg(test)]
 mod crust_tests;
@@ -587,9 +589,10 @@ impl Plates {
         self.budget.continental_exits_under_ocean += under_ocean;
         self.budget.continental_exits_uncut += uncut;
         // sea floor that went under and is now dropped: (id of the piece it went under, world point,
-        // area), for the arcs (design 5.5)
+        // area, arc magma on it), for the arcs (design 5.5); cells opened, for stretching (5.6)
         let ids: Vec<u64> = self.plates.iter().map(|pl| pl.id).collect();
-        let mut sunk: Vec<(u64, V3, f64)> = Vec::new();
+        let mut sunk: Vec<crust::Sunk> = Vec::new();
+        let mut opened: Vec<(usize, usize)> = Vec::new();
         for (p, new) in psi.into_iter().enumerate() {
             let pl = &mut self.plates[p];
             for (k, &b) in new.iter().enumerate() {
@@ -614,6 +617,7 @@ impl Plates {
                                 under: None,
                             });
                             self.budget.new_ocean_area += area;
+                            opened.push((p, k));
                         }
                     }
                 } else if a < line && b >= line {
@@ -629,8 +633,10 @@ impl Plates {
                     }
                 }
                 if b > keep {
-                    if let Some(q) = pl.crust[k].and_then(|c| c.under) {
-                        sunk.push((q, pl.to_world(self.grid.pos[k]), area));
+                    if let Some(c) = pl.crust[k].filter(|c| c.under.is_some()) {
+                        let magma = (c.thickness - NEW_OCEAN_CRUST_THICKNESS).max(0.0) * area;
+                        let x = pl.to_world(self.grid.pos[k]);
+                        sunk.push((c.under.expect("under"), x, area, magma));
                     }
                     pl.crust[k] = None;
                 }
@@ -658,22 +664,8 @@ impl Plates {
                 self.budget.collision_volume += e.volume;
             }
         }
-        for &(id, x, a) in &sunk {
-            // the piece it went under, if it still has cells inside; else the one lowest in ψ there
-            let q = (0..np)
-                .find(|&q| self.plates[q].id == id && self.has_inside(q))
-                .or_else(|| {
-                    (0..np).filter(|&q| self.has_inside(q)).min_by(|&a, &b| {
-                        self.psi_at(a, x)
-                            .total_cmp(&self.psi_at(b, x))
-                            .then(a.cmp(&b))
-                    })
-                });
-            if let Some(q) = q {
-                self.budget.arc_area += a;
-                self.arc(q, x, a);
-            }
-        }
+        self.stretch(&opened);
+        self.sunk_arcs(&sunk);
         for (key, v) in closing {
             // averaged over the pair's whole converging edge (owner's ruling 2 of 2026-12-17)
             let all = edge.iter().find(|e| e.0 == key).map_or(1, |e| e.1);

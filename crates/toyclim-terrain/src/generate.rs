@@ -299,6 +299,10 @@ fn set_water(h: &mut Plates, s: &GenerateSettings) {
     let land_cells = land_on_cells(&h.grid.area, &m);
     h.budget.ocean_volume_start = v;
     h.budget.land_start = [land_cells, land_map, reached];
+    h.budget.continental_area_start = (0..h.grid.len())
+        .filter(|&w| m.continental[w])
+        .map(|w| h.grid.area[w])
+        .sum();
 }
 
 /// Land fraction of a moment on the icosphere (area of cells above sea level).
