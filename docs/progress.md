@@ -1736,11 +1736,47 @@ Machine shared with other sessions (load 21 on 16 cores during the runs); histor
 - Cortial, Peytavie, Galin & Guérin (2019), Computer Graphics Forum 38(2), doi:10.1111/cgf.13614 (comparison).
 - Still none for W_belt; and for the start (continental area, thickness spread, start sea-floor ages, motion period).
 
+## 2026-12-17 — Drawn detail: question 83 checked, D2 stopped again (branch `detail-d2-pr`, local; worktree `tcm-wt-viewer`)
+
+Owner order "rain fix (question 82), restart check (question 83), then D2 and D3".
+
+- **#67 (D1, contains #63):** origin/main merged (conflicts only in `docs/progress.md` and
+  `docs/progress/closed-questions.md`, all entries kept); question 82 closed with the owner's ruling; question 83 closed (below).
+  `scripts/check` OK, `scripts/viewer_check out/p9/t42_explorer` OK (920 checks, 0 failed), GitHub check green at 99aab9c.
+  Merged by the owner (8da3e6d).
+- **Question 83:** the restart is complete. Today's binary (8b28e26), P9 T42 explorer case with daily output and a 6-hourly
+  stream, from `out/p9/t42_explorer/restart`: 2 days in one run against 1 + 1 days through a restart are bitwise identical
+  (81 field files with `cl`, `cldwp`, `cl_split`, `clt`, `clwvi`; all 225 restart files; 6-hourly `clt`, `clt_now`, `precip`,
+  `cll`). Likely cause of the low count after the restart: the physics changed on 2026-12-11 (fa6b91a). Closed.
+- **D2:** the owner's commit 66463a9 (on the edge between two cells the rain factor is the smaller of the two; thicker cloud
+  water over rain) taken over on `detail-d2-pr` with the WIP module. Clippy lint (`type_complexity` in the planets test) fixed.
+  With the owner's fix all 10 tests of the module pass; rain outside the drawn cloud (rule 2 test) 0.54 % (limit 1 %).
+  Not yet code-reviewed.
+- **Softening light rain at dry cells.** Measure: mean jump between east-west neighbours across cell edges divided by the
+  jump inside cells, light rain (clipped at 1 mm/day). Owner's fix: 1.57 and 1.54 (T42 run, samples 248 and 496, sub 8), so
+  the cell edges show. Change: rain is kept where the cloud's field g + d exceeds EDGE_SLOPE (EDGE_MID − t), t falling from 1
+  to 0 across the half cell next to a dry cell (as `smooth_min`), with a soft edge, so rain ends along the pattern. Light-rain
+  measure 1.11 and 1.13; all rain 0.77/0.78 (owner's fix 0.70/0.72); cover 1.02/0.99 and water unchanged. Cell means stay
+  exact (`close`). Figure (scratch, not committed; region 36–81°S of sample 248: model cells, drawn rain linear and log,
+  before and after): straight block edges of light rain become ragged along the pattern; a few straight stretches remain;
+  light rain is somewhat lumpier.
+- **Stop: two rounds on one symptom.** The change puts rain outside the drawn cloud (rule 2 test, limit 1 %): first version
+  (mask on g alone) 6.0 %; round 1 (mask on the cloud's field g + d) 6.3 %; cause found: 47 of 971 rainy cells had their whole
+  rain shape masked, and `close` then filled them evenly; round 2 (floor 0.001 under the mask) 1.45 %. Stopped (question 84).
+  Kept as commit 4c3abfc on the local branch `detail-d2-pr`, not pushed.
+- Not done: D2 code review and PR, D3, D4.
+
 ## Open questions for the owner
 
 Latest ruling each; history in [open-questions.md](progress/open-questions.md), closed ones in
 [closed-questions.md](progress/closed-questions.md).
 
+84. **D2: light rain at dry cells ends along the pattern, but some rain falls outside the drawn cloud** (entry 2026-12-17,
+    drawn detail, D2 stopped again). With the edge rule, 1.45 % of the rain in cloudy cells falls where the drawn cover is
+    below 0.01 (test limit 1 %; owner's fix alone 0.54 %); the light-rain edge measure falls from 1.55 to 1.12. Options:
+    (a) one more round: let the cloud edge follow the same rule next to dry cells, so that cloud and rain end together
+    (expected to bring the share under 1 %, not tested); (b) keep the owner's fix without the edge rule, open the D2 PR as it
+    is and judge the edges in D3; (c) a looser limit for this test (needs you). Recommended: (a).
 52. **P10 G1a row 11 (ridge age and depth) not met** (entry 2026-12-16, questions 43/46/47, step 7): 42 of 665 ridge cells
     outside spacing/(ω cos φ) + dt, worst 2.06×; spurious young crust near λ ≈ −5.75° from the gap-fill rule. Rows 8, 9, 12 pass.
     Next session continues on the cover rules; the tolerance stays.
