@@ -1,0 +1,347 @@
+//! G1, short form (design `docs/plans/p10-plates-design.md`, PR G; owner's PR D of 2026-12-17): a
+//! seeded start of old continental cores on plates with simple motions, a plate history
+//! ([`crate::plates`]: spreading, subduction, collision, belts, joins, decay), and its last moment
+//! rasterised to an equirectangular heightmap that `world::generate_world` writes through the
+//! G3a import path.
+//!
+//! **Missing** (said plainly, also in every `world.json`): rifting of continents, volcanic arcs,
+//! hotspots, fine relief (the map is nearest-cell, as coarse as the icosphere), erosion and
+//! drainage (G2). Continents therefore only collide and merge; none split, and no new
+//! continental crust is made.
+//!
+//! Every random draw comes from one generator ([`Rng`]) in a fixed order: the start from the
+//! seed, the motions from the history's own generator, which the save keeps (row 12).
+
+use crate::elevation::{continental_elevation, depth_age};
+use crate::grid::{dot, Icosphere, Rng};
+use crate::plates::{PlateCrust, PlateMoment, Plates, Settings, V3};
+use serde::{Deserialize, Serialize};
+
+/// What the generated world lacks (design PR G, short form).
+pub const MISSING: &str = "rifting, volcanic arcs, hotspots, fine relief (nearest-cell map of the \
+                           icosphere), erosion and drainage (G2)";
+
+/// Settings of a generated world. Values marked *assumption* have no source read (ruling 3 of
+/// 2026-12-17); they are settings, not tuned to make a world look better.
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
+#[serde(default)]
+pub struct GenerateSettings {
+    /// Icosphere level of the history (5: 10242 cells of about 235 km on Earth).
+    pub level: usize,
+    /// Length of the history \[Myr\].
+    pub myr: f64,
+    /// Number of plates at the start.
+    pub plates: usize,
+    /// Number of old continental cores at the start.
+    pub cores: usize,
+    /// Fraction of the sphere covered by continental crust at the start. *Assumption.*
+    pub continental_area: f64,
+    /// Mean thickness of the cores \[m\]: the area-weighted global average of continental crust,
+    /// 41.1 km, with shields and platforms near it (Christensen & Mooney 1995, abstract, p. 9761).
+    pub core_thickness_m: f64,
+    /// Standard deviation of a smooth variation of the cores' thickness \[m\]. *Assumption* (the
+    /// spread of all observations, 8.5 km, C&M 1995 p. 9763, includes orogens and rifts).
+    pub core_thickness_sd_m: f64,
+    /// Oldest sea floor at the start \[Myr\]; ages vary smoothly from 0 to it. *Assumption.*
+    pub start_ocean_age_myr: f64,
+    /// Plate motions are drawn again after this long \[Myr\]. *Assumption.*
+    pub motion_period_myr: f64,
+    /// Range of angular speeds \[rad/Myr\] (0.002–0.012: 1.3–7.6 cm/yr on Earth). *Assumption*;
+    /// to read: Bird (2003), Müller et al. (2008).
+    pub omega_min: f64,
+    pub omega_max: f64,
+    /// Requested land fraction of the last moment (acceptance row 2).
+    pub land_fraction: f64,
+    /// Rows of the heightmap (columns: twice as many).
+    pub nlat: usize,
+    /// Collision, belts and their decay.
+    pub collision: Settings,
+}
+
+impl Default for GenerateSettings {
+    fn default() -> Self {
+        GenerateSettings {
+            level: 5,
+            myr: 1000.0,
+            plates: 8,
+            cores: 6,
+            continental_area: 0.35,
+            core_thickness_m: 41_100.0,
+            core_thickness_sd_m: 4000.0,
+            start_ocean_age_myr: 150.0,
+            motion_period_myr: 100.0,
+            omega_min: 0.002,
+            omega_max: 0.012,
+            land_fraction: 0.3,
+            nlat: 360,
+            collision: Settings::default(),
+        }
+    }
+}
+
+/// A smooth random field on the sphere with mean about 0 and standard deviation about 1: a sum
+/// of plane waves of 2–6 cycles around the sphere.
+struct Smooth(Vec<(V3, f64, f64)>);
+
+impl Smooth {
+    const WAVES: usize = 24;
+    fn new(rng: &mut Rng) -> Self {
+        Smooth(
+            (0..Self::WAVES)
+                .map(|_| {
+                    let d = rng.unit_vector();
+                    let k = 2.0 + 4.0 * rng.uniform();
+                    let phase = 2.0 * std::f64::consts::PI * rng.uniform();
+                    (d, k, phase)
+                })
+                .collect(),
+        )
+    }
+    fn at(&self, x: V3) -> f64 {
+        let s: f64 = self
+            .0
+            .iter()
+            .map(|&(d, k, ph)| (k * dot(d, x) + ph).sin())
+            .sum();
+        s / (0.5 * Self::WAVES as f64).sqrt()
+    }
+}
+
+/// The seeded start: plates as a weighted Voronoi diagram of random centres, cores as irregular
+/// caps scaled until they cover `continental_area`, sea floor of smoothly varying age.
+pub fn start(seed: u64, s: &GenerateSettings, threads: usize) -> Plates {
+    let mut rng = Rng::new(seed);
+    let grid = Icosphere::new(s.level);
+    let centres: Vec<(V3, f64)> = (0..s.plates)
+        .map(|_| (rng.unit_vector(), 0.15 * (2.0 * rng.uniform() - 1.0)))
+        .collect();
+    let cores: Vec<(V3, f64)> = (0..s.cores)
+        .map(|_| (rng.unit_vector(), 0.6 + 0.8 * rng.uniform()))
+        .collect();
+    let (outline, thick, age) = (
+        Smooth::new(&mut rng),
+        Smooth::new(&mut rng),
+        Smooth::new(&mut rng),
+    );
+    // a core covers x if its angle is below scale × radius × (1 + 0.25 outline); the scale is
+    // found by bisection on the grid's areas
+    let reach = |x: V3| -> f64 {
+        cores
+            .iter()
+            .map(|&(c, r)| {
+                dot(c, x).clamp(-1.0, 1.0).acos() / (r * (1.0 + 0.25 * outline.at(x)).max(0.2))
+            })
+            .fold(f64::INFINITY, f64::min)
+    };
+    let r: Vec<f64> = grid.pos.iter().map(|&x| reach(x)).collect();
+    let total: f64 = grid.area.iter().sum();
+    let covered = |scale: f64| -> f64 {
+        r.iter()
+            .zip(&grid.area)
+            .filter(|(r, _)| **r < scale)
+            .map(|(_, a)| a)
+            .sum::<f64>()
+            / total
+    };
+    let (mut lo, mut hi) = (0.0, 4.0);
+    for _ in 0..60 {
+        let mid = 0.5 * (lo + hi);
+        if covered(mid) < s.continental_area {
+            lo = mid;
+        } else {
+            hi = mid;
+        }
+    }
+    let scale = hi;
+    let motion: Vec<(V3, f64)> = vec![([0.0, 0.0, 1.0], 0.0); s.plates];
+    let mut h = Plates::new(
+        grid,
+        &motion,
+        |p, x| dot(centres[p].0, x) + centres[p].1,
+        |_, x| {
+            if reach(x) < scale {
+                PlateCrust {
+                    continental: true,
+                    thickness: (s.core_thickness_m + s.core_thickness_sd_m * thick.at(x))
+                        .clamp(16_000.0, s.collision.max_thickness_m),
+                    made: -2000.0,
+                    belt: None,
+                }
+            } else {
+                PlateCrust {
+                    continental: false,
+                    thickness: crate::elevation::NEW_OCEAN_CRUST_THICKNESS,
+                    made: -s.start_ocean_age_myr * (0.5 + 0.25 * age.at(x)).clamp(0.0, 1.0),
+                    belt: None,
+                }
+            }
+        },
+        threads,
+    );
+    h.settings = s.collision.clone();
+    h.rng = rng;
+    h
+}
+
+/// The time step \[Myr\]: the longest that moves no edge more than half a cell at the fastest
+/// speed (`Plates::longest_step`), shortened so that a whole number of steps fills a period.
+pub fn time_step(h: &Plates, s: &GenerateSettings) -> f64 {
+    let longest = 0.5 * h.grid.max_edge() / s.omega_max;
+    let n = (s.motion_period_myr / longest).ceil().max(1.0);
+    s.motion_period_myr / n
+}
+
+/// Draw new motions for every plate from the history's generator.
+pub fn draw_motions(h: &mut Plates, s: &GenerateSettings) {
+    let mut plates: Vec<u64> = h.plates.iter().map(|p| p.plate).collect();
+    plates.sort_unstable();
+    plates.dedup();
+    for p in plates {
+        let pole = h.rng.unit_vector();
+        let omega = s.omega_min + (s.omega_max - s.omega_min) * h.rng.uniform();
+        h.set_motion(p, pole, omega);
+    }
+}
+
+/// Run the history from [`start`] to `s.myr`.
+pub fn history(seed: u64, s: &GenerateSettings, threads: usize) -> Plates {
+    let mut h = start(seed, s, threads);
+    let dt = time_step(&h, s);
+    let per = (s.motion_period_myr / dt).round() as usize;
+    let steps = (s.myr / dt).round() as usize;
+    for k in 0..steps {
+        if k % per == 0 {
+            draw_motions(&mut h, s);
+        }
+        h.step(dt);
+    }
+    h
+}
+
+/// The last moment as a world.
+#[derive(Debug, Clone, Serialize)]
+pub struct Report {
+    pub seed: u64,
+    pub time_myr: f64,
+    pub land_target: f64,
+    /// Land fraction of the last moment on the icosphere (area of cells above sea level).
+    pub land_icosphere: f64,
+    /// Land fraction of the heightmap (cos-latitude weighted pixels above 0).
+    pub land_heightmap: f64,
+    /// Why the land fraction differs from the target, if it does by more than 1e-3.
+    pub land_reason: Option<String>,
+    pub sea_level_m: f64,
+    pub highest_m: f64,
+    pub lowest_m: f64,
+    /// Bounds the settings allow: the thickest crust (h_max) as land, the oldest possible sea
+    /// floor (start age + history) as depth, both less the sea level.
+    pub highest_allowed_m: f64,
+    pub lowest_allowed_m: f64,
+    pub plates_left: usize,
+    pub pieces: usize,
+    pub joins: usize,
+    pub budget_error: f64,
+    pub enclosed_ocean_cells: usize,
+    pub continental_area: f64,
+    pub missing: String,
+}
+
+/// Set the sea level for the requested land fraction (row 2: the nearest reachable one, owner's
+/// rule of question 101) and rasterise the last moment: row 0 at the north, column 0 starting at
+/// 0° E, metres above sea level, nearest cell centre.
+pub fn finish(
+    h: &mut Plates,
+    seed: u64,
+    s: &GenerateSettings,
+) -> (Vec<f32>, usize, usize, PlateMoment, Report) {
+    let (v, reached) = h.ocean_volume_for_land_fraction(s.land_fraction);
+    h.ocean_volume = v;
+    let m = h.moment();
+    let (nlat, nlon) = (s.nlat, 2 * s.nlat);
+    let mut z = vec![0f32; nlat * nlon];
+    let (mut land, mut total) = (0.0, 0.0);
+    for i in 0..nlat {
+        let lat =
+            std::f64::consts::FRAC_PI_2 - (i as f64 + 0.5) * std::f64::consts::PI / nlat as f64;
+        for j in 0..nlon {
+            let lon = (j as f64 + 0.5) * 2.0 * std::f64::consts::PI / nlon as f64;
+            let x = [lat.cos() * lon.cos(), lat.cos() * lon.sin(), lat.sin()];
+            let e = m.elevation[h.grid.nearest(x)];
+            z[i * nlon + j] = e as f32;
+            total += lat.cos();
+            if (e as f32) > 0.0 {
+                land += lat.cos();
+            }
+        }
+    }
+    let cells: f64 = h.grid.area.iter().sum();
+    let land_ico = (0..h.grid.len())
+        .filter(|&w| m.elevation[w] > 0.0)
+        .map(|w| h.grid.area[w])
+        .sum::<f64>()
+        / cells;
+    let cont = (0..h.grid.len())
+        .filter(|&w| m.continental[w])
+        .map(|w| h.grid.area[w])
+        .sum::<f64>()
+        / cells;
+    let mut plates: Vec<u64> = h.plates.iter().map(|p| p.plate).collect();
+    plates.sort_unstable();
+    plates.dedup();
+    let r = Report {
+        seed,
+        time_myr: h.time,
+        land_target: s.land_fraction,
+        land_icosphere: land_ico,
+        land_heightmap: land / total,
+        land_reason: ((reached - s.land_fraction).abs() > 1e-3).then(|| {
+            format!(
+                "no sea level gives {}: cells of equal height flood together; nearest reachable {reached:.4}",
+                s.land_fraction
+            )
+        }),
+        sea_level_m: m.sea_level,
+        highest_m: m.elevation.iter().copied().fold(f64::MIN, f64::max),
+        lowest_m: m.elevation.iter().copied().fold(f64::MAX, f64::min),
+        highest_allowed_m: continental_elevation(s.collision.max_thickness_m) - m.sea_level,
+        lowest_allowed_m: -depth_age(s.start_ocean_age_myr + s.myr) - m.sea_level,
+        plates_left: plates.len(),
+        pieces: h.plates.len(),
+        joins: h.joins.len(),
+        budget_error: h.budget_error(),
+        enclosed_ocean_cells: h.enclosed_ocean_cells(),
+        continental_area: cont,
+        missing: MISSING.into(),
+    };
+    (z, nlat, nlon, m, r)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// A short history at level 3: deterministic on 1 and 2 threads, row 2 met, heights within the
+    /// bounds of the settings, budget closed.
+    #[test]
+    fn short_history_is_a_world() {
+        let s = GenerateSettings {
+            level: 3,
+            myr: 200.0,
+            nlat: 90,
+            ..Default::default()
+        };
+        let run = |threads| {
+            let mut h = history(7, &s, threads);
+            finish(&mut h, 7, &s)
+        };
+        let (z1, _, _, _, r) = run(1);
+        let (z2, ..) = run(2);
+        assert!(z1 == z2, "1 and 2 threads differ");
+        eprintln!("{r:?}");
+        assert!((r.land_icosphere - 0.3).abs() < 0.01, "{r:?}");
+        assert!((r.land_heightmap - 0.3).abs() < 0.01, "{r:?}");
+        assert!(r.highest_m <= r.highest_allowed_m && r.lowest_m >= r.lowest_allowed_m);
+        assert!(r.budget_error.abs() < 1e-9);
+        assert!((r.continental_area - s.continental_area).abs() < 0.05);
+    }
+}

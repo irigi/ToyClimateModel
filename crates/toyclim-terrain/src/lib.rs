@@ -6,12 +6,16 @@
 //! world TOML ready to run. **G1a** (`plates`, on `grid` and `elevation`): plates on an icosphere
 //! moving about Euler poles, with sub-cell edges (`docs/plans/p10-plates-design.md`): spreading and
 //! subduction, sea-floor depth from age, continents by isostasy, sea level from a conserved ocean
-//! volume; acceptance rows 2, 8, 9, 11 and 12 (`plates::tests`). G1b, the remap (G2) and the editing
-//! modes (G3b) follow in that order.
+//! volume; acceptance rows 2, 8, 9, 11 and 12 (`plates::tests`). **G1b in part**: pieces and plates,
+//! collisions, mountain belts, joins and their decay (row 10). **Generated worlds, short form**
+//! (`generate`, `world::generate_world`): a seeded start of old continental cores on plates with
+//! simple motions, the history, and its last moment written as a world. Missing: rifting, arcs,
+//! hotspots, fine relief, erosion; then the remap (G2) and the editing modes (G3b).
 
 #![forbid(unsafe_code)]
 
 pub mod elevation;
+pub mod generate;
 pub mod grid;
 pub mod import;
 pub mod plates;
