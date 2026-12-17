@@ -79,6 +79,67 @@ impl Default for GenerateSettings {
     }
 }
 
+impl GenerateSettings {
+    /// Refuse settings the history cannot run with.
+    pub fn check(&self) -> Result<(), String> {
+        let c = &self.collision;
+        // false also for NaN
+        let pos = |x: f64| x > 0.0;
+        let nonneg = |x: f64| x >= 0.0;
+        let open_unit = |x: f64| x > 0.0 && x < 1.0;
+        let bad = [
+            (self.level > 8, "level above 8"),
+            (!pos(self.myr), "myr must be positive"),
+            (self.plates < 2, "at least 2 plates"),
+            (
+                !open_unit(self.continental_area),
+                "continental_area in (0, 1)",
+            ),
+            (!open_unit(self.land_fraction), "land_fraction in (0, 1)"),
+            (
+                !pos(self.motion_period_myr),
+                "motion_period_myr must be positive",
+            ),
+            (
+                !(nonneg(self.omega_min)
+                    && pos(self.omega_max)
+                    && self.omega_min <= self.omega_max),
+                "0 <= omega_min <= omega_max, omega_max > 0",
+            ),
+            (
+                !nonneg(self.start_ocean_age_myr),
+                "start_ocean_age_myr must not be negative",
+            ),
+            (
+                !nonneg(self.core_thickness_sd_m),
+                "core_thickness_sd_m must not be negative",
+            ),
+            (self.nlat < 2, "nlat at least 2"),
+            (
+                !(c.max_thickness_m >= 16_000.0
+                    && pos(self.core_thickness_m)
+                    && self.core_thickness_m <= c.max_thickness_m),
+                "0 < core_thickness_m <= collision.max_thickness_m, max_thickness_m >= 16 km",
+            ),
+            (
+                !(pos(c.belt_width_km) && pos(c.join_shortening_km) && pos(c.radius_km)),
+                "collision: belt_width_km, join_shortening_km and radius_km positive",
+            ),
+            (
+                c.belt_decay_myr.is_some_and(|t| !pos(t)),
+                "collision.belt_decay_myr positive",
+            ),
+        ];
+        match bad.iter().find(|b| b.0) {
+            Some((_, why)) => Err(format!("generate settings: {why}")),
+            None => Ok(()),
+        }
+    }
+}
+
+/// Acceptance row 2: the land fraction within this of the target.
+pub const LAND_TOLERANCE: f64 = 0.01;
+
 /// A smooth random field on the sphere with mean about 0 and standard deviation about 1: a sum
 /// of plane waves of 2–6 cycles around the sphere.
 struct Smooth(Vec<(V3, f64, f64)>);
@@ -294,17 +355,27 @@ pub fn finish(
         land_target: s.land_fraction,
         land_icosphere: land_ico,
         land_heightmap: land / total,
-        land_reason: ((reached - s.land_fraction).abs() > 1e-3).then(|| {
-            format!(
-                "no sea level gives {}: cells of equal height flood together; nearest reachable {reached:.4}",
-                s.land_fraction
-            )
-        }),
+        land_reason: {
+            let mut why = Vec::new();
+            if (reached - s.land_fraction).abs() > 1e-3 {
+                why.push(format!(
+                    "no sea level gives {}: cells of equal height flood together; nearest reachable {reached:.4}",
+                    s.land_fraction
+                ));
+            }
+            if (land / total - land_ico).abs() > 1e-3 {
+                why.push(format!(
+                    "the map's nearest-cell pixels give {:.4} against {land_ico:.4} on the icosphere",
+                    land / total
+                ));
+            }
+            (!why.is_empty()).then(|| why.join("; "))
+        },
         sea_level_m: m.sea_level,
         highest_m: m.elevation.iter().copied().fold(f64::MIN, f64::max),
         lowest_m: m.elevation.iter().copied().fold(f64::MAX, f64::min),
         highest_allowed_m: continental_elevation(s.collision.max_thickness_m) - m.sea_level,
-        lowest_allowed_m: -depth_age(s.start_ocean_age_myr + s.myr) - m.sea_level,
+        lowest_allowed_m: -depth_age(s.start_ocean_age_myr + h.time) - m.sea_level,
         plates_left: plates.len(),
         pieces: h.plates.len(),
         joins: h.joins.len(),
@@ -343,5 +414,30 @@ mod tests {
         assert!(r.highest_m <= r.highest_allowed_m && r.lowest_m >= r.lowest_allowed_m);
         assert!(r.budget_error.abs() < 1e-9);
         assert!((r.continental_area - s.continental_area).abs() < 0.05);
+    }
+
+    /// Review of PR D: a partial `[collision]` table keeps the other defaults (τ included), and
+    /// settings the history cannot run with are refused.
+    #[test]
+    fn settings_parse_and_check() {
+        let s: GenerateSettings =
+            toml::from_str("level = 4\n[collision]\nbelt_width_km = 200.0\n").unwrap();
+        assert_eq!(s.level, 4);
+        assert_eq!(s.collision.belt_width_km, 200.0);
+        assert_eq!(
+            s.collision.belt_decay_myr,
+            Settings::default().belt_decay_myr
+        );
+        assert!(s.check().is_ok());
+        for bad in [
+            "motion_period_myr = 0.0",
+            "omega_min = 0.02\nomega_max = 0.01",
+            "plates = 0",
+            "land_fraction = 1.0",
+            "[collision]\nmax_thickness_m = 10000.0",
+        ] {
+            let s: GenerateSettings = toml::from_str(bad).unwrap();
+            assert!(s.check().is_err(), "{bad} accepted");
+        }
     }
 }

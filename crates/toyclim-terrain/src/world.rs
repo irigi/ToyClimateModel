@@ -190,10 +190,30 @@ pub fn generate_world(
             dir.display()
         ));
     }
+    req.settings.check()?;
     let t0 = std::time::Instant::now();
     let mut h = history(req.seed, &req.settings, req.threads);
     let wall = t0.elapsed().as_secs_f64();
     let (z, nlat, nlon, m, report) = finish(&mut h, req.seed, &req.settings);
+    // acceptance row 2, on the icosphere and on the map that is written: a world that misses it is
+    // not written
+    let tol = crate::generate::LAND_TOLERANCE;
+    for (what, f) in [
+        ("icosphere", report.land_icosphere),
+        ("heightmap", report.land_heightmap),
+    ] {
+        if (f - report.land_target).abs() > tol {
+            return Err(format!(
+                "row 2 missed: land fraction {f:.4} on the {what}, target {} ± {tol}{}",
+                report.land_target,
+                report
+                    .land_reason
+                    .as_ref()
+                    .map(|r| format!(" ({r})"))
+                    .unwrap_or_default()
+            ));
+        }
+    }
     std::fs::create_dir_all(&req.worlds_dir).map_err(|e| e.to_string())?;
     let source = req.worlds_dir.join(format!(".{}.generated.npy", req.name));
     toyclim_core::io::npy::write(&source, &z, &[nlat, nlon])
