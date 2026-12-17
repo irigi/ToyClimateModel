@@ -64,6 +64,19 @@ pub fn ocean_elevation(t: f64, thickness: f64) -> f64 {
     }
 }
 
+/// Crust thickness \[m\] at which sea floor of age `t` \[Myr\] stands at `e` \[m above the datum\]: the
+/// inverse of [`ocean_elevation`] (at least 7.1 km).
+pub fn ocean_thickness_at(t: f64, e: f64) -> f64 {
+    let wet = if e > 0.0 {
+        e * RHO_MANTLE / (RHO_MANTLE - RHO_WATER)
+    } else {
+        e
+    };
+    NEW_OCEAN_CRUST_THICKNESS
+        + ((wet + depth_age(t)) * (RHO_MANTLE - RHO_WATER) / (RHO_MANTLE - RHO_OCEANIC_CRUST))
+            .max(0.0)
+}
+
 /// Sea level \[m above the datum\] at which cells of heights `z` \[m\] and areas `area` hold
 /// `volume` \[sr·m\] of water below it: the root of Σ area · max(0, s − z) = volume, exact on the
 /// piecewise-linear curve (cells sorted by height, ties by index).

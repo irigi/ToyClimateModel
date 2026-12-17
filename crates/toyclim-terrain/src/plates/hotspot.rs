@@ -11,6 +11,7 @@
 //! subducted"), and counts as continental `plume` only if its cell turns continental.
 
 use super::Plates;
+use crate::elevation::{continental_elevation, ocean_thickness_at};
 
 impl Plates {
     /// Crust from the hotspots over `dt` \[Myr\] (see the module).
@@ -43,6 +44,9 @@ impl Plates {
         let r_m = self.settings.radius_km * 1e3;
         let per = 1e9 * 1e6 / (r_m * r_m);
         let hmax = self.settings.max_thickness_m;
+        // sea floor no higher than continental crust at h_max (the highest a world allows)
+        let top = continental_elevation(hmax);
+        let time = self.time;
         for (q, k, land) in above.into_iter().flatten() {
             let (rate, n) = if land {
                 (self.settings.plume_continent_km3_per_yr, n_land)
@@ -55,7 +59,12 @@ impl Plates {
                 .as_mut()
                 .expect("crust above a hotspot");
             let want = v / a;
-            let add = want.min((hmax - c.thickness).max(0.0));
+            let cap = if land {
+                hmax
+            } else {
+                ocean_thickness_at(time - c.made, top).min(hmax)
+            };
+            let add = want.min((cap - c.thickness).max(0.0));
             c.thickness += add;
             self.budget.plume_made += v;
             self.budget.plume_capped += (want - add) * a;

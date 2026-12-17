@@ -398,8 +398,10 @@ doi:10.1016/S0012-821X(02)01048-8, not read). The rates are sourced (owner's rul
 §7.1, oceanic plateaus 1.1 km³/a (152 × 10⁶ km³ over 140 Ma), and §7.2, continental flood basalts with their roots
 0.12 km³/a. At each step the oceanic rate is shared among the hotspots under sea floor and the continental rate among
 those under continents, so the totals are Clift's whenever a hotspot is under each; N changes only how the crust is
-spread. The crust goes to the cell above, on whichever piece covers the point, up to h_max (the rest is booked
-`plume_capped`).
+spread. The crust goes to the cell above, on whichever piece covers the point, up to h_max on a continent, and on sea
+floor up to the thickness at which it stands as high as continental crust at h_max (`elevation::ocean_thickness_at`; the
+highest a world allows); the rest is booked `plume_capped`. One hotspot feeds one cell, so an island's height depends on
+the cell size and the plate's speed (review of PR 3: with the sourced rate a slow plate reaches the cap).
 
 On a continent it is `plume` (row 10). On sea floor it is kept apart, `PlateCrust::plume`, as part of the cell's
 thickness: the cell stands higher by Airy isostasy of its crust beyond 7.1 km, (h − 7.1 km)(ρ_m − ρ_o)/(ρ_m − ρ_w) above
@@ -414,7 +416,16 @@ as `plume`, the rest of its magma as `arc`.
 `made`, and the cell that took crust at time t lies, at the end T, where the plate carried the hotspot in T − t, within a
 cell (measured 0.024 rad, spacing 0.035). (b) Crust made = the rates × T to 1e-9, all kept (on sea floor as
 `PlateCrust::plume`, on continent as `plume`, row 10 to 1e-9). (c) Plume crust on a cell turned continental is booked as
-`plume`, not `arc`. (d) Sea floor 7.1 km thick stands at the depth–age law; thicker stands higher.
+`plume`, not `arc`; the same when an arc turns the cell (c′). (d) Sea floor 7.1 km thick stands at the depth–age law;
+thicker stands higher. (e) Sea floor that goes under sinks its plume crust (`plume_sunk` = plume × sunk area to 1e-9),
+and only the arc magma is carried to the arc. (f) With the sourced rate over a slow plate, no sea floor stands above
+continental crust at h_max.
+
+*Known limits* (review of PR 3). The air-loaded isostasy starts at the datum, not at the sea level solved later (an
+island near the sea level is mis-sized by up to 30 % of its height above the datum). Plume crust on sea floor has no
+ledger of its own: a merge or a resampling of an oceanic piece copies cells by nearest cell, so made = continental plume
++ on sea floor + sunk + capped holds only without them; row 10 stays exact, since the plume of a cell is booked when it
+turns.
 
 ### 5.8 Plate motions
 

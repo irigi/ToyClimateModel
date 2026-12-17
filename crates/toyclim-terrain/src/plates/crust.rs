@@ -97,7 +97,8 @@ pub struct Budget {
     /// `plume`).
     #[serde(default)]
     pub plume_made: f64,
-    /// Hotspot crust not added: its cell at h_max \[sr·m\].
+    /// Hotspot crust not added \[sr·m\]: its cell at h_max, or sea floor as high as continental crust
+    /// at h_max.
     #[serde(default)]
     pub plume_capped: f64,
     /// Plume crust on sea floor that went under and sank \[sr·m\] (no share accreted: ruling 7).
