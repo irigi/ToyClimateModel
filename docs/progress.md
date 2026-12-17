@@ -1597,10 +1597,64 @@ included (etopo5 import skipped: its data file is not in this worktree). Over ev
 overlap ≤ 0.281 edge; whole own cells ≥ 0.9888 (information). Suture test (seeds 101–110): 1 flip in 1.82 million
 suture cells × steps (PR C: 5 in 3.0 million). Question 103 closed.
 
+## 2026-12-17 (4) — P10 plates PR E2 (rifting, motions) — STOPPED: row 9 overlap 0.716 on seed 301 (branch `p10-plates-e2`, not a PR)
+
+Order of 2026-12-17 (question 103 decided), step 3. PR E1 is #68 (check green). E2 is built on it (merge E1 first).
+
+### Built
+- `plates/rift.rs` (5.6, from the prototype `9d9725b`, rebuilt): a plate splits **along a suture first** (a join now records
+  the ids of the pieces that came with it; only a join older than `rest_myr` is undone, oldest first; no piece cut, no crust
+  or ψ changed); otherwise **only its largest piece is cut** (one piece added), the others go whole to a side. Opening
+  0.0073 rad/Myr (**Bird 2003**, Table 3, ridges 46.6 mm/a). Splits to keep 5 plates go through the ocean.
+- `plates/motion.rs` (5.8): each plate keeps its motion for a drawn 50–100 Myr (*assumption*, no source found); speeds
+  from **Bird (2003)** Table 1 with the net rotation removed approximately: mostly continental plates 0.0025–0.0053
+  rad/Myr, the others 0.0074–0.0164; net rotation removed before every step (3 × 3); a common slowing if a plate passes
+  the cap. `Plates::evolve` drives it; all its state is in the save.
+- Generator: continental area at the start 0.41 (**Cogley 1984**, abstract only: 41 % of Earth's surface); a warning in
+  the report and on the command line when continental area is within 0.05 (*assumption*) of the land target;
+  `--snapshots` writes earlier moments.
+- Found and fixed while testing: a cut's function with the prototype's wander is steeper than one edge per edge, which
+  left nodes at the ψ cap beside the line, out of the rule's reach (overlap 1.2–1.5 edges); the cut function is now renewed
+  as a distance. Code review, 5 fixes: a split for the number could open towards itself; snapshots read later pieces
+  (panic); an old save drew a rift at every step; a cut half left its suture record; a loop without a guard.
+
+### Measured
+- Tests: 42 pass (5.6 (a) every cell in one half, volume bitwise; (b) new ridge after 20.5 Myr, 289 cells, worst age
+  error 0.52 of row 11's tolerance; (c) the suture split leaves exactly the joined pieces, ψ and crust bitwise; 5.8 (a)
+  net rotation 2.6e-3 → 4.4e-18 rad/Myr; restart and threads bitwise).
+- Seed 201 (before the review fixes): at most **12 pieces** (prototype 57), gap / overlap 0.204 / 0.166; 26 joins,
+  25 splits, **all 25 to keep five plates** (20 along sutures), 21 of them at the step of a join; 5.6's own draw: 0.
+- 5.6's draw alone (`rule_alone`, seeds 301–303): 1–3 splits per Gyr; plates fall to 1–2 within 250–750 Myr. It cannot
+  take over (question 104).
+- Worlds 1–3 (level 5, 1 Gyr, after the review fixes; wall 81 / 56 / 42 s on 1 thread): land 0.300 on icosphere and map
+  (row 2), budget error ≤ 5.5e-16; 5 plates, 7–10 pieces; 14–30 joins, 14–29 splits (all for the number, 11–24 along
+  sutures); **continental area 0.333 / 0.349 / 0.333** of the sphere (0.41 at the start; nothing makes continent before
+  arcs): the warning is given on all three; sea level −3345 / −2631 / −1023 m, heights up to 8.4 / 7.8 / 6.1 km. New sea
+  floor 0.041–0.043 sr/Myr against Bird's (2003) global 0.108 m²/s = 0.084 sr/Myr. No figures and no T21 run (stopped).
+
+### Why it stopped
+`acceptance_ten_seeds`, seed 301: at 562.5 Myr the overlap is **0.716 edges** (limit 0.5), between ocean pieces 8 (plate 9)
+and 3 (plate 27), converging at 0.011 rad/Myr; it grows from 0.39 at 551 Myr to 0.89 at 557.5 Myr with no join or split in
+those steps. Piece 8 has a node at the ψ cap beside its own zero line, the mechanism of the cut above, but not from a cut:
+pieces 8 and 3 were pieces of one plate (sutures held as −ψ of the first piece), parted along a suture at 374 Myr. A node
+at the cap is skipped by the rule (`others`), and the renewal keeps the values beside the line, so it is never corrected.
+A general fix changes the edge rule: question 105.
+
 ## Open questions for the owner
 
 Latest ruling each; history in [open-questions.md](progress/open-questions.md), closed ones in
 [closed-questions.md](progress/closed-questions.md).
+
+104. **P10 plates: 5.6's own rifting cannot keep the plates** (entry 2026-12-17 (4), PR E2). With rest 150 Myr and wait 100
+    Myr (both assumptions), the largest plate joins about every 40 Myr and never rests long enough: every split of seed 201
+    and of worlds 1–3 is made to keep five plates, most at the step of a join; with that rule off, plates fall to 1–2. Options:
+    (a) keep it so: the splits for the number now follow sutures (11–24 of 14–29 per world) and are the main rifting; (b) count
+    the rest only from joins that add more than a fifth of the plate's continental area; (c) another rule you give. No
+    tuning was done.
+105. **P10 plates: a node at the ψ cap beside its own edge** (entry 2026-12-17 (4)). Seed 301 of the acceptance: overlap
+    0.716 edges at 562.5 Myr. Proposed fix: a node next to a sign change of its own ψ is never out of the rule's reach
+    (`others` computes for it), and the renewal does not keep a value beside the line larger than one cell edge. It touches
+    the edge rule of G1a (rows 9, 11), so I did not make it. The acceptance ran only seed 301 (failed); seeds 302–310 not run.
 
 80. **Viewer start page: which runs to list** (entry 2026-12-16, viewer repair): the main `out/` holds 1030 runs the explorer
     can show (149 more have nothing to show); most are short test and record runs. The page lists all, alphabetically, with a

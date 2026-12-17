@@ -252,6 +252,9 @@ bitwise (`rift_tests::evolve_restart_and_threads`, and row 12 of the acceptance)
 number off (`rule_alone`, seeds 301–303), 5.6's draw makes 1–3 splits per Gyr and the plates fall to 1–2 within
 250–750 Myr: **5.6's own rule cannot take over** with these numbers (question 104).
 
+*Stopped* (2026-12-17): acceptance seed 301 overlaps 0.716 edges at 562.5 Myr: a node of a piece at the ψ cap beside its
+own zero line after a suture split, out of the rule's reach (question 105).
+
 ### 5.7 Hotspots
 
 N points fixed in the world frame. Each step adds volume r·dt (r **[source]**) to the crust cell above, on whichever plate it is. An island's height
