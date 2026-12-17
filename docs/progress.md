@@ -35,6 +35,11 @@ made about 30 % cheaper with both keys, bitwise (question 55). G1a cover rules: 
 MET with the keys). Earth retuning with both keys: rule fixed and accepted; the baseline fails the rain row (3.64 > 3.4) and no
 cloud set is eligible, stopped at checkpoint 2. Question 56 (2026-12-17): one refit of the star_bands table against RRTMG,
 **failed its rule** (held-out Sun reflected rms 3.15 > 2.5 at 14 terms); present table kept, stopped for the owner.
+Second ruling (2026-12-17): one corrected fit, **passes with 12 terms**; screen 8 eligible; T42 baseline and four candidates running.
+Owner rulings of 2026-12-17 (step 5 order): the MACv2 aerosol stays off; **both shortwave keys stay on, one model for Earth and
+exoplanets, no fallback** (a rain row that cannot be met is recorded NOT MET for the owner); the winner's T42 gate run may start
+without waiting (not an adoption). **Known limitation:** the Yang et al. (2013) case's planetary albedo (about 0.40 against
+0.48) is not tuned. **PR #65** (clouds that carry their own water, key off) stays an unmerged draft until after the final Earth run.
 
 **The plan is `SPEC.md`.** Part I (M0–M6) is accepted; Part II (§9) is milestones **P0–P11**.
 P0–P6 are closed or accepted; PRs are merged by the owner. P0–P9 and PV are
