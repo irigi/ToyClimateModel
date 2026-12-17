@@ -274,6 +274,7 @@ pub fn build_world(
     let mut schemes: Schemes = Vec::new();
     // 1. radiation (with the experimental clouds inside the gray scheme)
     let mut diagnostic: Option<(clouds::DiagnosticClouds, CloudOpticsParams)> = None;
+    let mut water = None;
     let clouds = match &pc.clouds {
         None => None,
         Some(c) => match c.scheme.as_str() {
@@ -290,6 +291,7 @@ pub fn build_world(
             }
             "diagnostic" => {
                 diagnostic = Some(clouds::diagnostic_clouds(&c.params, moisture, env)?);
+                water = clouds::prognostic_water(&c.params)?;
                 None
             }
             other => {
@@ -467,7 +469,13 @@ pub fn build_world(
         schemes.push(probe(budget::ProbeStage::Convection)?);
     }
     if let Some(cond) = moisture {
-        schemes.push(Box::new(LargeScaleCondensation { cond: cond.clone() }));
+        match (water, diagnostic.take_if(|_| water.is_some())) {
+            // condensation, cloud water and cloud diagnosis in one scheme (prototype)
+            (Some(par), Some((cover, _))) => {
+                schemes.push(Box::new(clouds::water::CloudWater { cover, par }))
+            }
+            _ => schemes.push(Box::new(LargeScaleCondensation { cond: cond.clone() })),
+        }
         if probe_sigma.is_some() {
             schemes.push(probe(budget::ProbeStage::Condensation)?);
         }

@@ -59,9 +59,10 @@
 
 mod config;
 mod low;
+pub mod water;
 
-pub(crate) use config::diagnostic_clouds;
 pub use config::CLOUD_KEYS;
+pub(crate) use config::{diagnostic_clouds, prognostic_water};
 
 use super::column::{ColumnCtx, ColumnScheme, ColumnState, SurfaceExchange, Workspace};
 use super::condensation::Condensable;
@@ -391,3 +392,5 @@ mod tests_lts;
 mod tests_p5;
 #[cfg(test)]
 mod tests_thick;
+#[cfg(test)]
+mod tests_water;

@@ -532,6 +532,23 @@ pub fn from_config(cfg: &Config) -> Result<Primitive, String> {
     if let Some(m) = &cfg.moisture {
         let q = cases::initial_humidity(&tr, &planet, &levels, &m.initial)?;
         init.state.tracers = vec![super::state::Spec3::from_levels(q)];
+        // further tracers of the physics (prognostic cloud water), zero at the start
+        let extra: usize = physics.iter().map(|s| s.extra_tracers()).sum();
+        for _ in 0..extra {
+            let z = super::state::Spec3::from_levels(vec![tr.layout.zeros(); levels.nlev]);
+            init.state.tracers.push(z);
+        }
+        if extra > 0
+            && cfg
+                .dynamics
+                .as_ref()
+                .and_then(|d| d.tracer_transport.as_deref())
+                == Some("spectral")
+        {
+            return Err(
+                "[clouds] condensate = \"prognostic\" needs semi-Lagrangian tracers".into(),
+            );
+        }
     }
     let transport = cfg
         .dynamics

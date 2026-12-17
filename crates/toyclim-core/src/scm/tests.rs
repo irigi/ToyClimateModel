@@ -87,6 +87,42 @@ fn conservation_per_scheme_and_chain() {
     }
 }
 
+/// The prognostic cloud water (prototype key): its scheme alone and the full chain close
+/// energy and water, with the condensate counted in the column, over ocean and moist land.
+#[test]
+fn prognostic_cloud_water_conserves() {
+    for base in [
+        OCEAN.to_string(),
+        DRY_LAND.replace("beta = 0.0", "beta = 0.5").replace(
+            "[convection]\nscheme = \"dry\"",
+            "[convection]\nscheme = \"sbm\"\n\n[moisture]\ncondensable = \"water\"",
+        ),
+    ] {
+        let text = base
+            .replace("scheme = \"gray\"", "scheme = \"semigray\"")
+            .replace("latitude_dependence = true", "")
+            + "\n[clouds]\nscheme = \"diagnostic\"\ncondensate = \"prognostic\"\n";
+        let mut s = scm(&text);
+        for k in 0..s.state.nlev {
+            let c = s.cond.clone().unwrap();
+            s.state.q[k] = 0.97 * c.qsat(&s.planet, s.state.t[k], s.p[k]);
+        }
+        let i = s.schemes.iter().position(|x| x.name() == "cloud_water");
+        let i = i.expect("cloud_water scheme");
+        let (mut wet, mut emax, mut wmax) = (0, 0.0f64, 0.0f64);
+        for step in 0..480 {
+            for r in [s.step_with(&[i]), s.step()] {
+                check(&r, &format!("cloud water step {step}"));
+                emax = emax.max(r.energy_residual.abs());
+                wmax = wmax.max(r.water_residual.abs());
+            }
+            wet += usize::from(s.state.tracer(1).iter().any(|&x| x > 1e-6));
+        }
+        eprintln!("max residuals {emax:.2e} W/m², {wmax:.2e} kg/m²/s, steps with cloud {wet}");
+        assert!(wet > 10);
+    }
+}
+
 /// The moist land case does convect and rain, and the bucket takes P − E.
 #[test]
 fn moist_land_column_rains() {

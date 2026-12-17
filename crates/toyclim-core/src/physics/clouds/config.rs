@@ -1,5 +1,6 @@
 //! `[clouds] scheme = "diagnostic"`: knobs and their validation (docs/tuning.md).
 
+use super::water::WaterParams;
 use super::{DiagnosticClouds, LowCloud};
 use crate::physics::condensation::Condensable;
 use crate::physics::radiation::cloud_optics::CloudOpticsParams;
@@ -31,7 +32,73 @@ pub const CLOUD_KEYS: &[&str] = &[
     "lts_intercept",
     "low_thickness",
     "low_thickness_pressure",
+    "condensate",
+    "cw_rate_liquid",
+    "cw_crit_liquid",
+    "cw_collect",
+    "cw_rate_ice",
+    "cw_crit_ice",
+    "cw_fall_ice",
+    "cw_mix",
+    "cw_detrain",
 ];
+
+/// `condensate = "prognostic"` (prototype, `super::water`): its parameters, or `None` for the
+/// default "diagnostic". The knobs the prognostic water replaces are refused with it.
+pub(crate) fn prognostic_water(p: &toml::Table) -> Result<Option<WaterParams>, String> {
+    let on = choice(
+        p,
+        "condensate",
+        &[("diagnostic", false), ("prognostic", true)],
+    )?;
+    if !on {
+        return match p.keys().find(|k| k.starts_with("cw_")) {
+            Some(k) => Err(format!("[clouds] {k} needs condensate = \"prognostic\"")),
+            None => Ok(None),
+        };
+    }
+    for k in [
+        "water_ratio",
+        "water_max",
+        "low_thickness",
+        "low_thickness_pressure",
+    ] {
+        if p.contains_key(k) {
+            return Err(format!(
+                "[clouds] {k} is not used with condensate = \"prognostic\""
+            ));
+        }
+    }
+    let d = WaterParams::default();
+    let w = WaterParams {
+        rate_liquid: num(p, "cw_rate_liquid", d.rate_liquid)?,
+        crit_liquid: num(p, "cw_crit_liquid", d.crit_liquid)?,
+        collect: num(p, "cw_collect", d.collect)?,
+        rate_ice: num(p, "cw_rate_ice", d.rate_ice)?,
+        crit_ice: num(p, "cw_crit_ice", d.crit_ice)?,
+        fall_ice: num(p, "cw_fall_ice", d.fall_ice)?,
+        mix: num(p, "cw_mix", d.mix)?,
+        detrain: num(p, "cw_detrain", d.detrain)?,
+        ..d
+    };
+    for (k, v) in [
+        ("cw_rate_liquid", w.rate_liquid),
+        ("cw_collect", w.collect),
+        ("cw_rate_ice", w.rate_ice),
+        ("cw_fall_ice", w.fall_ice),
+        ("cw_mix", w.mix),
+        ("cw_detrain", w.detrain),
+    ] {
+        if !v.is_finite() || v < 0.0 {
+            return Err(format!("[clouds] {k} must be finite and ≥ 0"));
+        }
+    }
+    let pos = |x: f64| x.is_finite() && x > 0.0;
+    if !(pos(w.crit_liquid) && pos(w.crit_ice)) || w.detrain > 1.0 {
+        return Err("[clouds] cw_crit_liquid and cw_crit_ice must be > 0, cw_detrain ≤ 1".into());
+    }
+    Ok(Some(w))
+}
 
 /// Knobs that only `low_cloud = "slingo_lts"` reads.
 const LTS_LOW_KEYS: &[&str] = &[
