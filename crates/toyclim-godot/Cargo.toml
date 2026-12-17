@@ -12,6 +12,7 @@ crate-type = ["cdylib", "rlib"]
 toyclim-core.workspace = true
 godot = { version = "0.5.5", default-features = true }
 serde_json.workspace = true
+toml.workspace = true
 
 [features]
 # Default: bindings for the stock single-precision Godot 4.3 API (what CI compiles).

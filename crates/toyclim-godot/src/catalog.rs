@@ -7,7 +7,7 @@ use godot::prelude::*;
 use serde_json::Value;
 use std::io::{Read, Seek, SeekFrom};
 use std::path::{Path, PathBuf};
-use toyclim_core::config::{Config, ModelKind};
+use toyclim_core::config::ModelKind;
 
 /// Folders inside a run that are not runs themselves (skipped by the walk).
 const RUN_PARTS: [&str; 6] = [
@@ -232,7 +232,7 @@ pub fn scan_cases(cases_dir: &Path, data_root: Option<&Path>) -> Vec<CaseInfo> {
         .into_iter()
         .map(|name| {
             let path = cases_dir.join(format!("{name}.toml"));
-            match Config::from_file(&path) {
+            match crate::inputs::read_case(&path, data_root) {
                 Ok(mut c) => CaseInfo {
                     missing: crate::inputs::resolve(&mut c, &path, data_root),
                     truncation: c.truncation as u64,
@@ -312,7 +312,7 @@ impl ViewerCatalog {
     fn case_fields(&self, path: GString) -> VarDictionary {
         let mut d = VarDictionary::new();
         let path = PathBuf::from(path.to_string());
-        let built = Config::from_file(&path)
+        let built = crate::inputs::read_case(&path, crate::data_root().as_deref())
             .map_err(|e| e.to_string())
             .and_then(|mut cfg| {
                 let missing =
@@ -368,6 +368,7 @@ impl ViewerCatalog {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use toyclim_core::config::Config;
 
     fn tmp(name: &str) -> PathBuf {
         let d = std::env::temp_dir().join(format!("toyclim-catalog-{}-{name}", std::process::id()));
@@ -483,9 +484,11 @@ mod tests {
         assert!(get("worlds/testworld_t21").has_maps);
         assert!(!get("idealized/held_suarez_t21").has_maps);
         assert!(cases.iter().all(|c| !c.name.starts_with("scm/")));
-        assert!(
-            cases.iter().all(|c| c.error.is_empty()),
-            "every case parses"
-        );
+        let errors: Vec<String> = cases
+            .iter()
+            .filter(|c| !c.error.is_empty())
+            .map(|c| format!("{}: {}", c.name, c.error))
+            .collect();
+        assert!(errors.is_empty(), "cases that do not parse: {errors:#?}");
     }
 }
