@@ -207,6 +207,50 @@ d_arc must be inside the band: check it when the history is built (3 edges is ab
 *Tests.* (a) Straight trench, constant convergence v for time T: arc volume = v T L y within 5 %. (b) The crest is at d_arc ± one
 cell. (c) `arc` in the budget equals the volume added to 1e-9.
 
+### 5.5a The crust budget: arc yield, eroded crust at margins, new margin (PR F1, derivation before code)
+
+Owner's rulings of 2026-12-17 (after PR E2): eroded crust is not simply lost, a share goes to the continental margins and
+the rest is lost at trenches; the share and the arc yield come from published budgets (the prototype's 0.5 and 500 m were
+test values, not to be chosen to reach 0.41); new margin is extended crust; each cell decays to its own rest thickness.
+Papers read (in `out/papers`): Clift, Vannucchi & Morgan (2009), Earth-Sci. Rev. 97, 80–104,
+doi:10.1016/j.earscirev.2009.10.003; Clift & Vannucchi (2004), Rev. Geophys. 42, RG2001, doi:10.1029/2003RG000127;
+Stern & Scholl (2010), Int. Geol. Rev. 52, 1–31, doi:10.1080/00206810903332322; Christensen & Mooney (1995), JGR 100,
+9761–9788.
+
+*Arc yield y (magma thickness per area of ocean floor subducted).* The papers give a global arc rate or a rate per km of
+trench; y = rate / area subducted. Area subducted = area made at ridges, 0.108 m²/s = 3.41 km²/a (Bird 2003); with
+43 000 km of convergent margin (Stern & Scholl 2010, p. 15) the mean convergence is 79 km/Myr.
+
+| source | arc rate | y |
+|---|---|---|
+| Clift et al. 2009, abstract and Table 8: arcs needed to keep the crust constant | 3.8 km³/a (94 km³/Myr/km) | 1.11 km (1.19 per km of trench) |
+| Clift et al. 2009, abstract: lower bound if the crust is shrinking | 2.0 km³/a (50 km³/Myr/km) | 0.59 km |
+| Clift & Vannucchi 2004, abstract and §13: required average | 90–91 km³/Myr/km | 1.14 km |
+| Stern & Scholl 2010, after Scholl & von Huene 2009: juvenile crust at convergent margins | 2.7 km³/a | 0.79 km |
+| Stern & Scholl 2010, Fig. 3: oceanic 1.5 + continental arcs 1.0 | 2.5 km³/a | 0.73 km |
+
+They agree within a factor of 2 (0.59–1.19 km; the three best estimates 0.79–1.14). Proposed: **y = 0.9 km** (the middle of
+the best estimates; 1.8 × the prototype's test value), with 0.6 and 1.2 as the range to report.
+
+*Share of eroded crust kept at margins, f_margin.* In the model "eroded" is the decay of thickened crust (5.3). In Clift
+et al. (2009) the thickened crust loses two things: river export to the oceans, 1.8 km³/a, and lower-crust delamination
+from orogenic plateaus, 1.1 km³/a (never kept). What is kept of the export is what is not subducted:
+
+| source | statement | f_margin of the export | of the decay (export + delamination) |
+|---|---|---|---|
+| Clift et al. 2009, abstract | export 1.8 km³/a, sediment subduction 1.65 km³/a | 0.08 | 0.05 |
+| Clift et al. 2009, abstract | sediment accreted to active margins ≈ 0.3 km³/a | 0.17 | 0.10 |
+| Clift & Vannucchi 2004, paragraph [39] | "only 7–37 % of the sediment reaching the trenches" is accreted; at accretionary margins "typically 83 %" subducted | 0.07–0.37 (0.17 typical) | — |
+| Stern & Scholl 2010, p. 15 | accretionary bodies "sequester approximately 70 % of all sediments entering subduction zones" | ≈ 0.7 | — |
+
+**These disagree by more than a factor of two** (0.05–0.17 against ≈ 0.7): the owner's stop rule applies, no value is
+chosen (question 106). Note that the model has none of the losses of Clift's Table 8 other than the decay (no
+tectonic erosion of forearcs 1.35 km³/a, no subducted passive margins 0.43 km³/a): the model's loss is only the decay.
+
+*New margin thickness.* Christensen & Mooney (1995), Table 3 and abstract: extended crust 30.5 ± 5.3 km, the global mean
+41.1 km; new margin = 30.5 / 41.1 = **0.742** of h_ref (the prototype's 0.85 was a test value). Arcs in the same table:
+38.7 ± 9.6 km.
+
 ### 5.6 Rifting
 
 Every 10 Myr, for every plate with continental area above A_rift (a third of all continental crust **[choice]**) that

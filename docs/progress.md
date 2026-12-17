@@ -2036,11 +2036,34 @@ green on #70–#72 (#74 pending at writing).
 All papers needed were read (Wood & Bretherton 2006). No knob tuned. PR C waits for the owner. No fix for the 0.3-bar crash.
 The figures: none produced (numbers only).
 
+
+## 2026-12-17 (6) — P10 plates PR F1 (crust budget): STOPPED at step 2, the published share disagrees (branch `p10-plates-f1`, local)
+
+Order "PR #76 accepted; next is the crust budget". Step 1: main (with #75) merged into #76, all entries kept, check
+started. Step 2: the four papers read (in the main folder's `out/papers`); the derivation is in design 5.5a.
+- Arc yield y: 0.59–1.19 km of magma per area subducted from Clift et al. 2009, Clift & Vannucchi 2004 and Stern &
+  Scholl 2010 (within 2×); proposed 0.9 km.
+- New margin: 30.5 / 41.1 = 0.742 of h_ref (Christensen & Mooney 1995, Table 3).
+- Share of eroded crust kept at margins: 0.05–0.17 (Clift 2009, Clift & Vannucchi 2004) against ≈ 0.7 (Stern & Scholl
+  2010): **more than 2× apart, the stop rule** (question 106). No code written; the prototype not yet reviewed.
+- Also noted for the owner: the model makes sea floor at 0.042–0.045 sr/Myr, about half of Bird's 0.084, so it subducts
+  half as much and arcs at any sourced y give about half of Earth's arc crust per Gyr; the decay removes 0.44–0.60 of the
+  start volume per Gyr, against ≈ 0.4 of the crust per Gyr for Earth's erosion + delamination (Clift 2009: 2.9 km³/a over
+  7.2·10⁹ km³).
+
 ## Open questions for the owner
 
 Latest ruling each; history in [open-questions.md](progress/open-questions.md), closed ones in
 [closed-questions.md](progress/closed-questions.md).
 
+106. **P10 F1: the share of eroded crust kept at margins, f_margin: the papers disagree by more than 2×** (entry 2026-12-17
+    (6), design 5.5a). Clift et al. 2009 (closed global budget): 0.08–0.17 of the river export, 0.05–0.10 of the decay
+    (export + delamination); Clift & Vannucchi 2004: 7–37 % of trench sediment accreted, 83 % subducted at accretionary
+    margins; Stern & Scholl 2010: accretionary bodies keep ≈ 70 % of all sediment entering subduction zones. The arc yield
+    agrees (0.59–1.19 km, proposed 0.9). Options: (a) Clift 2009's budget, f = 0.10 of the decay (my recommendation:
+    the only closed global budget, and the one the arc yield balances against); (b) Stern & Scholl's 0.7; (c) build with
+    (a) and report (b) as a sensitivity run. Expected with (a), from the prototype's shares: volume ≈ 0.6 of the start,
+    area likely below 0.33 (the second stop rule).
 91. **0.3-bar crash on day 6** (entry 2026-12-17, P7 physics fixes, step 4). Gridpoint storms of large-scale condensation
     (258 mm/day, ω −0.84 Pa s⁻¹) drive the vertical Courant number of the explicit centred vertical advection to 1 at σ 0.09–0.13;
     a 2Δσ zigzag then grows 25 % per step. dt 10 min, `bl_trigger_rh = 0` or no convection survive but stay on the edge
