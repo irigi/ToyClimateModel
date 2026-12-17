@@ -15,8 +15,9 @@
 //! - `net_rotation_removed` (5.8 a): drawn motions on a generated start: after the correction the
 //!   net rotation is below 1e-12 rad/Myr and the relative motions are unchanged.
 //! - *Question 105 (owner's fix, 2026-12-17):* `stuck_cell_is_repaired`: on two converging ocean
-//!   plates, one cell of the lower plate beside its edge is set to the cap of ψ; after one step it
-//!   is within one cell edge of the line, and 30 steps keep row 9. Without the fix the cell kept
+//!   plates, one cell of the lower plate beside its edge is set to the cap of ψ: the rule reaches
+//!   it, after one step it is within half a cell edge of the line (the renewal's clamp alone gives
+//!   one edge: found in review), and 30 steps keep row 9. Without the fix the cell kept
 //!   the cap and the plates overlapped there.
 //! - *Review of PR E2:* `cut_extends_the_join` (a cut half stays on its side of a suture);
 //!   `old_save_draws_once` (a save without the rifting state draws once, then every 10 Myr).
@@ -341,6 +342,8 @@ fn stuck_cell_is_repaired() {
         .find(|&k| h.grid.neighbours[k].iter().any(|&j| pl.psi[j] > 0.0))
         .expect("a cell beside the edge");
     h.plates[1].psi[k] = -cap;
+    // the rule reaches it (its neighbours are not at the cap)
+    assert!(h.others(1, k).is_some());
     h.step(dt);
     let after = h.plates[1].psi[k];
     eprintln!(
@@ -348,6 +351,7 @@ fn stuck_cell_is_repaired() {
         -cap / e,
         after / e
     );
-    assert!(after.abs() <= e);
+    // the rule's value, not the renewal's clamp at one edge alone (which gives -1.000 edge)
+    assert!(after.abs() < 0.5 * e);
     run("stuck, after", &mut h, dt, 30);
 }

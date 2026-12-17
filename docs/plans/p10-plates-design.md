@@ -252,8 +252,17 @@ bitwise (`rift_tests::evolve_restart_and_threads`, and row 12 of the acceptance)
 number off (`rule_alone`, seeds 301–303), 5.6's draw makes 1–3 splits per Gyr and the plates fall to 1–2 within
 250–750 Myr: **5.6's own rule cannot take over** with these numbers (question 104).
 
-*Stopped* (2026-12-17): acceptance seed 301 overlaps 0.716 edges at 562.5 Myr: a node of a piece at the ψ cap beside its
-own zero line after a suture split, out of the rule's reach (question 105).
+**Known simplification (owner, question 104, 2026-12-17):** the splits that keep five plates are the main rifting of
+the history. The moment of a split therefore follows joins elsewhere, not the age of the supercontinent. 5.6's own
+draw stays in the code (it rarely fires: the largest plate joins about every 40 Myr). No new rule, no tuning.
+
+**A cell at the ψ cap beside its own edge (question 105, owner's fix `a6ef86b`, 2026-12-17).** Acceptance seed 301
+overlapped by 0.716 edges at 562.5 Myr: after a suture split a node of a piece stood at the cap (−3 edges) beside its
+own zero line; the rule skipped it (at the cap) and the renewal kept it (beside the line). Now the rule skips a cell
+only if its neighbours are at the same cap, and the renewal keeps no value larger than one cell edge in a triangle the
+edge crosses (a corner of such a triangle is at most one edge from the line, so a consistent field is not touched).
+A capped value is a lower bound of the depth, so a sum ψ_p + ψ_q < 0 with p at the cap is still a true overlap.
+`rift_tests::stuck_cell_is_repaired`: −3 edges → −0.036 after one step (stays −3 without the fix).
 
 ### 5.7 Hotspots
 
