@@ -1,0 +1,129 @@
+//! The present moment of a history on the world grid: owner, crust, sea-floor depth, elevation
+//! above the sea level that holds the conserved ocean volume (design section 6), and a CSV form of
+//! it for figures (`tools/p10_plates_plot.py`).
+
+use super::edge::par_map;
+use super::{PlateCrust, PlateMoment, Plates};
+use crate::elevation::{
+    continental_elevation, depth_age, ocean_volume_for_land_fraction, sea_level,
+    NEW_OCEAN_CRUST_THICKNESS,
+};
+use std::fmt::Write as _;
+use std::path::Path;
+
+impl Plates {
+    /// The present moment on the world grid.
+    pub fn moment(&self) -> PlateMoment {
+        let mut m = self.moment_at_datum();
+        m.sea_level = sea_level(&m.elevation, &self.grid.area, self.ocean_volume);
+        for e in &mut m.elevation {
+            *e -= m.sea_level;
+        }
+        m
+    }
+
+    /// The present moment with heights above the datum (sea level 0).
+    pub(super) fn moment_at_datum(&self) -> PlateMoment {
+        let cells = par_map(self.grid.len(), self.threads, |w| {
+            let x = self.grid.pos[w];
+            let (mut own, mut next) = ((f64::INFINITY, 0), f64::INFINITY);
+            for p in 0..self.plates.len() {
+                let v = self.psi_at(p, x);
+                if v < own.0 {
+                    next = own.0;
+                    own = (v, p);
+                } else {
+                    next = next.min(v);
+                }
+            }
+            (own, next, self.crust_at(own.1, x))
+        });
+        let mut m = PlateMoment {
+            owner: Vec::new(),
+            continental: Vec::new(),
+            thickness: Vec::new(),
+            age: Vec::new(),
+            depth: Vec::new(),
+            psi: Vec::new(),
+            psi_next: Vec::new(),
+            elevation: Vec::new(),
+            sea_level: 0.0,
+            filled: 0,
+            belt: Vec::new(),
+        };
+        for ((psi, p), next, crust) in cells {
+            // no crust within two rings: a sliver of a plate narrower than a cell, at a new edge
+            m.filled += usize::from(crust.is_none());
+            let c = crust.unwrap_or(PlateCrust {
+                continental: false,
+                thickness: NEW_OCEAN_CRUST_THICKNESS,
+                made: self.time,
+                belt: None,
+            });
+            let age = self.time - c.made;
+            m.owner.push(p);
+            m.belt.push(c.belt.unwrap_or(f64::NAN));
+            m.continental.push(c.continental);
+            m.thickness.push(c.thickness);
+            m.age.push(age);
+            m.depth.push(if c.continental {
+                f64::NAN
+            } else {
+                depth_age(age)
+            });
+            m.psi.push(psi);
+            m.psi_next.push(next);
+            m.elevation.push(if c.continental {
+                continental_elevation(c.thickness)
+            } else {
+                -depth_age(age)
+            });
+        }
+        m
+    }
+
+    /// Height above the datum \[m\] of every world cell at the present moment.
+    pub(super) fn heights(&self) -> Vec<f64> {
+        self.moment_at_datum().elevation
+    }
+
+    /// The ocean volume \[sr·m\] that gives the present moment the land fraction nearest to `f`
+    /// that a sea level can give, and that fraction (acceptance row 2: solved once, for the final
+    /// moment; [`ocean_volume_for_land_fraction`]).
+    pub fn ocean_volume_for_land_fraction(&self, f: f64) -> (f64, f64) {
+        ocean_volume_for_land_fraction(&self.heights(), &self.grid.area, f)
+    }
+
+    /// Write a moment as CSV, one row per world cell: latitude and longitude \[deg\], piece and
+    /// plate number, continental (0/1), thickness \[m\], elevation above sea level \[m\], age
+    /// \[Myr\], time since the last mountain building \[Myr\] (empty where none).
+    pub fn write_moment_csv(&self, m: &PlateMoment, path: &Path) -> std::io::Result<()> {
+        let mut s = String::from(
+            "lat_deg,lon_deg,piece,plate,continental,thickness_m,elevation_m,age_myr,belt_myr\n",
+        );
+        for w in 0..self.grid.len() {
+            let x = self.grid.pos[w];
+            let (lat, lon) = (x[2].clamp(-1.0, 1.0).asin(), x[1].atan2(x[0]));
+            let belt = m.belt[w];
+            let since = if belt.is_nan() {
+                String::new()
+            } else {
+                format!("{:.3}", self.time - belt)
+            };
+            let p = m.owner[w];
+            let _ = writeln!(
+                s,
+                "{:.6},{:.6},{},{},{},{:.1},{:.1},{:.3},{since}",
+                lat.to_degrees(),
+                lon.to_degrees(),
+                self.plates[p].id,
+                self.plates[p].plate,
+                u8::from(m.continental[w]),
+                m.thickness[w],
+                m.elevation[w],
+                m.age[w],
+            );
+        }
+        std::fs::write(path, s)
+    }
+}

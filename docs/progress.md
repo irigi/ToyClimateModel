@@ -58,7 +58,7 @@ Format per SPEC.md §10 item 10. Newest entry at the bottom.
 | PV Vegetation–climate feedback (new 2026-12-07, between P7 and P8) | 2026-12-13 (branch `pv-vegetation`): item 1 (single-column tests) passes, item 2 (`mode = "off"` bitwise) regress PASS; no 3-D coupling yet. **To do in item 3:** the climate accumulator into the restart file; the seasonal tree form decided (question 37, ruling 7); the Earth land-mean bucket of 150 kg m⁻² checked on the Earth map; vegetation roughness must be combined with `land_z0` before terrain roughness is ever non-zero (owner, 2026-12-15, ruling 6); season-aware tree form `gdd_a11` column stage built behind `tree_form` (default `brovkin1997`, 2026-12-16) |
 | P8 Local statistics, downscaling, biomes, exports | not started |
 | P9 Viewer | **V0 done 2026-12-07** (branch `p9-v0-explorer`, stacked on `explorer`): Explorer and Expert modes, timeline, 7 maps, climate chart, playback of saved runs. **V1 mostly done 2026-12-07** (branch `p9-v1-weather`, stacked on V0): weather stream (bitwise neutral), winds with isobars, ocean drift, heat transport, meteogram; P/PET and the monsoon annotation wait for papers (question 23). Screenshots `docs/figures/P9/` for the owner |
-| P10 World generator | spec accepted 2026-12-07 (SPEC.md P10); **stages revised 2026-12-13** (plate history in place of the snapshot G1, import first; `docs/plans/p10-tectonic-history.md`, accepted by the owner's merge of PR #29 on 2026-12-15, which went into `p6b-q35`; brought to main by the review-fixes PR); G1–G3 run in parallel with the physics; **G3a (import) built 2026-12-16** (branch `p10-g3a-import`): rows 7 and 6 (ETOPO part) met bitwise; G1a not started; **G1a built 2026-12-16** (branch `p10-g1a`): rows 8, 9, 12 met, row 11 not met (question 52); import record waits for the heightmap; **plates design built 2026-12-17** (worktree `tcm-wt-plates`): PR A #61 (rows 2, 8, 9, 11, 12 in one suite; row 11 met; row 2 not met on worlds with wide plateaus of equal height, question 101), PR B #62 (pieces, budget check); PR C (collisions, belts, joins, decay) **stopped**: row 9 fails once plates join (question 102) |
+| P10 World generator | spec accepted 2026-12-07 (SPEC.md P10); **stages revised 2026-12-13** (plate history in place of the snapshot G1, import first; `docs/plans/p10-tectonic-history.md`, accepted by the owner's merge of PR #29 on 2026-12-15, which went into `p6b-q35`; brought to main by the review-fixes PR); G1–G3 run in parallel with the physics; **G3a (import) built 2026-12-16** (branch `p10-g3a-import`): rows 7 and 6 (ETOPO part) met bitwise; G1a not started; **G1a built 2026-12-16** (branch `p10-g1a`): rows 8, 9, 12 met, row 11 not met (question 52); import record waits for the heightmap; **plates design built 2026-12-17** (worktree `tcm-wt-plates`): #61, #62 merged (rows 2, 8, 9, 11, 12); PR C #64 (collisions, belts, joins, decay; row 10; questions 101, 102 ruled); PR D (`toyclim world generate --seed N`, short form: three worlds meet row 2, one ran 1 year at T21 without abort; missing rifting, arcs, hotspots, fine relief, erosion) |
 | P11 Extended envelope | needs go-ahead |
 
 ## Versions
@@ -1658,22 +1658,81 @@ No second fix round was started (the order says stop and report).
 ### Not done
 - D2 PR, D3 (views and label), D4 (storms, conditions map): stopped (question 82).
 
+## 2026-12-17 (2) — P10 plates: PR C finished, PR D `toyclim world generate` (worktree `tcm-wt-plates`, branches `p10-plates-c`, `p10-plates-d`; owner rulings on questions 101, 102 and τ)
+
+Machine shared with other sessions (load 21 on 16 cores during the runs); histories on 2 threads, the T21 run on 4.
+
+### PR C (#64, GitHub check green)
+- Owner's suture rule (commit fa02b3b, cherry-picked and reviewed): the first piece of a plate holds the suture, the later
+  takes its complement. Review: the "first" was the place in the list, which a cut, a drop or a merge can reorder; it is now
+  the piece id (all numbers identical). Three or more pieces chain correctly; a continental cell of the later piece that
+  changes side is booked as a collision deposit on the first. New test: restart with joins (4 joins before the save) bitwise.
+- Measured (row 9 after joins): seed 11, 1 Gyr: gap 0.107, overlap 0.145 of an edge; seeds 101–110, 1 Gyr: at most
+  0.211 / 0.273; 5 flips in 3.0 million suture cells × steps. Ocean cells enclosed by continent at sutures after 1 Gyr: 0–3
+  per world (0, 0, 0, 2, 2, 3, 1, 2, 1, 0), counted (`enclosed_ocean_cells`), not filled.
+- Question 101 ruled: nearest reachable land fraction, reported. Plateau test: targets 0.1 / 0.3 / 0.5 give 0.0996 / 0.2996
+  / 0.5563, each the nearest reachable. Row 2 on the varied world unchanged (0.0996 / 0.3000 / 0.4999).
+- τ = 100 Myr (owner): Baldwin, Whipple & Tucker (2003) p. ETG 7-2 para. 3 read: they quote Pazzaglia & Brandon (1996) for a
+  global average decay timescale of 69 Myr including isostatic compensation, "effectively a topographic half-life" of an
+  exponential decline of mean elevation; the owner's reading is right. Para. 4: longer timescales argued for arid regions.
+  Written into `Settings` and design 5.3 as second-hand, 69 Myr if an e-folding time, Earth's climate, a setting per world.
+  Decay test passes for τ = 100 and 150, dt 1 and 5: 1/e to 1e-12. W_belt and S_join stay assumptions without a source.
+- Two discs: row 10 to 1e-9 every step; contact 53, join 56 Myr (55.92 expected); thickest 61.1 km within W_belt + a cell.
+  Row 10 over 1 Gyr (eight plates): budget error 3e-16.
+- Code review (5 findings, all fixed): crust of a cell that nothing cut went to another plate (now back to its own piece,
+  no belt); a receiver without cells could panic; no decay with one piece; an old save decayed toward 0; "all land" could be
+  reported as reached. Clippy lint fixed; moment code and row-2 tests moved to own files (700-line limit).
+- Figures (opened): `docs/figures/P10/plates/p10_collision_thickness.png`, `p10_collision_elevation.png`: two 35 km discs
+  before contact (40 Myr, 0.35 km under sea level), a one-cell suture line up to 69 km thick and 4.8 km high 2 Myr after
+  contact, 64 Myr after the join a belt 1–2 cells wide of about 50 km and 3 km; spreading stopped, the sea floor ages, the sea
+  level falls 0.4 km and the discs emerge. The belt is narrower than a level-5 cell (235 km): its width is the resolution's.
+
+### PR D: `toyclim world generate --seed N` (G1 short form)
+- `generate.rs`: seeded start (8 plates as a weighted Voronoi diagram; 6 old cores as irregular caps scaled to 0.35 of the
+  sphere; core thickness 41.1 km, the area-weighted global mean of Christensen & Mooney 1995 abstract p. 9761, ± a smooth
+  field of SD 4 km, assumption; start sea floor 0–150 Myr, assumption); motions drawn every 100 Myr, 0.002–0.012 rad/Myr
+  (1.3–7.6 cm/yr), assumptions; dt the longest stable step that divides the period. Last moment: sea level for the land
+  fraction (nearest reachable), nearest-cell map 0.5° (360 × 720), written through `world::import_world`, plus `moment.csv`,
+  `plates.json` (the save) and a report in `world.json`. Settings are checked; a world that misses row 2 on the icosphere or
+  on the map is not written. Review of PR D: 4 findings (partial `[collision]` tables refused, no settings check, depth bound
+  from `myr` not the end time, row 2 not enforced on the map), all fixed, tests added.
+- **Missing, said in every world.json:** rifting, volcanic arcs, hotspots, fine relief, erosion and drainage (G2).
+- Three seeds, level 5, 1000 Myr, land target 0.3:
+
+  | seed | land icosphere / map | heights [m] (allowed by settings) | sea level | plates / joins | budget error | enclosed | wall |
+  |---|---|---|---|---|---|---|---|
+  | 1 | 0.3000 / 0.2999 | −6458 to 503 (−6458 to 5145) | 58 | 1 / 7 | 8e-16 | 1 | 35.6 s |
+  | 2 | 0.3000 / 0.2999 | −6129 to 534 (−6129 to 5474) | −271 | 1 / 5 | 2e-16 | 5 | 24.6 s |
+  | 3 | 0.3000 / 0.3000 | −6461 to 643 (−6461 to 5141) | 61 | 1 / 6 | 9e-16 | 2 | 31.1 s |
+
+  Level 7 (seed 1, 163 842 cells): **755 s** wall on 2 threads, 336 MB; land 0.3000 / 0.2998, budget error 1.3e-14.
+- Maps (opened), `docs/figures/P10/plates/p10_world_s{1,2,3}.png`, `p10_world_s1_level7.png`: seed 1 five continents in
+  both hemispheres; seed 2 a northern supercontinent around the pole from 30° N and one southern continent; seed 3 scattered
+  continents with three one-cell enclosed seas; level 7 a different world from the same seed (the start and the discrete
+  events depend on the grid), coasts with long straight stretches where plate edges cut the cores. **What they show
+  plainly:** every world ends as one plate (all joined; nothing rifts them apart), so the last few hundred Myr only age the
+  sea floor: 66 % of the sphere lies 6.0–6.5 km deep, continents are flat at 0–0.6 km (belts decayed). Hypsometry is not
+  Earth-like (row 3 not met; it needs rifting, arcs and G2).
+- T21 run of seed 1 (`worlds/plates_s1/plates_s1_slab50.toml`: the template with a 50 m slab and 365 days; 4 threads):
+  **365 days in 773 s, no abort** (Courant abort on at 24 steps): spectral Courant max 0.30 (day 108), 0 steps above the
+  warning; closures energy 0.089 W/m², water −3.8e-6 mm/day, mass 1e-15. Figure (opened)
+  `docs/figures/P10/plates/p10_world_s1_t21_year.png`: days 90–365 mean 2 m temperature zonal, 22–25 °C tropics to −35 °C
+  poles; ITCZ at 5–10° N up to 14 mm/day over the ocean near 130° E, dry subtropics.
+- `scripts/check` OK. The ignored `etopo5_import_is_the_earth_heightmap` needs `reference/raw/etopo5` (not in the worktree).
+
+### Papers for the owner (DOIs checked unless said)
+- Pazzaglia & Brandon (1996), Basin Research 8, 255–278 (primary source of τ; DOI not found, read only second-hand).
+- Bird (2003), G-cubed 4(3), 1027, doi:10.1029/2001GC000252 (plate speeds).
+- Müller, Sdrolias, Gaina & Roest (2008), G-cubed 9, doi:10.1029/2007GC001743 (sea-floor ages, spreading rates).
+- van Hinsbergen et al. (2012), PNAS 109(20), 7659–7664, doi:10.1073/pnas.1117262109 (S_join).
+- Cortial, Peytavie, Galin & Guérin (2019), Computer Graphics Forum 38(2), doi:10.1111/cgf.13614 (comparison).
+- Still none for W_belt; and for the start (continental area, thickness spread, start sea-floor ages, motion period).
+
 ## Open questions for the owner
 
 Latest ruling each; history in [open-questions.md](progress/open-questions.md), closed ones in
 [closed-questions.md](progress/closed-questions.md).
 
-102. **P10 plates: row 9 once plates join** (entry 2026-12-17, PR C). The two-round stop rule fired. Two pieces of one plate
-    overlap up to 0.505 of a cell edge and growing (seed 11, 360 Myr). Options: (a) at a join, copy the joined piece onto its
-    mate's grid once (one resampling per join, booked like a merge; no sutures as separate edges, the suture then recorded as a
-    line of cells); (b) let plate-mates use the full rule with a fixed upper piece: the cut would bound their overlap as between plates
-    (expected, not tested), but the suture creeps (measured: 1–2 cells in 25 steps before PR B's fix); (c) freeze sutures (round 1) and accept a crust cover of 0.988 instead
-    of 0.99, a change of the test's limit, which needs you. Recommended: (a). PR D waits for this.
-101. **P10 row 2 on worlds with plateaus of equal height** (entry 2026-12-17, PR A). If old sea floor of one age covers more
-    than 0.01 of the sphere, a sea level floods all of it or none: target 0.5 → 0.2996 (next reachable 0.5563) on the first G1a
-    suite's set-up. The row is met (0.0996 / 0.3000 / 0.4999) where the sea-floor age varies with place. Accept that row 2 is
-    checked on worlds without such plateaus (generated worlds get varying ages and thicknesses), or ask for a rule (for
-    example, the nearest reachable fraction)?
 83. **The T42 explorer restart and cloudless rain** (entry 2026-12-17, drawn detail, D1): the run continued from
     `out/p9/t42_explorer/restart` has 5 cells per hourly sample that rain without cloud on its first day, 57 on day 31,
     while the explorer year itself has 35–73 all year and 58 at its end. Something slow is not restored as it was (expected,

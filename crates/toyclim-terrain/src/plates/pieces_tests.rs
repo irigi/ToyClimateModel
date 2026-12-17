@@ -54,6 +54,7 @@ fn two_halves(level: usize) -> Plates {
                     NEW_OCEAN_CRUST_THICKNESS
                 },
                 made: -80.0 + 20.0 * x[1],
+                belt: None,
             }
         },
         1,
@@ -63,6 +64,8 @@ fn two_halves(level: usize) -> Plates {
 #[test]
 fn two_pieces_of_one_plate() {
     let mut h = two_halves(4);
+    // no event: the decay of belts is one
+    h.settings.belt_decay_myr = None;
     h.rng = Rng::new(5);
     h.join(0, 1);
     assert_eq!(h.pieces_of(0), vec![0, 1]);
@@ -93,7 +96,18 @@ fn two_pieces_of_one_plate() {
 
 #[test]
 fn join_then_split_along_suture() {
+    // oceanic only, so that no collision joins the plates before the test does
     let mut h = two_halves(4);
+    for pl in &mut h.plates {
+        for c in pl.crust.iter_mut().flatten() {
+            *c = PlateCrust {
+                continental: false,
+                thickness: NEW_OCEAN_CRUST_THICKNESS,
+                ..*c
+            };
+        }
+    }
+    h.budget.continental_start = 0.0;
     // the two halves close on each other about the y axis
     h.set_motion(0, [0.0, 1.0, 0.0], 0.004);
     h.set_motion(1, [0.0, 1.0, 0.0], -0.004);
@@ -258,6 +272,7 @@ fn joined_plate_spreads() {
             continental: false,
             thickness: NEW_OCEAN_CRUST_THICKNESS,
             made: -100.0,
+            belt: None,
         },
         2,
     );
@@ -290,4 +305,57 @@ fn joined_plate_spreads() {
     let moved = (inside_cells(&h, 0).intersection(&sets[1]).count())
         + (inside_cells(&h, 1).intersection(&sets[0]).count());
     assert_eq!(moved, 0, "the suture moved");
+}
+
+/// Row 12 with collisions, joins and sutures: eight plates with continents (level 4) whose motions
+/// are drawn from the history's own generator every 50 Myr; 300 Myr are bitwise the same as 150 Myr,
+/// a save, a load and 150 more.
+#[test]
+fn restart_with_joins() {
+    let json = |h: &Plates| serde_json::to_string(&h.save()).unwrap();
+    let start = || {
+        let mut rng = Rng::new(12);
+        let centres: Vec<V3> = (0..8).map(|_| rng.unit_vector()).collect();
+        let land: Vec<V3> = (0..5).map(|_| rng.unit_vector()).collect();
+        let mut h = Plates::new(
+            Icosphere::new(4),
+            &[(Z, 0.0); 8],
+            |p, x| dot(centres[p], x),
+            |_, x| PlateCrust {
+                continental: land.iter().any(|&c| super::edge::angle(x, c) < 0.45),
+                thickness: 35_000.0,
+                made: -50.0,
+                belt: None,
+            },
+            2,
+        );
+        h.rng = rng;
+        h
+    };
+    let go = |h: &mut Plates, steps: usize| {
+        for _ in 0..steps {
+            if ((h.time / 2.0).round() as usize).is_multiple_of(25) {
+                for p in 0..8 {
+                    let pole = h.rng.unit_vector();
+                    let omega = 0.002 + 0.010 * h.rng.uniform();
+                    h.set_motion(p, pole, omega);
+                }
+            }
+            h.step(2.0);
+        }
+    };
+    let (mut a, mut b) = (start(), start());
+    go(&mut a, 150);
+    go(&mut b, 75);
+    assert!(!b.joins.is_empty(), "no join before the save");
+    let mut c = Plates::load(serde_json::from_str(&json(&b)).unwrap(), 2);
+    go(&mut c, 75);
+    eprintln!(
+        "restart with joins: {} joins ({} before the save), {} pieces",
+        c.joins.len(),
+        b.joins.len(),
+        c.plates.len()
+    );
+    assert!(json(&a) == json(&c), "restart with joins differs");
+    check_cover(&c);
 }
