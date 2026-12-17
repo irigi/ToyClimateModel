@@ -108,7 +108,7 @@ impl Plates {
     /// edge crosses (so an edge that did not move is not touched), the distance to the edge on the
     /// other cells within the band (on all of them with `renew_all`), the cap beyond.
     pub(super) fn redistance(&self, f: &[f64], renew_all: bool) -> Vec<f64> {
-        let (n, cap) = (f.len(), self.band());
+        let (n, cap, reach) = (f.len(), self.band(), self.grid.max_edge());
         let mut near = vec![false; n];
         let mut segs: Vec<([usize; 3], V3, V3)> = Vec::new();
         for t in &self.faces {
@@ -164,7 +164,9 @@ impl Plates {
         (0..n)
             .map(|k| {
                 if near[k] && !renew_all {
-                    f[k].clamp(-cap, cap)
+                    // a corner of a triangle that the edge crosses is at most one cell edge from it;
+                    // a larger value is no distance and is cut to that (question 105)
+                    f[k].clamp(-reach, reach)
                 } else if f[k] < 0.0 {
                     -dist[k]
                 } else {

@@ -28,11 +28,13 @@
 //! ([`crate::elevation`]); the ocean volume is a parameter of the history, by default what the first
 //! moment holds below the datum, and conserved; the sea level of every moment holds it.
 //!
-//! **Not built:** the G1b events. Where two continents overlap, the crust of the lower one is removed
-//! and booked ([`Budget::collision_volume`]).
+//! **G1b events built:** pieces (5.1), collision, belts, joins and decay (5.2, 5.3; `collide`),
+//! rifting (5.6; `rift`) and motions (5.8; `motion`, driven by [`Plates::evolve`]). Not built: small
+//! blocks (5.4), arcs (5.5), hotspots (5.7).
 //!
-//! Determinism: no random draw; every new value depends only on the state before the step, so the
-//! result does not depend on the thread count.
+//! Determinism: [`Plates::step`] draws nothing and every new value depends only on the state before
+//! the step, so the result does not depend on the thread count; [`Plates::evolve`] draws from the
+//! saved generator in a fixed order, outside the parallel parts.
 
 use crate::elevation::NEW_OCEAN_CRUST_THICKNESS;
 use crate::grid::{dot, normalize, Icosphere, Rng};
@@ -42,10 +44,16 @@ mod collide;
 #[cfg(test)]
 mod collide_tests;
 mod edge;
+#[cfg(test)]
+mod evolve_tests;
 mod moment;
+pub mod motion;
 mod pieces;
 #[cfg(test)]
 mod pieces_tests;
+pub mod rift;
+#[cfg(test)]
+mod rift_tests;
 #[cfg(test)]
 mod sea_tests;
 #[cfg(test)]
@@ -159,6 +167,8 @@ pub struct SavedPlates {
     pub shortening: Vec<(u64, u64, f64)>,
     #[serde(default)]
     pub joins: Vec<Join>,
+    #[serde(default)]
+    pub evolution: motion::Evolution,
 }
 
 /// One moment on the world grid.
@@ -209,6 +219,8 @@ pub struct Plates {
     pub shortening: Vec<(u64, u64, f64)>,
     /// The joins so far.
     pub joins: Vec<Join>,
+    /// Rifting and motions of [`Plates::evolve`]: settings and state.
+    pub evolution: motion::Evolution,
     /// The contact of the last step, per pair of converging plates: cells of the whole converging
     /// edge, and the closing speed \[rad/Myr\] summed over the continental contact (a diagnostic, not
     /// saved: the shortening of the step is the step times their ratio).
@@ -262,6 +274,7 @@ impl Plates {
             settings: Settings::default(),
             shortening: Vec::new(),
             joins: Vec::new(),
+            evolution: motion::Evolution::default(),
             last_contact: Vec::new(),
             threads: threads.max(1),
         };
@@ -327,6 +340,7 @@ impl Plates {
             settings: self.settings.clone(),
             shortening: self.shortening.clone(),
             joins: self.joins.clone(),
+            evolution: self.evolution.clone(),
         }
     }
 
@@ -347,6 +361,7 @@ impl Plates {
             settings: s.settings,
             shortening: s.shortening,
             joins: s.joins,
+            evolution: s.evolution,
             last_contact: Vec::new(),
             threads: threads.max(1),
         };
@@ -419,7 +434,15 @@ impl Plates {
     /// edge of `p` is out of reach.
     fn others(&self, p: usize, k: usize) -> Option<Vec<(usize, f64)>> {
         let pl = &self.plates[p];
-        if pl.psi[k].abs() >= self.band() {
+        // far from the edge: the cell and all its neighbours at the same cap. A cell at the cap with
+        // the edge beside it is within reach (a distance cannot jump like that, but the rule must
+        // be able to repair it: question 105)
+        let mine = pl.psi[k];
+        if mine.abs() >= self.band()
+            && self.grid.neighbours[k]
+                .iter()
+                .all(|&j| pl.psi[j].to_bits() == mine.to_bits())
+        {
             return None;
         }
         let x = pl.to_world(self.grid.pos[k]);
