@@ -55,16 +55,46 @@
 //! RH cloud only, not the stratus (as CAM; corrected 2026-11-26); σ_min is unchanged.
 //! Diagnostics `cl_lts` (the stratus placed, after the RH cap) and `lts` (θ(700 hPa) − θ_s \[K\], 0 without open ocean).
 
-use super::{DiagnosticClouds, LowCloud};
+use super::{pressure_ratio, DiagnosticClouds, LowCloud, P_KNOBS};
 use crate::physics::column::{ColumnCtx, ColumnState};
+use crate::planet::Planet;
 use crate::surface::{Tile, TileKind};
 
 /// Lapse rate of the θ_s height correction \[K m⁻¹\] (CAM `lapse`, U.S. Standard Atmosphere).
 const LTS_LAPSE: f64 = 6.5e-3;
-/// Upper level of the stability, 700 hPa \[Pa\] (Klein & Hartmann 1993, eq. 1).
+/// Upper level of the stability, 700 hPa \[Pa\] (Klein & Hartmann 1993, eq. 1); × s.
 const LTS_P: f64 = 70000.0;
+/// σ of the start (cloud base) and of the top of the neutral rise N (module doc).
+const N_SIGMA_BASE: f64 = 0.95;
+const N_SIGMA_TOP: f64 = 0.7;
 
 impl DiagnosticClouds {
+    /// N(T_s, P): the rise of potential temperature \[K\] from the surface to σ 0.7 in
+    /// convecting air over a sea at `ts` \[K\] under a surface pressure `p` \[Pa\], dry from
+    /// T_s to σ 0.95 and moist-adiabatic above, in one midpoint step (module doc, "Other
+    /// surface pressures"; `docs/plans/low-cloud-pressure.md` §3):
+    ///
+    /// T₀ = T_s s₀^κ, T_m = T₀ (s_m/s₀)^(κ Γ(T₀, s₀ P)), N = T₀ (s₁/s₀)^(κ Γ(T_m, s_m P)) s₁^(−κ) − T_s,
+    /// s₀ = 0.95, s₁ = 0.7, s_m = √(s₀ s₁), with Γ(T, p) = (1 + L q/(R T)) / (1 + L² q/(c_p R_v T²)),
+    /// q = q_sat(T, p): d ln T / d ln p of the moist adiabat over that of the dry one (Wood &
+    /// Bretherton 2006, eq. 5, divided by g/c_p). The planet's R, c_p and the condensable's L,
+    /// R_v and q_sat in both calls, so the difference N(T_s, p₀) − N(T_s, 1 bar) concerns the
+    /// pressure alone.
+    pub fn neutral_rise(&self, planet: &Planet, ts: f64, p: f64) -> f64 {
+        let kappa = planet.kappa();
+        let (r, cp) = (planet.gas_constant, planet.cp);
+        let (lv, rv) = (self.cond.latent_heat, self.cond.r_vapor);
+        let gamma = |t: f64, p: f64| {
+            let q = self.cond.qsat(planet, t, p);
+            (1.0 + lv * q / (r * t)) / (1.0 + lv * lv * q / (cp * rv * t * t))
+        };
+        let (s0, s1) = (N_SIGMA_BASE, N_SIGMA_TOP);
+        let sm = (s0 * s1).sqrt();
+        let t0 = ts * s0.powf(kappa);
+        let tm = t0 * (sm / s0).powf(kappa * gamma(t0, s0 * p));
+        t0 * (s1 / s0).powf(kappa * gamma(tm, sm * p)) * s1.powf(-kappa) - ts
+    }
+
     /// Slingo (1987) eq. (7) factor for ω \[Pa s⁻¹\]: 0 under subsidence (ω ≥ 0), linear to 1
     /// at ω = −`low_omega`.
     pub fn omega_factor(&self, omega: f64) -> f64 {
@@ -92,25 +122,34 @@ impl DiagnosticClouds {
         sst /= f_ocn;
         let l = t.len();
         let kappa = ctx.planet.kappa();
-        let theta = |k: usize| t[k] * (1.0e5 / ctx.p[k]).powf(kappa);
+        // other surface pressures (module doc): levels and the θ reference follow s = p₀ / 1 bar
+        let s = pressure_ratio(ctx.planet);
+        let (p_ref, p_700, p_inv) = (P_KNOBS * s, LTS_P * s, self.inv_pressure * s);
+        let theta = |k: usize| t[k] * (p_ref / ctx.p[k]).powf(kappa);
         let theta_s =
-            (sst - LTS_LAPSE * ctx.phis / ctx.planet.gravity) * (1.0e5 / ctx.ps).powf(kappa);
-        // T interpolated linearly in ln p to 700 hPa, then θ (Klein & Hartmann 1993 eq. 1:
-        // θ at 700 mb); no stratus if 700 hPa is not inside the column
-        let k = (1..l).find(|&k| ctx.p[k - 1] < LTS_P && ctx.p[k] >= LTS_P)?;
-        let x = (LTS_P / ctx.p[k - 1]).ln() / (ctx.p[k] / ctx.p[k - 1]).ln();
+            (sst - LTS_LAPSE * ctx.phis / ctx.planet.gravity) * (p_ref / ctx.ps).powf(kappa);
+        // T interpolated linearly in ln p to 700 hPa (× s), then θ (Klein & Hartmann 1993
+        // eq. 1: θ at 700 mb); no stratus if that level is not inside the column
+        let k = (1..l).find(|&k| ctx.p[k - 1] < p_700 && ctx.p[k] >= p_700)?;
+        let x = (p_700 / ctx.p[k - 1]).ln() / (ctx.p[k] / ctx.p[k - 1]).ln();
         let t700 = t[k - 1] + (t[k] - t[k - 1]) * x;
-        let theta700 = t700 * (1.0e5 / LTS_P).powf(kappa);
-        let lts = theta700 - theta_s;
+        let theta700 = t700 * (p_ref / p_700).powf(kappa);
+        let mut lts = theta700 - theta_s;
+        if s != 1.0 {
+            // the change of the neutral (moist-adiabatic) rise with pressure; at s = 1 it is
+            // N − N = 0 exactly, so the branch is skipped without changing a bit
+            lts -= self.neutral_rise(ctx.planet, sst, ctx.planet.p0)
+                - self.neutral_rise(ctx.planet, sst, P_KNOBS);
+        }
         let strat = (f_ocn * (self.lts_slope * lts + self.lts_intercept)).clamp(0.0, 1.0);
         let mut best: Option<(usize, f64)> = None;
         for k in 1..l {
-            if ctx.p[k] < self.inv_pressure {
+            if ctx.p[k] < p_inv {
                 continue;
             }
-            let s = (theta(k) - theta(k - 1)) / (ctx.p[k] - ctx.p[k - 1]);
-            if best.is_none_or(|(_, b)| s < b) {
-                best = Some((k, s));
+            let ds = (theta(k) - theta(k - 1)) / (ctx.p[k] - ctx.p[k - 1]);
+            if best.is_none_or(|(_, b)| ds < b) {
+                best = Some((k, ds));
             }
         }
         let (k, _) = best?;
@@ -132,7 +171,7 @@ impl DiagnosticClouds {
         inv: Option<(usize, f64, f64)>,
     ) -> f64 {
         let sigma = ctx.sigma[k];
-        let fd = self.freeze_dry(q, ctx.p[k]);
+        let fd = self.freeze_dry(q, ctx.p[k], pressure_ratio(ctx.planet));
         if self.low_cloud == LowCloud::Rh {
             return Self::stratiform(q / qs, self.rh_crit(sigma)) * fd;
         }

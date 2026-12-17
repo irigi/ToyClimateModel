@@ -41,6 +41,32 @@
 //! (owner decision of 2026-12-06, ruling 7; `docs/cleanup-2026-12-05.md`); the last commit
 //! with them is 2e56431.
 //!
+//! ## Other surface pressures (owner, 2026-12-17; `docs/plans/low-cloud-pressure.md`)
+//!
+//! Rule: the same temperature, relative humidity and σ = p / p_s give the same low cloud at
+//! any surface pressure; the stability law is measured against the air that convection would
+//! make at that pressure. With s = p₀ / 1 bar ([`pressure_ratio`], p₀ the planet's reference
+//! surface pressure, not the local one) the knobs keep their Earth values, read as "value at
+//! 1 bar":
+//! - `inv_pressure`, `freeze_dry_pressure`, `low_thickness_pressure`, the 700 hPa level of the
+//!   stability and its θ reference pressure 1000 hPa are multiplied by s;
+//! - `freeze_dry_q` and `water_max` (per kg of air) are divided by s: the same vapour pressure
+//!   marks "cold and dry", and the same in-cloud water per m³ caps the cloud;
+//! - the stability LTS loses N(T_s, p₀) − N(T_s, 1 bar), the change of the moist-adiabatic θ
+//!   rise from σ 0.95 to σ 0.7 ([`DiagnosticClouds::neutral_rise`]). The idea of measuring
+//!   the inversion against the moist adiabat is Wood & Bretherton (2006, J. Climate 19,
+//!   6425–6432, eqs. 3–5: EIS = LTS − Γ_m (z700 − LCL), Γ_m(T, p) moist-adiabatic, LCL from
+//!   RH₀ = 0.8, read 2026-12-17 from atmos.uw.edu/~robwood/papers/eis/eis_final.pdf); here
+//!   only the difference to 1 bar is used, so Earth's fitted law is untouched.
+//!
+//! Unchanged on purpose: `lts_slope`, `lts_intercept`, the critical humidities, `conv_coef`,
+//! `conv_max`, `water_ratio`, `low_thickness`, `low_sigma`, `low_omega` and `sigma_min`. No
+//! knob was retuned. At p₀ = 1e5 Pa, s is exactly 1 and every product, quotient and the
+//! skipped correction leave the result bitwise as before. Over high ground on Earth (local
+//! p_s < 750 hPa) the bounds still switch the limits off, as before (CAM does the same for
+//! freeze-dry). The cloud water away from 1 bar is the scheme's uncertainty (the design,
+//! section 4: limited by rain, as here, or by supply).
+//!
 //! Diagnostic: `clwvi`, the grid-mean condensed water path \[kg m⁻²\] (the total cover
 //! `clt` comes from the radiation, which uses these clouds in the next step).
 //!
@@ -65,6 +91,7 @@ pub use config::CLOUD_KEYS;
 
 use super::column::{ColumnCtx, ColumnScheme, ColumnState, SurfaceExchange, Workspace};
 use super::condensation::Condensable;
+use crate::planet::Planet;
 
 #[derive(Debug, Clone)]
 pub struct DiagnosticClouds {
@@ -118,6 +145,17 @@ pub enum LowCloud {
     /// Slingo's suppressed RH cloud plus the lower-tropospheric-stability stratus law
     /// (Klein & Hartmann 1993) in place of his inversion cloud.
     SlingoLts,
+}
+
+/// The pressure \[Pa\] at which the knobs hold as given: 1 bar.
+pub const P_KNOBS: f64 = 1.0e5;
+
+/// s = p₀ / 1 bar, with p₀ the planet's reference surface pressure ([`Planet::p0`], not the
+/// local surface pressure): the factor by which the pressure knobs are multiplied and the
+/// per-kg-of-air knobs divided (module doc, "Other surface pressures"). Exactly 1.0 for
+/// p₀ = 1e5 Pa, so Earth is bitwise unchanged.
+pub fn pressure_ratio(planet: &Planet) -> f64 {
+    planet.p0 / P_KNOBS
 }
 
 impl DiagnosticClouds {
@@ -183,13 +221,14 @@ impl DiagnosticClouds {
         }
     }
 
-    /// Freeze-dry factor for specific humidity `q` at pressure `p` \[Pa\] (1 when off or
-    /// above p_fd).
-    pub fn freeze_dry(&self, q: f64, p: f64) -> f64 {
-        if self.freeze_dry_q <= 0.0 || p < self.freeze_dry_pressure {
+    /// Freeze-dry factor for specific humidity `q` at pressure `p` \[Pa\] on a planet with
+    /// pressure ratio `s` ([`pressure_ratio`]): 1 when off or above s·p_fd, else
+    /// q / (q_fd / s) clamped to [f_min, 1].
+    pub fn freeze_dry(&self, q: f64, p: f64, s: f64) -> f64 {
+        if self.freeze_dry_q <= 0.0 || p < self.freeze_dry_pressure * s {
             1.0
         } else {
-            (q / self.freeze_dry_q).clamp(self.freeze_dry_min, 1.0)
+            (q / (self.freeze_dry_q / s)).clamp(self.freeze_dry_min, 1.0)
         }
     }
 
@@ -333,6 +372,8 @@ impl ColumnScheme for DiagnosticClouds {
         let inv = self.column_inversion(ctx, st, q, &sfc.tiles);
         let (mut path, mut conv_path) = (0.0, 0.0);
         let thick = self.low_thickness > 0.0;
+        let s = pressure_ratio(planet);
+        let (water_max, low_bound) = (self.water_max / s, self.low_thickness_pressure * s);
         for k in 0..l {
             if ctx.sigma[k] < self.sigma_min {
                 continue;
@@ -348,7 +389,7 @@ impl ColumnScheme for DiagnosticClouds {
             if c <= 0.0 {
                 continue;
             }
-            let w = (self.water_ratio * qs).min(self.water_max) * ctx.dp[k] / g;
+            let w = (self.water_ratio * qs).min(water_max) * ctx.dp[k] / g;
             if self.cre_split {
                 m[3 * l + k] = self.split_fraction(ctx.sigma[k], cs, cv, c);
                 if cv > 0.0 {
@@ -359,7 +400,7 @@ impl ColumnScheme for DiagnosticClouds {
             if thick {
                 // provisional: water and the stratiform share, split by `cap_low_water`
                 m[l + k] = w;
-                if ctx.p[k] > self.low_thickness_pressure {
+                if ctx.p[k] > low_bound {
                     m[2 * l + k] = cs * (1.0 - cv) / c;
                 } else if cs > 0.0 {
                     m[2 * l + k] = -1.0; // marks stratiform cloud above the low bound
@@ -389,5 +430,7 @@ mod tests;
 mod tests_lts;
 #[cfg(test)]
 mod tests_p5;
+#[cfg(test)]
+mod tests_pressure;
 #[cfg(test)]
 mod tests_thick;
