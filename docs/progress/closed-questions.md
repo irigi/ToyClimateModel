@@ -827,3 +827,21 @@ Moved unchanged from `docs/progress.md` on 2026-12-05 (question 16, with the own
     1 %; world cells with more than one piece below 1 %, not cancelling the holes. Sutures are not recomputed. The cause
     (edges just outside nodes) was found on `fable-plates-cover` (8c7c70f). Done in PR E1: all plate tests pass;
     inside the lines 0.9978–1.0024, holes ≤ 0.0074, doubles ≤ 0.0084. Resolved.
+
+104. **P10 plates: 5.6's own rifting cannot keep the plates** (entry 2026-12-17 (4), PR E2). With rest 150 Myr and wait 100
+    Myr (both assumptions), the largest plate joins about every 40 Myr and never rests long enough: every split of seed 201
+    and of worlds 1–3 is made to keep five plates, most at the step of a join; with that rule off, plates fall to 1–2. Options:
+    (a) keep it so: the splits for the number now follow sutures (11–24 of 14–29 per world) and are the main rifting; (b) count
+    the rest only from joins that add more than a fifth of the plate's continental area; (c) another rule you give. No
+    tuning was done.
+    **Owner ruling (2026-12-17):** option (a): the splits that keep five plates are the main rifting; written in design
+    5.6a as a known simplification (the moment of a split follows joins elsewhere, not the age of the supercontinent).
+    5.6's draw stays in the code; no new rule, no tuning. Resolved.
+
+105. **P10 plates: a node at the ψ cap beside its own edge** (entry 2026-12-17 (4)). Seed 301 of the acceptance: overlap
+    0.716 edges at 562.5 Myr. Proposed fix: a node next to a sign change of its own ψ is never out of the rule's reach
+    (`others` computes for it), and the renewal does not keep a value beside the line larger than one cell edge. It touches
+    the edge rule of G1a (rows 9, 11), so I did not make it. The acceptance ran only seed 301 (failed); seeds 302–310 not run.
+    **Owner ruling (2026-12-17):** the owner's fix (`a6ef86b`, branch `fable-plates-stuck`) is taken over: the rule
+    skips a cell only if its neighbours are at the same cap; the renewal keeps no value above one cell edge beside the
+    line. Rows 9 and 11 and their limits unchanged. Test `stuck_cell_is_repaired`. Resolved.

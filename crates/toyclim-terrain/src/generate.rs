@@ -4,22 +4,30 @@
 //! rasterised to an equirectangular heightmap that `world::generate_world` writes through the
 //! G3a import path.
 //!
-//! **Missing** (said plainly, also in every `world.json`): rifting of continents, volcanic arcs,
-//! hotspots, fine relief (the map is nearest-cell, as coarse as the icosphere), erosion and
-//! drainage (G2). Continents therefore only collide and merge; none split, and no new
-//! continental crust is made.
+//! The history is driven by [`Plates::evolve`]: motions held for drawn times with the net rotation
+//! removed (design 5.8), rifting (5.6) and at least [`RiftSettings::min_plates`] plates.
+//!
+//! **Missing** (said plainly, also in every `world.json`): volcanic arcs, hotspots, fine relief
+//! (the map is nearest-cell, as coarse as the icosphere), erosion and drainage (G2). No new
+//! continental crust is made except new margin from collisions, so continental area falls.
 //!
 //! Every random draw comes from one generator ([`Rng`]) in a fixed order: the start from the
-//! seed, the motions from the history's own generator, which the save keeps (row 12).
+//! seed, the motions and rifts from the history's own generator, which the save keeps (row 12).
 
 use crate::elevation::{continental_elevation, depth_age};
 use crate::grid::{dot, Icosphere, Rng};
+use crate::plates::motion::MotionSettings;
+use crate::plates::rift::RiftSettings;
 use crate::plates::{PlateCrust, PlateMoment, Plates, Settings, V3};
 use serde::{Deserialize, Serialize};
 
 /// What the generated world lacks (design PR G, short form).
-pub const MISSING: &str = "rifting, volcanic arcs, hotspots, fine relief (nearest-cell map of the \
+pub const MISSING: &str = "volcanic arcs, hotspots, fine relief (nearest-cell map of the \
                            icosphere), erosion and drainage (G2)";
+
+/// The report warns when continental area is less than this above the land target: the sea level
+/// then falls below all continents and the whole land stands high (design 5.6a). *Assumption.*
+pub const CONTINENT_MARGIN: f64 = 0.05;
 
 /// Settings of a generated world. Values marked *assumption* have no source read (ruling 3 of
 /// 2026-12-17); they are settings, not tuned to make a world look better.
@@ -34,7 +42,10 @@ pub struct GenerateSettings {
     pub plates: usize,
     /// Number of old continental cores at the start.
     pub cores: usize,
-    /// Fraction of the sphere covered by continental crust at the start. *Assumption.*
+    /// Fraction of the sphere covered by continental crust at the start. **Source:** Cogley
+    /// (1984), Rev. Geophys. 22, 101–122, doi:10.1029/RG022i002p00101, abstract: continents
+    /// (with their submerged margins) 210.4 × 10⁶ km², 41 % of Earth's surface (only the abstract
+    /// was read). The land target needs a margin of continental crust above it.
     pub continental_area: f64,
     /// Mean thickness of the cores \[m\]: the area-weighted global average of continental crust,
     /// 41.1 km, with shields and platforms near it (Christensen & Mooney 1995, abstract, p. 9761).
@@ -44,12 +55,10 @@ pub struct GenerateSettings {
     pub core_thickness_sd_m: f64,
     /// Oldest sea floor at the start \[Myr\]; ages vary smoothly from 0 to it. *Assumption.*
     pub start_ocean_age_myr: f64,
-    /// Plate motions are drawn again after this long \[Myr\]. *Assumption.*
-    pub motion_period_myr: f64,
-    /// Range of angular speeds \[rad/Myr\] (0.002–0.012: 1.3–7.6 cm/yr on Earth). *Assumption*;
-    /// to read: Bird (2003), Müller et al. (2008).
-    pub omega_min: f64,
-    pub omega_max: f64,
+    /// Plate motions (design 5.8; speeds from Bird 2003).
+    pub motion: MotionSettings,
+    /// Rifting (design 5.6) and the smallest number of plates (5.8).
+    pub rift: RiftSettings,
     /// Requested land fraction of the last moment (acceptance row 2).
     pub land_fraction: f64,
     /// Rows of the heightmap (columns: twice as many).
@@ -65,13 +74,12 @@ impl Default for GenerateSettings {
             myr: 1000.0,
             plates: 8,
             cores: 6,
-            continental_area: 0.35,
+            continental_area: 0.41,
             core_thickness_m: 41_100.0,
             core_thickness_sd_m: 4000.0,
             start_ocean_age_myr: 150.0,
-            motion_period_myr: 100.0,
-            omega_min: 0.002,
-            omega_max: 0.012,
+            motion: MotionSettings::default(),
+            rift: RiftSettings::default(),
             land_fraction: 0.3,
             nlat: 360,
             collision: Settings::default(),
@@ -82,7 +90,7 @@ impl Default for GenerateSettings {
 impl GenerateSettings {
     /// Refuse settings the history cannot run with.
     pub fn check(&self) -> Result<(), String> {
-        let c = &self.collision;
+        let (c, m, r) = (&self.collision, &self.motion, &self.rift);
         // false also for NaN
         let pos = |x: f64| x > 0.0;
         let nonneg = |x: f64| x >= 0.0;
@@ -97,14 +105,25 @@ impl GenerateSettings {
             ),
             (!open_unit(self.land_fraction), "land_fraction in (0, 1)"),
             (
-                !pos(self.motion_period_myr),
-                "motion_period_myr must be positive",
+                !(nonneg(m.continental_omega.0)
+                    && m.continental_omega.0 <= m.continental_omega.1
+                    && nonneg(m.oceanic_omega.0)
+                    && m.oceanic_omega.0 <= m.oceanic_omega.1
+                    && pos(m.cap)
+                    && m.continental_omega.1.max(m.oceanic_omega.1) <= m.cap),
+                "motion: ordered non-negative speed ranges, at most cap, cap positive",
             ),
             (
-                !(nonneg(self.omega_min)
-                    && pos(self.omega_max)
-                    && self.omega_min <= self.omega_max),
-                "0 <= omega_min <= omega_max, omega_max > 0",
+                !(pos(m.hold_myr.0) && m.hold_myr.0 <= m.hold_myr.1),
+                "motion: 0 < hold_myr.0 <= hold_myr.1",
+            ),
+            (
+                !(nonneg(r.share)
+                    && nonneg(r.rest_myr)
+                    && pos(r.wait_myr)
+                    && pos(r.every_myr)
+                    && nonneg(r.opening)),
+                "rift: share, rest_myr, opening >= 0; wait_myr, every_myr > 0",
             ),
             (
                 !nonneg(self.start_ocean_age_myr),
@@ -115,6 +134,10 @@ impl GenerateSettings {
                 "core_thickness_sd_m must not be negative",
             ),
             (self.nlat < 2, "nlat at least 2"),
+            (
+                self.rift.min_plates > self.plates,
+                "rift.min_plates at most plates",
+            ),
             (
                 !(c.max_thickness_m >= 16_000.0
                     && pos(self.core_thickness_m)
@@ -240,41 +263,46 @@ pub fn start(seed: u64, s: &GenerateSettings, threads: usize) -> Plates {
         threads,
     );
     h.settings = s.collision.clone();
+    h.evolution.motion = s.motion.clone();
+    h.evolution.rift = s.rift.clone();
+    h.evolution.next_rift = s.rift.every_myr;
     h.rng = rng;
     h
 }
 
-/// The time step \[Myr\]: the longest that moves no edge more than half a cell at the fastest
-/// speed (`Plates::longest_step`), shortened so that a whole number of steps fills a period.
+/// The time step \[Myr\]: the longest that moves no edge more than half a cell at the cap of
+/// the speeds (`Plates::longest_step`), shortened so that a whole number of steps fills the interval
+/// of the rift draws.
 pub fn time_step(h: &Plates, s: &GenerateSettings) -> f64 {
-    let longest = 0.5 * h.grid.max_edge() / s.omega_max;
-    let n = (s.motion_period_myr / longest).ceil().max(1.0);
-    s.motion_period_myr / n
-}
-
-/// Draw new motions for every plate from the history's generator.
-pub fn draw_motions(h: &mut Plates, s: &GenerateSettings) {
-    let mut plates: Vec<u64> = h.plates.iter().map(|p| p.plate).collect();
-    plates.sort_unstable();
-    plates.dedup();
-    for p in plates {
-        let pole = h.rng.unit_vector();
-        let omega = s.omega_min + (s.omega_max - s.omega_min) * h.rng.uniform();
-        h.set_motion(p, pole, omega);
-    }
+    let longest = 0.5 * h.grid.max_edge() / s.motion.cap;
+    let n = (s.rift.every_myr / longest).ceil().max(1.0);
+    s.rift.every_myr / n
 }
 
 /// Run the history from [`start`] to `s.myr`.
 pub fn history(seed: u64, s: &GenerateSettings, threads: usize) -> Plates {
+    history_with(seed, s, threads, &[], |_| {})
+}
+
+/// Run the history from [`start`] to `s.myr`, calling `at_time` after the first step that reaches
+/// each time of `times` \[Myr\] (in order).
+pub fn history_with(
+    seed: u64,
+    s: &GenerateSettings,
+    threads: usize,
+    times: &[f64],
+    mut at_time: impl FnMut(&mut Plates),
+) -> Plates {
     let mut h = start(seed, s, threads);
     let dt = time_step(&h, s);
-    let per = (s.motion_period_myr / dt).round() as usize;
     let steps = (s.myr / dt).round() as usize;
-    for k in 0..steps {
-        if k % per == 0 {
-            draw_motions(&mut h, s);
+    let mut next = 0;
+    for _ in 0..steps {
+        h.evolve(dt);
+        while next < times.len() && h.time >= times[next] - 1e-6 {
+            at_time(&mut h);
+            next += 1;
         }
-        h.step(dt);
     }
     h
 }
@@ -304,6 +332,11 @@ pub struct Report {
     pub budget_error: f64,
     pub enclosed_ocean_cells: usize,
     pub continental_area: f64,
+    /// A warning when continental area is less than [`CONTINENT_MARGIN`] above the land target.
+    pub continent_warning: Option<String>,
+    /// Splits of plates: by 5.6's draw, and to keep the number of plates.
+    pub rifts: usize,
+    pub rifts_for_number: usize,
     pub missing: String,
 }
 
@@ -382,6 +415,15 @@ pub fn finish(
         budget_error: h.budget_error(),
         enclosed_ocean_cells: h.enclosed_ocean_cells(),
         continental_area: cont,
+        continent_warning: (cont < s.land_fraction + CONTINENT_MARGIN).then(|| {
+            format!(
+                "continental area {cont:.3} is within {CONTINENT_MARGIN} of the land target {}: the sea \
+                 level falls below nearly all continents, and the land stands high",
+                s.land_fraction
+            )
+        }),
+        rifts: h.evolution.rifts.len(),
+        rifts_for_number: h.evolution.rifts.iter().filter(|r| r.for_number).count(),
         missing: MISSING.into(),
     };
     (z, nlat, nlon, m, r)
@@ -430,8 +472,10 @@ mod tests {
         );
         assert!(s.check().is_ok());
         for bad in [
-            "motion_period_myr = 0.0",
-            "omega_min = 0.02\nomega_max = 0.01",
+            "[motion]\ncontinental_omega = [0.02, 0.01]",
+            "[motion]\ncap = 0.01",
+            "[rift]\nevery_myr = 0.0",
+            "plates = 4",
             "plates = 0",
             "land_fraction = 1.0",
             "[collision]\nmax_thickness_m = 10000.0",

@@ -111,7 +111,7 @@ enum WorldCmd {
         force: bool,
     },
     /// Generate a world from a plate history (G1, short form: old continental cores, plates with
-    /// simple motions, collisions and mountain belts; no rifting, arcs, hotspots, fine relief or
+    /// drawn motions, collisions, mountain belts and rifting; no arcs, hotspots, fine relief or
     /// erosion yet) and write its last moment as a world through the import path.
     Generate {
         #[arg(long)]
@@ -136,6 +136,9 @@ enum WorldCmd {
         force: bool,
         #[arg(long, default_value_t = 2)]
         threads: usize,
+        /// Earlier moments to write as moment_<t>.csv [Myr], comma separated.
+        #[arg(long, value_delimiter = ',')]
+        snapshots: Vec<f64>,
     },
 }
 
@@ -216,6 +219,7 @@ fn main() -> Result<()> {
                     worlds_dir,
                     force,
                     threads,
+                    snapshots,
                 },
         } => {
             use toyclim_terrain::{generate::GenerateSettings, world};
@@ -238,6 +242,7 @@ fn main() -> Result<()> {
                 worlds_dir,
                 force,
                 threads,
+                snapshots_myr: snapshots,
             };
             let (w, r) = world::generate_world(&req).map_err(anyhow::Error::msg)?;
             eprintln!(
@@ -264,6 +269,13 @@ fn main() -> Result<()> {
                 r.budget_error,
                 r.enclosed_ocean_cells
             );
+            eprintln!(
+                "rifts: {} ({} to keep the number of plates); continental area {:.3}",
+                r.rifts, r.rifts_for_number, r.continental_area
+            );
+            if let Some(w) = &r.continent_warning {
+                eprintln!("WARNING: {w}");
+            }
             eprintln!("missing: {}", r.missing);
             println!("{}", w.case.display());
             Ok(())
