@@ -60,7 +60,7 @@ pub struct RunArchive {
 /// Which calendar months of a run hold all their data. Per month the samples found and the
 /// samples a whole month has (`year / nmonths` over the sampling interval), from, in order:
 /// 1. `climatology/sums.json` (`monthly_count`, `every_steps` · `dt`: what the climatology
-///    averaged);
+///    averaged; without monthly sums, the months of its `count` samples from `start_s`);
 /// 2. the weather stream's sample times (`weather` = (times, interval) \[s\]);
 /// 3. a NaN scan of `monthly_tas.npy` or `monthly_precip.npy` (fields with a value in every
 ///    cell; a month the run never reached is written as NaN): found 1 or 0 of 1.
@@ -74,6 +74,8 @@ pub fn month_coverage(
     weather: Option<(&[f64], f64)>,
 ) -> Option<Coverage> {
     let month_len = year / nmonths as f64;
+    let month_at =
+        |t: f64| (((t / year).rem_euclid(1.0) * nmonths as f64) as usize).min(nmonths - 1);
     let sums = std::fs::read_to_string(dir.join("climatology/sums.json"))
         .ok()
         .and_then(|t| serde_json::from_str::<Value>(&t).ok());
@@ -91,12 +93,33 @@ pub fn month_coverage(
                 });
             }
         }
+        // no monthly sums (a run that keeps whole-run means only): the months of the samples
+        // the means hold, from their number, interval and start
+        let count = num(&v, "count").unwrap_or(0.0);
+        if every > 0.0 && count > 0.0 {
+            let start = num(&v, "start_s").unwrap_or(0.0);
+            let mut found = vec![0.0; nmonths];
+            // a whole number of years adds the same to every month
+            let per_year = (year / every).max(1.0);
+            let years = (count / per_year).floor();
+            let rest = (count - years * per_year).max(0.0) as u64;
+            for k in 0..rest {
+                let t = start + (years * per_year + k as f64) * every;
+                found[month_at(t)] += 1.0;
+            }
+            for f in found.iter_mut() {
+                *f += years * per_year / nmonths as f64;
+            }
+            return Some(Coverage {
+                found,
+                whole: month_len / every,
+            });
+        }
     }
     if let Some((times, every)) = weather.filter(|(t, e)| !t.is_empty() && *e > 0.0) {
         let mut found = vec![0.0; nmonths];
         for &t in times {
-            let m = (((t / year).rem_euclid(1.0) * nmonths as f64) as usize).min(nmonths - 1);
-            found[m] += 1.0;
+            found[month_at(t)] += 1.0;
         }
         return Some(Coverage {
             found,
@@ -649,6 +672,16 @@ pub(crate) mod tests {
         let all = serde_json::json!({"every_steps": 12, "monthly_count": vec![122; 12]});
         std::fs::write(dir.join("climatology/sums.json"), all.to_string()).unwrap();
         assert!(RunArchive::open(&dir).unwrap().covers_year());
+        // whole-run means only: the months of the samples from their number and start
+        let long = serde_json::json!({"every_steps": 12, "count": 2000, "start_s": 0.0});
+        std::fs::write(dir.join("climatology/sums.json"), long.to_string()).unwrap();
+        assert!(RunArchive::open(&dir).unwrap().covers_year());
+        let short = serde_json::json!({"every_steps": 12, "count": 100, "start_s": 0.0});
+        std::fs::write(dir.join("climatology/sums.json"), short.to_string()).unwrap();
+        assert_eq!(
+            RunArchive::open(&dir).unwrap().coverage_note(),
+            "this run covers no whole month (Jan: 100 of 122 samples in part)"
+        );
         // nothing to tell the months by: no mean over months
         std::fs::remove_file(dir.join("climatology/sums.json")).unwrap();
         std::fs::remove_file(dir.join("climatology/monthly_tas.npy")).unwrap();

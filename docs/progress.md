@@ -1955,6 +1955,39 @@ are wall-clock on 2 threads under that load.
 - Checks (at 40d33cf): `scripts/check` OK; `scripts/viewer_check` on out/p9/t42_explorer OK (912 checks, 0 failed);
   module tests 19 pass, 4 ignored; `rain_extremes` passes the acceptance at all four samples; `--detail-check` as above.
 
+### #73 accepted as still pictures: missing months, clt_now, the smooth planet's brightness (rulings 1–4)
+Owner order "#73 accepted as still pictures; missing months; then smooth playback", step 1 (rulings 1–4 on #73). Branch
+`detail-d3`, origin/main merged (progress.md conflict: questions 107 and 108 both kept).
+
+- **Ruling 3, periods without all their data.** Found: `out/viewer/t42_detail` has January only and 3 of February's 122
+  six-hourly samples (`climatology/sums.json`), yet the viewer showed an annual mean (from the whole-run `mean_*`
+  files), climate classes from NaN comparisons and a heat transport of 22 PW. Now `RunArchive` knows per month the
+  samples found against a whole month (`month_coverage`: `sums.json`'s `monthly_count`, else the weather stream's
+  sample times, else a NaN scan of monthly tas or precip; none of them: unknown, no year); a month counts with all its
+  samples (one short is rounding). The year, a season, a month, an anomaly against a month, the classes, the climate
+  chart's class and year's mean, the vegetation colours and the heat chart need every month they use. The panel says
+  which ("this run covers Jan only (Feb: 3 of 122 samples in part)"), the classes are greyed with that reason, the
+  planet's land is neutral, stepping skips months not covered, the climate chart draws only the covered months. Any
+  calendar length (the run's own months). Probing for a scale now looks at every season and month (it looked at index
+  0 only).
+- **Ruling 1** (question 108 (b), closed): at "Now" the cloud map, the smooth planet and a clicked place show `clt_now`
+  where the run has it (`Explorer::cover_var`), the meteogram too; the caption names the cover (under an anomaly:
+  `clt`, whose climatology it is).
+- **Ruling 2**: the smooth planet at "Now" is as bright as c τ / (τ + 7.7) of each cell's cover and `clwvi` where the
+  run saved cloud water (`Product::CloudBrightness`); the formula moved to `surface::cloud_reflection` (the drawing
+  re-exports it), so the product code still does not refer to the drawing (test `never_goes_back_into_the_model`).
+  By eye (sample 248): thin cloud is now grey and see-through, only thick cloud white, as in the drawn view.
+- **Ruling 4**: the ocean map without saved currents is "Wind push on the sea (no currents saved)"; the start page
+  says for every run its months ("all months", "covers Jan only (...)", "months not known"), the weather interval,
+  winds and currents. The start page with 1 053 runs: 2.2 s against 1.46 s before (the month count per run).
+- **Checks.** New unit tests `missing_months_and_cover_now`, `month_coverage_from_sums`. `ui_check`: rulings 1–4 on
+  every saved run (cover and caption at Now, the view sentence kept, the anomaly's cover, the planet's brightness
+  against the formula, the ocean map's name, every start-page row); `viewer_check`: a synthetic copy of the run's
+  monthly files with months 3–12 set to NaN (`--expect-months=Jan,Feb`). Code review: five findings (a caption chain
+  broken by the cover sentence, the cover under an anomaly, unknown months taken as all, NaN-by-design fields taken
+  as missing months, the start page without the weather fallback), all fixed. `scripts/check` OK; `viewer_check` OK
+  (see the PR).
+
 ### Questions 89 and 90 answered: pole rule taken over, steep texels, switch frame, step 6 (checkpoint)
 Owner order "questions 89 and 90 answered, finish steps 4 and 6" (rulings: take over 693944e; 0.02 stays, a texel over it
 passes only between the CPU's own values at it and 1e-4° N/S/E/W, at most 5 per sample; 3.8–4.5 s per hour accepted on a
