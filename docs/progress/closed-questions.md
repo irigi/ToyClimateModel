@@ -769,3 +769,26 @@ Moved unchanged from `docs/progress.md` on 2026-12-05 (question 16, with the own
       bitwise; the Sun from a published, cited spectrum; pass rule with the table unchanged: reflected ≤ 4.52, surface and aloft
       ≤ 3.52 + 1.0 and 6.34 + 1.0. Built the same day (`[star] spectrum`, TSIS-1 HSRS); the rule failed on the surface row
       (4.55); follows in question 53. Closed.
+55. **The P5 cost row with the shortwave keys** (entry 2026-12-16, questions 48–52, step 3). At T42, 8 threads, idle: keys off
+    29.9 min per model year (row: ≤ 30), star_bands 40.3, cloud bands 35.3, both 56.8 before the waste removal (the idle benchmark after the waste removal is measured under question 56, step 7).
+    The shortwave is linear in the solver bands (about 2 µs per band and column); what is left is the 22 bands themselves.
+    Turning both keys on by default (part B) fails the cost row unless it is restated for them or the bands are cut (e.g. a
+    star_bands table with fewer near-IR terms, which is a refit). Needs the owner before part B.
+54. **P10 G1a row 11, after the fix round** (step 7, ruling 5; follows 52): the best cover-rule variant (accretion per plate
+    cell, convergence from the local centres of each plate's owned cells) gives 26 of 665 cells over, worst 1.65× (was 42 /
+    2.06×), the ridge stays at 0°, but **row 9 fails** (6 unowned cells at step 21, the rule rounds hit their cap). Kept as
+    `docs/plans/q52-cover-rules-attempt.patch`, not merged; the present rules stay. Options: (a) another session on the
+    variant, making row 9 hold (likely a round cap tied to the step's largest motion); (b) record row 11 NOT MET for G1a and
+    move to G1b. Isostasy and sea level (row 2) were built the same session and pass.
+53. **The Sun's spectrum: surface rms 4.55 against 4.52** (step 2, ruling 3). With TSIS-1 HSRS and the star_bands table unchanged
+    the Sun's reflected rms falls 7.42 → 2.36 and aloft 6.34 → 3.81; surface rises 3.52 → 4.55 (limit 4.52; mean +3.25, the
+    near-IR terms were fitted to the blackbody's band weights). Steps 4–6 stopped as ruled. Options: (a) accept the 0.03 and
+    resume part A (both keys, the solar spectrum; 17 h of wall time measured); (b) one refit of the star_bands table with the
+    Sun as its table (a fit on Earth columns, Earth targets), then the same rule; (c) part A without the spectrum (blackbody
+    Sun), which the ruling did not ask for. **Recommendation: (a)** — the spectrum is the cited input, and the surface error is
+    a property of the fitted table, which (b) would retune.
+52. **P10 G1a row 11 (ridge age and depth) not met.** Owner (2026-12-16, decision on questions 48–52, ruling 5): correct the
+    cover rules; row 11 and its tolerance stay. Done the same day: question 54.
+    - **Owner (2026-12-16, decision on questions 53–55):** 53: the surface row recorded **NOT MET** (4.55 against 4.52), the limit
+      stays. 54: row 11 recorded **NOT MET**, the patch kept, no more cover-rule work. 55: the slower model accepted; the cost row
+      stays as written and is recorded **NOT MET** with the keys on. 52 follows 54. Closed.

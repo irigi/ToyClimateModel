@@ -31,6 +31,10 @@ star spectrum, any star; absent = blackbody, bitwise); the Sun as TSIS-1 HSRS fa
 made about 30 % cheaper with both keys, bitwise (question 55). G1a cover rules: one fix round, row 9 broke, not merged
 (question 54); isostasy and sea level built (row 2 met). The owner's TropoPlate export imported; P10 §7 records TropoPlate and the test world to equilibrium at T21 with a 50 m slab (40 and 50 years) and one TropoPlate year at T42.
 
+**Owner decision of 2026-12-16 on questions 53–55** (entry of that name): 53 and 54 recorded NOT MET, 55 accepted (cost row NOT
+MET with the keys). Earth retuning with both keys: rule fixed and accepted; the baseline fails the rain row (3.64 > 3.4) and no
+cloud set is eligible, stopped at checkpoint 2. Question 56 (2026-12-17): one refit of the star_bands table against RRTMG.
+
 **The plan is `SPEC.md`.** Part I (M0–M6) is accepted; Part II (§9) is milestones **P0–P11**.
 P0–P6 are closed or accepted; PRs are merged by the owner. P0–P9 and PV are
 authorised; P10 runs in parallel; P11 needs a go-ahead. The "M7–M11 first steps" are a **prototype** (SPEC.md
@@ -1560,35 +1564,73 @@ Figures (kept local with the world: they show the TropoPlate map; opened):
 
 Measured: the table. Expected only: nothing. Not done: the T42 year is one year, not an equilibrium; no Köppen map.
 
+## 2026-12-16/17 — Owner decision on questions 53–55: the Earth retuning with both keys, checkpoints 1 and 2 (branch `q53-retune`)
+
+**Decision (owner, 2026-12-16, after PRs #45 and #46), recorded:** (1) question 53: the Sun's surface row recorded **NOT MET**
+(4.55 against 4.52), the limit stays, no longer a stop; (2) question 54: G1a row 11 recorded **NOT MET**, the patch kept, no
+more cover-rule work and no G1b this session; (3) question 55: the slower model accepted, the cost row stays as written and is
+recorded **NOT MET** with the keys on; (4) Earth retuned with both keys and the TSIS-1 Sun, the seven cloud knobs within their
+ranges, every radiation constant fixed, Earth targets only; (5) the coupled T42 rerun waits; (6) no default changes; at most 12
+threads. **Answer to checkpoint 1 (2026-12-16):** the rule accepted with N1, the offline precipitation estimate, path N as the
+reference, the noise rule and one second round (`docs/tuning.md`, "Earth retuning with both shortwave keys: the rule").
+
+### Done
+- The rule in `docs/tuning.md` before any screen (commits 8e82100, 7840c63); cases from path N with the Courant abort on
+  (`cases/bench/q53/`); the gate case `t42_gate.toml` prepared, not run, with monthly `mrro`, `u850`, `v850`, `t850` (2-day T42
+  check with and without the four maps: the 465 shared files identical).
+- `tools/q53_screen.py` (b4dd4c7): the offline cloud screen with both keys and the spectrum, P_est, D_SW global and 20° S–20° N,
+  H1/H2/N1 and the candidate choice. One trap fixed: path N's case sets no cloud knobs, so the screen takes the present values
+  from the code (the P5 tool fell back to pre-freeze values).
+- T42 runs of 1 + 2 years at 6 threads each, side by side (binary `out/q53/BINARY`): the **baseline** (both keys, TSIS-1, present
+  knobs, `out/q53/t42_base_both`) and the **present default** (path N, `out/q53/t42_default`). Both healthy: spectral Courant max
+  0.815 / 0.777, no step above 1.0, fixer ≤ 1.1e-4.
+
+### Measured (years 2–3)
+| | default (path N) | baseline (both keys) |
+|---|---|---|
+| P5 rows passed (cost row NOT MET in both: 52.0 and 80.8 min/yr, 6 threads, shared machine) | **17 / 19** | **16 / 19** |
+| global precipitation (row 2.4–3.4 mm/day) | 3.35 | **3.64 (fails)** |
+| albedo / OLR / net TOA [W m⁻²] | 0.296 / 240.4 / −0.64 | 0.315 / 239.2 / −6.14 (passes ±8, fails N1) |
+| SW / LW CRE; cloud cover | −48.7 / 24.4; 0.666 | −55.4 / 24.5; 0.664 |
+| J (E1…E8) | 17.79 (1.54, 2.08, 0.82, 0.93, 0.40, 3.00, 0.65, 0) | 23.55 (2.04, 2.78, 0.75, 0.91, 0.37, 3.13, 0.58, 0) |
+| C_SW / D_SW / C_LW / D_LW against CERES [W m⁻²] | +1.73 / −3.29 / +1.33 / −1.33 | +1.75 / **−10.02** (fails H2) / +2.48 / −1.28 |
+| monsoon / Köppen / land T2m RMSE | 15.80 / 0.738 / 2.43 K | 12.31 / 0.715 / 2.40 K |
+
+The other P5 rows pass in both (NH snow fails in both: 30.8 / 29.3). Atmospheric energy budget, baseline − default (diagnostics
+rows, years 2–3): latent heat +8.16, sensible heat +0.27, atmospheric radiative cooling **+8.81**, ASR −6.76, SW down at the
+surface +5.66 W m⁻²; (ΔQ − ΔSH)/28.9 = +0.296 mm/day against the measured +0.298 (`out/q53/score/atm_budget.txt`).
+
+**The screen** (37 snapshots of the baseline's year 2, 1028 sets): own set against the online run, albedo +0.003, SW CRE −1.3, LW
+CRE −0.2 W m⁻² (rule 0.005 / 2 / 2: passes). **15 sets have P_est ≤ 3.4 mm/day, none is eligible**: all 15 fail albedo, net TOA,
+SW CRE and H2 (SW CRE −61 to −76, albedo 0.33–0.38, net TOA −9 to −21); the 149 sets that pass the energy rows, H2 and the shape
+test all have P_est ≥ 3.45. **Stopped before the candidate runs, by the rule** (section 8: no set eligible).
+
+**Cause, clear sky** (`out/q53/score/clear_sw_vs_rrtmg.txt`, the 108 reference columns, T_s 250–300 K, model − RRTMG, reflected /
+surface down / absorbed above 500 hPa): two-term with the blackbody Sun +1.61 / −0.72 / 0.00; star_bands with TSIS-1 +2.21 /
+**+4.81** / −2.44 W m⁻². The keyed gas table lets too much sunlight through the atmosphere; the clouds could hide it only by
+over-reflecting, which H2 forbids. Question 56.
+
+### Not done
+Candidates, the gate and the slab pair (stopped by the rule); the idle cost benchmark after the waste removal; the code review and
+PRs of this branch (next session, question 56 step 1).
+
 ## Open questions for the owner
 
 Latest ruling each; history in [open-questions.md](progress/open-questions.md), closed ones in
 [closed-questions.md](progress/closed-questions.md).
 
-55. **The P5 cost row with the shortwave keys** (entry 2026-12-16, questions 48–52, step 3). At T42, 8 threads, idle: keys off
-    29.9 min per model year (row: ≤ 30), star_bands 40.3, cloud bands 35.3, both 56.8 before the waste removal (the idle benchmark after the waste removal is measured under question 56, step 7).
-    The shortwave is linear in the solver bands (about 2 µs per band and column); what is left is the 22 bands themselves.
-    Turning both keys on by default (part B) fails the cost row unless it is restated for them or the bands are cut (e.g. a
-    star_bands table with fewer near-IR terms, which is a refit). Needs the owner before part B.
-54. **P10 G1a row 11, after the fix round** (step 7, ruling 5; follows 52): the best cover-rule variant (accretion per plate
-    cell, convergence from the local centres of each plate's owned cells) gives 26 of 665 cells over, worst 1.65× (was 42 /
-    2.06×), the ridge stays at 0°, but **row 9 fails** (6 unowned cells at step 21, the rule rounds hit their cap). Kept as
-    `docs/plans/q52-cover-rules-attempt.patch`, not merged; the present rules stay. Options: (a) another session on the
-    variant, making row 9 hold (likely a round cap tied to the step's largest motion); (b) record row 11 NOT MET for G1a and
-    move to G1b. Isostasy and sea level (row 2) were built the same session and pass.
-53. **The Sun's spectrum: surface rms 4.55 against 4.52** (step 2, ruling 3). With TSIS-1 HSRS and the star_bands table unchanged
-    the Sun's reflected rms falls 7.42 → 2.36 and aloft 6.34 → 3.81; surface rises 3.52 → 4.55 (limit 4.52; mean +3.25, the
-    near-IR terms were fitted to the blackbody's band weights). Steps 4–6 stopped as ruled. Options: (a) accept the 0.03 and
-    resume part A (both keys, the solar spectrum; 17 h of wall time measured); (b) one refit of the star_bands table with the
-    Sun as its table (a fit on Earth columns, Earth targets), then the same rule; (c) part A without the spectrum (blackbody
-    Sun), which the ruling did not ask for. **Recommendation: (a)** — the spectrum is the cited input, and the surface error is
-    a property of the fitted table, which (b) would retune.
-52. **P10 G1a row 11 (ridge age and depth) not met.** Owner (2026-12-16, decision on questions 48–52, ruling 5): correct the
-    cover rules; row 11 and its tolerance stay. Done the same day: question 54.
+56. **Earth with both keys: the rain is too high from a clear-sky error** (entry 2026-12-16/17, checkpoint 2). The baseline has
+    3.64 mm/day (limit 3.4); no cloud set within the ranges lowers it without breaking the energy rows and H2. Cause: the
+    star_bands table with the TSIS-1 Sun passes +4.8 W m⁻² too much to the surface on Earth columns. Options (a) one refit of the
+    table against RRTMG (recommended), (b) the cloud key alone for Earth, (c) record the rain row NOT MET.
+    **Owner (2026-12-17, question 56):** option (a): ONE refit against RRTMG_SW, radiation only, up to 14 terms, wider candidates;
+    fit on the 108 adiabats and real clear columns of `out/q53/t42_default` with equal weight, other real columns held out; pass
+    rule committed in `docs/tuning.md` before the fit; the retuning rule unchanged; MACv2 aerosol measured offline only. In work.
 51. **Both shortwave keys on Earth.** Owner (2026-12-16, ruling 4): the recommended plan in two parts; part A (cost,
     calibration, gate) this session with both keys and the solar spectrum; part B (coupled T42 rerun, default change) waits.
     Step 3 (cost) done; steps 4–5 stopped by ruling 3's rule (question 53). Part A restated at about 17 h, part B about 57 h
     (questions 53, 55).
+    Owner (2026-12-16, questions 53–55): retuning with both keys and TSIS-1; checkpoint 2 stopped by the rule (question 56).
 47. **PV, the season-aware tree form (question 37, ruling 5): stopped, large difference** (entry 2026-12-16, step 5). Neither
     Cramer 2001 nor Brovkin 2006 gives the four constants; fitted to the 1997 form on Earth's land with the published G_min
     800 K d: rms 0.158 (> 0.15, the "large" bound stated before the fit). 86 % of the squared difference is in cells with
@@ -1707,4 +1749,4 @@ trigger — replaced (2026-11-18). 6 APE westerlies — known limitation (2026-1
 — restated, met (2026-11-18). 9 P3 ranges — vs RRTMG, met (2026-11-18). 10 P3 drift — closed
 (2026-11-23). 11 CO₂ term — forcing error accepted, band off (2026-11-22). 12 Equilibrium test —
 10-year version, ±0.3 W m⁻² (2026-11-21). 14 Decisions of 2026-11-23 — record, history file. 15 T21 shape row — option (a) with a
-control gate (2026-12-04); both gates pass (2026-12-05). 16 P7 numerical safety — adopted as the first item of P7 (2026-12-05). 18 P5 NH snow row — recorded limitation, record complete (2026-12-05). 17 P2 slab50 equilibrium — closed as recorded, rows pass (2026-12-06). 19–22, 24–31 P6a and the energy balance — closed with P6a (2026-12-12) and P6 (2026-12-15). 33–35, 37, 38 P6b runs, friction and Munk — answered (2026-12-13/14). 40 P6b close — (a), closed with four rows not met (2026-12-15). 39 red-star suspects — closed as sized, the gap is cloud (2026-12-15). 42 Linsenmeier obliquity 90° — recorded NOT MET, stays on the P7 list, envelope unchanged (2026-12-15).
+control gate (2026-12-04); both gates pass (2026-12-05). 16 P7 numerical safety — adopted as the first item of P7 (2026-12-05). 18 P5 NH snow row — recorded limitation, record complete (2026-12-05). 17 P2 slab50 equilibrium — closed as recorded, rows pass (2026-12-06). 19–22, 24–31 P6a and the energy balance — closed with P6a (2026-12-12) and P6 (2026-12-15). 33–35, 37, 38 P6b runs, friction and Munk — answered (2026-12-13/14). 40 P6b close — (a), closed with four rows not met (2026-12-15). 39 red-star suspects — closed as sized, the gap is cloud (2026-12-15). 42 Linsenmeier obliquity 90° — recorded NOT MET, stays on the P7 list, envelope unchanged (2026-12-15). 48–50 NCAR note, 2600 K, the Sun's spectrum — closed (2026-12-16). 52–55 G1a row 11, the Sun's surface row, the cover rules, cost — recorded NOT MET or accepted (2026-12-16).
