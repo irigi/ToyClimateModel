@@ -2,6 +2,8 @@
 # cases/bench/q53/t42_base_both.toml (path N + both keys + TSIS-1), 1 + 5 years, Courant abort on. The cloud
 # knobs of the candidate the owner chooses go into [clouds] below. Monthly runoff and the 850 hPa fields are
 # added to the climatology for the map exports (output only; checked bitwise neutral for the physics).
+# Question 56, step 6: near-surface winds and wind stress (uas, vas, tauu, tauv) added for the viewer; a 2-day T42 run
+# with and without them: the 510 shared files identical apart from the map lists in three JSON headers.
 schema = 2
 description = "Retuning gate (prepared, not run): path N with both shortwave keys and the TSIS-1 Sun, T42 1 + 5 years; cloud knobs of the chosen candidate"
 model = "primitive"
@@ -184,5 +186,5 @@ temperature = "pressure"
 moisture_budget = true
 start = "365.25day"
 every = "6h"
-maps = ["ts", "tas", "tos", "sic", "snw", "mrso", "precip", "evap", "pw", "olr", "asr", "psl", "u200", "clt", "clwvi", "olr_cs", "asr_cs", "rsdt", "cl_lts", "lts", "precip_conv", "precip_ls", "cape", "conv_active", "conv_skipped", "conv_top_p", "pblh", "huss", "lhf", "rh_low", "wlow", "qlow_bl", "qlev1_bl", "qlow_conv", "qlev1_conv", "qlow_ls", "qlev1_ls", "mrro", "u850", "v850", "t850"]
+maps = ["ts", "tas", "tos", "sic", "snw", "mrso", "precip", "evap", "pw", "olr", "asr", "psl", "u200", "clt", "clwvi", "olr_cs", "asr_cs", "rsdt", "cl_lts", "lts", "precip_conv", "precip_ls", "cape", "conv_active", "conv_skipped", "conv_top_p", "pblh", "huss", "lhf", "rh_low", "wlow", "qlow_bl", "qlev1_bl", "qlow_conv", "qlev1_conv", "qlow_ls", "qlev1_ls", "mrro", "u850", "v850", "t850", "uas", "vas", "tauu", "tauv"]
 monthly = true
