@@ -253,7 +253,10 @@ impl Plates {
                 c.continental = true;
                 self.budget.turned += area * c.thickness;
             }
-            c.belt = now;
+            // a cell filled outside a belt keeps the time of its last mountain building
+            if now.is_some() {
+                c.belt = now;
+            }
             c.thickness += add / area;
             v -= add;
         }
