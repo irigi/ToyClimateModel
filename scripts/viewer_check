@@ -1,0 +1,41 @@
+#!/usr/bin/env bash
+# Headless layout check of the viewer (owner task of 2026-12-16): for plain start, a case
+# without near-surface temperature, a full-physics case and a saved run, exactly one panel on
+# the left after start, after Tab and after a change of case, inside the window at
+# 1600 × 900 and 1280 × 720, scrolling when needed, overlapping nothing; and every map of
+# the explorer either draws or is greyed out with a reason (godot/ui_check.gd).
+# Usage: scripts/viewer_check <saved run directory> [runs folder for the start page]
+# Build the extension first (./run --build-only). Threads: the model's rayon pool is
+# limited by RAYON_NUM_THREADS (default here 2).
+set -euo pipefail
+cd "$(dirname "$0")/.."
+run=${1:?saved run directory, e.g. ../ToyClimateModel/out/p9/t42_explorer}
+runs=${2:-$(dirname "$(dirname "$(realpath "$run")")")}
+run=$(realpath "$run")
+runs=$(realpath "$runs")
+godot=${GODOT4_BINARY:-$HOME/.local/bin/godot4}
+export RAYON_NUM_THREADS=${RAYON_NUM_THREADS:-2}
+fail=0
+check() {  # label, viewer args...
+  local label=$1; shift
+  echo "== $label"
+  local st
+  set +e
+  timeout 300 "$godot" --headless --path godot -- --ui-check --runs-dir="$runs" "$@" 2>&1 \
+    | grep -E 'ui-check|ERROR|SCRIPT'
+  st=${PIPESTATUS[0]}
+  set -e
+  if [[ $st -ne 0 ]]; then
+    echo "== $label: exit $st"
+    fail=1
+  fi
+}
+check "plain start"
+check "case without temperature" --case=williamson6
+check "full-physics case" --case=worlds/testworld_t21
+check "saved run" --run-dir="$run"
+if [[ $fail -ne 0 ]]; then
+  echo "viewer_check: FAILED"
+  exit 1
+fi
+echo "viewer_check: OK"

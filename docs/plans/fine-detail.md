@@ -1,0 +1,126 @@
+# Drawn fine detail that agrees with the model: design
+
+Fable, 2026-12-17, for the owner's wish of that day: "a self-consistent layer of interpolation that is adding
+plausible details consistent with the model results (like storms, clouds, relief)". Design plus a prototype in Python
+(`tools/detail_prototype.py`). The viewer and the model are unchanged. Figure:
+`docs/figures/P9/fine_detail_prototype.png`.
+
+## 1. What it is, and what it is not
+
+A T42 cell is about 300 km wide. Inside it the model knows one number per quantity. Everything smaller is either
+**derived** from something we do know at a finer scale (relief), or **invented**. The layer must never hide which.
+
+| View | Content | Status |
+|---|---|---|
+| 1 Model grid | the cells as they are | model output |
+| 2 Smooth | interpolated | model output, smoothed |
+| 3 Relief detail | temperature and rain corrected for real mountains (SPEC.md §9.4.9, guide `maps-and-exports.md`) | derived, testable |
+| 4 Drawn detail | clouds, rain cells, storm shapes | **invented**, labelled on screen and in every export |
+
+Views 3 and 4 may be combined. Climate maps (month, season, year) stop at view 3: invented weather averages out, so
+drawing it there would be false. View 4 exists only for "Now".
+
+## 2. Seven rules
+
+1. **Cell means are kept.** Cover, rain, snowfall and cloud water, averaged over a cell, equal the model's value (1e-6
+   relative). Wind and pressure detail averages to zero over a cell.
+2. **One hidden pattern for everything.** Clouds, rain and gusts come from the same field g, so rain falls out of
+   clouds and the heaviest rain lies under the thickest cloud.
+3. **It moves with the model's wind**, and small features live shorter than large ones.
+4. **Same world, seed and time give the same picture**, also when the user jumps in time. No state is carried.
+5. **No places, only conditions.** Statistics depend on model quantities (cover, rain rate, convective share, wind
+   shear), never on latitude, longitude or "Earth". They are calibrated on Earth once, then fixed.
+6. **Nothing is added that the model contradicts.** A drawn storm needs a storm in the model.
+7. **It never goes back into the model**, a score, a climate class or a station statistic.
+
+## 3. Method, as tested
+
+- **Pattern g(x, t).** Noise on the sphere in octaves, from 4 cells down to the display grid. An octave of wavelength λ
+  lives τ = 1 day (λ / 1000 km)^(2/3). Each is the sum of two copies half a lifetime apart, carried by the
+  850 hPa wind from birth and faded by sin and cos of their age. So the variance stays constant, nothing is stretched
+  for long, and any time can be computed directly.
+- **Cloud.** Cloud where g + d > 0, with a soft edge. The shift d is one number per cell, interpolated between cells
+  and adjusted until the cell means fit; a last small correction makes them exact.
+- **Rain.** Same g, higher threshold, so it lies inside the cloud; plus weak drizzle. It is scaled by a factor that
+  varies smoothly between cells. One factor per cell gives visible squares; this was tried.
+- **Cloud brightness** needs thickness as well as cover: where cover is 100 % the cover map is a flat white sheet.
+- **Tropical storms**: section 4.
+
+Measured on `out/p9/t42_explorer` at steps 0, 400, 730 and 1086 (8 × 8 points per cell):
+
+| Check | Result |
+|---|---|
+| Cell means of cloud and rain | exact to 1e-15 |
+| Same before the last correction | cloud 0.02–0.03 rms; rain 13–21 % of the mean |
+| Same call twice | identical |
+| Drawn cloud after 3 min / 1 h / 6 h, correlation | 0.999 / 0.92 / 0.64 (model's own cover: 1.000 / 0.996 / 0.85) |
+| Wet points without cloud, in cells that have cloud | 161 to 796, of tens of thousands wet |
+| Largest rain, cell → drawn | 290 → 1020 mm/day |
+
+**Known faults of the prototype:**
+
+- 34 to 67 cells per step have rain but no cloud at that moment **in the model's own output**; they are drawn as plain squares.
+  Find out why first (cloud and rain of different steps, or rain from evaporating cloud), then decide.
+- The last rain correction is still large next to dry cells, and faint square edges remain there.
+- Cloud water was **assumed** (80 g m⁻²), because the weather stream has none. It needs `clwvi`, better low and high
+  cloud separately.
+- Patterns look equally lumpy everywhere. Real decks, trade cumulus and fronts differ (section 5, step 5).
+- The roughness of the pattern and the raining share were set by eye, not calibrated. The wind at 850 hPa moves all clouds.
+
+## 4. Hurricanes
+
+**What the model does.** SPEC.md §9.7 says "no tropical cyclones". That is too strong. One year of T42
+(`tools/tropical_storms.py`) has **8** warm-core tropical storms, in the right seasons: five in the southern summer, one in
+the Arabian Sea in May, two near the Philippines in autumn. The deepest has 957 hPa and 28 m/s and moves from 7°N 132°E to
+24°N 118°E, as real typhoons do. Earth has roughly 80–90 a year (from memory).
+
+**What is wrong with them.** Far too few (none in the Atlantic this year), far too wide, no eye, no hurricane-force wind
+(33 m/s). A storm's core is some 50 km, a sixth of a cell. Published models improve in number and strength towards 25 km,
+and winds remain too weak even there. T42 cannot be tuned out of this. One year and one set of limits: the number 8 is an
+indication.
+
+**What to draw (view 4).** Only the model's own storms, sharpened:
+
+- Find the lows as in the prototype (pressure, warm core, spin from the model's vorticity, so the sense is right on any
+  planet and for retrograde rotation). Follow the centre between steps.
+- Replace g near the centre by a spiral with an eye. Rain and cloud then follow, with cell totals kept. Tested: the
+  storm of step 1086 gets bands and an eye and still carries the model's rain.
+- Wind: a published profile (Holland 1980, to be fetched) joined to the model's wind at about 500 km. The core wind is an
+  estimate, limited by the potential intensity of the place, and labelled so.
+
+**What to map (a new diagnosed map, "Hurricane conditions").** For the climate view, where storms could form is better
+than drawing them: a genesis index from sea temperature, humidity aloft, wind shear and vorticity, and the potential
+intensity (Emanuel; constants from the paper). It works from coarse fields, and has been used for tidally locked
+planets: Komacek, Chavas and Abbot (2020, ApJ 898, 115) find the best conditions at rotation periods of 8–10 days;
+Yan and Yang (2020, A&A) got storms directly at about 50 km. Its constants are fitted on Earth, so on other planets it
+is shown as a relative map. Needs monthly temperature and humidity on levels, and winds at 200 and 850 hPa.
+
+## 5. Work order for Opus (one PR each; after the viewer parts A–C)
+
+1. **Weather stream:** add `clwvi`, low and high cloud, `precip_conv`, u and v at 200 hPa as optional fields, with monthly
+   temperature and humidity on levels for the index. Output only; `scripts/regress` bitwise. Explain the cells that rain
+   without cloud.
+2. **Rust module `atlas/detail`**, written from this document, with tests: rules 1, 2 and 4; a uniform field stays statistically uniform (no
+   seam at 0°E, no bunching at the poles); retrograde and slow rotators; a planet with no water gives no detail.
+3. **Viewer:** the four views of section 1 and the label "drawn detail, invented". The GPU draws from the same pattern: upload
+   the cell shifts d and factors as small textures and use one shared noise texture on both sides. GPU and CPU agree within
+   0.02 in cover. This replaces the cloud noise now in `atlas.gdshaderinc`, which keeps the mean only where it does not
+   clip.
+4. **Storms** as in section 4, and the conditions map.
+5. **Character of the clouds:** pattern size and stretching from model quantities: shear stretches along the shear,
+   strong stability with low cloud gives decks with small cells, a high convective share gives isolated towers, strong
+   temperature gradients at 850 hPa give bands along them.
+6. **Calibration**, once, on Earth: size spectrum of clouds and share of a cell that rains, against one public satellite
+   data set, with half the data held out. It shares the rain statistics of P8 (§9.4.9); the two must not become two
+   different rain generators.
+7. **Relief finer than the heightmap**, only for generated worlds with coarse maps: roughness continued from the map's
+   own spectrum; cell means, coastlines and river directions unchanged. Earth and the TropoPlate worlds have fine maps
+   already; show those at full resolution first.
+
+Stop and report if: rule 1 fails after the smooth correction by more than 30 % of the mean anywhere that matters; view 4 costs
+more than 10 ms per frame on the owner's machine; a step needs a change of the physics.
+
+## 6. For the owner to decide
+
+1. SPEC.md: add view 4 to P9 V2, and correct §9.7 to "T42 makes a few weak, too wide tropical storms and no hurricanes".
+2. Whether drawn detail is on by default in the live planet view (recommended: yes, with its label) and off in all maps (recommended).
