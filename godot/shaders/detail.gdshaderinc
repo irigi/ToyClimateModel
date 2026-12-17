@@ -35,6 +35,26 @@ struct DetLoc {
 	float px;
 };
 
+// sin and cos of x [rad] to f32 rounding, from + and * only. The built-in ones may be off by
+// 1e-4 and more on some GPUs (Intel's), which is 1 km on the ground, and a tenth of a polar cell in μ.
+vec2 det_sincos(float x) {
+	float q = floor(x * 0.6366197723675814 + 0.5);
+	// π/2 in two parts, so that the reduction keeps its digits
+	float y = (x - q * 1.5703125) - q * 4.838267948966e-4;
+	float z = y * y;
+	float s = y + y * z * (-1.6666654611e-1 + z * (8.3321608736e-3 - z * 1.9515295891e-4));
+	float c = 1.0 - 0.5 * z + z * z * (4.166664568298827e-2 + z * (-1.388731625493765e-3 + z * 2.443315711809948e-5));
+	int k = int(q) & 3;
+	vec2 r = (k & 1) == 0 ? vec2(s, c) : vec2(c, s);
+	if (k == 1 || k == 2) {
+		r.y = -r.y;
+	}
+	if (k >= 2) {
+		r.x = -r.x;
+	}
+	return r;
+}
+
 uint det_hash(ivec3 q, uint seed) {
 	uint h = (uint(q.x) * 73856093u) ^ (uint(q.y) * 19349663u) ^ (uint(q.z) * 83492791u)
 			^ (seed * 2654435761u);
@@ -163,10 +183,10 @@ vec3 det_unbend(vec3 x) {
 		// loses accuracy on large arguments
 		float arg = det_bend[6 * b + 4] * d + det_bend[6 * b + 5];
 		arg -= 6.283185307179586 * floor(arg / 6.283185307179586);
-		float t = -det_bend[6 * b + 3] * sin(arg);
-		float sh = sin(0.5 * t);
+		float t = -det_bend[6 * b + 3] * det_sincos(arg).x;
+		float sh = det_sincos(0.5 * t).x;
 		// 1 − cos t as 2 sin²(t/2): t is small, and 1 − cos t would lose its digits in f32
-		x = x * (1.0 - 2.0 * sh * sh) + cross(a, x) * sin(t) + a * d * (2.0 * sh * sh);
+		x = x * (1.0 - 2.0 * sh * sh) + cross(a, x) * det_sincos(t).x + a * d * (2.0 * sh * sh);
 	}
 	return x;
 }
@@ -174,13 +194,15 @@ vec3 det_unbend(vec3 x) {
 // Cover (0–1), rain (mm/day), cloud water (−1 without) and brightness (−1 without cloud water)
 // at (lat, lon) in degrees, drawn in model cell `cell` (j · nlon + i, from det_cellmap).
 vec4 detail_at(float lat, float lon, int cell) {
-	float mu = sin(lat * DET_DEG);
+	vec2 scl = det_sincos(lat * DET_DEG);
+	float mu = scl.x;
 	float lr = lon * DET_DEG;
 	// cos φ directly: √(1 − μ²) would magnify the GPU's rounding of μ near the poles (by
 	// μ / cos φ, about 100 at 89.5°) and move the point in the noise lattice
-	float c0 = cos(lat * DET_DEG);
-	float sl = sin(lr);
-	float cl = cos(lr);
+	float c0 = scl.y;
+	vec2 sco = det_sincos(lr);
+	float sl = sco.x;
+	float cl = sco.y;
 	vec3 r = vec3(c0 * cl, c0 * sl, mu);
 	// the place in the straight cells drawn here (its cell from the CPU)
 	vec3 y = det_unbend(r);
