@@ -7,6 +7,8 @@
 //!   thickest crust, and no deposit past it counted);
 //! - row 2: the land fraction of the last moment within 0.01 of the target on the icosphere and
 //!   the heightmap (`generate::finish`);
+//! - *added after the worlds of 2026-12-17:* at most 2 % of the continental cells are margin left
+//!   at most h_ref / 2 thick by the overflow (seed 1 had 13 % before the fix);
 //! - row 8: the largest piece of the last moment, alone, turned through a full circle: crust and
 //!   ψ bitwise, cell centres back to 1e-12;
 //! - row 11: every ocean cell of the last moment has the depth of the depth–age law and an age
@@ -52,12 +54,23 @@ fn checked_history(seed: u64, s: &GenerateSettings, threads: usize) -> (Plates, 
         .filter(|(_, s)| h.inside(**s))
         .filter_map(|(c, _)| c.map(|c| c.thickness))
         .fold(0.0, f64::max);
+    // margin cells left thin by the overflow (found in the worlds of PR E2: 481 of 3647 in seed 1)
+    let half = 0.5 * h.budget.reference_thickness;
+    let (thin, land) = h
+        .plates
+        .iter()
+        .flat_map(|p| p.crust.iter().zip(&p.psi))
+        .filter(|(_, s)| h.inside(**s))
+        .filter_map(|(c, _)| c.filter(|c| c.continental))
+        .fold((0, 0), |(t, l), c| {
+            (t + usize::from(c.thickness <= half), l + 1)
+        });
     let r = &h.evolution.rifts;
     let count = |f: &dyn Fn(&super::rift::Rift) -> bool| r.iter().filter(|x| f(x)).count();
     let line = format!(
         "seed {seed}: gap {gap:.3} overlap {lap:.3}; {cover}; plates ≥ {fewest} after 100 Myr, {} at the end; \
          pieces ≤ {most_pieces}, {} at the end; {} joins; rifts {} (for number {}, along sutures {}); thickest {:.1} km; \
-         slowed {} steps; {:.0} s",
+         slowed {} steps; continental cells at most h_ref / 2 thick {thin} of {land}; {:.0} s",
         h.plate_numbers().len(),
         h.plates.len(),
         h.joins.len(),
@@ -71,6 +84,7 @@ fn checked_history(seed: u64, s: &GenerateSettings, threads: usize) -> (Plates, 
     assert!(fewest >= 4, "{line}");
     assert!(thickest <= s.collision.max_thickness_m, "{line}");
     assert_eq!(h.budget.over_max_thickness, 0, "{line}");
+    assert!(thin * 50 <= land, "{line}");
     (h, line)
 }
 
