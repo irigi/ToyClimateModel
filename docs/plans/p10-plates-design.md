@@ -149,6 +149,9 @@ When step 6 removes a **continental** cell of piece b under continental piece a,
    cells farther out (2 W_belt, then 4 W_belt). What does not fit within 4 W_belt becomes new continental margin: the
    ocean cells (thinner than h_ref) nearest to the point turn continental at h_ref, their own crust booked as `turned`;
    a full piece passes the rest to the other pieces of its plate, then to the nearest (owner's ruling 3, 2026-12-17).
+   Continental cells left at most h_ref / 2 thick by an earlier overflow (its last cell takes only the rest) are filled
+   before new ocean is turned: without this, generated worlds kept 13 % of their continental cells 7–20 km thick, specks
+   of sea inside the continents (found in the worlds of PR E2, 2026-12-17).
    Nothing is piled above h_max (the only exception, no ocean cell left on the sphere, is counted). Never drop any volume.
 3. Set `belt` (time of the last mountain building) to now on the receivers.
 4. Add to the pair's `shortening` the step times the closing speed summed over the continental contact, divided by
