@@ -42,6 +42,7 @@ fn trench(w: f64) -> Plates {
             belt: None,
             rest: None,
             under: None,
+            plume: 0.0,
         },
         2,
     );
@@ -132,6 +133,7 @@ fn varied_continent() -> (Plates, Vec<f64>) {
                 belt: None,
                 rest: land.then(|| thick(x)),
                 under: None,
+                plume: 0.0,
             }
         },
         1,

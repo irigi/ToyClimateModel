@@ -101,6 +101,7 @@ fn land_fraction_at_final_moment() {
                 belt: None,
                 rest: None,
                 under: None,
+                plume: 0.0,
             }
         },
         1,

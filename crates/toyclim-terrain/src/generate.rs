@@ -25,7 +25,7 @@ use crate::plates::{PlateCrust, PlateMoment, Plates, Settings, V3};
 use serde::{Deserialize, Serialize};
 
 /// What the generated world lacks (design PR G, short form).
-pub const MISSING: &str = "hotspots, crustal sinks other than the decay (forearc erosion, \
+pub const MISSING: &str = "crustal sinks other than the decay (forearc erosion, \
                            delamination), fine relief (nearest-cell map of the icosphere), erosion \
                            and drainage (G2)";
 
@@ -66,6 +66,10 @@ pub struct GenerateSettings {
     pub nlat: usize,
     /// Collision, belts and their decay.
     pub collision: Settings,
+    /// Number of hotspots, fixed in the world frame (design 5.7); their volume rates are sourced
+    /// (`Settings::plume_ocean_km3_per_yr`). *Assumption* (a count of deep-rooted hotspots needs e.g.
+    /// Courtillot et al. 2003, doi:10.1016/S0012-821X(02)01048-8, not read).
+    pub hotspots: usize,
 }
 
 impl Default for GenerateSettings {
@@ -84,6 +88,7 @@ impl Default for GenerateSettings {
             land_fraction: 0.3,
             nlat: 360,
             collision: Settings::default(),
+            hotspots: 10,
         }
     }
 }
@@ -264,6 +269,7 @@ pub fn start(seed: u64, s: &GenerateSettings, threads: usize) -> Plates {
                     belt: None,
                     rest: Some(h),
                     under: None,
+                    plume: 0.0,
                 }
             } else {
                 PlateCrust {
@@ -273,6 +279,7 @@ pub fn start(seed: u64, s: &GenerateSettings, threads: usize) -> Plates {
                     belt: None,
                     rest: None,
                     under: None,
+                    plume: 0.0,
                 }
             }
         },
@@ -282,6 +289,9 @@ pub fn start(seed: u64, s: &GenerateSettings, threads: usize) -> Plates {
     h.evolution.motion = s.motion.clone();
     h.evolution.rift = s.rift.clone();
     h.evolution.next_rift = s.rift.every_myr;
+    // drawn from a stream of their own, so that the plates do not depend on their number
+    let mut spots = Rng::new(seed ^ 0x6807_5f07);
+    h.evolution.hotspots = (0..s.hotspots).map(|_| spots.unit_vector()).collect();
     h.rng = rng;
     set_water(&mut h, s);
     h

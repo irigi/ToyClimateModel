@@ -44,6 +44,7 @@ fn two_discs_collide() {
                 belt: None,
                 rest: None,
                 under: None,
+                plume: 0.0,
             }
         },
         2,
@@ -174,6 +175,7 @@ fn belts_decay() {
                 belt: None,
                 rest: None,
                 under: None,
+                plume: 0.0,
             },
             1,
         );
@@ -262,6 +264,7 @@ fn sutures_stay_over_1_gyr() {
                 belt: None,
                 rest: None,
                 under: None,
+                plume: 0.0,
             },
             2,
         );
@@ -355,6 +358,7 @@ fn record_one_collision() {
                 belt: None,
                 rest: None,
                 under: None,
+                plume: 0.0,
             }
         },
         2,
@@ -397,6 +401,7 @@ fn decay_alone_and_after_an_old_save() {
             belt: None,
             rest: None,
             under: None,
+            plume: 0.0,
         },
         1,
     );
@@ -450,6 +455,7 @@ fn ocean_as_thick_as_h_ref_takes_no_margin() {
             belt: None,
             rest: None,
             under: None,
+            plume: 0.0,
         },
         2,
     );

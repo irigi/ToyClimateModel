@@ -51,6 +51,7 @@ fn one_plate(level: usize) -> Plates {
                 belt: None,
                 rest: None,
                 under: None,
+                plume: 0.0,
             }
         },
         2,
@@ -170,6 +171,7 @@ fn suture_split_follows_it_exactly() {
                 belt: None,
                 rest: None,
                 under: None,
+                plume: 0.0,
             }
         },
         2,
@@ -335,6 +337,7 @@ fn stuck_cell_is_repaired() {
             belt: None,
             rest: None,
             under: None,
+            plume: 0.0,
         },
         2,
     );

@@ -309,7 +309,7 @@ across a continent; the enclosure was checked on the deposit's own piece only.)
 floor (above 7.1 km) that goes under a piece is accreted to that piece as new margin (`accrete_to`, margin thickness)
 for the share `arc_accretion` = 0.88 (**source:** Clift et al. 2009, Fig. 6 caption, p. 88: 88 % of the arc crust in the
 Taiwan collision reaches the Asian margin); the rest sinks (`arc_sunk`), and so does what no cell can take. Booked as
-`arc` and `arc_accreted`. Only arc magma: thick plateau crust (5.7) is a separate question. *Test*
+`arc` and `arc_accreted`. Only arc magma: plateau crust (5.7) sinks. *Test*
 `activity_tests::accreted_arc_is_booked`: accreted + sunk = magma carried, accreted = 0.8800 of it, volume added = `arc`,
 all to 1e-9.
 
@@ -392,11 +392,29 @@ A capped value is a lower bound of the depth, so a sum ψ_p + ψ_q < 0 with p at
 
 ### 5.7 Hotspots
 
-N points fixed in the world frame. Each step adds volume r·dt (r **[source]**) to the crust cell above, on whichever plate it is. An island's height
-comes from isostasy of its extra thickness on sea floor that sinks with age, so chains sink by themselves. Book as `plume`.
+N points fixed in the world frame, drawn at the start from a random stream of their own (so that the plates do not depend
+on N). N = 10 is an *assumption*: a count of deep-rooted hotspots needs a source (e.g. Courtillot et al. 2003,
+doi:10.1016/S0012-821X(02)01048-8, not read). The rates are sourced (owner's ruling 7 of question 107): Clift et al. (2009)
+§7.1, oceanic plateaus 1.1 km³/a (152 × 10⁶ km³ over 140 Ma), and §7.2, continental flood basalts with their roots
+0.12 km³/a. At each step the oceanic rate is shared among the hotspots under sea floor and the continental rate among
+those under continents, so the totals are Clift's whenever a hotspot is under each; N changes only how the crust is
+spread. The crust goes to the cell above, on whichever piece covers the point, up to h_max (the rest is booked
+`plume_capped`).
 
-*Tests.* (a) One plate at constant speed: the chain's cells have `made` unchanged, and the distance of each volcano from the point = speed × time since
-it formed, within a cell. (b) `plume` = N r T to 1e-9.
+On a continent it is `plume` (row 10). On sea floor it is kept apart, `PlateCrust::plume`, as part of the cell's
+thickness: the cell stands higher by Airy isostasy of its crust beyond 7.1 km, (h − 7.1 km)(ρ_m − ρ_o)/(ρ_m − ρ_w) above
+the depth–age law (`elevation::ocean_elevation`; above the datum by (ρ_m − ρ_w)/ρ_m of that), and sinks with its age, so
+chains sink by themselves. When the sea floor goes under, its plume crust **sinks** (`plume_sunk`): no paper read gives a
+share of plateau crust that continents keep (Clift 2009 §7.1: how much would be preserved "we do not know"; seamount
+chains are "mostly subducted", only slices < 1 km thick are offscraped), so none is accreted (ruling 7). Only arc magma
+is accreted (5.5a). A plume-bearing cell that turns continental by an arc, a collision or a margin books its plume crust
+as `plume`, the rest of its magma as `arc`.
+
+*Tests* (`hotspot_tests.rs`). (a) Two plates turning together at a constant rate (nothing opens): the chain's cells keep
+`made`, and the cell that took crust at time t lies, at the end T, where the plate carried the hotspot in T − t, within a
+cell (measured 0.024 rad, spacing 0.035). (b) Crust made = the rates × T to 1e-9, all kept (on sea floor as
+`PlateCrust::plume`, on continent as `plume`, row 10 to 1e-9). (c) Plume crust on a cell turned continental is booked as
+`plume`, not `arc`. (d) Sea floor 7.1 km thick stands at the depth–age law; thicker stands higher.
 
 ### 5.8 Plate motions
 

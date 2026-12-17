@@ -50,6 +50,20 @@ pub fn continental_elevation(thickness: f64) -> f64 {
         - NEW_OCEAN_CRUST_THICKNESS * (1.0 - RHO_OCEANIC_CRUST / RHO_MANTLE)
 }
 
+/// Elevation \[m\] above the datum of sea floor of age `t` \[Myr\] whose crust is `thickness` \[m\]
+/// thick (design 6): the depth–age law, raised by Airy isostasy of the crust beyond 7.1 km (arc magma,
+/// plume crust) against water, (h − 7.1 km)(ρ_m − ρ_o)/(ρ_m − ρ_w); a part above the datum displaces no
+/// water and stands by (ρ_m − ρ_w)/ρ_m of that. New crust 7.1 km thick is exactly the depth–age law.
+pub fn ocean_elevation(t: f64, thickness: f64) -> f64 {
+    let extra = (thickness - NEW_OCEAN_CRUST_THICKNESS).max(0.0);
+    let e = -depth_age(t) + extra * (RHO_MANTLE - RHO_OCEANIC_CRUST) / (RHO_MANTLE - RHO_WATER);
+    if e > 0.0 {
+        e * (RHO_MANTLE - RHO_WATER) / RHO_MANTLE
+    } else {
+        e
+    }
+}
+
 /// Sea level \[m above the datum\] at which cells of heights `z` \[m\] and areas `area` hold
 /// `volume` \[sr·m\] of water below it: the root of Σ area · max(0, s − z) = volume, exact on the
 /// piecewise-linear curve (cells sorted by height, ties by index).

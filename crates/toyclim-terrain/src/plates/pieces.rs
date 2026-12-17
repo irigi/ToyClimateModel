@@ -287,6 +287,7 @@ impl Plates {
                         belt: None,
                         rest: None,
                         under: None,
+                        plume: 0.0,
                     })
                 });
             }

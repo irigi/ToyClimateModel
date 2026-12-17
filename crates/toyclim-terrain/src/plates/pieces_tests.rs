@@ -57,6 +57,7 @@ fn two_halves(level: usize) -> Plates {
                 belt: None,
                 rest: None,
                 under: None,
+                plume: 0.0,
             }
         },
         1,
@@ -277,6 +278,7 @@ fn joined_plate_spreads() {
             belt: None,
             rest: None,
             under: None,
+            plume: 0.0,
         },
         2,
     );
@@ -338,6 +340,7 @@ fn restart_with_joins() {
                 belt: None,
                 rest: None,
                 under: None,
+                plume: 0.0,
             },
             2,
         );
