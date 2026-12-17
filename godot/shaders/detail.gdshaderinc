@@ -157,6 +157,20 @@ vec4 det_smooth(sampler2D t, DetLoc l) {
 	return up * (1.0 - l.wj) + dn * l.wj;
 }
 
+// DetailGrid::pole_min: the value of smooth_min at a pole, the mean of the whole polar row (all
+// its cells meet there) without the cells that have no shape to scale (EMPTY_K, 1e30)
+vec4 det_pole(sampler2D t, int j) {
+	vec4 s = vec4(0.0);
+	vec4 n = vec4(0.0);
+	for (int i = 0; i < det_nlon; i++) {
+		vec4 v = texelFetch(t, ivec2(i, j), 0);
+		vec4 use = vec4(lessThan(v, vec4(1e29)));
+		s += min(v, vec4(1e29)) * use;
+		n += use;
+	}
+	return mix(vec4(1e30), s / max(n, vec4(1.0)), vec4(greaterThan(n, vec4(0.0))));
+}
+
 // DetailGrid::smooth_min at the point, all four channels
 vec4 det_smooth_min(sampler2D t, DetLoc l) {
 	int dj = l.py < 0.0 ? -1 : 1;
@@ -164,9 +178,12 @@ vec4 det_smooth_min(sampler2D t, DetLoc l) {
 	float wy = abs(l.py);
 	float wx = abs(l.px);
 	vec4 own = det_cell(t, l.j, l.i);
-	vec4 ns = min(own, det_cell(t, l.j + dj, l.i));
+	int jn = l.j + dj;
+	bool beyond = jn < 0 || jn >= det_nlat;
+	vec4 pole = beyond ? det_pole(t, l.j) : vec4(0.0);
+	vec4 ns = min(own, beyond ? pole : det_cell(t, jn, l.i));
 	vec4 ew = min(own, det_cell(t, l.j, l.i + di));
-	vec4 corner = min(min(ns, ew), det_cell(t, l.j + dj, l.i + di));
+	vec4 corner = min(min(ns, ew), beyond ? pole : det_cell(t, jn, l.i + di));
 	return (own * (1.0 - wx) + ew * wx) * (1.0 - wy) + (ns * (1.0 - wx) + corner * wx) * wy;
 }
 

@@ -312,12 +312,32 @@ impl DetailGrid {
         up * (1.0 - w) + dn * w
     }
 
+    /// The value of [`DetailGrid::smooth_min`] at a pole (row `j` beyond the first or last): the
+    /// mean of the whole polar row, since all its cells meet there (question 90). The smallest
+    /// would leave a dry hole at the pole; a cell still never uses more than its own value.
+    fn pole_min(&self, f: &[f64], j: i64) -> f64 {
+        let r = j.clamp(0, self.nlat as i64 - 1) as usize;
+        let row = &f[r * self.nlon..(r + 1) * self.nlon];
+        // cells without a shape to scale (EMPTY_K) have no say
+        let (s, n) = row
+            .iter()
+            .filter(|&&x| x < EMPTY_K)
+            .fold((0.0, 0), |(s, n), &x| (s + x, n + 1));
+        if n > 0 {
+            s / n as f64
+        } else {
+            f64::INFINITY
+        }
+    }
+
     /// [`DetailGrid::smooth_min`] at one point.
     pub fn smooth_min_at(&self, l: &Loc, f: &[f64]) -> f64 {
         let (nlat, nlon) = (self.nlat, self.nlon);
         let at = |j: i64, i: i64| -> f64 {
-            let j = j.clamp(0, nlat as i64 - 1) as usize;
-            f[j * nlon + i.rem_euclid(nlon as i64) as usize]
+            if j < 0 || j >= nlat as i64 {
+                return self.pole_min(f, j);
+            }
+            f[j as usize * nlon + i.rem_euclid(nlon as i64) as usize]
         };
         let (j, i) = (l.j as i64, l.i as i64);
         let (dj, wy) = (if l.py < 0.0 { -1 } else { 1 }, l.py.abs());
@@ -366,8 +386,10 @@ impl DetailGrid {
         let (s, nlat, nlon) = (self.sub, self.nlat, self.nlon);
         let (rows, cols) = self.shape();
         let at = |j: i64, i: i64| -> f64 {
-            let j = j.clamp(0, nlat as i64 - 1) as usize;
-            f[j * nlon + i.rem_euclid(nlon as i64) as usize]
+            if j < 0 || j >= nlat as i64 {
+                return self.pole_min(f, j);
+            }
+            f[j as usize * nlon + i.rem_euclid(nlon as i64) as usize]
         };
         // place in the cell from its centre, in half cells: -1 at one edge, 1 at the other
         let place = |p: usize| 2.0 * ((p % s) as f64 + 0.5) / s as f64 - 1.0;

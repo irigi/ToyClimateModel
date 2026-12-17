@@ -1546,3 +1546,52 @@ fn rain_extremes() {
         );
     }
 }
+
+/// Rain near the poles (question 90): the drawing on fine points within 2 degrees of each pole.
+#[test]
+#[ignore]
+fn polar_rain() {
+    let Ok(run) = std::env::var("TOYCLIM_DETAIL_RUN") else {
+        return;
+    };
+    let mut a = crate::atlas::RunArchive::open(std::path::Path::new(&run)).unwrap();
+    let g = a.grid.clone();
+    let steps = a.snapshot_steps(&["precip"]);
+    let dg = DetailGrid::new(&g, VIEWER_SUB);
+    for i in [0usize, 124, 248, 372, 496, 620, 743] {
+        let step = steps[i];
+        let w = SnapshotWeather::read(&mut a, step).unwrap();
+        let mut d = draw(
+            &dg,
+            &w.cells(),
+            a.planet.radius,
+            step as f64 * a.dt,
+            VIEWER_SEED,
+        );
+        d.settle(&dg, &w.cells());
+        for (name, sgn, row) in [("N", 1.0, 0), ("S", -1.0, g.nlat - 1)] {
+            let cells = &w.rain[row * g.nlon..(row + 1) * g.nlon];
+            let mean = cells.iter().sum::<f64>() / g.nlon as f64;
+            let top = cells.iter().cloned().fold(0.0, f64::max);
+            let mut out = String::new();
+            for (d0, d1) in [(0.0, 0.5), (0.5, 1.0), (1.0, 1.5), (1.5, 2.0), (2.0, 3.0)] {
+                let (mut s, mut n, mut m) = (0.0, 0.0, 0.0f64);
+                for r in 0..20 {
+                    let colat = d0 + (d1 - d0) * (r as f64 + 0.5) / 20.0;
+                    for c in 0..1440 {
+                        let (mu, lon) = (
+                            sgn * colat.to_radians().cos(),
+                            (c as f64 * 0.25f64).to_radians(),
+                        );
+                        let e = d.eval_at(&dg, mu, lon).rain;
+                        s += e * colat;
+                        n += colat;
+                        m = m.max(e);
+                    }
+                }
+                out += &format!("  {d0}-{d1}: {:.2} / {m:.1}", s / n);
+            }
+            println!("sample {i} {name}: model row mean {mean:.2} max {top:.2}; drawn mean / max by distance from the pole:{out}");
+        }
+    }
+}
