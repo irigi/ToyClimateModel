@@ -846,3 +846,34 @@ Moved unchanged from `docs/progress.md` on 2026-12-05 (question 16, with the own
     1 %; world cells with more than one piece below 1 %, not cancelling the holes. Sutures are not recomputed. The cause
     (edges just outside nodes) was found on `fable-plates-cover` (8c7c70f). Done in PR E1: all plate tests pass;
     inside the lines 0.9978–1.0024, holes ≤ 0.0074, doubles ≤ 0.0084. Resolved.
+87. **Intel GPU and CPU disagree by up to 0.2 in cover near the poles** (entry 2026-12-17, "Questions 85 and 86
+    decided"). The texture against the CPU at its texel centres: under software GL (llvmpipe) all channels agree (cover
+    max 0.0049, rain 0.0069, brightness 0.0011; 0 of 563 200 over 0.02); on the owner's Intel UHD the cover fails at 70
+    texel centres (max 0.199 at 89.7°S), the rain at 21 (max 0.10, one at 1.3°S, 28.3°E) and the brightness at 2 (max
+    0.023), nearly all within 1.3° of a pole; rms 0.0006. Not the cell borders (fixed by the cell map: round 1) and not the
+    sine of large arguments in the unbending (range reduction: round 2, no change); the GPU is off by a steady amount over
+    runs of neighbouring texels where the CPU's own values a hair away agree, so it is a precision loss in some step of
+    the shader on Intel's hardware that is not yet found. Stopped here (two rounds; and "the 0.02 limit fails with the
+    texture"). Options: (a) find the step (write intermediate values of the shader for the failing texels and compare
+    them with the CPU's; perhaps half a day); (b) compute the texels within a few degrees of the poles on the CPU (about
+    2 % of the texels: about 0.4 s per hour on 2 threads, not measured) and upload them; (c) accept with the numbers
+    recorded. Recommended: (a), then (b) if the step cannot be made precise.
+    **Ruled (owner, 2026-12-17):** use the shader's own sine and cosine (`det_sincos`, the advisor's 8f669de); the 0.02
+    limit stays. Done (entry 2026-12-17, "Questions 87 and 88 solved"): sample 248 passes on the Intel GPU; samples 0 and
+    496 fail at one texel each (question 89).
+88. **Drawn rain keeps the cell totals only at the drawing's own points, not over the picture** (entry 2026-12-17,
+    "Questions 85 and 86 decided"). Rule 1 (1e-6) is enforced at the 64 points per cell from which the factors are fitted.
+    The texture and, before it, D3's per-pixel shader show the continuous drawing between them. Measured on a 0.1° grid
+    (about 780 points per bent cell; T42 detail run, samples 0, 248, 496, 743): cover keeps the means (mean |error|
+    0.002–0.004), rain does not: mean |error| 4–6 % of the mean rain; per cell (over 1 mm/day) median 3 %, 95th
+    percentile 17–21 %, worst 130 %, 200 %, 30 861 % and 8 430 %. The worst cells are those where a large rain factor
+    multiplies a pattern that peaks between the points (the drizzle term e^{3g}); they also give the heaviest drawn rain,
+    2 084–27 838 mm/day on the 0.1° grid against 1 640–2 735 mm/day at the points (not capped, as ordered). Over 30 % in
+    some cells: the plan's stop line. Options: (a) fit the factors on a finer set of points (sub 16 or 32: 4–16 times the
+    CPU time per hour) so that the picture between points follows; (b) fit them on the texture itself (per hour, on the
+    GPU: the texture's cell means, read back, then one correction pass); (c) make the pattern smoother at the finest
+    octave so that points between the fitted ones cannot peak much higher; (d) accept with the numbers recorded.
+    Recommended: measure (a) at sub 16 first (cheap), then decide.
+    **Ruled (owner, 2026-12-17):** rule 1 holds over the picture; use `settle` (the advisor's f754995). Acceptance on the
+    0.1° grid, four samples, cells over 1 mm/day: 95th percentile at most 5 %, no cell over 60 %; cover as it is; heaviest
+    rain not capped. Done (same entry): 95th percentile 2.7–3.3 %, worst 10–20 %.

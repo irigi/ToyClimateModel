@@ -1902,6 +1902,59 @@ Owner order "Questions 85 and 86 decided" (rulings: bent borders with rule 1 ove
 - Checks (at fdffa43): `scripts/check` OK; `scripts/viewer_check out/p9/t42_explorer` OK (912 checks, 0 failed);
   module tests 21 pass, 4 ignored; `--detail-check` as above (passes under software GL, fails on the Intel GPU).
 
+### Questions 87 and 88 solved: two fixes taken over (stopped: questions 89, 90)
+Owner order "Questions 87 and 88 solved" (rulings: the shader's own sine and cosine, 0.02 stays; rule 1 over the picture
+with `settle`, accepted on the 0.1° grid at 95th percentile ≤ 5 % and no cell over 60 % in cells over 1 mm/day; heaviest
+rain not capped). Branch `detail-d3` (#73, draft). **Stopped at step 5**: on the Intel GPU the 0.02 limit fails at one
+texel of 563 200 at samples 0 and 496 (question 89). Machine busy throughout (load 10–17 of 16 cores, other jobs); times
+are wall-clock on 2 threads under that load.
+
+- **Step 1.** origin/main merged (conflicts in this file and closed-questions.md; all entries kept).
+- **Step 2, review and take-over.** `det_sincos` (8f669de): Cephes coefficients, π/2 in two parts and all four quadrants
+  (negative arguments too) are right; taken as is. `settle` (f754995): rain and water are linear in their own cell's
+  closing factor (`rain_b`, `water_b` are 0 wherever the factor is not), so one pass closes the means exactly on the
+  points used and cells do not interact; `wet` is unchanged since rain and its top scale alike. Changed: (i) the points
+  are even in **latitude** and longitude, weighted by cos φ (even in μ they left the tip of the cells at a pole, where all
+  of them meet, to a few points: in the new test a polar cell was 50 % off, 3 % after); (ii) cells without rain are
+  skipped (their water keeps draw's factor; the order allowed it); (iii) the fine fields `rain` and `water` are drawn
+  again from the new factors, so every field of `Detail` is valid after `settle` (the doc says which means are exact
+  where); (iv) one function for the cloud water's two parts (`water_parts`) in `draw`, `eval_at` and `settle`. The
+  viewer calls it for every hour. New test `settle_closes_cells_over_their_region` (8 × 16 cells, 4 points per cell):
+  means on 40 × 40 points per cell that `settle` does not use: rain 90th percentile 66 % → 1.2 %, worst 7 022 % → 3.1 %;
+  water 0.3 %, worst 0.6 %; dry and clear cells, cover and pattern unchanged; fine fields agree with `eval_at` to 1e-9.
+  The ignored run test `rain_extremes` now asserts the owner's acceptance.
+- **Step 3, speed.** Measured first: a point costs about 1.9 µs on one thread, of which the bend 1.2–1.3 µs (18 turns,
+  latency-bound), the pattern 0.5–0.6 µs; the prototype evaluated 3.2–3.6 M points per hour (all 8 192 cells, 16 × 16,
+  ~1 000 hard cells at 32 × 32). Done: water-only cells skipped (~2 500); points bent many at a time (`bend_all`, the same
+  values, 1.31 → 0.92 µs); `draw`'s positions bent once and in parallel (they were bent twice, serially) and its
+  elementwise passes parallel: **draw 2.3–2.7 s → 1.4–1.9 s**. Tried and dropped: an adaptive split of blocks inside a
+  cell (the error is spread over the whole cell, aliasing of the finest octave: no better than a uniform grid at twice the
+  points), a Taylor series and an inline polynomial for the sines (not faster than glibc, slower for single points),
+  water as a trigger of refinement (+0.7 s, the worst water cells unchanged). Result (`rain_extremes`, T42 detail run,
+  samples 0, 248, 496, 743, 2 threads, load ~13): draw + settle **4.5, 3.8, 4.1, 3.9 s** (aim 4 s: met at two samples);
+  in the viewer 3.6–4.6 s per hour (Intel check). Ruling 2: cells over 1 mm/day, median 0.6–0.7 %, **95th percentile
+  2.7–3.3 %, worst 15, 12, 20, 10 %** (prototype: 8–53 %); cover unchanged (mean |error| 0.002–0.004); cloud water in
+  cells with rain 95th percentile 1.1–1.6 %, worst 41, 11, 26, 83 % (the worst in the polar row, rain ≤ 0.03 mm/day).
+- **Heaviest drawn rain** (settled, not capped): at the drawing's points 1 627, 2 440, 1 698, 2 326 mm/day; on the 0.1°
+  grid 1 684, 4 841, 1 708, 6 410 mm/day; 99.99th percentile 800, 815, 719, 822; area over 500 mm/day 2.5–3.7e-4.
+- **Step 4, strips.** Two detail textures: the shown one stays, the other is drawn in 8 strips of 256 rows, one per frame
+  (`render_target_clear_mode` never), and shown when complete; caption and legend follow at the switch. Intel UHD
+  (1600 × 900): the strip frames take 17–21 ms more than a plain frame (1.8–2.3 ms), but **the last frame, which switches
+  the texture and refreshes the Explorer, takes 46–88 ms: longest +69 to +86 ms, aim 30 ms not met**; 159–181 ms in all
+  per hour (one frame of 127 ms before). Graphics memory **+226 MB** (32 → 257 MB; one texture: +133 MB). Not fixed
+  (stopped); next would be to find what the switch frame spends (the refresh, or the first use of the new texture).
+- **Step 5, detail check on the Intel GPU, four samples** (`--detail-check`): cover max 0.0074, 0.0079, 0.0014, 0.0035;
+  brightness max 0.0021, 0.0009, 0.0020, 0.0008; rain max 0.0210 (FAILED, 1 texel), 0.0063, 0.0205 (FAILED, 1 texel),
+  0.0069. Without `settle` (temporary switch) the same two texels fail (0.0240, 0.0200): older than `settle`, not seen
+  before because only sample 248 had been checked on the Intel GPU. Cost per frame: globe 0.10–0.40 ms, map 0.65–0.99 ms
+  (limit 10). While an hour was drawn the window drew 230–277 frames. Question 89.
+- **Found: a rain spot at the tip of the polar cells** (question 90). In a cell at a pole, half the rain can lie in the
+  eighth of the cell nearest the pole (sample 496: up to 47 mm/day 0.3° from the pole, cell mean 0.9 mm/day).
+- **Not done** (stopped): step 6 (the left panel after Tab, figures before and after, closest zoom, the poles by eye,
+  /code-review with fixes); the strip aim.
+- Checks (at 40d33cf): `scripts/check` OK; `scripts/viewer_check` on out/p9/t42_explorer OK (912 checks, 0 failed);
+  module tests 19 pass, 4 ignored; `rain_extremes` passes the acceptance at all four samples; `--detail-check` as above.
+
 ## 2026-12-17 (3) — P10 plates PR E1 (owner's rulings 1–3) (stopped on row 9's cover, question 103; resumed after the ruling)
 
 Order of 2026-12-17: rulings 1–3 (no half-edge join; shortening averaged over the whole converging edge; crust beyond
@@ -2040,31 +2093,24 @@ Latest ruling each; history in [open-questions.md](progress/open-questions.md), 
     (b) a time step rule by surface pressure (workaround); (c) the cause: the moist physics at low pressure (SBM trigger and
     relaxation against instant grid-scale condensation), or a vertical advection without the explicit limit (as the humidity
     tracer already sub-steps). Needs the owner.
-88. **Drawn rain keeps the cell totals only at the drawing's own points, not over the picture** (entry 2026-12-17,
-    "Questions 85 and 86 decided"). Rule 1 (1e-6) is enforced at the 64 points per cell from which the factors are fitted.
-    The texture and, before it, D3's per-pixel shader show the continuous drawing between them. Measured on a 0.1° grid
-    (about 780 points per bent cell; T42 detail run, samples 0, 248, 496, 743): cover keeps the means (mean |error|
-    0.002–0.004), rain does not: mean |error| 4–6 % of the mean rain; per cell (over 1 mm/day) median 3 %, 95th
-    percentile 17–21 %, worst 130 %, 200 %, 30 861 % and 8 430 %. The worst cells are those where a large rain factor
-    multiplies a pattern that peaks between the points (the drizzle term e^{3g}); they also give the heaviest drawn rain,
-    2 084–27 838 mm/day on the 0.1° grid against 1 640–2 735 mm/day at the points (not capped, as ordered). Over 30 % in
-    some cells: the plan's stop line. Options: (a) fit the factors on a finer set of points (sub 16 or 32: 4–16 times the
-    CPU time per hour) so that the picture between points follows; (b) fit them on the texture itself (per hour, on the
-    GPU: the texture's cell means, read back, then one correction pass); (c) make the pattern smoother at the finest
-    octave so that points between the fitted ones cannot peak much higher; (d) accept with the numbers recorded.
-    Recommended: measure (a) at sub 16 first (cheap), then decide.
-87. **Intel GPU and CPU disagree by up to 0.2 in cover near the poles** (entry 2026-12-17, "Questions 85 and 86
-    decided"). The texture against the CPU at its texel centres: under software GL (llvmpipe) all channels agree (cover
-    max 0.0049, rain 0.0069, brightness 0.0011; 0 of 563 200 over 0.02); on the owner's Intel UHD the cover fails at 70
-    texel centres (max 0.199 at 89.7°S), the rain at 21 (max 0.10, one at 1.3°S, 28.3°E) and the brightness at 2 (max
-    0.023), nearly all within 1.3° of a pole; rms 0.0006. Not the cell borders (fixed by the cell map: round 1) and not the
-    sine of large arguments in the unbending (range reduction: round 2, no change); the GPU is off by a steady amount over
-    runs of neighbouring texels where the CPU's own values a hair away agree, so it is a precision loss in some step of
-    the shader on Intel's hardware that is not yet found. Stopped here (two rounds; and "the 0.02 limit fails with the
-    texture"). Options: (a) find the step (write intermediate values of the shader for the failing texels and compare
-    them with the CPU's; perhaps half a day); (b) compute the texels within a few degrees of the poles on the CPU (about
-    2 % of the texels: about 0.4 s per hour on 2 threads, not measured) and upload them; (c) accept with the numbers
-    recorded. Recommended: (a), then (b) if the step cannot be made precise.
+90. **A rain spot at the tip of the polar cells** (entry 2026-12-17, "Questions 87 and 88 solved"). At a pole all the
+    polar cells meet; each has its own rain factor, fitted at points no nearer the pole than a quarter of the cell, while
+    near the tip they all draw from the same small piece of the planet. A cell whose points saw little cloud gets a large
+    factor, which multiplies the shared pattern at the tip: sample 496, a north polar cell, up to 47 mm/day at 0.3° from
+    the pole against a cell mean of 0.9; half its rain in the eighth of the cell nearest the pole. `settle` keeps the cell
+    mean right but not the shape. Not looked at by eye yet (step 6). It comes from the model grid (polar cells are
+    wedges), not from a rule that depends on latitude. Options: (a) fit the factors in `draw` on points even in latitude
+    weighted by area too (as `settle` integrates), so the tip is seen when the factor is set; (b) accept. Recommended:
+    look at it first, then (a).
+89. **Intel GPU: rain over 0.02 at one texel at samples 0 and 496** (entry 2026-12-17, "Questions 87 and 88 solved").
+    0.0210 at 23.69°N, 152.45°E (GPU 1.296, CPU 1.338 mm/day) and 0.0205 at 89.69°S, 7.34°W (1.891 against 1.932);
+    1 of 563 200 checked texels each; samples 248 and 743, and cover and brightness everywhere, pass. Not caused by
+    `settle` (same texels without it: 0.0240, 0.0200). At both, the CPU's own values 1e-4° away differ from each other by
+    up to 0.09 and 3.0 mm/day: steep places. A possible cause, not tested (stopped): in `det_locate` the cell is forced
+    from the CPU's cell map but the place in the cell (px, py) is wrapped; a texel that f32 puts just across a border would
+    take its `smooth_min` weights from the neighbour on the wrong side. Options: (a) clamp px and py towards the forced
+    cell instead of wrapping and check the four samples again (one round); (b) a different limit for isolated texels
+    (needs you). Recommended: (a).
 52. **P10 G1a row 11 (ridge age and depth) not met** (entry 2026-12-16, questions 43/46/47, step 7): 42 of 665 ridge cells
     outside spacing/(ω cos φ) + dt, worst 2.06×; spurious young crust near λ ≈ −5.75° from the gap-fill rule. Rows 8, 9, 12 pass.
     Next session continues on the cover rules; the tolerance stays.

@@ -28,6 +28,9 @@ drawing it there would be false. View 4 exists only for "Now".
    detail averages to zero over a cell. A clicked place still shows the model cell's own values. *(Owner, 2026-12-17,
    question 86: bent borders instead of straight cell edges. The price: averaged over the straight model cells instead,
    at step 248 of the T42 detail run, the drawn cover differs from the model's by 0.05 and the rain by 27 % on average.)*
+   *(Owner, 2026-12-17, question 88: for rain, rule 1 holds over the picture, not only at the drawing's own points:
+   accepted on a 0.1° grid, cells over 1 mm/day, 95th percentile of the error at most 5 %, no cell over 60 %. Cover stays
+   as it is, closed at the drawing's points. Done by `Detail::settle`, §8.)*
 2. **One hidden pattern for everything.** Clouds, rain and gusts come from the same field g, so rain falls out of
    clouds and the heaviest rain lies under the thickest cloud.
 3. **It moves with the model's wind**, and small features live shorter than large ones.
@@ -141,3 +144,12 @@ more than 10 ms per frame on the owner's machine; a step needs a change of the p
 3. **Cloud brightness from cloud water** in the planet view: optical depth from the drawn cloud water and the model's
    droplet size, reflection τ / (τ + 7.7) as in `tools/detail_prototype.py`; runs without `clwvi` keep the picture by
    cover, and the side text says so.
+
+## 8. Decided by the owner, 2026-12-17 (questions 87 and 88)
+
+1. **The shader's own sine and cosine** (question 87): `det_sincos` in `shaders/detail.gdshaderinc` replaces the built-in
+   ones, which are too inexact on the owner's Intel GPU near the poles. The 0.02 limit stays.
+2. **Rule 1 over the picture** (question 88; §2): `Detail::settle` sets the closing factors of rain and cloud water again
+   from the means over each cell's region (16 × 16 points even in latitude and longitude, weighted by area, more where the
+   factor has not settled); the viewer draws every hour with it. Acceptance as in §2. The heaviest drawn rain is not
+   capped; it is calibrated in step 6 of §5.
