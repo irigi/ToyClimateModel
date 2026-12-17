@@ -358,3 +358,172 @@ fn bl_trigger_gates_deep_convection_and_conserves() {
         "enthalpy {dh}"
     );
 }
+
+/// Columns for the CAPE-release tests (question 91): a surface parcel from 300 K at the
+/// relative humidity `rh(σ)` of the lowest level, an environment 0.5 K cooler than the
+/// parcel above the lowest level, the difference growing linearly in σ by `extra` K up to
+/// σ 0.15 (stable above), relative humidity `rh(σ)`. Returns (state, P_q, P_T) as the
+/// scheme computes them.
+fn release_column(
+    sbm: &SimplifiedBettsMiller,
+    geo: &Geometry,
+    rh: &dyn Fn(f64) -> f64,
+    extra: f64,
+) -> (ColumnState, f64, f64) {
+    let planet = Planet::earth();
+    let cond = &sbm.cond;
+    let l = geo.p.len();
+    let mut st = ColumnState::new(l, 1);
+    st.begin(1800.0);
+    let q0 = rh(geo.sigma[l - 1]) * cond.qsat(&planet, 300.0, geo.p[l - 1]);
+    let mut tp = vec![0.0; l];
+    sbm.parcel(&planet, &geo.p, 300.0, q0, &mut tp);
+    for k in 0..l {
+        let s = geo.sigma[k];
+        st.t[k] = if k == l - 1 {
+            300.0
+        } else if s > 0.15 {
+            (tp[k] - 0.5 - extra * (1.0 - s) / 0.85).max(200.0)
+        } else {
+            (tp[k] + 10.0).max(200.0)
+        };
+        st.q[k] = rh(s) * cond.qsat(&planet, st.t[k], geo.p[k]);
+    }
+    // P_q and P_T over the buoyant layer, as `apply` computes them
+    let (lv, cp) = (cond.latent_heat, planet.cp);
+    let mut top = l;
+    for k in (0..l - 1).rev() {
+        if tp[k] > st.t[k] {
+            top = k;
+        } else if top < l {
+            break;
+        }
+    }
+    let (mut pq, mut pt) = (0.0, 0.0);
+    for k in top..l {
+        pq += (st.q[k] - sbm.rh_ref * cond.qsat(&planet, tp[k], geo.p[k])) * geo.dp[k];
+        pt += cp / lv * (tp[k] - st.t[k]) * geo.dp[k];
+    }
+    (st, pq, pt)
+}
+
+/// The CAPE release: where it acts (CAPE above the limit, P_T > 0, neither deep nor shallow
+/// convection acting) it rains nothing and conserves the column water and moist enthalpy, on
+/// both of its paths (P_q ≤ 0, and P_q > 0 with the humidity trigger failing); below the
+/// limit, and off, the column is treated exactly as without the key.
+#[test]
+fn cape_release_conserves_and_only_acts_above_the_limit() {
+    let geo = Geometry::l26();
+    let planet = Planet::earth();
+    let cond = Condensable::water();
+    let ctx = geo.ctx(&planet, Some(&cond), 1800.0);
+    let l = geo.p.len();
+    let g = planet.gravity;
+    let mk = |release: f64| SimplifiedBettsMiller {
+        cond: cond.clone(),
+        tau: 7200.0,
+        rh_ref: 0.7,
+        shallow: Shallow::None,
+        deep_requires_pt: true,
+        keep_lowest: 0,
+        bl_trigger_rh: 0.85,
+        release_cape: release,
+        substeps: 1,
+    };
+    let apply = |sbm: &SimplifiedBettsMiller, st: &mut ColumnState| {
+        let mut sfc = SurfaceExchange::default();
+        let mut diag = vec![0.0; sbm.diagnostics().len()];
+        sbm.apply(&ctx, st, &mut sfc, &mut diag, &mut Workspace::new(l));
+        (sfc, diag)
+    };
+    // two-layer columns (boundary layer below the humidity trigger, free troposphere), and
+    // layered ones (moist boundary layer, a dry layer σ 0.77–0.9 above it so the trigger
+    // fails, moist aloft) in which P_q > 0 yet a level of zero precipitation exists
+    type Profile = Box<dyn Fn(f64) -> f64>;
+    let mut profiles: Vec<(String, Profile)> = Vec::new();
+    for rh_bl in [0.5, 0.7, 0.8, 0.84] {
+        for rh_ft in [0.1, 0.4, 0.7, 0.95] {
+            profiles.push((
+                format!("{rh_bl}/{rh_ft}"),
+                Box::new(move |s| if s >= 0.77 { rh_bl } else { rh_ft }),
+            ));
+        }
+    }
+    for (bl, mid, top) in [(0.95, 0.3, 0.95), (0.95, 0.2, 0.9), (0.9, 0.4, 0.95)] {
+        profiles.push((
+            format!("{bl}/{mid}/{top}"),
+            Box::new(move |s| {
+                if s >= 0.9 {
+                    bl
+                } else if s >= 0.77 {
+                    mid
+                } else {
+                    top
+                }
+            }),
+        ));
+    }
+    let (mut acted_dry, mut acted_moist, mut cases) = (0, 0, 0);
+    for (name, rh) in &profiles {
+        {
+            for extra in [0.0, 4.0, 10.0, 20.0] {
+                cases += 1;
+                let (st0, pq, pt) = release_column(&mk(0.0), &geo, rh.as_ref(), extra);
+                // off: the reference
+                let mut off = st0.clone();
+                let (sfc_off, d_off) = apply(&mk(0.0), &mut off);
+                let cape = d_off[1];
+                // a limit above the column's CAPE: identical to off
+                let mut below = st0.clone();
+                let (sfc_b, d_b) = apply(&mk(cape + 1.0), &mut below);
+                assert_eq!(below.t, off.t);
+                assert_eq!(below.q, off.q);
+                assert_eq!(sfc_b.rain, sfc_off.rain);
+                assert_eq!(d_b[..5], d_off[..5]);
+                assert_eq!(d_b[5], 0.0);
+                // a limit below it
+                let mut on = st0.clone();
+                let (sfc_on, d_on) = apply(&mk(0.5 * cape), &mut on);
+                if d_on[5] == 0.0 {
+                    assert_eq!(on.t, off.t, "rh {name} extra {extra}");
+                    assert_eq!(on.q, off.q);
+                    continue;
+                }
+                assert!(cape > 0.0 && pt > 0.0, "acted with CAPE {cape}, P_T {pt}");
+                assert_eq!(d_on[2], 0.0, "deep convection and release both");
+                assert_eq!(off.t, st0.t, "release acted where the scheme did something");
+                assert_eq!(off.q, st0.q);
+                assert_eq!(sfc_on.rain + sfc_on.snow, 0.0);
+                let dw: f64 = (0..l).map(|k| (on.q[k] - st0.q[k]) * geo.dp[k] / g).sum();
+                let moved: f64 = (0..l)
+                    .map(|k| (on.q[k] - st0.q[k]).abs() * geo.dp[k] / g)
+                    .sum();
+                let dh: f64 = (0..l)
+                    .map(|k| {
+                        (planet.cp * (on.t[k] - st0.t[k]) + cond.latent_heat * (on.q[k] - st0.q[k]))
+                            * geo.dp[k]
+                            / g
+                    })
+                    .sum();
+                assert!(moved > 0.0);
+                assert!(
+                    dw.abs() < 1e-12 + 1e-9 * moved,
+                    "rh {name} extra {extra} (P_q {pq:.3e}): water {dw:.3e} of {moved:.3e} kg/m² moved"
+                );
+                assert!(dh.abs() < 1e-3, "enthalpy {dh} J/m²");
+                if pq > 0.0 {
+                    acted_dry += 1;
+                } else {
+                    acted_moist += 1;
+                }
+            }
+        }
+    }
+    eprintln!(
+        "{cases} columns: release acted with P_q > 0 in {acted_dry}, P_q ≤ 0 in {acted_moist}"
+    );
+    assert!(
+        acted_dry > 0 && acted_moist > 0,
+        "{acted_dry} / {acted_moist}"
+    );
+}

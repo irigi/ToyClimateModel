@@ -149,8 +149,20 @@ pub struct SimplifiedBettsMiller {
     /// closure are not used: the trigger only gates this scheme's relaxation, which is
     /// otherwise unchanged. Shallow convection (P_q ≤ 0) is not gated.
     pub bl_trigger_rh: f64,
-    /// PROTOTYPE (question 91): a column with CAPE above this \[J/kg\] in which neither deep nor
-    /// shallow convection would act is mixed by the "shallower" shallow convection. 0 = off.
+    /// CAPE release (key `release_cape` \[J/kg\], 0 = off, the default; owner ruling on
+    /// question 91, 2026-12-17). A column whose CAPE exceeds it, with P_T > 0, in which
+    /// neither deep convection (P_q ≤ 0, or the humidity trigger `bl_trigger_rh` failed) nor
+    /// the configured shallow convection acts, is mixed by Frierson's "shallower" shallow
+    /// convection (see the type's doc comment): no precipitation, column water and moist
+    /// enthalpy conserved. Where the trigger failed P_q > 0, and the mixing needs a level
+    /// below which the precipitation integral is zero; without one nothing is done.
+    /// Counted in the diagnostic `conv_release` (present only with the key on), not in
+    /// `conv_shallow` or `conv_skipped`. Why: at 0.3 bar the trigger left columns with CAPE
+    /// near 17 000 J/kg to large-scale condensation alone, which grew single-cell storms
+    /// until the vertical advection broke its Courant limit (docs/progress.md, 2026-12-17,
+    /// question 91). The value 8000 J/kg used in the records is an assumption, not tuned
+    /// (ruling 2); whether the release becomes the default, for every planet alike, is
+    /// decided after the Earth retuning of questions 53–56 (ruling 3).
     pub release_cape: f64,
     /// RK4 sub-steps per layer for the parcel ascent. With the exact LCL search, one
     /// sub-step is accurate to ~0.001 K for L26-type layers (see the test).
@@ -246,7 +258,12 @@ impl SimplifiedBettsMiller {
             c += d(k);
             cum[k] = c;
         }
-        let Some(j) = (top + 1..l).find(|&j| cum[j] > 0.0) else {
+        // a zero crossing is required: cum[j] > 0 ≥ cum[j − 1]. With P_q ≤ 0 (cum[top] ≤ 0, the
+        // shallow-convection case) the first j with cum[j] > 0 has it; with P_q > 0 (the
+        // CAPE release where the humidity trigger failed) the integral over top..l is positive
+        // and the first such j need not close the budget: there a crossing lower down, or
+        // nothing (question 91 review: the prototype lost water in this case).
+        let Some(j) = (top + 1..l).find(|&j| cum[j] > 0.0 && cum[j - 1] <= 0.0) else {
             return false;
         };
         // fraction of layer j − 1 that makes the integral exactly zero (d_{j−1} < 0)
@@ -322,13 +339,20 @@ impl ColumnScheme for SimplifiedBettsMiller {
         "simplified_betts_miller"
     }
     fn diagnostics(&self) -> &'static [&'static str] {
-        &[
+        // `conv_release` only with the key on, so that runs without it keep their outputs
+        const NAMES: [&str; 6] = [
             "precip_conv",
             "cape",
             "conv_active",
             "conv_skipped",
             "conv_shallow",
-        ]
+            "conv_release",
+        ];
+        if self.release_cape > 0.0 {
+            &NAMES
+        } else {
+            &NAMES[..5]
+        }
     }
     fn apply(
         &self,
@@ -385,9 +409,10 @@ impl ColumnScheme for SimplifiedBettsMiller {
                     Shallow::Shallower => self.shallow_adjust(ctx, st, tp, top),
                     Shallow::Qref => self.qref_adjust(ctx, st, tp, top),
                 };
-            let done = done || (release && self.shallow_adjust(ctx, st, tp, top));
             if done {
                 diag[4] += 1.0;
+            } else if release && self.shallow_adjust(ctx, st, tp, top) {
+                diag[5] += 1.0;
             } else {
                 diag[3] += 1.0;
             }
@@ -399,7 +424,7 @@ impl ColumnScheme for SimplifiedBettsMiller {
         }
         if self.bl_trigger_rh > 0.0 && !self.bl_triggered(ctx, st) {
             if release && self.shallow_adjust(ctx, st, tp, top) {
-                diag[4] += 1.0;
+                diag[5] += 1.0;
             } else {
                 diag[3] += 1.0;
             }
