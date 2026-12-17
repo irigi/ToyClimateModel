@@ -216,18 +216,3 @@ fn rule_alone() {
         );
     }
 }
-
-/// Diagnosis: the checks of [`checked_history`] on the seeds in `SEEDS` (comma-separated), each to
-/// its first failure, without stopping at a seed that fails.
-#[test]
-#[ignore = "long: one history of 1 Gyr per seed"]
-fn survey() {
-    let s = GenerateSettings::default();
-    let seeds = std::env::var("SEEDS").unwrap_or_default();
-    for seed in seeds.split(',').filter_map(|x| x.parse().ok()) {
-        match std::panic::catch_unwind(|| checked_history(seed, &s, 1).1) {
-            Ok(line) => eprintln!("OK {line}"),
-            Err(_) => eprintln!("FAILED seed {seed}"),
-        }
-    }
-}

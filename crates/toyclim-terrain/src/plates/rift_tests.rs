@@ -14,6 +14,10 @@
 //!   the joined plate, no ψ and no crust changes, and 40 Myr of opening keep row 9.
 //! - `net_rotation_removed` (5.8 a): drawn motions on a generated start: after the correction the
 //!   net rotation is below 1e-12 rad/Myr and the relative motions are unchanged.
+//! - *Question 105 (owner's fix, 2026-12-17):* `stuck_cell_is_repaired`: on two converging ocean
+//!   plates, one cell of the lower plate beside its edge is set to the cap of ψ; after one step it
+//!   is within one cell edge of the line, and 30 steps keep row 9. Without the fix the cell kept
+//!   the cap and the plates overlapped there.
 //! - *Review of PR E2:* `cut_extends_the_join` (a cut half stays on its side of a suture);
 //!   `old_save_draws_once` (a save without the rifting state draws once, then every 10 Myr).
 //! - `evolve_restart_and_threads` (row 12 with rifting and motions): a short generated history on
@@ -309,4 +313,41 @@ fn old_save_draws_once() {
         "{}",
         h.evolution.next_rift
     );
+}
+
+#[test]
+fn stuck_cell_is_repaired() {
+    let z = [0.0, 0.0, 1.0];
+    let w = 0.01;
+    let mut h = Plates::new(
+        Icosphere::new(5),
+        &[(z, w), (z, -w)],
+        |p, x| if p == 0 { -x[1] } else { x[1] },
+        |_, _| PlateCrust {
+            continental: false,
+            thickness: NEW_OCEAN_CRUST_THICKNESS,
+            made: -50.0,
+            belt: None,
+        },
+        2,
+    );
+    let dt = 0.9 * h.longest_step();
+    run("stuck, before", &mut h, dt, 3);
+    // a cell of plate 1 inside, beside its edge, on the converging side (x > 0)
+    let (e, cap) = (h.grid.max_edge(), h.band());
+    let pl = &h.plates[1];
+    let k = (0..h.grid.len())
+        .filter(|&k| pl.psi[k] < 0.0 && pl.to_world(h.grid.pos[k])[0] > 0.3)
+        .find(|&k| h.grid.neighbours[k].iter().any(|&j| pl.psi[j] > 0.0))
+        .expect("a cell beside the edge");
+    h.plates[1].psi[k] = -cap;
+    h.step(dt);
+    let after = h.plates[1].psi[k];
+    eprintln!(
+        "stuck cell: set to {:.2} edges, after one step {:.3}",
+        -cap / e,
+        after / e
+    );
+    assert!(after.abs() <= e);
+    run("stuck, after", &mut h, dt, 30);
 }
