@@ -8,7 +8,8 @@ extends RefCounted
 ##    four rows nearest each pole): cover, rain 0–2 mm/day scaled to 0–1 (the light rain whose
 ##    edges matter) and the cloud brightness; the limit is 0.02 for each.
 ## 2. The cost: the CPU's time to draw an hour (in the background, once per hour), the GPU's
-##    time to draw it into the texture (the extra time of that one frame, once per hour), and
+##    time to draw it into the texture (in strips over several frames: the longest of them, the
+##    aim is 30 ms more than a plain frame, and the extra time in all), and
 ##    the cost per frame of the live planet view at "Now" with and without drawn detail (vsync
 ##    off, 240 frames each, globe and map); the limit is 10 ms per frame. Also the graphics
 ##    memory before and after the texture is made.
@@ -17,6 +18,8 @@ extends RefCounted
 
 const LIMIT := 0.02
 const FRAME_LIMIT_MS := 10.0
+## The owner's aim (2026-12-17): no frame longer by more than this because an hour is drawn.
+const BAKE_AIM_MS := 30.0
 const FRAMES := 240
 const STRIDE := 4
 const POLAR_ROWS := 4
@@ -73,7 +76,7 @@ func run(index: int) -> int:
 		return 1
 	var mem1 := _mem_mb()
 	print("toyclim detail-check: Now step %d drawn on the CPU in %.0f ms (in the background, once per hour)" % [index, ex.detail_ms])
-	print("toyclim detail-check: graphics memory %.0f MB before the detail texture (%d × %d) and its cell map, %.0f MB after: +%.0f MB" % [mem0, ex.bake_vp.size.x, ex.bake_vp.size.y, mem1, mem1 - mem0])
+	print("toyclim detail-check: graphics memory %.0f MB before the two detail textures (%d × %d each) and the cell map, %.0f MB after: +%.0f MB" % [mem0, ex.bake_vp.size.x, ex.bake_vp.size.y, mem1, mem1 - mem0])
 	# a second hour, drawn in the background while the window goes on
 	var nxt: int = ex._next_index(1)
 	var t0 := Time.get_ticks_msec()
@@ -87,7 +90,7 @@ func run(index: int) -> int:
 	if not OS.has_environment("DETAIL_CHECK_COST_ONLY"):
 		bad += await _agreement(ex, index)
 	if not OS.has_environment("DETAIL_CHECK_NO_COST"):
-		bad += await _bake_cost(ex)
+		bad += await _bake_cost(ex, index)
 		for p in [0, 1]:
 			bad += await _cost(ex, p)
 	return bad
@@ -151,23 +154,32 @@ func _near_border(ex, index: int, lat: float, lon: float, c: int, g: Color, p: V
 	print("toyclim detail-check:   texel %.5f°, %.5f° channel %d: GPU %.4f, CPU %.4f; CPU 1e-4° N, S, E, W: %s" % [lat, lon, c, gv, cv, ", ".join(near)])
 
 
-## The GPU's time to draw one hour into the texture: the extra time of the frames that draw it
-## (median of 9) over plain frames.
-func _bake_cost(ex) -> int:
+## The GPU's time to draw one hour into the texture, in strips over several frames: the longest
+## of those frames over a plain frame (the aim is 30 ms), and their extra time in all; three hours.
+func _bake_cost(ex, index: int) -> int:
 	DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_DISABLED)
 	Engine.max_fps = 0
 	var plain: float = await _mean_frame_ms()
-	var times: Array[float] = []
-	for i in 9:
+	var worst := 0.0
+	var extra := 0.0
+	var frames := 0
+	for rep in 3:
 		await _frames(5)
-		ex.bake_vp.render_target_update_mode = SubViewport.UPDATE_ONCE
-		var t0 := Time.get_ticks_usec()
-		await _frames(1)
-		await RenderingServer.frame_post_draw
-		times.append((Time.get_ticks_usec() - t0) / 1000.0)
-	times.sort()
-	print("toyclim detail-check: drawing an hour into the texture: %.1f ms more than a plain frame (%.1f ms; median of 9; once per hour)" % [times[4] - plain, plain])
-	return 0
+		ex._bake_detail(index)
+		var t := Time.get_ticks_usec()
+		var each: Array[String] = []
+		while ex.bake_strip >= 0:
+			await _frames(1)
+			var now := Time.get_ticks_usec()
+			var ms := (now - t) / 1000.0
+			t = now
+			each.append("%.0f" % ms)
+			worst = maxf(worst, ms)
+			extra += ms - plain
+			frames += 1
+		print("toyclim detail-check:   frames while hour %d is drawn [ms]: %s" % [index, ", ".join(each)])
+	return _report("longest frame while an hour is drawn", worst - plain <= BAKE_AIM_MS,
+			"%.1f ms against %.1f ms for a plain frame: +%.1f ms (aim %.0f); %d strips, %.0f ms more in all per hour (mean of 3)" % [worst, plain, worst - plain, BAKE_AIM_MS, ex.BAKE_STRIPS, extra / 3.0])
 
 
 func _mean_frame_ms() -> float:

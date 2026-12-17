@@ -104,20 +104,28 @@ var drawn := {"planet": true, "clouds": false, "rainfall": false}
 ## the CPU (the cell values for the shader; 0 when the step was kept).
 var detail_shown := false
 var detail_ms := 0.0
-## The drawn detail baked into `bake_vp` ("<archive id>|<index>", "" none), whether it has
-## cloud water, the run's droplet radius [µm], and the "Now" index asked for and still being
+## The drawn detail shown from the detail texture ("<archive id>|<index>", "" none), whether it
+## has cloud water, the run's droplet radius [µm], and the "Now" index asked for and still being
 ## drawn (−1 none).
 var det_baked := ""
 var det_baked_index := -1
 var det_water := false
 var det_r_liquid := 10.0
 var det_waiting := -1
-## The drawn-detail texture (one hour, drawn once on the GPU; its size from ClimateArchive),
-## its material and textures, and the run whose cell map it holds.
+## The drawn-detail textures (one hour each, drawn on the GPU; their size from ClimateArchive):
+## two of them, `bake_vp` the one shown and the other drawn into in BAKE_STRIPS strips, one per
+## frame, so that no frame draws a whole hour; shown when complete. Their material (shared: only
+## the one drawn into is updated) and textures, and the run whose cell map it holds.
+const BAKE_STRIPS := 8
 var bake_vp: SubViewport
+var bake_vps: Array[SubViewport] = []
+var bake_rects: Array[ColorRect] = []
 var bake_mat: ShaderMaterial
 var bake_tex := {}
 var bake_map_for := ""
+## The next strip to draw into the hidden texture (−1: none being drawn), and what it will hold.
+var bake_strip := -1
+var bake_next := {}
 ## Tidally locked planet: Vector2(lat, lon) of the substellar point and where it comes from,
 ## or null; `far_side` shows the side away from the star.
 var star = null
@@ -511,6 +519,7 @@ func _next_index(d: int) -> int:
 func process(dt: float) -> void:
 	if centres.size() > 0:
 		ui.marks.queue_redraw()
+	_bake_step()
 	# drawn detail: collect an hour drawn in the background; show it if it is the one asked for
 	if archive != null and archive.detail_poll() >= 0 and det_waiting >= 0 and archive.detail_request(det_waiting) == 2:
 		refresh()
@@ -858,10 +867,12 @@ func _show_detail() -> bool:
 		return false
 	if st == 2:
 		det_waiting = -1
-		if det_baked != _det_key(index) and not _bake_detail(index):
+		var key := _det_key(index)
+		if det_baked != key and bake_next.get("key", "") != key and not _bake_detail(index):
 			return false
-		return true
-	det_waiting = index
+	else:
+		det_waiting = index
+	# meanwhile the last hour drawn into the texture stays shown
 	return det_baked.begins_with("%d|" % archive.get_instance_id())
 
 
@@ -869,14 +880,15 @@ func _det_key(i: int) -> String:
 	return "%d|%d" % [archive.get_instance_id(), i]
 
 
-## Draw hour `i` (drawn by ClimateArchive) once into the detail texture, on the GPU
-## (shaders/detail_bake.gdshader) in the next frame.
+## Draw hour `i` (drawn by ClimateArchive) into the hidden detail texture, on the GPU
+## (shaders/detail_bake.gdshader), in strips over the next BAKE_STRIPS frames (`_bake_step`); it
+## is shown when complete. False (with a note) when the hour has no drawing.
 func _bake_detail(i: int) -> bool:
 	var r: Dictionary = archive.get_detail(i)
 	if not r.has("cells0"):
 		fallback_note = "Drawn detail is not available at this step: " + archive.get_last_error()
 		return false
-	if bake_vp == null:
+	if bake_vps.is_empty():
 		_make_bake(r["tex_w"], r["tex_h"])
 	# the model cell at each texel, once per run (worked out on the CPU in f64)
 	var run_id := "%d" % archive.get_instance_id()
@@ -908,31 +920,63 @@ func _bake_detail(i: int) -> bool:
 	bake_mat.set_shader_parameter("det_nlon", r["nlon"])
 	bake_mat.set_shader_parameter("det_has_water", r["has_water"])
 	bake_mat.set_shader_parameter("det_tau", r["tau_per_water"])
-	bake_vp.render_target_update_mode = SubViewport.UPDATE_ONCE
-	det_baked = _det_key(i)
-	det_baked_index = i
-	det_water = r["has_water"]
-	det_r_liquid = r["r_liquid"]
-	detail_ms = r.get("drawn_ms", 0.0)
+	# a drawing begun for another hour starts again from the first strip
+	bake_next = {"key": _det_key(i), "index": i, "water": r["has_water"],
+			"r_liquid": r["r_liquid"], "ms": r.get("drawn_ms", 0.0)}
+	bake_strip = 0
+	_bake_step()
 	return true
 
 
-## The detail texture: a float SubViewport drawn on demand (made on first use: about 100 MB of
-## graphics memory, measured by --detail-check).
+## One strip of the hidden detail texture per frame; once all are drawn (in the frames before),
+## show it.
+func _bake_step() -> void:
+	if bake_strip < 0:
+		return
+	var back := bake_vps[1] if bake_vp == bake_vps[0] else bake_vps[0]
+	if bake_strip < BAKE_STRIPS:
+		var rect := bake_rects[bake_vps.find(back)]
+		var h := back.size.y / BAKE_STRIPS
+		rect.position = Vector2(0, bake_strip * h)
+		rect.size = Vector2(back.size.x, h)
+		bake_mat.set_shader_parameter("det_strip", Vector2(float(bake_strip) / BAKE_STRIPS, 1.0 / BAKE_STRIPS))
+		back.render_target_update_mode = SubViewport.UPDATE_ONCE
+		bake_strip += 1
+		return
+	bake_strip = -1
+	bake_vp = back
+	_set_param("det_tex", back.get_texture())
+	det_baked = bake_next["key"]
+	det_baked_index = bake_next["index"]
+	det_water = bake_next["water"]
+	det_r_liquid = bake_next["r_liquid"]
+	detail_ms = bake_next["ms"]
+	bake_next = {}
+	if det_baked.begins_with("%d|" % archive.get_instance_id()):
+		refresh()
+
+
+## The two detail textures: float SubViewports drawn on demand, kept between draws (made on first
+## use: graphics memory measured by --detail-check).
 func _make_bake(w: int, h: int) -> void:
-	bake_vp = SubViewport.new()
-	bake_vp.size = Vector2i(w, h)
-	bake_vp.use_hdr_2d = true
-	bake_vp.disable_3d = true
-	bake_vp.render_target_update_mode = SubViewport.UPDATE_DISABLED
-	var rect := ColorRect.new()
-	rect.size = Vector2(w, h)
 	bake_mat = ShaderMaterial.new()
 	bake_mat.shader = load("res://shaders/detail_bake.gdshader")
-	rect.material = bake_mat
-	bake_vp.add_child(rect)
-	add_child(bake_vp)
-	_set_param("det_tex", bake_vp.get_texture())
+	for k in 2:
+		var vp := SubViewport.new()
+		vp.size = Vector2i(w, h)
+		vp.use_hdr_2d = true
+		vp.disable_3d = true
+		vp.render_target_update_mode = SubViewport.UPDATE_DISABLED
+		# strips drawn earlier stay
+		vp.render_target_clear_mode = SubViewport.CLEAR_MODE_NEVER
+		var rect := ColorRect.new()
+		rect.size = Vector2(w, h)
+		rect.material = bake_mat
+		vp.add_child(rect)
+		add_child(vp)
+		bake_vps.append(vp)
+		bake_rects.append(rect)
+	bake_vp = bake_vps[1]
 
 
 func _set_bake_tex(name: String, img: Image) -> void:
