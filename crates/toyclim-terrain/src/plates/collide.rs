@@ -231,9 +231,9 @@ impl Plates {
     }
 
     /// Angle from the world point `x` to the nearest cell of piece `q` that can become or fill margin
-    /// made h_ref thick (inside, [`Plates::takes_margin`]); None if it has none.
+    /// (inside, [`Plates::takes_margin`]); None if it has none.
     fn nearest_margin(&self, q: usize, x: V3) -> Option<f64> {
-        let (h, pl) = (self.budget.reference_thickness, &self.plates[q]);
+        let (h, pl) = (self.margin_h(), &self.plates[q]);
         let y = pl.to_plate(x);
         (0..self.grid.len())
             .filter(|&k| {
@@ -243,17 +243,18 @@ impl Plates {
             .min_by(f64::total_cmp)
     }
 
-    /// Turn ocean cells of piece `r` at most h_ref / 2 thick, nearest to the plate point `y` first, into
-    /// continent of h_ref until `v` \[sr·m\] is used; returns what is left.
+    /// Turn ocean cells of piece `r`, nearest to the plate point `y` first, into new margin until `v`
+    /// \[sr·m\] is used; returns what is left. New margin is extended crust, `margin_thickness` × h_ref
+    /// (owner's ruling 3 of 2026-12-17, design 5.5a), for collision overflow as for eroded crust: made
+    /// at h_ref, the overflow left single cells of eroded-crust margin 1.6 km below it as pits.
     fn accrete(&mut self, r: usize, y: V3, v: f64, now: Option<f64>) -> f64 {
-        self.accrete_to(
-            r,
-            y,
-            v,
-            now,
-            self.budget.reference_thickness,
-            Turn::Collision,
-        )
+        let h = self.margin_h();
+        self.accrete_to(r, y, v, now, h, Turn::Collision)
+    }
+
+    /// Thickness of new margin \[m\]: `margin_thickness` × h_ref.
+    pub(super) fn margin_h(&self) -> f64 {
+        self.settings.margin_thickness * self.budget.reference_thickness
     }
 
     /// Whether the crust `c` can take new margin made `h` thick: ocean crust at most h / 2 thick (so
