@@ -754,3 +754,20 @@ Moved unchanged from `docs/progress.md` on 2026-12-05 (question 16, with the own
       dilute envelope at the summer pole, bias 15) and kept on the P7 list; the 0.1 kg/kg limit is not raised; no variant at another
       instellation or slab depth; a lower obliquity above the paper's critical one may be run as the obliquity benchmark if the paper
       reports one. Closed.
+102. **P10 plates: row 9 once plates join** (entry 2026-12-17, PR C). The two-round stop rule fired. Two pieces of one plate
+    overlap up to 0.505 of a cell edge and growing (seed 11, 360 Myr). Options: (a) at a join, copy the joined piece onto its
+    mate's grid once (one resampling per join, booked like a merge; no sutures as separate edges, the suture then recorded as a
+    line of cells); (b) let plate-mates use the full rule with a fixed upper piece: the cut would bound their overlap as between plates
+    (expected, not tested), but the suture creeps (measured: 1–2 cells in 25 steps before PR B's fix); (c) freeze sutures (round 1) and accept a crust cover of 0.988 instead
+    of 0.99, a change of the test's limit, which needs you. Recommended: (a). PR D waits for this.
+    **Owner ruling (2026-12-17):** none of the options; the first piece of a plate holds the suture, the later one
+    takes its complement, gaps wider than half an edge are shared as at a ridge (commit fa02b3b, reviewed in PR C).
+    No resampling, row 9 unchanged. Resolved.
+101. **P10 row 2 on worlds with plateaus of equal height** (entry 2026-12-17, PR A). If old sea floor of one age covers more
+    than 0.01 of the sphere, a sea level floods all of it or none: target 0.5 → 0.2996 (next reachable 0.5563) on the first G1a
+    suite's set-up. The row is met (0.0996 / 0.3000 / 0.4999) where the sea-floor age varies with place. Accept that row 2 is
+    checked on worlds without such plateaus (generated worlds get varying ages and thicknesses), or ask for a rule (for
+    example, the nearest reachable fraction)?
+    **Owner ruling (2026-12-17):** use the nearest reachable fraction and report target, result and reason; row 2
+    keeps its tolerance and every generated world must meet it; the plateau test checks the nearest-value rule.
+    Resolved.

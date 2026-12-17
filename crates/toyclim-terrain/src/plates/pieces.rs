@@ -38,11 +38,12 @@ impl Plates {
         v
     }
 
-    /// The continental volume the budget expects: start + arc + plume − eroded − crust that left
-    /// its plate + resampling (design section 7, row 10).
+    /// The continental volume the budget expects: start + arc + plume + oceanic crust turned
+    /// continental − eroded + resampling (design section 7, row 10). Collisions move crust between
+    /// pieces and are not a term.
     pub fn continental_expected(&self) -> f64 {
         let b = &self.budget;
-        b.continental_start + b.arc + b.plume - b.eroded - b.collision_volume + b.resampled
+        b.continental_start + b.arc + b.plume + b.turned - b.eroded + b.resampled
     }
 
     /// Relative error of the crust budget: (volume − expected) / starting volume (or / 1 sr·m when
@@ -275,6 +276,7 @@ impl Plates {
                         continental: false,
                         thickness: NEW_OCEAN_CRUST_THICKNESS,
                         made: self.time,
+                        belt: None,
                     })
                 });
             }

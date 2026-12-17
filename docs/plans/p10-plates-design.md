@@ -107,8 +107,16 @@ Build in this order, one PR each, tests first. All tests run at level 4 or 5 wit
 
 Call what section 2 describes a **piece**. A **plate** is a group of pieces with the same pole and speed.
 
-- *Joining* = give two pieces the same motion. No crust is resampled. Their common edge stays at rest bit
-  for bit, and it **is** the recorded suture.
+- *Joining* = give two pieces the same motion. No crust is resampled. Their common edge **is** the recorded suture.
+  It is held by the **first** piece (the lower id, which never changes); the later piece takes its complement,
+  −ψ of the first (owner, question 102, 2026-12-17). The two pieces read the edge through different grids; were both
+  to move it, the two readings would drift apart (built first that way: an overlap of 0.505 of an edge after 360
+  Myr). Only a gap wider than half a cell edge (new sea floor at the end of a suture, a gap from before the join) is
+  shared as at a ridge. Measured on ten seeds not used while writing the rule (101–110, eight plates, level 4,
+  1 Gyr): row 9 at most 0.211 / 0.273 of an edge; 5 cells change side in 3.0 million suture cells × steps. A
+  continental cell of the later piece that changes side is booked as a collision deposit on the first piece.
+  0–3 oceanic cells per world end up enclosed by continent at a suture; they are counted
+  (`enclosed_ocean_cells`), not filled, which would make crust.
 - *Splitting* = cut a piece in two, or let two pieces of a plate part along their suture.
 - A piece with no cell inside is deleted; ids are never reused.
 - If the number of pieces passes a limit (24 **[choice]**), merge the smallest oceanic piece into its plate-mate by
@@ -121,15 +129,17 @@ then splitting at step 100 along the suture gives back the same two sets of cell
 
 When step 6 removes a **continental** cell of piece b under continental piece a, do not book its volume as lost:
 
-1. V = area × thickness. Receivers: continental cells of a within W_belt of the point (150 km **[source]**),
+1. V = area × thickness. Receivers: continental cells of a within W_belt of the point (150 km, **assumption, no
+   source**; a setting),
    weighted by (1 − d/W_belt); if none, the nearest continental cell of a.
-2. Raise their thickness by share × V / their area. If a cell would pass h_max (70 km **[source]**), the rest goes to
+2. Raise their thickness by share × V / their area. If a cell would pass h_max (72 km, the thickest crust from
+   seismic refraction, Tibetan Plateau: Christensen & Mooney 1995, p. 9763), the rest goes to
    cells farther out (double W_belt, repeat). Never drop any volume.
 3. Set `belt` (time of the last mountain building) to now on the receivers.
 4. Add the removed width to the pair's `shortening`.
 
 **The stop.** Without one, a continent is swallowed whole (prototype: a third of two 20° continents, 25 Myr after contact).
-When `shortening` along the contact exceeds S_join (500 km **[source]**), or at least half of the pair's
+When `shortening` along the contact exceeds S_join (500 km, **assumption, no source**; a setting), or at least half of the pair's
 converging edge is continental on both sides, the two plates are joined (5.1) and the group gets a new motion: the
 area-weighted mean of the two angular velocity vectors.
 
@@ -140,10 +150,17 @@ afterwards no volume moves. (c) Highest thickness lies within W_belt of the sutu
 ### 5.3 Decay of belts
 
 For continental cells with h > h_ref (the mean continental thickness of the world's start):
-h ← h_ref + (h − h_ref) exp(−dt/τ), τ = 150 Myr **[source]**. Book the loss as `eroded`. The formula is exact, so it
-does not depend on dt.
+h ← h_ref + (h − h_ref) exp(−dt/τ), τ = 100 Myr (owner, 2026-12-17). Book the loss as `eroded`. The formula is exact,
+so it does not depend on dt.
 
-*Tests.* (a) After one τ the excess is 1/e to 1e-12, with dt = 1 and dt = 5 Myr alike. (b) volume + eroded constant to 1e-9.
+Source, **second-hand**: Baldwin, Whipple & Tucker (2003, J. Geophys. Res. 108(B3), 2158, doi:10.1029/2001JB000550,
+p. ETG 7-2, para. 3) quote Pazzaglia & Brandon (1996): a global average decay timescale of 69 Myr, including isostatic
+compensation, "effectively a topographic half-life" of an exponential decline of mean elevation. As a half-life, τ =
+69 / ln 2 = 99.5 Myr, rounded to 100. Were 69 Myr an e-folding time, τ would be 69 Myr; Pazzaglia & Brandon (1996)
+was not read. The value is for Earth's climate: τ stays a setting of each world (`belt_decay_myr`), and a dry planet
+would need a longer time (para. 4 of the same paper cites longer timescales in arid regions).
+
+*Tests.* (a) After one τ the excess is 1/e to 1e-12, with dt = 1 and dt = 5 Myr alike, for the default τ and 150 Myr. (b) volume + eroded constant to 1e-9.
 
 ### 5.4 Small blocks and islands
 
@@ -251,7 +268,9 @@ PR G can come directly after C with simple worlds, to see a first climate early.
 
 ## 10. Sources
 
-Read for G1a: Parsons & Sclater (1977) (`docs/papers/g1a.md`). **No paper was read for this design.** The edge function is an implicit-surface (level-set)
+Read for G1a: Parsons & Sclater (1977) (`docs/papers/g1a.md`). Read for G1b: Christensen & Mooney (1995) (h_max, 5.2);
+Baldwin, Whipple & Tucker (2003) para. 3–4 (τ, 5.3, quoting Pazzaglia & Brandon 1996 second-hand). **No other paper was
+read for this design.** The edge function is an implicit-surface (level-set)
 technique in general use; no source was consulted. To read before coding the **[source]** values:
 collision shortening and belt width; largest crust thickness (Christensen & Mooney 1995 is in `out/papers`); decay time of belts; arc–trench distance and
 arc growth rate; hotspot volume rate; plate speeds and their duration (Bird 2003; Müller et al. 2008); supercontinent period; Cortial et al. (2019) for comparison.
