@@ -15,6 +15,7 @@ fn parcel_converges_with_substeps() {
         deep_requires_pt: false,
         keep_lowest: 0,
         bl_trigger_rh: 0.0,
+        release_cape: 0.0,
         substeps: n,
     };
     let mut b = vec![0.0; 26];
@@ -88,6 +89,7 @@ fn shallow_convection_conserves_and_moistens_aloft() {
             deep_requires_pt: false,
             keep_lowest: 0,
             bl_trigger_rh: 0.0,
+            release_cape: 0.0,
             substeps: 1,
         };
         let mut st = ColumnState::new(l, 1);
@@ -165,6 +167,7 @@ fn deep_convection_requires_pt_when_asked() {
             deep_requires_pt: req,
             keep_lowest: 0,
             bl_trigger_rh: 0.0,
+            release_cape: 0.0,
             substeps: 1,
         };
         let mut st = ColumnState::new(l, 1);
@@ -220,6 +223,7 @@ fn keep_lowest_leaves_bottom_levels_and_conserves() {
             deep_requires_pt: false,
             keep_lowest: n,
             bl_trigger_rh: 0.0,
+            release_cape: 0.0,
             substeps: 1,
         };
         let mut st = ColumnState::new(l, 1);
@@ -292,6 +296,7 @@ fn bl_trigger_gates_deep_convection_and_conserves() {
             deep_requires_pt: false,
             keep_lowest: 0,
             bl_trigger_rh: trigger,
+            release_cape: 0.0,
             substeps: 1,
         };
         let mut st = ColumnState::new(l, 1);

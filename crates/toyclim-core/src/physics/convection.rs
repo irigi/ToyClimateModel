@@ -149,6 +149,9 @@ pub struct SimplifiedBettsMiller {
     /// closure are not used: the trigger only gates this scheme's relaxation, which is
     /// otherwise unchanged. Shallow convection (P_q ≤ 0) is not gated.
     pub bl_trigger_rh: f64,
+    /// PROTOTYPE (question 91): a column with CAPE above this \[J/kg\] in which neither deep nor
+    /// shallow convection would act is mixed by the "shallower" shallow convection. 0 = off.
+    pub release_cape: f64,
     /// RK4 sub-steps per layer for the parcel ascent. With the exact LCL search, one
     /// sub-step is accurate to ~0.001 K for L26-type layers (see the test).
     pub substeps: usize,
@@ -374,6 +377,7 @@ impl ColumnScheme for SimplifiedBettsMiller {
             pq += (st.q[k] - qref(tp[k], p[k])) * dp[k];
             pt += cp / lv * (tp[k] - st.t[k]) * dp[k];
         }
+        let release = self.release_cape > 0.0 && cape > self.release_cape && pt > 0.0;
         if pq <= 0.0 {
             let done = pt > 0.0
                 && match self.shallow {
@@ -381,6 +385,7 @@ impl ColumnScheme for SimplifiedBettsMiller {
                     Shallow::Shallower => self.shallow_adjust(ctx, st, tp, top),
                     Shallow::Qref => self.qref_adjust(ctx, st, tp, top),
                 };
+            let done = done || (release && self.shallow_adjust(ctx, st, tp, top));
             if done {
                 diag[4] += 1.0;
             } else {
@@ -393,7 +398,11 @@ impl ColumnScheme for SimplifiedBettsMiller {
             return;
         }
         if self.bl_trigger_rh > 0.0 && !self.bl_triggered(ctx, st) {
-            diag[3] += 1.0;
+            if release && self.shallow_adjust(ctx, st, tp, top) {
+                diag[4] += 1.0;
+            } else {
+                diag[3] += 1.0;
+            }
             return;
         }
         diag[2] += 1.0;

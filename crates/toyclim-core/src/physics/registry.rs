@@ -42,6 +42,7 @@ const TJ16_KEYS: &[&str] = &[
     "rh_convection",
     "deep_requires_pt",
     "bl_trigger_rh",
+    "release_cape",
 ];
 const GRAY_FORCING_KEYS: &[&str] = &[
     "type",
@@ -102,6 +103,7 @@ pub(super) fn sbm(
         shallow,
         deep_requires_pt: boolean(t, "deep_requires_pt", true)?,
         keep_lowest: keep as usize,
+        release_cape: num(t, "release_cape", 0.0)?,
         bl_trigger_rh: {
             let r = num(t, "bl_trigger_rh", 0.85)?;
             if !(0.0..1.0).contains(&r) {
