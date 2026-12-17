@@ -323,7 +323,13 @@ fn restart_with_joins() {
             |p, x| dot(centres[p], x),
             |_, x| PlateCrust {
                 continental: land.iter().any(|&c| super::edge::angle(x, c) < 0.45),
-                thickness: 35_000.0,
+                // ocean crust of the new-crust thickness (only crust thinner than h_ref
+                // becomes new margin, owner's ruling 3)
+                thickness: if land.iter().any(|&c| super::edge::angle(x, c) < 0.45) {
+                    35_000.0
+                } else {
+                    crate::elevation::NEW_OCEAN_CRUST_THICKNESS
+                },
                 made: -50.0,
                 belt: None,
             },
