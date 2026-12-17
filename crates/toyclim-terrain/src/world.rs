@@ -172,6 +172,9 @@ pub struct GenerateRequest {
     pub worlds_dir: PathBuf,
     pub force: bool,
     pub threads: usize,
+    /// Earlier moments to write as `moment_<t>.csv` \[Myr\], each with the sea level of the land
+    /// target at that moment.
+    pub snapshots_myr: Vec<f64>,
 }
 
 /// Run the history, write its last moment through the import path ([`import_world`], format
@@ -181,7 +184,7 @@ pub struct GenerateRequest {
 pub fn generate_world(
     req: &GenerateRequest,
 ) -> Result<(WorldFiles, crate::generate::Report), String> {
-    use crate::generate::{finish, history};
+    use crate::generate::{finish, history_with};
     check_name(&req.name)?;
     let dir = req.worlds_dir.join(&req.name);
     if dir.exists() && !req.force {
@@ -192,7 +195,23 @@ pub fn generate_world(
     }
     req.settings.check()?;
     let t0 = std::time::Instant::now();
-    let mut h = history(req.seed, &req.settings, req.threads);
+    // earlier moments, written once the folder exists
+    let mut early: Vec<(f64, crate::plates::PlateMoment)> = Vec::new();
+    let mut h = history_with(
+        req.seed,
+        &req.settings,
+        req.threads,
+        &req.snapshots_myr,
+        |h| {
+            // the sea level does not act on the history; the saved ocean volume is kept
+            let keep = h.ocean_volume;
+            h.ocean_volume = h
+                .ocean_volume_for_land_fraction(req.settings.land_fraction)
+                .0;
+            early.push((h.time, h.moment()));
+            h.ocean_volume = keep;
+        },
+    );
     let wall = t0.elapsed().as_secs_f64();
     let (z, nlat, nlon, m, report) = finish(&mut h, req.seed, &req.settings);
     // acceptance row 2, on the icosphere and on the map that is written: a world that misses it is
@@ -231,6 +250,10 @@ pub fn generate_world(
     let files = files?;
     h.write_moment_csv(&m, &files.dir.join("moment.csv"))
         .map_err(|e| e.to_string())?;
+    for (t, m) in &early {
+        h.write_moment_csv(m, &files.dir.join(format!("moment_{t:.0}.csv")))
+            .map_err(|e| e.to_string())?;
+    }
     let save = serde_json::to_string(&h.save()).map_err(|e| e.to_string())?;
     std::fs::write(files.dir.join("plates.json"), save).map_err(|e| e.to_string())?;
     let mut json: serde_json::Value =

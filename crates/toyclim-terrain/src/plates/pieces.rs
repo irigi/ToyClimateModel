@@ -134,22 +134,24 @@ impl Plates {
         id
     }
 
-    /// Cut piece `p` in two along the zero line of `g` (a function of the world point, signed
-    /// distance in rad to the path, as in design 5.6): ψ_a = max(ψ, g), ψ_b = max(ψ, −g); both
+    /// Cut piece `p` in two along the zero line of `g` (a function of the world point, about the
+    /// signed distance in rad to the path, as in design 5.6; renewed as the distance to its zero
+    /// line on the grid): ψ_a = max(ψ, g), ψ_b = max(ψ, −g); both
     /// halves keep the rotation and the plate; each crust cell goes to the half where g has its
     /// sign (where it is inside). Returns the index of the new piece (b).
     pub fn cut(&mut self, p: usize, g: impl Fn(V3) -> f64) -> usize {
         let (cap, shift) = (self.band(), CUT_SHIFT_EDGES * self.grid.max_edge());
         let old = &self.plates[p];
-        let gk: Vec<f64> = (0..self.grid.len())
-            .map(|k| {
-                let v = g(old.to_world(self.grid.pos[k])).clamp(-cap, cap);
-                if v.abs() < shift {
-                    shift
-                } else {
-                    v
-                }
-            })
+        let raw: Vec<f64> = (0..self.grid.len())
+            .map(|k| g(old.to_world(self.grid.pos[k])).clamp(-cap, cap))
+            .collect();
+        // g need not be a distance (a wandering path is steeper than one edge per edge); its zero
+        // line is kept and the values renewed as distances to it, so that a node far inside by g is
+        // not next to the line (such a node, at the cap, is out of the rule's reach and would stay)
+        let gk: Vec<f64> = self
+            .redistance(&raw, true)
+            .into_iter()
+            .map(|v| if v.abs() < shift { shift } else { v })
             .collect();
         let mut a = old.clone();
         let mut b = old.clone();

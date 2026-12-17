@@ -87,6 +87,10 @@ pub struct Join {
     pub joined: u64,
     /// Shortening at the join \[km\].
     pub shortening_km: f64,
+    /// Ids of the pieces that came with the joined plate: the suture of the join is their edge
+    /// against the rest of the plate (rifting along it, design 5.6 item 1).
+    #[serde(default)]
+    pub pieces: Vec<u64>,
 }
 
 impl Plates {
@@ -439,6 +443,11 @@ impl Plates {
             let s = self.shortening_km(a, b);
             if self.rad(s) >= limit {
                 let (pole, omega) = self.joined_motion(a, b);
+                let pieces = self
+                    .pieces_of(b)
+                    .iter()
+                    .map(|&p| self.plates[p].id)
+                    .collect();
                 self.join(a, b);
                 self.set_motion(a, pole, omega);
                 self.shortening.retain(|x| (x.0, x.1) != (a, b));
@@ -447,6 +456,7 @@ impl Plates {
                     plate: a,
                     joined: b,
                     shortening_km: s,
+                    pieces,
                 });
                 done.extend([a, b]);
             }
