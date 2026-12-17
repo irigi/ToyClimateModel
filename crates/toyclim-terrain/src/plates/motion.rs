@@ -205,10 +205,12 @@ impl Plates {
             let p = self.joins[j].plate;
             self.hold(p);
         }
+        let every = self.evolution.rift.every_myr;
         if self.time >= self.evolution.next_rift - 1e-9 {
-            let every = self.evolution.rift.every_myr;
             self.rift_draw(every);
-            self.evolution.next_rift += every;
+            // the next multiple of the interval (a save from before E2 has 0 here: one draw, not
+            // one per step until it catches up)
+            self.evolution.next_rift = ((self.time + 1e-9) / every).floor() * every + every;
         }
         self.keep_plate_number();
     }

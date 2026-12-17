@@ -196,7 +196,7 @@ pub fn generate_world(
     req.settings.check()?;
     let t0 = std::time::Instant::now();
     // earlier moments, written once the folder exists
-    let mut early: Vec<(f64, crate::plates::PlateMoment)> = Vec::new();
+    let mut early: Vec<(f64, String)> = Vec::new();
     let mut h = history_with(
         req.seed,
         &req.settings,
@@ -208,7 +208,9 @@ pub fn generate_world(
             h.ocean_volume = h
                 .ocean_volume_for_land_fraction(req.settings.land_fraction)
                 .0;
-            early.push((h.time, h.moment()));
+            // written now: the owners are indices of the present pieces
+            let m = h.moment();
+            early.push((h.time, h.moment_csv(&m)));
             h.ocean_volume = keep;
         },
     );
@@ -250,8 +252,8 @@ pub fn generate_world(
     let files = files?;
     h.write_moment_csv(&m, &files.dir.join("moment.csv"))
         .map_err(|e| e.to_string())?;
-    for (t, m) in &early {
-        h.write_moment_csv(m, &files.dir.join(format!("moment_{t:.0}.csv")))
+    for (t, csv) in &early {
+        std::fs::write(files.dir.join(format!("moment_{t:.0}.csv")), csv)
             .map_err(|e| e.to_string())?;
     }
     let save = serde_json::to_string(&h.save()).map_err(|e| e.to_string())?;

@@ -157,6 +157,12 @@ impl Plates {
         let mut b = old.clone();
         b.id = self.next_id;
         self.next_id += 1;
+        // the new half came with the same join as the piece it was cut from (its suture, 5.6)
+        for j in &mut self.joins {
+            if j.pieces.contains(&a.id) {
+                j.pieces.push(b.id);
+            }
+        }
         for (k, &g) in gk.iter().enumerate() {
             a.psi[k] = a.psi[k].max(g);
             b.psi[k] = b.psi[k].max(-g);

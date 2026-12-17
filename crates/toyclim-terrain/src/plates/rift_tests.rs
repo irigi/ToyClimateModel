@@ -14,6 +14,8 @@
 //!   the joined plate, no ψ and no crust changes, and 40 Myr of opening keep row 9.
 //! - `net_rotation_removed` (5.8 a): drawn motions on a generated start: after the correction the
 //!   net rotation is below 1e-12 rad/Myr and the relative motions are unchanged.
+//! - *Review of PR E2:* `cut_extends_the_join` (a cut half stays on its side of a suture);
+//!   `old_save_draws_once` (a save without the rifting state draws once, then every 10 Myr).
 //! - `evolve_restart_and_threads` (row 12 with rifting and motions): a short generated history on
 //!   1 and 2 threads, and continued from a save half-way, gives bitwise the same save.
 
@@ -271,4 +273,40 @@ fn evolve_restart_and_threads() {
     );
     assert!(sa == sb, "restart or threads differ");
     assert!(!a.evolution.rifts.is_empty() && !a.joins.is_empty());
+}
+
+#[test]
+fn cut_extends_the_join() {
+    let mut h = one_plate(3);
+    h.joins.push(Join {
+        time: 0.0,
+        plate: 0,
+        joined: 7,
+        shortening_km: 0.0,
+        pieces: vec![0],
+    });
+    let b = h.cut(0, |x| x[0]);
+    assert_eq!(h.joins[0].pieces, vec![0, h.plates[b].id]);
+}
+
+#[test]
+fn old_save_draws_once() {
+    let s = GenerateSettings {
+        level: 3,
+        ..Default::default()
+    };
+    let mut h = start(4, &s, 1);
+    let dt = time_step(&h, &s);
+    for _ in 0..(100.0 / dt).round() as usize {
+        h.evolve(dt);
+    }
+    let mut saved = h.save();
+    saved.evolution.next_rift = 0.0;
+    let mut h = Plates::load(saved, 1);
+    h.evolve(dt);
+    assert!(
+        (h.evolution.next_rift - 110.0).abs() < 1e-9,
+        "{}",
+        h.evolution.next_rift
+    );
 }

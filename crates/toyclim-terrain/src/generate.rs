@@ -135,6 +135,10 @@ impl GenerateSettings {
             ),
             (self.nlat < 2, "nlat at least 2"),
             (
+                self.rift.min_plates > self.plates,
+                "rift.min_plates at most plates",
+            ),
+            (
                 !(c.max_thickness_m >= 16_000.0
                     && pos(self.core_thickness_m)
                     && self.core_thickness_m <= c.max_thickness_m),
@@ -471,6 +475,7 @@ mod tests {
             "[motion]\ncontinental_omega = [0.02, 0.01]",
             "[motion]\ncap = 0.01",
             "[rift]\nevery_myr = 0.0",
+            "plates = 4",
             "plates = 0",
             "land_fraction = 1.0",
             "[collision]\nmax_thickness_m = 10000.0",

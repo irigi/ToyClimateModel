@@ -15,6 +15,10 @@
 //!    thickness and leaves a fifth of the weight on each side, with seeded wander. The plate's
 //!    other pieces go whole to the side where their own centre lies. One piece is added.
 //!
+//! A cut adds its new half to every join that lists the piece it was cut from. A merge of a small
+//! oceanic piece into its mate (`pieces::MAX_PIECES`) is not followed: the sea floor it held goes
+//! with the mate's side of any suture.
+//!
 //! The halves move apart about the pole c × n (c the centre of the path or of the first group, n
 //! towards the second), each with half of [`RiftSettings::opening`] added to the parent's motion,
 //! and keep it for a newly drawn time (5.8).
@@ -217,7 +221,10 @@ impl Plates {
                 }
             }
         }
-        let (_, c, n) = best?;
+        let (_, _, n) = best?;
+        // the path's centre: the piece's centre on the path's circle, so that the opening about
+        // c × n parts the halves across the whole piece (a drawn point may lie beyond it)
+        let c = unit([0, 1, 2].map(|i| c0[i] - dot(n, c0) * n[i]));
         let waves: Vec<(V3, f64)> = (0..4)
             .map(|_| {
                 (
@@ -321,9 +328,14 @@ impl Plates {
         }
     }
 
-    /// Split the largest plate (by area) while there are fewer than [`RiftSettings::min_plates`].
+    /// Split the largest plate (by area) while there are fewer than [`RiftSettings::min_plates`];
+    /// stops if a split does not add a plate.
     pub fn keep_plate_number(&mut self) {
-        while self.plate_numbers().len() < self.evolution.rift.min_plates {
+        loop {
+            let count = self.plate_numbers().len();
+            if count >= self.evolution.rift.min_plates {
+                return;
+            }
             let Some(p) = self
                 .plate_numbers()
                 .into_iter()
@@ -333,7 +345,7 @@ impl Plates {
             else {
                 return;
             };
-            if self.split(p, true).is_none() {
+            if self.split(p, true).is_none() || self.plate_numbers().len() <= count {
                 return;
             }
         }

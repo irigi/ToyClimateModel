@@ -98,6 +98,12 @@ impl Plates {
     /// plate number, continental (0/1), thickness \[m\], elevation above sea level \[m\], age
     /// \[Myr\], time since the last mountain building \[Myr\] (empty where none).
     pub fn write_moment_csv(&self, m: &PlateMoment, path: &Path) -> std::io::Result<()> {
+        std::fs::write(path, self.moment_csv(m))
+    }
+
+    /// The text of [`Plates::write_moment_csv`]; `m` must be a moment of the present state (the
+    /// owners are indices of the present pieces).
+    pub fn moment_csv(&self, m: &PlateMoment) -> String {
         let mut s = String::from(
             "lat_deg,lon_deg,piece,plate,continental,thickness_m,elevation_m,age_myr,belt_myr\n",
         );
@@ -124,6 +130,6 @@ impl Plates {
                 m.age[w],
             );
         }
-        std::fs::write(path, s)
+        s
     }
 }
