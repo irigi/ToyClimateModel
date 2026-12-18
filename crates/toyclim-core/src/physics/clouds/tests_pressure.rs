@@ -33,7 +33,13 @@ fn run(
     omega: f64,
     tiles: Vec<Tile>,
 ) -> (Vec<f64>, Vec<f64>, Vec<f64>) {
-    let sch = DiagnosticClouds::new(Condensable::water());
+    // The stratus intercept these tests were written for (the P5 value, −0.3655): the defaults of
+    // 2026-12-18 (x81, −0.598) put the SST-285 K column of test (c) at the law's zero clamp, where
+    // a pressure-invariance comparison no longer bites. The rule tested does not depend on it.
+    let sch = DiagnosticClouds {
+        lts_intercept: -0.3655,
+        ..DiagnosticClouds::new(Condensable::water())
+    };
     let geo = Geometry::new(&L26_HALF, ps);
     let pl = planet(s);
     let w = vec![omega; 26];

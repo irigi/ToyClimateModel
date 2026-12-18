@@ -237,7 +237,7 @@ fn lts_config_keys() {
     assert_eq!(c.low_cloud, LowCloud::SlingoLts);
     assert_eq!(
         (c.lts_slope, c.lts_intercept, c.low_omega),
-        (0.05, -0.3655, 0.2)
+        (0.05, DiagnosticClouds::new(cond.clone()).lts_intercept, 0.2)
     );
     assert!(c.needs_omega());
     // default since the P5 freeze (owner decision of 2026-12-02)

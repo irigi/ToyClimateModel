@@ -25,6 +25,26 @@ The star-following shortwave (question 43) is built behind `[radiation] sw_form 
 `gdd_a11` column stage built (off); P10 G1a built except row 11. Earth with both keys fails three P5 energy rows (question 51,
 proposal in `docs/plans/q46-keys-default-proposal.md`). New questions 48–52.
 
+**Owner decision of 2026-12-16 on questions 48–52** (entry of that name): 48–50 closed. `[star] spectrum` built (tabulated
+star spectrum, any star; absent = blackbody, bitwise); the Sun as TSIS-1 HSRS fails the pass rule on the surface row by 0.03
+(4.55 > 4.52), so the part A calibration and gate (steps 4–6) are stopped (question 53). Cost measured idle and the shortwave
+made about 30 % cheaper with both keys, bitwise (question 55). G1a cover rules: one fix round, row 9 broke, not merged
+(question 54); isostasy and sea level built (row 2 met). The owner's TropoPlate export imported; P10 §7 records TropoPlate and the test world to equilibrium at T21 with a 50 m slab (40 and 50 years) and one TropoPlate year at T42.
+
+**Owner decision of 2026-12-16 on questions 53–55** (entry of that name): 53 and 54 recorded NOT MET, 55 accepted (cost row NOT
+MET with the keys). Earth retuning with both keys: rule fixed and accepted; the baseline fails the rain row (3.64 > 3.4) and no
+cloud set is eligible, stopped at checkpoint 2. Question 56 (2026-12-17): one refit of the star_bands table against RRTMG,
+**failed its rule** (held-out Sun reflected rms 3.15 > 2.5 at 14 terms); present table kept, stopped for the owner.
+Second ruling (2026-12-17): one corrected fit, **passes with 12 terms**; screen 8 eligible; T42 baseline and four candidates running.
+Owner rulings of 2026-12-17 (step 5 order): the MACv2 aerosol stays off; **both shortwave keys stay on, one model for Earth and
+exoplanets, no fallback** (a rain row that cannot be met is recorded NOT MET for the owner); the winner's T42 gate run may start
+without waiting (not an adoption). **Known limitation:** the Yang et al. (2013) case's planetary albedo (about 0.40 against
+0.48) is not tuned. **PR #65** (clouds that carry their own water, key off) stays an unmerged draft until after the final Earth run.
+**Owner answer to checkpoint 4 (2026-12-18):** the gate run of x81 kept H1–H3 and N1 (rain 3.386 mm/day, net TOA +3.15),
+so **both shortwave keys and the x81 cloud knobs are the model defaults** (c7d21f0; the Sun stays a case input, TSIS-1 in the
+Earth cases). Slab pair and coupled run running; checkpoint after the slab pair. **Earth is frozen for the other sessions
+once PR #58 is merged.**
+
 **The plan is `SPEC.md`.** Part I (M0–M6) is accepted; Part II (§9) is milestones **P0–P11**.
 P0–P6 are closed or accepted; PRs are merged by the owner. P0–P9 and PV are
 authorised; P10 runs in parallel; P11 needs a go-ahead. The "M7–M11 first steps" are a **prototype** (SPEC.md
@@ -54,7 +74,7 @@ Format per SPEC.md §10 item 10. Newest entry at the bottom.
 | P4 Clouds, Earth-like energy balance | **closed 2026-12-04** (owner ruling of 2026-12-03): 1, 2, 3 (cover 0.674, shape in every year) and 5 met at the P5 gate of de09870; 4: slab 400 ppm 299.63 K (outside 283–293 K, open with the owner), 2×CO₂ +3.65 K, both equilibrated. Summary below; archive [P4.md](progress/P4.md) |
 | P5 Earth gate (prescribed ocean) | **accepted 2026-12-05** (summary below; archive [P5.md](progress/P5.md)) (owner; met under the SPEC rule; branch `p5-earth-gate`, PR #9): gate A (frozen defaults, S_c 8.8, sponge, pressure-surface T diffusion) T42 1 + 5 years meets P4 criteria 1, 2, 3 (shape in every year) and 5; **P5 rows 18 / 19** (NH snow fails, ruled a limitation); G 1.54; cost 27.8 min per year idle; spectral Courant max 0.838 (years 2–3), never above 1.0. Control gate B (T diffused along σ) also 18 / 19, G 2.00. Run-health record and radiation-interval option (off) added, bitwise neutral. P2 land reruns pass (slab50 not equilibrated after 15 years, question 17); regress PASS (the `testworld_t21` snow patch signed off) |
 | P6 Ocean (Ekman, reduced-gravity layer), coupled Earth | **closed 2026-12-15** (owner, question 40): P6a closed 2026-12-12 (Codron peak row not met, +1.84 / −1.72 PW against ±30 % of +3.1 / −3.0); P6b criterion 1 met (Stommel 6.2 % at T42), criterion 2 at the T42 equilibrium (years 40–50) 11 of 15 rows met, 4 recorded as not met (gyre size, east–west contrast, equatorial Pacific, southern sea ice). Summary below; archive [P6.md](progress/P6.md) |
-| P7 Exoplanet gates | first scouting item: two of three humidity aborts traced to the longwave at low CO₂ and fixed (2026-12-14); the third (Linsenmeier, obliquity 90°) is the dilute envelope at a 328 K summer pole, question 42 (2026-12-15); question 39 sized offline: neither red-star suspect explains the albedo or the heating aloft (2026-12-15); separate near-IR cloud bands behind a key (off), Hab 1 and Yang rerun with both keys, Earth with the keys fails 3 P5 energy rows (2026-12-16, questions 48–51) |
+| P7 Exoplanet gates | first scouting item: two of three humidity aborts traced to the longwave at low CO₂ and fixed (2026-12-14); the third (Linsenmeier, obliquity 90°) is the dilute envelope at a 328 K summer pole, question 42 (2026-12-15); question 39 sized offline: neither red-star suspect explains the albedo or the heating aloft (2026-12-15); separate near-IR cloud bands behind a key (off), Hab 1 and Yang rerun with both keys, Earth with the keys fails 3 P5 energy rows (2026-12-16, questions 48–51); `[star] spectrum` built (off), the Sun with TSIS-1 HSRS fails the surface row by 0.03, part A stopped (2026-12-16, question 53); shortwave cost cut about 30 % with both keys, bitwise (question 55) |
 | PV Vegetation–climate feedback (new 2026-12-07, between P7 and P8) | 2026-12-13 (branch `pv-vegetation`): item 1 (single-column tests) passes, item 2 (`mode = "off"` bitwise) regress PASS; no 3-D coupling yet. **To do in item 3:** the climate accumulator into the restart file; the seasonal tree form decided (question 37, ruling 7); the Earth land-mean bucket of 150 kg m⁻² checked on the Earth map; vegetation roughness must be combined with `land_z0` before terrain roughness is ever non-zero (owner, 2026-12-15, ruling 6); season-aware tree form `gdd_a11` column stage built behind `tree_form` (default `brovkin1997`, 2026-12-16) |
 | P8 Local statistics, downscaling, biomes, exports | not started |
 | P9 Viewer | **V0 done 2026-12-07** (branch `p9-v0-explorer`, stacked on `explorer`): Explorer and Expert modes, timeline, 7 maps, climate chart, playback of saved runs. **V1 mostly done 2026-12-07** (branch `p9-v1-weather`, stacked on V0): weather stream (bitwise neutral), winds with isobars, ocean drift, heat transport, meteogram; P/PET and the monsoon annotation wait for papers (question 23). Screenshots `docs/figures/P9/` for the owner |
@@ -1375,6 +1395,235 @@ heightmap; the import record waits for the owner's generation.
 - Not done: the import record (no heightmap); G1a row 11; Earth recalibration (ruling 4); Yang to equilibrium (the cases are
   1800 days as in `cases/bench/yang2013`); the Sun's blackbody bias.
 
+## 2026-12-16 — Owner decision on questions 48–52: the Sun's tabulated spectrum, cost, G1a cover rules, the TropoPlate import (branch `q50-solar-spectrum` and others, each based on main)
+
+**Decision (owner, 2026-12-16, after PRs #41–#44), recorded:** (1) question 48 closed: the two papers are the check;
+(2) question 49: star_bands used at 2600 K, the aloft row recorded **NOT MET** (10.96 against 10), no refit; (3) question 50:
+a star may be given a tabulated spectrum, any star; without one it stays a blackbody, bitwise; the Sun from a published, cited
+spectrum; an input, not a fit; pass rule fixed: with the table unchanged the Sun's reflected rms against RRTMG ≤ 4.52 W m⁻²,
+surface and aloft rms ≤ 3.52 + 1.0 and 6.34 + 1.0; (4) question 51: the recommended plan approved in two parts, part A this
+session (steps 3–5: cost, calibration, gate) with both keys and the solar spectrum, knobs water_ratio, water_max,
+rh_crit_surface, rh_crit_upper, conv_coef, conv_max, lts_intercept within their ranges (low_thickness and r_e fixed, no
+radiation constant), Earth targets; part B (coupled T42 rerun, default change) waits; (5) question 52: correct the cover rules,
+row 11 and its tolerance stay; (6) the owner's TropoPlate export, never committed; (7) vegetation off; (8) at most 16 threads,
+stated, with pipefail; long runs in a self-advancing queue.
+
+### Step 1: state
+PRs #41–#44 were open at the start. A local merge of all four onto main was clean (one automatic merge in
+`docs/tuning.md`); the owner merged them during the session (`origin/main` 23ca9e8, the same tree). `scripts/check` on
+fresh main: OK. Every branch of this session starts from that main.
+
+### Step 2, ruling 3: tabulated star spectrum (`[star] spectrum`, absent by default)
+- **Source (chosen before any comparison).** The full-spectrum TSIS-1 Hybrid Solar Reference Spectrum, 1 nm bins (LASP
+  LISIRD dataset `tsis1_hsrs_binned_fs`, 0.1155–199.9995 µm, integral 1361.489 W m⁻²). Read: the NOAA Solar Irradiance CDR
+  v3 C-ATBD (CDRP-ATBD-0612 Rev 3, 2024, §3.3.2: TSIS-1 HSRS is its reference spectrum I_ref) and the CDR use agreement (no
+  restriction). **Not read** (publisher 403 to the fetch): Coddington et al. (2021), GRL 48, e2020GL091709; Coddington et
+  al. (2023), Earth Space Sci. 10, e2022EA002637; Coddington et al. (2016) BAMS (NRLSSI2). ASTM E-490 / Wehrli: the host
+  does not resolve here. `tools/solar_spectrum.py` rebins it (1 nm to 4 µm, 10 nm to 13 µm, 1 µm beyond; energy kept
+  per bin) into `cases/data/spectra/sun_tsis1_hsrs.txt` (4972 bins, 144 KB, citation in the header).
+- **Code.** `physics/radiation/spectrum.rs` (`Spectrum::Blackbody(T)` calls `planck` exactly as before; `Spectrum::Table`,
+  linear within a bin), `io/spectrum.rs` (reader); the spectrum replaces T_eff in every shortwave weight that depends on the
+  star: the two-term visible fraction, the star_bands band shares, the near-IR cloud-band shares (combined and separate),
+  the albedo's visible fraction. Read at config load (a missing file is refused there); the offline column takes a
+  `spectrum` key. The instellation is unchanged (luminosity and orbit); only the spectrum's shape is used.
+- **Column tests first** (`spectrum_tests.rs`, 8 tests, all pass): blackbody bitwise; table arithmetic; a 1 nm table
+  sampled from a 5772 K blackbody gives its RRTMG and Slingo band shares within 1e-4 (largest 4.2e-7); reader rules; the
+  Sun's file against RRTMG_SW's own Kurucz band irradiances: Σ|Δshare| **0.0074** (5772 K blackbody 0.0813; flux below
+  0.7 µm 0.4732 against 0.4882); energy closure 1e-6 for both gas forms × both cloud forms, clear and cloudy; config;
+  rule 8 (from the code review, test first): a table must reach 0.2–12.195 µm and carry flux there.
+- **Code review** (`/code-review`, one finding, fixed): a table not covering the shortwave was accepted and silently
+  renormalised (or 0/0). Fixed by rule 8.
+- **Checks:** `scripts/check` OK; `scripts/regress --against origin/main --threads "1 4"` (spectrum absent): **PASS**,
+  six cases byte-identical at 1 and 4 threads.
+- **The Sun's three errors** (`tools/sun_spectrum_check.py`: the model through `toyclim radiation`, star_bands table
+  unchanged, the 108 reference columns, RRTMG_SW with the Kurucz Sun; `out/q50/sun_spectrum_check.json`):
+
+  | Sun as | reflected rms | surface rms | aloft rms | means (reflected / surface / aloft) |
+  |---|---|---|---|---|
+  | 5772 K blackbody (present) | 7.42 | 3.52 | 6.34 | +6.80 / +1.66 / −5.22 |
+  | TSIS-1 HSRS | **2.36** | **4.55** | **3.81** | +1.17 / +3.25 / −2.69 |
+  | rule | ≤ 4.52 | ≤ 4.52 | ≤ 7.34 | |
+
+  **FAIL on the surface row, 4.55 > 4.52.** The reflected and aloft errors fall by two thirds and two fifths; the surface
+  error grows because the table's near-IR terms were fitted to the blackbody's band weights. No refit and no other spectrum
+  tried (an input, chosen first). **As ruled, steps 4 and 5 (Earth calibration with both keys, the gate) are stopped**, and
+  step 6 (Hab 1 and Yang with the chosen set) with them. Question 53.
+
+### Step 3: cost (idle machine, 8 threads, `toyclim bench`, one run at a time; `out/q50/cost/`)
+Cases: gate A at T21 (120 days) and T42 (60 days), keys off / `sw_form = "star_bands"` / `cloud_nir_bands = "separate"`
+/ both (`out/q50/cost/cases/`), binary of b150feb's parent (before the waste removal below).
+
+| keys | T21 ms/step | T42 ms/step | T42 min per model year | radiation share of physics (T42) |
+|---|---|---|---|---|
+| off | 13.17 | 51.20 | **29.9** | 47.5 % |
+| star_bands | 18.21 | 68.88 | 40.3 | 67.2 % |
+| cloud bands | 16.10 | 60.38 | 35.3 | 60.4 % |
+| both | 25.33 | 97.15 | **56.8** | 79.2 % |
+
+The earlier observation (cloud key alone slower than star_bands alone) does not hold on an idle machine: the cloud key
+(7 bands) costs less than star_bands (10), as the band counts say; it was the shared load. The P5 cost row (≤ 30 min per
+model year at T42, 8 threads) is met with the keys off (29.9) and failed by every key.
+
+**Profile.** `perf` is not permitted on this machine (`perf_event_paranoid` 4; raising it needs root) and valgrind is not
+installed, so the shortwave was profiled by a timing test (`offline.rs`, `sw_cost_profile`, ignored; single thread, idle
+machine, the 8 cloudy fixture columns of 26 levels, µs per column call):
+
+| form | SW bands | cloud optics | cloudy day | clear day | night (LW) | SW of a cloudy day | SW per band |
+|---|---|---|---|---|---|---|---|
+| two-term combined | 3 | 0.37 | 9.47 | 7.40 | 3.01 | 6.46 | 2.2 |
+| star_bands combined | 10 | 1.03 | 24.43 | 18.71 | 3.66 | 20.77 | 2.1 |
+| two-term separate | 7 | 0.57 | 17.93 | 13.69 | 3.23 | 14.69 | 2.1 |
+| star_bands separate | 22 | 1.77 | 47.48 | 36.02 | 3.84 | 43.64 | 2.0 |
+
+The shortwave is linear in the solver bands (about 2 µs per band in a cloudy column, of which the clear column is two
+thirds); the cloud optics are small. **Waste found:** with the cloud bands separate, the three near-IR cloud bands of one
+gas term carry bitwise the same gas optics, yet their clear-sky layers and, in the clear column, their whole adding
+solution were computed three times (12 of 22 bands with both keys, 4 of 7 with the cloud key alone). **Removed** (solver:
+clear layers copied for a band whose gas optics equal the previous band's; the clear-column solution per unit flux reused
+for a band with the same layers and albedo). **Bitwise:** `toyclim radiation` on 24 columns (cloudy, clear, 3000 K) for all
+four key combinations: identical output; a 2-day T21 run with both keys, old against new binary: identical (469 files).
+Speed (old and new test binaries alternated three times, single thread, under the records' load, so absolute times are about 1.7 × the idle ones; `out/q50/cost/sw_profile_old_new3.txt`), µs per cloudy-day column call: both keys 82.4 → 56.6 (**−31 %**), cloud key alone 32.1 → 23.1 (−28 %); the combined forms unchanged within the noise (star_bands 42.9 → 43.2, two-term 17.5 → 17.7). A first version that kept the unit profile for every band slowed the combined forms by 3–6 %; it was revised before the commit. The idle `toyclim bench` of the code after the waste removal was not run in this session (the Earth retuning runs took the machine); it is measured under question 56, step 7.
+
+**Hours of parts A and B restated** (measured, idle, 8 threads, before the waste removal; both keys at T42 56.8 min per
+model year, at T21 11.1): part A: the offline screen on one T42 year about 2.5 h; five candidates of 1 + 2 T42 years, 2.8 h
+each, two at a time, about 8.5 h; the gate (6 T42 years) 5.7 h with the 400/800 ppm slab pair at T21 (30 years each, 5.6 h)
+beside it: **about 17 h of wall time** (the proposal's estimate: about 22 h), under the 60 h limit. Part B: the P6b coupled
+Earth at T42 to equilibrium (50 years; the coupled chain ran 5.5–6.5 h per 10 years with the keys off, 1.2 × the uncoupled
+cost): about 68 min per model year with both keys, **about 57 h** in segments under 24 h (the proposal: 28 h).
+
+### Step 7, ruling 5: the G1a cover rules (question 52); not met, stopped after the fix round
+Row 11 before: 42 of 665 cells over the tolerance, worst 2.06×. **Diagnosis** (maps of owner and age along the ridge):
+new crust is made only where a whole world cell is a gap, in the one plate cell nearest its centre. A plate cell that crosses
+the ridge while the other plate's sample still owns the world cell there is never claimed; cells later open inside the plate
+as young crust (age 0.5–1 Myr at 10 Myr from the ridge), and the gap-fill's previous-owner rule lets plate 0 build crust west of
+the axis, so the ridge drifts about 2 cells west by 25 Myr.
+Measured variants (one fix round, then stopped as the decision says):
+
+| variant | row 11 cells over / worst | row 9 | rows 8, 12 |
+|---|---|---|---|
+| present rules | 42 / 2.06× | pass | pass |
+| holes closed by copying a neighbour's crust (gap with one plate around) | 121 / 44× (old crust copied into the opening gap) | — | — |
+| the same, holes only when fully enclosed | 42 / 2.06× (no hole is enclosed) | — | — |
+| **accretion per plate cell** (an unowned cell at a plate's edge whose position no other plate covers, and where no nearby plate approaches, joins as age-0 crust) + convergence judged by the local centres of each plate's owned cells | **26 / 1.65×**; equator clean, ridge stays at 0° | **FAIL**: 6 cells without owner at step 21 (rules hit the 16-round cap) | pass |
+| the last + "nearer plate" condition | 102 / 2.06× | — | — |
+
+Nothing is merged; the present rules stay (row 11 `#[ignore]`, tolerance unchanged). The best variant is kept as
+`docs/plans/q52-cover-rules-attempt.patch` (122 lines) with this table. Question 54.
+**Continental isostasy and sea level: built** (branch `q50-g1a-isostasy`, PR #45; tests first), from the papers the owner
+supplied during the session (White et al. 1992, Christensen & Mooney 1995 in full, Stein & Stein 1992; transcribed in
+`docs/papers/g1a.md`). Airy balance of a continental column against a reference ocean column (hydrostatics; Turcotte &
+Schubert not read): oceanic crust 7.1 km (White et al.; it replaces the 7000 m placeholder) of 2800 kg m⁻³, continental
+crust 2830 kg m⁻³, mantle 3330, water 1000. **My assumption, stated:** the reference column is old sea floor at 6400 m (the
+Parsons & Sclater asymptote); against the 2500 m ridge the same crust would stand 2.7 km higher. Then 41.1 km of crust (the
+mean of Christensen & Mooney) stands **563 m** above the datum (Earth's mean land height in ETOPO5: 834 m; recorded, not
+fitted). Sea level: the ocean volume is a conserved world parameter (by default what the first moment holds, sea level 0
+there), solved exactly at each moment. Tests: the balance to 1e-6; the volume held to 1e-9 over 50 steps (sea level after
+100 Myr −620 m, land 0.074); young sea floor floods the continents (sea level +2480 m, no land); **row 2, the land
+fraction at the final moment within 0.01: met** (targets 0.1 / 0.3 / 0.5 give 0.108 / 0.303 / 0.502). Rows 8, 9, 12 still
+pass; `scripts/check` OK. G1b (collision, rifting) not started.
+
+### Step 8: the TropoPlate heightmap
+- Found as `out/papers/tropoplate_export.png` (the owner's note: the only png there; not in `out/import/`) with the sidecar
+  `tropoplate_export.txt`: 16-bit greyscale, 8192 × 4096, equirectangular, row 0 at 90° N, column 0 at 180° W,
+  **km = v / 65535 × 20 − 11**, **sea level 0 km** (TropoPlate conserves it). So **metres per unit = 20000 / 65535 =
+  0.30518 m**, offset −11000 m; nothing to ask. 328 pixels sit at the 9 km ceiling (the sidecar's true maximum is
+  10.169 km); minimum −8788 m.
+- Converted to `out/import/tropoplate_export_m.npy` (float32 metres) and imported: `toyclim world import
+  out/import/tropoplate_export_m.npy --name tropoplate --lon0 -180 --template
+  cases/bench/p6/earth_slab/earth_slab50_t21_s1.toml` → `worlds/tropoplate/` (not committed). Land fraction **0.389**,
+  mean land height 799 m, mean ocean depth 3751 m; on the model grids land 0.388 (T21) and 0.389 (T42), highest cell
+  3403 m (T21) and 4443 m (T42).
+- **Figure** `docs/figures/P10/tropoplate_import.png`, opened: top, the export as imported (−180° to 180°) with the 0 m
+  coastline; bottom, the same at T21 and T42 (orography of cells with any land, the land-fraction 0.5 line). Checked
+  against a labelling of land and ocean regions of the heightmap: **one land mass of 0.376 of the sphere** (97 % of the
+  land), a northern continent across all longitudes north of about 30° N, highest (6–9 km) between 150° W and 60° W at
+  45–75° N, joined in the west (70–30° W) to a southern part reaching 58° S between 60° W and 70° E, and in the east to a
+  peninsula at 100–130° E reaching 10° S; between them an **inner sea** (30° W–95° E, 25° S–60° N, 2–6 km deep, island
+  chains) open to the world ocean only between about 70° E and 100° E (with an island at 69–79° E on the equator); a
+  separate continent at 140–175° E, 17–48° S (1 % of the sphere) and small islands; an open ocean over the western
+  hemisphere south of 30° N with a ridge. On the model grids the 0.5 line follows the coastline at both truncations;
+  islands appear as scattered partial-land cells, more of them at T21. **For the owner to check** (orientation, sea
+  level, height scale).
+
+### Step 8, continued: the P10 §7 records (TropoPlate and the test world)
+Queue `out/q50/queue3.sh` (binary dbf3efa, 7 threads per run, 14 in total), the P6 Earth slab cases at T21 (gate A settings, 50 m slab, no
+q-flux, 400 ppm, sea ice on, from the jw06 start) with only `[surface] geography` changed, 10-year segments until the 10-year
+equilibrium test passes (`tools/equilibrium.py`). Cases `cases/bench/q50/records/` (the TropoPlate cases stay local, as the world does).
+
+| T21, 50 m slab | equilibrated at | T_s trend / TOA − residual | T_s global (land / ocean) K | P mm/day (land / ocean) | cloud | albedo | net TOA | sea ice (ocean) | Courant max |
+|---|---|---|---|---|---|---|---|---|---|
+| TropoPlate (land 0.388, mean land height 741 m) | year 40 | +0.0165 K/yr / +0.033 W m⁻² | 288.43 (280.21 / 293.65) | 3.00 (2.43 / 3.37) | 0.661 | 0.310 | −0.20 | 0.018 | 0.505 |
+| test world (land 0.300, 670 m) | year 50 | −0.0089 / +0.044 | 289.72 (286.17 / 291.24) | 3.10 (2.78 / 3.24) | 0.683 | 0.308 | −0.04 | 0.052 | 0.505 |
+
+Wall time 1.6–2.3 h per 10-year segment, the two worlds side by side. No abort, no step above Courant 1.0.
+
+**T42 year** (`tools/restart_regrid.py`: the T21 restart of year 40 carried to T42, spectral coefficients copied, ln p_s moved
+hydrostatically onto the T42 orography, humidity and surface fields interpolated; mean p_s 96578.5 → 96617.0 Pa with the mass
+target kept; T42 orography differs by 170 m rms, 2033 m at most): 365.25 days in 2626 s at 6 threads. Year 41 at T42: T_s 287.93
+(land 279.05 / ocean 293.57) K, P 3.20 (2.49 / 3.64) mm/day, cloud 0.645, albedo 0.299, net TOA −1.44 W m⁻² (one year after
+the change of resolution, not an equilibrium), sea ice 0.015; spectral Courant max 0.781, no step above 1.0, fixer ≤ 4.1e-4.
+
+Figures (kept local with the world: they show the TropoPlate map; opened):
+- `docs/figures/P10/records_t21.png`: TropoPlate and the test world at T21. Both have a tropical plateau near 301 K. TropoPlate's
+  northern continent is far colder (down to about 232 K over its 6–9 km highlands at 60–70° N, 260–300° E; North Pole zonal
+  mean 243 K against 249 K). Rain peaks just south of the equator (6.3 against 5.9 mm/day), with storm-track maxima near ±45°;
+  the interior of the northern continent is dry.
+- `docs/figures/P10/records_t42.png`: TropoPlate at T21 (years 30–40) and T42 (year 41). The zonal-mean T_s agrees within
+  about 1–2 K (T42 slightly colder at 35–60° N); at T42 the rain belts are sharper (ITCZ 8.3 against 6.3 mm/day, southern
+  storm track 4.6 against 3.6). Nothing implausible seen.
+
+Measured: the table. Expected only: nothing. Not done: the T42 year is one year, not an equilibrium; no Köppen map.
+
+## 2026-12-16/17 — Owner decision on questions 53–55: the Earth retuning with both keys, checkpoints 1 and 2 (branch `q53-retune`)
+
+**Decision (owner, 2026-12-16, after PRs #45 and #46), recorded:** (1) question 53: the Sun's surface row recorded **NOT MET**
+(4.55 against 4.52), the limit stays, no longer a stop; (2) question 54: G1a row 11 recorded **NOT MET**, the patch kept, no
+more cover-rule work and no G1b this session; (3) question 55: the slower model accepted, the cost row stays as written and is
+recorded **NOT MET** with the keys on; (4) Earth retuned with both keys and the TSIS-1 Sun, the seven cloud knobs within their
+ranges, every radiation constant fixed, Earth targets only; (5) the coupled T42 rerun waits; (6) no default changes; at most 12
+threads. **Answer to checkpoint 1 (2026-12-16):** the rule accepted with N1, the offline precipitation estimate, path N as the
+reference, the noise rule and one second round (`docs/tuning.md`, "Earth retuning with both shortwave keys: the rule").
+
+### Done
+- The rule in `docs/tuning.md` before any screen (commits 8e82100, 7840c63); cases from path N with the Courant abort on
+  (`cases/bench/q53/`); the gate case `t42_gate.toml` prepared, not run, with monthly `mrro`, `u850`, `v850`, `t850` (2-day T42
+  check with and without the four maps: the 465 shared files identical).
+- `tools/q53_screen.py` (b4dd4c7): the offline cloud screen with both keys and the spectrum, P_est, D_SW global and 20° S–20° N,
+  H1/H2/N1 and the candidate choice. One trap fixed: path N's case sets no cloud knobs, so the screen takes the present values
+  from the code (the P5 tool fell back to pre-freeze values).
+- T42 runs of 1 + 2 years at 6 threads each, side by side (binary `out/q53/BINARY`): the **baseline** (both keys, TSIS-1, present
+  knobs, `out/q53/t42_base_both`) and the **present default** (path N, `out/q53/t42_default`). Both healthy: spectral Courant max
+  0.815 / 0.777, no step above 1.0, fixer ≤ 1.1e-4.
+
+### Measured (years 2–3)
+| | default (path N) | baseline (both keys) |
+|---|---|---|
+| P5 rows passed (cost row NOT MET in both: 52.0 and 80.8 min/yr, 6 threads, shared machine) | **17 / 19** | **16 / 19** |
+| global precipitation (row 2.4–3.4 mm/day) | 3.35 | **3.64 (fails)** |
+| albedo / OLR / net TOA [W m⁻²] | 0.296 / 240.4 / −0.64 | 0.315 / 239.2 / −6.14 (passes ±8, fails N1) |
+| SW / LW CRE; cloud cover | −48.7 / 24.4; 0.666 | −55.4 / 24.5; 0.664 |
+| J (E1…E8) | 17.79 (1.54, 2.08, 0.82, 0.93, 0.40, 3.00, 0.65, 0) | 23.55 (2.04, 2.78, 0.75, 0.91, 0.37, 3.13, 0.58, 0) |
+| C_SW / D_SW / C_LW / D_LW against CERES [W m⁻²] | +1.73 / −3.29 / +1.33 / −1.33 | +1.75 / **−10.02** (fails H2) / +2.48 / −1.28 |
+| monsoon / Köppen / land T2m RMSE | 15.80 / 0.738 / 2.43 K | 12.31 / 0.715 / 2.40 K |
+
+The other P5 rows pass in both (NH snow fails in both: 30.8 / 29.3). Atmospheric energy budget, baseline − default (diagnostics
+rows, years 2–3): latent heat +8.16, sensible heat +0.27, atmospheric radiative cooling **+8.81**, ASR −6.76, SW down at the
+surface +5.66 W m⁻²; (ΔQ − ΔSH)/28.9 = +0.296 mm/day against the measured +0.298 (`out/q53/score/atm_budget.txt`).
+
+**The screen** (37 snapshots of the baseline's year 2, 1028 sets): own set against the online run, albedo +0.003, SW CRE −1.3, LW
+CRE −0.2 W m⁻² (rule 0.005 / 2 / 2: passes). **15 sets have P_est ≤ 3.4 mm/day, none is eligible**: all 15 fail albedo, net TOA,
+SW CRE and H2 (SW CRE −61 to −76, albedo 0.33–0.38, net TOA −9 to −21); the 149 sets that pass the energy rows, H2 and the shape
+test all have P_est ≥ 3.45. **Stopped before the candidate runs, by the rule** (section 8: no set eligible).
+
+**Cause, clear sky** (`out/q53/score/clear_sw_vs_rrtmg.txt`, the 108 reference columns, T_s 250–300 K, model − RRTMG, reflected /
+surface down / absorbed above 500 hPa): two-term with the blackbody Sun +1.61 / −0.72 / 0.00; star_bands with TSIS-1 +2.21 /
+**+4.81** / −2.44 W m⁻². The keyed gas table lets too much sunlight through the atmosphere; the clouds could hide it only by
+over-reflecting, which H2 forbids. Question 56.
+
+### Not done
+Candidates, the gate and the slab pair (stopped by the rule); the idle cost benchmark after the waste removal; the code review and
+PRs of this branch (next session, question 56 step 1).
+
 ## 2026-12-16 — Owner task: repair the viewer (branch `viewer-repair`, worktree `tcm-wt-viewer`, based on main)
 
 **Task (owner, 2026-12-16):** with plain `./run` text overlapped on the left and the maps said no data was available from
@@ -1430,6 +1679,227 @@ its fix taken out.
 - "reduced to sea level" is offered for an aquaplanet run (Hab 1), where it does nothing.
 - In Expert, the flat map is drawn under the left panel (no left offset), as before.
 
+## 2026-12-17 — Owner decision on question 56: the star_bands refit failed its rule; stopped (branch `q53-retune`, PR #58)
+
+**Stopped by the order's stop rule: the refit misses its pass rule. No second refit, no relaxed rule; the present table
+stays. Steps 3–5 and 7 not done. Nothing is running.**
+
+### Step 1
+- The work of questions 48–55 committed in pieces (069c2ae progress 48–52, 259b488 closed 48–50, 68a76a7 P10 records tool and
+  test-world cases, a67e16b `restart_regrid.py`, 39b2360 progress 53–55 and question 56). Not committed: `scratchpad/`, the
+  TropoPlate cases and `docs/figures/P10/`. origin/main merged (7ffb666; one conflict in this file, both sides kept).
+- `/code-review` (medium) on the branch: two findings, both in `tools/q53_screen.py`, both fixed (fe481a6).
+  - The screen ran a fixed, untracked binary (`out/q53/toyclim`), so a screen "with the new table" could silently use the
+    old one. The binary is now a required `--exe`, and its SHA-256 goes into the output.
+  - When fewer than three sets met N1, the two extra picks could come from sets failing N1, against section 6 of the rule.
+    They now come from the N1 sets only.
+- PR: one, #58 (`q53-retune` → main). It carries the P10 records commits too. A separate records PR was planned, but a branch
+  named `q50-records` already exists, unpushed, in the worktree `tcm-wt-q50-records` with other commits, and was left alone.
+
+### Step 2: the refit (`tools/fit_sw_star_bands.py q56`)
+- The pass rule, columns, candidates and choice were committed before the fit (2e46c34; `docs/tuning.md`, "star_bands refit,
+  question 56"). Real columns: 150 clear-sky columns of `out/q53/t42_default` year 2 (fit; T_s 222–313 K, p_s 515–1039 hPa)
+  and 150 of year 3 (held out; T_s 232–305 K), each with a random snapshot, row, longitude and hour angle, μ ≥ 0.1.
+  RRTMG_SW per band took 1 min 51 s on 6 processes (`out/q56/real_per_band.npz`). The fit itself took about 2 minutes.
+- 480 candidates: 200 visible, now with dry absorption {0, 0.01, 0.05, 0.4} and Rayleigh 0.01–4; 280 near-IR, with k_wv up to
+  30 and dry up to 40. The full NNLS used 91 of them. The emulator (weights × single-term model runs) agrees with the model to
+  9e-13 W m⁻² for the Sun and 6e-6 for the red stars.
+- **Result: no table of ≤ 14 terms passes.** Largest value / limit over the rule's rows: 1.278 at 14 terms, 1.300 at 13,
+  1.318 at 12; 1.100 at 17 terms (the best on the path, over the cap); 1.501 for the full 91-term set. Rows [W m⁻²],
+  reflected / surface / absorbed above 500 hPa:
+
+| Rows | limit | present table (10) | 14 terms | 12 terms |
+|---|---|---|---|---|
+| Sun (TSIS-1) adiabats rms | 2.5 | 2.50 / 4.07 / 3.66 | 1.81 / 1.31 / 2.19 | 1.99 / 1.24 / 2.23 |
+| Sun adiabats mean | ±1.5 | +1.40 / +2.62 / −2.49 | +0.72 / −0.38 / −0.66 | +0.75 / +0.08 / −0.43 |
+| Sun held-out real rms | 2.5 | 3.74 / 7.07 / 3.49 | **3.15** / 1.90 / 2.40 | **3.29** / 2.09 / 1.51 |
+| Sun held-out real mean | ±1.5 | +3.32 / +6.32 / −2.68 | **+1.92** / +0.93 / −1.38 | **+1.93** / +1.34 / −0.79 |
+| Sun fit-year real rms (not a rule row) | — | 3.19 / 6.29 / 2.84 | 2.50 / 1.68 / 1.86 | 2.61 / 1.91 / 1.23 |
+| 3400 K, 310–330 K rms | present | 1.41 / 1.72 / 3.60 | 0.89 / 1.24 / 2.52 | 0.98 / 1.08 / **3.84** |
+| 3000 K, 310–330 K rms | present | 1.25 / 1.54 / 3.75 | 0.75 / 1.45 / 2.34 | 0.88 / 1.18 / **3.99** |
+| 2600 K, 310–330 K rms | present | 1.01 / 1.59 / 3.70 | 0.54 / **1.70** / 2.23 | 0.72 / 1.33 / **3.80** |
+| 2600 K, 250–300 K rms | present | 1.47 / 4.23 / 13.17 | 0.92 / 3.07 / 4.56 | 1.44 / 3.20 / 6.31 |
+
+  The 3400 K and 3000 K rows at 250–300 K pass at 12 and 14 terms.
+- **Why the held-out rows fail** (diagnosis, nothing fitted; `out/q56/diag_held.txt`): the Sun's reflected error is
+  proportional to the incident flux (correlation +0.98 fit, +0.99 held out), an over-reflection of a fixed fraction under high
+  sun. It sits over dark surfaces: ocean +1.91 (fit year) / +2.86 (held out), land +1.10 / +2.02, ice and snow −0.47 / −0.53
+  W m⁻². The held-out year samples more high-sun columns than the fit year.
+- **PR #55's claims checked against this.** (i) Too few candidate terms: confirmed for the adiabats. With wider candidates
+  every Sun row on the adiabats passes at 12–14 terms, where the present table misses most of them. (ii) Its 12-term
+  real-column rms 1.63 / 1.85 / 1.32: not reproduced for the reflected flux (here 2.61 on the fit year, 3.29 held out). Its
+  Sun was Kurucz and its fit and check columns came from one sample with ocean-like albedos; here the Sun is TSIS-1, the check is
+  another year, and the albedos include ice and snow. (iii) Red-star aloft at 12 / 14 terms 3.76–4.27 / 1.95–2.00: here
+  3.80–3.99 / 2.23–2.52, close. (iv) The cloudy-column absorption (+15.4 W m⁻² against RRTMG) and the rain estimates (−0.10
+  mm/day refit, −0.13 aerosol): **not checked** (step 3 needs a new table).
+- Table not written; `star_bands_table.rs`, its doc comment and the test fixture are unchanged, so no new column tests were
+  needed. The default is untouched (no Rust change on this branch in this session).
+
+### Step 6: near-surface winds and stress in the gate case
+- `cases/bench/q53/t42_gate.toml` now saves monthly and mean `uas`, `vas`, `tauu`, `tauv` (the output code already could:
+  read-only sampling of the boundary-layer diagnostics). A 2-day T42 run with and without them, 8 threads each: the 510 shared
+  files are byte-identical apart from the map-name lists in three JSON headers (state, restart and fields identical). 2-day
+  global means: uas +1.45, vas −0.12 m s⁻¹, tauu +0.024, tauv −0.004 N m⁻². No later coupled case exists yet in `cases/bench/q53/`;
+  the four maps are to be added when it is built.
+
+### Not done
+Steps 3 (cloudy columns, prediction, the RRTMG comparison), 4 (screen with and without MACv2), 5 (T42 runs) and 7 (cost of a
+new table): all need a new table, and the stop rule stops them. The idle bench after the waste removal (question 55) is
+still not run.
+
+## 2026-12-17 — Owner decision on question 56, second ruling: the corrected fit, the screen, checkpoint 3 (branch `q53-retune`, PR #58)
+
+**Running at checkpoint 3:** the T42 queue of step 5 (`out/q56/queue_runs.sh`, two lanes of 4 threads = 8): the new baseline
+and the four candidates, 1 + 2 years each, about 7.3 h a run; started 11:31, expected to end about 09:30 on 2026-12-18.
+
+### Step 1: the rulings before the fit
+Rulings 1–4 in `docs/tuning.md` (6e2bdde), with the details the prototype of PR #59 left open: M = (Σ r⁸)^(1/8) over every rule
+ratio on the fit columns; replacement by any of the 480 candidates, to convergence, no time limit, at every size ≤ 14. New
+held-out columns: 150 of year 2 (seed 5602) and 150 of year 3 (seed 5603), none in a (snapshot, row, longitude) cell of the fit
+group (checked: 0 shared), RRTMG per band 1 min (6 processes).
+
+### PR #59 checked
+Its two causes hold: the first fit weighted residuals per unit flux, and pure elimination cannot replace a term (here: 14 terms
+M 1.306 → 0.999 by replacement). Its 100 s limit on the replacement and its swaps inside the elimination are not used.
+Its tables are not used: the fit was run here from the rulings.
+
+### Step 2: the corrected fit — **passes, 12 terms**
+`tools/fit_sw_star_bands.py q56 fit2 --write` (log `out/q56/fit2.log`). Largest rule ratio after replacement: 14 terms 0.892,
+13 0.871, **12 0.997**, 11 1.076, 10 1.212, 9 1.368, 8 2.15, … 3 13.3. Rows of the 12-term table [W m⁻², reflected / surface /
+aloft]:
+
+| Rows | limit | 12 terms |
+|---|---|---|
+| Sun (TSIS-1), adiabats rms / mean | 2.5 / ±1.5 | 1.81 / 2.05 / 2.02; −0.73 / −0.52 / −0.13 |
+| Sun, held-out year 2 rms / mean | 2.5 / ±1.5 | 1.80 / 2.38 / 1.78; −0.02 / +0.92 / +0.88 |
+| Sun, held-out year 3 rms / mean | 2.5 / ±1.5 | 1.73 / 2.44 / 1.83; +0.11 / **+1.49** / +0.71 |
+| 3400 K, 250–300 / 310–330 K rms | 1.70 / 4.54 / 7.99; 1.41 / 1.72 / 3.60 | 0.95 / 2.55 / 4.29; 0.56 / 1.20 / 3.07 |
+| 3000 K | 1.54 / 4.36 / 10.13; 1.25 / 1.54 / 3.75 | 0.98 / 3.05 / 5.56; 0.44 / 1.10 / 2.84 |
+| 2600 K | 1.47 / 4.23 / 13.17; 1.01 / 1.59 / 3.70 | 1.04 / 3.60 / 7.42; 0.56 / 1.28 / 2.59 |
+
+The tightest row is the Sun's surface mean on year 3 (+1.49, limit 1.5). Written: `star_bands_table.rs` (12 terms, 5 visible),
+the fixture (108 adiabats + 300 held-out columns, 0.42 MB) and the test `star_bands_against_rrtmg`, which now checks the
+whole rule through the model (it passes). Energy closure now also under the TSIS-1 spectrum (passes, 1e-6 W m⁻²). Emulator
+against the model ≤ 1.4e-12 W m⁻² (Sun). Default bitwise: a 2-day T42 run of `t42_default` with the old and the new binary,
+466 data files identical. `/code-review` (medium): one finding (`--extra-knobs` cancelled without `--ref-exe`), fixed.
+`scripts/check` OK; the check of PR #58 on GitHub green (see below).
+
+### PR #58 check repaired (owner's message)
+`catalog::tests::cases_of_the_repository` failed after the merge of #56: the two q53 cases name `[star] spectrum` relative to
+the repository root, and the config reader opens it while parsing. Fix in the viewer (`inputs::read_case`): a relative
+spectrum path is found by #56's rule for the other inputs before parsing, replaced only if the working folder does not hold
+it (a run from the root reads the file exactly as before). The test names each case that does not parse. 46 lines.
+
+### Step 3: the same cloudy columns, three radiations, RRTMG (`tools/q56_allsky.py`, `out/q56/allsky/allsky.json`)
+19 snapshots of the baseline run's year 2, 17 888 sunlit columns (8 889 open ocean), the screen's own cloud diagnosis for the
+present knobs. Global means [W m⁻², absorbed at the top / surface / atmosphere]:
+
+| | all-sky | clear-sky |
+|---|---|---|
+| default (two-term, blackbody) | 239.51 / 159.26 / 80.25 | 289.71 / 226.46 / 63.25 |
+| present table | 231.96 / 163.36 / 68.59 | 289.21 / 227.02 / 62.19 |
+| new table | 233.54 / 161.78 / **71.76** | 290.31 / 225.18 / 65.13 |
+| new + MACv2 (information) | 232.13 / 156.61 / 75.52 | 286.92 / 217.65 / 69.27 |
+
+Open ocean, ozone off in both, minus RRTMG with the same clouds (RRTMG all-sky 255.43 / 188.59 / 66.85): default +5.18 / −3.59
+/ **+8.76**; present −2.50 / +0.80 / **−3.30**; new −0.88 / −1.10 / **+0.21**; new + aerosol −2.99 / −7.04 / +4.06.
+Clear-sky: default −3.81, present −4.61, new −1.51 in the atmosphere. PR #55's +15.4 (default) and −7.9 (present) are not
+reproduced; here the columns are the screen's cloud diagnosis and RRTMG has the TSIS-1 Sun.
+
+**Prediction for the new baseline** (clouds and temperatures held): atmosphere +3.17 W m⁻² → rain **−0.110 mm/day**, net TOA
+**+1.59**. The screen's correction on its own 37 snapshots: +3.163 → −0.109 mm/day, all-sky reflected −1.581. So the baseline
+is predicted at **P 3.53 mm/day** (3.64 − 0.11) and **net TOA −4.56 W m⁻²** (−6.14 + 1.58). PR #59 expected +3.4 to +3.6
+and −0.12.
+
+### Step 4: the screen with the new table, and with MACv2 (`out/q56/screen_new*.json`)
+**How the rain estimate is corrected for the gas table** (`q53_screen.py --ref-exe`, `table_correction`): the sets are radiated
+with the new binary, set 0 (the run's own knobs) and a clear-sky copy with the run's binary. Every difference is then set k
+(new) minus the run's own radiation, so ΔQ, and with it P_est = P_run + ΔQ/28.9, contains the table's change of the atmosphere's
+cooling. Net TOA and albedo also get the table's clear-sky change. Clouds are held at the run's state, as for the knobs.
+Check: with the same binary on both sides the correction is 0 and the present knobs reproduce the run (identity test).
+
+| | P_est ≤ 3.4 | eligible | eligible with N1 | new baseline (present knobs) |
+|---|---|---|---|---|
+| new table | 289 | **8** | **7** | P_est 3.527, net TOA −4.56, D_SW −9.53, J 22.96 |
+| new table + MACv2 | 677 | 105 | 54 | P_est 3.422, net TOA −5.66, D_SW −7.57, J 21.25 |
+
+Best five eligible sets by J, without the aerosol: x784 J 16.23 (net TOA +2.81, P_est 3.38, D_SW −1.01, N1 yes), x317 16.46 (+4.20,
+3.35, +0.15, N1 **no**), x81 16.58 (+2.04, 3.37, −2.48), x527 16.77 (+1.79, 3.38, −2.77), x709 17.81 (+1.69, 3.35, −2.61).
+With the aerosol: x110 15.14 (+1.55, 3.33, +0.88), x600 15.22 (+1.64, 3.35, +1.71), x957 15.44 (+1.68, 3.31, +1.07), x784 15.68
+(+1.40, 3.29, +0.60), x74 15.70 (+0.94, 3.33, +0.78), all N1. Candidates by the rule (without aerosol): **x784, x81, x527** (lowest
+J), **x804** (smallest |D_SW|, J 19.09, net +1.33, D_SW −0.98); the "nearest the present knobs" pick is one of these. The
+aerosol is not adopted; its screen is information only.
+
+### Step 5: running
+Cases `cases/bench/q56/` (the q53 baseline case; the new table is compiled in): `t42_base_new` and `t42_cand_{x784,x81,x527,x804}`,
+binary `out/q56/toyclim_new` (sha256 4f712c5e…). Stop rules: the baseline's rain more than 0.1 mm/day from 3.53, a crash or the
+Courant abort.
+
+## 2026-12-18 — Owner order on question 56, step 5: the T42 runs, the winner, the gate run; checkpoint 4 (branch `q53-retune`, PR #58)
+
+**Running at checkpoint 4:** the gate run of x81 (`cases/bench/q56/t42_gate_x81.toml` = `cases/bench/q53/t42_gate.toml` with
+x81's cloud knobs; binary `out/q56/toyclim_new`, the 12-term table, sha256 4f712c5e…; 8 threads, detached, log
+`out/q56/t42_gate_x81.log`). T42 1 + 5 years, started 2026-12-18 05:23, about 39 s per 5 model days, so expected to end about
+10:10 (about 4.8 h; the limit is 24 h). Not an adoption; no default changed.
+
+### The runs
+The queue of checkpoint 3 ran to its end untouched, all rc = 0 with a restart folder: base_new and x784 (ended 17:41 / 17:30),
+x81 and x527 (01:03 / 01:22), x804 (05:21). Run health of every run: no fail row, no Courant abort; the largest spectral Courant
+number 0.74–0.84 (warning band 0.8–1.0: base_new 0.805, 6 steps; x527 0.838, 32 steps; none above 1.0), atmospheric energy
+closure ≤ 0.014 W m⁻², water ≤ 3.2e-6 mm/day.
+
+### Step 1: the baseline against the prediction — met
+base_new (present knobs, 12-term table): **P 3.545 mm/day against the predicted 3.527 (+0.018; the limit is 0.1), net TOA −4.55
+against −4.56 W m⁻²**. Against the old table's baseline (out/q53/t42_base_both): ΔP −0.091 (predicted −0.110), Δnet +1.59
+(predicted +1.59).
+
+### Step 2: the scores (sections 3–5, years 2–3; `tools/q56_score.py`, `out/q56/score/q56_score.md`)
+
+| run | P (screen) | net TOA (screen) | albedo | OLR | SW / LW CRE | D_SW global / 20°S–20°N | J | rows | H1 | H2 | H3 | N1 |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| default | 3.352 | −0.64 | 0.2956 | 240.4 | −48.7 / +24.4 | −3.29 / −16.01 | 17.79 | 17 / 19 | yes | yes | yes | yes |
+| base_new | 3.545 (3.527) | −4.55 (−4.56) | 0.3111 | 239.0 | −55.0 / +24.5 | −9.65 / −22.72 | 24.17 | 16 / 19 | no (P) | no | yes | no |
+| x784 | 3.403 (3.384) | +4.13 (+2.81) | 0.2787 | 241.3 | −44.0 / +22.7 | +1.20 / −5.57 | 17.05 | 16 / 19 | no (P) | yes | yes | no |
+| **x81** | 3.383 (3.371) | +3.25 (+2.04) | 0.2844 | 240.3 | −45.7 / +23.5 | −0.41 / −7.06 | **16.94** | **17 / 19** | yes | yes | yes | yes |
+| x527 | 3.411 (3.380) | +3.17 (+1.79) | 0.2832 | 240.7 | −45.5 / +23.3 | −0.20 / −6.24 | 16.20 | 16 / 19 | no (P) | yes | yes | yes |
+| x804 | 3.379 (3.377) | +2.93 (+1.33) | 0.2780 | 242.8 | −43.7 / +21.0 | +1.56 / −5.80 | 19.21 | 16 / 19 | yes | yes | yes | yes |
+
+E1…E8: default 1.54 2.08 0.82 0.93 0.40 3.00 0.65 0.00; base_new 2.06 2.78 0.82 0.94 0.53 3.16 0.66 0.00; x784 1.19 1.37 1.56 0.70
+0.15 3.26 0.38 0.00; x81 1.11 1.45 1.51 0.70 0.21 3.26 0.41 0.00; x527 1.12 1.42 1.52 0.69 0.23 3.14 0.44 0.00; x804 1.31 1.59 1.90
+0.74 0.38 3.24 0.42 0.00. Cover: default 0.666, x81 0.567, x804 0.532. Failing rows: default and x81 NH snow and cost; x804 also
+named regions; x784, x527 and base_new also global P. Section 5 (energy_diag against CERES): C_SW default +1.73, x81 +2.52; K_SW
+1.73 / 0.41; D_LW −1.33 / −2.31, C_LW +1.33 / +2.39.
+
+**Years 2 and 3 separately** (`tools/q56_years.py`): only the difference between the years is used, because the 5-day snapshots
+(the only output kept per year; `diagnostics.csv` is 5-daily too) bias the absolute values (default: SW CRE −53.7 against −48.7,
+J 22.2 against 17.8). P / net TOA / J, year 2 and year 3: default 3.356 / −0.90 / 18.13 and 3.347 / −0.39 / 17.46; base_new
+3.540 / −4.12 / 23.41 and 3.550 / −4.99 / 24.96; x784 3.407 / +4.01 / 17.32 and 3.399 / +4.26 / 16.80; **x81 3.377 / +3.24 /
+17.18 and 3.389 / +3.27 / 16.75**; x527 3.417 / +3.34 / 16.13 and 3.405 / +3.01 / 16.29; x804 3.380 / +2.94 / 19.63 and 3.378 /
++2.92 / 18.83. x81 meets the rain row in both years. Rows per year are not counted (that needs the 6-hourly maps).
+
+**The screen against the runs:** the rain estimate was low by +0.018 (base_new), +0.019 (x784), +0.012 (x81), +0.031 (x527) and
++0.002 (x804) mm/day, mean +0.016. The net TOA estimate was good for the baseline (+0.01) and low by 1.2–1.6 W m⁻² for every
+candidate (not diagnosed here).
+
+### Step 3: the winner — **x81**
+Eligible (H1, H2, H3 online): x81 and x804. By section 7: x81 has more rows (17 against 16); the noise rule does not apply
+(different row counts). **Against the default, x81 loses no row** (cost row left out; both fail NH snow and cost). Worse E terms:
+**E3 cover 0.82 → 1.51** (cover 0.567, default 0.666) and **E6 winter RH 3.00 → 3.26**. Better: E1 band error 1.54 → 1.11, E2
+tropical net CRE 2.08 → 1.45 (−35.2 → −28.9), E4, E5, E7. Knobs: rh_crit_surface 0.9474, rh_crit_upper 0.8762, water_ratio
+0.04057, water_max 1.101e-4, conv_coef 0.1858, conv_max 0.5243, lts_intercept −0.5976. Its gate run started (above).
+
+### Rulings recorded (owner order, step 5)
+The aerosol stays off (its screen is information only); both shortwave keys stay on; the gate run is not an adoption. The Yang
+et al. (2013) albedo gap and PR #65 (an unmerged draft until after the final Earth run) are in "READ THIS FIRST" (101ecc2).
+
+### Recommendation
+Score the gate run (years 2–6) by the same rule when it ends; if it keeps H1–H3 and N1, adopt x81 with both keys at the next
+decision, then the slab pair (400 / 800 ppm) and the coupled run, which wait for the owner's answer to this checkpoint. Its
+rain (3.38, 0.02 below the limit, with the screen's mean error +0.016) is the row nearest to failing.
+
+### Not done
+Step 4 (second screen): not needed. Step 7, the idle cost benchmark: still open (the gate run itself is a long job). The gate
+run's score: after it ends. No figures were made in this step.
 ## 2026-12-17 — Owner answer to the viewer checkpoint: parts A, B and C (branches `viewer-part-a` (PR #56, merged), `viewer-part-b` (PR #60), `viewer-part-c` (from `viewer-part-b`), worktree `tcm-wt-viewer`)
 
 **Task (owner, 2026-12-17):** viewer faults found in testing (A), correct maps for other planets (B), new content (C).
@@ -2925,6 +3395,80 @@ Four findings, all fixed:
 
 Not done yet in this order: ruling 7 (idle read-ahead, a separate PR), the checkpoint.
 
+## 2026-12-18 (2) — Owner answer to checkpoint 4: the gate run passes; x81 and both keys are the defaults; slab pair and coupled run started (branch `q53-retune`, PR #58)
+
+**Running at the end of this entry:** the 400 / 800 ppm slab pair (`out/q56/slab_pair.sh`, 4 threads each = 8, binary
+`out/q56/toyclim_defaults` = e1153d6, sha256 a8949e9b…), started 12:51, about 26.5 min per model year (measured: 30 days in
+133 s each), 30 years each, so about 13.2 h, expected end about 02:10 on 2026-12-19. Then, by itself, the coupled T42 chain
+(`out/q56/coupled_chain.sh`, 8 threads; it does not start if a slab run failed): 10-year segments from the year-50 state of
+2026-12-15, at most three, each under a 22 h timeout.
+
+### Step 1: the gate run — **H1, H2, H3 and N1 kept** (`tools/q56_score.py --run path_n=out/q28/t42/path_n --run x81_gate=out/q56/t42_gate_x81`)
+T42 1 + 5 years (rc 0, 6.2 h, ended 11:38), years 2–6 against path N (the reference of the rule) on the same window:
+
+| run | P | net TOA | albedo | OLR | SW / LW CRE | cover | D_SW global / 20°S–20°N | J | rows | H1 / H2 / H3 / N1 |
+|---|---|---|---|---|---|---|---|---|---|---|
+| path N | 3.359 | −0.66 | 0.2961 | 240.2 | −48.9 / +24.5 | 0.666 | −3.50 / −16.33 | 18.52 | 17 / 19 | yes / yes / yes / yes |
+| **x81 gate** | **3.386** | **+3.15** | 0.2844 | 240.4 | −45.7 / +23.4 | 0.567 | −0.46 / −7.12 | **16.61** | **17 / 19** | **yes / yes / yes / yes** |
+
+- **Rain 3.386 mm/day, below the 3.4 limit** (owner ruling 1: recorded as it came out). Per year (snapshot differences, see
+  `tools/q56_years.py`): 3.381, 3.393, 3.365, 3.389, **3.402**; the year-6 estimate is above the limit by 0.002, inside the
+  estimate's own error, and the rule's measure is the window mean.
+- Net TOA +3.15 W m⁻² per year +3.20, +3.23, +2.89, +3.41, +3.02 (N1 −1.98 to +4.02); accepted for fixed SST (ruling 3).
+- No P5 row lost against path N (both fail NH snow and cost); P4 criteria 1, 2, 3 (cover 0.567, shape test passes) and 5 met.
+  Section-8 gate failure clauses: none. Run health all pass: Courant max 0.778, 0 steps above 0.8, energy closure −0.015 W m⁻²,
+  water −2.9e-7 mm/day. E terms worse than path N: E3 cover 0.82 → 1.52, E6 winter RH 3.06 → 3.20. K_SW 0.46 (path N 1.73),
+  K_LW 2.33 (1.24): **the LW compensation is larger than the default's** (section 5.4, named).
+- **Figure** `docs/figures/q56/gate_zonal.png` (opened): zonal annual means of rain, SW and LW cloud effect and cover, x81 and path
+  N against GPCP and CERES EBAF. Rain: the two runs nearly coincide; both too wet in the storm tracks (about 4.7 against 3.0 mm/day
+  at 45–50°S, 3.8 against 2.5 at 50°N) and at the ITCZ peak (7.0 against 5.8). SW CRE: x81 nearer CERES in the deep tropics (−72
+  at the equator, path N −79, CERES −58) and globally (−45.7 against −45.3), too weak in the subtropics (−33 at 25°S, CERES −40).
+  LW CRE: x81 weaker than path N in the subtropics (15 against 20 at 20°S), stronger in the storm tracks (36 at 50°S, 32 at
+  55°N; CERES 30, 25). Cover: x81 lower everywhere; subtropical minima too deep (0.37 at 25°S against 0.57, 0.38 at 28°N against
+  0.50); Southern Ocean 0.76 against 0.93 — the worse E3 term.
+
+### Step 2: the default change (ruling 1)
+- **Merged origin/main** (147 commits; add9e00): progress entries, tuning-log rows and closed questions of both sides kept; open
+  question 80 closed on main, 48–52 closed here. **Main's low-cloud change keeps Earth bitwise:** the gate case 2 days at T42, the
+  gate binary against the merged build: 498 files identical.
+- **Defaults** (c7d21f0; `docs/tuning.md` change log and parameter table): `sw_form` "star_bands" (12-term table),
+  `cloud_nir_bands` "separate", clouds `rh_crit_surface` 0.9473738955755964, `rh_crit_upper` 0.8761819654197203, `water_ratio`
+  0.04057426202681413, `water_max` 1.1013853443072603e-4, `conv_coef` 0.18579130170456581, `conv_max` 0.5243114218124721,
+  `lts_intercept` −0.5976315328184689 (written as the gate run read them). For every world, as the P5 freeze.
+  **Check:** `cases/bench/q56/t42_earth_default.toml` (the gate case with both keys and the knobs left to the defaults) against
+  the gate binary, 2 days at T42: 498 files identical.
+- **The Sun stays a case input** (`[star] spectrum`, TSIS-1 HSRS). An Earth case without it runs a 5772 K blackbody with the new
+  defaults, a combination not gated. Added to the Earth explorer cases `cases/bench/p9/t{21,42}_explorer.toml`, the slab pair
+  and the coupled segments. The T42 explorer still starts from gate A's year-6 restart; a rerun for the viewer should start from
+  `out/q56/t42_gate_x81/restart` (not done). Historical bench cases are left as their records.
+- **Tests:** the key tests now check the new defaults (`sw_form` absent = the fitted table; `cloud_nir_bands` absent = "separate");
+  two-term knobs (`vis_edge`, `nir_weak_share`, `rayleigh`, `dry_abs`, `k_wv`) under "star_bands" are refused instead of ignored
+  (review finding); `tests_pressure.rs` (from main) pins the stratus intercept it was written for (−0.3655: with x81's −0.598 its
+  285 K column sits at the law's zero clamp, where the pressure comparison no longer bites).
+- **Offline tools** that meant the old defaults by passing no key now name them (`fit_sw_star_bands.py`,
+  `cloud_bands_columns.py`, `q56_allsky.py`); `q56_score.py` takes a run's missing knobs from the defaults of the commit that
+  built it.
+- **Regression references:** `scripts/regress --against add9e00` (1 and 8 threads): **PASS, all six cases bit for bit** (they use
+  gray radiation or no clouds), so no reference patch is needed. The ratchet's `--ignored` tests: 19 pass, **1 fails:
+  `atlas::koppen::against_python`** (from main, viewer code) panics because `TOYCLIM_KOPPEN_RUN` is not set: it fails for every
+  session that runs `--ignored`, independent of this change; not touched (Opus 2's area). The ratchet's Held–Suarez and APE runs
+  were not repeated: both are outside the change (dry; gray radiation without clouds).
+- `/code-review` (medium) on add9e00..HEAD: four findings, all fixed (above). `scripts/check` OK; GitHub check of PR #58 green
+  (pushes at e1153d6); PR mergeable (CLEAN). **PR #58 is ready to merge; from the merge on, Earth is frozen for the other
+  sessions.**
+
+### Step 3: started (results at the next checkpoint)
+- **Slab pair:** `cases/bench/q56/slab_t21_{400,800}.toml` = `cases/bench/p4_aquaplanet/gate_t21_*` (T21 aquaplanet, 20 m slab +
+  sea ice) with the TSIS-1 Sun, continued from the question-30 year-45 restarts (equilibrated on the defaults of 2026-12-11:
+  400 ppm 295.5 K) for 30 years (46–75); climatology and `tools/equilibrium.py` over years 66–75. The 24 h limit is kept (13.2 h).
+- **Coupled run:** `cases/bench/q56/coupled_t42_c{1,2,3}.toml` = `cases/bench/p6/earth_wind/earth_wind_t42_b6.toml` with the
+  TSIS-1 Sun, 10-year segments 50–60, 60–70, 70–80. Cost not measured yet (the slab pair holds the 8 threads); estimated from the
+  gate run (1.04 h per model year, AMIP) at 10–14 h a segment.
+
+### Not done
+The idle cost benchmark (long jobs still running). The climate sensitivity and the drift: when the slab pair and the coupled
+segments end (next checkpoint).
+
 ## Open questions for the owner
 
 Latest ruling each; history in [open-questions.md](progress/open-questions.md), closed ones in
@@ -2954,20 +3498,32 @@ Latest ruling each; history in [open-questions.md](progress/open-questions.md), 
     default for every planet, decided after the Earth retuning of questions 53–56 is frozen. Earth T21 measured: global
     rain and cloud effects within the year-to-year spread; tropical land rain −0.21 mm/day and net TOA −0.43 W/m², one
     to two standard deviations, same sign in all three years.
-52. **P10 G1a row 11 (ridge age and depth) not met** (entry 2026-12-16, questions 43/46/47, step 7): 42 of 665 ridge cells
-    outside spacing/(ω cos φ) + dt, worst 2.06×; spurious young crust near λ ≈ −5.75° from the gap-fill rule. Rows 8, 9, 12 pass.
-    Next session continues on the cover rules; the tolerance stays.
-51. **Both shortwave keys on Earth** (step 4): T21 gate A fails albedo (0.344), net TOA (−9.9) and SW CRE (−62.3) with both
-    keys; the cloud key alone fails SW CRE (−60.5). Expected: the P5 calibration absorbed the old dark cloud. Choose the
-    recommended (about 50 h) or cheaper (about 1 day) plan in `docs/plans/q46-keys-default-proposal.md`, or keep the keys off.
-50. **The Sun under star_bands: blackbody against Kurucz** (step 3): the fit round failed (best Sun reflected 5.90 > 4.52).
-    About 4 W m⁻² of the bias is the 5772 K blackbody weighting against RRTMG's Kurucz Sun. Option: weight the Sun by a tabulated
-    solar spectrum (an input, not a fit), then refit once on the reference columns. Needs the owner.
-49. **2600 K with star_bands** (ruling 2's check): aloft heating rms 10.96 W m⁻² against the rule's 10 (13.17 over 250–300 K);
-    reflected 1.33, surface 3.58. Not refitted. Accept for the red-star cases, or extend the fit range to 2600 K?
-48. **The NCAR note for ruling 1**: the open CAM 3.0 note does not print the Slingo / Ebert & Curry shortwave coefficients;
-    the CCM3 (NCAR/TN-420) and CAM 5 notes could not be fetched (bot check, HTTP 401). The constants were checked against both
-    papers themselves (the owner's copies) and agree. Accept the papers as the check, or supply the note.
+56. **Earth with both keys: the rain is too high from a clear-sky error** (entry 2026-12-16/17, checkpoint 2). The baseline has
+    3.64 mm/day (limit 3.4); no cloud set within the ranges lowers it without breaking the energy rows and H2. Cause: the
+    star_bands table with the TSIS-1 Sun passes +4.8 W m⁻² too much to the surface on Earth columns. Options (a) one refit of the
+    table against RRTMG (recommended), (b) the cloud key alone for Earth, (c) record the rain row NOT MET.
+    **Owner (2026-12-17, question 56):** option (a): ONE refit against RRTMG_SW, radiation only, up to 14 terms, wider candidates;
+    fit on the 108 adiabats and real clear columns of `out/q53/t42_default` with equal weight, other real columns held out; pass
+    rule committed in `docs/tuning.md` before the fit; the retuning rule unchanged; MACv2 aerosol measured offline only.
+    **Result (entry 2026-12-17, question 56): the refit missed its rule; stopped.** No table of ≤ 14 terms passes (best: 14 terms,
+    largest ratio 1.28). The 14-term table passes every Sun row on the adiabats (rms 1.81 / 1.31 / 2.19, present 2.50 / 4.07 / 3.66)
+    and the held-out surface and aloft rows. It fails three rows: the held-out reflected flux (rms 3.15 > 2.5, mean +1.92 > 1.5),
+    and 2600 K surface at 310–330 K (1.70 > 1.59). The error is a fixed fraction of the incident flux over dark surfaces under
+    high sun. The present table stays. Options: (a) record the rain row NOT MET with the keys (old option c); (b) the cloud key
+    alone for Earth (old option b); (c) the owner restates the rule (for example the held-out reflected rows), which would allow
+    the 14-term table; nothing more is fitted without a ruling.
+    **Owner (2026-12-17, second decision):** one corrected fit (flux weighting, smooth elimination, replacement), the rule
+    unchanged, 300 new held-out columns. **Result: passes with 12 terms**; screen: 8 sets eligible, 7 with N1; T42 baseline and
+    four candidates running (entry 2026-12-17, second ruling). In work.
+    **Step 5 (entry 2026-12-18):** x81 is the winner by section 7 (17 / 19 rows, N1 met, J 16.94, no row lost against the
+    default); its T42 gate run (1 + 5 years) is running. The slab pair and the coupled run wait for the owner (checkpoint 4).
+    **Owner (2026-12-18, answer to checkpoint 4):** adopt x81 if the gate keeps H1-H3 and N1. **Result: kept (rain 3.386,
+    net TOA +3.15); x81 and both keys are the defaults (c7d21f0).** Slab pair and coupled run started (entry 2026-12-18 (2)).
+51. **Both shortwave keys on Earth.** Owner (2026-12-16, ruling 4): the recommended plan in two parts; part A (cost,
+    calibration, gate) this session with both keys and the solar spectrum; part B (coupled T42 rerun, default change) waits.
+    Step 3 (cost) done; steps 4–5 stopped by ruling 3's rule (question 53). Part A restated at about 17 h, part B about 57 h
+    (questions 53, 55).
+    Owner (2026-12-16, questions 53–55): retuning with both keys and TSIS-1; checkpoint 2 stopped by the rule (question 56).
 47. **PV, the season-aware tree form (question 37, ruling 5): stopped, large difference** (entry 2026-12-16, step 5). Neither
     Cramer 2001 nor Brovkin 2006 gives the four constants; fitted to the 1997 form on Earth's land with the published G_min
     800 K d: rms 0.158 (> 0.15, the "large" bound stated before the fit). 86 % of the squared difference is in cells with
@@ -3086,4 +3642,4 @@ trigger — replaced (2026-11-18). 6 APE westerlies — known limitation (2026-1
 — restated, met (2026-11-18). 9 P3 ranges — vs RRTMG, met (2026-11-18). 10 P3 drift — closed
 (2026-11-23). 11 CO₂ term — forcing error accepted, band off (2026-11-22). 12 Equilibrium test —
 10-year version, ±0.3 W m⁻² (2026-11-21). 14 Decisions of 2026-11-23 — record, history file. 15 T21 shape row — option (a) with a
-control gate (2026-12-04); both gates pass (2026-12-05). 16 P7 numerical safety — adopted as the first item of P7 (2026-12-05). 18 P5 NH snow row — recorded limitation, record complete (2026-12-05). 17 P2 slab50 equilibrium — closed as recorded, rows pass (2026-12-06). 19–22, 24–31 P6a and the energy balance — closed with P6a (2026-12-12) and P6 (2026-12-15). 33–35, 37, 38 P6b runs, friction and Munk — answered (2026-12-13/14). 40 P6b close — (a), closed with four rows not met (2026-12-15). 39 red-star suspects — closed as sized, the gap is cloud (2026-12-15). 42 Linsenmeier obliquity 90° — recorded NOT MET, stays on the P7 list, envelope unchanged (2026-12-15). 92 zigzag aloft at 0.3 bar — (a) leave it, a known limitation (2026-12-18). 114 invented storms — go, built (2026-12-18).
+control gate (2026-12-04); both gates pass (2026-12-05). 16 P7 numerical safety — adopted as the first item of P7 (2026-12-05). 18 P5 NH snow row — recorded limitation, record complete (2026-12-05). 17 P2 slab50 equilibrium — closed as recorded, rows pass (2026-12-06). 19–22, 24–31 P6a and the energy balance — closed with P6a (2026-12-12) and P6 (2026-12-15). 33–35, 37, 38 P6b runs, friction and Munk — answered (2026-12-13/14). 40 P6b close — (a), closed with four rows not met (2026-12-15). 39 red-star suspects — closed as sized, the gap is cloud (2026-12-15). 42 Linsenmeier obliquity 90° — recorded NOT MET, stays on the P7 list, envelope unchanged (2026-12-15). 48–50 NCAR note, 2600 K, the Sun's spectrum — closed (2026-12-16). 52–55 G1a row 11, the Sun's surface row, the cover rules, cost — recorded NOT MET or accepted (2026-12-16). 92 zigzag aloft at 0.3 bar — (a) leave it, a known limitation (2026-12-18). 114 invented storms — go, built (2026-12-18).

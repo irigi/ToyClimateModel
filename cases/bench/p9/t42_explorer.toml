@@ -93,6 +93,8 @@ lon = 77.21
 
 [star]
 t_eff = 5772.0
+# the Sun as TSIS-1 HSRS, as in the Earth tuning of question 56 (defaults of 2026-12-18; input, not tuned)
+spectrum = "cases/data/spectra/sun_tsis1_hsrs.txt"
 luminosity = 1.0
 mass = 1.0
 
