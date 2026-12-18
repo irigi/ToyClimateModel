@@ -14,6 +14,9 @@ pub mod detail;
 #[cfg(test)]
 mod detail_tests;
 pub mod earth;
+pub mod erosion;
+#[cfg(test)]
+mod erosion_tests;
 pub mod means;
 pub mod raster;
 #[cfg(test)]
@@ -196,6 +199,8 @@ pub enum Steps {
     A,
     /// a and b: the raster and the fractal detail.
     Ab,
+    /// a, b and c: with erosion and drainage.
+    Abc,
 }
 
 /// The remap on a world folder: read `<dir>/moment.csv` (or `moment_<t>.csv` with `moment`), run the
@@ -209,8 +214,12 @@ pub fn remap_world(
     fine: FineGrid,
     s: raster::RasterSettings,
     steps: Steps,
+    erosion: &erosion::ErosionSettings,
     threads: usize,
 ) -> Result<serde_json::Value, String> {
+    if steps == Steps::Abc {
+        erosion::check(erosion)?;
+    }
     let name = moment.map_or("moment.csv".to_string(), |t| format!("moment_{t}.csv"));
     let path = dir.join(&name);
     let text = std::fs::read_to_string(&path).map_err(|e| format!("{}: {e}", path.display()))?;
@@ -253,13 +262,50 @@ pub fn remap_world(
         };
         let (z, rep) = detail::add_detail(&m, &r, &ds, threads);
         write("detail.npy", &z)?;
+        let wall_b = t1.elapsed().as_secs_f64();
+        if steps == Steps::Abc {
+            let t2 = std::time::Instant::now();
+            let reg = means::Regions::new(&r, m.elevation.len());
+            let e = erosion::erode(&z, fine, &reg, &m.elevation, erosion, None);
+            write("relief.npy", &e.z)?;
+            let km2: Vec<f64> = e.drainage.area.iter().map(|a| a * 1e-6).collect();
+            write("area.npy", &km2)?;
+            write("lakes.npy", &e.lakes)?;
+            write(
+                "basin.npy",
+                &e.basin.iter().map(|&b| b as f64).collect::<Vec<_>>(),
+            )?;
+            write(
+                "flowlen.npy",
+                &e.flow_length.iter().map(|l| l * 1e-3).collect::<Vec<_>>(),
+            )?;
+            write(
+                "ocean.npy",
+                &e.ocean
+                    .iter()
+                    .map(|&o| f64::from(u8::from(o)))
+                    .collect::<Vec<_>>(),
+            )?;
+            write("rslope.npy", &e.slope)?;
+            write(
+                "mouth.npy",
+                &e.mouth
+                    .iter()
+                    .map(|&o| f64::from(u8::from(o)))
+                    .collect::<Vec<_>>(),
+            )?;
+            json["c_erosion"] = serde_json::json!({"what": "stream power (Braun & Willett 2013), diffusion, Priority-Flood+eps; cell means kept on land",
+                "wall_s": t2.elapsed().as_secs_f64(), "report": e.report,
+                "files": {"relief.npy": "m", "area.npy": "drainage area km2", "lakes.npy": "lake depth m",
+                          "basin.npy": "outlet pixel index", "flowlen.npy": "longest flow path upstream km", "ocean.npy": "1 ocean", "rslope.npy": "slope to receiver m/m", "mouth.npy": "1 at a land pixel draining into an outlet"}});
+        }
         // the relief inside the cells that step b made, in the table's form (compare Earth's)
         let amp = earth::measure_amplitude(&z, &r, 500.0);
         let rows = |t: &[(f64, f64, f64)]| -> Vec<[f64; 3]> {
             t.iter().map(|&(a, b, c)| [a, b, c]).collect()
         };
         json["b_detail"] = serde_json::json!({"what": "fractal detail, Earth's slope and amplitude",
-            "seed": seed, "wall_s": t1.elapsed().as_secs_f64(), "report": rep,
+            "seed": seed, "wall_s": wall_b, "report": rep,
             "rms_inside_cells": {"columns": ["raster_m", "rms_m", "area_share"],
                 "continental": rows(&amp.continental), "oceanic": rows(&amp.oceanic)}});
     }
@@ -269,6 +315,73 @@ pub fn remap_world(
     )
     .map_err(|e| e.to_string())?;
     Ok(json)
+}
+
+/// The drainage of a heightmap alone (no erosion): ETOPO's rivers through the same routing as step c.
+/// Reads `input` (float32 equirectangular, row 0 north, column 0 at 0° E) and writes `area.npy`,
+/// `lakes.npy`, `basin.npy`, `flowlen.npy` into `out`.
+pub fn drainage_of(
+    input: &std::path::Path,
+    out: &std::path::Path,
+    s: &erosion::ErosionSettings,
+) -> Result<serde_json::Value, String> {
+    let (h, shape) = toyclim_core::io::npy::read::<f32>(input).map_err(|e| e.to_string())?;
+    if shape.len() != 2 || shape[1] != 2 * shape[0] {
+        return Err("a 2-D equirectangular map (nlon = 2 nlat) expected".into());
+    }
+    let fine = FineGrid { nlat: shape[0] };
+    let z: Vec<f64> = h.iter().map(|&v| v as f64).collect();
+    let nb = erosion::Neighbours::new(fine, s.radius);
+    let r2 = s.radius * s.radius;
+    let row_area: Vec<f64> = (0..fine.nlat).map(|i| fine.row_area(i)).collect();
+    let pixel_area: Vec<f64> = row_area.iter().map(|a| a * r2).collect();
+    let ocean = erosion::ocean_mask(&z, &nb, &row_area);
+    let (outlet, _) = erosion::outlets(&z, &ocean, fine, &nb, &s.keep_basins);
+    let d = erosion::drainage(&z, &outlet, &ocean, &nb, &pixel_area, None);
+    let (lakes, basin, len) = erosion::products(&z, &d, &outlet, &nb);
+    let slope = erosion::receiver_slope(&z, &d, &ocean, &nb);
+    std::fs::create_dir_all(out).map_err(|e| e.to_string())?;
+    let write = |file: &str, v: &[f64]| -> Result<(), String> {
+        let v: Vec<f32> = v.iter().map(|&x| x as f32).collect();
+        toyclim_core::io::npy::write(&out.join(file), &v, &[fine.nlat, fine.nlon()])
+            .map_err(|e| e.to_string())
+    };
+    write(
+        "area.npy",
+        &d.area.iter().map(|a| a * 1e-6).collect::<Vec<_>>(),
+    )?;
+    write("lakes.npy", &lakes)?;
+    write(
+        "basin.npy",
+        &basin.iter().map(|&b| b as f64).collect::<Vec<_>>(),
+    )?;
+    write(
+        "flowlen.npy",
+        &len.iter().map(|l| l * 1e-3).collect::<Vec<_>>(),
+    )?;
+    write(
+        "ocean.npy",
+        &ocean
+            .iter()
+            .map(|&o| f64::from(u8::from(o)))
+            .collect::<Vec<_>>(),
+    )?;
+    write("rslope.npy", &slope)?;
+    write(
+        "mouth.npy",
+        &erosion::mouths(&d, &outlet)
+            .iter()
+            .map(|&o| f64::from(u8::from(o)))
+            .collect::<Vec<_>>(),
+    )?;
+    write("relief.npy", &z)?;
+    let ocean_share = ocean
+        .iter()
+        .zip(0..)
+        .map(|(&o, w)| if o { row_area[w / fine.nlon()] } else { 0.0 })
+        .sum::<f64>()
+        / (4.0 * std::f64::consts::PI);
+    Ok(serde_json::json!({"input": input.display().to_string(), "ocean_share": ocean_share}))
 }
 
 /// Earth as a world folder for the comparison (design section 6): `<dir>/moment.csv` (ETOPO5's
