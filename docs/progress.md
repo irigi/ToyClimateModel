@@ -2763,21 +2763,80 @@ and the addition to step 6, rulings 4–9.
   - Strength from the ventilated PI. Profile from Chavas–Lin–Emanuel 2015 (Holland 1980 as a fallback).
   - Outer radius min(r_model, c V_p/f, Rhines). Cell means closed inside r0; nothing changes outside it.
   - It has its own switch, and it never appears in Smooth.
-  - Assumptions are marked. Question 111.
+  - Assumptions are marked. Question 114.
 
 Running now: nothing of mine.
+
+## 2026-12-18 — Question 92 ruled (leave it); the tested range of question 111, limits proposed (worktree `tcm-wt-physfix`; branch `envelope`, draft PR)
+
+Owner rulings of 2026-12-18: question 92 "leave it", recorded as a known limitation with the table of the entry
+2026-12-17 (8); the CAPE release on for every planet if Earth does not suffer (steps 2–3 wait for #58, x81 adopted).
+
+### Known limitation: the temperature zigzag aloft (question 92, ruled "leave it")
+A 2Δσ wave of T in the top levels, largest at the tropopause: at 0.3 bar (with the release) median of the 12-hourly
+maxima 32 K, largest 56 K in 60 days, levels 1–5 (σ 0.007–0.05); at 1 bar 18 / 27 K at level 7 (85 hPa). Independent of
+the convection time (τ 1–4 h within 10 %), damped by a third with 10 m²/s vertical diffusion (none by default). The
+table and the reading are in the entry 2026-12-17 (8), "The zigzag aloft". Not fixed; no filter, no new number.
+
+### The tested range (step 4; question 111; output only)
+Narrower than the supported envelope (SPEC.md P-5, which stays as it is): where the full moist physics has been run
+and looked at. A run outside it is **not refused**; it says so:
+- **at the start**, mean surface pressure outside the tested range: one `WARN … OUTSIDE THE TESTED RANGE` line from the
+  model build (headless and viewer alike) and `run_health.json` → `tested_range.start_notes`;
+- **during the run**, surface temperature: at every step with a surface, the global mean (Gaussian weights) and every
+  cell against the limits; the first step outside gives one `WARN` line naming the value, place and day, and
+  `tested_range.first_outside`; the extremes (value, place, day) are kept in `tested_range` whether inside or not.
+- Limits (constants in `config/envelope.rs`, proposed, question 111): surface pressure 0.5–3 bar; global-mean T_s
+  285–302 K; any cell 180–340 K.
+- Tests: `tested_range_notes_name_the_surface_pressure` (0.3 and 4 bar named; 0.5, 1, 3 bar not);
+  `surface_temperature_against_the_tested_range` (extremes, a non-finite cell skipped, first message only, the global
+  mean named before a cell).
+- Checked: 0.3-bar aquaplanet, 2 days: the start line appears, `start_notes` filled, nothing else changes.
+  `scripts/check` OK; `scripts/regress --against origin/main` (000030c), threads "1 2": PASS, all six cases identical, t1 = t2 (built at 17574c5; d738c7d changes only the proposed cell limits, kept out of the compared files).
+
+Records behind the proposal (measured):
+
+| quantity | record | source |
+|---|---|---|
+| surface pressure, full physics | 0.5, 1, 3 bar aquaplanets 200–240 days; 0.3 bar crashes on day 6 without the release, runs 200 days with it | entries 2026-12-17 and (8) |
+| global-mean T_s | Earth T21 gate A (prescribed sea surface), every step of year 2: 286.4–291.6 K; 5-daily rows of years 1–4: 285.8–290.6 | this entry; q91 runs |
+| | aquaplanets 286.3 K (0.3–3 bar); sea 15 K warmer 301.3 K | entry 2026-12-17 (8) |
+| cell T_s | Earth T21, every step of year 2: 185.8 K (80° S, day 600) – 333.5 K (25° N 5.6° W, July noon); the 5-daily snapshots of years 2–4 only 183.6–323.4 | this entry |
+| hot and humid | Linsenmeier obliquity 90°: abort at a 328 K wet summer pole (q > 0.1); Yang 2013 abort, warmest 329.8 K | question 42; entry 2026-12-14 |
+
+- First version used the snapshot extremes (180–325 K); the Earth year itself crossed it on its first step (328.2 K,
+  25° S 124° E, day 365.25). The code review found the same; the cell limits were set from every step instead.
+- The warm cell limit says little: Earth's dry desert skin reaches 333.5 K harmlessly, while the wet 328 K pole of
+  question 42 leaves the dilute envelope. The humid end is guarded by the existing abort (q ≤ 0.1 kg/kg).
+
+### Not done
+- No start-time estimate of the surface temperature (from instellation, obliquity, star): the temperature is checked
+  only as the run goes (question 111, item 3).
+- Earth with an interactive ocean (P6) not measured for the global-mean range; one Earth year (year 2) for the per-step
+  extremes.
+- Steps 2–3 (Earth T42 with the release, question on the default): waiting for #58.
+
+Files: `crates/toyclim-core/src/config/{envelope.rs,mod.rs}`, `config/v2/tests.rs`, `build.rs`,
+`primitive/{health.rs,mod.rs,setup.rs}`, this file. Runs in `out/physfix/q111/` (not in git).
 
 ## Open questions for the owner
 
 Latest ruling each; history in [open-questions.md](progress/open-questions.md), closed ones in
 [closed-questions.md](progress/closed-questions.md).
 
-111. **Invented storms: the design's inputs** (entry 2026-12-18, `docs/plans/fine-detail.md` §12.6). Before building:
+114. **Invented storms: the design's inputs** (entry 2026-12-18, `docs/plans/fine-detail.md` §12.6). Before building:
     (a) the go, and whether the switch is off by default; (b) Ck/CD (0.7, Komacek) and CD, W_cool (Lu & Chavas 2022) or
     the model's own radiative cooling; (c) Earth's genesis thresholds as fixed numbers on every planet, or relative to f;
     (d) the size prefactor c in r0 = c V_p/f, to be measured once on the Earth run against r0 ≈ 423 km; (e) PI from
     5-daily profiles, or T and q at 600 hPa added to the weather stream; (f) the marked assumptions (times, inflow angle,
     eye); (g) paywalled papers: Chavas, Lin & Emanuel 2015, Chavas & Emanuel 2014, Tang & Emanuel 2012, Hoogewind 2020.
+111. **The tested range: its limits** (entry 2026-12-18, step 4; draft PR `envelope`). Proposed from the records:
+    (1) mean surface pressure 0.5–3 bar (0.3 bar ran only with `release_cape`; if the release becomes the default,
+    0.3–3); (2) global-mean surface temperature 285–302 K (Earth 286.4–291.6 every step; the +15 K aquaplanet 301.3);
+    (3) any cell 180–340 K (Earth 185.8–333.5 every step), or drop the cell limit, since dry desert skin is no test of
+    the moist physics and the humid end has its own abort; (4) the temperature only during the run (as built), or also
+    a start-time estimate from instellation, obliquity and star (would need a formula with its own uncertainty). A run
+    outside is told, not refused; refusal would need a key to override it. Needs the owner.
 110. **P10: width of stretched margins** (entry 2026-12-18, PR 2). Ruling 5 asks for a published width or stretching
     factor. Built: 100 km, half the mean of Clift et al. 2009's continent–ocean transitions (50 km volcanic, 150 km
     non-volcanic, p. 88); the review doubts a transition is the width of stretched crust. It makes 0.05–0.07 km²/a against
@@ -2790,13 +2849,6 @@ Latest ruling each; history in [open-questions.md](progress/open-questions.md), 
     the continental area (Cogley 1984: 41 % with submerged margins, 29 % land); (b) a start sea-floor age distribution
     like Earth's (needs a source, e.g. Müller et al. 2008, doi:10.1029/2007GC001743); (c) a default history of 250 Myr
     (area 0.38, median land 1.0 km) instead of 1 Gyr (0.29, 1.5 km), 1 Gyr kept as a setting. Not built.
-92. **The temperature zigzag aloft at 0.3 bar** (entry 2026-12-17 (8), step 5). A 2Δσ wave of T in the top five levels
-    (median of 12-hourly maxima 32 K, largest 56 K in 60 days; at 1 bar 18 / 27 K at the tropopause). It sits at the
-    tropopause (and at 0.3 bar at the convection top), does not depend on the convection time, and vertical diffusion
-    of 10 m²/s reduces it by a third. Expected, not tested: the centred vertical advection does not see a 2Δσ wave, so
-    nothing damps it. Options: (a) leave it (recorded); (b) one more half day: runs without convection and without the
-    sponge, and the T tendency of each scheme at those levels, to find what forces it; (c) a vertical filter or diffusion
-    aloft (a new number, so only with a ruling). Needs the owner.
 91. **0.3-bar crash on day 6** (entry 2026-12-17 (8)). Ruled 2026-12-17: (a) as a diagnostic (#77) and the CAPE release
     as a key that is off (#78, 8000 J/kg an assumption, not tuned). Open only for ruling 3: whether the release becomes the
     default for every planet, decided after the Earth retuning of questions 53–56 is frozen. Earth T21 measured: global
@@ -2934,4 +2986,4 @@ trigger — replaced (2026-11-18). 6 APE westerlies — known limitation (2026-1
 — restated, met (2026-11-18). 9 P3 ranges — vs RRTMG, met (2026-11-18). 10 P3 drift — closed
 (2026-11-23). 11 CO₂ term — forcing error accepted, band off (2026-11-22). 12 Equilibrium test —
 10-year version, ±0.3 W m⁻² (2026-11-21). 14 Decisions of 2026-11-23 — record, history file. 15 T21 shape row — option (a) with a
-control gate (2026-12-04); both gates pass (2026-12-05). 16 P7 numerical safety — adopted as the first item of P7 (2026-12-05). 18 P5 NH snow row — recorded limitation, record complete (2026-12-05). 17 P2 slab50 equilibrium — closed as recorded, rows pass (2026-12-06). 19–22, 24–31 P6a and the energy balance — closed with P6a (2026-12-12) and P6 (2026-12-15). 33–35, 37, 38 P6b runs, friction and Munk — answered (2026-12-13/14). 40 P6b close — (a), closed with four rows not met (2026-12-15). 39 red-star suspects — closed as sized, the gap is cloud (2026-12-15). 42 Linsenmeier obliquity 90° — recorded NOT MET, stays on the P7 list, envelope unchanged (2026-12-15).
+control gate (2026-12-04); both gates pass (2026-12-05). 16 P7 numerical safety — adopted as the first item of P7 (2026-12-05). 18 P5 NH snow row — recorded limitation, record complete (2026-12-05). 17 P2 slab50 equilibrium — closed as recorded, rows pass (2026-12-06). 19–22, 24–31 P6a and the energy balance — closed with P6a (2026-12-12) and P6 (2026-12-15). 33–35, 37, 38 P6b runs, friction and Munk — answered (2026-12-13/14). 40 P6b close — (a), closed with four rows not met (2026-12-15). 39 red-star suspects — closed as sized, the gap is cloud (2026-12-15). 42 Linsenmeier obliquity 90° — recorded NOT MET, stays on the P7 list, envelope unchanged (2026-12-15). 92 zigzag aloft at 0.3 bar — (a) leave it, a known limitation (2026-12-18).
