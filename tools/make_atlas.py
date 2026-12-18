@@ -44,7 +44,8 @@ ATLAS_LAYERS = [
     ("whittaker", "layers", "further"), ("biotemperature", "layers", "further"), ("holdridge", "layers", "further"),
     ("p_pet", "layers", "further"), ("glacier", "layers", "further"), ("glacier_possible", "layers", "further"),
     ("snow_line", "layers", "further"), ("wind_rose", "layers", "further"), ("ocean_currents", "layers", "further"),
-    ("river_discharge", "rivers", "rivers"), ("lake_depth", "rivers", "rivers"), ("basins", "rivers", "rivers"),
+    ("river_discharge", "rivers", "rivers"), ("lake_depth", "rivers", "rivers"), ("water_class", "rivers", "rivers"),
+    ("basins", "rivers", "rivers"),
 ]
 LAND_ONLY = ("koppen", "whittaker", "biotemperature", "glacier", "glacier_possible")
 # what the steps write into the atlas folder: removed before a new atlas, so nothing of an earlier one is
@@ -53,7 +54,8 @@ OWN_FILES = ("downscaled.json", "tas_monthly.npy", "precip_monthly.npy", "elev.n
              "koppen.png", "atlas.json", "atlas.png")
 OWN_DIRS = ("further", "rivers", "layers")
 NOT_BUILT = {"orographic_precip": "layer not available: orographic precipitation (Smith & Barstad 2004, guide step 4) "
-                                  "is not built yet"}
+                                  "is off by default (owner ruling on question 129): the term per weather step waits "
+                                  "for the final Earth viewer year (question 190)"}
 
 
 def run_step(name, args, log):
@@ -154,9 +156,14 @@ def make_atlas(run, out=None, res=None, data_root=None, rivers_res=None, geotiff
             else:
                 rec[name] = {"status": "not available", "why": reason(r.get("why", "no reason given"))}
         else:  # rivers
-            f = {"river_discharge": "discharge.npy", "lake_depth": "lake_depth.npy", "basins": "basin.npy"}[name]
+            f = {"river_discharge": "discharge.npy", "lake_depth": "lake_depth.npy", "water_class": "water_class.npy",
+                 "basins": "basin.npy"}[name]
             if riv and (out / "rivers" / f).exists():
                 rec[name] = {"status": "written", "files": [f"rivers/{f}"], "grid": "rivers"}
+                if name == "water_class":
+                    sys.path.insert(0, str(TOOLS))
+                    import rivers  # noqa: PLC0415
+                    rec[name]["classes"] = {str(k): v for k, v in rivers.WATER_CLASSES.items()}
             else:
                 rec[name] = {"status": "not available", "why": reason(f"rivers step: {msg}")}
     ds = _read(out / "downscaled.json") or {}
@@ -228,6 +235,10 @@ def overview(out, world, atlas):
         q = np.load(out / "rivers" / "discharge.npy")
         panels.append(("river discharge [m³/s] (≥ 100)", np.where(q >= 100, q, np.nan),
                        dict(cmap="viridis_r", norm=LogNorm(100, 2e5), interpolation="nearest")))
+    if "water_class" in ok:
+        wc = np.load(out / "rivers" / "water_class.npy").astype(float)
+        panels.append(("1 lake, 2 filled depression (floodplain or wetland, not lakes)", np.where(wc > 0, wc, np.nan),
+                       dict(cmap=ListedColormap(["#1f4fd1", "#d36ad6"]), vmin=0.5, vmax=2.5, interpolation="nearest")))
     n = len(panels)
     nc = 3 if n > 4 else 2
     nr = (n + nc - 1) // nc + 1

@@ -91,15 +91,16 @@ def parameters(t0, gamma, p, cp=1004.64, rd=287.04, g=9.80665):
             "left_out": None if stable else "unstable"}
 
 
-def transfer(k, l, U, V, cw, hw, nm, tau_c=TAU_C, tau_f=TAU_F, hydrostatic=False):
-    """The factor of (49) that multiplies ĥ: C_w i σ / [(1 − i m H_w)(1 + i σ τ_c)(1 + i σ τ_f)], m by (12) or (13)."""
+def transfer(k, l, U, V, cw, hw, nm, tau_c=TAU_C, tau_f=TAU_F, hydrostatic=False, n2=None):
+    """The factor of (49) that multiplies ĥ: C_w i σ / [(1 − i m H_w)(1 + i σ τ_c)(1 + i σ τ_f)], m by (12) or (13).
+    n2: N_m² itself (may be negative) in place of nm² in (12); (13) needs nm."""
     sigma = U * k + V * l
     kk = k * k + l * l
     with np.errstate(divide="ignore", invalid="ignore"):
         if hydrostatic:
             m = nm * np.sqrt(kk) / np.abs(sigma) * np.sign(sigma) + 0j
         else:
-            m2 = (nm * nm - sigma * sigma) * kk / (sigma * sigma)
+            m2 = ((nm * nm if n2 is None else n2) - sigma * sigma) * kk / (sigma * sigma)
             m = np.where(m2 >= 0, np.sign(sigma) * np.sqrt(np.abs(m2)) + 0j, 1j * np.sqrt(np.abs(m2)))
         f = cw * 1j * sigma / ((1 - 1j * m * hw) * (1 + 1j * sigma * tau_c) * (1 + 1j * sigma * tau_f))
     return np.where(sigma == 0, 0.0, f)
@@ -115,52 +116,111 @@ def precip_plane(h, dx, dy, U, V, cw, hw, nm, tau_c=TAU_C, tau_f=TAU_F, hydrosta
     return np.real(np.fft.ifft2(np.fft.fft2(h) * transfer(k, l, U, V, cw, hw, nm, tau_c, tau_f, hydrostatic)))
 
 
+class Windows:
+    """The tiling of orographic_month, with each window's tapered terrain transformed once (rfft2), so that many
+    parameter sets (weather steps) cost one inverse transform per window each. Windows of 2s × 2s pixels (s = 5°)
+    on a stride of s, each solved on a plane of 4s × 4s (a margin of s around it, tapered to the window's mean at
+    the outer edge, so that the transform's periodic copies do not touch the window), blended with triangular
+    weights that add up to 1. Every window with relief keeps its full weight whether or not it is applied, so a
+    window left out adds 0 and the term fades out towards it rather than being stretched over it. Rows poleward
+    of `latmax` get 0. `centres` lists (lat_c, lon_c) in radians, one per window with relief."""
+
+    def __init__(self, dh, lat, res_deg, radius, latmax=80.0):
+        nlat, nlon = dh.shape
+        self.shape = (nlat, nlon)
+        s = max(int(round(5.0 / res_deg)), 4)
+        self.s = s
+        tri = 1.0 - np.abs(np.arange(2 * s) + 0.5 - s) / s
+        ramp = np.ones(4 * s)
+        ramp[: s // 2] = np.sin(0.5 * np.pi * (np.arange(s // 2) + 0.5) / (s // 2)) ** 2  # outer half of the margin
+        ramp[-(s // 2):] = ramp[: s // 2][::-1]
+        taper = ramp[:, None] * ramp[None, :]
+        dy = radius * np.radians(res_deg)
+        self.wsum = np.zeros((nlat, nlon))
+        self.win = []
+        self.centres = []
+        self.kl = {}
+        for r0 in range(-s, nlat, s):
+            rows_w = np.arange(r0, r0 + 2 * s)
+            ok = (rows_w >= 0) & (rows_w < nlat)
+            if not ok.any():
+                continue
+            latc = 90.0 - (r0 + s) * res_deg
+            if abs(latc) > latmax:
+                continue
+            rows_p = np.clip(np.arange(r0 - s, r0 + 3 * s), 0, nlat - 1)
+            dx = dy * max(np.cos(np.radians(latc)), 0.05)
+            if dx not in self.kl:
+                self.kl[dx] = (2 * np.pi * np.fft.rfftfreq(4 * s, dx)[None, :],
+                               -2 * np.pi * np.fft.fftfreq(4 * s, dy)[:, None])  # rows run southward
+            for c0 in range(0, nlon, s):
+                cols_p = np.arange(c0 - 2 * s, c0 + 2 * s) % nlon
+                sub = dh[np.ix_(rows_p, cols_p)]
+                if not np.any(sub != 0):
+                    continue
+                cols_w = np.arange(c0 - s, c0 + s) % nlon
+                w = (tri[:, None] * tri[None, :])[ok]
+                self.wsum[np.ix_(rows_w[ok], cols_w)] += w
+                H = np.fft.rfft2((sub - sub.mean()) * taper)
+                self.win.append((rows_w[ok], ok, cols_w, w, dx, H))
+                self.centres.append((np.radians(latc), np.radians(c0 * res_deg)))
+
+    def window_term(self, i, p):
+        """The untruncated P of window i [kg m-2 s-1] on its 2s × 2s pixels (rows outside the map removed)."""
+        rows, ok, cols, w, dx, H = self.win[i]
+        k, l = self.kl[dx]
+        s = self.s
+        P = np.fft.irfft2(H * transfer(k, l, p["U"], p["V"], p["cw"], p["hw"], p.get("nm", 0.0), n2=p.get("n2")),
+                          s=(4 * s, 4 * s))[s:3 * s, s:3 * s]
+        return P[ok]
+
+    def blend(self, terms):
+        """terms: {window index: its window_term} -> P on the map (0 where no window applies)."""
+        out = np.zeros(self.shape)
+        for i, P in terms.items():
+            rows, ok, cols, w, dx, H = self.win[i]
+            out[np.ix_(rows, cols)] += w * P
+        return np.where(self.wsum > 0, out / np.maximum(self.wsum, 1e-12), 0.0)
+
+    def solve(self, params_at):
+        """params_at(lat_c, lon_c) -> {U, V, cw, hw, nm (or n2)} or None (left out). Returns P and the number of
+        windows applied."""
+        terms = {}
+        for i, (la, lo) in enumerate(self.centres):
+            p = params_at(la, lo)
+            if p is not None:
+                terms[i] = self.window_term(i, p)
+        return self.blend(terms), len(terms)
+
+
 def orographic_month(dh, lat, res_deg, params_at, radius, latmax=80.0):
     """Untruncated orographic P [kg m-2 s-1] on an equirectangular map dh[lat][lon] (row 0 north, periodic in
-    longitude; lat the rows' latitudes in radians). Windows of 2s × 2s pixels (s = 5°) on a stride of s, each
-    solved on a plane of 4s × 4s (a margin of s around it, tapered to the window's mean at the outer edge, so that
-    the transform's periodic copies do not touch the window) with the parameters params_at(lat_c, lon_c) returns
-    for the window's centre ({U, V, cw, hw, nm}), blended with triangular weights that add up to 1. Where
-    params_at returns None (the theory does not apply there), the window adds 0 with its full weight, so the term
-    fades out towards it rather than being stretched over it. Rows poleward of `latmax` get 0. Returns P and the
-    number of windows solved."""
-    nlat, nlon = dh.shape
-    s = max(int(round(5.0 / res_deg)), 4)
-    out = np.zeros((nlat, nlon))
-    wsum = np.zeros((nlat, nlon))
-    tri = 1.0 - np.abs(np.arange(2 * s) + 0.5 - s) / s
-    ramp = np.ones(4 * s)
-    ramp[: s // 2] = np.sin(0.5 * np.pi * (np.arange(s // 2) + 0.5) / (s // 2)) ** 2  # the outer half of the margin
-    ramp[-(s // 2):] = ramp[: s // 2][::-1]
-    taper = ramp[:, None] * ramp[None, :]
-    dy = radius * np.radians(res_deg)
-    n = 0
-    for r0 in range(-s, nlat, s):
-        rows_w = np.arange(r0, r0 + 2 * s)
-        ok = (rows_w >= 0) & (rows_w < nlat)
-        if not ok.any():
-            continue
-        latc = 90.0 - (r0 + s) * res_deg
-        if abs(latc) > latmax:
-            continue
-        rows_p = np.clip(np.arange(r0 - s, r0 + 3 * s), 0, nlat - 1)
-        dx = dy * max(np.cos(np.radians(latc)), 0.05)
-        for c0 in range(0, nlon, s):
-            cols_p = np.arange(c0 - 2 * s, c0 + 2 * s) % nlon
-            sub = dh[np.ix_(rows_p, cols_p)]
-            if not np.any(sub != 0):
-                continue
-            p = params_at(np.radians(latc), np.radians(c0 * res_deg))
-            cols_w = np.arange(c0 - s, c0 + s) % nlon
-            w = (tri[:, None] * tri[None, :])[ok]
-            wsum[np.ix_(rows_w[ok], cols_w)] += w
-            if p is None:
-                continue
-            m = sub.mean()
-            P = precip_plane((sub - m) * taper, dx, dy, p["U"], p["V"], p["cw"], p["hw"], p["nm"])[s:3 * s, s:3 * s]
-            out[np.ix_(rows_w[ok], cols_w)] += w * P[ok]
-            n += 1
-    return np.where(wsum > 0, out / np.maximum(wsum, 1e-12), 0.0), n
+    longitude; lat the rows' latitudes in radians), by the windows of `Windows`, with the parameters
+    params_at(lat_c, lon_c) returns for each window's centre ({U, V, cw, hw, nm}; None: the window adds 0 at its
+    full weight). Returns P and the number of windows solved."""
+    return Windows(dh, lat, res_deg, radius, latmax).solve(params_at)
+
+
+def unresolved_relief(world, elev_rows, orog, lat):
+    """The terrain of the term on the fine grid: the fine elevation minus the model orography (bilinear) on land
+    (land share >= 0.5); 0 at sea, where the model's filtered orography is spectral ripple, not relief."""
+    import downscale as ds  # noqa: PLC0415 (downscale imports this module)
+
+    nlat = lat.size
+    nlon = 2 * nlat
+    cwts = ds.lon_weights(world.nlon, 2 * np.pi * (np.arange(nlon) + 0.5) / nlon)
+    dh = np.empty((nlat, nlon))
+    for r0 in range(0, nlat, 256):
+        r1 = min(r0 + 256, nlat)
+        elev, land = elev_rows(r0, r1)
+        dh[r0:r1] = np.where(land >= 0.5, elev - ds.bilinear(orog, ds.lat_weights(world.lat, lat[r0:r1]), cwts), 0.0)
+    return dh
+
+
+def planet_constants(world):
+    planet = world.meta.get("planet", {})
+    return (float(planet.get("cp", 1004.64)), float(planet.get("gas_constant", 287.04)),
+            float(planet.get("gravity", 9.80665)))
 
 
 def world_term(world, elev_rows, orog, gam, lat, res_deg, log=print):
@@ -170,21 +230,9 @@ def world_term(world, elev_rows, orog, gam, lat, res_deg, log=print):
     in K/m (positive: cooling with height). Needs monthly u850, v850, tas, ps (MissingField otherwise)."""
     import downscale as ds  # noqa: PLC0415 (downscale imports this module)
 
-    nlat = lat.size
-    nlon = 2 * nlat
-    lon = 2 * np.pi * (np.arange(nlon) + 0.5) / nlon
-    cwts = ds.lon_weights(world.nlon, lon)
     fields = {f: world.monthly(f) for f in ("u850", "v850", "tas", "ps")}  # first: a missing field stops here
-    dh = np.empty((nlat, nlon))
-    for r0 in range(0, nlat, 256):
-        r1 = min(r0 + 256, nlat)
-        elev, land = elev_rows(r0, r1)
-        # land only: over the sea the model's filtered orography is spectral ripple, not relief
-        dh[r0:r1] = np.where(land >= 0.5, elev - ds.bilinear(orog, ds.lat_weights(world.lat, lat[r0:r1]), cwts), 0.0)
-    planet = world.meta.get("planet", {})
-    cp = float(planet.get("cp", 1004.64))
-    rd = float(planet.get("gas_constant", 287.04))
-    g = float(planet.get("gravity", 9.80665))
+    dh = unresolved_relief(world, elev_rows, orog, lat)
+    cp, rd, g = planet_constants(world)
     for m in range(len(world.months)):
         stats = {"nm": [], "hw": [], "cw": [], "asked": 0, "unstable": 0, "gamma_not_negative": 0}
 

@@ -187,7 +187,7 @@ def lapse_field(world, lapse):
                 f"fixed 6.5 K/km: the model's own not available ({e})")
 
 
-def downscale(world, out_dir, res=None, lapse="model", log=print, orographic_term=False):
+def downscale(world, out_dir, res=None, lapse="model", log=print, orographic_term=False, orographic_steps=None):
     """Downscale `world` (a world_data.World) into out_dir. Returns the information written to
     downscaled.json, with the cell-mean check."""
     t0 = time.time()
@@ -214,6 +214,19 @@ def downscale(world, out_dir, res=None, lapse="model", log=print, orographic_ter
     cw = lon_weights(world.nlon, lon)
     mm = np.lib.format.open_memmap
     oro_info = None
+    steps_C, steps_info = None, None
+    if orographic_steps is not None:  # tools/orographic_steps.py: the month means of max(P_inf + term, 0) per step
+        if orographic_term:
+            raise ValueError("--orographic and --orographic-steps exclude each other")
+        f = pathlib.Path(orographic_steps)
+        steps_info = json.loads((f.parent / "oro_steps.json").read_text())
+        if pathlib.Path(steps_info["run"]).resolve() != world.run.resolve():
+            raise ValueError(f"{f} was made from run {steps_info['run']}, not {world.run}")
+        if steps_info.get("partial"):
+            raise ValueError(f"{f} is partial (--max-steps)")
+        steps_C = np.load(f, mmap_mode="r")
+        if steps_C.shape != (nm, nlat, nlon):
+            raise ValueError(f"{f} has shape {steps_C.shape}, the downscaling needs {(nm, nlat, nlon)}")
     if orographic_term:  # before any output is opened: a missing field stops here and leaves earlier outputs alone
         oro_path = out / "orographic_term.tmp.npy"
         try:
@@ -253,6 +266,8 @@ def downscale(world, out_dir, res=None, lapse="model", log=print, orographic_ter
             P = np.maximum(bilinear(pr, lw, cw), 0.0)
             if orographic_term:
                 P = np.maximum(P + O_tmp[:, r0:r1], 0.0)  # Smith & Barstad (40), the model's rain as P_inf
+            if steps_C is not None:  # (40) per weather step, averaged over the month (tools/orographic_steps.py)
+                P = np.asarray(steps_C[:, r0:r1], float)
             P, ne = keep_mean_multiplicative(P, pr[:, j, :], w, K, kcol)
             n_even += ne
             err["tas_abs_K"] = max(err["tas_abs_K"], float(np.abs(cell_means(R, w, K) - tas[:, j, :]).max()))
@@ -286,6 +301,8 @@ def downscale(world, out_dir, res=None, lapse="model", log=print, orographic_ter
                    "precip": "bilinear, negatives clipped, " + (
                        "plus the orographic term of Smith & Barstad (2004) on the unresolved relief, clipped at 0 "
                        "(their eq. 40, the model's precipitation as P_inf), " if orographic_term else "")
+                   + (f"in place of the bilinear field: the month mean of the orographic term per weather step "
+                      f"clipped with the step's precipitation ({orographic_steps}), " if steps_C is not None else "")
                    + "a factor per cell and month",
                    "membership": "the model's own (GaussianGrid::box_average)",
                    "koppen": "Peel et al. 2007, per 365.25 days" + (f"; {note}" if note else "")},
@@ -306,6 +323,9 @@ def downscale(world, out_dir, res=None, lapse="model", log=print, orographic_ter
                                            "0 (owner ruling on question 129); counts per month below",
                               "terrain": "fine elevation minus the model orography (bilinear)",
                               "wind": "monthly u850, v850", "per_month": oro_info}
+    if steps_C is not None:
+        info["orographic_steps"] = {"file": str(orographic_steps),
+                                    **{k: steps_info[k] for k in ("every_hours", "variants", "per_month", "paper")}}
     (out / "downscaled.json").write_text(json.dumps(info, indent=2))
     log(f"downscaled {world.run.name} to {nlat}x{nlon} in {info['seconds']} s; cell means: "
         f"tas {err['tas_abs_K']:.2e} K, precip {err['precip_rel']:.2e} rel (as written, float32: "
@@ -393,12 +413,14 @@ def main():
     ap.add_argument("--data-root", default=None, help="where relative input paths of the run start")
     ap.add_argument("--orographic", action="store_true",
                     help="add the orographic term of Smith & Barstad (2004) before the factor per cell (needs u850, v850, ps)")
+    ap.add_argument("--orographic-steps", default=None,
+                    help="an oro_steps_<variant>.npy of tools/orographic_steps.py, in place of the bilinear precipitation")
     a = ap.parse_args()
     w = open_run(a.run, a.data_root)
     out = pathlib.Path(a.out or pathlib.Path("out/maps") / w.run.name)
     if out.resolve() == w.run.resolve() or w.run.resolve() in out.resolve().parents:
         raise SystemExit("--out inside the run folder: the run is only read")
-    info = downscale(w, out, a.res, a.lapse, orographic_term=a.orographic)
+    info = downscale(w, out, a.res, a.lapse, orographic_term=a.orographic, orographic_steps=a.orographic_steps)
     print("class  land-area fraction")
     for name, f in class_fractions(np.load(out / "koppen.npy", mmap_mode="r")).items():
         if f > 0.001:

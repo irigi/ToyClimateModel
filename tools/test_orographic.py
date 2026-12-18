@@ -30,6 +30,7 @@ RULE (written 2026-12-18 before the first run of this test; the paper's numbers 
 
 Usage: .venv/bin/python -I tools/test_orographic.py
 """
+import json
 import os
 
 for _v in ("OMP_NUM_THREADS", "OPENBLAS_NUM_THREADS", "MKL_NUM_THREADS"):  # the machine is shared: at most 2 threads
@@ -220,10 +221,104 @@ def test_downscale():
               np.array_equal(before, after) and not (tmp / "o/orographic_term.tmp.npy").exists())
 
 
+def stream(d, w, samples, every_s, split):
+    """A weather stream of u850, v850, tas, precip: samples = [(time, {field: [lat][lon]})], in two chunks."""
+    import json
+    wd = d / "weather"
+    names = ("u850", "v850", "tas", "precip")
+    for n in ("time",) + names:
+        (wd / n).mkdir(parents=True, exist_ok=True)
+    (wd / "weather.json").write_text(json.dumps({"dtype": "<f4", "every_s": every_s, "nlat": w.nlat, "nlon": w.nlon,
+                                                 "fields": [{"name": n, "offset": 0.0, "scale": 1.0} for n in names]}))
+    for a, b in ((0, split), (split, len(samples))):
+        tag = f"{a:08d}.npy"
+        np.save(wd / "time" / tag, np.array([t for t, _ in samples[a:b]]))
+        for n in names:
+            np.save(wd / n / tag, np.array([v[n] for _, v in samples[a:b]], np.float32))
+
+
+def test_steps():
+    """Rule 7: the term per weather step (tools/orographic_steps.py; owner rulings on questions 129 and 190)."""
+    import shutil
+
+    import layers
+    import orographic_steps as S
+    with tempfile.TemporaryDirectory(dir=os.environ.get("TMPDIR")) as t:
+        tmp = pathlib.Path(t)
+        d, h = td.fake_world(tmp / "w", lapse=0.005)
+        w = open_run(d)
+        shape = (12, w.nlat, w.nlon)
+        lon = np.arange(w.nlon) * 2 * np.pi / w.nlon
+        u = 10.0 + 3.0 * np.cos(lon)[None, None, :] * np.ones(shape)
+        np.save(d / "climatology/monthly_u850.npy", u)
+        np.save(d / "climatology/monthly_v850.npy", np.full(shape, 2.0))
+        np.save(d / "climatology/monthly_ps.npy", np.full(shape, 9.5e4))
+        w = open_run(d)
+        mon = {f: w.monthly(f).astype(np.float32) for f in ("u850", "v850", "tas", "precip")}
+        year = 365.25 * 86400.0
+        # every 3 h with every_hours = 6: the stride is 2; the steps in between carry a gale, and must be skipped;
+        # two chunks of odd length, so that the stride runs on across the chunk boundary
+        samples = []
+        for m in range(12):
+            samples.append(((m + 0.25) * year / 12, {f: mon[f][m] for f in mon}))
+            samples.append(((m + 0.5) * year / 12, {f: (mon[f][m] * (8.0 if f == "u850" else 1.0)) for f in mon}))
+        stream(d, w, samples, 3 * 3600.0, 11)
+        w = open_run(d)
+        info = S.run_steps(w, tmp / "steps", every_hours=6.0, log=lambda *a: None)
+        steps = [m["steps"] for m in info["per_month"]]
+        check("7a. stride 2 across chunks of 11 and 13: one step per month", info["stride"] == 2 and steps == [1] * 12,
+              f"{steps}")
+        ref = ds.downscale(w, tmp / "o_month", orographic_term=True, log=lambda *a: None)
+        ds.downscale(w, tmp / "o_steps", orographic_steps=tmp / "steps/oro_steps_stable.npy", log=lambda *a: None)
+        a = np.load(tmp / "o_month/precip_monthly.npy")
+        b = np.load(tmp / "o_steps/precip_monthly.npy")
+        err = np.abs(a - b).max() / np.abs(a).max()
+        n_st = sum(m["stable"] for m in info["per_month"])
+        n_un = sum(m["unstable"] for m in info["per_month"])
+        n_g = sum(m["gamma_not_negative"] for m in info["per_month"])
+        applied = sum(x["windows_applied"] for x in ref["orographic"]["per_month"])
+        check("7b. steps equal to the monthly means: 'stable' = the monthly term (the gale steps skipped)",
+              err <= 1e-5 and n_st == applied and n_st > 0, f"{err:.1e} of the maximum; {n_st} stable windows "
+              f"(monthly: {applied}), {n_un} unstable, {n_g} with γ >= 0")
+        ok = n_st + n_un + n_g == 12 * info["per_month"][0]["windows_with_relief"]
+        A = np.load(tmp / "steps/oro_steps_all.npy")
+        B = np.load(tmp / "steps/oro_steps_stable.npy")
+        differ = np.abs(A - B).max() > 0
+        check("7c. 'all' adds the unstable windows (eq. 12 with N_m^2 < 0), 'stable' leaves them out", ok
+              and (differ if n_un else not differ) and np.isfinite(A).all() and (A >= 0).all(),
+              f"{n_un} unstable windows; max |all - stable| {np.abs(A - B).max():.3g} mm")
+        info2 = json.loads((tmp / "o_steps/downscaled.json").read_text())
+        err2 = info2["cell_mean_check"]["float64"]["precip_rel"]
+        check("7d. downscale --orographic-steps: cell means kept to 1e-6", err2 <= 1e-6, f"{err2:.1e}")
+        # a month without a step: stops, names it, leaves no file
+        stream(d, w, samples[:22], 3 * 3600.0, 11)
+        shutil.rmtree(tmp / "steps2", ignore_errors=True)
+        try:
+            S.run_steps(open_run(d), tmp / "steps2", log=lambda *a: None)
+            check("7e. a month without a step: stops", False)
+        except layers.Unavailable as e:
+            left = list((tmp / "steps2").glob("*.npy"))
+            check("7e. a month without a step: stops naming it, no file left", w.months[11] in str(e) and not left,
+                  str(e)[:60])
+        S.run_steps(open_run(d), tmp / "steps3", max_steps=2, log=lambda *a: None)
+        try:
+            ds.downscale(w, tmp / "o3", orographic_steps=tmp / "steps3/oro_steps_all.npy", log=lambda *a: None)
+            check("7f. downscale refuses a partial result", False)
+        except ValueError as e:
+            check("7f. downscale refuses a partial result", "partial" in str(e), str(e)[:60])
+        d2, _ = td.fake_world(tmp / "other", lapse=0.005)
+        try:
+            ds.downscale(open_run(d2), tmp / "o4", orographic_steps=tmp / "steps/oro_steps_all.npy", log=lambda *a: None)
+            check("7f. downscale refuses the result of another run", False)
+        except ValueError as e:
+            check("7f. downscale refuses the result of another run", "made from run" in str(e), str(e)[:60])
+
+
 def main():
     test_paper()
     test_windows()
     test_downscale()
+    test_steps()
     print(f"test_orographic: {len(FAILS)} failed")
     sys.exit(1 if FAILS else 0)
 
