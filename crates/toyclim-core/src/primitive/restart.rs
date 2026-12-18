@@ -276,7 +276,7 @@ mod pack_tests {
             -2.5e300,
             f64::MAX,
             f64::MIN_POSITIVE,
-            123456789.123456789,
+            123_456_789.123_456_79,
         ];
         let y = unpack_f64(&pack_f64(&x));
         for (a, b) in x.iter().zip(&y) {
