@@ -4317,7 +4317,7 @@ The same routing for all three: 0.25°, the model's `mrro`, budget closed to 1.6
 | **Dai & Trenberth 2002 (the owner's list)** | **7 of 10** | Brahmaputra alone: rank 7 (32,831) | **rank 122 (1,461)** | **rank 1289 (73)** | rank 12 | rank 48 |
 
 - The one-point Ganges–Brahmaputra value here (20,599 m³/s) differs from the 20,239 in the step 5 entry. Both versions
-  of \`rivers.py\` were rerun on x81:
+  of `rivers.py` were rerun on x81:
   - the first version (9c3d075), which lost the runoff of coastal cells (routed total 1.355e6 m³/s), gives 20,239;
   - the version after the review fix (9eebbc3, routed total 1.485e6 m³/s) gives 20,599.
 
