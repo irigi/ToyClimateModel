@@ -4451,7 +4451,11 @@ ask again with measured T21 hours. (g) the T21 trial now at 2 threads: **started
 2191.5 (the diagnosed start at day 730.5 and two jumps at days 1461 and 2191.5), the same binary as year 1.
 The three papers are now in `out/papers` (read so far: Ramankutty & Foley 1999 pp. 997–1002, the potential
 vegetation part, which gives no cover thresholds; Claussen 1998 pp. 549–552). No step 9 constant is written before
-they are read in full.
+they are read in full. **Later the same day:** Claussen 1998 and Fraedrich et al. 1999 read in full; their set-ups and
+results with pages in `docs/papers/vegetation_equilibria.md` (Claussen: ECHAM-3 T21–BIOME, prescribed SST, 4 starts × 9
+iterations of 6 years, two solutions, North Africa Exp1 − Exp4 forest +4.8, grass +2.5, desert +1.2, sand desert −8.5 ×
+10⁶ km²; Fraedrich: fixed green planet vs desert world, not an equilibrium, land 2 m T −1.2 K, P × 2, E × 3). Neither
+gives model constants; they are what the item 5 record is set beside.
 `tools/veg_compare.py` (step 7's score; written 2026-12-18 before any model vegetation map, rules of 130 (b) in its
 doc string, continent boxes fixed there): self-test passes (identical maps 100 %, threshold edges, area × land weights);
 on the bare year 1 it gives 11.5 % (the reference's desert share of the compared land, as an all-desert map must).
