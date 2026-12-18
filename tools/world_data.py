@@ -84,7 +84,14 @@ class World:
 
     def monthly(self, name):
         """Monthly climatology [month][lat][lon] (float64). Raises MissingField if the run did not
-        save it, and ValueError if a month has no samples."""
+        save it, and ValueError if a month has no samples. A one-month calendar (`months = ["all"]`,
+        the tidally locked and seasonless cases) saves no monthly maps: its one month is the
+        whole-run mean, returned as [1][lat][lon]."""
+        if len(self.months) == 1 and not self.has(name):
+            if self.has(name, "mean"):
+                return self._load(name, "mean")[None]
+            raise MissingField(f"field {name} missing: {self.run} has neither climatology/mean_{name}.npy nor "
+                               f"monthly_{name}.npy (one-month calendar)")
         a = self._load(name, "monthly")
         if np.isnan(a).any():
             raise ValueError(f"{self.run}: monthly_{name} has months without samples; the run must "
@@ -110,12 +117,28 @@ class World:
         return np.load(files[-1]).astype(float)
 
     def orography(self):
-        """The model's (spectrally filtered) orography [m] on the Gaussian grid."""
-        return self._snapshot("orog")
+        """The model's (spectrally filtered) orography [m] on the Gaussian grid. A run without a
+        heightmap that saved no snapshot is flat (`primitive/setup.rs`: Φ_s stays the aquaplanet's)."""
+        try:
+            return self._snapshot("orog")
+        except MissingField:
+            if self._flat():
+                return np.zeros((self.nlat, self.nlon))
+            raise
 
     def land_fraction(self):
-        """The model's land fraction on the Gaussian grid."""
-        return self._snapshot("land")
+        """The model's land fraction on the Gaussian grid. A run without a heightmap that saved no
+        snapshot: 1 for `all_land`, 0 for an aquaplanet (`primitive/setup.rs`)."""
+        try:
+            return self._snapshot("land")
+        except MissingField:
+            if self._flat():
+                return np.full((self.nlat, self.nlon), 1.0 if self.all_land() else 0.0)
+            raise
+
+    def _flat(self):
+        s = self.config.get("surface") or {}
+        return not (s.get("heightmap") or s.get("geography") not in (None, "aquaplanet", "all_land"))
 
     def heightmap_path(self):
         """The world's heightmap file, or None for an aquaplanet. A relative path in the config is
