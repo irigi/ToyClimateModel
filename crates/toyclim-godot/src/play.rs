@@ -141,7 +141,7 @@ pub fn default_threads() -> usize {
 }
 
 /// Lower this thread's priority (nice 10): playback must not slow the window or other work.
-fn low_priority() {
+pub(crate) fn low_priority() {
     #[cfg(target_os = "linux")]
     // SAFETY: setpriority with PRIO_PROCESS and a thread id changes only that thread's nice
     // value; it reads no memory of ours.

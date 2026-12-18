@@ -59,6 +59,16 @@ impl DiskCache {
         self.dir.join(format!("{step}.bin"))
     }
 
+    /// Whether the drawn hour of `step` is kept.
+    pub fn has(&self, step: u64) -> bool {
+        self.file(step).exists()
+    }
+
+    /// Whether an hour of `bytes` no longer fits under the limit.
+    pub fn full(&self, bytes: u64) -> bool {
+        self.used.load(Ordering::Relaxed) + bytes > self.limit
+    }
+
     /// The drawn hour of `step` if it is kept (and reads back whole).
     pub fn load(&self, step: u64) -> Option<(Detail, f64)> {
         let b = std::fs::read(self.file(step)).ok()?;
@@ -69,17 +79,18 @@ impl DiskCache {
 
     /// Keep the drawn hour of `step` (`ms`: the time its drawing took), unless the limit is
     /// reached or it is kept already. Written whole or not at all (a file renamed into place).
-    pub fn store(&self, step: u64, d: &Detail, ms: f64) {
+    /// The bytes written (0: kept already); None if not kept.
+    pub fn store(&self, step: u64, d: &Detail, ms: f64) -> Option<u64> {
         let path = self.file(step);
         if path.exists() {
-            return;
+            return Some(0);
         }
         let mut b = ms.to_le_bytes().to_vec();
         b.extend_from_slice(&d.to_bytes());
         let n = b.len() as u64;
         if self.used.fetch_add(n, Ordering::Relaxed) + n > self.limit {
             self.used.fetch_sub(n, Ordering::Relaxed);
-            return;
+            return None;
         }
         let tmp = self
             .dir
@@ -88,7 +99,9 @@ impl DiskCache {
         if !ok {
             std::fs::remove_file(&tmp).ok();
             self.used.fetch_sub(n, Ordering::Relaxed);
+            return None;
         }
+        Some(n)
     }
 
     /// The run's cell map ([`detail::DetailGrid::cell_map`] at [`detail::VIEWER_TEX`]), made

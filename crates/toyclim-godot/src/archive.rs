@@ -43,6 +43,8 @@ pub struct ClimateArchive {
     disk_tried: bool,
     /// Its limit \[MB\]; 0: no disk cache. None: the default, [`DISK_MB`].
     disk_mb: Option<u64>,
+    /// Drawing the next hours to disk while the viewer is idle (`idle_*`).
+    idle: Option<crate::idle::Idle>,
 }
 
 /// The default limit of the disk cache of drawn hours of one run \[MB\] (an hour at T42 is
@@ -91,6 +93,7 @@ impl ClimateArchive {
                 // a new run: forget its drawings (one still being drawn finishes unseen)
                 self.detail = DetailCache::default();
                 self.play = None;
+                self.idle = None;
                 self.disk = None;
                 self.disk_tried = false;
                 self.dir = dir.clone();
@@ -447,10 +450,70 @@ impl ClimateArchive {
     /// drawn hour makes it afresh.
     #[func]
     fn play_disk_clear(&mut self) -> bool {
+        self.idle = None;
         self.disk = None;
         self.disk_tried = false;
         let d = self.dir.join(crate::disk_cache::FOLDER).join("drawn");
         !d.exists() || std::fs::remove_dir_all(&d).is_ok()
+    }
+
+    /// Idle read-ahead (owner, question 114, ruling 7): while the viewer is paused on a drawn
+    /// map at "Now" step `index`, draw the following hours at low priority and keep them on
+    /// disk, up to the cache's limit. Again with the same index: goes on; another index: starts
+    /// from there. False if there is no disk cache (then nothing is prepared).
+    #[func]
+    fn idle_start(&mut self, index: i64) -> bool {
+        let from = index.max(0) as usize;
+        if self.idle.as_ref().is_some_and(|i| i.from() == from) {
+            return true;
+        }
+        self.idle = None;
+        let Some(disk) = self.disk_cache() else {
+            return false;
+        };
+        let Some(ex) = self.ex.as_ref() else {
+            return false;
+        };
+        let dg = self
+            .detail
+            .grid
+            .get_or_insert_with(|| Arc::new(DetailGrid::new(&ex.archive.grid, detail::VIEWER_SUB)))
+            .clone();
+        match crate::idle::Idle::start(self.dir.clone(), dg, disk, self.steps.clone(), from) {
+            Ok(i) => {
+                self.idle = Some(i);
+                true
+            }
+            Err(e) => {
+                self.last_error = GString::from(e.as_str());
+                false
+            }
+        }
+    }
+
+    /// Threads of the idle read-ahead.
+    #[func]
+    fn idle_threads(&self) -> i64 {
+        crate::idle::threads() as i64
+    }
+
+    /// Stop the idle read-ahead (the hour under way is finished and kept).
+    #[func]
+    fn idle_stop(&mut self) {
+        self.idle = None;
+    }
+
+    /// The idle read-ahead: (hours of the run on disk, the run's hours, state: 0 drawing,
+    /// 1 all on disk, 2 the disk limit reached, 3 stopped; −1 not started).
+    #[func]
+    fn idle_progress(&self) -> Vector3i {
+        match &self.idle {
+            Some(i) => {
+                let (k, n, s) = i.progress();
+                Vector3i::new(k as i32, n as i32, s as i32)
+            }
+            None => Vector3i::new(0, self.steps.len() as i32, -1),
+        }
     }
 
     /// Check one kept hour against a fresh drawing (as `start_drawing` draws it; waits for the
@@ -509,6 +572,8 @@ impl ClimateArchive {
     /// cores but two; `ram_mb`: the RAM for prepared hours. Replaces one running for another map.
     #[func]
     fn play_start(&mut self, kind: GString, threads: i64, ram_mb: i64) -> bool {
+        // the play prepares its own hours (and keeps drawn ones on disk): no idle drawing beside it
+        self.idle = None;
         let k = kind.to_string();
         let kind = match k.as_str() {
             "planet" => Kind::Planet,

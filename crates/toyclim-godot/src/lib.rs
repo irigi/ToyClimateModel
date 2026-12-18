@@ -22,6 +22,7 @@ use toyclim_core::system::orbit::Orbit;
 mod archive;
 mod catalog;
 mod disk_cache;
+mod idle;
 mod inputs;
 mod play;
 

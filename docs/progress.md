@@ -2819,6 +2819,25 @@ Records behind the proposal (measured):
 Files: `crates/toyclim-core/src/config/{envelope.rs,mod.rs}`, `config/v2/tests.rs`, `build.rs`,
 `primitive/{health.rs,mod.rs,setup.rs}`, this file. Runs in `out/physfix/q111/` (not in git).
 
+## 2026-12-18 — Question 114 ruling 7: idle read-ahead to disk (branch `idle-ahead`)
+
+Ruling 7 of the order "Storms: go (question 114), and idle read-ahead", as a separate small PR.
+
+- **What**: paused on a drawn map, the viewer goes on drawing the following hours and keeps them on disk, up to the
+  cache limit, with a small mark beside the timeline ("on disk 41/744 h"). Design: `docs/plans/fine-detail.md` §11,
+  item 10. Code: `toyclim-godot/src/idle.rs`, `ClimateArchive::idle_start` / `idle_stop` / `idle_progress`, and
+  `explorer.gd` `_idle_tick`.
+  - Each hour is drawn as a paused hour is drawn, at nice 10 on 7 threads.
+  - It stops when playback starts, the map, view or run changes, or the cache is cleared.
+  - It is off in the viewer's checks and headless; `--no-idle` turns it off.
+- **2048 MB holds 1926 hours**: measured mean 1.063 MiB per kept hour (42 hours of `out/viewer/t42_detail`), i.e.
+  80 days of hourly T42 output. A month fits, so no larger default is proposed.
+- **`--play-check --idle-check`** (Intel UHD, 60 s, from hour 200, load 15.5 from other jobs):
+  - 34 hours kept (0.57 hours/s), so a month of hourly output takes about 22 min;
+  - window frames: median 16.7 ms (vsync), 99th percentile 21.4 ms;
+  - hour 201, kept while idle, is the same as a fresh drawing, bit for bit.
+- By hand: 90 s paused on the planet view kept 38 hours; the mark read "on disk 41/744 h".
+
 ## Open questions for the owner
 
 Latest ruling each; history in [open-questions.md](progress/open-questions.md), closed ones in
