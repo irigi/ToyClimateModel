@@ -40,7 +40,11 @@ acceptance). Cases: `cases/bench/merlis_schneider2010/`.
   τ_eq = 1.2 and tau_q = g/p1 = 0.01001 the surface optical depth equals the paper's; the vertical shape of
   the vapour term follows the model's own humidity, not σ⁴ times the column. Closest approximation, not
   the paper's scheme.
+  **Built 2026-12-18** (owner ruling 1, guide step C(2)): `[radiation] lw_form = "merlis_schneider"` (off by
+  default) gives eq. 2.2 exactly: τ = τ_e (p/p0) + `tau_q` W (p/p0)⁴ with p = σ p_s, W the instantaneous column
+  water ("a function of the model's instantaneous column water vapor concentration", §2b, reread from
+  arXiv:1001.5117v1 the same day; τ1 = 1.2, p0 = 10⁵ Pa, p1 = 980 Pa confirmed). Cases `ms10_{fast,slow}_lwms_t21.toml`.
+- Fixed roughness lengths: `z0_ocean = [5e-3, 1e-5]` (cases `ms10_*_z0_t21.toml`, 2026-12-18).
 - SW absorption is along the slant path τ/μ0 in the model; vertical in OGS08.
-- Fixed roughness lengths: the model uses Charnock over the ocean; not set.
 - The SBM boundary-layer humidity trigger (`bl_trigger_rh`, 0.85) is not part of Frierson (2007); left at
   the model default.
