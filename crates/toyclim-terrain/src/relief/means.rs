@@ -56,9 +56,9 @@ impl<'a> Hats<'a> {
     ) -> Self {
         let ncell = group.len();
         let mut weight = vec![0.0; ncell];
-        for (i, &a) in row_area.iter().enumerate() {
-            for w in i * nlon..(i + 1) * nlon {
-                for &(k, f) in &corners[w] {
+        for (row, &a) in corners.chunks(nlon).zip(&row_area) {
+            for c in row {
+                for &(k, f) in c {
                     weight[k as usize] += f as f64 * a;
                 }
             }
