@@ -4062,6 +4062,277 @@ gateways are one cell at T21.
 
 **Next:** PR 3 (painted worlds) after the owner's word on this checkpoint.
 
+## 2026-12-18 — P8 tools, guide step 5: rivers and lakes (worktree `tcm-wt-maps`, branch `p8-rivers` on `p8-maps`)
+
+Post-processing only; no model change. Every product is labelled "statistical post-processing, not model output".
+Files: `tools/rivers.py`, `tools/test_rivers.py` and `tools/rivers_reference.json` (new); `tools/README.md`; figures
+`docs/figures/P8/rivers_*.png`.
+
+### Method (`tools/rivers.py`)
+- Grid: the heightmap box-averaged to `--res` (default 0.25°, 720×1440 on Earth) with the model's own cell membership
+  (`tools/downscale.py`, `FineRelief`). Land: at least half the pixels above 0 m.
+- **Sea** (a change from the guide's `h ≤ 0`): a fine cell with less than half land that is connected to a cell the
+  model treats as ocean. With `h ≤ 0`, the Qattara Depression became a sea, and on x81 it took 34,900 m³/s from the
+  Nile and the Sahara (its "mouth" at 28.9°N 27.1°E). With the rule here, the Caspian (ocean at T42) stays a sea for the
+  Volga, while 422 cells of pits below sea level that the model counts as land become filled depressions that drain.
+- **Depression filling:** Priority-Flood (Barnes, Lehman & Mulla 2014, Computers & Geosciences 62, 117–127,
+  Algorithm 1; read from arXiv:1511.04463). It is seeded with the sea cells next to land and runs 8-connected, periodic
+  in longitude.
+- **Flow directions (D8):** each cell drains to its steepest-descent neighbour on the filled surface where one is lower;
+  on flats it drains to its flood parent. The tests check that every receiver was popped earlier, so no path can cycle.
+- **Runoff:** the model's annual-mean `mrro`. It is a cell mean (land runoff × land fraction), so each model cell's
+  runoff × area goes onto that cell's fine *land* cells. A model cell with no fine land loses its runoff, and the
+  share lost is reported. Without `mrro`, the cell's P − E (negatives set to 0) × its land fraction stands in; it is
+  labelled a stand-in and is not an acceptance value.
+- **Lakes:** all filled depressions are open (lake gain 0). Which of them hold water, and which basins are closed,
+  needs a lake water balance with open-water evaporation, so it waits for the potential evaporation (question 23).
+
+### Measured
+`tools/test_rivers.py` (rules 1–7 written before the first run, rule 8 after the review), 24 checks, 0 failed:
+- tilted plane: budget error 0;
+- bowl: a 300.0 m lake filled to the rim, nothing outside it, budget error 2e-16;
+- two basins: each sea gets its side's runoff;
+- valley across 0°E: drains across it, budget error 1.8e-16;
+- receivers popped earlier, no cycles;
+- connected sea: an inland pit stays land.
+
+| run | grid | runoff | model total [m³/s] | not routed (no fine land) | to the sea − routed | filled share of land | time |
+|---|---|---|---|---|---|---|---|
+| Earth `q56/t42_gate_x81` | 720×1440 | `mrro` | 1.4854e6 | 2.6e-4 | 1.6e-16 rel. | 0.118 | 4.7 s |
+| test world `q50/records/testworld_s1` | 180×360 | P − E stand-in | 1.4241e6 | 0 | 0 | 0.113 | 0.3 s |
+| TropoPlate `q50/records/tropoplate_t42_year` | 720×1440 | P − E stand-in | 1.5742e6 | 1.5e-4 | 1.5e-16 | 0.092 | 7.3 s |
+
+The Earth total, 1.49e6 m³/s (47,000 km³ a year), is about the observed continental runoff of roughly 40,000 km³ a year
+(expected only, from memory; not a criterion).
+
+**Earth record on x81 (not acceptance: not the accepted run, and the reference source is question 121).**
+- The reference list was fixed before any routing (`tools/rivers_reference.json`). The model's discharge at each river's
+  mouth and its rank among the model's basins:
+
+| river | observed [m³/s] | model x81 | rank |
+|---|---|---|---|
+| Amazon | 209000 | 127397 | 1 |
+| Congo | 41400 | 93698 | 2 |
+| Ganges-Brahmaputra | 42800 | 53430 (two mouths) | 3 |
+| Orinoco | 39000 | 19842 | 12 |
+| Yangtze | 31900 | 35113 | 5 |
+| Mississippi | 21300 | 4874 | 48 |
+| Yenisei | 20200 | 13583 | 19 |
+| Parana | 19706 | 15109 | 15 |
+| Lena | 18300 | 16091 | 14 |
+| Mekong | 16010 | 21907 | 10 |
+
+- 9 of 10 are among the model's 20 largest (SPEC P8: at least 7); each model basin counts once.
+- The Mississippi basin is routed correctly: the Missouri, the Ohio and the upper Mississippi end at one Gulf mouth.
+  Its low discharge is the run's runoff over North America, not the routing.
+- The Ganges and the Brahmaputra reach the sea at two neighbouring mouths (23.9°N 88.4°E and 89.6°E). The reference
+  river therefore has two points, and the discharges at its distinct mouths are added. The Brahmaputra point was added
+  after this routing (code review); the ranking with the Ganges point alone was rank 11 (20,239 m³/s).
+- The Nile reaches the sea at 30.9°N 28.9°E, through the filled Qattara depression (El Alamein), not at the delta. The
+  narrow valley is lost at 0.25°.
+- The Volga ends at 50.1°N, at the edge of the T42 Caspian.
+- Filled depressions cover 11.8 % of the land; real lakes cover about 2 % (expected only, from memory). Many of them are
+  flats of the averaged relief, not lakes; the figure shows them only as "possible lakes".
+
+### Figures (opened)
+- `rivers_x81.png`:
+  - The river networks are as expected: the Amazon, the Congo, the Ganges-Brahmaputra, the Mekong and the Yangtze, and
+    the Ob-Yenisei-Lena systems.
+  - North America and Australia have few channels above 100 m³/s.
+  - Large filled flats lie in the Congo and Amazon basins (the low cuvettes), the Sahara and Siberia.
+- `rivers_tropoplate.png`:
+  - A wet equatorial coast with dense short rivers.
+  - Long rivers cross the northern continent's plain.
+  - Large filled flats lie north of 50°N.
+- `rivers_testworld_s1.png` (1°):
+  - The interior is dry (P − E ≤ 0 gives no runoff, so the stand-in has no channels there).
+  - The rivers drain the wet south coast.
+
+### Review (`/code-review medium`) and fixes
+Five findings, all fixed; rule 8 of `tools/test_rivers.py` tests them:
+1. Coastal runoff was spread over sea pixels and lost, unseen by the budget. It now goes onto fine land, and the share
+   lost is reported against Σ mrro × area: on x81 1.355e6 became 1.485e6 m³/s routed.
+2. A world without sea read receiver −1 as the last cell of the grid. It now ends in a sink.
+3. A `--res` coarser than the model rows crashed.
+4. Two rivers in one model basin counted twice.
+5. The Ganges-Brahmaputra had only one mouth's discharge.
+
+The stand-in was also changed: it was the cell's P − E over all fine land, and is now (P − E)+ × land fraction, like
+`mrro`. Without the factor, the "model total" counted open-ocean P − E.
+
+### Checks
+- `scripts/check`: OK.
+
+### Not done
+- Lake water balance and closed basins (question 23 waits for the potential evaporation).
+- Discharge by month: annual only.
+- Smith & Barstad 2004 (step 4) is still blocked: question 122.
+- Measured: everything above. Expected only: the real lake share. Not done: an Earth value on the accepted run.
+
+## 2026-12-18 (2) — P8 tools, guide step 6: further layers (worktree `tcm-wt-maps`, branch `p8-layers` on `p8-rivers`)
+
+Post-processing only; no model change. New files: `tools/layers.py`, `tools/test_layers.py`, `tools/whittaker_biomes.json`.
+Figures in `docs/figures/P8/`. Since the owner's ruling of 2026-12-18, every P8 tool sets numpy to at most 2 threads before it
+imports numpy. Measured: 2 threads with the cap, 16 without.
+
+### Sources
+- **Ohmura, Kasser & Funk (1992)**, J. Glaciol. 38, 397–411, fetched from Cambridge Core (DOI 10.3189/S0022143000002276).
+  Page 401: at the equilibrium line, P = a + bT + cT² with a = 645, b = 296, c = 9.
+  - P: annual precipitation [mm w.e.]. T: mean temperature of June–August (December–February in the south) in the free
+    atmosphere at the ELA [°C].
+  - 70 glaciers, mid-latitude and polar; standard error 200 mm; tropical glaciers excluded.
+  - It gives the **snow line** and `glacier_possible`.
+- **Holdridge (1966)**, Adansonia 6, 199–203 (archive.org biostor-254583, CC BY-NC). Page 200: temperatures below 0 °C
+  are eliminated, and above 30 °C they "must also be eliminated or discounted heavily". The guide lines are spaced
+  logarithmically, and humidity is Thornthwaite's PET ratio.
+  - It gives the rule for **biotemperature**, but not the chart's numbers.
+  - The chart (Holdridge 1947, Science: HTTP 403; Life Zone Ecology 1967: not found) could not be fetched. So the **holdridge**
+    life zones are "not available" (question 124).
+- **Whittaker**: the polygons of the R package plotbiomes (MIT; commit f767efe), read from its `.rda` file with my own
+  reader, and stored with the licence in `tools/whittaker_biomes.json`. They are a digitisation after Ricklefs (2008),
+  Fig. 5.5, which is itself after Whittaker (1975). A secondary source: question 125.
+- **`glacier`**: SPEC.md §9.4 (snow) defines it: "cells at the cap in every month of the climatology". Monthly means stay
+  just below the cap. On eq6 the count is 14 cells at 4999.9 kg m⁻², 128 at 4999.5, 330 at 4995, 415 at 4950 and 497 at
+  4500. I use 99 % of the cap (412 land cells on eq6) and make it a flag: question 126.
+
+### Layers
+- **whittaker** (fine): annual-mean temperature and annual precipitation per 365.25 days. Tested: a 6.1-day year gives
+  the same map.
+- **biotemperature** (fine).
+- **glacier** (model and fine grids).
+- **snow_line** (model grid): the Ohmura relation, solved per cell with the summer lapse rate of `tools/lapse_rate.py`.
+- **glacier_possible** (fine).
+- **wind_rose** (model grid): 16 sectors × 7 speed bins, from the weather stream.
+- **ocean_currents** (model grid).
+- Every layer the run cannot give is listed as "layer not available: …" with the field or paper named.
+- P/PET is left for after steps 6–8 (owner).
+- The tool writes `<downscaled>/further/further_layers.json`. The first default, `layers/`, was the folder of
+  `export_layers.py` and overwrote its `layers.json`, so I moved it.
+
+### Measured
+- `tools/test_layers.py`: 23 synthetic checks (rule 9 was added after the review) and 5 on real runs, 0 failed.
+- Rule 8 was amended after the first run. Its Earth glacier check now runs on eq6: x81 is 6 years from a cold start, and
+  its snow peaks at 2108 kg m⁻², below the cap, so its glacier mask is empty, which is right for that run.
+
+**Earth x81 (2160×4320, 22 s), shares of land area:**
+- Whittaker:
+  - temperate seasonal forest 15.7 %;
+  - tropical seasonal forest/savanna 19.7 %;
+  - subtropical desert 15.6 %;
+  - boreal forest 9.1 %;
+  - woodland/shrubland 8.5 %;
+  - tropical rain forest 5.2 %;
+  - tundra 2.6 %;
+  - temperate grassland/desert 2.0 %;
+  - temperate rain forest 1.1 %.
+- Outside the diagram, 20.7 % in all: too cold 9.0 % (Antarctica, Greenland), too hot 1.2 %, too wet 0.5 %, and 10.0 %
+  in the diagram's gaps (median −9 °C and 75 cm a year: cold and wet, beyond the tundra polygon).
+- `glacier_possible`: 11.1 % of land (about 10 % on Earth today; expected only, from memory). 86.6 % of it lies outside the
+  fit's −4 … 10 °C, almost all of it colder: Antarctica and Greenland, where any snowfall accumulates.
+- Snow line, median over land boxes:
+  - Tibet 5240 m, Alps 2700 m, Andes 20–30°S 5410 m, Norway 1600 m, West Greenland 1230 m;
+  - against Ohmura's Fig. 1: Alps 2.7–3.2 km, Tibet about 5–6 km, Atacama Andes about 6 km, Scandinavia 1.1–2.0 km,
+    West Greenland 0.6–1.5 km (expected, read from the figure; not a criterion).
+- **eq6 (Earth, equilibrated)**: `glacier` 412 cells, covering Antarctica and Greenland north of about 70°N (not the
+  south of Greenland).
+- **t42_explorer**: wind roses from 1461 six-hourly samples.
+
+### Figures (opened)
+- `whittaker_x81.png`:
+  - Tropical rain forest in the Amazon, the Congo, Indonesia, the Bay of Bengal and Central America; savanna around them.
+  - Subtropical desert in the Sahara, Arabia and Australia; boreal forest across Siberia and Canada.
+  - Temperate seasonal forest in Europe, China and the eastern US.
+  - Grey (outside): Antarctica, Greenland, the cold wet north of Siberia, Tibet, and parts of the Sahara above 30 °C.
+- `snow_line_x81.png`: the snow line rises from below 0 m (Antarctica, the Arctic islands) to 5–6 km over Tibet and the
+  subtropical Andes. North America's highest values are in the dry southwest. The title states the lapse rate used.
+- `snow_line_glacier_eq6.png`: the same on eq6, with the fixed 6.5 K/km (eq6 has no `t850`, as the title says). Red: the
+  `glacier` mask over Antarctica and northern Greenland.
+- `ocean_currents_eq6.png`:
+  - Westward equatorial currents and the trades' drift in all basins.
+  - An eastward Antarctic Circumpolar Current of 4–6 cm/s, strongest through the Drake Passage (about 12 cm/s).
+  - Weak western boundary currents: the T42 ocean has no narrow Gulf Stream (a model property, recorded).
+- `wind_roses_explorer.png`:
+  - London: mostly from the west-southwest.
+  - Sahara: from the northeast (the harmattan).
+  - Pacific trades: from the east-northeast at 8–15 m/s, about 60 % from one sector.
+  - Southern Ocean: from the west, often ≥ 15 m/s.
+  - Mumbai: from the west (monsoon) and from the east (winter).
+  - Chicago: varied, mostly from the west and southwest.
+
+### Review (`/code-review medium`) and fixes
+Five findings, all fixed, each with a test (rule 9):
+1. The snow cap was read from `surface.land`, but meta.json echoes it as `surface.snow_cap`.
+2. Wind roses held the whole stream in float64. They are now counted chunk by chunk in float32, using 97 MB on the
+   explorer. The result differs from the first figure by at most 6.8e-4 = 1/1461: one sample in some cell lands in the
+   neighbouring bin through float32 rounding at a bin edge.
+3. A downscaled folder of another run was not refused.
+4. A month without samples crashed the tool.
+5. Uneven weather chunks (a run still writing) were not cut to a common length.
+
+### Checks
+- `scripts/check`: the Rust code is unchanged on this branch since the OK of the rivers PR.
+
+### Not done
+- Holdridge life zones (question 124); P/PET (after steps 6–8).
+- Wind roses on the final Earth run, which keeps the viewer's hourly stream for one year.
+
+## 2026-12-18 (3) — P8 tools, guide step 7: GeoTIFF (worktree `tcm-wt-maps`, branch `p8-geotiff` on `p8-layers`)
+
+Post-processing only; no model change, no new dependency. Files: `tools/geotiff.py` and `tools/test_geotiff.py` (new);
+`tools/export_layers.py`; `tools/README.md`.
+
+### What
+- **`tools/geotiff.py`**: my own uncompressed, single-band writer (the guide's second option). The project gains no
+  dependency.
+  - Classic TIFF, with the GeoTIFF tags ModelPixelScale, ModelTiepoint and GeoKeyDirectory.
+  - CRS: a user-defined geographic CRS on a sphere of the planet's radius, from the run's meta.json. For Earth that is
+    the model's 6,371,220 m sphere, not WGS84.
+  - Data types uint8 to float64; nodata in GDAL_NODATA; the product's label in ImageDescription.
+- **`tools/export_layers.py`** writes a GeoTIFF of the physical values beside each 16-bit PNG:
+  - `temp_annual`, `temp_warmest`, `temp_coldest` (°C), `precip_annual` (mm per 365.25 days), `koppen_codes`,
+    `elevation`;
+  - the fine layers of `further/` (whittaker, biotemperature, glacier_possible, glacier) and of `rivers/` (discharge,
+    lake depth, basin; on the rivers grid);
+  - each GeoTIFF carries its own product's label.
+- It now works in row bands; before, it loaded all 12 months in float64, which is 3.2 GB for a 4096 × 8192 world.
+- **Independent reader:** GDAL 3.12.2, through rasterio 1.5.2 installed in a scratch venv only, not the project's.
+  Pillow, which comes with matplotlib, reads the values as a second reader. `gdalinfo` and QGIS are not installed.
+
+### Measured
+- `tools/test_geotiff.py`: 55 checks (rule 7 was added after the review), 0 failed.
+  - Synthetic files: values exact in five types (Pillow and GDAL); bounds (0, −90, 360, 90); north up; geographic.
+  - Sphere radius 6,371,220 m for Earth and 3,389,500 m for Mars (GDAL reads `SPHEROID[…,6371220,0]`).
+  - A window (350°E, 10°N, 0.25°) has the right bounds; nodata and the label read back.
+  - Values at a longitude and latitude through GDAL's own transform match the array.
+- Earth x81 export: all 13 GeoTIFFs open in GDAL, whole globe, on the model sphere, labelled.
+  - `temp_annual` at (12.5°E, 46.5°N), (290°E, 20°S) and (0.04°E, 89.96°N): 1.8220, 20.6906 and −13.6855 °C, equal to
+    the mean of the downscaled tas to 1e-4 K.
+  - `koppen_codes` there: 26, 5, −1, equal to koppen.npy.
+- Export of Earth x81 (2160 × 4320, 13 GeoTIFFs and 6 PNGs): 10 s, peak 1.25 GB. One float32 layer is 37 MB.
+
+### Figure (opened)
+- `geotiff_readback_x81.png`: `temp_annual.tif` and `river_discharge.tif` as GDAL reads them, drawn with GDAL's bounds.
+  The continents are in place and north is up. The annual temperature runs from about −40 °C over Antarctica to above
+  30 °C in the Sahel; the rivers are on their basins.
+
+### Review (`/code-review medium`) and fixes
+Four findings, all fixed and tested (rule 7):
+1. When `downscaled.json` named a relative run that could not be found, the radius silently fell back to Earth's.
+   Now:
+   - downscale, layers and rivers record the resolved run;
+   - the exporter looks for the run from the current folder and from the downscaled folder's ancestors;
+   - if it is not found, the export stops with a reason (`--radius` overrides).
+2. `layers.json` held a bare `NaN`; nodata is now `"nan"` and the file is strict JSON.
+3. `glacier_fine` had no sea value. It now has −1 at sea and its own fine-grid label.
+4. Further and river layers of another run were exported. They are now skipped, with a status naming both runs.
+
+### Checks
+- `scripts/check`: no Rust change.
+
+### Not done
+- Compression and tiling (not needed below 4 GiB). Multi-band files: each month would be a band, and the guide asks for
+  single-band.
+
 ## Open questions for the owner
 
 Latest ruling each; history in [open-questions.md](progress/open-questions.md), closed ones in
@@ -4073,6 +4344,29 @@ Latest ruling each; history in [open-questions.md](progress/open-questions.md), 
     paper read); (5) no closed basins by default; (6) Earth's crust type from the −1500 m contour or CRUST1.0; (7) Braun &
     Willett (2013), doi:10.1016/j.geomorph.2012.10.008, not openable: its restatement by Braun & Deal (2023) used. Step a is
     built (PR); step b is next only after the answers.
+124. **P8 step 6: the Holdridge chart** (entry 2026-12-18 (2), step 6). Holdridge (1966, Adansonia 6, 199–203; fetched)
+  gives the biotemperature rule but not the chart's numbers. These are the guide lines of biotemperature, annual
+  precipitation and PET ratio, the PET constant (58.93 from memory) and the life-zone names. The 1947 paper (Science 105,
+  367–368) returned 403, and *Life Zone Ecology* (1967) was not found. *Asked:* put Holdridge 1947 or 1967 into
+  `out/papers`. Until then `holdridge` is "not available" and `biotemperature` is written.
+125. **P8 step 6: the Whittaker polygons are a secondary digitisation** (same entry). They come from plotbiomes (MIT),
+  after Ricklefs (2008), Fig. 5.5, after Whittaker (1975), with the source and licence in `tools/whittaker_biomes.json`.
+  *Asked:* accept them, or supply Whittaker (1975) or Ricklefs (2008) to digitise from.
+126. **P8 step 6: the tolerance of "at the cap" for `glacier`** (same entry). SPEC §9.4 says "at the cap in every month
+  of the climatology", but monthly means of snow water stay just below the 5000 kg m⁻² cap wherever some snow melts in
+  summer. On eq6 the count is 14 cells at 4999.9, 128 at 4999.5, 330 at 4995, 415 at 4950 (1 %, the default; 412 on
+  land) and 497 at 4500. *Asked:* confirm 1 %, or give another tolerance (`--glacier-tolerance`).
+121. **P8 rivers: the source of the river ranking** (entry 2026-12-18, P8 step 5). The guide names Dai & Trenberth
+  (2002, J. Hydrometeor. 3, 660–687) "from memory". Neither AMS (403) nor the author's NCAR page (404) could be fetched. The
+  ten rivers in `tools/rivers_reference.json` come from English Wikipedia, "List of rivers by discharge" (oldid
+  1392095584), a secondary compilation. Ganges and Brahmaputra are merged there, tributaries excluded. The main-stem points
+  are from memory. *Asked:* supply Dai & Trenberth 2002 (or another primary source) or accept the list for the record. The
+  ranking decides the P8 Earth rivers row.
+122. **P8 step 4: Smith & Barstad (2004) cannot be fetched** (entry 2026-12-18, P8 tools steps 1–3). J. Atmos. Sci. 61,
+  1377–1391; AMS returned 403, and no free copy was found. The guide requires transcribing the constants (τ_c, τ_f, the moist
+  stability, the condensation coefficient) from the paper. So the linear orographic rain is not built, and `downscale.py
+  --orographic` exits with the reason. *Asked:* put the PDF in the repository (or a path I can read), or name another
+  source.
 118. **P8: which temperature mean the downscaling keeps** (entry 2026-12-18, P8 tools steps 1–3). The precipitation keeps
     every cell's mean exactly (SPEC.md P8 row, 1e-6 relative). For temperature the tool keeps the mean of the temperature
     *reduced to the model's height* (the guide's wording); the mean at the real relief then differs from the model's value
