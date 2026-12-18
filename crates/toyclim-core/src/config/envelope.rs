@@ -51,8 +51,9 @@ pub fn envelope_warnings(cfg: &super::Config) -> Vec<String> {
 /// Mean surface pressure \[bar\] (ruling 2). If `[convection] release_cape` becomes the
 /// default, 0.3–3 bar, in the same change.
 pub const TESTED_SURFACE_PRESSURE_BAR: (f64, f64) = (0.5, 3.0);
-/// Global-mean surface (skin) temperature \[K\], any step (ruling 3). Each exoplanet
-/// benchmark that runs and is recorded widens it, with the run named in the table.
+/// Global-mean surface (skin) temperature \[K\], any step (ruling 3). Only a run with the
+/// full physics, recorded inside its benchmark's published spread, widens it (owner,
+/// 2026-12-18); gray runs and failed benchmarks are listed but move nothing.
 pub const TESTED_GLOBAL_TS_K: (f64, f64) = (285.0, 302.0);
 
 /// The wording of every message (ruling 3): where the model has been tested, not a verdict.
