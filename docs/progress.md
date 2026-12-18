@@ -3662,6 +3662,48 @@ T42 1 + 5 years (rc 0, 6.2 h, ended 11:38), years 2–6 against path N (the refe
 The idle cost benchmark (long jobs still running). The climate sensitivity and the drift: when the slab pair and the coupled
 segments end (next checkpoint).
 
+## 2026-12-18 (3) — Owner order "Before the coupled run starts: the viewer's outputs" (branch `q56-coupled-viewer-pr`)
+
+**Running:** the slab pair (unchanged, 4 + 4 threads, year 49 of 75 at 14:02); the coupled chain (`out/q56/coupled_chain.sh`)
+waits for it. It was stopped before any run began (it was only waiting), its cases were changed, and it was started again.
+
+### Step 1: outputs added to the coupled cases
+- **Monthly means** in every segment (`cases/bench/q56/coupled_t42_c{1,2,3}.toml`, `[climatology] monthly = true` as before):
+  added uas, vas, u850, v850, u250, v250, t850, t250, surface_heat, mrro; psl, tauu, tauv, tos, sic, uo, vo, uo_layer,
+  vo_layer, asr, olr, clt, clwvi, snw were already in. **The model has all 24**: every one was written as `monthly_<name>.npy`
+  in the test below. None is missing.
+- **The viewer's year** (`cases/bench/q56/coupled_t42_view{1,2,3}.toml`, one per possible last segment): the hourly weather
+  stream with the 24 fields of `out/viewer/t42_detail` (same names, every 1 h, from the year's first day), the 5-daily snapshots
+  with `t`, `q`, `ps`, `ts`, `tos`, `land`, `sic` (the profiles the invented storms read, `docs/plans/fine-detail.md` §12.7) and
+  the monthly maps. **Size: 3.3 GB for the hourly year** (measured: 280 MB per 31 days), plus 0.6 GB of 5-daily snapshots:
+  under the 20 GB limit, so the whole year is kept, not January and July only.
+
+### Step 2: one extra year after the chain (chosen), not the hourly stream in every segment
+- Every segment's last year: about 3.4 GB of hourly stream per segment, and the 5-daily profiles would have to be written for
+  all 10 years of each segment (the snapshot interval has no start time; about 6–7 GB a segment), so up to about 30 GB for three
+  segments plus the stream's cost in each.
+- One extra year (chosen): about 1.2 h at 8 threads (estimated from the gate run) and about 4 GB, once. It starts from the
+  restart of the last segment run (the equilibrated one, or segment 3), and not after a STOP.
+
+### Step 3: test (2 threads), then the chain started
+- **5 days** (as asked, `scratchpad`): the run is fine (spectral Courant 0.60), every map written, but `scripts/viewer_check`
+  could not judge the result: with no whole month the climate and ocean maps are greyed for that reason, the relief because the
+  test folder had no heightmap above it, and two caption checks failed for the same short window. **So a 31-day test** (one
+  January, `out/q56/view_test`, the chain's own binary `out/q56/toyclim_defaults`, 27 min at 2 threads).
+- **`scripts/viewer_check out/q56/view_test`**: the saved run opens; **every map draws except one, greyed with its reason:
+  the climate classes (they need twelve months)**. Failing checks, all from a run of one month: the drawn currents against the
+  saved year mean of vo (no year mean in a month), and the synthetic "monthly fields only" copy (winds and ocean drift at the
+  year, seasons and other months). The reference run of the viewer, `out/viewer/t42_detail` (31 days, AMIP), fails the same
+  synthetic check, and the currents check does not apply to it. The full viewer year will have all twelve months.
+- **Storms** (`storms_of_a_run`, `TOYCLIM_STORM_RUN=out/q56/view_test`): 10 tracks in the January, 8 in the southern tropics
+  (Coral Sea, south Indian Ocean, off Madagascar, off Brazil), at most 2 drawn at one hour, the strongest 60.7 m/s. Two short
+  tracks at 41° N near Japan (winter lows passing the warm-core test, 1 and 12 h) are a matter for the storm design.
+- The chain was started again at 14:31 and waits for the slab pair.
+
+### Not done
+The slab checkpoint, with the temperature trend and the expectation for the coupled run (owner's step 4). The slab pair's
+third year took about 27 min against 22 for the first two, while the tests ran (niced, 2–4 threads) beside other sessions' work.
+
 ## 2026-12-18 — Storm statistics against Earth (a record); #88 brought up to date; the Köppen test skips (branches `storm-stats`, `idle-ahead`, `koppen-skip`; PRs #88, #90, this one)
 
 Owner's order "After the storms" (2026-12-18). The maps and exports guide went to another session (owner, the same day).
