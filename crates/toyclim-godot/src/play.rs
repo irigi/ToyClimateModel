@@ -10,7 +10,8 @@ use std::collections::{HashMap, HashSet};
 use std::path::PathBuf;
 use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
 use std::sync::{Arc, Condvar, Mutex};
-use toyclim_core::atlas::detail::{self, Detail, DetailGrid, SnapshotWeather};
+use toyclim_core::atlas::detail::storms::{self, HourStorms, StormLayer, Track};
+use toyclim_core::atlas::detail::{Detail, DetailGrid, HourInputs};
 use toyclim_core::atlas::flow::WindLevel;
 use toyclim_core::atlas::products::Explorer;
 use toyclim_core::atlas::{Product, TimeSel};
@@ -18,8 +19,9 @@ use toyclim_core::atlas::{Product, TimeSel};
 /// What is prepared for each hour.
 #[derive(Clone, Debug, PartialEq)]
 pub enum Kind {
-    /// The wind at a level and, at the surface, the sea-level pressure and its centres.
-    Winds(WindLevel),
+    /// The wind at a level and, at the surface, the sea-level pressure and its centres; with
+    /// the invented storms (true: the drawn view with storms on).
+    Winds(WindLevel, bool),
     /// The planet's surface colours and its clouds (as bright as the drawing's formula where
     /// the run saved cloud water).
     Planet,
@@ -72,10 +74,21 @@ impl Hour {
                     + d.water.as_ref().map_or(0, Vec::len)
                     + d.cover_first.len()
                     + d.rain_first.len();
-                8 * (fine + 20 * d.cells.d.len()) + surface.as_ref().map_or(0, Vec::len)
+                let st = &d.storms;
+                let storms = 5 * st.closure.len()
+                    + st.storms.iter().map(|s| 4 * s.table.len()).sum::<usize>();
+                8 * (fine + 20 * d.cells.d.len() + storms) + surface.as_ref().map_or(0, Vec::len)
             }
         }
     }
+}
+
+/// What drawn hours (and storms) need: the detail grid, the disk cache of drawn hours, the
+/// run's storm tracks (invented storms on).
+pub struct Drawn {
+    pub grid: Arc<DetailGrid>,
+    pub disk: Option<Arc<DiskCache>>,
+    pub tracks: Option<Arc<Vec<Track>>>,
 }
 
 /// What the play head asks for: ready, being prepared, or not possible at that hour.
@@ -107,6 +120,8 @@ struct Shared {
     grid: Option<Arc<DetailGrid>>,
     /// Drawn hours on disk (read before drawing, written after).
     disk: Option<Arc<DiskCache>>,
+    /// The run's storm tracks (invented storms on; with `grid`).
+    tracks: Option<Arc<Vec<Track>>>,
     store: Mutex<Store>,
     /// Wakes the workers when hours are queued (or the read-ahead ends).
     wake: Condvar,
@@ -153,18 +168,20 @@ fn low_priority() {
 
 impl Play {
     /// `steps`: the run's "Now" timeline (as the viewer indexes it); `size`: the display grid;
-    /// `drawn`: for drawn detail, its grid and the disk cache of drawn hours;
+    /// `drawn`: for drawn detail (or storms), its grid, the disk cache of drawn hours and the
+    /// storm tracks;
     /// `threads` 0: [`default_threads`]; `budget_mb`: the RAM for prepared hours.
     pub fn new(
         dir: PathBuf,
         size: (usize, usize),
         kind: Kind,
         steps: Vec<u64>,
-        drawn: Option<(Arc<DetailGrid>, Option<Arc<DiskCache>>)>,
+        drawn: Option<Drawn>,
         threads: usize,
         budget_mb: usize,
     ) -> Result<Play, String> {
-        let (grid, disk) = drawn.map_or((None, None), |(g, d)| (Some(g), d));
+        let (grid, disk, tracks) =
+            drawn.map_or((None, None, None), |d| (Some(d.grid), d.disk, d.tracks));
         let threads = if threads == 0 {
             default_threads()
         } else {
@@ -177,6 +194,7 @@ impl Play {
             steps,
             grid,
             disk,
+            tracks,
             store: Mutex::new(Store::default()),
             wake: Condvar::new(),
             explorers: Mutex::new(Vec::new()),
@@ -379,9 +397,9 @@ fn make(sh: &Shared, ex: &mut Explorer, step: u64) -> Result<Hour, String> {
         anomaly: false,
     };
     match &sh.kind {
-        Kind::Winds(l) => {
-            let f = ex.wind(*l, sel)?;
-            let (iso, centres) = if *l == WindLevel::Surface && ex.pressure_available(sel) {
+        Kind::Winds(l, with_storms) => {
+            let mut f = ex.wind(*l, sel)?;
+            let (mut iso, mut centres) = if *l == WindLevel::Surface && ex.pressure_available(sel) {
                 let (img, c) = ex.pressure(sel)?;
                 let c = c
                     .iter()
@@ -391,6 +409,22 @@ fn make(sh: &Shared, ex: &mut Explorer, step: u64) -> Result<Hour, String> {
             } else {
                 (None, Vec::new())
             };
+            if let (true, Some(t), Some(dg)) = (*with_storms, &sh.tracks, &sh.grid) {
+                if let Some(h) = HourStorms::read(&mut ex.archive, step, t)? {
+                    let layer = h.layer(dg, t);
+                    let radius = ex.archive.planet.radius;
+                    add_storms(
+                        &layer,
+                        dg,
+                        radius,
+                        *l,
+                        sh.size,
+                        &mut f.data,
+                        iso.as_deref_mut(),
+                        &mut centres,
+                    );
+                }
+            }
             Ok(Hour::Winds {
                 flow: f.data,
                 range: f.value_range,
@@ -437,13 +471,11 @@ fn make(sh: &Shared, ex: &mut Explorer, step: u64) -> Result<Hour, String> {
                     surface,
                 });
             }
-            let a = &mut ex.archive;
-            let w = SnapshotWeather::read(a, step).map_err(|e| format!("drawn detail: {e}"))?;
-            let (radius, time) = (a.planet.radius, step as f64 * a.dt);
             let t0 = std::time::Instant::now();
             // exactly as the viewer draws a paused hour (ClimateArchive::start_drawing)
-            let mut d = detail::draw(dg, &w.cells(), radius, time, detail::VIEWER_SEED);
-            d.settle(dg, &w.cells());
+            let mut d = HourInputs::read(&mut ex.archive, step, sh.tracks.clone())
+                .map_err(|e| format!("drawn detail: {e}"))?
+                .draw(dg);
             let ms = t0.elapsed().as_secs_f64() * 1e3;
             if let Some(c) = &sh.disk {
                 c.store(step, &d, ms);
@@ -465,6 +497,71 @@ fn make(sh: &Shared, ex: &mut Explorer, step: u64) -> Result<Hour, String> {
                 ms,
                 surface,
             })
+        }
+    }
+}
+
+/// The invented storms of `layer` added to a winds map's images on the display grid `size`:
+/// the wind of `level` (`flow`: \[u, v, value, weight\] per pixel; the surface and 850 hPa
+/// winds only, rule 8: none at 250 hPa), the sea-level pressure \[hPa\] (`iso`) and a low
+/// centre at each storm (`centres`: lat, lon, hPa, 2 = an invented storm's centre). The
+/// model's cell means stay (the storms' closure, [`StormLayer::at`]).
+#[allow(clippy::too_many_arguments)]
+pub fn add_storms(
+    layer: &StormLayer,
+    dg: &DetailGrid,
+    radius: f64,
+    level: WindLevel,
+    size: (usize, usize),
+    flow: &mut [f32],
+    mut iso: Option<&mut [f32]>,
+    centres: &mut Vec<f64>,
+) {
+    if layer.storms.is_empty() || level == WindLevel::P250 {
+        return;
+    }
+    let (w, h) = size;
+    storms::on_display(layer, dg, radius, w, h, |q, a| {
+        let add = if level == WindLevel::Surface {
+            a.sfc
+        } else {
+            a.w850
+        };
+        if let Some(px) = flow.get_mut(4 * q..4 * q + 2) {
+            px[0] += add[0] as f32;
+            px[1] += add[1] as f32;
+        }
+        if let Some(p) = iso.as_deref_mut().and_then(|v| v.get_mut(q)) {
+            *p += (a.psl / 100.0) as f32;
+        }
+    });
+    if let Some(iso) = iso {
+        for s in &layer.storms {
+            let lat = s.centre[2].clamp(-1.0, 1.0).asin();
+            let lon = s.centre[1]
+                .atan2(s.centre[0])
+                .rem_euclid(std::f64::consts::TAU);
+            let row =
+                ((std::f64::consts::FRAC_PI_2 - lat) / std::f64::consts::PI * h as f64) as usize;
+            let col = (lon / std::f64::consts::TAU * w as f64) as usize;
+            let hpa = iso
+                .get(row.min(h - 1) * w + col.min(w - 1))
+                .copied()
+                .unwrap_or(0.0);
+            // the model's own low there is the same low: drawn once, as the storm
+            let near = |la: f64, lo: f64| {
+                let (la, lo) = (la.to_radians(), lo.to_radians());
+                let x = [la.cos() * lo.cos(), la.cos() * lo.sin(), la.sin()];
+                storms::angle(s.centre, x) * radius < s.r0
+            };
+            let mut kept = Vec::with_capacity(centres.len());
+            for c in centres.chunks(4) {
+                if !(c[3] == 0.0 && near(c[0], c[1])) {
+                    kept.extend_from_slice(c);
+                }
+            }
+            *centres = kept;
+            centres.extend_from_slice(&[lat.to_degrees(), lon.to_degrees(), hpa as f64, 2.0]);
         }
     }
 }

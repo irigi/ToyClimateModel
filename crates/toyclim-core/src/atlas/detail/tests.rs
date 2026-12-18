@@ -2135,20 +2135,26 @@ fn storms_off_is_the_old_picture_and_on_keeps_totals() {
         v: &v,
     };
     let a = draw(&dg, &w, R, 5.0e5, VIEWER_SEED);
-    let b = draw_with(&dg, &w, R, 5.0e5, VIEWER_SEED, None, (0.0, 1e-12), &[]);
+    let none = storms::StormLayer::default();
+    let b = draw_with(&dg, &w, R, 5.0e5, VIEWER_SEED, None, (0.0, 1e-12), &none);
     assert_eq!(a.to_bytes(), b.to_bytes());
     assert_eq!(a.g, b.g);
     assert_eq!(a.rain, b.rain);
     let mut s = test_storm(1, 18.0, 40.0, 1.0);
     s.r0 = 2.0e6; // a coarse test grid: a storm several cells wide
-    let sw = [storms::Swirl::of(&s, 5.0e5, R)];
-    let c = draw_with(&dg, &w, R, 5.0e5, VIEWER_SEED, None, (0.0, 1e-12), &sw);
+    let mut layer = storms::StormLayer {
+        storms: vec![s],
+        closure: Vec::new(),
+    };
+    layer.close(&dg, R, storms::CLOSE_SUB);
+    let c = draw_with(&dg, &w, R, 5.0e5, VIEWER_SEED, None, (0.0, 1e-12), &layer);
     assert_ne!(a.g, c.g);
     assert!(cell_errors(&dg, &c.cover, &cover) < 1e-9);
     assert!(cell_errors(&dg, &c.rain, &rain) < 1e-9);
     // the saved hour keeps the swirls
     let back = Detail::from_bytes(&c.to_bytes()).unwrap();
     assert_eq!(back.swirls, c.swirls);
+    assert_eq!(back.storms, c.storms);
     let p = (0.3f64, 0.7f64);
     assert_eq!(back.eval_at(&dg, p.0, p.1), c.eval_at(&dg, p.0, p.1));
 }

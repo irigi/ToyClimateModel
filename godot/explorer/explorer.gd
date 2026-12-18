@@ -49,6 +49,15 @@ const COVER_CLT := "Cloud cover: clt, the cover the radiation used (this run sav
 const COVER_ANOMALY := "Cloud cover: clt, the cover the radiation used, against its climatology (the climatology is of clt)."
 const CLOUD_BRIGHT := "Cloud brightness: c τ / (τ + 7.7) of each model cell's cover c and cloud water (clwvi; optical depth τ for the run's droplets, ice counted as liquid), the formula of the drawn detail."
 const CLOUD_BY_COVER := "Cloud brightness follows the cover alone (this step has no cloud water)."
+## Invented storms (owner, question 114): the caption's sentence with the switch on and off,
+## and the notes of the legend (every value not from a paper is marked as an assumption).
+const VIEW_STORMS := "Invented storms ON: where the model has a warm-core vortex over warm sea that passes the genesis tests of Komacek et al. 2020 (ventilation index ≤ 0.145, absolute vorticity ≥ 1.2e-5 s⁻¹, potential intensity ≥ 33 m/s), a storm is drawn in: its wind profile (Chavas, Lin & Emanuel 2015) up to the potential intensity, its size (Chavas & Reed 2019), its lower pressure and its spiral of cloud and rain. Each model cell's mean wind, pressure, cloud and rain stay the model's."
+const VIEW_STORMS_OFF := "Invented storms OFF: no storm is drawn in."
+const STORM_NOTES := [
+	"Invented storms: drawn only where the model has a vortex (sea-level low ≥ 2 hPa below its surroundings, warm core) that passes the genesis tests for a day; never in climate maps, scores or classes.",
+	"Sources: potential intensity Bister & Emanuel 2002 (Ck/CD = 0.7, one value for every planet, an assumption after Komacek et al. 2020); ventilation Tang & Emanuel 2012, Chavas 2017; genesis thresholds Komacek et al. 2020 / Hoogewind et al. 2020; profile Chavas, Lin & Emanuel 2015; outer radius Chavas & Reed 2019; growth over one day (Hoogewind et al. 2020).",
+	"Assumptions (no paper found): decay over land or sea ice in 12 h; inflow angle 20°; eye 0.6 × the radius of the strongest wind; bands from 17 m/s, eye from 30 m/s.",
+]
 const VIEW_DRAWN_OLDER := "This hour is still being drawn: the drawn detail shown is of %s until it is ready."
 const VIEW_RELIEF_TIP := "Relief detail (temperature and rain corrected for the mountains inside a model cell) is not built yet: it needs the downscaling of milestone P8."
 ## Maps that can show drawn detail at "Now" (view 4 of docs/plans/fine-detail.md), with what
@@ -111,7 +120,11 @@ var live_has_relief := false
 ## The smooth view (default) or the model grid.
 var smooth := true
 ## Drawn detail chosen per map (on by default in the live planet view, owner 2026-12-17).
-var drawn := {"planet": true, "clouds": false, "rainfall": false}
+var drawn := {"planet": true, "clouds": false, "rainfall": false, "winds": false}
+## The "Invented storms" switch inside Drawn detail (on by default, owner, question 114).
+var storms_switch := true
+## The run's storm tracks were being found at the last refresh (refresh again when found).
+var storms_pending := false
 ## Whether the last refresh shows drawn detail; the time [ms] the last new drawing took on
 ## the CPU (the cell values for the shader; 0 when the step was kept).
 var detail_shown := false
@@ -191,6 +204,10 @@ func open_archive(path: String) -> bool:
 	# 0 for none (default 2048)
 	if host != null and host.args.has("play-disk"):
 		archive.set_play_disk(int(host.args["play-disk"]))
+	# --storms=off: the drawn detail without invented storms (as before question 114)
+	if host != null and host.args.has("storms"):
+		storms_switch = str(host.args["storms"]) != "off"
+	archive.set_storms(storms_switch)
 	model = null
 	info = archive.get_info()
 	_set_tex("relief", archive.get_relief())
@@ -558,6 +575,9 @@ func _index_has(i: int) -> bool:
 func process(dt: float) -> void:
 	if centres.size() > 0:
 		ui.marks.queue_redraw()
+	if storms_pending and archive != null and archive.storms_state() != 1:
+		storms_pending = false
+		refresh()
 	_bake_step()
 	# drawn detail: collect an hour drawn in the background; show it if it is the one asked for
 	if archive != null and archive.detail_poll() >= 0 and det_waiting >= 0 and archive.detail_request(det_waiting) != 1:
@@ -570,7 +590,8 @@ func process(dt: float) -> void:
 	# "Now" of a saved run: the light step with hours prepared ahead (play.gd)
 	if scale == 3 and archive != null and not play_failed:
 		if play.kind == "" and not play.start():
-			play_failed = true
+			# not while the storm tracks are being found: tried again next frame
+			play_failed = not (_storms_on() and archive.storms_state() == 1)
 		if play.kind != "":
 			play.process(dt)
 			return
@@ -654,14 +675,15 @@ func refresh() -> void:
 			var lv: Array = WIND_LEVELS[wind_level]
 			var img: Image = null
 			if archive != null:
-				var r: Dictionary = archive.get_wind(wind_level, scale, index)
+				var st := _storms_on()
+				var r: Dictionary = archive.get_wind(wind_level, scale, index, st)
 				if not r.has("image"):
 					_flow_off()
 					_status(archive.get_last_error())
 					return
 				img = r["image"]
 				if wind_level == "surface" and archive.has_flow("pressure", scale, index):
-					var pr: Dictionary = archive.get_pressure(scale, index)
+					var pr: Dictionary = archive.get_pressure(scale, index, st)
 					if pr.has("image"):
 						_set_tex("iso", pr["image"])
 						_set_param("iso_interval", ISOBAR_HPA)
@@ -745,11 +767,13 @@ func refresh() -> void:
 	detail_shown = det
 	_set_param("has_detail", det)
 	_set_param("detail_out", DETAIL_MAPS.get(map_id, 0))
-	ui.detail_label.visible = det
+	ui.detail_label.visible = det or _drawn_chosen()
+	if ui.detail_label.visible:
+		ui.detail_text.text = _detail_label_text(det)
 	_set_param("style", mat_style)
 	if mat_style in [1, 2, 3]:
 		_apply_classes(classes)
-	var key := "%s|%s|%s|%s|%s|%s|%s|%s|%s" % [map_id, style, unit, anomaly, alt, wind_level, scale == 3, det, det_water]
+	var key := "%s|%s|%s|%s|%s|%s|%s|%s|%s|%s" % [map_id, style, unit, anomaly, alt, wind_level, scale == 3, det, det_water, _storms_on()]
 	if key != legend_key or style == "raw":
 		legend_key = key
 		_build_legend(style, classes, unit)
@@ -766,7 +790,12 @@ func refresh() -> void:
 		cap = cap.replace("Classified per pixel from the interpolated climate.", "Classified per model cell.")
 	if det:
 		cap += " " + VIEW_DRAWN
-	elif _has_view(style):
+	storms_pending = _storms_on() and archive.storms_state() == 1
+	if _drawn_chosen():
+		cap += " " + (VIEW_STORMS if storms_switch else VIEW_STORMS_OFF)
+		if storms_switch:
+			cap += " " + _storms_note()
+	elif not det and _has_view(style):
 		cap += " " + (VIEW_SMOOTH if smooth else VIEW_GRID)
 	# which cloud cover is shown at "Now" (owner, 2026-12-17, question 108)
 	if archive != null and scale == 3 and not expert_raw and (map_id == "clouds" or map_id == "planet"):
@@ -779,6 +808,7 @@ func refresh() -> void:
 	caption_head = cap
 	caption_tail = _planet_notes(style)
 	_set_caption()
+	_update_storm_point()
 	_sync_controls()
 	_update_point_view()
 	_status("")
@@ -926,6 +956,32 @@ func _detail_on() -> bool:
 	return _detail_possible() and drawn.get(map_id, false)
 
 
+## Whether the Drawn detail view can be chosen: the drawn-detail maps, and the winds at
+## "Now" (there it adds only the invented storms).
+func _drawn_possible() -> bool:
+	return _detail_possible() or (archive != null and scale == 3 and not expert_raw
+			and map_id == "winds")
+
+
+func _drawn_chosen() -> bool:
+	return _drawn_possible() and drawn.get(map_id, false)
+
+
+## Whether invented storms are drawn on this map now: Drawn detail chosen, the switch on.
+## Never in the Smooth view (ruling 1).
+func _storms_on() -> bool:
+	return storms_switch and _drawn_chosen()
+
+
+## The switch.
+func set_storms(on: bool) -> void:
+	storms_switch = on
+	if archive != null:
+		archive.set_storms(on)
+	legend_key = ""
+	refresh()
+
+
 ## Show the drawn detail of the current "Now" hour: ask for it (drawn in the background) and,
 ## once drawn, draw it into the detail texture; meanwhile the last hour drawn stays shown.
 ## False (with a note) when it cannot be drawn at this step or nothing is drawn yet.
@@ -1002,6 +1058,11 @@ func _bake_dict(r: Dictionary, next: Dictionary) -> bool:
 	bake_mat.set_shader_parameter("det_nwaves", nw)
 	bake_mat.set_shader_parameter("det_bend", bends)
 	bake_mat.set_shader_parameter("det_nbends", nb)
+	var sw: PackedFloat32Array = r.get("swirls", PackedFloat32Array())
+	var ns := mini(sw.size() / 9, 16)
+	sw.resize(144)
+	bake_mat.set_shader_parameter("det_swirl", sw)
+	bake_mat.set_shader_parameter("det_nswirls", ns)
 	bake_mat.set_shader_parameter("det_k", r["consts"])
 	bake_mat.set_shader_parameter("det_nlat", r["nlat"])
 	bake_mat.set_shader_parameter("det_nlon", r["nlon"])
@@ -1226,6 +1287,7 @@ func _build_legend(style: String, c: Dictionary, unit: String) -> void:
 			_legend_text("Drawn detail (invented): the clouds inside the model cells. "
 					+ ("Their brightness comes from the drawn cloud water (optical depth for droplets of %.0f µm, ice counted as liquid; reflection τ / (τ + 7.7))." % det_r_liquid
 					if det_water else "This run saved no cloud water: the brightness follows the cover alone (as without drawn detail)."))
+		_storm_legend()
 		return
 	if style == "winds" or style == "ocean":
 		var what := "air" if style == "winds" else "water"
@@ -1237,6 +1299,7 @@ func _build_legend(style: String, c: Dictionary, unit: String) -> void:
 			_legend_text("Faint dots: unsteady winds (no prevailing direction); bright: steady.")
 		if style == "winds" and wind_level == "surface":
 			_legend_text("White lines: isobars every %d hPa; H and L: high and low pressure." % ISOBAR_HPA)
+		_storm_legend()
 		return
 	var cols := _class_colours(c)
 	if style == "categorical":
@@ -1257,6 +1320,7 @@ func _build_legend(style: String, c: Dictionary, unit: String) -> void:
 		else:
 			label = "%s – %s" % [_fmt(edges[k - 1]), _fmt(edges[k])]
 		_legend_row(cols[k], label)
+	_storm_legend()
 
 
 func _fmt(x: float) -> String:
@@ -1290,6 +1354,7 @@ func pick(lat: float, lon: float) -> void:
 	picked = Vector2(lat, lon)
 	var where := _where(lat, lon)
 	var cell := _cell_text(lat, lon)
+	_update_storm_point()
 	if archive == null or not _has_monthly_climate():
 		# no monthly climate: no climate chart; the live model's present values instead
 		var lines := [where]
@@ -1381,6 +1446,64 @@ func _cell_text(lat: float, lon: float) -> String:
 	if c.is_empty():
 		return ""
 	return "Model cell at %s: %s %s" % [_where(c["lat"], c["lon"]), _short(c["value"] * lf[2] + lf[3]), lf[4]]
+
+
+## The legend's notes on the invented storms (when they are drawn).
+func _storm_legend() -> void:
+	if not _storms_on():
+		return
+	if map_id == "winds" and wind_level == "surface":
+		_legend_text("Orange L: the centre of an invented storm (drawn in, not the model's).")
+	if map_id == "winds" and wind_level == "250":
+		_legend_text("Invented storms are not drawn at 250 hPa.")
+	for n in STORM_NOTES:
+		_legend_text(n)
+
+
+## The state of the run's storms for the caption: being found, how many now, or why none.
+func _storms_note() -> String:
+	if archive == null:
+		return ""
+	match archive.storms_state():
+		1:
+			return "(The model's vortices are being found: storms appear in a few seconds.)"
+		2:
+			var n: int = archive.storms_count(index)
+			if n > 16:
+				return "Storms drawn now: %d (the clouds and rain show the first 16)." % n
+			return "Storms drawn now: %d." % n
+	return "(No storms: %s)" % archive.get_last_error()
+
+
+## The label on the map: drawn detail and/or invented storms.
+func _detail_label_text(det: bool) -> String:
+	var t := "DRAWN DETAIL, INVENTED: clouds and rain inside the model cells are made up; each cell's mean is the model's" if det else "DRAWN VIEW, INVENTED"
+	if storms_switch:
+		t += " · INVENTED STORMS ON"
+	else:
+		t += " · invented storms off"
+	return t
+
+
+## The clicked place's storm line, for the hour shown.
+func _update_storm_point() -> void:
+	var t := _storm_text(picked.x, picked.y) if picked != null else ""
+	ui.storm_point.text = t
+	ui.storm_point.visible = t != ""
+
+
+## What the invented storms add at the clicked place (a line of its own; never in the model
+## cell's value).
+func _storm_text(lat: float, lon: float) -> String:
+	if archive == null or not _storms_on() or archive.storms_state() != 2:
+		return ""
+	var s: Dictionary = archive.storm_at(index, lat, lon)
+	if s.is_empty():
+		return ""
+	var u: float = s["u850"] if map_id == "winds" and wind_level == "850" else s["u"]
+	var v: float = s["v850"] if map_id == "winds" and wind_level == "850" else s["v"]
+	return "Invented storm here (drawn in, not the model's): adds %.0f m/s of wind and %+.1f hPa; its strongest wind %.0f m/s." % [
+			Vector2(u, v).length(), float(s["psl"]) / 100.0, float(s["vm"])]
 
 
 ## Live model: the present values at the clicked place (as far as the model has them), in
@@ -1540,6 +1663,13 @@ func _build_ui(layer: CanvasLayer) -> void:
 	ui.view.tooltip_text = "Smooth: interpolated between the model cells. Model grid: each cell drawn flat. Drawn detail: invented clouds and rain inside the cells (Now only)."
 	ui.view.item_selected.connect(set_view)
 	box.add_child(ui.view)
+	ui.storms = CheckBox.new()
+	ui.storms.text = "Invented storms"
+	ui.storms.button_pressed = storms_switch
+	ui.storms.tooltip_text = "Draw tropical storms where the model has a vortex that passes the genesis tests of Komacek et al. 2020 (made up inside the model cells; each cell's mean stays the model's). Only in Drawn detail."
+	ui.storms.toggled.connect(set_storms)
+	ui.storms.visible = false
+	box.add_child(ui.storms)
 	ui.side = Button.new()
 	ui.side.visible = false
 	ui.side.pressed.connect(func(): far_side = not far_side; _centre_view(); _sync_controls())
@@ -1582,6 +1712,13 @@ func _build_ui(layer: CanvasLayer) -> void:
 	ui.point.autowrap_mode = TextServer.AUTOWRAP_WORD
 	ui.point.custom_minimum_size = Vector2(PANEL_W, 0)
 	box.add_child(ui.point)
+	# what an invented storm adds at the clicked place (its own line: never the cell's value)
+	ui.storm_point = Label.new()
+	ui.storm_point.autowrap_mode = TextServer.AUTOWRAP_WORD
+	ui.storm_point.custom_minimum_size = Vector2(PANEL_W, 0)
+	ui.storm_point.add_theme_color_override("font_color", Color(1.0, 0.7, 0.35))
+	ui.storm_point.visible = false
+	box.add_child(ui.storm_point)
 	ui.status = Label.new()
 	ui.status.add_theme_color_override("font_color", Color(1, 0.5, 0.4))
 	ui.status.autowrap_mode = TextServer.AUTOWRAP_WORD
@@ -1612,6 +1749,7 @@ func _build_ui(layer: CanvasLayer) -> void:
 	ui.detail_label.position = Vector2(host.CONTENT_LEFT + 8.0, 10.0)
 	ui.detail_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var dl := Label.new()
+	ui.detail_text = dl
 	dl.text = "DRAWN DETAIL, INVENTED: clouds and rain inside the model cells are made up; each cell's mean is the model's"
 	dl.add_theme_font_size_override("font_size", 13)
 	ui.detail_label.add_child(dl)
@@ -1707,10 +1845,12 @@ func _sync_controls() -> void:
 	ui.ocean_level.visible = not expert_raw and d["style"] == "ocean" and _has_currents("layer")
 	ui.ocean_level.select(1 if ocean_layer else 0)
 	ui.level.select(WIND_ORDER.find(wind_level))
-	ui.view.visible = _has_view(d["style"]) or _detail_possible()
+	ui.view.visible = _has_view(d["style"]) or _drawn_possible()
 	ui.view.set_item_disabled(1, not _has_view(d["style"]))
-	ui.view.set_item_disabled(3, not _detail_possible())
-	ui.view.select(3 if _detail_on() else (0 if smooth or not _has_view(d["style"]) else 1))
+	ui.view.set_item_disabled(3, not _drawn_possible())
+	ui.view.select(3 if _drawn_chosen() else (0 if smooth or not _has_view(d["style"]) else 1))
+	ui.storms.visible = _drawn_chosen()
+	ui.storms.set_pressed_no_signal(storms_switch)
 	ui.raw_box.visible = expert_raw
 	for i in order.size():
 		if order[i] == map_id:
@@ -1738,7 +1878,7 @@ func set_view(i: int) -> void:
 		legend_key = ""
 		refresh()
 		return
-	if DETAIL_MAPS.has(map_id):
+	if drawn.has(map_id):
 		drawn[map_id] = false
 	if i == 2:
 		_sync_controls()
@@ -1788,14 +1928,23 @@ func _draw_marks() -> void:
 		var pos = host.lat_lon_to_screen(centres[i], centres[i + 1])
 		if pos == null or pos.x < host.CONTENT_LEFT + 10 or pos.y > ui.marks.size.y - 70:
 			continue
-		var high := centres[i + 3] > 0.5
-		var col := Color(0.55, 0.8, 1.0) if high else Color(1.0, 0.5, 0.4)
+		var high := centres[i + 3] > 0.5 and centres[i + 3] < 1.5
+		var storm := centres[i + 3] > 1.5
+		var col := Color(0.55, 0.8, 1.0) if high else (Color(1.0, 0.62, 0.1) if storm else Color(1.0, 0.5, 0.4))
 		ui.marks.draw_string_outline(font, pos + Vector2(-7, 8), "H" if high else "L",
 				HORIZONTAL_ALIGNMENT_LEFT, -1, 22, 4, Color(0, 0, 0, 0.7))
 		ui.marks.draw_string(font, pos + Vector2(-7, 8), "H" if high else "L",
 				HORIZONTAL_ALIGNMENT_LEFT, -1, 22, col)
+		if storm:
+			ui.marks.draw_string_outline(font, pos + Vector2(-12, 22), "%d" % roundi(centres[i + 2]),
+					HORIZONTAL_ALIGNMENT_LEFT, -1, 11, 3, Color(0, 0, 0, 0.7))
 		ui.marks.draw_string(font, pos + Vector2(-12, 22), "%d" % roundi(centres[i + 2]),
 				HORIZONTAL_ALIGNMENT_LEFT, -1, 11, col)
+		if storm:
+			ui.marks.draw_string_outline(font, pos + Vector2(-20, 34), "invented",
+					HORIZONTAL_ALIGNMENT_LEFT, -1, 10, 3, Color(0, 0, 0, 0.7))
+			ui.marks.draw_string(font, pos + Vector2(-20, 34), "invented",
+					HORIZONTAL_ALIGNMENT_LEFT, -1, 10, col)
 
 
 ## Archive mode: Tab switches between the maps and the raw variables (Expert).

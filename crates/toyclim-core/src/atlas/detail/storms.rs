@@ -1135,8 +1135,7 @@ impl Swirl {
 pub fn swirl_g(g: f64, x: [f64; 3], sw: &[Swirl]) -> f64 {
     let mut g = g;
     for s in sw {
-        let cx = dot(s.centre, x).clamp(-1.0, 1.0);
-        let r = cx.acos();
+        let r = angle(s.centre, x);
         if r >= 0.5 * s.r0 * 1.6 || s.bands <= 0.0 {
             continue;
         }
@@ -1206,10 +1205,109 @@ pub struct Added {
 /// pressure the model's (rule 1 of `docs/plans/fine-detail.md`, ruling 7 of question 114).
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct StormLayer {
+    /// The storms drawn at this moment (none: the layer changes nothing).
     pub storms: Vec<Storm>,
     /// Per cell: the mean of [`Added`] over the cell's region divided by the mean of χ there
     /// (surface east, north, 850 east, north, pressure); taken off times χ.
     pub closure: Vec<[f64; 5]>,
+}
+
+impl StormLayer {
+    /// The swirls of the layer's storms at model time `time`.
+    pub fn swirls(&self, time: f64, radius: f64) -> Vec<Swirl> {
+        self.storms
+            .iter()
+            .map(|s| Swirl::of(s, time, radius))
+            .collect()
+    }
+
+    /// The layer as bytes (storms with their tables; the closure of the cells it touches).
+    pub fn write(&self, out: &mut Vec<u8>) {
+        let put = |out: &mut Vec<u8>, x: f64| out.extend_from_slice(&x.to_le_bytes());
+        out.extend_from_slice(&(self.storms.len() as u64).to_le_bytes());
+        for s in &self.storms {
+            out.extend_from_slice(&s.id.to_le_bytes());
+            for x in [
+                s.centre[0],
+                s.centre[1],
+                s.centre[2],
+                s.sense,
+                s.vm,
+                s.rm,
+                s.r0,
+                s.psl,
+            ] {
+                put(out, x);
+            }
+            out.extend_from_slice(&(s.table.len() as u64).to_le_bytes());
+            for row in &s.table {
+                for x in row {
+                    put(out, *x);
+                }
+            }
+        }
+        out.extend_from_slice(&(self.closure.len() as u64).to_le_bytes());
+        let used: Vec<usize> = (0..self.closure.len())
+            .filter(|&k| self.closure[k] != [0.0; 5])
+            .collect();
+        out.extend_from_slice(&(used.len() as u64).to_le_bytes());
+        for k in used {
+            out.extend_from_slice(&(k as u64).to_le_bytes());
+            for x in self.closure[k] {
+                put(out, x);
+            }
+        }
+    }
+
+    /// [`StormLayer::write`] read back; None if the bytes end early.
+    pub fn read(take: &mut dyn FnMut(usize) -> Option<Vec<u8>>) -> Option<StormLayer> {
+        let u64_ = |t: &mut dyn FnMut(usize) -> Option<Vec<u8>>| -> Option<u64> {
+            Some(u64::from_le_bytes(t(8)?.try_into().ok()?))
+        };
+        let f64_ = |t: &mut dyn FnMut(usize) -> Option<Vec<u8>>| -> Option<f64> {
+            Some(f64::from_le_bytes(t(8)?.try_into().ok()?))
+        };
+        let ns = u64_(take)? as usize;
+        let mut storms = Vec::with_capacity(ns.min(1024));
+        for _ in 0..ns {
+            let id = u32::from_le_bytes(take(4)?.try_into().ok()?);
+            let mut v = [0.0; 8];
+            for x in &mut v {
+                *x = f64_(take)?;
+            }
+            let nt = u64_(take)? as usize;
+            let mut table = Vec::with_capacity(nt.min(1 << 16));
+            for _ in 0..nt {
+                let mut row = [0.0; COLS];
+                for x in &mut row {
+                    *x = f64_(take)?;
+                }
+                table.push(row);
+            }
+            storms.push(Storm {
+                id,
+                centre: [v[0], v[1], v[2]],
+                sense: v[3],
+                vm: v[4],
+                rm: v[5],
+                r0: v[6],
+                psl: v[7],
+                table,
+            });
+        }
+        let n = u64_(take)? as usize;
+        let mut closure = vec![[0.0; 5]; n.min(1 << 26)];
+        let used = u64_(take)? as usize;
+        for _ in 0..used {
+            let k = u64_(take)? as usize;
+            let mut c = [0.0; 5];
+            for x in &mut c {
+                *x = f64_(take)?;
+            }
+            *closure.get_mut(k)? = c;
+        }
+        Some(StormLayer { storms, closure })
+    }
 }
 
 /// East and north unit vectors at x.
@@ -1580,6 +1678,106 @@ pub fn layer_at(
     l
 }
 
+/// What the storm layer of one saved hour needs from the run: its hourly fields, the grid's
+/// geometry and the air (read on the caller's thread; [`HourStorms::layer`] may run anywhere).
+pub struct HourStorms {
+    pub hour: Hour,
+    pub geo: Geo,
+    pub air: Air,
+}
+
+impl HourStorms {
+    /// The inputs of the saved hour `step`; None when no storm of `tracks` is drawn then (the
+    /// hour's fields are read only when one is).
+    pub fn read(a: &mut RunArchive, step: u64, tracks: &[Track]) -> Result<Option<Self>, String> {
+        let any = tracks.iter().any(|t| {
+            t.points
+                .iter()
+                .position(|p| p.step == step)
+                .is_some_and(|i| t.drawn(i))
+        });
+        if !any {
+            return Ok(None);
+        }
+        Ok(Some(HourStorms {
+            hour: Hour::read(a, step)?,
+            geo: Geo::new(a),
+            air: Air {
+                rd: a.planet.gas_constant,
+                cp: a.planet.cp,
+            },
+        }))
+    }
+
+    /// The hour's storm layer, closed over `dg`'s cells.
+    pub fn layer(&self, dg: &super::DetailGrid, tracks: &[Track]) -> StormLayer {
+        layer_at(dg, &self.geo, &self.hour, tracks, self.air)
+    }
+}
+
+/// The storm layer of the saved hour `step` from the run's tracks (empty when no storm is
+/// drawn then).
+pub fn layer_for(
+    dg: &super::DetailGrid,
+    a: &mut RunArchive,
+    step: u64,
+    tracks: &[Track],
+) -> Result<StormLayer, String> {
+    Ok(
+        HourStorms::read(a, step, tracks)?
+            .map_or_else(StormLayer::default, |h| h.layer(dg, tracks)),
+    )
+}
+
+/// What the storms add on the viewer's display grid (`width` × `height`, rows from 90°N to
+/// 90°S, columns from 0°E, pixel centres): `f(pixel, added)` for each pixel a storm reaches
+/// (closure included: [`StormLayer::at`] in the bent cell of the pixel's centre).
+pub fn on_display(
+    layer: &StormLayer,
+    dg: &super::DetailGrid,
+    radius: f64,
+    width: usize,
+    height: usize,
+    mut f: impl FnMut(usize, Added),
+) {
+    if layer.storms.is_empty() {
+        return;
+    }
+    let reach = layer
+        .storms
+        .iter()
+        .map(|s| s.r0 / radius)
+        .fold(0.0, f64::max);
+    for row in 0..height {
+        let lat =
+            std::f64::consts::FRAC_PI_2 - std::f64::consts::PI * (row as f64 + 0.5) / height as f64;
+        let mu = lat.sin();
+        // rows no storm reaches
+        if !layer
+            .storms
+            .iter()
+            .any(|s| (s.centre[2].clamp(-1.0, 1.0).asin() - lat).abs() < reach)
+        {
+            continue;
+        }
+        for col in 0..width {
+            let lon = std::f64::consts::TAU * (col as f64 + 0.5) / width as f64;
+            let c = lat.cos();
+            let x = [c * lon.cos(), c * lon.sin(), mu];
+            if !layer
+                .storms
+                .iter()
+                .any(|s| angle(s.centre, x) * radius < s.r0)
+            {
+                continue;
+            }
+            let loc = dg.loc_at(mu, lon);
+            let a = layer.at(x, loc.j * dg.nlon + loc.i, radius);
+            f(row * width + col, a);
+        }
+    }
+}
+
 /// Points per cell side for the closure integrals.
 pub const CLOSE_SUB: usize = 16;
 
@@ -1630,8 +1828,32 @@ mod tests {
                 "  track {:3}: from {lat:6.1}° {lon:7.1}°, drawn {hours:6.0} h, largest wind {best:5.1} m/s (model's own {model:4.1}), PI {:5.1}, VI {:5.3}",
                 t.id, first.pi, first.vi
             );
+            let peak = drawn
+                .iter()
+                .max_by(|a, b| a.vm.total_cmp(&b.vm))
+                .expect("a drawn point");
+            let c = peak.vortex.centre;
+            println!(
+                "        strongest at step {} ({:.1}°, {:.1}°)",
+                peak.step,
+                c[2].asin().to_degrees(),
+                c[1].atan2(c[0]).to_degrees()
+            );
             vmax.push(best);
         }
+        // the most storms drawn at one hour (the viewer's shader takes 16)
+        let mut at: std::collections::HashMap<u64, usize> = std::collections::HashMap::new();
+        for t in &tr {
+            for (i, p) in t.points.iter().enumerate() {
+                if t.drawn(i) {
+                    *at.entry(p.step).or_default() += 1;
+                }
+            }
+        }
+        println!(
+            "storms_of_a_run: at most {} storms drawn at one hour",
+            at.values().copied().max().unwrap_or(0)
+        );
         let n = tr.len() as f64;
         let ts = vmax.iter().filter(|&&v| v >= 17.0).count() as f64;
         let hu = vmax.iter().filter(|&&v| v >= 33.0).count() as f64;

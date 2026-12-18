@@ -23,9 +23,12 @@ pub struct DiskCache {
 
 impl DiskCache {
     /// Open (or make afresh) the cache of drawn hours of the run in `run`, at most `limit_mb`
-    /// on disk. None if the folder cannot be written (the viewer then draws every hour).
-    pub fn open(run: &Path, limit_mb: u64) -> Option<DiskCache> {
-        let dir = run.join(FOLDER).join("drawn");
+    /// on disk; with invented storms or without (two folders: the switch changes the
+    /// picture). None if the folder cannot be written (the viewer then draws every hour).
+    pub fn open(run: &Path, limit_mb: u64, storms: bool) -> Option<DiskCache> {
+        let dir = run
+            .join(FOLDER)
+            .join(if storms { "drawn-storms" } else { "drawn" });
         let key = format!(
             "toyclim drawn detail\nversion {}\nsource {:016x}\nseed {}\nfineness {}\ntexture {:?}\nrun {:016x}\n",
             detail::DRAW_VERSION,
@@ -131,8 +134,10 @@ impl DiskCache {
 /// [`detail::DRAW_VERSION`] and its pinned test do not see, makes the cache afresh.
 fn source_hash() -> u64 {
     const SOURCE: &[u8] = include_bytes!("../../toyclim-core/src/atlas/detail.rs");
+    const STORMS: &[u8] = include_bytes!("../../toyclim-core/src/atlas/detail/storms.rs");
     let mut h = std::collections::hash_map::DefaultHasher::new();
     SOURCE.hash(&mut h);
+    STORMS.hash(&mut h);
     h.finish()
 }
 
