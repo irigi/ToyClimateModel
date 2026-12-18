@@ -357,11 +357,29 @@ impl RunArchive {
                 }
             }
         }
-        let weather = WeatherStream::open(dir, grid.len()).transpose()?;
-        if let (Some(w), true) = (&weather, dt > 0.0) {
+        let mut weather = WeatherStream::open(dir, grid.len()).transpose()?;
+        // per variable with a sample at time 0: whether that sample is empty (see below)
+        let mut stream_first: BTreeMap<String, bool> = BTreeMap::new();
+        if let (Some(w), true) = (weather.as_mut(), dt > 0.0) {
             for (v, _, _) in &w.fields {
                 let s = snapshots.entry(v.clone()).or_default();
                 s.extend(w.times.iter().map(|t| (t / dt).round() as u64));
+            }
+            if let Some(i0) = w.sample_at(0.0) {
+                let fields: Vec<(String, f64)> = w
+                    .fields
+                    .iter()
+                    .map(|(v, off, _)| (v.clone(), *off))
+                    .collect();
+                for (v, off) in fields {
+                    // stored as f16 with an offset: a zero field reads back as one value
+                    // near 0, not exactly 0
+                    let empty = w.field(&v, i0).is_ok_and(|d| {
+                        let z = d.first().copied().unwrap_or(0.0);
+                        d.iter().all(|&x| x == z) && f64::from(z.abs()) <= 1e-3 * off.abs().max(1.0)
+                    });
+                    stream_first.insert(v, empty);
+                }
             }
         }
         for steps in snapshots.values_mut() {
@@ -373,13 +391,21 @@ impl RunArchive {
         // all zero there, not values. Such a step-0 file is not listed where the variable has
         // later steps, so the viewer's "Now" lands on the next output instead of drawing 0 K as
         // the coldest colour; the files stay as written. (A field saved only at step 0, such as
-        // an aquaplanet's orography, keeps it.)
-        for (v, path) in &first_files {
-            if let Some(steps) = snapshots.get_mut(v) {
-                if steps.len() > 1 && read_f32(path).is_ok_and(|(d, _)| d.iter().all(|&x| x == 0.0))
-                {
-                    steps.retain(|&s| s != 0);
-                }
+        // an aquaplanet's orography, keeps it.) The weather stream's sample at time 0 is taken
+        // before the physics too: step 0 goes only where every source of it there is empty.
+        for (v, steps) in snapshots.iter_mut() {
+            if steps.first() != Some(&0) || steps.len() < 2 {
+                continue;
+            }
+            let file = first_files.get(v);
+            let in_stream = stream_first.get(v);
+            if file.is_none() && in_stream.is_none() {
+                continue;
+            }
+            let file_empty =
+                file.is_none_or(|p| read_f32(p).is_ok_and(|(d, _)| d.iter().all(|&x| x == 0.0)));
+            if file_empty && in_stream.is_none_or(|&e| e) {
+                steps.retain(|&s| s != 0);
             }
         }
         // Spin-up is not shown (owner, 2026-12-07: "I want to see the finished result, not
@@ -787,6 +813,47 @@ pub(crate) mod tests {
         assert_eq!(a.snapshot_steps(&["tas"]), vec![1000, 2000]);
         assert_eq!(a.snapshot_steps(&["ps"]), vec![0, 1000]);
         assert_eq!(a.snapshot_steps(&["orog"]), vec![0]);
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    /// The same for the weather stream's sample at time 0 (stored as f16 with an offset):
+    /// tas zero at time 0 → not listed; psl with values there → listed.
+    #[test]
+    fn empty_first_weather_sample_hidden() {
+        use crate::io::npy::F16;
+        use crate::weather::{f16_from_f32, transform};
+        let dir = fake_run("first_weather");
+        let n = 8 * 16;
+        let w = dir.join("weather");
+        for v in ["time", "tas", "psl"] {
+            std::fs::create_dir_all(w.join(v)).unwrap();
+        }
+        let fields: Vec<Value> = ["tas", "psl"]
+            .iter()
+            .map(|v| {
+                let (offset, scale) = transform(v);
+                serde_json::json!({"name": v, "offset": offset, "scale": scale})
+            })
+            .collect();
+        let meta = serde_json::json!({"every_s": 21600.0, "fields": fields});
+        std::fs::write(w.join("weather.json"), meta.to_string()).unwrap();
+        npy::write(&w.join("time/00000000.npy"), &[0.0f64, 21600.0], &[2]).unwrap();
+        let pack = |v: &str, vals: [f32; 2]| {
+            let (off, sc) = transform(v);
+            let d: Vec<F16> = vals
+                .iter()
+                .flat_map(|&x| {
+                    std::iter::repeat_n(F16(f16_from_f32(((x as f64 - off) * sc) as f32)), n)
+                })
+                .collect();
+            npy::write(&w.join(v).join("00000000.npy"), &d, &[2, 8, 16]).unwrap();
+        };
+        pack("tas", [0.0, 280.0]);
+        pack("psl", [101000.0, 101100.0]);
+        let a = RunArchive::open(&dir).unwrap();
+        // dt 1800 s: 6 h is step 12
+        assert_eq!(a.snapshot_steps(&["psl"]), vec![0, 12]);
+        assert_eq!(a.snapshot_steps(&["tas"]), vec![12, 1000, 2000]);
         let _ = std::fs::remove_dir_all(&dir);
     }
 

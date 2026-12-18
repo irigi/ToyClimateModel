@@ -5014,14 +5014,19 @@ Owner's "Rulings (#115 will be merged)".
   so 62 of its 89 fields (2 m temperature, rainfall, clouds, the 10 m winds, the fluxes …) are all zero; the
   temperature map drew 0 K (−273.15 °C) as the coldest colour (reproduced on a 10-day T21 ocean-planet run). The run
   archive no longer lists an all-zero step-0 file of a variable that has later steps, so "Now" lands on the next
-  output (day 5 there, the map right); the files stay as written; a field saved only at step 0 keeps it. Test
-  `empty_first_output_hidden`. Only fields files are checked: a weather stream's sample at time 0 is not.
+  output (day 5 there, the map right); the files stay as written; a field saved only at step 0 keeps it. The
+  weather stream's sample at time 0 is taken before the physics too: it is left out likewise where every source of
+  step 0 is empty (stored as f16 with an offset, a zero 2 m temperature reads back as −0.1 K, so the test is one
+  value everywhere within 10⁻³ of the offset). Tests `empty_first_output_hidden`, `empty_first_weather_sample_hidden`.
+  The list of steps feeds the drawn hours and storm tracks, so the drawn-hour cache's source hash now covers
+  `atlas/archive.rs` too (code review): every run's drawn cache is made afresh once.
 - **Storms drawn further poleward** (ruling 3): recorded in the step-2 entry (Earth year 48 → 64 drawn points
   poleward of 45°; the Japan low 3 → 18 h; one southern storm to 54°S). Hart's test acts on the final Earth year
   (`thk900_600`); the poleward counts are reported again then. No extra rule.
 - **Questions 150 and 151** (rulings 1–2): waiting for the papers (Chavas & Knaff 2022 as published; Chavas et al.
   2016 and Chavas & Lin 2016); none of them is in `out/papers` yet. The preprint's constants stay, marked as such.
-- **The storm cache of `out/viewer/t42_detail`** (ruling 5): intact. `viewer-cache/drawn/key.txt` matches the
+- **The storm cache of `out/viewer/t42_detail`** (ruling 5): intact (checked before this branch; with it, the cache
+  is redrawn once, as above). `viewer-cache/drawn/key.txt` matches the
   current drawing source and the run's fingerprint (unchanged: no file of the run was added, removed or changed);
   4 drawn hours and the cell map. A leftover folder `viewer-cache/drawn-storms/` (my own, from before the cache
   became one folder; read by nothing) was removed.
