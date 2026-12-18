@@ -3553,6 +3553,40 @@ Four findings, all fixed:
 4. The two cache folders could together hold twice the disk limit; now there is one folder under one limit.
 
 Not done yet in this order: ruling 7 (idle read-ahead, a separate PR), the checkpoint.
+## 2026-12-18 — Question 114 ruling 7: idle read-ahead to disk (branch `idle-ahead`)
+
+Ruling 7 of the order "Storms: go (question 114), and idle read-ahead", as a separate small PR.
+
+- **What**: paused on a drawn map, the viewer goes on drawing the following hours and keeps them on disk, up to the
+  cache limit, with a small mark beside the timeline ("on disk 41/744 h"). Design: `docs/plans/fine-detail.md` §11,
+  item 10. Code: `toyclim-godot/src/idle.rs`, `ClimateArchive::idle_start` / `idle_stop` / `idle_progress`, and
+  `explorer.gd` `_idle_tick`.
+  - Each hour is drawn as a paused hour is drawn, at nice 10 on 7 threads.
+  - It stops when playback starts, the map, view or run changes, or the cache is cleared.
+  - It is off in the viewer's checks and headless; `--no-idle` turns it off.
+- **2048 MB holds 1926 hours**: measured mean 1.063 MiB per kept hour (42 hours of `out/viewer/t42_detail`), i.e.
+  80 days of hourly T42 output. A month fits, so no larger default is proposed.
+- **`--play-check --idle-check`** (Intel UHD, 60 s, from hour 200, load 15.5 from other jobs):
+  - 34 hours kept (0.57 hours/s), so a month of hourly output takes about 22 min;
+  - window frames: median 16.7 ms (vsync), 99th percentile 21.4 ms;
+  - hour 201, kept while idle, is the same as a fresh drawing, bit for bit.
+- By hand: 90 s paused on the planet view kept 38 hours; the mark read "on disk 41/744 h".
+- **Review** (`/code-review high`), six findings, all fixed:
+  1. A nearly full cache was reported as "all on disk": a refused store now means Full, and the size of a kept hour
+     is known from the files at open.
+  2. A script error each frame after switching to the live model: guarded.
+  3. A new worker and pool on every index change: now one worker per run, aimed and paused through atomics.
+  4. A changed or cleared cache was still written by the old worker: it is stopped and joined first.
+  5. One hour could be counted twice when the window and the worker drew it together: the file is now placed with
+     a hard link, the second writer counts 0.
+  6. The slider moved under the pointer as the mark came and went: the mark has a fixed width.
+- After the fixes, `--idle-check` (60 s, load 15.8, other sessions' builds running): 16 hours kept (0.27 hours/s);
+  frames median 16.7 ms, 99th percentile 26.3 ms; hour 201 the same as a fresh drawing, bit for bit.
+- Main taken in after #87 (storms): the idle drawing now draws each hour as the viewer does, with the storm
+  switch's tracks (`HourInputs`), and keeps it in the storm file (`<step>s.bin`) when the switch is on; turning the
+  switch makes the worker again. `--idle-check` from Now step 305 (storm 194 near its peak, load 17.5): 22 hours
+  kept (0.37 hours/s), frames median 16.7 ms, 99th percentile 25.5 ms; hour 306, with storms, the same as a fresh
+  drawing, bit for bit.
 
 ## 2026-12-18 (2) — Owner answer to checkpoint 4: the gate run passes; x81 and both keys are the defaults; slab pair and coupled run started (branch `q53-retune`, PR #58)
 
