@@ -44,6 +44,13 @@ without waiting (not an adoption). **Known limitation:** the Yang et al. (2013) 
 so **both shortwave keys and the x81 cloud knobs are the model defaults** (c7d21f0; the Sun stays a case input, TSIS-1 in the
 Earth cases). Slab pair and coupled run running; checkpoint after the slab pair. **Earth is frozen for the other sessions
 once PR #58 is merged.**
+**The frozen Earth's runs are on e1153d6** (owner, 2026-12-18): the x81 gate run, the slab pair, the coupled chain and its
+viewer year use `out/q56/toyclim_defaults` (e1153d6; the viewer year `out/q56/toyclim_view`, e1153d6 plus the `thk` output
+field, bitwise equal). **Main differs from it by PR #72** (Sun longitude for oblique planets, merged 2026-12-18 16:24), which
+moves the sun's longitude at a given moment by up to 2.47° (9.9 min) and leaves the daily, yearly and global sunlight
+unchanged beyond sampling. Daily-mean top-of-atmosphere sunlight per T42 latitude through one year differs by at most
+0.0129 W/m² (sampling of the 96 steps × 128 longitudes), 7.0e-4 W/m² in the annual mean per latitude, 5e-5 W/m² globally
+(entry "2026-12-18 (Q56-5)"). No rerun.
 
 **The plan is `SPEC.md`.** Part I (M0–M6) is accepted; Part II (§9) is milestones **P0–P11**.
 P0–P6 are closed or accepted; PRs are merged by the owner. P0–P9 and PV are
@@ -4582,6 +4589,42 @@ Figures (opened): `docs/figures/P10/g2/rivers_earth.png` (ETOPO and Earth's mome
 remap's network is denser and more fragmented), `rivers_s123.png` (dendritic networks, polygonal coasts, filled polar basins
 on seeds 1 and 2), `drainage_stats_c.png` (hypsometry, slope distribution, ranked lengths, Hack, slope–area),
 `grid_test_c.png` (unchanged from step b).
+
+## 2026-12-18 (Q56-5) — PR #72 and the frozen Earth: the sunlight compared (branch `q56-sun72-record`)
+
+Owner rulings of 2026-12-18 (#102, PR #72 and the frozen Earth; then the #72 sunlight comparison): #102 is merged and
+`thk900_600` keeps its storage (offset 0, scale 1; the viewer binary is checked by checksum). The gate run, the slab pair, the
+coupled chain and the viewer year **stay on `out/q56/toyclim_defaults` (e1153d6)**: no rerun, the chain untouched. Show that
+#72 leaves the climate forcing alone.
+
+**Method.** An offline program, one thread, each tree's own code: the coupled case's orbit and planet
+(`cases/bench/q56/coupled_t42_c1.toml`, `Config::parse`, `OrbitConfig::resolve`), `orbit.sun(t)` and `orbit.insolation` at
+every 900 s model step, at the 128 longitudes of each of the 64 T42 latitudes, as `physics::driver` evaluates them, through one
+model year from day 18262.5 (the chain's year 50). The daily means are the means over the day's 96 steps and the 128
+longitudes. It was built from e1153d6 and from main (with #72; the program was put in each tree for the run and removed).
+
+| | e1153d6 against main (#72) |
+|---|---|
+| daily mean, largest \|difference\| | **0.0129 W/m²** (day 309, 9.8° latitude) |
+| cells over 0.01 W/m² | 242 of 23 360 (365 days × 64 latitudes), scattered days, both signs |
+| daily mean, mean \|difference\| | 0.0019 W/m² (largest relative 6.6e-4) |
+| annual mean per latitude, largest \|difference\| | **7.0e-4 W/m²** |
+| global annual mean | 299.3458 W/m² both; difference **−5.2e-5 W/m²** |
+| instantaneous, equator at 0° longitude | up to 77.5 W/m² (mean 12.1): the sun's longitude moves |
+
+**The confirming check (owner's ruling 1):** e1153d6's code with the sun's longitude moved by #72's angle
+((right ascension − solar longitude) wrapped to ±π, minus its value at the start longitude; at most 2.47°, 9.9 min of time).
+It reproduces the differences: against main, its daily means agree to 1.3e-11 W/m² and its instantaneous values to 1e-8 W/m².
+Against unshifted e1153d6 it gives the same 242 cells over 0.01 W/m² and the same largest difference (0.012936 W/m², day 309,
+same latitude). So #72 only moves the sun's longitude. The daily-mean differences come from sampling: a daily mean is a sum
+over 96 steps × 128 longitudes, and moving the sun moves where those samples fall against the day-night edge. They have both
+signs and cancel in the yearly and global means.
+
+**The owner's 0.01 W/m² limit was too tight for a sampled daily mean** (owner, ruling 2): the daily means differ by up to
+0.0129 W/m² from sampling alone. The evidence that the forcing is unchanged is the annual means: 7.0e-4 W/m² per latitude and
+5e-5 W/m² globally. Recorded in "READ THIS FIRST".
+
+**Runs:** the slab pair (year 55 of 75 at 20:00) and the waiting coupled chain were not touched.
 
 ## Open questions for the owner
 
