@@ -478,6 +478,8 @@ pub struct Report {
     pub pieces: usize,
     pub joins: usize,
     pub budget_error: f64,
+    /// Continental crust held until it makes whole cells, a share of the start's volume.
+    pub held: f64,
     pub enclosed_ocean_cells: usize,
     pub continental_area: f64,
     /// Splits of plates: by 5.6's draw, and to keep the number of plates.
@@ -554,6 +556,7 @@ pub fn finish(
         pieces: h.plates.len(),
         joins: h.joins.len(),
         budget_error: h.budget_error(),
+        held: h.pending_volume() / h.budget.continental_start.max(1.0),
         enclosed_ocean_cells: h.enclosed_ocean_cells(),
         continental_area: cont,
         rifts: h.evolution.rifts.len(),

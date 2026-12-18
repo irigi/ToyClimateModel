@@ -274,17 +274,22 @@ Clift et al. 2009). The papers below disagree by more than 2×; the owner took C
 | Stern & Scholl 2010, p. 15 | accretionary bodies "sequester approximately 70 % of all sediments entering subduction zones" | ≈ 0.7 | — |
 
 The laid-down crust goes to the piece's own ocean cells nearest to the cell that lost most in the step, as new margin
-(`accrete_to`); what finds no ocean cell is lost. Booked: `eroded` (lost), `returned` (laid down).
+(`accrete_to`); what finds no ocean cell is lost. Booked: `eroded` (lost), `returned` (laid down or held).
 
 *New margin thickness.* Christensen & Mooney (1995), Table 3 and abstract: extended crust 30.5 ± 5.3 km, the global mean
 41.1 km; new margin = 30.5 / 41.1 = **0.742** of h_ref (owner's ruling 3). Arcs in the same table: 38.7 ± 9.6 km.
 
 *Rest thickness (owner's ruling 4).* Each continental cell decays toward its own rest thickness (5.3): its starting
 thickness, or the thickness it was made at (new margin of eroded crust and arc cells: 0.742 h_ref; collision overflow,
-and margin or arc it reaches: h_ref). Unfinished
-margin, a continental cell more than 1 m below its rest, is filled before new ocean is turned (this replaces PR E2's rule
-for cells ≤ h_ref / 2; the owner's prototype found that the thin cells had moved to 20–30 km). Tests
-(`crust_tests::decay_to_own_rest_thickness`): volume conserved to 1e-9; cells at rest bitwise unchanged; cells 10 km above
+and margin or arc it reaches: h_ref). No cell is ever below its rest (whole cells, below). *Basins* (owner's ruling 2 of
+question 112): the laid-down share is sediment and fills the piece's enclosed low cells first (`fill_basins`: continental,
+every neighbour continental in the world, on this piece or the piece over it, as the pit check sees it, and thinner
+than all of them), joined over the piece's land to the cell that lost most (never across the sea), nearest to it first, up to
+the lowest of the neighbours' thickness or rest; that becomes the cell's rest (sediment turned crust: an *assumption*, so
+that the decay does not take the fill away again); the rest of the share goes to the coast. Seed 303 of the acceptance
+had 12 pits of 3459 (10 of them start band cells, 23–30 km, enclosed by collision crust at h_ref) against the check's
+6.9. Tests (`crust_tests::decay_to_own_rest_thickness`): volume conserved to 1e-9; cells at rest bitwise unchanged but
+the low cells filled (9 on the test's continent, whose thickness has a valley along the equator); cells 10 km above
 their rest come back within 0.45 m of their own start after 10 τ; the laid-down share is 0.0830.
 
 *Sea floor turned continental is a source* (`turned`: the ocean crust, up to 7.1 km, of every cell that becomes
@@ -297,27 +302,25 @@ sea floor also leaves oceanic crust beneath it, not continental. For arcs it is 
 owner (ruling 4 of question 107, PR 2):** a cell turned by collision overflow, by a margin or by an accreted arc keeps no
 ocean crust as continental (`Plates::strip_ocean`): only the arc magma on it stays (booked as `arc`), and the deposit
 fills it to its rest thickness. `turned` now comes only from arcs that build a cell up to the margin thickness (5.5);
-the area turned by any cause is counted (`turned_area`). **The last, partly filled cell:** cells are filled nearest to
-the deposit's point first (an unfinished one too); an ocean cell whose neighbours all lie on continental crust of any
-piece (this one, a plate-mate, the colliding plate) is turned only if the deposit fills it, else the next cell is; only
-if no other cell takes the rest does the nearest such cell get it (a possible pit, counted by the acceptance's check,
-rather than crust past h_max). A collision on a piece with no continental cell no longer turns one ocean cell into a
-thin receiver: its crust goes to new margin at once. (Review of PR 2: filling unfinished cells first sent deposits
-across a continent; the enclosure was checked on the deposit's own piece only.) **Unfinished cells on one coast
-(order of 2026-12-18, step 4):** nearest first alone let every deposit smaller than a cell begin a cell of its own (the
-decay's deposits are such: about 130 cells' worth over 500 Myr), so unfinished cells piled up on the coasts, 140–230 per
-world at 500 Myr (1.4–2.2 % of the sphere counted as continent, standing near −4 km). An unfinished cell now counts as
-nearer by the reach of a deposit (4 belt widths, as in `deposit`), so a deposit finishes the cell begun on its coast
-before it turns a new one: 50–75 remain (one per stretch of coast). Review of this fix: only unfinished cells get the
-preference (not finished margin due to be raised), and only those reached from the nearest ocean cell that takes margin
-by a walk over sea floor, new margin or unfinished cells within the reach of the point (`margin_order`), so never one
-across older continent. A version measuring the walk from that ocean cell instead failed row 9 once in 40 histories of
-`cover_wandering_plates` (seed 15: an unfinished 2.6 km cell at a plate's edge held an overlap of 0.513 edge over the
-other plate's interior; main ≤ 0.305 on seeds 11–40); this one gives ≤ 0.317 on seeds 11–40. Why a thin continental
-cell can hold an edge over another plate is not found (recorded). *Tests*
-`activity_tests::small_deposits_on_one_coast_finish_one_cell`: 70 deposits of 0.1 cell drifting half a cell each along a
-coast leave at most 12 unfinished cells (the bound, one per reach drifted over, 14; nearest first alone 31), volume to
-1e-9; `unfinished_cell_across_a_narrow_continent_is_left`.
+the area turned by any cause is counted (`turned_area`). **Whole cells (owner's ruling 1 of question 113).** A cell is sea floor or continental, never in between: `accrete_to`
+turns (or raises, or fills an unfinished cell of an old save) the cell nearest to the deposit's point only when the
+volume for its full rest thickness is there. What is too little for the next cell is held on the piece at that coast
+cell (a `Pending` entry, `pending.rs`). The next deposit on the piece takes what is held on its coast: entries reached
+from its first cell by a walk over sea floor and new margin within the reach of a deposit (4 belt widths, as in
+`deposit`), never across older continent, whatever thickness they were held for. Each stretch of coast a deposit reached
+keeps what is left of one partial cell; how much that is, is measured in the progress entry of 2026-12-18 (3). The held volume is a row of the budget: row 10 counts the cells and the held volume
+(`budget_error`). It goes with its half when its piece is cut, and to the piece over it when its piece is deleted. Half-made
+cells came from `accrete_to` and from `deposit`'s last resort (a piece with no continental cell, when no piece takes
+margin; now held too): arcs turn a cell when its magma reaches the margin thickness, stretching makes whole cells and
+lowers a donor's rest with its thickness, the decay stops at the rest. This replaces the rules for the last,
+partly filled cell (enclosed ocean cells turned only when filled, unfinished cells first): before it, unfinished cells
+piled up on the coasts (140–230 per world at 500 Myr, 1.4–2.2 % of the sphere counted as continent at about −4 km; 93–118
+after a first fix), and one such cell, 2.6–5.3 km thick at a plate's edge, held an overlap over another plate's interior
+that failed row 9 (0.513 edge on `cover_wandering_plates` seed 15; 0.591 on acceptance seed 305 at 462.5 Myr). *Tests*
+(`pending_tests`): 70 deposits of 0.1 cell drifting half a cell each along a coast leave no half-made cell after any
+deposit and gain their volume, cells and held, to 1e-9 (7 cells turned, 0.31 cell held in one entry); held volume follows
+a cut and a deleted piece; the decay's sediment fills an enclosed thin cell first. The acceptance checks that no
+half-made cell exists at any step.
 
 *Accretion of sunk arcs* (owner's ruling 5 of question 107, the advisor's prototype `4c140c9` reviewed): arc magma on sea
 floor (above 7.1 km) that goes under a piece is accreted to that piece as new margin (`accrete_to`, margin thickness)

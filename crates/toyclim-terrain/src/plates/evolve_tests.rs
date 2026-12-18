@@ -3,7 +3,8 @@
 //! question 109 (1 Gyr before; three seeds of 1 Gyr kept as a record), 8 plates, continental area
 //! 0.41, motions of Bird 2003, rifting) on ten seeds not used before (301–310):
 //!
-//! - row 9 and the budget (row 10, 1e-9) at every tenth step and the last (`tests::check_cover`);
+//! - row 9 and the budget (row 10, 1e-9; the cells and the held volume) at every tenth step and the
+//!   last (`tests::check_cover`); no half-made cell at any step (owner's ruling 1 of question 113);
 //! - never fewer than `min_plates` (7) plates owning world cells at any check after the first
 //!   100 Myr (ruling 2 of question 107; 4 before); nothing above h_max (the
 //!   thickest crust, and no deposit past it counted);
@@ -41,6 +42,8 @@ fn checked_history(seed: u64, s: &GenerateSettings, threads: usize) -> (Plates, 
     let (mut fewest, mut most_pieces) = (usize::MAX, 0);
     for i in 0..steps {
         h.evolve(dt);
+        let half = h.half_made_cells();
+        assert_eq!(half, 0, "seed {seed} at {} Myr: half-made cells", h.time);
         most_pieces = most_pieces.max(h.plates.len());
         if i % 10 == 9 || i + 1 == steps {
             let (_, g, l, c) = check_cover(&h);
@@ -150,9 +153,10 @@ pub(super) fn crust_line(h: &Plates, m: &PlateMoment) -> String {
         .map(|w| h.grid.area[w])
         .sum();
     format!(
-        "volume {:.3} of the start (eroded {:.3}, returned {:.3}, arcs {:.3}, turned {:.3}, arc capped {:.1e}); \
+        "volume {:.3} of the start and {:.3} held (eroded {:.3}, returned {:.3}, arcs {:.3}, turned {:.3}, arc capped {:.1e}); \
          median land {:.0} m; continent under the sea {:.3}, sea floor above it {:.3} of the sphere",
         h.continental_volume() / v0,
+        h.pending_volume() / v0,
         b.eroded / v0,
         b.returned / v0,
         b.arc / v0,

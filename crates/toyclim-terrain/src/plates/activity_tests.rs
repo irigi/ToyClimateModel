@@ -14,7 +14,11 @@ const Z: V3 = [0.0, 0.0, 1.0];
 
 /// Two hemispheres split at the plane y = 0, turning about z at ±`w`: they open along one half of
 /// the split and close along the other. `crust` gives each cell's crust.
-fn hemispheres(level: usize, w: f64, crust: impl Fn(usize, V3) -> PlateCrust + Sync) -> Plates {
+pub(super) fn hemispheres(
+    level: usize,
+    w: f64,
+    crust: impl Fn(usize, V3) -> PlateCrust + Sync,
+) -> Plates {
     let mut h = Plates::new(
         Icosphere::new(level),
         &[(Z, w), (Z, -w)],
@@ -28,7 +32,7 @@ fn hemispheres(level: usize, w: f64, crust: impl Fn(usize, V3) -> PlateCrust + S
     h
 }
 
-fn crust(continental: bool, thickness: f64) -> PlateCrust {
+pub(super) fn crust(continental: bool, thickness: f64) -> PlateCrust {
     PlateCrust {
         continental,
         thickness,
@@ -69,7 +73,7 @@ fn stretching_case(width_km: f64) -> f64 {
         let before = land(&h);
         run("stretching", &mut h, 1.0, 1);
         // decay, arcs and margins off: collisions and stretching only move crust
-        let v = h.continental_volume();
+        let v = h.continental_volume() + h.pending_volume();
         assert!((v / v0 - 1.0).abs() < 1e-9, "t {}: {v} vs {v0}", h.time);
         assert!(h.budget_error().abs() < 1e-9);
         let after = land(&h);
@@ -132,7 +136,7 @@ fn accreted_arc_is_booked() {
     assert!(b.arc_accreted > 0.0);
     assert!(((b.arc_accreted + b.arc_sunk) / carried - 1.0).abs() < 1e-9);
     assert!(b.arc_accreted <= h.settings.arc_accretion * carried * (1.0 + 1e-9));
-    let v = h.continental_volume();
+    let v = h.continental_volume() + h.pending_volume();
     assert!(
         ((v - v0) - b.arc).abs() / v0 < 1e-9,
         "added {} vs arc {}",
@@ -182,99 +186,4 @@ fn join_keeps_the_clock() {
         j.time, j.plate
     );
     assert_eq!(hold, Some(until));
-}
-
-/// Review of this order (step 4, thin cells on the coasts): deposits smaller than a cell at a point
-/// that drifts along one coast (half a cell per deposit, a tenth of a cell each) keep filling a cell
-/// begun within the reach of a deposit (4 belt widths), so at most one cell per reach of the coast
-/// drifted over stays unfinished (12 against the bound 14); nearest first alone began a new cell
-/// whenever the point passed one (31 here; 140–230 per world at 500 Myr). The volume goes in whole.
-#[test]
-fn small_deposits_on_one_coast_finish_one_cell() {
-    // a static continent where x > 0.3; its coast is the circle x = 0.3
-    let mut h = hemispheres(5, 0.0, |_, x| {
-        let land = x[0] > 0.3;
-        crust(
-            land,
-            if land {
-                41_000.0
-            } else {
-                NEW_OCEAN_CRUST_THICKNESS
-            },
-        )
-    });
-    let hm = h.margin_h();
-    let a = h.grid.area.iter().sum::<f64>() / h.grid.len() as f64;
-    let cell = hm * a;
-    let v0 = h.continental_volume();
-    let (n, v) = (70, 0.1 * cell);
-    let step = 0.5 * a.sqrt() / 0.954;
-    let mut most = 0;
-    for i in 0..n {
-        let t = 0.1 + step * i as f64;
-        let y = [0.3, 0.954 * t.cos(), 0.954 * t.sin()];
-        let p = (0..h.plates.len())
-            .find(|&p| h.psi_at(p, y) < 0.0)
-            .expect("a plate");
-        let y = h.plates[p].to_plate(y);
-        let left = h.accrete_to(p, y, v, None, hm, super::crust::Turn::Margin);
-        assert_eq!(left, 0.0, "deposit {i}: crust left over");
-        let unfinished = h
-            .plates
-            .iter()
-            .flat_map(|p| p.crust.iter().flatten())
-            .filter(|c| c.continental && c.rest.is_some_and(|r| c.thickness < r - 1.0))
-            .count();
-        most = most.max(unfinished);
-    }
-    let dv = h.continental_volume() - v0;
-    eprintln!(
-        "small deposits: {n} of {:.2} cell volumes drifting {:.2} cell each, most unfinished cells {most}, \
-         volume {:.6} of the deposits",
-        v / cell,
-        step * 0.954 / a.sqrt(),
-        dv / (n as f64 * v)
-    );
-    let bound =
-        (step * 0.954 * n as f64 / (4.0 * h.rad(h.settings.belt_width_km))).ceil() as usize + 1;
-    assert!(most <= bound, "{most} unfinished cells, bound {bound}");
-    assert!((dv / (n as f64 * v) - 1.0).abs() < 1e-9);
-}
-
-/// Review of the step-4 fix: the preference for an unfinished cell does not reach across land. A
-/// strip of continent two cells wide (0.30 < x < 0.38) with an unfinished cell on its west coast; a
-/// deposit smaller than a cell on its east coast turns an east-coast cell and leaves the west one.
-#[test]
-fn unfinished_cell_across_a_narrow_continent_is_left() {
-    let mut h = hemispheres(5, 0.0, |_, x| {
-        let land = x[0] > 0.30 && x[0] < 0.38;
-        crust(
-            land,
-            if land {
-                41_000.0
-            } else {
-                NEW_OCEAN_CRUST_THICKNESS
-            },
-        )
-    });
-    let hm = h.margin_h();
-    let unit = |v: V3| {
-        let l = (v[0] * v[0] + v[1] * v[1] + v[2] * v[2]).sqrt();
-        [v[0] / l, v[1] / l, v[2] / l]
-    };
-    let (west, east) = (unit([0.27, 0.6, 0.75]), unit([0.41, 0.6, 0.7]));
-    let p = (0..h.plates.len())
-        .find(|&p| h.psi_at(p, west) < 0.0)
-        .expect("a plate");
-    let kw = h.grid.nearest(west);
-    {
-        let c = h.plates[p].crust[kw].as_mut().expect("crust");
-        assert!(!c.continental, "the west cell is sea floor");
-        (c.continental, c.thickness, c.rest) = (true, 5000.0, Some(hm));
-    }
-    let cell = hm * h.grid.area[kw];
-    let left = h.accrete_to(p, east, 0.3 * cell, None, hm, super::crust::Turn::Margin);
-    assert_eq!(left, 0.0);
-    let after = h.plates[p].crust[kw].expect("crust");
-    assert_eq!(after.thickness, 5000.0, "the deposit crossed the continent");
 }

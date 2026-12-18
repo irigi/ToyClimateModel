@@ -982,3 +982,22 @@ Moved unchanged from `docs/progress.md` on 2026-12-05 (question 16, with the own
     extended share (Christensen & Mooney 1995: 9 % of continental area, 30.5 ± 5.3 km); (b) yes, Earth's sea-floor age
     distribution, sourced (Müller et al. 2008's age grid); (c) default history 500 Myr, 1 Gyr a setting, acceptance on
     the default, one 1 Gyr record of three seeds kept. Built on branch `p10-start` (entry 2026-12-18 (2)). Resolved.
+113. **P10: thin unfinished cells hold plate edges (row 9)** (entry 2026-12-18 (2), STOP). A margin cell begun by a
+    deposit and never finished (2.6–5.3 km of "continental" crust, rest ≈ 28–30 km) at a plate's edge held an overlap of
+    0.513 / 0.591 edge over another plate (`cover_wandering_plates` seed 15 in fix round 1; acceptance seed 305 at 462.5
+    Myr in round 2). Fewer such cells (step 4's fix) did not remove them. Options: (a) an unfinished cell counts as sea
+    floor for the edge rules and the elevation until it is full (its crust kept apart, like plume crust); (b) deposits
+    smaller than a cell kept on the piece as a pending volume until a whole cell can be made (no unfinished cells; a new
+    ledger in row 10); (c) find first why a thin continental cell stops the edge rule (one more diagnosis, no change).
+    Recommended: (c), then (a). **Owner, 2026-12-18: (b)**: a deposit too small for a whole cell is held as a pending
+    volume on its plate and coast, a row of the budget; a cell is sea floor or continental, never in between; the same
+    rule for any other process that makes half-made cells; no further diagnosis. Built on branch `p10-start` (entry
+    2026-12-18 (3)). Resolved.
+112. **P10: the extended band and the pit check** (entry 2026-12-18 (2)). Band cells (30.5 ± 5.3 km) enclosed by
+    collision crust at h_ref (≈ 40 km) stand 1.6–2.2 km below all neighbours and count as pits: seed 303 has 12 of 3459
+    (limit 0.2 %, 6.9), 10 of them band cells; worlds 1–10 have 1–6. Options: (a) the pit check leaves out crust at its
+    own start thickness (start crust is not an artefact); (b) collision overflow fills enclosed thinner cells to h_ref
+    first (a new rule, no source); (c) the band without thickness variation (30.5 km; still 1.6 km below 40.4 km, so not
+    enough alone). Needs the owner (the check is the owner's). **Owner, 2026-12-18: (b)**: sediment fills enclosed low
+    cells first, as basins inside continents do; the pit check, its tolerance and the plate-cover limit unchanged. Built
+    on branch `p10-start` (entry 2026-12-18 (3)). Resolved.

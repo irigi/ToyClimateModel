@@ -57,6 +57,9 @@ mod hotspot;
 mod hotspot_tests;
 mod moment;
 pub mod motion;
+mod pending;
+#[cfg(test)]
+mod pending_tests;
 mod pieces;
 #[cfg(test)]
 mod pieces_tests;

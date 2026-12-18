@@ -104,6 +104,10 @@ pub struct Budget {
     /// Plume crust on sea floor that went under and sank \[sr·m\] (no share accreted: ruling 7).
     #[serde(default)]
     pub plume_sunk: f64,
+    /// Continental crust held until it makes a whole cell (owner's ruling 1 of question 113,
+    /// [`super::pending`]): with the cells, the continental volume of row 10.
+    #[serde(default)]
+    pub pending: Vec<super::pending::Pending>,
 }
 
 /// Sea floor that went under and was dropped: (id of the piece it went under, world point, area
@@ -245,9 +249,10 @@ impl Plates {
     /// The decay of belts over `dt` (design 5.3): each continental cell thicker than its rest thickness
     /// (its own start, or the thickness it was made at; h_ref when unknown) relaxes toward it,
     /// h ← rest + (h − rest) exp(−dt/τ) (owner's ruling 4 of 2026-12-17). Of what a piece loses, the
-    /// share `margin_share` becomes new margin on its coast nearest to the cell that lost most, made
-    /// `margin_thickness` h_ref thick (design 5.5a); the rest is booked as `eroded`, what is laid down
-    /// as `returned`.
+    /// share `margin_share` is sediment: it fills the piece's enclosed low cells joined over land to
+    /// the cell that lost most, nearest first ([`Plates::fill_basins`], owner's ruling 2 of question 112), and the rest becomes
+    /// new margin on its coast nearest to that cell, made `margin_thickness` h_ref thick (design 5.5a);
+    /// the rest is booked as `eroded`, what is laid down or held as `returned`.
     pub(super) fn decay_belts(&mut self, dt: f64) {
         let Some(tau) = self.settings.belt_decay_myr else {
             return;
@@ -288,8 +293,10 @@ impl Plates {
             }
             let mut back = 0.0;
             if share > 0.0 {
+                // enclosed low cells first (owner's ruling 2 of question 112), then the coast
                 let y = self.grid.pos[k];
-                back = share * lost - self.accrete_to(r, y, share * lost, None, hm, Turn::Margin);
+                let rest = self.fill_basins(r, k, share * lost);
+                back = share * lost - self.accrete_to(r, y, rest, None, hm, Turn::Margin);
             }
             self.budget.eroded += lost - back;
             self.budget.returned += back;

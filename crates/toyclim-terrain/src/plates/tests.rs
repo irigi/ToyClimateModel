@@ -500,7 +500,8 @@ fn closing_ocean() {
                 c.filter(|c| c.continental && h.inside(*s))
                     .map(|c| a * c.thickness)
             })
-            .sum()
+            .sum::<f64>()
+            + h.pending_volume()
     };
     // the edges and the collision alone (arcs would add crust before contact)
     h.settings.arc_yield_m = 0.0;
