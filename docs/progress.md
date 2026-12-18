@@ -78,7 +78,7 @@ Format per SPEC.md §10 item 10. Newest entry at the bottom.
 | PV Vegetation–climate feedback (new 2026-12-07, between P7 and P8) | 2026-12-13 (branch `pv-vegetation`): item 1 (single-column tests) passes, item 2 (`mode = "off"` bitwise) regress PASS; no 3-D coupling yet. **To do in item 3:** the climate accumulator into the restart file; the seasonal tree form decided (question 37, ruling 7); the Earth land-mean bucket of 150 kg m⁻² checked on the Earth map; vegetation roughness must be combined with `land_z0` before terrain roughness is ever non-zero (owner, 2026-12-15, ruling 6); season-aware tree form `gdd_a11` column stage built behind `tree_form` (default `brovkin1997`, 2026-12-16) |
 | P8 Local statistics, downscaling, biomes, exports | tools started 2026-12-18 (branch `p8-maps`, not accepted): loader, downscaling with cell means kept (1e-8 relative as written on Earth, test world, TropoPlate) and the model's own lapse rate; steps 4–8 next, step 9 waits for the final Earth run (questions 116, 117) |
 | P9 Viewer | **V0 done 2026-12-07** (branch `p9-v0-explorer`, stacked on `explorer`): Explorer and Expert modes, timeline, 7 maps, climate chart, playback of saved runs. **V1 mostly done 2026-12-07** (branch `p9-v1-weather`, stacked on V0): weather stream (bitwise neutral), winds with isobars, ocean drift, heat transport, meteogram; P/PET and the monsoon annotation wait for papers (question 23). Screenshots `docs/figures/P9/` for the owner |
-| P10 World generator | spec accepted 2026-12-07 (SPEC.md P10); **stages revised 2026-12-13** (plate history in place of the snapshot G1, import first; `docs/plans/p10-tectonic-history.md`, accepted by the owner's merge of PR #29 on 2026-12-15, which went into `p6b-q35`; brought to main by the review-fixes PR); G1–G3 run in parallel with the physics; **G3a (import) built 2026-12-16** (branch `p10-g3a-import`): rows 7 and 6 (ETOPO part) met bitwise; G1a not started; **G1a built 2026-12-16** (branch `p10-g1a`): rows 8, 9, 12 met, row 11 not met (question 52); import record waits for the heightmap; **plates design built 2026-12-17** (worktree `tcm-wt-plates`): #61, #62 merged (rows 2, 8, 9, 11, 12); PR C #64 (collisions, belts, joins, decay; row 10; questions 101, 102 ruled); PR D (`toyclim world generate --seed N`, short form: three worlds meet row 2, one ran 1 year at T21 without abort); PR E1 #68 merged (joining rules of 2026-12-17, row 9 by three cover checks, question 103); **PR E2 (rifting, motions) 2026-12-17**: acceptance on ten unseen seeds passes (rows 2, 8, 9, 10, 11, 12), questions 104 and 105 closed, #76 merged; **PR F1 (crust budget: margins, arcs, rest thickness, pit check) 2026-12-17**: acceptance passes on ten seeds, question 106 closed; **question 107 ruled 2026-12-17, built 2026-12-18**: #80 (constant water), #81 (7 plates, joins keep the clock, accreted arcs, stretched margins), PR 3 (hotspots), each acceptance on ten seeds passes; CHECKPOINT, questions 109 (sourced start, default length) and 110 (stretching width); **109 and 110 ruled and built 2026-12-18 (branch `p10-start`, not pushed): stopped on row 9 (seed 305), questions 112, 113, 115; **112 and 113 ruled and built 2026-12-18: acceptance passes on ten seeds (whole cells, held volume, basins); question 115 next**; missing fine relief, erosion; **G3b PR 1 (PNG, GeoTIFF input) 2026-12-18** (branch `p10-g3b-image`): row 7 bitwise for PNG and GeoTIFF; **PR 2 (alternative Earths)** (branch `p10-g3b-earth`): row 6 (ETOPO part) bitwise, remake byte-identical, three example worlds run 30 days at T21; CHECKPOINT, question 118 |
+| P10 World generator | spec accepted 2026-12-07 (SPEC.md P10); **stages revised 2026-12-13** (plate history in place of the snapshot G1, import first; `docs/plans/p10-tectonic-history.md`, accepted by the owner's merge of PR #29 on 2026-12-15, which went into `p6b-q35`; brought to main by the review-fixes PR); G1–G3 run in parallel with the physics; **G3a (import) built 2026-12-16** (branch `p10-g3a-import`): rows 7 and 6 (ETOPO part) met bitwise; G1a not started; **G1a built 2026-12-16** (branch `p10-g1a`): rows 8, 9, 12 met, row 11 not met (question 52); import record waits for the heightmap; **plates design built 2026-12-17** (worktree `tcm-wt-plates`): #61, #62 merged (rows 2, 8, 9, 11, 12); PR C #64 (collisions, belts, joins, decay; row 10; questions 101, 102 ruled); PR D (`toyclim world generate --seed N`, short form: three worlds meet row 2, one ran 1 year at T21 without abort); PR E1 #68 merged (joining rules of 2026-12-17, row 9 by three cover checks, question 103); **PR E2 (rifting, motions) 2026-12-17**: acceptance on ten unseen seeds passes (rows 2, 8, 9, 10, 11, 12), questions 104 and 105 closed, #76 merged; **PR F1 (crust budget: margins, arcs, rest thickness, pit check) 2026-12-17**: acceptance passes on ten seeds, question 106 closed; **question 107 ruled 2026-12-17, built 2026-12-18**: #80 (constant water), #81 (7 plates, joins keep the clock, accreted arcs, stretched margins), PR 3 (hotspots), each acceptance on ten seeds passes; CHECKPOINT, questions 109 (sourced start, default length) and 110 (stretching width); **109 and 110 ruled and built 2026-12-18 (branch `p10-start`, not pushed): stopped on row 9 (seed 305), questions 112, 113, 115; **112 and 113 ruled and built 2026-12-18: acceptance passes on ten seeds (whole cells, held volume, basins); question 115 next**; missing fine relief, erosion; **G3b PR 1 (PNG, GeoTIFF input) 2026-12-18** (branch `p10-g3b-image`): row 7 bitwise for PNG and GeoTIFF; **PR 2 (alternative Earths)** (branch `p10-g3b-earth`): row 6 (ETOPO part) bitwise, remake byte-identical, three example worlds run 30 days at T21; CHECKPOINT, question 118; **G2 (2026-12-18, branch `p10-g2`): design at its checkpoint (question 120); step a, the raster that keeps every cell's mean, built** |
 | P11 Extended envelope | needs go-ahead |
 
 ## Versions
@@ -3669,6 +3669,50 @@ T42 1 + 5 years (rc 0, 6.2 h, ended 11:38), years 2–6 against path N (the refe
 The idle cost benchmark (long jobs still running). The climate sensitivity and the drift: when the slab pair and the coupled
 segments end (next checkpoint).
 
+## 2026-12-18 — P10 G2: design for the checkpoint, step a (the raster) built (branch `p10-g2`, worktree `tcm-wt-relief`)
+
+Owner's task "World generator stage G2". Files touched: new `crates/toyclim-terrain/src/relief/` (`mod.rs`, `raster.rs`,
+`raster_tests.rs`), one line in `toyclim-terrain/src/lib.rs`, one subcommand `toyclim world remap` in
+`toyclim-headless/src/main.rs`; `tools/g2_etopo_spectrum.py`, `tools/g2_relief_plot.py`; `docs/plans/p10-g2-relief.md`,
+`docs/papers/g2.md`. Nothing in `plates/` or the import module.
+
+### Papers (`docs/papers/g2.md`)
+Read: Tobler (1979), Planchon & Darboux (2002), Barnes et al. (2014), Braun & Deal (2023, the author's restatement of Braun
+& Willett 2013), Whipple & Tucker (1999), Harel et al. (2016), Hack (1957), Sassolas-Serrayet et al. (2018), Rapp (1989), Hirt
+& Rexer (2015), Perron et al. (2008), Lin et al. (2021); Fernandes (1994, thesis = Fernandes & Dietrich 1997) and the data
+supplement of Richardson et al. (2019). **Not opened:** Braun & Willett (2013), doi:10.1016/j.geomorph.2012.10.008; Stock &
+Montgomery (1999), doi:10.1029/98JB02139; Rigon et al. (1996), doi:10.1029/96WR02397; Huang & Turcotte (1989),
+doi:10.1029/JB094iB06p07491; Balmino (1993), doi:10.1029/93GL01214. No paper read gives a stream-power K for n = 1 (Whipple
+& Tucker's 2 × 10⁻⁵ is illustrative).
+
+### Measured
+- **ETOPO5 spectral slope** (`tools/g2_etopo_spectrum.py`, 128² isotropic patches, radially averaged 2-D periodogram, fit over
+  56–470 km): land β = 3.26 (69 patches; single patches 10/50/90 %: 2.54 / 3.18 / 3.59), sea floor 3.17 (279; 1.88 / 2.97 /
+  4.02); 20–1000 km: 3.45 / 3.48. Equivalent to a degree-variance slope of about 2.2, as Rapp (1989, Table 2: 2.17 for degrees
+  31–180). Figure `docs/figures/P10/g2/spectrum_etopo.png` (opened): two straight power laws from 20 to 1200 km, sea floor
+  above land by a factor of about 2 at every wavelength, no break in the fit band.
+- **Step a, the raster** (Tobler 1979; tests `relief::raster_tests`, 6 pass): means of every icosphere cell kept to ≤ 1.7e-10
+  m; 1 and 2 threads bitwise equal; constant field kept; the last sweep's change falls 22 / 2.6 / 0.89 m after 10 / 100 / 400
+  sweeps. Seeds 1–3 (500 Myr, level 5) at 0.25°: 5.5–5.7 s on 2 threads; numbers per seed in the design, section 8.
+- **Overshoot of the smooth surface:** without bounds the raster reaches −10.4 / +11.5 km (moment −5.8 / +5.8 km) and 8.6–9.8 %
+  of the sphere lies below the moment's deepest cell; with Tobler's rule generalised to the range of a cell and its neighbours
+  (f = 0, now the default) the extremes are the moment's and the excess over the bounds is ≤ 0.08 m. Land fraction of the raster
+  0.280 / 0.311 / 0.296 (f = 0) against 0.272 / 0.304 / 0.290 on the history's 0.5° map.
+- Figures (opened): `raster_s123_free.png`: hexagons gone, but a dark trough rings every island and the hypsometry gains a tail
+  below −6 km; `raster_s123_bound025.png`: the troughs shallower but still there; `raster_s123_bound0.png`: no troughs, the
+  hypsometry of the history's map kept almost exactly (its spikes too), and cells at a local peak are flat hexagonal plateaus.
+
+### Checks
+`scripts/check`: fmt and clippy clean; all tests but one new assertion passed in the run (65 of the terrain crate), and that
+assertion (round-off of 1e-13 m against an exact 0) was relaxed to 1e-9 m and rerun (relief tests 6/6; after the review 7/7). Threads ≤ 2.
+
+Review (`/code-review medium`, 3 findings, all fixed): `belt_since` was NaN on belt edges where a corner of zero weight had
+no belt (0 × NaN; test `belt_age_finite_where_the_cell_has_one`); the sweep test ran 1000 sweeps under a "400" label (0.31 m
+was the change after 1000; after 400 it is 0.89 m); question number 118 was taken on `p8-maps` (now 120).
+
+### Not done
+Steps b–e (design only); the ETOPO-through-the-same-steps comparison; Hack's law and drainage density; `docs/tuning.md` has no
+G2 entry yet (the spectral slope is measured, not used; it is logged when step b uses it). **CHECKPOINT: question 120.**
 ## 2026-12-18 — P8 tools, guide steps 1–3: one loader, cell means kept, the model's own lapse rate (worktree `tcm-wt-maps`, branch `p8-maps`)
 
 **Task (owner, 2026-12-18):** build the P8 tools after `docs/plans/guides/maps-and-exports.md` on existing runs; one PR per
@@ -4294,6 +4338,12 @@ Four findings, all fixed and tested (rule 7):
 Latest ruling each; history in [open-questions.md](progress/open-questions.md), closed ones in
 [closed-questions.md](progress/closed-questions.md).
 
+120. **P10 G2: the design at its checkpoint** (`docs/plans/p10-g2-relief.md`, section 9; entry 2026-12-18 "P10 G2").
+    (1) raster bounds f = 0 (proposed), free, or between; (2) belt age through height only (proposed) or an Earth fit over six
+    orogens; (3) uplift in the remap = what keeps the history's cell means; (4) one K fitted on Earth (no K for n = 1 in any
+    paper read); (5) no closed basins by default; (6) Earth's crust type from the −1500 m contour or CRUST1.0; (7) Braun &
+    Willett (2013), doi:10.1016/j.geomorph.2012.10.008, not openable: its restatement by Braun & Deal (2023) used. Step a is
+    built (PR); step b is next only after the answers.
 124. **P8 step 6: the Holdridge chart** (entry 2026-12-18 (2), step 6). Holdridge (1966, Adansonia 6, 199–203; fetched)
   gives the biotemperature rule but not the chart's numbers. These are the guide lines of biotemperature, annual
   precipitation and PET ratio, the PET constant (58.93 from memory) and the life-zone names. The 1947 paper (Science 105,
