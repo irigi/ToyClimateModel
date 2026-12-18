@@ -1,0 +1,16 @@
+# Alternative Earth (P10 G3b): SEA LEVEL ONLY, NOT AN ICE-AGE WORLD. ETOPO5 with the sea 120 m
+# lower (about the depth of the last glacial lowstand; from memory, no paper checked here), keeping
+# today's ice sheets and today's everything else: it shows the coasts of a lower sea, nothing more
+# (owner, 2026-12-18, question 131). A published ice-age topography can be given as a
+# palaeogeography base ([base] file) instead. Make it with
+#   toyclim world earth --name earth_sea_level_only_m120 \
+#     --settings docs/examples/world_edits/earth_sea_level_only_m120.toml \
+#     --template cases/bench/p6/earth_slab/earth_slab50_t21_s1.toml
+description = "Sea level only, not an ice-age world: ETOPO5 with the sea 120 m lower and today's ice sheets"
+
+[base]
+file = "reference/derived/earth_heightmap.npy"
+
+[[edit]]
+kind = "sea_level"
+shift_m = -120.0

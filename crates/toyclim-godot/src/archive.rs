@@ -535,6 +535,16 @@ impl ClimateArchive {
         }
     }
 
+    /// Whether Hart's (2003) frontal test of the invented storms is on: the run saves the
+    /// geopotential at 600 and 900 hPa hourly (`storms::THICKNESS_FIELD`, or `THICKNESS_PAIR`); else the warm core
+    /// alone decides where a storm is drawn.
+    #[func]
+    fn storms_hart(&self) -> bool {
+        self.ex
+            .as_ref()
+            .is_some_and(|ex| storms::has_thickness(&ex.archive))
+    }
+
     /// Storms drawn at "Now" step `index` (0 while the tracks are being found).
     #[func]
     fn storms_count(&mut self, index: i64) -> i64 {

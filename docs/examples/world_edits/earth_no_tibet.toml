@@ -6,6 +6,8 @@
 # (a choice, not a reconstruction). Make it with
 #   toyclim world earth --name earth_no_tibet --settings docs/examples/world_edits/earth_no_tibet.toml \
 #     --template cases/bench/p6/earth_slab/earth_slab50_t21_s1.toml
+description = "Alternative Earth: ETOPO5 with the Himalaya and the Tibetan plateau lowered to a 500 m plain"
+
 [base]
 file = "reference/derived/earth_heightmap.npy"
 
