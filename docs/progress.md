@@ -4383,6 +4383,14 @@ only; no model change. Files: `tools/pet.py` and `tools/test_pet.py` (new); `too
   Arabia, central Asia, the Lake Eyre basin, the Great Basin). Depressions rivers cross are in grey (Congo Cuvette,
   Amazon, West Siberia) and no longer evaporate.
 
+### Code review (medium), three findings, all fixed with tests
+- A terminal lake smaller than one cell, or one with a flat bottom, had no wet cell. The level now lies halfway to
+  the next higher height. New rule 10f failed before the fix (0 and 0 wet cells) and passes after (1 and 63).
+- The catchments of terminal lakes were labelled with the sea mouth past the spill. They now carry the lake's own
+  label, whose outflow is 0. New rule 10g.
+- `p_pet` crashed without a land snapshot. It is now "not available", naming land (a new test_pet check).
+- The explorer numbers above did not change (1116 terminal lakes, 46,643 m³/s, 1.44 million km²).
+
 ### Not done
 - P/PET on the fine grid.
 - Lakes on Earth with the model's own `mrro`: no run has both `mrro` and `shf`.

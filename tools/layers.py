@@ -329,9 +329,9 @@ def p_pet_layer(world, out, arrays):
     try:
         pe = pet.pe_monthly(world).mean(axis=0) * SECONDS_PER_YEAR  # mm per 365.25 d
         pr = np.maximum(world.monthly("precip").mean(axis=0), 0.0) * SECONDS_PER_YEAR
+        land = world.land_fraction() >= 0.5
     except (MissingField, ValueError) as e:
         return {"p_pet": {"status": "not available", "why": f"layer not available: {e}"}}
-    land = world.land_fraction() >= 0.5
     ratio = np.where(land & (pe > 0), pr / np.where(pe > 0, pe, 1.0), np.nan)
     np.save(out / "p_pet.npy", ratio.astype(np.float32))
     np.save(out / "pet.npy", np.where(land, pe, np.nan).astype(np.float32))

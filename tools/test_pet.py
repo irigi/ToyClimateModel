@@ -13,7 +13,8 @@ RULE (written 2026-12-18 before the first run of this test):
    with temperature and falls with pressure at fixed A.
 4. The layer on a synthetic run (tools/test_downscale.py fake_world with shf, lhf, ts, ps): P/PET on land
    equals the annual precipitation over the annual PE recomputed here, to 1e-6 relative, NaN at sea; without
-   shf it is "not available", naming shf.
+   shf it is "not available", naming shf; without a land snapshot,
+   naming land (added after the code review).
 
 Usage: .venv/bin/python -I tools/test_pet.py
 """
@@ -106,6 +107,12 @@ def main():
         check("4. without shf: not available, naming shf", rec["status"] == "not available" and "shf" in rec["why"],
               rec.get("why", "")[:80])
         json.dumps(rec)
+        np.save(d / "climatology/monthly_shf.npy", rng.uniform(-20, 60, shape))
+        for f in (d / "fields").glob("land_*.npy"):
+            f.unlink()
+        rec = layers.p_pet_layer(open_run(d), out, {})["p_pet"]
+        check("4. without a land snapshot: not available, naming land", rec["status"] == "not available"
+              and "land" in rec["why"], rec.get("why", "")[:80])
     print(f"test_pet: {len(FAILS)} failed")
     sys.exit(1 if FAILS else 0)
 

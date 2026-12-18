@@ -247,6 +247,7 @@ def route(z, sea, runoff, lat, radius, evap=None, lake_mode="closed"):
         else:
             outflow[r] += Q[c]
     lakes_info = []
+    terminal_label = {}  # lake id -> its lowest cell, for terminal lakes
     for L in range(nlakes):
         cells = np.flatnonzero(lab == L)
         terminal = lake_out[L] == 0.0  # no outflow: all its inflow evaporates (none: a dry depression)
@@ -254,14 +255,19 @@ def route(z, sea, runoff, lat, radius, evap=None, lake_mode="closed"):
             wet_area = lake_area[L] * min(lake_evap[L] / cap[L], 1.0) if cap[L] > 0 else 0.0
         else:
             wet_area = lake_area[L]
-        if terminal:  # the level whose wet area (cells strictly below it; ties at the level are dry) is the evaporating area
+        lowest = int(cells[np.argmin(z.ravel()[cells])])
+        if terminal:  # the lowest cells whose area reaches the evaporating area are wet (the k-th one included)
+            terminal_label[L] = lowest
             zc = z.ravel()[cells]
             srt = np.argsort(zc)
             cum = np.cumsum(area.ravel()[cells][srt])
-            k = int(np.searchsorted(cum, wet_area - 1e-9 * lake_area[L]))
-            level = zc[srt[k]] if (k < cells.size and wet_area > 0) else -np.inf
-            lake.ravel()[cells] = np.maximum(level - zc, 0.0) if np.isfinite(level) else 0.0
-        lowest = int(cells[np.argmin(z.ravel()[cells])])
+            if wet_area > 0:
+                k = min(int(np.searchsorted(cum, wet_area - 1e-9 * lake_area[L])), cells.size - 1)
+                above = zc[zc > zc[srt[k]]]  # the level lies halfway to the next higher height (ties share it)
+                level = 0.5 * (zc[srt[k]] + above.min()) if above.size else zc[srt[k]] + 1.0
+                lake.ravel()[cells] = np.maximum(level - zc, 0.0)
+            else:
+                lake.ravel()[cells] = 0.0
         jl, il = divmod(lowest, nlon)
         lakes_info.append({"id": L, "cells": int(cells.size), "area_km2": float(lake_area[L] / 1e6),
                            "lat": float(np.degrees(lat[jl])), "lon": float((il + 0.5) * 360.0 / nlon),
@@ -269,9 +275,15 @@ def route(z, sea, runoff, lat, radius, evap=None, lake_mode="closed"):
                            "evaporation_m3s": float(lake_evap[L]), "capacity_m3s": float(cap[L]),
                            "terminal": bool(terminal), "wet_area_km2": float(wet_area / 1e6), "outlets": int(n_out[L])})
     basin = np.full(nlat * nlon, -1, np.int64)
-    for c in order:  # receivers first: a cell's basin is its receiver's (or the sea cell it reaches)
+    # receivers first: a cell's basin is its receiver's (or the sea cell it reaches); a terminal lake ends a
+    # basin, labelled by its lowest cell (its outflow is 0)
+    for c in order:
         r = rec[c]
-        basin[c] = c if r < 0 else (basin[r] if land_flat[r] else r)
+        Lc = lab[c]
+        if Lc >= 0 and terminal_label.get(Lc, -1) >= 0:
+            basin[c] = terminal_label[Lc]
+        else:
+            basin[c] = c if r < 0 else (basin[r] if land_flat[r] else r)
     Q[~land_flat] = 0.0
     return {"W": W, "rec": rec, "Q": Q.reshape(nlat, nlon), "outflow": outflow.reshape(nlat, nlon),
             "basin": basin.reshape(nlat, nlon), "lake": lake, "lake_id": lab.reshape(nlat, nlon),

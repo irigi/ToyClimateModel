@@ -34,6 +34,9 @@ RULE (written 2026-12-18 before the first run of this test):
    without it, rim cells of a filled flat may drain out of the lake elsewhere, to other sea cells. (d) now
    asks for the same total outflow to the sea and no lake evaporation, to 1e-9, and reports the largest
    per-sea-cell difference.)
+   (Added after the code review; both failed on the code before the fix (wet cells 0 and 0; the label): (f) a terminal lake whose evaporating area is smaller than
+   its lowest cell, and one with a flat bottom, still have wet cells (depth > 0); (g) every cell that drains into a
+   terminal lake carries the lake's own basin label, whose outflow is 0, not a sea cell's.)
 
 Usage: .venv/bin/python -I tools/test_rivers.py
 """
@@ -209,6 +212,25 @@ def test_lakes():
           "(water leaves each lake at its spill)")
     outs = [x["outlets"] for r in (res, rc, ra, r0) for x in r["lakes"]]
     check("10e. every lake has one outlet", set(outs) == {1}, f"{sorted(set(outs))}")
+    # (g) the catchment of the terminal lake (res) is its own basin
+    lk_id = lk["id"]
+    in_lake = res["lake_id"] == lk_id
+    lab_t = set(np.unique(res["basin"][in_lake]).tolist())
+    upstream = base["basin"] == base["basin"][in_lake][0]  # the cells that drained through the lake without balance
+    ok = len(lab_t) == 1 and res["outflow"].ravel()[lab_t.pop()] == 0.0 \
+        and (res["basin"][upstream & ~sea] == res["basin"][in_lake][0]).sum() > in_lake.sum()
+    check("10g. a terminal lake's catchment has the lake's own label, with outflow 0", ok,
+          f"{int((res['basin'] == res['basin'][in_lake][0]).sum())} cells")
+    # (f) a tiny evaporating area, and a flat bottom
+    e_huge = 1e6 * inflow * 1000.0 / a_full
+    rt = rivers.route(z, sea, runoff, lat, R, np.full((nlat, nlon), e_huge), "closed")
+    zf = z.copy()
+    zf[bowl] = rim - 300.0
+    rf = rivers.route(zf, sea, runoff, lat, R, np.full((nlat, nlon), e_big), "closed")
+    ok = the_lake(rt)["terminal"] and (rt["lake"] > 0).sum() >= 1 and the_lake(rf)["terminal"] \
+        and (rf["lake"] > 0).sum() >= 1
+    check("10f. a wet area below one cell, and a flat bottom: still wet", ok,
+          f"wet cells {(rt['lake'] > 0).sum()} and {(rf['lake'] > 0).sum()}")
 
 
 def main():
