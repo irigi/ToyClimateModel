@@ -10,9 +10,9 @@
 //! collisions, mountain belts, joins and their decay (row 10). **Generated worlds, short form**
 //! (`generate`, `world::generate_world`): a seeded start of old continental cores on plates with
 //! simple motions, the history, and its last moment written as a world. Missing: rifting, arcs,
-//! hotspots, fine relief, erosion; then the remap (G2) and the editing modes (G3b).
-//! **G3b, in part** (`edit`): PNG and GeoTIFF input for the import; alternative Earths
-//! (`edit::earth`).
+//! hotspots. **G2 in part** (`relief`): step a, a moment rasterised to the fine grid keeping every cell's mean;
+//! missing: fine detail, erosion and drainage, shelves. **G3b, in part** (`edit`): PNG and GeoTIFF input for the
+//! import; alternative Earths (`edit::earth`).
 
 #![forbid(unsafe_code)]
 
@@ -23,6 +23,7 @@ pub mod grid;
 pub mod import;
 pub mod ocean_ages;
 pub mod plates;
+pub mod relief;
 pub mod world;
 
 #[cfg(test)]

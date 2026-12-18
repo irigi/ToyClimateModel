@@ -196,6 +196,30 @@ enum WorldCmd {
         #[arg(long, value_delimiter = ',')]
         snapshots: Vec<f64>,
     },
+    /// Remap a saved moment to fine relief (G2). Built: step a, the raster that keeps the area
+    /// mean of every icosphere cell; writes <world>/relief/raster.npy and raster.json.
+    Remap {
+        /// The world folder (with moment.csv).
+        world: PathBuf,
+        /// Use moment_<T>.csv instead of moment.csv.
+        #[arg(long)]
+        moment: Option<String>,
+        /// Rows of the fine grid (columns: twice as many); 720 is 0.25°.
+        #[arg(long, default_value_t = 720)]
+        nlat: usize,
+        /// Smoothing sweeps of the raster.
+        #[arg(long, default_value_t = 200)]
+        iterations: usize,
+        /// Keep each pixel within the range of its cell and the cell's neighbours, widened by this
+        /// fraction of the range.
+        #[arg(long, default_value_t = 0.0)]
+        bound: f64,
+        /// No bounds (Tobler's smooth surface, which overshoots: troughs around islands).
+        #[arg(long)]
+        free: bool,
+        #[arg(long, default_value_t = 2)]
+        threads: usize,
+    },
 }
 
 fn main() -> Result<()> {
@@ -279,6 +303,33 @@ fn main() -> Result<()> {
             };
             let w = world::import_world(&req).map_err(anyhow::Error::msg)?;
             println!("{}", w.case.display());
+            Ok(())
+        }
+        Cmd::World {
+            cmd:
+                WorldCmd::Remap {
+                    world,
+                    moment,
+                    nlat,
+                    iterations,
+                    bound,
+                    free,
+                    threads,
+                },
+        } => {
+            use toyclim_terrain::relief::{raster::RasterSettings, remap_world, FineGrid};
+            let r = remap_world(
+                &world,
+                moment.as_deref(),
+                FineGrid { nlat },
+                RasterSettings {
+                    iterations,
+                    bound: (!free).then_some(bound),
+                },
+                threads,
+            )
+            .map_err(anyhow::Error::msg)?;
+            eprintln!("{r:?}");
             Ok(())
         }
         Cmd::World {
