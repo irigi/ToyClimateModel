@@ -568,7 +568,8 @@ pub const INFLOW: f64 = 20.0 * std::f64::consts::PI / 180.0;
 pub const GROW_RATE: f64 = 12.0 / 86400.0;
 /// Rate at which it falls towards a lower target over sea \[m/s per s\]: 8 m/s per day, the
 /// average decline after the peak of the same storms (Emanuel 2000, p. 1144), "very similar"
-/// over warm and cold water (abstract). The same assumption on other planets as [`GROW_RATE`].
+/// over warm and cold water (abstract). Observed on Earth's oceans; the same assumption on other
+/// planets as [`GROW_RATE`].
 pub const DECAY_RATE: f64 = 8.0 / 86400.0;
 /// Rate at which it falls over land or sea ice \[m/s per s\]: 20 m/s per day, the average decline
 /// of storms whose peak was limited by landfall, "about twice" the intensification rate
@@ -3022,14 +3023,31 @@ mod tests {
             intensify(&mut t, 900.0);
             t
         };
+        // a gap of at most GAP_MAX (TempestExtremes' maxgap 2 of 6-hourly steps) between two
+        // warm points is drawn across, with the weight interpolated (here 1 at both ends)
         let t = run(10);
         assert!(t.drawn(30), "drawn after genesis");
-        assert!(!t.drawn(40), "not while the warm core is lost");
+        assert!(
+            t.drawn(40) && t.points[40].bridged && t.points[40].tropical == 1.0,
+            "drawn across the gap"
+        );
+        assert!(!t.points[30].bridged && !t.points[50].bridged);
         assert!(
             t.drawn(50) && !t.points[50].over,
             "drawn again, no new wait"
         );
         assert!(t.points[50].vm > t.points[40].vm * 0.9);
+        // the longest gap drawn across: 18 h from the last warm point (h 35) to the next (h 53)
+        let t = run(17);
+        assert!((36..53).all(|i| t.drawn(i) && t.points[i].bridged));
+        // one hour longer: the life ends on the point that comes back, never drawn again (the
+        // flicker of track 1955)
+        let t = run(18);
+        assert!((36..54).all(|i| !t.drawn(i) && !t.points[i].bridged));
+        assert!(
+            (54..78).all(|i| t.points[i].over && !t.drawn(i)),
+            "over on its return"
+        );
         let t = run(30);
         assert!(t.points[36 + 25].over && !t.drawn(36 + 25));
         assert!(
@@ -3042,6 +3060,26 @@ mod tests {
         let w = t.drawn_wind(30);
         let p = &t.points[30];
         assert!((w - 0.5 * (p.vm + p.vortex.wind)).abs() < 1e-9);
+    }
+
+    /// Chavas & Knaff (2022): eq. 7 by hand at one point, the small-f limit Rmax = Mm / Vm of
+    /// eq. 4, no radius outside their data; CLE15 from (vm, rm) gives back that rm.
+    #[test]
+    fn rmax_of_chavas_knaff() {
+        let (vm, r17, f) = (50.0, 150e3, 5e-5);
+        // by hand: ½ f R17.5 = 3.75 m/s; ratio 0.608 exp(−0.00767·32.5 − 0.00183·32.5·3.75)
+        let ratio = 0.608 * (-0.00767f64 * 32.5 - 0.00183 * 32.5 * 3.75).exp();
+        let mm = ratio * (r17 * 17.5 + 0.5 * f * r17 * r17);
+        let want = vm / f * ((1.0 + 2.0 * f * mm / (vm * vm)).sqrt() - 1.0);
+        let got = rmax_ck22(vm, r17, f).unwrap();
+        assert!((got - want).abs() < 1e-6 * want, "{got} {want}");
+        assert!((got / 1e3 - 23.9).abs() < 0.1, "{got}");
+        let m0 = 0.608 * (-0.00767f64 * 32.5).exp() * r17 * 17.5;
+        assert!((rmax_ck22(vm, r17, 0.0).unwrap() - m0 / vm).abs() < 1e-6 * m0 / vm);
+        assert!(rmax_ck22(19.9, r17, f).is_none() && rmax_ck22(vm, f64::NAN, f).is_none());
+        let p = Profile::cle15_rm(vm, 30e3, f, 5e6).unwrap();
+        assert!((p.rm - 30e3).abs() < 0.01 * 30e3, "{}", p.rm);
+        assert!((p.vm - vm).abs() < 1e-12);
     }
 
     /// Hart's B from the thickness around a vortex: cold air left of the motion in the north is
