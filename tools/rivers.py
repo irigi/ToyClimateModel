@@ -35,12 +35,14 @@ Method (choices stated):
   sphere) where one is strictly lower; on flats (lakes, filled depressions) to the neighbour from
   which the flood reached the cell. Both steps go to a cell popped earlier, so every path ends at
   the sea without cycles.
-- **Filled depressions (possible lakes):** cells with W > z, depth W − z. All are open (they spill
-  to the sea along the flood path): no lake evaporation, so "lake gain" is 0 and the sea receives
-  all runoff. Which depressions would hold a lake, and which basins are closed (endorheic), needs a
-  lake water balance with an evaporation over open water; not done (the potential evaporation
-  waits for Priestley & Taylor 1972, question 23). Many filled cells are flats of the averaged
-  relief, not lakes.
+- **Filled depressions and the lake balance (owner ruling 7):** cells with W > z, depth W − z; each connected
+  filled region is a lake that leaves at its spill cell. Each lake can evaporate up to its area times the
+  open-water potential evaporation (Priestley & Taylor 1972, `tools/pet.py`, from the model cells' shf + lhf,
+  ts, ps). A lake whose inflow is smaller is terminal (endorheic): no outflow, wet area = inflow / PE, the
+  level lowered to it. `--lake-mode closed` (default): only terminal lakes evaporate; a depression that a
+  river crosses passes everything on, since on an averaged relief most of them are flats, not lakes
+  (P8 entry 2026-12-18 (7): 17 million km² filled on Earth at 0.25°). `--lake-mode all`: every lake
+  evaporates. Without shf, lhf, ts, ps every depression is open (no balance), and rivers.json says why.
 - **Discharge:** accumulated runoff × area [m³/s] in reverse flood order; basins are labelled by
   the coastal cell they reach.
 
@@ -63,6 +65,7 @@ import numpy as np
 
 sys.path.insert(0, str(pathlib.Path(__file__).parent))
 import downscale as ds  # noqa: E402
+import pet  # noqa: E402
 from world_data import MissingField, open_run  # noqa: E402
 
 LABEL = ("Rivers and lakes routed from the model's runoff climatology on the relief (statistical post-processing, "
@@ -148,8 +151,45 @@ def receivers(W, sea, parent, lat, radius):
     return rec.ravel()
 
 
-def route(z, sea, runoff, lat, radius):
-    """Fill, direct and accumulate. runoff [kg m-2 s-1] per cell (land). Returns a dict."""
+def lakes_of(lake_depth, nlat, nlon, eps=1e-6):
+    """Label the lakes: connected regions (8 neighbours, periodic in longitude) of filled depth > eps.
+    Returns labels [nlat*nlon] (-1 outside lakes) and the number of lakes."""
+    wet = (lake_depth > eps).ravel()
+    lab = np.full(nlat * nlon, -1, np.int64)
+    offs = neighbours(nlat, nlon)
+    n = 0
+    for c0 in np.flatnonzero(wet):
+        if lab[c0] >= 0:
+            continue
+        lab[c0] = n
+        stack = [int(c0)]
+        while stack:
+            c = stack.pop()
+            j, i = divmod(c, nlon)
+            for dj, di in offs:
+                jj = j + dj
+                if 0 <= jj < nlat:
+                    m = jj * nlon + (i + di) % nlon
+                    if wet[m] and lab[m] < 0:
+                        lab[m] = n
+                        stack.append(m)
+        n += 1
+    return lab, n
+
+
+def route(z, sea, runoff, lat, radius, evap=None, lake_mode="closed"):
+    """Fill, direct and accumulate. runoff [kg m-2 s-1] per cell (land). Returns a dict.
+
+    evap [kg m-2 s-1] per cell (None: no lake balance, every filled depression overflows): the evaporation of an
+    open water surface (tools/pet.py, Priestley & Taylor 1972 PE). Lake balance (P8, owner ruling 7): each lake
+    (a connected filled region, at its spill level; depressions nested inside it are one lake) evaporates up
+    to E·A, E its mean evaporation and A its full area, from the water that reaches its outlet; only the rest
+    flows on. A lake whose inflow is below E·A has no outflow (a terminal lake): its wet area is inflow/E,
+    filled from its lowest cells up, and its depth is reduced to that level.
+    lake_mode "closed" (default): only terminal lakes evaporate ("lakes in closed basins", SPEC.md 9.4.9); a lake
+    whose inflow reaches E·A passes all of it on, since on an averaged relief most filled depressions that rivers
+    cross are not lakes (P8 entry 2026-12-18 (7)). "all": every lake evaporates up to E·A.
+    A lake with several outlets shares its capacity between them in the order they are reached."""
     nlat, nlon = z.shape
     W, order, parent = priority_flood(z, sea)
     rec = receivers(W, sea, parent, lat, radius)
@@ -165,21 +205,77 @@ def route(z, sea, runoff, lat, radius):
     assert np.all((r_land < 0) | (~land_flat[np.maximum(r_land, 0)]) | (pop_index[np.maximum(r_land, 0)] < np.arange(order.size))), \
         "every receiver was popped earlier"
     outflow = np.zeros(nlat * nlon)  # into each sea cell; on a land cell: a sink (a world without sea)
+    lake = np.where(sea, 0.0, W - z)
+    lab, nlakes = lakes_of(lake, nlat, nlon) if evap is not None else (np.full(nlat * nlon, -1, np.int64), 0)
+    if nlakes:
+        # one outlet per lake: water in a lake leaves at its spill cell, the lake cell popped first (its receiver is
+        # its flood parent, outside the lake); every other lake cell that drains out of the lake drains to it
+        big = np.iinfo(np.int64).max
+        first_pi = np.full(nlakes, big, np.int64)
+        inl = np.flatnonzero(lab >= 0)
+        np.minimum.at(first_pi, lab[inl], pop_index[inl])
+        spill = order[first_pi]
+        rec = rec.copy()
+        r_in = rec[inl]
+        leaves = (r_in < 0) | (lab[np.maximum(r_in, 0)] != lab[inl])
+        redirect = inl[leaves & (inl != spill[lab[inl]])]
+        rec[redirect] = spill[lab[redirect]]
+        af = area.ravel()
+        e_cell = np.maximum(np.asarray(evap, float), 0.0).ravel() * af / 1000.0  # m3/s at full area
+        cap = np.bincount(lab[lab >= 0], weights=e_cell[lab >= 0], minlength=nlakes)
+        lake_area = np.bincount(lab[lab >= 0], weights=af[lab >= 0], minlength=nlakes)
+    else:
+        cap = lake_area = np.zeros(0)
+    left = cap.copy()
+    lake_evap = np.zeros(nlakes)
+    lake_out = np.zeros(nlakes)
+    n_out = np.zeros(nlakes, np.int64)
     for c in order[::-1]:
         r = rec[c]
+        L = lab[c]
+        if L >= 0 and (r < 0 or lab[r] != L):  # an outlet of lake L: it evaporates first
+            n_out[L] += 1
+            take = min(Q[c], left[L]) if (lake_mode == "all" or Q[c] <= left[L]) else 0.0
+            left[L] -= take
+            lake_evap[L] += take
+            Q[c] -= take
+            lake_out[L] += Q[c]
         if r < 0:
             outflow[c] += Q[c]
         elif land_flat[r]:
             Q[r] += Q[c]
         else:
             outflow[r] += Q[c]
+    lakes_info = []
+    for L in range(nlakes):
+        cells = np.flatnonzero(lab == L)
+        terminal = lake_out[L] == 0.0  # no outflow: all its inflow evaporates (none: a dry depression)
+        if terminal:
+            wet_area = lake_area[L] * min(lake_evap[L] / cap[L], 1.0) if cap[L] > 0 else 0.0
+        else:
+            wet_area = lake_area[L]
+        if terminal:  # the level whose wet area (cells strictly below it; ties at the level are dry) is the evaporating area
+            zc = z.ravel()[cells]
+            srt = np.argsort(zc)
+            cum = np.cumsum(area.ravel()[cells][srt])
+            k = int(np.searchsorted(cum, wet_area - 1e-9 * lake_area[L]))
+            level = zc[srt[k]] if (k < cells.size and wet_area > 0) else -np.inf
+            lake.ravel()[cells] = np.maximum(level - zc, 0.0) if np.isfinite(level) else 0.0
+        lowest = int(cells[np.argmin(z.ravel()[cells])])
+        jl, il = divmod(lowest, nlon)
+        lakes_info.append({"id": L, "cells": int(cells.size), "area_km2": float(lake_area[L] / 1e6),
+                           "lat": float(np.degrees(lat[jl])), "lon": float((il + 0.5) * 360.0 / nlon),
+                           "inflow_m3s": float(lake_evap[L] + lake_out[L]), "outflow_m3s": float(lake_out[L]),
+                           "evaporation_m3s": float(lake_evap[L]), "capacity_m3s": float(cap[L]),
+                           "terminal": bool(terminal), "wet_area_km2": float(wet_area / 1e6), "outlets": int(n_out[L])})
     basin = np.full(nlat * nlon, -1, np.int64)
     for c in order:  # receivers first: a cell's basin is its receiver's (or the sea cell it reaches)
         r = rec[c]
         basin[c] = c if r < 0 else (basin[r] if land_flat[r] else r)
     Q[~land_flat] = 0.0
     return {"W": W, "rec": rec, "Q": Q.reshape(nlat, nlon), "outflow": outflow.reshape(nlat, nlon),
-            "basin": basin.reshape(nlat, nlon), "lake": np.where(sea, 0.0, W - z),
+            "basin": basin.reshape(nlat, nlon), "lake": lake, "lake_id": lab.reshape(nlat, nlon),
+            "lake_evaporation": float(lake_evap.sum()), "lakes": lakes_info,
             "q_local": q_local, "order": order}
 
 
@@ -267,6 +363,9 @@ def main():
     ap.add_argument("--out", default=None, help="output folder (default out/maps/<run name>/rivers)")
     ap.add_argument("--res", type=float, default=0.25)
     ap.add_argument("--data-root", default=None)
+    ap.add_argument("--lake-mode", default="closed", choices=["closed", "all"],
+                    help="closed: only terminal lakes evaporate (default); all: every filled depression evaporates")
+    ap.add_argument("--no-lake-balance", action="store_true", help="every filled depression overflows (the earlier method)")
     ap.add_argument("--reference", default=None, help="JSON list of rivers with a point each (Earth)")
     a = ap.parse_args()
     t0 = time.time()
@@ -285,10 +384,12 @@ def main():
     sea = connected_sea(landshare < 0.5, model_ocean_on_grid(w, nlat, nlon))
     runoff, what, model_total = runoff_on_grid(w, nlat, nlon, sea)
     lat = np.pi / 2 - np.pi * (np.arange(nlat) + 0.5) / nlat
-    res = route(np.where(sea, np.minimum(elev, 0.0), elev), sea, runoff, lat, w.radius)
+    evap, lake_note = lake_evaporation(w, nlat, nlon, a.no_lake_balance)
+    res = route(np.where(sea, np.minimum(elev, 0.0), elev), sea, runoff, lat, w.radius, evap, a.lake_mode)
     total_in = float(res["q_local"].sum())
     total_out = float(res["outflow"][sea].sum())
     total_sink = float(res["outflow"][~sea].sum())
+    total_lake = res["lake_evaporation"]
     # largest basins by discharge at the mouth
     bas = res["basin"]
     mouth_q = res["outflow"].ravel()
@@ -309,12 +410,14 @@ def main():
             "runoff": what,
             "method": "Priority-Flood (Barnes et al. 2014, Alg. 1), D8 steepest descent on the filled surface, "
                       "flood parent on flats; sea = below-sea-level cells connected to the model's ocean; "
-                      "all filled depressions open (no lake water balance)",
+                      + lake_note,
             "inland_below_sea_level_cells_made_land": int(((landshare < 0.5) & ~sea).sum()),
             "budget_m3s": {"model_runoff_total": model_total, "runoff_routed": total_in,
                            "share_not_routed": 1.0 - total_in / max(model_total, 1e-300),
                            "outflow_to_sea": total_out, "to_sinks_without_sea": total_sink, "lake_gain": 0.0,
-                           "relative_error": abs(total_out + total_sink - total_in) / max(total_in, 1e-300)},
+                           "lake_evaporation": total_lake,
+                           "relative_error": abs(total_out + total_sink + total_lake - total_in) / max(total_in, 1e-300)},
+            "lakes": lake_summary(res["lakes"], a.lake_mode),
             "filled_depression_share_of_land": float((area * (lake > 0.01)).sum() / (area * ~sea).sum()),
             "largest_basins": basins, "seconds": round(time.time() - t0, 1)}
     if a.reference:
@@ -327,8 +430,37 @@ def main():
         print(f"among the model's 20 largest: {info['reference']['in_top20']} of {len(info['reference']['rivers'])}")
     print(f"routed {w.run.name} on {nlat}x{nlon} in {info['seconds']} s; model runoff {model_total:.6g} m3/s, "
           f"routed {total_in:.6g} (not routed {info['budget_m3s']['share_not_routed']:.1e}), to the sea {total_out:.6g}, "
-          f"to sinks {total_sink:.3g} (rel. error {info['budget_m3s']['relative_error']:.1e}); runoff: {what}")
+          f"to sinks {total_sink:.3g}, lake evaporation {total_lake:.4g} in {info['lakes']['count']} lakes ({info['lakes']['terminal']} terminal) (rel. error {info['budget_m3s']['relative_error']:.1e}); runoff: {what}")
     plot(out, res["Q"], sea, lake, info, w.run.name)
+
+
+def lake_summary(lakes, mode):
+    t = [x for x in lakes if x["terminal"]]
+    o = [x for x in lakes if not x["terminal"]]
+    return {"mode": mode, "count": len(lakes), "terminal": len(t),
+            "terminal_evaporation_m3s": float(sum(x["evaporation_m3s"] for x in t)),
+            "terminal_wet_area_km2": float(sum(x["wet_area_km2"] for x in t)),
+            "open_evaporation_m3s": float(sum(x["evaporation_m3s"] for x in o)),
+            "open_area_km2": float(sum(x["area_km2"] for x in o)),
+            "filled_area_km2": float(sum(x["area_km2"] for x in lakes)),
+            "with_several_outlets": int(sum(x["outlets"] > 1 for x in lakes)),
+            "largest_terminal": sorted(t, key=lambda x: -x["wet_area_km2"])[:15],
+            "largest": sorted(lakes, key=lambda x: -x["area_km2"])[:15]}
+
+
+def lake_evaporation(world, nlat, nlon, off=False):
+    """Open-water evaporation [kg m-2 s-1] on the rivers grid (the annual mean Priestley & Taylor PE of each pixel's
+    model cell, tools/pet.py) and the method note; None when off or not available (every depression overflows)."""
+    if off:
+        return None, "all filled depressions open (no lake water balance: --no-lake-balance)"
+    try:
+        pe = pet.pe_monthly(world).mean(axis=0)
+    except (MissingField, ValueError) as e:
+        return None, f"all filled depressions open (lake water balance not available: {e})"
+    jr, kc = world.cells_of(nlat, nlon)
+    return (pe[jr][:, kc], "lake water balance: each lake evaporates up to its area times the annual Priestley & "
+            "Taylor (1972) PE of its model cells (R-G = the land cells' shf + lhf, an approximation for open water); a "
+            "lake whose inflow is smaller is terminal, its wet area = inflow / PE")
 
 
 def compare(ref, bas, mouth_q, nlat, nlon):

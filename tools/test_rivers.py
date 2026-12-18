@@ -23,6 +23,18 @@ RULE (written 2026-12-18 before the first run of this test):
    no index −1 wraps. (c) --res coarser than the model rows does not crash. (d) Two reference rivers
    in one model basin count once.
 
+10. (Added 2026-12-18 with the lake balance, owner ruling 7; written before its first run.) On the bowl of rule 2
+   with an evaporation field E: (a) E·A > inflow: the bowl is a terminal lake, nothing leaves it, all its
+   inflow evaporates, its wet area equals inflow/E to one cell's area, and its depth is reduced (the deepest
+   cell keeps water); (b) E·A < inflow, mode "closed": nothing evaporates, everything passes; mode "all": the
+   outflow is the inflow − E·A to 1e-9; (c) every case closes the budget, outflow + sinks + lake
+   evaporation = runoff, to 1e-9; (d) E = 0 gives the same outflow into every sea cell as no lake balance,
+   to 1e-9; (e) every lake has exactly one outlet.
+   (Amended after the first run: (d) failed, 4.9e-2. With the balance every lake leaves at its spill cell (e);
+   without it, rim cells of a filled flat may drain out of the lake elsewhere, to other sea cells. (d) now
+   asks for the same total outflow to the sea and no lake evaporation, to 1e-9, and reports the largest
+   per-sea-cell difference.)
+
 Usage: .venv/bin/python -I tools/test_rivers.py
 """
 import os
@@ -142,7 +154,65 @@ def test_review():
           str(out["in_top20"]))
 
 
+def test_lakes():
+    nlat, nlon = 40, 80
+    lat, (J, I) = grid(nlat, nlon)
+    runoff = np.full((nlat, nlon), 1e-5)
+    sea = J >= nlat - 8
+    z = np.where(sea, -100.0, (nlat - J) * 50.0)
+    bowl = (np.abs(J - 15) <= 3) & (np.abs(I - 40) <= 4)
+    rim = z[bowl].max() + 10
+    z[(np.abs(J - 15) <= 4) & (np.abs(I - 40) <= 5)] = rim
+    # a cone with distinct heights (ties at the level are dry: the wet area moves by one cell at a time)
+    z[bowl] = (rim - 300.0 + 5.0 * (np.abs(J - 15) + np.abs(I - 40)) + 0.01 * (J * nlon + I) / (nlat * nlon))[bowl]
+    base = rivers.route(z, sea, runoff, lat, R)
+    lake = base["lake"] > 1e-6
+    area = (R ** 2 * (np.sin(lat + np.pi / (2 * nlat)) - np.sin(lat - np.pi / (2 * nlat))) * 2 * np.pi / nlon)[:, None] \
+        * np.ones((1, nlon))
+    a_full = float(area[lake].sum())
+
+    def bud(res):
+        return abs(res["outflow"].sum() + res["lake_evaporation"] - res["q_local"].sum()) / res["q_local"].sum()
+
+    def the_lake(res):
+        return max(res["lakes"], key=lambda x: x["area_km2"])
+
+    probe = rivers.route(z, sea, runoff, lat, R, np.where(lake, 1e-15, 0.0), "all")
+    inflow = the_lake(probe)["inflow_m3s"]
+    # (a) a large E: terminal
+    e_big = 2.0 * inflow * 1000.0 / a_full  # kg m-2 s-1: E·A = 2 × inflow
+    res = rivers.route(z, sea, runoff, lat, R, np.full((nlat, nlon), e_big), "closed")
+    lk = the_lake(res)
+    wet_want = inflow * 1000.0 / e_big
+    wet = float(area[res["lake"] > 1e-9].sum())
+    ok = lk["terminal"] and abs(lk["evaporation_m3s"] - inflow) <= 1e-9 * inflow and lk["outflow_m3s"] == 0.0 \
+        and abs(wet - wet_want) <= area[lake].max() and 0 < res["lake"].max() < base["lake"].max()
+    check("10a. E·A > inflow: a terminal lake, inflow evaporated, wet area = inflow/E", ok,
+          f"inflow {inflow:.4g} m3/s, evaporated {lk['evaporation_m3s']:.4g}, wet {wet / 1e6:.0f} km2 (want "
+          f"{wet_want / 1e6:.0f}, full {a_full / 1e6:.0f}), depth {res['lake'].max():.0f} of {base['lake'].max():.0f} m")
+    check("10c. terminal: budget to 1e-9", bud(res) <= 1e-9, f"{bud(res):.1e}")
+    # (b) a small E
+    e_small = 0.5 * inflow * 1000.0 / a_full
+    rc = rivers.route(z, sea, runoff, lat, R, np.full((nlat, nlon), e_small), "closed")
+    ra = rivers.route(z, sea, runoff, lat, R, np.full((nlat, nlon), e_small), "all")
+    lc, la = the_lake(rc), the_lake(ra)
+    check("10b. E·A < inflow, closed: nothing evaporates", lc["evaporation_m3s"] == 0.0 and not lc["terminal"]
+          and abs(lc["outflow_m3s"] - inflow) <= 1e-9 * inflow, f"out {lc['outflow_m3s']:.4g}")
+    check("10b. E·A < inflow, all: outflow = inflow - E·A", abs(la["outflow_m3s"] - 0.5 * inflow) <= 1e-9 * inflow
+          and abs(la["evaporation_m3s"] - 0.5 * inflow) <= 1e-9 * inflow, f"out {la['outflow_m3s']:.4g} of {inflow:.4g}")
+    check("10c. open lakes: budget to 1e-9", max(bud(rc), bud(ra)) <= 1e-9, f"{bud(rc):.1e} {bud(ra):.1e}")
+    r0 = rivers.route(z, sea, runoff, lat, R, np.zeros((nlat, nlon)), "all")
+    d = abs(r0["outflow"].sum() - base["outflow"].sum()) / base["outflow"].sum()
+    per_cell = np.abs(r0["outflow"] - base["outflow"]).max() / base["outflow"].sum()
+    check("10d. E = 0: the same total outflow as without the balance, no lake evaporation",
+          d <= 1e-9 and r0["lake_evaporation"] == 0.0, f"{d:.1e}; largest per-sea-cell difference {per_cell:.1e} "
+          "(water leaves each lake at its spill)")
+    outs = [x["outlets"] for r in (res, rc, ra, r0) for x in r["lakes"]]
+    check("10e. every lake has one outlet", set(outs) == {1}, f"{sorted(set(outs))}")
+
+
 def main():
+    test_lakes()
     nlat, nlon = 40, 80
     lat, (J, I) = grid(nlat, nlon)
     runoff = 1e-5 * (1 + 0.5 * np.sin(I / 7.0))  # kg m-2 s-1
