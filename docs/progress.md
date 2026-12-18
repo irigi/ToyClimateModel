@@ -4915,14 +4915,14 @@ change. Files: `tools/rivers.py`, `tools/export_layers.py`, `tools/make_atlas.py
 - **Each step is clipped with its own precipitation** (P_inf of (40)) and averaged per month. Both results are
   written: `oro_steps_stable.npy` and `oro_steps_all.npy`. `downscale.py --orographic-steps <file>` uses one in place
   of the bilinear precipitation, before the factor per cell.
-- **"All windows", as read here:** your ruling on question 129 allows no floor and no invented value. So in unstable
+- **"All windows", as read here (accepted by the owner as this reading, 2026-12-18):** your ruling on question 129 allows no floor and no invented value. So in unstable
   windows "all" evaluates the paper's (12) as written, with N_m² < 0: m is then imaginary, a decaying response.
   Windows with γ ≥ 0 have no H_w (A4) and are left out of both results. This reading is mine, not the paper's; the
   owner can correct it before the run starts.
 - **The month of a step is the model's own:** floor(frac(t / year) × 12), as in `system/calendar.rs`.
 - **Refactor:** `orographic.Windows` transforms each window's terrain once (rfft2). The monthly term goes through it
   too, with the same numbers in rules 4–6.
-- **`tools/test_orographic.py`, rule 7** (8 new checks, plus one in rule 4; 35 in all, 0 failed). On a world whose stream holds each
+- **`tools/test_orographic.py`, rule 7** (8 new checks, plus one in rule 4; 35 in all, 0 failed; 36 with 7g below). On a world whose stream holds each
   month's means every 6 h, with a gale in the 3-hourly steps in between:
   - the stride runs on across chunks of 11 and 13 samples, one step per month;
   - "stable" equals the monthly term after the downscaling, to 3.3e-6 of the maximum: the same 2362 windows;
@@ -4940,6 +4940,25 @@ change. Files: `tools/rivers.py`, `tools/export_layers.py`, `tools/make_atlas.py
     heightmap. The cache is now only for the per-step tool (complex64, about 0.45 GB at 1/12°); the monthly term
     transforms each window when used. New rule 4 check: cached = uncached to 1.2e-8 of the maximum.
 - `scripts/check` OK, before and after the review fixes.
+- **Owner rulings of 2026-12-18 (second set), applied:**
+  - **Surface pressure:** `cases/bench/q56/coupled_t42_view1.toml` saves `ps` among the `output_fields`. Those are
+    snapshots every 5 days (`output_every = "5day"`); the monthly `maps` list has no `ps`.
+    - `lapse_rate.surface_pressure` now takes, in order: the saved monthly ps; else the monthly means of the saved
+      ps snapshots, each month by the model's calendar, from the climatology's start; only if both are missing, the
+      estimate from psl and the orography.
+    - The output names which one was used (`oro_steps.json` "surface_pressure", and the lapse-rate note).
+    - New check 7g: 72 snapshots, 6 a month, give the monthly values; 36 checks in all, 0 failed.
+    - This also changes runs that save ps snapshots but no monthly ps. They are `t42_gate_x81` (366 snapshots, 30–32
+      a month) and `hab1_both`.
+    - On x81, p_s moves by +1.45 hPa on average (rms 5.1 hPa, at most 52 hPa), and the model lapse rate by
+      −0.014 K/km on average (rms 0.19 K/km). In a few cells near the layer limits it moves by up to 10.8 K/km.
+    - The x81 atlas of entry (4) was made with the estimate and has not been rebuilt (owner: hold).
+    - `testworld_s1` has no ps at all and keeps the estimate; the explorer has monthly ps.
+  - **"All windows":** formula (12) with N_m² < 0 is accepted as this tool's reading. It is labelled so in
+    `oro_steps.json` and in the tool's docstring.
+  - **The waiting job** is approved as described.
+  - **Lake surfaces** stay a recorded limitation; Slater et al. is not chased.
+  - **Hold:** nothing more is built until the final Earth run is there.
 - The 2-day viewer test (`out/q56/view_test`, read only) cannot be used: it covers one month, and the monthly lapse
   rate needs a year.
 - `make_atlas`: the reason given for `orographic_precip` now reads "off by default (owner ruling on question 129)";

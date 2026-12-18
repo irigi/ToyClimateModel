@@ -316,6 +316,23 @@ def test_steps():
             check("7f. downscale refuses a partial result", False)
         except ValueError as e:
             check("7f. downscale refuses a partial result", "partial" in str(e), str(e)[:60])
+        # monthly p_s from the saved ps snapshots when no monthly ps is saved (owner ruling of 2026-12-18)
+        import lapse_rate
+        d3, _ = td.fake_world(tmp / "snaps", lapse=0.005)
+        meta = json.loads((d3 / "meta.json").read_text())
+        meta.setdefault("config", {})["dt"] = 900.0
+        (d3 / "meta.json").write_text(json.dumps(meta))
+        w3 = open_run(d3)
+        (d3 / "climatology/monthly_ps.npy").unlink(missing_ok=True)
+        dt, yr = 900.0, 365.25 * 86400.0
+        for m in range(12):
+            for k in range(6):  # six 5-daily snapshots a month, the value of the month
+                step = int(((m + (k + 0.5) / 6) * yr / 12) / dt)
+                np.save(d3 / f"fields/ps_{step:08d}.npy", np.full((w3.nlat, w3.nlon), 9.0e4 + 100.0 * m, np.float32))
+        ps3, how = lapse_rate.surface_pressure(open_run(d3))
+        want = 9.0e4 + 100.0 * np.arange(12)[:, None, None]
+        check("7g. no monthly ps: the monthly means of the ps snapshots, said so", np.allclose(ps3, want)
+              and "snapshots" in how and "6-6 per month" in how, how)
         d2, _ = td.fake_world(tmp / "other", lapse=0.005)
         try:
             ds.downscale(open_run(d2), tmp / "o4", orographic_steps=tmp / "steps/oro_steps_all.npy", log=lambda *a: None)

@@ -6,12 +6,13 @@ Statistical post-processing of model output, not model output. For each selected
 
 - the parameters of each window (tools/orographic.py `Windows`) at its centre: U, V = the step's u850, v850;
   T_0 = the step's tas; γ = −Γ, Γ the model's monthly lapse rate (`downscale.lapse_field`, as the monthly term);
-  p = the monthly ps (`lapse_rate.surface_pressure`: saved ps, else estimated from psl and the orography). Then C_w, H_w, N_m² by (A1), (A4), (A9), (A13) (`orographic.parameters`);
+  p = the monthly ps (`lapse_rate.surface_pressure`: the saved monthly ps, else the monthly means of the saved ps
+  snapshots, and only if both are missing estimated from psl and the orography; the output says which). Then C_w, H_w, N_m² by (A1), (A4), (A9), (A13) (`orographic.parameters`);
 - two results, side by side (owner, question 190):
   - **stable**: the term only in windows with N_m² > 0 and γ < 0 (owner ruling on question 129); other windows add 0;
   - **all**: also the windows with N_m² ≤ 0, with the paper's (12) evaluated as written, N_m² negative (m is then
     imaginary: a decaying response; no floor, no substitute value). This reading of "all windows" is this tool's,
-    recorded in the P8 entry. Windows with γ ≥ 0 have no H_w (A4) and are left out of both;
+    recorded in the P8 entry and accepted by the owner as such (2026-12-18). Windows with γ ≥ 0 have no H_w (A4) and are left out of both;
 - P_inf = the step's precipitation (bilinear, negatives clipped); each result is max(P_inf + term, 0), the paper's
   (40), per step.
 
@@ -95,7 +96,7 @@ def run_steps(world, out, res=None, every_hours=6.0, log=print, max_steps=None):
     lat = np.pi / 2 - np.pi * (np.arange(nlat) + 0.5) / nlat
     lon = 2 * np.pi * (np.arange(nlon) + 0.5) / nlon
     gam, lapse_note = ds.lapse_field(world, "model")
-    ps, ps_note = lapse_rate.surface_pressure(world)  # saved ps, else estimated from psl and the orography
+    ps, ps_note = lapse_rate.surface_pressure(world)  # saved ps (monthly, else snapshots); estimated only if missing
     orog = world.orography()
     nm = len(world.months)
     year = float(world.meta.get("calendar", {}).get("year", 365.25 * 86400.0))
@@ -179,8 +180,9 @@ def run_steps(world, out, res=None, every_hours=6.0, log=print, max_steps=None):
             "tau_c_s": o.TAU_C, "tau_f_s": o.TAU_F, "tau_source": "taken from the paper (its worked examples)",
             "lapse": lapse_note, "surface_pressure": ps_note,
             "variants": {"stable": "windows with N_m^2 > 0 and gamma < 0 only (owner, question 129)",
-                         "all": "also windows with N_m^2 <= 0, eq. 12 with N_m^2 as it is (this tool's reading of "
-                                "'all windows', question 190); gamma >= 0 left out (no H_w)"},
+                         "all": "also windows with N_m^2 <= 0, eq. 12 with N_m^2 as it is: this tool's reading of "
+                                "'all windows', beyond the paper's stable assumption, accepted by the owner as such "
+                                "(question 190, 2026-12-18); gamma >= 0 left out (no H_w)"},
             "units": "mm per twelfth of 365.25 days, the mean over the month's selected steps of max(P_inf + term, 0)",
             "per_month": stats, "partial": bool(max_steps is not None), "seconds": round(time.time() - t0, 1)}
     (out / f"oro_steps{part}.json").write_text(json.dumps(info, indent=2))
