@@ -47,6 +47,8 @@ pub struct RunArchive {
     /// Effective radius of the liquid cloud droplets \[µm\] (`config.physics.clouds.r_liquid`,
     /// else the model's default).
     pub r_liquid: f64,
+    /// The model's σ levels (top to bottom), from `meta.json`; empty when it has none.
+    pub sigma: Vec<f64>,
     /// Calendar months the run covers (see [`month_coverage`]); a mean over months is shown
     /// only if every one of them is covered (owner, 2026-12-17: "a period without all its
     /// data is never shown as that period").
@@ -407,9 +409,19 @@ impl RunArchive {
             .pointer("/config/physics/clouds/r_liquid")
             .and_then(Value::as_f64)
             .unwrap_or(crate::physics::clouds::R_LIQUID_DEFAULT);
+        let sigma = meta
+            .get("sigma")
+            .and_then(|v| match v {
+                Value::Array(a) => Some(a.iter().filter_map(Value::as_f64).collect()),
+                // older runs keep it as the text of a list
+                Value::String(t) => serde_json::from_str::<Vec<f64>>(t).ok(),
+                _ => None,
+            })
+            .unwrap_or_default();
         Ok(RunArchive {
             dir: dir.to_path_buf(),
             r_liquid,
+            sigma,
             ocean_layer_depth,
             mixed_layer_depth,
             truncation: meta.get("truncation").and_then(Value::as_u64).unwrap_or(0) as usize,

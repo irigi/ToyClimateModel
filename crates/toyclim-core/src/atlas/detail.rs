@@ -1516,5 +1516,6 @@ impl SnapshotWeather {
     }
 }
 
+pub mod storms;
 #[cfg(test)]
 mod tests;
