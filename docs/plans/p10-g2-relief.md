@@ -79,8 +79,9 @@ spacing from twice the cells' largest spacing down to **one pixel** (five octave
 its power at wavelengths L–2L, so the two-pixel wavelength needs a one-pixel lattice: with the last lattice at two pixels the
 56–90 km band lacked power and Earth's run had β 4.2). **Normalisation in the table's statistic:** the unit noise's own
 region means are removed (smoothly, `means.rs`), its RMS inside the cells is brought to 1, then it is scaled by σ(z̄, type);
-afterwards the cell means are restored smoothly: the per-cell correction is spread by the linear interpolation of the
-icosphere triangles, repeated until the largest remainder is below 1 cm, and only that remainder is a constant per region.
+afterwards the cell means are restored smoothly: a continuous correction Σ_k φ_k x_k through the linear weights of the
+icosphere triangles, x solved by BiCGSTAB so every region's area mean lands on its target to 10⁻⁸ m, with no per-cell
+constant (since question 200; before, the remainder after 60 passes, up to 0.11 m, was added as one per region).
 (A first version normalised the noise before removing its region means, which removed half its RMS: Earth's run had 0.51–0.56
 of ETOPO's relief inside the cells in every bin.)
 
@@ -263,6 +264,23 @@ against ETOPO's 0.0023 (2.5 ×), slope at a given area 3–5 ×, almost no land 
 else; one source of (1) is known: the mean restoring ends with the remainder (up to 0.11 m) as one constant per
 cell after every erosion step; the owner's order of 2026-12-18 answers both in "step b, second pass". Also: near the poles the D8 routing on the
 equirectangular grid prefers the short east–west steps (straight E–W flow lines above about 75°, ETOPO and the remap alike).
+
+## 8d. Second pass, part 1: where the grid comes from; the per-cell constant removed (2026-12-18)
+
+Question 200 (owner's ruling): step a keeps the rule cell with bound 0; the smooth (hat-mean) rule of the ruling on
+question 123 was built, measured and **withdrawn** (commit 106f1df; it fitted ETOPO worse, rms 412–426 m against 374 m,
+and overshot by up to 10 km). The per-cell constant of steps b and c is replaced by the continuous correction (section 3).
+The grid test is reported as three edge ratios (`tools/g2_grid_test.py`): all edges, margin edges (the two cells differ in
+crust type), interior edges. After step c, land / sea:
+
+| | ETOPO (null) | seed 1 | seed 2 | seed 3 | Earth's moment |
+|---|---|---|---|---|---|
+| all edges | 1.02 / 1.03 | **2.03 / 2.01** | **1.96 / 2.12** | **2.08 / 2.17** | **1.23 / 1.22** |
+| margin edges | 4.31 / 4.85 | 15.5 / 16.3 | 15.3 / 15.8 | 15.9 / 15.7 | 7.98 / 7.76 |
+| interior edges | 0.94 / 0.72 | 1.06 / 0.86 | 1.10 / 0.76 | 1.14 / 0.67 | 1.04 / 0.69 |
+
+**NOT MET** on all edges (the bound stays on all edges). The excess is the continental margins, which in the history are
+cell edges; the next step ("coasts finer than the cells", question 200 item 3) moves them inside the cells.
 
 ## 9. Questions for the owner (at this checkpoint; question 120 in `docs/progress.md`)
 

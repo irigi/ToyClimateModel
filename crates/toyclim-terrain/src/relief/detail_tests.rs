@@ -100,9 +100,25 @@ fn keep_means_smooth_and_masked() {
     let mut z: Vec<f64> = (0..fine.len())
         .map(|w| r.z[w] + 50.0 * fine.pos(w / fine.nlon(), w % fine.nlon())[2])
         .collect();
+    let z0 = z.clone();
     let rep = reg.keep_means(&mut z, &m.elevation, None);
-    assert!(rep.passes > 0 && rep.constant_max < 0.05, "{rep:?}");
+    assert!(rep.passes > 0 && rep.constant_max == 0.0, "{rep:?}");
     assert!(rep.after_max < 1e-8, "{rep:?}");
+    // the correction is continuous: its largest jump between east–west neighbours across a region
+    // border is no larger than inside the regions (a per-region constant would make it far larger)
+    let d: Vec<f64> = z.iter().zip(&z0).map(|(a, b)| a - b).collect();
+    let nlon = fine.nlon();
+    let (mut across, mut inside) = (0.0f64, 0.0f64);
+    for w in 0..fine.len() {
+        let e = w - w % nlon + (w % nlon + 1) % nlon;
+        let j = (d[w] - d[e]).abs();
+        if r.cell[w] == r.cell[e] {
+            inside = inside.max(j);
+        } else {
+            across = across.max(j);
+        }
+    }
+    assert!(across <= 1.5 * inside, "across {across} inside {inside}");
     let mv: Vec<bool> = (0..fine.len()).map(|w| w % 3 != 0).collect();
     let mut y = z.clone();
     for v in y.iter_mut() {

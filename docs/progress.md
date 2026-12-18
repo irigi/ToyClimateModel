@@ -85,7 +85,7 @@ Format per SPEC.md §10 item 10. Newest entry at the bottom.
 | PV Vegetation–climate feedback (new 2026-12-07, between P7 and P8) | 2026-12-13 (branch `pv-vegetation`): item 1 (single-column tests) passes, item 2 (`mode = "off"` bitwise) regress PASS; no 3-D coupling yet. **To do in item 3:** the climate accumulator into the restart file; the seasonal tree form decided (question 37, ruling 7); the Earth land-mean bucket of 150 kg m⁻² checked on the Earth map; vegetation roughness must be combined with `land_z0` before terrain roughness is ever non-zero (owner, 2026-12-15, ruling 6); season-aware tree form `gdd_a11` column stage built behind `tree_form` (default `brovkin1997`, 2026-12-16) |
 | P8 Local statistics, downscaling, biomes, exports | tools started 2026-12-18 (branch `p8-maps`, not accepted): loader, downscaling with cell means kept (1e-8 relative as written on Earth, test world, TropoPlate) and the model's own lapse rate; steps 4–8 next, step 9 waits for the final Earth run (questions 116, 117) |
 | P9 Viewer | **V0 done 2026-12-07** (branch `p9-v0-explorer`, stacked on `explorer`): Explorer and Expert modes, timeline, 7 maps, climate chart, playback of saved runs. **V1 mostly done 2026-12-07** (branch `p9-v1-weather`, stacked on V0): weather stream (bitwise neutral), winds with isobars, ocean drift, heat transport, meteogram; P/PET and the monsoon annotation wait for papers (question 23). Screenshots `docs/figures/P9/` for the owner |
-| P10 World generator | spec accepted 2026-12-07 (SPEC.md P10); **stages revised 2026-12-13** (plate history in place of the snapshot G1, import first; `docs/plans/p10-tectonic-history.md`, accepted by the owner's merge of PR #29 on 2026-12-15, which went into `p6b-q35`; brought to main by the review-fixes PR); G1–G3 run in parallel with the physics; **G3a (import) built 2026-12-16** (branch `p10-g3a-import`): rows 7 and 6 (ETOPO part) met bitwise; G1a not started; **G1a built 2026-12-16** (branch `p10-g1a`): rows 8, 9, 12 met, row 11 not met (question 52); import record waits for the heightmap; **plates design built 2026-12-17** (worktree `tcm-wt-plates`): #61, #62 merged (rows 2, 8, 9, 11, 12); PR C #64 (collisions, belts, joins, decay; row 10; questions 101, 102 ruled); PR D (`toyclim world generate --seed N`, short form: three worlds meet row 2, one ran 1 year at T21 without abort); PR E1 #68 merged (joining rules of 2026-12-17, row 9 by three cover checks, question 103); **PR E2 (rifting, motions) 2026-12-17**: acceptance on ten unseen seeds passes (rows 2, 8, 9, 10, 11, 12), questions 104 and 105 closed, #76 merged; **PR F1 (crust budget: margins, arcs, rest thickness, pit check) 2026-12-17**: acceptance passes on ten seeds, question 106 closed; **question 107 ruled 2026-12-17, built 2026-12-18**: #80 (constant water), #81 (7 plates, joins keep the clock, accreted arcs, stretched margins), PR 3 (hotspots), each acceptance on ten seeds passes; CHECKPOINT, questions 109 (sourced start, default length) and 110 (stretching width); **109 and 110 ruled and built 2026-12-18 (branch `p10-start`, not pushed): stopped on row 9 (seed 305), questions 112, 113, 115; **112 and 113 ruled and built 2026-12-18: acceptance passes on ten seeds (whole cells, held volume, basins)**; **held crust pooled per coast 2026-12-18 (branch `p10-coast-pool`): held 0.2–0.6 % of the start; stopped on row 9 (seed 310, a cell without crust at 412.5 Myr), passes with the cover rule (a world cell goes to the lowest-ψ piece with crust near it); question 135 closed; question 115 next**; missing fine relief, erosion; **G3b PR 1 (PNG, GeoTIFF input) 2026-12-18** (branch `p10-g3b-image`): row 7 bitwise for PNG and GeoTIFF; **PR 2 (alternative Earths)** (branch `p10-g3b-earth`): row 6 (ETOPO part) bitwise, remake byte-identical, three example worlds run 30 days at T21; CHECKPOINT; question 131 ruled and closed; **PR 3 (painted worlds) 2026-12-18** (branch `p10-g3b-paint`): row 6 (painted part) met (no pixel beyond one fine pixel of the painted coast), two painted worlds run 30 days at T21; two design notes; CHECKPOINT; **G2 (2026-12-18, branch `p10-g2`): design at its checkpoint (question 120); step a, the raster that keeps every cell's mean, built**; **question 120 ruled 2026-12-18; step b built (fractal detail matching Earth's spectrum and amplitude); the grid is visible (question 123); **step c built 2026-12-18, K fitted on Earth; CHECKPOINT: questions 123 and 132 (no plains)** |
+| P10 World generator | spec accepted 2026-12-07 (SPEC.md P10); **stages revised 2026-12-13** (plate history in place of the snapshot G1, import first; `docs/plans/p10-tectonic-history.md`, accepted by the owner's merge of PR #29 on 2026-12-15, which went into `p6b-q35`; brought to main by the review-fixes PR); G1–G3 run in parallel with the physics; **G3a (import) built 2026-12-16** (branch `p10-g3a-import`): rows 7 and 6 (ETOPO part) met bitwise; G1a not started; **G1a built 2026-12-16** (branch `p10-g1a`): rows 8, 9, 12 met, row 11 not met (question 52); import record waits for the heightmap; **plates design built 2026-12-17** (worktree `tcm-wt-plates`): #61, #62 merged (rows 2, 8, 9, 11, 12); PR C #64 (collisions, belts, joins, decay; row 10; questions 101, 102 ruled); PR D (`toyclim world generate --seed N`, short form: three worlds meet row 2, one ran 1 year at T21 without abort); PR E1 #68 merged (joining rules of 2026-12-17, row 9 by three cover checks, question 103); **PR E2 (rifting, motions) 2026-12-17**: acceptance on ten unseen seeds passes (rows 2, 8, 9, 10, 11, 12), questions 104 and 105 closed, #76 merged; **PR F1 (crust budget: margins, arcs, rest thickness, pit check) 2026-12-17**: acceptance passes on ten seeds, question 106 closed; **question 107 ruled 2026-12-17, built 2026-12-18**: #80 (constant water), #81 (7 plates, joins keep the clock, accreted arcs, stretched margins), PR 3 (hotspots), each acceptance on ten seeds passes; CHECKPOINT, questions 109 (sourced start, default length) and 110 (stretching width); **109 and 110 ruled and built 2026-12-18 (branch `p10-start`, not pushed): stopped on row 9 (seed 305), questions 112, 113, 115; **112 and 113 ruled and built 2026-12-18: acceptance passes on ten seeds (whole cells, held volume, basins)**; **held crust pooled per coast 2026-12-18 (branch `p10-coast-pool`): held 0.2–0.6 % of the start; stopped on row 9 (seed 310, a cell without crust at 412.5 Myr), passes with the cover rule (a world cell goes to the lowest-ψ piece with crust near it); question 135 closed; question 115 next**; missing fine relief, erosion; **G3b PR 1 (PNG, GeoTIFF input) 2026-12-18** (branch `p10-g3b-image`): row 7 bitwise for PNG and GeoTIFF; **PR 2 (alternative Earths)** (branch `p10-g3b-earth`): row 6 (ETOPO part) bitwise, remake byte-identical, three example worlds run 30 days at T21; CHECKPOINT; question 131 ruled and closed; **PR 3 (painted worlds) 2026-12-18** (branch `p10-g3b-paint`): row 6 (painted part) met (no pixel beyond one fine pixel of the painted coast), two painted worlds run 30 days at T21; two design notes; CHECKPOINT; **G2 (2026-12-18, branch `p10-g2`): design at its checkpoint (question 120); step a, the raster that keeps every cell's mean, built**; **question 120 ruled 2026-12-18; step b built (fractal detail matching Earth's spectrum and amplitude); the grid is visible (question 123); **step c built 2026-12-18, K fitted on Earth; CHECKPOINT: questions 123 and 132 (no plains)**; **second pass, part 1 (question 200 ruled 2026-12-18): step a keeps rule cell, per-cell constant removed, grid test NOT MET (continental margins); coasts finer than the cells next** |
 | P11 Extended envelope | needs go-ahead |
 
 ## Versions
@@ -4736,6 +4736,72 @@ The same routing for all three: 0.25°, the model's `mrro`, budget closed to 1.6
 ### Not done
 - Any change to the routing (question 127).
 
+## 2026-12-18 — P10 G2 step b, second pass, part 1: where the cell grid comes from; the per-cell constant removed (branch `p10-g2b2`, worktree `tcm-wt-relief`)
+
+Owner's order (2026-12-18): first measure the edge ratio (steepest 5 % of pixels on cell edges against chance;
+`tools/g2_grid_test.py`) after step b, after step c, and after step c without the cell-mean restoring
+(`toyclim world remap --no-restore-means`, a diagnostic switch added here; default unchanged). Added: the same
+after step a (the raster alone), to place the source. Land / sea, 0.25°, level 5:
+
+| field | seed 1 | seed 2 | seed 3 | Earth's moment |
+|---|---|---|---|---|
+| after a (raster, bound 0) | 2.04 / 2.05 | 1.97 / 2.16 | 2.09 / 2.22 | 1.37 / 1.50 |
+| after b (detail) | 2.04 / 2.01 | 1.99 / 2.13 | 2.11 / 2.17 | 1.23 / 1.22 |
+| after c (relief) | 2.03 / 2.01 | 1.96 / 2.12 | 2.08 / 2.17 | 1.23 / 1.22 |
+| after c, no restoring | 2.06 / 2.00 | 1.98 / 2.13 | 2.11 / 2.18 | 1.23 / 1.22 |
+
+ETOPO (null): 1.02 / 1.03. **Measured: the grid is made in step a**, by the Tobler raster with the cell means held
+exactly (bound 0, ruling 1 of question 120); step b and step c leave the ratio within ±0.03, and switching the
+restoring off changes it by at most +0.03. The sea floor, which step c never touches, carries the same ratio.
+**Expected (owner): a step at each cell edge from the per-cell constant of the restoring. Not what the numbers show:**
+that constant (≤ 0.11 m against hundreds of metres of contrast between neighbouring cells) is not measurable here.
+It is still replaced by a smooth correction, as ruled. What removes the grid has to act on the raster: question 123's
+option (a), means held over a smooth neighbourhood (hat-weighted) rather than over the cell. Its bound would no longer
+be "each cell's mean exactly"; ruling 1 kept bound 0, so this is the owner's decision (question 123, updated).
+**Not done yet:** deposition and roughness from the history (waiting for the papers); the K re-fit at the end.
+
+**Owner's ruling on question 123 (2026-12-18), built and measured; STOPPED (Earth's moment got worse), question 200.**
+Built (branch `p10-g2b2`, not pushed): rule Smooth (`relief/means.rs`, `raster.rs`; `--rule smooth|cell`): a cell's
+height is the hat-weighted mean of the field (corner weights cut at continental margins, the only barrier; plate
+boundaries are not, neither kind has an ocean between continents); sweeps with no flux across margins; hat
+corrections solved by conjugate gradients per crust type (20 iterations to 10⁻⁸ m), no per-cell constant; land
+and water volumes held by one factor on land heights and one on sea depths (coastline and sea level 0 unchanged).
+Tests (2 new, 20 relief tests pass): volumes exact to 10⁻¹⁴, 1 and 2 threads bitwise equal; oceanic pixels bitwise
+independent of continental heights.
+Measured, step a, 0.25°, level 5:
+
+| | seed 1 | seed 2 | seed 3 | Earth's moment |
+|---|---|---|---|---|
+| edge ratio land / sea, rule smooth | 2.11 / 1.95 | 2.00 / 2.15 | 2.10 / 2.22 | 1.42 / 1.86 |
+| edge ratio land / sea, rule cell (before) | 2.04 / 2.05 | 1.97 / 2.16 | 2.09 / 2.22 | 1.37 / 1.50 |
+| — on margin edges only, smooth / cell (land) | 18.5 / 16.4 | 18.4 / 16.3 | 19.7 / 17.0 | 17.8 / 13.5 |
+| — on interior edges only, smooth / cell (land) | 0.54 / 1.07 | 0.64 / 1.17 | 0.48 / 1.15 | 1.01 / 1.21 |
+| cell area mean − history, median / p95 / max [m] | 69 / 409 / 2431 | 54 / 401 / 2260 | 58 / 404 / 2692 | 33 / 183 / 656 |
+| land fraction, history → smooth | 0.272 → 0.274 | 0.304 → 0.302 | 0.290 → 0.288 | 0.289 → 0.285 |
+| volume factors land / water | 0.944 / 0.991 | 0.954 / 0.992 | 0.949 / 0.992 | 0.966 / 0.997 |
+
+Earth check (ruling item 5), ETOPO at 0.25° to level-5 cells and back, rms against ETOPO: **rule cell, bound 0:
+374 m; rule smooth: 426 m (cells as area means), 412 m (cells as hat means)**: worse. Overshoot: rule smooth puts
+43 % of seed 1's area (Earth 20 %) beyond the range of its cell and neighbours, heights −14.7 to +16.0 km against
+cells −5.8 to +5.8 km; rule cell 0 %. Wall time of step a 8–9 s (rule cell 24–29 s).
+**Findings.** (1) The grid is the continental margins: in the history a margin is a cell edge by definition, the
+continental slope is the steepest ground, so steep pixels sit on margin edges 13–20 × chance under either rule;
+interior edges are at or below chance under both (no grid inside continents or oceans). (2) Holding hat means
+exactly is a deconvolution: on cell-scale contrasts it rings (the overshoot), and it fits ETOPO worse.
+
+**Owner's ruling on question 200 (2026-12-18), done:** step a back to rule cell with bound 0 (the smooth rule is
+withdrawn; the table above is the reason; its code is in commit 106f1df only); the per-cell constant of steps b and c is
+replaced by a continuous correction: Σ_k φ_k x_k through the triangles' linear weights, x from BiCGSTAB (van der Vorst
+1992) so every region's area mean lands on its target, 10–18 iterations to below 10⁻⁸ m, constant 0 (test: correction
+continuous across region borders). The grid test reports three numbers. After step c, land / sea, all / margin /
+interior edges: seeds 1–3 1.96–2.08 / 15.3–15.9 / 1.06–1.14 (land), 2.01–2.17 / 15.7–16.3 / 0.67–0.86 (sea); Earth's
+moment 1.23 / 7.98 / 1.04 and 1.22 / 7.76 / 0.69; ETOPO (null) 1.02 / 4.31 / 0.94 and 1.03 / 4.85 / 0.72. **NOT MET
+(all edges)**; no change to the bound. Effect of removing the constant: within ±0.04 on every ratio (it was ≤ 0.11 m).
+Earth through a–c unchanged in its statistics (θ 0.187, Hack 0.588); seed 1 byte-identical on 1 and 2 threads; wall time
+a / b / c 21–23 / 0.7–0.8 / 32–40 s. Figure (opened): `docs/figures/P10/g2/grid_test_c.png` (spectra; bars of the three
+ratios on a log scale with 1.10 dashed: margin bars 8–16, interior bars 0.67–1.14). Next: "coasts finer than the
+cells" (own PR), then deposition and varying roughness, one K re-fit at the end.
+
 ## 2026-12-18 (7) — P8: P/PET and the lake balance, Priestley & Taylor (1972) (worktree `tcm-wt-maps`, branch `p8-pet`)
 
 Owner ruling 7, with the paper in `out/papers` (`mwre-1520-0493_1972_100_0081_otaosh_2_3_co_2.pdf`). Post-processing
@@ -5613,6 +5679,21 @@ commands on macOS or Windows.
 Latest ruling each; history in [open-questions.md](progress/open-questions.md), closed ones in
 [closed-questions.md](progress/closed-questions.md).
 
+200. **P10 G2: the grid is the continental margins; the smooth rule is worse on Earth** (entry 2026-12-18 "P10 G2
+    step b, second pass"; STOP of the ruling on question 123). Measured: the whole edge excess is on margin edges
+    (13–20 × chance), interior edges at or below chance under both rules; the smooth (hat-mean) rule fits ETOPO worse
+    (rms 412–426 m against 374 m) and overshoots by up to 10 km. Options: **(a)** keep rule cell with bound 0 for
+    step a (it does not make a grid inside continents or oceans) and replace only the per-cell constant of steps b
+    and c by a smooth correction (solvable: the same conjugate-gradient machinery on the area means); **(b)** let the
+    margin itself be finer than the cells: crust type as a sample of a smooth field, the margin its 0.5 contour
+    (moves continents' edges inside their cells; changes item 2 of the ruling, and is not noise); **(c)** accept
+    the margins on the cell grid and test the grid on interior edges only (bound 1.10 there). My recommendation:
+    (a) now, (b) as its own step if the polygonal coasts matter. Deposition and roughness wait for the answer, as
+    they come after this step. **Owner (2026-12-18):** (a) now, the smooth-means ruling withdrawn; the grid test stays
+    on all edges, reported in three numbers, NOT MET; (b) next as its own PR ("coasts finer than the cells": crust type
+    a sample of a smooth field, margin on its 0.5 contour with fine detail measured on ETOPO; continental crust and
+    water volumes held; Earth's rms ≤ 374 m and margin-edge ratio falling); then deposition and roughness. (a) done.
+
 151. **Invented storms: which constants of Chavas & Knaff (2022)** (entry 2026-12-18 (2)). Built with the arXiv
     preprint's eq. 7 (b 0.608, β_V −0.00767, β_VfR −0.00183, EBT 2004–2019), as ruled. The authors' own code (MIT,
     github.com/drchavas/tcwindprofile) gives b 0.699, β_V −0.00618, β_VfR −0.00210 (EBTK 2004–2020, "Eq 7 / Table 2
@@ -5660,6 +5741,11 @@ Latest ruling each; history in [open-questions.md](progress/open-questions.md), 
     measure where it comes from (edge ratio after b, after c, after c without the mean restoring); every correction that
     restores cell means is a smooth field, never a per-cell constant; erosion and filling have no per-cell term; proposed
     bound for the owner: edge ratio ≤ 1.10 (not yet confirmed; question 120's bound stays). In "step b, second pass".
+    **Measured (2026-12-18, entry "step b, second pass"):** the ratio is already 1.97–2.22 × chance on the step-a
+    raster and stays within ±0.03 through b and c, with or without the restoring: the source is the bound-0 Tobler
+    raster, not the restoring. **Decision needed:** may the raster hold its means over a smooth (hat-weighted)
+    neighbourhood instead of exactly per cell (option a)? The cell means of the finished relief would then hold to a
+    tolerance I would measure and report, not to 2·10⁻¹¹ m.
 
 133. **Invented storms: drawn central pressures too low (wind against pressure NOT MET)** (entry "2026-12-18 — Questions
     116 and 117 ruled"; `docs/storm-statistics.md`, "Wind against pressure"). The owner's test: each storm's (wind,
