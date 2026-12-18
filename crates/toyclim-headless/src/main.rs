@@ -153,8 +153,9 @@ enum WorldCmd {
         r#move: Vec<String>,
         #[arg(long, default_value = "cases/worlds/testworld_t21.toml")]
         template: PathBuf,
-        #[arg(long, default_value = "worlds")]
-        worlds_dir: PathBuf,
+        /// Parent folder of the world (default "worlds"; with --remake, the world's own parent).
+        #[arg(long)]
+        worlds_dir: Option<PathBuf>,
         #[arg(long)]
         force: bool,
     },
@@ -281,10 +282,20 @@ fn main() -> Result<()> {
         } => {
             use toyclim_terrain::edit::earth;
             let req = if let Some(j) = remake {
-                if name.is_some() || settings.is_some() {
-                    anyhow::bail!("--remake takes the name and settings from world.json");
+                if name.is_some()
+                    || settings.is_some()
+                    || sea_level_shift.is_some()
+                    || !scale_range.is_empty()
+                    || !close_strait.is_empty()
+                    || !open_strait.is_empty()
+                    || !r#move.is_empty()
+                {
+                    anyhow::bail!(
+                        "--remake takes the name, settings and edits from world.json; give no \
+                         --name, --settings or edit options with it"
+                    );
                 }
-                earth::remake_request(&j, None).map_err(anyhow::Error::msg)?
+                earth::remake_request(&j, worlds_dir).map_err(anyhow::Error::msg)?
             } else {
                 let mut s: earth::EarthSettings = match settings {
                     Some(p) => toml::from_str(&fs::read_to_string(&p)?)
@@ -342,7 +353,7 @@ fn main() -> Result<()> {
                     name: name.ok_or_else(|| anyhow::anyhow!("--name is needed"))?,
                     settings: s,
                     template,
-                    worlds_dir,
+                    worlds_dir: worlds_dir.unwrap_or_else(|| PathBuf::from("worlds")),
                     force,
                 }
             };

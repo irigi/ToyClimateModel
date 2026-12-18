@@ -26,9 +26,9 @@ use std::path::{Path, PathBuf};
 /// Earth's radius for distances on the map \[km\].
 const R_KM: f64 = 6371.0;
 
-/// A region: a preset name, a box `[lon_west, lon_east, lat_south, lat_north]` or a polygon of
-/// `[lon, lat]` vertices (degrees; longitudes are unwrapped about the first vertex, so a
-/// polygon may cross 180°).
+/// A region: a preset name, a box `[lon_west, lon_east, lat_south, lat_north]` (eastward from
+/// west) or a polygon of `[lon, lat]` vertices (degrees; longitudes are unwrapped about the first
+/// vertex, so a region may cross 180°, but it must span less than 180° of longitude).
 #[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Region {
@@ -104,12 +104,32 @@ impl Region {
                     "box latitudes {s}..{n} are not south < north in [-90, 90]"
                 ));
             }
-            let e = if e <= w { e + 360.0 } else { e };
-            return Ok(vec![[w, s], [e, s], [e, n], [w, n]]);
+            let width = (e - w).rem_euclid(360.0);
+            if width == 0.0 || width >= 180.0 {
+                return Err(format!(
+                    "box {w}..{e}: spans {width}° of longitude; a region must span more than 0° \
+                     and less than 180° (split a wider one into two edits)"
+                ));
+            }
+            return Ok(vec![[w, s], [w + width, s], [w + width, n], [w, n]]);
         }
         let p = self.polygon.clone().unwrap();
         if p.len() < 3 {
             return Err("a polygon needs at least 3 vertices".into());
+        }
+        // longitudes unwrapped vertex by vertex: the span must stay below 180°
+        let mut x = p[0][0];
+        let (mut lo, mut hi) = (x, x);
+        for v in &p[1..] {
+            x = unwrap(v[0], x);
+            lo = lo.min(x);
+            hi = hi.max(x);
+        }
+        if hi - lo >= 180.0 {
+            return Err(format!(
+                "polygon spans {}° of longitude: a region must span less than 180° (split it)",
+                hi - lo
+            ));
         }
         Ok(p)
     }

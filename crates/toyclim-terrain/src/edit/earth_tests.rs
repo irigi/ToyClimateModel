@@ -260,6 +260,33 @@ fn bad_settings_are_refused() {
         .unwrap_err()
         .contains("unknown preset"));
     assert!(Region::parse("box:1,2,3").is_err());
+    // regions of 180° of longitude or more, or none, are refused; a box across 180° works
+    for b in [
+        "box:-180,180,-90,-60",
+        "box:10,10,0,5",
+        "box:-90,180,0,5",
+        "box:0,360,0,5",
+    ] {
+        let e = Region::parse(b).unwrap().polygon().unwrap_err();
+        assert!(e.contains("less than 180"), "{b}: {e}");
+    }
+    let wide = Region {
+        polygon: Some(vec![[0.0, 0.0], [100.0, 0.0], [200.0, 10.0]]),
+        ..Default::default()
+    };
+    assert!(wide.polygon().unwrap_err().contains("spans"));
+    let across = Edit::Strait {
+        action: StraitAction::Close,
+        region: Some(Region::parse("box:170,-170,-5,5").unwrap()),
+        path: None,
+        width_km: 300.0,
+        depth_m: 1000.0,
+        height_m: 150.0,
+    };
+    let (h, _) = earth::apply(&b, &[across]).unwrap();
+    assert_eq!(at(&h, 175.5, 0.5), 150.0);
+    assert_eq!(at(&h, 185.5, 0.5), 150.0);
+    assert_eq!(at(&h, 165.5, 0.5), at(&b, 165.5, 0.5));
     let e = Edit::Move {
         region: bx(194.0, 206.0, -26.0, -14.0),
         pole: Some([0.0, 90.0]),
@@ -296,7 +323,7 @@ fn bad_settings_are_refused() {
 #[test]
 fn settings_examples_and_remake() {
     for f in ["earth_sl120", "earth_no_tibet", "earth_panama_open"] {
-        let p = root().join(format!("cases/worlds/earth_edits/{f}.toml"));
+        let p = root().join(format!("docs/examples/world_edits/{f}.toml"));
         let s: EarthSettings = toml::from_str(&std::fs::read_to_string(&p).unwrap())
             .unwrap_or_else(|e| panic!("{}: {e}", p.display()));
         assert_eq!(s.edits.len(), 1, "{f}");
