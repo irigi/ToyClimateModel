@@ -128,6 +128,8 @@ var storms_pending := false
 ## Whether the last refresh shows drawn detail; the time [ms] the last new drawing took on
 ## the CPU (the cell values for the shader; 0 when the step was kept).
 var detail_shown := false
+## The idle read-ahead to disk is running (`_idle_tick`).
+var idle_on := false
 var detail_ms := 0.0
 ## The drawn detail shown from the detail texture ("<archive id>|<index>", "" none), whether it
 ## has cloud water, the run's droplet radius [µm], and the "Now" index asked for and still being
@@ -582,6 +584,7 @@ func process(dt: float) -> void:
 	# drawn detail: collect an hour drawn in the background; show it if it is the one asked for
 	if archive != null and archive.detail_poll() >= 0 and det_waiting >= 0 and archive.detail_request(det_waiting) != 1:
 		refresh()
+	_idle_tick()
 	if not playing:
 		return
 	if scale != 3 and play.kind == "" and archive != null and archive.play_memory().z > 0:
@@ -612,6 +615,50 @@ func process(dt: float) -> void:
 
 
 # ---------------------------------------------------------------- drawing
+
+## Idle read-ahead (owner, question 114, ruling 7): paused on a drawn map with its hour shown,
+## the following hours are drawn at low priority and kept on disk; the small mark beside the
+## timeline says how many of the run's hours are there.
+func _idle_tick() -> void:
+	var want: bool = archive != null and not playing and _detail_on() and detail_shown \
+			and det_waiting < 0 and _idle_allowed()
+	if not want:
+		if idle_on and archive != null:
+			archive.idle_stop()
+		idle_on = false
+		ui.idle.text = ""
+		return
+	idle_on = archive.idle_start(index)
+	var p: Vector3i = archive.idle_progress()
+	if not idle_on:
+		ui.idle.text = ""
+		return
+	# the label keeps its width (text or none): the slider beside it never moves
+	match p.z:
+		0:
+			ui.idle.text = "on disk %d/%d h" % [p.x, p.y]
+			ui.idle.tooltip_text = "Paused: the following hours are being drawn at low priority and kept on disk (%d of the run's %d hours are there)." % [p.x, p.y]
+		1:
+			ui.idle.text = "all %d h on disk" % p.y
+			ui.idle.tooltip_text = "Every hour of the run is drawn and kept on disk."
+		2:
+			ui.idle.text = "on disk %d/%d h (full)" % [p.x, p.y]
+			ui.idle.tooltip_text = "The disk cache's limit is reached: %d of the run's %d hours are kept (--play-disk=<MB> sets the limit)." % [p.x, p.y]
+		_:
+			ui.idle.text = ""
+
+
+## Not during the viewer's own checks (their timings and the first-viewing test of the disk
+## cache need a quiet machine and the cache as they leave it), not headless, not with
+## --no-idle.
+func _idle_allowed() -> bool:
+	if host == null or DisplayServer.get_name() == "headless":
+		return false
+	for a in ["ui-check", "detail-check", "play-check", "playback-check", "live-maps-check", "disk-check", "no-idle"]:
+		if host.args.has(a):
+			return false
+	return true
+
 
 ## Re-draw the current map; called on any change and, in live mode, on new snapshots.
 func refresh() -> void:
@@ -1799,6 +1846,14 @@ func _build_ui(layer: CanvasLayer) -> void:
 	ui.slider.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	ui.slider.value_changed.connect(func(v): if int(v) != index: index = int(v); refresh())
 	row.add_child(ui.slider)
+	ui.idle = Label.new()
+	ui.idle.add_theme_font_size_override("font_size", 11)
+	ui.idle.add_theme_color_override("font_color", Color(0.7, 0.75, 0.8))
+	ui.idle.mouse_filter = Control.MOUSE_FILTER_PASS
+	ui.idle.custom_minimum_size = Vector2(150, 0)
+	ui.idle.clip_text = true
+	ui.idle.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	row.add_child(ui.idle)
 	ui.period = Label.new()
 	ui.period.custom_minimum_size = Vector2(190, 0)
 	row.add_child(ui.period)

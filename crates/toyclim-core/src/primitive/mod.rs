@@ -387,6 +387,18 @@ impl Model for Primitive {
             } else {
                 self.q_high_steps = 0;
             }
+            // tested range of the surface temperature (question 111; read only)
+            if let Some(s) = &self.surface {
+                let ts: Vec<f64> = (0..s.len()).map(|p| s.ts_cell(p)).collect();
+                let g = &self.tr.grid;
+                let time = self.steps as f64 * self.settings.dt;
+                if let Some(m) = self
+                    .health
+                    .record_surface(time, &ts, &g.weights, &g.lat, &g.lon)
+                {
+                    log::warn!("tested range: {m}");
+                }
+            }
         }
         if self.qbudget.is_some() {
             let tau = if first { 1.0 } else { 2.0 } * self.settings.dt;

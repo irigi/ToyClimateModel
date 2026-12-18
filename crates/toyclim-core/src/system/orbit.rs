@@ -2,7 +2,27 @@
 //!
 //! Time t = 0 is the northern vernal equinox (solar longitude L_s = 0) unless
 //! `start_solar_longitude` says otherwise. The substellar point moves west at the
-//! synodic rate; for a tidally locked planet it is fixed.
+//! synodic rate; for a synchronous planet on a circular orbit without obliquity it is fixed.
+//!
+//! ## The substellar longitude (physics review 2026-12, finding 3)
+//!
+//! Take an inertial frame with x toward the vernal equinox, z along the spin axis. Seen from
+//! the planet the star lies at ecliptic longitude L_s, i.e. along the unit vector
+//! (cos L_s, sin L_s, 0) in ecliptic coordinates, which is
+//! (cos L_s, cos ε sin L_s, sin ε sin L_s) in the equatorial frame (rotation by the obliquity ε
+//! about x). Its declination is δ = asin(sin ε sin L_s) and its right ascension
+//! α = atan2(cos ε sin L_s, cos L_s). The planet's prime meridian has the inertial angle
+//! θ(t) = θ₀ + Ω t (Ω sidereal, east positive), so the star's planet-fixed longitude is
+//! λ_ss(t) = α(t) − θ(t). With λ_ss(0) = λ₀:
+//!
+//! λ_ss(t) = λ₀ − Ω t + [α(t) − α(0)] = λ₀ − Ω t + [L_s(t) − L_s(0)] + [A(t) − A(0)],
+//!
+//! with A = α − L_s ∈ (−π, π], the reduction to the equator (A ≡ 0 for ε = 0, ±2.5° on
+//! Earth, two cycles per orbit). The code before 2026-12-17 left out A. For a synchronous
+//! circular orbit Ω t = L_s(t) − L_s(0) (both advance at the mean motion), so
+//! λ_ss = λ₀ + A(t) − A(0): together with δ(t) the substellar point traces a figure of eight,
+//! crossing itself on the equator at L_s = 0 and π. For ε = 0, A is set to exactly 0, so the
+//! result is bitwise the old one.
 
 use serde::{Deserialize, Serialize};
 use std::f64::consts::{PI, TAU};
@@ -21,7 +41,8 @@ pub struct Orbit {
     pub start_solar_longitude: f64,
     /// Stellar flux at the semi-major axis \[W m⁻²\].
     pub instellation: f64,
-    /// Tidally locked: substellar longitude fixed at `substellar_lon`.
+    /// Synchronous on a circular orbit: the substellar longitude is `substellar_lon` plus the
+    /// reduction to the equator (fixed without obliquity; module doc).
     pub tidally_locked: bool,
     /// Substellar longitude at t = 0 (or always, if tidally locked) \[rad\].
     pub substellar_lon: f64,
@@ -125,16 +146,40 @@ impl Orbit {
         )
     }
 
+    /// A(L_s) = α − L_s \[rad\], wrapped to (−π, π]: the right ascension of a star at solar
+    /// longitude L_s minus L_s (module doc). Exactly 0 without obliquity.
+    pub fn equator_reduction(&self, ls: f64) -> f64 {
+        if self.obliquity == 0.0 {
+            return 0.0;
+        }
+        let ra = (self.obliquity.cos() * ls.sin()).atan2(ls.cos());
+        let d = (ra - ls).rem_euclid(TAU);
+        if d > PI {
+            d - TAU
+        } else {
+            d
+        }
+    }
+
     /// Sun position at time t \[s\].
     pub fn sun(&self, t: f64) -> SunPosition {
         let (ls, r) = self.kepler(t);
         let declination = (self.obliquity.sin() * ls.sin()).asin();
+        // reduction to the equator A(t) − A(0) (module doc); without obliquity it is 0 and
+        // the expressions are those of the code before, bitwise
+        let tilted = self.obliquity != 0.0;
+        let ra = self.equator_reduction(ls) - self.equator_reduction(self.start_solar_longitude);
         let substellar_lon = if self.tidally_locked {
-            self.substellar_lon
+            if tilted {
+                (self.substellar_lon + ra).rem_euclid(TAU)
+            } else {
+                self.substellar_lon
+            }
         } else {
-            // planet turns east at Ω; the sun advances along its orbit by L_s(t) − L_s(0)
-            (self.substellar_lon - self.rotation_rate * t + (ls - self.start_solar_longitude))
-                .rem_euclid(TAU)
+            // planet turns east at Ω; the sun's right ascension advances by α(t) − α(0)
+            let x =
+                self.substellar_lon - self.rotation_rate * t + (ls - self.start_solar_longitude);
+            if tilted { x + ra } else { x }.rem_euclid(TAU)
         };
         SunPosition {
             solar_longitude: ls,
@@ -411,5 +456,153 @@ mod tests {
         o.obliquity = 0.0;
         o.p2_insolation = Some(1.2);
         assert_eq!(o.cos_zenith(&o.sun(0.0), 0.3, 0.0), 0.5);
+    }
+
+    /// The substellar longitude as computed before 2026-12-17 (copied from 5f795f7).
+    fn substellar_before(o: &Orbit, t: f64) -> f64 {
+        let ls = o.sun(t).solar_longitude;
+        if o.tidally_locked {
+            o.substellar_lon
+        } else {
+            (o.substellar_lon - o.rotation_rate * t + (ls - o.start_solar_longitude))
+                .rem_euclid(TAU)
+        }
+    }
+
+    /// Direct geometry (module doc, done with rotation matrices): the ecliptic unit vector of
+    /// the star at solar longitude L_s, turned by ε about x into the equatorial frame, then by
+    /// −θ(t) about z into the planet's frame, θ(t) = θ₀ + Ω t, with θ₀ chosen so that the
+    /// longitude at t = 0 is λ₀. Returns (longitude, latitude) of the substellar point.
+    fn geometry(o: &Orbit, omega: f64, t: f64) -> (f64, f64) {
+        let eq = |ls: f64| {
+            let (x, y, z) = (ls.cos(), ls.sin(), 0.0);
+            let (ce, se) = (o.obliquity.cos(), o.obliquity.sin());
+            (x, ce * y - se * z, se * y + ce * z)
+        };
+        let (x0, y0, _) = eq(o.start_solar_longitude);
+        let theta0 = y0.atan2(x0) - o.substellar_lon;
+        let (x, y, z) = eq(o.sun(t).solar_longitude);
+        let th = theta0 + omega * t;
+        let (xp, yp) = (th.cos() * x + th.sin() * y, -th.sin() * x + th.cos() * y);
+        (yp.atan2(xp).rem_euclid(TAU), z.asin())
+    }
+
+    fn angle_diff(a: f64, b: f64) -> f64 {
+        let d = (a - b).rem_euclid(TAU);
+        d.min(TAU - d)
+    }
+
+    /// Finding 3: zero obliquity gives the old result bitwise (free, retrograde, resonant,
+    /// eccentric, synchronous).
+    #[test]
+    fn sun_longitude_zero_obliquity_is_the_old_result() {
+        for (rate, locked, e) in [
+            (7.292e-5, false, 0.0167),
+            (-3.0e-6, false, 0.1),
+            (1.5 * TAU / (20.0 * 86400.0), false, 0.3),
+            (TAU / (20.0 * 86400.0), true, 0.0),
+        ] {
+            let mut o = Orbit::earth_like(rate);
+            o.year = 20.0 * 86400.0;
+            o.obliquity = 0.0;
+            o.eccentricity = e;
+            o.tidally_locked = locked;
+            o.start_solar_longitude = 0.7;
+            for i in 0..500 {
+                let t = i as f64 * 7919.0;
+                assert_eq!(
+                    o.sun(t).substellar_lon.to_bits(),
+                    substellar_before(&o, t).to_bits()
+                );
+            }
+        }
+    }
+
+    /// Finding 3: a synchronous oblique planet on a circular orbit. The substellar point
+    /// matches direct geometry, and traces the figure of eight: λ − λ₀ = A(t) − A(0) has two
+    /// cycles per orbit (equal at L_s and L_s + π, where δ changes sign), crosses λ₀ on the
+    /// equator at L_s = 0 and π, and its largest excursion is |atan √cos ε − atan(1/√cos ε)|
+    /// (at tan L_s = 1/√cos ε): 2.47°, 9.88°, 19.47° at ε = 23.44°, 45°, 60°, the review's
+    /// table (whose 2.5° is for ε = 23.44°, not 23°); checked to 0.001°.
+    #[test]
+    fn sun_longitude_synchronous_figure_of_eight() {
+        for eps in [23.44f64, 45.0, 60.0] {
+            let c = eps.to_radians().cos().sqrt();
+            let amp = (c.atan() - (1.0 / c).atan()).abs().to_degrees();
+            assert!((amp - [2.4666, 9.8793, 19.4712][(eps as usize) / 30]).abs() < 1e-3);
+            let year = 10.0 * 86400.0;
+            let mut o = Orbit::earth_like(TAU / year);
+            o.year = year;
+            o.eccentricity = 0.0;
+            o.obliquity = eps.to_radians();
+            o.tidally_locked = true;
+            o.start_solar_longitude = 0.0;
+            o.substellar_lon = PI;
+            let n = 3600;
+            let mut max_dev = 0.0f64;
+            for i in 0..n {
+                let t = year * i as f64 / n as f64;
+                let s = o.sun(t);
+                let (lon, lat) = geometry(&o, TAU / year, t);
+                assert!(angle_diff(s.substellar_lon, lon) < 1e-9, "ε {eps} t {t}");
+                assert!((s.declination - lat).abs() < 1e-12);
+                let dev = (s.substellar_lon - PI + PI).rem_euclid(TAU) - PI;
+                max_dev = max_dev.max(dev.abs());
+                // half an orbit later: the same longitude, the opposite declination
+                let s2 = o.sun(t + year / 2.0);
+                assert!(angle_diff(s.substellar_lon, s2.substellar_lon) < 1e-9);
+                assert!((s.declination + s2.declination).abs() < 1e-9);
+            }
+            assert!(
+                (max_dev.to_degrees() - amp).abs() < 1e-3,
+                "ε {eps}: {}",
+                max_dev.to_degrees()
+            );
+            for ls in [0.0, PI] {
+                let s = o.sun(year * ls / TAU);
+                assert!(angle_diff(s.substellar_lon, PI) < 1e-9 && s.declination.abs() < 1e-9);
+            }
+            // a quarter orbit after the equinox the longitude is back at λ₀ too, off the equator
+            let q = o.sun(year / 4.0);
+            assert!(angle_diff(q.substellar_lon, PI) < 1e-9 && q.declination > 0.1);
+            let e = o.sun(year / 8.0);
+            assert!(angle_diff(e.substellar_lon, PI) > 0.5 * amp.to_radians());
+        }
+    }
+
+    /// Finding 3: slow rotators, prograde and retrograde, on an eccentric oblique orbit,
+    /// against direct geometry; and the shift of Earth's noon stays below 10 minutes.
+    #[test]
+    fn sun_longitude_slow_rotator_against_geometry() {
+        let year = 120.0 * 86400.0;
+        for rate in [
+            TAU / (50.0 * 86400.0),
+            -TAU / (80.0 * 86400.0),
+            3.0 * TAU / (2.0 * year),
+        ] {
+            let mut o = Orbit::earth_like(rate);
+            o.year = year;
+            o.eccentricity = 0.2;
+            o.obliquity = 35f64.to_radians();
+            o.perihelion_longitude = 100f64.to_radians();
+            o.start_solar_longitude = 40f64.to_radians();
+            o.substellar_lon = 1.0;
+            for i in 0..2000 {
+                let t = i as f64 * year / 700.0;
+                let (lon, lat) = geometry(&o, rate, t);
+                let s = o.sun(t);
+                assert!(
+                    angle_diff(s.substellar_lon, lon) < 1e-8,
+                    "rate {rate} t {t}"
+                );
+                assert!((s.declination - lat).abs() < 1e-12);
+            }
+        }
+        let o = Orbit::earth_like(7.292e-5);
+        let worst = (0..3600)
+            .map(|i| o.equator_reduction(TAU * i as f64 / 3600.0).abs())
+            .fold(0.0, f64::max);
+        let minutes = worst / TAU * 24.0 * 60.0;
+        assert!(minutes > 9.0 && minutes < 10.0, "{minutes}");
     }
 }
