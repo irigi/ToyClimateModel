@@ -35,8 +35,17 @@ Usage:
 Writes to --out: `tas_monthly.npy` [month][lat][lon] K, `precip_monthly.npy` mm per twelfth of
 365.25 days, `elev.npy` m, `land.npy` share, `koppen.npy` int8 (−1 sea), all float32 except the
 classes; `downscaled.json` (grid, method, cell-mean check, label) and `koppen.png`.
+
+Accuracy (owner, 2026-12-18): the criterion is SPEC's "cell means preserved to 1e-6 relative", met as
+written (about 1e-8). Kept in float64 the temperature means hold to about 1e-12 K; storing in float32 adds
+up to about 3e-6 K (a 290 K value rounds to about 1.5e-5 K), which is accepted. Temperature keeps the
+mean at the model's own height (question 118, owner 2026-12-18), as the label of every product says.
 Works in bands of model latitude rows, so a 4096 × 8192 heightmap fits in memory.
 """
+import os
+
+for _v in ("OMP_NUM_THREADS", "OPENBLAS_NUM_THREADS", "MKL_NUM_THREADS"):  # the machine is shared: at most 2 threads
+    os.environ[_v] = str(min(2, int(os.environ.get(_v) or 2)))
 import argparse
 import json
 import pathlib
@@ -52,7 +61,7 @@ import lapse_rate  # noqa: E402
 from world_data import MissingField, open_run  # noqa: E402
 
 LABEL = ("Statistical downscaling of model output (not model output): the fine detail comes from "
-         "the relief, and each model cell keeps the model's mean.")
+         "the relief, and each model cell keeps the model's mean (temperature: at the model's own height).")
 
 
 # ---- interpolation from the Gaussian grid -----------------------------------------------------

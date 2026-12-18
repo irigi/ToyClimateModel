@@ -14,6 +14,10 @@ Writes equirectangular PNGs (row 0 = north, column 0 = 0°E, same size as the he
   8-bit class index (255 = ocean);
 - `layers.json`: value ranges, class names and colours.
 """
+import os
+
+for _v in ("OMP_NUM_THREADS", "OPENBLAS_NUM_THREADS", "MKL_NUM_THREADS"):  # the machine is shared: at most 2 threads
+    os.environ[_v] = str(min(2, int(os.environ.get(_v) or 2)))
 import argparse
 import json
 import pathlib
