@@ -473,6 +473,81 @@ impl Profile {
     }
 }
 
+/// Chavas & Knaff (2022): the radius of largest wind from the outer size, as the fraction of
+/// absolute angular momentum lost between the radius of 17.5 m/s and the radius of largest wind.
+/// Cited from the arXiv preprint, v1, June 2021 (arXiv:2106.11809, "A simple model for
+/// predicting the hurricane radius of maximum wind from outer size"), eqs. 2–4 and 7,
+/// Table 2 (Extended Best Track column). The published paper (Weather and Forecasting,
+/// doi:10.1175/WAF-D-21-0103.1) could not be checked: its constants may differ. The constants were
+/// fitted on North Atlantic storms (Extended Best Track 2004–2019, west of 50°W, south of
+/// 30°N, more than 100 km from the coast, Vmax ≥ 20 m/s; N = 1471). Latitude enters only
+/// through the Coriolis parameter f; there is no basin or latitude term. Not used: the optional
+/// bias adjustment of eq. 8, which the authors say has "no obvious physical explanation".
+pub mod ck22 {
+    /// Eq. 7: b, β_Vmax \[s/m\], β_VfR \[s²/m²\].
+    pub const B: f64 = 0.608;
+    pub const BETA_V: f64 = -0.00767;
+    pub const BETA_VFR: f64 = -0.00183;
+    /// The wind of the outer radius they use: 34 kt.
+    pub const V_OUT: f64 = 17.5;
+    /// The smallest Vmax of their data (filter 6, p. 5): below it the model is not used.
+    pub const V_MIN: f64 = 20.0;
+}
+
+/// The radius of largest wind \[m\] of a storm with largest wind `vm` \[m/s\] whose 17.5 m/s
+/// wind reaches out to `r17` \[m\], at Coriolis parameter `f` (Chavas & Knaff 2022, eqs. 2, 3,
+/// 7 and 4; see [`ck22`]). None outside the range of their data (vm < 20 m/s) or without an
+/// outer radius.
+pub fn rmax_ck22(vm: f64, r17: f64, f: f64) -> Option<f64> {
+    if !(vm >= ck22::V_MIN && r17 > 0.0) {
+        return None;
+    }
+    let f = f.abs();
+    // eq. 2
+    let m17 = r17 * ck22::V_OUT + 0.5 * f * r17 * r17;
+    // eq. 7
+    let dv = vm - ck22::V_OUT;
+    let ratio = ck22::B * (ck22::BETA_V * dv + ck22::BETA_VFR * dv * (0.5 * f * r17)).exp();
+    // eq. 3
+    let mm = ratio * m17;
+    // eq. 4, Rmax = (Vm/f)(√(1 + 2 f Mm / Vm²) − 1), written without the cancellation at small f
+    Some(2.0 * mm / (vm * (1.0 + (1.0 + 2.0 * f * mm / (vm * vm)).sqrt())))
+}
+
+impl Profile {
+    /// The profile with largest surface wind `vm` and radius of largest wind `rm` at Coriolis
+    /// parameter `f` (CLE15's other route, Vm and rm given, as Chavas & Knaff 2022 use it,
+    /// p. 9: "Given Vmax and Rmax, a simple parametric model (e.g. the C15 model) may be used
+    /// to model the entire hurricane wind field"): the outer radius r0 whose merge point gives
+    /// rm ([`Profile::cle15`]; rm grows with r0), found by bisection between 2 rm and `r0_max`.
+    /// None if no r0 up to `r0_max` gives it.
+    pub fn cle15_rm(vm: f64, rm: f64, f: f64, r0_max: f64) -> Option<Profile> {
+        let rm_of = |r0: f64| Self::cle15(vm, r0, f).map(|p| p.rm);
+        let mut lo = 2.0 * rm;
+        if rm_of(lo).is_some_and(|x| x >= rm) {
+            return None;
+        }
+        let mut hi = lo;
+        loop {
+            hi = (2.0 * hi).min(r0_max);
+            match rm_of(hi) {
+                Some(x) if x >= rm => break,
+                Some(_) if hi < r0_max => lo = hi,
+                _ => return None,
+            }
+        }
+        for _ in 0..30 {
+            let m = 0.5 * (lo + hi);
+            match rm_of(m) {
+                Some(x) if x >= rm => hi = m,
+                Some(_) => lo = m,
+                None => hi = m,
+            }
+        }
+        Self::cle15(vm, hi, f)
+    }
+}
+
 // ---------------------------------------------------------------------------------------------
 // The storms of a run: the model's vortices, the environment, tracks, and each hour's objects.
 // ---------------------------------------------------------------------------------------------
@@ -483,14 +558,24 @@ use std::collections::{HashMap, HashSet};
 /// Surface inflow angle of the storm's wind \[rad\]: **A**, 20° (no source opened; Zhang &
 /// Uhlhorn 2012, doi:10.1175/JAMC-D-11-0221.1, would settle it).
 pub const INFLOW: f64 = 20.0 * std::f64::consts::PI / 180.0;
-/// Time over which the drawn largest wind approaches its target over sea \[s\]: one day,
-/// "a reasonable timescale for significant changes in TC intensity" (Hoogewind et al. 2020,
-/// citing Kaplan et al. 2010 and Emanuel 2012).
-pub const TAU_SEA: f64 = 86400.0;
-/// The same over land or sea ice \[s\]: **A**, 12 h (Chen & Chavas 2023 show a transient
-/// decay, not a time; Kaplan & DeMaria 1995, doi:10.1175/1520-0450(1995)034<2499:ASEMFP>2.0.CO;2,
-/// would settle it).
-pub const TAU_LAND: f64 = 43200.0;
+/// Rate at which a drawn storm's largest wind grows towards its target over sea \[m/s per s\]:
+/// 12 m/s per day, the average intensification rate of storms whose peak was not limited by
+/// falling potential intensity (Emanuel 2000, MWR 128, 1139, p. 1144 and abstract; best tracks
+/// of the North Atlantic from 1958 and the western North Pacific from 1970). Observed on Earth's oceans: on
+/// another planet it is an assumption (owner, storm checkpoint, ruling 3). What would settle it:
+/// a theory or simulations of the intensification rate that give its dependence on the potential
+/// intensity, the Coriolis parameter and the boundary layer, tested on Earth's rate.
+pub const GROW_RATE: f64 = 12.0 / 86400.0;
+/// Rate at which it falls towards a lower target over sea \[m/s per s\]: 8 m/s per day, the
+/// average decline after the peak of the same storms (Emanuel 2000, p. 1144), "very similar"
+/// over warm and cold water (abstract). Observed on Earth's oceans; the same assumption on other
+/// planets as [`GROW_RATE`].
+pub const DECAY_RATE: f64 = 8.0 / 86400.0;
+/// Rate at which it falls over land or sea ice \[m/s per s\]: 20 m/s per day, the average decline
+/// of storms whose peak was limited by landfall, "about twice" the intensification rate
+/// (Emanuel 2000, p. 1148). Observed on Earth; the same assumption on other planets as
+/// [`GROW_RATE`].
+pub const LAND_RATE: f64 = 20.0 / 86400.0;
 /// The wind radius that stands for the model vortex's own outer radius \[m/s\]: 2 m/s, as
 /// Chavas & Reed (2019) take r2 for r0.
 pub const R0_WIND: f64 = 2.0;
@@ -559,7 +644,10 @@ pub const WARM_CORE: f64 = 0.5;
 pub const GENESIS_WINDOW: f64 = 86400.0;
 /// A vortex lost for up to this long \[s\] and found again stays the same track, keeping its
 /// strength and genesis: two missed 6-hourly steps, the gap of TempestExtremes (see
-/// [`TRACK_SPEED`]); as a time for other output intervals it is our translation (**A**).
+/// [`TRACK_SPEED`]; Ullrich & Zarzycki 2017, the tropical cyclone command line of section 3.1,
+/// `--range 8.0 --minlength 8 --maxgap 2`); as a time for other output intervals it is our
+/// translation (**A**). The same gap is allowed in the warm-core test of a drawn storm
+/// ([`TrackPoint::bridged`]; owner, storm checkpoint, ruling 4).
 pub const GAP_MAX: f64 = 18.0 * 3600.0;
 /// Fraction of land or sea ice above which a cell gives a storm no sea surface (**A**).
 pub const SEA_MIN: f64 = 0.5;
@@ -1153,7 +1241,7 @@ pub struct TrackPoint {
     /// [`GENESIS_WINDOW`]), and whether they have passed on this track by now.
     pub favourable: bool,
     pub born: bool,
-    /// The drawn largest surface wind \[m/s\] (approaching its target, see [`TAU_SEA`]).
+    /// The drawn largest surface wind \[m/s\] (approaching its target, see [`GROW_RATE`]).
     pub vm: f64,
     /// Hart's B, its trailing [`HART_MEAN`] \[m\], where the run saves the thickness.
     pub hart: Option<f64>,
@@ -1163,6 +1251,11 @@ pub struct TrackPoint {
     /// The storm's drawn life is over: after genesis it was not tropical for longer than
     /// [`GAP_MAX`]; from then on the track is the model's own low, undrawn.
     pub over: bool,
+    /// The point failed the warm-core test inside a gap that a track may bridge
+    /// ([`GAP_MAX`]) between two points that passed it: treated as missing, as TempestExtremes
+    /// treats a gap in a track, and drawn across ([`TrackPoint::tropical`] is then the
+    /// weight interpolated in time between the two).
+    pub bridged: bool,
 }
 
 /// How much of a tropical cyclone a low with this warm core \[K\] (and Hart's mean B \[m\],
@@ -1365,14 +1458,18 @@ fn point(geo: &Geo, envs: &mut [Environment], step: u64, v: Vortex) -> TrackPoin
         hart: None,
         tropical: 0.0,
         over: false,
+        bridged: false,
     }
 }
 
 /// Genesis and the drawn intensity along a track. Genesis: the means over the last
 /// [`GENESIS_WINDOW`] of PI, VI and |η| pass the tests of Komacek et al. (2020, Table 1)
 /// over open sea for the whole window. From then on the drawn largest wind approaches the
-/// ventilated PI (surface: × [`SURFACE_FACTOR`]) over sea and 0 over land or ice, with
-/// [`TAU_SEA`] or [`TAU_LAND`]; before it, it is the model's own.
+/// ventilated PI (surface: × [`SURFACE_FACTOR`]) over sea and 0 over land or ice, at the
+/// observed average rates of Emanuel (2000): up at [`GROW_RATE`], down at [`DECAY_RATE`] over
+/// sea and [`LAND_RATE`] over land or ice (owner, storm checkpoint, ruling 3, question 134
+/// option b); before it, it is the model's own. Last, the warm-core gaps are bridged
+/// ([`TrackPoint::bridged`]).
 fn intensify(t: &mut Track, dt: f64) {
     let n = t.points.len();
     // Hart's B and its trailing mean, then how tropical each point is
@@ -1414,11 +1511,13 @@ fn intensify(t: &mut Track, dt: f64) {
         t.points[i].born = born;
         // the drawn life ends when the low has not been tropical for longer than a track
         // bridges; a storm tropical again within that is drawn again, with no new genesis
+        // (a storm tropical again only after longer is not drawn again either: the gap is
+        // measured on the point that ends it too)
         if born && !over {
-            if t.points[i].tropical > 0.0 {
-                last_tropical = s1;
-            } else if (s1 - last_tropical) as f64 * dt > GAP_MAX {
+            if (s1 - last_tropical) as f64 * dt > GAP_MAX {
                 over = true;
+            } else if t.points[i].tropical > 0.0 {
+                last_tropical = s1;
             }
         }
         t.points[i].over = over;
@@ -1434,9 +1533,37 @@ fn intensify(t: &mut Track, dt: f64) {
         } else {
             0.0
         };
-        let tau = if over_sea { TAU_SEA } else { TAU_LAND };
         let prev = t.points[i - 1].vm;
-        t.points[i].vm = prev + (target - prev) * (1.0 - (-gap / tau).exp());
+        t.points[i].vm = if target > prev {
+            (prev + GROW_RATE * gap).min(target)
+        } else {
+            let rate = if over_sea { DECAY_RATE } else { LAND_RATE };
+            (prev - rate * gap).max(target)
+        };
+    }
+    // the warm-core gaps: points that failed the test between two that passed it, within a
+    // drawn life (so within GAP_MAX), are treated as missing and drawn across
+    let pass = |p: &TrackPoint| p.born && !p.over && p.tropical > 0.0;
+    let mut i = 0;
+    while i < n {
+        if !(t.points[i].born && !t.points[i].over && t.points[i].tropical <= 0.0) {
+            i += 1;
+            continue;
+        }
+        let j = i;
+        while i < n && t.points[i].born && !t.points[i].over && t.points[i].tropical <= 0.0 {
+            i += 1;
+        }
+        if j == 0 || i == n || !pass(&t.points[j - 1]) || !pass(&t.points[i]) {
+            continue;
+        }
+        let (a, b) = (&t.points[j - 1], &t.points[i]);
+        let (sa, sb, wa, wb) = (a.step as f64, b.step as f64, a.tropical, b.tropical);
+        for p in &mut t.points[j..i] {
+            let x = (p.step as f64 - sa) / (sb - sa);
+            p.tropical = wa + (wb - wa) * x;
+            p.bridged = true;
+        }
     }
 }
 
@@ -1612,6 +1739,12 @@ pub struct Listed {
     pub tropical: f64,
     pub hart: f64,
     pub over: bool,
+    /// The radius of the 17.5 m/s wind of the first profile \[m\] and Chavas & Knaff's radius
+    /// of largest wind from it \[m\] ([`storm_sized`]; NaN where not used).
+    pub r17: f64,
+    pub rm_ck: f64,
+    /// Drawn across a warm-core gap ([`TrackPoint::bridged`]).
+    pub bridged: bool,
     /// The model's sea-level pressure around the storm, the mean over the 800–1000 km
     /// annulus of Knaff & Zehr's (2007) environmental pressure \[Pa\] (NaN where not drawn).
     pub penv: f64,
@@ -1660,10 +1793,12 @@ pub fn listing(
                 continue;
             };
             let p = &t.points[i];
-            let s = h
+            let sized = h
                 .as_ref()
                 .filter(|_| t.drawn(i))
-                .and_then(|h| storm(dg, &h.geo, &h.hour, t.id, p, h.air));
+                .and_then(|h| storm_sized(dg, &h.geo, &h.hour, t.id, p, h.air));
+            let (r17, rm_ck) = sized.as_ref().map_or((f64::NAN, f64::NAN), |x| (x.1, x.2));
+            let s = sized.map(|x| x.0);
             let c = p.vortex.centre;
             let nan = f64::NAN;
             out.push(Listed {
@@ -1683,6 +1818,9 @@ pub fn listing(
                     _ => nan,
                 },
                 vm_track: p.vm,
+                r17,
+                rm_ck,
+                bridged: p.bridged,
                 tropical: p.tropical,
                 hart: p.hart.unwrap_or(nan),
                 over: p.over,
@@ -1824,11 +1962,11 @@ pub fn listing_csv(a: &mut RunArchive, run: &str) -> Result<String, String> {
     s.push_str(concat!(
         "id,step,month,lat,lon,drawn,favourable,born,vm,rm_km,r0_km,psl_hpa,psl_model_hpa,",
         "wind_model,pi,vi,eta,sea,shear,warm,zeta,zeta_up,pi_psl_hpa,r12_km,vm_track,tropical,",
-        "hart_m,over,penv_hpa,end\n"
+        "hart_m,over,penv_hpa,r17_km,rm_ck22_km,bridged,end\n"
     ));
     for r in &rows {
         s.push_str(&format!(
-            "{},{},{},{:.3},{:.3},{},{},{},{:.2},{:.1},{:.1},{:.2},{:.2},{:.2},{:.2},{:.4},{:.3e},{:.3},{:.2},{:.2},{:.3e},{:.3e},{:.1},{:.1},{:.2},{:.3},{:.1},{},{:.2},{}\n",
+            "{},{},{},{:.3},{:.3},{},{},{},{:.2},{:.1},{:.1},{:.2},{:.2},{:.2},{:.2},{:.4},{:.3e},{:.3},{:.2},{:.2},{:.3e},{:.3e},{:.1},{:.1},{:.2},{:.3},{:.1},{},{:.2},{:.1},{:.1},{},{}\n",
             r.id,
             r.step,
             r.month,
@@ -1858,6 +1996,9 @@ pub fn listing_csv(a: &mut RunArchive, run: &str) -> Result<String, String> {
             r.hart,
             u8::from(r.over),
             r.penv / 100.0,
+            r.r17 / 1e3,
+            r.rm_ck / 1e3,
+            u8::from(r.bridged),
             // why a storm's track ends, on its last point
             ends.get(&r.id)
                 .filter(|_| tracks
@@ -2355,9 +2496,7 @@ fn rings(
         .collect()
 }
 
-/// The storm of a drawn track point: its profile (Chavas, Lin & Emanuel 2015) with the
-/// drawn largest wind and an outer radius min(the model vortex's r2, [`SIZE_FACTOR`] ×
-/// Chavas & Reed 2019's scale), and the table of what it adds to the model's wind and pressure.
+/// The storm of a drawn track point ([`storm_sized`]).
 pub fn storm(
     dg: &super::DetailGrid,
     geo: &Geo,
@@ -2366,6 +2505,28 @@ pub fn storm(
     p: &TrackPoint,
     air: Air,
 ) -> Option<Storm> {
+    storm_sized(dg, geo, hour, id, p, air).map(|s| s.0)
+}
+
+/// The storm of a drawn track point and its outer size: the profile (Chavas, Lin & Emanuel
+/// 2015) with the drawn largest wind and the outer radius min(the model vortex's r2,
+/// [`SIZE_FACTOR`] × Chavas & Reed 2019's scale) gives the radius of the 17.5 m/s wind r17;
+/// from it Chavas & Knaff (2022, [`rmax_ck22`]) give the radius of largest wind, and the
+/// drawn profile is CLE15's with that largest wind and that radius ([`Profile::cle15_rm`]):
+/// the outer radius follows from them (owner, ruling 3 of "open the PR now": the paper keeps
+/// the outer wind radius and the radius of largest wind, so the outer radius r0 gives).
+/// Below 20 m/s (outside their data) or where no r0 gives their radius, the first profile is
+/// drawn. Then the table of what it adds to the model's wind and pressure. Returns the storm,
+/// r17 \[m\] (NaN if the wind never reaches 17.5 m/s) and Chavas & Knaff's radius \[m\]
+/// (NaN if not used).
+pub fn storm_sized(
+    dg: &super::DetailGrid,
+    geo: &Geo,
+    hour: &Hour,
+    id: u32,
+    p: &TrackPoint,
+    air: Air,
+) -> Option<(Storm, f64, f64)> {
     let v = &p.vortex;
     let (f, beta) = geo.f_beta(v.centre);
     let l1 = outer_radius(p.pi.max(PI_MIN), f, beta);
@@ -2398,7 +2559,19 @@ pub fn storm(
         }
         r0 *= 0.8;
     }
-    let prof = prof?;
+    let mut prof = prof?;
+    let r17 = match prof.radius_of(ck22::V_OUT) {
+        x if x > 0.0 => x,
+        _ => f64::NAN,
+    };
+    let rm_ck = rmax_ck22(p.vm, r17, f).unwrap_or(f64::NAN);
+    if rm_ck.is_finite() {
+        let r0_max = 0.25 * std::f64::consts::PI * geo.radius;
+        if let Some(q) = Profile::cle15_rm(p.vm, rm_ck, f, r0_max) {
+            r0 = q.r0;
+            prof = q;
+        }
+    }
     let rs: Vec<f64> = (0..=n).map(|i| r0 * i as f64 / n as f64).collect();
     let sfc = rings(
         dg,
@@ -2450,7 +2623,7 @@ pub fn storm(
         })
         .collect::<Vec<_>>();
     let psl = sfc[0][2] + table[0][3];
-    Some(Storm {
+    let storm = Storm {
         id,
         centre: v.centre,
         sense: v.sense,
@@ -2461,7 +2634,8 @@ pub fn storm(
         r0,
         psl,
         table,
-    })
+    };
+    Some((storm, r17, rm_ck))
 }
 
 /// The radius \[m\] out to which the drawn surface wind of storm `s` (the azimuthal mean of the
@@ -2822,6 +2996,7 @@ mod tests {
             hart: None,
             tropical: 0.0,
             over: false,
+            bridged: false,
         }
     }
 
@@ -2848,14 +3023,31 @@ mod tests {
             intensify(&mut t, 900.0);
             t
         };
+        // a gap of at most GAP_MAX (TempestExtremes' maxgap 2 of 6-hourly steps) between two
+        // warm points is drawn across, with the weight interpolated (here 1 at both ends)
         let t = run(10);
         assert!(t.drawn(30), "drawn after genesis");
-        assert!(!t.drawn(40), "not while the warm core is lost");
+        assert!(
+            t.drawn(40) && t.points[40].bridged && t.points[40].tropical == 1.0,
+            "drawn across the gap"
+        );
+        assert!(!t.points[30].bridged && !t.points[50].bridged);
         assert!(
             t.drawn(50) && !t.points[50].over,
             "drawn again, no new wait"
         );
         assert!(t.points[50].vm > t.points[40].vm * 0.9);
+        // the longest gap drawn across: 18 h from the last warm point (h 35) to the next (h 53)
+        let t = run(17);
+        assert!((36..53).all(|i| t.drawn(i) && t.points[i].bridged));
+        // one hour longer: the life ends on the point that comes back, never drawn again (the
+        // flicker of track 1955)
+        let t = run(18);
+        assert!((36..54).all(|i| !t.drawn(i) && !t.points[i].bridged));
+        assert!(
+            (54..78).all(|i| t.points[i].over && !t.drawn(i)),
+            "over on its return"
+        );
         let t = run(30);
         assert!(t.points[36 + 25].over && !t.drawn(36 + 25));
         assert!(
@@ -2868,6 +3060,26 @@ mod tests {
         let w = t.drawn_wind(30);
         let p = &t.points[30];
         assert!((w - 0.5 * (p.vm + p.vortex.wind)).abs() < 1e-9);
+    }
+
+    /// Chavas & Knaff (2022): eq. 7 by hand at one point, the small-f limit Rmax = Mm / Vm of
+    /// eq. 4, no radius outside their data; CLE15 from (vm, rm) gives back that rm.
+    #[test]
+    fn rmax_of_chavas_knaff() {
+        let (vm, r17, f) = (50.0, 150e3, 5e-5);
+        // by hand: ½ f R17.5 = 3.75 m/s; ratio 0.608 exp(−0.00767·32.5 − 0.00183·32.5·3.75)
+        let ratio = 0.608 * (-0.00767f64 * 32.5 - 0.00183 * 32.5 * 3.75).exp();
+        let mm = ratio * (r17 * 17.5 + 0.5 * f * r17 * r17);
+        let want = vm / f * ((1.0 + 2.0 * f * mm / (vm * vm)).sqrt() - 1.0);
+        let got = rmax_ck22(vm, r17, f).unwrap();
+        assert!((got - want).abs() < 1e-6 * want, "{got} {want}");
+        assert!((got / 1e3 - 23.9).abs() < 0.1, "{got}");
+        let m0 = 0.608 * (-0.00767f64 * 32.5).exp() * r17 * 17.5;
+        assert!((rmax_ck22(vm, r17, 0.0).unwrap() - m0 / vm).abs() < 1e-6 * m0 / vm);
+        assert!(rmax_ck22(19.9, r17, f).is_none() && rmax_ck22(vm, f64::NAN, f).is_none());
+        let p = Profile::cle15_rm(vm, 30e3, f, 5e6).unwrap();
+        assert!((p.rm - 30e3).abs() < 0.01 * 30e3, "{}", p.rm);
+        assert!((p.vm - vm).abs() < 1e-12);
     }
 
     /// Hart's B from the thickness around a vortex: cold air left of the motion in the north is
