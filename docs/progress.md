@@ -3867,7 +3867,7 @@ imports numpy. Measured: 2 threads with the cap, 16 without.
   `export_layers.py` and overwrote its `layers.json`, so I moved it.
 
 ### Measured
-- `tools/test_layers.py`: 18 synthetic checks and 5 on real runs, 0 failed.
+- `tools/test_layers.py`: 23 synthetic checks (rule 9 was added after the review) and 5 on real runs, 0 failed.
 - Rule 8 was amended after the first run. Its Earth glacier check now runs on eq6: x81 is 6 years from a cold start, and
   its snow peaks at 2108 kg m⁻², below the cap, so its glacier mask is empty, which is right for that run.
 
@@ -3916,8 +3916,18 @@ imports numpy. Measured: 2 threads with the cap, 16 without.
   - Mumbai: from the west (monsoon) and from the east (winter).
   - Chicago: varied, mostly from the west and southwest.
 
+### Review (`/code-review medium`) and fixes
+Five findings, all fixed, each with a test (rule 9):
+1. The snow cap was read from `surface.land`, but meta.json echoes it as `surface.snow_cap`.
+2. Wind roses held the whole stream in float64. They are now counted chunk by chunk in float32, using 97 MB on the
+   explorer. The result differs from the first figure by at most 6.8e-4 = 1/1461: one sample in some cell lands in the
+   neighbouring bin through float32 rounding at a bin edge.
+3. A downscaled folder of another run was not refused.
+4. A month without samples crashed the tool.
+5. Uneven weather chunks (a run still writing) were not cut to a common length.
+
 ### Checks
-- `/code-review` and `scripts/check`: see the PR.
+- `scripts/check`: the Rust code is unchanged on this branch since the OK of the rivers PR.
 
 ### Not done
 - Holdridge life zones (question 124); P/PET (after steps 6–8).

@@ -140,43 +140,72 @@ def whittaker_codes(t_ann_c, p_ann_cm, biomes):
     return out
 
 
+def rose_counts(u, v):
+    """Counts [lat*lon][16*7] of samples u, v [time][lat][lon] (m/s), in float32 / small integers."""
+    u = np.asarray(u, np.float32)
+    v = np.asarray(v, np.float32)
+    nt, nlat, nlon = u.shape
+    nbin = len(SPEED_EDGES) - 1
+    frm = np.degrees(np.arctan2(-u, -v)) % np.float32(360.0)  # direction the wind comes from, clockwise from north
+    sector = (np.floor((frm + np.float32(180.0 / SECTORS)) / np.float32(360.0 / SECTORS)).astype(np.int16) % SECTORS)
+    del frm
+    sbin = np.clip(np.searchsorted(SPEED_EDGES, np.hypot(u, v), side="right") - 1, 0, nbin - 1).astype(np.int16)
+    idx = (sector.astype(np.int32) * nbin + sbin).reshape(nt, -1)
+    cell = np.arange(nlat * nlon, dtype=np.int64) * (SECTORS * nbin)
+    return np.bincount((idx + cell[None, :]).ravel(), minlength=nlat * nlon * SECTORS * nbin).reshape(nlat * nlon, -1)
+
+
 def wind_rose(u, v):
     """Frequencies [lat][lon][16][7] from samples u, v [time][lat][lon] (m/s)."""
-    u = np.asarray(u, float)
-    v = np.asarray(v, float)
-    speed = np.hypot(u, v)
-    frm = np.degrees(np.arctan2(-u, -v)) % 360.0  # direction the wind comes from, clockwise from north
-    sector = np.floor((frm + 360.0 / SECTORS / 2) / (360.0 / SECTORS)).astype(int) % SECTORS
-    sbin = np.clip(np.searchsorted(SPEED_EDGES, speed, side="right") - 1, 0, len(SPEED_EDGES) - 2)
-    nt, nlat, nlon = u.shape
-    idx = sector * (len(SPEED_EDGES) - 1) + sbin  # [t][lat][lon]
-    nb = SECTORS * (len(SPEED_EDGES) - 1)
-    flat = idx.reshape(nt, -1)
-    counts = np.zeros((nlat * nlon, nb))
-    for t in range(nt):
-        np.add.at(counts, (np.arange(nlat * nlon), flat[t]), 1.0)
-    return (counts / nt).reshape(nlat, nlon, SECTORS, len(SPEED_EDGES) - 1)
+    nt, nlat, nlon = np.shape(u)
+    return (rose_counts(u, v) / nt).reshape(nlat, nlon, SECTORS, len(SPEED_EDGES) - 1)
 
 
 # ---- inputs -------------------------------------------------------------------------------------
-def read_weather(run, names=("uas", "vas")):
-    """The weather stream of a run: dict name -> [time][lat][lon] (float32) and the interval [s]."""
+def weather_chunks(run, names=("uas", "vas")):
+    """The weather stream of a run, chunk by chunk (io/weather.rs: `weather/time/<step>.npy` lists the
+    chunks; each field has a file per chunk). Yields dicts name -> [time][lat][lon] float32, each chunk
+    cut to the shortest of its time and field files (a run still writing leaves them uneven).
+    Returns, via StopIteration, nothing; raises Unavailable when the stream or a field is missing."""
     d = pathlib.Path(run) / "weather"
     meta = d / "weather.json"
     if not meta.exists():
         raise Unavailable("hourly uas, vas missing: the run has no weather stream (weather/weather.json)")
     m = json.loads(meta.read_text())
     fields = {f["name"]: f for f in m["fields"]}
-    out = {}
     for n in names:
         if n not in fields:
             raise Unavailable(f"field {n} missing in the weather stream")
-        files = sorted((d / n).glob("*.npy"))
-        if not files:
-            raise Unavailable(f"field {n} missing in the weather stream (no files)")
-        f = fields[n]
-        out[n] = np.concatenate([np.load(p).astype(np.float32) / f["scale"] + f["offset"] for p in files], axis=0)
-    return out, float(m["every_s"])
+    chunks = sorted((d / "time").glob("*.npy"))
+    if not chunks:
+        raise Unavailable("the weather stream has no time chunks (weather/time/)")
+    for tc in chunks:
+        try:
+            nt = len(np.load(tc))
+            arrs = {}
+            for n in names:
+                a = np.load(d / n / tc.name, mmap_mode="r")
+                arrs[n] = a
+                nt = min(nt, a.shape[0])
+        except (OSError, ValueError) as e:  # missing or half-written chunk
+            raise Unavailable(f"weather chunk {tc.name} unreadable ({e})") from e
+        if nt == 0:
+            continue
+        f = fields
+        yield {n: np.asarray(arrs[n][:nt], np.float32) / np.float32(f[n]["scale"]) + np.float32(f[n]["offset"]) for n in names}, float(m["every_s"])
+
+
+def wind_rose_stream(run):
+    """Frequencies [lat][lon][16][7], the number of samples and the interval [s], chunk by chunk."""
+    counts, total, every = None, 0, None
+    for ch, every in weather_chunks(run):
+        c = rose_counts(ch["uas"], ch["vas"])
+        counts = c if counts is None else counts + c
+        total += ch["uas"].shape[0]
+        nlat, nlon = ch["uas"].shape[1:]
+    if not total:
+        raise Unavailable("the weather stream has no samples")
+    return (counts / total).reshape(nlat, nlon, SECTORS, len(SPEED_EDGES) - 1), total, every
 
 
 def open_downscaled(folder):
@@ -191,8 +220,11 @@ def open_downscaled(folder):
 
 
 def snow_cap(world):
-    land = ((world.config.get("surface") or {}).get("land") or {})
-    return float(land.get("snow_cap", 5000.0))
+    """The run's snow cap: meta.json echoes it as `surface.snow_cap` (config v2 `[surface.land] snow_cap`)."""
+    sf = world.config.get("surface") or {}
+    if sf.get("snow_cap") is not None:
+        return float(sf["snow_cap"])
+    return float((sf.get("land") or {}).get("snow_cap", 5000.0))
 
 
 # ---- the layers -------------------------------------------------------------------------------
@@ -242,7 +274,7 @@ def model_layers(world, out, glacier_tol=GLACIER_TOL):
                                    f"means within {100 * glacier_tol:g} %) in every month",
                           "cells": int(gl.sum()), "max_snw_kg_m2": float(snw.max())}
         arrays["glacier"] = gl
-    except MissingField as e:
+    except (MissingField, ValueError) as e:  # ValueError: a month without samples
         rec["glacier"] = {"status": "not available", "why": f"layer not available: {e}"}
     try:
         tas = world.monthly("tas") - 273.15
@@ -260,15 +292,14 @@ def model_layers(world, out, glacier_tol=GLACIER_TOL):
                             "label": f"{MODEL_LABEL} Climatic equilibrium-line altitude, Ohmura et al. (1992) "
                                      f"P = 645 + 296 T + 9 T2; lapse rate: {note}"}
         arrays["snow_line"] = z
-    except MissingField as e:
+    except (MissingField, ValueError) as e:
         rec["snow_line"] = {"status": "not available", "why": f"layer not available: {e}"}
     try:
-        w, every = read_weather(world.run)
-        rose = wind_rose(w["uas"], w["vas"])
+        rose, nsamp, every = wind_rose_stream(world.run)
         np.save(out / "wind_rose.npy", rose.astype(np.float32))
         rec["wind_rose"] = {"status": "written", "file": "wind_rose.npy", "grid": "model",
                             "units": "frequency [lat][lon][sector from N, 22.5 deg][speed bin]",
-                            "speed_edges_m_s": SPEED_EDGES[:-1], "samples": int(w["uas"].shape[0]),
+                            "speed_edges_m_s": SPEED_EDGES[:-1], "samples": int(nsamp),
                             "every_s": every, "label": f"{MODEL_LABEL} 10 m wind every {every / 3600:g} h"}
         arrays["wind_rose"] = rose
     except Unavailable as e:
@@ -284,7 +315,7 @@ def model_layers(world, out, glacier_tol=GLACIER_TOL):
         rec["ocean_currents"] = {"status": "written", "file": ["ocean_u.npy", "ocean_v.npy", "ocean_speed.npy"],
                                  "grid": "model", "units": "m/s", "label": f"{MODEL_LABEL} annual mean of monthly uo, vo"}
         arrays["ocean"] = (uo, vo)
-    except MissingField as e:
+    except (MissingField, ValueError) as e:
         rec["ocean_currents"] = {"status": "not available", "why": f"layer not available: {e}"}
     return rec, arrays
 
@@ -299,7 +330,12 @@ def make_layers(run, downscaled=None, out=None, figures=False, log=print, glacie
     out.mkdir(parents=True, exist_ok=True)
     biomes = json.loads((HERE / "whittaker_biomes.json").read_text())["biomes"]
     rec, arrays = model_layers(world, out, glacier_tol)
+    mismatch = None
     if (downscaled / "downscaled.json").exists():
+        of = json.loads((downscaled / "downscaled.json").read_text()).get("run")
+        if of is None or pathlib.Path(of).resolve() != world.run.resolve():
+            mismatch = f"layer not available: {downscaled} was downscaled from {of}, not from {world.run}"
+    if (downscaled / "downscaled.json").exists() and mismatch is None:
         ds = open_downscaled(downscaled)
         st = fine_layers(ds, out, biomes)
         lp = max(st["land_px"], 1)
@@ -320,7 +356,7 @@ def make_layers(run, downscaled=None, out=None, figures=False, log=print, glacie
             np.save(out / "glacier_fine.npy", gfine.astype(np.int8))
             rec["glacier"]["fine_file"] = "glacier_fine.npy"
     else:
-        why = f"layer not available: no downscaled folder at {downscaled} (run tools/downscale.py first)"
+        why = mismatch or f"layer not available: no downscaled folder at {downscaled} (run tools/downscale.py first)"
         for n in ("whittaker", "biotemperature", "glacier_possible"):
             rec[n] = {"status": "not available", "why": why}
     rec["holdridge"] = {"status": "not available",

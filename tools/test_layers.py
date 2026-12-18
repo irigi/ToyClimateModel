@@ -21,6 +21,12 @@ RULE (written 2026-12-18 before the first run of this test):
    is written with exactly that cell; wind roses and ocean currents are "not available" with the field
    named; holdridge and p_pet are "not available" with the reason; no file is written for a layer that
    is not available.
+9. (Added after the code review, 2026-12-18.) (a) The snow cap comes from the run's echo `surface.snow_cap`:
+   a run with cap 2000 and snow at 2000 in one cell all year has that cell as glacier. (b) A month
+   without samples (NaN) gives "not available", not a crash. (c) A downscaled folder of another run is
+   refused ("not available", naming both runs). (d) A weather stream read chunk by chunk with uneven
+   files (one field one sample longer) gives the same rose as the whole stream cut to the common length;
+   an unreadable chunk gives "not available".
 8. Real runs (with --real): Earth x81 (downscaled at full resolution), t42_explorer (weather stream:
    wind roses) and eq6 (uo, vo: currents) give every layer they have the inputs for; the Earth
    `glacier` mask includes Antarctica and Greenland cells and the snow line in the Alps cell
@@ -153,6 +159,70 @@ def test_synthetic(tmp):
           f"classes {sorted(set(a.ravel().tolist()))}")
 
 
+def test_review(tmp):
+    import test_downscale as td
+    import downscale
+    d, _ = td.fake_world(tmp / "r", lapse=0.005)
+    w = layers.open_run(d)
+    h = np.asarray(w.heightmap())
+    jr, kc = w.cells_of(*h.shape)
+    num = np.zeros((w.nlat, w.nlon))
+    den = np.zeros((w.nlat, w.nlon))
+    idx = (jr[:, None] * np.ones((1, h.shape[1]), int), kc[None, :] * np.ones((h.shape[0], 1), int))
+    np.add.at(num, idx, (h > 0).astype(float))
+    np.add.at(den, idx, 1.0)
+    np.save(d / "fields/land_123456.npy", num / den)
+    meta = json.loads((d / "meta.json").read_text())
+    meta["config"]["surface"]["snow_cap"] = 2000.0
+    (d / "meta.json").write_text(json.dumps(meta))
+    w = layers.open_run(d)
+    j, i = np.argwhere(w.land_fraction() >= 0.5)[0]
+    snw = np.zeros((12, w.nlat, w.nlon), np.float32)
+    snw[:, j, i] = 2000.0
+    np.save(d / "climatology/monthly_snw.npy", snw)
+    info = layers.make_layers(d, tmp / "none", tmp / "r_out", log=lambda s: None)
+    g = np.load(tmp / "r_out/glacier.npy")
+    check("9a. snow cap from surface.snow_cap (2000)", g.sum() == 1 and g[j, i] == 1, info["layers"]["glacier"]["label"][-60:])
+    snw[3] = np.nan
+    np.save(d / "climatology/monthly_snw.npy", snw)
+    info = layers.make_layers(d, tmp / "none", tmp / "r_out2", log=lambda s: None)
+    check("9b. a month without samples: not available, no crash", info["layers"]["glacier"]["status"] == "not available",
+          info["layers"]["glacier"].get("why", "")[:80])
+    # 9c: a downscaled folder of another run
+    d2, _ = td.fake_world(tmp / "other", lapse=0.005)
+    downscale.downscale(layers.open_run(d2), tmp / "other_maps", log=lambda s: None)
+    info = layers.make_layers(d, tmp / "other_maps", tmp / "r_out3", log=lambda s: None)
+    why = info["layers"]["whittaker"].get("why", "")
+    check("9c. a downscaled folder of another run is refused", info["layers"]["whittaker"]["status"] == "not available"
+          and "other" in why and str(d) in why, why[:120])
+    # 9d: uneven weather chunks
+    wd = d / "weather"
+    for n in ("time", "uas", "vas"):
+        (wd / n).mkdir(parents=True)
+    (wd / "weather.json").write_text(json.dumps({"dtype": "<f2", "every_s": 3600.0, "nlat": w.nlat, "nlon": w.nlon,
+                                                  "fields": [{"name": "uas", "offset": 0.0, "scale": 1.0},
+                                                             {"name": "vas", "offset": 0.0, "scale": 1.0}]}))
+    rng = np.random.default_rng(1)
+    U = rng.normal(0, 6, (25, w.nlat, w.nlon)).astype(np.float16)
+    V = rng.normal(0, 6, (25, w.nlat, w.nlon)).astype(np.float16)
+    np.save(wd / "time/00000000.npy", np.arange(10.0))
+    np.save(wd / "uas/00000000.npy", U[:10])
+    np.save(wd / "vas/00000000.npy", V[:10])
+    np.save(wd / "time/00000010.npy", np.arange(15.0))
+    np.save(wd / "uas/00000010.npy", U[10:25])
+    np.save(wd / "vas/00000010.npy", V[10:24])  # one sample short: still being written
+    rose, n, _ = layers.wind_rose_stream(d)
+    want = layers.wind_rose(np.concatenate([U[:10], U[10:24]]).astype(np.float32), np.concatenate([V[:10], V[10:24]]).astype(np.float32))
+    check("9d. uneven chunks: the same rose as the stream cut to the common length", n == 24 and np.allclose(rose, want, atol=1e-12),
+          f"{n} samples")
+    (wd / "vas/00000010.npy").write_bytes(b"\x93NUMPY broken")
+    try:
+        layers.wind_rose_stream(d)
+        check("9d. an unreadable chunk: not available", False)
+    except layers.Unavailable as e:
+        check("9d. an unreadable chunk: not available", True, str(e)[:60])
+
+
 def test_real(root):
     tmp = pathlib.Path(tempfile.mkdtemp(dir=os.environ.get("TMPDIR")))
     x81 = root / "q56/t42_gate_x81"
@@ -191,6 +261,8 @@ def main():
     test_pure()
     with tempfile.TemporaryDirectory() as t:
         test_synthetic(pathlib.Path(t))
+    with tempfile.TemporaryDirectory() as t:
+        test_review(pathlib.Path(t))
     if a.real:
         test_real(pathlib.Path(a.runs_root))
     print(f"test_layers: {len(FAILS)} failed")
