@@ -3990,6 +3990,92 @@ Four findings, all fixed and tested (rule 7):
 - Compression and tiling (not needed below 4 GiB). Multi-band files: each month would be a band, and the guide asks for
   single-band.
 
+## 2026-12-18 (4) — P8 tools, guide step 8: the atlas (worktree `tcm-wt-maps`, branch `p8-atlas` on `p8-geotiff`)
+
+Post-processing only; no model change. Files: `tools/make_atlas.py` and `tools/test_atlas.py` (new);
+`tools/world_data.py`; `tools/downscale.py`; `tools/README.md`.
+
+### What
+- **`tools/make_atlas.py <run>`** runs downscale, rivers, layers and export, each in its own process with numpy capped
+  at 2 threads. A step that fails does not stop the others; its layers carry the step's own message.
+  - It writes `out/atlas/<run>/atlas.json` with all 19 layers of the guide's steps 2–7. Each is "written" with its
+    files, or "not available" with why. It also writes `atlas.png`: panels of the written layers and the full list.
+  - Worlds without a heightmap are downscaled on a 1° grid. Rivers use 0.25°, or the heightmap's own grid when that is
+    coarser (the test world: 1°).
+  - On a world without land the land-only layers (Köppen, Whittaker, biotemperature, glacier, glacier_possible) are "not
+    available: the world has no land". Before this, all-sea files were listed as written.
+- **Loader (`world_data.py`):**
+  - One-month calendar (`months = ["all"]`, the tidally locked cases): `monthly(f)` is the run's mean as one
+    month. Those runs save no monthly maps by design.
+  - Run without a heightmap and without `orog`/`land` snapshots: orography 0, land 0 (aquaplanet) or 1 (`all_land`),
+    as `primitive/setup.rs` sets them.
+- **`downscale.py`:** the Köppen land shares no longer divide by zero on a world without land.
+
+### Tidally locked worlds that exist
+No tidally locked run has both land and water. The locked runs with water are aquaplanets (THAI Hab 1, Yang 2013, the
+gray TRAPPIST-1e case); the locked runs with land are dry (THAI Ben 1, all land, no precipitation saved). The atlas
+was therefore tested on one of each:
+- `q46/runs/hab1_both`: THAI Hab 1, full physics, T21.
+- `q39b/runs/ben1_land`: THAI Ben 1.
+
+A locked world with continents and an ocean needs a model run; none was made, per the brief.
+
+### Measured
+- `tools/test_atlas.py`: 29 checks, 0 failed (with `--real`).
+  - Loader rules.
+  - The atlas finishes on three synthetic worlds: an Earth-like world, a locked aquaplanet, a dry locked all-land world.
+  - Every layer is listed once; written files exist; every "not available" has a reason.
+  - On the four real runs, the atlases made by `make_atlas.py` pass the same checks.
+
+| run | written | not available | time | largest process |
+|---|---|---|---|---|
+| Earth `q56/t42_gate_x81` (2160 × 4320) | 14 | 5 | 94 s | 1.46 GB |
+| test world `q50/records/testworld_s1` (180 × 360) | 14 | 5 | 9 s | 0.10 GB |
+| locked Hab 1 `q46/runs/hab1_both` (1°) | 6 | 13 | 5 s | 0.10 GB |
+| locked dry Ben 1 `q39b/runs/ben1_land` | 0 | 19 | 2 s | 0.07 GB |
+
+- **Not available on Earth x81:**
+  - orographic precipitation (step 4, not built yet);
+  - Holdridge (question 124);
+  - P/PET (after steps 6–8);
+  - wind roses (no weather stream);
+  - ocean currents (no `uo`).
+
+  On the test world the same five are not available.
+- **Locked Hab 1:**
+  - **Written:** temperature (4 layers), precipitation, elevation (flat, 0 m), snow line.
+    - Temperature: maximum 19.6 °C at 174.5°E, next to the substellar point (180°); minimum −71.3 °C on the night side.
+    - Precipitation: maximum 7585 mm per 365.25 days at 185.5°E.
+    - Köppen is classified from annual values: the planet has no seasons.
+    - Cell means are kept to 1.1e-13 K and 4.3e-16 relative.
+    - The snow line spans −10,400 to 2,270 m. Far below the sea, it is Ohmura's fit extrapolated to −71 °C.
+  - **Not available, with reasons:**
+    - no land: 5 layers;
+    - no heightmap: 3 river layers;
+    - no weather stream, no `uo`, no `snw`;
+    - Holdridge, P/PET, orographic precipitation.
+- **Dry Ben 1:** all 19 layers not available. There is no precipitation (`mean_precip.npy` is not saved), so
+  downscaling stops, and with it every fine layer. The message names the field.
+
+### Figures (opened)
+- `atlas_t42_gate_x81.png`: Earth. The downscaled temperature shows the Andes, the Rockies and Tibet as cold stripes.
+  Precipitation is heaviest in the ITCZ and over the western Pacific; the subtropical oceans and the Sahara are dry.
+  - Köppen and Whittaker cover land only; Antarctica and Greenland are outside the Whittaker diagram (code 0).
+  - The snow line, on the model grid, is highest over the subtropical continents and near 0 m around Antarctica.
+  - The rivers drain the continents; the list of 19 layers is below the maps.
+- `atlas_testworld_s1.png`: the test world's continent (0–60°N) carries the relief, Köppen zones from tropical rain
+  forest in the south to tundra and ice in the north, Whittaker biomes, and a river network routed on its 1° heightmap.
+- `atlas_hab1_both.png`: the locked aquaplanet. A warm, rainy dayside is centred on 180°; the night side is below
+  −40 °C; the relief is flat; the snow line is drawn on the model grid. Every unavailable layer gives its reason.
+- `atlas_ben1_land.png`: no panel, and the list of 19 layers that are not available, each with its reason.
+
+### Not done
+- A dry world's temperature maps: downscaling needs both temperature and precipitation. A temperature-only path would
+  give Ben 1 four layers.
+- Ocean currents in an atlas: none of the five runs saved `uo`; they are written on eq6 (step 6). Wind roses come
+  through the atlas on the explorer (`p9/t42_explorer`: 15 written, 4 not available, 108 s).
+- `/code-review`: see the PR. `scripts/check`: no Rust change.
+
 ## Open questions for the owner
 
 Latest ruling each; history in [open-questions.md](progress/open-questions.md), closed ones in
