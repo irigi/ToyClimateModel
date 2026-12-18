@@ -1831,6 +1831,72 @@ Cases `cases/bench/q56/` (the q53 baseline case; the new table is compiled in): 
 binary `out/q56/toyclim_new` (sha256 4f712c5e…). Stop rules: the baseline's rain more than 0.1 mm/day from 3.53, a crash or the
 Courant abort.
 
+## 2026-12-18 — Owner order on question 56, step 5: the T42 runs, the winner, the gate run; checkpoint 4 (branch `q53-retune`, PR #58)
+
+**Running at checkpoint 4:** the gate run of x81 (`cases/bench/q56/t42_gate_x81.toml` = `cases/bench/q53/t42_gate.toml` with
+x81's cloud knobs; binary `out/q56/toyclim_new`, the 12-term table, sha256 4f712c5e…; 8 threads, detached, log
+`out/q56/t42_gate_x81.log`). T42 1 + 5 years, started 2026-12-18 05:23, about 39 s per 5 model days, so expected to end about
+10:10 (about 4.8 h; the limit is 24 h). Not an adoption; no default changed.
+
+### The runs
+The queue of checkpoint 3 ran to its end untouched, all rc = 0 with a restart folder: base_new and x784 (ended 17:41 / 17:30),
+x81 and x527 (01:03 / 01:22), x804 (05:21). Run health of every run: no fail row, no Courant abort; the largest spectral Courant
+number 0.74–0.84 (warning band 0.8–1.0: base_new 0.805, 6 steps; x527 0.838, 32 steps; none above 1.0), atmospheric energy
+closure ≤ 0.014 W m⁻², water ≤ 3.2e-6 mm/day.
+
+### Step 1: the baseline against the prediction — met
+base_new (present knobs, 12-term table): **P 3.545 mm/day against the predicted 3.527 (+0.018; the limit is 0.1), net TOA −4.55
+against −4.56 W m⁻²**. Against the old table's baseline (out/q53/t42_base_both): ΔP −0.091 (predicted −0.110), Δnet +1.59
+(predicted +1.59).
+
+### Step 2: the scores (sections 3–5, years 2–3; `tools/q56_score.py`, `out/q56/score/q56_score.md`)
+
+| run | P (screen) | net TOA (screen) | albedo | OLR | SW / LW CRE | D_SW global / 20°S–20°N | J | rows | H1 | H2 | H3 | N1 |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| default | 3.352 | −0.64 | 0.2956 | 240.4 | −48.7 / +24.4 | −3.29 / −16.01 | 17.79 | 17 / 19 | yes | yes | yes | yes |
+| base_new | 3.545 (3.527) | −4.55 (−4.56) | 0.3111 | 239.0 | −55.0 / +24.5 | −9.65 / −22.72 | 24.17 | 16 / 19 | no (P) | no | yes | no |
+| x784 | 3.403 (3.384) | +4.13 (+2.81) | 0.2787 | 241.3 | −44.0 / +22.7 | +1.20 / −5.57 | 17.05 | 16 / 19 | no (P) | yes | yes | no |
+| **x81** | 3.383 (3.371) | +3.25 (+2.04) | 0.2844 | 240.3 | −45.7 / +23.5 | −0.41 / −7.06 | **16.94** | **17 / 19** | yes | yes | yes | yes |
+| x527 | 3.411 (3.380) | +3.17 (+1.79) | 0.2832 | 240.7 | −45.5 / +23.3 | −0.20 / −6.24 | 16.20 | 16 / 19 | no (P) | yes | yes | yes |
+| x804 | 3.379 (3.377) | +2.93 (+1.33) | 0.2780 | 242.8 | −43.7 / +21.0 | +1.56 / −5.80 | 19.21 | 16 / 19 | yes | yes | yes | yes |
+
+E1…E8: default 1.54 2.08 0.82 0.93 0.40 3.00 0.65 0.00; base_new 2.06 2.78 0.82 0.94 0.53 3.16 0.66 0.00; x784 1.19 1.37 1.56 0.70
+0.15 3.26 0.38 0.00; x81 1.11 1.45 1.51 0.70 0.21 3.26 0.41 0.00; x527 1.12 1.42 1.52 0.69 0.23 3.14 0.44 0.00; x804 1.31 1.59 1.90
+0.74 0.38 3.24 0.42 0.00. Cover: default 0.666, x81 0.567, x804 0.532. Failing rows: default and x81 NH snow and cost; x804 also
+named regions; x784, x527 and base_new also global P. Section 5 (energy_diag against CERES): C_SW default +1.73, x81 +2.52; K_SW
+1.73 / 0.41; D_LW −1.33 / −2.31, C_LW +1.33 / +2.39.
+
+**Years 2 and 3 separately** (`tools/q56_years.py`): only the difference between the years is used, because the 5-day snapshots
+(the only output kept per year; `diagnostics.csv` is 5-daily too) bias the absolute values (default: SW CRE −53.7 against −48.7,
+J 22.2 against 17.8). P / net TOA / J, year 2 and year 3: default 3.356 / −0.90 / 18.13 and 3.347 / −0.39 / 17.46; base_new
+3.540 / −4.12 / 23.41 and 3.550 / −4.99 / 24.96; x784 3.407 / +4.01 / 17.32 and 3.399 / +4.26 / 16.80; **x81 3.377 / +3.24 /
+17.18 and 3.389 / +3.27 / 16.75**; x527 3.417 / +3.34 / 16.13 and 3.405 / +3.01 / 16.29; x804 3.380 / +2.94 / 19.63 and 3.378 /
++2.92 / 18.83. x81 meets the rain row in both years. Rows per year are not counted (that needs the 6-hourly maps).
+
+**The screen against the runs:** the rain estimate was low by +0.018 (base_new), +0.019 (x784), +0.012 (x81), +0.031 (x527) and
++0.002 (x804) mm/day, mean +0.016. The net TOA estimate was good for the baseline (+0.01) and low by 1.2–1.6 W m⁻² for every
+candidate (not diagnosed here).
+
+### Step 3: the winner — **x81**
+Eligible (H1, H2, H3 online): x81 and x804. By section 7: x81 has more rows (17 against 16); the noise rule does not apply
+(different row counts). **Against the default, x81 loses no row** (cost row left out; both fail NH snow and cost). Worse E terms:
+**E3 cover 0.82 → 1.51** (cover 0.567, default 0.666) and **E6 winter RH 3.00 → 3.26**. Better: E1 band error 1.54 → 1.11, E2
+tropical net CRE 2.08 → 1.45 (−35.2 → −28.9), E4, E5, E7. Knobs: rh_crit_surface 0.9474, rh_crit_upper 0.8762, water_ratio
+0.04057, water_max 1.101e-4, conv_coef 0.1858, conv_max 0.5243, lts_intercept −0.5976. Its gate run started (above).
+
+### Rulings recorded (owner order, step 5)
+The aerosol stays off (its screen is information only); both shortwave keys stay on; the gate run is not an adoption. The Yang
+et al. (2013) albedo gap and PR #65 (an unmerged draft until after the final Earth run) are in "READ THIS FIRST" (101ecc2).
+
+### Recommendation
+Score the gate run (years 2–6) by the same rule when it ends; if it keeps H1–H3 and N1, adopt x81 with both keys at the next
+decision, then the slab pair (400 / 800 ppm) and the coupled run, which wait for the owner's answer to this checkpoint. Its
+rain (3.38, 0.02 below the limit, with the screen's mean error +0.016) is the row nearest to failing.
+
+### Not done
+Step 4 (second screen): not needed. Step 7, the idle cost benchmark: still open (the gate run itself is a long job). The gate
+run's score: after it ends. No figures were made in this step.
+
 ## Open questions for the owner
 
 Latest ruling each; history in [open-questions.md](progress/open-questions.md), closed ones in
@@ -1856,6 +1922,8 @@ Latest ruling each; history in [open-questions.md](progress/open-questions.md), 
     **Owner (2026-12-17, second decision):** one corrected fit (flux weighting, smooth elimination, replacement), the rule
     unchanged, 300 new held-out columns. **Result: passes with 12 terms**; screen: 8 sets eligible, 7 with N1; T42 baseline and
     four candidates running (entry 2026-12-17, second ruling). In work.
+    **Step 5 (entry 2026-12-18):** x81 is the winner by section 7 (17 / 19 rows, N1 met, J 16.94, no row lost against the
+    default); its T42 gate run (1 + 5 years) is running. The slab pair and the coupled run wait for the owner (checkpoint 4).
 51. **Both shortwave keys on Earth.** Owner (2026-12-16, ruling 4): the recommended plan in two parts; part A (cost,
     calibration, gate) this session with both keys and the solar spectrum; part B (coupled T42 rerun, default change) waits.
     Step 3 (cost) done; steps 4–5 stopped by ruling 3's rule (question 53). Part A restated at about 17 h, part B about 57 h

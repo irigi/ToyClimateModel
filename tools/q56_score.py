@@ -130,8 +130,9 @@ def main():
     out = {"runs": res, "eligible": elig, "winner": winner, "why": why, "default_abs_d_sw": d0}
     if winner:
         w, d = res[winner], res["default"]
-        out["rows_lost"] = [{"row": k, "default": d["rows_value"].get(k), "winner": w["rows_value"].get(k)}
-                            for k, v in d["rows_pass"].items() if v and not w["rows_pass"].get(k) and "cost" not in k]
+        out["rows_lost"] = [{"row": k, "default": d["rows_value"][i], "winner": w["rows_value"][i]}
+                            for i, k in enumerate(p5_score.p5_rows.SHORT)
+                            if d["rows_pass"][i] and not w["rows_pass"][i] and not k.startswith("cost")]
         out["E_worse"] = [{"E": k, "default": d["E"][k], "winner": w["E"][k]} for k in d["E"] if w["E"][k] > d["E"][k]]
     (a.out / "q56_score.json").write_text(json.dumps(out, indent=1, default=str))
     f = lambda x, s="{:.2f}": "—" if x is None else s.format(x)  # noqa: E731
