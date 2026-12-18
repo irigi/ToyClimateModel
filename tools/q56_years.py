@@ -1,7 +1,7 @@
 """Per-year pseudo-runs for the noise rule of the Earth retuning (docs/tuning.md, "Earth retuning with both shortwave
 keys: the rule", section 7.3: J and the row count also for years 2 and 3 separately).
 
-A run keeps one climatology for its whole window (years 2-3). This tool writes, for a run and a set of model years, a
+A run keeps one climatology for its whole window (years 2 to the last). This tool writes, for a run and a set of model years, a
 pseudo-run folder that the scoring tools (`tools/p5_score.py`, `tools/energy_diag.py`) read as a run:
   - `fields/`: links to the 5-day snapshots of those years only (the scores that read snapshots after the climatology
     start, e.g. the winter low cloud and the liquid water path, then see only those years);
@@ -10,13 +10,13 @@ pseudo-run folder that the scoring tools (`tools/p5_score.py`, `tools/energy_dia
     of day, against the run's 6-hourly means). The other maps (e.g. rh_low, huss, evap, the zonal statistics behind the
     Hadley cells) stay the two-year means: those terms do not change between the pseudo-years;
   - `diagnostics.csv`: the rows of those years only; `meta.json`, `run_health.json`, `restart/` as the run's.
-The same construction for years 2-3 together ("y23") measures the error of the snapshot substitution against the
+The same construction for all scored years together ("yall"; years 2 to the last whole year of the run's length) measures the error of the snapshot substitution against the
 run's real score. These are estimates for the noise rule, not the score of the run.
 
 Measured on the checkpoint-2 runs (`out/q53/t42_default`, `t42_base_both`): the substitution is biased (5-day
 instantaneous snapshots at one time of day): y23 against the real score, SW CRE −53.7 against −48.7 W m⁻², J 22.22
 against 17.79 (default), 29.38 against 23.55 (baseline); row counts lose the map correlation, the diurnal range and G.
-So only the **difference** between the years is used: J(year) ≈ J(run) + J_snap(year) − J_snap(y23) (default: 18.14 /
+So only the **difference** between the years is used: J(year) ≈ J(run) + J_snap(year) − J_snap(yall) (default: 18.14 /
 17.47; baseline: 24.06 / 23.06), and no per-year row count is claimed. `diagnostics.csv` is written at the same 5-day
 cadence (73 rows a year, instantaneous), so global energy per year is biased the same way (baseline net TOA −5.00 from it
 against −6.14 from the climatology); per-year globals are likewise given as the climatology value plus the year's
@@ -92,13 +92,22 @@ def build(run, out, years, tag):
     return dst, sorted(replaced)
 
 
+def windows(run):
+    """[(tag, years)]: each scored year (2 to the last whole year of the run's length) and all of them ("yall")."""
+    meta = json.loads((run / "meta.json").read_text())
+    n = int(round(float(meta["config"]["length"]) / float(meta["calendar"]["year"])))
+    if n < 3:
+        raise SystemExit(f"{run}: {n} year(s); the noise rule needs at least years 2 and 3")
+    return [(f"y{k}", {k}) for k in range(2, n + 1)] + [("yall", set(range(2, n + 1)))]
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     ap.add_argument("runs", nargs="+", type=pathlib.Path)
     ap.add_argument("--out", type=pathlib.Path, required=True)
     a = ap.parse_args()
     for run in a.runs:
-        for tag, ys in (("y2", {2}), ("y3", {3}), ("y23", {2, 3})):
+        for tag, ys in windows(run):
             dst, rep = build(run, a.out, ys, tag)
             print(f"{dst}: {len(list((dst / 'fields').iterdir()))} snapshot files; replaced maps: {' '.join(rep)}")
 
