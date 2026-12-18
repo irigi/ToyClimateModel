@@ -305,7 +305,7 @@ def main():
     np.save(out / "basin.npy", bas.astype(np.int32))
     np.save(out / "receiver.npy", res["rec"])
     area = (np.cos(lat)[:, None] * np.ones((1, nlon)))
-    info = {"label": LABEL, "run": str(w.run), "grid": {"nlat": nlat, "nlon": nlon, "res_deg": a.res},
+    info = {"label": LABEL, "run": str(w.run.resolve()), "grid": {"nlat": nlat, "nlon": nlon, "res_deg": a.res},
             "runoff": what,
             "method": "Priority-Flood (Barnes et al. 2014, Alg. 1), D8 steepest descent on the filled surface, "
                       "flood parent on flats; sea = below-sea-level cells connected to the model's ocean; "

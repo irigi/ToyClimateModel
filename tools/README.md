@@ -49,7 +49,8 @@ and P5 searches are in [archive/](archive/README.md).
 | `fig_downscale.py` | a region of a downscaled run beside the model cells | P8 figures |
 | `layers.py` | further layers: Whittaker, biotemperature, `glacier`, snow line (Ohmura 1992), wind roses, ocean currents | `test_layers.py` (P8 step 6) |
 | `rivers.py` | rivers and lakes: runoff routed on the relief (Priority-Flood, D8), discharge, basins, the Earth ranking | `test_rivers.py` (P8 step 5) |
-| `export_layers.py` | map layers for other tools, from a downscaled folder | `scripts/night_runs` (P8 groundwork) |
+| `geotiff.py` | minimal GeoTIFF writer: single band, geographic grid on the planet's sphere | `export_layers.py`, `test_geotiff.py` (P8 step 7) |
+| `export_layers.py` | map layers for other tools (16-bit PNG and GeoTIFF), from a downscaled folder | `scripts/night_runs` (P8 groundwork) |
 | `fetch_reference.py` | Earth reference data (`reference/derived/`) | Earth cases and scorecards |
 | `make_planet.py` | procedural test-world heightmap | `cases/worlds/` |
 | `make_ape_sst.py` | APE Control SST maps, optional offset | `cases/bench/p4_feedback/` |

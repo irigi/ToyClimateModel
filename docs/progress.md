@@ -4232,6 +4232,63 @@ Five findings, all fixed, each with a test (rule 9):
 - Holdridge life zones (question 124); P/PET (after steps 6–8).
 - Wind roses on the final Earth run, which keeps the viewer's hourly stream for one year.
 
+## 2026-12-18 (3) — P8 tools, guide step 7: GeoTIFF (worktree `tcm-wt-maps`, branch `p8-geotiff` on `p8-layers`)
+
+Post-processing only; no model change, no new dependency. Files: `tools/geotiff.py` and `tools/test_geotiff.py` (new);
+`tools/export_layers.py`; `tools/README.md`.
+
+### What
+- **`tools/geotiff.py`**: my own uncompressed, single-band writer (the guide's second option). The project gains no
+  dependency.
+  - Classic TIFF, with the GeoTIFF tags ModelPixelScale, ModelTiepoint and GeoKeyDirectory.
+  - CRS: a user-defined geographic CRS on a sphere of the planet's radius, from the run's meta.json. For Earth that is
+    the model's 6,371,220 m sphere, not WGS84.
+  - Data types uint8 to float64; nodata in GDAL_NODATA; the product's label in ImageDescription.
+- **`tools/export_layers.py`** writes a GeoTIFF of the physical values beside each 16-bit PNG:
+  - `temp_annual`, `temp_warmest`, `temp_coldest` (°C), `precip_annual` (mm per 365.25 days), `koppen_codes`,
+    `elevation`;
+  - the fine layers of `further/` (whittaker, biotemperature, glacier_possible, glacier) and of `rivers/` (discharge,
+    lake depth, basin; on the rivers grid);
+  - each GeoTIFF carries its own product's label.
+- It now works in row bands; before, it loaded all 12 months in float64, which is 3.2 GB for a 4096 × 8192 world.
+- **Independent reader:** GDAL 3.12.2, through rasterio 1.5.2 installed in a scratch venv only, not the project's.
+  Pillow, which comes with matplotlib, reads the values as a second reader. `gdalinfo` and QGIS are not installed.
+
+### Measured
+- `tools/test_geotiff.py`: 55 checks (rule 7 was added after the review), 0 failed.
+  - Synthetic files: values exact in five types (Pillow and GDAL); bounds (0, −90, 360, 90); north up; geographic.
+  - Sphere radius 6,371,220 m for Earth and 3,389,500 m for Mars (GDAL reads `SPHEROID[…,6371220,0]`).
+  - A window (350°E, 10°N, 0.25°) has the right bounds; nodata and the label read back.
+  - Values at a longitude and latitude through GDAL's own transform match the array.
+- Earth x81 export: all 13 GeoTIFFs open in GDAL, whole globe, on the model sphere, labelled.
+  - `temp_annual` at (12.5°E, 46.5°N), (290°E, 20°S) and (0.04°E, 89.96°N): 1.8220, 20.6906 and −13.6855 °C, equal to
+    the mean of the downscaled tas to 1e-4 K.
+  - `koppen_codes` there: 26, 5, −1, equal to koppen.npy.
+- Export of Earth x81 (2160 × 4320, 13 GeoTIFFs and 6 PNGs): 10 s, peak 1.25 GB. One float32 layer is 37 MB.
+
+### Figure (opened)
+- `geotiff_readback_x81.png`: `temp_annual.tif` and `river_discharge.tif` as GDAL reads them, drawn with GDAL's bounds.
+  The continents are in place and north is up. The annual temperature runs from about −40 °C over Antarctica to above
+  30 °C in the Sahel; the rivers are on their basins.
+
+### Review (`/code-review medium`) and fixes
+Four findings, all fixed and tested (rule 7):
+1. When `downscaled.json` named a relative run that could not be found, the radius silently fell back to Earth's.
+   Now:
+   - downscale, layers and rivers record the resolved run;
+   - the exporter looks for the run from the current folder and from the downscaled folder's ancestors;
+   - if it is not found, the export stops with a reason (`--radius` overrides).
+2. `layers.json` held a bare `NaN`; nodata is now `"nan"` and the file is strict JSON.
+3. `glacier_fine` had no sea value. It now has −1 at sea and its own fine-grid label.
+4. Further and river layers of another run were exported. They are now skipped, with a status naming both runs.
+
+### Checks
+- `scripts/check`: no Rust change.
+
+### Not done
+- Compression and tiling (not needed below 4 GiB). Multi-band files: each month would be a band, and the guide asks for
+  single-band.
+
 ## Open questions for the owner
 
 Latest ruling each; history in [open-questions.md](progress/open-questions.md), closed ones in
