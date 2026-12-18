@@ -184,13 +184,14 @@ def export(downscaled, outdir=None, geotiff_on=True, radius=None):
     rlab = rj.get("label") or ("Rivers and lakes routed from the model's runoff climatology (statistical "
                                "post-processing, not model output).")
     rivers_other = rj and not same_run(rj.get("run"), run)
-    for name, unit, kind in [("discharge", "m3/s", "f"), ("lake_depth", "m (filled depressions)", "f"), ("basin", "basin id (flat index of the mouth), -1 sea", "b")]:
+    for name, unit, kind in [("discharge", "m3/s", "f"), ("lake_depth", "m (filled depressions)", "f"),
+                             ("open_water", "1 open water (terminal lakes, spilling depressions > 1 m), 0 not", "u"), ("basin", "basin id (flat index of the mouth), -1 sea", "b")]:
         f = rv / f"{name}.npy"
         if f.exists() and rivers_other:
             meta[f"river_{name}"] = {"status": f"not exported: {rv} was made from run {rj.get('run')}, not {run}"}
         elif f.exists():
             arr = np.load(f, mmap_mode="r")
-            arr = np.asarray(arr).astype(np.int32 if kind == "b" else np.float32)
+            arr = np.asarray(arr).astype({"b": np.int32, "u": np.uint8}.get(kind, np.float32))
             tif(out, f"river_{name}", arr, ctx, nodata=-1 if kind == "b" else None, unit=unit, label=rlab,
                 extra={"note": "rivers grid (tools/rivers.py --res), not the heightmap grid"})
         else:

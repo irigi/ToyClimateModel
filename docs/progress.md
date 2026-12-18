@@ -4802,6 +4802,286 @@ a / b / c 21–23 / 0.7–0.8 / 32–40 s. Figure (opened): `docs/figures/P10/g2
 ratios on a log scale with 1.10 dashed: margin bars 8–16, interior bars 0.67–1.14). Next: "coasts finer than the
 cells" (own PR), then deposition and varying roughness, one K re-fit at the end.
 
+## 2026-12-18 (7) — P8: P/PET and the lake balance, Priestley & Taylor (1972) (worktree `tcm-wt-maps`, branch `p8-pet`)
+
+Owner ruling 7, with the paper in `out/papers` (`mwre-1520-0493_1972_100_0081_otaosh_2_3_co_2.pdf`). Post-processing
+only; no model change. Files: `tools/pet.py` and `tools/test_pet.py` (new); `tools/layers.py`, `tools/rivers.py`,
+`tools/test_rivers.py`, `tools/README.md`.
+
+### Transcribed (in `tools/pet.py`)
+- Eq. (14): the potential evaporation of a saturated surface, PE = 1.26 s/(s+γ)(R − G), in energy units.
+- s = ∂q_s/∂T at the surface temperature; γ = c_p/L.
+- α = 1.26 is "the overall mean (land and water)"; it is 1.28 without the fluxatron data.
+- Checks given in the paper: s/(s+γ) = 0.56 at 10 °C and 0.82 at 35 °C.
+
+### Choices (stated)
+- The model's own liquid-water q_s (IFS form) and its L = 2.5e6 J/kg, so that PE and the model's evaporation use the
+  same water.
+- R − G = shf + lhf, monthly (over land, the surface energy balance), with ts and ps.
+- A month with negative available energy has PE = 0.
+- P/PET is on the model grid, land only.
+- The lake evaporation uses the land cells' available energy, not an open-water surface's. This is an approximation,
+  stated in `rivers.json`.
+
+### Built
+- **`layers.py` `p_pet`:** `p_pet.npy` and `pet.npy` (mm per 365.25 days), and a figure.
+  - Without shf, lhf, ts or ps: "not available", naming the field.
+  - Earth x81, eq6 and the test world saved no `shf` or `ps`, so P/PET there is not available. Both fields are on
+    question 119's list for the final Earth run.
+- **`rivers.py` lake balance:**
+  - Each connected filled region is one lake. It leaves at its spill cell: rim cells that drained elsewhere are
+    redirected to it.
+  - A lake can evaporate up to its area times the open-water PE.
+  - Terminal lakes (inflow < E·A) have no outflow and a wet area of inflow/E; their level is lowered to fit.
+  - Budget: outflow + sinks + lake evaporation = runoff.
+  - `--lake-mode closed` (the default; question 128): only terminal lakes evaporate. `all`: every lake evaporates.
+
+### Measured
+- Tests:
+  - `tools/test_pet.py`: 10 checks, 0 failed. s/(s+γ) is 0.562 at 10 °C and 0.834 at 35 °C (paper: 0.56, 0.82;
+    0.824 with L(35 °C) and the psychrometric s). The analytic s matches the finite difference to 9.4e-10.
+  - `tools/test_rivers.py`: 31 checks, 0 failed. Rule 10 covers the lake balance on a synthetic bowl: terminal and
+    open cases, the budget to 1e-9, and one outlet per lake.
+  - Two rules were amended after their first run, openly in the rule text:
+    - pet rule 1: L(T) alone did not explain the 35 °C gap;
+    - rivers rule 10d: the routing out of a lake changes with one outlet, so per-sea-cell identity does not hold;
+      the total does.
+- **P/PET, explorer** (`p9/t42_explorer`, the only run with shf and ps; an earlier Earth, not an accepted one).
+  - Land-area shares:
+
+    | class (P/PET) | share of land |
+    |---|---|
+    | no PE (the ice sheets) | 8.3 % |
+    | hyper-arid (< 0.05) | 0.7 % |
+    | arid (0.05–0.2) | 7.6 % |
+    | semi-arid (0.2–0.5) | 12.7 % |
+    | dry sub-humid (0.5–0.65) | 5.7 % |
+    | humid (≥ 0.65) | 65.0 % |
+
+    The class boundaries are UNEP's (Millennium Ecosystem Assessment 2005, *Ecosystems and Human Well-being: Current
+    State and Trends*, ch. 22 "Dryland Systems", Safriel & Adeel, Table 22.1, p. 627); a drawing aid only.
+  - Medians: Sahara 0.09 (PE 1085 mm), Arabia 0.25, central Australia 0.42, Amazon 1.24 (PE 1329 mm), western Europe
+    2.32 (PE 635 mm).
+  - Expected only, not a criterion: drylands (< 0.65) cover 41.3 % of Earth's land, hyper-arid included (same source,
+    p. 626 and Table 22.1, p. 627: hyper-arid 6.6 %, arid 10.6 %, semi-arid 15.2 %, dry subhumid 8.7 %). Its PET is
+    Thornthwaite's, from 1951–1980 station data, not Priestley & Taylor's. Here drylands are 26.7 %, with hyper-arid
+    0.7 % against 6.6 %.
+- **Lake balance, explorer** (0.25°, the stand-in runoff (P − E)⁺: the explorer saved no `mrro`):
+  - 4254 filled depressions cover 17.0 million km² (Earth's lakes, from memory: about 2.5–3 million km²).
+  - Mode `all`: lakes evaporate 3.17e5 m³/s, 21 % of the runoff, mostly from depressions that rivers cross.
+    The largest is 748,000 km² with 75,000 m³/s flowing in: flats of the averaged relief, not lakes.
+  - Mode `closed`: 1116 terminal lakes evaporate 46,643 m³/s (3.2 % of the runoff) over a wet area of 1.44 million
+    km². Outflow to the sea is 1.43e6 m³/s; the budget closes to 1.6e-16.
+  - The largest terminal lakes, by their lowest cell and wet area:
+
+    | lake | where | wet area | in Earth's map |
+    |---|---|---|---|
+    | Chad | 16.9°N, 16.1°E | 230,000 km² | closed basin |
+    | Tarim | 42.9°N, 89.1°E | 208,000 km² | closed basin |
+    | Lake Michigan | 44.6°N, 86.9°W | 119,000 km² | **drains to the sea in reality** |
+    | Makgadikgadi/Okavango | 20.6°S, 24.9°E | 112,000 km² | closed basin |
+    | Aral | 43.9°N, 60.4°E | 78,000 km² | closed basin |
+    | Amazon, Xingu | 8.6°S, 52.6°W | 37,000 km² | **an artefact** |
+    | Ebinur/Balkhash | 44.9°N, 83.1°E | 33,000 km² | closed basin |
+    | Lake Superior | 47.6°N, 87.1°W | 30,000 km² | **drains to the sea in reality** |
+    | Lake Malawi | 11.4°S, 34.4°E | 21,000 km² | **drains to the sea in reality** |
+    | Yemen | 15.9°N, 47.6°E | 21,000 km² | **an artefact** |
+    | Great Basin | 39.6°N, 118.6°W | 16,000 km² | closed basin |
+
+    The Great Lakes and Malawi close because the heightmap holds their bathymetry and, with the stand-in runoff,
+    their inflow is below E·A.
+  - The Caspian is part of the model's sea.
+
+### Figures (opened)
+- `p_pet_explorer.png`: arid Sahara, Arabia, inner Australia, the US Southwest and central Asia; humid tropics,
+  boreal zone and western Europe; no PE over the interior of Antarctica.
+- `lakes_explorer.png`: terminal lakes in blue at the basins above. Dry closed basins are in orange (the Sahara,
+  Arabia, central Asia, the Lake Eyre basin, the Great Basin). Depressions rivers cross are in grey (Congo Cuvette,
+  Amazon, West Siberia) and no longer evaporate.
+
+### Code review (medium), three findings, all fixed with tests
+- A terminal lake smaller than one cell, or one with a flat bottom, had no wet cell. The level now lies halfway to
+  the next higher height. New rule 10f failed before the fix (0 and 0 wet cells) and passes after (1 and 63).
+- The catchments of terminal lakes were labelled with the sea mouth past the spill. They now carry the lake's own
+  label, whose outflow is 0. New rule 10g.
+- `p_pet` crashed without a land snapshot. It is now "not available", naming land (a new test_pet check).
+- The explorer numbers above did not change (1116 terminal lakes, 46,643 m³/s, 1.44 million km²).
+
+### Owner ruling on question 128 (2026-12-18), built
+- The default stays `closed`: only terminal lakes evaporate. The reason: with `all`, filled depressions take 21 % of
+  the runoff, mostly flats of the averaged relief that rivers cross.
+- A depression that spills is drawn as open water where it is deeper than 1 m (`rivers.OPEN_WATER_DEPTH`). It takes no
+  evaporation beyond its land's. A terminal lake's wet cells are open water at any depth.
+- New output `open_water.npy` (uint8), exported as `river_open_water`. `rivers.json` gives the share and the rule.
+  The river map draws this mask; it used to draw filled depth > 1 m.
+- `tools/test_rivers.py` rule 10h (two new checks; 38 in all with the Dai & Trenberth checks from main, 0 failed):
+  - two pits on flat plateaus, 0.50 m and 2.00 m deep, both spilling: only the 2 m pit is open water, and lake
+    evaporation is 0;
+  - the terminal lake of 10a: all 32 of its wet cells are open water, 7 of them 1 m deep or less.
+- Explorer, rerun (`closed`): open water covers **12.08 million km², 8.4 % of land**. Filled depressions cover 12.37
+  million km² after the terminal lakes are lowered. The 1 m rule leaves out 0.35 million km² of shallow fill. Terminal
+  lakes are unchanged: 1116, 46,643 m³/s, budget 1.6e-16.
+- Figure `open_water_explorer.png` (opened). Open water in magenta covers the Congo's Cuvette Centrale, the central
+  Amazon, the Sudd, West Siberia, the Tarim and Chad basins, and patches across Tibet and Siberia. Rivers cross the
+  flats unchanged. Those flats are deep enough in the filled relief to pass the 1 m rule.
+- **Limitation of the Earth heightmap (recorded; the rule is unchanged):** `ETOPO5` holds lake beds, not lake surfaces.
+  So the Great Lakes and Lake Malawi fill as depressions, and with the stand-in runoff they close.
+  - Candidate sources with lake surfaces, from memory and not yet read (the USGS report returned 403):
+    - GMTED2010 (Danielson & Gesch 2011, USGS Open-File Report 2011-1073), a land elevation model with water bodies at
+      their surface;
+    - HydroLAKES (Messager et al. 2016, Nature Communications 7, 13603), lake outlines with a surface elevation each.
+
+### Not done
+- P/PET on the fine grid.
+- Lakes on Earth with the model's own `mrro`: no run has both `mrro` and `shf`.
+- Open-water net radiation for lakes (albedo and temperature of water): that would be a new number.
+
+## 2026-12-18 (8) — P8 guide step 4: orographic rain, Smith & Barstad (2004) (worktree `tcm-wt-maps`, branch `p8-orographic`, stacked on `p8-pet`)
+
+The paper is in `out/papers/smith2004.pdf` (question 122). Its formulas were transcribed from the rendered pages
+(the text layer garbles them) into the docstring of `tools/orographic.py`: (12), (13), (40), (49), (50), (A1)–(A13),
+the parameters of Fig. 3 and Table 3. Post-processing only; no model change. Files:
+- new: `tools/orographic.py`, `tools/test_orographic.py`, `tools/orographic_boxes.py`, and the boxes file
+  `docs/plans/p8_step4_boxes.toml` (committed alone, before WorldClim was fetched);
+- changed: `tools/downscale.py` (`--orographic`, no longer refused), `tools/README.md`.
+
+### Built
+- **`downscale.py --orographic`:** the orographic term is added to the bilinear precipitation before the factor per
+  cell, then clipped at 0. That is the paper's (40), with the model's rain as P_∞. The factor then keeps every model
+  cell's mean (SPEC: "the correction redistributes, it does not create water").
+- **Terrain:** the relief the model does not resolve, i.e. the fine elevation minus the model orography.
+- **Per 10° window and month:** the monthly u850 and v850, T_0 = tas, the model's own lapse rate γ, and ps.
+  - Γ_m is the pseudo-adiabat averaged over the first km, as the paper defines it.
+  - N_m comes from (A13): the model's own moist stability, as SPEC asks.
+  - C_w and H_w come from (A9) and (A4).
+- **τ_c = τ_f = 1000 s:** the paper's worked examples. The model has no such time scale (question 129).
+  Since the ruling on question 129 these values are marked in the code and in `downscaled.json` as taken from the paper.
+- **Windows:** 10° on a stride of 5°, each solved on a plane with a tapered margin of 5°, blended with weights that
+  add up to 1.
+
+### Measured
+- **`tools/test_orographic.py`: 24 checks, 0 failed.**
+  - The paper's single ridge (Fig. 3, the guide: "peak within 5 %"):
+
+    | half-width | maximum here | the paper | difference | where |
+    |---|---|---|---|---|
+    | a = 15 km | 2.890 mm/h | 2.96 | −2.4 % | at the crest |
+    | a = 40 km | 2.300 mm/h | 2.33 | −1.3 % | 11 km before the crest; the paper: about two-thirds of the way up |
+
+  - The raw upslope rates are 14.93 and 5.60 mm/h; the figure shows 15 and 5.6.
+  - The sinusoid efficiency (50) matches to 1e-6 (0.070711).
+  - With N_m = H_w = τ = 0 the upslope model (3) is recovered to 1.6e-14.
+  - The appendix values:
+    - Γ_m over the first km is within 0.67 K/km of the paper's "about" −9 … −5 K/km;
+    - for γ = −4 K/km at 273 K: N_m 0.0100 (paper 0.0104), Γ_m/γ 1.70 (1.75), H_w 3440 m (3.4 km).
+  - The windows against one large plane: 0.29 % at a window centre, 0.54 % between two centres, 1.71 % at 67.5°N.
+  - The downscaling with `--orographic`: cell means kept to 5.4e-16, the windward slope wetter, and a run without
+    u850 stops naming it.
+  - Two faults of the test, not of the code, were fixed after the first run, openly in the rule text: the amplitude
+    of a sampled sinusoid, and the window's latitude.
+- **Explorer at 1/12°** (`p9/t42_explorer`, an earlier Earth, not an accepted one), after the review fixes:
+  - Run time: plain 48 s, with `--orographic` 223 s.
+  - Cell means: 1.1e-15 in float64, 2.3e-8 as written.
+  - 1876 windows a month hold land.
+  - N_m = 0 (moist-unstable by (A13)) in 1125–1351 of them. The model's lapse rate from tas to 850 hPa (6–10 K/km in
+    the boxes) is steeper than Γ_m (−4 to −6 K/km). γ was raised to −1 K/km in 8–225 windows a month.
+  - No cell-month had all its rain clipped (before the sea fix: 90).
+  - Köppen shares change: Af falls from 2.9 % to 1.2 % of land, Am from 5.3 % to 3.7 %.
+- **The four boxes** (WorldClim 2.1, 5′, 1970–2000, Fick & Hijmans 2017):
+
+  | box | windward − lee, WorldClim | plain | with S&B | r plain | r with S&B |
+  |---|---|---|---|---|---|
+  | Alps | +448 mm | +91 | +1638 | 0.252 | **0.355** |
+  | Cascades | +1444 | +108 | +1675 | 0.518 | 0.402 |
+  | southern Andes | +1597 | +863 | +939 | 0.589 | 0.334 |
+  | Himalaya | +1227 | +986 | +5780 | 0.679 | 0.205 |
+
+  The first comparison, before the review's sea fix, gave the same verdict:
+  - with S&B: +1656, +1762, +1524 and +5777 mm;
+  - r: 0.342, 0.490, 0.455 and 0.206.
+
+  - **Sign: met in all four**, with S&B and also without it.
+  - **Correlation higher than plain interpolation: 1 of 4, not met** (the guide: 3 of 4 is enough).
+  - Cause, read from the figure: the term is computed as if the monthly-mean flow were saturated all month. It is
+    then tens of times the model's rain, and after the clipping and the factor every windward slope gets the cell's
+    water and every lee slope almost none: ridge-by-ridge stripes that WorldClim does not have.
+  - Recorded, not changed: a change of method chosen after seeing WorldClim would be tuning on the evaluation
+    (question 129).
+- **Code review (medium), two findings, both fixed with tests:**
+  - With `--orographic`, a missing field wiped the folder's earlier outputs. The term is now computed before any
+    output is opened, and the temporary file is removed on failure.
+  - Over the sea, the model's spectral ripple was taken as relief. The term is now 0 at sea.
+  - Both new checks failed on the code before the fix (480 windows on a sea world; outputs overwritten).
+- **WorldClim:** `wc2.1_5m_prec.zip` was fetched into `out/reference/` of this worktree (not committed),
+  sha256 `165da717…b344e`.
+
+### Figures (opened)
+- **`smith_barstad_fig3.png`:** the paper's Fig. 3 recomputed. The dash-dot curve has its maximum at the crest for
+  a = 15 km and about 11 km before it for a = 40 km, with rain ending about 12 km into the lee, as in the paper. The
+  raw and dynamics-only curves have spikes at the slope breaks: Gibbs ringing and the hydrostatic response to the
+  kinks, which the paper's plot smooths.
+- **`orographic_boxes_explorer.png`:** WorldClim, plain and with S&B in the four boxes, with the windward (red) and
+  lee (orange) sides.
+  - WorldClim: the wet northern Alpine rim, the wet west Cascades and Chilean Andes, the Himalayan front, and dry
+    Tibet and Patagonia.
+  - Plain: T42 blocks with weak contrasts.
+  - With S&B: stripes of saturated and dry pixels on every ridge, and even blocks in the Ganges plain (the clipped
+    cells).
+
+### Owner ruling on question 129 (2026-12-18), built where it can be
+- **Per saved weather step:** the term is to be applied per saved step, on the final Earth viewer year
+  (`out/q56/coupled/view` in the main folder: hourly u850, v850, precip). That run does not exist yet, so this waits.
+  Until then `--orographic` stays off, and the correlation row stays **NOT MET** with the table above. The boxes and
+  the criterion are unchanged.
+- **τ_c = τ_f = 1000 s:** cited in `orographic.py` and recorded in `downscaled.json` as taken from the paper, not from
+  the model.
+- **Stability:** the term is now applied only where the paper's moist stability is positive (N_m² > 0 by (A13)) and
+  γ < 0 (the paper: "positive values of γ are not allowed"; at γ = 0 (A4) gives no H_w).
+  - Every other window adds 0 at its full blending weight. The term fades out towards it and is not stretched over it.
+  - The earlier floor N_m = 0 and the raising of γ to −1 K/km are removed.
+  - `tools/test_orographic.py`, 26 checks, 0 failed; `scripts/check` OK; code review (medium): no findings. Rule 4 was changed: an inversion and a moist-unstable case are
+    left out with their reason, and no value is substituted. Rule 4 also gained two new checks:
+    - no window applied gives 0 everywhere, and with the north half left out the north gets 0;
+    - south half + north half = all windows, to 1.1e-16. This check gives 1.0 on the code before the change, where
+      left-out windows also left the blending weights.
+- **Explorer at 1/12°, rerun** (`p9/t42_explorer`, 119 s; cell means 1.4e-15, 2.3e-8 as written):
+
+  | | per month |
+  |---|---|
+  | windows holding land | 1876 |
+  | applied | 514–666 |
+  | left out, unstable (N_m² ≤ 0) | 1125–1351 |
+  | left out, γ ≥ 0 | 4–178 |
+  | **share left out** | **64.5–72.6 %** |
+  | N_m median where applied | 0.0072–0.0109 s⁻¹ |
+
+  - Köppen shares are the same as without the term (Af 2.9 %, Am 5.3 % of land).
+  - The boxes, beside the table above (not in place of it):
+
+    | box | windward − lee, WorldClim | with S&B, stable only | r plain | r with S&B, stable only |
+    |---|---|---|---|---|
+    | Alps | +448 mm | +127 | 0.252 | 0.092 |
+    | Cascades | +1444 | +30 | 0.518 | 0.251 |
+    | southern Andes | +1597 | +833 | 0.589 | 0.506 |
+    | Himalaya | +1227 | +1009 | 0.679 | 0.664 |
+
+    Sign: 4 of 4. Correlation higher than plain: 0 of 4.
+  - Figure `orographic_boxes_stable_only.png` (opened). The stripes are weaker than before. In the Cascades and the
+    southern Andes they now lie mostly on the lee side, east of the crest: the moist windward windows are unstable
+    and left out, while the drier inland windows are stable. The Himalaya and Tibet are nearly the plain field with
+    faint ripples.
+  - Expected, not measured: per weather step, stability and wind vary with the weather, so the windows that apply
+    will differ from step to step.
+- **Cost of the per-step term** (measured: one window 6.1 ms with the terrain's transform kept, 2 threads):
+  - every hour of the year: 8760 × 1876 windows, about 28 h;
+  - every 6th hour: about 4.6 h;
+  - only the stable windows (about 30 %): about a third of either.
+
+  All are over an hour on the shared machine: question 190.
+
+### Not done
+- `--orographic` stays off: the atlas does not use it (`make_atlas` NOT_BUILT keeps `orographic_precip`) until
+  the per-step term on the viewer year is built and compared.
 
 ## 2026-12-18 (6) — P10 G3b, PR 3: painted worlds; two design notes — CHECKPOINT (branch `p10-g3b-paint`, stacked on `p10-g3b-earth`)
 
@@ -5126,6 +5406,145 @@ the first suspect is the order in `main.gd` (`--look` aims the globe before `--z
 
 **Question 150, evidence** (nothing changed): see the open question.
 
+## 2026-12-18 (7) — README for a newcomer, with a gallery from the viewer on main (branch `readme`); #106 brought up to date — CHECKPOINT
+
+**Rulings at the checkpoint** (owner, 2026-12-18, "Rulings at the checkpoint, and your next task: the README"):
+(1) #106 conflicted with main: origin/main merged twice (#109, then checked against #91), all entries and open questions of
+both sides kept; (2) my closed ice-sheet question, numbered 128, which Opus 6 holds, is **131** (done on `p10-g3b-paint`:
+`docs/progress/closed-questions.md`, the entry 2026-12-18 (6), the example and the test comment); new questions of mine take
+**210–219**; the five questions of the design notes stay unnumbered until that work is ordered; (3) painted history: (B)
+first, when ordered, the drawn history labelled as invented in `world.json` and wherever it is shown; not now. The generator
+panel belongs to viewer stage V2. No requests to other sessions. The slab-equilibrium runs stay proposals.
+
+**#106:** `scripts/check` OK after each merge (54df131 and its successor, 2 threads); GitHub check green on the pushed head;
+`git merge-tree` of the head with origin/main at 6922c14 (#91) has no conflict. The owner merged #106 at 19:55 UTC (5b6e073).
+
+**README** (`README.md`): a new top part in the order asked (what it is in three sentences; gallery; build and run the viewer;
+what the model can and cannot do; the plan and the papers). The previous README follows unchanged as the reference for
+working on the code (`## Layout` onward), so the anchors and other sessions' edits there keep working.
+
+### Gallery (`docs/readme/`, all opened and looked at before committing)
+Screenshots of the viewer built from origin/main (c63fe86) under a virtual display (`xvfb-run`, software OpenGL, `taskset` to 2 CPUs, `--play-threads=2 --play-disk=0`), 1600 × 900, resized
+to 1120 × 630 JPEG. Every caption names the run and says whether anything is invented detail:
+| image | run (read through a link farm in `out/readme/runs/`) | invented detail |
+|---|---|---|
+| `temperature.jpg` | `ToyClimateModel/out/p9/t42_explorer` (Earth T42, gate A, year 7), Year, equal-area | none |
+| `rain_july.jpg` | same, Month 6 (July) | none |
+| `winds.jpg` | same, Now 100 (day 2216.8), surface, map, `--after=45` (no invented storm on it) | none |
+| `ocean.jpg` | `ToyClimateModel/out/q38/t42/eq6` (coupled, years 45–50), Year, map | none |
+| `drawn_detail.jpg` | `tcm-wt-viewer/out/viewer/t42_detail`, Now 300 (day 2569.3), live planet, globe | drawn clouds and an invented storm (banner on) |
+| `storm.gif` | same, rain map with drawn detail, Now 286–318 every 2 h (days 2568.7–2570.0), 17 frames, 640 × 471, 1.6 MB | drawn rain and the storm's spiral (banner on) |
+| `generated_world.jpg` | `out/readme/run30_plates_s1` (mine, below), relief, globe | none |
+| `painted_world.jpg` | `out/g3b/run30_paint_sketch` (mine, entry (6)), relief, globe | none |
+
+Pictures of maps without storms were first taken with the viewer of c534793; when Opus 2's storm update reached main
+(c63fe86), all eight were taken again with the viewer of c63fe86 (2026-12-18 21:50–22:09), which is what is committed.
+The storm GIF frames from c534793 (same storm 67) were drawn the same way; not committed.
+
+### Measured
+- **Fresh clone** (`git clone https://github.com/irigi/ToyClimateModel.git` at c63fe86, Linux, Rust 1.99.1, the stock
+  Godot 4.3 download from godotengine's GitHub release into my scratch folder, `CARGO_BUILD_JOBS=2`):
+  `./run --single --build-only` **311 s**; the viewer then prints "toyclim extension not loaded" until
+  `godot --headless --path godot --import` has run once (checked before and after); `./run --single` opens the start page
+  (three live cases, opened and looked at); the live test world ran to day 1.89 in 30 s inside the viewer (globe on the
+  night side); `cargo run --release --bin toyclim -- run --config cases/viewer/testworld_t21.toml --out out/testworld
+  --length 30day` **485 s** wall including a 149 s build, exit 0, with the tested-range warning (285.0 K on day 0.38);
+  `./run --single -- --run-dir=out/testworld --map-id=temperature --projection=map --scale=now --index=6` shows day 30
+  (opened). The same command at index 0 shows the whole map in the lowest colour (the start state has no near-surface
+  temperature yet), so the README gives index 6.
+- **Generated world for the gallery:** `toyclim world generate --seed 1 --worlds-dir out/readme/worlds --threads 2` (main
+  c534793 binary): 120 s; land 0.2721 at the last moment (start 0.3000), heights −5760 to 5843 m, 7 plates, 22 rifts,
+  22 joins. Run 30 days at T21 (`RAYON_NUM_THREADS=2`): **269 s, exit 0**, energy closure **0.345 W/m²**, water
+  −1.4e-4 mm/day, spectral Courant max 0.363 (day 1.5), 0 steps above the warning; tested-range warning 285.0 K on
+  day 1.83.
+- **Images:** 7 JPEG stills 75–178 KB, GIF 1.6 MB; 2.5 MB in all. All opened and looked at.
+- **Thread budget:** viewer shots pinned to 2 CPUs (`taskset -c 6,7`, `LP_NUM_THREADS=2`); builds `CARGO_BUILD_JOBS=2`;
+  checks, builds, runs and shots one after another. One early shot (before the pinning) used about 3.4 cores for 54 s.
+- **README checks:** every link of the new part points to a file on main; no claim without an entry: P5 18/19 and the NH
+  snow row (status table), P6 11/15 and the four rows (status table, question 40), the defaults of 2026-12-18 (checkpoint 4
+  answer), the tested range (`docs/tested-range.md`), cost 1638 s on 12 threads (P9 V1 entry) and 678–773 s on 4 threads
+  (P10 plates entries), bitwise across threads and restart (M6 row), Merlis & Schneider 225.6 K (question 111 table),
+  Linsenmeier 90° (question 42), Yang albedo (known limitation), the ocean's boundary currents (P9 viewer entry of
+  2026-12-17), vegetation (PV row), P8 (status row), G2 grid and plains (questions 123, 128), non-goals (SPEC.md §1).
+
+### Found
+- **A fresh checkout does not load the extension** until Godot has imported the project once
+  (`godot --headless --path godot --import`); before that the viewer prints "toyclim extension not loaded; build it with
+  ./run" although the library is built. The README gives the import step; `./run` is unchanged (not my file to change).
+- **The viewer writes a drawn-detail cache beside a saved run** (`viewer-cache/drawn/`, default `--play-disk` 2048 MB). My
+  first two detail screenshots wrote 20 files (about 50 MB) into `tcm-wt-viewer/out/viewer/t42_detail/viewer-cache/drawn/`,
+  a folder that did not exist before (every file and the folder dated 20:40 or later); I removed that folder at once and
+  left `drawn-storms/` (Opus 2's, 12:13) untouched. All later shots read the runs through link farms in my own
+  `out/readme/runs/` with `--play-disk=0` and wrote nothing beside the source runs (my link farms have no cache).
+- **Opus 2's good storm (track 1955 of `out/p9/t42_explorer`, 6-hourly) showed no spiral in my test frame** with the viewer
+  of c534793 (before their storm update reached main; not tried again), and the planet view is on the night side there
+  at 18 UTC. Storm 11 of `t42_detail` (171 h in their listing) was not drawn in 16 frames with c534793 either. The GIF
+  uses storm 67 of `t42_detail` (28 h in their listing), drawn by both builds.
+- **Other writes into the source runs' caches, not mine:** `viewer-cache/drawn/` files of 21:32–21:34 in
+  `ToyClimateModel/out/p9/t42_explorer` and `tcm-wt-viewer/out/viewer/t42_detail`; I had no viewer running then (the
+  fresh-clone build was). Left alone.
+
+### Checks
+- `scripts/check` not run: no code, case or tool changed (README, images, this entry).
+
+### Not done
+- The generated world is the plate history alone: `world generate` printed "missing: … fine relief (nearest-cell map of
+  the icosphere), erosion and drainage (G2)", so the picture shows the plate model's cells. No climate picture of a
+  generated or painted world (30 days are not a climate); no longer run made (owner: the machine is full).
+- The build commands were run on Linux only (no macOS or Windows); the double-precision path (`./run` without
+  `--single`) was run with the owner's Godot build, not from a fresh clone.
+- The slab-equilibrium runs of the painted worlds stay proposals; the five questions of the design notes stay unnumbered.
+
+## 2026-12-18 (8) — P10 G3b and the README: final state (Opus 8; worktree `tcm-wt-worlds`) — lines of work finished, holding
+
+Owner, 2026-12-18 (answer to the README checkpoint): #116 is read on GitHub; the proposal that `./run` runs the Godot
+import on a first build, and the day-0 colours of a saved run, went to Opus 2 with the owner's ruling; I do not change
+`./run`. My lines of work are finished. No code in this entry, no run.
+
+**On main (merged by the owner)**
+- **#99, G3b PR 1:** PNG and GeoTIFF input for `toyclim world import`. Row 7 is bitwise for both formats.
+- **#100, G3b PR 2:** alternative Earths (`toyclim world earth`). Row 6 (the ETOPO part) is bitwise, and a remake gives
+  identical bytes. Three example worlds ran 30 days at T21 (`docs/examples/world_edits/`).
+  - The −120 m world is `earth_sea_level_only_m120`, described as "sea level only, not an ice-age world"
+    (question 131, closed).
+  - Tibet lowered to 500 m was accepted as documented.
+- **#106, G3b PR 3:** painted worlds (`toyclim world paint`, mask or sketch, ridge strokes, relief from Earth's
+  hypsometry measured on ETOPO5). Row 6 (the painted part) is met: no pixel lies beyond one fine pixel of the painted
+  coast at 1°, 0.5° and 2°, and land matches pixel for pixel at the image's own resolution.
+  - The two example worlds (`docs/examples/world_paint/`) ran 30 days at T21: twin 388 s, sketch 421 s, exit 0.
+  - Also merged: the four code-review fixes and the two design notes.
+- **Open, not merged: #116, the README** (entry (7)). It has a gallery of eight screenshots from the viewer on main, the
+  build commands as run on a fresh clone, and what the model can and cannot do with a source for each claim.
+
+**Stays a proposal (owner ruling 4 of the PR 3 checkpoint; not started):**
+1. The PR 2 example worlds and the control with a 50 m slab to equilibrium at T21 (about 40 years each).
+2. `earth_no_tibet` against the control for the South-Asian monsoon at T42.
+3. `earth_panama_open` and a closed Drake only with the coupled ocean of P6, at T42 or finer.
+4. The two painted worlds to slab equilibrium at T21.
+
+Also proposals, now with Opus 2 by the owner's ruling: `./run` doing the Godot import on a first build, and the day-0
+picture of a saved run.
+
+**The two design notes (documents only; nothing built):**
+- **`docs/plans/g3b-painted-history.md`**, a plate history for a painted world. (A) starts a history from the painting
+  through the plates entry point and runs it forward. (B) draws a believable history behind the painting (sea-floor
+  ages, belts, rock types consistent with the painted coasts).
+  - Owner ruling: (B) first, when it is ordered. The drawn history is labelled as invented in `world.json` and
+    wherever it is shown. Not now, and no requests to other sessions.
+  - The note's first question is answered by that ruling. Its other two (the default length for (A); rift strokes and
+    per-stroke ages in the painting format now) stay unnumbered until the work is ordered.
+- **`docs/plans/g3b-generator-panel.md`**, the generator panel in the viewer: a tab per mode, a 2° preview, a bake in
+  the background, and what the GDExtension would need.
+  - Owner ruling: viewer stage V2. That answers the note's first question. The second (short runs only from the panel
+    while the machine is shared) stays unnumbered.
+- My question numbers, if this work is ordered: 210–219 (none used).
+
+**Not done:** ocean currents and erosion for painted worlds; any run longer than 30 days of a G3b world; the build
+commands on macOS or Windows.
+
+**Left behind (git-ignored, my worktree only):** `out/g3b/` (example worlds, 30-day runs, check logs) and `out/readme/`
+(the generated world, its 30-day run, link farms to other sessions' runs). No program of mine is running. Holding.
+
 ## Open questions for the owner
 
 Latest ruling each; history in [open-questions.md](progress/open-questions.md), closed ones in
@@ -5274,11 +5693,75 @@ Latest ruling each; history in [open-questions.md](progress/open-questions.md), 
 
   Expected, not tested: (c) would route the Congo through its gorge if the gorge is the shallowest cut. Needs the
   owner.
+129. **P8 step 4: the orographic term fails the correlation test** (entry 2026-12-18 (8)). Built as SPEC says:
+  Smith & Barstad (2004) with the model's monthly winds, the model's own moist stability, then the factor per cell.
+  - The paper's ridge is within 2.4 %.
+  - In the four boxes the windward/lee sign is right in all four, but the correlation with WorldClim beats plain
+    interpolation in 1 of 4 (Alps 0.25 → 0.34; Cascades 0.52 → 0.49; southern Andes 0.59 → 0.46; Himalaya
+    0.68 → 0.21; after the review's sea fix: 0.36, 0.40, 0.33, 0.21).
+  - The theory is for a saturated flow event. Applied to the monthly-mean flow as if saturated all month, its term is
+    far larger than the model's rain, and the factor then puts all of a cell's water on windward slopes.
+  - Two things SPEC names do not exist in the model:
+    - "the model's time scales": its condensate falls out in one step, so τ_c and τ_f are the paper's 1000 s;
+    - a stable "moist stability" in most places: N_m² < 0 in 60–72 % of the windows, so N_m = 0 there.
+
+  Options:
+  - (a) Accept "not met" and keep `--orographic` opt-in.
+  - (b) Apply the term to each saved weather step (6-hourly u850, v850, precip) and average, as the theory is meant
+    to be used. This needs those fields in a run's weather stream; the explorer has none.
+  - (c) Weight the term by a wet-time fraction from the model (e.g. the share of hours with rain at the stations or
+    in the weather stream). This is a new choice, made after seeing WorldClim, so it would need fresh boxes or your
+    approval.
+  - (d) The guide's old fixed N_m = 0.005 s⁻¹, against SPEC's "the model's".
+
+  Recommended: (b), when a run saves 6-hourly u850, v850 and precip; (a) until then.
+
+  **Owner, 2026-12-18:** (b), per saved weather step, on the final Earth viewer year (`out/q56/coupled/view`); wait for
+  it. Until then `--orographic` stays off and the correlation row stays NOT MET with this table; the boxes and the
+  criterion do not change. τ_c, τ_f: the paper's 1000 s, cited, marked as taken from the paper. Unstable windows: apply
+  the term only where the paper's stability is positive, report the share left out; no floor, no invented value.
+  **Built** (entry 2026-12-18 (8), "Owner ruling on question 129"): 64.5–72.6 % of the windows left out on the
+  explorer; the per-step term waits for the run (question 190).
+190. **P8 step 4: the cost of the per-step orographic term** (entry 2026-12-18 (8)). The viewer year saves every hour.
+  One window takes 6.1 ms. Applying the term at every hour of the year means 8760 × 1876 windows, about 28 h on 2
+  threads.
+
+  Options:
+  - (a) Every hour: about 28 h, or about 9 h if only the stable windows are solved (about 30 % of them on the
+    explorer's monthly means; per step the share is unknown).
+  - (b) Every 6th hour: about 4.6 h, or about 1.5 h for the stable windows only. This is the 6-hourly cadence of the
+    question 129 proposal.
+  - (c) Every 3rd hour: about 9 h, or about 3 h for the stable windows only.
+
+  The stable-only times are estimates from the monthly means. Each step's term is clipped with that step's model
+  rain (P_∞ in (40)), then averaged per month, and the factor per cell keeps the model's monthly mean.
+
+  Recommended: (b). Needs the owner, because every option runs over an hour on the shared machine.
+128. **P8 lakes: which filled depressions evaporate** (entry 2026-12-18 (7)). On the 0.25° Earth relief, Priority-Flood
+  fills 17 million km² of depressions. Most of them are flats of the averaged relief that rivers cross, not lakes:
+  the Congo's Cuvette Centrale, the Amazon, West Siberia.
+  - If every filled depression evaporates (mode `all`), lakes take 21 % of the runoff (explorer, stand-in runoff).
+  - Built as default, `closed`: only terminal lakes evaporate (inflow < area × PE), SPEC 9.4.9's "lakes in closed
+    basins". That takes 3.2 %, with terminal lakes at Chad, Tarim, the Aral, Makgadikgadi and the Great Basin, and
+    wrongly at the Great Lakes and Lake Malawi (bathymetry in the heightmap).
+
+  Options:
+  - (a) Keep `closed`.
+  - (b) `all`.
+  - (c) `closed`, plus open lakes only where the heightmap's water mask marks a lake. That needs a lake mask: not
+    fetched.
+
+  **Owner, 2026-12-18:** keep `closed`; a spilling depression is open water for drawing if deeper than 1 m, with no
+  evaporation beyond its land; the 21 % is the reason. Great Lakes and Malawi: a limitation of the Earth heightmap
+  (lake beds), recorded with a source with lake surfaces; the rule is unchanged. **Done** (entry 2026-12-18 (7),
+  "Owner ruling on question 128"): open water 8.4 % of the explorer's land.
 122. **P8 step 4: Smith & Barstad (2004) cannot be fetched** (entry 2026-12-18, P8 tools steps 1–3). J. Atmos. Sci. 61,
   1377–1391; AMS returned 403, and no free copy was found. The guide requires transcribing the constants (τ_c, τ_f, the moist
   stability, the condensation coefficient) from the paper. So the linear orographic rain is not built, and `downscale.py
   --orographic` exits with the reason. *Asked:* put the PDF in the repository (or a path I can read), or name another
   source.
+  **Owner, 2026-12-18:** the PDF is in `out/papers/smith2004.pdf`. *Done:* built, entry 2026-12-18 (8) (the result
+  is question 129).
 118. **P8: which temperature mean the downscaling keeps** (entry 2026-12-18, P8 tools steps 1–3). The precipitation keeps
     every cell's mean exactly (SPEC.md P8 row, 1e-6 relative). For temperature the tool keeps the mean of the temperature
     *reduced to the model's height* (the guide's wording); the mean at the real relief then differs from the model's value
