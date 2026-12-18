@@ -4784,7 +4784,7 @@ the parameters of Fig. 3 and Table 3. Post-processing only; no model change. Fil
   γ < 0 (the paper: "positive values of γ are not allowed"; at γ = 0 (A4) gives no H_w).
   - Every other window adds 0 at its full blending weight. The term fades out towards it and is not stretched over it.
   - The earlier floor N_m = 0 and the raising of γ to −1 K/km are removed.
-  - `tools/test_orographic.py`, 26 checks, 0 failed. Rule 4 was changed: an inversion and a moist-unstable case are
+  - `tools/test_orographic.py`, 26 checks, 0 failed; `scripts/check` OK; code review (medium): no findings. Rule 4 was changed: an inversion and a moist-unstable case are
     left out with their reason, and no value is substituted. Rule 4 also gained two new checks:
     - no window applied gives 0 everywhere, and with the north half left out the north gets 0;
     - south half + north half = all windows, to 1.1e-16. This check gives 1.0 on the code before the change, where
