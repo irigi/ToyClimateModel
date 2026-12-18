@@ -48,6 +48,7 @@ and P5 searches are in [archive/](archive/README.md).
 | `downscale.py` | monthly climatology downscaled to the heightmap (or `--res`), model cell means kept; Köppen there; test `test_downscale.py` | P8; `scripts/night_runs` |
 | `fig_downscale.py` | a region of a downscaled run beside the model cells | P8 figures |
 | `layers.py` | further layers: Whittaker, biotemperature, `glacier`, snow line (Ohmura 1992), wind roses, ocean currents | `test_layers.py` (P8 step 6) |
+| `pet.py` | potential evaporation, Priestley & Taylor (1972) eq. 14, for P/PET and the lake balance | `layers.py`, `rivers.py`, `test_pet.py` |
 | `rivers.py` | rivers and lakes: runoff routed on the relief (Priority-Flood, D8), discharge, basins, the Earth ranking | `test_rivers.py` (P8 step 5) |
 | `make_atlas.py` | the atlas of a run: every P8 layer written, or listed as not available with why | `test_atlas.py` (P8 step 8) |
 | `geotiff.py` | minimal GeoTIFF writer: single band, geographic grid on the planet's sphere | `export_layers.py`, `test_geotiff.py` (P8 step 7) |

@@ -49,7 +49,9 @@ Layers (choices stated):
   [lat][lon][16][7], each cell summing to 1. No stream: not available.
 - **ocean_currents** (model grid, m/s): annual means of the monthly `uo`, `vo`, and the speed;
   NaN on land (model land fraction ≥ 0.5). Not available without `uo`, `vo`.
-- **P/PET**: not here; built after steps 6–8 with Priestley & Taylor (1972) (owner, 2026-12-18).
+- **P/PET** (model grid, land): annual precipitation over the annual potential evaporation of Priestley &
+  Taylor (1972) eq. 14, from the model's shf + lhf, ts, ps (`tools/pet.py`); `pet.npy` is the PE in mm per
+  365.25 days. NaN where PE = 0 (no available energy all year, the ice sheets).
 
 Writes `further_layers.json` (each layer: status, file, grid, units, label or why) and the .npy files to --out
 (default <downscaled>/further; `tools/export_layers.py` writes its own `layers/`).
@@ -69,6 +71,7 @@ import numpy as np
 
 sys.path.insert(0, str(pathlib.Path(__file__).parent))
 import lapse_rate  # noqa: E402
+import pet  # noqa: E402
 from world_data import MissingField, open_run  # noqa: E402
 
 HERE = pathlib.Path(__file__).parent
@@ -320,6 +323,27 @@ def model_layers(world, out, glacier_tol=GLACIER_TOL):
     return rec, arrays
 
 
+def p_pet_layer(world, out, arrays):
+    """P/PET on the model grid's land: annual precipitation over annual Priestley & Taylor (1972) potential
+    evaporation (tools/pet.py). PE = 0 (no available energy all year, the ice sheets) gives NaN."""
+    try:
+        pe = pet.pe_monthly(world).mean(axis=0) * SECONDS_PER_YEAR  # mm per 365.25 d
+        pr = np.maximum(world.monthly("precip").mean(axis=0), 0.0) * SECONDS_PER_YEAR
+        land = world.land_fraction() >= 0.5
+    except (MissingField, ValueError) as e:
+        return {"p_pet": {"status": "not available", "why": f"layer not available: {e}"}}
+    ratio = np.where(land & (pe > 0), pr / np.where(pe > 0, pe, 1.0), np.nan)
+    np.save(out / "p_pet.npy", ratio.astype(np.float32))
+    np.save(out / "pet.npy", np.where(land, pe, np.nan).astype(np.float32))
+    arrays["p_pet"] = ratio
+    return {"p_pet": {"status": "written", "file": ["p_pet.npy", "pet.npy"], "grid": "model",
+                      "units": "P/PET [1]; pet: mm per 365.25 d", "land_cells": int(land.sum()),
+                      "land_cells_without_pet": int((land & ~(pe > 0)).sum()),
+                      "label": f"{MODEL_LABEL} Aridity P/PET: precipitation over the potential evaporation of "
+                               "Priestley & Taylor (1972) eq. 14, PE = 1.26 s/(s+gamma)(R-G), R-G = shf + lhf, "
+                               "s at ts and ps (tools/pet.py); land only; NaN where PE = 0."}}
+
+
 def make_layers(run, downscaled=None, out=None, figures=False, log=print, glacier_tol=GLACIER_TOL):
     t0 = time.time()
     world = open_run(run)
@@ -365,8 +389,7 @@ def make_layers(run, downscaled=None, out=None, figures=False, log=print, glacie
     rec["holdridge"] = {"status": "not available",
                         "why": "layer not available: the Holdridge chart (1947, 1967) could not be fetched; "
                                "biotemperature is written (question in docs/progress.md)"}
-    rec["p_pet"] = {"status": "not available",
-                    "why": "layer not available: P/PET (Priestley & Taylor 1972) is built after guide steps 6-8"}
+    rec.update(p_pet_layer(world, out, arrays))
     info = {"run": str(world.run.resolve()), "downscaled": str(downscaled), "layers": rec, "seconds": round(time.time() - t0, 1)}
     (out / "further_layers.json").write_text(json.dumps(info, indent=2))
     for n, r in rec.items():
@@ -451,6 +474,21 @@ def plot(world, out, rec, arrays, downscaled):
         ax.contour(lon, lat, world.land_fraction(), levels=[0.5], colors="k", linewidths=0.5)
         ax.set_title(f"{name}: ocean currents, annual mean of monthly uo, vo\n{rec['ocean_currents']['label']}", fontsize=9)
         fig.savefig(out / "ocean_currents.png", dpi=90)
+        plt.close(fig)
+    if "p_pet" in arrays:
+        from matplotlib.colors import BoundaryNorm
+        lon = np.degrees(world.lon)
+        lat = np.degrees(world.lat)
+        # UNEP (1992) aridity classes by P/PET, as commonly drawn (boundaries 0.05, 0.2, 0.5, 0.65; cited from
+        # memory, a drawing aid only: the layer is the continuous ratio)
+        bounds = [0, 0.05, 0.2, 0.5, 0.65, 1.0, 2.0, 5.0]
+        fig, ax = plt.subplots(figsize=(14, 7.5), constrained_layout=True)
+        im = ax.pcolormesh(lon, lat, arrays["p_pet"], cmap="BrBG", norm=BoundaryNorm(bounds, 256), shading="nearest")
+        fig.colorbar(im, ax=ax, label="P/PET", shrink=0.8, ticks=bounds)
+        ax.contour(lon, lat, world.land_fraction(), levels=[0.5], colors="k", linewidths=0.5)
+        ax.set_title(f"{name}: P/PET on the model grid's land\n" + "\n".join(textwrap.wrap(rec["p_pet"]["label"], 150)),
+                     fontsize=9)
+        fig.savefig(out / "p_pet.png", dpi=90)
         plt.close(fig)
 
 

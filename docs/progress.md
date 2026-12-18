@@ -4736,6 +4736,140 @@ The same routing for all three: 0.25°, the model's `mrro`, budget closed to 1.6
 ### Not done
 - Any change to the routing (question 127).
 
+## 2026-12-18 (7) — P8: P/PET and the lake balance, Priestley & Taylor (1972) (worktree `tcm-wt-maps`, branch `p8-pet`)
+
+Owner ruling 7, with the paper in `out/papers` (`mwre-1520-0493_1972_100_0081_otaosh_2_3_co_2.pdf`). Post-processing
+only; no model change. Files: `tools/pet.py` and `tools/test_pet.py` (new); `tools/layers.py`, `tools/rivers.py`,
+`tools/test_rivers.py`, `tools/README.md`.
+
+### Transcribed (in `tools/pet.py`)
+- Eq. (14): the potential evaporation of a saturated surface, PE = 1.26 s/(s+γ)(R − G), in energy units.
+- s = ∂q_s/∂T at the surface temperature; γ = c_p/L.
+- α = 1.26 is "the overall mean (land and water)"; it is 1.28 without the fluxatron data.
+- Checks given in the paper: s/(s+γ) = 0.56 at 10 °C and 0.82 at 35 °C.
+
+### Choices (stated)
+- The model's own liquid-water q_s (IFS form) and its L = 2.5e6 J/kg, so that PE and the model's evaporation use the
+  same water.
+- R − G = shf + lhf, monthly (over land, the surface energy balance), with ts and ps.
+- A month with negative available energy has PE = 0.
+- P/PET is on the model grid, land only.
+- The lake evaporation uses the land cells' available energy, not an open-water surface's. This is an approximation,
+  stated in `rivers.json`.
+
+### Built
+- **`layers.py` `p_pet`:** `p_pet.npy` and `pet.npy` (mm per 365.25 days), and a figure.
+  - Without shf, lhf, ts or ps: "not available", naming the field.
+  - Earth x81, eq6 and the test world saved no `shf` or `ps`, so P/PET there is not available. Both fields are on
+    question 119's list for the final Earth run.
+- **`rivers.py` lake balance:**
+  - Each connected filled region is one lake. It leaves at its spill cell: rim cells that drained elsewhere are
+    redirected to it.
+  - A lake can evaporate up to its area times the open-water PE.
+  - Terminal lakes (inflow < E·A) have no outflow and a wet area of inflow/E; their level is lowered to fit.
+  - Budget: outflow + sinks + lake evaporation = runoff.
+  - `--lake-mode closed` (the default; question 128): only terminal lakes evaporate. `all`: every lake evaporates.
+
+### Measured
+- Tests:
+  - `tools/test_pet.py`: 10 checks, 0 failed. s/(s+γ) is 0.562 at 10 °C and 0.834 at 35 °C (paper: 0.56, 0.82;
+    0.824 with L(35 °C) and the psychrometric s). The analytic s matches the finite difference to 9.4e-10.
+  - `tools/test_rivers.py`: 31 checks, 0 failed. Rule 10 covers the lake balance on a synthetic bowl: terminal and
+    open cases, the budget to 1e-9, and one outlet per lake.
+  - Two rules were amended after their first run, openly in the rule text:
+    - pet rule 1: L(T) alone did not explain the 35 °C gap;
+    - rivers rule 10d: the routing out of a lake changes with one outlet, so per-sea-cell identity does not hold;
+      the total does.
+- **P/PET, explorer** (`p9/t42_explorer`, the only run with shf and ps; an earlier Earth, not an accepted one).
+  - Land-area shares:
+
+    | class (P/PET) | share of land |
+    |---|---|
+    | no PE (the ice sheets) | 8.3 % |
+    | hyper-arid (< 0.05) | 0.7 % |
+    | arid (0.05–0.2) | 7.6 % |
+    | semi-arid (0.2–0.5) | 12.7 % |
+    | dry sub-humid (0.5–0.65) | 5.7 % |
+    | humid (≥ 0.65) | 65.0 % |
+
+    The class boundaries are UNEP's (Millennium Ecosystem Assessment 2005, *Ecosystems and Human Well-being: Current
+    State and Trends*, ch. 22 "Dryland Systems", Safriel & Adeel, Table 22.1, p. 627); a drawing aid only.
+  - Medians: Sahara 0.09 (PE 1085 mm), Arabia 0.25, central Australia 0.42, Amazon 1.24 (PE 1329 mm), western Europe
+    2.32 (PE 635 mm).
+  - Expected only, not a criterion: drylands (< 0.65) cover 41.3 % of Earth's land, hyper-arid included (same source,
+    p. 626 and Table 22.1, p. 627: hyper-arid 6.6 %, arid 10.6 %, semi-arid 15.2 %, dry subhumid 8.7 %). Its PET is
+    Thornthwaite's, from 1951–1980 station data, not Priestley & Taylor's. Here drylands are 26.7 %, with hyper-arid
+    0.7 % against 6.6 %.
+- **Lake balance, explorer** (0.25°, the stand-in runoff (P − E)⁺: the explorer saved no `mrro`):
+  - 4254 filled depressions cover 17.0 million km² (Earth's lakes, from memory: about 2.5–3 million km²).
+  - Mode `all`: lakes evaporate 3.17e5 m³/s, 21 % of the runoff, mostly from depressions that rivers cross.
+    The largest is 748,000 km² with 75,000 m³/s flowing in: flats of the averaged relief, not lakes.
+  - Mode `closed`: 1116 terminal lakes evaporate 46,643 m³/s (3.2 % of the runoff) over a wet area of 1.44 million
+    km². Outflow to the sea is 1.43e6 m³/s; the budget closes to 1.6e-16.
+  - The largest terminal lakes, by their lowest cell and wet area:
+
+    | lake | where | wet area | in Earth's map |
+    |---|---|---|---|
+    | Chad | 16.9°N, 16.1°E | 230,000 km² | closed basin |
+    | Tarim | 42.9°N, 89.1°E | 208,000 km² | closed basin |
+    | Lake Michigan | 44.6°N, 86.9°W | 119,000 km² | **drains to the sea in reality** |
+    | Makgadikgadi/Okavango | 20.6°S, 24.9°E | 112,000 km² | closed basin |
+    | Aral | 43.9°N, 60.4°E | 78,000 km² | closed basin |
+    | Amazon, Xingu | 8.6°S, 52.6°W | 37,000 km² | **an artefact** |
+    | Ebinur/Balkhash | 44.9°N, 83.1°E | 33,000 km² | closed basin |
+    | Lake Superior | 47.6°N, 87.1°W | 30,000 km² | **drains to the sea in reality** |
+    | Lake Malawi | 11.4°S, 34.4°E | 21,000 km² | **drains to the sea in reality** |
+    | Yemen | 15.9°N, 47.6°E | 21,000 km² | **an artefact** |
+    | Great Basin | 39.6°N, 118.6°W | 16,000 km² | closed basin |
+
+    The Great Lakes and Malawi close because the heightmap holds their bathymetry and, with the stand-in runoff,
+    their inflow is below E·A.
+  - The Caspian is part of the model's sea.
+
+### Figures (opened)
+- `p_pet_explorer.png`: arid Sahara, Arabia, inner Australia, the US Southwest and central Asia; humid tropics,
+  boreal zone and western Europe; no PE over the interior of Antarctica.
+- `lakes_explorer.png`: terminal lakes in blue at the basins above. Dry closed basins are in orange (the Sahara,
+  Arabia, central Asia, the Lake Eyre basin, the Great Basin). Depressions rivers cross are in grey (Congo Cuvette,
+  Amazon, West Siberia) and no longer evaporate.
+
+### Code review (medium), three findings, all fixed with tests
+- A terminal lake smaller than one cell, or one with a flat bottom, had no wet cell. The level now lies halfway to
+  the next higher height. New rule 10f failed before the fix (0 and 0 wet cells) and passes after (1 and 63).
+- The catchments of terminal lakes were labelled with the sea mouth past the spill. They now carry the lake's own
+  label, whose outflow is 0. New rule 10g.
+- `p_pet` crashed without a land snapshot. It is now "not available", naming land (a new test_pet check).
+- The explorer numbers above did not change (1116 terminal lakes, 46,643 m³/s, 1.44 million km²).
+
+### Owner ruling on question 128 (2026-12-18), built
+- The default stays `closed`: only terminal lakes evaporate. The reason: with `all`, filled depressions take 21 % of
+  the runoff, mostly flats of the averaged relief that rivers cross.
+- A depression that spills is drawn as open water where it is deeper than 1 m (`rivers.OPEN_WATER_DEPTH`). It takes no
+  evaporation beyond its land's. A terminal lake's wet cells are open water at any depth.
+- New output `open_water.npy` (uint8), exported as `river_open_water`. `rivers.json` gives the share and the rule.
+  The river map draws this mask; it used to draw filled depth > 1 m.
+- `tools/test_rivers.py` rule 10h (two new checks; 38 in all with the Dai & Trenberth checks from main, 0 failed):
+  - two pits on flat plateaus, 0.50 m and 2.00 m deep, both spilling: only the 2 m pit is open water, and lake
+    evaporation is 0;
+  - the terminal lake of 10a: all 32 of its wet cells are open water, 7 of them 1 m deep or less.
+- Explorer, rerun (`closed`): open water covers **12.08 million km², 8.4 % of land**. Filled depressions cover 12.37
+  million km² after the terminal lakes are lowered. The 1 m rule leaves out 0.35 million km² of shallow fill. Terminal
+  lakes are unchanged: 1116, 46,643 m³/s, budget 1.6e-16.
+- Figure `open_water_explorer.png` (opened). Open water in magenta covers the Congo's Cuvette Centrale, the central
+  Amazon, the Sudd, West Siberia, the Tarim and Chad basins, and patches across Tibet and Siberia. Rivers cross the
+  flats unchanged. Those flats are deep enough in the filled relief to pass the 1 m rule.
+- **Limitation of the Earth heightmap (recorded; the rule is unchanged):** `ETOPO5` holds lake beds, not lake surfaces.
+  So the Great Lakes and Lake Malawi fill as depressions, and with the stand-in runoff they close.
+  - Candidate sources with lake surfaces, from memory and not yet read (the USGS report returned 403):
+    - GMTED2010 (Danielson & Gesch 2011, USGS Open-File Report 2011-1073), a land elevation model with water bodies at
+      their surface;
+    - HydroLAKES (Messager et al. 2016, Nature Communications 7, 13603), lake outlines with a surface elevation each.
+
+### Not done
+- P/PET on the fine grid.
+- Lakes on Earth with the model's own `mrro`: no run has both `mrro` and `shf`.
+- Open-water net radiation for lakes (albedo and temperature of water): that would be a new number.
+
 ## 2026-12-18 (6) — P10 G3b, PR 3: painted worlds; two design notes — CHECKPOINT (branch `p10-g3b-paint`, stacked on `p10-g3b-earth`)
 
 Owner, 2026-12-18 ("Checkpoint answered: go for PR 3"): (1) my question 118 collided; it was renumbered **128**, which
@@ -5326,6 +5460,24 @@ Latest ruling each; history in [open-questions.md](progress/open-questions.md), 
 
   Expected, not tested: (c) would route the Congo through its gorge if the gorge is the shallowest cut. Needs the
   owner.
+128. **P8 lakes: which filled depressions evaporate** (entry 2026-12-18 (7)). On the 0.25° Earth relief, Priority-Flood
+  fills 17 million km² of depressions. Most of them are flats of the averaged relief that rivers cross, not lakes:
+  the Congo's Cuvette Centrale, the Amazon, West Siberia.
+  - If every filled depression evaporates (mode `all`), lakes take 21 % of the runoff (explorer, stand-in runoff).
+  - Built as default, `closed`: only terminal lakes evaporate (inflow < area × PE), SPEC 9.4.9's "lakes in closed
+    basins". That takes 3.2 %, with terminal lakes at Chad, Tarim, the Aral, Makgadikgadi and the Great Basin, and
+    wrongly at the Great Lakes and Lake Malawi (bathymetry in the heightmap).
+
+  Options:
+  - (a) Keep `closed`.
+  - (b) `all`.
+  - (c) `closed`, plus open lakes only where the heightmap's water mask marks a lake. That needs a lake mask: not
+    fetched.
+
+  **Owner, 2026-12-18:** keep `closed`; a spilling depression is open water for drawing if deeper than 1 m, with no
+  evaporation beyond its land; the 21 % is the reason. Great Lakes and Malawi: a limitation of the Earth heightmap
+  (lake beds), recorded with a source with lake surfaces; the rule is unchanged. **Done** (entry 2026-12-18 (7),
+  "Owner ruling on question 128"): open water 8.4 % of the explorer's land.
 122. **P8 step 4: Smith & Barstad (2004) cannot be fetched** (entry 2026-12-18, P8 tools steps 1–3). J. Atmos. Sci. 61,
   1377–1391; AMS returned 403, and no free copy was found. The guide requires transcribing the constants (τ_c, τ_f, the moist
   stability, the condensation coefficient) from the paper. So the linear orographic rain is not built, and `downscale.py
