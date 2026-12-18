@@ -78,7 +78,7 @@ Format per SPEC.md §10 item 10. Newest entry at the bottom.
 | PV Vegetation–climate feedback (new 2026-12-07, between P7 and P8) | 2026-12-13 (branch `pv-vegetation`): item 1 (single-column tests) passes, item 2 (`mode = "off"` bitwise) regress PASS; no 3-D coupling yet. **To do in item 3:** the climate accumulator into the restart file; the seasonal tree form decided (question 37, ruling 7); the Earth land-mean bucket of 150 kg m⁻² checked on the Earth map; vegetation roughness must be combined with `land_z0` before terrain roughness is ever non-zero (owner, 2026-12-15, ruling 6); season-aware tree form `gdd_a11` column stage built behind `tree_form` (default `brovkin1997`, 2026-12-16) |
 | P8 Local statistics, downscaling, biomes, exports | not started |
 | P9 Viewer | **V0 done 2026-12-07** (branch `p9-v0-explorer`, stacked on `explorer`): Explorer and Expert modes, timeline, 7 maps, climate chart, playback of saved runs. **V1 mostly done 2026-12-07** (branch `p9-v1-weather`, stacked on V0): weather stream (bitwise neutral), winds with isobars, ocean drift, heat transport, meteogram; P/PET and the monsoon annotation wait for papers (question 23). Screenshots `docs/figures/P9/` for the owner |
-| P10 World generator | spec accepted 2026-12-07 (SPEC.md P10); **stages revised 2026-12-13** (plate history in place of the snapshot G1, import first; `docs/plans/p10-tectonic-history.md`, accepted by the owner's merge of PR #29 on 2026-12-15, which went into `p6b-q35`; brought to main by the review-fixes PR); G1–G3 run in parallel with the physics; **G3a (import) built 2026-12-16** (branch `p10-g3a-import`): rows 7 and 6 (ETOPO part) met bitwise; G1a not started; **G1a built 2026-12-16** (branch `p10-g1a`): rows 8, 9, 12 met, row 11 not met (question 52); import record waits for the heightmap; **plates design built 2026-12-17** (worktree `tcm-wt-plates`): #61, #62 merged (rows 2, 8, 9, 11, 12); PR C #64 (collisions, belts, joins, decay; row 10; questions 101, 102 ruled); PR D (`toyclim world generate --seed N`, short form: three worlds meet row 2, one ran 1 year at T21 without abort); PR E1 #68 merged (joining rules of 2026-12-17, row 9 by three cover checks, question 103); **PR E2 (rifting, motions) 2026-12-17**: acceptance on ten unseen seeds passes (rows 2, 8, 9, 10, 11, 12), questions 104 and 105 closed, #76 merged; **PR F1 (crust budget: margins, arcs, rest thickness, pit check) 2026-12-17**: acceptance passes on ten seeds, question 106 closed; **question 107 ruled 2026-12-17, built 2026-12-18**: #80 (constant water), #81 (7 plates, joins keep the clock, accreted arcs, stretched margins), PR 3 (hotspots), each acceptance on ten seeds passes; CHECKPOINT, questions 109 (sourced start, default length) and 110 (stretching width); **109 and 110 ruled and built 2026-12-18 (branch `p10-start`, not pushed): stopped on row 9 (seed 305), questions 112, 113, 115; **112 and 113 ruled and built 2026-12-18: acceptance passes on ten seeds (whole cells, held volume, basins); question 115 next**; missing fine relief, erosion |
+| P10 World generator | spec accepted 2026-12-07 (SPEC.md P10); **stages revised 2026-12-13** (plate history in place of the snapshot G1, import first; `docs/plans/p10-tectonic-history.md`, accepted by the owner's merge of PR #29 on 2026-12-15, which went into `p6b-q35`; brought to main by the review-fixes PR); G1–G3 run in parallel with the physics; **G3a (import) built 2026-12-16** (branch `p10-g3a-import`): rows 7 and 6 (ETOPO part) met bitwise; G1a not started; **G1a built 2026-12-16** (branch `p10-g1a`): rows 8, 9, 12 met, row 11 not met (question 52); import record waits for the heightmap; **plates design built 2026-12-17** (worktree `tcm-wt-plates`): #61, #62 merged (rows 2, 8, 9, 11, 12); PR C #64 (collisions, belts, joins, decay; row 10; questions 101, 102 ruled); PR D (`toyclim world generate --seed N`, short form: three worlds meet row 2, one ran 1 year at T21 without abort); PR E1 #68 merged (joining rules of 2026-12-17, row 9 by three cover checks, question 103); **PR E2 (rifting, motions) 2026-12-17**: acceptance on ten unseen seeds passes (rows 2, 8, 9, 10, 11, 12), questions 104 and 105 closed, #76 merged; **PR F1 (crust budget: margins, arcs, rest thickness, pit check) 2026-12-17**: acceptance passes on ten seeds, question 106 closed; **question 107 ruled 2026-12-17, built 2026-12-18**: #80 (constant water), #81 (7 plates, joins keep the clock, accreted arcs, stretched margins), PR 3 (hotspots), each acceptance on ten seeds passes; CHECKPOINT, questions 109 (sourced start, default length) and 110 (stretching width); **109 and 110 ruled and built 2026-12-18 (branch `p10-start`, not pushed): stopped on row 9 (seed 305), questions 112, 113, 115; **112 and 113 ruled and built 2026-12-18: acceptance passes on ten seeds (whole cells, held volume, basins); question 115 next**; missing fine relief, erosion; **G3b PR 1 (PNG, GeoTIFF input) 2026-12-18** (branch `p10-g3b-image`): row 7 bitwise for PNG and GeoTIFF |
 | P11 Extended envelope | needs go-ahead |
 
 ## Versions
@@ -3774,6 +3774,80 @@ high`: no important findings.
   (`raw/<source>/SOURCE.md`).
 
 **Not done:** "the README below" in the owner's message of 2026-12-18: no README text came with it.
+
+## 2026-12-18 (4) — P10 G3b, PR 1: PNG and GeoTIFF input for the import (branch `p10-g3b-image`; worktree `tcm-wt-worlds`)
+
+Session "Opus 8", own worktree `tcm-wt-worlds`. Files touched: `crates/toyclim-terrain/src/import.rs`, the new module
+`crates/toyclim-terrain/src/edit/` (`inflate.rs`, `png.rs`, `tiff.rs`, `tests.rs`), small additive changes to `lib.rs`,
+`world.rs` (one field `vertical` in `ImportRequest`, `world_json_with`) and `tests.rs` (the G3a test asserted that "png"
+is refused), `crates/toyclim-headless/src/main.rs` (options of `world import`), `tools/fetch_reference.py` (optional
+source), new `tools/g3b_fixtures.py`, `tools/g3b_plot.py`, fixtures `crates/toyclim-terrain/tests/data/g3b/` (14 files,
+52 KB). Not touched: `plates/`, the erosion module, the viewer.
+
+**What.** `toyclim world import <file> --format auto|png|tiff|geotiff|…` (auto, the new default, picks npy, PNG or TIFF
+from the first bytes; a TIFF with a georeference is read as GeoTIFF) with `--vscale M` (metres per stored unit),
+`--sea-level V` (stored value of the sea level) and `--land-fraction F`.
+- **PNG**: grey, grey + alpha, RGB and RGBA (R = G = B required) at 8 or 16 bit, every row filter, CRC-32 and Adler-32
+  checked. Refused with the reason: palette, 1–4 bit, Adam7 interlacing, colour pixels (the first one named), a damaged
+  or cut file, width ≠ 2 × height.
+- **TIFF / GeoTIFF**: classic and BigTIFF, both byte orders, strips and tiles, no compression, LZW, Deflate, PackBits,
+  predictors 2 and 3; 8–64-bit integers, 32/64-bit floats, one band. A GeoTIFF must be a global latitude–longitude grid
+  in degrees with cells as areas: it then places itself (north- or south-up, `lon0` from the tiepoint, PixelIsPoint
+  shifted half a pixel), feet converted by its vertical unit. Refused with the reason (and a `gdalwarp` or
+  `gdal_translate` hint): a projected (EPSG named) or geocentric system, an angular unit other than the degree, a regional
+  or grid-registered raster, a first row not at a pole, a rotated transform, nodata pixels present, several bands,
+  JPEG/LZMA/ZSTD/LERC/WebP compression, `--lon0`/`--south-first` given with a GeoTIFF.
+- **Vertical setting** (`import::Vertical`, `estimate_vertical`): h = (v − sea level) · scale. Files in metres (npy, raw,
+  GeoTIFF, signed or float TIFF) are taken as stored unless told; grey levels (PNG, unsigned plain TIFF) are estimated
+  where not given: the sea level from `--land-fraction`, else the lowest grey level if it covers ≥ 1 % of the area (a
+  painted flat sea), else Earth's land fraction; the scale separately above and below the sea level so that the mean land
+  height and mean ocean depth are Earth's. Earth's numbers measured on ETOPO5 for this (area-weighted): **land fraction
+  0.2816, mean land 834.4 m, mean ocean depth 3651.4 m**. `world.json` records the format and layout used, the setting
+  given and what it came to (`vertical`: sea level, scales, where each came from).
+- No crate added: inflate (RFC 1951/1950), PNG and TIFF are written here (about 900 lines with comments), from the
+  specifications as remembered (TIFF 6.0, Adobe Technical Note 3, BigTIFF, GeoTIFF 1.0/1.1); checked against independent
+  encoders (zlib, Pillow's libtiff) and NOAA's GDAL-written ETOPO 2022 file.
+
+**Measured.**
+
+| Check | Result |
+|---|---|
+| Codecs (fixtures from `tools/g3b_fixtures.py`: zlib with every PNG filter in turn, two Pillow PNGs, Pillow-libtiff LZW / Deflate / PackBits, own writer for predictors 2 and 3, tiles, BigTIFF, big-endian) | all 13 decode to the expected values exactly |
+| Georeference cases (built in the test): 180° W start, PixelIsPoint, south-up, feet | placed and converted exactly |
+| Refusals (projected EPSG 32633, geocentric, radians, regional, grid-registered 37 × 19, row at 80°, no georeference, layout with GeoTIFF, 1 nodata pixel, 2 bands, JPEG; PNG CRC, cut, palette, 4 bit, interlaced, colour pixel, 100 × 60) | each refused, message names the cause |
+| Row 7 for the new formats: a painted 16-bit PNG (estimated vertical) and a GeoTIFF of the same heights starting at 180° W against `geography.rs` on the same heights as `.npy`, T21 | **land fraction and Φ_s bitwise equal** |
+| Determinism: the PNG world made twice | heightmap, `world.json`, TOML byte-identical |
+| Estimation on a painted map (flat sea at level 0, ~70 % of the area) | sea level 0 ("flat sea"), mean land 834.4 m to 1e-3 m |
+| Estimation on a smooth 16-bit map | land fraction 0.2816 ± 0.005, mean land and ocean depth Earth's to 1e-2 / 1e-1 m |
+| **ETOPO 2022 60″ GeoTIFF** (NOAA, 466 MB, 21600 × 10800 float32, Deflate + predictor 3, 256-px tiles, nodata −99999 absent; `fetch_reference.py --only etopo2022_60s`) | read in 38 s, 3.2 GB peak; placed at lon0 −180°; land fraction **0.2909** (ETOPO5 0.2816), mean land 794 m, mean ocean depth 3698 m, −10752 to 8157 m; 5 × 5 block means against ETOPO5: correlation 0.995, rms 262 m, **coast agreement 0.983** (shifted 100 columns: rms 1601 m) |
+| **The owner's TropoPlate export** (`out/papers/tropoplate_export.png`, 8192 × 4096, 16 bit) with the sidecar's scale (`--vscale 0.30518043793392844 --sea-level 36044.25 --lon0 -180`) | 4.2 s, 0.43 GB; **identical to the hand-converted `out/import/tropoplate_export_m.npy` (max difference 0.0 m)**; land 0.389 |
+| The same with nothing given (estimated) | sea level from Earth's land fraction (grey 36938), scales 0.3278 / 0.3235 m per level: land 0.2816 (true 0.389), max 9375 m |
+| Both worlds (ETOPO 2022, TropoPlate PNG) with the test-world template, `toyclim run` 1 day at T21, 2 threads | run, exit 0 (7.6 s and 7.2 s) |
+
+Tests: `edit::tests` (15, one ignored: `etopo2022_geotiff_reads_and_agrees_with_etopo5`, 29 s, needs the optional
+download); the G3a tests unchanged except `formats_parse`.
+
+**Review** (`/code-review high`), six findings, all fixed with a test each:
+1. PackBits repeat runs overflowed in debug builds (a cast before the subtraction); the Pillow fixture had no run.
+2. `--format tiff` was turned into GeoTIFF when the file had any georeference: now only `auto` does that, so a TIFF
+   with stray tags can be placed by hand.
+3. A given `--vscale` was multiplied again by a GeoTIFF's feet unit: a given scale is now used as given.
+4. Sizes from a TIFF header were allocated unchecked: tag values are bounded by the bytes left, rasters above 2³⁰
+   pixels are refused, and the shape or placement is checked before any pixel is decoded.
+5. Palette and WhiteIsZero TIFFs were read as grey heights: now refused with the reason.
+6. A suggested palette (PLTE) in an RGB PNG was refused as an unknown chunk: allowed in colour, refused in grey.
+
+**Figure** `docs/figures/P10/g3b/image_import.png` (opened): top, the ETOPO 2022 GeoTIFF and ETOPO5 as imported (−180° to
+180°, 0 m coast in black) look the same at this size; ETOPO 2022 has a little more land, mostly at the Antarctic
+ice-shelf edges (ETOPO5 shows its known stripe near 80° S, 0–30° E). Middle, the TropoPlate PNG with the given scale
+(the owner's world: one northern continent joined to a southern part around an inner sea) and with the estimated scale:
+the estimate raises the sea to Earth's land fraction and drowns the low shelves of the southern part and the inner-sea
+coasts (0.389 → 0.282). Bottom, the hypsometry of all four: both ETOPOs bimodal with peaks at −4.5 to −4.0 km and
+0–0.25 km; the estimated TropoPlate keeps its shape, shifted. So the estimate is a fallback; a known scale should be
+given.
+
+**Not done.** 1–4-bit and palette PNG, interlaced PNG, JPEG-compressed or multi-band TIFF, grid-registered and regional
+GeoTIFFs (refused, with the conversion to use). Memory: the read keeps the map as f64 (3.2 GB for a 60″ global map).
 
 ## Open questions for the owner
 

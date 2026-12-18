@@ -11,9 +11,11 @@
 //! (`generate`, `world::generate_world`): a seeded start of old continental cores on plates with
 //! simple motions, the history, and its last moment written as a world. Missing: rifting, arcs,
 //! hotspots, fine relief, erosion; then the remap (G2) and the editing modes (G3b).
+//! **G3b, in part** (`edit`): PNG and GeoTIFF input for the import.
 
 #![forbid(unsafe_code)]
 
+pub mod edit;
 pub mod elevation;
 pub mod generate;
 pub mod grid;
