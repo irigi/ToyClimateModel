@@ -4,6 +4,9 @@
   tools/g2_relief_plot.py raster <world_dir> [<world_dir> ...] --out FIG
       per world: the history's map as written (heightmap.npy, nearest icosphere cell) beside the step-a
       raster (relief/raster.npy), a zoom of each, and the hypsometry of both (area-weighted, 100 m bins).
+  tools/g2_relief_plot.py detail <world_dir> [...] --out FIG
+      per world: the step-b relief (relief/detail.npy); a 40°x40° zoom, raster | detail (| ETOPO at
+      0.25° for Earth's folder, etopo_q.npy); hypsometry of raster, detail (and ETOPO).
 """
 import argparse
 import os
@@ -77,13 +80,64 @@ def raster_fig(worlds, out):
     fig.savefig(out, dpi=100)
 
 
+def land_share(z):
+    w = np.broadcast_to(area_weights(z.shape[0])[:, None], z.shape)
+    return float((w * (z > 0)).sum() / w.sum())
+
+
+def detail_fig(worlds, out, zoom=None):
+    fig, axs = plt.subplots(len(worlds), 3, figsize=(17, 3.9 * len(worlds)), squeeze=False,
+                            gridspec_kw=dict(width_ratios=[1.6, 1.6, 1]))
+    for r, d in enumerate(worlds):
+        name = os.path.basename(os.path.normpath(d))
+        ras = np.load(os.path.join(d, "relief", "raster.npy")).astype(float)
+        det = np.load(os.path.join(d, "relief", "detail.npy")).astype(float)
+        ep = os.path.join(d, "etopo_q.npy")
+        eto = np.load(ep).astype(float) if os.path.exists(ep) else None
+        shaded(axs[r, 0], det, [0, 360, -90, 90], f"{name}: step b (raster + detail), 0.25°")
+        nl = det.shape[0]
+        s = int(40 * nl / 180)
+        if zoom is not None:
+            i = int((90 - zoom[0]) * nl / 180)
+            j = int((zoom[1] % 360) * nl / 180)
+        else:
+            i, j = np.unravel_index(np.argmax(ras), ras.shape)
+        i0 = int(np.clip(i - s // 2, 0, nl - s))
+        cols = (np.arange(j - s // 2, j + s // 2) % det.shape[1])
+        tiles = [ras, det] + ([eto] if eto is not None else [])
+        z = np.concatenate([t[i0:i0 + s][:, cols] for t in tiles], axis=1)
+        lat0 = 90 - i0 * 180 / nl
+        lon0 = (j - s // 2) * 360 / det.shape[1]
+        shaded(axs[r, 1], z, [lon0, lon0 + 40 * len(tiles), lat0 - 40, lat0],
+               "zoom 40°×40°: raster | step b" + (" | ETOPO at 0.25°" if eto is not None else ""))
+        x, ha = hyps(ras)
+        _, hb = hyps(det)
+        axs[r, 2].plot(x, ha, lw=0.8, label=f"raster (land {land_share(ras):.3f})")
+        axs[r, 2].plot(x, hb, lw=0.8, label=f"step b (land {land_share(det):.3f})")
+        if eto is not None:
+            _, hc = hyps(eto)
+            axs[r, 2].plot(x, hc, lw=0.8, color="k", label=f"ETOPO 0.25° (land {land_share(eto):.3f})")
+        axs[r, 2].set_yscale("log")
+        axs[r, 2].set_ylim(1e-5, 0.1)
+        axs[r, 2].set_title("hypsometry (area share per 100 m)", fontsize=8)
+        axs[r, 2].set_xlabel("height above sea level [m]", fontsize=7)
+        axs[r, 2].tick_params(labelsize=6)
+        axs[r, 2].legend(fontsize=7)
+    fig.tight_layout()
+    fig.savefig(out, dpi=100)
+
+
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("what", choices=["raster"])
+    ap.add_argument("what", choices=["raster", "detail"])
     ap.add_argument("worlds", nargs="+")
     ap.add_argument("--out", required=True)
+    ap.add_argument("--zoom", type=float, nargs=2, default=None, help="centre lat lon of the zoom")
     a = ap.parse_args()
-    raster_fig(a.worlds, a.out)
+    if a.what == "raster":
+        raster_fig(a.worlds, a.out)
+    else:
+        detail_fig(a.worlds, a.out, a.zoom)
 
 
 if __name__ == "__main__":

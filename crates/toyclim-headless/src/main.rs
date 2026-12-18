@@ -161,6 +161,23 @@ enum WorldCmd {
         /// No bounds (Tobler's smooth surface, which overshoots: troughs around islands).
         #[arg(long)]
         free: bool,
+        /// Steps to run: a (raster) or ab (with the fractal detail).
+        #[arg(long, default_value = "ab")]
+        steps: String,
+        #[arg(long, default_value_t = 2)]
+        threads: usize,
+    },
+    /// Earth for G2's comparison and calibration: ETOPO5's moment on the icosphere, ETOPO at 0.25° and
+    /// the relief inside the cells by height and crust type (CRUST1.0).
+    Earth {
+        /// The output folder (a world folder for `world remap`).
+        out: PathBuf,
+        #[arg(long, default_value = "reference/derived/earth_heightmap.npy")]
+        etopo: PathBuf,
+        #[arg(long, default_value = "reference/derived/earth_crust1_continental.npy")]
+        crust: PathBuf,
+        #[arg(long, default_value_t = 5)]
+        level: usize,
         #[arg(long, default_value_t = 2)]
         threads: usize,
     },
@@ -240,10 +257,16 @@ fn main() -> Result<()> {
                     iterations,
                     bound,
                     free,
+                    steps,
                     threads,
                 },
         } => {
-            use toyclim_terrain::relief::{raster::RasterSettings, remap_world, FineGrid};
+            use toyclim_terrain::relief::{raster::RasterSettings, remap_world, FineGrid, Steps};
+            let steps = match steps.as_str() {
+                "a" => Steps::A,
+                "ab" => Steps::Ab,
+                o => anyhow::bail!("--steps: a or ab, not {o}"),
+            };
             let r = remap_world(
                 &world,
                 moment.as_deref(),
@@ -252,10 +275,26 @@ fn main() -> Result<()> {
                     iterations,
                     bound: (!free).then_some(bound),
                 },
+                steps,
                 threads,
             )
             .map_err(anyhow::Error::msg)?;
-            eprintln!("{r:?}");
+            eprintln!("{}", serde_json::to_string_pretty(&r)?);
+            Ok(())
+        }
+        Cmd::World {
+            cmd:
+                WorldCmd::Earth {
+                    out,
+                    etopo,
+                    crust,
+                    level,
+                    threads,
+                },
+        } => {
+            let r = toyclim_terrain::relief::earth_world(&etopo, &crust, &out, level, threads)
+                .map_err(anyhow::Error::msg)?;
+            eprintln!("{}", serde_json::to_string_pretty(&r)?);
             Ok(())
         }
         Cmd::World {
