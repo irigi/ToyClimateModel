@@ -4018,11 +4018,129 @@ gateways are one cell at T21.
 
 **Next:** PR 3 (painted worlds) after the owner's word on this checkpoint.
 
+## 2026-12-18 — P8 tools, guide step 5: rivers and lakes (worktree `tcm-wt-maps`, branch `p8-rivers` on `p8-maps`)
+
+Post-processing only; no model change. Every product is labelled "statistical post-processing, not model output".
+Files: `tools/rivers.py`, `tools/test_rivers.py` and `tools/rivers_reference.json` (new); `tools/README.md`; figures
+`docs/figures/P8/rivers_*.png`.
+
+### Method (`tools/rivers.py`)
+- Grid: the heightmap box-averaged to `--res` (default 0.25°, 720×1440 on Earth) with the model's own cell membership
+  (`tools/downscale.py`, `FineRelief`). Land: at least half the pixels above 0 m.
+- **Sea** (a change from the guide's `h ≤ 0`): a fine cell with less than half land that is connected to a cell the
+  model treats as ocean. With `h ≤ 0`, the Qattara Depression became a sea, and on x81 it took 34,900 m³/s from the
+  Nile and the Sahara (its "mouth" at 28.9°N 27.1°E). With the rule here, the Caspian (ocean at T42) stays a sea for the
+  Volga, while 422 cells of pits below sea level that the model counts as land become filled depressions that drain.
+- **Depression filling:** Priority-Flood (Barnes, Lehman & Mulla 2014, Computers & Geosciences 62, 117–127,
+  Algorithm 1; read from arXiv:1511.04463). It is seeded with the sea cells next to land and runs 8-connected, periodic
+  in longitude.
+- **Flow directions (D8):** each cell drains to its steepest-descent neighbour on the filled surface where one is lower;
+  on flats it drains to its flood parent. The tests check that every receiver was popped earlier, so no path can cycle.
+- **Runoff:** the model's annual-mean `mrro`. It is a cell mean (land runoff × land fraction), so each model cell's
+  runoff × area goes onto that cell's fine *land* cells. A model cell with no fine land loses its runoff, and the
+  share lost is reported. Without `mrro`, the cell's P − E (negatives set to 0) × its land fraction stands in; it is
+  labelled a stand-in and is not an acceptance value.
+- **Lakes:** all filled depressions are open (lake gain 0). Which of them hold water, and which basins are closed,
+  needs a lake water balance with open-water evaporation, so it waits for the potential evaporation (question 23).
+
+### Measured
+`tools/test_rivers.py` (rules 1–7 written before the first run, rule 8 after the review), 24 checks, 0 failed:
+- tilted plane: budget error 0;
+- bowl: a 300.0 m lake filled to the rim, nothing outside it, budget error 2e-16;
+- two basins: each sea gets its side's runoff;
+- valley across 0°E: drains across it, budget error 1.8e-16;
+- receivers popped earlier, no cycles;
+- connected sea: an inland pit stays land.
+
+| run | grid | runoff | model total [m³/s] | not routed (no fine land) | to the sea − routed | filled share of land | time |
+|---|---|---|---|---|---|---|---|
+| Earth `q56/t42_gate_x81` | 720×1440 | `mrro` | 1.4854e6 | 2.6e-4 | 1.6e-16 rel. | 0.118 | 4.7 s |
+| test world `q50/records/testworld_s1` | 180×360 | P − E stand-in | 1.4241e6 | 0 | 0 | 0.113 | 0.3 s |
+| TropoPlate `q50/records/tropoplate_t42_year` | 720×1440 | P − E stand-in | 1.5742e6 | 1.5e-4 | 1.5e-16 | 0.092 | 7.3 s |
+
+The Earth total, 1.49e6 m³/s (47,000 km³ a year), is about the observed continental runoff of roughly 40,000 km³ a year
+(expected only, from memory; not a criterion).
+
+**Earth record on x81 (not acceptance: not the accepted run, and the reference source is question 121).**
+- The reference list was fixed before any routing (`tools/rivers_reference.json`). The model's discharge at each river's
+  mouth and its rank among the model's basins:
+
+| river | observed [m³/s] | model x81 | rank |
+|---|---|---|---|
+| Amazon | 209000 | 127397 | 1 |
+| Congo | 41400 | 93698 | 2 |
+| Ganges-Brahmaputra | 42800 | 53430 (two mouths) | 3 |
+| Orinoco | 39000 | 19842 | 12 |
+| Yangtze | 31900 | 35113 | 5 |
+| Mississippi | 21300 | 4874 | 48 |
+| Yenisei | 20200 | 13583 | 19 |
+| Parana | 19706 | 15109 | 15 |
+| Lena | 18300 | 16091 | 14 |
+| Mekong | 16010 | 21907 | 10 |
+
+- 9 of 10 are among the model's 20 largest (SPEC P8: at least 7); each model basin counts once.
+- The Mississippi basin is routed correctly: the Missouri, the Ohio and the upper Mississippi end at one Gulf mouth.
+  Its low discharge is the run's runoff over North America, not the routing.
+- The Ganges and the Brahmaputra reach the sea at two neighbouring mouths (23.9°N 88.4°E and 89.6°E). The reference
+  river therefore has two points, and the discharges at its distinct mouths are added. The Brahmaputra point was added
+  after this routing (code review); the ranking with the Ganges point alone was rank 11 (20,239 m³/s).
+- The Nile reaches the sea at 30.9°N 28.9°E, through the filled Qattara depression (El Alamein), not at the delta. The
+  narrow valley is lost at 0.25°.
+- The Volga ends at 50.1°N, at the edge of the T42 Caspian.
+- Filled depressions cover 11.8 % of the land; real lakes cover about 2 % (expected only, from memory). Many of them are
+  flats of the averaged relief, not lakes; the figure shows them only as "possible lakes".
+
+### Figures (opened)
+- `rivers_x81.png`:
+  - The river networks are as expected: the Amazon, the Congo, the Ganges-Brahmaputra, the Mekong and the Yangtze, and
+    the Ob-Yenisei-Lena systems.
+  - North America and Australia have few channels above 100 m³/s.
+  - Large filled flats lie in the Congo and Amazon basins (the low cuvettes), the Sahara and Siberia.
+- `rivers_tropoplate.png`:
+  - A wet equatorial coast with dense short rivers.
+  - Long rivers cross the northern continent's plain.
+  - Large filled flats lie north of 50°N.
+- `rivers_testworld_s1.png` (1°):
+  - The interior is dry (P − E ≤ 0 gives no runoff, so the stand-in has no channels there).
+  - The rivers drain the wet south coast.
+
+### Review (`/code-review medium`) and fixes
+Five findings, all fixed; rule 8 of `tools/test_rivers.py` tests them:
+1. Coastal runoff was spread over sea pixels and lost, unseen by the budget. It now goes onto fine land, and the share
+   lost is reported against Σ mrro × area: on x81 1.355e6 became 1.485e6 m³/s routed.
+2. A world without sea read receiver −1 as the last cell of the grid. It now ends in a sink.
+3. A `--res` coarser than the model rows crashed.
+4. Two rivers in one model basin counted twice.
+5. The Ganges-Brahmaputra had only one mouth's discharge.
+
+The stand-in was also changed: it was the cell's P − E over all fine land, and is now (P − E)+ × land fraction, like
+`mrro`. Without the factor, the "model total" counted open-ocean P − E.
+
+### Checks
+- `scripts/check`: OK.
+
+### Not done
+- Lake water balance and closed basins (question 23 waits for the potential evaporation).
+- Discharge by month: annual only.
+- Smith & Barstad 2004 (step 4) is still blocked: question 122.
+- Measured: everything above. Expected only: the real lake share. Not done: an Earth value on the accepted run.
+
 ## Open questions for the owner
 
 Latest ruling each; history in [open-questions.md](progress/open-questions.md), closed ones in
 [closed-questions.md](progress/closed-questions.md).
 
+121. **P8 rivers: the source of the river ranking** (entry 2026-12-18, P8 step 5). The guide names Dai & Trenberth
+  (2002, J. Hydrometeor. 3, 660–687) "from memory". Neither AMS (403) nor the author's NCAR page (404) could be fetched. The
+  ten rivers in `tools/rivers_reference.json` come from English Wikipedia, "List of rivers by discharge" (oldid
+  1392095584), a secondary compilation. Ganges and Brahmaputra are merged there, tributaries excluded. The main-stem points
+  are from memory. *Asked:* supply Dai & Trenberth 2002 (or another primary source) or accept the list for the record. The
+  ranking decides the P8 Earth rivers row.
+122. **P8 step 4: Smith & Barstad (2004) cannot be fetched** (entry 2026-12-18, P8 tools steps 1–3). J. Atmos. Sci. 61,
+  1377–1391; AMS returned 403, and no free copy was found. The guide requires transcribing the constants (τ_c, τ_f, the moist
+  stability, the condensation coefficient) from the paper. So the linear orographic rain is not built, and `downscale.py
+  --orographic` exits with the reason. *Asked:* put the PDF in the repository (or a path I can read), or name another
+  source.
 118. **P8: which temperature mean the downscaling keeps** (entry 2026-12-18, P8 tools steps 1–3). The precipitation keeps
     every cell's mean exactly (SPEC.md P8 row, 1e-6 relative). For temperature the tool keeps the mean of the temperature
     *reduced to the model's height* (the guide's wording); the mean at the real relief then differs from the model's value
