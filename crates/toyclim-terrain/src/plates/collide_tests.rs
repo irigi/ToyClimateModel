@@ -430,7 +430,8 @@ fn decay_alone_and_after_an_old_save() {
 /// Review of PR E1: ocean crust as thick as h_ref never becomes margin (it would turn continental
 /// and take no volume, so that every ocean cell would turn). The two discs of `two_discs_collide`
 /// on 35 km ocean crust: no cell of that old ocean turns continental (counted by its time of making,
-/// −100 or −101 Myr); what the belt cannot take goes to new 7.1 km sea floor made at the ridge, and
+/// −100 or −101 Myr); what the belt cannot take goes to new 7.1 km sea floor made at the ridge (its
+/// ocean crust not counted, owner's ruling 4 of question 107), and
 /// nothing passes h_max; the budget closes (checked at every step by `run`).
 #[test]
 fn ocean_as_thick_as_h_ref_takes_no_margin() {
@@ -471,11 +472,12 @@ fn ocean_as_thick_as_h_ref_takes_no_margin() {
         }
     }
     eprintln!(
-        "thick ocean: turned {:.3e} (new sea floor), raised past h_max {} times, joined at {:?}",
-        h.budget.turned,
+        "thick ocean: turned area {:.3e} (new sea floor), raised past h_max {} times, joined at {:?}",
+        h.budget.turned_area,
         h.budget.over_max_thickness,
         h.joins.first().map(|j| j.time)
     );
-    assert!(h.budget.turned > 0.0);
+    // no ocean crust counts as continental (owner's ruling 4 of question 107): the area, not `turned`
+    assert!(h.budget.turned_area > 0.0 && h.budget.turned == 0.0);
     assert_eq!(h.budget.over_max_thickness, 0);
 }
