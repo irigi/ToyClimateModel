@@ -1,9 +1,12 @@
 //! Acceptance of PR E2 (owner's order of 2026-12-17, step 7), written before the runs: generated
-//! histories ([`crate::generate`], default settings: level 5, 1 Gyr, 8 plates, continental area
+//! histories ([`crate::generate`], default settings: level 5, 500 Myr since the owner's ruling 4 of
+//! question 109 (1 Gyr before; three seeds of 1 Gyr kept as a record), 8 plates, continental area
 //! 0.41, motions of Bird 2003, rifting) on ten seeds not used before (301–310):
 //!
-//! - row 9 and the budget (row 10, 1e-9) at every tenth step and the last (`tests::check_cover`);
-//! - never fewer than 4 plates at any check after the first 100 Myr; nothing above h_max (the
+//! - row 9 and the budget (row 10, 1e-9; the cells and the held volume) at every tenth step and the
+//!   last (`tests::check_cover`); no half-made cell at any step (owner's ruling 1 of question 113);
+//! - never fewer than `min_plates` (7) plates owning world cells at any check after the first
+//!   100 Myr (ruling 2 of question 107; 4 before); nothing above h_max (the
 //!   thickest crust, and no deposit past it counted);
 //! - row 2 (owner's ruling 1 of question 107): the land fraction of the **start** moment within
 //!   0.01 of the target on the icosphere and its map (`generate::set_water`), the last moment's
@@ -16,7 +19,7 @@
 //! - row 11: every ocean cell of the last moment has the depth of the depth–age law and an age
 //!   below the start's oldest plus the history (the spreading test itself is
 //!   `rift_tests::new_ridge_age_20_myr` and `tests::spreading_ridge_age_and_depth`);
-//! - row 12: the history on 1 thread and on 2 threads continued from a save at 500 Myr give
+//! - row 12: the history on 1 thread and on 2 threads continued from a save halfway give
 //!   bitwise the same save.
 //!
 //! `pieces_stop_growing` is the owner's test case for the number of pieces, seed 201 (the prototype:
@@ -39,13 +42,15 @@ fn checked_history(seed: u64, s: &GenerateSettings, threads: usize) -> (Plates, 
     let (mut fewest, mut most_pieces) = (usize::MAX, 0);
     for i in 0..steps {
         h.evolve(dt);
+        let half = h.half_made_cells();
+        assert_eq!(half, 0, "seed {seed} at {} Myr: half-made cells", h.time);
         most_pieces = most_pieces.max(h.plates.len());
         if i % 10 == 9 || i + 1 == steps {
             let (_, g, l, c) = check_cover(&h);
             (gap, lap) = (gap.max(g), lap.max(l));
             cover.add(&c);
             if h.time > 100.0 {
-                fewest = fewest.min(h.plate_numbers().len());
+                fewest = fewest.min(h.visible_plates());
             }
         }
     }
@@ -72,7 +77,7 @@ fn checked_history(seed: u64, s: &GenerateSettings, threads: usize) -> (Plates, 
         h.evolution.slowed,
         t0.elapsed().as_secs_f64()
     );
-    assert!(fewest >= 4, "{line}");
+    assert!(fewest >= s.rift.min_plates, "{line}");
     assert!(thickest <= s.collision.max_thickness_m, "{line}");
     assert_eq!(h.budget.over_max_thickness, 0, "{line}");
     (h, line)
@@ -148,9 +153,10 @@ pub(super) fn crust_line(h: &Plates, m: &PlateMoment) -> String {
         .map(|w| h.grid.area[w])
         .sum();
     format!(
-        "volume {:.3} of the start (eroded {:.3}, returned {:.3}, arcs {:.3}, turned {:.3}, arc capped {:.1e}); \
+        "volume {:.3} of the start and {:.3} held (eroded {:.3}, returned {:.3}, arcs {:.3}, turned {:.3}, arc capped {:.1e}); \
          median land {:.0} m; continent under the sea {:.3}, sea floor above it {:.3} of the sphere",
         h.continental_volume() / v0,
+        h.pending_volume() / v0,
         b.eroded / v0,
         b.returned / v0,
         b.arc / v0,
@@ -163,12 +169,27 @@ pub(super) fn crust_line(h: &Plates, m: &PlateMoment) -> String {
 }
 
 #[test]
-#[ignore = "long: ten generated histories of 1 Gyr (about half an hour, 3 threads)"]
+#[ignore = "long: ten generated histories of the default length, 500 Myr (about 20 minutes, 3 threads)"]
 fn acceptance_ten_seeds() {
-    let s = GenerateSettings::default();
+    accept(&GenerateSettings::default(), 301..=310);
+}
+
+/// The record of 1 Gyr the owner keeps (ruling 4 of question 109): three seeds, the same checks.
+#[test]
+#[ignore = "record: three generated histories of 1 Gyr (about 15 minutes, 3 threads)"]
+fn record_1_gyr_three_seeds() {
+    let s = GenerateSettings {
+        myr: 1000.0,
+        ..Default::default()
+    };
+    accept(&s, 301..=303);
+}
+
+fn accept(s: &GenerateSettings, seeds: std::ops::RangeInclusive<u64>) {
+    let s = s.clone();
     let mut lines = Vec::new();
-    for seed in 301..=310 {
-        // row 12: 1 thread, and 2 threads with a restart at 500 Myr, side by side
+    for seed in seeds {
+        // row 12: 1 thread, and 2 threads with a restart halfway, side by side
         let ((mut h, line), other) = std::thread::scope(|sc| {
             let b = sc.spawn(|| {
                 let mut h = start(seed, &s, 2);
@@ -194,7 +215,7 @@ fn acceptance_ten_seeds() {
         row_8(&h);
         let (_, _, _, m, r) = finish(&mut h, seed, &s);
         // row 11 on the last moment
-        let oldest = s.start_ocean_age_myr + h.time;
+        let oldest = crate::ocean_ages::oldest() + h.time;
         for w in 0..h.grid.len() {
             if !m.continental[w] {
                 assert_eq!(m.depth[w], depth_age(m.age[w]));
@@ -236,13 +257,21 @@ fn acceptance_ten_seeds() {
         }
         lines.push(line);
     }
-    eprintln!("acceptance, ten seeds:\n{}", lines.join("\n"));
+    eprintln!(
+        "acceptance, {} seeds of {} Myr:\n{}",
+        lines.len(),
+        s.myr,
+        lines.join("\n")
+    );
 }
 
 #[test]
-#[ignore = "long: one generated history of 1 Gyr"]
+#[ignore = "long: one generated history of 1 Gyr (the prototype's reference length)"]
 fn pieces_stop_growing() {
-    let s = GenerateSettings::default();
+    let s = GenerateSettings {
+        myr: 1000.0,
+        ..Default::default()
+    };
     let (h, line) = checked_history(201, &s, 2);
     eprintln!("{line}");
     for r in &h.evolution.rifts {

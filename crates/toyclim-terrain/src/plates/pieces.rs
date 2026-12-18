@@ -46,10 +46,10 @@ impl Plates {
         b.continental_start + b.arc + b.plume + b.turned - b.eroded + b.resampled
     }
 
-    /// Relative error of the crust budget: (volume − expected) / starting volume (or / 1 sr·m when
+    /// Relative error of the crust budget: (volume of the cells and held − expected) / starting volume (or / 1 sr·m when
     /// there was no continental crust at the start).
     pub fn budget_error(&self) -> f64 {
-        let v = self.continental_volume();
+        let v = self.continental_volume() + self.pending_volume();
         (v - self.continental_expected()) / self.budget.continental_start.max(1.0)
     }
 
@@ -172,6 +172,12 @@ impl Plates {
                 a.crust[k] = None;
             }
         }
+        // what the piece held goes to the half where it lies
+        for e in self.budget.pending.iter_mut().filter(|e| e.piece == a.id) {
+            if gk[self.grid.nearest(e.at)] > 0.0 {
+                e.piece = b.id;
+            }
+        }
         self.plates[p] = a;
         self.plates.push(b);
         let np = self.plates.len();
@@ -196,6 +202,7 @@ impl Plates {
 
     /// Keep the pieces marked in `keep`, in order.
     fn keep_pieces(&mut self, keep: &[bool]) {
+        self.rehome_pending(keep);
         let mut p = 0;
         self.plates.retain(|_| {
             p += 1;

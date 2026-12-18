@@ -110,9 +110,9 @@ enum WorldCmd {
         #[arg(long)]
         force: bool,
     },
-    /// Generate a world from a plate history (G1, short form: cores, plates with drawn motions,
-    /// collisions, belts, rifting, arcs, eroded crust at margins; no hotspots, fine relief or drainage
-    /// yet) and write its last moment. --land sets the water at the start; it is kept after.
+    /// Generate a world from a plate history (G1, short form, 500 Myr by default: cores with extended
+    /// edges, sea floor of Earth's ages, drawn motions, collisions, belts, rifts, arcs, hotspots; no
+    /// fine relief or drainage yet), write its last moment. --land sets the water at the start, kept.
     Generate {
         #[arg(long)]
         seed: u64,

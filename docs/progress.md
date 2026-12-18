@@ -78,7 +78,7 @@ Format per SPEC.md §10 item 10. Newest entry at the bottom.
 | PV Vegetation–climate feedback (new 2026-12-07, between P7 and P8) | 2026-12-13 (branch `pv-vegetation`): item 1 (single-column tests) passes, item 2 (`mode = "off"` bitwise) regress PASS; no 3-D coupling yet. **To do in item 3:** the climate accumulator into the restart file; the seasonal tree form decided (question 37, ruling 7); the Earth land-mean bucket of 150 kg m⁻² checked on the Earth map; vegetation roughness must be combined with `land_z0` before terrain roughness is ever non-zero (owner, 2026-12-15, ruling 6); season-aware tree form `gdd_a11` column stage built behind `tree_form` (default `brovkin1997`, 2026-12-16) |
 | P8 Local statistics, downscaling, biomes, exports | not started |
 | P9 Viewer | **V0 done 2026-12-07** (branch `p9-v0-explorer`, stacked on `explorer`): Explorer and Expert modes, timeline, 7 maps, climate chart, playback of saved runs. **V1 mostly done 2026-12-07** (branch `p9-v1-weather`, stacked on V0): weather stream (bitwise neutral), winds with isobars, ocean drift, heat transport, meteogram; P/PET and the monsoon annotation wait for papers (question 23). Screenshots `docs/figures/P9/` for the owner |
-| P10 World generator | spec accepted 2026-12-07 (SPEC.md P10); **stages revised 2026-12-13** (plate history in place of the snapshot G1, import first; `docs/plans/p10-tectonic-history.md`, accepted by the owner's merge of PR #29 on 2026-12-15, which went into `p6b-q35`; brought to main by the review-fixes PR); G1–G3 run in parallel with the physics; **G3a (import) built 2026-12-16** (branch `p10-g3a-import`): rows 7 and 6 (ETOPO part) met bitwise; G1a not started; **G1a built 2026-12-16** (branch `p10-g1a`): rows 8, 9, 12 met, row 11 not met (question 52); import record waits for the heightmap; **plates design built 2026-12-17** (worktree `tcm-wt-plates`): #61, #62 merged (rows 2, 8, 9, 11, 12); PR C #64 (collisions, belts, joins, decay; row 10; questions 101, 102 ruled); PR D (`toyclim world generate --seed N`, short form: three worlds meet row 2, one ran 1 year at T21 without abort); PR E1 #68 merged (joining rules of 2026-12-17, row 9 by three cover checks, question 103); **PR E2 (rifting, motions) 2026-12-17**: acceptance on ten unseen seeds passes (rows 2, 8, 9, 10, 11, 12), questions 104 and 105 closed, #76 merged; **PR F1 (crust budget: margins, arcs, rest thickness, pit check) 2026-12-17**: acceptance passes on ten seeds, question 106 closed; **question 107 ruled 2026-12-17, built 2026-12-18**: #80 (constant water), #81 (7 plates, joins keep the clock, accreted arcs, stretched margins), PR 3 (hotspots), each acceptance on ten seeds passes; CHECKPOINT, questions 109 (sourced start, default length) and 110 (stretching width); missing fine relief, erosion |
+| P10 World generator | spec accepted 2026-12-07 (SPEC.md P10); **stages revised 2026-12-13** (plate history in place of the snapshot G1, import first; `docs/plans/p10-tectonic-history.md`, accepted by the owner's merge of PR #29 on 2026-12-15, which went into `p6b-q35`; brought to main by the review-fixes PR); G1–G3 run in parallel with the physics; **G3a (import) built 2026-12-16** (branch `p10-g3a-import`): rows 7 and 6 (ETOPO part) met bitwise; G1a not started; **G1a built 2026-12-16** (branch `p10-g1a`): rows 8, 9, 12 met, row 11 not met (question 52); import record waits for the heightmap; **plates design built 2026-12-17** (worktree `tcm-wt-plates`): #61, #62 merged (rows 2, 8, 9, 11, 12); PR C #64 (collisions, belts, joins, decay; row 10; questions 101, 102 ruled); PR D (`toyclim world generate --seed N`, short form: three worlds meet row 2, one ran 1 year at T21 without abort); PR E1 #68 merged (joining rules of 2026-12-17, row 9 by three cover checks, question 103); **PR E2 (rifting, motions) 2026-12-17**: acceptance on ten unseen seeds passes (rows 2, 8, 9, 10, 11, 12), questions 104 and 105 closed, #76 merged; **PR F1 (crust budget: margins, arcs, rest thickness, pit check) 2026-12-17**: acceptance passes on ten seeds, question 106 closed; **question 107 ruled 2026-12-17, built 2026-12-18**: #80 (constant water), #81 (7 plates, joins keep the clock, accreted arcs, stretched margins), PR 3 (hotspots), each acceptance on ten seeds passes; CHECKPOINT, questions 109 (sourced start, default length) and 110 (stretching width); **109 and 110 ruled and built 2026-12-18 (branch `p10-start`, not pushed): stopped on row 9 (seed 305), questions 112, 113, 115; **112 and 113 ruled and built 2026-12-18: acceptance passes on ten seeds (whole cells, held volume, basins); question 115 next**; missing fine relief, erosion |
 | P11 Extended envelope | needs go-ahead |
 
 ## Versions
@@ -3048,6 +3048,165 @@ rifts and belts. A default of 250 Myr (or 500) would give the more Earth-like wo
 ### Not done
 The sourced start (question 109) and the stretching width (question 110) wait for the owner.
 
+## 2026-12-18 (3) — P10 plates: questions 112 and 113 ruled — whole cells, held volume, basins; acceptance passes (branch `p10-start`)
+
+Order "Questions 112, 113 ruled; old sea floor is question 115" (questions 112, 113 closed; 111 of entry (2) renumbered
+115, its ruling recorded there).
+
+### Built
+- **Ruling 1 of 113, whole cells** (`plates/pending.rs`, `accrete_to`): a cell turns (or is raised) only when the volume
+  for its full rest thickness is there; the rest is held on the piece at the coast cell it was short for (`Pending`,
+  in `Budget::pending`). A deposit takes what is held on its coast: entries reached from its first cell by a walk over
+  sea floor and new margin within 4 belt widths, whatever thickness they were held for. Row 10 counts cells + held
+  (`budget_error`). Held volume goes with its half at a cut and to the piece over it when its piece is deleted. The other
+  maker of half-made cells, `deposit`'s last resort on a piece with no continental cell, now holds too (review);
+  arcs and stretching already made whole cells. The rules for partly filled cells (`margin_order`, `enclosed`,
+  `nearest_receiver`) are removed.
+- **Ruling 2 of 112, basins** (`fill_basins`): the decay's sediment (`margin_share`) fills enclosed low cells first —
+  continental, every neighbour continental in the world (this piece or the piece over it), thinner than all — joined over
+  the piece's land to the cell that lost most, nearest first, up to the lowest neighbour's thickness or rest, which
+  becomes the cell's rest (an assumption: sediment turned crust); the rest goes to the coast. Pit check, its tolerance
+  and the cover limit unchanged.
+- Tests: `pending_tests` (no half-made cell after any of 70 drifting deposits, volume to 1e-9; held volume follows a cut
+  and a deleted piece; not taken across a narrow continent; sediment fills an enclosed thin cell first); the acceptance
+  asserts no half-made cell at **every step**; volume tests count the held volume; `decay_to_own_rest_thickness` now
+  allows the 9 low cells of its valley to fill. Reports: `crust_line` and `Report::held`; `tools/p10_crust_budget.py`
+  prints held as its own row.
+- Review (/code-review high, 6 findings, all fixed): basins see every piece; basins limited (first to a 4-belt-width
+  reach, which failed the pit check on acceptance seed 306, 7 of 3274, and record seed 303, 6 of 2696; then to land
+  joined to the source: the one fix round, passes); held volume not gathered across land; last resort holds; held volume
+  of any thickness joins; held volume reported.
+
+### Acceptance (seeds 301–310, 500 Myr) — passes every row
+Rows 2, 8, 9 (overlap ≤ 0.320 edge), 10, 11, 12; ≥ 7 plates after 100 Myr; no half-made cell at any step; pits 0–3 per
+seed (limit 0.2 %); water kept to ≤ 8.8e-15; held at the end 0.022–0.029 of the start's volume; continental area
+0.303–0.370, land 0.277–0.326. Seed 305 (row 9 failure of entry (2)): overlap 0.282. **Plate cover, seeds 11–40:** all
+pass, largest overlap 0.187 (main 0.305). **Record of 1 Gyr (301–303):** passes; overlap ≤ 0.316, pits 0–2, held
+0.049–0.054 of the start, continental area 0.231–0.268, oldest sea floor 1071–1267 Myr.
+
+### Budget, worlds 1–10 at 500 Myr (mean (range); budget error ≤ 5.2e-15, water ≤ 7.0e-15), beside entry (2)
+| per year | now | entry (2) | Earth |
+|---|---|---|---|
+| eroded [km³] | 4.10 (3.26–5.40) | 4.46 | 2.9 |
+| returned (laid down or held) [km³] | 0.34 | 0.37 | 0.15 |
+| held at the end, per year of history [km³] | 0.47 (0.34–0.63) | – | – |
+| arcs [km³] | 1.27 (1.05–1.41) | 1.18 | 2.45 net |
+| arc magma accreted / sunk [km³] | 0.47 / 0.06 | 0.37 / 0.05 | 88 % / 12 % |
+| hotspot made / on continents / sunk [km³] | 1.22 / 0.17 / 0.51 | 1.22 / 0.16 / 0.56 | 1.1 + 0.12 |
+| sea floor made [km²] | 2.13 (1.66–2.42) | 2.05 | 3.40 |
+| sea floor subducted [km²] | 1.92 (1.52–2.14) | 1.78 | 2.89 |
+| area by stretching / turned / removed by collisions [km²] | 0.04 / 0.14 / 0.25 | 0.05 / 0.20 / 0.32 | 0.36 / – / 0.43 |
+
+Held at 500 Myr: 0.027 (0.019–0.035) of the start's volume in 325–538 entries (each stretch of coast a deposit reached
+keeps the remainder of one cell, a quarter of a cell at the median); in the 1 Gyr record 0.05. It is volume that is not
+on the map: about 1–1.5 % of the sphere's area as margin. Holding at the deposit's point instead gave 0.026, so the
+entries' place is not why.
+
+| Myr | continental area | land | median land [m] | flooded continent | sea-floor mean age | > 200 Myr |
+|---|---|---|---|---|---|---|
+| start | 0.409 | 0.303 | 733 | 0.106 | 65 | 0.002 |
+| 125 | 0.380 (0.359–0.404) | 0.345 | 1236 | 0.038 | 115 | 0.162 |
+| 250 | 0.370 (0.338–0.392) | 0.335 | 1279 | 0.040 | 143 | 0.304 |
+| 375 | 0.356 (0.322–0.378) | 0.318 | 1303 | 0.043 | 156 | 0.304 |
+| 500 | 0.339 (0.309–0.363) | 0.304 | 1394 (1191–1589) | 0.042 | 166 (140–199) | 0.311 (0.238–0.363) |
+
+Against entry (2) at 500 Myr: continental area 0.339 against 0.347, flooded continent 0.042 against 0.051 (the thin
+cells, about −4 km, are gone: worlds 1–3 have 0 continental cells under 16 km, 118 / 100 / 93 before), pits 0–6 per
+world (1–6 before). Figures `p10_start_s{1,2,3}_history.png` and `p10_old_sea_floor_s{1,2,3}.png` redrawn (opened): 7
+plates in every panel after the start, ragged coasts with arcs, no dark coastal speckle; old sea floor in aprons on
+passive margins and in polar basins as before; at 1 Gyr 0.25–0.29 of the ocean older than 200 Myr, oldest 1084–1175 Myr.
+
+### Next
+Question 115, option (b) (the owner's ruling 3), as its own PR after this one.
+
+## 2026-12-18 (2) — P10 plates: questions 109 and 110 ruled — sourced start, 500 Myr, old sea floor — STOPPED on row 9 (branch `p10-start`, not pushed; worktree `tcm-wt-plates`)
+
+Order "#80, #81, #83 merged. Questions 109 and 110, and the sea floor that never sinks". Questions 109 and 110 moved to
+the closed questions with the rulings. **Stopped by the order's rule:** row 9 fails in the acceptance run (seed 305) after
+two fix rounds; nothing pushed, no PR. (Questions numbered 111–113 here; the owner renumbered 111 as 115.)
+
+### Built (commit `8999814`, branch `p10-start` from main)
+- Ruling 1 of 110: `stretch_km` 100 km marked as an *assumption*, with DOIs that would settle it (Brune et al. 2014,
+  doi:10.1038/ncomms5014; Péron-Pinvidic et al. 2013, doi:10.1016/j.marpetgeo.2013.02.002, neither read); design 5.6
+  says Bird's 0.36 km²/a counts intracontinental rifts, which the model lacks.
+- Ruling 2 of 109: the cores' outer 9 % of continental area is extended crust 30.5 ± 5.3 km (Christensen & Mooney 1995,
+  p. 9765 and Table 3: 9 % of continental crust by area); its place at the edge is an assumption. The cores are 42.05 km,
+  the area-weighted mean of C&M's other four types, so the start's mean is their 41.0 km (test: band 0.0898–0.0899 of
+  the continental area, mean 41 012 m).
+- Ruling 3: Earth's sea-floor area–age distribution, from the age grid of Müller et al. 2008 (doi:10.1029/2007GC001743,
+  6-minute grid, downloaded to `out/data`, not in git; `ocean_ages.rs`, `tools/p10_ocean_ages.py`: mean 64.3 Myr, 0.22 %
+  older than 180 Myr, oldest 280), laid out by the rank of a smooth field (cumulative shares within 9.2e-5 of the
+  table). Young sea floor therefore lies in patches, not along ridges (a known limit).
+- Ruling 4: default 500 Myr; 1 Gyr a setting; `record_1_gyr_three_seeds` kept; `pieces_stop_growing` stays at 1 Gyr.
+- Settings refuse unknown keys (the removed `start_ocean_age_myr` would else be ignored).
+
+### Step 4: speckles and the failed split
+- **The failed split was not one:** seed 2 of PR 3 had a one-cell plate (0.0012 sr) lying under another plate from 635
+  and from 672 Myr; it counted among the seven while the map showed six. Fixed: `keep_plate_number` counts plates that
+  own world cells (`visible_plates`); the acceptance now asserts at least 7 such plates after 100 Myr (4 before).
+- **Speckled interiors:** inland cells more than 1 km below their neighbours are 5–6 % of inland cells; 75–80 % of them
+  are crust 16–37 km thick at its rest (the start's band, older margins and arcs) inside belts still decaying
+  (41–45 km). They follow ruling 4 of 2026-12-17 (decay to the cell's own rest); not a bug, not changed.
+- **Thin cells on the coasts (a bug, from PR 2's review):** nearest-first let each deposit smaller than a cell begin
+  its own cell, so unfinished margin cells piled up: 228 / 142 / 207 continental cells under 16 km in worlds 1–3 at
+  500 Myr (1.4–2.2 % of the sphere, near −4 km). Now an unfinished cell on the deposit's coast (reached over sea floor,
+  new margin or unfinished cells within 4 belt widths of the point) goes first (`margin_order`): 118 / 100 / 93. Tests:
+  drifting deposits leave 12 unfinished cells (bound 14; 31 before); none crosses a narrow continent.
+- Review (10 findings): all fixed or recorded (bonus only for unfinished cells; the across-land guard; settings key;
+  labels; the tool's table format; plot coordinates; the band sits at the margin thickness, so stretching at the
+  start's coasts gives less: stretched area 0.05 km²/a against 0.06 before).
+
+### Measured (worlds 1–10, 500 Myr, mean (range); water kept to ≤ 7.7e-15, budget error ≤ 6.7e-15)
+| per year | model | Clift 2009 / Bird 2003 |
+|---|---|---|
+| eroded (decay) [km³] | 4.46 (3.68–5.90) | 2.9 |
+| returned to margins [km³] | 0.37 (0.31–0.47) | 0.15 |
+| arcs [km³] | 1.18 (1.01–1.38) | 2.45 net |
+| arc magma accreted / sunk [km³] | 0.37 / 0.05 | 88 % / 12 % |
+| hotspot crust made / on continents / sunk [km³] | 1.22 / 0.16 / 0.56 | 1.1 + 0.12 / – / unknown |
+| sea floor made [km²] | 2.05 (1.75–2.35) | 3.40 |
+| sea floor subducted [km²] | 1.78 (1.55–2.04) | 2.89 |
+| area by stretching [km²] | 0.05 (0.03–0.07) | 0.36 (incl. intracontinental rifts) |
+| area turned from sea floor [km²] | 0.20 (0.16–0.27) | – |
+| area removed by collisions [km²] | 0.32 (0.24–0.44) | 0.43 |
+
+| Myr | continental area | land | median land [m] | flooded continent | sea-floor mean age [Myr] | sea floor > 200 Myr |
+|---|---|---|---|---|---|---|
+| start | 0.409 | 0.303 | 733 (507–1022) | 0.106 | 65 | 0.002 |
+| 125 | 0.388 (0.366–0.414) | 0.344 | 1242 (1007–1678) | 0.047 | 117 (100–132) | 0.165 |
+| 250 | 0.380 (0.351–0.411) | 0.333 | 1299 (1071–1704) | 0.052 | 145 (127–160) | 0.316 |
+| 375 | 0.366 (0.335–0.388) | 0.319 | 1357 (1176–1512) | 0.052 | 162 (136–180) | 0.317 |
+| 500 | 0.347 (0.314–0.370) | 0.302 | 1458 (1266–1689) | 0.051 | 161 (136–181) | 0.302 |
+
+Figures `docs/figures/P10/plates/p10_start_s{1,2,3}_history.png` (opened): the start's continents with a thin pale rim
+(the band) and round patches of young sea floor; belts, arcs and island chains by 125 Myr; 7 plates in every panel after
+the start; by 500 Myr four to six continents with ragged, island-strewn coasts.
+
+### Acceptance (seeds 301–310, 500 Myr) — **fails**
+- Seeds 301–304 pass rows 2, 8, 9, 12 (overlap ≤ 0.292 edge, water ≤ 8.5e-15, ≥ 7 plates); seed 303 fails the **pit
+  check**: 12 pits of 3459 (limit 6.9); 10 are band cells (23–30 km) enclosed by crust ≈ 40 km (h_ref, collision
+  overflow), 1.6–2.2 km below all neighbours. Worlds 1–10: 1–6 pits (pass).
+- Seed 305 fails **row 9**: overlap 0.591 edge at 462.5 Myr. The cell: an unfinished margin cell 5.3 km thick (rest
+  28.4 km), begun at 64 Myr and never finished, at a plate's edge over another plate's young sea floor. The same
+  mechanism failed `cover_wandering_plates` seed 15 (0.513) in fix round 1 (the walk measured from the ocean cell); round 2
+  (walk from the point) passes seeds 11–40 (≤ 0.317, main ≤ 0.305) but not acceptance seed 305. Seeds 306–310 not run.
+- Record of 1 Gyr (seeds 301–303, run with the pit check printed): passes rows 2, 8, 9, 12; overlap ≤ 0.292; area
+  0.254–0.261, land 0.244–0.252, sea-floor mean age 177–210 Myr, oldest 1123–1275 Myr; pits 0–1.
+
+### Step 2: where the old sea floor is (1 Gyr worlds 1–3; `tools/p10_old_sea_floor.py`; maps `p10_old_sea_floor_s{1,2,3}.png`, opened)
+| | share of the ocean older than 200 Myr | nearest coast on the same plate | median distance to a plate boundary | oldest |
+|---|---|---|---|---|
+| 500 Myr | 0.225–0.319 | 0.75–0.85 | 892–1110 km (47–55 % beyond 1000 km) | 616–657 Myr |
+| 1000 Myr | 0.338–0.376 | 0.84–0.93 | 1220–1481 km (60–69 % beyond 1000 km) | 1090–1116 Myr |
+
+Old sea floor lies in aprons 400–700 km wide (median distance to its coast 432–730 km) along passive margins of the plate
+that carries it, far from any boundary, and in the polar oceans; one or two plates hold half of it (their sea floor
+49–62 % old, mean 279–299 Myr). Some of the start's sea floor is never subducted (oldest = start + 1 Gyr). Earth: about
+180 Myr, 0.22 % older (Müller et al. 2008 grid).
+
+### Not done
+The PR, its review and checks before a push (stopped); seeds 306–310; T21 year of a new world.
+
 ## 2026-12-17 (8) — Question 91 ruled: vertical Courant record, CAPE release (off); records at 0.3/0.5 bar, +15 K, Earth; the zigzag aloft (worktrees `tcm-wt-physfix`, `tcm-wt-physfix2`; PRs #77, #78) — CHECKPOINT
 
 Owner rulings of 2026-12-17 on question 91: option (a) as a diagnostic; the physical part of (c) as a key that is off;
@@ -3474,6 +3633,26 @@ segments end (next checkpoint).
 Latest ruling each; history in [open-questions.md](progress/open-questions.md), closed ones in
 [closed-questions.md](progress/closed-questions.md).
 
+115. **P10: a rule by which old sea floor sinks** (entry 2026-12-18 (2), step 3; numbered 111 there, renumbered by the
+    owner: 111 was taken). **Owner, 2026-12-18:** build nothing yet; after the PR of questions 112 and 113, option (b)
+    as its own PR, then measure the ages again; (c) only if more than 5 % of the sea floor is still older than 200 Myr,
+    and ask first. At 500 Myr 23–32 % of the ocean is older than 200 Myr (Earth 0.22 %), 75–93 % of it on the plate of
+    its nearest coast, half more than 1000 km from any boundary; at 1 Gyr the oldest is the start's (1090–1275 Myr).
+    Sources: Stern & Gerya 2018 (Tectonophysics, doi:10.1016/j.tecto.2017.10.014, read): subduction starts by induced
+    nucleation (polarity reversal after an arc collides) or spontaneously by transform collapse (Izu–Bonin–Mariana) or
+    plume-head margin collapse; **passive-margin collapse is "not well supported by natural observations"**, no Cenozoic
+    subduction zone began at a passive margin (one possible exception), and Cloetingh et al. 1989 (cited there): a
+    margin not turned convergent in its first 20 Ma becomes ever less likely to. Wilson 1966 (doi:10.1038/211676a0)
+    proposed oceans closing; Nikolaeva et al. 2010 (doi:10.1029/2009JB006549, abstract only) find passive margins
+    stable, overthrust or subducting by thermal age and mantle density. Options for the split made to keep the number of
+    plates: (a) the owner's example, along the oldest passive margin, closing (passive-margin collapse: the review's
+    least supported mode); (b) **transform collapse**: a cut through the sea floor along its largest age step next to
+    the oldest sea floor, the old side sinking under the young (the best-documented spontaneous mode); (c) (b), and
+    where it reaches a continent, the trench then migrates into the old basin (as the review's STEP-fault examples,
+    Scotia, Gibraltar). Expected (estimates, not run): removing the old 0.2 of the sphere over 150 Myr adds ≈ 0.7 km²/a
+    subducted (+40 %) and as much sea floor made (toward Bird's 3.4); arcs +0.5 km³/a at today's 0.66 km³ per km²;
+    continental area up through arcs (intra-oceanic arcs accreted later at 0.88) and down through more collisions; the
+    mean sea-floor age down toward Earth's, so land lower with the same water. Not built.
 111. **The tested range: its limits** (entry 2026-12-18, step 4; draft PR `envelope`). Proposed from the records:
     (1) mean surface pressure 0.5–3 bar (0.3 bar ran only with `release_cape`; if the release becomes the default,
     0.3–3); (2) global-mean surface temperature 285–302 K (Earth 286.4–291.6 every step; the +15 K aquaplanet 301.3);
@@ -3481,18 +3660,13 @@ Latest ruling each; history in [open-questions.md](progress/open-questions.md), 
     the moist physics and the humid end has its own abort; (4) the temperature only during the run (as built), or also
     a start-time estimate from instellation, obliquity and star (would need a formula with its own uncertainty). A run
     outside is told, not refused; refusal would need a key to override it. Needs the owner.
-110. **P10: width of stretched margins** (entry 2026-12-18, PR 2). Ruling 5 asks for a published width or stretching
-    factor. Built: 100 km, half the mean of Clift et al. 2009's continent–ocean transitions (50 km volcanic, 150 km
-    non-volcanic, p. 88); the review doubts a transition is the width of stretched crust. It makes 0.05–0.07 km²/a against
-    Bird's 0.36 (one cell row at level 5). Options: (a) keep 100 km; (b) the fallback 300 km as an assumption; (c) a paper
-    with rifted-margin widths or β (none in `out/papers`), e.g. a compilation of margin widths; send the PDF.
-109. **P10: a sourced start, and the default length** (entry 2026-12-18, step 4). With Earth's water land stands ≈ 2 km
-    high already at 250 Myr. Diagnosis: the extra water is in deep, old basins (start mean age 86 Myr, later 171–218;
-    Earth ≈ 60), not on drowned margins; the start has no thin margin band (continents a cliff, 37–45 km). Proposal:
-    (a) an outer band of extended crust 30.5 km thick (Christensen & Mooney 1995, Table 3) over (0.41 − 0.29)/0.41 of
-    the continental area (Cogley 1984: 41 % with submerged margins, 29 % land); (b) a start sea-floor age distribution
-    like Earth's (needs a source, e.g. Müller et al. 2008, doi:10.1029/2007GC001743); (c) a default history of 250 Myr
-    (area 0.38, median land 1.0 km) instead of 1 Gyr (0.29, 1.5 km), 1 Gyr kept as a setting. Not built.
+92. **The temperature zigzag aloft at 0.3 bar** (entry 2026-12-17 (8), step 5). A 2Δσ wave of T in the top five levels
+    (median of 12-hourly maxima 32 K, largest 56 K in 60 days; at 1 bar 18 / 27 K at the tropopause). It sits at the
+    tropopause (and at 0.3 bar at the convection top), does not depend on the convection time, and vertical diffusion
+    of 10 m²/s reduces it by a third. Expected, not tested: the centred vertical advection does not see a 2Δσ wave, so
+    nothing damps it. Options: (a) leave it (recorded); (b) one more half day: runs without convection and without the
+    sponge, and the T tendency of each scheme at those levels, to find what forces it; (c) a vertical filter or diffusion
+    aloft (a new number, so only with a ruling). Needs the owner.
 91. **0.3-bar crash on day 6** (entry 2026-12-17 (8)). Ruled 2026-12-17: (a) as a diagnostic (#77) and the CAPE release
     as a key that is off (#78, 8000 J/kg an assumption, not tuned). Open only for ruling 3: whether the release becomes the
     default for every planet, decided after the Earth retuning of questions 53–56 is frozen. Earth T21 measured: global

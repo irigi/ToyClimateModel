@@ -13,6 +13,7 @@ use std::f64::consts::PI;
 
 const Z: V3 = [0.0, 0.0, 1.0];
 
+/// Continental volume of the cells inside their pieces and held (row 10, [`Plates::pending_volume`]).
 fn volume(h: &Plates) -> f64 {
     h.plates
         .iter()
@@ -21,7 +22,8 @@ fn volume(h: &Plates) -> f64 {
             c.filter(|c| c.continental && h.inside(*s))
                 .map(|c| a * c.thickness)
         })
-        .sum()
+        .sum::<f64>()
+        + h.pending_volume()
 }
 
 /// Two hemispheres split at the plane y = 0, turning about z in opposite senses: plate 0 (y < 0, all
@@ -154,7 +156,8 @@ fn varied_continent() -> (Plates, Vec<f64>) {
     (h, rest)
 }
 
-/// Ruling 4: volume conserved, cells at rest unchanged, the starting variation kept.
+/// Ruling 4: volume conserved, cells at rest unchanged (but enclosed low cells, which the sediment
+/// fills: ruling 2 of question 112), the starting variation kept.
 #[test]
 fn decay_to_own_rest_thickness() {
     let (mut h, rest) = varied_continent();
@@ -172,7 +175,7 @@ fn decay_to_own_rest_thickness() {
     }
     let b = &h.budget;
     let hm = h.settings.margin_thickness * href;
-    let (mut same, mut worst, mut margin) = (0, 0.0f64, 0);
+    let (mut same, mut worst, mut margin, mut filled) = (0, 0.0f64, 0, 0);
     for (k, c) in h.plates[0].crust.iter().enumerate() {
         let (Some(c), Some(c0)) = (c, before[k]) else {
             continue;
@@ -185,7 +188,11 @@ fn decay_to_own_rest_thickness() {
             }
             continue;
         }
-        if h.grid.pos[k][1] <= 0.0 {
+        if c.rest != c0.rest {
+            // an enclosed low cell filled by sediment (ruling 2 of question 112): its rest with it
+            assert!(c.thickness > rest[k] && c.rest == Some(c.thickness));
+            filled += 1;
+        } else if h.grid.pos[k][1] <= 0.0 {
             // at its rest thickness: bitwise unchanged
             assert_eq!(c.thickness, c0.thickness);
             same += 1;
@@ -196,7 +203,7 @@ fn decay_to_own_rest_thickness() {
     }
     eprintln!(
         "decay to own rest: {same} cells at rest unchanged; others within {worst:.2} m of their start; \
-         lost {:.4}, laid down {:.4} of the volume removed; {margin} margin cells",
+         lost {:.4}, laid down {:.4} of the volume removed; {margin} margin cells; {filled} low cells filled",
         b.eroded / (b.eroded + b.returned),
         b.returned / (b.eroded + b.returned)
     );
