@@ -49,6 +49,7 @@ and P5 searches are in [archive/](archive/README.md).
 | `fig_downscale.py` | a region of a downscaled run beside the model cells | P8 figures |
 | `layers.py` | further layers: Whittaker, biotemperature, `glacier`, snow line (Ohmura 1992), wind roses, ocean currents | `test_layers.py` (P8 step 6) |
 | `orographic.py` | linear orographic precipitation, Smith & Barstad (2004), for `downscale.py --orographic`; test `test_orographic.py` | P8 guide step 4 |
+| `orographic_steps.py` | the orographic term per weather step (every 6 h), stable windows only and all windows, for `downscale.py --orographic-steps`; test `test_orographic.py` rule 7 | P8 guide step 4, question 190 |
 | `orographic_boxes.py` | the four mountain boxes: windward minus lee and correlation with WorldClim, with and without the orographic term | P8 guide step 4 |
 | `pet.py` | potential evaporation, Priestley & Taylor (1972) eq. 14, for P/PET and the lake balance | `layers.py`, `rivers.py`, `test_pet.py` |
 | `rivers.py` | rivers and lakes: runoff routed on the relief (Priority-Flood, D8), discharge, basins, the Earth ranking | `test_rivers.py` (P8 step 5) |

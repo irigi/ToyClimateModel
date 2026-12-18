@@ -50,8 +50,9 @@ Method (choices stated):
 - **Discharge:** accumulated runoff × area [m³/s] in reverse flood order; basins are labelled by
   the coastal cell they reach.
 
-Writes to --out: `discharge.npy` (m³/s, float32), `lake_depth.npy` (m), `open_water.npy` (uint8, 1 = open water:
-the wet cells of terminal lakes and spilling depressions deeper than 1 m; owner ruling on question 128), `basin.npy` (int32, −1
+Writes to --out: `discharge.npy` (m³/s, float32), `lake_depth.npy` (m), `water_class.npy` (uint8,
+`WATER_CLASSES`: 1 lake = the wet cells of terminal lakes; 2 filled depression (floodplain or wetland, not lakes) =
+spilling depressions deeper than 1 m; 0 neither; owner rulings on question 128), `basin.npy` (int32, −1
 sea), `receiver.npy` (int64 flat index, −1 sea), `rivers.json` (method, label, largest basins,
 budget) and `rivers.png`.
 """
@@ -156,7 +157,10 @@ def receivers(W, sea, parent, lat, radius):
     return rec.ravel()
 
 
-OPEN_WATER_DEPTH = 1.0  # m: a spilling depression deeper than this is drawn as open water (owner, question 128)
+OPEN_WATER_DEPTH = 1.0  # m: a spilling depression deeper than this is drawn (owner, question 128)
+# the classes of water_class.npy (owner rulings on question 128): terminal lakes are lakes; a spilling depression is
+# drawn, but is not a lake
+WATER_CLASSES = {0: "neither", 1: "lake", 2: "filled depression (floodplain or wetland, not lakes)"}
 
 
 def lakes_of(lake_depth, nlat, nlon, eps=1e-6):
@@ -293,14 +297,15 @@ def route(z, sea, runoff, lat, radius, evap=None, lake_mode="closed"):
         else:
             basin[c] = c if r < 0 else (basin[r] if land_flat[r] else r)
     Q[~land_flat] = 0.0
-    # open water for drawing (owner ruling on question 128): the wet cells of terminal lakes, and filled depressions
-    # deeper than OPEN_WATER_DEPTH that spill (these take no evaporation beyond their land's)
+    # water for drawing (owner rulings on question 128): class 1 lake, the wet cells of terminal lakes; class 2 filled
+    # depression (floodplain or wetland, not lakes), deeper than OPEN_WATER_DEPTH and spilling (no evaporation beyond
+    # their land's)
     term = np.zeros(nlat * nlon, bool)
     for L in terminal_label:
         term |= lab == L
     lk = lake.ravel()
-    open_water = np.where(term, lk > 0.0, lk > OPEN_WATER_DEPTH) & land_flat
-    return {"open_water": open_water.reshape(nlat, nlon), "W": W, "rec": rec, "Q": Q.reshape(nlat, nlon), "outflow": outflow.reshape(nlat, nlon),
+    water_class = np.where(term & (lk > 0.0) & land_flat, 1, np.where(~term & (lk > OPEN_WATER_DEPTH) & land_flat, 2, 0))
+    return {"water_class": water_class.astype(np.uint8).reshape(nlat, nlon), "W": W, "rec": rec, "Q": Q.reshape(nlat, nlon), "outflow": outflow.reshape(nlat, nlon),
             "basin": basin.reshape(nlat, nlon), "lake": lake, "lake_id": lab.reshape(nlat, nlon),
             "lake_evaporation": float(lake_evap.sum()), "lakes": lakes_info,
             "q_local": q_local, "order": order}
@@ -430,7 +435,7 @@ def main():
     lake = res["lake"]
     np.save(out / "discharge.npy", res["Q"].astype(np.float32))
     np.save(out / "lake_depth.npy", lake.astype(np.float32))
-    np.save(out / "open_water.npy", res["open_water"].astype(np.uint8))
+    np.save(out / "water_class.npy", res["water_class"])
     np.save(out / "basin.npy", bas.astype(np.int32))
     np.save(out / "receiver.npy", res["rec"])
     area = (np.cos(lat)[:, None] * np.ones((1, nlon)))
@@ -447,9 +452,11 @@ def main():
                            "relative_error": abs(total_out + total_sink + total_lake - total_in) / max(total_in, 1e-300)},
             "lakes": lake_summary(res["lakes"], a.lake_mode),
             "filled_depression_share_of_land": float((area * (lake > 0.01)).sum() / (area * ~sea).sum()),
-            "open_water_share_of_land": float((area * res["open_water"]).sum() / (area * ~sea).sum()),
-            "open_water_rule": f"terminal lakes' wet cells, and spilling depressions deeper than {OPEN_WATER_DEPTH} m "
-                               "(drawn only: they take no evaporation beyond their land's)",
+            "water_class": {"classes": WATER_CLASSES,
+                            "share_of_land": {WATER_CLASSES[c]: float((area * (res["water_class"] == c)).sum() / (area * ~sea).sum())
+                                              for c in (1, 2)},
+                            "rule": f"lake: the wet cells of terminal lakes; filled depression: spilling, deeper than "
+                                    f"{OPEN_WATER_DEPTH:g} m, drawn only (no evaporation beyond its land's)"},
             "largest_basins": basins, "seconds": round(time.time() - t0, 1)}
     if a.reference:
         info["reference"] = compare(json.loads(pathlib.Path(a.reference).read_text()), bas, mouth_q, nlat, nlon)
@@ -462,7 +469,7 @@ def main():
     print(f"routed {w.run.name} on {nlat}x{nlon} in {info['seconds']} s; model runoff {model_total:.6g} m3/s, "
           f"routed {total_in:.6g} (not routed {info['budget_m3s']['share_not_routed']:.1e}), to the sea {total_out:.6g}, "
           f"to sinks {total_sink:.3g}, lake evaporation {total_lake:.4g} in {info['lakes']['count']} lakes ({info['lakes']['terminal']} terminal) (rel. error {info['budget_m3s']['relative_error']:.1e}); runoff: {what}")
-    plot(out, res["Q"], sea, res["open_water"], info, w.run.name)
+    plot(out, res["Q"], sea, res["water_class"], info, w.run.name)
 
 
 def lake_summary(lakes, mode):
@@ -523,7 +530,7 @@ def compare(ref, bas, mouth_q, nlat, nlon):
     return {"source": ref.get("source"), "rivers": rows, "in_top20": n20}
 
 
-def plot(out, Q, sea, open_water, info, name):
+def plot(out, Q, sea, water_class, info, name):
     import matplotlib
     matplotlib.use("Agg")
     import matplotlib.pyplot as plt
@@ -533,12 +540,18 @@ def plot(out, Q, sea, open_water, info, name):
     ax.imshow(np.where(sea, np.nan, 0.0), extent=[0, 360, -90, 90], cmap="Greys", vmin=-3, vmax=1)
     q = np.where(sea | (Q < 100.0), np.nan, Q)
     im = ax.imshow(q, extent=[0, 360, -90, 90], cmap="viridis_r", norm=LogNorm(100, 2e5), interpolation="nearest")
-    ax.imshow(np.where(open_water, 1.0, np.nan), extent=[0, 360, -90, 90], cmap="cool", vmin=0, vmax=1, alpha=0.35)
+    from matplotlib.colors import ListedColormap
+    from matplotlib.patches import Patch
+    wc_colors = {1: "#1f4fd1", 2: "#d36ad6"}
+    ax.imshow(np.where(water_class > 0, water_class, np.nan), extent=[0, 360, -90, 90], interpolation="nearest",
+              cmap=ListedColormap([wc_colors[1], wc_colors[2]]), vmin=0.5, vmax=2.5, alpha=0.6)
+    ax.legend(handles=[Patch(color=wc_colors[c], alpha=0.6, label=WATER_CLASSES[c]) for c in (1, 2)],
+              loc="lower left", fontsize=8)
     fig.colorbar(im, ax=ax, label="discharge [m³/s] (≥ 100)", shrink=0.8)
     for b in info["largest_basins"][:10]:
         ax.plot(b["mouth_lon"], b["mouth_lat"], "r+", ms=8)
     ax.set_title(f"{name}: rivers ({info['grid']['nlat']}x{info['grid']['nlon']}), runoff: {info['runoff']}; "
-                 f"open water (terminal lakes, spilling depressions > {OPEN_WATER_DEPTH:g} m) in light magenta; + the 10 largest mouths\n{LABEL}", fontsize=9)
+                 f"lakes and filled depressions as in the legend; + the 10 largest mouths\n{LABEL}", fontsize=9)
     ax.set_xlabel("longitude [°E]")
     ax.set_ylabel("latitude [°]")
     fig.savefig(out / "rivers.png", dpi=100)

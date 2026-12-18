@@ -165,10 +165,11 @@ def wind_rose(u, v):
 
 
 # ---- inputs -------------------------------------------------------------------------------------
-def weather_chunks(run, names=("uas", "vas")):
+def weather_chunks(run, names=("uas", "vas"), with_time=False):
     """The weather stream of a run, chunk by chunk (io/weather.rs: `weather/time/<step>.npy` lists the
     chunks; each field has a file per chunk). Yields dicts name -> [time][lat][lon] float32, each chunk
     cut to the shortest of its time and field files (a run still writing leaves them uneven).
+    With with_time, the chunk's times [s] (cut the same way) come third.
     Returns, via StopIteration, nothing; raises Unavailable when the stream or a field is missing."""
     d = pathlib.Path(run) / "weather"
     meta = d / "weather.json"
@@ -184,7 +185,8 @@ def weather_chunks(run, names=("uas", "vas")):
         raise Unavailable("the weather stream has no time chunks (weather/time/)")
     for tc in chunks:
         try:
-            nt = len(np.load(tc))
+            times = np.load(tc)
+            nt = len(times)
             arrs = {}
             for n in names:
                 a = np.load(d / n / tc.name, mmap_mode="r")
@@ -195,7 +197,8 @@ def weather_chunks(run, names=("uas", "vas")):
         if nt == 0:
             continue
         f = fields
-        yield {n: np.asarray(arrs[n][:nt], np.float32) / np.float32(f[n]["scale"]) + np.float32(f[n]["offset"]) for n in names}, float(m["every_s"])
+        ch = {n: np.asarray(arrs[n][:nt], np.float32) / np.float32(f[n]["scale"]) + np.float32(f[n]["offset"]) for n in names}
+        yield (ch, float(m["every_s"]), np.asarray(times[:nt], float)) if with_time else (ch, float(m["every_s"]))
 
 
 def wind_rose_stream(run):
