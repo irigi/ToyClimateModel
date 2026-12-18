@@ -4,8 +4,12 @@
 //! finds them ready. Nothing is shown from here: an hour is drawn exactly as the viewer draws a
 //! paused hour (`ClimateArchive::start_drawing`: [`detail::draw`] then `settle`) and written
 //! only to disk.
+//!
+//! One worker per run and cache, made once: the viewer moves it to the hour shown
+//! ([`Idle::aim`]) and pauses it ([`Idle::pause`]) while it is not wanted; it ends when dropped
+//! ([`Idle::stop`] also waits for the hour under way).
 
-use crate::disk_cache::DiskCache;
+use crate::disk_cache::{DiskCache, Refused};
 use std::path::PathBuf;
 use std::sync::atomic::{AtomicBool, AtomicU8, AtomicUsize, Ordering};
 use std::sync::Arc;
@@ -17,27 +21,34 @@ use toyclim_core::atlas::RunArchive;
 pub enum State {
     /// Drawing the next hours.
     Running = 0,
-    /// Every hour of the run is on disk.
+    /// Every hour of the run that can be drawn is on disk.
     Done = 1,
     /// The disk cache's limit is reached.
     Full = 2,
-    /// Stopped (the play started, the map or run changed) or failed.
-    Stopped = 3,
+    /// Paused (not wanted now), or the run could not be opened.
+    Paused = 3,
 }
 
-/// One idle read-ahead from a "Now" index onwards (stopped when dropped).
+struct Shared {
+    /// The "Now" index shown: hours are drawn from the one after it.
+    from: AtomicUsize,
+    active: AtomicBool,
+    stop: AtomicBool,
+    kept: AtomicUsize,
+    state: AtomicU8,
+}
+
+/// The idle read-ahead of one run (stopped when dropped).
 pub struct Idle {
-    from: usize,
-    stop: Arc<AtomicBool>,
-    kept: Arc<AtomicUsize>,
-    state: Arc<AtomicU8>,
+    shared: Arc<Shared>,
     total: usize,
+    worker: Option<std::thread::JoinHandle<()>>,
 }
 
 impl Drop for Idle {
     fn drop(&mut self) {
         // the hour under way finishes and is kept; the worker ends after it (not joined)
-        self.stop.store(true, Ordering::Relaxed);
+        self.shared.stop.store(true, Ordering::Relaxed);
     }
 }
 
@@ -48,91 +59,118 @@ pub fn threads() -> usize {
 }
 
 impl Idle {
-    /// Start drawing the hours after `from` (wrapping round the timeline) that are not on
-    /// `disk`, each once, at low priority. `steps`: the run's "Now" timeline.
-    pub fn start(
+    /// The worker of the run in `dir` and its `disk` cache, paused. `steps`: the run's "Now"
+    /// timeline.
+    pub fn new(
         dir: PathBuf,
         grid: Arc<DetailGrid>,
         disk: Arc<DiskCache>,
         steps: Vec<u64>,
-        from: usize,
     ) -> Result<Idle, String> {
-        let n = steps.len();
-        let kept = Arc::new(AtomicUsize::new(
-            steps.iter().filter(|&&s| disk.has(s)).count(),
-        ));
-        let stop = Arc::new(AtomicBool::new(false));
-        let state = Arc::new(AtomicU8::new(State::Running as u8));
+        let total = steps.len();
+        let shared = Arc::new(Shared {
+            from: AtomicUsize::new(0),
+            active: AtomicBool::new(false),
+            stop: AtomicBool::new(false),
+            kept: AtomicUsize::new(0),
+            state: AtomicU8::new(State::Paused as u8),
+        });
         let pool = rayon::ThreadPoolBuilder::new()
             .num_threads(threads())
             .thread_name(|i| format!("toyclim-idle.{i}"))
             .start_handler(|_| crate::play::low_priority())
             .build()
             .map_err(|e| e.to_string())?;
-        let (k, st, sp) = (kept.clone(), state.clone(), stop.clone());
-        std::thread::Builder::new()
+        let sh = shared.clone();
+        let worker = std::thread::Builder::new()
             .name("toyclim-idle".into())
             .spawn(move || {
                 crate::play::low_priority();
-                let end = pool.install(|| run(&dir, &grid, &disk, &steps, from, &sp, &k));
-                st.store(end as u8, Ordering::Relaxed);
+                pool.install(|| run(&dir, &grid, &disk, &steps, &sh));
             })
             .map_err(|e| e.to_string())?;
         Ok(Idle {
-            from,
-            stop,
-            kept,
-            state,
-            total: n,
+            shared,
+            total,
+            worker: Some(worker),
         })
     }
 
-    /// The index it started from.
-    pub fn from(&self) -> usize {
-        self.from
+    /// Draw the hours after "Now" index `from` (wrapping round the timeline).
+    pub fn aim(&self, from: usize) {
+        self.shared.from.store(from, Ordering::Relaxed);
+        self.shared.active.store(true, Ordering::Relaxed);
+    }
+
+    /// Draw nothing more for now (the hour under way is finished and kept).
+    pub fn pause(&self) {
+        self.shared.active.store(false, Ordering::Relaxed);
+    }
+
+    /// End the worker and wait for the hour under way (before the cache is removed or
+    /// reopened).
+    pub fn stop(mut self) {
+        self.shared.stop.store(true, Ordering::Relaxed);
+        if let Some(w) = self.worker.take() {
+            w.join().ok();
+        }
     }
 
     /// Hours of the run on disk, the run's hours, and the state.
     pub fn progress(&self) -> (usize, usize, State) {
-        let s = match self.state.load(Ordering::Relaxed) {
-            0 => State::Running,
-            1 => State::Done,
-            2 => State::Full,
-            _ => State::Stopped,
+        let s = if !self.shared.active.load(Ordering::Relaxed) {
+            State::Paused
+        } else {
+            match self.shared.state.load(Ordering::Relaxed) {
+                0 => State::Running,
+                1 => State::Done,
+                2 => State::Full,
+                _ => State::Paused,
+            }
         };
-        (self.kept.load(Ordering::Relaxed), self.total, s)
+        (self.shared.kept.load(Ordering::Relaxed), self.total, s)
     }
 }
 
-/// Draw and keep the hours after `from`; how it ended.
-fn run(
-    dir: &std::path::Path,
-    dg: &DetailGrid,
-    disk: &DiskCache,
-    steps: &[u64],
-    from: usize,
-    stop: &AtomicBool,
-    kept: &AtomicUsize,
-) -> State {
+/// The worker: while active, the first hour after `from` that is not on disk is drawn and
+/// kept; paused, it waits.
+fn run(dir: &std::path::Path, dg: &DetailGrid, disk: &DiskCache, steps: &[u64], sh: &Shared) {
     let Ok(mut a) = RunArchive::open(dir) else {
-        return State::Stopped;
+        sh.state.store(State::Paused as u8, Ordering::Relaxed);
+        return;
     };
     let n = steps.len();
-    // the size of one kept hour, for the limit (the largest seen; none yet: no guess)
-    let mut size = 0u64;
-    for k in 1..=n {
-        if stop.load(Ordering::Relaxed) {
-            return State::Stopped;
-        }
-        let step = steps[(from + k) % n];
-        if disk.has(step) {
+    // hours the viewer cannot draw (no inputs): skipped from then on
+    let mut missing = vec![false; n];
+    let wait = std::time::Duration::from_millis(200);
+    while !sh.stop.load(Ordering::Relaxed) {
+        // counted here, not by the window: the files are the truth (the window draws too)
+        let on_disk: Vec<bool> = steps.iter().map(|&s| disk.has(s)).collect();
+        sh.kept
+            .store(on_disk.iter().filter(|&&x| x).count(), Ordering::Relaxed);
+        if !sh.active.load(Ordering::Relaxed) || n == 0 {
+            std::thread::sleep(wait);
             continue;
         }
-        if size > 0 && disk.full(size) {
-            return State::Full;
+        if disk.is_full() {
+            sh.state.store(State::Full as u8, Ordering::Relaxed);
+            std::thread::sleep(wait);
+            continue;
         }
+        let from = sh.from.load(Ordering::Relaxed);
+        let Some(i) = (1..=n)
+            .map(|k| (from + k) % n)
+            .find(|&i| !on_disk[i] && !missing[i])
+        else {
+            sh.state.store(State::Done as u8, Ordering::Relaxed);
+            std::thread::sleep(wait);
+            continue;
+        };
+        sh.state.store(State::Running as u8, Ordering::Relaxed);
+        let step = steps[i];
         let Ok(w) = SnapshotWeather::read(&mut a, step) else {
             // an hour without drawn detail: skipped, as the viewer skips it
+            missing[i] = true;
             continue;
         };
         let (radius, time) = (a.planet.radius, step as f64 * a.dt);
@@ -142,13 +180,10 @@ fn run(
         d.settle(dg, &w.cells());
         let ms = t0.elapsed().as_secs_f64() * 1e3;
         match disk.store(step, &d, ms) {
-            Some(bytes) => {
-                size = size.max(bytes);
-                kept.fetch_add(1, Ordering::Relaxed);
-            }
-            None if disk.full(size.max(1)) => return State::Full,
-            None => {}
+            Ok(_) => {}
+            Err(Refused::Full) => sh.state.store(State::Full as u8, Ordering::Relaxed),
+            // not writable: not tried again
+            Err(Refused::Io) => missing[i] = true,
         }
     }
-    State::Done
 }

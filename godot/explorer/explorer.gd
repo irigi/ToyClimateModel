@@ -602,14 +602,17 @@ func _idle_tick() -> void:
 	var want: bool = archive != null and not playing and _detail_on() and detail_shown \
 			and det_waiting < 0 and _idle_allowed()
 	if not want:
-		if idle_on:
+		if idle_on and archive != null:
 			archive.idle_stop()
-			idle_on = false
-		ui.idle.visible = false
+		idle_on = false
+		ui.idle.text = ""
 		return
 	idle_on = archive.idle_start(index)
 	var p: Vector3i = archive.idle_progress()
-	ui.idle.visible = idle_on and p.z >= 0
+	if not idle_on:
+		ui.idle.text = ""
+		return
+	# the label keeps its width (text or none): the slider beside it never moves
 	match p.z:
 		0:
 			ui.idle.text = "on disk %d/%d h" % [p.x, p.y]
@@ -621,7 +624,7 @@ func _idle_tick() -> void:
 			ui.idle.text = "on disk %d/%d h (full)" % [p.x, p.y]
 			ui.idle.tooltip_text = "The disk cache's limit is reached: %d of the run's %d hours are kept (--play-disk=<MB> sets the limit)." % [p.x, p.y]
 		_:
-			ui.idle.visible = false
+			ui.idle.text = ""
 
 
 ## Not during the viewer's own checks (their timings and the first-viewing test of the disk
@@ -1709,7 +1712,9 @@ func _build_ui(layer: CanvasLayer) -> void:
 	ui.idle.add_theme_font_size_override("font_size", 11)
 	ui.idle.add_theme_color_override("font_color", Color(0.7, 0.75, 0.8))
 	ui.idle.mouse_filter = Control.MOUSE_FILTER_PASS
-	ui.idle.visible = false
+	ui.idle.custom_minimum_size = Vector2(150, 0)
+	ui.idle.clip_text = true
+	ui.idle.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	row.add_child(ui.idle)
 	ui.period = Label.new()
 	ui.period.custom_minimum_size = Vector2(190, 0)

@@ -243,8 +243,11 @@ more than 10 ms per frame on the owner's machine; a step needs a change of the p
     - **What**: the following hours are drawn and kept on disk, at nice 10 on half of playback's threads (7 of 16),
       each exactly as a paused hour is drawn, until the run's hours are all there or the limit is reached.
     - **The mark**: a small label beside the timeline, "on disk n/N h", "all N h on disk", or "(full)".
-    - **Stops** when the play starts (which prepares its own hours), the map, view or run changes, or the cache is
-      cleared.
+    - **One worker per run**: it is moved to the hour shown and paused when the play starts (which prepares its own
+      hours) or the map or view changes. It ends, after its hour under way, when the run changes, the cache is
+      cleared or the cache's limit is set again.
+    - **Each hour is placed on disk once**: a file linked into place, so the window and the idle drawing never
+      count one hour twice.
     - **Not in the viewer's checks** or headless; `--no-idle` turns it off.
     - **Size**: an hour at T42 is 1.06 MiB on disk, so the default 2048 MB holds about 1930 hours (80 days of hourly
       output). A month fits, so the default stays.

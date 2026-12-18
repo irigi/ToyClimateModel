@@ -2837,6 +2837,17 @@ Ruling 7 of the order "Storms: go (question 114), and idle read-ahead", as a sep
   - window frames: median 16.7 ms (vsync), 99th percentile 21.4 ms;
   - hour 201, kept while idle, is the same as a fresh drawing, bit for bit.
 - By hand: 90 s paused on the planet view kept 38 hours; the mark read "on disk 41/744 h".
+- **Review** (`/code-review high`), six findings, all fixed:
+  1. A nearly full cache was reported as "all on disk": a refused store now means Full, and the size of a kept hour
+     is known from the files at open.
+  2. A script error each frame after switching to the live model: guarded.
+  3. A new worker and pool on every index change: now one worker per run, aimed and paused through atomics.
+  4. A changed or cleared cache was still written by the old worker: it is stopped and joined first.
+  5. One hour could be counted twice when the window and the worker drew it together: the file is now placed with
+     a hard link, the second writer counts 0.
+  6. The slider moved under the pointer as the mark came and went: the mark has a fixed width.
+- After the fixes, `--idle-check` (60 s, load 15.8, other sessions' builds running): 16 hours kept (0.27 hours/s);
+  frames median 16.7 ms, 99th percentile 26.3 ms; hour 201 the same as a fresh drawing, bit for bit.
 
 ## Open questions for the owner
 

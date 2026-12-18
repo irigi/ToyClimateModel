@@ -446,7 +446,8 @@ fn make(sh: &Shared, ex: &mut Explorer, step: u64) -> Result<Hour, String> {
             d.settle(dg, &w.cells());
             let ms = t0.elapsed().as_secs_f64() * 1e3;
             if let Some(c) = &sh.disk {
-                c.store(step, &d, ms);
+                // not kept (full, or not writable): drawn again the next time
+                c.store(step, &d, ms).ok();
             }
             // the picture (shader and clicked values, `eval_at`) is drawn from the cells and the
             // waves alone: the values at the fine points are not kept (about 25 MB an hour at T42)
