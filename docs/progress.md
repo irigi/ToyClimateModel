@@ -4417,6 +4417,25 @@ radius, the strength by Emanuel's (2000) rates (134, option b), the flicker (a g
 - A good storm: track 1955 of the Earth year `out/p9/t42_explorer`, West Pacific, October (days 2490–2496 of the run;
   index 1213 = day 2495.0, the peak, 61 m/s near 13°N 127°E, rain spiral at the peak; `docs/figures/storms/storm_life.jpg`).
 
+## 2026-12-18 (2) — Storms, step 2: the radius of largest wind of Chavas & Knaff (2022): STOPPED, the check still fails (branch `storm-rmax`, local, not committed)
+
+Owner's "Rulings at the storm checkpoint" (rulings 2–4). Built (uncommitted, one test to update): Chavas & Knaff
+(2022; arXiv preprint 2106.11809v1, June 2021; the published constants, doi:10.1175/WAF-D-21-0103.1, not checked;
+fitted on North Atlantic storms; latitude only through f) eqs. 2–4, 7 from the radius of 17.5 m/s of the first profile,
+and CLE15 from (vm, rm), so r0 gives; Emanuel's (2000) rates 12 / 8 m/s per day, 20 over land (question 134, b); the
+warm-core gap of TempestExtremes (`--maxgap 2`, Ullrich & Zarzycki 2017, section 3.1) and the gap measured on the
+point that ends it.
+
+**Measured** (Earth year; #110 / this; observed): storms 92 / 83 (88.8); reaching 64 kt 72 / 44 (47.9); lifetime max /
+PI 0.38 / 0.50 / 0.69 / 0.78 / 0.81 → 0.27 / 0.38 / 0.59 / 0.78 / 0.82 (10/25/50/75/90th); reaching 33 m/s 78 % → 53 %
+(IBTrACS 54 %); drawn lifetime 7 / 60 / 186 → 6 / 60 / 191 h (24 / 102 / 240); r12 median 197 → 199 km (197; factor
+not re-derived); Knaff & Zehr eq. 7: 15 → 28 of 92 / 83 inside, drawn minus eq. 7 −84 / −38 / −14 → −73 / −26 / −9 hPa;
+below 870 hPa 20 → 13; lowest 803 → 790 hPa. Radius of largest wind at 50–90 m/s 13 → 13 km (eq. 6: 46 km): Chavas &
+Knaff's radius is used at 1161 of 1164 points with vm ≥ 20 m/s and gives the same as CLE15, because the 17.5 m/s radius
+of the drawn storms is small (median 113 km at 50–90 m/s). Track 1955's flicker is gone; 35 points bridged.
+
+**Stopped** (order: "the check still fails with it"): wind against pressure still NOT MET (question 133).
+
 ## Open questions for the owner
 
 Latest ruling each; history in [open-questions.md](progress/open-questions.md), closed ones in
