@@ -117,11 +117,11 @@ def fake_points(path, rows, dt=900):
     head = ["# run = fake", f"# dt_s = {dt}", "# year_s = 31557600", "# span_s = 31536000",
             "# hours = 10", "# tracks = 3"]
     cols = ("id,step,month,lat,lon,drawn,favourable,born,vm,rm_km,r0_km,psl_hpa,"
-            "psl_model_hpa,wind_model,pi,vi,eta,sea,shear").split(",")
+            "psl_model_hpa,wind_model,pi,vi,eta,sea,shear,warm,zeta,zeta_up,pi_psl_hpa,r12_km,vm_track,tropical,hart_m,over,penv_hpa,end").split(",")
     with open(path, "w") as f:
         f.write("\n".join(head) + "\n" + ",".join(cols) + "\n")
         for r in rows:
-            f.write(",".join(str(r.get(c, 0)) for c in cols) + "\n")
+            f.write(",".join(str(r.get(c, "" if c == "end" else 0)) for c in cols) + "\n")
 
 
 def test_model(tmp):
@@ -166,6 +166,30 @@ def test_environment_other_grid(tmp):
     check("another grid than the reference: no table", s.environment(run, ref, tmp) is None)
 
 
+def test_pressure_checks(tmp):
+    # Knaff & Zehr eq. 7 by hand: Vmax 100 kt, c 0, S 0.49, 20 deg, Penv 1010
+    v = 100.0
+    by_hand = 23.286 - 0.483 * v - (v / 24.254) ** 2 - 12.587 * 0.49 - 0.483 * 20 + 1010
+    check("eq. 7 as printed", math.isclose(s.kz_mslp(v * s.KT, 0.0, 20, 1010, 0.49), by_hand))
+    check("eq. 6 as printed", math.isclose(s.kz_rmax_km(v * s.KT, 25), 66.785 - 9.102))
+    # two storms at 50 m/s, 15 deg, standing still: one at eq. 7's pressure, one 60 hPa deeper
+    p7 = s.kz_mslp(50.0, 0.0, 15, 1010, 0.49)
+    base = dict(month=7, sea=1.0, eta=5e-5, pi=60, vi=0.05, shear=5, psl_model_hpa=1000,
+                wind_model=15, rm_km=20, r0_km=700, r12_km=190, penv_hpa=1010, drawn=1, born=1,
+                lat=15, lon=140, vm=50)
+    rows = []
+    for sid, dp in [(1, 0.0), (2, -60.0)]:
+        for k in range(3):
+            rows.append(dict(base, id=sid, step=24 * k, psl_hpa=p7 + dp))
+    rows.append(dict(base, id=1, step=96, drawn=0, psl_hpa=float("nan")))
+    f = tmp / "kz.csv"
+    fake_points(f, rows)
+    meta, rs = s.read_points(f)
+    text = "\n".join(s.pressure_checks(meta, rs))
+    check("one of two storms inside Knaff & Zehr's band", "1 of 2 inside" in text, text)
+    check("whole track longer than the drawn part", "the whole track" in text, text)
+
+
 def main():
     test_basins()
     test_summarise()
@@ -174,6 +198,7 @@ def main():
         test_ibtracs(tmp)
         test_model(tmp)
         test_environment_other_grid(tmp)
+        test_pressure_checks(tmp)
     print(f"{len(FAIL)} failed" if FAIL else "all ok")
     sys.exit(1 if FAIL else 0)
 

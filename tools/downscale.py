@@ -245,7 +245,7 @@ def downscale(world, out_dir, res=None, lapse="model", log=print):
     err32 = check_written(out, world, tas, pr, jrow, kcol, wpix, gam)
     info = {
         "label": LABEL,
-        "run": str(world.run),
+        "run": str(world.run.resolve()),
         "heightmap": str(world.heightmap_path()) if h is not None else None,
         "grid": {"nlat": nlat, "nlon": nlon, "res_deg": 180.0 / nlat,
                  "projection": "equirectangular, pixel centres, row 0 at the north edge, column 0 "
@@ -339,6 +339,8 @@ def class_fractions(codes):
     cw = np.cos(lat)[:, None]
     c = np.asarray(codes)
     tot = float((cw * (c >= 0)).sum())
+    if tot == 0.0:  # no land (an aquaplanet): no class has a share
+        return {}
     return {name: float((cw * (c == k)).sum()) / tot for k, (name, _) in enumerate(koppen.CLASSES)}
 
 
