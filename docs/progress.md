@@ -3711,8 +3711,18 @@ from the first bytes; a TIFF with a georeference is read as GeoTIFF) with `--vsc
 | The same with nothing given (estimated) | sea level from Earth's land fraction (grey 36938), scales 0.3278 / 0.3235 m per level: land 0.2816 (true 0.389), max 9375 m |
 | Both worlds (ETOPO 2022, TropoPlate PNG) with the test-world template, `toyclim run` 1 day at T21, 2 threads | run, exit 0 (7.6 s and 7.2 s) |
 
-Tests: `edit::tests` (11, one ignored: `etopo2022_geotiff_reads_and_agrees_with_etopo5`, 29 s, needs the optional
+Tests: `edit::tests` (15, one ignored: `etopo2022_geotiff_reads_and_agrees_with_etopo5`, 29 s, needs the optional
 download); the G3a tests unchanged except `formats_parse`.
+
+**Review** (`/code-review high`), six findings, all fixed with a test each:
+1. PackBits repeat runs overflowed in debug builds (a cast before the subtraction); the Pillow fixture had no run.
+2. `--format tiff` was turned into GeoTIFF when the file had any georeference: now only `auto` does that, so a TIFF
+   with stray tags can be placed by hand.
+3. A given `--vscale` was multiplied again by a GeoTIFF's feet unit: a given scale is now used as given.
+4. Sizes from a TIFF header were allocated unchecked: tag values are bounded by the bytes left, rasters above 2³⁰
+   pixels are refused, and the shape or placement is checked before any pixel is decoded.
+5. Palette and WhiteIsZero TIFFs were read as grey heights: now refused with the reason.
+6. A suggested palette (PLTE) in an RGB PNG was refused as an unknown chunk: allowed in colour, refused in grey.
 
 **Figure** `docs/figures/P10/g3b/image_import.png` (opened): top, the ETOPO 2022 GeoTIFF and ETOPO5 as imported (−180° to
 180°, 0 m coast in black) look the same at this size; ETOPO 2022 has a little more land, mostly at the Antarctic

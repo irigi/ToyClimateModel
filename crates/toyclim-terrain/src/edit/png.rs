@@ -128,6 +128,12 @@ pub fn decode(bytes: &[u8]) -> Result<Image, String> {
                 ihdr = Some((w, h, depth, colour));
             }
             b"IDAT" => idat.extend_from_slice(body),
+            // a suggested palette is allowed in colour images (ISO 15948, 11.2.3); not in grey
+            b"PLTE" => {
+                if matches!(ihdr, Some((_, _, _, 0 | 4))) {
+                    return Err("PNG: a palette in a greyscale image is not allowed".into());
+                }
+            }
             b"IEND" => {
                 ended = true;
                 break;

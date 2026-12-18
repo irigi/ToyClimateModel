@@ -123,6 +123,9 @@ fn type_size(t: u16) -> Option<usize> {
 
 fn read_value(r: &Reader, t: u16, count: usize, at: usize) -> Result<Value, String> {
     let s = type_size(t).unwrap();
+    if count.saturating_mul(s) > r.b.len().saturating_sub(at) {
+        return Err("TIFF: a tag's values run past the end of the file (damaged?)".into());
+    }
     if t == 2 {
         let raw = r.bytes(at, count)?;
         let end = raw.iter().position(|&c| c == 0).unwrap_or(raw.len());
@@ -305,7 +308,7 @@ pub fn packbits(data: &[u8], expected: usize) -> Result<Vec<u8>, String> {
             p += k;
         } else if n != -128 {
             let v = *data.get(p).ok_or("TIFF PackBits: run past the end")?;
-            out.extend(std::iter::repeat_n(v, 1 - n as isize as usize));
+            out.extend(std::iter::repeat_n(v, (1 - n as isize) as usize));
             p += 1;
         }
     }
@@ -325,8 +328,21 @@ fn compression_name(c: usize) -> &'static str {
     }
 }
 
+/// Largest raster read \[pixels\]: 2³⁰, a little more than a global 30″ grid (43200 × 21600);
+/// the values are held as f64 (8 GB at this size).
+pub const MAX_PIXELS: usize = 1 << 30;
+
 /// Decode a TIFF file's bytes: the first image, one band.
 pub fn decode(bytes: &[u8]) -> Result<Raster, String> {
+    decode_checked(bytes, |_| Ok(()))
+}
+
+/// [`decode`], with `check` called on the raster's header (no pixel data yet) before any pixel
+/// is decoded, so that a raster of the wrong shape or place is refused before it is read.
+pub fn decode_checked(
+    bytes: &[u8],
+    check: impl FnOnce(&Raster) -> Result<(), String>,
+) -> Result<Raster, String> {
     if !is_tiff(bytes) {
         return Err("not a TIFF file (header missing)".into());
     }
@@ -351,6 +367,29 @@ pub fn decode(bytes: &[u8]) -> Result<Raster, String> {
     let height = one(&tags, 257, "ImageLength")?;
     if width == 0 || height == 0 {
         return Err("TIFF has no pixels".into());
+    }
+    match width.checked_mul(height) {
+        Some(n) if n <= MAX_PIXELS => {}
+        _ => {
+            return Err(format!(
+                "TIFF of {width} × {height} pixels: more than {MAX_PIXELS} are not read \
+                 (damaged header, or resample it first)"
+            ))
+        }
+    }
+    let photometric = nums(&tags, 262)
+        .and_then(|v| v.first())
+        .copied()
+        .unwrap_or(1.0) as u16;
+    match photometric {
+        1 => {}
+        0 => return Err("TIFF is WhiteIsZero (inverted grey): save it as BlackIsZero grey".into()),
+        3 => return Err("TIFF uses a palette: save it as greyscale, one band".into()),
+        p => {
+            return Err(format!(
+                "TIFF photometric interpretation {p}: a grey band is read"
+            ))
+        }
     }
     let spp = nums(&tags, 277)
         .and_then(|v| v.first())
@@ -432,6 +471,19 @@ pub fn decode(bytes: &[u8]) -> Result<Raster, String> {
             across * down
         ));
     }
+    let nodata = match tags.get(&42113) {
+        Some(Value::Ascii(s)) => s.trim().parse::<f64>().ok(),
+        _ => None,
+    };
+    let mut raster = Raster {
+        width,
+        height,
+        sample,
+        data: Vec::new(),
+        nodata,
+        geo: geo(&tags),
+    };
+    check(&raster)?;
     let mut data = vec![0f64; width * height];
     let row_bytes = cw * bps;
     for cj in 0..down {
@@ -468,18 +520,8 @@ pub fn decode(bytes: &[u8]) -> Result<Raster, String> {
             }
         }
     }
-    let nodata = match tags.get(&42113) {
-        Some(Value::Ascii(s)) => s.trim().parse::<f64>().ok(),
-        _ => None,
-    };
-    Ok(Raster {
-        width,
-        height,
-        sample,
-        data,
-        nodata,
-        geo: geo(&tags),
-    })
+    raster.data = data;
+    Ok(raster)
 }
 
 /// The sample values of one row of a chunk, with the predictor undone.

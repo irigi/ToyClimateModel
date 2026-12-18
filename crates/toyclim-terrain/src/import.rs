@@ -139,7 +139,8 @@ pub fn read(path: &Path, format: Format, layout: Layout) -> Result<(Heightmap, u
 /// ([`estimate_vertical`]).
 #[derive(Debug, Clone, Copy, Default, PartialEq, serde::Serialize)]
 pub struct Vertical {
-    /// Metres per stored unit, above and below the sea level.
+    /// Metres per stored unit, above and below the sea level (used as given, also for a
+    /// GeoTIFF with a vertical unit in feet).
     pub scale: Option<f64>,
     /// The stored value of the sea level (values at or below it are ocean).
     pub sea_level: Option<f64>,
@@ -321,7 +322,7 @@ pub fn estimate_vertical(
         }
     };
     let (scale_land, scale_ocean, scale_from) = if let Some(a) = given.scale {
-        (a * unit_m, a * unit_m, "given".to_string())
+        (a, a, "given".to_string())
     } else if !grey {
         let from = if unit_m == 1.0 {
             "metres"
@@ -396,11 +397,8 @@ pub fn read_with(
 ) -> Result<Imported, String> {
     let bytes = std::fs::read(path).map_err(|e| format!("{}: {e}", path.display()))?;
     let hash = fnv1a64(&bytes);
-    let mut format = if format == Format::Auto {
-        detect(&bytes)?
-    } else {
-        format
-    };
+    let auto = format == Format::Auto;
+    let mut format = if auto { detect(&bytes)? } else { format };
     let mut layout = layout;
     let ctx = |e: String| format!("{}: {e}", path.display());
     // (values, nlat, nlon, grey levels?, metres per unit)
@@ -413,26 +411,33 @@ pub fn read_with(
             (v, img.height, img.width, true, 1.0)
         }
         Format::Tiff | Format::GeoTiff => {
-            let r = crate::edit::tiff::decode(&bytes).map_err(ctx)?;
-            if format == Format::Tiff && r.geo.is_some() && layout == Layout::default() {
-                format = Format::GeoTiff; // a georeferenced TIFF given as auto or tiff
-            }
-            let mut unit_m = 1.0;
-            if format == Format::GeoTiff {
-                let p = crate::edit::tiff::placement(&r).map_err(ctx)?;
-                if layout != Layout::default() {
-                    return Err(ctx(
-                        "a GeoTIFF places itself: --lon0 and --south-first are not used with it"
-                            .into(),
-                    ));
+            // a TIFF with a georeference read as GeoTIFF only when the format was detected
+            let detected = format == Format::Tiff && auto;
+            let mut placed: Option<crate::edit::tiff::Placement> = None;
+            let r = crate::edit::tiff::decode_checked(&bytes, |r| {
+                if format == Format::GeoTiff || (detected && r.geo.is_some()) {
+                    if layout != Layout::default() {
+                        return Err(
+                            "a GeoTIFF places itself: --lon0 and --south-first are not used \
+                             with it (give --format tiff to place it by hand)"
+                                .into(),
+                        );
+                    }
+                    placed = Some(crate::edit::tiff::placement(r)?);
+                    Ok(())
+                } else {
+                    check_global_shape(r.width, r.height)
                 }
+            })
+            .map_err(ctx)?;
+            let mut unit_m = 1.0;
+            if let Some(p) = placed {
+                format = Format::GeoTiff;
                 layout = Layout {
                     south_first: p.south_first,
                     lon0: p.lon0,
                 };
                 unit_m = p.vertical_m;
-            } else {
-                check_global_shape(r.width, r.height).map_err(ctx)?;
             }
             if let Some(nd) = r.nodata {
                 let n = r

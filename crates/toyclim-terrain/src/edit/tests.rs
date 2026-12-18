@@ -801,3 +801,117 @@ fn etopo2022_geotiff_reads_and_agrees_with_etopo5() {
     );
     assert!(f > 0.98, "{f}");
 }
+
+// ------------------------------------------------------------------ review findings (2026-12-18)
+
+#[test]
+fn packbits_repeat_and_literal_runs() {
+    // -2 → three copies of 7; 2 → three literal bytes; -128 is a no-op
+    let out = tiff::packbits(&[0xfe, 7, 0x80, 0x02, 1, 2, 3, 0x81, 9], 134).unwrap();
+    let mut want = vec![7u8, 7, 7, 1, 2, 3];
+    want.extend(std::iter::repeat_n(9u8, 128));
+    assert_eq!(out, want);
+}
+
+#[test]
+fn explicit_tiff_is_not_promoted_and_given_scale_is_kept_with_feet() {
+    let (w, h) = (36, 18);
+    let data: Vec<i16> = (0..w * h).map(|k| (k % 50) as i16).collect();
+    // stray tags of a projected system: --format tiff reads it as a plain TIFF
+    let b = geotiff(
+        w,
+        h,
+        &data,
+        Some([10.0, 10.0, 0.0]),
+        Some([0.0; 6]),
+        &[(1024, 1)],
+        &[],
+    );
+    let r = import_bytes(
+        "pt",
+        &b,
+        Format::Tiff,
+        Layout::default(),
+        Vertical::default(),
+    )
+    .unwrap();
+    assert_eq!(r.format, Format::Tiff);
+    // auto reads the georeference and refuses the projection
+    let e = import_bytes(
+        "pa",
+        &b,
+        Format::Auto,
+        Layout::default(),
+        Vertical::default(),
+    )
+    .unwrap_err();
+    assert!(e.contains("projected"), "{e}");
+    // feet: a given scale is metres per stored unit, used as given
+    let ft = [(1024, 2), (1025, 1), (4099, 9002)];
+    let b = geotiff(
+        w,
+        h,
+        &data,
+        Some([10.0, 10.0, 0.0]),
+        Some([0.0, 0.0, 0.0, 0.0, 90.0, 0.0]),
+        &ft,
+        &[],
+    );
+    let v = Vertical {
+        scale: Some(0.3048),
+        sea_level: None,
+        land_fraction: None,
+    };
+    let r = import_bytes("pf", &b, Format::GeoTiff, Layout::default(), v).unwrap();
+    assert_eq!(r.heightmap.data[7], (7.0 * 0.3048) as f32);
+}
+
+#[test]
+fn tiff_header_damage_palette_and_inverted_grey_are_refused() {
+    let (w, h) = (36, 18);
+    let data = ramp(w, h);
+    let s = Some([10.0, 10.0, 0.0]);
+    let t = Some([0.0, 0.0, 0.0, -180.0, 90.0, 0.0]);
+    // an absurd width: refused before any allocation
+    let huge = (256u16, 4u16, u32::MAX.to_le_bytes().to_vec(), 1u32);
+    let e = tiff::decode(&geotiff(w, h, &data, s, t, &GEOG, &[huge])).unwrap_err();
+    assert!(e.contains("are not read"), "{e}");
+    // a tag whose values run past the end
+    let long = (33550u16, 12u16, vec![0u8; 8], 1_000_000u32);
+    let mut b = geotiff(w, h, &data, s, t, &GEOG, &[long]);
+    b.truncate(b.len() - 8);
+    assert!(tiff::decode(&b).is_err());
+    let pal = (262u16, 3u16, 3u16.to_le_bytes().to_vec(), 1u32);
+    let e = tiff::decode(&geotiff(w, h, &data, s, t, &GEOG, &[pal])).unwrap_err();
+    assert!(e.contains("palette"), "{e}");
+    let inv = (262u16, 3u16, 0u16.to_le_bytes().to_vec(), 1u32);
+    let e = tiff::decode(&geotiff(w, h, &data, s, t, &GEOG, &[inv])).unwrap_err();
+    assert!(e.contains("WhiteIsZero"), "{e}");
+    // a wrong shape is refused before the pixels are decoded (the check sees no data)
+    let mut seen = None;
+    let _ = tiff::decode_checked(&geotiff(w, h, &data, s, t, &GEOG, &[]), |r| {
+        seen = Some(r.data.len());
+        Err("stop".into())
+    });
+    assert_eq!(seen, Some(0));
+}
+
+#[test]
+fn png_suggested_palette_is_allowed_in_colour_only() {
+    // insert a PLTE chunk after IHDR of the RGB fixture: still decodes
+    let good = fixture("rgb8_grey.png");
+    let plte = |bytes: &[u8]| {
+        let mut out = bytes[..33].to_vec(); // signature (8) + IHDR chunk (25)
+        let mut c = b"PLTE".to_vec();
+        c.extend_from_slice(&[0, 0, 0, 255, 255, 255]);
+        out.extend_from_slice(&6u32.to_be_bytes());
+        out.extend_from_slice(&c);
+        out.extend_from_slice(&png::crc32(&c).to_be_bytes());
+        out.extend_from_slice(&bytes[33..]);
+        out
+    };
+    let img = png::decode(&plte(&good)).unwrap();
+    assert_eq!(img.grey().unwrap().len(), W * H);
+    let e = png::decode(&plte(&fixture("grey8.png"))).unwrap_err();
+    assert!(e.contains("palette in a greyscale"), "{e}");
+}
