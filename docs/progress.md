@@ -78,7 +78,7 @@ Format per SPEC.md §10 item 10. Newest entry at the bottom.
 | PV Vegetation–climate feedback (new 2026-12-07, between P7 and P8) | 2026-12-13 (branch `pv-vegetation`): item 1 (single-column tests) passes, item 2 (`mode = "off"` bitwise) regress PASS; no 3-D coupling yet. **To do in item 3:** the climate accumulator into the restart file; the seasonal tree form decided (question 37, ruling 7); the Earth land-mean bucket of 150 kg m⁻² checked on the Earth map; vegetation roughness must be combined with `land_z0` before terrain roughness is ever non-zero (owner, 2026-12-15, ruling 6); season-aware tree form `gdd_a11` column stage built behind `tree_form` (default `brovkin1997`, 2026-12-16) |
 | P8 Local statistics, downscaling, biomes, exports | tools started 2026-12-18 (branch `p8-maps`, not accepted): loader, downscaling with cell means kept (1e-8 relative as written on Earth, test world, TropoPlate) and the model's own lapse rate; steps 4–8 next, step 9 waits for the final Earth run (questions 116, 117) |
 | P9 Viewer | **V0 done 2026-12-07** (branch `p9-v0-explorer`, stacked on `explorer`): Explorer and Expert modes, timeline, 7 maps, climate chart, playback of saved runs. **V1 mostly done 2026-12-07** (branch `p9-v1-weather`, stacked on V0): weather stream (bitwise neutral), winds with isobars, ocean drift, heat transport, meteogram; P/PET and the monsoon annotation wait for papers (question 23). Screenshots `docs/figures/P9/` for the owner |
-| P10 World generator | spec accepted 2026-12-07 (SPEC.md P10); **stages revised 2026-12-13** (plate history in place of the snapshot G1, import first; `docs/plans/p10-tectonic-history.md`, accepted by the owner's merge of PR #29 on 2026-12-15, which went into `p6b-q35`; brought to main by the review-fixes PR); G1–G3 run in parallel with the physics; **G3a (import) built 2026-12-16** (branch `p10-g3a-import`): rows 7 and 6 (ETOPO part) met bitwise; G1a not started; **G1a built 2026-12-16** (branch `p10-g1a`): rows 8, 9, 12 met, row 11 not met (question 52); import record waits for the heightmap; **plates design built 2026-12-17** (worktree `tcm-wt-plates`): #61, #62 merged (rows 2, 8, 9, 11, 12); PR C #64 (collisions, belts, joins, decay; row 10; questions 101, 102 ruled); PR D (`toyclim world generate --seed N`, short form: three worlds meet row 2, one ran 1 year at T21 without abort); PR E1 #68 merged (joining rules of 2026-12-17, row 9 by three cover checks, question 103); **PR E2 (rifting, motions) 2026-12-17**: acceptance on ten unseen seeds passes (rows 2, 8, 9, 10, 11, 12), questions 104 and 105 closed, #76 merged; **PR F1 (crust budget: margins, arcs, rest thickness, pit check) 2026-12-17**: acceptance passes on ten seeds, question 106 closed; **question 107 ruled 2026-12-17, built 2026-12-18**: #80 (constant water), #81 (7 plates, joins keep the clock, accreted arcs, stretched margins), PR 3 (hotspots), each acceptance on ten seeds passes; CHECKPOINT, questions 109 (sourced start, default length) and 110 (stretching width); **109 and 110 ruled and built 2026-12-18 (branch `p10-start`, not pushed): stopped on row 9 (seed 305), questions 112, 113, 115; **112 and 113 ruled and built 2026-12-18: acceptance passes on ten seeds (whole cells, held volume, basins); question 115 next**; missing fine relief, erosion; **G3b PR 1 (PNG, GeoTIFF input) 2026-12-18** (branch `p10-g3b-image`): row 7 bitwise for PNG and GeoTIFF; **PR 2 (alternative Earths)** (branch `p10-g3b-earth`): row 6 (ETOPO part) bitwise, remake byte-identical, three example worlds run 30 days at T21; CHECKPOINT, question 118; **G2 (2026-12-18, branch `p10-g2`): design at its checkpoint (question 120); step a, the raster that keeps every cell's mean, built**; **question 120 ruled 2026-12-18; step b built (fractal detail matching Earth's spectrum and amplitude); the grid is visible (question 123); **step c built 2026-12-18, K fitted on Earth; CHECKPOINT: questions 123 and 128 (no plains)** |
+| P10 World generator | spec accepted 2026-12-07 (SPEC.md P10); **stages revised 2026-12-13** (plate history in place of the snapshot G1, import first; `docs/plans/p10-tectonic-history.md`, accepted by the owner's merge of PR #29 on 2026-12-15, which went into `p6b-q35`; brought to main by the review-fixes PR); G1–G3 run in parallel with the physics; **G3a (import) built 2026-12-16** (branch `p10-g3a-import`): rows 7 and 6 (ETOPO part) met bitwise; G1a not started; **G1a built 2026-12-16** (branch `p10-g1a`): rows 8, 9, 12 met, row 11 not met (question 52); import record waits for the heightmap; **plates design built 2026-12-17** (worktree `tcm-wt-plates`): #61, #62 merged (rows 2, 8, 9, 11, 12); PR C #64 (collisions, belts, joins, decay; row 10; questions 101, 102 ruled); PR D (`toyclim world generate --seed N`, short form: three worlds meet row 2, one ran 1 year at T21 without abort); PR E1 #68 merged (joining rules of 2026-12-17, row 9 by three cover checks, question 103); **PR E2 (rifting, motions) 2026-12-17**: acceptance on ten unseen seeds passes (rows 2, 8, 9, 10, 11, 12), questions 104 and 105 closed, #76 merged; **PR F1 (crust budget: margins, arcs, rest thickness, pit check) 2026-12-17**: acceptance passes on ten seeds, question 106 closed; **question 107 ruled 2026-12-17, built 2026-12-18**: #80 (constant water), #81 (7 plates, joins keep the clock, accreted arcs, stretched margins), PR 3 (hotspots), each acceptance on ten seeds passes; CHECKPOINT, questions 109 (sourced start, default length) and 110 (stretching width); **109 and 110 ruled and built 2026-12-18 (branch `p10-start`, not pushed): stopped on row 9 (seed 305), questions 112, 113, 115; **112 and 113 ruled and built 2026-12-18: acceptance passes on ten seeds (whole cells, held volume, basins); question 115 next**; missing fine relief, erosion; **G3b PR 1 (PNG, GeoTIFF input) 2026-12-18** (branch `p10-g3b-image`): row 7 bitwise for PNG and GeoTIFF; **PR 2 (alternative Earths)** (branch `p10-g3b-earth`): row 6 (ETOPO part) bitwise, remake byte-identical, three example worlds run 30 days at T21; CHECKPOINT; question 131 ruled and closed; **PR 3 (painted worlds) 2026-12-18** (branch `p10-g3b-paint`): row 6 (painted part) met (no pixel beyond one fine pixel of the painted coast), two painted worlds run 30 days at T21; two design notes; CHECKPOINT; **G2 (2026-12-18, branch `p10-g2`): design at its checkpoint (question 120); step a, the raster that keeps every cell's mean, built**; **question 120 ruled 2026-12-18; step b built (fractal detail matching Earth's spectrum and amplitude); the grid is visible (question 123); **step c built 2026-12-18, K fitted on Earth; CHECKPOINT: questions 123 and 128 (no plains)** |
 | P11 Extended envelope | needs go-ahead |
 
 ## Versions
@@ -4051,7 +4051,7 @@ preset), the taper is a 2° fringe; the Panama channel cuts the isthmus at 1000 
 ocean. The global comparison (`out/g3b/alt_earth_global2.png`, not committed) shows no change outside the regions.
 
 **Limits, stated:** at T21 the isthmus is a single cell that is mostly ocean even before the edit (0.282 land), so an
-ocean gateway is hardly resolved there; the −120 m world keeps today's ice sheets (no LGM ice; question 118); the
+ocean gateway is hardly resolved there; the −120 m world keeps today's ice sheets (no LGM ice; question 131); the
 Black Sea and other basins below the lowered sea stay ocean (≤ 0 m is ocean, as in G3a).
 
 **Proposals for longer climate runs (not mine, not started):** (1) each example world and the control with a 50 m slab
@@ -4547,6 +4547,116 @@ The same routing for all three: 0.25°, the model's `mrro`, budget closed to 1.6
 ### Not done
 - Any change to the routing (question 127).
 
+## 2026-12-18 (6) — P10 G3b, PR 3: painted worlds; two design notes — CHECKPOINT (branch `p10-g3b-paint`, stacked on `p10-g3b-earth`)
+
+Owner, 2026-12-18 ("Checkpoint answered: go for PR 3"): (1) my question 118 collided; it was renumbered **128**, which
+Opus 6 also holds, and the owner then gave it **131** (checkpoint of 2026-12-18 (6)); (2) question 131 closed: the −120 m world keeps
+today's ice and is named and described "sea level only, not an ice-age world"; a published ice-age topography is a
+palaeogeography file a user supplies; no hand-raise edit; (3) Tibet lowered to 500 m accepted as documented; (4) the
+longer runs stay proposals (below), not started: the machine is full until the final Earth run is done; (5) the owner
+merges #99 and #100 (still open when this branch was made, so it is stacked on `p10-g3b-earth`).
+
+Files touched: the new `crates/toyclim-terrain/src/edit/paint.rs` and `paint_tests.rs`, two lines in `edit/mod.rs`,
+`edit/earth.rs` (an optional `description`, written to `world.json` and the world TOML), `edit/tests.rs` (three test
+helpers made visible to the other test files), the `world paint` command in `crates/toyclim-headless/src/main.rs`,
+`docs/examples/world_paint/` (two settings, three small PNGs, 76 KB), `docs/examples/world_edits/` (descriptions;
+`earth_sl120.toml` renamed `earth_sea_level_only_m120.toml`), `tools/g3b_paint_examples.py`, `tools/g3b_plot.py`
+(`paint`), two notes in `docs/plans/`. Not touched: `plates/`, the erosion module, the viewer, `world.rs`,
+`generate.rs`, `lib.rs`.
+
+**What.** `toyclim world paint --name N --settings S.toml` (or `--image I [--sketch] [--ridges R]`), and
+`toyclim world paint --remake worlds/N/world.json`. The image is a PNG (any bit depth and colour type the PR 1 reader
+takes; colour as the mean of R, G, B) or a TIFF, global equirectangular (width = 2 × height, `lon0`, `south_first`);
+land where its value is above `threshold` of its range (below with `invert`). The fine map (`resolution_deg`, default
+0.25°, at most 1/12°) samples the image at pixel centres (nearest pixel).
+- **mask**: land height = Earth's median land height at that distance to the coast, sea depth = Earth's median depth at
+  that distance to land (tables below), so coasts are low, shelves shallow, slopes steep, interiors and abyssal plains
+  flat, and the sea shallower again far from land (the mid-ocean ridges' signature in the table).
+- **sketch**: inside the land and inside the sea, each grey level's area rank → the same rank of Earth's land or
+  ocean hypsometry (equal grey levels one height), so the world has Earth's hypsometry and the sketch's geography.
+- **ridges**: a stroke image (any 2:1 size; a world pixel takes the brightest image pixel in it, so thin strokes stay)
+  and/or polylines `[[ridge]] path = [[lon, lat], …]`; crest `height_m` (default 3048 m, Earth's 95th land percentile)
+  above the plain, Gaussian across with e-folding `width_km` (default 100); land only; where the land already stands
+  higher (a sketch's highlands) it is kept.
+- **Record**: `world.json` (mode `paint`): settings, FNV-1a hashes of the images, a report (land fraction of the image
+  and of the world, coast mismatch, ridge pixels), hypsometry, the remake command; the remake refuses a changed image.
+
+**Earth's tables** (measured on ETOPO5 by `paint_tests::earth_tables_match_etopo5`, which also checks the constants;
+area-weighted; distance to the coast = distance to the nearest pixel centre of the other kind less half a pixel):
+
+| Distance to coast (km, bin mean) | 5 | 18 | 37 | 62 | 87 | 125 | 175 | 249 | 349 | 449 | 618 | 868 | 1176–1237 | 1614–1732 | 2376 | 3267 |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| Land, median height (m) | 91 | 152 | 228 | 300 | 344 | 423 | 480 | 516 | 523 | 519 | 518 | 579 | 609 | 625 | — | — |
+| Sea, median depth (m) | −10 | −51 | −178 | −425 | −985 | −1812 | −2540 | −3197 | −3719 | −4066 | −4420 | −4611 | −4612 | −4541 | −4199 | −3642 |
+
+plus the land and ocean quantiles at every percent (median 457 m and −4061 m).
+
+**Measured.**
+
+| Check | Result |
+|---|---|
+| **Row 6, painted part**: a painted mask (an ellipse, a coast across 0° E, a polar cap) at 1°, 0.5°, 2° | coast mismatch 0; **no pixel more than one fine pixel from the painted coast**; at the image's own resolution land = the image's land **pixel for pixel** |
+| Mask fill against the tables (half a planet land, 0.5°) | coast pixel 137–212 m, interior 600–625 m, first sea pixel −32 to −377 m, 9° offshore −3600 to −4700 m |
+| Sketch hypsometry (a ramp, 1°) | monotone in brightness; land median within 15 m of 457 m, sea median within 40 m of −4061 m |
+| Ridges | sea and coast unchanged; crest = height to 1 m; e^−1 of it 100 km off (± 250 m at 0.5°); a line across 180° complete; a one-pixel stroke at 0.125° kept at 1° |
+| Distance transform against brute force (36 × 72) | within 100 km (one pixel is 556 km) |
+| Determinism, remake | heightmap and TOML of the remake identical (the TOML up to its own path); examples remade byte-identical; a changed image refused |
+| GeoTIFF mask stored from 180° W | placed where drawn (pixel for pixel at 10°) |
+| Refusals | non-2:1 image, non-PNG/TIFF, a TIFF pixel without value, threshold outside [0, 1), resolution not dividing 180° or finer than 1/12°, ridge height ≤ 0, unknown settings field |
+
+**Example worlds** (template `cases/bench/p6/earth_slab/earth_slab50_t21_s1.toml`, settings in
+`docs/examples/world_paint/`, images from `tools/g3b_paint_examples.py`; 30 days at T21, 2 threads, one after the
+other, `toyclim run --length 30day`):
+
+| World | Painting | Fine map (0.25°) | T21 | 30 days |
+|---|---|---|---|---|
+| `paint_twin` | colour mask: two continents and an island arc; three ridge strokes (white on black) | made in 5.1 s; land **0.2362** (image 0.2362), coast mismatch 0, 19098 ridge pixels; mean land 667 m, mean depth 3931 m, max 3659 m | land 0.238 | 388 s, rc 0, energy closure 0.065 W/m², water −9.3e-5 mm/day, Courant max 0.288, 0 steps above the limit |
+| `paint_sketch` | grey sketch (1024 × 512, smooth noise); two ranges as lines (4000 m, 2500 m) | 6.6 s; land **0.4103** (image 0.4103), coast mismatch 0, 4653 ridge pixels; mean land 866 m, mean depth 3648 m, max 7579 m, min −5888 m | land 0.412 | 421 s, rc 0, 0.092 W/m², −2.8e-4 mm/day, Courant max **0.464** (day 5, top level, 115 m/s over the equator), 0 above |
+| control `earth_none` (PR 2) | — | — | — | 363 s, 0.166 W/m², Courant 0.291 |
+
+**Figures** (opened):
+- `docs/figures/P10/g3b/painted_worlds.png`: per world the painting (strokes red), the world and a profile, and the
+  hypsometry of both against ETOPO5. Twin: coasts as painted; a narrow coastal rise to a flat ~600 m plain, ranges
+  of ~3 km along the strokes, shelf and slope, an abyss at 4.6 km that rises to 3.6 km in the middle of the great
+  ocean; its hypsometry is two sharp peaks (−3.7 and +0.6 km), much narrower than Earth's. Sketch: the hypsometry
+  lies on Earth's curve; highlands to 7.6 km where the sketch is brightest; the line ranges stand above the plain.
+  A first version of the sketch image had a seam at 0° E and hard polar edges (my example, not the method), and one
+  line lay on sea (ridges are land only); fixed in the example and redrawn.
+- `docs/figures/P10/g3b/painted_runs_t21.png`: T21 orography and land contour, 2 m temperature and rain of day 30.
+  Both continents and the strokes are resolved as 1–1.5 km cell ranges; the island arc is below T21 (a dot). January
+  pattern: cold northern continents, coldest over the sketch's highlands, tropical convective rain.
+
+**Review** (`/code-review high`), four findings, all fixed with tests: a painted GeoTIFF ignored its own georeference
+(it now places itself as in the import; contradicting `lon0`/`south_first` refused); a description with a backslash or
+a newline could break the world TOML (descriptions are now set as TOML values, not spliced into text; also in
+`world earth`); `--remake world.json` from inside the world's folder made a world inside it (the folder is now taken
+from the absolute path; the images' relative paths still refer to the folder the world was made from, so such a remake
+now stops with "No such file"); memory grew with the number of ridges (each is folded in as it is made). The example
+heightmaps are unchanged by the fixes (compared bytewise).
+
+**Limits, stated:** mask mode gives one height per distance, so its hypsometry is peaked and its plains are flat (Earth
+has relief at every distance; a sketch or ridges add it); rank mapping in sketch mode sets the order of heights, not
+their values (exact heights go through the import with `--vscale`); the island arc of `paint_twin` is too small for
+T21; no erosion (G2, Opus 7's).
+
+**Design notes (documents only, step 8):** `docs/plans/g3b-painted-history.md` (a plate history for a painted world:
+(A) the painting as the start of a history through the existing `Plates::new`, (B) a believable history drawn behind
+the painting, ocean ages, belts and rock classes consistent with the painted coasts and strokes; (B) first
+recommended; three questions, not yet numbered); `docs/plans/g3b-generator-panel.md` (the viewer's generator panel:
+tabs per mode, preview at 2°, bake in the background; what the generator offers and what the viewer would need; two
+questions). Neither touches `plates/`, G2 or the viewer.
+
+**Proposals for longer runs (owner ruling 4: recorded, not started; the machine is full until the final Earth run):**
+(1) the PR 2 example worlds and the control with a 50 m slab to equilibrium at T21 (about 40 years each); (2)
+`earth_no_tibet` against the control for the South-Asian monsoon at T42; (3) `earth_panama_open` and a closed Drake
+only with the coupled ocean of P6, at T42 or finer; (4) the two painted worlds to slab equilibrium at T21, as the
+first climate of worlds without Earth's geography but with its hypsometry.
+
+**Not done:** no ocean currents or erosion for painted worlds; the design notes' questions are not filed as numbered
+questions (they wait for the owner's view of the notes).
+
+**Next:** CHECKPOINT (owner's step 3).
+
 ## 2026-12-18 — P10 G2 step c: erosion, filling, rivers, lakes, catchments; K fitted on Earth; CHECKPOINT (branch `p10-g2c`, worktree `tcm-wt-relief`)
 
 Built: `relief/erosion.rs` (outlets with the ocean at sea level, Priority-Flood+ε filling, D8 steepest descent on the filled
@@ -4836,12 +4946,6 @@ Latest ruling each; history in [open-questions.md](progress/open-questions.md), 
       model year. The first station record (t = 0, before the
       physics' first step) is zero for the physics diagnostics, so the tools drop it.
     - Not asked: `snc` (not in the code; the snow line uses `snw`).
-118. **P10 G3b: an ice-age Earth needs ice sheets** (entry 2026-12-18 (5), PR 2). The example `earth_sl120` lowers the
-    sea by 120 m but keeps today's ice; an LGM world would also need the Laurentide and Fennoscandian ice heights
-    (and the albedo of land ice, which the model takes from snow). Options: (a) leave it, the example shows coasts only;
-    (b) fetch a published LGM topography (for example ICE-6G_C, Peltier et al. 2015, cited from memory; licence and access to
-    check first) as a palaeogeography base through `tools/fetch_reference.py`; (c) a `raise` edit (land in a region raised
-    by a given height, faded out) so a user can add ice domes by hand. Needs the owner; nothing built.
 115. **P10: a rule by which old sea floor sinks** (entry 2026-12-18 (2), step 3; numbered 111 there, renumbered by the
     owner: 111 was taken). **Owner, 2026-12-18:** build nothing yet; after the PR of questions 112 and 113, option (b)
     as its own PR, then measure the ages again; (c) only if more than 5 % of the sea floor is still older than 200 Myr,
