@@ -3926,6 +3926,12 @@ gateways are one cell at T21.
 Latest ruling each; history in [open-questions.md](progress/open-questions.md), closed ones in
 [closed-questions.md](progress/closed-questions.md).
 
+118. **P10 G3b: an ice-age Earth needs ice sheets** (entry 2026-12-18 (5), PR 2). The example `earth_sl120` lowers the
+    sea by 120 m but keeps today's ice; an LGM world would also need the Laurentide and Fennoscandian ice heights
+    (and the albedo of land ice, which the model takes from snow). Options: (a) leave it, the example shows coasts only;
+    (b) fetch a published LGM topography (for example ICE-6G_C, Peltier et al. 2015, cited from memory; licence and access to
+    check first) as a palaeogeography base through `tools/fetch_reference.py`; (c) a `raise` edit (land in a region raised
+    by a given height, faded out) so a user can add ice domes by hand. Needs the owner; nothing built.
 117. **Invented storms: tracks cut short** (entry "2026-12-18 — Storm statistics against Earth";
     `docs/storm-statistics.md`, item 1). Storm lifetimes have a median of 12 h at ≥ 34 kt (observed 102 h). Each track
     waits 24 h for genesis, then ends a median 24 h later, 77 of 83 over open sea. 31 of 83 are followed within 12 h
@@ -3950,12 +3956,6 @@ Latest ruling each; history in [open-questions.md](progress/open-questions.md), 
     423 km), logged as a viewer constant in `docs/tuning.md` and never touched for another planet (ruling 4's
     fallback); (c) take the size from another paper that gives magnitudes (a fetch first). Expected for (b): a factor
     of about 0.4, pressures near the observed (not tested). Needs the owner.
-118. **P10 G3b: an ice-age Earth needs ice sheets** (entry 2026-12-18 (5), PR 2). The example `earth_sl120` lowers the
-    sea by 120 m but keeps today's ice; an LGM world would also need the Laurentide and Fennoscandian ice heights
-    (and the albedo of land ice, which the model takes from snow). Options: (a) leave it, the example shows coasts only;
-    (b) fetch a published LGM topography (for example ICE-6G_C, Peltier et al. 2015, cited from memory; licence and access to
-    check first) as a palaeogeography base through `tools/fetch_reference.py`; (c) a `raise` edit (land in a region raised
-    by a given height, faded out) so a user can add ice domes by hand. Needs the owner; nothing built.
 115. **P10: a rule by which old sea floor sinks** (entry 2026-12-18 (2), step 3; numbered 111 there, renumbered by the
     owner: 111 was taken). **Owner, 2026-12-18:** build nothing yet; after the PR of questions 112 and 113, option (b)
     as its own PR, then measure the ages again; (c) only if more than 5 % of the sea floor is still older than 200 Myr,
