@@ -75,6 +75,13 @@ enum Cmd {
         #[command(subcommand)]
         cmd: WorldCmd,
     },
+    /// List the invented storms of a saved run (the viewer's drawn detail, a record only:
+    /// `tools/storm_stats.py`): every drawn point as CSV.
+    Storms {
+        run: PathBuf,
+        #[arg(long)]
+        out: PathBuf,
+    },
     /// List the configs in a cases directory.
     ListCases {
         #[arg(long, default_value = "cases")]
@@ -190,6 +197,16 @@ fn main() -> Result<()> {
             run_scm(&c, &out)
         }
         Cmd::ListCases { dir } => list_cases(&dir),
+        Cmd::Storms { run, out } => {
+            let mut a = toyclim_core::atlas::RunArchive::open(&run).map_err(anyhow::Error::msg)?;
+            let csv = toyclim_core::atlas::detail::storms::listing_csv(
+                &mut a,
+                &run.display().to_string(),
+            )
+            .map_err(anyhow::Error::msg)?;
+            fs::write(&out, csv).with_context(|| format!("writing {}", out.display()))?;
+            Ok(())
+        }
         Cmd::World {
             cmd:
                 WorldCmd::Import {
