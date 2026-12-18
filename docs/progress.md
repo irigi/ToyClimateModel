@@ -5009,7 +5009,9 @@ Owner's "Rulings (#115 will be merged)".
   import step has run once it does not know the extension: the viewer stopped with "toyclim extension not loaded"
   (reproduced with the `godot/` folder copied without `.godot/`). `./run` now runs `godot --headless --path godot
   --import` once after building when `godot/.godot/extension_list.cfg` does not name the extension (about 9 s; log in
-  `target/godot-import.log`). Tested from a fresh clone (below).
+  `target/godot-import.log`). Tested from a fresh `git clone` of this branch (its `target/` linked to an existing
+  build for lack of disk space): `./run --build-only` ran the import step, and the viewer then opened
+  `out/p9/t42_explorer` with no error.
 - **A saved run opened at day 0** (ruling 4): the first output (step 0) is written before the physics has run once,
   so 62 of its 89 fields (2 m temperature, rainfall, clouds, the 10 m winds, the fluxes …) are all zero; the
   temperature map drew 0 K (−273.15 °C) as the coldest colour (reproduced on a 10-day T21 ocean-planet run). The run
@@ -5020,6 +5022,9 @@ Owner's "Rulings (#115 will be merged)".
   value everywhere within 10⁻³ of the offset). Tests `empty_first_output_hidden`, `empty_first_weather_sample_hidden`.
   The list of steps feeds the drawn hours and storm tracks, so the drawn-hour cache's source hash now covers
   `atlas/archive.rs` too (code review): every run's drawn cache is made afresh once.
+- **Checks:** `scripts/check` OK; `viewer_check` on `out/p9/t42_explorer` OK; detail check with storms off unchanged
+  (`out/viewer/t42_detail` index 0: cover 0.0074, rain 0.0210, brightness 0.0020; index 496: 0.0014, 0.0156, 0.0015).
+  Code review: two findings (the weather stream's time-0 sample; the cache key), both fixed.
 - **Storms drawn further poleward** (ruling 3): recorded in the step-2 entry (Earth year 48 → 64 drawn points
   poleward of 45°; the Japan low 3 → 18 h; one southern storm to 54°S). Hart's test acts on the final Earth year
   (`thk900_600`); the poleward counts are reported again then. No extra rule.
