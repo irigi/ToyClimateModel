@@ -3762,7 +3762,7 @@ Files: `tools/rivers.py`, `tools/test_rivers.py` and `tools/rivers_reference.jso
 The Earth total, 1.49e6 m³/s (47,000 km³ a year), is about the observed continental runoff of roughly 40,000 km³ a year
 (expected only, from memory; not a criterion).
 
-**Earth record on x81 (not acceptance: not the accepted run, and the reference source is question 120).**
+**Earth record on x81 (not acceptance: not the accepted run, and the reference source is question 121).**
 - The reference list was fixed before any routing (`tools/rivers_reference.json`). The model's discharge at each river's
   mouth and its rank among the model's basins:
 
@@ -3818,12 +3818,12 @@ The stand-in was also changed: it was the cell's P − E over all fine land, and
 `mrro`. Without the factor, the "model total" counted open-ocean P − E.
 
 ### Checks
-- `scripts/check`: see the PR.
+- `scripts/check`: OK.
 
 ### Not done
 - Lake water balance and closed basins (question 23 waits for the potential evaporation).
 - Discharge by month: annual only.
-- Smith & Barstad 2004 (step 4) is still blocked: question 121.
+- Smith & Barstad 2004 (step 4) is still blocked: question 122.
 - Measured: everything above. Expected only: the real lake share. Not done: an Earth value on the accepted run.
 
 ## Open questions for the owner
@@ -3831,13 +3831,13 @@ The stand-in was also changed: it was the cell's P − E over all fine land, and
 Latest ruling each; history in [open-questions.md](progress/open-questions.md), closed ones in
 [closed-questions.md](progress/closed-questions.md).
 
-120. **P8 rivers: the source of the river ranking** (entry 2026-12-18, P8 step 5). The guide names Dai & Trenberth
+121. **P8 rivers: the source of the river ranking** (entry 2026-12-18, P8 step 5). The guide names Dai & Trenberth
   (2002, J. Hydrometeor. 3, 660–687) "from memory". Neither AMS (403) nor the author's NCAR page (404) could be fetched. The
   ten rivers in `tools/rivers_reference.json` come from English Wikipedia, "List of rivers by discharge" (oldid
   1392095584), a secondary compilation. Ganges and Brahmaputra are merged there, tributaries excluded. The main-stem points
   are from memory. *Asked:* supply Dai & Trenberth 2002 (or another primary source) or accept the list for the record. The
   ranking decides the P8 Earth rivers row.
-121. **P8 step 4: Smith & Barstad (2004) cannot be fetched** (entry 2026-12-18, P8 tools steps 1–3). J. Atmos. Sci. 61,
+122. **P8 step 4: Smith & Barstad (2004) cannot be fetched** (entry 2026-12-18, P8 tools steps 1–3). J. Atmos. Sci. 61,
   1377–1391; AMS returned 403, and no free copy was found. The guide requires transcribing the constants (τ_c, τ_f, the moist
   stability, the condensation coefficient) from the paper. So the linear orographic rain is not built, and `downscale.py
   --orographic` exits with the reason. *Asked:* put the PDF in the repository (or a path I can read), or name another

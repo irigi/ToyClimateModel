@@ -1,6 +1,6 @@
 {
   "what": "The ten largest rivers by mean discharge at the mouth, for the P8 Earth rivers row (SPEC.md P8: at least 7 of the 10 largest river basins by discharge among the model's 20 largest). Fixed 2026-12-18 before any Earth routing.",
-  "source": "English Wikipedia, 'List of rivers by discharge', revision oldid=1392095584 (read 2026-12-18): a secondary compilation; Dai & Trenberth (2002, J. Hydrometeor. 3, 660-687), named by the P8 guide, could not be fetched (AMS 403, the author's NCAR page 404). Question 120.",
+  "source": "English Wikipedia, 'List of rivers by discharge', revision oldid=1392095584 (read 2026-12-18): a secondary compilation; Dai & Trenberth (2002, J. Hydrometeor. 3, 660-687), named by the P8 guide, could not be fetched (AMS 403, the author's NCAR page 404). Question 121.",
   "rules": [
     "Tributaries listed on the page (Rio Negro, Madeira, Japura, Maranon) are parts of a larger basin and are not counted.",
     "The Ganges and the Brahmaputra share a mouth (the Meghna): one basin, discharges added (27 000 + 15 800 m3/s); in the model they can reach the sea at two neighbouring mouths, so the river has two points (the Ganges near 25N 87E, the Brahmaputra at Guwahati; the second point added on 2026-12-18 after the first x81 routing showed two mouths, prompted by the code review) and the discharges at their distinct mouths are added; the Ganges alone is the 15th entry of the page.",
