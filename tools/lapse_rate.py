@@ -33,6 +33,10 @@ Written rules:
 4. A month without `t850`, `tas` or a pressure (`ps` or `psl`) gives "not available, field X
    missing"; downscaling then falls back to the fixed lapse rate and says so.
 """
+import os
+
+for _v in ("OMP_NUM_THREADS", "OPENBLAS_NUM_THREADS", "MKL_NUM_THREADS"):  # the machine is shared: at most 2 threads
+    os.environ[_v] = str(min(2, int(os.environ.get(_v) or 2)))
 import argparse
 import pathlib
 import sys
