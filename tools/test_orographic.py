@@ -111,8 +111,32 @@ def test_paper():
           f"N_m {q['nm']:.4f}, ratio {q['gamma_m'] / q['gamma']:.2f}, H_w {q['hw']:.0f} m")
     q1 = o.parameters(283.0, 0.5e-3, 1e5)
     q2 = o.parameters(300.0, -9.5e-3, 1e5)
-    check("4. inversion raised to −1 K/km, moist-unstable N_m = 0, reported",
-          q1["gamma"] == -1e-3 and q1["clipped"] and q2["nm"] == 0.0 and q2["clipped"], f"{q1['clipped']} {q2['clipped']}")
+    check("4. inversion and moist-unstable air: left out with the reason, no value substituted (owner, question 129)",
+          q1["left_out"] == "gamma_not_negative" and q1["gamma"] == 0.5e-3 and np.isnan(q1["nm"])
+          and q2["left_out"] == "unstable" and q2["n2"] < 0 and np.isnan(q2["nm"]) and q["left_out"] is None,
+          f"{q1['left_out']} (γ {q1['gamma'] * 1e3:+.1f} K/km), {q2['left_out']} (N_m² {q2['n2']:.1e})")
+    # a window left out adds 0 with its weight: no term where no window applies, none stretched over it
+    res = 0.25
+    nl = int(180 / res)
+    latr = np.radians(90.0 - res * (np.arange(nl) + 0.5))
+    lonr = np.radians(res * (np.arange(2 * nl) + 0.5))
+    dh = 500.0 * np.exp(-((latr[:, None] - np.radians(1.0)) ** 2 + (lonr[None, :] - np.radians(90.0)) ** 2)
+                        / np.radians(3.0) ** 2)
+    good = {"U": 10.0, "V": 0.0, "cw": q["cw"], "hw": q["hw"], "nm": q["nm"]}
+    Pall, nall = o.orographic_month(dh, latr, res, lambda la, lo: good, 6.371e6)
+    Pnone, nnone = o.orographic_month(dh, latr, res, lambda la, lo: None, 6.371e6)
+    Phalf, nhalf = o.orographic_month(dh, latr, res, lambda la, lo: good if la <= 0 else None, 6.371e6)
+    north = np.degrees(latr) > 5.0  # beyond every window centred at or south of the equator
+    south = np.degrees(latr) < -5.0
+    ok = np.abs(Pnone).max() == 0 and nnone == 0 and np.abs(Phalf[north]).max() == 0 \
+        and np.abs(Phalf[south]).max() > 0 and np.allclose(Phalf[south], Pall[south]) and 0 < nhalf < nall
+    check("4. windows left out add nothing: none, and the north half left out", ok,
+          f"windows {nall}, {nhalf}, {nnone}; max |P| north {np.abs(Phalf[north]).max():.1e}, south "
+          f"{np.abs(Phalf[south]).max():.1e} (all applied {np.abs(Pall[south]).max():.1e}) kg m-2 s-1")
+    Pnorth, _ = o.orographic_month(dh, latr, res, lambda la, lo: good if la > 0 else None, 6.371e6)
+    d = np.abs(Phalf + Pnorth - Pall).max() / np.abs(Pall).max()
+    check("4. ... the weights do not depend on which windows apply: south half + north half = all", d <= 1e-12,
+          f"{d:.1e} of the maximum")
 
 
 def test_windows():
@@ -182,8 +206,8 @@ def test_downscale():
         gen = o.world_term(w, lambda r0, r1: (z[r0:r1], z[r0:r1]), rip, np.full((12, w.nlat, w.nlon), 0.0065),
                            latf, 180.0 / nl)
         m, P, st = next(gen)
-        check("6. sea under a rippled model orography: no term", np.abs(P).max() == 0.0 and st["windows"] == 0,
-              f"{st['windows']} windows")
+        check("6. sea under a rippled model orography: no term", np.abs(P).max() == 0.0 and st["windows_applied"] == 0
+              and st["windows_with_relief"] == 0, f"{st['windows_with_relief']} windows")
         before = np.load(tmp / "o/precip_monthly.npy").copy()
         (d / "climatology/monthly_u850.npy").unlink()
         try:

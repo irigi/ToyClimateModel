@@ -222,7 +222,9 @@ def downscale(world, out_dir, res=None, lapse="model", log=print, orographic_ter
             for m, Pm, st in orographic.world_term(world, relief.rows, orog, gam, lat, 180.0 / nlat, log):
                 O_tmp[m] = Pm * koppen.EARTH_MONTH_S  # mm per twelfth of 365.25 days
                 oro_info.append(st)
-                log(f"orographic term, month {m + 1}: {st['windows']} windows, N_m median {st['nm_median']}")
+                log(f"orographic term, month {m + 1}: applied in {st['windows_applied']} of {st['windows_with_relief']} "
+                    f"windows (left out: {st['left_out_unstable']} unstable, {st['left_out_gamma_not_negative']} "
+                    f"with γ >= 0), N_m median {st['nm_median']}")
             O_tmp.flush()
         except BaseException:
             oro_path.unlink(missing_ok=True)
@@ -299,6 +301,9 @@ def downscale(world, out_dir, res=None, lapse="model", log=print, orographic_ter
     if orographic_term:
         info["orographic"] = {"paper": "Smith & Barstad 2004, J. Atmos. Sci. 61, 1377-1391, eqs. 12, 40, 49, A1-A13",
                               "tau_c_s": orographic.TAU_C, "tau_f_s": orographic.TAU_F,
+                              "tau_source": "taken from the paper (its worked examples), not the model's (question 129)",
+                              "stability": "applied only where N_m^2 > 0 by (A13) and gamma < 0; other windows add "
+                                           "0 (owner ruling on question 129); counts per month below",
                               "terrain": "fine elevation minus the model orography (bilinear)",
                               "wind": "monthly u850, v850", "per_month": oro_info}
     (out / "downscaled.json").write_text(json.dumps(info, indent=2))

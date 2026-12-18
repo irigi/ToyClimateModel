@@ -4700,6 +4700,7 @@ the parameters of Fig. 3 and Table 3. Post-processing only; no model change. Fil
   - N_m comes from (A13): the model's own moist stability, as SPEC asks.
   - C_w and H_w come from (A9) and (A4).
 - **τ_c = τ_f = 1000 s:** the paper's worked examples. The model has no such time scale (question 129).
+  Since the ruling on question 129 these values are marked in the code and in `downscaled.json` as taken from the paper.
 - **Windows:** 10° on a stride of 5°, each solved on a plane with a tapered margin of 5°, blended with weights that
   add up to 1.
 
@@ -4772,9 +4773,60 @@ the parameters of Fig. 3 and Table 3. Post-processing only; no model change. Fil
   - With S&B: stripes of saturated and dry pixels on every ridge, and even blocks in the Ganges plain (the clipped
     cells).
 
+### Owner ruling on question 129 (2026-12-18), built where it can be
+- **Per saved weather step:** the term is to be applied per saved step, on the final Earth viewer year
+  (`out/q56/coupled/view` in the main folder: hourly u850, v850, precip). That run does not exist yet, so this waits.
+  Until then `--orographic` stays off, and the correlation row stays **NOT MET** with the table above. The boxes and
+  the criterion are unchanged.
+- **τ_c = τ_f = 1000 s:** cited in `orographic.py` and recorded in `downscaled.json` as taken from the paper, not from
+  the model.
+- **Stability:** the term is now applied only where the paper's moist stability is positive (N_m² > 0 by (A13)) and
+  γ < 0 (the paper: "positive values of γ are not allowed"; at γ = 0 (A4) gives no H_w).
+  - Every other window adds 0 at its full blending weight. The term fades out towards it and is not stretched over it.
+  - The earlier floor N_m = 0 and the raising of γ to −1 K/km are removed.
+  - `tools/test_orographic.py`, 26 checks, 0 failed. Rule 4 was changed: an inversion and a moist-unstable case are
+    left out with their reason, and no value is substituted. Rule 4 also gained two new checks:
+    - no window applied gives 0 everywhere, and with the north half left out the north gets 0;
+    - south half + north half = all windows, to 1.1e-16. This check gives 1.0 on the code before the change, where
+      left-out windows also left the blending weights.
+- **Explorer at 1/12°, rerun** (`p9/t42_explorer`, 119 s; cell means 1.4e-15, 2.3e-8 as written):
+
+  | | per month |
+  |---|---|
+  | windows holding land | 1876 |
+  | applied | 514–666 |
+  | left out, unstable (N_m² ≤ 0) | 1125–1351 |
+  | left out, γ ≥ 0 | 4–178 |
+  | **share left out** | **64.5–72.6 %** |
+  | N_m median where applied | 0.0072–0.0109 s⁻¹ |
+
+  - Köppen shares are the same as without the term (Af 2.9 %, Am 5.3 % of land).
+  - The boxes, beside the table above (not in place of it):
+
+    | box | windward − lee, WorldClim | with S&B, stable only | r plain | r with S&B, stable only |
+    |---|---|---|---|---|
+    | Alps | +448 mm | +127 | 0.252 | 0.092 |
+    | Cascades | +1444 | +30 | 0.518 | 0.251 |
+    | southern Andes | +1597 | +833 | 0.589 | 0.506 |
+    | Himalaya | +1227 | +1009 | 0.679 | 0.664 |
+
+    Sign: 4 of 4. Correlation higher than plain: 0 of 4.
+  - Figure `orographic_boxes_stable_only.png` (opened). The stripes are weaker than before. In the Cascades and the
+    southern Andes they now lie mostly on the lee side, east of the crest: the moist windward windows are unstable
+    and left out, while the drier inland windows are stable. The Himalaya and Tibet are nearly the plain field with
+    faint ripples.
+  - Expected, not measured: per weather step, stability and wind vary with the weather, so the windows that apply
+    will differ from step to step.
+- **Cost of the per-step term** (measured: one window 6.1 ms with the terrain's transform kept, 2 threads):
+  - every hour of the year: 8760 × 1876 windows, about 28 h;
+  - every 6th hour: about 4.6 h;
+  - only the stable windows (about 30 %): about a third of either.
+
+  All are over an hour on the shared machine: question 190.
+
 ### Not done
-- `--orographic` stays opt-in: the atlas does not use it (`make_atlas` NOT_BUILT keeps `orographic_precip`) until
-  question 129 is answered.
+- `--orographic` stays off: the atlas does not use it (`make_atlas` NOT_BUILT keeps `orographic_precip`) until
+  the per-step term on the viewer year is built and compared.
 
 ## Open questions for the owner
 
@@ -4875,6 +4927,28 @@ Latest ruling each; history in [open-questions.md](progress/open-questions.md), 
   - (d) The guide's old fixed N_m = 0.005 s⁻¹, against SPEC's "the model's".
 
   Recommended: (b), when a run saves 6-hourly u850, v850 and precip; (a) until then.
+
+  **Owner, 2026-12-18:** (b), per saved weather step, on the final Earth viewer year (`out/q56/coupled/view`); wait for
+  it. Until then `--orographic` stays off and the correlation row stays NOT MET with this table; the boxes and the
+  criterion do not change. τ_c, τ_f: the paper's 1000 s, cited, marked as taken from the paper. Unstable windows: apply
+  the term only where the paper's stability is positive, report the share left out; no floor, no invented value.
+  **Built** (entry 2026-12-18 (8), "Owner ruling on question 129"): 64.5–72.6 % of the windows left out on the
+  explorer; the per-step term waits for the run (question 190).
+190. **P8 step 4: the cost of the per-step orographic term** (entry 2026-12-18 (8)). The viewer year saves every hour.
+  One window takes 6.1 ms. Applying the term at every hour of the year means 8760 × 1876 windows, about 28 h on 2
+  threads.
+
+  Options:
+  - (a) Every hour: about 28 h, or about 9 h if only the stable windows are solved (about 30 % of them on the
+    explorer's monthly means; per step the share is unknown).
+  - (b) Every 6th hour: about 4.6 h, or about 1.5 h for the stable windows only. This is the 6-hourly cadence of the
+    question 129 proposal.
+  - (c) Every 3rd hour: about 9 h, or about 3 h for the stable windows only.
+
+  The stable-only times are estimates from the monthly means. Each step's term is clipped with that step's model
+  rain (P_∞ in (40)), then averaged per month, and the factor per cell keeps the model's monthly mean.
+
+  Recommended: (b). Needs the owner, because every option runs over an hour on the shared machine.
 128. **P8 lakes: which filled depressions evaporate** (entry 2026-12-18 (7)). On the 0.25° Earth relief, Priority-Flood
   fills 17 million km² of depressions. Most of them are flats of the averaged relief that rivers cross, not lakes:
   the Congo's Cuvette Centrale, the Amazon, West Siberia.

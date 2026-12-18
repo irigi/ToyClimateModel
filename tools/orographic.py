@@ -28,15 +28,19 @@ Choices (stated; not the paper's):
 - The parameters are uniform per tile, as the theory assumes: the monthly 850 hPa wind (u850, v850), T_0 = tas,
   γ = −Γ with Γ the model's own lapse rate (`tools/lapse_rate.py`), and p = ps, each the tile mean of the model's
   values. Γ_m is the pseudo-adiabatic lapse rate (the standard formula, with the model's q_s, c_p, R_d, g)
-  averaged over the first kilometre of ascent from T_0, p, as the paper averages it: N_m is then the model's own moist stability, as SPEC asks (the guide: "fixed at 0.005 s⁻¹; SPEC asks for
-  the model's"). Where (A13) gives N_m² < 0 (moist-unstable), N_m = 0 (irrotational limit, the weakest
-  condensation the transfer function allows); where γ ≥ −1 K/km (inversions; Table 3's range is −1 to −7 K/km)
-  γ = −1 K/km. Both are counted.
+  averaged over the first kilometre of ascent from T_0, p, as the paper averages it: N_m is then the model's own
+  moist stability, as SPEC asks (the guide: "fixed at 0.005 s⁻¹; SPEC asks for the model's").
+- Stability (owner ruling on question 129): the theory assumes stable air, so the term is applied only where the
+  paper's moist stability (A13) is positive, N_m² > 0, and where γ < 0 (the paper: "positive values of γ are not
+  allowed"; at γ = 0, (A4) gives no H_w). Elsewhere the window adds nothing; no floor, no substitute value.
+  The windows left out are counted per reason and reported.
 - Tiles: 10° windows on a stride of 5°, each solved on a local plane (dx at the window's central latitude) with a
   5° margin of terrain on every side, whose outer half is tapered to the mean, so that the transform's periodic
   copies stay away from the window; blended with triangular weights, which add up to 1 between windows.
   Poleward of 80° nothing is added. The parameters are the model's values interpolated to the window's centre.
-- τ_c = τ_f = 1000 s. The model itself has none: its condensate falls out in one step (question 129).
+- τ_c = τ_f = 1000 s, **taken from the paper** (Smith & Barstad 2004: "estimates range from 200 to 2000 s"; every
+  worked example uses 1000 s), not from the model, whose condensate falls out in one step (owner ruling on
+  question 129).
 """
 import numpy as np
 
@@ -44,9 +48,8 @@ import pet
 
 L_WATER = pet.L_WATER  # J/kg; the paper's L, and the model's
 R_VAPOR = pet.R_VAPOR  # J/(kg K); the paper: 461
-TAU_C = 1000.0  # s, the paper's worked examples
-TAU_F = 1000.0
-GAMMA_MAX = -1.0e-3  # K/m: the weakest environmental lapse rate allowed (Table 3's range ends at −1 K/km)
+TAU_C = 1000.0  # s: taken from the paper (Smith & Barstad 2004, every worked example), not the model's
+TAU_F = 1000.0  # s: the same
 
 
 def moist_adiabatic(t, p, cp=1004.64, rd=287.04, g=9.80665, latent=L_WATER, rv=R_VAPOR):
@@ -71,21 +74,21 @@ def moist_adiabatic_1km(t0, p0, cp=1004.64, rd=287.04, g=9.80665, steps=20):
 
 def parameters(t0, gamma, p, cp=1004.64, rd=287.04, g=9.80665):
     """C_w [kg m-3], H_w [m], N_m [s-1] by (A1), (A4), (A9), (A13) from T_0 [K], the environmental lapse rate γ
-    = dT/dz [K/m] and the surface pressure p [Pa]. Returns a dict; `clipped` says what was limited."""
+    = dT/dz [K/m] and the surface pressure p [Pa]. Returns a dict. `left_out` is None where the theory applies,
+    else the reason: "gamma_not_negative" (γ ≥ 0: no H_w) or "unstable" (N_m² ≤ 0); the term is then not applied
+    (owner ruling on question 129) and cw, hw, nm are NaN where undefined. Nothing is clipped."""
     gm = moist_adiabatic_1km(t0, p, cp, rd, g)
-    clipped = []
-    if gamma > GAMMA_MAX:
-        clipped.append(f"gamma {gamma * 1e3:.2f} K/km raised to {GAMMA_MAX * 1e3:.0f}")
-        gamma = GAMMA_MAX
     rho_s = float(pet.esat_water(t0)[0]) / (R_VAPOR * t0)  # (A1)
+    n2 = g / t0 * (gamma - gm)  # (A13)
+    if gamma >= 0:
+        return {"cw": np.nan, "hw": np.nan, "nm": np.nan, "n2": float(n2), "gamma_m": float(gm),
+                "gamma": float(gamma), "rho_s": rho_s, "left_out": "gamma_not_negative"}
     hw = -R_VAPOR * t0 * t0 / (L_WATER * gamma)  # (A4)
     cw = rho_s * gm / gamma  # (A9)
-    n2 = g / t0 * (gamma - gm)  # (A13)
-    if n2 < 0:
-        clipped.append(f"N_m^2 {n2:.2e} set to 0")
-        n2 = 0.0
-    return {"cw": float(cw), "hw": float(hw), "nm": float(np.sqrt(n2)), "gamma_m": float(gm), "gamma": float(gamma),
-            "rho_s": rho_s, "clipped": clipped}
+    stable = n2 > 0
+    return {"cw": float(cw), "hw": float(hw), "nm": float(np.sqrt(n2)) if stable else np.nan, "n2": float(n2),
+            "gamma_m": float(gm), "gamma": float(gamma), "rho_s": rho_s,
+            "left_out": None if stable else "unstable"}
 
 
 def transfer(k, l, U, V, cw, hw, nm, tau_c=TAU_C, tau_f=TAU_F, hydrostatic=False):
@@ -117,8 +120,10 @@ def orographic_month(dh, lat, res_deg, params_at, radius, latmax=80.0):
     longitude; lat the rows' latitudes in radians). Windows of 2s × 2s pixels (s = 5°) on a stride of s, each
     solved on a plane of 4s × 4s (a margin of s around it, tapered to the window's mean at the outer edge, so that
     the transform's periodic copies do not touch the window) with the parameters params_at(lat_c, lon_c) returns
-    for the window's centre ({U, V, cw, hw, nm}, or None for nothing), blended with triangular weights that add
-    up to 1. Rows poleward of `latmax` get 0. Returns P and the number of windows solved."""
+    for the window's centre ({U, V, cw, hw, nm}), blended with triangular weights that add up to 1. Where
+    params_at returns None (the theory does not apply there), the window adds 0 with its full weight, so the term
+    fades out towards it rather than being stretched over it. Rows poleward of `latmax` get 0. Returns P and the
+    number of windows solved."""
     nlat, nlon = dh.shape
     s = max(int(round(5.0 / res_deg)), 4)
     out = np.zeros((nlat, nlon))
@@ -146,14 +151,14 @@ def orographic_month(dh, lat, res_deg, params_at, radius, latmax=80.0):
             if not np.any(sub != 0):
                 continue
             p = params_at(np.radians(latc), np.radians(c0 * res_deg))
+            cols_w = np.arange(c0 - s, c0 + s) % nlon
+            w = (tri[:, None] * tri[None, :])[ok]
+            wsum[np.ix_(rows_w[ok], cols_w)] += w
             if p is None:
                 continue
             m = sub.mean()
             P = precip_plane((sub - m) * taper, dx, dy, p["U"], p["V"], p["cw"], p["hw"], p["nm"])[s:3 * s, s:3 * s]
-            cols_w = np.arange(c0 - s, c0 + s) % nlon
-            w = (tri[:, None] * tri[None, :])[ok]
             out[np.ix_(rows_w[ok], cols_w)] += w * P[ok]
-            wsum[np.ix_(rows_w[ok], cols_w)] += w
             n += 1
     return np.where(wsum > 0, out / np.maximum(wsum, 1e-12), 0.0), n
 
@@ -181,7 +186,7 @@ def world_term(world, elev_rows, orog, gam, lat, res_deg, log=print):
     rd = float(planet.get("gas_constant", 287.04))
     g = float(planet.get("gravity", 9.80665))
     for m in range(len(world.months)):
-        stats = {"nm": [], "hw": [], "cw": [], "clipped_gamma": 0, "clipped_nm": 0}
+        stats = {"nm": [], "hw": [], "cw": [], "asked": 0, "unstable": 0, "gamma_not_negative": 0}
 
         def at(la, lo, m=m):
             lw = ds.lat_weights(world.lat, np.array([la]))
@@ -189,15 +194,19 @@ def world_term(world, elev_rows, orog, gam, lat, res_deg, log=print):
             v = {f: float(ds.bilinear(x[m], lw, cw1)[0, 0]) for f, x in fields.items()}
             gm = float(ds.bilinear(gam[m], lw, cw1)[0, 0])
             q = parameters(v["tas"], -gm, v["ps"], cp, rd, g)
+            stats["asked"] += 1
+            if q["left_out"] is not None:
+                stats[q["left_out"]] += 1
+                return None
             stats["nm"].append(q["nm"])
             stats["hw"].append(q["hw"])
             stats["cw"].append(q["cw"])
-            stats["clipped_gamma"] += any(c.startswith("gamma") for c in q["clipped"])
-            stats["clipped_nm"] += any(c.startswith("N_m") for c in q["clipped"])
             return {"U": v["u850"], "V": v["v850"], "cw": q["cw"], "hw": q["hw"], "nm": q["nm"]}
 
         P, n = orographic_month(dh, lat, res_deg, at, world.radius)
-        yield m, P, {"windows": n, "nm_median": float(np.median(stats["nm"])) if n else None,
+        k = stats["asked"]
+        yield m, P, {"windows_with_relief": k, "windows_applied": n, "nm_median": float(np.median(stats["nm"])) if n else None,
                      "hw_median_m": float(np.median(stats["hw"])) if n else None,
                      "cw_median": float(np.median(stats["cw"])) if n else None,
-                     "gamma_raised_to_-1K_per_km": stats["clipped_gamma"], "nm_set_to_0": stats["clipped_nm"]}
+                     "left_out_unstable": stats["unstable"], "left_out_gamma_not_negative": stats["gamma_not_negative"],
+                     "share_left_out": (stats["unstable"] + stats["gamma_not_negative"]) / k if k else None}
