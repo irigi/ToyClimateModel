@@ -4575,7 +4575,9 @@ up to date on this branch while the sweep runs).
   `thai/ben1_land_t21.toml` (output only); the three running cases could not be changed.
 - Items 2 and 9 baseline (1 bar, Ω_E, P2 insolation, days 1500–3000): equator − pole 40.0 K (paper ≈ 42), one jet at
   30.5°. 0.3 bar: humidity abort on day 122.5 (outside the tested range; not a failure, owner ruling 4).
-- Failed benchmarks: 1 (item 1). Ben 1 counts only after its acceptance run.
+- Item 9, 3 bar (finished 22:05, 35 754 s on 1 thread): equator − pole rows 40.1 K against 40.0 at 1 bar (paper
+  42 → 37): the contrast does not fall, **NOT MET** on its sign (question 160); equatorial T_s 306.0 → 311.5 K (sign right).
+- Failed benchmarks: **2** (items 1 and 9); one more blocks P8. Ben 1 counts only after its acceptance run.
 
 ### Not done / running
 - Running: 3 bar, g = 16, 4 Ω_E (dt 10 min, after the 20-min run went non-finite); queued: seven sweep cases, then the
@@ -4595,6 +4597,13 @@ up to date on this branch while the sweep runs).
 
 Latest ruling each; history in [open-questions.md](progress/open-questions.md), closed ones in
 [closed-questions.md](progress/closed-questions.md).
+
+160. **P7 item 9: the pressure sweep judged on 1 → 3 bar alone** (entry 2026-12-18 "P7 benchmarks, items 1, 2 and 9";
+    `docs/benchmarks.md`). With 0.3 bar outside the tested range (ruling 4), two points remain. Measured (T21, days
+    1500–3000): equator − pole rows 40.0 → 40.1 K (bands 36.0 → 36.1), paper 42 → 37 K; equatorial T_s 306.0 → 311.5 K,
+    paper 301 → 305. Recorded **NOT MET** by P-2 (sweeps by sign): the contrast does not fall. That makes **two** failed
+    benchmarks (items 1 and 9); one more blocks P8. No fix, no tuning; nothing waits on the answer.
+    **Question:** do you confirm item 9 as not met on the two points in range?
 
 123. **P10 G2: the history's cell grid is visible in the relief** (ruling 1 of question 120; entry 2026-12-18 "P10 G2
     step b"; `docs/plans/p10-g2-relief.md` section 8b; figure `docs/figures/P10/g2/grid_test_b.png`). After step b the

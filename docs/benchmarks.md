@@ -25,9 +25,9 @@ Measured on T21 L26 (the papers use T85 L30 or similar), 2026-12-18 unless dated
 | 3 THAI Ben 1 | `thai/ben1_land_t21` | acceptance run queued after the item 2 sweep (scouting with the old shortwave: 228.2 K, albedo 0.253, outside 209.5–223.5 K) | Turbet et al. (2022) | open: counts only after its acceptance run | — |
 | 3 THAI Hab 1 | `q46/hab1_keys_both` | scouting 246.8 K, albedo 0.197 (inside) | Sergeev et al. (2022) | open | — |
 | 4–8 | — | not yet run as acceptance runs | — | open | — |
-| 9 Kaspi & Showman, pressure | `ks15_p03_iso_p2_t21`, `ks15_p1_iso_p2_t21`, `ks15_p3_iso_p2_t21` | 0.3 bar: humidity abort (q > 0.1) on day 122.5; 1 bar: eq − pole 40.0 K; 3 bar: running (day 1500 of 3000) | eq − pole 46 / 42 / 37 K | 0.3 bar outside the tested range, **not a failure** (owner ruling 4); 1 → 3 bar open | — |
+| 9 Kaspi & Showman, pressure (no convection scheme) | `ks15_p03_iso_p2_t21`, `ks15_p1_iso_p2_t21`, `ks15_p3_iso_p2_t21` | 0.3 bar: humidity abort (q > 0.1) on day 122.5. 1 → 3 bar (days 1500–3000): equator − pole rows 40.0 → 40.1 K (bands 36.0 → 36.1); equatorial T_s 306.0 → 311.5 K; global 296.8 → 302.8 K; jet 30.5° both (28 → 14 m/s) | equator − pole 46 / 42 / 37 K (Fig. 15c); equatorial T_s 295 / 301 / 305 K (Fig. 14b) | 0.3 bar outside the tested range, **not a failure** (owner ruling 4). 1 → 3 bar: equatorial T_s rises (sign right); equator − pole does not fall (+0.1 K against −5 K): **NOT MET** on its sign (measured 2026-12-18) | **yes (2)** |
 
-Failed benchmarks so far: **1** (item 1). The limit is two.
+Failed benchmarks so far: **2** (items 1 and 9). The limit is two: one more blocks P8.
 
 ## Item 1: night-side diagnosis of the fast case (owner ruling 2 of 2026-12-18; evidence only, no new run)
 
