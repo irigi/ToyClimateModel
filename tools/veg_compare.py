@@ -19,7 +19,11 @@ docs/papers/potveg_rf99.md):
 Also printed: the score with ice (model land on cells the reference leaves unclassified counted
 against "desert"), the score with open shrubland as desert, the 3 x 3 table (rows reference,
 columns model, % of compared land), agreement by continent (latitude-longitude boxes, rough,
-fixed here: see CONTINENTS) and the land-mean bucket capacity against 150 kg m-2.
+fixed here: see CONTINENTS), the land-mean bucket capacity against 150 kg m-2, and the score
+against Claussen (1998, Table 1)'s grouping (savanna and xerophytic woods/shrub as forest; R&F's
+dense shrubland taken for the latter), added 2026-12-18 before any model vegetation map
+(owner): **reported only, never the judged score**, which uses the accepted table (savanna as
+grass).
 
 The state is the last snapshot of `treefrac`, `vegfrac`, `land` and `mrsofc` in RUN/fields (the
 fractions after the last jump of the asynchronous coupling).
@@ -82,7 +86,7 @@ def score(model, ref, w):
     return float(np.trace(table)), table, float(tot)
 
 
-def compare(f, v, land, ref, ref_open, cap=None):
+def compare(f, v, land, ref, ref_open, cap=None, ref_claussen=None):
     nlat, nlon = land.shape
     w = gaussian_weights(nlat, nlon) * land
     model = classify(f, v)
@@ -93,6 +97,9 @@ def compare(f, v, land, ref, ref_open, cap=None):
     ref_ice = np.where((land > 0) & (ref == 0), 3, ref)
     agree_ice, _, _ = score(model, ref_ice, w)
     agree_open, _, _ = score(model, ref_open, w)
+    agree_claussen = None
+    if ref_claussen is not None:
+        agree_claussen, _, _ = score(model, np.where(land > 0, ref_claussen, 0), w)
     cont = continent_of(nlat, nlon)
     by = {}
     for name, *_ in CONTINENTS:
@@ -107,6 +114,7 @@ def compare(f, v, land, ref, ref_open, cap=None):
         "agreement": agree,
         "agreement_with_ice": agree_ice,
         "agreement_open_shrubland_as_desert": agree_open,
+        "agreement_claussen1998_grouping_reported_only": agree_claussen,
         "table_ref_rows_model_cols_pct": table.tolist(),
         "model_shares_pct": shares,
         "reference_shares_pct": ref_shares,
@@ -130,6 +138,9 @@ def report(out):
     print(f"agreement {out['agreement']:.1f} % of land (ice left out); with ice "
           f"{out['agreement_with_ice']:.1f} %; open shrubland as desert "
           f"{out['agreement_open_shrubland_as_desert']:.1f} %")
+    if out["agreement_claussen1998_grouping_reported_only"] is not None:
+        print(f"Claussen (1998) grouping, savanna and dense shrubland as forest (reported only, "
+              f"not judged): {out['agreement_claussen1998_grouping_reported_only']:.1f} %")
     print("rows reference, columns model (% of compared land):")
     print("            " + "".join(f"{n:>9}" for n in NAMES))
     for n, row in zip(NAMES, out["table_ref_rows_model_cols_pct"]):
@@ -177,8 +188,9 @@ def self_test():
     # model fractions that classify exactly as the reference
     f = np.where(ref == 1, 0.9, 0.1)
     v = np.where(ref == 3, 0.1, 0.8)
-    out, model = compare(f, v, land, ref, ref)
+    out, model = compare(f, v, land, ref, ref, ref_claussen=ref)
     assert abs(out["agreement"] - 100) < 1e-9, out["agreement"]
+    assert abs(out["agreement_claussen1998_grouping_reported_only"] - 100) < 1e-9
     assert abs(np.trace(np.array(out["table_ref_rows_model_cols_pct"])) - 100) < 1e-9
     # thresholds: on the line counts as forest / not desert
     assert classify(np.array(0.5), np.array(0.5)) == 1
@@ -211,12 +223,13 @@ def main():
     d = ROOT / "reference" / "derived" / f"t{a.trunc}"
     ref = np.load(d / "potveg_class.npy").astype(int)
     ref_open = np.load(d / "potveg_class_open_desert.npy").astype(int)
+    ref_cl = np.load(d / "potveg_class_claussen.npy").astype(int)
     f, ff = last(a.run, "treefrac")
     v, _ = last(a.run, "vegfrac")
     land, _ = last(a.run, "land")
     cap, _ = last(a.run, "mrsofc")
     print(f"state: {ff}")
-    out, model = compare(f, v, land, ref, ref_open, cap)
+    out, model = compare(f, v, land, ref, ref_open, cap, ref_cl)
     out["state"] = ff
     report(out)
     if a.json:

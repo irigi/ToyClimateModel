@@ -25,7 +25,8 @@ writes regridded arrays to `reference/derived/`:
   desert (PV; class table in `docs/papers/potveg_rf99.md`): `potveg_frac` (3, nlat, nlon)
   fractions of each cell's classified area, `potveg_class` its majority (0 none, 1 forest,
   2 grass, 3 desert), `potveg_classified_area` the cell's share of all classified area, and the
-  `_open_desert` variants (open shrubland counted as desert). `--potveg` fetches the source
+  `_open_desert` variants (open shrubland counted as desert) and `_claussen` (Claussen 1998's
+  grouping: savanna and dense shrubland as forest; reported only). `--potveg` fetches the source
   alone (with its note `raw/potveg_rf99/SOURCE.md`) and makes only these.
 - IBTrACS v04r01 tropical cyclone best tracks since 1980 (raw netCDF only, read by
   `tools/storm_stats.py`; `--only ibtracs` fetches it alone).
@@ -444,7 +445,10 @@ def potveg_maps(truncs):
     c, lat, lon = potveg()
     w = np.cos(np.radians(lat))[:, None] * np.ones(len(lon))[None, :]
     report = []
-    variants = {"": {}, "_open_desert": {12: 3}}
+    # _claussen: the grouping of Claussen (1998, Table 1): savanna and xerophytic woods/shrub as
+    # forest; R&F has no xerophytic class, dense shrubland (11) taken for it (an assumption).
+    # Reported only, never the judged score (owner, 2026-12-18).
+    variants = {"": {}, "_open_desert": {12: 3}, "_claussen": {9: 1, 11: 1}}
     for tag, change in variants.items():
         open_as_desert = bool(tag)
         table = dict(POTVEG_CLASS)

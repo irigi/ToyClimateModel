@@ -4456,6 +4456,15 @@ results with pages in `docs/papers/vegetation_equilibria.md` (Claussen: ECHAM-3 
 iterations of 6 years, two solutions, North Africa Exp1 − Exp4 forest +4.8, grass +2.5, desert +1.2, sand desert −8.5 ×
 10⁶ km²; Fraedrich: fixed green planet vs desert world, not an equilibrium, land 2 m T −1.2 K, P × 2, E × 3). Neither
 gives model constants; they are what the item 5 record is set beside.
+**Owner rulings on that report (2026-12-18):** (1) thresholds stay assumptions; (2) the accepted table (savanna as grass)
+is judged; Claussen's grouping added to `tools/veg_compare.py` as a third variant, **reported only** — done before any
+model vegetation map (savanna and dense shrubland, taken for Claussen's xerophytic woods/shrub, as forest;
+`potveg_class_claussen.npy`; its T21 regridding misses the 2 % class-area check, 0.0283, T42 0.0152, which applies to the
+judged table only); (3) the step 9 cases `cases/bench/pv/t42_{forest,desert}_start.toml` written with their EXPECTED
+RESULTS in the header before either is run: two solutions differing in North Africa (Claussen 1998), with the note that
+our bare albedo (about 0.22 broadband) is near Claussen's desert (0.20), whose start went to the small-Sahara solution,
+so one solution is possible and would be reported, not tuned; Fraedrich et al. 1999 as the bound. Both cases build and
+step (2 steps checked); not run (T42 waits, ruling 130 (f)). (4) the T21 trial is reported when it ends.
 `tools/veg_compare.py` (step 7's score; written 2026-12-18 before any model vegetation map, rules of 130 (b) in its
 doc string, continent boxes fixed there): self-test passes (identical maps 100 %, threshold edges, area × land weights);
 on the bare year 1 it gives 11.5 % (the reference's desert share of the compared land, as an all-desert map must).
