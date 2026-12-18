@@ -67,6 +67,9 @@ pub struct PeVegetation {
     pub converged: bool,
     /// `init_at_restart`: a restart without vegetation starts it from `init`.
     pub init_at_restart: bool,
+    init: Init,
+    nlat: usize,
+    nlon: usize,
     tas: Vec<f64>,
     precip: Vec<f64>,
     snow_free: Vec<bool>,
@@ -86,35 +89,8 @@ impl PeVegetation {
         let n = sfc.len();
         let coupling = vc.coupling()?;
         let init = vc.init()?;
-        let mut veg = Vegetation::new(vc.params()?, n);
-        let land = |p: usize| sfc.land_fraction[p] > 0.0;
-        match &init {
-            Init::Forest => {
-                for p in 0..n {
-                    if land(p) && sfc.snow[p] < sfc.params.snow_cap {
-                        veg.set(p, 1.0, 1.0);
-                    }
-                }
-            }
-            Init::Desert | Init::Diagnosed => {}
-            Init::Map(file) => {
-                let (f, v) = read_map(file, row_weight.len(), nlon)?;
-                for p in 0..n {
-                    if land(p) {
-                        veg.set(p, f[p], v[p]);
-                    }
-                }
-            }
-        }
-        // the land started with the bucket a fraction of the fixed capacity full
-        // (`Surface::set_land`); keep that fraction of the vegetation's capacity
-        let fixed = sfc.params.bucket_capacity;
-        sfc.vegetation = Some(veg);
-        for p in 0..n {
-            if land(p) && fixed > 0.0 {
-                sfc.bucket[p] = sfc.bucket[p] / fixed * sfc.bucket_capacity(p);
-            }
-        }
+        sfc.vegetation = Some(Vegetation::new(vc.params()?, n));
+        start(&init, sfc, row_weight.len(), nlon)?;
         let settings = vc.async_settings();
         let span = match coupling {
             Coupling::Synchronous => 1,
@@ -130,6 +106,9 @@ impl PeVegetation {
             weight,
             last: None,
             diagnose: init == Init::Diagnosed,
+            init,
+            nlat: row_weight.len(),
+            nlon,
             diagnosed_day: None,
             steps: Vec::new(),
             done: false,
@@ -139,6 +118,12 @@ impl PeVegetation {
             precip: vec![0.0; n],
             snow_free: vec![false; n],
         })
+    }
+
+    /// Start the fractions again from `init` on the surface as it is now (a restart written
+    /// with the vegetation off: its snow decides the glaciers, its buckets are rescaled).
+    pub fn restart_from_init(&self, sfc: &mut Surface) -> Result<(), String> {
+        start(&self.init, sfc, self.nlat, self.nlon)
     }
 
     fn is_land(&self, p: usize) -> bool {
@@ -310,6 +295,38 @@ impl PeVegetation {
             "converged": self.converged,
         })
     }
+}
+
+/// Set the fractions of `sfc.vegetation` (which must exist) from `init`: forest on land below
+/// the snow cap, bare for desert and diagnosed, or a map; then rescale every land bucket, which
+/// holds water for the fixed capacity (`Surface::set_land`, or a vegetation-off restart), to the
+/// same fraction of the vegetation's capacity.
+fn start(init: &Init, sfc: &mut Surface, nlat: usize, nlon: usize) -> Result<(), String> {
+    let n = sfc.len();
+    let map = match init {
+        Init::Map(file) => Some(read_map(file, nlat, nlon)?),
+        _ => None,
+    };
+    let land: Vec<bool> = (0..n).map(|p| sfc.land_fraction[p] > 0.0).collect();
+    let cap = sfc.params.snow_cap;
+    let snow = sfc.snow.clone();
+    let veg = sfc.vegetation.as_mut().expect("vegetation");
+    for p in 0..n {
+        let (f, v) = match (init, &map) {
+            _ if !land[p] => (0.0, 0.0),
+            (Init::Forest, _) if snow[p] < cap => (1.0, 1.0),
+            (_, Some((f, v))) => (f[p], v[p]),
+            _ => (0.0, 0.0),
+        };
+        veg.set(p, f, v);
+    }
+    let fixed = sfc.params.bucket_capacity;
+    for p in 0..n {
+        if land[p] && fixed > 0.0 {
+            sfc.bucket[p] = sfc.bucket[p] / fixed * sfc.bucket_capacity(p);
+        }
+    }
+    Ok(())
 }
 
 /// A start map for `init = "map:<file>"`: a `.npy` array (f64 or f32) of shape

@@ -108,8 +108,17 @@ impl Primitive {
         }
         // PV: a restart written with the vegetation off has none of its arrays; only
         // `init_at_restart` lets the vegetation then start from `init` (guide step 4)
-        let fresh_vegetation =
-            self.vegetation.is_some() && !arrays.iter().any(|(n, _)| n == "grid_veg_tree");
+        let has_vegetation = arrays
+            .iter()
+            .any(|(n, _)| n == "grid_veg_tree" || n == "veg_ctl");
+        if self.vegetation.is_none() && has_vegetation {
+            return Err(
+                "the restart holds vegetation (it was written with [vegetation] on); \
+                        this run has it off and would drop it: set the same [vegetation] block"
+                    .into(),
+            );
+        }
+        let fresh_vegetation = self.vegetation.is_some() && !has_vegetation;
         if fresh_vegetation && !self.vegetation.as_ref().is_some_and(|g| g.init_at_restart) {
             return Err(
                 "the restart has no vegetation (it was written with [vegetation] off); \
@@ -128,6 +137,11 @@ impl Primitive {
                 sf.vegetation = kept;
             }
             r?;
+            // the restart's snow decides the glaciers; its buckets (for the fixed capacity)
+            // are rescaled to the vegetation's
+            if let (true, Some(g)) = (fresh_vegetation, self.vegetation.as_ref()) {
+                g.restart_from_init(sf)?;
+            }
         }
         if let (true, Some(g)) = (!fresh_vegetation, self.vegetation.as_mut()) {
             g.load_arrays(|name| {
@@ -207,15 +221,66 @@ fn unpack(packed: &[Complex], out: &mut [Real]) {
 }
 
 /// f64 values two per complex number (exact in the f64 build), and back.
+/// f64 values exactly in complex restart arrays: two per complex number when `Real` is f64;
+/// in the f32 build one per complex number, its bits split over re (high 32) and im (low 32),
+/// so the vegetation's climatology and clock survive a restart bit for bit in both builds.
 fn pack_f64(x: &[f64]) -> Vec<Complex> {
-    x.chunks(2)
-        .map(|c| Complex::new(c[0] as Real, c.get(1).copied().unwrap_or(0.0) as Real))
-        .collect()
+    if std::mem::size_of::<Real>() == 8 {
+        x.chunks(2)
+            .map(|c| Complex::new(c[0] as Real, c.get(1).copied().unwrap_or(0.0) as Real))
+            .collect()
+    } else {
+        x.iter()
+            .map(|v| {
+                let b = v.to_bits();
+                Complex::new(
+                    f32::from_bits((b >> 32) as u32) as Real,
+                    f32::from_bits(b as u32) as Real,
+                )
+            })
+            .collect()
+    }
 }
 
 fn unpack_f64(packed: &[Complex]) -> Vec<f64> {
-    packed
-        .iter()
-        .flat_map(|c| [c.re as f64, c.im as f64])
-        .collect()
+    if std::mem::size_of::<Real>() == 8 {
+        packed
+            .iter()
+            .flat_map(|c| [c.re as f64, c.im as f64])
+            .collect()
+    } else {
+        packed
+            .iter()
+            .map(|c| {
+                let hi = (c.re as f32).to_bits() as u64;
+                let lo = (c.im as f32).to_bits() as u64;
+                f64::from_bits(hi << 32 | lo)
+            })
+            .collect()
+    }
+}
+
+#[cfg(test)]
+mod pack_tests {
+    use super::*;
+
+    /// Values of every kind come back bit for bit (both builds: `--features f32`).
+    #[test]
+    fn pack_f64_is_exact() {
+        let x = [
+            0.0,
+            -0.0,
+            1.0 / 3.0,
+            365.2564 * 86400.0,
+            1e-310,
+            -2.5e300,
+            f64::MAX,
+            f64::MIN_POSITIVE,
+            123456789.123456789,
+        ];
+        let y = unpack_f64(&pack_f64(&x));
+        for (a, b) in x.iter().zip(&y) {
+            assert_eq!(a.to_bits(), b.to_bits(), "{a}");
+        }
+    }
 }

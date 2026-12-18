@@ -17,8 +17,12 @@
 //!   the climatology the controller kept, and some land is vegetated.
 //! - `restart_without_vegetation`: a restart written by the same world with the vegetation off,
 //!   loaded by a run with it on: refused (the message names `init_at_restart`) without the key;
-//!   with it, loaded, the fractions are those of `init` (forest), the climatology starts at the
-//!   first orbit boundary after the restart time, and the run steps on.
+//!   with it, loaded, the fractions are those of `init` (forest) on the restart's surface (a land
+//!   point set to the snow cap before the restart was written stays bare), every land bucket
+//!   holds the fraction of the vegetation's capacity that it held of the fixed 150 kg m⁻² (to
+//!   1e-12), the climatology starts at the first orbit boundary after the restart time, and the
+//!   run steps on. A restart with vegetation, loaded by a run without, is refused (the message
+//!   says it was written with `[vegetation] on`); review findings of 2026-12-18.
 //! - `output_fields_only_with_vegetation`: `treefrac`, `vegfrac`, `mrsofc` are absent from the
 //!   field names with the vegetation off and present with it on; their values are the fractions
 //!   and the bucket capacity (0 on the sea).
@@ -245,6 +249,14 @@ fn restart_without_vegetation() {
     for _ in 0..3 {
         off.step();
     }
+    // one land point a glacier in the restart (not at the cold start of the loading run)
+    let sf = off.surface.as_mut().unwrap();
+    let land: Vec<usize> = (0..sf.len())
+        .filter(|&p| sf.land_fraction[p] > 0.0)
+        .collect();
+    let glacier = land[land.len() / 3];
+    sf.snow[glacier] = sf.params.snow_cap;
+    let frac: Vec<f64> = land.iter().map(|&p| sf.bucket[p] / 150.0).collect();
     let (arrays, scalars) = off.restart_state();
     let t = off.time();
     let mut on = world(Some("mode = \"prognostic\"\ninit = \"forest\""), None);
@@ -260,8 +272,15 @@ fn restart_without_vegetation() {
     let s = on.surface.as_ref().unwrap();
     let g = s.vegetation.as_ref().unwrap();
     for p in 0..s.len() {
-        let want = (s.land_fraction[p] > 0.0 && s.snow[p] < s.params.snow_cap) as u8 as f64;
-        assert_eq!((g.tree[p], g.vegetated[p]), (want, want));
+        let want = (s.land_fraction[p] > 0.0 && p != glacier) as u8 as f64;
+        assert_eq!((g.tree[p], g.vegetated[p]), (want, want), "point {p}");
+    }
+    for (i, &p) in land.iter().enumerate() {
+        let r = s.bucket[p] / s.bucket_capacity(p);
+        assert!(
+            (r - frac[i]).abs() <= 1e-12 * frac[i].max(1e-300),
+            "bucket at {p}"
+        );
     }
     let acc = on.vegetation.as_ref().unwrap().acc.save_arrays();
     let clock = &acc.iter().find(|(n, _)| *n == "veg_acc_clock").unwrap().1;
@@ -276,6 +295,12 @@ fn restart_without_vegetation() {
     assert_eq!(clock[0], (t / year).ceil() + 2.0);
     on.step();
     assert!(on.is_finite());
+    // the other way: a restart with vegetation, loaded by a run with it off, is refused
+    let (arrays, scalars) = on.restart_state();
+    let mut off = world(None, None);
+    let err = off.load_restart_state(&arrays, &scalars).unwrap_err();
+    eprintln!("vegetation restart, run without: {err}");
+    assert!(err.contains("[vegetation] on"), "{err}");
 }
 
 #[test]
