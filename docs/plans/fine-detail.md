@@ -254,7 +254,7 @@ more than 10 ms per frame on the owner's machine; a step needs a change of the p
     - **The check**: `--play-check --idle-check` empties the cache, pauses on a drawn hour, lets the idle drawing run,
       and checks one of its hours against a fresh drawing, bit for bit.
 
-## 12. Tropical storms as objects of the invented layer: design (owner, 2026-12-18; not built)
+## 12. Tropical storms as objects of the invented layer (design 2026-12-18; built, question 114)
 
 Design only, for the owner's go (rule 8 of §2; rulings 4–9 of 2026-12-18). The sources are in
 `docs/papers/tropical_cyclones.md`; each dependence below names its paper and equation. **A** marks an assumption with
@@ -416,7 +416,7 @@ when VI exceeds the threshold, or when it moves over land.
 | Caption | "Invented storms: on (n shown); drawn, not the model's" |
 | Smooth / Model grid view | no storms |
 
-### 12.6 What I need from the owner
+### 12.6 What I needed from the owner (answered: question 114, §12.7)
 
 1. The go, and whether the switch is off by default.
 2. **Ck/CD = 0.7** for PI (Komacek) or the 0.75–1.5 range of Emanuel 1995. And CD, W_cool for the profile (Lu & Chavas
@@ -436,3 +436,46 @@ when VI exceeds the threshold, or when it moves over land.
    - the fade-out time.
 7. Full texts behind paywalls (`docs/papers/tropical_cyclones.md` §5): above all Chavas, Lin & Emanuel 2015, Chavas &
    Emanuel 2014, Tang & Emanuel 2012 and Hoogewind et al. 2020.
+
+
+### 12.7 As built (owner's go, question 114, 2026-12-18)
+
+The owner's rulings: go; the switch **on by default inside Drawn detail**, never in the Smooth view; Ck/CD = 0.7 for every
+planet (an assumption, Komacek et al. 2020); Earth's genesis thresholds as physical numbers on every planet, no
+rescaling, no latitude; size from the papers if they give it; PI and ventilation from the 5-daily profiles,
+interpolated in time; the open assumptions proposed, marked and listed with a DOI. The constants and their sources
+are in `docs/papers/tropical_cyclones.md` §7. Where the build differs from §12.1–12.5:
+
+- **Code.** `toyclim-core/src/atlas/detail/storms.rs` (the physics, the tracker, the storm layer and its closure, the
+  swirls); `detail::HourInputs` draws an hour with or without them (the one way an hour is drawn: paused, in
+  playback, for the disk cache); `toyclim-godot` finds the run's tracks once, in the background, when a run opens with
+  the switch on (8.8 s for a year of 6-hourly T42 output, 2.4 s for a month of hourly).
+- **The vortex** (A): a sea-level minimum at least 2 hPa below the mean of its 7 × 7 cells, cyclonic at 850 hPa
+  (ζ f > 0), a warm core at 250 hPa (its 3 × 3 mean at least 0.5 K above its 7 × 7 mean, after Yan & Yang) and not a
+  cold core at 850 hPa (a crude Hart 2003 phase test). Tracks join the nearest vortex within 30 m/s of motion and
+  bridge gaps of up to 6 h. No vorticity threshold of our own: only Komacek's |η850|.
+- **Genesis** on 24-hour means of VI, |η| and PI at the vortex (Hoogewind's daily means), the PI and χ of the 7 × 7
+  sea-cell mean column, interpolated linearly between the 5-daily snapshots. Over land or sea ice (sea fraction
+  below 0.5) the storm decays.
+- **Strength**: Vm relaxes towards 0.85 × the ventilated PI with an e-folding time of 1 day (Hoogewind et al. 2020),
+  towards 0 over land or ice in 12 h (A). It is drawn while it is stronger than the model's own vortex.
+- **Size**: Chavas & Reed 2019 (r0 against r2), capped by the radius at which the model vortex's own azimuthal wind
+  falls to 2 m/s; shrunk by 0.8 until the CLE15 profile joins. No calibration (ruling 4 not needed).
+- **850 hPa**: the gradient wind (surface wind / 0.85) is added at 850 hPa too; 250 hPa: none.
+- **Translation asymmetry**: not added (TE12 eq. 5 is not used for drawing): the model's own background wind under
+  the storm already carries it.
+- **Fade-out**: no separate time; a storm ends when it is no longer stronger than the model's vortex or the vortex
+  is lost.
+- **On the maps**: the storm's closed wind and pressure are added to the 720 × 360 wind and pressure images the
+  shaders draw (particles, isobars), so a storm's eye is drawn at 0.5° there and finer in the cloud and rain
+  drawing (the swirl in `detail.gdshaderinc`, the same formula as `storms::swirl_g`). The winds map has no drawn
+  clouds: there the view menu's "Drawn detail (invented)" adds only the storms (default: Smooth, no storms).
+  The L of a storm is orange and labelled "invented"; the model's own low under it is not drawn twice.
+- **Playback** blends the hours' images as before: a storm moving fast between two 6-hourly hours can look doubled
+  half-way; hourly output does not show this.
+- **Clicked place**: a line of its own, "Invented storm here (drawn in, not the model's): adds … m/s of wind and …
+  hPa; its strongest wind … m/s", below the model cell's value, which stays the model's.
+- **Limits**: at most 16 storms at once in the shader (measured: at most 3 at one hour, in the Earth year and in the
+  hourly month; beyond 16 the viewer counts those left out); without the 5-daily T and q profiles no storm is drawn
+  and the caption says why.
+

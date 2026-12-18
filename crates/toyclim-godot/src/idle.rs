@@ -2,7 +2,7 @@
 //! paused on a drawn map, the hours after the one shown are drawn at low priority and kept in
 //! the run's disk cache ([`DiskCache`]), up to its limit, so that a later playback or step
 //! finds them ready. Nothing is shown from here: an hour is drawn exactly as the viewer draws a
-//! paused hour (`ClimateArchive::start_drawing`: [`detail::draw`] then `settle`) and written
+//! paused hour ([`HourInputs`], with the invented storms when the switch is on) and written
 //! only to disk.
 //!
 //! One worker per run and cache, made once: the viewer moves it to the hour shown
@@ -13,7 +13,8 @@ use crate::disk_cache::{DiskCache, Refused};
 use std::path::PathBuf;
 use std::sync::atomic::{AtomicBool, AtomicU8, AtomicUsize, Ordering};
 use std::sync::Arc;
-use toyclim_core::atlas::detail::{self, DetailGrid, SnapshotWeather};
+use toyclim_core::atlas::detail::storms::Track;
+use toyclim_core::atlas::detail::{DetailGrid, HourInputs};
 use toyclim_core::atlas::RunArchive;
 
 /// What the idle read-ahead is doing.
@@ -60,12 +61,13 @@ pub fn threads() -> usize {
 
 impl Idle {
     /// The worker of the run in `dir` and its `disk` cache, paused. `steps`: the run's "Now"
-    /// timeline.
+    /// timeline; `tracks`: the run's storm tracks (the switch on), None without storms.
     pub fn new(
         dir: PathBuf,
         grid: Arc<DetailGrid>,
         disk: Arc<DiskCache>,
         steps: Vec<u64>,
+        tracks: Option<Arc<Vec<Track>>>,
     ) -> Result<Idle, String> {
         let total = steps.len();
         let shared = Arc::new(Shared {
@@ -86,7 +88,7 @@ impl Idle {
             .name("toyclim-idle".into())
             .spawn(move || {
                 crate::play::low_priority();
-                pool.install(|| run(&dir, &grid, &disk, &steps, &sh));
+                pool.install(|| run(&dir, &grid, &disk, &steps, tracks, &sh));
             })
             .map_err(|e| e.to_string())?;
         Ok(Idle {
@@ -134,7 +136,15 @@ impl Idle {
 
 /// The worker: while active, the first hour after `from` that is not on disk is drawn and
 /// kept; paused, it waits.
-fn run(dir: &std::path::Path, dg: &DetailGrid, disk: &DiskCache, steps: &[u64], sh: &Shared) {
+fn run(
+    dir: &std::path::Path,
+    dg: &DetailGrid,
+    disk: &DiskCache,
+    steps: &[u64],
+    tracks: Option<Arc<Vec<Track>>>,
+    sh: &Shared,
+) {
+    let storms = tracks.is_some();
     let Ok(mut a) = RunArchive::open(dir) else {
         sh.state.store(State::Paused as u8, Ordering::Relaxed);
         return;
@@ -145,7 +155,7 @@ fn run(dir: &std::path::Path, dg: &DetailGrid, disk: &DiskCache, steps: &[u64], 
     let wait = std::time::Duration::from_millis(200);
     while !sh.stop.load(Ordering::Relaxed) {
         // counted here, not by the window: the files are the truth (the window draws too)
-        let on_disk: Vec<bool> = steps.iter().map(|&s| disk.has(s)).collect();
+        let on_disk: Vec<bool> = steps.iter().map(|&s| disk.has(s, storms)).collect();
         sh.kept
             .store(on_disk.iter().filter(|&&x| x).count(), Ordering::Relaxed);
         if !sh.active.load(Ordering::Relaxed) || n == 0 {
@@ -168,18 +178,16 @@ fn run(dir: &std::path::Path, dg: &DetailGrid, disk: &DiskCache, steps: &[u64], 
         };
         sh.state.store(State::Running as u8, Ordering::Relaxed);
         let step = steps[i];
-        let Ok(w) = SnapshotWeather::read(&mut a, step) else {
+        let t0 = std::time::Instant::now();
+        // exactly as the viewer draws a paused hour (ClimateArchive::start_drawing)
+        let Ok(inputs) = HourInputs::read(&mut a, step, tracks.clone()) else {
             // an hour without drawn detail: skipped, as the viewer skips it
             missing[i] = true;
             continue;
         };
-        let (radius, time) = (a.planet.radius, step as f64 * a.dt);
-        let t0 = std::time::Instant::now();
-        // exactly as the viewer draws a paused hour (ClimateArchive::start_drawing)
-        let mut d = detail::draw(dg, &w.cells(), radius, time, detail::VIEWER_SEED);
-        d.settle(dg, &w.cells());
+        let d = inputs.draw(dg);
         let ms = t0.elapsed().as_secs_f64() * 1e3;
-        match disk.store(step, &d, ms) {
+        match disk.store(step, &d, ms, storms) {
             Ok(_) => {}
             Err(Refused::Full) => sh.state.store(State::Full as u8, Ordering::Relaxed),
             // not writable: not tried again

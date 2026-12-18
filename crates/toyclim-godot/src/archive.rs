@@ -8,7 +8,8 @@ use godot::classes::Image;
 use godot::prelude::*;
 use std::collections::VecDeque;
 use std::sync::Arc;
-use toyclim_core::atlas::detail::{self, CellParams, Detail, DetailGrid, SnapshotWeather, Wave};
+use toyclim_core::atlas::detail::storms::{self, StormLayer, Swirl, Track};
+use toyclim_core::atlas::detail::{self, CellParams, Detail, DetailGrid, Wave};
 use toyclim_core::atlas::flow::{FlowImage, WindLevel};
 use toyclim_core::atlas::koppen;
 use toyclim_core::atlas::products::Explorer;
@@ -45,7 +46,25 @@ pub struct ClimateArchive {
     disk_mb: Option<u64>,
     /// Drawing the next hours to disk while the viewer is idle (`idle_*`).
     idle: Option<crate::idle::Idle>,
+    /// Invented storms (owner, question 114): switched on, the run's tracks (found in the
+    /// background), and the storm layers of hours shown without a drawing (the winds map).
+    storms_on: bool,
+    tracks: Tracks,
+    layers: VecDeque<(u64, Arc<StormLayer>)>,
 }
+
+/// The run's storm tracks: not asked for, being found, found, or not possible (why).
+#[derive(Default)]
+enum Tracks {
+    #[default]
+    None,
+    Job(std::thread::JoinHandle<Result<Vec<Track>, String>>),
+    Ready(Arc<Vec<Track>>),
+    Failed(String),
+}
+
+/// Storms the bake shader takes at once (`det_swirl` in `detail.gdshaderinc`).
+pub const MAX_STORMS: usize = 16;
 
 /// The default limit of the disk cache of drawn hours of one run \[MB\] (an hour at T42 is
 /// about 1.1 MB).
@@ -74,6 +93,8 @@ struct DetailCache {
     map_job: Option<std::thread::JoinHandle<Vec<f32>>>,
     next: Option<u64>,
     failed: Option<(u64, String)>,
+    /// The hour being drawn was begun before the storms switch changed: dropped when done.
+    stale: bool,
 }
 
 impl DetailCache {
@@ -96,11 +117,17 @@ impl ClimateArchive {
                 self.idle = None;
                 self.disk = None;
                 self.disk_tried = false;
+                self.tracks = Tracks::None;
+                self.layers.clear();
                 self.dir = dir.clone();
                 self.size = (width.max(2) as usize, height.max(2) as usize);
                 self.steps = ex.archive.snapshot_steps(&["tas"]);
                 self.ex = Some(ex);
                 self.last_error = GString::new();
+                if self.storms_on {
+                    // started in the background; its result is asked for when needed
+                    let _ = self.storm_tracks();
+                }
                 true
             }
             Err(e) => {
@@ -369,6 +396,12 @@ impl ClimateArchive {
             self.detail.next = Some(step);
             return 1;
         }
+        // with storms, the hour is drawn once the run's tracks are found (or known not
+        // possible: then without storms)
+        if self.drawing_tracks().is_none() {
+            self.detail.next = Some(step);
+            return 1;
+        }
         if self.start_drawing(step) {
             1
         } else {
@@ -381,6 +414,14 @@ impl ClimateArchive {
     /// request is open.
     #[func]
     fn detail_poll(&mut self) -> i64 {
+        // an hour waiting for the storm tracks
+        if self.detail.busy.is_none() && self.storms_on && self.drawing_tracks().is_some() {
+            if let Some(n) = self.detail.next.take() {
+                if self.detail.get(n).is_none() {
+                    self.start_drawing(n);
+                }
+            }
+        }
         let finished = match &self.detail.busy {
             Some((_, h)) if h.is_finished() => self.detail.busy.take(),
             _ => None,
@@ -392,6 +433,15 @@ impl ClimateArchive {
             Ok((drawn, map)) => {
                 if let Some(m) = map {
                     self.detail.cell_map = Some(Arc::new(m));
+                }
+                if std::mem::take(&mut self.detail.stale) {
+                    // drawn with the storms switch as it was: not this picture
+                    if let Some(n) = self.detail.next.take().or(Some(step)) {
+                        if self.detail.get(n).is_none() {
+                            self.start_drawing(n);
+                        }
+                    }
+                    return -1;
                 }
                 self.detail.done.push_back((step, drawn));
                 while self.detail.done.len() > DETAIL_KEEP {
@@ -434,7 +484,101 @@ impl ClimateArchive {
             self.last_error = GString::from("drawn detail: this hour is not drawn yet");
             return out;
         };
-        detail_dict(dg, &d.cells, &d.waves, r_liquid, *ms)
+        let mut out = detail_dict(dg, &d.cells, &d.waves, r_liquid, *ms);
+        storm_dict(&mut out, &d.storms, &d.swirls);
+        out
+    }
+
+    /// Invented storms on or off (owner, question 114, ruling 1: a switch of its own inside
+    /// Drawn detail). Drawn hours with and without them are different pictures: the hours
+    /// drawn so far and the read-ahead are left for the new state's (the disk cache keeps
+    /// both, apart).
+    #[func]
+    fn set_storms(&mut self, on: bool) {
+        if on == self.storms_on {
+            return;
+        }
+        self.storms_on = on;
+        // the idle drawing draws with the switch it was made with: made again when asked
+        self.idle = None;
+        self.detail.stale = self.detail.busy.is_some();
+        self.detail.done.clear();
+        self.detail.next = None;
+        self.detail.failed = None;
+        self.play = None;
+        self.layers.clear();
+        if on && self.ex.is_some() {
+            // started in the background; its result is asked for when needed
+            let _ = self.storm_tracks();
+        }
+    }
+
+    #[func]
+    fn get_storms_on(&self) -> bool {
+        self.storms_on
+    }
+
+    /// The run's storm tracks: 2 found (`storms_count` tracks), 1 being found, 0 off or not
+    /// possible (`get_last_error` says why).
+    #[func]
+    fn storms_state(&mut self) -> i64 {
+        if !self.storms_on {
+            return 0;
+        }
+        match self.storm_tracks() {
+            Ok(Some(_)) => 2,
+            Ok(None) => 1,
+            Err(e) => {
+                self.last_error = GString::from(format!("invented storms: {e}").as_str());
+                0
+            }
+        }
+    }
+
+    /// Storms drawn at "Now" step `index` (0 while the tracks are being found).
+    #[func]
+    fn storms_count(&mut self, index: i64) -> i64 {
+        self.storms_at_index(index)
+            .map_or(0, |l| l.storms.len() as i64)
+    }
+
+    /// What the invented storms add at a point of "Now" step `index`: {inside (bool),
+    /// u, v (surface, m/s), u850, v850, psl (Pa), vm (the storm's largest wind, m/s), centre
+    /// (its central pressure, Pa)}. Empty when no storm reaches the point.
+    #[func]
+    fn storm_at(&mut self, index: i64, lat: f64, lon: f64) -> VarDictionary {
+        let mut out = VarDictionary::new();
+        let (Some(l), Some(dg), Some(ex)) = (
+            self.storms_at_index(index),
+            self.detail.grid.clone(),
+            self.ex.as_ref(),
+        ) else {
+            return out;
+        };
+        let (mu, lo) = (lat.to_radians().sin(), lon.to_radians());
+        let c = (1.0 - mu * mu).max(0.0).sqrt();
+        let x = [c * lo.cos(), c * lo.sin(), mu];
+        let loc = dg.loc_at(mu, lo);
+        let k = loc.j * dg.nlon + loc.i;
+        let radius = ex.archive.planet.radius;
+        let a = l.at(x, k, radius);
+        if a.chi <= 0.0 {
+            return out;
+        }
+        let s = l
+            .storms
+            .iter()
+            .min_by(|p, q| storms::angle(p.centre, x).total_cmp(&storms::angle(q.centre, x)))
+            .expect("a storm reaches the point");
+        out.set("inside", true);
+        out.set("u", a.sfc[0]);
+        out.set("v", a.sfc[1]);
+        out.set("u850", a.w850[0]);
+        out.set("v850", a.w850[1]);
+        out.set("psl", a.psl);
+        out.set("vm", s.vm);
+        out.set("centre", s.psl);
+        out
     }
 
     /// The limit of the disk cache of drawn hours \[MB\] (owner, 2026-12-18, ruling 2; default
@@ -472,6 +616,10 @@ impl ClimateArchive {
     fn idle_start(&mut self, index: i64) -> bool {
         let from = index.max(0) as usize;
         if self.idle.is_none() {
+            // with storms, once the run's tracks are found (asked for again next frame)
+            let Some(tracks) = self.drawing_tracks() else {
+                return true;
+            };
             let Some(disk) = self.disk_cache() else {
                 return false;
             };
@@ -485,7 +633,7 @@ impl ClimateArchive {
                     Arc::new(DetailGrid::new(&ex.archive.grid, detail::VIEWER_SUB))
                 })
                 .clone();
-            match crate::idle::Idle::new(self.dir.clone(), dg, disk, self.steps.clone()) {
+            match crate::idle::Idle::new(self.dir.clone(), dg, disk, self.steps.clone(), tracks) {
                 Ok(i) => self.idle = Some(i),
                 Err(e) => {
                     self.last_error = GString::from(e.as_str());
@@ -536,30 +684,25 @@ impl ClimateArchive {
         let Some(disk) = self.disk_cache() else {
             return "no disk cache".into();
         };
-        let Some((kept, _)) = disk.load(step) else {
+        let Some(tracks) = self.drawing_tracks() else {
+            return "the storm tracks are still being found".into();
+        };
+        let Some((kept, _)) = disk.load(step, tracks.is_some()) else {
             return "this hour is not kept on disk".into();
         };
         let Some(ex) = self.ex.as_mut() else {
             return "no run".into();
         };
         let a = &mut ex.archive;
-        let w = match SnapshotWeather::read(a, step) {
-            Ok(w) => w,
-            Err(e) => return format!("drawn detail: {e}").as_str().into(),
-        };
         let dg = self
             .detail
             .grid
             .get_or_insert_with(|| Arc::new(DetailGrid::new(&a.grid, detail::VIEWER_SUB)))
             .clone();
-        let mut d = detail::draw(
-            &dg,
-            &w.cells(),
-            a.planet.radius,
-            step as f64 * a.dt,
-            detail::VIEWER_SEED,
-        );
-        d.settle(&dg, &w.cells());
+        let d = match detail::draw_hour(&dg, a, step, tracks) {
+            Ok(d) => d,
+            Err(e) => return format!("drawn detail: {e}").as_str().into(),
+        };
         if d.to_bytes() == kept.to_bytes() {
             GString::new()
         } else {
@@ -592,10 +735,16 @@ impl ClimateArchive {
             "detail" => Kind::Detail { planet: false },
             "detail:planet" => Kind::Detail { planet: true },
             _ => match (k.strip_prefix("winds:"), k.strip_prefix("field:")) {
-                (Some(l), _) => match WindLevel::parse(l) {
-                    Some(l) => Kind::Winds(l),
-                    None => return false,
-                },
+                (Some(l), _) => {
+                    let (l, st) = match l.strip_suffix(":storms") {
+                        Some(l) => (l, true),
+                        None => (l, false),
+                    };
+                    match WindLevel::parse(l) {
+                        Some(l) => Kind::Winds(l, st),
+                        None => return false,
+                    }
+                }
                 (_, Some(p)) => Kind::Field(p.to_string()),
                 _ => return false,
             },
@@ -630,7 +779,41 @@ impl ClimateArchive {
         } else {
             None
         };
-        let drawn = grid.map(|g| (g, self.disk_cache()));
+        // the storm layer of each hour (drawn hours with storms on; the winds map's drawn view)
+        let with_storms = match &kind {
+            Kind::Detail { .. } => self.storms_on,
+            Kind::Winds(_, s) => *s,
+            _ => false,
+        };
+        // without tracks (not possible for this run) the hours are prepared without storms
+        let tracks = if with_storms {
+            match self.storm_tracks() {
+                Ok(Some(t)) => Some(t),
+                Ok(None) => {
+                    self.last_error =
+                        "invented storms: the model's vortices are being found".into();
+                    return false;
+                }
+                Err(_) => None,
+            }
+        } else {
+            None
+        };
+        let grid = grid.or_else(|| {
+            tracks.as_ref()?;
+            let ex = self.ex.as_ref()?;
+            Some(
+                self.detail
+                    .grid
+                    .get_or_insert_with(|| {
+                        Arc::new(DetailGrid::new(&ex.archive.grid, detail::VIEWER_SUB))
+                    })
+                    .clone(),
+            )
+        });
+        let detail_kind = matches!(kind, Kind::Detail { .. });
+        let disk = if detail_kind { self.disk_cache() } else { None };
+        let drawn = grid.map(|grid| crate::play::Drawn { grid, disk, tracks });
         match Play::new(
             self.dir.clone(),
             self.size,
@@ -760,6 +943,7 @@ impl ClimateArchive {
             Hour::Detail { drawn, ms, surface } => {
                 if let Some(dg) = &self.detail.grid {
                     d = detail_dict(dg, &drawn.cells, &drawn.waves, ex.archive.r_liquid, *ms);
+                    storm_dict(&mut d, &drawn.storms, &drawn.swirls);
                 }
                 if let Some(im) = surface
                     .as_ref()
@@ -823,7 +1007,18 @@ impl ClimateArchive {
                 detail::VIEWER_SEED,
             )
         };
-        detail_dict(dg, &cells, &waves, arc.r_liquid, 0.0)
+        let mut out = detail_dict(dg, &cells, &waves, arc.r_liquid, 0.0);
+        let (layer, swirls) = if f <= 0.0 {
+            (da.storms.clone(), da.swirls.clone())
+        } else if f >= 1.0 {
+            (db.storms.clone(), db.swirls.clone())
+        } else {
+            let l = da.storms.between(&db.storms, f);
+            let sw = l.swirls(ta + f * (tb - ta), r);
+            (l, sw)
+        };
+        storm_dict(&mut out, &layer, &swirls);
+        out
     }
 
     /// The model cell drawn at each texel centre of the drawn-detail texture (FORMAT_RF, `tex_w`
@@ -969,7 +1164,7 @@ impl ClimateArchive {
     /// Wind at a level ("surface", "850", "250") as {image (FORMAT_RGBAF: u, v, T
     /// departure from the zonal mean, steadiness), min, max (of the T departure)}.
     #[func]
-    fn get_wind(&mut self, level: GString, scale: i64, index: i64) -> VarDictionary {
+    fn get_wind(&mut self, level: GString, scale: i64, index: i64, storms: bool) -> VarDictionary {
         let sel = self.sel(scale, index, false);
         let (Some(ex), Some(sel)) = (self.ex.as_mut(), sel) else {
             return VarDictionary::new();
@@ -977,7 +1172,14 @@ impl ClimateArchive {
         let Some(l) = WindLevel::parse(&level.to_string()) else {
             return VarDictionary::new();
         };
-        let r = ex.wind(l, sel);
+        let mut r = ex.wind(l, sel);
+        // the invented storms at "Now" (`storms`: the drawn view with storms on): in the
+        // surface and 850 hPa winds
+        if storms && scale == SCALE_NOW {
+            if let (Ok(img), Some(layer)) = (r.as_mut(), self.storms_at_index(index)) {
+                self.add_storms(&layer, l, &mut img.data, None, &mut Vec::new());
+            }
+        }
         self.flow_dict(r)
     }
 
@@ -1002,24 +1204,46 @@ impl ClimateArchive {
     /// Sea-level pressure: {image (FORMAT_RF, hPa), min, max, centres: [lat, lon, hPa,
     /// 1 high / 0 low, ...]}.
     #[func]
-    fn get_pressure(&mut self, scale: i64, index: i64) -> VarDictionary {
+    fn get_pressure(&mut self, scale: i64, index: i64, storms: bool) -> VarDictionary {
         let mut d = VarDictionary::new();
         let sel = self.sel(scale, index, false);
         let (Some(ex), Some(sel)) = (self.ex.as_mut(), sel) else {
             return d;
         };
-        match ex.pressure(sel) {
+        let mut r = ex.pressure(sel);
+        // the invented storms at "Now" (`storms`, as `get_wind`): their pressure and centres
+        if storms && scale == SCALE_NOW {
+            if let (Ok((img, centres)), Some(layer)) = (r.as_mut(), self.storms_at_index(index)) {
+                let mut c: Vec<f64> = centres
+                    .iter()
+                    .flat_map(|c| [c.lat, c.lon, c.hpa, if c.high { 1.0 } else { 0.0 }])
+                    .collect();
+                let mut flow = Vec::new();
+                self.add_storms(
+                    &layer,
+                    WindLevel::Surface,
+                    &mut flow,
+                    Some(&mut img.data),
+                    &mut c,
+                );
+                d.set("centres", &PackedFloat64Array::from(c.as_slice()));
+                d.set("storm_centres", true);
+            }
+        }
+        match r {
             Ok((img, centres)) => {
                 if let Some(im) = rf_image(img.width, img.height, &img.data) {
                     d.set("image", &im);
                 }
                 d.set("min", img.range.0 as f64);
                 d.set("max", img.range.1 as f64);
-                let c: PackedFloat64Array = centres
-                    .iter()
-                    .flat_map(|c| [c.lat, c.lon, c.hpa, if c.high { 1.0 } else { 0.0 }])
-                    .collect();
-                d.set("centres", &c);
+                if !d.contains_key("storm_centres") {
+                    let c: PackedFloat64Array = centres
+                        .iter()
+                        .flat_map(|c| [c.lat, c.lon, c.hpa, if c.high { 1.0 } else { 0.0 }])
+                        .collect();
+                    d.set("centres", &c);
+                }
             }
             Err(e) => self.last_error = GString::from(e.as_str()),
         }
@@ -1141,15 +1365,133 @@ impl ClimateArchive {
         self.disk.clone()
     }
 
+    /// The invented storms of `layer` in a winds map's images (see [`crate::play::add_storms`]).
+    fn add_storms(
+        &self,
+        layer: &StormLayer,
+        level: WindLevel,
+        flow: &mut [f32],
+        iso: Option<&mut [f32]>,
+        centres: &mut Vec<f64>,
+    ) {
+        if let Some(dg) = &self.detail.grid {
+            crate::play::add_storms(
+                layer,
+                dg,
+                self.radius(),
+                level,
+                self.size,
+                flow,
+                iso,
+                centres,
+            );
+        }
+    }
+
+    /// The tracks to draw an hour with: None while they are being found (with storms on);
+    /// Some(None) with storms off or when the run cannot have them (the hour is drawn
+    /// without storms; the caption says why); Some(tracks) else.
+    fn drawing_tracks(&mut self) -> Option<Option<Arc<Vec<Track>>>> {
+        if !self.storms_on {
+            return Some(None);
+        }
+        match self.storm_tracks() {
+            Ok(Some(t)) => Some(Some(t)),
+            Ok(None) => None,
+            Err(_) => Some(None),
+        }
+    }
+
+    /// The planet's radius \[m\] (Earth's without a run).
+    fn radius(&self) -> f64 {
+        self.ex
+            .as_ref()
+            .map_or(6.371e6, |e| e.archive.planet.radius)
+    }
+
+    /// The run's storm tracks: Some once found, None while being found (the search is started
+    /// the first time, in the background on its own copy of the run), Err if not possible.
+    fn storm_tracks(&mut self) -> Result<Option<Arc<Vec<Track>>>, String> {
+        if let Tracks::Job(j) = &self.tracks {
+            if j.is_finished() {
+                let Tracks::Job(j) = std::mem::take(&mut self.tracks) else {
+                    unreachable!()
+                };
+                self.tracks = match j.join() {
+                    Ok(Ok(t)) => Tracks::Ready(Arc::new(t)),
+                    Ok(Err(e)) => Tracks::Failed(e),
+                    Err(_) => Tracks::Failed("finding the storms failed".into()),
+                };
+            }
+        }
+        match &self.tracks {
+            Tracks::Ready(t) => Ok(Some(t.clone())),
+            Tracks::Failed(e) => Err(e.clone()),
+            Tracks::Job(_) => Ok(None),
+            Tracks::None => {
+                let dir = self.dir.clone();
+                self.tracks = Tracks::Job(std::thread::spawn(move || {
+                    let mut a = toyclim_core::atlas::RunArchive::open(&dir)?;
+                    storms::find(&mut a)
+                }));
+                Ok(None)
+            }
+        }
+    }
+
+    /// The storm layer of "Now" step `index`: from its drawing when drawn with storms, else
+    /// made (and kept for a few hours). None when the tracks are not found yet (their search
+    /// is started) or not possible.
+    fn storms_at_index(&mut self, index: i64) -> Option<Arc<StormLayer>> {
+        let Some(TimeSel::Snapshot { step, .. }) = self.sel(SCALE_NOW, index, false) else {
+            return None;
+        };
+        if self.storms_on {
+            if let Some((_, d, _)) = self.detail.get(step) {
+                return Some(Arc::new(d.storms.clone()));
+            }
+        }
+        if let Some((_, l)) = self.layers.iter().find(|x| x.0 == step) {
+            return Some(l.clone());
+        }
+        let tracks = self.storm_tracks().ok()??;
+        let ex = self.ex.as_mut()?;
+        let dg = self
+            .detail
+            .grid
+            .get_or_insert_with(|| Arc::new(DetailGrid::new(&ex.archive.grid, detail::VIEWER_SUB)))
+            .clone();
+        let l = match storms::layer_for(&dg, &mut ex.archive, step, &tracks) {
+            Ok(l) => Arc::new(l),
+            Err(e) => {
+                self.last_error = GString::from(format!("invented storms: {e}").as_str());
+                return None;
+            }
+        };
+        self.layers.push_back((step, l.clone()));
+        while self.layers.len() > DETAIL_KEEP + 2 {
+            self.layers.pop_front();
+        }
+        Some(l)
+    }
+
     /// Read the inputs of `step` and start drawing it in the background; false (with
     /// `last_error`) when the step lacks an input.
     fn start_drawing(&mut self, step: u64) -> bool {
+        let Some(tracks) = self.drawing_tracks() else {
+            // the tracks are still being found: drawn once they are (`detail_poll`)
+            self.detail.next = Some(step);
+            return false;
+        };
+        let storms = tracks.is_some();
         let Some(ex) = self.ex.as_mut() else {
             return false;
         };
         let a = &mut ex.archive;
-        let w = match SnapshotWeather::read(a, step) {
-            Ok(w) => w,
+        // the inputs read here, drawn in the background (`HourInputs`: the one way an hour is
+        // drawn, also in playback and for the disk)
+        let inputs = match detail::HourInputs::read(a, step, tracks) {
+            Ok(i) => i,
             Err(e) => {
                 let e = format!("drawn detail: {e}");
                 self.last_error = GString::from(e.as_str());
@@ -1162,22 +1504,20 @@ impl ClimateArchive {
             .grid
             .get_or_insert_with(|| Arc::new(DetailGrid::new(&a.grid, detail::VIEWER_SUB)))
             .clone();
-        let (radius, time) = (a.planet.radius, step as f64 * a.dt);
         let need_map = self.detail.cell_map.is_none();
         let disk = self.disk_cache();
         let h = std::thread::spawn(move || {
             // kept on disk from an earlier viewing: the same numbers, bit for bit
-            let kept = disk.as_ref().and_then(|c| c.load(step));
+            let kept = disk.as_ref().and_then(|c| c.load(step, storms));
             let (d, ms) = kept.unwrap_or_else(|| {
                 let t0 = std::time::Instant::now();
-                let mut d = detail::draw(&dg, &w.cells(), radius, time, detail::VIEWER_SEED);
-                // the texture shows the drawing between the fine points too: the cell totals
-                // closed over each cell's region (rule 1, question 88)
-                d.settle(&dg, &w.cells());
+                // the texture shows the drawing between the fine points too: `draw_hour`
+                // settles the cell totals over each cell's region (rule 1, question 88)
+                let d = inputs.draw(&dg);
                 let ms = t0.elapsed().as_secs_f64() * 1e3;
                 if let Some(c) = &disk {
                     // not kept (full, or not writable): drawn again the next time
-                    c.store(step, &d, ms).ok();
+                    c.store(step, &d, ms, storms).ok();
                 }
                 (d, ms)
             });
@@ -1191,6 +1531,20 @@ impl ClimateArchive {
         self.detail.busy = Some((step, h));
         true
     }
+}
+
+/// The invented storms of a drawn hour for the bake shader: `swirls` (9 numbers each, as
+/// [`Swirl::to_array`]) and `storm_n`. The shader takes [`MAX_STORMS`]; `storm_more` counts
+/// those left out (then the picture is not the CPU's drawing there, and the viewer says so).
+fn storm_dict(out: &mut VarDictionary, l: &StormLayer, swirls: &[Swirl]) {
+    out.set("storm_n", l.storms.len() as i64);
+    out.set("storm_more", swirls.len().saturating_sub(MAX_STORMS) as i64);
+    let sw: Vec<f32> = swirls
+        .iter()
+        .take(MAX_STORMS)
+        .flat_map(|s| s.to_array().map(|x| x as f32))
+        .collect();
+    out.set("swirls", &PackedFloat32Array::from(sw.as_slice()));
 }
 
 /// The drawn detail for the shader (see [`ClimateArchive::get_detail`]): the cells' numbers,

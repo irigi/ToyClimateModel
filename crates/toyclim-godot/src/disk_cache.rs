@@ -34,7 +34,8 @@ pub enum Refused {
 
 impl DiskCache {
     /// Open (or make afresh) the cache of drawn hours of the run in `run`, at most `limit_mb`
-    /// on disk. None if the folder cannot be written (the viewer then draws every hour).
+    /// on disk in all (hours with invented storms and without, and the cell map). None if
+    /// the folder cannot be written (the viewer then draws every hour).
     pub fn open(run: &Path, limit_mb: u64) -> Option<DiskCache> {
         let dir = run.join(FOLDER).join("drawn");
         let key = format!(
@@ -60,7 +61,8 @@ impl DiskCache {
             used += m.len();
             let name = e.file_name();
             let name = name.to_string_lossy();
-            if name.ends_with(".bin") && name[..name.len() - 4].parse::<u64>().is_ok() {
+            let stem = name.strip_suffix(".bin").map(|n| n.trim_end_matches('s'));
+            if stem.is_some_and(|n| n.parse::<u64>().is_ok()) {
                 hour = hour.max(m.len());
             }
         }
@@ -72,13 +74,16 @@ impl DiskCache {
         })
     }
 
-    fn file(&self, step: u64) -> PathBuf {
-        self.dir.join(format!("{step}.bin"))
+    /// The file of `step`, drawn with the run's invented storms (`storms`) or without: they
+    /// are different pictures.
+    fn file(&self, step: u64, storms: bool) -> PathBuf {
+        self.dir
+            .join(format!("{step}{}.bin", if storms { "s" } else { "" }))
     }
 
-    /// Whether the drawn hour of `step` is kept.
-    pub fn has(&self, step: u64) -> bool {
-        self.file(step).exists()
+    /// Whether the drawn hour of `step` (with storms or without) is kept.
+    pub fn has(&self, step: u64, storms: bool) -> bool {
+        self.file(step, storms).exists()
     }
 
     /// Whether another hour (as large as the largest kept) no longer fits under the limit.
@@ -86,20 +91,20 @@ impl DiskCache {
         self.used.load(Ordering::Relaxed) + self.hour.load(Ordering::Relaxed).max(1) > self.limit
     }
 
-    /// The drawn hour of `step` if it is kept (and reads back whole).
-    pub fn load(&self, step: u64) -> Option<(Detail, f64)> {
-        let b = std::fs::read(self.file(step)).ok()?;
+    /// The drawn hour of `step` (with storms or without) if it is kept (and reads back whole).
+    pub fn load(&self, step: u64, storms: bool) -> Option<(Detail, f64)> {
+        let b = std::fs::read(self.file(step, storms)).ok()?;
         let (ms, rest) = b.split_at_checked(8)?;
         let ms = f64::from_le_bytes(ms.try_into().ok()?);
         Some((Detail::from_bytes(rest)?, ms))
     }
 
-    /// Keep the drawn hour of `step` (`ms`: the time its drawing took), unless the limit is
-    /// reached or it is kept already. Written whole or not at all, and once: a written file
-    /// linked into place, which fails if another writer placed the hour first. The bytes
-    /// added (0: kept already).
-    pub fn store(&self, step: u64, d: &Detail, ms: f64) -> Result<u64, Refused> {
-        let path = self.file(step);
+    /// Keep the drawn hour of `step` (`ms`: the time its drawing took; `storms`: drawn with
+    /// the run's storms), unless the limit is reached or it is kept already. Written whole or
+    /// not at all, and once: a written file linked into place, which fails if another writer
+    /// placed the hour first. The bytes added (0: kept already).
+    pub fn store(&self, step: u64, d: &Detail, ms: f64, storms: bool) -> Result<u64, Refused> {
+        let path = self.file(step, storms);
         if path.exists() {
             return Ok(0);
         }
@@ -111,9 +116,10 @@ impl DiskCache {
             self.hour.fetch_max(n, Ordering::Relaxed);
             return Err(Refused::Full);
         }
-        let tmp = self
-            .dir
-            .join(format!(".{step}.{:?}.tmp", std::thread::current().id()));
+        let tmp = self.dir.join(format!(
+            ".{step}{storms}.{:?}.tmp",
+            std::thread::current().id()
+        ));
         let placed = std::fs::write(&tmp, &b).and_then(|()| std::fs::hard_link(&tmp, &path));
         std::fs::remove_file(&tmp).ok();
         match placed {
@@ -173,8 +179,10 @@ impl DiskCache {
 /// [`detail::DRAW_VERSION`] and its pinned test do not see, makes the cache afresh.
 fn source_hash() -> u64 {
     const SOURCE: &[u8] = include_bytes!("../../toyclim-core/src/atlas/detail.rs");
+    const STORMS: &[u8] = include_bytes!("../../toyclim-core/src/atlas/detail/storms.rs");
     let mut h = std::collections::hash_map::DefaultHasher::new();
     SOURCE.hash(&mut h);
+    STORMS.hash(&mut h);
     h.finish()
 }
 
