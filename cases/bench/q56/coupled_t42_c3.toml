@@ -2,6 +2,7 @@
 # defaults of 2026-12-18 (both shortwave keys, x81 cloud knobs) with the Sun as TSIS-1 HSRS. As
 # cases/bench/p6/earth_wind/earth_wind_t42_b6.toml otherwise; segment 3: model years 70-80, continued from
 # the restart of the segment before (segment 1: out/q38/t42/b6, the equilibrated year-50 state of 2026-12-15).
+# Monthly maps for the viewer added (owner, 2026-12-18): uas, vas, u/v/t at 850 and 250 hPa, surface_heat, mrro.
 schema = 2
 description = "Earth, wind-driven ocean (P6b), gate A settings, T42 L26, 400 ppm; defaults of 2026-12-18 and the TSIS-1 Sun, segment 3 (years 70-80)"
 model = "primitive"
@@ -176,5 +177,5 @@ temperature = "pressure"
 [climatology]
 start = "25567.50day"
 every = "6h"
-maps = ["ts", "tas", "tos", "sic", "snw", "mrso", "precip", "evap", "pw", "olr", "asr", "psl", "u200", "clt", "clwvi", "olr_cs", "asr_cs", "rsdt", "cl_lts", "lts", "precip_conv", "precip_ls", "cape", "conv_active", "conv_skipped", "conv_top_p", "uo", "vo", "uo_layer", "vo_layer", "zos", "ocean_psi", "ocean_td", "ocean_w", "ocean_ekman_heat", "ocean_diff_heat", "tauu", "tauv", "pblh", "huss", "lhf", "rh_low", "wlow", "qlow_bl", "qlev1_bl", "qlow_conv", "qlev1_conv", "qlow_ls", "qlev1_ls"]
+maps = ["ts", "tas", "tos", "sic", "snw", "mrso", "precip", "evap", "pw", "olr", "asr", "psl", "u200", "clt", "clwvi", "olr_cs", "asr_cs", "rsdt", "cl_lts", "lts", "precip_conv", "precip_ls", "cape", "conv_active", "conv_skipped", "conv_top_p", "uo", "vo", "uo_layer", "vo_layer", "zos", "ocean_psi", "ocean_td", "ocean_w", "ocean_ekman_heat", "ocean_diff_heat", "tauu", "tauv", "pblh", "huss", "lhf", "rh_low", "wlow", "qlow_bl", "qlev1_bl", "qlow_conv", "qlev1_conv", "qlow_ls", "qlev1_ls", "uas", "vas", "u850", "v850", "u250", "v250", "t850", "t250", "surface_heat", "mrro"]
 monthly = true

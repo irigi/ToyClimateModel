@@ -238,6 +238,21 @@ more than 10 ms per frame on the owner's machine; a step needs a change of the p
    (it changes the saved hours' pictures), and settling only the hours shown paused (the pictures between hours are
    drawn from both hours' settled numbers, which keep rule 1 over each cell's region; unsettled, a pause would wait
    for `settle`, 0.5–1.3 s, and the disk would keep hours that are not the saved pictures).
+10. **Idle read-ahead** (owner, 2026-12-18, question 114 ruling 7; `toyclim-godot/src/idle.rs`):
+    - **When**: paused on a drawn map, with the hour shown and none being drawn for the window.
+    - **What**: the following hours are drawn and kept on disk, at nice 10 on half of playback's threads (7 of 16),
+      each exactly as a paused hour is drawn, until the run's hours are all there or the limit is reached.
+    - **The mark**: a small label beside the timeline, "on disk n/N h", "all N h on disk", or "(full)".
+    - **One worker per run**: it is moved to the hour shown and paused when the play starts (which prepares its own
+      hours) or the map or view changes. It ends, after its hour under way, when the run changes, the cache is
+      cleared or the cache's limit is set again.
+    - **Each hour is placed on disk once**: a file linked into place, so the window and the idle drawing never
+      count one hour twice.
+    - **Not in the viewer's checks** or headless; `--no-idle` turns it off.
+    - **Size**: an hour at T42 is 1.06 MiB on disk, so the default 2048 MB holds about 1930 hours (80 days of hourly
+      output). A month fits, so the default stays.
+    - **The check**: `--play-check --idle-check` empties the cache, pauses on a drawn hour, lets the idle drawing run,
+      and checks one of its hours against a fresh drawing, bit for bit.
 
 ## 12. Tropical storms as objects of the invented layer (design 2026-12-18; built, question 114)
 
@@ -464,3 +479,6 @@ are in `docs/papers/tropical_cyclones.md` §7. Where the build differs from §12
   hourly month; beyond 16 the viewer counts those left out); without the 5-daily T and q profiles no storm is drawn
   and the caption says why.
 
+- **Listing for records** (2026-12-18): `toyclim storms <run>` writes every point of every track of the model's vortices
+  (`listing`, `all_tracks`), read by `tools/storm_stats.py`, which compares with IBTrACS (`docs/storm-statistics.md`).
+  A record only; nothing in the rules is tuned to it.

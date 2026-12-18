@@ -44,6 +44,8 @@ pub struct ClimateArchive {
     disk_tried: bool,
     /// Its limit \[MB\]; 0: no disk cache. None: the default, [`DISK_MB`].
     disk_mb: Option<u64>,
+    /// Drawing the next hours to disk while the viewer is idle (`idle_*`).
+    idle: Option<crate::idle::Idle>,
     /// Invented storms (owner, question 114): switched on, the run's tracks (found in the
     /// background), and the storm layers of hours shown without a drawing (the winds map).
     storms_on: bool,
@@ -112,6 +114,7 @@ impl ClimateArchive {
                 // a new run: forget its drawings (one still being drawn finishes unseen)
                 self.detail = DetailCache::default();
                 self.play = None;
+                self.idle = None;
                 self.disk = None;
                 self.disk_tried = false;
                 self.tracks = Tracks::None;
@@ -496,6 +499,8 @@ impl ClimateArchive {
             return;
         }
         self.storms_on = on;
+        // the idle drawing draws with the switch it was made with: made again when asked
+        self.idle = None;
         self.detail.stale = self.detail.busy.is_some();
         self.detail.done.clear();
         self.detail.next = None;
@@ -581,6 +586,10 @@ impl ClimateArchive {
     #[func]
     fn set_play_disk(&mut self, mb: i64) {
         self.disk_mb = Some(mb.max(0) as u64);
+        // the idle drawing writes through the cache it was given: ended with it
+        if let Some(i) = self.idle.take() {
+            i.stop();
+        }
         self.disk = None;
         self.disk_tried = false;
     }
@@ -589,10 +598,80 @@ impl ClimateArchive {
     /// drawn hour makes it afresh.
     #[func]
     fn play_disk_clear(&mut self) -> bool {
+        // the idle drawing ends first, its hour under way written before the folder goes
+        if let Some(i) = self.idle.take() {
+            i.stop();
+        }
         self.disk = None;
         self.disk_tried = false;
         let d = self.dir.join(crate::disk_cache::FOLDER).join("drawn");
         !d.exists() || std::fs::remove_dir_all(&d).is_ok()
+    }
+
+    /// Idle read-ahead (owner, question 114, ruling 7): while the viewer is paused on a drawn
+    /// map at "Now" step `index`, draw the following hours at low priority and keep them on
+    /// disk, up to the cache's limit. Called again: moves to `index` (one worker per run). False
+    /// if there is no disk cache (then nothing is prepared).
+    #[func]
+    fn idle_start(&mut self, index: i64) -> bool {
+        let from = index.max(0) as usize;
+        if self.idle.is_none() {
+            // with storms, once the run's tracks are found (asked for again next frame)
+            let Some(tracks) = self.drawing_tracks() else {
+                return true;
+            };
+            let Some(disk) = self.disk_cache() else {
+                return false;
+            };
+            let Some(ex) = self.ex.as_ref() else {
+                return false;
+            };
+            let dg = self
+                .detail
+                .grid
+                .get_or_insert_with(|| {
+                    Arc::new(DetailGrid::new(&ex.archive.grid, detail::VIEWER_SUB))
+                })
+                .clone();
+            match crate::idle::Idle::new(self.dir.clone(), dg, disk, self.steps.clone(), tracks) {
+                Ok(i) => self.idle = Some(i),
+                Err(e) => {
+                    self.last_error = GString::from(e.as_str());
+                    return false;
+                }
+            }
+        }
+        if let Some(i) = &self.idle {
+            i.aim(from);
+        }
+        true
+    }
+
+    /// Threads of the idle read-ahead.
+    #[func]
+    fn idle_threads(&self) -> i64 {
+        crate::idle::threads() as i64
+    }
+
+    /// Pause the idle read-ahead (the hour under way is finished and kept).
+    #[func]
+    fn idle_stop(&mut self) {
+        if let Some(i) = &self.idle {
+            i.pause();
+        }
+    }
+
+    /// The idle read-ahead: (hours of the run on disk, the run's hours, state: 0 drawing,
+    /// 1 all on disk, 2 the disk limit reached, 3 paused; −1 not started).
+    #[func]
+    fn idle_progress(&self) -> Vector3i {
+        match &self.idle {
+            Some(i) => {
+                let (k, n, s) = i.progress();
+                Vector3i::new(k as i32, n as i32, s as i32)
+            }
+            None => Vector3i::new(0, self.steps.len() as i32, -1),
+        }
     }
 
     /// Check one kept hour against a fresh drawing (as `start_drawing` draws it; waits for the
@@ -646,6 +725,10 @@ impl ClimateArchive {
     /// cores but two; `ram_mb`: the RAM for prepared hours. Replaces one running for another map.
     #[func]
     fn play_start(&mut self, kind: GString, threads: i64, ram_mb: i64) -> bool {
+        // the play prepares its own hours (and keeps drawn ones on disk): no idle drawing beside it
+        if let Some(i) = &self.idle {
+            i.pause();
+        }
         let k = kind.to_string();
         let kind = match k.as_str() {
             "planet" => Kind::Planet,
@@ -1433,7 +1516,8 @@ impl ClimateArchive {
                 let d = inputs.draw(&dg);
                 let ms = t0.elapsed().as_secs_f64() * 1e3;
                 if let Some(c) = &disk {
-                    c.store(step, &d, ms, storms);
+                    // not kept (full, or not writable): drawn again the next time
+                    c.store(step, &d, ms, storms).ok();
                 }
                 (d, ms)
             });

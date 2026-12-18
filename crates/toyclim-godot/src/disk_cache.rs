@@ -19,6 +19,17 @@ pub struct DiskCache {
     dir: PathBuf,
     limit: u64,
     used: AtomicU64,
+    /// The largest hour kept (0: none yet), for [`DiskCache::is_full`].
+    hour: AtomicU64,
+}
+
+/// Why an hour was not kept.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Refused {
+    /// The limit is reached.
+    Full,
+    /// The file could not be written.
+    Io,
 }
 
 impl DiskCache {
@@ -44,15 +55,22 @@ impl DiskCache {
             std::fs::create_dir_all(&dir).ok()?;
             std::fs::write(&key_file, &key).ok()?;
         }
-        let used = std::fs::read_dir(&dir)
-            .ok()?
-            .filter_map(|e| e.ok()?.metadata().ok())
-            .map(|m| m.len())
-            .sum();
+        let (mut used, mut hour) = (0, 0);
+        for e in std::fs::read_dir(&dir).ok()?.flatten() {
+            let Ok(m) = e.metadata() else { continue };
+            used += m.len();
+            let name = e.file_name();
+            let name = name.to_string_lossy();
+            let stem = name.strip_suffix(".bin").map(|n| n.trim_end_matches('s'));
+            if stem.is_some_and(|n| n.parse::<u64>().is_ok()) {
+                hour = hour.max(m.len());
+            }
+        }
         Some(DiskCache {
             dir,
             limit: limit_mb.saturating_mul(1_048_576),
             used: AtomicU64::new(used),
+            hour: AtomicU64::new(hour),
         })
     }
 
@@ -61,6 +79,16 @@ impl DiskCache {
     fn file(&self, step: u64, storms: bool) -> PathBuf {
         self.dir
             .join(format!("{step}{}.bin", if storms { "s" } else { "" }))
+    }
+
+    /// Whether the drawn hour of `step` (with storms or without) is kept.
+    pub fn has(&self, step: u64, storms: bool) -> bool {
+        self.file(step, storms).exists()
+    }
+
+    /// Whether another hour (as large as the largest kept) no longer fits under the limit.
+    pub fn is_full(&self) -> bool {
+        self.used.load(Ordering::Relaxed) + self.hour.load(Ordering::Relaxed).max(1) > self.limit
     }
 
     /// The drawn hour of `step` (with storms or without) if it is kept (and reads back whole).
@@ -73,27 +101,41 @@ impl DiskCache {
 
     /// Keep the drawn hour of `step` (`ms`: the time its drawing took; `storms`: drawn with
     /// the run's storms), unless the limit is reached or it is kept already. Written whole or
-    /// not at all (a file renamed into place).
-    pub fn store(&self, step: u64, d: &Detail, ms: f64, storms: bool) {
+    /// not at all, and once: a written file linked into place, which fails if another writer
+    /// placed the hour first. The bytes added (0: kept already).
+    pub fn store(&self, step: u64, d: &Detail, ms: f64, storms: bool) -> Result<u64, Refused> {
         let path = self.file(step, storms);
         if path.exists() {
-            return;
+            return Ok(0);
         }
         let mut b = ms.to_le_bytes().to_vec();
         b.extend_from_slice(&d.to_bytes());
         let n = b.len() as u64;
         if self.used.fetch_add(n, Ordering::Relaxed) + n > self.limit {
             self.used.fetch_sub(n, Ordering::Relaxed);
-            return;
+            self.hour.fetch_max(n, Ordering::Relaxed);
+            return Err(Refused::Full);
         }
         let tmp = self.dir.join(format!(
             ".{step}{storms}.{:?}.tmp",
             std::thread::current().id()
         ));
-        let ok = std::fs::write(&tmp, &b).is_ok() && std::fs::rename(&tmp, &path).is_ok();
-        if !ok {
-            std::fs::remove_file(&tmp).ok();
-            self.used.fetch_sub(n, Ordering::Relaxed);
+        let placed = std::fs::write(&tmp, &b).and_then(|()| std::fs::hard_link(&tmp, &path));
+        std::fs::remove_file(&tmp).ok();
+        match placed {
+            Ok(()) => {
+                self.hour.fetch_max(n, Ordering::Relaxed);
+                Ok(n)
+            }
+            Err(e) => {
+                self.used.fetch_sub(n, Ordering::Relaxed);
+                if e.kind() == std::io::ErrorKind::AlreadyExists {
+                    // another writer (the window or the idle drawing) placed it first
+                    Ok(0)
+                } else {
+                    Err(Refused::Io)
+                }
+            }
         }
     }
 
