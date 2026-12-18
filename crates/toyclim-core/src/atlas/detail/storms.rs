@@ -880,6 +880,30 @@ pub fn tracks(
     envs: &mut [Environment],
     dt: f64,
 ) -> Vec<Track> {
+    let mut done = follow(geo, hours, envs, dt);
+    done.retain(|t| (0..t.points.len()).any(|i| t.drawn(i)));
+    done
+}
+
+/// Every track of the model's vortices, also those on which no storm is drawn (for the
+/// listing: why a vortex never became a storm).
+pub fn all_tracks(
+    geo: &Geo,
+    hours: &[(u64, Vec<Vortex>)],
+    envs: &mut [Environment],
+    dt: f64,
+) -> Vec<Track> {
+    follow(geo, hours, envs, dt)
+}
+
+/// Follow the model's vortices and give each track its drawn intensity (see [`tracks`]), in
+/// the order of their ids.
+fn follow(
+    geo: &Geo,
+    hours: &[(u64, Vec<Vortex>)],
+    envs: &mut [Environment],
+    dt: f64,
+) -> Vec<Track> {
     let mut done: Vec<Track> = Vec::new();
     let mut open: Vec<Track> = Vec::new();
     let mut next_id = 0u32;
@@ -926,7 +950,6 @@ pub fn tracks(
     for t in done.iter_mut() {
         intensify(t, dt);
     }
-    done.retain(|t| (0..t.points.len()).any(|i| t.drawn(i)));
     done.sort_by_key(|t| t.id);
     done
 }
@@ -1048,6 +1071,15 @@ pub fn hour_steps(a: &RunArchive) -> Vec<u64> {
 /// The tracks of the whole run: its vortices hour by hour, the environment of its 5-daily
 /// snapshots, the intensities (see [`tracks`]).
 pub fn find(a: &mut RunArchive) -> Result<Vec<Track>, String> {
+    find_with(a, false)
+}
+
+/// The tracks of the whole run, also those on which no storm is drawn ([`all_tracks`]).
+pub fn find_all(a: &mut RunArchive) -> Result<Vec<Track>, String> {
+    find_with(a, true)
+}
+
+fn find_with(a: &mut RunArchive, all: bool) -> Result<Vec<Track>, String> {
     let geo = Geo::new(a);
     let land = land_of(a);
     let steps = hour_steps(a);
@@ -1101,7 +1133,152 @@ pub fn find(a: &mut RunArchive) -> Result<Vec<Track>, String> {
         e.settle(&geo, &need[j]);
         envs.push(e);
     }
-    Ok(tracks(&geo, &hours, &mut envs, a.dt))
+    Ok(if all {
+        all_tracks(&geo, &hours, &mut envs, a.dt)
+    } else {
+        tracks(&geo, &hours, &mut envs, a.dt)
+    })
+}
+
+/// One point of a track: the model vortex, its genesis tests and, where an invented storm is
+/// drawn, that storm as every map of that hour draws it (a listing of a run's storms,
+/// `toyclim storms`; a record, never an input of the model or a score).
+#[derive(Clone, Debug, PartialEq)]
+pub struct Listed {
+    pub id: u32,
+    pub step: u64,
+    /// Month of the run's calendar (0-based, [`RunArchive::month_of_step`]).
+    pub month: usize,
+    /// Latitude and longitude of the centre \[°\] (longitude −180 to 180).
+    pub lat: f64,
+    pub lon: f64,
+    /// Whether the storm is drawn here ([`Track::drawn`]), whether the genesis tests pass
+    /// (24 h means) and whether they have passed on the track by now.
+    pub drawn: bool,
+    pub favourable: bool,
+    pub born: bool,
+    /// The track's largest surface wind \[m/s\] (drawn: the invented storm's; before genesis
+    /// the model's own), its radius and the outer radius \[m\] (NaN where not drawn).
+    pub vm: f64,
+    pub rm: f64,
+    pub r0: f64,
+    /// Drawn central sea-level pressure (before the closure; NaN where not drawn) and the
+    /// model's own there \[Pa\].
+    pub psl: f64,
+    pub psl_model: f64,
+    /// The model vortex's own largest surface wind \[m/s\].
+    pub wind_model: f64,
+    /// Potential intensity \[m/s\], ventilation index, |η850| \[1/s\], fraction of open sea,
+    /// deep shear \[m/s\] (this hour's, not the 24 h means of the tests).
+    pub pi: f64,
+    pub vi: f64,
+    pub eta: f64,
+    pub sea: f64,
+    pub shear: f64,
+}
+
+/// Every point of `tracks` in the run `a`, in time order; at drawn points the storm, as
+/// [`layer_at`] draws it ([`storm`] on `dg`). A drawn point whose profile cannot be made is
+/// listed as not drawn (the maps leave it out).
+pub fn listing(
+    a: &mut RunArchive,
+    dg: &super::DetailGrid,
+    tracks: &[Track],
+) -> Result<Vec<Listed>, String> {
+    let mut steps: Vec<u64> = tracks
+        .iter()
+        .flat_map(|t| t.points.iter().map(|p| p.step))
+        .collect();
+    steps.sort_unstable();
+    steps.dedup();
+    let mut out = Vec::new();
+    for st in steps {
+        let h = HourStorms::read(a, st, tracks)?;
+        for t in tracks {
+            let Some(i) = t.points.iter().position(|p| p.step == st) else {
+                continue;
+            };
+            let p = &t.points[i];
+            let s = h
+                .as_ref()
+                .filter(|_| t.drawn(i))
+                .and_then(|h| storm(dg, &h.geo, &h.hour, t.id, p, h.air));
+            let c = p.vortex.centre;
+            let nan = f64::NAN;
+            out.push(Listed {
+                id: t.id,
+                step: st,
+                month: a.month_of_step(st),
+                lat: c[2].clamp(-1.0, 1.0).asin().to_degrees(),
+                lon: c[1].atan2(c[0]).to_degrees(),
+                drawn: s.is_some(),
+                favourable: p.favourable,
+                born: p.born,
+                vm: p.vm,
+                rm: s.as_ref().map_or(nan, |s| s.rm),
+                r0: s.as_ref().map_or(nan, |s| s.r0),
+                psl: s.as_ref().map_or(nan, |s| s.psl),
+                psl_model: p.vortex.psl,
+                wind_model: p.vortex.wind,
+                pi: p.pi,
+                vi: p.vi,
+                eta: p.vortex.eta,
+                sea: p.vortex.sea,
+                shear: p.vortex.shear,
+            });
+        }
+    }
+    Ok(out)
+}
+
+/// The listing of the run in `a` as CSV (`toyclim storms`, `tools/storm_stats.py`): '#' lines
+/// with the run's step, year and span \[s\], then one line per point of every track of the
+/// model's vortices ([`find_all`]; km and hPa).
+pub fn listing_csv(a: &mut RunArchive, run: &str) -> Result<String, String> {
+    let tracks = find_all(a)?;
+    let dg = super::DetailGrid::new(&a.grid, super::VIEWER_SUB);
+    let rows = listing(a, &dg, &tracks)?;
+    let steps = hour_steps(a);
+    let span = match (steps.first(), steps.last()) {
+        (Some(&f), Some(&l)) => (l - f) as f64 * a.dt,
+        _ => 0.0,
+    };
+    let mut s = format!(
+        "# run = {run}\n# dt_s = {}\n# year_s = {}\n# span_s = {span}\n# hours = {}\n# tracks = {}\n",
+        a.dt,
+        a.orbit.year,
+        steps.len(),
+        tracks.len()
+    );
+    s.push_str(concat!(
+        "id,step,month,lat,lon,drawn,favourable,born,vm,rm_km,r0_km,psl_hpa,psl_model_hpa,",
+        "wind_model,pi,vi,eta,sea,shear\n"
+    ));
+    for r in &rows {
+        s.push_str(&format!(
+            "{},{},{},{:.3},{:.3},{},{},{},{:.2},{:.1},{:.1},{:.2},{:.2},{:.2},{:.2},{:.4},{:.3e},{:.3},{:.2}\n",
+            r.id,
+            r.step,
+            r.month,
+            r.lat,
+            r.lon,
+            u8::from(r.drawn),
+            u8::from(r.favourable),
+            u8::from(r.born),
+            r.vm,
+            r.rm / 1e3,
+            r.r0 / 1e3,
+            r.psl / 100.0,
+            r.psl_model / 100.0,
+            r.wind_model,
+            r.pi,
+            r.vi,
+            r.eta,
+            r.sea,
+            r.shear
+        ));
+    }
+    Ok(s)
 }
 
 /// The drawn storm's mark on the pattern g (rain, cloud, cloud water and brightness follow g,

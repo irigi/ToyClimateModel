@@ -78,7 +78,7 @@ Format per SPEC.md §10 item 10. Newest entry at the bottom.
 | PV Vegetation–climate feedback (new 2026-12-07, between P7 and P8) | 2026-12-13 (branch `pv-vegetation`): item 1 (single-column tests) passes, item 2 (`mode = "off"` bitwise) regress PASS; no 3-D coupling yet. **To do in item 3:** the climate accumulator into the restart file; the seasonal tree form decided (question 37, ruling 7); the Earth land-mean bucket of 150 kg m⁻² checked on the Earth map; vegetation roughness must be combined with `land_z0` before terrain roughness is ever non-zero (owner, 2026-12-15, ruling 6); season-aware tree form `gdd_a11` column stage built behind `tree_form` (default `brovkin1997`, 2026-12-16) |
 | P8 Local statistics, downscaling, biomes, exports | tools started 2026-12-18 (branch `p8-maps`, not accepted): loader, downscaling with cell means kept (1e-8 relative as written on Earth, test world, TropoPlate) and the model's own lapse rate; steps 4–8 next, step 9 waits for the final Earth run (questions 116, 117) |
 | P9 Viewer | **V0 done 2026-12-07** (branch `p9-v0-explorer`, stacked on `explorer`): Explorer and Expert modes, timeline, 7 maps, climate chart, playback of saved runs. **V1 mostly done 2026-12-07** (branch `p9-v1-weather`, stacked on V0): weather stream (bitwise neutral), winds with isobars, ocean drift, heat transport, meteogram; P/PET and the monsoon annotation wait for papers (question 23). Screenshots `docs/figures/P9/` for the owner |
-| P10 World generator | spec accepted 2026-12-07 (SPEC.md P10); **stages revised 2026-12-13** (plate history in place of the snapshot G1, import first; `docs/plans/p10-tectonic-history.md`, accepted by the owner's merge of PR #29 on 2026-12-15, which went into `p6b-q35`; brought to main by the review-fixes PR); G1–G3 run in parallel with the physics; **G3a (import) built 2026-12-16** (branch `p10-g3a-import`): rows 7 and 6 (ETOPO part) met bitwise; G1a not started; **G1a built 2026-12-16** (branch `p10-g1a`): rows 8, 9, 12 met, row 11 not met (question 52); import record waits for the heightmap; **plates design built 2026-12-17** (worktree `tcm-wt-plates`): #61, #62 merged (rows 2, 8, 9, 11, 12); PR C #64 (collisions, belts, joins, decay; row 10; questions 101, 102 ruled); PR D (`toyclim world generate --seed N`, short form: three worlds meet row 2, one ran 1 year at T21 without abort); PR E1 #68 merged (joining rules of 2026-12-17, row 9 by three cover checks, question 103); **PR E2 (rifting, motions) 2026-12-17**: acceptance on ten unseen seeds passes (rows 2, 8, 9, 10, 11, 12), questions 104 and 105 closed, #76 merged; **PR F1 (crust budget: margins, arcs, rest thickness, pit check) 2026-12-17**: acceptance passes on ten seeds, question 106 closed; **question 107 ruled 2026-12-17, built 2026-12-18**: #80 (constant water), #81 (7 plates, joins keep the clock, accreted arcs, stretched margins), PR 3 (hotspots), each acceptance on ten seeds passes; CHECKPOINT, questions 109 (sourced start, default length) and 110 (stretching width); **109 and 110 ruled and built 2026-12-18 (branch `p10-start`, not pushed): stopped on row 9 (seed 305), questions 112, 113, 115; **112 and 113 ruled and built 2026-12-18: acceptance passes on ten seeds (whole cells, held volume, basins); question 115 next**; missing fine relief, erosion |
+| P10 World generator | spec accepted 2026-12-07 (SPEC.md P10); **stages revised 2026-12-13** (plate history in place of the snapshot G1, import first; `docs/plans/p10-tectonic-history.md`, accepted by the owner's merge of PR #29 on 2026-12-15, which went into `p6b-q35`; brought to main by the review-fixes PR); G1–G3 run in parallel with the physics; **G3a (import) built 2026-12-16** (branch `p10-g3a-import`): rows 7 and 6 (ETOPO part) met bitwise; G1a not started; **G1a built 2026-12-16** (branch `p10-g1a`): rows 8, 9, 12 met, row 11 not met (question 52); import record waits for the heightmap; **plates design built 2026-12-17** (worktree `tcm-wt-plates`): #61, #62 merged (rows 2, 8, 9, 11, 12); PR C #64 (collisions, belts, joins, decay; row 10; questions 101, 102 ruled); PR D (`toyclim world generate --seed N`, short form: three worlds meet row 2, one ran 1 year at T21 without abort); PR E1 #68 merged (joining rules of 2026-12-17, row 9 by three cover checks, question 103); **PR E2 (rifting, motions) 2026-12-17**: acceptance on ten unseen seeds passes (rows 2, 8, 9, 10, 11, 12), questions 104 and 105 closed, #76 merged; **PR F1 (crust budget: margins, arcs, rest thickness, pit check) 2026-12-17**: acceptance passes on ten seeds, question 106 closed; **question 107 ruled 2026-12-17, built 2026-12-18**: #80 (constant water), #81 (7 plates, joins keep the clock, accreted arcs, stretched margins), PR 3 (hotspots), each acceptance on ten seeds passes; CHECKPOINT, questions 109 (sourced start, default length) and 110 (stretching width); **109 and 110 ruled and built 2026-12-18 (branch `p10-start`, not pushed): stopped on row 9 (seed 305), questions 112, 113, 115; **112 and 113 ruled and built 2026-12-18: acceptance passes on ten seeds (whole cells, held volume, basins); question 115 next**; missing fine relief, erosion; **G3b PR 1 (PNG, GeoTIFF input) 2026-12-18** (branch `p10-g3b-image`): row 7 bitwise for PNG and GeoTIFF; **PR 2 (alternative Earths)** (branch `p10-g3b-earth`): row 6 (ETOPO part) bitwise, remake byte-identical, three example worlds run 30 days at T21; CHECKPOINT, question 118 |
 | P11 Extended envelope | needs go-ahead |
 
 ## Versions
@@ -3408,6 +3408,13 @@ the convection time (τ 1–4 h within 10 %), damped by a third with 10 m²/s ve
 table and the reading are in the entry 2026-12-17 (8), "The zigzag aloft". Not fixed; no filter, no new number.
 
 ### The tested range (step 4; question 111; output only)
+**Ruled the same day (question 111):** told, not refused; 0.5–3 bar; global-mean T_s 285–302 K; no per-cell limit
+(extremes still recorded); no start-time estimate; messages say "outside the range this model has been tested in"; one
+table with the evidence, `docs/tested-range.md`. Built so in #85; the proposal below is kept as it was. **Corrected
+later the same day:** a limit widens only from a full-physics run (clouds, band radiation) recorded inside the
+published spread; gray runs and failed benchmarks are listed with their numbers but move nothing (the first one listed:
+Merlis & Schneider fast with fixed roughness, global-mean T_s 263.0 K, night minimum 225.6 K, not met).
+
 Narrower than the supported envelope (SPEC.md P-5, which stays as it is): where the full moist physics has been run
 and looked at. A run outside it is **not refused**; it says so:
 - **at the start**, mean surface pressure outside the tested range: one `WARN … OUTSIDE THE TESTED RANGE` line from the
@@ -3553,6 +3560,40 @@ Four findings, all fixed:
 4. The two cache folders could together hold twice the disk limit; now there is one folder under one limit.
 
 Not done yet in this order: ruling 7 (idle read-ahead, a separate PR), the checkpoint.
+## 2026-12-18 — Question 114 ruling 7: idle read-ahead to disk (branch `idle-ahead`)
+
+Ruling 7 of the order "Storms: go (question 114), and idle read-ahead", as a separate small PR.
+
+- **What**: paused on a drawn map, the viewer goes on drawing the following hours and keeps them on disk, up to the
+  cache limit, with a small mark beside the timeline ("on disk 41/744 h"). Design: `docs/plans/fine-detail.md` §11,
+  item 10. Code: `toyclim-godot/src/idle.rs`, `ClimateArchive::idle_start` / `idle_stop` / `idle_progress`, and
+  `explorer.gd` `_idle_tick`.
+  - Each hour is drawn as a paused hour is drawn, at nice 10 on 7 threads.
+  - It stops when playback starts, the map, view or run changes, or the cache is cleared.
+  - It is off in the viewer's checks and headless; `--no-idle` turns it off.
+- **2048 MB holds 1926 hours**: measured mean 1.063 MiB per kept hour (42 hours of `out/viewer/t42_detail`), i.e.
+  80 days of hourly T42 output. A month fits, so no larger default is proposed.
+- **`--play-check --idle-check`** (Intel UHD, 60 s, from hour 200, load 15.5 from other jobs):
+  - 34 hours kept (0.57 hours/s), so a month of hourly output takes about 22 min;
+  - window frames: median 16.7 ms (vsync), 99th percentile 21.4 ms;
+  - hour 201, kept while idle, is the same as a fresh drawing, bit for bit.
+- By hand: 90 s paused on the planet view kept 38 hours; the mark read "on disk 41/744 h".
+- **Review** (`/code-review high`), six findings, all fixed:
+  1. A nearly full cache was reported as "all on disk": a refused store now means Full, and the size of a kept hour
+     is known from the files at open.
+  2. A script error each frame after switching to the live model: guarded.
+  3. A new worker and pool on every index change: now one worker per run, aimed and paused through atomics.
+  4. A changed or cleared cache was still written by the old worker: it is stopped and joined first.
+  5. One hour could be counted twice when the window and the worker drew it together: the file is now placed with
+     a hard link, the second writer counts 0.
+  6. The slider moved under the pointer as the mark came and went: the mark has a fixed width.
+- After the fixes, `--idle-check` (60 s, load 15.8, other sessions' builds running): 16 hours kept (0.27 hours/s);
+  frames median 16.7 ms, 99th percentile 26.3 ms; hour 201 the same as a fresh drawing, bit for bit.
+- Main taken in after #87 (storms): the idle drawing now draws each hour as the viewer does, with the storm
+  switch's tracks (`HourInputs`), and keeps it in the storm file (`<step>s.bin`) when the switch is on; turning the
+  switch makes the worker again. `--idle-check` from Now step 305 (storm 194 near its peak, load 17.5): 22 hours
+  kept (0.37 hours/s), frames median 16.7 ms, 99th percentile 25.5 ms; hour 306, with storms, the same as a fresh
+  drawing, bit for bit.
 
 ## 2026-12-18 (2) — Owner answer to checkpoint 4: the gate run passes; x81 and both keys are the defaults; slab pair and coupled run started (branch `q53-retune`, PR #58)
 
@@ -3718,6 +3759,264 @@ run had `OMP_NUM_THREADS=2`, `OPENBLAS_NUM_THREADS=2`.
 Steps 4–8 (orographic rain needs Smith & Barstad 2004 fetched; rivers; further layers; GeoTIFF; `make_atlas.py`). Step 9 waits
 for the final Earth run. Measured: everything in the tables. Expected only: nothing. Not done: no comparison with an
 observed fine climatology (step 4).
+## 2026-12-18 (3) — Owner order "Before the coupled run starts: the viewer's outputs" (branch `q56-coupled-viewer-pr`)
+
+**Running:** the slab pair (unchanged, 4 + 4 threads, year 49 of 75 at 14:02); the coupled chain (`out/q56/coupled_chain.sh`)
+waits for it. It was stopped before any run began (it was only waiting), its cases were changed, and it was started again.
+
+### Step 1: outputs added to the coupled cases
+- **Monthly means** in every segment (`cases/bench/q56/coupled_t42_c{1,2,3}.toml`, `[climatology] monthly = true` as before):
+  added uas, vas, u850, v850, u250, v250, t850, t250, surface_heat, mrro; psl, tauu, tauv, tos, sic, uo, vo, uo_layer,
+  vo_layer, asr, olr, clt, clwvi, snw were already in. **The model has all 24**: every one was written as `monthly_<name>.npy`
+  in the test below. None is missing.
+- **The viewer's year** (`cases/bench/q56/coupled_t42_view{1,2,3}.toml`, one per possible last segment): the hourly weather
+  stream with the 24 fields of `out/viewer/t42_detail` (same names, every 1 h, from the year's first day), the 5-daily snapshots
+  with `t`, `q`, `ps`, `ts`, `tos`, `land`, `sic` (the profiles the invented storms read, `docs/plans/fine-detail.md` §12.7) and
+  the monthly maps. **Size: 3.3 GB for the hourly year** (measured: 280 MB per 31 days), plus 0.6 GB of 5-daily snapshots:
+  under the 20 GB limit, so the whole year is kept, not January and July only.
+
+### Step 2: one extra year after the chain (chosen), not the hourly stream in every segment
+- Every segment's last year: about 3.4 GB of hourly stream per segment, and the 5-daily profiles would have to be written for
+  all 10 years of each segment (the snapshot interval has no start time; about 6–7 GB a segment), so up to about 30 GB for three
+  segments plus the stream's cost in each.
+- One extra year (chosen): about 1.2 h at 8 threads (estimated from the gate run) and about 4 GB, once. It starts from the
+  restart of the last segment run (the equilibrated one, or segment 3), and not after a STOP.
+
+### Step 3: test (2 threads), then the chain started
+- **5 days** (as asked, `scratchpad`): the run is fine (spectral Courant 0.60), every map written, but `scripts/viewer_check`
+  could not judge the result: with no whole month the climate and ocean maps are greyed for that reason, the relief because the
+  test folder had no heightmap above it, and two caption checks failed for the same short window. **So a 31-day test** (one
+  January, `out/q56/view_test`, the chain's own binary `out/q56/toyclim_defaults`, 27 min at 2 threads).
+- **`scripts/viewer_check out/q56/view_test`**: the saved run opens; **every map draws except one, greyed with its reason:
+  the climate classes (they need twelve months)**. Failing checks, all from a run of one month: the drawn currents against the
+  saved year mean of vo (no year mean in a month), and the synthetic "monthly fields only" copy (winds and ocean drift at the
+  year, seasons and other months). The reference run of the viewer, `out/viewer/t42_detail` (31 days, AMIP), fails the same
+  synthetic check, and the currents check does not apply to it. The full viewer year will have all twelve months.
+- **Storms** (`storms_of_a_run`, `TOYCLIM_STORM_RUN=out/q56/view_test`): 10 tracks in the January, 8 in the southern tropics
+  (Coral Sea, south Indian Ocean, off Madagascar, off Brazil), at most 2 drawn at one hour, the strongest 60.7 m/s. Two short
+  tracks at 41° N near Japan (winter lows passing the warm-core test, 1 and 12 h) are a matter for the storm design.
+- The chain was started again at 14:31 and waits for the slab pair.
+
+### Not done
+The slab checkpoint, with the temperature trend and the expectation for the coupled run (owner's step 4). The slab pair's
+third year took about 27 min against 22 for the first two, while the tests ran (niced, 2–4 threads) beside other sessions' work.
+
+## 2026-12-18 — Storm statistics against Earth (a record); #88 brought up to date; the Köppen test skips (branches `storm-stats`, `idle-ahead`, `koppen-skip`; PRs #88, #90, this one)
+
+Owner's order "After the storms" (2026-12-18). The maps and exports guide went to another session (owner, the same day).
+
+**#88 (idle read-ahead).**
+- Main taken in after #87. The idle drawing now draws each hour as the viewer does, with the storm switch's tracks
+  (`HourInputs`), and keeps it in the storm file when the switch is on.
+- `--idle-check` from Now step 305 (storm 194 near its peak): 22 and 25 hours kept in 60 s at load 17.5–18.6. Hour
+  306, with storms, is the same as a fresh drawing, bit for bit.
+- `scripts/check` OK; `viewer_check` OK.
+- Detail check with storms off at steps 0 and 496: the identical earlier numbers (cover 0.0074 / 0.0014, rain
+  0.0210 (steep, accepted) / 0.0156, brightness 0.0020 / 0.0015).
+- GitHub checks green: ready to merge.
+
+**"At most 3 storms at once"** is what the Earth year gave. The code's limit is 16 (`MAX_STORMS`), and only for the
+shader's cloud and rain spiral; wind and pressure take every storm.
+
+**#90.** `atlas::koppen::against_python` now prints why it skips and passes when `TOYCLIM_KOPPEN_RUN` is unset. It was
+the only test that panicked on a missing `TOYCLIM_*` variable. `scripts/check` OK, `viewer_check` OK, `/code-review
+high`: no important findings.
+
+**Storm statistics** (`docs/storm-statistics.md`, figures `docs/figures/storms/`, all four opened and described there):
+- **Tools:**
+  - `toyclim storms <run>`: every point of every track of the model's vortices. The new `all_tracks`/`find_all` keep
+    the tracks never drawn; `tracks` is unchanged, as the extended test `no_storm_without_a_model_vortex` checks.
+  - `tools/storm_stats.py` (`list`, `compare`), tested by `tools/test_storm_stats.py` (20 checks, all ok).
+  - `/code-review high`: one finding, fixed. On a run other than T42, `compare` would crash on the T42 sea-temperature
+    reference; it now takes the reference of the run's truncation and leaves the table out when the grids differ
+    (tested).
+- **IBTrACS v04r01** (11 MB), fetched by `tools/fetch_reference.py --only ibtracs`.
+- **Earth year** (`t42_explorer`, 1.00 years, 5068 vortex tracks; the listing takes 13.7 s):
+
+  | | model | observed 1991–2020 |
+  |---|---|---|
+  | storms (≥ 34 kt) | 83 | 88.8 (SD 9.0, 71–104) |
+  | reaching 64 kt | 42 | 47.9 (38–60) |
+  | median strongest wind | 33 m/s | 33 m/s |
+  | median lifetime at ≥ 34 kt | 12 h | 102 h |
+  | median outer radius | 1056 km | r0 423 km (published) |
+  | median lowest pressure | 943 hPa (lowest 820) | 979 hPa |
+
+  Per basin: NA 7 (observed 7–30), EP 11, WP 24, NI 12 (2–10), SI 11, SP 17, SA 1, south-east Pacific 0. None within
+  5° of the equator.
+- **Sources of the mismatches:**
+  - Lifetime: the following of the vortices. → **Question 117.**
+  - Size and pressure: r0 is the Chavas & Reed bound. → **Question 116.**
+  - North Indian monsoon storms: the published VI threshold.
+  - Seasonal lag in WP and NA: too few model vortices in July–August.
+  - Sea temperature matches within 0.2 °C (prescribed). Monthly shear is within 1–2 m/s, except November–December in
+    the NA (13 against 21 m/s).
+- Hourly month (`out/viewer/t42_detail`): 11 storms, median lifetime 14 h, 4 of 11 cut.
+
+**A write into the main folder, undone.** The worktree's `reference/derived` is a link to the main checkout's
+`reference/derived`, which I had not noticed.
+- Two runs of `fetch_reference.py --only` (as first written: it called `write_sources`) rewrote
+  `reference/derived/SOURCES.md` there, with "?" for every download date and an IBTrACS row.
+- Both times I restored it at once with the main checkout's own `write_sources()`: the same sources, the dates from
+  its `reference/raw/*/DOWNLOADED` stamps, no IBTrACS row. It is the file a full fetch writes; the checksum is the
+  same after the fixed tool ran.
+- The tool now leaves `derived/SOURCES.md` alone with `--only` and writes the note beside the download
+  (`raw/<source>/SOURCE.md`).
+
+**Not done:** "the README below" in the owner's message of 2026-12-18: no README text came with it.
+
+## 2026-12-18 (4) — P10 G3b, PR 1: PNG and GeoTIFF input for the import (branch `p10-g3b-image`; worktree `tcm-wt-worlds`)
+
+Session "Opus 8", own worktree `tcm-wt-worlds`. Files touched: `crates/toyclim-terrain/src/import.rs`, the new module
+`crates/toyclim-terrain/src/edit/` (`inflate.rs`, `png.rs`, `tiff.rs`, `tests.rs`), small additive changes to `lib.rs`,
+`world.rs` (one field `vertical` in `ImportRequest`, `world_json_with`) and `tests.rs` (the G3a test asserted that "png"
+is refused), `crates/toyclim-headless/src/main.rs` (options of `world import`), `tools/fetch_reference.py` (optional
+source), new `tools/g3b_fixtures.py`, `tools/g3b_plot.py`, fixtures `crates/toyclim-terrain/tests/data/g3b/` (14 files,
+52 KB). Not touched: `plates/`, the erosion module, the viewer.
+
+**What.** `toyclim world import <file> --format auto|png|tiff|geotiff|…` (auto, the new default, picks npy, PNG or TIFF
+from the first bytes; a TIFF with a georeference is read as GeoTIFF) with `--vscale M` (metres per stored unit),
+`--sea-level V` (stored value of the sea level) and `--land-fraction F`.
+- **PNG**: grey, grey + alpha, RGB and RGBA (R = G = B required) at 8 or 16 bit, every row filter, CRC-32 and Adler-32
+  checked. Refused with the reason: palette, 1–4 bit, Adam7 interlacing, colour pixels (the first one named), a damaged
+  or cut file, width ≠ 2 × height.
+- **TIFF / GeoTIFF**: classic and BigTIFF, both byte orders, strips and tiles, no compression, LZW, Deflate, PackBits,
+  predictors 2 and 3; 8–64-bit integers, 32/64-bit floats, one band. A GeoTIFF must be a global latitude–longitude grid
+  in degrees with cells as areas: it then places itself (north- or south-up, `lon0` from the tiepoint, PixelIsPoint
+  shifted half a pixel), feet converted by its vertical unit. Refused with the reason (and a `gdalwarp` or
+  `gdal_translate` hint): a projected (EPSG named) or geocentric system, an angular unit other than the degree, a regional
+  or grid-registered raster, a first row not at a pole, a rotated transform, nodata pixels present, several bands,
+  JPEG/LZMA/ZSTD/LERC/WebP compression, `--lon0`/`--south-first` given with a GeoTIFF.
+- **Vertical setting** (`import::Vertical`, `estimate_vertical`): h = (v − sea level) · scale. Files in metres (npy, raw,
+  GeoTIFF, signed or float TIFF) are taken as stored unless told; grey levels (PNG, unsigned plain TIFF) are estimated
+  where not given: the sea level from `--land-fraction`, else the lowest grey level if it covers ≥ 1 % of the area (a
+  painted flat sea), else Earth's land fraction; the scale separately above and below the sea level so that the mean land
+  height and mean ocean depth are Earth's. Earth's numbers measured on ETOPO5 for this (area-weighted): **land fraction
+  0.2816, mean land 834.4 m, mean ocean depth 3651.4 m**. `world.json` records the format and layout used, the setting
+  given and what it came to (`vertical`: sea level, scales, where each came from).
+- No crate added: inflate (RFC 1951/1950), PNG and TIFF are written here (about 900 lines with comments), from the
+  specifications as remembered (TIFF 6.0, Adobe Technical Note 3, BigTIFF, GeoTIFF 1.0/1.1); checked against independent
+  encoders (zlib, Pillow's libtiff) and NOAA's GDAL-written ETOPO 2022 file.
+
+**Measured.**
+
+| Check | Result |
+|---|---|
+| Codecs (fixtures from `tools/g3b_fixtures.py`: zlib with every PNG filter in turn, two Pillow PNGs, Pillow-libtiff LZW / Deflate / PackBits, own writer for predictors 2 and 3, tiles, BigTIFF, big-endian) | all 13 decode to the expected values exactly |
+| Georeference cases (built in the test): 180° W start, PixelIsPoint, south-up, feet | placed and converted exactly |
+| Refusals (projected EPSG 32633, geocentric, radians, regional, grid-registered 37 × 19, row at 80°, no georeference, layout with GeoTIFF, 1 nodata pixel, 2 bands, JPEG; PNG CRC, cut, palette, 4 bit, interlaced, colour pixel, 100 × 60) | each refused, message names the cause |
+| Row 7 for the new formats: a painted 16-bit PNG (estimated vertical) and a GeoTIFF of the same heights starting at 180° W against `geography.rs` on the same heights as `.npy`, T21 | **land fraction and Φ_s bitwise equal** |
+| Determinism: the PNG world made twice | heightmap, `world.json`, TOML byte-identical |
+| Estimation on a painted map (flat sea at level 0, ~70 % of the area) | sea level 0 ("flat sea"), mean land 834.4 m to 1e-3 m |
+| Estimation on a smooth 16-bit map | land fraction 0.2816 ± 0.005, mean land and ocean depth Earth's to 1e-2 / 1e-1 m |
+| **ETOPO 2022 60″ GeoTIFF** (NOAA, 466 MB, 21600 × 10800 float32, Deflate + predictor 3, 256-px tiles, nodata −99999 absent; `fetch_reference.py --only etopo2022_60s`) | read in 38 s, 3.2 GB peak; placed at lon0 −180°; land fraction **0.2909** (ETOPO5 0.2816), mean land 794 m, mean ocean depth 3698 m, −10752 to 8157 m; 5 × 5 block means against ETOPO5: correlation 0.995, rms 262 m, **coast agreement 0.983** (shifted 100 columns: rms 1601 m) |
+| **The owner's TropoPlate export** (`out/papers/tropoplate_export.png`, 8192 × 4096, 16 bit) with the sidecar's scale (`--vscale 0.30518043793392844 --sea-level 36044.25 --lon0 -180`) | 4.2 s, 0.43 GB; **identical to the hand-converted `out/import/tropoplate_export_m.npy` (max difference 0.0 m)**; land 0.389 |
+| The same with nothing given (estimated) | sea level from Earth's land fraction (grey 36938), scales 0.3278 / 0.3235 m per level: land 0.2816 (true 0.389), max 9375 m |
+| Both worlds (ETOPO 2022, TropoPlate PNG) with the test-world template, `toyclim run` 1 day at T21, 2 threads | run, exit 0 (7.6 s and 7.2 s) |
+
+Tests: `edit::tests` (15, one ignored: `etopo2022_geotiff_reads_and_agrees_with_etopo5`, 29 s, needs the optional
+download); the G3a tests unchanged except `formats_parse`.
+
+**Review** (`/code-review high`), six findings, all fixed with a test each:
+1. PackBits repeat runs overflowed in debug builds (a cast before the subtraction); the Pillow fixture had no run.
+2. `--format tiff` was turned into GeoTIFF when the file had any georeference: now only `auto` does that, so a TIFF
+   with stray tags can be placed by hand.
+3. A given `--vscale` was multiplied again by a GeoTIFF's feet unit: a given scale is now used as given.
+4. Sizes from a TIFF header were allocated unchecked: tag values are bounded by the bytes left, rasters above 2³⁰
+   pixels are refused, and the shape or placement is checked before any pixel is decoded.
+5. Palette and WhiteIsZero TIFFs were read as grey heights: now refused with the reason.
+6. A suggested palette (PLTE) in an RGB PNG was refused as an unknown chunk: allowed in colour, refused in grey.
+
+**Figure** `docs/figures/P10/g3b/image_import.png` (opened): top, the ETOPO 2022 GeoTIFF and ETOPO5 as imported (−180° to
+180°, 0 m coast in black) look the same at this size; ETOPO 2022 has a little more land, mostly at the Antarctic
+ice-shelf edges (ETOPO5 shows its known stripe near 80° S, 0–30° E). Middle, the TropoPlate PNG with the given scale
+(the owner's world: one northern continent joined to a southern part around an inner sea) and with the estimated scale:
+the estimate raises the sea to Earth's land fraction and drowns the low shelves of the southern part and the inner-sea
+coasts (0.389 → 0.282). Bottom, the hypsometry of all four: both ETOPOs bimodal with peaks at −4.5 to −4.0 km and
+0–0.25 km; the estimated TropoPlate keeps its shape, shifted. So the estimate is a fallback; a known scale should be
+given.
+
+**Not done.** 1–4-bit and palette PNG, interlaced PNG, JPEG-compressed or multi-band TIFF, grid-registered and regional
+GeoTIFFs (refused, with the conversion to use). Memory: the read keeps the map as f64 (3.2 GB for a 60″ global map).
+
+## 2026-12-18 (5) — P10 G3b, PR 2: alternative Earths — CHECKPOINT (branch `p10-g3b-earth`, stacked on `p10-g3b-image`)
+
+Files touched: the new `crates/toyclim-terrain/src/edit/earth.rs` and `earth_tests.rs`, one line each in `edit/mod.rs`
+and `lib.rs`, the `world earth` command in `crates/toyclim-headless/src/main.rs`, example settings
+`docs/examples/world_edits/` (3 files), `tools/g3b_plot.py` (zoomed comparison). Not touched: `plates/`, the erosion
+module, the viewer, `world.rs`, `generate.rs`.
+
+**What.** `toyclim world earth --name N [--settings S.toml] [edit options] [--template T]` makes an alternative Earth
+from a base map and ordered edits; `toyclim world earth --remake worlds/N/world.json [--worlds-dir D]` makes it again.
+- **Base** (`[base]`): ETOPO5 (`reference/derived/earth_heightmap.npy`) by default, or any user file read through the
+  import of PR 1 (npy, PNG, TIFF, GeoTIFF, raw; vertical scale and sea level as there): the user-supplied
+  palaeogeography. No palaeogeography dataset is bundled.
+- **Edits** (`[[edit]]`, applied in order; on the command line after those of the file, in the order scale-range,
+  close-strait, open-strait, move, sea-level-shift):
+  - `sea_level`: the sea `shift_m` higher (h' = h − shift);
+  - `scale_range`: in a region, land above a base level b scaled, h' = b + f (h − b), faded out over `taper_deg`
+    outside; b given, or the area-weighted median land height of the rim (at least 1 m);
+  - `strait`: open (a region, or a path `width_km` wide, lowered to −`depth_m`) or close (the ocean of a region raised
+    to `height_m`);
+  - `move`: the pixels of a region above `shelf_m` turned rigidly about an Euler pole by an angle, or so that their
+    area-weighted centroid goes to a point; nearest-pixel sampling (heights carried unchanged); the uncovered old place
+    becomes sea floor at −`gap_depth_m` (default Earth's mean ocean depth, 3651 m).
+  - Regions: a box (eastward, may cross 180°), a polygon or a preset. Presets drawn by hand on ETOPO5 for the examples:
+    `himalaya_tibet`, `panama` (a path along the canal), `drake`. A region must span less than 180° of longitude.
+- **Record**: `world.json` (mode `earth`) holds the settings, the base's path, format, FNV-1a hash and hypsometry, a
+  report per edit (pixels changed, land fraction before and after, the settled values: base level, rotation,
+  centroids) and the remake command; the remake refuses a changed base.
+
+**Measured.**
+
+| Check | Result |
+|---|---|
+| **Row 6, alternative Earth part**: no edits (also a shift of 0 and a factor of 1) | base returned **bitwise**; on ETOPO5 (ignored test `etopo5_with_no_edits_is_etopo5`) the heightmap equals `earth_heightmap.npy` bitwise, so the geography at any truncation |
+| Each edit on a synthetic 1° map | sea level exact per pixel; a range flattened to the base inside, between base and original in the taper, unchanged beyond and in the ocean; strait closed and opened only where asked; a move about the pole by 10° is an exact 10-column shift with the old place at the gap depth; a full turn returns the map unchanged; a move to a point puts the centroid there to 1e-9° |
+| Edits stay local (also at a path's or region's antimeridian) | no pixel changes outside |
+| Remake from `world.json` (four edits, a user base) | heightmap, `world.json`, TOML **byte-identical**; a changed base refused |
+| Refusals | two region kinds, unknown preset, regions of ≥ 180° or 0° of longitude, move with both a pole and a target, closing along a path, a region with no pixel, `--remake` with edit options |
+
+**Example worlds** (ETOPO5 base, template `cases/bench/p6/earth_slab/earth_slab50_t21_s1.toml`, settings in
+`docs/examples/world_edits/`; each made in under 1.5 s):
+
+| World | Edit | Fine map | T21 grid | 30 days at T21, 2 threads (`toyclim run --length 30day`) |
+|---|---|---|---|---|
+| `earth_none` (control) | none | land 0.2816 | — | 363 s, rc 0, energy closure 0.166 W/m², water −2.4e-4 mm/day, Courant max 0.291, 0 steps above the limit |
+| `earth_sl120` | sea 120 m lower | land **0.3318** (+0.050 of the sphere; in the figure the Sunda and Sahul shelves) | land fraction changed in 798 of 2048 cells | 326 s, rc 0, 0.164 W/m², 8.6e-5 mm/day, 0.286, 0 above |
+| `earth_no_tibet` | `himalaya_tibet` flattened to 500 m (taper 2°) | 57627 pixels changed, land unchanged | orography lowered by up to **3158 m** | 318 s, rc 0, 0.172 W/m², −1.5e-4 mm/day, 0.292, 0 above |
+| `earth_panama_open` | channel 300 km wide, 1000 m deep along the canal | 805 pixels changed | one cell: land 0.282 → **0.220** | 331 s, rc 0, 0.167 W/m², −5.4e-5 mm/day, 0.303, 0 above |
+| `earth_drake_closed` (command line, not run) | `drake` ocean raised to 200 m | land 0.2826 | — | — |
+
+**Found by these runs and fixed:** the first T21 land map of `earth_panama_open` also changed a cell at 101° E. The
+ends of a segment were unwrapped one by one about the pixel, so a pixel about 180° from a path or region edge could
+see the segment span the map. Fixed (a test added). The same error had given the Tibet rim pixels in North America:
+the rim's median moved from 662 m to 1295 m. The Tibet example now gives its base, 500 m (about the Ganges plain and
+the Sichuan basin; the rim also takes in the Tarim basin and the Yunnan plateau), stated in its settings file. The two
+affected worlds were made again and run again (numbers above are from the corrected worlds).
+
+**Review** (`/code-review high`), two findings, both fixed with tests: regions of 180° of longitude or more were
+folded (now refused, "split it"); `--remake` dropped edit options and `--worlds-dir` silently (now refused / passed).
+
+**Figure** `docs/figures/P10/g3b/alt_earth_examples.png` (opened), each row the edited map and its difference from
+ETOPO5 (grey the old coast, black the new): −120 m exposes Sundaland (the Gulf of Thailand and the Java Sea dry,
+Borneo, Sumatra and Java joined to Asia) and the Sahul shelf; the Tibet edit turns the plateau and the Himalaya into a
+500 m plain inside the drawn outline, the Pamir and Hindu Kush west of 72° E and the Tian Shan stay (outside the
+preset), the taper is a 2° fringe; the Panama channel cuts the isthmus at 1000 m as a round patch about 300 km across
+(the path is only 130 km long); the Drake bridge is a flat 200 m quadrilateral, straight-edged where it meets the
+ocean. The global comparison (`out/g3b/alt_earth_global2.png`, not committed) shows no change outside the regions.
+
+**Limits, stated:** at T21 the isthmus is a single cell that is mostly ocean even before the edit (0.282 land), so an
+ocean gateway is hardly resolved there; the −120 m world keeps today's ice sheets (no LGM ice; question 118); the
+Black Sea and other basins below the lowered sea stay ocean (≤ 0 m is ocean, as in G3a).
+
+**Proposals for longer climate runs (not mine, not started):** (1) each example world and the control with a 50 m slab
+to equilibrium at T21 (40 years each, as the TropoPlate record; about 4 × 5 h at 4 threads), compared on the P5
+fields; (2) `earth_no_tibet` against the control for the South-Asian monsoon (JJA rain over India and East Asia) at
+T42; (3) `earth_panama_open` and `earth_drake_closed` only with the coupled ocean of P6 and at T42 or finer, since the
+gateways are one cell at T21.
+
+**Next:** PR 3 (painted worlds) after the owner's word on this checkpoint.
 
 ## 2026-12-18 — P8 tools, guide step 5: rivers and lakes (worktree `tcm-wt-maps`, branch `p8-rivers` on `p8-maps`)
 
@@ -4118,7 +4417,7 @@ Latest ruling each; history in [open-questions.md](progress/open-questions.md), 
     limit, so it needs your go-ahead); (b) calibrate on what the run has (no convective share, CAPE or column water as
     predictors: the SPEC predictors cannot all be used). Recommended: (a), after the coupled segments end.
     **Owner, 2026-12-18:** the fields go into the final Earth year (Opus 1 adds them before it runs); the exact list, today:
-    - **Stations** (hourly, `station_every = "1h"`): the 36 stations of `cases/stations/p8_step9.toml`, in 20 Köppen
+    - **Stations** (hourly, `station_every = "1h"`): the 36 stations of `docs/plans/p8_step9_stations.toml` (a fragment to paste into the final Earth case; outside `cases/`, which the viewer parses as whole cases), in 20 Köppen
       classes, all on model land at T42. They were chosen, and split into fit and score halves, before any output at
       these points was looked at. The blocks paste as they are.
     - **Station fields** (39): every field of SPEC.md §9.3.4 that the code has (SPEC P8 item 1: "all fields of §9.3.4"),
@@ -4146,6 +4445,36 @@ Latest ruling each; history in [open-questions.md](progress/open-questions.md), 
       model year. The first station record (t = 0, before the
       physics' first step) is zero for the physics diagnostics, so the tools drop it.
     - Not asked: `snc` (not in the code; the snow line uses `snw`).
+118. **P10 G3b: an ice-age Earth needs ice sheets** (entry 2026-12-18 (5), PR 2). The example `earth_sl120` lowers the
+    sea by 120 m but keeps today's ice; an LGM world would also need the Laurentide and Fennoscandian ice heights
+    (and the albedo of land ice, which the model takes from snow). Options: (a) leave it, the example shows coasts only;
+    (b) fetch a published LGM topography (for example ICE-6G_C, Peltier et al. 2015, cited from memory; licence and access to
+    check first) as a palaeogeography base through `tools/fetch_reference.py`; (c) a `raise` edit (land in a region raised
+    by a given height, faded out) so a user can add ice domes by hand. Needs the owner; nothing built.
+117. **Invented storms: tracks cut short** (entry "2026-12-18 — Storm statistics against Earth";
+    `docs/storm-statistics.md`, item 1). Storm lifetimes have a median of 12 h at ≥ 34 kt (observed 102 h). Each track
+    waits 24 h for genesis, then ends a median 24 h later, 77 of 83 over open sea. 31 of 83 are followed within 12 h
+    by a new track within 700 km, which then waits 24 h again. The hourly month shows the same (median 14 h, 4 of 11
+    cut), so the 6-hourly sampling is not the cause. At its last point the model vortex is still near its peak (wind
+    10.6 against 12.8 m/s, 2 hPa above its lowest pressure): it drops out of the detection (depth ≥ 200 Pa below the
+    7 × 7 mean, warm core ≥ 0.5 K, both assumptions) or of the continuation reach, rather than dying. Options: (a) leave
+    it (recorded); (b) first a diagnostic: for each ended track, which test the nearest candidate failed (no rule
+    change); (c) then a weaker test to continue a track than to start one, as published trackers do (a paper to fetch
+    first); (d) a cut track that restarts within 12 h and 700 km keeps its genesis. Expected for (c) or (d): longer
+    lifetimes and fewer, longer storms. If the 31 cuts each join one storm, the year has 52–60 storms (below every
+    observed year 1991–2020, 71–104). Not tested.
+116. **Invented storms: outer size is the Chavas & Reed bound, not a typical size** (entry "2026-12-18 — Storm
+    statistics against Earth"; `docs/storm-statistics.md`, item 2). At 87 % of the drawn points r0 = min(PI/|f|,
+    (π/2)√(U_β/β)) exactly (Chavas & Reed 2019, eq. 12), at 81 % the Rhines term: median r0 1056 km. Observed sizes:
+    median r0 423 km (Chavas & Emanuel 2010), IBTrACS ROCI median 333 km. Through gradient-wind balance from r0 the
+    pressure is too deep: median 943 hPa (observed 979), 876 hPa at 45–70 m/s, lowest 820 hPa, 9 of 83 storms below
+    Earth's lowest observed 870 hPa, shown on the maps. Chavas & Reed (2019, read) say outer size "qualitatively
+    follows" the smaller scale, compared with the zonal-median r2 of their CAM5 storms, not with observed sizes. So
+    ruling 4's "if they give the scaling, use it" was applied to a scaling whose magnitude the paper does not claim.
+    Options: (a) leave it (recorded); (b) keep the scaling and calibrate its prefactor once on Earth (median r0
+    423 km), logged as a viewer constant in `docs/tuning.md` and never touched for another planet (ruling 4's
+    fallback); (c) take the size from another paper that gives magnitudes (a fetch first). Expected for (b): a factor
+    of about 0.4, pressures near the observed (not tested). Needs the owner.
 115. **P10: a rule by which old sea floor sinks** (entry 2026-12-18 (2), step 3; numbered 111 there, renumbered by the
     owner: 111 was taken). **Owner, 2026-12-18:** build nothing yet; after the PR of questions 112 and 113, option (b)
     as its own PR, then measure the ages again; (c) only if more than 5 % of the sea floor is still older than 200 Myr,
@@ -4166,20 +4495,6 @@ Latest ruling each; history in [open-questions.md](progress/open-questions.md), 
     subducted (+40 %) and as much sea floor made (toward Bird's 3.4); arcs +0.5 km³/a at today's 0.66 km³ per km²;
     continental area up through arcs (intra-oceanic arcs accreted later at 0.88) and down through more collisions; the
     mean sea-floor age down toward Earth's, so land lower with the same water. Not built.
-111. **The tested range: its limits** (entry 2026-12-18, step 4; draft PR `envelope`). Proposed from the records:
-    (1) mean surface pressure 0.5–3 bar (0.3 bar ran only with `release_cape`; if the release becomes the default,
-    0.3–3); (2) global-mean surface temperature 285–302 K (Earth 286.4–291.6 every step; the +15 K aquaplanet 301.3);
-    (3) any cell 180–340 K (Earth 185.8–333.5 every step), or drop the cell limit, since dry desert skin is no test of
-    the moist physics and the humid end has its own abort; (4) the temperature only during the run (as built), or also
-    a start-time estimate from instellation, obliquity and star (would need a formula with its own uncertainty). A run
-    outside is told, not refused; refusal would need a key to override it. Needs the owner.
-92. **The temperature zigzag aloft at 0.3 bar** (entry 2026-12-17 (8), step 5). A 2Δσ wave of T in the top five levels
-    (median of 12-hourly maxima 32 K, largest 56 K in 60 days; at 1 bar 18 / 27 K at the tropopause). It sits at the
-    tropopause (and at 0.3 bar at the convection top), does not depend on the convection time, and vertical diffusion
-    of 10 m²/s reduces it by a third. Expected, not tested: the centred vertical advection does not see a 2Δσ wave, so
-    nothing damps it. Options: (a) leave it (recorded); (b) one more half day: runs without convection and without the
-    sponge, and the T tendency of each scheme at those levels, to find what forces it; (c) a vertical filter or diffusion
-    aloft (a new number, so only with a ruling). Needs the owner.
 91. **0.3-bar crash on day 6** (entry 2026-12-17 (8)). Ruled 2026-12-17: (a) as a diagnostic (#77) and the CAPE release
     as a key that is off (#78, 8000 J/kg an assumption, not tuned). Open only for ruling 3: whether the release becomes the
     default for every planet, decided after the Earth retuning of questions 53–56 is frozen. Earth T21 measured: global
@@ -4329,4 +4644,4 @@ trigger — replaced (2026-11-18). 6 APE westerlies — known limitation (2026-1
 — restated, met (2026-11-18). 9 P3 ranges — vs RRTMG, met (2026-11-18). 10 P3 drift — closed
 (2026-11-23). 11 CO₂ term — forcing error accepted, band off (2026-11-22). 12 Equilibrium test —
 10-year version, ±0.3 W m⁻² (2026-11-21). 14 Decisions of 2026-11-23 — record, history file. 15 T21 shape row — option (a) with a
-control gate (2026-12-04); both gates pass (2026-12-05). 16 P7 numerical safety — adopted as the first item of P7 (2026-12-05). 18 P5 NH snow row — recorded limitation, record complete (2026-12-05). 17 P2 slab50 equilibrium — closed as recorded, rows pass (2026-12-06). 19–22, 24–31 P6a and the energy balance — closed with P6a (2026-12-12) and P6 (2026-12-15). 33–35, 37, 38 P6b runs, friction and Munk — answered (2026-12-13/14). 40 P6b close — (a), closed with four rows not met (2026-12-15). 39 red-star suspects — closed as sized, the gap is cloud (2026-12-15). 42 Linsenmeier obliquity 90° — recorded NOT MET, stays on the P7 list, envelope unchanged (2026-12-15). 48–50 NCAR note, 2600 K, the Sun's spectrum — closed (2026-12-16). 52–55 G1a row 11, the Sun's surface row, the cover rules, cost — recorded NOT MET or accepted (2026-12-16). 92 zigzag aloft at 0.3 bar — (a) leave it, a known limitation (2026-12-18). 114 invented storms — go, built (2026-12-18).
+control gate (2026-12-04); both gates pass (2026-12-05). 16 P7 numerical safety — adopted as the first item of P7 (2026-12-05). 18 P5 NH snow row — recorded limitation, record complete (2026-12-05). 17 P2 slab50 equilibrium — closed as recorded, rows pass (2026-12-06). 19–22, 24–31 P6a and the energy balance — closed with P6a (2026-12-12) and P6 (2026-12-15). 33–35, 37, 38 P6b runs, friction and Munk — answered (2026-12-13/14). 40 P6b close — (a), closed with four rows not met (2026-12-15). 39 red-star suspects — closed as sized, the gap is cloud (2026-12-15). 42 Linsenmeier obliquity 90° — recorded NOT MET, stays on the P7 list, envelope unchanged (2026-12-15). 48–50 NCAR note, 2600 K, the Sun's spectrum — closed (2026-12-16). 52–55 G1a row 11, the Sun's surface row, the cover rules, cost — recorded NOT MET or accepted (2026-12-16). 92 zigzag aloft at 0.3 bar — (a) leave it, a known limitation (2026-12-18). 114 invented storms — go, built (2026-12-18). 111 the tested range — told, not refused; 0.5–3 bar (0.3–3 with the release as default), global-mean T_s 285–302 K, widened only by full-physics runs recorded inside the published spread (gray runs and failed benchmarks listed, not widening; owner correction the same day), no per-cell limit, no start-time estimate; one table `docs/tested-range.md` (2026-12-18).

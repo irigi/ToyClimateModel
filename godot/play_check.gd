@@ -69,6 +69,8 @@ func run() -> int:
 			host.get_window().size, secs, start])
 	if host.args.has("play-profile"):
 		_profile(ex, start)
+	if host.args.has("idle-check"):
+		return await _idle_check(ex, start, float(host.args.get("seconds", 60.0)))
 	if host.args.has("disk-check"):
 		return await _disk_check(ex, start, float(host.args.get("seconds", 60.0)),
 				float(host.args.get("seconds2", 15.0)))
@@ -289,3 +291,54 @@ func _disk_check(ex, start: int, secs1: float, secs2: float) -> int:
 		print("toyclim play-check: disk    the second viewing did not show its first hour at once (%.1f s)  FAILED" % second[3])
 		bad += 1
 	return bad
+
+
+## Idle read-ahead (ruling 7 of question 114): paused on a drawn hour with an empty disk
+## cache, the following hours are drawn at low priority and kept; the rate, the frames of the
+## window meanwhile, and one of those hours against a fresh drawing (bit for bit).
+func _idle_check(ex, start: int, secs: float) -> int:
+	var load := _load()
+	ex.archive.play_disk_clear()
+	if ex.playing:
+		ex._toggle_play()
+	ex.select_map("planet")
+	ex.scale = 3
+	ex.index = start
+	ex.drawn["planet"] = true
+	ex.refresh()
+	var t0 := Time.get_ticks_msec()
+	while not (ex.detail_shown and ex.det_baked_index == start) and Time.get_ticks_msec() - t0 < 120000:
+		await _frames(1)
+	if not ex.detail_shown:
+		print("toyclim play-check: idle    no drawn hour at %d  FAILED" % start)
+		return 1
+	# the viewer's own idle drawing is off in checks: started here as the viewer starts it
+	if not ex.archive.idle_start(start):
+		print("toyclim play-check: idle    could not start: %s  FAILED" % ex.archive.get_last_error())
+		return 1
+	var p0: Vector3i = ex.archive.idle_progress()
+	var ms := []
+	t0 = Time.get_ticks_usec()
+	var prev := t0
+	while Time.get_ticks_usec() - t0 < secs * 1e6:
+		await host.get_tree().process_frame
+		var now := Time.get_ticks_usec()
+		ms.append((now - prev) / 1000.0)
+		prev = now
+	var p1: Vector3i = ex.archive.idle_progress()
+	ex.archive.idle_stop()
+	var n := p1.x - p0.x
+	ms.sort()
+	print("toyclim play-check: idle    %s: %d hours kept in %.0f s (%.2f hours/s, %d threads at nice 10), %d of %d on disk, state %d; window frames median %.1f ms, 99th percentile %.1f ms" % [
+			load, n, secs, n / secs, ex.archive.idle_threads(), p1.x, p1.y, p1.z, _pct(ms, 0.5), _pct(ms, 0.99)])
+	var bad := 0
+	if n < 1:
+		print("toyclim play-check: idle    no hour kept  FAILED")
+		return 1
+	var h: int = (start + 1) % p1.y
+	var v: String = ex.archive.detail_verify(h)
+	print("toyclim play-check: idle    hour %d kept while idle against a fresh drawing: %s" % [h, "the same, bit for bit  ok" if v == "" else v + "  FAILED"])
+	if v != "":
+		bad += 1
+	return bad
+

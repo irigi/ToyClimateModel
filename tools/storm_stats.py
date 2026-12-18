@@ -1,0 +1,693 @@
+#!/usr/bin/env python3
+"""The invented storms of a run against Earth's observed tropical cyclones (IBTrACS): a RECORD
+(owner, 2026-12-18). Nothing in the model or in the storm rules is tuned to it.
+
+    .venv/bin/python -I tools/storm_stats.py list <run> --out DIR
+    .venv/bin/python -I tools/storm_stats.py compare DIR [--ibtracs FILE] [--years 1991 2020]
+        [--figures DIR] [--coast FILE]
+
+`list` runs `target/release/toyclim storms <run>` (the tracks exactly as the viewer draws
+them, `toyclim-core` `atlas::detail::storms::listing`) and writes, in DIR:
+- `points.csv`: every point of every track of the model's vortices (track id, step, month,
+  latitude, longitude; whether a storm is drawn there, whether the genesis tests pass (24 h
+  means) and have passed; the track's largest surface wind [m/s]; where drawn, the storm's
+  radius of largest wind and outer radius [km] and central pressure [hPa]; the model's own
+  central pressure and wind; potential intensity, ventilation index, |eta850|, open sea, deep
+  shear);
+- `storms.csv`: one line per storm: start, end, genesis place and basin, lifetime, strongest
+  wind and where, lowest pressure, outer radius at the strongest wind, and the track.
+
+`compare` also prints why the model's vortices did or did not become storms (how long the
+tracks last, the genesis tests per basin, the outer radius against its bounds, and the sea
+temperature and deep shear of the genesis regions against the reference data), and reads IBTrACS (`reference/raw/ibtracs/`, fetched by `tools/fetch_reference.py
+--only ibtracs`), and writes tables (`DIR/compare.md`) and figures beside the run's numbers.
+
+Definitions, the same for the model and the observations:
+- a storm is a track whose largest surface wind reaches 34 kt (17.5 m/s); its genesis is the
+  first point at or above that, its lifetime the time from there to its last point at or above
+  it; "hurricane strength" is 64 kt (32.9 m/s);
+- observed winds are USA_WIND (1-minute means, US agencies: NHC and JTWC cover every basin since
+  1980), WMO_WIND (the basin's agency, 10-minute for most; no conversion) only where USA_WIND is
+  missing; the model's drawn wind is a potential-intensity wind with no averaging period;
+- observed points at 00, 06, 12, 18 UTC only (agencies add 3-hourly and landfall points);
+  only main tracks (TRACK_TYPE "main");
+- the basin of a storm is that of its genesis point, by one geographic rule (`basin`) for
+  both, after IBTrACS's basin boundaries (Technical Details, Appendix C: SI 10-135°E,
+  SP 135°E-70°W, SA 70°W-10°E; NI 30-100°E, WP 100-180°E; EP and NA divided by the Pacific
+  coast of the Americas). An Earth-only bookkeeping of where storms are, for this record; no
+  storm rule uses a place;
+- the observed climatology counts storms by the calendar year of genesis.
+
+Sources: Knapp, K. R., Kruk, M. C., Levinson, D. H., Diamond, H. J. & Neumann, C. J. (2010),
+BAMS 91, 363-376, doi:10.1175/2009BAMS2755.1; Gahtan, J. et al. (2024), IBTrACS v04r01,
+NOAA NCEI, doi:10.25921/82ty-9e16. Observed outer size: Chavas, D. R. & Emanuel, K. A. (2010),
+GRL 37, doi:10.1029/2010GL044558: median r0 423 km (QuikSCAT, 1999-2009).
+"""
+import argparse
+import csv
+import datetime
+import json
+import pathlib
+import subprocess
+import sys
+
+import numpy as np
+
+ROOT = pathlib.Path(__file__).resolve().parent.parent
+BIN = ROOT / "target/release/toyclim"
+IBTRACS = ROOT / "reference/raw/ibtracs/IBTrACS.since1980.v04r01.nc"
+COAST = ROOT / "reference/derived/earth_heightmap.npy"
+
+KT = 0.514444
+TS = 34 * KT  # 17.49 m/s
+HU = 64 * KT  # 32.92 m/s
+NMI_KM = 1.852
+R0_OBSERVED_KM = 423.0  # Chavas & Emanuel (2010), median r0
+BASINS = ["NA", "EP", "WP", "NI", "SI", "SP", "SA"]
+BASIN_NAMES = {"NA": "North Atlantic", "EP": "East North Pacific", "WP": "West North Pacific",
+               "NI": "North Indian", "SI": "South Indian", "SP": "South Pacific",
+               "SA": "South Atlantic"}
+MODEL, OBSERVED = "#257de0", "#f47230"  # categorical slots 1, 2 (dataviz default palette)
+
+# The Pacific coast of the Americas north of the equator, (latitude, longitude) [°]: east of
+# it (to 30°E) is the North Atlantic, west of it (to 180°) the East Pacific (IBTrACS, App. C).
+PACIFIC_COAST = [(0.0, -80.0), (7.0, -78.0), (9.0, -84.0), (13.0, -88.0), (16.0, -95.0),
+                 (20.0, -105.5), (23.0, -110.0), (30.0, -115.5), (32.0, -117.0),
+                 (40.0, -124.0), (50.0, -127.0), (60.0, -146.0), (90.0, -170.0)]
+
+
+def basin(lat, lon):
+    """The basin of a point (IBTrACS's boundaries, see the module notes)."""
+    lon = (lon + 180.0) % 360.0 - 180.0
+    if lat >= 0.0:
+        if 30.0 <= lon < 100.0:
+            return "NI"
+        if 100.0 <= lon:
+            return "WP"
+        la, lo = zip(*PACIFIC_COAST)
+        return "EP" if lon < np.interp(lat, la, lo) else "NA"
+    if 10.0 <= lon < 135.0:
+        return "SI"
+    if lon >= 135.0 or lon < -70.0:
+        return "SP"
+    return "SA"
+
+
+def summarise(points, hours_per_sample=None):
+    """Storms from track points: {id: [(t [h], lat, lon, wind [m/s], p [hPa], r0 [km]), ...]}
+    in time order. Returns one dict per storm that reaches TS (see the module notes)."""
+    out = []
+    for sid, pts in points.items():
+        pts = sorted(pts, key=lambda p: p[0])
+        strong = [p for p in pts if np.isfinite(p[3]) and p[3] >= TS]
+        if not strong:
+            continue
+        g, last = strong[0], strong[-1]
+        k = int(np.nanargmax([p[3] for p in pts]))
+        peak = pts[k]
+        ps = [p[4] for p in pts if np.isfinite(p[4])]
+        track = [p for p in pts if g[0] <= p[0] <= last[0]]
+        out.append({
+            "id": sid, "start_h": g[0], "end_h": last[0], "lifetime_h": last[0] - g[0],
+            "genesis_lat": g[1], "genesis_lon": g[2], "basin": basin(g[1], g[2]),
+            "vmax": peak[3], "peak_lat": peak[1], "peak_lon": peak[2], "peak_h": peak[0],
+            "pmin": min(ps) if ps else np.nan, "r0_peak_km": peak[5],
+            "track": [(p[1], p[2]) for p in track],
+        })
+    return out
+
+
+# ---------------------------------------------------------------- the model's storms
+
+def read_points(path):
+    """The model's points.csv: meta (from the '#' lines) and rows (dicts of floats)."""
+    meta, rows = {}, []
+    with open(path) as f:
+        lines = []
+        for line in f:
+            if line.startswith("#"):
+                k, _, v = line[1:].strip().partition("=")
+                meta[k.strip()] = v.strip()
+            else:
+                lines.append(line)
+    for r in csv.DictReader(lines):
+        rows.append({k: float(v) for k, v in r.items()})
+    return meta, rows
+
+
+def model_storms(path):
+    """The model's storms: the drawn points of each track (a storm's wind is its drawn wind)."""
+    meta, rows = read_points(path)
+    dt = float(meta["dt_s"])
+    pts = {}
+    for r in rows:
+        if not r["drawn"]:
+            continue
+        t = r["step"] * dt / 3600.0
+        pts.setdefault(int(r["id"]), []).append(
+            (t, r["lat"], r["lon"], r["vm"], r["psl_hpa"], r["r0_km"]))
+    storms = summarise(pts)
+    month = {(int(r["id"]), r["step"] * dt / 3600.0): int(r["month"]) for r in rows
+             if r["drawn"]}
+    for s in storms:
+        s["month"] = month[(s["id"], s["start_h"])]
+    years = float(meta["span_s"]) / float(meta["year_s"])
+    return meta, rows, storms, years
+
+
+def cmd_list(a):
+    out = pathlib.Path(a.out)
+    out.mkdir(parents=True, exist_ok=True)
+    pts = out / "points.csv"
+    r = subprocess.run([str(BIN), "storms", a.run, "--out", str(pts)])
+    if r.returncode != 0:
+        sys.exit(f"toyclim storms failed ({r.returncode})")
+    meta, rows, storms, years = model_storms(pts)
+    write_storms(out / "storms.csv", storms)
+    n = len(storms)
+    print(f"{a.run}: {n} storms over {years:.2f} years ({n / years:.1f} a year); "
+          f"{sum(s['vmax'] >= HU for s in storms)} reach 64 kt; strongest "
+          f"{max((s['vmax'] for s in storms), default=0):.1f} m/s -> {out}/storms.csv")
+
+
+def write_storms(path, storms):
+    with open(path, "w", newline="") as f:
+        w = csv.writer(f)
+        w.writerow(["id", "start_h", "end_h", "lifetime_h", "month", "genesis_lat",
+                    "genesis_lon", "basin", "vmax_ms", "peak_lat", "peak_lon", "pmin_hpa",
+                    "r0_at_peak_km", "track"])
+        for s in storms:
+            w.writerow([s["id"], f"{s['start_h']:.1f}", f"{s['end_h']:.1f}",
+                        f"{s['lifetime_h']:.1f}", s.get("month", ""),
+                        f"{s['genesis_lat']:.2f}", f"{s['genesis_lon']:.2f}", s["basin"],
+                        f"{s['vmax']:.1f}", f"{s['peak_lat']:.2f}", f"{s['peak_lon']:.2f}",
+                        f"{s['pmin']:.1f}", f"{s['r0_peak_km']:.0f}",
+                        ";".join(f"{la:.2f}:{lo:.2f}" for la, lo in s["track"])])
+
+
+# ---------------------------------------------------------------- observations
+
+def _chars(v):
+    """netCDF char array (..., n) -> array of str."""
+    a = np.asarray(v[:])
+    if a.dtype.kind == "S":
+        return np.char.decode(np.char.strip(a.view(f"S{a.shape[-1]}")[..., 0]), "ascii",
+                              "ignore") if a.ndim > 1 else np.char.decode(a, "ascii")
+    return a
+
+
+def read_ibtracs(path, years):
+    """Observed storms of IBTrACS (netCDF) with genesis in the calendar years `years`
+    (inclusive pair). Each storm also has 'year' and 'month' (0-11) of genesis, and 'wmo_only'
+    (no USA_WIND anywhere on it)."""
+    import netCDF4
+    ds = netCDF4.Dataset(path)
+    ds.set_auto_mask(True)
+
+    def num(name):
+        return np.ma.filled(ds[name][:].astype(float), np.nan)
+
+    lat, lon = num("lat"), num("lon")
+    usa, wmo = num("usa_wind"), num("wmo_wind")
+    usa_p, wmo_p = num("usa_pres"), num("wmo_pres")
+    roci = num("usa_roci")
+    time = num("time")  # days since 1858-11-17 00:00
+    ttype = _chars(ds["track_type"])
+    ds.close()
+    epoch = datetime.datetime(1858, 11, 17)
+    out = []
+    for i in range(lat.shape[0]):
+        if str(ttype[i]).strip() != "main":
+            continue
+        ok = np.isfinite(time[i]) & np.isfinite(lat[i])
+        hours = np.round(time[i] * 24.0, 3)
+        ok &= np.isclose(np.mod(hours, 6.0), 0.0) | np.isclose(np.mod(hours, 6.0), 6.0)
+        if not ok.any():
+            continue
+        wind = np.where(np.isfinite(usa[i]), usa[i], wmo[i]) * KT
+        pres = np.where(np.isfinite(usa_p[i]), usa_p[i], wmo_p[i])
+        pts = [(hours[j], lat[i, j], lon[i, j], wind[j], pres[j], roci[i, j] * NMI_KM)
+               for j in np.flatnonzero(ok)]
+        s = summarise({i: pts})
+        if not s:
+            continue
+        s = s[0]
+        d = epoch + datetime.timedelta(hours=float(s["start_h"]))
+        if not years[0] <= d.year <= years[1]:
+            continue
+        s["year"], s["month"] = d.year, d.month - 1
+        s["wmo_only"] = not np.isfinite(usa[i][ok]).any()
+        out.append(s)
+    return out
+
+
+# ---------------------------------------------------------------- comparison
+
+def per_year(obs, key, values, years):
+    """{value: per-year counts (array over years)} of observed storms."""
+    ys = np.arange(years[0], years[1] + 1)
+    return {v: np.array([sum(1 for s in obs if s["year"] == y and key(s) == v) for y in ys])
+            for v in values}
+
+
+def stats_row(label, model_n, counts):
+    return (f"| {label} | {model_n:.0f} | {counts.mean():.1f} | {counts.std(ddof=1):.1f} | "
+            f"{counts.min()}-{counts.max()} |")
+
+
+def compare_tables(model, years_model, obs, years):
+    lines = []
+    hemi = lambda s: "N" if s["genesis_lat"] >= 0 else "S"  # noqa: E731
+    lines += ["| | model, one year | observed mean | year-to-year SD | range |",
+              "|---|---|---|---|---|"]
+    allc = per_year(obs, lambda s: 0, [0], years)[0]
+    hu = per_year(obs, lambda s: s["vmax"] >= HU, [True], years)[True]
+    lines.append(stats_row("storms (>= 34 kt)", len(model) / years_model, allc))
+    lines.append(stats_row("reaching 64 kt", sum(s["vmax"] >= HU for s in model) / years_model,
+                           hu))
+    for h, name in [("N", "northern hemisphere"), ("S", "southern hemisphere")]:
+        c = per_year(obs, hemi, [h], years)[h]
+        lines.append(stats_row(name, sum(hemi(s) == h for s in model) / years_model, c))
+    bc = per_year(obs, lambda s: s["basin"], BASINS, years)
+    for b in BASINS:
+        lines.append(stats_row(f"{BASIN_NAMES[b]} ({b})",
+                               sum(s["basin"] == b for s in model) / years_model, bc[b]))
+    se = lambda s: s["basin"] == "SP" and -120.0 <= s["genesis_lon"] < -70.0  # noqa: E731
+    lines.append(stats_row("of SP: south-east Pacific (120-70°W)",
+                           sum(se(s) for s in model) / years_model,
+                           per_year(obs, se, [True], years)[True]))
+    return lines
+
+
+def quantiles(xs):
+    xs = np.asarray([x for x in xs if np.isfinite(x)])
+    if len(xs) == 0:
+        return "-"
+    q = np.percentile(xs, [10, 50, 90])
+    return f"{q[0]:.0f} / {q[1]:.0f} / {q[2]:.0f} (n {len(xs)})"
+
+
+def distribution_tables(model, obs):
+    near = lambda ss, d: sum(abs(s["genesis_lat"]) < d for s in ss)  # noqa: E731
+    rows = [("|genesis latitude| [°]", [abs(s["genesis_lat"]) for s in model],
+             [abs(s["genesis_lat"]) for s in obs]),
+            ("|latitude of strongest wind| [°]", [abs(s["peak_lat"]) for s in model],
+             [abs(s["peak_lat"]) for s in obs]),
+            ("lifetime at >= 34 kt [h]", [s["lifetime_h"] for s in model],
+             [s["lifetime_h"] for s in obs]),
+            ("strongest wind [m/s]", [s["vmax"] for s in model], [s["vmax"] for s in obs]),
+            ("lowest pressure [hPa]", [s["pmin"] for s in model], [s["pmin"] for s in obs]),
+            ("outer radius at the strongest wind [km] (observed: ROCI)",
+             [s["r0_peak_km"] for s in model], [s["r0_peak_km"] for s in obs])]
+    lines = ["| 10th / 50th / 90th percentile | model | observed |", "|---|---|---|"]
+    lines += [f"| {n} | {quantiles(m)} | {quantiles(o)} |" for n, m, o in rows]
+    lines.append(f"| genesis within 5° of the equator | {near(model, 5)} of {len(model)} | "
+                 f"{near(obs, 5)} of {len(obs)} |")
+    lines.append(f"| outer radius, published median (Chavas & Emanuel 2010) | | "
+                 f"{R0_OBSERVED_KM:.0f} km |")
+    return lines
+
+
+def basin_agreement(path, years):
+    """How often `basin` gives IBTrACS's own basin at the genesis point (a check of the rule)."""
+    import netCDF4
+    ds = netCDF4.Dataset(path)
+    lat = np.ma.filled(ds["lat"][:, 0].astype(float), np.nan)
+    lon = np.ma.filled(ds["lon"][:, 0].astype(float), np.nan)
+    b = _chars(ds["basin"])
+    b = b[:, 0] if b.ndim > 1 else b
+    ds.close()
+    good = [(basin(la, lo), str(x)) for la, lo, x in zip(lat, lon, b)
+            if np.isfinite(la) and str(x) in BASINS]
+    same = sum(m == o for m, o in good)
+    return same, len(good)
+
+
+def cmd_compare(a):
+    d = pathlib.Path(a.dir)
+    meta, rows, model, years_model = model_storms(d / "points.csv")
+    years = tuple(a.years)
+    obs = read_ibtracs(a.ibtracs, years)
+    same, n = basin_agreement(a.ibtracs, years)
+    lines = [f"Model: {meta.get('run', '?')}, {years_model:.2f} years, {len(model)} storms. "
+             f"Observed: IBTrACS v04r01, genesis {years[0]}-{years[1]}, {len(obs)} storms "
+             f"({sum(s['wmo_only'] for s in obs)} with WMO winds only).",
+             f"The basin rule gives IBTrACS's own basin at the first point of {same} of {n} "
+             "observed tracks.", "", "Storms per year:", ""]
+    lines += compare_tables(model, years_model, obs, years)
+    lines += ["", "Distributions:", ""] + distribution_tables(model, obs)
+    lines += ["", "Genesis month (counts per year; observed mean):", "",
+              "| month | " + " | ".join(f"{m + 1}" for m in range(12)) + " |",
+              "|---|" + "---|" * 12]
+    ny = years[1] - years[0] + 1
+    for h, name in [(1, "N"), (-1, "S")]:
+        m = [sum(1 for s in model if s["month"] == k and np.sign(s["genesis_lat"]) == h)
+             / years_model for k in range(12)]
+        o = [sum(1 for s in obs if s["month"] == k and np.sign(s["genesis_lat"]) == h) / ny
+             for k in range(12)]
+        lines.append(f"| {name} model | " + " | ".join(f"{x:.0f}" for x in m) + " |")
+        lines.append(f"| {name} observed | " + " | ".join(f"{x:.1f}" for x in o) + " |")
+    lines += why_lines(meta, rows, model, a)
+    (d / "compare.md").write_text("\n".join(lines) + "\n")
+    print("\n".join(lines))
+    if a.figures:
+        figures(pathlib.Path(a.figures), model, years_model, obs, years, a.coast)
+
+
+# ---------------------------------------------------------------- why (model side)
+
+def _xyz(lat, lon):
+    la, lo = np.radians(lat), np.radians(lon)
+    return np.array([np.cos(la) * np.cos(lo), np.cos(la) * np.sin(lo), np.sin(la)])
+
+
+def persistence(meta, rows):
+    """How long the storm tracks last, and how many are followed at once by a new track
+    nearby (one storm cut into pieces): within `RESTART_H` hours, `RESTART_KM`, same sense."""
+    dt = float(meta["dt_s"])
+    tr = {}
+    for r in rows:
+        tr.setdefault(int(r["id"]), []).append(r)
+    for t in tr.values():
+        t.sort(key=lambda r: r["step"])
+    storms = [i for i, t in tr.items() if any(r["drawn"] and r["vm"] >= TS for r in t)]
+    starts = [(t[0]["step"], _xyz(t[0]["lat"], t[0]["lon"]), i, np.sign(t[0]["eta"]))
+              for i, t in tr.items()]
+    cut, at_sea, before, after = 0, 0, [], []
+    for i in storms:
+        t, e = tr[i], tr[i][-1]
+        x = _xyz(e["lat"], e["lon"])
+        if any(j != i and 0 < (st - e["step"]) * dt <= RESTART_H * 3600 and sg == np.sign(e["eta"])
+               and np.arccos(np.clip(x @ y, -1, 1)) * 6371.0 <= RESTART_KM
+               for st, y, j, sg in starts):
+            cut += 1
+        at_sea += e["sea"] >= 0.5
+        b = next(k for k, r in enumerate(t) if r["born"])
+        before.append((t[b]["step"] - t[0]["step"]) * dt / 3600)
+        after.append((e["step"] - t[b]["step"]) * dt / 3600)
+    return {"storm_tracks": len(storms), "tracks": len(tr), "cut": cut, "end_at_sea": at_sea,
+            "start_to_genesis_h": np.median(before) if before else np.nan,
+            "genesis_to_end_h": np.median(after) if after else np.nan}
+
+
+RESTART_H, RESTART_KM = 12.0, 700.0
+
+
+def genesis_tests(rows, storm_ids):
+    """Per basin: tracks of the model's vortices over open sea at 5-30° latitude, how many
+    became storms, and the fraction of their points passing each test of this hour (PI >= 33
+    m/s, VI <= 0.145, |eta850| >= 1.2e-5 1/s; Komacek et al. 2020, Table 1) and the 24 h test."""
+    out = {}
+    for b in BASINS:
+        ids, pts = set(), []
+        for r in rows:
+            if 5 <= abs(r["lat"]) <= 30 and r["sea"] >= 0.5 and basin(r["lat"], r["lon"]) == b:
+                ids.add(int(r["id"]))
+                pts.append(r)
+        if not pts:
+            out[b] = None
+            continue
+        pi = np.array([r["pi"] for r in pts])
+        vi = np.array([r["vi"] for r in pts])
+        eta = np.abs([r["eta"] for r in pts])
+        out[b] = {"tracks": len(ids), "storms": len(ids & storm_ids), "points": len(pts),
+                  "pi": np.mean(pi >= 33.0), "vi": np.mean(vi <= 0.145),
+                  "eta": np.mean(eta >= 1.2e-5),
+                  "all": np.mean((pi >= 33.0) & (vi <= 0.145) & (eta >= 1.2e-5)),
+                  "day": np.mean([r["favourable"] for r in pts])}
+    return out
+
+
+def size_bounds(rows, radius=6.371e6, omega=7.292e-5, u_beta=10.0):
+    """The drawn outer radius against its bounds (Chavas & Reed 2019, eqs. 1, 2, 12: PI/|f| and
+    (pi/2) sqrt(U_beta/beta)), at the drawn points. Earth's radius and rotation by default."""
+    d = [r for r in rows if r["drawn"]]
+    if not d:
+        return None
+    lat = np.radians([r["lat"] for r in d])
+    f = 2 * omega * np.abs(np.sin(lat))
+    beta = 2 * omega * np.cos(lat) / radius
+    pf = np.array([max(r["pi"], 33.0) for r in d]) / f
+    rh = np.pi / 2 * np.sqrt(u_beta / beta)
+    r0 = np.array([r["r0_km"] for r in d]) * 1e3
+    return {"points": len(d), "at_bound": np.mean(np.abs(r0 / np.minimum(pf, rh) - 1) < 0.01),
+            "rhines_smaller": np.mean(rh < pf), "rhines_km": np.median(rh) / 1e3,
+            "pi_f_km": np.median(pf) / 1e3, "r0_km": np.median(r0) / 1e3}
+
+
+# genesis regions and their peak months (0-based), for the environment table: Earth
+# bookkeeping of this record only
+REGIONS = {"NA": (10, 20, 280, 340, [7, 8, 9]), "EP": (10, 20, 240, 270, [6, 7, 8]),
+           "WP": (5, 20, 120, 170, [6, 7, 8, 9]), "NI": (5, 20, 60, 95, [4, 5, 9, 10]),
+           "SI": (-20, -5, 50, 110, [0, 1, 2]), "SP": (-20, -5, 150, 190, [0, 1, 2]),
+           "SA": (-20, -5, 320, 350, [0, 1, 2])}
+
+
+def _box(a, lat, lon, r):
+    la0, la1, lo0, lo1, ms = r
+    L, O = np.meshgrid(lat, np.asarray(lon) % 360, indexing="ij")
+    w = np.cos(np.radians(L)) * ((L >= la0) & (L <= la1) & (O >= lo0) & (O <= lo1))
+    v = a[ms]
+    ok = np.isfinite(v)
+    return np.sum(np.where(ok, v, 0) * w, axis=(1, 2)).sum() / np.sum(np.where(ok, w, 0))
+
+
+def environment(run, tos_ref, ncep_raw):
+    """Sea temperature [°C] and monthly-mean deep shear |V250 - V850| [m/s] of each genesis
+    region in its peak months: the model's monthly climatology against OISST (`tos_ref`, on the
+    model grid; None: the reference of the run's truncation) and NCEP/NCAR monthly means
+    1991-2020 (`ncep_raw`: the raw folders ncep_uwnd, ncep_vwnd). None if an input is missing
+    or on another grid."""
+    import netCDF4
+    c = pathlib.Path(run) / "climatology"
+    try:
+        m = {k: np.load(c / f"monthly_{k}.npy") for k in ["tos", "u250", "v250", "u850", "v850"]}
+        if tos_ref is None:
+            # the reference on the run's own grid (fetch_reference.py derives T21 and T42)
+            trunc = json.loads((pathlib.Path(run) / "meta.json").read_text())["truncation"]
+            tos_ref = ROOT / f"reference/derived/t{trunc}/tos.npy"
+        otos = np.load(tos_ref)
+        if otos.shape != m["tos"].shape:
+            return None
+        winds = {}
+        for var in ["uwnd", "vwnd"]:
+            d = netCDF4.Dataset(pathlib.Path(ncep_raw) / f"ncep_{var}" /
+                                f"{var}.mon.ltm.1991-2020.nc")
+            lev = list(d["level"][:])
+            a = np.ma.filled(d[var][:].astype(float), np.nan)
+            winds[var] = (a[:, lev.index(250)], a[:, lev.index(850)])
+            nla, nlo = np.asarray(d["lat"][:]), np.asarray(d["lon"][:])
+            d.close()
+    except (OSError, KeyError, ValueError, json.JSONDecodeError):
+        return None
+    nlat, nlon = m["tos"].shape[-2:]
+    glat = np.degrees(np.arcsin(-np.polynomial.legendre.leggauss(nlat)[0]))
+    glat = np.sort(glat)[::-1]  # north to south, the model's rows
+    glon = np.arange(nlon) * 360.0 / nlon
+    mshear = np.hypot(m["u250"] - m["u850"], m["v250"] - m["v850"])
+    oshear = np.hypot(winds["uwnd"][0] - winds["uwnd"][1], winds["vwnd"][0] - winds["vwnd"][1])
+    sea = lambda t: np.where(np.isfinite(t) & (t > 200.0), t, np.nan)  # noqa: E731
+    return {b: (_box(sea(m["tos"]), glat, glon, r) - 273.15,
+                _box(sea(otos), glat, glon, r) - 273.15,
+                _box(mshear, glat, glon, r), _box(oshear, nla, nlo, r))
+            for b, r in REGIONS.items()}
+
+
+def why_lines(meta, rows, model, a):
+    p = persistence(meta, rows)
+    lines = ["", "Why (model side):", "",
+             f"- {p['tracks']} tracks of the model's vortices; {p['storm_tracks']} became "
+             f"storms. Track start to genesis: median {p['start_to_genesis_h']:.0f} h; genesis "
+             f"to the track's end: median {p['genesis_to_end_h']:.0f} h. "
+             f"{p['end_at_sea']} of {p['storm_tracks']} end over open sea; {p['cut']} are "
+             f"followed within {RESTART_H:.0f} h by a new track starting within "
+             f"{RESTART_KM:.0f} km (same sense of rotation).", "",
+             "Genesis tests at the points of the vortex tracks over open sea, 5-30° latitude:",
+             "", "| basin | tracks | storms | points | PI >= 33 | VI <= 0.145 | "
+             "eta >= 1.2e-5 | all three, this hour | the 24 h test |",
+             "|---|---|---|---|---|---|---|---|---|"]
+    storm_ids = {int(r["id"]) for r in rows if r["drawn"] and r["vm"] >= TS}
+    for b, g in genesis_tests(rows, storm_ids).items():
+        if g is None:
+            lines.append(f"| {b} | 0 | | | | | | | |")
+            continue
+        lines.append(f"| {b} | {g['tracks']} | {g['storms']} | {g['points']} | "
+                     f"{g['pi']:.0%} | {g['vi']:.0%} | {g['eta']:.0%} | {g['all']:.0%} | "
+                     f"{g['day']:.0%} |")
+    z = size_bounds(rows)
+    if z:
+        lines += ["", f"- Outer radius: at {z['at_bound']:.0%} of {z['points']} drawn points it "
+                  "is the bound min(PI/|f|, (pi/2) sqrt(U_beta/beta)) of Chavas & Reed (2019); "
+                  f"the Rhines term is the smaller at {z['rhines_smaller']:.0%} (medians: "
+                  f"Rhines {z['rhines_km']:.0f} km, PI/|f| {z['pi_f_km']:.0f} km, drawn r0 "
+                  f"{z['r0_km']:.0f} km)."]
+    env = environment(meta.get("run", ""), a.tos_ref, a.ncep_raw)
+    if env:
+        lines += ["", "Genesis regions in their peak months (model against reference):", "",
+                  "| region | SST model [°C] | SST observed | shear 250-850 model [m/s] | "
+                  "shear observed |", "|---|---|---|---|---|"]
+        lines += [f"| {b} | {v[0]:.1f} | {v[1]:.1f} | {v[2]:.1f} | {v[3]:.1f} |"
+                  for b, v in env.items()]
+    return lines
+
+
+# ---------------------------------------------------------------- figures
+
+def coastline(ax, path):
+    p = pathlib.Path(path)
+    if not p.exists():
+        return
+    h = np.load(p)
+    step = max(1, h.shape[1] // 1440)
+    h = h[::step, ::step]
+    ny, nx = h.shape
+    lat = 90.0 - (np.arange(ny) + 0.5) * 180.0 / ny
+    lon = (np.arange(nx) + 0.5) * 360.0 / nx
+    lon = (lon + 180.0) % 360.0 - 180.0
+    o = np.argsort(lon)
+    ax.contour(lon[o], lat, (h[:, o] > 0).astype(float), levels=[0.5], colors="#9c9c9c",
+               linewidths=0.5)
+
+
+def figures(out, model, years_model, obs, years, coast):
+    import matplotlib
+    matplotlib.use("Agg")
+    import matplotlib.pyplot as plt
+    out.mkdir(parents=True, exist_ok=True)
+    ny = years[1] - years[0] + 1
+    style = {"axes.spines.top": False, "axes.spines.right": False, "font.size": 9,
+             "axes.edgecolor": "#9c9c9c", "axes.labelcolor": "#333333",
+             "xtick.color": "#555555", "ytick.color": "#555555"}
+    plt.rcParams.update(style)
+
+    # 1. genesis and tracks
+    fig, axs = plt.subplots(2, 1, figsize=(11, 9.5))
+    sample = [s for s in obs if s["year"] == years[1]]
+    for ax, ss, title, col in [
+            (axs[0], model, f"Model: invented storms, {years_model:.2f} years "
+             f"({len(model)} storms)", MODEL),
+            (axs[1], obs, f"IBTrACS: genesis {years[0]}-{years[1]} (dots, {len(obs)} storms); "
+             f"tracks of {years[1]} ({len(sample)} storms)", OBSERVED)]:
+        coastline(ax, coast)
+        tr = ss if ss is model else sample
+        for s in tr:
+            la, lo = np.array(s["track"]).T
+            lo = np.degrees(np.unwrap(np.radians(lo)))
+            ax.plot(lo, la, color=col, lw=0.8, alpha=0.8)
+            ax.plot(lo - 360, la, color=col, lw=0.8, alpha=0.8)
+            ax.plot(lo + 360, la, color=col, lw=0.8, alpha=0.8)
+        ax.scatter([s["genesis_lon"] for s in ss], [s["genesis_lat"] for s in ss], s=8 if
+                   ss is model else 2, color=col, edgecolors="white", linewidths=0.3,
+                   alpha=1.0 if ss is model else 0.35, zorder=3)
+        for lo0, la0, lo1, la1 in [(-180, 0, 180, 0)]:
+            ax.plot([lo0, lo1], [la0, la1], color="#cccccc", lw=0.5)
+        ax.set_xlim(-180, 180)
+        ax.set_ylim(-60, 60)
+        ax.set_xticks(range(-180, 181, 60))
+        ax.set_yticks(range(-60, 61, 20))
+        ax.set_aspect("equal")
+        ax.set_title(title, loc="left")
+    fig.tight_layout()
+    fig.savefig(out / "storms_tracks.png", dpi=110)
+    plt.close(fig)
+
+    # 2. per basin
+    bc = per_year(obs, lambda s: s["basin"], BASINS, years)
+    fig, ax = plt.subplots(figsize=(9, 4))
+    x = np.arange(len(BASINS))
+    mv = [sum(s["basin"] == b for s in model) / years_model for b in BASINS]
+    ov = [bc[b].mean() for b in BASINS]
+    ax.bar(x - 0.2, mv, 0.38, color=MODEL, label="model, one year")
+    ax.bar(x + 0.2, ov, 0.38, color=OBSERVED, label=f"observed mean {years[0]}-{years[1]}")
+    ax.errorbar(x + 0.2, ov, yerr=[[b.mean() - b.min() for b in bc.values()],
+                                   [b.max() - b.mean() for b in bc.values()]],
+                fmt="none", ecolor="#555555", lw=1, capsize=3)
+    for xi, v in zip(x, mv):
+        ax.text(xi - 0.2, v + 0.3, f"{v:.0f}", ha="center", va="bottom", fontsize=8)
+    ax.set_xticks(x, [f"{b}\n{BASIN_NAMES[b]}" for b in BASINS], fontsize=8)
+    ax.set_ylabel("storms per year (>= 34 kt)")
+    ax.set_title("Storms per basin (whiskers: observed year-to-year range)", loc="left")
+    ax.legend(frameon=False)
+    fig.tight_layout()
+    fig.savefig(out / "storms_basins.png", dpi=110)
+    plt.close(fig)
+
+    # 3. season, per hemisphere and per basin
+    fig, axs = plt.subplots(3, 3, figsize=(11, 8), sharex=True)
+    panels = [("N", "Northern hemisphere"), ("S", "Southern hemisphere")] + \
+        [(b, BASIN_NAMES[b]) for b in BASINS]
+    for ax, (key, name) in zip(axs.flat, panels):
+        sel = (lambda s, k=key: (s["genesis_lat"] >= 0) == (k == "N")) if key in "NS" and \
+            len(key) == 1 else (lambda s, k=key: s["basin"] == k)
+        m = [sum(1 for s in model if s["month"] == k and sel(s)) / years_model
+             for k in range(12)]
+        o = [sum(1 for s in obs if s["month"] == k and sel(s)) / ny for k in range(12)]
+        ax.plot(range(1, 13), m, color=MODEL, lw=2, marker="o", ms=4, label="model")
+        ax.plot(range(1, 13), o, color=OBSERVED, lw=2, marker="o", ms=4, label="observed")
+        ax.set_title(name, loc="left", fontsize=9)
+        ax.set_xticks(range(1, 13))
+        ax.set_ylim(bottom=0)
+    axs.flat[0].legend(frameon=False)
+    fig.supylabel("storms per year forming in the month")
+    fig.supxlabel("month of genesis")
+    fig.tight_layout()
+    fig.savefig(out / "storms_season.png", dpi=110)
+    plt.close(fig)
+
+    # 4. latitudes, lifetime, strongest wind, size
+    fig, axs = plt.subplots(2, 3, figsize=(12, 7))
+    hists = [("|genesis latitude| [°]", "genesis_lat", np.arange(0, 46, 2.5), abs),
+             ("|latitude of strongest wind| [°]", "peak_lat", np.arange(0, 46, 2.5), abs),
+             ("lifetime at >= 34 kt [days]", "lifetime_h", np.arange(0, 21, 1),
+              lambda x: x / 24.0),
+             ("strongest wind [m/s]", "vmax", np.arange(15, 95, 5), lambda x: x),
+             ("lowest central pressure [hPa]", "pmin", np.arange(840, 1015, 5), lambda x: x),
+             ("outer radius at strongest wind [km]", "r0_peak_km", np.arange(0, 1600, 100),
+              lambda x: x)]
+    for ax, (name, key, bins, f) in zip(axs.flat, hists):
+        mv = [f(s[key]) for s in model if np.isfinite(s[key])]
+        ov = [f(s[key]) for s in obs if np.isfinite(s[key])]
+        ax.hist(ov, bins=bins, density=True, color=OBSERVED, alpha=0.55,
+                label=f"observed (n {len(ov)})", edgecolor="white", linewidth=0.5)
+        ax.hist(mv, bins=bins, density=True, histtype="step", color=MODEL, lw=2,
+                label=f"model (n {len(mv)})")
+        if key == "r0_peak_km":
+            ax.axvline(R0_OBSERVED_KM, color="#333333", lw=1, ls="--")
+            ax.text(R0_OBSERVED_KM, ax.get_ylim()[1] * 0.95, " median r0, Chavas &\n"
+                    " Emanuel 2010", fontsize=7, va="top")
+            ax.set_title("observed: ROCI (US agencies)", loc="left", fontsize=8)
+        if key == "vmax":
+            ax.axvline(HU, color="#333333", lw=1, ls=":")
+        ax.set_xlabel(name)
+        ax.set_yticks([])
+        ax.legend(frameon=False, fontsize=7)
+    fig.supylabel("fraction of storms (density)")
+    fig.tight_layout()
+    fig.savefig(out / "storms_distributions.png", dpi=110)
+    plt.close(fig)
+
+
+def main():
+    ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
+    sub = ap.add_subparsers(dest="cmd", required=True)
+    p = sub.add_parser("list")
+    p.add_argument("run")
+    p.add_argument("--out", required=True)
+    p.set_defaults(f=cmd_list)
+    p = sub.add_parser("compare")
+    p.add_argument("dir")
+    p.add_argument("--ibtracs", default=str(IBTRACS))
+    p.add_argument("--years", type=int, nargs=2, default=[1991, 2020])
+    p.add_argument("--figures")
+    p.add_argument("--coast", default=str(COAST))
+    p.add_argument("--tos-ref", help="observed sea temperature on the run's grid (default: "
+                   "reference/derived/t<truncation>/tos.npy of the run's truncation)")
+    p.add_argument("--ncep-raw", default=str(ROOT / "reference/raw"),
+                   help="folder with ncep_uwnd/ and ncep_vwnd/ (NCEP monthly means)")
+    p.set_defaults(f=cmd_compare)
+    a = ap.parse_args()
+    a.f(a)
+
+
+if __name__ == "__main__":
+    main()
