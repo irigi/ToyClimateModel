@@ -50,8 +50,13 @@ from q13_v4 import insolation, low_cover, rh_cloud, sigma_half, total_cover  # n
 
 G, RD = po.G, po.RD
 KEYS = pd.KEYS
-# physics/clouds/mod.rs, CloudParams::default (P5 frozen 2026-12-03); low_thickness 320 m on
+# The "present knobs" of questions 53-56: the P5 freeze (2026-12-03), the defaults until 2026-12-18 (now x81,
+# DEFAULTS_X81 below); low_thickness 320 m on
 PRESENT = (0.8236, 0.7941, 0.0233, 1.1655e-4, 0.1619, 0.4404, -0.3655, True)
+# physics/clouds/mod.rs, DiagnosticClouds::new since 2026-12-18 (question 56; x81)
+DEFAULTS_X81 = (0.9473738955755964, 0.8761819654197203, 0.04057426202681413, 0.00011013853443072603,
+                0.18579130170456581, 0.5243114218124721, -0.5976315328184689, True)
+DEFAULTS_X81_COMMIT = "c7d21f0"
 CERES_NET = 1.02
 LV_RHO = 28.9  # W m-2 per mm/day
 SPEC = {}  # filled from the case in main(): knobs text and spectrum path

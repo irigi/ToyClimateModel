@@ -53,6 +53,15 @@ def diag_year(path, lo, hi):
             "olr": olr, "sw_cre": asr - a("asr_cs"), "lw_cre": a("olr_cs") - olr}
 
 
+def run_defaults(path, qs):
+    """The cloud-knob defaults of the binary that made the run (knobs not in its case file): x81 if its commit
+    contains the default change of 2026-12-18, else the P5 freeze."""
+    h = json.loads((ROOT / path / "meta.json").read_text()).get("git_hash", "").split("-")[0]
+    new = h and subprocess.run(["git", "merge-base", "--is-ancestor", qs.DEFAULTS_X81_COMMIT, h], cwd=ROOT,
+                               capture_output=True).returncode == 0
+    return qs.DEFAULTS_X81 if new else qs.PRESENT
+
+
 def health(path):
     meta = json.loads((ROOT / path / "meta.json").read_text())
     if not meta.get("run_health") and (ROOT / path / "run_health.json").exists():
@@ -147,7 +156,7 @@ def main():
             x0 = qs.scaled(qs.PRESENT)
             dist = {}
             for x in tied:
-                k = {**dict(zip(KEYS, qs.PRESENT)), **res[x]["knobs"]}
+                k = {**dict(zip(KEYS, run_defaults(RUNS[x], qs))), **res[x]["knobs"]}
                 dist[x] = float(max(abs(v) for v in qs.scaled(tuple(k[q] for q in KEYS) + (True,)) - x0))
             winner = min(tied, key=lambda x: dist[x])
             why = (f"{', '.join(tied)} within the year spread {spread:.2f} of the lowest J: the one nearest the present "

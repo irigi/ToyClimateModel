@@ -11,7 +11,8 @@
 //!    3400, 3000 and 2600 K on the adiabats (see the test). The values are printed.
 //! 4. Keys: `sw_form = "two_term"` gives the two-term scheme bitwise; no `sw_form` gives the
 //!    fitted table (the default since question 56, 2026-12-18); a table with "two_term", a
-//!    wrong shape and weights not summing to 1 are refused.
+//!    two-term knob under "star_bands" (named or by default), a wrong shape and weights not
+//!    summing to 1 are refused.
 
 use super::offline::{evaluate, Column};
 use super::semigray::SemiGray;
@@ -298,6 +299,7 @@ fn star_bands_keys() {
             .zip(&base.sw_net)
             .all(|(a, b)| a.to_bits() == b.to_bits()));
     }
+    assert!(parse("sw_form = \"two_term\"\nk_wv = [0.003, 0.25]").is_ok());
     let sb = parse("sw_form = \"star_bands\"").unwrap();
     assert_eq!(sb.sw_star_bands, Some(StarBands::fitted()));
     assert_eq!(parse("").unwrap().sw_star_bands, Some(StarBands::fitted()));
@@ -319,6 +321,8 @@ fn star_bands_keys() {
         "sw_form = \"star_bands\"\nsw_terms = [[2, 0.0, 0.01, 0.0]]\nsw_term_weights = [[1.0]]"
             .to_string(),
         "sw_form = \"k_table\"".to_string(),
+        "k_wv = [0.003, 0.25]".to_string(),
+        "sw_form = \"star_bands\"\nrayleigh = [0.18, 0.0, 0.02]".to_string(),
     ] {
         assert!(parse(&bad).is_err(), "{bad}");
     }

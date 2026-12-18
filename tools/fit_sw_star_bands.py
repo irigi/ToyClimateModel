@@ -176,7 +176,7 @@ def main():
     for name, (t_ref, t_model) in STARS.items():
         ref = np.einsum("b,bcx->cx", hp.star_shares(t_ref), per_band)
         new = run(cols, t_model, knobs)
-        cur = run(cols, t_model, {})
+        cur = run(cols, t_model, {"sw_form": "two_term"})  # named: star_bands is the default since 2026-12-18
         row = {}
         for form, f in (("two_term", cur), ("star_bands", new)):
             d = (f - ref) * s0

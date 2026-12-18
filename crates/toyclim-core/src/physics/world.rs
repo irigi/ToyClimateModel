@@ -222,6 +222,17 @@ fn sw_form(p: &toml::Table) -> Result<Option<radiation::star_bands::StarBands>, 
         Some(v) => v.as_str().ok_or("[radiation] sw_form must be a string")?,
     };
     let table = p.contains_key("sw_terms") || p.contains_key("sw_term_weights");
+    // The two-term form's own knobs: unused by "star_bands", which is the default since
+    // 2026-12-18, so a case setting them without naming the form is refused, not ignored.
+    const TWO_TERM_KEYS: [&str; 5] = ["vis_edge", "nir_weak_share", "rayleigh", "dry_abs", "k_wv"];
+    if form == "star_bands" {
+        if let Some(k) = TWO_TERM_KEYS.iter().find(|k| p.contains_key(**k)) {
+            return Err(format!(
+                "[radiation] {k} belongs to sw_form = \"two_term\" (the default is \"star_bands\" \
+                 since 2026-12-18); name the form"
+            ));
+        }
+    }
     match form {
         "two_term" if table => {
             Err("[radiation] sw_terms / sw_term_weights need sw_form = \"star_bands\"".into())

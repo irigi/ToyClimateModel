@@ -137,7 +137,9 @@ def main():
     ref_exe, new_exe = pathlib.Path(a.ref_exe).resolve(), pathlib.Path(a.new_exe).resolve()
     base = "".join(line + "\n" for line in knobs.splitlines() if not line.startswith(("sw_form", "cloud_nir_bands")))
     both = base + 'sw_form = "star_bands"\ncloud_nir_bands = "separate"\n'
-    conf = {"default": (ref_exe, base, None), "present": (ref_exe, both, spectrum), "new": (new_exe, both, spectrum),
+    # "default" = the defaults before 2026-12-18, named (two_term and combined are no longer the defaults)
+    old = base + 'sw_form = "two_term"\ncloud_nir_bands = "combined"\n'
+    conf = {"default": (ref_exe, old, None), "present": (ref_exe, both, spectrum), "new": (new_exe, both, spectrum),
             "new+aerosol": (new_exe, both + AER, spectrum)}
     res = {"snapshots": len(steps), "columns": len(cols), "sunlit": len(C), "open_ocean": int(oc.sum()),
            "global": {}, "ocean_vs_rrtmg": {}}
