@@ -159,16 +159,20 @@ pub fn pressure_ratio(planet: &Planet) -> f64 {
 }
 
 impl DiagnosticClouds {
+    /// The defaults. The seven knobs below `cond` (and `lts_intercept`) are x81 of the Earth
+    /// retuning with both shortwave keys (question 56; owner, 2026-12-18, answer to checkpoint 4;
+    /// `docs/tuning.md`), written as the gate run read them from its case file, so the defaults
+    /// reproduce that run bit for bit. Before: the P5 freeze (x889, 2026-12-03).
     pub fn new(cond: Condensable) -> Self {
         DiagnosticClouds {
             cond,
-            rh_crit_surface: 0.8236,
-            rh_crit_upper: 0.7941,
+            rh_crit_surface: 0.9473738955755964,
+            rh_crit_upper: 0.8761819654197203,
             rh_crit_exponent: 4.0,
-            conv_coef: 0.1619,
-            conv_max: 0.4404,
-            water_ratio: 0.0233,
-            water_max: 1.1655e-4,
+            conv_coef: 0.18579130170456581,
+            conv_max: 0.5243114218124721,
+            water_ratio: 0.04057426202681413,
+            water_max: 0.00011013853443072603,
             sigma_min: 0.1,
             freeze_dry_q: 3e-3,
             freeze_dry_min: 0.15,
@@ -180,7 +184,7 @@ impl DiagnosticClouds {
             low_omega: 0.1,
             inv_pressure: 75000.0,
             lts_slope: 0.057,
-            lts_intercept: -0.3655,
+            lts_intercept: -0.5976315328184689,
             low_thickness: 320.0,
             low_thickness_pressure: 68000.0,
         }

@@ -717,6 +717,11 @@ pub struct Detail {
     /// The cell values and pattern waves that reproduce this drawing anywhere.
     pub cells: CellParams,
     pub waves: Vec<Wave>,
+    /// The invented storms of this moment (one object each, read by every map: their wind
+    /// and pressure, rule 8 of `docs/plans/fine-detail.md`) and their marks on the pattern
+    /// ([`storms::swirl_g`]); empty without storms.
+    pub storms: storms::StormLayer,
+    pub swirls: Vec<storms::Swirl>,
 }
 
 /// The drawing at one point: cover \[0–1\], rain \[mm/day\], cloud water (None without input).
@@ -749,7 +754,7 @@ impl Detail {
         let (us, vs) = (dg.smooth_at(&l, &cp.u), dg.smooth_at(&l, &cp.v));
         let (east, north) = east_north(r);
         let v = [0, 1, 2].map(|i| us * east[i] + vs * north[i]);
-        let g = pattern_at(r, v, &self.waves);
+        let g = storms::swirl_g(pattern_at(r, v, &self.waves), r, &self.swirls);
         let ds = dg.smooth_at(&l, &cp.d);
         let c_first = ((g + ds) / SOFT + 0.5).clamp(0.0, 1.0);
         let c = cp.cover_a[k] * c_first + cp.cover_b[k];
@@ -1157,10 +1162,41 @@ pub fn draw_from(
     from: Option<&CellParams>,
     tol: (f64, f64),
 ) -> Detail {
+    draw_with(
+        dg,
+        w,
+        radius,
+        time,
+        seed,
+        from,
+        tol,
+        &storms::StormLayer::default(),
+    )
+}
+
+/// [`draw_from`] with the invented storms of `layer` marked on the pattern
+/// ([`storms::swirl_g`]) and kept with the drawing; with none it is [`draw_from`] exactly.
+#[allow(clippy::too_many_arguments)]
+pub fn draw_with(
+    dg: &DetailGrid,
+    w: &CellWeather,
+    radius: f64,
+    time: f64,
+    seed: u32,
+    from: Option<&CellParams>,
+    tol: (f64, f64),
+    layer: &storms::StormLayer,
+) -> Detail {
+    let swirls = &layer.swirls(time, radius)[..];
     let pos = dg.positions();
     let vel = dg.velocities(&pos, w.u, w.v);
     let octs = octaves(dg.nlat, dg.sub, radius);
-    let g = pattern(&pos, &vel, &octs, radius, time, seed);
+    let mut g = pattern(&pos, &vel, &octs, radius, time, seed);
+    if !swirls.is_empty() {
+        g.par_iter_mut()
+            .zip(&pos)
+            .for_each(|(x, p)| *x = storms::swirl_g(*x, *p, swirls));
+    }
     let cover: Vec<f64> = w.cover.iter().map(|c| c.clamp(0.0, 1.0)).collect();
     let rain: Vec<f64> = w.rain.iter().map(|r| r.max(0.0)).collect();
 
@@ -1308,7 +1344,81 @@ pub fn draw_from(
         rain_first: r_first,
         cells,
         waves: waves(&octs, radius, time, seed),
+        storms: layer.clone(),
+        swirls: swirls.to_vec(),
     }
+}
+
+/// What drawing one saved hour needs from the run ([`HourInputs::read`] on the caller's
+/// thread, [`HourInputs::draw`] anywhere).
+pub struct HourInputs {
+    pub step: u64,
+    pub weather: SnapshotWeather,
+    /// The run's storm tracks and the hour's storm inputs; None: storms off.
+    pub storms: Option<(
+        std::sync::Arc<Vec<storms::Track>>,
+        Option<storms::HourStorms>,
+    )>,
+    pub radius: f64,
+    pub time: f64,
+}
+
+impl HourInputs {
+    /// Read the inputs of saved step `step`, with the invented storms of `tracks` (None: off).
+    pub fn read(
+        a: &mut crate::atlas::RunArchive,
+        step: u64,
+        tracks: Option<std::sync::Arc<Vec<storms::Track>>>,
+    ) -> Result<Self, String> {
+        let weather = SnapshotWeather::read(a, step)?;
+        let storms = match tracks {
+            Some(t) => {
+                let h = storms::HourStorms::read(a, step, &t)?;
+                Some((t, h))
+            }
+            None => None,
+        };
+        Ok(HourInputs {
+            step,
+            weather,
+            storms,
+            radius: a.planet.radius,
+            time: step as f64 * a.dt,
+        })
+    }
+
+    /// The drawn hour exactly as the viewer shows it (paused, in playback and on disk):
+    /// [`draw_with`] at the viewer's seed with the hour's storm layer (none with storms off),
+    /// then [`Detail::settle`].
+    pub fn draw(&self, dg: &DetailGrid) -> Detail {
+        let layer = match &self.storms {
+            Some((t, Some(h))) => h.layer(dg, t),
+            _ => storms::StormLayer::default(),
+        };
+        let w = self.weather.cells();
+        let mut d = draw_with(
+            dg,
+            &w,
+            self.radius,
+            self.time,
+            VIEWER_SEED,
+            None,
+            (0.0, 1e-12),
+            &layer,
+        );
+        d.settle(dg, &w);
+        d
+    }
+}
+
+/// [`HourInputs::read`] and [`HourInputs::draw`] in one.
+pub fn draw_hour(
+    dg: &DetailGrid,
+    a: &mut crate::atlas::RunArchive,
+    step: u64,
+    tracks: Option<std::sync::Arc<Vec<storms::Track>>>,
+) -> Result<Detail, String> {
+    Ok(HourInputs::read(a, step, tracks)?.draw(dg))
 }
 
 /// The constants of the drawing in the order the viewer's shader takes them (`det_k`): SOFT,
@@ -1373,6 +1483,13 @@ impl Detail {
                 out.extend_from_slice(&x.to_le_bytes());
             }
         }
+        self.storms.write(&mut out);
+        out.extend_from_slice(&(self.swirls.len() as u64).to_le_bytes());
+        for s in &self.swirls {
+            for x in s.to_array() {
+                out.extend_from_slice(&x.to_le_bytes());
+            }
+        }
         out
     }
 
@@ -1416,6 +1533,16 @@ impl Detail {
                 off: f[3],
             });
         }
+        let storms = storms::StormLayer::read(&mut |n| take(n).map(<[u8]>::to_vec))?;
+        let ns = u64::from_le_bytes(take(8)?.try_into().ok()?) as usize;
+        let mut swirls = Vec::with_capacity(ns.min(1 << 10));
+        for _ in 0..ns {
+            let mut a = [0.0; storms::SWIRL_LEN];
+            for x in &mut a {
+                *x = f64::from_le_bytes(take(8)?.try_into().ok()?);
+            }
+            swirls.push(storms::Swirl::from_array(a));
+        }
         if take(1).is_some() {
             return None;
         }
@@ -1449,6 +1576,8 @@ impl Detail {
             rain_first: Vec::new(),
             cells,
             waves,
+            storms,
+            swirls,
         })
     }
 }
@@ -1516,5 +1645,6 @@ impl SnapshotWeather {
     }
 }
 
+pub mod storms;
 #[cfg(test)]
 mod tests;

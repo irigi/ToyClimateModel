@@ -23,7 +23,8 @@ pub struct DiskCache {
 
 impl DiskCache {
     /// Open (or make afresh) the cache of drawn hours of the run in `run`, at most `limit_mb`
-    /// on disk. None if the folder cannot be written (the viewer then draws every hour).
+    /// on disk in all (hours with invented storms and without, and the cell map). None if
+    /// the folder cannot be written (the viewer then draws every hour).
     pub fn open(run: &Path, limit_mb: u64) -> Option<DiskCache> {
         let dir = run.join(FOLDER).join("drawn");
         let key = format!(
@@ -55,22 +56,26 @@ impl DiskCache {
         })
     }
 
-    fn file(&self, step: u64) -> PathBuf {
-        self.dir.join(format!("{step}.bin"))
+    /// The file of `step`, drawn with the run's invented storms (`storms`) or without: they
+    /// are different pictures.
+    fn file(&self, step: u64, storms: bool) -> PathBuf {
+        self.dir
+            .join(format!("{step}{}.bin", if storms { "s" } else { "" }))
     }
 
-    /// The drawn hour of `step` if it is kept (and reads back whole).
-    pub fn load(&self, step: u64) -> Option<(Detail, f64)> {
-        let b = std::fs::read(self.file(step)).ok()?;
+    /// The drawn hour of `step` (with storms or without) if it is kept (and reads back whole).
+    pub fn load(&self, step: u64, storms: bool) -> Option<(Detail, f64)> {
+        let b = std::fs::read(self.file(step, storms)).ok()?;
         let (ms, rest) = b.split_at_checked(8)?;
         let ms = f64::from_le_bytes(ms.try_into().ok()?);
         Some((Detail::from_bytes(rest)?, ms))
     }
 
-    /// Keep the drawn hour of `step` (`ms`: the time its drawing took), unless the limit is
-    /// reached or it is kept already. Written whole or not at all (a file renamed into place).
-    pub fn store(&self, step: u64, d: &Detail, ms: f64) {
-        let path = self.file(step);
+    /// Keep the drawn hour of `step` (`ms`: the time its drawing took; `storms`: drawn with
+    /// the run's storms), unless the limit is reached or it is kept already. Written whole or
+    /// not at all (a file renamed into place).
+    pub fn store(&self, step: u64, d: &Detail, ms: f64, storms: bool) {
+        let path = self.file(step, storms);
         if path.exists() {
             return;
         }
@@ -81,9 +86,10 @@ impl DiskCache {
             self.used.fetch_sub(n, Ordering::Relaxed);
             return;
         }
-        let tmp = self
-            .dir
-            .join(format!(".{step}.{:?}.tmp", std::thread::current().id()));
+        let tmp = self.dir.join(format!(
+            ".{step}{storms}.{:?}.tmp",
+            std::thread::current().id()
+        ));
         let ok = std::fs::write(&tmp, &b).is_ok() && std::fs::rename(&tmp, &path).is_ok();
         if !ok {
             std::fs::remove_file(&tmp).ok();
@@ -131,8 +137,10 @@ impl DiskCache {
 /// [`detail::DRAW_VERSION`] and its pinned test do not see, makes the cache afresh.
 fn source_hash() -> u64 {
     const SOURCE: &[u8] = include_bytes!("../../toyclim-core/src/atlas/detail.rs");
+    const STORMS: &[u8] = include_bytes!("../../toyclim-core/src/atlas/detail/storms.rs");
     let mut h = std::collections::hash_map::DefaultHasher::new();
     SOURCE.hash(&mut h);
+    STORMS.hash(&mut h);
     h.finish()
 }
 

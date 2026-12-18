@@ -71,9 +71,12 @@ pub struct Settings {
     /// Width \[km\] of the crust that stretches where a plate opens at its coast (owner's ruling 5 of
     /// question 107, design 5.6): continental cells of the piece within this of the coast give the
     /// volume of a new margin cell (`margin_thickness` h_ref) in the gap, none thinner than that.
-    /// Measured from the coast: the cells beside the gap are within any width. **Source:** Clift et al.
-    /// (2009), p. 88: rifted margins with a continent–ocean transition 50 km wide (volcanic) or 150 km
-    /// (non-volcanic), half of each; the mean, 100 km. 0: no stretching.
+    /// Measured from the coast: the cells beside the gap are within any width. *Assumption* (owner's
+    /// ruling 1 of question 110): 100 km, the mean of half of Clift et al.'s (2009, p. 88)
+    /// continent–ocean transitions (50 km volcanic, 150 km non-volcanic), which are not widths of
+    /// stretched crust. Papers that would settle it (not read): Brune et al. 2014,
+    /// doi:10.1038/ncomms5014; Péron-Pinvidic et al. 2013, doi:10.1016/j.marpetgeo.2013.02.002.
+    /// 0: no stretching.
     pub stretch_km: f64,
     /// Crust the hotspots under ocean crust add together \[km³/a\] (design 5.7). **Source:** Clift et al.
     /// (2009), section 7.1: oceanic plateaus, 1.1 km³/a.
@@ -250,9 +253,13 @@ impl Plates {
             v = self.accrete(q, self.plates[q].to_plate(x), v, now);
         }
         if v > 0.0 {
-            // no ocean cell left on the sphere: the only case in which crust passes h_max; counted
-            let k = self.nearest_receiver(r, y);
-            self.raise(r, k, v, now);
+            // no ocean cell left on the sphere: the only case in which crust passes h_max; counted.
+            // A piece with no continental cell holds it (no cell is made half: ruling 1 of question
+            // 113)
+            match self.nearest_continental(r, y) {
+                Some(k) => self.raise(r, k, v, now),
+                None => self.hold_pending(r, y, v),
+            }
             self.budget.over_max_thickness += 1;
         }
     }
@@ -289,9 +296,8 @@ impl Plates {
     /// that every cell turned takes at least h / 2 of the volume; a cell about as thick as h would turn
     /// and take nothing); a cell made as new margin or arc reached by a thicker margin (a collision's
     /// overflow at h_ref); or an **unfinished** margin or arc cell, continental and more than 1 m below
-    /// its own rest thickness (the last cell of an earlier margin takes only what is left; filled
-    /// first, so thin cells do not pile up as pits: PR E2's worlds, and the owner's prototype
-    /// `5913b33`, where they had moved to 20–30 km).
+    /// its own rest thickness (made before the owner's ruling 1 of question 113, which made such cells
+    /// impossible: [`Plates::accrete_to`] turns only whole cells).
     pub(super) fn takes_margin(&self, c: &PlateCrust, h: f64) -> bool {
         if c.continental {
             // a cell with no rest of its own (an old save) rests at h_ref
@@ -303,24 +309,25 @@ impl Plates {
     }
 
     /// Whether `c` was made as new margin or arc: its rest is the margin's thickness (5.5a).
-    fn made_as_margin(&self, c: &PlateCrust) -> bool {
+    pub(super) fn made_as_margin(&self, c: &PlateCrust) -> bool {
         c.rest
             .is_some_and(|rest| (rest - self.margin_h()).abs() < 1.0)
     }
 
     /// Turn ocean cells of piece `r` (see [`Plates::takes_margin`]) into continent `h` thick (their rest
-    /// thickness), and fill unfinished margin to its own rest thickness, until `v` \[sr·m\] is used;
-    /// returns what is left. Cells nearest to the plate point `y` first. A cell turned keeps no ocean
-    /// crust (owner's ruling 4 of question 107, design 5.5a): only the arc magma on it stays
-    /// ([`Plates::strip_ocean`]), and the deposit fills it. The last cell may stay thinner than its
-    /// rest (unfinished); an ocean cell whose neighbours all lie on continental crust (of any piece) is
-    /// turned only if `v` fills it (else it would be a pit), unless no other cell takes what is left.
-    /// `why` is the cause, for the record.
+    /// thickness), and fill unfinished margin (from saves made before this rule) to its own rest
+    /// thickness, nearest to the plate point `y` first, until `v` \[sr·m\] is used. A cell turns only
+    /// when the volume for its full rest thickness is there (owner's ruling 1 of question 113): what is
+    /// too little for the next cell is held on the coast at that cell ([`Plates::hold_pending`]), and a
+    /// deposit takes what is held near the first cell it goes to ([`Plates::take_pending`]). A cell turned keeps no ocean crust
+    /// (owner's ruling 4 of question 107, design 5.5a): only the arc magma on it stays
+    /// ([`Plates::strip_ocean`]). Returns what is left when no cell of the piece takes margin (never
+    /// more than `v`: held volume that finds no cell stays held). `why` is the cause, for the record.
     pub(super) fn accrete_to(
         &mut self,
         r: usize,
         y: V3,
-        mut v: f64,
+        v: f64,
         now: Option<f64>,
         h: f64,
         _why: Turn,
@@ -332,26 +339,36 @@ impl Plates {
             })
             .map(|k| (angle(self.grid.pos[k], y), k))
             .collect();
+        if v <= 0.0 || sea.is_empty() {
+            return v.max(0.0);
+        }
         sea.sort_unstable_by(|a, b| a.0.total_cmp(&b.0).then(a.1.cmp(&b.1)));
-        let mut skipped = None;
+        // held on the coast: at the first cell the deposit goes to, and the next one it was short for
+        let coast = self.grid.pos[sea[0].1];
+        let held = self.take_pending(r, sea[0].1);
+        let mut v = v + held;
+        let mut short = None;
         for (_, k) in sea {
-            if v <= 0.0 {
-                return 0.0;
-            }
             let area = self.grid.area[k];
             let before = self.plates[r].crust[k].expect("crust");
             // made as margin or arc, reached by a thicker margin: raised to it, its rest with it
             let raise =
                 before.continental && self.made_as_margin(&before) && h > self.margin_h() + 1.0;
+            // a continental cell with no rest of its own rests at h_ref, as in `takes_margin`
+            let href = self.budget.reference_thickness;
             let (start, full) = if before.continental {
-                let full = if raise { h } else { before.rest.unwrap_or(h) };
+                let full = if raise {
+                    h
+                } else {
+                    before.rest.unwrap_or(href)
+                };
                 (before.thickness, full)
             } else {
                 ((before.thickness - NEW_OCEAN_CRUST_THICKNESS).max(0.0), h)
             };
-            if !before.continental && v < (full - start) * area && self.enclosed(r, k) {
-                skipped = skipped.or(Some(k));
-                continue;
+            if v < (full - start) * area {
+                short = Some(self.grid.pos[k]);
+                break;
             }
             if !before.continental {
                 self.strip_ocean(r, k);
@@ -361,7 +378,7 @@ impl Plates {
                 c.continental = true;
                 c.rest = Some(h);
             }
-            let add = v.min((full - c.thickness).max(0.0) * area);
+            let add = (full - c.thickness).max(0.0) * area;
             // a cell filled outside a belt keeps the time of its last mountain building
             if now.is_some() {
                 c.belt = now;
@@ -369,33 +386,12 @@ impl Plates {
             c.thickness += add / area;
             v -= add;
         }
-        // what no open cell took goes to the nearest enclosed cell skipped (a pit is better than crust
-        // past h_max, `deposit`'s last resort)
-        if let (Some(k), true) = (skipped, v > 0.0) {
-            self.strip_ocean(r, k);
-            let area = self.grid.area[k];
-            let c = self.plates[r].crust[k].as_mut().expect("crust");
-            (c.continental, c.rest) = (true, Some(h));
-            if now.is_some() {
-                c.belt = now;
-            }
-            let add = v.min((h - c.thickness).max(0.0) * area);
-            c.thickness += add / area;
-            v -= add;
+        // too little for the next cell, or held volume no cell took: held
+        let keep = if short.is_some() { v } else { v.min(held) };
+        if keep > 0.0 {
+            self.hold_pending(r, short.unwrap_or(coast), keep);
         }
-        v
-    }
-
-    /// Whether every neighbour of cell `k` of piece `r` lies, in the world, on continental crust of
-    /// some piece (this one, a plate-mate or the colliding plate).
-    fn enclosed(&self, r: usize, k: usize) -> bool {
-        let pl = &self.plates[r];
-        self.grid.neighbours[k].iter().all(|&j| {
-            let x = pl.to_world(self.grid.pos[j]);
-            (0..self.plates.len()).any(|q| {
-                self.psi_at(q, x) < 0.0 && self.crust_at(q, x).is_some_and(|c| c.continental)
-            })
-        })
+        (v - keep).max(0.0)
     }
 
     /// The nearest continental cell of piece `r` to the plate point `y`, if it has one.
@@ -408,33 +404,6 @@ impl Plates {
                     .total_cmp(&angle(self.grid.pos[b], y))
                     .then(a.cmp(&b))
             })
-    }
-
-    /// As [`Plates::nearest_continental`]; if `r` has no continental cell, its nearest inside cell is
-    /// turned continental, keeping only the arc magma on it ([`Plates::strip_ocean`]; owner's ruling 4
-    /// of question 107): the last resort of [`Plates::deposit`], when no cell takes margin.
-    fn nearest_receiver(&mut self, r: usize, y: V3) -> usize {
-        let pl = &self.plates[r];
-        let best = |land: bool| {
-            (0..self.grid.len())
-                .filter(|&k| {
-                    self.inside(pl.psi[k]) && pl.crust[k].is_some_and(|c| c.continental || !land)
-                })
-                .min_by(|&a, &b| {
-                    angle(self.grid.pos[a], y)
-                        .total_cmp(&angle(self.grid.pos[b], y))
-                        .then(a.cmp(&b))
-                })
-        };
-        if let Some(k) = best(true) {
-            return k;
-        }
-        let k = best(false).expect("a receiving piece has a cell inside");
-        self.strip_ocean(r, k);
-        let c = self.plates[r].crust[k].as_mut().expect("crust");
-        c.continental = true;
-        c.rest = Some(self.budget.reference_thickness);
-        k
     }
 
     /// Spread `v` over `cand` (cell, weight) of piece `r` up to `hmax`; returns what is left.

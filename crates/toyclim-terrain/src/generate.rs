@@ -31,12 +31,16 @@ pub const MISSING: &str = "crustal sinks other than the decay (forearc erosion, 
 
 /// Settings of a generated world. Values marked *assumption* have no source read (ruling 3 of
 /// 2026-12-17); they are settings, not tuned to make a world look better.
+///
+/// Unknown keys are refused (a key removed, such as `start_ocean_age_myr` before Earth's age
+/// distribution, would else be ignored without a word).
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
-#[serde(default)]
+#[serde(default, deny_unknown_fields)]
 pub struct GenerateSettings {
     /// Icosphere level of the history (5: 10242 cells of about 235 km on Earth).
     pub level: usize,
-    /// Length of the history \[Myr\].
+    /// Length of the history \[Myr\]: 500 by default, 1000 a setting (owner's ruling 4 of question
+    /// 109).
     pub myr: f64,
     /// Number of plates at the start.
     pub plates: usize,
@@ -47,14 +51,23 @@ pub struct GenerateSettings {
     /// (with their submerged margins) 210.4 × 10⁶ km², 41 % of Earth's surface (only the abstract
     /// was read). The land target needs a margin of continental crust above it.
     pub continental_area: f64,
-    /// Mean thickness of the cores \[m\]: the area-weighted global average of continental crust,
-    /// 41.1 km, with shields and platforms near it (Christensen & Mooney 1995, abstract, p. 9761).
+    /// Mean thickness of the cores inside their extended band \[m\]: the area-weighted mean of the
+    /// other crust types of Christensen & Mooney (1995), Table 3 (69 % shields and platforms 41.5 km,
+    /// 15 % orogens 46.3, 6 % arcs 38.7, 1 % rifts 36.2: 42.05 km), so that with the band the start's
+    /// mean is their weighted average, 41.0 km (Table 3; 41.1 in the abstract).
     pub core_thickness_m: f64,
     /// Standard deviation of a smooth variation of the cores' thickness \[m\]. *Assumption* (the
     /// spread of all observations, 8.5 km, C&M 1995 p. 9763, includes orogens and rifts).
     pub core_thickness_sd_m: f64,
-    /// Oldest sea floor at the start \[Myr\]; ages vary smoothly from 0 to it. *Assumption.*
-    pub start_ocean_age_myr: f64,
+    /// Share of the continental area that is extended crust at the start, laid as the outer band of
+    /// the cores (owner's ruling 2 of question 109). **Source:** Christensen & Mooney (1995), p. 9765
+    /// and Table 3: 9 % of continental crust by area is extended crust (Basin and Range, much of
+    /// western Europe). That it lies at the cores' edges is the model's (*assumption*).
+    pub extended_share: f64,
+    /// Mean and standard deviation of the extended crust's thickness \[m\]: 30.5 ± 5.3 km
+    /// (Christensen & Mooney 1995, Table 3).
+    pub extended_thickness_m: f64,
+    pub extended_thickness_sd_m: f64,
     /// Plate motions (design 5.8; speeds from Bird 2003).
     pub motion: MotionSettings,
     /// Rifting (design 5.6) and the smallest number of plates (5.8).
@@ -76,13 +89,15 @@ impl Default for GenerateSettings {
     fn default() -> Self {
         GenerateSettings {
             level: 5,
-            myr: 1000.0,
+            myr: 500.0,
             plates: 8,
             cores: 6,
             continental_area: 0.41,
-            core_thickness_m: 41_100.0,
+            core_thickness_m: 42_050.0,
             core_thickness_sd_m: 4000.0,
-            start_ocean_age_myr: 150.0,
+            extended_share: 0.09,
+            extended_thickness_m: 30_500.0,
+            extended_thickness_sd_m: 5300.0,
             motion: MotionSettings::default(),
             rift: RiftSettings::default(),
             land_fraction: 0.3,
@@ -132,8 +147,12 @@ impl GenerateSettings {
                 "rift: share, rest_myr, opening >= 0; wait_myr, every_myr > 0",
             ),
             (
-                !nonneg(self.start_ocean_age_myr),
-                "start_ocean_age_myr must not be negative",
+                !((0.0..1.0).contains(&self.extended_share)
+                    && self.extended_thickness_m >= 16_000.0
+                    && self.extended_thickness_m <= self.collision.max_thickness_m
+                    && nonneg(self.extended_thickness_sd_m)),
+                "0 <= extended_share < 1, 16 km <= extended_thickness_m <= max_thickness_m, \
+                 extended_thickness_sd_m >= 0",
             ),
             (
                 !nonneg(self.core_thickness_sd_m),
@@ -207,7 +226,8 @@ impl Smooth {
 }
 
 /// The seeded start: plates as a weighted Voronoi diagram of random centres, cores as irregular
-/// caps scaled until they cover `continental_area`, sea floor of smoothly varying age.
+/// caps scaled until they cover `continental_area`, their outer band (`extended_share` of it)
+/// extended crust, and sea floor with Earth's area–age distribution in a smooth random pattern.
 pub fn start(seed: u64, s: &GenerateSettings, threads: usize) -> Plates {
     let mut rng = Rng::new(seed);
     let grid = Icosphere::new(s.level);
@@ -252,15 +272,58 @@ pub fn start(seed: u64, s: &GenerateSettings, threads: usize) -> Plates {
         }
     }
     let scale = hi;
+    // the outer band of extended crust: the cells between `inner` and `scale`, the share
+    // `extended_share` of the continental area
+    let inside = covered(scale);
+    let (mut lo, mut hi) = (0.0, scale);
+    for _ in 0..60 {
+        let mid = 0.5 * (lo + hi);
+        if covered(mid) < (1.0 - s.extended_share) * inside {
+            lo = mid;
+        } else {
+            hi = mid;
+        }
+    }
+    let inner = if s.extended_share > 0.0 { hi } else { scale };
+    // sea-floor ages: the smooth field's rank among the ocean cells (by area) mapped onto Earth's
+    // area–age distribution (owner's ruling 3 of question 109; `ocean_ages`)
+    let mut sea: Vec<(f64, f64)> = grid
+        .pos
+        .iter()
+        .zip(&grid.area)
+        .filter(|(&x, _)| reach(x) >= scale)
+        .map(|(&x, &a)| (age.at(x), a))
+        .collect();
+    sea.sort_by(|a, b| a.0.total_cmp(&b.0));
+    let sea_total: f64 = sea.iter().map(|c| c.1).sum();
+    let mut below = 0.0;
+    let ranked: Vec<(f64, f64)> = sea
+        .iter()
+        .map(|&(u, a)| {
+            let q = (below + 0.5 * a) / sea_total;
+            below += a;
+            (u, crate::ocean_ages::age_at_share(q))
+        })
+        .collect();
+    let sea_age = |x: V3| -> f64 {
+        let u = age.at(x);
+        let i = ranked.partition_point(|r| r.0 < u).min(ranked.len() - 1);
+        ranked[i].1
+    };
     let motion: Vec<(V3, f64)> = vec![([0.0, 0.0, 1.0], 0.0); s.plates];
     let mut h = Plates::new(
         grid,
         &motion,
         |p, x| dot(centres[p].0, x) + centres[p].1,
         |_, x| {
-            if reach(x) < scale {
-                let h = (s.core_thickness_m + s.core_thickness_sd_m * thick.at(x))
-                    .clamp(16_000.0, s.collision.max_thickness_m);
+            let r = reach(x);
+            if r < scale {
+                let (mean, sd) = if r < inner {
+                    (s.core_thickness_m, s.core_thickness_sd_m)
+                } else {
+                    (s.extended_thickness_m, s.extended_thickness_sd_m)
+                };
+                let h = (mean + sd * thick.at(x)).clamp(16_000.0, s.collision.max_thickness_m);
                 // each cell's belts decay toward its own starting thickness (owner's ruling 4)
                 PlateCrust {
                     continental: true,
@@ -275,7 +338,7 @@ pub fn start(seed: u64, s: &GenerateSettings, threads: usize) -> Plates {
                 PlateCrust {
                     continental: false,
                     thickness: crate::elevation::NEW_OCEAN_CRUST_THICKNESS,
-                    made: -s.start_ocean_age_myr * (0.5 + 0.25 * age.at(x)).clamp(0.0, 1.0),
+                    made: -sea_age(x),
                     belt: None,
                     rest: None,
                     under: None,
@@ -415,6 +478,8 @@ pub struct Report {
     pub pieces: usize,
     pub joins: usize,
     pub budget_error: f64,
+    /// Continental crust held until it makes whole cells, a share of the start's volume.
+    pub held: f64,
     pub enclosed_ocean_cells: usize,
     pub continental_area: f64,
     /// Splits of plates: by 5.6's draw, and to keep the number of plates.
@@ -486,11 +551,12 @@ pub fn finish(
         highest_m: m.elevation.iter().copied().fold(f64::MIN, f64::max),
         lowest_m: m.elevation.iter().copied().fold(f64::MAX, f64::min),
         highest_allowed_m: continental_elevation(s.collision.max_thickness_m) - m.sea_level,
-        lowest_allowed_m: -depth_age(s.start_ocean_age_myr + h.time) - m.sea_level,
+        lowest_allowed_m: -depth_age(crate::ocean_ages::oldest() + h.time) - m.sea_level,
         plates_left: plates.len(),
         pieces: h.plates.len(),
         joins: h.joins.len(),
         budget_error: h.budget_error(),
+        held: h.pending_volume() / h.budget.continental_start.max(1.0),
         enclosed_ocean_cells: h.enclosed_ocean_cells(),
         continental_area: cont,
         rifts: h.evolution.rifts.len(),
@@ -530,6 +596,57 @@ mod tests {
         assert!((r.continental_area - s.continental_area).abs() < 0.05);
     }
 
+    /// Rulings 2 and 3 of question 109 on the start: with no thickness noise, the cells at 30.5 km
+    /// are 9 % of the continental area (to a cell), the mean continental thickness is
+    /// Christensen & Mooney's 41.0 km (Table 3), and the sea floor's area–age distribution is Müller et al.'s.
+    #[test]
+    fn start_has_extended_band_and_earths_ages() {
+        let s = GenerateSettings {
+            core_thickness_sd_m: 0.0,
+            extended_thickness_sd_m: 0.0,
+            ..Default::default()
+        };
+        for seed in [1, 2, 3] {
+            let h = start(seed, &s, 2);
+            let m = h.moment();
+            let a = &h.grid.area;
+            let n = h.grid.len();
+            let cont: f64 = (0..n).filter(|&w| m.continental[w]).map(|w| a[w]).sum();
+            let band: f64 = (0..n)
+                .filter(|&w| m.continental[w] && m.thickness[w] == s.extended_thickness_m)
+                .map(|w| a[w])
+                .sum();
+            let mean = (0..n)
+                .filter(|&w| m.continental[w])
+                .map(|w| a[w] * m.thickness[w])
+                .sum::<f64>()
+                / cont;
+            let cell = a.iter().cloned().fold(0.0, f64::max);
+            eprintln!(
+                "seed {seed}: band {:.4} of the continental area, mean thickness {mean:.0} m",
+                band / cont
+            );
+            assert!((band / cont - 0.09).abs() < cell / cont, "seed {seed}");
+            assert!((mean - 41_000.0).abs() < 50.0, "seed {seed}: {mean}");
+            // the area-age distribution: share below each bin edge
+            let sea: f64 = (0..n).filter(|&w| !m.continental[w]).map(|w| a[w]).sum();
+            let mut earth = 0.0;
+            let total: f64 = crate::ocean_ages::EARTH_OCEAN_AGE_SHARE.iter().sum();
+            let mut worst: f64 = 0.0;
+            for (i, sh) in crate::ocean_ages::EARTH_OCEAN_AGE_SHARE.iter().enumerate() {
+                earth += sh / total;
+                let edge = crate::ocean_ages::BIN_MYR * (i + 1) as f64;
+                let below: f64 = (0..n)
+                    .filter(|&w| !m.continental[w] && m.age[w] <= edge)
+                    .map(|w| a[w])
+                    .sum();
+                worst = worst.max((below / sea - earth).abs());
+            }
+            eprintln!("seed {seed}: worst difference of the cumulative age share {worst:.2e}");
+            assert!(worst <= cell / sea, "seed {seed}: {worst}");
+        }
+    }
+
     /// Review of PR D: a partial `[collision]` table keeps the other defaults (τ included), and
     /// settings the history cannot run with are refused.
     #[test]
@@ -543,6 +660,7 @@ mod tests {
             Settings::default().belt_decay_myr
         );
         assert!(s.check().is_ok());
+        assert!(toml::from_str::<GenerateSettings>("start_ocean_age_myr = 100.0\n").is_err());
         for bad in [
             "[motion]\ncontinental_omega = [0.02, 0.01]",
             "[motion]\ncap = 0.01",

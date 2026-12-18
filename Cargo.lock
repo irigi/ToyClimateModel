@@ -887,6 +887,7 @@ dependencies = [
  "libc",
  "rayon",
  "serde_json",
+ "toml",
  "toyclim-core",
 ]
 

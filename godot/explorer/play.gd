@@ -84,7 +84,8 @@ func kind_for() -> String:
 		return "detail:planet" if d["style"] == "planet" else "detail"
 	match d["style"]:
 		"winds":
-			return "winds:" + ex.wind_level
+			# the drawn view with storms on: the storms in the winds and isobars
+			return "winds:" + ex.wind_level + (":storms" if ex._storms_on() else "")
 		"planet":
 			return "planet"
 		"classes":

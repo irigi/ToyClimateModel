@@ -142,10 +142,10 @@ func _profile(ex, start: int) -> void:
 	for k in 3:
 		var i := start + 1 + k
 		var t := Time.get_ticks_usec()
-		a.get_wind("surface", 3, i)
+		a.get_wind("surface", 3, i, false)
 		var w := _ms(t)
 		t = Time.get_ticks_usec()
-		a.get_pressure(3, i)
+		a.get_pressure(3, i, false)
 		var pr := _ms(t)
 		t = Time.get_ticks_usec()
 		a.get_surface(3, i)
