@@ -147,6 +147,23 @@ Chen & Chavas 2023).
 - **Inputs**: Vm and one radius (rm or r0), plus f, CD, W_cool and Ck/CD.
 - **Typical values** (Lu & Chavas 2022): W_cool = 0.002 m/s, CD = 0.0015, Ck/CD = 1.
 
+**Chavas, D. R. & Knaff, J. A. (2022).** A simple model for predicting the hurricane radius of maximum wind from
+outer size. Read as the arXiv preprint, 2106.11809v1 (June 2021, "submitted for peer review"); the published version,
+*Wea. Forecasting*, doi:10.1175/WAF-D-21-0103.1, could not be checked, so its constants may differ.
+- M = rV + f r²/2 (eq. 1). M17.5 = R17.5 · 17.5 m/s + f R17.5²/2 (eq. 2); Mm = (Mm/M17.5) M17.5 (eq. 3);
+  Rmax = (Vm/f)(√(1 + 2 f Mm/Vm²) − 1) (eq. 4).
+- Mm/M17.5 = 0.608 exp(−0.00767 (Vm − 17.5) − 0.00183 (Vm − 17.5)(f R17.5/2)) (eq. 7; Table 2, Extended Best
+  Track; theory: 0.618, −0.00594, −0.00134; TC-OBS: 0.630, −0.00727, −0.00161).
+- Fitted on North Atlantic storms (EBT 2004–2019, west of 50°W, south of 30°N, > 100 km from the coast, Vmax ≥ 20 m/s,
+  6–250 km Rmax; N = 1471). R17.5 the mean of the non-zero quadrant radii. Latitude enters only through f.
+- Eq. 8, an optional bias adjustment ((Rmax − 10.63 km)/0.75), "has no obvious physical explanation": not used.
+- Median R17.5 rises from 141 km south of 15°N to 278 km north of 40°N (section 3d).
+
+**Emanuel, K. (2000).** *Mon. Wea. Rev.* 128, 1139 (read). Average intensification about 12 and decline about
+8 m s⁻¹ per day for storms not limited by falling PI (abstract; p. 1144), similar over warm and cold water; storms
+limited by landfall decline at about 20 m s⁻¹ per day, "about twice" the intensification rate (p. 1148). North
+Atlantic best tracks from 1958, western North Pacific from 1970.
+
 **Chavas, D. R. & Emanuel, K. A. (2010).** *Geophys. Res. Lett.* 37. doi:10.1029/2010GL044558 (abstract). Earth's
 median r12 is 197 km and r0 is 423 km; the size distribution is about log-normal.
 
@@ -311,7 +328,7 @@ Emanuel 2015, Chavas & Emanuel 2014, Chavas 2017 and Chavas & Reed 2019. What th
 |---|---|---|
 | Bister & Emanuel 2002, eqs. 3–4 | potential intensity | Vm² = (Ts/T0)(Ck/CD)[CAPE* − CAPE]\|m; cp Ts ln(p0/pm) = ½Vm² + CAPE\|m; reversible parcel; T0 at the level of neutral buoyancy; boundary-layer RH held. Eq. 4 is implemented in its printed form (cp, no ambient-CAPE term). |
 | Komacek et al. 2020 | Ck/CD = 0.7 (owner ruling 2); thresholds (Table 1) | VI ≤ 0.145, \|η850\| ≥ 1.2 × 10⁻⁵ s⁻¹, PI ≥ 33 m/s |
-| Hoogewind et al. 2020 | thresholds on daily means; growth time | "one day represents a reasonable timescale": e-folding 1 day. Their SST ≥ 22 °C filter is an Earth filter and is **not** used (ruling 3). |
+| Hoogewind et al. 2020 | thresholds on daily means; growth time | "one day represents a reasonable timescale": e-folding 1 day (used until question 134 replaced it with Emanuel's 2000 rates). Their SST ≥ 22 °C filter is an Earth filter and is **not** used (ruling 3). |
 | Tang & Emanuel 2012, eqs. 1–3 | ventilation index | Λ = shear χm / PI; χm at σ = 0.6 from eq. 2; entropy from eq. 3 with Lv0 = 2.555 × 10⁶ J/kg. The translation term (eq. 5, 1.17 c^0.63) is not added: the model's own background flow carries the storm. |
 | Chavas 2017, eq. 19 | ventilated PI | ṽ³ − ṽ + λ = 0, λ = 2 VI / (3√3 × 0.145) (Komacek eqs. 5–8) |
 | Chavas, Lin & Emanuel 2015 | the wind profile | inner Emanuel & Rotunno 2011 (eqs. 6–7), outer Emanuel 2004 (eqs. 2–3) joined where their M and dM/dr meet; CD(V) of eq. 11 (Donelan); W_cool = 2 mm/s; surface wind = 0.85 × gradient wind (footnote 2, after Powell 2003) |
@@ -324,13 +341,13 @@ Emanuel 2015, Chavas & Emanuel 2014, Chavas 2017 and Chavas & Reed 2019. What th
 | Ullrich & Zarzycki 2017, GMD 10, 1069, doi:10.5194/gmd-10-1069-2017 | linking | candidates within 8° great-circle distance per 6 h, gaps up to two 6-hourly steps |
 | Chavas & Emanuel 2010, GRL 37, doi:10.1029/2010GL044558 | size target | measured median r12 197 km (their r0 423 km is derived with their own outer-model constants; not used) |
 | Knaff & Zehr 2007, Wea. Forecasting 22, 71, doi:10.1175/WAF965.1 | the wind–pressure check (a record, `tools/storm_stats.py`) | eq. 7: MSLP = 23.286 − 0.483 Vsrm − (Vsrm/24.254)² − 12.587 S − 0.483 φ + Penv [kt, hPa, °], RMSE 5.8 hPa, Vsrm = Vmax − 1.5 c^0.63; S of the Small / Large composites 0.18 / 0.83 (Table 1); eq. 6: Rmax = 66.785 − 0.09102 Vmax + 1.0619 (φ − 25) km. Latitude enters only this check, never a rule. |
-| Emanuel 2000, MWR 128, 1139 (read) | the strength question (checkpoint) | not used in a rule |
+| Emanuel 2000, MWR 128, 1139 (read) | the strength rates (question 134) | `GROW_RATE`, `DECAY_RATE`, `LAND_RATE` |
+| Chavas & Knaff 2022, arXiv:2106.11809v1 (read; published constants not checked) | radius of largest wind | eqs. 2–4, 7 from the radius of 17.5 m/s; CLE15 from (vm, rm) |
 
 Still without a paper (assumptions, marked in the code, the design and the legend), and the DOI that would settle each:
 
 | Assumption | Value | DOI to settle it |
 |---|---|---|
-| Decay over land or sea ice | e-folding 12 h | Kaplan & DeMaria 1995, 10.1175/1520-0450(1995)034<2499:ASEMFP>2.0.CO;2 |
 | Surface inflow angle | 20° | Zhang & Uhlhorn 2012, 10.1175/JAMC-D-11-0221.1 |
 | Eye radius | 0.6 rm | (none found) |
 | Warm-core test | t250: 3×3 mean − 7×7 mean ≥ 0.5 K (Yan & Yang); t850 not colder | Hart 2003, 10.1175/1520-0493(2003)131<0585:ACPSDF>2.0.CO;2 |

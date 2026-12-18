@@ -85,7 +85,7 @@ Format per SPEC.md §10 item 10. Newest entry at the bottom.
 | PV Vegetation–climate feedback (new 2026-12-07, between P7 and P8) | 2026-12-13 (branch `pv-vegetation`): item 1 (single-column tests) passes, item 2 (`mode = "off"` bitwise) regress PASS; no 3-D coupling yet. **To do in item 3:** the climate accumulator into the restart file; the seasonal tree form decided (question 37, ruling 7); the Earth land-mean bucket of 150 kg m⁻² checked on the Earth map; vegetation roughness must be combined with `land_z0` before terrain roughness is ever non-zero (owner, 2026-12-15, ruling 6); season-aware tree form `gdd_a11` column stage built behind `tree_form` (default `brovkin1997`, 2026-12-16) |
 | P8 Local statistics, downscaling, biomes, exports | tools started 2026-12-18 (branch `p8-maps`, not accepted): loader, downscaling with cell means kept (1e-8 relative as written on Earth, test world, TropoPlate) and the model's own lapse rate; steps 4–8 next, step 9 waits for the final Earth run (questions 116, 117) |
 | P9 Viewer | **V0 done 2026-12-07** (branch `p9-v0-explorer`, stacked on `explorer`): Explorer and Expert modes, timeline, 7 maps, climate chart, playback of saved runs. **V1 mostly done 2026-12-07** (branch `p9-v1-weather`, stacked on V0): weather stream (bitwise neutral), winds with isobars, ocean drift, heat transport, meteogram; P/PET and the monsoon annotation wait for papers (question 23). Screenshots `docs/figures/P9/` for the owner |
-| P10 World generator | spec accepted 2026-12-07 (SPEC.md P10); **stages revised 2026-12-13** (plate history in place of the snapshot G1, import first; `docs/plans/p10-tectonic-history.md`, accepted by the owner's merge of PR #29 on 2026-12-15, which went into `p6b-q35`; brought to main by the review-fixes PR); G1–G3 run in parallel with the physics; **G3a (import) built 2026-12-16** (branch `p10-g3a-import`): rows 7 and 6 (ETOPO part) met bitwise; G1a not started; **G1a built 2026-12-16** (branch `p10-g1a`): rows 8, 9, 12 met, row 11 not met (question 52); import record waits for the heightmap; **plates design built 2026-12-17** (worktree `tcm-wt-plates`): #61, #62 merged (rows 2, 8, 9, 11, 12); PR C #64 (collisions, belts, joins, decay; row 10; questions 101, 102 ruled); PR D (`toyclim world generate --seed N`, short form: three worlds meet row 2, one ran 1 year at T21 without abort); PR E1 #68 merged (joining rules of 2026-12-17, row 9 by three cover checks, question 103); **PR E2 (rifting, motions) 2026-12-17**: acceptance on ten unseen seeds passes (rows 2, 8, 9, 10, 11, 12), questions 104 and 105 closed, #76 merged; **PR F1 (crust budget: margins, arcs, rest thickness, pit check) 2026-12-17**: acceptance passes on ten seeds, question 106 closed; **question 107 ruled 2026-12-17, built 2026-12-18**: #80 (constant water), #81 (7 plates, joins keep the clock, accreted arcs, stretched margins), PR 3 (hotspots), each acceptance on ten seeds passes; CHECKPOINT, questions 109 (sourced start, default length) and 110 (stretching width); **109 and 110 ruled and built 2026-12-18 (branch `p10-start`, not pushed): stopped on row 9 (seed 305), questions 112, 113, 115; **112 and 113 ruled and built 2026-12-18: acceptance passes on ten seeds (whole cells, held volume, basins); question 115 next**; missing fine relief, erosion; **G3b PR 1 (PNG, GeoTIFF input) 2026-12-18** (branch `p10-g3b-image`): row 7 bitwise for PNG and GeoTIFF; **PR 2 (alternative Earths)** (branch `p10-g3b-earth`): row 6 (ETOPO part) bitwise, remake byte-identical, three example worlds run 30 days at T21; CHECKPOINT; question 131 ruled and closed; **PR 3 (painted worlds) 2026-12-18** (branch `p10-g3b-paint`): row 6 (painted part) met (no pixel beyond one fine pixel of the painted coast), two painted worlds run 30 days at T21; two design notes; CHECKPOINT; **G2 (2026-12-18, branch `p10-g2`): design at its checkpoint (question 120); step a, the raster that keeps every cell's mean, built**; **question 120 ruled 2026-12-18; step b built (fractal detail matching Earth's spectrum and amplitude); the grid is visible (question 123); **step c built 2026-12-18, K fitted on Earth; CHECKPOINT: questions 123 and 128 (no plains)** |
+| P10 World generator | spec accepted 2026-12-07 (SPEC.md P10); **stages revised 2026-12-13** (plate history in place of the snapshot G1, import first; `docs/plans/p10-tectonic-history.md`, accepted by the owner's merge of PR #29 on 2026-12-15, which went into `p6b-q35`; brought to main by the review-fixes PR); G1–G3 run in parallel with the physics; **G3a (import) built 2026-12-16** (branch `p10-g3a-import`): rows 7 and 6 (ETOPO part) met bitwise; G1a not started; **G1a built 2026-12-16** (branch `p10-g1a`): rows 8, 9, 12 met, row 11 not met (question 52); import record waits for the heightmap; **plates design built 2026-12-17** (worktree `tcm-wt-plates`): #61, #62 merged (rows 2, 8, 9, 11, 12); PR C #64 (collisions, belts, joins, decay; row 10; questions 101, 102 ruled); PR D (`toyclim world generate --seed N`, short form: three worlds meet row 2, one ran 1 year at T21 without abort); PR E1 #68 merged (joining rules of 2026-12-17, row 9 by three cover checks, question 103); **PR E2 (rifting, motions) 2026-12-17**: acceptance on ten unseen seeds passes (rows 2, 8, 9, 10, 11, 12), questions 104 and 105 closed, #76 merged; **PR F1 (crust budget: margins, arcs, rest thickness, pit check) 2026-12-17**: acceptance passes on ten seeds, question 106 closed; **question 107 ruled 2026-12-17, built 2026-12-18**: #80 (constant water), #81 (7 plates, joins keep the clock, accreted arcs, stretched margins), PR 3 (hotspots), each acceptance on ten seeds passes; CHECKPOINT, questions 109 (sourced start, default length) and 110 (stretching width); **109 and 110 ruled and built 2026-12-18 (branch `p10-start`, not pushed): stopped on row 9 (seed 305), questions 112, 113, 115; **112 and 113 ruled and built 2026-12-18: acceptance passes on ten seeds (whole cells, held volume, basins)**; **held crust pooled per coast 2026-12-18 (branch `p10-coast-pool`): held 0.2–0.6 % of the start; stopped on row 9 (seed 310, a cell without crust at 412.5 Myr), passes with the cover rule (a world cell goes to the lowest-ψ piece with crust near it); question 135 closed; question 115 next**; missing fine relief, erosion; **G3b PR 1 (PNG, GeoTIFF input) 2026-12-18** (branch `p10-g3b-image`): row 7 bitwise for PNG and GeoTIFF; **PR 2 (alternative Earths)** (branch `p10-g3b-earth`): row 6 (ETOPO part) bitwise, remake byte-identical, three example worlds run 30 days at T21; CHECKPOINT; question 131 ruled and closed; **PR 3 (painted worlds) 2026-12-18** (branch `p10-g3b-paint`): row 6 (painted part) met (no pixel beyond one fine pixel of the painted coast), two painted worlds run 30 days at T21; two design notes; CHECKPOINT; **G2 (2026-12-18, branch `p10-g2`): design at its checkpoint (question 120); step a, the raster that keeps every cell's mean, built**; **question 120 ruled 2026-12-18; step b built (fractal detail matching Earth's spectrum and amplitude); the grid is visible (question 123); **step c built 2026-12-18, K fitted on Earth; CHECKPOINT: questions 123 and 132 (no plains)** |
 | P11 Extended envelope | needs go-ahead |
 
 ## Versions
@@ -4069,6 +4069,188 @@ gateways are one cell at T21.
 
 **Next:** PR 3 (painted worlds) after the owner's word on this checkpoint.
 
+## 2026-12-18 (6) — P10 plates: held crust pooled per coast — stopped on row 9, seed 310; passes after the cover rule of entry (7) (branch `p10-coast-pool`; worktree `tcm-wt-plates`)
+
+Order "#89 merged; pool the held crust along a coast, then question 115", step 1 (ruling 1: pooled per plate and per
+continuous coast; ruling 2: a filled basin cell rests at its new thickness, accepted as built). Stage G2 went to Opus 7
+and G3b to Opus 8 (owner, 2026-12-18); this session keeps `plates/`.
+
+### Built (`plates/pending.rs`, `accrete_to`)
+- **Pools.** What is too little for a whole cell is held at one coast cell: the one reached first over the sea from the
+  cell it was short for. The entries on one coastline of a piece (sea-floor cells of any thickness next to its land,
+  joined to each other) are one pool. When the pool holds a whole cell, the cell is made, `margin_thickness` h_ref
+  thick, at the coast cell that takes margin nearest to the cell that received the most since the last cell (summed per
+  cell; what was left over from the last cell, flagged `carried`, does not count as received); the rest stays in the
+  pool. An *assumption*: sediment moves along a coast; no published distance, and the rule has none.
+- **Settling, once a step.** An entry whose cell is no longer a coast cell, or whose coastline has no cell that can
+  take margin, moves to the nearest coastline that can be built on: over the sea, never across land (an *assumption*:
+  the crust stays on its plate); when none is reached so (a pocket of sea floor closed by land), over the piece's land
+  (an *assumption*: rivers carry it out). Then every pool that holds a whole cell makes it.
+- **The fix round.** The first full run passed every test, but world 5 held 46 cells' worth on one cell of 27 km plume
+  sea floor closed by land (no cell of that coast takes margin, no way out over the sea), and acceptance seed 303 held
+  4.8 %. Turning such a cell instead failed `ocean_as_thick_as_h_ref_takes_no_margin` (it would turn every ocean thicker
+  than h for nothing) and was dropped; the walk out is the fix.
+- Review (/code-review high, 7 findings): the place was the largest single entry (now summed per cell); the leftover
+  counted as received (`carried`); a coast needed a cell that takes margin (any sea next to land now); orphans moved by
+  straight angle (now over the sea); pools at mixed thicknesses (always margin thickness); entries matched to coasts by
+  neighbourhood (each on exactly one coast cell now); pools are per piece, not per plate (question 135). Six fixed.
+  Second review (/code-review high, 2 findings, on the final diff): on a piece with no land, deposits too small for a
+  cell were held one by one and never added up (in worlds 1–10, 0–68 such entries, ≤ 0.026 % of the start): fixed, they
+  pool in the open sea and make the piece's first cell where the deposit fell short (an *assumption*); what a collision
+  leaves over is now made at margin thickness, not h_ref (the pools have one thickness, the first review's fix): kept,
+  row 2 passes on all ten seeds.
+- Tests (`pending_tests`, 8): no half-made cell after any of 70 drifting deposits, held < one cell, volume to 1e-9; a
+  pool makes its cell 0.028 rad from the place that received most (cell 0.035 rad); an orphaned entry moves next to land;
+  an entry in a closed plume pocket walks out to the open coast and makes cells there (volume to 1e-9); 20 deposits of
+  0.15 cell on a piece with no land make whole cells (fails without the fix); held volume
+  follows a cut and a deleted piece; not taken across a continent; basins fill first.
+- **Format:** each held entry in `plates.json` (`budget.pending`) has a new field `carried` (serde default false: older
+  files load). Saved moments (`moment*.csv`) and `world.json` are unchanged.
+
+### Held volume (the order's aim: well under 0.5 % of the start's continental volume; not tuned)
+| | held at the end, share of the start | entries |
+|---|---|---|
+| worlds 1–10, 500 Myr | 0.0033 (0.0017–0.0049) | 201–837 |
+| acceptance 301–310, 500 Myr | 0.002–0.006 (seed 305: 0.006) | – |
+| worlds 1–3, 1 Gyr | 0.0040–0.0047 | 423–888 |
+| record 301–303, 1 Gyr | 0.003–0.004 | – |
+| before (#89), 500 Myr / 1 Gyr | 0.019–0.035 / 0.049–0.054 | 325–538 |
+
+Every run is under 0.5 % except acceptance seed 305 (0.6 %); the largest single entry is 0.06 % (world 3, 1 Gyr).
+Held volume is spread over many coasts, each below one cell.
+
+### STOPPED: row 9 fails on seed 310 after the second review's fix
+Run A (the code with the closed-pocket fix, the one fix round) passed every row; its numbers are below. Run B (the same
+plus the second review's fix, the landless pools) failed: **seed 310, t = 412.5 Myr, one world cell shown without crust**
+(`check_cover`, `m.filled == 0`): cell 10093, 13.6° N 35.2° E, owned by piece 0 (plate 0) at ψ = +0.0018 (a gap of
+0.04 edge; the next piece at +0.0034), with no crust of that piece within two rings, a sliver at a new edge. Reproduced
+alone with 3 threads (66 s). The pooling does not touch the cover; the trajectory changed with the fix. In run B seeds
+301–309 passed (overlap ≤ 0.411, pits 0–3, held 0.002–0.006), cover 11–40 passed (largest overlap 0.251), the 1 Gyr
+record passed (overlap ≤ 0.456, pits 0–4, held 0.003–0.004), worlds 1–10 held 0.0026–0.0037 in 367–984 entries (largest
+entry 0.019 %), landless entries 0–70 per world (pooled but below a cell). Stopped as ordered after one fix round; no
+tolerance changed.
+
+### Acceptance, run A (seeds 301–310, 500 Myr) — passes every row
+Rows 2, 8, 9 (overlap ≤ 0.410 edge, seed 301), 10, 11, 12; ≥ 7 plates after 100 Myr; no half-made cell at any step;
+pits 0–5 per seed (5 of 3562, 0.14 %; limit 0.2 %); water kept to ≤ 6.7e-15; continental area 0.300–0.367, land at the
+end 0.272–0.330. **Plate cover, seeds 11–40:** all pass, largest overlap 0.251. **Record of 1 Gyr (301–303):** passes;
+overlap ≤ 0.410, pits 0–4, continental area 0.259–0.307, oldest sea floor 1110–1130 Myr.
+
+### Worlds 1–10 at 500 Myr (mean (range))
+| per year | now | entry (3) |
+|---|---|---|
+| eroded [km³] | 4.22 (2.63–5.19) | 4.10 |
+| returned (laid down or held) [km³] | 0.34 | 0.34 |
+| held at the end, per year of history [km³] | 0.06 (0.03–0.09) | 0.47 |
+| arcs [km³] | 1.21 (1.07–1.34) | 1.27 |
+| sea floor made / subducted [km²] | 2.06 / 1.84 | 2.13 / 1.92 |
+| area by stretching / turned / removed by collisions [km²] | 0.03 / 0.15 / 0.25 | 0.04 / 0.14 / 0.25 |
+
+| Myr | continental area | land | median land [m] | flooded continent | sea-floor mean age | > 200 Myr |
+|---|---|---|---|---|---|---|
+| 125 | 0.381 (0.365–0.406) | 0.345 | 1265 | 0.039 | 117 | 0.166 |
+| 250 | 0.374 (0.347–0.398) | 0.336 | 1315 | 0.043 | 150 | 0.333 |
+| 375 | 0.360 (0.332–0.389) | 0.318 | 1311 | 0.048 | 163 | 0.336 |
+| 500 | 0.348 (0.320–0.387) | 0.304 | 1266 (1028–1528) | 0.049 | 158 (116–193) | 0.273 (0.159–0.375) |
+
+Against entry (3): continental area at 500 Myr 0.348 against 0.339 (the volume once held is now on the map), the rest
+within the spread. Old sea floor at 1 Gyr (worlds 1–3): 0.30 / 0.39 / 0.21 of the ocean older than 200 Myr, oldest
+1066–1156 Myr; at 500 Myr 0.24 / 0.33 / 0.28.
+
+Figures redrawn (opened). `p10_start_s{1,2,3}_history.png`: 7 plates in every panel after the start (8 at world 1's
+start), ragged coasts with island arcs, collision belts in brown, no coastal speckle; world 3 ends with two large
+continents in the north and south. `p10_old_sea_floor_s{1,2,3}.png` (1 Gyr): sea floor older than 200 Myr (red outlines)
+in polar basins, in aprons on passive margins and in bays between continents, as in entry (2); young floor in bands
+along the ridges.
+
+### Checks
+`scripts/check` (fmt, clippy, tests: terrain 63 passed, 8 ignored). Files under 700 lines (`pending.rs` 368,
+`pending_tests.rs` 330, `collide.rs` 625, `mod.rs` 698).
+
+### Next
+Owner, 2026-12-18 ("Ruling: seed 310, option (b)"): keep the landless fix; one fix round on the sliver, a rule about
+cover at new edges with a test that fails without it; then the whole acceptance; if it fails, fall back to backing the
+landless fix out. Question 135 (was 127) closed. See entry (7).
+
+## 2026-12-18 (7) — P10 plates: cover rule at new plate edges — acceptance passes on every row (branch `p10-coast-pool`; worktree `tcm-wt-plates`)
+
+Owner, 2026-12-18 ("Ruling: seed 310, option (b)"): commit the work in progress and push the branch (done, a678492, no
+PR); keep the landless fix; one fix round on the sliver at a new plate edge, with a rule about cover, not a special
+case; then the whole acceptance. Question 127 is question 135, closed (pools per piece; leftover collision crust at
+margin thickness).
+
+### The rule (`plates/moment.rs`, `moment_at_datum`)
+- **Before:** a world cell went to the piece lowest in ψ there. A piece whose crust near a new edge never got inside
+  its own line (seed 310: piece 0 had one crust cell at ψ ≈ −0.001 edge, no inside crust within two rings) could be
+  lowest at a cell where it had no crust; the cell was shown without crust (`filled`), though pieces 1, 8 and 12 had
+  crust there.
+- **Now:** the owner of a world cell is the piece lowest in ψ *among the pieces with crust within two rings of the
+  cell* (`crust_at`). Only when no piece has crust there does the cell go to the lowest ψ, counted in `filled` (the
+  check stays: `filled == 0` in every acceptance step). Nothing about this cell or seed; no distance or threshold
+  added. The next-ψ field (`psi_next`) is unchanged: the lowest ψ of the other pieces.
+- **Test** `pieces_tests::gap_cell_goes_to_a_piece_with_crust`: two hemispheres, the cell's own piece moved just
+  outside (ψ = 0.05 edge), the other piece lower (0.01 edge) but with its crust removed at the cell: the cell goes to the
+  piece with crust and `filled` is 0. Fails without the rule ("cells shown without crust", left 1).
+- Seed 310 alone to 412.5 Myr: `filled` 0 (it was 1). The cover rule changes only what a moment shows; the pieces'
+  crust and budget are untouched (the step never reads a moment; worlds 1–10 held the same volume in the same number
+  of entries as in run B).
+
+### Acceptance, run C (all of the branch) — passes every row
+| | result |
+|---|---|
+| seeds 301–310, 500 Myr | passes: overlap ≤ 0.411 edge (seed 301), gaps ≤ 0.246; pits 0–3 per seed (3 of 3405, 0.09 %; limit 0.2 %); water ≤ 5.2e-15; 7 plates at the end on every seed; no half-made cell at any step; `filled` 0 |
+| plate cover, seeds 11–40 | passes, largest overlap 0.251 |
+| record of 1 Gyr, 301–303 | passes: overlap ≤ 0.456, pits 0–4, land at the end 0.246–0.277 |
+
+### Held volume (aim: well under 0.5 % of the start; not tuned)
+| | held at the end, share of the start | entries | largest entry |
+|---|---|---|---|
+| worlds 1–10, 500 Myr | 0.0031 (0.0026–0.0037) | 367–984 (27–40 carried) | 0.019 % |
+| acceptance 301–310, 500 Myr | 0.002–0.003, seed 305 0.006 | – | – |
+| worlds 1–3, 1 Gyr | 0.0040–0.0047 | 423–793 | 0.016 % |
+| record 301–303, 1 Gyr | 0.003–0.004 | – | – |
+| before (#89), 500 Myr / 1 Gyr | 0.019–0.035 / 0.049–0.054 | 325–538 | – |
+
+Seed 305 (0.6 %) is the one run above the aim, as in run A; nothing was tuned to move it.
+
+### Worlds 1–10, 500 Myr (mean (range))
+Budget per year: eroded 4.25 km³ (2.63–5.33), returned 0.35, held 0.06 (0.05–0.06), arcs 1.19 (1.07–1.28), turned 0.06;
+sea floor made 2.02 km², subducted 1.81; continental area by stretching 0.04, turned 0.15, removed by collisions 0.25.
+
+| Myr | continental area | land | median land [m] | flooded continent | sea-floor mean age [Myr] | > 200 Myr |
+|---|---|---|---|---|---|---|
+| 1 | 0.409 | 0.303 | 733 | 0.106 | 65 | 0.002 |
+| 125 | 0.381 (0.365–0.406) | 0.346 | 1270 | 0.038 | 117 | 0.167 |
+| 250 | 0.374 (0.347–0.398) | 0.335 | 1325 | 0.043 | 151 | 0.336 |
+| 375 | 0.359 (0.331–0.389) | 0.318 | 1330 | 0.046 | 164 | 0.339 |
+| 500 | 0.349 (0.318–0.388) | 0.303 (0.281–0.347) | 1317 (1069–1567) | 0.052 | 174 (149–200) | 0.326 (0.238–0.416) |
+
+Old sea floor, worlds 1–3 at 1 Gyr: 0.198 / 0.393 / 0.254 of the ocean older than 200 Myr (mean age 142 / 217 / 147
+Myr, oldest 1158 / 1066 / 1134 Myr); at 500 Myr 0.383 / 0.325 / 0.375. Question 115 (the sea floor that never sinks) is
+next.
+
+### Figures (redrawn, opened)
+- `p10_start_s1_history.png`: 8 plates at the start, 7 in every later panel; ragged coasts with island arcs and brown
+  collision belts; at 500 Myr a long northern continent and four southern ones. No speckle on the coasts. World 2's
+  figures are byte-identical to the committed ones (its run did not change).
+- `p10_start_s3_history.png`: the large western continent splits by 250 Myr; at 500 Myr many mid-sized continents and
+  island chains.
+- `p10_old_sea_floor_s1.png` (1 Gyr): one large basin of floor older than 300 Myr at 0–40° N, 0–50° E between
+  continents, polar aprons, young floor along the ridges.
+- `p10_old_sea_floor_s3.png`: old floor in the Arctic and in bays at 20° N–20° S east of 30° E and on the southern margins.
+
+### Format
+Unchanged from entry (6): each held entry in `plates.json` has the field `carried`. Saved moments and `world.json`
+unchanged.
+
+### Checks
+Terrain tests 87 passed, 10 ignored (the long ones ran above); clippy and fmt clean. Files under 700 lines (`moment.rs`
+145, `pieces_tests.rs` 404, `pending.rs` 412, `pending_tests.rs` 377, `collide.rs` 628, `mod.rs` 698, unchanged).
+
+### Next
+Question 115, option (b) (a collapsing transform, the old side under the young; Stern & Gerya 2018,
+doi:10.1016/j.tecto.2017.10.014), as its own PR; then the sea-floor ages again. Option (c) only after asking.
+
 ## 2026-12-18 (Q56-4) — The 900–600 hPa thickness `thk900_600` for the storms' frontal test (branch `q56-storm-thickness`)
 
 Owner's orders (2026-12-18): one more hourly output in the final Earth year, for the invented storms' frontal test
@@ -5102,9 +5284,19 @@ km (9651); lakes deeper than 1 m 17 % of land (12 %); the Amazon, Ob, Black Sea 
 
 **NOT MET (recorded, not adjusted):** (1) **grid visible after c**: steep pixels on cell edges 1.96–2.17 × chance (Earth
 1.22–1.23; ETOPO 1.02–1.03), question 123; (2) **no plains**: land slope median 0.0056 against ETOPO's 0.0023 on Earth's
-moment, almost no land below 10⁻³, question 128. Owner's order (2026-12-18): both are answered in one PR "step b, second
+moment, almost no land below 10⁻³, question 132. Owner's order (2026-12-18): both are answered in one PR "step b, second
 pass" before step d (smooth mean-restoring corrections only; deposition after Davy & Lague 2009 with Yuan et al. 2019;
 roughness from the history; fit on ETOPO; K re-fitted afterwards).
+**Hack's exponent of ETOPO: 0.533, not 0.548.** The checkpoint report before the review gave 0.548; it came from
+the first version of `g2_drainage_stats.py`, which the review found counting rivers per ocean pixel rather than per
+mouth. That version was never committed and cannot be rerun, so the exact old counting is not reproducible. 0.533 is
+the value of the definition in the design (one river per mouth: a land pixel whose receiver is an outlet, A ≥ 10⁴
+km², L its longest flow path, least squares in log–log) on the unchanged ETOPO routing (lake share and θ identical
+before and after). Countings I can reconstruct from the same files give 0.528 (every land pixel beside the sea),
+0.536 (largest mouth per ocean pixel) and 0.564 (mouths into one ocean pixel merged): h depends on the counting by
+about ±0.03, the size of the gap between Earth's moment (0.590) and ETOPO.
+Owner's note (2026-12-18): plains question renumbered 128 → 132 (128 is Opus 6's); my new questions take 200–209;
+in the second pass K is re-fitted once, at the end.
 Figures (opened): `docs/figures/P10/g2/rivers_earth.png` (ETOPO and Earth's moment: relief, rivers, lakes; Congo zoom: the
 remap's network is denser and more fragmented), `rivers_s123.png` (dendritic networks, polygonal coasts, filled polar basins
 on seeds 1 and 2), `drainage_stats_c.png` (hypsometry, slope distribution, ranked lengths, Hack, slope–area),
@@ -5230,12 +5422,221 @@ radius, the strength by Emanuel's (2000) rates (134, option b), the flicker (a g
 - A good storm: track 1955 of the Earth year `out/p9/t42_explorer`, West Pacific, October (days 2490–2496 of the run;
   index 1213 = day 2495.0, the peak, 61 m/s near 13°N 127°E, rain spiral at the peak; `docs/figures/storms/storm_life.jpg`).
 
+## 2026-12-18 (2) — Storms, step 2: the radius of largest wind of Chavas & Knaff (2022), Emanuel's rates, warm-core gaps (branch `storm-rmax`)
+
+Owner's "Rulings at the storm checkpoint" (2–4) and "Rulings: step 2 of the storms" (option a). All in the invented
+layer; the model, its outputs and every default are unchanged.
+
+- **Radius of largest wind** (Chavas & Knaff 2022, arXiv preprint 2106.11809v1, June 2021, eqs. 2–4 and 7; the
+  published constants, doi:10.1175/WAF-D-21-0103.1, could not be checked; fitted on North Atlantic storms; latitude
+  only through f): from the 17.5 m/s radius of the first profile; the drawn profile is CLE15's from (vm, rm), so the
+  outer radius gives (ruling 3 of "open the PR now"); size factor kept at 0.69 (r12 199 km; owner: the target stays
+  197 km). Eq. 8 not used. Test `rmax_of_chavas_knaff`.
+- **Strength** (question 134, option b): up 12, down 8 m/s per day over sea (Emanuel 2000, p. 1144), down 20 m/s per
+  day over land or ice (p. 1148); observed on Earth, an assumption on other planets (code, legend, record, tuning log).
+- **Warm-core gaps** (the flicker): a gap of at most 18 h between warm points is drawn across, weight interpolated, as
+  TempestExtremes bridges a gap (`--maxgap 2`, Ullrich & Zarzycki 2017, section 3.1); the gap is measured on the
+  returning point too, so a storm back after longer stays undrawn. Test `drawn_life_follows_the_warm_core` updated.
+- **L label:** "invented", no pressure, while question 133 is open (ruling 5).
+
+**Measured** (Earth year; warm core #110 / step 2; observed): storms 92 / 83 (88.8); reaching 64 kt 72 / 44 (47.9);
+reaching 33 m/s 78 % / 53 % (54 %); lifetime max / PI 0.38 / 0.50 / 0.69 / 0.78 / 0.81 → 0.27 / 0.38 / 0.59 / 0.78 /
+0.82; drawn lifetime 7 / 60 / 186 → 6 / 60 / 191 h (24 / 102 / 240); r12 median 197 → 199 km; Knaff & Zehr eq. 7
+15 of 92 → **28 of 83 inside**, drawn minus eq. 7 −84 / −38 / −14 → −73 / −26 / −9 hPa; below 870 hPa 20 → 13; lowest
+803 → 790 hPa; radius of largest wind at 18–33 / 33–50 / 50–90 m/s 34 / 20 / 13 → 39 / 22 / 13 km (eq. 6: 57 / 52 / 46).
+**Wind against pressure: NOT MET** (question 133 stays open). Bridged: 35 points in 17 tracks; track 1955 not drawn
+after day 2495.0. Drawn points poleward of 45°: 48 → 64 (the slower decline keeps poleward storms above the model's
+wind longer). Hourly month `out/viewer/t42_detail`: 6 storms, lifetime 23 / 24 / 98 h (#110: 28 / 40 / 130), K&Z 2 of
+6 inside, r12 204 km; one southern storm (track 104) now drawn 40–54°S. Opus 1's month `out/q56/view_test`: 8 storms,
+K&Z 3 of 8, 1 below 870 hPa; the Japan low (track 35, 41°N) drawn 18 h (#110: 3 h).
+
+**Code review** (two findings):
+- The legend still gave the old growth and land decay and 803 hPa: fixed (Emanuel's rates as Earth observations,
+  Chavas & Knaff, 790 hPa, the gap); the plan's two old e-folding lines too.
+- The constants: the reviewer remembered other values for the published eq. 7. The journal page refuses automated
+  reading (HTTP 403); the authors' own code (github.com/drchavas/tcwindprofile, `tc_rmax_estimatefromR34kt.py`, MIT)
+  has b = 0.699, β_V = −0.00618, β_VfR = −0.00210, "estimated from EBTK 2004-2020 (Eq 7 / Table 2 of CK22)", and an
+  eq. 8 of (Rmax − 9.02)/0.76. **Not changed** (owner's ruling: the preprint, cited as such): question 151. Measured
+  with them (Earth year, then reverted): K&Z the same, 28 of 83, −73 / −26 / −9 hPa; rm 45 / 26 / 16 km; r12 229 km
+  (the factor would need re-deriving).
+
+**Checks:** `scripts/check` OK; `viewer_check` OK; detail checks with storms off unchanged (index 0: cover 0.0074,
+rain 0.0210, brightness 0.0020; index 496: 0.0014, 0.0156, 0.0015), with storms on (Earth year index 1213) ok.
+
+**The `--look` bug** (ruling 6): seen twice (`--look=15,135 --zoom=2.2` centred Africa; `13,127 --zoom=1.3` India),
+not reproduced in five later tries (with and without `--no-idle`, 5 s and 45 s): no fix, no question; if seen again,
+the first suspect is the order in `main.gd` (`--look` aims the globe before `--zoom` moves the camera).
+
+**Question 150, evidence** (nothing changed): see the open question.
+
+## 2026-12-18 (7) — README for a newcomer, with a gallery from the viewer on main (branch `readme`); #106 brought up to date — CHECKPOINT
+
+**Rulings at the checkpoint** (owner, 2026-12-18, "Rulings at the checkpoint, and your next task: the README"):
+(1) #106 conflicted with main: origin/main merged twice (#109, then checked against #91), all entries and open questions of
+both sides kept; (2) my closed ice-sheet question, numbered 128, which Opus 6 holds, is **131** (done on `p10-g3b-paint`:
+`docs/progress/closed-questions.md`, the entry 2026-12-18 (6), the example and the test comment); new questions of mine take
+**210–219**; the five questions of the design notes stay unnumbered until that work is ordered; (3) painted history: (B)
+first, when ordered, the drawn history labelled as invented in `world.json` and wherever it is shown; not now. The generator
+panel belongs to viewer stage V2. No requests to other sessions. The slab-equilibrium runs stay proposals.
+
+**#106:** `scripts/check` OK after each merge (54df131 and its successor, 2 threads); GitHub check green on the pushed head;
+`git merge-tree` of the head with origin/main at 6922c14 (#91) has no conflict. The owner merged #106 at 19:55 UTC (5b6e073).
+
+**README** (`README.md`): a new top part in the order asked (what it is in three sentences; gallery; build and run the viewer;
+what the model can and cannot do; the plan and the papers). The previous README follows unchanged as the reference for
+working on the code (`## Layout` onward), so the anchors and other sessions' edits there keep working.
+
+### Gallery (`docs/readme/`, all opened and looked at before committing)
+Screenshots of the viewer built from origin/main (c63fe86) under a virtual display (`xvfb-run`, software OpenGL, `taskset` to 2 CPUs, `--play-threads=2 --play-disk=0`), 1600 × 900, resized
+to 1120 × 630 JPEG. Every caption names the run and says whether anything is invented detail:
+| image | run (read through a link farm in `out/readme/runs/`) | invented detail |
+|---|---|---|
+| `temperature.jpg` | `ToyClimateModel/out/p9/t42_explorer` (Earth T42, gate A, year 7), Year, equal-area | none |
+| `rain_july.jpg` | same, Month 6 (July) | none |
+| `winds.jpg` | same, Now 100 (day 2216.8), surface, map, `--after=45` (no invented storm on it) | none |
+| `ocean.jpg` | `ToyClimateModel/out/q38/t42/eq6` (coupled, years 45–50), Year, map | none |
+| `drawn_detail.jpg` | `tcm-wt-viewer/out/viewer/t42_detail`, Now 300 (day 2569.3), live planet, globe | drawn clouds and an invented storm (banner on) |
+| `storm.gif` | same, rain map with drawn detail, Now 286–318 every 2 h (days 2568.7–2570.0), 17 frames, 640 × 471, 1.6 MB | drawn rain and the storm's spiral (banner on) |
+| `generated_world.jpg` | `out/readme/run30_plates_s1` (mine, below), relief, globe | none |
+| `painted_world.jpg` | `out/g3b/run30_paint_sketch` (mine, entry (6)), relief, globe | none |
+
+Pictures of maps without storms were first taken with the viewer of c534793; when Opus 2's storm update reached main
+(c63fe86), all eight were taken again with the viewer of c63fe86 (2026-12-18 21:50–22:09), which is what is committed.
+The storm GIF frames from c534793 (same storm 67) were drawn the same way; not committed.
+
+### Measured
+- **Fresh clone** (`git clone https://github.com/irigi/ToyClimateModel.git` at c63fe86, Linux, Rust 1.99.1, the stock
+  Godot 4.3 download from godotengine's GitHub release into my scratch folder, `CARGO_BUILD_JOBS=2`):
+  `./run --single --build-only` **311 s**; the viewer then prints "toyclim extension not loaded" until
+  `godot --headless --path godot --import` has run once (checked before and after); `./run --single` opens the start page
+  (three live cases, opened and looked at); the live test world ran to day 1.89 in 30 s inside the viewer (globe on the
+  night side); `cargo run --release --bin toyclim -- run --config cases/viewer/testworld_t21.toml --out out/testworld
+  --length 30day` **485 s** wall including a 149 s build, exit 0, with the tested-range warning (285.0 K on day 0.38);
+  `./run --single -- --run-dir=out/testworld --map-id=temperature --projection=map --scale=now --index=6` shows day 30
+  (opened). The same command at index 0 shows the whole map in the lowest colour (the start state has no near-surface
+  temperature yet), so the README gives index 6.
+- **Generated world for the gallery:** `toyclim world generate --seed 1 --worlds-dir out/readme/worlds --threads 2` (main
+  c534793 binary): 120 s; land 0.2721 at the last moment (start 0.3000), heights −5760 to 5843 m, 7 plates, 22 rifts,
+  22 joins. Run 30 days at T21 (`RAYON_NUM_THREADS=2`): **269 s, exit 0**, energy closure **0.345 W/m²**, water
+  −1.4e-4 mm/day, spectral Courant max 0.363 (day 1.5), 0 steps above the warning; tested-range warning 285.0 K on
+  day 1.83.
+- **Images:** 7 JPEG stills 75–178 KB, GIF 1.6 MB; 2.5 MB in all. All opened and looked at.
+- **Thread budget:** viewer shots pinned to 2 CPUs (`taskset -c 6,7`, `LP_NUM_THREADS=2`); builds `CARGO_BUILD_JOBS=2`;
+  checks, builds, runs and shots one after another. One early shot (before the pinning) used about 3.4 cores for 54 s.
+- **README checks:** every link of the new part points to a file on main; no claim without an entry: P5 18/19 and the NH
+  snow row (status table), P6 11/15 and the four rows (status table, question 40), the defaults of 2026-12-18 (checkpoint 4
+  answer), the tested range (`docs/tested-range.md`), cost 1638 s on 12 threads (P9 V1 entry) and 678–773 s on 4 threads
+  (P10 plates entries), bitwise across threads and restart (M6 row), Merlis & Schneider 225.6 K (question 111 table),
+  Linsenmeier 90° (question 42), Yang albedo (known limitation), the ocean's boundary currents (P9 viewer entry of
+  2026-12-17), vegetation (PV row), P8 (status row), G2 grid and plains (questions 123, 128), non-goals (SPEC.md §1).
+
+### Found
+- **A fresh checkout does not load the extension** until Godot has imported the project once
+  (`godot --headless --path godot --import`); before that the viewer prints "toyclim extension not loaded; build it with
+  ./run" although the library is built. The README gives the import step; `./run` is unchanged (not my file to change).
+- **The viewer writes a drawn-detail cache beside a saved run** (`viewer-cache/drawn/`, default `--play-disk` 2048 MB). My
+  first two detail screenshots wrote 20 files (about 50 MB) into `tcm-wt-viewer/out/viewer/t42_detail/viewer-cache/drawn/`,
+  a folder that did not exist before (every file and the folder dated 20:40 or later); I removed that folder at once and
+  left `drawn-storms/` (Opus 2's, 12:13) untouched. All later shots read the runs through link farms in my own
+  `out/readme/runs/` with `--play-disk=0` and wrote nothing beside the source runs (my link farms have no cache).
+- **Opus 2's good storm (track 1955 of `out/p9/t42_explorer`, 6-hourly) showed no spiral in my test frame** with the viewer
+  of c534793 (before their storm update reached main; not tried again), and the planet view is on the night side there
+  at 18 UTC. Storm 11 of `t42_detail` (171 h in their listing) was not drawn in 16 frames with c534793 either. The GIF
+  uses storm 67 of `t42_detail` (28 h in their listing), drawn by both builds.
+- **Other writes into the source runs' caches, not mine:** `viewer-cache/drawn/` files of 21:32–21:34 in
+  `ToyClimateModel/out/p9/t42_explorer` and `tcm-wt-viewer/out/viewer/t42_detail`; I had no viewer running then (the
+  fresh-clone build was). Left alone.
+
+### Checks
+- `scripts/check` not run: no code, case or tool changed (README, images, this entry).
+
+### Not done
+- The generated world is the plate history alone: `world generate` printed "missing: … fine relief (nearest-cell map of
+  the icosphere), erosion and drainage (G2)", so the picture shows the plate model's cells. No climate picture of a
+  generated or painted world (30 days are not a climate); no longer run made (owner: the machine is full).
+- The build commands were run on Linux only (no macOS or Windows); the double-precision path (`./run` without
+  `--single`) was run with the owner's Godot build, not from a fresh clone.
+- The slab-equilibrium runs of the painted worlds stay proposals; the five questions of the design notes stay unnumbered.
+
+## 2026-12-18 (8) — P10 G3b and the README: final state (Opus 8; worktree `tcm-wt-worlds`) — lines of work finished, holding
+
+Owner, 2026-12-18 (answer to the README checkpoint): #116 is read on GitHub; the proposal that `./run` runs the Godot
+import on a first build, and the day-0 colours of a saved run, went to Opus 2 with the owner's ruling; I do not change
+`./run`. My lines of work are finished. No code in this entry, no run.
+
+**On main (merged by the owner)**
+- **#99, G3b PR 1:** PNG and GeoTIFF input for `toyclim world import`. Row 7 is bitwise for both formats.
+- **#100, G3b PR 2:** alternative Earths (`toyclim world earth`). Row 6 (the ETOPO part) is bitwise, and a remake gives
+  identical bytes. Three example worlds ran 30 days at T21 (`docs/examples/world_edits/`).
+  - The −120 m world is `earth_sea_level_only_m120`, described as "sea level only, not an ice-age world"
+    (question 131, closed).
+  - Tibet lowered to 500 m was accepted as documented.
+- **#106, G3b PR 3:** painted worlds (`toyclim world paint`, mask or sketch, ridge strokes, relief from Earth's
+  hypsometry measured on ETOPO5). Row 6 (the painted part) is met: no pixel lies beyond one fine pixel of the painted
+  coast at 1°, 0.5° and 2°, and land matches pixel for pixel at the image's own resolution.
+  - The two example worlds (`docs/examples/world_paint/`) ran 30 days at T21: twin 388 s, sketch 421 s, exit 0.
+  - Also merged: the four code-review fixes and the two design notes.
+- **Open, not merged: #116, the README** (entry (7)). It has a gallery of eight screenshots from the viewer on main, the
+  build commands as run on a fresh clone, and what the model can and cannot do with a source for each claim.
+
+**Stays a proposal (owner ruling 4 of the PR 3 checkpoint; not started):**
+1. The PR 2 example worlds and the control with a 50 m slab to equilibrium at T21 (about 40 years each).
+2. `earth_no_tibet` against the control for the South-Asian monsoon at T42.
+3. `earth_panama_open` and a closed Drake only with the coupled ocean of P6, at T42 or finer.
+4. The two painted worlds to slab equilibrium at T21.
+
+Also proposals, now with Opus 2 by the owner's ruling: `./run` doing the Godot import on a first build, and the day-0
+picture of a saved run.
+
+**The two design notes (documents only; nothing built):**
+- **`docs/plans/g3b-painted-history.md`**, a plate history for a painted world. (A) starts a history from the painting
+  through the plates entry point and runs it forward. (B) draws a believable history behind the painting (sea-floor
+  ages, belts, rock types consistent with the painted coasts).
+  - Owner ruling: (B) first, when it is ordered. The drawn history is labelled as invented in `world.json` and
+    wherever it is shown. Not now, and no requests to other sessions.
+  - The note's first question is answered by that ruling. Its other two (the default length for (A); rift strokes and
+    per-stroke ages in the painting format now) stay unnumbered until the work is ordered.
+- **`docs/plans/g3b-generator-panel.md`**, the generator panel in the viewer: a tab per mode, a 2° preview, a bake in
+  the background, and what the GDExtension would need.
+  - Owner ruling: viewer stage V2. That answers the note's first question. The second (short runs only from the panel
+    while the machine is shared) stays unnumbered.
+- My question numbers, if this work is ordered: 210–219 (none used).
+
+**Not done:** ocean currents and erosion for painted worlds; any run longer than 30 days of a G3b world; the build
+commands on macOS or Windows.
+
+**Left behind (git-ignored, my worktree only):** `out/g3b/` (example worlds, 30-day runs, check logs) and `out/readme/`
+(the generated world, its 30-day run, link farms to other sessions' runs). No program of mine is running. Holding.
+
 ## Open questions for the owner
 
 Latest ruling each; history in [open-questions.md](progress/open-questions.md), closed ones in
 [closed-questions.md](progress/closed-questions.md).
 
-128. **P10 G2: the remap has no plains** (entry 2026-12-18 "P10 G2 step c"; design section 8c; figure
+151. **Invented storms: which constants of Chavas & Knaff (2022)** (entry 2026-12-18 (2)). Built with the arXiv
+    preprint's eq. 7 (b 0.608, β_V −0.00767, β_VfR −0.00183, EBT 2004–2019), as ruled. The authors' own code (MIT,
+    github.com/drchavas/tcwindprofile) gives b 0.699, β_V −0.00618, β_VfR −0.00210 (EBTK 2004–2020, "Eq 7 / Table 2
+    of CK22"), probably the published values; the journal itself could not be read. With them: the wind–pressure
+    record the same (28 of 83), rm 45 / 26 / 16 km at 18–33 / 33–50 / 50–90 m/s, r12 229 km. Options: (a) keep the
+    preprint; (b) the authors' code's values, cited as such, and the size factor re-derived on r12 = 197 km.
+150. **Invented storms: why the ring of strong wind is narrow** (entry 2026-12-18 (2); owner: evidence first,
+    nothing changed). (1) Constants: drag CLE15 eq. 11 (Donelan et al. 2004; p. 3652), the same; W_cool 2 mm/s,
+    CLE15's median fit (Fig. 5, p. 3654; Ivan's fit 2.5, p. 3652), the same; Ck/Cd 0.7 in the inner model, where CLE15
+    find 0.4–0.6 below 40 m/s rising to about 1 in the strongest bin (Fig. 7, p. 3656; Fig. 2 uses 1, Ivan 0.8).
+    Chavas & Lin (2016) is not in `out/papers`: not compared. (2) A 60 m/s storm at 20° (f 4.99 × 10⁻⁵), our profile at
+    the median drawn r0 of 50–90 m/s points (757 km): rm 14.6 km, r17.5 135 km, r12 246 km (r17.5/r12 0.55); with Ck/Cd 1:
+    the same r17.5 and r12 (Ck/Cd acts inside the merge only); with W_cool 2.5: 156 / 281 km; Cd 1.5 × 10⁻³
+    constant: 103 / 168 km (0.62). The papers' own examples: CLE15 Fig. 2 (50 m/s, rm 30 km, x 1, Ck/Cd 1): r17.5
+    164, r12 265 km (0.62); Ivan (Fig. 4: 48 m/s, rm 32.7 km, Ck/Cd 0.8, W_cool 2.5; at 20–25°): r17.5 220–225, r12
+    400–409 km (0.55), and ours with Ivan's (vm, rm): 231–235 / 430–440 km (0.54). (3) So the ring's shape, r17.5/r12
+    about 0.55, is CLE15's own with any of these constants, and the merge reproduces the paper's examples: the narrow
+    ring comes from **how the size is applied**. One factor on Chavas & Reed's intensity-free scale, calibrated on the
+    all-storm median r12, gives every storm about the same outer size (drawn r12 median 179 / 216 / 213 km at 18–33 /
+    33–50 / 50–90 m/s), whereas in CLE15 an intense storm with a core of 30–46 km needs r12 570–920 km (ours from
+    (60 m/s, rm)) and Ivan had 400 km. CLE15 also report (p. 3652, Ivan) that the model underestimates the wind just
+    beyond the merge point (r/rm 2.3–5.4, up to 5.4 m/s), and a negative bias in r (p. 3658). Chavas & Knaff's radius,
+    taken from the same small r17.5, cannot widen it. No change proposed yet.
+132. **P10 G2: the remap has no plains** (entry 2026-12-18 "P10 G2 step c"; design section 8c; figure
     `docs/figures/P10/g2/drainage_stats_c.png`). Earth's moment through a–c has ETOPO's hypsometry, Hack, river lengths and
     drainage density, but its land slopes are 2.5 × ETOPO's at the median, with almost no land below 10⁻³ (ETOPO: a large
     share); erosion at any K tried does not change it. Cause: the amplitude is an RMS per height bin, but Earth's relief inside
@@ -5260,25 +5661,6 @@ Latest ruling each; history in [open-questions.md](progress/open-questions.md), 
     restores cell means is a smooth field, never a per-cell constant; erosion and filling have no per-cell term; proposed
     bound for the owner: edge ratio ≤ 1.10 (not yet confirmed; question 120's bound stays). In "step b, second pass".
 
-134. **Invented storms: how strong a storm gets (proposal from Emanuel 2000)** (entry "2026-12-18 — Questions 116 and 117
-    ruled"; owner's ruling 4 of "three answers": not changed yet). Emanuel (2000, MWR 128, 1139, read): for hurricanes
-    not limited by falling potential intensity, the lifetime maximum wind divided by PI has a nearly linear CDF, so any
-    value up to about 0.9 is about equally likely (the intercept near 0.9 he reads as PI about 10 % too high); storms
-    of tropical-storm strength have a CDF about twice as steep; hurricanes are about 40 % of his storms. Mean
-    intensification about 12 m/s per day, decay about 8 m/s per day, with a sharp peak. The model (Earth year, 92
-    storms; PI the 5-daily unventilated PI at the point of the lifetime maximum): lifetime maximum / PI 0.38 / 0.50 /
-    0.68 / 0.78 / 0.81 (10/25/50/75/90th percentile), 47 of 92 between 0.6 and 0.8, none above 0.9; 78 % reach 33 m/s
-    (IBTrACS 1991–2020: 54 %). The cause is the rule: Vm relaxes towards 0.85 × the ventilated PI with an e-folding
-    time of 1 day (Hoogewind et al. 2020), which spins a storm up at about 35 m/s per day and holds it at a plateau.
-    Options: (a) leave it (recorded); (b) Emanuel's rates in place of the e-folding: towards 0.85 × the ventilated PI
-    at 12 m/s per day, and down at 8 m/s per day once the ventilated PI or the sea no longer supports it, so short
-    lives give weaker storms without a statistic being matched; (c) as (b), and each storm's peak a fraction of the
-    ventilated PI drawn evenly from 0 to 0.9 (from its track id, so the same on every run): this reproduces Emanuel's
-    CDF by construction, so the strength record would no longer test anything. Both rates and the CDF come from North
-    Atlantic and West Pacific storms normalised by PI; on another planet they would be the same assumption. I propose
-    (b). Not built; nothing tested. **Owner, 2026-12-18 (storm checkpoint, ruling 3):** (b), not (c); the two rates are
-    observed on Earth's oceans and an assumption elsewhere (say so in the code and the record, with what would settle
-    it); log in `docs/tuning.md`; the strength statistics stay a record. To be built in the next PR.
 133. **Invented storms: drawn central pressures too low (wind against pressure NOT MET)** (entry "2026-12-18 — Questions
     116 and 117 ruled"; `docs/storm-statistics.md`, "Wind against pressure"). The owner's test: each storm's (wind,
     lowest pressure) inside the scatter of a published relation, nothing below Earth's record. Knaff & Zehr (2007,
@@ -5290,7 +5672,9 @@ Latest ruling each; history in [open-questions.md](progress/open-questions.md), 
     CLE15's eye (p. 3657). What remains: the core of CLE15's merged profile is too small for its outer size (CLE15
     p. 3658 report the bias), so gradient balance makes it too deep. **Owner, 2026-12-18:** record it as NOT MET, the
     legend says drawn central pressures are too low, the check stays as a record test; next PR: the radius of largest
-    wind from Chavas & Knaff (2022), if its formula has no latitude or basin term.
+    wind from Chavas & Knaff (2022), if its formula has no latitude or basin term. **Owner, 2026-12-18 (step 2, ruling 1):**
+    stays NOT MET with Chavas & Knaff's radius in place (28 of 83 inside; −73 / −26 / −9 hPa; 13 below 870 hPa;
+    entry 2026-12-18 (2)); why the ring is narrow is question 150.
 
 120. **P10 G2: the design at its checkpoint** (`docs/plans/p10-g2-relief.md`, section 9; entry 2026-12-18 "P10 G2").
     (1) raster bounds f = 0 (proposed), free, or between; (2) belt age through height only (proposed) or an Earth fit over six

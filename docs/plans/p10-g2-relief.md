@@ -258,7 +258,7 @@ ETOPO's largest (11.9 × 10⁶ km² through the Dardanelles) is Central Asia's c
 the first pass). Seed 1's a–c outputs byte-identical on 1 and 2 threads.
 
 **NOT MET:** (1) **the grid is visible after c** (question 123): steep pixels on cell edges 1.96–2.17 × chance on seeds 1–3,
-1.22–1.23 on Earth's moment, ETOPO 1.02–1.03; (2) **no plains** (question 128): land slope median 0.0056 on Earth's moment
+1.22–1.23 on Earth's moment, ETOPO 1.02–1.03; (2) **no plains** (question 132): land slope median 0.0056 on Earth's moment
 against ETOPO's 0.0023 (2.5 ×), slope at a given area 3–5 ×, almost no land below 10⁻³. Neither is adjusted by K or anything
 else; one source of (1) is known: the mean restoring ends with the remainder (up to 0.11 m) as one constant per
 cell after every erosion step; the owner's order of 2026-12-18 answers both in "step b, second pass". Also: near the poles the D8 routing on the
