@@ -7,7 +7,13 @@
 # 2026-12-17 also: the smooth view and the model grid, the cell value of a click, the chart
 # box (never empty), the start page's recommended list, a case whose input file is missing
 # (without the data root: listed apart, does not start), and the live maps of the viewer's
-# cases (cases/viewer/) after two model days (with the data root).
+# cases (cases/viewer/) after two model days (with the data root); and for other planets:
+# a tidally locked run and live case are centred on the substellar point, with the
+# day-night line, turn to the other side, and give the right cell under a click in both
+# views; sea-level reduction only with relief; the expert flat map right of the panel.
+# Part C: the ocean's own currents against the saved numbers (q38/t42/eq6, if present), and
+# winds and ocean drift from monthly fields alone (a synthetic copy of the run's monthly
+# files in a temporary folder).
 # Usage: scripts/viewer_check <saved run directory> [runs folder] [data root]
 # The data root holds the git-ignored reference/derived/ (default: the runs folder's parent
 # if it has reference/derived/; the main checkout from a worktree).
@@ -45,6 +51,61 @@ fi
 check "case without temperature" --ui-check --case=williamson6
 check "full-physics case" --ui-check --case=worlds/testworld_t21
 check "saved run" --ui-check --run-dir="$run"
+# other planets (part B): a tidally locked run, where the runs folder has one
+for locked in q46/runs/hab1_both q39b/hab1_3d; do
+  if [[ -f "$runs/$locked/meta.json" ]]; then
+    check "tidally locked run $locked" --ui-check --run-dir="$runs/$locked"
+    break
+  fi
+done
+check "tidally locked live case" --ui-check --case=viewer/tidally_locked_t21
+# part C: a run with the ocean's own currents (drawn flow against the saved uo, vo at the
+# Gulf Stream, the equator and other places), where the runs folder has one
+if [[ -f "$runs/q38/t42/eq6/meta.json" ]]; then
+  check "ocean currents q38/t42/eq6" --ui-check --run-dir="$runs/q38/t42/eq6"
+fi
+# part C: winds and ocean drift from monthly uas, vas, tauu, tauv alone (as the runs of
+# cases/bench/q53 save them): a synthetic copy of the saved run's monthly files, without its
+# weather stream and whole-run means, in a temporary folder (not model output as a run)
+mo=$(mktemp -d)
+trap 'rm -rf "$mo"' EXIT
+mkdir -p "$mo/monthly_only/climatology" "$mo/monthly_only/fields"
+cp "$run/meta.json" "$mo/monthly_only/"
+have=1
+for v in tas precip psl tos sic uas vas tauu tauv; do
+  [[ -f "$run/climatology/monthly_$v.npy" ]] || have=0
+  [[ $have -eq 1 ]] && cp "$run/climatology/monthly_$v.npy" "$mo/monthly_only/climatology/"
+done
+if [[ $have -eq 1 ]]; then
+  check "winds and ocean drift from monthly fields alone (synthetic copy)" --ui-check \
+    --run-dir="$mo/monthly_only" --expect-maps=winds,ocean
+else
+  echo "== skipped: $run has not all of monthly tas, precip, psl, tos, sic, uas, vas, tauu, tauv"
+fi
+# owner, 2026-12-17: a run with January and February only (a synthetic copy of the run's
+# monthly files and whole-run means with months 3-12 set to NaN, as a run that stopped in
+# February writes them; not model output as a run): no year, season, classes, vegetation or
+# heat chart, and the screen says which months the run covers
+mm="$mo/jan_feb"
+mkdir -p "$mm/climatology" "$mm/fields"
+cp "$run/meta.json" "$mm/"
+cp "$run"/climatology/monthly_{tas,precip,clt,psl,tos,sic}.npy "$mm/climatology/" 2>/dev/null || true
+cp "$run"/climatology/mean_{asr,olr,tas}.npy "$mm/climatology/" 2>/dev/null || true
+python3 - "$mm/climatology" <<'PY'
+import struct, sys, pathlib
+for f in pathlib.Path(sys.argv[1]).glob("monthly_*.npy"):
+    b = bytearray(f.read_bytes())
+    hl = struct.unpack("<H", b[8:10])[0] if b[6] == 1 else struct.unpack("<I", b[8:12])[0]
+    off = (10 if b[6] == 1 else 12) + hl
+    head = b[off - hl:off].decode("latin1")
+    size = 8 if "'<f8'" in head else 4
+    nan = struct.pack("<d" if size == 8 else "<f", float("nan"))
+    n = (len(b) - off) // size
+    for k in range(n // 12 * 2, n):
+        b[off + k * size:off + (k + 1) * size] = nan
+    f.write_bytes(bytes(b))
+PY
+check "a run with Jan and Feb only (synthetic copy)" --ui-check --run-dir="$mm" --expect-months=Jan,Feb
 check "live maps of cases/viewer after two model days" --live-maps-check
 if [[ $fail -ne 0 ]]; then
   echo "viewer_check: FAILED"

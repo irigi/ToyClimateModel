@@ -127,16 +127,20 @@ impl Explorer {
             .is_some_and(|w| !w.is_empty() && vars.iter().all(|v| w.has(v)))
     }
 
-    /// Whether the weather stream has all of `vars` and at least one sample in `months`.
+    /// Whether the weather stream has all of `vars` and samples in every month of `months`
+    /// (a mean over months is shown only with all of them: owner, 2026-12-17).
     fn stream_covers(&self, vars: &[&str], months: &[usize]) -> bool {
         if !self.stream_has(vars) {
             return false;
         }
         let a = &self.archive;
         let w = a.weather.as_ref().expect("checked");
-        w.times
+        let have: Vec<usize> = w
+            .times
             .iter()
-            .any(|t| months.contains(&a.month_of_step((t / a.dt).round() as u64)))
+            .map(|t| a.month_of_step((t / a.dt).round() as u64))
+            .collect();
+        months.iter().all(|m| have.contains(m))
     }
 
     /// Means over the weather samples of the selected calendar months: per var, the mean
@@ -335,6 +339,56 @@ impl Explorer {
         Ok(self.flow_image(&u, &v, &anom, &w))
     }
 
+    /// Whether the run saved the ocean's own currents: the mixed layer's (`uo`, `vo`) or, with
+    /// `layer`, the whole moving layer's depth mean (`uo_layer`, `vo_layer`).
+    pub fn ocean_currents_available(&self, sel: TimeSel, layer: bool) -> bool {
+        let a = &self.archive;
+        let (u, v) = if layer {
+            ("uo_layer", "vo_layer")
+        } else {
+            ("uo", "vo")
+        };
+        a.has(u, sel) && a.has(v, sel)
+    }
+
+    /// The ocean's own currents as the run saved them (wind-driven ocean, P6b): the velocity
+    /// of the mixed layer (top H_s, the Ekman drift and the layer flow) or, with `layer`, the
+    /// depth mean of the whole moving layer (top H, the gyres and boundary currents).
+    /// Ocean cells only (land fraction < 0.5 and sea-ice cover < 0.5); coloured by the SST
+    /// departure from the zonal-mean SST of the ocean, where the run saved `tos`.
+    pub fn ocean_currents(&mut self, sel: TimeSel, layer: bool) -> Result<FlowImage, String> {
+        let g = self.archive.grid.clone();
+        let (un, vn) = if layer {
+            ("uo_layer", "vo_layer")
+        } else {
+            ("uo", "vo")
+        };
+        let u0 = self.archive.field(un, sel, 0)?;
+        let v0 = self.archive.field(vn, sel, 0)?;
+        let sic = if self.archive.has("sic", sel) {
+            self.archive.field("sic", sel, 0)?
+        } else {
+            vec![0.0; g.len()]
+        };
+        let land = self.land_fraction();
+        let ocean: Vec<bool> = (0..g.len())
+            .map(|i| land[i] < 0.5 && sic[i] < 0.5)
+            .collect();
+        let keep = |f: &[f32]| -> Vec<f32> {
+            (0..g.len())
+                .map(|i| if ocean[i] { f[i] } else { 0.0 })
+                .collect()
+        };
+        let (u, v) = (keep(&u0), keep(&v0));
+        let w: Vec<f32> = ocean.iter().map(|&o| if o { 1.0 } else { 0.0 }).collect();
+        let anom = if self.archive.has("tos", sel) {
+            zonal_anomaly(&self.archive.field("tos", sel, 0)?, g.nlon, Some(&ocean))
+        } else {
+            vec![0.0; g.len()]
+        };
+        Ok(self.flow_image(&u, &v, &anom, &w))
+    }
+
     /// Land fraction on the Gaussian grid: the run's `land` snapshot, else 0.
     pub fn land_fraction(&self) -> Vec<f32> {
         let n = self.archive.grid.len();
@@ -382,10 +436,14 @@ impl Explorer {
         let maxang = (1.5e6 / radius).max(1.6 * std::f64::consts::PI / g.nlat as f64);
         let cosmax = maxang.cos();
         let mut centres = Vec::new();
-        let xyz = |j: usize, k: usize| {
-            let (la, lo) = (g.lat[j], g.lon[k]);
-            [la.cos() * lo.cos(), la.cos() * lo.sin(), la.sin()]
-        };
+        // unit vectors of the cell centres, once (the same values as computed per pair)
+        let pts: Vec<[f64; 3]> = (0..g.nlat * g.nlon)
+            .map(|i| {
+                let (la, lo) = (g.lat[i / g.nlon], g.lon[i % g.nlon]);
+                [la.cos() * lo.cos(), la.cos() * lo.sin(), la.sin()]
+            })
+            .collect();
+        let xyz = |j: usize, k: usize| pts[j * g.nlon + k];
         for j in 0..g.nlat {
             if g.lat[j].abs() > 75f64.to_radians() {
                 continue;
@@ -601,7 +659,12 @@ impl Explorer {
             series.push(("wind".into(), "m/s".into(), sp));
             series.push(("dir".into(), "°".into(), dir));
         }
-        if let Some(c) = get("clt")? {
+        // the cover of each sample's own clouds where the stream has it (as the map at "Now")
+        let cover = match get("clt_now")? {
+            Some(c) => Some(c),
+            None => get("clt")?,
+        };
+        if let Some(c) = cover {
             series.push((
                 "clt".into(),
                 "%".into(),
@@ -740,6 +803,56 @@ mod tests {
         let _ = std::fs::remove_dir_all(&dir);
     }
 
+    /// Part C (owner, 2026-12-17): the ocean's own currents where the run saved them (the
+    /// mixed layer's uo, vo; the whole layer's uo_layer, vo_layer), and the surface winds
+    /// from monthly uas, vas, tas alone (no weather stream), at every climate scale.
+    #[test]
+    fn ocean_currents_and_monthly_winds() {
+        let dir = fake_run("flow_currents");
+        let g = GaussianGrid::new(8, 16);
+        let n = g.len();
+        let put = |name: &str, f: &dyn Fn(usize) -> f32| {
+            let d: Vec<f32> = (0..12).flat_map(|_| (0..n).map(f)).collect();
+            npy::write(
+                &dir.join(format!("climatology/monthly_{name}.npy")),
+                &d,
+                &[12, 8, 16],
+            )
+            .unwrap();
+        };
+        let e = Explorer::open(&dir, 32, 16).unwrap();
+        assert!(!e.ocean_currents_available(TimeSel::Year, false));
+        assert!(!e.wind_available(WindLevel::Surface, TimeSel::Year));
+        put("uo", &|_| 0.1);
+        put("vo", &|_| 0.0);
+        put("uo_layer", &|_| 0.0);
+        put("vo_layer", &|i| if i / 16 < 4 { 0.05 } else { -0.05 });
+        put("uas", &|_| -5.0);
+        put("vas", &|_| 2.0);
+        let mut e = Explorer::open(&dir, 32, 16).unwrap();
+        for sel in [TimeSel::Year, TimeSel::Season(2), TimeSel::Month(7)] {
+            assert!(e.ocean_currents_available(sel, false));
+            assert!(e.ocean_currents_available(sel, true));
+            let m = e.ocean_currents(sel, false).unwrap();
+            let px = |f: &FlowImage, row: usize, c: usize| f.data[(row * 32 + 8) * 4 + c];
+            assert!((px(&m, 3, 0) - 0.1).abs() < 1e-6 && px(&m, 3, 1).abs() < 1e-6);
+            assert_eq!(px(&m, 3, 3), 1.0);
+            let l = e.ocean_currents(sel, true).unwrap();
+            assert!(px(&l, 1, 1) > 0.04 && px(&l, 14, 1) < -0.04);
+            assert!(e.wind_available(WindLevel::Surface, sel));
+            let w = e.wind(WindLevel::Surface, sel).unwrap();
+            assert!((px(&w, 5, 0) + 5.0).abs() < 1e-4 && (px(&w, 5, 1) - 2.0).abs() < 1e-4);
+        }
+        assert!(!e.ocean_currents_available(
+            TimeSel::Snapshot {
+                step: 2000,
+                anomaly: false
+            },
+            false
+        ));
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
     #[test]
     fn ekman_heat_transport_and_centres() {
         let dir = fake_run("flow_clim");
@@ -785,6 +898,12 @@ mod tests {
         }
         let v_at = |row: usize| f.data[(row * 32 + 8) * 4 + 1];
         assert!(v_at(3) < 0.0 && v_at(12) > 0.0, "{} {}", v_at(3), v_at(12));
+        // from monthly fields alone (no weather stream, no whole-run means), as the runs of
+        // cases/bench/q53 save them: the drift at every scale (owner, 2026-12-17, part C)
+        for sel in [TimeSel::Year, TimeSel::Season(1), TimeSel::Month(4)] {
+            assert!(e.ocean_available(sel));
+            assert!(e.ocean_drift(sel).is_ok());
+        }
         assert_eq!(f.data[(3 * 32 + 8) * 4], 0.0);
         // the warm column is a positive SST anomaly
         let anom_max = f.data.chunks(4).map(|p| p[2]).fold(f32::MIN, f32::max);

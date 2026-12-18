@@ -66,7 +66,8 @@ def main():
         ("temp_annual", t.mean(0), -60.0, 50.0),
         ("temp_warmest", t.max(0), -60.0, 50.0),
         ("temp_coldest", t.min(0), -60.0, 50.0),
-        ("precip_annual", p.sum(0), 0.0, 6000.0),
+        # amounts per twelfth of 365.25 days in each calendar month: 12 x the mean month
+        ("precip_annual", p.mean(0) * 12.0, 0.0, 6000.0),
     ]:
         write_png(out / f"{name}.png", scale16(field, lo, hi), 16, False)
         unit = "degC" if name.startswith("temp") else "mm/year"

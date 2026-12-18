@@ -163,7 +163,9 @@ impl CubicRegridder {
                         hi = hi.max(x);
                     }
                 }
-                out.push(v.clamp(lo, hi) as f32);
+                // all neighbours missing (NaN, e.g. a month a short run has no data for):
+                // the value stays missing instead of a clamp between +∞ and −∞
+                out.push(if lo <= hi { v.clamp(lo, hi) } else { v } as f32);
             }
         }
         out
@@ -235,5 +237,15 @@ mod tests {
         f[8 * 32 + 10] = 1.0;
         let out = r.regrid(&f);
         assert!(out.iter().all(|&x| (0.0..=1.0).contains(&x)));
+    }
+
+    /// A field that is missing (NaN) everywhere, as a month a short run has no data for, is
+    /// regridded to NaN, not a panic (the clamp between +∞ and −∞).
+    #[test]
+    fn missing_field_stays_missing() {
+        let g = GaussianGrid::new(16, 32);
+        let r = CubicRegridder::new(&g, 64, 32);
+        let out = r.regrid(&vec![f32::NAN; g.len()]);
+        assert!(out.iter().all(|x| x.is_nan()));
     }
 }

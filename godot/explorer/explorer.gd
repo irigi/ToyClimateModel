@@ -43,6 +43,17 @@ const PRESENT := [
 ## Captions of the two views (the "Smooth / Model grid" switch).
 const VIEW_SMOOTH := "Smooth view: interpolated between the model cells (cubic, never beyond the values of the neighbouring cells); no detail finer than the model grid is added."
 const VIEW_GRID := "Model grid view: each model cell drawn with its own value."
+const VIEW_DRAWN := "Drawn detail (INVENTED): the clouds and rain inside each model cell are made up by a pattern that moves with the model's 850 hPa wind; averaged over each model cell they give the model's own value. Only at Now; never in climate maps, scores or the values of a clicked place."
+const COVER_NOW := "Cloud cover: clt_now, the cover of this step's clouds (the map, the planet, the drawn detail and a clicked place; the model's clt, which the radiation used, is one step older)."
+const COVER_CLT := "Cloud cover: clt, the cover the radiation used (this run saved no clt_now, the cover of the step's own clouds)."
+const COVER_ANOMALY := "Cloud cover: clt, the cover the radiation used, against its climatology (the climatology is of clt)."
+const CLOUD_BRIGHT := "Cloud brightness: c τ / (τ + 7.7) of each model cell's cover c and cloud water (clwvi; optical depth τ for the run's droplets, ice counted as liquid), the formula of the drawn detail."
+const CLOUD_BY_COVER := "Cloud brightness follows the cover alone (this step has no cloud water)."
+const VIEW_DRAWN_OLDER := "This hour is still being drawn: the drawn detail shown is of %s until it is ready."
+const VIEW_RELIEF_TIP := "Relief detail (temperature and rain corrected for the mountains inside a model cell) is not built yet: it needs the downscaling of milestone P8."
+## Maps that can show drawn detail at "Now" (view 4 of docs/plans/fine-detail.md), with what
+## the shader draws: 0 the planet's clouds, 1 cloud cover in %, 2 rain in mm/day.
+const DETAIL_MAPS := {"planet": 0, "clouds": 1, "rainfall": 2}
 ## Ekman drift: particle speed (px/s per m/s), colour limit of the SST departure (K).
 const OCEAN_SPEED := 500.0
 const OCEAN_LIMIT := 3.0
@@ -67,6 +78,11 @@ var raw_var := ""
 var raw_level := 0
 var playing := false
 var play_accum := 0.0
+## Smooth playback at "Now" (play.gd); its note in the caption while it plays.
+var play
+var play_note := ""
+## The map shown cannot play the light way (the old step-and-refresh is used).
+var play_failed := false
 var projection := 0  # 0 globe, 1 map, 2 equal-area map
 
 var globe_mat: ShaderMaterial
@@ -81,6 +97,8 @@ var bar: PanelContainer
 var reasons := {}
 ## Shown after a map that is not available here was asked for (until the next choice).
 var fallback_note := ""
+## why drawn detail is not shown at this step (set again by every refresh)
+var detail_note := ""
 ## Live model: the maps have no data yet (the model has not run).
 var live_note := ""
 var last_status := ""
@@ -92,6 +110,50 @@ var picked = null  # Vector2(lat, lon) of the point view, or null
 var live_has_relief := false
 ## The smooth view (default) or the model grid.
 var smooth := true
+## Drawn detail chosen per map (on by default in the live planet view, owner 2026-12-17).
+var drawn := {"planet": true, "clouds": false, "rainfall": false}
+## Whether the last refresh shows drawn detail; the time [ms] the last new drawing took on
+## the CPU (the cell values for the shader; 0 when the step was kept).
+var detail_shown := false
+var detail_ms := 0.0
+## The drawn detail shown from the detail texture ("<archive id>|<index>", "" none), whether it
+## has cloud water, the run's droplet radius [µm], and the "Now" index asked for and still being
+## drawn (−1 none).
+var det_baked := ""
+var det_baked_index := -1
+var det_water := false
+var det_r_liquid := 10.0
+var det_waiting := -1
+## The drawn-detail textures (one hour each, drawn on the GPU; their size from ClimateArchive):
+## two of them, `bake_vp` the one shown and the other drawn into in BAKE_STRIPS strips, one per
+## frame, so that no frame draws a whole hour; shown when complete. Their material (shared: only
+## the one drawn into is updated) and textures, and the run whose cell map it holds.
+const BAKE_STRIPS := 16
+var bake_vp: SubViewport
+var bake_vps: Array[SubViewport] = []
+var bake_rects: Array[ColorRect] = []
+var bake_mat: ShaderMaterial
+var bake_tex := {}
+var bake_map_for := ""
+## The next strip to draw into the hidden texture (−1: none being drawn), and what it will hold.
+var bake_strip := -1
+## the process frame the last strip was queued in
+var bake_frame := -1
+var bake_next := {}
+## The texture the drawing under way goes into.
+var bake_back: SubViewport = null
+var bake_size := Vector2i.ZERO
+## The caption without the note on an older drawn hour, and its end (`_set_caption`).
+var caption_head := ""
+var caption_tail := ""
+## Tidally locked planet: Vector2(lat, lon) of the substellar point and where it comes from,
+## or null; `far_side` shows the side away from the star.
+var star = null
+var star_source := ""
+var far_side := false
+## Ocean map of a run with its own currents: the whole moving layer (true) or the mixed
+## layer (false, the default).
+var ocean_layer := false
 ## _scale_has answers for the open run (reset when a run is opened).
 var scale_cache := {}
 
@@ -109,8 +171,10 @@ func setup(host_: Node, layer: CanvasLayer, seq: Texture2D, div: Texture2D) -> v
 	map_mat = ShaderMaterial.new()
 	map_mat.shader = load("res://shaders/atlas_map.gdshader")
 	flow = FlowLayer.new()
+	flow.ex = self
 	add_child(flow)
 	_set_param("particles", flow.texture())
+	play = load("res://explorer/play.gd").new(self)
 	_build_ui(layer)
 
 
@@ -123,12 +187,19 @@ func open_archive(path: String) -> bool:
 		push_error("cannot open run %s: %s" % [path, archive.get_last_error()])
 		archive = null
 		return false
+	# drawn hours kept on disk beside the run (owner, 2026-12-18, ruling 2): --play-disk=<MB>,
+	# 0 for none (default 2048)
+	if host != null and host.args.has("play-disk"):
+		archive.set_play_disk(int(host.args["play-disk"]))
 	model = null
 	info = archive.get_info()
 	_set_tex("relief", archive.get_relief())
 	_set_tex("land", archive.get_land())
 	_set_common(info.get("has_heightmap", false), float(info.get("radius", 6.371e6)))
 	ui.source.text = "%s (T%d, %s)" % [path.get_file(), info.truncation, info.get("planet", "")]
+	_set_star(info.get("substellar", null), info.get("substellar_source", ""))
+	if alt and not _has_relief():
+		alt = false
 	_fill_raw_vars()
 	archive.set_smooth(smooth)
 	_forget_pick()
@@ -156,6 +227,9 @@ func use_live(m: Node) -> void:
 	_set_common(has_relief, 6.371e6)
 	ui.source.text = "live model"
 	live_has_relief = has_relief
+	var orbit: Dictionary = m.get_orbit_info()
+	_set_star(Vector2(0.0, orbit["substellar_lon"]) if orbit.get("tidally_locked", false) else null,
+			"the case's orbit")
 	expert_raw = false
 	_forget_pick()
 	scale = 3
@@ -254,7 +328,10 @@ func _scale_has(id: String, s: int, lv: String) -> bool:
 		var ok: bool
 		match d.style:
 			"planet":
-				ok = true
+				# a period the run does not fully cover is never shown as that period
+				ok = false
+				for i in _scale_count(s):
+					ok = ok or archive.covers(s, i)
 			"relief":
 				ok = info.get("has_heightmap", false)
 			"winds":
@@ -277,6 +354,11 @@ func map_reason(id: String) -> String:
 			for lv in (WIND_ORDER if d.style == "winds" else [wind_level]):
 				if _scale_has(id, s, lv):
 					return ""
+		if d.style == "categorical" and info.get("coverage_note", "") != "":
+			return "The classes need every month of the year: %s." % info["coverage_note"]
+		var named: String = info.get("heightmap_named", "")
+		if d.has("missing_run_named") and named != "":
+			return d["missing_run_named"].replace("{path}", named)
 		return d.get("missing_run", "The run has no data for this map.")
 	if model == null:
 		return "No run or model is open."
@@ -338,6 +420,15 @@ func _update_availability() -> void:
 	reasons = {}
 	for id in order:
 		reasons[id] = map_reason(id)
+	# the ocean map: the run's own currents, where it saved them, else the wind drift
+	var currents := _has_currents()
+	for i in order.size():
+		var dd: Dictionary = defs[order[i]]
+		if dd.style == "ocean":
+			ui.maps.set_item_text(i, dd.get("title_currents", dd.title) if currents else dd.title)
+	if currents:
+		ui.ocean_level.set_item_text(0, "Surface layer (%s)" % _depth_text("mixed_layer_depth"))
+		ui.ocean_level.set_item_text(1, "Whole moving layer (%s)" % _depth_text("ocean_layer_depth"))
 	var lines := []
 	for i in order.size():
 		var why: String = reasons[order[i]]
@@ -345,6 +436,8 @@ func _update_availability() -> void:
 		ui.maps.set_item_tooltip(i, why)
 		if why != "":
 			lines.append("%s: %s" % [defs[order[i]].title, why])
+	if archive != null and info.get("coverage_note", "") != "":
+		lines.append("The year, the seasons and months without data, the vegetation colours and the heat chart: %s." % info["coverage_note"])
 	ui.unavailable.text = "" if lines.is_empty() else "Greyed out here:\n" + "\n".join(lines)
 	ui.unavailable.visible = not lines.is_empty()
 	var first_level := ""
@@ -379,6 +472,40 @@ func map_available(s: int, i: int) -> bool:
 	return true
 
 
+## The ocean flow drawn for a saved run at (scale, index): the run's own currents where it
+## saved them ("mixed" or "layer", as chosen), else the wind drift ("drift"); "" if none.
+func _ocean_kind(s: int, i: int) -> String:
+	if archive == null:
+		return ""
+	var mine := "layer" if ocean_layer else "mixed"
+	if archive.has_flow("ocean:" + mine, s, i):
+		return mine
+	if archive.has_flow("ocean:mixed", s, i):
+		return "mixed"
+	return "drift" if archive.has_flow("ocean:drift", s, i) else ""
+
+
+## Whether the open run saved its own ocean currents (at any climate scale): `kind`
+## "mixed" (uo, vo) or "layer" (uo_layer, vo_layer).
+func _has_currents(kind := "mixed") -> bool:
+	if archive == null:
+		return false
+	for s in 3:
+		if archive.any_flow("ocean:" + kind, s):
+			return true
+	return false
+
+
+## "the top 50 m" from the run's config value `key`, or "of unknown depth" without one.
+func _depth_text(key: String) -> String:
+	return "the top %d m" % roundi(info[key]) if info.has(key) else "of unknown depth"
+
+
+## "day 2567.1" of "Now" index `i` of a saved run.
+func _now_label(i: int) -> String:
+	return "day %.1f" % info.snapshot_days[i] if archive != null and i >= 0 and i < info.snapshot_days.size() else "an earlier hour"
+
+
 func period_label() -> String:
 	match scale:
 		0:
@@ -403,24 +530,62 @@ func set_scale(s: int) -> void:
 func step_index(d: int) -> void:
 	var n := _scale_count(scale)
 	if n > 0:
-		index = posmod(index + d, n)
-		# "Now": skip the steps this map has no data at, in the direction of the step
-		if archive != null and scale == 3:
-			for k in n:
-				if _now_has(index):
-					break
-				index = posmod(index + d, n)
+		index = _next_index(d)
 		refresh()
+
+
+## The index one step `d` away; at "Now" the steps this map has no data at are skipped, in the
+## direction of the step.
+func _next_index(d: int) -> int:
+	var n := _scale_count(scale)
+	if n <= 0:
+		return index
+	var i := posmod(index + d, n)
+	if archive != null:
+		for k in n:
+			if _index_has(i):
+				break
+			i = posmod(i + d, n)
+	return i
+
+
+## Whether index `i` of the current scale can be shown: at "Now" a step this map has; else a
+## period the run covers in every month.
+func _index_has(i: int) -> bool:
+	return _now_has(i) if scale == 3 else archive.covers(scale, i)
 
 
 func process(dt: float) -> void:
 	if centres.size() > 0:
 		ui.marks.queue_redraw()
+	_bake_step()
+	# drawn detail: collect an hour drawn in the background; show it if it is the one asked for
+	if archive != null and archive.detail_poll() >= 0 and det_waiting >= 0 and archive.detail_request(det_waiting) != 1:
+		refresh()
 	if not playing:
 		return
+	if scale != 3 and play.kind == "" and archive != null and archive.play_memory().z > 0:
+		# left "Now" while playing: free the read-ahead
+		play.release()
+	# "Now" of a saved run: the light step with hours prepared ahead (play.gd)
+	if scale == 3 and archive != null and not play_failed:
+		if play.kind == "" and not play.start():
+			play_failed = true
+		if play.kind != "":
+			play.process(dt)
+			return
 	play_accum += dt
-	var period := 0.12 if scale == 3 else 0.8
+	var period: float = (0.12 if scale == 3 else 0.8) * play.SPEEDS[1] / play.SPEEDS[play.speed]
 	if play_accum >= period:
+		if _detail_on():
+			# play only as fast as the hours are drawn: step when the next one is ready
+			var nxt := _next_index(1)
+			if archive.detail_request(nxt) == 1:
+				return
+			play_accum = 0.0
+			step_index(1)
+			archive.detail_request(_next_index(1))
+			return
 		play_accum = 0.0
 		step_index(1)
 
@@ -429,6 +594,10 @@ func process(dt: float) -> void:
 
 ## Re-draw the current map; called on any change and, in live mode, on new snapshots.
 func refresh() -> void:
+	# any change but the play's own: leave the light step (it starts again on the next frame)
+	if play != null and play.kind != "" and not play.finishing:
+		play.abort()
+	play_failed = false
 	if not expert_raw and reasons.get(map_id, "") != "":
 		# asked for a map this source cannot draw (--map-id, a new source): say why, show another
 		fallback_note = "%s is not available here: %s" % [defs[map_id].title, reasons[map_id]]
@@ -446,8 +615,8 @@ func refresh() -> void:
 	if anomaly and not _anomaly_allowed():
 		anomaly = false
 	# "Now" lists the steps of all variables; land on the nearest one this map has
-	if archive != null and scale == 3 and not _now_has(index):
-		index = _nearest_now(index)
+	if archive != null and not _index_has(index):
+		index = _nearest_index(index)
 	var style: String = "raw" if expert_raw else d["style"]
 	var unit := ""
 	var classes := {}
@@ -458,6 +627,10 @@ func refresh() -> void:
 	_set_param("value_offset", 0.0)
 	_set_param("sun_mode", 0)
 	_set_param("has_clouds", false)
+	# drawn detail only when this refresh uploads it (an early return below leaves it off)
+	_set_param("has_detail", false)
+	detail_shown = false
+	ui.detail_label.visible = false
 	var flow_on := false
 	var iso_on := false
 	centres = PackedFloat64Array()
@@ -510,7 +683,7 @@ func refresh() -> void:
 		"ocean":
 			mat_style = 5
 			unit = "K"
-			var r: Dictionary = archive.get_ocean(scale, index) if archive else {}
+			var r: Dictionary = archive.get_ocean(_ocean_kind(scale, index), scale, index) if archive else {}
 			if not r.has("image"):
 				_flow_off()
 				_status(archive.get_last_error() if archive else "ocean drift needs a saved run")
@@ -533,8 +706,13 @@ func refresh() -> void:
 			_set_param("vmin", lo)
 			_set_param("vmax", hi)
 			_set_param("colormap", cmap_div if signed else cmap_seq)
-			ui.legend_title.text = "%s%s: %s … %s" % [raw_var, " [%s]" % unit if unit != "" else "",
-					host._num(lo), host._num(hi)]
+			var name: String = raw_var + (" [%s]" % unit if unit != "" else "")
+			if is_finite(lo) and is_finite(hi):
+				ui.legend_title.text = "%s: %s … %s" % [name, host._num(lo), host._num(hi)]
+			else:
+				# a run shorter than the period: its mean has no values (NaN)
+				ui.legend_title.text = "%s: no values for this %s (the run may be too short for it)" \
+						% [name, ["year", "season", "month", "step"][scale]]
 		_:
 			var prod: String = d.get("alt_product", d["product"]) if alt else d["product"]
 			if archive != null:
@@ -559,22 +737,48 @@ func refresh() -> void:
 	if not flow_on:
 		flow.hide_flow()
 	_set_param("has_particles", flow_on)
+	_set_param("particles_sea_only", flow_on and map_id == "ocean")
 	_set_param("has_iso", iso_on)
 	ui.marks.queue_redraw()
+	detail_note = ""
+	var det := _detail_on() and _show_detail()
+	detail_shown = det
+	_set_param("has_detail", det)
+	_set_param("detail_out", DETAIL_MAPS.get(map_id, 0))
+	ui.detail_label.visible = det
 	_set_param("style", mat_style)
 	if mat_style in [1, 2, 3]:
 		_apply_classes(classes)
-	var key := "%s|%s|%s|%s|%s|%s|%s" % [map_id, style, unit, anomaly, alt, wind_level, scale == 3]
+	var key := "%s|%s|%s|%s|%s|%s|%s|%s|%s" % [map_id, style, unit, anomaly, alt, wind_level, scale == 3, det, det_water]
 	if key != legend_key or style == "raw":
 		legend_key = key
 		_build_legend(style, classes, unit)
 	var cap: String = d.get("caption_anomaly", "") if anomaly and d.has("caption_anomaly") else d.get("caption", "")
+	var okind := _ocean_kind(scale, index) if style == "ocean" else ""
+	if okind == "mixed" or okind == "layer":
+		var fl: String = "flow_" + okind if info.has("ocean_layer_depth") else "flow_slab"
+		cap = d["caption_currents"].replace("{flow}", d[fl]
+				.replace("{hs}", _depth_text("mixed_layer_depth")).replace("{h}", _depth_text("ocean_layer_depth")))
 	cap = cap.replace("{scale}", period_label()).replace("{unit}", unit)
+	if d.has("caption_relief") and _has_relief():
+		cap += " " + d["caption_relief"]
 	if not smooth:
 		cap = cap.replace("Classified per pixel from the interpolated climate.", "Classified per model cell.")
-	if _has_view(style):
+	if det:
+		cap += " " + VIEW_DRAWN
+	elif _has_view(style):
 		cap += " " + (VIEW_SMOOTH if smooth else VIEW_GRID)
-	ui.caption.text = "" if expert_raw else cap
+	# which cloud cover is shown at "Now" (owner, 2026-12-17, question 108)
+	if archive != null and scale == 3 and not expert_raw and (map_id == "clouds" or map_id == "planet"):
+		if anomaly:
+			cap += " " + COVER_ANOMALY
+		else:
+			cap += " " + (COVER_NOW if archive.cover_name(3, index) == "clt_now" else COVER_CLT)
+		if map_id == "planet" and not det:
+			cap += " " + (CLOUD_BRIGHT if archive.is_available("cloud_brightness", 3, index, false) else CLOUD_BY_COVER)
+	caption_head = cap
+	caption_tail = _planet_notes(style)
+	_set_caption()
 	_sync_controls()
 	_update_point_view()
 	_status("")
@@ -607,7 +811,7 @@ func _live_data_note(style: String) -> String:
 func _set_live_note(s: String) -> void:
 	live_note = s
 	var parts := []
-	for t in [fallback_note, live_note]:
+	for t in [fallback_note, detail_note, live_note]:
 		if t != "":
 			parts.append(t)
 	ui.notice.text = "\n".join(parts)
@@ -620,6 +824,55 @@ func _flow_off() -> void:
 	_set_param("has_iso", false)
 	centres = PackedFloat64Array()
 	ui.marks.queue_redraw()
+
+
+## Whether the world has relief (a heightmap): the sea-level reduction and its caption
+## only there.
+func _has_relief() -> bool:
+	return live_has_relief if archive == null else bool(info.get("has_heightmap", false))
+
+
+## Notes on a planet that is not Earth: amounts per 365.25 days where the year differs;
+## climate classes from annual values without seasons; the substellar marks.
+func _planet_notes(style: String) -> String:
+	var out := ""
+	var year: float = float(info.get("year_days", 365.25))
+	if archive != null and absf(year - 365.25) > 0.5 and (map_id == "rainfall" or map_id == "climate"):
+		out += " Amounts per 365.25 days and per twelfth of that (the class limits are Earth amounts), not per the planet's year of %s days." % _days(year)
+	if style == "planet" and archive != null and info.get("coverage_note", "") != "":
+		out += " Vegetation colours need every month of the year (%s): the land is drawn in neutral colours." % info["coverage_note"]
+	if map_id == "climate" and info.get("seasonless", false):
+		out += " This planet has no seasons (no obliquity, circular orbit): classified from annual values (SPEC.md 9.4.9)."
+	if star != null and style != "raw":
+		if style == "planet":
+			out += " Tidally locked: the star stands still, so the light of the substellar point holds at every scale."
+		out += " Gold dashed line: day-night line (the star on the horizon); gold ring: the substellar point (the star overhead) at %s, from %s." % [_where(star.x, star.y), star_source]
+	return out
+
+
+func _days(d: float) -> String:
+	return "%.1f" % d if d < 100.0 else "%d" % roundi(d)
+
+
+## Tidally locked planet: mark the substellar point and the day-night line, and centre the
+## view on the day side (`p`: Vector2(lat, lon) or null).
+func _set_star(p, source: String) -> void:
+	star = p
+	star_source = source
+	far_side = false
+	_set_param("star_on", star != null)
+	if star != null:
+		_set_param("star_lat", star.x)
+		_set_param("star_lon", star.y)
+	_centre_view()
+
+
+func _centre_view() -> void:
+	var lon := 0.0
+	if star != null:
+		lon = star.y + (180.0 if far_side else 0.0)
+	# a tidally locked planet: the substellar point (or its antipode) in the middle of the disc
+	host.set_view_lon(wrapf(lon, -180.0, 180.0), null if star == null else (-star.x if far_side else star.x))
 
 
 func _set_param(name: String, v) -> void:
@@ -641,12 +894,13 @@ func _now_has(i: int) -> bool:
 	return archive.is_available(prod, 3, i, anomaly)
 
 
-## The "Now" step nearest to `i` that the current map has (`i` itself if none has).
-func _nearest_now(i: int) -> int:
-	var n := _scale_count(3)
+## The index of the current scale nearest to `i` that can be shown (`_index_has`; `i`
+## itself if none can).
+func _nearest_index(i: int) -> int:
+	var n := _scale_count(scale)
 	for k in range(1, n):
 		for j in [i - k, i + k]:
-			if j >= 0 and j < n and _now_has(j):
+			if j >= 0 and j < n and _index_has(j):
 				return j
 	return i
 
@@ -659,6 +913,209 @@ func _upload_product(prod: String, level: int = 0) -> Dictionary:
 		return {}
 	_set_tex("field", r["image"])
 	return r
+
+
+## Whether drawn detail can be shown: a saved run at "Now", one of DETAIL_MAPS, not as an
+## anomaly or the alternative product, not in Expert mode. Never at the climate scales.
+func _detail_possible() -> bool:
+	return archive != null and scale == 3 and not expert_raw and not anomaly and not alt \
+			and DETAIL_MAPS.has(map_id)
+
+
+func _detail_on() -> bool:
+	return _detail_possible() and drawn.get(map_id, false)
+
+
+## Show the drawn detail of the current "Now" hour: ask for it (drawn in the background) and,
+## once drawn, draw it into the detail texture; meanwhile the last hour drawn stays shown.
+## False (with a note) when it cannot be drawn at this step or nothing is drawn yet.
+func _show_detail() -> bool:
+	var st: int = archive.detail_request(index)
+	if st == 0:
+		det_waiting = -1
+		detail_note = "Drawn detail is not available at this step: " + archive.get_last_error()
+		return false
+	if st == 2:
+		det_waiting = -1
+		var key := _det_key(index)
+		if det_baked != key and bake_next.get("key", "") != key and not _bake_detail(index):
+			return false
+	else:
+		det_waiting = index
+	# meanwhile the last hour drawn into the texture stays shown
+	return det_baked.begins_with("%d|" % archive.get_instance_id())
+
+
+func _det_key(i: int) -> String:
+	return "%d|%d" % [archive.get_instance_id(), i]
+
+
+## The caption: what refresh() made of the map, the note on an older drawn hour, the notes on
+## the planet.
+func _set_caption() -> void:
+	var cap := caption_head
+	if detail_shown and det_baked_index != index:
+		cap += " " + VIEW_DRAWN_OLDER % _now_label(det_baked_index)
+	ui.caption.text = "" if expert_raw else cap + caption_tail + (" " + play_note if play_note != "" else "")
+
+
+## Draw hour `i` (drawn by ClimateArchive) into the hidden detail texture, on the GPU
+## (shaders/detail_bake.gdshader), in strips over the next BAKE_STRIPS frames (`_bake_step`); it
+## is shown when complete. False (with a note) when the hour has no drawing.
+func _bake_detail(i: int) -> bool:
+	var r: Dictionary = archive.get_detail(i)
+	if not r.has("cells0"):
+		detail_note = "Drawn detail is not available at this step: " + archive.get_last_error()
+		return false
+	return _bake_dict(r, {"key": _det_key(i), "index": i, "water": r["has_water"],
+			"r_liquid": r["r_liquid"], "ms": r.get("drawn_ms", 0.0)})
+
+
+## Draw the drawing `r` (as get_detail gives it) into a hidden detail texture, in strips;
+## `next` says what it is (bake_next; {"play": true}: a drawing of the playback, play.gd).
+func _bake_dict(r: Dictionary, next: Dictionary) -> bool:
+	if bake_vps.is_empty():
+		_make_bake(r["tex_w"], r["tex_h"])
+	_ensure_bake_vps(3 if next.get("play", false) else 2)
+	# the model cell at each texel, once per run (worked out on the CPU in f64)
+	var run_id := "%d" % archive.get_instance_id()
+	if bake_map_for != run_id:
+		var m: Image = archive.get_detail_cell_map()
+		if m == null:
+			detail_note = "Drawn detail is not available yet: its texture map is not made"
+			return false
+		_set_bake_tex("det_cellmap", m)
+		bake_map_for = run_id
+	for k in 4:
+		_set_bake_tex("det%d" % k, r["cells%d" % k])
+	_set_bake_tex("det_mu", r["mu"])
+	var waves: PackedFloat32Array = r["waves"]
+	var seeds: PackedInt32Array = r["seeds"]
+	var bends: PackedFloat32Array = r["bends"]
+	var nw := mini(seeds.size(), 16)
+	var nb := mini(bends.size() / 6, 20)
+	waves.resize(64)
+	seeds.resize(16)
+	bends.resize(120)
+	bake_mat.set_shader_parameter("det_wave", waves)
+	bake_mat.set_shader_parameter("det_seed", seeds)
+	bake_mat.set_shader_parameter("det_nwaves", nw)
+	bake_mat.set_shader_parameter("det_bend", bends)
+	bake_mat.set_shader_parameter("det_nbends", nb)
+	bake_mat.set_shader_parameter("det_k", r["consts"])
+	bake_mat.set_shader_parameter("det_nlat", r["nlat"])
+	bake_mat.set_shader_parameter("det_nlon", r["nlon"])
+	bake_mat.set_shader_parameter("det_has_water", r["has_water"])
+	bake_mat.set_shader_parameter("det_tau", r["tau_per_water"])
+	# a drawing begun for another hour starts again from the first strip
+	bake_next = next
+	bake_back = null
+	bake_strip = 0
+	bake_frame = -1
+	_bake_step()
+	return true
+
+
+## One strip of the hidden detail texture per frame; once all are drawn (in the frames before),
+## show it.
+func _bake_step() -> void:
+	if bake_strip < 0:
+		return
+	if archive == null:
+		# the live model: nothing to show the drawing on
+		bake_strip = -1
+		bake_next = {}
+		return
+	# at most one strip per frame: a strip queued and moved again before the frame is drawn
+	# would be skipped (refresh() from an input event, then process() in the same frame)
+	var frame := Engine.get_process_frames()
+	if frame == bake_frame:
+		return
+	bake_frame = frame
+	# not the texture shown, nor (playback) the one faded out
+	if bake_back == null:
+		for vp in bake_vps:
+			if vp != bake_vp and vp != play.det_prev_vp:
+				bake_back = vp
+				break
+	var back := bake_back
+	if bake_strip < BAKE_STRIPS:
+		var rect := bake_rects[bake_vps.find(back)]
+		var h := back.size.y / BAKE_STRIPS
+		rect.position = Vector2(0, bake_strip * h)
+		rect.size = Vector2(back.size.x, h)
+		bake_mat.set_shader_parameter("det_strip", Vector2(float(bake_strip) / BAKE_STRIPS, 1.0 / BAKE_STRIPS))
+		back.render_target_update_mode = SubViewport.UPDATE_ONCE
+		bake_strip += 1
+		return
+	bake_strip = -1
+	bake_back = null
+	if bake_next.get("play", false):
+		# a drawing of the playback: play.gd shows it when the play reaches its time
+		bake_next = {}
+		play.baked(back)
+		return
+	bake_vp = back
+	_set_param("det_tex", back.get_texture())
+	var light: bool = detail_shown and det_water == bake_next["water"] \
+			and det_r_liquid == bake_next["r_liquid"]
+	det_baked = bake_next["key"]
+	det_baked_index = bake_next["index"]
+	det_water = bake_next["water"]
+	det_r_liquid = bake_next["r_liquid"]
+	detail_ms = bake_next["ms"]
+	bake_next = {}
+	if not det_baked.begins_with("%d|" % archive.get_instance_id()):
+		return
+	if light:
+		# only the texture and the caption's note on the hour shown change: a full refresh would
+		# take a frame of about 65 ms (measured on the Intel GPU)
+		_set_caption()
+	else:
+		refresh()
+
+
+## The two detail textures: float SubViewports drawn on demand, kept between draws (made on first
+## use: graphics memory measured by --detail-check).
+func _make_bake(w: int, h: int) -> void:
+	bake_mat = ShaderMaterial.new()
+	bake_mat.shader = load("res://shaders/detail_bake.gdshader")
+	bake_size = Vector2i(w, h)
+	_ensure_bake_vps(2)
+	bake_vp = bake_vps[1]
+
+
+## At least `n` detail textures (playback fades between two while a third is drawn).
+func _ensure_bake_vps(n: int) -> void:
+	if bake_mat == null:
+		return
+	var w := bake_size.x
+	var h := bake_size.y
+	for k in maxi(n - bake_vps.size(), 0):
+		var vp := SubViewport.new()
+		vp.size = Vector2i(w, h)
+		vp.use_hdr_2d = true
+		vp.disable_3d = true
+		vp.render_target_update_mode = SubViewport.UPDATE_DISABLED
+		# strips drawn earlier stay
+		vp.render_target_clear_mode = SubViewport.CLEAR_MODE_NEVER
+		var rect := ColorRect.new()
+		rect.size = Vector2(w, h)
+		rect.material = bake_mat
+		vp.add_child(rect)
+		add_child(vp)
+		bake_vps.append(vp)
+		bake_rects.append(rect)
+
+
+func _set_bake_tex(name: String, img: Image) -> void:
+	var t: ImageTexture = bake_tex.get(name)
+	if t == null or t.get_width() != img.get_width() or t.get_height() != img.get_height():
+		t = ImageTexture.create_from_image(img)
+		bake_tex[name] = t
+		bake_mat.set_shader_parameter(name, t)
+	else:
+		t.update(img)
 
 
 ## Whether the Smooth / Model grid switch applies: the value maps and the climate classes.
@@ -687,7 +1144,9 @@ func _draw_planet() -> void:
 		var img: Image = archive.get_surface(scale, index)
 		if img != null:
 			_set_tex("surface", img)
-		var c: Dictionary = archive.get_product("clouds", scale, index, false, 0)
+		# at "Now" with cloud water: as bright as the drawn detail's formula makes the cell
+		var bright: bool = scale == 3 and archive.is_available("cloud_brightness", 3, index, false)
+		var c: Dictionary = archive.get_product("cloud_brightness" if bright else "clouds", scale, index, false, 0)
 		if c.has("image"):
 			_set_tex("clouds", c["image"])
 			_set_param("has_clouds", true)
@@ -696,6 +1155,11 @@ func _draw_planet() -> void:
 		_set_param("sun_mode", [0, 2, 2, 1][scale])
 		_set_param("sun_declination", sun.x)
 		_set_param("sun_lon", sun.y)
+		if star != null:
+			# tidally locked: the star stands still, so its light holds at every scale
+			_set_param("sun_mode", 1)
+			_set_param("sun_declination", star.x)
+			_set_param("sun_lon", star.y)
 	else:
 		if model.get_level_count("clt") > 0:
 			_set_tex("clouds", model.get_field_image("clt", 0))
@@ -758,7 +1222,10 @@ func _build_legend(style: String, c: Dictionary, unit: String) -> void:
 		ui.legend_title.text = "What you see"
 		_legend_text("Model output: snow, sea ice, cloud cover, the sun.")
 		_legend_text("Diagnosed: vegetation colours from the climate classes.")
-		_legend_text("Drawn detail: the fine cloud texture.")
+		if _detail_on():
+			_legend_text("Drawn detail (invented): the clouds inside the model cells. "
+					+ ("Their brightness comes from the drawn cloud water (optical depth for droplets of %.0f µm, ice counted as liquid; reflection τ / (τ + 7.7))." % det_r_liquid
+					if det_water else "This run saved no cloud water: the brightness follows the cover alone (as without drawn detail)."))
 		return
 	if style == "winds" or style == "ocean":
 		var what := "air" if style == "winds" else "water"
@@ -844,9 +1311,14 @@ func pick(lat: float, lon: float) -> void:
 	var map := 0.0
 	for i in t.size():
 		mat += t[i] / t.size()
-		map += p[i]
+		# amounts per twelfth of 365.25 days: the year's sum is 12 times the mean month
+		map += p[i] * 12.0 / t.size()
 	var header := "%s  ·  %s (%s)\nmean %.1f °C, %d mm/yr, model height %d m" % [
 			where, d["plain"], d["koppen"], mat, roundi(map), roundi(d["orography"])]
+	if info.get("coverage_note", "") != "":
+		# the class and the year's mean need every month: only the months the run covers
+		header = "%s  ·  no class or year's mean: %s\nmodel height %d m" % [
+				where, info["coverage_note"], roundi(d["orography"])]
 	ui.chart.set_data(t, p, info.months, header)
 	ui.point.text = cell
 	_update_point_view()
@@ -860,7 +1332,9 @@ func _forget_pick() -> void:
 
 
 static func _where(lat: float, lon: float) -> String:
-	var lo := wrapf(lon, -180, 180)
+	# rounded first, so that -1e-15 is 0.0°N, not 0.0°S
+	lat = snappedf(lat, 0.1)
+	var lo := snappedf(wrapf(lon, -180, 180), 0.1)
 	return "%.1f°%s %.1f°%s" % [absf(lat), "N" if lat >= 0 else "S", absf(lo), "E" if lo >= 0 else "W"]
 
 
@@ -1042,6 +1516,12 @@ func _build_ui(layer: CanvasLayer) -> void:
 		ui.level.add_item(WIND_LEVELS[id][0])
 	ui.level.item_selected.connect(func(i): _set_wind_level(WIND_ORDER[i]))
 	box.add_child(ui.level)
+	ui.ocean_level = OptionButton.new()
+	ui.ocean_level.add_item("Surface layer")
+	ui.ocean_level.add_item("Whole moving layer")
+	ui.ocean_level.item_selected.connect(func(i): ocean_layer = i == 1; refresh())
+	ui.ocean_level.visible = false
+	box.add_child(ui.ocean_level)
 	ui.proj = OptionButton.new()
 	for n in ["Globe", "Map", "Equal-area map"]:
 		ui.proj.add_item(n)
@@ -1050,11 +1530,25 @@ func _build_ui(layer: CanvasLayer) -> void:
 	ui.view = OptionButton.new()
 	ui.view.add_item("Smooth")
 	ui.view.add_item("Model grid")
-	ui.view.tooltip_text = "Smooth: interpolated between the model cells. Model grid: each cell drawn flat."
-	ui.view.item_selected.connect(func(i): set_smooth(i == 0))
+	ui.view.add_item("Relief detail")
+	ui.view.add_item("Drawn detail (invented)")
+	ui.view.fit_to_longest_item = false
+	ui.view.clip_text = true
+	ui.view.set_item_disabled(2, true)
+	ui.view.set_item_tooltip(2, VIEW_RELIEF_TIP)
+	ui.view.set_item_tooltip(3, "Clouds and rain inside the model cells, made up; each cell's mean is the model's. Only at Now.")
+	ui.view.tooltip_text = "Smooth: interpolated between the model cells. Model grid: each cell drawn flat. Drawn detail: invented clouds and rain inside the cells (Now only)."
+	ui.view.item_selected.connect(set_view)
 	box.add_child(ui.view)
+	ui.side = Button.new()
+	ui.side.visible = false
+	ui.side.pressed.connect(func(): far_side = not far_side; _centre_view(); _sync_controls())
+	box.add_child(ui.side)
 
 	ui.legend_title = Label.new()
+	# long titles wrap: the panel keeps its width (a NaN range once widened it to 518 px)
+	ui.legend_title.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	ui.legend_title.custom_minimum_size = Vector2(PANEL_W, 0)
 	box.add_child(ui.legend_title)
 	ui.legend = VBoxContainer.new()
 	ui.legend.add_theme_constant_override("separation", 1)
@@ -1109,6 +1603,21 @@ func _build_ui(layer: CanvasLayer) -> void:
 	layer.add_child(ui.notice_box)
 
 	# H and L labels of the isobar map, drawn over the map or globe
+	# the label of drawn detail, on the map itself (so it is in every screenshot)
+	ui.detail_label = PanelContainer.new()
+	var sb := StyleBoxFlat.new()
+	sb.bg_color = Color(0.55, 0.12, 0.08, 0.85)
+	sb.set_content_margin_all(6)
+	ui.detail_label.add_theme_stylebox_override("panel", sb)
+	ui.detail_label.position = Vector2(host.CONTENT_LEFT + 8.0, 10.0)
+	ui.detail_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var dl := Label.new()
+	dl.text = "DRAWN DETAIL, INVENTED: clouds and rain inside the model cells are made up; each cell's mean is the model's"
+	dl.add_theme_font_size_override("font_size", 13)
+	ui.detail_label.add_child(dl)
+	ui.detail_label.visible = false
+	layer.add_child(ui.detail_label)
+
 	ui.marks = Control.new()
 	ui.marks.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	ui.marks.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -1138,8 +1647,15 @@ func _build_ui(layer: CanvasLayer) -> void:
 	ui.play = Button.new()
 	ui.play.text = "▶"
 	ui.play.custom_minimum_size = Vector2(36, 0)
-	ui.play.pressed.connect(func(): playing = not playing; ui.play.text = "❚❚" if playing else "▶")
+	ui.play.pressed.connect(_toggle_play)
 	row.add_child(ui.play)
+	ui.speed = OptionButton.new()
+	for n in play.SPEED_NAMES:
+		ui.speed.add_item(n)
+	ui.speed.select(play.speed)
+	ui.speed.tooltip_text = "Play speed: %s saved steps per second" % " / ".join(play.SPEEDS.map(func(x): return "%d" % x))
+	ui.speed.item_selected.connect(func(i): play.speed = i)
+	row.add_child(ui.speed)
 	ui.slider = HSlider.new()
 	ui.slider.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	ui.slider.size_flags_vertical = Control.SIZE_SHRINK_CENTER
@@ -1179,16 +1695,22 @@ func _sync_controls() -> void:
 	ui.slider.editable = n > 1
 	ui.slider.set_value_no_signal(index)
 	ui.period.text = period_label()
-	ui.alt.visible = d.has("alt_product") and archive != null and not expert_raw
+	ui.alt.visible = d.has("alt_product") and archive != null and not expert_raw and _has_relief()
+	ui.side.visible = star != null
+	ui.side.text = "Turn to the day side" if far_side else "Turn to the night side"
 	ui.alt.text = d.get("alt_label", "")
 	ui.anomaly.visible = _anomaly_allowed()
 	ui.alt.set_pressed_no_signal(alt)
 	ui.anomaly.set_pressed_no_signal(anomaly)
 	ui.maps.visible = not expert_raw
 	ui.level.visible = not expert_raw and d["style"] == "winds"
+	ui.ocean_level.visible = not expert_raw and d["style"] == "ocean" and _has_currents("layer")
+	ui.ocean_level.select(1 if ocean_layer else 0)
 	ui.level.select(WIND_ORDER.find(wind_level))
-	ui.view.visible = _has_view(d["style"])
-	ui.view.select(0 if smooth else 1)
+	ui.view.visible = _has_view(d["style"]) or _detail_possible()
+	ui.view.set_item_disabled(1, not _has_view(d["style"]))
+	ui.view.set_item_disabled(3, not _detail_possible())
+	ui.view.select(3 if _detail_on() else (0 if smooth or not _has_view(d["style"]) else 1))
 	ui.raw_box.visible = expert_raw
 	for i in order.size():
 		if order[i] == map_id:
@@ -1197,6 +1719,31 @@ func _sync_controls() -> void:
 		if ui.raw.get_item_text(i) == raw_var:
 			ui.raw.select(i)
 	ui.raw_level.set_value_no_signal(raw_level)
+
+
+## Play or pause the timeline (with drawn detail, as fast as its hours are drawn).
+func _toggle_play() -> void:
+	playing = not playing
+	play_failed = false
+	if not playing:
+		# a paused picture is always a saved hour
+		play.stop()
+	ui.play.text = "❚❚" if playing else "▶"
+
+
+## The view menu: 0 smooth, 1 model grid, 2 relief detail (not built), 3 drawn detail.
+func set_view(i: int) -> void:
+	if i == 3:
+		drawn[map_id] = true
+		legend_key = ""
+		refresh()
+		return
+	if DETAIL_MAPS.has(map_id):
+		drawn[map_id] = false
+	if i == 2:
+		_sync_controls()
+		return
+	set_smooth(i == 0)
 
 
 ## The smooth view or the model grid (the data are the same; a click shows the cell value

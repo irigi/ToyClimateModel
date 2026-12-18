@@ -30,6 +30,8 @@ pub fn transform(name: &str) -> (f64, f64) {
         }
         "precip" | "prsn" | "evap" | "precip_conv" | "precip_ls" => (0.0, 86400.0),
         "huss" | "q" => (0.0, 1000.0),
+        // condensed water path in g m⁻² (kg m⁻² values near 1e-5 would be subnormal in f16)
+        "clwvi" | "cwp_conv" => (0.0, 1000.0),
         _ => (0.0, 1.0),
     }
 }

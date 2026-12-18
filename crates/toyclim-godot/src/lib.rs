@@ -20,7 +20,9 @@ use toyclim_core::system::orbit::Orbit;
 
 mod archive;
 mod catalog;
+mod disk_cache;
 mod inputs;
+mod play;
 
 /// Data root for case inputs (`--data-root=`): where relative input paths are also looked
 /// up, e.g. the main checkout's git-ignored `reference/derived/` from a worktree.
@@ -404,6 +406,23 @@ impl ClimateModel {
             sea_ice: None,
         });
         rgba_image(r.width, r.height, &px)
+    }
+
+    /// The case's orbit: {tidally_locked, seasonless (no obliquity, circular orbit),
+    /// substellar_lon (degrees, of a tidally locked planet)};
+    /// empty without an orbit.
+    #[func]
+    fn get_orbit_info(&self) -> VarDictionary {
+        let mut d = VarDictionary::new();
+        if let Some(o) = &self.orbit {
+            d.set("tidally_locked", o.tidally_locked);
+            d.set(
+                "seasonless",
+                o.obliquity.abs() < 1e-9 && o.eccentricity.abs() < 1e-9,
+            );
+            d.set("substellar_lon", o.substellar_lon.to_degrees());
+        }
+        d
     }
 
     /// Sun now: (declination, substellar longitude) in degrees; zero without an orbit.

@@ -74,6 +74,8 @@ func _draw() -> void:
 		var w := f - i0
 		var tv := lerpf(t[i0], t[i1], w)
 		var pv := lerpf(p[i0], p[i1], w)
+		if not (is_finite(tv) and is_finite(pv)):
+			continue  # a month the run does not cover
 		var x: float = xs.call(f)
 		var yt := _y(tv, top, h)
 		var yp := _y(minf(pv, 100.0) / 2.0, top, h)
@@ -92,13 +94,18 @@ func _draw() -> void:
 	draw_string(font, Vector2(2, top - 3), "°C", HORIZONTAL_ALIGNMENT_LEFT, -1, fs - 1, COL_T)
 	draw_string(font, Vector2(right + 3, top - 3), "mm", HORIZONTAL_ALIGNMENT_LEFT, -1, fs - 1, COL_P)
 	# curves
-	var pt := PackedVector2Array()
-	var pp := PackedVector2Array()
+	# curves, broken where a month has no data (a run that does not cover it); a lone month
+	# is a dot
 	for i in n:
-		pt.append(Vector2(xs.call(float(i)), _y(t[i], top, h)))
-		pp.append(Vector2(xs.call(float(i)), _y(_peq(p[i]), top, h)))
-	draw_polyline(pp, COL_P, 2.0, true)
-	draw_polyline(pt, COL_T, 2.0, true)
+		if not (is_finite(t[i]) and is_finite(p[i])):
+			continue
+		var a := Vector2(xs.call(float(i)), _y(t[i], top, h))
+		var b := Vector2(xs.call(float(i)), _y(_peq(p[i]), top, h))
+		draw_circle(a, 2.0, COL_T)
+		draw_circle(b, 2.0, COL_P)
+		if i + 1 < n and is_finite(t[i + 1]) and is_finite(p[i + 1]):
+			draw_line(b, Vector2(xs.call(float(i + 1)), _y(_peq(p[i + 1]), top, h)), COL_P, 2.0, true)
+			draw_line(a, Vector2(xs.call(float(i + 1)), _y(t[i + 1], top, h)), COL_T, 2.0, true)
 	for i in n:
 		var label := months[i].substr(0, 1) if i < months.size() else str(i + 1)
 		draw_string(font, Vector2(xs.call(float(i)) - 4, size.y - 6), label, HORIZONTAL_ALIGNMENT_LEFT, -1, fs - 1, Color(0.2, 0.2, 0.2))

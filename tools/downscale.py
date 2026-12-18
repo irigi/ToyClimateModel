@@ -17,7 +17,7 @@ Usage:
       m² = (N_m² − σ²)(k² + l²)/σ²,  C_w = ρ_vs Γ_m / γ,  H_w = R_v T² / (L γ),
   with N_m = 0.005 s⁻¹, τ_c = τ_f = 1000 s, Γ_m = 6 K/km, γ = 6.5 K/km; the result is
   added to the interpolated model precipitation and clipped at zero.
-Writes <run>/downscaled/{tas,precip}_monthly.npy ([month][lat][lon], K and mm/month),
+Writes <run>/downscaled/{tas,precip}_monthly.npy ([month][lat][lon], K and mm per twelfth of 365.25 days),
 koppen.npy and a PNG of the Köppen classes over land (h > 0).
 """
 import argparse
@@ -132,14 +132,16 @@ def main():
     tas = np.load(c / "monthly_tas.npy").astype(float)
     if np.isnan(tas).any():
         raise SystemExit("monthly climatology incomplete; run at least one full year after the climatology start")
-    pr = np.load(c / "monthly_precip.npy").astype(float) * cal["year"] / len(cal["months"])
+    # mm per twelfth of 365.25 days in each calendar month (the class limits are Earth
+    # amounts; owner, 2026-12-17)
+    pr = np.load(c / "monthly_precip.npy").astype(float) * koppen.EARTH_MONTH_S
     orog = np.load(run / "fields" / "orog_000000.npy").astype(float)
     t_f = bilinear(tas, glat, glon, lat, lon)
     p_f = np.maximum(bilinear(pr, glat, glon, lat, lon), 0.0)
     h_model = bilinear(orog, glat, glon, lat, lon)
     t_f -= a.lapse / 1000.0 * (np.maximum(h, 0.0) - h_model)[None]
     if a.orographic:
-        month_s = cal["year"] / len(cal["months"])
+        month_s = koppen.EARTH_MONTH_S
         u_f = bilinear(np.load(c / "monthly_u850.npy").astype(float), glat, glon, lat, lon)
         v_f = bilinear(np.load(c / "monthly_v850.npy").astype(float), glat, glon, lat, lon)
         dh = np.maximum(h, 0.0) - np.maximum(h_model, 0.0)
@@ -154,11 +156,13 @@ def main():
     np.save(out / "precip_monthly.npy", p_f.astype(np.float32))
     land = h > 0
     codes = np.full((nlat, nlon), -1, int)
-    Tc = t_f - 273.15
+    Tc, p_k, note = koppen.annual_if_needed(meta, t_f - 273.15, p_f)
+    if note:
+        print(note)
     for jj in range(nlat):
         for ii in range(nlon):
             if land[jj, ii]:
-                codes[jj, ii] = koppen.CODE[koppen.classify(Tc[:, jj, ii], p_f[:, jj, ii])]
+                codes[jj, ii] = koppen.CODE[koppen.classify(Tc[:, jj, ii], p_k[:, jj, ii])]
     np.save(out / "koppen.npy", codes)
     w = np.cos(lat)[:, None] * np.ones((1, nlon))
     tot = (w * land).sum()

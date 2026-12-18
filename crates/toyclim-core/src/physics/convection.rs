@@ -149,6 +149,21 @@ pub struct SimplifiedBettsMiller {
     /// closure are not used: the trigger only gates this scheme's relaxation, which is
     /// otherwise unchanged. Shallow convection (P_q ≤ 0) is not gated.
     pub bl_trigger_rh: f64,
+    /// CAPE release (key `release_cape` \[J/kg\], 0 = off, the default; owner ruling on
+    /// question 91, 2026-12-17). A column whose CAPE exceeds it, with P_T > 0, in which
+    /// neither deep convection (P_q ≤ 0, or the humidity trigger `bl_trigger_rh` failed) nor
+    /// the configured shallow convection acts, is mixed by Frierson's "shallower" shallow
+    /// convection (see the type's doc comment): no precipitation, column water and moist
+    /// enthalpy conserved. Where the trigger failed P_q > 0, and the mixing needs a level
+    /// below which the precipitation integral is zero; without one nothing is done.
+    /// Counted in the diagnostic `conv_release` (present only with the key on), not in
+    /// `conv_shallow` or `conv_skipped`. Why: at 0.3 bar the trigger left columns with CAPE
+    /// near 17 000 J/kg to large-scale condensation alone, which grew single-cell storms
+    /// until the vertical advection broke its Courant limit (docs/progress.md, 2026-12-17,
+    /// question 91). The value 8000 J/kg used in the records is an assumption, not tuned
+    /// (ruling 2); whether the release becomes the default, for every planet alike, is
+    /// decided after the Earth retuning of questions 53–56 (ruling 3).
+    pub release_cape: f64,
     /// RK4 sub-steps per layer for the parcel ascent. With the exact LCL search, one
     /// sub-step is accurate to ~0.001 K for L26-type layers (see the test).
     pub substeps: usize,
@@ -222,13 +237,16 @@ impl SimplifiedBettsMiller {
 impl SimplifiedBettsMiller {
     /// Frierson's "shallower" shallow convection (see the type's doc comment) for a column
     /// with CAPE > 0 whose moisture adjustment over `top..l` would moisten. Returns false
-    /// (nothing done) when no level p_shall with zero precipitation exists.
+    /// (nothing done) when no level p_shall with zero precipitation exists. `crossing`: for
+    /// a column whose adjustment over `top..l` would dry (P_q > 0, the CAPE release where the
+    /// humidity trigger failed), require a zero crossing of the precipitation integral.
     fn shallow_adjust(
         &self,
         ctx: &ColumnCtx,
         st: &mut ColumnState,
         tp: &[f64],
         top: usize,
+        crossing: bool,
     ) -> bool {
         let l = st.nlev;
         let planet = ctx.planet;
@@ -243,7 +261,14 @@ impl SimplifiedBettsMiller {
             c += d(k);
             cum[k] = c;
         }
-        let Some(j) = (top + 1..l).find(|&j| cum[j] > 0.0) else {
+        // With P_q ≤ 0 (cum[top] ≤ 0 up to rounding: the shallow-convection case) the first j
+        // with cum[j] > 0 has cum[j − 1] ≤ 0. With P_q > 0 the integral over top..l is
+        // positive and that j need not close the budget, so a zero crossing cum[j] > 0 ≥
+        // cum[j − 1] is required there: lower down, or nothing (question 91 review: the
+        // prototype clamped f and lost water in this case). The P_q ≤ 0 search is kept as it
+        // was, so that existing runs stay bitwise.
+        let Some(j) = (top + 1..l).find(|&j| cum[j] > 0.0 && (!crossing || cum[j - 1] <= 0.0))
+        else {
             return false;
         };
         // fraction of layer j − 1 that makes the integral exactly zero (d_{j−1} < 0)
@@ -319,13 +344,20 @@ impl ColumnScheme for SimplifiedBettsMiller {
         "simplified_betts_miller"
     }
     fn diagnostics(&self) -> &'static [&'static str] {
-        &[
+        // `conv_release` only with the key on, so that runs without it keep their outputs
+        const NAMES: [&str; 6] = [
             "precip_conv",
             "cape",
             "conv_active",
             "conv_skipped",
             "conv_shallow",
-        ]
+            "conv_release",
+        ];
+        if self.release_cape > 0.0 {
+            &NAMES
+        } else {
+            &NAMES[..5]
+        }
     }
     fn apply(
         &self,
@@ -374,15 +406,18 @@ impl ColumnScheme for SimplifiedBettsMiller {
             pq += (st.q[k] - qref(tp[k], p[k])) * dp[k];
             pt += cp / lv * (tp[k] - st.t[k]) * dp[k];
         }
+        let release = self.release_cape > 0.0 && cape > self.release_cape && pt > 0.0;
         if pq <= 0.0 {
             let done = pt > 0.0
                 && match self.shallow {
                     Shallow::None => false,
-                    Shallow::Shallower => self.shallow_adjust(ctx, st, tp, top),
+                    Shallow::Shallower => self.shallow_adjust(ctx, st, tp, top, false),
                     Shallow::Qref => self.qref_adjust(ctx, st, tp, top),
                 };
             if done {
                 diag[4] += 1.0;
+            } else if release && self.shallow_adjust(ctx, st, tp, top, false) {
+                diag[5] += 1.0;
             } else {
                 diag[3] += 1.0;
             }
@@ -393,7 +428,11 @@ impl ColumnScheme for SimplifiedBettsMiller {
             return;
         }
         if self.bl_trigger_rh > 0.0 && !self.bl_triggered(ctx, st) {
-            diag[3] += 1.0;
+            if release && self.shallow_adjust(ctx, st, tp, top, true) {
+                diag[5] += 1.0;
+            } else {
+                diag[3] += 1.0;
+            }
             return;
         }
         diag[2] += 1.0;

@@ -7,6 +7,8 @@ use godot::prelude::*;
 use serde_json::Value;
 use std::io::{Read, Seek, SeekFrom};
 use std::path::{Path, PathBuf};
+use toyclim_core::atlas::archive::month_coverage;
+use toyclim_core::atlas::weather::WeatherStream;
 use toyclim_core::config::ModelKind;
 
 /// Folders inside a run that are not runs themselves (skipped by the walk).
@@ -45,6 +47,14 @@ pub struct RunInfo {
     pub has_now: bool,
     pub planet: String,
     pub tidally_locked: bool,
+    /// "all months", "covers Jan only (Feb: 3 of 122 samples in part)", "months not known".
+    pub months: String,
+    /// The ocean's own currents (`uo`, `vo`) saved.
+    pub has_currents: bool,
+    /// Near-surface winds (`uas`, `vas`) in the climatology, the snapshots or the weather.
+    pub has_winds: bool,
+    /// Interval of the weather stream \[h\] (0: none).
+    pub weather_hours: f64,
 }
 
 impl RunInfo {
@@ -102,6 +112,52 @@ pub fn read_run(root: &Path, dir: &Path) -> Option<RunInfo> {
     let has_now = has_file(&dir.join("fields"), |n| {
         n.starts_with("tas_") && n.ends_with(".npy")
     }) || (has_weather && has_file(&dir.join("weather"), |n| n.starts_with("tas")));
+    // which months the climatology covers (the same rule as the explorer)
+    let names: Vec<String> = meta
+        .pointer("/calendar/months")
+        .and_then(Value::as_array)
+        .map(|a| {
+            a.iter()
+                .filter_map(|m| m.as_str().map(String::from))
+                .collect()
+        })
+        .filter(|v: &Vec<String>| !v.is_empty())
+        .unwrap_or_else(|| (1..=12).map(|m| format!("M{m}")).collect());
+    // which months the run covers, by the explorer's own rule (sums.json, else the weather
+    // stream's sample times, else a NaN scan)
+    let year = num("/calendar/year")
+        .or_else(|| num("/config/orbit/year"))
+        .unwrap_or(365.25 * 86400.0);
+    let dt = num("/config/dt").unwrap_or(0.0);
+    let ngrid =
+        (meta.pointer("/grid/nlat")?.as_u64()? * meta.pointer("/grid/nlon")?.as_u64()?) as usize;
+    let stream = WeatherStream::open(dir, ngrid).and_then(Result::ok);
+    let months = match month_coverage(
+        dir,
+        names.len(),
+        year,
+        dt,
+        stream.as_ref().map(|w| (w.times.as_slice(), w.every)),
+    ) {
+        Some(c) => match c.note(&names) {
+            n if n.is_empty() => "all months".to_string(),
+            n => n.trim_start_matches("this run ").to_string(),
+        },
+        None => "months not known".to_string(),
+    };
+    let saved = |v: &str| {
+        has_file(&dir.join("climatology"), |n| {
+            n == format!("monthly_{v}.npy") || n == format!("mean_{v}.npy")
+        }) || has_file(&dir.join("fields"), |n| n.starts_with(&format!("{v}_")))
+            || dir.join("weather").join(v).exists()
+    };
+    let has_currents = saved("uo") && saved("vo");
+    let has_winds = saved("uas") && saved("vas");
+    let weather_hours = std::fs::read_to_string(dir.join("weather/weather.json"))
+        .ok()
+        .and_then(|t| serde_json::from_str::<Value>(&t).ok())
+        .and_then(|w| w.get("every_s").and_then(Value::as_f64))
+        .map_or(0.0, |s| s / 3600.0);
     let (days, days_configured) = match last_diagnostics_time(dir) {
         Some(t) => (t / 86400.0, false),
         None => (num("/config/length").unwrap_or(0.0) / 86400.0, true),
@@ -136,6 +192,10 @@ pub fn read_run(root: &Path, dir: &Path) -> Option<RunInfo> {
             .and_then(|c| c.pointer("/orbit/tidally_locked"))
             .and_then(Value::as_bool)
             .unwrap_or(false),
+        months,
+        has_currents,
+        has_winds,
+        weather_hours,
     })
 }
 
@@ -294,6 +354,10 @@ impl ViewerCatalog {
                 d.set("now", r.has_now);
                 d.set("planet", r.planet.as_str());
                 d.set("tidally_locked", r.tidally_locked);
+                d.set("months", r.months.as_str());
+                d.set("currents", r.has_currents);
+                d.set("winds", r.has_winds);
+                d.set("weather_hours", r.weather_hours);
                 d
             })
             .collect()
