@@ -374,6 +374,8 @@ def class_fractions(codes):
     cw = np.cos(lat)[:, None]
     c = np.asarray(codes)
     tot = float((cw * (c >= 0)).sum())
+    if tot == 0.0:  # no land (an aquaplanet): no class has a share
+        return {}
     return {name: float((cw * (c == k)).sum()) / tot for k, (name, _) in enumerate(koppen.CLASSES)}
 
 
