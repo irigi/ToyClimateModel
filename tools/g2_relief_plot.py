@@ -7,6 +7,9 @@
   tools/g2_relief_plot.py detail <world_dir> [...] --out FIG
       per world: the step-b relief (relief/detail.npy); a 40°x40° zoom, raster | detail (| ETOPO at
       0.25° for Earth's folder, etopo_q.npy); hypsometry of raster, detail (and ETOPO).
+  tools/g2_relief_plot.py rivers NAME=DIR[:Z.npy] [...] --out FIG [--zoom LAT LON]
+      per dataset (a step-c folder <world>/relief, or a `toyclim world drainage` folder with its heightmap):
+      the relief with rivers (A >= 10^4 km^2, width by log area) and lakes, and a 40°x40° zoom.
 """
 import argparse
 import os
@@ -127,15 +130,66 @@ def detail_fig(worlds, out, zoom=None):
     fig.savefig(out, dpi=100)
 
 
+def rivers_fig(sets, out, zoom=None, a_c=1e4):
+    fig, axs = plt.subplots(len(sets), 2, figsize=(19, 4.9 * len(sets)), squeeze=False,
+                            gridspec_kw=dict(width_ratios=[2, 1]))
+    for r, spec in enumerate(sets):
+        name, rest = spec.split("=", 1)
+        d, _, zp = rest.partition(":")
+        z = np.load(zp if zp else os.path.join(d, "relief.npy")).astype(float)
+        area = np.load(os.path.join(d, "area.npy")).astype(float)
+        lakes = np.load(os.path.join(d, "lakes.npy")).astype(float)
+        ocean = np.load(os.path.join(d, "ocean.npy")) > 0.5
+        nl, nc = z.shape
+        riv = (~ocean) & (area >= a_c)
+        # global
+        shaded(axs[r, 0], z, [0, 360, -90, 90], f"{name}: relief, rivers (A ≥ {a_c:.0e} km²) and lakes (> 50 m)")
+        ii, jj = np.nonzero(riv)
+        lw = np.log10(area[riv] / a_c) + 0.3
+        axs[r, 0].scatter((jj + 0.5) * 360 / nc, 90 - (ii + 0.5) * 180 / nl, s=lw * 0.6, c="navy", lw=0)
+        li, lj = np.nonzero((lakes > 50) & ~ocean)
+        axs[r, 0].scatter((lj + 0.5) * 360 / nc, 90 - (li + 0.5) * 180 / nl, s=0.4, c="cyan", lw=0)
+        axs[r, 0].set_xlim(0, 360)
+        axs[r, 0].set_ylim(-90, 90)
+        # zoom
+        s = int(40 * nl / 180)
+        if zoom is not None:
+            i = int((90 - zoom[0]) * nl / 180)
+            j = int((zoom[1] % 360) * nl / 180)
+        else:
+            big = np.where(riv, area, 0)
+            i, j = np.unravel_index(np.argmax(big), big.shape)
+        i0 = int(np.clip(i - s // 2, 0, nl - s))
+        cols = (np.arange(j - s // 2, j + s // 2) % nc)
+        zz = z[i0:i0 + s][:, cols]
+        lat0 = 90 - i0 * 180 / nl
+        lon0 = (j - s // 2) * 360 / nc
+        shaded(axs[r, 1], zz, [lon0, lon0 + 40, lat0 - 40, lat0], "zoom 40°×40°: rivers, lakes")
+        rz = riv[i0:i0 + s][:, cols]
+        az = area[i0:i0 + s][:, cols]
+        ii, jj = np.nonzero(rz)
+        axs[r, 1].scatter(lon0 + (jj + 0.5) * 40 / s, lat0 - (ii + 0.5) * 40 / s,
+                          s=(np.log10(az[rz] / a_c) + 0.3) * 6, c="navy", lw=0)
+        lz = (lakes[i0:i0 + s][:, cols] > 50) & ~ocean[i0:i0 + s][:, cols]
+        ii, jj = np.nonzero(lz)
+        axs[r, 1].scatter(lon0 + (jj + 0.5) * 40 / s, lat0 - (ii + 0.5) * 40 / s, s=3, c="cyan", lw=0)
+        axs[r, 1].set_xlim(lon0, lon0 + 40)
+        axs[r, 1].set_ylim(lat0 - 40, lat0)
+    fig.tight_layout()
+    fig.savefig(out, dpi=100)
+
+
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("what", choices=["raster", "detail"])
+    ap.add_argument("what", choices=["raster", "detail", "rivers"])
     ap.add_argument("worlds", nargs="+")
     ap.add_argument("--out", required=True)
     ap.add_argument("--zoom", type=float, nargs=2, default=None, help="centre lat lon of the zoom")
     a = ap.parse_args()
     if a.what == "raster":
         raster_fig(a.worlds, a.out)
+    elif a.what == "rivers":
+        rivers_fig(a.worlds, a.out, a.zoom)
     else:
         detail_fig(a.worlds, a.out, a.zoom)
 
