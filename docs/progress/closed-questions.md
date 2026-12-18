@@ -1051,3 +1051,10 @@ Moved unchanged from `docs/progress.md` on 2026-12-05 (question 16, with the own
     Chavas papers if they give it, else one calibration on Earth; (5) PI and ventilation from the 5-daily profiles; (6)
     the open assumptions proposed and marked with a DOI; (7) idle read-ahead. Built on branch `storms` (entry
     2026-12-18): size from Chavas & Reed 2019, no calibration. Resolved.
+135. **P10: held crust pools per piece, not per plate** (entry 2026-12-18 (6)). Ruling 1 of the "#89 merged" order
+    pools per plate and per continuous coast. Each piece keeps its own cells, so a coast that runs across two pieces of
+    one plate is two pools, each making its own cells. Options: (a) keep pools per piece (as built; the pieces of a plate
+    move together, and the held volume is below 0.5 % of the start in all but one run); (b) pool across the pieces of a
+    plate in world coordinates (a coastline found over the cells the plate owns in the world). Proposal: (a). Numbered 127 at first;
+    renumbered by the owner. **Owner, 2026-12-18 ("Ruling: seed 310, option (b)"):** pools per piece accepted; leftover
+    collision crust at margin thickness accepted (row 2 passes on all seeds). Resolved.

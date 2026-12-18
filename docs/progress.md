@@ -78,7 +78,7 @@ Format per SPEC.md §10 item 10. Newest entry at the bottom.
 | PV Vegetation–climate feedback (new 2026-12-07, between P7 and P8) | 2026-12-13 (branch `pv-vegetation`): item 1 (single-column tests) passes, item 2 (`mode = "off"` bitwise) regress PASS; no 3-D coupling yet. **To do in item 3:** the climate accumulator into the restart file; the seasonal tree form decided (question 37, ruling 7); the Earth land-mean bucket of 150 kg m⁻² checked on the Earth map; vegetation roughness must be combined with `land_z0` before terrain roughness is ever non-zero (owner, 2026-12-15, ruling 6); season-aware tree form `gdd_a11` column stage built behind `tree_form` (default `brovkin1997`, 2026-12-16) |
 | P8 Local statistics, downscaling, biomes, exports | tools started 2026-12-18 (branch `p8-maps`, not accepted): loader, downscaling with cell means kept (1e-8 relative as written on Earth, test world, TropoPlate) and the model's own lapse rate; steps 4–8 next, step 9 waits for the final Earth run (questions 116, 117) |
 | P9 Viewer | **V0 done 2026-12-07** (branch `p9-v0-explorer`, stacked on `explorer`): Explorer and Expert modes, timeline, 7 maps, climate chart, playback of saved runs. **V1 mostly done 2026-12-07** (branch `p9-v1-weather`, stacked on V0): weather stream (bitwise neutral), winds with isobars, ocean drift, heat transport, meteogram; P/PET and the monsoon annotation wait for papers (question 23). Screenshots `docs/figures/P9/` for the owner |
-| P10 World generator | spec accepted 2026-12-07 (SPEC.md P10); **stages revised 2026-12-13** (plate history in place of the snapshot G1, import first; `docs/plans/p10-tectonic-history.md`, accepted by the owner's merge of PR #29 on 2026-12-15, which went into `p6b-q35`; brought to main by the review-fixes PR); G1–G3 run in parallel with the physics; **G3a (import) built 2026-12-16** (branch `p10-g3a-import`): rows 7 and 6 (ETOPO part) met bitwise; G1a not started; **G1a built 2026-12-16** (branch `p10-g1a`): rows 8, 9, 12 met, row 11 not met (question 52); import record waits for the heightmap; **plates design built 2026-12-17** (worktree `tcm-wt-plates`): #61, #62 merged (rows 2, 8, 9, 11, 12); PR C #64 (collisions, belts, joins, decay; row 10; questions 101, 102 ruled); PR D (`toyclim world generate --seed N`, short form: three worlds meet row 2, one ran 1 year at T21 without abort); PR E1 #68 merged (joining rules of 2026-12-17, row 9 by three cover checks, question 103); **PR E2 (rifting, motions) 2026-12-17**: acceptance on ten unseen seeds passes (rows 2, 8, 9, 10, 11, 12), questions 104 and 105 closed, #76 merged; **PR F1 (crust budget: margins, arcs, rest thickness, pit check) 2026-12-17**: acceptance passes on ten seeds, question 106 closed; **question 107 ruled 2026-12-17, built 2026-12-18**: #80 (constant water), #81 (7 plates, joins keep the clock, accreted arcs, stretched margins), PR 3 (hotspots), each acceptance on ten seeds passes; CHECKPOINT, questions 109 (sourced start, default length) and 110 (stretching width); **109 and 110 ruled and built 2026-12-18 (branch `p10-start`, not pushed): stopped on row 9 (seed 305), questions 112, 113, 115; **112 and 113 ruled and built 2026-12-18: acceptance passes on ten seeds (whole cells, held volume, basins)**; **held crust pooled per coast 2026-12-18 (branch `p10-coast-pool`, not pushed): held 0.2–0.6 % of the start; STOPPED on row 9 (seed 310, a cell without crust at 412.5 Myr) after the review's fix; question 127**; missing fine relief, erosion; **G3b PR 1 (PNG, GeoTIFF input) 2026-12-18** (branch `p10-g3b-image`): row 7 bitwise for PNG and GeoTIFF; **PR 2 (alternative Earths)** (branch `p10-g3b-earth`): row 6 (ETOPO part) bitwise, remake byte-identical, three example worlds run 30 days at T21; CHECKPOINT, question 118 |
+| P10 World generator | spec accepted 2026-12-07 (SPEC.md P10); **stages revised 2026-12-13** (plate history in place of the snapshot G1, import first; `docs/plans/p10-tectonic-history.md`, accepted by the owner's merge of PR #29 on 2026-12-15, which went into `p6b-q35`; brought to main by the review-fixes PR); G1–G3 run in parallel with the physics; **G3a (import) built 2026-12-16** (branch `p10-g3a-import`): rows 7 and 6 (ETOPO part) met bitwise; G1a not started; **G1a built 2026-12-16** (branch `p10-g1a`): rows 8, 9, 12 met, row 11 not met (question 52); import record waits for the heightmap; **plates design built 2026-12-17** (worktree `tcm-wt-plates`): #61, #62 merged (rows 2, 8, 9, 11, 12); PR C #64 (collisions, belts, joins, decay; row 10; questions 101, 102 ruled); PR D (`toyclim world generate --seed N`, short form: three worlds meet row 2, one ran 1 year at T21 without abort); PR E1 #68 merged (joining rules of 2026-12-17, row 9 by three cover checks, question 103); **PR E2 (rifting, motions) 2026-12-17**: acceptance on ten unseen seeds passes (rows 2, 8, 9, 10, 11, 12), questions 104 and 105 closed, #76 merged; **PR F1 (crust budget: margins, arcs, rest thickness, pit check) 2026-12-17**: acceptance passes on ten seeds, question 106 closed; **question 107 ruled 2026-12-17, built 2026-12-18**: #80 (constant water), #81 (7 plates, joins keep the clock, accreted arcs, stretched margins), PR 3 (hotspots), each acceptance on ten seeds passes; CHECKPOINT, questions 109 (sourced start, default length) and 110 (stretching width); **109 and 110 ruled and built 2026-12-18 (branch `p10-start`, not pushed): stopped on row 9 (seed 305), questions 112, 113, 115; **112 and 113 ruled and built 2026-12-18: acceptance passes on ten seeds (whole cells, held volume, basins)**; **held crust pooled per coast 2026-12-18 (branch `p10-coast-pool`, not pushed): held 0.2–0.6 % of the start; stopped on row 9 (seed 310, a cell without crust at 412.5 Myr), passes with the cover rule (a world cell goes to the lowest-ψ piece with crust near it); question 135 closed**; missing fine relief, erosion; **G3b PR 1 (PNG, GeoTIFF input) 2026-12-18** (branch `p10-g3b-image`): row 7 bitwise for PNG and GeoTIFF; **PR 2 (alternative Earths)** (branch `p10-g3b-earth`): row 6 (ETOPO part) bitwise, remake byte-identical, three example worlds run 30 days at T21; CHECKPOINT, question 118 |
 | P11 Extended envelope | needs go-ahead |
 
 ## Versions
@@ -4018,7 +4018,7 @@ gateways are one cell at T21.
 
 **Next:** PR 3 (painted worlds) after the owner's word on this checkpoint.
 
-## 2026-12-18 (6) — P10 plates: held crust pooled per coast — STOPPED on row 9, seed 310 (branch `p10-coast-pool`, not pushed; worktree `tcm-wt-plates`)
+## 2026-12-18 (6) — P10 plates: held crust pooled per coast — stopped on row 9, seed 310; passes after the cover rule of entry (7) (branch `p10-coast-pool`; worktree `tcm-wt-plates`)
 
 Order "#89 merged; pool the held crust along a coast, then question 115", step 1 (ruling 1: pooled per plate and per
 continuous coast; ruling 2: a filled basin cell rests at its new thickness, accepted as built). Stage G2 went to Opus 7
@@ -4042,7 +4042,7 @@ and G3b to Opus 8 (owner, 2026-12-18); this session keeps `plates/`.
 - Review (/code-review high, 7 findings): the place was the largest single entry (now summed per cell); the leftover
   counted as received (`carried`); a coast needed a cell that takes margin (any sea next to land now); orphans moved by
   straight angle (now over the sea); pools at mixed thicknesses (always margin thickness); entries matched to coasts by
-  neighbourhood (each on exactly one coast cell now); pools are per piece, not per plate (question 127). Six fixed.
+  neighbourhood (each on exactly one coast cell now); pools are per piece, not per plate (question 135). Six fixed.
   Second review (/code-review high, 2 findings, on the final diff): on a piece with no land, deposits too small for a
   cell were held one by one and never added up (in worlds 1–10, 0–68 such entries, ≤ 0.026 % of the start): fixed, they
   pool in the open sea and make the piece's first cell where the deposit fell short (an *assumption*); what a collision
@@ -4117,7 +4117,88 @@ along the ridges.
 `pending_tests.rs` 330, `collide.rs` 625, `mod.rs` 698).
 
 ### Next
-The owner's call on the seed-310 cell (the stop rule). Then question 115, option (b), as its own PR.
+Owner, 2026-12-18 ("Ruling: seed 310, option (b)"): keep the landless fix; one fix round on the sliver, a rule about
+cover at new edges with a test that fails without it; then the whole acceptance; if it fails, fall back to backing the
+landless fix out. Question 135 (was 127) closed. See entry (7).
+
+## 2026-12-18 (7) — P10 plates: cover rule at new plate edges — acceptance passes on every row (branch `p10-coast-pool`; worktree `tcm-wt-plates`)
+
+Owner, 2026-12-18 ("Ruling: seed 310, option (b)"): commit the work in progress and push the branch (done, a678492, no
+PR); keep the landless fix; one fix round on the sliver at a new plate edge, with a rule about cover, not a special
+case; then the whole acceptance. Question 127 is question 135, closed (pools per piece; leftover collision crust at
+margin thickness).
+
+### The rule (`plates/moment.rs`, `moment_at_datum`)
+- **Before:** a world cell went to the piece lowest in ψ there. A piece whose crust near a new edge never got inside
+  its own line (seed 310: piece 0 had one crust cell at ψ ≈ −0.001 edge, no inside crust within two rings) could be
+  lowest at a cell where it had no crust; the cell was shown without crust (`filled`), though pieces 1, 8 and 12 had
+  crust there.
+- **Now:** the owner of a world cell is the piece lowest in ψ *among the pieces with crust within two rings of the
+  cell* (`crust_at`). Only when no piece has crust there does the cell go to the lowest ψ, counted in `filled` (the
+  check stays: `filled == 0` in every acceptance step). Nothing about this cell or seed; no distance or threshold
+  added. The next-ψ field (`psi_next`) is unchanged: the lowest ψ of the other pieces.
+- **Test** `pieces_tests::gap_cell_goes_to_a_piece_with_crust`: two hemispheres, the cell's own piece moved just
+  outside (ψ = 0.05 edge), the other piece lower (0.01 edge) but with its crust removed at the cell: the cell goes to the
+  piece with crust and `filled` is 0. Fails without the rule ("cells shown without crust", left 1).
+- Seed 310 alone to 412.5 Myr: `filled` 0 (it was 1). The cover rule changes only what a moment shows; the pieces'
+  crust and budget are untouched (the step never reads a moment; worlds 1–10 held the same volume in the same number
+  of entries as in run B).
+
+### Acceptance, run C (all of the branch) — passes every row
+| | result |
+|---|---|
+| seeds 301–310, 500 Myr | passes: overlap ≤ 0.411 edge (seed 301), gaps ≤ 0.246; pits 0–3 per seed (3 of 3405, 0.09 %; limit 0.2 %); water ≤ 5.2e-15; 7 plates at the end on every seed; no half-made cell at any step; `filled` 0 |
+| plate cover, seeds 11–40 | passes, largest overlap 0.251 |
+| record of 1 Gyr, 301–303 | passes: overlap ≤ 0.456, pits 0–4, land at the end 0.246–0.277 |
+
+### Held volume (aim: well under 0.5 % of the start; not tuned)
+| | held at the end, share of the start | entries | largest entry |
+|---|---|---|---|
+| worlds 1–10, 500 Myr | 0.0031 (0.0026–0.0037) | 367–984 (27–40 carried) | 0.019 % |
+| acceptance 301–310, 500 Myr | 0.002–0.003, seed 305 0.006 | – | – |
+| worlds 1–3, 1 Gyr | 0.0040–0.0047 | 423–793 | 0.016 % |
+| record 301–303, 1 Gyr | 0.003–0.004 | – | – |
+| before (#89), 500 Myr / 1 Gyr | 0.019–0.035 / 0.049–0.054 | 325–538 | – |
+
+Seed 305 (0.6 %) is the one run above the aim, as in run A; nothing was tuned to move it.
+
+### Worlds 1–10, 500 Myr (mean (range))
+Budget per year: eroded 4.25 km³ (2.63–5.33), returned 0.35, held 0.06 (0.05–0.06), arcs 1.19 (1.07–1.28), turned 0.06;
+sea floor made 2.02 km², subducted 1.81; continental area by stretching 0.04, turned 0.15, removed by collisions 0.25.
+
+| Myr | continental area | land | median land [m] | flooded continent | sea-floor mean age [Myr] | > 200 Myr |
+|---|---|---|---|---|---|---|
+| 1 | 0.409 | 0.303 | 733 | 0.106 | 65 | 0.002 |
+| 125 | 0.381 (0.365–0.406) | 0.346 | 1270 | 0.038 | 117 | 0.167 |
+| 250 | 0.374 (0.347–0.398) | 0.335 | 1325 | 0.043 | 151 | 0.336 |
+| 375 | 0.359 (0.331–0.389) | 0.318 | 1330 | 0.046 | 164 | 0.339 |
+| 500 | 0.349 (0.318–0.388) | 0.303 (0.281–0.347) | 1317 (1069–1567) | 0.052 | 174 (149–200) | 0.326 (0.238–0.416) |
+
+Old sea floor, worlds 1–3 at 1 Gyr: 0.198 / 0.393 / 0.254 of the ocean older than 200 Myr (mean age 142 / 217 / 147
+Myr, oldest 1158 / 1066 / 1134 Myr); at 500 Myr 0.383 / 0.325 / 0.375. Question 115 (the sea floor that never sinks) is
+next.
+
+### Figures (redrawn, opened)
+- `p10_start_s1_history.png`: 8 plates at the start, 7 in every later panel; ragged coasts with island arcs and brown
+  collision belts; at 500 Myr a long northern continent and four southern ones. No speckle on the coasts. World 2's
+  figures are byte-identical to the committed ones (its run did not change).
+- `p10_start_s3_history.png`: the large western continent splits by 250 Myr; at 500 Myr many mid-sized continents and
+  island chains.
+- `p10_old_sea_floor_s1.png` (1 Gyr): one large basin of floor older than 300 Myr at 0–40° N, 0–50° E between
+  continents, polar aprons, young floor along the ridges.
+- `p10_old_sea_floor_s3.png`: old floor in the Arctic and in bays at 20° N–20° S east of 30° E and on the southern margins.
+
+### Format
+Unchanged from entry (6): each held entry in `plates.json` has the field `carried`. Saved moments and `world.json`
+unchanged.
+
+### Checks
+Terrain tests 87 passed, 10 ignored (the long ones ran above); clippy and fmt clean. Files under 700 lines (`moment.rs`
+145, `pieces_tests.rs` 404, `pending.rs` 412, `pending_tests.rs` 377, `collide.rs` 628, `mod.rs` 698, unchanged).
+
+### Next
+Question 115, option (b) (a collapsing transform, the old side under the young; Stern & Gerya 2018,
+doi:10.1016/j.tecto.2017.10.014), as its own PR; then the sea-floor ages again. Option (c) only after asking.
 
 ## Open questions for the owner
 
@@ -4196,11 +4277,6 @@ Latest ruling each; history in [open-questions.md](progress/open-questions.md), 
     423 km), logged as a viewer constant in `docs/tuning.md` and never touched for another planet (ruling 4's
     fallback); (c) take the size from another paper that gives magnitudes (a fetch first). Expected for (b): a factor
     of about 0.4, pressures near the observed (not tested). Needs the owner.
-127. **P10: held crust pools per piece, not per plate** (entry 2026-12-18 (6)). Ruling 1 of the "#89 merged" order
-    pools per plate and per continuous coast. Each piece keeps its own cells, so a coast that runs across two pieces of
-    one plate is two pools, each making its own cells. Options: (a) keep pools per piece (as built; the pieces of a plate
-    move together, and the held volume is below 0.5 % of the start in all but one run); (b) pool across the pieces of a
-    plate in world coordinates (a coastline found over the cells the plate owns in the world). Proposal: (a).
 115. **P10: a rule by which old sea floor sinks** (entry 2026-12-18 (2), step 3; numbered 111 there, renumbered by the
     owner: 111 was taken). **Owner, 2026-12-18:** build nothing yet; after the PR of questions 112 and 113, option (b)
     as its own PR, then measure the ages again; (c) only if more than 5 % of the sea floor is still older than 200 Myr,

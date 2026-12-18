@@ -55,6 +55,13 @@ F_p = −F_q for a pair, so one edge serves both plates and neither gap nor over
 alone would make row 9 empty, the test also limits the disagreement of the two plates about their
 edge to half a cell.
 
+*Changed 2026-12-18 (owner's ruling "seed 310, option (b)").* The owner is the piece with the smallest ψ **among those
+with crust within two rings of the cell**; only when none has, the smallest ψ, and the cell counts as shown without crust
+(`filled`, which row 9's check requires to be 0). A piece whose edge passes a gap cell with no crust behind it has
+nothing to show there: on seed 310 at 412.5 Myr piece 0 kept one cell with crust just above the inside line (ψ ≈ −0.001
+edge, never inside) and so the lowest ψ in a gap of 0.04 edge, with no inside crust within two rings. Where the piece
+lowest in ψ has crust, which was every cell of every run before, nothing changes.
+
 *Row 9's cover, changed 2026-12-17 (owner's ruling on question 103, PR E1).* The check "the crust cells of all
 pieces sum to 4π within 1 %" counted whole cells of each piece's own grid with ψ < 0. Edges often pass just
 beside a node, more often just outside (seed 103 at 450 Myr: 138 own-grid cells 0–0.1 edge outside, 80 within

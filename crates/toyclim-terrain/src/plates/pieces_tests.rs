@@ -374,3 +374,31 @@ fn restart_with_joins() {
     assert!(json(&a) == json(&c), "restart with joins differs");
     check_cover(&c);
 }
+
+/// A gap cell (no piece inside) where the piece lowest in ψ has no crust within two rings (a sliver
+/// whose last cell sits on the inside line, as on seed 310 at 412.5 Myr): the cell goes to the next
+/// piece, which has crust there, and no cell is shown without crust.
+#[test]
+fn gap_cell_goes_to_a_piece_with_crust() {
+    let mut h = super::activity_tests::hemispheres(5, 0.0, |_, _| {
+        super::activity_tests::crust(false, crate::elevation::NEW_OCEAN_CRUST_THICKNESS)
+    });
+    let e = h.grid.max_edge();
+    let x = normalize([0.3, 0.6, 0.4]);
+    let p1 = (0..2)
+        .find(|&p| h.psi_at(p, x) < 0.0)
+        .expect("x inside a piece");
+    let p0 = 1 - p1;
+    let w = h.grid.nearest(x);
+    let x = h.grid.pos[w];
+    // the cell opens to a gap: piece 1 just outside, piece 0 lower still, with no crust there
+    let k1 = h.grid.nearest(h.plates[p1].to_plate(x));
+    h.plates[p1].psi[k1] = 0.05 * e;
+    let k0 = h.grid.nearest(h.plates[p0].to_plate(x));
+    h.plates[p0].psi[k0] = 0.01 * e;
+    h.plates[p0].crust[k0] = None;
+    let m = h.moment();
+    assert_eq!(m.filled, 0, "cells shown without crust");
+    assert_eq!(m.owner[w], p1);
+    assert!((m.psi[w] - 0.05 * e).abs() < 1e-12 && (m.psi_next[w] - 0.01 * e).abs() < 1e-12);
+}

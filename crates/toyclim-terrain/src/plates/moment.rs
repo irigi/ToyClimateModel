@@ -22,21 +22,28 @@ impl Plates {
         m
     }
 
-    /// The present moment with heights above the datum (sea level 0).
+    /// The present moment with heights above the datum (sea level 0). A world cell belongs to the
+    /// piece lowest in ψ among those with crust within two rings of it ([`Plates::crust_at`]): a
+    /// piece whose edge passes the cell with no crust behind it (a sliver narrower than a cell,
+    /// its last cell on the inside line and not inside, as on seed 310 at 412.5 Myr) has nothing
+    /// to show there. With no such piece, the lowest in ψ, and the cell is counted in `filled`.
     pub(super) fn moment_at_datum(&self) -> PlateMoment {
         let cells = par_map(self.grid.len(), self.threads, |w| {
             let x = self.grid.pos[w];
-            let (mut own, mut next) = ((f64::INFINITY, 0), f64::INFINITY);
-            for p in 0..self.plates.len() {
-                let v = self.psi_at(p, x);
-                if v < own.0 {
-                    next = own.0;
-                    own = (v, p);
-                } else {
-                    next = next.min(v);
-                }
-            }
-            (own, next, self.crust_at(own.1, x))
+            let mut by: Vec<(f64, usize)> = (0..self.plates.len())
+                .map(|p| (self.psi_at(p, x), p))
+                .collect();
+            by.sort_unstable_by(|a, b| a.0.total_cmp(&b.0).then(a.1.cmp(&b.1)));
+            let (own, crust) = by
+                .iter()
+                .find_map(|&(v, p)| self.crust_at(p, x).map(|c| ((v, p), Some(c))))
+                .unwrap_or((by[0], None));
+            let next = by
+                .iter()
+                .filter(|o| o.1 != own.1)
+                .map(|o| o.0)
+                .fold(f64::INFINITY, f64::min);
+            (own, next, crust)
         });
         let mut m = PlateMoment {
             owner: Vec::new(),
@@ -52,7 +59,7 @@ impl Plates {
             belt: Vec::new(),
         };
         for ((psi, p), next, crust) in cells {
-            // no crust within two rings: a sliver of a plate narrower than a cell, at a new edge
+            // no piece has crust within two rings of the cell
             m.filled += usize::from(crust.is_none());
             let c = crust.unwrap_or(PlateCrust {
                 continental: false,
