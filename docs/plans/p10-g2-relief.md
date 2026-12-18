@@ -48,10 +48,10 @@ seeds 1–3 (section 8): free, the raster reaches −10.4 / +11.5 km against the
 island (`docs/figures/P10/g2/raster_s123_free.png`); f = 0.25 still shows the moats, extremes ±8.9 km
 (`raster_s123_bound025.png`); **f = 0 (proposed default)** keeps the moment's extremes and its hypsometry, but a cell at a
 local peak becomes a flat plateau of its own hexagonal shape (`raster_s123_bound0.png`), which step b's detail and step c's
-valleys then cut. Question 118, item 1.
+valleys then cut. Question 120, item 1.
 
 Number of sweeps: 200 **[choice]**, Tobler's own count. Measured (test `sweeps_converge`, level 3 on 1°, cells about 8 pixels
-across as level 5 on 0.25°): the largest change in the last sweep is 22 / 2.6 / 0.31 m after 10 / 100 / 400 sweeps for cell
+across as level 5 on 0.25°): the largest change in the last sweep is 22 / 2.6 / 0.89 m after 10 / 100 / 400 sweeps for cell
 values spread over 3 km. Means kept to 5e-12 m; 1 and 2 threads bitwise equal. Cost and maps for seeds 1–3 in section 8.
 
 ## 3. Step b: fractal detail
@@ -192,7 +192,7 @@ threads), remapped at 0.25° on 2 threads (`toyclim world remap worlds/plates_sN
 The land fraction of the raster is not the history's: the coastline moves where a smooth surface crosses 0. Step d re-solves
 the sea level for the world's water (row 2's water is kept, the land fraction is reported).
 
-## 9. Questions for the owner (at this checkpoint; question 118 in `docs/progress.md`)
+## 9. Questions for the owner (at this checkpoint; question 120 in `docs/progress.md`)
 
 1. The raster's bounds (section 2): f = 0 (no invented extremes; hexagonal plateaus at local peaks until steps b–c), free
    (Tobler's surface; troughs around islands, extremes ±10 km), or a value between?

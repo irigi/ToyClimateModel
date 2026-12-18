@@ -97,7 +97,7 @@ fn sweeps_converge() {
         .report
         .last_change_max
     };
-    let (a, b, c) = (step(10), step(100), step(1000));
+    let (a, b, c) = (step(10), step(100), step(400));
     eprintln!("change in the last sweep after 10 / 100 / 400 sweeps: {a:.2} / {b:.2} / {c:.2} m");
     assert!(b < a && c < b, "{a} {b} {c}");
 }
@@ -170,4 +170,28 @@ fn bounds_hold_and_means_kept() {
     assert!(b.report.bound_excess_max < 1.0, "{:?}", b.report);
     let (blo, bhi) = range(&b.z);
     assert!(blo >= lo - 1.0 && bhi <= hi + 1.0);
+}
+
+/// Review: a pixel whose own cell has a belt age gets a finite one (a corner without a belt and of zero
+/// weight must not make it NaN).
+#[test]
+fn belt_age_finite_where_the_cell_has_one() {
+    let mut m = moment(3, |_, rng| 1000.0 * rng.uniform());
+    let g = Icosphere::new(3);
+    m.belt_since = g
+        .pos
+        .iter()
+        .map(|x| {
+            if x[0] > 0.1 {
+                50.0 + 100.0 * x[2]
+            } else {
+                f64::NAN
+            }
+        })
+        .collect();
+    let r = rasterise(&m, FineGrid { nlat: 90 }, RasterSettings::default(), 2);
+    let bad = (0..r.z.len())
+        .filter(|&w| m.belt_since[r.cell[w] as usize].is_finite() && !r.belt_since[w].is_finite())
+        .count();
+    assert_eq!(bad, 0);
 }

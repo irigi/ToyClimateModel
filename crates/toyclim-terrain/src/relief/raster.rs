@@ -150,7 +150,13 @@ pub fn rasterise(m: &Moment, fine: FineGrid, s: RasterSettings, threads: usize) 
             let p = fine.pos(i, j);
             let k = g.nearest(p);
             let c = corners(&g, &tri, k, p);
-            let lin = |f: &[f64]| c.iter().map(|&(v, w)| w * f[v]).sum::<f64>();
+            // corners of zero weight are left out: 0 × NaN would be NaN
+            let lin = |f: &[f64]| {
+                c.iter()
+                    .filter(|x| x.1 > 0.0)
+                    .map(|&(v, w)| w * f[v])
+                    .sum::<f64>()
+            };
             let belt = if c.iter().any(|&(v, w)| w > 0.0 && m.belt_since[v].is_nan()) {
                 m.belt_since[k]
             } else {
