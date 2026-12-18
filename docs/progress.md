@@ -4367,6 +4367,14 @@ A locked world with continents and an ocean needs a model run; none was made, pe
 - `atlas_hab1_both.png`: the locked aquaplanet. A warm, rainy dayside is centred on 180°; the night side is below
   −40 °C; the relief is flat; the snow line is drawn on the model grid. Every unavailable layer gives its reason.
 - `atlas_ben1_land.png`: no panel, and the list of 19 layers that are not available, each with its reason.
+- `atlas_t42_explorer.png`: the earlier Earth run; its maps look like x81's, with wind roses written (15 layers). The snow
+  line along the Arctic edge is above 6000 m, with blank cells beside it.
+  - Measured: 125 cells above 8 km (up to 23.6 km in the northernmost row) and 181 blank. Blank means the summer lapse
+    rate is Γ ≤ 0.1 K/km, which the rule leaves undefined. Above 8 km, Γ is small but positive, so (T − T*)/Γ is huge.
+  - These cells are over sea ice: their median summer Γ is 0.00 K/km, and only 2 of the 306 are on land.
+  - x81 has 8 cells above 8 km, all over the subtropical sea, and none blank.
+  - The fine `glacier_possible` layer does not use the snow line, so it is unaffected. Masking the snow line to land
+    would remove almost all of these cells; that would change the layer's rule, so it was not done.
 
 ### Not done
 - A dry world's temperature maps: downscaling needs both temperature and precipitation. A temperature-only path would
