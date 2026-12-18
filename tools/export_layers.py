@@ -70,7 +70,8 @@ def tif(out, name, arr, ctx, nodata=None, unit="", extra=None, label=None):
     geotiff.write_geotiff(out / f"{name}.tif", arr, ctx["radius"], dlon=360.0 / w, dlat=180.0 / h, nodata=nodata,
                           description=f"{name} [{unit}]. {label or ctx['label']}", planet=ctx["planet"])
     rec = ctx["meta"].setdefault(name, {})
-    rec.update({"geotiff": f"{name}.tif", "unit": unit, "nodata": nodata, "dtype": str(arr.dtype)} | (extra or {}))
+    nd = "nan" if isinstance(nodata, float) and np.isnan(nodata) else nodata  # JSON has no NaN
+    rec.update({"geotiff": f"{name}.tif", "unit": unit, "nodata": nd, "dtype": str(arr.dtype)} | (extra or {}))
 
 
 def main():
@@ -78,19 +79,42 @@ def main():
     ap.add_argument("downscaled", help="the --out folder of tools/downscale.py")
     ap.add_argument("--outdir", default=None)
     ap.add_argument("--no-geotiff", action="store_true")
+    ap.add_argument("--radius", type=float, default=None,
+                    help="the planet's radius [m] for the GeoTIFFs (default: from the run's meta.json)")
     a = ap.parse_args()
-    export(a.downscaled, a.outdir, not a.no_geotiff)
+    export(a.downscaled, a.outdir, not a.no_geotiff, a.radius)
 
 
-def export(downscaled, outdir=None, geotiff_on=True):
+def same_run(a, b):
+    try:
+        return a is not None and b is not None and pathlib.Path(a).resolve() == pathlib.Path(b).resolve()
+    except (TypeError, OSError):
+        return False
+
+
+def find_planet(dj, d):
+    """The planet record of the run named in downscaled.json; a relative run path (older folders) is
+    looked for from the current folder and from the downscaled folder's ancestors."""
+    run = dj.get("run")
+    if run:
+        p = pathlib.Path(run)
+        for c in [p] if p.is_absolute() else [p] + [a / p for a in d.resolve().parents]:
+            try:
+                return json.loads((c / "meta.json").read_text())["planet"], c
+            except (OSError, KeyError, ValueError, TypeError):
+                continue
+    raise SystemExit(f"export_layers: the run's meta.json is needed for the planet's radius and was not found "
+                     f"(downscaled.json names run {run!r}); give --radius")
+
+
+def export(downscaled, outdir=None, geotiff_on=True, radius=None):
     d = pathlib.Path(downscaled)
     dj = json.loads((d / "downscaled.json").read_text())
     label = dj["label"]
-    planet = {"radius": 6371220.0, "name": "planet"}
-    try:
-        planet = json.loads((pathlib.Path(dj["run"]) / "meta.json").read_text())["planet"]
-    except (OSError, KeyError):
-        pass
+    if radius is not None:
+        planet, run = {"radius": radius, "name": "planet"}, dj.get("run")
+    else:
+        planet, run = find_planet(dj, d)
     T = np.load(d / "tas_monthly.npy", mmap_mode="r")
     P = np.load(d / "precip_monthly.npy", mmap_mode="r")
     codes = np.load(d / "koppen.npy", mmap_mode="r")
@@ -131,16 +155,21 @@ def export(downscaled, outdir=None, geotiff_on=True):
     tif(out, "elevation", np.load(d / "elev.npy", mmap_mode="r").astype(np.float32), ctx, unit="m")
     fu = d / "further"
     try:
-        fl = json.loads((fu / "further_layers.json").read_text())["layers"]
-    except (OSError, KeyError, ValueError):
-        fl = {}
+        fj = json.loads((fu / "further_layers.json").read_text())
+    except (OSError, ValueError):
+        fj = {}
+    fl = fj.get("layers", {})
+    further_other = fj and not same_run(fj.get("run"), run)
     for name, unit, kind in [("whittaker", "class code (further_layers.json), 0 outside, -1 sea", "i"),
                              ("biotemperature", "degC", "f"), ("glacier_possible", "1 above the snow line, -1 sea", "i"),
-                             ("glacier_fine", "1 = glacier (SPEC glacier mask)", "i")]:
+                             ("glacier_fine", "1 glacier (SPEC glacier mask), 0 land without, -1 sea", "i")]:
         f = fu / f"{name}.npy"
-        if f.exists():
+        if f.exists() and further_other:
+            meta[name] = {"status": f"not exported: {fu} was made from run {fj.get('run')}, not {run}"}
+        elif f.exists():
             arr = np.load(f, mmap_mode="r")
-            lab = (fl.get("glacier" if name == "glacier_fine" else name) or {}).get("label")
+            g = fl.get("glacier") or {}
+            lab = g.get("fine_label") if name == "glacier_fine" else (fl.get(name) or {}).get("label")
             if kind == "i":
                 tif(out, name, np.asarray(arr).astype(np.int16), ctx, nodata=-1, unit=unit, label=lab)
             else:
@@ -149,19 +178,24 @@ def export(downscaled, outdir=None, geotiff_on=True):
             meta[name] = {"status": f"not available: {f} missing (run tools/layers.py)"}
     rv = d / "rivers"
     try:
-        rlab = json.loads((rv / "rivers.json").read_text())["label"]
-    except (OSError, KeyError, ValueError):
-        rlab = None
+        rj = json.loads((rv / "rivers.json").read_text())
+    except (OSError, ValueError):
+        rj = {}
+    rlab = rj.get("label") or ("Rivers and lakes routed from the model's runoff climatology (statistical "
+                               "post-processing, not model output).")
+    rivers_other = rj and not same_run(rj.get("run"), run)
     for name, unit, kind in [("discharge", "m3/s", "f"), ("lake_depth", "m (filled depressions)", "f"), ("basin", "basin id (flat index of the mouth), -1 sea", "b")]:
         f = rv / f"{name}.npy"
-        if f.exists():
+        if f.exists() and rivers_other:
+            meta[f"river_{name}"] = {"status": f"not exported: {rv} was made from run {rj.get('run')}, not {run}"}
+        elif f.exists():
             arr = np.load(f, mmap_mode="r")
             arr = np.asarray(arr).astype(np.int32 if kind == "b" else np.float32)
             tif(out, f"river_{name}", arr, ctx, nodata=-1 if kind == "b" else None, unit=unit, label=rlab,
                 extra={"note": "rivers grid (tools/rivers.py --res), not the heightmap grid"})
         else:
             meta[f"river_{name}"] = {"status": f"not available: {f} missing (run tools/rivers.py)"}
-    (out / "layers.json").write_text(json.dumps(meta, indent=2))
+    (out / "layers.json").write_text(json.dumps(meta, indent=2, allow_nan=False))
     print(out)
     return out
 

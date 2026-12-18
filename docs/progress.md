@@ -3956,7 +3956,7 @@ Post-processing only; no model change, no new dependency. Files: `tools/geotiff.
   Pillow, which comes with matplotlib, reads the values as a second reader. `gdalinfo` and QGIS are not installed.
 
 ### Measured
-- `tools/test_geotiff.py`: 48 checks, 0 failed.
+- `tools/test_geotiff.py`: 55 checks (rule 7 was added after the review), 0 failed.
   - Synthetic files: values exact in five types (Pillow and GDAL); bounds (0, −90, 360, 90); north up; geographic.
   - Sphere radius 6,371,220 m for Earth and 3,389,500 m for Mars (GDAL reads `SPHEROID[…,6371220,0]`).
   - A window (350°E, 10°N, 0.25°) has the right bounds; nodata and the label read back.
@@ -3972,8 +3972,19 @@ Post-processing only; no model change, no new dependency. Files: `tools/geotiff.
   The continents are in place and north is up. The annual temperature runs from about −40 °C over Antarctica to above
   30 °C in the Sahel; the rivers are on their basins.
 
+### Review (`/code-review medium`) and fixes
+Four findings, all fixed and tested (rule 7):
+1. When `downscaled.json` named a relative run that could not be found, the radius silently fell back to Earth's.
+   Now:
+   - downscale, layers and rivers record the resolved run;
+   - the exporter looks for the run from the current folder and from the downscaled folder's ancestors;
+   - if it is not found, the export stops with a reason (`--radius` overrides).
+2. `layers.json` held a bare `NaN`; nodata is now `"nan"` and the file is strict JSON.
+3. `glacier_fine` had no sea value. It now has −1 at sea and its own fine-grid label.
+4. Further and river layers of another run were exported. They are now skipped, with a status naming both runs.
+
 ### Checks
-- `/code-review`: see the PR. `scripts/check`: no Rust change.
+- `scripts/check`: no Rust change.
 
 ### Not done
 - Compression and tiling (not needed below 4 GiB). Multi-band files: each month would be a band, and the guide asks for

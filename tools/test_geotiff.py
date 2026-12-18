@@ -16,6 +16,13 @@ RULE (written 2026-12-18 before the first run of this test):
    (12.5°E, 46.5°N), (290°E, −20°N) and (0.04°E, 89.96°N) equals the mean of the downscaled monthly tas
    there (float32, to 1e-4 K); koppen_codes equals koppen.npy at those points; every file has the
    label in its description.
+7. (Added after the code review, 2026-12-18.) Exports of a synthetic world (tools/test_downscale.py
+   fake_world, with layers.py and a rivers folder): (a) a 3 389 500 m world, downscaled from a relative
+   run path and exported from another folder, writes 3 389 500 m into every GeoTIFF (GeoDoubleParams,
+   read with Pillow); a downscaled.json whose run is not found stops the export with a reason, and
+   `--radius` overrides; (b) layers.json is strict JSON (no NaN); (c) glacier_fine.tif is −1 exactly
+   where the downscaled land is < 0.5; (d) a rivers folder of another run is not exported, with a
+   status naming both runs.
 
 Usage: .venv/bin/python -I tools/test_geotiff.py [--gdal-python /path/to/python-with-rasterio]
 """
@@ -70,6 +77,86 @@ for spec in json.loads(sys.argv[1]):
         out[spec["path"]] = d
 print(json.dumps(out))
 """
+
+
+def test_review(tmp):
+    import shutil
+    import test_downscale as td
+    import downscale
+    import export_layers
+    import layers
+    from PIL import Image
+    from world_data import open_run
+    run, _ = td.fake_world(tmp / "runs" / "mars", lapse=0.005)
+    meta = json.loads((run / "meta.json").read_text())
+    meta["planet"]["radius"] = 3389500.0
+    meta["config"]["surface"]["snow_cap"] = 5000.0
+    (run / "meta.json").write_text(json.dumps(meta))
+    w = open_run(run)
+    h = np.asarray(w.heightmap())
+    jr, kc = w.cells_of(*h.shape)
+    num = np.zeros((w.nlat, w.nlon))
+    den = np.zeros((w.nlat, w.nlon))
+    idx = (jr[:, None] * np.ones((1, h.shape[1]), int), kc[None, :] * np.ones((h.shape[0], 1), int))
+    np.add.at(num, idx, (h > 0).astype(float))
+    np.add.at(den, idx, 1.0)
+    np.save(run / "fields/land_123456.npy", num / den)
+    snw = np.where(num / den >= 0.5, 5000.0, 0.0)[None].repeat(12, 0).astype(np.float32)  # all land at the cap
+    np.save(run / "climatology/monthly_snw.npy", snw)
+    cwd = os.getcwd()
+    try:
+        os.chdir(tmp)
+        downscale.downscale(open_run("runs/mars"), tmp / "ds", log=lambda s: None)  # a relative run path
+    finally:
+        os.chdir(cwd)
+    layers.make_layers(run, tmp / "ds", tmp / "ds" / "further", log=lambda s: None)
+    # (d) a rivers folder of another run
+    (tmp / "ds" / "rivers").mkdir()
+    np.save(tmp / "ds" / "rivers" / "discharge.npy", np.ones((90, 180), np.float32))
+    (tmp / "ds" / "rivers" / "rivers.json").write_text(json.dumps({"run": "/elsewhere/other_run", "label": "x"}))
+    elsewhere = tmp / "elsewhere"
+    elsewhere.mkdir()
+    try:
+        os.chdir(elsewhere)
+        out = export_layers.export(tmp / "ds")
+    finally:
+        os.chdir(cwd)
+    radii = {}
+    for f in sorted(out.glob("*.tif")):
+        with Image.open(f) as im:
+            radii[f.name] = im.tag_v2[34736]
+    ok = radii and all(abs(v[0] - 3389500.0) < 1e-6 and abs(v[1] - 3389500.0) < 1e-6 for v in radii.values())
+    check("7a. a relative run path, exported from another folder: the planet's radius in every GeoTIFF", ok,
+          f"{len(radii)} files, {sorted({v[0] for v in radii.values()})}")
+    txt = (out / "layers.json").read_text()
+
+    def no_nan(c):
+        raise ValueError(f"non-JSON constant {c}")
+    try:
+        js = json.loads(txt, parse_constant=no_nan)
+        check("7b. layers.json is strict JSON", True, f"biotemperature nodata {js['biotemperature']['nodata']!r}")
+    except ValueError as e:
+        check("7b. layers.json is strict JSON", False, str(e))
+    g = np.array(Image.open(out / "glacier_fine.tif"))
+    land = np.load(tmp / "ds" / "land.npy") >= 0.5
+    check("7c. glacier_fine: -1 exactly at sea, 0/1 on land", np.array_equal(g == -1, ~land) and set(np.unique(g[land])) <= {0, 1}
+          and (g == 1).any(), f"values {sorted(np.unique(g))}, glacier pixels {(g == 1).sum()}")
+    st = js.get("river_discharge", {}).get("status", "")
+    check("7d. rivers of another run are not exported", not (out / "river_discharge.tif").exists()
+          and "other_run" in st and str(run.resolve()) in st, st[:100])
+    dj = json.loads((tmp / "ds" / "downscaled.json").read_text())
+    check("7a. downscaled.json records the resolved run", dj["run"] == str(run.resolve()), dj["run"])
+    dj["run"] = "no/such/run"
+    (tmp / "ds" / "downscaled.json").write_text(json.dumps(dj))
+    try:
+        export_layers.export(tmp / "ds", tmp / "ds" / "x")
+        check("7a. a run that is not found stops the export", False)
+    except SystemExit as e:
+        check("7a. a run that is not found stops the export", "--radius" in str(e), str(e)[:90])
+    out2 = export_layers.export(tmp / "ds", tmp / "ds" / "y", radius=1234567.0)
+    with Image.open(out2 / "temp_annual.tif") as im:
+        check("7a. --radius overrides", abs(im.tag_v2[34736][0] - 1234567.0) < 1e-6)
+    shutil.rmtree(tmp / "ds" / "x", ignore_errors=True)
 
 
 def test_real(layers_dir, gdal_python):
@@ -164,6 +251,8 @@ def main():
                 check("4. Mars: nodata NaN", r["nodata"] is not None and np.isnan(r["nodata"]))
             else:
                 check("3. window bounds", np.allclose(r["bounds"], [350, 10 - 0.25 * 40, 350 + 0.25 * 60, 10], atol=1e-9), f"{r['bounds']}")
+    with tempfile.TemporaryDirectory(dir=os.environ.get("TMPDIR")) as t:
+        test_review(pathlib.Path(t))
     if a.real and a.gdal_python:
         test_real(pathlib.Path(a.real), a.gdal_python)
     print(f"test_geotiff: {len(FAILS)} failed")

@@ -352,9 +352,12 @@ def make_layers(run, downscaled=None, out=None, figures=False, log=print, glacie
                                             "the fit covers summer T of -4..10 degC and extratropical glaciers."}
         if "glacier" in arrays:
             jrow, kcol = world.cells_of(*ds["land"].shape)
-            gfine = arrays["glacier"][jrow][:, kcol] & (np.asarray(ds["land"]) >= 0.5)
-            np.save(out / "glacier_fine.npy", gfine.astype(np.int8))
+            fl = np.asarray(ds["land"]) >= 0.5
+            gfine = np.where(fl, arrays["glacier"][jrow][:, kcol], -1).astype(np.int8)  # -1 sea
+            np.save(out / "glacier_fine.npy", gfine)
             rec["glacier"]["fine_file"] = "glacier_fine.npy"
+            rec["glacier"]["fine_label"] = (FINE_LABEL + " The model-grid glacier mask on the fine grid by the model's "
+                                            "cell membership, on downscaled land; 1 glacier, 0 land without, -1 sea.")
     else:
         why = mismatch or f"layer not available: no downscaled folder at {downscaled} (run tools/downscale.py first)"
         for n in ("whittaker", "biotemperature", "glacier_possible"):
@@ -364,7 +367,7 @@ def make_layers(run, downscaled=None, out=None, figures=False, log=print, glacie
                                "biotemperature is written (question in docs/progress.md)"}
     rec["p_pet"] = {"status": "not available",
                     "why": "layer not available: P/PET (Priestley & Taylor 1972) is built after guide steps 6-8"}
-    info = {"run": str(world.run), "downscaled": str(downscaled), "layers": rec, "seconds": round(time.time() - t0, 1)}
+    info = {"run": str(world.run.resolve()), "downscaled": str(downscaled), "layers": rec, "seconds": round(time.time() - t0, 1)}
     (out / "further_layers.json").write_text(json.dumps(info, indent=2))
     for n, r in rec.items():
         log(f"{n:18s} {r['status']}" + ("" if r["status"] == "written" else f": {r['why']}"))
