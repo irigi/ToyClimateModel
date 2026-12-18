@@ -1,7 +1,7 @@
 //! Tests of the painted worlds (G3b, `edit::paint`).
 
 use super::paint::{self, Mode, PaintSettings};
-use super::tests::{geotiff, grey_png, tmp};
+use super::tests::{geotiff, grey_png, tmp, GEOG};
 use std::path::{Path, PathBuf};
 
 fn root() -> PathBuf {
@@ -351,6 +351,57 @@ fn thin_strokes_kept_and_holes_refused() {
     let e = paint::paint(&settings(&img, Mode::Mask, 0.05)).unwrap_err();
     assert!(e.contains("2160"), "{e}");
     std::fs::remove_dir_all(&d).ok();
+}
+
+/// A GeoTIFF places itself: a mask stored from 180° W is put where it was drawn; settings that
+/// contradict its georeference are refused.
+#[test]
+fn geotiff_mask_places_itself() {
+    let d = tmp("paint_geotiff");
+    // 36 × 18 at 10°, columns from 180° W: land in the column 0..10° E only (column 18)
+    let (w, h) = (36, 18);
+    let data: Vec<i16> = (0..w * h)
+        .map(|k| if k % w == 18 { 1 } else { 0 })
+        .collect();
+    let t = d.join("m.tif");
+    std::fs::write(
+        &t,
+        geotiff(
+            w,
+            h,
+            &data,
+            Some([10.0, 10.0, 0.0]),
+            Some([0.0, 0.0, 0.0, -180.0, 90.0, 0.0]),
+            &GEOG,
+            &[],
+        ),
+    )
+    .unwrap();
+    let (m, _) = paint::paint(&settings(&t, Mode::Mask, 10.0)).unwrap();
+    for j in 0..h {
+        for i in 0..w {
+            assert_eq!(m.data[j * w + i] > 0.0, i == 0, "({i}, {j})");
+        }
+    }
+    let mut s = settings(&t, Mode::Mask, 10.0);
+    s.image.lon0 = 90.0;
+    let e = paint::paint(&s).unwrap_err();
+    assert!(e.contains("places itself"), "{e}");
+    std::fs::remove_dir_all(&d).ok();
+}
+
+/// The folder of a world from a bare `world.json` (the remake of a world from inside its folder).
+#[test]
+fn worlds_dir_of_a_bare_world_json() {
+    let cwd = std::env::current_dir().unwrap();
+    assert_eq!(
+        super::worlds_dir_of(Path::new("world.json")).unwrap(),
+        cwd.parent().unwrap()
+    );
+    assert_eq!(
+        super::worlds_dir_of(Path::new("/a/worlds/x/world.json")).unwrap(),
+        Path::new("/a/worlds")
+    );
 }
 
 /// The example settings parse; the colour mask reads as the mean of R, G, B.

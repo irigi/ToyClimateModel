@@ -268,7 +268,7 @@ fn import_bytes(
     r
 }
 
-const GEOG: [(u16, u16); 3] = [(1024, 2), (1025, 1), (2054, 9102)];
+pub(super) const GEOG: [(u16, u16); 3] = [(1024, 2), (1025, 1), (2054, 9102)];
 
 #[test]
 fn geotiff_places_itself() {

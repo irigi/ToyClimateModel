@@ -431,11 +431,13 @@ pub struct Plane {
     pub hash: u64,
 }
 
-/// Read a PNG or TIFF as a [`Plane`] (any colour type of PNG: the mean of R, G, B).
+/// Read a PNG or TIFF as a [`Plane`] (any colour type of PNG: the mean of R, G, B). A GeoTIFF is
+/// placed by its own georeference (global latitude–longitude only, as in the import).
 pub fn read_plane(path: &Path, lon0: f64, south_first: bool) -> Result<Plane, String> {
     let ctx = |e: String| format!("{}: {e}", path.display());
     let bytes = std::fs::read(path).map_err(|e| ctx(e.to_string()))?;
     let hash = import::fnv1a64(&bytes);
+    let mut placed = None;
     let (v, h, w): (Vec<f32>, usize, usize) = if super::png::is_png(&bytes) {
         let img = super::png::decode(&bytes).map_err(ctx)?;
         let c = img.channels;
@@ -453,6 +455,18 @@ pub fn read_plane(path: &Path, lon0: f64, south_first: bool) -> Result<Plane, St
         (v, img.height, img.width)
     } else if super::tiff::is_tiff(&bytes) {
         let r = super::tiff::decode(&bytes).map_err(ctx)?;
+        if r.geo.is_some() {
+            // a GeoTIFF places itself (as in the import); settings that say otherwise are refused
+            let pl = super::tiff::placement(&r).map_err(ctx)?;
+            if (lon0 != 0.0 && lon0 != pl.lon0) || (south_first && !pl.south_first) {
+                return Err(ctx(format!(
+                    "the GeoTIFF places itself (lon0 {}°, south first {}); give no other lon0 or \
+                     south_first",
+                    pl.lon0, pl.south_first
+                )));
+            }
+            placed = Some((pl.lon0, pl.south_first));
+        }
         if let Some(k) = (0..r.data.len())
             .find(|&k| !r.data[k].is_finite() || r.nodata.is_some_and(|n| r.data[k] == n))
         {
@@ -482,7 +496,10 @@ pub fn read_plane(path: &Path, lon0: f64, south_first: bool) -> Result<Plane, St
             nlat: h,
             nlon: w,
         },
-        Layout { south_first, lon0 },
+        {
+            let (lon0, south_first) = placed.unwrap_or((lon0, south_first));
+            Layout { south_first, lon0 }
+        },
     )
     .map_err(ctx)?;
     Ok(Plane {
@@ -719,9 +736,16 @@ pub fn paint(s: &PaintSettings) -> Result<(Heightmap, PaintReport), String> {
             fill_sketch(&ordered, &mask, nlat, nlon)
         }
     };
-    // ridges: the largest contribution of the stroke sets, on land only
+    // ridges: the largest contribution of the stroke sets, on land only; each set is folded in
+    // as soon as it is made, so memory does not grow with the number of ridges
     let mut add = vec![0.0f64; nlat * nlon];
-    let mut sets: Vec<Vec<f64>> = Vec::new();
+    let mut any = false;
+    let mut fold = |set: Vec<f64>| {
+        for (a, x) in add.iter_mut().zip(set) {
+            *a = a.max(x);
+        }
+        any = true;
+    };
     if let Some(r) = &s.ridges {
         check_ridge(r.height_m, r.width_km)?;
         let p = read_plane(&r.file, r.lon0, r.south_first)?;
@@ -729,7 +753,7 @@ pub fn paint(s: &PaintSettings) -> Result<(Heightmap, PaintReport), String> {
         let max = rv.iter().copied().fold(0.0, f64::max);
         if max > 0.0 {
             let st: Vec<f64> = rv.iter().map(|&x| (x / max).max(0.0)).collect();
-            sets.push(ridge(&st, nlat, nlon, r.height_m, r.width_km));
+            fold(ridge(&st, nlat, nlon, r.height_m, r.width_km));
         }
     }
     for l in &s.ridge_lines {
@@ -741,17 +765,12 @@ pub fn paint(s: &PaintSettings) -> Result<(Heightmap, PaintReport), String> {
             .iter()
             .map(|&b| if b { 1.0 } else { 0.0 })
             .collect();
-        sets.push(ridge(&st, nlat, nlon, l.height_m, l.width_km));
-    }
-    for set in &sets {
-        for (a, &x) in add.iter_mut().zip(set) {
-            *a = a.max(x);
-        }
+        fold(ridge(&st, nlat, nlon, l.height_m, l.width_km));
     }
     // a ridge lifts the land to at least the plain (Earth's median height at that distance from
     // the sea) plus the ridge; it does not stack on a sketch's own highlands
     let mut ridge_pixels = 0;
-    if !sets.is_empty() {
+    if any {
         let plain = match s.image.mode {
             Mode::Mask => h.clone(),
             Mode::Sketch => fill_mask(&mask, nlat, nlon),
@@ -851,13 +870,14 @@ pub fn paint_world(req: &PaintRequest) -> Result<(crate::world::WorldFiles, Pain
         case: dir.join(format!("{}.toml", req.name)),
         dir,
     };
-    let case = crate::world::world_case(&template, &req.name, &files.heightmap)?
-        .replacen(
-            "written by `toyclim world import`",
-            "written by `toyclim world paint` (painted world)",
-            1,
-        )
-        .replacen("(imported heightmap)", "(painted world)", 1);
+    let case = super::relabel_case(
+        &crate::world::world_case(&template, &req.name, &files.heightmap)?,
+        "`toyclim world paint` (painted world)",
+        req.settings
+            .description
+            .as_deref()
+            .unwrap_or("painted world"),
+    )?;
     std::fs::create_dir_all(&files.dir).map_err(|e| format!("{}: {e}", files.dir.display()))?;
     toyclim_core::io::npy::write(&files.heightmap, &h.data, &[h.nlat, h.nlon])
         .map_err(|e| format!("{}: {e}", files.heightmap.display()))?;
@@ -919,13 +939,11 @@ pub fn remake_request(
             ));
         }
     }
-    let dir = world_json.parent().ok_or("world.json has no folder")?;
     Ok(PaintRequest {
         name: j["name"].as_str().ok_or("world.json: no name")?.into(),
         settings,
         template: PathBuf::from(j["template"].as_str().ok_or("world.json: no template")?),
-        worlds_dir: worlds_dir
-            .unwrap_or_else(|| dir.parent().unwrap_or(Path::new(".")).to_path_buf()),
+        worlds_dir: worlds_dir.map_or_else(|| super::worlds_dir_of(world_json), Ok)?,
         force: true,
     })
 }

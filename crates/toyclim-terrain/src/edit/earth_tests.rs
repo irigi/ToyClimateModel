@@ -346,7 +346,8 @@ fn settings_examples_and_remake() {
     toyclim_core::io::npy::write(&base, &b.data, &[b.nlat, b.nlon]).unwrap();
     let settings: EarthSettings = toml::from_str(&format!(
         r#"
-description = "A \"test\" world"
+description = """A "test" world \\ with a backslash
+and a second line"""
 [base]
 file = "{}"
 [[edit]]
@@ -391,11 +392,20 @@ shift_m = -50.0
     assert_eq!(read(&w2), first);
     let j: serde_json::Value = serde_json::from_slice(&first[1]).unwrap();
     assert_eq!(j["mode"], "earth");
-    assert_eq!(j["description"], "A \"test\" world");
+    let desc = "A \"test\" world \\ with a backslash\nand a second line";
+    assert_eq!(j["description"], desc);
     assert_eq!(j["edits"][1]["kind"], "move");
     let case = String::from_utf8(first[2].clone()).unwrap();
-    assert!(case.contains("World alt (A 'test' world)"), "{case}");
-    toml::from_str::<toml::Value>(&case).unwrap();
+    assert!(
+        case.starts_with("# World alt, written by `toyclim world earth`"),
+        "{case}"
+    );
+    let t: toml::Table = toml::from_str(&case).unwrap();
+    let td = t["description"].as_str().unwrap();
+    assert!(
+        td.starts_with(&format!("World alt ({desc}); from template:")),
+        "{td}"
+    );
     // the base changed: refused
     let mut b2 = b.clone();
     b2.data[0] += 1.0;
