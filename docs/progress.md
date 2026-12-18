@@ -3653,7 +3653,7 @@ Runs read (never written): `out/q56/t42_gate_x81` (new defaults, the development
 ### Step 2: cell means kept (`tools/downscale.py`)
 - Precipitation: bilinear, negatives clipped, a factor per cell and month; a cell with model rain and no fine rain is filled
   evenly (tested; it never happened on the real runs). Temperature: bilinear plus a constant per cell and month **at the
-  model's height**, then the lapse term −Γ (z_fine − z_model). *Choice (question 116):* the mean is kept for the temperature
+  model's height**, then the lapse term −Γ (z_fine − z_model). *Choice (question 118):* the mean is kept for the temperature
   reduced to the model's height, as the guide says, not for the temperature at the real relief. The first version kept the
   latter: in the Alps figure it warmed the Po valley to 28 °C in July, because the model's spectrally filtered orography lies
   far below the cells' mean relief (largest gaps: Altiplano cell 4085 m against 2261 m, Greenland edge +1.5 km, Tarim edge
@@ -3724,13 +3724,13 @@ observed fine climatology (step 4).
 Latest ruling each; history in [open-questions.md](progress/open-questions.md), closed ones in
 [closed-questions.md](progress/closed-questions.md).
 
-116. **P8: which temperature mean the downscaling keeps** (entry 2026-12-18, P8 tools steps 1–3). The precipitation keeps
+118. **P8: which temperature mean the downscaling keeps** (entry 2026-12-18, P8 tools steps 1–3). The precipitation keeps
     every cell's mean exactly (SPEC.md P8 row, 1e-6 relative). For temperature the tool keeps the mean of the temperature
     *reduced to the model's height* (the guide's wording); the mean at the real relief then differs from the model's value
     by Γ times the cell's mean of (z_fine − z_model), up to 15 K at the Altiplano, because the model's orography is filtered.
     Keeping the mean at the real relief instead warmed the valleys (Po valley 28 °C in July). Proposal: accept the first as
     what "cell means preserved" means for temperature. Nothing waits on it.
-117. **P8 step 9: the final Earth run lacks the station fields** (same entry). The coupled segments
+119. **P8 step 9: the final Earth run lacks the station fields** (same entry). The coupled segments
     (`cases/bench/q56/coupled_t42_c*.toml`, running) keep 12 stations with `precip, tas, sfcwind, ts, ps`, hourly; the guide
     asks for at least 20 stations in different Köppen classes with `precip_conv, prsn, gust, clt, cape, pw` as well, and the
     monthly maps have no `ps` (estimated from `psl`, see the entry) and no `prsn`. Options: (a) a separate Earth run from the
