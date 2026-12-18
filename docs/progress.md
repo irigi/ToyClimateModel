@@ -3712,18 +3712,48 @@ only in the viewer and a test skip): **PASS**, 6 cases × 2 thread counts identi
 The binary was built before the review fixes (restart loading only; no regress case loads a restart).
 `scripts/check` (fmt, clippy with 1.96 and 1.99, all release tests): OK at 10a500a + lint fix.
 
-### Running, not finished
-The T21 Earth year with vegetation at its default keys (`cases/bench/pv/t21_trial.toml`, diagnosed start, so the land
-is bare until the first 2-year climatology) runs in the background (4 threads): the first checkpoint of the brief.
-**Not done:** steps 7–10 (acceptance runs; owner decisions of guide §2 first, and the second checkpoint); the
-step 6 trial of 2–3 iterations (about 6 model years at T21, ≈ 12 h at 4 threads: to be asked at the checkpoint).
+### CHECKPOINT 1: the 3-D driver runs one Earth year at T21
+`cases/bench/pv/t21_trial.toml` (Earth on the defaults of 2026-12-18, T21 L26, dt 20 min, T21 OISST, vegetation at its
+default keys: diagnosed start, asynchronous, 2-year climatologies, Brovkin 1997 trees), 365.25 days in 4349 s wall at 4
+threads (72 min per model year, machine shared). `run_health.json`: no abort step above the limit or the warning, largest
+Courant 0.473 (day 164, 36°S, σ 0.10), vertical 0.369 (day 0.1); closure over the year **energy +0.111 W m⁻², water
+−2.04e-5 mm/day** (atmosphere and system). The vegetation record has no step, as it should: the diagnosed start keeps
+the land bare (f = v = 0, capacity 100 kg m⁻²) until the first 2-year climatology ends at day 730.5 (trap T2). Land
+means of the year (land fraction × area, ice included): 2 m temperature 285.01 K (NCEP 1991–2020 281.91 K), precipitation
+2.606 mm/day (GPCP 2.130), runoff 0.698 mm/day, bucket 51.5 kg m⁻². A spin-up year of bare land: these are orientation,
+not a score.
+**Figure** `docs/figures/PV/t21_year1_bare.png` (annual means on land): temperature with the deserts and the tropics
+warmest and Antarctica below −40 °C; rain and runoff highest over the Amazon, the Congo and South-East Asia (> 10 mm/day
+in the maritime continent); buckets nearly empty (< 10 kg m⁻²) over the Sahara, Arabia, central Asia, Australia and the
+south-western US, full in the boreal belt; over Antarctica the bucket is full along about 75°S and empty in the polar
+row, a feature of the land-ice surface, not of the vegetation (bare there by ruling 9 once the cap is reached).
 
+**Not done:** steps 7–10 (question 130 first, then the second checkpoint); the step 6 trial of 2–3 iterations: with
+`years = 2` the first jump comes at day 1461 and the third at day 2191.5, so the trial needs 6–8 model years, **7–10 h at
+4 threads** (inside the 12 h limit; question 130 (g)).
 
 ## Open questions for the owner
 
 Latest ruling each; history in [open-questions.md](progress/open-questions.md), closed ones in
 [closed-questions.md](progress/closed-questions.md).
 
+130. **PV in 3-D: decisions before the acceptance runs (guide `docs/plans/guides/vegetation-3d.md` §2; entry 2026-12-18
+    (3), CHECKPOINT 1).** The 3-D coupling is built (PR #103, steps 1–6) and ran one Earth year at T21. Proposals:
+    (a) **tree rule** for the Earth acceptance: `gdd_a11` (season-aware, the rule other worlds must use, ruling 6), with
+    `brovkin1997` (the default) reported beside it; (b) **classes**: model forest if f ≥ 0.5, else desert if v < 0.2, else
+    grass; reference as in `docs/papers/potveg_rf99.md` (Ramankutty & Foley classes 1–8 forest, 9–13 grass incl. open
+    shrubland and tundra, 14 desert, 15 polar desert/rock/ice and permanent ice left out, scores with them printed
+    beside); (c) **sea surface** for items 3–5: the prescribed OISST of the P5 gate (item 5 then understates global
+    differences, said in the record); (d) **stopping rule**: keep largest < 0.01 and report largest / p95 / area mean
+    each jump; if the mean settles and the largest does not, I return with numbers and an area-mean rule or more years per
+    climatology to choose from (nothing loosened by me); (e) **the two further worlds of item 6**: the world generator now
+    exists (`toyclim world generate --seed N`), so two generated seeds in place of `tools/make_planet.py`, plus the
+    TropoPlate world; (f) **runs**: one T42 diagnosed start is about 8–20 model years (not measured: up to 43 at 20
+    iterations), i.e. **10–25 h at 4 threads** (T42 measured 29.9 min per year at 8 threads idle, before the 30 % shortwave
+    speed-up): I will run it in segments of ≤ 12 h and ask before going past 24 h; (g) may I run the unscored T21 trial of
+    step 6 now (6–8 model years, 7–10 h at 4 threads)? Papers not opened: Ramankutty & Foley 1999
+    (doi:10.1029/1999GB900046; data and README used), Claussen 1998 (doi:10.1046/j.1365-2486.1998.t01-1-00122.x) and
+    Fraedrich et al. 1999 (doi:10.1175/1520-0442(1999)012<3156:AGPVAD>2.0.CO;2), both needed for step 9.
 115. **P10: a rule by which old sea floor sinks** (entry 2026-12-18 (2), step 3; numbered 111 there, renumbered by the
     owner: 111 was taken). **Owner, 2026-12-18:** build nothing yet; after the PR of questions 112 and 113, option (b)
     as its own PR, then measure the ages again; (c) only if more than 5 % of the sea floor is still older than 200 Myr,
