@@ -21,6 +21,22 @@
 //!   the cap and the plates overlapped there.
 //! - *Review of PR E2:* `cut_extends_the_join` (a cut half stays on its side of a suture);
 //!   `old_save_draws_once` (a save without the rifting state draws once, then every 10 Myr).
+//! - *Question 115 (b), the collapsing transform:* `transform_follows_the_age_step` (an ocean
+//!   plate on x > 0, 300 Myr old sea floor where y < 0 and 20 Myr where y > 0: the cut runs along y = 0
+//!   within the step of the directions tried, every cell is in one half, the halves converge at
+//!   `closing`, and after 20 Myr the young half is the upper plate and sea floor has gone under,
+//!   row 9 and the budget at every step); `no_transform_below_old_age` (the old side 150 Myr:
+//!   none, and the split to keep the number is a cut); `keep_number_collapses_a_transform` (plate 0
+//!   with a wing off the path, the larger); a path round most of a circle (one plate over the whole sphere) is
+//!   refused, since part of it would open (review);
+//!   `transform_meets_no_continent` (a continental band along the step: none). Review:
+//!   `transform_closes_along_its_whole_path` (the old piece is the hemisphere x > 0: the path's
+//!   centre is the middle of its half circle, so every cell of the path converges; centred on the
+//!   oldest cell, at one end, the far end opened). `transform_only_on_the_plate_that_splits`: old
+//!   sea floor on a smaller plate makes no transform; the largest plate is cut (a first version
+//!   cut the plate with the oldest sea floor wherever it was: on world 1 one plate then held 0.82
+//!   of the sphere and 0.90 of the land at 500 Myr). `no_transform_without_an_age_step`: sea floor
+//!   all 250 Myr old makes no transform (less than `min_step_myr` across every circle).
 //! - `evolve_restart_and_threads` (row 12 with rifting and motions): a short generated history on
 //!   1 and 2 threads, and continued from a save half-way, gives bitwise the same save.
 
@@ -363,4 +379,223 @@ fn stuck_cell_is_repaired() {
     // the rule's value, not the renewal's clamp at one edge alone (which gives -1.000 edge)
     assert!(after.abs() < 0.5 * e);
     run("stuck, after", &mut h, dt, 30);
+}
+
+/// One ocean plate at rest: sea floor `old` Myr old where y < 0 and 20 Myr where y > 0, the step
+/// along the great circle y = 0; a continental band |y| < `land` (none if 0).
+fn two_ages(level: usize, old: f64, land: f64) -> Plates {
+    let mut h = Plates::new(
+        Icosphere::new(level),
+        &[([0.0, 0.0, 1.0], 0.0)],
+        |_, _| 0.0,
+        |_, x| {
+            let continental = x[1].abs() < land;
+            PlateCrust {
+                continental,
+                thickness: if continental {
+                    35_000.0
+                } else {
+                    NEW_OCEAN_CRUST_THICKNESS
+                },
+                made: if x[1] < 0.0 { -old } else { -20.0 },
+                belt: None,
+                rest: None,
+                under: None,
+                plume: 0.0,
+            }
+        },
+        2,
+    );
+    h.evolution.rift.rest_myr = 0.0;
+    h.evolution.rift.min_plates = 0;
+    h
+}
+
+/// Two ocean plates at rest: plate 0 where x > 0 (and, if `wing`, a wing where 2x + y > 0.5 off
+/// the path, so that it is the larger) with sea floor `old(x)` Myr old where
+/// y < 0 and 20 Myr where y > 0 (the step along y = 0), plate 1 the rest, 20 Myr; a continental
+/// band |y| < `land` on plate 0 (none if 0).
+fn step_on_half(level: usize, wing: bool, land: f64, old: impl Fn(V3) -> f64 + Sync) -> Plates {
+    let mut h = Plates::new(
+        Icosphere::new(level),
+        &[([0.0, 0.0, 1.0], 0.0), ([0.0, 0.0, 1.0], 0.0)],
+        |p, x| match (p, wing) {
+            (0, true) => x[0].max(x[0] + x[1] - 0.5),
+            (0, false) => x[0],
+            _ => -x[0],
+        },
+        |p, x| PlateCrust {
+            continental: p == 0 && x[1].abs() < land,
+            thickness: if p == 0 && x[1].abs() < land {
+                35_000.0
+            } else {
+                NEW_OCEAN_CRUST_THICKNESS
+            },
+            made: if p == 0 && x[1] < 0.0 { -old(x) } else { -20.0 },
+            belt: None,
+            rest: None,
+            under: None,
+            plume: 0.0,
+        },
+        2,
+    );
+    h.evolution.rift.rest_myr = 0.0;
+    h.evolution.rift.min_plates = 0;
+    h
+}
+
+#[test]
+fn transform_follows_the_age_step() {
+    let mut h = step_on_half(4, false, 0.0, |_| 300.0);
+    let before: Vec<_> = (0..h.grid.len())
+        .map(|k| h.plates[0].crust[k].filter(|_| h.inside(h.plates[0].psi[k])))
+        .collect();
+    let new = h.transform_split(0).expect("a collapsing transform");
+    let r = h.evolution.rifts[0].clone();
+    assert_eq!(
+        (r.kind, r.for_number, r.new),
+        (RiftKind::Transform, true, new)
+    );
+    let (c, n) = r.path;
+    // the directions are 10° apart: the path is within 5° of y = 0, its centre within a cell
+    eprintln!("transform: n = {n:?}, c = {c:?}");
+    assert!(n[1].abs() > 5f64.to_radians().cos(), "n = {n:?}");
+    assert!(c[1].abs() < h.grid.max_edge() && c[0] > 0.5);
+    // every cell of plate 0 is in exactly one of its halves, unchanged
+    let halves = [0, h.plates.len() - 1];
+    for (k, b) in before.iter().enumerate() {
+        let after: Vec<_> = (halves.iter())
+            .filter_map(|&p| h.plates[p].crust[k].filter(|_| h.inside(h.plates[p].psi[k])))
+            .collect();
+        assert_eq!(after.len(), usize::from(b.is_some()), "cell {k}");
+        assert_eq!(after.first(), b.as_ref());
+    }
+    // the new plate moves towards the other at the path's centre, at `closing`
+    let (wa, wb) = (h.spin(r.plate), h.spin(new));
+    let v = cross([0, 1, 2].map(|i| wb[i] - wa[i]), c);
+    assert!(
+        (dot(v, n) + h.evolution.rift.closing).abs() < 1e-12,
+        "{v:?}"
+    );
+    let dt = 0.9 * h.longest_step();
+    run("transform closing", &mut h, dt, (20.0 / dt).ceil() as usize);
+    // the young half (y > 0) is on top; the old half's sea floor went under
+    let np = h.plates.len();
+    let young = (halves.iter().copied())
+        .find(|&p| (0..h.grid.len()).any(|k| h.plates[p].crust[k].is_some_and(|c| c.made == -20.0)))
+        .expect("young half");
+    let old = halves[0] + halves[1] - young;
+    assert_eq!(h.upper[old.min(young) * np + old.max(young)], Some(young));
+    eprintln!(
+        "transform: subducted {:.4} sr",
+        h.budget.subducted_ocean_area
+    );
+    assert!(h.budget.subducted_ocean_area > 0.0);
+}
+
+#[test]
+fn no_transform_below_old_age() {
+    let mut h = two_ages(4, 150.0, 0.0);
+    assert!(h.transform_split(0).is_none());
+    h.evolution.rift.min_plates = 2;
+    h.keep_plate_number();
+    let kinds: Vec<_> = h.evolution.rifts.iter().map(|r| r.kind).collect();
+    assert_eq!(kinds, [RiftKind::Cut]);
+}
+
+#[test]
+fn keep_number_collapses_a_transform() {
+    // plate 0 the larger (a wing off the path), so it is the one that splits
+    let mut h = step_on_half(4, true, 0.0, |_| 300.0);
+    assert!(h.plate_areas(0).0 > h.plate_areas(1).0);
+    h.evolution.rift.min_plates = 3;
+    h.keep_plate_number();
+    let r: Vec<_> = h
+        .evolution
+        .rifts
+        .iter()
+        .map(|r| (r.kind, r.plate))
+        .collect();
+    assert_eq!(r, [(RiftKind::Transform, 0)]);
+    assert_eq!(h.visible_plates(), 3);
+}
+
+#[test]
+fn transform_meets_no_continent() {
+    // plate 0 (x > 0) has a continental band along the step: every circle through its old sea
+    // floor that leaves a fifth on each side crosses it; without the band there is one
+    assert!(step_on_half(4, false, 0.0, |_| 300.0)
+        .transform_split(0)
+        .is_some());
+    let mut h = step_on_half(4, false, 0.1, |_| 300.0);
+    assert!(h.transform_split(0).is_none());
+}
+
+#[test]
+fn transform_closes_along_its_whole_path() {
+    // oldest at the plate's edge x = 0, so the through-points lie at one end of the path
+    let mut h = step_on_half(4, false, 0.0, |x| 300.0 + 100.0 * (1.0 - x[0]));
+    let piece: Vec<V3> = (0..h.grid.len())
+        .filter(|&k| h.inside(h.plates[0].psi[k]))
+        .map(|k| h.grid.pos[k])
+        .collect();
+    let new = h.transform_split(0).expect("a collapsing transform");
+    let r = h.evolution.rifts[0].clone();
+    let (c, n) = r.path;
+    let (wa, wb) = (h.spin(r.plate), h.spin(new));
+    let rel = [0, 1, 2].map(|i| wb[i] - wa[i]);
+    let path: Vec<&V3> = (piece.iter())
+        .filter(|x| dot(n, **x).abs() < h.grid.max_edge())
+        .collect();
+    let worst = (path.iter())
+        .map(|x| dot(cross(rel, **x), n))
+        .fold(f64::NEG_INFINITY, f64::max);
+    eprintln!(
+        "transform path: c = {c:?}, {} cells, slowest closing {worst:e}",
+        path.len()
+    );
+    assert!(path.len() > 10);
+    assert!(worst < 0.0, "a part of the path opens: {worst:e}");
+}
+
+#[test]
+fn transform_only_on_the_plate_that_splits() {
+    // plate 0 a cap x > 0.3 with old sea floor, plate 1 the rest, young
+    let mut h = Plates::new(
+        Icosphere::new(4),
+        &[([0.0, 0.0, 1.0], 0.0), ([0.0, 0.0, 1.0], 0.0)],
+        |p, x| if p == 0 { x[0] - 0.6 } else { -x[0] },
+        |p, x| PlateCrust {
+            continental: false,
+            thickness: NEW_OCEAN_CRUST_THICKNESS,
+            made: if p == 0 && x[1] < 0.0 { -300.0 } else { -20.0 },
+            belt: None,
+            rest: None,
+            under: None,
+            plume: 0.0,
+        },
+        2,
+    );
+    h.evolution.rift.rest_myr = 0.0;
+    h.evolution.rift.min_plates = 3;
+    assert!(h.plate_areas(1).0 > h.plate_areas(0).0);
+    h.keep_plate_number();
+    let r: Vec<_> = h
+        .evolution
+        .rifts
+        .iter()
+        .map(|r| (r.kind, r.plate))
+        .collect();
+    assert_eq!(r, [(RiftKind::Cut, 1)]);
+}
+
+#[test]
+fn no_transform_without_an_age_step() {
+    let mut h = two_ages(4, 250.0, 0.0);
+    for pl in &mut h.plates {
+        for c in pl.crust.iter_mut().flatten() {
+            c.made = -250.0;
+        }
+    }
+    assert!(h.transform_split(0).is_none());
 }
