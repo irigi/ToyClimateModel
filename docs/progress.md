@@ -4378,7 +4378,7 @@ The Earth total, 1.49e6 m³/s (47,000 km³ a year), is about the observed contin
 - The Nile reaches the sea at 30.9°N 28.9°E, through the filled Qattara depression (El Alamein), not at the delta. The
   narrow valley is lost at 0.25°.
 - The Volga ends at 50.1°N, at the edge of the T42 Caspian.
-- Filled depressions cover 11.8 % of the land; real lakes cover about 2 % (expected only, from memory). Many of them are
+- Filled depressions cover 11.8 % of the land; real lakes cover 1.8 % (expected only; Messager et al. 2016, read in entry (9)). Many of them are
   flats of the averaged relief, not lakes; the figure shows them only as "possible lakes".
 
 ### Figures (opened)
@@ -4923,7 +4923,7 @@ only; no model change. Files: `tools/pet.py` and `tools/test_pet.py` (new); `too
     Thornthwaite's, from 1951–1980 station data, not Priestley & Taylor's. Here drylands are 26.7 %, with hyper-arid
     0.7 % against 6.6 %.
 - **Lake balance, explorer** (0.25°, the stand-in runoff (P − E)⁺: the explorer saved no `mrro`):
-  - 4254 filled depressions cover 17.0 million km² (Earth's lakes, from memory: about 2.5–3 million km²).
+  - 4254 filled depressions cover 17.0 million km² (Earth's lakes: 2.67 million km², 1.8 % of land, Messager et al. 2016, read; entry (9)).
   - Mode `all`: lakes evaporate 3.17e5 m³/s, 21 % of the runoff, mostly from depressions that rivers cross.
     The largest is 748,000 km² with 75,000 m³/s flowing in: flats of the averaged relief, not lakes.
   - Mode `closed`: 1116 terminal lakes evaporate 46,643 m³/s (3.2 % of the runoff) over a wet area of 1.44 million
@@ -5138,6 +5138,135 @@ the parameters of Fig. 3 and Table 3. Post-processing only; no model change. Fil
 ### Not done
 - `--orographic` stays off: the atlas does not use it (`make_atlas` NOT_BUILT keeps `orographic_precip`) until
   the per-step term on the viewer year is built and compared.
+
+## 2026-12-18 (9) — P8: lakes and filled depressions named apart; question 190 ruled (worktree `tcm-wt-maps`, branch `p8-water-class`, stacked on `p8-orographic`)
+
+Owner rulings of 2026-12-18 on the open-water layer, the lake sources and question 190. Post-processing only; no model
+change. Files: `tools/rivers.py`, `tools/export_layers.py`, `tools/make_atlas.py`, `tools/test_rivers.py`,
+`tools/test_atlas.py`; for question 190 `tools/orographic_steps.py` (new), `tools/orographic.py`, `tools/downscale.py`,
+`tools/layers.py` (`weather_chunks(..., with_time=True)`), `tools/test_orographic.py`, `tools/README.md`.
+
+### Built
+- **Two classes:** `open_water.npy` is replaced by `water_class.npy` (uint8, `rivers.WATER_CLASSES`):
+  - 1 **"lake"**: the wet cells of terminal lakes;
+  - 2 **"filled depression (floodplain or wetland, not lakes)"**: spilling depressions deeper than 1 m (the rule is
+    unchanged, `OPEN_WATER_DEPTH`);
+  - 0 neither.
+- **The names appear in:**
+  - the river map's legend;
+  - the export: `river_water_class`, with the classes in its unit;
+  - `atlas.json`: layer `water_class` with `classes`, and a panel in the overview;
+  - `rivers.json`: the share of land of each class.
+- **Tests, 0 failed:**
+  - `test_rivers.py`, 38 checks: rule 10h checks the classes by value and by the owner's names;
+  - `test_atlas.py`, 19 checks (without `--real`): a new check 4 reads the class names from `atlas.json`;
+  - `test_geotiff.py`.
+
+### Measured (explorer `p9/t42_explorer`, 0.25°, the stand-in runoff)
+| class | area | share of land |
+|---|---|---|
+| lake (terminal lakes' wet cells) | 1.75 million km² | **1.22 %** |
+| filled depression (floodplain or wetland, not lakes) | 10.33 million km² | 7.18 % |
+| both (the 8.4 % of entry (7)) | 12.08 million km² | 8.40 % |
+
+- **Earth, sourced:** Messager et al. (2016), Nature Communications 7, 13603 (doi:10.1038/ncomms13603). Read in full
+  through Europe PMC (PMC5171767); the journal's own page asked for a sign-in.
+  - Results, "Global lake abundance and characteristics": "Natural lakes cover a total of 2.67 × 10⁶ km² or 1.8% of
+    global land area (Table 1)". These are the lakes of 10 ha or more in HydroLAKES.
+  - Reservoirs add 0.26 × 10⁶ km² (0.2 %). Extrapolated down to 1 ha: 3.23 × 10⁶ km², 2.2 %.
+  - Table 1 includes the Caspian Sea, 377.0 × 10³ km², which is part of the sea here.
+  - Expected only, not a criterion: the model's lake class is 1.22 % of land against 1.8 %. The Great Lakes and Lake
+    Malawi count in both, but here for the wrong reason (lake beds in the heightmap).
+- **Figure `water_class_explorer.png` (opened):**
+  - Blue lakes: Chad, the Tarim, the Aral, the Okavango–Makgadikgadi, Balkhash and the Great Lakes, with small
+    ones in central Asia and the Andes.
+  - Pink filled depressions: the Congo's Cuvette Centrale, the central Amazon, the Sudd, the West Siberian and Lena
+    flats, the Pannonian basin and patches in Tibet.
+  - The legend names both classes.
+
+### The lake-surface sources (owner ruling 2)
+- **HydroLAKES (Messager et al. 2016), read.** The paper gives lake outlines from the SRTM Water Body Data and
+  CanVec, and per lake "surface area, perimeter, mean depth, volume and residence time". It names no lake-surface
+  elevation; its terrain work uses EarthEnv-DEM90. So HydroLAKES is a lake mask, not lake heights. Its data
+  documentation is not read.
+- **GMTED2010 (Danielson & Gesch 2011, USGS Open-File Report 2011-1073, doi:10.3133/ofr20111073), read.**
+  - The report does not say how lakes are represented.
+  - Its main source is the void-filled SRTM DTED®2. The SRTM "processing and editing is documented in Farr and others
+    (2007), and Slater and others (2006)" (printed p. 2); neither is read.
+  - The only mention of water: "The minimum elevation product is useful for determining stream channel areas and
+    the water surface" (printed p. 10).
+  - So whether GMTED2010 holds lake surfaces remains open. Slater et al. (2006, Photogramm. Eng. Remote Sens. 72,
+    237–247, "The SRTM data 'finishing' process and products"; reference as cited by Messager et al.) is the
+    paper to read for that.
+- The limitation of entry (7) stands as recorded: ETOPO5 holds lake beds.
+
+### Rulings recorded
+- **Orographic rain:** both box tables stay in the record (entry (8)). `--orographic` stays off.
+- **Question 190:** the term every 6th hour of the final Earth viewer year, both on all windows and on the stable
+  windows only, side by side. Up to 6 h in total on 2 threads is approved, to start only after the Earth chain in the
+  main folder has finished. The boxes and the criterion do not change. If the row is still not met, it is recorded
+  so, the term stays off by default, and SPEC's row is reported to the owner as not met; no further variants.
+  - State: `out/q56/coupled` is empty, so the chain has not finished. Nothing has run yet. A waiting job,
+    `out/q190/wait_and_run.sh` in this worktree, checks the chain's queue log every 15 min. It starts only on
+    "done coupled view<k> rc=0", runs the per-step term, three downscalings and the boxes on 2 threads within 6 h,
+    and gives up if the chain stops. It uses a snapshot of the tools taken at this commit.
+- Step 9 still waits for the owner's word.
+
+### Built for question 190: `tools/orographic_steps.py` (not run on the viewer year yet)
+- **Every 6th hour of the weather stream:** the term per window, with the step's u850, v850 and tas at the window's
+  centre and the monthly lapse rate and surface pressure. The viewer year saves no monthly `ps`, so p_s comes from
+  `lapse_rate.surface_pressure`: estimated from psl and the orography, as the lapse rate already does.
+- **Each step is clipped with its own precipitation** (P_inf of (40)) and averaged per month. Both results are
+  written: `oro_steps_stable.npy` and `oro_steps_all.npy`. `downscale.py --orographic-steps <file>` uses one in place
+  of the bilinear precipitation, before the factor per cell.
+- **"All windows", as read here (accepted by the owner as this reading, 2026-12-18):** your ruling on question 129 allows no floor and no invented value. So in unstable
+  windows "all" evaluates the paper's (12) as written, with N_m² < 0: m is then imaginary, a decaying response.
+  Windows with γ ≥ 0 have no H_w (A4) and are left out of both results. This reading is mine, not the paper's; the
+  owner can correct it before the run starts.
+- **The month of a step is the model's own:** floor(frac(t / year) × 12), as in `system/calendar.rs`.
+- **Refactor:** `orographic.Windows` transforms each window's terrain once (rfft2). The monthly term goes through it
+  too, with the same numbers in rules 4–6.
+- **`tools/test_orographic.py`, rule 7** (8 new checks, plus one in rule 4; 35 in all, 0 failed; 36 with 7g below). On a world whose stream holds each
+  month's means every 6 h, with a gale in the 3-hourly steps in between:
+  - the stride runs on across chunks of 11 and 13 samples, one step per month;
+  - "stable" equals the monthly term after the downscaling, to 3.3e-6 of the maximum: the same 2362 windows;
+  - "all" adds the 1730 unstable windows;
+  - the cell means are kept to 5.6e-16;
+  - a month without a step stops, names it and leaves no file;
+  - `downscale` refuses a partial result and a result from another run.
+- **Cost, measured on the explorer's 1/12° relief** (1876 windows, monthly means as steps, 2 threads, with the atlas
+  rebuild running beside it): 7.5–10 s per step, of which the window terms take 4.8 s. That makes about 3–4 h for
+  the 1460 steps of a year, under the approved 6 h.
+- **Code review (medium), two findings, both fixed with tests:**
+  - A timing run (`--max-steps`) replaced a complete result in the same folder. It now writes `*.partial.*` files,
+    which `downscale` refuses. New check 7f; the old code renamed onto the complete files.
+  - The refactor kept every window's transform for the monthly `--orographic` path too: more than 10 GB on a 60″
+    heightmap. The cache is now only for the per-step tool (complex64, about 0.45 GB at 1/12°); the monthly term
+    transforms each window when used. New rule 4 check: cached = uncached to 1.2e-8 of the maximum.
+- `scripts/check` OK, before and after the review fixes.
+- **Owner rulings of 2026-12-18 (second set), applied:**
+  - **Surface pressure:** `cases/bench/q56/coupled_t42_view1.toml` saves `ps` among the `output_fields`. Those are
+    snapshots every 5 days (`output_every = "5day"`); the monthly `maps` list has no `ps`.
+    - `lapse_rate.surface_pressure` now takes, in order: the saved monthly ps; else the monthly means of the saved
+      ps snapshots, each month by the model's calendar, from the climatology's start; only if both are missing, the
+      estimate from psl and the orography.
+    - The output names which one was used (`oro_steps.json` "surface_pressure", and the lapse-rate note).
+    - New check 7g: 72 snapshots, 6 a month, give the monthly values; 36 checks in all, 0 failed.
+    - This also changes runs that save ps snapshots but no monthly ps. They are `t42_gate_x81` (366 snapshots, 30–32
+      a month) and `hab1_both`.
+    - On x81, p_s moves by +1.45 hPa on average (rms 5.1 hPa, at most 52 hPa), and the model lapse rate by
+      −0.014 K/km on average (rms 0.19 K/km). In a few cells near the layer limits it moves by up to 10.8 K/km.
+    - The x81 atlas of entry (4) was made with the estimate and has not been rebuilt (owner: hold).
+    - `testworld_s1` has no ps at all and keeps the estimate; the explorer has monthly ps.
+  - **"All windows":** formula (12) with N_m² < 0 is accepted as this tool's reading. It is labelled so in
+    `oro_steps.json` and in the tool's docstring.
+  - **The waiting job** is approved as described.
+  - **Lake surfaces** stay a recorded limitation; Slater et al. is not chased.
+  - **Hold:** nothing more is built until the final Earth run is there.
+- The 2-day viewer test (`out/q56/view_test`, read only) cannot be used: it covers one month, and the monthly lapse
+  rate needs a year.
+- `make_atlas`: the reason given for `orographic_precip` now reads "off by default (owner ruling on question 129)";
+  the atlases of the five worlds were rebuilt with `water_class`, and `test_atlas.py --real` gives 0 failed.
 
 ## 2026-12-18 (6) — P10 G3b, PR 3: painted worlds; two design notes — CHECKPOINT (branch `p10-g3b-paint`, stacked on `p10-g3b-earth`)
 
@@ -5804,6 +5933,11 @@ Latest ruling each; history in [open-questions.md](progress/open-questions.md), 
   rain (P_∞ in (40)), then averaged per month, and the factor per cell keeps the model's monthly mean.
 
   Recommended: (b). Needs the owner, because every option runs over an hour on the shared machine.
+
+  **Owner, 2026-12-18:** every 6th hour, on all windows and on stable windows only (two results side by side), on the
+  final Earth viewer year; up to 6 h in total on 2 threads, to start only after the Earth chain in the main folder has
+  finished. Boxes and criterion unchanged; if still not met: recorded so, the term off by default, SPEC's row reported
+  as not met, no further variants. **Waiting for the chain** (entry 2026-12-18 (9)).
 128. **P8 lakes: which filled depressions evaporate** (entry 2026-12-18 (7)). On the 0.25° Earth relief, Priority-Flood
   fills 17 million km² of depressions. Most of them are flats of the averaged relief that rivers cross, not lakes:
   the Congo's Cuvette Centrale, the Amazon, West Siberia.
@@ -5821,7 +5955,10 @@ Latest ruling each; history in [open-questions.md](progress/open-questions.md), 
   **Owner, 2026-12-18:** keep `closed`; a spilling depression is open water for drawing if deeper than 1 m, with no
   evaporation beyond its land; the 21 % is the reason. Great Lakes and Malawi: a limitation of the Earth heightmap
   (lake beds), recorded with a source with lake surfaces; the rule is unchanged. **Done** (entry 2026-12-18 (7),
-  "Owner ruling on question 128"): open water 8.4 % of the explorer's land.
+  "Owner ruling on question 128"): open water 8.4 % of the explorer's land. **Owner, 2026-12-18 (second ruling):** the
+  spilling part is named "filled depressions (floodplain or wetland, not lakes)", terminal lakes stay "lake"; 8.4 %
+  beside a sourced lake area; the 1 m rule unchanged. **Done** (entry 2026-12-18 (9)): lake 1.22 % of land against
+  1.8 % (Messager et al. 2016, HydroLAKES, read), filled depressions 7.18 %.
 122. **P8 step 4: Smith & Barstad (2004) cannot be fetched** (entry 2026-12-18, P8 tools steps 1–3). J. Atmos. Sci. 61,
   1377–1391; AMS returned 403, and no free copy was found. The guide requires transcribing the constants (τ_c, τ_f, the moist
   stability, the condensation coefficient) from the paper. So the linear orographic rain is not built, and `downscale.py

@@ -185,7 +185,8 @@ def export(downscaled, outdir=None, geotiff_on=True, radius=None):
                                "post-processing, not model output).")
     rivers_other = rj and not same_run(rj.get("run"), run)
     for name, unit, kind in [("discharge", "m3/s", "f"), ("lake_depth", "m (filled depressions)", "f"),
-                             ("open_water", "1 open water (terminal lakes, spilling depressions > 1 m), 0 not", "u"), ("basin", "basin id (flat index of the mouth), -1 sea", "b")]:
+                             ("water_class", "class: 1 lake (terminal lakes); 2 filled depression (floodplain or wetland, "
+                                             "not lakes), spilling and deeper than 1 m; 0 neither", "u"), ("basin", "basin id (flat index of the mouth), -1 sea", "b")]:
         f = rv / f"{name}.npy"
         if f.exists() and rivers_other:
             meta[f"river_{name}"] = {"status": f"not exported: {rv} was made from run {rj.get('run')}, not {run}"}

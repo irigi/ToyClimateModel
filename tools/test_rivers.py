@@ -247,16 +247,18 @@ def test_lakes():
     shallow, deep = rs["lake_id"][25, 15], rs["lake_id"][25, 65]
     spill = [x for x in rs["lakes"] if x["id"] in (shallow, deep)]
     ok = shallow >= 0 and deep >= 0 and not any(x["terminal"] for x in spill) \
-        and not rs["open_water"][25, 15] and rs["open_water"][25, 65] \
-        and np.array_equal(rs["open_water"], rs["lake"] > 1.0) and rs["lake_evaporation"] == 0.0
-    check("10h. spilling depressions: open water only deeper than 1 m, no evaporation", ok,
-          f"pits {rs['lake'][25, 15]:.2f} m -> {bool(rs['open_water'][25, 15])}, {rs['lake'][25, 65]:.2f} m -> "
-          f"{bool(rs['open_water'][25, 65])}; lake evaporation {rs['lake_evaporation']}")
+        and rs["water_class"][25, 15] == 0 and rs["water_class"][25, 65] == 2 \
+        and np.array_equal(rs["water_class"], np.where(rs["lake"] > 1.0, 2, 0)) and rs["lake_evaporation"] == 0.0
+    check("10h. spilling depressions: class 2 'filled depression (not lakes)' only deeper than 1 m, no evaporation", ok,
+          f"pits {rs['lake'][25, 15]:.2f} m -> {rs['water_class'][25, 15]}, {rs['lake'][25, 65]:.2f} m -> "
+          f"{rs['water_class'][25, 65]}; lake evaporation {rs['lake_evaporation']}")
     tl = res["lake_id"] == lk_id
     shallow_wet = int((tl & (res["lake"] > 0) & (res["lake"] <= 1.0)).sum())
-    ok = np.array_equal(res["open_water"][tl], res["lake"][tl] > 0) and res["open_water"][tl].any()
-    check("10h. a terminal lake: all its wet cells are open water", ok,
-          f"{int(res['open_water'][tl].sum())} cells ({shallow_wet} of them 1 m deep or less)")
+    ok = np.array_equal(res["water_class"][tl], np.where(res["lake"][tl] > 0, 1, 0)) and (res["water_class"][tl] == 1).any() \
+        and rivers.WATER_CLASSES[1] == "lake" \
+        and rivers.WATER_CLASSES[2] == "filled depression (floodplain or wetland, not lakes)"
+    check("10h. a terminal lake: all its wet cells are class 1 'lake' (owner's names)", ok,
+          f"{int((res['water_class'][tl] == 1).sum())} cells ({shallow_wet} of them 1 m deep or less)")
 
 
 def test_dai():
