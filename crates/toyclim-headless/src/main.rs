@@ -217,6 +217,45 @@ enum WorldCmd {
         /// No bounds (Tobler's smooth surface, which overshoots: troughs around islands).
         #[arg(long)]
         free: bool,
+        /// Steps to run: a (raster), ab (with the fractal detail) or abc (with erosion and drainage).
+        #[arg(long, default_value = "abc")]
+        steps: String,
+        /// Stream-power erodibility K [1/a, m = 0.5, n = 1] (default: the Earth fit, docs/tuning.md).
+        #[arg(long)]
+        k: Option<f64>,
+        /// Time step and run length of step c [a].
+        #[arg(long)]
+        dt: Option<f64>,
+        #[arg(long)]
+        length: Option<f64>,
+        /// Hillslope diffusivity [m^2/a].
+        #[arg(long)]
+        diffusion: Option<f64>,
+        /// Keep the closed basin around this point: "lat,lon" in degrees (repeatable).
+        #[arg(long = "keep-basin")]
+        keep_basin: Vec<String>,
+        #[arg(long, default_value_t = 2)]
+        threads: usize,
+    },
+    /// The drainage (filling, routing, area, lakes, catchments, flow length) of a heightmap alone, through
+    /// the routing of G2 step c (no erosion): for ETOPO's rivers.
+    Drainage {
+        /// Equirectangular float32 .npy (row 0 north, column 0 at 0° E).
+        input: PathBuf,
+        /// Output folder.
+        out: PathBuf,
+    },
+    /// Earth for G2's comparison and calibration: ETOPO5's moment on the icosphere, ETOPO at 0.25° and
+    /// the relief inside the cells by height and crust type (CRUST1.0).
+    EarthMoment {
+        /// The output folder (a world folder for `world remap`).
+        out: PathBuf,
+        #[arg(long, default_value = "reference/derived/earth_heightmap.npy")]
+        etopo: PathBuf,
+        #[arg(long, default_value = "reference/derived/earth_crust1_continental.npy")]
+        crust: PathBuf,
+        #[arg(long, default_value_t = 5)]
+        level: usize,
         #[arg(long, default_value_t = 2)]
         threads: usize,
     },
@@ -314,10 +353,45 @@ fn main() -> Result<()> {
                     iterations,
                     bound,
                     free,
+                    steps,
+                    k,
+                    dt,
+                    length,
+                    diffusion,
+                    keep_basin,
                     threads,
                 },
         } => {
-            use toyclim_terrain::relief::{raster::RasterSettings, remap_world, FineGrid};
+            use toyclim_terrain::relief::{
+                erosion::ErosionSettings, raster::RasterSettings, remap_world, FineGrid, Steps,
+            };
+            let steps = match steps.as_str() {
+                "a" => Steps::A,
+                "ab" => Steps::Ab,
+                "abc" => Steps::Abc,
+                o => anyhow::bail!("--steps: a, ab or abc, not {o}"),
+            };
+            let mut es = ErosionSettings::default();
+            if let Some(v) = k {
+                es.k = v;
+            }
+            if let Some(v) = dt {
+                es.dt = v;
+            }
+            if let Some(v) = length {
+                es.length = v;
+            }
+            if let Some(v) = diffusion {
+                es.d = v;
+            }
+            for p in &keep_basin {
+                let v: Vec<f64> = p
+                    .split(',')
+                    .map(|x| x.trim().parse::<f64>())
+                    .collect::<Result<_, _>>()?;
+                anyhow::ensure!(v.len() == 2, "--keep-basin lat,lon");
+                es.keep_basins.push([v[0], v[1]]);
+            }
             let r = remap_world(
                 &world,
                 moment.as_deref(),
@@ -326,10 +400,39 @@ fn main() -> Result<()> {
                     iterations,
                     bound: (!free).then_some(bound),
                 },
+                steps,
+                &es,
                 threads,
             )
             .map_err(anyhow::Error::msg)?;
-            eprintln!("{r:?}");
+            eprintln!("{}", serde_json::to_string_pretty(&r)?);
+            Ok(())
+        }
+        Cmd::World {
+            cmd: WorldCmd::Drainage { input, out },
+        } => {
+            let r = toyclim_terrain::relief::drainage_of(
+                &input,
+                &out,
+                &toyclim_terrain::relief::erosion::ErosionSettings::default(),
+            )
+            .map_err(anyhow::Error::msg)?;
+            eprintln!("{}", serde_json::to_string_pretty(&r)?);
+            Ok(())
+        }
+        Cmd::World {
+            cmd:
+                WorldCmd::EarthMoment {
+                    out,
+                    etopo,
+                    crust,
+                    level,
+                    threads,
+                },
+        } => {
+            let r = toyclim_terrain::relief::earth_world(&etopo, &crust, &out, level, threads)
+                .map_err(anyhow::Error::msg)?;
+            eprintln!("{}", serde_json::to_string_pretty(&r)?);
             Ok(())
         }
         Cmd::World {

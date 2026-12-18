@@ -5,7 +5,7 @@ use super::{FineGrid, Moment};
 use crate::grid::{Icosphere, Rng};
 use std::f64::consts::PI;
 
-fn moment(level: usize, f: impl Fn([f64; 3], &mut Rng) -> f64) -> Moment {
+pub(super) fn moment(level: usize, f: impl Fn([f64; 3], &mut Rng) -> f64) -> Moment {
     let g = Icosphere::new(level);
     let mut rng = Rng::new(11);
     let elevation: Vec<f64> = g.pos.iter().map(|&x| f(x, &mut rng)).collect();

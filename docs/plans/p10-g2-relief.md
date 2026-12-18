@@ -72,12 +72,17 @@ periodogram, P(k) ∝ k^−β fitted over 56–470 km:
 (Perron et al. 2008, p. 10: 2-D β = 3 is 1-D k⁻² and l⁻²). Published: Rapp (1989) Table 2, degree variance of
 topography and bathymetry, β = 2.17 (degrees 31–180), 2.30 (31–100); Hirt & Rexer (2015) about n⁻². Our measure agrees.
 
-**Synthesis.** Sum of octaves of 3-D gradient noise evaluated at the pixel's unit vector (no seam, no pole distortion), each
-octave a seeded random rotation of one lattice, octave amplitude falling by 2^−H per doubling of frequency so that the field's
-spectrum has slope β = 2H + 2 **[earth]** (land and sea separately). Octaves from the cell scale down to the pixel scale (three
-to four octaves). The noise is then made zero-mean in every cell region (subtract the region's area mean), so step b keeps the
-means. Checked: the spectrum of the noise alone measured with the same tool gives back β within the patch spread (test and
-record).
+**Synthesis (as built, 2026-12-18).** Sum of octaves of 3-D gradient noise (Perlin 2002's form; our hash) evaluated at the
+pixel's unit vector (no seam, no pole distortion), each octave a seeded random rotation of one lattice, octave amplitude
+falling by 2^−H per halving of the lattice, β = 2H + 2 **[earth]** (land and sea floor by the pixel's crust type). Lattice
+spacing from twice the cells' largest spacing down to **one pixel** (five octaves at 0.25°; gradient noise of lattice L has
+its power at wavelengths L–2L, so the two-pixel wavelength needs a one-pixel lattice: with the last lattice at two pixels the
+56–90 km band lacked power and Earth's run had β 4.2). **Normalisation in the table's statistic:** the unit noise's own
+region means are removed (smoothly, `means.rs`), its RMS inside the cells is brought to 1, then it is scaled by σ(z̄, type);
+afterwards the cell means are restored smoothly: the per-cell correction is spread by the linear interpolation of the
+icosphere triangles, repeated until the largest remainder is below 1 cm, and only that remainder is a constant per region.
+(A first version normalised the noise before removing its region means, which removed half its RMS: Earth's run had 0.51–0.56
+of ETOPO's relief inside the cells in every bin.)
 
 **Amplitude by setting.** σ(x) = σ_type(z̄) · g(t_belt), with z̄ the raster height and type continental / oceanic:
 
@@ -91,13 +96,16 @@ record).
 
 ## 4. Step c: erosion, drainage, lakes
 
-**Stream power, implicit** (Braun & Willett 2013, as restated by Braun & Deal 2023 §5 **[source]**): ∂h/∂t = U − K A^m S^n.
+**Stream power, implicit** (Braun & Willett 2013 **[source]**; the equations were first taken from Braun & Deal's 2023
+restatement and checked against the original on 2026-12-18: identical, `docs/papers/g2.md`): ∂h/∂t = U − K A^m S^n.
 On the fine grid: receivers by steepest descent among the 8 neighbours (great-circle distances; longitude wraps; at the first
 and last row the neighbours across the pole), the stack from the outlets (receivers before donors), the drainage area A in m²
 accumulated in reverse stack order from the exact pixel areas (× rain in step e), then the implicit update in stack order:
 n = 1: h_i = (h_i⁰ + F h_r)/(1 + F), F = Δt K A_i^m / Δx; n ≠ 1: Newton–Raphson (eqs. 24–26). Unconditionally stable.
 
-- **Outlets:** sea pixels (below sea level and joined to the world ocean) and kept closed basins (below). They do not erode.
+- **Outlets:** sea pixels (the largest 8-connected set below sea level) and kept closed basins (below). They do not erode.
+  **As built (2026-12-18):** an ocean outlet is base level **at sea level** (0 m), not at its own depth: a river ends at the
+  coast and the coast is not cut below the sea.
 - **Uplift U:** not drawn; it is what keeps the cell means. After each step, the per-region difference between the cell value
   and the region's mean is added to the region's land pixels (as in step a). In a steady state incision balances it: valleys
   cut into a region whose mean the history fixes. **[choice]** that this is the meaning of uplift in a remap; it is the same
@@ -113,13 +121,20 @@ n = 1: h_i = (h_i⁰ + F h_r)/(1 + F), F = Δt K A_i^m / Δx; n ≠ 1: Newton–
   targets. Never moved to make a generated world look better. By crust type: igneous rock erodes least (Harel Fig. 6, read
   off a figure); **not used** (no rock classes yet; one K).
 - **Run length:** steps of Δt until the largest change per step is below 1 m (**[choice]**), at most a cap; reported.
-- **Hillslope diffusion** ∂h/∂t = D ∇²h, implicit (backward Euler, the same five-point form as step a), D = 4.5 × 10⁻³
+  **As built:** a fixed run, T = 10 Myr in steps of Δt = 10⁵ a (**[choice]**), because with the means held the steady state
+  does not depend on K and is reached only at θ = m/n = 0.5, far from Earth's θ (0.187 at 0.25°): what is fitted is K·T
+  (`docs/tuning.md`: K = 1.5 × 10⁻⁸ a⁻¹ at T = 10 Myr).
+- **Hillslope diffusion** ∂h/∂t = D ∇²h (**as built: explicit**, sub-stepped so that D Δt'/Δx² ≤ 0.2 at the narrowest
+  pixel; one sub-step at 0.25° and Δt = 10⁵ a; the implicit form is not needed at these numbers), D = 4.5 × 10⁻³
   m² a⁻¹ **[source]** (median of the 114 sites of Richardson et al. 2019, Table DR1; Fernandes 1994 Table I: 4.4 × 10⁻⁴ to
   3.6 × 10⁻² m² a⁻¹). Expected: negligible at 28 km (D T / Δx² ≈ 6e-5 for T = 10 Myr); built because SPEC asks for it and
   for finer grids; its effect is reported, not tuned. The aridity dependence (D from 4.2 to 87 cm² a⁻¹) is for step e.
 - **Depression filling:** the surface of Planchon & Darboux (2002, properties (A)–(C)) **[source]**, computed by Barnes et al.
   (2014) Priority-Flood+ε (Alg. 3) with a total order (ties by an insertion counter, so deterministic), ε one ulp of
-  f64 (the paper's choice). Each erosion step routes on the filled surface; the raw surface is what is eroded.
+  f64 (the paper's choice). Each erosion step routes on the filled surface (the drainage area); the incision is applied only where the receiver is
+  lower on the raw surface, so lake floors are neither eroded nor raised: Braun & Willett (2013) §6, whose sill links
+  carry "only ... the computation of the drainage area" and are "not used in the solution of the stream power equation"
+  (corrected after reading the original; my first design eroded through the filled receivers).
 - **Closed basins kept where asked:** the queue is seeded also with the lowest pixel of each kept basin (our extension, stated
   in the notes). Asked by: a list of points in the settings (`keep_basins = [[lat, lon], ...]`), and in step e by the model's
   water balance. Default: none (every depression fills, as on a humid planet). **Proposal for the owner:** whether a basin
@@ -171,6 +186,7 @@ The same numbers for worlds of seeds 1–3, beside Earth's.
 | 4 *record* spectrum, Hack | β over 56–470 km of the fine map beside ETOPO5's (3.26 land); Hack's h beside the published value and ETOPO's |
 | 5 robustness | the ten-seed T21 year (already passed with the coarse map) repeated with the remapped heightmap |
 | 13 *record* | wall time of one remap (2 threads) |
+| owner's ruling 1 (question 120) | **the history's grid is not visible** in the finished relief (after step c), two statistics against chance, ETOPO at 0.25° on the same cell map as the null (`tools/g2_grid_test.py`): (1) share of the steepest 5 % of pixels (land, sea floor apart, 60° S–60° N) lying on a cell edge, divided by the share of all pixels on an edge (1 = chance; ETOPO 1.02 / 1.03); (2) the spectrum against its power-law fit (56–940 km, windows left out) inside windows of ±15 % around the cells' wavelength d·√3/2 (d the mean neighbour distance, 236 km at level 5) and d/2, d/3, in decades (ETOPO within ±0.08) |
 | 14 time budget | history + remap within 10 h at 8 threads (expected minutes) |
 
 ## 8. Measured so far (step a)
@@ -180,7 +196,7 @@ threads), remapped at 0.25° on 2 threads (`toyclim world remap worlds/plates_sN
 
 | | seed 1 | seed 2 | seed 3 |
 |---|---|---|---|
-| wall time of step a [s] (bounds off; f = 0 a few seconds more) | 5.6 | 5.5 | 5.7 |
+| wall time of step a [s] (bounds off; **f = 0: 23.5–25.3 s on seed 1, corrected 2026-12-18**, the final clamp-and-restore loop) | 5.6 | 5.5 | 5.7 |
 | largest |region mean − cell value| [m], f = 0 | 9.5e-11 | 8.1e-11 | 1.7e-10 |
 | largest change in the last sweep [m] (free / f = 0) | 3.4 / 4.1 | 2.6 / 4.8 | 3.2 / 8.3 |
 | largest excess over the bounds after the last restoring [m], f = 0 | 0.019 | 0.077 | 0.076 |
@@ -191,6 +207,62 @@ threads), remapped at 0.25° on 2 threads (`toyclim world remap worlds/plates_sN
 
 The land fraction of the raster is not the history's: the coastline moves where a smooth surface crosses 0. Step d re-solves
 the sea level for the world's water (row 2's water is kept, the land fraction is reported).
+
+## 8b. Measured, step b (2026-12-18)
+
+Same worlds and Earth's level-5 moment (`toyclim world earth-moment worlds/earth_l5`, then `toyclim world remap`), 0.25°, 2 threads.
+
+| | seed 1 | seed 2 | seed 3 | Earth's moment | ETOPO at 0.25° |
+|---|---|---|---|---|---|
+| wall time of step b [s] (a: 25.3) | 0.85 | | | | |
+| octaves (lattice 527 km → 33 km) | 5 | 5 | 5 | 5 | |
+| largest cell-mean change by the noise before restoring [m] | 260 | 200 | 259 | 251 | |
+| smooth passes; constant remainder [m]; error after [m] | 16; 0.007; 2e-11 | 16; 0.006; 2e-11 | 16; 0.006; 2e-11 | 16; 0.007; 1e-11 | |
+| β land / sea floor, 56–470 km | 3.42 / 3.42 | 3.38 / 3.44 | 3.42 / 3.42 | 3.48 / 3.37 | 3.44 / 3.40 |
+| RMS inside cells / ETOPO's, area-weighted, continental / oceanic | | | | 1.05 / 1.03 (bins 0.81–1.26) | 1 |
+| land fraction: raster → step b | 0.280 → 0.283 | 0.311 → 0.313 | 0.296 → 0.299 | 0.293 → 0.287 | 0.286 |
+| **grid test** steepest 5 % on cell edges / chance, land / sea | **2.04 / 2.01** | **1.99 / 2.13** | **2.11 / 2.17** | 1.23 / 1.22 | 1.02 / 1.03 |
+| spectrum at d, d/2 [decades], sea floor | −0.11, −0.07 | −0.09, −0.07 | −0.15, −0.10 | +0.08, −0.03 | +0.08, +0.05 |
+
+Determinism: seed 1's step b byte-identical on 1 and 2 threads. Seed 1 with the free raster (no bound): grid test 1.29 / 1.54.
+**The grid is visible after step b** (question 123): coasts and plateau rims follow the hexagonal cell edges, island arcs are
+chains of single cells; the steep pixels lie on edges twice as often as chance, and the sea-floor spectrum has a notch at the
+cell wavelength. Causes, measured: (i) bound 0 flattens plateaus up to the edges (free raster: 2.04 → 1.29 on land); (ii)
+exact per-cell means of a blocky moment put every step between two cells at their shared edge (free raster still 1.3–1.5;
+Earth's smoother moment 1.2); (iii) removing the noise's own region means removes power at the cell scale (the notch). Step c
+cannot remove (i) and (ii): incision cuts valleys but the means put the regions back.
+
+## 8c. Measured, step c (2026-12-18, after the review fixes)
+
+Earth's level-5 moment and seeds 1–3 through a–c (K = 1.5 × 10⁻⁸ a⁻¹, 100 steps of 10⁵ a; lake floors not eroded, incision base at a lake's surface; lakes counted deeper than 1 m), beside
+ETOPO at 0.25° through the same routing (`toyclim world drainage`); rivers counted per mouth (a land pixel draining into an
+outlet); `tools/g2_drainage_stats.py`, figure `docs/figures/P10/g2/drainage_stats_c.png`.
+
+| | ETOPO 0.25° | Earth a–c | seed 1 | seed 2 | seed 3 |
+|---|---|---|---|---|---|
+| land share | 0.291 | 0.303 | 0.290 | 0.321 | 0.315 |
+| land height 10 / 50 / 90 % [m] | 70 / 439 / 2141 | 60 / 441 / 2050 | 533 / 1466 / 3260 | 373 / 1334 / 3405 | 297 / 1450 / 3423 |
+| land slope 50 / 90 % [m/m] | 0.0023 / 0.0127 | **0.0056** / 0.0132 | 0.0092 / 0.0263 | 0.0081 / 0.0237 | 0.0090 / 0.0270 |
+| drainage density (A ≥ 10⁴ km²) [1/km] | 0.0061 | 0.0051 | 0.0052 | 0.0051 | 0.0052 |
+| rivers (mouths, A ≥ 10⁴ km²); > 500 / 1000 / 2000 km | 814; 262 / 83 / 22 | 750; 212 / 87 / 34 | 677; 143 / 74 / 32 | 707; 155 / 61 / 27 | 707; 170 / 67 / 31 |
+| longest river [km] | 9651 | 8164 | 11072 | 12720 | 8795 |
+| Hack h | 0.533 | 0.590 | 0.577 | 0.570 | 0.566 |
+| concavity θ | 0.187 | 0.189 (fitted) | 0.177 | 0.174 | 0.184 |
+| lake share of land (deeper than 1 m) | 0.125 | 0.167 | 0.205 | 0.204 | 0.216 |
+| step c wall time [s], 2 threads (serial code) | 0.4 (routing only) | 43 | 39 | 30 | 37 |
+| grid test, steep on edges / chance, land / sea | 1.02 / 1.03 | 1.23 / 1.22 | 2.03 / 2.01 | 1.96 / 2.12 | 2.08 / 2.17 |
+
+Largest basins of Earth's moment through a–c: mouths at 0° 311° E (Amazon, 8.0 × 10⁶ km²; ETOPO's routing 6.0 × 10⁶), the Kara
+Sea (Ob, 7.0 × 10⁶), the Black Sea (6.3 × 10⁶), 44° N 132° E (5.6 × 10⁶), 13° N 43° E (4.9 × 10⁶), Río de la Plata (4.1 × 10⁶).
+ETOPO's largest (11.9 × 10⁶ km² through the Dardanelles) is Central Asia's closed basins filled and routed (no closed basins in
+the first pass). Seed 1's a–c outputs byte-identical on 1 and 2 threads.
+
+**NOT MET:** (1) **the grid is visible after c** (question 123): steep pixels on cell edges 1.96–2.17 × chance on seeds 1–3,
+1.22–1.23 on Earth's moment, ETOPO 1.02–1.03; (2) **no plains** (question 128): land slope median 0.0056 on Earth's moment
+against ETOPO's 0.0023 (2.5 ×), slope at a given area 3–5 ×, almost no land below 10⁻³. Neither is adjusted by K or anything
+else; one source of (1) is known: the mean restoring ends with the remainder (up to 0.11 m) as one constant per
+cell after every erosion step; the owner's order of 2026-12-18 answers both in "step b, second pass". Also: near the poles the D8 routing on the
+equirectangular grid prefers the short east–west steps (straight E–W flow lines above about 75°, ETOPO and the remap alike).
 
 ## 9. Questions for the owner (at this checkpoint; question 120 in `docs/progress.md`)
 
