@@ -3737,6 +3737,27 @@ Latest ruling each; history in [open-questions.md](progress/open-questions.md), 
     final state with the stations only (hourly, 2 years at T42 is about 2 × 1–1.5 h of the 8-thread machine, over the 1-hour
     limit, so it needs your go-ahead); (b) calibrate on what the run has (no convective share, CAPE or column water as
     predictors: the SPEC predictors cannot all be used). Recommended: (a), after the coupled segments end.
+    **Owner, 2026-12-18:** the fields go into the final Earth year (Opus 1 adds them before it runs); the exact list, today:
+    - **Stations** (hourly, `station_every = "1h"`): the 36 stations of `cases/stations/p8_step9.toml`, in 20 Köppen
+      classes, all on model land at T42. They were chosen, and split into fit and score halves, before any output at
+      these points was looked at. The blocks paste as they are.
+    - **Station fields:** `precip, precip_conv, precip_ls, prsn, tas, huss, ts, ps, psl, sfcwind, gust, uas, vas, clt,
+      cape, pw` (16).
+    - **Monthly maps to add** to `[climatology] maps` (the final case's list has the rest): `ps, prsn, sfcwind, shf, rsds,
+      rlds, rlus, sfc_net, t500`.
+      - `ps`: the lapse rate (now estimated from `psl`) and the step 4 stability.
+      - `prsn`: the snow line and the glacier mask.
+      - `sfcwind`: the wind layer.
+      - `shf`: with `lhf` (saved), the available energy for Priestley & Taylor over land. `sfc_net` is the flux into the
+        ground, so Rn − G = shf + lhf.
+      - `rsds, rlds, rlus, sfc_net`: a check of that balance.
+      - `t500`: the moist stability between 850 and 500 hPa for Smith & Barstad.
+    - Wind roses use the hourly `uas, vas` of the viewer's year (`weather.rs`), which is already planned.
+    - **Checked** (2026-12-18): the final case with this list, at T21 for 2 days in a scratch folder, 39 s on 2 threads.
+      It wrote all 16 station series at 36 stations and all 9 monthly maps, finite and in physical ranges (station ps
+      657–1020 hPa, tas 233–309 K, gust ≤ 18 m/s; monthly t500 228–274 K). The first station record (t = 0, before the
+      physics' first step) is zero for the physics diagnostics, so the tools drop it.
+    - Not asked: `snc` (not in the code; the snow line uses `snw`).
 115. **P10: a rule by which old sea floor sinks** (entry 2026-12-18 (2), step 3; numbered 111 there, renumbered by the
     owner: 111 was taken). **Owner, 2026-12-18:** build nothing yet; after the PR of questions 112 and 113, option (b)
     as its own PR, then measure the ages again; (c) only if more than 5 % of the sea floor is still older than 200 Myr,
