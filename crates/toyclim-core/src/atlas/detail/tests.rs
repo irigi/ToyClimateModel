@@ -2221,4 +2221,13 @@ fn no_storm_without_a_model_vortex() {
     assert_eq!(vs.len(), 1, "{vs:?}");
     assert!(storms::angle(vs[0].centre, c) < 4f64.to_radians());
     assert_eq!(vs[0].sense, 1.0);
+    // the listing's tracks (`toyclim storms`): the same low hour after hour is one track of 12
+    // points; with no environment (no potential intensity) it is never drawn, so the viewer's
+    // tracks leave it out and `all_tracks` keeps it
+    let hours: Vec<(u64, Vec<storms::Vortex>)> = (0..12).map(|s| (s, vs.clone())).collect();
+    let all = storms::all_tracks(&geo, &hours, &mut [], 3600.0);
+    assert_eq!(all.len(), 1);
+    assert_eq!(all[0].points.len(), 12);
+    assert!((0..12).all(|i| !all[0].drawn(i)));
+    assert!(storms::tracks(&geo, &hours, &mut [], 3600.0).is_empty());
 }
