@@ -55,6 +55,18 @@ F_p = −F_q for a pair, so one edge serves both plates and neither gap nor over
 alone would make row 9 empty, the test also limits the disagreement of the two plates about their
 edge to half a cell.
 
+*Row 9's cover, changed 2026-12-17 (owner's ruling on question 103, PR E1).* The check "the crust cells of all
+pieces sum to 4π within 1 %" counted whole cells of each piece's own grid with ψ < 0. Edges often pass just
+beside a node, more often just outside (seed 103 at 450 Myr: 138 own-grid cells 0–0.1 edge outside, 80 within
+0–0.1 inside), so that count is too low where edges are long (seed 103 of the suture test: 0.9888 at 450 Myr).
+It is replaced by three checks at every checked step: the area enclosed by the pieces' edge lines (ψ = 0
+interpolated linearly in each grid triangle) is the sphere within 1 %; world cells with no piece cover less than
+1 %; world cells with more than one piece cover less than 1 %, checked apart from the holes so that the two cannot
+cancel. The rest of row 9 is unchanged (one owner; owned areas sum to 4π to 1e-12; gap and overlap ≤ 0.5 edge);
+the whole-cell count is still printed, as information. Measured with rulings 1–3 (all plate tests, ten suture
+seeds 101–110, wandering seeds 11–20): inside the lines 0.9978–1.0024, holes ≤ 0.0074, doubles ≤ 0.0084 (seed
+101), whole cells ≥ 0.9888. Sutures are not recomputed to remove the bias (owner, option (b) not taken).
+
 **The upper plate.** Continental crust is above oceanic, cell by cell. Otherwise one answer holds for the whole
 pair: the plate whose crust is younger on average where they first overlap, until they no longer
 converge anywhere. *Found in the prototype:* deciding cell by cell from the age makes plates grow through
@@ -134,24 +146,41 @@ When step 6 removes a **continental** cell of piece b under continental piece a,
    weighted by (1 − d/W_belt); if none, the nearest continental cell of a.
 2. Raise their thickness by share × V / their area. If a cell would pass h_max (72 km, the thickest crust from
    seismic refraction, Tibetan Plateau: Christensen & Mooney 1995, p. 9763), the rest goes to
-   cells farther out (double W_belt, repeat). Never drop any volume.
+   cells farther out (2 W_belt, then 4 W_belt). What does not fit within 4 W_belt becomes new continental margin: the
+   ocean cells (thinner than h_ref / 2) nearest to the point turn continental at h_ref, and cells made as new margin or
+   arc (0.742 h_ref, 5.5a) that the overflow reaches are filled to h_ref too (PR F1: left thinner inside the overflow
+   they were pits 1.6 km deep; making the overflow itself 0.742 h_ref thick instead gave so many cells of one height
+   that row 2 failed on seed 301); their own crust booked as `turned`;
+   a full piece passes the rest to the other pieces of its plate, then to the nearest (owner's ruling 3, 2026-12-17).
+   Continental cells left at most h_ref / 2 thick by an earlier overflow (its last cell takes only the rest) are filled
+   before new ocean is turned: without this, generated worlds kept 13 % of their continental cells 7–20 km thick, specks
+   of sea inside the continents (found in the worlds of PR E2, 2026-12-17).
+   Nothing is piled above h_max (the only exception, no ocean cell left on the sphere, is counted). Never drop any volume.
 3. Set `belt` (time of the last mountain building) to now on the receivers.
-4. Add the removed width to the pair's `shortening`.
+4. Add to the pair's `shortening` the step times the closing speed summed over the continental contact, divided by
+   the number of cells of the pair's **whole converging edge** (owner's ruling 2, 2026-12-17: a contact of one cell
+   does not weld two large plates).
 
 **The stop.** Without one, a continent is swallowed whole (prototype: a third of two 20° continents, 25 Myr after contact).
-When `shortening` along the contact exceeds S_join (500 km, **assumption, no source**; a setting), or at least half of the pair's
-converging edge is continental on both sides, the two plates are joined (5.1) and the group gets a new motion: the
-area-weighted mean of the two angular velocity vectors.
+When `shortening` exceeds S_join (500 km, **assumption, no source**; a setting), the two plates are joined (5.1) and the
+group gets a new motion: the area-weighted mean of the two angular velocity vectors. *The half-edge rule (join when half
+of the converging edge is continent on continent) was removed by the owner on 2026-12-17 (ruling 1): it joined 3–5 of 8
+plates in the first 3.4 Myr of generated worlds (prototype of 2026-12-17, branch `fable-plates-rift`).*
 
 *Tests.* (a) Two discs collide: total continental volume constant to 1e-9 relative at every step (row 10). (b) They join;
 afterwards no volume moves. (c) Highest thickness lies within W_belt of the suture and never above h_max.
-(d) Joining happens within one step of the S_join crossing, computed from the closing speed.
+(d) Joining happens within one step of the S_join crossing, the shortening integrated in the test from each step's
+contact by rule 2. Measured (level 5, discs closing at 0.02 rad/Myr): contact at 53 Myr, joined at 79 Myr (79 expected);
+moved 0.39 of the volume, turned 0.09, eroded 0.11; thickest 45.9 km at 227 km from the suture; nothing above h_max.
 
 ### 5.3 Decay of belts
 
-For continental cells with h > h_ref (the mean continental thickness of the world's start):
-h ← h_ref + (h − h_ref) exp(−dt/τ), τ = 100 Myr (owner, 2026-12-17). Book the loss as `eroded`. The formula is exact,
-so it does not depend on dt.
+For continental cells thicker than their own rest thickness h_rest (owner's ruling 4 of 2026-12-17, 5.5a: the cell's
+starting thickness, or the thickness it was made at; h_ref, the mean continental thickness of the world's start, when
+unknown): h ← h_rest + (h − h_rest) exp(−dt/τ), τ = 100 Myr (owner, 2026-12-17). A share of the loss is laid down as new
+margin (5.5a: a partial deposit not on an ocean cell enclosed by continent, so that it does not become a pit); the
+rest is booked as `eroded`. The formula is exact, so it does not depend on dt. *Before ruling 4 every
+cell decayed to the one h_ref, and old continents became one flat plateau (owner's prototype, 2026-12-17).*
 
 Source, **second-hand**: Baldwin, Whipple & Tucker (2003, J. Geophys. Res. 108(B3), 2158, doi:10.1029/2001JB000550,
 p. ETG 7-2, para. 3) quote Pazzaglia & Brandon (1996): a global average decay timescale of 69 Myr, including isostatic
@@ -175,20 +204,120 @@ stays under half a cell throughout (the finger test).
 
 ### 5.5 Volcanic arcs
 
-Each **oceanic** cell that goes under at point x adds V_arc = its area × y to the upper piece, with y the thickness of
-magma per area subducted (about 0.5 km **[source]**: derive it from a published arc growth rate per trench length and the convergence rate).
-Receiver: among the upper piece's cells within 1.5 d_arc of x, the one whose ψ is nearest to −d_arc (d_arc = 170 km **[source]**);
-ties, the lower index. An oceanic cell becomes continental when its thickness passes h_cont (20 km **[source]**). Book as `arc`.
-d_arc must be inside the band: check it when the history is built (3 edges is about 200 km at level 7; at level 5 raise the cap or use 2 edges).
+Each **oceanic** cell that goes under a piece q at point x adds its area × y of magma to q, with y the thickness of magma
+per area subducted (5.5a: 0.847 km). The magma arrives when the sunk crust is dropped, half an edge beyond the line
+(`KEEP_EDGES`): a cell remembers the piece it went under (`PlateCrust::under`), and the mark is cleared if the edge
+passes back over it, so an edge trembling about a cell feeds no arc (found while building: feeding at the crossing gave
+1.17 × the net subducted area). Receiver: among q's cells inside within 1.5 d_arc of x, the one whose ψ is nearest to
+−d_arc (d_arc = 150 km: Stern & Scholl 2010, p. 11, a mature arc lies "100–200 km from the trench"); ties, the lower
+index; if none lies that near (cells of level 5 are 260 km wide), the nearest cell inside within 1.5 d_arc + 2 cell
+widths; if none (the piece moved away while the crust was kept), the magma is not added. Magma above h_max, or with no
+receiver, is not added and is counted (`arc_capped`; review of PR F1). An oceanic cell becomes continental when it reaches the thickness of new margin
+(h_cont = `margin_thickness` × h_ref = 30.4 km, extended crust, 5.5a; it is also its rest thickness); its magma is then
+booked as `arc` and its ocean crust (7.1 km) as `turned`. Magma on ocean cells is counted as made (`arc_made`) but is
+continental only once its cell turns; if the cell goes under first, the magma goes with it. d_arc lies well inside the
+band (3 edges).
 
-*Tests.* (a) Straight trench, constant convergence v for time T: arc volume = v T L y within 5 %. (b) The crest is at d_arc ± one
-cell. (c) `arc` in the budget equals the volume added to 1e-9.
+*Tests* (`crust_tests::arc_of_a_straight_trench`, level 5, convergence 0.04 rad/Myr for 50 Myr, test yield 300 m).
+(a) Arc volume = y × the swept lune within 5 %: measured 0.975 (the trench lags the lune by about a cell). (b) The crest is
+at d_arc ± one cell: ψ −0.0203 rad against −0.0235 (one cell 0.0413). (c) `arc` equals the volume added to 1e-9.
+
+*Since PR 2 of question 107:* the magma on sea floor that goes under is not all lost: 0.88 of it is accreted to the upper
+piece as new margin (5.5a, "Accretion of sunk arcs").
+
+### 5.5a The crust budget: arc yield, eroded crust at margins, new margin (PR F1, derivation before code)
+
+Owner's rulings of 2026-12-17 (after PR E2): eroded crust is not simply lost, a share goes to the continental margins and
+the rest is lost at trenches; the share and the arc yield come from published budgets (the prototype's 0.5 and 500 m were
+test values, not to be chosen to reach 0.41); new margin is extended crust; each cell decays to its own rest thickness.
+Papers read (in `out/papers`): Clift, Vannucchi & Morgan (2009), Earth-Sci. Rev. 97, 80–104,
+doi:10.1016/j.earscirev.2009.10.003; Clift & Vannucchi (2004), Rev. Geophys. 42, RG2001, doi:10.1029/2003RG000127;
+Stern & Scholl (2010), Int. Geol. Rev. 52, 1–31, doi:10.1080/00206810903332322; Christensen & Mooney (1995), JGR 100,
+9761–9788.
+
+*Arc yield y (magma thickness per area of ocean floor subducted).* The papers give a global arc rate or a rate per km of
+trench; y = rate / area subducted. Area subducted = area made at ridges, 0.108 m²/s = 3.41 km²/a (Bird 2003); with
+43 000 km of convergent margin (Stern & Scholl 2010, p. 15) the mean convergence is 79 km/Myr.
+
+| source | arc rate | y |
+|---|---|---|
+| Clift et al. 2009, abstract and Table 8: arcs needed to keep the crust constant | 3.8 km³/a (94 km³/Myr/km) | 1.11 km (1.19 per km of trench) |
+| Clift et al. 2009, abstract: lower bound if the crust is shrinking | 2.0 km³/a (50 km³/Myr/km) | 0.59 km |
+| Clift & Vannucchi 2004, abstract and §13: required average | 90–91 km³/Myr/km | 1.14 km |
+| Stern & Scholl 2010, after Scholl & von Huene 2009: juvenile crust at convergent margins | 2.7 km³/a | 0.79 km |
+| Stern & Scholl 2010, Fig. 3: oceanic 1.5 + continental arcs 1.0 | 2.5 km³/a | 0.73 km |
+
+They agree within a factor of 2 (0.59–1.19 km). **Owner's ruling of 2026-12-17 (after this table):** use Clift et al.
+(2009) Table 1 directly. Its 32 trenches (40 225 km) subduct 2.889 million km²/Myr, make 3.779 million km³/Myr of arc
+magma and erode 1.332 million km³/Myr of forearc (sums checked here). Gross yield 3.779 / 2.889 = **1.308 km** (0.692 at
+the 2.0 km³/a low end). The paper's magmatic column is the global rate needed for a steady crust, spread over the
+trenches in proportion to convergence (as in Clift & Vannucchi 2004, Table 1 note), not a measured rate per arc.
+
+*Gross or net of forearc erosion.* The model has **no forearc erosion, no delamination and no subduction of passive
+margins in collisions** (Clift's Table 8: 1.35, 1.1 and 0.43 km³/a; weathering, 0.4, is missing too), and no oceanic
+plateaus (+1.1; hotspots come in 5.7). Its only sink is the decay (5.3) less what is laid down at margins. In Clift's
+budget the gross arc rate balances all sinks; the forearc erosion is removed at the same trenches, per area subducted,
+by the same subduction. Without it a gross yield would make every trench a net source that on Earth it is not. **The
+model uses the yield net of forearc erosion: (3.779 − 1.332) / 2.889 = 0.847 km.** Delamination is taken as part of the
+decay (it thins thickened crust, as the decay does), so it is not netted here. The gross 1.308 km is reported as a
+sensitivity run.
+
+*Share of eroded crust kept at margins, f_margin* (question 106, resolved by the owner's ruling: about a tenth, from
+Clift et al. 2009). The papers below disagree by more than 2×; the owner took Clift's closed global budget:
+**f_margin = 1 − 1.65 / 1.8 = 0.083** of what the decay removes.
+
+| source | statement | f_margin of the export | of the decay (export + delamination) |
+|---|---|---|---|
+| Clift et al. 2009, abstract | export 1.8 km³/a, sediment subduction 1.65 km³/a | 0.08 | 0.05 |
+| Clift et al. 2009, abstract | sediment accreted to active margins ≈ 0.3 km³/a | 0.17 | 0.10 |
+| Clift & Vannucchi 2004, paragraph [39] | "only 7–37 % of the sediment reaching the trenches" is accreted; at accretionary margins "typically 83 %" subducted | 0.07–0.37 (0.17 typical) | — |
+| Stern & Scholl 2010, p. 15 | accretionary bodies "sequester approximately 70 % of all sediments entering subduction zones" | ≈ 0.7 | — |
+
+The laid-down crust goes to the piece's own ocean cells nearest to the cell that lost most in the step, as new margin
+(`accrete_to`); what finds no ocean cell is lost. Booked: `eroded` (lost), `returned` (laid down).
+
+*New margin thickness.* Christensen & Mooney (1995), Table 3 and abstract: extended crust 30.5 ± 5.3 km, the global mean
+41.1 km; new margin = 30.5 / 41.1 = **0.742** of h_ref (owner's ruling 3). Arcs in the same table: 38.7 ± 9.6 km.
+
+*Rest thickness (owner's ruling 4).* Each continental cell decays toward its own rest thickness (5.3): its starting
+thickness, or the thickness it was made at (new margin of eroded crust and arc cells: 0.742 h_ref; collision overflow,
+and margin or arc it reaches: h_ref). Unfinished
+margin, a continental cell more than 1 m below its rest, is filled before new ocean is turned (this replaces PR E2's rule
+for cells ≤ h_ref / 2; the owner's prototype found that the thin cells had moved to 20–30 km). Tests
+(`crust_tests::decay_to_own_rest_thickness`): volume conserved to 1e-9; cells at rest bitwise unchanged; cells 10 km above
+their rest come back within 0.45 m of their own start after 10 τ; the laid-down share is 0.0830.
+
+*Sea floor turned continental is a source* (`turned`: the ocean crust, up to 7.1 km, of every cell that becomes
+continental; magma it carried counts as `arc`). Split by cause (`turned_by`): collision crust beyond the belt (5.2), eroded
+crust laid down at margins, arcs. **Is it justified?** Not as it stands. Clift's budget has no source of this kind: the
+nearest is the accretion of oceanic plateaus (≤ 1.1 km³/a), and collisions *destroy* passive-margin crust (0.43 km³/a),
+while here a collision's overflow makes continental crust out of 7.1 km of ocean crust per cell. A sediment wedge laid on
+sea floor also leaves oceanic crust beneath it, not continental. For arcs it is small and nearly right (Clift et al.
+2009: oceanic arcs are rarely built on older ocean crust, so their whole thickness is magma). **Correction, adopted by the
+owner (ruling 4 of question 107, PR 2):** a cell turned by collision overflow, by a margin or by an accreted arc keeps no
+ocean crust as continental (`Plates::strip_ocean`): only the arc magma on it stays (booked as `arc`), and the deposit
+fills it to its rest thickness. `turned` now comes only from arcs that build a cell up to the margin thickness (5.5);
+the area turned by any cause is counted (`turned_area`). **The last, partly filled cell:** cells are filled nearest to
+the deposit's point first (an unfinished one too); an ocean cell whose neighbours all lie on continental crust of any
+piece (this one, a plate-mate, the colliding plate) is turned only if the deposit fills it, else the next cell is; only
+if no other cell takes the rest does the nearest such cell get it (a possible pit, counted by the acceptance's check,
+rather than crust past h_max). A collision on a piece with no continental cell no longer turns one ocean cell into a
+thin receiver: its crust goes to new margin at once. (Review of PR 2: filling unfinished cells first sent deposits
+across a continent; the enclosure was checked on the deposit's own piece only.)
+
+*Accretion of sunk arcs* (owner's ruling 5 of question 107, the advisor's prototype `4c140c9` reviewed): arc magma on sea
+floor (above 7.1 km) that goes under a piece is accreted to that piece as new margin (`accrete_to`, margin thickness)
+for the share `arc_accretion` = 0.88 (**source:** Clift et al. 2009, Fig. 6 caption, p. 88: 88 % of the arc crust in the
+Taiwan collision reaches the Asian margin); the rest sinks (`arc_sunk`), and so does what no cell can take. Booked as
+`arc` and `arc_accreted`. Only arc magma: plateau crust (5.7) sinks. *Test*
+`activity_tests::accreted_arc_is_booked`: accreted + sunk = magma carried, accreted = 0.8800 of it, volume added = `arc`,
+all to 1e-9.
 
 ### 5.6 Rifting
 
 Every 10 Myr, for every plate with continental area above A_rift (a third of all continental crust **[choice]**) that
-has been assembled longer than T_rift (150 Myr **[source]**), draw from the seeded generator whether it splits (mean waiting time
-100 Myr **[source]**). Path:
+has been assembled longer than T_rift (150 Myr, *assumption*: no source read), draw from the seeded generator whether it splits (mean
+waiting time 100 Myr, *assumption*). Path:
 
 1. If a suture crosses the continent, part the plate there: all pieces on one side of the suture against the rest.
 2. Otherwise cut the largest piece with a great circle through its centre of continental area, of the direction (of 18 tried)
@@ -197,32 +326,143 @@ has been assembled longer than T_rift (150 Myr **[source]**), draw from the seed
    half where it is inside. Shift g by 2e-3 edges where |g| is smaller than that, so that no cell falls between.
 
 Then the halves move apart: opposite angular velocities about a pole 90° from the path's centre, on the path's great circle.
-Rifted margins are not thinned in G1b; G2 draws the shelf. *Likely wish later:* stretched margins.
+
+*Stretched margins* (owner's ruling 5 of question 107, the advisor's prototype `4c140c9` reviewed): a cell opened in a step
+(new crust) that touches continental crust of its piece becomes continental at the margin thickness (0.742 h_ref, its
+rest) if the continental cells within `stretch_km` of the coast can give that volume without any getting thinner than
+that; each gives in proportion to its thickness above it, its rest lowered with it where needed. Volume is kept; the area
+is booked as `stretched_area`, not as new sea floor. Bird (2003, Table 3): continental rift boundaries make 0.0115 m²/s
+(0.36 km²/a) and continental convergence removes 0.0136 m²/s (0.43 km²/a); before this the model made none.
+**Width:** `stretch_km` = 100 km, the mean of the continent–ocean transitions Clift et al. (2009, p. 88) take for rifted
+margins, 50 km (volcanic) and 150 km (non-volcanic), half of each. **Review of the prototype:** it measured the width
+from the centre of the opened cell, which lies offshore by half a cell; a margin's width is measured from the coast, so
+here the cells beside the gap are donors at any width, and the others within `stretch_km` of them. At level 5 (cells about
+220 km apart) 100 km reaches only the cells beside the gap; any width below one spacing gives the same world. The
+prototype's 300 km (the order's fallback) and 500 km were measured by the advisor, not chosen here. *Open:* the review
+of PR 2 doubts that a continent–ocean transition is the width of the stretched margin; if the owner does not accept it,
+the fallback is 300 km as an assumption, and a source for the width of stretched continental crust is needed (for
+example a compilation of rifted-margin widths or stretching factors β; none in `out/papers`).
+*Test* `activity_tests::stretching_keeps_volume_and_makes_area`: volume to 1e-9 at every step, area made, no continental
+cell thinner than the margin thickness.
 
 *Tests.* (a) Crust cells before = cells of both halves after, none twice, volume bitwise. (b) 20 Myr later row 11 holds on the new
 ridge. (c) With a suture present the split follows it exactly.
 
+### 5.6a What PR E2 built (2026-12-17), after the prototype `9d9725b`
+
+The prototype (`fable-plates-rift`, Fable) cut **every** piece of a plate along one function, so the number of pieces grew with
+each split of a plate of many pieces (seed 201: 57 pieces, overlap 0.522 of an edge); merging small continental pieces by
+nearest-cell copying failed (a cell without crust, overlap 1.84). PR E2 (`plates/rift.rs`, `plates/motion.rs`) instead:
+
+1. **Splits along a suture first** (item 1): a join records the ids of the pieces that came with the joined plate
+   (`Join::pieces`); the plate parts into those and the rest. No piece is cut, no crust or ψ changes (test (c), bitwise).
+   Only a join older than `rest_myr` is undone, the oldest first; each side keeps a tenth of the weight (*assumption*: the
+   subducting side of a collision keeps little continent: 0.11 of the land in the two-disc case).
+2. **Otherwise cuts only the largest piece** (items 2–3), as before through its centre of continental area, 18 directions,
+   wander of 2 edges (*assumption*, now `RiftSettings::wander_edges`); the plate's other pieces go whole to the side of
+   their centre; each side keeps a fifth of the weight. One piece is added per cut.
+3. **The cut function is renewed as a distance** before it is applied (found in review: with the wander it changed by up
+   to three edges per edge, so a node at the cap of ψ stood next to the line, out of the rule's reach and never renewed;
+   the two halves then overlapped by 1.2–1.5 edges where they closed again). The existing edges of the piece are not
+   renewed.
+4. **Opening** about the pole c × n at `opening` = 0.0073 rad/Myr, both halves together (**source:** Bird 2003, Table 3,
+   mean relative velocity at oceanic spreading ridges, 46.6 mm/a); the halves keep it for a newly drawn time (5.8).
+
+The driver `Plates::evolve` (new motions where due, net rotation removed, `step`, a new time for joined plates, 5.6's
+draw every 10 Myr, splits to keep `min_plates`) keeps all its state in the save (`Evolution`); restart and threads are
+bitwise (`rift_tests::evolve_restart_and_threads`, and row 12 of the acceptance).
+
+*Measured* (level 5, 1 Gyr, default settings): seed 201 at most 12 pieces (10 at the end), row 9 gap / overlap 0.204 /
+0.166 of an edge; 26 joins, 25 splits, **all 25 to keep five plates** (20 along sutures, most at the step of a join);
+5.6's own draw never fired: the largest plate joins about every 40 Myr and never rests 150 Myr. With the smallest
+number off (`rule_alone`, seeds 301–303), 5.6's draw makes 1–3 splits per Gyr and the plates fall to 1–2 within
+250–750 Myr: **5.6's own rule cannot take over** with these numbers (question 104).
+
+**Known simplification (owner, question 104, 2026-12-17):** the splits that keep five plates are the main rifting of
+the history. The moment of a split therefore follows joins elsewhere, not the age of the supercontinent. 5.6's own
+draw stays in the code (it rarely fires: the largest plate joins about every 40 Myr). No new rule, no tuning.
+
+**A cell at the ψ cap beside its own edge (question 105, owner's fix `a6ef86b`, 2026-12-17).** Acceptance seed 301
+overlapped by 0.716 edges at 562.5 Myr: after a suture split a node of a piece stood at the cap (−3 edges) beside its
+own zero line; the rule skipped it (at the cap) and the renewal kept it (beside the line). Now the rule skips a cell
+only if its neighbours are at the same cap, and the renewal keeps no value larger than one cell edge in a triangle the
+edge crosses (a corner of such a triangle is at most one edge from the line, so a consistent field is not touched).
+A capped value is a lower bound of the depth, so a sum ψ_p + ψ_q < 0 with p at the cap is still a true overlap.
+`rift_tests::stuck_cell_is_repaired`: −3 edges → −0.036 after one step (stays −3 without the fix).
+
 ### 5.7 Hotspots
 
-N points fixed in the world frame. Each step adds volume r·dt (r **[source]**) to the crust cell above, on whichever plate it is. An island's height
-comes from isostasy of its extra thickness on sea floor that sinks with age, so chains sink by themselves. Book as `plume`.
+N points fixed in the world frame, drawn at the start from a random stream of their own (so that the plates do not depend
+on N). N = 10 is an *assumption*: a count of deep-rooted hotspots needs a source (e.g. Courtillot et al. 2003,
+doi:10.1016/S0012-821X(02)01048-8, not read). The rates are sourced (owner's ruling 7 of question 107): Clift et al. (2009)
+§7.1, oceanic plateaus 1.1 km³/a (152 × 10⁶ km³ over 140 Ma), and §7.2, continental flood basalts with their roots
+0.12 km³/a. At each step the oceanic rate is shared among the hotspots under sea floor and the continental rate among
+those under continents, so the totals are Clift's whenever a hotspot is under each; N changes only how the crust is
+spread. The crust goes to the cell above, on whichever piece covers the point, up to h_max on a continent, and on sea
+floor up to the thickness at which it stands as high as continental crust at h_max (`elevation::ocean_thickness_at`; the
+highest a world allows); the rest is booked `plume_capped`. One hotspot feeds one cell, so an island's height depends on
+the cell size and the plate's speed (review of PR 3: with the sourced rate a slow plate reaches the cap).
 
-*Tests.* (a) One plate at constant speed: the chain's cells have `made` unchanged, and the distance of each volcano from the point = speed × time since
-it formed, within a cell. (b) `plume` = N r T to 1e-9.
+On a continent it is `plume` (row 10). On sea floor it is kept apart, `PlateCrust::plume`, as part of the cell's
+thickness: the cell stands higher by Airy isostasy of its crust beyond 7.1 km, (h − 7.1 km)(ρ_m − ρ_o)/(ρ_m − ρ_w) above
+the depth–age law (`elevation::ocean_elevation`; above the datum by (ρ_m − ρ_w)/ρ_m of that), and sinks with its age, so
+chains sink by themselves. When the sea floor goes under, its plume crust **sinks** (`plume_sunk`): no paper read gives a
+share of plateau crust that continents keep (Clift 2009 §7.1: how much would be preserved "we do not know"; seamount
+chains are "mostly subducted", only slices < 1 km thick are offscraped), so none is accreted (ruling 7). Only arc magma
+is accreted (5.5a). A plume-bearing cell that turns continental by an arc, a collision or a margin books its plume crust
+as `plume`, the rest of its magma as `arc`.
+
+*Tests* (`hotspot_tests.rs`). (a) Two plates turning together at a constant rate (nothing opens): the chain's cells keep
+`made`, and the cell that took crust at time t lies, at the end T, where the plate carried the hotspot in T − t, within a
+cell (measured 0.024 rad, spacing 0.035). (b) Crust made = the rates × T to 1e-9, all kept (on sea floor as
+`PlateCrust::plume`, on continent as `plume`, row 10 to 1e-9). (c) Plume crust on a cell turned continental is booked as
+`plume`, not `arc`; the same when an arc turns the cell (c′). (d) Sea floor 7.1 km thick stands at the depth–age law;
+thicker stands higher. (e) Sea floor that goes under sinks its plume crust (`plume_sunk` = plume × sunk area to 1e-9),
+and only the arc magma is carried to the arc. (f) With the sourced rate over a slow plate, no sea floor stands above
+continental crust at h_max.
+
+*Known limits* (review of PR 3). The air-loaded isostasy starts at the datum, not at the sea level solved later (an
+island near the sea level is mis-sized by up to 30 % of its height above the datum). Plume crust on sea floor has no
+ledger of its own: a merge or a resampling of an oceanic piece copies cells by nearest cell, so made = continental plume
++ on sea floor + sunk + capped holds only without them; row 10 stays exact, since the plume of a cell is booked when it
+turns.
 
 ### 5.8 Plate motions
 
-Each plate draws a pole and a speed (1–10 cm per year **[source]**, continental plates slower **[source]**) that it keeps for a drawn time (50–100 Myr **[source]**),
-redrawn at a join or a split. Then remove the net rotation: with A = Σ area, solve for Ω₀ such that Σ_w area (x × ((Ω_owner − Ω₀) × x)) = 0
-(a 3 × 3 system), and subtract Ω₀ from all plates. If fewer than 5 plates remain, split the largest oceanic one as in 5.6
-(so the planet does not seize up).
+Each plate draws a pole (uniform on the sphere) and an angular speed that it keeps for a drawn time, then draws again.
+*Speeds* (**source:** Bird 2003, doi:10.1029/2001GC000252, Table 1, Euler poles relative to the Pacific plate, the net
+rotation removed approximately by me: the area-weighted mean of the Euler vectors, 0.0121 rad/Myr): mostly continental
+plates (Africa, Antarctica, Eurasia, North America, South America, Somalia) 0.0025–0.0053 rad/Myr; the others (Sunda,
+India, Arabia, Australia, Pacific, Nazca, Philippine Sea) 0.0074–0.0164 rad/Myr. A plate whose area is at least half
+continental draws from the first range (*assumption*). *Durations* 50–100 Myr: **assumption**, no source found (owner's
+rule 3 of 2026-12-17: the present numbers kept). A join keeps the area-weighted motion (5.2) and **the joined plate's
+time** (owner's ruling 3 of question 107: a new time at every join, with about 60 joins and splits per Gyr among 5
+plates, meant most times never ran out, plates hardly drew again and joins averaged their speeds away); a split gives
+both halves the parent's ± half the opening and a new time, so that the rift opens. Before every step the net rotation is removed: Ω₀ solves Σ a (I − x xᵀ) Ω₀ =
+Σ a (I − x xᵀ) Ω_plate over the cells inside all pieces (3 × 3), and is subtracted from every plate. If a plate is then
+faster than the cap (0.0164 rad/Myr, the time step's speed), all plates are slowed by one factor, which keeps the net
+rotation zero; such steps are counted (`Evolution::slowed`). If fewer than `min_plates` = 7 plates remain (**source:**
+Bird 2003, Table 1: 7 plates larger than 1 sr, Pacific to South America, 10.18 sr, 81 % of the sphere; owner's ruling 2
+of question 107; a setting of each world; 5 before), the largest plate (by area)
+is split at once, along a suture if one is old enough, else by a cut through the ocean (12 random points × 18 directions,
+least continental crust).
 
-*Tests.* (a) Net rotation after the correction < 1e-12 rad/Myr. (b) Ten seeds, 1 Gyr: never fewer than 4 plates, cover as in row 9.
+*Tests.* (a) `net_rotation_removed`: 2.6e-3 → 4.4e-18 rad/Myr, relative motions unchanged to 8.7e-19. (a′)
+`activity_tests::join_keeps_the_clock`: two discs join under `evolve`; the joined plate's time is unchanged. (b)
+`evolve_tests::acceptance_ten_seeds`: ten seeds, 1 Gyr: never fewer than 4 plates after 100 Myr, row 9 as ruled for
+question 103.
 
 ## 6. Elevation and sea level
 
 Move `continental_elevation`, `sea_level` and the ocean volume of PR #45 to this module unchanged in value. One addition: ocean crust thicker
 than 7.1 km (arcs, hotspots) stands higher by (h − 7.1 km) (ρ_m − ρ_o)/(ρ_m − ρ_w) while under water.
+
+**The world's water** (owner's ruling 1 of question 107, 2026-12-17): `land_fraction` sets the ocean volume at the start
+(`generate::set_water`, the nearest reachable land fraction, question 101), and it is constant afterwards; every moment,
+the snapshots and the last one, has the sea level of that water. Row 2 is checked on the start (icosphere and its map,
+0.01) and on the water (last moment's ocean volume = the start's to 1e-9); the last moment's land is reported. Until then
+the water was solved for the last moment, which drained the ocean when continents covered little more than the target
+(median land 3.6 km at 1 Gyr against 1.4–1.7 km with the water kept).
 
 ## 7. Crust budget (row 10)
 

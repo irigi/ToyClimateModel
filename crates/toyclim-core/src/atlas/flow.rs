@@ -127,16 +127,20 @@ impl Explorer {
             .is_some_and(|w| !w.is_empty() && vars.iter().all(|v| w.has(v)))
     }
 
-    /// Whether the weather stream has all of `vars` and at least one sample in `months`.
+    /// Whether the weather stream has all of `vars` and samples in every month of `months`
+    /// (a mean over months is shown only with all of them: owner, 2026-12-17).
     fn stream_covers(&self, vars: &[&str], months: &[usize]) -> bool {
         if !self.stream_has(vars) {
             return false;
         }
         let a = &self.archive;
         let w = a.weather.as_ref().expect("checked");
-        w.times
+        let have: Vec<usize> = w
+            .times
             .iter()
-            .any(|t| months.contains(&a.month_of_step((t / a.dt).round() as u64)))
+            .map(|t| a.month_of_step((t / a.dt).round() as u64))
+            .collect();
+        months.iter().all(|m| have.contains(m))
     }
 
     /// Means over the weather samples of the selected calendar months: per var, the mean
@@ -432,10 +436,14 @@ impl Explorer {
         let maxang = (1.5e6 / radius).max(1.6 * std::f64::consts::PI / g.nlat as f64);
         let cosmax = maxang.cos();
         let mut centres = Vec::new();
-        let xyz = |j: usize, k: usize| {
-            let (la, lo) = (g.lat[j], g.lon[k]);
-            [la.cos() * lo.cos(), la.cos() * lo.sin(), la.sin()]
-        };
+        // unit vectors of the cell centres, once (the same values as computed per pair)
+        let pts: Vec<[f64; 3]> = (0..g.nlat * g.nlon)
+            .map(|i| {
+                let (la, lo) = (g.lat[i / g.nlon], g.lon[i % g.nlon]);
+                [la.cos() * lo.cos(), la.cos() * lo.sin(), la.sin()]
+            })
+            .collect();
+        let xyz = |j: usize, k: usize| pts[j * g.nlon + k];
         for j in 0..g.nlat {
             if g.lat[j].abs() > 75f64.to_radians() {
                 continue;
@@ -651,7 +659,12 @@ impl Explorer {
             series.push(("wind".into(), "m/s".into(), sp));
             series.push(("dir".into(), "°".into(), dir));
         }
-        if let Some(c) = get("clt")? {
+        // the cover of each sample's own clouds where the stream has it (as the map at "Now")
+        let cover = match get("clt_now")? {
+            Some(c) => Some(c),
+            None => get("clt")?,
+        };
+        if let Some(c) = cover {
             series.push((
                 "clt".into(),
                 "%".into(),

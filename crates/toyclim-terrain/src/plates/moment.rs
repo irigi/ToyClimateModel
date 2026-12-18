@@ -5,7 +5,7 @@
 use super::edge::par_map;
 use super::{PlateCrust, PlateMoment, Plates};
 use crate::elevation::{
-    continental_elevation, depth_age, ocean_volume_for_land_fraction, sea_level,
+    continental_elevation, depth_age, ocean_elevation, ocean_volume_for_land_fraction, sea_level,
     NEW_OCEAN_CRUST_THICKNESS,
 };
 use std::fmt::Write as _;
@@ -59,6 +59,9 @@ impl Plates {
                 thickness: NEW_OCEAN_CRUST_THICKNESS,
                 made: self.time,
                 belt: None,
+                rest: None,
+                under: None,
+                plume: 0.0,
             });
             let age = self.time - c.made;
             m.owner.push(p);
@@ -76,7 +79,7 @@ impl Plates {
             m.elevation.push(if c.continental {
                 continental_elevation(c.thickness)
             } else {
-                -depth_age(age)
+                ocean_elevation(age, c.thickness)
             });
         }
         m
@@ -98,6 +101,12 @@ impl Plates {
     /// plate number, continental (0/1), thickness \[m\], elevation above sea level \[m\], age
     /// \[Myr\], time since the last mountain building \[Myr\] (empty where none).
     pub fn write_moment_csv(&self, m: &PlateMoment, path: &Path) -> std::io::Result<()> {
+        std::fs::write(path, self.moment_csv(m))
+    }
+
+    /// The text of [`Plates::write_moment_csv`]; `m` must be a moment of the present state (the
+    /// owners are indices of the present pieces).
+    pub fn moment_csv(&self, m: &PlateMoment) -> String {
         let mut s = String::from(
             "lat_deg,lon_deg,piece,plate,continental,thickness_m,elevation_m,age_myr,belt_myr\n",
         );
@@ -124,6 +133,6 @@ impl Plates {
                 m.age[w],
             );
         }
-        std::fs::write(path, s)
+        s
     }
 }

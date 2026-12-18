@@ -172,6 +172,9 @@ pub struct GenerateRequest {
     pub worlds_dir: PathBuf,
     pub force: bool,
     pub threads: usize,
+    /// Earlier moments to write as `moment_<t>.csv` \[Myr\], each with the sea level of the world's
+    /// water (set at the start, kept).
+    pub snapshots_myr: Vec<f64>,
 }
 
 /// Run the history, write its last moment through the import path ([`import_world`], format
@@ -181,7 +184,7 @@ pub struct GenerateRequest {
 pub fn generate_world(
     req: &GenerateRequest,
 ) -> Result<(WorldFiles, crate::generate::Report), String> {
-    use crate::generate::{finish, history};
+    use crate::generate::{finish, history_with};
     check_name(&req.name)?;
     let dir = req.worlds_dir.join(&req.name);
     if dir.exists() && !req.force {
@@ -192,19 +195,37 @@ pub fn generate_world(
     }
     req.settings.check()?;
     let t0 = std::time::Instant::now();
-    let mut h = history(req.seed, &req.settings, req.threads);
+    // earlier moments, written once the folder exists
+    let mut early: Vec<(f64, String)> = Vec::new();
+    let mut h = history_with(
+        req.seed,
+        &req.settings,
+        req.threads,
+        &req.snapshots_myr,
+        |h| {
+            // written now: the owners are indices of the present pieces
+            let m = h.moment();
+            early.push((h.time, h.moment_csv(&m)));
+        },
+    );
     let wall = t0.elapsed().as_secs_f64();
     let (z, nlat, nlon, m, report) = finish(&mut h, req.seed, &req.settings);
-    // acceptance row 2, on the icosphere and on the map that is written: a world that misses it is
-    // not written
+    // acceptance row 2 (owner's ruling 1 of question 107): the start's land fraction on the icosphere
+    // and on its map, and the water kept to 1e-9; a world that misses it is not written
+    if report.water_error > 1e-9 {
+        return Err(format!(
+            "row 2 missed: the ocean volume changed by {:.1e} of the start's",
+            report.water_error
+        ));
+    }
     let tol = crate::generate::LAND_TOLERANCE;
     for (what, f) in [
-        ("icosphere", report.land_icosphere),
-        ("heightmap", report.land_heightmap),
+        ("icosphere", report.start_land_icosphere),
+        ("heightmap", report.start_land_heightmap),
     ] {
         if (f - report.land_target).abs() > tol {
             return Err(format!(
-                "row 2 missed: land fraction {f:.4} on the {what}, target {} ± {tol}{}",
+                "row 2 missed: land fraction of the start {f:.4} on the {what}, target {} ± {tol}{}",
                 report.land_target,
                 report
                     .land_reason
@@ -231,6 +252,10 @@ pub fn generate_world(
     let files = files?;
     h.write_moment_csv(&m, &files.dir.join("moment.csv"))
         .map_err(|e| e.to_string())?;
+    for (t, csv) in &early {
+        std::fs::write(files.dir.join(format!("moment_{t:.0}.csv")), csv)
+            .map_err(|e| e.to_string())?;
+    }
     let save = serde_json::to_string(&h.save()).map_err(|e| e.to_string())?;
     std::fs::write(files.dir.join("plates.json"), save).map_err(|e| e.to_string())?;
     let mut json: serde_json::Value =

@@ -145,15 +145,19 @@ func _fill_runs() -> void:
 			len_txt += "*"
 			tip.append("* planned length (the run wrote no diagnostics)")
 		it.set_text(2, len_txt)
-		var what := []
+		# which months the run covers (every run: a run short of a year has no annual mean)
+		var what := [r["months"]]
 		if r["climatology"]:
+			# which months the climate means cover: a run short of a year has no annual mean
 			what.append("climate")
 			if r["climate_from_days"] > 0.0:
 				tip.append("climate means from day %d" % roundi(r["climate_from_days"]))
-		if r["weather"]:
-			what.append("weather")
+		if r["weather_hours"] > 0.0:
+			what.append("weather every %s h" % ("%d" % roundi(r["weather_hours"]) if r["weather_hours"] >= 1.0 else "%.2f" % r["weather_hours"]))
 		elif r["now"]:
 			what.append("snapshots")
+		what.append("winds" if r["winds"] else "no winds")
+		what.append("currents" if r["currents"] else "no currents")
 		if r["tidally_locked"]:
 			what.append("locked")
 		it.set_text(3, ", ".join(what))

@@ -6,8 +6,11 @@
 #       directory, runs a fixed list of short cases with both builds on this machine, f64,
 #       once per thread count, and compares every output file byte for byte
 #       (scripts/regress_compare.py; JSON sidecars without git hash and config echo).
-#       Cases are found by file stem anywhere under cases/ in each tree, and each binary
-#       runs from its own tree, so case reorganisation and schema migration are allowed.
+#       Cases are named by their path from the repository root, the same in both trees (owner,
+#       2026-12-17: never found by file name, which can belong to two files); a path missing in
+#       either tree stops the run. Each binary runs from its own tree, so schema migration is
+#       allowed; a moved case needs its new path here and a reference at or after the move.
+#       --only takes the case's name, its file name without .toml.
 #       scripts/regress_ref_patches/<case>.sed, if present, is applied to the reference
 #       copy of a case whose outputs were changed on purpose (documented in the patch).
 #       scripts/regress_ref_patches/<case>.base, if present, names the commit from which that
@@ -26,18 +29,27 @@ ROOT=$PWD
 OUT=$ROOT/out/regress
 mkdir -p "$OUT"
 
-# name  length   (the P0 acceptance list)
+# path from the repository root  length   (the P0 acceptance list); the case's name is the file
+# name without .toml (output folders, scripts/regress_ref_patches/<name>.*, --only)
 CASES=(
-  "held_suarez_t21 30day"
-  "moist_held_suarez_t21 30day"
-  "moist_held_suarez_sbm_t21 30day"
-  "gray_aquaplanet_t21 60day"
-  "testworld_t21 60day"
-  "tidally_locked_gray_t21 60day"
+  "cases/idealized/held_suarez_t21.toml 30day"
+  "cases/idealized/moist_held_suarez_t21.toml 30day"
+  "cases/idealized/moist_held_suarez_sbm_t21.toml 30day"
+  "cases/worlds/gray_aquaplanet_t21.toml 60day"
+  "cases/worlds/testworld_t21.toml 60day"
+  "cases/worlds/tidally_locked_gray_t21.toml 60day"
 )
+# the milestone ratchet's cases (same rule)
+HS_CASE=cases/idealized/held_suarez.toml
+GATES=("cases/bench/neale_hoskins2000/ape_control_t21.toml aquaplanet")
 
-find_case() { # tree name -> path relative to tree
-  (cd "$1" && find cases -path cases/archive -prune -o -name "$2.toml" -print | sort | head -n1)
+case_name() { basename "$1" .toml; }
+
+need_case() { # tree path side -> stop unless the tree has the case at that path
+  if [ ! -f "$1/$2" ]; then
+    echo "case $2 not found in the $3 tree ($1); cases are named by path, no other file is used"
+    exit 2
+  fi
 }
 
 build_ref() { # sha binary-copy: worktree target/regress/src-<sha>, build, copy the binary
@@ -76,9 +88,10 @@ against() {
   : > "$jobsfile"
   for c in "${CASES[@]}"; do
     set -- $c
-    local name=$1 len=$2
+    local path=$1 len=$2 name
+    name=$(case_name "$path")
     [ -n "$only" ] && [ "$only" != "$name" ] && continue
-    local pr pn csrc=$src cbin=$d/toyclim_ref base
+    local pr=$path pn=$path csrc=$src cbin=$d/toyclim_ref base
     # A case whose own outputs changed on purpose at a later commit than <git-ref> is
     # compared against that commit (scripts/regress_ref_patches/<case>.base).
     base=$(case_base "$name" "$sha") || exit 2
@@ -87,10 +100,7 @@ against() {
       [ -x "$cbin" ] || build_ref "$base" "$cbin"
       echo "case $name compared against its base commit $base (older than it: $sha)"
     fi
-    pr=$(find_case "$csrc" "$name"); pn=$(find_case "$ROOT" "$name")
-    if [ -z "$pr" ] || [ -z "$pn" ]; then
-      echo "case $name not found (ref: '${pr}', new: '${pn}')"; exit 2
-    fi
+    need_case "$csrc" "$pr" reference; need_case "$ROOT" "$pn" working
     # A reviewed sed patch can bring the reference copy of a case up to the current
     # outputs (e.g. added climatology maps); the comparison itself stays byte for byte.
     local patch=$ROOT/scripts/regress_ref_patches/$name.sed
@@ -107,6 +117,7 @@ against() {
       echo "new $ROOT $newbin $pn $len $t $name" >> "$jobsfile"
     done
   done
+  if [ ! -s "$jobsfile" ]; then echo "--only $only: no such case in the list"; exit 2; fi
   echo "== running $(wc -l < "$jobsfile") runs, $jobs at a time"
   export D=$d
   # shellcheck disable=SC2016
@@ -123,7 +134,8 @@ against() {
   echo "== comparing"
   for c in "${CASES[@]}"; do
     set -- $c
-    local name=$1
+    local name
+    name=$(case_name "$1")
     [ -n "$only" ] && [ "$only" != "$name" ] && continue
     for t in $threads; do
       local r=$d/ref/${name}_t$t n=$d/new/${name}_t$t
@@ -152,8 +164,8 @@ ratchet() {
     && echo "ignored tests: PASS" || { echo "ignored tests: FAIL (out/regress/ignored.log)"; fail=1; }
   if [ "$skip_hs" = 0 ]; then
     echo "== Held–Suarez T42 L20 1200 days (M5 criteria)"
-    local hs
-    hs=$(find cases -path cases/archive -prune -o -name held_suarez.toml -print | head -n1)
+    local hs=$HS_CASE
+    need_case "$ROOT" "$hs" working
     RAYON_NUM_THREADS=8 target/release/toyclim run --config "$hs" --out "$OUT/hs" > "$OUT/hs.log" 2>&1 \
       || { echo "HS run failed"; fail=1; }
     python3 tools/zonal_mean.py "$OUT/hs" --hs-criteria -o "$OUT/hs_zonal_mean.png" | tee "$OUT/hs_criteria.txt"
@@ -161,11 +173,11 @@ ratchet() {
   fi
   if [ "$skip_gates" = 0 ]; then
     # Phase 2 gates passed so far, T21 versions: case suite
-    local gates=("ape_control_t21 aquaplanet")
-    for gs in "${gates[@]}"; do
+    for gs in "${GATES[@]}"; do
       set -- $gs
-      local name=$1 suite=$2 cfg
-      cfg=$(find cases -path cases/archive -prune -o -name "$name.toml" -print | head -n1)
+      local cfg=$1 suite=$2 name
+      name=$(case_name "$cfg")
+      need_case "$ROOT" "$cfg" working
       echo "== gate $name ($suite scorecard)"
       RAYON_NUM_THREADS=8 target/release/toyclim run --config "$cfg" --out "$OUT/$name" > "$OUT/$name.log" 2>&1 \
         || { echo "$name run failed"; fail=1; continue; }
