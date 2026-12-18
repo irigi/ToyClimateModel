@@ -3943,7 +3943,7 @@ Owner's orders (2026-12-18): one more hourly output in the final Earth year, for
   scale 1), so the rounding step is 2 m. Values (first hour, p_s > 920 hPa): 2822–3462 m, mean 3208 m.
 - **Output only, bitwise** (2 days from `out/q38/t42/b6/restart`, 2 threads): with and without the field, the restart state, the
   5-daily snapshots, the climatology and every other weather field were identical file for file (only `restart.json` differs,
-  by its copy of the field list). `scripts/regress --against origin/main`: see below.
+  by its copy of the field list). `scripts/regress --against origin/main --threads "1 2"`: PASS, all six cases identical at 1 and 2 threads.
 - **Cost:** one more of 25 fields, about +0.13 GB for the year (2 days: 19 MB either way). Time: not measurable here (2 field
   computations an hour against four 900 s steps; two timing pairs differed by ±15 % in both directions at a load average of 33).
 
