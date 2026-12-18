@@ -4125,11 +4125,130 @@ The stand-in was also changed: it was the cell's P − E over all fine land, and
 - Smith & Barstad 2004 (step 4) is still blocked: question 122.
 - Measured: everything above. Expected only: the real lake share. Not done: an Earth value on the accepted run.
 
+## 2026-12-18 (2) — P8 tools, guide step 6: further layers (worktree `tcm-wt-maps`, branch `p8-layers` on `p8-rivers`)
+
+Post-processing only; no model change. New files: `tools/layers.py`, `tools/test_layers.py`, `tools/whittaker_biomes.json`.
+Figures in `docs/figures/P8/`. Since the owner's ruling of 2026-12-18, every P8 tool sets numpy to at most 2 threads before it
+imports numpy. Measured: 2 threads with the cap, 16 without.
+
+### Sources
+- **Ohmura, Kasser & Funk (1992)**, J. Glaciol. 38, 397–411, fetched from Cambridge Core (DOI 10.3189/S0022143000002276).
+  Page 401: at the equilibrium line, P = a + bT + cT² with a = 645, b = 296, c = 9.
+  - P: annual precipitation [mm w.e.]. T: mean temperature of June–August (December–February in the south) in the free
+    atmosphere at the ELA [°C].
+  - 70 glaciers, mid-latitude and polar; standard error 200 mm; tropical glaciers excluded.
+  - It gives the **snow line** and `glacier_possible`.
+- **Holdridge (1966)**, Adansonia 6, 199–203 (archive.org biostor-254583, CC BY-NC). Page 200: temperatures below 0 °C
+  are eliminated, and above 30 °C they "must also be eliminated or discounted heavily". The guide lines are spaced
+  logarithmically, and humidity is Thornthwaite's PET ratio.
+  - It gives the rule for **biotemperature**, but not the chart's numbers.
+  - The chart (Holdridge 1947, Science: HTTP 403; Life Zone Ecology 1967: not found) could not be fetched. So the **holdridge**
+    life zones are "not available" (question 124).
+- **Whittaker**: the polygons of the R package plotbiomes (MIT; commit f767efe), read from its `.rda` file with my own
+  reader, and stored with the licence in `tools/whittaker_biomes.json`. They are a digitisation after Ricklefs (2008),
+  Fig. 5.5, which is itself after Whittaker (1975). A secondary source: question 125.
+- **`glacier`**: SPEC.md §9.4 (snow) defines it: "cells at the cap in every month of the climatology". Monthly means stay
+  just below the cap. On eq6 the count is 14 cells at 4999.9 kg m⁻², 128 at 4999.5, 330 at 4995, 415 at 4950 and 497 at
+  4500. I use 99 % of the cap (412 land cells on eq6) and make it a flag: question 126.
+
+### Layers
+- **whittaker** (fine): annual-mean temperature and annual precipitation per 365.25 days. Tested: a 6.1-day year gives
+  the same map.
+- **biotemperature** (fine).
+- **glacier** (model and fine grids).
+- **snow_line** (model grid): the Ohmura relation, solved per cell with the summer lapse rate of `tools/lapse_rate.py`.
+- **glacier_possible** (fine).
+- **wind_rose** (model grid): 16 sectors × 7 speed bins, from the weather stream.
+- **ocean_currents** (model grid).
+- Every layer the run cannot give is listed as "layer not available: …" with the field or paper named.
+- P/PET is left for after steps 6–8 (owner).
+- The tool writes `<downscaled>/further/further_layers.json`. The first default, `layers/`, was the folder of
+  `export_layers.py` and overwrote its `layers.json`, so I moved it.
+
+### Measured
+- `tools/test_layers.py`: 23 synthetic checks (rule 9 was added after the review) and 5 on real runs, 0 failed.
+- Rule 8 was amended after the first run. Its Earth glacier check now runs on eq6: x81 is 6 years from a cold start, and
+  its snow peaks at 2108 kg m⁻², below the cap, so its glacier mask is empty, which is right for that run.
+
+**Earth x81 (2160×4320, 22 s), shares of land area:**
+- Whittaker:
+  - temperate seasonal forest 15.7 %;
+  - tropical seasonal forest/savanna 19.7 %;
+  - subtropical desert 15.6 %;
+  - boreal forest 9.1 %;
+  - woodland/shrubland 8.5 %;
+  - tropical rain forest 5.2 %;
+  - tundra 2.6 %;
+  - temperate grassland/desert 2.0 %;
+  - temperate rain forest 1.1 %.
+- Outside the diagram, 20.7 % in all: too cold 9.0 % (Antarctica, Greenland), too hot 1.2 %, too wet 0.5 %, and 10.0 %
+  in the diagram's gaps (median −9 °C and 75 cm a year: cold and wet, beyond the tundra polygon).
+- `glacier_possible`: 11.1 % of land (about 10 % on Earth today; expected only, from memory). 86.6 % of it lies outside the
+  fit's −4 … 10 °C, almost all of it colder: Antarctica and Greenland, where any snowfall accumulates.
+- Snow line, median over land boxes:
+  - Tibet 5240 m, Alps 2700 m, Andes 20–30°S 5410 m, Norway 1600 m, West Greenland 1230 m;
+  - against Ohmura's Fig. 1: Alps 2.7–3.2 km, Tibet about 5–6 km, Atacama Andes about 6 km, Scandinavia 1.1–2.0 km,
+    West Greenland 0.6–1.5 km (expected, read from the figure; not a criterion).
+- **eq6 (Earth, equilibrated)**: `glacier` 412 cells, covering Antarctica and Greenland north of about 70°N (not the
+  south of Greenland).
+- **t42_explorer**: wind roses from 1461 six-hourly samples.
+
+### Figures (opened)
+- `whittaker_x81.png`:
+  - Tropical rain forest in the Amazon, the Congo, Indonesia, the Bay of Bengal and Central America; savanna around them.
+  - Subtropical desert in the Sahara, Arabia and Australia; boreal forest across Siberia and Canada.
+  - Temperate seasonal forest in Europe, China and the eastern US.
+  - Grey (outside): Antarctica, Greenland, the cold wet north of Siberia, Tibet, and parts of the Sahara above 30 °C.
+- `snow_line_x81.png`: the snow line rises from below 0 m (Antarctica, the Arctic islands) to 5–6 km over Tibet and the
+  subtropical Andes. North America's highest values are in the dry southwest. The title states the lapse rate used.
+- `snow_line_glacier_eq6.png`: the same on eq6, with the fixed 6.5 K/km (eq6 has no `t850`, as the title says). Red: the
+  `glacier` mask over Antarctica and northern Greenland.
+- `ocean_currents_eq6.png`:
+  - Westward equatorial currents and the trades' drift in all basins.
+  - An eastward Antarctic Circumpolar Current of 4–6 cm/s, strongest through the Drake Passage (about 12 cm/s).
+  - Weak western boundary currents: the T42 ocean has no narrow Gulf Stream (a model property, recorded).
+- `wind_roses_explorer.png`:
+  - London: mostly from the west-southwest.
+  - Sahara: from the northeast (the harmattan).
+  - Pacific trades: from the east-northeast at 8–15 m/s, about 60 % from one sector.
+  - Southern Ocean: from the west, often ≥ 15 m/s.
+  - Mumbai: from the west (monsoon) and from the east (winter).
+  - Chicago: varied, mostly from the west and southwest.
+
+### Review (`/code-review medium`) and fixes
+Five findings, all fixed, each with a test (rule 9):
+1. The snow cap was read from `surface.land`, but meta.json echoes it as `surface.snow_cap`.
+2. Wind roses held the whole stream in float64. They are now counted chunk by chunk in float32, using 97 MB on the
+   explorer. The result differs from the first figure by at most 6.8e-4 = 1/1461: one sample in some cell lands in the
+   neighbouring bin through float32 rounding at a bin edge.
+3. A downscaled folder of another run was not refused.
+4. A month without samples crashed the tool.
+5. Uneven weather chunks (a run still writing) were not cut to a common length.
+
+### Checks
+- `scripts/check`: the Rust code is unchanged on this branch since the OK of the rivers PR.
+
+### Not done
+- Holdridge life zones (question 124); P/PET (after steps 6–8).
+- Wind roses on the final Earth run, which keeps the viewer's hourly stream for one year.
+
 ## Open questions for the owner
 
 Latest ruling each; history in [open-questions.md](progress/open-questions.md), closed ones in
 [closed-questions.md](progress/closed-questions.md).
 
+124. **P8 step 6: the Holdridge chart** (entry 2026-12-18 (2), step 6). Holdridge (1966, Adansonia 6, 199–203; fetched)
+  gives the biotemperature rule but not the chart's numbers. These are the guide lines of biotemperature, annual
+  precipitation and PET ratio, the PET constant (58.93 from memory) and the life-zone names. The 1947 paper (Science 105,
+  367–368) returned 403, and *Life Zone Ecology* (1967) was not found. *Asked:* put Holdridge 1947 or 1967 into
+  `out/papers`. Until then `holdridge` is "not available" and `biotemperature` is written.
+125. **P8 step 6: the Whittaker polygons are a secondary digitisation** (same entry). They come from plotbiomes (MIT),
+  after Ricklefs (2008), Fig. 5.5, after Whittaker (1975), with the source and licence in `tools/whittaker_biomes.json`.
+  *Asked:* accept them, or supply Whittaker (1975) or Ricklefs (2008) to digitise from.
+126. **P8 step 6: the tolerance of "at the cap" for `glacier`** (same entry). SPEC §9.4 says "at the cap in every month
+  of the climatology", but monthly means of snow water stay just below the 5000 kg m⁻² cap wherever some snow melts in
+  summer. On eq6 the count is 14 cells at 4999.9, 128 at 4999.5, 330 at 4995, 415 at 4950 (1 %, the default; 412 on
+  land) and 497 at 4500. *Asked:* confirm 1 %, or give another tolerance (`--glacier-tolerance`).
 121. **P8 rivers: the source of the river ranking** (entry 2026-12-18, P8 step 5). The guide names Dai & Trenberth
   (2002, J. Hydrometeor. 3, 660–687) "from memory". Neither AMS (403) nor the author's NCAR page (404) could be fetched. The
   ten rivers in `tools/rivers_reference.json` come from English Wikipedia, "List of rivers by discharge" (oldid
