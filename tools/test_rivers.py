@@ -25,6 +25,10 @@ RULE (written 2026-12-18 before the first run of this test):
 
 Usage: .venv/bin/python -I tools/test_rivers.py
 """
+import os
+
+for _v in ("OMP_NUM_THREADS", "OPENBLAS_NUM_THREADS", "MKL_NUM_THREADS"):  # the machine is shared: at most 2 threads
+    os.environ[_v] = str(min(2, int(os.environ.get(_v) or 2)))
 import pathlib
 import sys
 

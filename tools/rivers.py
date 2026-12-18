@@ -48,6 +48,10 @@ Writes to --out: `discharge.npy` (m³/s, float32), `lake_depth.npy` (m), `basin.
 sea), `receiver.npy` (int64 flat index, −1 sea), `rivers.json` (method, label, largest basins,
 budget) and `rivers.png`.
 """
+import os
+
+for _v in ("OMP_NUM_THREADS", "OPENBLAS_NUM_THREADS", "MKL_NUM_THREADS"):  # the machine is shared: at most 2 threads
+    os.environ[_v] = str(min(2, int(os.environ.get(_v) or 2)))
 import argparse
 import heapq
 import json
