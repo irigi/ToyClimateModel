@@ -5091,6 +5091,56 @@ The storm GIF frames from c534793 (same storm 67) were drawn the same way; not c
   `--single`) was run with the owner's Godot build, not from a fresh clone.
 - The slab-equilibrium runs of the painted worlds stay proposals; the five questions of the design notes stay unnumbered.
 
+## 2026-12-18 (8) — P10 G3b and the README: final state (Opus 8; worktree `tcm-wt-worlds`) — lines of work finished, holding
+
+Owner, 2026-12-18 (answer to the README checkpoint): #116 is read on GitHub; the proposal that `./run` runs the Godot
+import on a first build, and the day-0 colours of a saved run, went to Opus 2 with the owner's ruling; I do not change
+`./run`. My lines of work are finished. No code in this entry, no run.
+
+**On main (merged by the owner)**
+- **#99, G3b PR 1:** PNG and GeoTIFF input for `toyclim world import`. Row 7 is bitwise for both formats.
+- **#100, G3b PR 2:** alternative Earths (`toyclim world earth`). Row 6 (the ETOPO part) is bitwise, and a remake gives
+  identical bytes. Three example worlds ran 30 days at T21 (`docs/examples/world_edits/`).
+  - The −120 m world is `earth_sea_level_only_m120`, described as "sea level only, not an ice-age world"
+    (question 131, closed).
+  - Tibet lowered to 500 m was accepted as documented.
+- **#106, G3b PR 3:** painted worlds (`toyclim world paint`, mask or sketch, ridge strokes, relief from Earth's
+  hypsometry measured on ETOPO5). Row 6 (the painted part) is met: no pixel lies beyond one fine pixel of the painted
+  coast at 1°, 0.5° and 2°, and land matches pixel for pixel at the image's own resolution.
+  - The two example worlds (`docs/examples/world_paint/`) ran 30 days at T21: twin 388 s, sketch 421 s, exit 0.
+  - Also merged: the four code-review fixes and the two design notes.
+- **Open, not merged: #116, the README** (entry (7)). It has a gallery of eight screenshots from the viewer on main, the
+  build commands as run on a fresh clone, and what the model can and cannot do with a source for each claim.
+
+**Stays a proposal (owner ruling 4 of the PR 3 checkpoint; not started):**
+1. The PR 2 example worlds and the control with a 50 m slab to equilibrium at T21 (about 40 years each).
+2. `earth_no_tibet` against the control for the South-Asian monsoon at T42.
+3. `earth_panama_open` and a closed Drake only with the coupled ocean of P6, at T42 or finer.
+4. The two painted worlds to slab equilibrium at T21.
+
+Also proposals, now with Opus 2 by the owner's ruling: `./run` doing the Godot import on a first build, and the day-0
+picture of a saved run.
+
+**The two design notes (documents only; nothing built):**
+- **`docs/plans/g3b-painted-history.md`**, a plate history for a painted world. (A) starts a history from the painting
+  through the plates entry point and runs it forward. (B) draws a believable history behind the painting (sea-floor
+  ages, belts, rock types consistent with the painted coasts).
+  - Owner ruling: (B) first, when it is ordered. The drawn history is labelled as invented in `world.json` and
+    wherever it is shown. Not now, and no requests to other sessions.
+  - The note's first question is answered by that ruling. Its other two (the default length for (A); rift strokes and
+    per-stroke ages in the painting format now) stay unnumbered until the work is ordered.
+- **`docs/plans/g3b-generator-panel.md`**, the generator panel in the viewer: a tab per mode, a 2° preview, a bake in
+  the background, and what the GDExtension would need.
+  - Owner ruling: viewer stage V2. That answers the note's first question. The second (short runs only from the panel
+    while the machine is shared) stays unnumbered.
+- My question numbers, if this work is ordered: 210–219 (none used).
+
+**Not done:** ocean currents and erosion for painted worlds; any run longer than 30 days of a G3b world; the build
+commands on macOS or Windows.
+
+**Left behind (git-ignored, my worktree only):** `out/g3b/` (example worlds, 30-day runs, check logs) and `out/readme/`
+(the generated world, its 30-day run, link farms to other sessions' runs). No program of mine is running. Holding.
+
 ## Open questions for the owner
 
 Latest ruling each; history in [open-questions.md](progress/open-questions.md), closed ones in
