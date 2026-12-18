@@ -3628,11 +3628,96 @@ T42 1 + 5 years (rc 0, 6.2 h, ended 11:38), years 2–6 against path N (the refe
 The idle cost benchmark (long jobs still running). The climate sensitivity and the drift: when the slab pair and the coupled
 segments end (next checkpoint).
 
+## 2026-12-18 — Storm statistics against Earth (a record); #88 brought up to date; the Köppen test skips (branches `storm-stats`, `idle-ahead`, `koppen-skip`; PRs #88, #90, this one)
+
+Owner's order "After the storms" (2026-12-18). The maps and exports guide went to another session (owner, the same day).
+
+**#88 (idle read-ahead).**
+- Main taken in after #87. The idle drawing now draws each hour as the viewer does, with the storm switch's tracks
+  (`HourInputs`), and keeps it in the storm file when the switch is on.
+- `--idle-check` from Now step 305 (storm 194 near its peak): 22 and 25 hours kept in 60 s at load 17.5–18.6. Hour
+  306, with storms, is the same as a fresh drawing, bit for bit.
+- `scripts/check` OK; `viewer_check` OK.
+- Detail check with storms off at steps 0 and 496: the identical earlier numbers (cover 0.0074 / 0.0014, rain
+  0.0210 (steep, accepted) / 0.0156, brightness 0.0020 / 0.0015).
+- GitHub checks green: ready to merge.
+
+**"At most 3 storms at once"** is what the Earth year gave. The code's limit is 16 (`MAX_STORMS`), and only for the
+shader's cloud and rain spiral; wind and pressure take every storm.
+
+**#90.** `atlas::koppen::against_python` now prints why it skips and passes when `TOYCLIM_KOPPEN_RUN` is unset. It was
+the only test that panicked on a missing `TOYCLIM_*` variable. `scripts/check` OK, `viewer_check` OK, `/code-review
+high`: no important findings.
+
+**Storm statistics** (`docs/storm-statistics.md`, figures `docs/figures/storms/`, all four opened and described there):
+- **Tools:**
+  - `toyclim storms <run>`: every point of every track of the model's vortices. The new `all_tracks`/`find_all` keep
+    the tracks never drawn; `tracks` is unchanged, as the extended test `no_storm_without_a_model_vortex` checks.
+  - `tools/storm_stats.py` (`list`, `compare`), tested by `tools/test_storm_stats.py` (19 checks, all ok).
+- **IBTrACS v04r01** (11 MB), fetched by `tools/fetch_reference.py --only ibtracs`.
+- **Earth year** (`t42_explorer`, 1.00 years, 5068 vortex tracks; the listing takes 13.7 s):
+
+  | | model | observed 1991–2020 |
+  |---|---|---|
+  | storms (≥ 34 kt) | 83 | 88.8 (SD 9.0, 71–104) |
+  | reaching 64 kt | 42 | 47.9 (38–60) |
+  | median strongest wind | 33 m/s | 33 m/s |
+  | median lifetime at ≥ 34 kt | 12 h | 102 h |
+  | median outer radius | 1056 km | r0 423 km (published) |
+  | median lowest pressure | 943 hPa (lowest 820) | 979 hPa |
+
+  Per basin: NA 7 (observed 7–30), EP 11, WP 24, NI 12 (2–10), SI 11, SP 17, SA 1, south-east Pacific 0. None within
+  5° of the equator.
+- **Sources of the mismatches:**
+  - Lifetime: the following of the vortices. → **Question 117.**
+  - Size and pressure: r0 is the Chavas & Reed bound. → **Question 116.**
+  - North Indian monsoon storms: the published VI threshold.
+  - Seasonal lag in WP and NA: too few model vortices in July–August.
+  - Sea temperature matches within 0.2 °C (prescribed). Monthly shear is within 1–2 m/s, except November–December in
+    the NA (13 against 21 m/s).
+- Hourly month (`out/viewer/t42_detail`): 11 storms, median lifetime 14 h, 4 of 11 cut.
+
+**A write into the main folder, undone.** The worktree's `reference/derived` is a link to the main checkout's
+`reference/derived`, which I had not noticed.
+- Two runs of `fetch_reference.py --only` (as first written: it called `write_sources`) rewrote
+  `reference/derived/SOURCES.md` there, with "?" for every download date and an IBTrACS row.
+- Both times I restored it at once with the main checkout's own `write_sources()`: the same sources, the dates from
+  its `reference/raw/*/DOWNLOADED` stamps, no IBTrACS row. It is the file a full fetch writes; the checksum is the
+  same after the fixed tool ran.
+- The tool now leaves `derived/SOURCES.md` alone with `--only` and writes the note beside the download
+  (`raw/<source>/SOURCE.md`).
+
+**Not done:** "the README below" in the owner's message of 2026-12-18: no README text came with it.
+
 ## Open questions for the owner
 
 Latest ruling each; history in [open-questions.md](progress/open-questions.md), closed ones in
 [closed-questions.md](progress/closed-questions.md).
 
+117. **Invented storms: tracks cut short** (entry "2026-12-18 — Storm statistics against Earth";
+    `docs/storm-statistics.md`, item 1). Storm lifetimes have a median of 12 h at ≥ 34 kt (observed 102 h). Each track
+    waits 24 h for genesis, then ends a median 24 h later, 77 of 83 over open sea. 31 of 83 are followed within 12 h
+    by a new track within 700 km, which then waits 24 h again. The hourly month shows the same (median 14 h, 4 of 11
+    cut), so the 6-hourly sampling is not the cause. At its last point the model vortex is still near its peak (wind
+    10.6 against 12.8 m/s, 2 hPa above its lowest pressure): it drops out of the detection (depth ≥ 200 Pa below the
+    7 × 7 mean, warm core ≥ 0.5 K, both assumptions) or of the continuation reach, rather than dying. Options: (a) leave
+    it (recorded); (b) first a diagnostic: for each ended track, which test the nearest candidate failed (no rule
+    change); (c) then a weaker test to continue a track than to start one, as published trackers do (a paper to fetch
+    first); (d) a cut track that restarts within 12 h and 700 km keeps its genesis. Expected for (c) or (d): longer
+    lifetimes and fewer, longer storms. If the 31 cuts each join one storm, the year has 52–60 storms (below every
+    observed year 1991–2020, 71–104). Not tested.
+116. **Invented storms: outer size is the Chavas & Reed bound, not a typical size** (entry "2026-12-18 — Storm
+    statistics against Earth"; `docs/storm-statistics.md`, item 2). At 87 % of the drawn points r0 = min(PI/|f|,
+    (π/2)√(U_β/β)) exactly (Chavas & Reed 2019, eq. 12), at 81 % the Rhines term: median r0 1056 km. Observed sizes:
+    median r0 423 km (Chavas & Emanuel 2010), IBTrACS ROCI median 333 km. Through gradient-wind balance from r0 the
+    pressure is too deep: median 943 hPa (observed 979), 876 hPa at 45–70 m/s, lowest 820 hPa, 9 of 83 storms below
+    Earth's lowest observed 870 hPa, shown on the maps. Chavas & Reed (2019, read) say outer size "qualitatively
+    follows" the smaller scale, compared with the zonal-median r2 of their CAM5 storms, not with observed sizes. So
+    ruling 4's "if they give the scaling, use it" was applied to a scaling whose magnitude the paper does not claim.
+    Options: (a) leave it (recorded); (b) keep the scaling and calibrate its prefactor once on Earth (median r0
+    423 km), logged as a viewer constant in `docs/tuning.md` and never touched for another planet (ruling 4's
+    fallback); (c) take the size from another paper that gives magnitudes (a fetch first). Expected for (b): a factor
+    of about 0.4, pressures near the observed (not tested). Needs the owner.
 115. **P10: a rule by which old sea floor sinks** (entry 2026-12-18 (2), step 3; numbered 111 there, renumbered by the
     owner: 111 was taken). **Owner, 2026-12-18:** build nothing yet; after the PR of questions 112 and 113, option (b)
     as its own PR, then measure the ages again; (c) only if more than 5 % of the sea floor is still older than 200 Myr,
