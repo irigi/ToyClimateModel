@@ -146,9 +146,10 @@ depend on the thread count.
 - The ocean volume is a parameter of the world and is conserved. Sea level at any moment is
   the level at which the basins hold that volume. Young, shallow sea floor therefore floods
   continents, and old sea floor drains them, without a rule for it.
-- The requested land fraction (acceptance row 2) applies to the **final** moment: the ocean
-  volume is solved once so that the final moment has it. Earlier moments have the land
-  fraction their own geography gives.
+- The requested land fraction (acceptance row 2) applies to the **start** moment: the ocean
+  volume is solved once so that the start has it, and kept (owner's ruling 1 of question 107,
+  2026-12-17; until then the final moment). Later moments have the land fraction their own
+  geography gives; the last one's is reported.
 
 ### 5.5 What a saved moment contains, and the remap
 

@@ -29,10 +29,6 @@ pub const MISSING: &str = "hotspots, crustal sinks other than the decay (forearc
                            delamination), fine relief (nearest-cell map of the icosphere), erosion \
                            and drainage (G2)";
 
-/// The report warns when continental area is less than this above the land target: the sea level
-/// then falls below all continents and the whole land stands high (design 5.6a). *Assumption.*
-pub const CONTINENT_MARGIN: f64 = 0.05;
-
 /// Settings of a generated world. Values marked *assumption* have no source read (ruling 3 of
 /// 2026-12-17); they are settings, not tuned to make a world look better.
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
@@ -63,7 +59,8 @@ pub struct GenerateSettings {
     pub motion: MotionSettings,
     /// Rifting (design 5.6) and the smallest number of plates (5.8).
     pub rift: RiftSettings,
-    /// Requested land fraction of the last moment (acceptance row 2).
+    /// Land fraction of the **start** moment (acceptance row 2, owner's ruling 1 of question 107):
+    /// it sets the world's water, which is constant afterwards; the last moment's land is reported.
     pub land_fraction: f64,
     /// Rows of the heightmap (columns: twice as many).
     pub nlat: usize,
@@ -173,7 +170,7 @@ impl GenerateSettings {
     }
 }
 
-/// Acceptance row 2: the land fraction within this of the target.
+/// Acceptance row 2: the land fraction of the start moment within this of the target.
 pub const LAND_TOLERANCE: f64 = 0.01;
 
 /// A smooth random field on the sphere with mean about 0 and standard deviation about 1: a sum
@@ -286,7 +283,55 @@ pub fn start(seed: u64, s: &GenerateSettings, threads: usize) -> Plates {
     h.evolution.rift = s.rift.clone();
     h.evolution.next_rift = s.rift.every_myr;
     h.rng = rng;
+    set_water(&mut h, s);
     h
+}
+
+/// The world's water (owner's ruling 1 of question 107): the ocean volume that gives the start moment
+/// the requested land fraction (the nearest reachable one, owner's rule of question 101); it is kept
+/// for the whole history. The start's water and land are recorded in the budget (row 2 is checked on
+/// them).
+fn set_water(h: &mut Plates, s: &GenerateSettings) {
+    let (v, reached) = h.ocean_volume_for_land_fraction(s.land_fraction);
+    h.ocean_volume = v;
+    let m = h.moment();
+    let (_, land_map) = raster(h, &m, s.nlat);
+    let land_cells = land_on_cells(&h.grid.area, &m);
+    h.budget.ocean_volume_start = v;
+    h.budget.land_start = [land_cells, land_map, reached];
+}
+
+/// Land fraction of a moment on the icosphere (area of cells above sea level).
+fn land_on_cells(area: &[f64], m: &PlateMoment) -> f64 {
+    let all: f64 = area.iter().sum();
+    (0..area.len())
+        .filter(|&w| m.elevation[w] > 0.0)
+        .map(|w| area[w])
+        .sum::<f64>()
+        / all
+}
+
+/// A moment as a map: row 0 at the north, column 0 starting at 0° E, metres above sea level, nearest
+/// cell centre; and its land fraction (cos-latitude weighted pixels above 0).
+fn raster(h: &Plates, m: &PlateMoment, nlat: usize) -> (Vec<f32>, f64) {
+    let nlon = 2 * nlat;
+    let mut z = vec![0f32; nlat * nlon];
+    let (mut land, mut total) = (0.0, 0.0);
+    for i in 0..nlat {
+        let lat =
+            std::f64::consts::FRAC_PI_2 - (i as f64 + 0.5) * std::f64::consts::PI / nlat as f64;
+        for j in 0..nlon {
+            let lon = (j as f64 + 0.5) * 2.0 * std::f64::consts::PI / nlon as f64;
+            let x = [lat.cos() * lon.cos(), lat.cos() * lon.sin(), lat.sin()];
+            let e = m.elevation[h.grid.nearest(x)];
+            z[i * nlon + j] = e as f32;
+            total += lat.cos();
+            if (e as f32) > 0.0 {
+                land += lat.cos();
+            }
+        }
+    }
+    (z, land / total)
 }
 
 /// The time step \[Myr\]: the longest that moves no edge more than half a cell at the cap of
@@ -332,12 +377,19 @@ pub struct Report {
     pub seed: u64,
     pub time_myr: f64,
     pub land_target: f64,
-    /// Land fraction of the last moment on the icosphere (area of cells above sea level).
-    pub land_icosphere: f64,
-    /// Land fraction of the heightmap (cos-latitude weighted pixels above 0).
-    pub land_heightmap: f64,
-    /// Why the land fraction differs from the target, if it does by more than 1e-3.
+    /// Land fraction of the start moment, which the target sets (row 2): on the icosphere (area of
+    /// cells above sea level) and on its map (cos-latitude weighted pixels above 0).
+    pub start_land_icosphere: f64,
+    pub start_land_heightmap: f64,
+    /// Why the start's land fraction differs from the target, if it does by more than 1e-3.
     pub land_reason: Option<String>,
+    /// Land fraction of the last moment with the world's water (reported, owner's ruling 1 of question
+    /// 107): on the icosphere and on the heightmap written.
+    pub land_icosphere: f64,
+    pub land_heightmap: f64,
+    /// |water the last moment holds (Σ area · depth below its sea level) − the start's| / the start's
+    /// (row 2: at most 1e-9); for a history without a recorded start, against its own ocean volume.
+    pub water_error: f64,
     pub sea_level_m: f64,
     pub highest_m: f64,
     pub lowest_m: f64,
@@ -351,48 +403,24 @@ pub struct Report {
     pub budget_error: f64,
     pub enclosed_ocean_cells: usize,
     pub continental_area: f64,
-    /// A warning when continental area is less than [`CONTINENT_MARGIN`] above the land target.
-    pub continent_warning: Option<String>,
     /// Splits of plates: by 5.6's draw, and to keep the number of plates.
     pub rifts: usize,
     pub rifts_for_number: usize,
     pub missing: String,
 }
 
-/// Set the sea level for the requested land fraction (row 2: the nearest reachable one, owner's
-/// rule of question 101) and rasterise the last moment: row 0 at the north, column 0 starting at
-/// 0° E, metres above sea level, nearest cell centre.
+/// The last moment with the world's water (kept since the start: [`set_water`]) as a map: row 0 at
+/// the north, column 0 starting at 0° E, metres above sea level, nearest cell centre.
 pub fn finish(
     h: &mut Plates,
     seed: u64,
     s: &GenerateSettings,
 ) -> (Vec<f32>, usize, usize, PlateMoment, Report) {
-    let (v, reached) = h.ocean_volume_for_land_fraction(s.land_fraction);
-    h.ocean_volume = v;
     let m = h.moment();
     let (nlat, nlon) = (s.nlat, 2 * s.nlat);
-    let mut z = vec![0f32; nlat * nlon];
-    let (mut land, mut total) = (0.0, 0.0);
-    for i in 0..nlat {
-        let lat =
-            std::f64::consts::FRAC_PI_2 - (i as f64 + 0.5) * std::f64::consts::PI / nlat as f64;
-        for j in 0..nlon {
-            let lon = (j as f64 + 0.5) * 2.0 * std::f64::consts::PI / nlon as f64;
-            let x = [lat.cos() * lon.cos(), lat.cos() * lon.sin(), lat.sin()];
-            let e = m.elevation[h.grid.nearest(x)];
-            z[i * nlon + j] = e as f32;
-            total += lat.cos();
-            if (e as f32) > 0.0 {
-                land += lat.cos();
-            }
-        }
-    }
+    let (z, land_map) = raster(h, &m, nlat);
+    let land_ico = land_on_cells(&h.grid.area, &m);
     let cells: f64 = h.grid.area.iter().sum();
-    let land_ico = (0..h.grid.len())
-        .filter(|&w| m.elevation[w] > 0.0)
-        .map(|w| h.grid.area[w])
-        .sum::<f64>()
-        / cells;
     let cont = (0..h.grid.len())
         .filter(|&w| m.continental[w])
         .map(|w| h.grid.area[w])
@@ -405,23 +433,40 @@ pub fn finish(
         seed,
         time_myr: h.time,
         land_target: s.land_fraction,
-        land_icosphere: land_ico,
-        land_heightmap: land / total,
+        start_land_icosphere: h.budget.land_start[0],
+        start_land_heightmap: h.budget.land_start[1],
         land_reason: {
+            let (reached, map) = (h.budget.land_start[2], h.budget.land_start[1]);
             let mut why = Vec::new();
             if (reached - s.land_fraction).abs() > 1e-3 {
                 why.push(format!(
-                    "no sea level gives {}: cells of equal height flood together; nearest reachable {reached:.4}",
+                    "no sea level gives {} at the start: cells of equal height flood together; nearest \
+                     reachable {reached:.4}",
                     s.land_fraction
                 ));
             }
-            if (land / total - land_ico).abs() > 1e-3 {
+            if (map - h.budget.land_start[0]).abs() > 1e-3 {
                 why.push(format!(
-                    "the map's nearest-cell pixels give {:.4} against {land_ico:.4} on the icosphere",
-                    land / total
+                    "the start map's nearest-cell pixels give {map:.4} against {:.4} on the icosphere",
+                    h.budget.land_start[0]
                 ));
             }
             (!why.is_empty()).then(|| why.join("; "))
+        },
+        land_icosphere: land_ico,
+        land_heightmap: land_map,
+        water_error: {
+            // the water the last moment holds, from its heights (not the stored volume); a history
+            // not made by the generator (no start water recorded) is compared with its own volume
+            let held: f64 = (0..h.grid.len())
+                .map(|w| h.grid.area[w] * (-m.elevation[w]).max(0.0))
+                .sum();
+            let start = if h.budget.ocean_volume_start > 0.0 {
+                h.budget.ocean_volume_start
+            } else {
+                h.ocean_volume
+            };
+            (held - start).abs() / start.abs().max(1.0)
         },
         sea_level_m: m.sea_level,
         highest_m: m.elevation.iter().copied().fold(f64::MIN, f64::max),
@@ -434,13 +479,6 @@ pub fn finish(
         budget_error: h.budget_error(),
         enclosed_ocean_cells: h.enclosed_ocean_cells(),
         continental_area: cont,
-        continent_warning: (cont < s.land_fraction + CONTINENT_MARGIN).then(|| {
-            format!(
-                "continental area {cont:.3} is within {CONTINENT_MARGIN} of the land target {}: the sea \
-                 level falls below nearly all continents, and the land stands high",
-                s.land_fraction
-            )
-        }),
         rifts: h.evolution.rifts.len(),
         rifts_for_number: h.evolution.rifts.iter().filter(|r| r.for_number).count(),
         missing: MISSING.into(),
@@ -470,8 +508,9 @@ mod tests {
         let (z2, ..) = run(2);
         assert!(z1 == z2, "1 and 2 threads differ");
         eprintln!("{r:?}");
-        assert!((r.land_icosphere - 0.3).abs() < 0.01, "{r:?}");
-        assert!((r.land_heightmap - 0.3).abs() < 0.01, "{r:?}");
+        assert!((r.start_land_icosphere - 0.3).abs() < 0.01, "{r:?}");
+        assert!((r.start_land_heightmap - 0.3).abs() < 0.01, "{r:?}");
+        assert!(r.water_error <= 1e-9, "{r:?}");
         assert!(r.highest_m <= r.highest_allowed_m && r.lowest_m >= r.lowest_allowed_m);
         assert!(r.budget_error.abs() < 1e-9);
         assert!((r.continental_area - s.continental_area).abs() < 0.05);
