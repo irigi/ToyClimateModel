@@ -444,17 +444,17 @@ def potveg_maps(truncs):
     c, lat, lon = potveg()
     w = np.cos(np.radians(lat))[:, None] * np.ones(len(lon))[None, :]
     report = []
-    for open_as_desert in (False, True):
+    variants = {"": {}, "_open_desert": {12: 3}}
+    for tag, change in variants.items():
+        open_as_desert = bool(tag)
         table = dict(POTVEG_CLASS)
-        if open_as_desert:
-            table[12] = 3
+        table.update(change)
         lut = np.zeros(16, int)
         for k, t in table.items():
             lut[k] = t
         t3 = lut[c]
         src = np.array([(w * (t3 == i)).sum() for i in (1, 2, 3)])
         src = src / src.sum()
-        tag = "_open_desert" if open_as_desert else ""
         for t in truncs:
             j, k, ww, nlat, nlon = bin_index(lat, lon, t)
             cell = (j[:, None] * nlon + k[None, :]).ravel()
