@@ -10,6 +10,11 @@
 //! before the loop; sums run serially in pixel order. The result therefore does not depend on the
 //! thread count.
 
+pub mod detail;
+#[cfg(test)]
+mod detail_tests;
+pub mod earth;
+pub mod means;
 pub mod raster;
 #[cfg(test)]
 mod raster_tests;
@@ -184,42 +189,132 @@ pub(crate) fn par_rows<T: Send>(n: usize, threads: usize, f: impl Fn(usize) -> T
     })
 }
 
-/// Step a of the remap on a world folder: read `<dir>/moment.csv` (or `moment_<t>.csv` with
-/// `moment`), rasterise it, and write `<dir>/relief/raster.npy` (float32, row 0 north, column 0 at
-/// 0° E, metres above the moment's sea level) and `<dir>/relief/raster.json` (the report). The
-/// world's heightmap is not touched: the remap replaces it only when all its steps are built.
+/// The steps of the remap that are built.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Steps {
+    /// a: the raster.
+    A,
+    /// a and b: the raster and the fractal detail.
+    Ab,
+}
+
+/// The remap on a world folder: read `<dir>/moment.csv` (or `moment_<t>.csv` with `moment`), run the
+/// steps, write `<dir>/relief/raster.npy`, `cell.npy` (the history's cell of each pixel) and, with step b, `<dir>/relief/detail.npy` (float32, row 0
+/// north, column 0 at 0° E, metres above the moment's sea level), and `<dir>/relief/remap.json` (the
+/// reports). The world's heightmap is not touched: the remap replaces it only when all its steps are
+/// built. The detail's seed is the world's (`world.json` source.seed), else 0.
 pub fn remap_world(
     dir: &std::path::Path,
     moment: Option<&str>,
     fine: FineGrid,
     s: raster::RasterSettings,
+    steps: Steps,
     threads: usize,
-) -> Result<raster::RasterReport, String> {
+) -> Result<serde_json::Value, String> {
     let name = moment.map_or("moment.csv".to_string(), |t| format!("moment_{t}.csv"));
     let path = dir.join(&name);
     let text = std::fs::read_to_string(&path).map_err(|e| format!("{}: {e}", path.display()))?;
     let m = Moment::from_csv(&text)?;
-    let t0 = std::time::Instant::now();
-    let r = raster::rasterise(&m, fine, s, threads);
-    let wall = t0.elapsed().as_secs_f64();
+    let seed = std::fs::read_to_string(dir.join("world.json"))
+        .ok()
+        .and_then(|t| serde_json::from_str::<serde_json::Value>(&t).ok())
+        .and_then(|j| j["source"]["seed"].as_u64())
+        .unwrap_or(0);
     let out = dir.join("relief");
     std::fs::create_dir_all(&out).map_err(|e| format!("{}: {e}", out.display()))?;
-    let z: Vec<f32> = r.z.iter().map(|&v| v as f32).collect();
-    toyclim_core::io::npy::write(&out.join("raster.npy"), &z, &[fine.nlat, fine.nlon()])
-        .map_err(|e| e.to_string())?;
-    let json = serde_json::json!({
-        "step": "G2 a: raster (Tobler 1979), means of the icosphere cells kept",
+    let write = |file: &str, z: &[f64]| -> Result<(), String> {
+        let z: Vec<f32> = z.iter().map(|&v| v as f32).collect();
+        toyclim_core::io::npy::write(&out.join(file), &z, &[fine.nlat, fine.nlon()])
+            .map_err(|e| e.to_string())
+    };
+    let t0 = std::time::Instant::now();
+    let r = raster::rasterise(&m, fine, s, threads);
+    let wall_a = t0.elapsed().as_secs_f64();
+    write("raster.npy", &r.z)?;
+    // the history's cell of every pixel (exact in float32 below 2^24 cells): the test of the grid's
+    // visibility (owner's ruling 1 of question 120, `tools/g2_grid_test.py`)
+    let cells: Vec<f64> = r.cell.iter().map(|&c| c as f64).collect();
+    write("cell.npy", &cells)?;
+    let mut json = serde_json::json!({
         "moment": name,
         "level": m.level,
         "shape": [fine.nlat, fine.nlon()],
         "threads": threads,
-        "wall_s": wall,
-        "report": r.report,
+        "a_raster": {"what": "raster (Tobler 1979), means of the icosphere cells kept, bounded",
+                     "wall_s": wall_a, "report": r.report},
     });
+    if steps != Steps::A {
+        let t1 = std::time::Instant::now();
+        let ds = detail::DetailSettings {
+            seed,
+            beta_land: detail::BETA_LAND,
+            beta_sea: detail::BETA_SEA,
+            amplitude: detail::earth_amplitude(),
+        };
+        let (z, rep) = detail::add_detail(&m, &r, &ds, threads);
+        write("detail.npy", &z)?;
+        // the relief inside the cells that step b made, in the table's form (compare Earth's)
+        let amp = earth::measure_amplitude(&z, &r, 500.0);
+        let rows = |t: &[(f64, f64, f64)]| -> Vec<[f64; 3]> {
+            t.iter().map(|&(a, b, c)| [a, b, c]).collect()
+        };
+        json["b_detail"] = serde_json::json!({"what": "fractal detail, Earth's slope and amplitude",
+            "seed": seed, "wall_s": t1.elapsed().as_secs_f64(), "report": rep,
+            "rms_inside_cells": {"columns": ["raster_m", "rms_m", "area_share"],
+                "continental": rows(&amp.continental), "oceanic": rows(&amp.oceanic)}});
+    }
     std::fs::write(
-        out.join("raster.json"),
+        out.join("remap.json"),
         serde_json::to_string_pretty(&json).map_err(|e| e.to_string())? + "\n",
     )
     .map_err(|e| e.to_string())?;
-    Ok(r.report)
+    Ok(json)
+}
+
+/// Earth as a world folder for the comparison (design section 6): `<dir>/moment.csv` (ETOPO5's
+/// means on the level's icosphere, CRUST1.0's type), `<dir>/etopo_q.npy` (ETOPO5 at 0.25°, float32)
+/// and `<dir>/amplitude.json` (the relief inside the cells by height and type, step b's calibration).
+pub fn earth_world(
+    etopo5: &std::path::Path,
+    crust1: &std::path::Path,
+    dir: &std::path::Path,
+    level: usize,
+    threads: usize,
+) -> Result<serde_json::Value, String> {
+    let (h, shape) = toyclim_core::io::npy::read::<f32>(etopo5).map_err(|e| e.to_string())?;
+    if shape.len() != 2 {
+        return Err("ETOPO5: a 2-D array expected".into());
+    }
+    let (c, cshape) = toyclim_core::io::npy::read::<f32>(crust1).map_err(|e| e.to_string())?;
+    if cshape != [180, 360] {
+        return Err("CRUST1.0 mask: 180 x 360 expected".into());
+    }
+    let c: Vec<u8> = c.iter().map(|&v| u8::from(v > 0.5)).collect();
+    let (etopo, fine) = earth::box_average(&h, shape[0], shape[1], 3);
+    let (m, r) = earth::earth_raster(&etopo, fine, &c, level, threads);
+    let amp = earth::measure_amplitude(&etopo, &r, 500.0);
+    std::fs::create_dir_all(dir).map_err(|e| e.to_string())?;
+    std::fs::write(dir.join("moment.csv"), m.to_csv()).map_err(|e| e.to_string())?;
+    let z: Vec<f32> = etopo.iter().map(|&v| v as f32).collect();
+    toyclim_core::io::npy::write(&dir.join("etopo_q.npy"), &z, &[fine.nlat, fine.nlon()])
+        .map_err(|e| e.to_string())?;
+    let rows = |t: &[(f64, f64, f64)]| -> Vec<serde_json::Value> {
+        t.iter()
+            .map(|&(z, s, a)| serde_json::json!({"z_m": z, "rms_m": s, "area_share": a}))
+            .collect()
+    };
+    let json = serde_json::json!({
+        "what": "relief inside level-{level} cells of ETOPO5 at 0.25 deg: RMS of ETOPO minus its raster, by raster height",
+        "level": level,
+        "bin_m": amp.bin_m,
+        "continental": rows(&amp.continental),
+        "oceanic": rows(&amp.oceanic),
+        "raster": r.report,
+    });
+    std::fs::write(
+        dir.join("amplitude.json"),
+        serde_json::to_string_pretty(&json).map_err(|e| e.to_string())? + "\n",
+    )
+    .map_err(|e| e.to_string())?;
+    Ok(json)
 }
