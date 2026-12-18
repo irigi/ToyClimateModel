@@ -3928,26 +3928,34 @@ gateways are one cell at T21.
 
 **Next:** PR 3 (painted worlds) after the owner's word on this checkpoint.
 
-## 2026-12-18 (4) — The 900–600 hPa thickness for the storms' frontal test (branch `q56-storm-thickness`)
+## 2026-12-18 (Q56-4) — The 900–600 hPa thickness `thk900_600` for the storms' frontal test (branch `q56-storm-thickness`)
 
-Owner's order (2026-12-18): one more output in the final hourly Earth year, for the invented storms' frontal test (Hart 2003).
-- **Fields: `phi900` and `phi600`** in the weather stream of `cases/bench/q56/coupled_t42_view{1,2,3}.toml`: the geopotential
-  at 900 and 600 hPa [m² s⁻²], every hour. Thickness in metres = (phi600 − phi900) / 9.80665. **No new code**: any
-  `phi<hPa>` is already an output field (linear in ln p between full levels, `primitive/levels.rs`). Stored as f16 with offset 0
-  and scale 1, so the rounding step at phi600 is 32 m² s⁻², 3.3 m of height; phi900 rounds to 0.4–0.8 m.
-- **Below ground:** where 900 hPa or 600 hPa lies below the surface, the value of the lowest model level is repeated. Both
-  levels can then hold the same value, giving a thickness of 0 (13.9 % of the points have p_s < 900 hPa). The test only applies
-  over the sea or low ground.
-- **Output only, checked bitwise:** 2 days from `out/q38/t42/b6/restart` with the chain's binary `out/q56/toyclim_defaults`,
-  2 threads, with and without the two fields. The restart state, the 5-daily snapshots and the climatology were identical file
-  for file; only `restart.json` differed, by its copy of the field list. No code changed, so `scripts/regress`
-  (build against build) has nothing to compare; the run pair is the test.
-- **Values** (first hour, where p_s > 920 hPa): thickness 2821–3461 m, mean 3208 m.
-- **Cost:** +2 of 26 fields, about +0.26 GB for the year (the 2 days: 19 → 20 MB). Time: not measurable. Two pairs gave
-  123/137 s and 152/122 s (without/with), at a load average of 33. The fields are computed once an hour, against four
-  900 s model steps.
-- The coupled chain reads its cases when each run starts, so its viewer year will have the fields. The slab pair was not
-  touched.
+Owner's orders (2026-12-18): one more hourly output in the final Earth year, for the invented storms' frontal test
+(Hart 2003), named **`thk900_600`** (the 900–600 hPa thickness, in metres).
+- **New output field** `thk<lower>_<upper>` (hPa, the higher pressure first), in `primitive/output.rs`: (Φ_upper − Φ_lower) / g,
+  with Φ as `phi<hPa>` (linear in ln p between full levels), g the planet's. On request only, in any weather stream or station
+  list. Where a level is below the surface, its Φ is that of the lowest model level, so the thickness there is too small or 0:
+  13.9 % of the T42 points have p_s < 900 hPa. The test applies over the sea and low ground.
+- **Test** `primitive::tests::thickness_field`: in an isothermal resting atmosphere (250 K) the field equals R T / g · ln(900/600)
+  = 2967.13 m (worst relative error 1.5e-15), and (phi600 − phi900) / g exactly. Malformed names (`thk600_900`, `thk900`, …)
+  are not fields.
+- **Cases:** `thk900_600` added to the weather stream of `cases/bench/q56/coupled_t42_view{1,2,3}.toml`. Stored as f16 (offset 0,
+  scale 1), so the rounding step is 2 m. Values (first hour, p_s > 920 hPa): 2822–3462 m, mean 3208 m.
+- **Output only, bitwise** (2 days from `out/q38/t42/b6/restart`, 2 threads): with and without the field, the restart state, the
+  5-daily snapshots, the climatology and every other weather field were identical file for file (only `restart.json` differs,
+  by its copy of the field list). `scripts/regress --against origin/main`: see below.
+- **Cost:** one more of 25 fields, about +0.13 GB for the year (2 days: 19 MB either way). Time: not measurable here (2 field
+  computations an hour against four 900 s steps; two timing pairs differed by ±15 % in both directions at a load average of 33).
+
+**Finding: main's Earth results changed after the freeze.** PR #72 (`physfix-sun-longitude`, "right ascension in place of the
+solar longitude", merged 16:24 on 2026-12-18) changes Earth runs: main before it (bb9406f) is bitwise equal to the coupled
+chain's binary `out/q56/toyclim_defaults` (e1153d6); main at the #72 merge (1088db4) and now differ from it in every restart
+file (lowest-level temperature 2.7e-4 relative after 2 days). The PRs merged after #72 (#85, #99, #100, #94) change nothing.
+The x81 gate run, the slab pair and the coupled chain use the pre-#72 model. So that the viewer year continues the chain
+exactly, it runs **`out/q56/toyclim_view`** (sha256 1ccde58e…): e1153d6 plus the thickness code (local branch
+`q56-view-binary`, cb8981c, not pushed). It was bitwise equal to `toyclim_defaults` in the 2-day test. The chain was stopped
+while it waited, edited to check that binary's checksum and use it for the viewer year only, and started again; the slab pair
+was not touched.
 
 ## Open questions for the owner
 

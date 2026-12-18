@@ -461,3 +461,32 @@ fn cloud_cover_by_band_and_lag() {
         assert!(!crate::weather::DEFAULT_FIELDS.contains(&n), "{n}");
     }
 }
+
+/// The thickness field `thk900_600` [m] (Hart 2003's frontal test of the invented storms): in an
+/// isothermal resting atmosphere it is R T / g · ln(900/600) (Φ is linear in ln p there), and it
+/// is (phi600 − phi900) / g of the same state; malformed names are not fields.
+#[test]
+fn thickness_field() {
+    use crate::model::Model;
+    let m = pe(
+        21,
+        "levels = 10",
+        "30min",
+        "{ case = \"rest\", temperature = 250.0 }",
+        "preset = \"earth\"",
+    );
+    let thk = m.field("thk900_600").expect("thk900_600").data;
+    let (p9, p6) = (m.field("phi900").unwrap().data, m.field("phi600").unwrap().data);
+    let g = m.planet.gravity;
+    let want = m.planet.gas_constant * 250.0 / g * (900.0f64 / 600.0).ln();
+    let mut worst: f64 = 0.0;
+    for q in 0..thk.len() {
+        assert_eq!(thk[q], (p6[q] - p9[q]) / g as Real);
+        worst = worst.max((thk[q] as f64 - want).abs() / want);
+    }
+    eprintln!("thk900_600 isothermal 250 K: {:.2} m against {want:.2} m, worst {worst:.1e}", thk[0]);
+    assert!(worst < 1e-9, "{worst}");
+    for bad in ["thk600_900", "thk900", "thk900_", "thk_600", "thk900_600x", "thk2000_600"] {
+        assert!(m.field(bad).is_none(), "{bad}");
+    }
+}
