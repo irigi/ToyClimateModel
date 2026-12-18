@@ -75,7 +75,7 @@ Format per SPEC.md §10 item 10. Newest entry at the bottom.
 | P5 Earth gate (prescribed ocean) | **accepted 2026-12-05** (summary below; archive [P5.md](progress/P5.md)) (owner; met under the SPEC rule; branch `p5-earth-gate`, PR #9): gate A (frozen defaults, S_c 8.8, sponge, pressure-surface T diffusion) T42 1 + 5 years meets P4 criteria 1, 2, 3 (shape in every year) and 5; **P5 rows 18 / 19** (NH snow fails, ruled a limitation); G 1.54; cost 27.8 min per year idle; spectral Courant max 0.838 (years 2–3), never above 1.0. Control gate B (T diffused along σ) also 18 / 19, G 2.00. Run-health record and radiation-interval option (off) added, bitwise neutral. P2 land reruns pass (slab50 not equilibrated after 15 years, question 17); regress PASS (the `testworld_t21` snow patch signed off) |
 | P6 Ocean (Ekman, reduced-gravity layer), coupled Earth | **closed 2026-12-15** (owner, question 40): P6a closed 2026-12-12 (Codron peak row not met, +1.84 / −1.72 PW against ±30 % of +3.1 / −3.0); P6b criterion 1 met (Stommel 6.2 % at T42), criterion 2 at the T42 equilibrium (years 40–50) 11 of 15 rows met, 4 recorded as not met (gyre size, east–west contrast, equatorial Pacific, southern sea ice). Summary below; archive [P6.md](progress/P6.md) |
 | P7 Exoplanet gates | first scouting item: two of three humidity aborts traced to the longwave at low CO₂ and fixed (2026-12-14); the third (Linsenmeier, obliquity 90°) is the dilute envelope at a 328 K summer pole, question 42 (2026-12-15); question 39 sized offline: neither red-star suspect explains the albedo or the heating aloft (2026-12-15); separate near-IR cloud bands behind a key (off), Hab 1 and Yang rerun with both keys, Earth with the keys fails 3 P5 energy rows (2026-12-16, questions 48–51); `[star] spectrum` built (off), the Sun with TSIS-1 HSRS fails the surface row by 0.03, part A stopped (2026-12-16, question 53); shortwave cost cut about 30 % with both keys, bitwise (question 55) |
-| PV Vegetation–climate feedback (new 2026-12-07, between P7 and P8) | 2026-12-13 (branch `pv-vegetation`): item 1 (single-column tests) passes, item 2 (`mode = "off"` bitwise) regress PASS; no 3-D coupling yet. **To do in item 3:** the climate accumulator into the restart file; the seasonal tree form decided (question 37, ruling 7); the Earth land-mean bucket of 150 kg m⁻² checked on the Earth map; vegetation roughness must be combined with `land_z0` before terrain roughness is ever non-zero (owner, 2026-12-15, ruling 6); season-aware tree form `gdd_a11` column stage built behind `tree_form` (default `brovkin1997`, 2026-12-16) |
+| PV Vegetation–climate feedback (new 2026-12-07, between P7 and P8) | 2026-12-13 (branch `pv-vegetation`): item 1 (single-column tests) passes, item 2 (`mode = "off"` bitwise) regress PASS; no 3-D coupling yet. **To do in item 3:** the climate accumulator into the restart file; the seasonal tree form decided (question 37, ruling 7); the Earth land-mean bucket of 150 kg m⁻² checked on the Earth map; vegetation roughness must be combined with `land_z0` before terrain roughness is ever non-zero (owner, 2026-12-15, ruling 6); season-aware tree form `gdd_a11` column stage built behind `tree_form` (default `brovkin1997`, 2026-12-16); **3-D coupling built 2026-12-18** (branch `pv-3d`, guide steps 1–6): accumulator in the restart, hook after the surface physics, start modes, `init_at_restart`, output fields; regress PASS; Ramankutty & Foley map at T21/T42 (class areas within 2 %); first Earth T21 year running; steps 7–10 wait for the owner |
 | P8 Local statistics, downscaling, biomes, exports | not started |
 | P9 Viewer | **V0 done 2026-12-07** (branch `p9-v0-explorer`, stacked on `explorer`): Explorer and Expert modes, timeline, 7 maps, climate chart, playback of saved runs. **V1 mostly done 2026-12-07** (branch `p9-v1-weather`, stacked on V0): weather stream (bitwise neutral), winds with isobars, ocean drift, heat transport, meteogram; P/PET and the monsoon annotation wait for papers (question 23). Screenshots `docs/figures/P9/` for the owner |
 | P10 World generator | spec accepted 2026-12-07 (SPEC.md P10); **stages revised 2026-12-13** (plate history in place of the snapshot G1, import first; `docs/plans/p10-tectonic-history.md`, accepted by the owner's merge of PR #29 on 2026-12-15, which went into `p6b-q35`; brought to main by the review-fixes PR); G1–G3 run in parallel with the physics; **G3a (import) built 2026-12-16** (branch `p10-g3a-import`): rows 7 and 6 (ETOPO part) met bitwise; G1a not started; **G1a built 2026-12-16** (branch `p10-g1a`): rows 8, 9, 12 met, row 11 not met (question 52); import record waits for the heightmap; **plates design built 2026-12-17** (worktree `tcm-wt-plates`): #61, #62 merged (rows 2, 8, 9, 11, 12); PR C #64 (collisions, belts, joins, decay; row 10; questions 101, 102 ruled); PR D (`toyclim world generate --seed N`, short form: three worlds meet row 2, one ran 1 year at T21 without abort); PR E1 #68 merged (joining rules of 2026-12-17, row 9 by three cover checks, question 103); **PR E2 (rifting, motions) 2026-12-17**: acceptance on ten unseen seeds passes (rows 2, 8, 9, 10, 11, 12), questions 104 and 105 closed, #76 merged; **PR F1 (crust budget: margins, arcs, rest thickness, pit check) 2026-12-17**: acceptance passes on ten seeds, question 106 closed; **question 107 ruled 2026-12-17, built 2026-12-18**: #80 (constant water), #81 (7 plates, joins keep the clock, accreted arcs, stretched margins), PR 3 (hotspots), each acceptance on ten seeds passes; CHECKPOINT, questions 109 (sourced start, default length) and 110 (stretching width); **109 and 110 ruled and built 2026-12-18 (branch `p10-start`, not pushed): stopped on row 9 (seed 305), questions 112, 113, 115; **112 and 113 ruled and built 2026-12-18: acceptance passes on ten seeds (whole cells, held volume, basins); question 115 next**; missing fine relief, erosion |
@@ -3627,6 +3627,97 @@ T42 1 + 5 years (rc 0, 6.2 h, ended 11:38), years 2–6 against path N (the refe
 ### Not done
 The idle cost benchmark (long jobs still running). The climate sensitivity and the drift: when the slab pair and the coupled
 segments end (next checkpoint).
+
+## 2026-12-18 (3) — PV in 3-D, guide steps 1–6: the coupling built, the reference map (branch `pv-3d`, worktree `tcm-wt-veg`)
+
+Plan: `docs/plans/guides/vegetation-3d.md` (its "wait for the Earth retuning" notes lifted by the owner's brief of
+2026-12-18). Files: `primitive/vegetation.rs` (new: the controller), `primitive/{mod,setup,restart,output}.rs`,
+`surface/vegetation/climate.rs` (accumulator save/load), `config/vegetation.rs` (`init_at_restart`), tests
+`primitive/vegetation_tests.rs`, `surface/vegetation/restart_tests.rs`, `tests/vegetation_3d.rs` (core),
+`toyclim-headless/tests/vegetation_runs.rs`; `tools/fetch_reference.py` (`--potveg`); `docs/papers/potveg_rf99.md`;
+`cases/bench/pv/t21_trial.toml`; figure `docs/figures/PV/potveg_reference.png`. **No default changed, nothing tuned;
+`mode = "off"` stays the default.** Not read: `docs/progress.md` lines ~1909–3557 (viewer, P10 plates, physics-fix and
+storm entries; nothing in them names vegetation).
+
+### What was built
+- **Step 1.** `ClimateAccumulator::save_arrays` / `load_arrays` (shape, clock and the four sums; another orbit, number
+  of parts, span or number of points is refused, naming which).
+- **Step 2.** `Primitive::vegetation_after_step` after `sfc.apply_physics` in `physics_step` (fractions change only
+  between steps, trap T5): `tas` from the boundary layer's diagnostic, precipitation from the exchange, snow-free where
+  the land snow is 0; on each completed climatology the diagnosed start sets the equilibrium, the asynchronous coupling
+  jumps x ← x + w(x* − x) and records the largest, area-weighted 95th percentile and mean change (weights: Gaussian
+  weight × land fraction, trap T6) with the land means of f, v and the bucket capacity; the synchronous coupling relaxes
+  daily. Its state (climatology, steps, last climate, control flags) is in the restart. `run_health.json` carries a
+  `"vegetation"` record, with the note "equilibrium of the asynchronous coupling, not a transient (SPEC.md §9.4.10)".
+  The stopping rule is the module's (largest < tolerance) and is **not** loosened (trap T1).
+- **Step 3.** Start modes `forest` (f = v = 1 on land below the snow cap), `desert`, `diagnosed` (bare until the first
+  climatology, trap T2), `map:<file.npy>` ([2, nlat, nlon] on the run's grid, f64 or f32, refused if another shape or
+  outside [0, 1]); every land bucket rescaled to the same fraction of the vegetation's capacity.
+- **Step 4.** `[vegetation] init_at_restart = true` (default false): a restart written with the vegetation off starts it
+  from `init` on the restart's surface and a new climatology at the next orbit boundary. Without the key such a restart
+  is refused; a restart with vegetation loaded by a run without it is refused too (no silent drop).
+- **Step 5.** Fields `treefrac`, `vegfrac`, `mrsofc` (bucket capacity) only when the vegetation is on; `mrro` already
+  existed as a climatology map and is in the trial case's list.
+
+### Tests (all pass; measured)
+| test | rule | result |
+|---|---|---|
+| accumulator save/load (cuts at steps 1000, 6000; with a restart at day 100, 1500 and 4000) | bitwise | identical |
+| accumulator refuses another shape | message names orbit / parts / span / points | yes |
+| T21 test world, 6 days, forest, fractions fixed (headless, 4 threads) | closure as off | energy off +1.163e-1, on +1.182e-1 W m⁻²; water system off −8.168e-4, on −5.682e-4 mm/day |
+| 1 vs 4 threads; 10 days + restart vs 20 days (6-day toy orbit, vegetation moving) | bitwise | 189 files identical, 11 vegetation arrays |
+| fractions set to (0, 0) by hand with full buckets (core, release) | runoff of the next step ≥ 0.95 × excess; buckets ≤ 100; closure no worse than the control | ratio 1.0003; largest bucket 100.000000; closure −1.803e-3 against −2.130e-3 mm/day without the change |
+| start modes | as written in the test file | forest 785 of 786 land points (one glacier by hand); bucket fraction kept to 1e-12 |
+| map start; wrong shape, 1.5, NaN | values; refusals name the file | yes (f64 and f32) |
+| diagnosed start, 6-day orbit | bare before day 6; equilibrium of the kept climate at day 6 | 576 land points vegetated at day 6 |
+| restart without vegetation | refused without the key; with it, init on the restart's glacier and buckets | yes |
+| f64 restart values in the f32 build | bitwise for 0, −0, subnormal, MAX, … | yes |
+
+*Corrected rule:* the hand-change test first asked for a closure within 1e-3 mm/day (the P2 3-year limit); the run gave
+−1.80e-3 and the same run without the change −2.13e-3 over the one-day window of a cold start, so the limit measured the
+window. Rule now: no worse than the control (2 × or + 1e-5 mm/day). The old 3-D refusal test (`three_d_refuses_prognostic`
+of PV item 1) is replaced by `three_d_builds_prognostic`.
+
+Review (`/code-review`, medium): three findings, all fixed (vegetation restart into an off run silently dropped; glaciers
+of an `init_at_restart` start taken from the cold start, buckets not rescaled; f64 restart values rounded in the f32
+build).
+
+### Step 6: the reference map
+Ramankutty & Foley (1999) potential vegetation, SAGE, 0.5° (`vegtype_0.5.nc`), downloaded 2026-12-18 without an account
+through `tools/fetch_reference.py --potveg`. **The paper could not be opened** (Wiley 403): the class table
+(`docs/papers/potveg_rf99.md`, written before any model map) rests on the archive's README legend. Proposed: classes 1–8
+forest, 9–13 grass (savanna, grassland, dense and open shrubland, tundra), 14 desert, 15 (polar desert/rock/ice) left out;
+sensitivity with open shrubland as desert. Class shares of land (forest / grass / desert):
+
+| | source 0.5° | T21 majority | T42 majority | largest difference |
+|---|---|---|---|---|
+| proposed | 0.4361 / 0.4467 / 0.1171 | 0.4559 / 0.4303 / 0.1138 | 0.4472 / 0.4366 / 0.1162 | T21 0.0198, T42 0.0110 (≤ 0.02: pass) |
+| open shrubland as desert | 0.4361 / 0.3551 / 0.2088 | 0.4560 / 0.3462 / 0.1978 | 0.4527 / 0.3424 / 0.2049 | T21 0.0198, T42 0.0166 (pass) |
+
+T21 passes with 0.0002 to spare: the majority rule favours forest in mixed coarse cells.
+**Figure** `docs/figures/PV/potveg_reference.png`: majority class per cell, T21 and T42, both tables. Forest over the
+Amazon, Congo, South-East Asia, eastern North America and the boreal belt; desert over the Sahara, Arabia and the
+Iranian and central-Asian deserts; grass on the prairies, steppe, Sahel, southern Africa, Australia, Patagonia and the
+tundra; Greenland and Antarctica white (left out). With open shrubland as desert the Great Basin, the Kalahari margin,
+Patagonia's east and most of interior Australia turn desert.
+
+### Papers not opened (DOIs for the owner)
+- Ramankutty & Foley 1999, doi:10.1029/1999GB900046 (Wiley 403; data used, legend from its README).
+- Claussen 1998, doi:10.1046/j.1365-2486.1998.t01-1-00122.x (Wiley 403, MPG.PuRe 403). Needed for step 9.
+- Fraedrich, Kleidon & Lunkeit 1999, doi:10.1175/1520-0442(1999)012<3156:AGPVAD>2.0.CO;2 (AMS 403). Needed for step 9.
+
+### Checks
+`scripts/regress --against origin/main --threads "1 4"` (main at a938dc9, which differs from this branch's base
+only in the viewer and a test skip): **PASS**, 6 cases × 2 thread counts identical to main, 1 vs 4 threads identical.
+The binary was built before the review fixes (restart loading only; no regress case loads a restart).
+`scripts/check` (fmt, clippy with 1.96 and 1.99, all release tests): OK at 10a500a + lint fix.
+
+### Running, not finished
+The T21 Earth year with vegetation at its default keys (`cases/bench/pv/t21_trial.toml`, diagnosed start, so the land
+is bare until the first 2-year climatology) runs in the background (4 threads): the first checkpoint of the brief.
+**Not done:** steps 7–10 (acceptance runs; owner decisions of guide §2 first, and the second checkpoint); the
+step 6 trial of 2–3 iterations (about 6 model years at T21, ≈ 12 h at 4 threads: to be asked at the checkpoint).
+
 
 ## Open questions for the owner
 
