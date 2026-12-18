@@ -29,7 +29,7 @@
 //! After the last step: the drainage once more, then lakes (filled − raw where > 0, outside kept basins),
 //! catchments (the outlet each pixel drains to), flow length (the longest path upstream, for Hack's law).
 
-use super::means::{KeepReport, Regions};
+use super::means::{hold_volumes, KeepReport, Regions, VolumeReport};
 use super::FineGrid;
 use std::cmp::Ordering;
 use std::collections::BinaryHeap;
@@ -394,6 +394,7 @@ pub struct ErosionReport {
     pub ocean_share: f64,
     pub lake_share: f64,
     pub kept_basins: usize,
+    pub volumes: Option<VolumeReport>,
 }
 
 /// The fields step c writes.
@@ -499,6 +500,7 @@ pub fn erode(
     target: &[f64],
     s: &ErosionSettings,
     rain: Option<&[f64]>,
+    volumes: Option<(f64, f64)>,
 ) -> Eroded {
     check(s).expect("erosion settings");
     let nb = Neighbours::new(fine, s.radius);
@@ -533,6 +535,7 @@ pub fn erode(
         ),
         lake_share: 0.0,
         kept_basins: kept,
+        volumes: None,
     };
     let land_area: f64 = (0..z.len())
         .filter(|&w| land[w])
@@ -608,13 +611,18 @@ pub fn erode(
             .map(|w| (z[w] - before[w]).abs())
             .fold(0.0, f64::max);
     }
+    // the history's land and water volumes (rule Smooth; means::hold_volumes), before the products
+    if let Some(v) = volumes {
+        let row_area: Vec<f64> = (0..nlat).map(|i| fine.row_area(i)).collect();
+        rep.volumes = Some(hold_volumes(&mut z, &row_area, nlon, v));
+    }
     let d = drainage(&z, &outlet, &ocean, &nb, &pixel_area, rain);
     let (lakes, basin, flow_length) = products(&z, &d, &outlet, &nb);
     let slope = receiver_slope(&z, &d, &ocean, &nb);
     let mouth = mouths(&d, &outlet);
     let lake_mask: Vec<f64> = lakes
         .iter()
-        .map(|&l| f64::from(u8::from(l > 0.0)))
+        .map(|&l| f64::from(u8::from(l > LAKE_MIN_DEPTH)))
         .collect();
     rep.lake_share = reg.global_mean(&lake_mask);
     Eroded {

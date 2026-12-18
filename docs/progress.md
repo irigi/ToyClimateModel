@@ -4571,6 +4571,37 @@ option (a), means held over a smooth neighbourhood (hat-weighted) rather than ov
 be "each cell's mean exactly"; ruling 1 kept bound 0, so this is the owner's decision (question 123, updated).
 **Not done yet:** deposition and roughness from the history (waiting for the papers); the K re-fit at the end.
 
+**Owner's ruling on question 123 (2026-12-18), built and measured; STOPPED (Earth's moment got worse), question 200.**
+Built (branch `p10-g2b2`, not pushed): rule Smooth (`relief/means.rs`, `raster.rs`; `--rule smooth|cell`): a cell's
+height is the hat-weighted mean of the field (corner weights cut at continental margins, the only barrier; plate
+boundaries are not, neither kind has an ocean between continents); sweeps with no flux across margins; hat
+corrections solved by conjugate gradients per crust type (20 iterations to 10⁻⁸ m), no per-cell constant; land
+and water volumes held by one factor on land heights and one on sea depths (coastline and sea level 0 unchanged).
+Tests (2 new, 20 relief tests pass): volumes exact to 10⁻¹⁴, 1 and 2 threads bitwise equal; oceanic pixels bitwise
+independent of continental heights.
+Measured, step a, 0.25°, level 5:
+
+| | seed 1 | seed 2 | seed 3 | Earth's moment |
+|---|---|---|---|---|
+| edge ratio land / sea, rule smooth | 2.11 / 1.95 | 2.00 / 2.15 | 2.10 / 2.22 | 1.42 / 1.86 |
+| edge ratio land / sea, rule cell (before) | 2.04 / 2.05 | 1.97 / 2.16 | 2.09 / 2.22 | 1.37 / 1.50 |
+| — on margin edges only, smooth / cell (land) | 18.5 / 16.4 | 18.4 / 16.3 | 19.7 / 17.0 | 17.8 / 13.5 |
+| — on interior edges only, smooth / cell (land) | 0.54 / 1.07 | 0.64 / 1.17 | 0.48 / 1.15 | 1.01 / 1.21 |
+| cell area mean − history, median / p95 / max [m] | 69 / 409 / 2431 | 54 / 401 / 2260 | 58 / 404 / 2692 | 33 / 183 / 656 |
+| land fraction, history → smooth | 0.272 → 0.274 | 0.304 → 0.302 | 0.290 → 0.288 | 0.289 → 0.285 |
+| volume factors land / water | 0.944 / 0.991 | 0.954 / 0.992 | 0.949 / 0.992 | 0.966 / 0.997 |
+
+Earth check (ruling item 5), ETOPO at 0.25° to level-5 cells and back, rms against ETOPO: **rule cell, bound 0:
+374 m; rule smooth: 426 m (cells as area means), 412 m (cells as hat means)**: worse. Overshoot: rule smooth puts
+43 % of seed 1's area (Earth 20 %) beyond the range of its cell and neighbours, heights −14.7 to +16.0 km against
+cells −5.8 to +5.8 km; rule cell 0 %. Wall time of step a 8–9 s (rule cell 24–29 s).
+**Findings.** (1) The grid is the continental margins: in the history a margin is a cell edge by definition, the
+continental slope is the steepest ground, so steep pixels sit on margin edges 13–20 × chance under either rule;
+interior edges are at or below chance under both (no grid inside continents or oceans). (2) Holding hat means
+exactly is a deconvolution: on cell-scale contrasts it rings (the overshoot), and it fits ETOPO worse.
+
+
+
 ## 2026-12-18 — P10 G2 step c: erosion, filling, rivers, lakes, catchments; K fitted on Earth; CHECKPOINT (branch `p10-g2c`, worktree `tcm-wt-relief`)
 
 Built: `relief/erosion.rs` (outlets with the ocean at sea level, Priority-Flood+ε filling, D8 steepest descent on the filled
@@ -4621,6 +4652,18 @@ on seeds 1 and 2), `drainage_stats_c.png` (hypsometry, slope distribution, ranke
 
 Latest ruling each; history in [open-questions.md](progress/open-questions.md), closed ones in
 [closed-questions.md](progress/closed-questions.md).
+
+200. **P10 G2: the grid is the continental margins; the smooth rule is worse on Earth** (entry 2026-12-18 "P10 G2
+    step b, second pass"; STOP of the ruling on question 123). Measured: the whole edge excess is on margin edges
+    (13–20 × chance), interior edges at or below chance under both rules; the smooth (hat-mean) rule fits ETOPO worse
+    (rms 412–426 m against 374 m) and overshoots by up to 10 km. Options: **(a)** keep rule cell with bound 0 for
+    step a (it does not make a grid inside continents or oceans) and replace only the per-cell constant of steps b
+    and c by a smooth correction (solvable: the same conjugate-gradient machinery on the area means); **(b)** let the
+    margin itself be finer than the cells: crust type as a sample of a smooth field, the margin its 0.5 contour
+    (moves continents' edges inside their cells; changes item 2 of the ruling, and is not noise); **(c)** accept
+    the margins on the cell grid and test the grid on interior edges only (bound 1.10 there). My recommendation:
+    (a) now, (b) as its own step if the polygonal coasts matter. Deposition and roughness wait for the answer, as
+    they come after this step.
 
 132. **P10 G2: the remap has no plains** (entry 2026-12-18 "P10 G2 step c"; design section 8c; figure
     `docs/figures/P10/g2/drainage_stats_c.png`). Earth's moment through a–c has ETOPO's hypsometry, Hack, river lengths and

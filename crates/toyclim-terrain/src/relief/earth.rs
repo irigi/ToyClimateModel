@@ -89,6 +89,26 @@ pub fn earth_moment(
     }
 }
 
+/// Earth's moment sampled by the rule Smooth (`means`): each cell's height is the hat-weighted mean of
+/// ETOPO (corner weights cut at the margins of `m`'s crust types), not its region's area mean.
+pub fn hat_sampled(etopo: &[f64], fine: FineGrid, m: &Moment, threads: usize) -> Moment {
+    let r = rasterise(
+        m,
+        fine,
+        RasterSettings {
+            iterations: 0,
+            ..Default::default()
+        },
+        threads,
+    );
+    let row_area: Vec<f64> = (0..fine.nlat).map(|i| fine.row_area(i)).collect();
+    let h = super::means::Hats::new(&r.corners, row_area, fine.nlon(), m.continental.clone());
+    Moment {
+        elevation: h.means(etopo),
+        ..m.clone()
+    }
+}
+
 impl Moment {
     /// The moment as `moment.csv` (the columns of `Plates::moment_csv` that G2 reads; piece and plate
     /// are 0, thickness NaN where unknown).
