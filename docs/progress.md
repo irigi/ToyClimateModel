@@ -2819,17 +2819,117 @@ Records behind the proposal (measured):
 Files: `crates/toyclim-core/src/config/{envelope.rs,mod.rs}`, `config/v2/tests.rs`, `build.rs`,
 `primitive/{health.rs,mod.rs,setup.rs}`, this file. Runs in `out/physfix/q111/` (not in git).
 
+## 2026-12-18 — Question 114: invented storms built (branch `storms`)
+
+Owner's order "Storms: go (question 114), and idle read-ahead", rulings 1–7. The number 114 was already in main.
+
+### What was built
+- **One storm layer per hour** (`toyclim-core/src/atlas/detail/storms.rs`). Every map of the hour reads it:
+  - wind particles at the surface and 850 hPa (none at 250 hPa);
+  - pressure lines, with an orange L labelled "invented" in place of the model's own low under it;
+  - the cloud, rain and cloud-water drawing and the planet view (a swirl in the pattern g, the same formula on the
+    CPU and in `detail.gdshaderinc`);
+  - the clicked place, on a line of its own beside the model cell's value.
+- **The switch** "Invented storms" sits inside Drawn detail and is on by default (ruling 1).
+  - The Smooth view never shows storms. The winds map shows them only in its view "Drawn detail (invented)".
+  - The caption and the label on the map say which; `--storms=off` gives the old picture.
+- **Physics and its sources**: `docs/papers/tropical_cyclones.md` §7. As built, and where it differs from the
+  design: `docs/plans/fine-detail.md` §12.7.
+  - Ck/CD = 0.7 on every planet (ruling 2).
+  - Komacek's thresholds as physical numbers, no latitude (ruling 3).
+  - Size from Chavas & Reed 2019, so nothing was calibrated and nothing tuned (ruling 4).
+  - PI and VI from the 5-daily profiles, interpolated in time, with no new output (ruling 5).
+  - Growth over 1 day (Hoogewind et al. 2020).
+  - Assumptions, each with the DOI that would settle it (ruling 6): decay over land or ice 12 h, inflow 20°, eye
+    0.6 rm.
+- **Tracks** are found once per run, in the background, when a run opens with the switch on: 8.2 s for the Earth
+  year (1461 six-hourly samples), 2.4 s for the hourly month.
+- **Drawn hours** with and without storms are kept apart in the one disk folder (`<step>s.bin` with storms), under
+  one limit, with one cell map.
+- **A run that cannot have storms** (no hourly stream, no σ levels, no 5-daily t and q) is drawn without them. The
+  caption says why. Tested on a copy of the hourly run without `sigma`: rain drawn, "(No storms on this run: storms
+  need t and q on the model's levels …)".
+
+### Record tests (all pass)
+- `storms_keep_cell_means`: every touched cell's mean wind and pressure is the model's.
+  - 2.7e-14 on the closure's own points.
+  - 0.041 on points twice as dense; 29 cells touched.
+- `storms_change_nothing_outside_r0`.
+- `storms_off_is_the_old_picture_and_on_keeps_totals`: with storms off the drawing is bit-for-bit the old one;
+  storms on survive the saved bytes.
+- `no_storm_without_a_model_vortex`.
+- Module tests: PI of a tropical sounding 67 m/s at 302 K and 78 m/s at 303 K; CLE15 at 50 m/s and r0 800 km gives
+  rm 20.3 km.
+
+### Earth record (not a target)
+
+| Run | Storms drawn per year | ≥ 17 m/s | ≥ 33 m/s | Strongest | Most at one hour |
+|---|---|---|---|---|---|
+| `out/p9/t42_explorer` (1 year, 6-hourly) | 84 | 83 | 42 | 66.9 m/s | 3 |
+| `out/viewer/t42_detail` (31 days, hourly; scaled to a year) | 142 (12 in the month) | 130 | 94 | 52.2 m/s | 3 |
+| Earth, observed (textbook values, not measured here) | about 80–90 reach 17 m/s | | about half of them | 70–90 m/s in a typical year | |
+
+- Earth year:
+  - 55 storms in the north, 29 in the south.
+  - Genesis at 5–30°; 3 beyond 35°, each gaining ≤ 1 m/s over the model's own wind.
+  - Drawn for a median of 24 h, the longest 210 h.
+- Hourly month: one storm, track 68, starts at 51.6°N and is drawn for 8 h at 25.9 m/s against the model's 24.5 m/s.
+  It passed the warm-core and genesis tests (PI 36.5 m/s, VI 0.069).
+- Stop conditions of the order:
+  - Not met. The cell means are kept (tests above), and the wind profile is CLE15's.
+  - The model's vortices pass the genesis tests on 363 of 365 days (1595 of 5589 sea candidates; Python feasibility
+    check, `scratchpad/storm/feas.py`, not committed).
+
+### Screenshots (Intel UHD; hourly run, storm 194 at index 307/317, 19°S 169–174°E; not committed)
+- **Winds, surface**:
+  - On: a tight vortex with packed isobars and the orange L "invented"; the model's broad low and its red L are
+    replaced.
+  - Off: the model's wide cyclone and its L, as before.
+- **Winds, 850 hPa**: on, a ring of strong wind round a calm eye.
+- **Winds, 250 hPa**: no change, and the legend says storms are not drawn there.
+- **Smooth view**: the model's low only.
+- **Rainfall**:
+  - On: a spiral with an eyewall, a small dry eye and bands curling clockwise into the centre (southern hemisphere).
+  - Off: shapeless rain areas.
+  - Outside the storm the two pictures are the same.
+- **Cloud cover**: no visible change. The storm lies under a fully overcast area (the cell mean is about 100 %), so
+  there is no room inside the cells. Rain and brightness carry the storm there.
+- **Planet** (in daylight, index 317):
+  - On: a bright storm with a sharp dark eye and a faint spiral edge.
+  - Off: the same place as mottled cloud.
+- **Clicked place** (19.5°S 174.0°E): "Invented storm here (drawn in, not the model's): adds 6 m/s of wind and
+  +1.3 hPa; its strongest wind 51 m/s". At this edge the closure puts back what the storm takes from the cell.
+
+### Checks
+- `scripts/check` OK. `scripts/viewer_check out/p9/t42_explorer` OK.
+- `--detail-check`, Intel UHD, storms off, at samples 0, 248, 496 and 743 gives **the same numbers as before**:
+  - cover 0.0074, 0.0079, 0.0014, 0.0035;
+  - rain 0.0210 (1 texel, steep, accepted), 0.0063, 0.0156, 0.0069;
+  - brightness 0.0020, 0.0010, 0.0015, 0.0008.
+- Storms on, at the storm hours 307 and 317: cover 0.0011 and 0.0012, rain 0.0101 and 0.0180, brightness 0.0013 and
+  0.0011, all ok. Longest frame while an hour is drawn: +18.4 and +14.1 ms (aim 30).
+
+### Limits
+- Storms are added to the 720 × 360 wind and pressure images: the wind's eye is drawn at 0.5°, the cloud's finer.
+- In playback between 6-hourly hours a fast storm can look doubled half-way. Hourly output does not show this.
+- The shader takes 16 storms at once; the caption says when more are drawn.
+
+### Review (`/code-review high`) and fixes
+Four findings, all fixed:
+1. Drawn detail stopped for a run without storm inputs; now it draws without storms.
+2. The track search held every 5-daily snapshot in memory (about 1.1 GB for 10 years at T42) and read each 3-D file
+   once per level. Now each file is read once, PI and χ are computed for the vortex cells only, and the fields are
+   dropped. The Earth year is unchanged: 84 storms, 42 ≥ 33 m/s, strongest 66.9 m/s, 8.0 s.
+3. A request could be lost when the switch was flipped while the tracks were still being found; now it is kept.
+4. The two cache folders could together hold twice the disk limit; now there is one folder under one limit.
+
+Not done yet in this order: ruling 7 (idle read-ahead, a separate PR), the checkpoint.
+
 ## Open questions for the owner
 
 Latest ruling each; history in [open-questions.md](progress/open-questions.md), closed ones in
 [closed-questions.md](progress/closed-questions.md).
 
-114. **Invented storms: the design's inputs** (entry 2026-12-18, `docs/plans/fine-detail.md` §12.6). Before building:
-    (a) the go, and whether the switch is off by default; (b) Ck/CD (0.7, Komacek) and CD, W_cool (Lu & Chavas 2022) or
-    the model's own radiative cooling; (c) Earth's genesis thresholds as fixed numbers on every planet, or relative to f;
-    (d) the size prefactor c in r0 = c V_p/f, to be measured once on the Earth run against r0 ≈ 423 km; (e) PI from
-    5-daily profiles, or T and q at 600 hPa added to the weather stream; (f) the marked assumptions (times, inflow angle,
-    eye); (g) paywalled papers: Chavas, Lin & Emanuel 2015, Chavas & Emanuel 2014, Tang & Emanuel 2012, Hoogewind 2020.
 111. **The tested range: its limits** (entry 2026-12-18, step 4; draft PR `envelope`). Proposed from the records:
     (1) mean surface pressure 0.5–3 bar (0.3 bar ran only with `release_cape`; if the release becomes the default,
     0.3–3); (2) global-mean surface temperature 285–302 K (Earth 286.4–291.6 every step; the +15 K aquaplanet 301.3);
@@ -2986,4 +3086,4 @@ trigger — replaced (2026-11-18). 6 APE westerlies — known limitation (2026-1
 — restated, met (2026-11-18). 9 P3 ranges — vs RRTMG, met (2026-11-18). 10 P3 drift — closed
 (2026-11-23). 11 CO₂ term — forcing error accepted, band off (2026-11-22). 12 Equilibrium test —
 10-year version, ±0.3 W m⁻² (2026-11-21). 14 Decisions of 2026-11-23 — record, history file. 15 T21 shape row — option (a) with a
-control gate (2026-12-04); both gates pass (2026-12-05). 16 P7 numerical safety — adopted as the first item of P7 (2026-12-05). 18 P5 NH snow row — recorded limitation, record complete (2026-12-05). 17 P2 slab50 equilibrium — closed as recorded, rows pass (2026-12-06). 19–22, 24–31 P6a and the energy balance — closed with P6a (2026-12-12) and P6 (2026-12-15). 33–35, 37, 38 P6b runs, friction and Munk — answered (2026-12-13/14). 40 P6b close — (a), closed with four rows not met (2026-12-15). 39 red-star suspects — closed as sized, the gap is cloud (2026-12-15). 42 Linsenmeier obliquity 90° — recorded NOT MET, stays on the P7 list, envelope unchanged (2026-12-15). 92 zigzag aloft at 0.3 bar — (a) leave it, a known limitation (2026-12-18).
+control gate (2026-12-04); both gates pass (2026-12-05). 16 P7 numerical safety — adopted as the first item of P7 (2026-12-05). 18 P5 NH snow row — recorded limitation, record complete (2026-12-05). 17 P2 slab50 equilibrium — closed as recorded, rows pass (2026-12-06). 19–22, 24–31 P6a and the energy balance — closed with P6a (2026-12-12) and P6 (2026-12-15). 33–35, 37, 38 P6b runs, friction and Munk — answered (2026-12-13/14). 40 P6b close — (a), closed with four rows not met (2026-12-15). 39 red-star suspects — closed as sized, the gap is cloud (2026-12-15). 42 Linsenmeier obliquity 90° — recorded NOT MET, stays on the P7 list, envelope unchanged (2026-12-15). 92 zigzag aloft at 0.3 bar — (a) leave it, a known limitation (2026-12-18). 114 invented storms — go, built (2026-12-18).
