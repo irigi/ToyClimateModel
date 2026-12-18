@@ -282,7 +282,15 @@ mod against_python {
     #[test]
     #[ignore = "needs a run directory with koppen.npy (TOYCLIM_KOPPEN_RUN)"]
     fn identical_to_tools_koppen_py() {
-        let dir = std::env::var("TOYCLIM_KOPPEN_RUN").expect("TOYCLIM_KOPPEN_RUN");
+        // without a run there is nothing to compare: skipped (with a message), not failed,
+        // so that `cargo test -- --ignored` passes on a machine without that run
+        let Ok(dir) = std::env::var("TOYCLIM_KOPPEN_RUN") else {
+            eprintln!(
+                "identical_to_tools_koppen_py: skipped: set TOYCLIM_KOPPEN_RUN to a run directory \
+                 with climatology/koppen_f64.npy"
+            );
+            return;
+        };
         let dir = std::path::Path::new(&dir);
         let (want, _) =
             crate::io::npy::read::<f64>(&dir.join("climatology/koppen_f64.npy")).unwrap();
