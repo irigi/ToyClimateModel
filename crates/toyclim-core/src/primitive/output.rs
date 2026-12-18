@@ -270,6 +270,22 @@ impl Primitive {
             "psl" => one(self.sea_level_pressure()),
             // precipitable water [kg m⁻² = mm]
             "pw" => self.column_water().and_then(one),
+            // Thickness between two pressure levels [m]: `thk<lower>_<upper>` in hPa, the lower
+            // level first (higher pressure), (Φ_upper − Φ_lower) / g with Φ as `phi<hPa>` (the
+            // same interpolation). `thk900_600` is the 900-600 hPa thickness of Hart's (2003)
+            // frontal test of cyclones. Where a level lies below the surface its Φ is that of
+            // the lowest model level (as `phi<hPa>`), so the thickness there is too small or 0.
+            // On request only (weather stream, stations); output only.
+            _ if thickness_levels(name).is_some() => {
+                let (lo, hi) = thickness_levels(name)?;
+                let phi = self.level_fields("phi")?;
+                let (a, b) = (
+                    self.to_pressure(&phi, lo * 100.0),
+                    self.to_pressure(&phi, hi * 100.0),
+                );
+                let g = self.planet.gravity as Real;
+                one(a.iter().zip(&b).map(|(a, b)| (b - a) / g).collect())
+            }
             // Pressure-level fields: <name><hPa>, e.g. t850, u850, v250, phi500. The listed
             // ones are in the default output; any other level of u, v, t, vor, div, phi, q,
             // rh or omega can be asked for by name (weather stream, stations).
@@ -454,6 +470,18 @@ const WIND_OCEAN_FIELDS: &[&str] = &[
     "ocean_td",
     "ocean_w",
 ];
+
+/// The two levels \[hPa\] of a thickness field `thk<lower>_<upper>` (e.g. `thk900_600`): both in
+/// 1–1100 hPa, the first the higher pressure.
+fn thickness_levels(name: &str) -> Option<(f64, f64)> {
+    let (lo, hi) = name.strip_prefix("thk")?.split_once('_')?;
+    let ok = |s: &str| !s.is_empty() && s.chars().all(|c| c.is_ascii_digit());
+    if !ok(lo) || !ok(hi) {
+        return None;
+    }
+    let (lo, hi): (u32, u32) = (lo.parse().ok()?, hi.parse().ok()?);
+    ((1..=1100).contains(&hi) && lo <= 1100 && lo > hi).then_some((lo as f64, hi as f64))
+}
 
 /// `<base><hPa>` with a base field that has model levels, e.g. `v250`, `t300`.
 fn is_pressure_field(name: &str) -> bool {
