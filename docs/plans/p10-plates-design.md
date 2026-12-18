@@ -303,7 +303,21 @@ piece (this one, a plate-mate, the colliding plate) is turned only if the deposi
 if no other cell takes the rest does the nearest such cell get it (a possible pit, counted by the acceptance's check,
 rather than crust past h_max). A collision on a piece with no continental cell no longer turns one ocean cell into a
 thin receiver: its crust goes to new margin at once. (Review of PR 2: filling unfinished cells first sent deposits
-across a continent; the enclosure was checked on the deposit's own piece only.)
+across a continent; the enclosure was checked on the deposit's own piece only.) **Unfinished cells on one coast
+(order of 2026-12-18, step 4):** nearest first alone let every deposit smaller than a cell begin a cell of its own (the
+decay's deposits are such: about 130 cells' worth over 500 Myr), so unfinished cells piled up on the coasts, 140–230 per
+world at 500 Myr (1.4–2.2 % of the sphere counted as continent, standing near −4 km). An unfinished cell now counts as
+nearer by the reach of a deposit (4 belt widths, as in `deposit`), so a deposit finishes the cell begun on its coast
+before it turns a new one: 50–75 remain (one per stretch of coast). Review of this fix: only unfinished cells get the
+preference (not finished margin due to be raised), and only those reached from the nearest ocean cell that takes margin
+by a walk over sea floor, new margin or unfinished cells within the reach of the point (`margin_order`), so never one
+across older continent. A version measuring the walk from that ocean cell instead failed row 9 once in 40 histories of
+`cover_wandering_plates` (seed 15: an unfinished 2.6 km cell at a plate's edge held an overlap of 0.513 edge over the
+other plate's interior; main ≤ 0.305 on seeds 11–40); this one gives ≤ 0.317 on seeds 11–40. Why a thin continental
+cell can hold an edge over another plate is not found (recorded). *Tests*
+`activity_tests::small_deposits_on_one_coast_finish_one_cell`: 70 deposits of 0.1 cell drifting half a cell each along a
+coast leave at most 12 unfinished cells (the bound, one per reach drifted over, 14; nearest first alone 31), volume to
+1e-9; `unfinished_cell_across_a_narrow_continent_is_left`.
 
 *Accretion of sunk arcs* (owner's ruling 5 of question 107, the advisor's prototype `4c140c9` reviewed): arc magma on sea
 floor (above 7.1 km) that goes under a piece is accreted to that piece as new margin (`accrete_to`, margin thickness)
@@ -333,15 +347,19 @@ rest) if the continental cells within `stretch_km` of the coast can give that vo
 that; each gives in proportion to its thickness above it, its rest lowered with it where needed. Volume is kept; the area
 is booked as `stretched_area`, not as new sea floor. Bird (2003, Table 3): continental rift boundaries make 0.0115 m²/s
 (0.36 km²/a) and continental convergence removes 0.0136 m²/s (0.43 km²/a); before this the model made none.
-**Width:** `stretch_km` = 100 km, the mean of the continent–ocean transitions Clift et al. (2009, p. 88) take for rifted
-margins, 50 km (volcanic) and 150 km (non-volcanic), half of each. **Review of the prototype:** it measured the width
-from the centre of the opened cell, which lies offshore by half a cell; a margin's width is measured from the coast, so
-here the cells beside the gap are donors at any width, and the others within `stretch_km` of them. At level 5 (cells about
-220 km apart) 100 km reaches only the cells beside the gap; any width below one spacing gives the same world. The
-prototype's 300 km (the order's fallback) and 500 km were measured by the advisor, not chosen here. *Open:* the review
-of PR 2 doubts that a continent–ocean transition is the width of the stretched margin; if the owner does not accept it,
-the fallback is 300 km as an assumption, and a source for the width of stretched continental crust is needed (for
-example a compilation of rifted-margin widths or stretching factors β; none in `out/papers`).
+**Width:** `stretch_km` = 100 km, an *assumption* (owner's ruling 1 of question 110, 2026-12-18): the mean of half of
+the continent–ocean transitions Clift et al. (2009, p. 88) take for rifted margins, 50 km (volcanic) and 150 km
+(non-volcanic); a transition is not the width of the stretched crust. Papers on rifted-margin widths that would settle
+it (not read): Brune et al. (2014), Nature Communications 5, 4014, doi:10.1038/ncomms5014 (widths of hyper-extended
+margins and their conjugates); Péron-Pinvidic et al. (2013), Marine and Petroleum Geology 43, 21–47,
+doi:10.1016/j.marpetgeo.2013.02.002 (the domains of archetypal Atlantic margins). **Review of the prototype:** it
+measured the width from the centre of the opened cell, which lies offshore by half a cell; a margin's width is measured
+from the coast, so here the cells beside the gap are donors at any width, and the others within `stretch_km` of them. At
+level 5 (cells about 220 km apart) 100 km reaches only the cells beside the gap; any width below one spacing gives the
+same world. The prototype's 300 km and 500 km were measured by the advisor, not chosen here.
+**Bird's 0.36 km²/a is not the model's target:** it counts all continental rift boundaries, rifts inside continents
+(East Africa, Baikal, the Rio Grande) included, which the model does not have; the model stretches only where a plate
+opens at its coast, so it makes less (0.05–0.07 km²/a, entry 2026-12-18).
 *Test* `activity_tests::stretching_keeps_volume_and_makes_area`: volume to 1e-9 at every step, area made, no continental
 cell thinner than the margin thickness.
 
@@ -443,14 +461,17 @@ both halves the parent's ± half the opening and a new time, so that the rift op
 faster than the cap (0.0164 rad/Myr, the time step's speed), all plates are slowed by one factor, which keeps the net
 rotation zero; such steps are counted (`Evolution::slowed`). If fewer than `min_plates` = 7 plates remain (**source:**
 Bird 2003, Table 1: 7 plates larger than 1 sr, Pacific to South America, 10.18 sr, 81 % of the sphere; owner's ruling 2
-of question 107; a setting of each world; 5 before), the largest plate (by area)
+of question 107; a setting of each world; 5 before), counted as the plates that own a world cell
+(`Plates::visible_plates`: a one-cell remnant under another plate counted among the seven while the map showed six: seed 2
+of PR 3, such plates from 635 and 672 Myr, the map at 750 Myr; it was not a failed split), the largest plate (by area)
 is split at once, along a suture if one is old enough, else by a cut through the ocean (12 random points × 18 directions,
 least continental crust).
 
 *Tests.* (a) `net_rotation_removed`: 2.6e-3 → 4.4e-18 rad/Myr, relative motions unchanged to 8.7e-19. (a′)
 `activity_tests::join_keeps_the_clock`: two discs join under `evolve`; the joined plate's time is unchanged. (b)
-`evolve_tests::acceptance_ten_seeds`: ten seeds, 1 Gyr: never fewer than 4 plates after 100 Myr, row 9 as ruled for
-question 103.
+`evolve_tests::acceptance_ten_seeds`: ten seeds of the default length (500 Myr since ruling 4 of question 109; 1 Gyr
+kept as the record `record_1_gyr_three_seeds`): never fewer than `min_plates` plates owning world cells after 100 Myr,
+row 9 as ruled for question 103.
 
 ## 6. Elevation and sea level
 
@@ -463,6 +484,16 @@ the snapshots and the last one, has the sea level of that water. Row 2 is checke
 0.01) and on the water (last moment's ocean volume = the start's to 1e-9); the last moment's land is reported. Until then
 the water was solved for the last moment, which drained the ocean when continents covered little more than the target
 (median land 3.6 km at 1 Gyr against 1.4–1.7 km with the water kept).
+
+**The start** (owner's rulings 2–4 of question 109, 2026-12-18; `generate::start`): the cores' outer band, the share
+`extended_share` = 0.09 of the continental area, is extended crust 30.5 ± 5.3 km thick (**source:** Christensen & Mooney
+1995, p. 9765 and Table 3: 9 % of continental crust by area is extended crust, 30.5 ± 5.3 km; that it lies at the cores'
+edges is the model's *assumption*); inside it the cores are 42.05 ± 4 km thick, the area-weighted mean of C&M's other
+four types (shields and platforms 41.5, orogens 46.3, arcs 38.7, rifts 36.2), so the start's mean is their 41.0 km. The
+sea floor has Earth's area–age distribution (**source:** Müller et al. 2008, doi:10.1029/2007GC001743, their 6-minute age
+grid; `ocean_ages`, `tools/p10_ocean_ages.py`: mean 64.3 Myr, 0.22 % older than 180 Myr, the oldest 280 Myr), laid out by
+the rank of a smooth random field (the pattern is not tied to the plates: young sea floor lies in patches, not along
+ridges; a known limit). The history is 500 Myr by default; 1 Gyr is a setting.
 
 ## 7. Crust budget (row 10)
 

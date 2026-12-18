@@ -18,6 +18,7 @@ pub mod elevation;
 pub mod generate;
 pub mod grid;
 pub mod import;
+pub mod ocean_ages;
 pub mod plates;
 pub mod world;
 

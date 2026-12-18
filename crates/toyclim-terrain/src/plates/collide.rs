@@ -71,9 +71,12 @@ pub struct Settings {
     /// Width \[km\] of the crust that stretches where a plate opens at its coast (owner's ruling 5 of
     /// question 107, design 5.6): continental cells of the piece within this of the coast give the
     /// volume of a new margin cell (`margin_thickness` h_ref) in the gap, none thinner than that.
-    /// Measured from the coast: the cells beside the gap are within any width. **Source:** Clift et al.
-    /// (2009), p. 88: rifted margins with a continent–ocean transition 50 km wide (volcanic) or 150 km
-    /// (non-volcanic), half of each; the mean, 100 km. 0: no stretching.
+    /// Measured from the coast: the cells beside the gap are within any width. *Assumption* (owner's
+    /// ruling 1 of question 110): 100 km, the mean of half of Clift et al.'s (2009, p. 88)
+    /// continent–ocean transitions (50 km volcanic, 150 km non-volcanic), which are not widths of
+    /// stretched crust. Papers that would settle it (not read): Brune et al. 2014,
+    /// doi:10.1038/ncomms5014; Péron-Pinvidic et al. 2013, doi:10.1016/j.marpetgeo.2013.02.002.
+    /// 0: no stretching.
     pub stretch_km: f64,
     /// Crust the hotspots under ocean crust add together \[km³/a\] (design 5.7). **Source:** Clift et al.
     /// (2009), section 7.1: oceanic plateaus, 1.1 km³/a.
@@ -325,13 +328,7 @@ impl Plates {
         h: f64,
         _why: Turn,
     ) -> f64 {
-        let pl = &self.plates[r];
-        let mut sea: Vec<(f64, usize)> = (0..self.grid.len())
-            .filter(|&k| {
-                self.inside(pl.psi[k]) && pl.crust[k].is_some_and(|c| self.takes_margin(&c, h))
-            })
-            .map(|k| (angle(self.grid.pos[k], y), k))
-            .collect();
+        let mut sea = self.margin_order(r, y, h);
         sea.sort_unstable_by(|a, b| a.0.total_cmp(&b.0).then(a.1.cmp(&b.1)));
         let mut skipped = None;
         for (_, k) in sea {
@@ -384,6 +381,56 @@ impl Plates {
             v -= add;
         }
         v
+    }
+
+    /// The cells of piece `r` that take margin `h` thick ([`Plates::takes_margin`]), by distance from
+    /// the plate point `y`; an **unfinished** cell (continental, below its rest) reached from the
+    /// nearest ocean cell that takes margin by a walk over cells of the piece that are sea floor, new
+    /// margin or unfinished (not older continent), all within the reach of a deposit (4 belt widths, as in `deposit`) of `y`, counts as
+    /// nearer by that reach. So a deposit finishes the cell begun on its own coast before it turns a new one (nearest
+    /// first alone let every deposit smaller than a cell begin its own: 140–230 unfinished cells per
+    /// world at 500 Myr), and never one across land (review of PR 2: deposits sent across a continent).
+    fn margin_order(&self, r: usize, y: V3, h: f64) -> Vec<(f64, usize)> {
+        let pl = &self.plates[r];
+        let href = self.budget.reference_thickness;
+        let inside = |k: usize| pl.crust[k].filter(|_| self.inside(pl.psi[k]));
+        let unfinished =
+            |c: &PlateCrust| c.continental && c.thickness < c.rest.unwrap_or(href) - 1.0;
+        let mut sea: Vec<(f64, usize)> = (0..self.grid.len())
+            .filter(|&k| inside(k).is_some_and(|c| self.takes_margin(&c, h)))
+            .map(|k| (angle(self.grid.pos[k], y), k))
+            .collect();
+        let reach = 4.0 * self.rad(self.settings.belt_width_km);
+        let first = sea
+            .iter()
+            .filter(|&&(_, k)| inside(k).is_some_and(|c| !c.continental))
+            .min_by(|a, b| a.0.total_cmp(&b.0).then(a.1.cmp(&b.1)))
+            .map(|&(_, k)| k);
+        if let Some(k0) = first {
+            // walk from k0 over sea floor, new margin and unfinished cells, at most `reach` from `y`
+            let mut seen = vec![false; self.grid.len()];
+            let mut todo = vec![k0];
+            seen[k0] = true;
+            while let Some(k) = todo.pop() {
+                for &j in &self.grid.neighbours[k] {
+                    if seen[j] || angle(self.grid.pos[j], y) > reach {
+                        continue;
+                    }
+                    seen[j] = true;
+                    let shelf =
+                        |c: &PlateCrust| !c.continental || unfinished(c) || self.made_as_margin(c);
+                    if inside(j).is_some_and(|c| shelf(&c)) {
+                        todo.push(j);
+                    }
+                }
+            }
+            for e in &mut sea {
+                if seen[e.1] && inside(e.1).is_some_and(|c| unfinished(&c)) {
+                    e.0 -= reach;
+                }
+            }
+        }
+        sea
     }
 
     /// Whether every neighbour of cell `k` of piece `r` lies, in the world, on continental crust of
