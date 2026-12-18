@@ -5,10 +5,13 @@
 
 pub mod earth;
 pub mod inflate;
+pub mod paint;
 pub mod png;
 pub mod tiff;
 
 #[cfg(test)]
 mod earth_tests;
+#[cfg(test)]
+mod paint_tests;
 #[cfg(test)]
 mod tests;

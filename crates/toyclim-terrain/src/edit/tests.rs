@@ -31,7 +31,7 @@ fn fixture(name: &str) -> Vec<u8> {
     std::fs::read(&p).unwrap_or_else(|e| panic!("{}: {e}", p.display()))
 }
 
-fn tmp(tag: &str) -> PathBuf {
+pub(super) fn tmp(tag: &str) -> PathBuf {
     let d = std::env::temp_dir().join(format!("toyclim_g3b_{tag}_{}", std::process::id()));
     std::fs::remove_dir_all(&d).ok();
     std::fs::create_dir_all(&d).unwrap();
@@ -164,7 +164,7 @@ fn tiff_codecs_predictors_tiles_bigtiff_big_endian() {
 
 /// A minimal little-endian, uncompressed, one-strip TIFF of i16 with optional geo tags (for the
 /// placement cases); `keys` are (key, value) pairs of the GeoKeyDirectory.
-fn geotiff(
+pub(super) fn geotiff(
     w: usize,
     h: usize,
     data: &[i16],
@@ -463,7 +463,7 @@ fn geotiff_wrong_projection_or_extent_is_refused_clearly() {
 // ------------------------------------------------------------------ the import
 
 /// A 2:1 grey PNG of `w` × `h` (8 or 16 bit), written uncompressed (stored deflate blocks).
-fn grey_png(w: usize, h: usize, bits: u8, v: &[u16]) -> Vec<u8> {
+pub(super) fn grey_png(w: usize, h: usize, bits: u8, v: &[u16]) -> Vec<u8> {
     let mut raw = Vec::new();
     for j in 0..h {
         raw.push(0u8);

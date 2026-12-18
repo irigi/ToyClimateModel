@@ -309,6 +309,9 @@ impl Default for Base {
 #[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct EarthSettings {
+    /// What the world is (written to `world.json` as `description`).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub description: Option<String>,
     #[serde(default)]
     pub base: Base,
     #[serde(default, rename = "edit")]
@@ -827,17 +830,24 @@ pub fn earth_world(
         dir,
     };
     let case = crate::world::world_case(&template, &req.name, &files.heightmap)?;
-    let case = case.replacen(
-        "written by `toyclim world import`",
-        "written by `toyclim world earth` (alternative Earth)",
-        1,
-    );
+    let what = match &req.settings.description {
+        Some(d) => format!("({})", d.replace('"', "'")),
+        None => "(alternative Earth)".to_string(),
+    };
+    let case = case
+        .replacen(
+            "written by `toyclim world import`",
+            "written by `toyclim world earth` (alternative Earth)",
+            1,
+        )
+        .replacen("(imported heightmap)", &what, 1);
     std::fs::create_dir_all(&files.dir).map_err(|e| format!("{}: {e}", files.dir.display()))?;
     toyclim_core::io::npy::write(&files.heightmap, &h.data, &[h.nlat, h.nlon])
         .map_err(|e| format!("{}: {e}", files.heightmap.display()))?;
     let json = serde_json::json!({
         "name": req.name,
         "mode": "earth",
+        "description": req.settings.description,
         "generator": "toyclim-terrain",
         "generator_version": crate::world::GENERATOR_VERSION,
         "settings": req.settings,
