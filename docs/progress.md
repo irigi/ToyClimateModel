@@ -5002,6 +5002,30 @@ radius, the strength by Emanuel's (2000) rates (134, option b), the flicker (a g
 - A good storm: track 1955 of the Earth year `out/p9/t42_explorer`, West Pacific, October (days 2490–2496 of the run;
   index 1213 = day 2495.0, the peak, 61 m/s near 13°N 127°E, rain spiral at the peak; `docs/figures/storms/storm_life.jpg`).
 
+## 2026-12-18 (3) — Two viewer fixes from Opus 8; storm rulings recorded (branch `viewer-fresh-clone`)
+
+Owner's "Rulings (#115 will be merged)".
+- **`./run` on a fresh clone** (ruling 4): Godot's import cache (`godot/.godot/`) is not in git, and until Godot's
+  import step has run once it does not know the extension: the viewer stopped with "toyclim extension not loaded"
+  (reproduced with the `godot/` folder copied without `.godot/`). `./run` now runs `godot --headless --path godot
+  --import` once after building when `godot/.godot/extension_list.cfg` does not name the extension (about 9 s; log in
+  `target/godot-import.log`). Tested from a fresh clone (below).
+- **A saved run opened at day 0** (ruling 4): the first output (step 0) is written before the physics has run once,
+  so 62 of its 89 fields (2 m temperature, rainfall, clouds, the 10 m winds, the fluxes …) are all zero; the
+  temperature map drew 0 K (−273.15 °C) as the coldest colour (reproduced on a 10-day T21 ocean-planet run). The run
+  archive no longer lists an all-zero step-0 file of a variable that has later steps, so "Now" lands on the next
+  output (day 5 there, the map right); the files stay as written; a field saved only at step 0 keeps it. Test
+  `empty_first_output_hidden`. Only fields files are checked: a weather stream's sample at time 0 is not.
+- **Storms drawn further poleward** (ruling 3): recorded in the step-2 entry (Earth year 48 → 64 drawn points
+  poleward of 45°; the Japan low 3 → 18 h; one southern storm to 54°S). Hart's test acts on the final Earth year
+  (`thk900_600`); the poleward counts are reported again then. No extra rule.
+- **Questions 150 and 151** (rulings 1–2): waiting for the papers (Chavas & Knaff 2022 as published; Chavas et al.
+  2016 and Chavas & Lin 2016); none of them is in `out/papers` yet. The preprint's constants stay, marked as such.
+- **The storm cache of `out/viewer/t42_detail`** (ruling 5): intact. `viewer-cache/drawn/key.txt` matches the
+  current drawing source and the run's fingerprint (unchanged: no file of the run was added, removed or changed);
+  4 drawn hours and the cell map. A leftover folder `viewer-cache/drawn-storms/` (my own, from before the cache
+  became one folder; read by nothing) was removed.
+
 ## Open questions for the owner
 
 Latest ruling each; history in [open-questions.md](progress/open-questions.md), closed ones in

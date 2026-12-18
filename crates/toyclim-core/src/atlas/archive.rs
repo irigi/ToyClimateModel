@@ -339,6 +339,7 @@ impl RunArchive {
         monthly_vars.sort();
         mean_vars.sort();
         let mut snapshots: BTreeMap<String, Vec<u64>> = BTreeMap::new();
+        let mut first_files: BTreeMap<String, PathBuf> = BTreeMap::new();
         if let Ok(rd) = std::fs::read_dir(dir.join("fields")) {
             for e in rd.flatten() {
                 let name = e.file_name().to_string_lossy().into_owned();
@@ -350,6 +351,9 @@ impl RunArchive {
                 };
                 if let Ok(s) = step.parse::<u64>() {
                     snapshots.entry(v.to_string()).or_default().push(s);
+                    if s == 0 {
+                        first_files.insert(v.to_string(), e.path());
+                    }
                 }
             }
         }
@@ -363,6 +367,20 @@ impl RunArchive {
         for steps in snapshots.values_mut() {
             steps.sort_unstable();
             steps.dedup();
+        }
+        // A run's first output (step 0) is written before the physics has run once: its
+        // physics fields (2 m temperature, rainfall, clouds, the 10 m winds, the fluxes …) are
+        // all zero there, not values. Such a step-0 file is not listed where the variable has
+        // later steps, so the viewer's "Now" lands on the next output instead of drawing 0 K as
+        // the coldest colour; the files stay as written. (A field saved only at step 0, such as
+        // an aquaplanet's orography, keeps it.)
+        for (v, path) in &first_files {
+            if let Some(steps) = snapshots.get_mut(v) {
+                if steps.len() > 1 && read_f32(path).is_ok_and(|(d, _)| d.iter().all(|&x| x == 0.0))
+                {
+                    steps.retain(|&s| s != 0);
+                }
+            }
         }
         // Spin-up is not shown (owner, 2026-12-07: "I want to see the finished result, not
         // the process of equilibration"): "Now" starts where the climatology starts. A
@@ -732,6 +750,43 @@ pub(crate) mod tests {
         let a = RunArchive::open(&dir).unwrap();
         assert!(!a.has("tas", TimeSel::Year));
         assert!(a.coverage_note().contains("not known"));
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn empty_first_output_hidden() {
+        let dir = fake_run("first_output");
+        let n = 8 * 16;
+        // tas at step 0 all zero (the physics had not run): not listed; ps at step 0 has values
+        npy::write(
+            &dir.join("fields/tas_000000.npy"),
+            &vec![0.0f32; n],
+            &[8, 16],
+        )
+        .unwrap();
+        npy::write(
+            &dir.join("fields/ps_000000.npy"),
+            &vec![1e5f32; n],
+            &[8, 16],
+        )
+        .unwrap();
+        npy::write(
+            &dir.join("fields/ps_001000.npy"),
+            &vec![1e5f32; n],
+            &[8, 16],
+        )
+        .unwrap();
+        // a field saved only at step 0, all zero, keeps it
+        npy::write(
+            &dir.join("fields/orog_000000.npy"),
+            &vec![0.0f32; n],
+            &[8, 16],
+        )
+        .unwrap();
+        let a = RunArchive::open(&dir).unwrap();
+        assert_eq!(a.snapshot_steps(&["tas"]), vec![1000, 2000]);
+        assert_eq!(a.snapshot_steps(&["ps"]), vec![0, 1000]);
+        assert_eq!(a.snapshot_steps(&["orog"]), vec![0]);
         let _ = std::fs::remove_dir_all(&dir);
     }
 
