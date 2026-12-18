@@ -20,6 +20,12 @@
 //!   value and the largest with level, place and day; steps above 0.8 and 1.0; the daily
 //!   maxima. No abort (the run already stops when the state becomes non-finite, and the
 //!   message then names this record).
+//! - The tested range (question 111, ruled 2026-12-18; `config::envelope`,
+//!   `docs/tested-range.md`): the notes of the start (mean surface pressure outside the
+//!   tested range); at every step with a surface the global-mean surface temperature against
+//!   its tested range (the first step outside: one warning in the log), and the extremes of
+//!   the global mean and of the cells with place and day (recorded only: no per-cell limit,
+//!   ruling 4). No abort.
 //! - The largest single-step correction of the humidity fixers (negative clipping, the
 //!   semi-Lagrangian mass fixer, the spectral negative fixer), as a fraction of the global
 //!   vapour mass.
@@ -69,6 +75,33 @@ pub struct Peak {
     pub day: f64,
 }
 
+/// A surface temperature \[K\] with its place \[degrees\] and model day (global means
+/// have no place: 0, 0).
+#[derive(Debug, Clone, Copy, Default, Serialize)]
+pub struct SurfacePoint {
+    pub value: f64,
+    pub lat: f64,
+    pub lon: f64,
+    pub day: f64,
+}
+
+/// The tested range of question 111 (module documentation).
+#[derive(Debug, Clone, Default, Serialize)]
+pub struct TestedRange {
+    /// Settings outside the tested range, found at the start (empty inside it).
+    pub start_notes: Vec<String>,
+    /// The limits of the global mean checked during the run \[K\].
+    pub global_ts_limits: (f64, f64),
+    /// Lowest and highest global-mean surface temperature \[K\].
+    pub global_ts_min: Option<SurfacePoint>,
+    pub global_ts_max: Option<SurfacePoint>,
+    /// Coldest and warmest cell \[K\], with place and day (recorded, not checked).
+    pub cell_ts_min: Option<SurfacePoint>,
+    pub cell_ts_max: Option<SurfacePoint>,
+    /// The first step outside the limits, as a message (None while inside).
+    pub first_outside: Option<String>,
+}
+
 /// The run-health record.
 #[derive(Debug, Clone, Default, Serialize)]
 pub struct RunHealth {
@@ -104,6 +137,8 @@ pub struct RunHealth {
     pub daily_vertical_courant_max: Vec<f64>,
     /// Largest C of each model day since `first_day` (index = day − floor(first_day)).
     pub daily_courant_max: Vec<f64>,
+    /// The tested range (question 111): start notes and the surface temperature.
+    pub tested_range: TestedRange,
     #[serde(skip)]
     run_above_limit: u64,
 }
@@ -116,6 +151,10 @@ impl RunHealth {
             wavenumber: (m * (m + 1.0)).sqrt() / radius,
             abort_steps,
             first_day: f64::NAN,
+            tested_range: TestedRange {
+                global_ts_limits: crate::config::envelope::TESTED_GLOBAL_TS_K,
+                ..Default::default()
+            },
             ..Default::default()
         }
     }
@@ -280,6 +319,85 @@ impl RunHealth {
         self.daily_vertical_courant_max[d] = self.daily_vertical_courant_max[d].max(c);
     }
 
+    /// Record the surface temperature of one step, `ts[p]` \[K\] on the grid (`[lat·lon]`),
+    /// against the tested range; `weights[j]` are the Gaussian weights of the rows. Returns
+    /// the message when this step is the first one outside the limits (for the log).
+    pub fn record_surface(
+        &mut self,
+        time: f64,
+        ts: &[f64],
+        weights: &[f64],
+        lat: &[f64],
+        lon: &[f64],
+    ) -> Option<String> {
+        let nlon = lon.len();
+        let day = time / 86_400.0;
+        let (mut sum, mut wsum) = (0.0, 0.0);
+        let (mut lo, mut hi) = (0usize, 0usize);
+        let mut bad = None;
+        for (j, &w) in weights.iter().enumerate() {
+            for (i, &t) in ts[j * nlon..(j + 1) * nlon].iter().enumerate() {
+                let p = j * nlon + i;
+                if !t.is_finite() {
+                    bad.get_or_insert(p);
+                    continue;
+                }
+                sum += w * t;
+                wsum += w;
+                if t < ts[lo] {
+                    lo = p;
+                }
+                if t > ts[hi] {
+                    hi = p;
+                }
+            }
+        }
+        if bad.is_some() || wsum == 0.0 {
+            // a non-finite surface is the blow-up check's business, not this record's
+            return None;
+        }
+        let at = |p: usize| SurfacePoint {
+            value: ts[p],
+            lat: lat[p / nlon].to_degrees(),
+            lon: lon[p % nlon].to_degrees(),
+            day,
+        };
+        let g = SurfacePoint {
+            value: sum / wsum,
+            day,
+            ..Default::default()
+        };
+        let r = &mut self.tested_range;
+        let lower = |old: &mut Option<SurfacePoint>, new: SurfacePoint| {
+            if old.is_none_or(|o| new.value < o.value) {
+                *old = Some(new);
+            }
+        };
+        lower(&mut r.global_ts_min, g);
+        lower(&mut r.cell_ts_min, at(lo));
+        let higher = |old: &mut Option<SurfacePoint>, new: SurfacePoint| {
+            if old.is_none_or(|o| new.value > o.value) {
+                *old = Some(new);
+            }
+        };
+        higher(&mut r.global_ts_max, g);
+        higher(&mut r.cell_ts_max, at(hi));
+        if r.first_outside.is_some() {
+            return None;
+        }
+        let (glo, ghi) = r.global_ts_limits;
+        let msg = (!(glo..=ghi).contains(&g.value)).then(|| {
+            format!(
+                "global-mean surface temperature {:.1} K on day {day:.2} {} ({glo}–{ghi} K, \
+                 docs/tested-range.md)",
+                g.value,
+                crate::config::envelope::OUTSIDE
+            )
+        });
+        r.first_outside.clone_from(&msg);
+        msg
+    }
+
     /// Record the humidity fixers' correction of one step (`moved`, same unit as `vapour`).
     pub fn record_fixer(&mut self, time: f64, moved: f64, vapour: f64) {
         if vapour > 0.0 {
@@ -312,6 +430,53 @@ impl RunHealth {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn surface_temperature_against_the_tested_range() {
+        // 2 rows × 2 points, equal weights; global-mean limits 285–302 K, no per-cell limit
+        let (lat, lon, w) = ([0.5, -0.5], [0.0, 1.0], [1.0, 1.0]);
+        let mut h = RunHealth::new(600.0, 21, 6.371e6, 0);
+        assert_eq!(h.tested_range.global_ts_limits, (285.0, 302.0));
+        // inside: no message, extremes recorded
+        assert!(h
+            .record_surface(0.0, &[280.0, 300.0, 290.0, 290.0], &w, &lat, &lon)
+            .is_none());
+        let r = &h.tested_range;
+        assert_eq!(r.global_ts_max.unwrap().value, 290.0);
+        assert_eq!(r.cell_ts_min.unwrap().value, 280.0);
+        assert_eq!(r.cell_ts_max.unwrap().value, 300.0);
+        // a non-finite cell is skipped (the blow-up check names it), nothing recorded
+        assert!(h
+            .record_surface(600.0, &[f64::NAN, 400.0, 290.0, 290.0], &w, &lat, &lon)
+            .is_none());
+        assert_eq!(h.tested_range.cell_ts_max.unwrap().value, 300.0);
+        // a very hot cell with the global mean inside: recorded with its place, no message
+        assert!(h
+            .record_surface(86_400.0, &[270.0, 270.0, 270.0, 345.0], &w, &lat, &lon)
+            .is_none());
+        let c = h.tested_range.cell_ts_max.unwrap();
+        assert_eq!((c.value, c.day), (345.0, 1.0));
+        assert!((c.lat + 28.6).abs() < 0.1 && (c.lon - 57.3).abs() < 0.1);
+        // the global mean outside: the message, worded as ruled, names value and day
+        let m = h
+            .record_surface(2.0 * 86_400.0, &[310.0; 4], &w, &lat, &lon)
+            .expect("first step outside");
+        assert!(
+            m.starts_with("global-mean surface temperature 310.0 K on day 2.00"),
+            "{m}"
+        );
+        assert!(
+            m.contains("outside the range this model has been tested in (285–302 K"),
+            "{m}"
+        );
+        assert_eq!(h.tested_range.first_outside.as_deref(), Some(m.as_str()));
+        // only the first is reported, the extremes go on
+        assert!(h
+            .record_surface(3.0 * 86_400.0, &[150.0; 4], &w, &lat, &lon)
+            .is_none());
+        assert_eq!(h.tested_range.global_ts_min.unwrap().value, 150.0);
+        assert_eq!(h.tested_range.global_ts_max.unwrap().value, 310.0);
+    }
 
     #[test]
     fn courant_peak_level_and_abort() {
