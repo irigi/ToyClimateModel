@@ -2,6 +2,13 @@
 """Earth reference data for the `earth_amip` scorecard and case (SPEC.md §9.5.3).
 
     .venv/bin/python -I tools/fetch_reference.py [--download-only] [--truncations 21 42]
+    .venv/bin/python -I tools/fetch_reference.py --only etopo2022_60s   # optional sources
+
+Optional sources (`OPTIONAL`, downloaded only when named with `--only`):
+
+- `etopo2022_60s`: ETOPO 2022 surface elevation, 60 arc-seconds, as the GeoTIFF NOAA
+  distributes (466 MB); a real GDAL-written GeoTIFF for the world import of P10 (G3b,
+  `toyclim world import --format geotiff`). Nothing is derived from it here.
 
 Downloads public data with fixed URLs (no account) into `reference/raw/<source>/`, then
 writes regridded arrays to `reference/derived/`:
@@ -41,6 +48,7 @@ DERIVED = ROOT / "reference" / "derived"
 PSL = "https://downloads.psl.noaa.gov/Datasets"
 
 # name -> (url, file name, citation, licence)
+OPTIONAL = {"etopo2022_60s"}
 SOURCES = {
     "gpcp": (
         f"{PSL}/gpcp/precip.mon.ltm.1991-2020.nc", "precip.mon.ltm.1991-2020.nc",
@@ -109,6 +117,13 @@ SOURCES = {
         "ETOPO5.DAT",
         "NOAA National Geophysical Data Center (1988): Data Announcement 88-MGG-02, "
         "Digital relief of the surface of the Earth (ETOPO5), 5 arc-minute grid.",
+        "public domain (NOAA NCEI)"),
+    "etopo2022_60s": (
+        "https://www.ngdc.noaa.gov/mgg/global/relief/ETOPO2022/data/60s/60s_surface_elev_gtif/"
+        "ETOPO_2022_v1_60s_N90W180_surface.tif",
+        "ETOPO_2022_v1_60s_N90W180_surface.tif",
+        "NOAA National Centers for Environmental Information (2022): ETOPO 2022 15 Arc-Second "
+        "Global Relief Model. doi:10.25921/fd45-gt74 (60 arc-second surface elevation GeoTIFF).",
         "public domain (NOAA NCEI)"),
     "beck_kg": (
         "https://ndownloader.figshare.com/files/12407516", "Beck_KG_V1.zip",
@@ -477,7 +492,8 @@ def main():
                     help="download only these sources, each with a note raw/<source>/SOURCE.md "
                     "(nothing is derived; derived/SOURCES.md is left alone)")
     a = ap.parse_args()
-    download(a.only or SOURCES, a.force)
+    # optional sources (OPTIONAL) only when named with --only
+    download(a.only or [n for n in SOURCES if n not in OPTIONAL], a.force)
     if a.only:
         # the shared list (`derived/SOURCES.md`) is written only by a full run: a source
         # fetched alone gets its note beside its file

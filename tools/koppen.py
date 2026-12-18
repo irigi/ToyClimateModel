@@ -108,6 +108,60 @@ def classify(T, P):
     return first + second + third
 
 
+def classify_codes(T, P):
+    """`classify` for many places at once: T, P with months first (any shape after it); returns
+    the class index (CODE) per place. The same rules and the same months as `classify`; numpy
+    sums a batch of rows in another order than one row, so the two can differ only where two
+    candidate summer halves have the same mean to rounding (a tie broken by the last bit).
+    Tested in `tools/test_downscale.py`: 0 differences on Earth-like 12-month climates and on
+    every model cell of an Earth run; differences on a calendar only at such ties."""
+    T, P = np.asarray(T, float), np.asarray(P, float)
+    shape = T.shape[1:]
+    nm = T.shape[0]
+    T = np.ascontiguousarray(T.reshape(nm, -1).T)  # (N, nm): sums over the contiguous axis
+    P = np.ascontiguousarray(P.reshape(nm, -1).T)
+    if nm < 2:
+        T, P, nm = np.repeat(T, 12, axis=1), np.repeat(P, 12, axis=1), 12
+    per_year = 12.0 / nm
+    half = nm // 2
+    starts = [np.array([(s + i) % nm for i in range(half)]) for s in range(nm)]
+    means = np.stack([T[:, idx].mean(axis=1) for idx in starts], axis=1)
+    start = np.argmax(means, axis=1)  # first maximum, as the strict ">" of `classify`
+    # the summer and winter months in calendar order (as P[summer] in `classify`)
+    s_idx = np.sort((start[:, None] + np.arange(half)[None, :]) % nm, axis=1)
+    w_idx = np.sort((start[:, None] + np.arange(half, nm)[None, :]) % nm, axis=1)
+    Ps, Pw = np.take_along_axis(P, s_idx, 1), np.take_along_axis(P, w_idx, 1)
+    MAT, MAP = T.mean(axis=1), P.sum(axis=1) * per_year
+    Thot, Tcold = T.max(axis=1), T.min(axis=1)
+    Tmon10 = (T > 10).sum(axis=1) * per_year
+    Pdry = P.min(axis=1)
+    Psdry, Pswet = Ps.min(axis=1), Ps.max(axis=1)
+    Pwdry, Pwwet = Pw.min(axis=1), Pw.max(axis=1)
+    Psum, Pwin = Ps.sum(axis=1) * per_year, Pw.sum(axis=1) * per_year
+    Pth = np.where(Pwin >= 0.7 * MAP, 2 * MAT, np.where(Psum >= 0.7 * MAP, 2 * MAT + 28, 2 * MAT + 14))
+    code = np.full(T.shape[0], -1, np.int64)
+    todo = np.ones(T.shape[0], bool)
+
+    def put(mask, names):
+        nonlocal todo
+        m = mask & todo
+        code[m] = names[m] if isinstance(names, np.ndarray) else CODE[names]
+        todo &= ~m
+
+    cd = np.vectorize(CODE.get, otypes=[np.int64])
+    put(Thot < 10, np.where(Thot > 0, CODE["ET"], CODE["EF"]))
+    b = np.char.add(np.where(MAP < 5 * Pth, "BW", "BS"), np.where(MAT >= 18, "h", "k"))
+    put(MAP < 10 * Pth, cd(b))
+    a = np.where(Pdry >= 60, "Af", np.where(Pdry >= 100 - MAP / 25, "Am", "Aw"))
+    put(Tcold >= 18, cd(a))
+    first = np.where(Tcold > 0, "C", "D")
+    second = np.where((Psdry < 40) & (Psdry < Pwwet / 3), "s", np.where(Pwdry < Pswet / 10, "w", "f"))
+    third = np.where(Thot >= 22, "a", np.where(Tmon10 >= 4, "b",
+                     np.where((first == "D") & (Tcold < -38), "d", "c")))
+    put(todo, cd(np.char.add(np.char.add(first, second), third)))
+    return code.reshape(shape)
+
+
 def seasonless(meta):
     """No obliquity and a circular orbit (Earth-like defaults where the run names no orbit,
     as the model): every month has the same insolation."""
