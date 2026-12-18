@@ -1,0 +1,19 @@
+# Painted world (P10 G3b), mask mode: two continents and an island arc painted as a colour mask
+# (sandy land on a blue sea, `twin_mask.png`, 720 × 360), ridges painted as white strokes
+# (`twin_ridges.png`). The relief is filled in from Earth's median height and depth against the
+# distance to the coast (ETOPO5); ranges of 3048 m (Earth's 95th land percentile) along the strokes.
+# Both images from tools/g3b_paint_examples.py. Make it with
+#   toyclim world paint --name paint_twin --settings docs/examples/world_paint/twin.toml \
+#     --template cases/bench/p6/earth_slab/earth_slab50_t21_s1.toml
+description = "Painted world: two continents and an island arc from a colour mask, ranges along painted strokes"
+resolution_deg = 0.25
+
+[image]
+file = "docs/examples/world_paint/twin_mask.png"
+mode = "mask"
+threshold = 0.5
+
+[ridges]
+file = "docs/examples/world_paint/twin_ridges.png"
+height_m = 3048.0
+width_km = 100.0
