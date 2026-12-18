@@ -5,7 +5,11 @@ giving discharge maps and lakes in closed basins"; P8 guide step 5). Statistical
 not model output: every product says so.
 
 Usage:
-    python tools/rivers.py out/<run> [--out DIR] [--res 0.25] [--data-root DIR] [--reference tools/rivers_reference.json]
+    python tools/rivers.py out/<run> [--out DIR] [--res 0.25] [--data-root DIR] [--reference tools/rivers_reference_dai2002.json]
+
+Reference lists: `rivers_reference_dai2002.json` is the owner's (ruling 4, question 121): Dai & Trenberth (2002) Table 2,
+the ten largest by river-mouth volume, each found by the table's station. `rivers_reference.json` is the earlier
+secondary list (Wikipedia), kept for the record of the earlier scorings.
 
 With --reference (Earth): each listed river is found as the model basin containing its point, and
 its rank among the model's basins by discharge at the mouth is reported (SPEC.md P8 row: at least
