@@ -814,6 +814,25 @@ Moved unchanged from `docs/progress.md` on 2026-12-05 (question 16, with the own
       039438f is taken over (rain fades out where the drawn cover is below 5–20 % of the cell's largest cover; rain outside the
       cloud 1.45 % → 0.45 % in the test, at most 0.005 % on four T42 samples). The 1 % limit stays. Ruling 2: the few straight
       edges left in very light rain are accepted for now and judged in D3. Closed.
+85. **D3: drawn detail costs about 10 ms per frame at full screen** (entry 2026-12-17, drawn detail, D3; the plan's limit
+    is 10 ms). Intel UHD, map view, 1920 × 1002 window: 10.02 and 9.64 ms in two runs (globe 6.6–7.1 ms; 1600 × 900:
+    5.5–6.6 ms). The shader evaluates ten
+    octave copies of value noise (eight hashes each) per pixel per frame. Options: (a) draw the detail once per step
+    into an equirectangular texture (the picture does not change between steps; expected well under 1 ms per frame and
+    a few tens of ms per step change, not measured; the texture must be fine enough, about 8192 × 4096 for T42, for the
+    0.02 agreement); (b) evaluate per pixel at half resolution; (c) a different limit (needs you). Recommended: (a).
+    **Ruled (owner, 2026-12-17):** (a): draw once per "Now" step into a texture (4096 × 2048 to start with); the 10 ms
+    limit stays. Done (entry 2026-12-17, "Questions 85 and 86 decided").
+86. **D3: straight edges of drawn rain and cloud along the model cells** (entry 2026-12-17, drawn detail, D3). In the
+    drawn rainfall map rain areas often end in straight lines along cell edges, next to dry cells and between a cell
+    with much rain and one with very little: the rain factor of `smooth_min` ramps from one cell's value to the other's
+    within the half cell next to the edge, so the class edges run along it (example: step 248, 38–48°N, 20–5°W). The
+    drawn cloud ends straight where a cloudy cell meets a clear one (rule 6 cuts it at the edge). Owner to judge in D3;
+    possible next steps: (a) let the pattern decide where rain ends between wet cells too (the edge rule with the ratio
+    of the two cells' rain instead of wet or dry), and let the cloud recede before a clear cell; (b) accept.
+    **Ruled (owner, 2026-12-17):** bent cell borders (the owner's prototype a4cdfa7, taken over); rules 1 and 6 hold over
+    each cell's bent region (`docs/plans/fine-detail.md` §2, §7). Done (same entry).
+
 
 103. **P10 plates: row 9's crust cover against the world grid** (entry 2026-12-17 (3), PR E1). Seed 103 of the suture
     test: the own-cell cover is 0.9888 at 450 Myr (limit 0.99), while holes and doubles on the world grid are 0.0037 and
@@ -827,6 +846,75 @@ Moved unchanged from `docs/progress.md` on 2026-12-05 (question 16, with the own
     1 %; world cells with more than one piece below 1 %, not cancelling the holes. Sutures are not recomputed. The cause
     (edges just outside nodes) was found on `fable-plates-cover` (8c7c70f). Done in PR E1: all plate tests pass;
     inside the lines 0.9978–1.0024, holes ≤ 0.0074, doubles ≤ 0.0084. Resolved.
+87. **Intel GPU and CPU disagree by up to 0.2 in cover near the poles** (entry 2026-12-17, "Questions 85 and 86
+    decided"). The texture against the CPU at its texel centres: under software GL (llvmpipe) all channels agree (cover
+    max 0.0049, rain 0.0069, brightness 0.0011; 0 of 563 200 over 0.02); on the owner's Intel UHD the cover fails at 70
+    texel centres (max 0.199 at 89.7°S), the rain at 21 (max 0.10, one at 1.3°S, 28.3°E) and the brightness at 2 (max
+    0.023), nearly all within 1.3° of a pole; rms 0.0006. Not the cell borders (fixed by the cell map: round 1) and not the
+    sine of large arguments in the unbending (range reduction: round 2, no change); the GPU is off by a steady amount over
+    runs of neighbouring texels where the CPU's own values a hair away agree, so it is a precision loss in some step of
+    the shader on Intel's hardware that is not yet found. Stopped here (two rounds; and "the 0.02 limit fails with the
+    texture"). Options: (a) find the step (write intermediate values of the shader for the failing texels and compare
+    them with the CPU's; perhaps half a day); (b) compute the texels within a few degrees of the poles on the CPU (about
+    2 % of the texels: about 0.4 s per hour on 2 threads, not measured) and upload them; (c) accept with the numbers
+    recorded. Recommended: (a), then (b) if the step cannot be made precise.
+    **Ruled (owner, 2026-12-17):** use the shader's own sine and cosine (`det_sincos`, the advisor's 8f669de); the 0.02
+    limit stays. Done (entry 2026-12-17, "Questions 87 and 88 solved"): sample 248 passes on the Intel GPU; samples 0 and
+    496 fail at one texel each (question 89).
+88. **Drawn rain keeps the cell totals only at the drawing's own points, not over the picture** (entry 2026-12-17,
+    "Questions 85 and 86 decided"). Rule 1 (1e-6) is enforced at the 64 points per cell from which the factors are fitted.
+    The texture and, before it, D3's per-pixel shader show the continuous drawing between them. Measured on a 0.1° grid
+    (about 780 points per bent cell; T42 detail run, samples 0, 248, 496, 743): cover keeps the means (mean |error|
+    0.002–0.004), rain does not: mean |error| 4–6 % of the mean rain; per cell (over 1 mm/day) median 3 %, 95th
+    percentile 17–21 %, worst 130 %, 200 %, 30 861 % and 8 430 %. The worst cells are those where a large rain factor
+    multiplies a pattern that peaks between the points (the drizzle term e^{3g}); they also give the heaviest drawn rain,
+    2 084–27 838 mm/day on the 0.1° grid against 1 640–2 735 mm/day at the points (not capped, as ordered). Over 30 % in
+    some cells: the plan's stop line. Options: (a) fit the factors on a finer set of points (sub 16 or 32: 4–16 times the
+    CPU time per hour) so that the picture between points follows; (b) fit them on the texture itself (per hour, on the
+    GPU: the texture's cell means, read back, then one correction pass); (c) make the pattern smoother at the finest
+    octave so that points between the fitted ones cannot peak much higher; (d) accept with the numbers recorded.
+    Recommended: measure (a) at sub 16 first (cheap), then decide.
+    **Ruled (owner, 2026-12-17):** rule 1 holds over the picture; use `settle` (the advisor's f754995). Acceptance on the
+    0.1° grid, four samples, cells over 1 mm/day: 95th percentile at most 5 %, no cell over 60 %; cover as it is; heaviest
+    rain not capped. Done (same entry): 95th percentile 2.7–3.3 %, worst 10–20 %.
+89. **Intel GPU: rain over 0.02 at one texel at samples 0 and 496** (entry 2026-12-17, "Questions 87 and 88 solved").
+    0.0210 at 23.69°N, 152.45°E (GPU 1.296, CPU 1.338 mm/day) and 0.0205 at 89.69°S, 7.34°W (1.891 against 1.932);
+    1 of 563 200 checked texels each; samples 248 and 743, and cover and brightness everywhere, pass. Not caused by
+    `settle` (same texels without it: 0.0240, 0.0200). At both, the CPU's own values 1e-4° away differ from each other by
+    up to 0.09 and 3.0 mm/day: steep places. A possible cause, not tested (stopped): in `det_locate` the cell is forced
+    from the CPU's cell map but the place in the cell (px, py) is wrapped; a texel that f32 puts just across a border would
+    take its `smooth_min` weights from the neighbour on the wrong side. Options: (a) clamp px and py towards the forced
+    cell instead of wrapping and check the four samples again (one round); (b) a different limit for isolated texels
+    (needs you). Recommended: (a).
+    **Ruled (owner, 2026-12-17):** the 0.02 limit stays; a texel over it passes only if the GPU's value lies between the
+    smallest and largest of the CPU's values at the texel and 1e-4° N, S, E and W; at most 5 such texels per sample, more
+    is a failure; the check prints each; no clamping (option (a) was tested by the owner's advisor: no digit changes).
+    Written in `docs/plans/fine-detail.md` §9. Done (entry 2026-12-17, "Questions 89 and 90 answered"): samples 0, 248,
+    496 and 743 pass on the Intel GPU; one such texel in all (sample 0: GPU 0.6479 within the CPU's 0.6464–0.6916).
+90. **A rain spot at the tip of the polar cells** (entry 2026-12-17, "Questions 87 and 88 solved"). At a pole all the
+    polar cells meet; each has its own rain factor, fitted at points no nearer the pole than a quarter of the cell, while
+    near the tip they all draw from the same small piece of the planet. A cell whose points saw little cloud gets a large
+    factor, which multiplies the shared pattern at the tip: sample 496, a north polar cell, up to 47 mm/day at 0.3° from
+    the pole against a cell mean of 0.9; half its rain in the eighth of the cell nearest the pole. `settle` keeps the cell
+    mean right but not the shape. Not looked at by eye yet (step 6). It comes from the model grid (polar cells are
+    wedges), not from a rule that depends on latitude. Options: (a) fit the factors in `draw` on points even in latitude
+    weighted by area too (as `settle` integrates), so the tip is seen when the factor is set; (b) accept. Recommended:
+    look at it first, then (a).
+    **Ruled (owner, 2026-12-17):** take over the advisor's 693944e after review: at a pole `smooth_min` uses the mean of the
+    whole polar row (cells with `EMPTY_K` left out), CPU and shader, never more than a cell's own value; record test
+    `polar_rain`. Done (entry 2026-12-17, "Questions 89 and 90 answered"): taken over; rain within 0.5° of the pole 1.17
+    times the row mean (was 1.39), at most 28 mm/day (was 47; advisor's numbers); the poles by eye at samples 496 and 620
+    in `docs/figures/fine_detail/d3_poles.jpg`.
+108. **Drawn cover against the Cloud cover map: `clt_now` or `clt`** (entry 2026-12-17, "Questions 89 and 90 answered",
+    code review). The drawing averages per cell to `clt_now`, the cover of the step's own clouds (chosen in D1: with the
+    radiation's `clt`, one step older, about 5 % of raining cell-samples had no cloud). The Cloud cover map, the planet's
+    smooth view and a clicked place show `clt`. Where the clouds moved in one step the drawn cell and the smooth cell
+    differ (e.g. 70 % against 40 %). The caption now names both. Options: (a) keep, as captioned; (b) show `clt_now` at
+    Now in the map and the clicked values too, where the run has it (the climate scales keep `clt`); (c) draw with `clt`
+    (rain without cloud comes back in those cells). Recommended: (b).
+    **Ruled (owner, 2026-12-17):** option (b): at "Now" the cloud map, the smooth planet and clicked values show
+    `clt_now` where the run has it, else `clt`, and the caption says which; written in `docs/plans/fine-detail.md` §10.
+    Done (entry 2026-12-17, "#73 accepted as still pictures"): `Explorer::cover_var`, checked in `ui_check`.
 
 104. **P10 plates: 5.6's own rifting cannot keep the plates** (entry 2026-12-17 (4), PR E2). With rest 150 Myr and wait 100
     Myr (both assumptions), the largest plate joins about every 40 Myr and never rests long enough: every split of seed 201

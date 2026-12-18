@@ -1795,6 +1795,257 @@ Owner order "rain fix (question 82), restart check (question 83), then D2 and D3
   somewhat lumpier.
 - Tests of the module: 13 pass, 3 ignored (run data). `scripts/check` OK; `scripts/viewer_check out/p9/t42_explorer` OK (920 checks, 0 failed).
 
+### D3: the viewer (branch `detail-d3`; stopped on the 10 ms rule)
+- **What is built.** The Explorer's view menu has the four views of the plan (Smooth, Model grid, Relief detail, Drawn
+  detail (invented)). Relief detail is greyed out with the reason (it needs the P8 downscaling, not built). Drawn detail is
+  offered only at Now, for a saved run, on the live planet (on by default, owner ruling), Cloud cover and Rainfall
+  (off by default), never at Year, Season or Month, as an anomaly, the alternative product or in Expert mode. While it is
+  shown a red label on the map says "DRAWN DETAIL, INVENTED…" (so it is in every screenshot), and the caption says what
+  it is. Clicking a place still gives the model cell's values. The old fbm cloud noise of the planet view is gone: the
+  climate scales show the smooth cover.
+- **Same pattern on the GPU.** `atlas::detail` keeps the per-cell numbers of a drawing (`CellParams`: cloud shift,
+  closing factors, rain and water factors, edge and gate inputs, the wind) and the waves of the pattern at the time
+  (`Wave`: seed, weight, drift, scale, offset; the time arithmetic in f64 on the CPU). `Detail::eval_at` draws at any
+  point from them; test `eval_at_matches_draw`: equal to `draw` at every fine point to 1e-9. The shader
+  (`atlas.gdshaderinc`, `detail_at`) is a line-by-line port of `eval_at` (same integer hash, cell values as four
+  RGBA float textures, constants as uniforms from `shader_constants()`). `ClimateArchive.get_detail` / `detail_at` in
+  the GDExtension. `pattern` is now evaluated per point with rayon (bitwise the same values; prototype port test
+  unchanged); `smooth`, `smooth_min` and `mean` run per row in parallel.
+- **GPU against CPU** (`--detail-check`: the cover and the rain 0–2 mm/day rendered by the shader into a 1024 × 512 image,
+  against `detail_at` at every pixel centre; limit 0.02): on the owner's Intel UHD (TGL GT1, Mesa 25.2) cover max 0.0051
+  (T42 detail run, step 248), 0.0063 (step 600), 0.0051 (`out/p9/t42_explorer` step 100, `clt` and no cloud water);
+  rms about 0.0008; none of 524,288 pixels over 0.02. Rain (software GL, step 248): max 0.0047 (0.009 mm/day). Found on
+  the way: the shader first took cos φ as √(1 − μ²), which near the poles magnified the GPU's rounding of μ about a
+  hundredfold (2,310 pixels within 10° of the poles off by up to 0.67); now cos φ directly.
+- **Cost per frame** (mean of 240 frames, vsync off, with and without drawn detail, live planet at Now, Intel UHD):
+  window 1600 × 900: globe 5.5–5.9 ms, map 6.2–6.6 ms; **window 1920 × 1002 (full screen): globe 7.1 and 6.6 ms, map
+  10.02 and 9.64 ms in two runs (before and after the review fixes, which do not touch the shader): at the plan's 10 ms.**
+  Stopped there (question 85). Rain agreement on the GPU at the end: max 0.019 on the 0–1 check scale (0.04 mm/day) at
+  75°N, rms 0.0007 (cover's limit 0.02 is met with 0.0051). Under software GL (xvfb) 26–29 ms, not a GPU figure.
+- **Cost per step change** (the cell values on the CPU, once per Now step, on the main thread): 1.2–1.6 s on 2 threads
+  in the viewer (`--detail-check` prints it); the module alone 2.2 s on 1 thread, 1.2 s on 2, 0.76 s on 4; on the owner's
+  16 cores expected about 0.3 s (not measured). So drawn detail pauses while the timeline plays (the cover is then drawn
+  smooth and the caption says so) and comes back on pause.
+- **What the screenshots show** (scratch, not committed; T42 detail run, step 248): planet: broken cloud fields with
+  clear holes and sharp edges instead of the smooth cover; the label on top. Cloud cover map: the drawn cover is nearly
+  always either above 90 % or below 10 %; straight edges where a cloudy cell meets a clear one (rule 6 cuts the cloud at
+  the clear cell's edge). Rainfall map: rain areas often end in straight lines along cell edges, between a wet cell and
+  a dry or nearly dry one (example: 38–48°N, 20–5°W); question 86.
+- **Found and fixed on the way:** `CubicRegridder::regrid` panicked (clamp between +∞ and −∞) where all neighbours are
+  missing, as in the months a run shorter than a year has no data for (the T42 detail run: 10 of 12 months); it now
+  keeps the value missing (test `missing_field_stays_missing`). Not fixed: with that one-month run the Expert panel is
+  too wide after Tab (518 px against 318; the same with the godot files of D2, so not from D3).
+- Not done: the live (running) model has no drawn detail yet (saved runs only); D4.
+- **Code review** (/code-review high), three findings, all fixed: (1) playing the Now timeline would stall on every step
+  (the drawing runs on the main thread): detail pauses while playing; `drawn_ms` is reported only when `draw` ran; (2)
+  an early return in `refresh` could leave the previous map's invented values and label on screen: reset at the start
+  of `refresh`; (3) `--detail-check` could pass with no detail shown (both sides 0): it now fails then, and a failed read
+  forgets the last drawing.
+- Checks (at 33ea8a2): `scripts/check` OK; `scripts/viewer_check out/p9/t42_explorer` OK (912 checks, 0 failed: the 8 fewer
+  than before are the "case with a missing input file" checks, which do not apply since the worktree's git-ignored
+  `reference/derived` links to the main folder's data, so that saved runs in the worktree find the heightmap);
+  `--detail-check` on the owner's GPU as above. The fixes after the review were checked under software GL (cover and rain
+  agreement as before; step 249 drawn in 1155 ms).
+
+### Questions 85 and 86 decided: bent borders, one texture per hour, cloud brightness (stopped: questions 87, 88)
+Owner order "Questions 85 and 86 decided" (rulings: bent borders with rule 1 over the bent region; one texture per hour,
+10 ms and 0.02 stay; cloud brightness from cloud water). Branch `detail-d3` (#73, draft). **Stopped at step 2** on "the
+0.02 limit fails with the texture" and "two rounds of fixes on one symptom fail" (question 87); question 88 found on the way.
+
+- **Step 1, bent borders (owner's a4cdfa7, taken over).** Reviewed: bending, unbending, the wind frames at the bent place
+  and `eval_at` are right; `dump_bends` now uses the run's time step (step × dt, as the viewer) instead of 3600 s. Tests
+  added: `bend_and_unbend_cancel` (both orders, 20 000 points and both poles: under 1e-12); `bending_keeps_areas` (the
+  Jacobian by central differences, 20 000 points and both poles: 1 within 1e-6; a triangle between bent corners is no
+  test, its error is of the order h·|F''|, measured 1e-2 at h = 1e-4); `bends_without_seam_or_pole` (continuous across
+  longitude 0 at 200 latitudes; mean displacement in 12 bands of longitude within 25 % of the global 0.215 cells; the
+  polar caps of 5 cells rank 194 and 439 of 1000 caps elsewhere). Found: at 2 cells there is a quiet spot at the north
+  pole (0.12 cells against 0.13–0.31 elsewhere, rank 2 of 1000): a coincidence of this drawing (two of the six largest
+  turns have their axes 22° and 36° from the pole); more turns of smaller size do not even it out (the spread 2.2–2.4
+  times with 6, 12 or 24 turns per size, Python). `cell_map_keeps_cell_areas`: in a 2048 × 1024 texture the bent cells
+  cover their own areas to 0.3 % on average (max 3.7 %), straight cells to 1.6 % (the texture's rows do not fall on the
+  cell edges). Rules 1 and 6, the date and the price are written into `docs/plans/fine-detail.md` (§2, §7).
+- **Step 2, the texture.** The hour's drawing is drawn once on the GPU (`shaders/detail_bake.gdshader`, a SubViewport
+  with 2-D HDR) into a 4096 × 2048 latitude-longitude texture: cover, rain, cloud water, brightness; the views sample it
+  (`atlas.gdshaderinc` `detail_tex`). The shader's drawing moved to `shaders/detail.gdshaderinc` with the unbending.
+  Found: the target is stored as **half floats** (11-bit mantissa, about 5e-4 relative; read back as RGBAF): fine for
+  0.02, and rain up to 65 504 mm/day. Graphics memory: **+133 MB** (35 → 169 MB, Godot's monitor, Intel; 89 MB the
+  target, 32 MB the cell map). Cost per frame (Intel UHD, vsync off, 240 frames, with and without drawn detail):
+  globe 0.61 ms and map 1.59 ms at 1600 × 900; globe 0.35 ms and map 1.72 ms at 1920 × 1002 (before: up to 10.02 ms).
+  Drawing an hour into the texture costs **127 ms in one frame** (median of 9), once per hour: a visible stall, not
+  fixed (split into strips over several frames into a second texture: +89 MB; not done).
+- **GPU against CPU at the texel centres** (every 4th texel each way and all texels of the 4 rows next to each pole:
+  563 200; limit 0.02). Software GL, first: cover 1 texel over (0.034), brightness 4 (0.135): all five on bent cell
+  borders (the CPU a hair away, 1e-4°, gives the GPU's value; f32 puts points within ~1e-6 rad of a border into the
+  neighbouring cell). Round 1: the CPU works out the cell of every texel once per run in f64 (`DetailGrid::cell_map`,
+  the same code as `eval_at`, with the run's first hour in the background) and the GPU takes it from a texture: software
+  GL then cover max 0.0049, rain 0.0069, brightness 0.0011, none over. **On the owner's Intel GPU it fails**: cover 70
+  texels over (max 0.199 at 89.7°S), rain 21 (max 0.10), brightness 1–2 (0.023), nearly all within 1.3° of a pole.
+  Round 2: the sine of the unbending (arguments to ~130 rad) reduced to [0, 2π) first: no change. Stopped (question 87).
+- **Step 3, brightness** (built; not yet checked by eye beyond one screenshot): c τ / (τ + 7.7) with τ = 3 W / (2 ρ r_e),
+  W the drawn cloud water (`clwvi`, kg m⁻², ice counted as liquid), r_e the run's `[clouds] r_liquid` (default 10 µm,
+  now a named constant `R_LIQUID_DEFAULT` in the clouds config, value unchanged; `RunArchive.r_liquid`). Without
+  `clwvi` the cover alone, and the side text says so. GPU against CPU in brightness as above. Screenshot (scratch,
+  planet map, step 248): thin cloud grey and translucent, thick cloud white; the side text names 10 µm.
+- **Step 4, playing** (built; the stall above remains): `ClimateArchive.detail_request` / `detail_poll` draw one hour at
+  a time on a background thread and keep the last three; the window shows the last hour drawn meanwhile (the caption
+  says so) and never waits for the CPU: 163–172 frames drawn on the Intel GPU while the next hour was drawn (2.7–2.9 s
+  on 2 threads). Playing steps when the next hour is drawn and then asks for the one after. The CPU time per hour is
+  2.7–3.2 s on 2 threads (D3, straight cells: 1.2 s); the extra time of the bent cells is not investigated.
+- **Step 5, heaviest drawn rain** (T42 detail run, samples 0, 248, 496, 743; ignored test `rain_extremes`): the model's
+  heaviest cell 176, 241, 183, 237 mm/day; drawn, at the drawing's own points 1 640, 2 343, 1 758, 2 735 mm/day; on a
+  0.1° grid 2 084, 5 194, 27 838, 7 535 mm/day; 99.99th percentile by area 813, 824, 752, 843 mm/day; area over
+  500 mm/day 2.7–3.9e-4 of the planet. Not capped. The maxima between the points come with question 88.
+- **Not done** (stopped): steps 6 (the left panel after Tab with short runs) and 7 (figures before and after, closest
+  zoom, the poles looked at); /code-review, `scripts/viewer_check`; the bake stall.
+- Session note: until midway the xvfb runs let llvmpipe use all cores (420 % CPU), over the owner's limit of 4
+  threads; since then `LP_NUM_THREADS=2`.
+- Checks (at fdffa43): `scripts/check` OK; `scripts/viewer_check out/p9/t42_explorer` OK (912 checks, 0 failed);
+  module tests 21 pass, 4 ignored; `--detail-check` as above (passes under software GL, fails on the Intel GPU).
+
+### Questions 87 and 88 solved: two fixes taken over (stopped: questions 89, 90)
+Owner order "Questions 87 and 88 solved" (rulings: the shader's own sine and cosine, 0.02 stays; rule 1 over the picture
+with `settle`, accepted on the 0.1° grid at 95th percentile ≤ 5 % and no cell over 60 % in cells over 1 mm/day; heaviest
+rain not capped). Branch `detail-d3` (#73, draft). **Stopped at step 5**: on the Intel GPU the 0.02 limit fails at one
+texel of 563 200 at samples 0 and 496 (question 89). Machine busy throughout (load 10–17 of 16 cores, other jobs); times
+are wall-clock on 2 threads under that load.
+
+- **Step 1.** origin/main merged (conflicts in this file and closed-questions.md; all entries kept).
+- **Step 2, review and take-over.** `det_sincos` (8f669de): Cephes coefficients, π/2 in two parts and all four quadrants
+  (negative arguments too) are right; taken as is. `settle` (f754995): rain and water are linear in their own cell's
+  closing factor (`rain_b`, `water_b` are 0 wherever the factor is not), so one pass closes the means exactly on the
+  points used and cells do not interact; `wet` is unchanged since rain and its top scale alike. Changed: (i) the points
+  are even in **latitude** and longitude, weighted by cos φ (even in μ they left the tip of the cells at a pole, where all
+  of them meet, to a few points: in the new test a polar cell was 50 % off, 3 % after); (ii) cells without rain are
+  skipped (their water keeps draw's factor; the order allowed it); (iii) the fine fields `rain` and `water` are drawn
+  again from the new factors, so every field of `Detail` is valid after `settle` (the doc says which means are exact
+  where); (iv) one function for the cloud water's two parts (`water_parts`) in `draw`, `eval_at` and `settle`. The
+  viewer calls it for every hour. New test `settle_closes_cells_over_their_region` (8 × 16 cells, 4 points per cell):
+  means on 40 × 40 points per cell that `settle` does not use: rain 90th percentile 66 % → 1.2 %, worst 7 022 % → 3.1 %;
+  water 0.3 %, worst 0.6 %; dry and clear cells, cover and pattern unchanged; fine fields agree with `eval_at` to 1e-9.
+  The ignored run test `rain_extremes` now asserts the owner's acceptance.
+- **Step 3, speed.** Measured first: a point costs about 1.9 µs on one thread, of which the bend 1.2–1.3 µs (18 turns,
+  latency-bound), the pattern 0.5–0.6 µs; the prototype evaluated 3.2–3.6 M points per hour (all 8 192 cells, 16 × 16,
+  ~1 000 hard cells at 32 × 32). Done: water-only cells skipped (~2 500); points bent many at a time (`bend_all`, the same
+  values, 1.31 → 0.92 µs); `draw`'s positions bent once and in parallel (they were bent twice, serially) and its
+  elementwise passes parallel: **draw 2.3–2.7 s → 1.4–1.9 s**. Tried and dropped: an adaptive split of blocks inside a
+  cell (the error is spread over the whole cell, aliasing of the finest octave: no better than a uniform grid at twice the
+  points), a Taylor series and an inline polynomial for the sines (not faster than glibc, slower for single points),
+  water as a trigger of refinement (+0.7 s, the worst water cells unchanged). Result (`rain_extremes`, T42 detail run,
+  samples 0, 248, 496, 743, 2 threads, load ~13): draw + settle **4.5, 3.8, 4.1, 3.9 s** (aim 4 s: met at two samples);
+  in the viewer 3.6–4.6 s per hour (Intel check). Ruling 2: cells over 1 mm/day, median 0.6–0.7 %, **95th percentile
+  2.7–3.3 %, worst 15, 12, 20, 10 %** (prototype: 8–53 %); cover unchanged (mean |error| 0.002–0.004); cloud water in
+  cells with rain 95th percentile 1.1–1.6 %, worst 41, 11, 26, 83 % (the worst in the polar row, rain ≤ 0.03 mm/day).
+- **Heaviest drawn rain** (settled, not capped): at the drawing's points 1 627, 2 440, 1 698, 2 326 mm/day; on the 0.1°
+  grid 1 684, 4 841, 1 708, 6 410 mm/day; 99.99th percentile 800, 815, 719, 822; area over 500 mm/day 2.5–3.7e-4.
+- **Step 4, strips.** Two detail textures: the shown one stays, the other is drawn in 8 strips of 256 rows, one per frame
+  (`render_target_clear_mode` never), and shown when complete; caption and legend follow at the switch. Intel UHD
+  (1600 × 900): the strip frames take 17–21 ms more than a plain frame (1.8–2.3 ms), but **the last frame, which switches
+  the texture and refreshes the Explorer, takes 46–88 ms: longest +69 to +86 ms, aim 30 ms not met**; 159–181 ms in all
+  per hour (one frame of 127 ms before). Graphics memory **+226 MB** (32 → 257 MB; one texture: +133 MB). Not fixed
+  (stopped); next would be to find what the switch frame spends (the refresh, or the first use of the new texture).
+- **Step 5, detail check on the Intel GPU, four samples** (`--detail-check`): cover max 0.0074, 0.0079, 0.0014, 0.0035;
+  brightness max 0.0021, 0.0009, 0.0020, 0.0008; rain max 0.0210 (FAILED, 1 texel), 0.0063, 0.0205 (FAILED, 1 texel),
+  0.0069. Without `settle` (temporary switch) the same two texels fail (0.0240, 0.0200): older than `settle`, not seen
+  before because only sample 248 had been checked on the Intel GPU. Cost per frame: globe 0.10–0.40 ms, map 0.65–0.99 ms
+  (limit 10). While an hour was drawn the window drew 230–277 frames. Question 89.
+- **Found: a rain spot at the tip of the polar cells** (question 90). In a cell at a pole, half the rain can lie in the
+  eighth of the cell nearest the pole (sample 496: up to 47 mm/day 0.3° from the pole, cell mean 0.9 mm/day).
+- **Not done** (stopped): step 6 (the left panel after Tab, figures before and after, closest zoom, the poles by eye,
+  /code-review with fixes); the strip aim.
+- Checks (at 40d33cf): `scripts/check` OK; `scripts/viewer_check` on out/p9/t42_explorer OK (912 checks, 0 failed);
+  module tests 19 pass, 4 ignored; `rain_extremes` passes the acceptance at all four samples; `--detail-check` as above.
+
+### #73 accepted as still pictures: missing months, clt_now, the smooth planet's brightness (rulings 1–4)
+Owner order "#73 accepted as still pictures; missing months; then smooth playback", step 1 (rulings 1–4 on #73). Branch
+`detail-d3`, origin/main merged (progress.md conflict: questions 107 and 108 both kept).
+
+- **Ruling 3, periods without all their data.** Found: `out/viewer/t42_detail` has January only and 3 of February's 122
+  six-hourly samples (`climatology/sums.json`), yet the viewer showed an annual mean (from the whole-run `mean_*`
+  files), climate classes from NaN comparisons and a heat transport of 22 PW. Now `RunArchive` knows per month the
+  samples found against a whole month (`month_coverage`: `sums.json`'s `monthly_count`, without monthly sums the months
+  of its `count` samples from `start_s` (a run with whole-run means only, e.g. the tidally locked runs' one-month
+  calendar), else the weather stream's sample times, else a NaN scan of monthly tas or precip; none of them: unknown,
+  no year); a month counts with all its
+  samples (one short is rounding). The year, a season, a month, an anomaly against a month, the classes, the climate
+  chart's class and year's mean, the vegetation colours and the heat chart need every month they use. The panel says
+  which ("this run covers Jan only (Feb: 3 of 122 samples in part)"), the classes are greyed with that reason, the
+  planet's land is neutral, stepping skips months not covered, the climate chart draws only the covered months. Any
+  calendar length (the run's own months). Probing for a scale now looks at every season and month (it looked at index
+  0 only).
+- **Ruling 1** (question 108 (b), closed): at "Now" the cloud map, the smooth planet and a clicked place show `clt_now`
+  where the run has it (`Explorer::cover_var`), the meteogram too; the caption names the cover (under an anomaly:
+  `clt`, whose climatology it is).
+- **Ruling 2**: the smooth planet at "Now" is as bright as c τ / (τ + 7.7) of each cell's cover and `clwvi` where the
+  run saved cloud water (`Product::CloudBrightness`); the formula moved to `surface::cloud_reflection` (the drawing
+  re-exports it), so the product code still does not refer to the drawing (test `never_goes_back_into_the_model`).
+  By eye (sample 248): thin cloud is now grey and see-through, only thick cloud white, as in the drawn view.
+- **Ruling 4**: the ocean map without saved currents is "Wind push on the sea (no currents saved)"; the start page
+  says for every run its months ("all months", "covers Jan only (...)", "months not known"), the weather interval,
+  winds and currents. The start page with 1 053 runs: 2.2 s against 1.46 s before (the month count per run).
+- **Checks.** New unit tests `missing_months_and_cover_now`, `month_coverage_from_sums`. `ui_check`: rulings 1–4 on
+  every saved run (cover and caption at Now, the view sentence kept, the anomaly's cover, the planet's brightness
+  against the formula, the ocean map's name, every start-page row); `viewer_check`: a synthetic copy of the run's
+  monthly files with months 3–12 set to NaN (`--expect-months=Jan,Feb`). Code review: five findings (a caption chain
+  broken by the cover sentence, the cover under an anomaly, unknown months taken as all, NaN-by-design fields taken
+  as missing months, the start page without the weather fallback), all fixed. The first full `viewer_check` failed on
+  `q46/runs/hab1_both` (no monthly sums: months unknown, every map greyed): fixed with the count fallback above.
+  `scripts/check` OK; `viewer_check` on out/p9/t42_explorer OK (1 026 checks, 0 failed).
+
+### Questions 89 and 90 answered: pole rule taken over, steep texels, switch frame, step 6 (checkpoint)
+Owner order "questions 89 and 90 answered, finish steps 4 and 6" (rulings: take over 693944e; 0.02 stays, a texel over it
+passes only between the CPU's own values at it and 1e-4° N/S/E/W, at most 5 per sample; 3.8–4.5 s per hour accepted on a
+busy machine; the strip aim of 30 ms for one more round). Branch `detail-d3` (#73, draft). Machine busy (load 14–22 of 16
+cores); times are wall-clock on 2 threads under that load.
+
+- **Step 1.** 693944e (the advisor's pole rule: at a pole `smooth_min` uses the mean of the whole polar row without
+  `EMPTY_K`, CPU `DetailGrid::pole_min` and shader `det_pole`; record test `polar_rain`) reviewed and taken over
+  (fast-forward); the mean never raises a cell above its own value (`min(own, pole)`), and the rule is about the cells
+  that meet at a pole, not about latitude. origin/main merged (closed-questions.md: all entries kept). Ruling 2 in
+  `detail_check.gd`: every texel over 0.02 is printed with the CPU's values at it and 1e-4° N/S/E/W (same channel
+  transform as the comparison); it passes only inside their range, at most 5 (`STEEP_MAX`); written in
+  `docs/plans/fine-detail.md` §9. **Intel UHD, four samples, all pass:** cover max 0.0074, 0.0079, 0.0014, 0.0035; rain
+  0.0210 (1 texel, steep: GPU 0.6479 within the CPU's 0.6464–0.6916), 0.0063, 0.0156, 0.0069; brightness 0.0020, 0.0010,
+  0.0015, 0.0008. `rain_extremes` with the pole rule (samples 0, 248, 496, 743): 95th percentile **2.7, 2.8, 3.3, 2.7 %**,
+  worst 16, 12, 20, 10 %; water in rain cells 95th percentile 1.1–1.6 %; draw 1.77–1.85 s + settle 2.28–2.98 s (load 14).
+- **Step 2, the switch frame.** Measured on the Intel GPU: the full `refresh()` of the Explorer 65–68 ms, the legend
+  2 ms, `set_texture` 0.04 ms, the first use of the new texture about 0. Fixed: at the switch only the texture and the
+  caption's time change (`_set_caption`; a full refresh only if detail was not shown before or the water or `r_liquid`
+  changed). Then two strips sometimes fell in one frame (+41 ms): 16 strips of 128 rows instead of 8. **Longest frame
+  while an hour is drawn: +24.3 and +24.6 ms (samples 248, 496, load ~15), +29.2 and +27.1 ms (load 22): aim 30 ms
+  met**; 145–158 ms of GPU work in all per hour. Draw + settle in the viewer 5.3–5.8 s per hour at load 22 (above the
+  accepted 3.8–4.5 s; 4.1 s at load 14 earlier in this round).
+- **Cost per frame** (Intel, 1600 × 900, load 22): globe 0.83–1.58 ms, map 1.98–2.24 ms (limit 10). Both about 1 ms more
+  than in the last entry (0.10–0.40, 0.65–0.99 ms at load ~13). Not the pole loop: with `det_pole` cut to one texel
+  (temporary) the map still took 2.17 ms. Cause not found; the load differs.
+- **Step 3 (step 6 of the earlier order).** *Left panel after Tab*: reproduced on a copy of the detail run with only its
+  monthly files (a run shorter than a year): the yearly mean of tas is NaN, printed as "-nane--9223372036854775808 …" in
+  a label that did not wrap: panel 518 px (limit 318) over the time bar; `ui_check` on that copy: 4 failed. Fixed: the
+  label wraps at the panel width and says "no values for this year (the run may be too short for it)"; `ui_check` on the
+  copy 0 failed. *Figures* (new options `--look=<lat>,<lon>`, `--zoom=<distance>`; all drawn panels labelled INVENTED;
+  sample 248, Now): `docs/figures/fine_detail/d3_before_after.jpg`. Globe: the smooth view spreads partial cover as a
+  veil, so it looks whiter; the drawn one has patches whose brightness comes from the drawn cloud water. Cloud and rain
+  maps: the drawn ones break the cells into patches and showers and keep the large structures (fronts, the ITCZ).
+  Closest zoom (1.3 radii, 15° S 174° E): drawn clouds with soft edges, no cell borders or seams visible. *Poles*
+  (`d3_poles.jpg`, rain at 75° view): north at 496 and 620 and south at 496, no spot at the pole; near the tip the drawn
+  rain keeps the wedge shape of the polar cells that the smooth view shows (at 620 N a thin streak along one meridian, at
+  496 S a fan), at 4–16 mm/day, not the earlier 47. The rays over Antarctica are the relief shading. The viewer's
+  `--look` cannot aim at 89° (it steers by the camera's longitude); 75° shows the pole in the upper disc.
+- **Step 4, code review** (`/code-review`, whole #73): five findings, all in the viewer, all fixed except
+  the choice in (v): (i) a strip could be skipped when a bake began outside `process()` (a key or slider), because
+  `process()` queued the next strip in the same frame (a band near the north pole would keep an older hour): now at most
+  one strip per process frame; (ii) switching to the live model during a bake called a method on a null archive: the
+  bake is dropped; (iii) an hour that failed to draw while another was drawing left "still being drawn" on screen: the
+  Explorer refreshes when the hour waited for is no longer being drawn, and shows the "not available" note; (iv) that
+  note stayed after later steps drew fine: drawn detail has its own note, cleared by every refresh; (v) the drawing's
+  cover averages to `clt_now` (same step's clouds, chosen in D1 so rain is not drawn under no cloud), while the Cloud
+  cover map and a clicked place show `clt` (the radiation's, one step older): the caption now says so where the run has
+  `clt_now`; which field the map should show is question 108. After the fixes: Intel `--detail-check` sample 0 passes
+  (cover 0.0074, rain 0.0210 at the one steep texel, brightness 0.0020; longest strip frame +26.9 ms; draw 6.1–6.5 s
+  per hour at load 28; cost per frame globe 2.98, map 2.85 ms); `scripts/check` OK (all tests pass); `scripts/viewer_check`
+  on out/p9/t42_explorer OK (every part 0 failed); `ui_check` on the monthly-only copy of the detail run 0 failed.
+- **Open, not done:** nothing stopped. The draw time over 4.5 s at load 22 and the ~1 ms rise of the cost per frame are
+  recorded, not chased. One new question, 108 (107 is taken on main).
+
 ## 2026-12-17 (3) — P10 plates PR E1 (owner's rulings 1–3) (stopped on row 9's cover, question 103; resumed after the ruling)
 
 Order of 2026-12-17: rulings 1–3 (no half-edge join; shortening averaged over the whole converging edge; crust beyond

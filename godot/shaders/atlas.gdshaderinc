@@ -49,7 +49,6 @@ uniform float cloud_scale = 1.0; // clouds texture · cloud_scale = cover in %
 uniform int sun_mode = 0;
 uniform float sun_declination = 0.0; // degrees
 uniform float sun_lon = 0.0;         // substellar longitude, degrees
-uniform float time_s = 0.0;          // animates the cloud detail
 // tidally locked planets: the day-night line (star on the horizon) and a ring at the
 // substellar point (star overhead), degrees
 uniform bool star_on = false;
@@ -155,30 +154,28 @@ vec3 classed(float v, out float coord) {
 	return colors[k].rgb;
 }
 
-// Value noise and fBm on the sphere (for the sub-grid cloud detail).
-float hash3(vec3 p) {
-	p = fract(p * 0.3183099 + 0.1);
-	p *= 17.0;
-	return fract(p.x * p.y * p.z * (p.x + p.y + p.z));
+// ---------------------------------------------------------------------------------------
+// Drawn detail (view 4 of docs/plans/fine-detail.md; "Now" only; INVENTED, labelled on
+// screen): drawn once per hour into a latitude-longitude texture by detail_bake.gdshader
+// (explorer.gd `_bake_detail`): cover 0–1, rain mm/day, cloud water kg m⁻² (−1 without),
+// cloud brightness (−1 without cloud water). Texel centres at lon = (i + ½) 360 / W − 180.
+uniform bool has_detail = false;
+// 0 cloud cover 0–1 (planet), 1 cover in %, 2 rain in mm/day (the value maps)
+uniform int detail_out = 0;
+uniform sampler2D det_tex : filter_linear, repeat_disable;
+
+vec4 detail_tex(float lat, float lon) {
+	return texture(det_tex, vec2(fract((lon + 180.0) / 360.0), (90.0 - lat) / 180.0));
 }
-float noise3(vec3 x) {
-	vec3 i = floor(x);
-	vec3 f = fract(x);
-	f = f * f * (3.0 - 2.0 * f);
-	return mix(mix(mix(hash3(i + vec3(0, 0, 0)), hash3(i + vec3(1, 0, 0)), f.x),
-				mix(hash3(i + vec3(0, 1, 0)), hash3(i + vec3(1, 1, 0)), f.x), f.y),
-			mix(mix(hash3(i + vec3(0, 0, 1)), hash3(i + vec3(1, 0, 1)), f.x),
-				mix(hash3(i + vec3(0, 1, 1)), hash3(i + vec3(1, 1, 1)), f.x), f.y), f.z);
-}
-float fbm(vec3 p) {
-	float a = 0.5;
-	float s = 0.0;
-	for (int i = 0; i < 5; i++) {
-		s += a * noise3(p);
-		p *= 2.03;
-		a *= 0.5;
+
+// The value of a value map at a point: the drawn detail when it is on, else the field
+// texture.
+float map_value(vec2 uv, float lat, float lon) {
+	if (has_detail && detail_out > 0) {
+		vec4 d = detail_tex(lat, lon);
+		return detail_out == 1 ? 100.0 * d.x : d.y;
 	}
-	return s / 0.96875;
+	return texture(field, vin(uv, textureSize(field, 0))).r * value_scale + value_offset;
 }
 
 vec3 planet_colour(vec2 uv, float lat, float lon) {
@@ -207,13 +204,17 @@ vec3 planet_colour(vec2 uv, float lat, float lon) {
 	float lambert = max(dot(n, sun_local), 0.0);
 	float light = real_sun ? (0.15 + 0.85 * lambert) * day : clamp(lambert / sun_local.z, 0.0, 1.6);
 	vec3 col = base * light;
-	if (has_clouds) {
-		float c = clamp(texture(clouds, vin(uv, textureSize(clouds, 0))).r * cloud_scale / 100.0, 0.0, 1.0);
-		vec3 p = vec3(cos(lat * DEG) * cos(lon * DEG), sin(lat * DEG), cos(lat * DEG) * sin(lon * DEG));
-		float nz = fbm(p * 7.0 + vec3(time_s * 0.004, 0.0, 0.0));
-		nz += 0.35 * (fbm(p * 23.0 + 3.1) - 0.5);
-		// mean-preserving except where clamped near 0 and 100 %
-		float a = clamp(c + (nz - 0.5) * 2.6, 0.0, 1.0);
+	if (has_detail || has_clouds) {
+		// the model's cover, smooth; or, at "Now" with drawn detail, the invented detail
+		// whose mean over each model cell is the model's cover, as bright as its drawn cloud
+		// water makes it (c τ / (τ + 7.7)) where the run saved cloud water, else by its cover
+		float a;
+		if (has_detail) {
+			vec4 d = detail_tex(lat, lon);
+			a = clamp(d.w >= 0.0 ? d.w : d.x, 0.0, 1.0);
+		} else {
+			a = clamp(texture(clouds, vin(uv, textureSize(clouds, 0))).r * cloud_scale / 100.0, 0.0, 1.0);
+		}
 		float cl = real_sun ? (0.2 + 0.8 * max(cosz, 0.0)) * day : 1.0;
 		col = mix(col, vec3(0.97) * cl, a);
 	}
@@ -270,7 +271,7 @@ vec3 atlas_colour(float lat, float lon) {
 			iso = 0.0;
 		}
 	} else if (style == 1) {
-		float v = texture(field, vin(uv, textureSize(field, 0))).r * value_scale + value_offset;
+		float v = map_value(uv, lat, lon);
 		float coord;
 		c = classed(v, coord);
 		iso = edge_line(coord, isoline_strength);
@@ -279,7 +280,7 @@ vec3 atlas_colour(float lat, float lon) {
 			iso = max(iso, (1.0 - clamp(d * 0.5, 0.0, 1.0)) * 0.9);
 		}
 	} else {
-		float v = texture(field, vin(uv, textureSize(field, 0))).r * value_scale + value_offset;
+		float v = map_value(uv, lat, lon);
 		float t = clamp((v - vmin) / max(vmax - vmin, 1e-30), 0.0, 1.0);
 		c = texture(colormap, vec2(t, 0.5)).rgb;
 	}

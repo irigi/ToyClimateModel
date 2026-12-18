@@ -22,15 +22,23 @@ drawing it there would be false. View 4 exists only for "Now".
 
 ## 2. Seven rules
 
-1. **Cell means are kept.** Cover, rain, snowfall and cloud water, averaged over a cell, equal the model's value (1e-6
-   relative). Wind and pressure detail averages to zero over a cell.
+1. **Cell means are kept.** Cover, rain, snowfall and cloud water, totalled over a cell's **bent region**, equal the
+   model's value (1e-6 relative). The bent region is the model cell moved by small turns of the sphere about random axes
+   (bent borders); bending keeps every area, so the mean over the bent region is the model's too. Wind and pressure
+   detail averages to zero over a cell. A clicked place still shows the model cell's own values. *(Owner, 2026-12-17,
+   question 86: bent borders instead of straight cell edges. The price: averaged over the straight model cells instead,
+   at step 248 of the T42 detail run, the drawn cover differs from the model's by 0.05 and the rain by 27 % on average.)*
+   *(Owner, 2026-12-17, question 88: for rain, rule 1 holds over the picture, not only at the drawing's own points:
+   accepted on a 0.1° grid, cells over 1 mm/day, 95th percentile of the error at most 5 %, no cell over 60 %. Cover stays
+   as it is, closed at the drawing's points. Done by `Detail::settle`, §8.)*
 2. **One hidden pattern for everything.** Clouds, rain and gusts come from the same field g, so rain falls out of
    clouds and the heaviest rain lies under the thickest cloud.
 3. **It moves with the model's wind**, and small features live shorter than large ones.
 4. **Same world, seed and time give the same picture**, also when the user jumps in time. No state is carried.
 5. **No places, only conditions.** Statistics depend on model quantities (cover, rain rate, convective share, wind
    shear), never on latitude, longitude or "Earth". They are calibrated on Earth once, then fixed.
-6. **Nothing is added that the model contradicts.** A drawn storm needs a storm in the model.
+6. **Nothing is added that the model contradicts.** A drawn storm needs a storm in the model. This also holds over the
+   bent regions: a clear cell's bent region stays clear (owner, 2026-12-17).
 7. **It never goes back into the model**, a score, a climate class or a station statistic.
 
 ## 3. Method, as tested
@@ -124,3 +132,45 @@ more than 10 ms per frame on the owner's machine; a step needs a change of the p
 
 1. SPEC.md: add view 4 to P9 V2, and correct §9.7 to "T42 makes a few weak, too wide tropical storms and no hurricanes".
 2. Whether drawn detail is on by default in the live planet view (recommended: yes, with its label) and off in all maps (recommended).
+
+## 7. Decided by the owner, 2026-12-17 (questions 85 and 86)
+
+1. **Bent cell borders** (question 86): rules 1 and 6 hold over each cell's bent region (§2), at the price stated
+   there. The owner's prototype: 18 turns of the sphere about random axes, three sizes (wavelengths 3, 1.2 and 0.5 cells;
+   displacements 0.16, 0.07 and 0.03 cells), by eye.
+2. **One texture per hour** (question 85): the drawn detail is drawn once per "Now" step into a latitude-longitude
+   texture (4096 × 2048 to start with), which the views sample; the 10 ms limit per frame stays, and so does the 0.02
+   agreement of GPU and CPU in cover (at the texel centres).
+3. **Cloud brightness from cloud water** in the planet view: optical depth from the drawn cloud water and the model's
+   droplet size, reflection τ / (τ + 7.7) as in `tools/detail_prototype.py`; runs without `clwvi` keep the picture by
+   cover, and the side text says so.
+
+## 8. Decided by the owner, 2026-12-17 (questions 87 and 88)
+
+1. **The shader's own sine and cosine** (question 87): `det_sincos` in `shaders/detail.gdshaderinc` replaces the built-in
+   ones, which are too inexact on the owner's Intel GPU near the poles. The 0.02 limit stays.
+2. **Rule 1 over the picture** (question 88; §2): `Detail::settle` sets the closing factors of rain and cloud water again
+   from the means over each cell's region (16 × 16 points even in latitude and longitude, weighted by area, more where the
+   factor has not settled); the viewer draws every hour with it. Acceptance as in §2. The heaviest drawn rain is not
+   capped; it is calibrated in step 6 of §5.
+
+## 9. Decided by the owner, 2026-12-17 (questions 89 and 90)
+
+1. **GPU against CPU at steep places** (question 89): the 0.02 limit stays. A texel over it is accepted only if the GPU's
+   value lies between the smallest and largest of the CPU's values at the texel and 1e-4° north, south, east and west
+   (a steep place, where 32-bit rounding of the position, about 10 m, alone explains it); at most 5 such texels per
+   sample, more is a failure. The check (`--detail-check`) prints each of them. No clamping of the place in the cell.
+2. **The value at a pole** (question 90): in `smooth_min` the value beyond a polar row is the mean of that whole row
+   (the cells that meet at the pole; cells with nothing to scale left out), and a cell still never uses more than its own
+   value (the advisor's 693944e, `DetailGrid::pole_min`, shader `det_pole`). The smallest of the row was rejected: it
+   leaves a dry hole at the pole. The rule is about the cells of the grid that meet at a pole, on any planet.
+3. **Time per hour**: 3.8–4.5 s (draw and `settle`, 2 threads, busy machine) is accepted.
+
+## 10. Decided by the owner, 2026-12-17 (question 108, the smooth planet)
+
+1. **Cover at "Now"** (question 108, option (b)): the cloud map, the smooth planet and the values of a clicked place show
+   `clt_now` (the cover of the step's own clouds) where the run has it, else `clt`; the caption says which. The drawn
+   detail already averages to `clt_now`. The climate scales and the anomaly keep `clt` (the climatology is of `clt`).
+2. **Brightness of the smooth planet at "Now"**: the drawing's formula, c τ / (τ + 7.7), from each model cell's cover
+   and cloud water (`clwvi`), where the run saved cloud water; else by the cover alone. The formula lives with the
+   planet's colours (`surface::cloud_reflection`), so the product code does not refer to the drawing (rule 7).

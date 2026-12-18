@@ -100,11 +100,11 @@ fn port_of_the_prototype() {
         }
     }
     let g = grid(8, 16);
-    let dg = DetailGrid::new(&g, 2);
+    let dg = DetailGrid::straight(&g, 2);
     let (u, v) = (vec![10.0; 128], vec![-3.0; 128]);
     let p = pattern(
         &dg.positions(),
-        &dg.velocities(&u, &v),
+        &dg.velocities(&dg.positions(), &u, &v),
         &octaves(8, 2, R),
         R,
         7200.0,
@@ -940,4 +940,658 @@ fn rain_gate_is_continuous_between_rainy_cells() {
     let ratio = edge_ratio_where(&dg, &d.rain, 0.01, differ);
     println!("rain edge ratio between cloudy and thinly clouded cells: {ratio:.2}");
     assert!(ratio < 2.0, "rain cut along the edge: {ratio:.2}");
+}
+
+/// The drawing evaluated at any point from the cell values ([`Detail::eval_at`], what the
+/// viewer's shader computes) equals [`draw`] at its fine points, with and without cloud water,
+/// on a moving pattern; and is continuous between fine points (no jump at cell edges larger
+/// than between the fine points themselves).
+#[test]
+fn eval_at_matches_draw() {
+    let g = grid(16, 32);
+    let dg = DetailGrid::new(&g, 4);
+    let (cover, rain, water) = weather(g.len());
+    let u: Vec<f64> = (0..g.len())
+        .map(|k| 10.0 * ((k % 7) as f64 - 3.0))
+        .collect();
+    let v: Vec<f64> = (0..g.len()).map(|k| 4.0 * ((k % 5) as f64 - 2.0)).collect();
+    for wat in [Some(&water[..]), None] {
+        let w = CellWeather {
+            cover: &cover,
+            rain: &rain,
+            water: wat,
+            u: &u,
+            v: &v,
+        };
+        let d = draw(&dg, &w, R, 3.7e5, 11);
+        let (_, cols) = dg.shape();
+        let mut worst: f64 = 0.0;
+        for p in 0..dg.len() {
+            // the planet's point at which the fine point p is drawn
+            let (mu, lon) = (dg.fine_mu[p / cols], dg.fine_lon[p % cols]);
+            let c0 = (1.0f64 - mu * mu).sqrt();
+            let x = dg.bend([c0 * lon.cos(), c0 * lon.sin(), mu]);
+            let e = d.eval_at(&dg, x[2], x[1].atan2(x[0]));
+            let rel = |a: f64, b: f64| (a - b).abs() / (1.0 + b.abs());
+            worst = worst
+                .max(rel(e.g, d.g[p]))
+                .max(rel(e.cover, d.cover[p]))
+                .max(rel(e.rain, d.rain[p]));
+            if let (Some(x), Some(y)) = (e.water, &d.water) {
+                worst = worst.max(rel(x, y[p]));
+            }
+            assert_eq!(e.water.is_some(), wat.is_some());
+        }
+        assert!(worst < 1e-9, "eval_at against draw: {worst:e}");
+        // longitudes outside [0, 2π) and the poles
+        let a = d.eval_at(&dg, 0.3, 1.0);
+        let b = d.eval_at(&dg, 0.3, 1.0 + std::f64::consts::TAU);
+        assert!((a.cover - b.cover).abs() < 1e-9);
+        for mu in [1.0, -1.0] {
+            let x = d.eval_at(&dg, mu, 0.5);
+            assert!(x.cover.is_finite() && x.rain.is_finite());
+        }
+    }
+}
+
+/// Means of rain and cloud water over each bent cell, on `n` × `n` points per cell even in latitude
+/// and longitude, weighted by area (midpoints: for n = 40 none of them is a point
+/// [`Detail::settle`] uses, which are on grids of 16, 32, 64 and 128 per side).
+fn region_means(d: &Detail, dg: &DetailGrid, n: usize) -> (Vec<f64>, Vec<f64>) {
+    let dl = std::f64::consts::TAU / dg.nlon as f64;
+    (0..dg.nlat * dg.nlon)
+        .map(|k| {
+            let (j, i) = (k / dg.nlon, k % dg.nlon);
+            let (p0, p1) = (
+                dg.mu_edges[j].clamp(-1.0, 1.0).asin(),
+                dg.mu_edges[j + 1].clamp(-1.0, 1.0).asin(),
+            );
+            let (mut r, mut w, mut a) = (0.0, 0.0, 0.0);
+            for p in 0..n * n {
+                let phi = p0 + (p1 - p0) * ((p / n) as f64 + 0.5) / n as f64;
+                let lon = (i as f64 - 0.5 + ((p % n) as f64 + 0.5) / n as f64) * dl;
+                let c = phi.cos();
+                let x = dg.bend([c * lon.cos(), c * lon.sin(), phi.sin()]);
+                let e = d.eval_at(dg, x[2], x[1].atan2(x[0]));
+                r += c * e.rain;
+                w += c * e.water.unwrap_or(0.0);
+                a += c;
+            }
+            (r / a, w / a)
+        })
+        .unzip()
+}
+
+/// Question 88: [`Detail::settle`] closes the cell totals of rain and cloud water over each cell's
+/// region (measured on points it does not use), leaves dry cells, clear cells and the cover as
+/// they are, and leaves the fine fields consistent with the cell values.
+#[test]
+fn settle_closes_cells_over_their_region() {
+    let g = grid(8, 16);
+    let dg = DetailGrid::new(&g, 4);
+    let (cover, rain, water) = weather(g.len());
+    let (u, v) = winds(&g, |r| [-12.0 * r[1], 12.0 * r[0], 0.0]);
+    let w = CellWeather {
+        cover: &cover,
+        rain: &rain,
+        water: Some(&water),
+        u: &u,
+        v: &v,
+    };
+    let before = draw(&dg, &w, R, 3.7e5, 5);
+    let mut d = draw(&dg, &w, R, 3.7e5, 5);
+    d.settle(&dg, &w);
+    let (r0, w0) = region_means(&before, &dg, 40);
+    let (r1, w1) = region_means(&d, &dg, 40);
+    // relative errors in the cells whose rain is drawn from the pattern
+    let errs = |m: &[f64], target: &[f64]| -> Vec<f64> {
+        let mut e: Vec<f64> = (0..g.len())
+            .filter(|&k| rain[k] > 0.0 && before.cells.rain_a[k] > 0.0 && target[k] > 0.0)
+            .map(|k| (m[k] / target[k] - 1.0).abs())
+            .collect();
+        e.sort_by(|a, b| a.total_cmp(b));
+        e
+    };
+    let (e0, e1) = (errs(&r0, &rain), errs(&r1, &rain));
+    let (q0, q1) = (e0[e0.len() * 9 / 10], e1[e1.len() * 9 / 10]);
+    let (we0, we1) = (errs(&w0, &water), errs(&w1, &water));
+    println!(
+        "rain over the cells' regions, 90th percentile / worst: {:.3} / {:.3} before, {:.3} / {:.3} after; water {:.3} / {:.3} before, {:.3} / {:.3} after ({} cells)",
+        q0,
+        e0[e0.len() - 1],
+        q1,
+        e1[e1.len() - 1],
+        we0[we0.len() * 9 / 10],
+        we0[we0.len() - 1],
+        we1[we1.len() * 9 / 10],
+        we1[we1.len() - 1],
+        e1.len()
+    );
+    assert!(
+        q1 < 0.03 && e1[e1.len() - 1] < 0.1,
+        "rain not closed over the regions"
+    );
+    assert!(q1 < 0.5 * q0, "settle did not improve the rain");
+    assert!(
+        we1[we1.len() * 9 / 10] < 0.03 && we1[we1.len() - 1] < 0.1,
+        "water not closed over the regions"
+    );
+    // dry cells and clear cells as they were: factors, and no rain anywhere in a dry cell
+    let cp = (&before.cells, &d.cells);
+    for k in 0..g.len() {
+        if rain[k] <= 0.0 {
+            assert_eq!(cp.0.rain_a[k], cp.1.rain_a[k]);
+            assert_eq!(cp.0.rain_top[k], cp.1.rain_top[k]);
+            assert_eq!(cp.0.water_a[k], cp.1.water_a[k]);
+            assert_eq!(r1[k], 0.0, "rain in a dry cell");
+        }
+        if cover[k] <= 0.0 && rain[k] <= 0.0 {
+            assert_eq!(w1[k], w0[k], "a clear cell changed");
+        }
+    }
+    assert_eq!(d.cover, before.cover);
+    assert_eq!(d.g, before.g);
+    // the fine fields are those of the settled cell values
+    let (_, cols) = dg.shape();
+    let mut worst: f64 = 0.0;
+    for p in 0..dg.len() {
+        let (mu, lon) = (dg.fine_mu[p / cols], dg.fine_lon[p % cols]);
+        let c0 = (1.0f64 - mu * mu).sqrt();
+        let x = dg.bend([c0 * lon.cos(), c0 * lon.sin(), mu]);
+        let e = d.eval_at(&dg, x[2], x[1].atan2(x[0]));
+        let rel = |a: f64, b: f64| (a - b).abs() / (1.0 + b.abs());
+        worst = worst
+            .max(rel(e.rain, d.rain[p]))
+            .max(rel(e.water.unwrap(), d.water.as_ref().unwrap()[p]));
+    }
+    assert!(
+        worst < 1e-9,
+        "fine fields against the cell values: {worst:e}"
+    );
+}
+
+/// The drawing on a regular latitude-longitude grid with straight and with bent cell borders, for
+/// figures: `TOYCLIM_DETAIL_RUN`, `TOYCLIM_DETAIL_DUMP`, `TOYCLIM_DETAIL_SAMPLE`.
+#[test]
+#[ignore]
+fn dump_bends() {
+    let get = |k: &str| std::env::var(k).ok();
+    let (Some(run), Some(out)) = (get("TOYCLIM_DETAIL_RUN"), get("TOYCLIM_DETAIL_DUMP")) else {
+        return;
+    };
+    let step: u64 = get("TOYCLIM_DETAIL_SAMPLE").map_or(248, |s| s.parse().unwrap());
+    std::fs::create_dir_all(&out).unwrap();
+    let mut a = crate::atlas::RunArchive::open(std::path::Path::new(&run)).unwrap();
+    let g = a.grid.clone();
+    let step = a.snapshot_steps(&["precip"])[step as usize];
+    let w = SnapshotWeather::read(&mut a, step).unwrap();
+    let (rows, cols) = (1800usize, 3600usize);
+    for (name, dg) in [
+        ("straight", DetailGrid::straight(&g, 8)),
+        ("bent", DetailGrid::new(&g, 8)),
+    ] {
+        let d = draw(&dg, &w.cells(), R, step as f64 * a.dt, 1);
+        let v: Vec<PointDetail> = {
+            use rayon::prelude::*;
+            (0..rows * cols)
+                .into_par_iter()
+                .map(|p| {
+                    let lat = 90.0 - (p / cols) as f64 * 0.1 - 0.05;
+                    let lon = (p % cols) as f64 * 0.1 + 0.05;
+                    d.eval_at(&dg, lat.to_radians().sin(), lon.to_radians())
+                })
+                .collect()
+        };
+        // means over the straight model cells against the model
+        let (mut cm, mut rm, mut ar) = (vec![0.0; g.len()], vec![0.0; g.len()], vec![0.0; g.len()]);
+        let sg = DetailGrid::straight(&g, 8);
+        for (p, x) in v.iter().enumerate() {
+            let lat = (90.0 - (p / cols) as f64 * 0.1 - 0.05).to_radians();
+            let l = sg.locate(lat.sin(), ((p % cols) as f64 * 0.1 + 0.05).to_radians());
+            let k = l.j * g.nlon + l.i;
+            cm[k] += x.cover * lat.cos();
+            rm[k] += x.rain * lat.cos();
+            ar[k] += lat.cos();
+        }
+        let total = |f: &dyn Fn(usize) -> f64| -> f64 {
+            (0..g.len())
+                .map(|k| f(k) * g.weights[k / g.nlon])
+                .sum::<f64>()
+                / (2.0 * g.nlon as f64)
+        };
+        eprintln!(
+            "{name}: global rain {:.4} (model {:.4}), cover {:.4} ({:.4}); straight-cell means: cover mean |error| {:.4}, \
+             rain mean |error| / mean rain {:.3}; max rain {:.0}",
+            total(&|k| rm[k] / ar[k]),
+            total(&|k| w.rain[k].max(0.0)),
+            total(&|k| cm[k] / ar[k]),
+            total(&|k| w.cover[k].clamp(0.0, 1.0)),
+            total(&|k| (cm[k] / ar[k] - w.cover[k].clamp(0.0, 1.0)).abs()),
+            total(&|k| (rm[k] / ar[k] - w.rain[k].max(0.0)).abs()) / total(&|k| w.rain[k].max(0.0)),
+            v.iter().map(|x| x.rain).fold(0.0, f64::max)
+        );
+        for (n, f) in [
+            (
+                "cover",
+                v.iter().map(|x| x.cover as f32).collect::<Vec<_>>(),
+            ),
+            ("rain", v.iter().map(|x| x.rain as f32).collect()),
+            (
+                "water",
+                v.iter().map(|x| x.water.unwrap_or(0.0) as f32).collect(),
+            ),
+        ] {
+            let file = std::path::Path::new(&out).join(format!("{name}_{n}.npy"));
+            crate::io::npy::write(&file, &f, &[rows, cols]).unwrap();
+        }
+    }
+}
+
+/// Unit vector at latitude, longitude \[rad\].
+fn unit(lat: f64, lon: f64) -> [f64; 3] {
+    [lat.cos() * lon.cos(), lat.cos() * lon.sin(), lat.sin()]
+}
+
+fn dist(a: [f64; 3], b: [f64; 3]) -> f64 {
+    ((a[0] - b[0]).powi(2) + (a[1] - b[1]).powi(2) + (a[2] - b[2]).powi(2)).sqrt()
+}
+
+/// Bent cell borders (question 86): bending and unbending cancel to 1e-12, everywhere,
+/// the poles included.
+#[test]
+fn bend_and_unbend_cancel() {
+    let dg = DetailGrid::new(&grid(32, 64), 8);
+    assert_eq!(dg.bends.len(), 18);
+    let mut worst: f64 = 0.0;
+    for i in 0..20000 {
+        let x = unit(
+            (2.0 * rnd(i, 1) - 1.0).asin(),
+            rnd(i, 2) * std::f64::consts::TAU,
+        );
+        worst = worst.max(dist(dg.unbend(dg.bend(x)), x));
+        worst = worst.max(dist(dg.bend(dg.unbend(x)), x));
+    }
+    for x in [[0.0, 0.0, 1.0], [0.0, 0.0, -1.0]] {
+        worst = worst.max(dist(dg.unbend(dg.bend(x)), x));
+    }
+    assert!(worst < 1e-12, "bend and unbend: {worst:e}");
+}
+
+/// Bending keeps every area: the Jacobian of the bending (the ratio of the areas of a tiny
+/// patch after and before, by central differences, error of the order h²) is 1 to 1e-6 at
+/// random places and at the poles. (A triangle drawn between three bent corners is no test:
+/// the bent edges curve, and the bulge between them is of the order h·|F''| of the area.)
+#[test]
+fn bending_keeps_areas() {
+    let dg = DetailGrid::new(&grid(32, 64), 8);
+    let h = 1e-6;
+    let mut worst: f64 = 0.0;
+    for i in 0..20000 {
+        let x = match i {
+            0 => [0.0, 0.0, 1.0],
+            1 => [0.0, 0.0, -1.0],
+            _ => unit(
+                (2.0 * rnd(i, 3) - 1.0).asin(),
+                rnd(i, 4) * std::f64::consts::TAU,
+            ),
+        };
+        let e1 = normalize(cross(
+            if x[2].abs() < 0.9 {
+                [0.0, 0.0, 1.0]
+            } else {
+                [1.0, 0.0, 0.0]
+            },
+            x,
+        ));
+        let e2 = cross(x, e1);
+        let d = |e: [f64; 3]| -> [f64; 3] {
+            let p = dg.bend(normalize([0, 1, 2].map(|k| x[k] + h * e[k])));
+            let m = dg.bend(normalize([0, 1, 2].map(|k| x[k] - h * e[k])));
+            [0, 1, 2].map(|k| (p[k] - m[k]) / (2.0 * h))
+        };
+        let n = cross(d(e1), d(e2));
+        let jac = (n[0] * n[0] + n[1] * n[1] + n[2] * n[2]).sqrt();
+        worst = worst.max((jac - 1.0).abs());
+    }
+    assert!(worst < 1e-6, "area changed by {worst:e}");
+}
+
+/// No seam at any longitude and nothing special at the poles: the bending moves points by the
+/// same amount (statistically) in every band of longitude and in the polar caps as on the
+/// equator, and continuously across longitude 0.
+#[test]
+fn bends_without_seam_or_pole() {
+    let dg = DetailGrid::new(&grid(32, 64), 8);
+    let cell = std::f64::consts::PI / 32.0;
+    let moved = |x: [f64; 3]| dist(dg.bend(x), x) / cell;
+    // continuity across longitude 0, at all latitudes
+    for i in 0..200 {
+        let lat = (2.0 * rnd(i, 6) - 1.0).asin();
+        let (a, b) = (moved(unit(lat, -1e-9)), moved(unit(lat, 1e-9)));
+        assert!((a - b).abs() < 1e-6, "jump at longitude 0: {a} {b}");
+    }
+    // mean displacement in 12 bands of longitude (equal-area sampling in each)
+    let band = |lon0: f64, lon1: f64, lat_lo: f64, lat_hi: f64, seed: u32| -> f64 {
+        let n = 3000;
+        (0..n)
+            .map(|i| {
+                let (z0, z1) = (lat_lo.sin(), lat_hi.sin());
+                let z = z0 + (z1 - z0) * rnd(i, seed);
+                moved(unit(z.asin(), lon0 + (lon1 - lon0) * rnd(i, seed + 1)))
+            })
+            .sum::<f64>()
+            / n as f64
+    };
+    let tau = std::f64::consts::TAU;
+    let half = std::f64::consts::FRAC_PI_2;
+    let all = band(0.0, tau, -half, half, 10);
+    for k in 0..12 {
+        let m = band(
+            k as f64 * tau / 12.0,
+            (k + 1) as f64 * tau / 12.0,
+            -half,
+            half,
+            20 + k,
+        );
+        assert!(
+            (m / all - 1.0).abs() < 0.25,
+            "longitude band {k}: {m:.3} against {all:.3}"
+        );
+    }
+    // the polar caps (0.5 rad, about five cells) against 400 caps of that size at random places:
+    // the bending varies from cap to cap, so a pole must only lie within their spread. (At two
+    // cells this drawing happens to have a quiet spot at the north pole, 0.12 cells against
+    // 0.13-0.31 elsewhere; quiet spots of that size are somewhere in every drawing.)
+    let cap = 0.5;
+    let in_cap = |c: [f64; 3], seed: u32| -> f64 {
+        (0..400)
+            .map(|i| moved(random_near(c, cap, i + 7919 * seed as usize)))
+            .sum::<f64>()
+            / 400.0
+    };
+    let mut others: Vec<f64> = (0..400)
+        .map(|k| {
+            let c = unit(
+                (2.0 * rnd(k, 60) - 1.0).asin(),
+                rnd(k, 61) * std::f64::consts::TAU,
+            );
+            in_cap(c, k as u32 + 1)
+        })
+        .collect();
+    others.sort_by(|a, b| a.total_cmp(b));
+    let (lo, hi) = (others[4], others[395]);
+    let north = in_cap([0.0, 0.0, 1.0], 9001);
+    let south = in_cap([0.0, 0.0, -1.0], 9002);
+    for (name, m) in [("north", north), ("south", south)] {
+        assert!(
+            m > lo && m < hi,
+            "{name} polar cap {m:.3} outside the 1-99 % of caps elsewhere ({lo:.3}-{hi:.3})"
+        );
+    }
+    println!("mean displacement {all:.3} cells; poles {north:.3} {south:.3}; caps elsewhere {lo:.3}-{hi:.3}");
+}
+
+/// The cell map of the viewer's texture: each cell covers its own area (bending keeps areas),
+/// up to the texels along its border; and it names the cell `eval_at` draws at each texel.
+#[test]
+fn cell_map_keeps_cell_areas() {
+    let g = grid(32, 64);
+    let (w, h) = (2048, 1024);
+    let mut means = Vec::new();
+    for (name, dg) in [
+        ("straight", DetailGrid::straight(&g, 8)),
+        ("bent", DetailGrid::new(&g, 8)),
+    ] {
+        let map = dg.cell_map(w, h);
+        let mut area = vec![0.0; g.len()];
+        for (p, &k) in map.iter().enumerate() {
+            let y = p / w;
+            let (n, s) = (
+                (90.0 - y as f64 * 180.0 / h as f64).to_radians().sin(),
+                (90.0 - (y + 1) as f64 * 180.0 / h as f64)
+                    .to_radians()
+                    .sin(),
+            );
+            area[k as usize] += (n - s) / (2.0 * w as f64);
+        }
+        let mut err: Vec<f64> = (0..g.len())
+            .map(|k| {
+                let j = k / g.nlon;
+                let own = (dg.mu_edges[j] - dg.mu_edges[j + 1]) / (2.0 * g.nlon as f64);
+                (area[k] / own - 1.0).abs()
+            })
+            .collect();
+        err.sort_by(|a, b| a.total_cmp(b));
+        let mean = err.iter().sum::<f64>() / err.len() as f64;
+        let max = err[err.len() - 1];
+        println!("{name}: cell areas in the texture, mean |error| {mean:.4}, max {max:.4}");
+        means.push(mean);
+        // the cell named is the one eval_at draws (its Loc): every 97th texel
+        for p in (0..w * h).step_by(97) {
+            let (y, x) = (p / w, p % w);
+            let lat = 90.0 - (y as f64 + 0.5) / h as f64 * 180.0;
+            let lon = (x as f64 + 0.5) / w as f64 * 360.0 - 180.0;
+            let l = dg.loc_at(lat.to_radians().sin(), lon.to_radians());
+            assert_eq!(map[p] as usize, l.j * g.nlon + l.i);
+        }
+    }
+    // the texture's rows do not fall on the cell edges (half a row of 32 in each cell: 1.6 %
+    // with straight cells); bent cells must be no worse than that, the texels along their
+    // longer, bent borders included
+    assert!(
+        means[1] < 1.5 * means[0] && means[0] < 0.02,
+        "areas: straight {:.4}, bent {:.4}",
+        means[0],
+        means[1]
+    );
+}
+
+/// The heaviest drawn rain (owner, step 5 of the order of 2026-12-17; not capped: the
+/// calibration decides): per sample of `TOYCLIM_DETAIL_SAMPLES` (default 0, 248, 496, 743) the
+/// model's heaviest cell, the drawn maximum at the drawing's own points and on a 0.1° grid, its
+/// 99.99th percentile there, and the share of the area over 500 mm/day. Also rule 1 over the
+/// picture (question 88): the drawing as the viewer has it, settled ([`Detail::settle`]; not with
+/// `TOYCLIM_DETAIL_NO_SETTLE`), meets the owner's acceptance: in cells over 1 mm/day, the means on
+/// the 0.1° grid are within 5 % of the model's at the 95th percentile and within 60 % everywhere.
+#[test]
+#[ignore]
+fn rain_extremes() {
+    let Ok(run) = std::env::var("TOYCLIM_DETAIL_RUN") else {
+        return;
+    };
+    let samples: Vec<usize> = std::env::var("TOYCLIM_DETAIL_SAMPLES")
+        .unwrap_or_else(|_| "0,248,496,743".into())
+        .split(',')
+        .map(|s| s.trim().parse().unwrap())
+        .collect();
+    let mut a = crate::atlas::RunArchive::open(std::path::Path::new(&run)).unwrap();
+    let g = a.grid.clone();
+    let steps = a.snapshot_steps(&["precip"]);
+    let dg = DetailGrid::new(&g, VIEWER_SUB);
+    for i in samples {
+        let step = steps[i];
+        let w = SnapshotWeather::read(&mut a, step).unwrap();
+        let t0 = std::time::Instant::now();
+        let mut d = draw(
+            &dg,
+            &w.cells(),
+            a.planet.radius,
+            step as f64 * a.dt,
+            VIEWER_SEED,
+        );
+        let t_draw = t0.elapsed().as_secs_f64();
+        // as the viewer draws it, unless asked for the drawing before `settle`
+        let settled = std::env::var("TOYCLIM_DETAIL_NO_SETTLE").is_err();
+        let t0 = std::time::Instant::now();
+        if settled {
+            d.settle(&dg, &w.cells());
+        }
+        println!(
+            "sample {i}: draw {:.0} ms, settle {:.0} ms ({} threads)",
+            t_draw * 1e3,
+            t0.elapsed().as_secs_f64() * 1e3,
+            rayon::current_num_threads()
+        );
+        let model_max = w.rain.iter().cloned().fold(0.0, f64::max);
+        let fine_max = d.rain.iter().cloned().fold(0.0, f64::max);
+        let (rows, cols) = (1800usize, 3600usize);
+        use rayon::prelude::*;
+        let pts: Vec<(f64, f64, f64, f64, usize)> = (0..rows * cols)
+            .into_par_iter()
+            .map(|p| {
+                let lat = 90.0 - (p / cols) as f64 * 0.1 - 0.05;
+                let lon = (p % cols) as f64 * 0.1 + 0.05;
+                let (mu, l) = (lat.to_radians().sin(), lon.to_radians());
+                let e = d.eval_at(&dg, mu, l);
+                let c = dg.loc_at(mu, l);
+                (
+                    e.rain,
+                    e.cover,
+                    e.water.unwrap_or(0.0),
+                    lat.to_radians().cos(),
+                    c.j * g.nlon + c.i,
+                )
+            })
+            .collect();
+        // rule 1 over the continuous drawing (as the texture shows it): means over each bent
+        // cell, by area, against the model
+        let n = g.len();
+        let (mut rs, mut cs, mut wts, mut ws) =
+            (vec![0.0; n], vec![0.0; n], vec![0.0; n], vec![0.0; n]);
+        for &(r, c, x, wgt, k) in &pts {
+            rs[k] += r * wgt;
+            cs[k] += c * wgt;
+            wts[k] += x * wgt;
+            ws[k] += wgt;
+        }
+        let total_w = |f: &dyn Fn(usize) -> f64| -> f64 {
+            (0..n).map(|k| f(k) * g.weights[k / g.nlon]).sum::<f64>() / (2.0 * g.nlon as f64)
+        };
+        let rain_err = total_w(&|k| (rs[k] / ws[k] - w.rain[k].max(0.0)).abs())
+            / total_w(&|k| w.rain[k].max(0.0));
+        let cover_err = total_w(&|k| (cs[k] / ws[k] - w.cover[k].clamp(0.0, 1.0)).abs());
+        let sorted = |f: &dyn Fn(usize) -> Option<f64>| -> Vec<f64> {
+            let mut e: Vec<f64> = (0..n).filter_map(f).collect();
+            e.sort_by(|a, b| a.total_cmp(b));
+            e
+        };
+        let rel = sorted(&|k| (w.rain[k] > 1.0).then(|| (rs[k] / ws[k] / w.rain[k] - 1.0).abs()));
+        let (p50, p95, worst) = (
+            rel[rel.len() / 2],
+            rel[rel.len() * 95 / 100],
+            rel[rel.len() - 1],
+        );
+        println!(
+            "sample {i}: means over the bent cells of the drawing on a 0.1° grid (about 780 points per cell): cover mean |error| {cover_err:.4}; rain mean |error| / mean rain {rain_err:.3}; cells with over 1 mm/day: median |error| {:.1} %, 95th percentile {:.1} %, worst {:.0} %",
+            100.0 * p50,
+            100.0 * p95,
+            100.0 * worst
+        );
+        // cloud water in the cells that rain (settle leaves the others as draw made them)
+        if let Some(wt) = w.water.as_ref() {
+            let relw = sorted(&|k| {
+                (w.rain[k] > 0.0 && wt[k] > 0.0).then(|| (wts[k] / ws[k] / wt[k] - 1.0).abs())
+            });
+            let kw = (0..n)
+                .filter(|&k| w.rain[k] > 0.0 && wt[k] > 0.0)
+                .max_by(|&a, &b| {
+                    let e = |k: usize| (wts[k] / ws[k] / wt[k] - 1.0).abs();
+                    e(a).total_cmp(&e(b))
+                })
+                .unwrap();
+            println!(
+                "sample {i}: worst water cell: row {} column {}, model water {:.3e}, rain {:.2} mm/day, cover {:.3}, drawn {:.3e}",
+                kw / g.nlon,
+                kw % g.nlon,
+                wt[kw],
+                w.rain[kw],
+                w.cover[kw],
+                wts[kw] / ws[kw]
+            );
+            println!(
+                "sample {i}: cloud water in cells with rain: median |error| {:.1} %, 95th percentile {:.1} %, worst {:.0} %",
+                100.0 * relw[relw.len() / 2],
+                100.0 * relw[relw.len() * 95 / 100],
+                100.0 * relw[relw.len() - 1]
+            );
+        }
+        // the owner's acceptance of question 88 (2026-12-17)
+        if settled {
+            assert!(p95 <= 0.05, "sample {i}: 95th percentile {p95}");
+            assert!(worst <= 0.60, "sample {i}: worst cell {worst}");
+        }
+        let mut v: Vec<(f64, f64)> = pts.iter().map(|x| (x.0, x.3)).collect();
+        let total: f64 = v.iter().map(|x| x.1).sum();
+        let over: f64 = v.iter().filter(|x| x.0 > 500.0).map(|x| x.1).sum();
+        v.sort_by(|x, y| x.0.total_cmp(&y.0));
+        let grid_max = v[v.len() - 1];
+        let (mut acc, mut p9999) = (0.0, 0.0);
+        for x in v.iter().rev() {
+            acc += x.1;
+            if acc >= 1e-4 * total {
+                p9999 = x.0;
+                break;
+            }
+        }
+        // where the heaviest model cell is
+        let km = (0..g.len())
+            .max_by(|&x, &y| w.rain[x].total_cmp(&w.rain[y]))
+            .unwrap();
+        println!(
+            "sample {i} (step {step}): model's heaviest cell {model_max:.0} mm/day (row {}, column {}); drawn: max at the drawing's points {fine_max:.0}, on the 0.1° grid {:.0} mm/day (99.99th percentile by area {p9999:.0}); area over 500 mm/day {:.2e} of the planet",
+            km / g.nlon,
+            km % g.nlon,
+            grid_max.0,
+            over / total
+        );
+    }
+}
+
+/// Rain near the poles (question 90): the drawing on fine points within 2 degrees of each pole.
+#[test]
+#[ignore]
+fn polar_rain() {
+    let Ok(run) = std::env::var("TOYCLIM_DETAIL_RUN") else {
+        return;
+    };
+    let mut a = crate::atlas::RunArchive::open(std::path::Path::new(&run)).unwrap();
+    let g = a.grid.clone();
+    let steps = a.snapshot_steps(&["precip"]);
+    let dg = DetailGrid::new(&g, VIEWER_SUB);
+    for i in [0usize, 124, 248, 372, 496, 620, 743] {
+        let step = steps[i];
+        let w = SnapshotWeather::read(&mut a, step).unwrap();
+        let mut d = draw(
+            &dg,
+            &w.cells(),
+            a.planet.radius,
+            step as f64 * a.dt,
+            VIEWER_SEED,
+        );
+        d.settle(&dg, &w.cells());
+        for (name, sgn, row) in [("N", 1.0, 0), ("S", -1.0, g.nlat - 1)] {
+            let cells = &w.rain[row * g.nlon..(row + 1) * g.nlon];
+            let mean = cells.iter().sum::<f64>() / g.nlon as f64;
+            let top = cells.iter().cloned().fold(0.0, f64::max);
+            let mut out = String::new();
+            for (d0, d1) in [(0.0, 0.5), (0.5, 1.0), (1.0, 1.5), (1.5, 2.0), (2.0, 3.0)] {
+                let (mut s, mut n, mut m) = (0.0, 0.0, 0.0f64);
+                for r in 0..20 {
+                    let colat = d0 + (d1 - d0) * (r as f64 + 0.5) / 20.0;
+                    for c in 0..1440 {
+                        let (mu, lon) = (
+                            sgn * colat.to_radians().cos(),
+                            (c as f64 * 0.25f64).to_radians(),
+                        );
+                        let e = d.eval_at(&dg, mu, lon).rain;
+                        s += e * colat;
+                        n += colat;
+                        m = m.max(e);
+                    }
+                }
+                out += &format!("  {d0}-{d1}: {:.2} / {m:.1}", s / n);
+            }
+            println!("sample {i} {name}: model row mean {mean:.2} max {top:.2}; drawn mean / max by distance from the pole:{out}");
+        }
+    }
 }
