@@ -4820,6 +4820,95 @@ radius, the strength by Emanuel's (2000) rates (134, option b), the flicker (a g
 - A good storm: track 1955 of the Earth year `out/p9/t42_explorer`, West Pacific, October (days 2490–2496 of the run;
   index 1213 = day 2495.0, the peak, 61 m/s near 13°N 127°E, rain spiral at the peak; `docs/figures/storms/storm_life.jpg`).
 
+## 2026-12-18 (7) — README for a newcomer, with a gallery from the viewer on main (branch `readme`); #106 brought up to date — CHECKPOINT
+
+**Rulings at the checkpoint** (owner, 2026-12-18, "Rulings at the checkpoint, and your next task: the README"):
+(1) #106 conflicted with main: origin/main merged twice (#109, then checked against #91), all entries and open questions of
+both sides kept; (2) my closed ice-sheet question, numbered 128, which Opus 6 holds, is **131** (done on `p10-g3b-paint`:
+`docs/progress/closed-questions.md`, the entry 2026-12-18 (6), the example and the test comment); new questions of mine take
+**210–219**; the five questions of the design notes stay unnumbered until that work is ordered; (3) painted history: (B)
+first, when ordered, the drawn history labelled as invented in `world.json` and wherever it is shown; not now. The generator
+panel belongs to viewer stage V2. No requests to other sessions. The slab-equilibrium runs stay proposals.
+
+**#106:** `scripts/check` OK after each merge (54df131 and its successor, 2 threads); GitHub check green on the pushed head;
+`git merge-tree` of the head with origin/main at 6922c14 (#91) has no conflict. The owner merged #106 at 19:55 UTC (5b6e073).
+
+**README** (`README.md`): a new top part in the order asked (what it is in three sentences; gallery; build and run the viewer;
+what the model can and cannot do; the plan and the papers). The previous README follows unchanged as the reference for
+working on the code (`## Layout` onward), so the anchors and other sessions' edits there keep working.
+
+### Gallery (`docs/readme/`, all opened and looked at before committing)
+Screenshots of the viewer built from origin/main (c63fe86) under a virtual display (`xvfb-run`, software OpenGL, `taskset` to 2 CPUs, `--play-threads=2 --play-disk=0`), 1600 × 900, resized
+to 1120 × 630 JPEG. Every caption names the run and says whether anything is invented detail:
+| image | run (read through a link farm in `out/readme/runs/`) | invented detail |
+|---|---|---|
+| `temperature.jpg` | `ToyClimateModel/out/p9/t42_explorer` (Earth T42, gate A, year 7), Year, equal-area | none |
+| `rain_july.jpg` | same, Month 6 (July) | none |
+| `winds.jpg` | same, Now 100 (day 2216.8), surface, map, `--after=45` (no invented storm on it) | none |
+| `ocean.jpg` | `ToyClimateModel/out/q38/t42/eq6` (coupled, years 45–50), Year, map | none |
+| `drawn_detail.jpg` | `tcm-wt-viewer/out/viewer/t42_detail`, Now 300 (day 2569.3), live planet, globe | drawn clouds and an invented storm (banner on) |
+| `storm.gif` | same, rain map with drawn detail, Now 286–318 every 2 h (days 2568.7–2570.0), 17 frames, 640 × 471, 1.6 MB | drawn rain and the storm's spiral (banner on) |
+| `generated_world.jpg` | `out/readme/run30_plates_s1` (mine, below), relief, globe | none |
+| `painted_world.jpg` | `out/g3b/run30_paint_sketch` (mine, entry (6)), relief, globe | none |
+
+Pictures of maps without storms were first taken with the viewer of c534793; when Opus 2's storm update reached main
+(c63fe86), all eight were taken again with the viewer of c63fe86 (2026-12-18 21:50–22:09), which is what is committed.
+The storm GIF frames from c534793 (same storm 67) were drawn the same way; not committed.
+
+### Measured
+- **Fresh clone** (`git clone https://github.com/irigi/ToyClimateModel.git` at c63fe86, Linux, Rust 1.99.1, the stock
+  Godot 4.3 download from godotengine's GitHub release into my scratch folder, `CARGO_BUILD_JOBS=2`):
+  `./run --single --build-only` **311 s**; the viewer then prints "toyclim extension not loaded" until
+  `godot --headless --path godot --import` has run once (checked before and after); `./run --single` opens the start page
+  (three live cases, opened and looked at); the live test world ran to day 1.89 in 30 s inside the viewer (globe on the
+  night side); `cargo run --release --bin toyclim -- run --config cases/viewer/testworld_t21.toml --out out/testworld
+  --length 30day` **485 s** wall including a 149 s build, exit 0, with the tested-range warning (285.0 K on day 0.38);
+  `./run --single -- --run-dir=out/testworld --map-id=temperature --projection=map --scale=now --index=6` shows day 30
+  (opened). The same command at index 0 shows the whole map in the lowest colour (the start state has no near-surface
+  temperature yet), so the README gives index 6.
+- **Generated world for the gallery:** `toyclim world generate --seed 1 --worlds-dir out/readme/worlds --threads 2` (main
+  c534793 binary): 120 s; land 0.2721 at the last moment (start 0.3000), heights −5760 to 5843 m, 7 plates, 22 rifts,
+  22 joins. Run 30 days at T21 (`RAYON_NUM_THREADS=2`): **269 s, exit 0**, energy closure **0.345 W/m²**, water
+  −1.4e-4 mm/day, spectral Courant max 0.363 (day 1.5), 0 steps above the warning; tested-range warning 285.0 K on
+  day 1.83.
+- **Images:** 7 JPEG stills 75–178 KB, GIF 1.6 MB; 2.5 MB in all. All opened and looked at.
+- **Thread budget:** viewer shots pinned to 2 CPUs (`taskset -c 6,7`, `LP_NUM_THREADS=2`); builds `CARGO_BUILD_JOBS=2`;
+  checks, builds, runs and shots one after another. One early shot (before the pinning) used about 3.4 cores for 54 s.
+- **README checks:** every link of the new part points to a file on main; no claim without an entry: P5 18/19 and the NH
+  snow row (status table), P6 11/15 and the four rows (status table, question 40), the defaults of 2026-12-18 (checkpoint 4
+  answer), the tested range (`docs/tested-range.md`), cost 1638 s on 12 threads (P9 V1 entry) and 678–773 s on 4 threads
+  (P10 plates entries), bitwise across threads and restart (M6 row), Merlis & Schneider 225.6 K (question 111 table),
+  Linsenmeier 90° (question 42), Yang albedo (known limitation), the ocean's boundary currents (P9 viewer entry of
+  2026-12-17), vegetation (PV row), P8 (status row), G2 grid and plains (questions 123, 128), non-goals (SPEC.md §1).
+
+### Found
+- **A fresh checkout does not load the extension** until Godot has imported the project once
+  (`godot --headless --path godot --import`); before that the viewer prints "toyclim extension not loaded; build it with
+  ./run" although the library is built. The README gives the import step; `./run` is unchanged (not my file to change).
+- **The viewer writes a drawn-detail cache beside a saved run** (`viewer-cache/drawn/`, default `--play-disk` 2048 MB). My
+  first two detail screenshots wrote 20 files (about 50 MB) into `tcm-wt-viewer/out/viewer/t42_detail/viewer-cache/drawn/`,
+  a folder that did not exist before (every file and the folder dated 20:40 or later); I removed that folder at once and
+  left `drawn-storms/` (Opus 2's, 12:13) untouched. All later shots read the runs through link farms in my own
+  `out/readme/runs/` with `--play-disk=0` and wrote nothing beside the source runs (my link farms have no cache).
+- **Opus 2's good storm (track 1955 of `out/p9/t42_explorer`, 6-hourly) showed no spiral in my test frame** with the viewer
+  of c534793 (before their storm update reached main; not tried again), and the planet view is on the night side there
+  at 18 UTC. Storm 11 of `t42_detail` (171 h in their listing) was not drawn in 16 frames with c534793 either. The GIF
+  uses storm 67 of `t42_detail` (28 h in their listing), drawn by both builds.
+- **Other writes into the source runs' caches, not mine:** `viewer-cache/drawn/` files of 21:32–21:34 in
+  `ToyClimateModel/out/p9/t42_explorer` and `tcm-wt-viewer/out/viewer/t42_detail`; I had no viewer running then (the
+  fresh-clone build was). Left alone.
+
+### Checks
+- `scripts/check` not run: no code, case or tool changed (README, images, this entry).
+
+### Not done
+- The generated world is the plate history alone: `world generate` printed "missing: … fine relief (nearest-cell map of
+  the icosphere), erosion and drainage (G2)", so the picture shows the plate model's cells. No climate picture of a
+  generated or painted world (30 days are not a climate); no longer run made (owner: the machine is full).
+- The build commands were run on Linux only (no macOS or Windows); the double-precision path (`./run` without
+  `--single`) was run with the owner's Godot build, not from a fresh clone.
+- The slab-equilibrium runs of the painted worlds stay proposals; the five questions of the design notes stay unnumbered.
+
 ## Open questions for the owner
 
 Latest ruling each; history in [open-questions.md](progress/open-questions.md), closed ones in
