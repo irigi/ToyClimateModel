@@ -1103,3 +1103,22 @@ Moved unchanged from `docs/progress.md` on 2026-12-05 (question 16, with the own
     Leave the −120 m world with today's ice, named and described as "sea level only, not an ice-age world" (settings
     file and `world.json`); a published ice-age topography is a palaeogeography file a user supplies; no hand-raise
     edit. Closed (done on branch `p10-g3b-paint`, entry 2026-12-18 (6)).
+134. **Invented storms: how strong a storm gets (proposal from Emanuel 2000)** (entry "2026-12-18 — Questions 116 and 117
+    ruled"; owner's ruling 4 of "three answers": not changed yet). Emanuel (2000, MWR 128, 1139, read): for hurricanes
+    not limited by falling potential intensity, the lifetime maximum wind divided by PI has a nearly linear CDF, so any
+    value up to about 0.9 is about equally likely (the intercept near 0.9 he reads as PI about 10 % too high); storms
+    of tropical-storm strength have a CDF about twice as steep; hurricanes are about 40 % of his storms. Mean
+    intensification about 12 m/s per day, decay about 8 m/s per day, with a sharp peak. The model (Earth year, 92
+    storms; PI the 5-daily unventilated PI at the point of the lifetime maximum): lifetime maximum / PI 0.38 / 0.50 /
+    0.68 / 0.78 / 0.81 (10/25/50/75/90th percentile), 47 of 92 between 0.6 and 0.8, none above 0.9; 78 % reach 33 m/s
+    (IBTrACS 1991–2020: 54 %). The cause is the rule: Vm relaxes towards 0.85 × the ventilated PI with an e-folding
+    time of 1 day (Hoogewind et al. 2020), which spins a storm up at about 35 m/s per day and holds it at a plateau.
+    Options: (a) leave it (recorded); (b) Emanuel's rates in place of the e-folding: towards 0.85 × the ventilated PI
+    at 12 m/s per day, and down at 8 m/s per day once the ventilated PI or the sea no longer supports it, so short
+    lives give weaker storms without a statistic being matched; (c) as (b), and each storm's peak a fraction of the
+    ventilated PI drawn evenly from 0 to 0.9 (from its track id, so the same on every run): this reproduces Emanuel's
+    CDF by construction, so the strength record would no longer test anything. Both rates and the CDF come from North
+    Atlantic and West Pacific storms normalised by PI; on another planet they would be the same assumption. I propose
+    (b). Not built; nothing tested. **Owner, 2026-12-18 (storm checkpoint, ruling 3):** (b), not (c); the two rates are
+    observed on Earth's oceans and an assumption elsewhere (say so in the code and the record, with what would settle
+    it); log in `docs/tuning.md`; the strength statistics stay a record. Built 2026-12-18 on branch `storm-rmax` (entry 2026-12-18 (2)); land 20 m/s per day (Emanuel 2000, p. 1148; owner, step-2 ruling 4). Resolved.

@@ -264,6 +264,9 @@ enum WorldCmd {
         /// Keep the closed basin around this point: "lat,lon" in degrees (repeatable).
         #[arg(long = "keep-basin")]
         keep_basin: Vec<String>,
+        /// Diagnostic: do not restore the cell means during step c.
+        #[arg(long)]
+        no_restore_means: bool,
         #[arg(long, default_value_t = 2)]
         threads: usize,
     },
@@ -389,6 +392,7 @@ fn main() -> Result<()> {
                     length,
                     diffusion,
                     keep_basin,
+                    no_restore_means,
                     threads,
                 },
         } => {
@@ -414,6 +418,7 @@ fn main() -> Result<()> {
             if let Some(v) = diffusion {
                 es.d = v;
             }
+            es.restore_means = !no_restore_means;
             for p in &keep_basin {
                 let v: Vec<f64> = p
                     .split(',')

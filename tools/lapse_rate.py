@@ -53,15 +53,50 @@ GAMMA_STD = 0.0065  # K/m, only in the p_s estimate from psl
 
 
 def surface_pressure(world):
-    """Monthly p_s [Pa] and how it was obtained."""
+    """Monthly p_s [Pa] and how it was obtained: the saved monthly ps; else the monthly means of the saved ps
+    snapshots (`fields/ps_<step>.npy`, e.g. 5-daily), each month by the model's calendar; only if neither is there,
+    estimated from psl and the orography (owner ruling of 2026-12-18: estimate only if ps is truly missing)."""
     if world.has("ps"):
-        return world.monthly("ps"), "saved ps"
+        return world.monthly("ps"), "saved monthly ps"
+    snap = ps_from_snapshots(world)
+    if snap is not None:
+        return snap
     psl = world.monthly("psl")
     tas = world.monthly("tas")
     zs = np.maximum(world.orography(), 0.0)[None]
     rd = gas_constant(world)
     tm = tas + GAMMA_STD * zs / 2
     return psl * np.exp(-world.gravity * zs / (rd * tm)), "estimated from psl and the orography"
+
+
+def ps_from_snapshots(world):
+    """(monthly means of the ps snapshots, note), or None when there are none or a month has none. The month of
+    snapshot step k is the model's (system/calendar.rs): floor(frac(k dt / year) × months); snapshots before the
+    climatology's start are not used."""
+    files = sorted((world.run / "fields").glob("ps_*.npy"))
+    dt = world.config.get("dt")
+    if not files or not dt:
+        return None
+    year = float(world.meta.get("calendar", {}).get("year", 365.25 * 86400.0))
+    start = float((world.config.get("climatology") or {}).get("start") or 0.0)
+    nm = len(world.months)
+    sums, n = None, np.zeros(nm, int)
+    for f in files:
+        try:
+            t = int(f.stem.rsplit("_", 1)[1]) * float(dt)
+        except ValueError:
+            continue
+        if t < start:
+            continue
+        m = min(int((t / year) % 1.0 * nm), nm - 1)
+        a = np.load(f).astype(float)
+        sums = np.zeros((nm,) + a.shape) if sums is None else sums
+        sums[m] += a
+        n[m] += 1
+    if sums is None or (n == 0).any():
+        return None
+    return sums / n[:, None, None], (f"monthly means of the saved ps snapshots ({int(n.sum())} snapshots, "
+                                     f"{int(n.min())}-{int(n.max())} per month)")
 
 
 def gas_constant(world):

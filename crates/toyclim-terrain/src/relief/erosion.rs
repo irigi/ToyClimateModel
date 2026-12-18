@@ -21,10 +21,9 @@
 //!    §6: the sill link "is not used in the solution of the stream power equation").
 //! 6. **Hillslope diffusion** ∂h/∂t = D ∇²h on land (finite-volume Laplacian on the sphere, ocean pixels
 //!    fixed), explicit, in sub-steps with D Δt' / Δx² ≤ 0.2 at the narrowest pixel.
-//! 7. **Uplift.** The per-cell mean is restored on land pixels (`means`: the correction spread linearly over
-//!    the icosphere triangles until the remainder is below 1 cm, **then that remainder added as one constant
-//!    per cell** — a step at cell edges, a known source of question 123, to be replaced by a smooth field in
-//!    "step b, second pass"; the moment is a steady state of uplift and erosion, owner's ruling 3 of question 120).
+//! 7. **Uplift.** The per-cell mean is restored on land pixels (`means`: a continuous correction through
+//!    the icosphere triangles' linear weights, solved to 10⁻⁸ m, no per-cell constant since question 200;
+//!    the moment is a steady state of uplift and erosion, owner's ruling 3 of question 120).
 //!
 //! After the last step: the drainage once more, then lakes (filled − raw where > 0, outside kept basins),
 //! catchments (the outlet each pixel drains to), flow length (the longest path upstream, for Hack's law).
@@ -56,6 +55,9 @@ pub struct ErosionSettings {
     /// Points (latitude, longitude in degrees) whose closed basins are kept: the lowest pixel of the
     /// depression holding each is an outlet.
     pub keep_basins: Vec<[f64; 2]>,
+    /// Restore the cell means on land after each step (default). Off only as a diagnostic: where the
+    /// cell grid in the relief comes from (owner's order of 2026-12-18, question 123).
+    pub restore_means: bool,
     /// Planet radius \[m\].
     pub radius: f64,
 }
@@ -71,6 +73,7 @@ impl Default for ErosionSettings {
             dt: 1.0e5,
             length: 1.0e7,
             keep_basins: Vec::new(),
+            restore_means: true,
             radius: EARTH_RADIUS_M,
         }
     }
@@ -596,7 +599,9 @@ pub fn erode(
             rep.incision_first = inc;
         }
         rep.incision_last = inc;
-        rep.keep_last = reg.keep_means(&mut z, target, Some(&land));
+        if s.restore_means {
+            rep.keep_last = reg.keep_means(&mut z, target, Some(&land));
+        }
         rep.last_change_max = (0..z.len())
             .filter(|&w| land[w])
             .map(|w| (z[w] - before[w]).abs())
@@ -608,7 +613,7 @@ pub fn erode(
     let mouth = mouths(&d, &outlet);
     let lake_mask: Vec<f64> = lakes
         .iter()
-        .map(|&l| f64::from(u8::from(l > 0.0)))
+        .map(|&l| f64::from(u8::from(l > LAKE_MIN_DEPTH)))
         .collect();
     rep.lake_share = reg.global_mean(&lake_mask);
     Eroded {

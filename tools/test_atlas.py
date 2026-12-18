@@ -46,7 +46,7 @@ from world_data import MissingField, open_run  # noqa: E402
 
 FAILS = []
 EARTH_WRITTEN = ["temp_annual", "precip_annual", "koppen", "elevation", "whittaker", "biotemperature", "snow_line",
-                 "river_discharge", "lake_depth", "basins"]
+                 "river_discharge", "lake_depth", "water_class", "basins"]
 
 
 def check(what, ok, detail=""):
@@ -137,6 +137,9 @@ def test_synthetic(tmp):
     miss = [n for n in EARTH_WRITTEN if a["layers"][n]["status"] != "written"]
     check("4. Earth-like: the main layers are written", not miss, f"not written: {miss} "
           + "; ".join(a["layers"][n].get("why", "")[:80] for n in miss))
+    cl = a["layers"]["water_class"].get("classes", {})
+    check("4. atlas.json names the water classes (owner, question 128)", cl.get("1") == "lake"
+          and cl.get("2") == "filled depression (floodplain or wetland, not lakes)", f"{cl}")
     a = run_atlas(lk, tmp / "atlas_locked", rivers_res=2.0)
     check("2. locked aquaplanet: the atlas finishes", True, f"{a['written']} written")
     structure("locked aquaplanet", a)

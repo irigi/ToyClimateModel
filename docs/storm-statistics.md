@@ -2,16 +2,21 @@
 
 Owner's orders of 2026-12-18 ("After the storms", step 3; then rulings on questions 116 and 117). **A record, not a
 target:** nothing in the model or in the storm rules (`docs/plans/fine-detail.md` §12) is tuned to a statistic here.
-Three states of the invented layer are recorded side by side:
+Four states of the invented layer are recorded side by side:
 
 - **First version** (PR #93): the tracking and size rules as first built.
 - **Tracking fix** (question 117): storms continue on a weaker test than starts them (Bengtsson et al. 2007) and are
   linked across gaps as TempestExtremes links them (Ullrich & Zarzycki 2017); size 0.40 × the Chavas & Reed scale
   (on the r0 target of the owner's first ruling on question 116, since replaced).
-- **This** (the PR of this record): drawn only while the model's low keeps a warm core (fading out, owner's ruling 1);
+- **Warm core** (PR #110): drawn only while the model's low keeps a warm core (fading out, owner's ruling 1);
   Hart's (2003) frontal test built but off (this run saves no 900–600 hPa thickness); the eye of Chavas, Lin & Emanuel
   (2015, p. 3657) added to the profile; size 0.69 × the Chavas & Reed scale, calibrated once on Earth's measured median
   radius of 12 m/s winds (Chavas & Emanuel 2010, 197 km; `docs/tuning.md`).
+- **Step 2** (the PR of this record; owner's rulings at the storm checkpoint): the radius of largest wind of Chavas &
+  Knaff (2022) from the radius of the 17.5 m/s wind, and CLE15 from (vm, rm), so the outer radius follows; the drawn
+  wind grows and falls at Emanuel's (2000) observed average rates (question 134, option b); a gap of at most 18 h in
+  the warm-core test is drawn across, as TempestExtremes bridges a gap in a track, and a storm tropical again only
+  after longer is not drawn again (the flicker of track 1955). Size factor unchanged, 0.69.
 
 - **Tool:** `tools/storm_stats.py`, tested by `tools/test_storm_stats.py`.
   - `toyclim storms <run>` lists every point of every track of the model's vortices, as the viewer draws them
@@ -62,38 +67,38 @@ Three states of the invented layer are recorded side by side:
 **Storms per year.** The model values are its one year; the observed columns are 1991–2020 by calendar year of
 genesis.
 
-| | first version | tracking fix | this | observed mean | SD | range |
-|---|---|---|---|---|---|---|
-| storms (≥ 34 kt) | 83 | 96 | **92** | 88.8 | 9.0 | 71–104 |
-| reaching 64 kt | 42 | 74 | 72 | 47.9 | 6.2 | 38–60 |
-| northern hemisphere | 54 | 59 | 58 | 62.4 | 8.2 | 46–77 |
-| southern hemisphere | 29 | 37 | 34 | 26.4 | 4.0 | 17–36 |
-| North Atlantic (NA) | 7 | 8 | 8 | 14.5 | 5.6 | 7–30 |
-| East North Pacific (EP) | 11 | 17 | 16 | 16.6 | 4.9 | 8–27 |
-| West North Pacific (WP) | 24 | 24 | 24 | 25.8 | 4.7 | 14–34 |
-| North Indian (NI) | 12 | 10 | 10 | 5.5 | 1.6 | 2–10 |
-| South Indian (SI) | 11 | 10 | 9 | 16.5 | 2.7 | 10–23 |
-| South Pacific (SP) | 17 | 25 | 23 | 9.8 | 3.5 | 4–20 |
-| South Atlantic (SA) | 1 | 2 | 2 | 0.1 | 0.3 | 0–1 |
-| of SP: south-east Pacific (120–70°W) | 0 | 0 | 0 | 0.0 | 0.0 | 0 |
+| | first version | tracking fix | warm core | step 2 | observed mean | SD | range |
+|---|---|---|---|---|---|---|---|
+| storms (≥ 34 kt) | 83 | 96 | 92 | **83** | 88.8 | 9.0 | 71–104 |
+| reaching 64 kt | 42 | 74 | 72 | **44** | 47.9 | 6.2 | 38–60 |
+| northern hemisphere | 54 | 59 | 58 | 53 | 62.4 | 8.2 | 46–77 |
+| southern hemisphere | 29 | 37 | 34 | 30 | 26.4 | 4.0 | 17–36 |
+| North Atlantic (NA) | 7 | 8 | 8 | 7 | 14.5 | 5.6 | 7–30 |
+| East North Pacific (EP) | 11 | 17 | 16 | 15 | 16.6 | 4.9 | 8–27 |
+| West North Pacific (WP) | 24 | 24 | 24 | 23 | 25.8 | 4.7 | 14–34 |
+| North Indian (NI) | 12 | 10 | 10 | 8 | 5.5 | 1.6 | 2–10 |
+| South Indian (SI) | 11 | 10 | 9 | 8 | 16.5 | 2.7 | 10–23 |
+| South Pacific (SP) | 17 | 25 | 23 | 20 | 9.8 | 3.5 | 4–20 |
+| South Atlantic (SA) | 1 | 2 | 2 | 2 | 0.1 | 0.3 | 0–1 |
+| of SP: south-east Pacific (120–70°W) | 0 | 0 | 0 | 0 | 0.0 | 0.0 | 0 |
 
 **Distributions** (10th / 50th / 90th percentile):
 
-| | first version (83) | tracking fix (96) | this (92) | observed (2665) |
-|---|---|---|---|---|
-| \|genesis latitude\| [°] | 12 / 17 / 23 | 10 / 15 / 25 | 10 / 15 / 24 | 10 / 15 / 24 |
-| \|latitude of strongest wind\| [°] | 13 / 19 / 24 | 10 / 19 / 27 | 10 / 19 / 26 | 12 / 18 / 29 |
-| lifetime at ≥ 34 kt [h] (drawn part) | 0 / 12 / 65 | 12 / 66 / 198 | **7 / 60 / 186** | 24 / 102 / 240 |
-| whole track [h] | | | 84 / 207 / 526 | |
-| strongest wind [m/s] | 22 / 33 / 56 | 28 / 49 / 66 | 28 / 48 / 66 | 21 / 33 / 67 |
-| lowest pressure [hPa] | 868 / 943 / 976 | 830 / 898 / 960 | **842 / 912 / 965** | 926 / 979 / 999 |
-| lowest drawn pressure of all [hPa] | 820 | 782 | 803 | Earth's record 870 |
-| storms below 870 hPa | 9 | | 20 | 0 |
-| outer radius at the strongest wind [km] | 899 / 1056 / 1077 | 356 / 423 / 431 | 608 / 730 / 743 | ROCI 222 / 333 / 444 |
-| radius of 12 m/s, median of drawn points [km] | | 89 | **197** | 197 (Chavas & Emanuel 2010) |
-| drawn points | 471 | 1521 | 1372 | |
-| drawn points poleward of 45° | 10 | 135 | 48 | |
-| genesis within 5° of the equator | 0 | 0 | 0 | 19 (0.7 %) |
+| | first version (83) | tracking fix (96) | warm core (92) | step 2 (83) | observed (2665) |
+|---|---|---|---|---|---|
+| \|genesis latitude\| [°] | 12 / 17 / 23 | 10 / 15 / 25 | 10 / 15 / 24 | 10 / 16 / 24 | 10 / 15 / 24 |
+| \|latitude of strongest wind\| [°] | 13 / 19 / 24 | 10 / 19 / 27 | 10 / 19 / 26 | 11 / 19 / 28 | 12 / 18 / 29 |
+| lifetime at ≥ 34 kt [h] (drawn part) | 0 / 12 / 65 | 12 / 66 / 198 | 7 / 60 / 186 | **6 / 60 / 191** | 24 / 102 / 240 |
+| whole track [h] | | | 84 / 207 / 526 | 86 / 216 / 533 | |
+| strongest wind [m/s] | 22 / 33 / 56 | 28 / 49 / 66 | 28 / 48 / 66 | **21 / 37 / 64** | 21 / 33 / 67 |
+| lowest pressure [hPa] | 868 / 943 / 976 | 830 / 898 / 960 | 842 / 912 / 965 | **856 / 938 / 983** | 926 / 979 / 999 |
+| lowest drawn pressure of all [hPa] | 820 | 782 | 803 | 790 | Earth's record 870 |
+| storms below 870 hPa | 9 | | 20 | 13 | 0 |
+| outer radius at the strongest wind [km] | 899 / 1056 / 1077 | 356 / 423 / 431 | 608 / 730 / 743 | 531 / 750 / 810 | ROCI 222 / 333 / 444 |
+| radius of 12 m/s, median of drawn points [km] | | 89 | 197 | **199** | 197 (Chavas & Emanuel 2010) |
+| drawn points | 471 | 1521 | 1372 | 1472 | |
+| drawn points poleward of 45° | 10 | 135 | 48 | 64 | |
+| genesis within 5° of the equator | 0 | 0 | 0 | 0 | 19 (0.7 %) |
 
 **How storms end** (the diagnostic of question 117, on the first version's tracks).
 At the first saved hour after a storm's track ended, what the nearest candidate failed:
@@ -119,10 +124,12 @@ track itself ends; 367 of the 1372 drawn points are partly faded (warm core betw
 | month | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 | 12 |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|
 | N first version | 1 | 0 | 1 | 0 | 2 | 6 | 5 | 9 | 8 | 12 | 7 | 3 |
-| N this | 3 | 2 | 1 | 1 | 2 | 6 | 5 | 9 | 10 | 10 | 7 | 2 |
+| N warm core | 3 | 2 | 1 | 1 | 2 | 6 | 5 | 9 | 10 | 10 | 7 | 2 |
+| N step 2 | 3 | 2 | 0 | 0 | 2 | 6 | 4 | 9 | 9 | 9 | 7 | 2 |
 | N observed | 0.6 | 0.3 | 0.5 | 0.9 | 2.9 | 5.1 | 8.8 | 13.3 | 13.6 | 9.5 | 4.9 | 1.9 |
 | S first version | 4 | 8 | 4 | 4 | 2 | 0 | 2 | 0 | 0 | 1 | 1 | 3 |
-| S this | 4 | 5 | 5 | 4 | 4 | 1 | 3 | 0 | 0 | 1 | 3 | 4 |
+| S warm core | 4 | 5 | 5 | 4 | 4 | 1 | 3 | 0 | 0 | 1 | 3 | 4 |
+| S step 2 | 4 | 5 | 4 | 4 | 3 | 1 | 2 | 0 | 0 | 1 | 2 | 4 |
 | S observed | 5.8 | 5.8 | 4.9 | 2.9 | 0.7 | 0.3 | 0.2 | 0.1 | 0.3 | 0.7 | 1.5 | 3.3 |
 
 (The tracking fix's month table was not kept.)
@@ -149,8 +156,17 @@ record that reports.
   measured on the drawn surface wind (the model's own and the storm's addition, faded with it), so the factor is 0.69. What
   remains is the profile's core: with the outer size fixed, CLE15's merge gives a radius of largest wind far smaller
   than observed, and the cyclostrophic deficit grows as the core shrinks. CLE15 report this bias themselves (p. 3658:
-  "a negative bias in V, which is equivalently a negative bias in r"). The owner's next step: the radius of largest
-  wind from Chavas & Knaff (2022).
+  "a negative bias in V, which is equivalently a negative bias in r").
+- **Step 2: with the radius of largest wind of Chavas & Knaff (2022), still NOT MET** (owner: option a, question 133
+  stays open). Their eqs. 2–4 and 7 (arXiv preprint 2106.11809v1, June 2021; the published constants,
+  doi:10.1175/WAF-D-21-0103.1, could not be checked; fitted on North Atlantic storms; latitude only through f) give the
+  radius at 1161 of the 1164 drawn points with vm ≥ 20 m/s, and the drawn profile is CLE15's from (vm, rm). Knaff &
+  Zehr eq. 7: **28 of 83 inside**; drawn minus eq. 7 −73 / −26 / −9 hPa; lowest 790 hPa at 78 m/s, 10°N (eq. 7:
+  907); 812 hPa at 74 m/s (911); 823 hPa at 70 m/s (913); **13 of 83 below 870 hPa**. Radius of largest wind 39 /
+  22 / 13 km at 18–33 / 33–50 / 50–90 m/s (eq. 6: 57 / 52 / 46 km). Chavas & Knaff's radius equals CLE15's own:
+  both follow from the radius of the 17.5 m/s wind, which is small (median 113 km at 50–90 m/s; their sample's median
+  141 km south of 15°N to 278 km north of 40°N, all intensities). The fewer deep storms come from the slower
+  strengthening (below), not from the radius. Why the ring of strong wind is narrow is question 150.
 
 ## Hart's frontal test and the Japan lows
 
@@ -177,27 +193,49 @@ record that reports.
   al.'s (2007) test of vorticity falling with height would not exclude them (track 74: 6.8 × 10⁻⁵ s⁻¹ against their
   6 × 10⁻⁵ at T63). **A recorded limitation** until a run saves the thickness.
 
-## Figures (this state)
+## Strength (question 134, option b)
+
+The drawn largest wind moves towards its target (0.85 × the ventilated potential intensity over sea, 0 over land or
+ice) at Emanuel's (2000, MWR 128, 1139) observed average rates: up at 12 m/s per day and down at 8 m/s per day over
+sea (p. 1144), down at 20 m/s per day over land or ice (storms limited by landfall, p. 1148). The rates are observed on
+Earth's oceans (North Atlantic best tracks from 1958, western North Pacific from 1970) and **an assumption on other
+planets**; a theory or simulations of the intensification rate, giving its dependence on the potential intensity, the
+Coriolis parameter and the boundary layer and tested on Earth's rate, would settle it. The strength statistics stay a
+record. Earth year (warm core → step 2): lifetime maximum / PI 0.38 / 0.50 / 0.69 / 0.78 / 0.81 → 0.27 / 0.38 /
+0.59 / 0.78 / 0.82 (10 / 25 / 50 / 75 / 90th percentile), none above 0.9 in either; storms reaching 33 m/s 78 % →
+53 % (IBTrACS 54 %; Emanuel's sample about 40 %).
+
+## Warm-core gaps (the flicker)
+
+A storm that fails the warm-core test for at most 18 h between two outputs that pass it is drawn across the gap, its
+weight interpolated in time, as TempestExtremes bridges up to two missed 6-hourly steps in a track (Ullrich & Zarzycki
+2017, section 3.1, `--maxgap 2`). A storm tropical again only after a longer gap is not drawn again: the gap is
+measured on the point that ends it too. Earth year: 35 drawn points in 17 tracks are bridged; 21 of 83 storm tracks
+end their drawn life before the track ends; 390 of 1472 drawn points are partly faded. Track 1955 (below) is no
+longer drawn after day 2495.0.
+
+## Figures (step 2; `storm_life.jpg` of the warm-core state)
 
 - `docs/figures/storms/storms_tracks.png`: model tracks and genesis points (blue) above IBTrACS (orange: genesis
   points 1991–2020, and the tracks of 2020).
   - The model's genesis lies in the observed belts; none within 5° of the equator or in the south-east Pacific.
   - The tracks are longer than in the first version, but most still run a few hundred to a thousand kilometres and
     few recurve; the observed ones run thousands of kilometres.
-  - Short drawn stretches remain at 50–58°N in the North Atlantic (30°W–0°) and at 45–57°S near 50°W: lows still
-    warm-cored there (48 drawn points poleward of 45°).
-- `storms_basins.png`: storms per basin; whiskers show the observed year-to-year range. The South Pacific (23) is above
-  its highest observed year (20); the North Indian (10) is at its highest; the South Indian (9) below its lowest (10);
-  the others are inside.
+  - Short drawn stretches remain at 50–60°N in the North Atlantic and North Pacific and at 45–57°S: lows still
+    warm-cored there (64 drawn points poleward of 45°; warm core 48).
+- `storms_basins.png`: storms per basin; whiskers show the observed year-to-year range. The South Pacific (20) is at
+  its highest observed year (20); the North Indian (8) inside; the South Indian (8) below its lowest (10); the North
+  Atlantic (7) at its lowest; the others inside.
 - `storms_season.png`: genesis month per hemisphere and basin. The northern season peaks in September–October, not
   August–September; the North Indian peaks in July–September (the monsoon months); the southern season roughly
   follows the observed one, with storms also in May–July.
 - `storms_distributions.png`:
   - Genesis latitude and latitude of strongest wind overlap the observed ones.
-  - Lifetime: a peak at under a day, then a tail like the observed one.
-  - Strongest wind: two peaks, near 30 and 55–60 m/s; too many strong storms (72 reach 64 kt, observed 38–60).
-  - Pressure: spread from about 800 to 990 hPa, far deeper than observed (question 133).
-  - Outer radius: the model's r0 at about 730 km; the observed ROCI (another radius) at 200–450 km.
+  - Lifetime: a peak at under a day (about a third of the storms), then a tail like the observed one.
+  - Strongest wind: two peaks, near 25 and 55–60 m/s; 44 reach 64 kt (observed 38–60).
+  - Pressure: spread from about 790 to 990 hPa, deeper than observed (question 133).
+  - Outer radius: the model's r0 at about 750 km (now following from vm and rm); the observed ROCI (another radius)
+    at 200–450 km.
 
 - `storm_life.jpg`: one storm's whole life in the viewer (track 1955, West Pacific, October; winds map at the
   surface, Drawn detail with storms on; the last panel the rainfall map; taken with the factor 0.68, before it became
@@ -206,8 +244,9 @@ record that reports.
   - Day 2495.0 (the last full point, 51 m/s): a ring of packed isobars east of Luzon.
   - Day 2495.2: gone. Its warm core fell from +0.62 to −0.45 K in one 6-hourly step, so the weight went from 1 to 0
     between two saved hours (playback blends the two over the 6 h). Only the model's broad 975 hPa low is left.
-  - Day 2496.2: drawn again for one saved hour (warm core 0.38 K, weight 0.85) at 23°N 132°E, as the owner's ruling
-    allows within 18 h, then gone for good. On 6-hourly output this reads as a flicker.
+  - Day 2496.2: drawn again for one saved hour (warm core 0.38 K, weight 0.85) at 23°N 132°E, then gone for good. On
+    6-hourly output this reads as a flicker. **Since step 2 it is not drawn again** (the warm core came back 24 h
+    after it was lost, beyond the gap).
   - Rain at the peak: the storm's invented spiral of rain sits inside the model's wide rain area.
   - The L's numbers (978, 958, 951 hPa) are the lowest values of the 0.5° pressure image the isobars are drawn from.
     They are not the storms' central pressures (963, 895, 904 hPa): a radius of largest wind of 12–18 km is not
@@ -217,18 +256,18 @@ record that reports.
 
 **Matches** (inside the observed year-to-year range): the global count; the hemispheric split; the genesis
 latitudes, including none near the equator; the empty south-east Pacific; the median radius of 12 m/s winds (by
-calibration, once); the North Atlantic, East and West Pacific counts.
+calibration, once); the North Atlantic, East and West Pacific counts; since step 2, the number reaching 64 kt and the
+share reaching 33 m/s.
 
 **Does not match, with the source of each.**
 
 1. **Pressure: question 133**, above.
-2. **Strength** (72 storms reach 64 kt, observed 38–60; median strongest wind 48 m/s against 33): longer-lived storms
-   now approach 0.85 × the ventilated potential intensity. Lifetime maximum / PI: median 0.68, 47 of 92 between 0.6
-   and 0.8, none above 0.9, where Emanuel (2000) finds hurricanes spread evenly up to about 0.9. The owner's ruling 4:
-   not changed yet; the proposal is question 134.
-3. **Lifetime** (drawn median 60 h, observed 102 h): many storms still live under a day (10th percentile 7 h): the
+2. **Strength** (median strongest wind 37 m/s against 33): built as question 134 (b), above. Lifetime maximum / PI
+   still has none above 0.9, where Emanuel (2000) finds hurricanes spread evenly up to about 0.9; long-lived storms
+   still hold at their target. A record.
+3. **Lifetime** (drawn median 60 h, observed 102 h): many storms still live under a day (10th percentile 6 h): the
    drawn part fades with the warm core, which the model's vortices lose and regain.
-4. **The North Indian** (10, in July–September): the VI threshold as published, applied to the model's monsoon
+4. **The North Indian** (8, in June–November): the VI threshold as published, applied to the model's monsoon
    depressions (the moist monsoon mid-levels keep χm small; the model's shear there is right, 25.2 against 24.2 m/s).
    A recorded limitation.
 5. **The seasonal lag** in the West Pacific and the North Atlantic, and the late North Atlantic storms: from the
@@ -237,7 +276,7 @@ calibration, once); the North Atlantic, East and West Pacific counts.
 6. **Storms at odd places** (in the first version 57°S 51°W, 57°N 3°W, 43°N 11°W and the Red Sea; now the
    high-latitude stretches above): warm-cored lows over cold sea with potential intensity at the polar-low level; no
    latitude rule (ruling 3 of question 114). A recorded limitation; Hart's test would act on the frontal ones.
-7. **The South Pacific** (23, above every observed year): from the model's vortices and ventilation (VI passes at 60 %
+7. **The South Pacific** (20, at the highest observed year): from the model's vortices and ventilation (VI passes at 60 %
    of the points there); not investigated further in one year.
 
 ## What one year cannot tell
@@ -251,4 +290,6 @@ calibration, once); the North Atlantic, East and West Pacific counts.
 
 ## Questions for the owner
 
-116 and 117 are closed (rulings of 2026-12-18; `docs/progress.md`). 133 (wind against pressure) and 134 (strength) are open.
+116 and 117 are closed (rulings of 2026-12-18; `docs/progress.md`). 134 (strength) is ruled and built. 133 (wind
+against pressure) stays open, NOT MET with Chavas & Knaff's radius; 150 (why the ring of strong wind is narrow) is
+open, evidence first.

@@ -10,7 +10,9 @@ cell map: Earth's relief does not know the icosphere, so its values are the null
    another cell. Over the pixels between 60 S and 60 N on land (z > 0) and on the sea floor apart: the
    share of the steepest 5 % that lie on an edge, divided by the share of all pixels on an edge. 1 is
    chance; the grid shows as > 1 (kinks at the edges) or < 1 (flats at the edges). Reported with the
-   ratio of ETOPO.
+   ratio of ETOPO. Reported three ways (owner's ruling on question 200): all edges, margin edges only
+   (the two cells differ in crust type, from the world's moment.csv) and interior edges only, each the
+   share of the steepest 5 % on such edges divided by the share of all pixels on them.
 2. Excess power at the cell spacing. The radially averaged 2-D spectrum of the patches of
    tools/g2_etopo_spectrum.py; a straight line in log-log is fitted over 56-940 km leaving out the
    windows around the cells' wavelength d (the mean distance between neighbouring cell centres; a
@@ -44,18 +46,37 @@ def slope(z):
     return np.hypot(gx, gy), lat
 
 
-def edges(cell):
+def edges(cell, cont=None):
+    """Pixels on an edge, and those on a margin edge (a 4-neighbour in a cell of the other crust
+    type; none without `cont`)."""
     e = np.zeros(cell.shape, bool)
-    e[:-1] |= cell[:-1] != cell[1:]
-    e[1:] |= cell[1:] != cell[:-1]
-    e |= cell != np.roll(cell, 1, 1)
-    e |= cell != np.roll(cell, -1, 1)
-    return e
+    mg = np.zeros(cell.shape, bool)
+    k = cont[cell] if cont is not None else np.zeros(cell.shape, bool)
+    for a, b, ka, kb in ((cell[:-1], cell[1:], k[:-1], k[1:]),):
+        e[:-1] |= a != b
+        e[1:] |= a != b
+        mg[:-1] |= (a != b) & (ka != kb)
+        mg[1:] |= (a != b) & (ka != kb)
+    for sh in (1, -1):
+        c2, k2 = np.roll(cell, sh, 1), np.roll(k, sh, 1)
+        e |= cell != c2
+        mg |= (cell != c2) & (k != k2)
+    return e, mg
 
 
-def edge_ratio(z, cell, top=0.05):
+def continental(world):
+    """Crust type per cell from a world's moment.csv (None if absent)."""
+    f = pathlib.Path(world) / "moment.csv"
+    if not f.exists():
+        return None
+    import csv
+    with open(f) as fh:
+        return np.array([r["continental"] == "1" for r in csv.DictReader(fh)])
+
+
+def edge_ratio(z, cell, cont=None, top=0.05):
     s, lat = slope(z)
-    e = edges(cell)
+    e, mg = edges(cell, cont)
     band = (np.abs(np.degrees(lat)) <= 60)[:, None] & np.ones_like(z, bool)
     band[0] = band[-1] = False
     out = {}
@@ -71,6 +92,11 @@ def edge_ratio(z, cell, top=0.05):
         share = np.average(ev[steep], weights=w[steep])
         out[name] = dict(edge_share_all=float(chance), edge_share_steep=float(share),
                          ratio=float(share / chance), pixels=int(sv.size))
+        for part, mask in (("margin", mg[m]), ("interior", ev & ~mg[m])):
+            ch = np.average(mask, weights=w)
+            out[name][f"ratio_{part}"] = (float(np.average(mask[steep], weights=w[steep]) / ch)
+                                          if ch > 0 else None)
+            out[name][f"edge_share_{part}"] = float(ch)
     return out
 
 
@@ -115,8 +141,8 @@ def excess(z, d_km, lam=(56.0, 940.0)):
     return out
 
 
-def run(z, cell):
-    return dict(edges=edge_ratio(z, cell), spectrum=excess(z, cell_spacing_km(cell)),
+def run(z, cell, cont=None):
+    return dict(edges=edge_ratio(z, cell, cont), spectrum=excess(z, cell_spacing_km(cell)),
                 cell_spacing_km=cell_spacing_km(cell))
 
 
@@ -131,17 +157,20 @@ def main():
     res = {}
     e = pathlib.Path(a.etopo)
     ecell = np.load(e / "relief" / "cell.npy").astype(np.int64)
-    res["ETOPO (null)"] = run(np.load(e / "etopo_q.npy").astype(np.float64), ecell)
+    res["ETOPO (null)"] = run(np.load(e / "etopo_q.npy").astype(np.float64), ecell, continental(e))
     for w in a.worlds:
         p = pathlib.Path(w)
         z = np.load(p / "relief" / f"{a.field}.npy").astype(np.float64)
         cell = np.load(p / "relief" / "cell.npy").astype(np.int64)
-        res[f"{p.name} {a.field}"] = run(z, cell)
+        res[f"{p.name} {a.field}"] = run(z, cell, continental(p))
     for name, r in res.items():
         line = [f"{name:28s}"]
         for c in ("land", "sea"):
             if c in r["edges"]:
-                line.append(f"{c}: steep-on-edge ratio {r['edges'][c]['ratio']:.3f}")
+                q = r["edges"][c]
+                f = lambda v: "-" if v is None else f"{v:.2f}"  # noqa: E731
+                line.append(f"{c}: edges all/margin/interior {f(q['ratio'])} / {f(q.get('ratio_margin'))}"
+                            f" / {f(q.get('ratio_interior'))}")
             if c in r["spectrum"]:
                 x = r["spectrum"][c]["excess_decades"]
                 line.append("excess " + " ".join(f"{n} {v:+.3f}" for n, v in x.items() if v is not None))
@@ -177,15 +206,22 @@ def main():
             ax[i].set_title(f"{c}: spectrum / power-law fit (red: cell wavelength d, d/2, d/3)", fontsize=9)
             ax[i].legend(fontsize=7)
         x = np.arange(len(names))
-        for j, c in enumerate(("land", "sea")):
-            v = [res[n]["edges"].get(c, {}).get("ratio", np.nan) for n in names]
-            ax[2].bar(x + (j - 0.5) * 0.38, v, 0.38, label=c)
+        kinds = [(c, k) for c in ("land", "sea") for k in ("ratio", "ratio_margin", "ratio_interior")]
+        wd = 0.8 / len(kinds)
+        for j, (c, k) in enumerate(kinds):
+            v = [res[n]["edges"].get(c, {}).get(k) for n in names]
+            v = [np.nan if q is None else q for q in v]
+            lab = f"{c}: {k.replace('ratio_', '').replace('ratio', 'all')}"
+            ax[2].bar(x + (j - len(kinds) / 2 + 0.5) * wd, v, wd, label=lab,
+                      color=plt.cm.tab20(j + (2 if c == "sea" else 0)))
         ax[2].axhline(1, color="k", lw=0.8)
+        ax[2].axhline(1.10, color="tab:red", lw=0.8, ls="--")
+        ax[2].set_yscale("log")
         ax[2].set_xticks(x)
         ax[2].set_xticklabels(names, rotation=20, ha="right", fontsize=7)
-        ax[2].set_ylabel("share of steepest 5 % on cell edges / share of all pixels")
-        ax[2].set_title("slope maxima on the history's cell edges (1 = chance)")
-        ax[2].legend()
+        ax[2].set_ylabel("share of steepest 5 % on such edges / share of all pixels")
+        ax[2].set_title("slope maxima on cell edges: all, margin, interior (1 = chance; red: 1.10)", fontsize=9)
+        ax[2].legend(fontsize=7)
         fig.tight_layout()
         fig.savefig(a.out, dpi=110)
 
