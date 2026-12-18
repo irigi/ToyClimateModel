@@ -998,3 +998,15 @@ Moved unchanged from `docs/progress.md` on 2026-12-05 (question 16, with the own
     300 km as assumption) and accretion of sunk arcs, share 0.88; (6) no parameter chosen to reach an area; (7) hotspots
     with sourced rates, plateau crust accreted only with a sourced share. Built in #80, #81 and PR 3 (entry 2026-12-18).
     Resolved.
+114. **Invented storms: the design's inputs** (entry 2026-12-18, `docs/plans/fine-detail.md` §12.6). Before building:
+    (a) the go, and whether the switch is off by default; (b) Ck/CD (0.7, Komacek) and CD, W_cool (Lu & Chavas 2022) or
+    the model's own radiative cooling; (c) Earth's genesis thresholds as fixed numbers on every planet, or relative to f;
+    (d) the size prefactor c in r0 = c V_p/f, to be measured once on the Earth run against r0 ≈ 423 km; (e) PI from
+    5-daily profiles, or T and q at 600 hPa added to the weather stream; (f) the marked assumptions (times, inflow angle,
+    eye); (g) paywalled papers: Chavas, Lin & Emanuel 2015, Chavas & Emanuel 2014, Tang & Emanuel 2012, Hoogewind 2020.
+    **Owner ruling (2026-12-18, "Storms: go (question 114)"):** (1) go; the switch on by default inside Drawn detail, never
+    in Smooth; (2) Ck/CD = 0.7 for every planet, an assumption; (3) the genesis thresholds as physical or dimensionless
+    quantities, as Komacek et al. 2020 and Garcia et al. 2024 apply them, no rescaling, no latitude; (4) size from the
+    Chavas papers if they give it, else one calibration on Earth; (5) PI and ventilation from the 5-daily profiles; (6)
+    the open assumptions proposed and marked with a DOI; (7) idle read-ahead. Built on branch `storms` (entry
+    2026-12-18): size from Chavas & Reed 2019, no calibration. Resolved.

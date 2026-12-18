@@ -1974,3 +1974,251 @@ fn fused_means_are_exact() {
         );
     }
 }
+
+// ---------------------------------------------------------------------------------------------
+// Invented storms (owner's order of 2026-12-18, question 114, step 2): the record tests.
+// ---------------------------------------------------------------------------------------------
+
+/// A storm of 45 m/s at (lat, lon) degrees with its table built against a calm model (the
+/// model's own vortex adds nothing to subtract), as [`storms::storm`] builds it.
+fn test_storm(id: u32, lat: f64, lon: f64, sense: f64) -> storms::Storm {
+    let (p, l) = (lat.to_radians(), lon.to_radians());
+    let centre = [p.cos() * l.cos(), p.cos() * l.sin(), p.sin()];
+    let f = 2.0 * 7.292e-5 * p.sin();
+    let r0 = 900e3;
+    let prof = storms::Profile::cle15(45.0, r0, f).unwrap();
+    let n = storms::Profile::N;
+    let table = (0..=n)
+        .map(|i| {
+            let r = r0 * i as f64 / n as f64;
+            let chi = storms::taper(r, r0);
+            let vt = prof.v[i];
+            [
+                vt * chi,
+                -storms::INFLOW.tan() * vt * chi,
+                vt / storms::SURFACE_FACTOR * chi,
+                -2000.0 * (-(r / 200e3).powi(2)).exp() * chi,
+            ]
+        })
+        .collect();
+    storms::Storm {
+        id,
+        centre,
+        sense,
+        vm: 45.0,
+        rm: prof.rm,
+        r0,
+        psl: 98000.0,
+        table,
+    }
+}
+
+fn cell_points(dg: &DetailGrid, k: usize, sub: usize) -> Vec<([f64; 3], f64)> {
+    let (j, i) = (k / dg.nlon, k % dg.nlon);
+    let dl = std::f64::consts::TAU / dg.nlon as f64;
+    let (p0, p1) = (dg.mu_edges[j].asin(), dg.mu_edges[j + 1].asin());
+    let mut xs = Vec::new();
+    let mut ws = Vec::new();
+    for p in 0..sub * sub {
+        let phi = p0 + (p1 - p0) * ((p / sub) as f64 + 0.5) / sub as f64;
+        let lon = (i as f64 - 0.5 + ((p % sub) as f64 + 0.5) / sub as f64) * dl;
+        xs.push([phi.cos() * lon.cos(), phi.cos() * lon.sin(), phi.sin()]);
+        ws.push(phi.cos());
+    }
+    dg.bend_all(&mut xs);
+    xs.into_iter().zip(ws).collect()
+}
+
+/// Rule 1 for storms (ruling 7): over every model cell's region the storms add no mean wind
+/// (surface and 850 hPa) and no mean pressure. Exact on the closure's own points; on points
+/// twice as dense, within a small part of the storm's wind.
+#[test]
+fn storms_keep_cell_means() {
+    let g = grid(32, 64);
+    let dg = DetailGrid::new(&g, 4);
+    let mut l = storms::StormLayer {
+        storms: vec![
+            test_storm(1, 18.0, 40.0, 1.0),
+            test_storm(2, -15.0, 200.0, -1.0),
+        ],
+        closure: Vec::new(),
+    };
+    l.close(&dg, R, storms::CLOSE_SUB);
+    let (mut worst, mut worst_fine, mut cells) = (0.0f64, 0.0f64, 0);
+    for k in 0..g.len() {
+        for (sub, w) in [
+            (storms::CLOSE_SUB, &mut worst),
+            (2 * storms::CLOSE_SUB, &mut worst_fine),
+        ] {
+            let pts = cell_points(&dg, k, sub);
+            let mut s = [0.0; 5];
+            let mut n = 0.0;
+            let mut any = false;
+            for (x, a) in &pts {
+                let v = l.at(*x, k, R);
+                any |= v.chi > 0.0;
+                for (c, y) in [v.sfc[0], v.sfc[1], v.w850[0], v.w850[1], v.psl / 100.0]
+                    .iter()
+                    .enumerate()
+                {
+                    s[c] += a * y;
+                }
+                n += a;
+            }
+            if any && sub == storms::CLOSE_SUB {
+                cells += 1;
+            }
+            for x in s {
+                *w = w.max((x / n).abs());
+            }
+        }
+    }
+    eprintln!(
+        "storms_keep_cell_means: {cells} cells touched; largest mean added {worst:.2e} (m/s or hPa) on the closure's points, {worst_fine:.3} on points twice as dense"
+    );
+    assert!(cells > 20);
+    assert!(worst < 1e-9, "{worst}");
+    assert!(worst_fine < 1.5, "{worst_fine}");
+}
+
+/// Ruling 7: outside its outer radius a storm changes nothing (wind, pressure, pattern), bit
+/// for bit; inside, it does.
+#[test]
+fn storms_change_nothing_outside_r0() {
+    let g = grid(32, 64);
+    let dg = DetailGrid::new(&g, 4);
+    let s = test_storm(1, 18.0, 40.0, 1.0);
+    let mut l = storms::StormLayer {
+        storms: vec![s.clone()],
+        closure: Vec::new(),
+    };
+    l.close(&dg, R, storms::CLOSE_SUB);
+    let sw = [storms::Swirl::of(&s, 3.0e5, R)];
+    let (mut outside, mut inside_changed) = (0, 0);
+    for (p, x) in dg.positions().iter().enumerate() {
+        let l0 = dg.loc_at(x[2], x[1].atan2(x[0]));
+        let k = l0.j * dg.nlon + l0.i;
+        let a = l.at(*x, k, R);
+        let gx = 0.1 * (p % 17) as f64 - 0.8;
+        if storms::angle(s.centre, *x) * R >= s.r0 {
+            outside += 1;
+            assert_eq!(a, storms::Added::default(), "added outside r0");
+            assert_eq!(
+                storms::swirl_g(gx, *x, &sw),
+                gx,
+                "pattern changed outside r0"
+            );
+        } else if a.sfc[0] != 0.0 || a.sfc[1] != 0.0 {
+            inside_changed += 1;
+        }
+    }
+    assert!(
+        outside > 1000 && inside_changed > 20,
+        "{outside} {inside_changed}"
+    );
+}
+
+/// Switch off: with no storms the drawing is the previous one, bit for bit (and
+/// `drawing_version_pinned` pins it); with storms the cell means of cover and rain stay exact
+/// at the fine points and over the cells (after settling).
+#[test]
+fn storms_off_is_the_old_picture_and_on_keeps_totals() {
+    let g = grid(16, 32);
+    let dg = DetailGrid::new(&g, 4);
+    let (cover, rain, water) = weather(g.len());
+    let (u, v) = winds(&g, |r| [-12.0 * r[1], 12.0 * r[0], 3.0 * r[2]]);
+    let w = CellWeather {
+        cover: &cover,
+        rain: &rain,
+        water: Some(&water),
+        u: &u,
+        v: &v,
+    };
+    let a = draw(&dg, &w, R, 5.0e5, VIEWER_SEED);
+    let none = storms::StormLayer::default();
+    let b = draw_with(&dg, &w, R, 5.0e5, VIEWER_SEED, None, (0.0, 1e-12), &none);
+    assert_eq!(a.to_bytes(), b.to_bytes());
+    assert_eq!(a.g, b.g);
+    assert_eq!(a.rain, b.rain);
+    let mut s = test_storm(1, 18.0, 40.0, 1.0);
+    s.r0 = 2.0e6; // a coarse test grid: a storm several cells wide
+    let mut layer = storms::StormLayer {
+        storms: vec![s],
+        closure: Vec::new(),
+    };
+    layer.close(&dg, R, storms::CLOSE_SUB);
+    let c = draw_with(&dg, &w, R, 5.0e5, VIEWER_SEED, None, (0.0, 1e-12), &layer);
+    assert_ne!(a.g, c.g);
+    assert!(cell_errors(&dg, &c.cover, &cover) < 1e-9);
+    assert!(cell_errors(&dg, &c.rain, &rain) < 1e-9);
+    // the saved hour keeps the swirls
+    let back = Detail::from_bytes(&c.to_bytes()).unwrap();
+    assert_eq!(back.swirls, c.swirls);
+    assert_eq!(back.storms, c.storms);
+    let p = (0.3f64, 0.7f64);
+    assert_eq!(back.eval_at(&dg, p.0, p.1), c.eval_at(&dg, p.0, p.1));
+}
+
+/// Ruling 8: a storm never appears without a model vortex. A calm world has no vortex and so
+/// no track; a warm-core low over a warm sea is found where it is.
+#[test]
+fn no_storm_without_a_model_vortex() {
+    let g = grid(32, 64);
+    let n = g.len();
+    let geo = storms::Geo {
+        nlat: g.nlat,
+        nlon: g.nlon,
+        radius: R,
+        omega: 7.292e-5,
+        lat: g.lat.clone(),
+        lon: g.lon.clone(),
+    };
+    let calm = |step: u64| storms::Hour {
+        step,
+        psl: vec![101_000.0; n],
+        uas: vec![3.0; n],
+        vas: vec![0.0; n],
+        u850: vec![3.0; n],
+        v850: vec![0.0; n],
+        t250: vec![225.0; n],
+        t850: vec![290.0; n],
+        uup: vec![5.0; n],
+        vup: vec![0.0; n],
+        tas: vec![300.0; n],
+        sic: None,
+    };
+    let land = vec![0.0; n];
+    let hours: Vec<(u64, Vec<storms::Vortex>)> = (0..48)
+        .map(|s| (s, storms::vortices(&geo, &calm(s), &land)))
+        .collect();
+    assert!(hours.iter().all(|h| h.1.is_empty()));
+    assert!(storms::tracks(&geo, &hours, &mut [], 3600.0).is_empty());
+    // a low at about 15°N 60°E: 25 hPa deep, cyclonic, warm aloft
+    let (pc, lc) = (15f64.to_radians(), 60f64.to_radians());
+    let c = [pc.cos() * lc.cos(), pc.cos() * lc.sin(), pc.sin()];
+    let mut h = calm(0);
+    for k in 0..n {
+        let x = geo.xyz(k);
+        let d = storms::angle(c, x) * R;
+        let w = (-(d / 600e3).powi(2)).exp();
+        h.psl[k] -= 2500.0 * w;
+        h.t250[k] += 3.0 * w;
+        h.t850[k] += 1.0 * w;
+        // anticlockwise flow around the centre
+        let t = [
+            c[1] * x[2] - c[2] * x[1],
+            c[2] * x[0] - c[0] * x[2],
+            c[0] * x[1] - c[1] * x[0],
+        ];
+        let (e, nn) = storms::east_north(x);
+        let sp = 20.0 * (d / 300e3) * (-(d / 400e3).powi(2)).exp() / (d / R).sin().max(1e-6);
+        for (uu, vv) in [(&mut h.uas, &mut h.vas), (&mut h.u850, &mut h.v850)] {
+            uu[k] += sp * (t[0] * e[0] + t[1] * e[1] + t[2] * e[2]);
+            vv[k] += sp * (t[0] * nn[0] + t[1] * nn[1] + t[2] * nn[2]);
+        }
+    }
+    let vs = storms::vortices(&geo, &h, &land);
+    assert_eq!(vs.len(), 1, "{vs:?}");
+    assert!(storms::angle(vs[0].centre, c) < 4f64.to_radians());
+    assert_eq!(vs[0].sense, 1.0);
+}

@@ -220,7 +220,7 @@ func _apply_explorer_args() -> void:
 	var proj := ["globe", "map", "equal-area"].find(args.get("projection", "globe"))
 	explorer.set_projection(maxi(proj, 0))
 	if args.has("view"):
-		if explorer.DETAIL_MAPS.has(explorer.map_id):
+		if explorer.drawn.has(explorer.map_id):
 			explorer.drawn[explorer.map_id] = args["view"] == "drawn"
 		explorer.smooth = args["view"] != "grid"
 		if explorer.archive != null:

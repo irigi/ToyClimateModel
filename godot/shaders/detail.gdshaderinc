@@ -19,6 +19,11 @@ uniform int det_nbends = 0;
 uniform float det_bend[120]; // axis x, y, z, amplitude, wavenumber, phase per bend
 uniform bool det_has_water = false;
 uniform float det_tau = 150.0; // optical depth per kg m⁻² of cloud water (the run's droplets)
+// Invented storms on the pattern (toyclim_core::atlas::detail::storms::swirl_g, the same
+// formula): centre x, y, z, sense, rm, r0 (radians), bands, eye, phase per storm.
+uniform int det_nswirls = 0;
+uniform float det_swirl[144]; // 16 storms (MAX_STORMS in toyclim-godot archive.rs)
+const float DET_INFLOW_TAN = 0.36397023426620234; // tan 20°, storms::INFLOW
 // the model cell (j · nlon + i) at each texel centre, worked out in f64 on the CPU
 // (DetailGrid::cell_map): in f32 a point within ~1e-6 rad of a bent border can fall into the
 // neighbouring cell, where the drawing jumps
@@ -75,6 +80,40 @@ float det_noise(vec3 p, uint seed) {
 		o += w3.x * w3.y * w3.z * (float(det_hash(b + d, seed)) / 2147483648.0 - 1.0);
 	}
 	return o;
+}
+
+// g with the invented storms' spiral bands, eyewall and eye drawn in (storms::swirl_g).
+float det_swirl_g(float g, vec3 x) {
+	for (int k = 0; k < det_nswirls; k++) {
+		vec3 c = vec3(det_swirl[9 * k], det_swirl[9 * k + 1], det_swirl[9 * k + 2]);
+		float sense = det_swirl[9 * k + 3];
+		float rm = max(det_swirl[9 * k + 4], 1e-9);
+		float r0 = det_swirl[9 * k + 5];
+		float bands = det_swirl[9 * k + 6];
+		float eye = det_swirl[9 * k + 7];
+		float phase = det_swirl[9 * k + 8];
+		float r = atan(length(cross(c, x)), dot(c, x));
+		if (r >= 0.8 * r0 || bands <= 0.0) {
+			continue;
+		}
+		float ch = length(c.xy);
+		vec2 cs = ch > 0.0 ? c.xy / ch : vec2(1.0, 0.0);
+		vec3 e = vec3(-cs.y, cs.x, 0.0);
+		vec3 n = vec3(-c.z * cs.x, -c.z * cs.y, ch);
+		float th = atan(dot(x, n), dot(x, e));
+		float rho = r / rm;
+		float arms = cos(2.0 * (th * sense - log(rho + 0.05) / DET_INFLOW_TAN - phase));
+		float br = 0.25 * r0;
+		float q = (rho - 1.0) / 0.5;
+		float q2 = (r - br) / br;
+		float q4 = rho / 0.6;
+		float shape = 0.9 * eye * exp(-q * q) + 0.55 * arms * exp(-q2 * q2)
+				- 2.5 * eye * exp(-(q4 * q4) * (q4 * q4));
+		float h = r / (0.5 * r0);
+		float kk = bands * exp(-(h * h) * (h * h));
+		g = g * (1.0 - 0.65 * kk) + shape * kk;
+	}
+	return g;
 }
 
 float det_pattern(vec3 r, vec3 v) {
@@ -226,7 +265,7 @@ vec4 detail_at(float lat, float lon, int cell) {
 	DetLoc l = det_locate(clamp(y.z, -1.0, 1.0), atan(y.y, y.x), cell / det_nlon, cell % det_nlon);
 	vec4 s0 = det_smooth(det0, l);
 	vec3 v = vec3(-s0.z * sl - s0.w * mu * cl, s0.z * cl - s0.w * mu * sl, s0.w * c0);
-	float g = det_pattern(r, v);
+	float g = det_swirl_g(det_pattern(r, v), r);
 	vec4 a = det_cell(det2, l.j, l.i);
 	float c = a.x * clamp((g + s0.x) / det_k[0] + 0.5, 0.0, 1.0) + a.y;
 	vec4 b = det_cell(det3, l.j, l.i);

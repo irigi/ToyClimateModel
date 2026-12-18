@@ -300,3 +300,32 @@ scale height. No theory paper was found.
   be opened.**
 - The Zhou, Held & Garner paper with coupled SST is from 2017 (the 2014 paper is a parameter study).
 - The Chavas & Reed 2019 title is "Dynamical aquaplanet experiments with uniform thermal forcing".
+
+## 7. Read in full for question 114 (owner's copies, `out/papers/`, 2026-12-18)
+
+The owner supplied the full texts of Bister & Emanuel 2002, Tang & Emanuel 2012, Hoogewind et al. 2020, Chavas, Lin &
+Emanuel 2015, Chavas & Emanuel 2014, Chavas 2017 and Chavas & Reed 2019. What the viewer's storms take from each
+(constants as transcribed in `crates/toyclim-core/src/atlas/detail/storms.rs`, each with its equation there):
+
+| Paper | Used for | Taken as printed |
+|---|---|---|
+| Bister & Emanuel 2002, eqs. 3–4 | potential intensity | Vm² = (Ts/T0)(Ck/CD)[CAPE* − CAPE]\|m; cp Ts ln(p0/pm) = ½Vm² + CAPE\|m; reversible parcel; T0 at the level of neutral buoyancy; boundary-layer RH held. Eq. 4 is implemented in its printed form (cp, no ambient-CAPE term). |
+| Komacek et al. 2020 | Ck/CD = 0.7 (owner ruling 2); thresholds (Table 1) | VI ≤ 0.145, \|η850\| ≥ 1.2 × 10⁻⁵ s⁻¹, PI ≥ 33 m/s |
+| Hoogewind et al. 2020 | thresholds on daily means; growth time | "one day represents a reasonable timescale": e-folding 1 day. Their SST ≥ 22 °C filter is an Earth filter and is **not** used (ruling 3). |
+| Tang & Emanuel 2012, eqs. 1–3 | ventilation index | Λ = shear χm / PI; χm at σ = 0.6 from eq. 2; entropy from eq. 3 with Lv0 = 2.555 × 10⁶ J/kg. The translation term (eq. 5, 1.17 c^0.63) is not added: the model's own background flow carries the storm. |
+| Chavas 2017, eq. 19 | ventilated PI | ṽ³ − ṽ + λ = 0, λ = 2 VI / (3√3 × 0.145) (Komacek eqs. 5–8) |
+| Chavas, Lin & Emanuel 2015 | the wind profile | inner Emanuel & Rotunno 2011 (eqs. 6–7), outer Emanuel 2004 (eqs. 2–3) joined where their M and dM/dr meet; CD(V) of eq. 11 (Donelan); W_cool = 2 mm/s; surface wind = 0.85 × gradient wind (footnote 2, after Powell 2003) |
+| Chavas & Emanuel 2014 | size | r0 ≈ 0.44 Vp/f only from a figure: **not** used |
+| Chavas & Reed 2019, eqs. 1, 2, 12 | outer radius | r0 = min(Uf/\|f\|, (π/2)√(Uβ/β)) with Uβ = 10 m/s and Uf the local potential intensity, coefficient 1, against r2 (the radius of 2 m/s). So no calibration on the Earth run was needed (ruling 4): no viewer constant was tuned. |
+| Holland 1980 eq. 4; Chavas, Reed & Knaff 2017 eq. 1 | pressure | gradient-wind balance of the storm's gradient-level wind, integrated inward from r0, ρ = psl/(Rd tas) |
+
+Still without a paper (assumptions, marked in the code, the design and the legend), and the DOI that would settle each:
+
+| Assumption | Value | DOI to settle it |
+|---|---|---|
+| Decay over land or sea ice | e-folding 12 h | Kaplan & DeMaria 1995, 10.1175/1520-0450(1995)034<2499:ASEMFP>2.0.CO;2 |
+| Surface inflow angle | 20° | Zhang & Uhlhorn 2012, 10.1175/JAMC-D-11-0221.1 |
+| Eye radius | 0.6 rm | (none found) |
+| Warm-core test | t250: 3×3 mean − 7×7 mean ≥ 0.5 K (Yan & Yang); t850 not colder | Hart 2003, 10.1175/1520-0493(2003)131<0585:ACPSDF>2.0.CO;2 |
+| Bands, eye appear | 17→33 m/s, 30→40 m/s | (none: drawing) |
+
