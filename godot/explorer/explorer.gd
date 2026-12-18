@@ -1472,7 +1472,7 @@ func _storms_note() -> String:
 			if n > 16:
 				return "Storms drawn now: %d (the clouds and rain show the first 16)." % n
 			return "Storms drawn now: %d." % n
-	return "(No storms: %s)" % archive.get_last_error()
+	return "(No storms on this run: %s)" % archive.get_last_error().trim_prefix("invented storms: ")
 
 
 ## The label on the map: drawn detail and/or invented storms.

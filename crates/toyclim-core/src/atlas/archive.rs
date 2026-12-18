@@ -589,6 +589,25 @@ impl RunArchive {
         }
     }
 
+    /// Every level of the saved snapshot field `v` at `step`, read once (`fields/`; the
+    /// weather stream's 2-D fields give one level).
+    pub fn snapshot_all_levels(&mut self, v: &str, step: u64) -> Result<Vec<Vec<f32>>, String> {
+        let n = self.grid.len();
+        let p = self.dir.join("fields").join(format!("{v}_{step:06}.npy"));
+        if !p.exists() {
+            let sel = TimeSel::Snapshot {
+                step,
+                anomaly: false,
+            };
+            return Ok(vec![self.field(v, sel, 0)?]);
+        }
+        let (d, shape) = read_f32(&p)?;
+        if d.is_empty() || d.len() % n != 0 {
+            return Err(format!("{}: unexpected shape {shape:?}", p.display()));
+        }
+        Ok(d.chunks(n).map(<[f32]>::to_vec).collect())
+    }
+
     /// The weather-stream sample of `v` at `step`, if the stream has it.
     pub fn weather_sample(&self, v: &str, step: u64) -> Option<usize> {
         let w = self.weather.as_ref()?;

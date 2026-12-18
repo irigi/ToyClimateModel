@@ -429,7 +429,7 @@ impl Profile {
 // ---------------------------------------------------------------------------------------------
 
 use crate::atlas::{RunArchive, TimeSel};
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 
 /// Surface inflow angle of the storm's wind \[rad\]: **A**, 20° (no source opened; Zhang &
 /// Uhlhorn 2012, doi:10.1175/JAMC-D-11-0221.1, would settle it).
@@ -706,10 +706,10 @@ pub fn vortices(geo: &Geo, h: &Hour, land: &[f64]) -> Vec<Vortex> {
 /// when first asked (only vortices need them).
 pub struct Environment {
     pub step: u64,
-    t: Vec<Vec<f64>>,
-    q: Vec<Vec<f64>>,
-    ps: Vec<f64>,
-    sst: Vec<f64>,
+    t: Vec<Vec<f32>>,
+    q: Vec<Vec<f32>>,
+    ps: Vec<f32>,
+    sst: Vec<f32>,
     sea: Vec<f64>,
     sigma: Vec<f64>,
     air: Air,
@@ -731,17 +731,18 @@ impl Environment {
                 a.sigma.len()
             ));
         }
-        let mut lev = |v: &str| -> Result<Vec<Vec<f64>>, String> {
-            (0..nlev)
-                .map(|l| Ok(a.field(v, sel, l)?.iter().map(|&x| x as f64).collect()))
-                .collect()
-        };
-        let (t, q) = (lev("t")?, lev("q")?);
-        let mut get = |v: &str| -> Result<Vec<f64>, String> {
-            Ok(a.field(v, sel, 0)?.iter().map(|&x| x as f64).collect())
-        };
-        let ps = get("ps")?;
-        let sst = get("tos").or_else(|_| get("ts"))?;
+        // each file read once, kept as saved (f32)
+        let (t, q) = (
+            a.snapshot_all_levels("t", step)?,
+            a.snapshot_all_levels("q", step)?,
+        );
+        if t.len() != nlev || q.len() != nlev {
+            return Err(format!(
+                "storms need t and q on all {nlev} levels at step {step}"
+            ));
+        }
+        let ps = a.field("ps", sel, 0)?;
+        let sst = a.field("tos", sel, 0).or_else(|_| a.field("ts", sel, 0))?;
         Ok(Environment {
             step,
             t,
@@ -758,10 +759,28 @@ impl Environment {
         })
     }
 
-    /// (potential intensity \[m/s\], χm) around cell `k`; PI 0 where no sea or none settles.
+    /// Compute [`Environment::at`] for `cells` now and drop the fields (a run's snapshots
+    /// are then not all held at once); a cell asked for later has no environment.
+    pub fn settle(&mut self, geo: &Geo, cells: &HashSet<usize>) {
+        for &k in cells {
+            self.at(geo, k);
+        }
+        for v in [&mut self.t, &mut self.q] {
+            *v = Vec::new();
+        }
+        self.ps = Vec::new();
+        self.sst = Vec::new();
+        self.sea = Vec::new();
+    }
+
+    /// (potential intensity \[m/s\], χm) around cell `k`; PI 0 where no sea or none settles
+    /// (or after [`Environment::settle`], for a cell it was not given).
     pub fn at(&mut self, geo: &Geo, k: usize) -> (f64, f64) {
         if let Some(&r) = self.done.get(&k) {
             return r;
+        }
+        if self.ps.is_empty() {
+            return (0.0, f64::INFINITY);
         }
         let cells: Vec<usize> = geo
             .boxed(k, 3)
@@ -770,7 +789,8 @@ impl Environment {
         let r = if cells.is_empty() || self.sea[k] < SEA_MIN {
             (0.0, f64::INFINITY)
         } else {
-            let m = |f: &[f64]| cells.iter().map(|&q| f[q]).sum::<f64>() / cells.len() as f64;
+            let m =
+                |f: &[f32]| cells.iter().map(|&q| f[q] as f64).sum::<f64>() / cells.len() as f64;
             let ps = m(&self.ps);
             let sst = m(&self.sst);
             let nlev = self.sigma.len();
@@ -1044,8 +1064,23 @@ pub fn find(a: &mut RunArchive) -> Result<Vec<Track>, String> {
         .into_iter()
         .filter(|&s| a.weather_sample("t", s).is_none())
         .collect();
+    // the cells each snapshot is asked about: every vortex of the hours it brackets (as
+    // `env_at` brackets them)
+    let mut need: Vec<HashSet<usize>> = vec![HashSet::new(); env_steps.len()];
+    for (st, vs) in &hours {
+        if env_steps.is_empty() {
+            break;
+        }
+        let i = env_steps.partition_point(|&e| e <= *st);
+        let idx = [i.saturating_sub(1), i.min(env_steps.len() - 1)];
+        for v in vs {
+            for &j in &idx {
+                need[j].insert(v.cell);
+            }
+        }
+    }
     let mut envs = Vec::new();
-    for st in env_steps {
+    for (j, st) in env_steps.into_iter().enumerate() {
         let ice = a
             .field(
                 "sic",
@@ -1062,7 +1097,9 @@ pub fn find(a: &mut RunArchive) -> Result<Vec<Track>, String> {
                 (1.0 - land[k].clamp(0.0, 1.0)) * (1.0 - i)
             })
             .collect();
-        envs.push(Environment::read(a, st, sea)?);
+        let mut e = Environment::read(a, st, sea)?;
+        e.settle(&geo, &need[j]);
+        envs.push(e);
     }
     Ok(tracks(&geo, &hours, &mut envs, a.dt))
 }

@@ -464,7 +464,8 @@ fn make(sh: &Shared, ex: &mut Explorer, step: u64) -> Result<Hour, String> {
                 None
             };
             // kept on disk from an earlier viewing (the same numbers, bit for bit)
-            if let Some((d, ms)) = sh.disk.as_ref().and_then(|c| c.load(step)) {
+            let storms = sh.tracks.is_some();
+            if let Some((d, ms)) = sh.disk.as_ref().and_then(|c| c.load(step, storms)) {
                 return Ok(Hour::Detail {
                     drawn: Arc::new(d),
                     ms,
@@ -478,7 +479,7 @@ fn make(sh: &Shared, ex: &mut Explorer, step: u64) -> Result<Hour, String> {
                 .draw(dg);
             let ms = t0.elapsed().as_secs_f64() * 1e3;
             if let Some(c) = &sh.disk {
-                c.store(step, &d, ms);
+                c.store(step, &d, ms, storms);
             }
             // the picture (shader and clicked values, `eval_at`) is drawn from the cells and the
             // waves alone: the values at the fine points are not kept (about 25 MB an hour at T42)

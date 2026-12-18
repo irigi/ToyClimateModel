@@ -393,19 +393,11 @@ impl ClimateArchive {
             self.detail.next = Some(step);
             return 1;
         }
-        // with storms, the hour is drawn once the run's tracks are found
-        if self.storms_on {
-            match self.storm_tracks() {
-                Ok(None) => {
-                    self.detail.next = Some(step);
-                    return 1;
-                }
-                Ok(Some(_)) => {}
-                Err(e) => {
-                    self.last_error = GString::from(format!("invented storms: {e}").as_str());
-                    return 0;
-                }
-            }
+        // with storms, the hour is drawn once the run's tracks are found (or known not
+        // possible: then without storms)
+        if self.drawing_tracks().is_none() {
+            self.detail.next = Some(step);
+            return 1;
         }
         if self.start_drawing(step) {
             1
@@ -420,12 +412,10 @@ impl ClimateArchive {
     #[func]
     fn detail_poll(&mut self) -> i64 {
         // an hour waiting for the storm tracks
-        if self.detail.busy.is_none() && self.storms_on {
-            if let Ok(Some(_)) = self.storm_tracks() {
-                if let Some(n) = self.detail.next.take() {
-                    if self.detail.get(n).is_none() {
-                        self.start_drawing(n);
-                    }
+        if self.detail.busy.is_none() && self.storms_on && self.drawing_tracks().is_some() {
+            if let Some(n) = self.detail.next.take() {
+                if self.detail.get(n).is_none() {
+                    self.start_drawing(n);
                 }
             }
         }
@@ -498,7 +488,8 @@ impl ClimateArchive {
 
     /// Invented storms on or off (owner, question 114, ruling 1: a switch of its own inside
     /// Drawn detail). Drawn hours with and without them are different pictures: the hours
-    /// drawn so far, the read-ahead and the disk cache are left for the new state's.
+    /// drawn so far and the read-ahead are left for the new state's (the disk cache keeps
+    /// both, apart).
     #[func]
     fn set_storms(&mut self, on: bool) {
         if on == self.storms_on {
@@ -510,8 +501,6 @@ impl ClimateArchive {
         self.detail.next = None;
         self.detail.failed = None;
         self.play = None;
-        self.disk = None;
-        self.disk_tried = false;
         self.layers.clear();
         if on && self.ex.is_some() {
             // started in the background; its result is asked for when needed
@@ -616,15 +605,11 @@ impl ClimateArchive {
         let Some(disk) = self.disk_cache() else {
             return "no disk cache".into();
         };
-        let Some((kept, _)) = disk.load(step) else {
-            return "this hour is not kept on disk".into();
+        let Some(tracks) = self.drawing_tracks() else {
+            return "the storm tracks are still being found".into();
         };
-        let tracks = match self.storms_on {
-            true => match self.storm_tracks() {
-                Ok(Some(t)) => Some(t),
-                _ => return "the storm tracks are not found".into(),
-            },
-            false => None,
+        let Some((kept, _)) = disk.load(step, tracks.is_some()) else {
+            return "this hour is not kept on disk".into();
         };
         let Some(ex) = self.ex.as_mut() else {
             return "no run".into();
@@ -717,6 +702,7 @@ impl ClimateArchive {
             Kind::Winds(_, s) => *s,
             _ => false,
         };
+        // without tracks (not possible for this run) the hours are prepared without storms
         let tracks = if with_storms {
             match self.storm_tracks() {
                 Ok(Some(t)) => Some(t),
@@ -725,10 +711,7 @@ impl ClimateArchive {
                         "invented storms: the model's vortices are being found".into();
                     return false;
                 }
-                Err(e) => {
-                    self.last_error = GString::from(format!("invented storms: {e}").as_str());
-                    return false;
-                }
+                Err(_) => None,
             }
         } else {
             None
@@ -1293,7 +1276,7 @@ impl ClimateArchive {
             self.disk_tried = true;
             let mb = self.disk_mb.unwrap_or(DISK_MB);
             if mb > 0 && self.ex.is_some() {
-                self.disk = DiskCache::open(&self.dir, mb, self.storms_on).map(Arc::new);
+                self.disk = DiskCache::open(&self.dir, mb).map(Arc::new);
             }
         }
         self.disk.clone()
@@ -1319,6 +1302,20 @@ impl ClimateArchive {
                 iso,
                 centres,
             );
+        }
+    }
+
+    /// The tracks to draw an hour with: None while they are being found (with storms on);
+    /// Some(None) with storms off or when the run cannot have them (the hour is drawn
+    /// without storms; the caption says why); Some(tracks) else.
+    fn drawing_tracks(&mut self) -> Option<Option<Arc<Vec<Track>>>> {
+        if !self.storms_on {
+            return Some(None);
+        }
+        match self.storm_tracks() {
+            Ok(Some(t)) => Some(Some(t)),
+            Ok(None) => None,
+            Err(_) => Some(None),
         }
     }
 
@@ -1398,14 +1395,12 @@ impl ClimateArchive {
     /// Read the inputs of `step` and start drawing it in the background; false (with
     /// `last_error`) when the step lacks an input.
     fn start_drawing(&mut self, step: u64) -> bool {
-        let tracks = if self.storms_on {
-            match self.storm_tracks() {
-                Ok(Some(t)) => Some(t),
-                _ => return false,
-            }
-        } else {
-            None
+        let Some(tracks) = self.drawing_tracks() else {
+            // the tracks are still being found: drawn once they are (`detail_poll`)
+            self.detail.next = Some(step);
+            return false;
         };
+        let storms = tracks.is_some();
         let Some(ex) = self.ex.as_mut() else {
             return false;
         };
@@ -1430,7 +1425,7 @@ impl ClimateArchive {
         let disk = self.disk_cache();
         let h = std::thread::spawn(move || {
             // kept on disk from an earlier viewing: the same numbers, bit for bit
-            let kept = disk.as_ref().and_then(|c| c.load(step));
+            let kept = disk.as_ref().and_then(|c| c.load(step, storms));
             let (d, ms) = kept.unwrap_or_else(|| {
                 let t0 = std::time::Instant::now();
                 // the texture shows the drawing between the fine points too: `draw_hour`
@@ -1438,7 +1433,7 @@ impl ClimateArchive {
                 let d = inputs.draw(&dg);
                 let ms = t0.elapsed().as_secs_f64() * 1e3;
                 if let Some(c) = &disk {
-                    c.store(step, &d, ms);
+                    c.store(step, &d, ms, storms);
                 }
                 (d, ms)
             });
