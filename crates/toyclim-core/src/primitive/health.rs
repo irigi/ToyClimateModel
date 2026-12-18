@@ -445,10 +445,10 @@ mod tests {
 
     #[test]
     fn surface_temperature_against_the_tested_range() {
-        // 2 rows × 2 points, equal weights; limits global 285–302, cell 180–325
+        // 2 rows × 2 points, equal weights; limits global 285–302, cell 180–340
         let (lat, lon, w) = ([0.5, -0.5], [0.0, 1.0], [1.0, 1.0]);
         let mut h = RunHealth::new(600.0, 21, 6.371e6, 0);
-        assert_eq!(h.tested_range.cell_ts_limits, (180.0, 325.0));
+        assert_eq!(h.tested_range.cell_ts_limits, (180.0, 340.0));
         // inside: no message, extremes recorded
         assert!(h
             .record_surface(0.0, &[280.0, 300.0, 290.0, 290.0], &w, &lat, &lon)
@@ -464,9 +464,9 @@ mod tests {
         assert_eq!(h.tested_range.cell_ts_max.unwrap().value, 300.0);
         // a warm cell (global mean still inside): message names the place and day
         let m = h
-            .record_surface(86_400.0, &[290.0, 290.0, 290.0, 330.0], &w, &lat, &lon)
+            .record_surface(86_400.0, &[280.0, 280.0, 280.0, 345.0], &w, &lat, &lon)
             .expect("first step outside");
-        assert!(m.contains("warmest") && m.contains("330.0 K"), "{m}");
+        assert!(m.contains("warmest") && m.contains("345.0 K"), "{m}");
         assert!(
             m.contains("-28.6° lat 57.3° lon") && m.contains("day 1.00"),
             "{m}"
@@ -477,7 +477,7 @@ mod tests {
             .record_surface(2.0 * 86_400.0, &[150.0; 4], &w, &lat, &lon)
             .is_none());
         assert_eq!(h.tested_range.global_ts_min.unwrap().value, 150.0);
-        assert_eq!(h.tested_range.cell_ts_max.unwrap().value, 330.0);
+        assert_eq!(h.tested_range.cell_ts_max.unwrap().value, 345.0);
         // a global mean outside is named first
         let mut h = RunHealth::new(600.0, 21, 6.371e6, 0);
         let m = h.record_surface(0.0, &[310.0; 4], &w, &lat, &lon).unwrap();

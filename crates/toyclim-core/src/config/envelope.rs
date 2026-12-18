@@ -50,13 +50,15 @@ pub fn envelope_warnings(cfg: &super::Config) -> Vec<String> {
 /// of 2026-12-17); 0.3 bar crashes on day 6 without `[convection] release_cape` and runs 200
 /// days with it (question 91).
 pub const TESTED_SURFACE_PRESSURE_BAR: (f64, f64) = (0.5, 3.0);
-/// Global-mean surface (skin) temperature \[K\], any step: Earth T21 286.1–290.6 (5-daily
-/// snapshots, years 2–4), the aquaplanet with the sea 15 K warmer 301.3.
+/// Global-mean surface (skin) temperature \[K\], any step: Earth T21 gate A (prescribed sea
+/// surface) 286.4–291.6 at every step of year 2 (285.8–290.6 in the 5-daily rows of years
+/// 1–4); the aquaplanets 286.3 (0.3–3 bar) and, with the sea 15 K warmer, 301.3.
 pub const TESTED_GLOBAL_TS_K: (f64, f64) = (285.0, 302.0);
-/// Surface temperature of any cell \[K\], any step: Earth T21 183.6–323.4 (5-daily snapshots,
-/// years 2–4); the Linsenmeier (2015) obliquity-90° case leaves the dilute envelope at a
-/// 328 K summer pole (question 42).
-pub const TESTED_CELL_TS_K: (f64, f64) = (180.0, 325.0);
+/// Surface temperature of any cell \[K\], any step: Earth T21 gate A 185.8–333.5 at every step
+/// of year 2 (the warm end is the dry Sahara skin at noon). The humid warm end is guarded
+/// separately (the dilute envelope, q ≤ 0.1 kg/kg, reached at a 328 K wet summer pole in
+/// question 42), so this limit only marks surfaces hotter or colder than any tested.
+pub const TESTED_CELL_TS_K: (f64, f64) = (180.0, 340.0);
 
 /// Notes for a configuration whose mean surface pressure is outside the tested range
 /// ([`TESTED_SURFACE_PRESSURE_BAR`]); empty inside it.
