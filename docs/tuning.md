@@ -526,3 +526,22 @@ constants are published values, not tuned.
 | Stratus placement: most stable level pair below ("slingo_lts") | `inv_pressure` | 75000 Pa (at 1 bar; × p₀ / 1 bar since 2026-12-17) | — | fixed (published) | CAM `premib` for CAM4 physics (750 hPa); Slingo (1987) eq. (8): "the most stable layer below 750 mb" |
 | Stratus from lower-tropospheric stability, strat = min(1, max(0, f_ocn (a·LTS + b))), LTS = θ(700 hPa, T interpolated in ln p) − θ_s, open ocean only ("slingo_lts") | `lts_slope`, `lts_intercept` | 0.057 K⁻¹, **−0.5976315328184689** (intercept x81, 2026-12-18; P5 frozen 2026-12-03: −0.3655; published −0.5573) | 0.040–0.075 K⁻¹, −0.75 to −0.35 (my ranges: ±30 % of the slope, ±35 % of the intercept, about the scatter of published LTS regressions; not from a source); `lts_slope = 0` = gate only (diagnostic) | knob (P4); defaults published | Klein & Hartmann (1993, J. Climate 6, 1587–1606) as coded in CAM (`cloud_fraction.F90`, tag cam_cesm2_2_rel, fetched 2026-11-23) and quoted on the CESM forum; the 1993 paper and the CAM3 note NOT read. CAM's −0.125 K/hPa trigger omitted (owner decision (A), 2026-11-23): L26 does not resolve layer inversions |
 | Physical thickness H of low stratiform cloud: each deck of adjacent layers with p > bound and stratiform fraction > 0 keeps min(1, H / D) of its stratiform water, D = Σ Δz | `low_thickness`, `low_thickness_pressure` | 320 m (P5 frozen 2026-12-03, column convective cloud; off for "anvil", where it is not implemented; before: 0, off), 68 000 Pa (at 1 bar; × p₀ / 1 bar since 2026-12-17) | — (fixed when on: 320 m; the source's range 200–500 m is recorded, not a tuning range) | fixed (published) | Wood (2012) p. 2378: field-study median 320 m (Fig. 5b), majority 200–500 m; bound = the ISCCP / CALIPSO-GOCCP low-cloud class (p > 680 hPa) |
+
+### Viewer constants: invented storms (display only; `atlas/detail/storms.rs`)
+
+Not model parameters: they shape the invented storms of the viewer, which never go back into the model, a score, a
+climate class or a station value. Calibrated once on Earth, the same on every planet, never changed for another
+planet (owner, 2026-12-18).
+
+| Constant | Value | Status | Source |
+|---|---|---|---|
+| `SIZE_FACTOR`: a drawn storm's outer radius = factor × min(PI/\|f\|, (π/2)√(U_β/β)) | **0.69** | calibrated once on Earth | Chavas & Reed (2019, eq. 12) give the scaling only qualitatively, with no prefactor; the factor makes the median radius of the 12 m/s wind of the drawn storms of `out/p9/t42_explorer` (measured on the drawn surface wind, 1257 of 1372 drawn points reaching 12 m/s) equal Chavas & Emanuel's (2010, GRL 37, doi:10.1029/2010GL044558) measured median r12, 197 km |
+| Fade with the warm core; end of the drawn life | smoothstep(0, 0.5 K); 18 h | assumption (owner accepted, 2026-12-18) | none |
+
+Change log:
+
+| Date | Constant | Change | Reason |
+|---|---|---|---|
+| 2026-12-18 | `SIZE_FACTOR` (new; before, factor 1) | 1 → 0.40 | Owner's ruling on question 116: calibrate on the published median outer radius, 423 km (Chavas & Emanuel 2010). Solved 0.402 on the 1521 drawn points of the tracking fix, kept to two figures (median 421 km). |
+| 2026-12-18 | `SIZE_FACTOR` | 0.40 → 0.68 | Owner's ruling replacing the first: **the r0 target was wrong.** Chavas & Emanuel's r0 is not measured; it is their measured r12 carried outward with their own outer-model constants. With the viewer's outer model (CLE15 with Donelan drag, W_cool 2 mm/s) r0 = 423 km gives r12 = 89 km, less than half the measured 197 km, and every storm too small (a 77 m/s storm had a radius of largest wind of 4 km). Recalibrated on the measured median r12: solved 0.683 on the 1372 drawn points of the warm-core drawing, kept to two figures (median 195.9 km). Not chosen with reference to any pressure or count. |
+| 2026-12-18 | `SIZE_FACTOR` | 0.68 → **0.69** | The same calibration, measured correctly (code review of the PR): the radius of 12 m/s had been taken from the storm's full-strength profile, also where the drawn storm is faded with its warm core. Measured on the drawn surface wind (the azimuthal mean of the model's tangential wind and the storm's addition as drawn; `storms::drawn_r12`), 0.68 gives a median of 193.4 km over the 1257 of 1372 drawn points that reach 12 m/s, 0.69 gives 197.4 km (solved near 0.689, kept to two figures). Pressures, counts and the wind–pressure check unchanged at the printed precision. |
