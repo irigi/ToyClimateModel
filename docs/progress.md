@@ -5188,7 +5188,7 @@ commands on macOS or Windows.
 **Left behind (git-ignored, my worktree only):** `out/g3b/` (example worlds, 30-day runs, check logs) and `out/readme/`
 (the generated world, its 30-day run, link farms to other sessions' runs). No program of mine is running. Holding.
 
-## 2026-12-18 (3) — Two viewer fixes from Opus 8; storm rulings recorded (branch `viewer-fresh-clone`)
+## 2026-12-18 (9) — Two viewer fixes from Opus 8; storm rulings recorded (branch `viewer-fresh-clone`)
 
 Owner's "Rulings (#115 will be merged)".
 - **`./run` on a fresh clone** (ruling 4): Godot's import cache (`godot/.godot/`) is not in git, and until Godot's
