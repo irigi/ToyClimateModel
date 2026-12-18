@@ -444,6 +444,7 @@ pub fn build_world(
                     "deep_requires_pt",
                     "keep_lowest",
                     "bl_trigger_rh",
+                    "release_cape",
                 ],
             )?;
             let cond = moisture.ok_or("convection \"sbm\" needs a [moisture] block")?;

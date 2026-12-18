@@ -42,6 +42,7 @@ const TJ16_KEYS: &[&str] = &[
     "rh_convection",
     "deep_requires_pt",
     "bl_trigger_rh",
+    "release_cape",
 ];
 const GRAY_FORCING_KEYS: &[&str] = &[
     "type",
@@ -95,6 +96,16 @@ pub(super) fn sbm(
     if keep > 0.0 && shallow != Shallow::None {
         return Err("[convection] keep_lowest needs shallow = \"none\"".into());
     }
+    let release = num(t, "release_cape", 0.0)?;
+    if !(release.is_finite() && release >= 0.0) {
+        return Err(format!(
+            "[convection] release_cape = {release}: expected 0 (off) or a CAPE in J/kg"
+        ));
+    }
+    if release > 0.0 && keep > 0.0 {
+        // the release mixes down to the surface; keep_lowest is a diagnostic switch
+        return Err("[convection] release_cape cannot be combined with keep_lowest".into());
+    }
     Ok(SimplifiedBettsMiller {
         cond: cond.clone(),
         tau: 1.0 / rate(t, tau_key, 1.0 / 7200.0)?,
@@ -102,6 +113,7 @@ pub(super) fn sbm(
         shallow,
         deep_requires_pt: boolean(t, "deep_requires_pt", true)?,
         keep_lowest: keep as usize,
+        release_cape: release,
         bl_trigger_rh: {
             let r = num(t, "bl_trigger_rh", 0.85)?;
             if !(0.0..1.0).contains(&r) {
