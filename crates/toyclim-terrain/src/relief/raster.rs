@@ -89,6 +89,9 @@ pub struct Raster {
     /// the icosphere's triangles (no mean is kept; they set the amplitude of the detail, step b).
     pub age: Vec<f64>,
     pub belt_since: Vec<f64>,
+    /// The icosphere triangle of every pixel: its three corners (cells) and their weights (sum 1), the
+    /// linear interpolation used by the later steps to spread a per-cell correction smoothly.
+    pub corners: Vec<[(u32, f32); 3]>,
     pub report: RasterReport,
 }
 
@@ -162,23 +165,26 @@ pub fn rasterise(m: &Moment, fine: FineGrid, s: RasterSettings, threads: usize) 
             } else {
                 lin(&m.belt_since)
             };
-            out.push((k as u32, lin(&m.elevation), lin(&m.age), belt));
+            let cw = c.map(|(v, w)| (v as u32, w as f32));
+            out.push((k as u32, lin(&m.elevation), lin(&m.age), belt, cw));
         }
         out
     });
     let n = fine.len();
-    let (mut cell, mut z, mut age, mut belt_since) = (
+    let (mut cell, mut z, mut age, mut belt_since, mut corner) = (
+        Vec::with_capacity(n),
         Vec::with_capacity(n),
         Vec::with_capacity(n),
         Vec::with_capacity(n),
         Vec::with_capacity(n),
     );
     for r in rows {
-        for (k, e, a, b) in r {
+        for (k, e, a, b, c) in r {
             cell.push(k);
             z.push(e);
             age.push(a);
             belt_since.push(b);
+            corner.push(c);
         }
     }
     let area: Vec<f64> = (0..nlat).map(|i| fine.row_area(i)).collect();
@@ -320,6 +326,7 @@ pub fn rasterise(m: &Moment, fine: FineGrid, s: RasterSettings, threads: usize) 
         continental,
         age,
         belt_since,
+        corners: corner,
         report: RasterReport {
             iterations: s.iterations,
             cells_without_pixels,

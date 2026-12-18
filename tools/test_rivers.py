@@ -22,6 +22,10 @@ RULE (written 2026-12-18 before the first run of this test):
    without fine land. (b) A world without sea routes into a sink: outflow to sinks = runoff to 1e-9,
    no index −1 wraps. (c) --res coarser than the model rows does not crash. (d) Two reference rivers
    in one model basin count once.
+9. (Added 2026-12-18, owner ruling 4.) `tools/rivers_reference_dai2002.json` holds Table 2 rows 1-10 of
+   Dai & Trenberth (2002): ten rivers numbered 1-10, in descending order of the mouth volume, each
+   discharge equal to the volume converted with 365.25 d (to 1 m3/s), each station point a valid
+   latitude and longitude, no river with more than one point (nothing merged), and the names of the table.
 
 Usage: .venv/bin/python -I tools/test_rivers.py
 """
@@ -142,7 +146,24 @@ def test_review():
           str(out["in_top20"]))
 
 
+def test_dai():
+    import json
+    ref = json.loads((pathlib.Path(__file__).resolve().parent / "rivers_reference_dai2002.json").read_text())
+    rv = ref["rivers"]
+    vols = [r["mouth_vol_km3_yr"] for r in rv]
+    check("9. Dai & Trenberth: rows 1-10 in order of the mouth volume", [r["no"] for r in rv] == list(range(1, 11))
+          and vols == sorted(vols, reverse=True), f"{vols}")
+    conv = max(abs(r["discharge_m3s"] - r["mouth_vol_km3_yr"] * 1e9 / (365.25 * 86400)) for r in rv)
+    check("9. Dai & Trenberth: discharge = volume / 365.25 d", conv <= 0.5, f"max diff {conv:.2f} m3/s")
+    ok = all("points" not in r and -90 <= r["point"][0] <= 90 and -180 <= r["point"][1] <= 360 for r in rv)
+    names = [r["name"] for r in rv]
+    check("9. Dai & Trenberth: one station point each, the table's names", ok and names == [
+        "Amazon", "Congo", "Orinoco", "Changjiang", "Brahmaputra", "Mississippi", "Yenisey", "Parana", "Lena", "Mekong"],
+        f"{names}")
+
+
 def main():
+    test_dai()
     nlat, nlon = 40, 80
     lat, (J, I) = grid(nlat, nlon)
     runoff = 1e-5 * (1 + 0.5 * np.sin(I / 7.0))  # kg m-2 s-1

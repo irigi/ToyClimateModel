@@ -6,6 +6,9 @@
     .venv/bin/python -I tools/g3b_plot.py compare --out FIG BASE_DIR EDIT_DIR[:label[:W,E,S,N]] ...
                                      # edited worlds beside the base: map, difference, coasts;
                                      # W,E,S,N zooms both panels (degrees, -180..180)
+    .venv/bin/python -I tools/g3b_plot.py paint --out FIG EARTH_NPY WORLD_DIR[:label[:LAT]] ...
+                                     # painted worlds: the image, the world, a profile along
+                                     # latitude LAT, hypsometry against Earth's
 
 A world directory holds `heightmap.npy` (row 0 north, column 0 at 0° E) and `world.json`.
 Maps are drawn from -180° to 180° (turned), thinned to at most 1440 columns for the figure.
@@ -124,6 +127,58 @@ def cmd_compare(a):
     fig.savefig(a.out, dpi=110, bbox_inches="tight")
 
 
+def cmd_paint(a):
+    from PIL import Image
+
+    e = np.load(a.earth, mmap_mode="r")
+    e = np.asarray(e[::3, ::3], dtype=np.float32)
+    worlds = []
+    for spec in a.worlds:
+        d, _, rest = spec.partition(":")
+        label, _, lat = rest.partition(":")
+        h, j = load(d)
+        worlds.append((h, label or j["name"], j, float(lat or 0)))
+    n = len(worlds)
+    fig = plt.figure(figsize=(14, 3.2 * n + 3.0))
+    gs = fig.add_gridspec(n + 1, 3, width_ratios=[1, 1, 0.8])
+    root = pathlib.Path(a.root)
+    for k, (h, label, j, lat) in enumerate(worlds):
+        s = j["settings"]
+        img = Image.open(root / s["image"]["file"]).convert("RGB")
+        img = np.roll(np.asarray(img), img.size[0] // 2, axis=1)
+        ax = fig.add_subplot(gs[k, 0])
+        ax.imshow(img, extent=extent(), interpolation="nearest")
+        if s.get("ridges"):
+            r = np.asarray(Image.open(root / s["ridges"]["file"]).convert("L"))
+            r = np.roll(r, r.shape[1] // 2, axis=1)
+            ax.contour(np.linspace(-180, 180, r.shape[1]), np.linspace(90, -90, r.shape[0]), r, [0.5],
+                       colors="r", linewidths=0.8)
+        for rl in s.get("ridge", []):
+            p = np.array(rl["path"])
+            ax.plot((p[:, 0] + 180) % 360 - 180, p[:, 1], "r-", lw=1)
+        ax.axhline(lat, color="w", lw=0.6, ls="--")
+        ax.set_title(f"{label}: painted image ({s['image']['mode']}), strokes red", fontsize=9)
+        ax.tick_params(labelsize=7)
+        r = j["report"]
+        hy = j["hypsometry"]
+        topo(fig.add_subplot(gs[k, 1]), h,
+             f"world {r['nlat']}×{r['nlon']}: land {hy['land_fraction']:.3f} (image {r['land_image']:.3f}), "
+             f"coast mismatch {r['coast_mismatch']}\nmean land {hy['mean_land_m']:.0f} m, "
+             f"ocean {hy['mean_ocean_depth_m']:.0f} m, max {hy['max_m']:.0f} m")
+        ax = fig.add_subplot(gs[k, 2])
+        jj = int((90 - lat) / 180 * h.shape[0])
+        ax.plot(np.linspace(-180, 180, h.shape[1]), h[jj] / 1000, lw=0.8)
+        ax.axhline(0, color="k", lw=0.4)
+        ax.set_title(f"profile at {lat:.0f}°", fontsize=9)
+        ax.set_xlabel("longitude", fontsize=8)
+        ax.set_ylabel("height [km]", fontsize=8)
+        ax.tick_params(labelsize=7)
+    ax = fig.add_subplot(gs[-1, :])
+    hyps(ax, [(e, "Earth (ETOPO5)")] + [(h, label) for h, label, _, _ in worlds])
+    fig.tight_layout()
+    fig.savefig(a.out, dpi=100)
+
+
 def main():
     ap = argparse.ArgumentParser()
     sp = ap.add_subparsers(dest="cmd", required=True)
@@ -134,8 +189,13 @@ def main():
     p.add_argument("--out", required=True)
     p.add_argument("base")
     p.add_argument("edits", nargs="+")
+    p = sp.add_parser("paint")
+    p.add_argument("--out", required=True)
+    p.add_argument("--root", default=".")
+    p.add_argument("earth")
+    p.add_argument("worlds", nargs="+")
     a = ap.parse_args()
-    {"import": cmd_import, "compare": cmd_compare}[a.cmd](a)
+    {"import": cmd_import, "compare": cmd_compare, "paint": cmd_paint}[a.cmd](a)
 
 
 if __name__ == "__main__":
