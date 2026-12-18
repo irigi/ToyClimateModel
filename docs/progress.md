@@ -4895,7 +4895,10 @@ change. Files: `tools/rivers.py`, `tools/export_layers.py`, `tools/make_atlas.py
   windows only, side by side. Up to 6 h in total on 2 threads is approved, to start only after the Earth chain in the
   main folder has finished. The boxes and the criterion do not change. If the row is still not met, it is recorded
   so, the term stays off by default, and SPEC's row is reported to the owner as not met; no further variants.
-  - State: `out/q56/coupled` is empty, so the chain has not finished. Nothing started.
+  - State: `out/q56/coupled` is empty, so the chain has not finished. Nothing has run yet. A waiting job,
+    `out/q190/wait_and_run.sh` in this worktree, checks the chain's queue log every 15 min. It starts only on
+    "done coupled view<k> rc=0", runs the per-step term, three downscalings and the boxes on 2 threads within 6 h,
+    and gives up if the chain stops. It uses a snapshot of the tools taken at this commit.
 - Step 9 still waits for the owner's word.
 
 ### Built for question 190: `tools/orographic_steps.py` (not run on the viewer year yet)
@@ -4929,6 +4932,7 @@ change. Files: `tools/rivers.py`, `tools/export_layers.py`, `tools/make_atlas.py
   - The refactor kept every window's transform for the monthly `--orographic` path too: more than 10 GB on a 60″
     heightmap. The cache is now only for the per-step tool (complex64, about 0.45 GB at 1/12°); the monthly term
     transforms each window when used. New rule 4 check: cached = uncached to 1.2e-8 of the maximum.
+- `scripts/check` OK, before and after the review fixes.
 - The 2-day viewer test (`out/q56/view_test`, read only) cannot be used: it covers one month, and the monthly lapse
   rate needs a year.
 - `make_atlas`: the reason given for `orographic_precip` now reads "off by default (owner ruling on question 129)";
