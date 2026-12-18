@@ -216,6 +216,36 @@ fn unknown_and_unimplemented_keys_are_errors() {
     assert!(Config::parse(&base("").replace("schema = 2", "schema = 3")).is_err());
 }
 
+/// Question 111: the mean surface pressure outside the tested range is named at the start;
+/// inside it (the default 1 bar, and both ends) nothing is said.
+#[test]
+fn tested_range_notes_name_the_surface_pressure() {
+    let orbit = "[orbit]\nsemi_major_axis = 1.0\n";
+    assert!(Config::parse(&base(orbit))
+        .unwrap()
+        .tested_range_notes()
+        .is_empty());
+    for (p, outside) in [
+        (30000.0, true),
+        (50000.0, false),
+        (300000.0, false),
+        (400000.0, true),
+    ] {
+        let extra = format!(
+            "{orbit}[atmosphere]\nsurface_pressure = {p:.1}\ncomposition = {{ N2 = 1.0 }}\n"
+        );
+        let c = Config::parse(&base(&extra)).unwrap();
+        let n = c.tested_range_notes().join("\n");
+        assert_eq!(!n.is_empty(), outside, "{p}: {n}");
+        if outside {
+            assert!(
+                n.contains("outside the range this model has been tested in (0.5–3 bar"),
+                "{n}"
+            );
+        }
+    }
+}
+
 #[test]
 fn envelope_warnings_fire_outside_the_envelope() {
     let c = Config::parse(&base(
