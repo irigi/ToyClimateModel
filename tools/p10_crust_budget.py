@@ -25,8 +25,17 @@ CLIFT = {
     "arcs": "3.78 gross, 2.45 net of 1.33 forearc erosion (Table 1)",
     "arc magma made (also on ocean)": "3.78 (Table 1)",
     "sea floor turned continental": "none (oceanic plateaus accreted ≤ 1.1)",
-    "sea floor made [km²/a]": "3.41 (Bird 2003)",
-    "sea floor subducted [km²/a]": "2.89 (Table 1)",
+    "arc magma accreted from sunk sea floor": "88 % of arc crust in the Taiwan collision (Fig. 6)",
+    "arc magma sunk": "the other 12 %",
+    "hotspot crust made": "1.1 oceanic plateaus + 0.12 continental flood basalts (§7.1–7.2)",
+    "hotspot crust on continents (plume)": "0.12 flood basalts, and what plateaus are accreted (unknown)",
+    "hotspot crust capped at h_max": "none",
+    "plateau crust sunk": "unknown share; seamounts mostly subducted (§7.1)",
+    "sea floor made [km²/a]": "Bird 2003 Table 3: 3.40 all divergent (ridges 3.01)",
+    "sea floor subducted [km²/a]": "2.89 (Table 1); Bird: subduction zones 2.73 + oceanic convergence 0.23",
+    "continental area made by stretching [km²/a]": "Bird: continental rifts 0.36",
+    "continental area turned from sea floor [km²/a]": "none listed",
+    "continental area removed by collisions [km²/a]": "Bird: continental convergence 0.43",
 }
 
 
@@ -87,10 +96,22 @@ def world(path):
         "arcs": b["arc"] * km3 * per_a,
         "arc magma made (also on ocean)": b.get("arc_made", 0) * km3 * per_a,
         "sea floor turned continental": b["turned"] * km3 * per_a,
+        "arc magma accreted from sunk sea floor": b.get("arc_accreted", 0) * km3 * per_a,
+        "arc magma sunk": b.get("arc_sunk", 0) * km3 * per_a,
+        "hotspot crust made": b.get("plume_made", 0) * km3 * per_a,
+        "hotspot crust on continents (plume)": b.get("plume", 0) * km3 * per_a,
+        "hotspot crust capped at h_max": b.get("plume_capped", 0) * km3 * per_a,
+        "plateau crust sunk": b.get("plume_sunk", 0) * km3 * per_a,
         "sea floor made [km²/a]": b["new_ocean_area"] * r_km**2 * per_a,
         "sea floor subducted [km²/a]": b["subducted_ocean_area"] * r_km**2 * per_a,
+        "continental area made by stretching [km²/a]": b.get("stretched_area", 0) * r_km**2 * per_a,
+        "continental area turned from sea floor [km²/a]": b.get("turned_area", 0) * r_km**2 * per_a,
     }
-    print("| term | model [km³/a] | Clift et al. 2009 [km³/a] |\n|---|---|---|")
+    a0 = b.get("continental_area_start", 0.0)
+    if a0 > 0:
+        removed = a0 + b.get("turned_area", 0) + b.get("stretched_area", 0) - cont.mean() * 4 * np.pi
+        model["continental area removed by collisions [km²/a]"] = removed * r_km**2 * per_a
+    print("| term | model [km³/a or km²/a] | Clift et al. 2009, Bird 2003 |\n|---|---|---|")
     for k, v in model.items():
         print(f"| {k} | {v:.2f} | {CLIFT[k]} |")
     print(

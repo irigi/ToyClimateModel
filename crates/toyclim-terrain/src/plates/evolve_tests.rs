@@ -5,8 +5,9 @@
 //! - row 9 and the budget (row 10, 1e-9) at every tenth step and the last (`tests::check_cover`);
 //! - never fewer than 4 plates at any check after the first 100 Myr; nothing above h_max (the
 //!   thickest crust, and no deposit past it counted);
-//! - row 2: the land fraction of the last moment within 0.01 of the target on the icosphere and
-//!   the heightmap (`generate::finish`);
+//! - row 2 (owner's ruling 1 of question 107): the land fraction of the **start** moment within
+//!   0.01 of the target on the icosphere and its map (`generate::set_water`), the last moment's
+//!   ocean volume equal to the start's to 1e-9, its land reported;
 //! - *pits (owner's order of 2026-12-17, PR F1, step 6, replacing PR E2's check of thin cells):*
 //!   continental cells whose neighbours are all continental and which lie more than 1.5 km below
 //!   the lowest of them: at most 0.2 % of the continental cells;
@@ -206,13 +207,15 @@ fn acceptance_ten_seeds() {
             .fold((0.0, 0.0), |a, b| (a.0 + b.0, a.1 + b.1));
         let sea_age = sa / sw;
         let line = format!(
-            "{line}; land {:.4} / {:.4} (target {}); continental area {:.3}{}; sea floor mean age {sea_age:.0} Myr, \
-             oldest {:.0} Myr; heights {:.0} to {:.0} m",
+            "{line}; land at the start {:.4} / {:.4} (target {}), at the end {:.4} / {:.4}, water kept to {:.1e}; \
+             continental area {:.3}; sea floor mean age {sea_age:.0} Myr, oldest {:.0} Myr; heights {:.0} to {:.0} m",
+            r.start_land_icosphere,
+            r.start_land_heightmap,
+            r.land_target,
             r.land_icosphere,
             r.land_heightmap,
-            r.land_target,
+            r.water_error,
             r.continental_area,
-            r.continent_warning.as_ref().map(|w| format!(" (WARNING: {w})")).unwrap_or_default(),
             (0..h.grid.len()).filter(|&w| !m.continental[w]).map(|w| m.age[w]).fold(0.0, f64::max),
             r.lowest_m,
             r.highest_m
@@ -221,9 +224,10 @@ fn acceptance_ten_seeds() {
         let line = format!("{line}; {}; pits {pit} of {land}", crust_line(&h, &m));
         eprintln!("{line}");
         assert!(pit * 500 <= land, "seed {seed}: pits");
+        assert!(r.water_error <= 1e-9, "seed {seed}: row 2, water");
         for (what, f) in [
-            ("icosphere", r.land_icosphere),
-            ("heightmap", r.land_heightmap),
+            ("icosphere", r.start_land_icosphere),
+            ("heightmap", r.start_land_heightmap),
         ] {
             assert!(
                 (f - r.land_target).abs() <= LAND_TOLERANCE,

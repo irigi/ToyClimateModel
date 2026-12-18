@@ -57,6 +57,7 @@ fn ocean(made: f64) -> PlateCrust {
         belt: None,
         rest: None,
         under: None,
+        plume: 0.0,
     }
 }
 
@@ -304,6 +305,7 @@ fn rigid_motion() {
         belt: None,
         rest: None,
         under: None,
+        plume: 0.0,
     };
     let pole = normalize([0.3, -0.5, 0.8]);
     let steps = 360;
@@ -485,6 +487,7 @@ fn closing_ocean() {
                 belt: None,
                 rest: None,
                 under: None,
+                plume: 0.0,
             }
         },
         2,
@@ -561,6 +564,7 @@ pub(super) fn three_plates(level: usize, threads: usize) -> Plates {
             belt: None,
             rest: None,
             under: None,
+            plume: 0.0,
         },
         threads,
     )
@@ -628,6 +632,7 @@ pub(super) fn wandering_plates(
             belt: None,
             rest: None,
             under: None,
+            plume: 0.0,
         },
         threads,
     );

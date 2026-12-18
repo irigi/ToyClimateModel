@@ -58,7 +58,10 @@ pub struct RiftSettings {
     /// doi:10.1029/2001GC000252, Table 3: mean relative velocity at oceanic spreading ridges,
     /// 46.6 mm/a = 0.0073 rad/Myr on Earth.
     pub opening: f64,
-    /// Fewer plates than this: the largest plate is split at once (design 5.8).
+    /// Fewer plates than this: the largest plate is split at once (design 5.8). **Source:** Bird
+    /// (2003), doi:10.1029/2001GC000252, Table 1: 7 plates larger than 1 sr (Pacific, Africa,
+    /// Antarctica, North America, Eurasia, Australia, South America; 10.18 sr, 81 % of the sphere;
+    /// owner's ruling 2 of question 107). A setting of each world.
     pub min_plates: usize,
     /// Amplitude of a cut's wander \[cell edges\] (design 5.6: noise of 2–4 cells). *Assumption.*
     pub wander_edges: f64,
@@ -72,7 +75,7 @@ impl Default for RiftSettings {
             wait_myr: 100.0,
             every_myr: 10.0,
             opening: 0.0073,
-            min_plates: 5,
+            min_plates: 7,
             wander_edges: 2.0,
         }
     }

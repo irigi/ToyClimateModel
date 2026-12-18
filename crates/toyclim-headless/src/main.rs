@@ -110,9 +110,9 @@ enum WorldCmd {
         #[arg(long)]
         force: bool,
     },
-    /// Generate a world from a plate history (G1, short form: old continental cores, plates with
-    /// drawn motions, collisions, belts, rifting, arcs, eroded crust laid down at the margins; no
-    /// hotspots, fine relief or drainage yet) and write its last moment through the import path.
+    /// Generate a world from a plate history (G1, short form: cores, plates with drawn motions,
+    /// collisions, belts, rifting, arcs, eroded crust at margins; no hotspots, fine relief or drainage
+    /// yet) and write its last moment. --land sets the water at the start; it is kept after.
     Generate {
         #[arg(long)]
         seed: u64,
@@ -125,7 +125,7 @@ enum WorldCmd {
         /// Icosphere level of the history (overrides the settings).
         #[arg(long)]
         level: Option<usize>,
-        /// Land fraction of the last moment (overrides the settings).
+        /// Land fraction of the start; it sets the world's water, kept after (overrides the settings).
         #[arg(long)]
         land: Option<f64>,
         #[arg(long, default_value = "cases/worlds/testworld_t21.toml")]
@@ -246,14 +246,14 @@ fn main() -> Result<()> {
             };
             let (w, r) = world::generate_world(&req).map_err(anyhow::Error::msg)?;
             eprintln!(
-                "land fraction: target {}, icosphere {:.4}, heightmap {:.4}{}",
+                "land fraction: start {:.4} (target {}, map {:.4}{}); last moment {:.4} (map {:.4}), water kept to {:.1e}",
+                r.start_land_icosphere,
                 r.land_target,
+                r.start_land_heightmap,
+                r.land_reason.as_ref().map(|s| format!("; {s}")).unwrap_or_default(),
                 r.land_icosphere,
                 r.land_heightmap,
-                r.land_reason
-                    .as_ref()
-                    .map(|s| format!(" ({s})"))
-                    .unwrap_or_default()
+                r.water_error
             );
             eprintln!(
                 "heights {:.0} to {:.0} m (allowed {:.0} to {:.0}); sea level {:.0} m; {} plates, {} pieces, \
@@ -273,9 +273,6 @@ fn main() -> Result<()> {
                 "rifts: {} ({} to keep the number of plates); continental area {:.3}",
                 r.rifts, r.rifts_for_number, r.continental_area
             );
-            if let Some(w) = &r.continent_warning {
-                eprintln!("WARNING: {w}");
-            }
             eprintln!("missing: {}", r.missing);
             println!("{}", w.case.display());
             Ok(())
@@ -658,6 +655,8 @@ fn run_model(config: &Config, out: &Path, restart_dir: Option<&Path>) -> Result<
     let first_diag = (model.time(), model.diagnostics());
     let meta_path = out.join("meta.json");
     let health = |model: &dyn Model| write_health(model, &first_diag, &planet, &meta_path);
+    // steps with a vertical Courant number above 0.8 already reported in the log
+    let mut vertical_warned = 0u64;
     while model.step_count() < total {
         model.step();
         let s = model.step_count();
@@ -685,8 +684,13 @@ fn run_model(config: &Config, out: &Path, restart_dir: Option<&Path>) -> Result<
             health(model.as_ref())?;
             let crash = out.join("restart_crash");
             dump_restart(model.as_ref(), config, &crash)?;
+            let vertical = model
+                .health()
+                .and_then(|h| vertical_courant_note(&h))
+                .map(|n| format!("; {n}"))
+                .unwrap_or_default();
             bail!(
-                "non-finite state at step {s} (t = {:.3} d); state dumped to {}",
+                "non-finite state at step {s} (t = {:.3} d){vertical}; state dumped to {}",
                 model.time() / 86400.0,
                 crash.display()
             );
@@ -717,10 +721,28 @@ fn run_model(config: &Config, out: &Path, restart_dir: Option<&Path>) -> Result<
                 .find(|(n, _)| *n == "max_courant")
                 .map(|x| x.1)
                 .unwrap_or(f64::NAN);
+            let h = model.health();
+            let vertical = h
+                .as_ref()
+                .and_then(|h| h.get("vertical_courant_last"))
+                .map(|p| format!("  vertical {}", courant_text(&p["value"])))
+                .unwrap_or_default();
             log::info!(
-                "step {s:>7}  day {:>9.3}  max Courant {courant:.3}",
+                "step {s:>7}  day {:>9.3}  max Courant {courant:.3}{vertical}",
                 model.time() / 86400.0
             );
+            if let Some(h) = &h {
+                let n = h["vertical_steps_above_warn"].as_u64().unwrap_or(0);
+                if n > vertical_warned {
+                    log::warn!(
+                        "vertical Courant number above {} on {} steps since the last log line; {}",
+                        toyclim_core::primitive::health::WARN,
+                        n - vertical_warned,
+                        vertical_courant_note(h).unwrap_or_default()
+                    );
+                    vertical_warned = n;
+                }
+            }
         }
     }
     if let Some(w) = &weather {
@@ -735,6 +757,33 @@ fn run_model(config: &Config, out: &Path, restart_dir: Option<&Path>) -> Result<
     health(model.as_ref())?;
     dump_restart(model.as_ref(), config, &out.join("restart"))?;
     Ok(())
+}
+
+/// The vertical Courant numbers of a run-health record (last step and largest, with level,
+/// σ, place and day), for the log and error messages; None when the model records none.
+fn vertical_courant_note(h: &serde_json::Value) -> Option<String> {
+    let f = |p: &serde_json::Value| -> Option<String> {
+        Some(format!(
+            "{} at level {} (σ {:.4}), {:.1}° lat {:.1}° lon, day {:.3}",
+            courant_text(&p["value"]),
+            p["level"].as_u64()?,
+            p["sigma"].as_f64()?,
+            p["lat"].as_f64()?,
+            p["lon"].as_f64()?,
+            p["day"].as_f64()?
+        ))
+    };
+    Some(format!(
+        "vertical Courant number |σ̇| Δt/Δσ of the last step {}; largest of the run {}",
+        f(&h["vertical_courant_last"])?,
+        f(&h["vertical_courant_max"])?
+    ))
+}
+
+/// A Courant number from the run-health JSON: serde writes a non-finite value as null.
+fn courant_text(v: &serde_json::Value) -> String {
+    v.as_f64()
+        .map_or_else(|| "non-finite".to_string(), |c| format!("{c:.3}"))
 }
 
 /// Write the model's run-health record (if any) into `meta.json` under `run_health`,

@@ -1787,8 +1787,8 @@ of masks and ridges).
   is exact; about 1 Gyr from a start of old continental cores, with moments saved.
   - **G1a:** motion about Euler poles; new ocean crust in gaps, subduction in overlaps;
     isostatic elevation (bimodal hypsometry); ocean depth from seafloor age (depth ∝ √age,
-    Parsons & Sclater 1977); sea level from a conserved ocean volume, set so that the final
-    moment has the requested land fraction.
+    Parsons & Sclater 1977); sea level from a conserved ocean volume, set so that the start
+    moment has the requested land fraction (owner's ruling 1 of question 107, 2026-12-17).
   - **G1b:** trenches and arcs, continental collision with crust volume conserved, joining
     of plates along recorded sutures, rifting of large old continents, hotspot chains, decay
     of mountain belts with their age.
@@ -1811,7 +1811,9 @@ Fetch the cited papers before implementing; the paper wins.
 **Accept:**
 
 1. Deterministic: same seed and parameters give an identical heightmap on 1 and 8 threads.
-2. Land fraction within 0.01 of the target.
+2. Land fraction of the start moment within 0.01 of the target; the ocean volume of the last
+   moment equal to the start's to 1e-9; the last moment's land fraction reported (owner's
+   ruling 1 of question 107, 2026-12-17: a world keeps its water).
 3. Hypsometry bimodal with modes within ±1 km of Earth's (measured on ETOPO) for Earth-like
    parameters; *record* otherwise.
 4. *Record:* topography power-spectrum slope against ETOPO; drainage area–length exponent

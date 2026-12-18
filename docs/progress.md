@@ -58,7 +58,7 @@ Format per SPEC.md §10 item 10. Newest entry at the bottom.
 | PV Vegetation–climate feedback (new 2026-12-07, between P7 and P8) | 2026-12-13 (branch `pv-vegetation`): item 1 (single-column tests) passes, item 2 (`mode = "off"` bitwise) regress PASS; no 3-D coupling yet. **To do in item 3:** the climate accumulator into the restart file; the seasonal tree form decided (question 37, ruling 7); the Earth land-mean bucket of 150 kg m⁻² checked on the Earth map; vegetation roughness must be combined with `land_z0` before terrain roughness is ever non-zero (owner, 2026-12-15, ruling 6); season-aware tree form `gdd_a11` column stage built behind `tree_form` (default `brovkin1997`, 2026-12-16) |
 | P8 Local statistics, downscaling, biomes, exports | not started |
 | P9 Viewer | **V0 done 2026-12-07** (branch `p9-v0-explorer`, stacked on `explorer`): Explorer and Expert modes, timeline, 7 maps, climate chart, playback of saved runs. **V1 mostly done 2026-12-07** (branch `p9-v1-weather`, stacked on V0): weather stream (bitwise neutral), winds with isobars, ocean drift, heat transport, meteogram; P/PET and the monsoon annotation wait for papers (question 23). Screenshots `docs/figures/P9/` for the owner |
-| P10 World generator | spec accepted 2026-12-07 (SPEC.md P10); **stages revised 2026-12-13** (plate history in place of the snapshot G1, import first; `docs/plans/p10-tectonic-history.md`, accepted by the owner's merge of PR #29 on 2026-12-15, which went into `p6b-q35`; brought to main by the review-fixes PR); G1–G3 run in parallel with the physics; **G3a (import) built 2026-12-16** (branch `p10-g3a-import`): rows 7 and 6 (ETOPO part) met bitwise; G1a not started; **G1a built 2026-12-16** (branch `p10-g1a`): rows 8, 9, 12 met, row 11 not met (question 52); import record waits for the heightmap; **plates design built 2026-12-17** (worktree `tcm-wt-plates`): #61, #62 merged (rows 2, 8, 9, 11, 12); PR C #64 (collisions, belts, joins, decay; row 10; questions 101, 102 ruled); PR D (`toyclim world generate --seed N`, short form: three worlds meet row 2, one ran 1 year at T21 without abort); PR E1 #68 merged (joining rules of 2026-12-17, row 9 by three cover checks, question 103); **PR E2 (rifting, motions) 2026-12-17**: acceptance on ten unseen seeds passes (rows 2, 8, 9, 10, 11, 12), questions 104 and 105 closed, #76 merged; **PR F1 (crust budget: margins, arcs, rest thickness, pit check) 2026-12-17**: acceptance passes on ten seeds, question 106 closed, CHECKPOINT on question 107 (plate activity); missing hotspots, fine relief, erosion |
+| P10 World generator | spec accepted 2026-12-07 (SPEC.md P10); **stages revised 2026-12-13** (plate history in place of the snapshot G1, import first; `docs/plans/p10-tectonic-history.md`, accepted by the owner's merge of PR #29 on 2026-12-15, which went into `p6b-q35`; brought to main by the review-fixes PR); G1–G3 run in parallel with the physics; **G3a (import) built 2026-12-16** (branch `p10-g3a-import`): rows 7 and 6 (ETOPO part) met bitwise; G1a not started; **G1a built 2026-12-16** (branch `p10-g1a`): rows 8, 9, 12 met, row 11 not met (question 52); import record waits for the heightmap; **plates design built 2026-12-17** (worktree `tcm-wt-plates`): #61, #62 merged (rows 2, 8, 9, 11, 12); PR C #64 (collisions, belts, joins, decay; row 10; questions 101, 102 ruled); PR D (`toyclim world generate --seed N`, short form: three worlds meet row 2, one ran 1 year at T21 without abort); PR E1 #68 merged (joining rules of 2026-12-17, row 9 by three cover checks, question 103); **PR E2 (rifting, motions) 2026-12-17**: acceptance on ten unseen seeds passes (rows 2, 8, 9, 10, 11, 12), questions 104 and 105 closed, #76 merged; **PR F1 (crust budget: margins, arcs, rest thickness, pit check) 2026-12-17**: acceptance passes on ten seeds, question 106 closed; **question 107 ruled 2026-12-17, built 2026-12-18**: #80 (constant water), #81 (7 plates, joins keep the clock, accreted arcs, stretched margins), PR 3 (hotspots), each acceptance on ten seeds passes; CHECKPOINT, questions 109 (sourced start, default length) and 110 (stretching width); missing fine relief, erosion |
 | P11 Extended envelope | needs go-ahead |
 
 ## Versions
@@ -2460,27 +2460,248 @@ Question 107.
 ### Not done
 Hotspots (5.7) wait for the answer to question 107. The correction of `turned` is proposed, not built.
 
+## 2026-12-18 — P10 plates: question 107 answered — constant water, plate activity, hotspots — CHECKPOINT (PRs #80, #81, PR 3; worktree `tcm-wt-plates`)
+
+Order "Question 107 answered: constant water, plate motions, stretching, arcs; then hotspots". Question 107 resolved by
+the owner's rulings 1–7 (moved to the closed questions). Merge order: #80 (`p10-water`), #81 (`p10-activity`, contains
+#80), PR 3 (`p10-hotspots`, contains both).
+
+### PR 1 (#80): a world keeps its water (ruling 1)
+- `land_fraction` sets the ocean volume once, at the start (`generate::set_water`), constant after; snapshots use it.
+  Row 2 (SPEC.md P10, plan 5.4, design 6): start land within 0.01; the water the last moment holds (from its heights) =
+  the start's to 1e-9; last land reported. CLI help and output follow; the continent warning is gone.
+- Review: the water check compared the stored volume with itself (fixed: measured from heights); a save without a start
+  water divided by `MIN_POSITIVE` (fixed). Measured water errors 5.2e-16, 5.1e-15, 5.3e-16 (worlds 1–3).
+- Worlds 1–3 at 1000 Myr: land 0.273 / 0.296 / 0.292, median land 1376 / 1424 / 1710 m (before: 3651 / 1512 / 3598).
+- **T21 year of seed 1: energy closure 0.555 W/m² (before 1.34)**; 365 days, Courant max 0.421, water −1.8e-5 mm/day;
+  tropics 22.0 °C, continents no longer much colder than the sea, ITCZ 5–15° N.
+- Acceptance, seeds 301–310 (all ignored tests, 1876 s): pass. End land 0.253–0.321, median land 1262–2031 m, pits 0–4.
+  (Its water check was the one before the review fix; worlds 1–3 checked with the fixed one.)
+
+### PR 2 (#81): plate activity (rulings 2–5)
+- `min_plates` 7 (Bird 2003 Table 1: seven plates > 1 sr, 10.18 sr, 81 %). Joins keep the clock; a split holds both
+  halves. Ruling 4: a sea-floor cell turned by a collision, margin or accreted arc keeps only its arc magma
+  (`strip_ocean`); a partial deposit never on an ocean cell enclosed by continent of any piece. Ruling 5: arc magma on
+  sunk sea floor accreted with share 0.88 (Clift et al. 2009, Fig. 6 caption), the rest sinks; stretching at opening
+  coasts, width `stretch_km` 100 km = half the mean of Clift 2009's continent–ocean transitions (50 km volcanic, 150 km
+  non-volcanic, p. 88). **Open:** the review doubts a transition width is a stretched-margin width; the fallback is 300 km
+  as an assumption, and a rifted-margin width or β compilation is needed (none in `out/papers`; question 110).
+- Review (5 findings, all fixed): deposits nearest first again (unfinished-first sent them across a continent);
+  enclosure tested against all pieces, only for new turns, a leftover to the nearest skipped cell rather than past h_max;
+  no thin receiver on a piece without continent; stretching tested at the default width.
+- Tests (`activity_tests.rs`): stretching keeps volume to 1e-9, makes 0.036 sr (100 km) / 0.255 sr (1000 km), no donor
+  below the margin thickness; accreted 0.8800 of the carried magma, accreted + sunk = carried to 1e-9; a join leaves the
+  clock unchanged.
+- Acceptance, seeds 301–310 (2296 s): **pass** (rows 8, 9, 11, 12 bitwise; start land within 0.01; water ≤ 8.3e-15). At
+  1000 Myr: land 0.210–0.259, continental area 0.257–0.319, median land 1412–1953 m, sea-floor mean age 155–212 Myr,
+  volume 0.58–0.76 of the start, pits 1–4 of ≈ 2700. Ocean cells enclosed by continent 11–12 per world (F1: 10–14).
+- Figures (`docs/figures/P10/plates/p10_world_s{1,2,3}_history.png` on #81, opened): 7 plates in every panel; at 250 Myr
+  two or three large continents with brown/white belts on their edges; by 1000 Myr five or six mid-size continents and
+  many islands, ragged coasts, green ridges in every ocean. Interiors are speckled with low (light yellow) cells at
+  750–1000 Myr (seeds 2, 3), probably cells filled from sea floor or partly filled; not measured.
+
+### Step 3: budget, ten seeds (worlds 1–10, mean (range), per year)
+| term | PR 2 (no hotspots) | PR 3 (with hotspots) | Clift et al. 2009 / Bird 2003 |
+|---|---|---|---|
+| eroded (decay) [km³] | 5.12 (3.95–5.92) | 5.07 (4.51–6.00) | 2.9 (1.8 river export + 1.1 delamination) |
+| returned to margins [km³] | 0.42 (0.33–0.48) | 0.42 (0.37–0.50) | 0.15 |
+| arcs [km³] | 1.39 (1.11–1.65) | 1.35 (1.12–1.54) | 2.45 net (3.78 gross) |
+| arc magma accreted from sunk sea floor [km³] | 0.44 (0.37–0.52) | 0.42 (0.37–0.49) | 88 % of it (Taiwan) |
+| arc magma sunk [km³] | 0.06 (0.05–0.07) | 0.06 (0.05–0.07) | 12 % |
+| hotspot crust made [km³] | — | 1.22 (1.21–1.22) | 1.1 + 0.12 |
+| hotspot crust on continents [km³] | — | 0.18 (0.16–0.19) | 0.12 flood basalts (+ accreted plateaus, unknown) |
+| hotspot crust capped [km³] | — | 0.10 (0.04–0.21) | — |
+| plateau crust sunk [km³] | — | 0.69 (0.46–0.85) | unknown; seamounts mostly subducted |
+| sea floor made [km²] | 2.25 (1.83–2.58) | 2.18 (1.90–2.46) | 3.40 all divergent (ridges 3.01) |
+| sea floor subducted [km²] | 1.94 (1.59–2.26) | 1.88 (1.62–2.10) | 2.89 (Clift); 2.73 + 0.23 (Bird) |
+| continental area made by stretching [km²] | 0.05 (0.03–0.07) | 0.06 (0.05–0.07) | 0.36 continental rifts |
+| continental area turned from sea floor [km²] | 0.24 (0.19–0.29) | 0.24 (0.17–0.28) | none listed |
+| continental area removed by collisions [km²] | 0.36 (0.27–0.44) | 0.35 (0.28–0.42) | 0.43 continental convergence |
+
+Collisions remove area at Bird's rate; stretching makes a seventh of his rifts' (the 100 km width reaches one cell row at
+level 5); sea floor is made at two thirds of Bird's; the decay erodes 1.8 × Clift's sinks. Area 0.24–0.32 at 1 Gyr, never
+above 0.50.
+
+### Step 4: diagnosis, high land with Earth's water (no change)
+- The water for land 0.30 at the start is 1.21–1.29 × Earth's 1.335e9 km³ (1.717e9, 1.614e9, 1.660e9 km³, seeds 1–3).
+  With Earth's water: at 250 Myr land 0.359 / 0.388 / 0.385, median land 2198 / 1718 / 2195 m; at 1000 Myr 2.2–2.6 km.
+- Start (seed 1): continental 0.409 of the sphere, 37–45 km thick (median 40.9); its elevation −308 / 269 / 875 m (10 /
+  50 / 90 %); land 0.298, median land 425 m, continent flooded 0.111 of the sphere. Water over sea floor 1.705e9 km³
+  (0.591 of the sphere, mean depth 5656 m, mean age 86 Myr); over flooded continent 1.44e7 km³ (1 %, 254 m).
+- So the excess water sits in deep, old ocean basins (start ages 0–150 Myr, mean 86; 140–225 Myr later, against Earth's
+  ≈ 60, Müller et al. 2008, not read), not on drowned margins. The hypothesis holds only in part: the start has no thin margin band, continents are a
+  cliff, and lowering the sea ≈ 1.3 km exposes nearly all of them. Proposal as question 109.
+
+### PR 3: hotspots (design 5.7, ruling 7)
+- 10 points fixed in the world frame, own random stream (N an *assumption*; a count needs e.g. Courtillot et al. 2003,
+  doi:10.1016/S0012-821X(02)01048-8). Rates sourced: Clift 2009 §7.1, oceanic plateaus 1.1 km³/a, shared among the
+  hotspots under sea floor; §7.2, continental flood basalts 0.12 km³/a, among those under continents. Crust to the cell
+  above. On sea floor kept apart (`PlateCrust::plume`), raised by Airy isostasy beyond 7.1 km
+  (`elevation::ocean_elevation`), capped where it would stand above continental crust at h_max; **it sinks at trenches**
+  (no paper read gives an accreted share: Clift 2009 §7.1 "we do not know"; seamounts "mostly subducted"); where its cell
+  turns continental it is booked `plume`.
+- Review (5 findings): plume islands stood up to 7479 m against the allowed 6099 m (fixed: the cap); the chain test
+  read the cell one step early (fixed, plus no plume off the chain); arc-turn and subduction paths untested (tests
+  added); merges copy plume by nearest cell and the air/water switch is at the datum, not the sea level (recorded as
+  known limits in 5.7).
+- Tests (`hotspot_tests.rs`, 6): chain within a cell (worst 0.020 rad, spacing 0.035), `made` unchanged; made = rates ×
+  T to 1e-9, all kept; plume booked as `plume` when turned by margin or arc; `plume_sunk` = plume × sunk area to 1e-9;
+  depth law for 7.1 km; sea floor never above continental crust at h_max (capped 0.83 under a slow plate).
+- Worlds 1–3 (figures on PR 3, opened): dotted chains of light green cells across the oceans (seed 1 at 130° E 40° N,
+  500 Myr; seed 3 near 30° E); more flooded margins than PR 2 (0.055–0.068 against 0.024–0.030 at 1000 Myr); seed 2
+  keeps one large northern continent to 1000 Myr; seed 2 at 750 Myr shows 6 plates (a split that failed at that step;
+  the rule retries next step). Budget per year: hotspot crust made 1.22 km³, on continents 0.17–0.19, capped 0.08–0.12,
+  plateau crust sunk 0.64–0.78.
+- Acceptance, seeds 301–310 (2019 s): **pass** (rows 8, 9, 11, 12 bitwise; start land within 0.01; plates ≥ 7 after
+  100 Myr; water ≤ 9.9e-15). At 1000 Myr: land 0.203–0.259, continental area 0.230–0.325, median land 1218–1883 m,
+  sea-floor mean age 171–218 Myr, heights −5682 to 6622 m, pits 1–5 of ≈ 2800.
+
+### CHECKPOINT: area and median land (mean (range) of seeds 1–10)
+| Myr | continental area | land | median land [m] | continent flooded |
+|---|---|---|---|---|
+| 250 | 0.380 (0.349–0.406) | 0.319 (0.303–0.337) | 1007 (629–1485) | 0.065 (0.044–0.087) |
+| 500 | 0.360 (0.337–0.395) | 0.295 (0.265–0.336) | 1146 (879–1597) | 0.070 (0.054–0.094) |
+| 750 | 0.324 (0.292–0.353) | 0.267 (0.232–0.303) | 1369 (1026–1748) | 0.064 (0.025–0.083) |
+| 1000 | 0.285 (0.249–0.313) | 0.237 (0.202–0.263) | 1524 (1205–1937) | 0.057 (0.021–0.095) |
+
+(With hotspots, PR 3. Without them, PR 2: area 0.376 / 0.343 / 0.310 / 0.279, median land 1119 / 1362 / 1548 / 1733 m.)
+
+**A shorter default history?** The continental area falls at every snapshot with no steady state (0.41 at the start,
+0.38 at 250 Myr, 0.29 at 1 Gyr), the sea floor ages (mean 171–218 Myr at 1 Gyr), and median land rises (1.0 → 1.5 km).
+At 250 Myr the area is nearest the start's sourced 0.41 (Cogley 1984) and every world has already had collisions,
+rifts and belts. A default of 250 Myr (or 500) would give the more Earth-like world at a quarter (half) of the cost;
+1 Gyr stays a setting. Not changed: the owner's call (question 109, part c).
+
+### Checks
+`scripts/check` OK on each branch before its push (all unit tests, clippy, fmt); acceptance as above.
+
+### Not done
+The sourced start (question 109) and the stretching width (question 110) wait for the owner.
+
+## 2026-12-17 (8) — Question 91 ruled: vertical Courant record, CAPE release (off); records at 0.3/0.5 bar, +15 K, Earth; the zigzag aloft (worktrees `tcm-wt-physfix`, `tcm-wt-physfix2`; PRs #77, #78) — CHECKPOINT
+
+Owner rulings of 2026-12-17 on question 91: option (a) as a diagnostic; the physical part of (c) as a key that is off;
+8000 J/kg an assumption, not tuned; the default (for every planet alike) decided after the Earth retuning of 53–56.
+
+### PRs
+- **#77** (`vertical-courant`): run health records the vertical Courant number C_k = max(|σ̇_{k±1/2}|) Δt / Δσ_k at every
+  step from the σ̇ of the explicit tendencies (read only): last step's and largest with level, σ, place and day, steps
+  above 0.8 and 1.0, daily maxima; `vertical <C>` on every log line, a WARN line when steps above 0.8 occurred, and the
+  non-finite error names it. Not in `diagnostics.csv`. Review: 2 findings (NaN skipped, an infinite value lost in the
+  JSON note), fixed.
+- **#78** (`convection-release`): `[convection] release_cape` (J/kg, 0 = off), taken over from the prototype dbe2fa0.
+  **The prototype lost water**: where the humidity trigger failed (P_q > 0) the "shallower" search clamped its layer
+  fraction and removed water without rain (single-column test: 0.63 of 1.06 kg/m² moved). Now that path needs a zero
+  crossing of the precipitation integral or does nothing; the P_q ≤ 0 path and `shallow = "shallower"` keep their search
+  (bitwise). Own diagnostic `conv_release`, present only with the key on; key validated, not with `keep_lowest`. Single-column
+  test over 76 columns: the release acts in 38 (2 of them with P_q > 0): no rain, water conserved to 1e-9 of the water
+  moved, moist enthalpy to 1e-3 J/m²; below the limit identical to off. Review: 1 finding (the crossing condition also
+  touched the shallower path under rounding), fixed.
+- Both: `scripts/regress --against origin/main` PASS (#77 alone at threads 1/4; #77 + #78 together at 1/2: all six cases
+  identical, t1 = t2); Earth gate A, 30 days, key absent: main and the new code identical (255 files), and `release_cape = 0`
+  gives the same fields as no key; `scripts/check` OK; GitHub checks green.
+
+### Records (T21 L26, 20 min, binary of #77 + #78; `out/physfix/q91/`, analysis `tools/q91_records.py`, `tools/q91_zigzag.py`, figure `tools/fig_q91_rain.py`)
+Storm measures: largest vertical Courant number (every step), wettest cell of 6-hourly snapshots after spin-up (day 20,
+day 10 for 60-day runs), wettest cell of the time-mean rain, share of large-scale rain, and the release frequency (global
+mean of its indicator).
+
+| run | result | vertical C max (steps > 0.8) | wettest cell max / p99 [mm/day] | wettest mean cell | ls share | release |
+|---|---|---|---|---|---|---|
+| 0.3 bar, off | non-finite day 6.04 | 7639 at the crash (43) | 992 (day 6) | – | – | – |
+| 0.3 bar, 8000, 200 d | runs | 0.490 (0) | 297 / 192 | 10 | 0.87 | 0.70 % |
+| 0.5 bar, off, 200 d | runs | 0.644 (0) | 315 / 214 | 14 | 0.89 | – |
+| 0.5 bar, 8000, 200 d | runs | 0.536 (0) | 286 / 205 | 14 | 0.87 | 0.08 % |
+| 1 bar APE, off, 60 d | runs | 0.329 (0) | 227 / 194 | 18 | 0.85 | – |
+| 1 bar APE, 8000, 60 d | identical to off (bitwise, 241 fields) | | | | | 0 |
+| 1 bar, SST +15 K, off, 60 d | runs, storms | 1.070 (32) | 611 / 485 | 30 | 0.80 | – |
+| 1 bar, SST +15 K, 8000, 60 d | runs | 0.443 (0) | 441 / 415 | 17 | 0.80 | 0.37 % |
+
+The 0.3-bar run no longer storms after 200 days: its extremes are those of the 1-bar control. Figure
+`docs/figures/P7/q91_rain_03bar.png`: (a) off on day 6, a row of equatorial single-cell storms up to 992 mm/day; (b) with
+the release on day 6, rain spread out, wettest 71; (c) day 200, ordinary rain systems, wettest 94; (d) mean of days
+20–200, a smooth equatorial belt and weaker mid-latitude belts, at most 10 mm/day; (e) the wettest cell: off climbs to
+~1000 mm/day by day 6, with the release 60–300 mm/day for 200 days without a trend. The warm aquaplanet storms without
+the release (C above 1 on 32 steps, survives 60 days) and not with it. At 0.5 bar the run without the release also
+survives 200 days (C ≤ 0.64).
+
+**Earth T21 gate A, 1 + 3 years** (four restart segments, one climatology per year; release active in 4.6e-5 of the
+globe, 5-daily samples). Mean of years 2–4, release − off, with the year-to-year standard deviation of each run
+(off / on) and the three per-year differences:
+
+| quantity | off | 8000 | difference | sd off / on | per year |
+|---|---|---|---|---|---|
+| rain [mm/day] | 3.151 | 3.150 | −0.001 | 0.004 / 0.022 | +0.025, +0.001, −0.028 |
+| rain over tropical land (|φ| ≤ 30°, land > 0.5) | 3.774 | 3.561 | −0.214 | 0.152 / 0.032 | −0.352, −0.077, −0.212 |
+| SW cloud effect [W/m²] | −52.95 | −53.22 | −0.27 | 0.20 / 0.32 | +0.06, −0.85, −0.01 |
+| LW cloud effect [W/m²] | 28.53 | 28.55 | +0.02 | 0.05 / 0.11 | −0.10, +0.18, −0.02 |
+| net TOA [W/m²] | 0.61 | 0.19 | −0.43 | 0.23 / 0.38 | −0.37, −0.69, −0.23 |
+| large-scale share of rain | 0.814 | 0.819 | +0.004 | 0.006 / 0.005 | |
+
+Global rain and the cloud effects differ within the year-to-year spread. Tropical land rain (−0.21) and net TOA (−0.43)
+are one to two standard deviations off and negative in all three years: a possible real effect of a release that acts
+rarely but on tropical land, not separable from noise with three years.
+
+### The zigzag aloft (step 5, diagnosis only; 60-day runs at 0.3 bar with the release, T every 12 h)
+Measure: z_k = |T_k − (T_{k−1} + T_{k+1})/2| (`tools/q91_zigzag.py`), after day 20.
+
+| run | largest | median of 12-hourly maxima | where |
+|---|---|---|---|
+| 0.3 bar, release 8000 (base) | 55.5 K | 31.7 K | levels 1–5 (σ 0.007–0.05, 2–16 hPa) |
+| convection τ 1 h | 56.3 | 33.7 | same |
+| convection τ 4 h | 51.5 | 28.3 | same |
+| `background_k` 1 m²/s | 56.2 | 25.7 | same, more at levels 1–2 |
+| `background_k` 10 m²/s | 35.8 | 20.4 | level 1 |
+| 1 bar APE (control) | 26.7 | 18.4 | level 7 (85 hPa), tropopause at level 8 |
+
+- It sits at the tropopause in both atmospheres (at 0.3 bar the tropopause is at level 5–6, σ ≈ 0.05; the zigzag's
+  largest values at levels 3–4 just above it) and at the top of deep convection at 0.3 bar (mean convection top 14–19 hPa
+  in those columns); at 1 bar the convection top (163 hPa) is well below it. So "top of convection" holds only at 0.3 bar,
+  where convection reaches the tropopause.
+- It does not depend on the convection time (τ 1–4 h: within 10 %).
+- Vertical diffusion damps it (10 m²/s: −36 % in the median) but does not remove it; there is none by default above the
+  boundary layer.
+- Expected, not tested: the centred σ̇ ∂T/∂σ does not see a 2Δσ wave (its centred difference of that wave is zero), so
+  nothing in the dynamics damps it, and any forcing that projects on it accumulates. At 0.3 bar the tropopause, the
+  convection top and the sponge all sit in the five top levels. Question 92.
+
+### Not done
+- No figure of the zigzag; no run without convection or without the sponge for the zigzag (half a day reached).
+- Earth: three analysis years only; the differences are not tested for significance beyond the spread above.
+- The prototype as it was (with the water loss) was not run in 3-D; the advisor's numbers came from it, mine from the
+  corrected code (0.3 bar, 12 days: C ≤ 0.42 against their 0.38).
+
+Running now: nothing of mine.
+
 ## Open questions for the owner
 
 Latest ruling each; history in [open-questions.md](progress/open-questions.md), closed ones in
 [closed-questions.md](progress/closed-questions.md).
 
-107. **P10 F1: plate activity, half of Bird's new sea floor** (entry 2026-12-17 (7), step 10). The model makes 1.57–1.91
-    km²/a against Bird's 3.41; ridge length is Earth's, the opening speed 0.5–0.8 of Bird's 46.6 mm/a, and only 5 plates.
-    Measured: min_plates 7–8 give +15 to +46 % sea floor, arcs +24 to +54 %, area −0.05 to +0.02; faster speeds alone
-    nothing. Proposal (resting on Bird 2003): (a) **the smallest number of plates from Bird's plate areas**: as many plates
-    as Bird's largest plates that cover a stated share of the surface (expected 7–8; needs Bird's Table 1 areas, so **the
-    PDF, please**: Wiley and peterbird.name refuse the download); (b) then, if sea floor stays short, find why the opening
-    speed at ridges stays below Bird's while the plate speeds are his (a check of the net-rotation removal and of the speed
-    after joins), before any change to speeds; (c) or keep 5 and record the half. Not adopted; hotspots (5.7) wait for the
-    answer.
-91. **0.3-bar crash on day 6** (entry 2026-12-17, P7 physics fixes, step 4). Gridpoint storms of large-scale condensation
-    (258 mm/day, ω −0.84 Pa s⁻¹) drive the vertical Courant number of the explicit centred vertical advection to 1 at σ 0.09–0.13;
-    a 2Δσ zigzag then grows 25 % per step. dt 10 min, `bl_trigger_rh = 0` or no convection survive but stay on the edge
-    (C ≈ 1 or zigzags of 60–115 K). Options for a ruling: (a) log the vertical Courant number and stop above 1 (diagnostic only);
-    (b) a time step rule by surface pressure (workaround); (c) the cause: the moist physics at low pressure (SBM trigger and
-    relaxation against instant grid-scale condensation), or a vertical advection without the explicit limit (as the humidity
-    tracer already sub-steps). Needs the owner.
+110. **P10: width of stretched margins** (entry 2026-12-18, PR 2). Ruling 5 asks for a published width or stretching
+    factor. Built: 100 km, half the mean of Clift et al. 2009's continent–ocean transitions (50 km volcanic, 150 km
+    non-volcanic, p. 88); the review doubts a transition is the width of stretched crust. It makes 0.05–0.07 km²/a against
+    Bird's 0.36 (one cell row at level 5). Options: (a) keep 100 km; (b) the fallback 300 km as an assumption; (c) a paper
+    with rifted-margin widths or β (none in `out/papers`), e.g. a compilation of margin widths; send the PDF.
+109. **P10: a sourced start, and the default length** (entry 2026-12-18, step 4). With Earth's water land stands ≈ 2 km
+    high already at 250 Myr. Diagnosis: the extra water is in deep, old basins (start mean age 86 Myr, later 171–218;
+    Earth ≈ 60), not on drowned margins; the start has no thin margin band (continents a cliff, 37–45 km). Proposal:
+    (a) an outer band of extended crust 30.5 km thick (Christensen & Mooney 1995, Table 3) over (0.41 − 0.29)/0.41 of
+    the continental area (Cogley 1984: 41 % with submerged margins, 29 % land); (b) a start sea-floor age distribution
+    like Earth's (needs a source, e.g. Müller et al. 2008, doi:10.1029/2007GC001743); (c) a default history of 250 Myr
+    (area 0.38, median land 1.0 km) instead of 1 Gyr (0.29, 1.5 km), 1 Gyr kept as a setting. Not built.
+92. **The temperature zigzag aloft at 0.3 bar** (entry 2026-12-17 (8), step 5). A 2Δσ wave of T in the top five levels
+    (median of 12-hourly maxima 32 K, largest 56 K in 60 days; at 1 bar 18 / 27 K at the tropopause). It sits at the
+    tropopause (and at 0.3 bar at the convection top), does not depend on the convection time, and vertical diffusion
+    of 10 m²/s reduces it by a third. Expected, not tested: the centred vertical advection does not see a 2Δσ wave, so
+    nothing damps it. Options: (a) leave it (recorded); (b) one more half day: runs without convection and without the
+    sponge, and the T tendency of each scheme at those levels, to find what forces it; (c) a vertical filter or diffusion
+    aloft (a new number, so only with a ruling). Needs the owner.
+91. **0.3-bar crash on day 6** (entry 2026-12-17 (8)). Ruled 2026-12-17: (a) as a diagnostic (#77) and the CAPE release
+    as a key that is off (#78, 8000 J/kg an assumption, not tuned). Open only for ruling 3: whether the release becomes the
+    default for every planet, decided after the Earth retuning of questions 53–56 is frozen. Earth T21 measured: global
+    rain and cloud effects within the year-to-year spread; tropical land rain −0.21 mm/day and net TOA −0.43 W/m², one
+    to two standard deviations, same sign in all three years.
 52. **P10 G1a row 11 (ridge age and depth) not met** (entry 2026-12-16, questions 43/46/47, step 7): 42 of 665 ridge cells
     outside spacing/(ω cos φ) + dt, worst 2.06×; spurious young crust near λ ≈ −5.75° from the gap-fill rule. Rows 8, 9, 12 pass.
     Next session continues on the cover rules; the tolerance stays.

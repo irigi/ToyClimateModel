@@ -69,6 +69,8 @@ pub struct Evolution {
     pub next_rift: f64,
     /// Steps at which all plates were slowed to keep the fastest at the cap.
     pub slowed: usize,
+    /// Hotspots: points fixed in the world frame (design 5.7; `generate::start` draws them).
+    pub hotspots: Vec<V3>,
 }
 
 impl Plates {
@@ -194,17 +196,14 @@ impl Plates {
     }
 
     /// One step of a history with rifting and motions: new motions where due, net rotation
-    /// removed, [`Plates::step`], a new time for joined plates, 5.6's draw every
+    /// removed, [`Plates::step`] (joined plates keep their time), 5.6's draw every
     /// [`RiftSettings::every_myr`], and splits until there are [`RiftSettings::min_plates`].
     pub fn evolve(&mut self, dt: f64) {
         self.draw_due_motions();
         self.remove_net_rotation();
-        let joins = self.joins.len();
         self.step(dt);
-        for j in joins..self.joins.len() {
-            let p = self.joins[j].plate;
-            self.hold(p);
-        }
+        // a join keeps the plate's time to its next motion (owner's ruling 3 of question 107: a new
+        // time at every join kept plates from drawing again, and joins averaged their speeds away)
         let every = self.evolution.rift.every_myr;
         if self.time >= self.evolution.next_rift - 1e-9 {
             self.rift_draw(every);

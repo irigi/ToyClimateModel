@@ -5,7 +5,7 @@
 use super::edge::par_map;
 use super::{PlateCrust, PlateMoment, Plates};
 use crate::elevation::{
-    continental_elevation, depth_age, ocean_volume_for_land_fraction, sea_level,
+    continental_elevation, depth_age, ocean_elevation, ocean_volume_for_land_fraction, sea_level,
     NEW_OCEAN_CRUST_THICKNESS,
 };
 use std::fmt::Write as _;
@@ -61,6 +61,7 @@ impl Plates {
                 belt: None,
                 rest: None,
                 under: None,
+                plume: 0.0,
             });
             let age = self.time - c.made;
             m.owner.push(p);
@@ -78,7 +79,7 @@ impl Plates {
             m.elevation.push(if c.continental {
                 continental_elevation(c.thickness)
             } else {
-                -depth_age(age)
+                ocean_elevation(age, c.thickness)
             });
         }
         m

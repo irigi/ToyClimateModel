@@ -67,7 +67,48 @@ pub struct Budget {
     /// off.
     pub continental_exits_under_ocean: usize,
     pub continental_exits_uncut: usize,
+    /// The world's water \[sr·m\], set at the start from the land fraction and kept (owner's ruling 1
+    /// of question 107; `generate::set_water`). 0 for a history not made by the generator.
+    #[serde(default)]
+    pub ocean_volume_start: f64,
+    /// Land fraction of the start moment: on the icosphere, on its map, and the one the sea level
+    /// reaches (row 2).
+    #[serde(default)]
+    pub land_start: [f64; 3],
+    /// Continental area made by stretching where a plate opens at its coast \[sr\] (design 5.6,
+    /// `Settings::stretch_km`); it is not counted in `new_ocean_area`.
+    #[serde(default)]
+    pub stretched_area: f64,
+    /// Arc magma on sea floor that went under, accreted to the upper piece (`Settings::arc_accretion`)
+    /// \[sr·m\]; included in `arc`.
+    #[serde(default)]
+    pub arc_accreted: f64,
+    /// Arc magma on sea floor that went under and was not accreted (sunk) \[sr·m\]; never continental.
+    #[serde(default)]
+    pub arc_sunk: f64,
+    /// Area of ocean cells turned continental, by any cause \[sr\] (with `stretched_area` and the start,
+    /// what collisions removed follows from the last moment's continental area).
+    #[serde(default)]
+    pub turned_area: f64,
+    /// Continental area of the start \[sr\] (set with the water, `generate::set_water`).
+    #[serde(default)]
+    pub continental_area_start: f64,
+    /// Crust the hotspots made, on ocean and continents \[sr·m\] (design 5.7; on continents it is
+    /// `plume`).
+    #[serde(default)]
+    pub plume_made: f64,
+    /// Hotspot crust not added \[sr·m\]: its cell at h_max, or sea floor as high as continental crust
+    /// at h_max.
+    #[serde(default)]
+    pub plume_capped: f64,
+    /// Plume crust on sea floor that went under and sank \[sr·m\] (no share accreted: ruling 7).
+    #[serde(default)]
+    pub plume_sunk: f64,
 }
+
+/// Sea floor that went under and was dropped: (id of the piece it went under, world point, area
+/// \[sr\], arc magma on it \[sr·m\]).
+pub(super) type Sunk = (u64, V3, f64, f64);
 
 /// What turned an ocean cell continental (an index of [`Budget::turned_by`]).
 #[derive(Clone, Copy)]
@@ -85,6 +126,120 @@ impl Plates {
         self.budget.turned += ocean * area;
         self.budget.turned_by[why as usize] += ocean * area;
         self.budget.arc += (h - ocean) * area;
+    }
+
+    /// Sea floor dropped in this step feeds an arc on the piece it went under (5.5); of the arc magma it
+    /// carried, `arc_accretion` is accreted to that piece as new margin (owner's ruling 5 of question
+    /// 107; booked as `arc` and `arc_accreted`), the rest sinks (`arc_sunk`). The piece: the one it went
+    /// under if it still has cells inside, else the one lowest in ψ at the point.
+    pub(super) fn sunk_arcs(&mut self, sunk: &[Sunk]) {
+        let np = self.plates.len();
+        for &(id, x, a, magma) in sunk {
+            let q = (0..np)
+                .find(|&q| self.plates[q].id == id && self.has_inside(q))
+                .or_else(|| {
+                    (0..np).filter(|&q| self.has_inside(q)).min_by(|&a, &b| {
+                        self.psi_at(a, x)
+                            .total_cmp(&self.psi_at(b, x))
+                            .then(a.cmp(&b))
+                    })
+                });
+            let Some(q) = q else {
+                self.budget.arc_sunk += magma;
+                continue;
+            };
+            self.budget.arc_area += a;
+            self.arc(q, x, a);
+            let v = self.settings.arc_accretion * magma;
+            let left = if v > 0.0 {
+                let (y, hm) = (self.plates[q].to_plate(x), self.margin_h());
+                self.accrete_to(q, y, v, None, hm, Turn::Arc)
+            } else {
+                0.0
+            };
+            self.budget.arc += v - left;
+            self.budget.arc_accreted += v - left;
+            self.budget.arc_sunk += magma - (v - left);
+        }
+    }
+
+    /// Stretching where a plate opens at its coast (owner's ruling 5 of question 107, design 5.6):
+    /// each cell of `opened` (piece, cell: new crust in this step) that touches continental crust of
+    /// its piece becomes continental, `margin_thickness` h_ref thick (its rest), if the continental
+    /// cells of the piece within `stretch_km` of the coast (the cells it touches, and those within
+    /// that distance of them) can give that volume without any getting thinner than that; each gives
+    /// in proportion to what it has above it. Volume is kept; the area is booked as `stretched_area`
+    /// and taken off `new_ocean_area`.
+    pub(super) fn stretch(&mut self, opened: &[(usize, usize)]) {
+        let hm = self.margin_h();
+        let w = self.rad(self.settings.stretch_km);
+        if hm <= 0.0 || self.settings.stretch_km <= 0.0 {
+            return;
+        }
+        for &(p, k) in opened {
+            let pl = &self.plates[p];
+            if pl.crust[k].is_none_or(|c| c.continental) {
+                continue;
+            }
+            let land =
+                |j: usize| self.inside(pl.psi[j]) && pl.crust[j].is_some_and(|c| c.continental);
+            let coast: Vec<usize> = self.grid.neighbours[k]
+                .iter()
+                .copied()
+                .filter(|&j| land(j))
+                .collect();
+            if coast.is_empty() {
+                continue;
+            }
+            let donors: Vec<(usize, f64)> = (0..self.grid.len())
+                .filter(|&j| {
+                    land(j)
+                        && (coast.contains(&j)
+                            || coast
+                                .iter()
+                                .any(|&q| angle(self.grid.pos[j], self.grid.pos[q]) <= w))
+                })
+                .filter_map(|j| {
+                    let c = pl.crust[j]?;
+                    let give = (c.thickness - hm) * self.grid.area[j];
+                    (give > 0.0).then_some((j, give))
+                })
+                .collect();
+            let all: f64 = donors.iter().map(|d| d.1).sum();
+            let need = hm * self.grid.area[k];
+            if all < need {
+                continue;
+            }
+            for &(j, give) in &donors {
+                let c = self.plates[p].crust[j].as_mut().expect("donor");
+                c.thickness = (c.thickness - give * need / all / self.grid.area[j]).max(hm);
+                if c.rest.unwrap_or(self.budget.reference_thickness) > c.thickness {
+                    c.rest = Some(c.thickness);
+                }
+            }
+            let c = self.plates[p].crust[k].as_mut().expect("opened");
+            c.continental = true;
+            c.thickness = hm;
+            c.rest = Some(hm);
+            self.budget.stretched_area += self.grid.area[k];
+            self.budget.new_ocean_area -= self.grid.area[k];
+        }
+    }
+
+    /// An ocean cell of piece `r` about to turn continental by a collision, a margin or an accreted arc
+    /// keeps no ocean crust (owner's ruling 4 of question 107, design 5.5a): its thickness becomes the
+    /// arc magma on it (above 7.1 km), booked as `arc`.
+    pub(super) fn strip_ocean(&mut self, r: usize, k: usize) {
+        let area = self.grid.area[k];
+        let c = self.plates[r].crust[k].as_mut().expect("crust");
+        let magma = (c.thickness - NEW_OCEAN_CRUST_THICKNESS).max(0.0);
+        // plume crust on it (5.7) becomes continental `plume`, the rest of the magma `arc`
+        let plume = c.plume.min(magma);
+        c.thickness = magma;
+        c.plume = 0.0;
+        self.budget.arc += (magma - plume) * area;
+        self.budget.plume += plume * area;
+        self.budget.turned_area += area;
     }
 
     /// The decay of belts over `dt` (design 5.3): each continental cell thicker than its rest thickness
@@ -174,12 +329,16 @@ impl Plates {
         } else if hc > 0.0 && c.thickness >= hc {
             c.continental = true;
             c.rest = Some(hc);
-            Some(c.thickness)
+            // plume crust on it (5.7) becomes continental `plume`
+            let plume = std::mem::take(&mut c.plume);
+            self.budget.plume += plume * a;
+            Some(c.thickness - plume)
         } else {
             None
         };
         if let Some(h) = turn {
             self.book_turned(a, h, Turn::Arc);
+            self.budget.turned_area += a;
         }
     }
 
