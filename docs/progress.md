@@ -4099,7 +4099,7 @@ and G3b to Opus 8 (owner, 2026-12-18); this session keeps `plates/`.
   pool in the open sea and make the piece's first cell where the deposit fell short (an *assumption*); what a collision
   leaves over is now made at margin thickness, not h_ref (the pools have one thickness, the first review's fix): kept,
   row 2 passes on all ten seeds.
-- Tests (`pending_tests`, 9): no half-made cell after any of 70 drifting deposits, held < one cell, volume to 1e-9; a
+- Tests (`pending_tests`, 8): no half-made cell after any of 70 drifting deposits, held < one cell, volume to 1e-9; a
   pool makes its cell 0.028 rad from the place that received most (cell 0.035 rad); an orphaned entry moves next to land;
   an entry in a closed plume pocket walks out to the open coast and makes cells there (volume to 1e-9); 20 deposits of
   0.15 cell on a piece with no land make whole cells (fails without the fix); held volume
