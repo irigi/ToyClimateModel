@@ -152,6 +152,14 @@ impl Primitive {
             {
                 v.extend_from_slice(WIND_OCEAN_FIELDS);
             }
+            if self
+                .surface
+                .as_ref()
+                .is_some_and(|s| s.vegetation.is_some())
+            {
+                // PV: tree and vegetated fraction of the land, bucket capacity [kg m⁻²]
+                v.extend_from_slice(&["treefrac", "vegfrac", "mrsofc"]);
+            }
         }
         let reg = &self.physics.registry;
         if !reg.precip_parts().is_empty() {
@@ -243,6 +251,26 @@ impl Primitive {
             "snw" => self.surface_field(|s, p| s.snow[p]),
             // runoff [kg m⁻² s⁻¹] and cap energy [W m⁻²] of the last step (cell means)
             "mrro" => self.surface_field(|s, p| s.fluxes.runoff[p]),
+            "treefrac" | "vegfrac" => {
+                let s = self.surface.as_ref()?;
+                let g = s.vegetation.as_ref()?;
+                let x = if name == "treefrac" {
+                    &g.tree
+                } else {
+                    &g.vegetated
+                };
+                self.surface_field(|_, p| x[p])
+            }
+            "mrsofc" => {
+                self.surface.as_ref()?.vegetation.as_ref()?;
+                self.surface_field(|s, p| {
+                    if s.land_fraction[p] > 0.0 {
+                        s.bucket_capacity(p)
+                    } else {
+                        0.0
+                    }
+                })
+            }
             "ice_cap_flux" => self.surface_field(|s, p| s.fluxes.ice_cap[p]),
             // filtered surface height Φ_s / g [m]
             "orog" => one(self
