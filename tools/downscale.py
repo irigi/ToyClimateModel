@@ -86,8 +86,8 @@ def bilinear(field, lw, cw):
 class FineRelief:
     """Elevation (mean of max(h, 0)) and land share on the output grid, one row band at a time."""
 
-    def __init__(self, h, nlat, nlon):
-        self.h, self.nlat, self.nlon = h, nlat, nlon
+    def __init__(self, h, nlat, nlon, all_land=False):
+        self.h, self.nlat, self.nlon, self.all_land = h, nlat, nlon, all_land
         if h is None:
             return
         ns, ms = h.shape
@@ -102,9 +102,9 @@ class FineRelief:
             self.wsrc = np.cos(np.pi / 2 - np.pi * (r + 0.5) / ns)
 
     def rows(self, r0, r1):
-        if self.h is None:
+        if self.h is None:  # no heightmap: flat, all sea (aquaplanet) or all land
             z = np.zeros((r1 - r0, self.nlon))
-            return z, z.copy()
+            return z, z + (1.0 if self.all_land else 0.0)
         if self.same:
             band = np.asarray(self.h[r0:r1], float)
             return np.maximum(band, 0.0), (band > 0).astype(float)
@@ -151,7 +151,7 @@ def keep_mean_multiplicative(F, target, w, K, k):
 def output_grid(h, res):
     if res is None:
         if h is None:
-            raise ValueError("the run has no heightmap (aquaplanet): give --res")
+            raise ValueError("the run has no heightmap (aquaplanet or all land): give --res")
         return h.shape
     nlat = int(round(180.0 / res))
     return nlat, 2 * nlat
@@ -167,8 +167,8 @@ def lapse_field(world, lapse):
     try:
         gam, invalid, note = lapse_rate.model_lapse(world)
         share = float(np.average(invalid.mean(axis=0).mean(axis=1), weights=world.weights))
-        return gam, f"{note}; {share:.3f} of the area filled from neighbours (p_s < 900 hPa)"
-    except MissingField as e:
+        return gam, f"{note}; {share:.3f} of the area filled from neighbours (850 hPa not in the lower troposphere)"
+    except (MissingField, ValueError) as e:
         return (np.full((nm, world.nlat, world.nlon), 0.0065),
                 f"fixed 6.5 K/km: the model's own not available ({e})")
 
@@ -181,7 +181,7 @@ def downscale(world, out_dir, res=None, lapse="model", log=print):
     out.mkdir(parents=True, exist_ok=True)
     h = world.heightmap()
     nlat, nlon = output_grid(h, res)
-    relief = FineRelief(h, nlat, nlon)
+    relief = FineRelief(h, nlat, nlon, world.all_land())
     lat = np.pi / 2 - np.pi * (np.arange(nlat) + 0.5) / nlat
     lon = 2 * np.pi * (np.arange(nlon) + 0.5) / nlon
     wpix = np.cos(lat)

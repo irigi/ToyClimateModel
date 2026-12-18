@@ -119,7 +119,7 @@ class World:
         then in the run folder and its ancestors (as the viewer's `resolve_input`)."""
         s = self.config.get("surface") or {}
         rel = s.get("heightmap") or s.get("geography")
-        if not rel or rel == "aquaplanet":
+        if not rel or rel in ("aquaplanet", "all_land"):
             return None
         p = pathlib.Path(rel)
         if p.is_absolute():
@@ -133,6 +133,12 @@ class World:
         raise FileNotFoundError(f"{self.run}: the heightmap {rel} named by the run was not found "
                                 f"(looked in {', '.join(str(c.parent) for c in cands[:4])}, ...); "
                                 "give --data-root")
+
+    def all_land(self):
+        """A run without a heightmap whose surface is land everywhere (`geography = "all_land"`,
+        echoed as `all_land = true`)."""
+        s = self.config.get("surface") or {}
+        return bool(s.get("all_land")) or s.get("geography") == "all_land"
 
     def heightmap(self, mmap=True):
         """The fine heightmap [m] (row 0 north, column 0 at 0°E; ≤ 0 is ocean), float32, memory
@@ -181,7 +187,7 @@ class World:
         try:
             hp = self.heightmap_path()
             if hp is None:
-                out.append("heightmap: none (aquaplanet)")
+                out.append("heightmap: none (" + ("all land" if self.all_land() else "aquaplanet") + ")")
             else:
                 h = np.load(hp, mmap_mode="r")
                 out.append(f"heightmap: {hp} {h.shape[0]}x{h.shape[1]}")

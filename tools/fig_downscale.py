@@ -44,17 +44,22 @@ def main():
     lat0, lat1, lon0, lon1 = a.box
     r0 = int(np.floor((90 - lat1) / 180 * nlat))
     r1 = int(np.ceil((90 - lat0) / 180 * nlat))
-    c0 = int(np.floor(lon0 % 360 / 360 * nlon))
-    c1 = int(np.ceil(lon1 % 360 / 360 * nlon))
+    if lon1 <= lon0:
+        lon1 += 360.0
+    c0 = int(np.floor(lon0 / 360 * nlon))
+    c1 = int(np.ceil(lon1 / 360 * nlon))
+    cols = np.arange(c0, c1) % nlon  # across 0°E as well
     jrow, kcol = w.cells_of(nlat, nlon)
-    J, Kc = jrow[r0:r1][:, None], kcol[c0:c1][None, :]
+    J, Kc = jrow[r0:r1][:, None], kcol[cols][None, :]
     tas_m = w.monthly("tas")[a.month] - 273.15
     pr_m = w.monthly("precip").mean(0) * koppen.EARTH_YEAR_S
     model_T = tas_m[J, Kc]
     model_P = pr_m[J, Kc]
-    fine_T = np.asarray(T[a.month, r0:r1, c0:c1], float) - 273.15
-    fine_P = np.asarray(P[:, r0:r1, c0:c1], float).mean(0) * 12.0
+    fine_T = np.asarray(T[a.month, r0:r1], float)[:, cols] - 273.15
+    fine_P = np.asarray(P[:, r0:r1], float)[:, :, cols].mean(0) * 12.0
     ext = [c0 / nlon * 360, c1 / nlon * 360, 90 - r1 / nlat * 180, 90 - r0 / nlat * 180]
+    if ext[0] >= 180:
+        ext[0], ext[1] = ext[0] - 360, ext[1] - 360
     fig, axs = plt.subplots(2, 2, figsize=(12, 8.2), constrained_layout=True)
     tl, th = np.percentile(fine_T, [1, 99])
     pl, ph = 0, np.percentile(fine_P, 99)
@@ -66,7 +71,7 @@ def main():
         (axs[1, 1], fine_P, pl, ph, "YlGnBu", "downscaled, precipitation, annual", "mm per 365.25 d"),
     ]:
         im = ax.imshow(f, extent=ext, vmin=vmin, vmax=vmax, cmap=cmap, interpolation="nearest", aspect="auto")
-        ax.contour(np.asarray(elev[r0:r1, c0:c1]), levels=[1, 1000, 2000], colors=["k", "0.3", "0.3"],
+        ax.contour(np.asarray(elev[r0:r1])[:, cols], levels=[1, 1000, 2000], colors=["k", "0.3", "0.3"],
                    linewidths=[0.8, 0.4, 0.4], extent=ext, origin="upper")
         ax.set_title(ttl, fontsize=10)
         fig.colorbar(im, ax=ax, label=unit, shrink=0.85)

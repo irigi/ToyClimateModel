@@ -28,6 +28,9 @@ RULE (written before the first run of this test, 2026-12-18):
    `ps` and also from `psl`; an inversion (-3 K/km) is kept; 20 K/km is capped at g/c_p; cells
    with p_s < 900 hPa are filled from their neighbours (5 K/km around them gives 5); a run without
    `t850` downscales with the fixed 6.5 K/km and says so in downscaled.json.
+9. (Added after the code review, 2026-12-18.) A 0.6-bar and a 5-bar planet, where 850 hPa is not
+   in the lower troposphere anywhere, downscale with the fixed 6.5 K/km and say why (no crash);
+   an all-land run without a heightmap (`all_land = true`) is land everywhere with --res.
 
 Usage: .venv/bin/python -I tools/test_downscale.py [--real] [--runs-root DIR]
 Exits non-zero on a failure. Writes only to a temporary directory.
@@ -54,7 +57,8 @@ def check(what, ok, detail=""):
         FAILS.append(what)
 
 
-def fake_world(d, nlat=8, nmonths=12, heightmap=True, orbit=None, fields=("tas", "precip"), lapse=None):
+def fake_world(d, nlat=8, nmonths=12, heightmap=True, orbit=None, fields=("tas", "precip"), lapse=None,
+               ps0=98000.0, all_land=False):
     """A run folder on a small Gaussian grid with a synthetic heightmap 64 x 128."""
     d.mkdir(parents=True)
     (d / "climatology").mkdir()
@@ -84,7 +88,7 @@ def fake_world(d, nlat=8, nmonths=12, heightmap=True, orbit=None, fields=("tas",
         np.save(d / "heightmap.npy", hm)
     orog = np.zeros((nlat, nlon), np.float32) + 400
     if lapse is not None:  # an atmosphere with the lapse rate `lapse` [K/m] (array (nlat, nlon) or scalar)
-        ps = np.full((nmonths, nlat, nlon), 98000.0)
+        ps = np.full((nmonths, nlat, nlon), ps0)
         ps[:, 2, 3] = 80000.0  # 850 hPa under the ground in one cell
         L = np.log(ps / 85000.0)
         a = 287.04 * L / (2 * 9.80616)
@@ -102,7 +106,8 @@ def fake_world(d, nlat=8, nmonths=12, heightmap=True, orbit=None, fields=("tas",
                                                "lon": lon.tolist(), "mu": mu.tolist(), "weights": w.tolist()},
             "calendar": {"year": 365.25 * 86400, "months": [f"M{i}" for i in range(nmonths)]},
             "planet": {"radius": 6.37122e6, "gravity": 9.80616},
-            "config": {"orbit": orbit or {}, "surface": {"heightmap": str(d / "heightmap.npy") if heightmap else None}}}
+            "config": {"orbit": orbit or {}, "surface": {"heightmap": str(d / "heightmap.npy") if heightmap else None,
+                                                        "all_land": all_land}}}
     (d / "meta.json").write_text(json.dumps(meta))
     return d, hm
 
@@ -179,6 +184,23 @@ def test_lapse(tmp):
           info["method"]["lapse"])
 
 
+def test_review(tmp):
+    for ps0, name in [(60000.0, "0.6 bar"), (500000.0, "5 bar")]:
+        d, _ = fake_world(tmp / f"p{ps0}", lapse=0.005, ps0=ps0)
+        try:
+            info = downscale.downscale(world_data.open_run(d), tmp / f"p{ps0}_out", log=lambda s: None)
+            note = info["method"]["lapse"]
+            check(f"9. {name}: fixed 6.5 K/km with the reason", "fixed 6.5" in note and "lower troposphere" in note, note)
+        except Exception as e:  # noqa: BLE001
+            check(f"9. {name}: no crash", False, repr(e))
+    d, _ = fake_world(tmp / "allland", heightmap=False, all_land=True)
+    downscale.downscale(world_data.open_run(d), tmp / "allland_out", res=180 / 32, log=lambda s: None)
+    land = np.load(tmp / "allland_out/land.npy")
+    codes = np.load(tmp / "allland_out/koppen.npy")
+    check("9. all-land run: land everywhere, classes everywhere", land.min() == 1.0 and codes.min() >= 0,
+          f"land min {land.min()}, codes min {codes.min()}")
+
+
 def test_koppen():
     rng = np.random.default_rng(1)
     n = 20000
@@ -253,6 +275,7 @@ def main():
     with tempfile.TemporaryDirectory() as tmp:
         test_synthetic(pathlib.Path(tmp))
         test_lapse(pathlib.Path(tmp))
+        test_review(pathlib.Path(tmp))
     test_koppen()
     if a.real:
         test_real(pathlib.Path(a.runs_root))

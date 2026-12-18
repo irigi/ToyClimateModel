@@ -3703,8 +3703,14 @@ Runs read (never written): `out/q56/t42_gate_x81` (new defaults, the development
   Arctic, near-dry-adiabatic deserts in July, 7–8 K/km over the oceans; radial streaks in the filled Antarctic interior (an
   artefact of the fill rule).
 
+### Review (`/code-review medium`) and fixes
+Four findings, all fixed, each with a test (rule 9 of `tools/test_downscale.py`): (1) a run where the lapse rate cannot be
+formed crashed instead of falling back to 6.5 K/km; (2) the 850/900 hPa layer was Earth-shaped: validity is now
+0.6 ≤ 850 hPa / p_s ≤ 850/900, which leaves Earth unchanged and makes a 0.6-bar or 5-bar planet fall back to 6.5 K/km with the
+reason; (3) `fig_downscale.py --box` across 0°E gave an empty slice; (4) an `all_land` run without a heightmap came out as sea.
+
 ### Checks
-`tools/test_downscale.py` (synthetic, 35 checks) and `--real` (55 checks): 0 failed. `tools/test_koppen.py`: 0 failed.
+`tools/test_downscale.py` (synthetic, 38 checks) and `--real` (55 checks): 0 failed. `tools/test_koppen.py`: 0 failed.
 `scripts/check`: see the PR. Note: the first Earth downscaling ran numpy's BLAS on all cores (124 s CPU in 40 s); every later
 run had `OMP_NUM_THREADS=2`, `OPENBLAS_NUM_THREADS=2`.
 

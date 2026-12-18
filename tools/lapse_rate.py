@@ -17,11 +17,15 @@ T_m = tas + 0.0065 K/m · z_s / 2 (a stated estimate: the model's own reduction,
 the lowest level's temperature, which the climatology does not keep).
 
 Written rules:
-1. **850 hPa near or under the ground.** The model holds `t850` constant below its lowest level
-   (`levels.rs`, `to_pressure`), so Γ is computed only where p_s ≥ 900 hPa (a layer of about
-   450 m or more). Elsewhere (high ground: Tibet, the Andes, Antarctica, Greenland) and wherever a
-   value is missing, Γ is filled, month by month, by repeated averaging of the filled or valid
-   neighbours among the 8 surrounding cells (longitude periodic), from the valid cells inwards.
+1. **850 hPa must lie in the lower troposphere, above the ground.** The model holds `t850`
+   constant below its lowest level (`levels.rs`, `to_pressure`), and on a planet of another
+   surface pressure 850 hPa can be far aloft or under the ground. So Γ is computed only where
+   0.6 ≤ 850 hPa / p_s ≤ 850/900 (on Earth: p_s ≥ 900 hPa, a layer of about 450 m or more; the
+   lower bound, a layer of at most about 4 km, never binds on Earth). Elsewhere (high ground:
+   Tibet, the Andes, Antarctica, Greenland) and wherever a value is missing, Γ is filled, month by
+   month, by repeated averaging of the filled or valid neighbours among the 8 surrounding cells
+   (longitude periodic), from the valid cells inwards. A month with no valid cell gives "not
+   available" (downscaling then uses the fixed rate and says why).
 2. **Inversions** (Γ < 0, tas colder than t850) are kept: under an inversion, higher fine pixels
    are warmer. No lower limit.
 3. **Upper limit:** Γ ≤ g / c_p of the planet (the dry adiabat; a steeper mean lapse rate is not
@@ -39,7 +43,8 @@ sys.path.insert(0, str(pathlib.Path(__file__).parent))
 from world_data import MissingField, open_run  # noqa: E402
 
 P850 = 85000.0
-P_VALID = 90000.0
+RATIO_MAX = 850.0 / 900.0  # 850 hPa / p_s: at least about 450 m of layer
+RATIO_MIN = 0.6  # 850 hPa / p_s: at most about 4 km of layer (lower troposphere)
 GAMMA_STD = 0.0065  # K/m, only in the p_s estimate from psl
 
 
@@ -64,12 +69,13 @@ def heat_capacity(world):
 
 
 def raw_lapse(tas, t850, ps, rd, g):
-    """Γ [K/m] where defined (p_s ≥ 900 hPa), NaN elsewhere."""
+    """Γ [K/m] where defined (RATIO_MIN ≤ 850 hPa / p_s ≤ RATIO_MAX), NaN elsewhere."""
     tbar = 0.5 * (tas + t850)
     with np.errstate(invalid="ignore", divide="ignore"):
         dz = rd * tbar / g * np.log(ps / P850) - 2.0
         gam = (tas - t850) / dz
-    return np.where(ps >= P_VALID, gam, np.nan)
+    r = P850 / ps
+    return np.where((r >= RATIO_MIN) & (r <= RATIO_MAX), gam, np.nan)
 
 
 def fill(gam):
@@ -78,7 +84,8 @@ def fill(gam):
     for m in range(out.shape[0]):
         g = out[m]
         if np.isnan(g).all():
-            raise ValueError("no cell with p_s >= 900 hPa: the lapse rate is not defined on this planet")
+            raise ValueError(f"month {m}: no cell where 850 hPa lies in the lower troposphere "
+                             "(0.6 <= 850 hPa / p_s <= 850/900)")
         while np.isnan(g).any():
             v = ~np.isnan(g)
             s = np.zeros_like(g)
@@ -143,7 +150,7 @@ def main():
             im = ax.pcolormesh(lon, lat, gam[m] * 1e3, vmin=-4, vmax=10, cmap="RdYlBu_r", shading="nearest")
             ax.contour(lon, lat, invalid[m].astype(float), levels=[0.5], colors="k", linewidths=0.6)
             ax.contour(lon, lat, w.land_fraction(), levels=[0.5], colors="0.4", linewidths=0.4)
-            ax.set_title(f"{w.run.name}: Γ {w.months[m]} [K/km]; black line: filled (p_s < 900 hPa)", fontsize=9)
+            ax.set_title(f"{w.run.name}: Γ {w.months[m]} [K/km]; black line: filled (850 hPa not in the lower troposphere)", fontsize=9)
             fig.colorbar(im, ax=ax, shrink=0.9)
         fig.savefig(a.output, dpi=100)
         print(a.output)
