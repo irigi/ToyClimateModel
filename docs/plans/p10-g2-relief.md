@@ -282,6 +282,23 @@ crust type), interior edges. After step c, land / sea:
 **NOT MET** on all edges (the bound stays on all edges). The excess is the continental margins, which in the history are
 cell edges; the next step ("coasts finer than the cells", question 200 item 3) moves them inside the cells.
 
+## 8e. Coasts finer than the cells (2026-12-19; STOPPED, question 201)
+
+Rulings of 2026-12-19 on question 200 item 3. The crust type becomes χ, the cells' type smoothed by a normalised
+Gaussian (σ = 0.5 cell spacing s, the cells within three rings) **[choice]**. Every pixel p takes the relief (bilinear)
+and the χ of p' = p + δ n̂, n̂ = ∇χ/|∇χ| toward the continent, δ = τ A s n(p): n unit-RMS fractal gradient noise (octaves
+from 2 × the largest cell edge down to one pixel, amplitude 2^(−H o), H = (β − 2)/2, seeded from the world's seed),
+τ = 1 − fade(d/s), d = |χ − 0.5|/|∇χ| **[choice: one cell]**, |δ| ≤ 0.45 s **[owner]**. Continental where χ(p') > ℓ,
+ℓ chosen so the continental area equals the history's **[owner]**; then water volume and ∫z to G1's sums (two factors)
+**[owner]**. Steps b and c keep the cell means of the relief this step leaves.
+
+Statistics (`tools/g2_coast_stats.py`): the indicator (continental, or above a height) in the patches of
+`g2_etopo_spectrum.py` that are 15–85 % one; mean radial spectrum; fitted: slope of log10 P over 56–940 km and mean
+log10 P over 56–200 km; check: box-counting D of the margin pixels, boxes 1–16 pixels (28–445 km), patches 5–95 %. Earth's
+margin is ETOPO's −1344 m contour (area above = the continental share of Earth's moment, 0.3816): −2.495 / 1.512 / D
+1.074; coastline −2.488 / 1.543 / D 1.121. Fit grid and the candidate (β 3.0, A 0.3): `docs/progress.md`, entry
+2026-12-19; the fitted point lies beyond the cap and every A > 0 raises Earth's rms: question 201. Off by default.
+
 ## 9. Questions for the owner (at this checkpoint; question 120 in `docs/progress.md`)
 
 1. The raster's bounds (section 2): f = 0 (no invented extremes; hexagonal plateaus at local peaks until steps b–c), free

@@ -1,0 +1,1357 @@
+{
+ "what": "coasts step on Earth's moment (level 5, CRUST1.0) for a grid of noise slope and amplitude; tools/g2_coast_stats.py; rms of coast.npy against ETOPO at 0.25 deg (cos-weighted)",
+ "etopo_targets": {
+  "margin_-1344m": {
+   "slope": -2.495,
+   "level": 1.512,
+   "box_D": 1.074
+  },
+  "coast_0m": {
+   "slope": -2.488,
+   "level": 1.543,
+   "box_D": 1.121
+  }
+ },
+ "rows": [
+  {
+   "beta": 2.5,
+   "amplitude": 0.1,
+   "report": {
+    "level": 0.49409681747272816,
+    "cap_share": 0.0,
+    "coast_move_max": 0.3809029282791855,
+    "joined": 0,
+    "delta_rms_margin": 0.09562707797705722,
+    "land_after": 0.29374018931949686
+   },
+   "stats": {
+    "margin_before": {
+     "patches": 226,
+     "slope": -2.687,
+     "level": 1.373,
+     "box": {
+      "patches": 319,
+      "D": 1.031,
+      "km": [
+       28,
+       445
+      ]
+     }
+    },
+    "coast_before": {
+     "patches": 218,
+     "slope": -2.727,
+     "level": 1.377,
+     "box": {
+      "patches": 302,
+      "D": 1.029,
+      "km": [
+       28,
+       445
+      ]
+     }
+    },
+    "margin_after": {
+     "patches": 226,
+     "slope": -2.611,
+     "level": 1.33,
+     "box": {
+      "patches": 316,
+      "D": 1.022,
+      "km": [
+       28,
+       445
+      ]
+     }
+    },
+    "coast_after": {
+     "patches": 218,
+     "slope": -2.7,
+     "level": 1.388,
+     "box": {
+      "patches": 302,
+      "D": 1.035,
+      "km": [
+       28,
+       445
+      ]
+     }
+    }
+   },
+   "rms": "coast.npy: rms 383.7 m, mean |d| 209.4 m, land 0.2937"
+  },
+  {
+   "beta": 2.5,
+   "amplitude": 0.2,
+   "report": {
+    "level": 0.4945132895677665,
+    "cap_share": 0.003334117831646662,
+    "coast_move_max": 0.44999999999999996,
+    "joined": 0,
+    "delta_rms_margin": 0.1665566533995935,
+    "land_after": 0.2946294633438848
+   },
+   "stats": {
+    "margin_before": {
+     "patches": 226,
+     "slope": -2.687,
+     "level": 1.373,
+     "box": {
+      "patches": 319,
+      "D": 1.031,
+      "km": [
+       28,
+       445
+      ]
+     }
+    },
+    "coast_before": {
+     "patches": 218,
+     "slope": -2.727,
+     "level": 1.377,
+     "box": {
+      "patches": 302,
+      "D": 1.029,
+      "km": [
+       28,
+       445
+      ]
+     }
+    },
+    "margin_after": {
+     "patches": 226,
+     "slope": -2.414,
+     "level": 1.43,
+     "box": {
+      "patches": 316,
+      "D": 1.087,
+      "km": [
+       28,
+       445
+      ]
+     }
+    },
+    "coast_after": {
+     "patches": 218,
+     "slope": -2.639,
+     "level": 1.418,
+     "box": {
+      "patches": 303,
+      "D": 1.054,
+      "km": [
+       28,
+       445
+      ]
+     }
+    }
+   },
+   "rms": "coast.npy: rms 406.9 m, mean |d| 217.1 m, land 0.2946"
+  },
+  {
+   "beta": 2.5,
+   "amplitude": 0.3,
+   "report": {
+    "level": 0.4954114963011417,
+    "cap_share": 0.03409052667003197,
+    "coast_move_max": 0.44999999999999996,
+    "joined": 0,
+    "delta_rms_margin": 0.21420379680594845,
+    "land_after": 0.2956756057557125
+   },
+   "stats": {
+    "margin_before": {
+     "patches": 226,
+     "slope": -2.687,
+     "level": 1.373,
+     "box": {
+      "patches": 319,
+      "D": 1.031,
+      "km": [
+       28,
+       445
+      ]
+     }
+    },
+    "coast_before": {
+     "patches": 218,
+     "slope": -2.727,
+     "level": 1.377,
+     "box": {
+      "patches": 302,
+      "D": 1.029,
+      "km": [
+       28,
+       445
+      ]
+     }
+    },
+    "margin_after": {
+     "patches": 228,
+     "slope": -2.287,
+     "level": 1.505,
+     "box": {
+      "patches": 316,
+      "D": 1.135,
+      "km": [
+       28,
+       445
+      ]
+     }
+    },
+    "coast_after": {
+     "patches": 219,
+     "slope": -2.568,
+     "level": 1.456,
+     "box": {
+      "patches": 303,
+      "D": 1.076,
+      "km": [
+       28,
+       445
+      ]
+     }
+    }
+   },
+   "rms": "coast.npy: rms 432.0 m, mean |d| 225.2 m, land 0.2957"
+  },
+  {
+   "beta": 2.5,
+   "amplitude": 0.45,
+   "report": {
+    "level": 0.4990867500359384,
+    "cap_share": 0.11341623994147769,
+    "coast_move_max": 0.44999999999999996,
+    "joined": 0,
+    "delta_rms_margin": 0.26079858155713237,
+    "land_after": 0.29670874096326655
+   },
+   "stats": {
+    "margin_before": {
+     "patches": 226,
+     "slope": -2.687,
+     "level": 1.373,
+     "box": {
+      "patches": 319,
+      "D": 1.031,
+      "km": [
+       28,
+       445
+      ]
+     }
+    },
+    "coast_before": {
+     "patches": 218,
+     "slope": -2.727,
+     "level": 1.377,
+     "box": {
+      "patches": 302,
+      "D": 1.029,
+      "km": [
+       28,
+       445
+      ]
+     }
+    },
+    "margin_after": {
+     "patches": 229,
+     "slope": -2.18,
+     "level": 1.582,
+     "box": {
+      "patches": 316,
+      "D": 1.177,
+      "km": [
+       28,
+       445
+      ]
+     }
+    },
+    "coast_after": {
+     "patches": 220,
+     "slope": -2.499,
+     "level": 1.497,
+     "box": {
+      "patches": 304,
+      "D": 1.097,
+      "km": [
+       28,
+       445
+      ]
+     }
+    }
+   },
+   "rms": "coast.npy: rms 460.5 m, mean |d| 234.7 m, land 0.2967"
+  },
+  {
+   "beta": 2.5,
+   "amplitude": 0.6,
+   "report": {
+    "level": 0.5002663078157628,
+    "cap_share": 0.1953632644329759,
+    "coast_move_max": 0.44999999999999996,
+    "joined": 0,
+    "delta_rms_margin": 0.28930224225044154,
+    "land_after": 0.297416964566197
+   },
+   "stats": {
+    "margin_before": {
+     "patches": 226,
+     "slope": -2.687,
+     "level": 1.373,
+     "box": {
+      "patches": 319,
+      "D": 1.031,
+      "km": [
+       28,
+       445
+      ]
+     }
+    },
+    "coast_before": {
+     "patches": 218,
+     "slope": -2.727,
+     "level": 1.377,
+     "box": {
+      "patches": 302,
+      "D": 1.029,
+      "km": [
+       28,
+       445
+      ]
+     }
+    },
+    "margin_after": {
+     "patches": 229,
+     "slope": -2.117,
+     "level": 1.629,
+     "box": {
+      "patches": 317,
+      "D": 1.203,
+      "km": [
+       28,
+       445
+      ]
+     }
+    },
+    "coast_after": {
+     "patches": 220,
+     "slope": -2.456,
+     "level": 1.522,
+     "box": {
+      "patches": 307,
+      "D": 1.112,
+      "km": [
+       28,
+       445
+      ]
+     }
+    }
+   },
+   "rms": "coast.npy: rms 479.4 m, mean |d| 241.2 m, land 0.2974"
+  },
+  {
+   "beta": 3.0,
+   "amplitude": 0.1,
+   "report": {
+    "level": 0.49426659958437413,
+    "cap_share": 0.0,
+    "coast_move_max": 0.3586301789497175,
+    "joined": 0,
+    "delta_rms_margin": 0.09453589359065336,
+    "land_after": 0.29375522797763165
+   },
+   "stats": {
+    "margin_before": {
+     "patches": 226,
+     "slope": -2.687,
+     "level": 1.373,
+     "box": {
+      "patches": 319,
+      "D": 1.031,
+      "km": [
+       28,
+       445
+      ]
+     }
+    },
+    "coast_before": {
+     "patches": 218,
+     "slope": -2.727,
+     "level": 1.377,
+     "box": {
+      "patches": 302,
+      "D": 1.029,
+      "km": [
+       28,
+       445
+      ]
+     }
+    },
+    "margin_after": {
+     "patches": 226,
+     "slope": -2.672,
+     "level": 1.306,
+     "box": {
+      "patches": 316,
+      "D": 1.003,
+      "km": [
+       28,
+       445
+      ]
+     }
+    },
+    "coast_after": {
+     "patches": 218,
+     "slope": -2.717,
+     "level": 1.381,
+     "box": {
+      "patches": 302,
+      "D": 1.032,
+      "km": [
+       28,
+       445
+      ]
+     }
+    }
+   },
+   "rms": "coast.npy: rms 383.5 m, mean |d| 209.3 m, land 0.2938"
+  },
+  {
+   "beta": 3.0,
+   "amplitude": 0.2,
+   "report": {
+    "level": 0.49465714380473086,
+    "cap_share": 0.0020853669358416897,
+    "coast_move_max": 0.44999999999999996,
+    "joined": 0,
+    "delta_rms_margin": 0.16416802393185156,
+    "land_after": 0.2947262707723568
+   },
+   "stats": {
+    "margin_before": {
+     "patches": 226,
+     "slope": -2.687,
+     "level": 1.373,
+     "box": {
+      "patches": 319,
+      "D": 1.031,
+      "km": [
+       28,
+       445
+      ]
+     }
+    },
+    "coast_before": {
+     "patches": 218,
+     "slope": -2.727,
+     "level": 1.377,
+     "box": {
+      "patches": 302,
+      "D": 1.029,
+      "km": [
+       28,
+       445
+      ]
+     }
+    },
+    "margin_after": {
+     "patches": 228,
+     "slope": -2.562,
+     "level": 1.366,
+     "box": {
+      "patches": 316,
+      "D": 1.042,
+      "km": [
+       28,
+       445
+      ]
+     }
+    },
+    "coast_after": {
+     "patches": 218,
+     "slope": -2.679,
+     "level": 1.402,
+     "box": {
+      "patches": 303,
+      "D": 1.043,
+      "km": [
+       28,
+       445
+      ]
+     }
+    }
+   },
+   "rms": "coast.npy: rms 406.4 m, mean |d| 216.8 m, land 0.2947"
+  },
+  {
+   "beta": 3.0,
+   "amplitude": 0.3,
+   "report": {
+    "level": 0.4943717057715591,
+    "cap_share": 0.02607186526249359,
+    "coast_move_max": 0.44999999999999996,
+    "joined": 0,
+    "delta_rms_margin": 0.20890852157579876,
+    "land_after": 0.295662412342813
+   },
+   "stats": {
+    "margin_before": {
+     "patches": 226,
+     "slope": -2.687,
+     "level": 1.373,
+     "box": {
+      "patches": 319,
+      "D": 1.031,
+      "km": [
+       28,
+       445
+      ]
+     }
+    },
+    "coast_before": {
+     "patches": 218,
+     "slope": -2.727,
+     "level": 1.377,
+     "box": {
+      "patches": 302,
+      "D": 1.029,
+      "km": [
+       28,
+       445
+      ]
+     }
+    },
+    "margin_after": {
+     "patches": 230,
+     "slope": -2.463,
+     "level": 1.429,
+     "box": {
+      "patches": 316,
+      "D": 1.076,
+      "km": [
+       28,
+       445
+      ]
+     }
+    },
+    "coast_after": {
+     "patches": 220,
+     "slope": -2.634,
+     "level": 1.428,
+     "box": {
+      "patches": 304,
+      "D": 1.059,
+      "km": [
+       28,
+       445
+      ]
+     }
+    }
+   },
+   "rms": "coast.npy: rms 431.2 m, mean |d| 224.9 m, land 0.2957"
+  },
+  {
+   "beta": 3.0,
+   "amplitude": 0.45,
+   "report": {
+    "level": 0.49630621006199016,
+    "cap_share": 0.08469248768903014,
+    "coast_move_max": 0.44999999999999996,
+    "joined": 0,
+    "delta_rms_margin": 0.2510475441809699,
+    "land_after": 0.29675228347858174
+   },
+   "stats": {
+    "margin_before": {
+     "patches": 226,
+     "slope": -2.687,
+     "level": 1.373,
+     "box": {
+      "patches": 319,
+      "D": 1.031,
+      "km": [
+       28,
+       445
+      ]
+     }
+    },
+    "coast_before": {
+     "patches": 218,
+     "slope": -2.727,
+     "level": 1.377,
+     "box": {
+      "patches": 302,
+      "D": 1.029,
+      "km": [
+       28,
+       445
+      ]
+     }
+    },
+    "margin_after": {
+     "patches": 230,
+     "slope": -2.38,
+     "level": 1.491,
+     "box": {
+      "patches": 318,
+      "D": 1.113,
+      "km": [
+       28,
+       445
+      ]
+     }
+    },
+    "coast_after": {
+     "patches": 221,
+     "slope": -2.579,
+     "level": 1.461,
+     "box": {
+      "patches": 305,
+      "D": 1.074,
+      "km": [
+       28,
+       445
+      ]
+     }
+    }
+   },
+   "rms": "coast.npy: rms 459.9 m, mean |d| 234.4 m, land 0.2968"
+  },
+  {
+   "beta": 3.0,
+   "amplitude": 0.6,
+   "report": {
+    "level": 0.49864727210989646,
+    "cap_share": 0.1537043028146231,
+    "coast_move_max": 0.44999999999999996,
+    "joined": 0,
+    "delta_rms_margin": 0.277845283125112,
+    "land_after": 0.2974302866977091
+   },
+   "stats": {
+    "margin_before": {
+     "patches": 226,
+     "slope": -2.687,
+     "level": 1.373,
+     "box": {
+      "patches": 319,
+      "D": 1.031,
+      "km": [
+       28,
+       445
+      ]
+     }
+    },
+    "coast_before": {
+     "patches": 218,
+     "slope": -2.727,
+     "level": 1.377,
+     "box": {
+      "patches": 302,
+      "D": 1.029,
+      "km": [
+       28,
+       445
+      ]
+     }
+    },
+    "margin_after": {
+     "patches": 231,
+     "slope": -2.34,
+     "level": 1.527,
+     "box": {
+      "patches": 318,
+      "D": 1.135,
+      "km": [
+       28,
+       445
+      ]
+     }
+    },
+    "coast_after": {
+     "patches": 222,
+     "slope": -2.551,
+     "level": 1.479,
+     "box": {
+      "patches": 307,
+      "D": 1.084,
+      "km": [
+       28,
+       445
+      ]
+     }
+    }
+   },
+   "rms": "coast.npy: rms 478.9 m, mean |d| 240.9 m, land 0.2974"
+  },
+  {
+   "beta": 3.5,
+   "amplitude": 0.1,
+   "report": {
+    "level": 0.49431678745809104,
+    "cap_share": 0.0,
+    "coast_move_max": 0.335037011781038,
+    "joined": 0,
+    "delta_rms_margin": 0.09389555568838562,
+    "land_after": 0.29376489601545946
+   },
+   "stats": {
+    "margin_before": {
+     "patches": 226,
+     "slope": -2.687,
+     "level": 1.373,
+     "box": {
+      "patches": 319,
+      "D": 1.031,
+      "km": [
+       28,
+       445
+      ]
+     }
+    },
+    "coast_before": {
+     "patches": 218,
+     "slope": -2.727,
+     "level": 1.377,
+     "box": {
+      "patches": 302,
+      "D": 1.029,
+      "km": [
+       28,
+       445
+      ]
+     }
+    },
+    "margin_after": {
+     "patches": 226,
+     "slope": -2.709,
+     "level": 1.29,
+     "box": {
+      "patches": 316,
+      "D": 0.993,
+      "km": [
+       28,
+       445
+      ]
+     }
+    },
+    "coast_after": {
+     "patches": 218,
+     "slope": -2.722,
+     "level": 1.379,
+     "box": {
+      "patches": 302,
+      "D": 1.029,
+      "km": [
+       28,
+       445
+      ]
+     }
+    }
+   },
+   "rms": "coast.npy: rms 383.3 m, mean |d| 209.2 m, land 0.2938"
+  },
+  {
+   "beta": 3.5,
+   "amplitude": 0.2,
+   "report": {
+    "level": 0.4940032337423311,
+    "cap_share": 0.001531247009283185,
+    "coast_move_max": 0.44999999999999996,
+    "joined": 0,
+    "delta_rms_margin": 0.16433984846274502,
+    "land_after": 0.2947394571744338
+   },
+   "stats": {
+    "margin_before": {
+     "patches": 226,
+     "slope": -2.687,
+     "level": 1.373,
+     "box": {
+      "patches": 319,
+      "D": 1.031,
+      "km": [
+       28,
+       445
+      ]
+     }
+    },
+    "coast_before": {
+     "patches": 218,
+     "slope": -2.727,
+     "level": 1.377,
+     "box": {
+      "patches": 302,
+      "D": 1.029,
+      "km": [
+       28,
+       445
+      ]
+     }
+    },
+    "margin_after": {
+     "patches": 228,
+     "slope": -2.658,
+     "level": 1.324,
+     "box": {
+      "patches": 316,
+      "D": 1.014,
+      "km": [
+       28,
+       445
+      ]
+     }
+    },
+    "coast_after": {
+     "patches": 218,
+     "slope": -2.703,
+     "level": 1.392,
+     "box": {
+      "patches": 303,
+      "D": 1.037,
+      "km": [
+       28,
+       445
+      ]
+     }
+    }
+   },
+   "rms": "coast.npy: rms 406.1 m, mean |d| 216.7 m, land 0.2947"
+  },
+  {
+   "beta": 3.5,
+   "amplitude": 0.3,
+   "report": {
+    "level": 0.494285476617956,
+    "cap_share": 0.023461708720672863,
+    "coast_move_max": 0.44999999999999996,
+    "joined": 0,
+    "delta_rms_margin": 0.20954646858804887,
+    "land_after": 0.295743103289145
+   },
+   "stats": {
+    "margin_before": {
+     "patches": 226,
+     "slope": -2.687,
+     "level": 1.373,
+     "box": {
+      "patches": 319,
+      "D": 1.031,
+      "km": [
+       28,
+       445
+      ]
+     }
+    },
+    "coast_before": {
+     "patches": 218,
+     "slope": -2.727,
+     "level": 1.377,
+     "box": {
+      "patches": 302,
+      "D": 1.029,
+      "km": [
+       28,
+       445
+      ]
+     }
+    },
+    "margin_after": {
+     "patches": 231,
+     "slope": -2.6,
+     "level": 1.364,
+     "box": {
+      "patches": 317,
+      "D": 1.034,
+      "km": [
+       28,
+       445
+      ]
+     }
+    },
+    "coast_after": {
+     "patches": 221,
+     "slope": -2.676,
+     "level": 1.41,
+     "box": {
+      "patches": 305,
+      "D": 1.047,
+      "km": [
+       28,
+       445
+      ]
+     }
+    }
+   },
+   "rms": "coast.npy: rms 430.8 m, mean |d| 224.7 m, land 0.2957"
+  },
+  {
+   "beta": 3.5,
+   "amplitude": 0.45,
+   "report": {
+    "level": 0.49371681690631347,
+    "cap_share": 0.07784815200833801,
+    "coast_move_max": 0.44999999999999996,
+    "joined": 0,
+    "delta_rms_margin": 0.2503861818303595,
+    "land_after": 0.2967957860283116
+   },
+   "stats": {
+    "margin_before": {
+     "patches": 226,
+     "slope": -2.687,
+     "level": 1.373,
+     "box": {
+      "patches": 319,
+      "D": 1.031,
+      "km": [
+       28,
+       445
+      ]
+     }
+    },
+    "coast_before": {
+     "patches": 218,
+     "slope": -2.727,
+     "level": 1.377,
+     "box": {
+      "patches": 302,
+      "D": 1.029,
+      "km": [
+       28,
+       445
+      ]
+     }
+    },
+    "margin_after": {
+     "patches": 231,
+     "slope": -2.535,
+     "level": 1.415,
+     "box": {
+      "patches": 318,
+      "D": 1.062,
+      "km": [
+       28,
+       445
+      ]
+     }
+    },
+    "coast_after": {
+     "patches": 221,
+     "slope": -2.64,
+     "level": 1.435,
+     "box": {
+      "patches": 306,
+      "D": 1.058,
+      "km": [
+       28,
+       445
+      ]
+     }
+    }
+   },
+   "rms": "coast.npy: rms 459.3 m, mean |d| 234.3 m, land 0.2968"
+  },
+  {
+   "beta": 3.5,
+   "amplitude": 0.6,
+   "report": {
+    "level": 0.49598339157620663,
+    "cap_share": 0.1361111111111111,
+    "coast_move_max": 0.44999999999999996,
+    "joined": 0,
+    "delta_rms_margin": 0.2735677774992265,
+    "land_after": 0.2974861930504384
+   },
+   "stats": {
+    "margin_before": {
+     "patches": 226,
+     "slope": -2.687,
+     "level": 1.373,
+     "box": {
+      "patches": 319,
+      "D": 1.031,
+      "km": [
+       28,
+       445
+      ]
+     }
+    },
+    "coast_before": {
+     "patches": 218,
+     "slope": -2.727,
+     "level": 1.377,
+     "box": {
+      "patches": 302,
+      "D": 1.029,
+      "km": [
+       28,
+       445
+      ]
+     }
+    },
+    "margin_after": {
+     "patches": 231,
+     "slope": -2.503,
+     "level": 1.449,
+     "box": {
+      "patches": 318,
+      "D": 1.081,
+      "km": [
+       28,
+       445
+      ]
+     }
+    },
+    "coast_after": {
+     "patches": 222,
+     "slope": -2.619,
+     "level": 1.45,
+     "box": {
+      "patches": 307,
+      "D": 1.067,
+      "km": [
+       28,
+       445
+      ]
+     }
+    }
+   },
+   "rms": "coast.npy: rms 478.5 m, mean |d| 240.9 m, land 0.2975"
+  },
+  {
+   "beta": 4.0,
+   "amplitude": 0.1,
+   "report": {
+    "level": 0.4946332911102493,
+    "cap_share": 0.0,
+    "coast_move_max": 0.34073139986725276,
+    "joined": 0,
+    "delta_rms_margin": 0.09376833892076826,
+    "land_after": 0.29378273165871616
+   },
+   "stats": {
+    "margin_before": {
+     "patches": 226,
+     "slope": -2.687,
+     "level": 1.373,
+     "box": {
+      "patches": 319,
+      "D": 1.031,
+      "km": [
+       28,
+       445
+      ]
+     }
+    },
+    "coast_before": {
+     "patches": 218,
+     "slope": -2.727,
+     "level": 1.377,
+     "box": {
+      "patches": 302,
+      "D": 1.029,
+      "km": [
+       28,
+       445
+      ]
+     }
+    },
+    "margin_after": {
+     "patches": 226,
+     "slope": -2.725,
+     "level": 1.281,
+     "box": {
+      "patches": 316,
+      "D": 0.988,
+      "km": [
+       28,
+       445
+      ]
+     }
+    },
+    "coast_after": {
+     "patches": 218,
+     "slope": -2.724,
+     "level": 1.377,
+     "box": {
+      "patches": 302,
+      "D": 1.028,
+      "km": [
+       28,
+       445
+      ]
+     }
+    }
+   },
+   "rms": "coast.npy: rms 383.3 m, mean |d| 209.2 m, land 0.2938"
+  },
+  {
+   "beta": 4.0,
+   "amplitude": 0.2,
+   "report": {
+    "level": 0.4936026214252186,
+    "cap_share": 0.0011365882585491203,
+    "coast_move_max": 0.44999999999999996,
+    "joined": 0,
+    "delta_rms_margin": 0.1646858598757467,
+    "land_after": 0.2948014074690926
+   },
+   "stats": {
+    "margin_before": {
+     "patches": 226,
+     "slope": -2.687,
+     "level": 1.373,
+     "box": {
+      "patches": 319,
+      "D": 1.031,
+      "km": [
+       28,
+       445
+      ]
+     }
+    },
+    "coast_before": {
+     "patches": 218,
+     "slope": -2.727,
+     "level": 1.377,
+     "box": {
+      "patches": 302,
+      "D": 1.029,
+      "km": [
+       28,
+       445
+      ]
+     }
+    },
+    "margin_after": {
+     "patches": 229,
+     "slope": -2.697,
+     "level": 1.304,
+     "box": {
+      "patches": 317,
+      "D": 1.002,
+      "km": [
+       28,
+       445
+      ]
+     }
+    },
+    "coast_after": {
+     "patches": 218,
+     "slope": -2.714,
+     "level": 1.387,
+     "box": {
+      "patches": 303,
+      "D": 1.033,
+      "km": [
+       28,
+       445
+      ]
+     }
+    }
+   },
+   "rms": "coast.npy: rms 406.1 m, mean |d| 216.7 m, land 0.2948"
+  },
+  {
+   "beta": 4.0,
+   "amplitude": 0.3,
+   "report": {
+    "level": 0.49343824919106744,
+    "cap_share": 0.021522087218611662,
+    "coast_move_max": 0.44999999999999996,
+    "joined": 0,
+    "delta_rms_margin": 0.2109002674451296,
+    "land_after": 0.2958076937757156
+   },
+   "stats": {
+    "margin_before": {
+     "patches": 226,
+     "slope": -2.687,
+     "level": 1.373,
+     "box": {
+      "patches": 319,
+      "D": 1.031,
+      "km": [
+       28,
+       445
+      ]
+     }
+    },
+    "coast_before": {
+     "patches": 218,
+     "slope": -2.727,
+     "level": 1.377,
+     "box": {
+      "patches": 302,
+      "D": 1.029,
+      "km": [
+       28,
+       445
+      ]
+     }
+    },
+    "margin_after": {
+     "patches": 231,
+     "slope": -2.673,
+     "level": 1.328,
+     "box": {
+      "patches": 318,
+      "D": 1.012,
+      "km": [
+       28,
+       445
+      ]
+     }
+    },
+    "coast_after": {
+     "patches": 221,
+     "slope": -2.697,
+     "level": 1.4,
+     "box": {
+      "patches": 305,
+      "D": 1.039,
+      "km": [
+       28,
+       445
+      ]
+     }
+    }
+   },
+   "rms": "coast.npy: rms 430.7 m, mean |d| 224.7 m, land 0.2958"
+  },
+  {
+   "beta": 4.0,
+   "amplitude": 0.45,
+   "report": {
+    "level": 0.49301530602390653,
+    "cap_share": 0.07591119657372607,
+    "coast_move_max": 0.44999999999999996,
+    "joined": 0,
+    "delta_rms_margin": 0.2523385749458289,
+    "land_after": 0.29686644740026824
+   },
+   "stats": {
+    "margin_before": {
+     "patches": 226,
+     "slope": -2.687,
+     "level": 1.373,
+     "box": {
+      "patches": 319,
+      "D": 1.031,
+      "km": [
+       28,
+       445
+      ]
+     }
+    },
+    "coast_before": {
+     "patches": 218,
+     "slope": -2.727,
+     "level": 1.377,
+     "box": {
+      "patches": 302,
+      "D": 1.029,
+      "km": [
+       28,
+       445
+      ]
+     }
+    },
+    "margin_after": {
+     "patches": 231,
+     "slope": -2.632,
+     "level": 1.368,
+     "box": {
+      "patches": 318,
+      "D": 1.032,
+      "km": [
+       28,
+       445
+      ]
+     }
+    },
+    "coast_after": {
+     "patches": 222,
+     "slope": -2.673,
+     "level": 1.417,
+     "box": {
+      "patches": 306,
+      "D": 1.05,
+      "km": [
+       28,
+       445
+      ]
+     }
+    }
+   },
+   "rms": "coast.npy: rms 459.0 m, mean |d| 234.3 m, land 0.2969"
+  },
+  {
+   "beta": 4.0,
+   "amplitude": 0.6,
+   "report": {
+    "level": 0.49420991380524537,
+    "cap_share": 0.134571146894512,
+    "coast_move_max": 0.44999999999999996,
+    "joined": 0,
+    "delta_rms_margin": 0.274917540592514,
+    "land_after": 0.29751816874802145
+   },
+   "stats": {
+    "margin_before": {
+     "patches": 226,
+     "slope": -2.687,
+     "level": 1.373,
+     "box": {
+      "patches": 319,
+      "D": 1.031,
+      "km": [
+       28,
+       445
+      ]
+     }
+    },
+    "coast_before": {
+     "patches": 218,
+     "slope": -2.727,
+     "level": 1.377,
+     "box": {
+      "patches": 302,
+      "D": 1.029,
+      "km": [
+       28,
+       445
+      ]
+     }
+    },
+    "margin_after": {
+     "patches": 230,
+     "slope": -2.602,
+     "level": 1.4,
+     "box": {
+      "patches": 318,
+      "D": 1.048,
+      "km": [
+       28,
+       445
+      ]
+     }
+    },
+    "coast_after": {
+     "patches": 222,
+     "slope": -2.653,
+     "level": 1.434,
+     "box": {
+      "patches": 307,
+      "D": 1.057,
+      "km": [
+       28,
+       445
+      ]
+     }
+    }
+   },
+   "rms": "coast.npy: rms 478.1 m, mean |d| 240.9 m, land 0.2975"
+  }
+ ]
+}
