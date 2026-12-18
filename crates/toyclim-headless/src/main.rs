@@ -210,15 +210,11 @@ enum WorldCmd {
         /// Smoothing sweeps of the raster.
         #[arg(long, default_value_t = 200)]
         iterations: usize,
-        /// Which mean of a cell is kept: smooth (hat-weighted, the rule since 2026-12-18) or cell (the
-        /// region's area mean, the rule before; with --bound / --free).
-        #[arg(long, default_value = "smooth")]
-        rule: String,
-        /// Rule cell: keep each pixel within the range of its cell and the cell's neighbours, widened
-        /// by this fraction of the range.
+        /// Keep each pixel within the range of its cell and the cell's neighbours, widened by this
+        /// fraction of the range.
         #[arg(long, default_value_t = 0.0)]
         bound: f64,
-        /// Rule cell: no bounds (Tobler's smooth surface, which overshoots: troughs around islands).
+        /// No bounds (Tobler's smooth surface, which overshoots: troughs around islands).
         #[arg(long)]
         free: bool,
         /// Steps to run: a (raster), ab (with the fractal detail) or abc (with erosion and drainage).
@@ -358,7 +354,6 @@ fn main() -> Result<()> {
                     moment,
                     nlat,
                     iterations,
-                    rule,
                     bound,
                     free,
                     steps,
@@ -372,8 +367,7 @@ fn main() -> Result<()> {
                 },
         } => {
             use toyclim_terrain::relief::{
-                erosion::ErosionSettings, means::MeanRule, raster::RasterSettings, remap_world,
-                FineGrid, Steps,
+                erosion::ErosionSettings, raster::RasterSettings, remap_world, FineGrid, Steps,
             };
             let steps = match steps.as_str() {
                 "a" => Steps::A,
@@ -410,11 +404,6 @@ fn main() -> Result<()> {
                 RasterSettings {
                     iterations,
                     bound: (!free).then_some(bound),
-                    rule: match rule.as_str() {
-                        "smooth" => MeanRule::Smooth,
-                        "cell" => MeanRule::Cell,
-                        o => anyhow::bail!("--rule: smooth or cell, not {o}"),
-                    },
                 },
                 steps,
                 &es,

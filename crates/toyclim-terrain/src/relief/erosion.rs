@@ -21,15 +21,14 @@
 //!    §6: the sill link "is not used in the solution of the stream power equation").
 //! 6. **Hillslope diffusion** ∂h/∂t = D ∇²h on land (finite-volume Laplacian on the sphere, ocean pixels
 //!    fixed), explicit, in sub-steps with D Δt' / Δx² ≤ 0.2 at the narrowest pixel.
-//! 7. **Uplift.** The per-cell mean is restored on land pixels (`means`: the correction spread linearly over
-//!    the icosphere triangles until the remainder is below 1 cm, **then that remainder added as one constant
-//!    per cell** — a step at cell edges, a known source of question 123, to be replaced by a smooth field in
-//!    "step b, second pass"; the moment is a steady state of uplift and erosion, owner's ruling 3 of question 120).
+//! 7. **Uplift.** The per-cell mean is restored on land pixels (`means`: a continuous correction through
+//!    the icosphere triangles' linear weights, solved to 10⁻⁸ m, no per-cell constant since question 200;
+//!    the moment is a steady state of uplift and erosion, owner's ruling 3 of question 120).
 //!
 //! After the last step: the drainage once more, then lakes (filled − raw where > 0, outside kept basins),
 //! catchments (the outlet each pixel drains to), flow length (the longest path upstream, for Hack's law).
 
-use super::means::{hold_volumes, KeepReport, Regions, VolumeReport};
+use super::means::{KeepReport, Regions};
 use super::FineGrid;
 use std::cmp::Ordering;
 use std::collections::BinaryHeap;
@@ -394,7 +393,6 @@ pub struct ErosionReport {
     pub ocean_share: f64,
     pub lake_share: f64,
     pub kept_basins: usize,
-    pub volumes: Option<VolumeReport>,
 }
 
 /// The fields step c writes.
@@ -500,7 +498,6 @@ pub fn erode(
     target: &[f64],
     s: &ErosionSettings,
     rain: Option<&[f64]>,
-    volumes: Option<(f64, f64)>,
 ) -> Eroded {
     check(s).expect("erosion settings");
     let nb = Neighbours::new(fine, s.radius);
@@ -535,7 +532,6 @@ pub fn erode(
         ),
         lake_share: 0.0,
         kept_basins: kept,
-        volumes: None,
     };
     let land_area: f64 = (0..z.len())
         .filter(|&w| land[w])
@@ -610,11 +606,6 @@ pub fn erode(
             .filter(|&w| land[w])
             .map(|w| (z[w] - before[w]).abs())
             .fold(0.0, f64::max);
-    }
-    // the history's land and water volumes (rule Smooth; means::hold_volumes), before the products
-    if let Some(v) = volumes {
-        let row_area: Vec<f64> = (0..nlat).map(|i| fine.row_area(i)).collect();
-        rep.volumes = Some(hold_volumes(&mut z, &row_area, nlon, v));
     }
     let d = drainage(&z, &outlet, &ocean, &nb, &pixel_area, rain);
     let (lakes, basin, flow_length) = products(&z, &d, &outlet, &nb);

@@ -177,8 +177,8 @@ fn erosion_keeps_means_and_is_deterministic() {
         length: 1e6,
         ..Default::default()
     };
-    let e1 = erode(&r.z, fine, &reg, &m.elevation, &s, None, None);
-    let e2 = erode(&r.z, fine, &reg, &m.elevation, &s, None, None);
+    let e1 = erode(&r.z, fine, &reg, &m.elevation, &s, None);
+    let e2 = erode(&r.z, fine, &reg, &m.elevation, &s, None);
     assert!(e1.z == e2.z);
     let rep = &e1.report;
     assert_eq!(rep.steps, 10);

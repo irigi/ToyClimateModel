@@ -4547,7 +4547,7 @@ The same routing for all three: 0.25°, the model's `mrro`, budget closed to 1.6
 ### Not done
 - Any change to the routing (question 127).
 
-## 2026-12-18 — P10 G2 step b, second pass (in progress): where the cell grid comes from (branch `p10-g2b2`, worktree `tcm-wt-relief`)
+## 2026-12-18 — P10 G2 step b, second pass, part 1: where the cell grid comes from; the per-cell constant removed (branch `p10-g2b2`, worktree `tcm-wt-relief`)
 
 Owner's order (2026-12-18): first measure the edge ratio (steepest 5 % of pixels on cell edges against chance;
 `tools/g2_grid_test.py`) after step b, after step c, and after step c without the cell-mean restoring
@@ -4599,6 +4599,19 @@ cells −5.8 to +5.8 km; rule cell 0 %. Wall time of step a 8–9 s (rule cell 2
 continental slope is the steepest ground, so steep pixels sit on margin edges 13–20 × chance under either rule;
 interior edges are at or below chance under both (no grid inside continents or oceans). (2) Holding hat means
 exactly is a deconvolution: on cell-scale contrasts it rings (the overshoot), and it fits ETOPO worse.
+
+**Owner's ruling on question 200 (2026-12-18), done:** step a back to rule cell with bound 0 (the smooth rule is
+withdrawn; the table above is the reason; its code is in commit 106f1df only); the per-cell constant of steps b and c is
+replaced by a continuous correction: Σ_k φ_k x_k through the triangles' linear weights, x from BiCGSTAB (van der Vorst
+1992) so every region's area mean lands on its target, 10–18 iterations to below 10⁻⁸ m, constant 0 (test: correction
+continuous across region borders). The grid test reports three numbers. After step c, land / sea, all / margin /
+interior edges: seeds 1–3 1.96–2.08 / 15.3–15.9 / 1.06–1.14 (land), 2.01–2.17 / 15.7–16.3 / 0.67–0.86 (sea); Earth's
+moment 1.23 / 7.98 / 1.04 and 1.22 / 7.76 / 0.69; ETOPO (null) 1.02 / 4.31 / 0.94 and 1.03 / 4.85 / 0.72. **NOT MET
+(all edges)**; no change to the bound. Effect of removing the constant: within ±0.04 on every ratio (it was ≤ 0.11 m).
+Earth through a–c unchanged in its statistics (θ 0.187, Hack 0.588); seed 1 byte-identical on 1 and 2 threads; wall time
+a / b / c 21–23 / 0.7–0.8 / 32–40 s. Figure (opened): `docs/figures/P10/g2/grid_test_c.png` (spectra; bars of the three
+ratios on a log scale with 1.10 dashed: margin bars 8–16, interior bars 0.67–1.14). Next: "coasts finer than the
+cells" (own PR), then deposition and varying roughness, one K re-fit at the end.
 
 
 
@@ -4663,7 +4676,10 @@ Latest ruling each; history in [open-questions.md](progress/open-questions.md), 
     (moves continents' edges inside their cells; changes item 2 of the ruling, and is not noise); **(c)** accept
     the margins on the cell grid and test the grid on interior edges only (bound 1.10 there). My recommendation:
     (a) now, (b) as its own step if the polygonal coasts matter. Deposition and roughness wait for the answer, as
-    they come after this step.
+    they come after this step. **Owner (2026-12-18):** (a) now, the smooth-means ruling withdrawn; the grid test stays
+    on all edges, reported in three numbers, NOT MET; (b) next as its own PR ("coasts finer than the cells": crust type
+    a sample of a smooth field, margin on its 0.5 contour with fine detail measured on ETOPO; continental crust and
+    water volumes held; Earth's rms ≤ 374 m and margin-edge ratio falling); then deposition and roughness. (a) done.
 
 132. **P10 G2: the remap has no plains** (entry 2026-12-18 "P10 G2 step c"; design section 8c; figure
     `docs/figures/P10/g2/drainage_stats_c.png`). Earth's moment through a–c has ETOPO's hypsometry, Hack, river lengths and

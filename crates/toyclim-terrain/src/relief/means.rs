@@ -1,233 +1,28 @@
 //! Keeping the history's cell means after a step of the remap (design section 1: "every step restores
-//! the cell means"), smoothly; and holding the world's land and water volumes.
+//! the cell means"), smoothly.
 //!
-//! Two rules for what a cell's mean is ([`MeanRule`]):
+//! A step (detail, erosion) changes the area mean of a cell's region by r_c. Adding r_c to the region as
+//! a constant would put a step of r_c on every region border: the history's cell grid would show in the
+//! relief (owner's ruling 1 of question 120). So the correction is a continuous field Σ_k φ_k(p) x_k,
+//! φ_k the corner weights of the raster (linear in the icosphere's triangles), on the movable pixels;
+//! x solves P x = A r, P_ck = Σ_{p in region c, movable} φ_k(p) a_p, A_c the region's area: every
+//! region's mean lands on its target. P is not symmetric (a hat reaches into the neighbouring regions),
+//! so the solver is BiCGSTAB (van der Vorst 1992, SIAM J. Sci. Stat. Comput. 13, 631–644) with P's
+//! diagonal as preconditioner, serial and so the same at any thread count, to [`KEEP_TOLERANCE`]. No
+//! per-cell constant (owner's ruling on question 200, 2026-12-18; before, the remainder after 60
+//! smoothing passes was added as one, up to 0.11 m).
 //!
-//! - **Cell** (the rule up to 2026-12-18): the area mean over the cell's region (its Voronoi pixels). A
-//!   step changes it by r_c; the correction is spread by the linear interpolation of the r_c in the
-//!   icosphere's triangles (the raster's corner weights), repeated until the largest |r_c| is below a
-//!   tolerance, and that last remainder is added as a constant per region (a step at region borders).
-//! - **Smooth** (owner's ruling on question 123, 2026-12-18): a cell's height is a sample of a smooth
-//!   field; its mean is the hat-weighted mean H_c(z) = Σ_p φ_c(p) a_p z_p / W_c, W_c = Σ_p φ_c(p) a_p,
-//!   with φ_c the corner weight of cell c at pixel p (linear in the triangles, cut at continental
-//!   margins, [`super::raster`]). The correction is Σ_c φ_c(p) x_c, continuous, with x solving the
-//!   Gram system Σ_p φ_c φ_k a x_k = W_c (t_c − H_c(z)) by conjugate gradients (Jacobi
-//!   preconditioner) to [`HAT_TOLERANCE`]: no per-cell constant anywhere.
-//!
-//! [`hold_volumes`]: the world's land volume ∫ max(z, 0) and water volume ∫ max(−z, 0) brought to the
-//! history's (Σ_c A_c max(v_c, 0), Σ_c A_c max(−v_c, 0), the sums G1's sea level holds) by one factor on
-//! all land heights and one on all sea depths: continuous, monotone, the coastline unchanged, so the
-//! sea level stays 0 and the crust volume ∫ z (their difference) is the history's too.
+//! [`hold_volumes`]: the world's land volume ∫ max(z, 0) and water volume ∫ max(−z, 0) brought to given
+//! totals by one factor on all land heights and one on all sea depths (continuous, monotone, the
+//! coastline unchanged).
 
 use super::raster::Raster;
 
-/// Which mean of a cell is kept (module doc).
-#[derive(Debug, Clone, Copy, PartialEq, Eq, serde::Serialize)]
-#[serde(rename_all = "lowercase")]
-pub enum MeanRule {
-    Cell,
-    Smooth,
-}
-
-/// Largest |H_c(z) − t_c| at which the hat correction stops \[m\] **[choice]** (round-off scale for
-/// heights of kilometres, well below any measured quantity).
-pub const HAT_TOLERANCE: f64 = 1e-8;
-/// Conjugate-gradient iterations at most **[choice]**.
-pub const HAT_MAX_ITERATIONS: usize = 1000;
-
-/// The corner weights of the fine grid as hat functions (module doc, rule Smooth).
-pub struct Hats<'a> {
-    nlon: usize,
-    corners: &'a [[(u32, f32); 3]],
-    row_area: Vec<f64>,
-    /// W_c \[sr\].
-    pub weight: Vec<f64>,
-    /// The crust type of every cell: the hats of the two types share no pixel (cut at margins), and the
-    /// two are solved apart, so neither side's values reach the other even through round-off.
-    group: Vec<bool>,
-}
-
-impl<'a> Hats<'a> {
-    pub fn new(
-        corners: &'a [[(u32, f32); 3]],
-        row_area: Vec<f64>,
-        nlon: usize,
-        group: Vec<bool>,
-    ) -> Self {
-        let ncell = group.len();
-        let mut weight = vec![0.0; ncell];
-        for (row, &a) in corners.chunks(nlon).zip(&row_area) {
-            for c in row {
-                for &(k, f) in c {
-                    weight[k as usize] += f as f64 * a;
-                }
-            }
-        }
-        Hats {
-            nlon,
-            corners,
-            row_area,
-            weight,
-            group,
-        }
-    }
-
-    /// Σ_p φ_c(p) a_p v_p for every cell, over the pixels where `mask` holds (all if None); serial.
-    fn project(&self, v: &[f64], mask: Option<&[bool]>) -> Vec<f64> {
-        let mut s = vec![0.0; self.weight.len()];
-        for (i, &a) in self.row_area.iter().enumerate() {
-            for w in i * self.nlon..(i + 1) * self.nlon {
-                if mask.is_none_or(|m| m[w]) {
-                    for &(k, f) in &self.corners[w] {
-                        s[k as usize] += f as f64 * a * v[w];
-                    }
-                }
-            }
-        }
-        s
-    }
-
-    /// Σ_c φ_c(p) x_c at every pixel.
-    fn spread(&self, x: &[f64]) -> Vec<f64> {
-        self.corners
-            .iter()
-            .map(|c| c.iter().map(|&(k, f)| f as f64 * x[k as usize]).sum())
-            .collect()
-    }
-
-    /// The hat-weighted mean of every cell (0 where W_c = 0).
-    pub fn means(&self, z: &[f64]) -> Vec<f64> {
-        self.project(z, None)
-            .iter()
-            .zip(&self.weight)
-            .map(|(s, &w)| if w > 0.0 { s / w } else { 0.0 })
-            .collect()
-    }
-
-    /// One correction pass without solving (x = t − H(z)): the cheap step of the raster's sweeps.
-    pub fn pass(&self, z: &mut [f64], target: &[f64]) {
-        let x: Vec<f64> = self
-            .means(z)
-            .iter()
-            .zip(target)
-            .map(|(m, t)| t - m)
-            .collect();
-        for (v, d) in z.iter_mut().zip(self.spread(&x)) {
-            *v += d;
-        }
-    }
-
-    /// Bring every hat mean of `z` to `target` (module doc), moving only the pixels where `movable`
-    /// holds; a cell with no movable weight keeps its error.
-    pub fn keep(&self, z: &mut [f64], target: &[f64], movable: Option<&[bool]>) -> KeepReport {
-        let n = self.weight.len();
-        let mut rep = KeepReport::default();
-        let ones: Vec<f64> = vec![1.0; z.len()];
-        let wm = self.project(&ones, movable);
-        let all: Vec<bool> = (0..n)
-            .map(|c| self.weight[c] > 0.0 && wm[c] > 0.0)
-            .collect();
-        let err = |z: &[f64]| -> Vec<f64> {
-            let m = self.means(z);
-            (0..n)
-                .map(|c| if all[c] { target[c] - m[c] } else { 0.0 })
-                .collect()
-        };
-        let big = |r: &[f64]| r.iter().fold(0.0f64, |a, x| a.max(x.abs()));
-        let e0 = err(z);
-        rep.before_max = big(&e0);
-        for side in [false, true] {
-            let active: Vec<bool> = (0..n).map(|c| all[c] && self.group[c] == side).collect();
-            if !active.iter().any(|&x| x) {
-                continue;
-            }
-            let e0 = err(z);
-            // A x = b, A = Gram matrix of the hats on the movable pixels
-            let apply = |x: &[f64]| -> Vec<f64> {
-                let mut y = self.project(&self.spread(x), movable);
-                for c in 0..n {
-                    if !active[c] {
-                        y[c] = 0.0;
-                    }
-                }
-                y
-            };
-            let mut diag = vec![0.0; n];
-            for (i, &a) in self.row_area.iter().enumerate() {
-                for w in i * self.nlon..(i + 1) * self.nlon {
-                    if movable.is_none_or(|m| m[w]) {
-                        for &(k, f) in &self.corners[w] {
-                            diag[k as usize] += (f as f64).powi(2) * a;
-                        }
-                    }
-                }
-            }
-            let b: Vec<f64> = (0..n)
-                .map(|c| {
-                    if active[c] {
-                        self.weight[c] * e0[c]
-                    } else {
-                        0.0
-                    }
-                })
-                .collect();
-            let pre = |r: &[f64]| -> Vec<f64> {
-                (0..n)
-                    .map(|c| {
-                        if active[c] && diag[c] > 0.0 {
-                            r[c] / diag[c]
-                        } else {
-                            0.0
-                        }
-                    })
-                    .collect()
-            };
-            let dotp = |a: &[f64], b: &[f64]| a.iter().zip(b).map(|(x, y)| x * y).sum::<f64>();
-            let mut x = vec![0.0; n];
-            let mut r = b.clone();
-            let mut zr = pre(&r);
-            let mut p = zr.clone();
-            let mut rz = dotp(&r, &zr);
-            let mut its = 0;
-            // the stop in metres: the error of the means, |r_c| / W_c
-            let metres = |r: &[f64]| {
-                (0..n)
-                    .filter(|&c| active[c])
-                    .map(|c| (r[c] / self.weight[c]).abs())
-                    .fold(0.0, f64::max)
-            };
-            while its < HAT_MAX_ITERATIONS && metres(&r) > HAT_TOLERANCE {
-                let ap = apply(&p);
-                let pap = dotp(&p, &ap);
-                if pap <= 0.0 {
-                    break;
-                }
-                let alpha = rz / pap;
-                for c in 0..n {
-                    x[c] += alpha * p[c];
-                    r[c] -= alpha * ap[c];
-                }
-                zr = pre(&r);
-                let rz2 = dotp(&r, &zr);
-                let beta = rz2 / rz;
-                rz = rz2;
-                for c in 0..n {
-                    p[c] = zr[c] + beta * p[c];
-                }
-                its += 1;
-            }
-            rep.passes = rep.passes.max(its);
-            let d = self.spread(&x);
-            for (w, v) in z.iter_mut().enumerate() {
-                if movable.is_none_or(|m| m[w]) {
-                    *v += d[w];
-                }
-            }
-        }
-        rep.after_max = big(&err(z));
-        rep
-    }
-}
+/// The largest |region mean − target| at which the correction stops \[m\] **[choice]**: round-off
+/// scale for heights of kilometres.
+pub const KEEP_TOLERANCE: f64 = 1e-8;
+/// BiCGSTAB iterations at most **[choice]**.
+pub const KEEP_MAX_ITERATIONS: usize = 1000;
 
 /// What [`hold_volumes`] did.
 #[derive(Debug, Clone, Copy, PartialEq, Default, serde::Serialize)]
@@ -301,10 +96,6 @@ pub struct Regions<'a> {
     nlon: usize,
     cell: &'a [u32],
     corners: &'a [[(u32, f32); 3]],
-    /// The rule of the raster these regions belong to; with Smooth, [`Regions::keep_means`] keeps the
-    /// hat-weighted means.
-    pub rule: MeanRule,
-    hats: Option<Hats<'a>>,
     /// Area of a pixel of each row \[sr\].
     pub row_area: Vec<f64>,
     /// Area of each region \[sr\].
@@ -316,8 +107,8 @@ pub struct Regions<'a> {
 pub struct KeepReport {
     /// Largest |region mean − target| before \[m\].
     pub before_max: f64,
-    /// Smooth passes (rule Cell) or conjugate-gradient iterations (Smooth), and the largest remainder
-    /// added as a constant per region \[m\] (rule Cell only; 0 under Smooth).
+    /// BiCGSTAB iterations used, and the largest remainder added as a constant per region \[m\] (0:
+    /// none is added since question 200; kept in the report for its readers).
     pub passes: usize,
     pub constant_max: f64,
     /// Largest |region mean − target| after \[m\] (round-off).
@@ -334,20 +125,11 @@ impl<'a> Regions<'a> {
                 region_area[r.cell[w] as usize] += a;
             }
         }
-        let hats = (r.rule == MeanRule::Smooth).then(|| {
-            let mut group = vec![false; ncell];
-            for (w, &c) in r.cell.iter().enumerate() {
-                group[c as usize] = r.continental[w];
-            }
-            Hats::new(&r.corners, row_area.clone(), nlon, group)
-        });
         Regions {
             nlat,
             nlon,
             cell: &r.cell,
             corners: &r.corners,
-            rule: r.rule,
-            hats,
             row_area,
             region_area,
         }
@@ -365,21 +147,8 @@ impl<'a> Regions<'a> {
         self.cell
     }
 
-    /// The kept mean of every cell under the rule: hat-weighted (Smooth) or the region's (Cell).
-    pub fn means(&self, z: &[f64]) -> Vec<f64> {
-        match &self.hats {
-            Some(h) => h.means(z),
-            None => self.cell_means(z),
-        }
-    }
-
-    /// The hats, under the rule Smooth.
-    pub fn hats(&self) -> Option<&Hats<'a>> {
-        self.hats.as_ref()
-    }
-
     /// Area mean of `z` over every region (serial, pixel order; 0 for a region without pixels).
-    pub fn cell_means(&self, z: &[f64]) -> Vec<f64> {
+    pub fn means(&self, z: &[f64]) -> Vec<f64> {
         let mut sum = vec![0.0; self.len()];
         for (i, &a) in self.row_area.iter().enumerate() {
             for w in i * self.nlon..(i + 1) * self.nlon {
@@ -405,7 +174,7 @@ impl<'a> Regions<'a> {
     }
 
     fn residual(&self, z: &[f64], target: &[f64]) -> Vec<f64> {
-        self.cell_means(z)
+        self.means(z)
             .iter()
             .zip(target)
             .zip(&self.region_area)
@@ -421,15 +190,10 @@ impl<'a> Regions<'a> {
         target: &[f64],
         movable: Option<&[bool]>,
     ) -> KeepReport {
-        if let Some(h) = &self.hats {
-            return h.keep(z, target, movable);
-        }
         let mut rep = KeepReport::default();
-        let mut r = self.residual(z, target);
-        let big = |r: &[f64]| r.iter().fold(0.0f64, |a, x| a.max(x.abs()));
-        rep.before_max = big(&r);
-        // the share of each region that may move, so a correction of r_c on the movable pixels moves
-        // the mean by r_c
+        let r = self.residual(z, target);
+        rep.before_max = r.iter().fold(0.0f64, |a, x| a.max(x.abs()));
+        // the share of each region that may move (regions with none keep their error)
         let share: Vec<f64> = match movable {
             None => vec![1.0; self.len()],
             Some(mv) => {
@@ -447,31 +211,119 @@ impl<'a> Regions<'a> {
                     .collect()
             }
         };
-        let scaled = |r: &[f64]| -> Vec<f64> {
-            r.iter()
-                .zip(&share)
-                .map(|(x, &s)| if s > 0.0 { x / s } else { 0.0 })
-                .collect()
-        };
+        let n = self.len();
         let can = |w: usize| movable.is_none_or(|mv| mv[w]);
-        while rep.passes < SMOOTH_PASSES && big(&r) > SMOOTH_TOLERANCE {
-            let c = scaled(&r);
-            for (w, v) in z.iter_mut().enumerate() {
-                if can(w) {
-                    *v += self.corners[w]
-                        .iter()
-                        .map(|&(k, f)| f as f64 * c[k as usize])
-                        .sum::<f64>();
+        let active: Vec<bool> = (0..n)
+            .map(|c| self.region_area[c] > 0.0 && share[c] > 0.0)
+            .collect();
+        // y = P x on the active regions (identity on the others, whose x stays 0)
+        let apply = |x: &[f64]| -> Vec<f64> {
+            let mut y = vec![0.0; n];
+            for (i, &a) in self.row_area.iter().enumerate() {
+                for w in i * self.nlon..(i + 1) * self.nlon {
+                    if can(w) {
+                        let d: f64 = self.corners[w]
+                            .iter()
+                            .map(|&(k, f)| f as f64 * x[k as usize])
+                            .sum();
+                        y[self.cell[w] as usize] += a * d;
+                    }
                 }
             }
-            rep.passes += 1;
-            r = self.residual(z, target);
+            for c in 0..n {
+                if !active[c] {
+                    y[c] = x[c];
+                }
+            }
+            y
+        };
+        let mut diag = vec![0.0; n];
+        for (i, &a) in self.row_area.iter().enumerate() {
+            for w in i * self.nlon..(i + 1) * self.nlon {
+                if can(w) {
+                    let c = self.cell[w];
+                    for &(k, f) in &self.corners[w] {
+                        if k == c {
+                            diag[c as usize] += a * f as f64;
+                        }
+                    }
+                }
+            }
         }
-        let c = scaled(&r);
-        rep.constant_max = big(&c);
+        let pre = |v: &[f64]| -> Vec<f64> {
+            (0..n)
+                .map(|c| {
+                    if active[c] && diag[c] > 0.0 {
+                        v[c] / diag[c]
+                    } else {
+                        v[c]
+                    }
+                })
+                .collect()
+        };
+        let dot = |a: &[f64], b: &[f64]| a.iter().zip(b).map(|(x, y)| x * y).sum::<f64>();
+        // the stop in metres: the error of the means, |res_c| / A_c
+        let metres = |res: &[f64]| {
+            (0..n)
+                .filter(|&c| active[c])
+                .map(|c| (res[c] / self.region_area[c]).abs())
+                .fold(0.0, f64::max)
+        };
+        let b: Vec<f64> = (0..n)
+            .map(|c| {
+                if active[c] {
+                    self.region_area[c] * r[c]
+                } else {
+                    0.0
+                }
+            })
+            .collect();
+        // BiCGSTAB, right-preconditioned, from x = 0
+        let mut x = vec![0.0; n];
+        let mut res = b.clone();
+        let r0 = res.clone();
+        let (mut rho, mut alpha, mut omega) = (1.0, 1.0, 1.0);
+        let (mut v, mut p) = (vec![0.0; n], vec![0.0; n]);
+        while rep.passes < KEEP_MAX_ITERATIONS && metres(&res) > KEEP_TOLERANCE {
+            let rho1 = dot(&r0, &res);
+            if rho1 == 0.0 || omega == 0.0 {
+                break;
+            }
+            let beta = (rho1 / rho) * (alpha / omega);
+            rho = rho1;
+            for c in 0..n {
+                p[c] = res[c] + beta * (p[c] - omega * v[c]);
+            }
+            let ph = pre(&p);
+            v = apply(&ph);
+            let rv = dot(&r0, &v);
+            if rv == 0.0 {
+                break;
+            }
+            alpha = rho / rv;
+            let sres: Vec<f64> = (0..n).map(|c| res[c] - alpha * v[c]).collect();
+            rep.passes += 1;
+            if metres(&sres) <= KEEP_TOLERANCE {
+                for c in 0..n {
+                    x[c] += alpha * ph[c];
+                }
+                break;
+            }
+            let sh = pre(&sres);
+            let t = apply(&sh);
+            let tt = dot(&t, &t);
+            omega = if tt > 0.0 { dot(&t, &sres) / tt } else { 0.0 };
+            for c in 0..n {
+                x[c] += alpha * ph[c] + omega * sh[c];
+                res[c] = sres[c] - omega * t[c];
+            }
+        }
         for (w, v) in z.iter_mut().enumerate() {
             if can(w) {
-                *v += c[self.cell[w] as usize];
+                *v += self.corners[w]
+                    .iter()
+                    .map(|&(k, f)| f as f64 * x[k as usize])
+                    .sum::<f64>();
             }
         }
         let after = self.residual(z, target);
