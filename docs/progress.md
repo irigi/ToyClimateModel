@@ -3738,7 +3738,7 @@ Latest ruling each; history in [open-questions.md](progress/open-questions.md), 
     limit, so it needs your go-ahead); (b) calibrate on what the run has (no convective share, CAPE or column water as
     predictors: the SPEC predictors cannot all be used). Recommended: (a), after the coupled segments end.
     **Owner, 2026-12-18:** the fields go into the final Earth year (Opus 1 adds them before it runs); the exact list, today:
-    - **Stations** (hourly, `station_every = "1h"`): the 36 stations of `cases/stations/p8_step9.toml`, in 20 Köppen
+    - **Stations** (hourly, `station_every = "1h"`): the 36 stations of `docs/plans/p8_step9_stations.toml` (a fragment to paste into the final Earth case; outside `cases/`, which the viewer parses as whole cases), in 20 Köppen
       classes, all on model land at T42. They were chosen, and split into fit and score halves, before any output at
       these points was looked at. The blocks paste as they are.
     - **Station fields** (39): every field of SPEC.md §9.3.4 that the code has (SPEC P8 item 1: "all fields of §9.3.4"),
