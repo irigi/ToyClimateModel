@@ -545,3 +545,22 @@ numerical choice of mine with its reason.
 | m/n, n | 0.5, 1 | fixed / choice | Harel et al. (2016) m/n 0.51 ± 0.12; n = 1 my choice (design §4) | 2026-12-18 |
 | D (hillslope diffusion) | 4.5 × 10⁻³ m² a⁻¹ | fixed | median of Richardson et al. (2019), Table DR1 | 2026-12-18 |
 | **K (stream power), run length T** | **K = 1.5 × 10⁻⁸ a⁻¹** (m = 0.5, n = 1) at **T = 10 Myr**, Δt = 10⁵ a (choice) | earth | **statistic named before fitting (2026-12-18): the concavity θ of the slope–area relation on land (S ∝ A^−θ, least squares in log–log over land pixels with A ≥ 10 pixels and S > 0, S the slope to the receiver on the raw surface), measured the same way on ETOPO at 0.25° (filled, D8; θ = 0.187) and on Earth's level-5 moment through steps a–c.** First fit 2.7 × 10⁻⁹ (θ 0.192); **re-fitted twice the same day** after review fixes changed the relief: lake floors not eroded (θ fell to 0.118; fit 9.3 × 10⁻⁹, θ 0.186), then the incision base at a lake's surface, not its floor (θ fell to 0.155): θ against K: 1.2e-8 0.173; **1.5e-8 0.189**; 1.6e-8 0.193; 2.0e-8 0.212. With the cell means held the steady state does not depend on K (θ → m/n = 0.5), so only K·T is fitted. **Place in Stock & Montgomery (1999)**: converted to their m = 0.4 at A_ref 10⁸–10¹⁰ m² (K₀.₄ = K₀.₅ A_ref^0.1) it is 0.9–1.5 × 10⁻⁷ m^0.2 a⁻¹, 3–5 × below their lowest (Wheeo, granite, 4.4 × 10⁻⁷); it would equal that at T ≈ 2–3 Myr. K acts on 28 km slopes, far below channel slopes, so the comparison is of order only. Checks, not fitted: Hack h 0.590 (ETOPO 0.533), drainage density 0.0051 / km (0.0061), rivers > 1000 km 87 (83) | 2026-12-18 |
+
+### Viewer constants: invented storms (display only; `atlas/detail/storms.rs`)
+
+Not model parameters: they shape the invented storms of the viewer, which never go back into the model, a score, a
+climate class or a station value. Calibrated once on Earth, the same on every planet, never changed for another
+planet (owner, 2026-12-18).
+
+| Constant | Value | Status | Source |
+|---|---|---|---|
+| `SIZE_FACTOR`: a drawn storm's outer radius = factor × min(PI/\|f\|, (π/2)√(U_β/β)) | **0.69** | calibrated once on Earth | Chavas & Reed (2019, eq. 12) give the scaling only qualitatively, with no prefactor; the factor makes the median radius of the 12 m/s wind of the drawn storms of `out/p9/t42_explorer` (measured on the drawn surface wind, 1257 of 1372 drawn points reaching 12 m/s) equal Chavas & Emanuel's (2010, GRL 37, doi:10.1029/2010GL044558) measured median r12, 197 km |
+| Fade with the warm core; end of the drawn life | smoothstep(0, 0.5 K); 18 h | assumption (owner accepted, 2026-12-18) | none |
+
+Change log:
+
+| Date | Constant | Change | Reason |
+|---|---|---|---|
+| 2026-12-18 | `SIZE_FACTOR` (new; before, factor 1) | 1 → 0.40 | Owner's ruling on question 116: calibrate on the published median outer radius, 423 km (Chavas & Emanuel 2010). Solved 0.402 on the 1521 drawn points of the tracking fix, kept to two figures (median 421 km). |
+| 2026-12-18 | `SIZE_FACTOR` | 0.40 → 0.68 | Owner's ruling replacing the first: **the r0 target was wrong.** Chavas & Emanuel's r0 is not measured; it is their measured r12 carried outward with their own outer-model constants. With the viewer's outer model (CLE15 with Donelan drag, W_cool 2 mm/s) r0 = 423 km gives r12 = 89 km, less than half the measured 197 km, and every storm too small (a 77 m/s storm had a radius of largest wind of 4 km). Recalibrated on the measured median r12: solved 0.683 on the 1372 drawn points of the warm-core drawing, kept to two figures (median 195.9 km). Not chosen with reference to any pressure or count. |
+| 2026-12-18 | `SIZE_FACTOR` | 0.68 → **0.69** | The same calibration, measured correctly (code review of the PR): the radius of 12 m/s had been taken from the storm's full-strength profile, also where the drawn storm is faded with its warm core. Measured on the drawn surface wind (the azimuthal mean of the model's tangential wind and the storm's addition as drawn; `storms::drawn_r12`), 0.68 gives a median of 193.4 km over the 1257 of 1372 drawn points that reach 12 m/s, 0.69 gives 197.4 km (solved near 0.689, kept to two figures). Pressures, counts and the wind–pressure check unchanged at the printed precision. |

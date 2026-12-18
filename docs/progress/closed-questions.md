@@ -1051,6 +1051,40 @@ Moved unchanged from `docs/progress.md` on 2026-12-05 (question 16, with the own
     Chavas papers if they give it, else one calibration on Earth; (5) PI and ventilation from the 5-daily profiles; (6)
     the open assumptions proposed and marked with a DOI; (7) idle read-ahead. Built on branch `storms` (entry
     2026-12-18): size from Chavas & Reed 2019, no calibration. Resolved.
+117. **Invented storms: tracks cut short** (entry "2026-12-18 — Storm statistics against Earth";
+    `docs/storm-statistics.md`, item 1). Storm lifetimes have a median of 12 h at ≥ 34 kt (observed 102 h). Each track
+    waits 24 h for genesis, then ends a median 24 h later, 77 of 83 over open sea. 31 of 83 are followed within 12 h
+    by a new track within 700 km, which then waits 24 h again. The hourly month shows the same (median 14 h, 4 of 11
+    cut), so the 6-hourly sampling is not the cause. At its last point the model vortex is still near its peak (wind
+    10.6 against 12.8 m/s, 2 hPa above its lowest pressure): it drops out of the detection (depth ≥ 200 Pa below the
+    7 × 7 mean, warm core ≥ 0.5 K, both assumptions) or of the continuation reach, rather than dying. Options: (a) leave
+    it (recorded); (b) first a diagnostic: for each ended track, which test the nearest candidate failed (no rule
+    change); (c) then a weaker test to continue a track than to start one, as published trackers do (a paper to fetch
+    first); (d) a cut track that restarts within 12 h and 700 km keeps its genesis. Expected for (c) or (d): longer
+    lifetimes and fewer, longer storms. If the 31 cuts each join one storm, the year has 52–60 storms (below every
+    observed year 1991–2020, 71–104). Not tested.
+    **Owner, 2026-12-18:** (b) the diagnostic first, then the tracking by published practice: (a) a lower threshold to
+    continue than to start, (b) a track that resumes within a stated distance and time is the same storm, no second
+    genesis wait; thresholds from the literature or marked. Then ("three answers"): identity and drawing separate, drawn
+    only while warm-cored with a smooth fade; statistics count the drawn part. Built on branch `storm-tracking` (entry
+    "2026-12-18 — Questions 116 and 117 ruled"). Resolved.
+116. **Invented storms: outer size is the Chavas & Reed bound, not a typical size** (entry "2026-12-18 — Storm
+    statistics against Earth"; `docs/storm-statistics.md`, item 2). At 87 % of the drawn points r0 = min(PI/|f|,
+    (π/2)√(U_β/β)) exactly (Chavas & Reed 2019, eq. 12), at 81 % the Rhines term: median r0 1056 km. Observed sizes:
+    median r0 423 km (Chavas & Emanuel 2010), IBTrACS ROCI median 333 km. Through gradient-wind balance from r0 the
+    pressure is too deep: median 943 hPa (observed 979), 876 hPa at 45–70 m/s, lowest 820 hPa, 9 of 83 storms below
+    Earth's lowest observed 870 hPa, shown on the maps. Chavas & Reed (2019, read) say outer size "qualitatively
+    follows" the smaller scale, compared with the zonal-median r2 of their CAM5 storms, not with observed sizes. So
+    ruling 4's "if they give the scaling, use it" was applied to a scaling whose magnitude the paper does not claim.
+    Options: (a) leave it (recorded); (b) keep the scaling and calibrate its prefactor once on Earth (median r0
+    423 km), logged as a viewer constant in `docs/tuning.md` and never touched for another planet (ruling 4's
+    fallback); (c) take the size from another paper that gives magnitudes (a fetch first). Expected for (b): a factor
+    of about 0.4, pressures near the observed (not tested). Needs the owner.
+    **Owner, 2026-12-18:** (b), calibrated once on Earth to 423 km; then replaced ("Size on r12"): the factor calibrated
+    on the measured median r12, 197 km, because the r0 of Chavas & Emanuel is derived with their own outer-model
+    constants. `SIZE_FACTOR` 0.69 (`docs/tuning.md`). Built on branch `storm-tracking`. Resolved; the pressures that
+    remain too low are question 133.
+
 131. **P10 G3b: an ice-age Earth needs ice sheets** (entry 2026-12-18 (5), PR 2). The example `earth_sl120` lowers the
     sea by 120 m but keeps today's ice; an LGM world would also need the Laurentide and Fennoscandian ice heights
     (and the albedo of land ice, which the model takes from snow). Options: (a) leave it, the example shows coasts only;
