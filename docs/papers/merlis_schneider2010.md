@@ -32,6 +32,10 @@ acceptance). Cases: `cases/bench/merlis_schneider2010/`.
 - Fast case: maximum T_s off the equator near ∼40° latitude, precipitation maximum near ∼15°; equatorial
   superrotation and high-latitude (∼65°) westerly jets (Figs. 6, 11; §4); global precipitation ∼10 % larger
   than in the slow case (§4b). Day–night contrasts "similar" in both cases.
+- Figures read 2026-12-18 (arXiv:1001.5117v1 PDF; ±5 K readings): Fig. 1 fast, no 240 K contour near either pole
+  (polar T_s 240–250 K); Fig. 13a (fast, antisolar section) near-surface air ~245–255 K at |φ| < 60° with closed 250 K
+  inversion pockets, 260–270 K at σ 0.5–0.8 at low latitudes, 240–250 K near the poles; Fig. 9a (slow) near-surface just
+  under 250 K, 270 K near σ 0.8 and 0.5. No surface flux is printed or plotted for the night side.
 - No table of numbers in the paper; the substellar maximum, day/night means and jet speeds are only in figures.
 
 ## What the model can and cannot do (scouting)

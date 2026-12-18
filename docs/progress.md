@@ -4547,6 +4547,46 @@ The same routing for all three: 0.25°, the model's `mrro`, budget closed to 1.6
 ### Not done
 - Any change to the routing (question 127).
 
+## 2026-12-18 — P7 benchmarks, items 1, 2 and 9 (gray); item 1 recorded NOT MET (branch `bench-gray`, draft PR)
+
+Owner brief "Earth is frozen (#58 merged); benchmark rulings" and the rulings on item 1 of the same evening. The table
+of all items, with cases, expected and measured results and the failure count, is `docs/benchmarks.md` (new; kept
+up to date on this branch while the sweep runs).
+
+### Built
+- `[radiation] lw_form = "merlis_schneider"` (gray only, off by default): M&S (2010) eqs. 2.2–2.3,
+  τ = τ1 (p/p0) + τ0 (p/p0)⁴ with τ0 = W/p1 from the instantaneous column, τ1 = 1.2, p0 = 10⁵ Pa, p1 = 980 Pa
+  (arXiv:1001.5117v1 §2b). Column test against eq. 2.2 to 1e-12 and an energy-budget test first; solver test.
+- `tools/gray_bench.py` (gray runs: rows, jets, Hadley edge, day/night), `tools/ms10_night.py` (night-side
+  diagnosis from saved output: spectral restart → grid, checked against the saved p_s to 0.004 Pa).
+
+### Measured (T21 L26)
+- Item 1 fast: night minimum T_s 225.6 K with the paper's roughness (C1), 224.0 K with C1 and the paper's longwave
+  (C2); contributions +1.5 and −1.6 K. The expected warming from C2 (case header) was wrong: the night mean fell
+  245.4 → 242.3 K. **NOT MET** (owner ruling). Slow: 245.4 / 244.2 K, met.
+- Item 1 diagnosis (owner ruling 2): the night-side air does not match the paper; the ground follows the lowest-level
+  air within 1–4 K. Near-surface air is 10–20 K colder than Fig. 13a at 35–50° and at the poles, matches at the
+  antisolar equator, and is 10–20 K warmer than the paper aloft at low latitudes. Night-side surface terms
+  (fast, C1+C2): LW up 195.6, LW down 184.6 (final state), latent 0.8, sensible to the ground 11.8 W m⁻² (residual).
+  The paper prints no surface fluxes. Details: `docs/benchmarks.md`.
+- Items 2 and 9 baseline (1 bar, Ω_E, P2 insolation, days 1500–3000): equator − pole 40.0 K (paper ≈ 42), one jet at
+  30.5°. 0.3 bar: humidity abort on day 122.5 (outside the tested range; not a failure, owner ruling 4).
+- Failed benchmarks: 1 (item 1). Ben 1 counts only after its acceptance run.
+
+### Not done / running
+- Running: 3 bar, g = 16, 4 Ω_E (dt 10 min, after the 20-min run went non-finite); queued: seven sweep cases, then the
+  THAI Ben 1 acceptance run (`thai/ben1_land_t21`, main 9938585 with `star_bands`; one thread; expected about 1–2 h
+  plus a one-thread build, not measured).
+- `scripts/regress` for `lw_form` byte-identical when off: waits for free threads (the T42 release run holds 3).
+- Thread limit: from 15:40 to 17:59 five threads ran (an old lane started `ms10_slow_z0` beside the scheduler);
+  stopped by restarting the scheduler without the duplicate.
+
+### Files touched
+`crates/toyclim-core/src/physics/radiation/{gray.rs,mod.rs,tests.rs}`, `crates/toyclim-core/src/physics/world.rs`,
+`cases/bench/merlis_schneider2010/ms10_{fast,slow}_{z0,lwms}_t21.toml`, `cases/bench/kaspi_showman2015/ks15_*_p2_t21.toml`,
+`tools/gray_bench.py`, `tools/ms10_night.py`, `docs/benchmarks.md`, `docs/tested-range.md`,
+`docs/papers/{merlis_schneider2010,kaspi_showman2015}.md`, `docs/progress.md`.
+
 ## Open questions for the owner
 
 Latest ruling each; history in [open-questions.md](progress/open-questions.md), closed ones in

@@ -1,0 +1,83 @@
+# Exoplanet benchmarks (P7): cases, expected results, measured results
+
+Living table of the P7 benchmark items (SPEC.md §9, P7; guide `docs/plans/guides/exoplanet-benchmarks.md`). Updated as runs
+finish; every row names its case and the date measured. The expected result of each case is committed in the case file
+header before its run. **No tuning on any benchmark** (CLAUDE.md, SPEC.md §10): a failure is recorded with its evidence.
+
+Rules applied here:
+- P-2 (SPEC.md): one model and other physics → ±30 %, ±6 K, ±6°; several models → their range widened by half its width on
+  each side; sweeps → sign and monotony.
+- More than two failed benchmarks block P8 (SPEC.md). The count is kept in the last column.
+- Owner rulings of 2026-12-18: item 1 fast case is recorded NOT MET (224.0 K against ~240 K), no further change; THAI Ben 1
+  counts only after its acceptance run; the 0.3 bar point of item 9 is outside the tested range (`docs/tested-range.md`) and
+  is not a failure; items 3–8 (full physics) run as acceptance runs one at a time.
+- Analysis: `tools/gray_bench.py RUN --locked LON` (gray runs). "Rows" = the outermost Gaussian rows (the paper comparison).
+
+## Status
+
+Measured on T21 L26 (the papers use T85 L30 or similar), 2026-12-18 unless dated otherwise.
+
+| Item | Case(s) | Measured | Paper | Verdict | Counts toward the P8 limit |
+|---|---|---|---|---|---|
+| 1 Merlis & Schneider, fast (Ω_E) | `merlis_schneider2010/ms10_fast_z0_t21` (C1); `ms10_fast_lwms_t21` (C1+C2, the paper's longwave form) | night min T_s 225.6 K (C1), **224.0 K** (C1+C2); night mean 245.4 → 242.3 K; global 263.0 → 260.7 K | night T_s "does not fall below ∼240 K" | **NOT MET** (owner ruling, 2026-12-18) | **yes (1)** |
+| 1 Merlis & Schneider, slow (Ω_E/365) | `ms10_slow_z0_t21`; `ms10_slow_lwms_t21` | night min 245.4 K (C1), 244.2 K (C1+C2); night mean 246.0 → 244.9 K; precip max 13.1 → 12.1 mm/day at the substellar point | ≥ 240 K; ≥ 40 mm/day at the subsolar point | night criterion met; rain maximum low (T21) | no |
+| 2 Kaspi & Showman, rotation, flux, gravity sweeps | `kaspi_showman2015/ks15_*_p2_t21` (nine cases) | baseline 1 bar Ω_E (`ks15_p1_iso_p2_t21`, days 1500–3000): eq − pole rows 40.0 K (paper ≈ 42), one jet at 30.5° (28 m/s), Hadley edge 27.3°; g = 16 running; 4 Ω_E (dt 10 min) running; seven queued | sign and monotony of each sweep | open | — |
+| 3 THAI Ben 1 | `thai/ben1_land_t21` | acceptance run queued after the item 2 sweep (scouting with the old shortwave: 228.2 K, albedo 0.253, outside 209.5–223.5 K) | Turbet et al. (2022) | open: counts only after its acceptance run | — |
+| 3 THAI Hab 1 | `q46/hab1_keys_both` | scouting 246.8 K, albedo 0.197 (inside) | Sergeev et al. (2022) | open | — |
+| 4–8 | — | not yet run as acceptance runs | — | open | — |
+| 9 Kaspi & Showman, pressure | `ks15_p03_iso_p2_t21`, `ks15_p1_iso_p2_t21`, `ks15_p3_iso_p2_t21` | 0.3 bar: humidity abort (q > 0.1) on day 122.5; 1 bar: eq − pole 40.0 K; 3 bar: running (day 1500 of 3000) | eq − pole 46 / 42 / 37 K | 0.3 bar outside the tested range, **not a failure** (owner ruling 4); 1 → 3 bar open | — |
+
+Failed benchmarks so far: **1** (item 1). The limit is two.
+
+## Item 1: night-side diagnosis of the fast case (owner ruling 2 of 2026-12-18; evidence only, no new run)
+
+Question: does the night-side air match the paper and only the ground is cold? Tool: `tools/ms10_night.py RUN`, from the
+saved output only. Air temperature at 850 and 500 hPa and T_s are time means (days 365–1460); the lowest-level and 700 hPa
+temperatures and the downward longwave are from the final saved state (day 1460, synthesised from the restart and checked
+against the saved p_s to 0.004 Pa), and the downward longwave is recomputed there with the run's own gray scheme. The
+sensible heat was not saved: it is the residual of the slab's time-mean balance (no ocean transport), σT_s⁴ + LE − LW↓,
+which mixes a snapshot with time means. The paper prints no night-side air temperatures or surface fluxes; its figures were
+read from arXiv:1001.5117v1 (Fig. 1 surface temperature, Fig. 13a antisolar temperature section, 10° of longitude, contour
+interval 10 K), so the paper values below are ±5 K readings.
+
+Antisolar section (mean of the T21 columns within 6° of the antisolar meridian), `ms10_fast_lwms_t21`:
+
+| latitude | T_s | lowest level (σ 0.993) | 850 hPa | 700 hPa | 500 hPa | paper near surface (Fig. 13a) | paper σ 0.5–0.8 (Fig. 13a) |
+|---|---|---|---|---|---|---|---|
+| 2.8° | 245.3 | 248.7 | 253.2 | 285.5 | 275.5 | ~245–250 (inside a closed 250 K contour: inversion) | 260–270 (inside the 260 K contour) |
+| 13.8° | 242.2 | 244.3 | 257.1 | 274.8 | 272.9 | ~250 | 260–270 |
+| 36.0° | 236.2 | 236.0 | 252.9 | 252.2 | 260.8 | ~245–255 | ~260 |
+| 47.1° | 234.3 | 235.6 | 253.2 | 255.0 | 255.8 | ~250–255 | ~255–260 |
+| 69.2° | 250.5 | 252.0 | 256.9 | 259.0 | 254.9 | ~250 | ~250 |
+| 85.8° | 230.5 | 233.5 | 248.5 | 236.6 | 237.7 | 240–250 | 240–250 |
+
+Night-side means (cos zenith ≤ 0, area-weighted): T_s 242.1 K, lowest level 244.7, 850 hPa 255.7, 500 hPa 265.0.
+The night minimum of the mean T_s, 224.2 K, is at the pole row (85.8° S, 5.6° E); there the lowest level is 226.4 K, 850 hPa
+238.6 K. In the paper's Fig. 1 (fast) no 240 K contour appears near either pole: the polar surface lies between 240 and 250 K.
+
+Surface energy, night-side means [W m⁻², downward positive into the surface where marked]:
+
+| run | LW up (σT_s⁴) | LW down (final state) | latent (up) | sensible (down, residual) |
+|---|---|---|---|---|
+| `ms10_fast_lwms_t21` | 195.6 | 184.6 | 0.8 | 11.8 |
+| `ms10_fast_z0_t21` | 205.8 | 193.9 | 1.0 | 12.9 |
+| `ms10_slow_lwms_t21` | 203.7 | 204.1 | 0.0 | −0.4 |
+| `ms10_slow_z0_t21` | 207.6 | 207.6 | 0.0 | 0.1 |
+
+At the fast case's night minimum: LW up 143, LW down 114, latent −0.6, sensible (residual) +28.
+
+**Reading.** The air does **not** match the paper; the ground alone is not the problem:
+1. Ground and air are coupled: T_s is 1–4 K below the lowest-level air on the whole antisolar section and 2.2 K at the
+   minimum. A ground colder than the air by tens of kelvin, which a missing sensible flux would give, is not seen.
+2. The near-surface air is too cold where the ground is too cold: 10–20 K below the paper's reading at 35–50° and at the
+   poles (233–236 K against ~250 and 240–250 K). At the antisolar equator it matches (249 against ~245–250).
+3. Aloft at low latitudes the model is warmer than the paper: 275 K at 500 hPa and 285 K at 700 hPa (final state) at the
+   equator, against 260–270 K. The night side's low-latitude free troposphere holds more heat in the model, while its
+   middle and high latitudes near the surface hold less.
+4. The paper's form (C2) lowered the night-side downward longwave by 9.3 W m⁻² (193.9 → 184.6) and the lowest-level air by
+   4.7 K (249.4 → 244.7, final states); the night-side sensible heat to the ground stays ~12 W m⁻².
+5. The slow case's night is in radiative balance at the ground (LW up = LW down within 0.4 W m⁻², no sensible or latent
+   flux); its section matches the paper's Fig. 9a near the surface (~245 against just under 250) and at 850 hPa (270 against 260–270).
+
+No surface flux numbers exist in the paper to compare against, so (b) is compared only through the temperatures it implies.
+No fix is proposed (ruling 2).
