@@ -40,6 +40,10 @@ Owner rulings of 2026-12-17 (step 5 order): the MACv2 aerosol stays off; **both 
 exoplanets, no fallback** (a rain row that cannot be met is recorded NOT MET for the owner); the winner's T42 gate run may start
 without waiting (not an adoption). **Known limitation:** the Yang et al. (2013) case's planetary albedo (about 0.40 against
 0.48) is not tuned. **PR #65** (clouds that carry their own water, key off) stays an unmerged draft until after the final Earth run.
+**Owner answer to checkpoint 4 (2026-12-18):** the gate run of x81 kept H1–H3 and N1 (rain 3.386 mm/day, net TOA +3.15),
+so **both shortwave keys and the x81 cloud knobs are the model defaults** (c7d21f0; the Sun stays a case input, TSIS-1 in the
+Earth cases). Slab pair and coupled run running; checkpoint after the slab pair. **Earth is frozen for the other sessions
+once PR #58 is merged.**
 
 **The plan is `SPEC.md`.** Part I (M0–M6) is accepted; Part II (§9) is milestones **P0–P11**.
 P0–P6 are closed or accepted; PRs are merged by the owner. P0–P9 and PV are
@@ -3285,6 +3289,80 @@ Records behind the proposal (measured):
 Files: `crates/toyclim-core/src/config/{envelope.rs,mod.rs}`, `config/v2/tests.rs`, `build.rs`,
 `primitive/{health.rs,mod.rs,setup.rs}`, this file. Runs in `out/physfix/q111/` (not in git).
 
+## 2026-12-18 (2) — Owner answer to checkpoint 4: the gate run passes; x81 and both keys are the defaults; slab pair and coupled run started (branch `q53-retune`, PR #58)
+
+**Running at the end of this entry:** the 400 / 800 ppm slab pair (`out/q56/slab_pair.sh`, 4 threads each = 8, binary
+`out/q56/toyclim_defaults` = e1153d6, sha256 a8949e9b…), started 12:51, about 26.5 min per model year (measured: 30 days in
+133 s each), 30 years each, so about 13.2 h, expected end about 02:10 on 2026-12-19. Then, by itself, the coupled T42 chain
+(`out/q56/coupled_chain.sh`, 8 threads; it does not start if a slab run failed): 10-year segments from the year-50 state of
+2026-12-15, at most three, each under a 22 h timeout.
+
+### Step 1: the gate run — **H1, H2, H3 and N1 kept** (`tools/q56_score.py --run path_n=out/q28/t42/path_n --run x81_gate=out/q56/t42_gate_x81`)
+T42 1 + 5 years (rc 0, 6.2 h, ended 11:38), years 2–6 against path N (the reference of the rule) on the same window:
+
+| run | P | net TOA | albedo | OLR | SW / LW CRE | cover | D_SW global / 20°S–20°N | J | rows | H1 / H2 / H3 / N1 |
+|---|---|---|---|---|---|---|---|---|---|---|
+| path N | 3.359 | −0.66 | 0.2961 | 240.2 | −48.9 / +24.5 | 0.666 | −3.50 / −16.33 | 18.52 | 17 / 19 | yes / yes / yes / yes |
+| **x81 gate** | **3.386** | **+3.15** | 0.2844 | 240.4 | −45.7 / +23.4 | 0.567 | −0.46 / −7.12 | **16.61** | **17 / 19** | **yes / yes / yes / yes** |
+
+- **Rain 3.386 mm/day, below the 3.4 limit** (owner ruling 1: recorded as it came out). Per year (snapshot differences, see
+  `tools/q56_years.py`): 3.381, 3.393, 3.365, 3.389, **3.402**; the year-6 estimate is above the limit by 0.002, inside the
+  estimate's own error, and the rule's measure is the window mean.
+- Net TOA +3.15 W m⁻² per year +3.20, +3.23, +2.89, +3.41, +3.02 (N1 −1.98 to +4.02); accepted for fixed SST (ruling 3).
+- No P5 row lost against path N (both fail NH snow and cost); P4 criteria 1, 2, 3 (cover 0.567, shape test passes) and 5 met.
+  Section-8 gate failure clauses: none. Run health all pass: Courant max 0.778, 0 steps above 0.8, energy closure −0.015 W m⁻²,
+  water −2.9e-7 mm/day. E terms worse than path N: E3 cover 0.82 → 1.52, E6 winter RH 3.06 → 3.20. K_SW 0.46 (path N 1.73),
+  K_LW 2.33 (1.24): **the LW compensation is larger than the default's** (section 5.4, named).
+- **Figure** `docs/figures/q56/gate_zonal.png` (opened): zonal annual means of rain, SW and LW cloud effect and cover, x81 and path
+  N against GPCP and CERES EBAF. Rain: the two runs nearly coincide; both too wet in the storm tracks (about 4.7 against 3.0 mm/day
+  at 45–50°S, 3.8 against 2.5 at 50°N) and at the ITCZ peak (7.0 against 5.8). SW CRE: x81 nearer CERES in the deep tropics (−72
+  at the equator, path N −79, CERES −58) and globally (−45.7 against −45.3), too weak in the subtropics (−33 at 25°S, CERES −40).
+  LW CRE: x81 weaker than path N in the subtropics (15 against 20 at 20°S), stronger in the storm tracks (36 at 50°S, 32 at
+  55°N; CERES 30, 25). Cover: x81 lower everywhere; subtropical minima too deep (0.37 at 25°S against 0.57, 0.38 at 28°N against
+  0.50); Southern Ocean 0.76 against 0.93 — the worse E3 term.
+
+### Step 2: the default change (ruling 1)
+- **Merged origin/main** (147 commits; add9e00): progress entries, tuning-log rows and closed questions of both sides kept; open
+  question 80 closed on main, 48–52 closed here. **Main's low-cloud change keeps Earth bitwise:** the gate case 2 days at T42, the
+  gate binary against the merged build: 498 files identical.
+- **Defaults** (c7d21f0; `docs/tuning.md` change log and parameter table): `sw_form` "star_bands" (12-term table),
+  `cloud_nir_bands` "separate", clouds `rh_crit_surface` 0.9473738955755964, `rh_crit_upper` 0.8761819654197203, `water_ratio`
+  0.04057426202681413, `water_max` 1.1013853443072603e-4, `conv_coef` 0.18579130170456581, `conv_max` 0.5243114218124721,
+  `lts_intercept` −0.5976315328184689 (written as the gate run read them). For every world, as the P5 freeze.
+  **Check:** `cases/bench/q56/t42_earth_default.toml` (the gate case with both keys and the knobs left to the defaults) against
+  the gate binary, 2 days at T42: 498 files identical.
+- **The Sun stays a case input** (`[star] spectrum`, TSIS-1 HSRS). An Earth case without it runs a 5772 K blackbody with the new
+  defaults, a combination not gated. Added to the Earth explorer cases `cases/bench/p9/t{21,42}_explorer.toml`, the slab pair
+  and the coupled segments. The T42 explorer still starts from gate A's year-6 restart; a rerun for the viewer should start from
+  `out/q56/t42_gate_x81/restart` (not done). Historical bench cases are left as their records.
+- **Tests:** the key tests now check the new defaults (`sw_form` absent = the fitted table; `cloud_nir_bands` absent = "separate");
+  two-term knobs (`vis_edge`, `nir_weak_share`, `rayleigh`, `dry_abs`, `k_wv`) under "star_bands" are refused instead of ignored
+  (review finding); `tests_pressure.rs` (from main) pins the stratus intercept it was written for (−0.3655: with x81's −0.598 its
+  285 K column sits at the law's zero clamp, where the pressure comparison no longer bites).
+- **Offline tools** that meant the old defaults by passing no key now name them (`fit_sw_star_bands.py`,
+  `cloud_bands_columns.py`, `q56_allsky.py`); `q56_score.py` takes a run's missing knobs from the defaults of the commit that
+  built it.
+- **Regression references:** `scripts/regress --against add9e00` (1 and 8 threads): **PASS, all six cases bit for bit** (they use
+  gray radiation or no clouds), so no reference patch is needed. The ratchet's `--ignored` tests: 19 pass, **1 fails:
+  `atlas::koppen::against_python`** (from main, viewer code) panics because `TOYCLIM_KOPPEN_RUN` is not set: it fails for every
+  session that runs `--ignored`, independent of this change; not touched (Opus 2's area). The ratchet's Held–Suarez and APE runs
+  were not repeated: both are outside the change (dry; gray radiation without clouds).
+- `/code-review` (medium) on add9e00..HEAD: four findings, all fixed (above). `scripts/check` OK; GitHub check of PR #58 green
+  (pushes at e1153d6); PR mergeable (CLEAN). **PR #58 is ready to merge; from the merge on, Earth is frozen for the other
+  sessions.**
+
+### Step 3: started (results at the next checkpoint)
+- **Slab pair:** `cases/bench/q56/slab_t21_{400,800}.toml` = `cases/bench/p4_aquaplanet/gate_t21_*` (T21 aquaplanet, 20 m slab +
+  sea ice) with the TSIS-1 Sun, continued from the question-30 year-45 restarts (equilibrated on the defaults of 2026-12-11:
+  400 ppm 295.5 K) for 30 years (46–75); climatology and `tools/equilibrium.py` over years 66–75. The 24 h limit is kept (13.2 h).
+- **Coupled run:** `cases/bench/q56/coupled_t42_c{1,2,3}.toml` = `cases/bench/p6/earth_wind/earth_wind_t42_b6.toml` with the
+  TSIS-1 Sun, 10-year segments 50–60, 60–70, 70–80. Cost not measured yet (the slab pair holds the 8 threads); estimated from the
+  gate run (1.04 h per model year, AMIP) at 10–14 h a segment.
+
+### Not done
+The idle cost benchmark (long jobs still running). The climate sensitivity and the drift: when the slab pair and the coupled
+segments end (next checkpoint).
+
 ## Open questions for the owner
 
 Latest ruling each; history in [open-questions.md](progress/open-questions.md), closed ones in
@@ -3339,6 +3417,8 @@ Latest ruling each; history in [open-questions.md](progress/open-questions.md), 
     four candidates running (entry 2026-12-17, second ruling). In work.
     **Step 5 (entry 2026-12-18):** x81 is the winner by section 7 (17 / 19 rows, N1 met, J 16.94, no row lost against the
     default); its T42 gate run (1 + 5 years) is running. The slab pair and the coupled run wait for the owner (checkpoint 4).
+    **Owner (2026-12-18, answer to checkpoint 4):** adopt x81 if the gate keeps H1-H3 and N1. **Result: kept (rain 3.386,
+    net TOA +3.15); x81 and both keys are the defaults (c7d21f0).** Slab pair and coupled run started (entry 2026-12-18 (2)).
 51. **Both shortwave keys on Earth.** Owner (2026-12-16, ruling 4): the recommended plan in two parts; part A (cost,
     calibration, gate) this session with both keys and the solar spectrum; part B (coupled T42 rerun, default change) waits.
     Step 3 (cost) done; steps 4–5 stopped by ruling 3's rule (question 53). Part A restated at about 17 h, part B about 57 h
