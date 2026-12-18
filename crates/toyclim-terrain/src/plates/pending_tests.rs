@@ -3,6 +3,10 @@
 //!
 //! - deposits smaller than a cell drifting along one coast make no half-made cell after any
 //!   deposit, and the cells and the held volume together gain exactly what was laid down (1e-9);
+//!   the coast keeps one pool, less than a cell (owner's ruling of 2026-12-18, "#89 merged");
+//! - a pool makes its cell at the place on the coast that received the most since the last cell;
+//!   an entry whose coast is gone moves to its piece's nearest coast; one held in a pocket of plume
+//!   sea floor closed by land (no cell there takes margin) walks over the land to the open coast;
 //! - held volume follows its piece when the piece is cut, and passes to the piece over it when its
 //!   piece is deleted, keeping its world point and volume; it is not taken across a continent;
 //! - the decay's sediment fills an enclosed thin cell before it makes margin, and the volume of the
@@ -75,6 +79,8 @@ fn small_deposits_make_only_whole_cells() {
         h.pending_volume() / cell
     );
     assert!(land > land0, "no cell turned");
+    // one coast, one pool (ruling of 2026-12-18, "#89 merged"): less than a cell held on it
+    assert!(h.pending_volume() < cell, "a whole cell held on one coast");
 }
 
 /// A piece holding volume on both sides of a cut: each part goes with its half; then the half that
@@ -190,4 +196,182 @@ fn held_volume_is_not_taken_across_a_continent() {
     assert_eq!(left, 0.0);
     assert_eq!(h.budget.pending.len(), 2, "the west entry was taken");
     assert!(((held(&h) - v0) / (0.6 * cell) - 1.0).abs() < 1e-9);
+}
+
+/// Ruling of 2026-12-18 ("#89 merged"): six places along one coast, 60° apart, receive a tenth of
+/// a cell each in turn, the fourth three tenths; the cell is made at the fourth, once the coast's
+/// pool holds a whole cell, and what is left is held there.
+#[test]
+fn pool_makes_its_cell_where_most_arrived() {
+    let mut h = continent(0.3);
+    let hm = h.margin_h();
+    let a = h.grid.area.iter().sum::<f64>() / h.grid.len() as f64;
+    let cell = hm * a;
+    let place = |i: usize| {
+        let t = i as f64 * std::f64::consts::PI / 3.0;
+        [0.3, 0.954 * t.cos(), 0.954 * t.sin()]
+    };
+    let v0 = held(&h);
+    let land0 = cells(&h);
+    let mut laid = 0.0;
+    let mut made = None;
+    'outer: for _ in 0..10 {
+        for i in 0..6 {
+            let x = place(i);
+            let p = (0..h.plates.len())
+                .find(|&p| h.psi_at(p, x) < 0.0)
+                .expect("a plate");
+            let v = if i == 3 { 0.3 * cell } else { 0.1 * cell };
+            let before: Vec<Option<PlateCrust>> = h.plates[p].crust.clone();
+            let left = h.accrete_to(p, h.plates[p].to_plate(x), v, None, hm, Turn::Margin);
+            assert_eq!(left, 0.0);
+            laid += v;
+            assert_eq!(h.half_made_cells(), 0);
+            if cells(&h) > land0 {
+                let k = (0..h.grid.len())
+                    .find(|&k| {
+                        h.plates[p].crust[k].is_some_and(|c| c.continental)
+                            && before[k].is_some_and(|c| !c.continental)
+                    })
+                    .expect("the new cell");
+                made = Some(h.plates[p].to_world(h.grid.pos[k]));
+                break 'outer;
+            }
+        }
+    }
+    let x = made.expect("a cell was made");
+    let d = edge::angle(x, normalize(place(3)));
+    eprintln!(
+        "pool: cell made {:.3} rad from the place that received most (cell size {:.3}); {} entries left",
+        d,
+        a.sqrt(),
+        h.budget.pending.len()
+    );
+    assert!(d < 1.5 * a.sqrt(), "cell made {d} rad from the place");
+    assert!(((held(&h) - v0) / laid - 1.0).abs() < 1e-9);
+}
+
+/// An entry held far out at sea (its coast gone) moves to its piece's nearest coast cell over the sea
+/// at the next settling, keeping its volume; one at a coast cell stays where it is.
+#[test]
+fn orphaned_entry_moves_to_the_nearest_coast() {
+    let mut h = continent(0.3);
+    let sea = normalize([-0.9, 0.3, 0.3]);
+    let shore = [0.3, 0.954 * 0.3f64.cos(), 0.954 * 0.3f64.sin()];
+    let p = (0..h.plates.len())
+        .find(|&p| h.psi_at(p, sea) < 0.0 && h.psi_at(p, shore) < 0.0)
+        .expect("one plate under both");
+    let (ys, yc) = (h.plates[p].to_plate(sea), h.plates[p].to_plate(shore));
+    let kc = h.coast_by_sea(p, h.grid.nearest(yc)).expect("a coast");
+    h.hold_pending(p, ys, 0.01);
+    h.hold_pending(p, h.grid.pos[kc], 0.02);
+    h.settle_pending();
+    let far = h.budget.pending.iter().find(|e| e.volume == 0.01).unwrap();
+    let n = h.grid.nearest(far.at);
+    let land = |k: usize| h.plates[p].crust[k].is_some_and(|c| c.continental);
+    assert!(
+        h.grid.neighbours[n].iter().any(|&j| land(j)),
+        "the orphan is not on a coast"
+    );
+    let near = h.budget.pending.iter().find(|e| e.volume == 0.02).unwrap();
+    assert_eq!(near.at, h.grid.pos[kc]);
+    assert_eq!(h.pending_volume(), 0.03);
+}
+
+/// A pocket of plume sea floor closed by land (27 km, none of its coast takes margin) holding three
+/// cells' worth (world 5 held 46 so at 500 Myr): the pocket stays sea floor, and the volume walks
+/// over the land to the open coast, where it makes cells; the volume is kept (1e-9).
+#[test]
+fn closed_pocket_walks_out_to_the_open_coast() {
+    let mut h = continent(0.3);
+    let hm = h.margin_h();
+    let x = normalize([0.9, 0.3, 0.3]);
+    let p = (0..h.plates.len())
+        .find(|&p| h.psi_at(p, x) < 0.0)
+        .expect("a piece");
+    let k = h.grid.nearest(h.plates[p].to_plate(x));
+    let land = |h: &Plates, j: usize| {
+        h.inside(h.plates[p].psi[j]) && h.plates[p].crust[j].is_some_and(|c| c.continental)
+    };
+    assert!(
+        h.grid.neighbours[k].iter().all(|&j| land(&h, j)),
+        "not closed"
+    );
+    let plume = 19_900.0;
+    h.plates[p].crust[k] = Some(PlateCrust {
+        plume,
+        ..crust(false, NEW_OCEAN_CRUST_THICKNESS + plume)
+    });
+    assert!(!h.takes_margin(&h.plates[p].crust[k].unwrap(), hm));
+    let cell = hm * h.grid.area[k];
+    let v0 = held(&h);
+    h.hold_pending(p, h.grid.pos[k], 3.0 * cell);
+    h.settle_pending();
+    assert!(
+        !h.plates[p].crust[k].unwrap().continental,
+        "the pocket turned"
+    );
+    let on_land = h
+        .budget
+        .pending
+        .iter()
+        .filter(|e| land(&h, h.grid.nearest(e.at)))
+        .count();
+    assert_eq!(on_land, 0, "held on land");
+    assert!(
+        h.pending_volume() < cell,
+        "held {}",
+        h.pending_volume() / cell
+    );
+    assert_eq!(h.half_made_cells(), 0);
+    assert!((held(&h) - v0 - 3.0 * cell).abs() < 1e-9 * v0);
+}
+
+/// Review: a piece with no land (land only where y > 0.5, on the other piece) receives 20 deposits of
+/// 0.15 cell near one point: they pool in its open sea and make whole cells (the first where a
+/// deposit fell short, the rest on the coast it then has); no half-made cell, held < one cell,
+/// volume to 1e-9.
+#[test]
+fn landless_piece_pools_its_deposits() {
+    let mut h = hemispheres(5, 0.0, |_, x| {
+        let land = x[1] > 0.5;
+        crust(
+            land,
+            if land {
+                41_000.0
+            } else {
+                NEW_OCEAN_CRUST_THICKNESS
+            },
+        )
+    });
+    let hm = h.margin_h();
+    let a = h.grid.area.iter().sum::<f64>() / h.grid.len() as f64;
+    let cell = hm * a;
+    let x = normalize([0.6, -0.7, 0.3]);
+    let p = (0..h.plates.len())
+        .find(|&p| h.psi_at(p, x) < 0.0)
+        .expect("a piece");
+    let own_land = |h: &Plates| {
+        h.plates[p]
+            .crust
+            .iter()
+            .zip(&h.plates[p].psi)
+            .filter(|(c, s)| h.inside(**s) && c.is_some_and(|c| c.continental))
+            .count()
+    };
+    assert_eq!(own_land(&h), 0);
+    let (v0, n, v) = (held(&h), 20, 0.15 * cell);
+    for i in 0..n {
+        let left = h.accrete_to(p, h.plates[p].to_plate(x), v, None, hm, Turn::Arc);
+        assert_eq!(left, 0.0);
+        h.settle_pending();
+        assert_eq!(h.half_made_cells(), 0, "deposit {i}: a half-made cell");
+    }
+    assert!(own_land(&h) >= 2, "{} cells made", own_land(&h));
+    assert!(
+        h.pending_volume() < cell,
+        "held {}",
+        h.pending_volume() / cell
+    );
+    assert!((held(&h) - v0 - n as f64 * v).abs() < 1e-9 * v0);
 }
