@@ -293,10 +293,11 @@ pub struct SemiGray {
     /// CO₂ volume mixing ratio \[ppm\] (from the atmosphere composition).
     pub co2_ppm: f64,
     /// The star-following shortwave form (`sw_form = "star_bands"`, [`super::star_bands`]);
-    /// None = the two-term form (the default). The longwave is the same in both.
+    /// None = the two-term form (`sw_form = "two_term"`; the default before 2026-12-18). The
+    /// longwave is the same in both.
     pub sw_star_bands: Option<StarBands>,
     /// Separate near-IR cloud bands (`cloud_nir_bands = "separate"`, [`super::cloud_bands`]):
-    /// per solver band, (gas term, Slingo cloud band); None = `"combined"` (the default), one
+    /// per solver band, (gas term, Slingo cloud band); None = `"combined"`, one
     /// solver band per gas term. Set with [`SemiGray::with_cloud_nir_bands`].
     pub cloud_split: Option<cloud_bands::Split>,
     /// Window Planck fractions for `window` (built on first use).

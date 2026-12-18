@@ -65,9 +65,17 @@ def health(path):
 def main():
     ap = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     ap.add_argument("--out", type=pathlib.Path, required=True)
+    ap.add_argument("--run", action="append", metavar="NAME=PATH",
+                    help="score these runs instead of the step-5 set; the first is the reference ('default' in the "
+                         "output), the others are candidates (e.g. the gate run against path N)")
     a = ap.parse_args()
+    global RUNS, CANDS
+    if a.run:
+        pairs = [x.split("=", 1) for x in a.run]
+        RUNS = {"default" if i == 0 else n: p for i, (n, p) in enumerate(pairs)}
+        CANDS = tuple(n for n, _ in pairs[1:])
     a.out.mkdir(parents=True, exist_ok=True)
-    years = ROOT / "out/q56/years"
+    years = a.out / "years"
     runs = {n: p for n, p in RUNS.items() if (ROOT / p / "restart").exists()}
     missing = [n for n in RUNS if n not in runs]  # crashed, aborted or unfinished: H3 fails (rule section 8)
     if "default" in missing:

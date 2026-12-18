@@ -1,6 +1,6 @@
 //! Star-following shortwave gas optics, the second form of the semi-gray shortwave
 //! (`[radiation] sw_form = "star_bands"`; owner decision on questions 43–45 of 2026-12-16,
-//! ruling 2: a scheme behind a key, off by default; not the default).
+//! ruling 2: a scheme behind a key; the default since question 56, owner 2026-12-18).
 //!
 //! **Form.** The shortwave is a set of gray terms, each a band of the two-stream solver with
 //! layer optical depth

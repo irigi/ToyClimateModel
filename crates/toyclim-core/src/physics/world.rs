@@ -195,12 +195,12 @@ pub fn semigray(p: &toml::Table, co2_ppm: f64) -> Result<radiation::semigray::Se
     let sw_star_bands = sw_form(p)?;
     let separate =
         match p.get("cloud_nir_bands") {
-            None => false,
+            None => true,
             Some(v) => match v.as_str() {
                 Some("combined") => false,
                 Some("separate") => true,
                 _ => return Err(
-                    "[radiation] cloud_nir_bands: expected \"combined\" (default) or \"separate\""
+                    "[radiation] cloud_nir_bands: expected \"separate\" (default) or \"combined\""
                         .into(),
                 ),
             },
@@ -212,12 +212,13 @@ pub fn semigray(p: &toml::Table, co2_ppm: f64) -> Result<radiation::semigray::Se
     .with_cloud_nir_bands(separate))
 }
 
-/// `sw_form` ("two_term", the default, or "star_bands") and, for "star_bands", an optional
+/// `sw_form` ("star_bands", the default since question 56 (owner, 2026-12-18), or "two_term") and,
+/// for "star_bands", an optional
 /// table in place of the fitted one (`sw_terms`, `sw_term_weights`; used by
 /// `tools/fit_sw_star_bands.py`).
 fn sw_form(p: &toml::Table) -> Result<Option<radiation::star_bands::StarBands>, String> {
     let form = match p.get("sw_form") {
-        None => "two_term",
+        None => "star_bands",
         Some(v) => v.as_str().ok_or("[radiation] sw_form must be a string")?,
     };
     let table = p.contains_key("sw_terms") || p.contains_key("sw_term_weights");

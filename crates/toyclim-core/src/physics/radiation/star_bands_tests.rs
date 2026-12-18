@@ -9,8 +9,9 @@
 //!    `tools/fit_sw_star_bands.py q56 fit2`): the pass rule of question 56 (docs/tuning.md), for
 //!    the Sun as TSIS-1 on the adiabats and the held-out real columns of years 2 and 3, and for
 //!    3400, 3000 and 2600 K on the adiabats (see the test). The values are printed.
-//! 4. Keys: no `sw_form` and `sw_form = "two_term"` give the two-term scheme bitwise; a table
-//!    without "star_bands", a wrong shape and weights not summing to 1 are refused.
+//! 4. Keys: `sw_form = "two_term"` gives the two-term scheme bitwise; no `sw_form` gives the
+//!    fitted table (the default since question 56, 2026-12-18); a table with "two_term", a
+//!    wrong shape and weights not summing to 1 are refused.
 
 use super::offline::{evaluate, Column};
 use super::semigray::SemiGray;
@@ -283,9 +284,11 @@ fn star_bands_keys() {
         f
     };
     let parse = |s: &str| crate::physics::semigray(&toml::from_str(s).unwrap(), 400.0);
+    // SemiGray::default() is the two-term form without the cloud split; parsed, the split is the
+    // default since 2026-12-18, so the comparison names "combined".
     let base = run(SemiGray::default());
-    for s in ["", "sw_form = \"two_term\""] {
-        let sg = parse(s).unwrap();
+    {
+        let sg = parse("sw_form = \"two_term\"\ncloud_nir_bands = \"combined\"").unwrap();
         assert!(sg.sw_star_bands.is_none());
         let f = run(sg);
         assert_eq!(f.sw_up_top.to_bits(), base.sw_up_top.to_bits());
@@ -297,13 +300,16 @@ fn star_bands_keys() {
     }
     let sb = parse("sw_form = \"star_bands\"").unwrap();
     assert_eq!(sb.sw_star_bands, Some(StarBands::fitted()));
+    assert_eq!(parse("").unwrap().sw_star_bands, Some(StarBands::fitted()));
     let ones = vec!["[1.0]"; 14].join(", ");
     let one_term = format!(
         "sw_form = \"star_bands\"\nsw_terms = [[1, 0.0, 0.01, 0.0]]\nsw_term_weights = [{ones}]"
     );
     assert!(parse(&one_term).is_ok());
     for bad in [
-        format!("sw_terms = [[1, 0.0, 0.01, 0.0]]\nsw_term_weights = [{ones}]"),
+        format!(
+            "sw_form = \"two_term\"\nsw_terms = [[1, 0.0, 0.01, 0.0]]\nsw_term_weights = [{ones}]"
+        ),
         "sw_form = \"star_bands\"\nsw_terms = [[1, 0.0, 0.01]]\nsw_term_weights = [[1.0]]"
             .to_string(),
         format!(
