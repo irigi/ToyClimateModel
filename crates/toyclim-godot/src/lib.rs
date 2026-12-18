@@ -14,14 +14,16 @@ use godot::prelude::*;
 use std::cell::RefCell;
 use std::sync::Arc;
 use toyclim_core::atlas::regrid::CubicRegridder;
-use toyclim_core::config::Config;
 use toyclim_core::grid::GaussianGrid;
 use toyclim_core::runtime::{Command, ModelRunner, Snapshot};
 use toyclim_core::system::orbit::Orbit;
 
 mod archive;
 mod catalog;
+mod disk_cache;
+mod idle;
 mod inputs;
+mod play;
 
 /// Data root for case inputs (`--data-root=`): where relative input paths are also looked
 /// up, e.g. the main checkout's git-ignored `reference/derived/` from a worktree.
@@ -127,7 +129,7 @@ impl ClimateModel {
         self.grid = None;
         self.display_cache.replace(None);
         let path = std::path::PathBuf::from(path.to_string());
-        let result = Config::from_file(&path)
+        let result = inputs::read_case(&path, data_root().as_deref())
             .map_err(|e| e.to_string())
             .and_then(|mut cfg| {
                 let missing = inputs::resolve(&mut cfg, &path, data_root().as_deref());

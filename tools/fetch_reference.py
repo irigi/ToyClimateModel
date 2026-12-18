@@ -2,6 +2,13 @@
 """Earth reference data for the `earth_amip` scorecard and case (SPEC.md §9.5.3).
 
     .venv/bin/python -I tools/fetch_reference.py [--download-only] [--truncations 21 42]
+    .venv/bin/python -I tools/fetch_reference.py --only etopo2022_60s   # optional sources
+
+Optional sources (`OPTIONAL`, downloaded only when named with `--only`):
+
+- `etopo2022_60s`: ETOPO 2022 surface elevation, 60 arc-seconds, as the GeoTIFF NOAA
+  distributes (466 MB); a real GDAL-written GeoTIFF for the world import of P10 (G3b,
+  `toyclim world import --format geotiff`). Nothing is derived from it here.
 
 Downloads public data with fixed URLs (no account) into `reference/raw/<source>/`, then
 writes regridded arrays to `reference/derived/`:
@@ -11,9 +18,14 @@ writes regridded arrays to `reference/derived/`:
   2πk/nlon, the layout of the model's climatology output);
 - `earth_heightmap.npy`: ETOPO5 elevation [m] as an equirectangular heightmap for the
   model's `geography` key (row 0 at 90°N, column 0 at 0°E; ≤ 0 is ocean);
+- `earth_crust1_continental.npy`: CRUST1.0 crustal type as continental (1) or oceanic (0) on its
+  1° grid (180, 360), row 0 at 89.5°N, column 0 centred at 0.5°E (P10 G2: the crust type of
+  Earth's moment); `--crust1` downloads and writes only this (with its note raw/crust1_type/SOURCE.md);
 - `SOURCES.md`: URL, download date, citation and licence of every source.
 - CERES EBAF TOA fluxes, CRE and cloud area (`*_ceres.npy`, monthly), for the P4 cloud
   comparison (`tools/cre_bands.py`).
+- IBTrACS v04r01 tropical cyclone best tracks since 1980 (raw netCDF only, read by
+  `tools/storm_stats.py`; `--only ibtracs` fetches it alone).
 
 Regridding: the source is interpolated bilinearly (periodic in longitude) onto a 0.25°
 grid, then box-averaged onto the Gaussian cells (cell edges from the Gaussian weights,
@@ -39,6 +51,7 @@ DERIVED = ROOT / "reference" / "derived"
 PSL = "https://downloads.psl.noaa.gov/Datasets"
 
 # name -> (url, file name, citation, licence)
+OPTIONAL = {"etopo2022_60s"}
 SOURCES = {
     "gpcp": (
         f"{PSL}/gpcp/precip.mon.ltm.1991-2020.nc", "precip.mon.ltm.1991-2020.nc",
@@ -107,6 +120,19 @@ SOURCES = {
         "ETOPO5.DAT",
         "NOAA National Geophysical Data Center (1988): Data Announcement 88-MGG-02, "
         "Digital relief of the surface of the Earth (ETOPO5), 5 arc-minute grid.",
+        "public domain (NOAA NCEI)"),
+    "crust1_type": (
+        "https://igppweb.ucsd.edu/~gabi/crust1/crust1.0-addon.tar.gz", "crust1.0-addon.tar.gz",
+        "Laske, G., Masters, G., Ma, Z. and Pasyanos, M. (2013): Update on CRUST1.0 - A 1-degree "
+        "Global Model of Earth's Crust. Geophys. Res. Abstracts 15, EGU2013-2658; "
+        "http://igppweb.ucsd.edu/~gabi/rem.html (crustal type add-on, CNtype1-1.txt).",
+        "no licence stated; free download, citation requested (not redistributed here)"),
+    "etopo2022_60s": (
+        "https://www.ngdc.noaa.gov/mgg/global/relief/ETOPO2022/data/60s/60s_surface_elev_gtif/"
+        "ETOPO_2022_v1_60s_N90W180_surface.tif",
+        "ETOPO_2022_v1_60s_N90W180_surface.tif",
+        "NOAA National Centers for Environmental Information (2022): ETOPO 2022 15 Arc-Second "
+        "Global Relief Model. doi:10.25921/fd45-gt74 (60 arc-second surface elevation GeoTIFF).",
         "public domain (NOAA NCEI)"),
     "beck_kg": (
         "https://ndownloader.figshare.com/files/12407516", "Beck_KG_V1.zip",
@@ -180,6 +206,16 @@ SOURCES = {
         "HATS_global_CCl4.txt",
         "Montzka et al., NOAA GML HATS combined data set, CCl4 global means.",
         "public domain (NOAA GML)"),
+    "ibtracs": (
+        "https://www.ncei.noaa.gov/data/international-best-track-archive-for-climate-"
+        "stewardship-ibtracs/v04r01/access/netcdf/IBTrACS.since1980.v04r01.nc",
+        "IBTrACS.since1980.v04r01.nc",
+        "Knapp, K. R., Kruk, M. C., Levinson, D. H., Diamond, H. J. & Neumann, C. J. (2010): "
+        "The International Best Track Archive for Climate Stewardship (IBTrACS): unifying "
+        "tropical cyclone best track data. Bull. Amer. Meteor. Soc. 91, 363-376, "
+        "doi:10.1175/2009BAMS2755.1. Data: Gahtan, J. et al. (2024): IBTrACS Project, "
+        "Version 4r01, subset since 1980, NOAA NCEI, doi:10.25921/82ty-9e16.",
+        "publicly available from NOAA NCEI (no licence stated; citation requested)"),
 }
 
 
@@ -348,6 +384,41 @@ def etopo5():
     return h, lat, lon
 
 
+# CRUST1.0 crustal types counted as oceanic (CNtype1_key.txt): A1 normal oceanic, A0 oceans 3 Myr
+# and younger, B- melt-affected oceanic crust and oceanic plateaus, V1 inactive ridge (Alpha Ridge),
+# Y3 Caspian Sea oceanic. Every other type (shields, platforms, orogens, arcs, rifts, extended crust,
+# shelves C-, slopes and margins S-, T-, U-, thinned Red Sea V2, plateau with continental crust W-,
+# Caspian depression Y1, Black Sea Y2) is continental: an assumption for the transitional types.
+CRUST1_OCEANIC = ("A1", "A0", "B-", "V1", "Y3")
+
+
+def crust1_continental():
+    """CRUST1.0 crust type, 1 = continental, as (180, 360) float32, row 0 at 89.5°N, column 0 at 0.5°E.
+
+    The file runs from 89.5°N / 179.5°W, longitude the inner loop (readme of the add-on)."""
+    import tarfile
+
+    with tarfile.open(raw("crust1_type")) as t:
+        # (the archive also holds macOS "._" metadata files of the same names)
+        name = [n for n in t.getnames()
+                if n.endswith("CNtype1-1.txt") and not pathlib.Path(n).name.startswith("._")][0]
+        text = t.extractfile(name).read().decode()
+    codes = np.array([line.split() for line in text.splitlines() if line.strip()])
+    assert codes.shape == (180, 360), codes.shape
+    cont = (~np.isin(codes, CRUST1_OCEANIC)).astype(np.float32)
+    # column 0 is centred at 179.5°W; roll so that it is centred at 0.5°E
+    return np.roll(cont, -180, axis=1)
+
+
+def write_crust1():
+    DERIVED.mkdir(parents=True, exist_ok=True)
+    c = crust1_continental()
+    np.save(DERIVED / "earth_crust1_continental.npy", c)
+    lat = 89.5 - np.arange(180)
+    print(f"earth_crust1_continental.npy {c.shape}, continental area share "
+          f"{np.average(c.mean(axis=1), weights=np.cos(np.radians(lat))):.3f}")
+
+
 def beck_kg():
     """Beck et al. (2018) present-day 0.5° map: (classes 0..30, lat, lon), 0 = sea."""
     from PIL import Image
@@ -376,6 +447,7 @@ def derive(truncs):
     DERIVED.mkdir(parents=True, exist_ok=True)
     h, hlat, hlon = etopo5()
     np.save(DERIVED / "earth_heightmap.npy", h)
+    write_crust1()
     print(f"earth_heightmap.npy {h.shape}, land fraction "
           f"{np.average((h > 0).mean(axis=1), weights=np.cos(np.radians(hlat))):.3f}")
 
@@ -461,9 +533,27 @@ def main():
     ap.add_argument("--download-only", action="store_true")
     ap.add_argument("--force", action="store_true", help="download again")
     ap.add_argument("--truncations", type=int, nargs="+", default=[21, 42])
+    ap.add_argument("--crust1", action="store_true", help="only CRUST1.0's crust type (P10 G2)")
+    ap.add_argument("--only", nargs="+", choices=sorted(SOURCES),
+                    help="download only these sources, each with a note raw/<source>/SOURCE.md "
+                    "(nothing is derived; derived/SOURCES.md is left alone)")
     a = ap.parse_args()
-    download(SOURCES, a.force)
-    if not a.download_only:
+    if a.crust1:
+        a.only = ["crust1_type"]
+    # optional sources (OPTIONAL) only when named with --only
+    download(a.only or [n for n in SOURCES if n not in OPTIONAL], a.force)
+    if a.only:
+        # the shared list (`derived/SOURCES.md`) is written only by a full run: a source
+        # fetched alone gets its note beside its file
+        for name in a.only:
+            url, _, cit, lic = SOURCES[name]
+            stamp = (RAW / name / "DOWNLOADED").read_text().strip()
+            (RAW / name / "SOURCE.md").write_text(
+                f"# {name}\n\n- URL: {url}\n- downloaded: {stamp}\n- citation: {cit}\n"
+                f"- licence: {lic}\n")
+        if a.crust1:
+            write_crust1()
+    elif not a.download_only:
         derive(a.truncations)
 
 

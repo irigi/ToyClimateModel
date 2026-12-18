@@ -23,6 +23,7 @@
 //! towards the second), each with half of [`RiftSettings::opening`] added to the parent's motion,
 //! and keep it for a newly drawn time (5.8).
 
+use super::edge::par_map;
 use super::motion::unit;
 use super::{Plates, V3};
 use crate::grid::{cross, dot, normalize};
@@ -331,11 +332,29 @@ impl Plates {
         }
     }
 
-    /// Split the largest plate (by area) while there are fewer than [`RiftSettings::min_plates`];
-    /// stops if a split does not add a plate.
+    /// The number of plates that own a world cell (the lowest ψ there, as in a moment). A plate whose
+    /// every inside cell lies under another plate is not one of the map's plates: a one-cell remnant
+    /// (0.0012 sr) counted among the seven while the map showed six (seed 2 of PR 3, 1 Gyr: such a
+    /// plate from 635 Myr, another from 672 Myr; the map at 750 Myr showed six plates).
+    pub fn visible_plates(&self) -> usize {
+        let own = par_map(self.grid.len(), self.threads, |w| {
+            let x = self.grid.pos[w];
+            (0..self.plates.len())
+                .map(|p| (self.psi_at(p, x), p))
+                .min_by(|a, b| a.0.total_cmp(&b.0))
+                .map(|o| self.plates[o.1].plate)
+        });
+        let mut v: Vec<u64> = own.into_iter().flatten().collect();
+        v.sort_unstable();
+        v.dedup();
+        v.len()
+    }
+
+    /// Split the largest plate (by area) while fewer than [`RiftSettings::min_plates`] plates own
+    /// world cells ([`Plates::visible_plates`]); stops if a split does not add one.
     pub fn keep_plate_number(&mut self) {
         loop {
-            let count = self.plate_numbers().len();
+            let count = self.visible_plates();
             if count >= self.evolution.rift.min_plates {
                 return;
             }
@@ -348,7 +367,7 @@ impl Plates {
             else {
                 return;
             };
-            if self.split(p, true).is_none() || self.plate_numbers().len() <= count {
+            if self.split(p, true).is_none() || self.visible_plates() <= count {
                 return;
             }
         }

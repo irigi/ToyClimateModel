@@ -884,7 +884,10 @@ name = "toyclim-godot"
 version = "0.1.0"
 dependencies = [
  "godot",
+ "libc",
+ "rayon",
  "serde_json",
+ "toml",
  "toyclim-core",
 ]
 

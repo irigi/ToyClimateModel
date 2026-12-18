@@ -1784,7 +1784,9 @@ of masks and ridges).
 - **G1, plates and crust with a history** *(2026-12-13: replaces the single snapshot)*:
   rigid plates on an icosphere, each carrying its own crust (type, thickness, age, age of
   the last mountain building, rock class) on a grid fixed to the plate, so that rigid motion
-  is exact; about 1 Gyr from a start of old continental cores, with moments saved.
+  is exact; 500 Myr by default (1 Gyr a setting; owner's ruling 4 of question 109,
+  2026-12-18) from a start of old continental cores with an outer band of extended crust
+  and sea floor of Earth's area–age distribution (rulings 2 and 3), with moments saved.
   - **G1a:** motion about Euler poles; new ocean crust in gaps, subduction in overlaps;
     isostatic elevation (bimodal hypsometry); ocean depth from seafloor age (depth ∝ √age,
     Parsons & Sclater 1977); sea level from a conserved ocean volume, set so that the start
@@ -1844,7 +1846,9 @@ Fetch the cited papers before implementing; the paper wins.
     separate from the climate's cost, and climate runs keep priority on threads.
 
 Rows 7–14 were added on 2026-12-13 (`docs/plans/p10-tectonic-history.md`, sections 6 and 10).
-The default length of the history is 1 Gyr.
+The default length of the history is 500 Myr; 1 Gyr is a setting (owner's ruling 4 of
+question 109, 2026-12-18). Acceptance runs use the default; row 10 over 1 Gyr is checked by
+the record of three seeds of 1 Gyr that is kept (`evolve_tests::record_1_gyr_three_seeds`).
 
 #### P11 — Extended envelope (needs go-ahead, item by item)
 

@@ -1,6 +1,6 @@
 //! Star-following shortwave gas optics, the second form of the semi-gray shortwave
 //! (`[radiation] sw_form = "star_bands"`; owner decision on questions 43–45 of 2026-12-16,
-//! ruling 2: a scheme behind a key, off by default; not the default).
+//! ruling 2: a scheme behind a key; the default since question 56, owner 2026-12-18).
 //!
 //! **Form.** The shortwave is a set of gray terms, each a band of the two-stream solver with
 //! layer optical depth
@@ -20,14 +20,21 @@
 //! cm⁻¹, 1–2 % at 3000 K, shared out in proportion), so term i gets w_i = Σ_b s_b w_bi. No
 //! constant depends on the star or the planet: the same table serves every T_eff.
 //!
-//! **Fit.** `tools/fit_sw_star_bands.py`, to RRTMG_SW per band only (Earth air with 400 ppm
-//! CO₂, no ozone; moist adiabats on L26, T_s 250–330 K, RH 0.75 and 1, cos zenith 0.25 / 0.5 /
-//! 0.87, surface albedo 0.06 / 0.25), never to a climate: a radiation fit, logged in
-//! docs/tuning.md (2026-12-16). Non-negative least squares per band over a grid of candidate
-//! terms, then backward elimination to the smallest set within 1 W m⁻² of the full grid's rms
-//! for the Sun, 3400 K and 3000 K (41 → 10 terms; each term is one solver band, so the cost
-//! of the shortwave grows from 3 to 10 bands). The table is in `star_bands_table.rs`, written
-//! by that tool.
+//! **Fit.** `tools/fit_sw_star_bands.py q56 fit2`, to RRTMG_SW per band only (Earth air with
+//! 400 ppm CO₂, no ozone), never to a climate: a radiation fit, logged in docs/tuning.md
+//! (question 56, second decision, 2026-12-17; the 10-term table of 2026-12-16 it replaces is in
+//! the git history). Fit columns: the 108 moist adiabats on L26 (T_s 250–330 K, RH 0.75 and 1,
+//! cos zenith 0.25 / 0.5 / 0.87, surface albedo 0.06 / 0.25) and 150 real clear-sky columns of
+//! an Earth T42 run, the two groups with equal weight, residuals in W m⁻². Candidates: 200
+//! visible terms (Rayleigh, weak water, dry absorption) and 280 near-IR terms. Non-negative least
+//! squares per band, backward elimination on a smooth measure of the pass rule's ratios, then
+//! single-term replacement; the fewest terms that pass the rule fixed before the fit: 12 (5
+//! visible, 7 near-IR; each term is one solver band). The rule, checked by
+//! `star_bands_against_rrtmg` on the fixture written with the table: the Sun as the TSIS-1
+//! spectrum on the adiabats and on 300 held-out real columns of two model years, rms ≤ 2.5 and
+//! |mean| ≤ 1.5 W m⁻² for the reflected flux, the surface flux and the flux absorbed above
+//! 500 hPa; 3400, 3000 and 2600 K no rms above the 10-term table's at 250–300 K and 310–330 K.
+//! The table is in `star_bands_table.rs`, written by that tool.
 
 use super::spectrum::Spectrum;
 

@@ -44,8 +44,14 @@ and P5 searches are in [archive/](archive/README.md).
 | `station_stats.py` | station series and distributions | P5 record (ten cities); `scripts/night_runs` |
 | `plot_field.py` | map, polar or zonal plot of an output field | `scripts/night_runs` |
 | `point_rain.py` | point-scale rain statistics (stochastic downscaling, uncalibrated) | `scripts/night_runs` (P8 groundwork) |
-| `downscale.py` | monthly climatology downscaled to the heightmap; Köppen there | `scripts/night_runs` (P8 groundwork) |
-| `export_layers.py` | map layers for other tools | `scripts/night_runs` (P8 groundwork) |
+| `world_data.py` | one loader for the map tools: run, grid, calendar, climatology, orography, heightmap, the model's cell membership | `downscale.py` and the P8 map tools |
+| `downscale.py` | monthly climatology downscaled to the heightmap (or `--res`), model cell means kept; Köppen there; test `test_downscale.py` | P8; `scripts/night_runs` |
+| `fig_downscale.py` | a region of a downscaled run beside the model cells | P8 figures |
+| `layers.py` | further layers: Whittaker, biotemperature, `glacier`, snow line (Ohmura 1992), wind roses, ocean currents | `test_layers.py` (P8 step 6) |
+| `rivers.py` | rivers and lakes: runoff routed on the relief (Priority-Flood, D8), discharge, basins, the Earth ranking | `test_rivers.py` (P8 step 5) |
+| `make_atlas.py` | the atlas of a run: every P8 layer written, or listed as not available with why | `test_atlas.py` (P8 step 8) |
+| `geotiff.py` | minimal GeoTIFF writer: single band, geographic grid on the planet's sphere | `export_layers.py`, `test_geotiff.py` (P8 step 7) |
+| `export_layers.py` | map layers for other tools (16-bit PNG and GeoTIFF), from a downscaled folder | `scripts/night_runs` (P8 groundwork) |
 | `fetch_reference.py` | Earth reference data (`reference/derived/`) | Earth cases and scorecards |
 | `make_planet.py` | procedural test-world heightmap | `cases/worlds/` |
 | `make_ape_sst.py` | APE Control SST maps, optional offset | `cases/bench/p4_feedback/` |

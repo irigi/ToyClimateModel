@@ -59,7 +59,9 @@ fn two_discs_collide() {
         let before = h.budget.collision_volume;
         run("two discs", &mut h, dt, 1);
         // (a) row 10, written out
-        let v = h.continental_volume() + h.budget.eroded - h.budget.turned - h.budget.arc;
+        let v = h.continental_volume() + h.pending_volume() + h.budget.eroded
+            - h.budget.turned
+            - h.budget.arc;
         assert!((v / v0 - 1.0).abs() < 1e-9, "t {}: {v} vs {v0}", h.time);
         // (d) the shortening of ruling 2, integrated here
         if joined.is_none() {
@@ -380,7 +382,7 @@ fn record_one_collision() {
             h.joins.len(),
             m.elevation.iter().copied().fold(f64::MIN, f64::max),
             m.sea_level,
-            (h.continental_volume() + h.budget.eroded) / v0 - 1.0,
+            (h.continental_volume() + h.pending_volume() + h.budget.eroded) / v0 - 1.0,
             path.display()
         );
     }

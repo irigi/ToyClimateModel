@@ -75,6 +75,13 @@ enum Cmd {
         #[command(subcommand)]
         cmd: WorldCmd,
     },
+    /// List the invented storms of a saved run (the viewer's drawn detail, a record only:
+    /// `tools/storm_stats.py`): every drawn point as CSV.
+    Storms {
+        run: PathBuf,
+        #[arg(long)]
+        out: PathBuf,
+    },
     /// List the configs in a cases directory.
     ListCases {
         #[arg(long, default_value = "cases")]
@@ -92,9 +99,19 @@ enum WorldCmd {
         /// World name (letters, digits, '_' and '-').
         #[arg(long)]
         name: String,
-        /// npy, etopo5, i16be:NLATxNLON or i16le:NLATxNLON.
-        #[arg(long, default_value = "npy")]
+        /// auto (from the file's first bytes), npy, png, tiff, geotiff, etopo5,
+        /// i16be:NLATxNLON or i16le:NLATxNLON.
+        #[arg(long, default_value = "auto")]
         format: String,
+        /// Metres per stored unit (grey level); estimated for PNG and unsigned TIFF if not given.
+        #[arg(long)]
+        vscale: Option<f64>,
+        /// The stored value of the sea level (at or below it is ocean).
+        #[arg(long, allow_negative_numbers = true)]
+        sea_level: Option<f64>,
+        /// Estimate the sea level so that this fraction of the area is land.
+        #[arg(long)]
+        land_fraction: Option<f64>,
         /// Row 0 of the source is the southernmost row.
         #[arg(long)]
         south_first: bool,
@@ -110,9 +127,48 @@ enum WorldCmd {
         #[arg(long)]
         force: bool,
     },
-    /// Generate a world from a plate history (G1, short form: cores, plates with drawn motions,
-    /// collisions, belts, rifting, arcs, eroded crust at margins; no hotspots, fine relief or drainage
-    /// yet) and write its last moment. --land sets the water at the start; it is kept after.
+    /// An alternative Earth (G3b): ETOPO5 (or a palaeogeography file, [base] of the settings)
+    /// with edits, applied in order: those of --settings, then --scale-range, --close-strait,
+    /// --open-strait, --move, --sea-level-shift. The settings are kept in world.json; --remake
+    /// makes the world again from it. REGION: a preset (himalaya_tibet, panama, drake) or
+    /// box:W,E,S,N.
+    Earth {
+        /// World name (letters, digits, '_' and '-'); not with --remake.
+        #[arg(long)]
+        name: Option<String>,
+        /// Settings (TOML: [base] and [[edit]] tables; `toyclim_terrain::edit::earth::EarthSettings`).
+        #[arg(long)]
+        settings: Option<PathBuf>,
+        /// Make a world again from its world.json (same settings, base checked by its hash).
+        #[arg(long)]
+        remake: Option<PathBuf>,
+        /// The sea stands this much higher [m] (-120: ice-age coasts).
+        #[arg(long, allow_negative_numbers = true)]
+        sea_level_shift: Option<f64>,
+        /// REGION:FACTOR, scale the land above the rim's median height (0 removes the range).
+        #[arg(long)]
+        scale_range: Vec<String>,
+        /// REGION, raise its ocean to 200 m.
+        #[arg(long)]
+        close_strait: Vec<String>,
+        /// REGION or a preset path (panama): lower to -1000 m (a path 300 km wide).
+        #[arg(long)]
+        open_strait: Vec<String>,
+        /// REGION:LON,LAT, move the region's land and shelf (above -1000 m) so that its centroid
+        /// lies at LON, LAT; the old place becomes sea floor.
+        #[arg(long)]
+        r#move: Vec<String>,
+        #[arg(long, default_value = "cases/worlds/testworld_t21.toml")]
+        template: PathBuf,
+        /// Parent folder of the world (default "worlds"; with --remake, the world's own parent).
+        #[arg(long)]
+        worlds_dir: Option<PathBuf>,
+        #[arg(long)]
+        force: bool,
+    },
+    /// Generate a world from a plate history (G1, short form, 500 Myr by default: cores with extended
+    /// edges, sea floor of Earth's ages, drawn motions, collisions, belts, rifts, arcs, hotspots; no
+    /// fine relief or drainage yet), write its last moment. --land sets the water at the start, kept.
     Generate {
         #[arg(long)]
         seed: u64,
@@ -139,6 +195,47 @@ enum WorldCmd {
         /// Earlier moments to write as moment_<t>.csv [Myr], comma separated.
         #[arg(long, value_delimiter = ',')]
         snapshots: Vec<f64>,
+    },
+    /// Remap a saved moment to fine relief (G2). Built: step a, the raster that keeps the area
+    /// mean of every icosphere cell; writes <world>/relief/raster.npy and raster.json.
+    Remap {
+        /// The world folder (with moment.csv).
+        world: PathBuf,
+        /// Use moment_<T>.csv instead of moment.csv.
+        #[arg(long)]
+        moment: Option<String>,
+        /// Rows of the fine grid (columns: twice as many); 720 is 0.25°.
+        #[arg(long, default_value_t = 720)]
+        nlat: usize,
+        /// Smoothing sweeps of the raster.
+        #[arg(long, default_value_t = 200)]
+        iterations: usize,
+        /// Keep each pixel within the range of its cell and the cell's neighbours, widened by this
+        /// fraction of the range.
+        #[arg(long, default_value_t = 0.0)]
+        bound: f64,
+        /// No bounds (Tobler's smooth surface, which overshoots: troughs around islands).
+        #[arg(long)]
+        free: bool,
+        /// Steps to run: a (raster) or ab (with the fractal detail).
+        #[arg(long, default_value = "ab")]
+        steps: String,
+        #[arg(long, default_value_t = 2)]
+        threads: usize,
+    },
+    /// Earth for G2's comparison and calibration: ETOPO5's moment on the icosphere, ETOPO at 0.25° and
+    /// the relief inside the cells by height and crust type (CRUST1.0).
+    EarthMoment {
+        /// The output folder (a world folder for `world remap`).
+        out: PathBuf,
+        #[arg(long, default_value = "reference/derived/earth_heightmap.npy")]
+        etopo: PathBuf,
+        #[arg(long, default_value = "reference/derived/earth_crust1_continental.npy")]
+        crust: PathBuf,
+        #[arg(long, default_value_t = 5)]
+        level: usize,
+        #[arg(long, default_value_t = 2)]
+        threads: usize,
     },
 }
 
@@ -180,6 +277,16 @@ fn main() -> Result<()> {
             run_scm(&c, &out)
         }
         Cmd::ListCases { dir } => list_cases(&dir),
+        Cmd::Storms { run, out } => {
+            let mut a = toyclim_core::atlas::RunArchive::open(&run).map_err(anyhow::Error::msg)?;
+            let csv = toyclim_core::atlas::detail::storms::listing_csv(
+                &mut a,
+                &run.display().to_string(),
+            )
+            .map_err(anyhow::Error::msg)?;
+            fs::write(&out, csv).with_context(|| format!("writing {}", out.display()))?;
+            Ok(())
+        }
         Cmd::World {
             cmd:
                 WorldCmd::Import {
@@ -188,6 +295,9 @@ fn main() -> Result<()> {
                     format,
                     south_first,
                     lon0,
+                    vscale,
+                    sea_level,
+                    land_fraction,
                     template,
                     worlds_dir,
                     force,
@@ -199,11 +309,173 @@ fn main() -> Result<()> {
                 source,
                 format: import::Format::parse(&format).map_err(anyhow::Error::msg)?,
                 layout: import::Layout { south_first, lon0 },
+                vertical: import::Vertical {
+                    scale: vscale,
+                    sea_level,
+                    land_fraction,
+                },
                 template,
                 worlds_dir,
                 force,
             };
             let w = world::import_world(&req).map_err(anyhow::Error::msg)?;
+            println!("{}", w.case.display());
+            Ok(())
+        }
+        Cmd::World {
+            cmd:
+                WorldCmd::Remap {
+                    world,
+                    moment,
+                    nlat,
+                    iterations,
+                    bound,
+                    free,
+                    steps,
+                    threads,
+                },
+        } => {
+            use toyclim_terrain::relief::{raster::RasterSettings, remap_world, FineGrid, Steps};
+            let steps = match steps.as_str() {
+                "a" => Steps::A,
+                "ab" => Steps::Ab,
+                o => anyhow::bail!("--steps: a or ab, not {o}"),
+            };
+            let r = remap_world(
+                &world,
+                moment.as_deref(),
+                FineGrid { nlat },
+                RasterSettings {
+                    iterations,
+                    bound: (!free).then_some(bound),
+                },
+                steps,
+                threads,
+            )
+            .map_err(anyhow::Error::msg)?;
+            eprintln!("{}", serde_json::to_string_pretty(&r)?);
+            Ok(())
+        }
+        Cmd::World {
+            cmd:
+                WorldCmd::EarthMoment {
+                    out,
+                    etopo,
+                    crust,
+                    level,
+                    threads,
+                },
+        } => {
+            let r = toyclim_terrain::relief::earth_world(&etopo, &crust, &out, level, threads)
+                .map_err(anyhow::Error::msg)?;
+            eprintln!("{}", serde_json::to_string_pretty(&r)?);
+            Ok(())
+        }
+        Cmd::World {
+            cmd:
+                WorldCmd::Earth {
+                    name,
+                    settings,
+                    remake,
+                    sea_level_shift,
+                    scale_range,
+                    close_strait,
+                    open_strait,
+                    r#move,
+                    template,
+                    worlds_dir,
+                    force,
+                },
+        } => {
+            use toyclim_terrain::edit::earth;
+            let req = if let Some(j) = remake {
+                if name.is_some()
+                    || settings.is_some()
+                    || sea_level_shift.is_some()
+                    || !scale_range.is_empty()
+                    || !close_strait.is_empty()
+                    || !open_strait.is_empty()
+                    || !r#move.is_empty()
+                {
+                    anyhow::bail!(
+                        "--remake takes the name, settings and edits from world.json; give no \
+                         --name, --settings or edit options with it"
+                    );
+                }
+                earth::remake_request(&j, worlds_dir).map_err(anyhow::Error::msg)?
+            } else {
+                let mut s: earth::EarthSettings = match settings {
+                    Some(p) => toml::from_str(&fs::read_to_string(&p)?)
+                        .with_context(|| format!("reading {}", p.display()))?,
+                    None => earth::EarthSettings::default(),
+                };
+                let region = |r: &str| earth::Region::parse(r).map_err(anyhow::Error::msg);
+                for a in &scale_range {
+                    let (r, f) = a
+                        .rsplit_once(':')
+                        .ok_or_else(|| anyhow::anyhow!("--scale-range {a}: REGION:FACTOR"))?;
+                    s.edits.push(earth::Edit::ScaleRange {
+                        region: region(r)?,
+                        factor: f.parse()?,
+                        base_m: None,
+                        taper_deg: 2.0,
+                    });
+                }
+                for (list, action) in [
+                    (&close_strait, earth::StraitAction::Close),
+                    (&open_strait, earth::StraitAction::Open),
+                ] {
+                    for a in list.iter() {
+                        let is_path = action == earth::StraitAction::Open && a.as_str() == "panama";
+                        s.edits.push(earth::Edit::Strait {
+                            action,
+                            region: (!is_path).then(|| region(a)).transpose()?,
+                            path: is_path.then(|| earth::PathSpec::Preset(a.clone())),
+                            width_km: 300.0,
+                            depth_m: 1000.0,
+                            height_m: 200.0,
+                        });
+                    }
+                }
+                for a in &r#move {
+                    let (r, to) = a
+                        .rsplit_once(':')
+                        .ok_or_else(|| anyhow::anyhow!("--move {a}: REGION:LON,LAT"))?;
+                    let (lo, la) = to
+                        .split_once(',')
+                        .ok_or_else(|| anyhow::anyhow!("--move {a}: REGION:LON,LAT"))?;
+                    s.edits.push(earth::Edit::Move {
+                        region: region(r)?,
+                        pole: None,
+                        angle_deg: None,
+                        to: Some([lo.parse()?, la.parse()?]),
+                        shelf_m: -1000.0,
+                        gap_depth_m: toyclim_terrain::import::EARTH_MEAN_OCEAN_DEPTH_M,
+                    });
+                }
+                if let Some(d) = sea_level_shift {
+                    s.edits.push(earth::Edit::SeaLevel { shift_m: d });
+                }
+                earth::EarthRequest {
+                    name: name.ok_or_else(|| anyhow::anyhow!("--name is needed"))?,
+                    settings: s,
+                    template,
+                    worlds_dir: worlds_dir.unwrap_or_else(|| PathBuf::from("worlds")),
+                    force,
+                }
+            };
+            let (w, reports) = earth::earth_world(&req).map_err(anyhow::Error::msg)?;
+            for (k, r) in reports.iter().enumerate() {
+                eprintln!(
+                    "edit {}: {} — {} pixels changed, land {:.4} → {:.4}; {}",
+                    k + 1,
+                    r.kind,
+                    r.pixels_changed,
+                    r.land_before,
+                    r.land_after,
+                    r.settled
+                );
+            }
             println!("{}", w.case.display());
             Ok(())
         }

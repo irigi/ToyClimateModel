@@ -39,3 +39,39 @@ pub fn envelope_warnings(cfg: &super::Config) -> Vec<String> {
     }
     w
 }
+
+/// The tested range (question 111, ruled 2026-12-18): narrower than the supported envelope
+/// above, it is where the model has actually been run and recorded. The limits and their
+/// evidence live in one table, `docs/tested-range.md`; these constants must match it. A run
+/// outside it is told, not refused (ruling 1): at the start for the surface pressure, on the
+/// first step outside for the global-mean surface temperature, in the log and in the
+/// run-health record. There is no per-cell limit and no start-time temperature estimate
+/// (rulings 4 and 5).
+///
+/// Mean surface pressure \[bar\] (ruling 2). If `[convection] release_cape` becomes the
+/// default, 0.3–3 bar, in the same change.
+pub const TESTED_SURFACE_PRESSURE_BAR: (f64, f64) = (0.5, 3.0);
+/// Global-mean surface (skin) temperature \[K\], any step (ruling 3). Only a run with the
+/// full physics, recorded inside its benchmark's published spread, widens it (owner,
+/// 2026-12-18); gray runs and failed benchmarks are listed but move nothing.
+pub const TESTED_GLOBAL_TS_K: (f64, f64) = (285.0, 302.0);
+
+/// The wording of every message (ruling 3): where the model has been tested, not a verdict.
+pub const OUTSIDE: &str = "is outside the range this model has been tested in";
+
+/// Notes for a configuration whose mean surface pressure is outside the tested range
+/// ([`TESTED_SURFACE_PRESSURE_BAR`]); empty inside it.
+pub fn tested_range_notes(cfg: &super::Config) -> Vec<String> {
+    let Ok(p) = cfg.planet.resolve() else {
+        return Vec::new();
+    };
+    let (lo, hi) = TESTED_SURFACE_PRESSURE_BAR;
+    let bar = p.p0 / 1e5;
+    if (lo..=hi).contains(&bar) {
+        Vec::new()
+    } else {
+        vec![format!(
+            "mean surface pressure {bar:.3} bar {OUTSIDE} ({lo}–{hi} bar, docs/tested-range.md)"
+        )]
+    }
+}

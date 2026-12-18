@@ -47,6 +47,8 @@ pub struct RunArchive {
     /// Effective radius of the liquid cloud droplets \[µm\] (`config.physics.clouds.r_liquid`,
     /// else the model's default).
     pub r_liquid: f64,
+    /// The model's σ levels (top to bottom), from `meta.json`; empty when it has none.
+    pub sigma: Vec<f64>,
     /// Calendar months the run covers (see [`month_coverage`]); a mean over months is shown
     /// only if every one of them is covered (owner, 2026-12-17: "a period without all its
     /// data is never shown as that period").
@@ -55,6 +57,8 @@ pub struct RunArchive {
     pub coverage_note: String,
     /// Monthly climatologies already read, `[month][lat·lon]`.
     cache: HashMap<String, Vec<Vec<f32>>>,
+    /// [`RunArchive::orography`], read once.
+    orog: std::sync::OnceLock<Vec<f32>>,
 }
 
 /// Which calendar months of a run hold all their data. Per month the samples found and the
@@ -405,9 +409,19 @@ impl RunArchive {
             .pointer("/config/physics/clouds/r_liquid")
             .and_then(Value::as_f64)
             .unwrap_or(crate::physics::clouds::R_LIQUID_DEFAULT);
+        let sigma = meta
+            .get("sigma")
+            .and_then(|v| match v {
+                Value::Array(a) => Some(a.iter().filter_map(Value::as_f64).collect()),
+                // older runs keep it as the text of a list
+                Value::String(t) => serde_json::from_str::<Vec<f64>>(t).ok(),
+                _ => None,
+            })
+            .unwrap_or_default();
         Ok(RunArchive {
             dir: dir.to_path_buf(),
             r_liquid,
+            sigma,
             ocean_layer_depth,
             mixed_layer_depth,
             truncation: meta.get("truncation").and_then(Value::as_u64).unwrap_or(0) as usize,
@@ -425,6 +439,7 @@ impl RunArchive {
             covered,
             coverage_note,
             cache: HashMap::new(),
+            orog: std::sync::OnceLock::new(),
         })
     }
 
@@ -574,6 +589,25 @@ impl RunArchive {
         }
     }
 
+    /// Every level of the saved snapshot field `v` at `step`, read once (`fields/`; the
+    /// weather stream's 2-D fields give one level).
+    pub fn snapshot_all_levels(&mut self, v: &str, step: u64) -> Result<Vec<Vec<f32>>, String> {
+        let n = self.grid.len();
+        let p = self.dir.join("fields").join(format!("{v}_{step:06}.npy"));
+        if !p.exists() {
+            let sel = TimeSel::Snapshot {
+                step,
+                anomaly: false,
+            };
+            return Ok(vec![self.field(v, sel, 0)?]);
+        }
+        let (d, shape) = read_f32(&p)?;
+        if d.is_empty() || d.len() % n != 0 {
+            return Err(format!("{}: unexpected shape {shape:?}", p.display()));
+        }
+        Ok(d.chunks(n).map(<[f32]>::to_vec).collect())
+    }
+
     /// The weather-stream sample of `v` at `step`, if the stream has it.
     pub fn weather_sample(&self, v: &str, step: u64) -> Option<usize> {
         let w = self.weather.as_ref()?;
@@ -604,6 +638,10 @@ impl RunArchive {
     /// Model orography \[m\] on the Gaussian grid: the run's `orog` snapshot (the
     /// spectrally filtered surface height the model used), else zero.
     pub fn orography(&self) -> Vec<f32> {
+        self.orog.get_or_init(|| self.read_orography()).clone()
+    }
+
+    fn read_orography(&self) -> Vec<f32> {
         let n = self.grid.len();
         self.snapshots
             .get("orog")
