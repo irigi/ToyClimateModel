@@ -167,10 +167,17 @@ func process(dt: float) -> void:
 			have_pair = true
 	var want: float = SPEEDS[speed]
 	var limit := float(arc.play_ready_ahead(a)) if have_pair else 0.0
-	if det:
-		limit = minf(limit, (t_next if next_ready else t_cur) - base)
+	# the speed eases towards what the hours prepared ahead allow (LEAD_S of play)
 	var buffered := maxf(limit - f, 0.0) / want
 	var target := want * clampf(buffered / LEAD_S, 0.0, 1.0)
+	if det:
+		# drawn detail is shown no further than its latest drawing; the drawings are made a
+		# bake's time ahead at the wanted speed (_det_tick), and if they still fall behind the
+		# speed eases down to what they keep up with (bake_lead: hours drawn ahead)
+		var drawn_to := (t_next if next_ready else t_cur) - base
+		limit = minf(limit, drawn_to)
+		var bake_lead := maxf(drawn_to - f, 0.0) / maxf(bake_wall, 0.05)
+		target = minf(target, maxf(bake_lead, 0.0))
 	rate += (target - rate) * minf(dt / SMOOTH_S, 1.0)
 	f = minf(f + rate * dt, maxf(limit, f))
 	while have_pair and f >= 1.0:
@@ -270,7 +277,7 @@ func _apply() -> void:
 	var n := BETWEEN_DRAWN if det else BETWEEN
 	if k == "winds":
 		var px_per_m := 1440.0 / (TAU * float(ex.info.get("radius", 6.371e6)))
-		n += " " + PARTICLES % ("%.1f" % (lv[2] / (SPEEDS[1] * step_s * px_per_m)))
+		n += " " + PARTICLES % ("%.1f" % (lv[2] * ex.flow.speed_zoom / (SPEEDS[1] * step_s * px_per_m)))
 	if n != note:
 		note = n
 		ex.play_note = n
@@ -316,23 +323,24 @@ func _det_tick() -> void:
 		ex._set_param("det_fade", clampf((pos - t_prev) / (t_cur - t_prev), 0.0, 1.0))
 	if t_next >= 0.0 or ex.bake_strip >= 0 or not have_pair:
 		return
-	# the next drawing: one bake ahead of the shown one, at the play's speed
+	# the next drawing: a bake's time ahead of the play at the wanted speed (so successive
+	# drawings are that far apart and faded into each other), over as many saved hours as are
+	# prepared; at least as far as the play has come
 	var want: float = SPEEDS[speed]
-	var d := maxf(clampf(rate, 0.1 * want, want) * bake_wall * 1.5, 0.02)
-	var t := t_cur + d
-	var k := t - base
+	var t := maxf(t_cur, base + f) + maxf(want * bake_wall * 1.5, 0.02)
 	var i0 := a
 	var i1 := b
-	if k >= 1.0:
-		var c := _after(b)
-		if k < 2.0 and arc.play_state(c) == 2:
-			i0 = b
-			i1 = c
-			k -= 1.0
-		else:
-			# not further than the next saved hour
-			k = 1.0
-			t = base + 1.0
+	var hb := base
+	while t - hb >= 1.0:
+		var c := _after(i1)
+		if arc.play_state(c) != 2:
+			# not past the last prepared hour
+			t = hb + 1.0
+			break
+		i0 = i1
+		i1 = c
+		hb += 1.0
+	var k := clampf(t - hb, 0.0, 1.0)
 	if t <= t_cur:
 		return
 	var r: Dictionary = arc.play_detail_between(i0, i1, k)

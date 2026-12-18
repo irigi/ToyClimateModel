@@ -1766,3 +1766,211 @@ fn cells_between_hours() {
     assert_eq!((s.d, s.u), (a.d.clone(), a.u.clone()));
     assert_eq!((e.d, e.u), (b.d.clone(), b.u.clone()));
 }
+
+/// Record (owner, 2026-12-18): where an hour's drawing spends its time, on the threads of the
+/// rayon pool (RAYON_NUM_THREADS): the fine points, the wind at them, the pattern, the fits and
+/// closing (the rest of `draw`), and `settle`. Prints only.
+#[test]
+#[ignore]
+fn play_profile() {
+    let Ok(run) = std::env::var("TOYCLIM_DETAIL_RUN") else {
+        return;
+    };
+    let mut a = crate::atlas::RunArchive::open(std::path::Path::new(&run)).unwrap();
+    let g = a.grid.clone();
+    let steps = a.snapshot_steps(&["precip"]);
+    let dg = DetailGrid::new(&g, VIEWER_SUB);
+    let ms = |t: std::time::Instant| t.elapsed().as_secs_f64() * 1e3;
+    println!(
+        "play_profile: {} threads, {} fine points",
+        rayon::current_num_threads(),
+        dg.len()
+    );
+    for i in [247usize, 248, 249] {
+        let step = steps[i];
+        let t0 = std::time::Instant::now();
+        let w = SnapshotWeather::read(&mut a, step).unwrap();
+        let t_read = ms(t0);
+        let (r, t) = (a.planet.radius, step as f64 * a.dt);
+        let cw = w.cells();
+        let t0 = std::time::Instant::now();
+        let pos = dg.positions();
+        let t_pos = ms(t0);
+        let t0 = std::time::Instant::now();
+        let vel = dg.velocities(&pos, cw.u, cw.v);
+        let t_vel = ms(t0);
+        let t0 = std::time::Instant::now();
+        let octs = octaves(dg.nlat, dg.sub, r);
+        let _ = pattern(&pos, &vel, &octs, r, t, VIEWER_SEED);
+        let t_pat = ms(t0);
+        let t0 = std::time::Instant::now();
+        let mut d = draw(&dg, &cw, r, t, VIEWER_SEED);
+        let t_draw = ms(t0);
+        let t0 = std::time::Instant::now();
+        d.settle(&dg, &cw);
+        let t_settle = ms(t0);
+        println!(
+            "play_profile: hour {i}: read {t_read:.0} ms; draw {t_draw:.0} ms = points {t_pos:.0} + wind {t_vel:.0} + pattern {t_pat:.0} + fits and closing {:.0}; settle {t_settle:.0} ms; total {:.0} ms",
+            t_draw - t_pos - t_vel - t_pat,
+            t_read + t_draw + t_settle
+        );
+    }
+}
+
+/// Every f64 of a drawing, bit for bit (fine points, cells, waves), as one hash.
+fn detail_bits(d: &Detail) -> u64 {
+    use std::hash::{Hash, Hasher};
+    let mut h = std::collections::hash_map::DefaultHasher::new();
+    for v in [&d.g, &d.cover, &d.rain, &d.cover_first, &d.rain_first] {
+        v.len().hash(&mut h);
+        v.iter().for_each(|x| x.to_bits().hash(&mut h));
+    }
+    if let Some(v) = &d.water {
+        v.iter().for_each(|x| x.to_bits().hash(&mut h));
+    }
+    d.to_bytes().hash(&mut h);
+    h.finish()
+}
+
+/// Record (owner, 2026-12-18): bit-for-bit hashes of three drawn and settled hours of a run, to
+/// show that a change to the drawing's speed changes no saved hour's picture. Prints only.
+#[test]
+#[ignore]
+fn play_exact() {
+    let Ok(run) = std::env::var("TOYCLIM_DETAIL_RUN") else {
+        return;
+    };
+    let mut a = crate::atlas::RunArchive::open(std::path::Path::new(&run)).unwrap();
+    let g = a.grid.clone();
+    let steps = a.snapshot_steps(&["precip"]);
+    let dg = DetailGrid::new(&g, VIEWER_SUB);
+    for i in [0usize, 248, 496, 743] {
+        let Some(&step) = steps.get(i) else { continue };
+        let w = SnapshotWeather::read(&mut a, step).unwrap();
+        let (r, t) = (a.planet.radius, step as f64 * a.dt);
+        let mut d = draw(&dg, &w.cells(), r, t, VIEWER_SEED);
+        let drawn = detail_bits(&d);
+        d.settle(&dg, &w.cells());
+        println!(
+            "play_exact: hour {i}: drawn {drawn:016x}, settled {:016x}",
+            detail_bits(&d)
+        );
+    }
+}
+
+/// The viewer's disk cache keeps an hour exactly: cells and waves come back bit for bit, and the
+/// picture drawn from them anywhere is the same.
+#[test]
+fn hour_bytes_round_trip() {
+    let g = grid(16, 32);
+    let dg = DetailGrid::new(&g, 4);
+    let (cover, rain, water) = weather(g.len());
+    let (u, v) = winds(&g, |r| [-12.0 * r[1], 12.0 * r[0], 0.0]);
+    let w = CellWeather {
+        cover: &cover,
+        rain: &rain,
+        water: Some(&water),
+        u: &u,
+        v: &v,
+    };
+    let mut d = draw(&dg, &w, R, 3600.0, VIEWER_SEED);
+    d.settle(&dg, &w);
+    let b = d.to_bytes();
+    let e = Detail::from_bytes(&b).expect("read back");
+    assert_eq!(e.to_bytes(), b);
+    assert_eq!(e.waves.len(), d.waves.len());
+    for (mu, lon) in [(0.3, 1.0), (-0.8, 4.0), (0.0, 0.0), (0.99, 2.5)] {
+        assert_eq!(dg_eval(&d, &dg, mu, lon), dg_eval(&e, &dg, mu, lon));
+    }
+    // another version, a cut file or bytes after the end are refused
+    let mut v = b.clone();
+    v[4] ^= 1;
+    assert!(Detail::from_bytes(&v).is_none());
+    assert!(Detail::from_bytes(&b[..b.len() - 1]).is_none());
+    let mut long = b.clone();
+    long.push(0);
+    assert!(Detail::from_bytes(&long).is_none());
+}
+
+fn dg_eval(d: &Detail, dg: &DetailGrid, mu: f64, lon: f64) -> [u64; 4] {
+    let p = d.eval_at(dg, mu, lon);
+    [
+        p.g.to_bits(),
+        p.cover.to_bits(),
+        p.rain.to_bits(),
+        p.water.map_or(0, f64::to_bits),
+    ]
+}
+
+/// The picture of a small world, as numbers rounded to 8 digits (so that another libm's last bit
+/// does not matter) and hashed, pinned with [`DRAW_VERSION`]: a change to the drawing fails here
+/// until the version is raised (the viewer's disk cache of drawn hours is then made afresh) and
+/// the new hash written below.
+#[test]
+fn drawing_version_pinned() {
+    use std::hash::{Hash, Hasher};
+    let g = grid(16, 32);
+    let dg = DetailGrid::new(&g, 4);
+    let (cover, rain, water) = weather(g.len());
+    let (u, v) = winds(&g, |r| [-12.0 * r[1], 12.0 * r[0], 3.0 * r[2]]);
+    let w = CellWeather {
+        cover: &cover,
+        rain: &rain,
+        water: Some(&water),
+        u: &u,
+        v: &v,
+    };
+    let mut d = draw(&dg, &w, R, 5.0e5, VIEWER_SEED);
+    d.settle(&dg, &w);
+    let mut h = std::collections::hash_map::DefaultHasher::new();
+    let mut put = |x: f64| format!("{x:.7e}").hash(&mut h);
+    for f in cell_fields(&d.cells) {
+        f.iter().for_each(|&x| put(x));
+    }
+    for wv in &d.waves {
+        for x in [wv.fade, wv.back, wv.scale, wv.off] {
+            put(x);
+        }
+    }
+    for (mu, lon) in [(0.3, 1.0), (-0.8, 4.0), (0.0, 0.0), (0.99, 2.5)] {
+        let p = d.eval_at(&dg, mu, lon);
+        for x in [p.g, p.cover, p.rain, p.water.unwrap_or(-1.0)] {
+            put(x);
+        }
+    }
+    let pinned: (u32, u64) = (DRAW_VERSION, h.finish());
+    assert_eq!(
+        pinned,
+        (1, 6441181272753309139),
+        "the drawing changed: raise DRAW_VERSION and pin the new hash"
+    );
+}
+
+/// The fits' fused means sum the same values in the same order as the plain ones: bit for bit.
+#[test]
+fn fused_means_are_exact() {
+    for (nlat, nlon, sub) in [(16, 32, 4), (8, 16, 8)] {
+        let g = grid(nlat, nlon);
+        let dg = DetailGrid::new(&g, sub);
+        let f: Vec<f64> = (0..g.len()).map(|i| rnd(i, 11) * 3.0 - 1.0).collect();
+        let k: Vec<f64> = (0..g.len())
+            .map(|i| if i % 5 == 0 { 0.0 } else { rnd(i, 12) * 2.0 })
+            .collect();
+        let fine: Vec<f64> = (0..dg.len()).map(|p| rnd(p, 13) - 0.4).collect();
+        let shape = |p: usize, y: f64| ((fine[p] + y) / 0.3 + 0.5).clamp(0.0, 1.0);
+        let plain: Vec<f64> = dg
+            .smooth(&f)
+            .iter()
+            .enumerate()
+            .map(|(p, &y)| shape(p, y))
+            .collect();
+        let bits = |v: Vec<f64>| v.iter().map(|x| x.to_bits()).collect::<Vec<_>>();
+        assert_eq!(bits(dg.mean_smooth(&f, shape)), bits(dg.mean(&plain)));
+        let sm = dg.smooth_min(&k);
+        let plain: Vec<f64> = fine.iter().zip(&sm).map(|(a, b)| a * b).collect();
+        assert_eq!(
+            bits(dg.mean_smooth_min(&k, |p, x| fine[p] * x)),
+            bits(dg.mean(&plain))
+        );
+    }
+}

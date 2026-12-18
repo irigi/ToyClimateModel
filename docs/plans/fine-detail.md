@@ -184,17 +184,30 @@ more than 10 ms per frame on the owner's machine; a step needs a change of the p
    by the same calls the explorer makes for a paused hour, on a pool of threads at nice 10 (all cores but two, or
    `--play-threads`), kept in RAM up to `--play-ram` MB (2048), the hours behind the head dropped. Drawn detail is drawn
    exactly as for a paused hour (`draw` and `settle`; the advisor's looser fits of `draw_from` are not used, so a pause
-   takes the hour over as it is). Nothing is kept on disk yet (ruling 5 allows it).
+   takes the hour over as it is). Drawn hours are kept on disk (item 8).
 3. **Between two saved hours** (ruling 6): the next hour's textures and the fraction of the way go to the shaders
    (`play_mix`, `*_next`, the particles' `flow_next` and `flow_mix`); at 0 the shaders take the paths of a paused
    picture. The planet's sun moves between the two hours. Drawn detail is drawn at times between the hours with the
    cells' numbers interpolated (`CellParams::between`: linear; a factor without a shape, `EMPTY_K`, takes the other
    hour's; a dry cell's factor 0 grows) and the pattern at its own time, one drawing per bake (16 strips), faded from
-   one to the next (`det_prev`, `det_fade`; three detail textures while playing). Only neighbouring saved hours are
+   one to the next (`det_prev`, `det_fade`; three detail textures while playing). Each drawing is made a bake's time
+   ahead of the play at the wanted speed, over as many prepared hours as that takes (2026-12-18: before, the drawings'
+   spacing followed the eased speed and held the play near 0.2–0.4 hours per second). Only neighbouring saved hours are
    interpolated (record test `play_between`: hours 4 or 6 apart give 30–70 % too much rain).
 4. **Wind particles** move with the interpolated flow and are never restarted; their speed follows the play's (at
    normal speed as fast as when paused); the caption gives the exaggeration against the speed at which the wind
-   would carry the air at that play speed.
+   would carry the air at that play speed. **Their look** (owner, 2026-12-18, ruling 1; `explorer/flow_layer.gd`,
+   `shaders/flow_particles.gdshader`, `shaders/flow_dot.gdshader`), for winds and currents alike: soft round dots
+   2 screen pixels wide, each frame drawn as a capsule over the way moved (Gaussian across, fading from tail to head by
+   what the canvas keeps of a frame), so the trail is continuous; the canvas fades with a time constant of 0.3 s and a
+   floor of 2/255 a frame (no 8-bit remainders), so trails taper and fade. Three times as many as before (21 000 over
+   the planet at the default zoom and on a flat map). The canvas covers a longitude-latitude window around what is on
+   the screen with about one canvas pixel per screen pixel (at most 4096 × 2048; dots at least 1.6 canvas pixels
+   wide), chosen again when the view leaves it or needs a canvas 25 % finer or coarser; the particles then start
+   afresh in it. On a globe zoomed in k times the default scale the particles move 1/√k as fast on the surface (the
+   caption's factor includes it) and there are k^1.5 as many per area, so trails are not streaks and the screen is as
+   covered as at the default zoom. Ocean currents' dots are hidden over the drawn land (the flow's coastal cells reach
+   inland at a close zoom).
 5. **Speed** slow, normal, fast: 2, 8, 24 saved steps per second. If preparation falls behind, the speed eases down
    (time constant 0.8 s) as the hours prepared ahead fall below 2 s of play, and the label says how many are ready;
    the play never passes an hour not prepared.
@@ -203,3 +216,18 @@ more than 10 ms per frame on the owner's machine; a step needs a change of the p
    same hour shown afresh.
 7. **GPU.** `./run` renders on the NVIDIA GPU when its driver is loaded (PRIME offload); `--no-nvidia` or
    `TOYCLIM_NO_NVIDIA=1` keeps the default.
+8. **Drawn hours on disk** (owner, 2026-12-18, ruling 2; `toyclim-godot/src/disk_cache.rs`): every drawn hour's cells
+   and waves (`Detail::to_bytes`, exact; about 1.1 MB at T42) and the run's cell map (32 MB) are kept in
+   `<run>/viewer-cache/drawn/`, derived data (run folders are under the ignored `out/`), read before drawing. The
+   folder is made afresh when `detail::DRAW_VERSION`, the seed, the fineness, the texture size or any file of the run
+   (name, size, time) changes; the test `drawing_version_pinned` fails on any change to the picture until the version
+   is raised. `--play-disk=<MB>` limits it (2048 per run; 0: none); full, it stops keeping new hours. `--play-check
+   --disk-check` plays drawn clouds twice (the cache removed first, the run opened again between) and checks that the
+   second viewing shows its first hour within a second, that the paused hour is the same as a fresh drawing bit for
+   bit, and pixel for pixel as shown afresh.
+9. **The drawing's speed** (2026-12-18): the fits' means are summed in one pass without the fine fields
+   (`DetailGrid::mean_smooth`, `mean_smooth_min`; the same sums in the same order, so every hour is bit for bit the
+   same, record test `play_exact`): the fits take 0.55–0.75 s instead of about 2 s at T42. Not taken: single precision
+   (it changes the saved hours' pictures), and settling only the hours shown paused (the pictures between hours are
+   drawn from both hours' settled numbers, which keep rule 1 over each cell's region; unsettled, a pause would wait
+   for `settle`, 0.5–1.3 s, and the disk would keep hours that are not the saved pictures).

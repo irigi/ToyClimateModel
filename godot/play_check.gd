@@ -11,6 +11,12 @@ extends RefCounted
 ## `--play-cases=winds,planet,clouds,rain` picks the cases; `--play-csv=<path>` writes every
 ## frame (case, t [s], frame [ms], index); `--play-shot=<dir>` saves the window while each case
 ## plays (play_<case>.png), just before it pauses.
+##
+## `--disk-check` (owner, 2026-12-18, ruling 2) instead: drawn clouds played from `--index`
+## twice, the run's disk cache of drawn hours removed before the first viewing (`--seconds`,
+## default 60) and the run opened again before the second (`--seconds2`, default 15): the time
+## until the play moves and the hours per second of each; then the paused hour checked against a
+## fresh drawing, bit for bit (CPU), and pixel for pixel as above. Exit code 1 on a failure.
 
 const CASES := {
 	"winds": ["winds", false],
@@ -63,6 +69,9 @@ func run() -> int:
 			host.get_window().size, secs, start])
 	if host.args.has("play-profile"):
 		_profile(ex, start)
+	if host.args.has("disk-check"):
+		return await _disk_check(ex, start, float(host.args.get("seconds", 60.0)),
+				float(host.args.get("seconds2", 15.0)))
 	for name in names:
 		if not CASES.has(name):
 			print("toyclim play-check: unknown case %s" % name)
@@ -207,3 +216,74 @@ func _pause_check(ex, name: String) -> int:
 			name, h, diff, worst, "ok" if ok else "FAILED"])
 	ex.refresh()
 	return 0 if ok else 1
+
+
+## One viewing of drawn clouds from `start` for `secs`: [seconds until the play moves, hours
+## played, the hours per second once it moved, seconds until the start hour's drawing is shown,
+## the play's state at the end].
+func _view(ex, start: int, secs: float) -> Array:
+	if ex.playing:
+		ex._toggle_play()
+	ex.select_map("clouds")
+	ex.scale = 3
+	ex.index = start
+	ex.drawn["clouds"] = true
+	var t0 := Time.get_ticks_usec()
+	ex.refresh()
+	ex._toggle_play()
+	var moved := -1.0
+	var shown := -1.0
+	var steps := 0
+	var last: int = ex.index
+	while true:
+		await _frames(1)
+		var t := (Time.get_ticks_usec() - t0) / 1e6
+		if t > secs:
+			break
+		if shown < 0.0 and ex.detail_shown and ex.det_baked_index == start and ex.bake_strip < 0:
+			shown = t
+		if moved < 0.0 and ex.play.kind != "" and (ex.play.f > 0.0 or ex.index != start):
+			moved = t
+		if ex.index != last:
+			steps += 1
+			last = ex.index
+	var p = ex.play
+	var info := "bake %.2f s, speed %.2f of %.0f hours/s, %d hours prepared ahead" % [
+			p.bake_wall, p.rate, p.SPEEDS[p.speed], ex.archive.play_ready_ahead(p.a)]
+	ex._toggle_play()
+	var rate := steps / maxf(secs - moved, 1e-3) if moved >= 0.0 else 0.0
+	return [moved, steps, rate, shown, info]
+
+
+## The machine's load (1, 5 and 15 minutes).
+func _load() -> String:
+	var f := FileAccess.open("/proc/loadavg", FileAccess.READ)
+	return "load " + (" ".join(f.get_line().split(" ").slice(0, 3)) if f != null else "unknown")
+
+
+func _disk_check(ex, start: int, secs1: float, secs2: float) -> int:
+	var path: String = host.args["run-dir"]
+	var load := _load()
+	ex.archive.play_disk_clear()
+	var first := await _view(ex, start, secs1)
+	var disk: Vector2 = ex.archive.play_disk()
+	print("toyclim play-check: disk    first viewing (no hour kept), %s: first hour shown after %.1f s, moving after %.1f s, %d hours in %.0f s, %.2f hours/s once moving; %s; %.0f MB kept (limit %.0f), %d threads" % [
+			load, first[3], first[0], first[1], secs1, first[2], first[4], disk.x, disk.y, ex.archive.play_memory().z])
+	await _frames(10)
+	ex.open_archive(path)
+	load = _load()
+	var second := await _view(ex, start, secs2)
+	print("toyclim play-check: disk    second viewing (run opened again), %s: first hour shown after %.1f s, moving after %.1f s, %d hours in %.0f s, %.2f hours/s once moving; %s" % [
+			load, second[3], second[0], second[1], secs2, second[2], second[4]])
+	var bad := 0
+	bad += await _pause_check(ex, "disk")
+	var h: int = ex.index
+	var v: String = ex.archive.detail_verify(h)
+	print("toyclim play-check: disk    hour %d kept on disk against a fresh drawing: %s" % [h, "the same, bit for bit  ok" if v == "" else v + "  FAILED"])
+	if v != "":
+		bad += 1
+	# at once: the first hour from disk shown within a second (the first viewing draws it)
+	if second[3] < 0.0 or second[3] > 1.0:
+		print("toyclim play-check: disk    the second viewing did not show its first hour at once (%.1f s)  FAILED" % second[3])
+		bad += 1
+	return bad

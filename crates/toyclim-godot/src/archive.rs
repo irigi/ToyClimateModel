@@ -1,6 +1,7 @@
 //! `ClimateArchive`: a saved run opened for the explorer (SPEC.md P9, V0). A thin wrapper
 //! over [`toyclim_core::atlas`]; all computation happens there.
 
+use crate::disk_cache::DiskCache;
 use crate::play::{Hour, Kind, Play};
 use crate::{rf_image, rgba_image, rgbaf_image};
 use godot::classes::Image;
@@ -37,7 +38,16 @@ pub struct ClimateArchive {
     size: (usize, usize),
     /// Playback read-ahead (`play_*`).
     play: Option<Play>,
+    /// Drawn hours on disk beside the run (`set_play_disk`; opened with the first drawn hour).
+    disk: Option<Arc<DiskCache>>,
+    disk_tried: bool,
+    /// Its limit \[MB\]; 0: no disk cache. None: the default, [`DISK_MB`].
+    disk_mb: Option<u64>,
 }
+
+/// The default limit of the disk cache of drawn hours of one run \[MB\] (an hour at T42 is
+/// about 1.1 MB).
+const DISK_MB: u64 = 2048;
 
 /// Hours kept drawn (the one shown, the one before, the one prepared next).
 const DETAIL_KEEP: usize = 3;
@@ -81,6 +91,8 @@ impl ClimateArchive {
                 // a new run: forget its drawings (one still being drawn finishes unseen)
                 self.detail = DetailCache::default();
                 self.play = None;
+                self.disk = None;
+                self.disk_tried = false;
                 self.dir = dir.clone();
                 self.size = (width.max(2) as usize, height.max(2) as usize);
                 self.steps = ex.archive.snapshot_steps(&["tas"]);
@@ -422,6 +434,75 @@ impl ClimateArchive {
         detail_dict(dg, &d.cells, &d.waves, r_liquid, *ms)
     }
 
+    /// The limit of the disk cache of drawn hours \[MB\] (owner, 2026-12-18, ruling 2; default
+    /// 2048 per run; 0: none). Set before the first drawn hour of a run.
+    #[func]
+    fn set_play_disk(&mut self, mb: i64) {
+        self.disk_mb = Some(mb.max(0) as u64);
+        self.disk = None;
+        self.disk_tried = false;
+    }
+
+    /// Remove the run's disk cache of drawn hours (for the check of a first viewing); the next
+    /// drawn hour makes it afresh.
+    #[func]
+    fn play_disk_clear(&mut self) -> bool {
+        self.disk = None;
+        self.disk_tried = false;
+        let d = self.dir.join(crate::disk_cache::FOLDER).join("drawn");
+        !d.exists() || std::fs::remove_dir_all(&d).is_ok()
+    }
+
+    /// Check one kept hour against a fresh drawing (as `start_drawing` draws it; waits for the
+    /// drawing): "" if the kept cells and waves are the same bit for bit, else what differs.
+    #[func]
+    fn detail_verify(&mut self, index: i64) -> GString {
+        let Some(TimeSel::Snapshot { step, .. }) = self.sel(SCALE_NOW, index, false) else {
+            return "no such hour".into();
+        };
+        let Some(disk) = self.disk_cache() else {
+            return "no disk cache".into();
+        };
+        let Some((kept, _)) = disk.load(step) else {
+            return "this hour is not kept on disk".into();
+        };
+        let Some(ex) = self.ex.as_mut() else {
+            return "no run".into();
+        };
+        let a = &mut ex.archive;
+        let w = match SnapshotWeather::read(a, step) {
+            Ok(w) => w,
+            Err(e) => return format!("drawn detail: {e}").as_str().into(),
+        };
+        let dg = self
+            .detail
+            .grid
+            .get_or_insert_with(|| Arc::new(DetailGrid::new(&a.grid, detail::VIEWER_SUB)))
+            .clone();
+        let mut d = detail::draw(
+            &dg,
+            &w.cells(),
+            a.planet.radius,
+            step as f64 * a.dt,
+            detail::VIEWER_SEED,
+        );
+        d.settle(&dg, &w.cells());
+        if d.to_bytes() == kept.to_bytes() {
+            GString::new()
+        } else {
+            "the kept hour differs from a fresh drawing".into()
+        }
+    }
+
+    /// The disk cache of drawn hours: Vector2(MB used, MB limit), (-1, -1) without one.
+    #[func]
+    fn play_disk(&self) -> Vector2 {
+        self.disk.as_ref().map_or(Vector2::new(-1.0, -1.0), |c| {
+            let (u, l) = c.usage();
+            Vector2::new(u as real / 1_048_576.0, l as real / 1_048_576.0)
+        })
+    }
+
     /// Start the playback read-ahead (owner, 2026-12-17, ruling 5) of map `kind` at "Now":
     /// "winds:surface|850|250", "planet", "field:<product>", "detail" or "detail:planet" (with
     /// the surface colours); `threads` 0: all
@@ -462,18 +543,23 @@ impl ClimateArchive {
             if self.detail.cell_map.is_none() && self.detail.map_job.is_none() {
                 let (tw, th) = detail::VIEWER_TEX;
                 let g = dg.clone();
-                self.detail.map_job = Some(std::thread::spawn(move || g.cell_map(tw, th)));
+                let disk = self.disk_cache();
+                self.detail.map_job = Some(std::thread::spawn(move || match disk {
+                    Some(c) => c.cell_map(|| g.cell_map(tw, th)),
+                    None => g.cell_map(tw, th),
+                }));
             }
             Some(dg)
         } else {
             None
         };
+        let drawn = grid.map(|g| (g, self.disk_cache()));
         match Play::new(
             self.dir.clone(),
             self.size,
             kind,
             self.steps.clone(),
-            grid,
+            drawn,
             threads,
             ram_mb.max(16) as usize,
         ) {
@@ -965,6 +1051,19 @@ impl ClimateArchive {
 }
 
 impl ClimateArchive {
+    /// The run's disk cache of drawn hours, opened (or made afresh) the first time; None when
+    /// turned off or the folder cannot be written.
+    fn disk_cache(&mut self) -> Option<Arc<DiskCache>> {
+        if !self.disk_tried {
+            self.disk_tried = true;
+            let mb = self.disk_mb.unwrap_or(DISK_MB);
+            if mb > 0 && self.ex.is_some() {
+                self.disk = DiskCache::open(&self.dir, mb).map(Arc::new);
+            }
+        }
+        self.disk.clone()
+    }
+
     /// Read the inputs of `step` and start drawing it in the background; false (with
     /// `last_error`) when the step lacks an input.
     fn start_drawing(&mut self, step: u64) -> bool {
@@ -988,15 +1087,27 @@ impl ClimateArchive {
             .clone();
         let (radius, time) = (a.planet.radius, step as f64 * a.dt);
         let need_map = self.detail.cell_map.is_none();
+        let disk = self.disk_cache();
         let h = std::thread::spawn(move || {
-            let t0 = std::time::Instant::now();
-            let mut d = detail::draw(&dg, &w.cells(), radius, time, detail::VIEWER_SEED);
-            // the texture shows the drawing between the fine points too: the cell totals closed
-            // over each cell's region (rule 1, question 88)
-            d.settle(&dg, &w.cells());
-            let ms = t0.elapsed().as_secs_f64() * 1e3;
+            // kept on disk from an earlier viewing: the same numbers, bit for bit
+            let kept = disk.as_ref().and_then(|c| c.load(step));
+            let (d, ms) = kept.unwrap_or_else(|| {
+                let t0 = std::time::Instant::now();
+                let mut d = detail::draw(&dg, &w.cells(), radius, time, detail::VIEWER_SEED);
+                // the texture shows the drawing between the fine points too: the cell totals
+                // closed over each cell's region (rule 1, question 88)
+                d.settle(&dg, &w.cells());
+                let ms = t0.elapsed().as_secs_f64() * 1e3;
+                if let Some(c) = &disk {
+                    c.store(step, &d, ms);
+                }
+                (d, ms)
+            });
             let (tw, th) = detail::VIEWER_TEX;
-            let map = need_map.then(|| dg.cell_map(tw, th));
+            let map = need_map.then(|| match &disk {
+                Some(c) => c.cell_map(|| dg.cell_map(tw, th)),
+                None => dg.cell_map(tw, th),
+            });
             ((dg, Arc::new(d), ms), map)
         });
         self.detail.busy = Some((step, h));

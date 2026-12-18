@@ -171,6 +171,7 @@ func setup(host_: Node, layer: CanvasLayer, seq: Texture2D, div: Texture2D) -> v
 	map_mat = ShaderMaterial.new()
 	map_mat.shader = load("res://shaders/atlas_map.gdshader")
 	flow = FlowLayer.new()
+	flow.ex = self
 	add_child(flow)
 	_set_param("particles", flow.texture())
 	play = load("res://explorer/play.gd").new(self)
@@ -186,6 +187,10 @@ func open_archive(path: String) -> bool:
 		push_error("cannot open run %s: %s" % [path, archive.get_last_error()])
 		archive = null
 		return false
+	# drawn hours kept on disk beside the run (owner, 2026-12-18, ruling 2): --play-disk=<MB>,
+	# 0 for none (default 2048)
+	if host != null and host.args.has("play-disk"):
+		archive.set_play_disk(int(host.args["play-disk"]))
 	model = null
 	info = archive.get_info()
 	_set_tex("relief", archive.get_relief())
@@ -732,6 +737,7 @@ func refresh() -> void:
 	if not flow_on:
 		flow.hide_flow()
 	_set_param("has_particles", flow_on)
+	_set_param("particles_sea_only", flow_on and map_id == "ocean")
 	_set_param("has_iso", iso_on)
 	ui.marks.queue_redraw()
 	detail_note = ""

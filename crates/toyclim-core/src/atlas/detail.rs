@@ -427,6 +427,64 @@ impl DetailGrid {
         m
     }
 
+    /// [`DetailGrid::mean`] of `fx(p, smooth(f)[p])` over the fine points p, without making the
+    /// fine fields: the same values summed in the same order, so bit for bit
+    /// `mean(&fx(smooth(f)))` (test `fused_means_are_exact`). For the fits' loops.
+    pub fn mean_smooth(&self, f: &[f64], fx: impl Fn(usize, f64) -> f64 + Sync) -> Vec<f64> {
+        let (s, nlon, cols) = (self.sub, self.nlon, self.nlon * self.sub);
+        let mut m = vec![0.0; self.nlat * nlon];
+        let n = (s * s) as f64;
+        m.par_chunks_mut(nlon).enumerate().for_each(|(jm, mrow)| {
+            for r in jm * s..(jm + 1) * s {
+                // as `smooth`
+                let (j, w) = (self.j0[r], self.wj[r]);
+                let j1 = (j + 1).min(self.nlat - 1);
+                for c in 0..cols {
+                    let (a, b, t) = (self.i0[c], (self.i0[c] + 1) % nlon, self.wi[c]);
+                    let up = f[j * nlon + a] * (1.0 - t) + f[j * nlon + b] * t;
+                    let dn = f[j1 * nlon + a] * (1.0 - t) + f[j1 * nlon + b] * t;
+                    mrow[c / s] += fx(r * cols + c, up * (1.0 - w) + dn * w);
+                }
+            }
+            mrow.iter_mut().for_each(|x| *x /= n);
+        });
+        m
+    }
+
+    /// [`DetailGrid::mean`] of `fx(p, smooth_min(f)[p])`, as [`DetailGrid::mean_smooth`]: bit for
+    /// bit `mean(&fx(smooth_min(f)))`.
+    pub fn mean_smooth_min(&self, f: &[f64], fx: impl Fn(usize, f64) -> f64 + Sync) -> Vec<f64> {
+        let (s, nlat, nlon, cols) = (self.sub, self.nlat, self.nlon, self.nlon * self.sub);
+        let at = |j: i64, i: i64| -> f64 {
+            if j < 0 || j >= nlat as i64 {
+                return self.pole_min(f, j);
+            }
+            f[j as usize * nlon + i.rem_euclid(nlon as i64) as usize]
+        };
+        let place = |p: usize| 2.0 * ((p % s) as f64 + 0.5) / s as f64 - 1.0;
+        let mut m = vec![0.0; nlat * nlon];
+        let n = (s * s) as f64;
+        m.par_chunks_mut(nlon).enumerate().for_each(|(jm, mrow)| {
+            for r in jm * s..(jm + 1) * s {
+                // as `smooth_min`
+                let (j, y) = ((r / s) as i64, place(r));
+                let (dj, wy) = (if y < 0.0 { -1 } else { 1 }, y.abs());
+                for c in 0..cols {
+                    let (i, x) = ((c / s) as i64, place(c));
+                    let (di, wx) = (if x < 0.0 { -1 } else { 1 }, x.abs());
+                    let own = at(j, i);
+                    let (ns, ew) = (own.min(at(j + dj, i)), own.min(at(j, i + di)));
+                    let corner = ns.min(ew).min(at(j + dj, i + di));
+                    let v = (own * (1.0 - wx) + ew * wx) * (1.0 - wy)
+                        + (ns * (1.0 - wx) + corner * wx) * wy;
+                    mrow[c / s] += fx(r * cols + c, v);
+                }
+            }
+            mrow.iter_mut().for_each(|x| *x /= n);
+        });
+        m
+    }
+
     /// Largest value in each model cell of a fine field.
     pub fn top(&self, f: &[f64]) -> Vec<f64> {
         let (s, nlon, cols) = (self.sub, self.nlon, self.nlon * self.sub);
@@ -878,16 +936,19 @@ pub const SETTLE_MAX: usize = 128;
 
 /// Cell shifts d with mean(shape(smooth(d))) close to `target` (damped fixed-point steps;
 /// the shifts are interpolated, so neighbours interact). The rest is closed by [`close`].
+///
+/// `shape(p, x)`: the drawn value at fine point p of the smoothed shift x there.
 fn fit_shift(
     dg: &DetailGrid,
-    shape: impl Fn(&[f64]) -> Vec<f64>,
+    shape: impl Fn(usize, f64) -> f64 + Sync,
     target: &[f64],
     from: Option<&[f64]>,
     tol: f64,
 ) -> Vec<f64> {
     let mut d = from.map_or_else(|| vec![0.0; target.len()], |f| f.to_vec());
     for _ in 0..40 {
-        let m = dg.mean(&shape(&dg.smooth(&d)));
+        // mean(shape(smooth(d))) without the fine fields (the same sums)
+        let m = dg.mean_smooth(&d, &shape);
         let mut worst: f64 = 0.0;
         for ((x, t), y) in d.iter_mut().zip(target).zip(&m) {
             let new = (*x + 0.8 * (t - y)).clamp(-2.0, 2.0);
@@ -934,7 +995,8 @@ fn fit_factor(dg: &DetailGrid, f: &[f64], target: &[f64], tol: f64) -> (Vec<f64>
         f.par_iter().zip(&ks).map(|(a, b)| a * b).collect()
     };
     for _ in 0..40 {
-        let m = dg.mean(&drawn(&k));
+        // mean(drawn(k)) without the fine field (the same sums)
+        let m = dg.mean_smooth_min(&k, |p, x| f[p] * x);
         let mut worst: f64 = 0.0;
         for ((x, t), y) in k.iter_mut().zip(target).zip(&m) {
             if *y > 0.0 && *x < EMPTY_K {
@@ -1108,9 +1170,11 @@ pub fn draw_from(
             .map(|(x, y)| ((x + y) / soft + 0.5).clamp(0.0, 1.0))
             .collect()
     };
+    // `cloud` at one point
+    let cloud_at = |p: usize, y: f64, soft: f64| ((g[p] + y) / soft + 0.5).clamp(0.0, 1.0);
     let d = fit_shift(
         dg,
-        |x| cloud(x, SOFT),
+        |p, y| cloud_at(p, y, SOFT),
         &cover,
         from.map(|c| &c.d[..]),
         tol.0,
@@ -1128,7 +1192,13 @@ pub fn draw_from(
         .zip(&rain)
         .map(|(c, r)| c * RAIN_SHARE * (r / RAIN_FULL).clamp(0.05, 1.0).sqrt())
         .collect();
-    let e0 = fit_shift(dg, |x| cloud(x, 0.1), &share, from.map(|c| &c.e[..]), tol.0);
+    let e0 = fit_shift(
+        dg,
+        |p, y| cloud_at(p, y, 0.1),
+        &share,
+        from.map(|c| &c.e[..]),
+        tol.0,
+    );
     let e: Vec<f64> = e0.iter().zip(&d).map(|(a, b)| a.min(b - 0.1)).collect();
     let es = dg.smooth(&e);
     let bare: Vec<f64> = cover
@@ -1252,6 +1322,136 @@ pub fn shader_constants() -> [f64; 9] {
 // The cloud reflection (display only, the planet view) is shared with the smooth planet at
 // "Now" (owner, 2026-12-17): its formula lives with the planet's colours.
 pub use super::surface::{cloud_reflection as brightness, tau_per_water, REFLECT_HALF};
+
+/// Version of the drawing: [`draw`], [`Detail::settle`], [`Detail::eval_at`] and what the viewer
+/// keeps of an hour ([`Detail::to_bytes`]). The viewer's disk cache of drawn hours (owner,
+/// 2026-12-18, ruling 2) is made afresh when it changes. **Raise it with any change to the
+/// picture**; the test `drawing_version_pinned` fails until it is raised.
+pub const DRAW_VERSION: u32 = 1;
+
+/// The fields of [`CellParams`] in the order of [`Detail::to_bytes`].
+fn cell_fields(c: &CellParams) -> [&Vec<f64>; 17] {
+    [
+        &c.d,
+        &c.cover_a,
+        &c.cover_b,
+        &c.e,
+        &c.wet,
+        &c.bare,
+        &c.cover_top,
+        &c.rain_k,
+        &c.rain_a,
+        &c.rain_b,
+        &c.rain_top,
+        &c.water_bare,
+        &c.water_k,
+        &c.water_a,
+        &c.water_b,
+        &c.u,
+        &c.v,
+    ]
+}
+
+impl Detail {
+    /// What the viewer needs of a drawn hour, as bytes: the cells' numbers and the pattern's
+    /// waves, exactly (every f64 bit for bit). The fine points' values are left out: the picture
+    /// and clicked values are drawn from these alone ([`Detail::eval_at`]).
+    pub fn to_bytes(&self) -> Vec<u8> {
+        let mut out = Vec::new();
+        out.extend_from_slice(b"TCDH");
+        out.extend_from_slice(&DRAW_VERSION.to_le_bytes());
+        for v in cell_fields(&self.cells) {
+            out.extend_from_slice(&(v.len() as u64).to_le_bytes());
+            for x in v.iter() {
+                out.extend_from_slice(&x.to_le_bytes());
+            }
+        }
+        out.extend_from_slice(&(self.waves.len() as u64).to_le_bytes());
+        for w in &self.waves {
+            out.extend_from_slice(&w.seed.to_le_bytes());
+            for x in [w.fade, w.back, w.scale, w.off] {
+                out.extend_from_slice(&x.to_le_bytes());
+            }
+        }
+        out
+    }
+
+    /// The hour of [`Detail::to_bytes`] (no fine points: `g`, `cover`, … empty, `water` None);
+    /// None if the bytes are not one of this [`DRAW_VERSION`].
+    pub fn from_bytes(b: &[u8]) -> Option<Detail> {
+        let mut at = 0usize;
+        let mut take = |n: usize| -> Option<&[u8]> {
+            let s = b.get(at..at + n)?;
+            at += n;
+            Some(s)
+        };
+        if take(4)? != b"TCDH" || u32::from_le_bytes(take(4)?.try_into().ok()?) != DRAW_VERSION {
+            return None;
+        }
+        let mut vecs: Vec<Vec<f64>> = Vec::with_capacity(17);
+        for _ in 0..17 {
+            let n = u64::from_le_bytes(take(8)?.try_into().ok()?) as usize;
+            let raw = take(n.checked_mul(8)?)?;
+            vecs.push(
+                raw.as_chunks::<8>()
+                    .0
+                    .iter()
+                    .map(|c| f64::from_le_bytes(*c))
+                    .collect(),
+            );
+        }
+        let nw = u64::from_le_bytes(take(8)?.try_into().ok()?) as usize;
+        let mut waves = Vec::with_capacity(nw.min(1 << 16));
+        for _ in 0..nw {
+            let seed = u32::from_le_bytes(take(4)?.try_into().ok()?);
+            let mut f = [0.0; 4];
+            for x in &mut f {
+                *x = f64::from_le_bytes(take(8)?.try_into().ok()?);
+            }
+            waves.push(Wave {
+                seed,
+                fade: f[0],
+                back: f[1],
+                scale: f[2],
+                off: f[3],
+            });
+        }
+        if take(1).is_some() {
+            return None;
+        }
+        let mut it = vecs.into_iter();
+        let mut next = || it.next().unwrap_or_default();
+        let cells = CellParams {
+            d: next(),
+            cover_a: next(),
+            cover_b: next(),
+            e: next(),
+            wet: next(),
+            bare: next(),
+            cover_top: next(),
+            rain_k: next(),
+            rain_a: next(),
+            rain_b: next(),
+            rain_top: next(),
+            water_bare: next(),
+            water_k: next(),
+            water_a: next(),
+            water_b: next(),
+            u: next(),
+            v: next(),
+        };
+        Some(Detail {
+            g: Vec::new(),
+            cover: Vec::new(),
+            rain: Vec::new(),
+            water: None,
+            cover_first: Vec::new(),
+            rain_first: Vec::new(),
+            cells,
+            waves,
+        })
+    }
+}
 
 /// Size of the viewer's drawn-detail texture (one hour drawn once on the GPU; question 85).
 pub const VIEWER_TEX: (usize, usize) = (4096, 2048);

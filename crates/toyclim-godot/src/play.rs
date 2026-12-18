@@ -5,6 +5,7 @@
 //! viewer makes when it shows that hour (drawn detail: [`detail::draw`] and `settle`, as
 //! [`crate::archive::ClimateArchive`] draws it).
 
+use crate::disk_cache::DiskCache;
 use std::collections::{HashMap, HashSet};
 use std::path::PathBuf;
 use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
@@ -104,6 +105,8 @@ struct Shared {
     kind: Kind,
     steps: Vec<u64>,
     grid: Option<Arc<DetailGrid>>,
+    /// Drawn hours on disk (read before drawing, written after).
+    disk: Option<Arc<DiskCache>>,
     store: Mutex<Store>,
     /// Wakes the workers when hours are queued (or the read-ahead ends).
     wake: Condvar,
@@ -150,16 +153,18 @@ fn low_priority() {
 
 impl Play {
     /// `steps`: the run's "Now" timeline (as the viewer indexes it); `size`: the display grid;
+    /// `drawn`: for drawn detail, its grid and the disk cache of drawn hours;
     /// `threads` 0: [`default_threads`]; `budget_mb`: the RAM for prepared hours.
     pub fn new(
         dir: PathBuf,
         size: (usize, usize),
         kind: Kind,
         steps: Vec<u64>,
-        grid: Option<Arc<DetailGrid>>,
+        drawn: Option<(Arc<DetailGrid>, Option<Arc<DiskCache>>)>,
         threads: usize,
         budget_mb: usize,
     ) -> Result<Play, String> {
+        let (grid, disk) = drawn.map_or((None, None), |(g, d)| (Some(g), d));
         let threads = if threads == 0 {
             default_threads()
         } else {
@@ -171,6 +176,7 @@ impl Play {
             kind,
             steps,
             grid,
+            disk,
             store: Mutex::new(Store::default()),
             wake: Condvar::new(),
             explorers: Mutex::new(Vec::new()),
@@ -418,6 +424,19 @@ fn make(sh: &Shared, ex: &mut Explorer, step: u64) -> Result<Hour, String> {
         }
         Kind::Detail { planet } => {
             let dg = sh.grid.as_ref().ok_or("drawn detail: no grid")?;
+            let surface = if *planet {
+                Some(ex.surface_rgba(sel)?)
+            } else {
+                None
+            };
+            // kept on disk from an earlier viewing (the same numbers, bit for bit)
+            if let Some((d, ms)) = sh.disk.as_ref().and_then(|c| c.load(step)) {
+                return Ok(Hour::Detail {
+                    drawn: Arc::new(d),
+                    ms,
+                    surface,
+                });
+            }
             let a = &mut ex.archive;
             let w = SnapshotWeather::read(a, step).map_err(|e| format!("drawn detail: {e}"))?;
             let (radius, time) = (a.planet.radius, step as f64 * a.dt);
@@ -425,6 +444,10 @@ fn make(sh: &Shared, ex: &mut Explorer, step: u64) -> Result<Hour, String> {
             // exactly as the viewer draws a paused hour (ClimateArchive::start_drawing)
             let mut d = detail::draw(dg, &w.cells(), radius, time, detail::VIEWER_SEED);
             d.settle(dg, &w.cells());
+            let ms = t0.elapsed().as_secs_f64() * 1e3;
+            if let Some(c) = &sh.disk {
+                c.store(step, &d, ms);
+            }
             // the picture (shader and clicked values, `eval_at`) is drawn from the cells and the
             // waves alone: the values at the fine points are not kept (about 25 MB an hour at T42)
             for v in [
@@ -437,12 +460,6 @@ fn make(sh: &Shared, ex: &mut Explorer, step: u64) -> Result<Hour, String> {
                 *v = Vec::new();
             }
             d.water = None;
-            let ms = t0.elapsed().as_secs_f64() * 1e3;
-            let surface = if *planet {
-                Some(ex.surface_rgba(sel)?)
-            } else {
-                None
-            };
             Ok(Hour::Detail {
                 drawn: Arc::new(d),
                 ms,

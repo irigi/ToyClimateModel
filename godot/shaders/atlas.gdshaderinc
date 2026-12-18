@@ -69,6 +69,12 @@ uniform sampler2D surface_next : source_color, filter_linear, repeat_enable;
 uniform sampler2D clouds_next : filter_linear, repeat_enable;
 uniform sampler2D iso_next : filter_linear, repeat_enable;
 uniform bool has_particles = false;
+// the particle canvas's window: lon0 (°E), northern edge, width and height in degrees
+// (explorer/flow_layer.gd)
+uniform vec4 part_win = vec4(0.0, 90.0, 360.0, 180.0);
+// ocean currents: no particles over the drawn land (the flow's coastal model cells reach
+// inland at a close zoom)
+uniform bool particles_sea_only = false;
 
 const float DEG = 0.017453292519943295;
 
@@ -330,8 +336,14 @@ vec3 atlas_colour(float lat, float lon) {
 		c = mix(c, vec3(0.92), (1.0 - clamp(d, 0.0, 1.0)) * 0.55);
 	}
 	if (has_particles) {
-		vec4 q = texture(particles, uv);
-		c = c * (1.0 - q.a) + q.rgb;
+		vec2 pu = vec2(mod(lon - part_win.x, 360.0) / part_win.z, (part_win.y - lat) / part_win.w);
+		if (pu.x <= 1.0 && pu.y >= 0.0 && pu.y <= 1.0) {
+			vec4 q = texture(particles, pu);
+			if (particles_sea_only) {
+				q *= 1.0 - on_land;
+			}
+			c = c * (1.0 - q.a) + q.rgb;
+		}
 	}
 	return star_marks(c, lat, lon);
 }
