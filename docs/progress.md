@@ -3741,8 +3741,15 @@ Latest ruling each; history in [open-questions.md](progress/open-questions.md), 
     - **Stations** (hourly, `station_every = "1h"`): the 36 stations of `cases/stations/p8_step9.toml`, in 20 Köppen
       classes, all on model land at T42. They were chosen, and split into fit and score halves, before any output at
       these points was looked at. The blocks paste as they are.
-    - **Station fields:** `precip, precip_conv, precip_ls, prsn, tas, huss, ts, ps, psl, sfcwind, gust, uas, vas, clt,
-      cape, pw` (16).
+    - **Station fields** (39): every field of SPEC.md §9.3.4 that the code has (SPEC P8 item 1: "all fields of §9.3.4"),
+      plus `cape` and `pw` for the generator's predictors:
+      `tas, huss, uas, vas, sfcwind, gust, ts, ps, psl, precip, precip_ls, precip_conv, prsn, evap, shf, lhf, tauu, tauv,
+      rsdt, olr, asr, rsds, rlds, rlus, clt, cl, snw, sic, sit, mrso, mrro, tos, uo, vo, zos, land, orog, cape, pw`.
+      - The first list of the day had 16 fields. I corrected it the same day, after reading §9.3.4: it is a table of
+        names, and "all fields" means all of them.
+      - Not in the code, so not on the list: `rsut` (it is `rsdt − asr`), `rsus` and `snc`. This is a gap in the model
+        output, not in the list.
+      - `cl` is per level (26 values per station and hour).
     - **Monthly maps to add** to `[climatology] maps` (the final case's list has the rest): `ps, prsn, sfcwind, shf, rsds,
       rlds, rlus, sfc_net, t500`.
       - `ps`: the lapse rate (now estimated from `psl`) and the step 4 stability.
@@ -3754,8 +3761,9 @@ Latest ruling each; history in [open-questions.md](progress/open-questions.md), 
       - `t500`: the moist stability between 850 and 500 hPa for Smith & Barstad.
     - Wind roses use the hourly `uas, vas` of the viewer's year (`weather.rs`), which is already planned.
     - **Checked** (2026-12-18): the final case with this list, at T21 for 2 days in a scratch folder, 39 s on 2 threads.
-      It wrote all 16 station series at 36 stations and all 9 monthly maps, finite and in physical ranges (station ps
-      657–1020 hPa, tas 233–309 K, gust ≤ 18 m/s; monthly t500 228–274 K). The first station record (t = 0, before the
+      It wrote all 39 station series at 36 stations and all 9 monthly maps, finite and in physical ranges (station ps
+      657–1020 hPa, tas 233–309 K, gust ≤ 18 m/s; monthly t500 228–274 K). The station output is about 160 MB per
+      model year. The first station record (t = 0, before the
       physics' first step) is zero for the physics diagnostics, so the tools drop it.
     - Not asked: `snc` (not in the code; the snow line uses `snw`).
 115. **P10: a rule by which old sea floor sinks** (entry 2026-12-18 (2), step 3; numbered 111 there, renumbered by the

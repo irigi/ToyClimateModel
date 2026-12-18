@@ -7,7 +7,7 @@
 # group, north to south, alternating, starting with 'fit'. Paste the [[stations]] blocks and station_fields into
 # the final Earth year's case as they are: `koppen` and `half` are comments (the config rejects unknown keys).
 
-station_fields = ["precip", "precip_conv", "precip_ls", "prsn", "tas", "huss", "ts", "ps", "psl", "sfcwind", "gust", "uas", "vas", "clt", "cape", "pw"]
+station_fields = ["tas", "huss", "uas", "vas", "sfcwind", "gust", "ts", "ps", "psl", "precip", "precip_ls", "precip_conv", "prsn", "evap", "shf", "lhf", "tauu", "tauv", "rsdt", "olr", "asr", "rsds", "rlds", "rlus", "clt", "cl", "snw", "sic", "sit", "mrso", "mrro", "tos", "uo", "vo", "zos", "land", "orog", "cape", "pw"]
 station_every = "1h"
 
 [[stations]]
