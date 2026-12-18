@@ -24,6 +24,7 @@ pub mod setup;
 pub mod state;
 pub mod tendencies;
 pub mod tracers;
+pub mod vegetation;
 pub mod vertical;
 
 pub use levels::PRESSURE_FIELDS;
@@ -139,6 +140,8 @@ pub struct Primitive {
     pub health: health::RunHealth,
     /// Moisture budget by process (diagnostic only; [`qbudget`]).
     qbudget: Option<qbudget::MoistureBudget>,
+    /// Prognostic vegetation (PV, [`vegetation`]); None = off.
+    pub vegetation: Option<vegetation::PeVegetation>,
 }
 
 /// Phases reported by [`Model::profile`].
@@ -192,6 +195,7 @@ impl Primitive {
             sl_target: Vec::new(),
             q_high_steps: 0,
             qbudget: None,
+            vegetation: None,
             health: health::RunHealth::new(
                 settings.dt,
                 tr.mmax(),
@@ -288,6 +292,7 @@ impl Primitive {
         if let Some(sfc) = self.surface.as_mut() {
             sfc.apply_physics(&self.physics.exchange, dt / dtp, dt);
         }
+        self.vegetation_after_step(self.steps as f64 * dt, dt);
         if let Some(sfc) = &self.surface {
             let int = |x: &[f64]| {
                 let g: Vec<Real> = x.iter().map(|&v| v as Real).collect();
@@ -672,6 +677,9 @@ impl Model for Primitive {
         if let Some(o) = self.surface.as_ref().and_then(|s| s.wind_ocean.as_ref()) {
             v["ocean"] = serde_json::to_value(&o.health).ok()?;
         }
+        if let Some(g) = &self.vegetation {
+            v["vegetation"] = g.report();
+        }
         Some(v)
     }
     fn enable_moisture_budget(&mut self, start: f64) -> Result<(), String> {
@@ -706,3 +714,5 @@ impl Model for Primitive {
 
 #[cfg(test)]
 mod tests;
+#[cfg(test)]
+mod vegetation_tests;

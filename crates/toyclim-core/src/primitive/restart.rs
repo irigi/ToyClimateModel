@@ -27,6 +27,13 @@ impl Primitive {
         if let Some(sf) = &self.surface {
             a.extend(sf.restart_arrays());
         }
+        if let Some(g) = &self.vegetation {
+            a.extend(
+                g.save_arrays()
+                    .into_iter()
+                    .map(|(n, x)| (n.to_string(), pack_f64(&x))),
+            );
+        }
         let mem = self.physics.memory();
         if !mem.is_empty() {
             a.push(("physics_memory".to_string(), pack(mem)));
@@ -99,8 +106,37 @@ impl Primitive {
                 self.curr = s;
             }
         }
+        // PV: a restart written with the vegetation off has none of its arrays; only
+        // `init_at_restart` lets the vegetation then start from `init` (guide step 4)
+        let fresh_vegetation =
+            self.vegetation.is_some() && !arrays.iter().any(|(n, _)| n == "grid_veg_tree");
+        if fresh_vegetation && !self.vegetation.as_ref().is_some_and(|g| g.init_at_restart) {
+            return Err(
+                "the restart has no vegetation (it was written with [vegetation] off); \
+                        set [vegetation] init_at_restart = true to start it from `init`"
+                    .into(),
+            );
+        }
         if let Some(sf) = self.surface.as_mut() {
-            sf.load_restart(arrays)?;
+            let kept = if fresh_vegetation {
+                sf.vegetation.take()
+            } else {
+                None
+            };
+            let r = sf.load_restart(arrays);
+            if kept.is_some() {
+                sf.vegetation = kept;
+            }
+            r?;
+        }
+        if let (true, Some(g)) = (!fresh_vegetation, self.vegetation.as_mut()) {
+            g.load_arrays(|name| {
+                let a = arrays
+                    .iter()
+                    .find(|(n, _)| n == name)
+                    .ok_or_else(|| format!("restart lacks {name}"))?;
+                Ok(unpack_f64(&a.1))
+            })?;
         }
         let n = self.physics.memory().len();
         if n > 0 {
@@ -139,6 +175,17 @@ impl Primitive {
                 _ => {}
             }
         }
+        if fresh_vegetation {
+            let t = self.steps as f64 * self.settings.dt;
+            if let Some(g) = self.vegetation.as_mut() {
+                g.acc.restart(t);
+                log::warn!(
+                    "vegetation: the restart has none; started from `init` at day {:.2} \
+                     (init_at_restart)",
+                    t / 86400.0
+                );
+            }
+        }
         Ok(())
     }
 }
@@ -157,4 +204,18 @@ fn unpack(packed: &[Complex], out: &mut [Real]) {
             out[2 * i + 1] = c.im;
         }
     }
+}
+
+/// f64 values two per complex number (exact in the f64 build), and back.
+fn pack_f64(x: &[f64]) -> Vec<Complex> {
+    x.chunks(2)
+        .map(|c| Complex::new(c[0] as Real, c.get(1).copied().unwrap_or(0.0) as Real))
+        .collect()
+}
+
+fn unpack_f64(packed: &[Complex]) -> Vec<f64> {
+    packed
+        .iter()
+        .flat_map(|c| [c.re as f64, c.im as f64])
+        .collect()
 }
