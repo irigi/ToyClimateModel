@@ -120,6 +120,44 @@ enum WorldCmd {
         #[arg(long)]
         force: bool,
     },
+    /// An alternative Earth (G3b): ETOPO5 (or a palaeogeography file, [base] of the settings)
+    /// with edits, applied in order: those of --settings, then --scale-range, --close-strait,
+    /// --open-strait, --move, --sea-level-shift. The settings are kept in world.json; --remake
+    /// makes the world again from it. REGION: a preset (himalaya_tibet, panama, drake) or
+    /// box:W,E,S,N.
+    Earth {
+        /// World name (letters, digits, '_' and '-'); not with --remake.
+        #[arg(long)]
+        name: Option<String>,
+        /// Settings (TOML: [base] and [[edit]] tables; `toyclim_terrain::edit::earth::EarthSettings`).
+        #[arg(long)]
+        settings: Option<PathBuf>,
+        /// Make a world again from its world.json (same settings, base checked by its hash).
+        #[arg(long)]
+        remake: Option<PathBuf>,
+        /// The sea stands this much higher [m] (-120: ice-age coasts).
+        #[arg(long, allow_negative_numbers = true)]
+        sea_level_shift: Option<f64>,
+        /// REGION:FACTOR, scale the land above the rim's median height (0 removes the range).
+        #[arg(long)]
+        scale_range: Vec<String>,
+        /// REGION, raise its ocean to 200 m.
+        #[arg(long)]
+        close_strait: Vec<String>,
+        /// REGION or a preset path (panama): lower to -1000 m (a path 300 km wide).
+        #[arg(long)]
+        open_strait: Vec<String>,
+        /// REGION:LON,LAT, move the region's land and shelf (above -1000 m) so that its centroid
+        /// lies at LON, LAT; the old place becomes sea floor.
+        #[arg(long)]
+        r#move: Vec<String>,
+        #[arg(long, default_value = "cases/worlds/testworld_t21.toml")]
+        template: PathBuf,
+        #[arg(long, default_value = "worlds")]
+        worlds_dir: PathBuf,
+        #[arg(long)]
+        force: bool,
+    },
     /// Generate a world from a plate history (G1, short form, 500 Myr by default: cores with extended
     /// edges, sea floor of Earth's ages, drawn motions, collisions, belts, rifts, arcs, hotspots; no
     /// fine relief or drainage yet), write its last moment. --land sets the water at the start, kept.
@@ -222,6 +260,104 @@ fn main() -> Result<()> {
                 force,
             };
             let w = world::import_world(&req).map_err(anyhow::Error::msg)?;
+            println!("{}", w.case.display());
+            Ok(())
+        }
+        Cmd::World {
+            cmd:
+                WorldCmd::Earth {
+                    name,
+                    settings,
+                    remake,
+                    sea_level_shift,
+                    scale_range,
+                    close_strait,
+                    open_strait,
+                    r#move,
+                    template,
+                    worlds_dir,
+                    force,
+                },
+        } => {
+            use toyclim_terrain::edit::earth;
+            let req = if let Some(j) = remake {
+                if name.is_some() || settings.is_some() {
+                    anyhow::bail!("--remake takes the name and settings from world.json");
+                }
+                earth::remake_request(&j, None).map_err(anyhow::Error::msg)?
+            } else {
+                let mut s: earth::EarthSettings = match settings {
+                    Some(p) => toml::from_str(&fs::read_to_string(&p)?)
+                        .with_context(|| format!("reading {}", p.display()))?,
+                    None => earth::EarthSettings::default(),
+                };
+                let region = |r: &str| earth::Region::parse(r).map_err(anyhow::Error::msg);
+                for a in &scale_range {
+                    let (r, f) = a
+                        .rsplit_once(':')
+                        .ok_or_else(|| anyhow::anyhow!("--scale-range {a}: REGION:FACTOR"))?;
+                    s.edits.push(earth::Edit::ScaleRange {
+                        region: region(r)?,
+                        factor: f.parse()?,
+                        base_m: None,
+                        taper_deg: 2.0,
+                    });
+                }
+                for (list, action) in [
+                    (&close_strait, earth::StraitAction::Close),
+                    (&open_strait, earth::StraitAction::Open),
+                ] {
+                    for a in list.iter() {
+                        let is_path = action == earth::StraitAction::Open && a.as_str() == "panama";
+                        s.edits.push(earth::Edit::Strait {
+                            action,
+                            region: (!is_path).then(|| region(a)).transpose()?,
+                            path: is_path.then(|| earth::PathSpec::Preset(a.clone())),
+                            width_km: 300.0,
+                            depth_m: 1000.0,
+                            height_m: 200.0,
+                        });
+                    }
+                }
+                for a in &r#move {
+                    let (r, to) = a
+                        .rsplit_once(':')
+                        .ok_or_else(|| anyhow::anyhow!("--move {a}: REGION:LON,LAT"))?;
+                    let (lo, la) = to
+                        .split_once(',')
+                        .ok_or_else(|| anyhow::anyhow!("--move {a}: REGION:LON,LAT"))?;
+                    s.edits.push(earth::Edit::Move {
+                        region: region(r)?,
+                        pole: None,
+                        angle_deg: None,
+                        to: Some([lo.parse()?, la.parse()?]),
+                        shelf_m: -1000.0,
+                        gap_depth_m: toyclim_terrain::import::EARTH_MEAN_OCEAN_DEPTH_M,
+                    });
+                }
+                if let Some(d) = sea_level_shift {
+                    s.edits.push(earth::Edit::SeaLevel { shift_m: d });
+                }
+                earth::EarthRequest {
+                    name: name.ok_or_else(|| anyhow::anyhow!("--name is needed"))?,
+                    settings: s,
+                    template,
+                    worlds_dir,
+                    force,
+                }
+            };
+            let (w, reports) = earth::earth_world(&req).map_err(anyhow::Error::msg)?;
+            for (k, r) in reports.iter().enumerate() {
+                eprintln!(
+                    "edit {}: {} — {} pixels changed, land {:.4} → {:.4}; {}",
+                    k + 1,
+                    r.kind,
+                    r.pixels_changed,
+                    r.land_before,
+                    r.land_after,
+                    r.settled
+                );
+            }
             println!("{}", w.case.display());
             Ok(())
         }

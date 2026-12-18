@@ -1,0 +1,14 @@
+# Alternative Earth (P10 G3b): the Isthmus of Panama open. ETOPO5 with a seaway along the canal
+# (preset path `panama`, Caribbean to Pacific), 300 km wide and 1000 m deep. Illustrative, not a
+# reconstruction of the Miocene Central American Seaway. Make it with
+#   toyclim world earth --name earth_panama_open --settings cases/worlds/earth_edits/earth_panama_open.toml \
+#     --template cases/bench/p6/earth_slab/earth_slab50_t21_s1.toml
+[base]
+file = "reference/derived/earth_heightmap.npy"
+
+[[edit]]
+kind = "strait"
+action = "open"
+path = "panama"
+width_km = 300.0
+depth_m = 1000.0

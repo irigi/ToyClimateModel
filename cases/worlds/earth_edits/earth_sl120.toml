@@ -1,0 +1,11 @@
+# Alternative Earth (P10 G3b): ice-age coasts. ETOPO5 with the sea 120 m lower, about the
+# Last Glacial Maximum's lowstand (Clark et al. 2009, Science 325, 710-714: 120-130 m below today).
+# The ice sheets themselves are not added (the heightmap keeps today's ice). Make it with
+#   toyclim world earth --name earth_sl120 --settings cases/worlds/earth_edits/earth_sl120.toml \
+#     --template cases/bench/p6/earth_slab/earth_slab50_t21_s1.toml
+[base]
+file = "reference/derived/earth_heightmap.npy"
+
+[[edit]]
+kind = "sea_level"
+shift_m = -120.0
