@@ -138,6 +138,11 @@ def test_paper():
     d = np.abs(Phalf + Pnorth - Pall).max() / np.abs(Pall).max()
     check("4. ... the weights do not depend on which windows apply: south half + north half = all", d <= 1e-12,
           f"{d:.1e} of the maximum")
+    Wc = o.Windows(dh, latr, res, 6.371e6, cache=True)
+    Pc, _ = Wc.solve(lambda la, lo: good)
+    d = np.abs(Pc - Pall).max() / np.abs(Pall).max()
+    check("4. the cached transforms (complex64, per-step tool) = the uncached ones (monthly term), to 1e-5", d <= 1e-5,
+          f"{d:.1e} of the maximum")
 
 
 def test_windows():
@@ -300,9 +305,14 @@ def test_steps():
             left = list((tmp / "steps2").glob("*.npy"))
             check("7e. a month without a step: stops naming it, no file left", w.months[11] in str(e) and not left,
                   str(e)[:60])
-        S.run_steps(open_run(d), tmp / "steps3", max_steps=2, log=lambda *a: None)
+        before = np.load(tmp / "steps/oro_steps_all.npy").copy()
+        S.run_steps(open_run(d), tmp / "steps", max_steps=2, log=lambda *a: None)  # into the complete result's folder
+        kept = np.array_equal(np.load(tmp / "steps/oro_steps_all.npy"), before) \
+            and not json.loads((tmp / "steps/oro_steps.json").read_text()).get("partial")
+        check("7f. a timing run (--max-steps) leaves the complete result alone (code review)", kept
+              and (tmp / "steps/oro_steps_all.partial.npy").exists())
         try:
-            ds.downscale(w, tmp / "o3", orographic_steps=tmp / "steps3/oro_steps_all.npy", log=lambda *a: None)
+            ds.downscale(w, tmp / "o3", orographic_steps=tmp / "steps/oro_steps_all.partial.npy", log=lambda *a: None)
             check("7f. downscale refuses a partial result", False)
         except ValueError as e:
             check("7f. downscale refuses a partial result", "partial" in str(e), str(e)[:60])

@@ -1,7 +1,8 @@
 """The orographic term of Smith & Barstad (2004) per saved weather step (owner rulings on questions 129 and 190).
 
 Statistical post-processing of model output, not model output. For each selected step of a run's weather stream
-(every `--every-hours`, default 6, counted from the stream's first sample):
+(every `--every-hours`, default 6, counted from the stream's first sample; `--max-steps` writes
+`*.partial.*` files, which never replace a complete result and which downscale refuses):
 
 - the parameters of each window (tools/orographic.py `Windows`) at its centre: U, V = the step's u850, v850;
   T_0 = the step's tas; γ = −Γ, Γ the model's monthly lapse rate (`downscale.lapse_field`, as the monthly term);
@@ -99,13 +100,14 @@ def run_steps(world, out, res=None, every_hours=6.0, log=print, max_steps=None):
     nm = len(world.months)
     year = float(world.meta.get("calendar", {}).get("year", 365.25 * 86400.0))
     dh = o.unresolved_relief(world, relief.rows, orog, lat)
-    W = o.Windows(dh, lat, 180.0 / nlat, world.radius)
+    W = o.Windows(dh, lat, 180.0 / nlat, world.radius, cache=True)
     centre = at_centres(world, W)
     gam_c, ps_c = centre(gam), centre(ps)
     consts = o.planet_constants(world)
     lw_all, cw_all = ds.lat_weights(world.lat, lat), ds.lon_weights(world.nlon, lon)
     out.mkdir(parents=True, exist_ok=True)
-    tmp = {v: out / f"oro_steps_{v}.tmp.npy" for v in VARIANTS}
+    part = ".partial" if max_steps is not None else ""  # a timing run never replaces a complete result
+    tmp = {v: out / f"oro_steps_{v}{part}.tmp.npy" for v in VARIANTS}
     sums = {v: np.lib.format.open_memmap(tmp[v], "w+", np.float32, (nm, nlat, nlon)) for v in VARIANTS}
     count = np.zeros(nm, np.int64)
     stats = [{"steps": 0, "windows_with_relief": len(W.centres), "stable": 0, "unstable": 0, "gamma_not_negative": 0}
@@ -162,7 +164,7 @@ def run_steps(world, out, res=None, every_hours=6.0, log=print, max_steps=None):
             sums[v].flush()
         del sums
         for v in VARIANTS:
-            tmp[v].replace(out / f"oro_steps_{v}.npy")
+            tmp[v].replace(out / f"oro_steps_{v}{part}.npy")
     except BaseException:
         for v in VARIANTS:
             tmp[v].unlink(missing_ok=True)
@@ -181,7 +183,7 @@ def run_steps(world, out, res=None, every_hours=6.0, log=print, max_steps=None):
                                 "'all windows', question 190); gamma >= 0 left out (no H_w)"},
             "units": "mm per twelfth of 365.25 days, the mean over the month's selected steps of max(P_inf + term, 0)",
             "per_month": stats, "partial": bool(max_steps is not None), "seconds": round(time.time() - t0, 1)}
-    (out / "oro_steps.json").write_text(json.dumps(info, indent=2))
+    (out / f"oro_steps{part}.json").write_text(json.dumps(info, indent=2))
     return info
 
 

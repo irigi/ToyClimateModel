@@ -219,6 +219,8 @@ def downscale(world, out_dir, res=None, lapse="model", log=print, orographic_ter
         if orographic_term:
             raise ValueError("--orographic and --orographic-steps exclude each other")
         f = pathlib.Path(orographic_steps)
+        if f.name.endswith(".partial.npy"):
+            raise ValueError(f"{f} is partial (--max-steps)")
         steps_info = json.loads((f.parent / "oro_steps.json").read_text())
         if pathlib.Path(steps_info["run"]).resolve() != world.run.resolve():
             raise ValueError(f"{f} was made from run {steps_info['run']}, not {world.run}")

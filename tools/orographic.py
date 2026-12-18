@@ -123,9 +123,11 @@ class Windows:
     the outer edge, so that the transform's periodic copies do not touch the window), blended with triangular
     weights that add up to 1. Every window with relief keeps its full weight whether or not it is applied, so a
     window left out adds 0 and the term fades out towards it rather than being stretched over it. Rows poleward
-    of `latmax` get 0. `centres` lists (lat_c, lon_c) in radians, one per window with relief."""
+    of `latmax` get 0. `centres` lists (lat_c, lon_c) in radians, one per window with relief. With cache=False
+    (the monthly term) each window's transform is made when it is used and dropped (memory: one plane); with
+    cache=True (many steps) all are kept, complex64 (at 1/12°: about 0.45 GB for 1876 windows)."""
 
-    def __init__(self, dh, lat, res_deg, radius, latmax=80.0):
+    def __init__(self, dh, lat, res_deg, radius, latmax=80.0, cache=False):
         nlat, nlon = dh.shape
         self.shape = (nlat, nlon)
         s = max(int(round(5.0 / res_deg)), 4)
@@ -135,6 +137,7 @@ class Windows:
         ramp[: s // 2] = np.sin(0.5 * np.pi * (np.arange(s // 2) + 0.5) / (s // 2)) ** 2  # outer half of the margin
         ramp[-(s // 2):] = ramp[: s // 2][::-1]
         taper = ramp[:, None] * ramp[None, :]
+        self.dh, self.taper, self.cache = dh, taper, cache
         dy = radius * np.radians(res_deg)
         self.wsum = np.zeros((nlat, nlon))
         self.win = []
@@ -161,13 +164,16 @@ class Windows:
                 cols_w = np.arange(c0 - s, c0 + s) % nlon
                 w = (tri[:, None] * tri[None, :])[ok]
                 self.wsum[np.ix_(rows_w[ok], cols_w)] += w
-                H = np.fft.rfft2((sub - sub.mean()) * taper)
+                H = np.fft.rfft2((sub - sub.mean()) * taper).astype(np.complex64) if cache else (rows_p, cols_p)
                 self.win.append((rows_w[ok], ok, cols_w, w, dx, H))
                 self.centres.append((np.radians(latc), np.radians(c0 * res_deg)))
 
     def window_term(self, i, p):
         """The untruncated P of window i [kg m-2 s-1] on its 2s × 2s pixels (rows outside the map removed)."""
         rows, ok, cols, w, dx, H = self.win[i]
+        if not self.cache:
+            sub = self.dh[np.ix_(*H)]
+            H = np.fft.rfft2((sub - sub.mean()) * self.taper)
         k, l = self.kl[dx]
         s = self.s
         P = np.fft.irfft2(H * transfer(k, l, p["U"], p["V"], p["cw"], p["hw"], p.get("nm", 0.0), n2=p.get("n2")),

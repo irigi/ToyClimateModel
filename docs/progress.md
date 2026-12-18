@@ -4912,7 +4912,7 @@ change. Files: `tools/rivers.py`, `tools/export_layers.py`, `tools/make_atlas.py
 - **The month of a step is the model's own:** floor(frac(t / year) × 12), as in `system/calendar.rs`.
 - **Refactor:** `orographic.Windows` transforms each window's terrain once (rfft2). The monthly term goes through it
   too, with the same numbers in rules 4–6.
-- **`tools/test_orographic.py`, rule 7** (7 new checks; 33 in all, 0 failed). On a world whose stream holds each
+- **`tools/test_orographic.py`, rule 7** (8 new checks, plus one in rule 4; 35 in all, 0 failed). On a world whose stream holds each
   month's means every 6 h, with a gale in the 3-hourly steps in between:
   - the stride runs on across chunks of 11 and 13 samples, one step per month;
   - "stable" equals the monthly term after the downscaling, to 3.3e-6 of the maximum: the same 2362 windows;
@@ -4923,6 +4923,12 @@ change. Files: `tools/rivers.py`, `tools/export_layers.py`, `tools/make_atlas.py
 - **Cost, measured on the explorer's 1/12° relief** (1876 windows, monthly means as steps, 2 threads, with the atlas
   rebuild running beside it): 7.5–10 s per step, of which the window terms take 4.8 s. That makes about 3–4 h for
   the 1460 steps of a year, under the approved 6 h.
+- **Code review (medium), two findings, both fixed with tests:**
+  - A timing run (`--max-steps`) replaced a complete result in the same folder. It now writes `*.partial.*` files,
+    which `downscale` refuses. New check 7f; the old code renamed onto the complete files.
+  - The refactor kept every window's transform for the monthly `--orographic` path too: more than 10 GB on a 60″
+    heightmap. The cache is now only for the per-step tool (complex64, about 0.45 GB at 1/12°); the monthly term
+    transforms each window when used. New rule 4 check: cached = uncached to 1.2e-8 of the maximum.
 - The 2-day viewer test (`out/q56/view_test`, read only) cannot be used: it covers one month, and the monthly lapse
   rate needs a year.
 - `make_atlas`: the reason given for `orographic_precip` now reads "off by default (owner ruling on question 129)";
