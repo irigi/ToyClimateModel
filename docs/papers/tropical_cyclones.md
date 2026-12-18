@@ -316,8 +316,15 @@ Emanuel 2015, Chavas & Emanuel 2014, Chavas 2017 and Chavas & Reed 2019. What th
 | Chavas 2017, eq. 19 | ventilated PI | ṽ³ − ṽ + λ = 0, λ = 2 VI / (3√3 × 0.145) (Komacek eqs. 5–8) |
 | Chavas, Lin & Emanuel 2015 | the wind profile | inner Emanuel & Rotunno 2011 (eqs. 6–7), outer Emanuel 2004 (eqs. 2–3) joined where their M and dM/dr meet; CD(V) of eq. 11 (Donelan); W_cool = 2 mm/s; surface wind = 0.85 × gradient wind (footnote 2, after Powell 2003) |
 | Chavas & Emanuel 2014 | size | r0 ≈ 0.44 Vp/f only from a figure: **not** used |
-| Chavas & Reed 2019, eqs. 1, 2, 12 | outer radius | r0 = min(Uf/\|f\|, (π/2)√(Uβ/β)) with Uβ = 10 m/s and Uf the local potential intensity, coefficient 1, against r2 (the radius of 2 m/s). So no calibration on the Earth run was needed (ruling 4): no viewer constant was tuned. |
+| Chavas & Reed 2019, eqs. 1, 2, 12 | outer radius | r0 = min(Uf/\|f\|, (π/2)√(Uβ/β)) with Uβ = 10 m/s and Uf the local potential intensity, against r2 (the radius of 2 m/s). The paper gives the scaling only qualitatively (no prefactor, compared with CAM5 storms): since question 116 the bound is multiplied by 0.69, calibrated once on Earth on Chavas & Emanuel's (2010) measured median r12, 197 km (`docs/tuning.md`). |
 | Holland 1980 eq. 4; Chavas, Reed & Knaff 2017 eq. 1 | pressure | gradient-wind balance of the storm's gradient-level wind, integrated inward from r0, ρ = psl/(Rd tas) |
+| Chavas, Lin & Emanuel 2015, p. 3657 | the eye | V(r < rm) = V(rm)(r/rm)^0.15; the paper's Fig. 2 is reproduced (test `cle15_figure_2`, at an assumed f = 5 × 10⁻⁵ s⁻¹) |
+| Hart 2003, eq. 2 and pp. 591–593 (read) | frontal test | B = h(Z600 − Z900 right of motion − left), 500 km semicircles, threshold 10 m, 24 h running mean; only where `thk900_600` (or `phi600` and `phi900`) is saved |
+| Bengtsson et al. 2007, Tellus 59A, 539, doi:10.1111/j.1600-0870.2007.00251.x | tracking | a track is followed on 850 hPa vorticity ≥ 0.5 × 10⁻⁵ s⁻¹; a TC for part of its life |
+| Ullrich & Zarzycki 2017, GMD 10, 1069, doi:10.5194/gmd-10-1069-2017 | linking | candidates within 8° great-circle distance per 6 h, gaps up to two 6-hourly steps |
+| Chavas & Emanuel 2010, GRL 37, doi:10.1029/2010GL044558 | size target | measured median r12 197 km (their r0 423 km is derived with their own outer-model constants; not used) |
+| Knaff & Zehr 2007, Wea. Forecasting 22, 71, doi:10.1175/WAF965.1 | the wind–pressure check (a record, `tools/storm_stats.py`) | eq. 7: MSLP = 23.286 − 0.483 Vsrm − (Vsrm/24.254)² − 12.587 S − 0.483 φ + Penv [kt, hPa, °], RMSE 5.8 hPa, Vsrm = Vmax − 1.5 c^0.63; S of the Small / Large composites 0.18 / 0.83 (Table 1); eq. 6: Rmax = 66.785 − 0.09102 Vmax + 1.0619 (φ − 25) km. Latitude enters only this check, never a rule. |
+| Emanuel 2000, MWR 128, 1139 (read) | the strength question (checkpoint) | not used in a rule |
 
 Still without a paper (assumptions, marked in the code, the design and the legend), and the DOI that would settle each:
 
@@ -327,5 +334,7 @@ Still without a paper (assumptions, marked in the code, the design and the legen
 | Surface inflow angle | 20° | Zhang & Uhlhorn 2012, 10.1175/JAMC-D-11-0221.1 |
 | Eye radius | 0.6 rm | (none found) |
 | Warm-core test | t250: 3×3 mean − 7×7 mean ≥ 0.5 K (Yan & Yang); t850 not colder | Hart 2003, 10.1175/1520-0493(2003)131<0585:ACPSDF>2.0.CO;2 |
+| Fade with the warm core; end of the drawn life | smoothstep(0, 0.5 K); 18 h without (owner accepted, 2026-12-18) | (none) |
+| Hart ramp | 2 m below B = 10 m | (none) |
 | Bands, eye appear | 17→33 m/s, 30→40 m/s | (none: drawing) |
 
