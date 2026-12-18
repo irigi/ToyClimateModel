@@ -4626,6 +4626,90 @@ signs and cancel in the yearly and global means.
 
 **Runs:** the slab pair (year 55 of 75 at 20:00) and the waiting coupled chain were not touched.
 
+## 2026-12-18 — Questions 116 and 117 ruled: tracking by published practice, drawing while warm-cored, size on r12 (branch `storm-tracking`)
+
+Owner's orders "Questions 116 and 117 ruled", "Storm tracking: three answers", "Size on r12; Hart's test only with
+Hart's quantity" and "Storms: open the PR now". All in the invented layer (`atlas/detail/storms.rs`); the model, its
+outputs and every default are unchanged. The record: `docs/storm-statistics.md` (three columns).
+
+- **The diagnostic of question 117** (first version, Earth year): of 84 storm tracks that ended before the run, 45 lost
+  their warm core (median 0.32 K against the 0.5 K test), 14 had no minimum within reach, 12 a vortex just beyond it,
+  9 were shallow (146–199 Pa against 200), 4 cold at 850 hPa. Opus 1's two January lows near Japan (41°N) passed the
+  warm-core test (+1.6–1.8, +0.9 K).
+- **Tracking** (Bengtsson et al. 2007, Tellus 59A, 539: tracked from 850 hPa vorticity 0.5 × 10⁻⁵ s⁻¹, a TC for part of
+  its life; Ullrich & Zarzycki 2017, GMD 10, 1069: linked within 8° and two missed 6-hourly steps): a cyclonic minimum
+  with that vorticity continues a track but starts none; a track lost for up to 18 h and found within reach is the same
+  storm, keeping its strength. A track no longer links across a longer gap (a bug where saved hours are missing; real
+  runs unchanged). Papers not opened (AMS/AGU): Zhao et al. 2009 doi:10.1175/2009JCLI3049.1, Zarzycki & Ullrich 2017
+  doi:10.1002/2016GL071606, Walsh et al. 2007 doi:10.1175/JCLI4074.1, Vitart et al. 1997
+  doi:10.1175/1520-0442(1997)010<0745:SOIVOT>2.0.CO;2, Horn et al. 2014 doi:10.1175/JCLI-D-14-00200.1.
+- **Drawing** (ruling 1 of "three answers"): the storm is drawn only while the model's low keeps a warm core; its whole
+  addition fades with smoothstep(0, 0.5 K) of the warm core; tropical again within 18 h it is drawn again with no new
+  genesis; after 18 h without, the track is the model's own low (both assumptions, accepted). Statistics count the drawn
+  part as the lifetime and give the whole track beside it.
+- **Hart's test** (Hart 2003, MWR 131, 585, eq. 2; read): built on the 900–600 hPa thickness, `thk900_600` (or
+  `phi600` and `phi900`) in the hourly stream (Opus 1's branch `q56-storm-thickness`), below-ground values left out, 24 h mean, 10 m; off when they are
+  missing (the legend and the listing say so). The 850 hPa stand-in is a diagnostic (`storm_stats.py asym850`): it
+  would undraw the 60 m/s Coral Sea storm (24 h mean 16 m), so it is not a rule. The Japan lows are a recorded
+  limitation (drawn 3 h in Opus 1's month).
+- **Size:** `SIZE_FACTOR` 0.69, calibrated once on the measured median r12 197 km (Chavas & Emanuel 2010), r12 measured
+  on the drawn surface wind: median 197.4 km (0.68: 193.4 km) (`docs/tuning.md`; the first target, r0 423 km, was wrong: it gave r12 89 km).
+- **Pressure** (ruling 3): density, units, the Coriolis term, the start pressure and the closure checked; two errors
+  fixed (the size target; CLE15's eye, p. 3657, missing). Wind against pressure: **NOT MET**, question 133.
+
+**Measured** (Earth year `out/p9/t42_explorer`; first version / tracking fix / this; observed):
+- storms 83 / 96 / **92** (88.8, 71–104); reaching 64 kt 42 / 74 / 72 (47.9);
+- drawn lifetime 0 / 12 / 65, 12 / 66 / 198, **7 / 60 / 186 h** (24 / 102 / 240); whole track 84 / 207 / 526 h;
+- strongest wind median 33 / 49 / 48 m/s (33); lowest pressure median 943 / 898 / **912 hPa** (979), lowest 820 / 782 /
+  803 hPa; storms below 870 hPa 9 / – / 20;
+- r12 median – / 89 / **197 km** (197); drawn points poleward of 45°: 10 / 135 / **48**;
+- Knaff & Zehr eq. 7: 15 of 92 inside; radius of largest wind 13 km against eq. 6 46 km at 50–90 m/s.
+- Hourly month `out/viewer/t42_detail`: 11 / 7 / 6 storms; drawn lifetime median 14 / 89 / 40 h.
+
+**Tests:** `cle15_figure_2` (assumed f stated), `tropical_weight_fades`, `drawn_life_follows_the_warm_core`,
+`hart_b_from_the_thickness`, `tracks_continue_on_a_weaker_test_and_bridge_gaps`; the cell-mean tests
+(`storms_keep_cell_means`, `storms_change_nothing_outside_r0`, `storms_off_is_the_old_picture_and_on_keeps_totals`)
+pass unchanged; `tools/test_storm_stats.py` all ok. Detail checks: see the PR.
+
+**The viewer's track search** became slower with the continuation candidates: 38 s at 2 threads (79,667 cell
+environments, settled one by one). The potential intensity of each snapshot is now computed in parallel (the listing is
+byte-identical): 24 s at 2 threads, 14.5 s at 16 (machine load 32, other sessions' runs). The storms appear when the
+search ends; a screenshot needs `--after=45` on this machine (with the default 3 s none is drawn).
+One storm's life opened and described: `docs/figures/storms/storm_life.jpg` (`docs/storm-statistics.md`).
+
+**Code review** (four findings, all fixed):
+- Opus 1's newer local commit (943dc2d, not pushed) saves `thk900_600` [m] in place of `phi600` and `phi900`; the
+  storms now read either.
+- Where 900 hPa lies below the lowest model level the output takes the lowest level's value, so the thickness is too
+  small, not equal (comparing the two fields did not catch it). It is now left out where σ_L p_s < 905 hPa, p_s
+  estimated hourly from psl, tas and the orography.
+- A fading storm's largest wind is vm × weight in the drawing (bands, eye, clicked place) and the drawn wind
+  (wind + weight × (vm − wind)) in the listing. Not changed: the drawn wind would give a storm at weight 0.01 over a
+  25 m/s model low half-strength bands; the swirl fades with the storm, as between hours. The difference is now
+  written on `Storm::vm`.
+- The listed r12 came from the full-strength profile also at faded points, so the calibration was measured on the wrong
+  quantity. Now measured on the drawn surface wind: the factor becomes 0.69 (median 197.4 km; `docs/tuning.md`).
+  Pressures, counts and the wind–pressure check are unchanged at the printed precision; r0 at the peak 608 / 730 /
+  743 km.
+
+**Not done:** the strength rule (proposal from Emanuel 2000: question 134, not built); the radius of largest wind from Chavas &
+Knaff (2022) is the next PR.
+
+**Rulings at the storm checkpoint** (owner, 2026-12-18): my questions 129 and 130 are renumbered 133 (wind against
+pressure) and 134 (strength); new questions of this line of work take 150–159. Built on this branch: no pressure is
+printed at an invented storm's L (it was the 0.5° image's minimum, 951–978 hPa where the drawn centres were 895–963 hPa);
+it will print the drawn central pressure once the radius of largest wind of Chavas & Knaff (2022) is in. Next PR: that
+radius, the strength by Emanuel's (2000) rates (134, option b), the flicker (a gap in the warm-core test).
+
+**For the README (Opus 8):**
+- Screenshot with storms (tested): `godot4 --rendering-driver opengl3 --path godot --resolution 1600x900 --
+  --run-dir=out/p9/t42_explorer --map-id=winds --scale=now --index=1213 --view=drawn --look=15,128 --zoom=3 --after=45
+  --screenshot=storm.png`. Storms are drawn only in the drawn view (`--view=drawn`) and appear when the track search
+  ends (15–40 s here): with the default 3 s none is drawn. Seen once: `--look=15,135 --zoom=2.2` centred Africa, not
+  the West Pacific (`--look=15,-225` did; zoom 3 is right), not looked into.
+- A good storm: track 1955 of the Earth year `out/p9/t42_explorer`, West Pacific, October (days 2490–2496 of the run;
+  index 1213 = day 2495.0, the peak, 61 m/s near 13°N 127°E, rain spiral at the peak; `docs/figures/storms/storm_life.jpg`).
+
 ## Open questions for the owner
 
 Latest ruling each; history in [open-questions.md](progress/open-questions.md), closed ones in
@@ -4655,6 +4739,38 @@ Latest ruling each; history in [open-questions.md](progress/open-questions.md), 
     measure where it comes from (edge ratio after b, after c, after c without the mean restoring); every correction that
     restores cell means is a smooth field, never a per-cell constant; erosion and filling have no per-cell term; proposed
     bound for the owner: edge ratio ≤ 1.10 (not yet confirmed; question 120's bound stays). In "step b, second pass".
+
+134. **Invented storms: how strong a storm gets (proposal from Emanuel 2000)** (entry "2026-12-18 — Questions 116 and 117
+    ruled"; owner's ruling 4 of "three answers": not changed yet). Emanuel (2000, MWR 128, 1139, read): for hurricanes
+    not limited by falling potential intensity, the lifetime maximum wind divided by PI has a nearly linear CDF, so any
+    value up to about 0.9 is about equally likely (the intercept near 0.9 he reads as PI about 10 % too high); storms
+    of tropical-storm strength have a CDF about twice as steep; hurricanes are about 40 % of his storms. Mean
+    intensification about 12 m/s per day, decay about 8 m/s per day, with a sharp peak. The model (Earth year, 92
+    storms; PI the 5-daily unventilated PI at the point of the lifetime maximum): lifetime maximum / PI 0.38 / 0.50 /
+    0.68 / 0.78 / 0.81 (10/25/50/75/90th percentile), 47 of 92 between 0.6 and 0.8, none above 0.9; 78 % reach 33 m/s
+    (IBTrACS 1991–2020: 54 %). The cause is the rule: Vm relaxes towards 0.85 × the ventilated PI with an e-folding
+    time of 1 day (Hoogewind et al. 2020), which spins a storm up at about 35 m/s per day and holds it at a plateau.
+    Options: (a) leave it (recorded); (b) Emanuel's rates in place of the e-folding: towards 0.85 × the ventilated PI
+    at 12 m/s per day, and down at 8 m/s per day once the ventilated PI or the sea no longer supports it, so short
+    lives give weaker storms without a statistic being matched; (c) as (b), and each storm's peak a fraction of the
+    ventilated PI drawn evenly from 0 to 0.9 (from its track id, so the same on every run): this reproduces Emanuel's
+    CDF by construction, so the strength record would no longer test anything. Both rates and the CDF come from North
+    Atlantic and West Pacific storms normalised by PI; on another planet they would be the same assumption. I propose
+    (b). Not built; nothing tested. **Owner, 2026-12-18 (storm checkpoint, ruling 3):** (b), not (c); the two rates are
+    observed on Earth's oceans and an assumption elsewhere (say so in the code and the record, with what would settle
+    it); log in `docs/tuning.md`; the strength statistics stay a record. To be built in the next PR.
+133. **Invented storms: drawn central pressures too low (wind against pressure NOT MET)** (entry "2026-12-18 — Questions
+    116 and 117 ruled"; `docs/storm-statistics.md`, "Wind against pressure"). The owner's test: each storm's (wind,
+    lowest pressure) inside the scatter of a published relation, nothing below Earth's record. Knaff & Zehr (2007,
+    eq. 7), with the model's environmental pressure and S from 0.18 to 0.83 ± 2 RMSE: 15 of 92 inside; drawn minus eq. 7
+    at S 0.49: −84 / −38 / −14 hPa (10/50/90th percentile); lowest 803 hPa at 76 m/s (eq. 7: 912); 20 of 92 below
+    870 hPa. The radius of largest wind is 2–4 times below their eq. 6 (13 against 46 km at 50–90 m/s). Checked and
+    right: density, units, the Coriolis term (about 1 hPa), the start at the model's pressure at r0, no double count,
+    CLE15's Fig. 2 (rm 30.0 km at an assumed f 5 × 10⁻⁵). Fixed: the r0 target (r12 now 197 km against 197) and
+    CLE15's eye (p. 3657). What remains: the core of CLE15's merged profile is too small for its outer size (CLE15
+    p. 3658 report the bias), so gradient balance makes it too deep. **Owner, 2026-12-18:** record it as NOT MET, the
+    legend says drawn central pressures are too low, the check stays as a record test; next PR: the radius of largest
+    wind from Chavas & Knaff (2022), if its formula has no latitude or basin term.
 
 120. **P10 G2: the design at its checkpoint** (`docs/plans/p10-g2-relief.md`, section 9; entry 2026-12-18 "P10 G2").
     (1) raster bounds f = 0 (proposed), free, or between; (2) belt age through height only (proposed) or an Earth fit over six
@@ -4769,30 +4885,6 @@ Latest ruling each; history in [open-questions.md](progress/open-questions.md), 
     (b) fetch a published LGM topography (for example ICE-6G_C, Peltier et al. 2015, cited from memory; licence and access to
     check first) as a palaeogeography base through `tools/fetch_reference.py`; (c) a `raise` edit (land in a region raised
     by a given height, faded out) so a user can add ice domes by hand. Needs the owner; nothing built.
-117. **Invented storms: tracks cut short** (entry "2026-12-18 — Storm statistics against Earth";
-    `docs/storm-statistics.md`, item 1). Storm lifetimes have a median of 12 h at ≥ 34 kt (observed 102 h). Each track
-    waits 24 h for genesis, then ends a median 24 h later, 77 of 83 over open sea. 31 of 83 are followed within 12 h
-    by a new track within 700 km, which then waits 24 h again. The hourly month shows the same (median 14 h, 4 of 11
-    cut), so the 6-hourly sampling is not the cause. At its last point the model vortex is still near its peak (wind
-    10.6 against 12.8 m/s, 2 hPa above its lowest pressure): it drops out of the detection (depth ≥ 200 Pa below the
-    7 × 7 mean, warm core ≥ 0.5 K, both assumptions) or of the continuation reach, rather than dying. Options: (a) leave
-    it (recorded); (b) first a diagnostic: for each ended track, which test the nearest candidate failed (no rule
-    change); (c) then a weaker test to continue a track than to start one, as published trackers do (a paper to fetch
-    first); (d) a cut track that restarts within 12 h and 700 km keeps its genesis. Expected for (c) or (d): longer
-    lifetimes and fewer, longer storms. If the 31 cuts each join one storm, the year has 52–60 storms (below every
-    observed year 1991–2020, 71–104). Not tested.
-116. **Invented storms: outer size is the Chavas & Reed bound, not a typical size** (entry "2026-12-18 — Storm
-    statistics against Earth"; `docs/storm-statistics.md`, item 2). At 87 % of the drawn points r0 = min(PI/|f|,
-    (π/2)√(U_β/β)) exactly (Chavas & Reed 2019, eq. 12), at 81 % the Rhines term: median r0 1056 km. Observed sizes:
-    median r0 423 km (Chavas & Emanuel 2010), IBTrACS ROCI median 333 km. Through gradient-wind balance from r0 the
-    pressure is too deep: median 943 hPa (observed 979), 876 hPa at 45–70 m/s, lowest 820 hPa, 9 of 83 storms below
-    Earth's lowest observed 870 hPa, shown on the maps. Chavas & Reed (2019, read) say outer size "qualitatively
-    follows" the smaller scale, compared with the zonal-median r2 of their CAM5 storms, not with observed sizes. So
-    ruling 4's "if they give the scaling, use it" was applied to a scaling whose magnitude the paper does not claim.
-    Options: (a) leave it (recorded); (b) keep the scaling and calibrate its prefactor once on Earth (median r0
-    423 km), logged as a viewer constant in `docs/tuning.md` and never touched for another planet (ruling 4's
-    fallback); (c) take the size from another paper that gives magnitudes (a fetch first). Expected for (b): a factor
-    of about 0.4, pressures near the observed (not tested). Needs the owner.
 115. **P10: a rule by which old sea floor sinks** (entry 2026-12-18 (2), step 3; numbered 111 there, renumbered by the
     owner: 111 was taken). **Owner, 2026-12-18:** build nothing yet; after the PR of questions 112 and 113, option (b)
     as its own PR, then measure the ages again; (c) only if more than 5 % of the sea floor is still older than 200 Myr,

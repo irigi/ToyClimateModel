@@ -62,7 +62,9 @@ KT = 0.514444
 TS = 34 * KT  # 17.49 m/s
 HU = 64 * KT  # 32.92 m/s
 NMI_KM = 1.852
-R0_OBSERVED_KM = 423.0  # Chavas & Emanuel (2010), median r0
+R0_OBSERVED_KM = 423.0  # Chavas & Emanuel (2010), median r0: from r12 with their outer-model
+# constants, so not comparable with the viewer's outer radius (owner, 2026-12-18)
+R12_OBSERVED_KM = 197.0  # Chavas & Emanuel (2010), median r12, measured (QuikSCAT)
 BASINS = ["NA", "EP", "WP", "NI", "SI", "SP", "SA"]
 BASIN_NAMES = {"NA": "North Atlantic", "EP": "East North Pacific", "WP": "West North Pacific",
                "NI": "North Indian", "SI": "South Indian", "SP": "South Pacific",
@@ -119,6 +121,9 @@ def summarise(points, hours_per_sample=None):
 
 # ---------------------------------------------------------------- the model's storms
 
+TEXT = {"end"}
+
+
 def read_points(path):
     """The model's points.csv: meta (from the '#' lines) and rows (dicts of floats)."""
     meta, rows = {}, []
@@ -131,7 +136,8 @@ def read_points(path):
             else:
                 lines.append(line)
     for r in csv.DictReader(lines):
-        rows.append({k: float(v) for k, v in r.items()})
+        # every column is a number but `end` (why a storm's track ends, on its last point)
+        rows.append({k: (v if k in TEXT else float(v)) for k, v in r.items()})
     return meta, rows
 
 
@@ -303,8 +309,8 @@ def distribution_tables(model, obs):
     lines += [f"| {n} | {quantiles(m)} | {quantiles(o)} |" for n, m, o in rows]
     lines.append(f"| genesis within 5° of the equator | {near(model, 5)} of {len(model)} | "
                  f"{near(obs, 5)} of {len(obs)} |")
-    lines.append(f"| outer radius, published median (Chavas & Emanuel 2010) | | "
-                 f"{R0_OBSERVED_KM:.0f} km |")
+    lines.append(f"| radius of 12 m/s, measured median (Chavas & Emanuel 2010; the drawn "
+                 f"storms' median is below) | | {R12_OBSERVED_KM:.0f} km |")
     return lines
 
 
@@ -348,6 +354,7 @@ def cmd_compare(a):
         lines.append(f"| {name} model | " + " | ".join(f"{x:.0f}" for x in m) + " |")
         lines.append(f"| {name} observed | " + " | ".join(f"{x:.1f}" for x in o) + " |")
     lines += why_lines(meta, rows, model, a)
+    lines += pressure_checks(meta, rows)
     (d / "compare.md").write_text("\n".join(lines) + "\n")
     print("\n".join(lines))
     if a.figures:
@@ -418,9 +425,10 @@ def genesis_tests(rows, storm_ids):
     return out
 
 
-def size_bounds(rows, radius=6.371e6, omega=7.292e-5, u_beta=10.0):
-    """The drawn outer radius against its bounds (Chavas & Reed 2019, eqs. 1, 2, 12: PI/|f| and
-    (pi/2) sqrt(U_beta/beta)), at the drawn points. Earth's radius and rotation by default."""
+def size_bounds(rows, radius=6.371e6, omega=7.292e-5, u_beta=10.0, factor=0.69):
+    """The drawn outer radius against its bound, `factor` (the viewer's SIZE_FACTOR) times the
+    smaller of Chavas & Reed's (2019, eqs. 1, 2, 12) PI/|f| and (pi/2) sqrt(U_beta/beta), at the
+    drawn points. Earth's radius and rotation by default."""
     d = [r for r in rows if r["drawn"]]
     if not d:
         return None
@@ -430,9 +438,104 @@ def size_bounds(rows, radius=6.371e6, omega=7.292e-5, u_beta=10.0):
     pf = np.array([max(r["pi"], 33.0) for r in d]) / f
     rh = np.pi / 2 * np.sqrt(u_beta / beta)
     r0 = np.array([r["r0_km"] for r in d]) * 1e3
-    return {"points": len(d), "at_bound": np.mean(np.abs(r0 / np.minimum(pf, rh) - 1) < 0.01),
+    bound = factor * np.minimum(pf, rh)
+    return {"points": len(d), "at_bound": np.mean(np.abs(r0 / bound - 1) < 0.01),
             "rhines_smaller": np.mean(rh < pf), "rhines_km": np.median(rh) / 1e3,
             "pi_f_km": np.median(pf) / 1e3, "r0_km": np.median(r0) / 1e3}
+
+
+# Knaff & Zehr (2007, Wea. Forecasting 22, 71, doi:10.1175/WAF965.1), from the paper:
+# eq. 7, MSLP = 23.286 - 0.483 Vsrm - (Vsrm/24.254)^2 - 12.587 S - 0.483 phi + Penv [hPa, kt,
+# deg], RMSE 5.8 hPa; Vsrm = Vmax - 1.5 c^0.63 (c the translation speed [kt]); Table 1: the
+# Small and Large composites' mean S 0.18 and 0.83; eq. 6, Rmax = 66.785 - 0.09102 Vmax +
+# 1.0619 (phi - 25) [km].
+KZ_RMSE = 5.8
+KZ_S = (0.18, 0.83)
+KT = 0.514444
+# Earth's lowest sea-level pressure in a tropical cyclone: 870 hPa, Typhoon Tip, 12 October 1979
+# (WMO Archive of Weather and Climate Extremes; not opened here, a widely quoted value)
+EARTH_RECORD_HPA = 870.0
+
+
+def kz_mslp(vmax_ms, c_ms, lat, penv, size):
+    v = vmax_ms / KT - 1.5 * (c_ms / KT) ** 0.63
+    return 23.286 - 0.483 * v - (v / 24.254) ** 2 - 12.587 * size - 0.483 * abs(lat) + penv
+
+
+def kz_rmax_km(vmax_ms, lat):
+    return 66.785 - 0.09102 * vmax_ms / KT + 1.0619 * (abs(lat) - 25.0)
+
+
+def gcd_km(lat1, lon1, lat2, lon2):
+    p1, p2 = np.radians(lat1), np.radians(lat2)
+    d = np.sin((p2 - p1) / 2) ** 2 + np.cos(p1) * np.cos(p2) * np.sin(np.radians(lon2 - lon1) / 2) ** 2
+    return 2 * 6371.0 * np.arcsin(np.sqrt(d))
+
+
+def pressure_checks(meta, rows):
+    """Each storm's lowest drawn pressure against Knaff & Zehr's eq. 7 band, the radius of
+    largest wind beside their eq. 6, the pressures below Earth's record, and the length of
+    the whole tracks beside the drawn lifetimes."""
+    dt = float(meta["dt_s"])
+    by = {}
+    for r in rows:
+        by.setdefault(int(r["id"]), []).append(r)
+    inside, n, res, lows = 0, 0, [], []
+    whole, drawn_life = [], []
+    for sid, pts in by.items():
+        pts.sort(key=lambda r: r["step"])
+        d = [r for r in pts if r["drawn"] and np.isfinite(r["psl_hpa"])]
+        strong = [r for r in d if r["vm"] >= TS]
+        if not strong:
+            continue
+        whole.append((pts[-1]["step"] - pts[0]["step"]) * dt / 3600)
+        drawn_life.append((strong[-1]["step"] - strong[0]["step"]) * dt / 3600)
+        k = min(range(len(d)), key=lambda i: d[i]["psl_hpa"])
+        r = d[k]
+        a, b = d[max(k - 1, 0)], d[min(k + 1, len(d) - 1)]
+        hours = (b["step"] - a["step"]) * dt / 3600
+        c = gcd_km(a["lat"], a["lon"], b["lat"], b["lon"]) * 1e3 / (hours * 3600) if hours > 0 else 0.0
+        penv = r["penv_hpa"] if np.isfinite(r.get("penv_hpa", np.nan)) else 1010.0
+        hi = kz_mslp(r["vm"], c, r["lat"], penv, KZ_S[0]) + 2 * KZ_RMSE
+        lo = kz_mslp(r["vm"], c, r["lat"], penv, KZ_S[1]) - 2 * KZ_RMSE
+        mid = kz_mslp(r["vm"], c, r["lat"], penv, 0.49)
+        n += 1
+        inside += lo <= r["psl_hpa"] <= hi
+        res.append(r["psl_hpa"] - mid)
+        lows.append((r["psl_hpa"], r["vm"], r["lat"], mid))
+    out = [""]
+    if n:
+        lows.sort()
+        q = np.percentile(res, [10, 50, 90])
+        out += [f"- Wind and pressure (Knaff & Zehr 2007, eq. 7; each storm at its lowest drawn "
+                f"pressure): {inside} of {n} inside the band for S {KZ_S[0]}-{KZ_S[1]} +- "
+                f"2 RMSE ({2 * KZ_RMSE:.1f} hPa); drawn minus eq. 7 at S 0.49, 10/50/90th "
+                f"percentile {q[0]:+.0f} / {q[1]:+.0f} / {q[2]:+.0f} hPa. Lowest: "
+                + "; ".join(f"{p:.0f} hPa at {v:.0f} m/s, {la:.0f} deg (eq. 7: {m:.0f})"
+                            for p, v, la, m in lows[:3]) + "."]
+        below = sum(1 for p, *_ in lows if p < EARTH_RECORD_HPA)
+        out += [f"- Below Earth's record ({EARTH_RECORD_HPA:.0f} hPa): {below} of {n} storms."]
+        out += [f"- Lifetime: the drawn part at >= 34 kt, 10/50/90th percentile "
+                f"{' / '.join(f'{x:.0f}' for x in np.percentile(drawn_life, [10, 50, 90]))} h; "
+                f"the whole track {' / '.join(f'{x:.0f}' for x in np.percentile(whole, [10, 50, 90]))} h."]
+    d = [r for r in rows if r["drawn"] and np.isfinite(r["rm_km"])]
+    if d:
+        bins = [(17.5, 33), (33, 50), (50, 90)]
+        parts = []
+        for lo_, hi_ in bins:
+            b = [r for r in d if lo_ <= r["vm"] < hi_]
+            if b:
+                parts.append(f"{lo_:.0f}-{hi_:.0f} m/s: {np.median([r['rm_km'] for r in b]):.0f} km "
+                             f"(eq. 6: {np.median([kz_rmax_km(r['vm'], r['lat']) for r in b]):.0f} km, "
+                             f"{len(b)} points)")
+        out += ["- Radius of largest wind, drawn points, median by drawn wind (Knaff & Zehr "
+                "eq. 6 at the same wind and latitude): " + "; ".join(parts) + "."]
+        r12 = [r["r12_km"] for r in d if np.isfinite(r.get("r12_km", np.nan))]
+        if r12:
+            out += [f"- Radius of 12 m/s, median of the drawn points: {np.median(r12):.0f} km "
+                    f"(Chavas & Emanuel 2010: 197 km). Points poleward of 45 deg: "
+                    f"{sum(1 for r in d if abs(r['lat']) > 45)} of {len(d)}."]
+    return out
 
 
 # genesis regions and their peak months (0-based), for the environment table: Earth
@@ -517,7 +620,7 @@ def why_lines(meta, rows, model, a):
     z = size_bounds(rows)
     if z:
         lines += ["", f"- Outer radius: at {z['at_bound']:.0%} of {z['points']} drawn points it "
-                  "is the bound min(PI/|f|, (pi/2) sqrt(U_beta/beta)) of Chavas & Reed (2019); "
+                  "is the bound 0.69 min(PI/|f|, (pi/2) sqrt(U_beta/beta)) of Chavas & Reed (2019); "
                   f"the Rhines term is the smaller at {z['rhines_smaller']:.0%} (medians: "
                   f"Rhines {z['rhines_km']:.0f} km, PI/|f| {z['pi_f_km']:.0f} km, drawn r0 "
                   f"{z['r0_km']:.0f} km)."]
@@ -641,7 +744,8 @@ def figures(out, model, years_model, obs, years, coast):
              ("lifetime at >= 34 kt [days]", "lifetime_h", np.arange(0, 21, 1),
               lambda x: x / 24.0),
              ("strongest wind [m/s]", "vmax", np.arange(15, 95, 5), lambda x: x),
-             ("lowest central pressure [hPa]", "pmin", np.arange(840, 1015, 5), lambda x: x),
+             # from 780 hPa: the lowest drawn pressures stay on the panel
+             ("lowest central pressure [hPa]", "pmin", np.arange(780, 1015, 5), lambda x: x),
              ("outer radius at strongest wind [km]", "r0_peak_km", np.arange(0, 1600, 100),
               lambda x: x)]
     for ax, (name, key, bins, f) in zip(axs.flat, hists):
@@ -652,10 +756,8 @@ def figures(out, model, years_model, obs, years, coast):
         ax.hist(mv, bins=bins, density=True, histtype="step", color=MODEL, lw=2,
                 label=f"model (n {len(mv)})")
         if key == "r0_peak_km":
-            ax.axvline(R0_OBSERVED_KM, color="#333333", lw=1, ls="--")
-            ax.text(R0_OBSERVED_KM, ax.get_ylim()[1] * 0.95, " median r0, Chavas &\n"
-                    " Emanuel 2010", fontsize=7, va="top")
-            ax.set_title("observed: ROCI (US agencies)", loc="left", fontsize=8)
+            ax.set_title("observed: ROCI (US agencies); not the same radius as the model's r0",
+                         loc="left", fontsize=8)
         if key == "vmax":
             ax.axvline(HU, color="#333333", lw=1, ls=":")
         ax.set_xlabel(name)
@@ -665,6 +767,83 @@ def figures(out, model, years_model, obs, years, coast):
     fig.tight_layout()
     fig.savefig(out / "storms_distributions.png", dpi=110)
     plt.close(fig)
+
+
+def asym850(run, rows, ids, rd=287.04, g=9.80665):
+    """A diagnostic, not a rule (owner, 2026-12-18): Hart's (2003, eq. 2) B with the 850 hPa
+    temperature of the hourly weather standing for the 900-600 hPa layer, B = h (Rd/g)
+    ln(900/600) (mean T850 right - left of the motion over the last 6 h), semicircles of
+    500 km sampled evenly (bilinear), with Hart's 24 h mean (trailing). Per track: the drawn
+    points' 10/50/90th percentiles of B and of its 24 h mean, and the share of the mean at or
+    above 10 m."""
+    w = json.load(open(f"{run}/weather/weather.json"))
+    f = [x for x in w["fields"] if x["name"] == "t850"][0]
+    files = sorted(pathlib.Path(run, "weather", "t850").glob("*.npy"))
+    starts = [int(x.stem) for x in files]
+    arrs = [np.load(x, mmap_mode="r") for x in files]
+    per = int(w["every_s"]) // 900
+    nlat, nlon = arrs[0].shape[1:]
+    lat_up = np.degrees(np.arcsin(np.polynomial.legendre.leggauss(nlat)[0]))   # ascending
+
+    def field(step):
+        for s0, arr in zip(starts[::-1], arrs[::-1]):
+            if step >= s0:
+                return arr[(step - s0) // per].astype(float)[::-1] / f["scale"] + f["offset"]
+
+    def xyz(la, lo):
+        la, lo = np.radians(la), np.radians(lo)
+        return np.array([np.cos(la) * np.cos(lo), np.cos(la) * np.sin(lo), np.sin(la)])
+
+    def interp(t, la, lo):
+        r = min(max(np.searchsorted(lat_up, la) - 1, 0), nlat - 2)
+        wy = min(max((la - lat_up[r]) / (lat_up[r + 1] - lat_up[r]), 0), 1)
+        x = (lo % 360) / (360 / nlon)
+        c0, wx = int(x) % nlon, x - int(x)
+        c1 = (c0 + 1) % nlon
+        return ((1 - wy) * ((1 - wx) * t[r, c0] + wx * t[r, c1])
+                + wy * ((1 - wx) * t[r + 1, c0] + wx * t[r + 1, c1]))
+
+    k = rd / g * np.log(1.5)
+    out = {}
+    for tid in ids:
+        t = sorted((r for r in rows if int(r["id"]) == tid), key=lambda r: r["step"])
+        bs = []
+        for n in range(1, len(t)):
+            if not t[n]["drawn"]:
+                continue
+            a, b = t[max(0, n - 6)], t[n]
+            c = xyz(b["lat"], b["lon"])
+            m = c - xyz(a["lat"], a["lon"])
+            if np.linalg.norm(m) == 0:
+                continue
+            e1 = np.cross(m, c)
+            e1 /= np.linalg.norm(e1)
+            e2 = np.cross(c, e1)
+            temp = field(int(b["step"]))
+            acc = {1: [0.0, 0.0], -1: [0.0, 0.0]}
+            for rr in (np.arange(12) + 0.5) / 12 * 500e3:
+                for az in (np.arange(24) + 0.5) / 24 * 2 * np.pi:
+                    ang = rr / 6.371e6
+                    x = np.cos(ang) * c + np.sin(ang) * (np.cos(az) * e1 + np.sin(az) * e2)
+                    v = interp(temp, np.degrees(np.arcsin(x[2])), np.degrees(np.arctan2(x[1], x[0])))
+                    side = 1 if np.cos(az) > 0 else -1
+                    acc[side][0] += v * rr
+                    acc[side][1] += rr
+            h = 1 if b["lat"] >= 0 else -1
+            bs.append(h * k * (acc[1][0] / acc[1][1] - acc[-1][0] / acc[-1][1]))
+        if bs:
+            bs = np.array(bs)
+            sm = np.array([bs[max(0, q - 23):q + 1].mean() for q in range(len(bs))])
+            out[tid] = (np.percentile(bs, [10, 50, 90]), np.percentile(sm, [10, 50, 90]),
+                        float(np.mean(sm >= 10)), len(bs))
+    return out
+
+
+def cmd_asym850(a):
+    meta, rows = read_points(a.points)
+    for tid, (b, sm, share, n) in asym850(a.run, rows, a.ids).items():
+        print(f"track {tid}: {n} drawn points; B850 [m] {b[0]:.1f} / {b[1]:.1f} / {b[2]:.1f}; "
+              f"24 h mean {sm[0]:.1f} / {sm[1]:.1f} / {sm[2]:.1f}; mean >= 10 m: {share:.0%}")
 
 
 def main():
@@ -685,6 +864,11 @@ def main():
     p.add_argument("--ncep-raw", default=str(ROOT / "reference/raw"),
                    help="folder with ncep_uwnd/ and ncep_vwnd/ (NCEP monthly means)")
     p.set_defaults(f=cmd_compare)
+    p = sub.add_parser("asym850", help="the 850 hPa stand-in for Hart's B: a diagnostic only")
+    p.add_argument("run")
+    p.add_argument("points")
+    p.add_argument("ids", type=int, nargs="+")
+    p.set_defaults(f=cmd_asym850)
     a = ap.parse_args()
     a.f(a)
 
