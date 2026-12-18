@@ -55,6 +55,8 @@ pub struct RunArchive {
     pub coverage_note: String,
     /// Monthly climatologies already read, `[month][lat·lon]`.
     cache: HashMap<String, Vec<Vec<f32>>>,
+    /// [`RunArchive::orography`], read once.
+    orog: std::sync::OnceLock<Vec<f32>>,
 }
 
 /// Which calendar months of a run hold all their data. Per month the samples found and the
@@ -425,6 +427,7 @@ impl RunArchive {
             covered,
             coverage_note,
             cache: HashMap::new(),
+            orog: std::sync::OnceLock::new(),
         })
     }
 
@@ -604,6 +607,10 @@ impl RunArchive {
     /// Model orography \[m\] on the Gaussian grid: the run's `orog` snapshot (the
     /// spectrally filtered surface height the model used), else zero.
     pub fn orography(&self) -> Vec<f32> {
+        self.orog.get_or_init(|| self.read_orography()).clone()
+    }
+
+    fn read_orography(&self) -> Vec<f32> {
         let n = self.grid.len();
         self.snapshots
             .get("orog")

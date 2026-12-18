@@ -1955,6 +1955,47 @@ are wall-clock on 2 threads under that load.
 - Checks (at 40d33cf): `scripts/check` OK; `scripts/viewer_check` on out/p9/t42_explorer OK (912 checks, 0 failed);
   module tests 19 pass, 4 ignored; `rain_extremes` passes the acceptance at all four samples; `--detail-check` as above.
 
+### Smooth playback at "Now" (PR B, branch `play-b`; owner order of 2026-12-17, steps 2–10)
+Branch `play-b` on top of #73 (`detail-d3`); pushed, not opened as a PR while #73 is open (no stacked PRs). Machine
+load 11–61 during the measurements; the read-ahead ran on 2 threads (`--play-threads=2`, the session limit; by
+default it uses all cores but two, 14 here).
+
+- **Measured before** (`--play-check`, new: frame times while "Now" plays from step 240 of `out/viewer/t42_detail`,
+  1600 × 900, 20 s per map): winds median 497 / 494 ms per frame (Intel / NVIDIA: a full refresh per step, of which
+  the pressure centres took 420–490 ms); live planet 99th percentile 117 / 87 ms, longest 145 / 124 ms; drawn clouds
+  and rain 99th percentile 25–32 ms but 0.1–0.3 hours a second (one hour drawn at a time, 4–7 s each).
+- **Built** (`docs/plans/fine-detail.md` §11): a light step (no refresh while playing); a read-ahead on worker threads
+  at nice 10, each with its own small pool, nearest hour first, within `--play-ram` (2048 MB), the next two hours
+  always, freed on pause; the shaders mix the next hour's textures (`play_mix`, `*_next`; at 0 the paths of a paused
+  picture); particles on two flow textures with their speed tied to the play (caption: ×2.9 at normal speed, hourly
+  steps); drawn detail between hours with `CellParams::between` (`EMPTY_K` takes the other hour's factor; the ends
+  are the hours bit for bit, unit test `cells_between_hours`) and the pattern at its own time, faded from drawing to
+  drawing; speed slow / normal / fast (2 / 8 / 24 steps a second), easing down when fewer than 2 s of play are
+  prepared, the label saying how many hours are; pause on the nearest saved hour; `./run` on the NVIDIA GPU
+  (`--no-nvidia`). Pressure centres: cell vectors once, orography read once (a winds step 34–96 ms on the CPU).
+  Advisor's 4ce9bf3 taken over (`draw_from`, `play_speed`, `play_between`); playback uses the exact `draw`.
+- **Measured after** (50 s per map, statistics after the first 30 s, final code; load 11–17, then up to 61 for the
+  Intel rain case), 99th percentile / longest: NVIDIA winds 24.3 / 27.3 ms, planet 26.4 / 40.8, drawn clouds 25.7 /
+  31.7, drawn rain 24.0 / 29.8 (aim 33); Intel winds 17.9 / 18.8, planet 25.9 / 34.5, drawn clouds 27.3 / 34.5, drawn
+  rain 26.0 / 36.9 (aim 50). Medians 16.7 ms (60 Hz). Winds and planet play at 7.6–7.8 hours a second (asked 8);
+  drawn detail at 0.02–0.16 hours a second on 2 threads (limited by drawing, 4.5–8.7 s an hour at this load). Round 1
+  (before the review's fixes and the worker change) missed the NVIDIA aim at load 20–28 (winds 45.8 ms); NVIDIA winds
+  alone at load 15: 20.9 ms with vsync, 16.8 ms without (the misses come from the PRIME copy under load, not from
+  the drawing).
+- **Paused pictures unchanged**: after each map `--play-check` pauses and compares the window, pixel for pixel (every
+  second pixel each way, particles hidden), with the same hour shown afresh by the explorer's own path: 0 pixels
+  differ in all 24 comparisons (3 rounds × 4 maps × 2 GPUs). Detail check on the Intel GPU at samples 0, 248, 496, 743:
+  all pass (cover max 0.0014–0.0079, rain max 0.0063–0.0210 with one steep texel, brightness max 0.0008–0.0020;
+  longest frame while an hour is baked +13.2 to +18.1 ms, aim 30).
+- **Checks**: code review, eight findings, all fixed (a start hour without data now falls back to step and refresh; a
+  missing next hour is skipped; a playback drawing is never left as a saved hour; a panic makes an hour missing; the
+  read-ahead is freed on pause and off "Now"; the pattern across the timeline's end; no older isobars or clouds
+  mixed in; a small RAM limit slows the play instead of stopping it, tried with `--play-ram=64`). `scripts/check` OK;
+  `viewer_check` OK (1 028 checks; new: playback moves between saved hours and a pause lands on one, headless).
+- **Not done**: prepared hours on disk (ruling 5 allows it); textures on the model grid (the display grid's are
+  prepared off the main thread; an hour's upload is not visible in the frame times); the record tests `play_speed`
+  and `play_between` were not run again (the second now uses `CellParams::between`).
+
 ### #73 accepted as still pictures: missing months, clt_now, the smooth planet's brightness (rulings 1–4)
 Owner order "#73 accepted as still pictures; missing months; then smooth playback", step 1 (rulings 1–4 on #73). Branch
 `detail-d3`, origin/main merged (progress.md conflict: questions 107 and 108 both kept).
@@ -2632,6 +2673,100 @@ Measure: z_k = |T_k − (T_{k−1} + T_{k+1})/2| (`tools/q91_zigzag.py`), after 
 
 Running now: nothing of mine.
 
+## 2026-12-18 — Playback polish: particles, prepared hours on disk, drawing speed; rule 8 and the storm design — CHECKPOINT (PR #84, branch `play-b`)
+
+Owner's order "Playback polish (particles, speed, disk), then one invented layer and storms design", with rulings 1–3,
+and the addition to step 6, rulings 4–9.
+
+### Ruling 1: particles (winds and currents)
+- **Look**: soft round dots with thin trails that taper and fade (τ = 0.3 s). There are about three times as many as before, smaller (2 px).
+  The pressure lines and colours are unchanged.
+- **Canvas**: a lon/lat window around the visible view, at about 1 canvas px per screen px (at most 4096 × 2048).
+  - Closest globe zoom: 49° × 35° on 2898 × 2048, 17 106 particles.
+  - Zoom 2: 139° × 88°, 27 931.
+  - Default zoom: the whole world, about 20 500.
+  - Map: 21 000.
+- **On a globe zoomed k times**: count ∝ k^1.5 per area, speed ∝ 1/√k. The caption's speed factor includes this.
+- **Currents**: dots hidden over land.
+- **Screenshots**: three globe zooms and the map, winds (`out/viewer/t42_detail` 240) and currents
+  (`out/q38/t42/eq6`). All were opened. Trails are smooth at the closest zoom; earlier beads came from a canvas capped
+  at 1536 px.
+- **Review fix**: the canvas floor is now taken off by time, not per frame, so trails are as long at 30 or 144 Hz.
+
+### Ruling 2: prepared hours on disk
+- **Where**: `<run>/viewer-cache/drawn/<step>.bin`, each hour's cells and waves bit for bit, about 1.3 MB per hour,
+  plus `cellmap.bin`. Never in git.
+- **Remade** when the key changes: `DRAW_VERSION`, a hash of `atlas/detail.rs` taken at build time (review fix), the
+  seed, fineness, texture size, and the run's files (names, sizes, times).
+- **Limit**: `--play-disk` MB, default 2048.
+- **`--play-check --disk-check`** (Intel, 14 threads, nice 10):
+  - First viewing: first hour at 5.4 s, moving at 9.3 s, **0.72 hours/s** (load 31).
+  - Second viewing: first hour at **0.8 s**, moving at 1.2 s, **6.26 hours/s** (7.5 of 8 asked; load 34), 120 MB kept.
+  - Pause: 0 pixels differ.
+  - A kept hour against a fresh drawing: bit for bit the same.
+  - Rerun after the review fixes (load 21–26): first viewing 6.5 s to the first hour, 0.96 hours/s; second viewing
+    0.8 s to the first hour, moving at 1.1 s, 4.45 hours/s (it outruns the 50 hours kept by a 60 s first viewing, then
+    draws). The check had counted an hour as shown only when no bake was running; play now starts the next bake in the
+    same frame, so it read 1.5 s. It now counts the hour whose bake is done and on screen.
+
+### Drawing speed (step 4)
+- **Profile per hour** (`play_profile`, load about 22, 14 threads):
+  - Before: draw 2.1–2.6 s, of which the fits 1.8–2.4 s; settle 0.64–0.76 s.
+  - The fits now compute their means in one pass, fused with smoothing and shape (`DetailGrid::mean_smooth*`), with the
+    same sums in the same order, without repeated allocations.
+  - After: fits 0.55–0.75 s (outliers 2.3–2.6 s under load); settle 0.5 s.
+- **Not taken**:
+  - single precision: it would change a saved hour's picture;
+  - settling only the shown hours: every hour play passes is shown.
+- **Saved pictures unchanged**: `play_exact` hashes at hours 0/248/496/743 are identical before and after, both drawn and
+  settled.
+- **Play throttle**: drawn-detail play was held at 0.2 hours/s by a fixed throttle. It now walks over the prepared hours.
+- **First viewing, drawn clouds**: 0.2 hours/s (old code, 56f122f, load 16–35) → 0.72 hours/s (load 31).
+- **Second viewing**: 6.26 hours/s.
+
+### Frame times (`--play-check`, 50 s per map, after the first 30 s, 14 threads; 99th percentile / longest, ms)
+
+| Map | Intel (load 14–26) | NVIDIA (load 26–31) |
+|---|---|---|
+| Winds | 27.5 / 31.7 | 31.6 / 42.9 |
+| Live planet | 26.0 / 32.7 | 30.7 / 42.5 |
+| Drawn clouds | 29.0 / 32.9 | 31.0 / 52.0 |
+| Drawn rain | 28.7 / 31.7 | 32.2 / 65.4 |
+
+- The aims are 50 ms on Intel and 33 ms on NVIDIA. NVIDIA rain and clouds miss on the longest frame at load 30; the 99th
+  percentiles are met.
+- Before this session (winds, 2 threads, load 11–17): 17.9 ms Intel, 24.3 ms NVIDIA. The particles cost about 8 ms.
+- Pause: 0 pixels differ in all 8 cases.
+- Clouds and rain played at 2.4–4.4 hours/s here, partly from the hours kept by the earlier disk checks, so these are
+  not first viewings.
+
+### Checks
+- **Detail check** (Intel, samples 0/248/496/743, load 32–34): all pass.
+  - Rain max 0.021 / 0.006 / 0.016 / 0.007.
+  - Longest frame while an hour is drawn: +14–21 ms (aim 30).
+- **`/code-review`**: 3 findings, all fixed:
+  - the cache key now covers the source;
+  - `--disk-check` resolves a relative run path;
+  - the floor is taken off by time.
+- **`scripts/check`**: OK. **`scripts/viewer_check`** on `out/p9/t42_explorer`: OK.
+
+### Part 2, design only (not built)
+- **Rule 8** written in `docs/plans/fine-detail.md` §2.
+- **Literature note**: `docs/papers/tropical_cyclones.md`.
+  - Read in full: Bister & Emanuel 2002, Camargo et al. 2007, Holland 1980, Komacek et al. 2020, Yan & Yang 2020,
+    Garcia et al. 2024, Lu & Chavas 2022, Chen & Chavas 2023, Chavas, Reed & Knaff 2017, Merlis et al. 2016.
+  - The rest were read in abstract, with DOIs.
+  - The advisor's list was checked: six corrections. The "0.1 V_p/f" prefactor was not found.
+- **Storm design**: `docs/plans/fine-detail.md` §12.
+  - The model at T42 has storms of its own. An invented storm only sharpens one of them. It needs Komacek's / Hoogewind's
+    genesis tests (VI, |η|, PI), with no latitude rule.
+  - Strength from the ventilated PI. Profile from Chavas–Lin–Emanuel 2015 (Holland 1980 as a fallback).
+  - Outer radius min(r_model, c V_p/f, Rhines). Cell means closed inside r0; nothing changes outside it.
+  - It has its own switch, and it never appears in Smooth.
+  - Assumptions are marked. Question 114.
+
+Running now: nothing of mine.
+
 ## 2026-12-18 — Question 92 ruled (leave it); the tested range of question 111, limits proposed (worktree `tcm-wt-physfix`; branch `envelope`, draft PR)
 
 Owner rulings of 2026-12-18: question 92 "leave it", recorded as a known limitation with the table of the entry
@@ -2689,6 +2824,12 @@ Files: `crates/toyclim-core/src/config/{envelope.rs,mod.rs}`, `config/v2/tests.r
 Latest ruling each; history in [open-questions.md](progress/open-questions.md), closed ones in
 [closed-questions.md](progress/closed-questions.md).
 
+114. **Invented storms: the design's inputs** (entry 2026-12-18, `docs/plans/fine-detail.md` §12.6). Before building:
+    (a) the go, and whether the switch is off by default; (b) Ck/CD (0.7, Komacek) and CD, W_cool (Lu & Chavas 2022) or
+    the model's own radiative cooling; (c) Earth's genesis thresholds as fixed numbers on every planet, or relative to f;
+    (d) the size prefactor c in r0 = c V_p/f, to be measured once on the Earth run against r0 ≈ 423 km; (e) PI from
+    5-daily profiles, or T and q at 600 hPa added to the weather stream; (f) the marked assumptions (times, inflow angle,
+    eye); (g) paywalled papers: Chavas, Lin & Emanuel 2015, Chavas & Emanuel 2014, Tang & Emanuel 2012, Hoogewind 2020.
 111. **The tested range: its limits** (entry 2026-12-18, step 4; draft PR `envelope`). Proposed from the records:
     (1) mean surface pressure 0.5–3 bar (0.3 bar ran only with `release_cape`; if the release becomes the default,
     0.3–3); (2) global-mean surface temperature 285–302 K (Earth 286.4–291.6 every step; the +15 K aquaplanet 301.3);
