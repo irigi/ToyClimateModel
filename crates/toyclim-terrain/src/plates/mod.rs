@@ -693,5 +693,6 @@ impl Plates {
         self.decay_belts(dt);
         self.plumes(dt);
         self.drop_empty_pieces();
+        self.settle_pending();
     }
 }

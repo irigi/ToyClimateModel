@@ -305,10 +305,27 @@ fills it to its rest thickness. `turned` now comes only from arcs that build a c
 the area turned by any cause is counted (`turned_area`). **Whole cells (owner's ruling 1 of question 113).** A cell is sea floor or continental, never in between: `accrete_to`
 turns (or raises, or fills an unfinished cell of an old save) the cell nearest to the deposit's point only when the
 volume for its full rest thickness is there. What is too little for the next cell is held on the piece at that coast
-cell (a `Pending` entry, `pending.rs`). The next deposit on the piece takes what is held on its coast: entries reached
-from its first cell by a walk over sea floor and new margin within the reach of a deposit (4 belt widths, as in
-`deposit`), never across older continent, whatever thickness they were held for. Each stretch of coast a deposit reached
-keeps what is left of one partial cell; how much that is, is measured in the progress entry of 2026-12-18 (3). The held volume is a row of the budget: row 10 counts the cells and the held volume
+cell (a `Pending` entry, `pending.rs`). **Held crust is pooled per plate and per continuous coast** (owner's ruling 1
+of 2026-12-18, "#89 merged"; an *assumption*: sediment moves along a coast, no published distance, and the rule has no
+distance). An entry is held at one coast cell: the one reached first over the sea from the cell it was short for. The
+entries on one coastline of a piece (sea-floor cells next to its land, of any thickness, joined to each other) form one
+pool; when the pool holds a whole cell, the cell is made, `margin_thickness` h_ref thick, at the coast cell that takes
+margin nearest to the coast cell that received the most since the last cell (the sum of the entries there; what was left
+over from the last cell is not counted as received), and what is left is held next to it. The plate of the ruling is a
+piece here (each piece has its own cells), recorded as a question for the owner. Once a step every entry is settled: one
+whose cell is no longer a coast cell (its coast went under, collided, was cut off, or was built on), or whose coastline
+has no cell that takes margin (sea floor thicker than h/2, as a plume's: no cell can be made there), moves to the coast
+cell of a coastline with such a cell reached first over the sea (an *assumption* beyond the ruling: the crust stays on
+its plate, and its own coast no longer exists or cannot be built on); when none is so reached (a pocket of sea floor
+closed by land), it walks over the piece's land (an *assumption*: rivers carry it out). Then a pool that holds a whole
+cell makes it. The closed pocket was found in world 5 at 500 Myr: one cell of 27 km plume sea floor closed by land held
+46 cells' worth; turning such a cell instead would turn every ocean thicker than h for nothing
+(`ocean_as_thick_as_h_ref_takes_no_margin`). A piece with no coast reached over the sea from the cell a deposit was short
+for (no land of its own there, as an oceanic plate over a trench) pools the entries in the sea so reached, and makes its
+first cell where the deposit fell short when they hold a whole cell (an *assumption*); from then on it has a coast. Pools
+make cells `margin_thickness` h_ref thick, so what a collision leaves over (below one h_ref cell) becomes margin-thick
+cells; the acceptance's row 2 passes with it. Before the pooling, held crust was taken only within 4 belt widths of a deposit: 2.2–3.5 % of the start's volume was
+held at 500 Myr in 325–538 entries, most of it (in world 1, 121 of 130 cells) in entries whose coast was gone. The held volume is a row of the budget: row 10 counts the cells and the held volume
 (`budget_error`). It goes with its half when its piece is cut, and to the piece over it when its piece is deleted. Half-made
 cells came from `accrete_to` and from `deposit`'s last resort (a piece with no continental cell, when no piece takes
 margin; now held too): arcs turn a cell when its magma reaches the margin thickness, stretching makes whole cells and
