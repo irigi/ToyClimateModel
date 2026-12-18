@@ -1,0 +1,21 @@
+{
+  "what": "The ten largest rivers by mean discharge at the mouth, for the P8 Earth rivers row (SPEC.md P8: at least 7 of the 10 largest river basins by discharge among the model's 20 largest). Fixed 2026-12-18 before any Earth routing.",
+  "source": "English Wikipedia, 'List of rivers by discharge', revision oldid=1392095584 (read 2026-12-18): a secondary compilation; Dai & Trenberth (2002, J. Hydrometeor. 3, 660-687), named by the P8 guide, could not be fetched (AMS 403, the author's NCAR page 404). Question 120.",
+  "rules": [
+    "Tributaries listed on the page (Rio Negro, Madeira, Japura, Maranon) are parts of a larger basin and are not counted.",
+    "The Ganges and the Brahmaputra share a mouth (the Meghna): one basin, discharges added (27 000 + 15 800 m3/s); the Ganges alone is the 15th entry of the page.",
+    "A river is found in the model by a point on its main stem well inside the basin (coordinates written from memory, not from the source; each within the basin by a wide margin): the model basin containing that point is the river's."
+  ],
+  "rivers": [
+    {"name": "Amazon", "discharge_m3s": 209000, "area_km2": 6020438, "point": [-2.0, -55.5]},
+    {"name": "Congo", "discharge_m3s": 41400, "area_km2": 3712316, "point": [-2.0, 17.0]},
+    {"name": "Ganges-Brahmaputra", "discharge_m3s": 42800, "area_km2": 1731334, "point": [25.0, 87.0]},
+    {"name": "Orinoco", "discharge_m3s": 39000, "area_km2": 1014797, "point": [7.0, -66.0]},
+    {"name": "Yangtze", "discharge_m3s": 31900, "area_km2": 1949515, "point": [30.0, 112.0]},
+    {"name": "Mississippi", "discharge_m3s": 21300, "area_km2": 3265753, "point": [37.0, -90.0]},
+    {"name": "Yenisei", "discharge_m3s": 20200, "area_km2": 2588752, "point": [60.0, 92.0]},
+    {"name": "Parana", "discharge_m3s": 19706, "area_km2": 2630667, "point": [-25.0, -57.0]},
+    {"name": "Lena", "discharge_m3s": 18300, "area_km2": 2492004, "point": [63.0, 125.0]},
+    {"name": "Mekong", "discharge_m3s": 16010, "area_km2": 773728, "point": [16.0, 105.0]}
+  ]
+}
