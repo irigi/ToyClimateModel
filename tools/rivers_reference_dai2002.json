@@ -1,0 +1,141 @@
+{
+  "what": "The ten largest rivers by estimated river-mouth volume, for the P8 Earth rivers row (SPEC.md P8: at least 7 of the 10 largest river basins by discharge among the model's 20 largest). Owner ruling 2026-12-18 (question 121): the paper's own ten largest by discharge, with the paper's river definitions and numbers, nothing added or merged.",
+  "source": "Dai, A. and K. E. Trenberth, 2002: Estimates of freshwater discharge from continents: latitudinal and seasonal variations. J. Hydrometeor. 3, 660-687. Table 2 (p. 664), 'World's largest 50 rivers (by the estimated river mouth flow rate, Vol)', rows 1-10; read from out/papers/dai2002.pdf on 2026-12-18.",
+  "rules": [
+    "Rank and discharge: the table's 'River mouth Vol' [km3/yr], converted with 1 yr = 365.25 d (the paper states no year length; 365 d differs by 0.07 %).",
+    "Names as in the table (Changjiang = Yangtze, Yenisey). The Brahmaputra is its own row (no. 5); the Ganges is row 14 and not among the ten; nothing is merged.",
+    "A river is found in the model by the table's station (lon, lat: the farthest downstream station, the station named in the table); the model basin containing that point is the river's. Negative signs are the table's (western and southern hemispheres; printed as '2' in the PDF's text layer, checked against the station names)."
+  ],
+  "rivers": [
+    {
+      "no": 1,
+      "name": "Amazon",
+      "mouth_vol_km3_yr": 6642,
+      "station_vol_km3_yr": 5330,
+      "mouth_area_1e3_km2": 5854,
+      "station": "Obidos, Brazil",
+      "point": [
+        -2.0,
+        -55.5
+      ],
+      "discharge_m3s": 210472
+    },
+    {
+      "no": 2,
+      "name": "Congo",
+      "mouth_vol_km3_yr": 1308,
+      "station_vol_km3_yr": 1271,
+      "mouth_area_1e3_km2": 3699,
+      "station": "Kinshasa, Congo",
+      "point": [
+        -4.3,
+        15.3
+      ],
+      "discharge_m3s": 41448
+    },
+    {
+      "no": 3,
+      "name": "Orinoco",
+      "mouth_vol_km3_yr": 1129,
+      "station_vol_km3_yr": 984,
+      "mouth_area_1e3_km2": 1039,
+      "station": "Pte Angostu, Venezuela",
+      "point": [
+        8.1,
+        -63.6
+      ],
+      "discharge_m3s": 35776
+    },
+    {
+      "no": 4,
+      "name": "Changjiang",
+      "mouth_vol_km3_yr": 944,
+      "station_vol_km3_yr": 910,
+      "mouth_area_1e3_km2": 1794,
+      "station": "Datong, China",
+      "point": [
+        30.8,
+        117.6
+      ],
+      "discharge_m3s": 29914
+    },
+    {
+      "no": 5,
+      "name": "Brahmaputra",
+      "mouth_vol_km3_yr": 628,
+      "station_vol_km3_yr": 613,
+      "mouth_area_1e3_km2": 583,
+      "station": "Bahadurabad, Bangladesh",
+      "point": [
+        25.2,
+        89.7
+      ],
+      "discharge_m3s": 19900
+    },
+    {
+      "no": 6,
+      "name": "Mississippi",
+      "mouth_vol_km3_yr": 610,
+      "station_vol_km3_yr": 536,
+      "mouth_area_1e3_km2": 3203,
+      "station": "Vicksburg, MS, United States",
+      "point": [
+        32.3,
+        -90.9
+      ],
+      "discharge_m3s": 19330
+    },
+    {
+      "no": 7,
+      "name": "Yenisey",
+      "mouth_vol_km3_yr": 599,
+      "station_vol_km3_yr": 577,
+      "mouth_area_1e3_km2": 2582,
+      "station": "Igarka, Russia",
+      "point": [
+        67.4,
+        86.5
+      ],
+      "discharge_m3s": 18981
+    },
+    {
+      "no": 8,
+      "name": "Parana",
+      "mouth_vol_km3_yr": 568,
+      "station_vol_km3_yr": 476,
+      "mouth_area_1e3_km2": 2661,
+      "station": "Timbues, Argentina",
+      "point": [
+        -32.7,
+        -60.7
+      ],
+      "discharge_m3s": 17999
+    },
+    {
+      "no": 9,
+      "name": "Lena",
+      "mouth_vol_km3_yr": 531,
+      "station_vol_km3_yr": 526,
+      "mouth_area_1e3_km2": 2418,
+      "station": "Kusur, Russia",
+      "point": [
+        70.7,
+        127.4
+      ],
+      "discharge_m3s": 16826
+    },
+    {
+      "no": 10,
+      "name": "Mekong",
+      "mouth_vol_km3_yr": 525,
+      "station_vol_km3_yr": 292,
+      "mouth_area_1e3_km2": 774,
+      "station": "Pakse, Laos",
+      "point": [
+        15.1,
+        105.8
+      ],
+      "discharge_m3s": 16636
+    }
+  ]
+}
