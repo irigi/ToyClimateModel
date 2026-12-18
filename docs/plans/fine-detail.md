@@ -472,7 +472,7 @@ are in `docs/papers/tropical_cyclones.md` §7. Where the build differs from §12
 - **Size**: 0.69 × the Chavas & Reed 2019 bound (r0 against r2), capped by the radius at which the model vortex's own
   azimuthal wind falls to 2 m/s; shrunk by 0.8 until the CLE15 profile joins. The factor is calibrated once on Earth,
   on the measured median radius of 12 m/s winds, 197 km (Chavas & Emanuel 2010; `docs/tuning.md`). The profile has
-  CLE15's eye ((r/rm)^0.15 inside rm, p. 3657). Drawn central pressures are too low (question 129).
+  CLE15's eye ((r/rm)^0.15 inside rm, p. 3657). Drawn central pressures are too low (question 133).
 - **850 hPa**: the gradient wind (surface wind / 0.85) is added at 850 hPa too; 250 hPa: none.
 - **Translation asymmetry**: not added (TE12 eq. 5 is not used for drawing): the model's own background wind under
   the storm already carries it.

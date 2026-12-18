@@ -127,7 +127,7 @@ track itself ends; 367 of the 1372 drawn points are partly faded (warm core betw
 
 (The tracking fix's month table was not kept.)
 
-## Wind against pressure: NOT MET (question 129)
+## Wind against pressure: NOT MET (question 133)
 
 The owner's test (ruling 3 of 2026-12-18): each storm's pair (wind, lowest pressure) inside the scatter of a published
 wind–pressure relation, and no drawn pressure below Earth's record. The check stays in `storm_stats.py compare` as a
@@ -196,7 +196,7 @@ record that reports.
   - Genesis latitude and latitude of strongest wind overlap the observed ones.
   - Lifetime: a peak at under a day, then a tail like the observed one.
   - Strongest wind: two peaks, near 30 and 55–60 m/s; too many strong storms (72 reach 64 kt, observed 38–60).
-  - Pressure: spread from about 800 to 990 hPa, far deeper than observed (question 129).
+  - Pressure: spread from about 800 to 990 hPa, far deeper than observed (question 133).
   - Outer radius: the model's r0 at about 730 km; the observed ROCI (another radius) at 200–450 km.
 
 - `storm_life.jpg`: one storm's whole life in the viewer (track 1955, West Pacific, October; winds map at the
@@ -221,11 +221,11 @@ calibration, once); the North Atlantic, East and West Pacific counts.
 
 **Does not match, with the source of each.**
 
-1. **Pressure: question 129**, above.
+1. **Pressure: question 133**, above.
 2. **Strength** (72 storms reach 64 kt, observed 38–60; median strongest wind 48 m/s against 33): longer-lived storms
    now approach 0.85 × the ventilated potential intensity. Lifetime maximum / PI: median 0.68, 47 of 92 between 0.6
    and 0.8, none above 0.9, where Emanuel (2000) finds hurricanes spread evenly up to about 0.9. The owner's ruling 4:
-   not changed yet; the proposal is question 130.
+   not changed yet; the proposal is question 134.
 3. **Lifetime** (drawn median 60 h, observed 102 h): many storms still live under a day (10th percentile 7 h): the
    drawn part fades with the warm core, which the model's vortices lose and regain.
 4. **The North Indian** (10, in July–September): the VI threshold as published, applied to the model's monsoon
@@ -251,4 +251,4 @@ calibration, once); the North Atlantic, East and West Pacific counts.
 
 ## Questions for the owner
 
-116 and 117 are closed (rulings of 2026-12-18; `docs/progress.md`). 129 (wind against pressure) and 130 (strength) are open.
+116 and 117 are closed (rulings of 2026-12-18; `docs/progress.md`). 133 (wind against pressure) and 134 (strength) are open.

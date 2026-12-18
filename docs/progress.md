@@ -4362,7 +4362,7 @@ outputs and every default are unchanged. The record: `docs/storm-statistics.md` 
 - **Size:** `SIZE_FACTOR` 0.69, calibrated once on the measured median r12 197 km (Chavas & Emanuel 2010), r12 measured
   on the drawn surface wind: median 197.4 km (0.68: 193.4 km) (`docs/tuning.md`; the first target, r0 423 km, was wrong: it gave r12 89 km).
 - **Pressure** (ruling 3): density, units, the Coriolis term, the start pressure and the closure checked; two errors
-  fixed (the size target; CLE15's eye, p. 3657, missing). Wind against pressure: **NOT MET**, question 129.
+  fixed (the size target; CLE15's eye, p. 3657, missing). Wind against pressure: **NOT MET**, question 133.
 
 **Measured** (Earth year `out/p9/t42_explorer`; first version / tracking fix / this; observed):
 - storms 83 / 96 / **92** (88.8, 71–104); reaching 64 kt 42 / 74 / 72 (47.9);
@@ -4399,15 +4399,30 @@ One storm's life opened and described: `docs/figures/storms/storm_life.jpg` (`do
   Pressures, counts and the wind–pressure check are unchanged at the printed precision; r0 at the peak 608 / 730 /
   743 km.
 
-**Not done:** the strength rule (proposal from Emanuel 2000: question 130, not built); the radius of largest wind from Chavas &
+**Not done:** the strength rule (proposal from Emanuel 2000: question 134, not built); the radius of largest wind from Chavas &
 Knaff (2022) is the next PR.
+
+**Rulings at the storm checkpoint** (owner, 2026-12-18): my questions 129 and 130 are renumbered 133 (wind against
+pressure) and 134 (strength); new questions of this line of work take 150–159. Built on this branch: no pressure is
+printed at an invented storm's L (it was the 0.5° image's minimum, 951–978 hPa where the drawn centres were 895–963 hPa);
+it will print the drawn central pressure once the radius of largest wind of Chavas & Knaff (2022) is in. Next PR: that
+radius, the strength by Emanuel's (2000) rates (134, option b), the flicker (a gap in the warm-core test).
+
+**For the README (Opus 8):**
+- Screenshot with storms (tested): `godot4 --rendering-driver opengl3 --path godot --resolution 1600x900 --
+  --run-dir=out/p9/t42_explorer --map-id=winds --scale=now --index=1213 --view=drawn --look=15,128 --zoom=3 --after=45
+  --screenshot=storm.png`. Storms are drawn only in the drawn view (`--view=drawn`) and appear when the track search
+  ends (15–40 s here): with the default 3 s none is drawn. Seen once: `--look=15,135 --zoom=2.2` centred Africa, not
+  the West Pacific (`--look=15,-225` did; zoom 3 is right), not looked into.
+- A good storm: track 1955 of the Earth year `out/p9/t42_explorer`, West Pacific, October (days 2490–2496 of the run;
+  index 1213 = day 2495.0, the peak, 61 m/s near 13°N 127°E, rain spiral at the peak; `docs/figures/storms/storm_life.jpg`).
 
 ## Open questions for the owner
 
 Latest ruling each; history in [open-questions.md](progress/open-questions.md), closed ones in
 [closed-questions.md](progress/closed-questions.md).
 
-130. **Invented storms: how strong a storm gets (proposal from Emanuel 2000)** (entry "2026-12-18 — Questions 116 and 117
+134. **Invented storms: how strong a storm gets (proposal from Emanuel 2000)** (entry "2026-12-18 — Questions 116 and 117
     ruled"; owner's ruling 4 of "three answers": not changed yet). Emanuel (2000, MWR 128, 1139, read): for hurricanes
     not limited by falling potential intensity, the lifetime maximum wind divided by PI has a nearly linear CDF, so any
     value up to about 0.9 is about equally likely (the intercept near 0.9 he reads as PI about 10 % too high); storms
@@ -4423,8 +4438,10 @@ Latest ruling each; history in [open-questions.md](progress/open-questions.md), 
     ventilated PI drawn evenly from 0 to 0.9 (from its track id, so the same on every run): this reproduces Emanuel's
     CDF by construction, so the strength record would no longer test anything. Both rates and the CDF come from North
     Atlantic and West Pacific storms normalised by PI; on another planet they would be the same assumption. I propose
-    (b). Not built; nothing tested.
-129. **Invented storms: drawn central pressures too low (wind against pressure NOT MET)** (entry "2026-12-18 — Questions
+    (b). Not built; nothing tested. **Owner, 2026-12-18 (storm checkpoint, ruling 3):** (b), not (c); the two rates are
+    observed on Earth's oceans and an assumption elsewhere (say so in the code and the record, with what would settle
+    it); log in `docs/tuning.md`; the strength statistics stay a record. To be built in the next PR.
+133. **Invented storms: drawn central pressures too low (wind against pressure NOT MET)** (entry "2026-12-18 — Questions
     116 and 117 ruled"; `docs/storm-statistics.md`, "Wind against pressure"). The owner's test: each storm's (wind,
     lowest pressure) inside the scatter of a published relation, nothing below Earth's record. Knaff & Zehr (2007,
     eq. 7), with the model's environmental pressure and S from 0.18 to 0.83 ± 2 RMSE: 15 of 92 inside; drawn minus eq. 7
