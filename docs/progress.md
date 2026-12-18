@@ -3653,7 +3653,10 @@ high`: no important findings.
 - **Tools:**
   - `toyclim storms <run>`: every point of every track of the model's vortices. The new `all_tracks`/`find_all` keep
     the tracks never drawn; `tracks` is unchanged, as the extended test `no_storm_without_a_model_vortex` checks.
-  - `tools/storm_stats.py` (`list`, `compare`), tested by `tools/test_storm_stats.py` (19 checks, all ok).
+  - `tools/storm_stats.py` (`list`, `compare`), tested by `tools/test_storm_stats.py` (20 checks, all ok).
+  - `/code-review high`: one finding, fixed. On a run other than T42, `compare` would crash on the T42 sea-temperature
+    reference; it now takes the reference of the run's truncation and leaves the table out when the grids differ
+    (tested).
 - **IBTrACS v04r01** (11 MB), fetched by `tools/fetch_reference.py --only ibtracs`.
 - **Earth year** (`t42_explorer`, 1.00 years, 5068 vortex tracks; the listing takes 13.7 s):
 

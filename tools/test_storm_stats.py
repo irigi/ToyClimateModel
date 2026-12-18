@@ -154,6 +154,18 @@ def test_model(tmp):
     check("a distant new track is no cut", s.persistence(meta, rr)["cut"] == 0)
 
 
+def test_environment_other_grid(tmp):
+    """A run on another grid than the reference gives no environment table, not a crash."""
+    run = tmp / "run"
+    (run / "climatology").mkdir(parents=True)
+    (run / "meta.json").write_text('{"truncation": 21}')
+    for k in ["tos", "u250", "v250", "u850", "v850"]:
+        np.save(run / "climatology" / f"monthly_{k}.npy", np.full((12, 32, 64), 300.0))
+    ref = tmp / "tos_t42.npy"
+    np.save(ref, np.full((12, 64, 128), 300.0))
+    check("another grid than the reference: no table", s.environment(run, ref, tmp) is None)
+
+
 def main():
     test_basins()
     test_summarise()
@@ -161,6 +173,7 @@ def main():
         tmp = pathlib.Path(t)
         test_ibtracs(tmp)
         test_model(tmp)
+        test_environment_other_grid(tmp)
     print(f"{len(FAIL)} failed" if FAIL else "all ok")
     sys.exit(1 if FAIL else 0)
 

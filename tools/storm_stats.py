@@ -46,6 +46,7 @@ GRL 37, doi:10.1029/2010GL044558: median r0 423 km (QuikSCAT, 1999-2009).
 import argparse
 import csv
 import datetime
+import json
 import pathlib
 import subprocess
 import sys
@@ -454,13 +455,20 @@ def _box(a, lat, lon, r):
 def environment(run, tos_ref, ncep_raw):
     """Sea temperature [°C] and monthly-mean deep shear |V250 - V850| [m/s] of each genesis
     region in its peak months: the model's monthly climatology against OISST (`tos_ref`, on the
-    model grid) and NCEP/NCAR monthly means 1991-2020 (`ncep_raw`: the raw folders
-    ncep_uwnd, ncep_vwnd). None if an input is missing."""
+    model grid; None: the reference of the run's truncation) and NCEP/NCAR monthly means
+    1991-2020 (`ncep_raw`: the raw folders ncep_uwnd, ncep_vwnd). None if an input is missing
+    or on another grid."""
     import netCDF4
     c = pathlib.Path(run) / "climatology"
     try:
         m = {k: np.load(c / f"monthly_{k}.npy") for k in ["tos", "u250", "v250", "u850", "v850"]}
+        if tos_ref is None:
+            # the reference on the run's own grid (fetch_reference.py derives T21 and T42)
+            trunc = json.loads((pathlib.Path(run) / "meta.json").read_text())["truncation"]
+            tos_ref = ROOT / f"reference/derived/t{trunc}/tos.npy"
         otos = np.load(tos_ref)
+        if otos.shape != m["tos"].shape:
+            return None
         winds = {}
         for var in ["uwnd", "vwnd"]:
             d = netCDF4.Dataset(pathlib.Path(ncep_raw) / f"ncep_{var}" /
@@ -470,7 +478,7 @@ def environment(run, tos_ref, ncep_raw):
             winds[var] = (a[:, lev.index(250)], a[:, lev.index(850)])
             nla, nlo = np.asarray(d["lat"][:]), np.asarray(d["lon"][:])
             d.close()
-    except (OSError, KeyError, ValueError):
+    except (OSError, KeyError, ValueError, json.JSONDecodeError):
         return None
     nlat, nlon = m["tos"].shape[-2:]
     glat = np.degrees(np.arcsin(-np.polynomial.legendre.leggauss(nlat)[0]))
@@ -672,8 +680,8 @@ def main():
     p.add_argument("--years", type=int, nargs=2, default=[1991, 2020])
     p.add_argument("--figures")
     p.add_argument("--coast", default=str(COAST))
-    p.add_argument("--tos-ref", default=str(ROOT / "reference/derived/t42/tos.npy"),
-                   help="observed sea temperature on the run's grid")
+    p.add_argument("--tos-ref", help="observed sea temperature on the run's grid (default: "
+                   "reference/derived/t<truncation>/tos.npy of the run's truncation)")
     p.add_argument("--ncep-raw", default=str(ROOT / "reference/raw"),
                    help="folder with ncep_uwnd/ and ncep_vwnd/ (NCEP monthly means)")
     p.set_defaults(f=cmd_compare)
