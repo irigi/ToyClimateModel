@@ -1,8 +1,12 @@
 #!/usr/bin/env bash
 # Build the GDExtension and start the Godot viewer.
-# Usage: ./run [--debug] [--single] [--build-only] [godot args...] [-- viewer args...]
+# Usage: ./run [--debug] [--single] [--build-only] [--no-nvidia] [godot args...] [-- viewer args...]
 #   viewer args: --case=<name or path> --field=<name> --run --sps=<steps per second>
+#     --run-dir=<saved run> --play-threads=<n> (0: all cores but two) --play-ram=<MB> (2048)
 #   e.g. ./run -- --case=galewsky --field=vor --run
+#
+# The NVIDIA GPU is used when there is one (PRIME render offload on a laptop with two GPUs;
+# owner, 2026-12-17); --no-nvidia, or TOYCLIM_NO_NVIDIA=1, keeps the default GPU.
 #
 # The Godot binary: $GODOT4_BINARY, else ~/.local/bin/godot4, else godot4/godot on PATH.
 # By default the extension is built for a double-precision Godot (the owner's custom 4.3
@@ -14,11 +18,14 @@ cd "$(dirname "$0")"
 profile=release
 precision=double
 build_only=0
+nvidia=1
+[[ "${TOYCLIM_NO_NVIDIA:-0}" == 1 ]] && nvidia=0
 while [[ $# -gt 0 ]]; do
   case "$1" in
     --debug) profile=debug; shift ;;
     --single) precision=single; shift ;;
     --build-only) build_only=1; shift ;;
+    --no-nvidia) nvidia=0; shift ;;
     *) break ;;
   esac
 done
@@ -57,4 +64,9 @@ cp "target/$profile/libtoyclim_godot.so" godot/bin/.libtoyclim_godot.so.tmp
 mv -f godot/bin/.libtoyclim_godot.so.tmp godot/bin/libtoyclim_godot.so
 
 [[ $build_only == 1 ]] && exit 0
+# an NVIDIA GPU (its driver loaded): render on it, unless the caller chose a GPU already
+if [[ $nvidia == 1 && -r /proc/driver/nvidia/version && -z "${__GLX_VENDOR_LIBRARY_NAME:-}" ]]; then
+  export __NV_PRIME_RENDER_OFFLOAD=1 __GLX_VENDOR_LIBRARY_NAME=nvidia __VK_LAYER_NV_optimus=NVIDIA_only
+  echo "Rendering on the NVIDIA GPU (--no-nvidia to keep the default one)"
+fi
 exec "$godot_bin" --path godot "$@"

@@ -78,6 +78,11 @@ var raw_var := ""
 var raw_level := 0
 var playing := false
 var play_accum := 0.0
+## Smooth playback at "Now" (play.gd); its note in the caption while it plays.
+var play
+var play_note := ""
+## The map shown cannot play the light way (the old step-and-refresh is used).
+var play_failed := false
 var projection := 0  # 0 globe, 1 map, 2 equal-area map
 
 var globe_mat: ShaderMaterial
@@ -135,6 +140,9 @@ var bake_strip := -1
 ## the process frame the last strip was queued in
 var bake_frame := -1
 var bake_next := {}
+## The texture the drawing under way goes into.
+var bake_back: SubViewport = null
+var bake_size := Vector2i.ZERO
 ## The caption without the note on an older drawn hour, and its end (`_set_caption`).
 var caption_head := ""
 var caption_tail := ""
@@ -163,8 +171,10 @@ func setup(host_: Node, layer: CanvasLayer, seq: Texture2D, div: Texture2D) -> v
 	map_mat = ShaderMaterial.new()
 	map_mat.shader = load("res://shaders/atlas_map.gdshader")
 	flow = FlowLayer.new()
+	flow.ex = self
 	add_child(flow)
 	_set_param("particles", flow.texture())
+	play = load("res://explorer/play.gd").new(self)
 	_build_ui(layer)
 
 
@@ -177,6 +187,10 @@ func open_archive(path: String) -> bool:
 		push_error("cannot open run %s: %s" % [path, archive.get_last_error()])
 		archive = null
 		return false
+	# drawn hours kept on disk beside the run (owner, 2026-12-18, ruling 2): --play-disk=<MB>,
+	# 0 for none (default 2048)
+	if host != null and host.args.has("play-disk"):
+		archive.set_play_disk(int(host.args["play-disk"]))
 	model = null
 	info = archive.get_info()
 	_set_tex("relief", archive.get_relief())
@@ -550,8 +564,18 @@ func process(dt: float) -> void:
 		refresh()
 	if not playing:
 		return
+	if scale != 3 and play.kind == "" and archive != null and archive.play_memory().z > 0:
+		# left "Now" while playing: free the read-ahead
+		play.release()
+	# "Now" of a saved run: the light step with hours prepared ahead (play.gd)
+	if scale == 3 and archive != null and not play_failed:
+		if play.kind == "" and not play.start():
+			play_failed = true
+		if play.kind != "":
+			play.process(dt)
+			return
 	play_accum += dt
-	var period := 0.12 if scale == 3 else 0.8
+	var period: float = (0.12 if scale == 3 else 0.8) * play.SPEEDS[1] / play.SPEEDS[play.speed]
 	if play_accum >= period:
 		if _detail_on():
 			# play only as fast as the hours are drawn: step when the next one is ready
@@ -570,6 +594,10 @@ func process(dt: float) -> void:
 
 ## Re-draw the current map; called on any change and, in live mode, on new snapshots.
 func refresh() -> void:
+	# any change but the play's own: leave the light step (it starts again on the next frame)
+	if play != null and play.kind != "" and not play.finishing:
+		play.abort()
+	play_failed = false
 	if not expert_raw and reasons.get(map_id, "") != "":
 		# asked for a map this source cannot draw (--map-id, a new source): say why, show another
 		fallback_note = "%s is not available here: %s" % [defs[map_id].title, reasons[map_id]]
@@ -709,6 +737,7 @@ func refresh() -> void:
 	if not flow_on:
 		flow.hide_flow()
 	_set_param("has_particles", flow_on)
+	_set_param("particles_sea_only", flow_on and map_id == "ocean")
 	_set_param("has_iso", iso_on)
 	ui.marks.queue_redraw()
 	detail_note = ""
@@ -927,7 +956,7 @@ func _set_caption() -> void:
 	var cap := caption_head
 	if detail_shown and det_baked_index != index:
 		cap += " " + VIEW_DRAWN_OLDER % _now_label(det_baked_index)
-	ui.caption.text = "" if expert_raw else cap + caption_tail
+	ui.caption.text = "" if expert_raw else cap + caption_tail + (" " + play_note if play_note != "" else "")
 
 
 ## Draw hour `i` (drawn by ClimateArchive) into the hidden detail texture, on the GPU
@@ -938,8 +967,16 @@ func _bake_detail(i: int) -> bool:
 	if not r.has("cells0"):
 		detail_note = "Drawn detail is not available at this step: " + archive.get_last_error()
 		return false
+	return _bake_dict(r, {"key": _det_key(i), "index": i, "water": r["has_water"],
+			"r_liquid": r["r_liquid"], "ms": r.get("drawn_ms", 0.0)})
+
+
+## Draw the drawing `r` (as get_detail gives it) into a hidden detail texture, in strips;
+## `next` says what it is (bake_next; {"play": true}: a drawing of the playback, play.gd).
+func _bake_dict(r: Dictionary, next: Dictionary) -> bool:
 	if bake_vps.is_empty():
 		_make_bake(r["tex_w"], r["tex_h"])
+	_ensure_bake_vps(3 if next.get("play", false) else 2)
 	# the model cell at each texel, once per run (worked out on the CPU in f64)
 	var run_id := "%d" % archive.get_instance_id()
 	if bake_map_for != run_id:
@@ -971,8 +1008,8 @@ func _bake_detail(i: int) -> bool:
 	bake_mat.set_shader_parameter("det_has_water", r["has_water"])
 	bake_mat.set_shader_parameter("det_tau", r["tau_per_water"])
 	# a drawing begun for another hour starts again from the first strip
-	bake_next = {"key": _det_key(i), "index": i, "water": r["has_water"],
-			"r_liquid": r["r_liquid"], "ms": r.get("drawn_ms", 0.0)}
+	bake_next = next
+	bake_back = null
 	bake_strip = 0
 	bake_frame = -1
 	_bake_step()
@@ -995,7 +1032,13 @@ func _bake_step() -> void:
 	if frame == bake_frame:
 		return
 	bake_frame = frame
-	var back := bake_vps[1] if bake_vp == bake_vps[0] else bake_vps[0]
+	# not the texture shown, nor (playback) the one faded out
+	if bake_back == null:
+		for vp in bake_vps:
+			if vp != bake_vp and vp != play.det_prev_vp:
+				bake_back = vp
+				break
+	var back := bake_back
 	if bake_strip < BAKE_STRIPS:
 		var rect := bake_rects[bake_vps.find(back)]
 		var h := back.size.y / BAKE_STRIPS
@@ -1006,6 +1049,12 @@ func _bake_step() -> void:
 		bake_strip += 1
 		return
 	bake_strip = -1
+	bake_back = null
+	if bake_next.get("play", false):
+		# a drawing of the playback: play.gd shows it when the play reaches its time
+		bake_next = {}
+		play.baked(back)
+		return
 	bake_vp = back
 	_set_param("det_tex", back.get_texture())
 	var light: bool = detail_shown and det_water == bake_next["water"] \
@@ -1031,7 +1080,18 @@ func _bake_step() -> void:
 func _make_bake(w: int, h: int) -> void:
 	bake_mat = ShaderMaterial.new()
 	bake_mat.shader = load("res://shaders/detail_bake.gdshader")
-	for k in 2:
+	bake_size = Vector2i(w, h)
+	_ensure_bake_vps(2)
+	bake_vp = bake_vps[1]
+
+
+## At least `n` detail textures (playback fades between two while a third is drawn).
+func _ensure_bake_vps(n: int) -> void:
+	if bake_mat == null:
+		return
+	var w := bake_size.x
+	var h := bake_size.y
+	for k in maxi(n - bake_vps.size(), 0):
 		var vp := SubViewport.new()
 		vp.size = Vector2i(w, h)
 		vp.use_hdr_2d = true
@@ -1046,7 +1106,6 @@ func _make_bake(w: int, h: int) -> void:
 		add_child(vp)
 		bake_vps.append(vp)
 		bake_rects.append(rect)
-	bake_vp = bake_vps[1]
 
 
 func _set_bake_tex(name: String, img: Image) -> void:
@@ -1590,6 +1649,13 @@ func _build_ui(layer: CanvasLayer) -> void:
 	ui.play.custom_minimum_size = Vector2(36, 0)
 	ui.play.pressed.connect(_toggle_play)
 	row.add_child(ui.play)
+	ui.speed = OptionButton.new()
+	for n in play.SPEED_NAMES:
+		ui.speed.add_item(n)
+	ui.speed.select(play.speed)
+	ui.speed.tooltip_text = "Play speed: %s saved steps per second" % " / ".join(play.SPEEDS.map(func(x): return "%d" % x))
+	ui.speed.item_selected.connect(func(i): play.speed = i)
+	row.add_child(ui.speed)
 	ui.slider = HSlider.new()
 	ui.slider.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	ui.slider.size_flags_vertical = Control.SIZE_SHRINK_CENTER
@@ -1658,6 +1724,10 @@ func _sync_controls() -> void:
 ## Play or pause the timeline (with drawn detail, as fast as its hours are drawn).
 func _toggle_play() -> void:
 	playing = not playing
+	play_failed = false
+	if not playing:
+		# a paused picture is always a saved hour
+		play.stop()
 	ui.play.text = "❚❚" if playing else "▶"
 
 

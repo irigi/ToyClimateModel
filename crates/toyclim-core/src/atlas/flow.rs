@@ -436,10 +436,14 @@ impl Explorer {
         let maxang = (1.5e6 / radius).max(1.6 * std::f64::consts::PI / g.nlat as f64);
         let cosmax = maxang.cos();
         let mut centres = Vec::new();
-        let xyz = |j: usize, k: usize| {
-            let (la, lo) = (g.lat[j], g.lon[k]);
-            [la.cos() * lo.cos(), la.cos() * lo.sin(), la.sin()]
-        };
+        // unit vectors of the cell centres, once (the same values as computed per pair)
+        let pts: Vec<[f64; 3]> = (0..g.nlat * g.nlon)
+            .map(|i| {
+                let (la, lo) = (g.lat[i / g.nlon], g.lon[i % g.nlon]);
+                [la.cos() * lo.cos(), la.cos() * lo.sin(), la.sin()]
+            })
+            .collect();
+        let xyz = |j: usize, k: usize| pts[j * g.nlon + k];
         for j in 0..g.nlat {
             if g.lat[j].abs() > 75f64.to_radians() {
                 continue;
