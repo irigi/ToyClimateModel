@@ -11,7 +11,7 @@ pub fn build_model(cfg: &Config) -> Result<Box<dyn Model>, String> {
         log::warn!("outside the supported envelope: {w}");
     }
     for w in cfg.tested_range_notes() {
-        log::warn!("OUTSIDE THE TESTED RANGE: {w}");
+        log::warn!("tested range: {w}");
     }
     match cfg.model {
         ModelKind::ShallowWater => Ok(Box::new(crate::shallow_water::from_config(cfg)?)),

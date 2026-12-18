@@ -238,7 +238,10 @@ fn tested_range_notes_name_the_surface_pressure() {
         let n = c.tested_range_notes().join("\n");
         assert_eq!(!n.is_empty(), outside, "{p}: {n}");
         if outside {
-            assert!(n.contains("tested range 0.5–3 bar"), "{n}");
+            assert!(
+                n.contains("outside the range this model has been tested in (0.5–3 bar"),
+                "{n}"
+            );
         }
     }
 }

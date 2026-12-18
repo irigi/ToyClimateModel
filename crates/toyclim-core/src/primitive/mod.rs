@@ -396,7 +396,7 @@ impl Model for Primitive {
                     .health
                     .record_surface(time, &ts, &g.weights, &g.lat, &g.lon)
                 {
-                    log::warn!("OUTSIDE THE TESTED RANGE: {m}");
+                    log::warn!("tested range: {m}");
                 }
             }
         }
