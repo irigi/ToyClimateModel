@@ -39,3 +39,39 @@ pub fn envelope_warnings(cfg: &super::Config) -> Vec<String> {
     }
     w
 }
+
+/// The tested range (owner, 2026-12-18, question 111; the limits are a PROPOSAL until the
+/// owner rules): narrower than the supported envelope above, it is where the full moist
+/// physics has actually been run and looked at. A run outside it is not refused; it says so
+/// at the start (surface pressure) or on the first step outside (surface temperature), in
+/// the log and in the run-health record.
+///
+/// Mean surface pressure \[bar\]: 0.5, 1 and 3 bar aquaplanets ran 200–240 days (P7 entries
+/// of 2026-12-17); 0.3 bar crashes on day 6 without `[convection] release_cape` and runs 200
+/// days with it (question 91).
+pub const TESTED_SURFACE_PRESSURE_BAR: (f64, f64) = (0.5, 3.0);
+/// Global-mean surface (skin) temperature \[K\], any step: Earth T21 286.1–290.6 (5-daily
+/// snapshots, years 2–4), the aquaplanet with the sea 15 K warmer 301.3.
+pub const TESTED_GLOBAL_TS_K: (f64, f64) = (285.0, 302.0);
+/// Surface temperature of any cell \[K\], any step: Earth T21 183.6–323.4 (5-daily snapshots,
+/// years 2–4); the Linsenmeier (2015) obliquity-90° case leaves the dilute envelope at a
+/// 328 K summer pole (question 42).
+pub const TESTED_CELL_TS_K: (f64, f64) = (180.0, 325.0);
+
+/// Notes for a configuration whose mean surface pressure is outside the tested range
+/// ([`TESTED_SURFACE_PRESSURE_BAR`]); empty inside it.
+pub fn tested_range_notes(cfg: &super::Config) -> Vec<String> {
+    let Ok(p) = cfg.planet.resolve() else {
+        return Vec::new();
+    };
+    let (lo, hi) = TESTED_SURFACE_PRESSURE_BAR;
+    let bar = p.p0 / 1e5;
+    if (lo..=hi).contains(&bar) {
+        Vec::new()
+    } else {
+        vec![format!(
+            "mean surface pressure {bar:.3} bar is outside the tested range {lo}–{hi} bar \
+             (question 111): the full physics has not been run there; read the results with care"
+        )]
+    }
+}
