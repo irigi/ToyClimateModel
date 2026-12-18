@@ -52,6 +52,9 @@ mod crust_tests;
 mod edge;
 #[cfg(test)]
 mod evolve_tests;
+mod hotspot;
+#[cfg(test)]
+mod hotspot_tests;
 mod moment;
 pub mod motion;
 mod pieces;
@@ -94,6 +97,11 @@ pub struct PlateCrust {
     /// edge trembling about a cell feeds no arc).
     #[serde(default)]
     pub under: Option<u64>,
+    /// Plume crust on an ocean cell \[m\]: oceanic plateau crust from a hotspot (design 5.7), part of
+    /// `thickness`; it sinks with the cell (no source for a share accreted, owner's ruling 7 of
+    /// question 107) and is continental `plume` if the cell turns. 0 on continents.
+    #[serde(default)]
+    pub plume: f64,
 }
 
 /// A rigid **piece** (design 5.1) with its extent and its crust. A *plate* is the group of pieces
@@ -615,6 +623,7 @@ impl Plates {
                                 belt: None,
                                 rest: None,
                                 under: None,
+                                plume: 0.0,
                             });
                             self.budget.new_ocean_area += area;
                             opened.push((p, k));
@@ -633,8 +642,13 @@ impl Plates {
                     }
                 }
                 if b > keep {
+                    if let Some(c) = pl.crust[k].filter(|c| !c.continental) {
+                        // plume crust sinks (5.7, ruling 7 of question 107)
+                        self.budget.plume_sunk += c.plume * area;
+                    }
                     if let Some(c) = pl.crust[k].filter(|c| c.under.is_some()) {
-                        let magma = (c.thickness - NEW_OCEAN_CRUST_THICKNESS).max(0.0) * area;
+                        let magma =
+                            (c.thickness - NEW_OCEAN_CRUST_THICKNESS - c.plume).max(0.0) * area;
                         let x = pl.to_world(self.grid.pos[k]);
                         sunk.push((c.under.expect("under"), x, area, magma));
                     }
@@ -674,6 +688,7 @@ impl Plates {
         }
         self.join_collided(&edge);
         self.decay_belts(dt);
+        self.plumes(dt);
         self.drop_empty_pieces();
     }
 }

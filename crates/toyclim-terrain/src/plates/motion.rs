@@ -69,6 +69,8 @@ pub struct Evolution {
     pub next_rift: f64,
     /// Steps at which all plates were slowed to keep the fastest at the cap.
     pub slowed: usize,
+    /// Hotspots: points fixed in the world frame (design 5.7; `generate::start` draws them).
+    pub hotspots: Vec<V3>,
 }
 
 impl Plates {

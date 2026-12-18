@@ -75,6 +75,12 @@ pub struct Settings {
     /// (2009), p. 88: rifted margins with a continent–ocean transition 50 km wide (volcanic) or 150 km
     /// (non-volcanic), half of each; the mean, 100 km. 0: no stretching.
     pub stretch_km: f64,
+    /// Crust the hotspots under ocean crust add together \[km³/a\] (design 5.7). **Source:** Clift et al.
+    /// (2009), section 7.1: oceanic plateaus, 1.1 km³/a.
+    pub plume_ocean_km3_per_yr: f64,
+    /// Crust the hotspots under continental crust add together \[km³/a\]. **Source:** Clift et al.
+    /// (2009), abstract and section 7.2: continental flood basalts with their roots, 0.12 km³/a.
+    pub plume_continent_km3_per_yr: f64,
 }
 
 impl Default for Settings {
@@ -91,6 +97,8 @@ impl Default for Settings {
             arc_distance_km: 150.0,
             arc_accretion: 0.88,
             stretch_km: 100.0,
+            plume_ocean_km3_per_yr: 1.1,
+            plume_continent_km3_per_yr: 0.12,
         }
     }
 }

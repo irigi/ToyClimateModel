@@ -856,3 +856,19 @@ Moved unchanged from `docs/progress.md` on 2026-12-05 (question 16, with the own
     **Owner ruling (2026-12-17, "Correction to the crust budget order"):** the share is Clift's, about a tenth (river
     export 1.8 km³/a, 1.65 subducted: f = 0.083); the yield is Table 1's (net 847 m used, gross 1308 m a sensitivity run);
     chosen from the papers, never to reach an area. Built in PR F1. Resolved.
+
+107. **P10 F1: plate activity, half of Bird's new sea floor** (entry 2026-12-17 (7), step 10). The model makes 1.57–1.91
+    km²/a against Bird's 3.41; ridge length is Earth's, the opening speed 0.5–0.8 of Bird's 46.6 mm/a, and only 5 plates.
+    Measured: min_plates 7–8 give +15 to +46 % sea floor, arcs +24 to +54 %, area −0.05 to +0.02; faster speeds alone
+    nothing. Proposal (resting on Bird 2003): (a) **the smallest number of plates from Bird's plate areas**: as many plates
+    as Bird's largest plates that cover a stated share of the surface (expected 7–8; needs Bird's Table 1 areas, so **the
+    PDF, please**: Wiley and peterbird.name refuse the download); (b) then, if sea floor stays short, find why the opening
+    speed at ridges stays below Bird's while the plate speeds are his (a check of the net-rotation removal and of the speed
+    after joins), before any change to speeds; (c) or keep 5 and record the half. Not adopted; hotspots (5.7) wait for the
+    answer.
+    **Owner ruling (2026-12-17, "Question 107 answered"):** (1) a world keeps its water, set at the start; row 2 on the
+    start, the end's water = the start's to 1e-9; (2) min_plates 7, Bird's plates > 1 sr; (3) joins keep the clock, splits
+    start one; (4) turned cells keep no ocean crust, no partial pit; (5) stretching at opening coasts (sourced width, else
+    300 km as assumption) and accretion of sunk arcs, share 0.88; (6) no parameter chosen to reach an area; (7) hotspots
+    with sourced rates, plateau crust accreted only with a sourced share. Built in #80, #81 and PR 3 (entry 2026-12-18).
+    Resolved.

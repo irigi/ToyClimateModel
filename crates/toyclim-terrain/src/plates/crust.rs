@@ -93,6 +93,17 @@ pub struct Budget {
     /// Continental area of the start \[sr\] (set with the water, `generate::set_water`).
     #[serde(default)]
     pub continental_area_start: f64,
+    /// Crust the hotspots made, on ocean and continents \[sr·m\] (design 5.7; on continents it is
+    /// `plume`).
+    #[serde(default)]
+    pub plume_made: f64,
+    /// Hotspot crust not added \[sr·m\]: its cell at h_max, or sea floor as high as continental crust
+    /// at h_max.
+    #[serde(default)]
+    pub plume_capped: f64,
+    /// Plume crust on sea floor that went under and sank \[sr·m\] (no share accreted: ruling 7).
+    #[serde(default)]
+    pub plume_sunk: f64,
 }
 
 /// Sea floor that went under and was dropped: (id of the piece it went under, world point, area
@@ -222,8 +233,12 @@ impl Plates {
         let area = self.grid.area[k];
         let c = self.plates[r].crust[k].as_mut().expect("crust");
         let magma = (c.thickness - NEW_OCEAN_CRUST_THICKNESS).max(0.0);
+        // plume crust on it (5.7) becomes continental `plume`, the rest of the magma `arc`
+        let plume = c.plume.min(magma);
         c.thickness = magma;
-        self.budget.arc += magma * area;
+        c.plume = 0.0;
+        self.budget.arc += (magma - plume) * area;
+        self.budget.plume += plume * area;
         self.budget.turned_area += area;
     }
 
@@ -314,7 +329,10 @@ impl Plates {
         } else if hc > 0.0 && c.thickness >= hc {
             c.continental = true;
             c.rest = Some(hc);
-            Some(c.thickness)
+            // plume crust on it (5.7) becomes continental `plume`
+            let plume = std::mem::take(&mut c.plume);
+            self.budget.plume += plume * a;
+            Some(c.thickness - plume)
         } else {
             None
         };

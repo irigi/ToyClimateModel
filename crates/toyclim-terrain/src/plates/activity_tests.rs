@@ -36,6 +36,7 @@ fn crust(continental: bool, thickness: f64) -> PlateCrust {
         belt: None,
         rest: None,
         under: None,
+        plume: 0.0,
     }
 }
 
