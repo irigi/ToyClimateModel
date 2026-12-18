@@ -479,3 +479,6 @@ are in `docs/papers/tropical_cyclones.md` §7. Where the build differs from §12
   hourly month; beyond 16 the viewer counts those left out); without the 5-daily T and q profiles no storm is drawn
   and the caption says why.
 
+- **Listing for records** (2026-12-18): `toyclim storms <run>` writes every point of every track of the model's vortices
+  (`listing`, `all_tracks`), read by `tools/storm_stats.py`, which compares with IBTrACS (`docs/storm-statistics.md`).
+  A record only; nothing in the rules is tuned to it.

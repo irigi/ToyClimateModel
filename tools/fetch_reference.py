@@ -14,6 +14,8 @@ writes regridded arrays to `reference/derived/`:
 - `SOURCES.md`: URL, download date, citation and licence of every source.
 - CERES EBAF TOA fluxes, CRE and cloud area (`*_ceres.npy`, monthly), for the P4 cloud
   comparison (`tools/cre_bands.py`).
+- IBTrACS v04r01 tropical cyclone best tracks since 1980 (raw netCDF only, read by
+  `tools/storm_stats.py`; `--only ibtracs` fetches it alone).
 
 Regridding: the source is interpolated bilinearly (periodic in longitude) onto a 0.25°
 grid, then box-averaged onto the Gaussian cells (cell edges from the Gaussian weights,
@@ -180,6 +182,16 @@ SOURCES = {
         "HATS_global_CCl4.txt",
         "Montzka et al., NOAA GML HATS combined data set, CCl4 global means.",
         "public domain (NOAA GML)"),
+    "ibtracs": (
+        "https://www.ncei.noaa.gov/data/international-best-track-archive-for-climate-"
+        "stewardship-ibtracs/v04r01/access/netcdf/IBTrACS.since1980.v04r01.nc",
+        "IBTrACS.since1980.v04r01.nc",
+        "Knapp, K. R., Kruk, M. C., Levinson, D. H., Diamond, H. J. & Neumann, C. J. (2010): "
+        "The International Best Track Archive for Climate Stewardship (IBTrACS): unifying "
+        "tropical cyclone best track data. Bull. Amer. Meteor. Soc. 91, 363-376, "
+        "doi:10.1175/2009BAMS2755.1. Data: Gahtan, J. et al. (2024): IBTrACS Project, "
+        "Version 4r01, subset since 1980, NOAA NCEI, doi:10.25921/82ty-9e16.",
+        "publicly available from NOAA NCEI (no licence stated; citation requested)"),
 }
 
 
@@ -461,9 +473,21 @@ def main():
     ap.add_argument("--download-only", action="store_true")
     ap.add_argument("--force", action="store_true", help="download again")
     ap.add_argument("--truncations", type=int, nargs="+", default=[21, 42])
+    ap.add_argument("--only", nargs="+", choices=sorted(SOURCES),
+                    help="download only these sources, each with a note raw/<source>/SOURCE.md "
+                    "(nothing is derived; derived/SOURCES.md is left alone)")
     a = ap.parse_args()
-    download(SOURCES, a.force)
-    if not a.download_only:
+    download(a.only or SOURCES, a.force)
+    if a.only:
+        # the shared list (`derived/SOURCES.md`) is written only by a full run: a source
+        # fetched alone gets its note beside its file
+        for name in a.only:
+            url, _, cit, lic = SOURCES[name]
+            stamp = (RAW / name / "DOWNLOADED").read_text().strip()
+            (RAW / name / "SOURCE.md").write_text(
+                f"# {name}\n\n- URL: {url}\n- downloaded: {stamp}\n- citation: {cit}\n"
+                f"- licence: {lic}\n")
+    elif not a.download_only:
         derive(a.truncations)
 
 
