@@ -3737,13 +3737,15 @@ Files: `tools/rivers.py`, `tools/test_rivers.py` and `tools/rivers_reference.jso
   in longitude.
 - **Flow directions (D8):** each cell drains to its steepest-descent neighbour on the filled surface where one is lower;
   on flats it drains to its flood parent. The tests check that every receiver was popped earlier, so no path can cycle.
-- **Runoff:** the model's annual-mean `mrro`, downscaled with each model cell's mean kept. Without `mrro`, P − E over
-  land with negative values set to 0 stands in; it is labelled a stand-in and is not an acceptance value.
+- **Runoff:** the model's annual-mean `mrro`. It is a cell mean (land runoff × land fraction), so each model cell's
+  runoff × area goes onto that cell's fine *land* cells. A model cell with no fine land loses its runoff, and the
+  share lost is reported. Without `mrro`, the cell's P − E (negatives set to 0) × its land fraction stands in; it is
+  labelled a stand-in and is not an acceptance value.
 - **Lakes:** all filled depressions are open (lake gain 0). Which of them hold water, and which basins are closed,
   needs a lake water balance with open-water evaporation, so it waits for the potential evaporation (question 23).
 
 ### Measured
-`tools/test_rivers.py` (rules written before the first run), 17 checks, 0 failed:
+`tools/test_rivers.py` (rules 1–7 written before the first run, rule 8 after the review), 24 checks, 0 failed:
 - tilted plane: budget error 0;
 - bowl: a 300.0 m lake filled to the rim, nothing outside it, budget error 2e-16;
 - two basins: each sea gets its side's runoff;
@@ -3751,11 +3753,14 @@ Files: `tools/rivers.py`, `tools/test_rivers.py` and `tools/rivers_reference.jso
 - receivers popped earlier, no cycles;
 - connected sea: an inland pit stays land.
 
-| run | grid | runoff | total runoff [m³/s] | to the sea | filled share of land | time |
-|---|---|---|---|---|---|---|
-| Earth `q56/t42_gate_x81` | 720×1440 | `mrro` | 1.355e6 | equal (0 rel.) | 0.118 | 6.0 s |
-| test world `q50/records/testworld_s1` | 180×360 | P − E stand-in | 1.441e6 | equal | 0.113 | 0.2 s |
-| TropoPlate `q50/records/tropoplate_t42_year` | 720×1440 | P − E stand-in | 1.584e6 | equal | 0.092 | 8.4 s |
+| run | grid | runoff | model total [m³/s] | not routed (no fine land) | to the sea − routed | filled share of land | time |
+|---|---|---|---|---|---|---|---|
+| Earth `q56/t42_gate_x81` | 720×1440 | `mrro` | 1.4854e6 | 2.6e-4 | 1.6e-16 rel. | 0.118 | 4.7 s |
+| test world `q50/records/testworld_s1` | 180×360 | P − E stand-in | 1.4241e6 | 0 | 0 | 0.113 | 0.3 s |
+| TropoPlate `q50/records/tropoplate_t42_year` | 720×1440 | P − E stand-in | 1.5742e6 | 1.5e-4 | 1.5e-16 | 0.092 | 7.3 s |
+
+The Earth total, 1.49e6 m³/s (47,000 km³ a year), is about the observed continental runoff of roughly 40,000 km³ a year
+(expected only, from memory; not a criterion).
 
 **Earth record on x81 (not acceptance: not the accepted run, and the reference source is question 120).**
 - The reference list was fixed before any routing (`tools/rivers_reference.json`). The model's discharge at each river's
@@ -3763,22 +3768,23 @@ Files: `tools/rivers.py`, `tools/test_rivers.py` and `tools/rivers_reference.jso
 
 | river | observed [m³/s] | model x81 | rank |
 |---|---|---|---|
-| Amazon | 209000 | 126912 | 1 |
-| Congo | 41400 | 93657 | 2 |
-| Ganges-Brahmaputra | 42800 | 20239 | 11 |
-| Orinoco | 39000 | 19736 | 12 |
-| Yangtze | 31900 | 34987 | 5 |
-| Mississippi | 21300 | 4864 | 47 |
-| Yenisei | 20200 | 13574 | 19 |
-| Parana | 19706 | 15075 | 15 |
-| Lena | 18300 | 16050 | 14 |
-| Mekong | 16010 | 21244 | 10 |
+| Amazon | 209000 | 127397 | 1 |
+| Congo | 41400 | 93698 | 2 |
+| Ganges-Brahmaputra | 42800 | 53430 (two mouths) | 3 |
+| Orinoco | 39000 | 19842 | 12 |
+| Yangtze | 31900 | 35113 | 5 |
+| Mississippi | 21300 | 4874 | 48 |
+| Yenisei | 20200 | 13583 | 19 |
+| Parana | 19706 | 15109 | 15 |
+| Lena | 18300 | 16091 | 14 |
+| Mekong | 16010 | 21907 | 10 |
 
-- 9 of 10 are among the model's 20 largest (SPEC P8: at least 7).
+- 9 of 10 are among the model's 20 largest (SPEC P8: at least 7); each model basin counts once.
 - The Mississippi basin is routed correctly: the Missouri, the Ohio and the upper Mississippi end at one Gulf mouth.
   Its low discharge is the run's runoff over North America, not the routing.
-- The Ganges and the Brahmaputra reach the sea at two neighbouring mouths (23.9°N 88.4°E and 89.6°E). The point method
-  counts only the Ganges's.
+- The Ganges and the Brahmaputra reach the sea at two neighbouring mouths (23.9°N 88.4°E and 89.6°E). The reference
+  river therefore has two points, and the discharges at its distinct mouths are added. The Brahmaputra point was added
+  after this routing (code review); the ranking with the Ganges point alone was rank 11 (20,239 m³/s).
 - The Nile reaches the sea at 30.9°N 28.9°E, through the filled Qattara depression (El Alamein), not at the delta. The
   narrow valley is lost at 0.25°.
 - The Volga ends at 50.1°N, at the edge of the T42 Caspian.
@@ -3799,8 +3805,20 @@ Files: `tools/rivers.py`, `tools/test_rivers.py` and `tools/rivers_reference.jso
   - The interior is dry (P − E ≤ 0 gives no runoff, so the stand-in has no channels there).
   - The rivers drain the wet south coast.
 
+### Review (`/code-review medium`) and fixes
+Five findings, all fixed; rule 8 of `tools/test_rivers.py` tests them:
+1. Coastal runoff was spread over sea pixels and lost, unseen by the budget. It now goes onto fine land, and the share
+   lost is reported against Σ mrro × area: on x81 1.355e6 became 1.485e6 m³/s routed.
+2. A world without sea read receiver −1 as the last cell of the grid. It now ends in a sink.
+3. A `--res` coarser than the model rows crashed.
+4. Two rivers in one model basin counted twice.
+5. The Ganges-Brahmaputra had only one mouth's discharge.
+
+The stand-in was also changed: it was the cell's P − E over all fine land, and is now (P − E)+ × land fraction, like
+`mrro`. Without the factor, the "model total" counted open-ocean P − E.
+
 ### Checks
-- `/code-review medium` and `scripts/check`: see the PR.
+- `scripts/check`: see the PR.
 
 ### Not done
 - Lake water balance and closed basins (question 23 waits for the potential evaporation).

@@ -16,6 +16,12 @@ RULE (written 2026-12-18 before the first run of this test):
 7. Sea: a below-sea-level pit inside a continent, land in the model, stays land (a filled
    depression that drains); a below-sea-level cell connected to the model's ocean is sea, also
    across 0°E.
+8. (Added after the code review, 2026-12-18.) (a) Runoff on a synthetic run (a fake run with an
+   `mrro` field, mixed land and sea cells): the routed runoff equals Σ mrro × model cell area over
+   the model cells that hold fine land, to 1e-9, and the share not routed is that of the cells
+   without fine land. (b) A world without sea routes into a sink: outflow to sinks = runoff to 1e-9,
+   no index −1 wraps. (c) --res coarser than the model rows does not crash. (d) Two reference rivers
+   in one model basin count once.
 
 Usage: .venv/bin/python -I tools/test_rivers.py
 """
@@ -59,6 +65,77 @@ def common(res, sea, name):
     earlier = np.all(~land[r] | (pop[r] < np.arange(order.size)))
     check(f"5. {name}: every land cell has a receiver popped earlier", ok_rec and earlier)
     check(f"6. {name}: W >= z (lake depth >= 0)", np.all(res["lake"] >= 0))
+
+
+def test_review():
+    import tempfile
+    import test_downscale as td
+    from world_data import open_run
+    with tempfile.TemporaryDirectory() as tmp:
+        d, _ = td.fake_world(pathlib.Path(tmp) / "w", nlat=8)
+        w = open_run(d)
+        rng = np.random.default_rng(3)
+        mrro = rng.uniform(0, 2e-5, (12, w.nlat, w.nlon)).astype(np.float32)
+        np.save(d / "climatology/monthly_mrro.npy", mrro)
+        h = np.asarray(w.heightmap())
+        jr, kc = w.cells_of(*h.shape)
+        num = np.zeros((w.nlat, w.nlon))
+        den = np.zeros((w.nlat, w.nlon))
+        cosr = np.cos(np.pi / 2 - np.pi * (np.arange(h.shape[0]) + 0.5) / h.shape[0])[:, None] * np.ones((1, h.shape[1]))
+        idx = (jr[:, None] * np.ones((1, h.shape[1]), int), kc[None, :] * np.ones((h.shape[0], 1), int))
+        np.add.at(num, idx, cosr * (h > 0))
+        np.add.at(den, idx, cosr)
+        np.save(d / "fields/land_123456.npy", num / den)  # the model's land fraction, as box_average gives it
+        w = open_run(d)
+        for res, name in [(180 / 64, "fine"), (180 / 4, "coarser than the model rows")]:
+            nlat_f = int(round(180 / res))
+            nlon_f = 2 * nlat_f
+            relief = rivers.ds.FineRelief(w.heightmap(), nlat_f, nlon_f)
+            try:
+                elev, land = rivers.relief_on_grid(w, nlat_f, nlon_f, relief)
+                sea = rivers.connected_sea(land < 0.5, rivers.model_ocean_on_grid(w, nlat_f, nlon_f))
+                run, what, total = rivers.runoff_on_grid(w, nlat_f, nlon_f, sea)
+            except Exception as e:  # noqa: BLE001
+                check(f"8c. {name}: no crash", False, repr(e))
+                continue
+            check(f"8c. {name}: no crash", True)
+            if name != "fine":
+                continue
+            lat = np.pi / 2 - np.pi * (np.arange(nlat_f) + 0.5) / nlat_f
+            area = (w.radius ** 2 * (np.sin(lat + np.pi / (2 * nlat_f)) - np.sin(lat - np.pi / (2 * nlat_f)))
+                    * 2 * np.pi / nlon_f)
+            routed = float((run * area[:, None]).sum() / 1000)
+            jrow, kcol = w.cells_of(nlat_f, nlon_f)
+            has_land = np.zeros((w.nlat, w.nlon), bool)
+            np.logical_or.at(has_land, (jrow[:, None] * np.ones((1, nlon_f), int), kcol[None, :] * np.ones((nlat_f, 1), int)), ~sea)
+            # model cell areas exactly as the fine cells tile them
+            cell_area = np.zeros((w.nlat, w.nlon))
+            np.add.at(cell_area, (jrow[:, None] * np.ones((1, nlon_f), int), kcol[None, :] * np.ones((nlat_f, 1), int)),
+                      area[:, None] * np.ones((1, nlon_f)))
+            expect = float((mrro.astype(float).mean(0) * cell_area * has_land).sum() / 1000)
+            check("8a. runoff: routed = Σ mrro × area over cells with fine land", abs(routed - expect) <= 1e-9 * expect,
+                  f"rel. {abs(routed - expect) / expect:.1e}; {(~has_land).sum()} cells without fine land, of {has_land.size}")
+            check("8a. runoff: zero on the sea", (run[sea] == 0).all() and "mrro" in what)
+    # 8b. no sea
+    nlat, nlon = 20, 40
+    lat, (J, I) = grid(nlat, nlon)
+    sea0 = np.zeros((nlat, nlon), bool)
+    z0 = 100.0 + (J - 10.0) ** 2 + (I - 20.0) ** 2
+    run0 = np.full((nlat, nlon), 1e-5)
+    res = rivers.route(z0, sea0, run0, lat, R)
+    tin = res["q_local"].sum()
+    sink = res["outflow"].sum()
+    check("8b. no sea: everything reaches the sink", abs(sink - tin) <= 1e-9 * tin and res["outflow"][10, 20] == sink,
+          f"{sink:.6g} vs {tin:.6g}, at the pit {res['outflow'][10, 20]:.6g}")
+    check("8b. no sea: one basin, labelled by the pit", (res["basin"] == 10 * nlon + 20).all())
+    # 8d. two rivers in one basin
+    bas = np.zeros((4, 8), np.int64)
+    mq = np.zeros(32)
+    mq[0] = 10.0
+    out = rivers.compare({"rivers": [{"name": "A", "discharge_m3s": 1, "point": [60, 10]},
+                                     {"name": "B", "discharge_m3s": 1, "point": [-60, 200]}]}, bas, mq, 4, 8)
+    check("8d. one basin counts once", out["in_top20"] == 1 and out["rivers"][1]["shares_a_basin_with"] == ["A"],
+          str(out["in_top20"]))
 
 
 def main():
@@ -123,6 +200,7 @@ def main():
     sea7 = rivers.connected_sea(wet, model_ocean)
     check("7. sea: the inland pit stays land, the ocean across 0°E is sea",
           (not sea7[20, 40]) and sea7[:, 75:].all() and sea7[:, :3].all() and sea7.sum() == 8 * nlat)
+    test_review()
     print(f"test_rivers: {len(FAILS)} failed")
     sys.exit(1 if FAILS else 0)
 

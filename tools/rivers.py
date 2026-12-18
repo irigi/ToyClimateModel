@@ -21,10 +21,11 @@ Method (choices stated):
   the model counts as land (Qattara, Dead Sea, Tonle Sap at T42) is land: a depression that is
   filled and drains. (The first version took every cell below sea level as sea: the Qattara
   Depression then swallowed the Nile.) 8-connected, periodic in longitude, no step over a pole.
-- **Runoff.** The model's monthly `mrro` (runoff, kg m⁻² s⁻¹), annual mean, downscaled to the grid
-  with each model cell's mean kept (bilinear, negatives clipped, a factor per cell: as the
-  precipitation in `tools/downscale.py`), on land only. Without `mrro`: P − E over land, negative
-  values set to 0, labelled as a stand-in (not an acceptance value; P8 guide step 5).
+- **Runoff.** The model's monthly `mrro` (runoff, kg m⁻² s⁻¹, a cell mean), annual mean: each
+  model cell's runoff × area goes onto its fine land cells (bilinear shape, negatives clipped, a
+  factor per cell). Runoff of a model cell without fine land is not routed; its share is reported.
+  Without `mrro`: the cell's P − E (negatives set to 0) × its land fraction, labelled as a stand-in
+  (not an acceptance value; P8 guide step 5).
 - **Depression filling:** Priority-Flood, Barnes, Lehman & Mulla (2014, Computers & Geosciences 62,
   117–127, Algorithm 1; arXiv:1511.04463, read 2026-12-18): the ocean cells next to land are the
   "edge" cells pushed first; the lowest open cell is popped; each unvisited neighbour n is raised
@@ -159,17 +160,19 @@ def route(z, sea, runoff, lat, radius):
     r_land = rec[order]
     assert np.all((r_land < 0) | (~land_flat[np.maximum(r_land, 0)]) | (pop_index[np.maximum(r_land, 0)] < np.arange(order.size))), \
         "every receiver was popped earlier"
-    outflow = np.zeros(nlat * nlon)  # into each sea cell
+    outflow = np.zeros(nlat * nlon)  # into each sea cell; on a land cell: a sink (a world without sea)
     for c in order[::-1]:
         r = rec[c]
-        if land_flat[r]:
+        if r < 0:
+            outflow[c] += Q[c]
+        elif land_flat[r]:
             Q[r] += Q[c]
         else:
             outflow[r] += Q[c]
     basin = np.full(nlat * nlon, -1, np.int64)
     for c in order:  # receivers first: a cell's basin is its receiver's (or the sea cell it reaches)
         r = rec[c]
-        basin[c] = basin[r] if land_flat[r] else r
+        basin[c] = c if r < 0 else (basin[r] if land_flat[r] else r)
     Q[~land_flat] = 0.0
     return {"W": W, "rec": rec, "Q": Q.reshape(nlat, nlon), "outflow": outflow.reshape(nlat, nlon),
             "basin": basin.reshape(nlat, nlon), "lake": np.where(sea, 0.0, W - z),
@@ -199,32 +202,59 @@ def connected_sea(wet, seeds):
         sea = grow
 
 
-def runoff_on_grid(world, nlat, nlon, relief):
-    """Annual-mean runoff [kg m-2 s-1] on the routing grid, cell means kept; and its name."""
+def relief_on_grid(world, nlat, nlon, relief):
+    """Elevation and land share on the routing grid."""
+    elev = np.zeros((nlat, nlon))
+    land = np.zeros((nlat, nlon))
+    for r0 in range(0, nlat, 64):
+        r1 = min(r0 + 64, nlat)
+        elev[r0:r1], land[r0:r1] = relief.rows(r0, r1)
+    return elev, land
+
+
+def runoff_on_grid(world, nlat, nlon, sea):
+    """Annual-mean runoff [kg m-2 s-1] on the routing grid's land; and its name, and the model's total [m3/s].
+
+    The model's `mrro` is a cell mean (land runoff times the land fraction, `surface/mod.rs`), so each
+    model cell's runoff × area is put on the cell's fine *land* cells (bilinear shape, a factor per
+    cell; even where the shape is 0). A model cell with runoff but no fine land loses it: reported as
+    the share not routed. The P − E stand-in is treated alike (its cell mean includes the ocean part of
+    a coastal cell)."""
     try:
         r = world.monthly("mrro").mean(axis=0)
         what = "mrro (the model's runoff)"
     except MissingField:
-        r = world.monthly("precip").mean(axis=0) - world.monthly("evap").mean(axis=0)
-        what = "P - E over land, negatives set to 0 (STAND-IN: the run saved no mrro; not an acceptance value)"
-    r = np.maximum(r, 0.0)[None]
+        # cell-mean P − E (ocean part included) × the land fraction, as mrro is a land runoff × land fraction
+        r = np.maximum(world.monthly("precip").mean(axis=0) - world.monthly("evap").mean(axis=0), 0.0) \
+            * world.land_fraction()
+        what = ("(P - E)+ x land fraction (STAND-IN: the run saved no mrro; not an acceptance value)")
+    r = np.maximum(r, 0.0)
     lat = np.pi / 2 - np.pi * (np.arange(nlat) + 0.5) / nlat
     lon = 2 * np.pi * (np.arange(nlon) + 0.5) / nlon
     jrow, kcol = world.cells_of(nlat, nlon)
+    # Σ cell mean × area, with the model cells' areas as the routing grid tiles them (as routed below)
+    area = (world.radius ** 2 * (np.sin(lat + np.pi / (2 * nlat)) - np.sin(lat - np.pi / (2 * nlat))) * 2 * np.pi / nlon)
+    model_total = float((r[jrow][:, kcol] * area[:, None]).sum() / 1000.0)
+    r = r[None]
     K = np.zeros((nlon, world.nlon))
     K[np.arange(nlon), kcol] = 1.0
     cw = ds.lon_weights(world.nlon, lon)
     out = np.zeros((nlat, nlon))
-    elev = np.zeros((nlat, nlon))
-    land = np.zeros((nlat, nlon))
     for j in range(world.nlat):
         rows = np.nonzero(jrow == j)[0]
+        if rows.size == 0:  # --res coarser than the model rows: this row has no fine row
+            continue
         r0, r1 = rows[0], rows[-1] + 1
-        F = np.maximum(ds.bilinear(r, ds.lat_weights(world.lat, lat[r0:r1]), cw), 0.0)
-        F, _ = ds.keep_mean_multiplicative(F, r[:, j, :], np.cos(lat[r0:r1]), K, kcol)
-        out[r0:r1] = F[0]
-        elev[r0:r1], land[r0:r1] = relief.rows(r0, r1)
-    return out, elev, land, what
+        F = np.maximum(ds.bilinear(r, ds.lat_weights(world.lat, lat[r0:r1]), cw), 0.0)[0]
+        cw_ = np.cos(lat[r0:r1])[:, None]
+        m = (~sea[r0:r1]).astype(float)
+        want = (cw_ * np.ones_like(F)).sum(0) @ K * r[0, j]  # per model cell: Σ cos × the cell mean
+        have = (cw_ * F * m).sum(0) @ K
+        lw = (cw_ * m).sum(0) @ K
+        fac = np.where(have > 0, want / np.where(have > 0, have, 1.0), 0.0)
+        even = np.where((have <= 0) & (lw > 0), want / np.where(lw > 0, lw, 1.0), 0.0)
+        out[r0:r1] = m * (F * fac[kcol][None, :] + even[kcol][None, :])
+    return out, what, model_total
 
 
 def main():
@@ -247,12 +277,14 @@ def main():
     nlat = int(round(180.0 / a.res))
     nlon = 2 * nlat
     relief = ds.FineRelief(h, nlat, nlon)
-    runoff, elev, landshare, what = runoff_on_grid(w, nlat, nlon, relief)
+    elev, landshare = relief_on_grid(w, nlat, nlon, relief)
     sea = connected_sea(landshare < 0.5, model_ocean_on_grid(w, nlat, nlon))
+    runoff, what, model_total = runoff_on_grid(w, nlat, nlon, sea)
     lat = np.pi / 2 - np.pi * (np.arange(nlat) + 0.5) / nlat
     res = route(np.where(sea, np.minimum(elev, 0.0), elev), sea, runoff, lat, w.radius)
     total_in = float(res["q_local"].sum())
-    total_out = float(res["outflow"].sum())
+    total_out = float(res["outflow"][sea].sum())
+    total_sink = float(res["outflow"][~sea].sum())
     # largest basins by discharge at the mouth
     bas = res["basin"]
     mouth_q = res["outflow"].ravel()
@@ -275,8 +307,10 @@ def main():
                       "flood parent on flats; sea = below-sea-level cells connected to the model's ocean; "
                       "all filled depressions open (no lake water balance)",
             "inland_below_sea_level_cells_made_land": int(((landshare < 0.5) & ~sea).sum()),
-            "budget_m3s": {"runoff_total": total_in, "outflow_to_sea": total_out, "lake_gain": 0.0,
-                           "relative_error": abs(total_out - total_in) / max(total_in, 1e-300)},
+            "budget_m3s": {"model_runoff_total": model_total, "runoff_routed": total_in,
+                           "share_not_routed": 1.0 - total_in / max(model_total, 1e-300),
+                           "outflow_to_sea": total_out, "to_sinks_without_sea": total_sink, "lake_gain": 0.0,
+                           "relative_error": abs(total_out + total_sink - total_in) / max(total_in, 1e-300)},
             "filled_depression_share_of_land": float((area * (lake > 0.01)).sum() / (area * ~sea).sum()),
             "largest_basins": basins, "seconds": round(time.time() - t0, 1)}
     if a.reference:
@@ -284,10 +318,12 @@ def main():
     (out / "rivers.json").write_text(json.dumps(info, indent=2))
     if a.reference:
         for r in info["reference"]["rivers"]:
-            print(f"{r['name']:<20} observed {r['observed_m3s']:7.0f}  model {r['model_m3s']:8.0f} m3/s  rank {r['model_rank']}")
+            print(f"{r['name']:<20} observed {r['observed_m3s']:7.0f}  model {r['model_m3s']:8.0f} m3/s  rank {r['model_rank']}"
+                  f"  basins {r['model_basins']}" + (f"  SHARES with {r['shares_a_basin_with']}" if r["shares_a_basin_with"] else ""))
         print(f"among the model's 20 largest: {info['reference']['in_top20']} of {len(info['reference']['rivers'])}")
-    print(f"routed {w.run.name} on {nlat}x{nlon} in {info['seconds']} s; runoff {total_in:.6g} m3/s, "
-          f"to the sea {total_out:.6g} (rel. error {info['budget_m3s']['relative_error']:.1e}); runoff: {what}")
+    print(f"routed {w.run.name} on {nlat}x{nlon} in {info['seconds']} s; model runoff {model_total:.6g} m3/s, "
+          f"routed {total_in:.6g} (not routed {info['budget_m3s']['share_not_routed']:.1e}), to the sea {total_out:.6g}, "
+          f"to sinks {total_sink:.3g} (rel. error {info['budget_m3s']['relative_error']:.1e}); runoff: {what}")
     plot(out, res["Q"], sea, lake, info, w.run.name)
 
 
@@ -296,15 +332,27 @@ def compare(ref, bas, mouth_q, nlat, nlon):
     ranked = np.argsort(-mouth_q)
     rank_of = {int(m): k + 1 for k, m in enumerate(ranked[:2000])}
     rows = []
+    owner = {}
     for r in ref["rivers"]:
-        la, lo = r["point"]
-        j = min(int((90.0 - la) / 180.0 * nlat), nlat - 1)
-        i = int((lo % 360.0) / 360.0 * nlon) % nlon
-        m = int(bas[j, i])
-        rows.append({"name": r["name"], "observed_m3s": r["discharge_m3s"],
-                     "model_m3s": float(mouth_q[m]) if m >= 0 else 0.0,
-                     "model_rank": rank_of.get(m, None) if m >= 0 else None, "point_is_sea": m < 0})
-    n20 = sum(1 for r in rows if r["model_rank"] is not None and r["model_rank"] <= 20)
+        pts = r.get("points") or [r["point"]]
+        ms = []
+        for la, lo in pts:  # one point per mouth (a river with two mouths, as the Ganges and the Brahmaputra)
+            j = min(int((90.0 - la) / 180.0 * nlat), nlat - 1)
+            i = int((lo % 360.0) / 360.0 * nlon) % nlon
+            m = int(bas[j, i])
+            if m >= 0 and m not in ms:
+                ms.append(m)
+        q = float(sum(mouth_q[m] for m in ms))
+        # rank among the model's basins, the river's own basins counted as one
+        rank = (1 + int(np.sum(np.delete(mouth_q, ms) > q))) if ms else None
+        shared = [owner[m] for m in ms if m in owner]
+        for m in ms:
+            owner.setdefault(m, r["name"])
+        rows.append({"name": r["name"], "observed_m3s": r["discharge_m3s"], "model_m3s": q,
+                     "model_rank": rank, "model_basins": len(ms), "point_is_sea": not ms,
+                     "shares_a_basin_with": shared})
+    # a model basin counts once: a river whose basin an earlier river already holds does not count
+    n20 = sum(1 for r in rows if r["model_rank"] is not None and r["model_rank"] <= 20 and not r["shares_a_basin_with"])
     return {"source": ref.get("source"), "rivers": rows, "in_top20": n20}
 
 

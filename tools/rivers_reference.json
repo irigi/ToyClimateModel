@@ -3,13 +3,13 @@
   "source": "English Wikipedia, 'List of rivers by discharge', revision oldid=1392095584 (read 2026-12-18): a secondary compilation; Dai & Trenberth (2002, J. Hydrometeor. 3, 660-687), named by the P8 guide, could not be fetched (AMS 403, the author's NCAR page 404). Question 120.",
   "rules": [
     "Tributaries listed on the page (Rio Negro, Madeira, Japura, Maranon) are parts of a larger basin and are not counted.",
-    "The Ganges and the Brahmaputra share a mouth (the Meghna): one basin, discharges added (27 000 + 15 800 m3/s); the Ganges alone is the 15th entry of the page.",
+    "The Ganges and the Brahmaputra share a mouth (the Meghna): one basin, discharges added (27 000 + 15 800 m3/s); in the model they can reach the sea at two neighbouring mouths, so the river has two points (the Ganges near 25N 87E, the Brahmaputra at Guwahati; the second point added on 2026-12-18 after the first x81 routing showed two mouths, prompted by the code review) and the discharges at their distinct mouths are added; the Ganges alone is the 15th entry of the page.",
     "A river is found in the model by a point on its main stem well inside the basin (coordinates written from memory, not from the source; each within the basin by a wide margin): the model basin containing that point is the river's."
   ],
   "rivers": [
     {"name": "Amazon", "discharge_m3s": 209000, "area_km2": 6020438, "point": [-2.0, -55.5]},
     {"name": "Congo", "discharge_m3s": 41400, "area_km2": 3712316, "point": [-2.0, 17.0]},
-    {"name": "Ganges-Brahmaputra", "discharge_m3s": 42800, "area_km2": 1731334, "point": [25.0, 87.0]},
+    {"name": "Ganges-Brahmaputra", "discharge_m3s": 42800, "area_km2": 1731334, "point": [25.0, 87.0], "points": [[25.0, 87.0], [26.2, 91.7]]},
     {"name": "Orinoco", "discharge_m3s": 39000, "area_km2": 1014797, "point": [7.0, -66.0]},
     {"name": "Yangtze", "discharge_m3s": 31900, "area_km2": 1949515, "point": [30.0, 112.0]},
     {"name": "Mississippi", "discharge_m3s": 21300, "area_km2": 3265753, "point": [37.0, -90.0]},
