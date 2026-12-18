@@ -4062,6 +4062,35 @@ gateways are one cell at T21.
 
 **Next:** PR 3 (painted worlds) after the owner's word on this checkpoint.
 
+## 2026-12-18 (Q56-4) — The 900–600 hPa thickness `thk900_600` for the storms' frontal test (branch `q56-storm-thickness`)
+
+Owner's orders (2026-12-18): one more hourly output in the final Earth year, for the invented storms' frontal test
+(Hart 2003), named **`thk900_600`** (the 900–600 hPa thickness, in metres).
+- **New output field** `thk<lower>_<upper>` (hPa, the higher pressure first), in `primitive/output.rs`: (Φ_upper − Φ_lower) / g,
+  with Φ as `phi<hPa>` (linear in ln p between full levels), g the planet's. On request only, in any weather stream or station
+  list. Where a level is below the surface, its Φ is that of the lowest model level, so the thickness there is too small or 0:
+  13.9 % of the T42 points have p_s < 900 hPa. The test applies over the sea and low ground.
+- **Test** `primitive::tests::thickness_field`: in an isothermal resting atmosphere (250 K) the field equals R T / g · ln(900/600)
+  = 2967.13 m (worst relative error 1.5e-15), and (phi600 − phi900) / g exactly. Malformed names (`thk600_900`, `thk900`, …)
+  are not fields.
+- **Cases:** `thk900_600` added to the weather stream of `cases/bench/q56/coupled_t42_view{1,2,3}.toml`. Stored as f16 (offset 0,
+  scale 1), so the rounding step is 2 m. Values (first hour, p_s > 920 hPa): 2822–3462 m, mean 3208 m.
+- **Output only, bitwise** (2 days from `out/q38/t42/b6/restart`, 2 threads): with and without the field, the restart state, the
+  5-daily snapshots, the climatology and every other weather field were identical file for file (only `restart.json` differs,
+  by its copy of the field list). `scripts/regress --against origin/main --threads "1 2"`: PASS, all six cases identical at 1 and 2 threads.
+- **Cost:** one more of 25 fields, about +0.13 GB for the year (2 days: 19 MB either way). Time: not measurable here (2 field
+  computations an hour against four 900 s steps; two timing pairs differed by ±15 % in both directions at a load average of 33).
+
+**Finding: main's Earth results changed after the freeze.** PR #72 (`physfix-sun-longitude`, "right ascension in place of the
+solar longitude", merged 16:24 on 2026-12-18) changes Earth runs: main before it (bb9406f) is bitwise equal to the coupled
+chain's binary `out/q56/toyclim_defaults` (e1153d6); main at the #72 merge (1088db4) and now differ from it in every restart
+file (lowest-level temperature 2.7e-4 relative after 2 days). The PRs merged after #72 (#85, #99, #100, #94) change nothing.
+The x81 gate run, the slab pair and the coupled chain use the pre-#72 model. So that the viewer year continues the chain
+exactly, it runs **`out/q56/toyclim_view`** (sha256 1ccde58e…): e1153d6 plus the thickness code (local branch
+`q56-view-binary`, cb8981c, not pushed). It was bitwise equal to `toyclim_defaults` in the 2-day test. The chain was stopped
+while it waited, edited to check that binary's checksum and use it for the viewer year only, and started again; the slab pair
+was not touched.
+
 ## 2026-12-18 — P10 G2 step b: fractal detail; Earth's moment; the grid test (branch `p10-g2b`, worktree `tcm-wt-relief`)
 
 Owner's rulings on question 120 recorded in the P10 status row. Built: `relief/detail.rs` (step b), `relief/means.rs` (cell
@@ -4090,6 +4119,7 @@ Process: one command ran four remaps at once (8 threads, about 30 s), and the bu
 count; since then `CARGO_BUILD_JOBS=2` and `--test-threads=2`.
 Figures (opened): `docs/figures/P10/g2/detail_s123.png` (maps, zooms, hypsometry; polygonal coasts and single-cell island
 chains visible), `detail_earth.png` (Tibet zoom: raster | step b | ETOPO; hypsometries overlap), `grid_test_b.png`.
+
 ## 2026-12-18 — P8 tools, guide step 5: rivers and lakes (worktree `tcm-wt-maps`, branch `p8-rivers` on `p8-maps`)
 
 Post-processing only; no model change. Every product is labelled "statistical post-processing, not model output".
@@ -4361,6 +4391,162 @@ Four findings, all fixed and tested (rule 7):
 - Compression and tiling (not needed below 4 GiB). Multi-band files: each month would be a band, and the guide asks for
   single-band.
 
+## 2026-12-18 (4) — P8 tools, guide step 8: the atlas (worktree `tcm-wt-maps`, branch `p8-atlas` on `p8-geotiff`)
+
+Post-processing only; no model change. Files: `tools/make_atlas.py` and `tools/test_atlas.py` (new);
+`tools/world_data.py`; `tools/downscale.py`; `tools/README.md`.
+
+### What
+- **`tools/make_atlas.py <run>`** runs downscale, rivers, layers and export, each in its own process with numpy capped
+  at 2 threads. A step that fails does not stop the others; its layers carry the step's own message.
+  - It writes `out/atlas/<run>/atlas.json` with all 19 layers of the guide's steps 2–7. Each is "written" with its
+    files, or "not available" with why. It also writes `atlas.png`: panels of the written layers and the full list.
+  - Worlds without a heightmap are downscaled on a 1° grid. Rivers use 0.25°, or the heightmap's own grid when that is
+    coarser (the test world: 1°).
+  - On a world without land the land-only layers (Köppen, Whittaker, biotemperature, glacier, glacier_possible) are "not
+    available: the world has no land". Before this, all-sea files were listed as written.
+- **Loader (`world_data.py`):**
+  - One-month calendar (`months = ["all"]`, the tidally locked cases): `monthly(f)` is the run's mean as one
+    month. Those runs save no monthly maps by design.
+  - Run without a heightmap and without `orog`/`land` snapshots: orography 0, land 0 (aquaplanet) or 1 (`all_land`),
+    as `primitive/setup.rs` sets them.
+- **`downscale.py`:** the Köppen land shares no longer divide by zero on a world without land.
+
+### Tidally locked worlds that exist
+No tidally locked run has both land and water. The locked runs with water are aquaplanets (THAI Hab 1, Yang 2013, the
+gray TRAPPIST-1e case); the locked runs with land are dry (THAI Ben 1, all land, no precipitation saved). The atlas
+was therefore tested on one of each:
+- `q46/runs/hab1_both`: THAI Hab 1, full physics, T21.
+- `q39b/runs/ben1_land`: THAI Ben 1.
+
+A locked world with continents and an ocean needs a model run; none was made, per the brief.
+
+### Measured
+- `tools/test_atlas.py`: 31 checks, 0 failed (with `--real`; rule 6 was added after the review).
+  - Loader rules.
+  - The atlas finishes on three synthetic worlds: an Earth-like world, a locked aquaplanet, a dry locked all-land world.
+  - Every layer is listed once; written files exist; every "not available" has a reason.
+  - On the four real runs, the atlases made by `make_atlas.py` pass the same checks.
+
+| run | written | not available | time | largest process |
+|---|---|---|---|---|
+| Earth `q56/t42_gate_x81` (2160 × 4320) | 14 | 5 | 94 s | 1.46 GB |
+| test world `q50/records/testworld_s1` (180 × 360) | 14 | 5 | 9 s | 0.10 GB |
+| locked Hab 1 `q46/runs/hab1_both` (1°) | 6 | 13 | 5 s | 0.10 GB |
+| locked dry Ben 1 `q39b/runs/ben1_land` | 0 | 19 | 2 s | 0.07 GB |
+
+- **Not available on Earth x81:**
+  - orographic precipitation (step 4, not built yet);
+  - Holdridge (question 124);
+  - P/PET (after steps 6–8);
+  - wind roses (no weather stream);
+  - ocean currents (no `uo`).
+
+  On the test world the same five are not available.
+- **Locked Hab 1:**
+  - **Written:** temperature (4 layers), precipitation, elevation (flat, 0 m), snow line.
+    - Temperature: maximum 19.6 °C at 174.5°E, next to the substellar point (180°); minimum −71.3 °C on the night side.
+    - Precipitation: maximum 7585 mm per 365.25 days at 185.5°E.
+    - Köppen is classified from annual values: the planet has no seasons.
+    - Cell means are kept to 1.1e-13 K and 4.3e-16 relative.
+    - The snow line spans −10,400 to 2,270 m. Far below the sea, it is Ohmura's fit extrapolated to −71 °C.
+  - **Not available, with reasons:**
+    - no land: 5 layers;
+    - no heightmap: 3 river layers;
+    - no weather stream, no `uo`, no `snw`;
+    - Holdridge, P/PET, orographic precipitation.
+- **Dry Ben 1:** all 19 layers not available. There is no precipitation (`mean_precip.npy` is not saved), so
+  downscaling stops, and with it every fine layer. The message names the field.
+
+### Figures (opened)
+- `atlas_t42_gate_x81.png`: Earth. The downscaled temperature shows the Andes, the Rockies and Tibet as cold stripes.
+  Precipitation is heaviest in the ITCZ and over the western Pacific; the subtropical oceans and the Sahara are dry.
+  - Köppen and Whittaker cover land only; Antarctica and Greenland are outside the Whittaker diagram (code 0).
+  - The snow line, on the model grid, is highest over the subtropical continents and near 0 m around Antarctica.
+  - The rivers drain the continents; the list of 19 layers is below the maps.
+- `atlas_testworld_s1.png`: the test world's continent (0–60°N) carries the relief, Köppen zones from tropical rain
+  forest in the south to tundra and ice in the north, Whittaker biomes, and a river network routed on its 1° heightmap.
+- `atlas_hab1_both.png`: the locked aquaplanet. A warm, rainy dayside is centred on 180°; the night side is below
+  −40 °C; the relief is flat; the snow line is drawn on the model grid. Every unavailable layer gives its reason.
+- `atlas_ben1_land.png`: no panel, and the list of 19 layers that are not available, each with its reason.
+- `atlas_t42_explorer.png`: the earlier Earth run; its maps look like x81's, with wind roses written (15 layers). The snow
+  line along the Arctic edge is above 6000 m, with blank cells beside it.
+  - Measured: 125 cells above 8 km (up to 23.6 km in the northernmost row) and 181 blank. Blank means the summer lapse
+    rate is Γ ≤ 0.1 K/km, which the rule leaves undefined. Above 8 km, Γ is small but positive, so (T − T*)/Γ is huge.
+  - These cells are over sea ice: their median summer Γ is 0.00 K/km, and only 2 of the 306 are on land.
+  - x81 has 8 cells above 8 km, all over the subtropical sea, and none blank.
+  - The fine `glacier_possible` layer does not use the snow line, so it is unaffected. Masking the snow line to land
+    would remove almost all of these cells; that would change the layer's rule, so it was not done.
+
+### Not done
+- A dry world's temperature maps: downscaling needs both temperature and precipitation. A temperature-only path would
+  give Ben 1 four layers.
+- Ocean currents in an atlas: none of the five runs saved `uo`; they are written on eq6 (step 6). Wind roses come
+  through the atlas on the explorer (`p9/t42_explorer`: 15 written, 4 not available, 108 s).
+- `scripts/check`: no Rust change.
+
+### Review (`/code-review medium`) and fixes
+Two findings, both fixed and tested (rule 6):
+1. A second atlas made into the same folder could list layers of the first as written. The atlas now removes its own
+   outputs before the steps run.
+2. With `--no-geotiff`, elevation was listed as not available although `elev.npy` was written; it is now listed.
+
+## 2026-12-18 (6) — P8 rivers rescored with Dai & Trenberth (2002) (worktree `tcm-wt-maps`, branch `p8-rivers-dai`)
+
+Owner ruling 4 (question 121). Post-processing only; no model change. Files: `tools/rivers_reference_dai2002.json` (new);
+`tools/rivers.py`; `docs/figures/P8/rivers_dai2002_misses.png`.
+
+### Source and list
+`out/papers/dai2002.pdf`, Table 2 (p. 664): "World's largest 50 rivers (by the estimated river mouth flow rate, Vol)".
+Rows 1–10 were transcribed with their names, river-mouth volume, station volume, mouth drainage area and the
+farthest-downstream station's longitude and latitude. Ranking quantity: the mouth volume in km³ per year, converted to
+m³ s⁻¹ with 365.25 days.
+
+The ten: Amazon 6642, Congo 1308, Orinoco 1129, Changjiang 944, Brahmaputra 628, Mississippi 610, Yenisey 599,
+Paraná 568, Lena 531, Mekong 525 km³ per year. The Brahmaputra is its own row; the Ganges is row 14. Nothing is merged.
+
+Each river is found in the model by the paper's station: the model basin containing that point is the river's. The
+PDF's text layer prints minus signs as "2". The signs were checked against the station names (Óbidos 55.5°W, 2.0°S).
+All ten rows were then read again from the rendered page at 200 dpi and match the transcription.
+
+### Measured: three scorings of Earth x81
+The same routing for all three: 0.25°, the model's `mrro`, budget closed to 1.6e-16.
+
+| list | in the model's 20 largest | Ganges/Brahmaputra | Congo | Lena | Orinoco | Mississippi |
+|---|---|---|---|---|---|---|
+| earlier (Wikipedia), Ganges–Brahmaputra one point | 9 of 10 | rank 11 (20,599 m³/s) | rank 2 | rank 14 | rank 12 | rank 48 |
+| earlier, two points (the Brahmaputra point added after the first routing) | 9 of 10 | rank 3 (53,430) | rank 2 | rank 14 | rank 12 | rank 48 |
+| **Dai & Trenberth 2002 (the owner's list)** | **7 of 10** | Brahmaputra alone: rank 7 (32,831) | **rank 122 (1,461)** | **rank 1289 (73)** | rank 12 | rank 48 |
+
+- The one-point Ganges–Brahmaputra value here (20,599 m³/s) differs from the 20,239 in the step 5 entry. Both versions
+  of `rivers.py` were rerun on x81:
+  - the first version (9c3d075), which lost the runoff of coastal cells (routed total 1.355e6 m³/s), gives 20,239;
+  - the version after the review fix (9eebbc3, routed total 1.485e6 m³/s) gives 20,599.
+
+  Every other number in both entries comes from the fixed version.
+- In the Dai & Trenberth scoring:
+  - Amazon is rank 1, Changjiang 5, Brahmaputra 7, Mekong 10, Orinoco 12, Paraná 15, Yenisey 19 (all within the 20).
+  - Mississippi is rank 48 (4,874 against 19,330 m³/s); the owner ruled this the model's climate.
+  - Congo and Lena are out, through routing (question 127).
+- SPEC needs 7 of 10, so the row passes with the owner's list, by no margin.
+- Diagnostic, not a scoring: at the heightmap's own 1/12° (106 s, 2.4 GB) the score is 5 of 10.
+  - The Congo is still diverted.
+  - Timbues (Paraná) falls on sea pixels.
+  - The Yenisey splits (5,472 m³/s at Igarka).
+
+  So the finer grid is not used.
+
+### Figure (opened)
+`rivers_dai2002_misses.png`: the model's discharge around the two missed stations.
+- **Congo:** the filled Cuvette Centrale (hatched by the flood-parent paths) drains to the northwest, to a mouth in
+  Gabon. The Dai & Trenberth station (Kinshasa) and the real mouth are on small side channels. The earlier list's point
+  (2°S, 17°E) lies inside the filled basin, which is why the earlier scorings found the Congo.
+- **Lena:** the model's main stem turns west near 66°N and reaches the sea at 120.4°E. Kusur is east of it, near the
+  real delta; the earlier point (63°N, 125°E) is on the model's stem.
+
+### Not done
+- Any change to the routing (question 127).
+
 ## Open questions for the owner
 
 Latest ruling each; history in [open-questions.md](progress/open-questions.md), closed ones in
@@ -4412,6 +4598,32 @@ Latest ruling each; history in [open-questions.md](progress/open-questions.md), 
   1392095584), a secondary compilation. Ganges and Brahmaputra are merged there, tributaries excluded. The main-stem points
   are from memory. *Asked:* supply Dai & Trenberth 2002 (or another primary source) or accept the list for the record. The
   ranking decides the P8 Earth rivers row.
+  **Owner, 2026-12-18 (ruling 4):** with the paper in the papers folder, the list is the paper's own ten largest by
+  discharge, with its definitions and numbers, nothing added or merged; rescore and report the earlier scorings beside it.
+  Mississippi, Amazon and Congo errors are the model's climate. **Done** (entry 2026-12-18 (6)): 7 of 10 with the paper's
+  list, against 9 of 10 for both earlier scorings. The two misses are routing, question 127.
+127. **P8 rivers: the routing misses the Congo and the Lena stations** (entry 2026-12-18 (6)). Dai & Trenberth find each
+  river by its farthest downstream station, and two of those stations are not on the model's river:
+  - **Congo:** the 0.25° routing on the averaged relief fills the Cuvette Centrale as one depression and spills it at its
+    lowest rim, to the northwest. The model's Congo (93,698 m³/s) reaches the sea in Gabon at 1.1°S, 9.4°E. Kinshasa
+    lies on a side basin of 1,461 m³/s.
+  - **Lena:** the routed main stem reaches the sea at 120.4°E, west of the real delta. Kusur (127.4°E) lies on a stream
+    of 73 m³/s.
+  - At the heightmap's own 1/12° the Congo is still diverted (Kinshasa 1,709 m³/s), so resolution alone does not fix it.
+
+  This is the relief and the routing, not the model's climate: the climate's runoff reaches the sea, by another way.
+  The row passes (7 of 10, SPEC needs 7).
+
+  Options:
+  - (a) Leave it (recorded).
+  - (b) "Stream burning": lower the relief along an observed river network before routing. This needs a network dataset
+    (for example HydroSHEDS; not fetched, licence to check) and works on Earth only, so other worlds would keep plain
+    routing.
+  - (c) Breach rather than fill depressions (Lindsay 2016; from memory, not fetched): a published variant of
+    Priority-Flood that cuts through the lowest barrier instead of filling the basin behind it.
+
+  Expected, not tested: (c) would route the Congo through its gorge if the gorge is the shallowest cut. Needs the
+  owner.
 122. **P8 step 4: Smith & Barstad (2004) cannot be fetched** (entry 2026-12-18, P8 tools steps 1–3). J. Atmos. Sci. 61,
   1377–1391; AMS returned 403, and no free copy was found. The guide requires transcribing the constants (τ_c, τ_f, the moist
   stability, the condensation coefficient) from the paper. So the linear orographic rain is not built, and `downscale.py
