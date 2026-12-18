@@ -1,0 +1,110 @@
+# Benchmark record, item 1 (guide docs/plans/guides/exoplanet-benchmarks.md, step C(1); owner brief of
+# 2026-12-18, step 3: records, no tuning). Copy of ms10_fast_t21.toml with only
+# [boundary_layer] z0_ocean = [5e-3, 1e-5] (OGS08 §2: 5e-3 m momentum, 1e-5 m heat and moisture), the key
+# that removes the "Roughness: model defaults (Charnock)" approximation below.
+# Criterion (M&S abstract): night-side T_s "not below ~240 K". Scouting: night minimum 224.1 K.
+# EXPECTED before the run (committed first): a small change only; the larger suspect is the longwave form
+# (guide step C(2), needs the owner). Below 237 K after this -> recorded "not met" for the fast case.
+#
+# P7 scouting (record, not acceptance; owner instruction of 2026-12-12, step 3).
+# Merlis & Schneider (2010), "Atmospheric dynamics of Earth-like tidally locked aquaplanets",
+# J. Adv. Model. Earth Syst. 2, 13, doi:10.3894/JAMES.2010.2.13 (arXiv:1001.5117, read).
+# Model details "can be found in O'Gorman and Schneider (2008)", J. Climate 21, 3815-3832 (read).
+# Notes and the full transcription: docs/papers/merlis_schneider2010.md.
+#
+# RAPIDLY ROTATING case: Omega = Omega_E = 7.292e-5 s^-1, tidally locked (M&S §2c).
+# Transcribed from the papers (M&S §2; OGS08 §2):
+#   insolation S_TOA = S0 max(0, cos(phi) cos(lambda - lambda0)), S0 = 1367 W m^-2, lambda0 = 270°,
+#   no diurnal cycle, e = 0, obliquity 0                                   -> [orbit]
+#   slab ocean 1 m, no horizontal transport (OGS08)                        -> mixed_layer_depth = 1.0
+#   uniform surface albedo 0.38, reflected light escapes to space   -> [surface.ocean] albedo, reflectance 0
+#   LW: tau = tau0 (p/p0)^4 + tau1 (p/p0), tau1 = 1.2, p0 = 1e5 Pa,
+#       tau0 = (1/p1) * integral_0^ps q dp, p1 = 980 Pa (M&S eqs. 2.2-2.3)
+#   SW: S = S_TOA exp(-tau_s sigma^2), tau_s = 0.22 (OGS08 eq. 3)
+#   convection: Frierson (2007) quasi-equilibrium, RH 70 %, 2 h relaxation, "shallower"
+#       shallow convection (OGS08 §2); no re-evaporation; vapour-liquid only
+#   roughness 5e-3 m (momentum), 1e-5 m (heat, moisture); gustiness 1 m/s (OGS08)
+#   T85 L30, last 500 of 4000 days averaged (M&S §2c)
+# CLOSEST RUNNABLE APPROXIMATION, not the paper's scheme (record as a problem):
+#   - LW water-vapour term: the gray scheme has tau_q * (vapour above, kg m^-2), not
+#     tau0(column) * sigma^4. tau_q = g / p1 = 9.81 / 980 = 0.01001 per kg m^-2 gives the same
+#     surface optical depth; the vertical profile follows the model's own vapour, not sigma^4.
+#     The linear term: f_linear = 1, tau_eq = 1.2.
+#   - SW absorption is along the slant path tau/mu0 in the model (vertical in OGS08 eq. 3).
+#   - Roughness: model defaults (Charnock over ocean), not the fixed lengths; gustiness model default.
+#   - The SBM boundary-layer trigger (bl_trigger_rh 0.85) is a model addition, left at its default.
+#   - T21 L26 instead of T85 L30; run length limited to 2 h wall clock.
+# Star and orbit: only S and P matter for the gray scheme. M = 0.1 M_sun and a, L chosen so that
+# the derived orbital period is 2 pi / Omega_E = 0.99729 d and S = 1367 W m^-2.
+schema = 2
+description = "Benchmark item 1, z0 rerun: P7 scouting: Merlis & Schneider (2010) tidally locked gray aquaplanet, Omega_E, T21 L26"
+model = "primitive"
+truncation = 21
+levels = "L26"
+length = "1460day"
+output_every = "365day"
+output_fields = ["ts", "precip", "pw", "ps"]
+initial_condition = { case = "jw06", perturbed = true }
+
+[star]
+t_eff = 3000.0
+luminosity = 8.258e-5
+mass = 0.1
+
+[orbit]
+semi_major_axis = 0.0090674
+eccentricity = 0.0
+obliquity = 0.0
+spin = "synchronous"
+substellar_lon = 270.0
+months = ["all"]
+instellation = 1367.0
+
+[planet]
+preset = "earth"
+name = "ms10-fast"
+
+[atmosphere]
+surface_pressure = 100000.0
+composition = { N2 = 0.7808, O2 = 0.2095, Ar = 0.0093, CO2 = 0.0004 }
+
+[moisture]
+condensable = "water"
+initial = "tj16"
+# vapour-liquid phase change only, constant L (OGS08 eq. 4; M&S §2)
+saturation = "liquid"
+
+[radiation]
+scheme = "gray"
+tau_eq = 1.2
+f_linear = 1.0
+tau_q = 0.01001
+tau_sw = 0.22
+reflectance = 0.0
+
+[boundary_layer]
+scheme = "kprofile"
+z0_ocean = [5e-3, 1e-5]
+
+[convection]
+scheme = "sbm"
+shallow = "shallower"
+
+[surface]
+geography = "aquaplanet"
+
+[surface.ocean]
+model = "slab"
+mixed_layer_depth = 1.0
+# uniform surface albedo 0.38 (OGS08 §2; M&S §2)
+albedo = 0.38
+initial = "tj16"
+
+# no ice: the papers have only the vapour-liquid phase change and a uniform albedo
+[surface.sea_ice]
+enabled = false
+
+[climatology]
+start = "365day"
+every = "6h"
+maps = ["ts", "tas", "precip", "evap", "pw", "olr", "asr", "t850", "t500", "u850", "v850", "u200"]
