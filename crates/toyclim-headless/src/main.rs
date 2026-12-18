@@ -92,9 +92,19 @@ enum WorldCmd {
         /// World name (letters, digits, '_' and '-').
         #[arg(long)]
         name: String,
-        /// npy, etopo5, i16be:NLATxNLON or i16le:NLATxNLON.
-        #[arg(long, default_value = "npy")]
+        /// auto (from the file's first bytes), npy, png, tiff, geotiff, etopo5,
+        /// i16be:NLATxNLON or i16le:NLATxNLON.
+        #[arg(long, default_value = "auto")]
         format: String,
+        /// Metres per stored unit (grey level); estimated for PNG and unsigned TIFF if not given.
+        #[arg(long)]
+        vscale: Option<f64>,
+        /// The stored value of the sea level (at or below it is ocean).
+        #[arg(long, allow_negative_numbers = true)]
+        sea_level: Option<f64>,
+        /// Estimate the sea level so that this fraction of the area is land.
+        #[arg(long)]
+        land_fraction: Option<f64>,
         /// Row 0 of the source is the southernmost row.
         #[arg(long)]
         south_first: bool,
@@ -188,6 +198,9 @@ fn main() -> Result<()> {
                     format,
                     south_first,
                     lon0,
+                    vscale,
+                    sea_level,
+                    land_fraction,
                     template,
                     worlds_dir,
                     force,
@@ -199,6 +212,11 @@ fn main() -> Result<()> {
                 source,
                 format: import::Format::parse(&format).map_err(anyhow::Error::msg)?,
                 layout: import::Layout { south_first, lon0 },
+                vertical: import::Vertical {
+                    scale: vscale,
+                    sea_level,
+                    land_fraction,
+                },
                 template,
                 worlds_dir,
                 force,

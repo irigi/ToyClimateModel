@@ -7,6 +7,11 @@
 //! converts to float32 exactly as `io::heightmap::read` does. No resampling, no smoothing: the
 //! model regrids the fine map itself (`geography::from_heightmap`), so a world imported from a
 //! file gives the land fraction and orography the file gives directly (row 7).
+//!
+//! G3b adds image input (`crate::edit::png`, `crate::edit::tiff`): 8 and 16-bit greyscale PNG,
+//! TIFF and GeoTIFF. A GeoTIFF places itself (global latitude–longitude grid, checked) and is
+//! read in metres; a PNG or a plain unsigned-integer TIFF holds grey levels, turned into metres
+//! by a vertical scale and a sea level that are given or estimated ([`Vertical`]).
 
 use std::path::Path;
 
@@ -19,6 +24,17 @@ pub enum Format {
     RawI16Be { nlat: usize, nlon: usize },
     /// Raw 16-bit signed integers, little-endian.
     RawI16Le { nlat: usize, nlon: usize },
+    /// PNG, 8 or 16-bit grey (or RGB with R = G = B), width = 2 × height (G3b).
+    Png,
+    /// TIFF without using a georeference: placed by `--lon0` and `--south-first`, width = 2 ×
+    /// height; unsigned integers are grey levels, signed integers and floats metres (G3b).
+    Tiff,
+    /// GeoTIFF: a global latitude–longitude grid placed by its georeference, metres (or feet,
+    /// by its vertical unit) (G3b).
+    GeoTiff,
+    /// Chosen from the file's first bytes: npy, PNG, or TIFF (GeoTIFF if it has a
+    /// georeference).
+    Auto,
 }
 
 impl Format {
@@ -44,11 +60,16 @@ impl Format {
         match s {
             "npy" => Ok(Format::Npy),
             "etopo5" => Ok(Format::ETOPO5),
+            "png" => Ok(Format::Png),
+            "tiff" => Ok(Format::Tiff),
+            "geotiff" => Ok(Format::GeoTiff),
+            "auto" => Ok(Format::Auto),
             _ => match s.split_once(':') {
                 Some(("i16be", d)) => dims(d).map(|(nlat, nlon)| Format::RawI16Be { nlat, nlon }),
                 Some(("i16le", d)) => dims(d).map(|(nlat, nlon)| Format::RawI16Le { nlat, nlon }),
                 _ => Err(format!(
-                    "unknown format {s:?}: npy, etopo5, i16be:NLATxNLON or i16le:NLATxNLON"
+                    "unknown format {s:?}: auto, npy, png, tiff, geotiff, etopo5, i16be:NLATxNLON \
+                     or i16le:NLATxNLON"
                 )),
             },
         }
@@ -60,6 +81,10 @@ impl Format {
             f if f == Format::ETOPO5 => "etopo5".into(),
             Format::RawI16Be { nlat, nlon } => format!("i16be:{nlat}x{nlon}"),
             Format::RawI16Le { nlat, nlon } => format!("i16le:{nlat}x{nlon}"),
+            Format::Png => "png".into(),
+            Format::Tiff => "tiff".into(),
+            Format::GeoTiff => "geotiff".into(),
+            Format::Auto => "auto".into(),
         }
     }
 }
@@ -103,12 +128,339 @@ pub fn fnv1a64(bytes: &[u8]) -> u64 {
 }
 
 /// Read `path` in `format` and bring it into the model's convention. Returns the heightmap and
-/// the hash of the source bytes.
+/// the hash of the source bytes. Metres as stored (no vertical setting); see [`read_with`].
 pub fn read(path: &Path, format: Format, layout: Layout) -> Result<(Heightmap, u64), String> {
+    let r = read_with(path, format, layout, &Vertical::default())?;
+    Ok((r.heightmap, r.hash))
+}
+
+/// How stored values become metres: h = (v − sea_level) · scale. Each unset value is taken as
+/// stored (metres: scale 1, sea level 0) for files in metres, and estimated for grey levels
+/// ([`estimate_vertical`]).
+#[derive(Debug, Clone, Copy, Default, PartialEq, serde::Serialize)]
+pub struct Vertical {
+    /// Metres per stored unit, above and below the sea level.
+    pub scale: Option<f64>,
+    /// The stored value of the sea level (values at or below it are ocean).
+    pub sea_level: Option<f64>,
+    /// Target land fraction, from which the sea level is estimated (not with `sea_level`).
+    pub land_fraction: Option<f64>,
+}
+
+/// Earth's hypsometry measured on ETOPO5 (NOAA NGDC 1988, `reference/derived/earth_heightmap.npy`,
+/// 2160 × 4320, area-weighted by the cosine of latitude; measured 2026-12-18 for G3b): the land
+/// fraction above 0 m, the mean elevation of the land and the mean depth of the ocean \[m\].
+pub const EARTH_LAND_FRACTION: f64 = 0.2816;
+pub const EARTH_MEAN_LAND_M: f64 = 834.4;
+pub const EARTH_MEAN_OCEAN_DEPTH_M: f64 = 3651.4;
+
+/// Smallest share of the area at the lowest grey level that is taken as a painted flat sea.
+pub const FLAT_SEA_MIN_AREA: f64 = 0.01;
+
+/// What the vertical setting came to, recorded in `world.json`.
+#[derive(Debug, Clone, PartialEq, serde::Serialize)]
+pub struct VerticalReport {
+    /// "metres" or "grey levels".
+    pub units: String,
+    /// The sea level as a stored value.
+    pub sea_level: f64,
+    /// How the sea level was found: "given", "metres" (0), "land fraction F", "flat sea at the
+    /// lowest level" or "Earth's land fraction".
+    pub sea_level_from: String,
+    /// Metres per stored unit above the sea level and below it.
+    pub scale_land: f64,
+    pub scale_ocean: f64,
+    /// "given", "metres", "vertical unit", or "Earth's mean land height and ocean depth".
+    pub scale_from: String,
+}
+
+/// A read heightmap with its source hash, resolved format and vertical record.
+#[derive(Debug, Clone)]
+pub struct Imported {
+    pub heightmap: Heightmap,
+    pub hash: u64,
+    pub format: Format,
+    pub layout: Layout,
+    pub vertical: VerticalReport,
+}
+
+/// The format of a file from its first bytes.
+pub fn detect(bytes: &[u8]) -> Result<Format, String> {
+    if bytes.starts_with(b"\x93NUMPY") {
+        Ok(Format::Npy)
+    } else if crate::edit::png::is_png(bytes) {
+        Ok(Format::Png)
+    } else if crate::edit::tiff::is_tiff(bytes) {
+        Ok(Format::Tiff)
+    } else {
+        Err("format not recognised from the file's first bytes: give --format".into())
+    }
+}
+
+/// Area weight of row j of an equirectangular map (the cosine of the centre latitude).
+fn row_weight(j: usize, nlat: usize) -> f64 {
+    (90.0 - (j as f64 + 0.5) * 180.0 / nlat as f64)
+        .to_radians()
+        .cos()
+}
+
+/// Area-weighted land fraction of `v > s` (row order does not matter: the weights are
+/// symmetric about the equator).
+fn land_above(v: &[f64], nlat: usize, nlon: usize, s: f64) -> f64 {
+    let (mut land, mut total) = (0.0, 0.0);
+    for j in 0..nlat {
+        let w = row_weight(j, nlat);
+        let n = v[j * nlon..(j + 1) * nlon]
+            .iter()
+            .filter(|&&x| x > s)
+            .count();
+        land += w * n as f64;
+        total += w * nlon as f64;
+    }
+    land / total
+}
+
+/// The stored value s whose land fraction (area of v > s) is nearest `target`: bisection on
+/// the step function, then the nearer of the two sides (ties to the lower s, more land).
+pub fn sea_level_for_land_fraction(v: &[f64], nlat: usize, nlon: usize, target: f64) -> f64 {
+    let (min, max) = v
+        .iter()
+        .fold((f64::INFINITY, f64::NEG_INFINITY), |(a, b), &x| {
+            (a.min(x), b.max(x))
+        });
+    if target >= 1.0 {
+        return min - 1.0;
+    }
+    if target <= 0.0 {
+        return max;
+    }
+    // invariant: land(lo) >= target > land(hi)
+    let (mut lo, mut hi) = (min - 1.0, max);
+    loop {
+        let mid = lo + (hi - lo) / 2.0;
+        if mid <= lo || mid >= hi {
+            break;
+        }
+        if land_above(v, nlat, nlon, mid) >= target {
+            lo = mid;
+        } else {
+            hi = mid;
+        }
+    }
+    // snap to stored values: the largest value <= lo, the largest value <= hi
+    let snap = |s: f64| {
+        v.iter()
+            .copied()
+            .filter(|&x| x <= s)
+            .fold(min - 1.0, f64::max)
+    };
+    let (a, b) = (snap(lo), snap(hi));
+    let (fa, fb) = (land_above(v, nlat, nlon, a), land_above(v, nlat, nlon, b));
+    if (fb - target).abs() < (fa - target).abs() {
+        b
+    } else {
+        a
+    }
+}
+
+/// Settle the vertical setting for values `v` (`nlat` × `nlon`, any row order). `grey`: the
+/// values are grey levels (estimate what is not given); otherwise metres times `unit_m`.
+///
+/// Estimation, for grey levels: the sea level from `land_fraction` if given; else, if the lowest
+/// level covers at least [`FLAT_SEA_MIN_AREA`] of the area, that level (a painted flat sea);
+/// else Earth's land fraction. The scale, if not given, separately above and below the sea
+/// level so that the mean land height and mean ocean depth are Earth's (ETOPO5).
+pub fn estimate_vertical(
+    v: &[f64],
+    nlat: usize,
+    nlon: usize,
+    grey: bool,
+    unit_m: f64,
+    given: &Vertical,
+) -> Result<VerticalReport, String> {
+    if given.sea_level.is_some() && given.land_fraction.is_some() {
+        return Err("give the sea level or the land fraction, not both".into());
+    }
+    if let Some(f) = given.land_fraction {
+        if !(0.0..=1.0).contains(&f) {
+            return Err(format!("land fraction {f} is not in [0, 1]"));
+        }
+    }
+    if let Some(a) = given.scale {
+        if !(a.is_finite() && a > 0.0) {
+            return Err(format!("vertical scale {a} m per unit is not positive"));
+        }
+    }
+    let (sea_level, sea_level_from) = if let Some(s) = given.sea_level {
+        (s, "given".to_string())
+    } else if let Some(f) = given.land_fraction {
+        (
+            sea_level_for_land_fraction(v, nlat, nlon, f),
+            format!("land fraction {f}"),
+        )
+    } else if !grey {
+        (0.0, "metres".into())
+    } else {
+        let min = v.iter().copied().fold(f64::INFINITY, f64::min);
+        let (mut at_min, mut total) = (0.0, 0.0);
+        for j in 0..nlat {
+            let w = row_weight(j, nlat);
+            at_min += w * v[j * nlon..(j + 1) * nlon]
+                .iter()
+                .filter(|&&x| x == min)
+                .count() as f64;
+            total += w * nlon as f64;
+        }
+        if at_min / total >= FLAT_SEA_MIN_AREA {
+            (min, "flat sea at the lowest level".into())
+        } else {
+            (
+                sea_level_for_land_fraction(v, nlat, nlon, EARTH_LAND_FRACTION),
+                "Earth's land fraction".into(),
+            )
+        }
+    };
+    let (scale_land, scale_ocean, scale_from) = if let Some(a) = given.scale {
+        (a * unit_m, a * unit_m, "given".to_string())
+    } else if !grey {
+        let from = if unit_m == 1.0 {
+            "metres"
+        } else {
+            "vertical unit"
+        };
+        (unit_m, unit_m, from.to_string())
+    } else {
+        // area-weighted mean height above and depth below the sea level, in stored units
+        let (mut lw, mut lh, mut ow, mut od) = (0.0, 0.0, 0.0, 0.0);
+        for j in 0..nlat {
+            let w = row_weight(j, nlat);
+            for &x in &v[j * nlon..(j + 1) * nlon] {
+                if x > sea_level {
+                    lw += w;
+                    lh += w * (x - sea_level);
+                } else if x < sea_level {
+                    ow += w;
+                    od += w * (sea_level - x);
+                }
+            }
+        }
+        let a_l = if lw > 0.0 {
+            EARTH_MEAN_LAND_M / (lh / lw)
+        } else {
+            1.0
+        };
+        let a_o = if ow > 0.0 {
+            EARTH_MEAN_OCEAN_DEPTH_M / (od / ow)
+        } else {
+            a_l
+        };
+        (
+            a_l,
+            a_o,
+            "Earth's mean land height and ocean depth".to_string(),
+        )
+    };
+    Ok(VerticalReport {
+        units: if grey { "grey levels" } else { "metres" }.into(),
+        sea_level,
+        sea_level_from,
+        scale_land,
+        scale_ocean,
+        scale_from,
+    })
+}
+
+/// Apply a settled vertical setting: h = (v − s) · (scale above or below). Exactly the stored
+/// value (as f32) when the setting is the identity.
+pub fn apply_vertical(v: &[f64], r: &VerticalReport) -> Vec<f32> {
+    if r.sea_level == 0.0 && r.scale_land == 1.0 && r.scale_ocean == 1.0 {
+        return v.iter().map(|&x| x as f32).collect();
+    }
+    v.iter()
+        .map(|&x| {
+            let d = x - r.sea_level;
+            (d * if d > 0.0 { r.scale_land } else { r.scale_ocean }) as f32
+        })
+        .collect()
+}
+
+/// Read `path` in `format`, settle the vertical setting and bring the map into the model's
+/// convention. For a GeoTIFF the georeference sets the layout (a given layout other than the
+/// default is refused); PNG and TIFF must be twice as wide as high (a global equirectangular
+/// map).
+pub fn read_with(
+    path: &Path,
+    format: Format,
+    layout: Layout,
+    vertical: &Vertical,
+) -> Result<Imported, String> {
     let bytes = std::fs::read(path).map_err(|e| format!("{}: {e}", path.display()))?;
     let hash = fnv1a64(&bytes);
-    let (data, nlat, nlon) = match format {
-        Format::Npy => toyclim_core::io::heightmap::read(path)?,
+    let mut format = if format == Format::Auto {
+        detect(&bytes)?
+    } else {
+        format
+    };
+    let mut layout = layout;
+    let ctx = |e: String| format!("{}: {e}", path.display());
+    // (values, nlat, nlon, grey levels?, metres per unit)
+    let (values, nlat, nlon, grey, unit_m): (Vec<f64>, usize, usize, bool, f64) = match format {
+        Format::Png => {
+            let img = crate::edit::png::decode(&bytes).map_err(ctx)?;
+            let g = img.grey().map_err(ctx)?;
+            check_global_shape(img.width, img.height).map_err(ctx)?;
+            let v = g.into_iter().map(|x| x as f64).collect();
+            (v, img.height, img.width, true, 1.0)
+        }
+        Format::Tiff | Format::GeoTiff => {
+            let r = crate::edit::tiff::decode(&bytes).map_err(ctx)?;
+            if format == Format::Tiff && r.geo.is_some() && layout == Layout::default() {
+                format = Format::GeoTiff; // a georeferenced TIFF given as auto or tiff
+            }
+            let mut unit_m = 1.0;
+            if format == Format::GeoTiff {
+                let p = crate::edit::tiff::placement(&r).map_err(ctx)?;
+                if layout != Layout::default() {
+                    return Err(ctx(
+                        "a GeoTIFF places itself: --lon0 and --south-first are not used with it"
+                            .into(),
+                    ));
+                }
+                layout = Layout {
+                    south_first: p.south_first,
+                    lon0: p.lon0,
+                };
+                unit_m = p.vertical_m;
+            } else {
+                check_global_shape(r.width, r.height).map_err(ctx)?;
+            }
+            if let Some(nd) = r.nodata {
+                let n = r
+                    .data
+                    .iter()
+                    .filter(|&&x| x == nd || (nd.is_nan() && x.is_nan()))
+                    .count();
+                if n > 0 {
+                    return Err(ctx(format!(
+                        "{n} pixels hold the nodata value {nd}: fill them first (every cell \
+                         needs an elevation)"
+                    )));
+                }
+            }
+            let grey = format == Format::Tiff
+                && matches!(r.sample, crate::edit::tiff::Sample::Unsigned(_));
+            (r.data, r.height, r.width, grey, unit_m)
+        }
+        Format::Npy => {
+            let (d, nlat, nlon) = toyclim_core::io::heightmap::read(path)?;
+            (
+                d.into_iter().map(|x| x as f64).collect(),
+                nlat,
+                nlon,
+                false,
+                1.0,
+            )
+        }
         Format::RawI16Be { nlat, nlon } | Format::RawI16Le { nlat, nlon } => {
             if nlat < 2 || nlon < 2 || bytes.len() != 2 * nlat * nlon {
                 return Err(format!(
@@ -127,20 +479,44 @@ pub fn read(path: &Path, format: Format, layout: Layout) -> Result<(Heightmap, u
                     } else {
                         i16::from_le_bytes(c)
                     };
-                    v as f32
+                    v as f64
                 })
                 .collect();
-            (d, nlat, nlon)
+            (d, nlat, nlon, false, 1.0)
         }
+        Format::Auto => unreachable!("resolved above"),
     };
+    if let Some(x) = values.iter().find(|x| !x.is_finite()) {
+        return Err(format!("{}: value {x} is not finite", path.display()));
+    }
+    let report = estimate_vertical(&values, nlat, nlon, grey, unit_m, vertical).map_err(ctx)?;
+    let data = apply_vertical(&values, &report);
     if let Some(x) = data.iter().find(|x| !x.is_finite() || x.abs() > MAX_ABS_M) {
         return Err(format!(
-            "{}: value {x} is not an elevation in metres (|h| <= {MAX_ABS_M} m)",
+            "{}: value {x} is not an elevation in metres (|h| <= {MAX_ABS_M} m; check the units \
+             or the vertical scale)",
             path.display()
         ));
     }
-    let h = orient(Heightmap { data, nlat, nlon }, layout)?;
-    Ok((h, hash))
+    let heightmap = orient(Heightmap { data, nlat, nlon }, layout)?;
+    Ok(Imported {
+        heightmap,
+        hash,
+        format,
+        layout,
+        vertical: report,
+    })
+}
+
+/// A global equirectangular image is twice as wide as it is high.
+fn check_global_shape(width: usize, height: usize) -> Result<(), String> {
+    if width != 2 * height || height < 2 {
+        return Err(format!(
+            "{width} × {height} pixels: a global equirectangular map (360° × 180°) is twice as \
+             wide as it is high"
+        ));
+    }
+    Ok(())
 }
 
 /// Flip and turn a heightmap into the model's convention.
