@@ -78,7 +78,7 @@ Format per SPEC.md §10 item 10. Newest entry at the bottom.
 | PV Vegetation–climate feedback (new 2026-12-07, between P7 and P8) | 2026-12-13 (branch `pv-vegetation`): item 1 (single-column tests) passes, item 2 (`mode = "off"` bitwise) regress PASS; no 3-D coupling yet. **To do in item 3:** the climate accumulator into the restart file; the seasonal tree form decided (question 37, ruling 7); the Earth land-mean bucket of 150 kg m⁻² checked on the Earth map; vegetation roughness must be combined with `land_z0` before terrain roughness is ever non-zero (owner, 2026-12-15, ruling 6); season-aware tree form `gdd_a11` column stage built behind `tree_form` (default `brovkin1997`, 2026-12-16) |
 | P8 Local statistics, downscaling, biomes, exports | not started |
 | P9 Viewer | **V0 done 2026-12-07** (branch `p9-v0-explorer`, stacked on `explorer`): Explorer and Expert modes, timeline, 7 maps, climate chart, playback of saved runs. **V1 mostly done 2026-12-07** (branch `p9-v1-weather`, stacked on V0): weather stream (bitwise neutral), winds with isobars, ocean drift, heat transport, meteogram; P/PET and the monsoon annotation wait for papers (question 23). Screenshots `docs/figures/P9/` for the owner |
-| P10 World generator | spec accepted 2026-12-07 (SPEC.md P10); **stages revised 2026-12-13** (plate history in place of the snapshot G1, import first; `docs/plans/p10-tectonic-history.md`, accepted by the owner's merge of PR #29 on 2026-12-15, which went into `p6b-q35`; brought to main by the review-fixes PR); G1–G3 run in parallel with the physics; **G3a (import) built 2026-12-16** (branch `p10-g3a-import`): rows 7 and 6 (ETOPO part) met bitwise; G1a not started; **G1a built 2026-12-16** (branch `p10-g1a`): rows 8, 9, 12 met, row 11 not met (question 52); import record waits for the heightmap; **plates design built 2026-12-17** (worktree `tcm-wt-plates`): #61, #62 merged (rows 2, 8, 9, 11, 12); PR C #64 (collisions, belts, joins, decay; row 10; questions 101, 102 ruled); PR D (`toyclim world generate --seed N`, short form: three worlds meet row 2, one ran 1 year at T21 without abort); PR E1 #68 merged (joining rules of 2026-12-17, row 9 by three cover checks, question 103); **PR E2 (rifting, motions) 2026-12-17**: acceptance on ten unseen seeds passes (rows 2, 8, 9, 10, 11, 12), questions 104 and 105 closed, #76 merged; **PR F1 (crust budget: margins, arcs, rest thickness, pit check) 2026-12-17**: acceptance passes on ten seeds, question 106 closed; **question 107 ruled 2026-12-17, built 2026-12-18**: #80 (constant water), #81 (7 plates, joins keep the clock, accreted arcs, stretched margins), PR 3 (hotspots), each acceptance on ten seeds passes; CHECKPOINT, questions 109 (sourced start, default length) and 110 (stretching width); **109 and 110 ruled and built 2026-12-18 (branch `p10-start`, not pushed): stopped on row 9 (seed 305), questions 112, 113, 115; **112 and 113 ruled and built 2026-12-18: acceptance passes on ten seeds (whole cells, held volume, basins); question 115 next**; missing fine relief, erosion; **G3b PR 1 (PNG, GeoTIFF input) 2026-12-18** (branch `p10-g3b-image`): row 7 bitwise for PNG and GeoTIFF |
+| P10 World generator | spec accepted 2026-12-07 (SPEC.md P10); **stages revised 2026-12-13** (plate history in place of the snapshot G1, import first; `docs/plans/p10-tectonic-history.md`, accepted by the owner's merge of PR #29 on 2026-12-15, which went into `p6b-q35`; brought to main by the review-fixes PR); G1–G3 run in parallel with the physics; **G3a (import) built 2026-12-16** (branch `p10-g3a-import`): rows 7 and 6 (ETOPO part) met bitwise; G1a not started; **G1a built 2026-12-16** (branch `p10-g1a`): rows 8, 9, 12 met, row 11 not met (question 52); import record waits for the heightmap; **plates design built 2026-12-17** (worktree `tcm-wt-plates`): #61, #62 merged (rows 2, 8, 9, 11, 12); PR C #64 (collisions, belts, joins, decay; row 10; questions 101, 102 ruled); PR D (`toyclim world generate --seed N`, short form: three worlds meet row 2, one ran 1 year at T21 without abort); PR E1 #68 merged (joining rules of 2026-12-17, row 9 by three cover checks, question 103); **PR E2 (rifting, motions) 2026-12-17**: acceptance on ten unseen seeds passes (rows 2, 8, 9, 10, 11, 12), questions 104 and 105 closed, #76 merged; **PR F1 (crust budget: margins, arcs, rest thickness, pit check) 2026-12-17**: acceptance passes on ten seeds, question 106 closed; **question 107 ruled 2026-12-17, built 2026-12-18**: #80 (constant water), #81 (7 plates, joins keep the clock, accreted arcs, stretched margins), PR 3 (hotspots), each acceptance on ten seeds passes; CHECKPOINT, questions 109 (sourced start, default length) and 110 (stretching width); **109 and 110 ruled and built 2026-12-18 (branch `p10-start`, not pushed): stopped on row 9 (seed 305), questions 112, 113, 115; **112 and 113 ruled and built 2026-12-18: acceptance passes on ten seeds (whole cells, held volume, basins); question 115 next**; missing fine relief, erosion; **G3b PR 1 (PNG, GeoTIFF input) 2026-12-18** (branch `p10-g3b-image`): row 7 bitwise for PNG and GeoTIFF; **PR 2 (alternative Earths)** (branch `p10-g3b-earth`): row 6 (ETOPO part) bitwise, remake byte-identical, three example worlds run 30 days at T21; CHECKPOINT, question 118 |
 | P11 Extended envelope | needs go-ahead |
 
 ## Versions
@@ -3849,11 +3849,96 @@ given.
 **Not done.** 1–4-bit and palette PNG, interlaced PNG, JPEG-compressed or multi-band TIFF, grid-registered and regional
 GeoTIFFs (refused, with the conversion to use). Memory: the read keeps the map as f64 (3.2 GB for a 60″ global map).
 
+## 2026-12-18 (5) — P10 G3b, PR 2: alternative Earths — CHECKPOINT (branch `p10-g3b-earth`, stacked on `p10-g3b-image`)
+
+Files touched: the new `crates/toyclim-terrain/src/edit/earth.rs` and `earth_tests.rs`, one line each in `edit/mod.rs`
+and `lib.rs`, the `world earth` command in `crates/toyclim-headless/src/main.rs`, example settings
+`docs/examples/world_edits/` (3 files), `tools/g3b_plot.py` (zoomed comparison). Not touched: `plates/`, the erosion
+module, the viewer, `world.rs`, `generate.rs`.
+
+**What.** `toyclim world earth --name N [--settings S.toml] [edit options] [--template T]` makes an alternative Earth
+from a base map and ordered edits; `toyclim world earth --remake worlds/N/world.json [--worlds-dir D]` makes it again.
+- **Base** (`[base]`): ETOPO5 (`reference/derived/earth_heightmap.npy`) by default, or any user file read through the
+  import of PR 1 (npy, PNG, TIFF, GeoTIFF, raw; vertical scale and sea level as there): the user-supplied
+  palaeogeography. No palaeogeography dataset is bundled.
+- **Edits** (`[[edit]]`, applied in order; on the command line after those of the file, in the order scale-range,
+  close-strait, open-strait, move, sea-level-shift):
+  - `sea_level`: the sea `shift_m` higher (h' = h − shift);
+  - `scale_range`: in a region, land above a base level b scaled, h' = b + f (h − b), faded out over `taper_deg`
+    outside; b given, or the area-weighted median land height of the rim (at least 1 m);
+  - `strait`: open (a region, or a path `width_km` wide, lowered to −`depth_m`) or close (the ocean of a region raised
+    to `height_m`);
+  - `move`: the pixels of a region above `shelf_m` turned rigidly about an Euler pole by an angle, or so that their
+    area-weighted centroid goes to a point; nearest-pixel sampling (heights carried unchanged); the uncovered old place
+    becomes sea floor at −`gap_depth_m` (default Earth's mean ocean depth, 3651 m).
+  - Regions: a box (eastward, may cross 180°), a polygon or a preset. Presets drawn by hand on ETOPO5 for the examples:
+    `himalaya_tibet`, `panama` (a path along the canal), `drake`. A region must span less than 180° of longitude.
+- **Record**: `world.json` (mode `earth`) holds the settings, the base's path, format, FNV-1a hash and hypsometry, a
+  report per edit (pixels changed, land fraction before and after, the settled values: base level, rotation,
+  centroids) and the remake command; the remake refuses a changed base.
+
+**Measured.**
+
+| Check | Result |
+|---|---|
+| **Row 6, alternative Earth part**: no edits (also a shift of 0 and a factor of 1) | base returned **bitwise**; on ETOPO5 (ignored test `etopo5_with_no_edits_is_etopo5`) the heightmap equals `earth_heightmap.npy` bitwise, so the geography at any truncation |
+| Each edit on a synthetic 1° map | sea level exact per pixel; a range flattened to the base inside, between base and original in the taper, unchanged beyond and in the ocean; strait closed and opened only where asked; a move about the pole by 10° is an exact 10-column shift with the old place at the gap depth; a full turn returns the map unchanged; a move to a point puts the centroid there to 1e-9° |
+| Edits stay local (also at a path's or region's antimeridian) | no pixel changes outside |
+| Remake from `world.json` (four edits, a user base) | heightmap, `world.json`, TOML **byte-identical**; a changed base refused |
+| Refusals | two region kinds, unknown preset, regions of ≥ 180° or 0° of longitude, move with both a pole and a target, closing along a path, a region with no pixel, `--remake` with edit options |
+
+**Example worlds** (ETOPO5 base, template `cases/bench/p6/earth_slab/earth_slab50_t21_s1.toml`, settings in
+`docs/examples/world_edits/`; each made in under 1.5 s):
+
+| World | Edit | Fine map | T21 grid | 30 days at T21, 2 threads (`toyclim run --length 30day`) |
+|---|---|---|---|---|
+| `earth_none` (control) | none | land 0.2816 | — | 363 s, rc 0, energy closure 0.166 W/m², water −2.4e-4 mm/day, Courant max 0.291, 0 steps above the limit |
+| `earth_sl120` | sea 120 m lower | land **0.3318** (+0.050 of the sphere; in the figure the Sunda and Sahul shelves) | land fraction changed in 798 of 2048 cells | 326 s, rc 0, 0.164 W/m², 8.6e-5 mm/day, 0.286, 0 above |
+| `earth_no_tibet` | `himalaya_tibet` flattened to 500 m (taper 2°) | 57627 pixels changed, land unchanged | orography lowered by up to **3158 m** | 318 s, rc 0, 0.172 W/m², −1.5e-4 mm/day, 0.292, 0 above |
+| `earth_panama_open` | channel 300 km wide, 1000 m deep along the canal | 805 pixels changed | one cell: land 0.282 → **0.220** | 331 s, rc 0, 0.167 W/m², −5.4e-5 mm/day, 0.303, 0 above |
+| `earth_drake_closed` (command line, not run) | `drake` ocean raised to 200 m | land 0.2826 | — | — |
+
+**Found by these runs and fixed:** the first T21 land map of `earth_panama_open` also changed a cell at 101° E. The
+ends of a segment were unwrapped one by one about the pixel, so a pixel about 180° from a path or region edge could
+see the segment span the map. Fixed (a test added). The same error had given the Tibet rim pixels in North America:
+the rim's median moved from 662 m to 1295 m. The Tibet example now gives its base, 500 m (about the Ganges plain and
+the Sichuan basin; the rim also takes in the Tarim basin and the Yunnan plateau), stated in its settings file. The two
+affected worlds were made again and run again (numbers above are from the corrected worlds).
+
+**Review** (`/code-review high`), two findings, both fixed with tests: regions of 180° of longitude or more were
+folded (now refused, "split it"); `--remake` dropped edit options and `--worlds-dir` silently (now refused / passed).
+
+**Figure** `docs/figures/P10/g3b/alt_earth_examples.png` (opened), each row the edited map and its difference from
+ETOPO5 (grey the old coast, black the new): −120 m exposes Sundaland (the Gulf of Thailand and the Java Sea dry,
+Borneo, Sumatra and Java joined to Asia) and the Sahul shelf; the Tibet edit turns the plateau and the Himalaya into a
+500 m plain inside the drawn outline, the Pamir and Hindu Kush west of 72° E and the Tian Shan stay (outside the
+preset), the taper is a 2° fringe; the Panama channel cuts the isthmus at 1000 m as a round patch about 300 km across
+(the path is only 130 km long); the Drake bridge is a flat 200 m quadrilateral, straight-edged where it meets the
+ocean. The global comparison (`out/g3b/alt_earth_global2.png`, not committed) shows no change outside the regions.
+
+**Limits, stated:** at T21 the isthmus is a single cell that is mostly ocean even before the edit (0.282 land), so an
+ocean gateway is hardly resolved there; the −120 m world keeps today's ice sheets (no LGM ice; question 118); the
+Black Sea and other basins below the lowered sea stay ocean (≤ 0 m is ocean, as in G3a).
+
+**Proposals for longer climate runs (not mine, not started):** (1) each example world and the control with a 50 m slab
+to equilibrium at T21 (40 years each, as the TropoPlate record; about 4 × 5 h at 4 threads), compared on the P5
+fields; (2) `earth_no_tibet` against the control for the South-Asian monsoon (JJA rain over India and East Asia) at
+T42; (3) `earth_panama_open` and `earth_drake_closed` only with the coupled ocean of P6 and at T42 or finer, since the
+gateways are one cell at T21.
+
+**Next:** PR 3 (painted worlds) after the owner's word on this checkpoint.
+
 ## Open questions for the owner
 
 Latest ruling each; history in [open-questions.md](progress/open-questions.md), closed ones in
 [closed-questions.md](progress/closed-questions.md).
 
+118. **P10 G3b: an ice-age Earth needs ice sheets** (entry 2026-12-18 (5), PR 2). The example `earth_sl120` lowers the
+    sea by 120 m but keeps today's ice; an LGM world would also need the Laurentide and Fennoscandian ice heights
+    (and the albedo of land ice, which the model takes from snow). Options: (a) leave it, the example shows coasts only;
+    (b) fetch a published LGM topography (for example ICE-6G_C, Peltier et al. 2015, cited from memory; licence and access to
+    check first) as a palaeogeography base through `tools/fetch_reference.py`; (c) a `raise` edit (land in a region raised
+    by a given height, faded out) so a user can add ice domes by hand. Needs the owner; nothing built.
 117. **Invented storms: tracks cut short** (entry "2026-12-18 — Storm statistics against Earth";
     `docs/storm-statistics.md`, item 1). Storm lifetimes have a median of 12 h at ≥ 34 kt (observed 102 h). Each track
     waits 24 h for genesis, then ends a median 24 h later, 77 of 83 over open sea. 31 of 83 are followed within 12 h
