@@ -9,6 +9,17 @@
 //!   limit of the leapfrog for the resolved wavenumbers); the longest run of consecutive
 //!   steps above 1.0; the daily maxima (for per-year statistics).
 //! - The maximum wind speed on the top level (the §9.8 sponge trigger, 150 m s⁻¹).
+//! - The vertical Courant number of the explicit vertical advection (owner, 2026-12-17,
+//!   question 91), at every step: on full level k,
+//!   C_k = max(|σ̇_{k−1/2}|, |σ̇_{k+1/2}|) Δt / Δσ_k, with σ̇ the velocity the dynamics
+//!   uses in its centred σ̇ ∂X/∂σ (the same buffer, read after the explicit tendencies) and
+//!   Δσ_k the thickness of layer k. For a uniform σ̇ on uniform layers this is the
+//!   leapfrog's limit for centred advection, 1.0; above it the grid-scale vertical mode grows
+//!   by C + √(C² − 1) per step. Question 91 estimated it from ω / p_s, which differs from σ̇
+//!   by σ (∂ ln p_s/∂t + v·∇ ln p_s). Recorded as the Courant number above: the last step's
+//!   value and the largest with level, place and day; steps above 0.8 and 1.0; the daily
+//!   maxima. No abort (the run already stops when the state becomes non-finite, and the
+//!   message then names this record).
 //! - The largest single-step correction of the humidity fixers (negative clipping, the
 //!   semi-Lagrangian mass fixer, the spectral negative fixer), as a fraction of the global
 //!   vapour mass.
@@ -82,6 +93,15 @@ pub struct RunHealth {
     pub top_wind_max: Peak,
     /// Largest single-step humidity-fixer correction, fraction of the global vapour mass.
     pub fixer_max: Peak,
+    /// Vertical Courant number (module documentation): the last step's largest and the
+    /// largest of the record, with level, σ, place and day (`wind` = |σ̇| \[s⁻¹\]).
+    pub vertical_courant_last: Peak,
+    pub vertical_courant_max: Peak,
+    /// Steps with a vertical Courant number above 0.8 and above 1.0.
+    pub vertical_steps_above_warn: u64,
+    pub vertical_steps_above_limit: u64,
+    /// Largest vertical Courant number of each model day since `first_day`.
+    pub daily_vertical_courant_max: Vec<f64>,
     /// Largest C of each model day since `first_day` (index = day − floor(first_day)).
     pub daily_courant_max: Vec<f64>,
     #[serde(skip)]
@@ -185,6 +205,81 @@ impl RunHealth {
         self.daily_courant_max[d] = self.daily_courant_max[d].max(c);
     }
 
+    /// Record the vertical Courant number of one step from σ̇ at the half level below each
+    /// full level, `sdl[k]` = σ̇_{k+1/2} (`[lev][lat·lon]`, zero at the surface), and the
+    /// layer thicknesses `dsigma`. Call after [`Self::record_winds`] of the same step.
+    #[allow(clippy::too_many_arguments)]
+    pub fn record_vertical(
+        &mut self,
+        time: f64,
+        sdl: &[&[Real]],
+        dsigma: &[f64],
+        lat: &[f64],
+        lon: &[f64],
+        sigma: &[f64],
+    ) {
+        let nlon = lon.len();
+        // per level: (largest |σ̇| of the two faces, point); first point wins ties; the first
+        // non-finite σ̇ of a level is its peak (as +∞), so a blow-up is named where it is
+        let per: Vec<(f64, usize)> = (0..sdl.len())
+            .into_par_iter()
+            .map(|k| {
+                let below = sdl[k];
+                let above = (k > 0).then(|| sdl[k - 1]);
+                let mut best = (-1.0f64, 0usize);
+                for (p, &b) in below.iter().enumerate() {
+                    let a = above.map_or(0.0, |a| a[p]);
+                    let (a, b) = (a as f64, b as f64);
+                    if !(a.is_finite() && b.is_finite()) {
+                        best = (f64::INFINITY, p);
+                        break;
+                    }
+                    let w = b.abs().max(a.abs());
+                    if w > best.0 {
+                        best = (w, p);
+                    }
+                }
+                (best.0 * self.dt / dsigma[k], best.1)
+            })
+            .collect();
+        let mut k_best = 0;
+        for (k, p) in per.iter().enumerate() {
+            if p.0 > per[k_best].0 {
+                k_best = k;
+            }
+        }
+        let day = time / 86_400.0;
+        if self.first_day.is_nan() {
+            self.first_day = day;
+        }
+        let (c, p) = per[k_best];
+        let c = c.max(0.0);
+        let peak = Peak {
+            value: c,
+            wind: c * dsigma[k_best] / self.dt,
+            level: k_best,
+            sigma: sigma[k_best],
+            lat: lat[p / nlon].to_degrees(),
+            lon: lon[p % nlon].to_degrees(),
+            day,
+        };
+        self.vertical_courant_last = peak;
+        if c > self.vertical_courant_max.value {
+            self.vertical_courant_max = peak;
+        }
+        if c > WARN {
+            self.vertical_steps_above_warn += 1;
+        }
+        if c > LIMIT {
+            self.vertical_steps_above_limit += 1;
+        }
+        let d = (day.floor() - self.first_day.floor()).max(0.0) as usize;
+        if self.daily_vertical_courant_max.len() <= d {
+            self.daily_vertical_courant_max.resize(d + 1, 0.0);
+        }
+        self.daily_vertical_courant_max[d] = self.daily_vertical_courant_max[d].max(c);
+    }
+
     /// Record the humidity fixers' correction of one step (`moved`, same unit as `vapour`).
     pub fn record_fixer(&mut self, time: f64, moved: f64, vapour: f64) {
         if vapour > 0.0 {
@@ -272,5 +367,56 @@ mod tests {
         // off
         h.abort_steps = 0;
         assert!(h.failure().is_none());
+    }
+
+    #[test]
+    fn vertical_courant_peak() {
+        // three levels, 2 × 4 points; Δσ = 0.1, 0.2, 0.7; σ̇ below level 0 at row 1, point 1
+        // is 1e-4 /s, below level 1 at row 0, point 3 is −1.5e-4 /s (surface face zero)
+        let (nlat, nlon) = (2, 4);
+        let lat = [0.5, -0.5];
+        let lon = [0.0, 1.0, 2.0, 3.0];
+        let sigma = [0.05, 0.2, 0.65];
+        let ds = [0.1, 0.2, 0.7];
+        let z = vec![0.0 as Real; nlat * nlon];
+        let (mut s0, mut s1) = (z.clone(), z.clone());
+        s0[nlon + 1] = 1e-4;
+        s1[3] = -1.5e-4;
+        let mut h = RunHealth::new(600.0, 21, 6.371e6, 0);
+        h.record_vertical(600.0, &[&s0, &s1, &z], &ds, &lat, &lon, &sigma);
+        // level 0 (lower face only): 1e-4·600/0.1 = 0.6; level 1: max(1e-4, 1.5e-4)·600/0.2
+        // = 0.45; level 2 (upper face only): 1.5e-4·600/0.7 ≈ 0.13
+        let v = h.vertical_courant_last;
+        assert!((v.value - 0.6).abs() < 1e-6, "{}", v.value);
+        assert_eq!(v.level, 0);
+        assert!((v.lat - (-0.5f64).to_degrees()).abs() < 1e-12);
+        assert!((v.lon - 1.0f64.to_degrees()).abs() < 1e-12);
+        assert!((v.wind - 1e-4).abs() < 1e-9);
+        assert_eq!(h.vertical_steps_above_warn, 0);
+        // a stronger σ̇ below level 1: level 1 sees 4e-4·600/0.2 = 1.2, level 2 (its upper
+        // face) 4e-4·600/0.7 ≈ 0.34; level 0 does not see that face
+        s1[3] = -4e-4;
+        h.record_vertical(1200.0, &[&s0, &s1, &z], &ds, &lat, &lon, &sigma);
+        let v = h.vertical_courant_max;
+        assert!((v.value - 1.2).abs() < 1e-6, "{}", v.value);
+        assert_eq!(v.level, 1);
+        assert!((v.lat - 0.5f64.to_degrees()).abs() < 1e-12);
+        assert!((v.lon - 3.0f64.to_degrees()).abs() < 1e-12);
+        assert_eq!(h.vertical_steps_above_warn, 1);
+        assert_eq!(h.vertical_steps_above_limit, 1);
+        assert_eq!(h.daily_vertical_courant_max.len(), 1);
+        assert!((h.daily_vertical_courant_max[0] - 1.2).abs() < 1e-6);
+        // the spectral record is untouched
+        assert_eq!(h.steps, 0);
+        assert_eq!(h.courant_max.value, 0.0);
+        // a NaN face is the peak, at its own place (level 2 sees face 1 from above)
+        s1[nlon + 2] = Real::NAN;
+        h.record_vertical(1800.0, &[&s0, &s1, &z], &ds, &lat, &lon, &sigma);
+        let v = h.vertical_courant_last;
+        assert_eq!(v.value, f64::INFINITY);
+        assert_eq!(v.level, 1);
+        assert!((v.lat - (-0.5f64).to_degrees()).abs() < 1e-12);
+        assert!((v.lon - 2.0f64.to_degrees()).abs() < 1e-12);
+        assert_eq!(h.vertical_courant_max.value, f64::INFINITY);
     }
 }
