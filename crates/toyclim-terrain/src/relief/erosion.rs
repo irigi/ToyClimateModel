@@ -56,6 +56,9 @@ pub struct ErosionSettings {
     /// Points (latitude, longitude in degrees) whose closed basins are kept: the lowest pixel of the
     /// depression holding each is an outlet.
     pub keep_basins: Vec<[f64; 2]>,
+    /// Restore the cell means on land after each step (default). Off only as a diagnostic: where the
+    /// cell grid in the relief comes from (owner's order of 2026-12-18, question 123).
+    pub restore_means: bool,
     /// Planet radius \[m\].
     pub radius: f64,
 }
@@ -71,6 +74,7 @@ impl Default for ErosionSettings {
             dt: 1.0e5,
             length: 1.0e7,
             keep_basins: Vec::new(),
+            restore_means: true,
             radius: EARTH_RADIUS_M,
         }
     }
@@ -596,7 +600,9 @@ pub fn erode(
             rep.incision_first = inc;
         }
         rep.incision_last = inc;
-        rep.keep_last = reg.keep_means(&mut z, target, Some(&land));
+        if s.restore_means {
+            rep.keep_last = reg.keep_means(&mut z, target, Some(&land));
+        }
         rep.last_change_max = (0..z.len())
             .filter(|&w| land[w])
             .map(|w| (z[w] - before[w]).abs())

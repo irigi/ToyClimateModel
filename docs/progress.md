@@ -4547,6 +4547,30 @@ The same routing for all three: 0.25°, the model's `mrro`, budget closed to 1.6
 ### Not done
 - Any change to the routing (question 127).
 
+## 2026-12-18 — P10 G2 step b, second pass (in progress): where the cell grid comes from (branch `p10-g2b2`, worktree `tcm-wt-relief`)
+
+Owner's order (2026-12-18): first measure the edge ratio (steepest 5 % of pixels on cell edges against chance;
+`tools/g2_grid_test.py`) after step b, after step c, and after step c without the cell-mean restoring
+(`toyclim world remap --no-restore-means`, a diagnostic switch added here; default unchanged). Added: the same
+after step a (the raster alone), to place the source. Land / sea, 0.25°, level 5:
+
+| field | seed 1 | seed 2 | seed 3 | Earth's moment |
+|---|---|---|---|---|
+| after a (raster, bound 0) | 2.04 / 2.05 | 1.97 / 2.16 | 2.09 / 2.22 | 1.37 / 1.50 |
+| after b (detail) | 2.04 / 2.01 | 1.99 / 2.13 | 2.11 / 2.17 | 1.23 / 1.22 |
+| after c (relief) | 2.03 / 2.01 | 1.96 / 2.12 | 2.08 / 2.17 | 1.23 / 1.22 |
+| after c, no restoring | 2.06 / 2.00 | 1.98 / 2.13 | 2.11 / 2.18 | 1.23 / 1.22 |
+
+ETOPO (null): 1.02 / 1.03. **Measured: the grid is made in step a**, by the Tobler raster with the cell means held
+exactly (bound 0, ruling 1 of question 120); step b and step c leave the ratio within ±0.03, and switching the
+restoring off changes it by at most +0.03. The sea floor, which step c never touches, carries the same ratio.
+**Expected (owner): a step at each cell edge from the per-cell constant of the restoring. Not what the numbers show:**
+that constant (≤ 0.11 m against hundreds of metres of contrast between neighbouring cells) is not measurable here.
+It is still replaced by a smooth correction, as ruled. What removes the grid has to act on the raster: question 123's
+option (a), means held over a smooth neighbourhood (hat-weighted) rather than over the cell. Its bound would no longer
+be "each cell's mean exactly"; ruling 1 kept bound 0, so this is the owner's decision (question 123, updated).
+**Not done yet:** deposition and roughness from the history (waiting for the papers); the K re-fit at the end.
+
 ## 2026-12-18 — P10 G2 step c: erosion, filling, rivers, lakes, catchments; K fitted on Earth; CHECKPOINT (branch `p10-g2c`, worktree `tcm-wt-relief`)
 
 Built: `relief/erosion.rs` (outlets with the ocean at sea level, Priority-Flood+ε filling, D8 steepest descent on the filled
@@ -4622,6 +4646,11 @@ Latest ruling each; history in [open-questions.md](progress/open-questions.md), 
     measure where it comes from (edge ratio after b, after c, after c without the mean restoring); every correction that
     restores cell means is a smooth field, never a per-cell constant; erosion and filling have no per-cell term; proposed
     bound for the owner: edge ratio ≤ 1.10 (not yet confirmed; question 120's bound stays). In "step b, second pass".
+    **Measured (2026-12-18, entry "step b, second pass"):** the ratio is already 1.97–2.22 × chance on the step-a
+    raster and stays within ±0.03 through b and c, with or without the restoring: the source is the bound-0 Tobler
+    raster, not the restoring. **Decision needed:** may the raster hold its means over a smooth (hat-weighted)
+    neighbourhood instead of exactly per cell (option a)? The cell means of the finished relief would then hold to a
+    tolerance I would measure and report, not to 2·10⁻¹¹ m.
 
 120. **P10 G2: the design at its checkpoint** (`docs/plans/p10-g2-relief.md`, section 9; entry 2026-12-18 "P10 G2").
     (1) raster bounds f = 0 (proposed), free, or between; (2) belt age through height only (proposed) or an Earth fit over six
