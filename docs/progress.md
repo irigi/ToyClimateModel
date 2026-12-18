@@ -4419,7 +4419,7 @@ the parameters of Fig. 3 and Table 3. Post-processing only; no model change. Fil
   add up to 1.
 
 ### Measured
-- **`tools/test_orographic.py`: 22 checks, 0 failed.**
+- **`tools/test_orographic.py`: 24 checks, 0 failed.**
   - The paper's single ridge (Fig. 3, the guide: "peak within 5 %"):
 
     | half-width | maximum here | the paper | difference | where |
@@ -4434,26 +4434,30 @@ the parameters of Fig. 3 and Table 3. Post-processing only; no model change. Fil
     - Γ_m over the first km is within 0.67 K/km of the paper's "about" −9 … −5 K/km;
     - for γ = −4 K/km at 273 K: N_m 0.0100 (paper 0.0104), Γ_m/γ 1.70 (1.75), H_w 3440 m (3.4 km).
   - The windows against one large plane: 0.29 % at a window centre, 0.54 % between two centres, 1.71 % at 67.5°N.
-  - The downscaling with `--orographic`: cell means kept to 4.7e-16, the windward slope wetter, and a run without
+  - The downscaling with `--orographic`: cell means kept to 5.4e-16, the windward slope wetter, and a run without
     u850 stops naming it.
   - Two faults of the test, not of the code, were fixed after the first run, openly in the rule text: the amplitude
     of a sampled sinusoid, and the window's latitude.
-- **Explorer at 1/12°** (`p9/t42_explorer`, an earlier Earth, not an accepted one):
-  - Run time: plain 48 s, with `--orographic` 268 s.
-  - Cell means of the orographic run: 1.4e-15 in float64, 5.6e-8 as written.
-  - N_m = 0 (moist-unstable by (A13)) in 1561–1845 of the 2376 windows a month. The model's lapse rate from tas to
-    850 hPa (6–10 K/km in the boxes) is steeper than Γ_m (−4 to −6 K/km). γ was raised to −1 K/km in 8–225 windows a
-    month.
-  - 90 cell-months had all their fine rain clipped and are filled evenly (plain: 0).
-  - Köppen shares change: Af falls from 2.9 % to 1.3 % of land.
+- **Explorer at 1/12°** (`p9/t42_explorer`, an earlier Earth, not an accepted one), after the review fixes:
+  - Run time: plain 48 s, with `--orographic` 223 s.
+  - Cell means: 1.1e-15 in float64, 2.3e-8 as written.
+  - 1876 windows a month hold land.
+  - N_m = 0 (moist-unstable by (A13)) in 1125–1351 of them. The model's lapse rate from tas to 850 hPa (6–10 K/km in
+    the boxes) is steeper than Γ_m (−4 to −6 K/km). γ was raised to −1 K/km in 8–225 windows a month.
+  - No cell-month had all its rain clipped (before the sea fix: 90).
+  - Köppen shares change: Af falls from 2.9 % to 1.2 % of land, Am from 5.3 % to 3.7 %.
 - **The four boxes** (WorldClim 2.1, 5′, 1970–2000, Fick & Hijmans 2017):
 
   | box | windward − lee, WorldClim | plain | with S&B | r plain | r with S&B |
   |---|---|---|---|---|---|
-  | Alps | +448 mm | +91 | +1656 | 0.252 | **0.342** |
-  | Cascades | +1444 | +108 | +1762 | 0.518 | 0.490 |
-  | southern Andes | +1597 | +863 | +1524 | 0.589 | 0.455 |
-  | Himalaya | +1227 | +986 | +5777 | 0.679 | 0.206 |
+  | Alps | +448 mm | +91 | +1638 | 0.252 | **0.355** |
+  | Cascades | +1444 | +108 | +1675 | 0.518 | 0.402 |
+  | southern Andes | +1597 | +863 | +939 | 0.589 | 0.334 |
+  | Himalaya | +1227 | +986 | +5780 | 0.679 | 0.205 |
+
+  The first comparison, before the review's sea fix, gave the same verdict:
+  - with S&B: +1656, +1762, +1524 and +5777 mm;
+  - r: 0.342, 0.490, 0.455 and 0.206.
 
   - **Sign: met in all four**, with S&B and also without it.
   - **Correlation higher than plain interpolation: 1 of 4, not met** (the guide: 3 of 4 is enough).
@@ -4462,6 +4466,11 @@ the parameters of Fig. 3 and Table 3. Post-processing only; no model change. Fil
     water and every lee slope almost none: ridge-by-ridge stripes that WorldClim does not have.
   - Recorded, not changed: a change of method chosen after seeing WorldClim would be tuning on the evaluation
     (question 129).
+- **Code review (medium), two findings, both fixed with tests:**
+  - With `--orographic`, a missing field wiped the folder's earlier outputs. The term is now computed before any
+    output is opened, and the temporary file is removed on failure.
+  - Over the sea, the model's spectral ripple was taken as relief. The term is now 0 at sea.
+  - Both new checks failed on the code before the fix (480 windows on a sea world; outputs overwritten).
 - **WorldClim:** `wc2.1_5m_prec.zip` was fetched into `out/reference/` of this worktree (not committed),
   sha256 `165da717…b344e`.
 
@@ -4510,12 +4519,12 @@ Latest ruling each; history in [open-questions.md](progress/open-questions.md), 
   - The paper's ridge is within 2.4 %.
   - In the four boxes the windward/lee sign is right in all four, but the correlation with WorldClim beats plain
     interpolation in 1 of 4 (Alps 0.25 → 0.34; Cascades 0.52 → 0.49; southern Andes 0.59 → 0.46; Himalaya
-    0.68 → 0.21).
+    0.68 → 0.21; after the review's sea fix: 0.36, 0.40, 0.33, 0.21).
   - The theory is for a saturated flow event. Applied to the monthly-mean flow as if saturated all month, its term is
     far larger than the model's rain, and the factor then puts all of a cell's water on windward slopes.
   - Two things SPEC names do not exist in the model:
     - "the model's time scales": its condensate falls out in one step, so τ_c and τ_f are the paper's 1000 s;
-    - a stable "moist stability" in most places: N_m² < 0 in about 70 % of the windows, so N_m = 0 there.
+    - a stable "moist stability" in most places: N_m² < 0 in 60–72 % of the windows, so N_m = 0 there.
 
   Options:
   - (a) Accept "not met" and keep `--orographic` opt-in.

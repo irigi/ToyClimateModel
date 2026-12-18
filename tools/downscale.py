@@ -213,55 +213,62 @@ def downscale(world, out_dir, res=None, lapse="model", log=print, orographic_ter
     nm = tas.shape[0]
     cw = lon_weights(world.nlon, lon)
     mm = np.lib.format.open_memmap
-    T_out = mm(out / "tas_monthly.npy", "w+", np.float32, (nm, nlat, nlon))
-    P_out = mm(out / "precip_monthly.npy", "w+", np.float32, (nm, nlat, nlon))
-    E_out = mm(out / "elev.npy", "w+", np.float32, (nlat, nlon))
-    L_out = mm(out / "land.npy", "w+", np.float32, (nlat, nlon))
-    C_out = mm(out / "koppen.npy", "w+", np.int8, (nlat, nlon))
-    note = koppen.annual_if_needed(world.meta, tas[:, :1, :1], pr[:, :1, :1])[2]
     oro_info = None
-    if orographic_term:
+    if orographic_term:  # before any output is opened: a missing field stops here and leaves earlier outputs alone
         oro_path = out / "orographic_term.tmp.npy"
-        O_tmp = mm(oro_path, "w+", np.float32, (nm, nlat, nlon))
-        oro_info = []
-        for m, Pm, st in orographic.world_term(world, relief.rows, orog, gam, lat, 180.0 / nlat, log):
-            O_tmp[m] = Pm * koppen.EARTH_MONTH_S  # mm per twelfth of 365.25 days
-            oro_info.append(st)
-            log(f"orographic term, month {m + 1}: {st['windows']} windows, N_m median {st['nm_median']}")
-        O_tmp.flush()
-    err = {"tas_abs_K": 0.0, "precip_rel": 0.0}
-    relief_K = np.zeros(world.nlon)
-    n_even = 0
-    for j in range(world.nlat):
-        rows = np.nonzero(jrow == j)[0]
-        r0, r1 = rows[0], rows[-1] + 1
-        assert rows.size == r1 - r0, "the fine rows of a model row are contiguous"
-        lw = lat_weights(world.lat, lat[r0:r1])
-        w = wpix[r0:r1]
-        elev, land = relief.rows(r0, r1)
-        dz = bilinear(gam, lw, cw) * (elev - bilinear(orog, lw, cw))[None]  # K, the lapse term
-        R = keep_mean_additive(bilinear(tas, lw, cw), tas[:, j, :], w, K, kcol)
-        T = R - dz
-        P = np.maximum(bilinear(pr, lw, cw), 0.0)
+        try:
+            O_tmp = mm(oro_path, "w+", np.float32, (nm, nlat, nlon))
+            oro_info = []
+            for m, Pm, st in orographic.world_term(world, relief.rows, orog, gam, lat, 180.0 / nlat, log):
+                O_tmp[m] = Pm * koppen.EARTH_MONTH_S  # mm per twelfth of 365.25 days
+                oro_info.append(st)
+                log(f"orographic term, month {m + 1}: {st['windows']} windows, N_m median {st['nm_median']}")
+            O_tmp.flush()
+        except BaseException:
+            oro_path.unlink(missing_ok=True)
+            raise
+    try:
+        T_out = mm(out / "tas_monthly.npy", "w+", np.float32, (nm, nlat, nlon))
+        P_out = mm(out / "precip_monthly.npy", "w+", np.float32, (nm, nlat, nlon))
+        E_out = mm(out / "elev.npy", "w+", np.float32, (nlat, nlon))
+        L_out = mm(out / "land.npy", "w+", np.float32, (nlat, nlon))
+        C_out = mm(out / "koppen.npy", "w+", np.int8, (nlat, nlon))
+        note = koppen.annual_if_needed(world.meta, tas[:, :1, :1], pr[:, :1, :1])[2]
+
+        err = {"tas_abs_K": 0.0, "precip_rel": 0.0}
+        relief_K = np.zeros(world.nlon)
+        n_even = 0
+        for j in range(world.nlat):
+            rows = np.nonzero(jrow == j)[0]
+            r0, r1 = rows[0], rows[-1] + 1
+            assert rows.size == r1 - r0, "the fine rows of a model row are contiguous"
+            lw = lat_weights(world.lat, lat[r0:r1])
+            w = wpix[r0:r1]
+            elev, land = relief.rows(r0, r1)
+            dz = bilinear(gam, lw, cw) * (elev - bilinear(orog, lw, cw))[None]  # K, the lapse term
+            R = keep_mean_additive(bilinear(tas, lw, cw), tas[:, j, :], w, K, kcol)
+            T = R - dz
+            P = np.maximum(bilinear(pr, lw, cw), 0.0)
+            if orographic_term:
+                P = np.maximum(P + O_tmp[:, r0:r1], 0.0)  # Smith & Barstad (40), the model's rain as P_inf
+            P, ne = keep_mean_multiplicative(P, pr[:, j, :], w, K, kcol)
+            n_even += ne
+            err["tas_abs_K"] = max(err["tas_abs_K"], float(np.abs(cell_means(R, w, K) - tas[:, j, :]).max()))
+            relief_K = np.maximum(relief_K, np.abs(cell_means(dz, w, K)).max(axis=0))
+            err["precip_rel"] = max(err["precip_rel"], rel_err(cell_means(P, w, K), pr[:, j, :]))
+            T_out[:, r0:r1] = T
+            P_out[:, r0:r1] = P
+            E_out[r0:r1] = elev
+            L_out[r0:r1] = land
+            Tk, Pk, _ = koppen.annual_if_needed(world.meta, T - 273.15, P)
+            C_out[r0:r1] = np.where(land >= 0.5, koppen.classify_codes(Tk, Pk), -1).astype(np.int8)
+        for a in (T_out, P_out, E_out, L_out, C_out):
+            a.flush()
+        del T_out, P_out, E_out, L_out, C_out
+    finally:
         if orographic_term:
-            P = np.maximum(P + O_tmp[:, r0:r1], 0.0)  # Smith & Barstad (40), the model's rain as P_inf
-        P, ne = keep_mean_multiplicative(P, pr[:, j, :], w, K, kcol)
-        n_even += ne
-        err["tas_abs_K"] = max(err["tas_abs_K"], float(np.abs(cell_means(R, w, K) - tas[:, j, :]).max()))
-        relief_K = np.maximum(relief_K, np.abs(cell_means(dz, w, K)).max(axis=0))
-        err["precip_rel"] = max(err["precip_rel"], rel_err(cell_means(P, w, K), pr[:, j, :]))
-        T_out[:, r0:r1] = T
-        P_out[:, r0:r1] = P
-        E_out[r0:r1] = elev
-        L_out[r0:r1] = land
-        Tk, Pk, _ = koppen.annual_if_needed(world.meta, T - 273.15, P)
-        C_out[r0:r1] = np.where(land >= 0.5, koppen.classify_codes(Tk, Pk), -1).astype(np.int8)
-    for a in (T_out, P_out, E_out, L_out, C_out):
-        a.flush()
-    del T_out, P_out, E_out, L_out, C_out
-    if orographic_term:
-        del O_tmp
-        oro_path.unlink()
+            del O_tmp
+            oro_path.unlink(missing_ok=True)
     err32 = check_written(out, world, tas, pr, jrow, kcol, wpix, gam)
     info = {
         "label": LABEL,

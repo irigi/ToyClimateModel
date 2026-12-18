@@ -25,6 +25,8 @@ RULE (written 2026-12-18 before the first run of this test; the paper's numbers 
 6. `downscale.py --orographic` on a fake run (test_downscale.fake_world with u850, v850, ps): the precipitation
    cell means are still the model's to 1e-6, and on a hill under a westerly the fine field is wetter on the
    west slope than on the east slope in the hill's cell; without u850 it stops, naming the field.
+   Added after the code review: a failed `--orographic` leaves the earlier outputs of the folder untouched and no
+   temporary file; a world of sea under a rippled model orography gets no orographic term.
 
 Usage: .venv/bin/python -I tools/test_orographic.py
 """
@@ -172,12 +174,26 @@ def test_downscale():
         wv, ev = pr[j, max(i - 5, 0):i].mean(), pr[j, i + 1:i + 6].mean()
         check("6. a westerly: the west slope wetter than the east slope", wv > ev, f"{wv:.1f} vs {ev:.1f} mm")
         check("6. the parameters are recorded", "orographic" in info and len(info["orographic"]["per_month"]) == 12)
+        # the sea: a world of sea under a rippled model orography gets no term (code review)
+        nl = 64
+        latf = np.pi / 2 - np.pi * (np.arange(nl) + 0.5) / nl
+        rip = 300.0 * np.cos(5 * w.lon)[None, :] * np.ones((w.nlat, 1))
+        z = np.zeros((nl, 2 * nl))
+        gen = o.world_term(w, lambda r0, r1: (z[r0:r1], z[r0:r1]), rip, np.full((12, w.nlat, w.nlon), 0.0065),
+                           latf, 180.0 / nl)
+        m, P, st = next(gen)
+        check("6. sea under a rippled model orography: no term", np.abs(P).max() == 0.0 and st["windows"] == 0,
+              f"{st['windows']} windows")
+        before = np.load(tmp / "o/precip_monthly.npy").copy()
         (d / "climatology/monthly_u850.npy").unlink()
         try:
-            ds.downscale(open_run(d), tmp / "o2", orographic_term=True, log=lambda *a: None)
+            ds.downscale(open_run(d), tmp / "o", orographic_term=True, log=lambda *a: None)
             check("6. without u850: stops naming it", False)
         except MissingField as e:
             check("6. without u850: stops naming it", "u850" in str(e), str(e)[:70])
+        after = np.load(tmp / "o/precip_monthly.npy")
+        check("6. ... and the earlier outputs are untouched, no temporary file left (code review)",
+              np.array_equal(before, after) and not (tmp / "o/orographic_term.tmp.npy").exists())
 
 
 def main():

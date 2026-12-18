@@ -23,7 +23,8 @@ Smith, R. B., and I. Barstad, 2004: A linear theory of orographic precipitation.
 
 Choices (stated; not the paper's):
 - On a world: the terrain is the *unresolved* relief, the fine elevation minus the model's orography interpolated
-  bilinearly (the model already rains on the relief it resolves; the prototype did the same).
+  bilinearly (the model already rains on the relief it resolves; the prototype did the same), on land; 0 at sea
+  (land share < 0.5), where the model's spectrally filtered orography is ripple, not relief (code review).
 - The parameters are uniform per tile, as the theory assumes: the monthly 850 hPa wind (u850, v850), T_0 = tas,
   γ = −Γ with Γ the model's own lapse rate (`tools/lapse_rate.py`), and p = ps, each the tile mean of the model's
   values. Γ_m is the pseudo-adiabatic lapse rate (the standard formula, with the model's q_s, c_p, R_d, g)
@@ -168,12 +169,13 @@ def world_term(world, elev_rows, orog, gam, lat, res_deg, log=print):
     nlon = 2 * nlat
     lon = 2 * np.pi * (np.arange(nlon) + 0.5) / nlon
     cwts = ds.lon_weights(world.nlon, lon)
-    elev = np.vstack([elev_rows(r0, min(r0 + 256, nlat))[0] for r0 in range(0, nlat, 256)])
+    fields = {f: world.monthly(f) for f in ("u850", "v850", "tas", "ps")}  # first: a missing field stops here
     dh = np.empty((nlat, nlon))
     for r0 in range(0, nlat, 256):
         r1 = min(r0 + 256, nlat)
-        dh[r0:r1] = elev[r0:r1] - ds.bilinear(orog, ds.lat_weights(world.lat, lat[r0:r1]), cwts)
-    fields = {f: world.monthly(f) for f in ("u850", "v850", "tas", "ps")}
+        elev, land = elev_rows(r0, r1)
+        # land only: over the sea the model's filtered orography is spectral ripple, not relief
+        dh[r0:r1] = np.where(land >= 0.5, elev - ds.bilinear(orog, ds.lat_weights(world.lat, lat[r0:r1]), cwts), 0.0)
     planet = world.meta.get("planet", {})
     cp = float(planet.get("cp", 1004.64))
     rd = float(planet.get("gas_constant", 287.04))
