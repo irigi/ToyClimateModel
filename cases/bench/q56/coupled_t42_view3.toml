@@ -3,6 +3,8 @@
 # Same physics; outputs for the viewer: the monthly maps of the segments, 5-daily snapshots (the T and q profiles the
 # invented storms read, docs/plans/fine-detail.md section 12.7) and the hourly weather stream with the fields of
 # out/viewer/t42_detail (the default list and the drawn-detail fields), the whole year.
+# Also phi900 and phi600 (geopotential at 900 and 600 hPa, m2 s-2) for the invented storms' frontal test
+# (Hart 2003: the 900-600 hPa thickness, (phi600 - phi900) / g); owner, 2026-12-18. Output only.
 schema = 2
 description = "Earth, wind-driven ocean (P6b), T42 L26, 400 ppm; defaults of 2026-12-18 and the TSIS-1 Sun; the viewer's year 80-81 after segment 3: hourly weather, 5-daily profiles, monthly maps"
 model = "primitive"
@@ -12,7 +14,7 @@ dt = "15min"
 length = "29585.25day"
 output_every = "5day"
 # the weather stream: every hour of the year, the t42_detail fields
-weather = { every = "1h", start = "29220.00day", fields = ["tas", "huss", "precip", "prsn", "psl", "uas", "vas", "clt", "snw", "sic", "u850", "v850", "t850", "u250", "v250", "t250", "clwvi", "clt_now", "cll", "clm", "clh", "precip_conv", "u200", "v200"] }
+weather = { every = "1h", start = "29220.00day", fields = ["tas", "huss", "precip", "prsn", "psl", "uas", "vas", "clt", "snw", "sic", "u850", "v850", "t850", "u250", "v250", "t250", "clwvi", "clt_now", "cll", "clm", "clh", "precip_conv", "u200", "v200", "phi900", "phi600"] }
 output_fields = ["ps", "ts", "tos", "sic", "snw", "mrso", "precip", "tas", "psl", "u200", "land", "orog", "clt", "clwvi", "olr", "olr_cs", "asr", "asr_cs", "t", "cl", "cldwp", "q", "rh", "cl_split", "omega", "v", "pblh", "uo", "vo", "uo_layer", "vo_layer", "zos", "ocean_psi", "ocean_td", "ocean_w", "ocean_ekman_heat", "ocean_diff_heat"]
 initial_condition = { case = "jw06", perturbed = true }
 station_every = "1h"

@@ -3928,6 +3928,27 @@ gateways are one cell at T21.
 
 **Next:** PR 3 (painted worlds) after the owner's word on this checkpoint.
 
+## 2026-12-18 (4) — The 900–600 hPa thickness for the storms' frontal test (branch `q56-storm-thickness`)
+
+Owner's order (2026-12-18): one more output in the final hourly Earth year, for the invented storms' frontal test (Hart 2003).
+- **Fields: `phi900` and `phi600`** in the weather stream of `cases/bench/q56/coupled_t42_view{1,2,3}.toml`: the geopotential
+  at 900 and 600 hPa [m² s⁻²], every hour. Thickness in metres = (phi600 − phi900) / 9.80665. **No new code**: any
+  `phi<hPa>` is already an output field (linear in ln p between full levels, `primitive/levels.rs`). Stored as f16 with offset 0
+  and scale 1, so the rounding step at phi600 is 32 m² s⁻², 3.3 m of height; phi900 rounds to 0.4–0.8 m.
+- **Below ground:** where 900 hPa or 600 hPa lies below the surface, the value of the lowest model level is repeated. Both
+  levels can then hold the same value, giving a thickness of 0 (13.9 % of the points have p_s < 900 hPa). The test only applies
+  over the sea or low ground.
+- **Output only, checked bitwise:** 2 days from `out/q38/t42/b6/restart` with the chain's binary `out/q56/toyclim_defaults`,
+  2 threads, with and without the two fields. The restart state, the 5-daily snapshots and the climatology were identical file
+  for file; only `restart.json` differed, by its copy of the field list. No code changed, so `scripts/regress`
+  (build against build) has nothing to compare; the run pair is the test.
+- **Values** (first hour, where p_s > 920 hPa): thickness 2821–3461 m, mean 3208 m.
+- **Cost:** +2 of 26 fields, about +0.26 GB for the year (the 2 days: 19 → 20 MB). Time: not measurable. Two pairs gave
+  123/137 s and 152/122 s (without/with), at a load average of 33. The fields are computed once an hour, against four
+  900 s model steps.
+- The coupled chain reads its cases when each run starts, so its viewer year will have the fields. The slab pair was not
+  touched.
+
 ## Open questions for the owner
 
 Latest ruling each; history in [open-questions.md](progress/open-questions.md), closed ones in
