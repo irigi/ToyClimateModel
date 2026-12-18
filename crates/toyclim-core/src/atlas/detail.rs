@@ -427,6 +427,64 @@ impl DetailGrid {
         m
     }
 
+    /// [`DetailGrid::mean`] of `fx(p, smooth(f)[p])` over the fine points p, without making the
+    /// fine fields: the same values summed in the same order, so bit for bit
+    /// `mean(&fx(smooth(f)))` (test `fused_means_are_exact`). For the fits' loops.
+    pub fn mean_smooth(&self, f: &[f64], fx: impl Fn(usize, f64) -> f64 + Sync) -> Vec<f64> {
+        let (s, nlon, cols) = (self.sub, self.nlon, self.nlon * self.sub);
+        let mut m = vec![0.0; self.nlat * nlon];
+        let n = (s * s) as f64;
+        m.par_chunks_mut(nlon).enumerate().for_each(|(jm, mrow)| {
+            for r in jm * s..(jm + 1) * s {
+                // as `smooth`
+                let (j, w) = (self.j0[r], self.wj[r]);
+                let j1 = (j + 1).min(self.nlat - 1);
+                for c in 0..cols {
+                    let (a, b, t) = (self.i0[c], (self.i0[c] + 1) % nlon, self.wi[c]);
+                    let up = f[j * nlon + a] * (1.0 - t) + f[j * nlon + b] * t;
+                    let dn = f[j1 * nlon + a] * (1.0 - t) + f[j1 * nlon + b] * t;
+                    mrow[c / s] += fx(r * cols + c, up * (1.0 - w) + dn * w);
+                }
+            }
+            mrow.iter_mut().for_each(|x| *x /= n);
+        });
+        m
+    }
+
+    /// [`DetailGrid::mean`] of `fx(p, smooth_min(f)[p])`, as [`DetailGrid::mean_smooth`]: bit for
+    /// bit `mean(&fx(smooth_min(f)))`.
+    pub fn mean_smooth_min(&self, f: &[f64], fx: impl Fn(usize, f64) -> f64 + Sync) -> Vec<f64> {
+        let (s, nlat, nlon, cols) = (self.sub, self.nlat, self.nlon, self.nlon * self.sub);
+        let at = |j: i64, i: i64| -> f64 {
+            if j < 0 || j >= nlat as i64 {
+                return self.pole_min(f, j);
+            }
+            f[j as usize * nlon + i.rem_euclid(nlon as i64) as usize]
+        };
+        let place = |p: usize| 2.0 * ((p % s) as f64 + 0.5) / s as f64 - 1.0;
+        let mut m = vec![0.0; nlat * nlon];
+        let n = (s * s) as f64;
+        m.par_chunks_mut(nlon).enumerate().for_each(|(jm, mrow)| {
+            for r in jm * s..(jm + 1) * s {
+                // as `smooth_min`
+                let (j, y) = ((r / s) as i64, place(r));
+                let (dj, wy) = (if y < 0.0 { -1 } else { 1 }, y.abs());
+                for c in 0..cols {
+                    let (i, x) = ((c / s) as i64, place(c));
+                    let (di, wx) = (if x < 0.0 { -1 } else { 1 }, x.abs());
+                    let own = at(j, i);
+                    let (ns, ew) = (own.min(at(j + dj, i)), own.min(at(j, i + di)));
+                    let corner = ns.min(ew).min(at(j + dj, i + di));
+                    let v = (own * (1.0 - wx) + ew * wx) * (1.0 - wy)
+                        + (ns * (1.0 - wx) + corner * wx) * wy;
+                    mrow[c / s] += fx(r * cols + c, v);
+                }
+            }
+            mrow.iter_mut().for_each(|x| *x /= n);
+        });
+        m
+    }
+
     /// Largest value in each model cell of a fine field.
     pub fn top(&self, f: &[f64]) -> Vec<f64> {
         let (s, nlon, cols) = (self.sub, self.nlon, self.nlon * self.sub);
@@ -642,6 +700,7 @@ pub struct CellWeather<'a> {
 }
 
 /// The drawn detail at the fine points of a [`DetailGrid`] (rows north to south).
+#[derive(Clone)]
 pub struct Detail {
     /// The hidden pattern g.
     pub g: Vec<f64>,
@@ -658,6 +717,11 @@ pub struct Detail {
     /// The cell values and pattern waves that reproduce this drawing anywhere.
     pub cells: CellParams,
     pub waves: Vec<Wave>,
+    /// The invented storms of this moment (one object each, read by every map: their wind
+    /// and pressure, rule 8 of `docs/plans/fine-detail.md`) and their marks on the pattern
+    /// ([`storms::swirl_g`]); empty without storms.
+    pub storms: storms::StormLayer,
+    pub swirls: Vec<storms::Swirl>,
 }
 
 /// The drawing at one point: cover \[0–1\], rain \[mm/day\], cloud water (None without input).
@@ -690,7 +754,7 @@ impl Detail {
         let (us, vs) = (dg.smooth_at(&l, &cp.u), dg.smooth_at(&l, &cp.v));
         let (east, north) = east_north(r);
         let v = [0, 1, 2].map(|i| us * east[i] + vs * north[i]);
-        let g = pattern_at(r, v, &self.waves);
+        let g = storms::swirl_g(pattern_at(r, v, &self.waves), r, &self.swirls);
         let ds = dg.smooth_at(&l, &cp.d);
         let c_first = ((g + ds) / SOFT + 0.5).clamp(0.0, 1.0);
         let c = cp.cover_a[k] * c_first + cp.cover_b[k];
@@ -877,16 +941,35 @@ pub const SETTLE_MAX: usize = 128;
 
 /// Cell shifts d with mean(shape(smooth(d))) close to `target` (damped fixed-point steps;
 /// the shifts are interpolated, so neighbours interact). The rest is closed by [`close`].
-fn fit_shift(dg: &DetailGrid, shape: impl Fn(&[f64]) -> Vec<f64>, target: &[f64]) -> Vec<f64> {
-    let mut d = vec![0.0; target.len()];
+///
+/// `shape(p, x)`: the drawn value at fine point p of the smoothed shift x there.
+fn fit_shift(
+    dg: &DetailGrid,
+    shape: impl Fn(usize, f64) -> f64 + Sync,
+    target: &[f64],
+    from: Option<&[f64]>,
+    tol: f64,
+) -> Vec<f64> {
+    let mut d = from.map_or_else(|| vec![0.0; target.len()], |f| f.to_vec());
     for _ in 0..40 {
-        let m = dg.mean(&shape(&dg.smooth(&d)));
+        // mean(shape(smooth(d))) without the fine fields (the same sums)
+        let m = dg.mean_smooth(&d, &shape);
+        let mut worst: f64 = 0.0;
         for ((x, t), y) in d.iter_mut().zip(target).zip(&m) {
-            *x = (*x + 0.8 * (t - y)).clamp(-2.0, 2.0);
+            let new = (*x + 0.8 * (t - y)).clamp(-2.0, 2.0);
+            worst = worst.max((new - *x).abs());
+            *x = new;
+        }
+        ITERS.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+        if worst < tol {
+            break;
         }
     }
     d
 }
+
+/// Iterations of the fits (record tests).
+pub static ITERS: std::sync::atomic::AtomicUsize = std::sync::atomic::AtomicUsize::new(0);
 
 /// `f` times a factor k that is continuous between cells, with cell means equal to target.
 ///
@@ -894,7 +977,7 @@ fn fit_shift(dg: &DetailGrid, shape: impl Fn(&[f64]) -> Vec<f64>, target: &[f64]
 /// the two ([`DetailGrid::smooth_min`]). So a wet cell never spreads into a drier neighbour, and the
 /// factor falls to zero towards a dry cell. A cell's mean grows with its own value whatever the
 /// neighbours are, so the fit has a solution wherever f is not zero in the whole cell.
-fn fit_factor(dg: &DetailGrid, f: &[f64], target: &[f64]) -> (Vec<f64>, Vec<f64>) {
+fn fit_factor(dg: &DetailGrid, f: &[f64], target: &[f64], tol: f64) -> (Vec<f64>, Vec<f64>) {
     let mean_f = dg.mean(f);
     let mut k: Vec<f64> = target
         .iter()
@@ -917,7 +1000,8 @@ fn fit_factor(dg: &DetailGrid, f: &[f64], target: &[f64]) -> (Vec<f64>, Vec<f64>
         f.par_iter().zip(&ks).map(|(a, b)| a * b).collect()
     };
     for _ in 0..40 {
-        let m = dg.mean(&drawn(&k));
+        // mean(drawn(k)) without the fine field (the same sums)
+        let m = dg.mean_smooth_min(&k, |p, x| f[p] * x);
         let mut worst: f64 = 0.0;
         for ((x, t), y) in k.iter_mut().zip(target).zip(&m) {
             if *y > 0.0 && *x < EMPTY_K {
@@ -926,7 +1010,8 @@ fn fit_factor(dg: &DetailGrid, f: &[f64], target: &[f64]) -> (Vec<f64>, Vec<f64>
             }
         }
         // converged: the closing step is then a no-op to rounding
-        if worst < 1e-12 {
+        ITERS.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+        if worst < tol {
             break;
         }
     }
@@ -1004,13 +1089,114 @@ pub struct CellParams {
     pub v: Vec<f64>,
 }
 
+impl CellParams {
+    /// The cells' numbers a fraction `f` (0–1) of the way from `self` to `next`, for a picture
+    /// between two saved hours during playback (owner, 2026-12-17, ruling 6: drawn with the
+    /// pattern at its own time; record test `play_between`). Linear, but a factor that one hour
+    /// has no shape for ([`EMPTY_K`]) takes the other hour's (and stays empty if both are). A cell
+    /// that is dry at one hour has factor 0 there, so its rain grows from 0 with `f`.
+    pub fn between(&self, next: &CellParams, f: f64) -> CellParams {
+        // the hours themselves, bit for bit
+        if f <= 0.0 {
+            return self.clone();
+        }
+        if f >= 1.0 {
+            return next.clone();
+        }
+        let lin = |a: &Vec<f64>, b: &Vec<f64>| -> Vec<f64> {
+            if a.len() != b.len() {
+                return if f < 0.5 { a.clone() } else { b.clone() };
+            }
+            a.iter().zip(b).map(|(x, y)| x + f * (y - x)).collect()
+        };
+        let factor = |a: &Vec<f64>, b: &Vec<f64>| -> Vec<f64> {
+            if a.len() != b.len() {
+                return if f < 0.5 { a.clone() } else { b.clone() };
+            }
+            a.iter()
+                .zip(b)
+                .map(|(&x, &y)| match (x >= EMPTY_K, y >= EMPTY_K) {
+                    (true, true) => EMPTY_K,
+                    (true, false) => y,
+                    (false, true) => x,
+                    _ => x + f * (y - x),
+                })
+                .collect()
+        };
+        CellParams {
+            d: lin(&self.d, &next.d),
+            cover_a: lin(&self.cover_a, &next.cover_a),
+            cover_b: lin(&self.cover_b, &next.cover_b),
+            e: lin(&self.e, &next.e),
+            wet: lin(&self.wet, &next.wet),
+            bare: lin(&self.bare, &next.bare),
+            cover_top: lin(&self.cover_top, &next.cover_top),
+            rain_k: factor(&self.rain_k, &next.rain_k),
+            rain_a: lin(&self.rain_a, &next.rain_a),
+            rain_b: lin(&self.rain_b, &next.rain_b),
+            rain_top: lin(&self.rain_top, &next.rain_top),
+            water_bare: lin(&self.water_bare, &next.water_bare),
+            water_k: factor(&self.water_k, &next.water_k),
+            water_a: lin(&self.water_a, &next.water_a),
+            water_b: lin(&self.water_b, &next.water_b),
+            u: lin(&self.u, &next.u),
+            v: lin(&self.v, &next.v),
+        }
+    }
+}
+
 /// Draw clouds, rain and cloud water at `time` \[s\] (any origin; the same time gives the
 /// same picture) for a planet of `radius` \[m\].
 pub fn draw(dg: &DetailGrid, w: &CellWeather, radius: f64, time: f64, seed: u32) -> Detail {
+    draw_from(dg, w, radius, time, seed, None, (0.0, 1e-12))
+}
+
+/// [`draw`] with the fits started from the cells of another hour and stopped at `tol` (shifts,
+/// factors): the closing factors keep the cell means exact at the fine points all the same.
+pub fn draw_from(
+    dg: &DetailGrid,
+    w: &CellWeather,
+    radius: f64,
+    time: f64,
+    seed: u32,
+    from: Option<&CellParams>,
+    tol: (f64, f64),
+) -> Detail {
+    draw_with(
+        dg,
+        w,
+        radius,
+        time,
+        seed,
+        from,
+        tol,
+        &storms::StormLayer::default(),
+    )
+}
+
+/// [`draw_from`] with the invented storms of `layer` marked on the pattern
+/// ([`storms::swirl_g`]) and kept with the drawing; with none it is [`draw_from`] exactly.
+#[allow(clippy::too_many_arguments)]
+pub fn draw_with(
+    dg: &DetailGrid,
+    w: &CellWeather,
+    radius: f64,
+    time: f64,
+    seed: u32,
+    from: Option<&CellParams>,
+    tol: (f64, f64),
+    layer: &storms::StormLayer,
+) -> Detail {
+    let swirls = &layer.swirls(time, radius)[..];
     let pos = dg.positions();
     let vel = dg.velocities(&pos, w.u, w.v);
     let octs = octaves(dg.nlat, dg.sub, radius);
-    let g = pattern(&pos, &vel, &octs, radius, time, seed);
+    let mut g = pattern(&pos, &vel, &octs, radius, time, seed);
+    if !swirls.is_empty() {
+        g.par_iter_mut()
+            .zip(&pos)
+            .for_each(|(x, p)| *x = storms::swirl_g(*x, *p, swirls));
+    }
     let cover: Vec<f64> = w.cover.iter().map(|c| c.clamp(0.0, 1.0)).collect();
     let rain: Vec<f64> = w.rain.iter().map(|r| r.max(0.0)).collect();
 
@@ -1020,7 +1206,15 @@ pub fn draw(dg: &DetailGrid, w: &CellWeather, radius: f64, time: f64, seed: u32)
             .map(|(x, y)| ((x + y) / soft + 0.5).clamp(0.0, 1.0))
             .collect()
     };
-    let d = fit_shift(dg, |x| cloud(x, SOFT), &cover);
+    // `cloud` at one point
+    let cloud_at = |p: usize, y: f64, soft: f64| ((g[p] + y) / soft + 0.5).clamp(0.0, 1.0);
+    let d = fit_shift(
+        dg,
+        |p, y| cloud_at(p, y, SOFT),
+        &cover,
+        from.map(|c| &c.d[..]),
+        tol.0,
+    );
     let c_first = cloud(&dg.smooth(&d), SOFT);
     let (cover_a, cover_b) = close_factors(dg, &c_first, &cover, Some(1.0));
     let c = apply(dg, &c_first, &cover_a, &cover_b);
@@ -1034,7 +1228,13 @@ pub fn draw(dg: &DetailGrid, w: &CellWeather, radius: f64, time: f64, seed: u32)
         .zip(&rain)
         .map(|(c, r)| c * RAIN_SHARE * (r / RAIN_FULL).clamp(0.05, 1.0).sqrt())
         .collect();
-    let e0 = fit_shift(dg, |x| cloud(x, 0.1), &share);
+    let e0 = fit_shift(
+        dg,
+        |p, y| cloud_at(p, y, 0.1),
+        &share,
+        from.map(|c| &c.e[..]),
+        tol.0,
+    );
     let e: Vec<f64> = e0.iter().zip(&d).map(|(a, b)| a.min(b - 0.1)).collect();
     let es = dg.smooth(&e);
     let bare: Vec<f64> = cover
@@ -1077,7 +1277,7 @@ pub fn draw(dg: &DetailGrid, w: &CellWeather, radius: f64, time: f64, seed: u32)
             (((g[p] + es[p]).max(0.0) + drizzle) * c[p] + drizzle * bare[p]) * edge * gate(p)
         })
         .collect();
-    let (rain_k, r_first) = fit_factor(dg, &core, &rain);
+    let (rain_k, r_first) = fit_factor(dg, &core, &rain, tol.1);
     let (rain_a, rain_b) = close_factors(dg, &r_first, &rain, None);
     let r = apply(dg, &r_first, &rain_a, &rain_b);
 
@@ -1128,7 +1328,7 @@ pub fn draw(dg: &DetailGrid, w: &CellWeather, radius: f64, time: f64, seed: u32)
                 b + t * wet
             })
             .collect();
-        let (k, first) = fit_factor(dg, &f, &wt);
+        let (k, first) = fit_factor(dg, &f, &wt, tol.1);
         let (a, b) = close_factors(dg, &first, &wt, None);
         cells.water_k = k;
         cells.water_a = a;
@@ -1144,7 +1344,81 @@ pub fn draw(dg: &DetailGrid, w: &CellWeather, radius: f64, time: f64, seed: u32)
         rain_first: r_first,
         cells,
         waves: waves(&octs, radius, time, seed),
+        storms: layer.clone(),
+        swirls: swirls.to_vec(),
     }
+}
+
+/// What drawing one saved hour needs from the run ([`HourInputs::read`] on the caller's
+/// thread, [`HourInputs::draw`] anywhere).
+pub struct HourInputs {
+    pub step: u64,
+    pub weather: SnapshotWeather,
+    /// The run's storm tracks and the hour's storm inputs; None: storms off.
+    pub storms: Option<(
+        std::sync::Arc<Vec<storms::Track>>,
+        Option<storms::HourStorms>,
+    )>,
+    pub radius: f64,
+    pub time: f64,
+}
+
+impl HourInputs {
+    /// Read the inputs of saved step `step`, with the invented storms of `tracks` (None: off).
+    pub fn read(
+        a: &mut crate::atlas::RunArchive,
+        step: u64,
+        tracks: Option<std::sync::Arc<Vec<storms::Track>>>,
+    ) -> Result<Self, String> {
+        let weather = SnapshotWeather::read(a, step)?;
+        let storms = match tracks {
+            Some(t) => {
+                let h = storms::HourStorms::read(a, step, &t)?;
+                Some((t, h))
+            }
+            None => None,
+        };
+        Ok(HourInputs {
+            step,
+            weather,
+            storms,
+            radius: a.planet.radius,
+            time: step as f64 * a.dt,
+        })
+    }
+
+    /// The drawn hour exactly as the viewer shows it (paused, in playback and on disk):
+    /// [`draw_with`] at the viewer's seed with the hour's storm layer (none with storms off),
+    /// then [`Detail::settle`].
+    pub fn draw(&self, dg: &DetailGrid) -> Detail {
+        let layer = match &self.storms {
+            Some((t, Some(h))) => h.layer(dg, t),
+            _ => storms::StormLayer::default(),
+        };
+        let w = self.weather.cells();
+        let mut d = draw_with(
+            dg,
+            &w,
+            self.radius,
+            self.time,
+            VIEWER_SEED,
+            None,
+            (0.0, 1e-12),
+            &layer,
+        );
+        d.settle(dg, &w);
+        d
+    }
+}
+
+/// [`HourInputs::read`] and [`HourInputs::draw`] in one.
+pub fn draw_hour(
+    dg: &DetailGrid,
+    a: &mut crate::atlas::RunArchive,
+    step: u64,
+    tracks: Option<std::sync::Arc<Vec<storms::Track>>>,
+) -> Result<Detail, String> {
+    Ok(HourInputs::read(a, step, tracks)?.draw(dg))
 }
 
 /// The constants of the drawing in the order the viewer's shader takes them (`det_k`): SOFT,
@@ -1158,6 +1432,155 @@ pub fn shader_constants() -> [f64; 9] {
 // The cloud reflection (display only, the planet view) is shared with the smooth planet at
 // "Now" (owner, 2026-12-17): its formula lives with the planet's colours.
 pub use super::surface::{cloud_reflection as brightness, tau_per_water, REFLECT_HALF};
+
+/// Version of the drawing: [`draw`], [`Detail::settle`], [`Detail::eval_at`] and what the viewer
+/// keeps of an hour ([`Detail::to_bytes`]). The viewer's disk cache of drawn hours (owner,
+/// 2026-12-18, ruling 2) is made afresh when it changes. **Raise it with any change to the
+/// picture**; the test `drawing_version_pinned` fails until it is raised.
+pub const DRAW_VERSION: u32 = 1;
+
+/// The fields of [`CellParams`] in the order of [`Detail::to_bytes`].
+fn cell_fields(c: &CellParams) -> [&Vec<f64>; 17] {
+    [
+        &c.d,
+        &c.cover_a,
+        &c.cover_b,
+        &c.e,
+        &c.wet,
+        &c.bare,
+        &c.cover_top,
+        &c.rain_k,
+        &c.rain_a,
+        &c.rain_b,
+        &c.rain_top,
+        &c.water_bare,
+        &c.water_k,
+        &c.water_a,
+        &c.water_b,
+        &c.u,
+        &c.v,
+    ]
+}
+
+impl Detail {
+    /// What the viewer needs of a drawn hour, as bytes: the cells' numbers and the pattern's
+    /// waves, exactly (every f64 bit for bit). The fine points' values are left out: the picture
+    /// and clicked values are drawn from these alone ([`Detail::eval_at`]).
+    pub fn to_bytes(&self) -> Vec<u8> {
+        let mut out = Vec::new();
+        out.extend_from_slice(b"TCDH");
+        out.extend_from_slice(&DRAW_VERSION.to_le_bytes());
+        for v in cell_fields(&self.cells) {
+            out.extend_from_slice(&(v.len() as u64).to_le_bytes());
+            for x in v.iter() {
+                out.extend_from_slice(&x.to_le_bytes());
+            }
+        }
+        out.extend_from_slice(&(self.waves.len() as u64).to_le_bytes());
+        for w in &self.waves {
+            out.extend_from_slice(&w.seed.to_le_bytes());
+            for x in [w.fade, w.back, w.scale, w.off] {
+                out.extend_from_slice(&x.to_le_bytes());
+            }
+        }
+        self.storms.write(&mut out);
+        out.extend_from_slice(&(self.swirls.len() as u64).to_le_bytes());
+        for s in &self.swirls {
+            for x in s.to_array() {
+                out.extend_from_slice(&x.to_le_bytes());
+            }
+        }
+        out
+    }
+
+    /// The hour of [`Detail::to_bytes`] (no fine points: `g`, `cover`, … empty, `water` None);
+    /// None if the bytes are not one of this [`DRAW_VERSION`].
+    pub fn from_bytes(b: &[u8]) -> Option<Detail> {
+        let mut at = 0usize;
+        let mut take = |n: usize| -> Option<&[u8]> {
+            let s = b.get(at..at + n)?;
+            at += n;
+            Some(s)
+        };
+        if take(4)? != b"TCDH" || u32::from_le_bytes(take(4)?.try_into().ok()?) != DRAW_VERSION {
+            return None;
+        }
+        let mut vecs: Vec<Vec<f64>> = Vec::with_capacity(17);
+        for _ in 0..17 {
+            let n = u64::from_le_bytes(take(8)?.try_into().ok()?) as usize;
+            let raw = take(n.checked_mul(8)?)?;
+            vecs.push(
+                raw.as_chunks::<8>()
+                    .0
+                    .iter()
+                    .map(|c| f64::from_le_bytes(*c))
+                    .collect(),
+            );
+        }
+        let nw = u64::from_le_bytes(take(8)?.try_into().ok()?) as usize;
+        let mut waves = Vec::with_capacity(nw.min(1 << 16));
+        for _ in 0..nw {
+            let seed = u32::from_le_bytes(take(4)?.try_into().ok()?);
+            let mut f = [0.0; 4];
+            for x in &mut f {
+                *x = f64::from_le_bytes(take(8)?.try_into().ok()?);
+            }
+            waves.push(Wave {
+                seed,
+                fade: f[0],
+                back: f[1],
+                scale: f[2],
+                off: f[3],
+            });
+        }
+        let storms = storms::StormLayer::read(&mut |n| take(n).map(<[u8]>::to_vec))?;
+        let ns = u64::from_le_bytes(take(8)?.try_into().ok()?) as usize;
+        let mut swirls = Vec::with_capacity(ns.min(1 << 10));
+        for _ in 0..ns {
+            let mut a = [0.0; storms::SWIRL_LEN];
+            for x in &mut a {
+                *x = f64::from_le_bytes(take(8)?.try_into().ok()?);
+            }
+            swirls.push(storms::Swirl::from_array(a));
+        }
+        if take(1).is_some() {
+            return None;
+        }
+        let mut it = vecs.into_iter();
+        let mut next = || it.next().unwrap_or_default();
+        let cells = CellParams {
+            d: next(),
+            cover_a: next(),
+            cover_b: next(),
+            e: next(),
+            wet: next(),
+            bare: next(),
+            cover_top: next(),
+            rain_k: next(),
+            rain_a: next(),
+            rain_b: next(),
+            rain_top: next(),
+            water_bare: next(),
+            water_k: next(),
+            water_a: next(),
+            water_b: next(),
+            u: next(),
+            v: next(),
+        };
+        Some(Detail {
+            g: Vec::new(),
+            cover: Vec::new(),
+            rain: Vec::new(),
+            water: None,
+            cover_first: Vec::new(),
+            rain_first: Vec::new(),
+            cells,
+            waves,
+            storms,
+            swirls,
+        })
+    }
+}
 
 /// Size of the viewer's drawn-detail texture (one hour drawn once on the GPU; question 85).
 pub const VIEWER_TEX: (usize, usize) = (4096, 2048);
@@ -1222,5 +1645,6 @@ impl SnapshotWeather {
     }
 }
 
+pub mod storms;
 #[cfg(test)]
 mod tests;

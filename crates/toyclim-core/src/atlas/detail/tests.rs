@@ -1595,3 +1595,630 @@ fn polar_rain() {
         }
     }
 }
+
+/// Record: time of an hour's drawing with looser, warm-started fits, and what it changes.
+#[test]
+#[ignore]
+fn play_speed() {
+    let Ok(run) = std::env::var("TOYCLIM_DETAIL_RUN") else {
+        return;
+    };
+    let mut a = crate::atlas::RunArchive::open(std::path::Path::new(&run)).unwrap();
+    let g = a.grid.clone();
+    let steps = a.snapshot_steps(&["precip"]);
+    let dg = DetailGrid::new(&g, VIEWER_SUB);
+    let mut prev: Option<CellParams> = None;
+    for i in [247usize, 248, 249, 250] {
+        let step = steps[i];
+        let w = SnapshotWeather::read(&mut a, step).unwrap();
+        let (r, t) = (a.planet.radius, step as f64 * a.dt);
+        let n0 = ITERS.load(std::sync::atomic::Ordering::Relaxed);
+        let t0 = std::time::Instant::now();
+        let mut full = draw(&dg, &w.cells(), r, t, VIEWER_SEED);
+        let t_full = t0.elapsed().as_secs_f64();
+        let n1 = ITERS.load(std::sync::atomic::Ordering::Relaxed);
+        let t0 = std::time::Instant::now();
+        full.settle(&dg, &w.cells());
+        let t_settle = t0.elapsed().as_secs_f64();
+        for (name, from, tol) in [
+            ("cold 1e-2", None, (1e-2, 1e-2)),
+            ("warm 1e-2", prev.as_ref(), (1e-2, 1e-2)),
+            ("cold 1e-3", None, (1e-3, 1e-3)),
+        ] {
+            let m0 = ITERS.load(std::sync::atomic::Ordering::Relaxed);
+            let t0 = std::time::Instant::now();
+            let mut d = draw_from(&dg, &w.cells(), r, t, VIEWER_SEED, from, tol);
+            let dt = t0.elapsed().as_secs_f64();
+            let m1 = ITERS.load(std::sync::atomic::Ordering::Relaxed);
+            d.settle(&dg, &w.cells());
+            let n = d.cover.len() as f64;
+            let dc = (d
+                .cover
+                .iter()
+                .zip(&full.cover)
+                .map(|(a, b)| (a - b).powi(2))
+                .sum::<f64>()
+                / n)
+                .sqrt();
+            let mr = full.rain.iter().sum::<f64>() / n;
+            let dr = d
+                .rain
+                .iter()
+                .zip(&full.rain)
+                .map(|(a, b)| (a - b).abs())
+                .sum::<f64>()
+                / n
+                / mr;
+            println!("hour {i} {name}: {:.0} ms, {} iterations (full {:.0} ms, {}; settle {:.0} ms); cover rms difference {dc:.4}, rain mean |difference| {:.3} of the mean", dt * 1e3, m1 - m0, t_full * 1e3, n1 - n0, t_settle * 1e3, dr);
+        }
+        prev = Some(full.cells.clone());
+    }
+}
+
+/// Record: the picture between two prepared hours, three ways, against the drawing of that hour
+/// itself: plain fade, fade with both pictures carried by the wind, and the pattern at its own
+/// time with the cells' numbers interpolated.
+#[test]
+#[ignore]
+fn play_between() {
+    use rayon::prelude::*;
+    let Ok(run) = std::env::var("TOYCLIM_DETAIL_RUN") else {
+        return;
+    };
+    let mut a = crate::atlas::RunArchive::open(std::path::Path::new(&run)).unwrap();
+    let g = a.grid.clone();
+    let steps = a.snapshot_steps(&["precip"]);
+    let dg = DetailGrid::new(&g, VIEWER_SUB);
+    let r = a.planet.radius;
+    let mut hour = |i: usize| {
+        let w = SnapshotWeather::read(&mut a, steps[i]).unwrap();
+        let t = steps[i] as f64 * a.dt;
+        let mut d = draw_from(&dg, &w.cells(), r, t, VIEWER_SEED, None, (1e-2, 1e-2));
+        d.settle(&dg, &w.cells());
+        (d, t)
+    };
+    let (rows, cols) = (360usize, 720usize);
+    for half in [1usize, 2, 3] {
+        let mid = 248;
+        let ((da, ta), (db, tb), (dm, tm)) = (hour(mid - half), hour(mid + half), hour(mid));
+        let mut di = da.clone();
+        let (x, y) = (&da.cells, &db.cells);
+        di.cells = x.between(y, 0.5);
+        di.waves = waves(&octaves(g.nlat, VIEWER_SUB, r), r, tm, VIEWER_SEED);
+        let pts: Vec<[f64; 9]> = (0..rows * cols)
+            .into_par_iter()
+            .map(|p| {
+                let phi = (90.0 - ((p / cols) as f64 + 0.5) * 0.5).to_radians();
+                let lon = (((p % cols) as f64 + 0.5) * 0.5).to_radians();
+                let l = dg.loc_at(phi.sin(), lon);
+                let (u, v) = (dg.smooth_at(&l, &di.cells.u), dg.smooth_at(&l, &di.cells.v));
+                let at = |d: &Detail, dt: f64| {
+                    let la = (phi + v * dt / r).clamp(-1.57, 1.57);
+                    let e = d.eval_at(&dg, la.sin(), lon + u * dt / (r * phi.cos().max(0.05)));
+                    (e.cover, e.rain)
+                };
+                let m = at(&dm, 0.0);
+                let (a0, b0) = (at(&da, 0.0), at(&db, 0.0));
+                let (a1, b1) = (at(&da, ta - tm), at(&db, tb - tm));
+                let i = at(&di, 0.0);
+                [
+                    phi.cos(),
+                    m.0,
+                    0.5 * (a0.0 + b0.0),
+                    0.5 * (a1.0 + b1.0),
+                    i.0,
+                    m.1,
+                    0.5 * (a0.1 + b0.1),
+                    0.5 * (a1.1 + b1.1),
+                    i.1,
+                ]
+            })
+            .collect();
+        let s: f64 = pts.iter().map(|p| p[0]).sum();
+        let mean = |c: usize| pts.iter().map(|p| p[0] * p[c]).sum::<f64>() / s;
+        let rms = |c: usize, t: usize| {
+            (pts.iter()
+                .map(|p| p[0] * (p[c] - p[t]).powi(2))
+                .sum::<f64>()
+                / s)
+                .sqrt()
+        };
+        let sd = |c: usize| {
+            let m = mean(c);
+            (pts.iter().map(|p| p[0] * (p[c] - m).powi(2)).sum::<f64>() / s).sqrt()
+        };
+        for (n, c) in [
+            ("plain fade", 2),
+            ("carried fade", 3),
+            ("pattern in time", 4),
+        ] {
+            println!(
+                "{half} h before and after, {n}: cover mean {:.3} (true {:.3}), rms error {:.3}, contrast {:.3} (true {:.3}); rain mean {:.2} (true {:.2}), contrast {:.1} (true {:.1})",
+                mean(c), mean(1), rms(c, 1), sd(c), sd(1), mean(c + 4), mean(5), sd(c + 4), sd(5)
+            );
+        }
+    }
+}
+
+/// Cells between two hours: the ends are the hours themselves, bit for bit; a factor without a
+/// shape at one end takes the other end's.
+#[test]
+fn cells_between_hours() {
+    let a = CellParams {
+        d: vec![0.1, -0.4],
+        rain_k: vec![2.0, EMPTY_K],
+        water_k: vec![EMPTY_K, EMPTY_K],
+        u: vec![3.0, 4.0],
+        ..Default::default()
+    };
+    let b = CellParams {
+        d: vec![0.3, 0.2],
+        rain_k: vec![0.0, 5.0],
+        water_k: vec![1.0, EMPTY_K],
+        u: vec![-1.0, 4.0],
+        ..Default::default()
+    };
+    let m = a.between(&b, 0.25);
+    assert_eq!(m.d, vec![0.1 + 0.25 * (0.3 - 0.1), -0.4 + 0.25 * 0.6]);
+    assert_eq!(m.rain_k, vec![1.5, 5.0]);
+    assert_eq!(m.water_k, vec![1.0, EMPTY_K]);
+    let (s, e) = (a.between(&b, 0.0), a.between(&b, 1.0));
+    assert_eq!((s.d, s.u), (a.d.clone(), a.u.clone()));
+    assert_eq!((e.d, e.u), (b.d.clone(), b.u.clone()));
+}
+
+/// Record (owner, 2026-12-18): where an hour's drawing spends its time, on the threads of the
+/// rayon pool (RAYON_NUM_THREADS): the fine points, the wind at them, the pattern, the fits and
+/// closing (the rest of `draw`), and `settle`. Prints only.
+#[test]
+#[ignore]
+fn play_profile() {
+    let Ok(run) = std::env::var("TOYCLIM_DETAIL_RUN") else {
+        return;
+    };
+    let mut a = crate::atlas::RunArchive::open(std::path::Path::new(&run)).unwrap();
+    let g = a.grid.clone();
+    let steps = a.snapshot_steps(&["precip"]);
+    let dg = DetailGrid::new(&g, VIEWER_SUB);
+    let ms = |t: std::time::Instant| t.elapsed().as_secs_f64() * 1e3;
+    println!(
+        "play_profile: {} threads, {} fine points",
+        rayon::current_num_threads(),
+        dg.len()
+    );
+    for i in [247usize, 248, 249] {
+        let step = steps[i];
+        let t0 = std::time::Instant::now();
+        let w = SnapshotWeather::read(&mut a, step).unwrap();
+        let t_read = ms(t0);
+        let (r, t) = (a.planet.radius, step as f64 * a.dt);
+        let cw = w.cells();
+        let t0 = std::time::Instant::now();
+        let pos = dg.positions();
+        let t_pos = ms(t0);
+        let t0 = std::time::Instant::now();
+        let vel = dg.velocities(&pos, cw.u, cw.v);
+        let t_vel = ms(t0);
+        let t0 = std::time::Instant::now();
+        let octs = octaves(dg.nlat, dg.sub, r);
+        let _ = pattern(&pos, &vel, &octs, r, t, VIEWER_SEED);
+        let t_pat = ms(t0);
+        let t0 = std::time::Instant::now();
+        let mut d = draw(&dg, &cw, r, t, VIEWER_SEED);
+        let t_draw = ms(t0);
+        let t0 = std::time::Instant::now();
+        d.settle(&dg, &cw);
+        let t_settle = ms(t0);
+        println!(
+            "play_profile: hour {i}: read {t_read:.0} ms; draw {t_draw:.0} ms = points {t_pos:.0} + wind {t_vel:.0} + pattern {t_pat:.0} + fits and closing {:.0}; settle {t_settle:.0} ms; total {:.0} ms",
+            t_draw - t_pos - t_vel - t_pat,
+            t_read + t_draw + t_settle
+        );
+    }
+}
+
+/// Every f64 of a drawing, bit for bit (fine points, cells, waves), as one hash.
+fn detail_bits(d: &Detail) -> u64 {
+    use std::hash::{Hash, Hasher};
+    let mut h = std::collections::hash_map::DefaultHasher::new();
+    for v in [&d.g, &d.cover, &d.rain, &d.cover_first, &d.rain_first] {
+        v.len().hash(&mut h);
+        v.iter().for_each(|x| x.to_bits().hash(&mut h));
+    }
+    if let Some(v) = &d.water {
+        v.iter().for_each(|x| x.to_bits().hash(&mut h));
+    }
+    d.to_bytes().hash(&mut h);
+    h.finish()
+}
+
+/// Record (owner, 2026-12-18): bit-for-bit hashes of three drawn and settled hours of a run, to
+/// show that a change to the drawing's speed changes no saved hour's picture. Prints only.
+#[test]
+#[ignore]
+fn play_exact() {
+    let Ok(run) = std::env::var("TOYCLIM_DETAIL_RUN") else {
+        return;
+    };
+    let mut a = crate::atlas::RunArchive::open(std::path::Path::new(&run)).unwrap();
+    let g = a.grid.clone();
+    let steps = a.snapshot_steps(&["precip"]);
+    let dg = DetailGrid::new(&g, VIEWER_SUB);
+    for i in [0usize, 248, 496, 743] {
+        let Some(&step) = steps.get(i) else { continue };
+        let w = SnapshotWeather::read(&mut a, step).unwrap();
+        let (r, t) = (a.planet.radius, step as f64 * a.dt);
+        let mut d = draw(&dg, &w.cells(), r, t, VIEWER_SEED);
+        let drawn = detail_bits(&d);
+        d.settle(&dg, &w.cells());
+        println!(
+            "play_exact: hour {i}: drawn {drawn:016x}, settled {:016x}",
+            detail_bits(&d)
+        );
+    }
+}
+
+/// The viewer's disk cache keeps an hour exactly: cells and waves come back bit for bit, and the
+/// picture drawn from them anywhere is the same.
+#[test]
+fn hour_bytes_round_trip() {
+    let g = grid(16, 32);
+    let dg = DetailGrid::new(&g, 4);
+    let (cover, rain, water) = weather(g.len());
+    let (u, v) = winds(&g, |r| [-12.0 * r[1], 12.0 * r[0], 0.0]);
+    let w = CellWeather {
+        cover: &cover,
+        rain: &rain,
+        water: Some(&water),
+        u: &u,
+        v: &v,
+    };
+    let mut d = draw(&dg, &w, R, 3600.0, VIEWER_SEED);
+    d.settle(&dg, &w);
+    let b = d.to_bytes();
+    let e = Detail::from_bytes(&b).expect("read back");
+    assert_eq!(e.to_bytes(), b);
+    assert_eq!(e.waves.len(), d.waves.len());
+    for (mu, lon) in [(0.3, 1.0), (-0.8, 4.0), (0.0, 0.0), (0.99, 2.5)] {
+        assert_eq!(dg_eval(&d, &dg, mu, lon), dg_eval(&e, &dg, mu, lon));
+    }
+    // another version, a cut file or bytes after the end are refused
+    let mut v = b.clone();
+    v[4] ^= 1;
+    assert!(Detail::from_bytes(&v).is_none());
+    assert!(Detail::from_bytes(&b[..b.len() - 1]).is_none());
+    let mut long = b.clone();
+    long.push(0);
+    assert!(Detail::from_bytes(&long).is_none());
+}
+
+fn dg_eval(d: &Detail, dg: &DetailGrid, mu: f64, lon: f64) -> [u64; 4] {
+    let p = d.eval_at(dg, mu, lon);
+    [
+        p.g.to_bits(),
+        p.cover.to_bits(),
+        p.rain.to_bits(),
+        p.water.map_or(0, f64::to_bits),
+    ]
+}
+
+/// The picture of a small world, as numbers rounded to 8 digits (so that another libm's last bit
+/// does not matter) and hashed, pinned with [`DRAW_VERSION`]: a change to the drawing fails here
+/// until the version is raised (the viewer's disk cache of drawn hours is then made afresh) and
+/// the new hash written below.
+#[test]
+fn drawing_version_pinned() {
+    use std::hash::{Hash, Hasher};
+    let g = grid(16, 32);
+    let dg = DetailGrid::new(&g, 4);
+    let (cover, rain, water) = weather(g.len());
+    let (u, v) = winds(&g, |r| [-12.0 * r[1], 12.0 * r[0], 3.0 * r[2]]);
+    let w = CellWeather {
+        cover: &cover,
+        rain: &rain,
+        water: Some(&water),
+        u: &u,
+        v: &v,
+    };
+    let mut d = draw(&dg, &w, R, 5.0e5, VIEWER_SEED);
+    d.settle(&dg, &w);
+    let mut h = std::collections::hash_map::DefaultHasher::new();
+    let mut put = |x: f64| format!("{x:.7e}").hash(&mut h);
+    for f in cell_fields(&d.cells) {
+        f.iter().for_each(|&x| put(x));
+    }
+    for wv in &d.waves {
+        for x in [wv.fade, wv.back, wv.scale, wv.off] {
+            put(x);
+        }
+    }
+    for (mu, lon) in [(0.3, 1.0), (-0.8, 4.0), (0.0, 0.0), (0.99, 2.5)] {
+        let p = d.eval_at(&dg, mu, lon);
+        for x in [p.g, p.cover, p.rain, p.water.unwrap_or(-1.0)] {
+            put(x);
+        }
+    }
+    let pinned: (u32, u64) = (DRAW_VERSION, h.finish());
+    assert_eq!(
+        pinned,
+        (1, 6441181272753309139),
+        "the drawing changed: raise DRAW_VERSION and pin the new hash"
+    );
+}
+
+/// The fits' fused means sum the same values in the same order as the plain ones: bit for bit.
+#[test]
+fn fused_means_are_exact() {
+    for (nlat, nlon, sub) in [(16, 32, 4), (8, 16, 8)] {
+        let g = grid(nlat, nlon);
+        let dg = DetailGrid::new(&g, sub);
+        let f: Vec<f64> = (0..g.len()).map(|i| rnd(i, 11) * 3.0 - 1.0).collect();
+        let k: Vec<f64> = (0..g.len())
+            .map(|i| if i % 5 == 0 { 0.0 } else { rnd(i, 12) * 2.0 })
+            .collect();
+        let fine: Vec<f64> = (0..dg.len()).map(|p| rnd(p, 13) - 0.4).collect();
+        let shape = |p: usize, y: f64| ((fine[p] + y) / 0.3 + 0.5).clamp(0.0, 1.0);
+        let plain: Vec<f64> = dg
+            .smooth(&f)
+            .iter()
+            .enumerate()
+            .map(|(p, &y)| shape(p, y))
+            .collect();
+        let bits = |v: Vec<f64>| v.iter().map(|x| x.to_bits()).collect::<Vec<_>>();
+        assert_eq!(bits(dg.mean_smooth(&f, shape)), bits(dg.mean(&plain)));
+        let sm = dg.smooth_min(&k);
+        let plain: Vec<f64> = fine.iter().zip(&sm).map(|(a, b)| a * b).collect();
+        assert_eq!(
+            bits(dg.mean_smooth_min(&k, |p, x| fine[p] * x)),
+            bits(dg.mean(&plain))
+        );
+    }
+}
+
+// ---------------------------------------------------------------------------------------------
+// Invented storms (owner's order of 2026-12-18, question 114, step 2): the record tests.
+// ---------------------------------------------------------------------------------------------
+
+/// A storm of 45 m/s at (lat, lon) degrees with its table built against a calm model (the
+/// model's own vortex adds nothing to subtract), as [`storms::storm`] builds it.
+fn test_storm(id: u32, lat: f64, lon: f64, sense: f64) -> storms::Storm {
+    let (p, l) = (lat.to_radians(), lon.to_radians());
+    let centre = [p.cos() * l.cos(), p.cos() * l.sin(), p.sin()];
+    let f = 2.0 * 7.292e-5 * p.sin();
+    let r0 = 900e3;
+    let prof = storms::Profile::cle15(45.0, r0, f).unwrap();
+    let n = storms::Profile::N;
+    let table = (0..=n)
+        .map(|i| {
+            let r = r0 * i as f64 / n as f64;
+            let chi = storms::taper(r, r0);
+            let vt = prof.v[i];
+            [
+                vt * chi,
+                -storms::INFLOW.tan() * vt * chi,
+                vt / storms::SURFACE_FACTOR * chi,
+                -2000.0 * (-(r / 200e3).powi(2)).exp() * chi,
+            ]
+        })
+        .collect();
+    storms::Storm {
+        id,
+        centre,
+        sense,
+        vm: 45.0,
+        rm: prof.rm,
+        r0,
+        psl: 98000.0,
+        table,
+    }
+}
+
+fn cell_points(dg: &DetailGrid, k: usize, sub: usize) -> Vec<([f64; 3], f64)> {
+    let (j, i) = (k / dg.nlon, k % dg.nlon);
+    let dl = std::f64::consts::TAU / dg.nlon as f64;
+    let (p0, p1) = (dg.mu_edges[j].asin(), dg.mu_edges[j + 1].asin());
+    let mut xs = Vec::new();
+    let mut ws = Vec::new();
+    for p in 0..sub * sub {
+        let phi = p0 + (p1 - p0) * ((p / sub) as f64 + 0.5) / sub as f64;
+        let lon = (i as f64 - 0.5 + ((p % sub) as f64 + 0.5) / sub as f64) * dl;
+        xs.push([phi.cos() * lon.cos(), phi.cos() * lon.sin(), phi.sin()]);
+        ws.push(phi.cos());
+    }
+    dg.bend_all(&mut xs);
+    xs.into_iter().zip(ws).collect()
+}
+
+/// Rule 1 for storms (ruling 7): over every model cell's region the storms add no mean wind
+/// (surface and 850 hPa) and no mean pressure. Exact on the closure's own points; on points
+/// twice as dense, within a small part of the storm's wind.
+#[test]
+fn storms_keep_cell_means() {
+    let g = grid(32, 64);
+    let dg = DetailGrid::new(&g, 4);
+    let mut l = storms::StormLayer {
+        storms: vec![
+            test_storm(1, 18.0, 40.0, 1.0),
+            test_storm(2, -15.0, 200.0, -1.0),
+        ],
+        closure: Vec::new(),
+    };
+    l.close(&dg, R, storms::CLOSE_SUB);
+    let (mut worst, mut worst_fine, mut cells) = (0.0f64, 0.0f64, 0);
+    for k in 0..g.len() {
+        for (sub, w) in [
+            (storms::CLOSE_SUB, &mut worst),
+            (2 * storms::CLOSE_SUB, &mut worst_fine),
+        ] {
+            let pts = cell_points(&dg, k, sub);
+            let mut s = [0.0; 5];
+            let mut n = 0.0;
+            let mut any = false;
+            for (x, a) in &pts {
+                let v = l.at(*x, k, R);
+                any |= v.chi > 0.0;
+                for (c, y) in [v.sfc[0], v.sfc[1], v.w850[0], v.w850[1], v.psl / 100.0]
+                    .iter()
+                    .enumerate()
+                {
+                    s[c] += a * y;
+                }
+                n += a;
+            }
+            if any && sub == storms::CLOSE_SUB {
+                cells += 1;
+            }
+            for x in s {
+                *w = w.max((x / n).abs());
+            }
+        }
+    }
+    eprintln!(
+        "storms_keep_cell_means: {cells} cells touched; largest mean added {worst:.2e} (m/s or hPa) on the closure's points, {worst_fine:.3} on points twice as dense"
+    );
+    assert!(cells > 20);
+    assert!(worst < 1e-9, "{worst}");
+    assert!(worst_fine < 1.5, "{worst_fine}");
+}
+
+/// Ruling 7: outside its outer radius a storm changes nothing (wind, pressure, pattern), bit
+/// for bit; inside, it does.
+#[test]
+fn storms_change_nothing_outside_r0() {
+    let g = grid(32, 64);
+    let dg = DetailGrid::new(&g, 4);
+    let s = test_storm(1, 18.0, 40.0, 1.0);
+    let mut l = storms::StormLayer {
+        storms: vec![s.clone()],
+        closure: Vec::new(),
+    };
+    l.close(&dg, R, storms::CLOSE_SUB);
+    let sw = [storms::Swirl::of(&s, 3.0e5, R)];
+    let (mut outside, mut inside_changed) = (0, 0);
+    for (p, x) in dg.positions().iter().enumerate() {
+        let l0 = dg.loc_at(x[2], x[1].atan2(x[0]));
+        let k = l0.j * dg.nlon + l0.i;
+        let a = l.at(*x, k, R);
+        let gx = 0.1 * (p % 17) as f64 - 0.8;
+        if storms::angle(s.centre, *x) * R >= s.r0 {
+            outside += 1;
+            assert_eq!(a, storms::Added::default(), "added outside r0");
+            assert_eq!(
+                storms::swirl_g(gx, *x, &sw),
+                gx,
+                "pattern changed outside r0"
+            );
+        } else if a.sfc[0] != 0.0 || a.sfc[1] != 0.0 {
+            inside_changed += 1;
+        }
+    }
+    assert!(
+        outside > 1000 && inside_changed > 20,
+        "{outside} {inside_changed}"
+    );
+}
+
+/// Switch off: with no storms the drawing is the previous one, bit for bit (and
+/// `drawing_version_pinned` pins it); with storms the cell means of cover and rain stay exact
+/// at the fine points and over the cells (after settling).
+#[test]
+fn storms_off_is_the_old_picture_and_on_keeps_totals() {
+    let g = grid(16, 32);
+    let dg = DetailGrid::new(&g, 4);
+    let (cover, rain, water) = weather(g.len());
+    let (u, v) = winds(&g, |r| [-12.0 * r[1], 12.0 * r[0], 3.0 * r[2]]);
+    let w = CellWeather {
+        cover: &cover,
+        rain: &rain,
+        water: Some(&water),
+        u: &u,
+        v: &v,
+    };
+    let a = draw(&dg, &w, R, 5.0e5, VIEWER_SEED);
+    let none = storms::StormLayer::default();
+    let b = draw_with(&dg, &w, R, 5.0e5, VIEWER_SEED, None, (0.0, 1e-12), &none);
+    assert_eq!(a.to_bytes(), b.to_bytes());
+    assert_eq!(a.g, b.g);
+    assert_eq!(a.rain, b.rain);
+    let mut s = test_storm(1, 18.0, 40.0, 1.0);
+    s.r0 = 2.0e6; // a coarse test grid: a storm several cells wide
+    let mut layer = storms::StormLayer {
+        storms: vec![s],
+        closure: Vec::new(),
+    };
+    layer.close(&dg, R, storms::CLOSE_SUB);
+    let c = draw_with(&dg, &w, R, 5.0e5, VIEWER_SEED, None, (0.0, 1e-12), &layer);
+    assert_ne!(a.g, c.g);
+    assert!(cell_errors(&dg, &c.cover, &cover) < 1e-9);
+    assert!(cell_errors(&dg, &c.rain, &rain) < 1e-9);
+    // the saved hour keeps the swirls
+    let back = Detail::from_bytes(&c.to_bytes()).unwrap();
+    assert_eq!(back.swirls, c.swirls);
+    assert_eq!(back.storms, c.storms);
+    let p = (0.3f64, 0.7f64);
+    assert_eq!(back.eval_at(&dg, p.0, p.1), c.eval_at(&dg, p.0, p.1));
+}
+
+/// Ruling 8: a storm never appears without a model vortex. A calm world has no vortex and so
+/// no track; a warm-core low over a warm sea is found where it is.
+#[test]
+fn no_storm_without_a_model_vortex() {
+    let g = grid(32, 64);
+    let n = g.len();
+    let geo = storms::Geo {
+        nlat: g.nlat,
+        nlon: g.nlon,
+        radius: R,
+        omega: 7.292e-5,
+        lat: g.lat.clone(),
+        lon: g.lon.clone(),
+    };
+    let calm = |step: u64| storms::Hour {
+        step,
+        psl: vec![101_000.0; n],
+        uas: vec![3.0; n],
+        vas: vec![0.0; n],
+        u850: vec![3.0; n],
+        v850: vec![0.0; n],
+        t250: vec![225.0; n],
+        t850: vec![290.0; n],
+        uup: vec![5.0; n],
+        vup: vec![0.0; n],
+        tas: vec![300.0; n],
+        sic: None,
+    };
+    let land = vec![0.0; n];
+    let hours: Vec<(u64, Vec<storms::Vortex>)> = (0..48)
+        .map(|s| (s, storms::vortices(&geo, &calm(s), &land)))
+        .collect();
+    assert!(hours.iter().all(|h| h.1.is_empty()));
+    assert!(storms::tracks(&geo, &hours, &mut [], 3600.0).is_empty());
+    // a low at about 15°N 60°E: 25 hPa deep, cyclonic, warm aloft
+    let (pc, lc) = (15f64.to_radians(), 60f64.to_radians());
+    let c = [pc.cos() * lc.cos(), pc.cos() * lc.sin(), pc.sin()];
+    let mut h = calm(0);
+    for k in 0..n {
+        let x = geo.xyz(k);
+        let d = storms::angle(c, x) * R;
+        let w = (-(d / 600e3).powi(2)).exp();
+        h.psl[k] -= 2500.0 * w;
+        h.t250[k] += 3.0 * w;
+        h.t850[k] += 1.0 * w;
+        // anticlockwise flow around the centre
+        let t = [
+            c[1] * x[2] - c[2] * x[1],
+            c[2] * x[0] - c[0] * x[2],
+            c[0] * x[1] - c[1] * x[0],
+        ];
+        let (e, nn) = storms::east_north(x);
+        let sp = 20.0 * (d / 300e3) * (-(d / 400e3).powi(2)).exp() / (d / R).sin().max(1e-6);
+        for (uu, vv) in [(&mut h.uas, &mut h.vas), (&mut h.u850, &mut h.v850)] {
+            uu[k] += sp * (t[0] * e[0] + t[1] * e[1] + t[2] * e[2]);
+            vv[k] += sp * (t[0] * nn[0] + t[1] * nn[1] + t[2] * nn[2]);
+        }
+    }
+    let vs = storms::vortices(&geo, &h, &land);
+    assert_eq!(vs.len(), 1, "{vs:?}");
+    assert!(storms::angle(vs[0].centre, c) < 4f64.to_radians());
+    assert_eq!(vs[0].sense, 1.0);
+}

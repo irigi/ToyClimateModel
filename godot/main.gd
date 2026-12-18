@@ -32,6 +32,9 @@ extends Node3D
 ##   --detail-check [--index=<n>]: with --run-dir and a display (not headless): the drawn
 ##     detail's shader against the CPU (cover within 0.02) and its cost per frame
 ##     (detail_check.gd); exit code 1 on a failure
+##   --play-check [--seconds=20] [--skip=<s>] [--index=<n>] [--play-cases=winds,planet,clouds,rain]
+##     [--play-csv=<path>]: with --run-dir and a display: frame times while "Now" plays
+##     (play_check.gd; measures only)
 ##   --ui-check: headless layout check of the left side (ui_check.gd, scripts/viewer_check)
 ## In headless mode (`--headless`) the model runs at once and progress is printed every
 ## second, which is the M3 check: godot4 --headless --path godot --quit-after 600.
@@ -162,6 +165,10 @@ func _ready() -> void:
 		var c = script.new(self)
 		var bad: int = await c.run(int(args.get("index", 0)))
 		get_tree().quit(0 if bad == 0 else 1)
+	elif args.has("play-check"):
+		var c = load("res://play_check.gd").new(self)
+		var bad: int = await c.run()
+		get_tree().quit(0 if bad == 0 else 1)
 	elif args.has("live-maps-check"):
 		var c = load("res://ui_check.gd").new(self)
 		var bad: int = await c.live_maps(["viewer/testworld_t21", "viewer/ocean_planet_t21", "viewer/tidally_locked_t21"])
@@ -213,7 +220,7 @@ func _apply_explorer_args() -> void:
 	var proj := ["globe", "map", "equal-area"].find(args.get("projection", "globe"))
 	explorer.set_projection(maxi(proj, 0))
 	if args.has("view"):
-		if explorer.DETAIL_MAPS.has(explorer.map_id):
+		if explorer.drawn.has(explorer.map_id):
 			explorer.drawn[explorer.map_id] = args["view"] == "drawn"
 		explorer.smooth = args["view"] != "grid"
 		if explorer.archive != null:
