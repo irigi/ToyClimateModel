@@ -11,8 +11,9 @@ extends Node
 ## particles start afresh in it. Trails come from fading the previous frame (by time, not by
 ## frame) before the particles are drawn.
 
-## Trail fade time constant [s] and the smallest step each frame takes off (removes the last
-## 8-bit remainders a multiply alone would leave).
+## Trail fade time constant [s] and the smallest step taken off per 1/60 s (removes the last
+## 8-bit remainders a multiply alone would leave; by time, so trails are as long at any frame
+## rate).
 const TRAIL_S := 0.30
 const FLOOR := 2.0 / 255.0
 ## Dot width [screen px] and the particle quad's texture size (flow_dot.gdshader draws it).
@@ -62,12 +63,12 @@ func _ready() -> void:
 	fade_mat.shader.code = "shader_type canvas_item;\nrender_mode blend_mul;\nuniform float keep = 0.93;\nvoid fragment() { COLOR = vec4(keep); }\n"
 	fade.material = fade_mat
 	viewport.add_child(fade)
-	# subtract FLOOR from colour and alpha alike (Godot's subtractive blend takes src.rgb·a and
-	# a·a, hence the square root)
+	# subtract the floor from colour and alpha alike (Godot's subtractive blend takes src.rgb·a
+	# and a·a, hence the square root, set in _process)
 	floor_rect = ColorRect.new()
 	var sm := ShaderMaterial.new()
 	sm.shader = Shader.new()
-	sm.shader.code = "shader_type canvas_item;\nrender_mode blend_sub;\nvoid fragment() { COLOR = vec4(%f); }\n" % sqrt(FLOOR)
+	sm.shader.code = "shader_type canvas_item;\nrender_mode blend_sub;\nuniform float root = 0.0;\nvoid fragment() { COLOR = vec4(root); }\n"
 	floor_rect.material = sm
 	viewport.add_child(floor_rect)
 	particles = GPUParticles2D.new()
@@ -108,6 +109,7 @@ func _process(dt: float) -> void:
 	var keep := exp(-dt / TRAIL_S)
 	fade_mat.set_shader_parameter("keep", keep)
 	particles.material.set_shader_parameter("keep", keep)
+	floor_rect.material.set_shader_parameter("root", sqrt(minf(FLOOR * dt * 60.0, 1.0)))
 	if host == null and ex != null:
 		host = ex.host
 	if host != null:

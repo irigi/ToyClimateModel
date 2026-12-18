@@ -2,8 +2,9 @@
 //! `<run>/viewer-cache/drawn/` (never in git: run folders live under the ignored `out/`), one
 //! file per "Now" step with the cells' numbers and the pattern's waves exactly
 //! ([`Detail::to_bytes`]), so that a second viewing starts at once and shows the same pictures.
-//! The folder is made afresh when the drawing's version ([`detail::DRAW_VERSION`]), its seed or
-//! fineness, or any file of the run (name, size, time) changes. A limit on its size stops new
+//! The folder is made afresh when the drawing's version ([`detail::DRAW_VERSION`]) or source
+//! (`atlas/detail.rs`, hashed when built), its seed, fineness or texture size, or any file of
+//! the run (name, size, time) changes. A limit on its size stops new
 //! files, never removes old ones.
 
 use std::hash::{Hash, Hasher};
@@ -26,8 +27,9 @@ impl DiskCache {
     pub fn open(run: &Path, limit_mb: u64) -> Option<DiskCache> {
         let dir = run.join(FOLDER).join("drawn");
         let key = format!(
-            "toyclim drawn detail\nversion {}\nseed {}\nfineness {}\ntexture {:?}\nrun {:016x}\n",
+            "toyclim drawn detail\nversion {}\nsource {:016x}\nseed {}\nfineness {}\ntexture {:?}\nrun {:016x}\n",
             detail::DRAW_VERSION,
+            source_hash(),
             detail::VIEWER_SEED,
             detail::VIEWER_SUB,
             detail::VIEWER_TEX,
@@ -122,6 +124,16 @@ impl DiskCache {
     pub fn usage(&self) -> (u64, u64) {
         (self.used.load(Ordering::Relaxed), self.limit)
     }
+}
+
+/// The drawing's source (`atlas/detail.rs`: the grid, its cell map, the reading of a step,
+/// the drawing and its bytes), hashed at compile time: any change to it, also one that
+/// [`detail::DRAW_VERSION`] and its pinned test do not see, makes the cache afresh.
+fn source_hash() -> u64 {
+    const SOURCE: &[u8] = include_bytes!("../../toyclim-core/src/atlas/detail.rs");
+    let mut h = std::collections::hash_map::DefaultHasher::new();
+    SOURCE.hash(&mut h);
+    h.finish()
 }
 
 /// Every file of the run (below `run`, but the cache): relative path, size and modification

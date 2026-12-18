@@ -2673,11 +2673,111 @@ Measure: z_k = |T_k − (T_{k−1} + T_{k+1})/2| (`tools/q91_zigzag.py`), after 
 
 Running now: nothing of mine.
 
+## 2026-12-18 — Playback polish: particles, prepared hours on disk, drawing speed; rule 8 and the storm design — CHECKPOINT (PR #84, branch `play-b`)
+
+Owner's order "Playback polish (particles, speed, disk), then one invented layer and storms design", with rulings 1–3,
+and the addition to step 6, rulings 4–9.
+
+### Ruling 1: particles (winds and currents)
+- **Look**: soft round dots with thin trails that taper and fade (τ = 0.3 s). There are about three times as many as before, smaller (2 px).
+  The pressure lines and colours are unchanged.
+- **Canvas**: a lon/lat window around the visible view, at about 1 canvas px per screen px (at most 4096 × 2048).
+  - Closest globe zoom: 49° × 35° on 2898 × 2048, 17 106 particles.
+  - Zoom 2: 139° × 88°, 27 931.
+  - Default zoom: the whole world, about 20 500.
+  - Map: 21 000.
+- **On a globe zoomed k times**: count ∝ k^1.5 per area, speed ∝ 1/√k. The caption's speed factor includes this.
+- **Currents**: dots hidden over land.
+- **Screenshots**: three globe zooms and the map, winds (`out/viewer/t42_detail` 240) and currents
+  (`out/q38/t42/eq6`). All were opened. Trails are smooth at the closest zoom; earlier beads came from a canvas capped
+  at 1536 px.
+- **Review fix**: the canvas floor is now taken off by time, not per frame, so trails are as long at 30 or 144 Hz.
+
+### Ruling 2: prepared hours on disk
+- **Where**: `<run>/viewer-cache/drawn/<step>.bin`, each hour's cells and waves bit for bit, about 1.3 MB per hour,
+  plus `cellmap.bin`. Never in git.
+- **Remade** when the key changes: `DRAW_VERSION`, a hash of `atlas/detail.rs` taken at build time (review fix), the
+  seed, fineness, texture size, and the run's files (names, sizes, times).
+- **Limit**: `--play-disk` MB, default 2048.
+- **`--play-check --disk-check`** (Intel, 14 threads, nice 10):
+  - First viewing: first hour at 5.4 s, moving at 9.3 s, **0.72 hours/s** (load 31).
+  - Second viewing: first hour at **0.8 s**, moving at 1.2 s, **6.26 hours/s** (7.5 of 8 asked; load 34), 120 MB kept.
+  - Pause: 0 pixels differ.
+  - A kept hour against a fresh drawing: bit for bit the same.
+  - Rerun after the review fixes (load 21–26): first viewing 6.5 s to the first hour, 0.96 hours/s; second viewing
+    0.8 s to the first hour, moving at 1.1 s, 4.45 hours/s (it outruns the 50 hours kept by a 60 s first viewing, then
+    draws). The check had counted an hour as shown only when no bake was running; play now starts the next bake in the
+    same frame, so it read 1.5 s. It now counts the hour whose bake is done and on screen.
+
+### Drawing speed (step 4)
+- **Profile per hour** (`play_profile`, load about 22, 14 threads):
+  - Before: draw 2.1–2.6 s, of which the fits 1.8–2.4 s; settle 0.64–0.76 s.
+  - The fits now compute their means in one pass, fused with smoothing and shape (`DetailGrid::mean_smooth*`), with the
+    same sums in the same order, without repeated allocations.
+  - After: fits 0.55–0.75 s (outliers 2.3–2.6 s under load); settle 0.5 s.
+- **Not taken**:
+  - single precision: it would change a saved hour's picture;
+  - settling only the shown hours: every hour play passes is shown.
+- **Saved pictures unchanged**: `play_exact` hashes at hours 0/248/496/743 are identical before and after, both drawn and
+  settled.
+- **Play throttle**: drawn-detail play was held at 0.2 hours/s by a fixed throttle. It now walks over the prepared hours.
+- **First viewing, drawn clouds**: 0.2 hours/s (old code, 56f122f, load 16–35) → 0.72 hours/s (load 31).
+- **Second viewing**: 6.26 hours/s.
+
+### Frame times (`--play-check`, 50 s per map, after the first 30 s, 14 threads; 99th percentile / longest, ms)
+
+| Map | Intel (load 14–26) | NVIDIA (load 26–31) |
+|---|---|---|
+| Winds | 27.5 / 31.7 | 31.6 / 42.9 |
+| Live planet | 26.0 / 32.7 | 30.7 / 42.5 |
+| Drawn clouds | 29.0 / 32.9 | 31.0 / 52.0 |
+| Drawn rain | 28.7 / 31.7 | 32.2 / 65.4 |
+
+- The aims are 50 ms on Intel and 33 ms on NVIDIA. NVIDIA rain and clouds miss on the longest frame at load 30; the 99th
+  percentiles are met.
+- Before this session (winds, 2 threads, load 11–17): 17.9 ms Intel, 24.3 ms NVIDIA. The particles cost about 8 ms.
+- Pause: 0 pixels differ in all 8 cases.
+- Clouds and rain played at 2.4–4.4 hours/s here, partly from the hours kept by the earlier disk checks, so these are
+  not first viewings.
+
+### Checks
+- **Detail check** (Intel, samples 0/248/496/743, load 32–34): all pass.
+  - Rain max 0.021 / 0.006 / 0.016 / 0.007.
+  - Longest frame while an hour is drawn: +14–21 ms (aim 30).
+- **`/code-review`**: 3 findings, all fixed:
+  - the cache key now covers the source;
+  - `--disk-check` resolves a relative run path;
+  - the floor is taken off by time.
+- **`scripts/check`**: OK. **`scripts/viewer_check`** on `out/p9/t42_explorer`: OK.
+
+### Part 2, design only (not built)
+- **Rule 8** written in `docs/plans/fine-detail.md` §2.
+- **Literature note**: `docs/papers/tropical_cyclones.md`.
+  - Read in full: Bister & Emanuel 2002, Camargo et al. 2007, Holland 1980, Komacek et al. 2020, Yan & Yang 2020,
+    Garcia et al. 2024, Lu & Chavas 2022, Chen & Chavas 2023, Chavas, Reed & Knaff 2017, Merlis et al. 2016.
+  - The rest were read in abstract, with DOIs.
+  - The advisor's list was checked: six corrections. The "0.1 V_p/f" prefactor was not found.
+- **Storm design**: `docs/plans/fine-detail.md` §12.
+  - The model at T42 has storms of its own. An invented storm only sharpens one of them. It needs Komacek's / Hoogewind's
+    genesis tests (VI, |η|, PI), with no latitude rule.
+  - Strength from the ventilated PI. Profile from Chavas–Lin–Emanuel 2015 (Holland 1980 as a fallback).
+  - Outer radius min(r_model, c V_p/f, Rhines). Cell means closed inside r0; nothing changes outside it.
+  - It has its own switch, and it never appears in Smooth.
+  - Assumptions are marked. Question 111.
+
+Running now: nothing of mine.
+
 ## Open questions for the owner
 
 Latest ruling each; history in [open-questions.md](progress/open-questions.md), closed ones in
 [closed-questions.md](progress/closed-questions.md).
 
+111. **Invented storms: the design's inputs** (entry 2026-12-18, `docs/plans/fine-detail.md` §12.6). Before building:
+    (a) the go, and whether the switch is off by default; (b) Ck/CD (0.7, Komacek) and CD, W_cool (Lu & Chavas 2022) or
+    the model's own radiative cooling; (c) Earth's genesis thresholds as fixed numbers on every planet, or relative to f;
+    (d) the size prefactor c in r0 = c V_p/f, to be measured once on the Earth run against r0 ≈ 423 km; (e) PI from
+    5-daily profiles, or T and q at 600 hPa added to the weather stream; (f) the marked assumptions (times, inflow angle,
+    eye); (g) paywalled papers: Chavas, Lin & Emanuel 2015, Chavas & Emanuel 2014, Tang & Emanuel 2012, Hoogewind 2020.
 110. **P10: width of stretched margins** (entry 2026-12-18, PR 2). Ruling 5 asks for a published width or stretching
     factor. Built: 100 km, half the mean of Clift et al. 2009's continent–ocean transitions (50 km volcanic, 150 km
     non-volcanic, p. 88); the review doubts a transition is the width of stretched crust. It makes 0.05–0.07 km²/a against

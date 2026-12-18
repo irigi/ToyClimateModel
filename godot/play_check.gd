@@ -240,7 +240,9 @@ func _view(ex, start: int, secs: float) -> Array:
 		var t := (Time.get_ticks_usec() - t0) / 1e6
 		if t > secs:
 			break
-		if shown < 0.0 and ex.detail_shown and ex.det_baked_index == start and ex.bake_strip < 0:
+		# det_baked_index is set when the hour's bake is done and its texture is on screen;
+		# play may start baking the next drawing in the same frame (bake_strip ≥ 0 again)
+		if shown < 0.0 and ex.detail_shown and ex.det_baked_index == start:
 			shown = t
 		if moved < 0.0 and ex.play.kind != "" and (ex.play.f > 0.0 or ex.index != start):
 			moved = t
@@ -262,7 +264,7 @@ func _load() -> String:
 
 
 func _disk_check(ex, start: int, secs1: float, secs2: float) -> int:
-	var path: String = host.args["run-dir"]
+	var path: String = host._run_dir_path(host.args["run-dir"])
 	var load := _load()
 	ex.archive.play_disk_clear()
 	var first := await _view(ex, start, secs1)
