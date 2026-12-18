@@ -2168,6 +2168,101 @@ Question 107.
 ### Not done
 Hotspots (5.7) wait for the answer to question 107. The correction of `turned` is proposed, not built.
 
+## 2026-12-17 (8) — Question 91 ruled: vertical Courant record, CAPE release (off); records at 0.3/0.5 bar, +15 K, Earth; the zigzag aloft (worktrees `tcm-wt-physfix`, `tcm-wt-physfix2`; PRs #77, #78) — CHECKPOINT
+
+Owner rulings of 2026-12-17 on question 91: option (a) as a diagnostic; the physical part of (c) as a key that is off;
+8000 J/kg an assumption, not tuned; the default (for every planet alike) decided after the Earth retuning of 53–56.
+
+### PRs
+- **#77** (`vertical-courant`): run health records the vertical Courant number C_k = max(|σ̇_{k±1/2}|) Δt / Δσ_k at every
+  step from the σ̇ of the explicit tendencies (read only): last step's and largest with level, σ, place and day, steps
+  above 0.8 and 1.0, daily maxima; `vertical <C>` on every log line, a WARN line when steps above 0.8 occurred, and the
+  non-finite error names it. Not in `diagnostics.csv`. Review: 2 findings (NaN skipped, an infinite value lost in the
+  JSON note), fixed.
+- **#78** (`convection-release`): `[convection] release_cape` (J/kg, 0 = off), taken over from the prototype dbe2fa0.
+  **The prototype lost water**: where the humidity trigger failed (P_q > 0) the "shallower" search clamped its layer
+  fraction and removed water without rain (single-column test: 0.63 of 1.06 kg/m² moved). Now that path needs a zero
+  crossing of the precipitation integral or does nothing; the P_q ≤ 0 path and `shallow = "shallower"` keep their search
+  (bitwise). Own diagnostic `conv_release`, present only with the key on; key validated, not with `keep_lowest`. Single-column
+  test over 76 columns: the release acts in 38 (2 of them with P_q > 0): no rain, water conserved to 1e-9 of the water
+  moved, moist enthalpy to 1e-3 J/m²; below the limit identical to off. Review: 1 finding (the crossing condition also
+  touched the shallower path under rounding), fixed.
+- Both: `scripts/regress --against origin/main` PASS (#77 alone at threads 1/4; #77 + #78 together at 1/2: all six cases
+  identical, t1 = t2); Earth gate A, 30 days, key absent: main and the new code identical (255 files), and `release_cape = 0`
+  gives the same fields as no key; `scripts/check` OK; GitHub checks green.
+
+### Records (T21 L26, 20 min, binary of #77 + #78; `out/physfix/q91/`, analysis `tools/q91_records.py`, `tools/q91_zigzag.py`, figure `tools/fig_q91_rain.py`)
+Storm measures: largest vertical Courant number (every step), wettest cell of 6-hourly snapshots after spin-up (day 20,
+day 10 for 60-day runs), wettest cell of the time-mean rain, share of large-scale rain, and the release frequency (global
+mean of its indicator).
+
+| run | result | vertical C max (steps > 0.8) | wettest cell max / p99 [mm/day] | wettest mean cell | ls share | release |
+|---|---|---|---|---|---|---|
+| 0.3 bar, off | non-finite day 6.04 | 7639 at the crash (43) | 992 (day 6) | – | – | – |
+| 0.3 bar, 8000, 200 d | runs | 0.490 (0) | 297 / 192 | 10 | 0.87 | 0.70 % |
+| 0.5 bar, off, 200 d | runs | 0.644 (0) | 315 / 214 | 14 | 0.89 | – |
+| 0.5 bar, 8000, 200 d | runs | 0.536 (0) | 286 / 205 | 14 | 0.87 | 0.08 % |
+| 1 bar APE, off, 60 d | runs | 0.329 (0) | 227 / 194 | 18 | 0.85 | – |
+| 1 bar APE, 8000, 60 d | identical to off (bitwise, 241 fields) | | | | | 0 |
+| 1 bar, SST +15 K, off, 60 d | runs, storms | 1.070 (32) | 611 / 485 | 30 | 0.80 | – |
+| 1 bar, SST +15 K, 8000, 60 d | runs | 0.443 (0) | 441 / 415 | 17 | 0.80 | 0.37 % |
+
+The 0.3-bar run no longer storms after 200 days: its extremes are those of the 1-bar control. Figure
+`docs/figures/P7/q91_rain_03bar.png`: (a) off on day 6, a row of equatorial single-cell storms up to 992 mm/day; (b) with
+the release on day 6, rain spread out, wettest 71; (c) day 200, ordinary rain systems, wettest 94; (d) mean of days
+20–200, a smooth equatorial belt and weaker mid-latitude belts, at most 10 mm/day; (e) the wettest cell: off climbs to
+~1000 mm/day by day 6, with the release 60–300 mm/day for 200 days without a trend. The warm aquaplanet storms without
+the release (C above 1 on 32 steps, survives 60 days) and not with it. At 0.5 bar the run without the release also
+survives 200 days (C ≤ 0.64).
+
+**Earth T21 gate A, 1 + 3 years** (four restart segments, one climatology per year; release active in 4.6e-5 of the
+globe, 5-daily samples). Mean of years 2–4, release − off, with the year-to-year standard deviation of each run
+(off / on) and the three per-year differences:
+
+| quantity | off | 8000 | difference | sd off / on | per year |
+|---|---|---|---|---|---|
+| rain [mm/day] | 3.151 | 3.150 | −0.001 | 0.004 / 0.022 | +0.025, +0.001, −0.028 |
+| rain over tropical land (|φ| ≤ 30°, land > 0.5) | 3.774 | 3.561 | −0.214 | 0.152 / 0.032 | −0.352, −0.077, −0.212 |
+| SW cloud effect [W/m²] | −52.95 | −53.22 | −0.27 | 0.20 / 0.32 | +0.06, −0.85, −0.01 |
+| LW cloud effect [W/m²] | 28.53 | 28.55 | +0.02 | 0.05 / 0.11 | −0.10, +0.18, −0.02 |
+| net TOA [W/m²] | 0.61 | 0.19 | −0.43 | 0.23 / 0.38 | −0.37, −0.69, −0.23 |
+| large-scale share of rain | 0.814 | 0.819 | +0.004 | 0.006 / 0.005 | |
+
+Global rain and the cloud effects differ within the year-to-year spread. Tropical land rain (−0.21) and net TOA (−0.43)
+are one to two standard deviations off and negative in all three years: a possible real effect of a release that acts
+rarely but on tropical land, not separable from noise with three years.
+
+### The zigzag aloft (step 5, diagnosis only; 60-day runs at 0.3 bar with the release, T every 12 h)
+Measure: z_k = |T_k − (T_{k−1} + T_{k+1})/2| (`tools/q91_zigzag.py`), after day 20.
+
+| run | largest | median of 12-hourly maxima | where |
+|---|---|---|---|
+| 0.3 bar, release 8000 (base) | 55.5 K | 31.7 K | levels 1–5 (σ 0.007–0.05, 2–16 hPa) |
+| convection τ 1 h | 56.3 | 33.7 | same |
+| convection τ 4 h | 51.5 | 28.3 | same |
+| `background_k` 1 m²/s | 56.2 | 25.7 | same, more at levels 1–2 |
+| `background_k` 10 m²/s | 35.8 | 20.4 | level 1 |
+| 1 bar APE (control) | 26.7 | 18.4 | level 7 (85 hPa), tropopause at level 8 |
+
+- It sits at the tropopause in both atmospheres (at 0.3 bar the tropopause is at level 5–6, σ ≈ 0.05; the zigzag's
+  largest values at levels 3–4 just above it) and at the top of deep convection at 0.3 bar (mean convection top 14–19 hPa
+  in those columns); at 1 bar the convection top (163 hPa) is well below it. So "top of convection" holds only at 0.3 bar,
+  where convection reaches the tropopause.
+- It does not depend on the convection time (τ 1–4 h: within 10 %).
+- Vertical diffusion damps it (10 m²/s: −36 % in the median) but does not remove it; there is none by default above the
+  boundary layer.
+- Expected, not tested: the centred σ̇ ∂T/∂σ does not see a 2Δσ wave (its centred difference of that wave is zero), so
+  nothing in the dynamics damps it, and any forcing that projects on it accumulates. At 0.3 bar the tropopause, the
+  convection top and the sponge all sit in the five top levels. Question 92.
+
+### Not done
+- No figure of the zigzag; no run without convection or without the sponge for the zigzag (half a day reached).
+- Earth: three analysis years only; the differences are not tested for significance beyond the spread above.
+- The prototype as it was (with the water loss) was not run in 3-D; the advisor's numbers came from it, mine from the
+  corrected code (0.3 bar, 12 days: C ≤ 0.42 against their 0.38).
+
+Running now: nothing of mine.
+
 ## Open questions for the owner
 
 Latest ruling each; history in [open-questions.md](progress/open-questions.md), closed ones in
@@ -2182,13 +2277,18 @@ Latest ruling each; history in [open-questions.md](progress/open-questions.md), 
     speed at ridges stays below Bird's while the plate speeds are his (a check of the net-rotation removal and of the speed
     after joins), before any change to speeds; (c) or keep 5 and record the half. Not adopted; hotspots (5.7) wait for the
     answer.
-91. **0.3-bar crash on day 6** (entry 2026-12-17, P7 physics fixes, step 4). Gridpoint storms of large-scale condensation
-    (258 mm/day, ω −0.84 Pa s⁻¹) drive the vertical Courant number of the explicit centred vertical advection to 1 at σ 0.09–0.13;
-    a 2Δσ zigzag then grows 25 % per step. dt 10 min, `bl_trigger_rh = 0` or no convection survive but stay on the edge
-    (C ≈ 1 or zigzags of 60–115 K). Options for a ruling: (a) log the vertical Courant number and stop above 1 (diagnostic only);
-    (b) a time step rule by surface pressure (workaround); (c) the cause: the moist physics at low pressure (SBM trigger and
-    relaxation against instant grid-scale condensation), or a vertical advection without the explicit limit (as the humidity
-    tracer already sub-steps). Needs the owner.
+92. **The temperature zigzag aloft at 0.3 bar** (entry 2026-12-17 (8), step 5). A 2Δσ wave of T in the top five levels
+    (median of 12-hourly maxima 32 K, largest 56 K in 60 days; at 1 bar 18 / 27 K at the tropopause). It sits at the
+    tropopause (and at 0.3 bar at the convection top), does not depend on the convection time, and vertical diffusion
+    of 10 m²/s reduces it by a third. Expected, not tested: the centred vertical advection does not see a 2Δσ wave, so
+    nothing damps it. Options: (a) leave it (recorded); (b) one more half day: runs without convection and without the
+    sponge, and the T tendency of each scheme at those levels, to find what forces it; (c) a vertical filter or diffusion
+    aloft (a new number, so only with a ruling). Needs the owner.
+91. **0.3-bar crash on day 6** (entry 2026-12-17 (8)). Ruled 2026-12-17: (a) as a diagnostic (#77) and the CAPE release
+    as a key that is off (#78, 8000 J/kg an assumption, not tuned). Open only for ruling 3: whether the release becomes the
+    default for every planet, decided after the Earth retuning of questions 53–56 is frozen. Earth T21 measured: global
+    rain and cloud effects within the year-to-year spread; tropical land rain −0.21 mm/day and net TOA −0.43 W/m², one
+    to two standard deviations, same sign in all three years.
 52. **P10 G1a row 11 (ridge age and depth) not met** (entry 2026-12-16, questions 43/46/47, step 7): 42 of 665 ridge cells
     outside spacing/(ω cos φ) + dt, worst 2.06×; spurious young crust near λ ≈ −5.75° from the gap-fill rule. Rows 8, 9, 12 pass.
     Next session continues on the cover rules; the tolerance stays.
