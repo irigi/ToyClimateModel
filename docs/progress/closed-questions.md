@@ -960,3 +960,25 @@ Moved unchanged from `docs/progress.md` on 2026-12-05 (question 16, with the own
     300 km as assumption) and accretion of sunk arcs, share 0.88; (6) no parameter chosen to reach an area; (7) hotspots
     with sourced rates, plateau crust accreted only with a sourced share. Built in #80, #81 and PR 3 (entry 2026-12-18).
     Resolved.
+
+110. **P10: width of stretched margins** (entry 2026-12-18, PR 2). Ruling 5 asks for a published width or stretching
+    factor. Built: 100 km, half the mean of Clift et al. 2009's continent–ocean transitions (50 km volcanic, 150 km
+    non-volcanic, p. 88); the review doubts a transition is the width of stretched crust. It makes 0.05–0.07 km²/a against
+    Bird's 0.36 (one cell row at level 5). Options: (a) keep 100 km; (b) the fallback 300 km as an assumption; (c) a paper
+    with rifted-margin widths or β (none in `out/papers`), e.g. a compilation of margin widths; send the PDF.
+    **Owner ruling (2026-12-18, "#80, #81, #83 merged"):** keep 100 km, marked as an assumption, with the DOIs of papers on
+    rifted-margin widths that would settle it (Brune et al. 2014, doi:10.1038/ncomms5014; Péron-Pinvidic et al. 2013,
+    doi:10.1016/j.marpetgeo.2013.02.002); Bird's 0.36 km²/a also counts rifts inside continents, which the model does not
+    have (design 5.6). Done on branch `p10-start` (entry 2026-12-18 (2)). Resolved.
+
+109. **P10: a sourced start, and the default length** (entry 2026-12-18, step 4). With Earth's water land stands ≈ 2 km
+    high already at 250 Myr. Diagnosis: the extra water is in deep, old basins (start mean age 86 Myr, later 171–218;
+    Earth ≈ 60), not on drowned margins; the start has no thin margin band (continents a cliff, 37–45 km). Proposal:
+    (a) an outer band of extended crust 30.5 km thick (Christensen & Mooney 1995, Table 3) over (0.41 − 0.29)/0.41 of
+    the continental area (Cogley 1984: 41 % with submerged margins, 29 % land); (b) a start sea-floor age distribution
+    like Earth's (needs a source, e.g. Müller et al. 2008, doi:10.1029/2007GC001743); (c) a default history of 250 Myr
+    (area 0.38, median land 1.0 km) instead of 1 Gyr (0.29, 1.5 km), 1 Gyr kept as a setting. Not built.
+    **Owner ruling (2026-12-18, "#80, #81, #83 merged"):** (a) yes, an outer band of extended crust if a paper gives the
+    extended share (Christensen & Mooney 1995: 9 % of continental area, 30.5 ± 5.3 km); (b) yes, Earth's sea-floor age
+    distribution, sourced (Müller et al. 2008's age grid); (c) default history 500 Myr, 1 Gyr a setting, acceptance on
+    the default, one 1 Gyr record of three seeds kept. Built on branch `p10-start` (entry 2026-12-18 (2)). Resolved.
