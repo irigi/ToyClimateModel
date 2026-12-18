@@ -1,3 +1,5 @@
+# Output only (owner ruling 2 of 2026-12-18): the surface energy terms are saved as climatology maps, shf (sensible,
+# surface -> air positive), lhf, rlus, rlds, sfc_net, so a diagnosis needs no remainder. No physics change.
 # Case-fidelity rerun (owner decision on questions 39 and 42 of 2026-12-15, ruling 6 and step 5;
 # record, not acceptance). Copy of cases/bench/thai/ben1_t21.toml with the approved keys switched on:
 #  [surface] geography = "all_land": every cell land, flat (in place of the 1 m heightmap
@@ -79,4 +81,4 @@ soil_conductivity = 2.0
 [climatology]
 start = "366day"
 every = "6h"
-maps = ["ts", "tas", "olr", "asr", "rsdt", "t850", "u850", "v850", "u200"]
+maps = ["ts", "tas", "olr", "asr", "rsdt", "t850", "u850", "v850", "u200", "shf", "lhf", "rlus", "rlds", "sfc_net"]

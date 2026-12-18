@@ -66,18 +66,28 @@ Surface energy, night-side means [W m⁻², downward positive into the surface w
 
 At the fast case's night minimum: LW up 143, LW down 114, latent −0.6, sensible (residual) +28.
 
-**Reading.** The air does **not** match the paper; the ground alone is not the problem:
-1. Ground and air are coupled: T_s is 1–4 K below the lowest-level air on the whole antisolar section and 2.2 K at the
-   minimum. A ground colder than the air by tens of kelvin, which a missing sensible flux would give, is not seen.
-2. The near-surface air is too cold where the ground is too cold: 10–20 K below the paper's reading at 35–50° and at the
-   poles (233–236 K against ~250 and 240–250 K). At the antisolar equator it matches (249 against ~245–250).
-3. Aloft at low latitudes the model is warmer than the paper: 275 K at 500 hPa and 285 K at 700 hPa (final state) at the
-   equator, against 260–270 K. The night side's low-latitude free troposphere holds more heat in the model, while its
-   middle and high latitudes near the surface hold less.
-4. The paper's form (C2) lowered the night-side downward longwave by 9.3 W m⁻² (193.9 → 184.6) and the lowest-level air by
-   4.7 K (249.4 → 244.7, final states); the night-side sensible heat to the ground stays ~12 W m⁻².
-5. The slow case's night is in radiative balance at the ground (LW up = LW down within 0.4 W m⁻², no sensible or latent
-   flux); its section matches the paper's Fig. 9a near the surface (~245 against just under 250) and at 850 hPa (270 against 260–270).
+**Record (accepted by the owner, 2026-12-18): the cold ground follows cold air.** Near-surface night air is 10–20 K colder
+than the paper at 35–50° and at the poles, and 10–20 K warmer aloft at low latitudes. No fix, no tuning.
 
-No surface flux numbers exist in the paper to compare against, so (b) is compared only through the temperatures it implies.
-No fix is proposed (ruling 2).
+What is **measured** (model output, numbers above):
+1. T_s is 1–4 K below the lowest-level air along the whole antisolar section, and 2.2 K below it at the night minimum.
+2. Lowest-level air on the antisolar section: 233–236 K at 35–50° and at 86°, 249 K at the equator.
+3. Low-latitude air aloft at the antisolar equator: 275 K at 500 hPa (time mean), 285 K at 700 hPa (final state).
+4. C2 lowered the night-side downward longwave by 9.3 W m⁻² (193.9 → 184.6) and the lowest-level air by 4.7 K
+   (249.4 → 244.7), both final states. The night-side sensible heat to the ground stays ~12 W m⁻², as a remainder.
+5. Slow case: night-side LW up = LW down within 0.4 W m⁻², latent and sensible ~0 (remainder).
+
+What is **my reading** (paper figures read by eye, ±5 K, no printed values; and interpretation):
+1. Paper near-surface night air (Fig. 13a): ~245–255 K at |φ| < 60°, 240–250 K near the poles. Against item 2 of the
+   measured list, the model is 10–20 K colder at 35–50° and at the poles (±5 K), and matches at the equator.
+2. Paper air at σ 0.5–0.8 at low latitudes: 260–270 K. Against item 3, the model is 10–20 K warmer (±5 K).
+3. Paper polar T_s (Fig. 1): 240–250 K (no 240 K contour near either pole).
+4. Interpretation: since the ground stays within a few kelvin of the air, the cold ground is a cold-air problem, not a
+   surface-exchange problem. A ground tens of kelvin below the air, which a missing sensible flux would give, is not seen.
+5. Slow case: the section matches Fig. 9a near the surface (~245 against just under 250) and at 850 hPa (270 against
+   260–270), within the reading error.
+
+The paper prints and plots no night-side surface fluxes, so the surface terms are compared only through the
+temperatures they imply. From 2026-12-18 the benchmark cases save `shf` (sensible, surface → air positive), `lhf`,
+`rlus`, `rlds` and `sfc_net` as climatology maps (owner ruling 2), so later diagnoses need no remainder; the runs above
+predate that.

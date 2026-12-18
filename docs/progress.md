@@ -4569,6 +4569,10 @@ up to date on this branch while the sweep runs).
   antisolar equator, and is 10–20 K warmer than the paper aloft at low latitudes. Night-side surface terms
   (fast, C1+C2): LW up 195.6, LW down 184.6 (final state), latent 0.8, sensible to the ground 11.8 W m⁻² (residual).
   The paper prints no surface fluxes. Details: `docs/benchmarks.md`.
+- Owner rulings on the diagnosis (same evening): accepted as the record of item 1, written into `docs/benchmarks.md`
+  with measured and read values separated (figure readings ±5 K). From now on benchmark cases save `shf`, `lhf`,
+  `rlus`, `rlds`, `sfc_net` as climatology maps: added to the seven queued sweep cases and to
+  `thai/ben1_land_t21.toml` (output only); the three running cases could not be changed.
 - Items 2 and 9 baseline (1 bar, Ω_E, P2 insolation, days 1500–3000): equator − pole 40.0 K (paper ≈ 42), one jet at
   30.5°. 0.3 bar: humidity abort on day 122.5 (outside the tested range; not a failure, owner ruling 4).
 - Failed benchmarks: 1 (item 1). Ben 1 counts only after its acceptance run.

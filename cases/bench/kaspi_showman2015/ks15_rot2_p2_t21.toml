@@ -1,3 +1,5 @@
+# Output only (owner ruling 2 of 2026-12-18): the surface energy terms are saved as climatology maps, shf (sensible,
+# surface -> air positive), lhf, rlus, rlds, sfc_net, so a diagnosis needs no remainder. No physics change.
 # Benchmark record, item 2 (guide docs/plans/guides/exoplanet-benchmarks.md, step B; owner brief of
 # 2026-12-18, step 3: records, no tuning). Copy of ks15_rot1_p2_t21.toml (the Omega_E reference with
 # p2_insolation = 1.2 and z0_ocean, 3000 d, mean 1500-3000) with only: Omega = 2 Omega_E.
@@ -76,4 +78,4 @@ enabled = false
 [climatology]
 start = "1500day"
 every = "6h"
-maps = ["ts", "tas", "precip", "evap", "pw", "olr", "asr", "t850", "u850", "v850", "u200"]
+maps = ["ts", "tas", "precip", "evap", "pw", "olr", "asr", "t850", "u850", "v850", "u200", "shf", "lhf", "rlus", "rlds", "sfc_net"]
