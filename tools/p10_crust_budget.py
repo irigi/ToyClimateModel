@@ -22,6 +22,7 @@ import numpy as np
 CLIFT = {
     "eroded (decay)": "1.8 river export + 1.1 delamination = 2.9",
     "returned to margins": "1.8 − 1.65 = 0.15 (accreted at trenches ≈ 0.3)",
+    "held for whole cells (at the end)": "none (a model term: owner's ruling 1 of question 113)",
     "arcs": "3.78 gross, 2.45 net of 1.33 forearc erosion (Table 1)",
     "arc magma made (also on ocean)": "3.78 (Table 1)",
     "sea floor turned continental": "none (oceanic plateaus accreted ≤ 1.1)",
@@ -74,13 +75,15 @@ def world(path):
             pits += 1
     land = np.sort(z[z > 0])
     km3 = r_km**2 * 1e-3  # sr·m -> km³
+    # crust held until it makes whole cells (ruling 1 of question 113); part of `returned`, `arc`
+    held = sum(e["volume"] for e in b.get("pending", []))
     per_a = 1.0 / (t * 1e6)
     print(f"== {path.name}: {t:.0f} Myr")
     print(
-        f"shares of the start: volume {vol / v0:.3f} (moment) / "
+        f"shares of the start: volume {(vol + held) / v0:.3f} (moment and held) / "
         f"{(v0 + b['arc'] + b['turned'] - b['eroded'] + b.get('resampled', 0)) / v0:.3f} (budget); "
         f"decay removed {(b['eroded'] + b.get('returned', 0)) / v0:.3f}, lost {b['eroded'] / v0:.3f}, "
-        f"returned {b.get('returned', 0) / v0:.3f}; arcs {b['arc'] / v0:.3f} (magma made "
+        f"returned {b.get('returned', 0) / v0:.3f} (laid down or held), held at the end {held / v0:.3f}; arcs {b['arc'] / v0:.3f} (magma made "
         f"{b.get('arc_made', 0) / v0:.3f}); turned {b['turned'] / v0:.3f} (by collisions, margins, arcs: "
         + ", ".join(f"{x / v0:.3f}" for x in b.get("turned_by", [0, 0, 0]))
         + ")"
@@ -93,6 +96,7 @@ def world(path):
     model = {
         "eroded (decay)": (b["eroded"] + b.get("returned", 0)) * km3 * per_a,
         "returned to margins": b.get("returned", 0) * km3 * per_a,
+        "held for whole cells (at the end)": held * km3 * per_a,
         "arcs": b["arc"] * km3 * per_a,
         "arc magma made (also on ocean)": b.get("arc_made", 0) * km3 * per_a,
         "sea floor turned continental": b["turned"] * km3 * per_a,

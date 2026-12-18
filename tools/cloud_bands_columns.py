@@ -44,9 +44,10 @@ CLOUDS = {
     "low 150 + high ice 20": {"low": 0.15, "high": 0.02},
 }
 CONFIGS = {
-    "two_term, combined": {},
-    "two_term, separate": {"cloud_nir_bands": "separate"},
-    "star_bands, combined": {"sw_form": "star_bands"},
+    # every key named: the defaults are "star_bands" and "separate" since 2026-12-18
+    "two_term, combined": {"sw_form": "two_term", "cloud_nir_bands": "combined"},
+    "two_term, separate": {"sw_form": "two_term", "cloud_nir_bands": "separate"},
+    "star_bands, combined": {"sw_form": "star_bands", "cloud_nir_bands": "combined"},
     "star_bands, separate": {"sw_form": "star_bands", "cloud_nir_bands": "separate"},
 }
 

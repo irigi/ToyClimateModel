@@ -5,7 +5,7 @@
 //! git-ignored `reference/derived/`), so that a git worktree can start the cases.
 
 use std::path::{Path, PathBuf};
-use toyclim_core::config::Config;
+use toyclim_core::config::{Config, ConfigError};
 
 /// Files an initial ocean state folder must hold (see `primitive::setup`).
 const INITIAL_STATE_FILES: [&str; 3] = ["tos.npy", "ocean_td.npy", "ocean_eta.npy"];
@@ -38,6 +38,38 @@ fn candidates(rel: &Path, config_path: &Path, data_root: Option<&Path>) -> Vec<P
         out.push(r.join(rel));
     }
     out
+}
+
+/// Read a case as the viewer does: `[star] spectrum`, which the config reader opens while it
+/// parses (relative to the working directory), is first looked for by the rule of the other
+/// inputs ([`candidates`]: the working directory, next to the case up to the repository root,
+/// the data root). Only a path the working directory does not hold is replaced, so a case read
+/// from the repository root parses exactly as `Config::from_file`; a path found nowhere is left
+/// as written and the reader's error names it.
+pub fn read_case(config_path: &Path, data_root: Option<&Path>) -> Result<Config, ConfigError> {
+    let text = std::fs::read_to_string(config_path).map_err(|source| ConfigError::Read {
+        path: config_path.display().to_string(),
+        source,
+    })?;
+    let mut raw: toml::Table = toml::from_str(&text)?;
+    let found = raw
+        .get("star")
+        .and_then(|s| s.get("spectrum"))
+        .and_then(|v| v.as_str())
+        .map(PathBuf::from)
+        .filter(|rel| rel.is_relative() && !rel.is_file())
+        .and_then(|rel| {
+            candidates(&rel, config_path, data_root)
+                .into_iter()
+                .find(|p| p.is_file())
+        });
+    match found {
+        Some(p) => {
+            raw["star"]["spectrum"] = toml::Value::String(p.to_string_lossy().into_owned());
+            Config::parse(&toml::to_string(&raw).map_err(|e| ConfigError::Invalid(e.to_string()))?)
+        }
+        None => Config::parse(&text),
+    }
 }
 
 fn usable(p: &Path, folder: bool) -> bool {

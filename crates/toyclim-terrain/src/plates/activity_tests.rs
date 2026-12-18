@@ -14,7 +14,11 @@ const Z: V3 = [0.0, 0.0, 1.0];
 
 /// Two hemispheres split at the plane y = 0, turning about z at ±`w`: they open along one half of
 /// the split and close along the other. `crust` gives each cell's crust.
-fn hemispheres(level: usize, w: f64, crust: impl Fn(usize, V3) -> PlateCrust + Sync) -> Plates {
+pub(super) fn hemispheres(
+    level: usize,
+    w: f64,
+    crust: impl Fn(usize, V3) -> PlateCrust + Sync,
+) -> Plates {
     let mut h = Plates::new(
         Icosphere::new(level),
         &[(Z, w), (Z, -w)],
@@ -28,7 +32,7 @@ fn hemispheres(level: usize, w: f64, crust: impl Fn(usize, V3) -> PlateCrust + S
     h
 }
 
-fn crust(continental: bool, thickness: f64) -> PlateCrust {
+pub(super) fn crust(continental: bool, thickness: f64) -> PlateCrust {
     PlateCrust {
         continental,
         thickness,
@@ -69,7 +73,7 @@ fn stretching_case(width_km: f64) -> f64 {
         let before = land(&h);
         run("stretching", &mut h, 1.0, 1);
         // decay, arcs and margins off: collisions and stretching only move crust
-        let v = h.continental_volume();
+        let v = h.continental_volume() + h.pending_volume();
         assert!((v / v0 - 1.0).abs() < 1e-9, "t {}: {v} vs {v0}", h.time);
         assert!(h.budget_error().abs() < 1e-9);
         let after = land(&h);
@@ -132,7 +136,7 @@ fn accreted_arc_is_booked() {
     assert!(b.arc_accreted > 0.0);
     assert!(((b.arc_accreted + b.arc_sunk) / carried - 1.0).abs() < 1e-9);
     assert!(b.arc_accreted <= h.settings.arc_accretion * carried * (1.0 + 1e-9));
-    let v = h.continental_volume();
+    let v = h.continental_volume() + h.pending_volume();
     assert!(
         ((v - v0) - b.arc).abs() / v0 < 1e-9,
         "added {} vs arc {}",

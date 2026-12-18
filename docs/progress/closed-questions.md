@@ -754,6 +754,44 @@ Moved unchanged from `docs/progress.md` on 2026-12-05 (question 16, with the own
       dilute envelope at the summer pole, bias 15) and kept on the P7 list; the 0.1 kg/kg limit is not raised; no variant at another
       instellation or slab depth; a lower obliquity above the paper's critical one may be run as the obliquity benchmark if the paper
       reports one. Closed.
+48. **The NCAR note for ruling 1**: the open CAM 3.0 note does not print the Slingo / Ebert & Curry shortwave coefficients;
+    the CCM3 (NCAR/TN-420) and CAM 5 notes could not be fetched (bot check, HTTP 401). The constants were checked against both
+    papers themselves (the owner's copies) and agree. Accept the papers as the check, or supply the note.
+    - **Owner (2026-12-16, decision on questions 48–52, ruling 1):** closed: the two papers are the check.
+49. **2600 K with star_bands** (ruling 2's check): aloft heating rms 10.96 W m⁻² against the rule's 10 (13.17 over 250–300 K);
+    reflected 1.33, surface 3.58. Not refitted. Accept for the red-star cases, or extend the fit range to 2600 K?
+    - **Owner (2026-12-16, ruling 2):** star_bands is used at 2600 K; the aloft row recorded **NOT MET** (10.96 against 10); no
+      refit. Closed.
+50. **The Sun under star_bands: blackbody against Kurucz** (step 3): the fit round failed (best Sun reflected 5.90 > 4.52).
+    About 4 W m⁻² of the bias is the 5772 K blackbody weighting against RRTMG's Kurucz Sun. Option: weight the Sun by a tabulated
+    solar spectrum (an input, not a fit), then refit once on the reference columns. Needs the owner.
+    - **Owner (2026-12-16, ruling 3):** a star may be given a tabulated spectrum as an input; without one it stays a blackbody,
+      bitwise; the Sun from a published, cited spectrum; pass rule with the table unchanged: reflected ≤ 4.52, surface and aloft
+      ≤ 3.52 + 1.0 and 6.34 + 1.0. Built the same day (`[star] spectrum`, TSIS-1 HSRS); the rule failed on the surface row
+      (4.55); follows in question 53. Closed.
+55. **The P5 cost row with the shortwave keys** (entry 2026-12-16, questions 48–52, step 3). At T42, 8 threads, idle: keys off
+    29.9 min per model year (row: ≤ 30), star_bands 40.3, cloud bands 35.3, both 56.8 before the waste removal (the idle benchmark after the waste removal is measured under question 56, step 7).
+    The shortwave is linear in the solver bands (about 2 µs per band and column); what is left is the 22 bands themselves.
+    Turning both keys on by default (part B) fails the cost row unless it is restated for them or the bands are cut (e.g. a
+    star_bands table with fewer near-IR terms, which is a refit). Needs the owner before part B.
+54. **P10 G1a row 11, after the fix round** (step 7, ruling 5; follows 52): the best cover-rule variant (accretion per plate
+    cell, convergence from the local centres of each plate's owned cells) gives 26 of 665 cells over, worst 1.65× (was 42 /
+    2.06×), the ridge stays at 0°, but **row 9 fails** (6 unowned cells at step 21, the rule rounds hit their cap). Kept as
+    `docs/plans/q52-cover-rules-attempt.patch`, not merged; the present rules stay. Options: (a) another session on the
+    variant, making row 9 hold (likely a round cap tied to the step's largest motion); (b) record row 11 NOT MET for G1a and
+    move to G1b. Isostasy and sea level (row 2) were built the same session and pass.
+53. **The Sun's spectrum: surface rms 4.55 against 4.52** (step 2, ruling 3). With TSIS-1 HSRS and the star_bands table unchanged
+    the Sun's reflected rms falls 7.42 → 2.36 and aloft 6.34 → 3.81; surface rises 3.52 → 4.55 (limit 4.52; mean +3.25, the
+    near-IR terms were fitted to the blackbody's band weights). Steps 4–6 stopped as ruled. Options: (a) accept the 0.03 and
+    resume part A (both keys, the solar spectrum; 17 h of wall time measured); (b) one refit of the star_bands table with the
+    Sun as its table (a fit on Earth columns, Earth targets), then the same rule; (c) part A without the spectrum (blackbody
+    Sun), which the ruling did not ask for. **Recommendation: (a)** — the spectrum is the cited input, and the surface error is
+    a property of the fitted table, which (b) would retune.
+52. **P10 G1a row 11 (ridge age and depth) not met.** Owner (2026-12-16, decision on questions 48–52, ruling 5): correct the
+    cover rules; row 11 and its tolerance stay. Done the same day: question 54.
+    - **Owner (2026-12-16, decision on questions 53–55):** 53: the surface row recorded **NOT MET** (4.55 against 4.52), the limit
+      stays. 54: row 11 recorded **NOT MET**, the patch kept, no more cover-rule work. 55: the slower model accepted; the cost row
+      stays as written and is recorded **NOT MET** with the keys on. 52 follows 54. Closed.
 80. **Viewer start page: which runs to list** (entry 2026-12-16, viewer repair): the main `out/` holds 1030 runs the explorer
     can show (149 more have nothing to show); most are short test and record runs. The page lists all, alphabetically, with a
     name filter. Keep that, or list only chosen folders (e.g. `out/p9/`) or the runs of at least a year first?
@@ -960,6 +998,47 @@ Moved unchanged from `docs/progress.md` on 2026-12-05 (question 16, with the own
     300 km as assumption) and accretion of sunk arcs, share 0.88; (6) no parameter chosen to reach an area; (7) hotspots
     with sourced rates, plateau crust accreted only with a sourced share. Built in #80, #81 and PR 3 (entry 2026-12-18).
     Resolved.
+
+110. **P10: width of stretched margins** (entry 2026-12-18, PR 2). Ruling 5 asks for a published width or stretching
+    factor. Built: 100 km, half the mean of Clift et al. 2009's continent–ocean transitions (50 km volcanic, 150 km
+    non-volcanic, p. 88); the review doubts a transition is the width of stretched crust. It makes 0.05–0.07 km²/a against
+    Bird's 0.36 (one cell row at level 5). Options: (a) keep 100 km; (b) the fallback 300 km as an assumption; (c) a paper
+    with rifted-margin widths or β (none in `out/papers`), e.g. a compilation of margin widths; send the PDF.
+    **Owner ruling (2026-12-18, "#80, #81, #83 merged"):** keep 100 km, marked as an assumption, with the DOIs of papers on
+    rifted-margin widths that would settle it (Brune et al. 2014, doi:10.1038/ncomms5014; Péron-Pinvidic et al. 2013,
+    doi:10.1016/j.marpetgeo.2013.02.002); Bird's 0.36 km²/a also counts rifts inside continents, which the model does not
+    have (design 5.6). Done on branch `p10-start` (entry 2026-12-18 (2)). Resolved.
+
+109. **P10: a sourced start, and the default length** (entry 2026-12-18, step 4). With Earth's water land stands ≈ 2 km
+    high already at 250 Myr. Diagnosis: the extra water is in deep, old basins (start mean age 86 Myr, later 171–218;
+    Earth ≈ 60), not on drowned margins; the start has no thin margin band (continents a cliff, 37–45 km). Proposal:
+    (a) an outer band of extended crust 30.5 km thick (Christensen & Mooney 1995, Table 3) over (0.41 − 0.29)/0.41 of
+    the continental area (Cogley 1984: 41 % with submerged margins, 29 % land); (b) a start sea-floor age distribution
+    like Earth's (needs a source, e.g. Müller et al. 2008, doi:10.1029/2007GC001743); (c) a default history of 250 Myr
+    (area 0.38, median land 1.0 km) instead of 1 Gyr (0.29, 1.5 km), 1 Gyr kept as a setting. Not built.
+    **Owner ruling (2026-12-18, "#80, #81, #83 merged"):** (a) yes, an outer band of extended crust if a paper gives the
+    extended share (Christensen & Mooney 1995: 9 % of continental area, 30.5 ± 5.3 km); (b) yes, Earth's sea-floor age
+    distribution, sourced (Müller et al. 2008's age grid); (c) default history 500 Myr, 1 Gyr a setting, acceptance on
+    the default, one 1 Gyr record of three seeds kept. Built on branch `p10-start` (entry 2026-12-18 (2)). Resolved.
+113. **P10: thin unfinished cells hold plate edges (row 9)** (entry 2026-12-18 (2), STOP). A margin cell begun by a
+    deposit and never finished (2.6–5.3 km of "continental" crust, rest ≈ 28–30 km) at a plate's edge held an overlap of
+    0.513 / 0.591 edge over another plate (`cover_wandering_plates` seed 15 in fix round 1; acceptance seed 305 at 462.5
+    Myr in round 2). Fewer such cells (step 4's fix) did not remove them. Options: (a) an unfinished cell counts as sea
+    floor for the edge rules and the elevation until it is full (its crust kept apart, like plume crust); (b) deposits
+    smaller than a cell kept on the piece as a pending volume until a whole cell can be made (no unfinished cells; a new
+    ledger in row 10); (c) find first why a thin continental cell stops the edge rule (one more diagnosis, no change).
+    Recommended: (c), then (a). **Owner, 2026-12-18: (b)**: a deposit too small for a whole cell is held as a pending
+    volume on its plate and coast, a row of the budget; a cell is sea floor or continental, never in between; the same
+    rule for any other process that makes half-made cells; no further diagnosis. Built on branch `p10-start` (entry
+    2026-12-18 (3)). Resolved.
+112. **P10: the extended band and the pit check** (entry 2026-12-18 (2)). Band cells (30.5 ± 5.3 km) enclosed by
+    collision crust at h_ref (≈ 40 km) stand 1.6–2.2 km below all neighbours and count as pits: seed 303 has 12 of 3459
+    (limit 0.2 %, 6.9), 10 of them band cells; worlds 1–10 have 1–6. Options: (a) the pit check leaves out crust at its
+    own start thickness (start crust is not an artefact); (b) collision overflow fills enclosed thinner cells to h_ref
+    first (a new rule, no source); (c) the band without thickness variation (30.5 km; still 1.6 km below 40.4 km, so not
+    enough alone). Needs the owner (the check is the owner's). **Owner, 2026-12-18: (b)**: sediment fills enclosed low
+    cells first, as basins inside continents do; the pit check, its tolerance and the plate-cover limit unchanged. Built
+    on branch `p10-start` (entry 2026-12-18 (3)). Resolved.
 114. **Invented storms: the design's inputs** (entry 2026-12-18, `docs/plans/fine-detail.md` §12.6). Before building:
     (a) the go, and whether the switch is off by default; (b) Ck/CD (0.7, Komacek) and CD, W_cool (Lu & Chavas 2022) or
     the model's own radiative cooling; (c) Earth's genesis thresholds as fixed numbers on every planet, or relative to f;

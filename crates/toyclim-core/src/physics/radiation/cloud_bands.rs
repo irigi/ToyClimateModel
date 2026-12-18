@@ -1,8 +1,8 @@
 //! Separate near-infrared cloud bands (`[radiation] cloud_nir_bands = "separate"`; owner decision
-//! on questions 43, 46 and 47, ruling 1: the repair of question 44, behind a key, off by default,
-//! no fitted constant).
+//! on questions 43, 46 and 47, ruling 1: the repair of question 44, behind a key, no fitted
+//! constant; the default since question 56, owner 2026-12-18, answer to checkpoint 4).
 //!
-//! **What it repairs.** With the default `"combined"`, every near-IR shortwave band of the
+//! **What it repairs.** With `"combined"` (the default before 2026-12-18), every near-IR shortwave band of the
 //! semi-gray scheme sees one set of cloud properties, the three near-IR bands of Slingo (1989) /
 //! Ebert & Curry (1992) (0.69–1.19, 1.19–2.38, 2.38–4.0 µm) averaged with the star's flux as
 //! weights ([`super::cloud_optics`]). A thick cloud's reflectance falls steeply with 1 − ω, so the

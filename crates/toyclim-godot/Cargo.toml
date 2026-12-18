@@ -12,6 +12,7 @@ crate-type = ["cdylib", "rlib"]
 toyclim-core.workspace = true
 godot = { version = "0.5.5", default-features = true }
 serde_json.workspace = true
+toml.workspace = true
 rayon.workspace = true
 
 [target.'cfg(target_os = "linux")'.dependencies]
