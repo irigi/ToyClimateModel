@@ -48,6 +48,8 @@ and P5 searches are in [archive/](archive/README.md).
 | `downscale.py` | monthly climatology downscaled to the heightmap (or `--res`), model cell means kept; Köppen there; test `test_downscale.py` | P8; `scripts/night_runs` |
 | `fig_downscale.py` | a region of a downscaled run beside the model cells | P8 figures |
 | `layers.py` | further layers: Whittaker, biotemperature, `glacier`, snow line (Ohmura 1992), wind roses, ocean currents | `test_layers.py` (P8 step 6) |
+| `orographic.py` | linear orographic precipitation, Smith & Barstad (2004), for `downscale.py --orographic`; test `test_orographic.py` | P8 guide step 4 |
+| `orographic_boxes.py` | the four mountain boxes: windward minus lee and correlation with WorldClim, with and without the orographic term | P8 guide step 4 |
 | `pet.py` | potential evaporation, Priestley & Taylor (1972) eq. 14, for P/PET and the lake balance | `layers.py`, `rivers.py`, `test_pet.py` |
 | `rivers.py` | rivers and lakes: runoff routed on the relief (Priority-Flood, D8), discharge, basins, the Earth ranking | `test_rivers.py` (P8 step 5) |
 | `geotiff.py` | minimal GeoTIFF writer: single band, geographic grid on the planet's sphere | `export_layers.py`, `test_geotiff.py` (P8 step 7) |

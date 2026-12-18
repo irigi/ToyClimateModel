@@ -4396,6 +4396,92 @@ only; no model change. Files: `tools/pet.py` and `tools/test_pet.py` (new); `too
 - Lakes on Earth with the model's own `mrro`: no run has both `mrro` and `shf`.
 - Open-water net radiation for lakes (albedo and temperature of water): that would be a new number.
 
+## 2026-12-18 (8) — P8 guide step 4: orographic rain, Smith & Barstad (2004) (worktree `tcm-wt-maps`, branch `p8-orographic`, stacked on `p8-pet`)
+
+The paper is in `out/papers/smith2004.pdf` (question 122). Its formulas were transcribed from the rendered pages
+(the text layer garbles them) into the docstring of `tools/orographic.py`: (12), (13), (40), (49), (50), (A1)–(A13),
+the parameters of Fig. 3 and Table 3. Post-processing only; no model change. Files:
+- new: `tools/orographic.py`, `tools/test_orographic.py`, `tools/orographic_boxes.py`, and the boxes file
+  `docs/plans/p8_step4_boxes.toml` (committed alone, before WorldClim was fetched);
+- changed: `tools/downscale.py` (`--orographic`, no longer refused), `tools/README.md`.
+
+### Built
+- **`downscale.py --orographic`:** the orographic term is added to the bilinear precipitation before the factor per
+  cell, then clipped at 0. That is the paper's (40), with the model's rain as P_∞. The factor then keeps every model
+  cell's mean (SPEC: "the correction redistributes, it does not create water").
+- **Terrain:** the relief the model does not resolve, i.e. the fine elevation minus the model orography.
+- **Per 10° window and month:** the monthly u850 and v850, T_0 = tas, the model's own lapse rate γ, and ps.
+  - Γ_m is the pseudo-adiabat averaged over the first km, as the paper defines it.
+  - N_m comes from (A13): the model's own moist stability, as SPEC asks.
+  - C_w and H_w come from (A9) and (A4).
+- **τ_c = τ_f = 1000 s:** the paper's worked examples. The model has no such time scale (question 129).
+- **Windows:** 10° on a stride of 5°, each solved on a plane with a tapered margin of 5°, blended with weights that
+  add up to 1.
+
+### Measured
+- **`tools/test_orographic.py`: 22 checks, 0 failed.**
+  - The paper's single ridge (Fig. 3, the guide: "peak within 5 %"):
+
+    | half-width | maximum here | the paper | difference | where |
+    |---|---|---|---|---|
+    | a = 15 km | 2.890 mm/h | 2.96 | −2.4 % | at the crest |
+    | a = 40 km | 2.300 mm/h | 2.33 | −1.3 % | 11 km before the crest; the paper: about two-thirds of the way up |
+
+  - The raw upslope rates are 14.93 and 5.60 mm/h; the figure shows 15 and 5.6.
+  - The sinusoid efficiency (50) matches to 1e-6 (0.070711).
+  - With N_m = H_w = τ = 0 the upslope model (3) is recovered to 1.6e-14.
+  - The appendix values:
+    - Γ_m over the first km is within 0.67 K/km of the paper's "about" −9 … −5 K/km;
+    - for γ = −4 K/km at 273 K: N_m 0.0100 (paper 0.0104), Γ_m/γ 1.70 (1.75), H_w 3440 m (3.4 km).
+  - The windows against one large plane: 0.29 % at a window centre, 0.54 % between two centres, 1.71 % at 67.5°N.
+  - The downscaling with `--orographic`: cell means kept to 4.7e-16, the windward slope wetter, and a run without
+    u850 stops naming it.
+  - Two faults of the test, not of the code, were fixed after the first run, openly in the rule text: the amplitude
+    of a sampled sinusoid, and the window's latitude.
+- **Explorer at 1/12°** (`p9/t42_explorer`, an earlier Earth, not an accepted one):
+  - Run time: plain 48 s, with `--orographic` 268 s.
+  - Cell means of the orographic run: 1.4e-15 in float64, 5.6e-8 as written.
+  - N_m = 0 (moist-unstable by (A13)) in 1561–1845 of the 2376 windows a month. The model's lapse rate from tas to
+    850 hPa (6–10 K/km in the boxes) is steeper than Γ_m (−4 to −6 K/km). γ was raised to −1 K/km in 8–225 windows a
+    month.
+  - 90 cell-months had all their fine rain clipped and are filled evenly (plain: 0).
+  - Köppen shares change: Af falls from 2.9 % to 1.3 % of land.
+- **The four boxes** (WorldClim 2.1, 5′, 1970–2000, Fick & Hijmans 2017):
+
+  | box | windward − lee, WorldClim | plain | with S&B | r plain | r with S&B |
+  |---|---|---|---|---|---|
+  | Alps | +448 mm | +91 | +1656 | 0.252 | **0.342** |
+  | Cascades | +1444 | +108 | +1762 | 0.518 | 0.490 |
+  | southern Andes | +1597 | +863 | +1524 | 0.589 | 0.455 |
+  | Himalaya | +1227 | +986 | +5777 | 0.679 | 0.206 |
+
+  - **Sign: met in all four**, with S&B and also without it.
+  - **Correlation higher than plain interpolation: 1 of 4, not met** (the guide: 3 of 4 is enough).
+  - Cause, read from the figure: the term is computed as if the monthly-mean flow were saturated all month. It is
+    then tens of times the model's rain, and after the clipping and the factor every windward slope gets the cell's
+    water and every lee slope almost none: ridge-by-ridge stripes that WorldClim does not have.
+  - Recorded, not changed: a change of method chosen after seeing WorldClim would be tuning on the evaluation
+    (question 129).
+- **WorldClim:** `wc2.1_5m_prec.zip` was fetched into `out/reference/` of this worktree (not committed),
+  sha256 `165da717…b344e`.
+
+### Figures (opened)
+- **`smith_barstad_fig3.png`:** the paper's Fig. 3 recomputed. The dash-dot curve has its maximum at the crest for
+  a = 15 km and about 11 km before it for a = 40 km, with rain ending about 12 km into the lee, as in the paper. The
+  raw and dynamics-only curves have spikes at the slope breaks: Gibbs ringing and the hydrostatic response to the
+  kinks, which the paper's plot smooths.
+- **`orographic_boxes_explorer.png`:** WorldClim, plain and with S&B in the four boxes, with the windward (red) and
+  lee (orange) sides.
+  - WorldClim: the wet northern Alpine rim, the wet west Cascades and Chilean Andes, the Himalayan front, and dry
+    Tibet and Patagonia.
+  - Plain: T42 blocks with weak contrasts.
+  - With S&B: stripes of saturated and dry pixels on every ridge, and even blocks in the Ganges plain (the clipped
+    cells).
+
+### Not done
+- `--orographic` stays opt-in: the atlas does not use it (`make_atlas` NOT_BUILT keeps `orographic_precip`) until
+  question 129 is answered.
+
 ## Open questions for the owner
 
 Latest ruling each; history in [open-questions.md](progress/open-questions.md), closed ones in
@@ -4419,6 +4505,28 @@ Latest ruling each; history in [open-questions.md](progress/open-questions.md), 
   1392095584), a secondary compilation. Ganges and Brahmaputra are merged there, tributaries excluded. The main-stem points
   are from memory. *Asked:* supply Dai & Trenberth 2002 (or another primary source) or accept the list for the record. The
   ranking decides the P8 Earth rivers row.
+129. **P8 step 4: the orographic term fails the correlation test** (entry 2026-12-18 (8)). Built as SPEC says:
+  Smith & Barstad (2004) with the model's monthly winds, the model's own moist stability, then the factor per cell.
+  - The paper's ridge is within 2.4 %.
+  - In the four boxes the windward/lee sign is right in all four, but the correlation with WorldClim beats plain
+    interpolation in 1 of 4 (Alps 0.25 → 0.34; Cascades 0.52 → 0.49; southern Andes 0.59 → 0.46; Himalaya
+    0.68 → 0.21).
+  - The theory is for a saturated flow event. Applied to the monthly-mean flow as if saturated all month, its term is
+    far larger than the model's rain, and the factor then puts all of a cell's water on windward slopes.
+  - Two things SPEC names do not exist in the model:
+    - "the model's time scales": its condensate falls out in one step, so τ_c and τ_f are the paper's 1000 s;
+    - a stable "moist stability" in most places: N_m² < 0 in about 70 % of the windows, so N_m = 0 there.
+
+  Options:
+  - (a) Accept "not met" and keep `--orographic` opt-in.
+  - (b) Apply the term to each saved weather step (6-hourly u850, v850, precip) and average, as the theory is meant
+    to be used. This needs those fields in a run's weather stream; the explorer has none.
+  - (c) Weight the term by a wet-time fraction from the model (e.g. the share of hours with rain at the stations or
+    in the weather stream). This is a new choice, made after seeing WorldClim, so it would need fresh boxes or your
+    approval.
+  - (d) The guide's old fixed N_m = 0.005 s⁻¹, against SPEC's "the model's".
+
+  Recommended: (b), when a run saves 6-hourly u850, v850 and precip; (a) until then.
 128. **P8 lakes: which filled depressions evaporate** (entry 2026-12-18 (7)). On the 0.25° Earth relief, Priority-Flood
   fills 17 million km² of depressions. Most of them are flats of the averaged relief that rivers cross, not lakes:
   the Congo's Cuvette Centrale, the Amazon, West Siberia.
@@ -4439,6 +4547,8 @@ Latest ruling each; history in [open-questions.md](progress/open-questions.md), 
   stability, the condensation coefficient) from the paper. So the linear orographic rain is not built, and `downscale.py
   --orographic` exits with the reason. *Asked:* put the PDF in the repository (or a path I can read), or name another
   source.
+  **Owner, 2026-12-18:** the PDF is in `out/papers/smith2004.pdf`. *Done:* built, entry 2026-12-18 (8) (the result
+  is question 129).
 118. **P8: which temperature mean the downscaling keeps** (entry 2026-12-18, P8 tools steps 1–3). The precipitation keeps
     every cell's mean exactly (SPEC.md P8 row, 1e-6 relative). For temperature the tool keeps the mean of the temperature
     *reduced to the model's height* (the guide's wording); the mean at the real relief then differs from the model's value
