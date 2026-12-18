@@ -623,6 +623,7 @@ pub fn from_config(cfg: &Config) -> Result<Primitive, String> {
     if let Some(n) = cfg.dynamics.as_ref().and_then(|d| d.courant_abort) {
         m.health.abort_steps = n;
     }
+    m.health.tested_range.start_notes = cfg.tested_range_notes();
     if let Some(vc) = cfg.vegetation.as_ref().filter(|v| v.prognostic()) {
         vc.validate()?;
         super::vegetation::setup(&mut m, vc)?;

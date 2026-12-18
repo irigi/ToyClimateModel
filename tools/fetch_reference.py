@@ -2,6 +2,13 @@
 """Earth reference data for the `earth_amip` scorecard and case (SPEC.md §9.5.3).
 
     .venv/bin/python -I tools/fetch_reference.py [--download-only] [--truncations 21 42]
+    .venv/bin/python -I tools/fetch_reference.py --only etopo2022_60s   # optional sources
+
+Optional sources (`OPTIONAL`, downloaded only when named with `--only`):
+
+- `etopo2022_60s`: ETOPO 2022 surface elevation, 60 arc-seconds, as the GeoTIFF NOAA
+  distributes (466 MB); a real GDAL-written GeoTIFF for the world import of P10 (G3b,
+  `toyclim world import --format geotiff`). Nothing is derived from it here.
 
 Downloads public data with fixed URLs (no account) into `reference/raw/<source>/`, then
 writes regridded arrays to `reference/derived/`:
@@ -18,7 +25,10 @@ writes regridded arrays to `reference/derived/`:
   desert (PV; class table in `docs/papers/potveg_rf99.md`): `potveg_frac` (3, nlat, nlon)
   fractions of each cell's classified area, `potveg_class` its majority (0 none, 1 forest,
   2 grass, 3 desert), `potveg_classified_area` the cell's share of all classified area, and the
-  `_open_desert` variants (open shrubland counted as desert). `--potveg` makes only these.
+  `_open_desert` variants (open shrubland counted as desert). `--potveg` fetches the source
+  alone (with its note `raw/potveg_rf99/SOURCE.md`) and makes only these.
+- IBTrACS v04r01 tropical cyclone best tracks since 1980 (raw netCDF only, read by
+  `tools/storm_stats.py`; `--only ibtracs` fetches it alone).
 
 Regridding: the source is interpolated bilinearly (periodic in longitude) onto a 0.25°
 grid, then box-averaged onto the Gaussian cells (cell edges from the Gaussian weights,
@@ -44,6 +54,7 @@ DERIVED = ROOT / "reference" / "derived"
 PSL = "https://downloads.psl.noaa.gov/Datasets"
 
 # name -> (url, file name, citation, licence)
+OPTIONAL = {"etopo2022_60s"}
 SOURCES = {
     "gpcp": (
         f"{PSL}/gpcp/precip.mon.ltm.1991-2020.nc", "precip.mon.ltm.1991-2020.nc",
@@ -112,6 +123,13 @@ SOURCES = {
         "ETOPO5.DAT",
         "NOAA National Geophysical Data Center (1988): Data Announcement 88-MGG-02, "
         "Digital relief of the surface of the Earth (ETOPO5), 5 arc-minute grid.",
+        "public domain (NOAA NCEI)"),
+    "etopo2022_60s": (
+        "https://www.ngdc.noaa.gov/mgg/global/relief/ETOPO2022/data/60s/60s_surface_elev_gtif/"
+        "ETOPO_2022_v1_60s_N90W180_surface.tif",
+        "ETOPO_2022_v1_60s_N90W180_surface.tif",
+        "NOAA National Centers for Environmental Information (2022): ETOPO 2022 15 Arc-Second "
+        "Global Relief Model. doi:10.25921/fd45-gt74 (60 arc-second surface elevation GeoTIFF).",
         "public domain (NOAA NCEI)"),
     "beck_kg": (
         "https://ndownloader.figshare.com/files/12407516", "Beck_KG_V1.zip",
@@ -192,6 +210,16 @@ SOURCES = {
         "cover: croplands from 1700 to 1992. Global Biogeochemical Cycles 13(4), 997-1027, "
         "doi:10.1029/1999GB900046. SAGE global potential vegetation, 0.5 deg (vegtype_0.5.nc).",
         "free download (SAGE dataset index); no licence text found"),
+    "ibtracs": (
+        "https://www.ncei.noaa.gov/data/international-best-track-archive-for-climate-"
+        "stewardship-ibtracs/v04r01/access/netcdf/IBTrACS.since1980.v04r01.nc",
+        "IBTrACS.since1980.v04r01.nc",
+        "Knapp, K. R., Kruk, M. C., Levinson, D. H., Diamond, H. J. & Neumann, C. J. (2010): "
+        "The International Best Track Archive for Climate Stewardship (IBTrACS): unifying "
+        "tropical cyclone best track data. Bull. Amer. Meteor. Soc. 91, 363-376, "
+        "doi:10.1175/2009BAMS2755.1. Data: Gahtan, J. et al. (2024): IBTrACS Project, "
+        "Version 4r01, subset since 1980, NOAA NCEI, doi:10.25921/82ty-9e16.",
+        "publicly available from NOAA NCEI (no licence stated; citation requested)"),
 }
 
 # Ramankutty & Foley (1999) classes 1..15 -> 1 forest, 2 grass, 3 desert, 0 left out
@@ -552,15 +580,26 @@ def main():
     ap.add_argument("--truncations", type=int, nargs="+", default=[21, 42])
     ap.add_argument("--potveg", action="store_true",
                     help="only the potential vegetation map (PV, guide step 6)")
+    ap.add_argument("--only", nargs="+", choices=sorted(SOURCES),
+                    help="download only these sources, each with a note raw/<source>/SOURCE.md "
+                    "(nothing is derived; derived/SOURCES.md is left alone)")
     a = ap.parse_args()
     if a.potveg:
-        download(["potveg_rf99"], a.force)
-        if not a.download_only:
+        a.only = ["potveg_rf99"]
+    # optional sources (OPTIONAL) only when named with --only
+    download(a.only or [n for n in SOURCES if n not in OPTIONAL], a.force)
+    if a.only:
+        # the shared list (`derived/SOURCES.md`) is written only by a full run: a source
+        # fetched alone gets its note beside its file
+        for name in a.only:
+            url, _, cit, lic = SOURCES[name]
+            stamp = (RAW / name / "DOWNLOADED").read_text().strip()
+            (RAW / name / "SOURCE.md").write_text(
+                f"# {name}\n\n- URL: {url}\n- downloaded: {stamp}\n- citation: {cit}\n"
+                f"- licence: {lic}\n")
+        if a.potveg and not a.download_only:
             potveg_maps(a.truncations)
-            write_sources()
-        return
-    download(SOURCES, a.force)
-    if not a.download_only:
+    elif not a.download_only:
         derive(a.truncations)
         potveg_maps(a.truncations)
 
