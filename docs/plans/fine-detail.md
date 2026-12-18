@@ -332,8 +332,8 @@ temperature test of their eq. 3, from the run's composition.
 **Largest wind.** The ventilated PI (Chavas 2017, as Komacek eqs. 5–8): Vm* = ũ u_p, where ũ³ − ũ + λ = 0 and
 λ = 2 VI / (3√3 × 0.145).
 - The drawn Vm starts from the model vortex's own largest wind and approaches Vm*.
-  - **A**: an e-folding time of 1 day while over water with VI below the threshold. No source was found for a rate;
-    Wang & Chavas 2023 give 10–15 days for size, not intensity.
+  - At Emanuel's (2000) observed average rates, up 12 and down 8 m/s per day (question 134; before, **A**: an
+    e-folding time of 1 day).
 - Vm never exceeds Vm*.
 
 **Outer radius r0.**
@@ -360,7 +360,7 @@ temperature test of their eq. 3, from the run's composition.
 model's vortex does (Yan & Yang: drift mainly with the environmental wind). It ends when the model's vortex is lost,
 when VI exceeds the threshold, or when it moves over land.
 - Over land, Vm and r0 decay over a transient period (Chen & Chavas 2023: towards near-zero potential size, over
-  time, not at once). **A**: an e-folding time of 12 h.
+  time, not at once). Vm falls at 20 m/s per day (Emanuel 2000, p. 1148; before, **A**: an e-folding time of 12 h).
 - It fades out over 6 h (**A**).
 
 **Slow rotators and tidally locked planets** (where the papers allow):

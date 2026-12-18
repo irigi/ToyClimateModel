@@ -55,9 +55,9 @@ const VIEW_STORMS := "Invented storms ON: where the model has a warm-core vortex
 const VIEW_STORMS_OFF := "Invented storms OFF: no storm is drawn in."
 const STORM_NOTES := [
 	"Invented storms: drawn only where the model has a vortex (sea-level low ≥ 2 hPa below its surroundings, warm core) that passes the genesis tests for a day, and only while it keeps a warm core; never in climate maps, scores or classes.",
-	"Drawn central pressures are too low: about 40 hPa below the observed wind–pressure relation of Knaff & Zehr 2007 for the same wind, down to 803 hPa on Earth (Earth's record: 870 hPa). Open question 133.",
-	"Sources: potential intensity Bister & Emanuel 2002 (Ck/CD = 0.7, one value for every planet, an assumption after Komacek et al. 2020); ventilation Tang & Emanuel 2012, Chavas 2017; genesis thresholds Komacek et al. 2020 / Hoogewind et al. 2020; tracking Bengtsson et al. 2007, Ullrich & Zarzycki 2017; profile Chavas, Lin & Emanuel 2015; outer radius Chavas & Reed 2019; growth over one day (Hoogewind et al. 2020).",
-	"Assumptions (no paper found): decay over land or sea ice in 12 h; fade-out as the warm core falls from 0.5 K to 0; over after 18 h without one; inflow angle 20°; eye 0.6 × the radius of the strongest wind; bands from 17 m/s, eye from 30 m/s.",
+	"Drawn central pressures are too low: about 25 hPa below the observed wind–pressure relation of Knaff & Zehr 2007 for the same wind, down to 790 hPa on Earth (Earth's record: 870 hPa). Open question 133.",
+	"Sources: potential intensity Bister & Emanuel 2002 (Ck/CD = 0.7, one value for every planet, an assumption after Komacek et al. 2020); ventilation Tang & Emanuel 2012, Chavas 2017; genesis thresholds Komacek et al. 2020 / Hoogewind et al. 2020; tracking Bengtsson et al. 2007, Ullrich & Zarzycki 2017; profile Chavas, Lin & Emanuel 2015; outer radius Chavas & Reed 2019; radius of strongest wind Chavas & Knaff 2022; growth 12 m/s and decay 8 m/s a day over sea, 20 m/s a day over land (Emanuel 2000: observed on Earth, an assumption on other planets).",
+	"Assumptions (no paper found): fade-out as the warm core falls from 0.5 K to 0; over after 18 h without one (a shorter gap is drawn across, as tracks bridge gaps); inflow angle 20°; eye 0.6 × the radius of the strongest wind; bands from 17 m/s, eye from 30 m/s.",
 ]
 ## Hart's (2003) frontal test, on or off for the run (the legend says which).
 const STORM_HART_ON := "Frontal lows (Hart 2003: 900–600 hPa thickness asymmetry ≥ 10 m, 24 h mean) are not drawn as storms."

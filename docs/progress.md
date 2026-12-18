@@ -4820,30 +4820,81 @@ radius, the strength by Emanuel's (2000) rates (134, option b), the flicker (a g
 - A good storm: track 1955 of the Earth year `out/p9/t42_explorer`, West Pacific, October (days 2490–2496 of the run;
   index 1213 = day 2495.0, the peak, 61 m/s near 13°N 127°E, rain spiral at the peak; `docs/figures/storms/storm_life.jpg`).
 
-## 2026-12-18 (2) — Storms, step 2: the radius of largest wind of Chavas & Knaff (2022): STOPPED, the check still fails (branch `storm-rmax`, local, not committed)
+## 2026-12-18 (2) — Storms, step 2: the radius of largest wind of Chavas & Knaff (2022), Emanuel's rates, warm-core gaps (branch `storm-rmax`)
 
-Owner's "Rulings at the storm checkpoint" (rulings 2–4). Built (uncommitted, one test to update): Chavas & Knaff
-(2022; arXiv preprint 2106.11809v1, June 2021; the published constants, doi:10.1175/WAF-D-21-0103.1, not checked;
-fitted on North Atlantic storms; latitude only through f) eqs. 2–4, 7 from the radius of 17.5 m/s of the first profile,
-and CLE15 from (vm, rm), so r0 gives; Emanuel's (2000) rates 12 / 8 m/s per day, 20 over land (question 134, b); the
-warm-core gap of TempestExtremes (`--maxgap 2`, Ullrich & Zarzycki 2017, section 3.1) and the gap measured on the
-point that ends it.
+Owner's "Rulings at the storm checkpoint" (2–4) and "Rulings: step 2 of the storms" (option a). All in the invented
+layer; the model, its outputs and every default are unchanged.
 
-**Measured** (Earth year; #110 / this; observed): storms 92 / 83 (88.8); reaching 64 kt 72 / 44 (47.9); lifetime max /
-PI 0.38 / 0.50 / 0.69 / 0.78 / 0.81 → 0.27 / 0.38 / 0.59 / 0.78 / 0.82 (10/25/50/75/90th); reaching 33 m/s 78 % → 53 %
-(IBTrACS 54 %); drawn lifetime 7 / 60 / 186 → 6 / 60 / 191 h (24 / 102 / 240); r12 median 197 → 199 km (197; factor
-not re-derived); Knaff & Zehr eq. 7: 15 → 28 of 92 / 83 inside, drawn minus eq. 7 −84 / −38 / −14 → −73 / −26 / −9 hPa;
-below 870 hPa 20 → 13; lowest 803 → 790 hPa. Radius of largest wind at 50–90 m/s 13 → 13 km (eq. 6: 46 km): Chavas &
-Knaff's radius is used at 1161 of 1164 points with vm ≥ 20 m/s and gives the same as CLE15, because the 17.5 m/s radius
-of the drawn storms is small (median 113 km at 50–90 m/s). Track 1955's flicker is gone; 35 points bridged.
+- **Radius of largest wind** (Chavas & Knaff 2022, arXiv preprint 2106.11809v1, June 2021, eqs. 2–4 and 7; the
+  published constants, doi:10.1175/WAF-D-21-0103.1, could not be checked; fitted on North Atlantic storms; latitude
+  only through f): from the 17.5 m/s radius of the first profile; the drawn profile is CLE15's from (vm, rm), so the
+  outer radius gives (ruling 3 of "open the PR now"); size factor kept at 0.69 (r12 199 km; owner: the target stays
+  197 km). Eq. 8 not used. Test `rmax_of_chavas_knaff`.
+- **Strength** (question 134, option b): up 12, down 8 m/s per day over sea (Emanuel 2000, p. 1144), down 20 m/s per
+  day over land or ice (p. 1148); observed on Earth, an assumption on other planets (code, legend, record, tuning log).
+- **Warm-core gaps** (the flicker): a gap of at most 18 h between warm points is drawn across, weight interpolated, as
+  TempestExtremes bridges a gap (`--maxgap 2`, Ullrich & Zarzycki 2017, section 3.1); the gap is measured on the
+  returning point too, so a storm back after longer stays undrawn. Test `drawn_life_follows_the_warm_core` updated.
+- **L label:** "invented", no pressure, while question 133 is open (ruling 5).
 
-**Stopped** (order: "the check still fails with it"): wind against pressure still NOT MET (question 133).
+**Measured** (Earth year; warm core #110 / step 2; observed): storms 92 / 83 (88.8); reaching 64 kt 72 / 44 (47.9);
+reaching 33 m/s 78 % / 53 % (54 %); lifetime max / PI 0.38 / 0.50 / 0.69 / 0.78 / 0.81 → 0.27 / 0.38 / 0.59 / 0.78 /
+0.82; drawn lifetime 7 / 60 / 186 → 6 / 60 / 191 h (24 / 102 / 240); r12 median 197 → 199 km; Knaff & Zehr eq. 7
+15 of 92 → **28 of 83 inside**, drawn minus eq. 7 −84 / −38 / −14 → −73 / −26 / −9 hPa; below 870 hPa 20 → 13; lowest
+803 → 790 hPa; radius of largest wind at 18–33 / 33–50 / 50–90 m/s 34 / 20 / 13 → 39 / 22 / 13 km (eq. 6: 57 / 52 / 46).
+**Wind against pressure: NOT MET** (question 133 stays open). Bridged: 35 points in 17 tracks; track 1955 not drawn
+after day 2495.0. Drawn points poleward of 45°: 48 → 64 (the slower decline keeps poleward storms above the model's
+wind longer). Hourly month `out/viewer/t42_detail`: 6 storms, lifetime 23 / 24 / 98 h (#110: 28 / 40 / 130), K&Z 2 of
+6 inside, r12 204 km; one southern storm (track 104) now drawn 40–54°S. Opus 1's month `out/q56/view_test`: 8 storms,
+K&Z 3 of 8, 1 below 870 hPa; the Japan low (track 35, 41°N) drawn 18 h (#110: 3 h).
+
+**Code review** (two findings):
+- The legend still gave the old growth and land decay and 803 hPa: fixed (Emanuel's rates as Earth observations,
+  Chavas & Knaff, 790 hPa, the gap); the plan's two old e-folding lines too.
+- The constants: the reviewer remembered other values for the published eq. 7. The journal page refuses automated
+  reading (HTTP 403); the authors' own code (github.com/drchavas/tcwindprofile, `tc_rmax_estimatefromR34kt.py`, MIT)
+  has b = 0.699, β_V = −0.00618, β_VfR = −0.00210, "estimated from EBTK 2004-2020 (Eq 7 / Table 2 of CK22)", and an
+  eq. 8 of (Rmax − 9.02)/0.76. **Not changed** (owner's ruling: the preprint, cited as such): question 151. Measured
+  with them (Earth year, then reverted): K&Z the same, 28 of 83, −73 / −26 / −9 hPa; rm 45 / 26 / 16 km; r12 229 km
+  (the factor would need re-deriving).
+
+**Checks:** `scripts/check` OK; `viewer_check` OK; detail checks with storms off unchanged (index 0: cover 0.0074,
+rain 0.0210, brightness 0.0020; index 496: 0.0014, 0.0156, 0.0015), with storms on (Earth year index 1213) ok.
+
+**The `--look` bug** (ruling 6): seen twice (`--look=15,135 --zoom=2.2` centred Africa; `13,127 --zoom=1.3` India),
+not reproduced in five later tries (with and without `--no-idle`, 5 s and 45 s): no fix, no question; if seen again,
+the first suspect is the order in `main.gd` (`--look` aims the globe before `--zoom` moves the camera).
+
+**Question 150, evidence** (nothing changed): see the open question.
 
 ## Open questions for the owner
 
 Latest ruling each; history in [open-questions.md](progress/open-questions.md), closed ones in
 [closed-questions.md](progress/closed-questions.md).
 
+151. **Invented storms: which constants of Chavas & Knaff (2022)** (entry 2026-12-18 (2)). Built with the arXiv
+    preprint's eq. 7 (b 0.608, β_V −0.00767, β_VfR −0.00183, EBT 2004–2019), as ruled. The authors' own code (MIT,
+    github.com/drchavas/tcwindprofile) gives b 0.699, β_V −0.00618, β_VfR −0.00210 (EBTK 2004–2020, "Eq 7 / Table 2
+    of CK22"), probably the published values; the journal itself could not be read. With them: the wind–pressure
+    record the same (28 of 83), rm 45 / 26 / 16 km at 18–33 / 33–50 / 50–90 m/s, r12 229 km. Options: (a) keep the
+    preprint; (b) the authors' code's values, cited as such, and the size factor re-derived on r12 = 197 km.
+150. **Invented storms: why the ring of strong wind is narrow** (entry 2026-12-18 (2); owner: evidence first,
+    nothing changed). (1) Constants: drag CLE15 eq. 11 (Donelan et al. 2004; p. 3652), the same; W_cool 2 mm/s,
+    CLE15's median fit (Fig. 5, p. 3654; Ivan's fit 2.5, p. 3652), the same; Ck/Cd 0.7 in the inner model, where CLE15
+    find 0.4–0.6 below 40 m/s rising to about 1 in the strongest bin (Fig. 7, p. 3656; Fig. 2 uses 1, Ivan 0.8).
+    Chavas & Lin (2016) is not in `out/papers`: not compared. (2) A 60 m/s storm at 20° (f 4.99 × 10⁻⁵), our profile at
+    the median drawn r0 of 50–90 m/s points (757 km): rm 14.6 km, r17.5 135 km, r12 246 km (r17.5/r12 0.55); with Ck/Cd 1:
+    the same r17.5 and r12 (Ck/Cd acts inside the merge only); with W_cool 2.5: 156 / 281 km; Cd 1.5 × 10⁻³
+    constant: 103 / 168 km (0.62). The papers' own examples: CLE15 Fig. 2 (50 m/s, rm 30 km, x 1, Ck/Cd 1): r17.5
+    164, r12 265 km (0.62); Ivan (Fig. 4: 48 m/s, rm 32.7 km, Ck/Cd 0.8, W_cool 2.5; at 20–25°): r17.5 220–225, r12
+    400–409 km (0.55), and ours with Ivan's (vm, rm): 231–235 / 430–440 km (0.54). (3) So the ring's shape, r17.5/r12
+    about 0.55, is CLE15's own with any of these constants, and the merge reproduces the paper's examples: the narrow
+    ring comes from **how the size is applied**. One factor on Chavas & Reed's intensity-free scale, calibrated on the
+    all-storm median r12, gives every storm about the same outer size (drawn r12 median 179 / 216 / 213 km at 18–33 /
+    33–50 / 50–90 m/s), whereas in CLE15 an intense storm with a core of 30–46 km needs r12 570–920 km (ours from
+    (60 m/s, rm)) and Ivan had 400 km. CLE15 also report (p. 3652, Ivan) that the model underestimates the wind just
+    beyond the merge point (r/rm 2.3–5.4, up to 5.4 m/s), and a negative bias in r (p. 3658). Chavas & Knaff's radius,
+    taken from the same small r17.5, cannot widen it. No change proposed yet.
 128. **P10 G2: the remap has no plains** (entry 2026-12-18 "P10 G2 step c"; design section 8c; figure
     `docs/figures/P10/g2/drainage_stats_c.png`). Earth's moment through a–c has ETOPO's hypsometry, Hack, river lengths and
     drainage density, but its land slopes are 2.5 × ETOPO's at the median, with almost no land below 10⁻³ (ETOPO: a large
@@ -4869,25 +4920,6 @@ Latest ruling each; history in [open-questions.md](progress/open-questions.md), 
     restores cell means is a smooth field, never a per-cell constant; erosion and filling have no per-cell term; proposed
     bound for the owner: edge ratio ≤ 1.10 (not yet confirmed; question 120's bound stays). In "step b, second pass".
 
-134. **Invented storms: how strong a storm gets (proposal from Emanuel 2000)** (entry "2026-12-18 — Questions 116 and 117
-    ruled"; owner's ruling 4 of "three answers": not changed yet). Emanuel (2000, MWR 128, 1139, read): for hurricanes
-    not limited by falling potential intensity, the lifetime maximum wind divided by PI has a nearly linear CDF, so any
-    value up to about 0.9 is about equally likely (the intercept near 0.9 he reads as PI about 10 % too high); storms
-    of tropical-storm strength have a CDF about twice as steep; hurricanes are about 40 % of his storms. Mean
-    intensification about 12 m/s per day, decay about 8 m/s per day, with a sharp peak. The model (Earth year, 92
-    storms; PI the 5-daily unventilated PI at the point of the lifetime maximum): lifetime maximum / PI 0.38 / 0.50 /
-    0.68 / 0.78 / 0.81 (10/25/50/75/90th percentile), 47 of 92 between 0.6 and 0.8, none above 0.9; 78 % reach 33 m/s
-    (IBTrACS 1991–2020: 54 %). The cause is the rule: Vm relaxes towards 0.85 × the ventilated PI with an e-folding
-    time of 1 day (Hoogewind et al. 2020), which spins a storm up at about 35 m/s per day and holds it at a plateau.
-    Options: (a) leave it (recorded); (b) Emanuel's rates in place of the e-folding: towards 0.85 × the ventilated PI
-    at 12 m/s per day, and down at 8 m/s per day once the ventilated PI or the sea no longer supports it, so short
-    lives give weaker storms without a statistic being matched; (c) as (b), and each storm's peak a fraction of the
-    ventilated PI drawn evenly from 0 to 0.9 (from its track id, so the same on every run): this reproduces Emanuel's
-    CDF by construction, so the strength record would no longer test anything. Both rates and the CDF come from North
-    Atlantic and West Pacific storms normalised by PI; on another planet they would be the same assumption. I propose
-    (b). Not built; nothing tested. **Owner, 2026-12-18 (storm checkpoint, ruling 3):** (b), not (c); the two rates are
-    observed on Earth's oceans and an assumption elsewhere (say so in the code and the record, with what would settle
-    it); log in `docs/tuning.md`; the strength statistics stay a record. To be built in the next PR.
 133. **Invented storms: drawn central pressures too low (wind against pressure NOT MET)** (entry "2026-12-18 — Questions
     116 and 117 ruled"; `docs/storm-statistics.md`, "Wind against pressure"). The owner's test: each storm's (wind,
     lowest pressure) inside the scatter of a published relation, nothing below Earth's record. Knaff & Zehr (2007,
@@ -4899,7 +4931,9 @@ Latest ruling each; history in [open-questions.md](progress/open-questions.md), 
     CLE15's eye (p. 3657). What remains: the core of CLE15's merged profile is too small for its outer size (CLE15
     p. 3658 report the bias), so gradient balance makes it too deep. **Owner, 2026-12-18:** record it as NOT MET, the
     legend says drawn central pressures are too low, the check stays as a record test; next PR: the radius of largest
-    wind from Chavas & Knaff (2022), if its formula has no latitude or basin term.
+    wind from Chavas & Knaff (2022), if its formula has no latitude or basin term. **Owner, 2026-12-18 (step 2, ruling 1):**
+    stays NOT MET with Chavas & Knaff's radius in place (28 of 83 inside; −73 / −26 / −9 hPa; 13 below 870 hPa;
+    entry 2026-12-18 (2)); why the ring is narrow is question 150.
 
 120. **P10 G2: the design at its checkpoint** (`docs/plans/p10-g2-relief.md`, section 9; entry 2026-12-18 "P10 G2").
     (1) raster bounds f = 0 (proposed), free, or between; (2) belt age through height only (proposed) or an Earth fit over six
