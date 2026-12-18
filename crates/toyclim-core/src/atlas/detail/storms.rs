@@ -1067,6 +1067,93 @@ pub fn find(a: &mut RunArchive) -> Result<Vec<Track>, String> {
     Ok(tracks(&geo, &hours, &mut envs, a.dt))
 }
 
+/// The drawn storm's mark on the pattern g (rain, cloud, cloud water and brightness follow g,
+/// with every cell's totals kept by the drawing's fits): spiral bands, an eyewall at rm and
+/// a clear eye, faded in over the outer radius, as the prototype of
+/// `tools/detail_prototype.py` (`swirl`) with the storm's own radii. Shapes are **A**: bands
+/// along logarithmic spirals at the inflow angle [`INFLOW`], two arms; eye radius 0.6 rm;
+/// bands fade in from 17 m/s to 33 m/s and the eye from 30 to 40 m/s of largest surface wind;
+/// the bands turn once a day.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Swirl {
+    pub centre: [f64; 3],
+    pub sense: f64,
+    /// Radius of the largest wind and outer radius \[rad of the sphere\].
+    pub rm: f64,
+    pub r0: f64,
+    /// Weights of the bands and of the eye \[0–1\].
+    pub bands: f64,
+    pub eye: f64,
+    /// Turn of the bands \[rad\].
+    pub phase: f64,
+}
+
+/// Number of f64 numbers of a [`Swirl`] (for the viewer's uniforms and the saved hour).
+pub const SWIRL_LEN: usize = 9;
+
+fn smoothstep(a: f64, b: f64, x: f64) -> f64 {
+    let t = ((x - a) / (b - a)).clamp(0.0, 1.0);
+    t * t * (3.0 - 2.0 * t)
+}
+
+impl Swirl {
+    /// The swirl of `s` at model time `time` \[s\] on a planet of radius `radius` \[m\].
+    pub fn of(s: &Storm, time: f64, radius: f64) -> Swirl {
+        let day = (time / 86400.0).rem_euclid(1.0);
+        Swirl {
+            centre: s.centre,
+            sense: s.sense,
+            rm: s.rm / radius,
+            r0: s.r0 / radius,
+            bands: smoothstep(17.0, 33.0, s.vm),
+            eye: smoothstep(30.0, 40.0, s.vm),
+            phase: s.sense * std::f64::consts::TAU * day,
+        }
+    }
+
+    pub fn to_array(&self) -> [f64; SWIRL_LEN] {
+        let c = self.centre;
+        [
+            c[0], c[1], c[2], self.sense, self.rm, self.r0, self.bands, self.eye, self.phase,
+        ]
+    }
+
+    pub fn from_array(a: [f64; SWIRL_LEN]) -> Swirl {
+        Swirl {
+            centre: [a[0], a[1], a[2]],
+            sense: a[3],
+            rm: a[4],
+            r0: a[5],
+            bands: a[6],
+            eye: a[7],
+            phase: a[8],
+        }
+    }
+}
+
+/// g at the unit vector `x` with the swirls drawn in.
+pub fn swirl_g(g: f64, x: [f64; 3], sw: &[Swirl]) -> f64 {
+    let mut g = g;
+    for s in sw {
+        let cx = dot(s.centre, x).clamp(-1.0, 1.0);
+        let r = cx.acos();
+        if r >= 0.5 * s.r0 * 1.6 || s.bands <= 0.0 {
+            continue;
+        }
+        let (e, n) = east_north(s.centre);
+        let th = dot(x, n).atan2(dot(x, e));
+        let rho = r / s.rm.max(1e-9);
+        let arms = (2.0 * (th * s.sense - (rho + 0.05).ln() / INFLOW.tan() - s.phase)).cos();
+        let br = 0.25 * s.r0;
+        let shape = 0.9 * s.eye * (-((rho - 1.0) / 0.5).powi(2)).exp()
+            + 0.55 * arms * (-((r - br) / br).powi(2)).exp()
+            - 2.5 * s.eye * (-(rho / 0.6).powi(4)).exp();
+        let k = s.bands * (-(r / (0.5 * s.r0)).powi(4)).exp();
+        g = g * (1.0 - 0.65 * k) + shape * k;
+    }
+    g
+}
+
 /// Columns of a storm's table ([`Storm::table`]): what the storm adds to the model's
 /// surface wind (tangential, radial outward), to its 850 hPa wind (tangential) \[m/s\] and to
 /// its sea-level pressure \[Pa\], each already times [`taper`], before the cell closure.

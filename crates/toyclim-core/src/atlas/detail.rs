@@ -717,6 +717,8 @@ pub struct Detail {
     /// The cell values and pattern waves that reproduce this drawing anywhere.
     pub cells: CellParams,
     pub waves: Vec<Wave>,
+    /// The invented storms' marks on the pattern ([`storms::swirl_g`]); empty without storms.
+    pub swirls: Vec<storms::Swirl>,
 }
 
 /// The drawing at one point: cover \[0–1\], rain \[mm/day\], cloud water (None without input).
@@ -749,7 +751,7 @@ impl Detail {
         let (us, vs) = (dg.smooth_at(&l, &cp.u), dg.smooth_at(&l, &cp.v));
         let (east, north) = east_north(r);
         let v = [0, 1, 2].map(|i| us * east[i] + vs * north[i]);
-        let g = pattern_at(r, v, &self.waves);
+        let g = storms::swirl_g(pattern_at(r, v, &self.waves), r, &self.swirls);
         let ds = dg.smooth_at(&l, &cp.d);
         let c_first = ((g + ds) / SOFT + 0.5).clamp(0.0, 1.0);
         let c = cp.cover_a[k] * c_first + cp.cover_b[k];
@@ -1157,10 +1159,31 @@ pub fn draw_from(
     from: Option<&CellParams>,
     tol: (f64, f64),
 ) -> Detail {
+    draw_with(dg, w, radius, time, seed, from, tol, &[])
+}
+
+/// [`draw_from`] with invented storms marked on the pattern ([`storms::swirl_g`]); with none
+/// it is [`draw_from`] exactly.
+#[allow(clippy::too_many_arguments)]
+pub fn draw_with(
+    dg: &DetailGrid,
+    w: &CellWeather,
+    radius: f64,
+    time: f64,
+    seed: u32,
+    from: Option<&CellParams>,
+    tol: (f64, f64),
+    swirls: &[storms::Swirl],
+) -> Detail {
     let pos = dg.positions();
     let vel = dg.velocities(&pos, w.u, w.v);
     let octs = octaves(dg.nlat, dg.sub, radius);
-    let g = pattern(&pos, &vel, &octs, radius, time, seed);
+    let mut g = pattern(&pos, &vel, &octs, radius, time, seed);
+    if !swirls.is_empty() {
+        g.par_iter_mut()
+            .zip(&pos)
+            .for_each(|(x, p)| *x = storms::swirl_g(*x, *p, swirls));
+    }
     let cover: Vec<f64> = w.cover.iter().map(|c| c.clamp(0.0, 1.0)).collect();
     let rain: Vec<f64> = w.rain.iter().map(|r| r.max(0.0)).collect();
 
@@ -1308,6 +1331,7 @@ pub fn draw_from(
         rain_first: r_first,
         cells,
         waves: waves(&octs, radius, time, seed),
+        swirls: swirls.to_vec(),
     }
 }
 
@@ -1373,6 +1397,12 @@ impl Detail {
                 out.extend_from_slice(&x.to_le_bytes());
             }
         }
+        out.extend_from_slice(&(self.swirls.len() as u64).to_le_bytes());
+        for s in &self.swirls {
+            for x in s.to_array() {
+                out.extend_from_slice(&x.to_le_bytes());
+            }
+        }
         out
     }
 
@@ -1416,6 +1446,15 @@ impl Detail {
                 off: f[3],
             });
         }
+        let ns = u64::from_le_bytes(take(8)?.try_into().ok()?) as usize;
+        let mut swirls = Vec::with_capacity(ns.min(1 << 10));
+        for _ in 0..ns {
+            let mut a = [0.0; storms::SWIRL_LEN];
+            for x in &mut a {
+                *x = f64::from_le_bytes(take(8)?.try_into().ok()?);
+            }
+            swirls.push(storms::Swirl::from_array(a));
+        }
         if take(1).is_some() {
             return None;
         }
@@ -1449,6 +1488,7 @@ impl Detail {
             rain_first: Vec::new(),
             cells,
             waves,
+            swirls,
         })
     }
 }
