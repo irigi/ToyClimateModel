@@ -28,6 +28,8 @@ pub struct ImportRequest {
     pub source: PathBuf,
     pub format: Format,
     pub layout: Layout,
+    /// Vertical scale and sea level (G3b; default: metres as stored, estimated for grey levels).
+    pub vertical: import::Vertical,
     /// Template case (schema 2) for the world TOML.
     pub template: PathBuf,
     /// Parent directory of the world (`worlds`).
@@ -114,7 +116,18 @@ pub fn world_case(template: &str, name: &str, heightmap: &Path) -> Result<String
 
 /// The `world.json` document.
 pub fn world_json(req: &ImportRequest, h: &Heightmap, hash: u64) -> serde_json::Value {
-    serde_json::json!({
+    world_json_with(req, h, hash, None)
+}
+
+/// [`world_json`] with the resolved read (G3b): the format and layout actually used and the
+/// vertical setting, recorded so that the world can be made again.
+pub fn world_json_with(
+    req: &ImportRequest,
+    h: &Heightmap,
+    hash: u64,
+    read: Option<&import::Imported>,
+) -> serde_json::Value {
+    let mut j = serde_json::json!({
         "name": req.name,
         "mode": "import",
         "generator": "toyclim-terrain",
@@ -129,7 +142,15 @@ pub fn world_json(req: &ImportRequest, h: &Heightmap, hash: u64) -> serde_json::
         "template": req.template.display().to_string(),
         "shape": [h.nlat, h.nlon],
         "hypsometry": import::hypsometry(h),
-    })
+    });
+    if let Some(r) = read {
+        j["source"]["format"] = r.format.name().into();
+        j["source"]["south_first"] = r.layout.south_first.into();
+        j["source"]["lon0"] = r.layout.lon0.into();
+        j["source"]["vertical_given"] = serde_json::to_value(req.vertical).unwrap();
+        j["vertical"] = serde_json::to_value(&r.vertical).unwrap();
+    }
+    j
 }
 
 /// Import a heightmap as a world: read, orient, write the three files.
@@ -142,7 +163,8 @@ pub fn import_world(req: &ImportRequest) -> Result<WorldFiles, String> {
             dir.display()
         ));
     }
-    let (h, hash) = import::read(&req.source, req.format, req.layout)?;
+    let read = import::read_with(&req.source, req.format, req.layout, &req.vertical)?;
+    let (h, hash) = (&read.heightmap, read.hash);
     let template = std::fs::read_to_string(&req.template)
         .map_err(|e| format!("{}: {e}", req.template.display()))?;
     let files = WorldFiles {
@@ -155,8 +177,8 @@ pub fn import_world(req: &ImportRequest) -> Result<WorldFiles, String> {
     std::fs::create_dir_all(&files.dir).map_err(|e| format!("{}: {e}", files.dir.display()))?;
     toyclim_core::io::npy::write(&files.heightmap, &h.data, &[h.nlat, h.nlon])
         .map_err(|e| format!("{}: {e}", files.heightmap.display()))?;
-    let json =
-        serde_json::to_string_pretty(&world_json(req, &h, hash)).map_err(|e| e.to_string())?;
+    let json = serde_json::to_string_pretty(&world_json_with(req, h, hash, Some(&read)))
+        .map_err(|e| e.to_string())?;
     std::fs::write(&files.json, json + "\n").map_err(|e| e.to_string())?;
     std::fs::write(&files.case, case).map_err(|e| e.to_string())?;
     Ok(files)
@@ -244,6 +266,7 @@ pub fn generate_world(
         source: source.clone(),
         format: Format::Npy,
         layout: Layout::default(),
+        vertical: import::Vertical::default(),
         template: req.template.clone(),
         worlds_dir: req.worlds_dir.clone(),
         force: req.force,
