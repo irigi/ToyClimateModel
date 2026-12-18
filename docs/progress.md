@@ -78,7 +78,7 @@ Format per SPEC.md §10 item 10. Newest entry at the bottom.
 | PV Vegetation–climate feedback (new 2026-12-07, between P7 and P8) | 2026-12-13 (branch `pv-vegetation`): item 1 (single-column tests) passes, item 2 (`mode = "off"` bitwise) regress PASS; no 3-D coupling yet. **To do in item 3:** the climate accumulator into the restart file; the seasonal tree form decided (question 37, ruling 7); the Earth land-mean bucket of 150 kg m⁻² checked on the Earth map; vegetation roughness must be combined with `land_z0` before terrain roughness is ever non-zero (owner, 2026-12-15, ruling 6); season-aware tree form `gdd_a11` column stage built behind `tree_form` (default `brovkin1997`, 2026-12-16) |
 | P8 Local statistics, downscaling, biomes, exports | tools started 2026-12-18 (branch `p8-maps`, not accepted): loader, downscaling with cell means kept (1e-8 relative as written on Earth, test world, TropoPlate) and the model's own lapse rate; steps 4–8 next, step 9 waits for the final Earth run (questions 116, 117) |
 | P9 Viewer | **V0 done 2026-12-07** (branch `p9-v0-explorer`, stacked on `explorer`): Explorer and Expert modes, timeline, 7 maps, climate chart, playback of saved runs. **V1 mostly done 2026-12-07** (branch `p9-v1-weather`, stacked on V0): weather stream (bitwise neutral), winds with isobars, ocean drift, heat transport, meteogram; P/PET and the monsoon annotation wait for papers (question 23). Screenshots `docs/figures/P9/` for the owner |
-| P10 World generator | spec accepted 2026-12-07 (SPEC.md P10); **stages revised 2026-12-13** (plate history in place of the snapshot G1, import first; `docs/plans/p10-tectonic-history.md`, accepted by the owner's merge of PR #29 on 2026-12-15, which went into `p6b-q35`; brought to main by the review-fixes PR); G1–G3 run in parallel with the physics; **G3a (import) built 2026-12-16** (branch `p10-g3a-import`): rows 7 and 6 (ETOPO part) met bitwise; G1a not started; **G1a built 2026-12-16** (branch `p10-g1a`): rows 8, 9, 12 met, row 11 not met (question 52); import record waits for the heightmap; **plates design built 2026-12-17** (worktree `tcm-wt-plates`): #61, #62 merged (rows 2, 8, 9, 11, 12); PR C #64 (collisions, belts, joins, decay; row 10; questions 101, 102 ruled); PR D (`toyclim world generate --seed N`, short form: three worlds meet row 2, one ran 1 year at T21 without abort); PR E1 #68 merged (joining rules of 2026-12-17, row 9 by three cover checks, question 103); **PR E2 (rifting, motions) 2026-12-17**: acceptance on ten unseen seeds passes (rows 2, 8, 9, 10, 11, 12), questions 104 and 105 closed, #76 merged; **PR F1 (crust budget: margins, arcs, rest thickness, pit check) 2026-12-17**: acceptance passes on ten seeds, question 106 closed; **question 107 ruled 2026-12-17, built 2026-12-18**: #80 (constant water), #81 (7 plates, joins keep the clock, accreted arcs, stretched margins), PR 3 (hotspots), each acceptance on ten seeds passes; CHECKPOINT, questions 109 (sourced start, default length) and 110 (stretching width); **109 and 110 ruled and built 2026-12-18 (branch `p10-start`, not pushed): stopped on row 9 (seed 305), questions 112, 113, 115; **112 and 113 ruled and built 2026-12-18: acceptance passes on ten seeds (whole cells, held volume, basins); question 115 next**; missing fine relief, erosion; **G3b PR 1 (PNG, GeoTIFF input) 2026-12-18** (branch `p10-g3b-image`): row 7 bitwise for PNG and GeoTIFF; **PR 2 (alternative Earths)** (branch `p10-g3b-earth`): row 6 (ETOPO part) bitwise, remake byte-identical, three example worlds run 30 days at T21; CHECKPOINT, question 118; **G2 (2026-12-18, branch `p10-g2`): design at its checkpoint (question 120); step a, the raster that keeps every cell's mean, built**; **question 120 ruled 2026-12-18; step b built (fractal detail matching Earth's spectrum and amplitude); the grid is visible (question 123); step c next** |
+| P10 World generator | spec accepted 2026-12-07 (SPEC.md P10); **stages revised 2026-12-13** (plate history in place of the snapshot G1, import first; `docs/plans/p10-tectonic-history.md`, accepted by the owner's merge of PR #29 on 2026-12-15, which went into `p6b-q35`; brought to main by the review-fixes PR); G1–G3 run in parallel with the physics; **G3a (import) built 2026-12-16** (branch `p10-g3a-import`): rows 7 and 6 (ETOPO part) met bitwise; G1a not started; **G1a built 2026-12-16** (branch `p10-g1a`): rows 8, 9, 12 met, row 11 not met (question 52); import record waits for the heightmap; **plates design built 2026-12-17** (worktree `tcm-wt-plates`): #61, #62 merged (rows 2, 8, 9, 11, 12); PR C #64 (collisions, belts, joins, decay; row 10; questions 101, 102 ruled); PR D (`toyclim world generate --seed N`, short form: three worlds meet row 2, one ran 1 year at T21 without abort); PR E1 #68 merged (joining rules of 2026-12-17, row 9 by three cover checks, question 103); **PR E2 (rifting, motions) 2026-12-17**: acceptance on ten unseen seeds passes (rows 2, 8, 9, 10, 11, 12), questions 104 and 105 closed, #76 merged; **PR F1 (crust budget: margins, arcs, rest thickness, pit check) 2026-12-17**: acceptance passes on ten seeds, question 106 closed; **question 107 ruled 2026-12-17, built 2026-12-18**: #80 (constant water), #81 (7 plates, joins keep the clock, accreted arcs, stretched margins), PR 3 (hotspots), each acceptance on ten seeds passes; CHECKPOINT, questions 109 (sourced start, default length) and 110 (stretching width); **109 and 110 ruled and built 2026-12-18 (branch `p10-start`, not pushed): stopped on row 9 (seed 305), questions 112, 113, 115; **112 and 113 ruled and built 2026-12-18: acceptance passes on ten seeds (whole cells, held volume, basins); question 115 next**; missing fine relief, erosion; **G3b PR 1 (PNG, GeoTIFF input) 2026-12-18** (branch `p10-g3b-image`): row 7 bitwise for PNG and GeoTIFF; **PR 2 (alternative Earths)** (branch `p10-g3b-earth`): row 6 (ETOPO part) bitwise, remake byte-identical, three example worlds run 30 days at T21; CHECKPOINT, question 118; **G2 (2026-12-18, branch `p10-g2`): design at its checkpoint (question 120); step a, the raster that keeps every cell's mean, built**; **question 120 ruled 2026-12-18; step b built (fractal detail matching Earth's spectrum and amplitude); the grid is visible (question 123); **step c built 2026-12-18, K fitted on Earth; CHECKPOINT: questions 123 and 128 (no plains)** |
 | P11 Extended envelope | needs go-ahead |
 
 ## Versions
@@ -4547,10 +4547,55 @@ The same routing for all three: 0.25°, the model's `mrro`, budget closed to 1.6
 ### Not done
 - Any change to the routing (question 127).
 
+## 2026-12-18 — P10 G2 step c: erosion, filling, rivers, lakes, catchments; K fitted on Earth; CHECKPOINT (branch `p10-g2c`, worktree `tcm-wt-relief`)
+
+Built: `relief/erosion.rs` (outlets with the ocean at sea level, Priority-Flood+ε filling, D8 steepest descent on the filled
+surface with great-circle distances and neighbours across the poles, order by filled height, drainage area, implicit stream
+power n = 1 (Braun & Willett eq. 22) only where the pixel is not under a lake and its raw receiver is lower, explicit hillslope
+diffusion, cell means restored on land after each step; lakes, catchments, flow length, slope to receiver, river mouths);
+`toyclim world remap --steps abc` (default) with `--k --dt --length --diffusion --keep-basin lat,lon` (bad steps refused);
+`toyclim world drainage` (the routing alone, for ETOPO); `tools/g2_drainage_stats.py`; `tools/g2_relief_plot.py rivers`.
+Tests: 5 new (neighbours, ocean, drainage reaches outlets / fills / keeps a basin, erosion keeps means and is deterministic,
+settings checked). /code-review medium, two rounds: six findings fixed (a zero step never ended; lake floors were eroded; rivers
+were counted per ocean pixel; a kept basin's outlet stopped in the first noise pit (now the lowest pixel of its
+lake, new test); shores were cut below the lake surface; ulp-deep flats counted as lakes (now deeper than 1 m));
+one deferred: the mean restoring ends with one constant per cell (≤ 0.11 m), a known source of question 123, to
+be replaced in "step b, second pass".
+
+K fitted on Earth (statistic named before the fit in `docs/tuning.md`: θ of the land slope–area relation): first 2.7 × 10⁻⁹,
+**re-fitted after the review fixes to K = 1.5 × 10⁻⁸ a⁻¹ at T = 10 Myr**, θ 0.189 against ETOPO's 0.187. In Stock &
+Montgomery's terms (m = 0.4) 0.9–1.5 × 10⁻⁷ m^0.2 a⁻¹, 3–5 × below their lowest; equal to it at T ≈ 2–3 Myr. Nothing fitted
+on a generated world.
+
+Measured (design section 8c; 0.25°, level 5, 2 threads): Earth's moment through a–c against ETOPO through the same routing:
+hypsometry on ETOPO's; Hack h 0.590 (0.533); drainage density 0.0051 / km (0.0061); rivers > 1000 km 87 (83); longest 8164
+km (9651); lakes deeper than 1 m 17 % of land (12 %); the Amazon, Ob, Black Sea and Paraná basins form at their mouths (Amazon 8.0 × 10⁶ km²). Seeds 1–3: Hack
+0.566–0.577, θ 0.174–0.184 (not fitted), drainage density 0.0051–0.0052, longest rivers 8795–12720 km, lakes deeper than
+1 m 20–22 % of land. Wall time a / b / c: 29 / 1.0 / 39 s on seed 1; a–c outputs byte-identical on 1 and 2 threads.
+
+**NOT MET (recorded, not adjusted):** (1) **grid visible after c**: steep pixels on cell edges 1.96–2.17 × chance (Earth
+1.22–1.23; ETOPO 1.02–1.03), question 123; (2) **no plains**: land slope median 0.0056 against ETOPO's 0.0023 on Earth's
+moment, almost no land below 10⁻³, question 128. Owner's order (2026-12-18): both are answered in one PR "step b, second
+pass" before step d (smooth mean-restoring corrections only; deposition after Davy & Lague 2009 with Yuan et al. 2019;
+roughness from the history; fit on ETOPO; K re-fitted afterwards).
+Figures (opened): `docs/figures/P10/g2/rivers_earth.png` (ETOPO and Earth's moment: relief, rivers, lakes; Congo zoom: the
+remap's network is denser and more fragmented), `rivers_s123.png` (dendritic networks, polygonal coasts, filled polar basins
+on seeds 1 and 2), `drainage_stats_c.png` (hypsometry, slope distribution, ranked lengths, Hack, slope–area),
+`grid_test_c.png` (unchanged from step b).
+
 ## Open questions for the owner
 
 Latest ruling each; history in [open-questions.md](progress/open-questions.md), closed ones in
 [closed-questions.md](progress/closed-questions.md).
+
+128. **P10 G2: the remap has no plains** (entry 2026-12-18 "P10 G2 step c"; design section 8c; figure
+    `docs/figures/P10/g2/drainage_stats_c.png`). Earth's moment through a–c has ETOPO's hypsometry, Hack, river lengths and
+    drainage density, but its land slopes are 2.5 × ETOPO's at the median, with almost no land below 10⁻³ (ETOPO: a large
+    share); erosion at any K tried does not change it. Cause: the amplitude is an RMS per height bin, but Earth's relief inside
+    cells is intermittent (flat and hilly cells at the same height); the noise spreads it evenly. **Proposal:** measure on
+    ETOPO the distribution of the inside-cell RMS per height bin (not only its mean) and give each cell a seeded draw from it,
+    spread smoothly between cells (never per-cell constant, ruling 1); the slope distribution then becomes the check. **Owner (2026-12-18):** answered in "step b, second pass": deposition (Davy & Lague 2009,
+    Yuan et al. 2019) and roughness from the history, fitted on ETOPO (median land slope, share of flat land).
 
 123. **P10 G2: the history's cell grid is visible in the relief** (ruling 1 of question 120; entry 2026-12-18 "P10 G2
     step b"; `docs/plans/p10-g2-relief.md` section 8b; figure `docs/figures/P10/g2/grid_test_b.png`). After step b the
@@ -4562,7 +4607,11 @@ Latest ruling each; history in [open-questions.md](progress/open-questions.md), 
     exact), the raster without bound, the noise's cell-scale power kept; a cell's own area mean then differs from its value
     (to be measured and reported); (b) exact per-cell means with the free raster (halves the excess; the moats of question
     120 return); (c) accept the grid at 235 km. I build (a) as an option and measure it if you agree; step c goes on
-    meanwhile.
+    meanwhile. **After step c (2026-12-18):** unchanged, 1.96–2.17 × chance (NOT MET); one source known: the mean restoring
+    ends with one constant per cell after every erosion step (≤ 0.11 m). **Owner (2026-12-18):** first
+    measure where it comes from (edge ratio after b, after c, after c without the mean restoring); every correction that
+    restores cell means is a smooth field, never a per-cell constant; erosion and filling have no per-cell term; proposed
+    bound for the owner: edge ratio ≤ 1.10 (not yet confirmed; question 120's bound stays). In "step b, second pass".
 
 120. **P10 G2: the design at its checkpoint** (`docs/plans/p10-g2-relief.md`, section 9; entry 2026-12-18 "P10 G2").
     (1) raster bounds f = 0 (proposed), free, or between; (2) belt age through height only (proposed) or an Earth fit over six
