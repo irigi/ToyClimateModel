@@ -226,6 +226,47 @@ enum WorldCmd {
         #[arg(long, value_delimiter = ',')]
         snapshots: Vec<f64>,
     },
+    /// Remap a saved moment to fine relief (G2). Built: step a, the raster that keeps the area
+    /// mean of every icosphere cell; writes <world>/relief/raster.npy and raster.json.
+    Remap {
+        /// The world folder (with moment.csv).
+        world: PathBuf,
+        /// Use moment_<T>.csv instead of moment.csv.
+        #[arg(long)]
+        moment: Option<String>,
+        /// Rows of the fine grid (columns: twice as many); 720 is 0.25°.
+        #[arg(long, default_value_t = 720)]
+        nlat: usize,
+        /// Smoothing sweeps of the raster.
+        #[arg(long, default_value_t = 200)]
+        iterations: usize,
+        /// Keep each pixel within the range of its cell and the cell's neighbours, widened by this
+        /// fraction of the range.
+        #[arg(long, default_value_t = 0.0)]
+        bound: f64,
+        /// No bounds (Tobler's smooth surface, which overshoots: troughs around islands).
+        #[arg(long)]
+        free: bool,
+        /// Steps to run: a (raster) or ab (with the fractal detail).
+        #[arg(long, default_value = "ab")]
+        steps: String,
+        #[arg(long, default_value_t = 2)]
+        threads: usize,
+    },
+    /// Earth for G2's comparison and calibration: ETOPO5's moment on the icosphere, ETOPO at 0.25° and
+    /// the relief inside the cells by height and crust type (CRUST1.0).
+    EarthMoment {
+        /// The output folder (a world folder for `world remap`).
+        out: PathBuf,
+        #[arg(long, default_value = "reference/derived/earth_heightmap.npy")]
+        etopo: PathBuf,
+        #[arg(long, default_value = "reference/derived/earth_crust1_continental.npy")]
+        crust: PathBuf,
+        #[arg(long, default_value_t = 5)]
+        level: usize,
+        #[arg(long, default_value_t = 2)]
+        threads: usize,
+    },
 }
 
 fn main() -> Result<()> {
@@ -309,6 +350,55 @@ fn main() -> Result<()> {
             };
             let w = world::import_world(&req).map_err(anyhow::Error::msg)?;
             println!("{}", w.case.display());
+            Ok(())
+        }
+        Cmd::World {
+            cmd:
+                WorldCmd::Remap {
+                    world,
+                    moment,
+                    nlat,
+                    iterations,
+                    bound,
+                    free,
+                    steps,
+                    threads,
+                },
+        } => {
+            use toyclim_terrain::relief::{raster::RasterSettings, remap_world, FineGrid, Steps};
+            let steps = match steps.as_str() {
+                "a" => Steps::A,
+                "ab" => Steps::Ab,
+                o => anyhow::bail!("--steps: a or ab, not {o}"),
+            };
+            let r = remap_world(
+                &world,
+                moment.as_deref(),
+                FineGrid { nlat },
+                RasterSettings {
+                    iterations,
+                    bound: (!free).then_some(bound),
+                },
+                steps,
+                threads,
+            )
+            .map_err(anyhow::Error::msg)?;
+            eprintln!("{}", serde_json::to_string_pretty(&r)?);
+            Ok(())
+        }
+        Cmd::World {
+            cmd:
+                WorldCmd::EarthMoment {
+                    out,
+                    etopo,
+                    crust,
+                    level,
+                    threads,
+                },
+        } => {
+            let r = toyclim_terrain::relief::earth_world(&etopo, &crust, &out, level, threads)
+                .map_err(anyhow::Error::msg)?;
+            eprintln!("{}", serde_json::to_string_pretty(&r)?);
             Ok(())
         }
         Cmd::World {

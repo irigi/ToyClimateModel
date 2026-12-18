@@ -333,7 +333,7 @@ fn settings_examples_and_remake() {
         assert_eq!(s.edits.len(), 1, "{f}");
         assert!(s.description.is_some(), "{f}");
     }
-    // the −120 m world says what it is (owner, question 128)
+    // the −120 m world says what it is (owner, question 131)
     let p = root().join("docs/examples/world_edits/earth_sea_level_only_m120.toml");
     let s: EarthSettings = toml::from_str(&std::fs::read_to_string(&p).unwrap()).unwrap();
     assert!(s

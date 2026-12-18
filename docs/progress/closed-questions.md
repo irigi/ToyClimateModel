@@ -1051,13 +1051,13 @@ Moved unchanged from `docs/progress.md` on 2026-12-05 (question 16, with the own
     Chavas papers if they give it, else one calibration on Earth; (5) PI and ventilation from the 5-daily profiles; (6)
     the open assumptions proposed and marked with a DOI; (7) idle read-ahead. Built on branch `storms` (entry
     2026-12-18): size from Chavas & Reed 2019, no calibration. Resolved.
-128. **P10 G3b: an ice-age Earth needs ice sheets** (entry 2026-12-18 (5), PR 2). The example `earth_sl120` lowers the
+131. **P10 G3b: an ice-age Earth needs ice sheets** (entry 2026-12-18 (5), PR 2). The example `earth_sl120` lowers the
     sea by 120 m but keeps today's ice; an LGM world would also need the Laurentide and Fennoscandian ice heights
     (and the albedo of land ice, which the model takes from snow). Options: (a) leave it, the example shows coasts only;
     (b) fetch a published LGM topography (for example ICE-6G_C, Peltier et al. 2015, cited from memory; licence and access to
     check first) as a palaeogeography base through `tools/fetch_reference.py`; (c) a `raise` edit (land in a region raised
     by a given height, faded out) so a user can add ice domes by hand. Needs the owner; nothing built.
-    **Owner, 2026-12-18 ("Checkpoint answered: go for PR 3"):** numbered 118 at first, which was taken; renumbered 128.
+    **Owner, 2026-12-18 ("Checkpoint answered: go for PR 3"):** numbered 118 at first, which was taken; renumbered 128, which Opus 6 holds; the owner renumbered it 131 (2026-12-18).
     Leave the −120 m world with today's ice, named and described as "sea level only, not an ice-age world" (settings
     file and `world.json`); a published ice-age topography is a palaeogeography file a user supplies; no hand-raise
     edit. Closed (done on branch `p10-g3b-paint`, entry 2026-12-18 (6)).
