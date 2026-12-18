@@ -51,13 +51,17 @@ const CLOUD_BRIGHT := "Cloud brightness: c τ / (τ + 7.7) of each model cell's 
 const CLOUD_BY_COVER := "Cloud brightness follows the cover alone (this step has no cloud water)."
 ## Invented storms (owner, question 114): the caption's sentence with the switch on and off,
 ## and the notes of the legend (every value not from a paper is marked as an assumption).
-const VIEW_STORMS := "Invented storms ON: where the model has a warm-core vortex over warm sea that passes the genesis tests of Komacek et al. 2020 (ventilation index ≤ 0.145, absolute vorticity ≥ 1.2e-5 s⁻¹, potential intensity ≥ 33 m/s), a storm is drawn in: its wind profile (Chavas, Lin & Emanuel 2015) up to the potential intensity, its size (Chavas & Reed 2019), its lower pressure and its spiral of cloud and rain. Each model cell's mean wind, pressure, cloud and rain stay the model's."
+const VIEW_STORMS := "Invented storms ON: where the model has a warm-core vortex over warm sea that passes the genesis tests of Komacek et al. 2020 (ventilation index ≤ 0.145, absolute vorticity ≥ 1.2e-5 s⁻¹, potential intensity ≥ 33 m/s), a storm is drawn in while the model's low keeps a warm core: its wind profile (Chavas, Lin & Emanuel 2015), strengthening and weakening towards the potential intensity at the average rates observed on Earth (Emanuel 2000; an assumption on other planets), its size (Chavas & Reed 2019, scaled once to Earth's median radius of 12 m/s winds, Chavas & Emanuel 2010), its radius of largest wind (Chavas & Knaff 2022), its lower pressure and its spiral of cloud and rain. Each model cell's mean wind, pressure, cloud and rain stay the model's."
 const VIEW_STORMS_OFF := "Invented storms OFF: no storm is drawn in."
 const STORM_NOTES := [
-	"Invented storms: drawn only where the model has a vortex (sea-level low ≥ 2 hPa below its surroundings, warm core) that passes the genesis tests for a day; never in climate maps, scores or classes.",
-	"Sources: potential intensity Bister & Emanuel 2002 (Ck/CD = 0.7, one value for every planet, an assumption after Komacek et al. 2020); ventilation Tang & Emanuel 2012, Chavas 2017; genesis thresholds Komacek et al. 2020 / Hoogewind et al. 2020; profile Chavas, Lin & Emanuel 2015; outer radius Chavas & Reed 2019; growth over one day (Hoogewind et al. 2020).",
-	"Assumptions (no paper found): decay over land or sea ice in 12 h; inflow angle 20°; eye 0.6 × the radius of the strongest wind; bands from 17 m/s, eye from 30 m/s.",
+	"Invented storms: drawn only where the model has a vortex (sea-level low ≥ 2 hPa below its surroundings, warm core) that passes the genesis tests for a day, and only while it keeps a warm core; never in climate maps, scores or classes.",
+	"Drawn central pressures are too low: about 25 hPa below the observed wind–pressure relation of Knaff & Zehr 2007 for the same wind, down to 790 hPa on Earth (Earth's record: 870 hPa). Open question 133.",
+	"Sources: potential intensity Bister & Emanuel 2002 (Ck/CD = 0.7, one value for every planet, an assumption after Komacek et al. 2020); ventilation Tang & Emanuel 2012, Chavas 2017; genesis thresholds Komacek et al. 2020 / Hoogewind et al. 2020; tracking Bengtsson et al. 2007, Ullrich & Zarzycki 2017; profile Chavas, Lin & Emanuel 2015; outer radius Chavas & Reed 2019; radius of strongest wind Chavas & Knaff 2022; growth 12 m/s and decay 8 m/s a day over sea, 20 m/s a day over land (Emanuel 2000: observed on Earth, an assumption on other planets).",
+	"Assumptions (no paper found): fade-out as the warm core falls from 0.5 K to 0; over after 18 h without one (a shorter gap is drawn across, as tracks bridge gaps); inflow angle 20°; eye 0.6 × the radius of the strongest wind; bands from 17 m/s, eye from 30 m/s.",
 ]
+## Hart's (2003) frontal test, on or off for the run (the legend says which).
+const STORM_HART_ON := "Frontal lows (Hart 2003: 900–600 hPa thickness asymmetry ≥ 10 m, 24 h mean) are not drawn as storms."
+const STORM_HART_OFF := "This run does not save the 900–600 hPa thickness, so Hart's (2003) frontal test is off: a warm-core winter low can be drawn as a storm."
 const VIEW_DRAWN_OLDER := "This hour is still being drawn: the drawn detail shown is of %s until it is ready."
 const VIEW_RELIEF_TIP := "Relief detail (temperature and rain corrected for the mountains inside a model cell) is not built yet: it needs the downscaling of milestone P8."
 ## Maps that can show drawn detail at "Now" (view 4 of docs/plans/fine-detail.md), with what
@@ -1505,6 +1509,7 @@ func _storm_legend() -> void:
 		_legend_text("Invented storms are not drawn at 250 hPa.")
 	for n in STORM_NOTES:
 		_legend_text(n)
+	_legend_text(STORM_HART_ON if archive != null and archive.storms_hart() else STORM_HART_OFF)
 
 
 ## The state of the run's storms for the caption: being found, how many now, or why none.
@@ -1990,11 +1995,12 @@ func _draw_marks() -> void:
 				HORIZONTAL_ALIGNMENT_LEFT, -1, 22, 4, Color(0, 0, 0, 0.7))
 		ui.marks.draw_string(font, pos + Vector2(-7, 8), "H" if high else "L",
 				HORIZONTAL_ALIGNMENT_LEFT, -1, 22, col)
-		if storm:
-			ui.marks.draw_string_outline(font, pos + Vector2(-12, 22), "%d" % roundi(centres[i + 2]),
-					HORIZONTAL_ALIGNMENT_LEFT, -1, 11, 3, Color(0, 0, 0, 0.7))
-		ui.marks.draw_string(font, pos + Vector2(-12, 22), "%d" % roundi(centres[i + 2]),
-				HORIZONTAL_ALIGNMENT_LEFT, -1, 11, col)
+		# no pressure at an invented storm's L: the 0.5° image's minimum is not its centre, and
+		# its drawn central pressure is too low (open question 133; owner, storm checkpoint,
+		# ruling 5)
+		if not storm:
+			ui.marks.draw_string(font, pos + Vector2(-12, 22), "%d" % roundi(centres[i + 2]),
+					HORIZONTAL_ALIGNMENT_LEFT, -1, 11, col)
 		if storm:
 			ui.marks.draw_string_outline(font, pos + Vector2(-20, 34), "invented",
 					HORIZONTAL_ALIGNMENT_LEFT, -1, 10, 3, Color(0, 0, 0, 0.7))

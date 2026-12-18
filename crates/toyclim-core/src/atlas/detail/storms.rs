@@ -44,6 +44,11 @@ pub const W_COOL: f64 = 0.002;
 /// 2019, p. 2262: 10 m/s, results "not sensitive" to it).
 pub const U_BETA: f64 = 10.0;
 
+/// The eye's reduction of the inner wind, (r/rm)^a for r < rm: a = 0.15, Chavas, Lin &
+/// Emanuel (2015, p. 3657: "minimizes model bias in the range r/rm = [0.75, 1] across all
+/// intensities").
+pub const EYE_EXPONENT: f64 = 0.15;
+
 /// Surface wind over gradient wind (Chavas, Lin & Emanuel 2015, footnote 2: 0.85–0.9, after
 /// Powell et al. 2003); the lower value.
 pub const SURFACE_FACTOR: f64 = 0.85;
@@ -278,6 +283,21 @@ pub fn ventilated_pi(pi: f64, vi: f64) -> f64 {
     pi * 0.5 * (lo + hi)
 }
 
+/// The factor on Chavas & Reed's scale ([`outer_radius`]) that gives a drawn storm its outer
+/// radius: a viewer constant, calibrated once on Earth and the same on every planet (never
+/// changed for another planet; `docs/tuning.md`, 2026-12-18). Chavas & Reed (2019) give the
+/// scaling only qualitatively ("the relevant length scale", no prefactor). The factor makes
+/// the median radius of the 12 m/s wind of the drawn storms of the Earth year
+/// `out/p9/t42_explorer` the observed median, 197 km, the radius Chavas & Emanuel (2010,
+/// GRL 37, doi:10.1029/2010GL044558) measured in QuikSCAT winds (owner, 2026-12-18). The radius
+/// is measured on the drawn surface wind, the model's own and the storm's addition as drawn
+/// ([`drawn_r12`]; 1257 of 1372 drawn points reach 12 m/s): 0.69 gives a median of 197.4 km
+/// (0.68 gave 193.4). Their r0 (423 km)
+/// is not a measurement but r12 carried outward with their own outer-model constants; with
+/// ours it made every storm too small (r12 89 km, and a radius of largest wind of 4 km at
+/// 77 m/s).
+pub const SIZE_FACTOR: f64 = 0.69;
+
 /// The outer radius r0 of a storm \[m\] (Chavas & Reed 2019, eqs. 1, 2 and 12): the smaller of
 /// the inverse-f scale U_f/|f| and the Rhines scale (π/2)√(U_β/β). Chavas & Reed take U_f
 /// as the potential intensity ("the mean value of vp", p. 2262); here it is the storm's own
@@ -326,6 +346,17 @@ impl Profile {
     /// Number of steps of [`Profile::v`].
     pub const N: usize = 400;
 
+    /// The outermost radius where the wind reaches `v` \[m\] (0 if it never does).
+    pub fn radius_of(&self, v: f64) -> f64 {
+        let n = Self::N;
+        (0..n).rev().find(|&i| self.v[i] >= v).map_or(0.0, |i| {
+            // linear between step i (at least v) and i + 1 (below)
+            let (a, b) = (self.v[i], self.v[i + 1]);
+            let w = if a > b { (a - v) / (a - b) } else { 0.0 };
+            self.r0 * (i as f64 + w) / n as f64
+        })
+    }
+
     /// The wind at radius `r` (linear between steps; 0 beyond r0).
     pub fn at(&self, r: f64) -> f64 {
         if !(0.0..self.r0).contains(&r) {
@@ -342,6 +373,18 @@ impl Profile {
     /// the outer one (CLE15 p. 3650: M and ∂M/∂r continuous at the merge point, a unique
     /// tangent point). None when no merge exists (the storm is too weak for its size).
     pub fn cle15(vm: f64, r0: f64, f: f64) -> Option<Profile> {
+        Self::cle15_with(vm, r0, f, CK_CD, |v| 2.0 * drag(v) / W_COOL)
+    }
+
+    /// [`Profile::cle15`] with the inner model's Ck/CD `a` and the outer model's χ(V) given
+    /// (CLE15 eq. 2: χ = 2 CD / Wcool), for the published examples.
+    pub fn cle15_with(
+        vm: f64,
+        r0: f64,
+        f: f64,
+        a: f64,
+        chi_of: impl Fn(f64) -> f64,
+    ) -> Option<Profile> {
         let f = f.abs().max(1e-7);
         let n = Self::N;
         let dr = r0 / n as f64;
@@ -350,7 +393,7 @@ impl Profile {
         mo[n] = 0.5 * f * r0 * r0;
         let dm = |r: f64, m: f64| -> f64 {
             let v = ((m - 0.5 * f * r * r) / r).max(0.0);
-            let chi = 2.0 * drag(v) / W_COOL;
+            let chi = chi_of(v);
             chi * (r * v).powi(2) / (r0 * r0 - r * r).max(1e-6 * r0 * r0)
         };
         // half steps near r0 avoid the singular end: start a little inside with the linear
@@ -375,7 +418,6 @@ impl Profile {
             }
             mo[k] = m1;
         }
-        let a = CK_CD;
         let inner = |rm: f64, r: f64| -> f64 {
             let mm = rm * vm + 0.5 * f * rm * rm;
             let x2 = (r / rm).powi(2);
@@ -416,11 +458,93 @@ impl Profile {
                     0.0
                 } else {
                     let m = if k <= ka { inner(rm, r) } else { mo[k] };
-                    ((m - 0.5 * f * r * r) / r).max(0.0)
+                    let v = ((m - 0.5 * f * r * r) / r).max(0.0);
+                    // inside the eye the inner model overestimates the wind: CLE15 (p. 3657)
+                    // reduce it by (r/rm)^a, a = 0.15
+                    if r < rm {
+                        v * (r / rm).powf(EYE_EXPONENT)
+                    } else {
+                        v
+                    }
                 }
             })
             .collect();
         Some(Profile { r0, rm, vm, ra, v })
+    }
+}
+
+/// Chavas & Knaff (2022): the radius of largest wind from the outer size, as the fraction of
+/// absolute angular momentum lost between the radius of 17.5 m/s and the radius of largest wind.
+/// Cited from the arXiv preprint, v1, June 2021 (arXiv:2106.11809, "A simple model for
+/// predicting the hurricane radius of maximum wind from outer size"), eqs. 2–4 and 7,
+/// Table 2 (Extended Best Track column). The published paper (Weather and Forecasting,
+/// doi:10.1175/WAF-D-21-0103.1) could not be checked: its constants may differ. The constants were
+/// fitted on North Atlantic storms (Extended Best Track 2004–2019, west of 50°W, south of
+/// 30°N, more than 100 km from the coast, Vmax ≥ 20 m/s; N = 1471). Latitude enters only
+/// through the Coriolis parameter f; there is no basin or latitude term. Not used: the optional
+/// bias adjustment of eq. 8, which the authors say has "no obvious physical explanation".
+pub mod ck22 {
+    /// Eq. 7: b, β_Vmax \[s/m\], β_VfR \[s²/m²\].
+    pub const B: f64 = 0.608;
+    pub const BETA_V: f64 = -0.00767;
+    pub const BETA_VFR: f64 = -0.00183;
+    /// The wind of the outer radius they use: 34 kt.
+    pub const V_OUT: f64 = 17.5;
+    /// The smallest Vmax of their data (filter 6, p. 5): below it the model is not used.
+    pub const V_MIN: f64 = 20.0;
+}
+
+/// The radius of largest wind \[m\] of a storm with largest wind `vm` \[m/s\] whose 17.5 m/s
+/// wind reaches out to `r17` \[m\], at Coriolis parameter `f` (Chavas & Knaff 2022, eqs. 2, 3,
+/// 7 and 4; see [`ck22`]). None outside the range of their data (vm < 20 m/s) or without an
+/// outer radius.
+pub fn rmax_ck22(vm: f64, r17: f64, f: f64) -> Option<f64> {
+    if !(vm >= ck22::V_MIN && r17 > 0.0) {
+        return None;
+    }
+    let f = f.abs();
+    // eq. 2
+    let m17 = r17 * ck22::V_OUT + 0.5 * f * r17 * r17;
+    // eq. 7
+    let dv = vm - ck22::V_OUT;
+    let ratio = ck22::B * (ck22::BETA_V * dv + ck22::BETA_VFR * dv * (0.5 * f * r17)).exp();
+    // eq. 3
+    let mm = ratio * m17;
+    // eq. 4, Rmax = (Vm/f)(√(1 + 2 f Mm / Vm²) − 1), written without the cancellation at small f
+    Some(2.0 * mm / (vm * (1.0 + (1.0 + 2.0 * f * mm / (vm * vm)).sqrt())))
+}
+
+impl Profile {
+    /// The profile with largest surface wind `vm` and radius of largest wind `rm` at Coriolis
+    /// parameter `f` (CLE15's other route, Vm and rm given, as Chavas & Knaff 2022 use it,
+    /// p. 9: "Given Vmax and Rmax, a simple parametric model (e.g. the C15 model) may be used
+    /// to model the entire hurricane wind field"): the outer radius r0 whose merge point gives
+    /// rm ([`Profile::cle15`]; rm grows with r0), found by bisection between 2 rm and `r0_max`.
+    /// None if no r0 up to `r0_max` gives it.
+    pub fn cle15_rm(vm: f64, rm: f64, f: f64, r0_max: f64) -> Option<Profile> {
+        let rm_of = |r0: f64| Self::cle15(vm, r0, f).map(|p| p.rm);
+        let mut lo = 2.0 * rm;
+        if rm_of(lo).is_some_and(|x| x >= rm) {
+            return None;
+        }
+        let mut hi = lo;
+        loop {
+            hi = (2.0 * hi).min(r0_max);
+            match rm_of(hi) {
+                Some(x) if x >= rm => break,
+                Some(_) if hi < r0_max => lo = hi,
+                _ => return None,
+            }
+        }
+        for _ in 0..30 {
+            let m = 0.5 * (lo + hi);
+            match rm_of(m) {
+                Some(x) if x >= rm => hi = m,
+                Some(_) => lo = m,
+                None => hi = m,
+            }
+        }
+        Self::cle15(vm, hi, f)
     }
 }
 
@@ -434,19 +558,78 @@ use std::collections::{HashMap, HashSet};
 /// Surface inflow angle of the storm's wind \[rad\]: **A**, 20° (no source opened; Zhang &
 /// Uhlhorn 2012, doi:10.1175/JAMC-D-11-0221.1, would settle it).
 pub const INFLOW: f64 = 20.0 * std::f64::consts::PI / 180.0;
-/// Time over which the drawn largest wind approaches its target over sea \[s\]: one day,
-/// "a reasonable timescale for significant changes in TC intensity" (Hoogewind et al. 2020,
-/// citing Kaplan et al. 2010 and Emanuel 2012).
-pub const TAU_SEA: f64 = 86400.0;
-/// The same over land or sea ice \[s\]: **A**, 12 h (Chen & Chavas 2023 show a transient
-/// decay, not a time; Kaplan & DeMaria 1995, doi:10.1175/1520-0450(1995)034<2499:ASEMFP>2.0.CO;2,
-/// would settle it).
-pub const TAU_LAND: f64 = 43200.0;
+/// Rate at which a drawn storm's largest wind grows towards its target over sea \[m/s per s\]:
+/// 12 m/s per day, the average intensification rate of storms whose peak was not limited by
+/// falling potential intensity (Emanuel 2000, MWR 128, 1139, p. 1144 and abstract; best tracks
+/// of the North Atlantic from 1958 and the western North Pacific from 1970). Observed on Earth's oceans: on
+/// another planet it is an assumption (owner, storm checkpoint, ruling 3). What would settle it:
+/// a theory or simulations of the intensification rate that give its dependence on the potential
+/// intensity, the Coriolis parameter and the boundary layer, tested on Earth's rate.
+pub const GROW_RATE: f64 = 12.0 / 86400.0;
+/// Rate at which it falls towards a lower target over sea \[m/s per s\]: 8 m/s per day, the
+/// average decline after the peak of the same storms (Emanuel 2000, p. 1144), "very similar"
+/// over warm and cold water (abstract). Observed on Earth's oceans; the same assumption on other
+/// planets as [`GROW_RATE`].
+pub const DECAY_RATE: f64 = 8.0 / 86400.0;
+/// Rate at which it falls over land or sea ice \[m/s per s\]: 20 m/s per day, the average decline
+/// of storms whose peak was limited by landfall, "about twice" the intensification rate
+/// (Emanuel 2000, p. 1148). Observed on Earth; the same assumption on other planets as
+/// [`GROW_RATE`].
+pub const LAND_RATE: f64 = 20.0 / 86400.0;
 /// The wind radius that stands for the model vortex's own outer radius \[m/s\]: 2 m/s, as
 /// Chavas & Reed (2019) take r2 for r0.
 pub const R0_WIND: f64 = 2.0;
-/// Fastest translation of a vortex followed from one saved hour to the next \[m/s\]: **A**.
-pub const TRACK_SPEED: f64 = 30.0;
+/// Fastest translation of a vortex followed from one saved hour to the next \[m/s\], and the
+/// farthest a track is linked across a gap \[m\]: TempestExtremes links candidates of 6-hourly
+/// data up to 8.0° of great-circle distance apart, across gaps of up to two time steps
+/// (Ullrich & Zarzycki 2017, GMD 10, 1069, doi:10.5194/gmd-10-1069-2017, §3.1:
+/// `--range 8.0 --minlength 8 --maxgap 2`). 8° in 6 h on Earth is 41.2 m/s and 890 km; as a
+/// speed for other output intervals (and as metres on other planets) it is our translation
+/// (**A**).
+pub const TRACK_SPEED: f64 = 8.0 * std::f64::consts::PI / 180.0 * 6.371e6 / 21600.0;
+pub const TRACK_REACH: f64 = 8.0 * std::f64::consts::PI / 180.0 * 6.371e6;
+/// Relative vorticity at 850 hPa \[1/s\] with which a cyclonic pressure minimum continues a
+/// track although it fails the tests that start one: Bengtsson et al. (2007, Tellus 59A,
+/// 539, doi:10.1111/j.1600-0870.2007.00251.x, §2) follow vortices through their whole life
+/// from 0.5 × 10⁻⁵ s⁻¹, "much weaker than the intensities for the TC identification", and
+/// call a vortex a TC only where those criteria hold for 4 consecutive 6-hourly steps (1 day),
+/// "for only part of their lifecycle" (their 850 hPa vorticity is T42-filtered; ours the 3 × 3
+/// mean of the model's own).
+pub const ZETA_CONTINUE: f64 = 0.5e-5;
+
+/// Hart's (2003, MWR 131, 585, doi:10.1175/1520-0493(2003)131<0585:ACPSDF>2.0.CO;2, eq. 2)
+/// thermal asymmetry B = h (mean Z600−Z900 right of the motion − left of it), semicircles of
+/// radius [`HART_RADIUS`], h = +1 north and −1 south: a cyclone is frontal (not tropical) from
+/// B = 10 m (p. 591, "a convenient and physically sound threshold"; no major hurricane
+/// exceeded it). Applied only where the run saves the geopotential at 900 and 600 hPa hourly
+/// ([`THICKNESS_FIELD`], or (Φ600 − Φ900)/g); a stand-in from another quantity is not
+/// Hart's B (owner, 2026-12-18).
+pub const HART_B: f64 = 10.0;
+/// Hart's radius of the semicircles \[m\] (p. 591: results insensitive within 250–1000 km).
+pub const HART_RADIUS: f64 = 500e3;
+/// Hart's 24-h running mean of B (p. 593, "to remove short-term noise ... from the coarse grid
+/// resolution"), here trailing: no drawn hour depends on a later one \[s\].
+pub const HART_MEAN: f64 = 24.0 * 3600.0;
+/// The motion B is taken across: the last 6 h of the track, the interval of Hart's analyses
+/// \[s\].
+pub const HART_MOTION: f64 = 6.0 * 3600.0;
+/// The drawn strength fades out as the mean B goes from `HART_B − HART_RAMP` to `HART_B`:
+/// **A** (2 m: Hart's B of a symmetric storm whose centre is off the grid points, p. 591).
+pub const HART_RAMP: f64 = 2.0;
+/// The hourly field that switches Hart's test on: the 900–600 hPa thickness \[m\] (`thk900_600`,
+/// the coupled Earth run's viewer year, branch `q56-storm-thickness`), or the geopotential at
+/// 600 and 900 hPa \[m² s⁻²\] ([`THICKNESS_PAIR`]) from which it follows.
+pub const THICKNESS_FIELD: &str = "thk900_600";
+/// See [`THICKNESS_FIELD`].
+pub const THICKNESS_PAIR: [&str; 2] = ["phi600", "phi900"];
+/// Where 900 hPa lies below the lowest model level (σ_L p_s < 900 hPa) the output takes the
+/// lowest level's geopotential for it, so the thickness there is too small. Such places, and
+/// those within this margin \[Pa\] of it (p_s is estimated from the hourly sea-level pressure,
+/// see [`Hour::read`]), are left out of the means (Hart p. 591: heights below ground must not
+/// enter B).
+pub const THICKNESS_MARGIN: f64 = 500.0;
+/// Directions of a vortex's record of the thickness around it (for B across any motion).
+pub const HART_BINS: usize = 24;
 /// A model vortex: a sea-level pressure minimum at least this much below the mean of the
 /// 7 × 7 cells around it \[Pa\] (**A**), with air at 250 hPa warmer than there by at least
 /// [`WARM_CORE`].
@@ -459,8 +642,13 @@ pub const WARM_CORE: f64 = 0.5;
 /// Genesis: the genesis tests hold for the mean over this time \[s\] (Hoogewind et al. 2020
 /// test daily means).
 pub const GENESIS_WINDOW: f64 = 86400.0;
-/// A vortex lost for up to this long \[s\] and found again stays the same track (**A**).
-pub const GAP_MAX: f64 = 6.0 * 3600.0;
+/// A vortex lost for up to this long \[s\] and found again stays the same track, keeping its
+/// strength and genesis: two missed 6-hourly steps, the gap of TempestExtremes (see
+/// [`TRACK_SPEED`]; Ullrich & Zarzycki 2017, the tropical cyclone command line of section 3.1,
+/// `--range 8.0 --minlength 8 --maxgap 2`); as a time for other output intervals it is our
+/// translation (**A**). The same gap is allowed in the warm-core test of a drawn storm
+/// ([`TrackPoint::bridged`]; owner, storm checkpoint, ruling 4).
+pub const GAP_MAX: f64 = 18.0 * 3600.0;
 /// Fraction of land or sea ice above which a cell gives a storm no sea surface (**A**).
 pub const SEA_MIN: f64 = 0.5;
 /// The storm's wind fades out over the last part of its outer radius (**A**: from 0.8 r0).
@@ -500,6 +688,21 @@ pub struct Vortex {
     pub sea: f64,
     /// |V(upper) − V(850)|, the 7 × 7 mean winds \[m/s\] (upper: 200 hPa, else 250).
     pub shear: f64,
+    /// 250 hPa and 850 hPa temperature, the 3 × 3 mean against the 7 × 7 mean \[K\] (the
+    /// warm-core tests).
+    pub warm: f64,
+    pub low: f64,
+    /// Relative vorticity at 850 hPa and at the upper level (200 hPa, else 250), 3 × 3 means
+    /// \[1/s\]: a record of the vertical structure (Bengtsson et al. 2007 require it to fall
+    /// with height), not a test.
+    pub zeta: f64,
+    pub zeta_up: f64,
+    /// Whether it passes every test of [`candidate`] (can start a track); else it only
+    /// continues one ([`trackable`]).
+    pub full: bool,
+    /// The mean 900–600 hPa thickness within [`HART_RADIUS`] in [`HART_BINS`] directions
+    /// (anticlockwise from east, area-weighted) \[m\], where the hour has it.
+    pub thick: Option<[f32; HART_BINS]>,
 }
 
 /// The hourly fields a storm needs.
@@ -516,6 +719,9 @@ pub struct Hour {
     pub vup: Vec<f64>,
     pub tas: Vec<f64>,
     pub sic: Option<Vec<f64>>,
+    /// The 900–600 hPa thickness \[m\] where the run saves it ([`THICKNESS_FIELD`]); NaN
+    /// where 900 hPa is below the lowest model level ([`THICKNESS_MARGIN`]).
+    pub thick: Option<Vec<f64>>,
 }
 
 impl Hour {
@@ -524,6 +730,10 @@ impl Hour {
             step,
             anomaly: false,
         };
+        let g = a.planet.gravity;
+        let rd = a.planet.gas_constant;
+        let sigma_l = a.sigma.last().copied().unwrap_or(1.0);
+        let orog = a.orography();
         let mut get = |v: &str| -> Result<Vec<f64>, String> {
             if !a.has(v, sel) {
                 return Err(format!("no {v} at step {step}"));
@@ -534,9 +744,35 @@ impl Hour {
             (Ok(u), Ok(v)) => (u, v),
             _ => (get("u250")?, get("v250")?),
         };
+        let thick = match get(THICKNESS_FIELD) {
+            Ok(t) => Some(t),
+            Err(_) => match (get(THICKNESS_PAIR[0]), get(THICKNESS_PAIR[1])) {
+                (Ok(p6), Ok(p9)) => Some(p6.iter().zip(&p9).map(|(a, b)| (a - b) / g).collect()),
+                _ => None,
+            },
+        };
+        let psl = get("psl")?;
+        let tas = get("tas")?;
+        // p_s from the sea-level pressure, hypsometric with a 6.5 K/km mean temperature (an
+        // estimate only for the mask; the model's own reduction is ECMWF's)
+        let thick = thick.map(|t: Vec<f64>| {
+            t.iter()
+                .enumerate()
+                .map(|(k, &x)| {
+                    let z = orog.get(k).map_or(0.0, |&z| (z as f64).max(0.0));
+                    let tm = tas[k] + 0.5 * 6.5e-3 * z;
+                    let ps = psl[k] * (-g * z / (rd * tm)).exp();
+                    if x > 0.0 && sigma_l * ps >= 90000.0 + THICKNESS_MARGIN {
+                        x
+                    } else {
+                        f64::NAN
+                    }
+                })
+                .collect()
+        });
         Ok(Hour {
             step,
-            psl: get("psl")?,
+            psl,
             uas: get("uas")?,
             vas: get("vas")?,
             u850: get("u850")?,
@@ -545,8 +781,9 @@ impl Hour {
             t850: get("t850")?,
             uup,
             vup,
-            tas: get("tas")?,
+            tas,
             sic: get("sic").ok(),
+            thick,
         })
     }
 }
@@ -628,6 +865,54 @@ impl Geo {
     }
 
     /// Coriolis parameter and β at a unit vector.
+    /// Field `f` at the unit vector `x`, bilinear in latitude and longitude (rows in either
+    /// order; beyond the outer rows, the outer row).
+    pub fn sample(&self, f: &[f64], x: [f64; 3]) -> f64 {
+        let la = x[2].clamp(-1.0, 1.0).asin();
+        let lo = x[1].atan2(x[0]);
+        let n = self.nlat;
+        let up = self.lat[0] < self.lat[n - 1];
+        // position among the rows, in the order of increasing latitude
+        let row = |j: usize| if up { j } else { n - 1 - j };
+        let lat = |j: usize| self.lat[row(j)];
+        let j = (0..n - 1).rfind(|&j| lat(j) <= la).unwrap_or(0);
+        let wy = ((la - lat(j)) / (lat(j + 1) - lat(j))).clamp(0.0, 1.0);
+        let dl = std::f64::consts::TAU / self.nlon as f64;
+        let xi = (lo - self.lon[0]).rem_euclid(std::f64::consts::TAU) / dl;
+        let i0 = (xi as usize) % self.nlon;
+        let wx = xi - xi.floor();
+        let i1 = (i0 + 1) % self.nlon;
+        let at = |j: usize, i: usize| f[row(j) * self.nlon + i];
+        (1.0 - wy) * ((1.0 - wx) * at(j, i0) + wx * at(j, i1))
+            + wy * ((1.0 - wx) * at(j + 1, i0) + wx * at(j + 1, i1))
+    }
+
+    /// The area-weighted mean of `f` within [`HART_RADIUS`] of `centre` in [`HART_BINS`]
+    /// directions (anticlockwise from east), 8 radii each.
+    pub fn around(&self, f: &[f64], centre: [f64; 3]) -> [f32; HART_BINS] {
+        let (e, n) = east_north(centre);
+        std::array::from_fn(|b| {
+            let az = (b as f64 + 0.5) / HART_BINS as f64 * std::f64::consts::TAU;
+            let d: [f64; 3] = std::array::from_fn(|q| az.cos() * e[q] + az.sin() * n[q]);
+            let (mut sum, mut wsum) = (0.0, 0.0);
+            for i in 0..8 {
+                let r = (i as f64 + 0.5) / 8.0 * HART_RADIUS;
+                let a = r / self.radius;
+                let x: [f64; 3] = std::array::from_fn(|q| a.cos() * centre[q] + a.sin() * d[q]);
+                let v = self.sample(f, x);
+                if v.is_finite() {
+                    sum += r * v;
+                    wsum += r;
+                }
+            }
+            if wsum > 0.0 {
+                (sum / wsum) as f32
+            } else {
+                f32::NAN
+            }
+        })
+    }
+
     pub fn f_beta(&self, x: [f64; 3]) -> (f64, f64) {
         let mu = x[2].clamp(-1.0, 1.0);
         (
@@ -639,66 +924,138 @@ impl Geo {
 
 /// The model's vortices at one hour (see [`Vortex`]); `land` is the land fraction per cell.
 pub fn vortices(geo: &Geo, h: &Hour, land: &[f64]) -> Vec<Vortex> {
-    let n = geo.nlat * geo.nlon;
     let zeta = geo.vorticity(&h.u850, &h.v850);
-    let mut out = Vec::new();
-    for k in 0..n {
-        let x = h.psl[k];
-        if geo.boxed(k, 1).any(|q| q != k && h.psl[q] <= x) {
-            continue;
-        }
-        let depth = geo.mean(&h.psl, k, 3) - x;
-        if depth < VORTEX_DEPTH {
-            continue;
-        }
-        // warm core: the 3 × 3 mean against the 7 × 7 mean
-        let warm = geo.mean(&h.t250, k, 1) - geo.mean(&h.t250, k, 3);
-        let low = geo.mean(&h.t850, k, 1) - geo.mean(&h.t850, k, 3);
-        if warm < WARM_CORE || low < 0.0 {
-            continue;
-        }
-        let z = geo.mean(&zeta, k, 1);
-        let (f, _) = geo.f_beta(geo.xyz(k));
-        // the vortex turns with its pressure low: cyclonic is the sense of f where f is not 0
-        let sense = z.signum();
-        if f != 0.0 && sense != f.signum() {
-            continue;
-        }
-        let mut c = [0.0; 3];
-        for q in geo.boxed(k, 1) {
-            let w = (geo.mean(&h.psl, k, 3) - h.psl[q]).max(0.0).powi(2);
-            let p = geo.xyz(q);
-            for d in 0..3 {
-                c[d] += w * p[d];
-            }
-        }
-        let norm = (c[0] * c[0] + c[1] * c[1] + c[2] * c[2]).sqrt();
-        let centre = if norm > 0.0 {
-            c.map(|v| v / norm)
-        } else {
-            geo.xyz(k)
-        };
-        let wind = geo
-            .boxed(k, 1)
-            .map(|q| h.uas[q].hypot(h.vas[q]))
-            .fold(0.0, f64::max);
-        let ice = h.sic.as_ref().map_or(0.0, |s| s[k].clamp(0.0, 1.0));
-        let sea = (1.0 - land[k].clamp(0.0, 1.0)) * (1.0 - ice);
-        let du = geo.mean(&h.uup, k, 3) - geo.mean(&h.u850, k, 3);
-        let dv = geo.mean(&h.vup, k, 3) - geo.mean(&h.v850, k, 3);
-        out.push(Vortex {
-            centre,
-            cell: k,
-            sense,
-            psl: x,
-            depth,
-            wind,
-            eta: f + z,
-            sea,
-            shear: du.hypot(dv),
-        });
+    let up = geo.vorticity(&h.uup, &h.vup);
+    (0..geo.nlat * geo.nlon)
+        .filter_map(|k| candidate(geo, h, land, &zeta, &up, k).ok())
+        .collect()
+}
+
+/// Why a cell is not a model vortex ([`candidate`]).
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub enum Reject {
+    /// Not a sea-level pressure minimum among its 3 × 3 cells.
+    NotMinimum,
+    /// Less than [`VORTEX_DEPTH`] below the 7 × 7 mean \[Pa\].
+    Shallow(f64),
+    /// 250 hPa less than [`WARM_CORE`] warmer than around \[K\].
+    NoWarmCore(f64),
+    /// Colder than around at 850 hPa \[K\].
+    ColdBelow(f64),
+    /// Turning against its hemisphere's rotation (anticyclonic).
+    Anticyclonic,
+}
+
+/// The model vortex at cell `k` of hour `h` (`zeta`, `up`: the hour's relative vorticity at
+/// 850 hPa and at the upper level, [`Geo::vorticity`]), or the first test it fails: a
+/// sea-level pressure minimum [`VORTEX_DEPTH`] deep, with a warm core ([`WARM_CORE`]), not
+/// colder than around at 850 hPa, cyclonic. Such a vortex can start a track ([`Vortex::full`]).
+pub fn candidate(
+    geo: &Geo,
+    h: &Hour,
+    land: &[f64],
+    zeta: &[f64],
+    up: &[f64],
+    k: usize,
+) -> Result<Vortex, Reject> {
+    let mut v = measure(geo, h, land, zeta, up, k).ok_or(Reject::NotMinimum)?;
+    if v.depth < VORTEX_DEPTH {
+        return Err(Reject::Shallow(v.depth));
     }
-    out
+    if v.warm < WARM_CORE {
+        return Err(Reject::NoWarmCore(v.warm));
+    }
+    if v.low < 0.0 {
+        return Err(Reject::ColdBelow(v.low));
+    }
+    if !cyclonic(geo, &v) {
+        return Err(Reject::Anticyclonic);
+    }
+    v.full = true;
+    Ok(v)
+}
+
+/// Whether a vortex turns with its pressure low: cyclonic is the sense of f where f is not 0.
+fn cyclonic(geo: &Geo, v: &Vortex) -> bool {
+    let (f, _) = geo.f_beta(geo.xyz(v.cell));
+    f == 0.0 || v.sense == f.signum()
+}
+
+/// The vortices of an hour that a track may reach: every full vortex ([`candidate`]), and every
+/// cyclonic sea-level pressure minimum whose 850 hPa relative vorticity is at least
+/// [`ZETA_CONTINUE`], which may continue a track but not start one (Bengtsson et al. 2007).
+pub fn trackable(geo: &Geo, h: &Hour, land: &[f64]) -> Vec<Vortex> {
+    let zeta = geo.vorticity(&h.u850, &h.v850);
+    let up = geo.vorticity(&h.uup, &h.vup);
+    (0..geo.nlat * geo.nlon)
+        .filter_map(|k| match candidate(geo, h, land, &zeta, &up, k) {
+            Ok(v) => Some(v),
+            Err(Reject::NotMinimum) => None,
+            Err(_) => measure(geo, h, land, &zeta, &up, k)
+                .filter(|v| cyclonic(geo, v) && v.zeta.abs() >= ZETA_CONTINUE),
+        })
+        .collect()
+}
+
+/// A sea-level pressure minimum among its 3 × 3 cells at cell `k`, measured (not yet a
+/// vortex: [`Vortex::full`] false); None if `k` is not one.
+fn measure(
+    geo: &Geo,
+    h: &Hour,
+    land: &[f64],
+    zeta: &[f64],
+    up: &[f64],
+    k: usize,
+) -> Option<Vortex> {
+    let x = h.psl[k];
+    if geo.boxed(k, 1).any(|q| q != k && h.psl[q] <= x) {
+        return None;
+    }
+    let depth = geo.mean(&h.psl, k, 3) - x;
+    // warm core: the 3 × 3 mean against the 7 × 7 mean
+    let warm = geo.mean(&h.t250, k, 1) - geo.mean(&h.t250, k, 3);
+    let low = geo.mean(&h.t850, k, 1) - geo.mean(&h.t850, k, 3);
+    let z = geo.mean(zeta, k, 1);
+    let (f, _) = geo.f_beta(geo.xyz(k));
+    let mut c = [0.0; 3];
+    for q in geo.boxed(k, 1) {
+        let w = (geo.mean(&h.psl, k, 3) - h.psl[q]).max(0.0).powi(2);
+        let p = geo.xyz(q);
+        for d in 0..3 {
+            c[d] += w * p[d];
+        }
+    }
+    let norm = (c[0] * c[0] + c[1] * c[1] + c[2] * c[2]).sqrt();
+    let centre = if norm > 0.0 {
+        c.map(|v| v / norm)
+    } else {
+        geo.xyz(k)
+    };
+    let wind = geo
+        .boxed(k, 1)
+        .map(|q| h.uas[q].hypot(h.vas[q]))
+        .fold(0.0, f64::max);
+    let ice = h.sic.as_ref().map_or(0.0, |s| s[k].clamp(0.0, 1.0));
+    let sea = (1.0 - land[k].clamp(0.0, 1.0)) * (1.0 - ice);
+    let du = geo.mean(&h.uup, k, 3) - geo.mean(&h.u850, k, 3);
+    let dv = geo.mean(&h.vup, k, 3) - geo.mean(&h.v850, k, 3);
+    Some(Vortex {
+        centre,
+        cell: k,
+        sense: z.signum(),
+        psl: x,
+        depth,
+        wind,
+        eta: f + z,
+        sea,
+        shear: du.hypot(dv),
+        warm,
+        low,
+        zeta: z,
+        zeta_up: geo.mean(up, k, 1),
+        full: false,
+        thick: h.thick.as_ref().map(|t| geo.around(t, centre)),
+    })
 }
 
 /// The storm environment of one 5-daily snapshot: potential intensity and χm (Tang &
@@ -713,7 +1070,7 @@ pub struct Environment {
     sea: Vec<f64>,
     sigma: Vec<f64>,
     air: Air,
-    done: HashMap<usize, (f64, f64)>,
+    done: HashMap<usize, (f64, f64, f64)>,
 }
 
 impl Environment {
@@ -762,9 +1119,21 @@ impl Environment {
     /// Compute [`Environment::at`] for `cells` now and drop the fields (a run's snapshots
     /// are then not all held at once); a cell asked for later has no environment.
     pub fn settle(&mut self, geo: &Geo, cells: &HashSet<usize>) {
-        for &k in cells {
-            self.at(geo, k);
+        use rayon::prelude::*;
+        if self.ps.is_empty() {
+            return;
         }
+        let todo: Vec<usize> = cells
+            .iter()
+            .copied()
+            .filter(|k| !self.done.contains_key(k))
+            .collect();
+        let this = &*self;
+        let found: Vec<(usize, (f64, f64, f64))> = todo
+            .par_iter()
+            .map(|&k| (k, this.compute(geo, k)))
+            .collect();
+        self.done.extend(found);
         for v in [&mut self.t, &mut self.q] {
             *v = Vec::new();
         }
@@ -776,18 +1145,37 @@ impl Environment {
     /// (potential intensity \[m/s\], χm) around cell `k`; PI 0 where no sea or none settles
     /// (or after [`Environment::settle`], for a cell it was not given).
     pub fn at(&mut self, geo: &Geo, k: usize) -> (f64, f64) {
+        let r = self.full(geo, k);
+        (r.0, r.1)
+    }
+
+    /// The surface pressure at the radius of the potential intensity's wind \[Pa\] around
+    /// cell `k` ([`Pi::pm`]); 0 where [`Environment::at`] gives PI 0.
+    pub fn pi_pressure(&mut self, geo: &Geo, k: usize) -> f64 {
+        self.full(geo, k).2
+    }
+
+    fn full(&mut self, geo: &Geo, k: usize) -> (f64, f64, f64) {
         if let Some(&r) = self.done.get(&k) {
             return r;
         }
         if self.ps.is_empty() {
-            return (0.0, f64::INFINITY);
+            return (0.0, f64::INFINITY, 0.0);
         }
+        let r = self.compute(geo, k);
+        self.done.insert(k, r);
+        r
+    }
+
+    /// (PI, χm, the pressure at PI's radius of largest wind) around cell `k`, from the fields
+    /// (which must still be held).
+    fn compute(&self, geo: &Geo, k: usize) -> (f64, f64, f64) {
         let cells: Vec<usize> = geo
             .boxed(k, 3)
             .filter(|&q| self.sea[q] >= SEA_MIN)
             .collect();
         let r = if cells.is_empty() || self.sea[k] < SEA_MIN {
-            (0.0, f64::INFINITY)
+            (0.0, f64::INFINITY, 0.0)
         } else {
             let m =
                 |f: &[f32]| cells.iter().map(|&q| f[q] as f64).sum::<f64>() / cells.len() as f64;
@@ -808,10 +1196,10 @@ impl Environment {
                 let qq = m(&self.q[l]).max(1e-9);
                 r.push(qq / (1.0 - qq));
             }
-            let pi = self
+            let (pi, ppi) = self
                 .air
                 .potential_intensity(sst, ps, &p, &t, &r)
-                .map_or(0.0, |x| x.vm);
+                .map_or((0.0, 0.0), |x| (x.vm, x.pm));
             // χm at σ = 0.6 (Komacek et al. 2020)
             let lm = (0..nlev)
                 .min_by(|&x, &y| {
@@ -832,9 +1220,8 @@ impl Environment {
                 p[0],
                 r[0],
             );
-            (pi, chi)
+            (pi, chi, ppi)
         };
-        self.done.insert(k, r);
         r
     }
 }
@@ -847,12 +1234,88 @@ pub struct TrackPoint {
     /// Potential intensity, ventilation index (Komacek et al. 2020, eqs. 1–3).
     pub pi: f64,
     pub vi: f64,
+    /// The surface pressure at the potential intensity's radius of largest wind \[Pa\]
+    /// ([`Pi::pm`], between the snapshots as `pi`); 0 where PI is 0.
+    pub pi_psl: f64,
     /// Whether the genesis tests of Komacek et al. (2020, Table 1) pass here (means over
     /// [`GENESIS_WINDOW`]), and whether they have passed on this track by now.
     pub favourable: bool,
     pub born: bool,
-    /// The drawn largest surface wind \[m/s\] (approaching its target, see [`TAU_SEA`]).
+    /// The drawn largest surface wind \[m/s\] (approaching its target, see [`GROW_RATE`]).
     pub vm: f64,
+    /// Hart's B, its trailing [`HART_MEAN`] \[m\], where the run saves the thickness.
+    pub hart: Option<f64>,
+    /// How much of a tropical cyclone the low is \[0–1\]: the drawn storm's weight
+    /// ([`tropical_weight`]).
+    pub tropical: f64,
+    /// The storm's drawn life is over: after genesis it was not tropical for longer than
+    /// [`GAP_MAX`]; from then on the track is the model's own low, undrawn.
+    pub over: bool,
+    /// The point failed the warm-core test inside a gap that a track may bridge
+    /// ([`GAP_MAX`]) between two points that passed it: treated as missing, as TempestExtremes
+    /// treats a gap in a track, and drawn across ([`TrackPoint::tropical`] is then the
+    /// weight interpolated in time between the two).
+    pub bridged: bool,
+}
+
+/// How much of a tropical cyclone a low with this warm core \[K\] (and Hart's mean B \[m\],
+/// where known) is: smoothstep(0, [`WARM_CORE`], warm) × (1 − smoothstep([`HART_B`] −
+/// [`HART_RAMP`], [`HART_B`], B)). The drawn storm fades smoothly to nothing as its warm core
+/// goes to zero (owner, 2026-12-18, ruling 1); the shape of the fade is **A**.
+pub fn tropical_weight(warm: f64, hart: Option<f64>) -> f64 {
+    let core = smoothstep(0.0, WARM_CORE, warm);
+    let sym = hart.map_or(1.0, |b| 1.0 - smoothstep(HART_B - HART_RAMP, HART_B, b));
+    core * sym
+}
+
+/// Hart's B \[m\] at point `i` of `points` (`dt` the model step \[s\]): the thickness right of
+/// the motion over the last [`HART_MOTION`] (at the first point, to the next) less that
+/// left of it, × h; None without thickness or motion.
+fn hart_b(points: &[TrackPoint], i: usize, dt: f64) -> Option<f64> {
+    let p = &points[i];
+    let th = p.vortex.thick?;
+    let s1 = p.step;
+    let j = points[..i]
+        .iter()
+        .rposition(|q| (s1 - q.step) as f64 * dt >= HART_MOTION)
+        .unwrap_or(0);
+    let (a, b) = if j < i {
+        (points[j].vortex.centre, p.vortex.centre)
+    } else {
+        (p.vortex.centre, points.get(i + 1)?.vortex.centre)
+    };
+    let m: [f64; 3] = std::array::from_fn(|q| b[q] - a[q]);
+    let c = p.vortex.centre;
+    // right of the motion: m × up
+    let right = [
+        m[1] * c[2] - m[2] * c[1],
+        m[2] * c[0] - m[0] * c[2],
+        m[0] * c[1] - m[1] * c[0],
+    ];
+    if dot(right, right) == 0.0 {
+        return None;
+    }
+    let (e, n) = east_north(c);
+    let (mut r, mut l, mut nr, mut nl) = (0.0, 0.0, 0, 0);
+    for (k, &t) in th.iter().enumerate() {
+        let az = (k as f64 + 0.5) / HART_BINS as f64 * std::f64::consts::TAU;
+        let d: [f64; 3] = std::array::from_fn(|q| az.cos() * e[q] + az.sin() * n[q]);
+        if !t.is_finite() {
+            continue;
+        }
+        if dot(d, right) > 0.0 {
+            r += t as f64;
+            nr += 1;
+        } else {
+            l += t as f64;
+            nl += 1;
+        }
+    }
+    if nr == 0 || nl == 0 {
+        return None;
+    }
+    let h = if c[2] >= 0.0 { 1.0 } else { -1.0 };
+    Some(h * (r / nr as f64 - l / nl as f64))
 }
 
 /// A model vortex followed through the saved hours.
@@ -864,10 +1327,18 @@ pub struct Track {
 
 impl Track {
     /// Whether the invented storm is drawn at point `i`: once the environment has allowed a
-    /// storm on this track, while the drawn wind is above the model's own.
+    /// storm on this track, while the low is tropical ([`TrackPoint::tropical`] above 0, its
+    /// drawn life not over) and the drawn wind is above the model's own.
     pub fn drawn(&self, i: usize) -> bool {
         let p = &self.points[i];
-        p.born && p.vm > p.vortex.wind
+        p.born && !p.over && p.tropical > 0.0 && p.vm > p.vortex.wind
+    }
+
+    /// The drawn largest surface wind at point `i` \[m/s\]: the model's own, and the storm's
+    /// excess over it in proportion to [`TrackPoint::tropical`].
+    pub fn drawn_wind(&self, i: usize) -> f64 {
+        let p = &self.points[i];
+        p.vortex.wind + p.tropical * (p.vm - p.vortex.wind)
     }
 }
 
@@ -913,8 +1384,13 @@ fn follow(
         for mut t in open.drain(..) {
             let last = t.points.last().expect("tracks have points");
             let gap = (step - last.step) as f64 * dt;
-            let reach =
-                (TRACK_SPEED * gap / geo.radius).max(2.5 * std::f64::consts::PI / geo.nlat as f64);
+            if gap > GAP_MAX {
+                // lost for longer than a track bridges (also where saved hours are missing)
+                done.push(t);
+                continue;
+            }
+            let reach = (TRACK_SPEED * gap).min(TRACK_REACH) / geo.radius;
+            let reach = reach.max(2.5 * std::f64::consts::PI / geo.nlat as f64);
             let c = last.vortex.centre;
             let best = vs
                 .iter()
@@ -935,8 +1411,9 @@ fn follow(
             }
         }
         open = keep;
+        // only a full vortex starts a track (the others only continue one)
         for (i, v) in vs.iter().enumerate() {
-            if !used[i] {
+            if !used[i] && v.full {
                 let p = point(geo, envs, *step, *v);
                 open.push(Track {
                     id: next_id,
@@ -968,25 +1445,48 @@ pub fn angle(a: [f64; 3], b: [f64; 3]) -> f64 {
 fn point(geo: &Geo, envs: &mut [Environment], step: u64, v: Vortex) -> TrackPoint {
     let (pi, chi) = env_at(geo, envs, step, v.cell);
     let vi = ventilation_index(v.shear, chi, pi);
+    let pi_psl = pi_pressure_at(geo, envs, step, v.cell);
     TrackPoint {
         step,
         vortex: v,
         pi,
         vi,
+        pi_psl,
         favourable: false,
         born: false,
         vm: v.wind,
+        hart: None,
+        tropical: 0.0,
+        over: false,
+        bridged: false,
     }
 }
 
 /// Genesis and the drawn intensity along a track. Genesis: the means over the last
 /// [`GENESIS_WINDOW`] of PI, VI and |η| pass the tests of Komacek et al. (2020, Table 1)
 /// over open sea for the whole window. From then on the drawn largest wind approaches the
-/// ventilated PI (surface: × [`SURFACE_FACTOR`]) over sea and 0 over land or ice, with
-/// [`TAU_SEA`] or [`TAU_LAND`]; before it, it is the model's own.
+/// ventilated PI (surface: × [`SURFACE_FACTOR`]) over sea and 0 over land or ice, at the
+/// observed average rates of Emanuel (2000): up at [`GROW_RATE`], down at [`DECAY_RATE`] over
+/// sea and [`LAND_RATE`] over land or ice (owner, storm checkpoint, ruling 3, question 134
+/// option b); before it, it is the model's own. Last, the warm-core gaps are bridged
+/// ([`TrackPoint::bridged`]).
 fn intensify(t: &mut Track, dt: f64) {
     let n = t.points.len();
+    // Hart's B and its trailing mean, then how tropical each point is
+    let raw: Vec<Option<f64>> = (0..n).map(|i| hart_b(&t.points, i, dt)).collect();
+    for i in 0..n {
+        let s1 = t.points[i].step;
+        let win: Vec<f64> = (0..=i)
+            .filter(|&j| (s1 - t.points[j].step) as f64 * dt < HART_MEAN)
+            .filter_map(|j| raw[j])
+            .collect();
+        let p = &mut t.points[i];
+        p.hart = (!win.is_empty()).then(|| win.iter().sum::<f64>() / win.len() as f64);
+        p.tropical = tropical_weight(p.vortex.warm, p.hart);
+    }
     let mut born = false;
+    let mut over = false;
+    let mut last_tropical = 0;
     for i in 0..n {
         let s1 = t.points[i].step;
         let span = (s1 - t.points[0].step) as f64 * dt;
@@ -999,10 +1499,28 @@ fn intensify(t: &mut Track, dt: f64) {
         let vi = win.iter().map(|p| p.vi.min(1e3)).sum::<f64>() / m;
         let eta = win.iter().map(|p| p.vortex.eta.abs()).sum::<f64>() / m;
         let sea = win.iter().all(|p| p.vortex.sea >= SEA_MIN);
-        let fav = span >= GENESIS_WINDOW && sea && pi >= PI_MIN && vi <= VI_MAX && eta >= ETA_MIN;
+        // a full vortex throughout the window (Bengtsson et al. 2007: the criteria for 1 day)
+        let full = win.iter().all(|p| p.vortex.full);
+        let fav =
+            span >= GENESIS_WINDOW && sea && full && pi >= PI_MIN && vi <= VI_MAX && eta >= ETA_MIN;
         t.points[i].favourable = fav;
+        if fav && !born {
+            last_tropical = s1;
+        }
         born |= fav;
         t.points[i].born = born;
+        // the drawn life ends when the low has not been tropical for longer than a track
+        // bridges; a storm tropical again within that is drawn again, with no new genesis
+        // (a storm tropical again only after longer is not drawn again either: the gap is
+        // measured on the point that ends it too)
+        if born && !over {
+            if (s1 - last_tropical) as f64 * dt > GAP_MAX {
+                over = true;
+            } else if t.points[i].tropical > 0.0 {
+                last_tropical = s1;
+            }
+        }
+        t.points[i].over = over;
         if i == 0 || !t.points[i - 1].born {
             t.points[i].vm = t.points[i].vortex.wind;
             continue;
@@ -1015,9 +1533,37 @@ fn intensify(t: &mut Track, dt: f64) {
         } else {
             0.0
         };
-        let tau = if over_sea { TAU_SEA } else { TAU_LAND };
         let prev = t.points[i - 1].vm;
-        t.points[i].vm = prev + (target - prev) * (1.0 - (-gap / tau).exp());
+        t.points[i].vm = if target > prev {
+            (prev + GROW_RATE * gap).min(target)
+        } else {
+            let rate = if over_sea { DECAY_RATE } else { LAND_RATE };
+            (prev - rate * gap).max(target)
+        };
+    }
+    // the warm-core gaps: points that failed the test between two that passed it, within a
+    // drawn life (so within GAP_MAX), are treated as missing and drawn across
+    let pass = |p: &TrackPoint| p.born && !p.over && p.tropical > 0.0;
+    let mut i = 0;
+    while i < n {
+        if !(t.points[i].born && !t.points[i].over && t.points[i].tropical <= 0.0) {
+            i += 1;
+            continue;
+        }
+        let j = i;
+        while i < n && t.points[i].born && !t.points[i].over && t.points[i].tropical <= 0.0 {
+            i += 1;
+        }
+        if j == 0 || i == n || !pass(&t.points[j - 1]) || !pass(&t.points[i]) {
+            continue;
+        }
+        let (a, b) = (&t.points[j - 1], &t.points[i]);
+        let (sa, sb, wa, wb) = (a.step as f64, b.step as f64, a.tropical, b.tropical);
+        for p in &mut t.points[j..i] {
+            let x = (p.step as f64 - sa) / (sb - sa);
+            p.tropical = wa + (wb - wa) * x;
+            p.bridged = true;
+        }
     }
 }
 
@@ -1043,6 +1589,28 @@ fn env_at(geo: &Geo, envs: &mut [Environment], step: u64, k: usize) -> (f64, f64
         f64::INFINITY
     };
     (a.0 + w * (b.0 - a.0), chi)
+}
+
+/// [`Environment::pi_pressure`] at `step`, between the snapshots as [`env_at`]; 0 if either
+/// snapshot has no PI there.
+fn pi_pressure_at(geo: &Geo, envs: &mut [Environment], step: u64, k: usize) -> f64 {
+    if envs.is_empty() {
+        return 0.0;
+    }
+    let i = envs.partition_point(|e| e.step <= step);
+    if i == 0 || i >= envs.len() {
+        let j = i.min(envs.len() - 1);
+        return envs[j].pi_pressure(geo, k);
+    }
+    let (s0, s1) = (envs[i - 1].step, envs[i].step);
+    let w = (step - s0) as f64 / (s1 - s0).max(1) as f64;
+    let a = envs[i - 1].pi_pressure(geo, k);
+    let b = envs[i].pi_pressure(geo, k);
+    if a > 0.0 && b > 0.0 {
+        a + w * (b - a)
+    } else {
+        0.0
+    }
 }
 
 /// The land fraction of the run's cells (its `land` snapshot; none: all sea).
@@ -1089,7 +1657,7 @@ fn find_with(a: &mut RunArchive, all: bool) -> Result<Vec<Track>, String> {
     let mut hours = Vec::with_capacity(steps.len());
     for &st in &steps {
         let h = Hour::read(a, st)?;
-        hours.push((st, vortices(&geo, &h, &land)));
+        hours.push((st, trackable(&geo, &h, &land)));
     }
     let env_steps: Vec<u64> = a
         .snapshot_steps(&["t", "q", "ps"])
@@ -1157,11 +1725,29 @@ pub struct Listed {
     pub drawn: bool,
     pub favourable: bool,
     pub born: bool,
-    /// The track's largest surface wind \[m/s\] (drawn: the invented storm's; before genesis
-    /// the model's own), its radius and the outer radius \[m\] (NaN where not drawn).
+    /// The drawn largest surface wind \[m/s\] ([`Track::drawn_wind`]; before genesis the
+    /// model's own), the radius of the storm's largest wind, its outer radius and the radius
+    /// of its 12 m/s wind \[m\] (from its profile; NaN where not drawn).
     pub vm: f64,
     pub rm: f64,
     pub r0: f64,
+    pub r12: f64,
+    /// The track's own strength before the tropical weight \[m/s\] ([`TrackPoint::vm`]), the
+    /// weight, Hart's mean B \[m\] (NaN without the thickness) and whether the drawn life is
+    /// over.
+    pub vm_track: f64,
+    pub tropical: f64,
+    pub hart: f64,
+    pub over: bool,
+    /// The radius of the 17.5 m/s wind of the first profile \[m\] and Chavas & Knaff's radius
+    /// of largest wind from it \[m\] ([`storm_sized`]; NaN where not used).
+    pub r17: f64,
+    pub rm_ck: f64,
+    /// Drawn across a warm-core gap ([`TrackPoint::bridged`]).
+    pub bridged: bool,
+    /// The model's sea-level pressure around the storm, the mean over the 800–1000 km
+    /// annulus of Knaff & Zehr's (2007) environmental pressure \[Pa\] (NaN where not drawn).
+    pub penv: f64,
     /// Drawn central sea-level pressure (before the closure; NaN where not drawn) and the
     /// model's own there \[Pa\].
     pub psl: f64,
@@ -1175,6 +1761,14 @@ pub struct Listed {
     pub eta: f64,
     pub sea: f64,
     pub shear: f64,
+    /// The vortex's warm core at 250 hPa \[K\] and its relative vorticity at 850 hPa and the
+    /// upper level \[1/s\] ([`Vortex`]).
+    pub warm: f64,
+    pub zeta: f64,
+    pub zeta_up: f64,
+    /// The potential intensity's surface pressure at its radius of largest wind \[Pa\]
+    /// ([`TrackPoint::pi_psl`]): the drawn pressure inside that radius may be lower.
+    pub pi_psl: f64,
 }
 
 /// Every point of `tracks` in the run `a`, in time order; at drawn points the storm, as
@@ -1199,10 +1793,12 @@ pub fn listing(
                 continue;
             };
             let p = &t.points[i];
-            let s = h
+            let sized = h
                 .as_ref()
                 .filter(|_| t.drawn(i))
-                .and_then(|h| storm(dg, &h.geo, &h.hour, t.id, p, h.air));
+                .and_then(|h| storm_sized(dg, &h.geo, &h.hour, t.id, p, h.air));
+            let (r17, rm_ck) = sized.as_ref().map_or((f64::NAN, f64::NAN), |x| (x.1, x.2));
+            let s = sized.map(|x| x.0);
             let c = p.vortex.centre;
             let nan = f64::NAN;
             out.push(Listed {
@@ -1214,9 +1810,36 @@ pub fn listing(
                 drawn: s.is_some(),
                 favourable: p.favourable,
                 born: p.born,
-                vm: p.vm,
+                vm: t.drawn_wind(i),
                 rm: s.as_ref().map_or(nan, |s| s.rm),
                 r0: s.as_ref().map_or(nan, |s| s.r0),
+                r12: match (&s, &h) {
+                    (Some(s), Some(h)) => drawn_r12(dg, h, s),
+                    _ => nan,
+                },
+                vm_track: p.vm,
+                r17,
+                rm_ck,
+                bridged: p.bridged,
+                tropical: p.tropical,
+                hart: p.hart.unwrap_or(nan),
+                over: p.over,
+                penv: match (&s, &h) {
+                    (Some(_), Some(h)) => {
+                        let rs: Vec<f64> = (0..=4).map(|i| 800e3 + 50e3 * i as f64).collect();
+                        let ring = rings(
+                            dg,
+                            c,
+                            p.vortex.sense,
+                            h.geo.radius,
+                            &rs,
+                            None,
+                            Some(&h.hour.psl),
+                        );
+                        ring.iter().map(|x| x[2]).sum::<f64>() / ring.len() as f64
+                    }
+                    _ => nan,
+                },
                 psl: s.as_ref().map_or(nan, |s| s.psl),
                 psl_model: p.vortex.psl,
                 wind_model: p.vortex.wind,
@@ -1225,10 +1848,90 @@ pub fn listing(
                 eta: p.vortex.eta,
                 sea: p.vortex.sea,
                 shear: p.vortex.shear,
+                warm: p.vortex.warm,
+                zeta: p.vortex.zeta,
+                zeta_up: p.vortex.zeta_up,
+                pi_psl: p.pi_psl,
             });
         }
     }
     Ok(out)
+}
+
+/// Why each track on which a storm is drawn ends before the run does (the diagnostic of
+/// question 117), at the first saved hour beyond the gap a track may bridge ([`GAP_MAX`]),
+/// within the reach the tracks use: `taken` (a vortex it could follow is there, followed by
+/// another track), `beyond reach` (one within twice the reach), else what the deepest
+/// pressure minimum within reach lacks (`weak vorticity`, `anticyclonic`, `other sense`), or
+/// `no minimum`.
+pub fn end_reasons(a: &mut RunArchive, tracks: &[Track]) -> Result<HashMap<u32, String>, String> {
+    let geo = Geo::new(a);
+    let land = land_of(a);
+    let steps = hour_steps(a);
+    let mut out = HashMap::new();
+    let mut ends: Vec<(u64, &Track)> = tracks
+        .iter()
+        .filter(|t| (0..t.points.len()).any(|i| t.drawn(i)))
+        .filter_map(|t| {
+            let last = t.points.last()?.step;
+            // the first hour after the gap a track may bridge
+            let i = steps.partition_point(|&s| (s - last.min(s)) as f64 * a.dt < GAP_MAX);
+            steps.get(i).map(|&next| (next, t))
+        })
+        .collect();
+    ends.sort_by_key(|e| e.0);
+    type Cached = (u64, Hour, Vec<f64>, Vec<f64>, Vec<Vortex>);
+    let mut cached: Option<Cached> = None;
+    for (next, t) in ends {
+        if cached.as_ref().is_none_or(|c| c.0 != next) {
+            let h = Hour::read(a, next)?;
+            let z = geo.vorticity(&h.u850, &h.v850);
+            let u = geo.vorticity(&h.uup, &h.vup);
+            let tr = trackable(&geo, &h, &land);
+            cached = Some((next, h, z, u, tr));
+        }
+        let (_, h, zeta, up, tr) = cached.as_ref().expect("read above");
+        let last = t.points.last().expect("tracks have points");
+        let gap = (next - last.step) as f64 * a.dt;
+        let reach = ((TRACK_SPEED * gap).min(TRACK_REACH) / geo.radius)
+            .max(2.5 * std::f64::consts::PI / geo.nlat as f64);
+        let c = last.vortex.centre;
+        let sense = t.points[0].vortex.sense;
+        let found = |within: f64| {
+            tr.iter()
+                .any(|v| v.sense == sense && angle(c, v.centre) <= within)
+        };
+        let why = if found(reach) {
+            "taken".to_string()
+        } else if found(2.0 * reach) {
+            "beyond reach".to_string()
+        } else {
+            let deepest = (0..geo.nlat * geo.nlon)
+                .filter(|&k| angle(c, geo.xyz(k)) <= reach)
+                .filter_map(|k| measure(&geo, h, &land, zeta, up, k))
+                .min_by(|a, b| a.psl.total_cmp(&b.psl));
+            match deepest {
+                None => "no minimum".to_string(),
+                Some(v) if !cyclonic(&geo, &v) => "anticyclonic".to_string(),
+                Some(v) if v.sense != sense => "other sense".to_string(),
+                Some(v) => format!("weak vorticity {:.1e}", v.zeta.abs()),
+            }
+        };
+        out.insert(t.id, why);
+    }
+    Ok(out)
+}
+
+/// Whether the run saves the 900–600 hPa thickness hourly ([`THICKNESS_FIELD`]): Hart's
+/// test is on.
+pub fn has_thickness(a: &RunArchive) -> bool {
+    hour_steps(a).first().is_some_and(|&st| {
+        let sel = TimeSel::Snapshot {
+            step: st,
+            anomaly: false,
+        };
+        a.has(THICKNESS_FIELD, sel) || THICKNESS_PAIR.iter().all(|v| a.has(v, sel))
+    })
 }
 
 /// The listing of the run in `a` as CSV (`toyclim storms`, `tools/storm_stats.py`): '#' lines
@@ -1236,6 +1939,7 @@ pub fn listing(
 /// model's vortices ([`find_all`]; km and hPa).
 pub fn listing_csv(a: &mut RunArchive, run: &str) -> Result<String, String> {
     let tracks = find_all(a)?;
+    let ends = end_reasons(a, &tracks)?;
     let dg = super::DetailGrid::new(&a.grid, super::VIEWER_SUB);
     let rows = listing(a, &dg, &tracks)?;
     let steps = hour_steps(a);
@@ -1244,19 +1948,25 @@ pub fn listing_csv(a: &mut RunArchive, run: &str) -> Result<String, String> {
         _ => 0.0,
     };
     let mut s = format!(
-        "# run = {run}\n# dt_s = {}\n# year_s = {}\n# span_s = {span}\n# hours = {}\n# tracks = {}\n",
+        "# run = {run}\n# dt_s = {}\n# year_s = {}\n# span_s = {span}\n# hours = {}\n# tracks = {}\n# hart = {}\n",
         a.dt,
         a.orbit.year,
         steps.len(),
-        tracks.len()
+        tracks.len(),
+        if has_thickness(a) {
+            "on"
+        } else {
+            "off (no thk900_600, nor phi600 and phi900, saved hourly: warm core alone)"
+        }
     );
     s.push_str(concat!(
         "id,step,month,lat,lon,drawn,favourable,born,vm,rm_km,r0_km,psl_hpa,psl_model_hpa,",
-        "wind_model,pi,vi,eta,sea,shear\n"
+        "wind_model,pi,vi,eta,sea,shear,warm,zeta,zeta_up,pi_psl_hpa,r12_km,vm_track,tropical,",
+        "hart_m,over,penv_hpa,r17_km,rm_ck22_km,bridged,end\n"
     ));
     for r in &rows {
         s.push_str(&format!(
-            "{},{},{},{:.3},{:.3},{},{},{},{:.2},{:.1},{:.1},{:.2},{:.2},{:.2},{:.2},{:.4},{:.3e},{:.3},{:.2}\n",
+            "{},{},{},{:.3},{:.3},{},{},{},{:.2},{:.1},{:.1},{:.2},{:.2},{:.2},{:.2},{:.4},{:.3e},{:.3},{:.2},{:.2},{:.3e},{:.3e},{:.1},{:.1},{:.2},{:.3},{:.1},{},{:.2},{:.1},{:.1},{},{}\n",
             r.id,
             r.step,
             r.month,
@@ -1275,7 +1985,28 @@ pub fn listing_csv(a: &mut RunArchive, run: &str) -> Result<String, String> {
             r.vi,
             r.eta,
             r.sea,
-            r.shear
+            r.shear,
+            r.warm,
+            r.zeta,
+            r.zeta_up,
+            if r.pi_psl > 0.0 { r.pi_psl / 100.0 } else { f64::NAN },
+            r.r12 / 1e3,
+            r.vm_track,
+            r.tropical,
+            r.hart,
+            u8::from(r.over),
+            r.penv / 100.0,
+            r.r17 / 1e3,
+            r.rm_ck / 1e3,
+            u8::from(r.bridged),
+            // why a storm's track ends, on its last point
+            ends.get(&r.id)
+                .filter(|_| tracks
+                    .iter()
+                    .find(|t| t.id == r.id)
+                    .and_then(|t| t.points.last())
+                    .is_some_and(|p| p.step == r.step))
+                .map_or("", |s| s.as_str())
         ));
     }
     Ok(s)
@@ -1380,7 +2111,10 @@ pub struct Storm {
     pub centre: [f64; 3],
     /// +1 anticlockwise seen from above.
     pub sense: f64,
-    /// Largest surface wind \[m/s\], its radius and the outer radius \[m\].
+    /// The storm's largest surface wind \[m/s\] faded with its tropical weight w (vm × w; the
+    /// swirl's bands and eye follow it), its radius and the outer radius \[m\]. At w < 1 the
+    /// drawn wind, which the listing reports ([`Track::drawn_wind`]), is larger by (1 − w) × the
+    /// model's own wind.
     pub vm: f64,
     pub rm: f64,
     pub r0: f64,
@@ -1762,9 +2496,7 @@ fn rings(
         .collect()
 }
 
-/// The storm of a drawn track point: its profile (Chavas, Lin & Emanuel 2015) with the
-/// drawn largest wind and an outer radius min(the model vortex's r2, Chavas & Reed 2019's
-/// scale), and the table of what it adds to the model's wind and pressure.
+/// The storm of a drawn track point ([`storm_sized`]).
 pub fn storm(
     dg: &super::DetailGrid,
     geo: &Geo,
@@ -1773,6 +2505,28 @@ pub fn storm(
     p: &TrackPoint,
     air: Air,
 ) -> Option<Storm> {
+    storm_sized(dg, geo, hour, id, p, air).map(|s| s.0)
+}
+
+/// The storm of a drawn track point and its outer size: the profile (Chavas, Lin & Emanuel
+/// 2015) with the drawn largest wind and the outer radius min(the model vortex's r2,
+/// [`SIZE_FACTOR`] × Chavas & Reed 2019's scale) gives the radius of the 17.5 m/s wind r17;
+/// from it Chavas & Knaff (2022, [`rmax_ck22`]) give the radius of largest wind, and the
+/// drawn profile is CLE15's with that largest wind and that radius ([`Profile::cle15_rm`]):
+/// the outer radius follows from them (owner, ruling 3 of "open the PR now": the paper keeps
+/// the outer wind radius and the radius of largest wind, so the outer radius r0 gives).
+/// Below 20 m/s (outside their data) or where no r0 gives their radius, the first profile is
+/// drawn. Then the table of what it adds to the model's wind and pressure. Returns the storm,
+/// r17 \[m\] (NaN if the wind never reaches 17.5 m/s) and Chavas & Knaff's radius \[m\]
+/// (NaN if not used).
+pub fn storm_sized(
+    dg: &super::DetailGrid,
+    geo: &Geo,
+    hour: &Hour,
+    id: u32,
+    p: &TrackPoint,
+    air: Air,
+) -> Option<(Storm, f64, f64)> {
     let v = &p.vortex;
     let (f, beta) = geo.f_beta(v.centre);
     let l1 = outer_radius(p.pi.max(PI_MIN), f, beta);
@@ -1796,7 +2550,7 @@ pub fn storm(
     let r2 = (peak..rs.len())
         .find(|&i| model[i][0] < R0_WIND)
         .map_or(search, |i| rs[i]);
-    let mut r0 = r2.min(l1);
+    let mut r0 = r2.min(SIZE_FACTOR * l1);
     let mut prof = None;
     for _ in 0..8 {
         prof = Profile::cle15(p.vm, r0, f);
@@ -1805,7 +2559,19 @@ pub fn storm(
         }
         r0 *= 0.8;
     }
-    let prof = prof?;
+    let mut prof = prof?;
+    let r17 = match prof.radius_of(ck22::V_OUT) {
+        x if x > 0.0 => x,
+        _ => f64::NAN,
+    };
+    let rm_ck = rmax_ck22(p.vm, r17, f).unwrap_or(f64::NAN);
+    if rm_ck.is_finite() {
+        let r0_max = 0.25 * std::f64::consts::PI * geo.radius;
+        if let Some(q) = Profile::cle15_rm(p.vm, rm_ck, f, r0_max) {
+            r0 = q.r0;
+            prof = q;
+        }
+    }
     let rs: Vec<f64> = (0..=n).map(|i| r0 * i as f64 / n as f64).collect();
     let sfc = rings(
         dg,
@@ -1840,9 +2606,12 @@ pub fn storm(
         ps[i] = ps[i + 1] - dpdr * (rs[i + 1] - rs[i]);
     }
     let p_out = sfc[n][2];
+    // the storm's weight as a tropical cyclone: its whole addition fades with it, as a storm
+    // fades in or out between hours ([`StormLayer::between`])
+    let weight = p.tropical;
     let table = (0..=n)
         .map(|i| {
-            let chi = taper(rs[i], r0);
+            let chi = taper(rs[i], r0) * weight;
             let vt = prof.v[i];
             let vr = -INFLOW.tan() * vt;
             [
@@ -1854,16 +2623,43 @@ pub fn storm(
         })
         .collect::<Vec<_>>();
     let psl = sfc[0][2] + table[0][3];
-    Some(Storm {
+    let storm = Storm {
         id,
         centre: v.centre,
         sense: v.sense,
-        vm: p.vm,
+        // the storm's own strength, faded with it as its whole addition is (and as between
+        // hours, [`fade`]): its bands, eye and the clicked place's "strongest wind" fade too
+        vm: p.vm * weight,
         rm: prof.rm,
         r0,
         psl,
         table,
-    })
+    };
+    Some((storm, r17, rm_ck))
+}
+
+/// The radius \[m\] out to which the drawn surface wind of storm `s` (the azimuthal mean of the
+/// model's tangential wind and the storm's addition, as drawn, before the closure) is at least
+/// 12 m/s: the quantity Chavas & Emanuel (2010) measured (r12). NaN if it never is.
+pub fn drawn_r12(dg: &super::DetailGrid, h: &HourStorms, s: &Storm) -> f64 {
+    let n = s.table.len() - 1;
+    let rs: Vec<f64> = (0..=n).map(|i| s.r0 * i as f64 / n as f64).collect();
+    let sfc = rings(
+        dg,
+        s.centre,
+        s.sense,
+        h.geo.radius,
+        &rs,
+        Some((&h.hour.uas, &h.hour.vas)),
+        None,
+    );
+    let v: Vec<f64> = (0..=n).map(|i| sfc[i][0] + s.table[i][0]).collect();
+    // outermost crossing of 12 m/s
+    match (0..=n).rev().find(|&i| v[i] >= 12.0) {
+        None => f64::NAN,
+        Some(i) if i == n => rs[n],
+        Some(i) => rs[i] + (rs[i + 1] - rs[i]) * (v[i] - 12.0) / (v[i] - v[i + 1]),
+    }
 }
 
 /// The storm layer of the saved hour `step` from the run's tracks, closed over `dg`'s cells.
@@ -2133,6 +2929,185 @@ mod tests {
         assert!((1000e3..1150e3).contains(&r0), "{r0}");
         // no rotation: no f scale, no β scale
         assert!(outer_radius(70.0, 0.0, 0.0).is_infinite());
+    }
+
+    /// CLE15's Fig. 2: inputs (rm, Vm) = (30 km, 50 m/s), χ = 1, Ck/Cd = 1 give r0 = 847 km and
+    /// the merge (ra, Va) = (79.1 km, 31.7 m/s). The figure's f is not in the text we have;
+    /// **assumed f = 5 × 10⁻⁵ s⁻¹** (about 20°). Our route goes from (Vm, r0) back to rm.
+    #[test]
+    fn cle15_figure_2() {
+        let p = Profile::cle15_with(50.0, 847e3, 5e-5, 1.0, |_| 1.0).unwrap();
+        assert!((p.rm - 30e3).abs() < 1.5e3, "rm {}", p.rm);
+        assert!((p.ra - 79.1e3).abs() < 3e3, "ra {}", p.ra);
+        assert!((p.at(p.ra) - 31.7).abs() < 1.0, "Va {}", p.at(p.ra));
+    }
+
+    /// The drawn storm fades with the warm core (0 at 0 K, whole from WARM_CORE) and with
+    /// Hart's B (whole below HART_B − HART_RAMP, 0 from HART_B); without B, the warm core alone.
+    #[test]
+    fn tropical_weight_fades() {
+        assert_eq!(tropical_weight(0.0, None), 0.0);
+        assert_eq!(tropical_weight(-0.3, None), 0.0);
+        assert_eq!(tropical_weight(WARM_CORE, None), 1.0);
+        let mid = tropical_weight(0.5 * WARM_CORE, None);
+        assert!((mid - 0.5).abs() < 1e-12);
+        // continuous: small steps make small changes
+        let mut last = 0.0;
+        for i in 0..=1000 {
+            let w = tropical_weight(i as f64 * 1e-3, None);
+            assert!((w - last).abs() < 5e-3 && w >= last);
+            last = w;
+        }
+        assert_eq!(tropical_weight(1.0, Some(HART_B - HART_RAMP)), 1.0);
+        assert_eq!(tropical_weight(1.0, Some(HART_B)), 0.0);
+        assert_eq!(tropical_weight(1.0, Some(-30.0)), 1.0);
+    }
+
+    /// A hand-made track point at hour `h` (15°N, moving east 0.1° an hour) whose warm core
+    /// is `warm` \[K\], in a favourable environment over the sea.
+    fn point_at(h: u64, warm: f64, thick: Option<[f32; HART_BINS]>) -> TrackPoint {
+        let (la, lo) = (15f64.to_radians(), (60.0 + 0.1 * h as f64).to_radians());
+        let v = Vortex {
+            centre: [la.cos() * lo.cos(), la.cos() * lo.sin(), la.sin()],
+            cell: 0,
+            sense: 1.0,
+            psl: 100_000.0,
+            depth: 500.0,
+            wind: 15.0,
+            eta: 6e-5,
+            sea: 1.0,
+            shear: 3.0,
+            warm,
+            low: 0.2,
+            zeta: 2e-5,
+            zeta_up: 0.0,
+            full: warm >= WARM_CORE,
+            thick,
+        };
+        TrackPoint {
+            step: h * 4,
+            vortex: v,
+            pi: 70.0,
+            vi: 0.01,
+            pi_psl: 98_000.0,
+            favourable: false,
+            born: false,
+            vm: 15.0,
+            hart: None,
+            tropical: 0.0,
+            over: false,
+            bridged: false,
+        }
+    }
+
+    /// Owner, 2026-12-18, ruling 1: a storm drawn only while warm-cored; tropical again within
+    /// GAP_MAX it is drawn again with no new genesis; not tropical for longer, its drawn life
+    /// is over and the track is the model's own low.
+    #[test]
+    fn drawn_life_follows_the_warm_core() {
+        // 36 h warm, `lost` hours without a warm core, 24 h warm again (hourly, dt 900 s)
+        let run = |lost: u64| {
+            let mut t = Track {
+                id: 0,
+                points: (0..60 + lost)
+                    .map(|h| {
+                        let warm = if (36..36 + lost).contains(&h) {
+                            -0.5
+                        } else {
+                            1.0
+                        };
+                        point_at(h, warm, None)
+                    })
+                    .collect(),
+            };
+            intensify(&mut t, 900.0);
+            t
+        };
+        // a gap of at most GAP_MAX (TempestExtremes' maxgap 2 of 6-hourly steps) between two
+        // warm points is drawn across, with the weight interpolated (here 1 at both ends)
+        let t = run(10);
+        assert!(t.drawn(30), "drawn after genesis");
+        assert!(
+            t.drawn(40) && t.points[40].bridged && t.points[40].tropical == 1.0,
+            "drawn across the gap"
+        );
+        assert!(!t.points[30].bridged && !t.points[50].bridged);
+        assert!(
+            t.drawn(50) && !t.points[50].over,
+            "drawn again, no new wait"
+        );
+        assert!(t.points[50].vm > t.points[40].vm * 0.9);
+        // the longest gap drawn across: 18 h from the last warm point (h 35) to the next (h 53)
+        let t = run(17);
+        assert!((36..53).all(|i| t.drawn(i) && t.points[i].bridged));
+        // one hour longer: the life ends on the point that comes back, never drawn again (the
+        // flicker of track 1955)
+        let t = run(18);
+        assert!((36..54).all(|i| !t.drawn(i) && !t.points[i].bridged));
+        assert!(
+            (54..78).all(|i| t.points[i].over && !t.drawn(i)),
+            "over on its return"
+        );
+        let t = run(30);
+        assert!(t.points[36 + 25].over && !t.drawn(36 + 25));
+        assert!(
+            (36 + 30..90).all(|i| t.points[i].over && !t.drawn(i)),
+            "over for good"
+        );
+        // halfway through the fade the drawn wind is halfway to the model's own
+        let mut t = run(10);
+        t.points[30].tropical = 0.5;
+        let w = t.drawn_wind(30);
+        let p = &t.points[30];
+        assert!((w - 0.5 * (p.vm + p.vortex.wind)).abs() < 1e-9);
+    }
+
+    /// Chavas & Knaff (2022): eq. 7 by hand at one point, the small-f limit Rmax = Mm / Vm of
+    /// eq. 4, no radius outside their data; CLE15 from (vm, rm) gives back that rm.
+    #[test]
+    fn rmax_of_chavas_knaff() {
+        let (vm, r17, f) = (50.0, 150e3, 5e-5);
+        // by hand: ½ f R17.5 = 3.75 m/s; ratio 0.608 exp(−0.00767·32.5 − 0.00183·32.5·3.75)
+        let ratio = 0.608 * (-0.00767f64 * 32.5 - 0.00183 * 32.5 * 3.75).exp();
+        let mm = ratio * (r17 * 17.5 + 0.5 * f * r17 * r17);
+        let want = vm / f * ((1.0 + 2.0 * f * mm / (vm * vm)).sqrt() - 1.0);
+        let got = rmax_ck22(vm, r17, f).unwrap();
+        assert!((got - want).abs() < 1e-6 * want, "{got} {want}");
+        assert!((got / 1e3 - 23.9).abs() < 0.1, "{got}");
+        let m0 = 0.608 * (-0.00767f64 * 32.5).exp() * r17 * 17.5;
+        assert!((rmax_ck22(vm, r17, 0.0).unwrap() - m0 / vm).abs() < 1e-6 * m0 / vm);
+        assert!(rmax_ck22(19.9, r17, f).is_none() && rmax_ck22(vm, f64::NAN, f).is_none());
+        let p = Profile::cle15_rm(vm, 30e3, f, 5e6).unwrap();
+        assert!((p.rm - 30e3).abs() < 0.01 * 30e3, "{}", p.rm);
+        assert!((p.vm - vm).abs() < 1e-12);
+    }
+
+    /// Hart's B from the thickness around a vortex: cold air left of the motion in the north is
+    /// positive B (Hart 2003, p. 591); symmetric thickness is 0; no thickness, no B.
+    #[test]
+    fn hart_b_from_the_thickness() {
+        // thickness rising southward by 30 m across the circle: south is right of eastward
+        // motion in the north
+        let ring: [f32; HART_BINS] = std::array::from_fn(|b| {
+            let az = (b as f64 + 0.5) / HART_BINS as f64 * std::f64::consts::TAU;
+            (3000.0 - 15.0 * az.sin()) as f32
+        });
+        let flat = [3000.0f32; HART_BINS];
+        let mut pts: Vec<TrackPoint> = (0..12).map(|h| point_at(h, 1.0, Some(ring))).collect();
+        let b = hart_b(&pts, 11, 900.0).unwrap();
+        assert!(b > 10.0, "{b}");
+        pts.iter_mut().for_each(|p| p.vortex.thick = Some(flat));
+        assert!(hart_b(&pts, 11, 900.0).unwrap().abs() < 1e-3);
+        pts.iter_mut().for_each(|p| p.vortex.thick = None);
+        assert!(hart_b(&pts, 11, 900.0).is_none());
+        // through intensify: frontal all along, so not tropical
+        let mut t = Track {
+            id: 0,
+            points: (0..40).map(|h| point_at(h, 1.0, Some(ring))).collect(),
+        };
+        intensify(&mut t, 900.0);
+        assert!(t.points[39].hart.unwrap() > HART_B && t.points[39].tropical == 0.0);
+        assert!((0..40).all(|i| !t.drawn(i)));
     }
 
     #[test]

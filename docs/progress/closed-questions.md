@@ -1051,3 +1051,74 @@ Moved unchanged from `docs/progress.md` on 2026-12-05 (question 16, with the own
     Chavas papers if they give it, else one calibration on Earth; (5) PI and ventilation from the 5-daily profiles; (6)
     the open assumptions proposed and marked with a DOI; (7) idle read-ahead. Built on branch `storms` (entry
     2026-12-18): size from Chavas & Reed 2019, no calibration. Resolved.
+135. **P10: held crust pools per piece, not per plate** (entry 2026-12-18 (6)). Ruling 1 of the "#89 merged" order
+    pools per plate and per continuous coast. Each piece keeps its own cells, so a coast that runs across two pieces of
+    one plate is two pools, each making its own cells. Options: (a) keep pools per piece (as built; the pieces of a plate
+    move together, and the held volume is below 0.5 % of the start in all but one run); (b) pool across the pieces of a
+    plate in world coordinates (a coastline found over the cells the plate owns in the world). Proposal: (a). Numbered 127 at first;
+    renumbered by the owner. **Owner, 2026-12-18 ("Ruling: seed 310, option (b)"):** pools per piece accepted; leftover
+    collision crust at margin thickness accepted (row 2 passes on all seeds). Resolved.
+
+117. **Invented storms: tracks cut short** (entry "2026-12-18 — Storm statistics against Earth";
+    `docs/storm-statistics.md`, item 1). Storm lifetimes have a median of 12 h at ≥ 34 kt (observed 102 h). Each track
+    waits 24 h for genesis, then ends a median 24 h later, 77 of 83 over open sea. 31 of 83 are followed within 12 h
+    by a new track within 700 km, which then waits 24 h again. The hourly month shows the same (median 14 h, 4 of 11
+    cut), so the 6-hourly sampling is not the cause. At its last point the model vortex is still near its peak (wind
+    10.6 against 12.8 m/s, 2 hPa above its lowest pressure): it drops out of the detection (depth ≥ 200 Pa below the
+    7 × 7 mean, warm core ≥ 0.5 K, both assumptions) or of the continuation reach, rather than dying. Options: (a) leave
+    it (recorded); (b) first a diagnostic: for each ended track, which test the nearest candidate failed (no rule
+    change); (c) then a weaker test to continue a track than to start one, as published trackers do (a paper to fetch
+    first); (d) a cut track that restarts within 12 h and 700 km keeps its genesis. Expected for (c) or (d): longer
+    lifetimes and fewer, longer storms. If the 31 cuts each join one storm, the year has 52–60 storms (below every
+    observed year 1991–2020, 71–104). Not tested.
+    **Owner, 2026-12-18:** (b) the diagnostic first, then the tracking by published practice: (a) a lower threshold to
+    continue than to start, (b) a track that resumes within a stated distance and time is the same storm, no second
+    genesis wait; thresholds from the literature or marked. Then ("three answers"): identity and drawing separate, drawn
+    only while warm-cored with a smooth fade; statistics count the drawn part. Built on branch `storm-tracking` (entry
+    "2026-12-18 — Questions 116 and 117 ruled"). Resolved.
+116. **Invented storms: outer size is the Chavas & Reed bound, not a typical size** (entry "2026-12-18 — Storm
+    statistics against Earth"; `docs/storm-statistics.md`, item 2). At 87 % of the drawn points r0 = min(PI/|f|,
+    (π/2)√(U_β/β)) exactly (Chavas & Reed 2019, eq. 12), at 81 % the Rhines term: median r0 1056 km. Observed sizes:
+    median r0 423 km (Chavas & Emanuel 2010), IBTrACS ROCI median 333 km. Through gradient-wind balance from r0 the
+    pressure is too deep: median 943 hPa (observed 979), 876 hPa at 45–70 m/s, lowest 820 hPa, 9 of 83 storms below
+    Earth's lowest observed 870 hPa, shown on the maps. Chavas & Reed (2019, read) say outer size "qualitatively
+    follows" the smaller scale, compared with the zonal-median r2 of their CAM5 storms, not with observed sizes. So
+    ruling 4's "if they give the scaling, use it" was applied to a scaling whose magnitude the paper does not claim.
+    Options: (a) leave it (recorded); (b) keep the scaling and calibrate its prefactor once on Earth (median r0
+    423 km), logged as a viewer constant in `docs/tuning.md` and never touched for another planet (ruling 4's
+    fallback); (c) take the size from another paper that gives magnitudes (a fetch first). Expected for (b): a factor
+    of about 0.4, pressures near the observed (not tested). Needs the owner.
+    **Owner, 2026-12-18:** (b), calibrated once on Earth to 423 km; then replaced ("Size on r12"): the factor calibrated
+    on the measured median r12, 197 km, because the r0 of Chavas & Emanuel is derived with their own outer-model
+    constants. `SIZE_FACTOR` 0.69 (`docs/tuning.md`). Built on branch `storm-tracking`. Resolved; the pressures that
+    remain too low are question 133.
+
+131. **P10 G3b: an ice-age Earth needs ice sheets** (entry 2026-12-18 (5), PR 2). The example `earth_sl120` lowers the
+    sea by 120 m but keeps today's ice; an LGM world would also need the Laurentide and Fennoscandian ice heights
+    (and the albedo of land ice, which the model takes from snow). Options: (a) leave it, the example shows coasts only;
+    (b) fetch a published LGM topography (for example ICE-6G_C, Peltier et al. 2015, cited from memory; licence and access to
+    check first) as a palaeogeography base through `tools/fetch_reference.py`; (c) a `raise` edit (land in a region raised
+    by a given height, faded out) so a user can add ice domes by hand. Needs the owner; nothing built.
+    **Owner, 2026-12-18 ("Checkpoint answered: go for PR 3"):** numbered 118 at first, which was taken; renumbered 128, which Opus 6 holds; the owner renumbered it 131 (2026-12-18).
+    Leave the −120 m world with today's ice, named and described as "sea level only, not an ice-age world" (settings
+    file and `world.json`); a published ice-age topography is a palaeogeography file a user supplies; no hand-raise
+    edit. Closed (done on branch `p10-g3b-paint`, entry 2026-12-18 (6)).
+134. **Invented storms: how strong a storm gets (proposal from Emanuel 2000)** (entry "2026-12-18 — Questions 116 and 117
+    ruled"; owner's ruling 4 of "three answers": not changed yet). Emanuel (2000, MWR 128, 1139, read): for hurricanes
+    not limited by falling potential intensity, the lifetime maximum wind divided by PI has a nearly linear CDF, so any
+    value up to about 0.9 is about equally likely (the intercept near 0.9 he reads as PI about 10 % too high); storms
+    of tropical-storm strength have a CDF about twice as steep; hurricanes are about 40 % of his storms. Mean
+    intensification about 12 m/s per day, decay about 8 m/s per day, with a sharp peak. The model (Earth year, 92
+    storms; PI the 5-daily unventilated PI at the point of the lifetime maximum): lifetime maximum / PI 0.38 / 0.50 /
+    0.68 / 0.78 / 0.81 (10/25/50/75/90th percentile), 47 of 92 between 0.6 and 0.8, none above 0.9; 78 % reach 33 m/s
+    (IBTrACS 1991–2020: 54 %). The cause is the rule: Vm relaxes towards 0.85 × the ventilated PI with an e-folding
+    time of 1 day (Hoogewind et al. 2020), which spins a storm up at about 35 m/s per day and holds it at a plateau.
+    Options: (a) leave it (recorded); (b) Emanuel's rates in place of the e-folding: towards 0.85 × the ventilated PI
+    at 12 m/s per day, and down at 8 m/s per day once the ventilated PI or the sea no longer supports it, so short
+    lives give weaker storms without a statistic being matched; (c) as (b), and each storm's peak a fraction of the
+    ventilated PI drawn evenly from 0 to 0.9 (from its track id, so the same on every run): this reproduces Emanuel's
+    CDF by construction, so the strength record would no longer test anything. Both rates and the CDF come from North
+    Atlantic and West Pacific storms normalised by PI; on another planet they would be the same assumption. I propose
+    (b). Not built; nothing tested. **Owner, 2026-12-18 (storm checkpoint, ruling 3):** (b), not (c); the two rates are
+    observed on Earth's oceans and an assumption elsewhere (say so in the code and the record, with what would settle
+    it); log in `docs/tuning.md`; the strength statistics stay a record. Built 2026-12-18 on branch `storm-rmax` (entry 2026-12-18 (2)); land 20 m/s per day (Emanuel 2000, p. 1148; owner, step-2 ruling 4). Resolved.
