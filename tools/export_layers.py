@@ -1,9 +1,10 @@
 #!/usr/bin/env python3
 """Export map layers for other tools (map makers, game engines, GIS) at the heightmap
-resolution, from the output of tools/downscale.py.
+resolution, from the output of tools/downscale.py (statistical downscaling: `layers.json` carries
+the label).
 
 Usage:
-    python tools/export_layers.py out/<run> [--outdir out/<run>/layers]
+    python tools/export_layers.py <downscaled dir> [--outdir <downscaled dir>/layers]
 
 Writes equirectangular PNGs (row 0 = north, column 0 = 0°E, same size as the heightmap):
 - `temp_annual.png`, `temp_warmest.png`, `temp_coldest.png`: 16-bit grayscale, linear
@@ -13,6 +14,10 @@ Writes equirectangular PNGs (row 0 = north, column 0 = 0°E, same size as the he
   8-bit class index (255 = ocean);
 - `layers.json`: value ranges, class names and colours.
 """
+import os
+
+for _v in ("OMP_NUM_THREADS", "OPENBLAS_NUM_THREADS", "MKL_NUM_THREADS"):  # the machine is shared: at most 2 threads
+    os.environ[_v] = str(min(2, int(os.environ.get(_v) or 2)))
 import argparse
 import json
 import pathlib
@@ -51,17 +56,17 @@ def scale16(x, lo, hi):
 
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("run")
+    ap.add_argument("downscaled", help="the --out folder of tools/downscale.py")
     ap.add_argument("--outdir", default=None)
     a = ap.parse_args()
-    run = pathlib.Path(a.run)
-    d = run / "downscaled"
+    d = pathlib.Path(a.downscaled)
+    label = json.loads((d / "downscaled.json").read_text())["label"]
     t = np.load(d / "tas_monthly.npy").astype(float) - 273.15
     p = np.load(d / "precip_monthly.npy").astype(float)
-    codes = np.load(d / "koppen.npy")
-    out = pathlib.Path(a.outdir or run / "layers")
+    codes = np.load(d / "koppen.npy").astype(np.int16)
+    out = pathlib.Path(a.outdir or d / "layers")
     out.mkdir(parents=True, exist_ok=True)
-    meta = {"projection": "equirectangular, row 0 = north edge, column 0 = 0°E", "shape": list(codes.shape)}
+    meta = {"label": label, "projection": "equirectangular, row 0 = north edge, column 0 = 0°E", "shape": list(codes.shape)}
     for name, field, lo, hi in [
         ("temp_annual", t.mean(0), -60.0, 50.0),
         ("temp_warmest", t.max(0), -60.0, 50.0),
