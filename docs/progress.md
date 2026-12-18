@@ -4320,7 +4320,7 @@ was therefore tested on one of each:
 A locked world with continents and an ocean needs a model run; none was made, per the brief.
 
 ### Measured
-- `tools/test_atlas.py`: 29 checks, 0 failed (with `--real`).
+- `tools/test_atlas.py`: 31 checks, 0 failed (with `--real`; rule 6 was added after the review).
   - Loader rules.
   - The atlas finishes on three synthetic worlds: an Earth-like world, a locked aquaplanet, a dry locked all-land world.
   - Every layer is listed once; written files exist; every "not available" has a reason.
@@ -4381,7 +4381,13 @@ A locked world with continents and an ocean needs a model run; none was made, pe
   give Ben 1 four layers.
 - Ocean currents in an atlas: none of the five runs saved `uo`; they are written on eq6 (step 6). Wind roses come
   through the atlas on the explorer (`p9/t42_explorer`: 15 written, 4 not available, 108 s).
-- `/code-review`: see the PR. `scripts/check`: no Rust change.
+- `scripts/check`: no Rust change.
+
+### Review (`/code-review medium`) and fixes
+Two findings, both fixed and tested (rule 6):
+1. A second atlas made into the same folder could list layers of the first as written. The atlas now removes its own
+   outputs before the steps run.
+2. With `--no-geotiff`, elevation was listed as not available although `elev.npy` was written; it is now listed.
 
 ## Open questions for the owner
 

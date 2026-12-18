@@ -27,6 +27,7 @@ for _v in ("OMP_NUM_THREADS", "OPENBLAS_NUM_THREADS", "MKL_NUM_THREADS"):  # the
 import argparse
 import json
 import pathlib
+import shutil
 import subprocess
 import sys
 import time
@@ -46,6 +47,11 @@ ATLAS_LAYERS = [
     ("river_discharge", "rivers", "rivers"), ("lake_depth", "rivers", "rivers"), ("basins", "rivers", "rivers"),
 ]
 LAND_ONLY = ("koppen", "whittaker", "biotemperature", "glacier", "glacier_possible")
+# what the steps write into the atlas folder: removed before a new atlas, so nothing of an earlier one is
+# listed as written
+OWN_FILES = ("downscaled.json", "tas_monthly.npy", "precip_monthly.npy", "elev.npy", "land.npy", "koppen.npy",
+             "koppen.png", "atlas.json", "atlas.png")
+OWN_DIRS = ("further", "rivers", "layers")
 NOT_BUILT = {"orographic_precip": "layer not available: orographic precipitation (Smith & Barstad 2004, guide step 4) "
                                   "is not built yet"}
 
@@ -80,6 +86,10 @@ def make_atlas(run, out=None, res=None, data_root=None, rivers_res=None, geotiff
     if world.run.resolve() in out.resolve().parents or out.resolve() == world.run.resolve():
         raise SystemExit("--out inside the run folder: the run is only read")
     out.mkdir(parents=True, exist_ok=True)
+    for f in OWN_FILES:
+        (out / f).unlink(missing_ok=True)
+    for d in OWN_DIRS:
+        shutil.rmtree(out / d, ignore_errors=True)
     try:
         has_heightmap = world.heightmap_path() is not None
     except FileNotFoundError as e:
@@ -127,6 +137,8 @@ def make_atlas(run, out=None, res=None, data_root=None, rivers_res=None, geotiff
             files = [f"layers/{r[k]}" for k in ("png", "geotiff") if k in r]
             if name == "koppen":
                 files = ["layers/koppen.png"] + files
+            if name == "elevation" and not files and (out / "elev.npy").exists():
+                files = ["elev.npy"]  # no GeoTIFF asked (--no-geotiff); the relief has no PNG
             if files:
                 rec[name] = {"status": "written", "files": files, "unit": r.get("unit")}
             else:

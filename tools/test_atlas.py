@@ -17,6 +17,9 @@ RULE (written 2026-12-18 before the first run of this test):
    (Amended after the first run on real worlds, 2026-12-18: on a world without land the land-only layers
    Köppen, Whittaker, biotemperature, glacier and glacier_possible are "not available" naming "no land";
    the first version listed all-sea files as written.)
+6. (Added after the code review, 2026-12-18.) Making the atlas again into the same folder with a run whose
+   downscaling now fails lists no fine layer as written (nothing of the earlier atlas counts); with
+   `--no-geotiff` the elevation is written (`elev.npy`).
 5. `--real`: the same checks 2-3 on Earth (q56/t42_gate_x81), the test world (q50/records/testworld_s1),
    the locked THAI Hab 1 aquaplanet (q46/runs/hab1_both) and the locked dry THAI Ben 1 (q39b/runs/ben1_land),
    read from `out/atlas/<name>/atlas.json` written by make_atlas (the atlases are made outside the test:
@@ -150,6 +153,23 @@ def test_synthetic(tmp):
           and "precip" in why, why[:100])
 
 
+def test_review(tmp):
+    earth, _ = td.fake_world(tmp / "earth", lapse=0.005)
+    add_land(earth)
+    np.save(earth / "climatology/monthly_evap.npy", 0.5 * np.load(earth / "climatology/monthly_precip.npy"))
+    a = run_atlas(earth, tmp / "atlas", rivers_res=4.0, geotiff=False)
+    r = a["layers"]["elevation"]
+    check("6. --no-geotiff: elevation written as elev.npy", r["status"] == "written" and r["files"] == ["elev.npy"],
+          f"{r}")
+    (earth / "climatology/monthly_precip.npy").unlink()
+    a = run_atlas(earth, tmp / "atlas", rivers_res=4.0)
+    fine = ["temp_annual", "precip_annual", "koppen", "elevation", "whittaker", "biotemperature", "glacier_possible"]
+    written = [n for n in fine if a["layers"][n]["status"] == "written"]
+    check("6. a second atlas whose downscaling fails lists nothing of the first", not written
+          and not (tmp / "atlas" / "tas_monthly.npy").exists(), f"written: {written}; downscale: "
+          f"{a['steps']['downscale']['message'][:80]}")
+
+
 def test_real(root):
     for name in ("t42_gate_x81", "testworld_s1", "hab1_both", "ben1_land"):
         f = root / name / "atlas.json"
@@ -173,6 +193,8 @@ def main():
     a = ap.parse_args()
     with tempfile.TemporaryDirectory(dir=os.environ.get("TMPDIR")) as t:
         test_synthetic(pathlib.Path(t))
+    with tempfile.TemporaryDirectory(dir=os.environ.get("TMPDIR")) as t:
+        test_review(pathlib.Path(t))
     if a.real:
         test_real(pathlib.Path(a.atlas_root))
     print(f"test_atlas: {len(FAILS)} failed")
