@@ -204,7 +204,7 @@ the sea level for the world's water (row 2's water is kept, the land fraction is
 
 ## 8b. Measured, step b (2026-12-18)
 
-Same worlds and Earth's level-5 moment (`toyclim world earth worlds/earth_l5`, then `toyclim world remap`), 0.25°, 2 threads.
+Same worlds and Earth's level-5 moment (`toyclim world earth-moment worlds/earth_l5`, then `toyclim world remap`), 0.25°, 2 threads.
 
 | | seed 1 | seed 2 | seed 3 | Earth's moment | ETOPO at 0.25° |
 |---|---|---|---|---|---|

@@ -66,6 +66,7 @@ fn request(
         source,
         format,
         layout,
+        vertical: import::Vertical::default(),
         template: root().join("cases/worlds/testworld_t21.toml"),
         worlds_dir: dir.to_path_buf(),
         force: false,
@@ -185,7 +186,17 @@ fn formats_parse() {
             nlon: 4320
         }
     );
-    for bad in ["png", "i16be:2160", "i16le:ax4", "f32:2x2"] {
+    // G3b: the image formats (PNG was refused before G3b)
+    for (s, f) in [
+        ("png", Format::Png),
+        ("tiff", Format::Tiff),
+        ("geotiff", Format::GeoTiff),
+        ("auto", Format::Auto),
+    ] {
+        assert_eq!(Format::parse(s).unwrap(), f);
+        assert_eq!(f.name(), s);
+    }
+    for bad in ["gif", "i16be:2160", "i16le:ax4", "f32:2x2"] {
         assert!(Format::parse(bad).is_err(), "{bad}");
     }
     assert_eq!(Format::ETOPO5.name(), "etopo5");

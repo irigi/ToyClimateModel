@@ -2,6 +2,13 @@
 """Earth reference data for the `earth_amip` scorecard and case (SPEC.md §9.5.3).
 
     .venv/bin/python -I tools/fetch_reference.py [--download-only] [--truncations 21 42]
+    .venv/bin/python -I tools/fetch_reference.py --only etopo2022_60s   # optional sources
+
+Optional sources (`OPTIONAL`, downloaded only when named with `--only`):
+
+- `etopo2022_60s`: ETOPO 2022 surface elevation, 60 arc-seconds, as the GeoTIFF NOAA
+  distributes (466 MB); a real GDAL-written GeoTIFF for the world import of P10 (G3b,
+  `toyclim world import --format geotiff`). Nothing is derived from it here.
 
 Downloads public data with fixed URLs (no account) into `reference/raw/<source>/`, then
 writes regridded arrays to `reference/derived/`:
@@ -13,10 +20,12 @@ writes regridded arrays to `reference/derived/`:
   model's `geography` key (row 0 at 90°N, column 0 at 0°E; ≤ 0 is ocean);
 - `earth_crust1_continental.npy`: CRUST1.0 crustal type as continental (1) or oceanic (0) on its
   1° grid (180, 360), row 0 at 89.5°N, column 0 centred at 0.5°E (P10 G2: the crust type of
-  Earth's moment); `--crust1` writes only this;
+  Earth's moment); `--crust1` downloads and writes only this (with its note raw/crust1_type/SOURCE.md);
 - `SOURCES.md`: URL, download date, citation and licence of every source.
 - CERES EBAF TOA fluxes, CRE and cloud area (`*_ceres.npy`, monthly), for the P4 cloud
   comparison (`tools/cre_bands.py`).
+- IBTrACS v04r01 tropical cyclone best tracks since 1980 (raw netCDF only, read by
+  `tools/storm_stats.py`; `--only ibtracs` fetches it alone).
 
 Regridding: the source is interpolated bilinearly (periodic in longitude) onto a 0.25°
 grid, then box-averaged onto the Gaussian cells (cell edges from the Gaussian weights,
@@ -42,6 +51,7 @@ DERIVED = ROOT / "reference" / "derived"
 PSL = "https://downloads.psl.noaa.gov/Datasets"
 
 # name -> (url, file name, citation, licence)
+OPTIONAL = {"etopo2022_60s"}
 SOURCES = {
     "gpcp": (
         f"{PSL}/gpcp/precip.mon.ltm.1991-2020.nc", "precip.mon.ltm.1991-2020.nc",
@@ -117,6 +127,13 @@ SOURCES = {
         "Global Model of Earth's Crust. Geophys. Res. Abstracts 15, EGU2013-2658; "
         "http://igppweb.ucsd.edu/~gabi/rem.html (crustal type add-on, CNtype1-1.txt).",
         "no licence stated; free download, citation requested (not redistributed here)"),
+    "etopo2022_60s": (
+        "https://www.ngdc.noaa.gov/mgg/global/relief/ETOPO2022/data/60s/60s_surface_elev_gtif/"
+        "ETOPO_2022_v1_60s_N90W180_surface.tif",
+        "ETOPO_2022_v1_60s_N90W180_surface.tif",
+        "NOAA National Centers for Environmental Information (2022): ETOPO 2022 15 Arc-Second "
+        "Global Relief Model. doi:10.25921/fd45-gt74 (60 arc-second surface elevation GeoTIFF).",
+        "public domain (NOAA NCEI)"),
     "beck_kg": (
         "https://ndownloader.figshare.com/files/12407516", "Beck_KG_V1.zip",
         "Beck, H.E., Zimmermann, N.E., McVicar, T.R., Vergopolan, N., Berg, A. and Wood, "
@@ -189,6 +206,16 @@ SOURCES = {
         "HATS_global_CCl4.txt",
         "Montzka et al., NOAA GML HATS combined data set, CCl4 global means.",
         "public domain (NOAA GML)"),
+    "ibtracs": (
+        "https://www.ncei.noaa.gov/data/international-best-track-archive-for-climate-"
+        "stewardship-ibtracs/v04r01/access/netcdf/IBTrACS.since1980.v04r01.nc",
+        "IBTrACS.since1980.v04r01.nc",
+        "Knapp, K. R., Kruk, M. C., Levinson, D. H., Diamond, H. J. & Neumann, C. J. (2010): "
+        "The International Best Track Archive for Climate Stewardship (IBTrACS): unifying "
+        "tropical cyclone best track data. Bull. Amer. Meteor. Soc. 91, 363-376, "
+        "doi:10.1175/2009BAMS2755.1. Data: Gahtan, J. et al. (2024): IBTrACS Project, "
+        "Version 4r01, subset since 1980, NOAA NCEI, doi:10.25921/82ty-9e16.",
+        "publicly available from NOAA NCEI (no licence stated; citation requested)"),
 }
 
 
@@ -507,14 +534,26 @@ def main():
     ap.add_argument("--force", action="store_true", help="download again")
     ap.add_argument("--truncations", type=int, nargs="+", default=[21, 42])
     ap.add_argument("--crust1", action="store_true", help="only CRUST1.0's crust type (P10 G2)")
+    ap.add_argument("--only", nargs="+", choices=sorted(SOURCES),
+                    help="download only these sources, each with a note raw/<source>/SOURCE.md "
+                    "(nothing is derived; derived/SOURCES.md is left alone)")
     a = ap.parse_args()
     if a.crust1:
-        download(["crust1_type"], a.force)
-        write_crust1()
-        write_sources()
-        return
-    download(SOURCES, a.force)
-    if not a.download_only:
+        a.only = ["crust1_type"]
+    # optional sources (OPTIONAL) only when named with --only
+    download(a.only or [n for n in SOURCES if n not in OPTIONAL], a.force)
+    if a.only:
+        # the shared list (`derived/SOURCES.md`) is written only by a full run: a source
+        # fetched alone gets its note beside its file
+        for name in a.only:
+            url, _, cit, lic = SOURCES[name]
+            stamp = (RAW / name / "DOWNLOADED").read_text().strip()
+            (RAW / name / "SOURCE.md").write_text(
+                f"# {name}\n\n- URL: {url}\n- downloaded: {stamp}\n- citation: {cit}\n"
+                f"- licence: {lic}\n")
+        if a.crust1:
+            write_crust1()
+    elif not a.download_only:
         derive(a.truncations)
 
 

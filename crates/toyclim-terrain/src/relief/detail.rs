@@ -55,7 +55,7 @@ impl Amplitude {
     }
 }
 
-/// Earth's amplitude table (measured by `toyclim world earth`, `docs/tuning.md`) **[earth]**.
+/// Earth's amplitude table (measured by `toyclim world earth-moment`, `docs/tuning.md`) **[earth]**.
 pub fn earth_amplitude() -> Amplitude {
     Amplitude {
         continental: EARTH_CONTINENTAL.to_vec(),
@@ -63,7 +63,7 @@ pub fn earth_amplitude() -> Amplitude {
     }
 }
 
-/// (raster height \[m\], RMS of relief inside the cells \[m\]): `toyclim world earth` on ETOPO5 and
+/// (raster height \[m\], RMS of relief inside the cells \[m\]): `toyclim world earth-moment` on ETOPO5 and
 /// CRUST1.0, level 5, 500 m bins holding at least 2 × 10⁻⁴ of the sphere (2026-12-18, `docs/tuning.md`).
 #[rustfmt::skip]
 const EARTH_CONTINENTAL: &[(f64, f64)] = &[
