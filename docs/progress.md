@@ -5890,6 +5890,55 @@ Analysis only (Python, one thread). `scripts/check` before the push.
 Coupled chain segment c1 (years 50–60, 8 threads, `timeout 22h`), then c2/c3 or the viewer year by itself. Night order,
 items 2–3, follow in this entry.
 
+## 2026-12-19 — P7 overnight: item 2 sweeps, THAI Ben 1 acceptance, #111 checks (branch `bench-gray`, PR #111; worktrees `tcm-wt-physfix`, `tcm-wt-physfix2`, `tcm-wt-physfix3`)
+
+Overnight brief of 2026-12-18 (2 threads per run, never more than 4 held). Details and every number in
+`docs/benchmarks.md`. The release_cape comparison is in PR #122 (question 161).
+
+**Measured** (T21 L26 gray Kaspi & Showman cases, days 1500–3000; `tools/gray_bench.py`; wall time on 2 threads unless
+stated):
+
+| case | equator − pole rows | paper | wall |
+|---|---|---|---|
+| g = 16 | 46.1 K | 49.5 | 47 264 s (1 thread) |
+| g = 4 (p_s 0.408 bar) | non-finite day 6.3 | 30.5 | 16 s |
+| Ω_E/4 | 35.9 | 36 | 7 462 s |
+| Ω_E/2 | 37.5 | 35.5 | 10 624 s |
+| 2 Ω_E | 54.1 | 47 | 7 576 s |
+| 4 Ω_E (dt 10 min) | 66.9 | 59 | 70 624 s (1 thread) |
+| S0 600 | 52.0 | 45.5 | 7 681 s |
+| S0 1000 | 47.2 | 46.5 | 7 681 s |
+| S0 2000 | humidity abort day 199.2, T_s 312.5 K | 31.5 | 749 s |
+| 4 Ω_E T42, 30-day timing (dt 5 min) | — | — | 1 572 s |
+
+Reference Ω_E (2026-12-15): 40.4 K. Other results:
+- **THAI Ben 1 acceptance** (main 9938585, 3 829 s + 65 s build): T_s 228.3 K, albedo 0.2635, OLR 166.2 W/m². NOT MET on
+  T_s (range 209.5–223.5 K): **the third failed benchmark**, question 163.
+- **#111:** `scripts/regress --against origin/main` PASS (six cases identical, threads 1 and 2), `scripts/check` steps in
+  the release profile OK (688 s), /code-review one finding (fixed), main merged, GitHub check green; marked ready.
+
+**Expected against measured.**
+- Rotation: rises at every step, the paper's sign wherever it resolves one. Jets: one per hemisphere at 2 and 4 Ω_E, the
+  paper several: not resolved at T21 (owner); T42 needs ≈ 44 h (question 165).
+- Gravity: 9.8 → 16 the paper's sign; g = 4 below the tested pressure range (question 162).
+- S0: 600 → 1000 → 1360 falls monotonically; the paper rises 600 → 1000 by less than its reading error; S0 2000 aborts
+  above the tested temperature range (question 164).
+
+**Fixes to case files:** `allow_inconsistent = true` in the three S0 cases, which the configuration refused at load. Two
+record cases added: the T42 timing and the S0 2000 copy with 5-day output.
+
+**Failed benchmarks: 3** (items 1, 9, Ben 1). More than two block P8 unless the owner rules otherwise (questions 160, 163).
+
+**Not done:** the full T42 4 Ω_E run (owner's word, question 165); g = 4 with the release (question 162); items 4–8.
+Nothing tuned, no default changed.
+
+**Disk:** 11.4 GiB freed on the owner's request; release builds only since. `reference/derived` copied (42 MB) and
+`reference/raw` linked read-only into `tcm-wt-physfix2` for the scoring tools.
+
+**Files touched:** `docs/benchmarks.md`, `docs/progress.md`; in `cases/bench/kaspi_showman2015/`: `ks15_s{600,1000,2000}_p2_t21.toml`,
+`ks15_rot4_dt5_p2_t42_time30.toml` (new) and `ks15_s2000_p2_t21_abort200.toml` (new). Run output under
+`tcm-wt-physfix/out/bench/`.
+
 ## Open questions for the owner
 
 Latest ruling each; history in [open-questions.md](progress/open-questions.md), closed ones in
