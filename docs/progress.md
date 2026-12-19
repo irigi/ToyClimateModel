@@ -4469,6 +4469,48 @@ step (2 steps checked); not run (T42 waits, ruling 130 (f)). (4) the T21 trial i
 doc string, continent boxes fixed there): self-test passes (identical maps 100 %, threshold edges, area × land weights);
 on the bare year 1 it gives 11.5 % (the reference's desert share of the compared land, as an all-desert map must).
 
+### T21 trial ended (2026-12-19; step 6's 2–3 iterations, fault-finding only, not scored)
+From the year-1 restart to day 2191.5 at **2 threads**, same binary: **18 026 s wall = 5.01 h for 5 model years
+(60 min per model year at 2 threads**, machine full, load ≈ 17 on 16 cores). With year 1 (4349 s at 4 threads) the whole
+trial took **6.22 h** for 6 model years. rc = 0. `run_health.json` over the 5 years: **energy +0.080 W m⁻², water
++6.8e-7 mm/day** (atmosphere and system), no abort step, largest Courant 0.495 (day 1645, 42°S, σ 0.14, wind 122 m/s).
+Vegetation record (asynchronous, w = 1, tolerance 0.01; changes per land point, max over f and v):
+
+| event | day | largest | 95th pct | land mean | land-mean f | land-mean v | bucket capacity (kg m⁻²) |
+|---|---|---|---|---|---|---|---|
+| diagnosed start (from the bare years 1–2) | 730.5 | – | – | – | – | – | – |
+| jump 1 | 1461.0 | 1.000 | 0.945 | 0.159 | 0.575 | 0.864 | 200.7 |
+| jump 2 | 2191.5 | 0.709 | 0.248 | 0.065 | 0.565 | 0.863 | 199.7 |
+
+Not converged by the rule (largest 0.71 ≫ 0.01), as expected after two jumps; the area mean shrinks by 2.4× per jump,
+the largest by 1.4×. Class changes between snapshots (points with land fraction > 0.5, Gaussian weights): day 750 →
+1470 13.9 % of land, 1470 → 2191.5 6.2 %. No fault found: closure is as good as with vegetation off (CHECKPOINT 1 and the
+headless closure test), the run restarts and continues, the output fields are there.
+`tools/veg_compare.py` on day 2191.5, **for orientation, not a score** (T21, not converged): 61.7 % agreement (with
+ice 63.0 %, open shrubland as desert 56.6 %, Claussen grouping, reported only, 65.3 %); shares model / reference:
+forest 66.6 / 45.3, grass 31.5 / 43.2, desert 1.9 / 11.5 %; largest off-diagonal entries reference grass → model forest
+23.2 % and reference desert → model grass 9.8 %; Africa 41.2 %, Australia 88.7 %; land-mean capacity 199.7 kg m⁻²
+against the fixed 150.
+**Figure** `docs/figures/PV/t21_trial_unscored.png` (model classes | Ramankutty & Foley | agree/differ): the model has
+forest over the whole boreal belt up to the Arctic coast (rows at 70–85°N: annual 2 m temperature −9 to +6 °C, f 0.7–0.9,
+v = 1.0), where the reference has tundra and grassland (counted as grass), and over the prairies, the steppes and the
+Argentine pampas; the Sahara and Arabia are grass instead of desert, the only desert cells are a few in the Sahara and
+the Atacama. Two coastal Antarctic cells near 70°S, 230–265°E have forest (annual −9 to −11 °C, not snow-covered all
+year). These follow from the rules as accepted, not from a 3-D fault: the Brovkin (1997) tree form needs only an annual
+mean above −15 °C and enough rain, and v* has no temperature cut-off (module doc, questions 36 (d), 43–47); the model's
+land is warm (+3.1 K on the bare year 1) and wet (+0.48 mm/day), so it is on the forest side; and bare land at 0.22
+broadband is darker than the Sahara (trap T3). **Expected for the T42 run:** the same two errors (too much boreal and
+steppe forest, a green Sahara), with Africa the weakest continent.
+
+### Plan for the T42 acceptance (written 2026-12-19, before it starts)
+Cases `cases/bench/pv/t42_acceptance.toml` (default `brovkin1997`, judged) and `t42_acceptance_gdd.toml` (`gdd_a11`,
+reported), with expected results in their headers, committed in cd87dd0 before any T42 vegetation run. Owner,
+2026-12-19: start when `out/q56/queue.log` shows "done coupled view" with rc = 0 (not after "coupled STOP"), 4 threads,
+segments of at most 12 h, at most 24 h in all, then ask. Measured speeds for the estimate: main's T42 gate run (8 threads)
+6 years in 6.24 h; T21 here 60 min per year at 2 threads. So 24 h at 4 threads gives about 12–14 model years: the
+diagnosed start (2 years) and 5–6 jumps of the **default rule only**. The `gdd_a11` run and any continuation past 24 h
+need the owner; the stopping rule (20 jumps = 42 years) is not reachable in 24 h.
+
 ## Open questions for the owner
 
 Latest ruling each; history in [open-questions.md](progress/open-questions.md), closed ones in
