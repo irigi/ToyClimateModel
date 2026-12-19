@@ -179,8 +179,8 @@ pub struct PlateMoment {
     pub elevation: Vec<f64>,
     /// Sea level above the datum \[m\] that holds [`Plates::ocean_volume`].
     pub sea_level: f64,
-    /// World cells whose owner has no crust within two rings of the cell (a sliver narrower than a
-    /// cell at a new edge); they are shown as new ocean crust.
+    /// World cells where no piece has crust within two rings of the cell (the owner is then the
+    /// piece lowest in ψ); they are shown as new ocean crust.
     pub filled: usize,
     /// Time of the last mountain building \[Myr\] (`PlateCrust::belt`); NaN where none.
     pub belt: Vec<f64>,
@@ -693,5 +693,6 @@ impl Plates {
         self.decay_belts(dt);
         self.plumes(dt);
         self.drop_empty_pieces();
+        self.settle_pending();
     }
 }

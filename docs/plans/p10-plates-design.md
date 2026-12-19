@@ -55,6 +55,13 @@ F_p = −F_q for a pair, so one edge serves both plates and neither gap nor over
 alone would make row 9 empty, the test also limits the disagreement of the two plates about their
 edge to half a cell.
 
+*Changed 2026-12-18 (owner's ruling "seed 310, option (b)").* The owner is the piece with the smallest ψ **among those
+with crust within two rings of the cell**; only when none has, the smallest ψ, and the cell counts as shown without crust
+(`filled`, which row 9's check requires to be 0). A piece whose edge passes a gap cell with no crust behind it has
+nothing to show there: on seed 310 at 412.5 Myr piece 0 kept one cell with crust just above the inside line (ψ ≈ −0.001
+edge, never inside) and so the lowest ψ in a gap of 0.04 edge, with no inside crust within two rings. Where the piece
+lowest in ψ has crust, which was every cell of every run before, nothing changes.
+
 *Row 9's cover, changed 2026-12-17 (owner's ruling on question 103, PR E1).* The check "the crust cells of all
 pieces sum to 4π within 1 %" counted whole cells of each piece's own grid with ψ < 0. Edges often pass just
 beside a node, more often just outside (seed 103 at 450 Myr: 138 own-grid cells 0–0.1 edge outside, 80 within
@@ -305,10 +312,27 @@ fills it to its rest thickness. `turned` now comes only from arcs that build a c
 the area turned by any cause is counted (`turned_area`). **Whole cells (owner's ruling 1 of question 113).** A cell is sea floor or continental, never in between: `accrete_to`
 turns (or raises, or fills an unfinished cell of an old save) the cell nearest to the deposit's point only when the
 volume for its full rest thickness is there. What is too little for the next cell is held on the piece at that coast
-cell (a `Pending` entry, `pending.rs`). The next deposit on the piece takes what is held on its coast: entries reached
-from its first cell by a walk over sea floor and new margin within the reach of a deposit (4 belt widths, as in
-`deposit`), never across older continent, whatever thickness they were held for. Each stretch of coast a deposit reached
-keeps what is left of one partial cell; how much that is, is measured in the progress entry of 2026-12-18 (3). The held volume is a row of the budget: row 10 counts the cells and the held volume
+cell (a `Pending` entry, `pending.rs`). **Held crust is pooled per plate and per continuous coast** (owner's ruling 1
+of 2026-12-18, "#89 merged"; an *assumption*: sediment moves along a coast, no published distance, and the rule has no
+distance). An entry is held at one coast cell: the one reached first over the sea from the cell it was short for. The
+entries on one coastline of a piece (sea-floor cells next to its land, of any thickness, joined to each other) form one
+pool; when the pool holds a whole cell, the cell is made, `margin_thickness` h_ref thick, at the coast cell that takes
+margin nearest to the coast cell that received the most since the last cell (the sum of the entries there; what was left
+over from the last cell is not counted as received), and what is left is held next to it. The plate of the ruling is a
+piece here (each piece has its own cells), recorded as a question for the owner. Once a step every entry is settled: one
+whose cell is no longer a coast cell (its coast went under, collided, was cut off, or was built on), or whose coastline
+has no cell that takes margin (sea floor thicker than h/2, as a plume's: no cell can be made there), moves to the coast
+cell of a coastline with such a cell reached first over the sea (an *assumption* beyond the ruling: the crust stays on
+its plate, and its own coast no longer exists or cannot be built on); when none is so reached (a pocket of sea floor
+closed by land), it walks over the piece's land (an *assumption*: rivers carry it out). Then a pool that holds a whole
+cell makes it. The closed pocket was found in world 5 at 500 Myr: one cell of 27 km plume sea floor closed by land held
+46 cells' worth; turning such a cell instead would turn every ocean thicker than h for nothing
+(`ocean_as_thick_as_h_ref_takes_no_margin`). A piece with no coast reached over the sea from the cell a deposit was short
+for (no land of its own there, as an oceanic plate over a trench) pools the entries in the sea so reached, and makes its
+first cell where the deposit fell short when they hold a whole cell (an *assumption*); from then on it has a coast. Pools
+make cells `margin_thickness` h_ref thick, so what a collision leaves over (below one h_ref cell) becomes margin-thick
+cells; the acceptance's row 2 passes with it. Before the pooling, held crust was taken only within 4 belt widths of a deposit: 2.2–3.5 % of the start's volume was
+held at 500 Myr in 325–538 entries, most of it (in world 1, 121 of 130 cells) in entries whose coast was gone. The held volume is a row of the budget: row 10 counts the cells and the held volume
 (`budget_error`). It goes with its half when its piece is cut, and to the piece over it when its piece is deleted. Half-made
 cells came from `accrete_to` and from `deposit`'s last resort (a piece with no continental cell, when no piece takes
 margin; now held too): arcs turn a cell when its magma reaches the margin thickness, stretching makes whole cells and
@@ -410,6 +434,57 @@ only if its neighbours are at the same cap, and the renewal keeps no value large
 edge crosses (a corner of such a triangle is at most one edge from the line, so a consistent field is not touched).
 A capped value is a lower bound of the depth, so a sum ψ_p + ψ_q < 0 with p at the cap is still a true overlap.
 `rift_tests::stuck_cell_is_repaired`: −3 edges → −0.036 after one step (stays −3 without the fix).
+
+### 5.6b Old sea floor sinks: the collapsing transform (question 115, option (b), owner 2026-12-18)
+
+Before this, sea floor sank only where an edge converged by chance: at 500 Myr 23–32 % of the ocean was older than
+200 Myr (Earth about 0.22 %, Müller et al. 2008 grid), in aprons on passive margins far from any boundary.
+**Rule:** a split made to keep the number of plates (5.8) is first tried, once per call, as a collapsing transform.
+The plate that splits (the largest) is cut through its largest piece (by area, as 5.6's cut), if that piece shows sea
+floor older than `old_myr` = 200 Myr on the map (the owner's measure of old sea floor in question 115; Earth's oldest is
+about 180–200 Myr; floor under another plate is already going under and does not count). Circles tried: through the
+oldest cell and the 12 cells of the old floor's edge with the largest step in age to a neighbour, 18 directions each.
+A circle may meet no continental crust of the piece within one cell edge (shown or not: the cut parts every cell), and
+must leave on each side a fifth of the area the piece shows on the map (both halves on the map, so the transform adds a
+plate). Its centre c is the middle of its band in the piece, and every part of the band must lie less than 90° from c
+(beyond, the halves would open; so a piece is cut only across less than a half circle); the step in age across it is taken over the band with each cell weighted by its closing rate
+(the cosine of its distance from c), so the older side is older where they meet.
+The circle with the largest step is taken if the step is at least `min_step_myr` = 40 Myr (Hall et al. 2003 as cited
+by Stern & Gerya §6.4: "a fracture zone with a 40 Myr age offset" became a self-sustaining subduction zone;
+*assumption* that this one modelled case is the least offset). The plate's other pieces go whole to the side of their
+centre. The halves converge about c × n at `closing` = 0.00978 rad/Myr (Bird 2003, Table 3: subduction zones, mean
+62.3 mm/a); the pair's upper plate is the one with the younger crust where they first overlap (5.2), so the old side
+goes under the young one and makes an arc on it (5.5). Without such a path the split is a suture split or a cut as
+before; if the transform adds no plate on the map, no further split is made in that call.
+**Sources:** Stern & Gerya (2018), doi:10.1016/j.tecto.2017.10.014: §5.1.3 lists transform/fracture-zone collapse
+"due to a lateral thermal buoyancy contrast between adjacent oceanic plates of contrasting ages" among the spontaneous
+modes; Fig. 8: "old, dense lithosphere sinks asymmetrically"; §6.2: the weakness "must be a few thousand km long"
+(Izu–Bonin–Mariana 2500 km), the sequence takes 6–8 Ma and propagates "perhaps on the order of 100 mm/yr"; Hall et al.
+(2003), cited there, made a fracture zone with a 40 Myr age offset self-sustaining after about 100 km of convergence.
+Passive-margin collapse (the owner's first example, option (a)) is "not well supported by natural observations" there.
+**Assumptions:** a great circle (a transform follows a small circle about the pole; no wander); the line is placed at
+once, not propagated; the halves keep the closing motion for a newly drawn time (5.8), not until the slab is
+self-sustaining. Trenches moving into the old basin (option (c)) are not built (owner: only after asking, if more than
+5 % of the sea floor is still older than 200 Myr).
+*Versions measured* (worlds 1–3, 500 Myr; share of the ocean older than 200 Myr, largest plate as a share of the
+sphere, plates over 1 sr, largest share of the land on one plate; before: 0.33–0.38, 0.22–0.31, five or six,
+0.25–0.49). The rule was not chosen by these numbers: each change below answered a review finding.
+| version | transforms / 25 splits | old | largest plate | > 1 sr | land on one plate |
+|---|---|---|---|---|---|
+| cut the plate with the oldest floor, wherever (first) | 23 (world 1) | 0.18 | 0.82 | 2 | 0.90 |
+| on the largest plate, any piece, mean step | 15–22 | 0.11–0.17 | 0.20–0.26 | 6 | 0.29–0.36 |
+| largest piece, floor on the map, weighted step ≥ 40 Myr | 2–5 | 0.20–0.35 | 0.24–0.40 | 3–6 | 0.36–0.62 |
+| the same, any piece of the plate | 8–12 | 0.21–0.29 | 0.27–0.34 | 4–5 | 0.30–0.51 |
+| any piece, each half a fifth of the plate's area | 0–1 | 0.30–0.38 | 0.22–0.31 | 6 | 0.25–0.44 |
+| as built (largest piece, path under 90° from c, hidden continent counts) | see entry | | | | |
+
+The first version stopped parting the largest plate and the continents. Cutting any piece of the plate can split off
+a small piece (review). The rule as built is the one with every review finding answered and the same piece as 5.6's
+cut; it removes less old sea floor than the versions that ignored those findings.
+*Tests* (`rift_tests`): `transform_follows_the_age_step`, `no_transform_below_old_age`,
+`keep_number_collapses_a_transform`, `transform_meets_no_continent`, `transform_closes_along_its_whole_path`,
+`transform_only_on_the_plate_that_splits`, `no_transform_without_an_age_step`.
+
 
 ### 5.7 Hotspots
 

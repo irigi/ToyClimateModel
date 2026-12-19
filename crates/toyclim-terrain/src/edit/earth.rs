@@ -309,6 +309,9 @@ impl Default for Base {
 #[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct EarthSettings {
+    /// What the world is (written to `world.json` as `description`).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub description: Option<String>,
     #[serde(default)]
     pub base: Base,
     #[serde(default, rename = "edit")]
@@ -827,17 +830,21 @@ pub fn earth_world(
         dir,
     };
     let case = crate::world::world_case(&template, &req.name, &files.heightmap)?;
-    let case = case.replacen(
-        "written by `toyclim world import`",
-        "written by `toyclim world earth` (alternative Earth)",
-        1,
-    );
+    let case = super::relabel_case(
+        &case,
+        "`toyclim world earth` (alternative Earth)",
+        req.settings
+            .description
+            .as_deref()
+            .unwrap_or("alternative Earth"),
+    )?;
     std::fs::create_dir_all(&files.dir).map_err(|e| format!("{}: {e}", files.dir.display()))?;
     toyclim_core::io::npy::write(&files.heightmap, &h.data, &[h.nlat, h.nlon])
         .map_err(|e| format!("{}: {e}", files.heightmap.display()))?;
     let json = serde_json::json!({
         "name": req.name,
         "mode": "earth",
+        "description": req.settings.description,
         "generator": "toyclim-terrain",
         "generator_version": crate::world::GENERATOR_VERSION,
         "settings": req.settings,
@@ -896,13 +903,11 @@ pub fn remake_request(
             settings.base.file.display()
         ));
     }
-    let dir = world_json.parent().ok_or("world.json has no folder")?;
     Ok(EarthRequest {
         name: j["name"].as_str().ok_or("world.json: no name")?.into(),
         settings,
         template: PathBuf::from(j["template"].as_str().ok_or("world.json: no template")?),
-        worlds_dir: worlds_dir
-            .unwrap_or_else(|| dir.parent().unwrap_or(Path::new(".")).to_path_buf()),
+        worlds_dir: worlds_dir.map_or_else(|| super::worlds_dir_of(world_json), Ok)?,
         force: true,
     })
 }

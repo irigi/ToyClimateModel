@@ -2186,6 +2186,7 @@ fn no_storm_without_a_model_vortex() {
         vup: vec![0.0; n],
         tas: vec![300.0; n],
         sic: None,
+        thick: None,
     };
     let land = vec![0.0; n];
     let hours: Vec<(u64, Vec<storms::Vortex>)> = (0..48)
@@ -2230,4 +2231,92 @@ fn no_storm_without_a_model_vortex() {
     assert_eq!(all[0].points.len(), 12);
     assert!((0..12).all(|i| !all[0].drawn(i)));
     assert!(storms::tracks(&geo, &hours, &mut [], 3600.0).is_empty());
+}
+
+/// Question 117 (ruling 2, owner 2026-12-18): a vortex that loses its warm core continues its
+/// track but starts none (Bengtsson et al. 2007), and a track lost for less than
+/// [`storms::GAP_MAX`] and found again within reach is the same track (TempestExtremes); lost
+/// for longer, it is two.
+#[test]
+fn tracks_continue_on_a_weaker_test_and_bridge_gaps() {
+    let g = grid(32, 64);
+    let n = g.len();
+    let geo = storms::Geo {
+        nlat: g.nlat,
+        nlon: g.nlon,
+        radius: R,
+        omega: 7.292e-5,
+        lat: g.lat.clone(),
+        lon: g.lon.clone(),
+    };
+    let land = vec![0.0; n];
+    // a low at 15°N, `lon` °E, 25 hPa deep, cyclonic; warm aloft if `warm`
+    let low = |lon: f64, warm: bool| {
+        let (pc, lc) = (15f64.to_radians(), lon.to_radians());
+        let c = [pc.cos() * lc.cos(), pc.cos() * lc.sin(), pc.sin()];
+        let mut h = storms::Hour {
+            step: 0,
+            psl: vec![101_000.0; n],
+            uas: vec![3.0; n],
+            vas: vec![0.0; n],
+            u850: vec![3.0; n],
+            v850: vec![0.0; n],
+            t250: vec![225.0; n],
+            t850: vec![290.0; n],
+            uup: vec![5.0; n],
+            vup: vec![0.0; n],
+            tas: vec![300.0; n],
+            sic: None,
+            thick: None,
+        };
+        for k in 0..n {
+            let x = geo.xyz(k);
+            let d = storms::angle(c, x) * R;
+            let w = (-(d / 600e3).powi(2)).exp();
+            h.psl[k] -= 2500.0 * w;
+            if warm {
+                h.t250[k] += 3.0 * w;
+            }
+            h.t850[k] += 1.0 * w;
+            let t = [
+                c[1] * x[2] - c[2] * x[1],
+                c[2] * x[0] - c[0] * x[2],
+                c[0] * x[1] - c[1] * x[0],
+            ];
+            let (e, nn) = storms::east_north(x);
+            // broad enough for the 3 × 3 mean vorticity of this coarse grid
+            let sp = 20.0 * (d / 600e3) * (-(d / 800e3).powi(2)).exp() / (d / R).sin().max(1e-6);
+            for (uu, vv) in [(&mut h.uas, &mut h.vas), (&mut h.u850, &mut h.v850)] {
+                uu[k] += sp * (t[0] * e[0] + t[1] * e[1] + t[2] * e[2]);
+                vv[k] += sp * (t[0] * nn[0] + t[1] * nn[1] + t[2] * nn[2]);
+            }
+        }
+        h
+    };
+    let cold = storms::trackable(&geo, &low(60.0, false), &land);
+    assert_eq!(cold.len(), 1, "{cold:?}");
+    assert!(!cold[0].full);
+    assert!(storms::vortices(&geo, &low(60.0, false), &land).is_empty());
+    let warm = storms::trackable(&geo, &low(60.0, true), &land);
+    assert!(warm.len() == 1 && warm[0].full);
+    // without a warm core it starts nothing
+    let hours: Vec<(u64, Vec<storms::Vortex>)> = (0..12).map(|s| (s, cold.clone())).collect();
+    assert!(storms::all_tracks(&geo, &hours, &mut [], 3600.0).is_empty());
+    // with one first, it is followed on without
+    let hours: Vec<(u64, Vec<storms::Vortex>)> = (0..24)
+        .map(|s| (s, if s < 12 { warm.clone() } else { cold.clone() }))
+        .collect();
+    let all = storms::all_tracks(&geo, &hours, &mut [], 3600.0);
+    assert_eq!(all.len(), 1);
+    assert_eq!(all[0].points.len(), 24);
+    // lost for 10 hours, found again 4° on: one track; lost for 20 hours: two
+    let moved = storms::trackable(&geo, &low(64.0, true), &land);
+    for (lost, count) in [(10u64, 1usize), (20, 2)] {
+        let hours: Vec<(u64, Vec<storms::Vortex>)> = (0..12)
+            .map(|s| (s, warm.clone()))
+            .chain((12 + lost..24 + lost).map(|s| (s, moved.clone())))
+            .collect();
+        let all = storms::all_tracks(&geo, &hours, &mut [], 3600.0);
+        assert_eq!(all.len(), count, "lost {lost} h");
+    }
 }
