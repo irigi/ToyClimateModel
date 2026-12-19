@@ -2,7 +2,7 @@
 # repeat that point at T42 after timing 30 days, and report both"). At T21 the 4 Omega_E run has one jet per hemisphere
 # (24.9 deg, 16 m/s at sigma 0.19); KS15 Fig. 5 shows several (about three per hemisphere, read off the figure).
 # Copy of ks15_rot4_dt10_p2_t21.toml with only: truncation 42, dt 5 min (the T21 dt halved with the grid spacing),
-# length 30 days (timing only; the full 3000-day run waits for the owner if it exceeds 24 h).
+# length 30 days (timing only; the full 3000-day run needs the owner's word, 2026-12-19).
 # Climatology from day 10 (so its cost is in the timing), with the surface energy terms (owner ruling 2 of 2026-12-18).
 schema = 2
 description = "Benchmark item 2, rotation sweep: Kaspi & Showman (2015) gray aquaplanet, Omega = 4 Omega_E, dt 5 min, P2 insolation, T42 L26, 30-day timing"
