@@ -5852,6 +5852,30 @@ Analysis only (Python, one thread). `scripts/check` before the push.
 Coupled chain segment c1 (years 50–60, 8 threads, `timeout 22h`), then c2/c3 or the viewer year by itself. Night order,
 items 2–3, follow in this entry.
 
+### Coupled segment c1 (years 50–60): done, not equilibrated, warming
+`out/q56/coupled/c1`, from `out/q38/t42/b6` (last annual T_s 290.50 K). It ended rc 0 at 13:53 (11.1 h wall, 8 threads;
+for 3 h of it the gate viewer year ran beside it on 4 threads). Numbers from the chain's checks (`out/q56/coupled/chain.log`)
+and `tools/equilibrium.py`:
+- **Annual global T_s, years 51–60:** 290.74 290.97 291.07 291.06 291.15 291.21 291.30 291.40 291.49 291.59 K.
+  **Final year 291.59 K.**
+- **Drift +0.83 K/decade** (trend +0.0833 K/yr; limit 0.02). The warming is steady: +1.09 K above b6's last year, not
+  slowing.
+- **Net TOA +1.92 W m⁻²** (cumulative flux), closure residual +0.021, so TOA − residual is +1.90 (limit ±0.3).
+  Deep-ocean uptake 1.54 W m⁻². **NOT EQUILIBRATED.**
+- **Surface heat residual 3.4e-10 W m⁻²** (largest over a row interval 1.4e-8; the stop limit is 1e-3).
+- Courant max 0.78, 0 steps above 0.8. Ocean health: largest η 264, no limited cells.
+- **Sea ice** (climatology of years 51–60, cell areas from the grid weights):
+
+  | | annual mean | min / max |
+  |---|---|---|
+  | NH | 8.51 million km² | 0.49 (Sep) / 16.82 (Mar) |
+  | SH | 0.43 million km² | 0.25 (Mar) / 0.70 (Sep) |
+
+  b6's climatology had NH 10.95 (1.69 / 18.83) and SH 0.53 (0.25 / 0.87).
+- Years outside 284–292 K: 0. The chain stops on temperature only after 10 years running outside the band. At this
+  drift T_s passes 292 K about 5 years into c2, so a STOP would come in c3 if the warming goes on.
+- Segment c2 (years 60–70) started by itself at 13:53.
+
 ## 2026-12-19 (Q56-7) — Owner rulings on the slab checkpoint: the 44 stations in the viewer cases; the second viewer year, the gate Earth (branch `q56-stations`)
 
 - **Ruling 1:** the 4.91 K per doubling is recorded in READ THIS FIRST as a known limitation. No retuning.
