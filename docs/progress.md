@@ -5860,9 +5860,12 @@ its column follows when the queue reports "done coupled view" with rc=0.
 - **Hart's test acts:** 40 of 73 drawn tracks end their drawn life fading by Hart's B (24 h mean ≥ 8 m); of 4123
   drawn points 502 have B 8–10 m and 93 ≥ 10 m.
 - **Poleward counts (ruling 3 of #115, ruling 8 of the checkpoint):** drawn points poleward of 45°: 34 of 4123
-  (0.8 %, one storm, B median −0.5 m) against 64 of 1472 (4.3 %, 8 storms) at step 2 and 48 in the warm-core state;
+  (0.8 %, one storm: track 325, a February low at 55–63°N south of Iceland, B median −0.9 m, fading as B
+  climbs to 9.7 m) against 64 of 1472 (4.3 %, 8 storms) at step 2 and 48 in the warm-core state;
   poleward of 35°: 66 against 101. The model and the stream (hourly with the thickness, against 6-hourly without)
   both differ from the step-2 column, so one year cannot tell how much is Hart's test.
+- **Code review:** four findings, all on the text, all fixed (track 325 at 55–63°N had been missed; the median B; the
+  North Indian and South Indian months).
 - **Not changed:** no rule, constant or default. Question 133 stays NOT MET (19 of 62 in the band; 6 storms below
   870 hPa).
 - **Files:** `docs/storm-statistics.md` (a "gate year" column in the tables and the genesis months, a section "The
