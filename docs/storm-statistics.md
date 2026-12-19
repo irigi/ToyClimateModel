@@ -181,9 +181,12 @@ is on; 6-hourly without it there).
 - **Hart's test acts.** Of 73 drawn tracks, 40 end their drawn life fading by Hart's B (the 24 h mean at or above
   8 m, where the fade starts; 10 m is Hart's threshold). Of 4123 drawn points, 3528 have B below 8 m, 502 between 8
   and 10 m, 93 at 10 m or more.
-- **Poleward:** 34 of 4123 drawn points (0.8 %) lie poleward of 45°, all of one storm (B there median −0.5 m: a
-  symmetric low); step 2 had 64 of 1472 (4.3 %, 6-hourly points) in 8 storms. Poleward of 35°: 66 points against 101.
-  The step-2 tracks at 50–60°N and 45–57°S are gone (`gate_year/storms_tracks.png`).
+- **Poleward:** 34 of 4123 drawn points (0.8 %) lie poleward of 45°, all of one storm: track 325, a February low
+  south of Iceland (genesis 56.9°N 17.1°W, drawn 23 h at 55–63°N, 23 m/s, 936 hPa; one of the 6 North Atlantic
+  storms). Its B (24 h mean) has a median of −0.9 m and climbs to 8.5, 9.1 and 9.7 m in its last drawn hours: it fades
+  as it turns nearly frontal. Step 2 had 64 of 1472 (4.3 %, 6-hourly points) in 8 storms. Poleward of 35°: 66 points
+  against 101. The step-2 tracks at 45–57°S and in the North Pacific at 50–60°N are gone; the one in the North
+  Atlantic at 55–63°N is this low (`gate_year/storms_tracks.png`).
 - **Fewer and shorter storms:** 62 (34 reaching 64 kt) against 83 (44); observed 88.8 (47.9). The drawn lifetime
   median is 36 h (step 2: 60 h; observed 102 h); the whole tracks are longer (median 355 h against 216 h). The South
   Indian has 2 (observed range 10–23), the southern hemisphere 16 (17–36).
@@ -195,13 +198,15 @@ is on; 6-hourly without it there).
 - **Sizes:** r12 median 211 km (Chavas & Emanuel 2010: 197 km; step 2: 199); radius of largest wind 43 / 24 / 13 km at
   18–33 / 33–50 / 50–90 m/s (Knaff & Zehr eq. 6: 55 / 56 / 46 km).
 - **Figures:** `docs/figures/storms/gate_year/` (the same four as for step 2, which stay in `docs/figures/storms/`).
-  Tracks: in the tropical belts only, short; none recurves into middle latitudes, where IBTrACS's tracks of 2020 run
-  to 40–50°N (those include the extratropical stage, which Hart's test now leaves undrawn). Distributions: the drawn
+  Tracks: short, and but for track 325 (above) in the tropical belts; none recurves into middle latitudes, where
+  IBTrACS's tracks of 2020 run to 40–50°N (those include the extratropical stage, which Hart's test now leaves
+  undrawn). Distributions: the drawn
   lifetime piles up below a day; the pressures spread 800–990 hPa against the observed 900–1010 hPa.
   Basins: the North Atlantic (6) and the South Indian (2) below their lowest observed years (7, 10); the North Indian
   (8) and the South Pacific (12) inside; the South Atlantic 2 (observed 0.1 a year). Season: the northern one peaks
-  in September–October and runs on into December (5 storms; observed 1.9); the North Indian forms in July–November,
-  not in its pre-monsoon May peak; the South Indian has none from December to February, its observed peak.
+  in September–October and runs on into December (5 storms; observed 1.9); the North Indian forms in July–December,
+  not in its pre-monsoon May peak; the South Indian has one storm in January and one in March, none in December or
+  February (its observed peak is December–March).
 
 ## Hart's frontal test and the Japan lows
 
