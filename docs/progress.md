@@ -5845,6 +5845,34 @@ Analysis only (Python, one thread). `scripts/check` before the push.
 Coupled chain segment c1 (years 50–60, 8 threads, `timeout 22h`), then c2/c3 or the viewer year by itself. Night order,
 items 2–3, follow in this entry.
 
+## 2026-12-19 — Storm statistics on the gate year (`out/q56/gate_view`), a record (branch `storm-stats-q56`)
+
+Owner's order: run the storm statistics on the gate Earth's viewer year (prescribed sea temperatures; finished at
+12:57, `gate_view.done`) as its own column, read-only through a link in my `out/`, 2 threads; Hart's test with
+`thk900_600`; a record, no rule changed. The coupled year (`out/q56/coupled/view`) is still running (started 02:45);
+its column follows when the queue reports "done coupled view" with rc=0.
+- **Listing:** `tools/storm_stats.py list` on the link, 4 min 43 s on 2 threads; header `hart = on`. Rerun with the
+  binary of main at #119: identical. The run's folder was only read (`toyclim storms` writes only its CSV).
+- **Measured** (gate year against step 2 on `t42_explorer`; observed): storms 62 / 83 (88.8); reaching 64 kt 34 / 44
+  (47.9); drawn lifetime 6 / 36 / 131 h against 6 / 60 / 191 (observed 24 / 102 / 240); Knaff & Zehr band 19 of 62 /
+  28 of 83; drawn minus eq. 7 −66 / −24 / −10 hPa against −73 / −26 / −9; below 870 hPa 6 / 13, lowest 809 / 790 hPa;
+  r12 median 211 / 199 km (197).
+- **Hart's test acts:** 40 of 73 drawn tracks end their drawn life fading by Hart's B (24 h mean ≥ 8 m); of 4123
+  drawn points 502 have B 8–10 m and 93 ≥ 10 m.
+- **Poleward counts (ruling 3 of #115, ruling 8 of the checkpoint):** drawn points poleward of 45°: 34 of 4123
+  (0.8 %, one storm: track 325, a February low at 55–63°N south of Iceland, B median −0.9 m, fading as B
+  climbs to 9.7 m) against 64 of 1472 (4.3 %, 8 storms) at step 2 and 48 in the warm-core state;
+  poleward of 35°: 66 against 101. The model and the stream (hourly with the thickness, against 6-hourly without)
+  both differ from the step-2 column, so one year cannot tell how much is Hart's test.
+- **Code review:** four findings, all on the text, all fixed (track 325 at 55–63°N had been missed; the median B; the
+  North Indian and South Indian months).
+- **Not changed:** no rule, constant or default. Question 133 stays NOT MET (19 of 62 in the band; 6 storms below
+  870 hPa).
+- **Files:** `docs/storm-statistics.md` (a "gate year" column in the tables and the genesis months, a section "The
+  gate year"), figures in `docs/figures/storms/gate_year/` (the step-2 figures stay); all four opened and described.
+- **Disk (owner's order of 2026-12-18):** my `target/debug`, `out/regress` and most of `out/storm_stats*` were
+  deleted, 3435 MB freed; the listings behind the committed figures and the older columns are kept (about 18 MB).
+
 ## Open questions for the owner
 
 Latest ruling each; history in [open-questions.md](progress/open-questions.md), closed ones in
