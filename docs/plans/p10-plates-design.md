@@ -435,6 +435,57 @@ edge crosses (a corner of such a triangle is at most one edge from the line, so 
 A capped value is a lower bound of the depth, so a sum ψ_p + ψ_q < 0 with p at the cap is still a true overlap.
 `rift_tests::stuck_cell_is_repaired`: −3 edges → −0.036 after one step (stays −3 without the fix).
 
+### 5.6b Old sea floor sinks: the collapsing transform (question 115, option (b), owner 2026-12-18)
+
+Before this, sea floor sank only where an edge converged by chance: at 500 Myr 23–32 % of the ocean was older than
+200 Myr (Earth about 0.22 %, Müller et al. 2008 grid), in aprons on passive margins far from any boundary.
+**Rule:** a split made to keep the number of plates (5.8) is first tried, once per call, as a collapsing transform.
+The plate that splits (the largest) is cut through its largest piece (by area, as 5.6's cut), if that piece shows sea
+floor older than `old_myr` = 200 Myr on the map (the owner's measure of old sea floor in question 115; Earth's oldest is
+about 180–200 Myr; floor under another plate is already going under and does not count). Circles tried: through the
+oldest cell and the 12 cells of the old floor's edge with the largest step in age to a neighbour, 18 directions each.
+A circle may meet no continental crust of the piece within one cell edge (shown or not: the cut parts every cell), and
+must leave on each side a fifth of the area the piece shows on the map (both halves on the map, so the transform adds a
+plate). Its centre c is the middle of its band in the piece, and every part of the band must lie less than 90° from c
+(beyond, the halves would open; so a piece is cut only across less than a half circle); the step in age across it is taken over the band with each cell weighted by its closing rate
+(the cosine of its distance from c), so the older side is older where they meet.
+The circle with the largest step is taken if the step is at least `min_step_myr` = 40 Myr (Hall et al. 2003 as cited
+by Stern & Gerya §6.4: "a fracture zone with a 40 Myr age offset" became a self-sustaining subduction zone;
+*assumption* that this one modelled case is the least offset). The plate's other pieces go whole to the side of their
+centre. The halves converge about c × n at `closing` = 0.00978 rad/Myr (Bird 2003, Table 3: subduction zones, mean
+62.3 mm/a); the pair's upper plate is the one with the younger crust where they first overlap (5.2), so the old side
+goes under the young one and makes an arc on it (5.5). Without such a path the split is a suture split or a cut as
+before; if the transform adds no plate on the map, no further split is made in that call.
+**Sources:** Stern & Gerya (2018), doi:10.1016/j.tecto.2017.10.014: §5.1.3 lists transform/fracture-zone collapse
+"due to a lateral thermal buoyancy contrast between adjacent oceanic plates of contrasting ages" among the spontaneous
+modes; Fig. 8: "old, dense lithosphere sinks asymmetrically"; §6.2: the weakness "must be a few thousand km long"
+(Izu–Bonin–Mariana 2500 km), the sequence takes 6–8 Ma and propagates "perhaps on the order of 100 mm/yr"; Hall et al.
+(2003), cited there, made a fracture zone with a 40 Myr age offset self-sustaining after about 100 km of convergence.
+Passive-margin collapse (the owner's first example, option (a)) is "not well supported by natural observations" there.
+**Assumptions:** a great circle (a transform follows a small circle about the pole; no wander); the line is placed at
+once, not propagated; the halves keep the closing motion for a newly drawn time (5.8), not until the slab is
+self-sustaining. Trenches moving into the old basin (option (c)) are not built (owner: only after asking, if more than
+5 % of the sea floor is still older than 200 Myr).
+*Versions measured* (worlds 1–3, 500 Myr; share of the ocean older than 200 Myr, largest plate as a share of the
+sphere, plates over 1 sr, largest share of the land on one plate; before: 0.33–0.38, 0.22–0.31, five or six,
+0.25–0.49). The rule was not chosen by these numbers: each change below answered a review finding.
+| version | transforms / 25 splits | old | largest plate | > 1 sr | land on one plate |
+|---|---|---|---|---|---|
+| cut the plate with the oldest floor, wherever (first) | 23 (world 1) | 0.18 | 0.82 | 2 | 0.90 |
+| on the largest plate, any piece, mean step | 15–22 | 0.11–0.17 | 0.20–0.26 | 6 | 0.29–0.36 |
+| largest piece, floor on the map, weighted step ≥ 40 Myr | 2–5 | 0.20–0.35 | 0.24–0.40 | 3–6 | 0.36–0.62 |
+| the same, any piece of the plate | 8–12 | 0.21–0.29 | 0.27–0.34 | 4–5 | 0.30–0.51 |
+| any piece, each half a fifth of the plate's area | 0–1 | 0.30–0.38 | 0.22–0.31 | 6 | 0.25–0.44 |
+| as built (largest piece, path under 90° from c, hidden continent counts) | see entry | | | | |
+
+The first version stopped parting the largest plate and the continents. Cutting any piece of the plate can split off
+a small piece (review). The rule as built is the one with every review finding answered and the same piece as 5.6's
+cut; it removes less old sea floor than the versions that ignored those findings.
+*Tests* (`rift_tests`): `transform_follows_the_age_step`, `no_transform_below_old_age`,
+`keep_number_collapses_a_transform`, `transform_meets_no_continent`, `transform_closes_along_its_whole_path`,
+`transform_only_on_the_plate_that_splits`, `no_transform_without_an_age_step`.
+
+
 ### 5.7 Hotspots
 
 N points fixed in the world frame, drawn at the start from a random stream of their own (so that the plates do not depend
