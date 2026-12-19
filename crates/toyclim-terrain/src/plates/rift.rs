@@ -15,6 +15,30 @@
 //!    thickness and leaves a fifth of the weight on each side, with seeded wander. The plate's
 //!    other pieces go whole to the side where their own centre lies. One piece is added.
 //!
+//! A split to keep the number of plates is first tried (once per call) as a **collapsing
+//! transform** (question 115, option (b), owner 2026-12-18): the plate that splits (the largest,
+//! 5.8) is cut through its largest piece (by area, as a cut) if that piece shows sea floor older
+//! than [`RiftSettings::old_myr`] on the map (sea floor under another plate is already going under
+//! and does not count). The circles tried pass through its oldest cell and through the [`POINTS`]
+//! cells of the old sea floor's edge with the largest step in age to a neighbour, in [`DIRECTIONS`]
+//! directions each. A circle may meet no continental crust of the piece (shown or not: the cut
+//! parts every cell) and must leave on each side a fifth of the area the piece shows on the map (so
+//! both halves are on the map). Its centre c is the middle of its band in the piece, and every part
+//! of the band must lie less than 90° from c (the closing falls as the cosine of that distance and
+//! turns to opening beyond; so a piece is cut only across less than a half circle); the step in
+//! sea-floor age across it is taken over the band with each cell weighted by its closing rate (the
+//! cosine of its distance from c), so the older side is older where the halves meet. The circle
+//! with the largest step, at least [`RiftSettings::min_step_myr`], is taken. The halves converge at
+//! [`RiftSettings::closing`] about c × n, so the old side goes under the young one (the pair's
+//! upper plate is the one with the younger crust where they first overlap,
+//! [`Plates::decide_upper`]). **Source:** Stern & Gerya (2018), "Subduction initiation in nature
+//! and models: a review", Tectonophysics, doi:10.1016/j.tecto.2017.10.014, §5.1.3 and Fig. 8:
+//! spontaneous subduction initiation by "oceanic transform faults/fracture zone collapse due to a
+//! lateral thermal buoyancy contrast between adjacent oceanic plates of contrasting ages"; "old,
+//! dense lithosphere sinks asymmetrically"; the weakness "must be a few thousand km long" (§6.2;
+//! Izu–Bonin–Mariana 2500 km). No wander: a transform is a straight fault (*assumption*: a great
+//! circle, not a small circle). Without such a path the split is made as below.
+//!
 //! A cut adds its new half to every join that lists the piece it was cut from. A merge of a small
 //! oceanic piece into its mate (`pieces::MAX_PIECES`) is not followed: the sea floor it held goes
 //! with the mate's side of any suture.
@@ -66,6 +90,19 @@ pub struct RiftSettings {
     pub min_plates: usize,
     /// Amplitude of a cut's wander \[cell edges\] (design 5.6: noise of 2–4 cells). *Assumption.*
     pub wander_edges: f64,
+    /// Closing speed of a collapsing transform \[rad/Myr\], both halves together. **Source:** Bird
+    /// (2003), doi:10.1029/2001GC000252, Table 3: mean relative velocity at subduction zones,
+    /// 62.3 mm/a = 0.00978 rad/Myr on Earth.
+    pub closing: f64,
+    /// A split to keep the number of plates is a collapsing transform while some sea floor is older
+    /// than this \[Myr\]: the owner's measure of old sea floor (question 115: Earth's oldest is about
+    /// 180–200 Myr; Bird 2003 counts sea floor dated by magnetic anomalies, younger than 180 Ma).
+    pub old_myr: f64,
+    /// Smallest step in mean sea-floor age across a collapsing transform \[Myr\]. **Source:** Hall
+    /// et al. (2003), as cited by Stern & Gerya (2018, §6.4): a fracture zone "with a 40 Myr age
+    /// offset" became a self-sustaining subduction zone; *assumption* that this one modelled case is
+    /// the least offset.
+    pub min_step_myr: f64,
 }
 
 impl Default for RiftSettings {
@@ -78,6 +115,9 @@ impl Default for RiftSettings {
             opening: 0.0073,
             min_plates: 7,
             wander_edges: 2.0,
+            closing: 0.0623 / 6.371,
+            old_myr: 200.0,
+            min_step_myr: 40.0,
         }
     }
 }
@@ -89,6 +129,8 @@ pub enum RiftKind {
     Suture,
     /// A cut through the largest piece.
     Cut,
+    /// A collapsing transform through the oldest sea floor (question 115 (b)); the halves converge.
+    Transform,
 }
 
 /// A split of a plate.
@@ -280,10 +322,25 @@ impl Plates {
             let (l, c, n) = self.cut_split(plate, land, if for_number { POINTS } else { 0 })?;
             (l, c, n, RiftKind::Cut)
         };
-        let new = self.separate(&leave);
+        let opening = self.evolution.rift.opening;
+        Some(self.part(plate, &leave, (c, n), (kind, for_number), opening, since))
+    }
+
+    /// Let the pieces `leave` part from `plate` as a new plate, the halves moving apart (`speed` >
+    /// 0) or together (< 0) about c × n at |`speed`| both together, and record the split.
+    fn part(
+        &mut self,
+        plate: u64,
+        leave: &[usize],
+        (c, n): (V3, V3),
+        (kind, for_number): (RiftKind, bool),
+        speed: f64,
+        since: f64,
+    ) -> u64 {
+        let new = self.separate(leave);
         let open = cross(c, n);
         let w = self.spin(plate);
-        let half = 0.5 * self.evolution.rift.opening;
+        let half = 0.5 * speed;
         for (pl, s) in [(plate, -half), (new, half)] {
             let v = [0, 1, 2].map(|i| w[i] + s * open[i]);
             let l = dot(v, v).sqrt();
@@ -308,7 +365,161 @@ impl Plates {
             since_event_myr: since,
             path: (c, n),
         });
-        Some(new)
+        new
+    }
+
+    /// The inside crust cells of piece `p` that the piece shows on the map (the lowest ψ at the
+    /// world point; sea floor under another plate, already going under, is not counted).
+    fn shown_cells(&self, p: usize) -> Vec<bool> {
+        let pl = &self.plates[p];
+        par_map(self.grid.len(), self.threads, |k| {
+            if pl.crust[k].is_none() || !self.inside(pl.psi[k]) {
+                return false;
+            }
+            let x = pl.to_world(self.grid.pos[k]);
+            let lowest = (0..self.plates.len())
+                .map(|q| (self.psi_at(q, x), q))
+                .min_by(|a, b| a.0.total_cmp(&b.0).then(a.1.cmp(&b.1)));
+            lowest.is_some_and(|o| o.1 == p)
+        })
+    }
+
+    /// The path of a collapsing transform through piece `big` beside its old sea floor (module
+    /// text), with `k0` its oldest cell and `shown` its cells on the map: the path's centre c (the
+    /// middle of the path's band in the piece) and the normal n of its circle; None if no circle
+    /// is allowed.
+    fn transform_path(&self, big: usize, k0: usize, shown: &[bool]) -> Option<(V3, V3)> {
+        let (old_myr, min_step) = (
+            self.evolution.rift.old_myr,
+            self.evolution.rift.min_step_myr,
+        );
+        let width = self.grid.max_edge();
+        let pl = &self.plates[big];
+        let age_at = |k: usize| -> Option<f64> {
+            let c = pl.crust[k].filter(|c| !c.continental && shown[k])?;
+            Some(self.time - c.made)
+        };
+        // the piece's inside cells (the cut parts all of them): place, area shown on the map,
+        // sea-floor age shown on the map (crust under another plate is already going under), and
+        // whether it is continental (shown or not)
+        let cells: Vec<(V3, f64, Option<f64>, bool)> = (0..self.grid.len())
+            .filter_map(|k| {
+                let cr = pl.crust[k].filter(|_| self.inside(pl.psi[k]))?;
+                let a = if shown[k] { self.grid.area[k] } else { 0.0 };
+                let age = (shown[k] && !cr.continental).then_some(self.time - cr.made);
+                Some((pl.to_world(self.grid.pos[k]), a, age, cr.continental))
+            })
+            .collect();
+        // the edge of the old sea floor: old cells beside younger sea floor of the piece, the
+        // largest step first (ties: the lower cell)
+        let mut edge: Vec<(f64, usize)> = (0..self.grid.len())
+            .filter_map(|k| {
+                let a = age_at(k).filter(|&a| a > old_myr)?;
+                let young = (self.grid.neighbours[k].iter())
+                    .filter_map(|&j| age_at(j))
+                    .fold(f64::INFINITY, f64::min);
+                (young < a).then_some((a - young, k))
+            })
+            .collect();
+        edge.sort_by(|a, b| b.0.total_cmp(&a.0).then(a.1.cmp(&b.1)));
+        let mut through = vec![pl.to_world(self.grid.pos[k0])];
+        through.extend((edge.iter().take(POINTS)).map(|&(_, k)| pl.to_world(self.grid.pos[k])));
+        // (age step, n, c)
+        let mut best: Option<(f64, V3, V3)> = None;
+        for &c0 in &through {
+            let e1 = normalize(cross(
+                c0,
+                if c0[2].abs() < 0.9 {
+                    [0.0, 0.0, 1.0]
+                } else {
+                    [1.0, 0.0, 0.0]
+                },
+            ));
+            let e2 = cross(c0, e1);
+            'direction: for d in 0..DIRECTIONS {
+                let t = std::f64::consts::PI * d as f64 / DIRECTIONS as f64;
+                let n: V3 = [0, 1, 2].map(|i| t.cos() * e1[i] + t.sin() * e2[i]);
+                let (mut sides, mut band, mut path) = ([0.0; 2], Vec::new(), Vec::new());
+                for &(x, a, age, land) in &cells {
+                    let s = dot(n, x);
+                    let side = usize::from(s > 0.0);
+                    sides[side] += a;
+                    if s.abs() < width {
+                        if land {
+                            continue 'direction;
+                        }
+                        path.push(x);
+                        if let Some(age) = age {
+                            band.push((x, side, age));
+                        }
+                    }
+                }
+                if sides[0].min(sides[1]) <= 0.0
+                    || sides[0].min(sides[1]) < BALANCE * (sides[0] + sides[1])
+                {
+                    continue;
+                }
+                // c: the middle of the band, on the circle; the halves close along the whole path
+                // (the closing falls as the cosine of the distance from c and turns to opening
+                // beyond 90°)
+                let mid = path
+                    .iter()
+                    .fold([0.0; 3], |m, x| [0, 1, 2].map(|i| m[i] + x[i]));
+                let m = [0, 1, 2].map(|i| mid[i] - dot(n, mid) * n[i]);
+                if dot(m, m) <= 0.0 {
+                    continue;
+                }
+                let c = unit(m);
+                // every part of the path must close: none of it 90° or more from c (a path round
+                // most of a circle has no such centre)
+                if path.iter().any(|&x| dot(x, c) <= 0.0) {
+                    continue;
+                }
+                // the step in age across the path, each cell weighted by its closing rate, so the
+                // older side is the one that is older where the halves meet
+                let (mut sum, mut w) = ([0.0; 2], [0.0; 2]);
+                for &(x, side, age) in &band {
+                    let r = dot(x, c);
+                    sum[side] += r * age;
+                    w[side] += r;
+                }
+                if w[0] <= 0.0 || w[1] <= 0.0 {
+                    continue;
+                }
+                let step = (sum[1] / w[1] - sum[0] / w[0]).abs();
+                if step >= min_step && best.is_none_or(|b| step > b.0) {
+                    best = Some((step, n, c));
+                }
+            }
+        }
+        let (_, n, c) = best?;
+        Some((c, n))
+    }
+
+    /// A split of `plate` by a collapsing transform (module text) through its largest piece (by
+    /// area, as a cut to keep the number); returns the new plate's number.
+    pub(super) fn transform_split(&mut self, plate: u64) -> Option<u64> {
+        let &big = self.pieces_of(plate).iter().max_by(|&&a, &&b| {
+            let (wa, wb) = (self.piece_centre(a, false).1, self.piece_centre(b, false).1);
+            wa.total_cmp(&wb).then(b.cmp(&a))
+        })?;
+        // its oldest sea floor shown on the map, if older than `old_myr`
+        let shown = self.shown_cells(big);
+        let pl = &self.plates[big];
+        let (_, k0) = (0..self.grid.len())
+            .filter(|&k| shown[k])
+            .filter_map(|k| Some((self.time - pl.crust[k].filter(|c| !c.continental)?.made, k)))
+            .filter(|&(age, _)| age > self.evolution.rift.old_myr)
+            .max_by(|a, b| a.0.total_cmp(&b.0).then(b.1.cmp(&a.1)))?;
+        let (c, n) = self.transform_path(big, k0, &shown)?;
+        let since = self.time - self.last_event(plate);
+        let mut leave: Vec<usize> = (self.pieces_of(plate).into_iter())
+            .filter(|&p| p != big && dot(n, self.piece_centre(p, false).0) > 0.0)
+            .collect();
+        leave.push(self.cut(big, |x| dot(n, x).clamp(-1.0, 1.0).asin()));
+        let closing = self.evolution.rift.closing;
+        let kind = (RiftKind::Transform, true);
+        Some(self.part(plate, &leave, (c, n), kind, -closing, since))
     }
 
     /// 5.6's draw over an interval `every` \[Myr\]: each plate with more than
@@ -351,8 +562,14 @@ impl Plates {
     }
 
     /// Split the largest plate (by area) while fewer than [`RiftSettings::min_plates`] plates own
-    /// world cells ([`Plates::visible_plates`]); stops if a split does not add one.
+    /// world cells ([`Plates::visible_plates`]): by a collapsing transform
+    /// ([`Plates::transform_split`]), else along a suture or by a cut ([`Plates::split`]); stops if
+    /// a split does not add a plate.
     pub fn keep_plate_number(&mut self) {
+        // at most one collapsing transform per call. Each half keeps a fifth of the cells the piece
+        // shows on the map, so both are on the map and the transform adds a plate; if not, stop
+        // (as after a split that adds none)
+        let mut tried = false;
         loop {
             let count = self.visible_plates();
             if count >= self.evolution.rift.min_plates {
@@ -367,6 +584,16 @@ impl Plates {
             else {
                 return;
             };
+            if !tried {
+                tried = true;
+                if self.transform_split(p).is_some() {
+                    if self.visible_plates() > count {
+                        continue;
+                    }
+                    return;
+                }
+            }
+            let count = self.visible_plates();
             if self.split(p, true).is_none() || self.visible_plates() <= count {
                 return;
             }
