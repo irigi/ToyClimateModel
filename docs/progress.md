@@ -4511,6 +4511,33 @@ segments of at most 12 h, at most 24 h in all, then ask. Measured speeds for the
 diagnosed start (2 years) and 5–6 jumps of the **default rule only**. The `gdd_a11` run and any continuation past 24 h
 need the owner; the stopping rule (20 jumps = 42 years) is not reachable in 24 h.
 
+### Owner rulings after the T21 trial (2026-12-19), and what followed
+(1) the same T21 trial with `tree_form = "gdd_a11"` (`cases/bench/pv/t21_trial_gdd.toml`), 2 threads, unscored: **started**
+from the shared year-1 restart (bare until day 730.5 whatever the rule), same binary `out/pv/toyclim_10a` (10a500a on the
+defaults of e1153d6). (2) the T42 acceptance run (default rule, judged) starts when `out/q56/gate_view.done` exists, 4
+threads, ≤ 12 h a segment, 24 h in all; the watch on "done coupled view" is cancelled. A launcher
+(`out/pv/scripts/t42_seg1.sh`) waits for that file **and** for the end of the gdd trial (4 threads at most in all), then
+runs segment 1 to day 1461 (the diagnosed start and the first jump) under `timeout 12h`; its wall time sets the length
+of segment 2. (3) both T21 maps are reported when the gdd trial ends; a proposal only if gdd_a11 is clearly better; no
+T42 gdd run before the owner decides. (4) the Sahara as grass, evidence below.
+
+**Which input makes the Sahara grass (point 4).** `tools/veg_desert_inputs.py` evaluates the model's v* rule (Bathiany
+et al. 2012 eq. 1, the code's constants) on the reference's desert cells in the box 15–32°N, 20°W–40°E (32 T21 cells,
+Gaussian weights), from monthly climatologies, with the model's and the observed (GPCP `pr.npy`, NCEP `tas.npy`) inputs
+swapped one at a time:
+
+| climatology | P model / obs (mm/yr) | v* with model P, model T | obs P, model T | model P, obs T | obs P, obs T |
+|---|---|---|---|---|---|
+| trial, days 365–2191.5 (vegetated from day 730.5) | 249 / 82 | 0.62 (6 % of cells < 0.2) | 0.13 (79 %) | 0.71 (6 %) | 0.17 (70 %) |
+| year 1, bare land | 272 / 82 | 0.71 (3 %) | 0.14 (70 %) | 0.77 (0 %) | 0.17 (70 %) |
+
+**The rain decides:** the model rains 3× the observed amount on the Sahara, already on bare land (year 1: 272 mm/yr),
+so the excess is the atmosphere's, not a vegetation feedback; with the observed rain and the model's own temperature
+v* falls below the desert line on 70–79 % of the cells, while swapping the temperature changes little (GDD₀ is far above
+the rule's 900 K d everywhere). The rule's share: with both observed inputs 30 % of these cells still have v* ≥ 0.2,
+almost all on the northern edge (30.5°N, observed 100–180 mm/yr, the rule's P₁ ≈ 53 mm/yr), so the rule draws the
+desert border somewhat south of Ramankutty & Foley's even with the observed climate. Evidence only; nothing changed.
+
 ## Open questions for the owner
 
 Latest ruling each; history in [open-questions.md](progress/open-questions.md), closed ones in
