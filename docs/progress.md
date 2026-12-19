@@ -54,6 +54,10 @@ unchanged beyond sampling. Daily-mean top-of-atmosphere sunlight per T42 latitud
 **Known limitation (owner, 2026-12-19): the model Earth is more sensitive than Earth:** 2×CO₂ warms the T21 slab
 aquaplanet by 4.91 K (400 ppm slab at 296.66 K), from the cloud terms (net CRE −1.42 W/m² per doubling); no retuning,
 Earth stays frozen (entry "2026-12-19 (Q56-6)").
+**Viewer year of the gate Earth (prescribed SST): `out/q56/gate_view`** (owner, 2026-12-19; ended rc 0, marker
+`out/q56/gate_view.done`): year 7 after the x81 gate run, binary `out/q56/toyclim_view`, hourly weather (with
+`thk900_600`), 5-daily profiles, monthly maps, the 44 stations; no ocean outputs (entry "2026-12-19 (Q56-7)"). The coupled
+viewer year will be `out/q56/coupled/view`.
 
 **The plan is `SPEC.md`.** Part I (M0–M6) is accepted; Part II (§9) is milestones **P0–P11**.
 P0–P6 are closed or accepted; PRs are merged by the owner. P0–P9 and PV are
@@ -5847,6 +5851,33 @@ Analysis only (Python, one thread). `scripts/check` before the push.
 ### Running
 Coupled chain segment c1 (years 50–60, 8 threads, `timeout 22h`), then c2/c3 or the viewer year by itself. Night order,
 items 2–3, follow in this entry.
+
+## 2026-12-19 (Q56-7) — Owner rulings on the slab checkpoint: the 44 stations in the viewer cases; the second viewer year, the gate Earth (branch `q56-stations`)
+
+- **Ruling 1:** the 4.91 K per doubling is recorded in READ THIS FIRST as a known limitation. No retuning.
+- **Ruling 3, question 191:** `cases/bench/q56/coupled_t42_view{1,2,3}.toml` replaced by Opus 6's files
+  (`tcm-wt-maps/out/q191`).
+  - Compared key by key after parsing. The only differences are the stations (12 → 44), `station_fields` (5 → 39) and
+    nine more monthly maps (ps, prsn, sfcwind, shf, rsds, rlds, rlus, sfc_net, t500, after the same 58). `thk900_600`,
+    the weather stream and every other key are identical.
+  - View1 run for 6 model hours with `out/q56/toyclim_view` from the b6 restart, 1 thread: rc 0, all 44 × 39 station
+    series written. The chain reads these files when its viewer year starts.
+- **Ruling 4, the second viewer year:** `cases/bench/q56/gate_view.toml` is the gate case with unchanged physics, run
+  for one year (days 2191.5–2556.75) from the restart of `out/q56/t42_gate_x81`, with the viewer case's outputs.
+  - Left out: the ten ocean maps and the station fields uo, vo, zos. Prescribed SST has no ocean model, and the binary
+    refuses them at start. That leaves 36 station fields and 57 maps; nothing else was refused, tested one field at a
+    time.
+  - 2-day test at 4 threads: 59 s, implying about 4.3 GB a year, with 123 GB free.
+  - The run (`out/q56/gate_view.sh`, 4 threads beside the chain's 8) started at 10:08 and ended **rc 0** at 12:57
+    (10 145 s).
+  - Output **4.1 GB**: weather 3.4 GB (25 fields plus time, 8766 hours; `thk900_600` 138 MB), 5-daily snapshots 533 MB
+    (74), stations 90 MB (8766 × 44), climatology 73 MB, restart 14 MB.
+  - Run health: 0 steps above the Courant limit, 45 above the warning level (0.13 %).
+  - `out/q56/gate_view.done` was created; `queue.log` was not written.
+  - The year's global means (net TOA and rain from the cumulative fluxes): T_s 288.08 K, tas 287.83 K, net TOA
+    +2.61 W m⁻², rain 3.41 mm/day, cloud cover 0.566. The gate's years 2–6 gave net TOA +2.89 to +3.41, mean +3.15,
+    and rain 3.386.
+- Disk 116 GB free after the year. Coupled chain segment c1 untouched.
 
 ## Open questions for the owner
 
