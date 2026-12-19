@@ -5674,6 +5674,57 @@ commands on macOS or Windows.
 **Left behind (git-ignored, my worktree only):** `out/g3b/` (example worlds, 30-day runs, check logs) and `out/readme/`
 (the generated world, its 30-day run, link farms to other sessions' runs). No program of mine is running. Holding.
 
+## 2026-12-19 (Q56-6) — Slab checkpoint: the 400 / 800 ppm pair on the x81 defaults; the coupled chain started (branch `q56-slab-checkpoint`)
+
+Owner's night order, item 1. Binary `out/q56/toyclim_defaults` (e1153d6), T21 aquaplanet, 20 m slab + sea ice, TSIS-1 Sun,
+continued from the question-30 year-45 restarts for 30 years (46–75). Both runs ended rc 0 (02:42 and 02:43, 13.9 h). The
+coupled chain started by itself at 02:45 (segment c1, 8 threads, from `out/q38/t42/b6`, whose last annual T_s is 290.50 K).
+The chain was not touched. Numbers from `diagnostics.csv` (daily rows) and `tools/equilibrium.py` (net TOA from the
+cumulative flux), years 66–75 unless stated.
+
+| | 400 ppm | 800 ppm |
+|---|---|---|
+| global T_s, years 66–75 | **296.655 K** | **301.567 K** |
+| global T_s, years 56–75 | 296.602 K | 301.600 K |
+| near-surface air, years 66–75 | 296.387 K | 301.515 K |
+| final year (75) | 296.758 K | 301.418 K |
+| T_s drift, years 66–75 | −0.094 K/decade | **−0.442 K/decade** |
+| T_s drift, years 56–75 | +0.098 K/decade | −0.070 K/decade |
+| year-to-year SD of T_s (66–75) | 0.110 K | 0.149 K |
+| net TOA (cumulative flux) | −0.032 W m⁻² | −0.083 W m⁻² |
+| closure residual | −0.069 W m⁻² | −0.052 W m⁻² |
+| TOA − residual (limit ±0.3) | +0.037 | −0.031 |
+| `tools/equilibrium.py` | **EQUILIBRATED** | **NOT EQUILIBRATED** (trend −0.044 K/yr, limit 0.02) |
+| ASR / OLR (daily rows) | 245.12 / 245.19 | 247.04 / 247.14 |
+| planetary albedo | 0.2797 | 0.2741 |
+| SW / LW / net CRE (daily rows) | −59.94 / +31.10 / −28.84 | −58.51 / +28.24 / −30.27 |
+| sea-ice fraction (climatology, grid weights) | 0 | 0 |
+
+Annual T_s, years 66–75: 400 ppm 296.71 296.79 296.82 296.59 296.56 296.51 296.55 296.59 296.69 296.76;
+800 ppm 301.67 301.72 301.74 301.73 301.62 301.50 301.52 301.45 301.31 301.42.
+
+- **2×CO₂ warming of T_s: 4.91 K** on years 66–75, 5.00 K on years 56–75, 4.90 K on years 46–75. Near-surface air:
+  5.13 K. **Outside 2.5–4 K** (the owner's expectation); inside P4 criterion 4's recorded range 1.5–6 K. The question-30
+  pair on the defaults of 2026-12-11 gave +3.53 K (800 ppm not equilibrated then).
+- **The 800 ppm run fails the trend test.** Its energy balance passes (−0.031 W m⁻² against the residual), and its 20-year
+  trend is −0.07 K/decade. It warmed to 301.74 K by year 68 and then fell by 0.3–0.4 K over years 69–74. The year-to-year
+  SD is 0.15 K. For independent years that noise gives a 10-year trend a standard error of 0.017 K/yr, and −0.044 K/yr
+  is 2.7 of those; slab years are not independent, so this is a rough guide. The run is not continued (no order to). The warming figure moves by 0.1 K with the window chosen.
+- **400 ppm T_s 296.66 K is above P4 criterion 4's 283–293 K**, as the question-30 run was (297.1 K on r6). Recorded only.
+- What makes the warming large (800 minus 400, daily rows): clear-sky ASR +0.49 W m⁻², clear-sky OLR −0.90 W m⁻², net
+  CRE −1.42 W m⁻². The SW CRE weakens by 1.43 and the LW CRE by 2.86. No sea ice in either run, so no ice feedback.
+- **Expectation for the coupled run.** At fixed SST the x81 gate's net TOA is +3.15 W m⁻², +3.81 more than path N's −0.66
+  on the same SSTs. This is about the size of a CO₂ doubling's forcing. b6 equilibrated on the defaults before x81, so the
+  coupled segments should warm from b6's 290.50 K. With this pair's sensitivity, several kelvin is possible. The chain
+  logs STOP if T_s leaves 284–292 K for 10 years. This is an expectation, not a measurement; the segments will show it.
+
+### Checks
+Analysis only (Python, one thread). `scripts/check` before the push.
+
+### Running
+Coupled chain segment c1 (years 50–60, 8 threads, `timeout 22h`), then c2/c3 or the viewer year by itself. Night order,
+items 2–3, follow in this entry.
+
 ## Open questions for the owner
 
 Latest ruling each; history in [open-questions.md](progress/open-questions.md), closed ones in
