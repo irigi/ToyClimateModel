@@ -5895,6 +5895,13 @@ items 2–3, follow in this entry.
 Latest ruling each; history in [open-questions.md](progress/open-questions.md), closed ones in
 [closed-questions.md](progress/closed-questions.md).
 
+164. **Item 2, S0 2000: humidity abort above the tested temperature range** (docs/benchmarks.md, item 2). The run
+    stops on day 199.2 at the supported humidity limit (q > 0.1 for 101 steps; recorded, not raised); a copy with
+    5-day output stops at the same step. Global T_s 312.5 K on day 195, still rising (net TOA +10 W/m²), above the
+    tested range 285–302 K from about day 30. Do you rule it like item 9's 0.3 bar point (outside the tested range,
+    not a failure; the S0 sweep judged on 600 / 1000 / 1360: 52.0 / 47.2 / 40.4 K against the paper's 45.5 / 46.5 /
+    42 K), or count it?
+
 165. **Item 2, 4 Ω_E at T42: the full run is ≈ 44 h** (docs/benchmarks.md, item 2). The jet count is not resolved at
     T21 (one jet per hemisphere; KS15 Fig. 5 several). The 30-day T42 timing (dt 5 min, 2 threads) took 1 572 s, no
     abort, largest Courant 0.35. 3000 days (spin-up 1500 + mean 1500, as KS15) would take ≈ 44 h on 2 threads,
