@@ -1,0 +1,95 @@
+# Exoplanet benchmarks (P7): cases, expected results, measured results
+
+Living table of the P7 benchmark items (SPEC.md §9, P7; guide `docs/plans/guides/exoplanet-benchmarks.md`). Updated as runs
+finish; every row names its case and the date measured. The expected result of each case is committed in the case file
+header before its run. **No tuning on any benchmark** (CLAUDE.md, SPEC.md §10): a failure is recorded with its evidence.
+
+Rules applied here:
+- P-2 (SPEC.md): one model and other physics → ±30 %, ±6 K, ±6°; several models → their range widened by half its width on
+  each side; sweeps → sign and monotony.
+- More than two failed benchmarks block P8 (SPEC.md). The count is kept in the last column.
+- Owner rulings of 2026-12-18: item 1 fast case is recorded NOT MET (224.0 K against ~240 K), no further change; THAI Ben 1
+  counts only after its acceptance run; the 0.3 bar point of item 9 is outside the tested range (`docs/tested-range.md`) and
+  is not a failure; items 3–8 (full physics) run as acceptance runs one at a time.
+- Analysis: `tools/gray_bench.py RUN --locked LON` (gray runs). "Rows" = the outermost Gaussian rows (the paper comparison).
+
+## Status
+
+Measured on T21 L26 (the papers use T85 L30 or similar), 2026-12-18 unless dated otherwise.
+
+| Item | Case(s) | Measured | Paper | Verdict | Counts toward the P8 limit |
+|---|---|---|---|---|---|
+| 1 Merlis & Schneider, fast (Ω_E) | `merlis_schneider2010/ms10_fast_z0_t21` (C1); `ms10_fast_lwms_t21` (C1+C2, the paper's longwave form) | night min T_s 225.6 K (C1), **224.0 K** (C1+C2); night mean 245.4 → 242.3 K; global 263.0 → 260.7 K | night T_s "does not fall below ∼240 K" | **NOT MET** (owner ruling, 2026-12-18) | **yes (1)** |
+| 1 Merlis & Schneider, slow (Ω_E/365) | `ms10_slow_z0_t21`; `ms10_slow_lwms_t21` | night min 245.4 K (C1), 244.2 K (C1+C2); night mean 246.0 → 244.9 K; precip max 13.1 → 12.1 mm/day at the substellar point | ≥ 240 K; ≥ 40 mm/day at the subsolar point | night criterion met; rain maximum low (T21) | no |
+| 2 Kaspi & Showman, rotation, flux, gravity sweeps | `kaspi_showman2015/ks15_*_p2_t21` (nine cases) | reference point of the three sweeps: Ω_E, g = 9.8, S0 1360 with SBM convection and a jw06 start (`ks15_rot1_p2_t21`, 2026-12-15, days 1500–3000, the binary of that date): eq − pole rows **40.4 K** (paper ≈ 40–42), one jet at ±36° (34 m/s), Hadley edge 24.9°. (`ks15_p1_iso_p2_t21`, 40.0 K, is item 9's 1 bar point, with no convection scheme and an isothermal start: not the reference here.) **g = 16** (`ks15_g16_p2_t21`, 2026-12-19, 1 thread, 47 264 s): eq − pole rows **46.1 K** (bands 42.1), global T_s 297.3, equatorial 309.8, one jet at 30.5° (33 m/s), Hadley edge 27.9°: rises from 40.4 K at g = 9.8 (+5.7 K), the paper's sign (42.5 → 49.5 K, Fig. 18a); **g = 4** (`ks15_g4_p2_t21`, p_s 0.408 bar to keep Earth's atmospheric mass): went non-finite on day 6.3 (step 454), vertical Courant number 3751 at σ 0.10, 13.8° latitude, the signature of the 0.3 bar crash of question 91; 0.408 bar is below the tested range (0.5–3 bar, `docs/tested-range.md`): stopped and reported (question 162), not counted until ruled. **2 Ω_E** (`ks15_rot2_p2_t21`, 2026-12-19, 2 threads, 7 576 s): eq − pole rows **54.1 K** (bands 49.5), global T_s 298.2, equatorial 308.2, one jet at 24.9° (20 m/s), Hadley edge 23.3°: rises from 40.4 K (+13.7 K; paper 40 → 47 K, Fig. 8a), the paper's sign. **S0 600** (`ks15_s600_p2_t21`, 2026-12-19, 2 threads, 7 681 s): eq − pole rows **52.0 K** (bands 47.9), global T_s 254.0, equatorial 268.6, one jet at 47.1° (21 m/s), Hadley edge 24.3°: above 40.4 K at S0 1360 (+11.6 K; paper 42 → 45.5 K, Fig. 11b), the paper's sign; the paper's curve is not monotonic (peak near S0 1000), so the S0 verdict waits for 1000 and 2000. **S0 1000** (`ks15_s1000_p2_t21`, 2026-12-19, 2 threads, 7 681 s): eq − pole rows **47.2 K** (bands 43.1), global T_s 281.3, equatorial 293.9, one jet at 36.0° (24 m/s), Hadley edge 24.4°. Along S0 600 → 1000 → 1360 we fall 52.0 → 47.2 → 40.4 K. The paper reads 45.5 → 46.5 → 42 K (peak near 750): 1000 → 1360 has the paper's sign; 600 → 1000 is +1 K in the paper against −4.8 K here, but the paper's step is smaller than its reading error (±1.5–2 K), so the paper's sign there is not resolved. My reading only, verdict after S0 2000. **S0 2000** (`ks15_s2000_p2_t21`, 2026-12-19, 2 threads): **humidity abort** (q > 0.1 kg/kg for 101 consecutive steps, the supported limit, SPEC.md §9.4.4) on day 199.2, 749 s; energy closure +0.14 W m⁻² over the 199 days; no output after day 0 (output every 500 days). The 200-day copy with output every 5 days (`ks15_s2000_p2_t21_abort200`, 730 s) stops at the same step (14 340): global T_s 298.9 / 304.1 / 309.3 / 310.9 / 312.4 / **312.5 K** on days 20 / 40 / 80 / 120 / 160 / 195, still rising (ASR 351, OLR 341 W m⁻² on day 195); global huss 0.042. It leaves the tested range of global T_s (285–302 K) near day 30. The S0 sweep is judged on 600 / 1000 / 1360 until ruled (question 164). **Ω_E/2** (`ks15_rot2nd_p2_t21`, 2026-12-19, 2 threads, 10 624 s): eq − pole rows **37.5 K** (bands 34.1), global T_s 294.6, equatorial 305.3, one jet at 41.5° (47 m/s), Hadley edge 34.5°. **Rotation sweep, equator − pole:** Ω_E/8 30.9 (2026-12-15 binary), Ω_E/4 35.9, Ω_E/2 37.5, Ω_E 40.4 (2026-12-15 binary), 2 Ω_E 54.1, 4 Ω_E 66.9 K, rising at every step; paper 29, 36, 35.5, 40, 47, 59 K: the same sign at every step the paper resolves (its Ω_E/4 → Ω_E/2 step, −0.5 K, is inside its reading error). Sign and monotony met on the temperature contrast, my reading; the jet count is not resolved at T21 (T42 timing queued). **Ω_E/4** (`ks15_rot4th_p2_t21`, 2026-12-19, 2 threads, 7 462 s): eq − pole rows **35.9 K** (bands 32.5), global T_s 294.4, equatorial 303.9, jets at 58.1° (51 m/s) and at the equator (2.8°, 25 m/s, superrotating), Hadley edge 42.6°: below 40.4 K at Ω_E (−4.5 K; paper 40 → 36 K, Fig. 8a), the paper's sign; with the scouting Ω_E/8 run of 2026-12-15 (30.9 K, paper ≈ 29) the slow side is monotonic so far (Ω_E/2 queued). **4 Ω_E** (`ks15_rot4_dt10_p2_t21`, dt 10 min, 2026-12-19, 1 thread, 70 624 s): eq − pole rows **66.9 K** (bands 62.4), global T_s 300.4, equatorial 311.2, Hadley edge 21.8°: 40.4 → 54.1 → 66.9 K at Ω_E, 2, 4 Ω_E, rising and monotonic (paper 40 → 47 → 59 K), the paper's sign. **Jet count:** one broad jet per hemisphere at 2 and 4 Ω_E (at σ 0.19, 4 Ω_E: u rises to 15 m/s at 25–30° and falls steadily poleward, no second maximum; at σ 0.87 one maximum near 36–42°). KS15 Fig. 5 shows the subtropical and eddy-driven jets separate at 2 Ω_E and several jets per hemisphere at 4 Ω_E (about three, my reading of the contours, no printed count). The jet count is recorded as **not resolved at T21** (owner, 2026-12-19), not as a failure; as the guide asks, the 4 Ω_E point is to be repeated at T42 after a 30-day timing (`ks15_rot4_dt5_p2_t42_time30`, dt 5 min, queued). **T42 timing** (`ks15_rot4_dt5_p2_t42_time30`, 2026-12-19, 2 threads, dt 5 min, climatology from day 10): 30 days in **1 572 s** (0.019 model days/s), largest Courant 0.35, no abort. A 3000-day T42 run would take ≈ 157 000 s ≈ **44 h on 2 threads** (≈ 22–25 h on 4 if it scales, not measured): over the 24-hour limit, so it waits for the owner's word (question 165). Item 2 is not judged until then. S0 600 / 1000 / 2000 queued (their first start was refused at load, see below) | sign and monotony of each sweep | open (g 9.8 → 16, Ω_E → 2 Ω_E, S0 1360 → 600, Ω_E → Ω_E/4 → 2 → 4 Ω_E: right sign; jet count not resolved at T21 for 2 and 4 Ω_E (not a failure), T42 timing queued, the full T42 run needs the owner's word; g = 4 stopped, question 162) | — |
+| 3 THAI Ben 1 | `thai/ben1_land_t21` | **acceptance run** 2026-12-19 on main 9938585 (`sw_form = star_bands`, the default since #58), 1098 d, mean days 366–1098, 2 threads, **3 829 s run + 65 s build**: global T_s **228.3 K**, planetary albedo **0.2635**, OLR **166.2 W m⁻²**, ASR 165.6, net TOA −0.63; day / night T_s 260.3 / 194.2 K (max 311.9, min 176.3); night side: sensible heat −9.2 W m⁻² (air to ground), LW down 71.9, LW up 81.7; energy closure −0.046 W m⁻². (Scouting with the old shortwave: 228.2 K, albedo 0.253.) | Turbet et al. (2022) Table 4, four models: T_s 213–220 K → widened 209.5–223.5; albedo 0.27–0.30 → 0.255–0.315; OLR 160–164 → 158–166 | T_s **4.8 K above** the widened range: **NOT MET**; albedo inside; OLR 0.2 W m⁻² above. Its global T_s (228 K) is far below the tested range of global T_s (285–302 K, `docs/tested-range.md`), which the model checks only at the start (warned on day 0.01 at 284.7 K): whether that removes it from the count, as the 0.3 bar point of item 9, is the owner's (question 163) | **yes (3), unless ruled otherwise** |
+| 3 THAI Hab 1 | `q46/hab1_keys_both` | scouting 246.8 K, albedo 0.197 (inside) | Sergeev et al. (2022) | open | — |
+| 4–8 | — | not yet run as acceptance runs | — | open | — |
+| 9 Kaspi & Showman, pressure (no convection scheme) | `ks15_p03_iso_p2_t21`, `ks15_p1_iso_p2_t21`, `ks15_p3_iso_p2_t21` | 0.3 bar: humidity abort (q > 0.1) on day 122.5. 1 → 3 bar (days 1500–3000): equator − pole rows 40.0 → 40.1 K (bands 36.0 → 36.1); equatorial T_s 306.0 → 311.5 K; global 296.8 → 302.8 K; jet 30.5° both (28 → 14 m/s) | equator − pole 46 / 42 / 37 K (Fig. 15c); equatorial T_s 295 / 301 / 305 K (Fig. 14b) | 0.3 bar outside the tested range, **not a failure** (owner ruling 4). 1 → 3 bar: equatorial T_s rises (sign right); equator − pole does not fall (+0.1 K against −5 K): **NOT MET** on its sign (measured 2026-12-18) | **yes (2)** |
+
+Failed benchmarks so far: **3** (items 1, 9 and THAI Ben 1 of item 3), measured 2026-12-19. The limit is two: **P8 is blocked** unless the owner rules otherwise (questions 160 and 163). STOP AND REPORT: no fix, no tuning.
+
+The instellation sweep cases (`ks15_s600/s1000/s2000_p2_t21`) declared `instellation` 32–47 % away from the value the Earth star and orbit give, and the configuration refuses that without `allow_inconsistent = true`: S0 2000 stopped at load on 2026-12-19 (0 s). The key was added to `[orbit]` of the three files (S0 is the swept quantity; nothing else changed); a one-day run of each of the five queued KS15 cases then loaded, and `meta.json` records instellation 2000 (derived 1360.006).
+
+## Item 1: night-side diagnosis of the fast case (owner ruling 2 of 2026-12-18; evidence only, no new run)
+
+Question: does the night-side air match the paper and only the ground is cold? Tool: `tools/ms10_night.py RUN`, from the
+saved output only. Air temperature at 850 and 500 hPa and T_s are time means (days 365–1460); the lowest-level and 700 hPa
+temperatures and the downward longwave are from the final saved state (day 1460, synthesised from the restart and checked
+against the saved p_s to 0.004 Pa), and the downward longwave is recomputed there with the run's own gray scheme. The
+sensible heat was not saved: it is the residual of the slab's time-mean balance (no ocean transport), σT_s⁴ + LE − LW↓,
+which mixes a snapshot with time means. The paper prints no night-side air temperatures or surface fluxes; its figures were
+read from arXiv:1001.5117v1 (Fig. 1 surface temperature, Fig. 13a antisolar temperature section, 10° of longitude, contour
+interval 10 K), so the paper values below are ±5 K readings.
+
+Antisolar section (mean of the T21 columns within 6° of the antisolar meridian), `ms10_fast_lwms_t21`:
+
+| latitude | T_s | lowest level (σ 0.993) | 850 hPa | 700 hPa | 500 hPa | paper near surface (Fig. 13a) | paper σ 0.5–0.8 (Fig. 13a) |
+|---|---|---|---|---|---|---|---|
+| 2.8° | 245.3 | 248.7 | 253.2 | 285.5 | 275.5 | ~245–250 (inside a closed 250 K contour: inversion) | 260–270 (inside the 260 K contour) |
+| 13.8° | 242.2 | 244.3 | 257.1 | 274.8 | 272.9 | ~250 | 260–270 |
+| 36.0° | 236.2 | 236.0 | 252.9 | 252.2 | 260.8 | ~245–255 | ~260 |
+| 47.1° | 234.3 | 235.6 | 253.2 | 255.0 | 255.8 | ~250–255 | ~255–260 |
+| 69.2° | 250.5 | 252.0 | 256.9 | 259.0 | 254.9 | ~250 | ~250 |
+| 85.8° | 230.5 | 233.5 | 248.5 | 236.6 | 237.7 | 240–250 | 240–250 |
+
+Night-side means (cos zenith ≤ 0, area-weighted): T_s 242.1 K, lowest level 244.7, 850 hPa 255.7, 500 hPa 265.0.
+The night minimum of the mean T_s, 224.2 K, is at the pole row (85.8° S, 5.6° E); there the lowest level is 226.4 K, 850 hPa
+238.6 K. In the paper's Fig. 1 (fast) no 240 K contour appears near either pole: the polar surface lies between 240 and 250 K.
+
+Surface energy, night-side means [W m⁻², downward positive into the surface where marked]:
+
+| run | LW up (σT_s⁴) | LW down (final state) | latent (up) | sensible (down, residual) |
+|---|---|---|---|---|
+| `ms10_fast_lwms_t21` | 195.6 | 184.6 | 0.8 | 11.8 |
+| `ms10_fast_z0_t21` | 205.8 | 193.9 | 1.0 | 12.9 |
+| `ms10_slow_lwms_t21` | 203.7 | 204.1 | 0.0 | −0.4 |
+| `ms10_slow_z0_t21` | 207.6 | 207.6 | 0.0 | 0.1 |
+
+At the fast case's night minimum: LW up 143, LW down 114, latent −0.6, sensible (residual) +28.
+
+**Record (accepted by the owner, 2026-12-18): the cold ground follows cold air.** Near-surface night air is 10–20 K colder
+than the paper at 35–50° and at the poles, and 10–20 K warmer aloft at low latitudes. No fix, no tuning.
+
+What is **measured** (model output, numbers above):
+1. T_s is 1–4 K below the lowest-level air along the whole antisolar section, and 2.2 K below it at the night minimum.
+2. Lowest-level air on the antisolar section: 233–236 K at 35–50° and at 86°, 249 K at the equator.
+3. Low-latitude air aloft at the antisolar equator: 275 K at 500 hPa (time mean), 285 K at 700 hPa (final state).
+4. C2 lowered the night-side downward longwave by 9.3 W m⁻² (193.9 → 184.6) and the lowest-level air by 4.7 K
+   (249.4 → 244.7), both final states. The night-side sensible heat to the ground stays ~12 W m⁻², as a remainder.
+5. Slow case: night-side LW up = LW down within 0.4 W m⁻², latent and sensible ~0 (remainder).
+
+What is **my reading** (paper figures read by eye, ±5 K, no printed values; and interpretation):
+1. Paper near-surface night air (Fig. 13a): ~245–255 K at |φ| < 60°, 240–250 K near the poles. Against item 2 of the
+   measured list, the model is 10–20 K colder at 35–50° and at the poles (±5 K), and matches at the equator.
+2. Paper air at σ 0.5–0.8 at low latitudes: 260–270 K. Against item 3, the model is 10–20 K warmer (±5 K).
+3. Paper polar T_s (Fig. 1): 240–250 K (no 240 K contour near either pole).
+4. Interpretation: since the ground stays within a few kelvin of the air, the cold ground is a cold-air problem, not a
+   surface-exchange problem. A ground tens of kelvin below the air, which a missing sensible flux would give, is not seen.
+5. Slow case: the section matches Fig. 9a near the surface (~245 against just under 250) and at 850 hPa (270 against
+   260–270), within the reading error.
+
+The paper prints and plots no night-side surface fluxes, so the surface terms are compared only through the
+temperatures they imply. From 2026-12-18 the benchmark cases save `shf` (sensible, surface → air positive), `lhf`,
+`rlus`, `rlds` and `sfc_net` as climatology maps (owner ruling 2), so later diagnoses need no remainder; the runs above
+predate that.

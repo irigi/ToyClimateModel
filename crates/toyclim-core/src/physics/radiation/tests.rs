@@ -265,6 +265,44 @@ fn solver_reproduces_gray_longwave() {
     }
 }
 
+/// The same with the Merlis & Schneider (2010) form (`lw_form`), humid, at p_s ≠ p₀.
+#[test]
+fn solver_reproduces_gray_longwave_merlis_schneider() {
+    let half: Vec<f64> = (0..=20).map(|k| k as f64 / 20.0).collect();
+    let geo = Geometry::new(&half, 0.97e5);
+    let l = 20;
+    let t: Vec<f64> = (0..l).map(|k| 200.0 + 4.0 * k as f64).collect();
+    let q: Vec<f64> = (0..l)
+        .map(|k| 0.015 * ((k as f64 + 0.5) / 20.0).powi(3))
+        .collect();
+    let planet = Planet::earth();
+    let ctx = geo.ctx(&planet, None, 1800.0);
+    let mk = || GrayRadiation {
+        tau_eq: 1.2,
+        f_linear: 1.0,
+        tau_q: planet.gravity / 980.0,
+        lw_form: super::LwForm::MerlisSchneider,
+        ..Default::default()
+    };
+    let mut st1 = state(&t, Some(&q));
+    let mut s1 = ocean(290.0, [0.3, 0.3]);
+    let mut d1 = vec![0.0; 5];
+    mk().apply(&ctx, &mut st1, &mut s1, &mut d1, &mut Workspace::new(l));
+    let two = TwoStream::new(
+        Box::new(GrayOpacity { gray: mk() }),
+        &super::spectrum::Spectrum::Blackbody(5772.0),
+    );
+    let mut st2 = state(&t, Some(&q));
+    let mut s2 = ocean(290.0, [0.3, 0.3]);
+    let mut d2 = vec![0.0; 5];
+    two.apply(&ctx, &mut st2, &mut s2, &mut d2, &mut Workspace::new(l));
+    assert!((d1[1] - d2[1]).abs() < 1e-9, "OLR {} vs {}", d1[1], d2[1]);
+    assert!((s1.lw_down - s2.lw_down).abs() < 1e-9);
+    for k in 0..l {
+        assert!((st1.dt[k] - st2.dt[k]).abs() < 1e-15, "level {k}");
+    }
+}
+
 /// Moist-adiabatic column at surface temperature `ts` with relative humidity `rh` below a
 /// 200 K isothermal stratosphere (as Koll & Cronin 2018), on L26 at 1000 hPa; the
 /// humidity above the tropopause stays at its tropopause value.
