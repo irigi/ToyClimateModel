@@ -5876,6 +5876,28 @@ and `tools/equilibrium.py`:
   drift T_s passes 292 K about 5 years into c2, so a STOP would come in c3 if the warming goes on.
 - Segment c2 (years 60–70) started by itself at 13:53.
 
+### Coupled segment c2 (years 60–70): done, not equilibrated, the warming slowing
+`out/q56/coupled/c2`, from c1's restart. It ended rc 0 at 00:05 on 2026-12-20 (10.2 h wall, 8 threads).
+- **Annual global T_s, years 61–70:** 291.63 291.65 291.77 291.74 291.80 291.94 291.88 291.89 291.99 291.995 K.
+  **Final year 291.995 K.**
+- **Drift +0.42 K/decade** (trend +0.0416 K/yr; limit 0.02), half of c1's +0.83.
+- **Net TOA +1.20 W m⁻²** (c1 +1.92), closure residual +0.020, so TOA − residual is +1.18 (limit ±0.3). Deep-ocean
+  uptake 1.11 W m⁻² (c1 1.54). **NOT EQUILIBRATED.**
+- **Surface heat residual 2.9e-10 W m⁻²** (largest over a row interval 1.7e-8).
+- Courant max 0.80, 0 steps above 0.8. Ocean health: largest η 266, no limited cells.
+- **Sea ice** (climatology of years 61–70):
+
+  | | annual mean | min / max |
+  |---|---|---|
+  | NH | 7.54 million km² | 0.26 (Sep) / 15.50 (Mar) |
+  | SH | 0.38 million km² | 0.25 (Mar) / 0.58 (Sep) |
+
+  Both are below c1's (8.51 and 0.43).
+- Years outside 284–292 K: 0. The last year is 0.005 K under the upper bound. A STOP on temperature needs 10 years
+  running above 292 K, so in c3 it comes only if all ten of c3's years are above 292 K (the count runs across
+  segments and is 0 now).
+- Segment c3 (years 70–80) started by itself at 00:05.
+
 ## 2026-12-19 (Q56-7) — Owner rulings on the slab checkpoint: the 44 stations in the viewer cases; the second viewer year, the gate Earth (branch `q56-stations`)
 
 - **Ruling 1:** the 4.91 K per doubling is recorded in READ THIS FIRST as a known limitation. No retuning.
