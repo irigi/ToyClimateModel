@@ -1,6 +1,6 @@
 //! Tests of the coasts step (`coasts`).
 
-use super::coasts::{shift_coasts, CoastSettings, CAP};
+use super::coasts::{shift_coasts, CoastSettings, CAP_MAX};
 use super::raster::{rasterise, Raster, RasterSettings};
 use super::raster_tests::moment;
 use super::{FineGrid, Moment};
@@ -39,7 +39,8 @@ fn raster(m: &Moment) -> Raster {
 }
 
 /// The continental area lands on the history's to within a pixel, the solid and water volumes on the
-/// history's to round-off, no displacement passes the cap, and no two continents are joined.
+/// history's to round-off, no displacement passes the largest cap, no two continents are joined and no
+/// sea larger than a cell is cut off.
 #[test]
 fn holds_area_and_volumes() {
     let m = world();
@@ -54,7 +55,8 @@ fn holds_area_and_volumes() {
         rep.volumes.land_error < 1e-12 && rep.volumes.water_error < 1e-12,
         "{rep:?}"
     );
-    assert!(rep.coast_move_max <= CAP + 1e-12, "{rep:?}");
+    assert!(rep.coast_move_max <= CAP_MAX + 1e-12, "{rep:?}");
+    assert_eq!(rep.seas_cut_cell, 0, "{rep:?}");
     assert_eq!(rep.joined, 0, "{rep:?}");
     assert!(rep.pieces_before >= 2, "{rep:?}");
     assert!(rep.level > 0.3 && rep.level < 0.7, "{rep:?}");
@@ -113,4 +115,16 @@ fn far_from_margins_unchanged() {
         repn.margin_pixels,
         rep.margin_pixels
     );
+}
+
+/// A world without continental crust stays without it, and its report is finite.
+#[test]
+fn ocean_world() {
+    let m = moment(3, |_, rng| -4000.0 + 300.0 * rng.uniform());
+    let mut r = raster(&m);
+    let rep = shift_coasts(&m, &mut r, &on(), 5, 2);
+    assert!(r.continental.iter().all(|&c| !c), "{rep:?}");
+    assert_eq!(rep.continental_after, 0.0);
+    assert!(rep.land_volume_before.is_finite() && rep.water_volume_before.is_finite());
+    assert!(r.z.iter().all(|v| v.is_finite()));
 }

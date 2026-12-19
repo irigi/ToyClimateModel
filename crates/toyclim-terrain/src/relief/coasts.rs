@@ -1,24 +1,34 @@
-//! G2 between steps a and b: coasts finer than the cells (owner's ruling on question 200, item 3, and
-//! the rulings of 2026-12-19; design `docs/plans/p10-g2-relief.md`, section 8e).
+//! G2 between steps a and b: coasts finer than the cells (owner's ruling on question 200, item 3; the
+//! rulings of 2026-12-19 and on question 201; design `docs/plans/p10-g2-relief.md`, section 8e).
 //!
 //! In the history a continental margin is a cell edge, so the raster's continental slope follows the
 //! icosphere's cells and the grid shows (question 123). Here the crust type becomes a sample of a
 //! smooth field and its margin gets detail at every scale down to a pixel:
 //!
-//! 1. χ(p): the cells' type (1 continental, 0 oceanic) smoothed by a normalised Gaussian of width
-//!    [`SIGMA`] cell spacings around every point (the cells within three rings); its 0.5 contour lies
-//!    on the cells' bisectors where the margin is straight and rounds its corners.
+//! 1. χ(p): the cells' type (1 continental, 0 oceanic) smoothed by a normalised Gaussian of width σ
+//!    (settings; [`SIGMA`] cell spacings by default) around every point, over the cells within
+//!    ⌈3σ/s + [`CAP_MAX`]⌉ + 1 rings, plus a narrow bump at every thin cell (an island, a one-cell
+//!    arm or strait) whose centre the smoothing puts on the wrong side of 0.5, so that they stay.
+//!    The bare margin is χ's 0.5 contour.
 //! 2. δ(p): a displacement along n̂ = ∇χ/|∇χ| (toward the continent), δ = τ(p) A s n(p): n is unit
-//!    fractal noise (gradient-noise octaves as in step b, spectral slope [`COAST_BETA`]), A
-//!    [`COAST_AMPLITUDE`] in cell spacings s, τ = 1 − fade(d/s) a taper that is 1 on χ's 0.5 contour
-//!    and 0 from one cell spacing away (d = |χ − 0.5| / |∇χ|). |δ| is capped at [`CAP`] s, so a coast
-//!    moves inside its cells and never across an ocean cell.
-//! 3. The pixel at p takes the relief and the type found at p' = p + δ n̂: z'(p) = z(p') (bilinear on the
+//!    fractal noise (gradient-noise octaves as in step b, spectral slope β), A in cell spacings s,
+//!    τ = 1 − fade(d / ([`TAPER`] s)) with d = |χ − 0.5| / |∇χ| the distance to the bare margin.
+//! 3. The local cap (ruling on question 201, item 2): |δ| ≤ min([`CAP`] w, [`CAP_MAX`] s), w the
+//!    distance from the bare margin to the nearest other bare margin on the side the coast moves into
+//!    (across the sea when it advances, across the land when it retreats), over a fan of rays ±60°
+//!    about the normal ([`FAN_DEG`]), searched to [`CAP_MAX`]/[`CAP`] s. The margin point is found by
+//!    marching from the pixel along the normal. Both caps are then smoothed over a few pixels. Wide oceans get room, narrow seas stay open. Pieces
+//!    that would still join two of the history's continents are undone (their changed pixels take
+//!    back the raster's type and height).
+//! 4. The pixel at p takes the relief and the type found at p' = p + δ n̂: z'(p) = z(p') (bilinear on the
 //!    raster), continental where χ(p') > ℓ. To first order χ(p') = χ(p) + |∇χ| δ, i.e. the margin is the
-//!    ℓ contour of χ + N with N = |∇χ| δ (the accepted design); the exact form keeps type and heights
-//!    together. ℓ is chosen so that the continental area equals the history's (ruling 3), per world.
-//! 4. The water volume and the solid volume ∫ z are brought to the history's (G1's sums) by
-//!    [`super::means::hold_volumes`] (one factor on land heights, one on sea depths; ruling 2).
+//!    ℓ contour of χ + N with N = |∇χ| δ (the accepted design). ℓ is chosen so that the continental
+//!    area equals the history's, per world.
+//! 5. The water volume and the solid volume ∫ z are brought to the history's (G1's sums) by
+//!    [`super::means::hold_volumes`] (one factor on land heights, one on sea depths).
+//!
+//! Counted, not repaired: continental pieces that join two of the history's continents, and seas cut
+//! off from the ocean they belonged to.
 //!
 //! The noise is seeded from the world's seed; every pixel is computed alone and every sum runs serially
 //! in pixel order, so the result does not depend on the thread count.
@@ -27,28 +37,53 @@ use super::detail::{frame, gradient_noise};
 use super::means::{history_volumes, hold_volumes, VolumeReport};
 use super::raster::Raster;
 use super::{par_rows, Moment};
-use crate::grid::{dot, normalize, Icosphere, Rng};
+use crate::grid::{cross, dot, normalize, Icosphere, Rng};
 
-/// Width of the Gaussian that smooths the cells' type, in cell spacings **[choice]**: half a spacing
-/// keeps χ's 0.5 contour within the margin cells and makes it smooth.
-pub const SIGMA: f64 = 0.5;
-/// Largest displacement, in cell spacings (owner, question 200 ruling item 3) **[owner]**.
+/// Width of the Gaussian that smooths the cells' type, in cell spacings **[choice]**: of those tried
+/// (0.5, 0.75, 1.0, 1.25, with the bumps) the smallest whose bare 0.5 contour no longer shows the
+/// cells' corners, and the largest that keeps every piece of the history (from 1.0 two-cell arms and
+/// straits break) (`docs/figures/P10/g2/coasts_sigma.png`); 180 km at level 5.
+pub const SIGMA: f64 = 0.75;
+/// The bumps that keep the history's pieces: a thin cell (at most [`BUMP_THIN`] neighbours of its own
+/// type: an island, a one-cell arm or strait) whose centre the smoothing puts on the wrong side of 0.5
+/// gets a Gaussian of width [`BUMP_WIDTH`] cell spacings that brings its centre to 0.5 ± [`BUMP_MARGIN`]
+/// **[choice]**. Other cells are left to the smoothing (that is what removes the corners).
+pub const BUMP_WIDTH: f64 = 0.35;
+pub const BUMP_MARGIN: f64 = 0.1;
+pub const BUMP_THIN: usize = 2;
+/// Length of the taper, in cell spacings **[choice]**: longer than the largest move, so a margin can
+/// reach its cap.
+pub const TAPER: f64 = 2.0;
+/// Largest move as a share of the local width of sea or land **[owner]** (question 201).
 pub const CAP: f64 = 0.45;
-/// Spectral slope of the displacement noise **[candidate, not fitted]**: the fit on ETOPO
-/// (`tools/g2_coast_stats.py`) lies beyond the cap (question 201, `docs/progress.md`); 3.0 is the
-/// candidate measured there.
-pub const COAST_BETA: f64 = 3.0;
-/// RMS displacement, in cell spacings **[candidate, not fitted]** (question 201).
-pub const COAST_AMPLITUDE: f64 = 0.3;
+/// Largest move in cell spacings, "about one cell" **[owner]** (question 201).
+pub const CAP_MAX: f64 = 1.0;
+/// Directions of the search for the other margin, about the normal \[°\] **[choice]**: a fan, so a
+/// strait or bay at an angle to the normal is found.
+pub const FAN_DEG: [f64; 5] = [-60.0, -30.0, 0.0, 30.0, 60.0];
+/// The caps are made smooth fields: a minimum over ±[`CAP_MIN_PX`] pixels, then a mean over
+/// ±[`CAP_MEAN_PX`] **[choice]** (a cap that jumps between neighbouring pixels breaks the coast into
+/// pixel fragments).
+pub const CAP_MIN_PX: usize = 2;
+/// A ray's crossing counts as another margin only from this distance off the margin along the
+/// normal, in pixels **[choice]**: nearer, an oblique ray meets its own coast's pixel staircase.
+pub const HIT_MIN_PX: f64 = 2.0;
+pub const CAP_MEAN_PX: usize = 3;
+/// Spectral slope of the displacement noise **[earth]**: fitted on ETOPO (`docs/tuning.md`).
+pub const COAST_BETA: f64 = 3.75;
+/// RMS displacement, in cell spacings **[earth]**: fitted on ETOPO (`docs/tuning.md`).
+pub const COAST_AMPLITUDE: f64 = 0.85;
 
 /// The settings of the coasts step.
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct CoastSettings {
-    /// Run the step (else the raster goes to step b as it is). Off by default until question 201 is
-    /// ruled.
+    /// Run the step (else the raster goes to step b as it is). Off by default until the owner has
+    /// seen the report (ruling on question 201, item 7).
     pub on: bool,
     pub beta: f64,
     pub amplitude: f64,
+    /// σ in cell spacings.
+    pub sigma: f64,
 }
 
 impl Default for CoastSettings {
@@ -57,6 +92,7 @@ impl Default for CoastSettings {
             on: false,
             beta: COAST_BETA,
             amplitude: COAST_AMPLITUDE,
+            sigma: SIGMA,
         }
     }
 }
@@ -66,9 +102,13 @@ impl Default for CoastSettings {
 pub struct CoastReport {
     pub beta: f64,
     pub amplitude: f64,
-    /// Mean spacing of neighbouring cells \[km\].
+    pub sigma: f64,
+    /// Mean spacing of neighbouring cells and σ \[km\].
     pub spacing_km: f64,
-    /// The contour level ℓ chosen (ruling 3).
+    pub sigma_km: f64,
+    /// Cells that needed a bump to stay on their side.
+    pub bumps: usize,
+    /// The contour level ℓ chosen.
     pub level: f64,
     /// Continental area: the history's (Σ A_c over continental cells), the raster's pixels before, after.
     pub continental_history: f64,
@@ -80,22 +120,33 @@ pub struct CoastReport {
     /// Largest |δ| at a pixel whose land/sea changed \[cell spacings\]: a bound on how far a coast moved
     /// (the old coast lies between p and p').
     pub coast_move_max: f64,
-    /// Share of the margin pixels (a 4-neighbour of the other crust type, after) where the cap acted.
-    pub cap_share: f64,
-    /// Margin pixels after.
+    /// Margin pixels after (a 4-neighbour of the other crust type).
     pub margin_pixels: usize,
-    /// Connected continental pieces after that join pixels of two or more pieces before (the rule "never
-    /// across an ocean cell to another continent"); 0 expected.
+    /// Shares of the margin pixels where the cap acted: in all, set by a narrow sea, by a narrow land,
+    /// by [`CAP_MAX`].
+    pub cap_share: f64,
+    pub cap_sea_share: f64,
+    pub cap_land_share: f64,
+    pub cap_max_share: f64,
+    /// RMS of δ over the margin pixels \[cell spacings\].
+    pub delta_rms_margin: f64,
+    /// Continental pieces after that join pixels of two or more of the history's pieces (forbidden; 0
+    /// expected), and the pieces before and after (4-connected, longitude wrapped).
     pub joined: usize,
-    /// Continental pieces before and after (4-connected, longitude wrapped).
+    /// Pieces that joined two of the history's continents and were undone, and the pixels undone.
+    pub joined_undone: usize,
+    pub undone_pixels: usize,
     pub pieces_before: usize,
     pub pieces_after: usize,
+    /// Seas cut off: oceanic pieces after that are not the largest part of the history's oceanic piece
+    /// they lie in; their number, how many are larger than one mean cell, and their total area.
+    pub seas_cut: usize,
+    pub seas_cut_cell: usize,
+    pub seas_cut_area: f64,
     /// The raster's land and water volumes before the hold, relative to the history's.
     pub land_volume_before: f64,
     pub water_volume_before: f64,
     pub volumes: VolumeReport,
-    /// RMS of the displacement over the margin pixels \[cell spacings\].
-    pub delta_rms_margin: f64,
 }
 
 fn fade(t: f64) -> f64 {
@@ -126,8 +177,39 @@ fn rings(g: &Icosphere, rings: usize) -> Vec<Vec<u32>> {
         .collect()
 }
 
-/// χ and its tangent gradient at the unit vector `q` from the cells `cand`.
-fn chi(g: &Icosphere, t: &[f64], cand: &[u32], sigma: f64, q: [f64; 3]) -> (f64, [f64; 3]) {
+/// χ and its tangent gradient at the unit vector `q` from the cells `cand`: the smoothed type plus the
+/// bumps that keep every cell centre on its own side (`bump` per cell, width `sb`).
+fn chi(f: &Field, cand: &[u32], q: [f64; 3]) -> (f64, [f64; 3]) {
+    let (mut x, mut gr) = smooth(f.g, f.t, cand, f.sigma, q);
+    let s2 = f.sb * f.sb;
+    for &c in cand {
+        let b = f.bump[c as usize];
+        if b == 0.0 {
+            continue;
+        }
+        let p = f.g.pos[c as usize];
+        let d = [q[0] - p[0], q[1] - p[1], q[2] - p[2]];
+        let w = b * (-dot(d, d) / (2.0 * s2)).exp();
+        x += w;
+        for k in 0..3 {
+            gr[k] -= w * d[k] / s2;
+        }
+    }
+    let r = dot(gr, q);
+    (x, [gr[0] - r * q[0], gr[1] - r * q[1], gr[2] - r * q[2]])
+}
+
+/// What χ is made of.
+struct Field<'a> {
+    g: &'a Icosphere,
+    t: &'a [f64],
+    sigma: f64,
+    sb: f64,
+    bump: Vec<f64>,
+}
+
+/// The smoothed type alone and its tangent gradient.
+fn smooth(g: &Icosphere, t: &[f64], cand: &[u32], sigma: f64, q: [f64; 3]) -> (f64, [f64; 3]) {
     let s2 = sigma * sigma;
     let (mut sw, mut st) = (0.0, 0.0);
     let (mut gw, mut gt) = ([0.0; 3], [0.0; 3]);
@@ -197,14 +279,31 @@ fn noise(r: &Raster, first: f64, beta: f64, seed: u64, threads: usize) -> Vec<f6
     sum.iter().map(|v| v / n).collect()
 }
 
-/// Bilinear value of the raster `z` at the unit vector `q` (longitude wrapped, rows clamped).
-fn bilinear(r: &Raster, z: &[f64], q: [f64; 3]) -> f64 {
-    let (nlat, nlon) = (r.grid.nlat, r.grid.nlon());
+/// Fractional row and column of the unit vector `q` on the fine grid (pixel centres at integers).
+fn grid_coords(r: &Raster, q: [f64; 3]) -> (f64, f64) {
     let st = r.grid.step();
     let lat = q[2].clamp(-1.0, 1.0).asin();
     let lon = q[1].atan2(q[0]).rem_euclid(2.0 * std::f64::consts::PI);
-    let fi = ((std::f64::consts::FRAC_PI_2 - lat) / st - 0.5).clamp(0.0, (nlat - 1) as f64);
-    let fj = lon / st - 0.5;
+    (
+        (std::f64::consts::FRAC_PI_2 - lat) / st - 0.5,
+        lon / st - 0.5,
+    )
+}
+
+/// The pixel containing the unit vector `q`.
+fn pixel_of(r: &Raster, q: [f64; 3]) -> usize {
+    let (nlat, nlon) = (r.grid.nlat, r.grid.nlon());
+    let (fi, fj) = grid_coords(r, q);
+    let i = ((fi + 0.5).floor().max(0.0) as usize).min(nlat - 1);
+    let j = ((fj + 0.5).floor() as i64).rem_euclid(nlon as i64) as usize;
+    i * nlon + j
+}
+
+/// Bilinear value of the raster `z` at the unit vector `q` (longitude wrapped, rows clamped).
+fn bilinear(r: &Raster, z: &[f64], q: [f64; 3]) -> f64 {
+    let (nlat, nlon) = (r.grid.nlat, r.grid.nlon());
+    let (fi, fj) = grid_coords(r, q);
+    let fi = fi.clamp(0.0, (nlat - 1) as f64);
     let i0 = (fi.floor() as usize).min(nlat - 1);
     let i1 = (i0 + 1).min(nlat - 1);
     let a = fi - i0 as f64;
@@ -251,6 +350,95 @@ pub(crate) fn pieces(mask: &[bool], nlat: usize, nlon: usize) -> (Vec<u32>, usiz
     (label, n as usize)
 }
 
+/// Labels (sorted) of the pieces of `after` that contain pixels of two or more pieces of `before`.
+fn joined_pieces(before: &[bool], after: &[bool], nlat: usize, nlon: usize) -> Vec<u32> {
+    let (lb, _) = pieces(before, nlat, nlon);
+    let (la, na) = pieces(after, nlat, nlon);
+    let join = join_flags(&lb, &la, na);
+    (0..na as u32).filter(|&a| join[a as usize]).collect()
+}
+
+/// For every piece of `after` (labels `la`), whether it holds pixels of two pieces of `before` (`lb`).
+fn join_flags(lb: &[u32], la: &[u32], na: usize) -> Vec<bool> {
+    let mut first = vec![u32::MAX; na];
+    let mut join = vec![false; na];
+    for w in 0..la.len() {
+        if la[w] == u32::MAX || lb[w] == u32::MAX {
+            continue;
+        }
+        let a = la[w] as usize;
+        if first[a] == u32::MAX {
+            first[a] = lb[w];
+        } else if first[a] != lb[w] {
+            join[a] = true;
+        }
+    }
+    join
+}
+
+/// Pieces of `after` that contain pixels of two or more pieces of `before` (the masks' pieces).
+fn joined(before: &[bool], after: &[bool], nlat: usize, nlon: usize) -> (usize, usize, usize) {
+    let (lb, nb) = pieces(before, nlat, nlon);
+    let (la, na) = pieces(after, nlat, nlon);
+    let join = join_flags(&lb, &la, na);
+    (join.iter().filter(|&&j| j).count(), nb, na)
+}
+
+/// Seas cut off: pieces of `after` (oceanic) that are not the largest part of the `before` piece they
+/// overlap most. Returns (count, count larger than `cell_area`, total area).
+fn seas_cut(
+    before: &[bool],
+    after: &[bool],
+    nlat: usize,
+    nlon: usize,
+    area: &dyn Fn(usize) -> f64,
+    cell_area: f64,
+) -> (usize, usize, f64) {
+    let (lb, nb) = pieces(before, nlat, nlon);
+    let (la, na) = pieces(after, nlat, nlon);
+    // area of each after-piece, and its overlap with each before-piece (sparse, in pixel order)
+    let mut size = vec![0.0; na];
+    let mut overlap: Vec<std::collections::BTreeMap<u32, f64>> = vec![Default::default(); na];
+    for w in 0..after.len() {
+        if la[w] == u32::MAX {
+            continue;
+        }
+        size[la[w] as usize] += area(w);
+        if lb[w] != u32::MAX {
+            *overlap[la[w] as usize].entry(lb[w]).or_insert(0.0) += area(w);
+        }
+    }
+    // the before-piece each after-piece belongs to (largest overlap; none if it lies on former land)
+    let home: Vec<Option<u32>> = overlap
+        .iter()
+        .map(|m| {
+            m.iter()
+                .max_by(|a, b| a.1.total_cmp(b.1).then(b.0.cmp(a.0)))
+                .map(|(&k, _)| k)
+        })
+        .collect();
+    let mut largest = vec![(f64::NEG_INFINITY, usize::MAX); nb];
+    for (a, h) in home.iter().enumerate() {
+        if let Some(h) = h {
+            let l = &mut largest[*h as usize];
+            if size[a] > l.0 {
+                *l = (size[a], a);
+            }
+        }
+    }
+    let (mut n, mut big, mut tot) = (0, 0, 0.0);
+    for (a, h) in home.iter().enumerate() {
+        if let Some(h) = h {
+            if largest[*h as usize].1 != a {
+                n += 1;
+                big += usize::from(size[a] > cell_area);
+                tot += size[a];
+            }
+        }
+    }
+    (n, big, tot)
+}
+
 /// The coasts step on the raster `r` of the moment `m` (module doc): moves `r.z` and `r.continental`.
 pub fn shift_coasts(
     m: &Moment,
@@ -272,50 +460,200 @@ pub fn shift_coasts(
         }
     }
     let sp = ssum / sn as f64;
-    let sigma = SIGMA * sp;
+    let sigma = s.sigma * sp;
     let t: Vec<f64> = m
         .continental
         .iter()
         .map(|&c| f64::from(u8::from(c)))
         .collect();
-    let near = rings(&g, 3);
+    // rings: 3σ around the point and the largest move (CAP_MAX) beyond it
+    let near = rings(&g, (3.0 * s.sigma + CAP_MAX).ceil() as usize + 1);
+    let mut field = Field {
+        g: &g,
+        t: &t,
+        sigma,
+        sb: BUMP_WIDTH * sp,
+        bump: vec![0.0; g.len()],
+    };
+    field.bump = (0..g.len())
+        .map(|c| {
+            let x = smooth(&g, &t, &near[c], sigma, g.pos[c]).0;
+            let same = g.neighbours[c]
+                .iter()
+                .filter(|&&n| (t[n] > 0.5) == (t[c] > 0.5))
+                .count();
+            if same > BUMP_THIN {
+                return 0.0;
+            }
+            let want = if t[c] > 0.5 {
+                (0.5 + BUMP_MARGIN).max(x)
+            } else {
+                (0.5 - BUMP_MARGIN).min(x)
+            };
+            want - x
+        })
+        .collect();
+    let bumps = field.bump.iter().filter(|&&b| b != 0.0).count();
     let n = noise(r, 2.0 * g.max_edge(), s.beta, seed, threads);
-    // per pixel: displacement, the type value χ(p') and the height z(p')
+    // pass 1: χ and its gradient at every pixel, the bare margin
+    let bare: Vec<(f64, [f64; 3])> = par_rows(nlat, threads, |i| {
+        (0..nlon)
+            .map(|j| {
+                let w = i * nlon + j;
+                chi(&field, &near[r.cell[w] as usize], r.grid.pos(i, j))
+            })
+            .collect::<Vec<_>>()
+    })
+    .concat();
+    let land0: Vec<bool> = bare.iter().map(|b| b.0 > 0.5).collect();
+    // pass 2: the caps. At every pixel within the taper: the bare margin's point m (marched from the
+    // pixel along the normal toward the other type) and the widths beyond it, of sea (the coast
+    // advancing) and of land (the coast retreating), each the nearest other margin over a fan of rays.
     let z0 = r.z.clone();
-    let per: Vec<(f64, f64, f64, bool)> = par_rows(nlat, threads, |i| {
+    let reach = CAP_MAX / CAP * sp;
+    let ray_step = 0.5 * r.grid.step();
+    let big = CAP_MAX * sp;
+    let along = |o: [f64; 3], dir: [f64; 3], t: f64| {
+        normalize([o[0] + t * dir[0], o[1] + t * dir[1], o[2] + t * dir[2]])
+    };
+    let raw_caps: Vec<(f64, f64)> = par_rows(nlat, threads, |i| {
         (0..nlon)
             .map(|j| {
                 let w = i * nlon + j;
                 let p = r.grid.pos(i, j);
-                let cand = &near[r.cell[w] as usize];
-                let (x, gr) = chi(&g, &t, cand, sigma, p);
+                let (x, gr) = bare[w];
                 let gn = dot(gr, gr).sqrt();
-                let tau = if gn > 0.0 {
-                    let d = (x - 0.5).abs() / gn;
-                    if d >= sp {
-                        0.0
-                    } else {
-                        1.0 - fade(d / sp)
-                    }
-                } else {
-                    0.0
-                };
-                let raw = tau * s.amplitude * sp * n[w];
-                let capped = raw.abs() > CAP * sp;
-                let d = raw.clamp(-CAP * sp, CAP * sp);
-                if d == 0.0 {
-                    return (0.0, x, z0[w], false);
+                if gn <= 0.0 || (x - 0.5).abs() / gn >= TAPER * sp {
+                    return (big, big);
                 }
                 let u = [gr[0] / gn, gr[1] / gn, gr[2] / gn];
-                let q = normalize([p[0] + d * u[0], p[1] + d * u[1], p[2] + d * u[2]]);
-                let (xq, _) = chi(&g, &t, cand, sigma, q);
-                (d, xq, bilinear(r, &z0, q), capped)
+                let own = land0[w];
+                let toward = if own { [-u[0], -u[1], -u[2]] } else { u };
+                let mut tm = None;
+                let mut t = 0.0;
+                while t <= TAPER * sp + ray_step {
+                    if land0[pixel_of(r, along(p, toward, t))] != own {
+                        tm = Some(t);
+                        break;
+                    }
+                    t += ray_step;
+                }
+                let Some(tm) = tm else {
+                    return (big, big);
+                };
+                let mpt = along(p, toward, tm);
+                let width = |side_land: bool| -> f64 {
+                    let nrm = if side_land { u } else { [-u[0], -u[1], -u[2]] };
+                    let e = normalize(cross(nrm, mpt));
+                    let mut wmin = f64::INFINITY;
+                    for &ang in &FAN_DEG {
+                        let (sa, ca) = ang.to_radians().sin_cos();
+                        let dir = [
+                            ca * nrm[0] + sa * e[0],
+                            ca * nrm[1] + sa * e[1],
+                            ca * nrm[2] + sa * e[2],
+                        ];
+                        // leave the margin into the side first; the next margin is where it changes back
+                        let mut left = false;
+                        let mut t = ray_step;
+                        while t <= reach.min(wmin) {
+                            let l = land0[pixel_of(r, along(mpt, dir, t))];
+                            if !left {
+                                left = l == side_land;
+                            } else if l != side_land && t * ca >= HIT_MIN_PX * r.grid.step() {
+                                // (closer to the margin along the normal it is the own coast's
+                                // pixel staircase, not another margin)
+                                wmin = wmin.min(t);
+                                break;
+                            }
+                            t += ray_step;
+                        }
+                    }
+                    (CAP * wmin).min(big)
+                };
+                (width(false), width(true))
+            })
+            .collect::<Vec<_>>()
+    })
+    .concat();
+    // the caps as smooth fields: a minimum over (2·CAP_MIN_PX + 1)² pixels, then a mean over
+    // (2·CAP_MEAN_PX + 1)² (longitude wrapped, rows clamped), so the displacement has no jumps
+    let filter = |v: &[f64], k: usize, min: bool| -> Vec<f64> {
+        par_rows(nlat, threads, |i| {
+            (0..nlon)
+                .map(|j| {
+                    let mut acc = if min { f64::INFINITY } else { 0.0 };
+                    let mut n = 0.0;
+                    for di in -(k as i64)..=k as i64 {
+                        let ii = (i as i64 + di).clamp(0, nlat as i64 - 1) as usize;
+                        for dj in -(k as i64)..=k as i64 {
+                            let jj = (j as i64 + dj).rem_euclid(nlon as i64) as usize;
+                            let x = v[ii * nlon + jj];
+                            if min {
+                                acc = acc.min(x);
+                            } else {
+                                acc += x;
+                                n += 1.0;
+                            }
+                        }
+                    }
+                    if min {
+                        acc
+                    } else {
+                        acc / n
+                    }
+                })
+                .collect::<Vec<f64>>()
+        })
+        .concat()
+    };
+    let cs: Vec<f64> = raw_caps.iter().map(|c| c.0).collect();
+    let cl: Vec<f64> = raw_caps.iter().map(|c| c.1).collect();
+    let cap_sea = filter(&filter(&cs, CAP_MIN_PX, true), CAP_MEAN_PX, false);
+    let cap_land = filter(&filter(&cl, CAP_MIN_PX, true), CAP_MEAN_PX, false);
+    // pass 3: the displacement, the type value χ(p') and the height z(p')
+    // (δ, χ(p'), z(p'), cap code: 0 none, 1 sea, 2 land, 3 CAP_MAX)
+    let per: Vec<(f64, f64, f64, u8)> = par_rows(nlat, threads, |i| {
+        (0..nlon)
+            .map(|j| {
+                let w = i * nlon + j;
+                let p = r.grid.pos(i, j);
+                let (x, gr) = bare[w];
+                let gn = dot(gr, gr).sqrt();
+                if gn <= 0.0 {
+                    return (0.0, x, z0[w], 0);
+                }
+                let d = (x - 0.5).abs() / gn;
+                if d >= TAPER * sp {
+                    return (0.0, x, z0[w], 0);
+                }
+                let tau = 1.0 - fade(d / (TAPER * sp));
+                let raw = tau * s.amplitude * sp * n[w];
+                if raw == 0.0 {
+                    return (0.0, x, z0[w], 0);
+                }
+                // raw > 0: p takes from inland, the coast advances into the sea (the sea's width caps)
+                let cap = if raw > 0.0 { cap_sea[w] } else { cap_land[w] };
+                let code = if cap >= big * (1.0 - 1e-12) {
+                    3
+                } else if raw > 0.0 {
+                    1
+                } else {
+                    2
+                };
+                let capped = raw.abs() > cap;
+                let dl = raw.clamp(-cap, cap);
+                let u = [gr[0] / gn, gr[1] / gn, gr[2] / gn];
+                let q = normalize([p[0] + dl * u[0], p[1] + dl * u[1], p[2] + dl * u[2]]);
+                let (xq, _) = chi(&field, &near[r.cell[w] as usize], q);
+                (dl, xq, bilinear(r, &z0, q), if capped { code } else { 0 })
             })
             .collect::<Vec<_>>()
     })
     .concat();
     // the level: the continental area equals the history's (serial, ranks with ties by index)
     let area_of = |w: usize| row_area[w / nlon];
+    let gsum: f64 = g.area.iter().sum();
     let hist: f64 = g
         .area
         .iter()
@@ -323,13 +661,20 @@ pub fn shift_coasts(
         .filter(|x| *x.1)
         .map(|x| x.0)
         .sum::<f64>();
-    let gsum: f64 = g.area.iter().sum();
     let target = hist / gsum * sphere;
     let mut order: Vec<usize> = (0..per.len()).collect();
     order.sort_by(|&a, &b| per[b].1.total_cmp(&per[a].1).then(a.cmp(&b)));
     let mut cum = 0.0;
-    let mut level = per[order[order.len() - 1]].1 - 1.0;
+    // no continental crust: nothing above the level; all of it: everything
+    let mut level = if target <= 0.0 {
+        per[order[0]].1 + 1.0
+    } else {
+        per[order[order.len() - 1]].1 - 1.0
+    };
     for (k, &w) in order.iter().enumerate() {
+        if target <= 0.0 {
+            break;
+        }
         let a = area_of(w);
         if cum + a > target {
             // take the pixel if that comes closer to the target
@@ -348,8 +693,22 @@ pub fn shift_coasts(
         cum += a;
     }
     let before_cont = r.continental.clone();
-    let cont: Vec<bool> = per.iter().map(|x| x.1 > level).collect();
+    let mut cont: Vec<bool> = per.iter().map(|x| x.1 > level).collect();
     let mut z: Vec<f64> = per.iter().map(|x| x.2).collect();
+    // forbidden: a piece that joins two of the history's continents; its changed pixels are undone
+    let bad = joined_pieces(&before_cont, &cont, nlat, nlon);
+    let mut undone = 0usize;
+    if !bad.is_empty() {
+        let (la, _) = pieces(&cont, nlat, nlon);
+        for w in 0..cont.len() {
+            if la[w] != u32::MAX && bad.binary_search(&la[w]).is_ok() && cont[w] != before_cont[w] {
+                cont[w] = before_cont[w];
+                z[w] = z0[w];
+                undone += 1;
+            }
+        }
+    }
+    let joined_undone = bad.len();
     let (lv, wv) = {
         let (mut l, mut wv) = (0.0, 0.0);
         for (w, v) in z0.iter().enumerate() {
@@ -367,7 +726,8 @@ pub fn shift_coasts(
         (0..z.len()).filter(|&w| mask(w)).map(area_of).sum::<f64>() / sphere
     };
     let mut move_max: f64 = 0.0;
-    let (mut nm, mut ncap, mut d2) = (0usize, 0usize, 0.0);
+    let (mut nm, mut d2) = (0usize, 0.0);
+    let mut ncap = [0usize; 4];
     for w in 0..z.len() {
         if (z0[w] > 0.0) != (z[w] > 0.0) {
             move_max = move_max.max(per[w].0.abs() / sp);
@@ -382,29 +742,35 @@ pub fn shift_coasts(
         }
         if nb.iter().any(|&v| cont[v] != cont[w]) {
             nm += 1;
-            ncap += usize::from(per[w].3);
+            ncap[per[w].3 as usize] += 1;
             d2 += (per[w].0 / sp).powi(2);
         }
     }
-    let (lb, nb) = pieces(&before_cont, nlat, nlon);
-    let (la, na) = pieces(&cont, nlat, nlon);
-    let mut first = vec![u32::MAX; na];
-    let mut joined = vec![false; na];
-    for w in 0..cont.len() {
-        if la[w] == u32::MAX || lb[w] == u32::MAX {
-            continue;
+    let frac = |k: usize| {
+        if nm > 0 {
+            ncap[k] as f64 / nm as f64
+        } else {
+            0.0
         }
-        let a = la[w] as usize;
-        if first[a] == u32::MAX {
-            first[a] = lb[w];
-        } else if first[a] != lb[w] {
-            joined[a] = true;
-        }
-    }
+    };
+    let (joined, pieces_before, pieces_after) = joined(&before_cont, &cont, nlat, nlon);
+    let sea_b: Vec<bool> = before_cont.iter().map(|&c| !c).collect();
+    let sea_a: Vec<bool> = cont.iter().map(|&c| !c).collect();
+    let (cut, cut_cell, cut_area) = seas_cut(
+        &sea_b,
+        &sea_a,
+        nlat,
+        nlon,
+        &area_of,
+        gsum / g.len() as f64 * scale,
+    );
     let rep = CoastReport {
         beta: s.beta,
         amplitude: s.amplitude,
+        sigma: s.sigma,
         spacing_km: sp * 6371.0,
+        sigma_km: sigma * 6371.0,
+        bumps,
         level,
         continental_history: hist / gsum,
         continental_before: share(&|w| before_cont[w]),
@@ -412,15 +778,23 @@ pub fn shift_coasts(
         land_before: share(&|w| z0[w] > 0.0),
         land_after: share(&|w| z[w] > 0.0),
         coast_move_max: move_max,
-        cap_share: if nm > 0 { ncap as f64 / nm as f64 } else { 0.0 },
         margin_pixels: nm,
-        joined: joined.iter().filter(|&&j| j).count(),
-        pieces_before: nb,
-        pieces_after: na,
-        land_volume_before: lv / (hl * scale),
-        water_volume_before: wv / (hw * scale),
-        volumes,
+        cap_share: frac(1) + frac(2) + frac(3),
+        cap_sea_share: frac(1),
+        cap_land_share: frac(2),
+        cap_max_share: frac(3),
         delta_rms_margin: if nm > 0 { (d2 / nm as f64).sqrt() } else { 0.0 },
+        joined,
+        joined_undone,
+        undone_pixels: undone,
+        pieces_before,
+        pieces_after,
+        seas_cut: cut,
+        seas_cut_cell: cut_cell,
+        seas_cut_area: cut_area / sphere,
+        land_volume_before: if hl > 0.0 { lv / (hl * scale) } else { 0.0 },
+        water_volume_before: if hw > 0.0 { wv / (hw * scale) } else { 0.0 },
+        volumes,
     };
     r.z = z;
     r.continental = cont;
