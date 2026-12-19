@@ -90,9 +90,15 @@ def probe(isd_id, cache, raw, year=PROBE_YEAR):
     if key in cache:
         return cache[key]
     c = pathlib.Path(raw) / f"probe_{key}.csv"
-    r = subprocess.run(["curl", "-sS", "-f", "-m", "300", "-o", str(c), URL.format(year=year, id=isd_id)],
-                       capture_output=True, text=True)
-    if r.returncode != 0:
+    for attempt in range(3):
+        r = subprocess.run(["curl", "-sS", "-f", "-m", "600", "-o", str(c), URL.format(year=year, id=isd_id)],
+                           capture_output=True, text=True)
+        if r.returncode == 0 or "404" in r.stderr:
+            break
+    if r.returncode != 0 and "404" not in r.stderr:  # a network failure is not a measurement: stop, cache nothing
+        c.unlink(missing_ok=True)
+        raise RuntimeError(f"probe {isd_id} {year}: {r.stderr.strip()[:200]}")
+    if r.returncode != 0:  # no file for that year: the candidate has no hours
         cache[key] = (0.0, 0.0)
     else:
         t0 = dt.datetime(year, 1, 1, tzinfo=dt.timezone.utc)

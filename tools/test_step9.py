@@ -27,6 +27,9 @@ RULE (written 2026-12-19 before the first run of this test):
    shares, a candidate with 1-hour rain is taken over nearer ICAO stations without; a station under 70 %
    temperature hours is never taken while another qualifies; a record that does not cover 2016 is not a
    candidate; when no candidate reaches 70 %, the one with the most temperature hours.
+8. (added after the code review, 2026-12-19) A run whose stations never rain is scored without error: every rain row
+   with an observation is "not met" (False), none crashes; an observed share with no event (no hour >= 20 mm) is
+   "no record" (None) for the P(>=2 and >=20) row, and the score compares raw shares, not the smoothed ones.
 
 Usage: .venv/bin/python -I tools/test_step9.py
 """
@@ -250,8 +253,38 @@ def t7():
           and m[1]["rule"].startswith("no candidate"), m[1]["rule"])
 
 
+def t8():
+    rng = np.random.default_rng(8)
+    match = isd.read_match()
+    with tempfile.TemporaryDirectory() as d:
+        d = pathlib.Path(d)
+        fake_run(d / "run", rng, [s["name"] for s in match], [s["lon"] for s in match])
+        z = np.load(d / "run/stations/precip.npy")
+        np.save(d / "run/stations/precip.npy", np.zeros_like(z))
+        np.save(d / "run/stations/precip_conv.npy", np.zeros_like(z))
+        obs = d / "isd"
+        obs.mkdir()
+        (obs / "isd.json").write_text(json.dumps({"source": "synthetic", "url": "-", "licence": "-",
+                                                  "years": [2011, 2013], "accessed": "-",
+                                                  "hour0_utc": "2011-01-01T00:00:00+00:00"}))
+        for s in match:
+            write_npz(obs / f"{s['name']}.npz", 3 * 8760, np.random.default_rng(3), lon=s["lon"])
+            f = np.load(obs / f"{s['name']}.npz")
+            pr = np.minimum(f["precip"], 15.0)  # no hour >= 20 mm
+            np.savez_compressed(obs / f"{s['name']}.npz", tas=f["tas"], sfcwind=f["sfcwind"], precip=pr,
+                                missing_years=f["missing_years"])
+        r = s9.run_step9(d / "run", d / "o", obs, log=lambda *a: None)
+        st = r["stations"]
+        check("8. never-raining run: scored, wet-hour row not met everywhere",
+              all(v["rows"]["wet_hours"] is False for v in st.values()))
+        check("8. no observed hour >= 20 mm: the P row is no record",
+              all(v["rows"]["p_ge_2_and_20"] is None and v["obs"]["p20_raw"] is None for v in st.values()))
+        o = s9.obs_stats(obs / f"{match[0]['name']}.npz", match[0]["lon"], "2011-01-01T00:00:00+00:00")
+        check("8. the score's shares are raw", o["wet_raw"] == o["n_wet"] / o["precip_hours"] and o["wet"] != o["wet_raw"])
+
+
 def main():
-    for t in (t1, t2, t3, t4, t5, t6, t7):
+    for t in (t1, t2, t3, t4, t5, t6, t7, t8):
         t()
     print(f"test_step9: {len(FAILS)} failed")
     sys.exit(1 if FAILS else 0)

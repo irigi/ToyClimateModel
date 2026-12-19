@@ -11,12 +11,16 @@ fetch` (NOAA ISD, 2011-2020). Writes <out>/step9.json (parameters, every statist
 <station>.csv (the climate tables), <out>/step9_scores.png and <out>/step9_tables.png. The run is only read.
 
 Point rain (SPEC.md 9.4.9: a stochastic generator from the cell-mean hourly rain to point rain, with parameters
-that are functions of large-scale predictors only, never of place). For a model hour with cell-mean rate R
+that are functions of large-scale predictors only, never of place). The model has no hourly-mean rain at the
+stations: `stations.rs` samples the current state, so the station `precip` (and `precip_conv`) is the rate of the
+latest physics step (15 min at T42) at each hourly sample, bilinear from four cells. R below is that sampled
+rate; the generator maps it to the point's hourly amount, and its fit against hourly observations absorbs the
+difference between a sampled 15-minute and a 60-minute cell mean (question 192). For a model hour with rate R
 [mm/h], convective share c = precip_conv/precip, CAPE C [J/kg], column water W [kg/m2] and 10 m wind U [m/s]:
     r_c = exp(a0 + a1 c + a2 ln(1 + C/1000) + a3 ln(W/25) + a4 ln(max(U, 0.5)/5))   [mm/h]
     p   = 1 - exp(-R / r_c)                       the chance that the point is wet in that hour
     X | wet ~ Weibull(shape k = exp(b0 + b1 c), scale R / (p Γ(1 + 1/k)))
-so the expected point rain is R in every hour (the generator moves water in time and space, it does not create
+so the expected point amount in the hour is R × 1 h (the generator moves water in time and space, it does not create
 it), and P(X >= x) = p exp(-(x/λ)^k) in closed form: the scored statistics are the generator's exact expected
 values, not one random draw (`sample` draws one realisation).
 
@@ -35,7 +39,9 @@ random numbers. The 'score' half enters nothing before the score.
 Definitions (not in SPEC.md; recorded in step9.json):
 - wet hour: >= 0.3 mm in the hour. ISD stores depths in 0.1 mm and US gauges report 0.01 in, which ISD writes as
   0.3 mm, so 0.3 mm is the smallest amount every station resolves;
-- P(>= 2 mm/h), P(>= 20 mm/h): shares of all hours with a valid 1-hour amount;
+- P(>= 2 mm/h), P(>= 20 mm/h): shares of all hours with a valid 1-hour amount. The score compares the raw shares;
+  a share with no observed hour (0 events) is "no record" for its row, since a factor-3 test against 0 means
+  nothing; the fit uses (n + 0.5)/(N + 1) so that its logarithm exists;
 - 95th percentile of the hourly 10 m wind (ISD: the report nearest the full hour);
 - diurnal range: max - min of the hourly 2 m temperature over a local day (UTC + longitude/15 h, days with at
   least 20 hourly values); its monthly mean per calendar month; the row is met at a station when every month
@@ -290,10 +296,12 @@ def obs_stats(npz, lon_deg, hour0):
     v = pr[~np.isnan(pr)]
     out["precip_hours"] = int(v.size)
     if v.size >= MIN_HOURS:
-        out["wet"] = smoothed_share(int((v >= WET).sum()), v.size)
-        out["p2"] = smoothed_share(int((v >= THRESH[0]).sum()), v.size)
-        out["p20"] = smoothed_share(int((v >= THRESH[1]).sum()), v.size)
-        out["n_ge20"] = int((v >= THRESH[1]).sum())
+        for k, x in (("wet", WET), ("p2", THRESH[0]), ("p20", THRESH[1])):
+            n = int((v >= x).sum())
+            out[k] = smoothed_share(n, v.size)         # for the fit
+            out[f"{k}_raw"] = n / v.size if n else None  # for the score
+            out[f"n_{k}"] = n
+        out["n_ge20"] = out["n_p20"]
         out["mean_mm_h"] = float(v.mean())
     w = wnd[~np.isnan(wnd)]
     out["wind_hours"] = int(w.size)
@@ -420,12 +428,15 @@ def run_step9(run, out, isd_dir, log=print):
         md = model_dtr(r)
         row = {"half": s["half"], "koppen": s["koppen"], "isd": s.get("isd"), "model": {**m, "wind95": mw},
                "model_cell": {**raw, "wind95": float(np.percentile(r["sfcwind"], 95))},
-               "obs": {k: o.get(k) for k in ("wet", "p2", "p20", "wind95", "precip_hours", "wind_hours", "n_ge20")},
+               "obs": {k: o.get(k) for k in ("wet_raw", "p2_raw", "p20_raw", "wind95", "precip_hours", "wind_hours",
+                                             "n_wet", "n_p2", "n_p20")},
                "dtr_model": [_r(x, 3) for x in md], "dtr_obs": o.get("dtr_monthly")}
         rows[n] = row
         ok = {}
         for k in ("wet", "p2", "p20"):
-            ok[k] = None if o.get(k) is None else bool(max(m[k], o[k]) / min(m[k], o[k]) <= TOL[k])
+            ob = o.get(f"{k}_raw")
+            mm = max(m[k], 1e-12)  # a model share of 0 is not within any factor
+            ok[k] = None if ob is None else bool(max(mm, ob) / min(mm, ob) <= TOL[k])
         ok["wind95"] = None if o.get("wind95") is None else bool(abs(mw / o["wind95"] - 1.0) <= 0.30)
         if o.get("dtr_monthly"):
             diffs = [abs(a - b) for a, b in zip(md, o["dtr_monthly"]) if b is not None and np.isfinite(a)]
@@ -435,7 +446,8 @@ def run_step9(run, out, isd_dir, log=print):
             row["dtr_annual_model_obs"] = [_r(np.mean([a for a, _ in an]), 2), _r(np.mean([b for _, b in an]), 2)]
         else:
             ok["dtr"] = None
-        row["rows"] = {"wet_hours": ok["wet"], "p_ge_2_and_20": None if ok["p2"] is None else ok["p2"] and ok["p20"],
+        row["rows"] = {"wet_hours": ok["wet"],
+                       "p_ge_2_and_20": None if ok["p2"] is None or ok["p20"] is None else ok["p2"] and ok["p20"],
                        "wind95": ok["wind95"], "dtr": ok["dtr"]}
         row["all_four"] = all(v is True for v in row["rows"].values())
     # ---- the score, held-out half
@@ -499,11 +511,12 @@ def figures(out, rec, match, model, obs, theta):
     panels = [("wet", "wet-hour frequency", 1.5), ("p2", "P(≥ 2 mm/h)", 3.0), ("p20", "P(≥ 20 mm/h)", 3.0),
               ("wind95", "95th pct 10 m wind [m/s]", 1.3)]
     for a, (k, title, tol) in zip(ax, panels):
-        xs = [v["obs"].get(k) for v in st.values()]
+        ok_ = "wind95" if k == "wind95" else f"{k}_raw"
+        xs = [v["obs"].get(ok_) for v in st.values()]
         lo = min(x for x in xs if x) * 0.3 if any(xs) else 1e-4
         hi = max(x for x in xs if x) * 3 if any(xs) else 1
         for n, v in st.items():
-            o = v["obs"].get(k)
+            o = v["obs"].get(ok_)
             if o is None:
                 continue
             col = "tab:red" if v["half"] == "score" else "0.6"
