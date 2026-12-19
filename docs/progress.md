@@ -85,7 +85,7 @@ Format per SPEC.md §10 item 10. Newest entry at the bottom.
 | PV Vegetation–climate feedback (new 2026-12-07, between P7 and P8) | 2026-12-13 (branch `pv-vegetation`): item 1 (single-column tests) passes, item 2 (`mode = "off"` bitwise) regress PASS; no 3-D coupling yet. **To do in item 3:** the climate accumulator into the restart file; the seasonal tree form decided (question 37, ruling 7); the Earth land-mean bucket of 150 kg m⁻² checked on the Earth map; vegetation roughness must be combined with `land_z0` before terrain roughness is ever non-zero (owner, 2026-12-15, ruling 6); season-aware tree form `gdd_a11` column stage built behind `tree_form` (default `brovkin1997`, 2026-12-16) |
 | P8 Local statistics, downscaling, biomes, exports | tools started 2026-12-18 (branch `p8-maps`, not accepted): loader, downscaling with cell means kept (1e-8 relative as written on Earth, test world, TropoPlate) and the model's own lapse rate; steps 4–8 next, step 9 waits for the final Earth run (questions 116, 117) |
 | P9 Viewer | **V0 done 2026-12-07** (branch `p9-v0-explorer`, stacked on `explorer`): Explorer and Expert modes, timeline, 7 maps, climate chart, playback of saved runs. **V1 mostly done 2026-12-07** (branch `p9-v1-weather`, stacked on V0): weather stream (bitwise neutral), winds with isobars, ocean drift, heat transport, meteogram; P/PET and the monsoon annotation wait for papers (question 23). Screenshots `docs/figures/P9/` for the owner |
-| P10 World generator | spec accepted 2026-12-07 (SPEC.md P10); **stages revised 2026-12-13** (plate history in place of the snapshot G1, import first; `docs/plans/p10-tectonic-history.md`, accepted by the owner's merge of PR #29 on 2026-12-15, which went into `p6b-q35`; brought to main by the review-fixes PR); G1–G3 run in parallel with the physics; **G3a (import) built 2026-12-16** (branch `p10-g3a-import`): rows 7 and 6 (ETOPO part) met bitwise; G1a not started; **G1a built 2026-12-16** (branch `p10-g1a`): rows 8, 9, 12 met, row 11 not met (question 52); import record waits for the heightmap; **plates design built 2026-12-17** (worktree `tcm-wt-plates`): #61, #62 merged (rows 2, 8, 9, 11, 12); PR C #64 (collisions, belts, joins, decay; row 10; questions 101, 102 ruled); PR D (`toyclim world generate --seed N`, short form: three worlds meet row 2, one ran 1 year at T21 without abort); PR E1 #68 merged (joining rules of 2026-12-17, row 9 by three cover checks, question 103); **PR E2 (rifting, motions) 2026-12-17**: acceptance on ten unseen seeds passes (rows 2, 8, 9, 10, 11, 12), questions 104 and 105 closed, #76 merged; **PR F1 (crust budget: margins, arcs, rest thickness, pit check) 2026-12-17**: acceptance passes on ten seeds, question 106 closed; **question 107 ruled 2026-12-17, built 2026-12-18**: #80 (constant water), #81 (7 plates, joins keep the clock, accreted arcs, stretched margins), PR 3 (hotspots), each acceptance on ten seeds passes; CHECKPOINT, questions 109 (sourced start, default length) and 110 (stretching width); **109 and 110 ruled and built 2026-12-18 (branch `p10-start`, not pushed): stopped on row 9 (seed 305), questions 112, 113, 115; **112 and 113 ruled and built 2026-12-18: acceptance passes on ten seeds (whole cells, held volume, basins)**; **held crust pooled per coast 2026-12-18 (branch `p10-coast-pool`): held 0.2–0.6 % of the start; stopped on row 9 (seed 310, a cell without crust at 412.5 Myr), passes with the cover rule (a world cell goes to the lowest-ψ piece with crust near it); question 135 closed**; **question 115 (b), the collapsing transform, built 2026-12-19 (branch `p10-transform-collapse`): acceptance passes; ocean older than 200 Myr 0.33 → 0.28 at 500 Myr; question 170 (option (c))**; missing fine relief, erosion; **G3b PR 1 (PNG, GeoTIFF input) 2026-12-18** (branch `p10-g3b-image`): row 7 bitwise for PNG and GeoTIFF; **PR 2 (alternative Earths)** (branch `p10-g3b-earth`): row 6 (ETOPO part) bitwise, remake byte-identical, three example worlds run 30 days at T21; CHECKPOINT; question 131 ruled and closed; **PR 3 (painted worlds) 2026-12-18** (branch `p10-g3b-paint`): row 6 (painted part) met (no pixel beyond one fine pixel of the painted coast), two painted worlds run 30 days at T21; two design notes; CHECKPOINT; **G2 (2026-12-18, branch `p10-g2`): design at its checkpoint (question 120); step a, the raster that keeps every cell's mean, built**; **question 120 ruled 2026-12-18; step b built (fractal detail matching Earth's spectrum and amplitude); the grid is visible (question 123); **step c built 2026-12-18, K fitted on Earth; CHECKPOINT: questions 123 and 132 (no plains)**; **second pass, part 1 (question 200 ruled 2026-12-18): step a keeps rule cell, per-cell constant removed, grid test NOT MET (continental margins); coasts finer than the cells next** |
+| P10 World generator | spec accepted 2026-12-07 (SPEC.md P10); **stages revised 2026-12-13** (plate history in place of the snapshot G1, import first; `docs/plans/p10-tectonic-history.md`, accepted by the owner's merge of PR #29 on 2026-12-15, which went into `p6b-q35`; brought to main by the review-fixes PR); G1–G3 run in parallel with the physics; **G3a (import) built 2026-12-16** (branch `p10-g3a-import`): rows 7 and 6 (ETOPO part) met bitwise; G1a not started; **G1a built 2026-12-16** (branch `p10-g1a`): rows 8, 9, 12 met, row 11 not met (question 52); import record waits for the heightmap; **plates design built 2026-12-17** (worktree `tcm-wt-plates`): #61, #62 merged (rows 2, 8, 9, 11, 12); PR C #64 (collisions, belts, joins, decay; row 10; questions 101, 102 ruled); PR D (`toyclim world generate --seed N`, short form: three worlds meet row 2, one ran 1 year at T21 without abort); PR E1 #68 merged (joining rules of 2026-12-17, row 9 by three cover checks, question 103); **PR E2 (rifting, motions) 2026-12-17**: acceptance on ten unseen seeds passes (rows 2, 8, 9, 10, 11, 12), questions 104 and 105 closed, #76 merged; **PR F1 (crust budget: margins, arcs, rest thickness, pit check) 2026-12-17**: acceptance passes on ten seeds, question 106 closed; **question 107 ruled 2026-12-17, built 2026-12-18**: #80 (constant water), #81 (7 plates, joins keep the clock, accreted arcs, stretched margins), PR 3 (hotspots), each acceptance on ten seeds passes; CHECKPOINT, questions 109 (sourced start, default length) and 110 (stretching width); **109 and 110 ruled and built 2026-12-18 (branch `p10-start`, not pushed): stopped on row 9 (seed 305), questions 112, 113, 115; **112 and 113 ruled and built 2026-12-18: acceptance passes on ten seeds (whole cells, held volume, basins)**; **held crust pooled per coast 2026-12-18 (branch `p10-coast-pool`): held 0.2–0.6 % of the start; stopped on row 9 (seed 310, a cell without crust at 412.5 Myr), passes with the cover rule (a world cell goes to the lowest-ψ piece with crust near it); question 135 closed**; **question 115 (b), the collapsing transform, built 2026-12-19 (branch `p10-transform-collapse`): acceptance passes; ocean older than 200 Myr 0.33 → 0.28 at 500 Myr; question 170 (option (c))**; missing fine relief, erosion; **G3b PR 1 (PNG, GeoTIFF input) 2026-12-18** (branch `p10-g3b-image`): row 7 bitwise for PNG and GeoTIFF; **PR 2 (alternative Earths)** (branch `p10-g3b-earth`): row 6 (ETOPO part) bitwise, remake byte-identical, three example worlds run 30 days at T21; CHECKPOINT; question 131 ruled and closed; **PR 3 (painted worlds) 2026-12-18** (branch `p10-g3b-paint`): row 6 (painted part) met (no pixel beyond one fine pixel of the painted coast), two painted worlds run 30 days at T21; two design notes; CHECKPOINT; **G2 (2026-12-18, branch `p10-g2`): design at its checkpoint (question 120); step a, the raster that keeps every cell's mean, built**; **question 120 ruled 2026-12-18; step b built (fractal detail matching Earth's spectrum and amplitude); the grid is visible (question 123); **step c built 2026-12-18, K fitted on Earth; CHECKPOINT: questions 123 and 132 (no plains)**; **second pass, part 1 (question 200 ruled 2026-12-18): step a keeps rule cell, per-cell constant removed, grid test NOT MET (continental margins); coasts finer than the cells built 2026-12-19 (question 201 ruled): margin ratios near ETOPO's, all edges NOT MET, off by default until seen; speckle (question 202)** |
 | P11 Extended envelope | needs go-ahead |
 
 ## Versions
@@ -4802,6 +4802,124 @@ a / b / c 21–23 / 0.7–0.8 / 32–40 s. Figure (opened): `docs/figures/P10/g2
 ratios on a log scale with 1.10 dashed: margin bars 8–16, interior bars 0.67–1.14). Next: "coasts finer than the
 cells" (own PR), then deposition and varying roughness, one K re-fit at the end.
 
+## 2026-12-19 — P10 G2: coasts finer than the cells — STOPPED (Earth's rms, the cap), question 201 (branch `p10-g2coast`, worktree `tcm-wt-relief`)
+
+Owner's rulings of 2026-12-19 (design accepted; ∫z and water held; continental area held by the level ℓ; seeded from
+the world; two noise parameters fitted once on ETOPO). Built: `relief/coasts.rs` (+ tests), between steps a and b;
+steps b and c then keep the cell means of the relief it leaves. `tools/g2_coast_stats.py` (the statistics, method in
+the plan §8e), `tools/g2_relief_plot.py coasts`. The step is **off by default** (`toyclim world remap --coasts`) until
+question 201 is ruled; with it off the remap is unchanged.
+
+**Method.** χ = the cells' type smoothed by a normalised Gaussian (σ 0.5 cell spacing); each pixel takes the relief and
+the χ of p' = p + δ n̂ (n̂ = ∇χ/|∇χ|), δ = τ A s n(p), n unit fractal noise of slope β, τ tapering to 0 one cell spacing
+from χ's 0.5 contour, |δ| ≤ 0.45 s; continental where χ(p') > ℓ (to first order the ℓ contour of χ + N); then the water
+volume and ∫z brought to G1's sums by the two factors.
+
+**Earth's targets (ETOPO at 0.25°, measured):** continental share of Earth's moment 0.3816, so the margin is the
+−1344 m contour: indicator-spectrum slope −2.495 (56–940 km), level 1.512 (mean log10 P, 56–200 km), box D 1.074;
+coastline (0 m) −2.488 / 1.543 / D 1.121 (ETOPO5 at 5′: D 1.14 as reported). Earth's moment before the step (cell
+margins): −2.687 / 1.373 / D 1.031.
+
+**Fit (Earth's moment, β 2.5–4 × A 0.1–0.6, `docs/figures/P10/g2/coasts_fit_earth.json`):**
+
+| β | A | margin slope | level | box D | cap share | rms vs ETOPO |
+|---|---|---|---|---|---|---|
+| 2.5 | 0.1 / 0.3 / 0.6 | −2.61 / −2.29 / −2.12 | 1.33 / 1.51 / 1.63 | 1.02 / 1.14 / 1.20 | 0 / 3.4 / 19.5 % | 384 / 432 / 479 m |
+| 3.0 | 0.1 / 0.3 / 0.6 | −2.67 / −2.46 / −2.34 | 1.31 / 1.43 / 1.53 | 1.00 / 1.08 / 1.14 | 0 / 2.6 / 15.4 % | 384 / 431 / 479 m |
+| 3.5 | 0.1 / 0.3 / 0.6 | −2.71 / −2.60 / −2.50 | 1.29 / 1.36 / 1.45 | 0.99 / 1.03 / 1.08 | 0 / 2.3 / 13.6 % | 383 / 431 / 479 m |
+| 4.0 | 0.1 / 0.3 / 0.6 | −2.73 / −2.67 / −2.60 | 1.28 / 1.33 / 1.40 | 0.99 / 1.01 / 1.05 | 0 / 2.2 / 13.5 % | 383 / 431 / 478 m |
+
+Both targets together (−2.495 and 1.512) lie beyond A 0.6 at β ≈ 3.3–3.5, where the cap acts on more than 14 % of the
+margin. Earth's rms: 373.6 m before; 374.0 m with A = 0 (the volume hold alone); 376.4 m at A = 0.05, rising with A
+at every β. **STOP (both conditions): Earth's rms gets worse and the fitted point is beyond the cap.**
+
+**Candidate measured (β 3.0, A 0.3, not fitted), through a–c:**
+
+| | Earth's moment | seed 1 |
+|---|---|---|
+| level ℓ chosen | 0.494 | 0.488 |
+| continental area history / before / after | 0.38155 / 0.38162 / 0.38155 | 0.30712 / 0.30708 / 0.30712 |
+| land fraction before → after | 0.2935 → 0.2957 | 0.2797 → 0.2814 |
+| volumes held (relative error land / water) | 5e-14 / 4e-14 | 4e-14 / 4e-14 |
+| largest coast movement | 0.45 cell spacings (the cap) | 0.45 |
+| cap acting on the margin | 2.6 % | 2.7 % |
+| continents joined across an ocean cell | 0 (pieces 16 → 153) | 0 (40 → 188) |
+| margin slope / level / box D before → after | −2.69 / 1.37 / 1.03 → −2.46 / 1.43 / 1.08 | −2.69 / 1.41 / 1.04 → −2.47 / 1.44 / 1.07 |
+| grid test after c, land: all / margin / interior | 1.23 / 7.98 / 1.04 → 1.19 / **6.27** / 1.02 | 2.03 / 15.5 / 1.06 → 1.52 / **7.28** / 0.99 |
+| grid test after c, sea: all / margin / interior | 1.22 / 7.76 / 0.69 → 1.10 / **6.73** / 0.66 | 2.01 / 16.3 / 0.86 → 1.52 / **9.59** / 0.92 |
+| rms against ETOPO (after the step, before b) | 373.6 → **431.2 m** | — |
+
+Wall time of the step 1.4–1.5 s. Tests: area within one pixel, volumes to 1e-12, no displacement beyond the cap, no
+continents joined, bytes identical on 1 and 2 threads, nothing moves without noise (3 tests). Figures (opened):
+`docs/figures/P10/g2/coasts_earth.png`, `coasts_s1.png` (whole map after with the new margin; 30° zoom before and after;
+for Earth, ETOPO's −1344 m contour beside it). The new margin still follows the cells' hexagonal outline, with
+pixel-scale wiggles and small islands along it; ETOPO's contour has bays and peninsulas at every scale. A displacement
+capped below half a cell cannot remove the cell-scale shape, and ETOPO's small-scale indicator power also comes from
+islands and seamounts away from any margin. Seeds 2 and 3 not run (STOP). Next, unless 201 says otherwise:
+deposition and varying roughness (they do not depend on 201).
+
+## 2026-12-19 (2) — P10 G2: coasts finer than the cells, after the ruling on question 201: local cap, σ, fit on both targets (branch `p10-g2coast`, PR #120)
+
+Owner's ruling on question 201 (rms withdrawn for this step; local cap; χ smoothed until corners go; fit both targets
+once; seeds 1–3 and Earth; /code-review; off by default until seen). Built in `relief/coasts.rs`:
+- **χ**: the cells' type smoothed by a normalised Gaussian, **σ = 0.75 cell spacing = 180 km** at level 5. Tried 0.5,
+  0.75, 1.0, 1.25 (`docs/figures/P10/g2/coasts_sigma.png`, opened): 0.5 keeps the hexagons' corners; from 0.75 they
+  are gone. A plain Gaussian joined two of Earth's continents at 0.75 and erased one-cell arms and islands (seed 1:
+  40 → 16 pieces), so a **thin cell** (≤ 2 neighbours of its own type) whose centre falls on the wrong side gets a narrow
+  bump (width 0.35 cell) to 0.5 ± 0.1. With it σ 0.75 keeps every piece (Earth 16, seed 1 40, no join, no sea cut
+  off); from σ 1.0 two-cell arms and straits break (Earth 16 → 26 pieces, 6 seas cut). [choices]
+- **Local cap**: from each pixel within the taper (2 cells) the bare margin is found by marching along the normal; from
+  there the nearest other margin over a fan of rays ±60° about the normal, across the sea (cap of an advancing coast)
+  and across the land (cap of a retreating one); cap = 0.45 × that width, at most 1 cell; both caps smoothed (minimum
+  over ±2 pixels, mean over ±3) so the displacement has no jumps. Pieces that would still join two of the history's
+  continents are undone (none were).
+- **/code-review** (medium) found 5 issues, all fixed: the width was measured along the normal only (an oblique strait
+  was missed: now the fan); the margin point was a linear extrapolation (now marched); joins were counted, not
+  forbidden (now undone); the cap took the narrower of sea and land whatever the direction (now directional); an ocean
+  world got one continental pixel and non-finite ratios (now none; test added). Two consequences seen and fixed on
+  the way: per-pixel caps jumped between neighbours and broke the coast into fragments (cap on 35 % of the margin, 688
+  seas cut: now smoothed); oblique rays met their own coast's pixel staircase (cap on 66 %: crossings nearer than 2
+  pixels off the margin along the normal are ignored).
+- **Fit (once more, on the final method; Earth's moment)**: before the review β 3.9, A 0.9 met both targets on the
+  normal-ray cap; after it, runs at (3.9, 0.9) −2.526 / 1.501, (3.7, 0.8) −2.485 / 1.511, (4.1, 1.0), (3.8, 0.9), (3.7,
+  0.85): **β = 3.75, A = 0.85 cell spacings: slope −2.493 (target −2.495), level 1.513 (1.512)** — both met
+  (`docs/tuning.md`; all runs in `docs/figures/P10/g2/coasts_fit_earth.json`).
+
+| | Earth's moment | seed 1 | seed 2 | seed 3 |
+|---|---|---|---|---|
+| level ℓ chosen | 0.501 | 0.498 | 0.506 | 0.486 |
+| continental area history / after | 0.38155 / 0.38155 | 0.30712 / 0.30712 | 0.33826 / 0.33826 | 0.33380 / 0.33380 |
+| land fraction before → after | 0.2935 → 0.2994 | 0.2797 → 0.2825 | 0.3108 → 0.3154 | 0.2964 → 0.2983 |
+| volumes: relative error land / water; factors | 4e-14 / 4e-14; 0.956 / 0.995 | 6e-14 / 7e-15; 0.944 / 0.998 | 2e-14 / 3e-13; 0.944 / 1.002 | 1e-14 / 5e-14; 0.948 / 0.996 |
+| largest coast movement | 1.00 cell (the limit) | 1.00 | 1.00 | 1.00 |
+| cap acting: all (sea / land / 1 cell) | 15.8 % (7.3 / 7.4 / 1.0) | 18.9 % (8.1 / 9.9 / 0.9) | 22.5 % (10.6 / 10.8 / 1.1) | 21.6 % (7.3 / 13.1 / 1.1) |
+| continents joined (undone) | 0 (0) | 0 (0) | 0 (0) | 0 (0) |
+| seas cut off: all / larger than a cell; area | 42 / 0; 4e-4 | 75 / 1; 1.1e-3 | 70 / 2; 1.1e-3 | 78 / 0; 6e-4 |
+| continental pieces before → after | 16 → 153 | 40 → 220 | 47 → 259 | 56 → 260 |
+| margin slope / level, before → after (target −2.495 / 1.512) | −2.69 / 1.37 → **−2.49 / 1.51** | −2.69 / 1.41 → −2.48 / 1.53 | −2.69 / 1.42 → −2.49 / 1.56 | −2.70 / 1.42 → −2.49 / 1.54 |
+| coastline slope / level after (ETOPO −2.488 / 1.543) | −2.59 / 1.49 | −2.53 / 1.65 | −2.54 / 1.65 | −2.55 / 1.66 |
+| box D margin / coastline after, check (ETOPO 1.074 / 1.121; 1.14 at 5′) | 1.110 / 1.083 | 1.107 / 1.140 | 1.112 / 1.146 | 1.105 / 1.139 |
+| grid test after c, land: all / margin / interior (ETOPO 1.02 / 4.31 / 0.94) | 1.15 / **4.73** / 0.98 | 1.31 / **4.52** / 0.96 | 1.37 / **4.68** / 1.04 | 1.34 / **4.57** / 1.01 |
+| grid test after c, sea (ETOPO 1.03 / 4.85 / 0.72) | 1.05 / **5.81** / 0.70 | 1.29 / **7.08** / 0.91 | 1.24 / **6.27** / 0.84 | 1.21 / **5.72** / 0.78 |
+
+Before the step (2026-12-18) margins were 7.8–16.3 and all edges 1.22–2.17. Margin ratios now near ETOPO's (land
+4.5–4.7 against 4.31; sea 5.7–7.1 against 4.85). **All edges still NOT MET** (1.05–1.37 against 1.10); the spectral
+excess at the cell wavelength on land stays for seeds 1 and 3 (+0.15, +0.19 decades; ETOPO +0.02). Where the cap acts:
+16–23 % of the margin pixels, about half by narrow seas and half by narrow land, 1 % at the one-cell limit. The land
+factor 0.94–0.96: moving the relief outward adds land volume (the step-a raster already had +2.4 % on Earth), taken off
+all land heights. Seed 1 byte-identical on 1 and 2 threads (a–c); step wall time 6–7 s. Tests: 4 (area, volumes, cap
+limit, no join, no sea larger than a cell cut on the test world, thread count, no move without noise, ocean world).
+Figures (opened): `coasts_earth.png`, `coasts_s1.png`, `coasts_s2.png`, `coasts_s3.png`, `grid_test_coasts.png`. Coasts
+are irregular at every scale and the hexagonal outlines are gone; inland oceanic cells keep their own margins. **Seen,
+not fixed:** pixel-scale speckle in the relief near margins (seed 1 at 65° E 35° S, seed 2's shelves). Where the
+displacement changes by more than a pixel per pixel the warp folds, and neighbouring pixels take heights from up to a
+cell apart. A fold-free warp would remove it: question 202.
+
+Islands and seamounts away from margins (ruling item 6) are not this step's job. The history would make them at hotspots
+(plate tracks over the plume list of the plates stage) and island arcs (subduction zones), as oceanic cells raised above
+sea level. At level 5 they are smaller than a cell, so they would come as sub-cell features from those sources, not from the
+margin.
+
 ## 2026-12-18 (7) — P8: P/PET and the lake balance, Priestley & Taylor (1972) (worktree `tcm-wt-maps`, branch `p8-pet`)
 
 Owner ruling 7, with the paper in `out/papers` (`mwre-1520-0493_1972_100_0081_otaosh_2_3_co_2.pdf`). Post-processing
@@ -5850,6 +5968,26 @@ items 2–3, follow in this entry.
 Latest ruling each; history in [open-questions.md](progress/open-questions.md), closed ones in
 [closed-questions.md](progress/closed-questions.md).
 
+202. **P10 G2: speckle where the coasts' warp folds** (entry 2026-12-19 (2)). With moves of up to a cell, the
+    displacement δ changes faster than a pixel per pixel in places, and the relief near margins gets pixel-scale
+    speckle (heights taken from up to a cell apart). Options: **(a)** limit the warp to fold-free (|∇δ| ≤ 0.5 per
+    pixel, by clipping the noise's finest octaves where the cap is large), which may change the fitted level, refitted
+    once; **(b)** leave it to steps b and c (erosion smooths part of it); **(c)** smooth the displaced heights by one
+    pixel. My recommendation: (a).
+201. **P10 G2: coasts finer than the cells cannot meet both Earth checks** (entry 2026-12-19; STOP of the rulings of
+    2026-12-19). Measured: any displacement not taken from ETOPO raises Earth's rms (374 m at A = 0, 384 m at A = 0.1,
+    431 m at 0.3), because a random coast is compared pixel by pixel with Earth's own; and ETOPO's margin statistics
+    (slope −2.495, level 1.512) need A ≳ 0.6 cell spacings, where the cap of 0.45 acts on > 14 % of the margin.
+    Under the cap (A 0.3) the margin-edge ratio falls (Earth 7.98 → 6.27 land, 7.76 → 6.73 sea; seed 1 15.5 → 7.28,
+    16.3 → 9.59) but the coasts keep the cells' outline. Options: **(a)** keep the step with the slope fitted alone
+    and A at a value where the cap acts on ≤ 3 % (≈ 0.3), and replace the rms check for this step by A = 0 (the
+    volume hold alone: 374.0 m) plus the statistics; **(b)** a larger move (cap ~1 cell spacing, joins still
+    forbidden and counted, 0 so far), which could reach ETOPO's level but moves coasts across whole margin cells;
+    **(c)** drop the step and accept the cell outline of margins (grid NOT MET stays). My recommendation: (a), the
+    rms check being a test of systematic error that random detail cannot pass.
+    **Owner (2026-12-19):** rms withdrawn for this step; a local cap (0.45 × distance to the other margin, ≤ ~1 cell);
+    χ smoothed until the corners go; both targets fitted once; off by default until seen. **Done**, entry 2026-12-19 (2):
+    σ 0.75 cell, β 3.75, A 0.85, both targets met, margin ratios near ETOPO's, all edges still NOT MET.
 170. **P10: old sea floor still 20–36 % older than 200 Myr after option (b)** (entry 2026-12-19 (8)). The collapsing
     transform passes acceptance and lowers the share at 500 Myr from 0.33 to 0.28 (worlds 1–10; Earth 0.22 %), at 1 Gyr
     to 0.20–0.24. It fires only when the largest plate's largest piece has old floor and a clean path (0–9 times per

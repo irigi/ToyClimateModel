@@ -182,7 +182,7 @@ pub fn gradient_noise(seed: u64, p: [f64; 3]) -> f64 {
 }
 
 /// A seeded rotation (orthonormal frame) for an octave, so the lattices of the octaves are not aligned.
-fn frame(rng: &mut Rng) -> [[f64; 3]; 3] {
+pub(crate) fn frame(rng: &mut Rng) -> [[f64; 3]; 3] {
     let a = rng.unit_vector();
     let mut b = rng.unit_vector();
     let d = dot(a, b);

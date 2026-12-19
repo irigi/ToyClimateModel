@@ -282,6 +282,30 @@ crust type), interior edges. After step c, land / sea:
 **NOT MET** on all edges (the bound stays on all edges). The excess is the continental margins, which in the history are
 cell edges; the next step ("coasts finer than the cells", question 200 item 3) moves them inside the cells.
 
+## 8e. Coasts finer than the cells (2026-12-19; question 201 ruled the same day)
+
+Rulings of 2026-12-19 on question 200 item 3. The crust type becomes χ, the cells' type smoothed by a normalised
+Gaussian, σ = 0.75 cell spacing s (180 km at level 5) **[choice: the smallest without the cells' corners]**, plus a
+narrow bump (width 0.35 s, to 0.5 ± 0.1) at thin cells (≤ 2 neighbours of their type) whose centre falls on the wrong
+side, so the history's one-cell arms, islands and straits stay **[choice]**. Every pixel p takes the relief (bilinear)
+and the χ of p' = p + δ n̂, n̂ = ∇χ/|∇χ| toward the continent, δ = τ A s n(p): n unit-RMS fractal gradient noise (octaves
+from 2 × the largest cell edge down to one pixel, amplitude 2^(−H o), H = (β − 2)/2, seeded from the world's seed),
+τ = 1 − fade(d/2s), d = |χ − 0.5|/|∇χ| **[choice: two cells]**, |δ| ≤ min(0.45 w, s) with w the width of sea or
+land beyond the bare margin on the side the coast moves into, the nearest other margin over a fan of rays ±60° about
+the normal **[owner, question 201; the fan after the code review]**, both caps smoothed over a few pixels; pieces that
+would join two of the history's continents are undone. Continental where χ(p') > ℓ,
+ℓ chosen so the continental area equals the history's **[owner]**; then water volume and ∫z to G1's sums (two factors)
+**[owner]**. Steps b and c keep the cell means of the relief this step leaves.
+
+Statistics (`tools/g2_coast_stats.py`): the indicator (continental, or above a height) in the patches of
+`g2_etopo_spectrum.py` that are 15–85 % one; mean radial spectrum; fitted: slope of log10 P over 56–940 km and mean
+log10 P over 56–200 km; check: box-counting D of the margin pixels, boxes 1–16 pixels (28–445 km), patches 5–95 %. Earth's
+margin is ETOPO's −1344 m contour (area above = the continental share of Earth's moment, 0.3816): −2.495 / 1.512 / D
+1.074; coastline −2.488 / 1.543 / D 1.121. First pass (fixed cap 0.45 s, σ 0.5): the fit lay beyond the cap and every
+A > 0 raised Earth's rms (question 201; the rms check is withdrawn for this step). After the ruling and the code review: **β = 3.75, A = 0.85**
+meet both targets (`docs/tuning.md`); results for seeds 1–3 and Earth in `docs/progress.md`, entry 2026-12-19 (2). Off
+by default until the owner has seen them.
+
 ## 9. Questions for the owner (at this checkpoint; question 120 in `docs/progress.md`)
 
 1. The raster's bounds (section 2): f = 0 (no invented extremes; hexagonal plateaus at local peaks until steps b–c), free
