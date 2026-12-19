@@ -51,6 +51,9 @@ moves the sun's longitude at a given moment by up to 2.47° (9.9 min) and leaves
 unchanged beyond sampling. Daily-mean top-of-atmosphere sunlight per T42 latitude through one year differs by at most
 0.0129 W/m² (sampling of the 96 steps × 128 longitudes), 7.0e-4 W/m² in the annual mean per latitude, 5e-5 W/m² globally
 (entry "2026-12-18 (Q56-5)"). No rerun.
+**Known limitation (owner, 2026-12-19): the model Earth is more sensitive than Earth:** 2×CO₂ warms the T21 slab
+aquaplanet by 4.91 K (400 ppm slab at 296.66 K), from the cloud terms (net CRE −1.42 W/m² per doubling); no retuning,
+Earth stays frozen (entry "2026-12-19 (Q56-6)").
 
 **The plan is `SPEC.md`.** Part I (M0–M6) is accepted; Part II (§9) is milestones **P0–P11**.
 P0–P6 are closed or accepted; PRs are merged by the owner. P0–P9 and PV are
