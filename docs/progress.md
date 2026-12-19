@@ -5760,6 +5760,40 @@ commands on macOS or Windows.
 **Left behind (git-ignored, my worktree only):** `out/g3b/` (example worlds, 30-day runs, check logs) and `out/readme/`
 (the generated world, its 30-day run, link farms to other sessions' runs). No program of mine is running. Holding.
 
+## 2026-12-18 (9) — Two viewer fixes from Opus 8; storm rulings recorded (branch `viewer-fresh-clone`)
+
+Owner's "Rulings (#115 will be merged)".
+- **`./run` on a fresh clone** (ruling 4): Godot's import cache (`godot/.godot/`) is not in git, and until Godot's
+  import step has run once it does not know the extension: the viewer stopped with "toyclim extension not loaded"
+  (reproduced with the `godot/` folder copied without `.godot/`). `./run` now runs `godot --headless --path godot
+  --import` once after building when `godot/.godot/extension_list.cfg` does not name the extension (about 9 s; log in
+  `target/godot-import.log`). Tested from a fresh `git clone` of this branch (its `target/` linked to an existing
+  build for lack of disk space): `./run --build-only` ran the import step, and the viewer then opened
+  `out/p9/t42_explorer` with no error.
+- **A saved run opened at day 0** (ruling 4): the first output (step 0) is written before the physics has run once,
+  so 62 of its 89 fields (2 m temperature, rainfall, clouds, the 10 m winds, the fluxes …) are all zero; the
+  temperature map drew 0 K (−273.15 °C) as the coldest colour (reproduced on a 10-day T21 ocean-planet run). The run
+  archive no longer lists an all-zero step-0 file of a variable that has later steps, so "Now" lands on the next
+  output (day 5 there, the map right); the files stay as written; a field saved only at step 0 keeps it. The
+  weather stream's sample at time 0 is taken before the physics too: it is left out likewise where every source of
+  step 0 is empty (stored as f16 with an offset, a zero 2 m temperature reads back as −0.1 K, so the test is one
+  value everywhere within 10⁻³ of the offset). Tests `empty_first_output_hidden`, `empty_first_weather_sample_hidden`.
+  The list of steps feeds the drawn hours and storm tracks, so the drawn-hour cache's source hash now covers
+  `atlas/archive.rs` too (code review): every run's drawn cache is made afresh once.
+- **Checks:** `scripts/check` OK; `viewer_check` on `out/p9/t42_explorer` OK; detail check with storms off unchanged
+  (`out/viewer/t42_detail` index 0: cover 0.0074, rain 0.0210, brightness 0.0020; index 496: 0.0014, 0.0156, 0.0015).
+  Code review: two findings (the weather stream's time-0 sample; the cache key), both fixed.
+- **Storms drawn further poleward** (ruling 3): recorded in the step-2 entry (Earth year 48 → 64 drawn points
+  poleward of 45°; the Japan low 3 → 18 h; one southern storm to 54°S). Hart's test acts on the final Earth year
+  (`thk900_600`); the poleward counts are reported again then. No extra rule.
+- **Questions 150 and 151** (rulings 1–2): waiting for the papers (Chavas & Knaff 2022 as published; Chavas et al.
+  2016 and Chavas & Lin 2016); none of them is in `out/papers` yet. The preprint's constants stay, marked as such.
+- **The storm cache of `out/viewer/t42_detail`** (ruling 5): intact (checked before this branch; with it, the cache
+  is redrawn once, as above). `viewer-cache/drawn/key.txt` matches the
+  current drawing source and the run's fingerprint (unchanged: no file of the run was added, removed or changed);
+  4 drawn hours and the cell map. A leftover folder `viewer-cache/drawn-storms/` (my own, from before the cache
+  became one folder; read by nothing) was removed.
+
 ## 2026-12-19 (Q56-6) — Slab checkpoint: the 400 / 800 ppm pair on the x81 defaults; the coupled chain started (branch `q56-slab-checkpoint`)
 
 Owner's night order, item 1. Binary `out/q56/toyclim_defaults` (e1153d6), T21 aquaplanet, 20 m slab + sea ice, TSIS-1 Sun,

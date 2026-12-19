@@ -175,14 +175,18 @@ impl DiskCache {
 }
 
 /// The drawing's source (`atlas/detail.rs`: the grid, its cell map, the reading of a step,
-/// the drawing and its bytes), hashed at compile time: any change to it, also one that
-/// [`detail::DRAW_VERSION`] and its pinned test do not see, makes the cache afresh.
+/// the drawing and its bytes; `detail/storms.rs`; `atlas/archive.rs`, which lists the steps
+/// the hours and the storm tracks are drawn from), hashed at compile time: any change to it,
+/// also one that [`detail::DRAW_VERSION`] and its pinned test do not see, makes the cache
+/// afresh.
 fn source_hash() -> u64 {
     const SOURCE: &[u8] = include_bytes!("../../toyclim-core/src/atlas/detail.rs");
     const STORMS: &[u8] = include_bytes!("../../toyclim-core/src/atlas/detail/storms.rs");
+    const ARCHIVE: &[u8] = include_bytes!("../../toyclim-core/src/atlas/archive.rs");
     let mut h = std::collections::hash_map::DefaultHasher::new();
     SOURCE.hash(&mut h);
     STORMS.hash(&mut h);
+    ARCHIVE.hash(&mut h);
     h.finish()
 }
 
