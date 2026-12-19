@@ -4598,6 +4598,14 @@ up to date on this branch while the sweep runs).
 Latest ruling each; history in [open-questions.md](progress/open-questions.md), closed ones in
 [closed-questions.md](progress/closed-questions.md).
 
+162. **Item 2, g = 4: below the tested pressure range** (docs/benchmarks.md, item 2). KS15 keep Earth's atmospheric
+    mass, so g = 4 m/s² gives p_s = 0.408 bar, below the tested range 0.5–3 bar. The run (no release, the default) went
+    non-finite on day 6.3: vertical Courant number 3751 at σ 0.10, 13.8° latitude, the same signature as the 0.3 bar
+    crash of question 91. Getting this point needs `release_cape` in the case, which is not the default (question 161
+    proposes keeping it off). Stopped, not counted. Do you rule it like item 9's 0.3 bar point (outside the tested
+    range, not a failure; the gravity sweep judged on g 9.8 → 16 alone), or do you want it run with `release_cape =
+    8000` in the case file as a record?
+
 160. **P7 item 9: the pressure sweep judged on 1 → 3 bar alone** (entry 2026-12-18 "P7 benchmarks, items 1, 2 and 9";
     `docs/benchmarks.md`). With 0.3 bar outside the tested range (ruling 4), two points remain. Measured (T21, days
     1500–3000): equator − pole rows 40.0 → 40.1 K (bands 36.0 → 36.1), paper 42 → 37 K; equatorial T_s 306.0 → 311.5 K,
