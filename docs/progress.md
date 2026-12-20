@@ -5913,6 +5913,28 @@ coupled run, then other planets (Q165 run), storms, plates and relief.
   outside the observations both for snow-free forest (too bright) and snowy forest (0.79 against 0.36–0.39). It is a
   candidate cause of the P5 gate's failed northern-snow row. Nothing changes while Earth is frozen.
 
+### Coordinator rulings later on 2026-12-20 (maps, entry "2026-12-20 — P8 step 9 on the gate Earth year" on `p8-stations`, PR #128)
+
+- Rulings R1–R7 of that entry were given by the coordinator and are recorded there: question 129's correlation row
+  NOT MET on the gate year (`--orographic` stays off); wind95 MET 13/17; DTR NOT MET and closed (model's near-surface
+  diurnal range, −3.1 K at all 35 stations); rain rows NOT MET with only 2 of 17 held-out stations scorable; questions
+  193 (another hourly-gauge source) and 194 (land-tile sampling, declared in advance, scored on the coupled viewer year).
+
+### The frozen Earth's known limitations, ranked by the coordinator (2026-12-20; for the owner's next physics choice)
+
+Evidence only; nothing changes while Earth is frozen. Each item names the entry that measured it.
+1. **Rain over dry land far too high.** Model ÷ GPCP at the station cells: median 1.47, Riyadh 5.3, Tamanrasset 4.7
+   (P8 step 9 entry, `tcm-wt-maps/out/final/gate/gpcp_check.txt`); the Sahara 3× observed already on bare land (PV
+   entry of 2026-12-19). It turns deserts green in PV and wets every downstream product (maps, rivers, stations).
+2. **Climate sensitivity 4.91 K per doubling** (Q56-6), from the cloud terms; the coupled Earth settles about 1.3 K
+   above 292 K (ruling 1 above).
+3. **Cloud cover 0.567 against CERES about 0.67**, compensated in the longwave (handover section 8); PR #65 (cloud water)
+   is the planned remedy, a new Earth tuning.
+4. **Land surface without vegetation outside the observations** (ruling 7 above): too bright snow-free forest, snowy
+   forest 0.79 against 0.36–0.39; candidate cause of the P5 northern-snow row.
+5. **Near-surface diurnal temperature range too small**, −3.1 K at all 35 stations (P8 step 9).
+A next Earth tuning, if the owner orders one, should take these together, not one at a time.
+
 ## Open questions for the owner
 
 Latest ruling each; history in [open-questions.md](progress/open-questions.md), closed ones in
