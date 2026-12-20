@@ -83,7 +83,7 @@ Format per SPEC.md §10 item 10. Newest entry at the bottom.
 | P6 Ocean (Ekman, reduced-gravity layer), coupled Earth | **closed 2026-12-15** (owner, question 40): P6a closed 2026-12-12 (Codron peak row not met, +1.84 / −1.72 PW against ±30 % of +3.1 / −3.0); P6b criterion 1 met (Stommel 6.2 % at T42), criterion 2 at the T42 equilibrium (years 40–50) 11 of 15 rows met, 4 recorded as not met (gyre size, east–west contrast, equatorial Pacific, southern sea ice). Summary below; archive [P6.md](progress/P6.md) |
 | P7 Exoplanet gates | first scouting item: two of three humidity aborts traced to the longwave at low CO₂ and fixed (2026-12-14); the third (Linsenmeier, obliquity 90°) is the dilute envelope at a 328 K summer pole, question 42 (2026-12-15); question 39 sized offline: neither red-star suspect explains the albedo or the heating aloft (2026-12-15); separate near-IR cloud bands behind a key (off), Hab 1 and Yang rerun with both keys, Earth with the keys fails 3 P5 energy rows (2026-12-16, questions 48–51); `[star] spectrum` built (off), the Sun with TSIS-1 HSRS fails the surface row by 0.03, part A stopped (2026-12-16, question 53); shortwave cost cut about 30 % with both keys, bitwise (question 55) |
 | PV Vegetation–climate feedback (new 2026-12-07, between P7 and P8) | 2026-12-13 (branch `pv-vegetation`): item 1 (single-column tests) passes, item 2 (`mode = "off"` bitwise) regress PASS; no 3-D coupling yet. **To do in item 3:** the climate accumulator into the restart file; the seasonal tree form decided (question 37, ruling 7); the Earth land-mean bucket of 150 kg m⁻² checked on the Earth map; vegetation roughness must be combined with `land_z0` before terrain roughness is ever non-zero (owner, 2026-12-15, ruling 6); season-aware tree form `gdd_a11` column stage built behind `tree_form` (default `brovkin1997`, 2026-12-16) |
-| P8 Local statistics, downscaling, biomes, exports | tools started 2026-12-18 (branch `p8-maps`, not accepted): loader, downscaling with cell means kept (1e-8 relative as written on Earth, test world, TropoPlate) and the model's own lapse rate; steps 4–8 next, step 9 waits for the final Earth run (questions 116, 117) |
+| P8 Local statistics, downscaling, biomes, exports | **not acceptable**: three failed P7 benchmarks (owner ruling 3, 2026-12-20). Tools steps 1–8 built (#94, #96, #98, #101, #104, #105 and on); step 9 recorded on the gate Earth year 2026-12-20: wind95 MET 13/17, DTR NOT MET 4/17, rain rows NOT MET (2 of 17 scorable); mountain boxes: sign 4/4, correlation NOT MET 1/4 (questions 129, 190 closed; 193, 194 open) |
 | P9 Viewer | **V0 done 2026-12-07** (branch `p9-v0-explorer`, stacked on `explorer`): Explorer and Expert modes, timeline, 7 maps, climate chart, playback of saved runs. **V1 mostly done 2026-12-07** (branch `p9-v1-weather`, stacked on V0): weather stream (bitwise neutral), winds with isobars, ocean drift, heat transport, meteogram; P/PET and the monsoon annotation wait for papers (question 23). Screenshots `docs/figures/P9/` for the owner |
 | P10 World generator | spec accepted 2026-12-07 (SPEC.md P10); **stages revised 2026-12-13** (plate history in place of the snapshot G1, import first; `docs/plans/p10-tectonic-history.md`, accepted by the owner's merge of PR #29 on 2026-12-15, which went into `p6b-q35`; brought to main by the review-fixes PR); G1–G3 run in parallel with the physics; **G3a (import) built 2026-12-16** (branch `p10-g3a-import`): rows 7 and 6 (ETOPO part) met bitwise; G1a not started; **G1a built 2026-12-16** (branch `p10-g1a`): rows 8, 9, 12 met, row 11 not met (question 52); import record waits for the heightmap; **plates design built 2026-12-17** (worktree `tcm-wt-plates`): #61, #62 merged (rows 2, 8, 9, 11, 12); PR C #64 (collisions, belts, joins, decay; row 10; questions 101, 102 ruled); PR D (`toyclim world generate --seed N`, short form: three worlds meet row 2, one ran 1 year at T21 without abort); PR E1 #68 merged (joining rules of 2026-12-17, row 9 by three cover checks, question 103); **PR E2 (rifting, motions) 2026-12-17**: acceptance on ten unseen seeds passes (rows 2, 8, 9, 10, 11, 12), questions 104 and 105 closed, #76 merged; **PR F1 (crust budget: margins, arcs, rest thickness, pit check) 2026-12-17**: acceptance passes on ten seeds, question 106 closed; **question 107 ruled 2026-12-17, built 2026-12-18**: #80 (constant water), #81 (7 plates, joins keep the clock, accreted arcs, stretched margins), PR 3 (hotspots), each acceptance on ten seeds passes; CHECKPOINT, questions 109 (sourced start, default length) and 110 (stretching width); **109 and 110 ruled and built 2026-12-18 (branch `p10-start`, not pushed): stopped on row 9 (seed 305), questions 112, 113, 115; **112 and 113 ruled and built 2026-12-18: acceptance passes on ten seeds (whole cells, held volume, basins)**; **held crust pooled per coast 2026-12-18 (branch `p10-coast-pool`): held 0.2–0.6 % of the start; stopped on row 9 (seed 310, a cell without crust at 412.5 Myr), passes with the cover rule (a world cell goes to the lowest-ψ piece with crust near it); question 135 closed**; **question 115 (b), the collapsing transform, built 2026-12-19 (branch `p10-transform-collapse`): acceptance passes; ocean older than 200 Myr 0.33 → 0.28 at 500 Myr; question 170 (option (c))**; missing fine relief, erosion; **G3b PR 1 (PNG, GeoTIFF input) 2026-12-18** (branch `p10-g3b-image`): row 7 bitwise for PNG and GeoTIFF; **PR 2 (alternative Earths)** (branch `p10-g3b-earth`): row 6 (ETOPO part) bitwise, remake byte-identical, three example worlds run 30 days at T21; CHECKPOINT; question 131 ruled and closed; **PR 3 (painted worlds) 2026-12-18** (branch `p10-g3b-paint`): row 6 (painted part) met (no pixel beyond one fine pixel of the painted coast), two painted worlds run 30 days at T21; two design notes; CHECKPOINT; **G2 (2026-12-18, branch `p10-g2`): design at its checkpoint (question 120); step a, the raster that keeps every cell's mean, built**; **question 120 ruled 2026-12-18; step b built (fractal detail matching Earth's spectrum and amplitude); the grid is visible (question 123); **step c built 2026-12-18, K fitted on Earth; CHECKPOINT: questions 123 and 132 (no plains)**; **second pass, part 1 (question 200 ruled 2026-12-18): step a keeps rule cell, per-cell constant removed, grid test NOT MET (continental margins); coasts finer than the cells next** |
 | P11 Extended envelope | needs go-ahead |
@@ -5845,6 +5845,118 @@ Analysis only (Python, one thread). `scripts/check` before the push.
 Coupled chain segment c1 (years 50–60, 8 threads, `timeout 22h`), then c2/c3 or the viewer year by itself. Night order,
 items 2–3, follow in this entry.
 
+## 2026-12-20 — P8 step 9 on the gate Earth year: stations, the mountain boxes per weather step; questions 129, 190 closed, 191–194 (worktree `tcm-wt-maps`, branch `p8-stations`)
+
+Owner ruling of 2026-12-20 (entry "2026-12-20 — Owner rulings after the advisor's handover", branch
+`owner-rulings-2026-12-20`): the final Earth year for everything that waited on it is the gate Earth's viewer year
+`/home/blue-whale/Projects/ToyClimateModel/out/q56/gate_view` (prescribed SST, x81 defaults, 8766 hourly samples, the 44
+stations; no ocean fields). It was only read. The pipeline `out/final/process_run.sh` ran on it on 2026-12-19 (log
+`out/final/gate/run.log`, tools of 569363a) and ended rc 5; this entry finishes it. Post-processing only; no model run,
+no default, criterion or SPEC.md change. P8 itself **cannot be accepted**: three failed P7 benchmarks (ruling 3 of the
+same owner entry). Files: `tools/orographic_boxes.py`, `tools/test_orographic.py`, `tools/step9_stations.py`,
+`tools/test_step9.py`.
+
+### The mountain boxes (questions 129, 190)
+- **Fault:** `orographic_boxes.py` accepted only a `downscaled.json` with the key `orographic` (the monthly term);
+  the per-step downscaling writes `orographic_steps`, so `boxes_stable` and `boxes_all` exited 1. Not in the script's
+  order or flags. Now `orographic_method()` reads either (recorded as `oro_method` in `boxes.json`); new check 7h of
+  `test_orographic.py` (per_step, monthly, plain); 0 failed.
+- The per-step term itself (every 6th hour, 1460 steps) had run: 1 h 38 min on 2 threads. Per month 65–76 % of the
+  1876 windows are left out as unstable or γ ≥ 0 in the stable variant, 0.6–10.7 % in "all".
+- **Rerun of the two box steps only** (`out/final/gate/q190/{stable,all}/boxes.json`):
+
+  | box | WorldClim W−L | plain W−L | stable W−L | all W−L | r plain | r stable | r all |
+  |---|---|---|---|---|---|---|---|
+  | Alps | +448 mm | +158 | +501 | +1448 | 0.127 | **0.382** | **0.428** |
+  | Cascades | +1444 | +244 | +724 | +2142 | 0.729 | 0.642 | 0.515 |
+  | southern Andes | +1597 | +770 | +696 | +737 | 0.481 | 0.467 | 0.344 |
+  | Himalaya | +1227 | +762 | +897 | +2300 | 0.614 | 0.595 | 0.305 |
+
+  Sign: 4 of 4 in both. Correlation higher than plain: **1 of 4 in both: the row is NOT MET.**
+- Figures `boxes.png` (opened). Stable: weak stripes; in the southern Andes they lie mostly east of the crest; the
+  plain model field is already wet over Patagonia and Tibet, where WorldClim is dry. All windows: ridge–valley
+  stripes far stronger than WorldClim's, in every box.
+
+### Step 9: the score (fit once on the fit half; held-out half scored once on 2026-12-19, then again after a fix)
+- Fit: rain generator on 6 fit stations with an hourly rain record (loss 2.244), wind on 19 (loss 16.816);
+  θ = 0.315 −3.000 1.306 −0.038 −0.054 −0.171 1.694, φ = −0.070 −4.260 −0.108.
+- **Held out (17):** wet hours 1/17, P(≥2 and ≥20) 0/17, wind95 13/17, DTR 4/17, all four 0/17.
+  In-sample (19): 6/19, 5/19, 14/19, 2/19, 0/19.
+- **The warning** ("Mean of empty slice") came from Summit (fit half): its temperature has over two years of hours
+  but no day with 20 hourly values, so every monthly DTR was missing; the tool scored the row False and averaged an
+  empty list. Fixed: no observed month gives "no record" (None). New test 9 of `test_step9.py` (fails on the old code
+  with the warning, passes now). **The held-out half was then scored a second time** (`out/final/gate/step9_fix20`):
+  the generator's parameters and every held-out number are identical; the only change is the fit half's DTR row,
+  scorable 19 → 18 (met 2 either way).
+
+### Rulings (coordinator for the owner, 2026-12-20)
+- **R1 Boxes:** the tool fix stands. Question 129's correlation row NOT MET on gate_view (stable 1/4, all 1/4; sign
+  4/4); `--orographic` stays off; no further variants. Question 190 closed as ruled.
+- **R2 The warning:** the fix and test 9 stand; recorded that the held-out half was scored twice, with identical
+  results.
+- **R3 Wind95: MET**, 13/17 held out (76.5 %). The raw cell 95th percentile also gives 13/17: the fitted gust
+  generator is nearly the identity (factor e^{m0} = 0.93, σ ≈ 0.014) and adds almost nothing.
+- **R4 DTR: NOT MET and closed** (owner rule 1), 4/17 by the strict reading (every month within 3 K); an annual-mean
+  reading would give 9/17, also not met. Cause, measured:
+  - the model's 2 m DTR is below the observed one at all 35 stations with a value, by 3.1 K on average (median
+    −3.0 K);
+  - the skin temperature's DTR is larger than tas's (e.g. Riyadh: ts 18.7 K, tas 11.9 K, observed 13.4 K; Bamako
+    15.1, 9.7, 13.0), so the range is lost between the surface and the 2 m diagnosis or in the boundary layer
+    (expected, not measured further);
+  - the timing is right (model maximum at 15 h, minimum at 6–7 h local);
+  - land–sea mixing in the bilinear sample damps it further at coasts: Miami (sampled land fraction 0.25) −4.6 K,
+    Darwin (0.37) −6.1 K, Mumbai (0.54) −4.3 K.
+  - Most CMIP5 models also underestimate DTR: Lindvall & Svensson (2015), Clim. Dyn. 44, 405–421,
+    doi 10.1007/s00382-014-2144-2. **Unread**: the publisher requires a login, Semantic Scholar lists it as closed
+    access, so no number is quoted from it and no PDF is in `out/papers`.
+  - The station sampling is **not** changed now (question 194).
+- **R5 Rain rows: NOT MET — 2 of 17 held-out stations scorable** (ISD has hourly amounts at 8 of 36: Miami, Denver,
+  Atlanta, Chicago, Fairbanks, Paris-CDG, Guadalajara, Rensjön; the 2016 probe of `docs/plans/p8_step9_isd.toml`
+  already showed it before any model output was looked at). **Both fail from the model's rain amount**, which the
+  generator keeps by design:
+  - Paris: model 1453 mm/yr at the station against 706 at the gauge; wet hours 1.37× (within 1.5), P(≥2) 1.86×,
+    P(≥20) 3.03× on 1 observed hour in ten years;
+  - Fairbanks: 1305 against 285 mm; wet hours 2.40×, P(≥2) 5.9×, no observed hour ≥ 20 mm.
+  - In-sample the generator meets every scorable station (wet 6/6, P 5/5): the fit is not the limit.
+  - **Whose excess (the check R5 asked for):** the model cell's annual rain against GPCP v2.3 at the same T42 cell
+    (`reference/derived/t42/pr.npy`, the scorecard's reference; Adler et al. 2018), beside WorldClim 2.1 (±0.25°) and
+    the ISD gauge (`out/final/gate/gpcp_check.txt`), at the 36 stations:
+    - median model/GPCP **1.47** (above 1.5× at 16 of 36, below 1/1.5 at 3); median WorldClim/GPCP 0.90; median
+      model/WorldClim 1.71;
+    - the five worst model/GPCP: Riyadh 474/89 mm (5.3×), Tamanrasset 327/70 (4.7×), Baker Lake 850/256 (3.3×),
+      Fairbanks 1220/459 (2.7×; gauge 285), Beijing 1194/477 (2.5×); Paris 1470/835 (1.76×; WorldClim 641, gauge 706);
+    - so the excess is mostly the **model's climate** (model ≫ GPCP), with a smaller gridded-versus-point part (GPCP
+      about 10 % above WorldClim in the median, more at Fairbanks and Paris). Too little: Buenos Aires 0.34×,
+      Iquitos 0.54×.
+    - For scale: GPCP's area mean on the T42 grid is 2.69 mm/day; the gate year's model rain 3.41 mm/day.
+- **R6 Question 193** (another hourly-gauge source): recorded as a ranked option, not pursued.
+- **R7** Questions 191 and 192 given entries (191 ruled 2026-12-19 and closed; 192 open for information).
+
+### Climate tables and atlas
+- `out/final/gate/step9_fix20/tables/<station>.csv` (36): monthly tas, rain, wet-hour share, wind, model against ISD.
+- Atlas of gate_view (2026-12-19, `out/final/gate/atlas`): 17 layers written, 3 not available
+  (`orographic_precip`: off by ruling; `holdridge`: chart not fetched; `ocean_currents`: no ocean in a prescribed-SST
+  year).
+- Figures opened: `step9_scores.png` — every DTR point lies below the 1:1 line; the model's wind 95th percentiles
+  span 5–10 m/s against 4–13 observed.
+
+### Checks
+- `tools/test_orographic.py` 0 failed (with 7h); `tools/test_step9.py` 0 failed (with 9); `scripts/check` OK after
+  taking origin/main in.
+- Code review (medium) of the diff, two findings:
+  - `boxes.json` did not say which per-step variant it scored: it now records `oro_steps_file` (stable or all); both
+    box files rewritten, numbers unchanged.
+  - A station with no record counts against the 75 % share (the share is over all stations of the half, as the tool's
+    docstring and the earlier entry state, so the DTR fix cannot change a verdict). Kept as it is; this is why R5 says
+    "2 of 17 scorable" and not "tested on 17".
+
+### Not done
+- No other hourly rain source searched (question 193); station sampling unchanged (question 194).
+- The near-surface diurnal range was not examined in the model code (Earth is frozen, owner rule 7).
+- Lindvall & Svensson (2015) not read (closed access).
+- The coupled Earth's viewer year does not exist yet; step 9 and the boxes were not run on it.
+- The 2-thread limit was kept; the pipeline was not restarted (only the failed box steps and step 9 were rerun).
+
 ## Open questions for the owner
 
 Latest ruling each; history in [open-questions.md](progress/open-questions.md), closed ones in
@@ -6031,6 +6143,9 @@ Latest ruling each; history in [open-questions.md](progress/open-questions.md), 
   the term only where the paper's stability is positive, report the share left out; no floor, no invented value.
   **Built** (entry 2026-12-18 (8), "Owner ruling on question 129"): 64.5–72.6 % of the windows left out on the
   explorer; the per-step term waits for the run (question 190).
+  **Closed 2026-12-20** (coordinator for the owner, entry "2026-12-20 — P8 step 9 on the gate Earth year"): on the gate Earth's viewer year, with the term per 6-hourly
+  step, the sign is right in 4 of 4 and the correlation beats plain interpolation in 1 of 4 (stable and all windows
+  alike). The correlation row is **NOT MET**; `--orographic` stays off; no further variants.
 190. **P8 step 4: the cost of the per-step orographic term** (entry 2026-12-18 (8)). The viewer year saves every hour.
   One window takes 6.1 ms. Applying the term at every hour of the year means 8760 × 1876 windows, about 28 h on 2
   threads.
@@ -6051,6 +6166,27 @@ Latest ruling each; history in [open-questions.md](progress/open-questions.md), 
   final Earth viewer year; up to 6 h in total on 2 threads, to start only after the Earth chain in the main folder has
   finished. Boxes and criterion unchanged; if still not met: recorded so, the term off by default, SPEC's row reported
   as not met, no further variants. **Waiting for the chain** (entry 2026-12-18 (9)).
+  **Run and closed as ruled, 2026-12-20** (entry "2026-12-20 — P8 step 9 on the gate Earth year"): 1 h 38 min on 2 threads on `out/q56/gate_view`; results under
+  question 129.
+191. **P8 step 9: the station list in the final Earth viewer cases** (2026-12-19). **Ruled 2026-12-19** (entry
+  "2026-12-19 (Q56-7)", ruling 3, branch `q56-stations`): `cases/bench/q56/coupled_t42_view{1,2,3}.toml` replaced by this
+  line's files (`out/q191`: 44 stations, 39 station fields, nine more monthly maps); the gate Earth's viewer year
+  `out/q56/gate_view` was run with the same outputs less the ocean ones. **Closed.**
+192. **P8 step 9: the station rain is a sampled 15-minute rate, not an hourly mean** (`tools/step9_stations.py`
+  docstring, 2026-12-19). `stations.rs` samples the state at each hour, so `precip` is the latest physics step's rate;
+  the generator's fit absorbs the difference between that and a 60-minute mean. Recorded as a limitation of the
+  station output; no change asked (an hourly accumulation in the station output would change the model's output code,
+  owner rule 4). **Open, for information.**
+193. **P8 step 9: another hourly rain-gauge source** (entry "2026-12-20 — P8 step 9 on the gate Earth year"). NOAA ISD has 1-hour amounts at 8 of the 36 stations, so
+  only 2 of 17 held-out stations can be scored on the rain rows. A sub-daily gauge collection such as GSDR / INTENSE
+  (Lewis et al. 2019, Sci. Data 6, 1 — unread here; licence per country, not checked) could give more.
+  **Coordinator for the owner, 2026-12-20:** recorded as a ranked option, not pursued now. If ever done, the stations
+  are chosen by a coverage rule written before looking, and scored on the independent coupled Earth viewer year.
+194. **P8 step 9: land-weighted station sampling** (entry "2026-12-20 — P8 step 9 on the gate Earth year"). The stations sample four cells bilinearly, sea cells
+  included; coastal stations get a damped diurnal range (Miami, sampled land 0.25: DTR −4.6 K; Darwin 0.37: −6.1 K).
+  **Coordinator for the owner, 2026-12-20:** not changed now (a method chosen after seeing the scores is not a test).
+  A land-tile or land-weighted sampling may be declared in advance and scored first on an independent year (the
+  coupled Earth's viewer year when it exists). **Open.**
 128. **P8 lakes: which filled depressions evaporate** (entry 2026-12-18 (7)). On the 0.25° Earth relief, Priority-Flood
   fills 17 million km² of depressions. Most of them are flats of the averaged relief that rivers cross, not lakes:
   the Congo's Cuvette Centrale, the Amazon, West Siberia.

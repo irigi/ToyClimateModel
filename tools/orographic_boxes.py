@@ -48,7 +48,8 @@ def worldclim_annual(d, nlat, nlon):
 
 def orographic_method(info):
     """Which orographic term a `downscale.py` output holds, from its downscaled.json: "monthly" (--orographic),
-    "per_step" (--orographic-steps, question 129's ruling), or None (plain)."""
+    "per_step" (--orographic-steps, question 129's ruling; stable or all windows, question 190: boxes.json names the
+    file), or None (plain)."""
     if "orographic" in info and "orographic_steps" in info:
         raise SystemExit("downscaled.json names both orographic terms; downscale.py refuses that")
     if "orographic" in info:
@@ -76,7 +77,10 @@ def main():
     fields = {}
     for k, d in (("plain", a.plain), ("oro", a.oro)):
         fields[k] = np.load(pathlib.Path(d) / "precip_monthly.npy", mmap_mode="r")
-    oro_method = orographic_method(json.loads((pathlib.Path(a.oro) / "downscaled.json").read_text()))
+    info_oro = json.loads((pathlib.Path(a.oro) / "downscaled.json").read_text())
+    oro_method = orographic_method(info_oro)
+    # the per-step file names its variant: oro_steps_stable (stable windows only) or oro_steps_all (question 190)
+    oro_steps_file = (info_oro.get("orographic_steps") or {}).get("file")
     if oro_method is None:
         raise SystemExit(f"{a.oro} was downscaled without --orographic or --orographic-steps")
     if orographic_method(json.loads((pathlib.Path(a.plain) / "downscaled.json").read_text())) is not None:
@@ -120,6 +124,7 @@ def main():
                             "(the guide: 3 of 4 is enough for the correlation)"}
     info = {"label": LABEL, "boxes_file": str(pathlib.Path(a.boxes)), "plain": str(pathlib.Path(a.plain).resolve()),
             "oro": str(pathlib.Path(a.oro).resolve()), "oro_method": oro_method,
+            "oro_steps_file": oro_steps_file,
             "reference": "WorldClim 2.1, 5-minute, 1970-2000 "
             "(Fick & Hijmans 2017)", "boxes": res, "summary": summary}
     (out / "boxes.json").write_text(json.dumps(info, indent=2))
