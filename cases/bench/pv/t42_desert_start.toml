@@ -192,7 +192,8 @@ bucket_capacity = 150.0
 # `tools/fetch_reference.py --landice` (header reference/derived/t42/land_ice.json): a 60" pixel is ice
 # where ETOPO 2022 surface minus bedrock > 0 (NOAA NCEI 2022, ETOPO 2022 15 Arc-Second Global Relief
 # Model, version 1, 60 arc-second surface and bed GeoTIFFs, doi:10.25921/fd45-gt74;
-# https://www.ngdc.noaa.gov/mgg/global/relief/ETOPO2022/data/60s/), area-averaged over each cell's land.
+# https://www.ngdc.noaa.gov/mgg/global/relief/ETOPO2022/data/60s/), area-averaged over each cell's land. Like the SST files, generated, not committed: run
+# `tools/fetch_reference.py --landice` before this case.
 ice = "reference/derived/t42/land_ice.npy"
 
 [diffusion]

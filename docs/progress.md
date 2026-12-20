@@ -7121,6 +7121,68 @@ The note is [p10-q170-old-margins.md](plans/p10-q170-old-margins.md).
     there.
 - **Checks:** docs and one Python tool only; no Rust changed.
 
+## 2026-12-20 (2) — PV ruling R8: land ice as a description of the planet (branch `pv-r8-landice` from `pv-3d`, worktree `tcm-wt-veg`)
+
+Same session as the entry above. **Ruling R8 (coordinator for the owner, 2026-12-20): option (a)**, in a follow-up
+branch and PR from `pv-3d`, not in #103. Reasons given: prescribed ice sheets are standard boundary conditions in
+coupled vegetation–climate work (Claussen 1998, the PMIP protocols), so the map describes the planet (owner rule 5);
+(b) changes the frozen vegetation-off Earth (rule 4); (c) leaves a year of forest on the ice sheets, an uncontrolled
+perturbation of the starts compared in step 9. **No default, criterion or SPEC.md changed; nothing tuned; no model run.**
+The T42 segment 3 in `out/pv/` was not touched.
+
+**Built.**
+- Key `[surface.land] ice = "<map>"` (`config/blocks.rs` `land_ice`, lowered from `ice`; not serialized when absent):
+  a `.npy` (nlat, nlon) on the run's Gaussian grid, the land-ice fraction of each cell's land, values in [0, 1]
+  (another shape or a value outside is refused naming the file). Read only with prognostic vegetation. A land cell
+  with ice ≥ 0.5 is **glacier**: f = v = 0 for every `init` (forest, desert, diagnosed, map), weight 0 (not
+  accumulated, not stepped, not in the largest / p95 / mean statistics); the run-health vegetation record gets
+  `ice_glacier_points` (only with the key). The snow cap stays the second criterion as before (forest start; a
+  snow-free season of zero length gives a bare equilibrium). A restart written without the map (or with another)
+  loaded by a run with it: the map's glaciers are set bare like a change by hand (excess bucket water leaves as runoff
+  at the next step; warning logged), found by `/code-review`. The viewer resolves the new input like the SST files.
+- `tools/fetch_reference.py --landice`: downloads ETOPO 2022 v1 60″ surface and bedrock GeoTIFFs (NOAA NCEI 2022,
+  doi:10.25921/fd45-gt74; URLs in `land_ice.json`; the netCDF copies on NCEI's THREDDS server answered 503) and writes
+  `reference/derived/t<N>/land_ice.npy` with its header `land_ice.json` (sources, URLs, version, citation, download
+  date, rule, areas). Rule as ruled: a pixel is ice where surface − bedrock > 0; the map counts land pixels
+  (surface > 0); cos(lat)-weighted share per cell. Like every derived file it is generated, not committed.
+- Cases `cases/bench/pv/t42_forest_start.toml` and `t42_desert_start.toml` set the key (source in the comment).
+  The judged acceptance cases are unchanged (their binary predates the key). Guide step 3 notes the rule.
+
+**Measured (ice areas, 10⁶ km², mean radius 6371.0088 km; Greenland is a 59–84°N, 75–10°W box).** Published:
+Antarctic ice sheet "almost 14 million km²", Greenland ice sheet "1.7 million km²" (NSIDC, Ice Sheet Quick Facts,
+opened 2026-12-20).
+
+| rule | Antarctica (S of 60°S) | Greenland box | elsewhere |
+|---|---|---|---|
+| land and surface − bed > 0 (**the map**) | 13.82 | 1.99 | 0.005 |
+| surface − bed > 0, any pixel | 13.86 | 3.07 | 0.115 |
+| land and difference > 10 m | 13.78 | 1.79 | 0.004 |
+| land and difference > 20 m | 13.70 | 1.71 | 0.003 |
+
+Antarctica matches (−1 %). The Greenland box is **+17 %** by the ruled rule: 0.10 of it lies west of 60°W (Canadian
+islands), and 0.29 is land where the two grids differ by less than 20 m (coastal pixels where the bedrock grid is not
+the surface grid; their median ice difference is 1512 m, 5th percentile 4 m). Off land, surface − bed > 0 also marks
+1.08 × 10⁶ km² of ocean around Greenland (the two grids' bathymetry differs), which is why the map counts land only. A
+cell is glacier only at ice ≥ 0.5 of its land, so the thin fringe moves few cells (not measured per threshold).
+**Glacier cells** (model land as in `reference/derived/t<N>/land.npy`, the same set as the model's): **T21 271 of 1044
+land cells, T42 989 of 3568**; at a cold forest start every one of them is f = v = 0 and only one land cell south of
+60°S starts as forest at either truncation (ice < 0.5 there) — against 233 / 870 before.
+
+**Tests** (`primitive/vegetation_tests.rs`): `ice_map_glaciers` (ice 1.0 and exactly 0.5 glacier, 0.4999 not, a sea point
+not counted, all four `init` modes, the record's count and its absence without the key, a restart with the map and one
+written without it, both refused maps; an all-zero map gives fractions, buckets, snow and every restart array
+identical to the same world without the key, forest and diagnosed, 3 steps); `ice_glaciers_stay_bare_after_diagnosed_start`
+(ignored, release, 19 s: 574 points vegetated at day 6, the 2 glaciers bare); `earth_ice_map_glaciers_at_cold_start`
+(Earth T21 and T42 with the map: the counts above; skips without the map). The five ignored vegetation tests of #103
+pass again on this branch (`vegetation_runs` 4 of 4 in 603 s, `fractions_changed_by_hand_close_water`). `scripts/check`
+OK. **Regress not run:** the default path is unchanged — with the key absent `glacier` is `None` and every branch is
+the old one; the new config field is not serialized when absent (the config echo is unchanged); the restart's new call
+returns at once without vegetation; regress cases have no vegetation. `/code-review` (high): three findings, all fixed
+(restart written without the map; viewer input resolution; the case comments say to generate the map first).
+
+**Not done:** a threshold other than the ruled > 0 (the table is for the coordinator); scoring tools still use their
+own ice rule (Ramankutty & Foley class 15); no run with the key (step 9 waits for #103 and this PR).
+
 ## Open questions for the owner
 
 Latest ruling each; history in [open-questions.md](progress/open-questions.md), closed ones in

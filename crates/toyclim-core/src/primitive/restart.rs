@@ -152,6 +152,12 @@ impl Primitive {
                 Ok(unpack_f64(&a.1))
             })?;
         }
+        // the glaciers of this run's ice map stay bare whatever the restart holds (a restart
+        // written without the map, or with another): set like a change by hand, whose excess
+        // bucket water leaves as runoff at the next step
+        if let (Some(g), Some(sf)) = (self.vegetation.as_ref(), self.surface.as_mut()) {
+            g.clear_glaciers(sf);
+        }
         let n = self.physics.memory().len();
         if n > 0 {
             let a = arrays

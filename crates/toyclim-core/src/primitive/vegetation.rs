@@ -140,6 +140,28 @@ impl PeVegetation {
         )
     }
 
+    /// Set f = v = 0 on the glaciers of the ice map that hold vegetation (after a restart
+    /// written without this map); returns how many there were.
+    pub fn clear_glaciers(&self, sfc: &mut Surface) -> usize {
+        let (Some(g), Some(veg)) = (self.glacier.as_ref(), sfc.vegetation.as_mut()) else {
+            return 0;
+        };
+        let mut n = 0;
+        for p in 0..g.len() {
+            if g[p] && (veg.tree[p] != 0.0 || veg.vegetated[p] != 0.0) {
+                veg.set(p, 0.0, 0.0);
+                n += 1;
+            }
+        }
+        if n > 0 {
+            log::warn!(
+                "vegetation: the restart had vegetation on {n} glacier points of the ice map; \
+                 set bare (their excess bucket water leaves as runoff)"
+            );
+        }
+        n
+    }
+
     fn is_land(&self, p: usize) -> bool {
         self.weight[p] > 0.0
     }

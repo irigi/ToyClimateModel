@@ -30,7 +30,7 @@
 //!   point with ice 1.0 or exactly 0.5 is glacier, f = v = 0, for `init` forest, desert,
 //!   diagnosed and a map of ones; a land point with ice 0.4999 is not (forest 1); a sea point
 //!   with ice 1 is not counted; the run-health record counts 2 glacier points (absent without the
-//!   key); a restart keeps them bare; a map of another shape and one with a value of 1.5 are
+//!   key); a restart keeps them bare, also one written without the map (forest there); a map of another shape and one with a value of 1.5 are
 //!   refused naming the file. With an all-zero map every fraction, bucket and the record's
 //!   steps equal those of the same world without the key (forest and diagnosed).
 //! - `ice_glaciers_stay_bare_after_diagnosed_start` (ignored): the 6-day orbit of
@@ -491,6 +491,25 @@ fn ice_map_glaciers() {
             "restart: glacier {p}"
         );
     }
+    // a restart written without the map (forest on the glaciers) is set bare by a run with it
+    let mut a = world(Some(veg), None);
+    a.step();
+    let ga = a.surface.as_ref().unwrap().vegetation.as_ref().unwrap();
+    assert_eq!(ga.tree[pts[0]], 1.0);
+    let (arrays, scalars) = a.restart_state();
+    let mut b = world_ice(veg, None, Some(&file)).unwrap();
+    b.load_restart_state(&arrays, &scalars).unwrap();
+    let g = b.surface.as_ref().unwrap().vegetation.as_ref().unwrap();
+    for p in &pts[..2] {
+        assert_eq!(
+            (g.tree[*p], g.vegetated[*p]),
+            (0.0, 0.0),
+            "restart without map: {p}"
+        );
+    }
+    assert_eq!(g.tree[pts[2]], 1.0);
+    b.step();
+    assert!(b.is_finite());
     // refused maps
     let wrong = tmp("ice_wrong.npy");
     crate::io::npy::write(&wrong, &vec![0.0f64; nlat * nlon], &[1, nlat, nlon]).unwrap();
@@ -571,47 +590,61 @@ fn ice_glaciers_stay_bare_after_diagnosed_start() {
 
 #[test]
 fn earth_ice_map_glaciers_at_cold_start() {
-    let ice = root().join("reference/derived/t21/land_ice.npy");
-    if !ice.exists() {
-        eprintln!(
-            "SKIP: {} missing (tools/fetch_reference.py --landice)",
-            ice.display()
-        );
-        return;
-    }
-    let base = std::fs::read_to_string(root().join("cases/bench/pv/t21_trial.toml")).unwrap();
-    // paths of the case are relative to the repository root
-    let r = root().display().to_string();
-    let mut s = base
-        .replace("\"reference/", &format!("\"{r}/reference/"))
-        .replace("\"cases/", &format!("\"{r}/cases/"));
-    assert!(s.contains("[surface.land]\n"));
-    s = s.replace(
-        "[surface.land]\n",
-        &format!("[surface.land]\nice = \"{}\"\n", ice.display()),
-    );
-    if let Some(i) = s.find("\n[vegetation]") {
-        s.truncate(i);
-    }
-    s.push_str("\n[vegetation]\nmode = \"prognostic\"\ninit = \"forest\"\n");
-    let m = from_config(&Config::parse(&s).unwrap()).unwrap();
-    let (map, _) = crate::io::npy::read::<f32>(&ice)
-        .map(|(d, sh)| (d.iter().map(|&x| x as f64).collect::<Vec<_>>(), sh))
-        .unwrap();
-    let sf = m.surface.as_ref().unwrap();
-    let g = sf.vegetation.as_ref().unwrap();
-    let (mut ice_land, mut land) = (0, 0);
-    for p in 0..sf.len() {
-        if sf.land_fraction[p] > 0.0 {
-            land += 1;
-            if map[p] >= 0.5 {
-                ice_land += 1;
-                assert_eq!((g.tree[p], g.vegetated[p]), (0.0, 0.0), "ice point {p}");
+    for (t, case) in [(21, "t21_trial.toml"), (42, "t42_forest_start.toml")] {
+        let ice = root().join(format!("reference/derived/t{t}/land_ice.npy"));
+        if !ice.exists() {
+            eprintln!(
+                "SKIP: {} missing (tools/fetch_reference.py --landice)",
+                ice.display()
+            );
+            continue;
+        }
+        let base = std::fs::read_to_string(root().join("cases/bench/pv").join(case)).unwrap();
+        // paths of the case are relative to the repository root
+        let r = root().display().to_string();
+        let mut s = base
+            .replace("\"reference/", &format!("\"{r}/reference/"))
+            .replace("\"cases/", &format!("\"{r}/cases/"));
+        if !s.contains("\nice = ") {
+            assert!(s.contains("[surface.land]\n"));
+            s = s.replace(
+                "[surface.land]\n",
+                &format!("[surface.land]\nice = \"{}\"\n", ice.display()),
+            );
+        }
+        if let Some(i) = s.find("\n[vegetation]") {
+            s.truncate(i);
+        }
+        s.push_str("\n[vegetation]\nmode = \"prognostic\"\ninit = \"forest\"\n");
+        let m = from_config(&Config::parse(&s).unwrap()).unwrap();
+        let (map, _) = crate::io::npy::read::<f32>(&ice).unwrap();
+        let sf = m.surface.as_ref().unwrap();
+        let g = sf.vegetation.as_ref().unwrap();
+        let (mut ice_land, mut land, mut south, mut forest_south) = (0, 0, 0, 0);
+        let nlon = m.tr.nlon();
+        for p in 0..sf.len() {
+            if sf.land_fraction[p] > 0.0 {
+                land += 1;
+                if map[p] >= 0.5 {
+                    ice_land += 1;
+                    assert_eq!(
+                        (g.tree[p], g.vegetated[p]),
+                        (0.0, 0.0),
+                        "T{t} ice point {p}"
+                    );
+                }
+                if m.tr.grid.lat[p / nlon] < (-60f64).to_radians() {
+                    south += 1;
+                    forest_south += (g.tree[p] > 0.0) as usize;
+                }
             }
         }
+        let r = m.vegetation.as_ref().unwrap().report();
+        eprintln!(
+            "Earth T{t}: {ice_land} of {land} land points glacier by the ice map; south of 60°S \
+             {forest_south} of {south} land points start as forest"
+        );
+        assert_eq!(r["ice_glacier_points"].as_u64(), Some(ice_land as u64));
+        assert!(ice_land > 0);
     }
-    let r = m.vegetation.as_ref().unwrap().report();
-    eprintln!("Earth T21: {ice_land} of {land} land points glacier by the ice map");
-    assert_eq!(r["ice_glacier_points"].as_u64(), Some(ice_land as u64));
-    assert!(ice_land > 0);
 }

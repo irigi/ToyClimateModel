@@ -590,7 +590,14 @@ def landice_maps(truncs):
     dl = np.radians(1.0 / 60.0)
     px_km2 = EARTH_RADIUS_KM ** 2 * dl * dl * np.cos(np.radians(lat))  # per row
     lon2 = lon[None, :]
-    areas = {"antarctica_south_of_60S": 0.0, "greenland_59_84N_75_10W": 0.0, "elsewhere": 0.0}
+    # ice areas of the map's rule (ice on land), and for reference of surface - bed > 0 alone
+    # (which also catches ocean pixels where the two grids' bathymetry differs) and of land with
+    # a larger difference (the sensitivity of the rule to small differences)
+    regions = ("antarctica_south_of_60S", "greenland_59_84N_75_10W", "elsewhere")
+    tests = {"land_and_diff_gt_0": None, "diff_gt_0_any_pixel": None,
+             "land_and_diff_gt_1m": None, "land_and_diff_gt_10m": None,
+             "land_and_diff_gt_20m": None}
+    areas = {t: {r: 0.0 for r in regions} for t in tests}
     sums = {t: None for t in truncs}
     band = 450
     for r0 in range(0, len(lat), band):
@@ -600,11 +607,18 @@ def landice_maps(truncs):
         land = s > 0
         la = lat[r0:r1, None]
         a = np.broadcast_to(px_km2[r0:r1, None], ice.shape)
-        ant = ice & (la < -60)
-        grl = ice & (la > 59) & (la < 84) & (lon2 > -75) & (lon2 < -10)
-        areas["antarctica_south_of_60S"] += float(a[ant].sum())
-        areas["greenland_59_84N_75_10W"] += float(a[grl].sum())
-        areas["elsewhere"] += float(a[ice & ~ant & ~grl].sum())
+        in_ant = la < -60
+        in_grl = (la > 59) & (la < 84) & (lon2 > -75) & (lon2 < -10)
+        diff = s - b
+        for t, m in (("land_and_diff_gt_0", ice & land), ("diff_gt_0_any_pixel", ice),
+                     ("land_and_diff_gt_1m", land & (diff > 1)),
+                     ("land_and_diff_gt_10m", land & (diff > 10)),
+                     ("land_and_diff_gt_20m", land & (diff > 20))):
+            ant = m & in_ant
+            grl = m & in_grl
+            areas[t]["antarctica_south_of_60S"] += float(a[ant].sum())
+            areas[t]["greenland_59_84N_75_10W"] += float(a[grl].sum())
+            areas[t]["elsewhere"] += float(a[m & ~ant & ~grl].sum())
         for t in truncs:
             j, k, w, nlat, nlon = bin_index(lat[r0:r1], lon, t)
             cell = (j[:, None] * nlon + k[None, :]).ravel()
@@ -639,13 +653,17 @@ def landice_maps(truncs):
             "sources": [{"name": n, "url": SOURCES[n][0], "version": "ETOPO 2022 v1, 60 arc-second",
                          "citation": SOURCES[n][2], "licence": SOURCES[n][3],
                          "downloaded": stamp[n]} for n in ("etopo2022_60s", "etopo2022_60s_bed")],
-            "ice_area_million_km2": {k: round(v / 1e6, 4) for k, v in areas.items()},
+            "ice_area_million_km2": {t: {k: round(v / 1e6, 4) for k, v in r.items()}
+                                     for t, r in areas.items()},
+            "published_for_comparison": "NSIDC Ice Sheet Quick Facts: Antarctic Ice Sheet almost "
+                                        "14 million km2, Greenland Ice Sheet 1.7 million km2",
             "earth_radius_km": EARTH_RADIUS_KM,
             "cells_against_reference_land_npy": cells,
             "written_by": "tools/fetch_reference.py --landice",
         }
         (d / "land_ice.json").write_text(json.dumps(header, indent=1) + "\n")
-        print(f"land_ice t{t}: {json.dumps(header['ice_area_million_km2'])} {cells}")
+        print(f"land_ice t{t}: {cells}")
+    print(json.dumps(header["ice_area_million_km2"], indent=1))
 
 
 def derive(truncs):
