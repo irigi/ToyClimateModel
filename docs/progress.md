@@ -6183,6 +6183,17 @@ The advisor's role is now held by the coordinating Opus session, which rules for
   class, Gao et al. 2005); land evaporation, bucket, cloud cover and low cloud; what the PV-off land surface uses, with
   file:line. No tuning, no default or code change.
 
+- **Ruling 4 (second set, 2026-12-20), snow-covered forest:** no fix and no tuning now. "Snow-covered forest too dark
+  (visible 0.128 against MODIS 0.36–0.39, Moody et al. 2007), ground snow through canopy gaps not modelled" is the
+  **first-ranked limitation of the PV scheme** (question 181). The remedy comes later as its own step: a design note
+  from published schemes, not an invented one.
+- **Ruling 5:** compute the split of the clear-sky SW change over land now (offline, the model's formulas, saved monthly
+  snow, one thread). Done below.
+- **Ruling 6:** the vegetation-off Earth's land is recorded as an **Earth-model limitation**: one albedo 0.15 / 0.30, snow
+  over the whole cell, snowy forest about 0.79 in the visible. No change while Earth is frozen; the coordinator raises it
+  with the owner. It sits beside the known failure of the P5 gate's Northern Hemisphere snow row as a **candidate cause,
+  not a shown one**.
+
 **Done for ruling 1:** `out/pv/scripts/t42_seg3.sh` started with `nohup` on 2026-12-20 at 14:55 local (PID 3504118). It
 waits for segment 2's model (PID 3458575), then checks that the log ends with "done:", that `restart/restart.json`
 exists, that `run_health.json` has `steps_above_limit` 0 and `model_day` 2922, and that `diagnostics.csv` has no
@@ -6253,6 +6264,30 @@ s_t = d/(10 z₀ₜ + d) (BATS p. 45), which is 0.02–0.03 for 0.2–0.3 m of s
 seen through canopy gaps (`surface/vegetation/cover.rs:49–55`). Snow-free trees in the visible band: model 0.05,
 observed 0.03 for evergreen needleleaf; no other class checked. **The snow-free broadband values per class are not
 checked against observations** (no table opened).
+**Ruling 5: the split of the clear-sky SW change over land** (`tools/veg_sw_split.py`, new; **an estimate from monthly
+means**). Method:
+- Surface albedo comes from the model's formulas on each run's monthly f, v, snow and T_s.
+- (i) snow masking is the change of the snow's albedo effect: (a_V − a_V without snow) − (a_G − a_G without snow).
+- (ii) is the snow-free land being darker: a_V without snow − a_G without snow.
+- Each part becomes a TOA change as −k · rsdt · Δa per cell and month. k is one clear-sky two-way factor, fitted by least
+  squares over all land cell-months: **k = 0.587, R² = 0.89**.
+- (iii) is the remainder: measured − (i) − (ii).
+
+Contribution to the global mean from land cells (W m⁻²):
+
+| part | 90–60°S | 60–30°S | 30°S–0 | 0–30°N | 30–60°N | 60–90°N | total |
+|---|---|---|---|---|---|---|---|
+| measured | −0.02 | +0.08 | +0.62 | +0.89 | +2.09 | +0.87 | **+4.53** |
+| (i) snow masking | 0.00 | 0.00 | 0.00 | +0.03 | +0.88 | +0.63 | **+1.54** |
+| (ii) snow-free land darker | 0.00 | +0.09 | +0.77 | +0.81 | +1.05 | +0.26 | **+2.99** |
+| (iii) remainder | −0.03 | −0.01 | −0.15 | +0.04 | +0.16 | −0.03 | −0.01 |
+
+At the surface alone (k = 1), (i) is 2.63 and (ii) 5.09. This **corrects the reading above**: the larger part (two
+thirds) is the **snow-free land being darker** than the bare 0.15 / 0.30. That holds from 30°S to 60°N: trees at 0.14
+broadband and grass at 0.20, against 0.22. **Snow masking is one third**, all of it north of 30°N. The remainder is
+small, but k was fitted to the same data, so a small remainder is partly built in. The snow-free broadband albedo per
+class is still not checked against observations (no table opened).
+
 **Hydrology and cloud, land means (area × land fraction), G / B (estimate) / V:**
 - evaporation 2.170 / 2.035 / 2.466 mm/day;
 - precipitation 3.011 / 2.969 / 3.305 mm/day;
@@ -6298,6 +6333,20 @@ start (the diagnosed climate is not kept in the restart).
 Latest ruling each; history in [open-questions.md](progress/open-questions.md), closed ones in
 [closed-questions.md](progress/closed-questions.md).
 
+181. **PV: snow-covered forest too dark; ground snow through canopy gaps not modelled. First-ranked limitation of the
+    PV scheme** (entry 2026-12-20 "PV in 3-D: …", ruling 3 and ruling 4). The model's visible albedo of snow-covered
+    forest cells is 0.128 (from its formulas on monthly means). MODIS gives 0.36 for evergreen needleleaf and 0.39 for
+    mixed forest at 0.47 µm (Moody et al. 2007, RSE 111, 337). The tree part sees snow only on the canopy,
+    d/(10 z₀ₜ + d) (BATS p. 45). Snow masking carries +1.54 of the +4.53 W m⁻² of clear-sky SW over land (ruling 5).
+    **Ruled (coordinator for the owner, 2026-12-20):** no fix and no tuning now. The remedy comes later as its own step:
+    a design note from published schemes, not invented. Candidates to read and transcribe (PDFs into
+    `/home/blue-whale/Projects/ToyClimateModel/out/papers`):
+    - Essery (2013), GRL 40, 5521–5525, doi:10.1002/grl.51008 (forest snow-albedo masking fitted to MODIS);
+    - Roesch et al. (2001), Clim. Dyn. 17, 933–946, doi:10.1007/s003820100153 (ECHAM's snow cover fraction and forest
+      masking);
+    - the CLM technical note (canopy snow interception, gap fraction).
+
+    Nothing built.
 180. **PV T42 acceptance: what to judge at the 24 h limit** (entry 2026-12-20 "PV in 3-D: the T21 gdd_a11 trial ...").
     Segment 1 (8.15 h, day 0–1461, diagnosed start + jump 1) ran clean; segment 2 (to day 2922, jumps 2–3, about 8.1 h
     expected) is running. That leaves about 7.7 h of the 24 h: one more jump (day 3652.5, about 4.1 h). The stopping rule
