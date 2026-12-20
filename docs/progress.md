@@ -6418,6 +6418,116 @@ row edges 44.3° and 72.0° (values unchanged).
 - Item 5, Shields et al. (2013): three points per star first ≈ 22 h (guess); the full sweep ≈ 52 h (guess): over 24 h,
   needs the owner's word.
 
+## 2026-12-19 — Earth T42 with `release_cape = 8000`: the comparison and a proposal (branch `release-cape-t42`; worktree `tcm-wt-physfix`)
+
+Owner brief of 2026-12-18 ("Earth is frozen", step 3 and the CHECKPOINT of step 5) and the overnight brief: Earth T42, the
+gate case of x81 with only `[convection] release_cape = 8000` added, against the gate run `out/q56/t42_gate_x81` (read
+only). **A proposal; no default changed.**
+
+**Run.** `out/t42rel/t42_release8000` (worktree `tcm-wt-physfix`), 1095.75 days (3 years; climatology years 2–3, 6-hourly
+samples). Binary `out/t42rel/bin/toyclim_q53_8e9c899`, which reproduces the gate run bitwise with the key off. 3 threads,
+nice 5, **40 033 s wall (11.1 h)**, ended 2026-12-19 01:16. Health: energy closure −0.012 W/m², water −1.0e-6 mm/day, largest
+Courant number 0.79 (gate 0.78), abort steps 24 (gate 24). Scored with `tools/q56_score.py --run gate=… --run release=…`
+(output `tcm-wt-physfix2/out/q56/score_rel/`), plus the gate over years 2–3 only through `q56_years.build` and
+`tools/p5_score.py` (`p5_y23.md`).
+
+**Two windows, said plainly.** The gate run is 6 years long, so its 6-hourly climatology is years 2–6. The release run's is
+years 2–3. The first two columns below compare different windows. The last two use the same years (2–3) for both runs, but
+rebuilt from the 5-daily snapshots: those have no diurnal range, and their maps are biased (`q56_years.py`).
+
+| P5 row | gate, years 2–6 (6-hourly) | release, years 2–3 (6-hourly) | gate, years 2–3 (snapshots) | release, years 2–3 (snapshots) |
+|---|---|---|---|---|
+| global P 2.4–3.4 mm/day | 3.39 ✓ | **3.40 ✗** (3.4006) | 3.37 ✓ | 3.37 ✓ |
+| zonal P corr ≥ 0.85 | 0.898 ✓ | 0.898 ✓ | 0.903 ✓ | 0.888 ✓ |
+| tropical peak 5–9 | 6.80 at 7° ✓ | 6.98 at 7° ✓ | 6.64 at 7° ✓ | 6.68 at 7° ✓ |
+| subtropical minima < 2.5 | 2.20 / 2.26 ✓ | 2.36 / 2.27 ✓ | 1.89 / 2.42 ✓ | 2.29 / 2.33 ✓ |
+| P map corr ≥ 0.60 | 0.804 ✓ | 0.784 ✓ | 0.725 ✓ | 0.715 ✓ |
+| land T2m RMSE ≤ 4.5 K | 2.35 (bias +1.14) ✓ | 2.51 (bias +1.21) ✓ | 3.00 (bias +0.06) ✓ | 3.23 (bias +0.16) ✓ |
+| Jul−Jan T2m corr ≥ 0.90 | 0.984 ✓ | 0.979 ✓ | 0.977 ✓ | 0.974 ✓ |
+| Jul−Jan amplitude 0.75–1.3 | 0.905 ✓ | 0.934 ✓ | 0.912 ✓ | 0.936 ✓ |
+| SLP DJF/JJA corr ≥ 0.60 | 0.914 / 0.963 ✓ | 0.933 / 0.944 ✓ | 0.897 / 0.967 ✓ | 0.934 / 0.942 ✓ |
+| jets 200 hPa 30–55 m/s at 25–45° | 37.8 at 38°, 42.5 at −35° ✓ | 42.4 at 38°, 45.2 at −32° ✓ | 36.4 at 40°, 41.4 at −35° ✓ | 43.0 at 38°, 45.3 at −32° ✓ |
+| monsoon ≥ 3 | 12.67 ✓ | 14.15 ✓ | 15.52 ✓ | 14.08 ✓ |
+| Köppen main ≥ 60 % | 0.734 ✓ | 0.718 ✓ | 0.690 ✓ | 0.675 ✓ |
+| named regions | all ✓ | all ✓ | central Australia wrong ✗ | central Australia wrong ✗ |
+| diurnal range | 12.0 / 0.55 ✓ | 12.2 / 0.57 ✓ | not in snapshots ✗ | not in snapshots ✗ |
+| NH snow Feb/Aug | 31.9 / 1.8 ✗ | 30.0 / 1.5 ✗ | 31.7 / 1.7 ✗ | 30.0 / 1.5 ✗ |
+| G ≤ 2.0 | 1.44 ✓ | 1.44 ✓ | 2.41 ✗ | 1.81 ✓ |
+| energy closure ≤ 0.5 | 0.02 ✓ | 0.02 ✓ | 0.02 ✓ | 0.02 ✓ |
+| water closure ≤ 1e-3 | 1.5e-6 ✓ | 1.8e-6 ✓ | 1.6e-8 ✓ | 3.6e-8 ✓ |
+| cost ≤ 30 min/yr | 62.4 ✗ (8 threads) | 222.4 ✗ (3 threads, shared machine) | — | — |
+| **rows passed** | **17 / 19** | **16 / 19** | **14 / 19** | **15 / 19** |
+
+The cost row is not comparable: the gate ran on 8 threads, the release run on 3 threads beside other runs.
+
+**Globals** (q56_score: 6-hourly climatology, and per year through the snapshot difference in `diagnostics.csv`):
+
+| | P mm/day | net TOA W/m² | albedo | OLR | SW / LW CRE | D_SW glob / 20S–20N | J | H1 | H2 | H3 | N1 |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| gate (years 2–6) | 3.386 | +3.15 | 0.2844 | 240.4 | −45.7 / +23.4 | −0.46 / −7.12 | 16.61 | yes | yes | yes | yes |
+| release (years 2–3) | 3.401 | +3.09 | 0.2841 | 240.5 | −45.9 / +23.4 | −0.60 / −6.42 | 16.25 | **no (precip)** | **no** (\|D_SW\| 0.60 > 0.46) | yes | yes |
+
+**Year-to-year spread** (one year at a time; P, net TOA and J by q56_score, rows from the snapshot maps; the snapshot row
+counts lack the diurnal range row):
+
+| year | gate P / net TOA / J / rows | release P / net TOA / J / rows |
+|---|---|---|
+| 2 | 3.381 / +3.20 / 16.68 / 15 | 3.391 / +2.77 / 16.31 / 14 |
+| 3 | 3.393 / +3.23 / 16.25 / 14 | 3.410 / +3.42 / 16.21 / 15 |
+| 4 | 3.365 / +2.89 / 16.95 / 15 | — |
+| 5 | 3.389 / +3.41 / 16.49 / 15 | — |
+| 6 | 3.402 / +3.02 / 16.80 / 15 | — |
+| range | P 3.365–3.402, net TOA +2.89–+3.41, J 16.25–16.95, rows 14–15 | P 3.391–3.410, net TOA +2.77–+3.42, J 16.21–16.31, rows 14–15 |
+
+**Tropical land rain, 20°S–20°N land** (land fraction > 0.5, Gaussian weights; `precip` maps):
+
+| | 6-hourly climatology | years 2–3, snapshots | per year, snapshots |
+|---|---|---|---|
+| gate | 4.94 (years 2–6) | 5.26 | 5.38, 5.15, 5.13, 5.06, 5.11 (years 2–6) |
+| release | 4.91 (years 2–3) | 5.03 | 4.96, 5.10 (years 2, 3) |
+
+Tropical ocean (20°S–20°N): gate 4.38, release 4.34 (6-hourly).
+
+**Where and how often the release acts** (`conv_release`, a 0/1 flag per column, mean over the 6-hourly samples of years
+2–3):
+- global, area-weighted: **5.7e-5** of column samples; land 2.0e-4, ocean 1.5e-6;
+- **98 % of the events are on land** (28 % of the area); 324 of 8192 columns ever release;
+- by band: 10°S–10°N 1.3e-4 (land 5.9e-4); 10–30°N 9.1e-5; 10–30°S 9.6e-5; 30–60°N 1.5e-5; 30–60°S 6e-7; poleward of
+  60° none;
+- the largest values (0.4–0.7 % of samples) are at tropical land points: Borneo (1.4°N, 112.5°E, 0.72 %), the Amazon (7°S,
+  295°E; 18–21°S, 304°E), the Sahel (12.6°N, 25°E), Indochina (15°N, 104°E), the Congo (4°S, 22.5°E).
+
+**Measured.** With release_cape = 8000 the Earth loses one row of the 6-hourly score: global rain 3.4006 mm/day against the
+upper limit 3.4 (gate 3.386). That makes H1 fail on the precip filter, and H2 fails (\|D_SW\| 0.60 against 0.46). Every
+other row passes in both runs. On the same years from snapshots the release run passes one row more than the gate (15
+against 14, the G row). The release acts rarely, almost only over tropical land. Tropical land rain falls by 0.03 (6-hourly,
+different windows) to 0.23 mm/day (same years, snapshots).
+
+**My reading.** The differences between the means are smaller than the gate's year-to-year range:
+- global rain differs by 0.015 mm/day against a range of 0.037;
+- net TOA by 0.06 W/m² against 0.52;
+- J by 0.36 against 0.70;
+- rows by 1 against 1.
+
+Single release years still fall just outside the gate's five yearly values:
+- rain in year 3: 3.410 against the gate's highest 3.402;
+- net TOA in year 2: +2.77 against the gate's lowest +2.89;
+- J in both years: 16.21 and 16.31, against the gate's lowest 16.25 (lower is better);
+- tropical land rain in year 2: 4.96 against the gate's 5.06–5.38.
+
+The gate's year 6 is itself at 3.402 mm/day, over the rain limit. Two years of the release run cannot separate a small
+drying of tropical land and a slight rise of global rain from noise.
+
+**Proposal (no default changed).** The brief's condition for proposing the default (no row lost, rain inside its limit) is
+**not met**: one row is lost and the rain is outside its limit, if only by 0.0006 mm/day. So I do **not** propose making
+`release_cape = 8000` the default. Keep 0 (off), as the default, for every planet alike. The tested pressure range stays as
+it is. The key stays available, as ruled on question 91, for the cases that need it (low-pressure planets). Question 161
+asks whether you agree. A longer release run would show whether the lost row is noise: 5 years like the gate is ~18 h on 3
+threads, under the 24-hour limit. It is not started without your word.
+
+Files touched: `docs/progress.md` (this entry, question 161). Not touched: the gate run, any default, `SPEC.md`,
+`docs/tested-range.md`.
+
 ## Open questions for the owner
 
 Latest ruling each; history in [open-questions.md](progress/open-questions.md), closed ones in
@@ -6470,6 +6580,21 @@ Latest ruling each; history in [open-questions.md](progress/open-questions.md), 
     paper 301 → 305. Recorded **NOT MET** by P-2 (sweeps by sign): the contrast does not fall. That makes **two** failed
     benchmarks (items 1 and 9); one more blocks P8. No fix, no tuning; nothing waits on the answer.
     **Question:** do you confirm item 9 as not met on the two points in range?
+
+161. **Earth T42 with `release_cape = 8000`: keep the default off?** (entry 2026-12-19 "Earth T42 with
+    `release_cape = 8000`"). Measured against the gate run: one row lost (global rain 3.4006 mm/day against the limit
+    3.4; gate 3.386), H1 (precip) and H2 (|D_SW| 0.60 against 0.46) fail; all else passes; the release acts in 5.7e-5 of
+    column samples, 98 % of them over tropical land; tropical land rain 4.94 → 4.91 (6-hourly) or 5.26 → 5.03 (same
+    years, snapshots). The mean differences are smaller than the gate's year-to-year range; single release years lie
+    just outside it (rain year 3, net TOA year 2, tropical land rain year 2).
+    The brief's condition for proposing the default is not met. **Proposal:** keep `release_cape = 0` (off) as the
+    default for every planet, the key available as ruled on question 91; tested pressure range unchanged. Do you agree?
+    Optional: a 5-year release run (~18 h, 3 threads) to see whether the lost row is noise.
+    **Ruled 2026-12-20 (ruling 2 of the entry "2026-12-20 — Owner rulings after the advisor's handover: the coupled drift,
+    questions 160–165 and 170", branch `owner-rulings-2026-12-20`): "agreed, the default stays 0 (off) for every planet;
+    the key stays available as ruled on question 91; the tested pressure range is unchanged. The optional 5-year release
+    run is not made."** Closed as ruled; nothing changed on this branch but this note.
+
 170. **P10: old sea floor still 20–36 % older than 200 Myr after option (b)** (entry 2026-12-19 (8)). The collapsing
     transform passes acceptance and lowers the share at 500 Myr from 0.33 to 0.28 (worlds 1–10; Earth 0.22 %), at 1 Gyr
     to 0.20–0.24. It fires only when the largest plate's largest piece has old floor and a clean path (0–9 times per
