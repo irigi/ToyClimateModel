@@ -45,3 +45,8 @@ Gray-radiation runs and failed benchmarks (owner, 2026-12-18): recorded here wit
 | run | physics | p_s [bar] | global-mean T_s [K] | record |
 |---|---|---|---|---|
 | Merlis & Schneider (2010) fast, tidally locked, fixed roughness (`cases/bench/merlis_schneider2010/ms10_fast_z0_t21.toml`), days 365–1460 | gray, no clouds | 1 | 263.0 | benchmark item 1: night minimum 225.6 K, **not met** (~240 K) |
+| Merlis & Schneider (2010) fast, fixed roughness and the paper's longwave form (`ms10_fast_lwms_t21.toml`), days 365–1460 | gray, no clouds | 1 | 260.7 | benchmark item 1: night minimum 224.0 K, **not met** (owner ruling, 2026-12-18) |
+| Merlis & Schneider (2010) slow, fixed roughness (`ms10_slow_z0_t21.toml`), days 365–1095 | gray, no clouds | 1 | 262.8 | item 1 slow case: night minimum 245.4 K (criterion met) |
+| Merlis & Schneider (2010) slow, fixed roughness and the paper's longwave form (`ms10_slow_lwms_t21.toml`), days 365–1095 | gray, no clouds | 1 | 261.7 | item 1 slow case: night minimum 244.2 K (criterion met) |
+| Kaspi & Showman (2015), 1 bar, Ω_E, P2 insolation (`cases/bench/kaspi_showman2015/ks15_p1_iso_p2_t21.toml`), days 1500–3000 | gray, no clouds | 1 | 296.8 | items 2 and 9 baseline: equator − pole 40.0 K (paper ≈ 42) |
+| Kaspi & Showman (2015), 0.3 bar (`ks15_p03_iso_p2_t21.toml`) | gray, no clouds | 0.3 | — (no climatology) | item 9: humidity abort (q > 0.1) on day 122.5; outside the tested range, not a failure (owner ruling, 2026-12-18) |
