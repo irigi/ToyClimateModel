@@ -438,12 +438,16 @@ def run_step9(run, out, isd_dir, log=print):
             mm = max(m[k], 1e-12)  # a model share of 0 is not within any factor
             ok[k] = None if ob is None else bool(max(mm, ob) / min(mm, ob) <= TOL[k])
         ok["wind95"] = None if o.get("wind95") is None else bool(abs(mw / o["wind95"] - 1.0) <= 0.30)
-        if o.get("dtr_monthly"):
-            diffs = [abs(a - b) for a, b in zip(md, o["dtr_monthly"]) if b is not None and np.isfinite(a)]
+        # a month counts only with an observed monthly DTR; a station with enough hours but no month of >= 10 days
+        # with >= 20 hourly values (e.g. 3-hourly reports) has no DTR record (fixed 2026-12-20: it was scored False)
+        obs_m = [b for b in (o.get("dtr_monthly") or []) if b is not None]
+        if obs_m:
+            an = [(a, b) for a, b in zip(md, o["dtr_monthly"]) if b is not None and np.isfinite(a)]
+            diffs = [abs(a - b) for a, b in an]
             ok["dtr"] = bool(diffs) and bool(max(diffs) <= TOL["dtr_K"])
             row["dtr_max_abs_diff_K"] = _r(max(diffs), 2) if diffs else None
-            an = [(a, b) for a, b in zip(md, o["dtr_monthly"]) if b is not None and np.isfinite(a)]
-            row["dtr_annual_model_obs"] = [_r(np.mean([a for a, _ in an]), 2), _r(np.mean([b for _, b in an]), 2)]
+            row["dtr_annual_model_obs"] = ([_r(np.mean([a for a, _ in an]), 2), _r(np.mean([b for _, b in an]), 2)]
+                                           if an else None)
         else:
             ok["dtr"] = None
         row["rows"] = {"wet_hours": ok["wet"],

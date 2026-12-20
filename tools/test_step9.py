@@ -30,6 +30,9 @@ RULE (written 2026-12-19 before the first run of this test):
 8. (added after the code review, 2026-12-19) A run whose stations never rain is scored without error: every rain row
    with an observation is "not met" (False), none crashes; an observed share with no event (no hour >= 20 mm) is
    "no record" (None) for the P(>=2 and >=20) row, and the score compares raw shares, not the smoothed ones.
+9. (added 2026-12-20, after the gate year's run printed "Mean of empty slice") A station whose temperature has enough
+   hours but no day with 20 hourly values (here 19 a day) has no DTR record: its DTR row is None,
+   not False, and no RuntimeWarning is raised.
 
 Usage: .venv/bin/python -I tools/test_step9.py
 """
@@ -42,6 +45,7 @@ import math
 import pathlib
 import sys
 import tempfile
+import warnings
 
 import numpy as np
 
@@ -281,6 +285,21 @@ def t8():
               all(v["rows"]["p_ge_2_and_20"] is None and v["obs"]["p20_raw"] is None for v in st.values()))
         o = s9.obs_stats(obs / f"{match[0]['name']}.npz", match[0]["lon"], "2011-01-01T00:00:00+00:00")
         check("8. the score's shares are raw", o["wet_raw"] == o["n_wet"] / o["precip_hours"] and o["wet"] != o["wet_raw"])
+        # 9. temperature in 19 hours of each UTC day: two years of hours, but no day with 20 values -> no DTR record
+        f = np.load(obs / f"{match[0]['name']}.npz")
+        tas = f["tas"].copy()
+        tas[np.arange(tas.size) % 24 >= 19] = np.nan
+        np.savez_compressed(obs / f"{match[0]['name']}.npz", tas=tas, sfcwind=f["sfcwind"], precip=f["precip"],
+                            missing_years=f["missing_years"])
+        with warnings.catch_warnings():
+            warnings.simplefilter("error", RuntimeWarning)
+            try:
+                r = s9.run_step9(d / "run", d / "o9", obs, log=lambda *a: None)
+                v = r["stations"][match[0]["name"]]
+                check("9. 19 hours a day: the DTR row is no record (None), not 'not met'",
+                      v["rows"]["dtr"] is None and v["dtr_obs"] == [None] * 12, f"{v['rows']['dtr']}")
+            except RuntimeWarning as e:
+                check("9. 19 hours a day: no 'Mean of empty slice'", False, str(e))
 
 
 def main():
