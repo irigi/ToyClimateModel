@@ -4746,6 +4746,51 @@ The same routing for all three: 0.25°, the model's `mrro`, budget closed to 1.6
 ### Not done
 - Any change to the routing (question 127).
 
+## 2026-12-18 — P7 benchmarks, items 1, 2 and 9 (gray); item 1 recorded NOT MET (branch `bench-gray`, draft PR)
+
+Owner brief "Earth is frozen (#58 merged); benchmark rulings" and the rulings on item 1 of the same evening. The table
+of all items, with cases, expected and measured results and the failure count, is `docs/benchmarks.md` (new; kept
+up to date on this branch while the sweep runs).
+
+### Built
+- `[radiation] lw_form = "merlis_schneider"` (gray only, off by default): M&S (2010) eqs. 2.2–2.3,
+  τ = τ1 (p/p0) + τ0 (p/p0)⁴ with τ0 = W/p1 from the instantaneous column, τ1 = 1.2, p0 = 10⁵ Pa, p1 = 980 Pa
+  (arXiv:1001.5117v1 §2b). Column test against eq. 2.2 to 1e-12 and an energy-budget test first; solver test.
+- `tools/gray_bench.py` (gray runs: rows, jets, Hadley edge, day/night), `tools/ms10_night.py` (night-side
+  diagnosis from saved output: spectral restart → grid, checked against the saved p_s to 0.004 Pa).
+
+### Measured (T21 L26)
+- Item 1 fast: night minimum T_s 225.6 K with the paper's roughness (C1), 224.0 K with C1 and the paper's longwave
+  (C2); contributions +1.5 and −1.6 K. The expected warming from C2 (case header) was wrong: the night mean fell
+  245.4 → 242.3 K. **NOT MET** (owner ruling). Slow: 245.4 / 244.2 K, met.
+- Item 1 diagnosis (owner ruling 2): the night-side air does not match the paper; the ground follows the lowest-level
+  air within 1–4 K. Near-surface air is 10–20 K colder than Fig. 13a at 35–50° and at the poles, matches at the
+  antisolar equator, and is 10–20 K warmer than the paper aloft at low latitudes. Night-side surface terms
+  (fast, C1+C2): LW up 195.6, LW down 184.6 (final state), latent 0.8, sensible to the ground 11.8 W m⁻² (residual).
+  The paper prints no surface fluxes. Details: `docs/benchmarks.md`.
+- Owner rulings on the diagnosis (same evening): accepted as the record of item 1, written into `docs/benchmarks.md`
+  with measured and read values separated (figure readings ±5 K). From now on benchmark cases save `shf`, `lhf`,
+  `rlus`, `rlds`, `sfc_net` as climatology maps: added to the seven queued sweep cases and to
+  `thai/ben1_land_t21.toml` (output only); the three running cases could not be changed.
+- Items 2 and 9 baseline (1 bar, Ω_E, P2 insolation, days 1500–3000): equator − pole 40.0 K (paper ≈ 42), one jet at
+  30.5°. 0.3 bar: humidity abort on day 122.5 (outside the tested range; not a failure, owner ruling 4).
+- Item 9, 3 bar (finished 22:05, 35 754 s on 1 thread): equator − pole rows 40.1 K against 40.0 at 1 bar (paper
+  42 → 37): the contrast does not fall, **NOT MET** on its sign (question 160); equatorial T_s 306.0 → 311.5 K (sign right).
+- Failed benchmarks: **2** (items 1 and 9); one more blocks P8. Ben 1 counts only after its acceptance run.
+
+### Not done / running
+- Running: 3 bar, g = 16, 4 Ω_E (dt 10 min, after the 20-min run went non-finite); queued: seven sweep cases, then the
+  THAI Ben 1 acceptance run (`thai/ben1_land_t21`, main 9938585 with `star_bands`; one thread; expected about 1–2 h
+  plus a one-thread build, not measured).
+- `scripts/regress` for `lw_form` byte-identical when off: waits for free threads (the T42 release run holds 3).
+- Thread limit: from 15:40 to 17:59 five threads ran (an old lane started `ms10_slow_z0` beside the scheduler);
+  stopped by restarting the scheduler without the duplicate.
+
+### Files touched
+`crates/toyclim-core/src/physics/radiation/{gray.rs,mod.rs,tests.rs}`, `crates/toyclim-core/src/physics/world.rs`,
+`cases/bench/merlis_schneider2010/ms10_{fast,slow}_{z0,lwms}_t21.toml`, `cases/bench/kaspi_showman2015/ks15_*_p2_t21.toml`,
+`tools/gray_bench.py`, `tools/ms10_night.py`, `docs/benchmarks.md`, `docs/tested-range.md`,
+`docs/papers/{merlis_schneider2010,kaspi_showman2015}.md`, `docs/progress.md`.
 ## 2026-12-18 — P10 G2 step b, second pass, part 1: where the cell grid comes from; the per-cell constant removed (branch `p10-g2b2`, worktree `tcm-wt-relief`)
 
 Owner's order (2026-12-18): first measure the edge ratio (steepest 5 % of pixels on cell edges against chance;
@@ -6226,11 +6271,205 @@ its column follows when the queue reports "done coupled view" with rc=0.
 - **Disk (owner's order of 2026-12-18):** my `target/debug`, `out/regress` and most of `out/storm_stats*` were
   deleted, 3435 MB freed; the listings behind the committed figures and the older columns are kept (about 18 MB).
 
+## 2026-12-19 — P7 overnight: item 2 sweeps, THAI Ben 1 acceptance, #111 checks (branch `bench-gray`, PR #111; worktrees `tcm-wt-physfix`, `tcm-wt-physfix2`, `tcm-wt-physfix3`)
+
+Overnight brief of 2026-12-18 (2 threads per run, never more than 4 held). Details and every number in
+`docs/benchmarks.md`. The release_cape comparison is in PR #122 (question 161).
+
+**Measured** (T21 L26 gray Kaspi & Showman cases, days 1500–3000; `tools/gray_bench.py`; wall time on 2 threads unless
+stated):
+
+| case | equator − pole rows | paper | wall |
+|---|---|---|---|
+| g = 16 | 46.1 K | 49.5 | 47 264 s (1 thread) |
+| g = 4 (p_s 0.408 bar) | non-finite day 6.3 | 30.5 | 16 s |
+| Ω_E/4 | 35.9 | 36 | 7 462 s |
+| Ω_E/2 | 37.5 | 35.5 | 10 624 s |
+| 2 Ω_E | 54.1 | 47 | 7 576 s |
+| 4 Ω_E (dt 10 min) | 66.9 | 59 | 70 624 s (1 thread) |
+| S0 600 | 52.0 | 45.5 | 7 681 s |
+| S0 1000 | 47.2 | 46.5 | 7 681 s |
+| S0 2000 | humidity abort day 199.2, T_s 312.5 K | 31.5 | 749 s |
+| 4 Ω_E T42, 30-day timing (dt 5 min) | — | — | 1 572 s |
+
+Reference Ω_E (2026-12-15): 40.4 K. Other results:
+- **THAI Ben 1 acceptance** (main 9938585, 3 829 s + 65 s build): T_s 228.3 K, albedo 0.2635, OLR 166.2 W/m². NOT MET on
+  T_s (range 209.5–223.5 K): **the third failed benchmark**, question 163.
+- **#111:** `scripts/regress --against origin/main` PASS (six cases identical, threads 1 and 2), `scripts/check` steps in
+  the release profile OK (688 s), /code-review one finding (fixed), main merged, GitHub check green; marked ready.
+
+**Expected against measured.**
+- Rotation: rises at every step, the paper's sign wherever it resolves one. Jets: one per hemisphere at 2 and 4 Ω_E, the
+  paper several: not resolved at T21 (owner); T42 needs ≈ 44 h (question 165).
+- Gravity: 9.8 → 16 the paper's sign; g = 4 below the tested pressure range (question 162).
+- S0: 600 → 1000 → 1360 falls monotonically; the paper rises 600 → 1000 by less than its reading error; S0 2000 aborts
+  above the tested temperature range (question 164).
+
+**Fixes to case files:** `allow_inconsistent = true` in the three S0 cases, which the configuration refused at load. Two
+record cases added: the T42 timing and the S0 2000 copy with 5-day output.
+
+**Failed benchmarks: 3** (items 1, 9, Ben 1), **confirmed by the owner on 2026-12-20** (questions 160, 163): P8 cannot be
+declared accepted; P8's tools are still built. g = 4 and S0 = 2000 are outside the tested range, not counted (162, 164).
+The three failures are ranked for a later physics choice in `docs/benchmarks.md` (entry "2026-12-20 — P7: owner rulings").
+
+**Running:** the full T42 4 Ω_E run (question 165, option (a), approved 2026-12-20); the item 7 launcher (five obliquity
+cases on main abfcd17, starts when the vegetation runs have ended). **Not done:** items 4, 5, 6, 8 and Hab 1 (scheduled by
+the coordinator).
+Nothing tuned, no default changed.
+
+**Disk:** 11.4 GiB freed on the owner's request; release builds only since. `reference/derived` copied (42 MB) and
+`reference/raw` linked read-only into `tcm-wt-physfix2` for the scoring tools.
+
+**Files touched:** `docs/benchmarks.md`, `docs/progress.md`; in `cases/bench/kaspi_showman2015/`: `ks15_s{600,1000,2000}_p2_t21.toml`,
+`ks15_rot4_dt5_p2_t42_time30.toml` (new) and `ks15_s2000_p2_t21_abort200.toml` (new). Run output under
+`tcm-wt-physfix/out/bench/`.
+
+## 2026-12-20 — P7: owner rulings on questions 160–165 recorded; the three failures ranked; the full T42 4 Ω_E run started (branch `bench-gray`, PR #111; run output in `tcm-wt-physfix/out/bench/`)
+
+Brief of the coordinating session (Opus, ruling for the owner since the advisor's handover). Rulings quoted from
+`origin/owner-rulings-2026-12-20`, entry "2026-12-20 — Owner rulings after the advisor's handover", ruling 3:
+- **160:** "item 9 (pressure sweep) confirmed NOT MET on the two points in range (1 and 3 bar)."
+- **163:** "THAI Ben 1 counts as failed (228.3 K against 209.5–223.5 K; the run completed). With items 1 and 9 that is
+  three failed benchmarks: P8 cannot be declared accepted." P8's tools are still built (owner rule 3).
+- **162, 164:** g = 4 and S0 = 2000 "outside the tested range, not counted"; g = 4 not run with `release_cape`; the S0
+  sweep judged on 600 / 1000 / 1360.
+- **165:** option (a), the full T42 run, approved over 24 h. (Question 161, on `release-cape-t42`: ruling 2, default
+  stays off, marked there.)
+Questions 160, 162–165 are marked ruled below; `docs/benchmarks.md` table and count updated.
+
+**Ranking of the three failures** (owner rule 6; saved output only, `docs/benchmarks.md`, last section): 1. item 1,
+2. item 9, 3. Ben 1. New measurements from saved climatologies (no run):
+- Item 9, 1 → 3 bar: polar T_s +4.1 K, equatorial +5.6 K (the paper implies ≈ +9 and +4); polar air +5.7 K at σ 0.99
+  but +15.3 K at σ 0.31; implied poleward transport across 44° 5.80 → 6.98 PW (+20 %; dry +81 %, latent −35 %).
+  Reading: the extra heat reaches the polar column aloft but not the ground — the same pattern as item 1's night side
+  (warm aloft, cold near the ground). Suspect shared by 1 and 9: vertical coupling of transported heat to the surface
+  (boundary-layer mixing under stable layers, gray longwave). Deciding: level heating budgets; KS15's transport figure.
+- Ben 1: surface emission 186.0 W m⁻² against OLR 166.2 (greenhouse 19.8 W m⁻²); day / night 260.3 / 194.2 K. Two
+  candidates, not separated: longwave absorption of the cold dry N₂–CO₂ column, or a too-warm night side. Probably
+  not the cause of 1 and 9 (band radiation; opposite sign at night if the second). Deciding: offline longwave against
+  RRTMG for the saved profiles; Turbet et al. (2022) day/night T_s (not transcribed).
+
+**Question 165, the run.** Case `cases/bench/kaspi_showman2015/ks15_rot4_dt5_p2_t42.toml` (copy of the 30-day timing
+case with only length 3000 d, output every 500 d, climatology from day 1500; expected result in the header, committed
+19fec9d and pushed before the run). Binary: the frozen bench binary of the T21 sweep, `out/physfix/bin/toyclim_bench`
+(5ab9daf). Timing at 4 threads (`--length 10day`, no climatology): **10 days in 265 s** (26.5 s per day; the 2-thread
+timing was 52.4 s per day, so 4 threads scale by 1.98), largest Courant 0.11. Estimate for 3000 days: 79 500 s ≈ **22 h**
+plus the climatology from day 1500 (not measured). Started 2026-12-20 16:45 CET, 4 threads, `nice -n 10`,
+`timeout 30h` (1.3 × 23 h), PID 3823588; expected end about 15:00–17:00 on 2026-12-21. Log
+`out/bench/ks15_rot4_dt5_p2_t42.log`, result line in `out/bench/done.txt`.
+
+**Checks:** `scripts/check` OK on bench-gray before the edits (4 build and test threads). Origin/main was already
+contained in bench-gray (nothing to merge).
+
+**Not done:** items 4–8 (none started); the deciding measurements of the ranking (named only); no fix, no tuning, no
+default, criterion or SPEC.md change.
+
+**Files touched:** `docs/benchmarks.md`, `docs/progress.md`, `cases/bench/kaspi_showman2015/ks15_rot4_dt5_p2_t42.toml` (new).
+
+### Rulings (coordinator for the owner, 2026-12-20)
+
+- **R1** Ranking accepted as given (item 1, item 9, Ben 1); the shared cause of items 1 and 9 is stated as a hypothesis,
+  not a finding.
+- **R2** (guide decision 4, obliquity 90°) A benchmark is judged on the current default model. `star_bands` became the
+  default by Earth tuning, not by any fit on Linsenmeier, so a rerun on the defaults is a fair test: if 90° passes now it
+  counts as MET; the NOT MET of 2026-12-15 stays in the record as the older model's result, both numbers side by side.
+  In reverse, a benchmark that passed on an older model and fails on the defaults counts as failed.
+- **R3** Item 7 next: a release binary of origin/main, a launcher that waits until no vegetation process
+  (`out/pv/toyclim_10a` in `tcm-wt-veg`) has existed for 10 minutes, then the item 7 cases one after another at 4
+  threads, nice; case files with expected results committed before the start.
+- **R4** The deciding measurement for item 9, offline: KS15's poleward heat transport against atmospheric mass,
+  compared with ours.
+- Not now: items 4, 5, 6, 8 and Hab 1 (listed below with cost estimates; the coordinator schedules them).
+
+**R3 done.** Binary `tcm-wt-physfix/out/physfix/bin/toyclim_main_abfcd17`: origin/main **abfcd17**, built release from a
+detached worktree `tcm-wt-physfix2/out/main_wt` (git-ignored, so `meta.json` records abfcd17eeef1; a first build from a
+`git archive` copy inside this folder would have recorded bench-gray's hash and was discarded), 2 jobs, nice 19,
+84 s. Smoke test: 1 hour of o00, o54 and o90 each loads and runs. Cases (copies of the obliquity benchmark case
+`lin15_e00o60_t21.toml` with only the obliquity and name changed; the criterion as read and the expectations are in
+each header, committed 3fb6760 and pushed before the start): `cases/bench/linsenmeier2015/lin15_def_o{90,60,54,23p5,00}_t21.toml`,
+run in that order (90° first, R2's question). Launcher `tcm-wt-physfix/out/bench/item7_launcher.sh`, started 16:52
+with nohup (PID 3826175); it polls every 30 s, logs to `out/bench/item7_launcher.log` and appends to `out/bench/done.txt`;
+4 threads, nice 10, `timeout 8h` per case. Cost estimate (not measured): 3600 days at T21 with both shortwave keys ≈ 7.8
+min per model year on 8 threads (11.1 min before the 30 % speed-up), so about 2.5 h per case on 4 threads, about 12–13 h
+for the five; with the vegetation's end near 23:00, done about midday on 2026-12-21.
+
+**R4 done** (`docs/benchmarks.md`, rank 2): KS15 p. 13, Fig. 14a (eddy MSE flux against latitude, 0.1–100 bar) and
+Fig. 15a (its maximum, blue; vertical MSE flux at 400–600 hPa, red), read at 400 dpi, ±0.2 PW. 1 → 3 bar: maximum
+5.6 → 7.1 PW (+27 %, range +17 … +38 %), at 44° 4.9 → 5.5 (+12 %), at 55° 3.1 → 3.5 (+13 %). Model (total transport): peak
+6.18 → 7.50 (+21 %), across 44.3° 5.80 → 6.98 (+20 %), across 55.4° 4.26 → 5.09 (+19 %). The relative increase is the
+same within the reading error, so the dynamics' response to mass is not where the model departs; the paper warms its
+surface through a falling vertical MSE flux (Fig. 15a red ≈ 6.4 → 5.6 PW) and its pole by ≈ 8 K, ours by 4.1 K with the
+same added transport. Consistent with the hypothesis of a shared cause with item 1, not a proof. Also measured: at 1 bar
+the model carries 1.4× (55°) to 2.3× (72°) the paper's eddy flux poleward of 50°, with the same equator − pole contrast.
+The paper gives no dry/latent split for the mass sweep. Correction: the latitudes first written "47°" and "75°" are the
+row edges 44.3° and 72.0° (values unchanged).
+
+**Remaining benchmark items (not started; cost estimates, not measurements, from the guide's timings):**
+- Item 6, Yang et al. (2013): S = 1200 / 1600 / 2000 W m⁻², 12 690 s per 1800 d each (both keys, shared machine), then
+  continued until |net TOA| < 1 W m⁻²: ≈ 3.5 h per point per 1800 d, 10–20 h in all.
+- Hab 1 (item 3): rerun `q46/hab1_keys_both.toml` on the defaults, ≈ 8 h (28 806 s measured on a shared machine); then
+  day, night and cloud cover against Sergeev et al. (2022).
+- Item 4, Haqq-Misra et al. (2018): read Kopparapu et al. (2017) Table 1 (arXiv:1705.10362) and write the
+  classification rule first; two new periods (> 20 d, < 5 d) of 1800 d beside the existing 8.83 d: ≈ 4–8 h per run
+  (not timed at those periods).
+- Item 8 (record only): fetch Bolmont et al. (2016); settle whether Boutle's 881.7 W m⁻² is the flux at a or the orbit
+  mean; the rsdt unit check (factor 1.0483 at e = 0.3) needs a short run; two cases, odd and even orbits analysed
+  separately (the 3:2 trap): ≈ 1 h of reading, ≈ 6–10 h of runs.
+- Item 5, Shields et al. (2013): three points per star first ≈ 22 h (guess); the full sweep ≈ 52 h (guess): over 24 h,
+  needs the owner's word.
+
 ## Open questions for the owner
 
 Latest ruling each; history in [open-questions.md](progress/open-questions.md), closed ones in
 [closed-questions.md](progress/closed-questions.md).
 
+164. **Ruled 2026-12-20 (ruling 3 of the entry "2026-12-20 — Owner rulings after the advisor's handover"): "outside the
+    tested range, not counted … The S0 sweep is judged on 600 / 1000 / 1360."** Closed as ruled.
+    **Item 2, S0 2000: humidity abort above the tested temperature range** (docs/benchmarks.md, item 2). The run
+    stops on day 199.2 at the supported humidity limit (q > 0.1 for 101 steps; recorded, not raised); a copy with
+    5-day output stops at the same step. Global T_s 312.5 K on day 195, still rising (net TOA +10 W/m²), above the
+    tested range 285–302 K from about day 30. Do you rule it like item 9's 0.3 bar point (outside the tested range,
+    not a failure; the S0 sweep judged on 600 / 1000 / 1360: 52.0 / 47.2 / 40.4 K against the paper's 45.5 / 46.5 /
+    42 K), or count it?
+
+165. **Ruled 2026-12-20 (ruling 3): "option (a), the full KS15 run at T42, 4 Ω_E, 3000 days (spin-up 1500, mean
+    1500), approved over 24 h."** Closed as ruled; the run is case `ks15_rot4_dt5_p2_t42` (entry "2026-12-20 — P7: owner
+    rulings on questions 160–165 recorded").
+    **Item 2, 4 Ω_E at T42: the full run is ≈ 44 h** (docs/benchmarks.md, item 2). The jet count is not resolved at
+    T21 (one jet per hemisphere; KS15 Fig. 5 several). The 30-day T42 timing (dt 5 min, 2 threads) took 1 572 s, no
+    abort, largest Courant 0.35. 3000 days (spin-up 1500 + mean 1500, as KS15) would take ≈ 44 h on 2 threads,
+    over the 24-hour limit. Options: (a) run it as is (≈ 44 h on 2 threads, or ≈ 22–25 h on 4, not measured);
+    (b) a shorter run, e.g. 1500 d with the mean over 750–1500 (≈ 22 h on 2 threads), judged as a jet count only;
+    (c) leave the jet count not resolved. Your word is needed for (a) or (b).
+
+163. **Ruled 2026-12-20 (ruling 3): "THAI Ben 1 counts as failed (228.3 K against 209.5–223.5 K; the run completed).
+    With items 1 and 9 that is three failed benchmarks: P8 cannot be declared accepted."** Closed as ruled.
+    **THAI Ben 1 acceptance run: NOT MET — the third failed benchmark** (docs/benchmarks.md, item 3; STOP AND
+    REPORT). Main 9938585 (star_bands default), 1098 d, mean 366–1098, 2 threads, 3 829 s. Measured: global T_s
+    228.3 K against the widened 209.5–223.5 K (Turbet et al. 2022, four models 213–220): 4.8 K too warm; albedo
+    0.2635 (inside 0.255–0.315); OLR 166.2 (0.2 above 158–166). With items 1 and 9 that makes three, and more than
+    two block P8. One point for your ruling: 228 K is far below the tested range of global T_s (285–302 K), which the
+    model checks only at the start (warned at day 0.01, 284.7 K). Do you count Ben 1 as failed (P8 blocked), or rule
+    it outside the tested range like item 9's 0.3 bar point? No fix, no tuning until you answer.
+
+162. **Ruled 2026-12-20 (ruling 3): "outside the tested range, not counted … The g = 4 case is not run with
+    `release_cape`."** Closed as ruled.
+    **Item 2, g = 4: below the tested pressure range** (docs/benchmarks.md, item 2). KS15 keep Earth's atmospheric
+    mass, so g = 4 m/s² gives p_s = 0.408 bar, below the tested range 0.5–3 bar. The run (no release, the default) went
+    non-finite on day 6.3: vertical Courant number 3751 at σ 0.10, 13.8° latitude, the same signature as the 0.3 bar
+    crash of question 91. Getting this point needs `release_cape` in the case, which is not the default (question 161
+    proposes keeping it off). Stopped, not counted. Do you rule it like item 9's 0.3 bar point (outside the tested
+    range, not a failure; the gravity sweep judged on g 9.8 → 16 alone), or do you want it run with `release_cape =
+    8000` in the case file as a record?
+
+160. **Ruled 2026-12-20 (ruling 3): "item 9 (pressure sweep) confirmed NOT MET on the two points in range (1 and 3
+    bar)."** Closed as ruled.
+    **P7 item 9: the pressure sweep judged on 1 → 3 bar alone** (entry 2026-12-18 "P7 benchmarks, items 1, 2 and 9";
+    `docs/benchmarks.md`). With 0.3 bar outside the tested range (ruling 4), two points remain. Measured (T21, days
+    1500–3000): equator − pole rows 40.0 → 40.1 K (bands 36.0 → 36.1), paper 42 → 37 K; equatorial T_s 306.0 → 311.5 K,
+    paper 301 → 305. Recorded **NOT MET** by P-2 (sweeps by sign): the contrast does not fall. That makes **two** failed
+    benchmarks (items 1 and 9); one more blocks P8. No fix, no tuning; nothing waits on the answer.
+    **Question:** do you confirm item 9 as not met on the two points in range?
 170. **P10: old sea floor still 20–36 % older than 200 Myr after option (b)** (entry 2026-12-19 (8)). The collapsing
     transform passes acceptance and lowers the share at 500 Myr from 0.33 to 0.28 (worlds 1–10; Earth 0.22 %), at 1 Gyr
     to 0.20–0.24. It fires only when the largest plate's largest piece has old floor and a clean path (0–9 times per

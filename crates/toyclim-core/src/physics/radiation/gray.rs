@@ -7,6 +7,14 @@
 //! dU/dτ = U − B, dD/dτ = B − D, B = σ_SB T⁴, integrated exactly per layer
 //! (isothermal layers), U(surface) = σ_SB T_s⁴ (tile mean), D(top) = 0.
 //! Optionally τ grows with column water vapour (`tau_q` per kg/m² of vapour above).
+//!
+//! `lw_form = "merlis_schneider"` (off by default; the default `"frierson"` is unchanged) is
+//! the form of Merlis & Schneider (2010, J. Adv. Model. Earth Syst. 2, 13, §2b, eqs. 2.2–2.3,
+//! arXiv:1001.5117): τ = τ₀ (p/p₀)⁴ + τ₁ (p/p₀), p₀ = 10⁵ Pa, τ₀ = (1/p₁) ∫₀^{p_s} q dp from
+//! the instantaneous column water, p₁ = 980 Pa, τ₁ = 1.2. Here p = σ p_s at half levels;
+//! the dry part is τ_e(φ) [f_l (p/p₀) + (1 − f_l)(p/p₀)⁴] (the paper: f_l = 1, τ_e = τ₁) and
+//! the water part `tau_q` W (p/p₀)⁴ with W = ∫ q dp/g \[kg m⁻²\] (the paper: `tau_q` = g/p₁).
+//! The water opacity is spread over the column as (p/p₀)⁴, not placed where the vapour is.
 //! Shortwave: a fraction `reflectance` of the incoming beam is reflected at the top without
 //! absorption (a stand-in for clouds and aerosols until the P4 clouds; 0 by default); the
 //! rest is absorbed with optical depth τ_sw(σ) = τ_sw0 σ² along the slant path τ/μ₀
@@ -23,6 +31,31 @@ use super::STEFAN_BOLTZMANN;
 use crate::physics::column::{ColumnCtx, ColumnScheme, ColumnState, SurfaceExchange, Workspace};
 use crate::physics::condensation::Condensable;
 
+/// Vertical form of the longwave optical depth (module doc).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub enum LwForm {
+    /// Frierson et al. (2006) in σ, water as the vapour above each level (the default).
+    #[default]
+    Frierson,
+    /// Merlis & Schneider (2010) eq. 2.2 in p/p₀, water as the column total times (p/p₀)⁴.
+    MerlisSchneider,
+}
+
+impl LwForm {
+    pub fn parse(s: &str) -> Result<Self, String> {
+        match s {
+            "frierson" => Ok(LwForm::Frierson),
+            "merlis_schneider" => Ok(LwForm::MerlisSchneider),
+            o => Err(format!(
+                "[radiation] lw_form = {o:?}: expected \"frierson\" or \"merlis_schneider\""
+            )),
+        }
+    }
+}
+
+/// p₀ of Merlis & Schneider (2010) eq. 2.2 \[Pa\].
+pub const MS10_P0: f64 = 1.0e5;
+
 pub struct GrayRadiation {
     /// LW optical depth at the equator and the poles; `tau_pole` applies only with
     /// `latitude_dependence` (an Earth-shaped prescription, on only in Earth-like idealized
@@ -34,6 +67,8 @@ pub struct GrayRadiation {
     pub f_linear: f64,
     /// Additional LW optical depth per kg m⁻² of water vapour (0 = none).
     pub tau_q: f64,
+    /// Vertical form of the LW optical depth (`lw_form`; module doc).
+    pub lw_form: LwForm,
     /// SW absorption optical depth at the surface.
     pub tau_sw: f64,
     /// Fraction of the incoming shortwave reflected at the top (cloud stand-in).
@@ -78,12 +113,74 @@ impl Default for GrayRadiation {
             latitude_dependence: false,
             f_linear: 0.1,
             tau_q: 0.0,
+            lw_form: LwForm::Frierson,
             tau_sw: 0.22,
             reflectance: 0.0,
             albedo: 0.3,
             t_surface_default: 288.0,
             clouds: None,
         }
+    }
+}
+
+impl GrayRadiation {
+    /// LW optical depth at the half levels (0 at the top) into `tau`, with the cloud
+    /// fractions `cf` and the cloud optical depth `lw_cloud` per unit fraction.
+    pub(crate) fn lw_tau(
+        &self,
+        ctx: &ColumnCtx,
+        st: &ColumnState,
+        tau0: f64,
+        lw_cloud: f64,
+        cf: &[f64],
+        tau: &mut [f64],
+    ) {
+        let l = st.nlev;
+        let g = ctx.planet.gravity;
+        let half = ctx.sigma_half;
+        if self.lw_form == LwForm::MerlisSchneider {
+            let w = self.column_water(ctx, st);
+            let mut cloud_tau_above = 0.0;
+            for k in 0..=l {
+                if k > 0 {
+                    cloud_tau_above += lw_cloud * cf[k - 1];
+                }
+                tau[k] = self.ms10_tau(tau0, half[k] * ctx.ps / MS10_P0, w) + cloud_tau_above;
+            }
+            return;
+        }
+        let mut vapour_above = 0.0;
+        let mut cloud_tau_above = 0.0;
+        for k in 0..=l {
+            let s = half[k];
+            if k > 0 {
+                if self.tau_q > 0.0 {
+                    if let Some(q) = st.humidity() {
+                        vapour_above += q[k - 1] * ctx.dp[k - 1] / g;
+                    }
+                }
+                cloud_tau_above += lw_cloud * cf[k - 1];
+            }
+            tau[k] = tau0 * (self.f_linear * s + (1.0 - self.f_linear) * s.powi(4))
+                + self.tau_q * vapour_above
+                + cloud_tau_above;
+        }
+    }
+
+    /// Column water vapour ∫ q dp/g \[kg m⁻²\] (0 without humidity or with `tau_q` = 0).
+    pub(crate) fn column_water(&self, ctx: &ColumnCtx, st: &ColumnState) -> f64 {
+        match st.humidity() {
+            Some(q) if self.tau_q > 0.0 => (0..st.nlev)
+                .map(|k| q[k] * ctx.dp[k] / ctx.planet.gravity)
+                .sum(),
+            _ => 0.0,
+        }
+    }
+
+    /// Merlis & Schneider (2010) eq. 2.2 at x = p/p₀ with column water `w` \[kg m⁻²\].
+    pub(crate) fn ms10_tau(&self, tau0: f64, x: f64, w: f64) -> f64 {
+        let x4 = x.powi(4);
+        tau0 * (self.f_linear * x + (1.0 - self.f_linear) * x4) + self.tau_q * w * x4
     }
 }
 
@@ -120,23 +217,7 @@ impl ColumnScheme for GrayRadiation {
         }
         let lw_cloud = self.clouds.as_ref().map_or(0.0, |c| c.lw_tau);
         let sw_reflect = self.clouds.as_ref().map_or(0.0, |c| c.sw_reflect);
-        // LW optical depth at half levels (0 at the top)
-        let mut vapour_above = 0.0;
-        let mut cloud_tau_above = 0.0;
-        for k in 0..=l {
-            let s = half[k];
-            if k > 0 {
-                if self.tau_q > 0.0 {
-                    if let Some(q) = st.humidity() {
-                        vapour_above += q[k - 1] * ctx.dp[k - 1] / g;
-                    }
-                }
-                cloud_tau_above += lw_cloud * cf[k - 1];
-            }
-            tau[k] = tau0 * (self.f_linear * s + (1.0 - self.f_linear) * s.powi(4))
-                + self.tau_q * vapour_above
-                + cloud_tau_above;
-        }
+        self.lw_tau(ctx, st, tau0, lw_cloud, cf, tau);
         let (sfc_emission, albedo) = if sfc.tiles.is_empty() {
             (
                 STEFAN_BOLTZMANN * self.t_surface_default.powi(4),
@@ -291,5 +372,85 @@ mod tests {
         };
         let (a0, a1) = (run(0.0), run(0.23));
         assert!(a1 <= (1.0 - 0.23) * a0 + 1e-9, "{a0} {a1}");
+    }
+
+    /// Merlis & Schneider (2010) eqs. 2.2–2.3 in one column (guide step C(2), test first):
+    /// with f_l = 1, τ_e = τ₁ = 1.2 and `tau_q` = g/p₁ the optical depth at every half
+    /// level is τ₁ (p/p₀) + (1/p₁) ∫₀^{p_s} q dp (p/p₀)⁴, to 1e-12, at p_s ≠ p₀ and on
+    /// uneven levels; the column energy budget closes.
+    #[test]
+    fn merlis_schneider_form_is_eq_2_2() {
+        let half = crate::primitive::vertical::L26_HALF;
+        let ps = 0.97e5;
+        let geo = Geometry::new(&half, ps);
+        let planet = Planet::earth();
+        let l = half.len() - 1;
+        let mut ctx = geo.ctx(&planet, None, 1800.0);
+        ctx.insolation = 400.0;
+        ctx.cos_zenith = 0.7;
+        let mut st = ColumnState::new(l, 1);
+        st.begin(1800.0);
+        for k in 0..l {
+            st.t[k] = 210.0 + 80.0 * geo.sigma[k];
+            st.q[k] = 0.018 * geo.sigma[k].powi(3);
+        }
+        let (p0, p1, tau1) = (1.0e5, 980.0, 1.2);
+        let gray = GrayRadiation {
+            tau_eq: tau1,
+            f_linear: 1.0,
+            tau_q: planet.gravity / p1,
+            lw_form: LwForm::MerlisSchneider,
+            ..Default::default()
+        };
+        let int_q_dp: f64 = (0..l).map(|k| st.q[k] * geo.dp[k]).sum();
+        let tau0 = int_q_dp / p1;
+        assert!(tau0 > 0.3 && tau0 < 5.0, "tau0 {tau0}");
+        let mut tau = vec![0.0; l + 1];
+        gray.lw_tau(&ctx, &st, gray.tau_eq, 0.0, &vec![0.0; l], &mut tau);
+        for k in 0..=l {
+            let x = geo.ph[k] / p0;
+            let want = tau0 * x.powi(4) + tau1 * x;
+            assert!(
+                (tau[k] - want).abs() <= 1e-12 * want.max(1.0),
+                "level {k}: {} vs {want}",
+                tau[k]
+            );
+        }
+        assert_eq!(tau[0], 0.0);
+        // the default form holds the same water in the column total at σ = 1
+        let fr = GrayRadiation {
+            tau_eq: tau1,
+            f_linear: 1.0,
+            tau_q: planet.gravity / p1,
+            ..Default::default()
+        };
+        let mut tau_f = vec![0.0; l + 1];
+        fr.lw_tau(&ctx, &st, fr.tau_eq, 0.0, &vec![0.0; l], &mut tau_f);
+        let water_f = tau_f[l] - tau1 * half[l];
+        assert!((water_f - tau0).abs() < 1e-12 * tau0);
+        // energy budget of the column
+        let mut sfc = SurfaceExchange::default();
+        sfc.tiles
+            .push(Tile::new(TileKind::Ocean, 1.0, 295.0, f64::INFINITY, 0.38));
+        let mut diag = vec![0.0; 5];
+        gray.apply(&ctx, &mut st, &mut sfc, &mut diag, &mut Workspace::new(l));
+        let atm: f64 = (0..l)
+            .map(|k| st.dt[k] * planet.cp * geo.dp[k] / planet.gravity)
+            .sum();
+        let toa = diag[2] - diag[1];
+        assert!((toa - sfc.toa_net).abs() < 1e-12);
+        assert!((toa - atm - surface_absorbed(&sfc)).abs() < 1e-6);
+    }
+
+    /// The key: `lw_form` off is the default form, and an unknown value is refused.
+    #[test]
+    fn lw_form_default_and_parse() {
+        assert_eq!(GrayRadiation::default().lw_form, LwForm::Frierson);
+        assert_eq!(LwForm::parse("frierson"), Ok(LwForm::Frierson));
+        assert_eq!(
+            LwForm::parse("merlis_schneider"),
+            Ok(LwForm::MerlisSchneider)
+        );
+        assert!(LwForm::parse("ms10").is_err());
     }
 }
