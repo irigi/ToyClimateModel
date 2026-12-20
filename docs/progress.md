@@ -51,6 +51,16 @@ moves the sun's longitude at a given moment by up to 2.47° (9.9 min) and leaves
 unchanged beyond sampling. Daily-mean top-of-atmosphere sunlight per T42 latitude through one year differs by at most
 0.0129 W/m² (sampling of the 96 steps × 128 longitudes), 7.0e-4 W/m² in the annual mean per latitude, 5e-5 W/m² globally
 (entry "2026-12-18 (Q56-5)"). No rerun.
+**Known limitation (owner, 2026-12-19): the model Earth is more sensitive than Earth:** 2×CO₂ warms the T21 slab
+aquaplanet by 4.91 K (400 ppm slab at 296.66 K), from the cloud terms (net CRE −1.42 W/m² per doubling); no retuning,
+Earth stays frozen (entry "2026-12-19 (Q56-6)").
+**Viewer year of the gate Earth (prescribed SST): `out/q56/gate_view`** (owner, 2026-12-19; ended rc 0, marker
+`out/q56/gate_view.done`): year 7 after the x81 gate run, binary `out/q56/toyclim_view`, hourly weather (with
+`thk900_600`), 5-daily profiles, monthly maps, the 44 stations; no ocean outputs (entry "2026-12-19 (Q56-7)"). The coupled
+chain (`out/q56/coupled/c1`–`c3`, years 50–80) stopped on temperature on 2026-12-20 (ten years above 292 K; entry
+"2026-12-19 (Q56-6)"); its viewer year did not run.
+
+**Owner rulings of 2026-12-20** (entry of that name): the coupled Earth's warming past 292 K is a known limitation, the run continues to equilibrium and the gate Earth's viewer year is the showcase; `release_cape` stays off; THAI Ben 1 counts as failed (three failed benchmarks: P8 cannot be accepted, its tools are still built); g = 4 and S0 = 2000 are outside the tested range; question 170: option (c) after the papers. One working session at a time from today.
 
 **The plan is `SPEC.md`.** Part I (M0–M6) is accepted; Part II (§9) is milestones **P0–P11**.
 P0–P6 are closed or accepted; PRs are merged by the owner. P0–P9 and PV are
@@ -83,7 +93,7 @@ Format per SPEC.md §10 item 10. Newest entry at the bottom.
 | P6 Ocean (Ekman, reduced-gravity layer), coupled Earth | **closed 2026-12-15** (owner, question 40): P6a closed 2026-12-12 (Codron peak row not met, +1.84 / −1.72 PW against ±30 % of +3.1 / −3.0); P6b criterion 1 met (Stommel 6.2 % at T42), criterion 2 at the T42 equilibrium (years 40–50) 11 of 15 rows met, 4 recorded as not met (gyre size, east–west contrast, equatorial Pacific, southern sea ice). Summary below; archive [P6.md](progress/P6.md) |
 | P7 Exoplanet gates | first scouting item: two of three humidity aborts traced to the longwave at low CO₂ and fixed (2026-12-14); the third (Linsenmeier, obliquity 90°) is the dilute envelope at a 328 K summer pole, question 42 (2026-12-15); question 39 sized offline: neither red-star suspect explains the albedo or the heating aloft (2026-12-15); separate near-IR cloud bands behind a key (off), Hab 1 and Yang rerun with both keys, Earth with the keys fails 3 P5 energy rows (2026-12-16, questions 48–51); `[star] spectrum` built (off), the Sun with TSIS-1 HSRS fails the surface row by 0.03, part A stopped (2026-12-16, question 53); shortwave cost cut about 30 % with both keys, bitwise (question 55) |
 | PV Vegetation–climate feedback (new 2026-12-07, between P7 and P8) | 2026-12-13 (branch `pv-vegetation`): item 1 (single-column tests) passes, item 2 (`mode = "off"` bitwise) regress PASS; no 3-D coupling yet. **To do in item 3:** the climate accumulator into the restart file; the seasonal tree form decided (question 37, ruling 7); the Earth land-mean bucket of 150 kg m⁻² checked on the Earth map; vegetation roughness must be combined with `land_z0` before terrain roughness is ever non-zero (owner, 2026-12-15, ruling 6); season-aware tree form `gdd_a11` column stage built behind `tree_form` (default `brovkin1997`, 2026-12-16) |
-| P8 Local statistics, downscaling, biomes, exports | tools started 2026-12-18 (branch `p8-maps`, not accepted): loader, downscaling with cell means kept (1e-8 relative as written on Earth, test world, TropoPlate) and the model's own lapse rate; steps 4–8 next, step 9 waits for the final Earth run (questions 116, 117) |
+| P8 Local statistics, downscaling, biomes, exports | **not acceptable**: three failed P7 benchmarks (owner ruling 3, 2026-12-20). Tools steps 1–8 built (#94, #96, #98, #101, #104, #105 and on); step 9 recorded on the gate Earth year 2026-12-20: wind95 MET 13/17, DTR NOT MET 4/17, rain rows NOT MET (2 of 17 scorable); mountain boxes: sign 4/4, correlation NOT MET 1/4 (questions 129, 190 closed; 193, 194 open) |
 | P9 Viewer | **V0 done 2026-12-07** (branch `p9-v0-explorer`, stacked on `explorer`): Explorer and Expert modes, timeline, 7 maps, climate chart, playback of saved runs. **V1 mostly done 2026-12-07** (branch `p9-v1-weather`, stacked on V0): weather stream (bitwise neutral), winds with isobars, ocean drift, heat transport, meteogram; P/PET and the monsoon annotation wait for papers (question 23). Screenshots `docs/figures/P9/` for the owner |
 | P10 World generator | spec accepted 2026-12-07 (SPEC.md P10); **stages revised 2026-12-13** (plate history in place of the snapshot G1, import first; `docs/plans/p10-tectonic-history.md`, accepted by the owner's merge of PR #29 on 2026-12-15, which went into `p6b-q35`; brought to main by the review-fixes PR); G1–G3 run in parallel with the physics; **G3a (import) built 2026-12-16** (branch `p10-g3a-import`): rows 7 and 6 (ETOPO part) met bitwise; G1a not started; **G1a built 2026-12-16** (branch `p10-g1a`): rows 8, 9, 12 met, row 11 not met (question 52); import record waits for the heightmap; **plates design built 2026-12-17** (worktree `tcm-wt-plates`): #61, #62 merged (rows 2, 8, 9, 11, 12); PR C #64 (collisions, belts, joins, decay; row 10; questions 101, 102 ruled); PR D (`toyclim world generate --seed N`, short form: three worlds meet row 2, one ran 1 year at T21 without abort); PR E1 #68 merged (joining rules of 2026-12-17, row 9 by three cover checks, question 103); **PR E2 (rifting, motions) 2026-12-17**: acceptance on ten unseen seeds passes (rows 2, 8, 9, 10, 11, 12), questions 104 and 105 closed, #76 merged; **PR F1 (crust budget: margins, arcs, rest thickness, pit check) 2026-12-17**: acceptance passes on ten seeds, question 106 closed; **question 107 ruled 2026-12-17, built 2026-12-18**: #80 (constant water), #81 (7 plates, joins keep the clock, accreted arcs, stretched margins), PR 3 (hotspots), each acceptance on ten seeds passes; CHECKPOINT, questions 109 (sourced start, default length) and 110 (stretching width); **109 and 110 ruled and built 2026-12-18 (branch `p10-start`, not pushed): stopped on row 9 (seed 305), questions 112, 113, 115; **112 and 113 ruled and built 2026-12-18: acceptance passes on ten seeds (whole cells, held volume, basins)**; **held crust pooled per coast 2026-12-18 (branch `p10-coast-pool`): held 0.2–0.6 % of the start; stopped on row 9 (seed 310, a cell without crust at 412.5 Myr), passes with the cover rule (a world cell goes to the lowest-ψ piece with crust near it); question 135 closed**; **question 115 (b), the collapsing transform, built 2026-12-19 (branch `p10-transform-collapse`): acceptance passes; ocean older than 200 Myr 0.33 → 0.28 at 500 Myr; question 170 (option (c))**; missing fine relief, erosion; **G3b PR 1 (PNG, GeoTIFF input) 2026-12-18** (branch `p10-g3b-image`): row 7 bitwise for PNG and GeoTIFF; **PR 2 (alternative Earths)** (branch `p10-g3b-earth`): row 6 (ETOPO part) bitwise, remake byte-identical, three example worlds run 30 days at T21; CHECKPOINT; question 131 ruled and closed; **PR 3 (painted worlds) 2026-12-18** (branch `p10-g3b-paint`): row 6 (painted part) met (no pixel beyond one fine pixel of the painted coast), two painted worlds run 30 days at T21; two design notes; CHECKPOINT; **G2 (2026-12-18, branch `p10-g2`): design at its checkpoint (question 120); step a, the raster that keeps every cell's mean, built**; **question 120 ruled 2026-12-18; step b built (fractal detail matching Earth's spectrum and amplitude); the grid is visible (question 123); **step c built 2026-12-18, K fitted on Earth; CHECKPOINT: questions 123 and 132 (no plains)**; **second pass, part 1 (question 200 ruled 2026-12-18): step a keeps rule cell, per-cell constant removed, grid test NOT MET (continental margins); coasts finer than the cells next** |
 | P11 Extended envelope | needs go-ahead |
@@ -5845,6 +5855,349 @@ Analysis only (Python, one thread). `scripts/check` before the push.
 Coupled chain segment c1 (years 50–60, 8 threads, `timeout 22h`), then c2/c3 or the viewer year by itself. Night order,
 items 2–3, follow in this entry.
 
+### Coupled segment c1 (years 50–60): done, not equilibrated, warming
+`out/q56/coupled/c1`, from `out/q38/t42/b6` (last annual T_s 290.50 K). It ended rc 0 at 13:53 (11.1 h wall, 8 threads;
+for 3 h of it the gate viewer year ran beside it on 4 threads). Numbers from the chain's checks (`out/q56/coupled/chain.log`)
+and `tools/equilibrium.py`:
+- **Annual global T_s, years 51–60:** 290.74 290.97 291.07 291.06 291.15 291.21 291.30 291.40 291.49 291.59 K.
+  **Final year 291.59 K.**
+- **Drift +0.83 K/decade** (trend +0.0833 K/yr; limit 0.02). The warming is steady: +1.09 K above b6's last year, not
+  slowing.
+- **Net TOA +1.92 W m⁻²** (cumulative flux), closure residual +0.021, so TOA − residual is +1.90 (limit ±0.3).
+  Deep-ocean uptake 1.54 W m⁻². **NOT EQUILIBRATED.**
+- **Surface heat residual 3.4e-10 W m⁻²** (largest over a row interval 1.4e-8; the stop limit is 1e-3).
+- Courant max 0.78, 0 steps above 0.8. Ocean health: largest η 264, no limited cells.
+- **Sea ice** (climatology of years 51–60, cell areas from the grid weights):
+
+  | | annual mean | min / max |
+  |---|---|---|
+  | NH | 8.51 million km² | 0.49 (Sep) / 16.82 (Mar) |
+  | SH | 0.43 million km² | 0.25 (Mar) / 0.70 (Sep) |
+
+  b6's climatology had NH 10.95 (1.69 / 18.83) and SH 0.53 (0.25 / 0.87).
+- Years outside 284–292 K: 0. The chain stops on temperature only after 10 years running outside the band. At this
+  drift T_s passes 292 K about 5 years into c2, so a STOP would come in c3 if the warming goes on.
+- Segment c2 (years 60–70) started by itself at 13:53.
+
+### Coupled segment c2 (years 60–70): done, not equilibrated, the warming slowing
+`out/q56/coupled/c2`, from c1's restart. It ended rc 0 at 00:05 on 2026-12-20 (10.2 h wall, 8 threads).
+- **Annual global T_s, years 61–70:** 291.63 291.65 291.77 291.74 291.80 291.94 291.88 291.89 291.99 291.995 K.
+  **Final year 291.995 K.**
+- **Drift +0.42 K/decade** (trend +0.0416 K/yr; limit 0.02), half of c1's +0.83.
+- **Net TOA +1.20 W m⁻²** (c1 +1.92), closure residual +0.020, so TOA − residual is +1.18 (limit ±0.3). Deep-ocean
+  uptake 1.11 W m⁻² (c1 1.54). **NOT EQUILIBRATED.**
+- **Surface heat residual 2.9e-10 W m⁻²** (largest over a row interval 1.7e-8).
+- Courant max 0.80, 0 steps above 0.8. Ocean health: largest η 266, no limited cells.
+- **Sea ice** (climatology of years 61–70):
+
+  | | annual mean | min / max |
+  |---|---|---|
+  | NH | 7.54 million km² | 0.26 (Sep) / 15.50 (Mar) |
+  | SH | 0.38 million km² | 0.25 (Mar) / 0.58 (Sep) |
+
+  Both are below c1's (8.51 and 0.43).
+- Years outside 284–292 K: 0. The last year is 0.005 K under the upper bound. A STOP on temperature needs 10 years
+  running above 292 K, so in c3 it comes only if all ten of c3's years are above 292 K (the count runs across
+  segments and is 0 now).
+- Segment c3 (years 70–80) started by itself at 00:05.
+
+### Coupled segment c3 (years 70–80): done; **coupled STOP T_s** (08:26 on 2026-12-20)
+`out/q56/coupled/c3`, from c2's restart. It ended rc 0 at 08:26 (8.4 h wall, 8 threads). The chain then logged
+`coupled STOP T_s`: all ten years were above 292 K (`OUTSIDE_RUN 10`), so the chain exited. **The coupled viewer year
+did not run** (`out/q56/coupled/view` does not exist), and nothing was restarted (owner, ruling 2 of 2026-12-19).
+- **Annual global T_s, years 71–80:** 292.08 292.12 292.16 292.17 292.19 292.22 292.27 292.37 292.36 292.38 K.
+  **Final year 292.38 K.** The first year above 292 K was year 71 (292.075), 0.08 K over the bound.
+- **Drift +0.35 K/decade** (trend +0.0349 K/yr; c2 +0.42, c1 +0.83).
+- **Net TOA +0.87 W m⁻²** (c2 +1.20, c1 +1.92), closure residual +0.020, so TOA − residual is +0.85. Deep-ocean
+  uptake 0.82 W m⁻². `tools/equilibrium.py`: **NOT EQUILIBRATED**.
+- **Surface heat residual 2.5e-10 W m⁻²** (largest over a row interval 1.1e-8). Courant max 0.80, 0 steps above 0.8.
+  Ocean health: largest η 264, no limited cells. The run is healthy; the stop is the temperature bound alone.
+- **Sea ice** (climatology of years 71–80):
+
+  | | annual mean | min / max |
+  |---|---|---|
+  | NH | 6.76 million km² | 0.21 (Sep) / 14.55 (Apr) |
+  | SH | 0.36 million km² | 0.25 (Feb) / 0.53 (Sep) |
+
+  The three segments' NH means were 8.51, 7.54 and 6.76.
+- **Where it is heading (an estimate, not a measurement).** Between the segment means, the net TOA fell by 1.11 W m⁻²
+  per K (c1 to c2) and then by 0.83 (c2 to c3). With +0.87 W m⁻² left, that gives about 1 K more warming: an
+  equilibrium near 293.2–293.4 K, about 1.3 K above the chain's bound. Net TOA fell by a factor of 0.63, then 0.73,
+  per 10 years, an e-folding time of about 30 years. On that pace the ±0.3 test would pass in about 30–40 more years.
+
+| segment | years | T_s first → last (K) | drift (K/decade) | net TOA (W m⁻²) | deep-ocean uptake | NH / SH ice (million km²) |
+|---|---|---|---|---|---|---|
+| b6 (start) | 50 | 290.50 | — | — | — | 10.95 / 0.53 |
+| c1 | 51–60 | 290.74 → 291.59 | +0.83 | +1.92 | 1.54 | 8.51 / 0.43 |
+| c2 | 61–70 | 291.63 → 291.995 | +0.42 | +1.20 | 1.11 | 7.54 / 0.38 |
+| c3 | 71–80 | 292.08 → 292.38 | +0.35 | +0.87 | 0.82 | 6.76 / 0.36 |
+
+Waiting for the owner. Nothing is running.
+
+### Continuation (ruling 1 of 2026-12-20)
+Started **2026-12-20 16:28** (CET) by `out/q56/coupled_continue.sh` (nohup): script PID 3732150, model PID 3732167
+(under `timeout` 3732166). Log lines in `out/q56/queue.log` and `out/q56/coupled/chain.log` as before.
+- **What runs:** segments c4–c7 (years 80–90 … 110–120) with the frozen binary `out/q56/toyclim_defaults` (e1153d6,
+  sha256 a8949e9b930ebc0f… checked by the script), 8 threads, each under `timeout 22h`, c4 from `out/q56/coupled/c3/restart`.
+- **Case files:** `cases/bench/q56/coupled_t42_c{4,5,6,7}.toml` are `coupled_t42_c3.toml` with only `length` (the end
+  day: the binary counts it absolutely), the climatology `start`, the segment number and years in the comment and
+  description changed. No physics key differs.
+- **Stop rules:** after a segment, on `tools/equilibrium.py` EQUILIBRATED; on a non-zero exit (Courant abort); on a
+  surface heat residual above 1e-3 W m⁻² (as the chain); on a non-finite annual T_s, or steps above the Courant limit in
+  `run_health.json` (new, from the ruling); after c7. **No stop on the 284–292 K band**; the annual T_s are still logged.
+- **The viewer year** (not after a STOP): as the chain, one year after the last segment with `out/q56/toyclim_view`
+  (cb8981c, checksum checked) and `cases/bench/q56/coupled_t42_view<last>.toml`. The chain did not run view1–view3 in
+  sequence: it ran the single file of the segment it ended on (view1 = year 60–61, view3 = year 80–81). For an end at
+  c4–c7, `coupled_t42_view{4,5,6,7}.toml` were made from `view3` by changing only `length`, the weather-stream and
+  climatology `start`, and the comment/description (the 44 stations, 39 station fields, `thk900_600` unchanged).
+  Disk: 105 GB free at the start; the gate's viewer year took 4.1 GB, a segment about 0.2 GB.
+- **Dry check (measured):** the c4 case from c3's restart, 2 threads, `--length 29221day` into a scratch folder: rc 0,
+  restarted at step 2805120, ran to day 29221.0 in 28 s, global T_s 290.77 K for that day (c3's last day 290.81), 0 steps
+  above the Courant limit. The scratch folder was deleted. (A first try with `--length 1day` ran 0 days: the override
+  is an end day, not a duration.)
+- **Expected, not measured:** c1–c3 took 11.1, 10.2 and 8.4 h, so about 9–11 h per segment (vegetation runs use 4 more
+  threads until about 23:00): c4 ends about 01:30–03:30 on 2026-12-21; c7 at the latest about 2026-12-22 evening, then
+  6 h at most for the viewer year. From c3's numbers the ±0.3 W m⁻² test is expected to pass in 30–40 years, so in c6
+  or c7, at about 293.2–293.4 K, if the estimate holds.
+
+## 2026-12-19 (Q56-7) — Owner rulings on the slab checkpoint: the 44 stations in the viewer cases; the second viewer year, the gate Earth (branch `q56-stations`)
+
+- **Ruling 1:** the 4.91 K per doubling is recorded in READ THIS FIRST as a known limitation. No retuning.
+- **Ruling 3, question 191:** `cases/bench/q56/coupled_t42_view{1,2,3}.toml` replaced by Opus 6's files
+  (`tcm-wt-maps/out/q191`).
+  - Compared key by key after parsing. The only differences are the stations (12 → 44), `station_fields` (5 → 39) and
+    nine more monthly maps (ps, prsn, sfcwind, shf, rsds, rlds, rlus, sfc_net, t500, after the same 58). `thk900_600`,
+    the weather stream and every other key are identical.
+  - View1 run for 6 model hours with `out/q56/toyclim_view` from the b6 restart, 1 thread: rc 0, all 44 × 39 station
+    series written. The chain reads these files when its viewer year starts.
+- **Ruling 4, the second viewer year:** `cases/bench/q56/gate_view.toml` is the gate case with unchanged physics, run
+  for one year (days 2191.5–2556.75) from the restart of `out/q56/t42_gate_x81`, with the viewer case's outputs.
+  - Left out: the ten ocean maps and the station fields uo, vo, zos. Prescribed SST has no ocean model, and the binary
+    refuses them at start. That leaves 36 station fields and 57 maps; nothing else was refused, tested one field at a
+    time.
+  - 2-day test at 4 threads: 59 s, implying about 4.3 GB a year, with 123 GB free.
+  - The run (`out/q56/gate_view.sh`, 4 threads beside the chain's 8) started at 10:08 and ended **rc 0** at 12:57
+    (10 145 s).
+  - Output **4.1 GB**: weather 3.4 GB (25 fields plus time, 8766 hours; `thk900_600` 138 MB), 5-daily snapshots 533 MB
+    (74), stations 90 MB (8766 × 44), climatology 73 MB, restart 14 MB.
+  - Run health: 0 steps above the Courant limit, 45 above the warning level (0.13 %).
+  - `out/q56/gate_view.done` was created; `queue.log` was not written.
+  - The year's global means (net TOA and rain from the cumulative fluxes): T_s 288.08 K, tas 287.83 K, net TOA
+    +2.61 W m⁻², rain 3.41 mm/day, cloud cover 0.566. The gate's years 2–6 gave net TOA +2.89 to +3.41, mean +3.15,
+    and rain 3.386.
+- Disk 116 GB free after the year. Coupled chain segment c1 untouched.
+
+## 2026-12-20 — Owner rulings after the advisor's handover: the coupled drift, questions 160–165 and 170 (branch `owner-rulings-2026-12-20`)
+
+The advising session (Fable) has ended; from today one working session runs at a time, coordinated by an Opus session
+(`docs/handover-2026-12-18.md` stays the reference for each line of work). The rulings below were proposed by the
+coordinating session from the evidence in the entries named and given by the owner on 2026-12-20. The questions
+numbered 160–165 and 170 live on their branches (`bench-gray`, `release-cape-t42`, `p10-q170-note`); each line's
+session marks them ruled there, quoting this entry. Docs only; no code, default, criterion or SPEC.md change.
+
+- **Ruling 1, the coupled Earth's drift** (entry "2026-12-19 (Q56-6)", segment c3: years 71–80 above 292 K, final year
+  292.38 K, +0.35 K/decade, net TOA +0.87 W m⁻², estimated equilibrium 293.2–293.4 K). Option (a) of the handover
+  (section 5, item 2): **recorded as a known limitation**, with the same cause as the 4.91 K per doubling (ruling 1 of
+  2026-12-19). No retuning; Earth stays frozen.
+  - **Showcase Earth:** the gate Earth's viewer year `out/q56/gate_view` (prescribed SST). No viewer year is made from a
+    coupled state that is still warming (the viewer shows only an equilibrated climate).
+  - **The coupled run continues to equilibrium** (run over 24 h: approved). Same binary (`out/q56/toyclim_defaults`,
+    e1153d6), same case, from c3's restart, in segments of 10 years like c1–c3, with **no stop on the 284–292 K band**;
+    it stops when `tools/equilibrium.py` reports EQUILIBRATED at a segment's end, on a heat residual or an instability,
+    or after 40 more years (segment c7), whichever comes first. The coupled viewer year then runs from the last restart,
+    by the existing viewer cases (`coupled_t42_view{1,2,3}.toml`, the 44 stations). Its final T_s is recorded beside
+    the band, which is not changed.
+- **Ruling 2, question 161** (`release_cape` on the T42 Earth, entry 2026-12-19 on `release-cape-t42`): **agreed, the
+  default stays 0 (off)** for every planet; the key stays available as ruled on question 91; the tested pressure range
+  is unchanged. The optional 5-year release run is **not** made.
+- **Ruling 3, the line between a failed benchmark and a range limit.** A benchmark run that **completes and disagrees**
+  with its published result is a **failure of the model**, whatever its final temperature. A run that **cannot be
+  completed** (crash, humidity abort) in a regime outside the tested range is recorded as **outside the tested range**,
+  not counted. The tested range is defined by runs that passed, so it is not used to excuse a run that failed.
+  - **Question 160:** item 9 (pressure sweep) **confirmed NOT MET** on the two points in range (1 and 3 bar).
+  - **Question 163:** THAI Ben 1 **counts as failed** (228.3 K against 209.5–223.5 K; the run completed). With items 1
+    and 9 that is **three failed benchmarks: P8 cannot be declared accepted** (SPEC.md §9, P7 acceptance). P8's tools
+    are still built (owner rule 3). No fix and no tuning on the benchmarks (owner rule 6); the three failures are
+    recorded and ranked for a later choice.
+  - **Question 162 (g = 4) and question 164 (S0 = 2000):** **outside the tested range, not counted**, as the 0.3-bar
+    point (ruling 4 of question 91). The g = 4 case is **not** run with `release_cape`. The S0 sweep is judged on
+    600 / 1000 / 1360.
+  - **Question 165:** option **(a), the full KS15 run at T42, 4 Ω_E, 3000 days** (spin-up 1500, mean 1500), approved
+    over 24 h. Threads chosen by the session after timing a short stretch (the machine is otherwise lightly loaded);
+    it gives way to the coupled Earth run if cores run short.
+- **Ruling 4, question 170** (old sea floor, design note `docs/plans/p10-q170-old-margins.md` on `p10-q170-note`):
+  **option (c)**, the trench that migrates into the old basin, **after** Baes et al. 2011, Duarte et al. 2013 and
+  Chertova et al. 2014 have been read for a rate; option (e) is not built (its trigger has no source). Low priority:
+  after the vegetation and maps lines are recorded.
+
+**Order of work from today (one session at a time):** vegetation (write up the finished T21 `gdd_a11` trial and T42
+segment 1, which reached Courant 1.41 near day 1410; independent review of #103), maps (step 9 on the gate year,
+the box-step fault of `out/final/process_run.sh`, the PR for `p8-stations`), the merges, the Earth's continued
+coupled run, then other planets (Q165 run), storms, plates and relief.
+
+### Coordinator rulings later on 2026-12-20 (vegetation, entry "2026-12-20 — PV in 3-D" on `pv-3d`)
+
+- Rulings 1–6 of that entry (segment 3 to day 3652.5; Antarctic start recorded; the net-TOA attribution; question 181
+  snowy forest too dark; the PV-off land as an Earth limitation) were given by the coordinator and are recorded there.
+- **Ruling 7, what the attribution means.** Of the +4.53 W m⁻² clear-sky SW over land with vegetation on (against the
+  gate Earth), +2.99 is snow-free land darker than the PV-off land's single 0.15/0.30, +1.54 snow masking north of
+  30°N (an estimate from monthly means). Two consequences:
+  - the frozen Earth's energy balance was tuned with land that is too bright where it is forested, so **PV cannot become
+    the default without a new Earth tuning**; that is an owner decision after the PV acceptance, not before;
+  - **the PV acceptance is judged on the vegetation map** (guide, prescribed SST), as planned; the energy shift is
+    reported beside it, not a criterion.
+  - Before the acceptance is written, the model's snow-free broadband albedo per class is checked against a published,
+    openly readable observational table (MODIS by land-cover class); if none can be opened, the session names the
+    source it would need and records the check as not done.
+- **For the owner (rule 4):** the PV-off Earth's land surface (one albedo everywhere, snow over the whole cell) is
+  outside the observations both for snow-free forest (too bright) and snowy forest (0.79 against 0.36–0.39). It is a
+  candidate cause of the P5 gate's failed northern-snow row. Nothing changes while Earth is frozen.
+
+### Coordinator rulings later on 2026-12-20 (maps, entry "2026-12-20 — P8 step 9 on the gate Earth year" on `p8-stations`, PR #128)
+
+- Rulings R1–R7 of that entry were given by the coordinator and are recorded there: question 129's correlation row
+  NOT MET on the gate year (`--orographic` stays off); wind95 MET 13/17; DTR NOT MET and closed (model's near-surface
+  diurnal range, −3.1 K at all 35 stations); rain rows NOT MET with only 2 of 17 held-out stations scorable; questions
+  193 (another hourly-gauge source) and 194 (land-tile sampling, declared in advance, scored on the coupled viewer year).
+
+### Coordinator rulings later on 2026-12-20 (other planets, entry "2026-12-20 — P7: owner rulings …" on `bench-gray`)
+
+- R1–R4 there: the three failures ranked (item 1, item 9, Ben 1); a benchmark is judged on the current default model,
+  older results kept beside it, both ways; item 7 (obliquity 0–90°) queued on main abfcd17 after the vegetation runs.
+- **Item 9's transport check (KS15 Fig. 14a/15a):** the model's poleward MSE transport rises with mass as the paper's
+  (+21 % against +27 %, reading error ±0.2 PW), but its pole warms half as much (4.1 against about 8 K). The dynamics'
+  response is not where the model differs; heat reaching the polar column aloft but not the ground is the leading
+  hypothesis for items 1 and 9 together. **Next deciding measurement, after item 7:** rerun the 1 and 3 bar cases
+  with the vertical MSE flux at 400–600 hPa saved, against KS15 Fig. 15a (red); then the night-side level budget of
+  item 1 against Merlis & Schneider. No fix before both are measured.
+
+### The frozen Earth's known limitations, ranked by the coordinator (2026-12-20; for the owner's next physics choice)
+
+Evidence only; nothing changes while Earth is frozen. Each item names the entry that measured it.
+1. **Rain over dry land far too high.** Model ÷ GPCP at the station cells: median 1.47, Riyadh 5.3, Tamanrasset 4.7
+   (P8 step 9 entry, `tcm-wt-maps/out/final/gate/gpcp_check.txt`); the Sahara 3× observed already on bare land (PV
+   entry of 2026-12-19). It turns deserts green in PV and wets every downstream product (maps, rivers, stations).
+2. **Climate sensitivity 4.91 K per doubling** (Q56-6), from the cloud terms; the coupled Earth settles about 1.3 K
+   above 292 K (ruling 1 above).
+3. **Cloud cover 0.567 against CERES about 0.67**, compensated in the longwave (handover section 8); PR #65 (cloud water)
+   is the planned remedy, a new Earth tuning.
+4. **Land surface without vegetation outside the observations** (ruling 7 above): too bright snow-free forest, snowy
+   forest 0.79 against 0.36–0.39; candidate cause of the P5 northern-snow row.
+5. **Near-surface diurnal temperature range too small**, −3.1 K at all 35 stations (P8 step 9).
+A next Earth tuning, if the owner orders one, should take these together, not one at a time.
+
+## 2026-12-20 — P8 step 9 on the gate Earth year: stations, the mountain boxes per weather step; questions 129, 190 closed, 191–194 (worktree `tcm-wt-maps`, branch `p8-stations`)
+
+Owner ruling of 2026-12-20 (entry "2026-12-20 — Owner rulings after the advisor's handover", branch
+`owner-rulings-2026-12-20`): the final Earth year for everything that waited on it is the gate Earth's viewer year
+`/home/blue-whale/Projects/ToyClimateModel/out/q56/gate_view` (prescribed SST, x81 defaults, 8766 hourly samples, the 44
+stations; no ocean fields). It was only read. The pipeline `out/final/process_run.sh` ran on it on 2026-12-19 (log
+`out/final/gate/run.log`, tools of 569363a) and ended rc 5; this entry finishes it. Post-processing only; no model run,
+no default, criterion or SPEC.md change. P8 itself **cannot be accepted**: three failed P7 benchmarks (ruling 3 of the
+same owner entry). Files: `tools/orographic_boxes.py`, `tools/test_orographic.py`, `tools/step9_stations.py`,
+`tools/test_step9.py`.
+
+### The mountain boxes (questions 129, 190)
+- **Fault:** `orographic_boxes.py` accepted only a `downscaled.json` with the key `orographic` (the monthly term);
+  the per-step downscaling writes `orographic_steps`, so `boxes_stable` and `boxes_all` exited 1. Not in the script's
+  order or flags. Now `orographic_method()` reads either (recorded as `oro_method` in `boxes.json`); new check 7h of
+  `test_orographic.py` (per_step, monthly, plain); 0 failed.
+- The per-step term itself (every 6th hour, 1460 steps) had run: 1 h 38 min on 2 threads. Per month 65–76 % of the
+  1876 windows are left out as unstable or γ ≥ 0 in the stable variant, 0.6–10.7 % in "all".
+- **Rerun of the two box steps only** (`out/final/gate/q190/{stable,all}/boxes.json`):
+
+  | box | WorldClim W−L | plain W−L | stable W−L | all W−L | r plain | r stable | r all |
+  |---|---|---|---|---|---|---|---|
+  | Alps | +448 mm | +158 | +501 | +1448 | 0.127 | **0.382** | **0.428** |
+  | Cascades | +1444 | +244 | +724 | +2142 | 0.729 | 0.642 | 0.515 |
+  | southern Andes | +1597 | +770 | +696 | +737 | 0.481 | 0.467 | 0.344 |
+  | Himalaya | +1227 | +762 | +897 | +2300 | 0.614 | 0.595 | 0.305 |
+
+  Sign: 4 of 4 in both. Correlation higher than plain: **1 of 4 in both: the row is NOT MET.**
+- Figures `boxes.png` (opened). Stable: weak stripes; in the southern Andes they lie mostly east of the crest; the
+  plain model field is already wet over Patagonia and Tibet, where WorldClim is dry. All windows: ridge–valley
+  stripes far stronger than WorldClim's, in every box.
+
+### Step 9: the score (fit once on the fit half; held-out half scored once on 2026-12-19, then again after a fix)
+- Fit: rain generator on 6 fit stations with an hourly rain record (loss 2.244), wind on 19 (loss 16.816);
+  θ = 0.315 −3.000 1.306 −0.038 −0.054 −0.171 1.694, φ = −0.070 −4.260 −0.108.
+- **Held out (17):** wet hours 1/17, P(≥2 and ≥20) 0/17, wind95 13/17, DTR 4/17, all four 0/17.
+  In-sample (19): 6/19, 5/19, 14/19, 2/19, 0/19.
+- **The warning** ("Mean of empty slice") came from Summit (fit half): its temperature has over two years of hours
+  but no day with 20 hourly values, so every monthly DTR was missing; the tool scored the row False and averaged an
+  empty list. Fixed: no observed month gives "no record" (None). New test 9 of `test_step9.py` (fails on the old code
+  with the warning, passes now). **The held-out half was then scored a second time** (`out/final/gate/step9_fix20`):
+  the generator's parameters and every held-out number are identical; the only change is the fit half's DTR row,
+  scorable 19 → 18 (met 2 either way).
+
+### Rulings (coordinator for the owner, 2026-12-20)
+- **R1 Boxes:** the tool fix stands. Question 129's correlation row NOT MET on gate_view (stable 1/4, all 1/4; sign
+  4/4); `--orographic` stays off; no further variants. Question 190 closed as ruled.
+- **R2 The warning:** the fix and test 9 stand; recorded that the held-out half was scored twice, with identical
+  results.
+- **R3 Wind95: MET**, 13/17 held out (76.5 %). The raw cell 95th percentile also gives 13/17: the fitted gust
+  generator is nearly the identity (factor e^{m0} = 0.93, σ ≈ 0.014) and adds almost nothing.
+- **R4 DTR: NOT MET and closed** (owner rule 1), 4/17 by the strict reading (every month within 3 K); an annual-mean
+  reading would give 9/17, also not met. Cause, measured:
+  - the model's 2 m DTR is below the observed one at all 35 stations with a value, by 3.1 K on average (median
+    −3.0 K);
+  - the skin temperature's DTR is larger than tas's (e.g. Riyadh: ts 18.7 K, tas 11.9 K, observed 13.4 K; Bamako
+    15.1, 9.7, 13.0), so the range is lost between the surface and the 2 m diagnosis or in the boundary layer
+    (expected, not measured further);
+  - the timing is right (model maximum at 15 h, minimum at 6–7 h local);
+  - land–sea mixing in the bilinear sample damps it further at coasts: Miami (sampled land fraction 0.25) −4.6 K,
+    Darwin (0.37) −6.1 K, Mumbai (0.54) −4.3 K.
+  - Most CMIP5 models also underestimate DTR: Lindvall & Svensson (2015), Clim. Dyn. 44, 405–421,
+    doi 10.1007/s00382-014-2144-2. **Unread**: the publisher requires a login, Semantic Scholar lists it as closed
+    access, so no number is quoted from it and no PDF is in `out/papers`.
+  - The station sampling is **not** changed now (question 194).
+- **R5 Rain rows: NOT MET — 2 of 17 held-out stations scorable** (ISD has hourly amounts at 8 of 36: Miami, Denver,
+  Atlanta, Chicago, Fairbanks, Paris-CDG, Guadalajara, Rensjön; the 2016 probe of `docs/plans/p8_step9_isd.toml`
+  already showed it before any model output was looked at). **Both fail from the model's rain amount**, which the
+  generator keeps by design:
+  - Paris: model 1453 mm/yr at the station against 706 at the gauge; wet hours 1.37× (within 1.5), P(≥2) 1.86×,
+    P(≥20) 3.03× on 1 observed hour in ten years;
+  - Fairbanks: 1305 against 285 mm; wet hours 2.40×, P(≥2) 5.9×, no observed hour ≥ 20 mm.
+  - In-sample the generator meets every scorable station (wet 6/6, P 5/5): the fit is not the limit.
+  - **Whose excess (the check R5 asked for):** the model cell's annual rain against GPCP v2.3 at the same T42 cell
+    (`reference/derived/t42/pr.npy`, the scorecard's reference; Adler et al. 2018), beside WorldClim 2.1 (±0.25°) and
+    the ISD gauge (`out/final/gate/gpcp_check.txt`), at the 36 stations:
+    - median model/GPCP **1.47** (above 1.5× at 16 of 36, below 1/1.5 at 3); median WorldClim/GPCP 0.90; median
+      model/WorldClim 1.71;
+    - the five worst model/GPCP: Riyadh 474/89 mm (5.3×), Tamanrasset 327/70 (4.7×), Baker Lake 850/256 (3.3×),
+      Fairbanks 1220/459 (2.7×; gauge 285), Beijing 1194/477 (2.5×); Paris 1470/835 (1.76×; WorldClim 641, gauge 706);
+    - so the excess is mostly the **model's climate** (model ≫ GPCP), with a smaller gridded-versus-point part (GPCP
+      about 10 % above WorldClim in the median, more at Fairbanks and Paris). Too little: Buenos Aires 0.34×,
+      Iquitos 0.54×.
+    - For scale: GPCP's area mean on the T42 grid is 2.69 mm/day; the gate year's model rain 3.41 mm/day.
+- **R6 Question 193** (another hourly-gauge source): recorded as a ranked option, not pursued.
+- **R7** Questions 191 and 192 given entries (191 ruled 2026-12-19 and closed; 192 open for information).
+
+### Climate tables and atlas
+- `out/final/gate/step9_fix20/tables/<station>.csv` (36): monthly tas, rain, wet-hour share, wind, model against ISD.
+- Atlas of gate_view (2026-12-19, `out/final/gate/atlas`): 17 layers written, 3 not available
+  (`orographic_precip`: off by ruling; `holdridge`: chart not fetched; `ocean_currents`: no ocean in a prescribed-SST
+  year).
+- Figures opened: `step9_scores.png` — every DTR point lies below the 1:1 line; the model's wind 95th percentiles
+  span 5–10 m/s against 4–13 observed.
+
+### Checks
+- `tools/test_orographic.py` 0 failed (with 7h); `tools/test_step9.py` 0 failed (with 9); `scripts/check` OK after
+  taking origin/main in.
+- Code review (medium) of the diff, two findings:
+  - `boxes.json` did not say which per-step variant it scored: it now records `oro_steps_file` (stable or all); both
+    box files rewritten, numbers unchanged.
+  - A station with no record counts against the 75 % share (the share is over all stations of the half, as the tool's
+    docstring and the earlier entry state, so the DTR fix cannot change a verdict). Kept as it is; this is why R5 says
+    "2 of 17 scorable" and not "tested on 17".
+
+### Not done
+- No other hourly rain source searched (question 193); station sampling unchanged (question 194).
+- The near-surface diurnal range was not examined in the model code (Earth is frozen, owner rule 7).
+- Lindvall & Svensson (2015) not read (closed access).
+- The coupled Earth's viewer year does not exist yet; step 9 and the boxes were not run on it.
+- The 2-thread limit was kept; the pipeline was not restarted (only the failed box steps and step 9 were rerun).
+
 ## 2026-12-19 — Storm statistics on the gate year (`out/q56/gate_view`), a record (branch `storm-stats-q56`)
 
 Owner's order: run the storm statistics on the gate Earth's viewer year (prescribed sea temperatures; finished at
@@ -6059,6 +6412,9 @@ Latest ruling each; history in [open-questions.md](progress/open-questions.md), 
   the term only where the paper's stability is positive, report the share left out; no floor, no invented value.
   **Built** (entry 2026-12-18 (8), "Owner ruling on question 129"): 64.5–72.6 % of the windows left out on the
   explorer; the per-step term waits for the run (question 190).
+  **Closed 2026-12-20** (coordinator for the owner, entry "2026-12-20 — P8 step 9 on the gate Earth year"): on the gate Earth's viewer year, with the term per 6-hourly
+  step, the sign is right in 4 of 4 and the correlation beats plain interpolation in 1 of 4 (stable and all windows
+  alike). The correlation row is **NOT MET**; `--orographic` stays off; no further variants.
 190. **P8 step 4: the cost of the per-step orographic term** (entry 2026-12-18 (8)). The viewer year saves every hour.
   One window takes 6.1 ms. Applying the term at every hour of the year means 8760 × 1876 windows, about 28 h on 2
   threads.
@@ -6079,6 +6435,27 @@ Latest ruling each; history in [open-questions.md](progress/open-questions.md), 
   final Earth viewer year; up to 6 h in total on 2 threads, to start only after the Earth chain in the main folder has
   finished. Boxes and criterion unchanged; if still not met: recorded so, the term off by default, SPEC's row reported
   as not met, no further variants. **Waiting for the chain** (entry 2026-12-18 (9)).
+  **Run and closed as ruled, 2026-12-20** (entry "2026-12-20 — P8 step 9 on the gate Earth year"): 1 h 38 min on 2 threads on `out/q56/gate_view`; results under
+  question 129.
+191. **P8 step 9: the station list in the final Earth viewer cases** (2026-12-19). **Ruled 2026-12-19** (entry
+  "2026-12-19 (Q56-7)", ruling 3, branch `q56-stations`): `cases/bench/q56/coupled_t42_view{1,2,3}.toml` replaced by this
+  line's files (`out/q191`: 44 stations, 39 station fields, nine more monthly maps); the gate Earth's viewer year
+  `out/q56/gate_view` was run with the same outputs less the ocean ones. **Closed.**
+192. **P8 step 9: the station rain is a sampled 15-minute rate, not an hourly mean** (`tools/step9_stations.py`
+  docstring, 2026-12-19). `stations.rs` samples the state at each hour, so `precip` is the latest physics step's rate;
+  the generator's fit absorbs the difference between that and a 60-minute mean. Recorded as a limitation of the
+  station output; no change asked (an hourly accumulation in the station output would change the model's output code,
+  owner rule 4). **Open, for information.**
+193. **P8 step 9: another hourly rain-gauge source** (entry "2026-12-20 — P8 step 9 on the gate Earth year"). NOAA ISD has 1-hour amounts at 8 of the 36 stations, so
+  only 2 of 17 held-out stations can be scored on the rain rows. A sub-daily gauge collection such as GSDR / INTENSE
+  (Lewis et al. 2019, Sci. Data 6, 1 — unread here; licence per country, not checked) could give more.
+  **Coordinator for the owner, 2026-12-20:** recorded as a ranked option, not pursued now. If ever done, the stations
+  are chosen by a coverage rule written before looking, and scored on the independent coupled Earth viewer year.
+194. **P8 step 9: land-weighted station sampling** (entry "2026-12-20 — P8 step 9 on the gate Earth year"). The stations sample four cells bilinearly, sea cells
+  included; coastal stations get a damped diurnal range (Miami, sampled land 0.25: DTR −4.6 K; Darwin 0.37: −6.1 K).
+  **Coordinator for the owner, 2026-12-20:** not changed now (a method chosen after seeing the scores is not a test).
+  A land-tile or land-weighted sampling may be declared in advance and scored first on an independent year (the
+  coupled Earth's viewer year when it exists). **Open.**
 128. **P8 lakes: which filled depressions evaporate** (entry 2026-12-18 (7)). On the 0.25° Earth relief, Priority-Flood
   fills 17 million km² of depressions. Most of them are flats of the averaged relief that rivers cross, not lakes:
   the Congo's Cuvette Centrale, the Amazon, West Siberia.
