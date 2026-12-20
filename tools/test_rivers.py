@@ -22,6 +22,25 @@ RULE (written 2026-12-18 before the first run of this test):
    without fine land. (b) A world without sea routes into a sink: outflow to sinks = runoff to 1e-9,
    no index −1 wraps. (c) --res coarser than the model rows does not crash. (d) Two reference rivers
    in one model basin count once.
+9. (Added 2026-12-18, owner ruling 4.) `tools/rivers_reference_dai2002.json` holds Table 2 rows 1-10 of
+   Dai & Trenberth (2002): ten rivers numbered 1-10, in descending order of the mouth volume, each
+   discharge equal to the volume converted with 365.25 d (to 1 m3/s), each station point a valid
+   latitude and longitude, no river with more than one point (nothing merged), and the names of the table.
+
+10. (Added 2026-12-18 with the lake balance, owner ruling 7; written before its first run.) On the bowl of rule 2
+   with an evaporation field E: (a) E·A > inflow: the bowl is a terminal lake, nothing leaves it, all its
+   inflow evaporates, its wet area equals inflow/E to one cell's area, and its depth is reduced (the deepest
+   cell keeps water); (b) E·A < inflow, mode "closed": nothing evaporates, everything passes; mode "all": the
+   outflow is the inflow − E·A to 1e-9; (c) every case closes the budget, outflow + sinks + lake
+   evaporation = runoff, to 1e-9; (d) E = 0 gives the same outflow into every sea cell as no lake balance,
+   to 1e-9; (e) every lake has exactly one outlet.
+   (Amended after the first run: (d) failed, 4.9e-2. With the balance every lake leaves at its spill cell (e);
+   without it, rim cells of a filled flat may drain out of the lake elsewhere, to other sea cells. (d) now
+   asks for the same total outflow to the sea and no lake evaporation, to 1e-9, and reports the largest
+   per-sea-cell difference.)
+   (Added after the code review; both failed on the code before the fix (wet cells 0 and 0; the label): (f) a terminal lake whose evaporating area is smaller than
+   its lowest cell, and one with a flat bottom, still have wet cells (depth > 0); (g) every cell that drains into a
+   terminal lake carries the lake's own basin label, whose outflow is 0, not a sea cell's.)
 
 Usage: .venv/bin/python -I tools/test_rivers.py
 """
@@ -142,7 +161,125 @@ def test_review():
           str(out["in_top20"]))
 
 
+def test_lakes():
+    nlat, nlon = 40, 80
+    lat, (J, I) = grid(nlat, nlon)
+    runoff = np.full((nlat, nlon), 1e-5)
+    sea = J >= nlat - 8
+    z = np.where(sea, -100.0, (nlat - J) * 50.0)
+    bowl = (np.abs(J - 15) <= 3) & (np.abs(I - 40) <= 4)
+    rim = z[bowl].max() + 10
+    z[(np.abs(J - 15) <= 4) & (np.abs(I - 40) <= 5)] = rim
+    # a cone with distinct heights (ties at the level are dry: the wet area moves by one cell at a time)
+    z[bowl] = (rim - 300.0 + 5.0 * (np.abs(J - 15) + np.abs(I - 40)) + 0.01 * (J * nlon + I) / (nlat * nlon))[bowl]
+    base = rivers.route(z, sea, runoff, lat, R)
+    lake = base["lake"] > 1e-6
+    area = (R ** 2 * (np.sin(lat + np.pi / (2 * nlat)) - np.sin(lat - np.pi / (2 * nlat))) * 2 * np.pi / nlon)[:, None] \
+        * np.ones((1, nlon))
+    a_full = float(area[lake].sum())
+
+    def bud(res):
+        return abs(res["outflow"].sum() + res["lake_evaporation"] - res["q_local"].sum()) / res["q_local"].sum()
+
+    def the_lake(res):
+        return max(res["lakes"], key=lambda x: x["area_km2"])
+
+    probe = rivers.route(z, sea, runoff, lat, R, np.where(lake, 1e-15, 0.0), "all")
+    inflow = the_lake(probe)["inflow_m3s"]
+    # (a) a large E: terminal
+    e_big = 2.0 * inflow * 1000.0 / a_full  # kg m-2 s-1: E·A = 2 × inflow
+    res = rivers.route(z, sea, runoff, lat, R, np.full((nlat, nlon), e_big), "closed")
+    lk = the_lake(res)
+    wet_want = inflow * 1000.0 / e_big
+    wet = float(area[res["lake"] > 1e-9].sum())
+    ok = lk["terminal"] and abs(lk["evaporation_m3s"] - inflow) <= 1e-9 * inflow and lk["outflow_m3s"] == 0.0 \
+        and abs(wet - wet_want) <= area[lake].max() and 0 < res["lake"].max() < base["lake"].max()
+    check("10a. E·A > inflow: a terminal lake, inflow evaporated, wet area = inflow/E", ok,
+          f"inflow {inflow:.4g} m3/s, evaporated {lk['evaporation_m3s']:.4g}, wet {wet / 1e6:.0f} km2 (want "
+          f"{wet_want / 1e6:.0f}, full {a_full / 1e6:.0f}), depth {res['lake'].max():.0f} of {base['lake'].max():.0f} m")
+    check("10c. terminal: budget to 1e-9", bud(res) <= 1e-9, f"{bud(res):.1e}")
+    # (b) a small E
+    e_small = 0.5 * inflow * 1000.0 / a_full
+    rc = rivers.route(z, sea, runoff, lat, R, np.full((nlat, nlon), e_small), "closed")
+    ra = rivers.route(z, sea, runoff, lat, R, np.full((nlat, nlon), e_small), "all")
+    lc, la = the_lake(rc), the_lake(ra)
+    check("10b. E·A < inflow, closed: nothing evaporates", lc["evaporation_m3s"] == 0.0 and not lc["terminal"]
+          and abs(lc["outflow_m3s"] - inflow) <= 1e-9 * inflow, f"out {lc['outflow_m3s']:.4g}")
+    check("10b. E·A < inflow, all: outflow = inflow - E·A", abs(la["outflow_m3s"] - 0.5 * inflow) <= 1e-9 * inflow
+          and abs(la["evaporation_m3s"] - 0.5 * inflow) <= 1e-9 * inflow, f"out {la['outflow_m3s']:.4g} of {inflow:.4g}")
+    check("10c. open lakes: budget to 1e-9", max(bud(rc), bud(ra)) <= 1e-9, f"{bud(rc):.1e} {bud(ra):.1e}")
+    r0 = rivers.route(z, sea, runoff, lat, R, np.zeros((nlat, nlon)), "all")
+    d = abs(r0["outflow"].sum() - base["outflow"].sum()) / base["outflow"].sum()
+    per_cell = np.abs(r0["outflow"] - base["outflow"]).max() / base["outflow"].sum()
+    check("10d. E = 0: the same total outflow as without the balance, no lake evaporation",
+          d <= 1e-9 and r0["lake_evaporation"] == 0.0, f"{d:.1e}; largest per-sea-cell difference {per_cell:.1e} "
+          "(water leaves each lake at its spill)")
+    outs = [x["outlets"] for r in (res, rc, ra, r0) for x in r["lakes"]]
+    check("10e. every lake has one outlet", set(outs) == {1}, f"{sorted(set(outs))}")
+    # (g) the catchment of the terminal lake (res) is its own basin
+    lk_id = lk["id"]
+    in_lake = res["lake_id"] == lk_id
+    lab_t = set(np.unique(res["basin"][in_lake]).tolist())
+    upstream = base["basin"] == base["basin"][in_lake][0]  # the cells that drained through the lake without balance
+    ok = len(lab_t) == 1 and res["outflow"].ravel()[lab_t.pop()] == 0.0 \
+        and (res["basin"][upstream & ~sea] == res["basin"][in_lake][0]).sum() > in_lake.sum()
+    check("10g. a terminal lake's catchment has the lake's own label, with outflow 0", ok,
+          f"{int((res['basin'] == res['basin'][in_lake][0]).sum())} cells")
+    # (f) a tiny evaporating area, and a flat bottom
+    e_huge = 1e6 * inflow * 1000.0 / a_full
+    rt = rivers.route(z, sea, runoff, lat, R, np.full((nlat, nlon), e_huge), "closed")
+    zf = z.copy()
+    zf[bowl] = rim - 300.0
+    rf = rivers.route(zf, sea, runoff, lat, R, np.full((nlat, nlon), e_big), "closed")
+    ok = the_lake(rt)["terminal"] and (rt["lake"] > 0).sum() >= 1 and the_lake(rf)["terminal"] \
+        and (rf["lake"] > 0).sum() >= 1
+    check("10f. a wet area below one cell, and a flat bottom: still wet", ok,
+          f"wet cells {(rt['lake'] > 0).sum()} and {(rf['lake'] > 0).sum()}")
+    # (h) open water for drawing (owner ruling on question 128): a spilling depression is open water where deeper
+    # than 1 m; a terminal lake's wet cells are open water at any depth
+    zs = z.copy()
+    for jc, ic, dd in ((25, 15, 0.5), (25, 65, 2.0)):  # two flat 5x5 plateaus with a pit 0.5 m and 2 m deep
+        box = (np.abs(J - jc) <= 2) & (np.abs(I - ic) <= 2)
+        h0 = zs[box].max() + 5.0
+        zs[box] = h0
+        zs[jc, ic] = h0 - dd
+    rs = rivers.route(zs, sea, runoff, lat, R, np.full((nlat, nlon), e_small), "closed")
+    shallow, deep = rs["lake_id"][25, 15], rs["lake_id"][25, 65]
+    spill = [x for x in rs["lakes"] if x["id"] in (shallow, deep)]
+    ok = shallow >= 0 and deep >= 0 and not any(x["terminal"] for x in spill) \
+        and rs["water_class"][25, 15] == 0 and rs["water_class"][25, 65] == 2 \
+        and np.array_equal(rs["water_class"], np.where(rs["lake"] > 1.0, 2, 0)) and rs["lake_evaporation"] == 0.0
+    check("10h. spilling depressions: class 2 'filled depression (not lakes)' only deeper than 1 m, no evaporation", ok,
+          f"pits {rs['lake'][25, 15]:.2f} m -> {rs['water_class'][25, 15]}, {rs['lake'][25, 65]:.2f} m -> "
+          f"{rs['water_class'][25, 65]}; lake evaporation {rs['lake_evaporation']}")
+    tl = res["lake_id"] == lk_id
+    shallow_wet = int((tl & (res["lake"] > 0) & (res["lake"] <= 1.0)).sum())
+    ok = np.array_equal(res["water_class"][tl], np.where(res["lake"][tl] > 0, 1, 0)) and (res["water_class"][tl] == 1).any() \
+        and rivers.WATER_CLASSES[1] == "lake" \
+        and rivers.WATER_CLASSES[2] == "filled depression (floodplain or wetland, not lakes)"
+    check("10h. a terminal lake: all its wet cells are class 1 'lake' (owner's names)", ok,
+          f"{int((res['water_class'][tl] == 1).sum())} cells ({shallow_wet} of them 1 m deep or less)")
+
+
+def test_dai():
+    import json
+    ref = json.loads((pathlib.Path(__file__).resolve().parent / "rivers_reference_dai2002.json").read_text())
+    rv = ref["rivers"]
+    vols = [r["mouth_vol_km3_yr"] for r in rv]
+    check("9. Dai & Trenberth: rows 1-10 in order of the mouth volume", [r["no"] for r in rv] == list(range(1, 11))
+          and vols == sorted(vols, reverse=True), f"{vols}")
+    conv = max(abs(r["discharge_m3s"] - r["mouth_vol_km3_yr"] * 1e9 / (365.25 * 86400)) for r in rv)
+    check("9. Dai & Trenberth: discharge = volume / 365.25 d", conv <= 0.5, f"max diff {conv:.2f} m3/s")
+    ok = all("points" not in r and -90 <= r["point"][0] <= 90 and -180 <= r["point"][1] <= 360 for r in rv)
+    names = [r["name"] for r in rv]
+    check("9. Dai & Trenberth: one station point each, the table's names", ok and names == [
+        "Amazon", "Congo", "Orinoco", "Changjiang", "Brahmaputra", "Mississippi", "Yenisey", "Parana", "Lena", "Mekong"],
+        f"{names}")
+
+
 def main():
+    test_lakes()
+    test_dai()
     nlat, nlon = 40, 80
     lat, (J, I) = grid(nlat, nlon)
     runoff = 1e-5 * (1 + 0.5 * np.sin(I / 7.0))  # kg m-2 s-1

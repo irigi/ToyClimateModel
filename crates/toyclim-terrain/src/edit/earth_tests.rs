@@ -322,18 +322,32 @@ fn bad_settings_are_refused() {
 /// `world.json` byte for byte; a changed base is refused.
 #[test]
 fn settings_examples_and_remake() {
-    for f in ["earth_sl120", "earth_no_tibet", "earth_panama_open"] {
+    for f in [
+        "earth_sea_level_only_m120",
+        "earth_no_tibet",
+        "earth_panama_open",
+    ] {
         let p = root().join(format!("docs/examples/world_edits/{f}.toml"));
         let s: EarthSettings = toml::from_str(&std::fs::read_to_string(&p).unwrap())
             .unwrap_or_else(|e| panic!("{}: {e}", p.display()));
         assert_eq!(s.edits.len(), 1, "{f}");
+        assert!(s.description.is_some(), "{f}");
     }
+    // the −120 m world says what it is (owner, question 131)
+    let p = root().join("docs/examples/world_edits/earth_sea_level_only_m120.toml");
+    let s: EarthSettings = toml::from_str(&std::fs::read_to_string(&p).unwrap()).unwrap();
+    assert!(s
+        .description
+        .unwrap()
+        .starts_with("Sea level only, not an ice-age world"));
     let d = tmp("remake");
     let base = d.join("base.npy");
     let b = synthetic();
     toyclim_core::io::npy::write(&base, &b.data, &[b.nlat, b.nlon]).unwrap();
     let settings: EarthSettings = toml::from_str(&format!(
         r#"
+description = """A "test" world \\ with a backslash
+and a second line"""
 [base]
 file = "{}"
 [[edit]]
@@ -378,7 +392,20 @@ shift_m = -50.0
     assert_eq!(read(&w2), first);
     let j: serde_json::Value = serde_json::from_slice(&first[1]).unwrap();
     assert_eq!(j["mode"], "earth");
+    let desc = "A \"test\" world \\ with a backslash\nand a second line";
+    assert_eq!(j["description"], desc);
     assert_eq!(j["edits"][1]["kind"], "move");
+    let case = String::from_utf8(first[2].clone()).unwrap();
+    assert!(
+        case.starts_with("# World alt, written by `toyclim world earth`"),
+        "{case}"
+    );
+    let t: toml::Table = toml::from_str(&case).unwrap();
+    let td = t["description"].as_str().unwrap();
+    assert!(
+        td.starts_with(&format!("World alt ({desc}); from template:")),
+        "{td}"
+    );
     // the base changed: refused
     let mut b2 = b.clone();
     b2.data[0] += 1.0;

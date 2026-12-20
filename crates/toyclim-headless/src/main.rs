@@ -166,6 +166,36 @@ enum WorldCmd {
         #[arg(long)]
         force: bool,
     },
+    /// A painted world (G3b): a mask or grey sketch (PNG or TIFF, width = 2 × height) with the
+    /// relief filled in from Earth's hypsometry (measured on ETOPO5), mountain ranges along ridge
+    /// strokes. Settings (TOML, `toyclim_terrain::edit::paint::PaintSettings`) or --image; kept in
+    /// world.json; --remake makes the world again.
+    Paint {
+        /// World name (letters, digits, '_' and '-'); not with --remake.
+        #[arg(long)]
+        name: Option<String>,
+        #[arg(long)]
+        settings: Option<PathBuf>,
+        /// The image, for a world without a settings file (mask mode unless --sketch).
+        #[arg(long)]
+        image: Option<PathBuf>,
+        /// Read --image as a grey sketch (brightness orders the heights).
+        #[arg(long)]
+        sketch: bool,
+        /// Ridge strokes as an image (non-black pixels), with --image.
+        #[arg(long)]
+        ridges: Option<PathBuf>,
+        /// Make a world again from its world.json.
+        #[arg(long)]
+        remake: Option<PathBuf>,
+        #[arg(long, default_value = "cases/worlds/testworld_t21.toml")]
+        template: PathBuf,
+        /// Parent folder of the world (default "worlds"; with --remake, the world's own parent).
+        #[arg(long)]
+        worlds_dir: Option<PathBuf>,
+        #[arg(long)]
+        force: bool,
+    },
     /// Generate a world from a plate history (G1, short form, 500 Myr by default: cores with extended
     /// edges, sea floor of Earth's ages, drawn motions, collisions, belts, rifts, arcs, hotspots; no
     /// fine relief or drainage yet), write its last moment. --land sets the water at the start, kept.
@@ -217,6 +247,48 @@ enum WorldCmd {
         /// No bounds (Tobler's smooth surface, which overshoots: troughs around islands).
         #[arg(long)]
         free: bool,
+        /// Steps to run: a (raster), ab (with the fractal detail) or abc (with erosion and drainage).
+        #[arg(long, default_value = "abc")]
+        steps: String,
+        /// Stream-power erodibility K [1/a, m = 0.5, n = 1] (default: the Earth fit, docs/tuning.md).
+        #[arg(long)]
+        k: Option<f64>,
+        /// Time step and run length of step c [a].
+        #[arg(long)]
+        dt: Option<f64>,
+        #[arg(long)]
+        length: Option<f64>,
+        /// Hillslope diffusivity [m^2/a].
+        #[arg(long)]
+        diffusion: Option<f64>,
+        /// Keep the closed basin around this point: "lat,lon" in degrees (repeatable).
+        #[arg(long = "keep-basin")]
+        keep_basin: Vec<String>,
+        /// Diagnostic: do not restore the cell means during step c.
+        #[arg(long)]
+        no_restore_means: bool,
+        #[arg(long, default_value_t = 2)]
+        threads: usize,
+    },
+    /// The drainage (filling, routing, area, lakes, catchments, flow length) of a heightmap alone, through
+    /// the routing of G2 step c (no erosion): for ETOPO's rivers.
+    Drainage {
+        /// Equirectangular float32 .npy (row 0 north, column 0 at 0° E).
+        input: PathBuf,
+        /// Output folder.
+        out: PathBuf,
+    },
+    /// Earth for G2's comparison and calibration: ETOPO5's moment on the icosphere, ETOPO at 0.25° and
+    /// the relief inside the cells by height and crust type (CRUST1.0).
+    EarthMoment {
+        /// The output folder (a world folder for `world remap`).
+        out: PathBuf,
+        #[arg(long, default_value = "reference/derived/earth_heightmap.npy")]
+        etopo: PathBuf,
+        #[arg(long, default_value = "reference/derived/earth_crust1_continental.npy")]
+        crust: PathBuf,
+        #[arg(long, default_value_t = 5)]
+        level: usize,
         #[arg(long, default_value_t = 2)]
         threads: usize,
     },
@@ -314,10 +386,47 @@ fn main() -> Result<()> {
                     iterations,
                     bound,
                     free,
+                    steps,
+                    k,
+                    dt,
+                    length,
+                    diffusion,
+                    keep_basin,
+                    no_restore_means,
                     threads,
                 },
         } => {
-            use toyclim_terrain::relief::{raster::RasterSettings, remap_world, FineGrid};
+            use toyclim_terrain::relief::{
+                erosion::ErosionSettings, raster::RasterSettings, remap_world, FineGrid, Steps,
+            };
+            let steps = match steps.as_str() {
+                "a" => Steps::A,
+                "ab" => Steps::Ab,
+                "abc" => Steps::Abc,
+                o => anyhow::bail!("--steps: a, ab or abc, not {o}"),
+            };
+            let mut es = ErosionSettings::default();
+            if let Some(v) = k {
+                es.k = v;
+            }
+            if let Some(v) = dt {
+                es.dt = v;
+            }
+            if let Some(v) = length {
+                es.length = v;
+            }
+            if let Some(v) = diffusion {
+                es.d = v;
+            }
+            es.restore_means = !no_restore_means;
+            for p in &keep_basin {
+                let v: Vec<f64> = p
+                    .split(',')
+                    .map(|x| x.trim().parse::<f64>())
+                    .collect::<Result<_, _>>()?;
+                anyhow::ensure!(v.len() == 2, "--keep-basin lat,lon");
+                es.keep_basins.push([v[0], v[1]]);
+            }
             let r = remap_world(
                 &world,
                 moment.as_deref(),
@@ -326,10 +435,39 @@ fn main() -> Result<()> {
                     iterations,
                     bound: (!free).then_some(bound),
                 },
+                steps,
+                &es,
                 threads,
             )
             .map_err(anyhow::Error::msg)?;
-            eprintln!("{r:?}");
+            eprintln!("{}", serde_json::to_string_pretty(&r)?);
+            Ok(())
+        }
+        Cmd::World {
+            cmd: WorldCmd::Drainage { input, out },
+        } => {
+            let r = toyclim_terrain::relief::drainage_of(
+                &input,
+                &out,
+                &toyclim_terrain::relief::erosion::ErosionSettings::default(),
+            )
+            .map_err(anyhow::Error::msg)?;
+            eprintln!("{}", serde_json::to_string_pretty(&r)?);
+            Ok(())
+        }
+        Cmd::World {
+            cmd:
+                WorldCmd::EarthMoment {
+                    out,
+                    etopo,
+                    crust,
+                    level,
+                    threads,
+                },
+        } => {
+            let r = toyclim_terrain::relief::earth_world(&etopo, &crust, &out, level, threads)
+                .map_err(anyhow::Error::msg)?;
+            eprintln!("{}", serde_json::to_string_pretty(&r)?);
             Ok(())
         }
         Cmd::World {
@@ -437,6 +575,73 @@ fn main() -> Result<()> {
                     r.settled
                 );
             }
+            println!("{}", w.case.display());
+            Ok(())
+        }
+        Cmd::World {
+            cmd:
+                WorldCmd::Paint {
+                    name,
+                    settings,
+                    image,
+                    sketch,
+                    ridges,
+                    remake,
+                    template,
+                    worlds_dir,
+                    force,
+                },
+        } => {
+            use toyclim_terrain::edit::paint;
+            let req = if let Some(j) = remake {
+                if name.is_some()
+                    || settings.is_some()
+                    || image.is_some()
+                    || ridges.is_some()
+                    || sketch
+                {
+                    anyhow::bail!(
+                        "--remake takes the name and settings from world.json; give no --name, \
+                         --settings, --image, --sketch or --ridges with it"
+                    );
+                }
+                paint::remake_request(&j, worlds_dir).map_err(anyhow::Error::msg)?
+            } else {
+                let s: paint::PaintSettings = match (settings, image) {
+                    (Some(p), None) => {
+                        if sketch || ridges.is_some() {
+                            anyhow::bail!("--sketch and --ridges go with --image, not --settings");
+                        }
+                        toml::from_str(&fs::read_to_string(&p)?)
+                            .with_context(|| format!("reading {}", p.display()))?
+                    }
+                    (None, Some(img)) => {
+                        let mut j = serde_json::json!({
+                            "image": {
+                                "file": img,
+                                "mode": if sketch { "sketch" } else { "mask" },
+                            }
+                        });
+                        if let Some(r) = ridges {
+                            j["ridges"] = serde_json::json!({ "file": r });
+                        }
+                        serde_json::from_value(j)?
+                    }
+                    _ => anyhow::bail!("give --settings or --image (one of them)"),
+                };
+                paint::PaintRequest {
+                    name: name.ok_or_else(|| anyhow::anyhow!("--name is needed"))?,
+                    settings: s,
+                    template,
+                    worlds_dir: worlds_dir.unwrap_or_else(|| PathBuf::from("worlds")),
+                    force,
+                }
+            };
+            let (w, r) = paint::paint_world(&req).map_err(anyhow::Error::msg)?;
+            eprintln!(
+                "{} × {}: land {:.4} (image {:.4}), coast mismatch {}, ridge pixels {}",
+                r.nlat, r.nlon, r.land_world, r.land_image, r.coast_mismatch, r.ridge_pixels
+            );
             println!("{}", w.case.display());
             Ok(())
         }

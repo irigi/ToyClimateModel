@@ -1,0 +1,47 @@
+# P8 guide step 4: the four mountain boxes of SPEC.md P8 (Alps, Cascades, southern Andes, Himalaya).
+#
+# Fixed on 2026-12-18, before any comparison: before WorldClim was fetched and before any downscaled or
+# model precipitation was looked at in these regions. The boxes and sides come from the prevailing
+# low-level wind of Earth's climate as it is commonly described (from memory, not from the model):
+# westerlies over the Alps, the Cascades and the southern Andes, and the south-west summer monsoon,
+# which brings most of the year's rain, at the Himalaya.
+#
+# Rules (also in tools/test_orographic_boxes.py):
+# - Land pixels only (heightmap > 0 m), 1/12° grid (the Earth heightmap's and WorldClim 2.1's 5-minute grid).
+# - "precipitation" means the annual total in mm per 365.25 days.
+# - Sign: the mean over `windward` minus the mean over `lee`. Its observed sign is WorldClim's; the
+#   criterion is that the downscaled field has the same sign, in all four boxes.
+# - Correlation: the Pearson correlation over all land pixels of `box` between the field and WorldClim.
+#   The baseline ("plain interpolation") is downscale.py without the orographic term: bilinear, then one
+#   factor per model cell and month (the same cell-mean rule). The criterion is that the field with the
+#   orographic term correlates better than the baseline. The guide: "3 of 4 is enough for correlation,
+#   but the sign is asked in all four".
+# - Limits are [south, north] in degrees north and [west, east] in degrees east (negative = west).
+
+[[box]]
+name = "Alps"
+box = { lat = [43.5, 48.5], lon = [5.0, 16.5] }
+wind = "westerly to north-westerly"
+windward = { lat = [47.2, 48.0], lon = [7.0, 13.5] }  # the northern rim
+lee = { lat = [44.8, 45.4], lon = [8.0, 12.0] }       # the Po plain
+
+[[box]]
+name = "Cascades"
+box = { lat = [42.0, 50.0], lon = [-124.0, -118.0] }
+wind = "westerly"
+windward = { lat = [44.0, 48.5], lon = [-122.6, -121.6] }  # the west slopes
+lee = { lat = [44.0, 48.5], lon = [-120.8, -119.5] }       # the east foot
+
+[[box]]
+name = "southern Andes"
+box = { lat = [-52.0, -38.0], lon = [-76.0, -66.0] }
+wind = "westerly"
+windward = { lat = [-48.0, -40.0], lon = [-74.0, -72.5] }  # the Chilean side
+lee = { lat = [-48.0, -40.0], lon = [-70.5, -68.5] }       # the Patagonian steppe
+
+[[box]]
+name = "Himalaya"
+box = { lat = [25.0, 35.0], lon = [75.0, 95.0] }
+wind = "south-westerly summer monsoon"
+windward = { lat = [26.8, 28.0], lon = [84.0, 92.0] }  # the southern slopes and foothills
+lee = { lat = [29.5, 31.5], lon = [84.0, 92.0] }       # the Tibetan plateau

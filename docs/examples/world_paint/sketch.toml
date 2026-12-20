@@ -1,0 +1,24 @@
+# Painted world (P10 G3b), sketch mode: a grey sketch (`sketch_grey.png`, 1024 × 512) whose
+# brightness orders the heights; brighter than half its range is land. Inside land and inside the
+# sea the area rank of each grey level takes the same rank of Earth's hypsometry (ETOPO5), so the
+# world has Earth's height distribution and the sketch's geography. Two ranges drawn as polylines.
+# Image from tools/g3b_paint_examples.py. Make it with
+#   toyclim world paint --name paint_sketch --settings docs/examples/world_paint/sketch.toml \
+#     --template cases/bench/p6/earth_slab/earth_slab50_t21_s1.toml
+description = "Painted world from a grey sketch with Earth's hypsometry, two ranges drawn as lines"
+resolution_deg = 0.25
+
+[image]
+file = "docs/examples/world_paint/sketch_grey.png"
+mode = "sketch"
+threshold = 0.5
+
+[[ridge]]
+path = [[95.0, 45.0], [110.0, 35.0], [130.0, 30.0], [150.0, 32.0]]
+height_m = 4000.0
+width_km = 120.0
+
+[[ridge]]
+path = [[-40.0, -12.0], [-36.0, -28.0], [-28.0, -42.0]]
+height_m = 2500.0
+width_km = 80.0

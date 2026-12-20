@@ -332,8 +332,8 @@ temperature test of their eq. 3, from the run's composition.
 **Largest wind.** The ventilated PI (Chavas 2017, as Komacek eqs. 5–8): Vm* = ũ u_p, where ũ³ − ũ + λ = 0 and
 λ = 2 VI / (3√3 × 0.145).
 - The drawn Vm starts from the model vortex's own largest wind and approaches Vm*.
-  - **A**: an e-folding time of 1 day while over water with VI below the threshold. No source was found for a rate;
-    Wang & Chavas 2023 give 10–15 days for size, not intensity.
+  - At Emanuel's (2000) observed average rates, up 12 and down 8 m/s per day (question 134; before, **A**: an
+    e-folding time of 1 day).
 - Vm never exceeds Vm*.
 
 **Outer radius r0.**
@@ -360,7 +360,7 @@ temperature test of their eq. 3, from the run's composition.
 model's vortex does (Yan & Yang: drift mainly with the environmental wind). It ends when the model's vortex is lost,
 when VI exceeds the threshold, or when it moves over land.
 - Over land, Vm and r0 decay over a transient period (Chen & Chavas 2023: towards near-zero potential size, over
-  time, not at once). **A**: an e-folding time of 12 h.
+  time, not at once). Vm falls at 20 m/s per day (Emanuel 2000, p. 1148; before, **A**: an e-folding time of 12 h).
 - It fades out over 6 h (**A**).
 
 **Slow rotators and tidally locked planets** (where the papers allow):
@@ -410,7 +410,7 @@ when VI exceeds the threshold, or when it moves over land.
 | Map | With an invented storm |
 |---|---|
 | Winds (particles) | the closed wind Δ' added inside r0, at the surface; at 850 and 250 hPa none (**A**: the profile is a surface one) |
-| Pressure lines, H/L | psl with the storm's closed pressure; L at the storm's centre with its central pressure, labelled invented |
+| Pressure lines, H/L | psl with the storm's closed pressure; L at the storm's centre labelled invented, with no pressure while question 133 is open |
 | Rain, clouds, planet | the spiral in g; brightness from its cloud water as now |
 | Clicked place | model cell values, and below them "invented: wind … m/s, pressure … hPa" |
 | Caption | "Invented storms: on (n shown); drawn, not the model's" |
@@ -449,23 +449,42 @@ are in `docs/papers/tropical_cyclones.md` §7. Where the build differs from §12
 - **Code.** `toyclim-core/src/atlas/detail/storms.rs` (the physics, the tracker, the storm layer and its closure, the
   swirls); `detail::HourInputs` draws an hour with or without them (the one way an hour is drawn: paused, in
   playback, for the disk cache); `toyclim-godot` finds the run's tracks once, in the background, when a run opens with
-  the switch on (8.8 s for a year of 6-hourly T42 output, 2.4 s for a month of hourly).
+  the switch on (8.8 s for a year of 6-hourly T42 output, 2.4 s for a month of hourly, when built; since the
+  tracking of questions 116 and 117 a track also continues on weaker lows, whose potential intensity is computed too:
+  36 s at 2 threads, 14–15 s at 16 threads on a loaded machine, after the potential intensity of each snapshot was made
+  parallel).
 - **The vortex** (A): a sea-level minimum at least 2 hPa below the mean of its 7 × 7 cells, cyclonic at 850 hPa
   (ζ f > 0), a warm core at 250 hPa (its 3 × 3 mean at least 0.5 K above its 7 × 7 mean, after Yan & Yang) and not a
-  cold core at 850 hPa (a crude Hart 2003 phase test). Tracks join the nearest vortex within 30 m/s of motion and
-  bridge gaps of up to 6 h. No vorticity threshold of our own: only Komacek's |η850|.
+  cold core at 850 hPa (a crude Hart 2003 phase test). Only such a vortex starts a track.
+- **Tracking** (questions 116, 117; 2026-12-18): a track continues on any cyclonic sea-level minimum whose 3 × 3 mean
+  |ζ850| is at least 0.5 × 10⁻⁵ s⁻¹ (Bengtsson et al. 2007, Tellus 59A, 539); it joins the nearest candidate within
+  8° of great-circle distance per 6 h (41 m/s) and bridges gaps of up to 18 h (two missed 6-hourly steps; Ullrich &
+  Zarzycki 2017, GMD 10, 1069, TempestExtremes). Identity and drawing are separate.
+- **Drawn while tropical** (owner, 2026-12-18): the storm's whole addition is multiplied by smoothstep(0, 0.5 K) of
+  the warm core (A), and, where the run saves `thk900_600` (or `phi600` and `phi900`) hourly, by a 2 m ramp below Hart's (2003) B = 10 m
+  (900–600 hPa thickness across the motion, 500 km semicircles, 24 h mean). Tropical again within 18 h, it is drawn
+  again with no genesis wait, drawn across the gap with its weight interpolated in time (as TempestExtremes bridges
+  a gap, `--maxgap 2`; owner, step-2 ruling); after more than 18 h without, measured also on the point that ends
+  it, the rest of the track is the model's own low (A).
 - **Genesis** on 24-hour means of VI, |η| and PI at the vortex (Hoogewind's daily means), the PI and χ of the 7 × 7
   sea-cell mean column, interpolated linearly between the 5-daily snapshots. Over land or sea ice (sea fraction
   below 0.5) the storm decays.
-- **Strength**: Vm relaxes towards 0.85 × the ventilated PI with an e-folding time of 1 day (Hoogewind et al. 2020),
-  towards 0 over land or ice in 12 h (A). It is drawn while it is stronger than the model's own vortex.
-- **Size**: Chavas & Reed 2019 (r0 against r2), capped by the radius at which the model vortex's own azimuthal wind
-  falls to 2 m/s; shrunk by 0.8 until the CLE15 profile joins. No calibration (ruling 4 not needed).
+- **Strength** (question 134, option b): Vm moves towards 0.85 × the ventilated PI at Emanuel's (2000) observed
+  average rates, up 12 and down 8 m/s per day over sea (p. 1144), down 20 m/s per day towards 0 over land or ice
+  (p. 1148); observed on Earth, an assumption on other planets. (Before: an e-folding time of 1 day, Hoogewind et
+  al. 2020, and 12 h over land.) It is drawn while it is stronger than the model's own vortex.
+- **Size**: 0.69 × the Chavas & Reed 2019 bound (r0 against r2), capped by the radius at which the model vortex's own
+  azimuthal wind falls to 2 m/s; shrunk by 0.8 until the CLE15 profile joins. The factor is calibrated once on Earth,
+  on the measured median radius of 12 m/s winds, 197 km (Chavas & Emanuel 2010; `docs/tuning.md`). The profile has
+  CLE15's eye ((r/rm)^0.15 inside rm, p. 3657). From that first profile's radius of 17.5 m/s wind, Chavas & Knaff
+  (2022, eqs. 2–4, 7) give the radius of largest wind (from 20 m/s, their data's range), and the drawn profile is
+  CLE15's from (vm, rm): the outer radius follows. Drawn central pressures are too low (question 133, NOT MET also
+  with this radius; the L shows no pressure, only "invented").
 - **850 hPa**: the gradient wind (surface wind / 0.85) is added at 850 hPa too; 250 hPa: none.
 - **Translation asymmetry**: not added (TE12 eq. 5 is not used for drawing): the model's own background wind under
   the storm already carries it.
-- **Fade-out**: no separate time; a storm ends when it is no longer stronger than the model's vortex or the vortex
-  is lost.
+- **Fade-out**: with the warm core (above); a storm also ends when it is no longer stronger than the model's vortex
+  or the track is lost.
 - **On the maps**: the storm's closed wind and pressure are added to the 720 × 360 wind and pressure images the
   shaders draw (particles, isobars), so a storm's eye is drawn at 0.5° there and finer in the cloud and rain
   drawing (the swirl in `detail.gdshaderinc`, the same formula as `storms::swirl_g`). The winds map has no drawn
