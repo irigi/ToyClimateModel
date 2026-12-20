@@ -62,6 +62,16 @@ cargo build "${cargo_args[@]}"
 mkdir -p godot/bin
 cp "target/$profile/libtoyclim_godot.so" godot/bin/.libtoyclim_godot.so.tmp
 mv -f godot/bin/.libtoyclim_godot.so.tmp godot/bin/libtoyclim_godot.so
+# A fresh clone has no Godot import cache (godot/.godot/, not in git): until Godot's import
+# step has run once, it does not know the extension ("toyclim extension not loaded").
+if ! grep -qs toyclim godot/.godot/extension_list.cfg; then
+  echo "First build: running Godot's import step once (log: target/godot-import.log)"
+  if ! "$godot_bin" --headless --path godot --import >target/godot-import.log 2>&1 \
+      || ! grep -qs toyclim godot/.godot/extension_list.cfg; then
+    echo "Godot's import step failed; see target/godot-import.log" >&2
+    exit 1
+  fi
+fi
 
 [[ $build_only == 1 ]] && exit 0
 # an NVIDIA GPU (its driver loaded): render on it, unless the caller chose a GPU already
