@@ -6414,6 +6414,9 @@ Same session, evening of 2026-12-20, after the independent review. The T42 segme
   snow at the cap at a cold start, which changes the vegetation-off Earth (owner rule 4, Earth frozen); (c) no input:
   let the first jump remove the start's polar vegetation, as jump 1 did in segment 1, and record it (Antarctica is out
   of the score). Step 9 (forest and desert starts) waits for this choice.
+  **Ruled (coordinator, 2026-12-20): option (a)**, in a follow-up branch `pv-r8-landice` and its own PR, not in #103.
+  **Known limitation of #103:** the forest start vegetates the ice sheets until the R8 follow-up lands (no default and no
+  running case uses that start).
 - **R9: done.** New ignored tests in `crates/toyclim-headless/tests/vegetation_runs.rs`:
   `vegetation_restart_before_diagnosed_start_bitwise` (restart at day 4, `diagnose = true` in the restart; diagnosed
   start at day 6, two steps) and `vegetation_synchronous_restart_bitwise` (`coupling = "synchronous"`, `init =
