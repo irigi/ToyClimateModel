@@ -5941,6 +5941,48 @@ Nothing tuned, no default changed.
 `ks15_rot4_dt5_p2_t42_time30.toml` (new) and `ks15_s2000_p2_t21_abort200.toml` (new). Run output under
 `tcm-wt-physfix/out/bench/`.
 
+## 2026-12-20 — P7: owner rulings on questions 160–165 recorded; the three failures ranked; the full T42 4 Ω_E run started (branch `bench-gray`, PR #111; run output in `tcm-wt-physfix/out/bench/`)
+
+Brief of the coordinating session (Opus, ruling for the owner since the advisor's handover). Rulings quoted from
+`origin/owner-rulings-2026-12-20`, entry "2026-12-20 — Owner rulings after the advisor's handover", ruling 3:
+- **160:** "item 9 (pressure sweep) confirmed NOT MET on the two points in range (1 and 3 bar)."
+- **163:** "THAI Ben 1 counts as failed (228.3 K against 209.5–223.5 K; the run completed). With items 1 and 9 that is
+  three failed benchmarks: P8 cannot be declared accepted." P8's tools are still built (owner rule 3).
+- **162, 164:** g = 4 and S0 = 2000 "outside the tested range, not counted"; g = 4 not run with `release_cape`; the S0
+  sweep judged on 600 / 1000 / 1360.
+- **165:** option (a), the full T42 run, approved over 24 h. (Question 161, on `release-cape-t42`: ruling 2, default
+  stays off, marked there.)
+Questions 160, 162–165 are marked ruled below; `docs/benchmarks.md` table and count updated.
+
+**Ranking of the three failures** (owner rule 6; saved output only, `docs/benchmarks.md`, last section): 1. item 1,
+2. item 9, 3. Ben 1. New measurements from saved climatologies (no run):
+- Item 9, 1 → 3 bar: polar T_s +4.1 K, equatorial +5.6 K (the paper implies ≈ +9 and +4); polar air +5.7 K at σ 0.99
+  but +15.3 K at σ 0.31; implied poleward transport at 47° 5.80 → 6.98 PW (+20 %; dry +81 %, latent −35 %).
+  Reading: the extra heat reaches the polar column aloft but not the ground — the same pattern as item 1's night side
+  (warm aloft, cold near the ground). Suspect shared by 1 and 9: vertical coupling of transported heat to the surface
+  (boundary-layer mixing under stable layers, gray longwave). Deciding: level heating budgets; KS15's transport figure.
+- Ben 1: surface emission 186.0 W m⁻² against OLR 166.2 (greenhouse 19.8 W m⁻²); day / night 260.3 / 194.2 K. Two
+  candidates, not separated: longwave absorption of the cold dry N₂–CO₂ column, or a too-warm night side. Probably
+  not the cause of 1 and 9 (band radiation; opposite sign at night if the second). Deciding: offline longwave against
+  RRTMG for the saved profiles; Turbet et al. (2022) day/night T_s (not transcribed).
+
+**Question 165, the run.** Case `cases/bench/kaspi_showman2015/ks15_rot4_dt5_p2_t42.toml` (copy of the 30-day timing
+case with only length 3000 d, output every 500 d, climatology from day 1500; expected result in the header, committed
+19fec9d and pushed before the run). Binary: the frozen bench binary of the T21 sweep, `out/physfix/bin/toyclim_bench`
+(5ab9daf). Timing at 4 threads (`--length 10day`, no climatology): **10 days in 265 s** (26.5 s per day; the 2-thread
+timing was 52.4 s per day, so 4 threads scale by 1.98), largest Courant 0.11. Estimate for 3000 days: 79 500 s ≈ **22 h**
+plus the climatology from day 1500 (not measured). Started 2026-12-20 16:45 CET, 4 threads, `nice -n 10`,
+`timeout 30h` (1.3 × 23 h), PID 3823588; expected end about 15:00–17:00 on 2026-12-21. Log
+`out/bench/ks15_rot4_dt5_p2_t42.log`, result line in `out/bench/done.txt`.
+
+**Checks:** `scripts/check` OK on bench-gray before the edits (4 build and test threads). Origin/main was already
+contained in bench-gray (nothing to merge).
+
+**Not done:** items 4–8 (none started); the deciding measurements of the ranking (named only); no fix, no tuning, no
+default, criterion or SPEC.md change.
+
+**Files touched:** `docs/benchmarks.md`, `docs/progress.md`, `cases/bench/kaspi_showman2015/ks15_rot4_dt5_p2_t42.toml` (new).
+
 ## Open questions for the owner
 
 Latest ruling each; history in [open-questions.md](progress/open-questions.md), closed ones in
