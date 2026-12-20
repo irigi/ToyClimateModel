@@ -51,6 +51,14 @@ moves the sun's longitude at a given moment by up to 2.47° (9.9 min) and leaves
 unchanged beyond sampling. Daily-mean top-of-atmosphere sunlight per T42 latitude through one year differs by at most
 0.0129 W/m² (sampling of the 96 steps × 128 longitudes), 7.0e-4 W/m² in the annual mean per latitude, 5e-5 W/m² globally
 (entry "2026-12-18 (Q56-5)"). No rerun.
+**Known limitation (owner, 2026-12-19): the model Earth is more sensitive than Earth:** 2×CO₂ warms the T21 slab
+aquaplanet by 4.91 K (400 ppm slab at 296.66 K), from the cloud terms (net CRE −1.42 W/m² per doubling); no retuning,
+Earth stays frozen (entry "2026-12-19 (Q56-6)").
+**Viewer year of the gate Earth (prescribed SST): `out/q56/gate_view`** (owner, 2026-12-19; ended rc 0, marker
+`out/q56/gate_view.done`): year 7 after the x81 gate run, binary `out/q56/toyclim_view`, hourly weather (with
+`thk900_600`), 5-daily profiles, monthly maps, the 44 stations; no ocean outputs (entry "2026-12-19 (Q56-7)"). The coupled
+chain (`out/q56/coupled/c1`–`c3`, years 50–80) stopped on temperature on 2026-12-20 (ten years above 292 K; entry
+"2026-12-19 (Q56-6)"); its viewer year did not run.
 
 **Owner rulings of 2026-12-20** (entry of that name): the coupled Earth's warming past 292 K is a known limitation, the run continues to equilibrium and the gate Earth's viewer year is the showcase; `release_cape` stays off; THAI Ben 1 counts as failed (three failed benchmarks: P8 cannot be accepted, its tools are still built); g = 4 and S0 = 2000 are outside the tested range; question 170: option (c) after the papers. One working session at a time from today.
 
@@ -5846,6 +5854,138 @@ Analysis only (Python, one thread). `scripts/check` before the push.
 ### Running
 Coupled chain segment c1 (years 50–60, 8 threads, `timeout 22h`), then c2/c3 or the viewer year by itself. Night order,
 items 2–3, follow in this entry.
+
+### Coupled segment c1 (years 50–60): done, not equilibrated, warming
+`out/q56/coupled/c1`, from `out/q38/t42/b6` (last annual T_s 290.50 K). It ended rc 0 at 13:53 (11.1 h wall, 8 threads;
+for 3 h of it the gate viewer year ran beside it on 4 threads). Numbers from the chain's checks (`out/q56/coupled/chain.log`)
+and `tools/equilibrium.py`:
+- **Annual global T_s, years 51–60:** 290.74 290.97 291.07 291.06 291.15 291.21 291.30 291.40 291.49 291.59 K.
+  **Final year 291.59 K.**
+- **Drift +0.83 K/decade** (trend +0.0833 K/yr; limit 0.02). The warming is steady: +1.09 K above b6's last year, not
+  slowing.
+- **Net TOA +1.92 W m⁻²** (cumulative flux), closure residual +0.021, so TOA − residual is +1.90 (limit ±0.3).
+  Deep-ocean uptake 1.54 W m⁻². **NOT EQUILIBRATED.**
+- **Surface heat residual 3.4e-10 W m⁻²** (largest over a row interval 1.4e-8; the stop limit is 1e-3).
+- Courant max 0.78, 0 steps above 0.8. Ocean health: largest η 264, no limited cells.
+- **Sea ice** (climatology of years 51–60, cell areas from the grid weights):
+
+  | | annual mean | min / max |
+  |---|---|---|
+  | NH | 8.51 million km² | 0.49 (Sep) / 16.82 (Mar) |
+  | SH | 0.43 million km² | 0.25 (Mar) / 0.70 (Sep) |
+
+  b6's climatology had NH 10.95 (1.69 / 18.83) and SH 0.53 (0.25 / 0.87).
+- Years outside 284–292 K: 0. The chain stops on temperature only after 10 years running outside the band. At this
+  drift T_s passes 292 K about 5 years into c2, so a STOP would come in c3 if the warming goes on.
+- Segment c2 (years 60–70) started by itself at 13:53.
+
+### Coupled segment c2 (years 60–70): done, not equilibrated, the warming slowing
+`out/q56/coupled/c2`, from c1's restart. It ended rc 0 at 00:05 on 2026-12-20 (10.2 h wall, 8 threads).
+- **Annual global T_s, years 61–70:** 291.63 291.65 291.77 291.74 291.80 291.94 291.88 291.89 291.99 291.995 K.
+  **Final year 291.995 K.**
+- **Drift +0.42 K/decade** (trend +0.0416 K/yr; limit 0.02), half of c1's +0.83.
+- **Net TOA +1.20 W m⁻²** (c1 +1.92), closure residual +0.020, so TOA − residual is +1.18 (limit ±0.3). Deep-ocean
+  uptake 1.11 W m⁻² (c1 1.54). **NOT EQUILIBRATED.**
+- **Surface heat residual 2.9e-10 W m⁻²** (largest over a row interval 1.7e-8).
+- Courant max 0.80, 0 steps above 0.8. Ocean health: largest η 266, no limited cells.
+- **Sea ice** (climatology of years 61–70):
+
+  | | annual mean | min / max |
+  |---|---|---|
+  | NH | 7.54 million km² | 0.26 (Sep) / 15.50 (Mar) |
+  | SH | 0.38 million km² | 0.25 (Mar) / 0.58 (Sep) |
+
+  Both are below c1's (8.51 and 0.43).
+- Years outside 284–292 K: 0. The last year is 0.005 K under the upper bound. A STOP on temperature needs 10 years
+  running above 292 K, so in c3 it comes only if all ten of c3's years are above 292 K (the count runs across
+  segments and is 0 now).
+- Segment c3 (years 70–80) started by itself at 00:05.
+
+### Coupled segment c3 (years 70–80): done; **coupled STOP T_s** (08:26 on 2026-12-20)
+`out/q56/coupled/c3`, from c2's restart. It ended rc 0 at 08:26 (8.4 h wall, 8 threads). The chain then logged
+`coupled STOP T_s`: all ten years were above 292 K (`OUTSIDE_RUN 10`), so the chain exited. **The coupled viewer year
+did not run** (`out/q56/coupled/view` does not exist), and nothing was restarted (owner, ruling 2 of 2026-12-19).
+- **Annual global T_s, years 71–80:** 292.08 292.12 292.16 292.17 292.19 292.22 292.27 292.37 292.36 292.38 K.
+  **Final year 292.38 K.** The first year above 292 K was year 71 (292.075), 0.08 K over the bound.
+- **Drift +0.35 K/decade** (trend +0.0349 K/yr; c2 +0.42, c1 +0.83).
+- **Net TOA +0.87 W m⁻²** (c2 +1.20, c1 +1.92), closure residual +0.020, so TOA − residual is +0.85. Deep-ocean
+  uptake 0.82 W m⁻². `tools/equilibrium.py`: **NOT EQUILIBRATED**.
+- **Surface heat residual 2.5e-10 W m⁻²** (largest over a row interval 1.1e-8). Courant max 0.80, 0 steps above 0.8.
+  Ocean health: largest η 264, no limited cells. The run is healthy; the stop is the temperature bound alone.
+- **Sea ice** (climatology of years 71–80):
+
+  | | annual mean | min / max |
+  |---|---|---|
+  | NH | 6.76 million km² | 0.21 (Sep) / 14.55 (Apr) |
+  | SH | 0.36 million km² | 0.25 (Feb) / 0.53 (Sep) |
+
+  The three segments' NH means were 8.51, 7.54 and 6.76.
+- **Where it is heading (an estimate, not a measurement).** Between the segment means, the net TOA fell by 1.11 W m⁻²
+  per K (c1 to c2) and then by 0.83 (c2 to c3). With +0.87 W m⁻² left, that gives about 1 K more warming: an
+  equilibrium near 293.2–293.4 K, about 1.3 K above the chain's bound. Net TOA fell by a factor of 0.63, then 0.73,
+  per 10 years, an e-folding time of about 30 years. On that pace the ±0.3 test would pass in about 30–40 more years.
+
+| segment | years | T_s first → last (K) | drift (K/decade) | net TOA (W m⁻²) | deep-ocean uptake | NH / SH ice (million km²) |
+|---|---|---|---|---|---|---|
+| b6 (start) | 50 | 290.50 | — | — | — | 10.95 / 0.53 |
+| c1 | 51–60 | 290.74 → 291.59 | +0.83 | +1.92 | 1.54 | 8.51 / 0.43 |
+| c2 | 61–70 | 291.63 → 291.995 | +0.42 | +1.20 | 1.11 | 7.54 / 0.38 |
+| c3 | 71–80 | 292.08 → 292.38 | +0.35 | +0.87 | 0.82 | 6.76 / 0.36 |
+
+Waiting for the owner. Nothing is running.
+
+### Continuation (ruling 1 of 2026-12-20)
+Started **2026-12-20 16:28** (CET) by `out/q56/coupled_continue.sh` (nohup): script PID 3732150, model PID 3732167
+(under `timeout` 3732166). Log lines in `out/q56/queue.log` and `out/q56/coupled/chain.log` as before.
+- **What runs:** segments c4–c7 (years 80–90 … 110–120) with the frozen binary `out/q56/toyclim_defaults` (e1153d6,
+  sha256 a8949e9b930ebc0f… checked by the script), 8 threads, each under `timeout 22h`, c4 from `out/q56/coupled/c3/restart`.
+- **Case files:** `cases/bench/q56/coupled_t42_c{4,5,6,7}.toml` are `coupled_t42_c3.toml` with only `length` (the end
+  day: the binary counts it absolutely), the climatology `start`, the segment number and years in the comment and
+  description changed. No physics key differs.
+- **Stop rules:** after a segment, on `tools/equilibrium.py` EQUILIBRATED; on a non-zero exit (Courant abort); on a
+  surface heat residual above 1e-3 W m⁻² (as the chain); on a non-finite annual T_s, or steps above the Courant limit in
+  `run_health.json` (new, from the ruling); after c7. **No stop on the 284–292 K band**; the annual T_s are still logged.
+- **The viewer year** (not after a STOP): as the chain, one year after the last segment with `out/q56/toyclim_view`
+  (cb8981c, checksum checked) and `cases/bench/q56/coupled_t42_view<last>.toml`. The chain did not run view1–view3 in
+  sequence: it ran the single file of the segment it ended on (view1 = year 60–61, view3 = year 80–81). For an end at
+  c4–c7, `coupled_t42_view{4,5,6,7}.toml` were made from `view3` by changing only `length`, the weather-stream and
+  climatology `start`, and the comment/description (the 44 stations, 39 station fields, `thk900_600` unchanged).
+  Disk: 105 GB free at the start; the gate's viewer year took 4.1 GB, a segment about 0.2 GB.
+- **Dry check (measured):** the c4 case from c3's restart, 2 threads, `--length 29221day` into a scratch folder: rc 0,
+  restarted at step 2805120, ran to day 29221.0 in 28 s, global T_s 290.77 K for that day (c3's last day 290.81), 0 steps
+  above the Courant limit. The scratch folder was deleted. (A first try with `--length 1day` ran 0 days: the override
+  is an end day, not a duration.)
+- **Expected, not measured:** c1–c3 took 11.1, 10.2 and 8.4 h, so about 9–11 h per segment (vegetation runs use 4 more
+  threads until about 23:00): c4 ends about 01:30–03:30 on 2026-12-21; c7 at the latest about 2026-12-22 evening, then
+  6 h at most for the viewer year. From c3's numbers the ±0.3 W m⁻² test is expected to pass in 30–40 years, so in c6
+  or c7, at about 293.2–293.4 K, if the estimate holds.
+
+## 2026-12-19 (Q56-7) — Owner rulings on the slab checkpoint: the 44 stations in the viewer cases; the second viewer year, the gate Earth (branch `q56-stations`)
+
+- **Ruling 1:** the 4.91 K per doubling is recorded in READ THIS FIRST as a known limitation. No retuning.
+- **Ruling 3, question 191:** `cases/bench/q56/coupled_t42_view{1,2,3}.toml` replaced by Opus 6's files
+  (`tcm-wt-maps/out/q191`).
+  - Compared key by key after parsing. The only differences are the stations (12 → 44), `station_fields` (5 → 39) and
+    nine more monthly maps (ps, prsn, sfcwind, shf, rsds, rlds, rlus, sfc_net, t500, after the same 58). `thk900_600`,
+    the weather stream and every other key are identical.
+  - View1 run for 6 model hours with `out/q56/toyclim_view` from the b6 restart, 1 thread: rc 0, all 44 × 39 station
+    series written. The chain reads these files when its viewer year starts.
+- **Ruling 4, the second viewer year:** `cases/bench/q56/gate_view.toml` is the gate case with unchanged physics, run
+  for one year (days 2191.5–2556.75) from the restart of `out/q56/t42_gate_x81`, with the viewer case's outputs.
+  - Left out: the ten ocean maps and the station fields uo, vo, zos. Prescribed SST has no ocean model, and the binary
+    refuses them at start. That leaves 36 station fields and 57 maps; nothing else was refused, tested one field at a
+    time.
+  - 2-day test at 4 threads: 59 s, implying about 4.3 GB a year, with 123 GB free.
+  - The run (`out/q56/gate_view.sh`, 4 threads beside the chain's 8) started at 10:08 and ended **rc 0** at 12:57
+    (10 145 s).
+  - Output **4.1 GB**: weather 3.4 GB (25 fields plus time, 8766 hours; `thk900_600` 138 MB), 5-daily snapshots 533 MB
+    (74), stations 90 MB (8766 × 44), climatology 73 MB, restart 14 MB.
+  - Run health: 0 steps above the Courant limit, 45 above the warning level (0.13 %).
+  - `out/q56/gate_view.done` was created; `queue.log` was not written.
+  - The year's global means (net TOA and rain from the cumulative fluxes): T_s 288.08 K, tas 287.83 K, net TOA
+    +2.61 W m⁻², rain 3.41 mm/day, cloud cover 0.566. The gate's years 2–6 gave net TOA +2.89 to +3.41, mean +3.15,
+    and rain 3.386.
+- Disk 116 GB free after the year. Coupled chain segment c1 untouched.
 
 ## 2026-12-20 — Owner rulings after the advisor's handover: the coupled drift, questions 160–165 and 170 (branch `owner-rulings-2026-12-20`)
 
