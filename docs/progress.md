@@ -6165,9 +6165,128 @@ count) into `out/pv/t42_acc_s2`: jumps 2 (day 2191.5) and 3 (day 2922). Expected
 about 22:30 local; `timeout` at 02:22. The owner's T42 budget (ruling 2 of 2026-12-19, 24 h): 8.15 h used, about 8.1 h for
 segment 2, then about 7.7 h left, enough for one more jump (day 3652.5, about 4.1 h). Question 180.
 
+### Rulings (coordinator for the owner, 2026-12-20)
+The advisor's role is now held by the coordinating Opus session, which rules for the owner (owner, 2026-12-20).
+- **Ruling 1, question 180: option (a).** Segment 3 from segment 2's restart to day 3652.5, 4 threads, `timeout 12h nice`,
+  after segment 2 ends; its launcher (`out/pv/scripts/t42_seg3.sh`) waits for segment 2's model process to exit and starts
+  only if segment 2's log ends with "done", its restart exists, `run_health.json` has `steps_above_limit` 0 and
+  `diagnostics.csv` has no non-finite value, else it writes the reason to `out/pv/t42_seg3.skip`. The judged map is the
+  one at day 3652.5, labelled "not converged by the rule (largest change < 0.01)"; reported per jump: largest change,
+  95th percentile, area-mean |Δ|, the fraction of land cells changing class, and the agreement score. No time beyond
+  the 24 h in all; continuing to convergence is decided later on those numbers.
+- **Ruling 2, Antarctic vegetation at the diagnosed start:** recorded as a property of the cold-start diagnosis (snow and
+  ice not yet built); no rerun, no change; Antarctica stays out of the score. To be named in the guide's limitations
+  when the acceptance is written.
+- **Ruling 3, the rise of about 3 W m⁻² in net TOA once vegetation is on:** to be attributed before PV can be judged
+  (with an ocean it would warm the planet). Analysis only from saved output, one thread, no new run: clear-sky SW/LW and
+  SW/LW CRE over land and ocean; land albedo by vegetation class against a published observational table (MODIS by IGBP
+  class, Gao et al. 2005); land evaporation, bucket, cloud cover and low cloud; what the PV-off land surface uses, with
+  file:line. No tuning, no default or code change.
+
+**Done for ruling 1:** `out/pv/scripts/t42_seg3.sh` started with `nohup` on 2026-12-20 at 14:55 local (PID 3504118). It
+waits for segment 2's model (PID 3458575), then checks that the log ends with "done:", that `restart/restart.json`
+exists, that `run_health.json` has `steps_above_limit` 0 and `model_day` 2922, and that `diagnostics.csv` has no
+non-finite value. If all pass, it runs to day 3652.5 into `out/pv/t42_acc_s3`; otherwise it writes the reason to
+`out/pv/t42_seg3.skip`. Segment 2 runs at about 13.8 s per model day, so it should end at about 20:00 local and segment 3
+at about 23:00 (expected, not measured). Total T42 time then about 8.15 + 5.6 + 2.8 ≈ 16.6 h of the 24 h.
+
+### Ruling 3: where the extra 3 W m⁻² of net TOA comes from (analysis of saved output, one thread, no run)
+Tool `tools/veg_toa_attrib.py` (new), output `out/pv/veg_toa_attrib.json`, figure `docs/figures/PV/t42_toa_attribution.png`.
+**Periods.** G is the T42 gate run of x81 (vegetation off), its climatology over years 2–6. V is a copy of segment 2's
+climatology after its first year (`out/pv/t42_veg_year5`, days 1461–1830, jump 1's fractions; copied while segment 2
+ran on). B is the bare years 1–2 of segment 1, **estimated** as 2 × (segment 1's climatology) − V, because segment 1 kept
+one climatology over days 0–1461. Annual means are the mean of the 12 calendar months, sampled every 6 h.
+**Checks against the exact cumulative net TOA** of `diagnostics.csv`:
+
+| quantity | climatology | exact cumulative |
+|---|---|---|
+| V − B | +3.27 W m⁻² | +3.21 (5.28 − 2.07) |
+| V − G | +2.57 | +2.56 (gate years 2–6: 2.72) |
+| B − G | −0.69 | −0.65 |
+
+The global totals hold. The **maps of V − B do not**: the 6-hourly sampling leaves stripes along longitude over the ocean
+of ±30 W m⁻² in V − B and ±5 in V − G (figure, opened). So the place-by-place reading below uses **V − G** (two clean
+climatologies). Contributions to the global mean are in W m⁻². Land is cells with land fraction > 0.5; "other" is the
+rest.
+
+| term | V − G land | V − G other | V − G total | V − B total (estimate) |
+|---|---|---|---|---|
+| net TOA | +2.46 | +0.12 | **+2.57** | +3.27 |
+| clear-sky SW | **+4.53** | +0.73 | +5.26 | +4.32 |
+| clear-sky LW | −0.56 | −0.22 | −0.78 | +0.34 |
+| SW CRE | −1.75 | −0.25 | −1.99 | −1.45 |
+| LW CRE | +0.24 | −0.15 | +0.09 | +0.06 |
+
+Clear-sky SW of V − G over land, by latitude band:
+
+| band | 60–90°N | 30–60°N | 0–30°N | 30°S–0 | 60–30°S | 90–60°S |
+|---|---|---|---|---|---|---|
+| contribution (W m⁻²) | +0.87 | **+2.09** | +0.89 | +0.62 | +0.08 | −0.02 |
+
+The 0.73 W m⁻² over "other" cells is about the size of the sampling artefact.
+**Reading (measured):** the extra net TOA is **absorbed sunlight over land, under clear skies**: +4.5 W m⁻² against the
+vegetation-off Earth. Two thirds of it (+3.0) comes from land north of 30°N, and the largest part from snow-covered
+forest (below). The rest (+1.5) is tropical and subtropical land, where trees (0.05 / 0.23, broadband 0.14) and grass
+(0.10 / 0.30, 0.20) are darker than the bare 0.15 / 0.30 (0.22). Clouds take back 1.75 W m⁻² over land: land cloud cover
+53.0 → 53.4 %, so this is probably mostly cloud masking over a darker ground; not separated.
+Clear-sky TOA albedo of land cells (measured, 1 − asr_cs/rsdt), by the class of V's map, ice left out:
+
+| class | annual G → V | DJF G → V (north of 20°N) | JJA G → V |
+|---|---|---|---|
+| forest | 0.232 → **0.152** | 0.407 → **0.210** | 0.204 → 0.147 |
+| grass | 0.200 → 0.177 | 0.227 → 0.199 | 0.195 → 0.174 |
+| desert | 0.194 → 0.191 | 0.210 → 0.207 | 0.188 → 0.186 |
+
+**Against observations.** Gao et al. (2005, doi:10.1029/2004JD005190) **could not be opened** (Wiley 403), and neither
+could an open copy. I used the abstract of Moody et al. (2007, Remote Sens. Environ. 111, 337–345,
+doi:10.1016/j.rse.2007.03.026; abstract read on espo.nasa.gov/atom/node/9183). Its numbers are MODIS 2000–2004, Northern
+Hemisphere, white-sky albedo at 0.47 µm:
+- snow-free winter evergreen needleleaf forest 0.03, rising to **0.36** with snow;
+- snow-covered mixed forest **0.39**;
+- barren 0.87; croplands 0.04 → 0.76.
+
+The model's visible-band surface albedo of forest cells with snow > 10 kg m⁻² in DJF north of 20°N comes from the
+model's own formulas on monthly means (an estimate). It is **0.128 with the vegetation on and 0.788 with it off**,
+against 0.36–0.39 observed. With the vegetation on, the snow-covered forest is **too dark by about 0.25**. With it off
+(the accepted Earth), it is too bright by about 0.4. The vegetated cells see snow on the canopy only by
+s_t = d/(10 z₀ₜ + d) (BATS p. 45), which is 0.02–0.03 for 0.2–0.3 m of snow at z₀ₜ = 1 m. The model has no ground snow
+seen through canopy gaps (`surface/vegetation/cover.rs:49–55`). Snow-free trees in the visible band: model 0.05,
+observed 0.03 for evergreen needleleaf; no other class checked. **The snow-free broadband values per class are not
+checked against observations** (no table opened).
+**Hydrology and cloud, land means (area × land fraction), G / B (estimate) / V:**
+- evaporation 2.170 / 2.035 / 2.466 mm/day;
+- precipitation 3.011 / 2.969 / 3.305 mm/day;
+- latent heat 62.8 / 58.9 / 71.4 W m⁻²;
+- soil water 75.0 / 48.3 / 104.1 kg m⁻²;
+- bucket capacity 150 (fixed) / 100 (bare) / 202.7 kg m⁻²;
+- total cloud 53.0 / 53.3 / 53.4 %;
+- low cloud (σ > 0.68, random overlap, from the 00 UTC snapshots, so only comparable with each other) 0.336 gate /
+  0.352 bare (segment 1, days 0–720) / 0.337 vegetated (days 750–1440).
+
+**What the vegetation-off land uses** (the gate Earth; `meta.json` has `land_albedo` None and `snow_cover_scale` 8.8):
+- albedo: 0.15 / 0.30 everywhere (`surface/albedo.rs:47`, set in `surface/mod.rs:280`);
+- snow: blended over the whole cell by S/(S + 8.8) (`surface/albedo.rs:52`; `surface/vegetation/mod.rs:367`), with
+  no canopy masking;
+- roughness: `land_z0` is 0, so the default z₀ = 0.1 m applies (`surface/mod.rs:283`,
+  `physics/surface_flux.rs:79,134`);
+- bucket: 150 kg m⁻² (`cases/bench/q56/t42_earth_default.toml:170`, `surface/mod.rs:189`).
+
+With the vegetation on:
+- albedo: trees 0.05 / 0.23 and grass 0.10 / 0.30 (BATS; `surface/vegetation/mod.rs:145–146`);
+- roughness: z₀ 1.0 / 0.02 / 0.004 m (147–149);
+- buckets: 250 / 150 / 100 kg m⁻² (150–152);
+- canopy snow: k = 10 (153).
+
+So the gate Earth, whose cloud knobs were tuned with this land, has snow-covered forests as bright as snow-covered
+bare ground.
+**Measured vs expected.** Expected: a darker land and snow masking would raise the absorbed sunlight. Measured: it is
++4.5 W m⁻² clear-sky over land, net +2.6 against the gate Earth and +3.2 against the bare years. Not measured: the split
+between snow masking and snow-free darkening, made by recomputing the albedo; and the cloud-masking part of the SW CRE
+change. Nothing tuned or changed.
+
 ### Not done
 The independent review of #103 (another session); the T42 `gdd_a11` run (needs the owner); steps 8–10 of the guide;
-attribution of the +3 W m⁻² net TOA; a check of the snow-free fraction behind the Antarctic vegetation of the diagnosed
+the split of the clear-sky SW change into snow masking and snow-free darkening; a check of the snow-free fraction behind the Antarctic vegetation of the diagnosed
 start (the diagnosed climate is not kept in the restart).
 
 ### Checks
@@ -6190,6 +6309,10 @@ Latest ruling each; history in [open-questions.md](progress/open-questions.md), 
     **Recommendation: (a)**, and ask for (b) only if the area-mean change and the class change between jumps 3 and 4 are not
     settling. Also recorded, no change proposed: the diagnosed start vegetated Antarctica (v 0.90) for two years from the
     cold-start snow; jump 1 removed it.
+    **Ruled (coordinator for the owner, 2026-12-20): option (a)**; segment 3 to day 3652.5 after segment 2, judged map at
+    day 3652.5 "not converged by the rule"; per jump largest, p95, mean |Δ|, class-change fraction, agreement; no time
+    beyond 24 h; continuation decided later. The Antarctic point recorded as a property of the cold-start diagnosis
+    (ruling 2). **Closed.**
 130. **PV in 3-D: decisions before the acceptance runs (guide `docs/plans/guides/vegetation-3d.md` §2; entry 2026-12-18 "PV in 3-D,
     guide steps 1–6", CHECKPOINT 1).** The 3-D coupling is built (PR #103, steps 1–6) and ran one Earth year at T21. Proposals:
     (a) **tree rule** for the Earth acceptance: `gdd_a11` (season-aware, the rule other worlds must use, ruling 6), with
