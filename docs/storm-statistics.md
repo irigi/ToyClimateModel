@@ -36,7 +36,8 @@ Four states of the invented layer are recorded side by side:
   The run needs the hourly weather stream (or 6-hourly) and the 5-daily snapshots of `t`, `q`, `ps`, `tos`. With
   `thk900_600` (or `phi600` and `phi900`) in the hourly stream, Hart's test switches on (the listing's header says `hart = on`).
 - **Model:** `out/p9/t42_explorer`: one Earth year at T42, 6-hourly weather. It is an earlier Earth, not the accepted
-  one. Hourly checks: `out/viewer/t42_detail` (one month) and Opus 1's test month `out/q56/view_test` (January).
+  one. The column "gate year" is `out/q56/gate_view` (see "The gate year" below): the gate Earth with prescribed sea
+  temperatures, one year at T42, hourly weather with `thk900_600`, so Hart's test is on. Hourly checks: `out/viewer/t42_detail` (one month) and Opus 1's test month `out/q56/view_test` (January).
 - **Observations:** IBTrACS v04r01, storms with genesis in 1991–2020.
   - Citations: Knapp et al. 2010, BAMS 91, 363, doi:10.1175/2009BAMS2755.1; Gahtan et al. 2024,
     doi:10.25921/82ty-9e16.
@@ -67,38 +68,38 @@ Four states of the invented layer are recorded side by side:
 **Storms per year.** The model values are its one year; the observed columns are 1991–2020 by calendar year of
 genesis.
 
-| | first version | tracking fix | warm core | step 2 | observed mean | SD | range |
-|---|---|---|---|---|---|---|---|
-| storms (≥ 34 kt) | 83 | 96 | 92 | **83** | 88.8 | 9.0 | 71–104 |
-| reaching 64 kt | 42 | 74 | 72 | **44** | 47.9 | 6.2 | 38–60 |
-| northern hemisphere | 54 | 59 | 58 | 53 | 62.4 | 8.2 | 46–77 |
-| southern hemisphere | 29 | 37 | 34 | 30 | 26.4 | 4.0 | 17–36 |
-| North Atlantic (NA) | 7 | 8 | 8 | 7 | 14.5 | 5.6 | 7–30 |
-| East North Pacific (EP) | 11 | 17 | 16 | 15 | 16.6 | 4.9 | 8–27 |
-| West North Pacific (WP) | 24 | 24 | 24 | 23 | 25.8 | 4.7 | 14–34 |
-| North Indian (NI) | 12 | 10 | 10 | 8 | 5.5 | 1.6 | 2–10 |
-| South Indian (SI) | 11 | 10 | 9 | 8 | 16.5 | 2.7 | 10–23 |
-| South Pacific (SP) | 17 | 25 | 23 | 20 | 9.8 | 3.5 | 4–20 |
-| South Atlantic (SA) | 1 | 2 | 2 | 2 | 0.1 | 0.3 | 0–1 |
-| of SP: south-east Pacific (120–70°W) | 0 | 0 | 0 | 0 | 0.0 | 0.0 | 0 |
+| | first version | tracking fix | warm core | step 2 | gate year | observed mean | SD | range |
+|---|---|---|---|---|---|---|---|---|
+| storms (≥ 34 kt) | 83 | 96 | 92 | **83** | 62 | 88.8 | 9.0 | 71–104 |
+| reaching 64 kt | 42 | 74 | 72 | **44** | 34 | 47.9 | 6.2 | 38–60 |
+| northern hemisphere | 54 | 59 | 58 | 53 | 46 | 62.4 | 8.2 | 46–77 |
+| southern hemisphere | 29 | 37 | 34 | 30 | 16 | 26.4 | 4.0 | 17–36 |
+| North Atlantic (NA) | 7 | 8 | 8 | 7 | 6 | 14.5 | 5.6 | 7–30 |
+| East North Pacific (EP) | 11 | 17 | 16 | 15 | 10 | 16.6 | 4.9 | 8–27 |
+| West North Pacific (WP) | 24 | 24 | 24 | 23 | 22 | 25.8 | 4.7 | 14–34 |
+| North Indian (NI) | 12 | 10 | 10 | 8 | 8 | 5.5 | 1.6 | 2–10 |
+| South Indian (SI) | 11 | 10 | 9 | 8 | 2 | 16.5 | 2.7 | 10–23 |
+| South Pacific (SP) | 17 | 25 | 23 | 20 | 12 | 9.8 | 3.5 | 4–20 |
+| South Atlantic (SA) | 1 | 2 | 2 | 2 | 2 | 0.1 | 0.3 | 0–1 |
+| of SP: south-east Pacific (120–70°W) | 0 | 0 | 0 | 0 | 0 | 0.0 | 0.0 | 0 |
 
 **Distributions** (10th / 50th / 90th percentile):
 
-| | first version (83) | tracking fix (96) | warm core (92) | step 2 (83) | observed (2665) |
-|---|---|---|---|---|---|
-| \|genesis latitude\| [°] | 12 / 17 / 23 | 10 / 15 / 25 | 10 / 15 / 24 | 10 / 16 / 24 | 10 / 15 / 24 |
-| \|latitude of strongest wind\| [°] | 13 / 19 / 24 | 10 / 19 / 27 | 10 / 19 / 26 | 11 / 19 / 28 | 12 / 18 / 29 |
-| lifetime at ≥ 34 kt [h] (drawn part) | 0 / 12 / 65 | 12 / 66 / 198 | 7 / 60 / 186 | **6 / 60 / 191** | 24 / 102 / 240 |
-| whole track [h] | | | 84 / 207 / 526 | 86 / 216 / 533 | |
-| strongest wind [m/s] | 22 / 33 / 56 | 28 / 49 / 66 | 28 / 48 / 66 | **21 / 37 / 64** | 21 / 33 / 67 |
-| lowest pressure [hPa] | 868 / 943 / 976 | 830 / 898 / 960 | 842 / 912 / 965 | **856 / 938 / 983** | 926 / 979 / 999 |
-| lowest drawn pressure of all [hPa] | 820 | 782 | 803 | 790 | Earth's record 870 |
-| storms below 870 hPa | 9 | | 20 | 13 | 0 |
-| outer radius at the strongest wind [km] | 899 / 1056 / 1077 | 356 / 423 / 431 | 608 / 730 / 743 | 531 / 750 / 810 | ROCI 222 / 333 / 444 |
-| radius of 12 m/s, median of drawn points [km] | | 89 | 197 | **199** | 197 (Chavas & Emanuel 2010) |
-| drawn points | 471 | 1521 | 1372 | 1472 | |
-| drawn points poleward of 45° | 10 | 135 | 48 | 64 | |
-| genesis within 5° of the equator | 0 | 0 | 0 | 0 | 19 (0.7 %) |
+| | first version (83) | tracking fix (96) | warm core (92) | step 2 (83) | gate year (62) | observed (2665) |
+|---|---|---|---|---|---|---|
+| \|genesis latitude\| [°] | 12 / 17 / 23 | 10 / 15 / 25 | 10 / 15 / 24 | 10 / 16 / 24 | 10 / 18 / 29 | 10 / 15 / 24 |
+| \|latitude of strongest wind\| [°] | 13 / 19 / 24 | 10 / 19 / 27 | 10 / 19 / 26 | 11 / 19 / 28 | 13 / 21 / 30 | 12 / 18 / 29 |
+| lifetime at ≥ 34 kt [h] (drawn part) | 0 / 12 / 65 | 12 / 66 / 198 | 7 / 60 / 186 | **6 / 60 / 191** | 6 / 36 / 131 | 24 / 102 / 240 |
+| whole track [h] | | | 84 / 207 / 526 | 86 / 216 / 533 | 133 / 355 / 690 | |
+| strongest wind [m/s] | 22 / 33 / 56 | 28 / 49 / 66 | 28 / 48 / 66 | **21 / 37 / 64** | 20 / 34 / 60 | 21 / 33 / 67 |
+| lowest pressure [hPa] | 868 / 943 / 976 | 830 / 898 / 960 | 842 / 912 / 965 | **856 / 938 / 983** | 873 / 953 / 982 | 926 / 979 / 999 |
+| lowest drawn pressure of all [hPa] | 820 | 782 | 803 | 790 | 809 | Earth's record 870 |
+| storms below 870 hPa | 9 | | 20 | 13 | 6 | 0 |
+| outer radius at the strongest wind [km] | 899 / 1056 / 1077 | 356 / 423 / 431 | 608 / 730 / 743 | 531 / 750 / 810 | 598 / 760 / 831 | ROCI 222 / 333 / 444 |
+| radius of 12 m/s, median of drawn points [km] | | 89 | 197 | **199** | 211 | 197 (Chavas & Emanuel 2010) |
+| drawn points | 471 | 1521 | 1372 | 1472 | 4123 | |
+| drawn points poleward of 45° | 10 | 135 | 48 | 64 | 34 | |
+| genesis within 5° of the equator | 0 | 0 | 0 | 0 | 2 | 19 (0.7 %) |
 
 **How storms end** (the diagnostic of question 117, on the first version's tracks).
 At the first saved hour after a storm's track ended, what the nearest candidate failed:
@@ -126,10 +127,12 @@ track itself ends; 367 of the 1372 drawn points are partly faded (warm core betw
 | N first version | 1 | 0 | 1 | 0 | 2 | 6 | 5 | 9 | 8 | 12 | 7 | 3 |
 | N warm core | 3 | 2 | 1 | 1 | 2 | 6 | 5 | 9 | 10 | 10 | 7 | 2 |
 | N step 2 | 3 | 2 | 0 | 0 | 2 | 6 | 4 | 9 | 9 | 9 | 7 | 2 |
+| N gate year | 1 | 1 | 0 | 1 | 2 | 5 | 3 | 6 | 8 | 8 | 6 | 5 |
 | N observed | 0.6 | 0.3 | 0.5 | 0.9 | 2.9 | 5.1 | 8.8 | 13.3 | 13.6 | 9.5 | 4.9 | 1.9 |
 | S first version | 4 | 8 | 4 | 4 | 2 | 0 | 2 | 0 | 0 | 1 | 1 | 3 |
 | S warm core | 4 | 5 | 5 | 4 | 4 | 1 | 3 | 0 | 0 | 1 | 3 | 4 |
 | S step 2 | 4 | 5 | 4 | 4 | 3 | 1 | 2 | 0 | 0 | 1 | 2 | 4 |
+| S gate year | 2 | 4 | 2 | 1 | 1 | 1 | 0 | 0 | 1 | 0 | 1 | 3 |
 | S observed | 5.8 | 5.8 | 4.9 | 2.9 | 0.7 | 0.3 | 0.2 | 0.1 | 0.3 | 0.7 | 1.5 | 3.3 |
 
 (The tracking fix's month table was not kept.)
@@ -168,11 +171,49 @@ record that reports.
   141 km south of 15°N to 278 km north of 40°N, all intensities). The fewer deep storms come from the slower
   strengthening (below), not from the radius. Why the ring of strong wind is narrow is question 150.
 
+## The gate year (question 56, `out/q56/gate_view`; a record, no rule changed on it)
+
+The gate Earth (x81, both shortwave keys, TSIS-1 Sun, prescribed sea temperatures), year 7 after the gate run, T42,
+hourly weather; read through a link, nothing written into the run. Drawn with the code of step 2 (main at #119), the
+code of the "step 2" column. Two things differ from that column at once, and one year cannot separate them: the
+model (the gate Earth, not the earlier `t42_explorer` Earth) and the stream (hourly with the thickness, so Hart's test
+is on; 6-hourly without it there).
+- **Hart's test acts.** Of 73 drawn tracks, 40 end their drawn life fading by Hart's B (the 24 h mean at or above
+  8 m, where the fade starts; 10 m is Hart's threshold). Of 4123 drawn points, 3528 have B below 8 m, 502 between 8
+  and 10 m, 93 at 10 m or more.
+- **Poleward:** 34 of 4123 drawn points (0.8 %) lie poleward of 45°, all of one storm: track 325, a February low
+  south of Iceland (genesis 56.9°N 17.1°W, drawn 23 h at 55–63°N, 23 m/s, 936 hPa; one of the 6 North Atlantic
+  storms). Its B (24 h mean) has a median of −0.9 m and climbs to 8.5, 9.1 and 9.7 m in its last drawn hours: it fades
+  as it turns nearly frontal. Step 2 had 64 of 1472 (4.3 %, 6-hourly points) in 8 storms. Poleward of 35°: 66 points
+  against 101. The step-2 tracks at 45–57°S and in the North Pacific at 50–60°N are gone; the one in the North
+  Atlantic at 55–63°N is this low (`gate_year/storms_tracks.png`).
+- **Fewer and shorter storms:** 62 (34 reaching 64 kt) against 83 (44); observed 88.8 (47.9). The drawn lifetime
+  median is 36 h (step 2: 60 h; observed 102 h); the whole tracks are longer (median 355 h against 216 h). The South
+  Indian has 2 (observed range 10–23), the southern hemisphere 16 (17–36).
+- **Genesis further from the equator:** |genesis latitude| 10 / 18 / 29° (step 2: 10 / 16 / 24°; observed 10 / 15 /
+  24°); 2 storms start within 5° of the equator (observed 0.7 %).
+- **Wind and pressure (question 133, still NOT MET):** 19 of 62 inside the Knaff & Zehr band (step 2: 28 of 83);
+  drawn minus eq. 7 −66 / −24 / −10 hPa (step 2: −73 / −26 / −9); 6 storms below 870 hPa, the lowest 809 hPa at
+  74 m/s, 18° (step 2: 13, 790 hPa).
+- **Sizes:** r12 median 211 km (Chavas & Emanuel 2010: 197 km; step 2: 199); radius of largest wind 43 / 24 / 13 km at
+  18–33 / 33–50 / 50–90 m/s (Knaff & Zehr eq. 6: 55 / 56 / 46 km).
+- **Figures:** `docs/figures/storms/gate_year/` (the same four as for step 2, which stay in `docs/figures/storms/`).
+  Tracks: short, and but for track 325 (above) in the tropical belts; none recurves into middle latitudes, where
+  IBTrACS's tracks of 2020 run to 40–50°N (those include the extratropical stage, which Hart's test now leaves
+  undrawn). Distributions: the drawn
+  lifetime piles up below a day; the pressures spread 800–990 hPa against the observed 900–1010 hPa.
+  Basins: the North Atlantic (6) and the South Indian (2) below their lowest observed years (7, 10); the North Indian
+  (8) and the South Pacific (12) inside; the South Atlantic 2 (observed 0.1 a year). Season: the northern one peaks
+  in September–October and runs on into December (5 storms; observed 1.9); the North Indian forms in July–December,
+  not in its pre-monsoon May peak; the South Indian has one storm in January and one in March, none in December or
+  February (its observed peak is December–March).
+
 ## Hart's frontal test and the Japan lows
 
 - **Rule:** Hart (2003, MWR 131, 585, eq. 2): B = h (mean 900–600 hPa thickness right of the motion − left of it),
   semicircles of 500 km, frontal from B = 10 m, with Hart's 24 h running mean. Applied only where the run saves the
-  900–600 hPa thickness hourly (`thk900_600`, or `phi600` and `phi900`); off here, and the legend says so. Where 900 hPa
+  900–600 hPa thickness hourly (`thk900_600`, or `phi600` and `phi900`); off in `t42_explorer`, and the legend says so;
+  on in the gate year (see above). Where 900 hPa
   lies below the lowest model level (σ_L p_s < 900 hPa + 5 hPa, p_s estimated from the hourly sea-level pressure and
   the orography) the saved value is the lowest level's and the thickness is left out.
 - **The 850 hPa stand-in, a diagnostic only** (the 850 hPa temperature for the layer, 11.9 m of thickness per K;
