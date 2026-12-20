@@ -6571,6 +6571,39 @@ The note is [p10-q170-old-margins.md](plans/p10-q170-old-margins.md).
     there.
 - **Checks:** docs and one Python tool only; no Rust changed.
 
+## 2026-12-20 (late) — Coordinator rulings: Q203, the reviews of #120 and #103, R8 (land ice), the Earth view4–7 cases
+
+Coordinator (Opus, after the advisor's handover), under docs/owner-rules.md rule 3; nothing here
+changes a default, a criterion's status or SPEC.md.
+
+- **Q203 (relief, #120):** keep option (a), the global volume factor, now. A volume hold confined to
+  the coastal band is infeasible on Earth (c 0.82, changes up to 3478 m against a band RMS of 882 m);
+  the global factor moves Earth's peaks by at most −240 m. Next in this line: measure option (c), a
+  wider smooth weight. The grid-convergence test stays NOT MET.
+- **#120 review:** fixes done (cap is a bound, undo keeps the area, off is the path without the step,
+  refit A 0.85 → 0.90 in docs/tuning.md); CI green; ready for the merger.
+- **#103 review (vegetation), rulings R8–R12:** R9–R12 done on pv-3d (restart tests before the
+  diagnosed start and for the synchronous path; ragged veg_steps refused, the f64 packing's single
+  padding zero accepted; physics_step split out, primitive/mod.rs 730 → 662 lines; origin/main merged;
+  `scripts/regress --against origin/main --threads "1 4"` PASS, 18 comparisons, at 52bf80c against
+  6ef662f; the judged T42 map is labelled as produced by out/pv/toyclim_10a = vegetation on e1153d6).
+- **R8 (land ice):** the model had no land-ice description, so a cold forest start would vegetate all of
+  Antarctica and Greenland (870 of 3568 land cells at T42). Ruled option (a): a planet-description key
+  `[surface.land] ice` (owner rule 5), read only with vegetation on; ice ≥ 0.5 is glacier beside the
+  snow-cap rule. Prescribed ice sheets are the standard boundary condition of coupled vegetation
+  experiments (Claussen 1998; PMIP). Option (b), starting Earth's ice sheets with capped snow, is
+  rejected: it changes the frozen vegetation-off Earth (rule 4). Built as draft PR #129 (pv-r8-landice):
+  ETOPO 2022 v1 60″ surface − bedrock > 0 on land; Antarctica 13.82 million km² (NSIDC: almost 14),
+  the Greenland box 1.99 (NSIDC ice sheet 1.7). **Threshold ruling:** the rule declared in advance
+  (> 0) stays; the mask is not tuned to a target. The Greenland box also holds Canadian Arctic islands
+  (0.10) and peripheral glaciers, which the NSIDC figure leaves out; 0.29 lies where surface and
+  bedrock differ by < 20 m. Open: how many T21/T42 glacier cells a 20 m floor would flip (to be
+  measured in the next vegetation session, information only). #103's PR text lists the gap until #129
+  lands.
+- **Earth coupled run:** case files `coupled_t42_c{4..7}.toml` and `coupled_t42_view{4..7}.toml`
+  (commit 2b67a29) accepted; view7 differs from view3 only in description, length, weather start and
+  climatology start.
+
 ## Open questions for the owner
 
 Latest ruling each; history in [open-questions.md](progress/open-questions.md), closed ones in
