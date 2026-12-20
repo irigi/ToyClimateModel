@@ -5920,6 +5920,17 @@ coupled run, then other planets (Q165 run), storms, plates and relief.
   diurnal range, −3.1 K at all 35 stations); rain rows NOT MET with only 2 of 17 held-out stations scorable; questions
   193 (another hourly-gauge source) and 194 (land-tile sampling, declared in advance, scored on the coupled viewer year).
 
+### Coordinator rulings later on 2026-12-20 (other planets, entry "2026-12-20 — P7: owner rulings …" on `bench-gray`)
+
+- R1–R4 there: the three failures ranked (item 1, item 9, Ben 1); a benchmark is judged on the current default model,
+  older results kept beside it, both ways; item 7 (obliquity 0–90°) queued on main abfcd17 after the vegetation runs.
+- **Item 9's transport check (KS15 Fig. 14a/15a):** the model's poleward MSE transport rises with mass as the paper's
+  (+21 % against +27 %, reading error ±0.2 PW), but its pole warms half as much (4.1 against about 8 K). The dynamics'
+  response is not where the model differs; heat reaching the polar column aloft but not the ground is the leading
+  hypothesis for items 1 and 9 together. **Next deciding measurement, after item 7:** rerun the 1 and 3 bar cases
+  with the vertical MSE flux at 400–600 hPa saved, against KS15 Fig. 15a (red); then the night-side level budget of
+  item 1 against Merlis & Schneider. No fix before both are measured.
+
 ### The frozen Earth's known limitations, ranked by the coordinator (2026-12-20; for the owner's next physics choice)
 
 Evidence only; nothing changes while Earth is frozen. Each item names the entry that measured it.
