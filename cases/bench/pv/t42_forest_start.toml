@@ -1,6 +1,6 @@
 # PV item 5 (guide docs/plans/guides/vegetation-3d.md, step 9), record: Earth AMIP T42 on the model defaults of
 # 2026-12-18 (cases/bench/q56/t42_earth_default.toml) with prognostic vegetation started from FOREST on all
-# land below the snow cap; asynchronous coupling, default keys (Brovkin 1997 trees, the model's default; owner ruling
+# land below the snow cap and off the ice sheets of [surface.land] ice (ruling R8); asynchronous coupling, default keys (Brovkin 1997 trees, the model's default; owner ruling
 # 130 (a): both rules are reported for the acceptance). Prescribed OISST (ruling 130 (c)). Length: the largest number
 # of iterations (2 + 20 x 2 years); run in segments with --length and --restart, at most 12 h each, and ask before 24 h.
 # Not run yet: T42 runs wait for the owner (ruling 130 (f)).
@@ -187,6 +187,13 @@ initial = "tj16"
 
 [surface.land]
 bucket_capacity = 150.0
+# Land ice (coordinator ruling R8, 2026-12-20): the ice sheets as a description of the planet, read only
+# with vegetation (ice >= 0.5: glacier, f = v = 0, not stepped, not scored). Map written by
+# `tools/fetch_reference.py --landice` (header reference/derived/t42/land_ice.json): a 60" pixel is ice
+# where ETOPO 2022 surface minus bedrock > 0 (NOAA NCEI 2022, ETOPO 2022 15 Arc-Second Global Relief
+# Model, version 1, 60 arc-second surface and bed GeoTIFFs, doi:10.25921/fd45-gt74;
+# https://www.ngdc.noaa.gov/mgg/global/relief/ETOPO2022/data/60s/), area-averaged over each cell's land.
+ice = "reference/derived/t42/land_ice.npy"
 
 [diffusion]
 order = 4

@@ -8,7 +8,16 @@ Optional sources (`OPTIONAL`, downloaded only when named with `--only`):
 
 - `etopo2022_60s`: ETOPO 2022 surface elevation, 60 arc-seconds, as the GeoTIFF NOAA
   distributes (466 MB); a real GDAL-written GeoTIFF for the world import of P10 (G3b,
-  `toyclim world import --format geotiff`). Nothing is derived from it here.
+  `toyclim world import --format geotiff`), and the top of the ice sheets for `--landice`.
+- `etopo2022_60s_bed`: ETOPO 2022 bedrock elevation (beneath the ice sheets), 60 arc-seconds,
+  GeoTIFF; with the surface it gives the land-ice map of `--landice`.
+
+`--landice` (coordinator ruling R8, 2026-12-20) downloads both ETOPO 2022 grids and writes
+`t<N>/land_ice.npy`: the land-ice fraction of each Gaussian cell's land, float32 (nlat, nlon),
+for the case key `[surface.land] ice`. A 60″ pixel is ice where surface − bedrock > 0 and land
+where surface > 0; the fraction is the area-weighted share of the cell's land pixels that are
+ice (0 where a cell has no land pixel). Beside it `t<N>/land_ice.json` (the map's header):
+sources, URLs, version, citation, download dates, the rule, and the ice areas.
 
 Downloads public data with fixed URLs (no account) into `reference/raw/<source>/`, then
 writes regridded arrays to `reference/derived/`:
@@ -58,7 +67,7 @@ DERIVED = ROOT / "reference" / "derived"
 PSL = "https://downloads.psl.noaa.gov/Datasets"
 
 # name -> (url, file name, citation, licence)
-OPTIONAL = {"etopo2022_60s"}
+OPTIONAL = {"etopo2022_60s", "etopo2022_60s_bed"}
 SOURCES = {
     "gpcp": (
         f"{PSL}/gpcp/precip.mon.ltm.1991-2020.nc", "precip.mon.ltm.1991-2020.nc",
@@ -140,6 +149,14 @@ SOURCES = {
         "ETOPO_2022_v1_60s_N90W180_surface.tif",
         "NOAA National Centers for Environmental Information (2022): ETOPO 2022 15 Arc-Second "
         "Global Relief Model. doi:10.25921/fd45-gt74 (60 arc-second surface elevation GeoTIFF).",
+        "public domain (NOAA NCEI)"),
+    "etopo2022_60s_bed": (
+        "https://www.ngdc.noaa.gov/mgg/global/relief/ETOPO2022/data/60s/60s_bed_elev_gtif/"
+        "ETOPO_2022_v1_60s_N90W180_bed.tif",
+        "ETOPO_2022_v1_60s_N90W180_bed.tif",
+        "NOAA National Centers for Environmental Information (2022): ETOPO 2022 15 Arc-Second "
+        "Global Relief Model. doi:10.25921/fd45-gt74 (version 1, 60 arc-second bedrock "
+        "elevation beneath the ice sheets, GeoTIFF).",
         "public domain (NOAA NCEI)"),
     "beck_kg": (
         "https://ndownloader.figshare.com/files/12407516", "Beck_KG_V1.zip",
@@ -537,6 +554,100 @@ def potveg_maps(truncs):
 # derived fields
 
 
+EARTH_RADIUS_KM = 6371.0088  # IUGG mean radius, for the ice areas only
+
+
+def etopo2022_gtif(name):
+    """An ETOPO 2022 60″ GeoTIFF as float32 (lat, lon), row 0 north, with the pixel-centre
+    latitudes and longitudes [degrees] (cell-registered 10800 × 21600, or grid-registered
+    10801 × 21601)."""
+    from PIL import Image
+
+    Image.MAX_IMAGE_PIXELS = None
+    with Image.open(raw(name)) as im:
+        a = np.asarray(im, dtype=np.float32)
+    ny, nx = a.shape
+    if (ny, nx) == (10800, 21600):
+        lat = 90.0 - (np.arange(ny) + 0.5) / 60.0
+        lon = -180.0 + (np.arange(nx) + 0.5) / 60.0
+    elif (ny, nx) == (10801, 21601):
+        a = a[:, :-1]  # the last column repeats the first (180°E = 180°W)
+        lat = 90.0 - np.arange(ny) / 60.0
+        lon = -180.0 + np.arange(nx - 1) / 60.0
+    else:
+        raise SystemExit(f"{raw(name)}: unexpected shape {a.shape}")
+    return a, lat, lon
+
+
+def landice_maps(truncs):
+    """`t<N>/land_ice.npy` and its header `t<N>/land_ice.json` (see the module doc)."""
+    import json
+
+    srf, lat, lon = etopo2022_gtif("etopo2022_60s")
+    bed, lat_b, lon_b = etopo2022_gtif("etopo2022_60s_bed")
+    if srf.shape != bed.shape or not (np.array_equal(lat, lat_b) and np.array_equal(lon, lon_b)):
+        raise SystemExit("ETOPO 2022 surface and bedrock grids differ")
+    dl = np.radians(1.0 / 60.0)
+    px_km2 = EARTH_RADIUS_KM ** 2 * dl * dl * np.cos(np.radians(lat))  # per row
+    lon2 = lon[None, :]
+    areas = {"antarctica_south_of_60S": 0.0, "greenland_59_84N_75_10W": 0.0, "elsewhere": 0.0}
+    sums = {t: None for t in truncs}
+    band = 450
+    for r0 in range(0, len(lat), band):
+        r1 = min(r0 + band, len(lat))
+        s, b = srf[r0:r1], bed[r0:r1]
+        ice = (s - b) > 0
+        land = s > 0
+        la = lat[r0:r1, None]
+        a = np.broadcast_to(px_km2[r0:r1, None], ice.shape)
+        ant = ice & (la < -60)
+        grl = ice & (la > 59) & (la < 84) & (lon2 > -75) & (lon2 < -10)
+        areas["antarctica_south_of_60S"] += float(a[ant].sum())
+        areas["greenland_59_84N_75_10W"] += float(a[grl].sum())
+        areas["elsewhere"] += float(a[ice & ~ant & ~grl].sum())
+        for t in truncs:
+            j, k, w, nlat, nlon = bin_index(lat[r0:r1], lon, t)
+            cell = (j[:, None] * nlon + k[None, :]).ravel()
+            ww = np.broadcast_to(w[:, None], ice.shape).ravel()
+            lw = ww * land.ravel()
+            acc = np.stack([np.bincount(cell, lw, nlat * nlon),
+                            np.bincount(cell, lw * ice.ravel(), nlat * nlon)])
+            sums[t] = acc if sums[t] is None else sums[t] + acc
+    stamp = {n: (RAW / n / "DOWNLOADED").read_text().strip()
+             for n in ("etopo2022_60s", "etopo2022_60s_bed")}
+    for t in truncs:
+        _, glon, edges = gaussian_grid(t)
+        nlat, nlon = len(edges) - 1, len(glon)
+        with np.errstate(invalid="ignore", divide="ignore"):
+            frac = np.where(sums[t][0] > 0, sums[t][1] / sums[t][0], 0.0)
+        frac = np.clip(frac, 0.0, 1.0).reshape(nlat, nlon).astype(np.float32)
+        d = DERIVED / f"t{t}"
+        d.mkdir(parents=True, exist_ok=True)
+        np.save(d / "land_ice.npy", frac)
+        landf = d / "land.npy"
+        cells = None
+        if landf.exists():
+            lm = np.load(landf) > 0
+            cells = {"land_cells": int(lm.sum()), "glacier_cells_ice_ge_0.5": int((lm & (frac >= 0.5)).sum())}
+        header = {
+            "field": "land-ice fraction of each Gaussian cell's land, float32 (nlat, nlon), row 0 "
+                     "north, column k at longitude 2*pi*k/nlon; for [surface.land] ice",
+            "rule": "60 arc-second pixel is ice where ETOPO 2022 surface minus bedrock > 0 and "
+                    "land where surface > 0; fraction = cos(lat)-weighted share of the cell's "
+                    "land pixels that are ice; 0 where the cell has no land pixel",
+            "truncation": t,
+            "sources": [{"name": n, "url": SOURCES[n][0], "version": "ETOPO 2022 v1, 60 arc-second",
+                         "citation": SOURCES[n][2], "licence": SOURCES[n][3],
+                         "downloaded": stamp[n]} for n in ("etopo2022_60s", "etopo2022_60s_bed")],
+            "ice_area_million_km2": {k: round(v / 1e6, 4) for k, v in areas.items()},
+            "earth_radius_km": EARTH_RADIUS_KM,
+            "cells_against_reference_land_npy": cells,
+            "written_by": "tools/fetch_reference.py --landice",
+        }
+        (d / "land_ice.json").write_text(json.dumps(header, indent=1) + "\n")
+        print(f"land_ice t{t}: {json.dumps(header['ice_area_million_km2'])} {cells}")
+
+
 def derive(truncs):
     DERIVED.mkdir(parents=True, exist_ok=True)
     h, hlat, hlon = etopo5()
@@ -630,6 +741,8 @@ def main():
     ap.add_argument("--potveg", action="store_true",
                     help="only the potential vegetation map (PV, guide step 6)")
     ap.add_argument("--crust1", action="store_true", help="only CRUST1.0's crust type (P10 G2)")
+    ap.add_argument("--landice", action="store_true",
+                    help="only the land-ice map t<N>/land_ice.npy from ETOPO 2022 (ruling R8)")
     ap.add_argument("--only", nargs="+", choices=sorted(SOURCES),
                     help="download only these sources, each with a note raw/<source>/SOURCE.md "
                     "(nothing is derived; derived/SOURCES.md is left alone)")
@@ -638,6 +751,8 @@ def main():
         a.only = ["potveg_rf99"]
     if a.crust1:
         a.only = ["crust1_type"]
+    if a.landice:
+        a.only = ["etopo2022_60s", "etopo2022_60s_bed"]
     # optional sources (OPTIONAL) only when named with --only
     download(a.only or [n for n in SOURCES if n not in OPTIONAL], a.force)
     if a.only:
@@ -653,6 +768,8 @@ def main():
             potveg_maps(a.truncations)
         if a.crust1:
             write_crust1()
+        if a.landice and not a.download_only:
+            landice_maps(a.truncations)
     elif not a.download_only:
         derive(a.truncations)
         potveg_maps(a.truncations)

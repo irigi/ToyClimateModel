@@ -70,6 +70,10 @@ Pass `settings.dt`, **not** `dtp`, to the accumulator: `dtp` is two steps long a
 diagnosed runs the first orbit bare, then takes the equilibrium; `map:` reads a file and refuses a wrong shape. Buckets:
 `set_land` fills with the fixed 150 kg m⁻² (`surface/mod.rs:306-310`); refill with the vegetation's own capacity,
 as `scm/vegetation.rs` does in `setup`.
+Glacier (coordinator ruling R8, 2026-12-20): a land cell is glacier where the planet's land-ice map
+`[surface.land] ice` (read only with vegetation) is ≥ 0.5, or where its snow is at the snow cap; on the map's glaciers
+f = v = 0 for every `init`, and they are not stepped or counted. Without the map only the snow cap applies (a cold
+start reaches it nowhere on Earth). Earth's map: `tools/fetch_reference.py --landice` (ETOPO 2022 surface − bedrock).
 
 **Step 4. Start from a spun-up Earth restart.** Loading a vegetation-off restart with vegetation on fails today, since the
 arrays `grid_veg_*` are absent. Test: an explicit option ("initialise vegetation from `init`") loads it; without the

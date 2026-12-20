@@ -382,6 +382,14 @@ pub struct SurfaceConfig {
     pub snow_cover_scale: f64,
     #[serde(default = "default_snow_cap")]
     pub snow_cap: f64,
+    /// Land-ice fraction of each cell's land (`[surface.land] ice`): a `.npy` (f64 or f32) of
+    /// shape (nlat, nlon) on the model's Gaussian grid, values in \[0, 1\], rows north to south,
+    /// column k at longitude 2πk/nlon. It describes the planet's ice sheets and is read only
+    /// with prognostic vegetation: a land cell with ice ≥ 0.5 is glacier (f = v = 0, not
+    /// stepped, not in the vegetation statistics), beside the snow cap (coordinator ruling R8,
+    /// 2026-12-20). Default none.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub land_ice: Option<String>,
     /// Spectral orography filter: damping factor at ℓ = M (default 0.1).
     #[serde(default = "default_oro_filter")]
     pub orography_filter: f64,

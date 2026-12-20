@@ -68,6 +68,8 @@ pub struct PeVegetation {
     /// `init_at_restart`: a restart without vegetation starts it from `init`.
     pub init_at_restart: bool,
     init: Init,
+    /// Land points that are glacier by the `[surface.land] ice` map (None: no map).
+    glacier: Option<Vec<bool>>,
     nlat: usize,
     nlon: usize,
     tas: Vec<f64>,
@@ -85,19 +87,24 @@ impl PeVegetation {
         row_weight: &[f64],
         nlon: usize,
         year: f64,
+        glacier: Option<Vec<bool>>,
     ) -> Result<Self, String> {
         let n = sfc.len();
         let coupling = vc.coupling()?;
         let init = vc.init()?;
         sfc.vegetation = Some(Vegetation::new(vc.params()?, n));
-        start(&init, sfc, row_weight.len(), nlon)?;
+        start(&init, sfc, row_weight.len(), nlon, glacier.as_deref())?;
         let settings = vc.async_settings();
         let span = match coupling {
             Coupling::Synchronous => 1,
             Coupling::Asynchronous => settings.years,
         };
+        // a glacier of the ice map is no vegetation point: weight 0 (not stepped, not counted)
         let weight = (0..n)
-            .map(|p| row_weight[p / nlon] * sfc.land_fraction[p])
+            .map(|p| match &glacier {
+                Some(g) if g[p] => 0.0,
+                _ => row_weight[p / nlon] * sfc.land_fraction[p],
+            })
             .collect();
         Ok(PeVegetation {
             coupling,
@@ -107,6 +114,7 @@ impl PeVegetation {
             last: None,
             diagnose: init == Init::Diagnosed,
             init,
+            glacier,
             nlat: row_weight.len(),
             nlon,
             diagnosed_day: None,
@@ -123,7 +131,13 @@ impl PeVegetation {
     /// Start the fractions again from `init` on the surface as it is now (a restart written
     /// with the vegetation off: its snow decides the glaciers, its buckets are rescaled).
     pub fn restart_from_init(&self, sfc: &mut Surface) -> Result<(), String> {
-        start(&self.init, sfc, self.nlat, self.nlon)
+        start(
+            &self.init,
+            sfc,
+            self.nlat,
+            self.nlon,
+            self.glacier.as_deref(),
+        )
     }
 
     fn is_land(&self, p: usize) -> bool {
@@ -302,7 +316,7 @@ impl PeVegetation {
 
     /// The record for `run_health.json`.
     pub fn report(&self) -> serde_json::Value {
-        serde_json::json!({
+        let mut r = serde_json::json!({
             "coupling": match self.coupling {
                 Coupling::Asynchronous => "asynchronous",
                 Coupling::Synchronous => "synchronous",
@@ -314,15 +328,27 @@ impl PeVegetation {
             "steps": self.steps,
             "done": self.done,
             "converged": self.converged,
-        })
+        });
+        // only with an ice map, so a run without one keeps its record unchanged
+        if let Some(g) = &self.glacier {
+            r["ice_glacier_points"] = g.iter().filter(|&&x| x).count().into();
+        }
+        r
     }
 }
 
 /// Set the fractions of `sfc.vegetation` (which must exist) from `init`: forest on land below
-/// the snow cap, bare for desert and diagnosed, or a map; then rescale every land bucket, which
+/// the snow cap, bare for desert and diagnosed, or a map; f = v = 0 on the glaciers of the
+/// ice map (`glacier`, any `init`); then rescale every land bucket, which
 /// holds water for the fixed capacity (`Surface::set_land`, or a vegetation-off restart), to the
 /// same fraction of the vegetation's capacity.
-fn start(init: &Init, sfc: &mut Surface, nlat: usize, nlon: usize) -> Result<(), String> {
+fn start(
+    init: &Init,
+    sfc: &mut Surface,
+    nlat: usize,
+    nlon: usize,
+    glacier: Option<&[bool]>,
+) -> Result<(), String> {
     let n = sfc.len();
     let map = match init {
         Init::Map(file) => Some(read_map(file, nlat, nlon)?),
@@ -335,6 +361,7 @@ fn start(init: &Init, sfc: &mut Surface, nlat: usize, nlon: usize) -> Result<(),
     for p in 0..n {
         let (f, v) = match (init, &map) {
             _ if !land[p] => (0.0, 0.0),
+            _ if glacier.is_some_and(|g| g[p]) => (0.0, 0.0),
             (Init::Forest, _) if snow[p] < cap => (1.0, 1.0),
             (_, Some((f, v))) => (f[p], v[p]),
             _ => (0.0, 0.0),
@@ -348,6 +375,36 @@ fn start(init: &Init, sfc: &mut Surface, nlat: usize, nlon: usize) -> Result<(),
         }
     }
     Ok(())
+}
+
+/// Land-ice fraction from which a land cell is glacier for the vegetation (ruling R8).
+pub const ICE_GLACIER: f64 = 0.5;
+
+/// The `[surface.land] ice` map: a `.npy` (f64 or f32) of shape \[nlat, nlon\] on the run's
+/// Gaussian grid, the land-ice fraction of each cell's land, row 0 north, column 0 at 0° E.
+/// Refuses another shape and values outside \[0, 1\] or not finite.
+pub fn read_ice(file: &str, nlat: usize, nlon: usize) -> Result<Vec<f64>, String> {
+    let path = std::path::Path::new(file);
+    let (data, shape) = match crate::io::npy::read::<f64>(path) {
+        Ok(x) => x,
+        Err(_) => {
+            let (d, s) = crate::io::npy::read::<f32>(path)
+                .map_err(|e| format!("[surface.land] ice map {file}: {e}"))?;
+            (d.into_iter().map(f64::from).collect(), s)
+        }
+    };
+    if shape != [nlat, nlon] {
+        return Err(format!(
+            "[surface.land] ice map {file}: shape {shape:?}, expected [{nlat}, {nlon}] (land-ice \
+             fraction on this run's grid)"
+        ));
+    }
+    if let Some(x) = data.iter().find(|x| !(0.0..=1.0).contains(*x)) {
+        return Err(format!(
+            "[surface.land] ice map {file}: value {x} outside [0, 1]"
+        ));
+    }
+    Ok(data)
 }
 
 /// A start map for `init = "map:<file>"`: a `.npy` array (f64 or f32) of shape
@@ -467,7 +524,8 @@ impl Primitive {
 
 /// Set up prognostic vegetation for `m` from the config; checks that the model has a surface
 /// with land, an orbit and a `tas` diagnostic.
-pub fn setup(m: &mut Primitive, vc: &VegetationConfig) -> Result<(), String> {
+/// `ice`: the `[surface.land] ice` map (land-ice fraction), if any.
+pub fn setup(m: &mut Primitive, vc: &VegetationConfig, ice: Option<&str>) -> Result<(), String> {
     let year = m
         .orbit
         .as_ref()
@@ -485,6 +543,21 @@ pub fn setup(m: &mut Primitive, vc: &VegetationConfig) -> Result<(), String> {
     if !sfc.land_fraction.iter().any(|&f| f > 0.0) {
         return Err("[vegetation] needs land (the surface has none)".into());
     }
-    m.vegetation = Some(PeVegetation::setup(vc, sfc, &rows, nlon, year)?);
+    let glacier = match ice {
+        Some(file) => {
+            let f = read_ice(file, rows.len(), nlon)?;
+            let g: Vec<bool> = (0..sfc.len())
+                .map(|p| sfc.land_fraction[p] > 0.0 && f[p] >= ICE_GLACIER)
+                .collect();
+            log::info!(
+                "vegetation: {} of {} land points are glacier by the land-ice map {file}",
+                g.iter().filter(|&&x| x).count(),
+                sfc.land_fraction.iter().filter(|&&x| x > 0.0).count()
+            );
+            Some(g)
+        }
+        None => None,
+    };
+    m.vegetation = Some(PeVegetation::setup(vc, sfc, &rows, nlon, year, glacier)?);
     Ok(())
 }

@@ -626,7 +626,8 @@ pub fn from_config(cfg: &Config) -> Result<Primitive, String> {
     m.health.tested_range.start_notes = cfg.tested_range_notes();
     if let Some(vc) = cfg.vegetation.as_ref().filter(|v| v.prognostic()) {
         vc.validate()?;
-        super::vegetation::setup(&mut m, vc)?;
+        let ice = cfg.surface.as_ref().and_then(|s| s.land_ice.as_deref());
+        super::vegetation::setup(&mut m, vc, ice)?;
     }
     Ok(m)
 }

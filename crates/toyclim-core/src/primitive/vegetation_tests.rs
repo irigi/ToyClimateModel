@@ -26,6 +26,19 @@
 //! - `output_fields_only_with_vegetation`: `treefrac`, `vegfrac`, `mrsofc` are absent from the
 //!   field names with the vegetation off and present with it on; their values are the fractions
 //!   and the bucket capacity (0 on the sea).
+//! - `ice_map_glaciers` (coordinator ruling R8, 2026-12-20): with `[surface.land] ice` a land
+//!   point with ice 1.0 or exactly 0.5 is glacier, f = v = 0, for `init` forest, desert,
+//!   diagnosed and a map of ones; a land point with ice 0.4999 is not (forest 1); a sea point
+//!   with ice 1 is not counted; the run-health record counts 2 glacier points (absent without the
+//!   key); a restart keeps them bare; a map of another shape and one with a value of 1.5 are
+//!   refused naming the file. With an all-zero map every fraction, bucket and the record's
+//!   steps equal those of the same world without the key (forest and diagnosed).
+//! - `ice_glaciers_stay_bare_after_diagnosed_start` (ignored): the 6-day orbit of
+//!   `diagnosed_start_takes_first_climatology` with the ice map: at day 6 the glaciers are still
+//!   f = v = 0 while other land took its equilibrium.
+//! - `earth_ice_map_glaciers_at_cold_start` (skips without `reference/derived/t21/land_ice.npy`):
+//!   the Earth T21 trial case with `init = "forest"` and the Earth land-ice map: every land cell
+//!   the map marks as ice (≥ 0.5) is glacier (f = v = 0) at the cold start; counts printed.
 //! - `ragged_veg_steps_refused` (coordinator ruling R10, 2026-12-20): a restart whose
 //!   `veg_steps` holds one or two whole steps (7 or 14 values; an odd count comes back with the
 //!   packing's one zero in the f64 build) loads them exactly; one whose `veg_steps` is cut inside
@@ -60,6 +73,38 @@ fn world(veg: Option<&str>, year: Option<&str>) -> Primitive {
         s.push('\n');
     }
     from_config(&Config::parse(&s).unwrap()).unwrap()
+}
+
+/// The test world at T21 with `[surface.land] ice = "<ice>"` (if given), a `[vegetation]` block
+/// and an optional year; errors returned.
+fn world_ice(
+    veg: &str,
+    year: Option<&str>,
+    ice: Option<&std::path::Path>,
+) -> Result<Primitive, String> {
+    let base = std::fs::read_to_string(root().join("cases/worlds/testworld_t21.toml")).unwrap();
+    let hm = root().join("worlds/testworld.npy");
+    let mut s = base.replace(
+        "geography = \"worlds/testworld.npy\"",
+        &format!("geography = \"{}\"", hm.display()),
+    );
+    if let Some(y) = year {
+        s = s.replace(
+            "year = \"365.25day\"",
+            &format!("year = \"{y}\"\nallow_inconsistent = true"),
+        );
+    }
+    if let Some(f) = ice {
+        assert!(s.contains("[surface.land]\n"));
+        s = s.replace(
+            "[surface.land]\n",
+            &format!("[surface.land]\nice = \"{}\"\n", f.display()),
+        );
+    }
+    s.push_str("\n[vegetation]\n");
+    s.push_str(veg);
+    s.push('\n');
+    from_config(&Config::parse(&s).map_err(|e| e.to_string())?)
 }
 
 fn try_world(veg: &str) -> Result<Primitive, String> {
@@ -100,7 +145,7 @@ fn start_modes() {
             .unwrap()
     };
     let year = off.orbit.as_ref().unwrap().year;
-    PeVegetation::setup(&vc("forest"), &mut sfc, &rows, off.tr.nlon(), year).unwrap();
+    PeVegetation::setup(&vc("forest"), &mut sfc, &rows, off.tr.nlon(), year, None).unwrap();
     let g = sfc.vegetation.as_ref().unwrap();
     let mut forest = 0;
     for p in 0..sfc.len() {
@@ -369,4 +414,204 @@ fn ragged_veg_steps_refused() {
         err.contains("veg_steps") && err.contains("refused"),
         "{err}"
     );
+}
+
+/// An ice map for the test world: 1.0, 0.5 and 0.4999 on three land points and 1.0 on a sea
+/// point; returns the file and the points (glacier, glacier, not, sea).
+fn ice_map(name: &str) -> (std::path::PathBuf, [usize; 4]) {
+    let probe = world(None, None);
+    let s = probe.surface.as_ref().unwrap();
+    let (nlat, nlon) = (probe.tr.nlat(), probe.tr.nlon());
+    let land: Vec<usize> = (0..s.len()).filter(|&p| s.land_fraction[p] > 0.0).collect();
+    let sea = (0..s.len()).find(|&p| s.land_fraction[p] == 0.0).unwrap();
+    let pts = [land[0], land[land.len() / 2], land[land.len() - 1], sea];
+    let mut ice = vec![0.0f64; nlat * nlon];
+    ice[pts[0]] = 1.0;
+    ice[pts[1]] = 0.5;
+    ice[pts[2]] = 0.4999;
+    ice[pts[3]] = 1.0;
+    let f = tmp(name);
+    crate::io::npy::write(&f, &ice, &[nlat, nlon]).unwrap();
+    (f, pts)
+}
+
+#[test]
+fn ice_map_glaciers() {
+    let (file, pts) = ice_map("ice.npy");
+    let probe = world(None, None);
+    let (nlat, nlon) = (probe.tr.nlat(), probe.tr.nlon());
+    let ones = tmp("ones.npy");
+    crate::io::npy::write(&ones, &vec![1.0f64; 2 * nlat * nlon], &[2, nlat, nlon]).unwrap();
+    let map = format!("map:{}", ones.display());
+    for init in ["forest", "desert", "diagnosed", map.as_str()] {
+        let veg = format!("mode = \"prognostic\"\ninit = \"{init}\"");
+        let m = world_ice(&veg, None, Some(&file)).unwrap();
+        let g = m.surface.as_ref().unwrap().vegetation.as_ref().unwrap();
+        for p in &pts[..2] {
+            assert_eq!(
+                (g.tree[*p], g.vegetated[*p]),
+                (0.0, 0.0),
+                "{init}: glacier {p}"
+            );
+        }
+        let want = if init == "forest" || init.starts_with("map:") {
+            1.0
+        } else {
+            0.0
+        };
+        assert_eq!(
+            (g.tree[pts[2]], g.vegetated[pts[2]]),
+            (want, want),
+            "{init}: ice 0.4999"
+        );
+        let r = m.vegetation.as_ref().unwrap().report();
+        assert_eq!(r["ice_glacier_points"].as_u64(), Some(2), "{init}");
+    }
+    // without the key the record has no count
+    let m = world(Some("mode = \"prognostic\"\ninit = \"forest\""), None);
+    assert!(m
+        .vegetation
+        .as_ref()
+        .unwrap()
+        .report()
+        .get("ice_glacier_points")
+        .is_none());
+    // a restart keeps the glaciers bare
+    let veg = "mode = \"prognostic\"\ninit = \"forest\"";
+    let mut a = world_ice(veg, None, Some(&file)).unwrap();
+    a.step();
+    let (arrays, scalars) = a.restart_state();
+    let mut b = world_ice(veg, None, Some(&file)).unwrap();
+    b.load_restart_state(&arrays, &scalars).unwrap();
+    let g = b.surface.as_ref().unwrap().vegetation.as_ref().unwrap();
+    for p in &pts[..2] {
+        assert_eq!(
+            (g.tree[*p], g.vegetated[*p]),
+            (0.0, 0.0),
+            "restart: glacier {p}"
+        );
+    }
+    // refused maps
+    let wrong = tmp("ice_wrong.npy");
+    crate::io::npy::write(&wrong, &vec![0.0f64; nlat * nlon], &[1, nlat, nlon]).unwrap();
+    let err = world_ice(veg, None, Some(&wrong)).err().unwrap();
+    eprintln!("wrong shape: {err}");
+    assert!(
+        err.contains("shape") && err.contains("ice_wrong.npy"),
+        "{err}"
+    );
+    let big = tmp("ice_big.npy");
+    let mut x = vec![0.0f64; nlat * nlon];
+    x[3] = 1.5;
+    crate::io::npy::write(&big, &x, &[nlat, nlon]).unwrap();
+    let err = world_ice(veg, None, Some(&big)).err().unwrap();
+    eprintln!("value 1.5: {err}");
+    assert!(
+        err.contains("outside") && err.contains("ice_big.npy"),
+        "{err}"
+    );
+    // an all-zero map changes nothing
+    let zero = tmp("ice_zero.npy");
+    crate::io::npy::write(&zero, &vec![0.0f64; nlat * nlon], &[nlat, nlon]).unwrap();
+    for init in ["forest", "diagnosed"] {
+        let veg = format!("mode = \"prognostic\"\ninit = \"{init}\"");
+        let mut with = world_ice(&veg, None, Some(&zero)).unwrap();
+        let mut without = world(Some(&veg), None);
+        for _ in 0..3 {
+            with.step();
+            without.step();
+        }
+        let (sa, sb) = (
+            with.surface.as_ref().unwrap(),
+            without.surface.as_ref().unwrap(),
+        );
+        let (ga, gb) = (
+            sa.vegetation.as_ref().unwrap(),
+            sb.vegetation.as_ref().unwrap(),
+        );
+        assert_eq!(ga.tree, gb.tree, "{init}");
+        assert_eq!(ga.vegetated, gb.vegetated, "{init}");
+        assert_eq!(sa.bucket, sb.bucket, "{init}");
+        assert_eq!(sa.snow, sb.snow, "{init}");
+        assert_eq!(
+            with.restart_state().0,
+            without.restart_state().0,
+            "{init}: restart arrays"
+        );
+    }
+    for f in [&file, &ones, &wrong, &big, &zero] {
+        std::fs::remove_file(f).ok();
+    }
+}
+
+#[test]
+#[ignore]
+fn ice_glaciers_stay_bare_after_diagnosed_start() {
+    let (file, pts) = ice_map("ice_diag.npy");
+    let mut m = world_ice(
+        "mode = \"prognostic\"\ninit = \"diagnosed\"\nyears = 1",
+        Some("6day"),
+        Some(&file),
+    )
+    .unwrap();
+    let steps = (6.0 * 86400.0 / m.dt()).round() as usize;
+    for _ in 0..steps {
+        m.step();
+    }
+    assert!(m.vegetation.as_ref().unwrap().diagnosed_day.is_some());
+    let g = m.surface.as_ref().unwrap().vegetation.as_ref().unwrap();
+    for p in &pts[..2] {
+        assert_eq!((g.tree[*p], g.vegetated[*p]), (0.0, 0.0), "glacier {p}");
+    }
+    let vegetated = g.vegetated.iter().filter(|&&v| v > 0.0).count();
+    eprintln!("day 6: {vegetated} points vegetated, the 2 glaciers bare");
+    assert!(vegetated > 0);
+    std::fs::remove_file(file).ok();
+}
+
+#[test]
+fn earth_ice_map_glaciers_at_cold_start() {
+    let ice = root().join("reference/derived/t21/land_ice.npy");
+    if !ice.exists() {
+        eprintln!(
+            "SKIP: {} missing (tools/fetch_reference.py --landice)",
+            ice.display()
+        );
+        return;
+    }
+    let base = std::fs::read_to_string(root().join("cases/bench/pv/t21_trial.toml")).unwrap();
+    // paths of the case are relative to the repository root
+    let r = root().display().to_string();
+    let mut s = base
+        .replace("\"reference/", &format!("\"{r}/reference/"))
+        .replace("\"cases/", &format!("\"{r}/cases/"));
+    assert!(s.contains("[surface.land]\n"));
+    s = s.replace(
+        "[surface.land]\n",
+        &format!("[surface.land]\nice = \"{}\"\n", ice.display()),
+    );
+    if let Some(i) = s.find("\n[vegetation]") {
+        s.truncate(i);
+    }
+    s.push_str("\n[vegetation]\nmode = \"prognostic\"\ninit = \"forest\"\n");
+    let m = from_config(&Config::parse(&s).unwrap()).unwrap();
+    let (map, _) = crate::io::npy::read::<f32>(&ice)
+        .map(|(d, sh)| (d.iter().map(|&x| x as f64).collect::<Vec<_>>(), sh))
+        .unwrap();
+    let sf = m.surface.as_ref().unwrap();
+    let g = sf.vegetation.as_ref().unwrap();
+    let (mut ice_land, mut land) = (0, 0);
+    for p in 0..sf.len() {
+        if sf.land_fraction[p] > 0.0 {
+            land += 1;
+            if map[p] >= 0.5 {
+                ice_land += 1;
+                assert_eq!((g.tree[p], g.vegetated[p]), (0.0, 0.0), "ice point {p}");
+            }
+        }
+    }
+    let r = m.vegetation.as_ref().unwrap().report();
+    eprintln!("Earth T21: {ice_land} of {land} land points glacier by the ice map");
+    assert_eq!(r["ice_glacier_points"].as_u64(), Some(ice_land as u64));
+    assert!(ice_land > 0);
 }
