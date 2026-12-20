@@ -6194,6 +6194,26 @@ The advisor's role is now held by the coordinating Opus session, which rules for
   with the owner. It sits beside the known failure of the P5 gate's Northern Hemisphere snow row as a **candidate cause,
   not a shown one**.
 
+Third set (coordinator for the owner, 2026-12-20, after the independent review of PR #103, verdict "merge-ready after
+the listed fixes"):
+- **R8, glaciers for vegetation:** a cell is glacier (f = v = 0, not scored) where the model's own description of the
+  planet says land ice (surface input, land-ice fraction or albedo map, ice data in the Earth case; file:line). A case
+  file describing a planet's ice sheets is allowed (owner rule 5); no Earth-only code. Snow ≥ snow_cap stays as a second,
+  dynamic criterion. Vegetation on only. **If the model has no land-ice description at all, stop and report the options
+  instead of building one.** The running judged T42 segments are not restarted (their Antarctic vegetation is recorded;
+  Antarctica is out of the score); the rule applies to the forest/desert starts of step 9 and every later run. Test: on
+  the Earth surface input every cell the model marks as land ice is glacier at a cold start.
+- **R9, restart tests:** a bitwise restart test with `diagnose = true` restarting before the diagnosed start, and one
+  for the synchronous path (`veg_last` and the daily relaxation); ignored/release tests allowed; run them.
+- **R10:** a ragged `veg_steps` tail in a restart is an error (restart refused with a clear message), with a test; split
+  `primitive/mod.rs` below 700 lines without changing behaviour.
+- **R11:** merge `origin/main` into `pv-3d` (all entries and questions of both sides kept); at the merged HEAD
+  `scripts/check`, `scripts/regress --against origin/main --threads "1 4"` (PASS/FAIL and run time recorded), and the
+  ignored vegetation tests; fix what fails, never weaken a test.
+- **R12, label:** step 7's judged T42 map is produced by `out/pv/toyclim_10a` (10a500a = vegetation on the frozen
+  Earth's physics e1153d6); stated in the PR text and in the acceptance when written; the PR's regress statement names
+  the commit at which it was measured.
+
 **Done for ruling 1:** `out/pv/scripts/t42_seg3.sh` started with `nohup` on 2026-12-20 at 14:55 local (PID 3504118). It
 waits for segment 2's model (PID 3458575), then checks that the log ends with "done:", that `restart/restart.json`
 exists, that `run_health.json` has `steps_above_limit` 0 and `model_day` 2922, and that `diagnostics.csv` has no
