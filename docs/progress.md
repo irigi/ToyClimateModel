@@ -52,6 +52,8 @@ unchanged beyond sampling. Daily-mean top-of-atmosphere sunlight per T42 latitud
 0.0129 W/m² (sampling of the 96 steps × 128 longitudes), 7.0e-4 W/m² in the annual mean per latitude, 5e-5 W/m² globally
 (entry "2026-12-18 (Q56-5)"). No rerun.
 
+**Owner rulings of 2026-12-20** (entry of that name): the coupled Earth's warming past 292 K is a known limitation, the run continues to equilibrium and the gate Earth's viewer year is the showcase; `release_cape` stays off; THAI Ben 1 counts as failed (three failed benchmarks: P8 cannot be accepted, its tools are still built); g = 4 and S0 = 2000 are outside the tested range; question 170: option (c) after the papers. One working session at a time from today.
+
 **The plan is `SPEC.md`.** Part I (M0–M6) is accepted; Part II (§9) is milestones **P0–P11**.
 P0–P6 are closed or accepted; PRs are merged by the owner. P0–P9 and PV are
 authorised; P10 runs in parallel; P11 needs a go-ahead. The "M7–M11 first steps" are a **prototype** (SPEC.md
@@ -5844,6 +5846,105 @@ Analysis only (Python, one thread). `scripts/check` before the push.
 ### Running
 Coupled chain segment c1 (years 50–60, 8 threads, `timeout 22h`), then c2/c3 or the viewer year by itself. Night order,
 items 2–3, follow in this entry.
+
+## 2026-12-20 — Owner rulings after the advisor's handover: the coupled drift, questions 160–165 and 170 (branch `owner-rulings-2026-12-20`)
+
+The advising session (Fable) has ended; from today one working session runs at a time, coordinated by an Opus session
+(`docs/handover-2026-12-18.md` stays the reference for each line of work). The rulings below were proposed by the
+coordinating session from the evidence in the entries named and given by the owner on 2026-12-20. The questions
+numbered 160–165 and 170 live on their branches (`bench-gray`, `release-cape-t42`, `p10-q170-note`); each line's
+session marks them ruled there, quoting this entry. Docs only; no code, default, criterion or SPEC.md change.
+
+- **Ruling 1, the coupled Earth's drift** (entry "2026-12-19 (Q56-6)", segment c3: years 71–80 above 292 K, final year
+  292.38 K, +0.35 K/decade, net TOA +0.87 W m⁻², estimated equilibrium 293.2–293.4 K). Option (a) of the handover
+  (section 5, item 2): **recorded as a known limitation**, with the same cause as the 4.91 K per doubling (ruling 1 of
+  2026-12-19). No retuning; Earth stays frozen.
+  - **Showcase Earth:** the gate Earth's viewer year `out/q56/gate_view` (prescribed SST). No viewer year is made from a
+    coupled state that is still warming (the viewer shows only an equilibrated climate).
+  - **The coupled run continues to equilibrium** (run over 24 h: approved). Same binary (`out/q56/toyclim_defaults`,
+    e1153d6), same case, from c3's restart, in segments of 10 years like c1–c3, with **no stop on the 284–292 K band**;
+    it stops when `tools/equilibrium.py` reports EQUILIBRATED at a segment's end, on a heat residual or an instability,
+    or after 40 more years (segment c7), whichever comes first. The coupled viewer year then runs from the last restart,
+    by the existing viewer cases (`coupled_t42_view{1,2,3}.toml`, the 44 stations). Its final T_s is recorded beside
+    the band, which is not changed.
+- **Ruling 2, question 161** (`release_cape` on the T42 Earth, entry 2026-12-19 on `release-cape-t42`): **agreed, the
+  default stays 0 (off)** for every planet; the key stays available as ruled on question 91; the tested pressure range
+  is unchanged. The optional 5-year release run is **not** made.
+- **Ruling 3, the line between a failed benchmark and a range limit.** A benchmark run that **completes and disagrees**
+  with its published result is a **failure of the model**, whatever its final temperature. A run that **cannot be
+  completed** (crash, humidity abort) in a regime outside the tested range is recorded as **outside the tested range**,
+  not counted. The tested range is defined by runs that passed, so it is not used to excuse a run that failed.
+  - **Question 160:** item 9 (pressure sweep) **confirmed NOT MET** on the two points in range (1 and 3 bar).
+  - **Question 163:** THAI Ben 1 **counts as failed** (228.3 K against 209.5–223.5 K; the run completed). With items 1
+    and 9 that is **three failed benchmarks: P8 cannot be declared accepted** (SPEC.md §9, P7 acceptance). P8's tools
+    are still built (owner rule 3). No fix and no tuning on the benchmarks (owner rule 6); the three failures are
+    recorded and ranked for a later choice.
+  - **Question 162 (g = 4) and question 164 (S0 = 2000):** **outside the tested range, not counted**, as the 0.3-bar
+    point (ruling 4 of question 91). The g = 4 case is **not** run with `release_cape`. The S0 sweep is judged on
+    600 / 1000 / 1360.
+  - **Question 165:** option **(a), the full KS15 run at T42, 4 Ω_E, 3000 days** (spin-up 1500, mean 1500), approved
+    over 24 h. Threads chosen by the session after timing a short stretch (the machine is otherwise lightly loaded);
+    it gives way to the coupled Earth run if cores run short.
+- **Ruling 4, question 170** (old sea floor, design note `docs/plans/p10-q170-old-margins.md` on `p10-q170-note`):
+  **option (c)**, the trench that migrates into the old basin, **after** Baes et al. 2011, Duarte et al. 2013 and
+  Chertova et al. 2014 have been read for a rate; option (e) is not built (its trigger has no source). Low priority:
+  after the vegetation and maps lines are recorded.
+
+**Order of work from today (one session at a time):** vegetation (write up the finished T21 `gdd_a11` trial and T42
+segment 1, which reached Courant 1.41 near day 1410; independent review of #103), maps (step 9 on the gate year,
+the box-step fault of `out/final/process_run.sh`, the PR for `p8-stations`), the merges, the Earth's continued
+coupled run, then other planets (Q165 run), storms, plates and relief.
+
+### Coordinator rulings later on 2026-12-20 (vegetation, entry "2026-12-20 — PV in 3-D" on `pv-3d`)
+
+- Rulings 1–6 of that entry (segment 3 to day 3652.5; Antarctic start recorded; the net-TOA attribution; question 181
+  snowy forest too dark; the PV-off land as an Earth limitation) were given by the coordinator and are recorded there.
+- **Ruling 7, what the attribution means.** Of the +4.53 W m⁻² clear-sky SW over land with vegetation on (against the
+  gate Earth), +2.99 is snow-free land darker than the PV-off land's single 0.15/0.30, +1.54 snow masking north of
+  30°N (an estimate from monthly means). Two consequences:
+  - the frozen Earth's energy balance was tuned with land that is too bright where it is forested, so **PV cannot become
+    the default without a new Earth tuning**; that is an owner decision after the PV acceptance, not before;
+  - **the PV acceptance is judged on the vegetation map** (guide, prescribed SST), as planned; the energy shift is
+    reported beside it, not a criterion.
+  - Before the acceptance is written, the model's snow-free broadband albedo per class is checked against a published,
+    openly readable observational table (MODIS by land-cover class); if none can be opened, the session names the
+    source it would need and records the check as not done.
+- **For the owner (rule 4):** the PV-off Earth's land surface (one albedo everywhere, snow over the whole cell) is
+  outside the observations both for snow-free forest (too bright) and snowy forest (0.79 against 0.36–0.39). It is a
+  candidate cause of the P5 gate's failed northern-snow row. Nothing changes while Earth is frozen.
+
+### Coordinator rulings later on 2026-12-20 (maps, entry "2026-12-20 — P8 step 9 on the gate Earth year" on `p8-stations`, PR #128)
+
+- Rulings R1–R7 of that entry were given by the coordinator and are recorded there: question 129's correlation row
+  NOT MET on the gate year (`--orographic` stays off); wind95 MET 13/17; DTR NOT MET and closed (model's near-surface
+  diurnal range, −3.1 K at all 35 stations); rain rows NOT MET with only 2 of 17 held-out stations scorable; questions
+  193 (another hourly-gauge source) and 194 (land-tile sampling, declared in advance, scored on the coupled viewer year).
+
+### Coordinator rulings later on 2026-12-20 (other planets, entry "2026-12-20 — P7: owner rulings …" on `bench-gray`)
+
+- R1–R4 there: the three failures ranked (item 1, item 9, Ben 1); a benchmark is judged on the current default model,
+  older results kept beside it, both ways; item 7 (obliquity 0–90°) queued on main abfcd17 after the vegetation runs.
+- **Item 9's transport check (KS15 Fig. 14a/15a):** the model's poleward MSE transport rises with mass as the paper's
+  (+21 % against +27 %, reading error ±0.2 PW), but its pole warms half as much (4.1 against about 8 K). The dynamics'
+  response is not where the model differs; heat reaching the polar column aloft but not the ground is the leading
+  hypothesis for items 1 and 9 together. **Next deciding measurement, after item 7:** rerun the 1 and 3 bar cases
+  with the vertical MSE flux at 400–600 hPa saved, against KS15 Fig. 15a (red); then the night-side level budget of
+  item 1 against Merlis & Schneider. No fix before both are measured.
+
+### The frozen Earth's known limitations, ranked by the coordinator (2026-12-20; for the owner's next physics choice)
+
+Evidence only; nothing changes while Earth is frozen. Each item names the entry that measured it.
+1. **Rain over dry land far too high.** Model ÷ GPCP at the station cells: median 1.47, Riyadh 5.3, Tamanrasset 4.7
+   (P8 step 9 entry, `tcm-wt-maps/out/final/gate/gpcp_check.txt`); the Sahara 3× observed already on bare land (PV
+   entry of 2026-12-19). It turns deserts green in PV and wets every downstream product (maps, rivers, stations).
+2. **Climate sensitivity 4.91 K per doubling** (Q56-6), from the cloud terms; the coupled Earth settles about 1.3 K
+   above 292 K (ruling 1 above).
+3. **Cloud cover 0.567 against CERES about 0.67**, compensated in the longwave (handover section 8); PR #65 (cloud water)
+   is the planned remedy, a new Earth tuning.
+4. **Land surface without vegetation outside the observations** (ruling 7 above): too bright snow-free forest, snowy
+   forest 0.79 against 0.36–0.39; candidate cause of the P5 northern-snow row.
+5. **Near-surface diurnal temperature range too small**, −3.1 K at all 35 stations (P8 step 9).
+A next Earth tuning, if the owner orders one, should take these together, not one at a time.
 
 ## Open questions for the owner
 
