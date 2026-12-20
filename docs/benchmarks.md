@@ -134,9 +134,10 @@ from the zonal means of ASR − OLR and of L(E − P), Gaussian weights; 1 m sla
   pole warms too little and the equator too much. Polar column: +5.7 K at σ 0.99, +8.3 K at σ 0.51, +15.3 K at σ 0.31 —
   the extra heat stays aloft; no polar surface inversion in either run (T_s within 1 K of the lowest level). Equatorial
   column: +5.1 K at σ 0.99, −10.3 K at σ 0.31 (the tropical lapse rate steepens with no convection scheme). Implied
-  poleward transport at 47°: total 5.80 → 6.98 PW (+20 %), dry 2.76 → 4.99 PW (+81 %), latent 3.04 → 1.99 PW (−35 %);
-  at 75°: total 1.40 → 1.65 PW.
-- Diagnosis (my reading): more transport does reach the polar column (+0.25 PW at 75°), but it warms the upper polar
+  poleward transport across 44.3° (a row edge; first written as "47°", corrected 2026-12-20): total 5.80 → 6.98 PW (+20 %),
+  dry 2.76 → 4.99 PW (+81 %), latent 3.04 → 1.99 PW (−35 %); peak (33°) 6.18 → 7.50 PW (+21 %); across 72.0° (first
+  written as "75°"): total 1.40 → 1.65 PW.
+- Diagnosis (my reading): more transport does reach the polar column (+0.25 PW across 72°), but it warms the upper polar
   troposphere and is radiated from there; the surface follows less. As in item 1, heat carried horizontally does not
   reach the ground where there is no local convection. The equatorial excess (+1.5 K above the paper's step) is a
   separate tropical lapse-rate effect of running without a convection scheme, as the paper's mass sweep does.
@@ -147,6 +148,33 @@ from the zonal means of ASR − OLR and of L(E − P), Gaussian weights; 1 m sla
   transcribed; the note holds only Fig. 8b's eddy MSE peak for rotation) against the +20 % here. If the paper's
   transport rises much more, the dynamics decide it; if it rises similarly, the vertical coupling does (then the same
   level budget as item 1, at the pole of the 3-bar run).
+- **Deciding measurement done (coordinator ruling R4, 2026-12-20; offline).** KS15 (arXiv:1407.6349v2, p. 13): Fig. 14a,
+  poleward *eddy* MSE flux against latitude for 0.1–100 bar; Fig. 15a (blue), its maximum against p_s. No table; read
+  off the rendered page at 400 dpi, reading error ±0.2 PW per value (±0.3 PW where curves cross). Readings:
+  | | 1 bar | 3 bar | change |
+  |---|---|---|---|
+  | KS15 eddy MSE flux, maximum (Fig. 15a; Fig. 14a, at ≈ 33–35°) | 5.6 | 7.1 | +27 % (range +17 … +38 %) |
+  | KS15, at 44° (Fig. 14a) | 4.9 | 5.5 | +12 % (range +3 … +22 %) |
+  | KS15, at 55° (Fig. 14a) | 3.1 | 3.5 | +13 % (±10 %) |
+  | KS15, at 72° (Fig. 14a) | 0.6 | 0.7 | ≈ +15 % (±40 %) |
+  | model, total (ASR − OLR), peak at 33° | 6.18 | 7.50 | +21 % |
+  | model, total, across 44.3° | 5.80 | 6.98 | +20 % |
+  | model, total, across 55.4° | 4.26 | 5.09 | +19 % |
+  | model, total, across 72.0° | 1.40 | 1.65 | +18 % |
+  The paper splits no dry and latent part for the mass sweep (Fig. 9b does it only for the flux sweep), so our +81 % dry
+  / −35 % latent has no published counterpart. Ours is the total (eddy + mean); KS15 state that the eddy part dominates
+  in all mass cases (p. 13, "In all cases the mass flux is dominated by the eddy component").
+  **Reading:** the relative increase 1 → 3 bar is the same within the reading error (+18 … +21 % against +12 … +27 %).
+  The horizontal transport's *response* to mass is therefore not where the model departs from the paper, and the
+  dynamics alternative is not supported. KS15 explain their surface warming by a *falling vertical* MSE flux at
+  400–600 hPa (Fig. 15a red: ≈ 6.4 → 5.6 PW, 1 → 3 bar, ±0.2) that lets the surface "accumulate more heat" (p. 13); in
+  the model the polar surface warms 4.1 K against the paper's ≈ 8 K (Fig. 14b: pole ≈ 259 → 267 K; equator ≈ 301 →
+  304.5 K) with the same added transport. This is consistent with the shared-cause hypothesis (vertical coupling of
+  transported heat to the surface) and does not prove it. A second difference, measured but not explained: at 1 bar the
+  model carries about 1.4× (55°) to 2.3× (72°) the paper's eddy flux poleward of 50°, yet has the same equator − pole
+  contrast (40.0 against ≈ 42 K); the polar surface is less sensitive to the heat it receives, the same pattern again.
+  The measurement that would test the hypothesis directly: the model's vertical MSE flux at 400–600 hPa against Fig.
+  15a red (needs ω and MSE output, a rerun of the 1 and 3 bar cases; not done).
 
 **Rank 3 — item 3, THAI Ben 1** (`thai/ben1_land_t21`, `out/bench/thai_ben1_accept`).
 - Measured against published: global T_s 228.3 K against 213–220 K, widened 209.5–223.5 (Turbet et al. 2022, Table 4):
@@ -167,7 +195,8 @@ from the zonal means of ASR − OLR and of L(E − P), Gaussian weights; 1 m sla
   day / night mean T_s or the T_s maps of Turbet et al. (2022) (not transcribed; the note holds only Table 4) against
   260.3 / 194.2 K.
 
-**Why this order:** item 1 is diagnosed best (vertical sections against Fig. 13a, same physics as the paper) and may share
-its cause with item 9, so one physics choice could address two failures; item 9 points the same way but its deciding
+**Why this order** (accepted by the coordinator for the owner, ruling R1 of 2026-12-20; the shared cause of items 1 and 9
+is a **hypothesis, not a finding**): item 1 is diagnosed best (vertical sections against Fig. 13a, same physics as the
+paper) and may share its cause with item 9, so one physics choice could address two failures; item 9 points the same way but its deciding
 number (the paper's transport) is not yet read; Ben 1 is the smallest miss (4.8 K beyond the widened range), uses other
 radiation, and its two candidate causes are not yet separated.

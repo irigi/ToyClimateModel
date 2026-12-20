@@ -5931,7 +5931,9 @@ record cases added: the T42 timing and the S0 2000 copy with 5-day output.
 declared accepted; P8's tools are still built. g = 4 and S0 = 2000 are outside the tested range, not counted (162, 164).
 The three failures are ranked for a later physics choice in `docs/benchmarks.md` (entry "2026-12-20 — P7: owner rulings").
 
-**Running:** the full T42 4 Ω_E run (question 165, option (a), approved 2026-12-20). **Not done:** items 4–8.
+**Running:** the full T42 4 Ω_E run (question 165, option (a), approved 2026-12-20); the item 7 launcher (five obliquity
+cases on main abfcd17, starts when the vegetation runs have ended). **Not done:** items 4, 5, 6, 8 and Hab 1 (scheduled by
+the coordinator).
 Nothing tuned, no default changed.
 
 **Disk:** 11.4 GiB freed on the owner's request; release builds only since. `reference/derived` copied (42 MB) and
@@ -5957,7 +5959,7 @@ Questions 160, 162–165 are marked ruled below; `docs/benchmarks.md` table and 
 **Ranking of the three failures** (owner rule 6; saved output only, `docs/benchmarks.md`, last section): 1. item 1,
 2. item 9, 3. Ben 1. New measurements from saved climatologies (no run):
 - Item 9, 1 → 3 bar: polar T_s +4.1 K, equatorial +5.6 K (the paper implies ≈ +9 and +4); polar air +5.7 K at σ 0.99
-  but +15.3 K at σ 0.31; implied poleward transport at 47° 5.80 → 6.98 PW (+20 %; dry +81 %, latent −35 %).
+  but +15.3 K at σ 0.31; implied poleward transport across 44° 5.80 → 6.98 PW (+20 %; dry +81 %, latent −35 %).
   Reading: the extra heat reaches the polar column aloft but not the ground — the same pattern as item 1's night side
   (warm aloft, cold near the ground). Suspect shared by 1 and 9: vertical coupling of transported heat to the surface
   (boundary-layer mixing under stable layers, gray longwave). Deciding: level heating budgets; KS15's transport figure.
@@ -5982,6 +5984,58 @@ contained in bench-gray (nothing to merge).
 default, criterion or SPEC.md change.
 
 **Files touched:** `docs/benchmarks.md`, `docs/progress.md`, `cases/bench/kaspi_showman2015/ks15_rot4_dt5_p2_t42.toml` (new).
+
+### Rulings (coordinator for the owner, 2026-12-20)
+
+- **R1** Ranking accepted as given (item 1, item 9, Ben 1); the shared cause of items 1 and 9 is stated as a hypothesis,
+  not a finding.
+- **R2** (guide decision 4, obliquity 90°) A benchmark is judged on the current default model. `star_bands` became the
+  default by Earth tuning, not by any fit on Linsenmeier, so a rerun on the defaults is a fair test: if 90° passes now it
+  counts as MET; the NOT MET of 2026-12-15 stays in the record as the older model's result, both numbers side by side.
+  In reverse, a benchmark that passed on an older model and fails on the defaults counts as failed.
+- **R3** Item 7 next: a release binary of origin/main, a launcher that waits until no vegetation process
+  (`out/pv/toyclim_10a` in `tcm-wt-veg`) has existed for 10 minutes, then the item 7 cases one after another at 4
+  threads, nice; case files with expected results committed before the start.
+- **R4** The deciding measurement for item 9, offline: KS15's poleward heat transport against atmospheric mass,
+  compared with ours.
+- Not now: items 4, 5, 6, 8 and Hab 1 (listed below with cost estimates; the coordinator schedules them).
+
+**R3 done.** Binary `tcm-wt-physfix/out/physfix/bin/toyclim_main_abfcd17`: origin/main **abfcd17**, built release from a
+detached worktree `tcm-wt-physfix2/out/main_wt` (git-ignored, so `meta.json` records abfcd17eeef1; a first build from a
+`git archive` copy inside this folder would have recorded bench-gray's hash and was discarded), 2 jobs, nice 19,
+84 s. Smoke test: 1 hour of o00, o54 and o90 each loads and runs. Cases (copies of the obliquity benchmark case
+`lin15_e00o60_t21.toml` with only the obliquity and name changed; the criterion as read and the expectations are in
+each header, committed 3fb6760 and pushed before the start): `cases/bench/linsenmeier2015/lin15_def_o{90,60,54,23p5,00}_t21.toml`,
+run in that order (90° first, R2's question). Launcher `tcm-wt-physfix/out/bench/item7_launcher.sh`, started 16:52
+with nohup (PID 3826175); it polls every 30 s, logs to `out/bench/item7_launcher.log` and appends to `out/bench/done.txt`;
+4 threads, nice 10, `timeout 8h` per case. Cost estimate (not measured): 3600 days at T21 with both shortwave keys ≈ 7.8
+min per model year on 8 threads (11.1 min before the 30 % speed-up), so about 2.5 h per case on 4 threads, about 12–13 h
+for the five; with the vegetation's end near 23:00, done about midday on 2026-12-21.
+
+**R4 done** (`docs/benchmarks.md`, rank 2): KS15 p. 13, Fig. 14a (eddy MSE flux against latitude, 0.1–100 bar) and
+Fig. 15a (its maximum, blue; vertical MSE flux at 400–600 hPa, red), read at 400 dpi, ±0.2 PW. 1 → 3 bar: maximum
+5.6 → 7.1 PW (+27 %, range +17 … +38 %), at 44° 4.9 → 5.5 (+12 %), at 55° 3.1 → 3.5 (+13 %). Model (total transport): peak
+6.18 → 7.50 (+21 %), across 44.3° 5.80 → 6.98 (+20 %), across 55.4° 4.26 → 5.09 (+19 %). The relative increase is the
+same within the reading error, so the dynamics' response to mass is not where the model departs; the paper warms its
+surface through a falling vertical MSE flux (Fig. 15a red ≈ 6.4 → 5.6 PW) and its pole by ≈ 8 K, ours by 4.1 K with the
+same added transport. Consistent with the hypothesis of a shared cause with item 1, not a proof. Also measured: at 1 bar
+the model carries 1.4× (55°) to 2.3× (72°) the paper's eddy flux poleward of 50°, with the same equator − pole contrast.
+The paper gives no dry/latent split for the mass sweep. Correction: the latitudes first written "47°" and "75°" are the
+row edges 44.3° and 72.0° (values unchanged).
+
+**Remaining benchmark items (not started; cost estimates, not measurements, from the guide's timings):**
+- Item 6, Yang et al. (2013): S = 1200 / 1600 / 2000 W m⁻², 12 690 s per 1800 d each (both keys, shared machine), then
+  continued until |net TOA| < 1 W m⁻²: ≈ 3.5 h per point per 1800 d, 10–20 h in all.
+- Hab 1 (item 3): rerun `q46/hab1_keys_both.toml` on the defaults, ≈ 8 h (28 806 s measured on a shared machine); then
+  day, night and cloud cover against Sergeev et al. (2022).
+- Item 4, Haqq-Misra et al. (2018): read Kopparapu et al. (2017) Table 1 (arXiv:1705.10362) and write the
+  classification rule first; two new periods (> 20 d, < 5 d) of 1800 d beside the existing 8.83 d: ≈ 4–8 h per run
+  (not timed at those periods).
+- Item 8 (record only): fetch Bolmont et al. (2016); settle whether Boutle's 881.7 W m⁻² is the flux at a or the orbit
+  mean; the rsdt unit check (factor 1.0483 at e = 0.3) needs a short run; two cases, odd and even orbits analysed
+  separately (the 3:2 trap): ≈ 1 h of reading, ≈ 6–10 h of runs.
+- Item 5, Shields et al. (2013): three points per star first ≈ 22 h (guess); the full sweep ≈ 52 h (guess): over 24 h,
+  needs the owner's word.
 
 ## Open questions for the owner
 
