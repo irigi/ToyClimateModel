@@ -5927,9 +5927,11 @@ Reference Ω_E (2026-12-15): 40.4 K. Other results:
 **Fixes to case files:** `allow_inconsistent = true` in the three S0 cases, which the configuration refused at load. Two
 record cases added: the T42 timing and the S0 2000 copy with 5-day output.
 
-**Failed benchmarks: 3** (items 1, 9, Ben 1). More than two block P8 unless the owner rules otherwise (questions 160, 163).
+**Failed benchmarks: 3** (items 1, 9, Ben 1), **confirmed by the owner on 2026-12-20** (questions 160, 163): P8 cannot be
+declared accepted; P8's tools are still built. g = 4 and S0 = 2000 are outside the tested range, not counted (162, 164).
+The three failures are ranked for a later physics choice in `docs/benchmarks.md` (entry "2026-12-20 — P7: owner rulings").
 
-**Not done:** the full T42 4 Ω_E run (owner's word, question 165); g = 4 with the release (question 162); items 4–8.
+**Running:** the full T42 4 Ω_E run (question 165, option (a), approved 2026-12-20). **Not done:** items 4–8.
 Nothing tuned, no default changed.
 
 **Disk:** 11.4 GiB freed on the owner's request; release builds only since. `reference/derived` copied (42 MB) and
@@ -5944,21 +5946,28 @@ Nothing tuned, no default changed.
 Latest ruling each; history in [open-questions.md](progress/open-questions.md), closed ones in
 [closed-questions.md](progress/closed-questions.md).
 
-164. **Item 2, S0 2000: humidity abort above the tested temperature range** (docs/benchmarks.md, item 2). The run
+164. **Ruled 2026-12-20 (ruling 3 of the entry "2026-12-20 — Owner rulings after the advisor's handover"): "outside the
+    tested range, not counted … The S0 sweep is judged on 600 / 1000 / 1360."** Closed as ruled.
+    **Item 2, S0 2000: humidity abort above the tested temperature range** (docs/benchmarks.md, item 2). The run
     stops on day 199.2 at the supported humidity limit (q > 0.1 for 101 steps; recorded, not raised); a copy with
     5-day output stops at the same step. Global T_s 312.5 K on day 195, still rising (net TOA +10 W/m²), above the
     tested range 285–302 K from about day 30. Do you rule it like item 9's 0.3 bar point (outside the tested range,
     not a failure; the S0 sweep judged on 600 / 1000 / 1360: 52.0 / 47.2 / 40.4 K against the paper's 45.5 / 46.5 /
     42 K), or count it?
 
-165. **Item 2, 4 Ω_E at T42: the full run is ≈ 44 h** (docs/benchmarks.md, item 2). The jet count is not resolved at
+165. **Ruled 2026-12-20 (ruling 3): "option (a), the full KS15 run at T42, 4 Ω_E, 3000 days (spin-up 1500, mean
+    1500), approved over 24 h."** Closed as ruled; the run is case `ks15_rot4_dt5_p2_t42` (entry "2026-12-20 — P7: owner
+    rulings on questions 160–165 recorded").
+    **Item 2, 4 Ω_E at T42: the full run is ≈ 44 h** (docs/benchmarks.md, item 2). The jet count is not resolved at
     T21 (one jet per hemisphere; KS15 Fig. 5 several). The 30-day T42 timing (dt 5 min, 2 threads) took 1 572 s, no
     abort, largest Courant 0.35. 3000 days (spin-up 1500 + mean 1500, as KS15) would take ≈ 44 h on 2 threads,
     over the 24-hour limit. Options: (a) run it as is (≈ 44 h on 2 threads, or ≈ 22–25 h on 4, not measured);
     (b) a shorter run, e.g. 1500 d with the mean over 750–1500 (≈ 22 h on 2 threads), judged as a jet count only;
     (c) leave the jet count not resolved. Your word is needed for (a) or (b).
 
-163. **THAI Ben 1 acceptance run: NOT MET — the third failed benchmark** (docs/benchmarks.md, item 3; STOP AND
+163. **Ruled 2026-12-20 (ruling 3): "THAI Ben 1 counts as failed (228.3 K against 209.5–223.5 K; the run completed).
+    With items 1 and 9 that is three failed benchmarks: P8 cannot be declared accepted."** Closed as ruled.
+    **THAI Ben 1 acceptance run: NOT MET — the third failed benchmark** (docs/benchmarks.md, item 3; STOP AND
     REPORT). Main 9938585 (star_bands default), 1098 d, mean 366–1098, 2 threads, 3 829 s. Measured: global T_s
     228.3 K against the widened 209.5–223.5 K (Turbet et al. 2022, four models 213–220): 4.8 K too warm; albedo
     0.2635 (inside 0.255–0.315); OLR 166.2 (0.2 above 158–166). With items 1 and 9 that makes three, and more than
@@ -5966,7 +5975,9 @@ Latest ruling each; history in [open-questions.md](progress/open-questions.md), 
     model checks only at the start (warned at day 0.01, 284.7 K). Do you count Ben 1 as failed (P8 blocked), or rule
     it outside the tested range like item 9's 0.3 bar point? No fix, no tuning until you answer.
 
-162. **Item 2, g = 4: below the tested pressure range** (docs/benchmarks.md, item 2). KS15 keep Earth's atmospheric
+162. **Ruled 2026-12-20 (ruling 3): "outside the tested range, not counted … The g = 4 case is not run with
+    `release_cape`."** Closed as ruled.
+    **Item 2, g = 4: below the tested pressure range** (docs/benchmarks.md, item 2). KS15 keep Earth's atmospheric
     mass, so g = 4 m/s² gives p_s = 0.408 bar, below the tested range 0.5–3 bar. The run (no release, the default) went
     non-finite on day 6.3: vertical Courant number 3751 at σ 0.10, 13.8° latitude, the same signature as the 0.3 bar
     crash of question 91. Getting this point needs `release_cape` in the case, which is not the default (question 161
@@ -5974,7 +5985,9 @@ Latest ruling each; history in [open-questions.md](progress/open-questions.md), 
     range, not a failure; the gravity sweep judged on g 9.8 → 16 alone), or do you want it run with `release_cape =
     8000` in the case file as a record?
 
-160. **P7 item 9: the pressure sweep judged on 1 → 3 bar alone** (entry 2026-12-18 "P7 benchmarks, items 1, 2 and 9";
+160. **Ruled 2026-12-20 (ruling 3): "item 9 (pressure sweep) confirmed NOT MET on the two points in range (1 and 3
+    bar)."** Closed as ruled.
+    **P7 item 9: the pressure sweep judged on 1 → 3 bar alone** (entry 2026-12-18 "P7 benchmarks, items 1, 2 and 9";
     `docs/benchmarks.md`). With 0.3 bar outside the tested range (ruling 4), two points remain. Measured (T21, days
     1500–3000): equator − pole rows 40.0 → 40.1 K (bands 36.0 → 36.1), paper 42 → 37 K; equatorial T_s 306.0 → 311.5 K,
     paper 301 → 305. Recorded **NOT MET** by P-2 (sweeps by sign): the contrast does not fall. That makes **two** failed
