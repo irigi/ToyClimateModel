@@ -5798,6 +5798,10 @@ Latest ruling each; history in [open-questions.md](progress/open-questions.md), 
     The brief's condition for proposing the default is not met. **Proposal:** keep `release_cape = 0` (off) as the
     default for every planet, the key available as ruled on question 91; tested pressure range unchanged. Do you agree?
     Optional: a 5-year release run (~18 h, 3 threads) to see whether the lost row is noise.
+    **Ruled 2026-12-20 (ruling 2 of the entry "2026-12-20 — Owner rulings after the advisor's handover: the coupled drift,
+    questions 160–165 and 170", branch `owner-rulings-2026-12-20`): "agreed, the default stays 0 (off) for every planet;
+    the key stays available as ruled on question 91; the tested pressure range is unchanged. The optional 5-year release
+    run is not made."** Closed as ruled; nothing changed on this branch but this note.
 
 200. **P10 G2: the grid is the continental margins; the smooth rule is worse on Earth** (entry 2026-12-18 "P10 G2
     step b, second pass"; STOP of the ruling on question 123). Measured: the whole edge excess is on margin edges
