@@ -17,18 +17,21 @@
 //!    distance from the bare margin to the nearest other bare margin on the side the coast moves into
 //!    (across the sea when it advances, across the land when it retreats), over a fan of rays ±60°
 //!    about the normal ([`FAN_DEG`]), searched to [`CAP_MAX`]/[`CAP`] s. The margin point is found by
-//!    marching from the pixel along the normal. Both caps are then smoothed over a few pixels. Wide oceans get room, narrow seas stay open. Pieces
-//!    that would still join two of the history's continents are undone (their changed pixels take
-//!    back the raster's type and height).
+//!    marching from the pixel along the normal. Both caps are then smoothed over a few pixels so
+//!    that they never exceed the raw cap at any pixel (the cap is a bound, ruling R1 of 2026-12-20).
+//!    Wide oceans get room, narrow seas stay open.
 //! 4. The pixel at p takes the relief and the type found at p' = p + δ n̂: z'(p) = z(p') (bilinear on the
 //!    raster), continental where χ(p') > ℓ. To first order χ(p') = χ(p) + |∇χ| δ, i.e. the margin is the
 //!    ℓ contour of χ + N with N = |∇χ| δ (the accepted design). ℓ is chosen so that the continental
-//!    area equals the history's, per world.
+//!    area equals the history's, per world. Pieces that would join two of the history's continents
+//!    are undone (their changed pixels take back the raster's type and height) and ℓ is chosen again
+//!    over the other pixels, until none joins (ruling R2 of 2026-12-20; [`level_and_undo`]).
 //! 5. The water volume and the solid volume ∫ z are brought to the history's (G1's sums) by
-//!    [`super::means::hold_volumes`] (one factor on land heights, one on sea depths).
+//!    [`super::means::hold_volumes`] (one factor on land heights, one on sea depths). A hold confined
+//!    to the taper band was measured and is reported, not applied (ruling R5 of 2026-12-20: on land
+//!    it would change heights by more than the band's own relief; question 203).
 //!
-//! Counted, not repaired: continental pieces that join two of the history's continents, and seas cut
-//! off from the ocean they belonged to.
+//! Counted, not repaired: seas cut off from the ocean they belonged to.
 //!
 //! The noise is seeded from the world's seed; every pixel is computed alone and every sum runs serially
 //! in pixel order, so the result does not depend on the thread count.
@@ -63,8 +66,10 @@ pub const CAP_MAX: f64 = 1.0;
 pub const FAN_DEG: [f64; 5] = [-60.0, -30.0, 0.0, 30.0, 60.0];
 /// The caps are made smooth fields: a minimum over ±[`CAP_MIN_PX`] pixels, then a mean over
 /// ±[`CAP_MEAN_PX`] **[choice]** (a cap that jumps between neighbouring pixels breaks the coast into
-/// pixel fragments).
-pub const CAP_MIN_PX: usize = 2;
+/// pixel fragments). The cap is a bound (ruling R1 of 2026-12-20): with the minimum's reach at least
+/// the mean's, every value the mean takes at a pixel is a minimum over a box that holds that pixel, so
+/// the smoothed cap is never above the raw one; the final cap is min(smoothed, raw) all the same.
+pub const CAP_MIN_PX: usize = 3;
 /// A ray's crossing counts as another margin only from this distance off the margin along the
 /// normal, in pixels **[choice]**: nearer, an oblique ray meets its own coast's pixel staircase.
 pub const HIT_MIN_PX: f64 = 2.0;
@@ -72,7 +77,10 @@ pub const CAP_MEAN_PX: usize = 3;
 /// Spectral slope of the displacement noise **[earth]**: fitted on ETOPO (`docs/tuning.md`).
 pub const COAST_BETA: f64 = 3.75;
 /// RMS displacement, in cell spacings **[earth]**: fitted on ETOPO (`docs/tuning.md`).
-pub const COAST_AMPLITUDE: f64 = 0.85;
+pub const COAST_AMPLITUDE: f64 = 0.9;
+/// Rounds of "choose ℓ, undo the pieces that join two of the history's continents" at most (ruling R2
+/// of 2026-12-20) **[choice]**; after the last the remaining joins are undone without a new ℓ (counted).
+pub const UNDO_ROUNDS: usize = 16;
 
 /// The settings of the coasts step.
 #[derive(Debug, Clone, Copy, PartialEq)]
@@ -120,6 +128,11 @@ pub struct CoastReport {
     /// Largest |δ| at a pixel whose land/sea changed \[cell spacings\]: a bound on how far a coast moved
     /// (the old coast lies between p and p').
     pub coast_move_max: f64,
+    /// Largest |δ| over all margin pixels after, whether their side changed or not \[cell spacings\].
+    pub margin_move_max: f64,
+    /// Largest |δ| − raw cap (the cap of its direction before smoothing, min(0.45 w, 1 cell)) over the
+    /// pixels within the taper \[cell spacings\]: ≤ 0 (ruling R1).
+    pub cap_excess_max: f64,
     /// Margin pixels after (a 4-neighbour of the other crust type).
     pub margin_pixels: usize,
     /// Shares of the margin pixels where the cap acted: in all, set by a narrow sea, by a narrow land,
@@ -133,9 +146,11 @@ pub struct CoastReport {
     /// Continental pieces after that join pixels of two or more of the history's pieces (forbidden; 0
     /// expected), and the pieces before and after (4-connected, longitude wrapped).
     pub joined: usize,
-    /// Pieces that joined two of the history's continents and were undone, and the pixels undone.
+    /// Pieces that joined two of the history's continents and were undone (over all rounds), the pixels
+    /// undone, and the rounds of "choose ℓ, check joins" (1: no join; ruling R2).
     pub joined_undone: usize,
     pub undone_pixels: usize,
+    pub undo_rounds: usize,
     pub pieces_before: usize,
     pub pieces_after: usize,
     /// Seas cut off: oceanic pieces after that are not the largest part of the history's oceanic piece
@@ -146,7 +161,137 @@ pub struct CoastReport {
     /// The raster's land and water volumes before the hold, relative to the history's.
     pub land_volume_before: f64,
     pub water_volume_before: f64,
+    /// The volume hold applied: one factor on all land heights and one on all sea depths
+    /// ([`hold_volumes`]), and the largest change it makes on land and at sea \[m\] (at the highest
+    /// peak, the deepest trench). Measured, not applied (ruling R5 of 2026-12-20): the hold confined to
+    /// the coasts' taper band, z(1 − c τ), its c for land and sea, the largest change it would make
+    /// \[m\], and the band's own relief (RMS of land heights and of sea depths where τ > 0) \[m\].
+    pub global_land_factor: f64,
+    pub global_water_factor: f64,
+    pub global_land_change_max: f64,
+    pub global_water_change_max: f64,
+    pub band_land_c: f64,
+    pub band_water_c: f64,
+    pub band_land_change_max: f64,
+    pub band_water_change_max: f64,
+    pub band_land_rms: f64,
+    pub band_water_rms: f64,
+    /// Targets, factors and errors of the hold applied.
     pub volumes: VolumeReport,
+}
+
+/// Per pixel, for the tests: δ \[rad\], the raw caps (sea, land) \[rad\], τ.
+#[cfg_attr(not(test), allow(dead_code))]
+pub(crate) struct CoastFields {
+    pub delta: Vec<f64>,
+    pub raw_caps: Vec<(f64, f64)>,
+    pub tau: Vec<f64>,
+}
+
+/// The level ℓ of `x` (per pixel) so that the continental area, `fixed` pixels keeping `fixed_cont`,
+/// equals `target` (serial, ranks with ties by index; to within one pixel).
+fn choose_level(
+    x: &[f64],
+    fixed: &[bool],
+    fixed_cont: &[bool],
+    area_of: &dyn Fn(usize) -> f64,
+    target: f64,
+) -> f64 {
+    let held: f64 = (0..x.len())
+        .filter(|&w| fixed[w] && fixed_cont[w])
+        .map(area_of)
+        .sum();
+    let target = target - held;
+    let mut order: Vec<usize> = (0..x.len()).filter(|&w| !fixed[w]).collect();
+    if order.is_empty() {
+        return 0.5;
+    }
+    order.sort_by(|&a, &b| x[b].total_cmp(&x[a]).then(a.cmp(&b)));
+    // no continental crust: nothing above the level; all of it: everything
+    let mut level = if target <= 0.0 {
+        x[order[0]] + 1.0
+    } else {
+        x[order[order.len() - 1]] - 1.0
+    };
+    let mut cum = 0.0;
+    for (k, &w) in order.iter().enumerate() {
+        if target <= 0.0 {
+            break;
+        }
+        let a = area_of(w);
+        if cum + a > target {
+            // take the pixel if that comes closer to the target
+            let take = k == 0 || cum + a - target < target - cum;
+            let (hi, lo) = if take {
+                (x[w], order.get(k + 1).map_or(x[w] - 1.0, |&v| x[v]))
+            } else {
+                (x[order[k - 1]], x[w])
+            };
+            level = 0.5 * (hi + lo);
+            break;
+        }
+        cum += a;
+    }
+    level
+}
+
+/// What [`level_and_undo`] found.
+pub(crate) struct Levelled {
+    pub level: f64,
+    pub cont: Vec<bool>,
+    /// Pixels set back to the raster's type (and height).
+    pub undone: Vec<bool>,
+    pub joined_undone: usize,
+    pub undone_pixels: usize,
+    pub rounds: usize,
+}
+
+/// ℓ chosen so the continental area is `target`, then (ruling R2) every piece that joins two of the
+/// history's continents (`before`) has its changed pixels set back and ℓ is chosen again over the
+/// others, until no join remains or [`UNDO_ROUNDS`] rounds are done (then the last joins are set back
+/// without a new ℓ).
+pub(crate) fn level_and_undo(
+    x: &[f64],
+    before: &[bool],
+    nlat: usize,
+    nlon: usize,
+    area_of: &dyn Fn(usize) -> f64,
+    target: f64,
+) -> Levelled {
+    let mut undone = vec![false; x.len()];
+    let (mut joined_undone, mut undone_pixels) = (0, 0);
+    let mut rounds = 0;
+    loop {
+        rounds += 1;
+        let level = choose_level(x, &undone, before, area_of, target);
+        let mut cont: Vec<bool> = (0..x.len())
+            .map(|w| if undone[w] { before[w] } else { x[w] > level })
+            .collect();
+        let bad = joined_pieces(before, &cont, nlat, nlon);
+        if !bad.is_empty() {
+            joined_undone += bad.len();
+            let (la, _) = pieces(&cont, nlat, nlon);
+            for w in 0..cont.len() {
+                if la[w] != u32::MAX && bad.binary_search(&la[w]).is_ok() && cont[w] != before[w] {
+                    undone[w] = true;
+                    undone_pixels += 1;
+                    if rounds >= UNDO_ROUNDS {
+                        cont[w] = before[w];
+                    }
+                }
+            }
+        }
+        if bad.is_empty() || rounds >= UNDO_ROUNDS {
+            return Levelled {
+                level,
+                cont,
+                undone,
+                joined_undone,
+                undone_pixels,
+                rounds,
+            };
+        }
+    }
 }
 
 fn fade(t: f64) -> f64 {
@@ -447,6 +592,17 @@ pub fn shift_coasts(
     seed: u64,
     threads: usize,
 ) -> CoastReport {
+    shift_coasts_fields(m, r, s, seed, threads).0
+}
+
+/// [`shift_coasts`] with the per-pixel fields (for the tests).
+pub(crate) fn shift_coasts_fields(
+    m: &Moment,
+    r: &mut Raster,
+    s: &CoastSettings,
+    seed: u64,
+    threads: usize,
+) -> (CoastReport, CoastFields) {
     let g = Icosphere::new(m.level);
     let (nlat, nlon) = (r.grid.nlat, r.grid.nlon());
     let row_area: Vec<f64> = (0..nlat).map(|i| r.grid.row_area(i)).collect();
@@ -609,11 +765,21 @@ pub fn shift_coasts(
     };
     let cs: Vec<f64> = raw_caps.iter().map(|c| c.0).collect();
     let cl: Vec<f64> = raw_caps.iter().map(|c| c.1).collect();
-    let cap_sea = filter(&filter(&cs, CAP_MIN_PX, true), CAP_MEAN_PX, false);
-    let cap_land = filter(&filter(&cl, CAP_MIN_PX, true), CAP_MEAN_PX, false);
+    // the final cap is a bound (ruling R1): never above the raw cap at the pixel
+    let bound = |sm: Vec<f64>, raw: &[f64]| -> Vec<f64> {
+        sm.into_iter().zip(raw).map(|(a, &b)| a.min(b)).collect()
+    };
+    let cap_sea = bound(
+        filter(&filter(&cs, CAP_MIN_PX, true), CAP_MEAN_PX, false),
+        &cs,
+    );
+    let cap_land = bound(
+        filter(&filter(&cl, CAP_MIN_PX, true), CAP_MEAN_PX, false),
+        &cl,
+    );
     // pass 3: the displacement, the type value χ(p') and the height z(p')
-    // (δ, χ(p'), z(p'), cap code: 0 none, 1 sea, 2 land, 3 CAP_MAX)
-    let per: Vec<(f64, f64, f64, u8)> = par_rows(nlat, threads, |i| {
+    // (δ, χ(p'), z(p'), cap code: 0 none, 1 sea, 2 land, 3 CAP_MAX, τ)
+    let per: Vec<(f64, f64, f64, u8, f64)> = par_rows(nlat, threads, |i| {
         (0..nlon)
             .map(|j| {
                 let w = i * nlon + j;
@@ -621,16 +787,16 @@ pub fn shift_coasts(
                 let (x, gr) = bare[w];
                 let gn = dot(gr, gr).sqrt();
                 if gn <= 0.0 {
-                    return (0.0, x, z0[w], 0);
+                    return (0.0, x, z0[w], 0, 0.0);
                 }
                 let d = (x - 0.5).abs() / gn;
                 if d >= TAPER * sp {
-                    return (0.0, x, z0[w], 0);
+                    return (0.0, x, z0[w], 0, 0.0);
                 }
                 let tau = 1.0 - fade(d / (TAPER * sp));
                 let raw = tau * s.amplitude * sp * n[w];
                 if raw == 0.0 {
-                    return (0.0, x, z0[w], 0);
+                    return (0.0, x, z0[w], 0, tau);
                 }
                 // raw > 0: p takes from inland, the coast advances into the sea (the sea's width caps)
                 let cap = if raw > 0.0 { cap_sea[w] } else { cap_land[w] };
@@ -646,12 +812,19 @@ pub fn shift_coasts(
                 let u = [gr[0] / gn, gr[1] / gn, gr[2] / gn];
                 let q = normalize([p[0] + dl * u[0], p[1] + dl * u[1], p[2] + dl * u[2]]);
                 let (xq, _) = chi(&field, &near[r.cell[w] as usize], q);
-                (dl, xq, bilinear(r, &z0, q), if capped { code } else { 0 })
+                (
+                    dl,
+                    xq,
+                    bilinear(r, &z0, q),
+                    if capped { code } else { 0 },
+                    tau,
+                )
             })
             .collect::<Vec<_>>()
     })
     .concat();
-    // the level: the continental area equals the history's (serial, ranks with ties by index)
+    // the level: the continental area equals the history's; pieces that would join two of the
+    // history's continents are set back and the level chosen again (ruling R2)
     let area_of = |w: usize| row_area[w / nlon];
     let gsum: f64 = g.area.iter().sum();
     let hist: f64 = g
@@ -662,54 +835,17 @@ pub fn shift_coasts(
         .map(|x| x.0)
         .sum::<f64>();
     let target = hist / gsum * sphere;
-    let mut order: Vec<usize> = (0..per.len()).collect();
-    order.sort_by(|&a, &b| per[b].1.total_cmp(&per[a].1).then(a.cmp(&b)));
-    let mut cum = 0.0;
-    // no continental crust: nothing above the level; all of it: everything
-    let mut level = if target <= 0.0 {
-        per[order[0]].1 + 1.0
-    } else {
-        per[order[order.len() - 1]].1 - 1.0
-    };
-    for (k, &w) in order.iter().enumerate() {
-        if target <= 0.0 {
-            break;
-        }
-        let a = area_of(w);
-        if cum + a > target {
-            // take the pixel if that comes closer to the target
-            let take = k == 0 || cum + a - target < target - cum;
-            let (hi, lo) = if take {
-                (
-                    per[w].1,
-                    order.get(k + 1).map_or(per[w].1 - 1.0, |&v| per[v].1),
-                )
-            } else {
-                (per[order[k - 1]].1, per[w].1)
-            };
-            level = 0.5 * (hi + lo);
-            break;
-        }
-        cum += a;
-    }
     let before_cont = r.continental.clone();
-    let mut cont: Vec<bool> = per.iter().map(|x| x.1 > level).collect();
-    let mut z: Vec<f64> = per.iter().map(|x| x.2).collect();
-    // forbidden: a piece that joins two of the history's continents; its changed pixels are undone
-    let bad = joined_pieces(&before_cont, &cont, nlat, nlon);
-    let mut undone = 0usize;
-    if !bad.is_empty() {
-        let (la, _) = pieces(&cont, nlat, nlon);
-        for w in 0..cont.len() {
-            if la[w] != u32::MAX && bad.binary_search(&la[w]).is_ok() && cont[w] != before_cont[w] {
-                cont[w] = before_cont[w];
-                z[w] = z0[w];
-                undone += 1;
-            }
-        }
-    }
-    let joined_undone = bad.len();
-    let (lv, wv) = {
+    let xq: Vec<f64> = per.iter().map(|x| x.1).collect();
+    let lv = level_and_undo(&xq, &before_cont, nlat, nlon, &area_of, target);
+    let (level, cont) = (lv.level, lv.cont);
+    let z: Vec<f64> = per
+        .iter()
+        .zip(&lv.undone)
+        .enumerate()
+        .map(|(w, (x, &u))| if u { z0[w] } else { x.2 })
+        .collect();
+    let (lvol, wvol) = {
         let (mut l, mut wv) = (0.0, 0.0);
         for (w, v) in z0.iter().enumerate() {
             l += area_of(w) * v.max(0.0);
@@ -720,17 +856,43 @@ pub fn shift_coasts(
     // the history's volumes on the fine grid's sphere
     let (hl, hw) = history_volumes(&m.elevation, &g.area);
     let scale = sphere / gsum;
-    let volumes = hold_volumes(&mut z, &row_area, nlon, (hl * scale, hw * scale));
+    let targets = (hl * scale, hw * scale);
+    // the global hold applied; the band hold measured (ruling R5)
+    let tau: Vec<f64> = per.iter().map(|x| x.4).collect();
+    let mut zg = z.clone();
+    let volumes = hold_volumes(&mut zg, &row_area, nlon, targets);
+    let mut zb = z.clone();
+    let band = hold_band(&mut zb, &tau, &row_area, nlon, targets);
+    let change_max = |za: &[f64], land: bool| -> f64 {
+        za.iter()
+            .zip(&z)
+            .filter(|(_, &v)| (v > 0.0) == land)
+            .map(|(a, b)| (a - b).abs())
+            .fold(0.0, f64::max)
+    };
+    let (gl_max, gw_max) = (change_max(&zg, true), change_max(&zg, false));
+    let (bl_max, bw_max) = (change_max(&zb, true), change_max(&zb, false));
+    let z = zg;
     // reports (serial)
     let share = |mask: &dyn Fn(usize) -> bool| -> f64 {
         (0..z.len()).filter(|&w| mask(w)).map(area_of).sum::<f64>() / sphere
     };
     let mut move_max: f64 = 0.0;
+    let mut margin_move: f64 = 0.0;
+    let mut excess = f64::NEG_INFINITY;
     let (mut nm, mut d2) = (0usize, 0.0);
     let mut ncap = [0usize; 4];
     for w in 0..z.len() {
         if (z0[w] > 0.0) != (z[w] > 0.0) {
             move_max = move_max.max(per[w].0.abs() / sp);
+        }
+        if per[w].4 > 0.0 {
+            let raw = if per[w].0 > 0.0 {
+                raw_caps[w].0
+            } else {
+                raw_caps[w].1
+            };
+            excess = excess.max((per[w].0.abs() - raw) / sp);
         }
         let (i, j) = (w / nlon, w % nlon);
         let mut nb = vec![i * nlon + (j + 1) % nlon, i * nlon + (j + nlon - 1) % nlon];
@@ -744,6 +906,7 @@ pub fn shift_coasts(
             nm += 1;
             ncap[per[w].3 as usize] += 1;
             d2 += (per[w].0 / sp).powi(2);
+            margin_move = margin_move.max(per[w].0.abs() / sp);
         }
     }
     let frac = |k: usize| {
@@ -778,6 +941,8 @@ pub fn shift_coasts(
         land_before: share(&|w| z0[w] > 0.0),
         land_after: share(&|w| z[w] > 0.0),
         coast_move_max: move_max,
+        margin_move_max: margin_move,
+        cap_excess_max: if excess.is_finite() { excess } else { 0.0 },
         margin_pixels: nm,
         cap_share: frac(1) + frac(2) + frac(3),
         cap_sea_share: frac(1),
@@ -785,18 +950,86 @@ pub fn shift_coasts(
         cap_max_share: frac(3),
         delta_rms_margin: if nm > 0 { (d2 / nm as f64).sqrt() } else { 0.0 },
         joined,
-        joined_undone,
-        undone_pixels: undone,
+        joined_undone: lv.joined_undone,
+        undone_pixels: lv.undone_pixels,
+        undo_rounds: lv.rounds,
         pieces_before,
         pieces_after,
         seas_cut: cut,
         seas_cut_cell: cut_cell,
         seas_cut_area: cut_area / sphere,
-        land_volume_before: if hl > 0.0 { lv / (hl * scale) } else { 0.0 },
-        water_volume_before: if hw > 0.0 { wv / (hw * scale) } else { 0.0 },
+        land_volume_before: if hl > 0.0 { lvol / (hl * scale) } else { 0.0 },
+        water_volume_before: if hw > 0.0 { wvol / (hw * scale) } else { 0.0 },
+        global_land_factor: volumes.land_factor,
+        global_water_factor: volumes.water_factor,
+        global_land_change_max: gl_max,
+        global_water_change_max: gw_max,
+        band_land_c: band.land_c,
+        band_water_c: band.water_c,
+        band_land_change_max: bl_max,
+        band_water_change_max: bw_max,
+        band_land_rms: band.land_rms,
+        band_water_rms: band.water_rms,
         volumes,
     };
     r.z = z;
     r.continental = cont;
-    rep
+    let fields = CoastFields {
+        delta: per.iter().map(|x| x.0).collect(),
+        raw_caps,
+        tau,
+    };
+    (rep, fields)
+}
+
+/// What [`hold_band`] found.
+struct BandHold {
+    land_c: f64,
+    water_c: f64,
+    land_rms: f64,
+    water_rms: f64,
+}
+
+/// The volume hold where the coasts moved, measured (ruling R5): z ← z (1 − c τ), one c for land
+/// heights and one for sea depths, so the volumes land on `targets` \[sr·m\]; τ is the taper (smooth,
+/// 1 at the bare margin, 0 from two cells off it), so nothing changes beyond it and no height changes
+/// sign while c < 1. Also the RMS of the land heights and sea depths where τ > 0 (the band's own
+/// relief).
+fn hold_band(
+    z: &mut [f64],
+    tau: &[f64],
+    row_area: &[f64],
+    nlon: usize,
+    (land, water): (f64, f64),
+) -> BandHold {
+    let (mut l0, mut w0, mut lt, mut wt) = (0.0, 0.0, 0.0, 0.0);
+    let (mut sl, mut al, mut sw, mut aw) = (0.0, 0.0, 0.0, 0.0);
+    for (k, (v, &t)) in z.iter().zip(tau).enumerate() {
+        let a = row_area[k / nlon];
+        l0 += a * v.max(0.0);
+        w0 += a * (-v).max(0.0);
+        lt += a * v.max(0.0) * t;
+        wt += a * (-v).max(0.0) * t;
+        if t > 0.0 {
+            if *v > 0.0 {
+                sl += a * v * v;
+                al += a;
+            } else {
+                sw += a * v * v;
+                aw += a;
+            }
+        }
+    }
+    let lc = if lt > 0.0 { (l0 - land) / lt } else { 0.0 };
+    let wc = if wt > 0.0 { (w0 - water) / wt } else { 0.0 };
+    for (v, &t) in z.iter_mut().zip(tau) {
+        let c = if *v > 0.0 { lc } else { wc };
+        *v *= 1.0 - c * t;
+    }
+    BandHold {
+        land_c: lc,
+        water_c: wc,
+        land_rms: if al > 0.0 { (sl / al).sqrt() } else { 0.0 },
+        water_rms: if aw > 0.0 { (sw / aw).sqrt() } else { 0.0 },
+    }
 }

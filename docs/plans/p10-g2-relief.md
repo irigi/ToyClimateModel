@@ -292,10 +292,13 @@ and the χ of p' = p + δ n̂, n̂ = ∇χ/|∇χ| toward the continent, δ = τ
 from 2 × the largest cell edge down to one pixel, amplitude 2^(−H o), H = (β − 2)/2, seeded from the world's seed),
 τ = 1 − fade(d/2s), d = |χ − 0.5|/|∇χ| **[choice: two cells]**, |δ| ≤ min(0.45 w, s) with w the width of sea or
 land beyond the bare margin on the side the coast moves into, the nearest other margin over a fan of rays ±60° about
-the normal **[owner, question 201; the fan after the code review]**, both caps smoothed over a few pixels; pieces that
-would join two of the history's continents are undone. Continental where χ(p') > ℓ,
-ℓ chosen so the continental area equals the history's **[owner]**; then water volume and ∫z to G1's sums (two factors)
-**[owner]**. Steps b and c keep the cell means of the relief this step leaves.
+the normal **[owner, question 201; the fan after the code review]**, both caps smoothed over a few pixels and never
+above the raw cap at any pixel (minimum over ±3 pixels, mean over ±3, min with the raw cap; ruling R1 of 2026-12-20).
+Continental where χ(p') > ℓ, ℓ chosen so the continental area equals the history's **[owner]**; pieces that would join
+two of the history's continents are undone and ℓ chosen again over the other pixels until none joins (R2); then water
+volume and ∫z to G1's sums (two factors) **[owner]**. A hold confined to the taper band, z(1 − cτ), was measured
+(R5): on land it needs c ≈ 0.8 (heights at the margin ×0.2, changes of up to 3.5 km against the band's RMS of 0.9 km),
+so the two global factors stay (question 203). Steps b and c keep the cell means of the relief this step leaves.
 
 Statistics (`tools/g2_coast_stats.py`): the indicator (continental, or above a height) in the patches of
 `g2_etopo_spectrum.py` that are 15–85 % one; mean radial spectrum; fitted: slope of log10 P over 56–940 km and mean
@@ -303,7 +306,9 @@ log10 P over 56–200 km; check: box-counting D of the margin pixels, boxes 1–
 margin is ETOPO's −1344 m contour (area above = the continental share of Earth's moment, 0.3816): −2.495 / 1.512 / D
 1.074; coastline −2.488 / 1.543 / D 1.121. First pass (fixed cap 0.45 s, σ 0.5): the fit lay beyond the cap and every
 A > 0 raised Earth's rms (question 201; the rms check is withdrawn for this step). After the ruling and the code review: **β = 3.75, A = 0.85**
-meet both targets (`docs/tuning.md`); results for seeds 1–3 and Earth in `docs/progress.md`, entry 2026-12-19 (2). Off
+met both targets; after the review fixes of 2026-12-20 (the cap a strict bound) the fit was done once more:
+**β = 3.75, A = 0.90** (`docs/tuning.md`); results for seeds 1–3 and Earth in `docs/progress.md`, entries 2026-12-19 (2)
+and 2026-12-20. Off
 by default until the owner has seen them.
 
 ## 9. Questions for the owner (at this checkpoint; question 120 in `docs/progress.md`)
