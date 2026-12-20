@@ -18,6 +18,16 @@
 //!   the vegetation are byte-identical for 1 and 4 threads, and for 10 days + a restart to day
 //!   20 against 20 days uninterrupted; the vegetation record of `run_health.json` is equal; the
 //!   record has the diagnosed start and two steps.
+//! - `vegetation_restart_before_diagnosed_start_bitwise` (coordinator ruling R9, 2026-12-20): the
+//!   same run restarted at day 4, while the diagnosed start still waits (`diagnose = true` in
+//!   the restart): every output file and the vegetation arrays of the restart are byte-identical
+//!   to the uninterrupted 20 days, the vegetation record is equal and has its diagnosed start at
+//!   day 6.
+//! - `vegetation_synchronous_restart_bitwise` (ruling R9): `coupling = "synchronous"`, a 6-day
+//!   orbit, `init = "forest"`, 20 days, restarted at day 10 (an output time), after the first orbit's climatology
+//!   (`veg_last` in the restart) and while the daily relaxation moves the fractions: byte-identical
+//!   to the uninterrupted run as above; the day-10 restart holds `veg_last` and its tree fraction
+//!   differs from the day-5 restart's (the relaxation has moved it).
 
 use std::path::{Path, PathBuf};
 use std::process::Command;
@@ -187,5 +197,74 @@ fn vegetation_threads_and_restart_bitwise() {
     assert_eq!(va["steps"].as_array().unwrap().len(), 2);
     for d in [&a, &b, &c] {
         std::fs::remove_dir_all(d).ok();
+    }
+}
+
+/// 20 days of `veg` on a 6-day orbit, once uninterrupted and once restarted at `at`; returns
+/// the two output folders (the caller removes them) after checking that they are identical.
+fn restart_pair(name: &str, veg: &str, at: &str) -> (PathBuf, PathBuf) {
+    let cfg = tmp(&format!("{name}.toml"));
+    std::fs::write(&cfg, config("20day", Some("6day"), Some(veg))).unwrap();
+    let (a, c) = (tmp(&format!("{name}_a")), tmp(&format!("{name}_c")));
+    run(&cfg, &a, "4", &[]);
+    run(&cfg, &c, "4", &["--length", at]);
+    let r = c.join("restart");
+    let keep = tmp(&format!("{name}_r"));
+    std::fs::create_dir_all(&keep).unwrap();
+    for e in std::fs::read_dir(&r).unwrap() {
+        let e = e.unwrap().path();
+        std::fs::copy(&e, keep.join(e.file_name().unwrap())).unwrap();
+    }
+    run(&cfg, &c, "2", &["--restart", keep.to_str().unwrap()]);
+    assert_same(&a, &c);
+    let (va, vc) = (
+        health(&a)["vegetation"].clone(),
+        health(&c)["vegetation"].clone(),
+    );
+    eprintln!("vegetation record: {va}");
+    assert_eq!(va, vc);
+    (a, c)
+}
+
+#[test]
+#[ignore]
+fn vegetation_restart_before_diagnosed_start_bitwise() {
+    let (a, c) = restart_pair(
+        "diag_early",
+        "mode = \"prognostic\"\ninit = \"diagnosed\"\nyears = 1",
+        "4day",
+    );
+    let r = tmp("diag_early_r");
+    let ctl = std::fs::read(r.join("veg_ctl.npy")).unwrap();
+    assert!(!ctl.is_empty());
+    let va = health(&a)["vegetation"].clone();
+    assert_eq!(va["diagnosed_day"].as_f64(), Some(6.0));
+    assert_eq!(va["steps"].as_array().unwrap().len(), 2);
+    for d in [&a, &c, &r] {
+        std::fs::remove_dir_all(d).ok();
+    }
+}
+
+#[test]
+#[ignore]
+fn vegetation_synchronous_restart_bitwise() {
+    let veg = "mode = \"prognostic\"\ninit = \"forest\"\ncoupling = \"synchronous\"";
+    let (a, c) = restart_pair("sync", veg, "10day");
+    let r10 = tmp("sync_r");
+    assert!(r10.join("veg_last.npy").exists(), "no veg_last at day 10");
+    let cfg = tmp("sync.toml");
+    let d = tmp("sync_d");
+    run(&cfg, &d, "4", &["--length", "5day"]);
+    assert!(
+        !d.join("restart/veg_last.npy").exists(),
+        "veg_last before the first orbit"
+    );
+    let tree = |dir: &Path| std::fs::read(dir.join("grid_veg_tree.npy")).unwrap();
+    assert!(
+        tree(&r10) != tree(&d.join("restart")),
+        "the daily relaxation did not move the tree fraction by day 10"
+    );
+    for x in [&a, &c, &d, &r10] {
+        std::fs::remove_dir_all(x).ok();
     }
 }

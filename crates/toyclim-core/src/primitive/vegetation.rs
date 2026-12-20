@@ -239,7 +239,24 @@ impl PeVegetation {
         self.done = ctl[1] != 0.0;
         self.converged = ctl[2] != 0.0;
         self.diagnosed_day = (ctl[3] >= 0.0).then_some(ctl[3]);
-        let st = get("veg_steps")?;
+        let mut st = get("veg_steps")?;
+        // the restart packs f64 values two per complex number in the f64 build, so an odd count
+        // (an odd number of steps) comes back with one zero after it: that is not a ragged tail
+        let whole = st.len() / 7 * 7;
+        let pad = std::mem::size_of::<crate::Real>() == 8
+            && st.len() == whole + 1
+            && whole % 2 == 1
+            && st[whole] == 0.0;
+        if pad {
+            st.truncate(whole);
+        }
+        if st.len() != whole {
+            return Err(format!(
+                "restart refused: veg_steps holds {} values, not a whole number of steps of 7 \
+                 (day, largest, p95, mean, tree, vegetated, bucket capacity)",
+                st.len()
+            ));
+        }
         self.steps = st
             .as_chunks::<7>()
             .0
@@ -257,8 +274,12 @@ impl PeVegetation {
         self.last = if ctl[4] != 0.0 {
             let l = get("veg_last")?;
             let n = self.weight.len();
-            if l.len() < 4 * n {
-                return Err("veg_last: wrong length".into());
+            if l.len() != 4 * n {
+                return Err(format!(
+                    "restart refused: veg_last holds {} values, not 4 per grid point ({})",
+                    l.len(),
+                    4 * n
+                ));
             }
             Some(
                 l.as_chunks::<4>()

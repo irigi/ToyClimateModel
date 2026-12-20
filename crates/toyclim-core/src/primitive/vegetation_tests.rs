@@ -26,8 +26,12 @@
 //! - `output_fields_only_with_vegetation`: `treefrac`, `vegfrac`, `mrsofc` are absent from the
 //!   field names with the vegetation off and present with it on; their values are the fractions
 //!   and the bucket capacity (0 on the sea).
+//! - `ragged_veg_steps_refused` (coordinator ruling R10, 2026-12-20): a restart whose
+//!   `veg_steps` holds one or two whole steps (7 or 14 values; an odd count comes back with the
+//!   packing's one zero in the f64 build) loads them exactly; one whose `veg_steps` is cut inside
+//!   a step is refused with a message naming `veg_steps`.
 
-use super::vegetation::{read_map, PeVegetation};
+use super::vegetation::{read_map, PeVegetation, VegStep};
 use super::{from_config, Primitive};
 use crate::config::Config;
 use crate::model::Model;
@@ -327,4 +331,42 @@ fn output_fields_only_with_vegetation() {
             assert_eq!(x[p], want as crate::Real, "{n} at {p}");
         }
     }
+}
+
+#[test]
+fn ragged_veg_steps_refused() {
+    let veg = "mode = \"prognostic\"\ninit = \"forest\"";
+    let step = |k: f64| VegStep {
+        day: 730.5 * k,
+        largest: 0.5 / k,
+        p95: 0.25 / k,
+        mean: 0.125 / k,
+        tree: 0.6,
+        vegetated: 0.9,
+        bucket_capacity: 200.0 + k,
+    };
+    let mut a = world(Some(veg), None);
+    for n in [1, 2] {
+        a.vegetation.as_mut().unwrap().steps = (1..=n).map(|k| step(k as f64)).collect();
+        let (arrays, scalars) = a.restart_state();
+        let mut b = world(Some(veg), None);
+        b.load_restart_state(&arrays, &scalars).unwrap();
+        assert_eq!(
+            b.vegetation.as_ref().unwrap().steps,
+            a.vegetation.as_ref().unwrap().steps,
+            "{n} steps"
+        );
+    }
+    // two steps, cut inside the second
+    let (mut arrays, scalars) = a.restart_state();
+    let st = arrays.iter_mut().find(|(n, _)| n == "veg_steps").unwrap();
+    let keep = st.1.len() - 2;
+    st.1.truncate(keep);
+    let mut b = world(Some(veg), None);
+    let err = b.load_restart_state(&arrays, &scalars).unwrap_err();
+    eprintln!("ragged: {err}");
+    assert!(
+        err.contains("veg_steps") && err.contains("refused"),
+        "{err}"
+    );
 }
