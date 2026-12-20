@@ -6528,6 +6528,49 @@ threads, under the 24-hour limit. It is not started without your word.
 Files touched: `docs/progress.md` (this entry, question 161). Not touched: the gate run, any default, `SPEC.md`,
 `docs/tested-range.md`.
 
+## 2026-12-19 (9) — P10 plates: question 170, design note on (c) and (e) — nothing built (branch `p10-q170-note`, on top of #121) — CHECKPOINT
+
+Ruling on question 170 (owner, 2026-12-19): "Not (a) yet, not (d). A design note first, no code."
+The note is [p10-q170-old-margins.md](plans/p10-q170-old-margins.md).
+
+- **Read:**
+  - Stern (2004), EPSL 226, doi:10.1016/j.epsl.2004.08.007, which is the same paper as the ruling's
+    doi. Read in full from the author's copy; kept out of git; it did not need fetching by the owner.
+  - Stern & Gerya (2018) again.
+  - Baes et al. 2011, Duarte et al. 2013 and Chertova et al. 2014 (the trench invading an ocean) are
+    not read. They need fetching.
+- **(c), a trench moving into the old basin:** it has a natural example: the South Scotia margin
+  "has recently migrated into the S. Atlantic" (Stern & Gerya §6.4). Gibraltar is a contested second
+  one. Neither review gives a rate.
+- **(e), passive margin collapse:** neither review gives an age that triggers it:
+  - "no Cenozoic examples ... in spite of the fact that seafloor adjacent to SE Africa, NW Africa and
+    eastern N. America is about 170 Ma old" (Stern 2004 §4.1);
+  - after Cloetingh et al. (1989), a margin that does not collapse in its first 20 Ma is "increasingly
+    unlikely to ever do so";
+  - after Nikolaeva et al. (2010), the sea floor's age "does not play any significant role".
+
+  Its frequency on Earth is zero in the Cenozoic. A trigger age and a rate would both be assumptions.
+- **Measured** (new tool `tools/p10_old_floor_where.py`, worlds 1–10 at 500 Myr, #121's build):
+  - the old floor lies along passive margins: 23–31 % of it within 300 km of its own continent, 52–77 %
+    within 1000 km, 8–26 % in mid-ocean;
+  - 43–63 % of every world's margin is older than 200 Myr (mean margin age 202–301 Myr; Earth ≤ about
+    170–180 Ma);
+  - only 10–34 % of the old floor and 12–29 % of the old margin is within 300 km of a converging
+    boundary.
+
+  So (e) would act on all ten worlds, on about half of every coast. (c) would act mostly where trenches
+  already are, and least on world 3 (0.10).
+- **Recommendation:** (c), after reading the three papers for a rate. Otherwise accept (b); I would not
+  build (e).
+- **Large plates** (worlds 3 and 10: 0.40 and 0.45 of the sphere; Earth's Pacific 0.205, Bird 2003
+  Table 1):
+  - (c) adds no plate and would barely touch them;
+  - (e) would split their oceans from their continents, by an amount that depends on its unsourced
+    trigger;
+  - the cause is (b)'s transform split replacing splits that part continents, so a remedy belongs
+    there.
+- **Checks:** docs and one Python tool only; no Rust changed.
+
 ## Open questions for the owner
 
 Latest ruling each; history in [open-questions.md](progress/open-questions.md), closed ones in
@@ -6604,6 +6647,10 @@ Latest ruling each; history in [open-questions.md](progress/open-questions.md), 
     Scotia, Gibraltar), which needs a new rule for moving a trench (design and sources first); (d) let a transform
     be its own event (not a split to keep the number), so continental rifting is untouched — it needs a rate, and none
     is read (Stern & Gerya give none). Proposal: (a) now; (c) or (d) only with a source for a rate. Nothing waits on it.
+    **Ruled 2026-12-19:** not (a) yet, not (d); a design note on (c) and a new candidate (e), passive margin collapse, first.
+    **Note written** (entry (9), [p10-q170-old-margins.md](plans/p10-q170-old-margins.md)). It recommends (c), after reading
+    Baes et al. 2011, Duarte et al. 2013 and Chertova et al. 2014 for a rate. (c) would barely shrink the large plates of worlds 3
+    and 10; (e) would, by an amount set by its unsourced trigger. Waiting for the owner's choice; nothing built.
 200. **P10 G2: the grid is the continental margins; the smooth rule is worse on Earth** (entry 2026-12-18 "P10 G2
     step b, second pass"; STOP of the ruling on question 123). Measured: the whole edge excess is on margin edges
     (13–20 × chance), interior edges at or below chance under both rules; the smooth (hat-mean) rule fits ETOPO worse
