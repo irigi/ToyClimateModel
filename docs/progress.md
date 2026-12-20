@@ -5895,6 +5895,24 @@ segment 1, which reached Courant 1.41 near day 1410; independent review of #103)
 the box-step fault of `out/final/process_run.sh`, the PR for `p8-stations`), the merges, the Earth's continued
 coupled run, then other planets (Q165 run), storms, plates and relief.
 
+### Coordinator rulings later on 2026-12-20 (vegetation, entry "2026-12-20 — PV in 3-D" on `pv-3d`)
+
+- Rulings 1–6 of that entry (segment 3 to day 3652.5; Antarctic start recorded; the net-TOA attribution; question 181
+  snowy forest too dark; the PV-off land as an Earth limitation) were given by the coordinator and are recorded there.
+- **Ruling 7, what the attribution means.** Of the +4.53 W m⁻² clear-sky SW over land with vegetation on (against the
+  gate Earth), +2.99 is snow-free land darker than the PV-off land's single 0.15/0.30, +1.54 snow masking north of
+  30°N (an estimate from monthly means). Two consequences:
+  - the frozen Earth's energy balance was tuned with land that is too bright where it is forested, so **PV cannot become
+    the default without a new Earth tuning**; that is an owner decision after the PV acceptance, not before;
+  - **the PV acceptance is judged on the vegetation map** (guide, prescribed SST), as planned; the energy shift is
+    reported beside it, not a criterion.
+  - Before the acceptance is written, the model's snow-free broadband albedo per class is checked against a published,
+    openly readable observational table (MODIS by land-cover class); if none can be opened, the session names the
+    source it would need and records the check as not done.
+- **For the owner (rule 4):** the PV-off Earth's land surface (one albedo everywhere, snow over the whole cell) is
+  outside the observations both for snow-free forest (too bright) and snowy forest (0.79 against 0.36–0.39). It is a
+  candidate cause of the P5 gate's failed northern-snow row. Nothing changes while Earth is frozen.
+
 ## Open questions for the owner
 
 Latest ruling each; history in [open-questions.md](progress/open-questions.md), closed ones in
