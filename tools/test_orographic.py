@@ -44,6 +44,7 @@ import numpy as np
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 import downscale as ds  # noqa: E402
 import orographic as o  # noqa: E402
+import orographic_boxes as ob  # noqa: E402
 import test_downscale as td  # noqa: E402
 from world_data import MissingField, open_run  # noqa: E402
 
@@ -295,6 +296,12 @@ def test_steps():
         info2 = json.loads((tmp / "o_steps/downscaled.json").read_text())
         err2 = info2["cell_mean_check"]["float64"]["precip_rel"]
         check("7d. downscale --orographic-steps: cell means kept to 1e-6", err2 <= 1e-6, f"{err2:.1e}")
+        # the boxes tool reads either term (the gate year's pipeline stopped on the per-step one, 2026-12-19)
+        ds.downscale(w, tmp / "o_plain", log=lambda *a: None)
+        got = [ob.orographic_method(json.loads((tmp / f"{k}/downscaled.json").read_text()))
+               for k in ("o_steps", "o_month", "o_plain")]
+        check("7h. orographic_boxes knows the per-step, the monthly and the plain downscaling",
+              got == ["per_step", "monthly", None], f"{got}")
         # a month without a step: stops, names it, leaves no file
         stream(d, w, samples[:22], 3 * 3600.0, 11)
         shutil.rmtree(tmp / "steps2", ignore_errors=True)
