@@ -57,7 +57,8 @@ Earth stays frozen (entry "2026-12-19 (Q56-6)").
 **Viewer year of the gate Earth (prescribed SST): `out/q56/gate_view`** (owner, 2026-12-19; ended rc 0, marker
 `out/q56/gate_view.done`): year 7 after the x81 gate run, binary `out/q56/toyclim_view`, hourly weather (with
 `thk900_600`), 5-daily profiles, monthly maps, the 44 stations; no ocean outputs (entry "2026-12-19 (Q56-7)"). The coupled
-viewer year will be `out/q56/coupled/view`.
+chain (`out/q56/coupled/c1`–`c3`, years 50–80) stopped on temperature on 2026-12-20 (ten years above 292 K; entry
+"2026-12-19 (Q56-6)"); its viewer year did not run.
 
 **The plan is `SPEC.md`.** Part I (M0–M6) is accepted; Part II (§9) is milestones **P0–P11**.
 P0–P6 are closed or accepted; PRs are merged by the owner. P0–P9 and PV are
@@ -5897,6 +5898,39 @@ and `tools/equilibrium.py`:
   running above 292 K, so in c3 it comes only if all ten of c3's years are above 292 K (the count runs across
   segments and is 0 now).
 - Segment c3 (years 70–80) started by itself at 00:05.
+
+### Coupled segment c3 (years 70–80): done; **coupled STOP T_s** (08:26 on 2026-12-20)
+`out/q56/coupled/c3`, from c2's restart. It ended rc 0 at 08:26 (8.4 h wall, 8 threads). The chain then logged
+`coupled STOP T_s`: all ten years were above 292 K (`OUTSIDE_RUN 10`), so the chain exited. **The coupled viewer year
+did not run** (`out/q56/coupled/view` does not exist), and nothing was restarted (owner, ruling 2 of 2026-12-19).
+- **Annual global T_s, years 71–80:** 292.08 292.12 292.16 292.17 292.19 292.22 292.27 292.37 292.36 292.38 K.
+  **Final year 292.38 K.** The first year above 292 K was year 71 (292.075), 0.08 K over the bound.
+- **Drift +0.35 K/decade** (trend +0.0349 K/yr; c2 +0.42, c1 +0.83).
+- **Net TOA +0.87 W m⁻²** (c2 +1.20, c1 +1.92), closure residual +0.020, so TOA − residual is +0.85. Deep-ocean
+  uptake 0.82 W m⁻². `tools/equilibrium.py`: **NOT EQUILIBRATED**.
+- **Surface heat residual 2.5e-10 W m⁻²** (largest over a row interval 1.1e-8). Courant max 0.80, 0 steps above 0.8.
+  Ocean health: largest η 264, no limited cells. The run is healthy; the stop is the temperature bound alone.
+- **Sea ice** (climatology of years 71–80):
+
+  | | annual mean | min / max |
+  |---|---|---|
+  | NH | 6.76 million km² | 0.21 (Sep) / 14.55 (Apr) |
+  | SH | 0.36 million km² | 0.25 (Feb) / 0.53 (Sep) |
+
+  The three segments' NH means were 8.51, 7.54 and 6.76.
+- **Where it is heading (an estimate, not a measurement).** Between the segment means, the net TOA fell by 1.11 W m⁻²
+  per K (c1 to c2) and then by 0.83 (c2 to c3). With +0.87 W m⁻² left, that gives about 1 K more warming: an
+  equilibrium near 293.2–293.4 K, about 1.3 K above the chain's bound. Net TOA fell by a factor of 0.63, then 0.73,
+  per 10 years, an e-folding time of about 30 years. On that pace the ±0.3 test would pass in about 30–40 more years.
+
+| segment | years | T_s first → last (K) | drift (K/decade) | net TOA (W m⁻²) | deep-ocean uptake | NH / SH ice (million km²) |
+|---|---|---|---|---|---|---|
+| b6 (start) | 50 | 290.50 | — | — | — | 10.95 / 0.53 |
+| c1 | 51–60 | 290.74 → 291.59 | +0.83 | +1.92 | 1.54 | 8.51 / 0.43 |
+| c2 | 61–70 | 291.63 → 291.995 | +0.42 | +1.20 | 1.11 | 7.54 / 0.38 |
+| c3 | 71–80 | 292.08 → 292.38 | +0.35 | +0.87 | 0.82 | 6.76 / 0.36 |
+
+Waiting for the owner. Nothing is running.
 
 ## 2026-12-19 (Q56-7) — Owner rulings on the slab checkpoint: the 44 stations in the viewer cases; the second viewer year, the gate Earth (branch `q56-stations`)
 
