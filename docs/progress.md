@@ -5932,6 +5932,32 @@ did not run** (`out/q56/coupled/view` does not exist), and nothing was restarted
 
 Waiting for the owner. Nothing is running.
 
+### Continuation (ruling 1 of 2026-12-20)
+Started **2026-12-20 16:28** (CET) by `out/q56/coupled_continue.sh` (nohup): script PID 3732150, model PID 3732167
+(under `timeout` 3732166). Log lines in `out/q56/queue.log` and `out/q56/coupled/chain.log` as before.
+- **What runs:** segments c4–c7 (years 80–90 … 110–120) with the frozen binary `out/q56/toyclim_defaults` (e1153d6,
+  sha256 a8949e9b930ebc0f… checked by the script), 8 threads, each under `timeout 22h`, c4 from `out/q56/coupled/c3/restart`.
+- **Case files:** `cases/bench/q56/coupled_t42_c{4,5,6,7}.toml` are `coupled_t42_c3.toml` with only `length` (the end
+  day: the binary counts it absolutely), the climatology `start`, the segment number and years in the comment and
+  description changed. No physics key differs.
+- **Stop rules:** after a segment, on `tools/equilibrium.py` EQUILIBRATED; on a non-zero exit (Courant abort); on a
+  surface heat residual above 1e-3 W m⁻² (as the chain); on a non-finite annual T_s, or steps above the Courant limit in
+  `run_health.json` (new, from the ruling); after c7. **No stop on the 284–292 K band**; the annual T_s are still logged.
+- **The viewer year** (not after a STOP): as the chain, one year after the last segment with `out/q56/toyclim_view`
+  (cb8981c, checksum checked) and `cases/bench/q56/coupled_t42_view<last>.toml`. The chain did not run view1–view3 in
+  sequence: it ran the single file of the segment it ended on (view1 = year 60–61, view3 = year 80–81). For an end at
+  c4–c7, `coupled_t42_view{4,5,6,7}.toml` were made from `view3` by changing only `length`, the weather-stream and
+  climatology `start`, and the comment/description (the 44 stations, 39 station fields, `thk900_600` unchanged).
+  Disk: 105 GB free at the start; the gate's viewer year took 4.1 GB, a segment about 0.2 GB.
+- **Dry check (measured):** the c4 case from c3's restart, 2 threads, `--length 29221day` into a scratch folder: rc 0,
+  restarted at step 2805120, ran to day 29221.0 in 28 s, global T_s 290.77 K for that day (c3's last day 290.81), 0 steps
+  above the Courant limit. The scratch folder was deleted. (A first try with `--length 1day` ran 0 days: the override
+  is an end day, not a duration.)
+- **Expected, not measured:** c1–c3 took 11.1, 10.2 and 8.4 h, so about 9–11 h per segment (vegetation runs use 4 more
+  threads until about 23:00): c4 ends about 01:30–03:30 on 2026-12-21; c7 at the latest about 2026-12-22 evening, then
+  6 h at most for the viewer year. From c3's numbers the ±0.3 W m⁻² test is expected to pass in 30–40 years, so in c6
+  or c7, at about 293.2–293.4 K, if the estimate holds.
+
 ## 2026-12-19 (Q56-7) — Owner rulings on the slab checkpoint: the 44 stations in the viewer cases; the second viewer year, the gate Earth (branch `q56-stations`)
 
 - **Ruling 1:** the 4.91 K per doubling is recorded in READ THIS FIRST as a known limitation. No retuning.
