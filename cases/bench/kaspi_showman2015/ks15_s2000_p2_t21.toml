@@ -1,0 +1,82 @@
+# Output only (owner ruling 2 of 2026-12-18): the surface energy terms are saved as climatology maps, shf (sensible,
+# surface -> air positive), lhf, rlus, rlds, sfc_net, so a diagnosis needs no remainder. No physics change.
+# Benchmark record, item 2 (guide docs/plans/guides/exoplanet-benchmarks.md, step B; owner brief of
+# 2026-12-18, step 3: records, no tuning). Copy of ks15_rot1_p2_t21.toml (the Omega_E reference with
+# p2_insolation = 1.2 and z0_ocean, 3000 d, mean 1500-3000) with only: S0 = 2000 W m^-2.
+# KS15 §3.2, Figs. 10-11: not monotonic; Fig. 11b ~45.5 (600), ~46.5 (1000), ~42 (1360), ~31.5 (2000) K; optical thickness fixed.
+# Paper at this point: equator - pole T_s ~31.5 K (Fig. 11b), read off the rendered figure of arXiv:1407.6349v2.
+# Criterion (SPEC P-2, sweeps): sign and monotony of the trend along the sweep, with the Omega_E P2 run
+# (equator - pole rows 40.4 K) as the reference point.
+# EXPECTED before the run (committed first): the paper's sign at each step; T21 may not resolve the jets at
+# 4 Omega_E (if the jet count fails there, the guide asks for that point at T42).
+#
+schema = 2
+description = "Benchmark item 2, instellation sweep: Kaspi & Showman (2015) gray aquaplanet, S0 = 2000 W m^-2, P2 insolation, T21 L26"
+model = "primitive"
+truncation = 21
+levels = "L26"
+length = "3000day"
+output_every = "500day"
+output_fields = ["ts", "precip", "ps"]
+initial_condition = { case = "jw06", perturbed = true }
+
+[star]
+t_eff = 5772.0
+luminosity = 0.99927
+mass = 1.0
+
+[orbit]
+semi_major_axis = 1.0
+eccentricity = 0.0
+obliquity = 0.0
+spin = "free"
+diurnal = false
+p2_insolation = 1.2
+instellation = 2000.0
+allow_inconsistent = true  # S0 is the swept quantity; the star and orbit are Earth's (fix of 2026-12-19: the run was refused at load)
+
+[planet]
+preset = "earth"
+rotation_factor = 1.0
+
+[atmosphere]
+surface_pressure = 100000.0
+composition = { N2 = 0.7808, O2 = 0.2095, Ar = 0.0093, CO2 = 0.0004 }
+
+[moisture]
+condensable = "water"
+initial = "tj16"
+saturation = "liquid"
+
+[radiation]
+scheme = "gray"
+tau_eq = 8.4
+tau_pole = 2.2
+latitude_dependence = true
+f_linear = 0.2
+tau_sw = 0.08
+reflectance = 0.0
+
+[boundary_layer]
+scheme = "kprofile"
+z0_ocean = [5e-3, 1e-5]
+
+[convection]
+scheme = "sbm"
+
+[surface]
+geography = "aquaplanet"
+
+[surface.ocean]
+model = "slab"
+mixed_layer_depth = 1.0
+albedo = 0.35
+initial = "tj16"
+
+[surface.sea_ice]
+enabled = false
+
+[climatology]
+start = "1500day"
+every = "6h"
+maps = ["ts", "tas", "precip", "evap", "pw", "olr", "asr", "t850", "u850", "v850", "u200", "shf", "lhf", "rlus", "rlds", "sfc_net"]

@@ -1,0 +1,650 @@
+# P8 step 9: the NOAA ISD station of each station of p8_step9_stations.toml, chosen by the rule of
+# tools/isd_stations.py (written by `isd_stations.py match`, before any model output at these points
+# was looked at). Source: NOAA National Centers for Environmental Information (2001): Global Surface Hourly (ISD), dataset gov.noaa.ncdc:C00532.
+
+[[station]]
+name = "iquitos"
+koppen = "Af"
+half = "fit"
+lat = -3.78
+lon = 286.69
+isd = "84377099999"
+isd_name = "CORONEL FRANCISCO SECADA VIGNETTA INTL"
+icao = "SPQT"
+isd_lat = -3.785
+isd_lon = -73.309
+isd_elev_m = 93.3
+distance_km = 0.6
+rule = "temperature in >= 70% of 2016's hours; no candidate with 1-hour rain; ICAO; nearest"
+record = "19730101-20250824"
+candidates = 1
+probe_2016 = { tas = 0.9845, precip_1h = 0.0 }
+
+[[station]]
+name = "manaus"
+koppen = "Af"
+half = "score"
+lat = -3.04
+lon = 299.95
+isd = "82111099999"
+isd_name = "EDUARDO GOMES INTL"
+icao = "SBEG"
+isd_lat = -3.039
+isd_lon = -60.05
+isd_elev_m = 80.5
+distance_km = 0.1
+rule = "temperature in >= 70% of 2016's hours; no candidate with 1-hour rain; ICAO; nearest"
+record = "19770501-20250824"
+candidates = 3
+probe_2016 = { tas = 0.9898, precip_1h = 0.0 }
+
+[[station]]
+name = "mumbai"
+koppen = "Am"
+half = "score"
+lat = 19.09
+lon = 72.87
+isd = "43003099999"
+isd_name = "CHHATRAPATI SHIVAJI MAHARAJ INTL"
+icao = "VABB"
+isd_lat = 19.089
+isd_lon = 72.868
+isd_elev_m = 11.3
+distance_km = 0.2
+rule = "temperature in >= 70% of 2016's hours; no candidate with 1-hour rain; ICAO; nearest"
+record = "19440101-20250824"
+candidates = 2
+probe_2016 = { tas = 0.9887, precip_1h = 0.0 }
+
+[[station]]
+name = "miami"
+koppen = "Am"
+half = "fit"
+lat = 25.79
+lon = 279.71
+isd = "72202012839"
+isd_name = "MIAMI INTERNATIONAL AIRPORT"
+icao = "KMIA"
+isd_lat = 25.788
+isd_lon = -80.317
+isd_elev_m = 1.4
+distance_km = 2.7
+rule = "temperature in >= 70% of 2016's hours; 1-hour rain in >= 50 %; ICAO; nearest"
+record = "19730101-20250827"
+candidates = 10
+probe_2016 = { tas = 0.9999, precip_1h = 0.9958 }
+
+[[station]]
+name = "darwin"
+koppen = "Aw"
+half = "fit"
+lat = -12.42
+lon = 130.89
+isd = "94120099999"
+isd_name = "DARWIN INTL"
+icao = "YPDN"
+isd_lat = -12.415
+isd_lon = 130.877
+isd_elev_m = 31.4
+distance_km = 1.5
+rule = "temperature in >= 70% of 2016's hours; no candidate with 1-hour rain; ICAO; nearest"
+record = "19410131-20250824"
+candidates = 3
+probe_2016 = { tas = 0.9969, precip_1h = 0.0 }
+
+[[station]]
+name = "brasilia"
+koppen = "Aw"
+half = "score"
+lat = -15.79
+lon = 312.08
+isd = "83378099999"
+isd_name = "PRESIDENTE JUSCELINO KUBITSCHEK"
+icao = "SBBR"
+isd_lat = -15.863
+isd_lon = -47.913
+isd_elev_m = 1060.4
+distance_km = 8.2
+rule = "temperature in >= 70% of 2016's hours; no candidate with 1-hour rain; ICAO; nearest"
+record = "19610101-20250824"
+candidates = 2
+probe_2016 = { tas = 0.9916, precip_1h = 0.0 }
+
+[[station]]
+name = "bamako"
+koppen = "Aw"
+half = "fit"
+lat = 12.53
+lon = 352.05
+isd = "61291099999"
+isd_name = "SENOU / PRESIDENT MODIBO KEITA"
+icao = "GABS"
+isd_lat = 12.534
+isd_lon = -7.95
+isd_elev_m = 380.1
+distance_km = 0.4
+rule = "temperature in >= 70% of 2016's hours; no candidate with 1-hour rain; ICAO; nearest"
+record = "19750101-20250824"
+candidates = 1
+probe_2016 = { tas = 0.9637, precip_1h = 0.0 }
+
+[[station]]
+name = "kinshasa"
+koppen = "Aw"
+half = "score"
+lat = -4.39
+lon = 15.44
+isd = "64210099999"
+isd_name = "NDJILI INTL"
+icao = "FZAA"
+isd_lat = -4.386
+isd_lon = 15.445
+isd_elev_m = 313.0
+distance_km = 0.7
+rule = "temperature in >= 70% of 2016's hours; no candidate with 1-hour rain; ICAO; nearest"
+record = "19490704-20250824"
+candidates = 4
+probe_2016 = { tas = 0.8423, precip_1h = 0.0 }
+
+[[station]]
+name = "riyadh"
+koppen = "BWh"
+half = "fit"
+lat = 24.71
+lon = 46.73
+isd = "40437099999"
+isd_name = "KING KHALED INTL"
+icao = "OERK"
+isd_lat = 24.958
+isd_lon = 46.699
+isd_elev_m = 624.5
+distance_km = 27.8
+rule = "temperature in >= 70% of 2016's hours; no candidate with 1-hour rain; ICAO; nearest"
+record = "19831222-20250824"
+candidates = 2
+probe_2016 = { tas = 0.9872, precip_1h = 0.0 }
+
+[[station]]
+name = "alice_springs"
+koppen = "BWh"
+half = "score"
+lat = -23.8
+lon = 133.89
+isd = "94326099999"
+isd_name = "ALICE SPRINGS"
+icao = "YBAS"
+isd_lat = -23.807
+isd_lon = 133.902
+isd_elev_m = 545.3
+distance_km = 1.4
+rule = "temperature in >= 70% of 2016's hours; no candidate with 1-hour rain; ICAO; nearest"
+record = "19421216-20250824"
+candidates = 1
+probe_2016 = { tas = 0.997, precip_1h = 0.0 }
+
+[[station]]
+name = "tamanrasset"
+koppen = "BWh"
+half = "score"
+lat = 22.79
+lon = 5.45
+isd = "60680599999"
+isd_name = "TAMANRASSET"
+icao = ""
+isd_lat = 22.8
+isd_lon = 5.45
+isd_elev_m = 1412.0
+distance_km = 1.1
+rule = "temperature in >= 70% of 2016's hours; no candidate with 1-hour rain; nearest"
+record = "19801107-20250824"
+candidates = 2
+probe_2016 = { tas = 0.9917, precip_1h = 0.0 }
+
+[[station]]
+name = "niamey"
+koppen = "BSh"
+half = "fit"
+lat = 13.48
+lon = 2.18
+isd = "61052099999"
+isd_name = "DIORI HAMANI"
+icao = "DRRN"
+isd_lat = 13.482
+isd_lon = 2.184
+isd_elev_m = 223.1
+distance_km = 0.5
+rule = "temperature in >= 70% of 2016's hours; no candidate with 1-hour rain; ICAO; nearest"
+record = "19490401-20250824"
+candidates = 1
+probe_2016 = { tas = 0.9841, precip_1h = 0.0 }
+
+[[station]]
+name = "denver"
+koppen = "BSk"
+half = "fit"
+lat = 39.85
+lon = 255.34
+isd = "72565003017"
+isd_name = "DENVER INTERNATIONAL AIRPORT"
+icao = "KDEN"
+isd_lat = 39.847
+isd_lon = -104.656
+isd_elev_m = 1647.2
+distance_km = 0.5
+rule = "temperature in >= 70% of 2016's hours; 1-hour rain in >= 50 %; ICAO; nearest"
+record = "19940718-20250827"
+candidates = 6
+probe_2016 = { tas = 0.998, precip_1h = 0.995 }
+
+[[station]]
+name = "tehran"
+koppen = "BSk"
+half = "score"
+lat = 35.69
+lon = 51.31
+isd = "40754099999"
+isd_name = "MEHRABAD INTL"
+icao = "OIII"
+isd_lat = 35.689
+isd_lon = 51.313
+isd_elev_m = 1207.6
+distance_km = 0.3
+rule = "temperature in >= 70% of 2016's hours; no candidate with 1-hour rain; ICAO; nearest"
+record = "19431101-20250824"
+candidates = 3
+probe_2016 = { tas = 0.9969, precip_1h = 0.0 }
+
+[[station]]
+name = "madrid"
+koppen = "Csa"
+half = "fit"
+lat = 40.47
+lon = 356.44
+isd = "08226099999"
+isd_name = "GUADALAJARA"
+icao = ""
+isd_lat = 40.667
+isd_lon = -3.167
+isd_elev_m = 640.0
+distance_km = 39.8
+rule = "temperature in >= 70% of 2016's hours; 1-hour rain in >= 50 %; nearest"
+record = "19730101-20250824"
+candidates = 9
+probe_2016 = { tas = 0.8769, precip_1h = 0.6011 }
+
+[[station]]
+name = "santiago"
+koppen = "Csb"
+half = "score"
+lat = -33.39
+lon = 289.21
+isd = "85574099999"
+isd_name = "ARTURO MERINO BENITEZ INTL"
+icao = "SCEL"
+isd_lat = -33.393
+isd_lon = -70.786
+isd_elev_m = 474.0
+distance_km = 0.5
+rule = "temperature in >= 70% of 2016's hours; no candidate with 1-hour rain; ICAO; nearest"
+record = "19730101-20250824"
+candidates = 3
+probe_2016 = { tas = 0.9877, precip_1h = 0.0 }
+
+[[station]]
+name = "ankara"
+koppen = "Csb"
+half = "score"
+lat = 40.13
+lon = 32.99
+isd = "17128099999"
+isd_name = "ESENBOGA"
+icao = "LTAC"
+isd_lat = 40.128
+isd_lon = 32.995
+isd_elev_m = 952.5
+distance_km = 0.5
+rule = "temperature in >= 70% of 2016's hours; no candidate with 1-hour rain; ICAO; nearest"
+record = "19670101-20250824"
+candidates = 5
+probe_2016 = { tas = 0.9977, precip_1h = 0.0 }
+
+[[station]]
+name = "buenos_aires"
+koppen = "Cfa"
+half = "fit"
+lat = -34.82
+lon = 301.46
+isd = "87576099999"
+isd_name = "MINISTRO PISTARINI"
+icao = "SAEZ"
+isd_lat = -34.822
+isd_lon = -58.536
+isd_elev_m = 20.4
+distance_km = 0.4
+rule = "temperature in >= 70% of 2016's hours; no candidate with 1-hour rain; ICAO; nearest"
+record = "19570630-20250824"
+candidates = 6
+probe_2016 = { tas = 0.9714, precip_1h = 0.0 }
+
+[[station]]
+name = "atlanta"
+koppen = "Cfa"
+half = "fit"
+lat = 33.64
+lon = 275.57
+isd = "72219013874"
+isd_name = "HARTSFIELD-JACKSON ATLANTA INTL AP"
+icao = "KATL"
+isd_lat = 33.63
+isd_lon = -84.442
+isd_elev_m = 308.3
+distance_km = 1.6
+rule = "temperature in >= 70% of 2016's hours; 1-hour rain in >= 50 %; ICAO; nearest"
+record = "19730101-20250827"
+candidates = 8
+probe_2016 = { tas = 1.0, precip_1h = 0.9976 }
+
+[[station]]
+name = "london"
+koppen = "Cfb"
+half = "fit"
+lat = 51.48
+lon = 359.55
+isd = "03772099999"
+isd_name = "LONDON HEATHROW"
+icao = "EGLL"
+isd_lat = 51.478
+isd_lon = -0.461
+isd_elev_m = 25.3
+distance_km = 0.8
+rule = "temperature in >= 70% of 2016's hours; no candidate with 1-hour rain; ICAO; nearest"
+record = "19481201-20250824"
+candidates = 15
+probe_2016 = { tas = 0.9981, precip_1h = 0.0 }
+
+[[station]]
+name = "paris"
+koppen = "Cfb"
+half = "score"
+lat = 49.01
+lon = 2.55
+isd = "07157099999"
+isd_name = "CHARLES DE GAULLE"
+icao = "LFPG"
+isd_lat = 49.013
+isd_lon = 2.55
+isd_elev_m = 119.5
+distance_km = 0.3
+rule = "temperature in >= 70% of 2016's hours; 1-hour rain in >= 50 %; ICAO; nearest"
+record = "19740419-20250824"
+candidates = 12
+probe_2016 = { tas = 0.9983, precip_1h = 0.6029 }
+
+[[station]]
+name = "delhi"
+koppen = "Cwa"
+half = "score"
+lat = 28.57
+lon = 77.1
+isd = "42181099999"
+isd_name = "INDIRA GANDHI INTL"
+icao = "VIDP"
+isd_lat = 28.567
+isd_lon = 77.103
+isd_elev_m = 236.8
+distance_km = 0.4
+rule = "temperature in >= 70% of 2016's hours; no candidate with 1-hour rain; ICAO; nearest"
+record = "19750307-20250824"
+candidates = 3
+probe_2016 = { tas = 0.9929, precip_1h = 0.0 }
+
+[[station]]
+name = "kunming"
+koppen = "Cwb"
+half = "fit"
+lat = 25.0
+lon = 102.74
+isd = "56778099999"
+isd_name = "WUJIABA / CHANGSHUI"
+icao = "ZPPP"
+isd_lat = 25.111
+isd_lon = 102.937
+isd_elev_m = 2103.0
+distance_km = 23.4
+rule = "temperature in >= 70% of 2016's hours; no candidate with 1-hour rain; ICAO; nearest"
+record = "19420713-20250824"
+candidates = 1
+probe_2016 = { tas = 0.9942, precip_1h = 0.0 }
+
+[[station]]
+name = "nairobi"
+koppen = "Cwb"
+half = "score"
+lat = -1.32
+lon = 36.93
+isd = "63740099999"
+isd_name = "JKIA / NAIROBI JOMO KENYATTA INTL"
+icao = "HKJK"
+isd_lat = -1.319
+isd_lon = 36.928
+isd_elev_m = 1623.7
+distance_km = 0.2
+rule = "temperature in >= 70% of 2016's hours; no candidate with 1-hour rain; ICAO; nearest"
+record = "19490121-20250824"
+candidates = 4
+probe_2016 = { tas = 0.9679, precip_1h = 0.0 }
+
+[[station]]
+name = "johannesburg"
+koppen = "Cwb"
+half = "fit"
+lat = -26.14
+lon = 28.24
+isd = "68264099999"
+isd_name = "WATERKLOOF AFB"
+icao = "FAWK"
+isd_lat = -25.83
+isd_lon = 28.223
+isd_elev_m = 1505.7
+distance_km = 34.5
+rule = "temperature in >= 70% of 2016's hours; no candidate with 1-hour rain; ICAO; nearest"
+record = "19910108-20250824"
+candidates = 12
+probe_2016 = { tas = 0.8683, precip_1h = 0.0 }
+
+[[station]]
+name = "chicago"
+koppen = "Dfa"
+half = "fit"
+lat = 41.98
+lon = 272.1
+isd = "72530094846"
+isd_name = "CHICAGO O'HARE INTERNATIONAL AIRPORT"
+icao = "KORD"
+isd_lat = 41.96
+isd_lon = -87.932
+isd_elev_m = 204.8
+distance_km = 3.5
+rule = "temperature in >= 70% of 2016's hours; 1-hour rain in >= 50 %; ICAO; nearest"
+record = "19461001-20250825"
+candidates = 13
+probe_2016 = { tas = 1.0, precip_1h = 0.9927 }
+
+[[station]]
+name = "moscow"
+koppen = "Dfb"
+half = "score"
+lat = 55.97
+lon = 37.41
+isd = "27515599999"
+isd_name = "SHEREMETYEVO"
+icao = "UUEE"
+isd_lat = 55.973
+isd_lon = 37.415
+isd_elev_m = 189.6
+distance_km = 0.5
+rule = "temperature in >= 70% of 2016's hours; no candidate with 1-hour rain; ICAO; nearest"
+record = "19730101-20250824"
+candidates = 4
+probe_2016 = { tas = 0.9959, precip_1h = 0.0 }
+
+[[station]]
+name = "montreal"
+koppen = "Dfb"
+half = "score"
+lat = 45.47
+lon = 286.26
+isd = "71627094792"
+isd_name = "MONTREAL/TRUDEAU INT"
+icao = "CYUL"
+isd_lat = 45.467
+isd_lon = -73.733
+isd_elev_m = 36.0
+distance_km = 0.6
+rule = "temperature in >= 70% of 2016's hours; no candidate with 1-hour rain; ICAO; nearest"
+record = "19550101-20250824"
+candidates = 9
+probe_2016 = { tas = 0.9943, precip_1h = 0.0 }
+
+[[station]]
+name = "fairbanks"
+koppen = "Dfc"
+half = "score"
+lat = 64.8
+lon = 212.12
+isd = "70261026411"
+isd_name = "FAIRBANKS INTERNATIONAL"
+icao = "PAFA"
+isd_lat = 64.803
+isd_lon = -147.876
+isd_elev_m = 131.1
+distance_km = 0.4
+rule = "temperature in >= 70% of 2016's hours; 1-hour rain in >= 50 %; ICAO; nearest"
+record = "19460101-20250827"
+candidates = 4
+probe_2016 = { tas = 0.9999, precip_1h = 0.9939 }
+
+[[station]]
+name = "kiruna"
+koppen = "Dfc"
+half = "fit"
+lat = 67.82
+lon = 20.34
+isd = "02031099999"
+isd_name = "RENSJON"
+icao = ""
+isd_lat = 68.067
+isd_lon = 19.833
+isd_elev_m = 493.0
+distance_km = 34.7
+rule = "temperature in >= 70% of 2016's hours; 1-hour rain in >= 50 %; nearest"
+record = "20010601-20241112"
+candidates = 3
+probe_2016 = { tas = 0.9948, precip_1h = 0.592 }
+
+[[station]]
+name = "yakutsk"
+koppen = "Dfd"
+half = "fit"
+lat = 62.02
+lon = 129.72
+isd = "21823099999"
+isd_name = "YAKUTSK"
+icao = "UEEE"
+isd_lat = 62.093
+isd_lon = 129.771
+isd_elev_m = 99.1
+distance_km = 8.5
+rule = "temperature in >= 70% of 2016's hours; no candidate with 1-hour rain; ICAO; nearest"
+record = "19550305-20250824"
+candidates = 2
+probe_2016 = { tas = 0.9949, precip_1h = 0.0 }
+
+[[station]]
+name = "beijing"
+koppen = "Dwa"
+half = "score"
+lat = 40.08
+lon = 116.58
+isd = "54511099999"
+isd_name = "BEIJING - CAPITAL INTERNATIONAL AIRPORT"
+icao = "ZBAA"
+isd_lat = 40.08
+isd_lon = 116.585
+isd_elev_m = 35.4
+distance_km = 0.4
+rule = "temperature in >= 70% of 2016's hours; no candidate with 1-hour rain; ICAO; nearest"
+record = "19451031-20250824"
+candidates = 1
+probe_2016 = { tas = 0.9959, precip_1h = 0.0 }
+
+[[station]]
+name = "ulaanbaatar"
+koppen = "Dwc"
+half = "fit"
+lat = 47.84
+lon = 106.77
+isd = "44292099999"
+isd_name = "CHINGGIS KHAAN INTL / BUYANT UKHAA INTL"
+icao = "ZMUB"
+isd_lat = 47.843
+isd_lon = 106.767
+isd_elev_m = 1330.1
+distance_km = 0.4
+rule = "temperature in >= 70% of 2016's hours; no candidate with 1-hour rain; ICAO; nearest"
+record = "19560802-20250824"
+candidates = 2
+probe_2016 = { tas = 0.9948, precip_1h = 0.0 }
+
+[[station]]
+name = "baker_lake"
+koppen = "ET"
+half = "score"
+lat = 64.3
+lon = 263.92
+isd = "71926099999"
+isd_name = "BAKER LAKE"
+icao = "CYBK"
+isd_lat = 64.299
+isd_lon = -96.078
+isd_elev_m = 19.0
+distance_km = 0.1
+rule = "temperature in >= 70% of 2016's hours; no candidate with 1-hour rain; ICAO; nearest"
+record = "19460201-20250824"
+candidates = 2
+probe_2016 = { tas = 0.9877, precip_1h = 0.0 }
+
+[[station]]
+name = "summit"
+koppen = "EF"
+half = "fit"
+lat = 72.58
+lon = 321.54
+isd = "04416099999"
+isd_name = "SUMMIT"
+icao = ""
+isd_lat = 72.583
+isd_lon = -38.45
+isd_elev_m = 3207.0
+distance_km = 0.5
+rule = "no candidate with temperature in 70% of 2016's hours: the most"
+record = "19980301-20201208"
+candidates = 1
+probe_2016 = { tas = 0.3301, precip_1h = 0.0 }
+
+[[station]]
+name = "south_pole"
+koppen = "EF"
+half = "fit"
+lat = -90.0
+lon = 0.0
+isd = "89009090001"
+isd_name = "AMUNDSEN-SCOTT"
+icao = "NZSP"
+isd_lat = -90.0
+isd_lon = 0.0
+distance_km = 0.0
+rule = "no candidate with temperature in 70% of 2016's hours: the most"
+record = "19570109-20250824"
+candidates = 1
+probe_2016 = { tas = 0.2987, precip_1h = 0.0 }

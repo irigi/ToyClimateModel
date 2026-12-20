@@ -19,10 +19,262 @@ output_fields = ["ps", "ts", "tos", "sic", "snw", "mrso", "precip", "tas", "psl"
 initial_condition = { case = "jw06", perturbed = true }
 station_every = "1h"
 diagnostics_every = "1day"
-station_fields = ["precip", "tas", "sfcwind", "ts", "ps"]
+station_fields = ["tas", "huss", "uas", "vas", "sfcwind", "gust", "ts", "ps", "psl", "precip", "precip_ls", "precip_conv", "prsn", "evap", "shf", "lhf", "tauu", "tauv", "rsdt", "olr", "asr", "rsds", "rlds", "rlus", "clt", "cl", "snw", "sic", "sit", "mrso", "mrro", "tos", "uo", "vo", "zos", "land", "orog", "cape", "pw"]
 
 # Diurnal 2 m range (SPEC.md P5): the Sahara box (18-30N, 10W-30E) and the open tropical
 # Pacific; the others are the "ten cities in different climates" of the P5 record.
+[[stations]]
+name = "iquitos"
+lat = -3.78
+lon = 286.69
+# koppen Af
+# half fit
+
+[[stations]]
+name = "manaus"
+lat = -3.04
+lon = 299.95
+# koppen Af
+# half score
+
+[[stations]]
+name = "mumbai"
+lat = 19.09
+lon = 72.87
+# koppen Am
+# half score
+
+[[stations]]
+name = "miami"
+lat = 25.79
+lon = 279.71
+# koppen Am
+# half fit
+
+[[stations]]
+name = "darwin"
+lat = -12.42
+lon = 130.89
+# koppen Aw
+# half fit
+
+[[stations]]
+name = "brasilia"
+lat = -15.79
+lon = 312.08
+# koppen Aw
+# half score
+
+[[stations]]
+name = "bamako"
+lat = 12.53
+lon = 352.05
+# koppen Aw
+# half fit
+
+[[stations]]
+name = "kinshasa"
+lat = -4.39
+lon = 15.44
+# koppen Aw
+# half score
+
+[[stations]]
+name = "riyadh"
+lat = 24.71
+lon = 46.73
+# koppen BWh
+# half fit
+
+[[stations]]
+name = "alice_springs"
+lat = -23.8
+lon = 133.89
+# koppen BWh
+# half score
+
+[[stations]]
+name = "tamanrasset"
+lat = 22.79
+lon = 5.45
+# koppen BWh
+# half score
+
+[[stations]]
+name = "niamey"
+lat = 13.48
+lon = 2.18
+# koppen BSh
+# half fit
+
+[[stations]]
+name = "denver"
+lat = 39.85
+lon = 255.34
+# koppen BSk
+# half fit
+
+[[stations]]
+name = "tehran"
+lat = 35.69
+lon = 51.31
+# koppen BSk
+# half score
+
+[[stations]]
+name = "madrid"
+lat = 40.47
+lon = 356.44
+# koppen Csa
+# half fit
+
+[[stations]]
+name = "santiago"
+lat = -33.39
+lon = 289.21
+# koppen Csb
+# half score
+
+[[stations]]
+name = "ankara"
+lat = 40.13
+lon = 32.99
+# koppen Csb
+# half score
+
+[[stations]]
+name = "buenos_aires"
+lat = -34.82
+lon = 301.46
+# koppen Cfa
+# half fit
+
+[[stations]]
+name = "atlanta"
+lat = 33.64
+lon = 275.57
+# koppen Cfa
+# half fit
+
+[[stations]]
+name = "london"
+lat = 51.48
+lon = 359.55
+# koppen Cfb
+# half fit
+
+[[stations]]
+name = "paris"
+lat = 49.01
+lon = 2.55
+# koppen Cfb
+# half score
+
+[[stations]]
+name = "delhi"
+lat = 28.57
+lon = 77.10
+# koppen Cwa
+# half score
+
+[[stations]]
+name = "kunming"
+lat = 25.0
+lon = 102.74
+# koppen Cwb
+# half fit
+
+[[stations]]
+name = "nairobi"
+lat = -1.32
+lon = 36.93
+# koppen Cwb
+# half score
+
+[[stations]]
+name = "johannesburg"
+lat = -26.14
+lon = 28.24
+# koppen Cwb
+# half fit
+
+[[stations]]
+name = "chicago"
+lat = 41.98
+lon = 272.10
+# koppen Dfa
+# half fit
+
+[[stations]]
+name = "moscow"
+lat = 55.97
+lon = 37.41
+# koppen Dfb
+# half score
+
+[[stations]]
+name = "montreal"
+lat = 45.47
+lon = 286.26
+# koppen Dfb
+# half score
+
+[[stations]]
+name = "fairbanks"
+lat = 64.8
+lon = 212.12
+# koppen Dfc
+# half score
+
+[[stations]]
+name = "kiruna"
+lat = 67.82
+lon = 20.34
+# koppen Dfc
+# half fit
+
+[[stations]]
+name = "yakutsk"
+lat = 62.02
+lon = 129.72
+# koppen Dfd
+# half fit
+
+[[stations]]
+name = "beijing"
+lat = 40.08
+lon = 116.58
+# koppen Dwa
+# half score
+
+[[stations]]
+name = "ulaanbaatar"
+lat = 47.84
+lon = 106.77
+# koppen Dwc
+# half fit
+
+[[stations]]
+name = "baker_lake"
+lat = 64.3
+lon = 263.92
+# koppen ET
+# half score
+
+[[stations]]
+name = "summit"
+lat = 72.58
+lon = 321.54
+# koppen EF
+# half fit
+
+[[stations]]
+name = "south_pole"
+lat = -90.0
+lon = 0.00
+# koppen EF
+# half fit
+
 [[stations]]
 name = "sahara"
 lat = 24.0
@@ -39,11 +291,6 @@ lat = 50.08
 lon = 14.42
 
 [[stations]]
-name = "manaus"
-lat = -3.12
-lon = 299.98
-
-[[stations]]
 name = "singapore"
 lat = 1.35
 lon = 103.82
@@ -52,11 +299,6 @@ lon = 103.82
 name = "cairo"
 lat = 30.04
 lon = 31.24
-
-[[stations]]
-name = "yakutsk"
-lat = 62.03
-lon = 129.73
 
 [[stations]]
 name = "sydney"
@@ -69,19 +311,9 @@ lat = 34.05
 lon = 241.76
 
 [[stations]]
-name = "nairobi"
-lat = -1.29
-lon = 36.82
-
-[[stations]]
 name = "reykjavik"
 lat = 64.15
 lon = 338.06
-
-[[stations]]
-name = "delhi"
-lat = 28.61
-lon = 77.21
 
 [star]
 t_eff = 5772.0
@@ -181,5 +413,5 @@ temperature = "pressure"
 [climatology]
 start = "21915.00day"
 every = "6h"
-maps = ["ts", "tas", "tos", "sic", "snw", "mrso", "precip", "evap", "pw", "olr", "asr", "psl", "u200", "clt", "clwvi", "olr_cs", "asr_cs", "rsdt", "cl_lts", "lts", "precip_conv", "precip_ls", "cape", "conv_active", "conv_skipped", "conv_top_p", "uo", "vo", "uo_layer", "vo_layer", "zos", "ocean_psi", "ocean_td", "ocean_w", "ocean_ekman_heat", "ocean_diff_heat", "tauu", "tauv", "pblh", "huss", "lhf", "rh_low", "wlow", "qlow_bl", "qlev1_bl", "qlow_conv", "qlev1_conv", "qlow_ls", "qlev1_ls", "uas", "vas", "u850", "v850", "u250", "v250", "t850", "t250", "surface_heat", "mrro"]
+maps = ["ts", "tas", "tos", "sic", "snw", "mrso", "precip", "evap", "pw", "olr", "asr", "psl", "u200", "clt", "clwvi", "olr_cs", "asr_cs", "rsdt", "cl_lts", "lts", "precip_conv", "precip_ls", "cape", "conv_active", "conv_skipped", "conv_top_p", "uo", "vo", "uo_layer", "vo_layer", "zos", "ocean_psi", "ocean_td", "ocean_w", "ocean_ekman_heat", "ocean_diff_heat", "tauu", "tauv", "pblh", "huss", "lhf", "rh_low", "wlow", "qlow_bl", "qlev1_bl", "qlow_conv", "qlev1_conv", "qlow_ls", "qlev1_ls", "uas", "vas", "u850", "v850", "u250", "v250", "t850", "t250", "surface_heat", "mrro", "ps", "prsn", "sfcwind", "shf", "rsds", "rlds", "rlus", "sfc_net", "t500"]
 monthly = true
