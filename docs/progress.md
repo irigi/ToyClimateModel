@@ -6394,6 +6394,50 @@ bare ground.
 between snow masking and snow-free darkening, made by recomputing the albedo; and the cloud-masking part of the SW CRE
 change. Nothing tuned or changed.
 
+### Rulings R8–R12 (third set): what was done
+Same session, evening of 2026-12-20, after the independent review. The T42 segments in `out/pv/` were not touched.
+- **R8: STOPPED, as the ruling says, because the model has no land-ice description.** On Earth the surface input is
+  one heightmap, `[surface] geography = "reference/derived/earth_heightmap.npy"` (ETOPO5, the top of the ice sheets
+  with no ice/rock distinction; `cases/bench/pv/t42_forest_start.toml:174`). Land albedo is one pair for every land
+  cell (`surface/mod.rs:280` `land_albedo: vec![params.albedo.land; n]`; the case key `[surface.land] albedo` is a
+  scalar, `config/blocks.rs:362`, `primitive/setup.rs:86`); no albedo map is read. Land snow starts at zero
+  (`surface/mod.rs:290`) and no key sets it (`config/v2/physics.rs:158–176`, the land keys). The only "glacier" in the
+  model is the snow cap (5000 kg m⁻², `surface/mod.rs:190`) and SPEC.md §9.4's diagnostic mask (at the cap in every
+  month, `tools/layers.py:26`). So at a cold start **0 Earth cells are glacier** at T21 and T42; the forest start of
+  step 9 would set f = v = 1 on all land south of 60°S (233 of 1044 land cells at T21, 870 of 3568 at T42, from
+  `reference/derived/t*/land.npy`) and on Greenland (about 49 / 154 cells in a 59–84°N, 285–350°E box, Canadian
+  islands included). Options for the coordinator (nothing built): (a) a planet-description input `[surface.land]
+  ice = "<map>"` (land-ice fraction, any planet; owner rule 5), used only with vegetation on as glacier (f = v = 0, not
+  scored) beside snow ≥ snow_cap; for Earth from a published ice mask, e.g. ETOPO1 ice-surface minus bedrock
+  (Amante & Eakins 2009, the ETOPO family of the geography) or the "permanent snow and ice" class of the MODIS land
+  cover; Ramankutty & Foley class 15 is not one (polar desert, rock and ice together); (b) the same map also as land
+  snow at the cap at a cold start, which changes the vegetation-off Earth (owner rule 4, Earth frozen); (c) no input:
+  let the first jump remove the start's polar vegetation, as jump 1 did in segment 1, and record it (Antarctica is out
+  of the score). Step 9 (forest and desert starts) waits for this choice.
+- **R9: done.** New ignored tests in `crates/toyclim-headless/tests/vegetation_runs.rs`:
+  `vegetation_restart_before_diagnosed_start_bitwise` (restart at day 4, `diagnose = true` in the restart; diagnosed
+  start at day 6, two steps) and `vegetation_synchronous_restart_bitwise` (`coupling = "synchronous"`, `init =
+  "forest"`, restart at day 10 with `veg_last` in it; the day-10 tree fraction differs from the day-5 one, so the daily
+  relaxation ran). Both pass: every output file and the restart's vegetation arrays byte-identical to the uninterrupted
+  20 days, run-health vegetation records equal. (A first try restarted the synchronous run at day 9, not an output
+  time: the restarted run then has 9 more files, the extra end-of-run snapshot, 189 against 198; not a vegetation
+  matter, day 10 used.)
+- **R10: done.** `PeVegetation::load_arrays` refuses a `veg_steps` that is not whole steps of 7 ("restart refused:
+  veg_steps holds N values …"), and `veg_last` must have exactly 4 values per point. Found on the way: the restart packs
+  f64 values two per complex number, so an **odd number of steps comes back with one zero after it** (segment 1's
+  restart, one step, is such a file); that one padding zero is accepted (f64 build, odd count, value 0), anything else
+  is refused. Test `ragged_veg_steps_refused` (one and two steps load exactly; two steps cut inside the second are
+  refused). `physics_step` moved unchanged from `primitive/mod.rs` into `primitive/physics_step.rs`: 730 → 662 lines.
+- **R11: done.** `origin/main` (6ef662f, 66 commits) merged; conflicts only in `docs/progress.md` (status
+  table: this branch's PV row and main's P8 row; entries and open questions of both sides kept). At the merged HEAD:
+  `scripts/check` OK (6 min); ignored tests `vegetation_threads_and_restart_bitwise`,
+  `vegetation_fixed_fractions_closure`, `fractions_changed_by_hand_close_water` and the two new ones pass; `scripts/regress --against origin/main --threads "1 4"` at 52bf80c against 6ef662f: **PASS**, 6 cases
+  × 2 thread counts, every output identical to main and 1 vs 4 threads identical (18 comparisons), 67 min 26 s wall
+  (nice, one run at a time, machine loaded by the T42 segment).
+- **R12:** the PR text now says that step 7's judged T42 map comes from `out/pv/toyclim_10a` (10a500a: vegetation on
+  the frozen Earth's physics e1153d6), and at which commit the regress was measured.
+- `/code-review` (high) on the new code: no findings.
+
 ### Not done
 The independent review of #103 (another session); the T42 `gdd_a11` run (needs the owner); steps 8–10 of the guide;
 the split of the clear-sky SW change into snow masking and snow-free darkening; a check of the snow-free fraction behind the Antarctic vegetation of the diagnosed
