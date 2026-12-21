@@ -23,7 +23,7 @@ K = np.nonzero((LON >= -10) & (LON <= 40))[0]
 cells = [(j, k) for j in J for k in K if land[j, k] > 0.5]
 print(f"Europe box 36-71N, 10W-40E, land > 0.5: {len(cells)} cells")
 def load(run):
-    T = np.load(run + "/climatology/monthly_tas.npy") - 273.15
+    T = np.load(run + "/climatology/monthly_tas.npy").astype(float) - 273.15
     P = np.load(run + "/climatology/monthly_precip.npy") * MS
     return T.reshape(12, 64, 128), P.reshape(12, 64, 128)
 Tr = np.load(REF + "/tas.npy") - 273.15

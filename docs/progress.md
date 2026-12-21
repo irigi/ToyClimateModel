@@ -6987,8 +6987,7 @@ kind, nearest first, within 1000 km:
   2. The paper's extra rule (p. 1637, Herberton example) is missing: "When a location satisfied both Cs and Cw
      criteria, ... Cw assigned if the summer precipitation was greater than the winter precipitation" (also for Ds/Dw).
   - With both as printed, the European classes change in 1 of 127 cells (gate), 0 (c4) and 0 (observed).
-  - The missing tie rule contradicts the source: it is reported as question 195, not fixed (a fix changes the class
-    maps the model reports).
+  - The missing tie rule contradicts the source: reported as question 195; **fixed after the ruling below**.
 - **The numbers** (`tools/koppen_region.py`, Europe 36–71° N, 10° W–40° E, T42 land fraction > 0.5, 127 cells). The
   observed column is NCEP/NCAR 2 m temperature and GPCP v2.3 (the scorecard's references), classified with the same code:
 
@@ -7020,6 +7019,39 @@ kind, nearest first, within 1000 km:
 - Figure `docs/figures/P9/koppen_europe_gate_c4.png` (opened): the gate year paints Csa/Csb from Iberia to the Black
   Sea between 38° and 50° N, with Dsa/Dsb over Poland and Ukraine. c4 shows a wide Cfb belt in place of Dfb. The
   observed and Beck panels have Cs only on the Mediterranean coasts, with Cfb in the west and Dfb/Dfc inland and north.
+
+### Rulings (coordinator, on the owner's delegation, 2026-12-21) and what was done
+- **Question 195: fix it** (the paper wins over the code; a class map that matches its source is not a criterion
+  change).
+  - **Done.** Peel et al.'s p. 1637 rule is now in `tools/koppen.py` (`classify` and `classify_codes`) and in
+    `atlas/koppen.rs`: where both the "s" and the "w" criteria hold, the result is "w" if the summer half's
+    precipitation exceeds the winter half's, else "s".
+  - "Summer" stays the code's general definition: the warmest half of the calendar in consecutive months, for any
+    planet.
+  - New tests: Rust `both_dry_seasons_go_to_the_wetter_half`, and check 6 of `tools/test_koppen.py`. Both use the
+    paper's Table 2: Herberton Post Office is Cwa, and with its rain moved to the other half it is Csa. Both fail on
+    the old code.
+  - **Global change, measured** (`classify_codes` old against new, all 8192 T42 cells):
+    - gate year: **128 cells** change (92 with land > 0.5): Csa→Cwa 95, Dsa→Dwa 17, Csb→Cwb 9, Dsc→Dwc 4, Dsb→Dwb 3;
+    - c4: **13 cells** (all land): Csa→Cwa 10, Csb→Cwb 3;
+    - Europe (127 cells): no change in either run. The European numbers and the figure above are unchanged after a
+      rerun.
+  - The tool's main path also reads the monthly fields in float64 now, as the port does. With that, the port's
+    identity test `identical_to_tools_koppen_py` gives **0 of 8192 cells differing on both runs** (before: 1 on the
+    gate year, at the 22 °C boundary).
+- **Question 196: recorded as the model's climate.** On the Earth retune list beside item 1 (rain): European winters
+  far too wet (DJF 130 against 79 mm/month), some summers too dry, and winters too mild. Nothing changes while Earth
+  is frozen.
+- **B: accepted** as built.
+- **Question 197: build it as designed, in a new branch and PR (not #133), after the owner's usage check.**
+  - Γ is SPEC.md §9.4.9's definition, using the planet's R, g and c_p.
+  - The 6.5 K/km display constants go; the scorecard's fixed P5 row stays (it is a criterion).
+  - The station comparison has **no pass rule** and is recorded with both tables.
+  - Before building:
+    - confirm the station heights (ISD elevation against a second source for 3 of the 12 stations with |Δz| > 300 m);
+    - confirm that z_model is the orography the model's tas belongs to (the cell's spectral surface height).
+  - Add one reported row: the single Γ that best fits the 35 stations. It is reported only, never used.
+  - Not started.
 
 ### D. One height correction: inventory and proposed design (CHECKPOINT; nothing built)
 Every place that makes weather or climate values below the model cell, and what it does about height now:
@@ -7093,11 +7125,12 @@ So there are four temperature rules today: none, 6.5 K/km, the model's Γ (P8 to
 - `cargo fmt --check` clean.
 - `scripts/check`: OK (fmt, clippy on stable and 1.99, all tests in release).
 - Headless `--ui-check`: gate year links 0 failed; c4 links 1 failed (playback, which fails the same way on main).
+- After the question 195 fix: `tools/test_koppen.py` 0 failed (with check 6); `tools/test_downscale.py` 0 failed; the
+  port's identity test on both runs 0 differ.
 - Builds at `-j 2`, niced.
 
 ### Not done
 - D not built (CHECKPOINT).
-- The tie rule of question 195 not added.
 - The European precipitation not examined in the model code (Earth is frozen).
 - The owner has not looked at the new marks.
 
@@ -7106,33 +7139,28 @@ So there are four temperature rules today: none, 6.5 K/km, the model's Γ (P8 to
 Latest ruling each; history in [open-questions.md](progress/open-questions.md), closed ones in
 [closed-questions.md](progress/closed-questions.md).
 
-197. **One height correction below the model grid: design for ruling** (entry 2026-12-21, part D; owner's complaint D).
-    Four temperature rules today (none, 6.5 K/km, the model's Γ in the P8 tools, the scorecard's 6.5). Proposal:
-    - one Rust function in `toyclim-core` (the model's own Γ per cell and month, tas → 850 hPa, as `tools/lapse_rate.py`;
-      `t − Γ (z − z_model)`), which the Python tools reach through a headless `toyclim lapse` output;
-    - used by the viewer (temperature at the drawn ground, sea-level reduction, classes, point view, meteogram, live
-      planet) and by the station tables; the cell means are kept at the model's height (question 128);
-    - expected on the P8 step 9 stations: the correction **raises** the rms annual bias, 2.42 → 2.70 K (|Δz| > 300 m:
-      2.68 → 3.53 K; 17 of 35 improve), so a pass rule "the bias falls" would fail;
-    - proposed test: exactness and identity tests, the station comparison as a record.
-    Needs a ruling before anything is built.
-196. **Earth retune list: European precipitation seasonality and mild winters** (entry 2026-12-21, part C). Gate year,
-    Europe 36–71° N, 10° W–40° E (127 land cells):
-    - DJF rain 130 against GPCP 79 mm/month, annual 1155 against 851 mm;
-    - driest summer month < 40 mm in 64 cells against 26;
-    - coldest month +0.9 against −2.9 °C;
-    - hence 49 cells Cs ("Mediterranean") against 13 observed through the same code (Beck et al. 2018: 7);
-    - c4: 40 Cs.
-    The classification code is not the cause. Record only; Earth is frozen (rule 7).
-195. **Köppen: Peel et al.'s Cs/Cw tie rule is missing from the code** (entry 2026-12-21, part C). Peel et al. (2007),
-    p. 1637: where both the Cs and Cw criteria hold (also Ds and Dw), Cw is assigned if the summer precipitation exceeds
-    the winter's. `tools/koppen.py` and `atlas/koppen.rs` always take "s" first.
-    - Effect, with the fixed ONDJFM/AMJJAS halves as printed: 1 of 127 European cells in the gate year, 0 in c4 and 0
-      in the observations. Not measured globally.
-    - Adding it changes the class maps the model reports. Options: (a) add it in both places with a test (the
-      Herberton example of Table 2); (b) leave it and state it in the legend.
-    - Separately: the tool's main path subtracts 273.15 in float32. This gives 1 of 8192 cells a different class than
-      the Rust port on the gate year (Thot 21.99999 against 22.000).
+197. **One height correction below the model grid** (entry 2026-12-21, part D). **Ruled 2026-12-21 (coordinator, on the
+    owner's delegation): build as designed, in a new branch and PR.**
+    - One shared Rust function: Γ per SPEC.md §9.4.9 (the model's own monthly tas-to-850 hPa lapse rate, with the
+      planet's R, g and c_p), and t − Γ (z − z_model). Cell means are kept at the model's height.
+    - The 6.5 K/km display constants go; the scorecard's P5 row stays.
+    - The station comparison has no pass rule. It is recorded, with the expected values 2.42 → 2.70 K rms bias, and
+      2.68 → 3.53 K at |Δz| > 300 m.
+    - Before building: check the station heights against a second source (3 of the 12 stations), and check that
+      z_model is the spectral orography the model's tas belongs to.
+    - Add a reported-only row with the best-fit single Γ.
+    - Waits for the owner's usage check.
+196. **Earth retune list: European precipitation seasonality and mild winters** (entry 2026-12-21, part C). **Ruled
+    2026-12-21: recorded as the model's climate**, on the Earth retune list beside item 1 (rain).
+    - Gate year: DJF rain 130 against GPCP 79 mm/month; driest summer month < 40 mm in 64 cells against 26; coldest
+      month +0.9 against −2.9 °C.
+    - Result: 49 Cs cells against 13 observed through the same code. The classification is not the cause.
+    - Nothing changes while Earth is frozen.
+195. **Köppen: Peel et al.'s Cs/Cw tie rule** (entry 2026-12-21, part C). **Ruled 2026-12-21: fix it; done.** The rule
+    is now in `tools/koppen.py` and `atlas/koppen.rs`, with summer as the code's warm half-year.
+    - Tests: the Herberton example (Cwa), Rust and Python.
+    - Change: 128 of 8192 cells on the gate year and 13 on c4, mostly Cs→Cw and Ds→Dw; none in Europe.
+    - The tool now reads in float64. Port identity: 0 cells differ on both runs. Closed.
 203. **P10 G2: the coasts step's volume hold lowers every land height by 4–6 %** (entry 2026-12-20, ruling R5).
     The step holds G1's land volume with one factor on all land heights (Earth's moment 0.956, seeds 0.944–0.948): the
     highest peak drops 240 m on Earth, 298–331 m on the seeds. Confined to the coasts' taper band, z(1 − cτ), the hold
