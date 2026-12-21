@@ -156,6 +156,73 @@ impl ClimateAccumulator {
         }
     }
 
+    /// Restart state (PV in 3-D): the sums, the end of the current climatology and the start
+    /// of the counted steps, and the shape (orbit, parts, span, points) that a load checks.
+    /// Names are prefixed `veg_acc_`.
+    pub fn save_arrays(&self) -> Vec<(&'static str, Vec<f64>)> {
+        vec![
+            (
+                "veg_acc_shape",
+                vec![
+                    self.year,
+                    self.parts as f64,
+                    self.span as f64,
+                    self.npts as f64,
+                ],
+            ),
+            ("veg_acc_clock", vec![self.end as f64, self.skip_until]),
+            ("veg_acc_t_sum", self.t_sum.clone()),
+            ("veg_acc_w_sum", self.w_sum.clone()),
+            ("veg_acc_p_sum", self.p_sum.clone()),
+            ("veg_acc_sf_sum", self.sf_sum.clone()),
+        ]
+    }
+
+    /// Restore from [`Self::save_arrays`]; `get` returns the array of a name. Refuses arrays of
+    /// an accumulator with another orbit, number of parts, span or number of points.
+    pub fn load_arrays(
+        &mut self,
+        mut get: impl FnMut(&str) -> Result<Vec<f64>, String>,
+    ) -> Result<(), String> {
+        let shape = get("veg_acc_shape")?;
+        let want = [
+            ("orbit", self.year),
+            ("parts", self.parts as f64),
+            ("span", self.span as f64),
+            ("points", self.npts as f64),
+        ];
+        if shape.len() < want.len() {
+            return Err("veg_acc_shape: wrong length".into());
+        }
+        for ((what, w), s) in want.iter().zip(&shape) {
+            if w != s {
+                return Err(format!(
+                    "vegetation climatology in the restart has {what} {s}, this run {w}"
+                ));
+            }
+        }
+        let clock = get("veg_acc_clock")?;
+        if clock.len() < 2 {
+            return Err("veg_acc_clock: wrong length".into());
+        }
+        let mut take = |name: &str, out: &mut Vec<f64>| -> Result<(), String> {
+            let a = get(name)?;
+            if a.len() < out.len() {
+                return Err(format!("{name}: wrong length"));
+            }
+            let n = out.len();
+            out.copy_from_slice(&a[..n]);
+            Ok(())
+        };
+        take("veg_acc_t_sum", &mut self.t_sum)?;
+        take("veg_acc_w_sum", &mut self.w_sum)?;
+        take("veg_acc_p_sum", &mut self.p_sum)?;
+        take("veg_acc_sf_sum", &mut self.sf_sum)?;
+        self.end = clock[0] as i64;
+        self.skip_until = clock[1];
+        Ok(())
+    }
+
     /// The climatology accumulated so far; resets the sums. T̄ and GDD₀ weight every part of
     /// the orbit that has data equally (as [`AnnualClimate::from_parts`]), so a span that
     /// starts inside an orbit (after [`ClimateAccumulator::restart`] at any time) does not
