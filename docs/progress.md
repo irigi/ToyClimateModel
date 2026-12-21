@@ -92,7 +92,7 @@ Format per SPEC.md §10 item 10. Newest entry at the bottom.
 | P5 Earth gate (prescribed ocean) | **accepted 2026-12-05** (summary below; archive [P5.md](progress/P5.md)) (owner; met under the SPEC rule; branch `p5-earth-gate`, PR #9): gate A (frozen defaults, S_c 8.8, sponge, pressure-surface T diffusion) T42 1 + 5 years meets P4 criteria 1, 2, 3 (shape in every year) and 5; **P5 rows 18 / 19** (NH snow fails, ruled a limitation); G 1.54; cost 27.8 min per year idle; spectral Courant max 0.838 (years 2–3), never above 1.0. Control gate B (T diffused along σ) also 18 / 19, G 2.00. Run-health record and radiation-interval option (off) added, bitwise neutral. P2 land reruns pass (slab50 not equilibrated after 15 years, question 17); regress PASS (the `testworld_t21` snow patch signed off) |
 | P6 Ocean (Ekman, reduced-gravity layer), coupled Earth | **closed 2026-12-15** (owner, question 40): P6a closed 2026-12-12 (Codron peak row not met, +1.84 / −1.72 PW against ±30 % of +3.1 / −3.0); P6b criterion 1 met (Stommel 6.2 % at T42), criterion 2 at the T42 equilibrium (years 40–50) 11 of 15 rows met, 4 recorded as not met (gyre size, east–west contrast, equatorial Pacific, southern sea ice). Summary below; archive [P6.md](progress/P6.md) |
 | P7 Exoplanet gates | first scouting item: two of three humidity aborts traced to the longwave at low CO₂ and fixed (2026-12-14); the third (Linsenmeier, obliquity 90°) is the dilute envelope at a 328 K summer pole, question 42 (2026-12-15); question 39 sized offline: neither red-star suspect explains the albedo or the heating aloft (2026-12-15); separate near-IR cloud bands behind a key (off), Hab 1 and Yang rerun with both keys, Earth with the keys fails 3 P5 energy rows (2026-12-16, questions 48–51); `[star] spectrum` built (off), the Sun with TSIS-1 HSRS fails the surface row by 0.03, part A stopped (2026-12-16, question 53); shortwave cost cut about 30 % with both keys, bitwise (question 55) |
-| PV Vegetation–climate feedback (new 2026-12-07, between P7 and P8) | 2026-12-13 (branch `pv-vegetation`): item 1 (single-column tests) passes, item 2 (`mode = "off"` bitwise) regress PASS; no 3-D coupling yet. **To do in item 3:** the climate accumulator into the restart file; the seasonal tree form decided (question 37, ruling 7); the Earth land-mean bucket of 150 kg m⁻² checked on the Earth map; vegetation roughness must be combined with `land_z0` before terrain roughness is ever non-zero (owner, 2026-12-15, ruling 6); season-aware tree form `gdd_a11` column stage built behind `tree_form` (default `brovkin1997`, 2026-12-16); **3-D coupling built 2026-12-18** (branch `pv-3d`, guide steps 1–6): accumulator in the restart, hook after the surface physics, start modes, `init_at_restart`, output fields; regress PASS; Ramankutty & Foley map at T21/T42 (class areas within 2 %); first Earth T21 year run (checkpoint 1: closure +0.111 W m⁻², −2.0e-5 mm/day); question 130 ruled; the T21 trial (2 threads) running; T42 acceptance waits for the Earth chain |
+| PV Vegetation–climate feedback (new 2026-12-07, between P7 and P8) | 2026-12-13 (branch `pv-vegetation`): item 1 (single-column tests) passes, item 2 (`mode = "off"` bitwise) regress PASS; no 3-D coupling yet. **To do in item 3:** the climate accumulator into the restart file; the seasonal tree form decided (question 37, ruling 7); the Earth land-mean bucket of 150 kg m⁻² checked on the Earth map; vegetation roughness must be combined with `land_z0` before terrain roughness is ever non-zero (owner, 2026-12-15, ruling 6); season-aware tree form `gdd_a11` column stage built behind `tree_form` (default `brovkin1997`, 2026-12-16); **3-D coupling built 2026-12-18** (branch `pv-3d`, guide steps 1–6): accumulator in the restart, hook after the surface physics, start modes, `init_at_restart`, output fields; regress PASS; Ramankutty & Foley map at T21/T42 (class areas within 2 %); first Earth T21 year run (checkpoint 1: closure +0.111 W m⁻², −2.0e-5 mm/day); question 130 ruled; the T21 trial (2 threads) running; T42 acceptance segments 1–3 run (21.1 h); **step 7 scored 2026-12-21: 60.70 % at day 3652.5 (target 60 %), not converged by the rule; proposed MET, question 183** |
 | P8 Local statistics, downscaling, biomes, exports | **not acceptable**: three failed P7 benchmarks (owner ruling 3, 2026-12-20). Tools steps 1–8 built (#94, #96, #98, #101, #104, #105 and on); step 9 recorded on the gate Earth year 2026-12-20: wind95 MET 13/17, DTR NOT MET 4/17, rain rows NOT MET (2 of 17 scorable); mountain boxes: sign 4/4, correlation NOT MET 1/4 (questions 129, 190 closed; 193, 194 open) |
 | P9 Viewer | **V0 done 2026-12-07** (branch `p9-v0-explorer`, stacked on `explorer`): Explorer and Expert modes, timeline, 7 maps, climate chart, playback of saved runs. **V1 mostly done 2026-12-07** (branch `p9-v1-weather`, stacked on V0): weather stream (bitwise neutral), winds with isobars, ocean drift, heat transport, meteogram; P/PET and the monsoon annotation wait for papers (question 23). Screenshots `docs/figures/P9/` for the owner |
 | P10 World generator | spec accepted 2026-12-07 (SPEC.md P10); **stages revised 2026-12-13** (plate history in place of the snapshot G1, import first; `docs/plans/p10-tectonic-history.md`, accepted by the owner's merge of PR #29 on 2026-12-15, which went into `p6b-q35`; brought to main by the review-fixes PR); G1–G3 run in parallel with the physics; **G3a (import) built 2026-12-16** (branch `p10-g3a-import`): rows 7 and 6 (ETOPO part) met bitwise; G1a not started; **G1a built 2026-12-16** (branch `p10-g1a`): rows 8, 9, 12 met, row 11 not met (question 52); import record waits for the heightmap; **plates design built 2026-12-17** (worktree `tcm-wt-plates`): #61, #62 merged (rows 2, 8, 9, 11, 12); PR C #64 (collisions, belts, joins, decay; row 10; questions 101, 102 ruled); PR D (`toyclim world generate --seed N`, short form: three worlds meet row 2, one ran 1 year at T21 without abort); PR E1 #68 merged (joining rules of 2026-12-17, row 9 by three cover checks, question 103); **PR E2 (rifting, motions) 2026-12-17**: acceptance on ten unseen seeds passes (rows 2, 8, 9, 10, 11, 12), questions 104 and 105 closed, #76 merged; **PR F1 (crust budget: margins, arcs, rest thickness, pit check) 2026-12-17**: acceptance passes on ten seeds, question 106 closed; **question 107 ruled 2026-12-17, built 2026-12-18**: #80 (constant water), #81 (7 plates, joins keep the clock, accreted arcs, stretched margins), PR 3 (hotspots), each acceptance on ten seeds passes; CHECKPOINT, questions 109 (sourced start, default length) and 110 (stretching width); **109 and 110 ruled and built 2026-12-18 (branch `p10-start`, not pushed): stopped on row 9 (seed 305), questions 112, 113, 115; **112 and 113 ruled and built 2026-12-18: acceptance passes on ten seeds (whole cells, held volume, basins)**; **held crust pooled per coast 2026-12-18 (branch `p10-coast-pool`): held 0.2–0.6 % of the start; stopped on row 9 (seed 310, a cell without crust at 412.5 Myr), passes with the cover rule (a world cell goes to the lowest-ψ piece with crust near it); question 135 closed**; **question 115 (b), the collapsing transform, built 2026-12-19 (branch `p10-transform-collapse`): acceptance passes; ocean older than 200 Myr 0.33 → 0.28 at 500 Myr; question 170 (option (c))**; missing fine relief, erosion; **G3b PR 1 (PNG, GeoTIFF input) 2026-12-18** (branch `p10-g3b-image`): row 7 bitwise for PNG and GeoTIFF; **PR 2 (alternative Earths)** (branch `p10-g3b-earth`): row 6 (ETOPO part) bitwise, remake byte-identical, three example worlds run 30 days at T21; CHECKPOINT; question 131 ruled and closed; **PR 3 (painted worlds) 2026-12-18** (branch `p10-g3b-paint`): row 6 (painted part) met (no pixel beyond one fine pixel of the painted coast), two painted worlds run 30 days at T21; two design notes; CHECKPOINT; **G2 (2026-12-18, branch `p10-g2`): design at its checkpoint (question 120); step a, the raster that keeps every cell's mean, built**; **question 120 ruled 2026-12-18; step b built (fractal detail matching Earth's spectrum and amplitude); the grid is visible (question 123); **step c built 2026-12-18, K fitted on Earth; CHECKPOINT: questions 123 and 132 (no plains)**; **second pass, part 1 (question 200 ruled 2026-12-18): step a keeps rule cell, per-cell constant removed, grid test NOT MET (continental margins); coasts finer than the cells next** |
@@ -7129,11 +7129,160 @@ The note is [p10-q170-old-margins.md](plans/p10-q170-old-margins.md).
     there.
 - **Checks:** docs and one Python tool only; no Rust changed.
 
+## 2026-12-21 — PV step 7: the T42 map after jump 4 (day 3652.5) scored; convergence; question 181 design note (branch `pv-3d`, worktree `tcm-wt-veg`)
+
+Coordinator's order of 2026-12-21. Read: `CLAUDE.md`, `docs/owner-rules.md`, the guide `docs/plans/guides/vegetation-3d.md`
+(all), `docs/pv-vegetation-design.md`, this file's "READ THIS FIRST", the PV entries from 2026-12-18 on (with rulings R8–R12
+and the R8 correction) and the owner rulings of 2026-12-20, handover 2026-12-18 §1, §3.5, §7. **Analysis of saved output
+only: no run, no model code, no default, criterion, threshold or SPEC.md changed, nothing tuned.** `out/pv/` read only.
+Python niced, ≤ 2 threads. New: figure `docs/figures/PV/t42_acceptance_jump4.png`, design note
+`docs/plans/q181-snow-masking-note.md`; the CLM5 technical note in `/home/blue-whale/Projects/ToyClimateModel/out/papers/clm50_tech_note.pdf`.
+Not recorded before: segment 2 (jumps 2–3) and segment 3 (jump 4); both are below.
+
+### The segments (measured, `run_health.json` and the logs)
+All three are from `out/pv/toyclim_10a` (10a500a: vegetation on the frozen Earth's physics e1153d6; ruling R12), default
+`tree_form = "brovkin1997"`, 4 threads, prescribed OISST.
+
+| segment | days | wall | energy / water closure (atm.) | spectral Courant max | steps above 0.8 / 1.0 |
+|---|---|---|---|---|---|
+| s1 `out/pv/t42_acc_s1` | 0 → 1461 | 8.15 h | −0.012 W m⁻² / −4.3e-6 mm/day | 0.767 | 0 / 0 |
+| s2 `out/pv/t42_acc_s2` | 1461 → 2922 | 29 473 s = 8.19 h | −0.021 / +2.0e-6 | 0.777 (day 2599) | 0 / 0 |
+| s3 `out/pv/t42_acc_s3` | 2922 → 3652.5 | 17 140 s = 4.76 h | −0.022 / +1.6e-6 | 0.765 (day 3104) | 0 / 0 |
+
+s2's log ends "done: 1461.00 model days in 29472.53 s wall" (2026-12-20 22:33 local), s3's "done: 730.50 model days in
+17139.92 s wall" (2026-12-21 03:21 local). T42 time used: 8.15 + 8.19 + 4.76 = **21.1 h of the 24 h** (ruling 2 of
+2026-12-19).
+
+### Step 7: score per jump (measured; `tools/veg_compare.py` rules and masks, T42 reference)
+Scored on the snapshot that holds each jump's fractions (the fractions are fixed between jumps; checked: the snapshot
+after a jump equals the next segment's first one bit for bit, and the one before differs). Weights cell area × land
+fraction (trap T6). Agreement with ice left out is the judged number (question 130 (b)); the class thresholds f ≥ 0.5
+forest, v < 0.2 desert are those fixed before any map. Changes are max(|Δf|, |Δv|) per land point, as the model records
+them (recomputed from the snapshots: equal).
+
+| state | day | largest | 95th pct | land mean | class change (all land / compared land) | agreement (judged) | with ice | open shrubland as desert | Claussen grouping (reported only) | capacity (kg m⁻²) |
+|---|---|---|---|---|---|---|---|---|---|---|
+| diagnosed start | 730.5 | – | – | – | – | 60.01 % | 53.75 | 53.71 | 64.78 | 205.2 |
+| jump 1 | 1461 | 1.000 | 0.980 | 0.164 | 16.2 / 8.0 % | 59.81 % | 62.37 | 53.37 | 65.86 | 202.7 |
+| jump 2 | 2191.5 | 1.000 | 0.264 | 0.063 | 5.4 / 6.0 % | 61.84 % | 64.20 | 55.37 | 67.84 | 201.2 |
+| jump 3 | 2922 | 1.000 | 0.269 | 0.058 | 5.1 / 5.7 % | 60.10 % | 62.67 | 53.28 | 66.82 | 202.4 |
+| **jump 4** | **3652.5** | **1.000** | **0.2205** | **0.0494** | 5.0 / 5.5 % | **60.70 %** | 63.21 | 53.99 | 68.60 | 202.2 |
+
+Land means of f and v after jumps 1–4: 0.589 / 0.876, 0.584 / 0.856, 0.589 / 0.871, 0.592 / 0.861.
+
+**Where the largest change sits.** On the compared land (reference class 1–14, ice left out) the largest change is
+0.78, 0.86, 0.60 at jumps 2, 3, 4 (95th pct 0.281, 0.278, 0.229; mean 0.070, 0.064, 0.054). The changes of 1.0 are in
+land the score leaves out: at jump 4 three cells, all Antarctic (65.6°S 124°E and 141°E, land fractions 0.10 and 0.08;
+79.5°S 304°E, land 0.40); at jump 3 one cell of Greenland (73.9°N 309°E) and one Antarctic; at jump 2 four Antarctic
+coast cells. Change > 0.5 covers 9.9, 1.5, 1.2, 0.24 % of land at jumps 1–4. Land north of 60°S at jump 4: largest 0.60.
+Classes the same after jumps 2, 3 and 4: 91.6 % of land (90.8 % of compared land); the agreement on those stable
+compared cells is 62.2 %. Class back to its jump-2 value after a different one at jump 3: 1.8 % of land. v changed by
+more than 0.3 in jumps 3 and 4 with opposite signs on 11 cells (0.60 % of land), 10 of them on the Sahara's edge and in
+Arabia at 21–35°N (e.g. 26.5°N 11°E: v 0.24 → 0.67 → 0.24), one at 23.7°S 290°E (Atacama/Altiplano); all are reference
+desert. An oscillation of this size is the guide's "oscillation between two states" (§6); it is recorded, nothing is
+changed (relaxation stays 1.0).
+
+**Jump 4 in detail (the judged map).** 3 × 3 table, rows reference, columns model, % of compared land:
+
+| | model forest | model grass | model desert |
+|---|---|---|---|
+| reference forest (44.2 %) | 42.6 | 1.6 | 0.0 |
+| reference grass (44.1 %) | 27.9 | 16.2 | 0.0 |
+| reference desert (11.7 %) | 0.7 | 9.0 | 1.9 |
+
+Model shares forest / grass / desert 71.3 / 26.8 / 2.0 % against 44.2 / 44.1 / 11.7 %. By continent (agreement, share of
+compared land): Africa 43.3 % (25.7), Asia 63.3 % (30.3), Australia 75.2 % (5.9), Europe 81.6 % (6.8), North America
+67.3 % (16.3), South America 61.1 % (13.7). By latitude: south of 30°S 45.5 %, 30–10°S 58.5 %, 10°S–10°N 65.3 %, 10–30°N
+53.0 %, 30–50°N 53.1 %, 50–90°N 76.2 %. Reference desert cells in the Sahara box (15–32°N, 20°W–40°E): model grass 72 %,
+desert 28 %, forest 0. Land-mean bucket capacity **202.2 kg m⁻²** against the fixed 150 (design note §9 point 5; no
+scale factor). South of 60°S the model has 98.4 % desert (bare), 1.5 % forest. Greenland's interior (68–77°N, 28–53°W) is
+desert (bare), out of the score.
+**T21 beside it** (the guide asks for it): only the T21 trial exists, two jumps, unscored: 61.7 % at its jump 2 (entry
+2026-12-19); T42 at jump 2 61.84 %. No T21 run to day 3652.5 was made (no runs in this order).
+
+**Figure** `docs/figures/PV/t42_acceptance_jump4.png` (opened): top left the model's classes after jump 4, top right
+Ramankutty & Foley (accepted table, savanna as grass; Greenland and Antarctica white, left out), bottom left agree
+(blue) / differ (red), bottom right the class changes of jump 4 (orange) and the 11 oscillating cells (purple). The
+model has forest over the whole boreal belt up to the Arctic coast of Canada and Siberia, over the eastern US and the
+prairies, Europe, the central-Asian steppe's northern part, southern China, the Amazon, the Congo and South-East Asia;
+grass over the Sahara and Sahel, Arabia, central Asia, the south-western US and Mexico, the Kalahari, much of
+Australia and Patagonia; desert only in a patch of the central Sahara (about 20–30°N, 0–20°E), a few cells in Arabia,
+the interior of Greenland and Antarctica. The red areas are the tundra and prairie/steppe belts (reference grass, model
+forest), the Sahara and Arabia (reference desert, model grass), the cerrado and the African savanna (reference grass,
+model forest), and inland Australia's edges. The class changes of jump 4 are scattered single cells on the Sahara's
+northern edge, in Arabia, the Sahel, southern Africa, Australia and along the Arctic coast. The title says "equilibrium
+of the asynchronous coupling, not a transient; NOT converged by the rule".
+
+### Convergence by the guide's condition (measured)
+- The module's rule: a jump with the largest change over land below `tolerance` (0.01) ends the iteration as converged
+  (`crates/toyclim-core/src/primitive/vegetation.rs:184`, `if step.largest < self.settings.tolerance`).
+- The guide, trap T1 (`docs/plans/guides/vegetation-3d.md:110-114`): "It asks that the *largest* change over *all* land
+  points be below 0.01 … Measure it: print largest, 95th percentile and land-area mean. If the mean settles while the
+  largest does not, report "not converged by the rule" with these numbers and propose an area-mean rule, or more years
+  per climatology, to the owner. Do not loosen the tolerance yourself."
+- **Not converged by the rule:** largest 1.0 at every jump (0.60 on compared land at jump 4), 60–100 × the tolerance.
+- **The mean is settling, slowly:** 0.164 → 0.063 → 0.058 → 0.049 (−9 % and −14 % per jump after jump 2); 95th pct
+  0.98 → 0.26 → 0.27 → 0.22; the class change per jump stays at 5.0–5.4 % of land. So the guide's case applies: what
+  it prescribes next is a **proposal to the owner** (question 183), not a run. Not started; no tolerance touched.
+
+### Energy shift beside the map (ruling 7 of 2026-12-20; not a criterion)
+Global net TOA from the cumulative column of `diagnostics.csv` (divided by 4πa²), prescribed SST: bare years 0–720
+**+2.07 W m⁻²**; vegetated 720–1440 +5.25, 1461–2190 +5.22, 2190–2922 +5.13, 2922–3652.5 +5.39; days 1461–3652.5
+**+5.25** against the vegetation-off gate run of x81, years 2–6, **+2.72** (entry of 2026-12-20). The shift, about
++2.5 W m⁻² against the gate and +3.2 against the bare years, stays the size measured after jump 1; precipitation 3.36
+(bare) → 3.42–3.44 mm/day. The split (snow-free land darker about two thirds, snow masking one third) is that of the
+2026-12-20 entry; not recomputed for jump 4.
+
+### Question 181: design note (step 3)
+`docs/plans/q181-snow-masking-note.md`. Sources: **the CLM5 technical note opened** (two-stream canopy over a snowy
+ground, eqs. 3.1–3.7, 3.58–3.59, pp. 25–29; canopy interception and the snow-covered canopy fraction, eqs. 7.5,
+7.13–7.16, 7.25, pp. 79–80; burial, eqs. 2.1–2.2, p. 17; ground snow cover, eqs. 8.1–8.3, pp. 93–95; transcribed with
+printed page numbers). **Essery (2013) and Roesch et al. (2001) could not be opened** (Wiley 403, CORE 403, Edinburgh
+portal 403; Springer browser challenge). The missing term is identified as the ground's snow seen through the canopy
+(the transmission e^{−K(L+S)} over a ground albedo blended by the ground's snow fraction). Three options are listed;
+the reduced closed form (C) has no opened source and is not proposed. **One-general-model check: passes** for options A
+and B on condition that L + S and tree heights are per-type constants or the model's own state (never the MODIS LAI or
+ICESat maps CLM uses), no MODIS-fitted soil colour, and σ_topo from the planet's own heightmap; Earth-fitted constants
+are used unchanged on every planet; fitting anything to MODIS snowy-forest albedo is Earth tuning (owner, Earth frozen).
+Missing: a sourced constant L + S for a tree type; the two-stream coefficients (eqs. 3.23–3.57) not transcribed. No code.
+
+### For the owner (question 183)
+- **Step 7 (target ≥ 60 % of land): proposed MET**, on the map the ruling on question 180 named as the judged one: day
+  3652.5, **60.70 %**, labelled "not converged by the rule". Evidence and caveats: the four jumps scored 59.81, 61.84,
+  60.10, 60.70 %, so the margin (0.70 points) is smaller than the jump-to-jump spread (2.0 points), and 5 % of land
+  still changes class per jump; the map is warm- and wet-side (forest 71 % against 44 %; Africa 43 %), causes recorded
+  on 2026-12-19 (the model's rain over the Sahara 3× observed) and in trap T3. Because the score is above the target,
+  the guide's diagnostic round for a map below 60 % (observed climate into f*, v*, guide §6) was not made.
+- **Convergence: not converged by the rule** (above). The guide's next step is a proposal, with these numbers: (a) an
+  area-mean stopping rule (a threshold the owner fixes before any further jump), (b) more years per climatology (to be
+  set before a run; the effect on the jump-to-jump noise is expected, not measured), or (c) more jumps under the present
+  rule (about 4.1–4.8 h per jump at 4 threads; question 180 (b)). Any of them needs a run and the owner.
+
+### Not done
+- Ruling 7's check of the model's snow-free broadband albedo per class against an openly readable MODIS table by land
+  cover: not done in this order; the source it needs is a MODIS albedo table by IGBP class (Gao et al. 2005,
+  doi:10.1029/2004JD005190, Wiley 403 on 2026-12-20).
+- The diagnostic round with the observed climate (the guide's §6 row "map below 60 %"): not triggered.
+- T21 to day 3652.5; steps 8–10; the `gdd_a11` T42 run (owner).
+- Essery (2013) and Roesch et al. (2001) unread.
+
 ## Open questions for the owner
 
 Latest ruling each; history in [open-questions.md](progress/open-questions.md), closed ones in
 [closed-questions.md](progress/closed-questions.md).
 
+183. **PV step 7: the T42 map after jump 4 and the stopping rule** (entry "2026-12-21 — PV step 7: the T42 map after jump 4").
+    Day 3652.5 (default `brovkin1997`, `out/pv/toyclim_10a`): agreement **60.70 %** of land (target ≥ 60 %); jumps 1–4
+    59.81 / 61.84 / 60.10 / 60.70 %; largest change 1.0 at every jump (0.60 on the scored land at jump 4), 95th pct
+    0.98 / 0.26 / 0.27 / 0.22, land mean 0.164 / 0.063 / 0.058 / 0.049; 5 % of land changes class per jump. **Proposed:**
+    (1) step 7 **MET**, labelled "not converged by the rule", with the caveat that the margin (0.7 points) is below the
+    jump-to-jump spread (2.0 points); (2) on convergence (guide trap T1, `docs/plans/guides/vegetation-3d.md:110-114`)
+    one of: (a) an area-mean stopping rule with a threshold fixed by the owner before any further jump, (b) more years
+    per climatology, (c) more jumps under the present rule (about 4.1–4.8 h per jump at 4 threads). All need a run.
+    Open.
+182. **PV: the glacier criterion never fires on a cold start** (entry "2026-12-20 — PV in 3-D", R8 correction of
+    2026-12-21). The snow cap of 5000 kg/m² is not reached in decades (Antarctica 454 kg/m² at day 1440); a remedy would be
+    general physics from a sourced paper, never an observed map. Recorded, not fixed. Open.
 181. **PV: snow-covered forest too dark; ground snow through canopy gaps not modelled. First-ranked limitation of the
     PV scheme** (entry 2026-12-20 "PV in 3-D: …", ruling 3 and ruling 4). The model's visible albedo of snow-covered
     forest cells is 0.128 (from its formulas on monthly means). MODIS gives 0.36 for evergreen needleleaf and 0.39 for
@@ -7147,7 +7296,8 @@ Latest ruling each; history in [open-questions.md](progress/open-questions.md), 
       masking);
     - the CLM technical note (canopy snow interception, gap fraction).
 
-    Nothing built.
+    Nothing built. **Design note written 2026-12-21** (`docs/plans/q181-snow-masking-note.md`, from the CLM5 technical
+    note; Essery 2013 and Roesch et al. 2001 could not be opened); nothing chosen, no code.
 180. **PV T42 acceptance: what to judge at the 24 h limit** (entry 2026-12-20 "PV in 3-D: the T21 gdd_a11 trial ...").
     Segment 1 (8.15 h, day 0–1461, diagnosed start + jump 1) ran clean; segment 2 (to day 2922, jumps 2–3, about 8.1 h
     expected) is running. That leaves about 7.7 h of the 24 h: one more jump (day 3652.5, about 4.1 h). The stopping rule
