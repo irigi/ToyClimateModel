@@ -1,10 +1,16 @@
 #!/usr/bin/env python3
 """The model's own lower-troposphere lapse rate per cell and month (SPEC.md 9.4.9: "the model's own
 climatological lower-troposphere lapse rate per cell and month, not a fixed 6.5 K/km"; P8 guide
-step 3), for `tools/downscale.py`.
+step 3), for `tools/downscale.py`, `tools/layers.py` and `tools/step9_stations.py`.
 
 Usage:
     python tools/lapse_rate.py out/<run> [-o fig.png]
+
+**One model (question 197, 2026-12-21).** Γ and the correction t(z) = t − Γ (z − z_model) are computed
+in Rust, `toyclim_core::atlas::height`, the code the viewer uses. `model_lapse` runs the headless
+`toyclim lapse <run> -o <dir>` (binary: $TOYCLIM_BIN, else target/release/toyclim; build it with
+`cargo build --release`) and reads its output. The Python formula below (`model_lapse_python`) is kept
+only as the identity test of the Rust code (`tools/test_height.py`); nothing else may call it.
 
 Definition, between the 2 m temperature and 850 hPa, from the monthly climatology:
 
@@ -38,8 +44,11 @@ import os
 for _v in ("OMP_NUM_THREADS", "OPENBLAS_NUM_THREADS", "MKL_NUM_THREADS"):  # the machine is shared: at most 2 threads
     os.environ[_v] = str(min(2, int(os.environ.get(_v) or 2)))
 import argparse
+import json
 import pathlib
+import subprocess
 import sys
+import tempfile
 
 import numpy as np
 
@@ -150,8 +159,46 @@ def fill(gam):
     return out
 
 
-def model_lapse(world):
-    """Γ [K/m] per month and cell, the share of cells filled per month, and a note."""
+ROOT = pathlib.Path(__file__).resolve().parent.parent
+
+
+def toyclim_bin():
+    b = os.environ.get("TOYCLIM_BIN") or str(ROOT / "target/release/toyclim")
+    if not pathlib.Path(b).exists():
+        raise SystemExit(f"{b} not found: build it with `cargo build --release` (or set TOYCLIM_BIN)")
+    return b
+
+
+def rust_lapse(run, out_dir):
+    """Run `toyclim lapse <run> -o <out_dir>`; returns lapse.json as a dict. A missing field raises
+    MissingField, another reason ValueError (the Rust message)."""
+    r = subprocess.run([toyclim_bin(), "lapse", str(run), "-o", str(out_dir)], capture_output=True, text=True)
+    if r.returncode != 0:
+        msg = (r.stderr.strip().splitlines() or ["toyclim lapse failed"])[-1].removeprefix("Error: ")
+        raise (MissingField if "missing" in msg else ValueError)(msg)
+    return json.loads((pathlib.Path(out_dir) / "lapse.json").read_text())
+
+
+def model_lapse(world, keep=None):
+    """Γ [K/m] per month and cell, the cells filled per month, and a note, from the Rust code
+    (`toyclim lapse`; the one height correction of question 197). `keep`: a folder to keep the output in
+    (else a temporary one)."""
+    with tempfile.TemporaryDirectory() as tmp:
+        d = pathlib.Path(keep or tmp)
+        info = rust_lapse(world.run, d)
+        gam = np.load(d / "gamma.npy")
+        invalid = np.load(d / "filled.npy") > 0.5
+    return gam, invalid, info["note"]
+
+
+def t_at(t, z_model, z_target, gamma):
+    """t − Γ (z_target − z_model): `toyclim_core::atlas::height::t_at`, the same formula."""
+    return t - gamma * (z_target - z_model)
+
+
+def model_lapse_python(world):
+    """IDENTITY TEST ONLY (tools/test_height.py): the former Python formula, which the Rust code replaces.
+    Γ [K/m] per month and cell, the share of cells filled per month, and a note."""
     tas = world.monthly("tas")
     t850 = world.monthly("t850")
     ps, how = surface_pressure(world)

@@ -731,9 +731,15 @@ impl Hour {
             anomaly: false,
         };
         let g = a.planet.gravity;
-        let rd = a.planet.gas_constant;
         let sigma_l = a.sigma.last().copied().unwrap_or(1.0);
         let orog = a.orography();
+        // the model's lapse rate of the hour's calendar month (question 197; isothermal where
+        // the run has none)
+        let gamma: Option<Vec<f64>> = {
+            let m = a.month_of_step(step);
+            a.lapse().ok().map(|l| l.gamma[m].clone())
+        };
+        let planet = a.planet.clone();
         let mut get = |v: &str| -> Result<Vec<f64>, String> {
             if !a.has(v, sel) {
                 return Err(format!("no {v} at step {step}"));
@@ -753,15 +759,15 @@ impl Hour {
         };
         let psl = get("psl")?;
         let tas = get("tas")?;
-        // p_s from the sea-level pressure, hypsometric with a 6.5 K/km mean temperature (an
-        // estimate only for the mask; the model's own reduction is ECMWF's)
+        // p_s from the sea-level pressure, hypsometric with the model's lapse rate in the mean
+        // temperature (an estimate only for the mask; the model's own reduction is ECMWF's)
         let thick = thick.map(|t: Vec<f64>| {
             t.iter()
                 .enumerate()
                 .map(|(k, &x)| {
                     let z = orog.get(k).map_or(0.0, |&z| (z as f64).max(0.0));
-                    let tm = tas[k] + 0.5 * 6.5e-3 * z;
-                    let ps = psl[k] * (-g * z / (rd * tm)).exp();
+                    let gm = gamma.as_ref().map_or(0.0, |gm| gm[k]);
+                    let ps = super::super::height::ps_from_psl(psl[k], tas[k], z, gm, &planet);
                     if x > 0.0 && sigma_l * ps >= 90000.0 + THICKNESS_MARGIN {
                         x
                     } else {

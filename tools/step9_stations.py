@@ -49,6 +49,13 @@ Definitions (not in SPEC.md; recorded in step9.json):
 - a station is scorable on a row when the observations have at least two years of valid hours for it
   (precipitation: 1-hour amounts); otherwise the row is "no record" there and counts as not met;
 - the SPEC row "for at least 75 % of the stations" is reported per row and for all four rows at one station.
+
+Height (question 197, 2026-12-21): the model's station series (`stations.rs`) is model output at the cell's own
+surface and stays so. The climate tables add one column, `tas_C_model_at_station_height`: t − Γ (z_station − z_model)
+with z_station the ISD elevation (`isd_elev_m`), z_model the model's surface at the station and Γ the model's lapse
+rate of each calendar month, both from `toyclim lapse` (the Rust code the viewer uses, `atlas::height`; bilinear with
+the weights of `stations.rs`). Nothing else (fit, score, DTR) uses it; the DTR is unchanged by a shift that is constant
+within a month.
 """
 import os
 
@@ -65,6 +72,7 @@ import numpy as np
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 import isd_stations  # noqa: E402
+import lapse_rate  # noqa: E402
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 WET = 0.3          # mm/h
@@ -376,7 +384,26 @@ def model_dtr(r):
     return monthly_dtr(r["tas"] - 273.15, days, r["month"])
 
 
-def model_table(r, theta):
+def height_terms(run, match, log=print):
+    """{name: (z_station, z_model, [Γ per month])} from `toyclim lapse` (question 197), and a note; ({}, reason)
+    where the run has no lapse rate."""
+    import tempfile
+    try:
+        with tempfile.TemporaryDirectory() as tmp:
+            info = lapse_rate.rust_lapse(run, tmp)
+    except (lapse_rate.MissingField, ValueError) as e:
+        log(f"no height correction: {e}")
+        return {}, f"not available: {e}"
+    at = {s["name"]: s for s in info["stations"]}
+    out = {}
+    for s in match:
+        if s["name"] in at and s.get("isd_elev_m") is not None:
+            a = at[s["name"]]
+            out[s["name"]] = (float(s["isd_elev_m"]), float(a["z_model_m"]), [float(g) for g in a["gamma_K_per_m"]])
+    return out, info["note"]
+
+
+def model_table(r, theta, height=None):
     tab = []
     pred = predictors(r)
     for k in range(12):
@@ -385,7 +412,10 @@ def model_table(r, theta):
             tab.append({})
             continue
         sub = tuple(x[s] for x in pred)
-        tab.append({"tas_C": _r(np.mean(r["tas"][s]) - 273.15), "precip_mm_month": _r(np.mean(sub[0]) * 24 * _days_in(k)),
+        tas_c = np.mean(r["tas"][s]) - 273.15
+        st = {} if height is None else {
+            "tas_C_station": _r(lapse_rate.t_at(tas_c, height[1], height[0], height[2][k]))}
+        tab.append({**st, "tas_C": _r(tas_c), "precip_mm_month": _r(np.mean(sub[0]) * 24 * _days_in(k)),
                     "wet_hour_share": _r(rain_exceed(theta, WET, *sub), 4), "wind_mean": _r(np.mean(r["sfcwind"][s])),
                     "convective_share": _r(np.sum(sub[0] * sub[1]) / max(np.sum(sub[0]), 1e-12), 3)})
     return tab
@@ -477,8 +507,11 @@ def run_step9(run, out, isd_dir, log=print):
                          "fit_wind_stations": len(wind_items)},
            "stations": rows, "summary": summary,
            "verdict_held_out": {k: ("MET" if v else "NOT MET") for k, v in verdict.items()}}
+    hgt, hnote = height_terms(run, match, log)
+    rec["height"] = {"note": "tables only: tas_C_model_at_station_height = t - Γ (z_station - z_model); " + hnote,
+                     "stations": {n: {"z_station_m": v[0], "z_model_m": _r(v[1], 1)} for n, v in hgt.items()}}
     (out / "step9.json").write_text(json.dumps(rec, indent=1, ensure_ascii=False))
-    tables(out, match, model, obs, theta)
+    tables(out, match, model, obs, theta, hgt)
     figures(out, rec, match, model, obs, theta)
     for h in ("score", "fit"):
         log(f"{'held-out' if h == 'score' else 'fit (in-sample)'}: " + ", ".join(
@@ -486,23 +519,28 @@ def run_step9(run, out, isd_dir, log=print):
     return rec
 
 
-def tables(out, match, model, obs, theta):
+def tables(out, match, model, obs, theta, height=None):
     tdir = out / "tables"
     tdir.mkdir(exist_ok=True)
     mon = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"]
     for s in match:
-        mt = model_table(model[s["name"]], theta)
+        h = (height or {}).get(s["name"])
+        mt = model_table(model[s["name"]], theta, h)
         ot = obs[s["name"]]["table"]
+        hline = ("# tas_C_model_at_station_height: t - Γ (z_station - z_model), the model's Γ of the month (toyclim lapse); "
+                 f"station {h[0]:.1f} m (ISD), model surface {h[1]:.1f} m" if h else
+                 "# tas_C_model_at_station_height: not available (no station height or no model lapse rate)")
         lines = [f"# {s['name']} ({s['koppen']}, {s['half']} half); model: {LABEL}; observations: NOAA ISD "
-                 f"{s.get('isd')} 2011-2020",
+                 f"{s.get('isd')} 2011-2020", hline,
                  "month,tas_C_model,tas_C_obs,precip_mm_model,precip_mm_obs,wet_hour_share_model,wet_hour_share_obs,"
-                 "wind_mean_model,wind_mean_obs,convective_share_model"]
+                 "wind_mean_model,wind_mean_obs,convective_share_model,tas_C_model_at_station_height"]
         for k in range(12):
             a, b = mt[k], ot[k] if k < len(ot) else {}
             f = lambda d, key: "" if d.get(key) is None else str(d[key])  # noqa: E731
             lines.append(",".join([mon[k], f(a, "tas_C"), f(b, "tas_C"), f(a, "precip_mm_month"),
                                    f(b, "precip_mm_month"), f(a, "wet_hour_share"), f(b, "wet_hour_share"),
-                                   f(a, "wind_mean"), f(b, "wind_mean"), f(a, "convective_share")]))
+                                   f(a, "wind_mean"), f(b, "wind_mean"), f(a, "convective_share"),
+                                   f(a, "tas_C_station")]))
         (tdir / f"{s['name']}.csv").write_text("\n".join(lines) + "\n")
 
 

@@ -109,7 +109,8 @@ def fake_world(d, nlat=8, nmonths=12, heightmap=True, orbit=None, fields=("tas",
     meta = {"truncation": nlat // 2, "grid": {"nlat": nlat, "nlon": nlon, "lat": lat.tolist(),
                                                "lon": lon.tolist(), "mu": mu.tolist(), "weights": w.tolist()},
             "calendar": {"year": 365.25 * 86400, "months": [f"M{i}" for i in range(nmonths)]},
-            "planet": {"radius": 6.37122e6, "gravity": 9.80616},
+            "planet": {"name": "earth", "radius": 6.37122e6, "rotation_rate": 7.292e-5, "gravity": 9.80616,
+                       "gas_constant": 287.04, "cp": 1004.64, "p0": 100000.0},
             "config": {"orbit": orbit or {}, "surface": {"heightmap": str(d / "heightmap.npy") if heightmap else None,
                                                         "all_land": all_land}}}
     (d / "meta.json").write_text(json.dumps(meta))

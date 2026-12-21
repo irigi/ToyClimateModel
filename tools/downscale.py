@@ -22,7 +22,8 @@ Usage:
   for the temperature at the model's height, not for the temperature at the real relief, which
   differs from it by Γ times the cell's mean of (z_fine − z_model) (recorded in downscaled.json);
   keeping the latter instead warms every valley under a mountain the filtered orography lowers.
-  Γ is the model's own lapse rate per cell and month (`tools/lapse_rate.py`, tas to 850 hPa),
+  Γ is the model's own lapse rate per cell and month (`tools/lapse_rate.py`, tas to 850 hPa; computed by
+  the Rust code the viewer uses, `toyclim lapse`, question 197),
   interpolated bilinearly; a run without `t850` (or without `ps` and `psl`) falls back to a fixed
   6.5 K/km, and its products say so. `--lapse K_PER_KM` forces a fixed value.
 - Precipitation (`precip`): bilinear, negatives clipped, then multiplied by a factor per cell and
@@ -262,9 +263,10 @@ def downscale(world, out_dir, res=None, lapse="model", log=print, orographic_ter
             lw = lat_weights(world.lat, lat[r0:r1])
             w = wpix[r0:r1]
             elev, land = relief.rows(r0, r1)
-            dz = bilinear(gam, lw, cw) * (elev - bilinear(orog, lw, cw))[None]  # K, the lapse term
+            gb, zm = bilinear(gam, lw, cw), bilinear(orog, lw, cw)[None]
+            dz = gb * (elev[None] - zm)  # K, the lapse term
             R = keep_mean_additive(bilinear(tas, lw, cw), tas[:, j, :], w, K, kcol)
-            T = R - dz
+            T = lapse_rate.t_at(R, zm, elev[None], gb)  # the one height correction (question 197)
             P = np.maximum(bilinear(pr, lw, cw), 0.0)
             if orographic_term:
                 P = np.maximum(P + O_tmp[:, r0:r1], 0.0)  # Smith & Barstad (40), the model's rain as P_inf

@@ -1,8 +1,8 @@
 {
   "_doc": "The start page's recommended runs and live cases (owner, 2026-12-17, question 80). 'path' is relative to the runs folder (--runs-dir), 'case' to cases/. A run whose folder is missing is skipped. The maps an entry lacks are worked out when the page opens, by the same rules as the greyed-out map list. Titles and lines are written by hand: describe the run, never its quality.",
   "runs": [
-    {"path": "p9/t42_explorer", "title": "Earth, T42, one year with every map",
-     "line": "Gate A physics (prescribed sea temperatures), year 7, with the 6-hourly weather stream."},
+    {"path": "q56/gate_view", "title": "Earth, T42, the frozen Earth's showcase year",
+     "line": "The gate Earth (prescribed sea temperatures, the frozen defaults), year 7, with the hourly weather stream and 44 stations."},
     {"path": "q38/t42/eq6", "title": "Earth with its own ocean, T42",
      "line": "Coupled wind-driven ocean (P6b), gate A atmosphere, years 45-50."},
     {"path": "q46/runs/hab1_both", "title": "TRAPPIST-1e, tidally locked ocean planet",

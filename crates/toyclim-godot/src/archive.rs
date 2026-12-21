@@ -198,6 +198,7 @@ impl ClimateArchive {
         let snaps: Vec<String> = a.snapshots.keys().cloned().collect();
         d.set("snapshot_vars", &strings(&snaps));
         d.set("has_heightmap", a.heightmap.is_some());
+        d.set("ground_possible", ex.ground_possible());
         d.set(
             "heightmap_named",
             a.heightmap_named.as_deref().unwrap_or(""),
@@ -282,6 +283,22 @@ impl ClimateArchive {
         if let Some(ex) = self.ex.as_mut() {
             ex.set_smooth(smooth);
         }
+    }
+
+    /// Temperature, climate classes, the point view, the meteogram and the planet's growing
+    /// season at the drawn ground (`Explorer::set_ground`, the model's lapse rate; question
+    /// 197) or at the model's surface. Ignored where the run cannot (see `ground_possible`
+    /// in `get_info`).
+    #[func]
+    fn set_ground(&mut self, on: bool) {
+        if let Some(ex) = self.ex.as_mut() {
+            ex.set_ground(on);
+        }
+    }
+
+    #[func]
+    fn get_ground(&self) -> bool {
+        self.ex.as_ref().is_some_and(|ex| ex.ground())
     }
 
     /// A product's value in the model cell that holds (`lat`, `lon`) \[degrees\]: {value,
@@ -1122,7 +1139,8 @@ impl ClimateArchive {
 
     /// Monthly climate at (lat, lon) in degrees: {t (°C), p (mm per twelfth of 365.25 days in
     /// each calendar month), koppen, plain,
-    /// orography (m)}; empty without a monthly climatology.
+    /// orography (m), ground (m: the drawn ground's height that t and the class are corrected
+    /// to, only with `set_ground`)}; empty without a monthly climatology.
     #[func]
     fn get_point(&mut self, lat: f64, lon: f64) -> VarDictionary {
         let mut d = VarDictionary::new();
@@ -1139,6 +1157,9 @@ impl ClimateArchive {
                         .map_or("", |k| koppen::PLAIN[koppen::plain_class(k)]),
                 );
                 d.set("orography", pc.orography);
+                if let Some(z) = pc.ground {
+                    d.set("ground", z);
+                }
             }
             Err(e) => self.last_error = GString::from(e.as_str()),
         }
@@ -1322,6 +1343,9 @@ impl ClimateArchive {
                     units.set(k.as_str(), u.as_str());
                 }
                 d.set("units", &units);
+                if let Some(z) = m.ground {
+                    d.set("ground", z);
+                }
             }
             Err(e) => self.last_error = GString::from(e.as_str()),
         }
