@@ -6905,7 +6905,11 @@ Evidence only; nothing changes while Earth is frozen. Each item names the entry 
    is the planned remedy, a new Earth tuning.
 4. **Land surface without vegetation outside the observations** (ruling 7 above): too bright snow-free forest, snowy
    forest 0.79 against 0.36–0.39; candidate cause of the P5 northern-snow row.
-5. **Near-surface diurnal temperature range too small**, −3.1 K at all 35 stations (P8 step 9).
+5. **Near-surface diurnal temperature range too small**, −3.1 K at all 35 stations (P8 step 9). Causes ranked in
+   "2026-12-21 — DTR: causes ranked against Lindvall & Svensson": 71 % of it is a too-low Tmax while the skin's range
+   is already as large as the observed air's (the skin-to-2 m coupling), 29 % a too-high Tmin (stable night
+   coupling); clouds and surface SW widen the range here, so it does not share a cause with item 3 (more cloud would
+   deepen it) and at most partly with item 1 (desert evaporative fraction).
 A next Earth tuning, if the owner orders one, should take these together, not one at a time.
 
 ## 2026-12-20 — P8 step 9 on the gate Earth year: stations, the mountain boxes per weather step; questions 129, 190 closed, 191–194 (worktree `tcm-wt-maps`, branch `p8-stations`)
@@ -7720,6 +7724,153 @@ Caveats: Gao's values are white-sky and seasonal min–max, the model's are angl
 - **Not done:** CLM two-stream coefficients; a generic sourced LAI; bare land against a barren-class table (source
   needed: a MODIS snow-free albedo table that lists IGBP 16, barren — none opened); Roesch pp. 942–943, 946; no code,
   no test, no run.
+
+## 2026-12-21 — DTR: causes ranked against Lindvall & Svensson (branch `dtr-lindvall`, worktree `tcm-wt-maps`; docs only)
+
+Coordinator's task: read the paper on why GCMs underestimate the diurnal temperature range and test its processes
+against the model's −3.1 K (P8 step 9, R4), from saved output only. No run, no model code changed, nothing tuned
+(Earth is frozen). Inputs, read only: the gate Earth year `out/q56/gate_view` (hourly station series, 5-daily 00 UTC
+snapshots), `tcm-wt-maps/out/final/gate/step9_fix20/step9.json`, ISD hourly `tcm-wt-maps/out/isd`, CERES EBAF Ed4.1
+2001–2020 climatology (`reference/raw/ceres_ebaf`), NCEP R1 1991–2020 flux climatology (`reference/raw/ncep_{shtfl,lhtfl}`).
+
+### The paper
+`out/papers/lindvall2014.pdf` (owner-supplied) is J. Lindvall, G. Svensson, "The diurnal temperature range in the
+CMIP5 models", Clim. Dyn., doi 10.1007/s00382-014-2144-2; the title page prints "© Springer-Verlag Berlin Heidelberg
+2014", received 10 July 2013, accepted 15 April 2014. It is the online-first version: no volume or journal page
+numbers, so the pages below are the PDF's 1–17. The earlier citation "(2015), Clim. Dyn. 44, 405–421" is the issue
+version; volume and pages are not printed in this PDF and were not checked.
+- **Observations** (p. 3, §2.1): HadGHCND (Caesar et al. 2006), daily Tmax/Tmin from GHCN-Daily on 2.5° × 3.75°,
+  mostly north of 30°N and Australia (coverage Fig. 1); CRU TS 3.21 (Mitchell & Jones 2005; Harris et al. 2013),
+  monthly DTR on 0.5°, all land but Antarctica; both 1970–1999.
+- **Observed annual DTR** (p. 5, Fig. 2a): smallest ≈ 5 °C at near-coastal high latitudes; most of Europe, northern
+  Russia and northern North America 7–11 °C; arid Africa, continental Asia, Australia and the western US above 14 °C;
+  18–21 °C in the south-western US. The two datasets differ most over north Africa and the Middle East.
+- **CMIP5 bias** (20 models, Table 1 p. 4; p. 5, Fig. 2b): DTR "generally underestimated" against both datasets;
+  ensemble mean 3–6 degrees too low over North America, southern Africa, Australia, north-eastern Russia and the
+  Andes; about right over western Eurasia, northern Canada and the western Sahara; inter-model differences up to
+  12 °C in the dry subtropics; only 21–58 % of land within two standard deviations or 15 % of the observed mean.
+  §3.1.1 (p. 5, Fig. 3): the ensemble mean **Tmax is generally too low**, Tmin often too low as well; the DTR
+  deficit comes from Tmax.
+- **Processes** (correlative, across models, §3.1.3 pp. 8–10, Fig. 5; definitions eqs. 1–3 pp. 4–5: SWCRE =
+  SW_net − SW_net,cs, LWCRE = LW_d − LW_d,cs, EF = LH/(LH + SH)):
+  - Tmin is set mainly by downward longwave, Tmax by solar forcing and the partition into sensible, latent and
+    ground heat flux (p. 8);
+  - **clouds** matter in most regions except high latitudes in winter; SWCRE is significantly correlated with DTR
+    more often than LWCRE, in 17 of 21 regions in JJA (p. 8);
+  - **evaporative fraction** anti-correlated with DTR in most regions in JJA (Mediterranean and North America
+    named, p. 10); precipitation is not significantly correlated in most of them, so EF differences come from land
+    cover and soil moisture (p. 9);
+  - clear-sky LW_d matters where Tmin dominates (p. 9); clear-sky SW_d only over West Africa in JJA (p. 9);
+    **surface albedo negligible** except Greenland, Antarctica and northern North America in spring/autumn and the
+    Sahara in winter (p. 9);
+  - "no single parameter" explains the differences (p. 9; abstract p. 1);
+  - **the stable boundary layer is not analysed**: monthly means cannot see the turbulent mixing in stable
+    conditions, "well known to have a substantial impact on the Tmin" (p. 15); the introduction cites McNider et al.
+    (2012) for the poor representation of the stable PBL as a contributor (p. 2).
+- **Quantitative relation: none.** The paper gives inter-model correlation coefficients only (Fig. 5, shown when
+  significant at 95 % and above 0.5; critical r 0.44–0.50 for 16–20 models, caption p. 9), no slope of DTR against
+  cloud cover or surface SW. So no paper number can turn a cloud or SW bias into kelvin; the slopes below are the
+  model's own, across stations.
+
+### Measured (35 stations with an ISD diurnal range, the months observed at each)
+Model daily max/min of hourly 2 m temperature over local days with ≥ 20 values (step 9's definition), ISD likewise;
+model fields at the station (bilinear, as saved); CERES as a 3 × 3 one-degree box mean (about a T42 cell) for the
+same calendar months.
+- **DTR** model 7.26 K, ISD 10.34 K: **−3.08 K mean (median −3.04), below at 35 of 35** (step 9 R4 reproduced).
+- **Split into Tmax and Tmin:** Tmax **−2.17 K** (median −2.52; too low at 29 of 35), Tmin **+0.90 K** (median
+  +0.61; too high at 23 of 35). **71 % of the deficit is the day, 29 % the night** — the same sign split as the CMIP5
+  ensemble (p. 5).
+- **Skin against 2 m:** the skin temperature's DTR is 10.37 K, as large as the observed air DTR (10.34 K; skin ≥ ISD
+  air at 18 of 35); the 2 m DTR is a median 0.70 of the skin's. Skin minus 2 m: +2.34 K at 11–15 h local, −0.75 K at
+  0–5 h. The range is made at the surface and lost on the way to 2 m (R4's "expected" now measured at all 35).
+- **Clouds against CERES:** model cloud cover 0.516, CERES 0.550: **0.033 too little** (median −0.038; low at 21 of 35).
+- **Surface downward SW against CERES:** 207.3 against 194.4 W m⁻²: **+12.9 W m⁻² too much** (median +11.2; high at
+  29 of 35); TOA insolation agrees (+0.05 W m⁻²), so the excess is the atmosphere's (clouds and clear sky).
+- **Surface downward LW against CERES:** 323.8 against 327.2 W m⁻²: **−3.4 W m⁻²** (low at 21 of 35).
+- **Across stations** (r with ΔDTR, n = 35): Δcloud −0.57, ΔSW_d +0.53, ΔLW_d −0.39, land fraction +0.36, night
+  wind −0.37, daytime EF −0.05, soil water +0.16, night skin-minus-2 m −0.18. Regression ΔDTR = −3.87 K + 0.061 K per
+  W m⁻² of ΔSW_d (with ΔLW_d added: intercept −3.82 K). The station-to-station spread follows clouds and SW as in the
+  paper; the **mean offset does not**: at zero SW error the fit gives a larger deficit, not none.
+- **Evaporative fraction:** model annual lhf/(lhf + shf) against NCEP R1 (a reanalysis, not an observation; 25
+  stations where both annual fluxes are upward in the model and in NCEP, so EF lies in [0, 1], and NCEP's sum
+  > 20 W m⁻²): median 0.73 against 0.62, **+0.21 in the median of the differences**; in the deserts Riyadh 0.30
+  against 0.04, Tamanrasset 0.29 / 0.00, Alice Springs 0.35 / 0.07, Niamey 0.52 / 0.28. r(ΔEF, ΔDTR) = −0.30,
+  r(ΔEF, ΔTmax) = −0.34: a weak relation in the paper's direction (n = 25, below the 5 % significance level of about
+  0.40); Riyadh and Tamanrasset have deficits half the mean (−1.6 K against −3.1 K). Daytime (11–15 h) EF 0.63 mean.
+  (The first version of this entry gave 28 stations, +0.23, r −0.06 / −0.16 with a looser filter that let EF above 1
+  through where the annual sensible flux is near zero; corrected when the tool was committed.)
+- **Soil water (bucket, capacity 150 kg m⁻²):** 67 kg m⁻² mean at the stations, 5.8 at Tamanrasset, 11.6 at Riyadh;
+  no soil-moisture observation is in `reference/`, so it was compared with nothing; r with ΔDTR +0.16.
+- **Night-time stability** (16 stations whose local time is 23–5 h at the 00 UTC snapshots, 74 nights each; lowest
+  model level σ = 0.9925, about 60 m): lowest level warmer than the skin by **2.3 K** mean (median 2.5), an inversion
+  on 47–100 % of the nights; the 2 m temperature sits a median **0.42** of the way from the skin to the lowest level;
+  diagnosed PBL height at night median **890 m**. Night sensible heat flux (0–5 h, hourly, all 35) −29.5 W m⁻² mean,
+  wind 3.9 m s⁻¹. r(inversion, ΔTmin) = +0.39 over the 16. No observed night inversion or night PBL height is in
+  `reference/`, so these are not compared with observations.
+- **Coasts:** the 27 stations with land fraction > 0.9 have −2.78 K (median −2.49); the land–sea mix of the
+  bilinear sample adds a few tenths in the mean and more at Darwin, Miami, Mumbai (step 9 R4).
+
+### Ranked causes (measured evidence; nothing is changed)
+1. **The day: the 2 m air does not follow the hot skin** — Tmax −2.17 K, 71 % of the deficit, while the skin's DTR
+   (10.4 K) already equals the observed air DTR and the 2 m DTR is 0.70 of it. Where it is lost (the daytime 2 m
+   diagnosis between skin and the ~60 m level, or mixing into the boundary layer) is **not separated**: hourly
+   temperature of the lowest model level at the stations was not saved; the 00 UTC snapshots reach local afternoon
+   only at Fairbanks (14 h, annual skin minus 60 m level −0.4 K, dominated by dark winter days), which decides
+   nothing.
+2. **The night: too much coupling in stable air** — Tmin +0.90 K, 29 % of the deficit; nights keep a downward
+   heat flux of about 30 W m⁻² and a 2.3 K skin-to-60 m inversion with the 2 m value less than halfway into it; the
+   Louis (1979) stable function used never cuts the flux off (`physics/surface_flux.rs`, by design). This is the
+   process the paper names but cannot test (p. 15, McNider et al. 2012 p. 2). Evidence moderate: r = +0.39 on 16
+   stations; no observed inversion to compare.
+3. **Evaporative fraction too high in dry places** — +0.21 against NCEP R1 in the median, +0.25–0.30 in the deserts;
+   the paper's summer cause. A weak part of the spread (r −0.30 with ΔDTR, −0.34 with ΔTmax, not significant), not
+   the mean offset: the deserts, where EF is furthest off, have deficits half the mean. A reanalysis reference only.
+4. **Coastal sampling** — a few tenths of a kelvin in the mean, up to −6 K at Darwin; already recorded (question 194).
+5. **Clouds and surface SW: not a cause of the deficit, a cause of its spread.** The model has less cloud (−0.033) and
+   more sunlight at the surface (+12.9 W m⁻²) than CERES and less LW down (−3.4 W m⁻²): each widens the DTR. The
+   paper's main inter-model cause runs the other way here; across stations it explains the spread (r −0.57, +0.53).
+6. **Soil water, surface albedo:** no evidence. Soil water uncorrelated (+0.16) and without an observation; the
+   station output has no upward SW, so the land albedo's share in Tmax was not measured (the paper finds albedo
+   negligible outside snow-melt seasons and the winter Sahara, p. 9).
+
+### Shared causes with limitations 1–4
+- **1 (rain over dry land):** a possible link through the evaporative fraction (cause 3: the deserts evaporate
+  30 % of their turbulent flux), weakly related to the DTR error across stations (r −0.30) and not to its mean.
+  Partly shared at most.
+- **2 (sensitivity):** no link measured.
+- **3 (cloud cover too low):** **not shared.** At the stations clouds are also too few, which widens the DTR. Expected
+  from the model's own cross-station slope (not a sensitivity, not measured by a run): more cloud would deepen the
+  deficit, by about 0.8 K if the SW excess went to zero.
+- **4 (land albedo):** not measured (no upward SW at the stations); the paper gives albedo little weight.
+- The DTR deficit is mostly **its own cause**: the near-surface coupling of skin and 2 m air (causes 1 and 2), in the
+  boundary layer and surface-layer code, which limitations 1–4 do not touch.
+
+### Not done
+- No run; no model code read beyond `physics/surface_flux.rs`'s header; nothing tuned or proposed for change.
+- Cause 1 not split into the 2 m diagnosis and the boundary-layer mixing: it needs **hourly temperature of the lowest
+  model level (or Ri_B / the Obukhov length) at the stations**, which the run did not save.
+- Night stability not compared with observations (no radiosonde or tower data in `reference/`).
+- Observed EF and soil moisture: no observational product open; NCEP R1 used as a reference only.
+- No figure was made.
+
+### Reproduce (read-only tool `tools/dtr_causes.py`, committed with this entry; the root project's venv has netCDF4)
+- `OMP_NUM_THREADS=2 nice -n 19 ../ToyClimateModel/.venv/bin/python tools/dtr_causes.py stations` — writes
+  `out/final/gate/dtr/rows.json` and prints every number of "Measured" except night stability and EF: DTR, Tmax/Tmin
+  split, skin and 2 m, clouds, SW and LW against CERES, the cross-station correlations and regressions, night flux and
+  wind, soil water, the coasts.
+- `… tools/dtr_causes.py night` (after `stations`) — writes `out/final/gate/dtr/night.json` and prints the night
+  inversion, the 2 m position in it, the night PBL height, r(inversion, ΔTmin), and the EF against NCEP R1.
+- Defaults are the inputs named at the top of this entry; `--run`, `--isd`, `--ceres`, `--ncep` change them.
+
+### Ruling (coordinator, 2026-12-21)
+- The deficit's leading cause is how the 2 m air is coupled to the skin (71 %, Tmax), then night stable coupling
+  (29 %, Tmin). It is ranked as **Earth retune list item 5, separate from cloud cover**. That fixing clouds would
+  deepen it by about 0.8 K is **an expectation** (from the cross-station slope), not a measurement.
+- **Next measurement, not now:** the next station-bearing run that is newly configured (not the accepted view4–7
+  cases) saves hourly lowest-level temperature and the Obukhov length (or the bulk Richardson number) at the station
+  cells. That separates the 2 m diagnosis from boundary-layer mixing.
+- Any change to the 2 m diagnosis or the stability functions is physics for the next Earth tuning, taken from a
+  sourced scheme. Nothing changes while Earth is frozen.
 
 ## Open questions for the owner
 
