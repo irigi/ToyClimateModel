@@ -8368,6 +8368,42 @@ status change waits for a ruling, **question 166**. Failed benchmarks stay 3; P8
 `docs/figures/P7/ks15_rot4_t21_t42.png` (new); `cases/bench/kaspi_showman2015/ks15_rot{1,2}_dt5_p2_t42.toml` (new);
 launcher `tcm-wt-physfix/out/bench/ks15_t42_sweep.sh` (not in git).
 
+## 2026-12-22 — P8 question 194, stage 1: the station sampling rule declared before scoring (branch `p8-q194`, worktree `tcm-wt-maps`; docs only)
+
+Coordinator order of 2026-12-22. The rule, the options, the sources and the scoring plan are in
+[plans/q194-station-sampling.md](plans/q194-station-sampling.md). **Nothing was scored.** No model run, no default, criterion,
+physics or SPEC.md change; the published step 9 verdicts stay.
+
+### Measured (geometry and the present sampling only)
+- Stations are sampled bilinearly from four cells, sea cells counted like land (`stations.rs:35, 63`, `grid.rs:145`), at the
+  model's surface height. Of the 36 matched stations, 19 have some sea in one of the four cells; the sampled value is
+  more than 1 % sea at 12, more than 10 % at 8, more than half at 2 (Miami 0.25 land, Darwin 0.37). No bug found.
+- No 2 m temperature or 10 m wind per surface tile exists, in the output or in the code (one value per cell,
+  `physics/boundary_layer.rs:421, 433`): a land-**tile** rule is not possible, only choosing or weighting whole cells.
+- The hourly maps (`weather/`) hold `tas`, `uas`, `vas` for every cell at the station series' own 8766 instants, in both viewer
+  years; `gust`, `cape`, `pw` are not there, so the fitted gust and rain generators cannot be fed under a new sampling.
+- Gate year, **present sampling only**, recomputed from the hourly maps: tas within 0.0156 K, wind 0.0060 m/s, monthly diurnal
+  range 0.0053 K of the published values. So both samplings can be computed on one path.
+- Land fraction and orography of the coupled viewer year are identical to the gate year's.
+
+### The rule proposed (option C)
+- Bilinear over those of the four cells with land fraction > 0.5; with none, the present sampling. The 50 % threshold and
+  the four-cell limit are from the ECMWF Forecast User Guide (sections 8.1.4.1, 2A.1.3.1). It changes 10 stations (5 held out).
+- Verdict words ("better", "no different", "worse") are fixed in the plan; 0.3 K and 8 of 10 in them are invented numbers.
+
+### Expected (not measured)
+- The rule raises the coastal diurnal range somewhat; Miami, Darwin and Mumbai keep 38–46 % sea inside their own cells. The
+  diurnal-range row is expected to stay NOT MET. "Better" would be weak evidence, because the model's range is too small at all
+  35 stations and any rise lowers the error.
+
+### Not done
+- No station value, or value at a station's cells, of the coupled viewer year was opened (only names, shapes, units, the time axis,
+  `land` and `orog`). No candidate sampling was computed on any year. No scoring code written.
+- `scripts/check` not run (docs only, no cargo builds allowed on the full machine). No PR: it opens after the scoring.
+- SPEC.md and this file were read in the parts the order names, not in full.
+- Waiting for the coordinator: four points at the end of the plan (the option; the two invented numbers; the wind row
+  without the gust generator and no rain rows; what "better" leads to).
+
 ## Open questions for the owner
 
 Latest ruling each; history in [open-questions.md](progress/open-questions.md), closed ones in
@@ -8841,6 +8877,8 @@ Latest ruling each; history in [open-questions.md](progress/open-questions.md), 
   **Coordinator for the owner, 2026-12-20:** not changed now (a method chosen after seeing the scores is not a test).
   A land-tile or land-weighted sampling may be declared in advance and scored first on an independent year (the
   coupled Earth's viewer year when it exists). **Open.**
+  **Rule declared 2026-12-22, not scored** ([plans/q194-station-sampling.md](plans/q194-station-sampling.md)): bilinear over the cells with land
+  fraction > 0.5. Four points wait for the coordinator's ruling.
 128. **P8 lakes: which filled depressions evaporate** (entry 2026-12-18 (7)). On the 0.25° Earth relief, Priority-Flood
   fills 17 million km² of depressions. Most of them are flats of the averaged relief that rivers cross, not lakes:
   the Congo's Cuvette Centrale, the Amazon, West Siberia.
