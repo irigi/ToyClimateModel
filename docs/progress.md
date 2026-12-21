@@ -8280,7 +8280,9 @@ agrees to 0.01 K, its rounding):
   - Tests 8 and 9 of `test_downscale.py` now expect the refusal (no t850; 0.6 and 5 bar, "lower troposphere").
     The synthetic test worlds (`test_downscale.fake_world`) now carry a t850 and ps for 6.5 K/km by default, as
     their own synthetic atmosphere. `lapse=None` gives the run without t850 that test 8 refuses.
-  - An explicit `--lapse K_PER_KM` still forces a fixed value when asked for.
+  - **Further ruling (coordinator, 2026-12-21): `--lapse K_PER_KM` removed** from `downscale.py`, so the tool has no
+    second rule even on request. `lapse_field(world)` and `downscale(...)` no longer take a lapse argument;
+    `orographic_steps.py`, the only other caller, was changed with them. No test or tool passed a fixed value.
   - The scorecard's P5 row and `earth_maps.py:37` stay: they are a fixed criterion, not a weather generator.
 - **Ruling 2: sea level over the ice sheets.** The built behaviour stays: one rule.
   - Done: the "reduced to sea level" legend (`maps.json`, `caption_relief`) now also says that where the ground is
@@ -8318,6 +8320,8 @@ Latest ruling each; history in [open-questions.md](progress/open-questions.md), 
       1. no 6.5 K/km fallback anywhere (done: `downscale.py` refuses, `layers.py` reports its snow line not available);
       2. sea level keeps the one rule, and its legend names the inversion over the winter ice sheets (done);
       3. the station comparison is recorded with no pass rule (question 198).
+    - Further ruling (coordinator, 2026-12-21): `downscale.py --lapse K_PER_KM` removed; no tool has a second rule,
+      even on request (done; no test or tool used it).
     - Live-planet snow is not a temperature and is left unchanged. Closed.
 198. **Information: below-ground extrapolation and a near-surface lapse rate along terrain** (entry 2026-12-21 (2),
     coordinator rulings 2 and 3). Opened 2026-12-21. Read the sources before any change.

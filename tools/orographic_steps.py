@@ -95,7 +95,7 @@ def run_steps(world, out, res=None, every_hours=6.0, log=print, max_steps=None):
     relief = ds.FineRelief(h, nlat, nlon, world.all_land())
     lat = np.pi / 2 - np.pi * (np.arange(nlat) + 0.5) / nlat
     lon = 2 * np.pi * (np.arange(nlon) + 0.5) / nlon
-    gam, lapse_note = ds.lapse_field(world, "model")
+    gam, lapse_note = ds.lapse_field(world)
     ps, ps_note = lapse_rate.surface_pressure(world)  # saved ps (monthly, else snapshots); estimated only if missing
     orog = world.orography()
     nm = len(world.months)
