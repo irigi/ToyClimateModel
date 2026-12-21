@@ -10,6 +10,11 @@
   tools/g2_relief_plot.py rivers NAME=DIR[:Z.npy] [...] --out FIG [--zoom LAT LON]
       per dataset (a step-c folder <world>/relief, or a `toyclim world drainage` folder with its heightmap):
       the relief with rivers (A >= 10^4 km^2, width by log area) and lakes, and a 40°x40° zoom.
+  tools/g2_relief_plot.py coasts <world_dir> --out FIG [--zoom LAT LON]
+      one world, before and after the coasts step: the whole map (relief/coast.npy) with the margin
+      after (continental.npy, red); a 30°x30° zoom of the raster (relief/raster.npy) with the cells'
+      margin (black), the same zoom after with the margin after (red) and the cells' margin (black,
+      thin); for Earth's folder a third zoom of ETOPO at 0.25° (etopo_q.npy) with its margin depth.
 """
 import argparse
 import os
@@ -179,15 +184,75 @@ def rivers_fig(sets, out, zoom=None, a_c=1e4):
     fig.savefig(out, dpi=100)
 
 
+def coasts_fig(world, out, zoom=None):
+    import csv
+    rel = os.path.join(world, "relief")
+    raster = np.load(os.path.join(rel, "raster.npy")).astype(float)
+    after = np.load(os.path.join(rel, "coast.npy")).astype(float)
+    cont_after = np.load(os.path.join(rel, "continental.npy")) > 0.5
+    cell = np.load(os.path.join(rel, "cell.npy")).astype(int)
+    cc = np.array([r["continental"] == "1" for r in csv.DictReader(open(os.path.join(world, "moment.csv")))])
+    cont_before = cc[cell]
+    etopo = os.path.join(world, "etopo_q.npy")
+    etopo = np.load(etopo).astype(float) if os.path.exists(etopo) else None
+    nlat, nlon = raster.shape
+    step = 180 / nlat
+    s = int(round(30 / step))
+    if zoom is None:
+        # the 30°x30° box (on a 5° lattice, 60 S - 60 N) with the most margin pixels after
+        m = np.zeros_like(cont_after)
+        m[:, :-1] |= cont_after[:, :-1] != cont_after[:, 1:]
+        best = (-1, 0, 0)
+        for lat0 in range(-45, 61, 5):
+            for lon0 in range(0, 360, 5):
+                i0 = int(round((90 - lat0) / step))
+                j = (np.arange(int(round(lon0 / step)), int(round(lon0 / step)) + s)) % nlon
+                c = m[i0:i0 + s][:, j].sum()
+                if c > best[0]:
+                    best = (c, lat0, lon0)
+        lat0, lon0 = best[1], best[2]
+    else:
+        lat0, lon0 = zoom[0] + 15, zoom[1] - 15
+    i0 = int(round((90 - lat0) / step))
+    cols = (np.arange(int(round(lon0 / step)), int(round(lon0 / step)) + s)) % nlon
+    ext = [lon0, lon0 + 30, lat0 - 30, lat0]
+    zoom_of = lambda a: a[i0:i0 + s][:, cols]  # noqa: E731
+    n = 4 if etopo is not None else 3
+    fig, axs = plt.subplots(1, n, figsize=(5.2 * n + 3, 4.6), gridspec_kw=dict(width_ratios=[2] + [1] * (n - 1)))
+    name = os.path.basename(os.path.normpath(world))
+    shaded(axs[0], after, [0, 360, -90, 90], f"{name}: after the coasts step, crust margin after (red)")
+    axs[0].contour(np.linspace(0, 360, nlon), np.linspace(90, -90, nlat), cont_after.astype(float), [0.5],
+                   colors="r", linewidths=0.3)
+    axs[0].add_patch(plt.Rectangle((lon0, lat0 - 30), 30, 30, fill=False, ec="k", lw=1))
+    x = np.linspace(lon0, lon0 + 30, s)
+    y = np.linspace(lat0, lat0 - 30, s)
+    shaded(axs[1], zoom_of(raster), ext, "before (step a): cells' margin (black)")
+    axs[1].contour(x, y, zoom_of(cont_before).astype(float), [0.5], colors="k", linewidths=0.8)
+    shaded(axs[2], zoom_of(after), ext, "after: margin after (red), cells' (black)")
+    axs[2].contour(x, y, zoom_of(cont_before).astype(float), [0.5], colors="k", linewidths=0.4)
+    axs[2].contour(x, y, zoom_of(cont_after).astype(float), [0.5], colors="r", linewidths=0.8)
+    if etopo is not None:
+        w = np.cos(np.radians(90 - (np.arange(nlat) + 0.5) * step))[:, None] * np.ones((1, nlon))
+        fc = (w * cont_before).sum() / w.sum()
+        order = np.argsort(etopo.ravel(), kind="stable")[::-1]
+        lev = etopo.ravel()[order][np.searchsorted(np.cumsum((w / w.sum()).ravel()[order]), fc)]
+        shaded(axs[3], zoom_of(etopo), ext, f"ETOPO at 0.25°: {lev:.0f} m contour (red)")
+        axs[3].contour(x, y, zoom_of(etopo), [lev], colors="r", linewidths=0.8)
+    fig.tight_layout()
+    fig.savefig(out, dpi=110)
+
+
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("what", choices=["raster", "detail", "rivers"])
+    ap.add_argument("what", choices=["raster", "detail", "rivers", "coasts"])
     ap.add_argument("worlds", nargs="+")
     ap.add_argument("--out", required=True)
     ap.add_argument("--zoom", type=float, nargs=2, default=None, help="centre lat lon of the zoom")
     a = ap.parse_args()
     if a.what == "raster":
         raster_fig(a.worlds, a.out)
+    elif a.what == "coasts":
+        coasts_fig(a.worlds[0], a.out, a.zoom)
     elif a.what == "rivers":
         rivers_fig(a.worlds, a.out, a.zoom)
     else:

@@ -264,6 +264,18 @@ enum WorldCmd {
         /// Keep the closed basin around this point: "lat,lon" in degrees (repeatable).
         #[arg(long = "keep-basin")]
         keep_basin: Vec<String>,
+        /// Run the coasts step between steps a and b (off by default until the owner has seen the report).
+        #[arg(long)]
+        coasts: bool,
+        /// Spectral slope of the coasts' displacement noise (default: fitted on ETOPO).
+        #[arg(long)]
+        coast_beta: Option<f64>,
+        /// RMS displacement of the coasts in cell spacings (default: fitted on ETOPO).
+        #[arg(long)]
+        coast_amplitude: Option<f64>,
+        /// Smoothing length of the crust type in cell spacings (default: the chosen one).
+        #[arg(long)]
+        coast_sigma: Option<f64>,
         /// Diagnostic: do not restore the cell means during step c.
         #[arg(long)]
         no_restore_means: bool,
@@ -393,12 +405,30 @@ fn main() -> Result<()> {
                     diffusion,
                     keep_basin,
                     no_restore_means,
+                    coasts,
+                    coast_beta,
+                    coast_amplitude,
+                    coast_sigma,
                     threads,
                 },
         } => {
             use toyclim_terrain::relief::{
-                erosion::ErosionSettings, raster::RasterSettings, remap_world, FineGrid, Steps,
+                coasts::CoastSettings, erosion::ErosionSettings, raster::RasterSettings,
+                remap_world, FineGrid, Steps,
             };
+            let mut cs = CoastSettings {
+                on: coasts,
+                ..CoastSettings::default()
+            };
+            if let Some(v) = coast_beta {
+                cs.beta = v;
+            }
+            if let Some(v) = coast_amplitude {
+                cs.amplitude = v;
+            }
+            if let Some(v) = coast_sigma {
+                cs.sigma = v;
+            }
             let steps = match steps.as_str() {
                 "a" => Steps::A,
                 "ab" => Steps::Ab,
@@ -436,6 +466,7 @@ fn main() -> Result<()> {
                     bound: (!free).then_some(bound),
                 },
                 steps,
+                &cs,
                 &es,
                 threads,
             )
