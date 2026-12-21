@@ -5599,7 +5599,7 @@ side goes under the young one and makes an arc on it.
 | worlds 1–3, 1 Gyr: mean age, oldest | 142–217, 1066–1158 Myr | 131–142, 1057–1158 Myr |
 | transforms per world, 500 Myr / 1 Gyr | – | 0–9 (worlds 8, 9: none) / 4–11 |
 
-Earth: 0.22 % older than 200 Myr (Müller et al. 2008). **Still more than 5 % everywhere: question 170 (option (c)).**
+Earth: 0.22 % older than 180 Myr (Müller et al. 2008; corrected 2026-12-21, it was quoted as 200). **Still more than 5 % everywhere: question 170 (option (c)).**
 Old floor lies as before in aprons on passive margins and polar basins; at 1 Gyr, world 2's two large southern basins
 and world 3's polar and western basins (figures).
 
@@ -6618,6 +6618,18 @@ Old floor falls where trenches face it (10–34 % of it today). Reaching 5 % is 
 ### Not done
 Duarte 2013; Baes' PDF (pages); the 200 Myr share of Müller's grid; code; runs.
 
+### Ruling (coordinator, on the owner's delegation, 2026-12-21)
+1. Rule C is not built now; it waits for Duarte et al. 2013, which has been asked of the owner. Chertova p. 5895
+   (the stall at strong old lithosphere) goes against the premise of (c). If Duarte gives no support and no rate,
+   question 170 falls back to the state after (b): the old-floor share is a recorded known limitation, not fixed.
+2. `roll_speed`, if built: 60 mm/yr, derived from Chertova (80 mm/yr is the model's upper bound). 0.1 × closing only
+   if Stern 2004 is cited with a page.
+3. Pass line accepted: ocean older than 200 Myr ≤ 5 % on each of seeds 311–320 at 500 Myr. Earth is reported as
+   0.22 % older than 180 Myr (Müller et al. 2008).
+4. Corrections accepted. The places that quoted Earth's figure as 200 Myr are fixed: the entry 2026-12-19 (8),
+   questions 115 and 170, and plates design §5.6b.
+5. Any build is off by default behind a setting. Switching it on is a later ruling.
+
 ## Open questions for the owner
 
 Latest ruling each; history in [open-questions.md](progress/open-questions.md), closed ones in
@@ -6686,7 +6698,7 @@ Latest ruling each; history in [open-questions.md](progress/open-questions.md), 
     run is not made."** Closed as ruled; nothing changed on this branch but this note.
 
 170. **P10: old sea floor still 20–36 % older than 200 Myr after option (b)** (entry 2026-12-19 (8)). The collapsing
-    transform passes acceptance and lowers the share at 500 Myr from 0.33 to 0.28 (worlds 1–10; Earth 0.22 %), at 1 Gyr
+    transform passes acceptance and lowers the share at 500 Myr from 0.33 to 0.28 (worlds 1–10; Earth 0.22 % older than 180 Myr), at 1 Gyr
     to 0.20–0.24. It fires only when the largest plate's largest piece has old floor and a clean path (0–9 times per
     500 Myr; never on worlds 8, 9). Where it fires instead of a suture split, continents part less: worlds 3 and 10 end
     with one plate of 0.40–0.45 of the sphere. Options: (a) accept (b) as built and stop here; (c) as ruled earlier:
@@ -6700,8 +6712,19 @@ Latest ruling each; history in [open-questions.md](progress/open-questions.md), 
     and 10; (e) would, by an amount set by its unsourced trigger. Nothing built.
     **Ruled 2026-12-20** (ruling 4 of the entry "2026-12-20 — Owner rulings after the advisor's handover"): option (c)
     after the three papers are read for a rate; (e) not built; low priority. **Papers read 2026-12-21** (entry of that
-    date): Chertova (full) and Baes (HTML) read; Duarte 2013 (doi:10.1130/G34100.1) needed from the owner. Rule C proposed
-    with `roll_speed` left to the owner (60 mm/yr or 0.1 × closing). Waiting for the ruling; nothing built.
+    date): Chertova (full) and Baes (HTML) read; Duarte 2013 (doi:10.1130/G34100.1) needed from the owner. Rule C proposed.
+    **Ruled 2026-12-21 (coordinator, on the owner's delegation):**
+    1. Rule C is not built now. It waits for Duarte et al. 2013, which has been asked of the owner. The papers read show
+       trenches tearing along weak margins and stalling at strong old lithosphere (Chertova p. 5895), which goes against
+       the premise of (c). If Duarte 2013 gives no support and no rate for trenches invading wide old basins, question
+       170 falls back to the state after (b): the old-floor share is recorded as a known limitation, not fixed.
+    2. `roll_speed`, if built: 60 mm/yr, derived from Chertova, with 80 mm/yr as the model's upper bound. 0.1 × closing
+       only if Stern 2004 is cited with a page.
+    3. Pass line accepted: ocean older than 200 Myr ≤ 5 % on each of seeds 311–320 at 500 Myr. Earth is reported as
+       0.22 % older than 180 Myr (Müller 2008).
+    4. Corrections accepted: (c) adds an arc plate, and Earth's figure is for 180 Myr (fixed where it was quoted as 200).
+    5. Any build is off by default behind a setting; switching it on is a later ruling.
+    Nothing built.
 200. **P10 G2: the grid is the continental margins; the smooth rule is worse on Earth** (entry 2026-12-18 "P10 G2
     step b, second pass"; STOP of the ruling on question 123). Measured: the whole edge excess is on margin edges
     (13–20 × chance), interior edges at or below chance under both rules; the smooth (hat-mean) rule fits ETOPO worse
@@ -6991,7 +7014,7 @@ Latest ruling each; history in [open-questions.md](progress/open-questions.md), 
 115. **P10: a rule by which old sea floor sinks** (entry 2026-12-18 (2), step 3; numbered 111 there, renumbered by the
     owner: 111 was taken). **Owner, 2026-12-18:** build nothing yet; after the PR of questions 112 and 113, option (b)
     as its own PR, then measure the ages again; (c) only if more than 5 % of the sea floor is still older than 200 Myr,
-    and ask first. At 500 Myr 23–32 % of the ocean is older than 200 Myr (Earth 0.22 %), 75–93 % of it on the plate of
+    and ask first. At 500 Myr 23–32 % of the ocean is older than 200 Myr (Earth 0.22 % older than 180 Myr), 75–93 % of it on the plate of
     its nearest coast, half more than 1000 km from any boundary; at 1 Gyr the oldest is the start's (1090–1275 Myr).
     Sources: Stern & Gerya 2018 (Tectonophysics, doi:10.1016/j.tecto.2017.10.014, read): subduction starts by induced
     nucleation (polarity reversal after an arc collides) or spontaneously by transform collapse (Izu–Bonin–Mariana) or

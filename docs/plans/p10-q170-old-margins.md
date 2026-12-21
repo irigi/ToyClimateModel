@@ -333,3 +333,15 @@ preferentially into the oldest floor would have no source among the papers read.
   less while arc plates exist. The large plates of worlds 3 and 10 would lose only the arc strip.
 - **Not done:** Duarte et al. 2013 (needs the owner's PDF); Baes et al. 2011's PDF (for pages); the 200 Myr share of
   Müller's grid; any code or run.
+
+### A7. Ruling (coordinator, on the owner's delegation, 2026-12-21)
+
+1. **Rule C is not built now.** It waits for Duarte et al. 2013, which has been asked of the owner. Chertova p. 5895
+   goes against the premise of (c). If Duarte gives no support and no rate for trenches invading wide old basins,
+   question 170 falls back to the state after (b): the old-floor share is a known limitation, recorded, not fixed.
+2. **`roll_speed`, if built:** 60 mm/yr, derived here from Chertova p. 5879, with 80 mm/yr (p. 5897) as the model's
+   upper bound. 0.1 × closing only if Stern 2004 is cited with a page.
+3. **Pass line accepted** (A4): ocean older than 200 Myr ≤ 5 % on each of seeds 311–320 at 500 Myr. Earth is
+   reported as 0.22 % older than 180 Myr (Müller et al. 2008).
+4. **Corrections accepted:** (c) adds an arc plate (A3), and Earth's figure is for 180 Myr.
+5. **Off by default:** any build goes behind a setting that is off.
