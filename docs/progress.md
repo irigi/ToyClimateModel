@@ -8119,22 +8119,223 @@ So there are four temperature rules today: none, 6.5 K/km, the model's Γ (P8 to
 - The European precipitation not examined in the model code (Earth is frozen).
 - The owner has not looked at the new marks.
 
+## 2026-12-21 (2) — Viewer and P8: question 197 built — one height correction for every value below the model cell; the start page shows the gate Earth year first (V-e) (branch `height-one-rule`, worktree `tcm-wt-viewer`)
+
+The owner's requirement (2026-12-21): "the terrain is known, so a height correction should be possible. Any weather
+model, now or later, that makes weather at stations or elsewhere MUST be the same model." Built as ruled (question
+197, coordinator). No model run; no model number, score or default changed. The run folders were only read
+(`out/q56/gate_view`, `out/q56/coupled/c4`, `out/q56/t42_gate_x81`, the step 9 tables in `tcm-wt-maps`); the viewer
+checks and the step 9 rerun used a folder of symbolic links in the session's scratch folder.
+
+### Pre-build checks (both passed)
+- **Station heights**, ISD `isd_elev_m` against a second source, 3 of the 12 stations with |Δz| > 300 m. The source is
+  OurAirports (ourairports.com/airports/<ICAO>, field elevation), an airport database independent of ISD:
+  - Delhi VIDP: ISD 236.8 m, OurAirports 777 ft = 237 m;
+  - Nairobi HKJK: ISD 1623.7 m, OurAirports 5330 ft = 1625 m;
+  - Beijing ZBAA: ISD 35.4 m, OurAirports 116 ft = 35 m.
+  - Largest difference 1.3 m. The Wikipedia infoboxes give the same values (237, 1624, 35 m) but cite no source.
+- **z_model is the orography the model's tas belongs to**, the cell's spectral surface height:
+  - the heightmap is box-averaged, spectrally analysed, filtered and synthesised (`surface/geography.rs:20–42`);
+  - this is the model's Φ_s (`primitive/setup.rs:220`, `init.phis_grid = geo.phis`), which the physics uses
+    (`physics/driver.rs:504`);
+  - tas is 2 m above that surface (`physics/boundary_layer.rs:421`);
+  - the saved `orog` is Φ_s / g (`primitive/output.rs:276`), which `atlas::archive::orography` and
+    `tools/world_data.py` read. It is not ETOPO interpolated.
+  - Measured: the z_model that the new code gives at the 44 stations equals the run's own station series
+    `stations/orog.npy` to 8.1e-5 m (float32).
+
+### Built
+- **One function, `crates/toyclim-core/src/atlas/height.rs`.**
+  - Γ per cell and calendar month, as SPEC.md §9.4.9 and `tools/lapse_rate.py` define it: tas to 850 hPa over the
+    hypsometric depth; the window 0.6 ≤ 850 hPa / p_s ≤ 850/900; filling from the 8 neighbours; inversions kept; the
+    cap at g/c_p; the planet's own R, g and c_p.
+  - p_s comes from the saved monthly ps, else from the ps snapshots, else from an estimate from psl. The estimate keeps
+    lapse_rate.py's 6.5 K/km inside the p_s formula only (`PS_ESTIMATE_LAPSE`, part of the definition: Γ is not known
+    yet at that point).
+  - `t_at(t, z_model, z_target, Γ) = t − Γ (z_target − z_model)`. `at_point` interpolates with the weights of
+    `stations.rs`. `RunArchive::lapse` computes Γ once per run.
+- **Python reaches it through `toyclim lapse <run> -o <dir>`**, a new headless command.
+  - It writes `gamma.npy`, `filled.npy`, and `lapse.json` (with Γ per month and z_model at each station).
+  - `lapse_rate.model_lapse` runs it, so `downscale.py` and `layers.py` now use the Rust code, and `downscale.py`
+    applies `lapse_rate.t_at`.
+  - The old formula is kept only as `model_lapse_python`, for the identity test `tools/test_height.py`.
+- **Viewer:**
+  - **Drawn ground.** The view menu's "Relief detail" entry, which was disabled, is now **"Drawn ground"**. It is
+    offered where the run has a heightmap and the fields for Γ (`ground_possible`), and it is off by default.
+    - In this view the temperature map, the climate classes, the planet's growing season, the point chart and its
+      class, and the meteogram's temperature are at the drawn relief, by `t_at`. Hourly values use Γ of the sample's
+      calendar month.
+    - Over sea the drawn ground is 0 m.
+    - A clicked cell's value stays the model's.
+    - The caption says what the view shows.
+  - **Sea level.** The sea-level reduction uses the same Γ: `t_at(t, z_model, 0, Γ)` with the selection's months. It is
+    offered only with Γ.
+  - **6.5 K/km constants removed.** `DISPLAY_LAPSE` is removed. The relative-humidity p_s estimate and the invented
+    storms' frontal-mask p_s estimate now use Γ of the month (isothermal where a run has no Γ).
+  - **Kept:** the scorecard's P5 row (`tools/scorecard.py:364`, a criterion) and `tools/earth_maps.py:37` (the same
+    rule as that row).
+  - **Not changed:** rain over mountains stays off (question 129), and the cell means stay at the model's height.
+- **Stations:** `stations.rs` is unchanged (model output at the cell's height).
+  - `step9_stations.py` adds one column to the climate tables, `tas_C_model_at_station_height`, with the station's ISD
+    height and the model surface in the table header. It is computed by `toyclim lapse` and `t_at`.
+  - Nothing else in step 9 (fit, score, DTR) uses it. `tools/station_height.py` writes the comparison below.
+- **V-e:** the first Earth entry of `godot/recommended.json` is now `q56/gate_view`, "Earth, T42, the frozen Earth's
+  showcase year".
+  - Its line: "The gate Earth (prescribed sea temperatures, the frozen defaults), year 7, with the hourly weather stream
+    and 44 stations."
+  - The entry `p9/t42_explorer` was replaced. The other entries are kept.
+  - Paths are resolved against the runs folder (`--runs-dir`, default `out/` of the repository,
+    `start_page.gd:73`). `out/q56/gate_view/meta.json` exists there.
+
+### Tests (measured)
+- **Identity, Rust against the former Python formula** (`tools/test_height.py --real`, 0 failed; also the ignored Rust
+  test `identical_to_tools_lapse_rate_py`):
+
+  | run | p_s source | largest difference | not bit-equal |
+  |---|---|---|---|
+  | `q56/gate_view` | saved monthly ps | 2.6e-18 K/m | 401 of 98 304 |
+  | `q56/coupled/c4` | estimate from psl | 4.9e-17 K/m | 3587 |
+  | `q56/t42_gate_x81` | ps snapshots | 3.5e-18 K/m | 330 |
+  | synthetic | saved ps | 0 | 0 |
+  | synthetic | estimate from psl | 1.4e-17 K/m | 51 of 1536 |
+
+  - The filled cells are identical in all of them.
+  - The differences are the last bits of ln and of rounding order. This is far below the test's 1e-15 K/m.
+- **Exactness:**
+  - `t_at` at z_model returns t, in Rust (`t_at_is_exact_at_the_model_height`) and in Python;
+  - Rust `raw_lapse_and_window` and `fill_spreads_from_valid_cells`;
+  - `ground_view_is_one_correction`:
+    - 1 km above the model surface it is Γ × 1 km colder;
+    - the sea, drawn at 0 m, is Γ × 500 m warmer;
+    - the point view goes month by month, and its class comes from the corrected climate;
+    - the cell value stays the model's;
+    - the sea level is t + Γ z;
+    - a run without t850 has neither the ground view nor sea level.
+- **Bitwise with the view off** (gate year, branch against origin/main, 688 hashed outputs, both views):
+  - Identical: rainfall, temperature, clouds, cloud brightness, snow, sea ice, Köppen, plain classes, the planet
+    colours, the point charts and the meteograms.
+  - Changed, as ruled (the 6.5 K/km constants go): `temperature_sl` and `humidity`.
+    - Sea level, annual map: rms 1.81 K, mean −0.26 K. The largest changes are over the winter ice sheets, where
+      Γ < 0 is filled in from the inversions around them: Greenland January up to 41 K, Antarctica July up to 38 K.
+      Between 60° S and 60° N, 0.1 % of the pixels change by more than 5 K (annual), 1.9 % in January.
+    - Humidity: rms 0.08 % RH annual, at most 3.4 % RH.
+  - Invented storms (`toyclim storms`, gate year, against the listing of 2026-12-19):
+    - the frontal mask changes in 3.4e-4 of the cell-hours;
+    - Hart's B changes at 11 095 of 281 348 points;
+    - drawn points go from 4123 to 4125; drawn tracks stay 73.
+- **Python tool tests:** `test_downscale` 0 failed (its synthetic runs now carry a full `planet` in meta.json, which
+  the Rust reader needs); `test_layers`, `test_orographic`, `test_atlas`, `test_pet` and `test_step9` 0 failed.
+- **Step 9 rerun through the new code** (scratch output): `step9.json` summary, generator and stations are identical
+  to `tcm-wt-maps/out/final/gate/step9_fix20`, and all 44 tables are identical in their old columns.
+
+### The station comparison (35 stations with a temperature record; a record, no pass rule)
+Annual mean of the monthly model − ISD tas bias (`tools/station_height.py` on the rerun tables; the tables' new column
+agrees to 0.01 K, its rounding):
+
+| correction | rms, 35 stations | rms, 12 with \|Δz\| > 300 m | mean \|bias\| | stations improved |
+|---|---|---|---|---|
+| none (model surface) | 2.42 K | 2.68 K | 1.88 K | – |
+| **the model's Γ per month (built)** | **2.69 K** | **3.51 K** | 1.99 K | 17 |
+| fixed 6.5 K/km (reported only) | 2.74 K | 3.57 K | 2.01 K | 17 |
+| best single Γ, 2.09 K/km (reported only, never used) | 2.31 K | 2.50 K | 1.80 K | 20 |
+
+- **Against the expected numbers** (entry part D: 2.70 / 3.53 K with the model's Γ, 2.75 / 3.59 K with 6.5): the
+  new numbers are 0.01–0.02 K lower. The cause is measured: the new code takes Γ and z_model at the run's station
+  point, the point whose tas the model saved, while the design-time script took them at the ISD coordinates.
+  - The largest offset is Kunming, 23.4 km: z_model 1575 against 1567 m.
+  - With the Rust Γ at the ISD coordinates, the earlier script reproduces 2.42 / 2.68, 2.70 / 3.53 and 2.75 / 3.59 K
+    exactly.
+- Per station (Δz = station − model surface; bias none → model Γ): Delhi −710 m, −4.91 → −0.44 K; Beijing −625 m,
+  −4.43 → −0.44; Fairbanks −588 m, −1.36 → +1.59; Santiago −501 m, −2.08 → +1.39; Nairobi +639 m, −0.51 → −5.34;
+  Kunming +528 m, −1.70 → −5.05; Tamanrasset +644 m, +1.70 → −2.88; Summit +622 m, −1.11 → −4.67.
+- The best single Γ (2.09 K/km) is the across-station slope of the bias against Δz, not a lapse rate. It is reported
+  only.
+
+### Checks
+- `cargo fmt --check` clean; `cargo clippy --all-targets -- -D warnings` clean; atlas unit tests 66 passed.
+- `scripts/check`: OK (fmt; clippy on stable and 1.99; all tests in release), after the review fixes.
+- Headless viewer check (`scripts/viewer_check` on the gate year's links, data root the main checkout): **OK, 0 failed in every part**, after the review fixes (850 checks passed, among them the new drawn-ground checks after start and after Tab twice). Also with the real runs folder as `--runs-dir`, the start page lists 8 recommended entries, so `q56/gate_view` is found and opens, and nothing was written into the run folders.
+  The new `ui_check` part `_check_ground` checks these:
+  - the view is offered only where it can be drawn, draws, and says so;
+  - the point chart near Everest is at the drawn ground and colder than at the model's surface;
+  - the cell value stays the model's;
+  - switching back gives the model's surface again.
+- `/code-review` (high), run twice: on the working tree (no findings; that run saw only the tracked files) and on
+  the committed branch. The second run had four findings, all fixed in the follow-up commit:
+  1. The view and sea level were offered when the fields existed but Γ could not be computed (e.g. a 0.6-bar planet).
+     They now need `RunArchive::lapse()` to succeed. Test: the 0.6-bar case in `ground_view_is_one_correction`.
+  2. "Reduced to sea level" stayed on after opening a run without Γ, with its switch hidden. It is now reset there.
+  3. A missing or old `toyclim` binary made `downscale.py`/`layers.py` fall back silently to 6.5 K/km. It now raises
+     `lapse_rate.RustLapseUnavailable`, which they do not catch; step 9 marks its column "not available" with the
+     reason. Measured: with `TOYCLIM_BIN=/nonexistent` the error names the binary.
+  4. Playback workers prepared planet hours at the model's surface while the view was on. The ground flag now goes to
+     every worker's explorer and is part of the play's identity, so a change restarts the read-ahead.
+- Builds at `-j 2`, niced.
+
+### Coordinator rulings on the build (2026-12-21) and what was done
+- **Build accepted.**
+- **Ruling 1: no 6.5 K/km fallback anywhere** (one model for all weather made below the cell).
+  - Done: `downscale.py` refuses a run without the model's Γ with the reason (`ValueError`, "downscaling refused:
+    ..."), before any output is opened. `layers.py` marks its snow line "not available" with the reason.
+  - Tests 8 and 9 of `test_downscale.py` now expect the refusal (no t850; 0.6 and 5 bar, "lower troposphere").
+    The synthetic test worlds (`test_downscale.fake_world`) now carry a t850 and ps for 6.5 K/km by default, as
+    their own synthetic atmosphere. `lapse=None` gives the run without t850 that test 8 refuses.
+  - **Further ruling (coordinator, 2026-12-21): `--lapse K_PER_KM` removed** from `downscale.py`, so the tool has no
+    second rule even on request. `lapse_field(world)` and `downscale(...)` no longer take a lapse argument;
+    `orographic_steps.py`, the only other caller, was changed with them. No test or tool passed a fixed value.
+  - The scorecard's P5 row and `earth_maps.py:37` stay: they are a fixed criterion, not a weather generator.
+- **Ruling 2: sea level over the ice sheets.** The built behaviour stays: one rule.
+  - Done: the "reduced to sea level" legend (`maps.json`, `caption_relief`) now also says that where the ground is
+    high and the model's near-surface air is an inversion (winter ice sheets), the reduction follows that inversion
+    and is not a meaningful sea-level temperature.
+  - Question 198 opened (information).
+- **Ruling 3: the station comparison is recorded, with no pass rule.**
+  - The model's free-air Γ makes the station bias worse (rms 2.42 → 2.69 K).
+  - The fitted 2.09 K/km is reported only and never used: using it would be tuning to Earth.
+  - Added to question 198.
+- Checks after the rulings: `scripts/check` OK; `test_downscale`, `test_layers`, `test_rivers`, `test_orographic`, `test_atlas`, `test_height --real` 0 failed.
+
+### Not done
+- The look of the "Drawn ground" view on screen has not been checked by the owner.
+- Live-planet **snow** is unchanged. The planet's snow is the model's `snw` cover per cell, not a temperature, and a
+  height rule for snow cover would be a new scheme. The P8 snow line (`layers.py`, Ohmura et al. 1992) already uses
+  the same Γ. The growing season is corrected.
+- SPEC.md is not changed.
+- The live (Godot-run) model has no ground view: it has no monthly t850 or ps climatology.
+
 ## Open questions for the owner
 
 Latest ruling each; history in [open-questions.md](progress/open-questions.md), closed ones in
 [closed-questions.md](progress/closed-questions.md).
 
-197. **One height correction below the model grid** (entry 2026-12-21, part D). **Ruled 2026-12-21 (coordinator, on the
-    owner's delegation): build as designed, in a new branch and PR.**
-    - One shared Rust function: Γ per SPEC.md §9.4.9 (the model's own monthly tas-to-850 hPa lapse rate, with the
-      planet's R, g and c_p), and t − Γ (z − z_model). Cell means are kept at the model's height.
-    - The 6.5 K/km display constants go; the scorecard's P5 row stays.
-    - The station comparison has no pass rule. It is recorded, with the expected values 2.42 → 2.70 K rms bias, and
-      2.68 → 3.53 K at |Δz| > 300 m.
-    - Before building: check the station heights against a second source (3 of the 12 stations), and check that
-      z_model is the spectral orography the model's tas belongs to.
-    - Add a reported-only row with the best-fit single Γ.
-    - Waits for the owner's usage check.
+197. **One height correction below the model grid** (entries 2026-12-21, part D, and 2026-12-21 (2)). **Ruled 2026-12-21
+    (coordinator, on the owner's delegation); BUILT 2026-12-21 (2), branch `height-one-rule`.**
+    - One shared Rust function `atlas/height.rs`: Γ per SPEC.md §9.4.9 and t − Γ (z − z_model). The viewer's "Drawn
+      ground" view, the sea-level reduction, the step 9 tables' new column, `downscale.py` and `layers.py` all use it
+      (Python through `toyclim lapse`). Identity with the former Python formula: ≤ 4.9e-17 K/m on three runs.
+    - The 6.5 K/km display constants are gone; the scorecard's P5 row stays.
+    - Station comparison, a record with no pass rule: rms bias 2.42 → 2.69 K (35 stations), 2.68 → 3.51 K
+      (|Δz| > 300 m). Best single Γ 2.09 K/km, reported only.
+    - **Accepted 2026-12-21 (coordinator)**, with three rulings:
+      1. no 6.5 K/km fallback anywhere (done: `downscale.py` refuses, `layers.py` reports its snow line not available);
+      2. sea level keeps the one rule, and its legend names the inversion over the winter ice sheets (done);
+      3. the station comparison is recorded with no pass rule (question 198).
+    - Further ruling (coordinator, 2026-12-21): `downscale.py --lapse K_PER_KM` removed; no tool has a second rule,
+      even on request (done; no test or tool used it).
+    - Live-planet snow is not a temperature and is left unchanged. Closed.
+198. **Information: below-ground extrapolation and a near-surface lapse rate along terrain** (entry 2026-12-21 (2),
+    coordinator rulings 2 and 3). Opened 2026-12-21. Read the sources before any change.
+    - (a) The sea-level reduction follows the model's own Γ. Over the winter ice sheets that Γ is an inversion,
+      filled in from the surrounding cells, so the "sea-level" temperature differs from the old 6.5 K/km display by
+      up to **41 K (Greenland, January)** and **38 K (Antarctica, July)**.
+      - Wanted: a sourced method for extrapolating below the ground surface, for example the reductions used for
+        sea-level pressure and temperature in operational analyses. Read it before changing anything.
+    - (b) The model's free-air Γ (tas to 850 hPa) makes the station bias worse: rms 2.42 → 2.69 K over 35 stations, and
+      2.68 → 3.51 K at the 12 with |Δz| > 300 m.
+      - A single fitted 2.09 K/km would do better (2.31 / 2.50 K). It is reported only and never used: using it would
+        be tuning to Earth.
+      - The surface temperature lapse rate along terrain differs from the free-air one. A sourced near-surface scheme
+        is the candidate for the next Earth tuning, not now.
 196. **Earth retune list: European precipitation seasonality and mild winters** (entry 2026-12-21, part C). **Ruled
     2026-12-21: recorded as the model's climate**, on the Earth retune list beside item 1 (rain).
     - Gate year: DJF rain 130 against GPCP 79 mm/month; driest summer month < 40 mm in 64 cells against 26; coldest

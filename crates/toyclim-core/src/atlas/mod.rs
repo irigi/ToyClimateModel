@@ -9,6 +9,8 @@
 //! - [`time`]: the explorer's time scales (year, season, month, snapshot) and seasons as
 //!   quarters of the orbit.
 //! - [`flow`]: winds, Ekman drift, pressure centres, heat transport, meteogram (V1).
+//! - [`height`]: the one height correction below the model cell, t − Γ (z − z_model) with the
+//!   model's own lapse rate per cell and month (question 197).
 //! - [`koppen`]: Köppen–Geiger classes (port of `tools/koppen.py`, Peel et al. 2007) and
 //!   the 14 plain classes of the explorer legend.
 //! - [`products`]: the explorer's maps on a regular display grid.
@@ -20,6 +22,7 @@
 pub mod archive;
 pub mod detail;
 pub mod flow;
+pub mod height;
 pub mod koppen;
 pub mod products;
 pub mod regrid;
