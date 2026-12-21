@@ -192,7 +192,7 @@ diurnal range; d(s) = e_C(s) − e_P(s); D = mean of d(s) over the 10 affected s
 N_dtr, N_wind = held-out stations meeting each row. Apply in this order:
 
 1. **Worse:** D ≥ +0.3 K, or N_dtr(C) < N_dtr(P), or N_wind(C) < N_wind(P).
-2. **Better:** not worse, and D ≤ −0.3 K, and n ≥ 8 of 10.
+2. **Better:** not worse, and D ≤ −0.3 K, and n ≥ 8 of 10, and |B_C| < |B_P| (added by ruling 3 below, before scoring).
 3. **No different:** everything else.
 
 - 0.3 K is a tenth of the criterion's 3 K [invented]. 8 of 10 has a one-sided chance of 5.5 % for ten independent fair coins; the
@@ -200,8 +200,8 @@ N_dtr, N_wind = held-out stations meeting each row. Apply in this order:
 - An affected station without a finite e(s) in both samplings stops the scoring. All 10 have both records.
 - The verdict is about the sampling. Whether a row of P8 is met is stated separately, for P and C, and replaces nothing.
 
-**Step 3, one diagnostic without a pass rule.** Mean signed diurnal-range error of the 10 affected stations minus that of the 25
-unaffected ones with a record, for P and for C. If sea cells cause the coastal excess, C moves this difference **towards zero**. If it
+**Step 3, the coastal excess B** (a condition of "better" since ruling 3). B_X, for X = P, C: mean signed diurnal-range error of the 10 affected stations minus that of the 25
+unaffected ones with a record; a station's signed error is the mean over its observed months of model − ISD. If sea cells cause the coastal excess, C moves this difference **towards zero**. If it
 goes past zero, C is not simply removing a sampling error.
 
 ## 7. What the result can and cannot show
@@ -233,3 +233,17 @@ stations are "affected" (listed); mean, not median, for D; order of the verdicts
 3. The wind guard without the gust generator, and no rain rows. The alternative is a new run that saves `gust`, `cape` and `pw` hourly per cell.
 4. What "better" leads to. Proposal: C is only *offered* as the method for future station scores. Adopting it changes how a P8
    criterion is measured, so it goes to the owner (owner rule 4). `stations.rs`, the viewer and `downscale.py` stay as they are.
+
+## 9. Rulings (coordinator, 2026-12-22, before any scoring)
+
+1. **Option C approved** as written in section 5: only the run's own land fraction, no station or planet named, falls back to the
+   present sampling, no model physics changed. The threshold is ECMWF's; at T42 it is an analogy.
+2. 0.3 K and 8 of 10 stand, labelled invented.
+3. **"Better" needs one more condition, |B_C| < |B_P|** (step 3), because dropping sea cells raises the range almost
+   automatically. If the other conditions hold and this one fails, the verdict is "no different". "Worse" is unchanged
+   and comes first.
+4. The wind guard without the gust generator is accepted, labelled as **not the published row**. Rain rows are not scored. No new run.
+5. "Better" leads only to C being offered to the owner as the method for later station scores. The published step 9
+   verdicts, `stations.rs`, the viewer and `downscale.py` stay as they are, whatever the result.
+
+No change to the rule once step 0 has passed; anything that looks wrong is reported instead.

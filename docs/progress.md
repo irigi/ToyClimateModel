@@ -8404,6 +8404,14 @@ physics or SPEC.md change; the published step 9 verdicts stay.
 - Waiting for the coordinator: four points at the end of the plan (the option; the two invented numbers; the wind row
   without the gust generator and no rain rows; what "better" leads to).
 
+### Rulings (coordinator, 2026-12-22, before any scoring; plan section 9)
+1. Option C approved as written.
+2. The invented 0.3 K and 8 of 10 stand.
+3. "Better" also needs |B_C| < |B_P|, B being the mean signed diurnal-range error of the 10 affected stations minus that of the
+   25 unaffected ones; if only this fails, the verdict is "no different". "Worse" is unchanged and comes first.
+4. Wind guard without the gust generator, labelled as not the published row; rain not scored; no new run.
+5. "Better" only leads to C being offered to the owner for later station scores; nothing published or built changes.
+
 ## Open questions for the owner
 
 Latest ruling each; history in [open-questions.md](progress/open-questions.md), closed ones in
@@ -8878,7 +8886,7 @@ Latest ruling each; history in [open-questions.md](progress/open-questions.md), 
   A land-tile or land-weighted sampling may be declared in advance and scored first on an independent year (the
   coupled Earth's viewer year when it exists). **Open.**
   **Rule declared 2026-12-22, not scored** ([plans/q194-station-sampling.md](plans/q194-station-sampling.md)): bilinear over the cells with land
-  fraction > 0.5. Four points wait for the coordinator's ruling.
+  fraction > 0.5. Approved 2026-12-22 with one more condition for "better" (plan section 9).
 128. **P8 lakes: which filled depressions evaporate** (entry 2026-12-18 (7)). On the 0.25° Earth relief, Priority-Flood
   fills 17 million km² of depressions. Most of them are flats of the averaged relief that rivers cross, not lakes:
   the Congo's Cuvette Centrale, the Amazon, West Siberia.
