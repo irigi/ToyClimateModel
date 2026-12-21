@@ -391,7 +391,7 @@ def height_terms(run, match, log=print):
     try:
         with tempfile.TemporaryDirectory() as tmp:
             info = lapse_rate.rust_lapse(run, tmp)
-    except (lapse_rate.MissingField, ValueError) as e:
+    except (lapse_rate.MissingField, ValueError, lapse_rate.RustLapseUnavailable) as e:
         log(f"no height correction: {e}")
         return {}, f"not available: {e}"
     at = {s["name"]: s for s in info["stations"]}

@@ -155,10 +155,10 @@ impl Explorer {
         })
     }
 
-    /// Whether values can be shown at the drawn ground: the run has a heightmap and saved
-    /// what the model's lapse rate needs ([`RunArchive::lapse_possible`]).
+    /// Whether values can be shown at the drawn ground: the run has a heightmap and the
+    /// model's lapse rate ([`RunArchive::lapse`], computed here once if it was not yet).
     pub fn ground_possible(&self) -> bool {
-        self.archive.heightmap.is_some() && self.archive.lapse_possible()
+        self.archive.heightmap.is_some() && self.archive.lapse().is_ok()
     }
 
     /// Temperature, climate classes, the point view, the meteogram and the planet's growing
@@ -232,7 +232,7 @@ impl Explorer {
             Product::Rainfall => a.has("precip", sel),
             Product::Temperature { sea_level: false } => a.has("tas", sel),
             // reduced with the model's lapse rate: needs it (no fixed 6.5 K/km; question 197)
-            Product::Temperature { sea_level: true } => a.has("tas", sel) && a.lapse_possible(),
+            Product::Temperature { sea_level: true } => a.has("tas", sel) && a.lapse().is_ok(),
             Product::Humidity => match sel {
                 TimeSel::Snapshot { step, anomaly } => {
                     let s = TimeSel::Snapshot {
@@ -1000,6 +1000,26 @@ mod tests {
         assert!(!e.ground());
         assert!(!e.available(&Product::Temperature { sea_level: true }, sel));
         assert_eq!(e.product(&t, sel).unwrap().data, off);
+        // the fields are there but no cell has 850 hPa in the lower troposphere (a 0.6-bar
+        // planet): no Γ, so neither the drawn ground nor sea level is offered (code review)
+        npy::write(
+            &dir.join("climatology/monthly_t850.npy"),
+            &t850,
+            &[12, 8, 16],
+        )
+        .unwrap();
+        npy::write(
+            &dir.join("climatology/monthly_ps.npy"),
+            &vec![60000.0f32; 12 * n],
+            &[12, 8, 16],
+        )
+        .unwrap();
+        let mut e = Explorer::open(&dir, 32, 16).unwrap();
+        assert!(e.archive.lapse().is_err());
+        assert!(!e.ground_possible());
+        e.set_ground(true);
+        assert!(!e.ground());
+        assert!(!e.available(&Product::Temperature { sea_level: true }, sel));
         let _ = std::fs::remove_dir_all(&dir);
     }
 

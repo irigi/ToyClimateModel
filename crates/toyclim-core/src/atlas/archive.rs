@@ -697,17 +697,6 @@ impl RunArchive {
             .map_err(|e| format!("the model's lapse rate is not available: {e}"))
     }
 
-    /// Whether the run saved what [`RunArchive::lapse`] needs (it can still fail on a month
-    /// with no cell where 850 hPa is in the lower troposphere).
-    pub fn lapse_possible(&self) -> bool {
-        let one = self.nmonths() == 1;
-        let has = |v: &str| self.has_monthly(v) || (one && self.mean_vars.iter().any(|x| x == v));
-        self.covers_year()
-            && has("tas")
-            && has("t850")
-            && (has("ps") || has("psl") || self.snapshots.contains_key("ps"))
-    }
-
     fn read_orography(&self) -> Vec<f32> {
         let n = self.grid.len();
         self.snapshots

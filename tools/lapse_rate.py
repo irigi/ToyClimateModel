@@ -162,19 +162,30 @@ def fill(gam):
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 
 
+class RustLapseUnavailable(RuntimeError):
+    """The Rust code could not be run (no binary, a binary without `toyclim lapse`, the run not readable by it).
+    Not a property of the run: callers must not fall back to another lapse rate on it (one model, question 197)."""
+
+
+NOT_AVAILABLE = "the model's lapse rate is not available: "  # the prefix of RunArchive::lapse's errors
+
+
 def toyclim_bin():
     b = os.environ.get("TOYCLIM_BIN") or str(ROOT / "target/release/toyclim")
     if not pathlib.Path(b).exists():
-        raise SystemExit(f"{b} not found: build it with `cargo build --release` (or set TOYCLIM_BIN)")
+        raise RustLapseUnavailable(f"{b} not found: build it with `cargo build --release` (or set TOYCLIM_BIN)")
     return b
 
 
 def rust_lapse(run, out_dir):
-    """Run `toyclim lapse <run> -o <out_dir>`; returns lapse.json as a dict. A missing field raises
-    MissingField, another reason ValueError (the Rust message)."""
+    """Run `toyclim lapse <run> -o <out_dir>`; returns lapse.json as a dict. Where the run lacks what Γ needs: a
+    missing field raises MissingField, another reason (no cell in the window) ValueError, with the Rust message.
+    Anything else (no binary, an old one, a run it cannot open) raises RustLapseUnavailable."""
     r = subprocess.run([toyclim_bin(), "lapse", str(run), "-o", str(out_dir)], capture_output=True, text=True)
     if r.returncode != 0:
         msg = (r.stderr.strip().splitlines() or ["toyclim lapse failed"])[-1].removeprefix("Error: ")
+        if not msg.startswith(NOT_AVAILABLE):
+            raise RustLapseUnavailable(f"toyclim lapse failed: {r.stderr.strip()[-400:]}")
         raise (MissingField if "missing" in msg else ValueError)(msg)
     return json.loads((pathlib.Path(out_dir) / "lapse.json").read_text())
 

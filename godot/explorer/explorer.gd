@@ -231,7 +231,8 @@ func open_archive(path: String) -> bool:
 	_set_common(info.get("has_heightmap", false), float(info.get("radius", 6.371e6)))
 	ui.source.text = "%s (T%d, %s)" % [path.get_file(), info.truncation, info.get("planet", "")]
 	_set_star(info.get("substellar", null), info.get("substellar_source", ""))
-	if alt and not _has_relief():
+	# sea level needs the relief and the model's lapse rate (the switch is hidden otherwise)
+	if alt and not (_has_relief() and bool(info.get("ground_possible", false))):
 		alt = false
 	_fill_raw_vars()
 	archive.set_smooth(smooth)

@@ -8253,14 +8253,23 @@ agrees to 0.01 K, its rounding):
 
 ### Checks
 - `cargo fmt --check` clean; `cargo clippy --all-targets -- -D warnings` clean; atlas unit tests 66 passed.
-- `scripts/check`: RESULT_CHECK.
-- Headless viewer check (`scripts/viewer_check` on the gate year's links, data root the main checkout): RESULT_VIEWER.
+- `scripts/check`: OK (fmt; clippy on stable and 1.99; all tests in release), after the review fixes.
+- Headless viewer check (`scripts/viewer_check` on the gate year's links, data root the main checkout): **OK, 0 failed in every part**, after the review fixes (850 checks passed, among them the new drawn-ground checks after start and after Tab twice). Also with the real runs folder as `--runs-dir`, the start page lists 8 recommended entries, so `q56/gate_view` is found and opens, and nothing was written into the run folders.
   The new `ui_check` part `_check_ground` checks these:
   - the view is offered only where it can be drawn, draws, and says so;
   - the point chart near Everest is at the drawn ground and colder than at the model's surface;
   - the cell value stays the model's;
   - switching back gives the model's surface again.
-- `/code-review` (high): RESULT_REVIEW.
+- `/code-review` (high), run twice: on the working tree (no findings; that run saw only the tracked files) and on
+  the committed branch. The second run had four findings, all fixed in the follow-up commit:
+  1. The view and sea level were offered when the fields existed but Γ could not be computed (e.g. a 0.6-bar planet).
+     They now need `RunArchive::lapse()` to succeed. Test: the 0.6-bar case in `ground_view_is_one_correction`.
+  2. "Reduced to sea level" stayed on after opening a run without Γ, with its switch hidden. It is now reset there.
+  3. A missing or old `toyclim` binary made `downscale.py`/`layers.py` fall back silently to 6.5 K/km. It now raises
+     `lapse_rate.RustLapseUnavailable`, which they do not catch; step 9 marks its column "not available" with the
+     reason. Measured: with `TOYCLIM_BIN=/nonexistent` the error names the binary.
+  4. Playback workers prepared planet hours at the model's surface while the view was on. The ground flag now goes to
+     every worker's explorer and is part of the play's identity, so a change restarts the read-ahead.
 - Builds at `-j 2`, niced.
 
 ### Not done

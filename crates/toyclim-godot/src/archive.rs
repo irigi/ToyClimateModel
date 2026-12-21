@@ -778,7 +778,9 @@ impl ClimateArchive {
         };
         let threads = threads.max(0) as usize;
         if let Some(p) = &self.play {
-            if *p.kind() == kind && (threads == 0 || p.threads() == threads) {
+            let ground = self.ex.as_ref().is_some_and(|ex| ex.ground());
+            if *p.kind() == kind && p.ground() == ground && (threads == 0 || p.threads() == threads)
+            {
                 return true;
             }
         }
@@ -841,10 +843,11 @@ impl ClimateArchive {
         let detail_kind = matches!(kind, Kind::Detail { .. });
         let disk = if detail_kind { self.disk_cache() } else { None };
         let drawn = grid.map(|grid| crate::play::Drawn { grid, disk, tracks });
+        let ex_ground = self.ex.as_ref().is_some_and(|ex| ex.ground());
         match Play::new(
             self.dir.clone(),
             self.size,
-            kind,
+            (kind, ex_ground),
             self.steps.clone(),
             drawn,
             threads,
