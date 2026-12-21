@@ -7266,6 +7266,31 @@ Missing: a sourced constant L + S for a tree type; the two-stream coefficients (
 - T21 to day 3652.5; steps 8–10; the `gdd_a11` T42 run (owner).
 - Essery (2013) and Roesch et al. (2001) unread.
 
+## 2026-12-21 (2) — PV: question 183 ruled; segment 4 (jumps 5–6) launcher waiting (branch `pv-3d`, worktree `tcm-wt-veg`)
+
+The ruling is quoted under question 183 (rule fixed before jumps 5–6 exist: the map row is MET only if the score is
+≥ 60 % at each of jumps 4, 5 and 6, otherwise NOT MET; jump 4 scored 60.70 %). No code, default, criterion or SPEC.md
+changed.
+
+- **Launcher** `out/pv/scripts/t42_seg4.sh` (not committed: `out/`), started with `nohup` on 2026-12-21 at 09:23
+  local, **PID 4140637**, log `out/pv/scripts/t42_seg4.out`. It waits until no process runs `item7_launcher.sh` or
+  `toyclim_main_abfcd17` (checked every 5 min; at launch: PIDs 3826175, 4135550, 4135551), waits 10 min more, checks the
+  sha256 of `out/pv/toyclim_10a` against segment 3's (`f27c0baa727b45c7…`; this is the binary of segments 1–3: the git
+  hash embedded in it, cc986af356a5, is the `git_hash` in the three segments' `meta.json`, and the file is dated
+  2026-12-18 16:59, before segment 3 started), refuses if `out/pv/t42_acc_s4` exists or the restart is missing (reason
+  to `out/pv/t42_seg4.skip`), then runs `RAYON_NUM_THREADS=4 timeout 14h nice -n 10 out/pv/toyclim_10a run --config
+  cases/bench/pv/t42_acceptance.toml --restart out/pv/t42_acc_s3/restart --out out/pv/t42_acc_s4 --length 5113.5day`
+  and appends rc, wall time and date to `out/pv/t42_seg4.done`.
+- **Dry check (measured):** the same command, `--length 3653.5day` (the override is the end day, so one model day),
+  4 threads, nice 10, into a scratch folder: **rc 0 in 28 s**, "restarted from out/pv/t42_acc_s3/restart at step
+  350640", ran to day 3653.5; its `run_health.json` carried the 4 vegetation steps (not done, not converged) and 0 steps
+  above the Courant limit. The scratch folder was deleted.
+- **Expected, not measured:** start when item 7 ends (about midday to afternoon of 2026-12-21) plus 10 min; jumps 5
+  (day 4383) and 6 (day 5113.5) about 8–10 h later (segment 2 took 8.19 h for the same 1461 days). T42 time then about
+  21.1 + 8–10 h, past the 24 h of ruling 2 of 2026-12-19; the extra time is given by this ruling.
+- **On completion:** score jumps 5 and 6 with the same tools and masks as jumps 1–4 (largest, 95th percentile, land mean,
+  class change, oscillating cells, score), apply the fixed rule, nothing else.
+
 ## Open questions for the owner
 
 Latest ruling each; history in [open-questions.md](progress/open-questions.md), closed ones in
@@ -7279,7 +7304,13 @@ Latest ruling each; history in [open-questions.md](progress/open-questions.md), 
     jump-to-jump spread (2.0 points); (2) on convergence (guide trap T1, `docs/plans/guides/vegetation-3d.md:110-114`)
     one of: (a) an area-mean stopping rule with a threshold fixed by the owner before any further jump, (b) more years
     per climatology, (c) more jumps under the present rule (about 4.1–4.8 h per jump at 4 threads). All need a run.
-    Open.
+    **Ruled (coordinator, on the owner's delegation of 2026-12-21; recorded in PR #130):** "Run two more jumps, 5 and 6,
+    on the same binary (`out/pv/toyclim_10a`) and case (`cases/bench/pv/t42_acceptance.toml`), from
+    out/pv/t42_acc_s3/restart, to day 5113.5, into `out/pv/t42_acc_s4`. Use 4 threads, nice 10, and a 14 h timeout.
+    **The PV map row is MET only if the score is ≥ 60 % at each of jumps 4, 5 and 6; otherwise NOT MET.** This is fixed
+    now, before jumps 5–6 exist. The single-cell rule stays reported as 'not converged by the rule'. Report the land
+    mean, the 95th percentile and the oscillating cells per jump. No tolerance changes, and no extra jumps after the
+    result is seen." Segment 4's launcher is waiting (entry "2026-12-21 (2)"). **Ruled.**
 182. **PV: the glacier criterion never fires on a cold start** (entry "2026-12-20 — PV in 3-D", R8 correction of
     2026-12-21). The snow cap of 5000 kg/m² is not reached in decades (Antarctica 454 kg/m² at day 1440); a remedy would be
     general physics from a sourced paper, never an observed map. Recorded, not fixed. Open.
