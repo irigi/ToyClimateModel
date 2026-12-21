@@ -7381,6 +7381,15 @@ grassland. Model mean cells are slightly brighter than the pure tree because 8�
 Caveats: Gao's values are white-sky and seasonal min–max, the model's are angle-free constants; the reference cells are
 ≥ 90 % pure, the model's are mixed. No default is proposed to change; ruling 7 sets no criterion, so no MET / NOT MET.
 
+### Coordinator ruling on question 181 and ruling 7's check (2026-12-21, on the owner's delegation)
+1. Design chosen: option G, canopy snow off; I and A later add-ons only if G's residual needs them; F and E4 rejected.
+2. Built after the PV verdict (jumps 5–6), own PR, key off by default and bitwise neutral when off, single-column tests
+   first; switching on is an Earth-retune decision.
+3. k·LAI needs a sourced, general value before any build (Verseghy 1991, Roesch & Roeckner 2006; choice labelled; never
+   fitted to MODIS); without one, G stays a design.
+4. Ruling 7's check closed as information; its three findings go to the Earth retune list, item 4 (land surface). No
+   default changes.
+
 ### Measured / expected / not done
 - **Measured:** the albedo table above (saved output and code constants); the three papers' identities; transcriptions.
 - **Expected, not measured:** option G's pure-forest albedos (arithmetic); that G would close part of the gap to MODIS.
@@ -7429,7 +7438,18 @@ Latest ruling each; history in [open-questions.md](progress/open-questions.md), 
     ranked G (gap fraction / sky view, Roesch eqs. 8–10, 16 = Essery eq. 2; unfitted bias 0.02, RMS 0.07, r 0.88 against
     MODIS, Essery Table 2) > A (CLM two-stream) > I (interception store) > F (fitted α_s) > E4 (ECHAM4). **Proposed:** G
     with canopy snow off, as a future step, off by default, after column tests; k and LAI from an opened source, labelled,
-    never fitted to MODIS while Earth is frozen. One-general-model check passes (no Earth-only input). Open.
+    never fitted to MODIS while Earth is frozen. One-general-model check passes (no Earth-only input).
+    **Ruled (coordinator, on the owner's delegation, 2026-12-21):** (1) design chosen: **option G** (sky view / gap
+    fraction, Roesch eqs. 8–10 and 16 = Essery eq. 2), canopy snow off: best unfitted skill in Essery Table 2 (bias
+    0.02, RMS 0.07, r 0.88), no new state, two bands kept; I and A only as later add-ons if G's residual needs them; F
+    (an Earth fit by construction) and E4 (the scheme Roesch replaced) rejected. (2) When: built after the PV verdict
+    (jumps 5–6), as its own PR, behind a key off by default and bitwise neutral when off; single-column tests first;
+    switching it on is an Earth-retune decision (it changes the energy balance). (3) k·LAI sets the answer (0.06–0.32 in
+    the hand calculations): a sourced, general value is needed before any build; open Verseghy 1991 (CLASS) and Roesch
+    & Roeckner 2006 for k and LAI per tree type and label the choice; never fit to MODIS; if no general value can be
+    sourced, G stays a design. (4) Ruling 7's check closed as information (PV-off land 0.227 brighter than every
+    snow-free forest class; the model's tree type 0.03–0.06 above evergreen needleleaf; tropical grass darker than Gao):
+    all to the Earth retune list, item 4 (land surface); no default changes. **Ruled.**
 180. **PV T42 acceptance: what to judge at the 24 h limit** (entry 2026-12-20 "PV in 3-D: the T21 gdd_a11 trial ...").
     Segment 1 (8.15 h, day 0–1461, diagnosed start + jump 1) ran clean; segment 2 (to day 2922, jumps 2–3, about 8.1 h
     expected) is running. That leaves about 7.7 h of the 24 h: one more jump (day 3652.5, about 4.1 h). The stopping rule
