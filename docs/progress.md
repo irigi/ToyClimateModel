@@ -8272,14 +8272,32 @@ agrees to 0.01 K, its rounding):
      every worker's explorer and is part of the play's identity, so a change restarts the read-ahead.
 - Builds at `-j 2`, niced.
 
+### Coordinator rulings on the build (2026-12-21) and what was done
+- **Build accepted.**
+- **Ruling 1: no 6.5 K/km fallback anywhere** (one model for all weather made below the cell).
+  - Done: `downscale.py` refuses a run without the model's Γ with the reason (`ValueError`, "downscaling refused:
+    ..."), before any output is opened. `layers.py` marks its snow line "not available" with the reason.
+  - Tests 8 and 9 of `test_downscale.py` now expect the refusal (no t850; 0.6 and 5 bar, "lower troposphere").
+    The synthetic test worlds (`test_downscale.fake_world`) now carry a t850 and ps for 6.5 K/km by default, as
+    their own synthetic atmosphere. `lapse=None` gives the run without t850 that test 8 refuses.
+  - An explicit `--lapse K_PER_KM` still forces a fixed value when asked for.
+  - The scorecard's P5 row and `earth_maps.py:37` stay: they are a fixed criterion, not a weather generator.
+- **Ruling 2: sea level over the ice sheets.** The built behaviour stays: one rule.
+  - Done: the "reduced to sea level" legend (`maps.json`, `caption_relief`) now also says that where the ground is
+    high and the model's near-surface air is an inversion (winter ice sheets), the reduction follows that inversion
+    and is not a meaningful sea-level temperature.
+  - Question 198 opened (information).
+- **Ruling 3: the station comparison is recorded, with no pass rule.**
+  - The model's free-air Γ makes the station bias worse (rms 2.42 → 2.69 K).
+  - The fitted 2.09 K/km is reported only and never used: using it would be tuning to Earth.
+  - Added to question 198.
+- Checks after the rulings: `scripts/check` OK; `test_downscale`, `test_layers`, `test_rivers`, `test_orographic`, `test_atlas`, `test_height --real` 0 failed.
+
 ### Not done
 - The look of the "Drawn ground" view on screen has not been checked by the owner.
 - Live-planet **snow** is unchanged. The planet's snow is the model's `snw` cover per cell, not a temperature, and a
   height rule for snow cover would be a new scheme. The P8 snow line (`layers.py`, Ohmura et al. 1992) already uses
   the same Γ. The growing season is corrected.
-- The downscaling tools' fallback "fixed 6.5 K/km where the run has no Γ" (`downscale.py`, `layers.py`; tests 8 and
-  9 of `test_downscale.py`) is kept and labelled. Removing it changes the tools' behaviour on runs without t850.
-  This is left for the coordinator.
 - SPEC.md is not changed.
 - The live (Godot-run) model has no ground view: it has no monthly t850 or ps climatology.
 
@@ -8296,8 +8314,24 @@ Latest ruling each; history in [open-questions.md](progress/open-questions.md), 
     - The 6.5 K/km display constants are gone; the scorecard's P5 row stays.
     - Station comparison, a record with no pass rule: rms bias 2.42 → 2.69 K (35 stations), 2.68 → 3.51 K
       (|Δz| > 300 m). Best single Γ 2.09 K/km, reported only.
-    - Open for the coordinator: the downscaling tools' labelled 6.5 K/km fallback for runs without Γ; live-planet snow
-      (not a temperature, left unchanged).
+    - **Accepted 2026-12-21 (coordinator)**, with three rulings:
+      1. no 6.5 K/km fallback anywhere (done: `downscale.py` refuses, `layers.py` reports its snow line not available);
+      2. sea level keeps the one rule, and its legend names the inversion over the winter ice sheets (done);
+      3. the station comparison is recorded with no pass rule (question 198).
+    - Live-planet snow is not a temperature and is left unchanged. Closed.
+198. **Information: below-ground extrapolation and a near-surface lapse rate along terrain** (entry 2026-12-21 (2),
+    coordinator rulings 2 and 3). Opened 2026-12-21. Read the sources before any change.
+    - (a) The sea-level reduction follows the model's own Γ. Over the winter ice sheets that Γ is an inversion,
+      filled in from the surrounding cells, so the "sea-level" temperature differs from the old 6.5 K/km display by
+      up to **41 K (Greenland, January)** and **38 K (Antarctica, July)**.
+      - Wanted: a sourced method for extrapolating below the ground surface, for example the reductions used for
+        sea-level pressure and temperature in operational analyses. Read it before changing anything.
+    - (b) The model's free-air Γ (tas to 850 hPa) makes the station bias worse: rms 2.42 → 2.69 K over 35 stations, and
+      2.68 → 3.51 K at the 12 with |Δz| > 300 m.
+      - A single fitted 2.09 K/km would do better (2.31 / 2.50 K). It is reported only and never used: using it would
+        be tuning to Earth.
+      - The surface temperature lapse rate along terrain differs from the free-air one. A sourced near-surface scheme
+        is the candidate for the next Earth tuning, not now.
 196. **Earth retune list: European precipitation seasonality and mild winters** (entry 2026-12-21, part C). **Ruled
     2026-12-21: recorded as the model's climate**, on the Earth retune list beside item 1 (rain).
     - Gate year: DJF rain 130 against GPCP 79 mm/month; driest summer month < 40 mm in 64 cells against 26; coldest

@@ -24,8 +24,9 @@ Usage:
   keeping the latter instead warms every valley under a mountain the filtered orography lowers.
   Γ is the model's own lapse rate per cell and month (`tools/lapse_rate.py`, tas to 850 hPa; computed by
   the Rust code the viewer uses, `toyclim lapse`, question 197),
-  interpolated bilinearly; a run without `t850` (or without `ps` and `psl`) falls back to a fixed
-  6.5 K/km, and its products say so. `--lapse K_PER_KM` forces a fixed value.
+  interpolated bilinearly; a run without the model's own Γ (no `t850`, no `ps` or `psl`, or no cell with
+  850 hPa in the lower troposphere) is refused with the reason: no fixed fallback (question 197).
+  `--lapse K_PER_KM` forces a fixed value when asked for explicitly.
 - Precipitation (`precip`): bilinear, negatives clipped, then multiplied by a factor per cell and
   month so that the fine mean equals the model's value (the correction redistributes, it does not
   create water). A cell with model rain but no fine rain gets the model's value everywhere.
@@ -173,8 +174,9 @@ def output_grid(h, res):
 
 
 def lapse_field(world, lapse):
-    """Γ [K/m] per month and cell and a note: the model's own for lapse == "model" (fixed 6.5 K/km
-    if the run lacks the fields), else the fixed value [K/km]."""
+    """Γ [K/m] per month and cell and a note: the model's own for lapse == "model", else the fixed value
+    [K/km] asked for. A run without the model's own Γ is refused (ValueError): one model for every value made below
+    the cell, no fixed 6.5 K/km fallback (coordinator ruling 1 on question 197, 2026-12-21)."""
     nm = len(world.months)
     if lapse != "model":
         g = float(lapse) * 1e-3
@@ -184,8 +186,8 @@ def lapse_field(world, lapse):
         share = float(np.average(invalid.mean(axis=0).mean(axis=1), weights=world.weights))
         return gam, f"{note}; {share:.3f} of the area filled from neighbours (850 hPa not in the lower troposphere)"
     except (MissingField, ValueError) as e:
-        return (np.full((nm, world.nlat, world.nlon), 0.0065),
-                f"fixed 6.5 K/km: the model's own not available ({e})")
+        raise ValueError(f"downscaling refused: the model's own lapse rate is not available ({e}); there is no "
+                         "fixed fallback (question 197)") from e
 
 
 def downscale(world, out_dir, res=None, lapse="model", log=print, orographic_term=False, orographic_steps=None):

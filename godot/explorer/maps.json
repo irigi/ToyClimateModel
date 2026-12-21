@@ -46,7 +46,7 @@
                   "ramp": ["#2166ac", "#4393c3", "#92c5de", "#d1e5f0", "#f7f7f7", "#fddbc7", "#f4a582", "#d6604d", "#b2182b"]},
       "caption_anomaly": "Near-surface air temperature, {scale}: difference from the climatology of the same calendar month, in {unit}.",
       "caption": "Near-surface air temperature, {scale}, in {unit}; bold line 0 °C.",
-      "caption_relief": "'Reduced to sea level' uses the model's own lapse rate of each cell and calendar month (2 m to 850 hPa): t + Γ × model height."
+      "caption_relief": "'Reduced to sea level' uses the model's own lapse rate of each cell and calendar month (2 m to 850 hPa): t + Γ × model height. Where the ground is high and the model's near-surface air is an inversion (the winter ice sheets of Greenland and Antarctica), the reduction follows that inversion and is not a meaningful sea-level temperature."
     },
     "humidity": {
       "missing_run": "The run saved no near-surface humidity (monthly huss and tas, or rh snapshots).",

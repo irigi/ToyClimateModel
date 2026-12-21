@@ -31,13 +31,13 @@ Written rules:
    Tibet, the Andes, Antarctica, Greenland) and wherever a value is missing, Γ is filled, month by
    month, by repeated averaging of the filled or valid neighbours among the 8 surrounding cells
    (longitude periodic), from the valid cells inwards. A month with no valid cell gives "not
-   available" (downscaling then uses the fixed rate and says why).
+   available" (downscaling is then refused with the reason; no fixed fallback, question 197).
 2. **Inversions** (Γ < 0, tas colder than t850) are kept: under an inversion, higher fine pixels
    are warmer. No lower limit.
 3. **Upper limit:** Γ ≤ g / c_p of the planet (the dry adiabat; a steeper mean lapse rate is not
    a sustained climatological state).
 4. A month without `t850`, `tas` or a pressure (`ps` or `psl`) gives "not available, field X
-   missing"; downscaling then falls back to the fixed lapse rate and says so.
+   missing"; downscaling is then refused with the reason (no fixed fallback, question 197).
 """
 import os
 
