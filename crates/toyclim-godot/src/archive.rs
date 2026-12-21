@@ -1212,7 +1212,9 @@ impl ClimateArchive {
     }
 
     /// Sea-level pressure: {image (FORMAT_RF, hPa), min, max, centres: [lat, lon, hPa,
-    /// 1 high / 0 low, ...]}.
+    /// 1 high / 0 low (2 an invented storm), ...], centre_samples: the number of saved
+    /// pressures the centres were found on, centre_window_h: their window \[h\]} (see
+    /// `Explorer::pressure`: at "Now" the mean over one solar day around the hour).
     #[func]
     fn get_pressure(&mut self, scale: i64, index: i64, storms: bool) -> VarDictionary {
         let mut d = VarDictionary::new();
@@ -1220,7 +1222,11 @@ impl ClimateArchive {
         let (Some(ex), Some(sel)) = (self.ex.as_mut(), sel) else {
             return d;
         };
-        let mut r = ex.pressure(sel);
+        d.set("centre_window_h", ex.centre_window() / 3600.0);
+        let mut r = ex.pressure_with_samples(sel).map(|(img, c, n)| {
+            d.set("centre_samples", n as i64);
+            (img, c)
+        });
         // the invented storms at "Now" (`storms`, as `get_wind`): their pressure and centres
         if storms && scale == SCALE_NOW {
             if let (Ok((img, centres)), Some(layer)) = (r.as_mut(), self.storms_at_index(index)) {
