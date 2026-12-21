@@ -6609,6 +6609,39 @@ changes a default, a criterion's status or SPEC.md.
   - **Rule for coordinator rulings from now on:** before any ruling that adds an input, a key or a
     scheme, check it against handover §1 (one general model, Earth tuning only, sources first) and
     record that check in the ruling.
+- **Review of my merged rulings (owner's request, 2026-12-21; PRs #127, #128, #111):**
+  - **Criterion statuses that I closed without the owner.** Owner rule 4 gives any change of a criterion's status to
+    the owner. Rule 1 lets a session only propose "record as NOT MET and close"; the closing waits for the owner. So
+    the following, given by me in the maps entry (#128) and the planets entry (#111), are **proposals to the owner,
+    not closed**:
+    - question 129's correlation row NOT MET (R1);
+    - wind95 MET 13/17 (R3);
+    - DTR NOT MET (R4);
+    - rain rows NOT MET (R5).
+    The work built on them stands: `--orographic` stays off, which changes no default. These rows sit under "For the
+    owner" below.
+  - **Planets R2 (a benchmark is judged on the current default model, both ways).** The rule stays as my proposal.
+    It is symmetric and was fixed before item 7 ran. But applying it changes a criterion's status: obliquity 90° NOT
+    MET of 2026-12-15 would become MET if the rerun passes. So **each status change it implies goes to the owner**,
+    with both numbers side by side.
+  - **Ruling 3 (three failed benchmarks).** It was given by the owner. Its basis should have been quoted in full:
+    - SPEC.md §9 P7 says "more than two failures block P8";
+    - owner rule 2 says a failure blocks only where later work would build on a wrong number;
+    - owner rule 3 allows P8's tools to be built.
+    So "P8 is not accepted; its tools are built" rests on rules 2 and 3. **Whether P8 work may continue past its
+    tools while P7 has three failures is the owner's question**, listed below.
+  - **Item 9's hypothesis.** It was handed to the planets session as "the leading hypothesis". Per handover §7 the
+    deciding rerun (vertical MSE flux at 400–600 hPa, 1 and 3 bar) is briefed with the measurement only, no
+    expected answer, and the night-side budget of item 1 likewise.
+  - **Checked and kept:** ruling 1 (coupled continuation, Earth unchanged); ruling 2 (default stays off); ruling 4
+    (question 170 (c), papers first); ruling 7 and the ranked limitations (evidence only, nothing changed). None of
+    them adds an Earth-only input. The obvious check stays honest: a range limit (g = 4 at 0.408 bar, S0 = 2000)
+    is a run that could not finish, not one that disagreed.
+- **For the owner (rule 4), from this review:**
+  1. Close or reopen, one by one: Q129 correlation NOT MET, wind95 MET, DTR NOT MET, rain rows NOT MET
+     (P8 step 9 entry).
+  2. Planets R2: may a benchmark's status follow the current default model, both ways?
+  3. With three failed P7 benchmarks, does P8 continue past its tools (SPEC.md: "block P8"), or stop at its tools?
 - **Earth coupled run:** case files `coupled_t42_c{4..7}.toml` and `coupled_t42_view{4..7}.toml`
   (commit 2b67a29) accepted; view7 differs from view3 only in description, length, weather start and
   climatology start.
