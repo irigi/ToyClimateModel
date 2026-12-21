@@ -6571,7 +6571,7 @@ The note is [p10-q170-old-margins.md](plans/p10-q170-old-margins.md).
     there.
 - **Checks:** docs and one Python tool only; no Rust changed.
 
-## 2026-12-20 (late) — Coordinator rulings: Q203, the reviews of #120 and #103, R8 (land ice), the Earth view4–7 cases
+## 2026-12-20 (late) — Coordinator rulings: Q203, the reviews of #120 and #103, R8 (land ice, corrected 2026-12-21), the Earth view4–7 cases
 
 Coordinator (Opus, after the advisor's handover), under docs/owner-rules.md rule 3; nothing here
 changes a default, a criterion's status or SPEC.md.
@@ -6587,19 +6587,28 @@ changes a default, a criterion's status or SPEC.md.
   padding zero accepted; physics_step split out, primitive/mod.rs 730 → 662 lines; origin/main merged;
   `scripts/regress --against origin/main --threads "1 4"` PASS, 18 comparisons, at 52bf80c against
   6ef662f; the judged T42 map is labelled as produced by out/pv/toyclim_10a = vegetation on e1153d6).
-- **R8 (land ice):** the model had no land-ice description, so a cold forest start would vegetate all of
-  Antarctica and Greenland (870 of 3568 land cells at T42). Ruled option (a): a planet-description key
-  `[surface.land] ice` (owner rule 5), read only with vegetation on; ice ≥ 0.5 is glacier beside the
-  snow-cap rule. Prescribed ice sheets are the standard boundary condition of coupled vegetation
-  experiments (Claussen 1998; PMIP). Option (b), starting Earth's ice sheets with capped snow, is
-  rejected: it changes the frozen vegetation-off Earth (rule 4). Built as draft PR #129 (pv-r8-landice):
-  ETOPO 2022 v1 60″ surface − bedrock > 0 on land; Antarctica 13.82 million km² (NSIDC: almost 14),
-  the Greenland box 1.99 (NSIDC ice sheet 1.7). **Threshold ruling:** the rule declared in advance
-  (> 0) stays; the mask is not tuned to a target. The Greenland box also holds Canadian Arctic islands
-  (0.10) and peripheral glaciers, which the NSIDC figure leaves out; 0.29 lies where surface and
-  bedrock differ by < 20 m. Open: how many T21/T42 glacier cells a 20 m floor would flip (to be
-  measured in the next vegetation session, information only). #103's PR text lists the gap until #129
-  lands.
+- **R8 (land ice), corrected 2026-12-21 on the owner's word.** The model has no land-ice description, so
+  a cold forest start vegetates all polar land (870 of 3568 land cells at T42). I first ruled option (a),
+  an observed Earth ice map (ETOPO 2022 surface − bedrock, draft PR #129). **The owner pointed out that
+  (a) breaks the first principle of the handover (§1, one general model: no Earth-only variant). It is
+  withdrawn and #129 is closed unmerged.** Ruled instead: option (c). Glacier stays the model's own
+  state as the accepted design defines it (snow ≥ snow_cap). The model's growing-degree rule removes the
+  start's polar vegetation at the first jump (segment 1, jump 1), and the two-start test compares end
+  states with this recorded. Question 182 records that the cap is never reached in runs of decades
+  without ice-sheet physics. Any remedy is general, sourced physics as its own step, never a map.
+- **Audit of my own rulings against the handover (owner's request, 2026-12-21):**
+  - **Sources first:** my R8 reason ("PMIP prescribes ice sheets") was from memory, not from a paper I
+    opened; it is withdrawn with the ruling.
+  - **Second opinions:** a ruling that adds an input to the model should have gone to a fresh session
+    without my answer (handover §7); I did not do that.
+  - **Rulings written into the log at once:** these were batched several hours late. From now on each
+    ruling goes into the log when it is given.
+  - **What was followed:** prompts in the handover's format; evidence asked for, not conclusions; an
+    independent review of #103 by a fresh session; criteria not weakened (Q129, DTR, rain and Ben 1
+    stay NOT MET); exoplanet failures recorded, never tuned.
+  - **Rule for coordinator rulings from now on:** before any ruling that adds an input, a key or a
+    scheme, check it against handover §1 (one general model, Earth tuning only, sources first) and
+    record that check in the ruling.
 - **Earth coupled run:** case files `coupled_t42_c{4..7}.toml` and `coupled_t42_view{4..7}.toml`
   (commit 2b67a29) accepted; view7 differs from view3 only in description, length, weather start and
   climatology start.
