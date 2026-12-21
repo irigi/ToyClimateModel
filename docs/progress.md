@@ -8573,7 +8573,8 @@ because no station row has been scored on it"**. No station row or station file 
 - The view5 year sits on c5's state; the remaining warming of about 0.2–0.3 K (c5 estimate) applies to it.
 
 ### Checks
-`scripts/check` after the merge of origin/main (niced, 2 build jobs, 2 test threads): see the commit. JSON read by the
+`scripts/check` after the merge of origin/main (niced, 2 build jobs, 2 test threads): **check: OK** (fmt, clippy
+on stable and 1.99, all tests). JSON read by the
 viewer only (`godot/start_page.gd`); validated with `json.load`.
 
 ### Not done
