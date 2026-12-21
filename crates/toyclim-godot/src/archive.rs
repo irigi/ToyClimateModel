@@ -1187,7 +1187,7 @@ impl ClimateArchive {
         // surface and 850 hPa winds
         if storms && scale == SCALE_NOW {
             if let (Ok(img), Some(layer)) = (r.as_mut(), self.storms_at_index(index)) {
-                self.add_storms(&layer, l, &mut img.data, None, &mut Vec::new());
+                self.add_storms(&layer, l, &mut img.data, None, &mut Vec::new(), &[]);
             }
         }
         self.flow_dict(r)
@@ -1235,12 +1235,22 @@ impl ClimateArchive {
                     .flat_map(|c| [c.lat, c.lon, c.hpa, if c.high { 1.0 } else { 0.0 }])
                     .collect();
                 let mut flow = Vec::new();
+                // where each storm's model low was over the hours the marks average
+                let paths = match (&sel, self.storm_tracks()) {
+                    (TimeSel::Snapshot { step, .. }, Ok(Some(t))) => self
+                        .ex
+                        .as_ref()
+                        .map(|ex| crate::play::storm_paths(&t, &ex.centre_steps(*step)))
+                        .unwrap_or_default(),
+                    _ => Vec::new(),
+                };
                 self.add_storms(
                     &layer,
                     WindLevel::Surface,
                     &mut flow,
                     Some(&mut img.data),
                     &mut c,
+                    &paths,
                 );
                 d.set("centres", &PackedFloat64Array::from(c.as_slice()));
                 d.set("storm_centres", true);
@@ -1389,6 +1399,7 @@ impl ClimateArchive {
         flow: &mut [f32],
         iso: Option<&mut [f32]>,
         centres: &mut Vec<f64>,
+        paths: &[(u32, Vec<[f64; 3]>)],
     ) {
         if let Some(dg) = &self.detail.grid {
             crate::play::add_storms(
@@ -1400,6 +1411,7 @@ impl ClimateArchive {
                 flow,
                 iso,
                 centres,
+                paths,
             );
         }
     }

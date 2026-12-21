@@ -6968,6 +6968,14 @@ kind, nearest first, within 1000 km:
     shows the sentence.
   - Headless check on the gate year (scratch links): **0 failed**, with "the legend says how the H and L marks are
     found ok" and "playback moves between saved hours ok".
+- **Code review (high) of the branch, one finding, fixed:** with invented storms on, the model L of a moving storm,
+  found on the day's mean pressure, can lie half a day's movement (about 500 km) from the storm's centre now. That is
+  beyond r0, so the model L and the storm's own L were both drawn.
+  - Now a model L is dropped as the storm's own low when it lies within r0 of the storm's centre now, or of its model
+    low in any of the averaged hours (`play::storm_paths`, `play::drop_model_lows`; the get_pressure path and the
+    playback path alike).
+  - Test `a_storms_own_low_is_dropped_along_its_path`: a mean low 4.5° behind the storm is dropped. A high there, and
+    a far low, stay. With the old rule, the centre only, the low is kept.
 - **Not measured:** the frame-to-frame numbers were not recomputed through the Rust code on the real run. The tool's
   24 h mean is the same average shifted by up to 12 h, which does not change frame-to-frame statistics. The look on
   screen has not been checked by the owner.
