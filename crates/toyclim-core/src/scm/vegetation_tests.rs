@@ -36,8 +36,10 @@
 //!   its first run): the moist land column with synchronous vegetation; 4 steps of each scheme
 //!   alone (`step_with`); the accumulated mean temperature is above 150 K for every scheme (a
 //!   scheme that does not write `tas` left its slot at 0 K, and that went into the climatology).
-//! - `three_d_refuses_prognostic`: the T21 test world with `mode = "prognostic"` fails at set-up
-//!   with a message naming PV item 3.
+//! - `three_d_builds_prognostic` (replaces `three_d_refuses_prognostic` of PV item 1, which
+//!   asked that the 3-D model refuse `mode = "prognostic"` until PV item 3 built the coupling;
+//!   built 2026-12-18, `primitive/vegetation.rs`): the T21 test world with the synchronous
+//!   vegetation block builds, with a vegetation controller and the surface's fractions.
 
 use super::*;
 use crate::surface::vegetation::{AnnualClimate, DAY, YEAR};
@@ -257,17 +259,23 @@ fn base_clone(name: &str) -> Scm {
 }
 
 #[test]
-fn three_d_refuses_prognostic() {
+fn three_d_builds_prognostic() {
     let text = format!(
         "{}{VEG_SYNC}",
         include_str!("../../../../cases/worlds/testworld_t21.toml")
+    )
+    .replace(
+        "geography = \"worlds/testworld.npy\"",
+        concat!(
+            "geography = \"",
+            env!("CARGO_MANIFEST_DIR"),
+            "/../../worlds/testworld.npy\""
+        ),
     );
     let cfg = Config::parse(&text).unwrap();
-    let err = crate::primitive::setup::from_config(&cfg)
-        .err()
-        .expect("must fail");
-    eprintln!("3-D with vegetation: {err}");
-    assert!(err.contains("PV item 3"));
+    let m = crate::primitive::setup::from_config(&cfg).unwrap();
+    assert!(m.vegetation.is_some());
+    assert!(m.surface.as_ref().unwrap().vegetation.is_some());
 }
 
 #[test]
