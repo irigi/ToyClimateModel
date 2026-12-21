@@ -8119,6 +8119,60 @@ So there are four temperature rules today: none, 6.5 K/km, the model's Γ (P8 to
 - The European precipitation not examined in the model code (Earth is frozen).
 - The owner has not looked at the new marks.
 
+## 2026-12-21 — P10 G2: question 203 option (c), a wider smooth weight for the coasts step's volume hold — measured beside (a) (branch `p10-q203c`, worktree `tcm-wt-relief`)
+
+Coordinator's ruling of 2026-12-20 (late): keep (a), the global volume factor, now; measure (c) next. The world generator
+only, no climate runs; each run under 1 h, at most 2 threads, niced. The default does not change.
+
+### Stated before any measurement (committed before the first run)
+
+**(c) as question 203 gives it:** "a wider smooth weight than the taper (e.g. τ over 4–6 cells), measured the same way". Built
+as: z ← z (1 − c w(p)), one c for land heights (z > 0) and one for sea depths, chosen so that the land and water volumes
+land on G1's sums (the targets of (a)); w(p) = 1 − fade(D(p) / (W s)), the taper's own form with its length 2 s replaced by
+W s (s the mean spacing of neighbouring cells, 240 km at level 5; fade the quintic smoothstep of the taper); w = 1 at the
+bare margin, 0 from W s off it. D is the great-circle distance from the pixel to the nearest pixel of the bare margin
+(χ's 0.5 contour as pixels whose 4-neighbour lies on the other side), by a nearest-source propagation on the 0.25° grid.
+One difference from τ, stated: τ uses χ's linearised distance |χ − 0.5| / |∇χ|, which exists only where ∇χ ≠ 0 (within
+about 3σ = 2.25 s of the margin); beyond that χ is flat, so a weight wider than that needs a real distance. The hold of (a)
+and the band measurement of ruling R5 (TAPER 2 s) are unchanged and still reported.
+
+**Widths (three, chosen now):**
+- **W = 3 s (720 km):** the taper (2 s) plus the largest move (`CAP_MAX` 1 s): the narrowest band that holds every pixel
+  whose height the step can have taken from elsewhere (a pixel within the taper takes its relief from up to one cell
+  further).
+- **W = 4 s (960 km):** the question's lower value; twice the taper; three T42 model cells (312 km).
+- **W = 6 s (1440 km):** the question's upper value; three tapers; a little over two T21 model cells (625 km), so that the
+  correction is spread over at least two cells of the coarsest model grid on either side of a coast.
+
+**Worlds:** Earth's moment (`worlds/earth_l5`) and the ten test worlds of the generator, seeds 301–310
+(`toyclim world generate --seed N`, defaults: 500 Myr, level 5), all through steps a–c with `--coasts`, 2 threads.
+Seeds 1–3 (the worlds of the #120 tables) are not part of the decision.
+
+**Numbers reported, per world, (a) and each W:**
+1. **cell means kept**: the largest |cell mean − held mean| after step b (`keep.after_max`) and after step c
+   (`keep_last.after_max`); kept exactly means ≤ 1e-6 m (round-off; today 3e-9 / 1e-8 m). If not: STOP.
+2. volumes: relative error land / water ≤ 1e-12 (the existing test's bound).
+3. **peak change**: the change at the highest land pixel (before the hold) [m]; and the largest change on land anywhere.
+4. **band RMS change**: the RMS of land heights where w > 0, before the hold and after it (each variant on the same band
+   W), as a ratio after / before; and c land / sea.
+5. **cap share** (expected identical to (a): the hold acts after the cap and the level and keeps every height's sign; so
+   also the land fraction, the coastline and the margin statistics).
+6. **land margin ratio** of the grid test after step c (`tools/g2_grid_test.py`, field relief; ETOPO 4.31) and the
+   **grid-convergence measure**, the all-edges ratio on land and at sea (bound 1.10, ETOPO 1.02 / 1.03).
+
+**Decision rule (fixed now).** Width W is *eligible* only if on Earth and on all ten test worlds:
+- (i) cell means kept (item 1) and volumes held (item 2);
+- (ii) feasible by ruling R5's test: c land < 1 and c sea < 1 (no height changes sign), and the largest change on land
+  ≤ the band's own land RMS (RMS of land heights where w > 0, before the hold), and the same at sea;
+- (iii) no worse than (a) on the grid: the land margin ratio no farther from ETOPO's 4.31 than (a)'s by more than 0.10, and
+  the all-edges ratio (land and sea) no higher than (a)'s by more than 0.05 [tolerances: the size of the changes a small
+  cap change made in ruling R6, 4.73 → 4.84 and ±0.02].
+Propose (c) with the **narrowest eligible width** (the correction kept closest to where its cause is, R5's principle),
+**only if** its peak change on Earth is smaller in size than (a)'s; else propose (a). If no width is eligible: (a).
+Expected, not measured: on Earth's moment the land volume to remove is fixed (about 4.5 % of all land volume), so a band
+wider than the taper takes in more inland height and c falls with W; whether the largest change falls below the band's
+RMS is what is measured.
+
 ## Open questions for the owner
 
 Latest ruling each; history in [open-questions.md](progress/open-questions.md), closed ones in
