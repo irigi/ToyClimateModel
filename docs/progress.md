@@ -8303,6 +8303,71 @@ agrees to 0.01 K, its rounding):
 - SPEC.md is not changed.
 - The live (Godot-run) model has no ground view: it has no monthly t850 or ps climatology.
 
+## 2026-12-21 — P7: question 165 written up — the full Kaspi & Showman run at T42, 4 Ω_E (branch `p7-q165`, worktree `tcm-wt-physfix2`; analysis only)
+
+Brief of the coordinating session. No model run; the finished run `tcm-wt-physfix/out/bench/ks15_rot4_dt5_p2_t42` was read
+only. Details, readings and every number: `docs/benchmarks.md`, section "Question 165".
+
+**Measured.**
+- Run: rc 0, 3000 days, 85 523 s on 4 threads, ended 2026-12-21 16:30; climatology days 1500–3000. Binary 5ab9daf (the T21
+  sweep's). Not origin/main, but no commit since changes this case's path (code read, not bit-checked): gray `lw_form`
+  default is the old code, the shortwave and cloud defaults act only in `semigray` with clouds, the sun-longitude change
+  only at obliquity ≠ 0. Taken as the current default for this case (R2).
+- Health: spectral Courant max 0.243 (day 11), 0.141 after day 1500, 0 steps above the warning or the limit; vertical 0.52,
+  0 above; energy closure +0.38 W m⁻² (as T21, +0.37).
+- Equilibrium: `tools/equilibrium.py` cannot run (7 diagnostics rows, it needs ≥ 12 per year; the same for the T21 case).
+  Its two tests by its own arithmetic over days 1500–3000: TOA − closure residual −0.018 W m⁻² (limit ±0.3), T_s trend
+  −0.014 K/yr from four snapshots (limit 0.02). Read as equilibrated.
+- T21 output re-measured with `tools/gray_bench.py`: equal to the 2026-12-19 record (66.9 K, one jet 24.9° 16 m/s, Hadley
+  21.8°), so the scripts agree.
+- T42: equator − pole rows **59.6 K** (bands 53.0), global T_s 298.5; **two jets per hemisphere** at σ 0.19 (15.3° 18 m/s,
+  48.8° 12 m/s), the same on all levels σ 0.16–0.51 and in each hemisphere; surface westerly belts at 21–24° and 49–52°
+  with eddy momentum convergence there; Hadley edge **14.9°**; ψ max 4.8×10¹⁰ kg/s.
+
+**Against the paper** (arXiv:1407.6349v2, fetched again, it was not in `out/papers`; read at 500 dpi): Fig. 8a p. 9,
+≈ 59 K; Fig. 5 p. 7, about three jets per hemisphere (≈ 11°, 22–28°, 40–41°, ±3°); Fig. 6a p. 8, Hadley width ≈ 13°;
+Fig. 5 caption, ψ max 6×10¹⁰. T21 was 7.9 K above the paper, T42 is 0.6 K above. The case header expected "two or three
+jets" and 60–70 K: two jets, 59.6 K.
+
+**Verdict, as first proposed (withdrawn by the ruling below): item 2 MET** (SPEC.md:726–727 and 1620–1624): equator − pole 40.4 → 54.1 → 59.6 K, jets 1 → 1 → 2,
+Hadley edge 24.9 → 23.3 → 14.9° at Ω_E, 2, 4 Ω_E; g and S0 sweeps right sign. **T42 changes the record "jet count not
+resolved at T21"**: at T42 the count rises with rotation. The older record stays beside it. Limits: mixed resolution
+(Ω_E and 2 Ω_E at T21); two jets, not three; the Earth-value clause applied to equator − pole only. Owner rule 4: the
+status change waits for a ruling, **question 166**. Failed benchmarks stay 3; P8 stays not accepted.
+
+**Figure** `docs/figures/P7/ks15_rot4_t21_t42.png`, opened: top row T21, middle row T42 (4 Ω_E), bottom the sweep.
+- Left panels ([u] every 5 m/s on ψ): T21 has one broad westerly per hemisphere, marked at 25°. T42 has narrow, deep
+  Hadley cells inside ±15° and two upper maxima per side, marked at 15° and 49°. The 5 m/s contour dips in V-shaped
+  lobes between them, as in KS15's 4 Ω_E row, but with one lobe fewer.
+- Right panels ([T] with [u′v′]): T42 has a strong poleward eddy momentum flux at 10–30° aloft (black NH, gray SH). At
+  T21 it is weak. The T42 poles are warmer near the surface: T_s poleward of 70° 257.2 K against 248.8 K at T21, while
+  |φ| < 10° is 1.1 K cooler (310.1 against 311.2).
+- Bottom panel: the T21 sweep follows KS15 Fig. 8a up to Ω_E and lies above it at 2 and 4 Ω_E. The T42 diamond sits on
+  the paper's 59 K.
+
+**Ruling on question 166 (coordinator, 2026-12-21), carried out.**
+- The equilibrium substitute is accepted, labelled "from 4 snapshots".
+- (a) No closing on a mixed-resolution sweep: **item 2 open, waiting for the T42 sweep**.
+- (b) The Earth values cover equator − pole, jets (number and latitude) and the Hadley edge. Our jet (maximum of [u] at
+  σ ≈ 0.19) is neither KS15 number: Fig. 6a (p. 8), ≈ 27°, is the jet's overall maximum (its core at 250–300 hPa in
+  Fig. 1b); §2.2 (p. 4), 45° at 200 hPa, lies outside Fig. 1b's 200 hPa maximum. The same quantity, read off Fig. 1b (p. 5)
+  at 200 hPa: ≈ 32° (23–41° band, ±4°). T21 gave 36.0°; judged on the T42 Ω_E run, recorded as not comparable if the
+  reading error exceeds the difference.
+- Cases `ks15_rot1_dt5_p2_t42` and `ks15_rot2_dt5_p2_t42` committed (80b6aac) before the start, expected results quoted
+  from KS15. Same binary (sha256 7908545e…b3f30b, file dated 2026-12-18, before the 4 Ω_E run; no earlier checksum
+  recorded). Dry check, 1 day each in a deleted scratch folder: rc 0, 45 s, git 5ab9daf, Courant 0.071, daily rows.
+- Launcher `tcm-wt-physfix/out/bench/ks15_t42_sweep.sh`, PID 982954, started 17:14 with nohup: waits for item 7 plus
+  10 min, checks the checksum, runs Ω_E then 2 Ω_E (4 threads, nice 10, timeout 30 h), appends to `done.txt`.
+- **Expected end (not measured):** Ω_E about 24 h after item 7 ends, about 2026-12-23 00:00–04:00. 2 Ω_E about 24 h
+  later, about 2026-12-24 00:00–04:00.
+
+**Expected, not measured:** whether a T42 2 Ω_E point would lie below 54.1 K, and whether T85 would give a third jet.
+**Not done:** no run, no tuning, no criterion or default changed; `equilibrium.py` not extended to sparse rows.
+
+**Files touched:** `docs/benchmarks.md`, `docs/progress.md`, `tools/ks15_rotation_fig.py` (new),
+`docs/figures/P7/ks15_rot4_t21_t42.png` (new); `cases/bench/kaspi_showman2015/ks15_rot{1,2}_dt5_p2_t42.toml` (new);
+launcher `tcm-wt-physfix/out/bench/ks15_t42_sweep.sh` (not in git).
+
 ## Open questions for the owner
 
 Latest ruling each; history in [open-questions.md](progress/open-questions.md), closed ones in
@@ -8474,9 +8539,29 @@ Latest ruling each; history in [open-questions.md](progress/open-questions.md), 
     not a failure; the S0 sweep judged on 600 / 1000 / 1360: 52.0 / 47.2 / 40.4 K against the paper's 45.5 / 46.5 /
     42 K), or count it?
 
+166. **Ruled 2026-12-21 (coordinator, on the owner's delegation): (a) item 2 is not closed on a mixed-resolution
+    sweep; it stays open, neither MET nor NOT MET, until T42 runs at Ω_E and 2 Ω_E (approved, started) judge the
+    rotation trend at one resolution; (b) "values at Earth parameters" covers equator − pole, the jets (number and
+    latitude) and the Hadley edge, each against the paper's same quantity; the equilibrium substitute is accepted, new
+    runs write daily diagnostics.** Open until the T42 sweep is judged. Jet latitude: the same quantity is KS15 Fig. 1b
+    at 200 hPa, ≈ 32° (±4°), not Fig. 6a (≈ 27°, the jet core) or §2.2 (45°) (`docs/benchmarks.md`, section
+    "Question 165").
+    Asked: **Item 2 (Kaspi & Showman sweeps): proposed MET; may it be closed?** (entry "2026-12-21 — P7: question 165 written
+    up"; `docs/benchmarks.md`, section "Question 165"). By the criterion as written (SPEC.md:726–727 sign and monotony;
+    SPEC.md:1620–1624 jets and equator − pole rise, Hadley narrows): rotation 40.4 → 54.1 → 59.6 K, jets 1 → 1 → 2,
+    Hadley edge 24.9 → 23.3 → 14.9° at Ω_E, 2, 4 Ω_E (4 Ω_E at T42, the others T21); g and S0 right sign; Earth value
+    40.4 K against ≈ 40. Older record kept beside it: "jet count not resolved at T21". Two points to rule:
+    (a) close item 2 as MET (failures stay 3), or keep it open until a T42 2 Ω_E point (≈ 22 h at 4 threads, not run)
+    removes the mixed resolution; (b) does "values at Earth parameters by the spread rule" cover only equator − pole
+    (as applied since 2026-12-15), or also the jet latitude? If the jet latitude, the Ω_E point fails it (36° against
+    ≈ 27° in KS15 Fig. 6a, or 45° in §2.2), which would make item 2 NOT MET and the failures 4.
+
 165. **Ruled 2026-12-20 (ruling 3): "option (a), the full KS15 run at T42, 4 Ω_E, 3000 days (spin-up 1500, mean
     1500), approved over 24 h."** Closed as ruled; the run is case `ks15_rot4_dt5_p2_t42` (entry "2026-12-20 — P7: owner
     rulings on questions 160–165 recorded").
+    **Done 2026-12-21** (entry "2026-12-21 — P7: question 165 written up"): T42 equator − pole 59.6 K (paper ≈ 59), two
+    jets per hemisphere (15.3°, 48.8°), Hadley edge 14.9°. Equilibrium substitute accepted (ruling on 166). Item 2 stays
+    open, waiting for the T42 sweep (question 166).
     **Item 2, 4 Ω_E at T42: the full run is ≈ 44 h** (docs/benchmarks.md, item 2). The jet count is not resolved at
     T21 (one jet per hemisphere; KS15 Fig. 5 several). The 30-day T42 timing (dt 5 min, 2 threads) took 1 572 s, no
     abort, largest Courant 0.35. 3000 days (spin-up 1500 + mean 1500, as KS15) would take ≈ 44 h on 2 threads,

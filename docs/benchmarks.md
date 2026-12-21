@@ -30,7 +30,7 @@ Measured on T21 L26 (the papers use T85 L30 or similar), 2026-12-18 unless dated
 | 1 Merlis & Schneider, slow (Ω_E/365) | `ms10_slow_z0_t21`; `ms10_slow_lwms_t21` | night min 245.4 K (C1), 244.2 K (C1+C2); night mean 246.0 → 244.9 K; precip max 13.1 → 12.1 mm/day at the substellar point | ≥ 240 K; ≥ 40 mm/day at the subsolar point | night criterion met; rain maximum low (T21) | no |
 | 2 Kaspi & Showman, rotation, flux, gravity sweeps | `kaspi_showman2015/ks15_*_p2_t21` (nine cases) | reference point of the three sweeps: Ω_E, g = 9.8, S0 1360 with SBM convection and a jw06 start (`ks15_rot1_p2_t21`, 2026-12-15, days 1500–3000, the binary of that date): eq − pole rows **40.4 K** (paper ≈ 40–42), one jet at ±36° (34 m/s), Hadley edge 24.9°. (`ks15_p1_iso_p2_t21`, 40.0 K, is item 9's 1 bar point, with no convection scheme and an isothermal start: not the reference here.) **g = 16** (`ks15_g16_p2_t21`, 2026-12-19, 1 thread, 47 264 s): eq − pole rows **46.1 K** (bands 42.1), global T_s 297.3, equatorial 309.8, one jet at 30.5° (33 m/s), Hadley edge 27.9°: rises from 40.4 K at g = 9.8 (+5.7 K), the paper's sign (42.5 → 49.5 K, Fig. 18a); **g = 4** (`ks15_g4_p2_t21`, p_s 0.408 bar to keep Earth's atmospheric mass): went non-finite on day 6.3 (step 454), vertical Courant number 3751 at σ 0.10, 13.8° latitude, the signature of the 0.3 bar crash of question 91; 0.408 bar is below the tested range (0.5–3 bar, `docs/tested-range.md`): stopped and reported (question 162), not counted until ruled. **2 Ω_E** (`ks15_rot2_p2_t21`, 2026-12-19, 2 threads, 7 576 s): eq − pole rows **54.1 K** (bands 49.5), global T_s 298.2, equatorial 308.2, one jet at 24.9° (20 m/s), Hadley edge 23.3°: rises from 40.4 K (+13.7 K; paper 40 → 47 K, Fig. 8a), the paper's sign. **S0 600** (`ks15_s600_p2_t21`, 2026-12-19, 2 threads, 7 681 s): eq − pole rows **52.0 K** (bands 47.9), global T_s 254.0, equatorial 268.6, one jet at 47.1° (21 m/s), Hadley edge 24.3°: above 40.4 K at S0 1360 (+11.6 K; paper 42 → 45.5 K, Fig. 11b), the paper's sign; the paper's curve is not monotonic (peak near S0 1000), so the S0 verdict waits for 1000 and 2000. **S0 1000** (`ks15_s1000_p2_t21`, 2026-12-19, 2 threads, 7 681 s): eq − pole rows **47.2 K** (bands 43.1), global T_s 281.3, equatorial 293.9, one jet at 36.0° (24 m/s), Hadley edge 24.4°. Along S0 600 → 1000 → 1360 we fall 52.0 → 47.2 → 40.4 K. The paper reads 45.5 → 46.5 → 42 K (peak near 750): 1000 → 1360 has the paper's sign; 600 → 1000 is +1 K in the paper against −4.8 K here, but the paper's step is smaller than its reading error (±1.5–2 K), so the paper's sign there is not resolved. My reading only, verdict after S0 2000. **S0 2000** (`ks15_s2000_p2_t21`, 2026-12-19, 2 threads): **humidity abort** (q > 0.1 kg/kg for 101 consecutive steps, the supported limit, SPEC.md §9.4.4) on day 199.2, 749 s; energy closure +0.14 W m⁻² over the 199 days; no output after day 0 (output every 500 days). The 200-day copy with output every 5 days (`ks15_s2000_p2_t21_abort200`, 730 s) stops at the same step (14 340): global T_s 298.9 / 304.1 / 309.3 / 310.9 / 312.4 / **312.5 K** on days 20 / 40 / 80 / 120 / 160 / 195, still rising (ASR 351, OLR 341 W m⁻² on day 195); global huss 0.042. It leaves the tested range of global T_s (285–302 K) near day 30. The S0 sweep is judged on 600 / 1000 / 1360 until ruled (question 164). **Ω_E/2** (`ks15_rot2nd_p2_t21`, 2026-12-19, 2 threads, 10 624 s): eq − pole rows **37.5 K** (bands 34.1), global T_s 294.6, equatorial 305.3, one jet at 41.5° (47 m/s), Hadley edge 34.5°. **Rotation sweep, equator − pole:** Ω_E/8 30.9 (2026-12-15 binary), Ω_E/4 35.9, Ω_E/2 37.5, Ω_E 40.4 (2026-12-15 binary), 2 Ω_E 54.1, 4 Ω_E 66.9 K, rising at every step; paper 29, 36, 35.5, 40, 47, 59 K: the same sign at every step the paper resolves (its Ω_E/4 → Ω_E/2 step, −0.5 K, is inside its reading error). Sign and monotony met on the temperature contrast, my reading; the jet count is not resolved at T21 (T42 timing queued). **Ω_E/4** (`ks15_rot4th_p2_t21`, 2026-12-19, 2 threads, 7 462 s): eq − pole rows **35.9 K** (bands 32.5), global T_s 294.4, equatorial 303.9, jets at 58.1° (51 m/s) and at the equator (2.8°, 25 m/s, superrotating), Hadley edge 42.6°: below 40.4 K at Ω_E (−4.5 K; paper 40 → 36 K, Fig. 8a), the paper's sign; with the scouting Ω_E/8 run of 2026-12-15 (30.9 K, paper ≈ 29) the slow side is monotonic so far (Ω_E/2 queued). **4 Ω_E** (`ks15_rot4_dt10_p2_t21`, dt 10 min, 2026-12-19, 1 thread, 70 624 s): eq − pole rows **66.9 K** (bands 62.4), global T_s 300.4, equatorial 311.2, Hadley edge 21.8°: 40.4 → 54.1 → 66.9 K at Ω_E, 2, 4 Ω_E, rising and monotonic (paper 40 → 47 → 59 K), the paper's sign. **Jet count:** one broad jet per hemisphere at 2 and 4 Ω_E (at σ 0.19, 4 Ω_E: u rises to 15 m/s at 25–30° and falls steadily poleward, no second maximum; at σ 0.87 one maximum near 36–42°). KS15 Fig. 5 shows the subtropical and eddy-driven jets separate at 2 Ω_E and several jets per hemisphere at 4 Ω_E (about three, my reading of the contours, no printed count). The jet count is recorded as **not resolved at T21** (owner, 2026-12-19), not as a failure; as the guide asks, the 4 Ω_E point is to be repeated at T42 after a 30-day timing (`ks15_rot4_dt5_p2_t42_time30`, dt 5 min, queued). **T42 timing** (`ks15_rot4_dt5_p2_t42_time30`, 2026-12-19, 2 threads, dt 5 min, climatology from day 10): 30 days in **1 572 s** (0.019 model days/s), largest Courant 0.35, no abort. A 3000-day T42 run would take ≈ 157 000 s ≈ **44 h on 2 threads** (≈ 22–25 h on 4 if it scales, not measured): over the 24-hour limit, so it waits for the owner's word (question 165). Item 2 is not judged until then. **Owner ruling 3 of 2026-12-20:**
 g = 4 and S0 = 2000 are outside the tested range, not counted (questions 162, 164); the S0 sweep is judged on 600 / 1000 /
-1360; the full T42 run (option (a) of question 165) is approved: case `ks15_rot4_dt5_p2_t42` (2026-12-20, see below). S0 600 / 1000 / 2000 queued (their first start was refused at load, see below) | sign and monotony of each sweep | open (g 9.8 → 16, Ω_E → 2 Ω_E, S0 1360 → 600, Ω_E → Ω_E/4 → 2 → 4 Ω_E: right sign; jet count not resolved at T21 for 2 and 4 Ω_E (not a failure), T42 timing queued, the full T42 run approved and started 2026-12-20; g = 4 and S0 = 2000 outside the tested range, not counted (owner, 2026-12-20)) | — |
+1360; the full T42 run (option (a) of question 165) is approved: case `ks15_rot4_dt5_p2_t42` (2026-12-20, see below). S0 600 / 1000 / 2000 queued (their first start was refused at load, see below). **4 Ω_E at T42** (`ks15_rot4_dt5_p2_t42`, question 165, 2026-12-21, 4 threads, 85 523 s, binary 5ab9daf as the T21 sweep; days 1500–3000; section "Question 165" below): eq − pole rows **59.6 K** (bands 53.0; T21 66.9 / 62.4), global T_s 298.5, equatorial 310.1, **two jets per hemisphere** at σ 0.19 (15.3°, 18 m/s and 48.8°, 12 m/s; the same two on every level σ 0.16–0.51, both hemispheres), Hadley edge **14.9°** (T21 21.8°). Jet count Ω_E → 2 Ω_E → 4 Ω_E: 1 → 1 → 2 (Ω_E and 2 Ω_E at T21): rises; KS15 Fig. 5 about three at 4 Ω_E. The T21 record "jet count not resolved" is replaced: at T42 the count rises, the paper's sign | sign and monotony of each sweep | **open, waiting for the T42 sweep** (question 166 ruled 2026-12-21: a mixed-resolution sweep does not close item 2; T42 runs at Ω_E and 2 Ω_E started). Written up 2026-12-21 as "proposed MET", withdrawn by that ruling; the mixed-resolution numbers, kept as record: rotation (equator − pole 30.9 → 35.9 → 37.5 → 40.4 → 54.1 → 59.6 K at T42, paper 29 → 36 → 35.5 → 40 → 47 → 59; jets 1 → 1 → 2; Hadley edge 24.9 → 23.3 → 14.9°, paper Fig. 6a ≈ 25 → 18 → 13°), g 9.8 → 16 and S0 1360 → 1000 → 600 right sign; Earth value 40.4 K against ≈ 40 (±3 K). Older record: open, jet count not resolved at T21 (2026-12-19). g = 4 and S0 = 2000 outside the tested range, not counted (owner, 2026-12-20). The mass trend of SPEC's item 2 text is item 9 (NOT MET), not counted twice. Earth values (ruling 166 (b)): equator − pole, jets (number and latitude) and Hadley edge, each against the paper's same quantity; judged on the T42 Ω_E run | — |
 | 3 THAI Ben 1 | `thai/ben1_land_t21` | **acceptance run** 2026-12-19 on main 9938585 (`sw_form = star_bands`, the default since #58), 1098 d, mean days 366–1098, 2 threads, **3 829 s run + 65 s build**: global T_s **228.3 K**, planetary albedo **0.2635**, OLR **166.2 W m⁻²**, ASR 165.6, net TOA −0.63; day / night T_s 260.3 / 194.2 K (max 311.9, min 176.3); night side: sensible heat −9.2 W m⁻² (air to ground), LW down 71.9, LW up 81.7; energy closure −0.046 W m⁻². (Scouting with the old shortwave: 228.2 K, albedo 0.253.) | Turbet et al. (2022) Table 4, four models: T_s 213–220 K → widened 209.5–223.5; albedo 0.27–0.30 → 0.255–0.315; OLR 160–164 → 158–166 | T_s **4.8 K above** the widened range: **NOT MET**; albedo inside; OLR 0.2 W m⁻² above. Its global T_s (228 K) is far below the tested range of global T_s (285–302 K, `docs/tested-range.md`), which the model checks only at the start (warned on day 0.01 at 284.7 K): the owner ruled on 2026-12-20 (question 163, ruling 3) that it **counts as failed**: the run completed and disagrees | **yes (3)** (owner, 2026-12-20) |
 | 3 THAI Hab 1 | `q46/hab1_keys_both` | scouting 246.8 K, albedo 0.197 (inside) | Sergeev et al. (2022) | open | — |
 | 4–8 | — | not yet run as acceptance runs | — | open | — |
@@ -41,6 +41,115 @@ Failed benchmarks: **3** (items 1, 9 and THAI Ben 1 of item 3), measured 2026-12
 tools are still built (owner rule 3). No fix, no tuning (owner rule 6): the three are ranked below for a later physics choice.
 
 The instellation sweep cases (`ks15_s600/s1000/s2000_p2_t21`) declared `instellation` 32–47 % away from the value the Earth star and orbit give, and the configuration refuses that without `allow_inconsistent = true`: S0 2000 stopped at load on 2026-12-19 (0 s). The key was added to `[orbit]` of the three files (S0 is the swept quantity; nothing else changed); a one-day run of each of the five queued KS15 cases then loaded, and `meta.json` records instellation 2000 (derived 1360.006).
+
+## Question 165: item 2 at T42, 4 Ω_E (2026-12-21; analysis of the finished run, no new run)
+
+Run `tcm-wt-physfix/out/bench/ks15_rot4_dt5_p2_t42` (case `cases/bench/kaspi_showman2015/ks15_rot4_dt5_p2_t42.toml`,
+expected result committed before the run): rc 0, 3000 days in 85 523 s on 4 threads (ended 2026-12-21 16:30), dt 5 min,
+climatology days 1500–3000 every 6 h (6001 samples). Tools: `tools/gray_bench.py` (the definitions of the T21 sweep),
+`tools/scorecard.py --no-write` (closure, net TOA), `run_health.json`; figure `tools/ks15_rotation_fig.py`.
+
+**Model version.** `meta.json` git hash **5ab9daf** (the frozen bench binary of the T21 sweep), not origin/main (3029dcc).
+Code read, not bit-checked (no model run allowed): of the 346 commits since, none changes this case's path. The `gray`
+radiation path has a new `lw_form` key whose default (`frierson`) is the old code moved into a function; `sw_form`,
+`cloud_nir_bands` and the x81 cloud knobs act only in `semigray` with `[clouds]` (this case has neither); the sun-longitude
+change acts only at obliquity ≠ 0 (here 0, P2 insolation); vegetation is off; the tested-range note and health records are
+output only. So 5ab9daf is taken as the current default for this case (rule R2 of 2026-12-20, adopted 2026-12-21).
+
+**Run health** (`run_health.json`): spectral Courant max 0.243 (day 11, σ 0.007), 0.141 after day 1500; steps above the
+limit 0, above the warning 0; vertical Courant max 0.52, 0 steps above its limit; energy closure (atmosphere, 3000 days)
++0.379 W m⁻², water +1.1×10⁻⁴ mm/day.
+
+**Equilibrium.** `tools/equilibrium.py` cannot be applied: the case writes `diagnostics.csv` every 500 days (7 rows), and the
+tool needs ≥ 12 rows per year (the T21 4 Ω_E case is the same, and no KS15 entry records a test with it). Its two tests
+computed by its own arithmetic on the rows of days 1500–3000: net TOA −0.399 W m⁻², closure residual −0.381, **TOA − residual
+−0.018 W m⁻²** (limit ±0.3); global T_s at days 1500 / 2000 / 2500 / 3000: 298.38 / 298.40 / 298.54 / 298.27 K (snapshots,
+not annual means), **trend −0.014 K/yr** (limit 0.02). Net TOA in each 500-day interval after day 500: −0.37 to −0.41 W m⁻²,
+equal to the closure leak. T21 by the same arithmetic: −0.009 W m⁻², −0.005 K/yr. Read as equilibrated (1 m slab).
+
+**Measured** (`tools/gray_bench.py`; T21 re-measured by the same call and equal to the 2026-12-19 record):
+
+| | T21 (`ks15_rot4_dt10_p2_t21`) | T42 (`ks15_rot4_dt5_p2_t42`) | KS15 (T42 L30, 4 Ω_E) |
+|---|---|---|---|
+| equator − pole, rows (K) | 66.9 (rows 2.8° / 85.8°) | **59.6** (rows 1.4° / 87.9°) | ≈ 59 (Fig. 8a, p. 9, ±1–2 K) |
+| equator − pole, bands \|φ\| < 10° − \|φ\| > 70° (K) | 62.4 | 53.0 | – |
+| global / equatorial T_s (K) | 300.4 / 311.2 | 298.5 / 310.1 | – |
+| jets at σ 0.19 (hemisphere mean, > 5 m/s) | 1: 24.9° (16 m/s) | **2: 15.3° (18 m/s), 48.8° (12 m/s)** | ≈ 3 (Fig. 5, p. 7) |
+| Hadley edge, ψ zero at σ 0.51 | 21.8° | **14.9°** | ≈ 13° (Fig. 6a, p. 8, black, ±1°) |
+| ψ maximum (10¹⁰ kg s⁻¹) | 1.4 | 4.8 | 6 (Fig. 5 caption, p. 7) |
+
+- The two T42 jets are the same on every level from σ 0.16 to 0.51 and in each hemisphere alone (N and S equal within 0.7 m/s).
+- Surface westerlies (σ 0.99, hemisphere mean): two belts, 21–24° (3.2 m/s) and 49–52° (2.0 m/s). The eddy momentum flux
+  convergence (σ < 0.6) peaks at 21–27° (+0.75 m/s/day) and at 49–52° (+0.55 m/s/day). So the 48.8° jet is eddy-driven;
+  the 15.3° jet sits over the Hadley edge (14.9°) with an eddy-driven surface belt on its poleward flank (my reading).
+
+**KS15 readings** (arXiv:1407.6349v2, rendered at 500 dpi): Fig. 5, p. 7, 4 Ω_E row, left: closed upper maxima at ≈ ±11°
+(subtropical) and V-shaped lobes reaching ≈ 800 hPa at ≈ 22–28° and ≈ 40–41° each side: three jets per hemisphere, the two
+outer eddy-driven (text p. 8: "multiple zonal jets … corresponding to areas where there is momentum flux convergence"; the
+subtropical and eddy-driven jets "clearly separable for the cases with faster rotation rates"). No printed count; ±3°.
+Fig. 6a, p. 8: Hadley cell width ≈ 25° (Ω_E), 18° (2 Ω_E), 13° (4 Ω_E); latitude of the maximum jet ≈ 27° (Ω_E), 11° (4 Ω_E).
+
+**Expected (case header) against measured:** "more than one jet maximum per hemisphere (two or three)": two. "Equator − pole
+within a few K of the T21 value (60–70 K), above the 2 Ω_E point (54.1 K)": 59.6 K, 7.3 K below T21, above 54.1.
+
+**Verdict, proposed** (criterion as written: SPEC.md:726–727, "For trends across a parameter sweep the criterion is the
+sign and monotonicity of the trend"; SPEC.md:1620–1624, item 2: "number of jets and equator-to-pole temperature difference
+increase with rotation rate; Hadley cell narrows"): **MET** for the rotation sweep —
+- equator − pole 40.4 → 54.1 → 59.6 K at Ω_E, 2, 4 Ω_E (paper 40 → 47 → 59), rising at every step;
+- jets 1 → 1 → 2, rising (non-decreasing, and higher at 4 Ω_E than at Ω_E);
+- Hadley edge 24.9 → 23.3 → 14.9°, narrowing (paper ≈ 25 → 18 → 13°).
+With g and S0 (right sign, rows above) this made item 2 **proposed MET**; the status change is the owner's (rule 4),
+question 166. The older record stays beside it: "jet count not resolved at T21" (2026-12-19) — at T42 it is resolved.
+
+**Ruling on question 166** (coordinator, on the owner's delegation, 2026-12-21):
+- The equilibrium substitute above (the tool's two tests by hand, T_s trend from 4 snapshots) is accepted. New runs write
+  daily diagnostics so that `tools/equilibrium.py` runs.
+- (a) Item 2 is **not closed on a mixed-resolution sweep**: at 4 Ω_E, T21 → T42 alone moved equator − pole by 7.3 K and
+  turned one jet into two. The rotation trend is judged at one resolution. **Item 2 stays open** (neither MET nor NOT MET),
+  waiting for T42 runs at Ω_E and 2 Ω_E (approved).
+- (b) "Values at Earth parameters" covers every quantity item 2 names: equator − pole, the jets (number and latitude) and
+  the Hadley edge, each against the paper's value for the same quantity, level and definition.
+
+**(b) Which KS15 jet latitude is ours.** Our jet: local maximum of the hemisphere-mean [u] on the level nearest σ 0.2
+(≈ 190 hPa). KS15's numbers:
+- Fig. 6a (p. 8, blue), "the latitudinal location of the maximum jet", ≈ 27° at Ω_E: the level is not stated; it matches the
+  core of the jet in Fig. 1b (p. 5, the reference simulation), whose darkest contour runs from ≈ 20° near 300 hPa to ≈ 41°
+  near 120 hPa (tilted), centre ≈ 27° at 250–300 hPa. It is the location of the jet's overall maximum, not at 200 hPa.
+- §2.2 text (p. 4), "wind velocities reaching about 30 m s⁻¹ at latitude 45° and 200 hPa": 45° lies outside Fig. 1b's
+  maximum band at 200 hPa (23–41°). The sentence is a loose description beside the NCEP comparison, not a measured value.
+- Neither is our quantity. The same quantity is read off **Fig. 1b at 200 hPa**: maximum band 23–41°, centre **≈ 32°**
+  (my reading at 600 dpi, ±4°; contour interval 2.5 m s⁻¹, no printed value). Model T21 Ω_E: 36.0° (row spacing 5.5°).
+  The difference, 4°, is beyond ±3° but inside the reading error; it is judged on the T42 Ω_E run (row spacing 2.8°).
+  If the reading error is still larger than the remaining difference there, the jet latitude is recorded as **not
+  comparable**, not as a pass.
+- Jet number at Ω_E: p. 8, "the subtropical and eddy-driven jets appear almost merged": one. Hadley edge: Fig. 6a (black)
+  ≈ 25° (definition not stated; ours ψ zero at σ 0.51); text p. 4 "nearly latitude 30°".
+
+**T42 runs** (cases `ks15_rot1_dt5_p2_t42`, `ks15_rot2_dt5_p2_t42`, committed 80b6aac before the start, expected results
+quoted from KS15 in the headers): copies of the 4 Ω_E T42 case with only the rotation, the description and daily
+diagnostics. dt 5 min (KS15 state no time step). Binary `out/physfix/bin/toyclim_bench`, sha256 7908545e…b3f30b, file
+dated 2026-12-18 11:12, unchanged since before the 4 Ω_E run started (no checksum was recorded then; the date is the
+evidence). Dry check (1 day each, 2 threads, scratch folder, deleted): rc 0, 45 s each, git 5ab9daf, rotation rate
+7.292e-5 and 1.4584e-4, spectral Courant 0.071, 0 steps above, daily diagnostics rows. Launcher
+`tcm-wt-physfix/out/bench/ks15_t42_sweep.sh` (log `ks15_t42_sweep.log`, PID 982954, started 2026-12-21 17:14 with nohup)
+waits until no `item7_launcher.sh` or `toyclim_main_abfcd17` process has existed for 10 min, checks the binary's sha256,
+then runs Ω_E and 2 Ω_E, 4 threads, nice 10, timeout 30 h each, results in `done.txt`. Expected end (not measured): Ω_E
+about 24 h after item 7 ends (the 4 Ω_E run took 85 523 s), 2 Ω_E about 24 h later; item 7 has o23p5 and o00 left
+(≈ 4–5 h each from 16:17), so about 2026-12-23 00:00–04:00 and 2026-12-24 00:00–04:00.
+
+Limits of the verdict, stated:
+- Mixed resolution: Ω_E and 2 Ω_E are T21 points (Ω_E and Ω_E/8 on the 2026-12-15 binary), 4 Ω_E is T42. At 4 Ω_E, T42
+  lowered equator − pole by 7.3 K; a T42 2 Ω_E point could be lower than 54.1 K too (not run).
+- Jet count 2 against the paper's ≈ 3: the trend is the criterion, the count is not; recorded, not tuned.
+- The "rows" use each grid's outermost and innermost rows (85.8° vs 87.9°), so T21 and T42 rows are not the same latitudes;
+  bands (|φ| < 10° − |φ| > 70°) fall by 9.4 K, so the drop is not only the row latitudes.
+- SPEC's "values at Earth parameters by the spread rule" has been applied to equator − pole only (40.4 K against ≈ 40, ±3 K).
+  If the Ω_E jet latitude is also such a value, it fails either reading (36° against ≈ 27°, Fig. 6a, or 45°, text §2.2);
+  which values the clause covers is asked in question 166.
+
+Figure `docs/figures/P7/ks15_rot4_t21_t42.png` (mirrors KS15 Fig. 5, 4 Ω_E row, and Fig. 8a): top rows, T21 and T42 at 4 Ω_E,
+[u] every 5 m/s (zero thick) on ψ, jets of the rule marked ▼; right, [T] 210–290 K with [u′v′] every 2 m² s⁻²; bottom,
+equator − pole against rotation, KS15 Fig. 8a against T21 and the T42 point.
 
 ## Item 1: night-side diagnosis of the fast case (owner ruling 2 of 2026-12-18; evidence only, no new run)
 
