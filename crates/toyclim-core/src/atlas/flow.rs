@@ -53,6 +53,79 @@ pub struct FlowImage {
     pub value_range: (f32, f32),
 }
 
+/// The longest window of the mean pressure the H and L marks are found on \[s\]: two Earth
+/// days (see [`Explorer::centre_window`]).
+pub const CENTRE_WINDOW_MAX_S: f64 = 2.0 * 86400.0;
+
+/// Highs and lows of a sea-level pressure field `psl` \[hPa\] on the Gaussian grid: cells
+/// that are the strict maximum (minimum) within 1500 km (at least 1.6 grid spacings) and at
+/// least 1 hPa above (below) the mean of that neighbourhood; not over model orography `orog`
+/// above 1000 m (where the reduction to sea level is unreliable) and not poleward of 75°.
+pub fn find_centres(
+    psl: &[f32],
+    g: &crate::grid::GaussianGrid,
+    orog: &[f32],
+    radius: f64,
+) -> Vec<PressureCentre> {
+    // 1500 km, but never less than 1.6 grid spacings (coarse grids)
+    let maxang = (1.5e6 / radius).max(1.6 * std::f64::consts::PI / g.nlat as f64);
+    let cosmax = maxang.cos();
+    let mut centres = Vec::new();
+    // unit vectors of the cell centres, once (the same values as computed per pair)
+    let pts: Vec<[f64; 3]> = (0..g.nlat * g.nlon)
+        .map(|i| {
+            let (la, lo) = (g.lat[i / g.nlon], g.lon[i % g.nlon]);
+            [la.cos() * lo.cos(), la.cos() * lo.sin(), la.sin()]
+        })
+        .collect();
+    let xyz = |j: usize, k: usize| pts[j * g.nlon + k];
+    for j in 0..g.nlat {
+        if g.lat[j].abs() > 75f64.to_radians() {
+            continue;
+        }
+        let dj = ((maxang / (std::f64::consts::PI / g.nlat as f64)).ceil() as usize).max(1);
+        for k in 0..g.nlon {
+            let i = j * g.nlon + k;
+            if orog[i] > 1000.0 {
+                continue;
+            }
+            let p0 = xyz(j, k);
+            let x = psl[i];
+            let (mut is_max, mut is_min) = (true, true);
+            let (mut s, mut n) = (0.0f64, 0usize);
+            for jj in j.saturating_sub(dj)..(j + dj + 1).min(g.nlat) {
+                for kk in 0..g.nlon {
+                    if jj == j && kk == k {
+                        continue;
+                    }
+                    let p = xyz(jj, kk);
+                    if p0[0] * p[0] + p0[1] * p[1] + p0[2] * p[2] < cosmax {
+                        continue;
+                    }
+                    let y = psl[jj * g.nlon + kk];
+                    is_max &= x > y;
+                    is_min &= x < y;
+                    s += y as f64;
+                    n += 1;
+                }
+            }
+            if n == 0 || !(is_max || is_min) {
+                continue;
+            }
+            let d = x as f64 - s / n as f64;
+            if d.abs() >= 1.0 {
+                centres.push(PressureCentre {
+                    lat: g.lat[j].to_degrees(),
+                    lon: g.lon[k].to_degrees(),
+                    hpa: x as f64,
+                    high: is_max,
+                });
+            }
+        }
+    }
+    centres
+}
+
 /// A centre of high or low sea-level pressure.
 #[derive(Debug, Clone, Copy)]
 pub struct PressureCentre {
@@ -415,79 +488,116 @@ impl Explorer {
         self.archive.has("psl", sel)
     }
 
-    /// Sea-level pressure \[hPa\] on the display grid and its centres: cells that are the
-    /// strict maximum (minimum) within 1500 km (at least 1.6 grid spacings) and at least 1 hPa above (below) the mean of
-    /// that neighbourhood; not over model orography above 1000 m (where the reduction to
-    /// sea level is unreliable) and not poleward of 75°.
+    /// Window of the mean sea-level pressure the H and L marks of a snapshot are found on
+    /// \[s\]: one solar day, so that the atmospheric tide averages out, where the day is at
+    /// most [`CENTRE_WINDOW_MAX_S`]; else (a slow or tidally locked rotator)
+    /// [`CENTRE_WINDOW_MAX_S`] / 2 = 24 h. A display choice for the marks only (owner's
+    /// complaint of 2026-12-21: the marks of the hourly search pulsed).
+    pub fn centre_window(&self) -> f64 {
+        let d = self.archive.orbit.solar_day();
+        if d.is_finite() && d > 0.0 && d <= CENTRE_WINDOW_MAX_S {
+            d
+        } else {
+            CENTRE_WINDOW_MAX_S / 2.0
+        }
+    }
+
+    /// The snapshot steps whose sea-level pressure enters the marks of `step`: the n saved
+    /// `psl` around it that span one [`Explorer::centre_window`], n = window / sampling
+    /// interval (rounded; the interval is the nearest neighbour's), from n/2 before it to
+    /// n/2 − 1 after it, moved inside the run at its ends, and none farther than one window
+    /// from `step` (a gap in the saved hours). At least `step` itself.
+    pub fn centre_steps(&self, step: u64) -> Vec<u64> {
+        let dt = self.archive.dt;
+        let window = self.centre_window();
+        let all = self
+            .archive
+            .snapshots
+            .get("psl")
+            .map(Vec::as_slice)
+            .unwrap_or(&[]);
+        let Ok(i) = all.binary_search(&step) else {
+            return vec![step];
+        };
+        let gap = |a: u64, b: u64| (b - a) as f64 * dt;
+        let iv = match (i.checked_sub(1).map(|j| all[j]), all.get(i + 1)) {
+            (Some(a), Some(&b)) => gap(a, step).min(gap(step, b)),
+            (Some(a), None) => gap(a, step),
+            (None, Some(&b)) => gap(step, b),
+            (None, None) => return vec![step],
+        };
+        let n = (window / iv).round().max(1.0) as usize;
+        if n <= 1 {
+            return vec![step];
+        }
+        let lo = i.saturating_sub(n / 2).min(all.len().saturating_sub(n));
+        let hi = (lo + n).min(all.len());
+        all[lo..hi]
+            .iter()
+            .copied()
+            .filter(|&s| (s as f64 - step as f64).abs() * dt <= window)
+            .collect()
+    }
+
+    /// Sea-level pressure \[hPa\] on the display grid and its centres (see
+    /// [`find_centres`]). The image is the selection's own pressure (at "Now" the saved
+    /// hour). The centres of a snapshot are found on the mean pressure of
+    /// [`Explorer::centre_steps`] (one solar day of saved hours around it), not on the hour
+    /// alone: on the
+    /// hourly pressure of the gate Earth year 16–19 % of the marks appeared or vanished
+    /// from one hour to the next, 3.5 % on the daily mean (docs/progress.md, 2026-12-21).
+    /// Their `hpa` is that mean.
     pub fn pressure(
         &mut self,
         sel: TimeSel,
     ) -> Result<(ProductImage, Vec<PressureCentre>), String> {
+        let (img, centres, _) = self.pressure_with_samples(sel)?;
+        Ok((img, centres))
+    }
+
+    /// [`Explorer::pressure`] and the number of saved pressures its centres were found on.
+    pub fn pressure_with_samples(
+        &mut self,
+        sel: TimeSel,
+    ) -> Result<(ProductImage, Vec<PressureCentre>, usize), String> {
         let psl: Vec<f32> = self
             .archive
             .field("psl", sel, 0)?
             .iter()
             .map(|x| x / 100.0)
             .collect();
-        let g = self.archive.grid.clone();
-        let orog = self.archive.orography();
-        let radius = self.archive.planet.radius;
-        // 1500 km, but never less than 1.6 grid spacings (coarse grids)
-        let maxang = (1.5e6 / radius).max(1.6 * std::f64::consts::PI / g.nlat as f64);
-        let cosmax = maxang.cos();
-        let mut centres = Vec::new();
-        // unit vectors of the cell centres, once (the same values as computed per pair)
-        let pts: Vec<[f64; 3]> = (0..g.nlat * g.nlon)
-            .map(|i| {
-                let (la, lo) = (g.lat[i / g.nlon], g.lon[i % g.nlon]);
-                [la.cos() * lo.cos(), la.cos() * lo.sin(), la.sin()]
-            })
-            .collect();
-        let xyz = |j: usize, k: usize| pts[j * g.nlon + k];
-        for j in 0..g.nlat {
-            if g.lat[j].abs() > 75f64.to_radians() {
-                continue;
-            }
-            let dj = ((maxang / (std::f64::consts::PI / g.nlat as f64)).ceil() as usize).max(1);
-            for k in 0..g.nlon {
-                let i = j * g.nlon + k;
-                if orog[i] > 1000.0 {
-                    continue;
-                }
-                let p0 = xyz(j, k);
-                let x = psl[i];
-                let (mut is_max, mut is_min) = (true, true);
-                let (mut s, mut n) = (0.0f64, 0usize);
-                for jj in j.saturating_sub(dj)..(j + dj + 1).min(g.nlat) {
-                    for kk in 0..g.nlon {
-                        if jj == j && kk == k {
-                            continue;
+        let (base, samples) = match sel {
+            TimeSel::Snapshot { step, .. } => {
+                let steps = self.centre_steps(step);
+                if steps.len() <= 1 {
+                    (psl.clone(), 1)
+                } else {
+                    let mut sum = vec![0.0f64; psl.len()];
+                    for &s in &steps {
+                        let f = self.archive.field(
+                            "psl",
+                            TimeSel::Snapshot {
+                                step: s,
+                                anomaly: false,
+                            },
+                            0,
+                        )?;
+                        for (a, x) in sum.iter_mut().zip(&f) {
+                            *a += *x as f64 / 100.0;
                         }
-                        let p = xyz(jj, kk);
-                        if p0[0] * p[0] + p0[1] * p[1] + p0[2] * p[2] < cosmax {
-                            continue;
-                        }
-                        let y = psl[jj * g.nlon + kk];
-                        is_max &= x > y;
-                        is_min &= x < y;
-                        s += y as f64;
-                        n += 1;
                     }
-                }
-                if n == 0 || !(is_max || is_min) {
-                    continue;
-                }
-                let d = x as f64 - s / n as f64;
-                if d.abs() >= 1.0 {
-                    centres.push(PressureCentre {
-                        lat: g.lat[j].to_degrees(),
-                        lon: g.lon[k].to_degrees(),
-                        hpa: x as f64,
-                        high: is_max,
-                    });
+                    let k = steps.len() as f64;
+                    (sum.iter().map(|a| (a / k) as f32).collect(), steps.len())
                 }
             }
-        }
+            _ => (psl.clone(), 1),
+        };
+        let centres = find_centres(
+            &base,
+            &self.archive.grid,
+            &self.archive.orography(),
+            self.archive.planet.radius,
+        );
         let img = self.regridder.regrid(&psl);
         let range = img
             .iter()
@@ -503,6 +613,7 @@ impl Explorer {
                 range,
             },
             centres,
+            samples,
         ))
     }
 
@@ -725,6 +836,81 @@ mod tests {
             }
         }
         crate::io::weather::write_chunk(&rec, &wdir).unwrap();
+    }
+
+    /// The H and L marks at "Now" come from the pressure averaged over one solar day
+    /// (owner's complaint of 2026-12-21, "the letters pulsate"): a ripple that makes a low
+    /// at one hour and a high at the next leaves no mark, a fixed low keeps its mark at
+    /// every hour, while the isobar image stays the hour's own; a single snapshot is used
+    /// alone.
+    #[test]
+    fn centres_on_the_daily_mean() {
+        let dir = fake_run("flow_centres");
+        let nlon = 16;
+        let low = 3 * nlon + 4;
+        let ripple = 4 * nlon + 12;
+        // 8 samples 6 h apart: a fixed low of 15 hPa; ±3 hPa alternating at another cell
+        write_stream(&dir, &["psl"], 8, &|_, s, c| {
+            if c == low {
+                101325.0 - 1500.0
+            } else if c == ripple {
+                101325.0 + if s % 2 == 0 { -300.0 } else { 300.0 }
+            } else {
+                101325.0
+            }
+        });
+        let mut e = Explorer::open(&dir, 32, 16).unwrap();
+        assert!((e.centre_window() - e.archive.orbit.solar_day()).abs() < 1e-6);
+        assert_eq!(e.centre_steps(36), vec![12, 24, 36, 48]);
+        assert_eq!(e.centre_steps(0), vec![0, 12, 24, 36]);
+        let at = |s: u64| TimeSel::Snapshot {
+            step: 12 * s,
+            anomaly: false,
+        };
+        // the hour alone: the ripple is a centre, a low at even and a high at odd hours
+        let g = e.archive.grid.clone();
+        let orog = e.archive.orography();
+        let hour = |e: &mut Explorer, s: u64| {
+            let p: Vec<f32> = e
+                .archive
+                .field("psl", at(s), 0)
+                .unwrap()
+                .iter()
+                .map(|x| x / 100.0)
+                .collect();
+            find_centres(&p, &g, &orog, e.archive.planet.radius)
+        };
+        let (c2, c3) = (hour(&mut e, 2), hour(&mut e, 3));
+        assert_eq!((c2.len(), c3.len()), (2, 2));
+        assert!(c2.iter().any(|c| !c.high) && c3.iter().filter(|c| c.high).count() == 1);
+        // the daily mean: only the fixed low, at every hour, with the mean's pressure
+        let mut images = Vec::new();
+        for s in 0..8 {
+            let (img, c, n) = e.pressure_with_samples(at(s)).unwrap();
+            // 6-hourly samples, a day of 24 h: four, moved inside the run at its ends
+            assert_eq!(n, 4, "hour {s}");
+            assert_eq!(c.len(), 1, "hour {s}: {c:?}");
+            assert!(!c[0].high && (c[0].hpa - 998.25).abs() < 0.01, "{c:?}");
+            assert!((c[0].lat - g.lat[3].to_degrees()).abs() < 1e-9);
+            images.push(img.data);
+        }
+        // the isobars stay the hour's own
+        assert_ne!(images[2], images[3]);
+        // a single saved pressure is used alone (as before)
+        let dir1 = fake_run("flow_centres_one");
+        let mut p = vec![1013.25e2f32; 8 * nlon];
+        p[low] -= 1500.0;
+        npy::write(&dir1.join("fields/psl_001000.npy"), &p, &[8, 16]).unwrap();
+        let mut e1 = Explorer::open(&dir1, 32, 16).unwrap();
+        let (_, c, n) = e1
+            .pressure_with_samples(TimeSel::Snapshot {
+                step: 1000,
+                anomaly: false,
+            })
+            .unwrap();
+        assert_eq!((n, c.len()), (1, 1));
+        let _ = std::fs::remove_dir_all(&dir);
+        let _ = std::fs::remove_dir_all(&dir1);
     }
 
     #[test]

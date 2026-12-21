@@ -569,8 +569,53 @@ func _check_playback(where: String) -> void:
 	ex.refresh()
 
 
+## The H and L marks (owner's complaint of 2026-12-21, "the letters pulsate"): between two
+## saved hours a mark found in both moves at full strength, the others fade out and in, a
+## low never turns into a high; with a saved run at "Now" the legend says how they were
+## found.
+func _check_marks(where: String) -> void:
+	var ex = host.explorer
+	var a := PackedFloat64Array([10.0, 20.0, 1010.0, 0.0, 40.0, 100.0, 1030.0, 1.0])
+	var b := PackedFloat64Array([10.0, 22.0, 1008.0, 0.0, -30.0, 0.0, 1020.0, 1.0])
+	var m: Array = ex.fade_marks(a, b, 0.25, ex.MARK_MATCH_DEG)
+	var ok: bool = m.size() == 3 and m[0][4] == 1.0 and absf(m[0][1] - 20.5) < 1e-9 \
+			and absf(m[0][2] - 1009.5) < 1e-9 and absf(m[1][4] - 0.75) < 1e-9 and absf(m[2][4] - 0.25) < 1e-9
+	var lh: Array = ex.fade_marks(PackedFloat64Array([0.0, 0.0, 1000.0, 0.0]),
+			PackedFloat64Array([0.0, 1.0, 1020.0, 1.0]), 0.5, ex.MARK_MATCH_DEG)
+	ok = ok and lh.size() == 2 and lh[0][4] == 0.5 and lh[1][4] == 0.5
+	# across the date line, and no mix: as before
+	var w: Array = ex.fade_marks(PackedFloat64Array([0.0, 359.0, 1000.0, 0.0]),
+			PackedFloat64Array([0.0, 1.0, 1000.0, 0.0]), 0.5, ex.MARK_MATCH_DEG)
+	ok = ok and w.size() == 1 and absf(w[0][1] - 360.0) < 1e-9
+	var still: Array = ex.fade_marks(a, PackedFloat64Array(), 0.0, ex.MARK_MATCH_DEG)
+	ok = ok and still.size() == 2 and still[0][4] == 1.0 and still[1][4] == 1.0
+	_report(where + ": H and L marks move or fade between hours", ok, str(m))
+	if ex.archive == null or host.mode != "explorer" or ex.expert_raw or ex.reasons.get("winds", "") != "" \
+			or ex._scale_count(3) < 1:
+		return
+	var was := [ex.map_id, ex.scale, ex.index, ex.wind_level]
+	ex.select_map("winds")
+	ex.wind_level = "surface"
+	ex.scale = 3
+	ex.index = 0
+	ex.refresh()
+	if ex.centres.size() > 0:
+		var shown := false
+		for c in ex.ui.legend.get_children():
+			if c is Label and not c.is_queued_for_deletion() and c.text == ex.centre_note:
+				shown = true
+		_report(where + ": the legend says how the H and L marks are found",
+				shown and ex.centre_note.begins_with("H and L: centres"), ex.centre_note)
+	ex.map_id = was[0]
+	ex.scale = was[1]
+	ex.index = was[2]
+	ex.wind_level = was[3]
+	ex.refresh()
+
+
 ## The checks at both window sizes; the window is left at the first size.
 func check(where: String) -> void:
+	_check_marks(where)
 	_check_rulings(where)
 	await _check_playback(where)
 	_check_maps(where)

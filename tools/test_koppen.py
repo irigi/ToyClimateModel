@@ -9,7 +9,10 @@ RULE (written before the change to the tool):
 4. a planet without seasons (no obliquity, circular orbit) is classified from annual values
    (SPEC.md 9.4.9), and the tool says so;
 5. an Earth calendar (365.25 days, 12 months) keeps the classes of the earlier rules (checked
-   against the Rust port on a real run in `crates/toyclim-core/src/atlas/koppen.rs`).
+   against the Rust port on a real run in `crates/toyclim-core/src/atlas/koppen.rs`);
+6. a place meeting both the "s" and the "w" criteria is "w" if its summer half is the wetter, else
+   "s" (Peel et al. 2007, p. 1637; their Table 2, Herberton Post Office, is Cw), in `classify` and
+   `classify_codes` alike (coordinator ruling on question 195, 2026-12-21).
 
 Usage: .venv/bin/python -I tools/test_koppen.py
 Writes small fake runs to a temporary directory; exits non-zero on a failure.
@@ -105,6 +108,15 @@ def main():
                                     orbit={"obliquity": 0.0, "eccentricity": 0.0}))
         check("4. no seasons: annual values", cs == ca and cs != c12, f"{cs} (seasonal {c12}, annual {ca})")
         check("4. no seasons: the tool says so", "annual values" in out, out.splitlines()[0] if out else "")
+    # 6. both dry seasons: Herberton Post Office (Peel et al. 2007, Table 2)
+    hp = [238.4, 229.7, 214.4, 86.0, 46.9, 33.3, 22.0, 18.2, 16.5, 25.3, 77.3, 137.9]
+    ht = [23.2, 22.8, 21.9, 20.0, 17.9, 16.0, 15.5, 16.5, 18.6, 21.0, 22.4, 23.3]
+    hw = list(np.roll(hp, -6))
+    one = (koppen.classify(ht, hp), koppen.classify(ht, hw))
+    many = tuple(koppen.CLASSES[koppen.classify_codes(np.array(ht)[:, None], np.array(x)[:, None])[0]][0]
+                 for x in (hp, hw))
+    check("6. both s and w: the wetter half decides (Herberton Cwa; rain moved to winter Csa)",
+          one == many == ("Cwa", "Csa"), f"{one} {many}")
     print(f"test_koppen: {len(fails)} failed")
     sys.exit(1 if fails else 0)
 

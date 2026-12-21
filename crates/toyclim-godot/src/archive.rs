@@ -1187,7 +1187,7 @@ impl ClimateArchive {
         // surface and 850 hPa winds
         if storms && scale == SCALE_NOW {
             if let (Ok(img), Some(layer)) = (r.as_mut(), self.storms_at_index(index)) {
-                self.add_storms(&layer, l, &mut img.data, None, &mut Vec::new());
+                self.add_storms(&layer, l, &mut img.data, None, &mut Vec::new(), &[]);
             }
         }
         self.flow_dict(r)
@@ -1212,7 +1212,9 @@ impl ClimateArchive {
     }
 
     /// Sea-level pressure: {image (FORMAT_RF, hPa), min, max, centres: [lat, lon, hPa,
-    /// 1 high / 0 low, ...]}.
+    /// 1 high / 0 low (2 an invented storm), ...], centre_samples: the number of saved
+    /// pressures the centres were found on, centre_window_h: their window \[h\]} (see
+    /// `Explorer::pressure`: at "Now" the mean over one solar day around the hour).
     #[func]
     fn get_pressure(&mut self, scale: i64, index: i64, storms: bool) -> VarDictionary {
         let mut d = VarDictionary::new();
@@ -1220,7 +1222,11 @@ impl ClimateArchive {
         let (Some(ex), Some(sel)) = (self.ex.as_mut(), sel) else {
             return d;
         };
-        let mut r = ex.pressure(sel);
+        d.set("centre_window_h", ex.centre_window() / 3600.0);
+        let mut r = ex.pressure_with_samples(sel).map(|(img, c, n)| {
+            d.set("centre_samples", n as i64);
+            (img, c)
+        });
         // the invented storms at "Now" (`storms`, as `get_wind`): their pressure and centres
         if storms && scale == SCALE_NOW {
             if let (Ok((img, centres)), Some(layer)) = (r.as_mut(), self.storms_at_index(index)) {
@@ -1229,12 +1235,22 @@ impl ClimateArchive {
                     .flat_map(|c| [c.lat, c.lon, c.hpa, if c.high { 1.0 } else { 0.0 }])
                     .collect();
                 let mut flow = Vec::new();
+                // where each storm's model low was over the hours the marks average
+                let paths = match (&sel, self.storm_tracks()) {
+                    (TimeSel::Snapshot { step, .. }, Ok(Some(t))) => self
+                        .ex
+                        .as_ref()
+                        .map(|ex| crate::play::storm_paths(&t, &ex.centre_steps(*step)))
+                        .unwrap_or_default(),
+                    _ => Vec::new(),
+                };
                 self.add_storms(
                     &layer,
                     WindLevel::Surface,
                     &mut flow,
                     Some(&mut img.data),
                     &mut c,
+                    &paths,
                 );
                 d.set("centres", &PackedFloat64Array::from(c.as_slice()));
                 d.set("storm_centres", true);
@@ -1383,6 +1399,7 @@ impl ClimateArchive {
         flow: &mut [f32],
         iso: Option<&mut [f32]>,
         centres: &mut Vec<f64>,
+        paths: &[(u32, Vec<[f64; 3]>)],
     ) {
         if let Some(dg) = &self.detail.grid {
             crate::play::add_storms(
@@ -1394,6 +1411,7 @@ impl ClimateArchive {
                 flow,
                 iso,
                 centres,
+                paths,
             );
         }
     }

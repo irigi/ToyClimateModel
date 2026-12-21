@@ -7872,11 +7872,280 @@ same calendar months.
 - Any change to the 2 m diagnosis or the stability functions is physics for the next Earth tuning, taken from a
   sourced scheme. Nothing changes while Earth is frozen.
 
+## 2026-12-21 — Viewer (P9): the owner's complaints of 2026-12-21 — pulsing H and L marks, Europe all Mediterranean, one height correction (design only) — CHECKPOINT (branch `viewer-owner-1221`, worktree `tcm-wt-viewer`)
+
+The owner's complaints of 2026-12-21, passed on by the coordinator: (A) no sea currents on Earth; (B) in the winds view
+at "Now" the H and L marks pulse; (C) Europe is all in the Mediterranean class; (D) no height correction below the
+model grid, and every weather model below the grid must be the same one. No model run, no model number, score,
+reported class map or default changed. The run folders were only read (`out/q56/gate_view`, `out/q56/coupled/c4`;
+the viewer checks ran on folders of symbolic links in a scratch folder, because the viewer writes its drawn-hour
+cache beside a run). Files: `crates/toyclim-core/src/atlas/flow.rs`, `crates/toyclim-godot/src/archive.rs`,
+`godot/explorer/explorer.gd`, `godot/explorer/play.gd`, `godot/ui_check.gd`, `tools/marks_pulse.py`,
+`tools/koppen_region.py`, `docs/figures/P9/koppen_europe_gate_c4.png`. Peel et al. (2007) fetched (open access,
+HESS) into `out/papers/peel2007.pdf`.
+
+### A. Currents (check only)
+- The gate year has prescribed sea temperatures and saves no ocean fields, so it has no currents to draw.
+- The viewer's headless check on coupled segment c4 (`godot/ui_check.gd`, `_check_currents`; the run was only read):
+  **drawn currents follow the saved numbers at 10 places in both layers: ok** (e.g. Gulf Stream extension, mixed
+  layer: saved 4.2 cm/s to 114°, drawn 4.2 cm/s to 114°; Drake Passage 10.4 / 10.3 cm/s to 38°).
+- On c4 the playback check fails ("kind '', label 'annual mean'"). It fails the same way with the extension built from
+  origin/main (measured: two runs of the check on c4, before and after this change). c4 saves no `uas`/`vas` snapshots,
+  so "Now" has no winds to play; this is not from this change.
+
+### B. The pulsing H and L marks (measured, then a display-only fix)
+**Measured** with `tools/marks_pulse.py`. The tool re-implements the viewer's search: a centre is the strict extremum
+within 1500 km and lies ≥ 1 hPa from the mean of that neighbourhood; it is not looked for over orography > 1000 m or
+poleward of 75°. It also re-implements the storms' replacement of model lows. The input is the hourly `psl` of
+`gate_view` over the first 5 days (120 frames) of the January and the July chunk. Marks are matched between frames by
+kind, nearest first, within 1000 km:
+
+| | Jan | Jul |
+|---|---|---|
+| marks per frame | 34.2 | 35.0 |
+| per-hour search: appear + disappear per frame | 3.29 + 3.30 (19.3 % of the marks) | 2.86 + 2.84 (16.3 %) |
+| matched marks that jump ≥ 250 km (one T42 cell) | 18.2 % | 18.1 % |
+| same, invented storms on (11 / 69 storm-hours in the 5 days) | 19.4 % | 16.3 % |
+| same, the tide removed (24, 12, 8 h harmonics of the 30-day chunk subtracted) | 15.6 % | 13.0 % |
+| centres on the 24 h mean pressure | **3.6 %**; jumps ≥ 250 km 5.3 % | **3.5 %**; 5.8 % |
+
+- Tide amplitude in the saved `psl` (30-day chunk, area-weighted band means):
+  - 12 h: 1.03 / 0.92 hPa at 0–20°, 0.67 / 0.58 at 20–45°, 0.17 / 0.15 at 45–75° (Jan / Jul);
+  - 24 h: 0.54 / 0.52 at 0–20°, 0.49 / 0.49 at 20–45°;
+  - largest 24 h amplitude 3.9 / 3.2 hPa at 29° N / 35° N (over land).
+- Hour-to-hour change of `psl` (January, rms over all cells and hours): 0.49 hPa as saved, 0.43 hPa with the tide
+  removed, 0.28 hPa for the 24 h mean.
+- At normal play speed (8 model hours per second) the per-hour search made about 50 marks per second appear or vanish.
+- **Cause: the per-snapshot search.** The hour-to-hour change in `psl` (0.4–0.5 hPa rms) is about half the 1 hPa
+  threshold, so weak centres cross the threshold, or lose their strict extremum to a neighbour cell, from one hour to
+  the next.
+  - The tide adds about a fifth (19.3 → 15.6 %, 16.3 → 13.0 % without it).
+  - The invented storms add nothing measurable (+0.1 % in January, 0 in July).
+- **Fix (display only).** At "Now", the centres are found on the mean pressure of the saved hours that span one solar
+  day around the hour (`Explorer::centre_steps`): n = day / sampling interval of them, from n/2 before to n/2 − 1 after,
+  moved inside the run at its ends.
+  - The window is the planet's solar day when it is at most 48 h, so that the tide averages out. Otherwise (a slow or
+    tidally locked rotator) it is 24 h (`CENTRE_WINDOW_MAX_S`, a display constant).
+  - A run saved 5-daily keeps the per-snapshot search (n = 1).
+  - The number beside a mark is that mean. The isobars stay this hour's model pressure. Month, season and year are
+    unchanged.
+  - While playing, a mark found in both hours of the pair moves between them at full strength. The other marks fade
+    out or in with the mix (`fade_marks`, matched by kind within 7° of arc). Before, all marks switched at mid-hour.
+  - The legend says how the marks are made: "H and L: centres of high and low pressure found on the pressure averaged
+    over 24 h around this hour (24 saved hours; number: that mean, hPa), so that they do not flicker from hour to
+    hour; while playing they move or fade between hours. The isobars are this hour's." The isobar sentence now says
+    "the model's pressure of this hour".
+- **Tests.**
+  - `atlas::flow::tests::centres_on_the_daily_mean`: a ±3 hPa ripple that makes a low at one 6-hourly sample and a high
+    at the next gives no mark, and a fixed low keeps its mark at every hour with the mean's pressure. The isobar
+    images of two hours differ. A single saved snapshot is used alone. It fails on the old search, which marks the
+    ripple at every hour.
+  - `ui_check.gd` `_check_marks`: `fade_marks` moves a matched mark, fades the others, never turns an L into an H,
+    works across the date line, and returns the marks unchanged without a mix. With a saved run at "Now" the legend
+    shows the sentence.
+  - Headless check on the gate year (scratch links): **0 failed**, with "the legend says how the H and L marks are
+    found ok" and "playback moves between saved hours ok".
+- **Code review (high) of the branch, one finding, fixed:** with invented storms on, the model L of a moving storm,
+  found on the day's mean pressure, can lie half a day's movement (about 500 km) from the storm's centre now. That is
+  beyond r0, so the model L and the storm's own L were both drawn.
+  - Now a model L is dropped as the storm's own low when it lies within r0 of the storm's centre now, or of its model
+    low in any of the averaged hours (`play::storm_paths`, `play::drop_model_lows`; the get_pressure path and the
+    playback path alike).
+  - Test `a_storms_own_low_is_dropped_along_its_path`: a mean low 4.5° behind the storm is dropped. A high there, and
+    a far low, stay. With the old rule, the centre only, the low is kept.
+- **Not measured:** the frame-to-frame numbers were not recomputed through the Rust code on the real run. The tool's
+  24 h mean is the same average shifted by up to 12 h, which does not change frame-to-frame statistics. The look on
+  screen has not been checked by the owner.
+
+### C. Europe all Mediterranean: the model, not the classification (measured)
+- **The code.** `tools/koppen.py` (`classify`, `classify_codes`) and its Rust port `atlas/koppen.rs` (used by the
+  viewer's map, point view and live planet) have the same rules.
+  - The port's test `identical_to_tools_koppen_py` was run on scratch copies of both runs' monthly `tas` and `precip`:
+    c4 0 of 8192 cells differ. The gate year differs in 1 of 8192, a cell at 28° S, 31° E. There the tool computes
+    `monthly_tas − 273.15` in float32 and gets Thot = 22.000 (Csa), while the Rust code (and the tool's own scalar
+    `classify`) get 21.99999 (Csb). It is not in Europe and was not changed.
+- **The source.** Peel, Finlayson & McMahon (2007), HESS 11, 1633–1644, Table 1, p. 1636 (opened):
+  "s – Dry Summer: Psdry < 40 & Psdry < Pwwet/3"; "w – Dry Winter: Pwdry < Pswet/10"; "Summer (winter) is defined as
+  the warmer (cooler) six month period of ONDJFM and AMJJAS". The code has the same criterion.
+- **Two differences from the source:**
+  1. Summer is the warmest 6 *consecutive* months. This is the documented generalisation for other calendars.
+  2. The paper's extra rule (p. 1637, Herberton example) is missing: "When a location satisfied both Cs and Cw
+     criteria, ... Cw assigned if the summer precipitation was greater than the winter precipitation" (also for Ds/Dw).
+  - With both as printed, the European classes change in 1 of 127 cells (gate), 0 (c4) and 0 (observed).
+  - The missing tie rule contradicts the source: reported as question 195; **fixed after the ruling below**.
+- **The numbers** (`tools/koppen_region.py`, Europe 36–71° N, 10° W–40° E, T42 land fraction > 0.5, 127 cells). The
+  observed column is NCEP/NCAR 2 m temperature and GPCP v2.3 (the scorecard's references), classified with the same code:
+
+  | | gate | c4 | observed through the code | Beck et al. 2018 |
+  |---|---|---|---|---|
+  | Cs + Ds cells | **62** | 40 | 19 | 9 |
+  | Cs (the viewer's "Mediterranean") | **49** | 40 | 13 | 7 |
+  | box mean precipitation DJF / JJA [mm/month] | **130** / 64 | 126 / 64 | 79 / 69 | |
+  | annual precipitation [mm] | 1155 | 1210 | 851 | |
+  | cells with driest summer month < 40 mm | 64 | 40 | 26 | |
+  | coldest month, box mean [°C]; cells with Tcold > 0 | +0.9; 70 | +2.5; 83 | −2.9; 30 | |
+
+- **Which input makes the difference (swap test, gate):**
+  - Cs / any "s": model T and P 49 / 62; model T with GPCP 19 / 19; observed T with model P 21 / 62; observed 13 / 19.
+  - So the model's **precipitation seasonality** makes the "s". In 43 of the 45 cells that are "s" in the model and
+    not in the observations, the observations fail both halves of the rule.
+  - The model's **mild winters** (Tcold > 0) make those cells C instead of D, hence "Mediterranean".
+  - c4 is the same: 40 / 40, 19 / 19, 20 / 40, 13 / 19.
+- **Places** (gate; Psdry / Pwwet in mm, model | GPCP):
+  - Warsaw Csb, 34 / 161 | 45 / 58;
+  - Budapest Csb, 35 / 154 | 55 / 66;
+  - Bordeaux Csb, 15 / 312 | 56 / 103;
+  - Kyiv Dsa, 32 / 140 | 44 / 67;
+  - Paris stays Cfb, though its wettest winter month is 298 against 89.
+- The summer is too dry in places and the winter far too wet: DJF 1.6× GPCP over the box, and annual rain 1.36×.
+  This matches the gate year's rain excess at the stations, model/GPCP median 1.47 (P8 step 9, R5).
+- **Verdict: the model's climate.** Recorded for the Earth retune list (question 196). Nothing in the model or in the
+  classification was changed.
+- Figure `docs/figures/P9/koppen_europe_gate_c4.png` (opened): the gate year paints Csa/Csb from Iberia to the Black
+  Sea between 38° and 50° N, with Dsa/Dsb over Poland and Ukraine. c4 shows a wide Cfb belt in place of Dfb. The
+  observed and Beck panels have Cs only on the Mediterranean coasts, with Cfb in the west and Dfb/Dfc inland and north.
+
+### Rulings (coordinator, on the owner's delegation, 2026-12-21) and what was done
+- **Question 195: fix it** (the paper wins over the code; a class map that matches its source is not a criterion
+  change).
+  - **Done.** Peel et al.'s p. 1637 rule is now in `tools/koppen.py` (`classify` and `classify_codes`) and in
+    `atlas/koppen.rs`: where both the "s" and the "w" criteria hold, the result is "w" if the summer half's
+    precipitation exceeds the winter half's, else "s".
+  - "Summer" stays the code's general definition: the warmest half of the calendar in consecutive months, for any
+    planet.
+  - New tests: Rust `both_dry_seasons_go_to_the_wetter_half`, and check 6 of `tools/test_koppen.py`. Both use the
+    paper's Table 2: Herberton Post Office is Cwa, and with its rain moved to the other half it is Csa. Both fail on
+    the old code.
+  - **Global change, measured** (`classify_codes` old against new, all 8192 T42 cells):
+    - gate year: **128 cells** change (92 with land > 0.5): Csa→Cwa 95, Dsa→Dwa 17, Csb→Cwb 9, Dsc→Dwc 4, Dsb→Dwb 3;
+    - c4: **13 cells** (all land): Csa→Cwa 10, Csb→Cwb 3;
+    - Europe (127 cells): no change in either run. The European numbers and the figure above are unchanged after a
+      rerun.
+  - The tool's main path also reads the monthly fields in float64 now, as the port does. With that, the port's
+    identity test `identical_to_tools_koppen_py` gives **0 of 8192 cells differing on both runs** (before: 1 on the
+    gate year, at the 22 °C boundary).
+- **Question 196: recorded as the model's climate.** On the Earth retune list beside item 1 (rain): European winters
+  far too wet (DJF 130 against 79 mm/month), some summers too dry, and winters too mild. Nothing changes while Earth
+  is frozen.
+- **B: accepted** as built.
+- **Question 197: build it as designed, in a new branch and PR (not #133), after the owner's usage check.**
+  - Γ is SPEC.md §9.4.9's definition, using the planet's R, g and c_p.
+  - The 6.5 K/km display constants go; the scorecard's fixed P5 row stays (it is a criterion).
+  - The station comparison has **no pass rule** and is recorded with both tables.
+  - Before building:
+    - confirm the station heights (ISD elevation against a second source for 3 of the 12 stations with |Δz| > 300 m);
+    - confirm that z_model is the orography the model's tas belongs to (the cell's spectral surface height).
+  - Add one reported row: the single Γ that best fits the 35 stations. It is reported only, never used.
+  - Not started.
+
+### D. One height correction: inventory and proposed design (CHECKPOINT; nothing built)
+Every place that makes weather or climate values below the model cell, and what it does about height now:
+
+| place (file:line) | what it makes | height now |
+|---|---|---|
+| `crates/toyclim-core/src/stations.rs:60` (model run) | the 44 stations' hourly series, bilinear from 4 cells | none (`StationConfig` has no height) |
+| `tools/step9_stations.py:376, 388` | station DTR and climate tables (tas model vs ISD) | none: the model's tas at its own surface against the station's |
+| `tools/downscale.py:265` | fine monthly tas, Köppen on the fine grid | −Γ (z_fine − z_model), Γ from `tools/lapse_rate.py` (tas → 850 hPa, monthly per cell; 6.5 K/km fallback) |
+| `tools/layers.py:289–291` | glacier, snow line (Ohmura et al. 1992) | the same Γ, 6.5 K/km fallback |
+| `tools/export_layers.py`, `tools/make_atlas.py` | GeoTIFF/PNG layers | take `downscale.py`'s fine fields |
+| `crates/toyclim-core/src/atlas/products.rs:453` | viewer temperature map "reduced to sea level" | +6.5 K/km × model orography (`DISPLAY_LAPSE`) |
+| `products.rs:256` | viewer relative humidity (p_s from psl) | 6.5 K/km mean temperature |
+| `products.rs:273` (`koppen_display`), `:596` (`point`) | viewer class map, point chart and class | none: cell values interpolated to the pixel or point |
+| `crates/toyclim-core/src/atlas/surface.rs:106–135` | live-planet colour (class, growing season, snow) | none (relief only shades and colours bare ground and sea) |
+| `crates/toyclim-core/src/atlas/flow.rs:687` (`meteogram`) | point time series | none |
+| `crates/toyclim-core/src/atlas/detail/storms.rs:756` | invented storms' frontal mask p_s | 6.5 K/km estimate (over sea; mask only) |
+| `tools/scorecard.py:364` | land tas RMSE row (a score) | 6.5 K/km model − reference orography (scoring rule, P5) |
+| `tools/orographic*.py` | rain over mountains | off (question 129, `--orographic` stays off) |
+
+So there are four temperature rules today: none, 6.5 K/km, the model's Γ (P8 tools), and the scorecard's 6.5.
+
+**Proposal (for ruling):**
+1. **One function, in Rust, in `toyclim-core`** (`atlas/height.rs`):
+   - `lapse(tas, t850, ps, planet) -> Γ` per cell and month is the definition already in `tools/lapse_rate.py`
+     (SPEC.md §9.4.9 "the model's own climatological lower-troposphere lapse rate per cell and month"):
+     - Γ = (tas − t850) / ((R T̄ / g) ln(p_s / 850 hPa) − 2 m);
+     - valid where 0.6 ≤ 850 hPa / p_s ≤ 850/900, filled from valid neighbours elsewhere;
+     - inversions kept, capped at g / c_p;
+     - R, g, c_p are the planet's, so the same rule serves every planet.
+   - `t_at(t_model, z_model, z_target, Γ) = t_model − Γ (z_target − z_model)`.
+   - Hourly weather ("Now", stations, meteogram) uses Γ of the hour's calendar month: the hourly tas − t850 includes the
+     boundary layer's daily cycle, and SPEC.md asks for the climatological rate.
+2. **One implementation for the Python tools as well:** a headless subcommand (`toyclim lapse <run> -o <dir>`) writes
+   Γ (12 × nlat × nlon) to a folder outside the run. `lapse_rate.py` loads that file in place of its own formula, so
+   `downscale.py` and `layers.py` use the Rust code. Until a run has been through it, the old Python code is kept only
+   as the identity test: the port against the tool on gate_view, as `koppen.rs` against `koppen.py`.
+3. **Users:**
+   - viewer temperature at the drawn relief (a new "at the ground" option beside "actual" and "sea level"; the
+     sea-level reduction uses the same Γ in place of 6.5 K/km);
+   - the class map, point chart and live-planet growing season and snow, at the drawn height;
+   - the meteogram and the station point (station height from the station list, `isd_elev_m`);
+   - `step9_stations.py` tables, labelled. The cell means stay the model's: the mean is kept at the model's height,
+     as `downscale.py` already does (question 128, ex-118).
+   - Not changed: the scorecard row (a fixed P5 rule) and the model's own `stations.rs` output (model output stays model
+     output; the correction is applied by the readers).
+   - Rain over mountains stays off (question 129).
+4. **Test against the P8 step 9 stations** (`tcm-wt-maps/out/final/gate/step9_fix20/tables`, read only; station
+   height `isd_elev_m` from `docs/plans/p8_step9_isd.toml`; model height bilinear from `orog`).
+   - **Expected numbers, computed with the Python definition before anything is built**
+     (`station_height.py` in the session's scratch folder, not committed). The annual-mean model − ISD tas bias over
+     the 35 stations with a temperature record:
+     - no correction: rms 2.42 K, at the 12 stations with |Δz| > 300 m 2.68 K;
+     - 6.5 K/km: rms 2.75 K, 3.59 K;
+     - the model's monthly Γ: rms 2.70 K, 3.53 K. 17 of 35 stations improve.
+   - The correction helps where the station lies far below the smoothed model surface: Delhi −4.9 → −0.3 K at
+     Δz −710 m; Beijing −4.4 → −0.3 K at −625 m.
+   - It hurts where the station lies above it: Nairobi −0.5 → −4.7 K; Kunming −1.7 → −5.2 K; Tamanrasset +1.7 → −2.9 K.
+     The model's tas over its smoothed high ground is already as cold as the real stations there or colder (expected
+     cause: the cell's tas is for the cell's mean surface, and the model's climate errors at these places are larger
+     than the height term; not examined further).
+   - Across stations the bias rises with Δz by 2.1 K/km (correlation 0.30), not by the 5–7 K/km of Γ.
+   - So a pass rule "the correction lowers the stations' rms bias" **would fail** with the definition SPEC.md names.
+   - Proposed test instead:
+     - (a) exactness tests: the function itself; cell means kept; identity with `lapse_rate.py` on gate_view;
+     - (b) the station comparison recorded as above, by the shared function, with no pass rule unless the owner sets
+       one.
+   - Question 197.
+
+### Checks
+- `cargo fmt --check` clean.
+- `scripts/check`: OK (fmt, clippy on stable and 1.99, all tests in release).
+- Headless `--ui-check`: gate year links 0 failed; c4 links 1 failed (playback, which fails the same way on main).
+- After the question 195 fix: `tools/test_koppen.py` 0 failed (with check 6); `tools/test_downscale.py` 0 failed; the
+  port's identity test on both runs 0 differ.
+- Builds at `-j 2`, niced.
+
+### Not done
+- D not built (CHECKPOINT).
+- The European precipitation not examined in the model code (Earth is frozen).
+- The owner has not looked at the new marks.
+
 ## Open questions for the owner
 
 Latest ruling each; history in [open-questions.md](progress/open-questions.md), closed ones in
 [closed-questions.md](progress/closed-questions.md).
 
+197. **One height correction below the model grid** (entry 2026-12-21, part D). **Ruled 2026-12-21 (coordinator, on the
+    owner's delegation): build as designed, in a new branch and PR.**
+    - One shared Rust function: Γ per SPEC.md §9.4.9 (the model's own monthly tas-to-850 hPa lapse rate, with the
+      planet's R, g and c_p), and t − Γ (z − z_model). Cell means are kept at the model's height.
+    - The 6.5 K/km display constants go; the scorecard's P5 row stays.
+    - The station comparison has no pass rule. It is recorded, with the expected values 2.42 → 2.70 K rms bias, and
+      2.68 → 3.53 K at |Δz| > 300 m.
+    - Before building: check the station heights against a second source (3 of the 12 stations), and check that
+      z_model is the spectral orography the model's tas belongs to.
+    - Add a reported-only row with the best-fit single Γ.
+    - Waits for the owner's usage check.
+196. **Earth retune list: European precipitation seasonality and mild winters** (entry 2026-12-21, part C). **Ruled
+    2026-12-21: recorded as the model's climate**, on the Earth retune list beside item 1 (rain).
+    - Gate year: DJF rain 130 against GPCP 79 mm/month; driest summer month < 40 mm in 64 cells against 26; coldest
+      month +0.9 against −2.9 °C.
+    - Result: 49 Cs cells against 13 observed through the same code. The classification is not the cause.
+    - Nothing changes while Earth is frozen.
+195. **Köppen: Peel et al.'s Cs/Cw tie rule** (entry 2026-12-21, part C). **Ruled 2026-12-21: fix it; done.** The rule
+    is now in `tools/koppen.py` and `atlas/koppen.rs`, with summer as the code's warm half-year.
+    - Tests: the Herberton example (Cwa), Rust and Python.
+    - Change: 128 of 8192 cells on the gate year and 13 on c4, mostly Cs→Cw and Ds→Dw; none in Europe.
+    - The tool now reads in float64. Port identity: 0 cells differ on both runs. Closed.
 203. **P10 G2: the coasts step's volume hold lowers every land height by 4–6 %** (entry 2026-12-20, ruling R5).
     The step holds G1's land volume with one factor on all land heights (Earth's moment 0.956, seeds 0.944–0.948): the
     highest peak drops 240 m on Earth, 298–331 m on the seeds. Confined to the coasts' taper band, z(1 − cτ), the hold

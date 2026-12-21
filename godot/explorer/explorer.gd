@@ -119,6 +119,12 @@ var legend_key := ""
 var flow: Node  # FlowLayer
 var wind_level := "surface"
 var centres := PackedFloat64Array()  # [lat, lon, hPa, high, ...] of the drawn isobars
+## While playing "Now": the centres of the next saved hour and the mix towards it (0–1);
+## marks found in both move between them, the others fade out and in (`fade_marks`).
+var centres_next := PackedFloat64Array()
+var centres_mix := 0.0
+## How the H and L marks were found (the legend's sentence; from `get_pressure`).
+var centre_note := ""
 var picked = null  # Vector2(lat, lon) of the point view, or null
 var live_has_relief := false
 ## The smooth view (default) or the model grid.
@@ -706,6 +712,9 @@ func refresh() -> void:
 	var flow_on := false
 	var iso_on := false
 	centres = PackedFloat64Array()
+	centres_next = PackedFloat64Array()
+	centres_mix = 0.0
+	centre_note = ""
 	match style:
 		"planet":
 			mat_style = 4
@@ -740,6 +749,7 @@ func refresh() -> void:
 						_set_param("iso_interval", ISOBAR_HPA)
 						iso_on = true
 						centres = pr.get("centres", PackedFloat64Array())
+						centre_note = _centre_note(pr)
 			else:
 				img = model.get_flow_image(lv[1][0], lv[1][1], lv[1][2])
 				if img == null:
@@ -904,6 +914,7 @@ func _flow_off() -> void:
 	_set_param("has_particles", false)
 	_set_param("has_iso", false)
 	centres = PackedFloat64Array()
+	centres_next = PackedFloat64Array()
 	ui.marks.queue_redraw()
 
 
@@ -1349,7 +1360,9 @@ func _build_legend(style: String, c: Dictionary, unit: String) -> void:
 		if style == "winds" and scale != 3:
 			_legend_text("Faint dots: unsteady winds (no prevailing direction); bright: steady.")
 		if style == "winds" and wind_level == "surface":
-			_legend_text("White lines: isobars every %d hPa; H and L: high and low pressure." % ISOBAR_HPA)
+			_legend_text("White lines: isobars every %d hPa (the model's pressure%s)." % [ISOBAR_HPA, " of this hour" if scale == 3 else ""])
+			if centre_note != "":
+				_legend_text(centre_note)
 		_storm_legend()
 		return
 	var cols := _class_colours(c)
@@ -1982,28 +1995,89 @@ func _set_wind_level(lv: String) -> void:
 	refresh()
 
 
+## The legend's sentence on the H and L marks, from `get_pressure`'s answer.
+func _centre_note(pr: Dictionary) -> String:
+	var n: int = pr.get("centre_samples", 1)
+	if scale != 3:
+		return "H and L: centres of high and low pressure in the mean pressure shown (number: hPa)."
+	if n <= 1:
+		return "H and L: centres of high and low pressure of this saved hour (number: hPa)."
+	return ("H and L: centres of high and low pressure found on the pressure averaged over %.0f h around this hour (%d saved hours; number: that mean, hPa), so that they do not flicker from hour to hour; while playing they move or fade between hours. The isobars are this hour's."
+			% [float(pr.get("centre_window_h", 24.0)), n])
+
+
+## The marks to draw while mixing from centres `a` to `b` by `mix` (0–1): [lat, lon, hPa,
+## kind, alpha] each. A mark of `a` and the nearest of the same kind in `b` within
+## `max_deg` degrees of arc are the same centre: drawn once, moved between them at full
+## strength; the others fade out (`a`) or in (`b`). Display only.
+static func fade_marks(a: PackedFloat64Array, b: PackedFloat64Array, mix: float, max_deg: float) -> Array:
+	var out := []
+	var used := {}
+	for i in range(0, a.size(), 4):
+		var best := -1
+		var bd := max_deg
+		if mix > 0.0:
+			for j in range(0, b.size(), 4):
+				if used.has(j) or roundi(a[i + 3]) != roundi(b[j + 3]):
+					continue
+				var d := _arc_deg(a[i], a[i + 1], b[j], b[j + 1])
+				if d <= bd:
+					bd = d
+					best = j
+		if best >= 0:
+			used[best] = true
+			var dl := wrapf(b[best + 1] - a[i + 1], -180.0, 180.0)
+			out.append([lerpf(a[i], b[best], mix), a[i + 1] + mix * dl,
+					lerpf(a[i + 2], b[best + 2], mix), a[i + 3], 1.0])
+		else:
+			out.append([a[i], a[i + 1], a[i + 2], a[i + 3], 1.0 - mix])
+	if mix > 0.0:
+		for j in range(0, b.size(), 4):
+			if not used.has(j):
+				out.append([b[j], b[j + 1], b[j + 2], b[j + 3], mix])
+	return out
+
+
+## Great-circle angle between two points [degrees].
+static func _arc_deg(la1: float, lo1: float, la2: float, lo2: float) -> float:
+	var a := deg_to_rad(la1)
+	var b := deg_to_rad(la2)
+	var c := sin(a) * sin(b) + cos(a) * cos(b) * cos(deg_to_rad(lo2 - lo1))
+	return rad_to_deg(acos(clampf(c, -1.0, 1.0)))
+
+
+## Same centre from one hour to the next: within this arc (about 800 km on Earth, two or
+## three T42 cells).
+const MARK_MATCH_DEG := 7.0
+
+
 func _draw_marks() -> void:
 	var font := ThemeDB.fallback_font
-	for i in range(0, centres.size(), 4):
-		var pos = host.lat_lon_to_screen(centres[i], centres[i + 1])
+	for m in fade_marks(centres, centres_next, centres_mix, MARK_MATCH_DEG):
+		var alpha: float = m[4]
+		if alpha <= 0.02:
+			continue
+		var pos = host.lat_lon_to_screen(m[0], m[1])
 		if pos == null or pos.x < host.CONTENT_LEFT + 10 or pos.y > ui.marks.size.y - 70:
 			continue
-		var high := centres[i + 3] > 0.5 and centres[i + 3] < 1.5
-		var storm := centres[i + 3] > 1.5
+		var high: bool = m[3] > 0.5 and m[3] < 1.5
+		var storm: bool = m[3] > 1.5
 		var col := Color(0.55, 0.8, 1.0) if high else (Color(1.0, 0.62, 0.1) if storm else Color(1.0, 0.5, 0.4))
+		col.a = alpha
+		var shade := Color(0, 0, 0, 0.7 * alpha)
 		ui.marks.draw_string_outline(font, pos + Vector2(-7, 8), "H" if high else "L",
-				HORIZONTAL_ALIGNMENT_LEFT, -1, 22, 4, Color(0, 0, 0, 0.7))
+				HORIZONTAL_ALIGNMENT_LEFT, -1, 22, 4, shade)
 		ui.marks.draw_string(font, pos + Vector2(-7, 8), "H" if high else "L",
 				HORIZONTAL_ALIGNMENT_LEFT, -1, 22, col)
 		# no pressure at an invented storm's L: the 0.5° image's minimum is not its centre, and
 		# its drawn central pressure is too low (open question 133; owner, storm checkpoint,
 		# ruling 5)
 		if not storm:
-			ui.marks.draw_string(font, pos + Vector2(-12, 22), "%d" % roundi(centres[i + 2]),
+			ui.marks.draw_string(font, pos + Vector2(-12, 22), "%d" % roundi(m[2]),
 					HORIZONTAL_ALIGNMENT_LEFT, -1, 11, col)
 		if storm:
 			ui.marks.draw_string_outline(font, pos + Vector2(-20, 34), "invented",
-					HORIZONTAL_ALIGNMENT_LEFT, -1, 10, 3, Color(0, 0, 0, 0.7))
+					HORIZONTAL_ALIGNMENT_LEFT, -1, 10, 3, shade)
 			ui.marks.draw_string(font, pos + Vector2(-20, 34), "invented",
 					HORIZONTAL_ALIGNMENT_LEFT, -1, 10, col)
 
