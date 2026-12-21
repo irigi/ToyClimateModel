@@ -6637,11 +6637,41 @@ changes a default, a criterion's status or SPEC.md.
     (question 170 (c), papers first); ruling 7 and the ranked limitations (evidence only, nothing changed). None of
     them adds an Earth-only input. The obvious check stays honest: a range limit (g = 4 at 0.408 bar, S0 = 2000)
     is a run that could not finish, not one that disagreed.
-- **For the owner (rule 4), from this review:**
+- **For the owner (rule 4), from this review** (all four ruled below on the owner's delegation of 2026-12-21):
   1. Close or reopen, one by one: Q129 correlation NOT MET, wind95 MET, DTR NOT MET, rain rows NOT MET
      (P8 step 9 entry).
   2. Planets R2: may a benchmark's status follow the current default model, both ways?
   3. With three failed P7 benchmarks, does P8 continue past its tools (SPEC.md: "block P8"), or stop at its tools?
+- **Owner, 2026-12-21: "it is your role to guide the agents through these decisions. Please decide and go
+  ahead."** The owner delegated the four open points below to the coordinator. Each is ruled on its evidence and
+  checked against handover §1: no criterion loosened, no Earth-only input, verdict rules fixed before results.
+  1. **Question 183 (PV stopping rule).**
+     - Two more jumps (5 and 6) on the same binary (`out/pv/toyclim_10a`) and case, from segment 3's restart.
+       Each is about 4–5 h at 4 threads, niced, and starts after item 7 ends.
+     - **PV map row MET only if the score is ≥ 60 % at each of jumps 4, 5 and 6; otherwise NOT MET.** This is fixed
+       now, before jumps 5–6 exist.
+     - The single-cell rule (largest < 0.01) is kept and reported as "not converged by the rule". The land-mean
+       change, the 95th percentile and the oscillating cells are reported for every jump.
+     - No tolerance is changed, and no more jumps are added after the result is seen.
+  2. **P8 step 9 verdicts: closed as proposed (owner rule 1, causes measured).**
+     - Q129's correlation row: NOT MET (1/4).
+     - Wind95: MET (13/17).
+     - DTR: NOT MET (the model's near-surface diurnal range is 3.1 K too small at all 35 stations; the cause lies in
+       Earth physics, outside P8's code).
+     - Rain rows: NOT MET (model/GPCP median 1.47 at the station cells: the excess is the model's climate, not the
+       scoring; only 2 of 17 held-out stations scorable).
+     - Questions 193 and 194 stay as recorded.
+  3. **Planets R2: adopted.** A benchmark is judged on the current default model, both ways, with the older result
+     kept beside it. One model for all planets means the benchmarks test the model as it is now.
+  4. **P8 with three failed P7 benchmarks.**
+     - P8 continues on Earth. Its rows score Earth against Earth observations and build on no exoplanet number
+       (owner rule 2).
+     - **P8 is not declared accepted while P7 has more than two failures** (SPEC.md §9 P7, "more than two failures
+       block P8").
+     - Any P8 product made for a non-Earth world carries the three failed regimes on its label: the night side of a
+       tidally locked planet (item 1); the response to surface pressure (item 9); a dry nitrogen planet around an
+       M dwarf (Ben 1).
+     - SPEC.md is not edited.
 - **Earth coupled run:** case files `coupled_t42_c{4..7}.toml` and `coupled_t42_view{4..7}.toml`
   (commit 2b67a29) accepted; view7 differs from view3 only in description, length, weather start and
   climatology start.
