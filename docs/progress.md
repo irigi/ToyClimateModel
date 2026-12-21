@@ -92,7 +92,7 @@ Format per SPEC.md §10 item 10. Newest entry at the bottom.
 | P5 Earth gate (prescribed ocean) | **accepted 2026-12-05** (summary below; archive [P5.md](progress/P5.md)) (owner; met under the SPEC rule; branch `p5-earth-gate`, PR #9): gate A (frozen defaults, S_c 8.8, sponge, pressure-surface T diffusion) T42 1 + 5 years meets P4 criteria 1, 2, 3 (shape in every year) and 5; **P5 rows 18 / 19** (NH snow fails, ruled a limitation); G 1.54; cost 27.8 min per year idle; spectral Courant max 0.838 (years 2–3), never above 1.0. Control gate B (T diffused along σ) also 18 / 19, G 2.00. Run-health record and radiation-interval option (off) added, bitwise neutral. P2 land reruns pass (slab50 not equilibrated after 15 years, question 17); regress PASS (the `testworld_t21` snow patch signed off) |
 | P6 Ocean (Ekman, reduced-gravity layer), coupled Earth | **closed 2026-12-15** (owner, question 40): P6a closed 2026-12-12 (Codron peak row not met, +1.84 / −1.72 PW against ±30 % of +3.1 / −3.0); P6b criterion 1 met (Stommel 6.2 % at T42), criterion 2 at the T42 equilibrium (years 40–50) 11 of 15 rows met, 4 recorded as not met (gyre size, east–west contrast, equatorial Pacific, southern sea ice). Summary below; archive [P6.md](progress/P6.md) |
 | P7 Exoplanet gates | first scouting item: two of three humidity aborts traced to the longwave at low CO₂ and fixed (2026-12-14); the third (Linsenmeier, obliquity 90°) is the dilute envelope at a 328 K summer pole, question 42 (2026-12-15); question 39 sized offline: neither red-star suspect explains the albedo or the heating aloft (2026-12-15); separate near-IR cloud bands behind a key (off), Hab 1 and Yang rerun with both keys, Earth with the keys fails 3 P5 energy rows (2026-12-16, questions 48–51); `[star] spectrum` built (off), the Sun with TSIS-1 HSRS fails the surface row by 0.03, part A stopped (2026-12-16, question 53); shortwave cost cut about 30 % with both keys, bitwise (question 55) |
-| PV Vegetation–climate feedback (new 2026-12-07, between P7 and P8) | 2026-12-13 (branch `pv-vegetation`): item 1 (single-column tests) passes, item 2 (`mode = "off"` bitwise) regress PASS; no 3-D coupling yet. **To do in item 3:** the climate accumulator into the restart file; the seasonal tree form decided (question 37, ruling 7); the Earth land-mean bucket of 150 kg m⁻² checked on the Earth map; vegetation roughness must be combined with `land_z0` before terrain roughness is ever non-zero (owner, 2026-12-15, ruling 6); season-aware tree form `gdd_a11` column stage built behind `tree_form` (default `brovkin1997`, 2026-12-16) |
+| PV Vegetation–climate feedback (new 2026-12-07, between P7 and P8) | 2026-12-13 (branch `pv-vegetation`): item 1 (single-column tests) passes, item 2 (`mode = "off"` bitwise) regress PASS; no 3-D coupling yet. **To do in item 3:** the climate accumulator into the restart file; the seasonal tree form decided (question 37, ruling 7); the Earth land-mean bucket of 150 kg m⁻² checked on the Earth map; vegetation roughness must be combined with `land_z0` before terrain roughness is ever non-zero (owner, 2026-12-15, ruling 6); season-aware tree form `gdd_a11` column stage built behind `tree_form` (default `brovkin1997`, 2026-12-16); **3-D coupling built 2026-12-18** (branch `pv-3d`, guide steps 1–6): accumulator in the restart, hook after the surface physics, start modes, `init_at_restart`, output fields; regress PASS; Ramankutty & Foley map at T21/T42 (class areas within 2 %); first Earth T21 year run (checkpoint 1: closure +0.111 W m⁻², −2.0e-5 mm/day); question 130 ruled; the T21 trial (2 threads) running; T42 acceptance segments 1–3 run (21.1 h); **step 7 scored 2026-12-21: 60.70 % at day 3652.5 (target 60 %), not converged by the rule; proposed MET, question 183** |
 | P8 Local statistics, downscaling, biomes, exports | **not acceptable**: three failed P7 benchmarks (owner ruling 3, 2026-12-20). Tools steps 1–8 built (#94, #96, #98, #101, #104, #105 and on); step 9 recorded on the gate Earth year 2026-12-20: wind95 MET 13/17, DTR NOT MET 4/17, rain rows NOT MET (2 of 17 scorable); mountain boxes: sign 4/4, correlation NOT MET 1/4 (questions 129, 190 closed; 193, 194 open) |
 | P9 Viewer | **V0 done 2026-12-07** (branch `p9-v0-explorer`, stacked on `explorer`): Explorer and Expert modes, timeline, 7 maps, climate chart, playback of saved runs. **V1 mostly done 2026-12-07** (branch `p9-v1-weather`, stacked on V0): weather stream (bitwise neutral), winds with isobars, ocean drift, heat transport, meteogram; P/PET and the monsoon annotation wait for papers (question 23). Screenshots `docs/figures/P9/` for the owner |
 | P10 World generator | spec accepted 2026-12-07 (SPEC.md P10); **stages revised 2026-12-13** (plate history in place of the snapshot G1, import first; `docs/plans/p10-tectonic-history.md`, accepted by the owner's merge of PR #29 on 2026-12-15, which went into `p6b-q35`; brought to main by the review-fixes PR); G1–G3 run in parallel with the physics; **G3a (import) built 2026-12-16** (branch `p10-g3a-import`): rows 7 and 6 (ETOPO part) met bitwise; G1a not started; **G1a built 2026-12-16** (branch `p10-g1a`): rows 8, 9, 12 met, row 11 not met (question 52); import record waits for the heightmap; **plates design built 2026-12-17** (worktree `tcm-wt-plates`): #61, #62 merged (rows 2, 8, 9, 11, 12); PR C #64 (collisions, belts, joins, decay; row 10; questions 101, 102 ruled); PR D (`toyclim world generate --seed N`, short form: three worlds meet row 2, one ran 1 year at T21 without abort); PR E1 #68 merged (joining rules of 2026-12-17, row 9 by three cover checks, question 103); **PR E2 (rifting, motions) 2026-12-17**: acceptance on ten unseen seeds passes (rows 2, 8, 9, 10, 11, 12), questions 104 and 105 closed, #76 merged; **PR F1 (crust budget: margins, arcs, rest thickness, pit check) 2026-12-17**: acceptance passes on ten seeds, question 106 closed; **question 107 ruled 2026-12-17, built 2026-12-18**: #80 (constant water), #81 (7 plates, joins keep the clock, accreted arcs, stretched margins), PR 3 (hotspots), each acceptance on ten seeds passes; CHECKPOINT, questions 109 (sourced start, default length) and 110 (stretching width); **109 and 110 ruled and built 2026-12-18 (branch `p10-start`, not pushed): stopped on row 9 (seed 305), questions 112, 113, 115; **112 and 113 ruled and built 2026-12-18: acceptance passes on ten seeds (whole cells, held volume, basins)**; **held crust pooled per coast 2026-12-18 (branch `p10-coast-pool`): held 0.2–0.6 % of the start; stopped on row 9 (seed 310, a cell without crust at 412.5 Myr), passes with the cover rule (a world cell goes to the lowest-ψ piece with crust near it); question 135 closed**; **question 115 (b), the collapsing transform, built 2026-12-19 (branch `p10-transform-collapse`): acceptance passes; ocean older than 200 Myr 0.33 → 0.28 at 500 Myr; question 170 (option (c))**; missing fine relief, erosion; **G3b PR 1 (PNG, GeoTIFF input) 2026-12-18** (branch `p10-g3b-image`): row 7 bitwise for PNG and GeoTIFF; **PR 2 (alternative Earths)** (branch `p10-g3b-earth`): row 6 (ETOPO part) bitwise, remake byte-identical, three example worlds run 30 days at T21; CHECKPOINT; question 131 ruled and closed; **PR 3 (painted worlds) 2026-12-18** (branch `p10-g3b-paint`): row 6 (painted part) met (no pixel beyond one fine pixel of the painted coast), two painted worlds run 30 days at T21; two design notes; CHECKPOINT; **G2 (2026-12-18, branch `p10-g2`): design at its checkpoint (question 120); step a, the raster that keeps every cell's mean, built**; **question 120 ruled 2026-12-18; step b built (fractal detail matching Earth's spectrum and amplitude); the grid is visible (question 123); **step c built 2026-12-18, K fitted on Earth; CHECKPOINT: questions 123 and 132 (no plains)**; **second pass, part 1 (question 200 ruled 2026-12-18): step a keeps rule cell, per-cell constant removed, grid test NOT MET (continental margins); coasts finer than the cells built 2026-12-19 (question 201 ruled): margin ratios near ETOPO's, all edges NOT MET, off by default until seen; speckle (question 202); review fixes 2026-12-20 (cap a strict bound, re-level after undo, refit A 0.85 → 0.90; global volume hold kept, question 203)** |
@@ -4590,6 +4590,211 @@ Four findings, all fixed and tested (rule 7):
 - Compression and tiling (not needed below 4 GiB). Multi-band files: each month would be a band, and the guide asks for
   single-band.
 
+## 2026-12-18 — PV in 3-D, guide steps 1–6: the coupling built, the reference map (branch `pv-3d`, worktree `tcm-wt-veg`)
+
+Plan: `docs/plans/guides/vegetation-3d.md` (its "wait for the Earth retuning" notes lifted by the owner's brief of
+2026-12-18). Files: `primitive/vegetation.rs` (new: the controller), `primitive/{mod,setup,restart,output}.rs`,
+`surface/vegetation/climate.rs` (accumulator save/load), `config/vegetation.rs` (`init_at_restart`), tests
+`primitive/vegetation_tests.rs`, `surface/vegetation/restart_tests.rs`, `tests/vegetation_3d.rs` (core),
+`toyclim-headless/tests/vegetation_runs.rs`; `tools/fetch_reference.py` (`--potveg`); `docs/papers/potveg_rf99.md`;
+`cases/bench/pv/t21_trial.toml`; figure `docs/figures/PV/potveg_reference.png`. **No default changed, nothing tuned;
+`mode = "off"` stays the default.** Not read: `docs/progress.md` lines ~1909–3557 (viewer, P10 plates, physics-fix and
+storm entries; nothing in them names vegetation).
+
+### What was built
+- **Step 1.** `ClimateAccumulator::save_arrays` / `load_arrays` (shape, clock and the four sums; another orbit, number
+  of parts, span or number of points is refused, naming which).
+- **Step 2.** `Primitive::vegetation_after_step` after `sfc.apply_physics` in `physics_step` (fractions change only
+  between steps, trap T5): `tas` from the boundary layer's diagnostic, precipitation from the exchange, snow-free where
+  the land snow is 0; on each completed climatology the diagnosed start sets the equilibrium, the asynchronous coupling
+  jumps x ← x + w(x* − x) and records the largest, area-weighted 95th percentile and mean change (weights: Gaussian
+  weight × land fraction, trap T6) with the land means of f, v and the bucket capacity; the synchronous coupling relaxes
+  daily. Its state (climatology, steps, last climate, control flags) is in the restart. `run_health.json` carries a
+  `"vegetation"` record, with the note "equilibrium of the asynchronous coupling, not a transient (SPEC.md §9.4.10)".
+  The stopping rule is the module's (largest < tolerance) and is **not** loosened (trap T1).
+- **Step 3.** Start modes `forest` (f = v = 1 on land below the snow cap), `desert`, `diagnosed` (bare until the first
+  climatology, trap T2), `map:<file.npy>` ([2, nlat, nlon] on the run's grid, f64 or f32, refused if another shape or
+  outside [0, 1]); every land bucket rescaled to the same fraction of the vegetation's capacity.
+- **Step 4.** `[vegetation] init_at_restart = true` (default false): a restart written with the vegetation off starts it
+  from `init` on the restart's surface and a new climatology at the next orbit boundary. Without the key such a restart
+  is refused; a restart with vegetation loaded by a run without it is refused too (no silent drop).
+- **Step 5.** Fields `treefrac`, `vegfrac`, `mrsofc` (bucket capacity) only when the vegetation is on; `mrro` already
+  existed as a climatology map and is in the trial case's list.
+
+### Tests (all pass; measured)
+| test | rule | result |
+|---|---|---|
+| accumulator save/load (cuts at steps 1000, 6000; with a restart at day 100, 1500 and 4000) | bitwise | identical |
+| accumulator refuses another shape | message names orbit / parts / span / points | yes |
+| T21 test world, 6 days, forest, fractions fixed (headless, 4 threads) | closure as off | energy off +1.163e-1, on +1.182e-1 W m⁻²; water system off −8.168e-4, on −5.682e-4 mm/day |
+| 1 vs 4 threads; 10 days + restart vs 20 days (6-day toy orbit, vegetation moving) | bitwise | 189 files identical, 11 vegetation arrays |
+| fractions set to (0, 0) by hand with full buckets (core, release) | runoff of the next step ≥ 0.95 × excess; buckets ≤ 100; closure no worse than the control | ratio 1.0003; largest bucket 100.000000; closure −1.803e-3 against −2.130e-3 mm/day without the change |
+| start modes | as written in the test file | forest 785 of 786 land points (one glacier by hand); bucket fraction kept to 1e-12 |
+| map start; wrong shape, 1.5, NaN | values; refusals name the file | yes (f64 and f32) |
+| diagnosed start, 6-day orbit | bare before day 6; equilibrium of the kept climate at day 6 | 576 land points vegetated at day 6 |
+| restart without vegetation | refused without the key; with it, init on the restart's glacier and buckets | yes |
+| f64 restart values in the f32 build | bitwise for 0, −0, subnormal, MAX, … | yes |
+
+*Corrected rule:* the hand-change test first asked for a closure within 1e-3 mm/day (the P2 3-year limit); the run gave
+−1.80e-3 and the same run without the change −2.13e-3 over the one-day window of a cold start, so the limit measured the
+window. Rule now: no worse than the control (2 × or + 1e-5 mm/day). This was my own test rule, not an acceptance
+criterion; the owner accepted the change (question 130, 2026-12-18). The old 3-D refusal test (`three_d_refuses_prognostic`
+of PV item 1) is replaced by `three_d_builds_prognostic`.
+
+Review (`/code-review`, medium): three findings, all fixed (vegetation restart into an off run silently dropped; glaciers
+of an `init_at_restart` start taken from the cold start, buckets not rescaled; f64 restart values rounded in the f32
+build).
+
+### Step 6: the reference map
+Ramankutty & Foley (1999) potential vegetation, SAGE, 0.5° (`vegtype_0.5.nc`), downloaded 2026-12-18 without an account
+through `tools/fetch_reference.py --potveg`. **The paper could not be opened** (Wiley 403): the class table
+(`docs/papers/potveg_rf99.md`, written before any model map) rests on the archive's README legend. Proposed: classes 1–8
+forest, 9–13 grass (savanna, grassland, dense and open shrubland, tundra), 14 desert, 15 (polar desert/rock/ice) left out;
+sensitivity with open shrubland as desert. Class shares of land (forest / grass / desert):
+
+| | source 0.5° | T21 majority | T42 majority | largest difference |
+|---|---|---|---|---|
+| proposed | 0.4361 / 0.4467 / 0.1171 | 0.4559 / 0.4303 / 0.1138 | 0.4472 / 0.4366 / 0.1162 | T21 0.0198, T42 0.0110 (≤ 0.02: pass) |
+| open shrubland as desert | 0.4361 / 0.3551 / 0.2088 | 0.4560 / 0.3462 / 0.1978 | 0.4527 / 0.3424 / 0.2049 | T21 0.0198, T42 0.0166 (pass) |
+
+T21 passes with 0.0002 to spare: the majority rule favours forest in mixed coarse cells.
+**Figure** `docs/figures/PV/potveg_reference.png`: majority class per cell, T21 and T42, both tables. Forest over the
+Amazon, Congo, South-East Asia, eastern North America and the boreal belt; desert over the Sahara, Arabia and the
+Iranian and central-Asian deserts; grass on the prairies, steppe, Sahel, southern Africa, Australia, Patagonia and the
+tundra; Greenland and Antarctica white (left out). With open shrubland as desert the Great Basin, the Kalahari margin,
+Patagonia's east and most of interior Australia turn desert.
+
+### Papers not opened (DOIs for the owner)
+- Ramankutty & Foley 1999, doi:10.1029/1999GB900046 (Wiley 403; data used, legend from its README).
+- Claussen 1998, doi:10.1046/j.1365-2486.1998.t01-1-00122.x (Wiley 403, MPG.PuRe 403). Needed for step 9.
+- Fraedrich, Kleidon & Lunkeit 1999, doi:10.1175/1520-0442(1999)012<3156:AGPVAD>2.0.CO;2 (AMS 403). Needed for step 9.
+
+### Checks
+`scripts/regress --against origin/main --threads "1 4"` (main at a938dc9, which differs from this branch's base
+only in the viewer and a test skip): **PASS**, 6 cases × 2 thread counts identical to main, 1 vs 4 threads identical.
+The binary was built before the review fixes (restart loading only; no regress case loads a restart).
+`scripts/check` (fmt, clippy with 1.96 and 1.99, all release tests): OK at 10a500a + lint fix.
+
+### CHECKPOINT 1: the 3-D driver runs one Earth year at T21
+`cases/bench/pv/t21_trial.toml` (Earth on the defaults of 2026-12-18, T21 L26, dt 20 min, T21 OISST, vegetation at its
+default keys: diagnosed start, asynchronous, 2-year climatologies, Brovkin 1997 trees), 365.25 days in 4349 s wall at 4
+threads (72 min per model year, machine shared). `run_health.json`: no abort step above the limit or the warning, largest
+Courant 0.473 (day 164, 36°S, σ 0.10), vertical 0.369 (day 0.1); closure over the year **energy +0.111 W m⁻², water
+−2.04e-5 mm/day** (atmosphere and system). The vegetation record has no step, as it should: the diagnosed start keeps
+the land bare (f = v = 0, capacity 100 kg m⁻²) until the first 2-year climatology ends at day 730.5 (trap T2). Land
+means of the year (land fraction × area, ice included): 2 m temperature 285.01 K (NCEP 1991–2020 281.91 K), precipitation
+2.606 mm/day (GPCP 2.130), runoff 0.698 mm/day, bucket 51.5 kg m⁻². A spin-up year of bare land: these are orientation,
+not a score.
+**Figure** `docs/figures/PV/t21_year1_bare.png` (annual means on land): temperature with the deserts and the tropics
+warmest and Antarctica below −40 °C; rain and runoff highest over the Amazon, the Congo and South-East Asia (> 10 mm/day
+in the maritime continent); buckets nearly empty (< 10 kg m⁻²) over the Sahara, Arabia, central Asia, Australia and the
+south-western US, full in the boreal belt; over Antarctica the bucket is full along about 75°S and empty in the polar
+row, a feature of the land-ice surface, not of the vegetation (bare there by ruling 9 once the cap is reached).
+
+**Not done:** steps 7–10 (question 130 first, then the second checkpoint); the step 6 trial of 2–3 iterations: with
+`years = 2` the first jump comes at day 1461 and the third at day 2191.5, so the trial needs 6–8 model years, **7–10 h at
+4 threads** (inside the 12 h limit; question 130 (g)).
+
+### Owner rulings on question 130 (2026-12-18), and what followed
+(a) both tree rules run and reported; the acceptance is judged on the model's default (`brovkin1997`); if only
+`gdd_a11` passes, a proposal to make it the default comes back (the rule is not chosen by which passes). (b) classes
+accepted as fixed before the runs, ice left out; the two thresholds need a source or the label "assumption".
+**Done:** no paper read gives them; marked as assumptions in `docs/papers/potveg_rf99.md` with what the papers do
+give (Claussen 1998 Table 2: c_F forest 0.75 / grassland 0.05, c_v forest 0.9 / grassland 0.6 / desert 0.2; Brovkin
+et al. 1997: f = 0.01 as the desert line) and what would settle them; they are not changed. (c) prescribed OISST, yes.
+(d) stopping rule as it is, yes. (e) two generator seeds and the TropoPlate world; no TropoPlate file is committed,
+only numbers and figures. (f) the T42 acceptance run waits until the Earth chain in the main folder has finished;
+ask again with measured T21 hours. (g) the T21 trial now at 2 threads: **started** from the year-1 restart to day
+2191.5 (the diagnosed start at day 730.5 and two jumps at days 1461 and 2191.5), the same binary as year 1.
+The three papers are now in `out/papers` (read so far: Ramankutty & Foley 1999 pp. 997–1002, the potential
+vegetation part, which gives no cover thresholds; Claussen 1998 pp. 549–552). No step 9 constant is written before
+they are read in full. **Later the same day:** Claussen 1998 and Fraedrich et al. 1999 read in full; their set-ups and
+results with pages in `docs/papers/vegetation_equilibria.md` (Claussen: ECHAM-3 T21–BIOME, prescribed SST, 4 starts × 9
+iterations of 6 years, two solutions, North Africa Exp1 − Exp4 forest +4.8, grass +2.5, desert +1.2, sand desert −8.5 ×
+10⁶ km²; Fraedrich: fixed green planet vs desert world, not an equilibrium, land 2 m T −1.2 K, P × 2, E × 3). Neither
+gives model constants; they are what the item 5 record is set beside.
+**Owner rulings on that report (2026-12-18):** (1) thresholds stay assumptions; (2) the accepted table (savanna as grass)
+is judged; Claussen's grouping added to `tools/veg_compare.py` as a third variant, **reported only** — done before any
+model vegetation map (savanna and dense shrubland, taken for Claussen's xerophytic woods/shrub, as forest;
+`potveg_class_claussen.npy`; its T21 regridding misses the 2 % class-area check, 0.0283, T42 0.0152, which applies to the
+judged table only); (3) the step 9 cases `cases/bench/pv/t42_{forest,desert}_start.toml` written with their EXPECTED
+RESULTS in the header before either is run: two solutions differing in North Africa (Claussen 1998), with the note that
+our bare albedo (about 0.22 broadband) is near Claussen's desert (0.20), whose start went to the small-Sahara solution,
+so one solution is possible and would be reported, not tuned; Fraedrich et al. 1999 as the bound. Both cases build and
+step (2 steps checked); not run (T42 waits, ruling 130 (f)). (4) the T21 trial is reported when it ends.
+`tools/veg_compare.py` (step 7's score; written 2026-12-18 before any model vegetation map, rules of 130 (b) in its
+doc string, continent boxes fixed there): self-test passes (identical maps 100 %, threshold edges, area × land weights);
+on the bare year 1 it gives 11.5 % (the reference's desert share of the compared land, as an all-desert map must).
+
+### T21 trial ended (2026-12-19; step 6's 2–3 iterations, fault-finding only, not scored)
+From the year-1 restart to day 2191.5 at **2 threads**, same binary: **18 026 s wall = 5.01 h for 5 model years
+(60 min per model year at 2 threads**, machine full, load ≈ 17 on 16 cores). With year 1 (4349 s at 4 threads) the whole
+trial took **6.22 h** for 6 model years. rc = 0. `run_health.json` over the 5 years: **energy +0.080 W m⁻², water
++6.8e-7 mm/day** (atmosphere and system), no abort step, largest Courant 0.495 (day 1645, 42°S, σ 0.14, wind 122 m/s).
+Vegetation record (asynchronous, w = 1, tolerance 0.01; changes per land point, max over f and v):
+
+| event | day | largest | 95th pct | land mean | land-mean f | land-mean v | bucket capacity (kg m⁻²) |
+|---|---|---|---|---|---|---|---|
+| diagnosed start (from the bare years 1–2) | 730.5 | – | – | – | – | – | – |
+| jump 1 | 1461.0 | 1.000 | 0.945 | 0.159 | 0.575 | 0.864 | 200.7 |
+| jump 2 | 2191.5 | 0.709 | 0.248 | 0.065 | 0.565 | 0.863 | 199.7 |
+
+Not converged by the rule (largest 0.71 ≫ 0.01), as expected after two jumps; the area mean shrinks by 2.4× per jump,
+the largest by 1.4×. Class changes between snapshots (points with land fraction > 0.5, Gaussian weights): day 750 →
+1470 13.9 % of land, 1470 → 2191.5 6.2 %. No fault found: closure is as good as with vegetation off (CHECKPOINT 1 and the
+headless closure test), the run restarts and continues, the output fields are there.
+`tools/veg_compare.py` on day 2191.5, **for orientation, not a score** (T21, not converged): 61.7 % agreement (with
+ice 63.0 %, open shrubland as desert 56.6 %, Claussen grouping, reported only, 65.3 %); shares model / reference:
+forest 66.6 / 45.3, grass 31.5 / 43.2, desert 1.9 / 11.5 %; largest off-diagonal entries reference grass → model forest
+23.2 % and reference desert → model grass 9.8 %; Africa 41.2 %, Australia 88.7 %; land-mean capacity 199.7 kg m⁻²
+against the fixed 150.
+**Figure** `docs/figures/PV/t21_trial_unscored.png` (model classes | Ramankutty & Foley | agree/differ): the model has
+forest over the whole boreal belt up to the Arctic coast (rows at 70–85°N: annual 2 m temperature −9 to +6 °C, f 0.7–0.9,
+v = 1.0), where the reference has tundra and grassland (counted as grass), and over the prairies, the steppes and the
+Argentine pampas; the Sahara and Arabia are grass instead of desert, the only desert cells are a few in the Sahara and
+the Atacama. Two coastal Antarctic cells near 70°S, 230–265°E have forest (annual −9 to −11 °C, not snow-covered all
+year). These follow from the rules as accepted, not from a 3-D fault: the Brovkin (1997) tree form needs only an annual
+mean above −15 °C and enough rain, and v* has no temperature cut-off (module doc, questions 36 (d), 43–47); the model's
+land is warm (+3.1 K on the bare year 1) and wet (+0.48 mm/day), so it is on the forest side; and bare land at 0.22
+broadband is darker than the Sahara (trap T3). **Expected for the T42 run:** the same two errors (too much boreal and
+steppe forest, a green Sahara), with Africa the weakest continent.
+
+### Plan for the T42 acceptance (written 2026-12-19, before it starts)
+Cases `cases/bench/pv/t42_acceptance.toml` (default `brovkin1997`, judged) and `t42_acceptance_gdd.toml` (`gdd_a11`,
+reported), with expected results in their headers, committed in cd87dd0 before any T42 vegetation run. Owner,
+2026-12-19: start when `out/q56/queue.log` shows "done coupled view" with rc = 0 (not after "coupled STOP"), 4 threads,
+segments of at most 12 h, at most 24 h in all, then ask. Measured speeds for the estimate: main's T42 gate run (8 threads)
+6 years in 6.24 h; T21 here 60 min per year at 2 threads. So 24 h at 4 threads gives about 12–14 model years: the
+diagnosed start (2 years) and 5–6 jumps of the **default rule only**. The `gdd_a11` run and any continuation past 24 h
+need the owner; the stopping rule (20 jumps = 42 years) is not reachable in 24 h.
+
+### Owner rulings after the T21 trial (2026-12-19), and what followed
+(1) the same T21 trial with `tree_form = "gdd_a11"` (`cases/bench/pv/t21_trial_gdd.toml`), 2 threads, unscored: **started**
+from the shared year-1 restart (bare until day 730.5 whatever the rule), same binary `out/pv/toyclim_10a` (10a500a on the
+defaults of e1153d6). (2) the T42 acceptance run (default rule, judged) starts when `out/q56/gate_view.done` exists, 4
+threads, ≤ 12 h a segment, 24 h in all; the watch on "done coupled view" is cancelled. A launcher
+(`out/pv/scripts/t42_seg1.sh`) waits for that file **and** for the end of the gdd trial (4 threads at most in all), then
+runs segment 1 to day 1461 (the diagnosed start and the first jump) under `timeout 12h`; its wall time sets the length
+of segment 2. (3) both T21 maps are reported when the gdd trial ends; a proposal only if gdd_a11 is clearly better; no
+T42 gdd run before the owner decides. (4) the Sahara as grass, evidence below.
+
+**Which input makes the Sahara grass (point 4).** `tools/veg_desert_inputs.py` evaluates the model's v* rule (Bathiany
+et al. 2012 eq. 1, the code's constants) on the reference's desert cells in the box 15–32°N, 20°W–40°E (32 T21 cells,
+Gaussian weights), from monthly climatologies, with the model's and the observed (GPCP `pr.npy`, NCEP `tas.npy`) inputs
+swapped one at a time:
+
+| climatology | P model / obs (mm/yr) | v* with model P, model T | obs P, model T | model P, obs T | obs P, obs T |
+|---|---|---|---|---|---|
+| trial, days 365–2191.5 (vegetated from day 730.5) | 249 / 82 | 0.62 (6 % of cells < 0.2) | 0.13 (79 %) | 0.71 (6 %) | 0.17 (70 %) |
+| year 1, bare land | 272 / 82 | 0.71 (3 %) | 0.14 (70 %) | 0.77 (0 %) | 0.17 (70 %) |
+
+**The rain decides:** the model rains 3× the observed amount on the Sahara, already on bare land (year 1: 272 mm/yr),
+so the excess is the atmosphere's, not a vegetation feedback; with the observed rain and the model's own temperature
+v* falls below the desert line on 70–79 % of the cells, while swapping the temperature changes little (GDD₀ is far above
+the rule's 900 K d everywhere). The rule's share: with both observed inputs 30 % of these cells still have v* ≥ 0.2,
+almost all on the northern edge (30.5°N, observed 100–180 mm/yr, the rule's P₁ ≈ 53 mm/yr), so the rule draws the
+desert border somewhat south of Ramankutty & Foley's even with the observed climate. Evidence only; nothing changed.
+
 ## 2026-12-18 (4) — P8 tools, guide step 8: the atlas (worktree `tcm-wt-maps`, branch `p8-atlas` on `p8-geotiff`)
 
 Post-processing only; no model change. Files: `tools/make_atlas.py` and `tools/test_atlas.py` (new);
@@ -6119,6 +6324,359 @@ Analysis only (Python, one thread). `scripts/check` before the push.
 Coupled chain segment c1 (years 50–60, 8 threads, `timeout 22h`), then c2/c3 or the viewer year by itself. Night order,
 items 2–3, follow in this entry.
 
+## 2026-12-20 — PV in 3-D: the T21 gdd_a11 trial beside the default, T42 acceptance segment 1, the logged Courant number; segment 2 started (branch `pv-3d`, worktree `tcm-wt-veg`)
+
+New working session on this line (the earlier one ended with its login; coordinated by an Opus session, owner rulings of
+2026-12-20, PR #127: one working session at a time; Earth frozen). Read: `CLAUDE.md`, `docs/owner-rules.md`, SPEC.md
+§9.4.10 and PV, the guide, handover 2026-12-18 §1, 3.5, 5.10, 7, this file's "READ THIS FIRST", the entry "2026-12-18 —
+PV in 3-D, guide steps 1–6" and question 130. Not read: the rest of the log. **No default, criterion or SPEC.md changed;
+nothing tuned; no code of the model changed.** New: `tools/veg_compare_pair.py` (imports `veg_compare.py`, same rules),
+figure `docs/figures/PV/t21_trials_rules.png`, launcher `out/pv/scripts/t42_seg2.sh` (not committed: `out/`).
+State found: branch clean and pushed (6dc8eea), no stash, nothing running; `scripts/check` OK. Two runs had ended
+after the last commit and were not recorded; they are below.
+
+### T21 trial with `tree_form = "gdd_a11"` (owner ruling (3) of 2026-12-19; unscored, not converged)
+`out/pv/t21_trial_gdd`, from the shared bare year-1 restart to day 2191.5, 2 threads, binary `out/pv/toyclim_10a`:
+1826.25 days in **16 152 s (53 min per model year)**, ended 2026-12-19 14:34 local, log ends with "done", rc not
+captured (the launcher's echo went to the old session). `run_health.json`: energy +0.083 W m⁻², water +5.7e-6 mm/day
+(atmosphere and system), largest Courant 0.487 (day 594), no step above 0.8, no abort.
+
+| event | rule | largest | 95th pct | land mean | land-mean f | land-mean v | capacity (kg m⁻²) |
+|---|---|---|---|---|---|---|---|
+| jump 1, day 1461 | brovkin1997 | 1.000 | 0.945 | 0.159 | 0.575 | 0.864 | 200.7 |
+| | gdd_a11 | 1.000 | 0.959 | 0.160 | 0.547 | 0.860 | 197.7 |
+| jump 2, day 2191.5 | brovkin1997 | 0.709 | 0.248 | 0.065 | 0.565 | 0.863 | 199.7 |
+| | gdd_a11 | 1.000 | 0.230 | 0.057 | 0.552 | 0.849 | 197.6 |
+
+`tools/veg_compare.py` and `tools/veg_compare_pair.py` on day 2191.5, **for orientation, not a score** (T21, two jumps,
+not converged):
+
+| | brovkin1997 | gdd_a11 |
+|---|---|---|
+| agreement (ice left out) / with ice / open shrubland as desert | 61.7 / 63.0 / 56.6 % | 62.5 / 64.5 / 57.6 % |
+| Claussen grouping (reported only) | 65.3 % | 67.3 % |
+| reference forest (45.3 % of land) got right | 93.2 % | 94.2 % |
+| reference grass (43.2 %) got right | 43.7 % | 41.3 % |
+| reference desert (11.5 %) got right | 4.6 % | 17.0 % |
+| model shares forest / grass / desert | 66.6 / 31.5 / 1.9 % | 68.4 / 28.6 / 3.1 % |
+| Africa / Asia / Australia / Europe / N. America / S. America | 41.2 / 66.6 / 88.7 / 78.8 / 61.9 / 71.5 | 44.7 / 65.4 / 82.7 / 84.2 / 63.7 / 71.8 |
+
+The two maps differ on **6.6 % of the compared land**: brovkin grass → gdd forest 3.03 %, grass → desert 1.71 %,
+forest → grass 1.31 %, desert → grass 0.52 %. By latitude (agreement brovkin / gdd): 50–90°N 77.7 / 80.5 %,
+30–50°N 53.1 / 53.2 %, 10–30°N 44.1 / 47.4 %, 10°S–10°N 71.7 / 71.4 %, 30–10°S 60.8 / 58.0 %, south of 30°S 61.7 / 62.2 %.
+**Figure** `docs/figures/PV/t21_trials_rules.png` (opened): top the two model maps, bottom left Ramankutty & Foley, bottom
+right where they differ. gdd_a11 turns the Arctic coast rows (about 75°N, Canada and Siberia) from forest to grass, as
+the reference (tundra); it makes a few desert cells in the western Sahara and Arabia (still mostly grass); it puts forest
+on part of the central-Asian steppe (about 45°N, 75–100°E) and on a few cells of Australia and South America, where the
+reference and the default rule have grass. Both keep forest over the whole boreal belt and the prairies, and a green
+Sahara (the rain, entry 2026-12-18 point 4). **Not clearly better:** +0.8 points, smaller than what changed between the
+two jumps of one rule (6.2 % of land changed class, 2026-12-18 entry), on unconverged maps; it gains in the north and in
+the desert and loses on the steppe. **No proposal to change the default** (ruling (3)); recorded only.
+
+### T42 acceptance, segment 1 (default rule `brovkin1997`, judged run; not converged)
+`out/pv/t42_acc_s1`, launcher `out/pv/scripts/t42_seg1.sh`, 4 threads, `timeout 12h`: day 0 → 1461, **29 324 s =
+8.15 h** (20.1 s per model day, 2.04 h per model year), started 2026-12-19 14:36, ended 22:44 local. Log ends with
+"done: 1461.00 model days", restart written at step 140 256 (day 1461); rc not captured (as above). No non-finite value in
+`diagnostics.csv` (49 rows). `run_health.json`: closure **energy −0.012 W m⁻², water −4.3e-6 mm/day** (atmosphere and
+system, 1461 days); spectral Courant max **0.767** (day 236, 40.5°S, σ 0.139, wind 128 m/s), **0 steps above 0.8 or
+1.0**, longest run above 1.0: 0 (abort at 24); vertical Courant max 0.822 (day 491.8, 4.2°S, σ 0.19), 6 steps above
+0.8, none above 1.0; humidity-fixer max 8e-5 of the vapour mass.
+
+Vegetation (`run_health.json` and the 30-day snapshots, land means weighted by Gaussian weight × land fraction, ice
+included):
+
+| | day | f | v | capacity (kg m⁻²) | bucket (kg m⁻²) | largest / p95 / mean change |
+|---|---|---|---|---|---|---|
+| bare (diagnosed start waits) | 720 | 0 | 0 | 100.0 | 56.2 | – |
+| diagnosed start (climate of days 0–730.5) | 730.5 (snapshot 750) | 0.576 | 0.951 | 205.2 | 73.1 | – |
+| before jump 1 | 1440 | 0.576 | 0.951 | 205.2 | 114.6 | – |
+| jump 1 (climate of days 730.5–1461) | 1461 | 0.589 | 0.876 | 202.7 | 114.4 | 1.000 / 0.980 / 0.164 |
+
+**Where jump 1 changed most** (|Δf| or |Δv| > 0.5 on 9.9 % of land): v fell by > 0.5 on 8.7 % of land, almost all of it
+**Antarctica**: the diagnosed start had given the land south of 60°S (8.6 % of land) f 0.058, v 0.897, and jump 1 took it
+to f 0.023, v 0.029. Antarctic snow was still building from the cold start (land-mean snow south of 60°S 246 kg m⁻² at
+day 720, 454 at day 1440). Likely cause, **not measured**: during the bare years 1–2 the Antarctic land was snow-free for
+part of the time, so its equilibrium was not "bare" (v* has no temperature cut-off, question 36 (d)); by years 3–4 it no
+longer was. Antarctica is left out of the score, but its surface was vegetated for two years. Also: v rose by > 0.5 on
+0.7 % of land (15–27°N, the western Sahara and Sahel: greener), f fell on 0.5 % (mostly the Antarctic coast).
+
+Global means from the cumulative columns of `diagnostics.csv` (net TOA, P, E) and the monthly rows (T_s), beside the T42
+gate run of x81 (`/home/blue-whale/Projects/ToyClimateModel/out/q56/t42_gate_x81`, vegetation off, rows every 5 days):
+
+| days | T_s (K) seg 1 / gate | net TOA (W m⁻²) seg 1 / gate | P (mm/day) seg 1 / gate |
+|---|---|---|---|
+| 0–360 (bare) | 288.49 / 288.17 | +1.80 / +2.33 | 3.370 / 3.374 |
+| 360–720 (bare) | 288.22 / 288.11 | +2.34 / +2.72 | 3.356 / 3.386 |
+| 720–1080 (vegetated) | 288.40 / 287.99 | **+5.34** / +2.91 | 3.405 / 3.381 |
+| 1080–1440 (vegetated) | 288.41 / 288.08 | **+5.15** / +2.81 | 3.428 / 3.383 |
+
+Land means of the 12 snapshots per year (instantaneous, so only rough): 2 m temperature 283.33, 282.60, 283.08, 282.99 K;
+precipitation 3.12, 2.94, 3.26, 3.25 mm/day. With the vegetation the net TOA rose by about 3 W m⁻² against the bare years
+and about 2.4 against the gate (prescribed SST: the ocean takes it). **Not attributed**: the 30-day snapshots are
+instantaneous and do not resolve where the absorbed sunlight changed; a darker vegetated land (boreal forest over snow,
+f 0.81 north of 60°N) is the expected cause, not measured. Orientation only, **not the acceptance score** (one jump):
+`veg_compare.py --trunc 42` on day 1461 gives 59.8 % (with ice 62.4 %, open shrubland as desert 53.4 %, Claussen
+grouping 65.9 %), model forest / grass / desert 70.7 / 28.8 / 0.5 % against 44.2 / 44.1 / 11.7 %, Africa 36.0 %,
+land-mean capacity 202.7 kg m⁻².
+
+### The Courant numbers above 1 in the log (asked by the coordinator: 1.281 at day 1380, 1.414 at day 1410)
+The log line's "max Courant" is **not** the run-health number. It is `last_courant` from `primitive/tendencies.rs`
+(`column_row` returns max |U| / cos² φ = |u| / cos φ, times Δt / (a · 2π / nlon)): the zonal grid-point Courant number,
+whose Δx shrinks towards the poles. The spectral model's stability limit is the run-health number C = |v| Δt √(M(M+1)) / a
+(`primitive/health.rs`), which carries the abort. Measured: in segment 1 **all 49 log lines** have the grid number between
+0.825 and 2.161 (above 1.0 on 42; 2.07 at day 690 and 2.16 at day 1290, so before and after the vegetation start alike; the spectral daily maximum over days 1375–1415 is 0.605),
+while the spectral number never exceeded 0.767. The T42 gate run of x81 shows the same: 378 of 439 log lines above 1.0,
+up to 3.73 (day 915), spectral max 0.778, 0 steps above 0.8. **Explained, not an excursion; it does not coincide with the
+vegetation change** (the values at days 1380 and 1410 are ordinary for the grid number). The model's own limits did not
+flag anything.
+
+### CHECKPOINT and segment 2
+Rule (coordinator): rc 0, no non-finite values, Courant excursion under the abort limit and explained → start segment 2.
+All met (rc read from the log's "done" line and the restart). **Segment 2 started 2026-12-20 14:22 local** in the background
+(`out/pv/scripts/t42_seg2.sh`, `nohup`, `RAYON_NUM_THREADS=4 timeout 12h nice`, same binary `out/pv/toyclim_10a`, never
+rebuilt), from `out/pv/t42_acc_s1/restart` to day 2922 (`--length` is the total model time; the restart keeps the step
+count) into `out/pv/t42_acc_s2`: jumps 2 (day 2191.5) and 3 (day 2922). Expected, from segment 1's speed: 8.1 h, end
+about 22:30 local; `timeout` at 02:22. The owner's T42 budget (ruling 2 of 2026-12-19, 24 h): 8.15 h used, about 8.1 h for
+segment 2, then about 7.7 h left, enough for one more jump (day 3652.5, about 4.1 h). Question 180.
+
+### Rulings (coordinator for the owner, 2026-12-20)
+The advisor's role is now held by the coordinating Opus session, which rules for the owner (owner, 2026-12-20).
+- **Ruling 1, question 180: option (a).** Segment 3 from segment 2's restart to day 3652.5, 4 threads, `timeout 12h nice`,
+  after segment 2 ends; its launcher (`out/pv/scripts/t42_seg3.sh`) waits for segment 2's model process to exit and starts
+  only if segment 2's log ends with "done", its restart exists, `run_health.json` has `steps_above_limit` 0 and
+  `diagnostics.csv` has no non-finite value, else it writes the reason to `out/pv/t42_seg3.skip`. The judged map is the
+  one at day 3652.5, labelled "not converged by the rule (largest change < 0.01)"; reported per jump: largest change,
+  95th percentile, area-mean |Δ|, the fraction of land cells changing class, and the agreement score. No time beyond
+  the 24 h in all; continuing to convergence is decided later on those numbers.
+- **Ruling 2, Antarctic vegetation at the diagnosed start:** recorded as a property of the cold-start diagnosis (snow and
+  ice not yet built); no rerun, no change; Antarctica stays out of the score. To be named in the guide's limitations
+  when the acceptance is written.
+- **Ruling 3, the rise of about 3 W m⁻² in net TOA once vegetation is on:** to be attributed before PV can be judged
+  (with an ocean it would warm the planet). Analysis only from saved output, one thread, no new run: clear-sky SW/LW and
+  SW/LW CRE over land and ocean; land albedo by vegetation class against a published observational table (MODIS by IGBP
+  class, Gao et al. 2005); land evaporation, bucket, cloud cover and low cloud; what the PV-off land surface uses, with
+  file:line. No tuning, no default or code change.
+
+- **Ruling 4 (second set, 2026-12-20), snow-covered forest:** no fix and no tuning now. "Snow-covered forest too dark
+  (visible 0.128 against MODIS 0.36–0.39, Moody et al. 2007), ground snow through canopy gaps not modelled" is the
+  **first-ranked limitation of the PV scheme** (question 181). The remedy comes later as its own step: a design note
+  from published schemes, not an invented one.
+- **Ruling 5:** compute the split of the clear-sky SW change over land now (offline, the model's formulas, saved monthly
+  snow, one thread). Done below.
+- **Ruling 6:** the vegetation-off Earth's land is recorded as an **Earth-model limitation**: one albedo 0.15 / 0.30, snow
+  over the whole cell, snowy forest about 0.79 in the visible. No change while Earth is frozen; the coordinator raises it
+  with the owner. It sits beside the known failure of the P5 gate's Northern Hemisphere snow row as a **candidate cause,
+  not a shown one**.
+
+Third set (coordinator for the owner, 2026-12-20, after the independent review of PR #103, verdict "merge-ready after
+the listed fixes"):
+- **R8, glaciers for vegetation:** a cell is glacier (f = v = 0, not scored) where the model's own description of the
+  planet says land ice (surface input, land-ice fraction or albedo map, ice data in the Earth case; file:line). A case
+  file describing a planet's ice sheets is allowed (owner rule 5); no Earth-only code. Snow ≥ snow_cap stays as a second,
+  dynamic criterion. Vegetation on only. **If the model has no land-ice description at all, stop and report the options
+  instead of building one.** The running judged T42 segments are not restarted (their Antarctic vegetation is recorded;
+  Antarctica is out of the score); the rule applies to the forest/desert starts of step 9 and every later run. Test: on
+  the Earth surface input every cell the model marks as land ice is glacier at a cold start.
+- **R9, restart tests:** a bitwise restart test with `diagnose = true` restarting before the diagnosed start, and one
+  for the synchronous path (`veg_last` and the daily relaxation); ignored/release tests allowed; run them.
+- **R10:** a ragged `veg_steps` tail in a restart is an error (restart refused with a clear message), with a test; split
+  `primitive/mod.rs` below 700 lines without changing behaviour.
+- **R11:** merge `origin/main` into `pv-3d` (all entries and questions of both sides kept); at the merged HEAD
+  `scripts/check`, `scripts/regress --against origin/main --threads "1 4"` (PASS/FAIL and run time recorded), and the
+  ignored vegetation tests; fix what fails, never weaken a test.
+- **R12, label:** step 7's judged T42 map is produced by `out/pv/toyclim_10a` (10a500a = vegetation on the frozen
+  Earth's physics e1153d6); stated in the PR text and in the acceptance when written; the PR's regress statement names
+  the commit at which it was measured.
+
+**Done for ruling 1:** `out/pv/scripts/t42_seg3.sh` started with `nohup` on 2026-12-20 at 14:55 local (PID 3504118). It
+waits for segment 2's model (PID 3458575), then checks that the log ends with "done:", that `restart/restart.json`
+exists, that `run_health.json` has `steps_above_limit` 0 and `model_day` 2922, and that `diagnostics.csv` has no
+non-finite value. If all pass, it runs to day 3652.5 into `out/pv/t42_acc_s3`; otherwise it writes the reason to
+`out/pv/t42_seg3.skip`. Segment 2 runs at about 13.8 s per model day, so it should end at about 20:00 local and segment 3
+at about 23:00 (expected, not measured). Total T42 time then about 8.15 + 5.6 + 2.8 ≈ 16.6 h of the 24 h.
+
+### Ruling 3: where the extra 3 W m⁻² of net TOA comes from (analysis of saved output, one thread, no run)
+Tool `tools/veg_toa_attrib.py` (new), output `out/pv/veg_toa_attrib.json`, figure `docs/figures/PV/t42_toa_attribution.png`.
+**Periods.** G is the T42 gate run of x81 (vegetation off), its climatology over years 2–6. V is a copy of segment 2's
+climatology after its first year (`out/pv/t42_veg_year5`, days 1461–1830, jump 1's fractions; copied while segment 2
+ran on). B is the bare years 1–2 of segment 1, **estimated** as 2 × (segment 1's climatology) − V, because segment 1 kept
+one climatology over days 0–1461. Annual means are the mean of the 12 calendar months, sampled every 6 h.
+**Checks against the exact cumulative net TOA** of `diagnostics.csv`:
+
+| quantity | climatology | exact cumulative |
+|---|---|---|
+| V − B | +3.27 W m⁻² | +3.21 (5.28 − 2.07) |
+| V − G | +2.57 | +2.56 (gate years 2–6: 2.72) |
+| B − G | −0.69 | −0.65 |
+
+The global totals hold. The **maps of V − B do not**: the 6-hourly sampling leaves stripes along longitude over the ocean
+of ±30 W m⁻² in V − B and ±5 in V − G (figure, opened). So the place-by-place reading below uses **V − G** (two clean
+climatologies). Contributions to the global mean are in W m⁻². Land is cells with land fraction > 0.5; "other" is the
+rest.
+
+| term | V − G land | V − G other | V − G total | V − B total (estimate) |
+|---|---|---|---|---|
+| net TOA | +2.46 | +0.12 | **+2.57** | +3.27 |
+| clear-sky SW | **+4.53** | +0.73 | +5.26 | +4.32 |
+| clear-sky LW | −0.56 | −0.22 | −0.78 | +0.34 |
+| SW CRE | −1.75 | −0.25 | −1.99 | −1.45 |
+| LW CRE | +0.24 | −0.15 | +0.09 | +0.06 |
+
+Clear-sky SW of V − G over land, by latitude band:
+
+| band | 60–90°N | 30–60°N | 0–30°N | 30°S–0 | 60–30°S | 90–60°S |
+|---|---|---|---|---|---|---|
+| contribution (W m⁻²) | +0.87 | **+2.09** | +0.89 | +0.62 | +0.08 | −0.02 |
+
+The 0.73 W m⁻² over "other" cells is about the size of the sampling artefact.
+**Reading (measured):** the extra net TOA is **absorbed sunlight over land, under clear skies**: +4.5 W m⁻² against the
+vegetation-off Earth. Two thirds of it (+3.0) comes from land north of 30°N, and the largest part from snow-covered
+forest (below). The rest (+1.5) is tropical and subtropical land, where trees (0.05 / 0.23, broadband 0.14) and grass
+(0.10 / 0.30, 0.20) are darker than the bare 0.15 / 0.30 (0.22). Clouds take back 1.75 W m⁻² over land: land cloud cover
+53.0 → 53.4 %, so this is probably mostly cloud masking over a darker ground; not separated.
+Clear-sky TOA albedo of land cells (measured, 1 − asr_cs/rsdt), by the class of V's map, ice left out:
+
+| class | annual G → V | DJF G → V (north of 20°N) | JJA G → V |
+|---|---|---|---|
+| forest | 0.232 → **0.152** | 0.407 → **0.210** | 0.204 → 0.147 |
+| grass | 0.200 → 0.177 | 0.227 → 0.199 | 0.195 → 0.174 |
+| desert | 0.194 → 0.191 | 0.210 → 0.207 | 0.188 → 0.186 |
+
+**Against observations.** Gao et al. (2005, doi:10.1029/2004JD005190) **could not be opened** (Wiley 403), and neither
+could an open copy. I used the abstract of Moody et al. (2007, Remote Sens. Environ. 111, 337–345,
+doi:10.1016/j.rse.2007.03.026; abstract read on espo.nasa.gov/atom/node/9183). Its numbers are MODIS 2000–2004, Northern
+Hemisphere, white-sky albedo at 0.47 µm:
+- snow-free winter evergreen needleleaf forest 0.03, rising to **0.36** with snow;
+- snow-covered mixed forest **0.39**;
+- barren 0.87; croplands 0.04 → 0.76.
+
+The model's visible-band surface albedo of forest cells with snow > 10 kg m⁻² in DJF north of 20°N comes from the
+model's own formulas on monthly means (an estimate). It is **0.128 with the vegetation on and 0.788 with it off**,
+against 0.36–0.39 observed. With the vegetation on, the snow-covered forest is **too dark by about 0.25**. With it off
+(the accepted Earth), it is too bright by about 0.4. The vegetated cells see snow on the canopy only by
+s_t = d/(10 z₀ₜ + d) (BATS p. 45), which is 0.02–0.03 for 0.2–0.3 m of snow at z₀ₜ = 1 m. The model has no ground snow
+seen through canopy gaps (`surface/vegetation/cover.rs:49–55`). Snow-free trees in the visible band: model 0.05,
+observed 0.03 for evergreen needleleaf; no other class checked. **The snow-free broadband values per class are not
+checked against observations** (no table opened).
+**Ruling 5: the split of the clear-sky SW change over land** (`tools/veg_sw_split.py`, new; **an estimate from monthly
+means**). Method:
+- Surface albedo comes from the model's formulas on each run's monthly f, v, snow and T_s.
+- (i) snow masking is the change of the snow's albedo effect: (a_V − a_V without snow) − (a_G − a_G without snow).
+- (ii) is the snow-free land being darker: a_V without snow − a_G without snow.
+- Each part becomes a TOA change as −k · rsdt · Δa per cell and month. k is one clear-sky two-way factor, fitted by least
+  squares over all land cell-months: **k = 0.587, R² = 0.89**.
+- (iii) is the remainder: measured − (i) − (ii).
+
+Contribution to the global mean from land cells (W m⁻²):
+
+| part | 90–60°S | 60–30°S | 30°S–0 | 0–30°N | 30–60°N | 60–90°N | total |
+|---|---|---|---|---|---|---|---|
+| measured | −0.02 | +0.08 | +0.62 | +0.89 | +2.09 | +0.87 | **+4.53** |
+| (i) snow masking | 0.00 | 0.00 | 0.00 | +0.03 | +0.88 | +0.63 | **+1.54** |
+| (ii) snow-free land darker | 0.00 | +0.09 | +0.77 | +0.81 | +1.05 | +0.26 | **+2.99** |
+| (iii) remainder | −0.03 | −0.01 | −0.15 | +0.04 | +0.16 | −0.03 | −0.01 |
+
+At the surface alone (k = 1), (i) is 2.63 and (ii) 5.09. This **corrects the reading above**: the larger part (two
+thirds) is the **snow-free land being darker** than the bare 0.15 / 0.30. That holds from 30°S to 60°N: trees at 0.14
+broadband and grass at 0.20, against 0.22. **Snow masking is one third**, all of it north of 30°N. The remainder is
+small, but k was fitted to the same data, so a small remainder is partly built in. The snow-free broadband albedo per
+class is still not checked against observations (no table opened).
+
+**Hydrology and cloud, land means (area × land fraction), G / B (estimate) / V:**
+- evaporation 2.170 / 2.035 / 2.466 mm/day;
+- precipitation 3.011 / 2.969 / 3.305 mm/day;
+- latent heat 62.8 / 58.9 / 71.4 W m⁻²;
+- soil water 75.0 / 48.3 / 104.1 kg m⁻²;
+- bucket capacity 150 (fixed) / 100 (bare) / 202.7 kg m⁻²;
+- total cloud 53.0 / 53.3 / 53.4 %;
+- low cloud (σ > 0.68, random overlap, from the 00 UTC snapshots, so only comparable with each other) 0.336 gate /
+  0.352 bare (segment 1, days 0–720) / 0.337 vegetated (days 750–1440).
+
+**What the vegetation-off land uses** (the gate Earth; `meta.json` has `land_albedo` None and `snow_cover_scale` 8.8):
+- albedo: 0.15 / 0.30 everywhere (`surface/albedo.rs:47`, set in `surface/mod.rs:280`);
+- snow: blended over the whole cell by S/(S + 8.8) (`surface/albedo.rs:52`; `surface/vegetation/mod.rs:367`), with
+  no canopy masking;
+- roughness: `land_z0` is 0, so the default z₀ = 0.1 m applies (`surface/mod.rs:283`,
+  `physics/surface_flux.rs:79,134`);
+- bucket: 150 kg m⁻² (`cases/bench/q56/t42_earth_default.toml:170`, `surface/mod.rs:189`).
+
+With the vegetation on:
+- albedo: trees 0.05 / 0.23 and grass 0.10 / 0.30 (BATS; `surface/vegetation/mod.rs:145–146`);
+- roughness: z₀ 1.0 / 0.02 / 0.004 m (147–149);
+- buckets: 250 / 150 / 100 kg m⁻² (150–152);
+- canopy snow: k = 10 (153).
+
+So the gate Earth, whose cloud knobs were tuned with this land, has snow-covered forests as bright as snow-covered
+bare ground.
+**Measured vs expected.** Expected: a darker land and snow masking would raise the absorbed sunlight. Measured: it is
++4.5 W m⁻² clear-sky over land, net +2.6 against the gate Earth and +3.2 against the bare years. Not measured: the split
+between snow masking and snow-free darkening, made by recomputing the albedo; and the cloud-masking part of the SW CRE
+change. Nothing tuned or changed.
+
+### Rulings R8–R12 (third set): what was done
+Same session, evening of 2026-12-20, after the independent review. The T42 segments in `out/pv/` were not touched.
+- **R8: STOPPED, as the ruling says, because the model has no land-ice description.** On Earth the surface input is
+  one heightmap, `[surface] geography = "reference/derived/earth_heightmap.npy"` (ETOPO5, the top of the ice sheets
+  with no ice/rock distinction; `cases/bench/pv/t42_forest_start.toml:174`). Land albedo is one pair for every land
+  cell (`surface/mod.rs:280` `land_albedo: vec![params.albedo.land; n]`; the case key `[surface.land] albedo` is a
+  scalar, `config/blocks.rs:362`, `primitive/setup.rs:86`); no albedo map is read. Land snow starts at zero
+  (`surface/mod.rs:290`) and no key sets it (`config/v2/physics.rs:158–176`, the land keys). The only "glacier" in the
+  model is the snow cap (5000 kg m⁻², `surface/mod.rs:190`) and SPEC.md §9.4's diagnostic mask (at the cap in every
+  month, `tools/layers.py:26`). So at a cold start **0 Earth cells are glacier** at T21 and T42; the forest start of
+  step 9 would set f = v = 1 on all land south of 60°S (233 of 1044 land cells at T21, 870 of 3568 at T42, from
+  `reference/derived/t*/land.npy`) and on Greenland (about 49 / 154 cells in a 59–84°N, 285–350°E box, Canadian
+  islands included). Options for the coordinator (nothing built): (a) a planet-description input `[surface.land]
+  ice = "<map>"` (land-ice fraction, any planet; owner rule 5), used only with vegetation on as glacier (f = v = 0, not
+  scored) beside snow ≥ snow_cap; for Earth from a published ice mask, e.g. ETOPO1 ice-surface minus bedrock
+  (Amante & Eakins 2009, the ETOPO family of the geography) or the "permanent snow and ice" class of the MODIS land
+  cover; Ramankutty & Foley class 15 is not one (polar desert, rock and ice together); (b) the same map also as land
+  snow at the cap at a cold start, which changes the vegetation-off Earth (owner rule 4, Earth frozen); (c) no input:
+  let the first jump remove the start's polar vegetation, as jump 1 did in segment 1, and record it (Antarctica is out
+  of the score). Step 9 (forest and desert starts) waits for this choice.
+  ~~Ruled (coordinator, 2026-12-20): option (a)~~ **withdrawn 2026-12-21 (owner's correction): (a) breaks "one
+  general model"** (handover §1: no Earth-only variant). An observed Earth ice map is data no invented planet has, and
+  it would decide where vegetation may grow from outside the model. **Ruled instead: option (c).** Glacier stays as
+  the accepted design defines it, the model's own state (snow ≥ snow_cap; `docs/pv-vegetation-design.md`, guide step
+  3). A cold forest start vegetates polar land, and the model's own growing-degree rule removes it at the first jump
+  (seen in segment 1, jump 1). The two-start test compares end states, and the polar start is recorded beside them.
+  Draft PR #129 (`pv-r8-landice`) is closed unmerged. **Question 182 (recorded, not fixed):** the snow cap of
+  5000 kg/m² is never reached in runs of decades (Antarctica 454 kg/m² at day 1440), because the model has no
+  ice-sheet growth. So the glacier criterion never fires on a cold start on any planet. A remedy would be general
+  physics (an ice-sheet or perennial-snow scheme from a sourced paper), proposed as its own step, never an observed
+  map.
+- **R9: done.** New ignored tests in `crates/toyclim-headless/tests/vegetation_runs.rs`:
+  `vegetation_restart_before_diagnosed_start_bitwise` (restart at day 4, `diagnose = true` in the restart; diagnosed
+  start at day 6, two steps) and `vegetation_synchronous_restart_bitwise` (`coupling = "synchronous"`, `init =
+  "forest"`, restart at day 10 with `veg_last` in it; the day-10 tree fraction differs from the day-5 one, so the daily
+  relaxation ran). Both pass: every output file and the restart's vegetation arrays byte-identical to the uninterrupted
+  20 days, run-health vegetation records equal. (A first try restarted the synchronous run at day 9, not an output
+  time: the restarted run then has 9 more files, the extra end-of-run snapshot, 189 against 198; not a vegetation
+  matter, day 10 used.)
+- **R10: done.** `PeVegetation::load_arrays` refuses a `veg_steps` that is not whole steps of 7 ("restart refused:
+  veg_steps holds N values …"), and `veg_last` must have exactly 4 values per point. Found on the way: the restart packs
+  f64 values two per complex number, so an **odd number of steps comes back with one zero after it** (segment 1's
+  restart, one step, is such a file); that one padding zero is accepted (f64 build, odd count, value 0), anything else
+  is refused. Test `ragged_veg_steps_refused` (one and two steps load exactly; two steps cut inside the second are
+  refused). `physics_step` moved unchanged from `primitive/mod.rs` into `primitive/physics_step.rs`: 730 → 662 lines.
+- **R11: done.** `origin/main` (6ef662f, 66 commits) merged; conflicts only in `docs/progress.md` (status
+  table: this branch's PV row and main's P8 row; entries and open questions of both sides kept). At the merged HEAD:
+  `scripts/check` OK (6 min); ignored tests `vegetation_threads_and_restart_bitwise`,
+  `vegetation_fixed_fractions_closure`, `fractions_changed_by_hand_close_water` and the two new ones pass; `scripts/regress --against origin/main --threads "1 4"` at 52bf80c against 6ef662f: **PASS**, 6 cases
+  × 2 thread counts, every output identical to main and 1 vs 4 threads identical (18 comparisons), 67 min 26 s wall
+  (nice, one run at a time, machine loaded by the T42 segment).
+- **R12:** the PR text now says that step 7's judged T42 map comes from `out/pv/toyclim_10a` (10a500a: vegetation on
+  the frozen Earth's physics e1153d6), and at which commit the regress was measured.
+- `/code-review` (high) on the new code: no findings.
+
+### Not done
+The independent review of #103 (another session); the T42 `gdd_a11` run (needs the owner); steps 8–10 of the guide;
+the split of the clear-sky SW change into snow masking and snow-free darkening; a check of the snow-free fraction behind the Antarctic vegetation of the diagnosed
+start (the diagnosed climate is not kept in the restart).
+
+### Checks
+`origin/main` (abfcd17) taken into `pv-3d`: conflicts in `docs/progress.md` (both sides' entries and questions kept) and
+`tools/fetch_reference.py` (both `--potveg` and `--crust1` kept). `scripts/check` after the merge (with segment 2 running): OK.
+
 ### Coupled segment c1 (years 50–60): done, not equilibrated, warming
 `out/q56/coupled/c1`, from `out/q38/t42/b6` (last annual T_s 290.50 K). It ended rc 0 at 13:53 (11.1 h wall, 8 threads;
 for 3 h of it the gate viewer year ran beside it on 4 threads). Numbers from the chain's checks (`out/q56/coupled/chain.log`)
@@ -6899,6 +7457,274 @@ changes a default, a criterion's status or SPEC.md.
   (commit 2b67a29) accepted; view7 differs from view3 only in description, length, weather start and
   climatology start.
 
+## 2026-12-21 — PV step 7: the T42 map after jump 4 (day 3652.5) scored; convergence; question 181 design note (branch `pv-3d`, worktree `tcm-wt-veg`)
+
+Coordinator's order of 2026-12-21. Read: `CLAUDE.md`, `docs/owner-rules.md`, the guide `docs/plans/guides/vegetation-3d.md`
+(all), `docs/pv-vegetation-design.md`, this file's "READ THIS FIRST", the PV entries from 2026-12-18 on (with rulings R8–R12
+and the R8 correction) and the owner rulings of 2026-12-20, handover 2026-12-18 §1, §3.5, §7. **Analysis of saved output
+only: no run, no model code, no default, criterion, threshold or SPEC.md changed, nothing tuned.** `out/pv/` read only.
+Python niced, ≤ 2 threads. New: figure `docs/figures/PV/t42_acceptance_jump4.png`, design note
+`docs/plans/q181-snow-masking-note.md`; the CLM5 technical note in `/home/blue-whale/Projects/ToyClimateModel/out/papers/clm50_tech_note.pdf`.
+Not recorded before: segment 2 (jumps 2–3) and segment 3 (jump 4); both are below.
+
+### The segments (measured, `run_health.json` and the logs)
+All three are from `out/pv/toyclim_10a` (10a500a: vegetation on the frozen Earth's physics e1153d6; ruling R12), default
+`tree_form = "brovkin1997"`, 4 threads, prescribed OISST.
+
+| segment | days | wall | energy / water closure (atm.) | spectral Courant max | steps above 0.8 / 1.0 |
+|---|---|---|---|---|---|
+| s1 `out/pv/t42_acc_s1` | 0 → 1461 | 8.15 h | −0.012 W m⁻² / −4.3e-6 mm/day | 0.767 | 0 / 0 |
+| s2 `out/pv/t42_acc_s2` | 1461 → 2922 | 29 473 s = 8.19 h | −0.021 / +2.0e-6 | 0.777 (day 2599) | 0 / 0 |
+| s3 `out/pv/t42_acc_s3` | 2922 → 3652.5 | 17 140 s = 4.76 h | −0.022 / +1.6e-6 | 0.765 (day 3104) | 0 / 0 |
+
+s2's log ends "done: 1461.00 model days in 29472.53 s wall" (2026-12-20 22:33 local), s3's "done: 730.50 model days in
+17139.92 s wall" (2026-12-21 03:21 local). T42 time used: 8.15 + 8.19 + 4.76 = **21.1 h of the 24 h** (ruling 2 of
+2026-12-19).
+
+### Step 7: score per jump (measured; `tools/veg_compare.py` rules and masks, T42 reference)
+Scored on the snapshot that holds each jump's fractions (the fractions are fixed between jumps; checked: the snapshot
+after a jump equals the next segment's first one bit for bit, and the one before differs). Weights cell area × land
+fraction (trap T6). Agreement with ice left out is the judged number (question 130 (b)); the class thresholds f ≥ 0.5
+forest, v < 0.2 desert are those fixed before any map. Changes are max(|Δf|, |Δv|) per land point, as the model records
+them (recomputed from the snapshots: equal).
+
+| state | day | largest | 95th pct | land mean | class change (all land / compared land) | agreement (judged) | with ice | open shrubland as desert | Claussen grouping (reported only) | capacity (kg m⁻²) |
+|---|---|---|---|---|---|---|---|---|---|---|
+| diagnosed start | 730.5 | – | – | – | – | 60.01 % | 53.75 | 53.71 | 64.78 | 205.2 |
+| jump 1 | 1461 | 1.000 | 0.980 | 0.164 | 16.2 / 8.0 % | 59.81 % | 62.37 | 53.37 | 65.86 | 202.7 |
+| jump 2 | 2191.5 | 1.000 | 0.264 | 0.063 | 5.4 / 6.0 % | 61.84 % | 64.20 | 55.37 | 67.84 | 201.2 |
+| jump 3 | 2922 | 1.000 | 0.269 | 0.058 | 5.1 / 5.7 % | 60.10 % | 62.67 | 53.28 | 66.82 | 202.4 |
+| **jump 4** | **3652.5** | **1.000** | **0.2205** | **0.0494** | 5.0 / 5.5 % | **60.70 %** | 63.21 | 53.99 | 68.60 | 202.2 |
+
+Land means of f and v after jumps 1–4: 0.589 / 0.876, 0.584 / 0.856, 0.589 / 0.871, 0.592 / 0.861.
+
+**Where the largest change sits.** On the compared land (reference class 1–14, ice left out) the largest change is
+0.78, 0.86, 0.60 at jumps 2, 3, 4 (95th pct 0.281, 0.278, 0.229; mean 0.070, 0.064, 0.054). The changes of 1.0 are in
+land the score leaves out: at jump 4 three cells, all Antarctic (65.6°S 124°E and 141°E, land fractions 0.10 and 0.08;
+79.5°S 304°E, land 0.40); at jump 3 one cell of Greenland (73.9°N 309°E) and one Antarctic; at jump 2 four Antarctic
+coast cells. Change > 0.5 covers 9.9, 1.5, 1.2, 0.24 % of land at jumps 1–4. Land north of 60°S at jump 4: largest 0.60.
+Classes the same after jumps 2, 3 and 4: 91.6 % of land (90.8 % of compared land); the agreement on those stable
+compared cells is 62.2 %. Class back to its jump-2 value after a different one at jump 3: 1.8 % of land. v changed by
+more than 0.3 in jumps 3 and 4 with opposite signs on 11 cells (0.60 % of land), 10 of them on the Sahara's edge and in
+Arabia at 21–35°N (e.g. 26.5°N 11°E: v 0.24 → 0.67 → 0.24), one at 23.7°S 290°E (Atacama/Altiplano); all are reference
+desert. An oscillation of this size is the guide's "oscillation between two states" (§6); it is recorded, nothing is
+changed (relaxation stays 1.0).
+
+**Jump 4 in detail (the judged map).** 3 × 3 table, rows reference, columns model, % of compared land:
+
+| | model forest | model grass | model desert |
+|---|---|---|---|
+| reference forest (44.2 %) | 42.6 | 1.6 | 0.0 |
+| reference grass (44.1 %) | 27.9 | 16.2 | 0.0 |
+| reference desert (11.7 %) | 0.7 | 9.0 | 1.9 |
+
+Model shares forest / grass / desert 71.3 / 26.8 / 2.0 % against 44.2 / 44.1 / 11.7 %. By continent (agreement, share of
+compared land): Africa 43.3 % (25.7), Asia 63.3 % (30.3), Australia 75.2 % (5.9), Europe 81.6 % (6.8), North America
+67.3 % (16.3), South America 61.1 % (13.7). By latitude: south of 30°S 45.5 %, 30–10°S 58.5 %, 10°S–10°N 65.3 %, 10–30°N
+53.0 %, 30–50°N 53.1 %, 50–90°N 76.2 %. Reference desert cells in the Sahara box (15–32°N, 20°W–40°E): model grass 72 %,
+desert 28 %, forest 0. Land-mean bucket capacity **202.2 kg m⁻²** against the fixed 150 (design note §9 point 5; no
+scale factor). South of 60°S the model has 98.4 % desert (bare), 1.5 % forest. Greenland's interior (68–77°N, 28–53°W) is
+desert (bare), out of the score.
+**T21 beside it** (the guide asks for it): only the T21 trial exists, two jumps, unscored: 61.7 % at its jump 2 (entry
+2026-12-19); T42 at jump 2 61.84 %. No T21 run to day 3652.5 was made (no runs in this order).
+
+**Figure** `docs/figures/PV/t42_acceptance_jump4.png` (opened): top left the model's classes after jump 4, top right
+Ramankutty & Foley (accepted table, savanna as grass; Greenland and Antarctica white, left out), bottom left agree
+(blue) / differ (red), bottom right the class changes of jump 4 (orange) and the 11 oscillating cells (purple). The
+model has forest over the whole boreal belt up to the Arctic coast of Canada and Siberia, over the eastern US and the
+prairies, Europe, the central-Asian steppe's northern part, southern China, the Amazon, the Congo and South-East Asia;
+grass over the Sahara and Sahel, Arabia, central Asia, the south-western US and Mexico, the Kalahari, much of
+Australia and Patagonia; desert only in a patch of the central Sahara (about 20–30°N, 0–20°E), a few cells in Arabia,
+the interior of Greenland and Antarctica. The red areas are the tundra and prairie/steppe belts (reference grass, model
+forest), the Sahara and Arabia (reference desert, model grass), the cerrado and the African savanna (reference grass,
+model forest), and inland Australia's edges. The class changes of jump 4 are scattered single cells on the Sahara's
+northern edge, in Arabia, the Sahel, southern Africa, Australia and along the Arctic coast. The title says "equilibrium
+of the asynchronous coupling, not a transient; NOT converged by the rule".
+
+### Convergence by the guide's condition (measured)
+- The module's rule: a jump with the largest change over land below `tolerance` (0.01) ends the iteration as converged
+  (`crates/toyclim-core/src/primitive/vegetation.rs:184`, `if step.largest < self.settings.tolerance`).
+- The guide, trap T1 (`docs/plans/guides/vegetation-3d.md:110-114`): "It asks that the *largest* change over *all* land
+  points be below 0.01 … Measure it: print largest, 95th percentile and land-area mean. If the mean settles while the
+  largest does not, report "not converged by the rule" with these numbers and propose an area-mean rule, or more years
+  per climatology, to the owner. Do not loosen the tolerance yourself."
+- **Not converged by the rule:** largest 1.0 at every jump (0.60 on compared land at jump 4), 60–100 × the tolerance.
+- **The mean is settling, slowly:** 0.164 → 0.063 → 0.058 → 0.049 (−9 % and −14 % per jump after jump 2); 95th pct
+  0.98 → 0.26 → 0.27 → 0.22; the class change per jump stays at 5.0–5.4 % of land. So the guide's case applies: what
+  it prescribes next is a **proposal to the owner** (question 183), not a run. Not started; no tolerance touched.
+
+### Energy shift beside the map (ruling 7 of 2026-12-20; not a criterion)
+Global net TOA from the cumulative column of `diagnostics.csv` (divided by 4πa²), prescribed SST: bare years 0–720
+**+2.07 W m⁻²**; vegetated 720–1440 +5.25, 1461–2190 +5.22, 2190–2922 +5.13, 2922–3652.5 +5.39; days 1461–3652.5
+**+5.25** against the vegetation-off gate run of x81, years 2–6, **+2.72** (entry of 2026-12-20). The shift, about
++2.5 W m⁻² against the gate and +3.2 against the bare years, stays the size measured after jump 1; precipitation 3.36
+(bare) → 3.42–3.44 mm/day. The split (snow-free land darker about two thirds, snow masking one third) is that of the
+2026-12-20 entry; not recomputed for jump 4.
+
+### Question 181: design note (step 3)
+`docs/plans/q181-snow-masking-note.md`. Sources: **the CLM5 technical note opened** (two-stream canopy over a snowy
+ground, eqs. 3.1–3.7, 3.58–3.59, pp. 25–29; canopy interception and the snow-covered canopy fraction, eqs. 7.5,
+7.13–7.16, 7.25, pp. 79–80; burial, eqs. 2.1–2.2, p. 17; ground snow cover, eqs. 8.1–8.3, pp. 93–95; transcribed with
+printed page numbers). **Essery (2013) and Roesch et al. (2001) could not be opened** (Wiley 403, CORE 403, Edinburgh
+portal 403; Springer browser challenge). The missing term is identified as the ground's snow seen through the canopy
+(the transmission e^{−K(L+S)} over a ground albedo blended by the ground's snow fraction). Three options are listed;
+the reduced closed form (C) has no opened source and is not proposed. **One-general-model check: passes** for options A
+and B on condition that L + S and tree heights are per-type constants or the model's own state (never the MODIS LAI or
+ICESat maps CLM uses), no MODIS-fitted soil colour, and σ_topo from the planet's own heightmap; Earth-fitted constants
+are used unchanged on every planet; fitting anything to MODIS snowy-forest albedo is Earth tuning (owner, Earth frozen).
+Missing: a sourced constant L + S for a tree type; the two-stream coefficients (eqs. 3.23–3.57) not transcribed. No code.
+
+### For the owner (question 183)
+- **Step 7 (target ≥ 60 % of land): proposed MET**, on the map the ruling on question 180 named as the judged one: day
+  3652.5, **60.70 %**, labelled "not converged by the rule". Evidence and caveats: the four jumps scored 59.81, 61.84,
+  60.10, 60.70 %, so the margin (0.70 points) is smaller than the jump-to-jump spread (2.0 points), and 5 % of land
+  still changes class per jump; the map is warm- and wet-side (forest 71 % against 44 %; Africa 43 %), causes recorded
+  on 2026-12-19 (the model's rain over the Sahara 3× observed) and in trap T3. Because the score is above the target,
+  the guide's diagnostic round for a map below 60 % (observed climate into f*, v*, guide §6) was not made.
+- **Convergence: not converged by the rule** (above). The guide's next step is a proposal, with these numbers: (a) an
+  area-mean stopping rule (a threshold the owner fixes before any further jump), (b) more years per climatology (to be
+  set before a run; the effect on the jump-to-jump noise is expected, not measured), or (c) more jumps under the present
+  rule (about 4.1–4.8 h per jump at 4 threads; question 180 (b)). Any of them needs a run and the owner.
+
+### Not done
+- Ruling 7's check of the model's snow-free broadband albedo per class against an openly readable MODIS table by land
+  cover: not done in this order; the source it needs is a MODIS albedo table by IGBP class (Gao et al. 2005,
+  doi:10.1029/2004JD005190, Wiley 403 on 2026-12-20).
+- The diagnostic round with the observed climate (the guide's §6 row "map below 60 %"): not triggered.
+- T21 to day 3652.5; steps 8–10; the `gdd_a11` T42 run (owner).
+- Essery (2013) and Roesch et al. (2001) unread.
+
+## 2026-12-21 (2) — PV: question 183 ruled; segment 4 (jumps 5–6) launcher waiting (branch `pv-3d`, worktree `tcm-wt-veg`)
+
+The ruling is quoted under question 183 (rule fixed before jumps 5–6 exist: the map row is MET only if the score is
+≥ 60 % at each of jumps 4, 5 and 6, otherwise NOT MET; jump 4 scored 60.70 %). No code, default, criterion or SPEC.md
+changed.
+
+- **Launcher** `out/pv/scripts/t42_seg4.sh` (not committed: `out/`), started with `nohup` on 2026-12-21 at 09:23
+  local, **PID 4140637**, log `out/pv/scripts/t42_seg4.out`. It waits until no process runs `item7_launcher.sh` or
+  `toyclim_main_abfcd17` (checked every 5 min; at launch: PIDs 3826175, 4135550, 4135551), waits 10 min more, checks the
+  sha256 of `out/pv/toyclim_10a` against segment 3's (`f27c0baa727b45c7…`; this is the binary of segments 1–3: the git
+  hash embedded in it, cc986af356a5, is the `git_hash` in the three segments' `meta.json`, and the file is dated
+  2026-12-18 16:59, before segment 3 started), refuses if `out/pv/t42_acc_s4` exists or the restart is missing (reason
+  to `out/pv/t42_seg4.skip`), then runs `RAYON_NUM_THREADS=4 timeout 14h nice -n 10 out/pv/toyclim_10a run --config
+  cases/bench/pv/t42_acceptance.toml --restart out/pv/t42_acc_s3/restart --out out/pv/t42_acc_s4 --length 5113.5day`
+  and appends rc, wall time and date to `out/pv/t42_seg4.done`.
+- **Dry check (measured):** the same command, `--length 3653.5day` (the override is the end day, so one model day),
+  4 threads, nice 10, into a scratch folder: **rc 0 in 28 s**, "restarted from out/pv/t42_acc_s3/restart at step
+  350640", ran to day 3653.5; its `run_health.json` carried the 4 vegetation steps (not done, not converged) and 0 steps
+  above the Courant limit. The scratch folder was deleted.
+- **Expected, not measured:** start when item 7 ends (about midday to afternoon of 2026-12-21) plus 10 min; jumps 5
+  (day 4383) and 6 (day 5113.5) about 8–10 h later (segment 2 took 8.19 h for the same 1461 days). T42 time then about
+  21.1 + 8–10 h, past the 24 h of ruling 2 of 2026-12-19; the extra time is given by this ruling.
+- **On completion:** score jumps 5 and 6 with the same tools and masks as jumps 1–4 (largest, 95th percentile, land mean,
+  class change, oscillating cells, score), apply the fixed rule, nothing else.
+
+## 2026-12-21 (3) — PV: question 181 note from Essery (2013) and Roesch et al. (2001); ruling 7's snow-free albedo check against Gao et al. (2005) (branch `pv-3d`, worktree `tcm-wt-veg`)
+
+Coordinator's order of 2026-12-21. Read: `CLAUDE.md`, `docs/owner-rules.md`, handover 2026-12-18 §1 and §7, the q181
+note, question 181, ruling 7 of 2026-12-20 and the PV entries of 2026-12-20 and 2026-12-21. **Analysis and design only:
+no run, no model code, no default, criterion or SPEC.md changed, nothing tuned.** `out/pv/` only read; the segment-4
+launcher (PID 4140637) not touched. Python niced, one thread. New: `tools/veg_snowfree_albedo.py` (reads saved output);
+the note `docs/plans/q181-snow-masking-note.md` extended (§2, §3A–3C, §4–§7).
+
+### The papers (identity checked on the title pages)
+- `out/papers/essery2013.pdf`: Essery, "Large-scale simulations of snow albedo masking by forests", GRL 40, 5521–5525,
+  doi:10.1002/grl.51008 (p. 5521). Read in full.
+- `out/papers/roesch2001.pdf`: Roesch, Wild, Gilgen & Ohmura, "A new snow cover fraction parametrization for the ECHAM4
+  GCM", Clim. Dyn. (2001) 17: 933–946 (p. 933; the DOI is not printed on the pages). Read pp. 933–941, 944–945.
+- `out/papers/gao2005.pdf`: Gao, Schaaf, Strahler, Roesch, Lucht & Dickinson, "MODIS bidirectional reflectance
+  distribution function and albedo Climate Modeling Grid products and the variability of albedo for major global
+  vegetation types", JGR 110, D01104, doi:10.1029/2004JD005190 (p. 1 of 13). Tables 1 (p. 7) and 2 (p. 11) and ¶12–16.
+All three are the papers named; no stop condition met.
+
+### Question 181 (design note; nothing built)
+Transcribed with equation and page: Essery eqs. (1)–(3), Table 1 (fitted α₀, α_s per PFT), Table 2 (skill of the three
+methods); Roesch eqs. 1–4 and Table 1 (ECHAM4 before), 6–7 (SCF, a = 100 m⁻¹, b = 0.95, σ_z), 8–16 (CLASS sky view
+SVF = e^{−0.5 LAI} / e^{−1.5 LAI}, α_for = SVF α_g + (1 − SVF) α_c, α_sc = 0.20, S_nc,max = 0.2 mm × LAI, interception
+store with C₁ = −270.15 K, C₂ = 1.87e5 K s, C₃ = 1.56e5 m, grid-box eq. 16); Gao Table 1 snow-covered maxima (forests
+0.23–0.37 shortwave, grassland 0.70–0.73).
+**The missing term now has a sourced closed form** (the old note's option C had none): Roesch's eq. 9 / Essery's eq. 2.
+
+Ranked (evidence in note §6):
+1. **G, gap fraction / sky view** (Roesch eqs. 8–10, 16; Essery eq. 2), canopy snow off (f_c = 0): unfitted, bias 0.02,
+   RMS 0.07, r 0.88 against MODIS (Essery Table 2, p. 5523), close to the fitted eq. 1 (0.004 / 0.05 / 0.92) and the
+   two-stream (0.03 / 0.07 / 0.89); no new state; two bands kept.
+2. **A, CLM two-stream:** same skill in Essery's test, much more code, coefficients not transcribed.
+3. **I, interception store:** add-on; f_c = 1 raises the bias (0.02 → 0.05, Essery p. 5523); new prognostic.
+4. **F, Essery eq. 1 with fitted α_s per type:** a fit to Earth by construction, land-cover-dataset dependent,
+   broadband only (needleleaf α_s = α₀ = 0.06).
+5. **E4, ECHAM4 snow albedo by forest fraction** (the scheme Roesch replaced).
+Roesch's SCF (eq. 6/7) is not a masking option: it would change the PV-off Earth's snow cover (default change, owner).
+
+**Recommendation (for the owner, future, off by default):** G with f_c = 0, behind a vegetation key that is bitwise
+neutral when off, after single-column tests. **Expected, not measured** (arithmetic, pure forest, deep dry snow):
+visible 0.24–0.25 with k = 0.5 and LAI 3.0–3.1, but 0.06 with k = 1.5, LAI 3.1 and 0.32 with k = 1.5, LAI 0.8: the
+result is set by k·LAI, for which no generic sourced value exists for the model's single tree type.
+
+**One-general-model check (note §5):** no option needs an Earth-only input. Every input is the model's own state (f, S,
+T_s, snowfall, wind, sun angle) or a per-type constant; σ_z (Roesch eq. 7, CLM 8.3) would come from the planet's own
+heightmap (the model has no subgrid σ_z yet). The papers' *experiments* used Earth maps (IMS snow, Lawrence & Chase
+LAI, MODIS land cover); a toy version takes none. **Fitting** k, LAI, α_s, a, b or S_c to MODIS snowy-forest albedo is
+Earth tuning: owner, Earth frozen (rule 7; ruling 7 of 2026-12-20).
+
+### Ruling 7's check: snow-free albedo per class against Gao et al. (2005) (measured on saved output)
+Model (code): tree 0.05 / 0.23, grass 0.10 / 0.30 (`crates/toyclim-core/src/surface/vegetation/mod.rs:145-146`, BATS),
+bare = PV-off land 0.15 / 0.30 (`surface/albedo.rs:47`, a knob; no `land_albedo` key in
+`cases/bench/pv/t42_acceptance.toml`); broadband = 0.4882 × visible + 0.5118 × near-IR (`surface/albedo.rs:62`, 5772 K):
+**tree 0.142, grass 0.202, bare / PV-off 0.227**. Saved T42 output, day 3652.5 (`out/pv/t42_acc_s3/fields/*_350640.npy`,
+`tools/veg_snowfree_albedo.py`): cells of model class forest (f ≥ 0.5; mean f 0.74–0.92) 0.147–0.158 broadband by
+latitude band, 0.151 overall (visible 0.058, near-IR 0.241); class grass 0.185–0.204, 0.196 overall; class desert 0.226.
+Gao: white-sky, high-quality, 2001–2003, CMG cells ≥ 90 % one class; Table 2 = seasonal min–max of 20° band means.
+
+**Class correspondence (mine):** model tree type ↔ IGBP 1–5 (forests); model grass ↔ IGBP 10 (grasslands; savannas
+and croplands beside it); model bare ↔ no class in Gao's tables (IGBP 16, barren, is not listed), so not compared.
+
+| IGBP class (Gao Table 2, p. 11) | band | Gao SW min–max | model pure type | model class cells | model − Gao |
+|---|---|---|---|---|---|
+| 1 evergreen needleleaf | 60–40°N | 0.081–0.097 | tree 0.142 | forest 0.151 | **+0.045 to +0.061** (pure) |
+| 1 evergreen needleleaf | 40–20°N | 0.087–0.109 | 0.142 | 0.150 | +0.033 to +0.055 |
+| 3 deciduous needleleaf | 60–40°N | 0.107–0.123 | 0.142 | 0.151 | +0.019 to +0.035 |
+| 4 deciduous broadleaf | 60–40°N | 0.116–0.165 | 0.142 | 0.151 | within range |
+| 4 deciduous broadleaf | 0–20°S | 0.109–0.134 | 0.142 | 0.153 | +0.008 to +0.033 |
+| 5 mixed forest | 60–40°N | 0.103–0.142 | 0.142 | 0.151 | at the max |
+| 5 mixed forest | 40–20°N | 0.089–0.114 | 0.142 | 0.150 | +0.028 to +0.053 |
+| 2 evergreen broadleaf | 20°N–0 | 0.126–0.134 | 0.142 | 0.151 | +0.008 to +0.016 |
+| 2 evergreen broadleaf | 0–20°S | 0.129–0.138 | 0.142 | 0.153 | +0.004 to +0.013 |
+| 2 evergreen broadleaf | 20–40°S | 0.110–0.130 | 0.142 | 0.158 | +0.012 to +0.032 |
+| 10 grasslands | 60–40°N | 0.161–0.202 | grass 0.202 | grass 0.187 | at the max |
+| 10 grasslands | 40–20°N | 0.165–0.207 | 0.202 | 0.204 | within range |
+| 10 grasslands | 20°N–0 | 0.248–0.327 | 0.202 | 0.197 | **−0.046 to −0.125** |
+| 10 grasslands | 0–20°S | 0.159–0.209 | 0.202 | 0.185 | within range |
+| 10 grasslands | 20–40°S | 0.164–0.198 | 0.202 | 0.189 | +0.004 to +0.038 |
+| (PV-off land, every cell) | all | forests 0.081–0.165 | 0.227 | – | **+0.062 above the highest forest max** |
+
+By band: model tree visible 0.05 against Gao forests 0.016–0.046 (above every forest class's maximum); near-IR 0.23
+against evergreen needleleaf 0.129–0.173 (+0.06 to +0.10) and within the broadleaf and mixed ranges (0.138–0.290). Grass
+visible 0.10 and near-IR 0.30 lie inside the grassland ranges (0.047–0.207, 0.230–0.446). Gao Table 1 (p. 7) means
+agree: evergreen needleleaf 0.087–0.097 shortwave at 70–30°N.
+**Reading (no change proposed):** the PV-off land (0.227) is brighter than every snow-free forest class in Gao, which
+supports ruling 7's statement "too bright snow-free forest"; the model's tree type (0.142) sits inside the broadleaf and
+mixed ranges and 0.03–0.06 above evergreen needleleaf; grass matches outside the tropics and is darker than tropical
+grassland. Model mean cells are slightly brighter than the pure tree because 8–26 % of forest-class cells is grass.
+Caveats: Gao's values are white-sky and seasonal min–max, the model's are angle-free constants; the reference cells are
+≥ 90 % pure, the model's are mixed. No default is proposed to change; ruling 7 sets no criterion, so no MET / NOT MET.
+
+### Coordinator ruling on question 181 and ruling 7's check (2026-12-21, on the owner's delegation)
+1. Design chosen: option G, canopy snow off; I and A later add-ons only if G's residual needs them; F and E4 rejected.
+2. Built after the PV verdict (jumps 5–6), own PR, key off by default and bitwise neutral when off, single-column tests
+   first; switching on is an Earth-retune decision.
+3. k·LAI needs a sourced, general value before any build (Verseghy 1991, Roesch & Roeckner 2006; choice labelled; never
+   fitted to MODIS); without one, G stays a design.
+4. Ruling 7's check closed as information; its three findings go to the Earth retune list, item 4 (land surface). No
+   default changes.
+
+### Measured / expected / not done
+- **Measured:** the albedo table above (saved output and code constants); the three papers' identities; transcriptions.
+- **Expected, not measured:** option G's pure-forest albedos (arithmetic); that G would close part of the gap to MODIS.
+- **Not done:** CLM two-stream coefficients; a generic sourced LAI; bare land against a barren-class table (source
+  needed: a MODIS snow-free albedo table that lists IGBP 16, barren — none opened); Roesch pp. 942–943, 946; no code,
+  no test, no run.
+
 ## 2026-12-21 — DTR: causes ranked against Lindvall & Svensson (branch `dtr-lindvall`, worktree `tcm-wt-maps`; docs only)
 
 Coordinator's task: read the paper on why GCMs underestimate the diurnal temperature range and test its processes
@@ -7081,6 +7907,94 @@ Latest ruling each; history in [open-questions.md](progress/open-questions.md), 
     **Owner (2026-12-19):** rms withdrawn for this step; a local cap (0.45 × distance to the other margin, ≤ ~1 cell);
     χ smoothed until the corners go; both targets fitted once; off by default until seen. **Done**, entry 2026-12-19 (2):
     σ 0.75 cell, β 3.75, A 0.85, both targets met, margin ratios near ETOPO's, all edges still NOT MET.
+
+183. **PV step 7: the T42 map after jump 4 and the stopping rule** (entry "2026-12-21 — PV step 7: the T42 map after jump 4").
+    Day 3652.5 (default `brovkin1997`, `out/pv/toyclim_10a`): agreement **60.70 %** of land (target ≥ 60 %); jumps 1–4
+    59.81 / 61.84 / 60.10 / 60.70 %; largest change 1.0 at every jump (0.60 on the scored land at jump 4), 95th pct
+    0.98 / 0.26 / 0.27 / 0.22, land mean 0.164 / 0.063 / 0.058 / 0.049; 5 % of land changes class per jump. **Proposed:**
+    (1) step 7 **MET**, labelled "not converged by the rule", with the caveat that the margin (0.7 points) is below the
+    jump-to-jump spread (2.0 points); (2) on convergence (guide trap T1, `docs/plans/guides/vegetation-3d.md:110-114`)
+    one of: (a) an area-mean stopping rule with a threshold fixed by the owner before any further jump, (b) more years
+    per climatology, (c) more jumps under the present rule (about 4.1–4.8 h per jump at 4 threads). All need a run.
+    **Ruled (coordinator, on the owner's delegation of 2026-12-21; recorded in PR #130):** "Run two more jumps, 5 and 6,
+    on the same binary (`out/pv/toyclim_10a`) and case (`cases/bench/pv/t42_acceptance.toml`), from
+    out/pv/t42_acc_s3/restart, to day 5113.5, into `out/pv/t42_acc_s4`. Use 4 threads, nice 10, and a 14 h timeout.
+    **The PV map row is MET only if the score is ≥ 60 % at each of jumps 4, 5 and 6; otherwise NOT MET.** This is fixed
+    now, before jumps 5–6 exist. The single-cell rule stays reported as 'not converged by the rule'. Report the land
+    mean, the 95th percentile and the oscillating cells per jump. No tolerance changes, and no extra jumps after the
+    result is seen." Segment 4's launcher is waiting (entry "2026-12-21 (2)"). **Ruled.**
+182. **PV: the glacier criterion never fires on a cold start** (entry "2026-12-20 — PV in 3-D", R8 correction of
+    2026-12-21). The snow cap of 5000 kg/m² is not reached in decades (Antarctica 454 kg/m² at day 1440); a remedy would be
+    general physics from a sourced paper, never an observed map. Recorded, not fixed. Open.
+181. **PV: snow-covered forest too dark; ground snow through canopy gaps not modelled. First-ranked limitation of the
+    PV scheme** (entry 2026-12-20 "PV in 3-D: …", ruling 3 and ruling 4). The model's visible albedo of snow-covered
+    forest cells is 0.128 (from its formulas on monthly means). MODIS gives 0.36 for evergreen needleleaf and 0.39 for
+    mixed forest at 0.47 µm (Moody et al. 2007, RSE 111, 337). The tree part sees snow only on the canopy,
+    d/(10 z₀ₜ + d) (BATS p. 45). Snow masking carries +1.54 of the +4.53 W m⁻² of clear-sky SW over land (ruling 5).
+    **Ruled (coordinator for the owner, 2026-12-20):** no fix and no tuning now. The remedy comes later as its own step:
+    a design note from published schemes, not invented. Candidates to read and transcribe (PDFs into
+    `/home/blue-whale/Projects/ToyClimateModel/out/papers`):
+    - Essery (2013), GRL 40, 5521–5525, doi:10.1002/grl.51008 (forest snow-albedo masking fitted to MODIS);
+    - Roesch et al. (2001), Clim. Dyn. 17, 933–946, doi:10.1007/s003820100153 (ECHAM's snow cover fraction and forest
+      masking);
+    - the CLM technical note (canopy snow interception, gap fraction).
+
+    Nothing built. **Design note written 2026-12-21** (`docs/plans/q181-snow-masking-note.md`, from the CLM5 technical
+    note) and **updated 2026-12-21 (3)** with Essery (2013) and Roesch et al. (2001), supplied by the owner: options
+    ranked G (gap fraction / sky view, Roesch eqs. 8–10, 16 = Essery eq. 2; unfitted bias 0.02, RMS 0.07, r 0.88 against
+    MODIS, Essery Table 2) > A (CLM two-stream) > I (interception store) > F (fitted α_s) > E4 (ECHAM4). **Proposed:** G
+    with canopy snow off, as a future step, off by default, after column tests; k and LAI from an opened source, labelled,
+    never fitted to MODIS while Earth is frozen. One-general-model check passes (no Earth-only input).
+    **Ruled (coordinator, on the owner's delegation, 2026-12-21):** (1) design chosen: **option G** (sky view / gap
+    fraction, Roesch eqs. 8–10 and 16 = Essery eq. 2), canopy snow off: best unfitted skill in Essery Table 2 (bias
+    0.02, RMS 0.07, r 0.88), no new state, two bands kept; I and A only as later add-ons if G's residual needs them; F
+    (an Earth fit by construction) and E4 (the scheme Roesch replaced) rejected. (2) When: built after the PV verdict
+    (jumps 5–6), as its own PR, behind a key off by default and bitwise neutral when off; single-column tests first;
+    switching it on is an Earth-retune decision (it changes the energy balance). (3) k·LAI sets the answer (0.06–0.32 in
+    the hand calculations): a sourced, general value is needed before any build; open Verseghy 1991 (CLASS) and Roesch
+    & Roeckner 2006 for k and LAI per tree type and label the choice; never fit to MODIS; if no general value can be
+    sourced, G stays a design. (4) Ruling 7's check closed as information (PV-off land 0.227 brighter than every
+    snow-free forest class; the model's tree type 0.03–0.06 above evergreen needleleaf; tropical grass darker than Gao):
+    all to the Earth retune list, item 4 (land surface); no default changes. **Ruled.**
+180. **PV T42 acceptance: what to judge at the 24 h limit** (entry 2026-12-20 "PV in 3-D: the T21 gdd_a11 trial ...").
+    Segment 1 (8.15 h, day 0–1461, diagnosed start + jump 1) ran clean; segment 2 (to day 2922, jumps 2–3, about 8.1 h
+    expected) is running. That leaves about 7.7 h of the 24 h: one more jump (day 3652.5, about 4.1 h). The stopping rule
+    (largest change < 0.01) will almost certainly not be met by then (T21: largest 0.71 after two jumps; T42 jump 1: largest
+    1.00, p95 0.98, mean 0.164). Options: (a) segment 3 to day 3652.5 inside the budget, then judge the map after jump 4 as
+    "not converged by the rule", with largest / p95 / mean per jump and the class change between the last two jumps;
+    (b) approve more time now (about 4.1 h per jump at 4 threads; to the 20-jump cap, day 15 340.5, about 86 h in all, i.e. about 62 h beyond the 24 h);
+    (c) after segment 2, an area-mean rule or longer climatologies proposed with the numbers (ruling 130 (d)).
+    **Recommendation: (a)**, and ask for (b) only if the area-mean change and the class change between jumps 3 and 4 are not
+    settling. Also recorded, no change proposed: the diagnosed start vegetated Antarctica (v 0.90) for two years from the
+    cold-start snow; jump 1 removed it.
+    **Ruled (coordinator for the owner, 2026-12-20): option (a)**; segment 3 to day 3652.5 after segment 2, judged map at
+    day 3652.5 "not converged by the rule"; per jump largest, p95, mean |Δ|, class-change fraction, agreement; no time
+    beyond 24 h; continuation decided later. The Antarctic point recorded as a property of the cold-start diagnosis
+    (ruling 2). **Closed.**
+130. **PV in 3-D: decisions before the acceptance runs (guide `docs/plans/guides/vegetation-3d.md` §2; entry 2026-12-18 "PV in 3-D,
+    guide steps 1–6", CHECKPOINT 1).** The 3-D coupling is built (PR #103, steps 1–6) and ran one Earth year at T21. Proposals:
+    (a) **tree rule** for the Earth acceptance: `gdd_a11` (season-aware, the rule other worlds must use, ruling 6), with
+    `brovkin1997` (the default) reported beside it; (b) **classes**: model forest if f ≥ 0.5, else desert if v < 0.2, else
+    grass; reference as in `docs/papers/potveg_rf99.md` (Ramankutty & Foley classes 1–8 forest, 9–13 grass incl. open
+    shrubland and tundra, 14 desert, 15 polar desert/rock/ice and permanent ice left out, scores with them printed
+    beside); (c) **sea surface** for items 3–5: the prescribed OISST of the P5 gate (item 5 then understates global
+    differences, said in the record); (d) **stopping rule**: keep largest < 0.01 and report largest / p95 / area mean
+    each jump; if the mean settles and the largest does not, I return with numbers and an area-mean rule or more years per
+    climatology to choose from (nothing loosened by me); (e) **the two further worlds of item 6**: the world generator now
+    exists (`toyclim world generate --seed N`), so two generated seeds in place of `tools/make_planet.py`, plus the
+    TropoPlate world; (f) **runs**: one T42 diagnosed start is about 8–20 model years (not measured: up to 43 at 20
+    iterations), i.e. **10–25 h at 4 threads** (T42 measured 29.9 min per year at 8 threads idle, before the 30 % shortwave
+    speed-up): I will run it in segments of ≤ 12 h and ask before going past 24 h; (g) may I run the unscored T21 trial of
+    step 6 now (6–8 model years, 7–10 h at 4 threads)? Papers not opened: Ramankutty & Foley 1999
+    (doi:10.1029/1999GB900046; data and README used), Claussen 1998 (doi:10.1046/j.1365-2486.1998.t01-1-00122.x) and
+    Fraedrich et al. 1999 (doi:10.1175/1520-0442(1999)012<3156:AGPVAD>2.0.CO;2), both needed for step 9.
+    **Owner, 2026-12-18:** (a) run and report both rules; judged on the default; if only `gdd_a11` passes, propose
+    making it the default; (b) accepted, fixed before the runs, ice left out, thresholds sourced or marked as
+    assumption (marked: no source found); (c), (d), (e) yes (no TropoPlate file committed); (f) not now: ask again
+    when the Earth chain in the main folder has finished, with measured T21 hours; (g) yes, now, at 2 threads
+    (running). The relaxed hand-change test rule accepted (own test, not a criterion). Papers fetched into
+    `out/papers`. New questions of this work: 180–189.
+
 164. **Ruled 2026-12-20 (ruling 3 of the entry "2026-12-20 — Owner rulings after the advisor's handover"): "outside the
     tested range, not counted … The S0 sweep is judged on 600 / 1000 / 1360."** Closed as ruled.
     **Item 2, S0 2000: humidity abort above the tested temperature range** (docs/benchmarks.md, item 2). The run

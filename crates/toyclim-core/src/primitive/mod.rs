@@ -17,6 +17,7 @@ pub use tdiff::reference_temperature;
 pub mod implicit;
 pub mod levels;
 mod output;
+mod physics_step;
 pub mod qbudget;
 mod restart;
 pub(crate) mod semi_lagrangian;
@@ -24,6 +25,7 @@ pub mod setup;
 pub mod state;
 pub mod tendencies;
 pub mod tracers;
+pub mod vegetation;
 pub mod vertical;
 
 pub use levels::PRESSURE_FIELDS;
@@ -32,7 +34,7 @@ pub use state::{Field3, Grid3, PeInitial, PeState, Spec3};
 
 use crate::grid::GaussianGrid;
 use crate::model::{GridField, Model, RestartArray};
-use crate::physics::driver::{DriverCtx, PhysicsDriver};
+use crate::physics::driver::PhysicsDriver;
 use crate::physics::ColumnScheme;
 use crate::planet::Planet;
 use crate::spectral::ops::hyperdiffusion_factors;
@@ -139,6 +141,8 @@ pub struct Primitive {
     pub health: health::RunHealth,
     /// Moisture budget by process (diagnostic only; [`qbudget`]).
     qbudget: Option<qbudget::MoistureBudget>,
+    /// Prognostic vegetation (PV, [`vegetation`]); None = off.
+    pub vegetation: Option<vegetation::PeVegetation>,
 }
 
 /// Phases reported by [`Model::profile`].
@@ -192,6 +196,7 @@ impl Primitive {
             sl_target: Vec::new(),
             q_high_steps: 0,
             qbudget: None,
+            vegetation: None,
             health: health::RunHealth::new(
                 settings.dt,
                 tr.mmax(),
@@ -259,73 +264,6 @@ impl Primitive {
         let m = self.mass_of(&self.curr.lnps);
         let shift = (self.mass_target / m).ln() * std::f64::consts::SQRT_2;
         self.curr.lnps[0].re += shift as Real;
-    }
-
-    /// Run the column physics on the n−1 level, advance the surface with its fluxes and
-    /// accumulate the global budgets.
-    fn physics_step(&mut self) {
-        let dtp = if self.steps == 0 {
-            self.settings.dt
-        } else {
-            2.0 * self.settings.dt
-        };
-        if let Some(sfc) = self.surface.as_mut() {
-            sfc.prescribe(self.steps as f64 * self.settings.dt);
-            sfc.update_transport(self.settings.dt);
-        }
-        let cx = DriverCtx {
-            tr: &self.tr,
-            planet: &self.planet,
-            cond: self.condensable.as_ref(),
-            phis_grid: &self.phis_grid,
-            surface: self.surface.as_ref(),
-            orbit: self.orbit.as_ref(),
-            time: self.steps as f64 * self.settings.dt,
-            dt: dtp,
-        };
-        self.physics.run(&cx, &self.prev);
-        let dt = self.settings.dt;
-        if let Some(sfc) = self.surface.as_mut() {
-            sfc.apply_physics(&self.physics.exchange, dt / dtp, dt);
-        }
-        if let Some(sfc) = &self.surface {
-            let int = |x: &[f64]| {
-                let g: Vec<Real> = x.iter().map(|&v| v as Real).collect();
-                self.tr.integrate(&g) * dt
-            };
-            let f = &sfc.fluxes;
-            self.budget.runoff += int(&f.runoff);
-            self.budget.ocean_uptake += int(&f.ocean_uptake);
-            self.budget.ice_cap += int(&f.ice_cap);
-            self.budget.qflux += int(&f.qflux);
-        }
-        use crate::physics::driver::Exchange as X;
-        let mut sums = [0.0f64; 4];
-        let ex = &self.physics.exchange;
-        if !ex.is_empty() {
-            let nlon = self.tr.nlon();
-            for j in 0..self.tr.nlat() {
-                let w = self.tr.grid.weights[j];
-                let mut row = [0.0f64; 4];
-                for p in j * nlon..(j + 1) * nlon {
-                    let e = &ex[p * X::N..(p + 1) * X::N];
-                    row[0] += e[X::TOA_NET];
-                    row[1] += e[X::SFC_NET];
-                    row[2] += e[X::PRECIP];
-                    row[3] += e[X::EVAP];
-                }
-                for (s, r) in sums.iter_mut().zip(row) {
-                    *s += w * r;
-                }
-            }
-        }
-        // ∫ x dA = a² · 2π/nlon · Σ_j w_j Σ_i x
-        let a = self.planet.radius;
-        let area = a * a * std::f64::consts::TAU / self.tr.nlon() as f64 * dt;
-        self.budget.toa_net += sums[0] * area;
-        self.budget.sfc_net += sums[1] * area;
-        self.budget.precip += sums[2] * area;
-        self.budget.evap += sums[3] * area;
     }
 
     /// Whether the hyperdiffusion's kinetic-energy loss is tracked (world physics) or
@@ -684,6 +622,9 @@ impl Model for Primitive {
         if let Some(o) = self.surface.as_ref().and_then(|s| s.wind_ocean.as_ref()) {
             v["ocean"] = serde_json::to_value(&o.health).ok()?;
         }
+        if let Some(g) = &self.vegetation {
+            v["vegetation"] = g.report();
+        }
         Some(v)
     }
     fn enable_moisture_budget(&mut self, start: f64) -> Result<(), String> {
@@ -718,3 +659,5 @@ impl Model for Primitive {
 
 #[cfg(test)]
 mod tests;
+#[cfg(test)]
+mod vegetation_tests;

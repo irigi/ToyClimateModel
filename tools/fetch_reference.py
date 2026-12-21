@@ -24,6 +24,13 @@ writes regridded arrays to `reference/derived/`:
 - `SOURCES.md`: URL, download date, citation and licence of every source.
 - CERES EBAF TOA fluxes, CRE and cloud area (`*_ceres.npy`, monthly), for the P4 cloud
   comparison (`tools/cre_bands.py`).
+- `t<N>/potveg_*.npy`: Ramankutty & Foley (1999) potential vegetation as forest / grass /
+  desert (PV; class table in `docs/papers/potveg_rf99.md`): `potveg_frac` (3, nlat, nlon)
+  fractions of each cell's classified area, `potveg_class` its majority (0 none, 1 forest,
+  2 grass, 3 desert), `potveg_classified_area` the cell's share of all classified area, and the
+  `_open_desert` variants (open shrubland counted as desert) and `_claussen` (Claussen 1998's
+  grouping: savanna and dense shrubland as forest; reported only). `--potveg` fetches the source
+  alone (with its note `raw/potveg_rf99/SOURCE.md`) and makes only these.
 - IBTrACS v04r01 tropical cyclone best tracks since 1980 (raw netCDF only, read by
   `tools/storm_stats.py`; `--only ibtracs` fetches it alone).
 
@@ -206,6 +213,13 @@ SOURCES = {
         "HATS_global_CCl4.txt",
         "Montzka et al., NOAA GML HATS combined data set, CCl4 global means.",
         "public domain (NOAA GML)"),
+    "potveg_rf99": (
+        "https://sage-public-files.s3.amazonaws.com/global-potential-vegetation/potveg_nc.tar.gz",
+        "potveg_nc.tar.gz",
+        "Ramankutty, N. and Foley, J.A. (1999): Estimating historical changes in global land "
+        "cover: croplands from 1700 to 1992. Global Biogeochemical Cycles 13(4), 997-1027, "
+        "doi:10.1029/1999GB900046. SAGE global potential vegetation, 0.5 deg (vegtype_0.5.nc).",
+        "free download (SAGE dataset index); no licence text found"),
     "ibtracs": (
         "https://www.ncei.noaa.gov/data/international-best-track-archive-for-climate-"
         "stewardship-ibtracs/v04r01/access/netcdf/IBTrACS.since1980.v04r01.nc",
@@ -217,6 +231,12 @@ SOURCES = {
         "Version 4r01, subset since 1980, NOAA NCEI, doi:10.25921/82ty-9e16.",
         "publicly available from NOAA NCEI (no licence stated; citation requested)"),
 }
+
+# Ramankutty & Foley (1999) classes 1..15 -> 1 forest, 2 grass, 3 desert, 0 left out
+# (15 polar desert/rock/ice). Table and reasons: docs/papers/potveg_rf99.md (written before
+# any model map). POTVEG_OPEN_AS_DESERT: the sensitivity with 12 (open shrubland) as desert.
+POTVEG_CLASS = {1: 1, 2: 1, 3: 1, 4: 1, 5: 1, 6: 1, 7: 1, 8: 1,
+                9: 2, 10: 2, 11: 2, 12: 2, 13: 2, 14: 3, 15: 0}
 
 
 def download(names, force=False):
@@ -439,6 +459,80 @@ def beck_kg():
     return np.roll(a, -shift, axis=1), lat, np.mod(np.roll(lon, -shift), 360.0)
 
 
+def potveg():
+    """Ramankutty & Foley (1999) 0.5° classes (lat, lon), 0 = no data; lat/lon in degrees,
+    column 0 at 0°E."""
+    import tarfile
+    import netCDF4
+
+    d = RAW / "potveg_rf99" / "extract"
+    nc_file = d / "vegtype_0.5.nc"
+    if not nc_file.exists():
+        d.mkdir(exist_ok=True)
+        with tarfile.open(raw("potveg_rf99")) as t:
+            m = t.getmember("vegtype_0.5.nc")
+            t.extract(m, d, filter="data")
+    with netCDF4.Dataset(nc_file) as f:
+        v = np.ma.filled(f.variables["vegtype"][0, 0].astype(np.float64), 0.0)
+        lat = np.asarray(f.variables["latitude"][:], float)
+        lon = np.asarray(f.variables["longitude"][:], float)
+    v[(v < 1) | (v > 15)] = 0
+    c = v.astype(int)
+    order = np.argsort(np.mod(lon, 360.0))
+    return c[:, order], lat, np.mod(lon, 360.0)[order]
+
+
+def potveg_maps(truncs):
+    """Forest/grass/desert fractions of the classified area of each Gaussian cell, its
+    majority class, and the check of the class areas against the 0.5° source (within 2 %
+    of land, guide docs/plans/guides/vegetation-3d.md step 6)."""
+    c, lat, lon = potveg()
+    w = np.cos(np.radians(lat))[:, None] * np.ones(len(lon))[None, :]
+    report = []
+    # _claussen: the grouping of Claussen (1998, Table 1): savanna and xerophytic woods/shrub as
+    # forest; R&F has no xerophytic class, dense shrubland (11) taken for it (an assumption).
+    # Reported only, never the judged score (owner, 2026-12-18).
+    variants = {"": {}, "_open_desert": {12: 3}, "_claussen": {9: 1, 11: 1}}
+    for tag, change in variants.items():
+        open_as_desert = bool(tag)
+        table = dict(POTVEG_CLASS)
+        table.update(change)
+        lut = np.zeros(16, int)
+        for k, t in table.items():
+            lut[k] = t
+        t3 = lut[c]
+        src = np.array([(w * (t3 == i)).sum() for i in (1, 2, 3)])
+        src = src / src.sum()
+        for t in truncs:
+            j, k, ww, nlat, nlon = bin_index(lat, lon, t)
+            cell = (j[:, None] * nlon + k[None, :]).ravel()
+            area = np.zeros((4, nlat * nlon))
+            np.add.at(area, (t3.ravel(), cell), w.ravel())
+            classified = area[1:].sum(axis=0)
+            with np.errstate(invalid="ignore", divide="ignore"):
+                frac = area[1:] / classified
+            maj = np.where(classified > 0, frac.argmax(axis=0) + 1, 0)
+            # share of each class on the grid: majority class, weighted by classified area
+            grid = np.array([(classified * (maj == i)).sum() for i in (1, 2, 3)])
+            grid = grid / grid.sum()
+            d = DERIVED / f"t{t}"
+            d.mkdir(parents=True, exist_ok=True)
+            np.save(d / f"potveg_frac{tag}.npy",
+                    np.nan_to_num(frac).reshape(3, nlat, nlon).astype(np.float32))
+            np.save(d / f"potveg_class{tag}.npy", maj.reshape(nlat, nlon).astype(np.int8))
+            if not open_as_desert:
+                np.save(d / "potveg_classified_area.npy",
+                        (classified / classified.sum()).reshape(nlat, nlon).astype(np.float32))
+            diff = grid - src
+            ok = np.all(np.abs(diff) <= 0.02)
+            report.append((tag or "main", t, src, grid, ok))
+            print(f"potveg{tag} t{t}: source forest/grass/desert "
+                  f"{src[0]:.4f}/{src[1]:.4f}/{src[2]:.4f}, grid majority "
+                  f"{grid[0]:.4f}/{grid[1]:.4f}/{grid[2]:.4f}, largest difference "
+                  f"{np.abs(diff).max():.4f} of land -> {'PASS' if ok else 'FAIL'} (2 %)")
+    return report
+
+
 # ---------------------------------------------------------------------------------------
 # derived fields
 
@@ -533,11 +627,15 @@ def main():
     ap.add_argument("--download-only", action="store_true")
     ap.add_argument("--force", action="store_true", help="download again")
     ap.add_argument("--truncations", type=int, nargs="+", default=[21, 42])
+    ap.add_argument("--potveg", action="store_true",
+                    help="only the potential vegetation map (PV, guide step 6)")
     ap.add_argument("--crust1", action="store_true", help="only CRUST1.0's crust type (P10 G2)")
     ap.add_argument("--only", nargs="+", choices=sorted(SOURCES),
                     help="download only these sources, each with a note raw/<source>/SOURCE.md "
                     "(nothing is derived; derived/SOURCES.md is left alone)")
     a = ap.parse_args()
+    if a.potveg:
+        a.only = ["potveg_rf99"]
     if a.crust1:
         a.only = ["crust1_type"]
     # optional sources (OPTIONAL) only when named with --only
@@ -551,10 +649,13 @@ def main():
             (RAW / name / "SOURCE.md").write_text(
                 f"# {name}\n\n- URL: {url}\n- downloaded: {stamp}\n- citation: {cit}\n"
                 f"- licence: {lic}\n")
+        if a.potveg and not a.download_only:
+            potveg_maps(a.truncations)
         if a.crust1:
             write_crust1()
     elif not a.download_only:
         derive(a.truncations)
+        potveg_maps(a.truncations)
 
 
 if __name__ == "__main__":
