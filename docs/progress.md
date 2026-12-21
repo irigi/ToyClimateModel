@@ -5960,6 +5960,53 @@ Started **2026-12-20 16:28** (CET) by `out/q56/coupled_continue.sh` (nohup): scr
   6 h at most for the viewer year. From c3's numbers the ±0.3 W m⁻² test is expected to pass in 30–40 years, so in c6
   or c7, at about 293.2–293.4 K, if the estimate holds.
 
+### Coupled segment c4 (years 80–90): done, not equilibrated, the warming slowing (recorded 2026-12-21)
+`out/q56/coupled/c4`, from c3's restart. It ended rc 0 at 05:17 on 2026-12-21 (46 119 s = **12.8 h wall**, 8 threads).
+The script went on to c5 at 05:17 (running, not touched). Numbers from `out/q56/coupled/chain.log` and
+`tools/equilibrium.py` (run again on c4 for this entry: same output as in the log), sea ice as for c1–c3.
+
+**Measured:**
+- **Annual global T_s, years 81–90:** 292.376 292.470 292.447 292.374 292.419 292.477 292.530 292.539 292.486 292.489 K.
+  **Final year 292.49 K** (c3's last 292.38). Segment mean 292.46 K (c3 292.23).
+- **Drift +0.13 K/decade** (trend +0.0128 K/yr; limit 0.02, **met**; c3 +0.35, c2 +0.42, c1 +0.83).
+- **Net TOA +0.596 W m⁻²** (c3 +0.873), closure residual +0.020, so TOA − residual is +0.575 (limit ±0.3, **not met**).
+  Deep-ocean uptake 0.53 W m⁻² (c3 0.82). The tool's verdict, quoted:
+  `TOA − residual     +0.575 W/m²  (|·| ≤ 0.3: no)` / `NOT EQUILIBRATED`.
+- **Surface heat residual 2.3e-10 W m⁻²** (largest over a row interval 6.4e-9; c1–c3 2.5e-10 to 3.4e-10; stop limit 1e-3).
+- **Run health** (`run_health.json`): spectral Courant max 0.795, **0 steps above the limit**, 0 above the warning level;
+  vertical Courant max 0.849, 0 steps above the limit, 11 above the warning level. Ocean: largest η 263, no limited cells.
+- **Sea ice** (climatology of years 81–90; the same quantity as c1–c3, Σ sic × cell area, Gaussian weights; it reproduces
+  c3's 6.76 / 0.36 exactly):
+
+  | | annual mean | min / max |
+  |---|---|---|
+  | NH | 6.12 million km² | 0.10 (Sep) / 14.02 (Mar) |
+  | SH | 0.34 million km² | 0.24 (Feb) / 0.50 (Sep) |
+
+  For reference, the extent (cells with sic ≥ 0.15) is NH 7.70 (0.17 Sep / 15.65 Mar), SH 0.37; c3's was NH 8.11, SH 0.39.
+  The four segments' NH area means: 8.51, 7.54, 6.76, 6.12.
+- Years outside 284–292 K: all 10 (logged only; no band stop in the continuation).
+
+| segment | years | T_s first → last (K) | drift (K/decade) | net TOA (W m⁻²) | deep-ocean uptake | NH / SH ice (million km²) |
+|---|---|---|---|---|---|---|
+| c1 | 51–60 | 290.74 → 291.59 | +0.83 | +1.92 | 1.54 | 8.51 / 0.43 |
+| c2 | 61–70 | 291.63 → 291.995 | +0.42 | +1.20 | 1.11 | 7.54 / 0.38 |
+| c3 | 71–80 | 292.08 → 292.38 | +0.35 | +0.87 | 0.82 | 6.76 / 0.36 |
+| c4 | 81–90 | 292.38 → 292.49 | +0.13 | +0.60 | 0.53 | 6.12 / 0.34 |
+
+**Expected (an estimate, not a measurement), by the c3 method.** The method: the fall of net TOA per kelvin between
+consecutive segment means (means of the ten annual T_s) gives a feedback λ; the equilibrium is the last year's T_s plus
+the net TOA left divided by λ, over the range of the last two λ. With three-decimal means, λ was 1.14 (c1→c2), 0.81
+(c2→c3) and **1.20 W m⁻² K⁻¹ (c3→c4**: TOA −0.277 for +0.230 K). With +0.596 W m⁻² left and λ 0.81–1.20: **0.50–0.73 K
+more, an equilibrium near 293.0–293.2 K** (c3's estimate 293.2–293.4 K; lower by about 0.2 K). A straight line of net TOA
+against the four segment means gives slope −1.03 and 293.04 K. Net TOA fell by a factor of 0.68 in this decade (0.63,
+0.73 before), an e-folding time of about 26 years; TOA − residual would reach 0.3 W m⁻² about 17 years after c4's
+window centre, so the 10-year test is expected to pass in c6 or c7, as expected at the start. The trend test already passes.
+
+**Not done:** no figure, no maps beyond the global numbers and the sea-ice sums; the 12.8 h wall (c1–c3: 8.4–11.1 h) was
+not looked into (vegetation runs were expected beside it until about 23:00, not checked). Analysis only, Python niced
+with at most 2 threads; no program in `out/q56` and no running process was touched.
+
 ## 2026-12-19 (Q56-7) — Owner rulings on the slab checkpoint: the 44 stations in the viewer cases; the second viewer year, the gate Earth (branch `q56-stations`)
 
 - **Ruling 1:** the 4.91 K per doubling is recorded in READ THIS FIRST as a known limitation. No retuning.
