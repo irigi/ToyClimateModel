@@ -6790,6 +6790,111 @@ The note is [p10-q170-old-margins.md](plans/p10-q170-old-margins.md).
     there.
 - **Checks:** docs and one Python tool only; no Rust changed.
 
+## 2026-12-20 (late) — Coordinator rulings: Q203, the reviews of #120 and #103, R8 (land ice, corrected 2026-12-21), the Earth view4–7 cases
+
+Coordinator (Opus, after the advisor's handover), under docs/owner-rules.md rule 3; nothing here
+changes a default, a criterion's status or SPEC.md.
+
+- **Q203 (relief, #120):** keep option (a), the global volume factor, now. A volume hold confined to
+  the coastal band is infeasible on Earth (c 0.82, changes up to 3478 m against a band RMS of 882 m);
+  the global factor moves Earth's peaks by at most −240 m. Next in this line: measure option (c), a
+  wider smooth weight. The grid-convergence test stays NOT MET.
+- **#120 review:** fixes done (cap is a bound, undo keeps the area, off is the path without the step,
+  refit A 0.85 → 0.90 in docs/tuning.md); CI green; ready for the merger.
+- **#103 review (vegetation), rulings R8–R12:** R9–R12 done on pv-3d (restart tests before the
+  diagnosed start and for the synchronous path; ragged veg_steps refused, the f64 packing's single
+  padding zero accepted; physics_step split out, primitive/mod.rs 730 → 662 lines; origin/main merged;
+  `scripts/regress --against origin/main --threads "1 4"` PASS, 18 comparisons, at 52bf80c against
+  6ef662f; the judged T42 map is labelled as produced by out/pv/toyclim_10a = vegetation on e1153d6).
+- **R8 (land ice), corrected 2026-12-21 on the owner's word.** The model has no land-ice description, so
+  a cold forest start vegetates all polar land (870 of 3568 land cells at T42). I first ruled option (a),
+  an observed Earth ice map (ETOPO 2022 surface − bedrock, draft PR #129). **The owner pointed out that
+  (a) breaks the first principle of the handover (§1, one general model: no Earth-only variant). It is
+  withdrawn and #129 is closed unmerged.** Ruled instead: option (c). Glacier stays the model's own
+  state as the accepted design defines it (snow ≥ snow_cap). The model's growing-degree rule removes the
+  start's polar vegetation at the first jump (segment 1, jump 1), and the two-start test compares end
+  states with this recorded. Question 182 records that the cap is never reached in runs of decades
+  without ice-sheet physics. Any remedy is general, sourced physics as its own step, never a map.
+- **Audit of my own rulings against the handover (owner's request, 2026-12-21):**
+  - **Sources first:** my R8 reason ("PMIP prescribes ice sheets") was from memory, not from a paper I
+    opened; it is withdrawn with the ruling.
+  - **Second opinions:** a ruling that adds an input to the model should have gone to a fresh session
+    without my answer (handover §7); I did not do that.
+  - **Rulings written into the log at once:** these were batched several hours late. From now on each
+    ruling goes into the log when it is given.
+  - **What was followed:** prompts in the handover's format; evidence asked for, not conclusions; an
+    independent review of #103 by a fresh session; criteria not weakened (Q129, DTR, rain and Ben 1
+    stay NOT MET); exoplanet failures recorded, never tuned.
+  - **Rule for coordinator rulings from now on:** before any ruling that adds an input, a key or a
+    scheme, check it against handover §1 (one general model, Earth tuning only, sources first) and
+    record that check in the ruling.
+- **Review of my merged rulings (owner's request, 2026-12-21; PRs #127, #128, #111):**
+  - **Criterion statuses that I closed without the owner.** Owner rule 4 gives any change of a criterion's status to
+    the owner. Rule 1 lets a session only propose "record as NOT MET and close"; the closing waits for the owner. So
+    the following, given by me in the maps entry (#128) and the planets entry (#111), are **proposals to the owner,
+    not closed**:
+    - question 129's correlation row NOT MET (R1);
+    - wind95 MET 13/17 (R3);
+    - DTR NOT MET (R4);
+    - rain rows NOT MET (R5).
+    The work built on them stands: `--orographic` stays off, which changes no default. These rows sit under "For the
+    owner" below.
+  - **Planets R2 (a benchmark is judged on the current default model, both ways).** The rule stays as my proposal.
+    It is symmetric and was fixed before item 7 ran. But applying it changes a criterion's status: obliquity 90° NOT
+    MET of 2026-12-15 would become MET if the rerun passes. So **each status change it implies goes to the owner**,
+    with both numbers side by side.
+  - **Ruling 3 (three failed benchmarks).** It was given by the owner. Its basis should have been quoted in full:
+    - SPEC.md §9 P7 says "more than two failures block P8";
+    - owner rule 2 says a failure blocks only where later work would build on a wrong number;
+    - owner rule 3 allows P8's tools to be built.
+    So "P8 is not accepted; its tools are built" rests on rules 2 and 3. **Whether P8 work may continue past its
+    tools while P7 has three failures is the owner's question**, listed below.
+  - **Item 9's hypothesis.** It was handed to the planets session as "the leading hypothesis". Per handover §7 the
+    deciding rerun (vertical MSE flux at 400–600 hPa, 1 and 3 bar) is briefed with the measurement only, no
+    expected answer, and the night-side budget of item 1 likewise.
+  - **Checked and kept:** ruling 1 (coupled continuation, Earth unchanged); ruling 2 (default stays off); ruling 4
+    (question 170 (c), papers first); ruling 7 and the ranked limitations (evidence only, nothing changed). None of
+    them adds an Earth-only input. The obvious check stays honest: a range limit (g = 4 at 0.408 bar, S0 = 2000)
+    is a run that could not finish, not one that disagreed.
+- **For the owner (rule 4), from this review** (all four ruled below on the owner's delegation of 2026-12-21):
+  1. Close or reopen, one by one: Q129 correlation NOT MET, wind95 MET, DTR NOT MET, rain rows NOT MET
+     (P8 step 9 entry).
+  2. Planets R2: may a benchmark's status follow the current default model, both ways?
+  3. With three failed P7 benchmarks, does P8 continue past its tools (SPEC.md: "block P8"), or stop at its tools?
+- **Owner, 2026-12-21: "it is your role to guide the agents through these decisions. Please decide and go
+  ahead."** The owner delegated the four open points below to the coordinator. Each is ruled on its evidence and
+  checked against handover §1: no criterion loosened, no Earth-only input, verdict rules fixed before results.
+  1. **Question 183 (PV stopping rule).**
+     - Two more jumps (5 and 6) on the same binary (`out/pv/toyclim_10a`) and case, from segment 3's restart.
+       Each is about 4–5 h at 4 threads, niced, and starts after item 7 ends.
+     - **PV map row MET only if the score is ≥ 60 % at each of jumps 4, 5 and 6; otherwise NOT MET.** This is fixed
+       now, before jumps 5–6 exist.
+     - The single-cell rule (largest < 0.01) is kept and reported as "not converged by the rule". The land-mean
+       change, the 95th percentile and the oscillating cells are reported for every jump.
+     - No tolerance is changed, and no more jumps are added after the result is seen.
+  2. **P8 step 9 verdicts: closed as proposed (owner rule 1, causes measured).**
+     - Q129's correlation row: NOT MET (1/4).
+     - Wind95: MET (13/17).
+     - DTR: NOT MET (the model's near-surface diurnal range is 3.1 K too small at all 35 stations; the cause lies in
+       Earth physics, outside P8's code).
+     - Rain rows: NOT MET (model/GPCP median 1.47 at the station cells: the excess is the model's climate, not the
+       scoring; only 2 of 17 held-out stations scorable).
+     - Questions 193 and 194 stay as recorded.
+  3. **Planets R2: adopted.** A benchmark is judged on the current default model, both ways, with the older result
+     kept beside it. One model for all planets means the benchmarks test the model as it is now.
+  4. **P8 with three failed P7 benchmarks.**
+     - P8 continues on Earth. Its rows score Earth against Earth observations and build on no exoplanet number
+       (owner rule 2).
+     - **P8 is not declared accepted while P7 has more than two failures** (SPEC.md §9 P7, "more than two failures
+       block P8").
+     - Any P8 product made for a non-Earth world carries the three failed regimes on its label: the night side of a
+       tidally locked planet (item 1); the response to surface pressure (item 9); a dry nitrogen planet around an
+       M dwarf (Ben 1).
+     - SPEC.md is not edited.
+- **Earth coupled run:** case files `coupled_t42_c{4..7}.toml` and `coupled_t42_view{4..7}.toml`
+  (commit 2b67a29) accepted; view7 differs from view3 only in description, length, weather start and
+  climatology start.
+
 ## Open questions for the owner
 
 Latest ruling each; history in [open-questions.md](progress/open-questions.md), closed ones in
