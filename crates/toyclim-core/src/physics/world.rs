@@ -12,6 +12,7 @@ const GRAY_KEYS: &[&str] = &[
     "latitude_dependence",
     "f_linear",
     "tau_q",
+    "lw_form",
     "tau_sw",
     "albedo",
     "t_surface_default",
@@ -331,6 +332,12 @@ pub fn build_world(
                 )?,
                 f_linear: num(&r.params, "f_linear", d.f_linear)?,
                 tau_q: num(&r.params, "tau_q", d.tau_q)?,
+                lw_form: match r.params.get("lw_form") {
+                    None => d.lw_form,
+                    Some(v) => crate::physics::radiation::LwForm::parse(
+                        v.as_str().ok_or("[radiation] lw_form: expected a string")?,
+                    )?,
+                },
                 tau_sw: num(&r.params, "tau_sw", d.tau_sw)?,
                 reflectance: num(&r.params, "reflectance", d.reflectance)?,
                 albedo: num(&r.params, "albedo", d.albedo)?,

@@ -7,6 +7,7 @@
 //! cells (a display choice, stated in the legend).
 
 use super::archive::RunArchive;
+use super::height;
 use super::koppen;
 use super::regrid::CubicRegridder;
 use super::relief::Relief;
@@ -16,10 +17,6 @@ use crate::grid::PointSampler;
 use crate::physics::Condensable;
 use std::path::Path;
 
-/// Standard lapse rate used only to reduce temperature to sea level for display
-/// \[K m⁻¹\] (the classic atlas convention; the model's own lapse rate comes with P8).
-pub const DISPLAY_LAPSE: f64 = 0.0065;
-
 /// One of the explorer's maps.
 #[derive(Debug, Clone, PartialEq)]
 pub enum Product {
@@ -27,7 +24,9 @@ pub enum Product {
     /// is 365.25 days and a month a twelfth of that on every planet (the atlas limits are
     /// Earth amounts).
     Rainfall,
-    /// Near-surface air temperature \[°C\], actual or reduced to sea level.
+    /// Near-surface air temperature \[°C\], actual or reduced to sea level (with the model's
+    /// own lapse rate, [`height`]). "Actual" is at the model's surface, or at the drawn
+    /// ground with [`Explorer::set_ground`].
     Temperature { sea_level: bool },
     /// Near-surface relative humidity \[%\].
     Humidity,
@@ -97,7 +96,13 @@ pub struct PointClimate {
     pub koppen: Option<usize>,
     /// Model orography at the point \[m\].
     pub orography: f64,
+    /// The drawn ground's height \[m\] that `t` (and the class) is corrected to with
+    /// [`Explorer::set_ground`]; None: `t` is at the model's surface.
+    pub ground: Option<f64>,
 }
+
+/// Γ, the model's surface height and the drawn ground's height on the display grid.
+type GroundTerms = Result<(Vec<f32>, Vec<f32>, Vec<f64>), String>;
 
 /// A saved run prepared for the explorer.
 pub struct Explorer {
@@ -110,6 +115,8 @@ pub struct Explorer {
     view: CubicRegridder,
     pub relief: Relief,
     koppen_cache: Option<Vec<f32>>,
+    /// Values at the drawn ground ([`Explorer::set_ground`]).
+    ground: bool,
 }
 
 fn to_real(v: &[f32]) -> Vec<crate::Real> {
@@ -144,7 +151,71 @@ impl Explorer {
             regridder,
             relief,
             koppen_cache: None,
+            ground: false,
         })
+    }
+
+    /// Whether values can be shown at the drawn ground: the run has a heightmap and the
+    /// model's lapse rate ([`RunArchive::lapse`], computed here once if it was not yet).
+    pub fn ground_possible(&self) -> bool {
+        self.archive.heightmap.is_some() && self.archive.lapse().is_ok()
+    }
+
+    /// Temperature, climate classes, the point view, the meteogram and the planet's growing
+    /// season at the drawn ground (on) or at the model's surface (off, the default): one
+    /// correction, t − Γ (z_ground − z_model) with the model's lapse rate of the calendar month
+    /// ([`height`]; question 197). Display only; a clicked cell's value stays the model's.
+    pub fn set_ground(&mut self, on: bool) {
+        let on = on && self.ground_possible();
+        if on != self.ground {
+            self.ground = on;
+            self.koppen_cache = None;
+        }
+    }
+
+    pub fn ground(&self) -> bool {
+        self.ground
+    }
+
+    /// The calendar months of a selection (a snapshot: its own month).
+    fn months_at(&self, sel: TimeSel) -> Vec<usize> {
+        match sel {
+            TimeSel::Snapshot { step, .. } => vec![self.archive.month_of_step(step)],
+            s => self.months_of(s),
+        }
+    }
+
+    /// The model's lapse rate of month `m` on the display grid (the view's regridding), and
+    /// the model's surface height and the drawn ground's there.
+    fn ground_terms(&self, gamma: &[f64]) -> GroundTerms {
+        let g: Vec<f32> = gamma.iter().map(|&x| x as f32).collect();
+        let zm = self.regrid_view(&self.archive.orography());
+        let zt = self
+            .relief
+            .elev
+            .iter()
+            .zip(&self.relief.land)
+            .map(|(&e, &l)| height::drawn_height(e, l))
+            .collect();
+        Ok((self.regrid_view(&g), zm, zt))
+    }
+
+    /// Correct a display-grid temperature \[K or °C\] of month(s) with Γ to the drawn ground.
+    fn to_ground(&self, t: &mut [f32], gamma: &[f64]) -> Result<(), String> {
+        let (g, zm, zt) = self.ground_terms(gamma)?;
+        for (((x, g), zm), zt) in t.iter_mut().zip(&g).zip(&zm).zip(&zt) {
+            *x = height::t_at(*x as f64, *zm as f64, *zt, *g as f64) as f32;
+        }
+        Ok(())
+    }
+
+    /// The drawn ground's height at (lat, lon) \[degrees\]: the display pixel that holds it.
+    pub fn ground_height_at(&self, lat: f64, lon: f64) -> f64 {
+        let r = &self.relief;
+        let row = (((90.0 - lat) / 180.0 * r.height as f64) as usize).min(r.height - 1);
+        let col = ((lon.rem_euclid(360.0) / 360.0 * r.width as f64) as usize).min(r.width - 1);
+        let i = row * r.width + col;
+        height::drawn_height(r.elev[i], r.land[i])
     }
 
     /// Seconds of the monthly amounts: a twelfth of 365.25 days on every planet (the atlas
@@ -159,7 +230,9 @@ impl Explorer {
         let snap = matches!(sel, TimeSel::Snapshot { .. });
         match p {
             Product::Rainfall => a.has("precip", sel),
-            Product::Temperature { .. } => a.has("tas", sel),
+            Product::Temperature { sea_level: false } => a.has("tas", sel),
+            // reduced with the model's lapse rate: needs it (no fixed 6.5 K/km; question 197)
+            Product::Temperature { sea_level: true } => a.has("tas", sel) && a.lapse().is_ok(),
             Product::Humidity => match sel {
                 TimeSel::Snapshot { step, anomaly } => {
                     let s = TimeSel::Snapshot {
@@ -240,21 +313,29 @@ impl Explorer {
         } else {
             None
         };
-        Ok(self.rh_from(&q, &t, psl.as_deref(), orog))
+        Ok(self.rh_from(&q, &t, psl.as_deref(), orog, m))
     }
 
     /// Relative humidity \[0–1\] from specific humidity, temperature and sea-level
-    /// pressure (surface pressure from the hypsometric equation with the model orography).
-    fn rh_from(&self, q: &[f32], t: &[f32], psl: Option<&[f32]>, orog: &[f32]) -> Vec<f32> {
+    /// pressure (surface pressure from the hypsometric equation with the model orography and
+    /// the model's lapse rate of calendar month `m`; isothermal where the run has none).
+    fn rh_from(
+        &self,
+        q: &[f32],
+        t: &[f32],
+        psl: Option<&[f32]>,
+        orog: &[f32],
+        m: usize,
+    ) -> Vec<f32> {
         let planet = &self.archive.planet;
         let water = Condensable::water();
+        let gamma = self.archive.lapse().ok().map(|l| &l.gamma[m]);
         (0..q.len())
             .map(|i| {
                 let z = orog[i].max(0.0) as f64;
                 let tk = t[i] as f64;
                 let p0 = psl.map_or(planet.p0, |p| p[i] as f64);
-                let tbar = tk + 0.5 * DISPLAY_LAPSE * z;
-                let ps = p0 * (-planet.gravity * z / (planet.gas_constant * tbar)).exp();
+                let ps = height::ps_from_psl(p0, tk, z, gamma.map_or(0.0, |g| g[i]), planet);
                 (q[i] as f64 / water.qsat(planet, tk, ps)).clamp(0.0, 1.0) as f32
             })
             .collect()
@@ -279,7 +360,13 @@ impl Explorer {
         let nm = self.archive.nmonths();
         let t: Vec<Vec<f32>> = self.archive.monthly("tas")?.clone();
         let p: Vec<Vec<f32>> = self.archive.monthly("precip")?.clone();
-        let td: Vec<Vec<f32>> = t.iter().map(|f| self.regrid_view(f)).collect();
+        let mut td: Vec<Vec<f32>> = t.iter().map(|f| self.regrid_view(f)).collect();
+        if self.ground {
+            let l = self.archive.lapse()?.gamma.clone();
+            for (m, f) in td.iter_mut().enumerate() {
+                self.to_ground(f, &l[m])?;
+            }
+        }
         let pd: Vec<Vec<f32>> = p.iter().map(|f| self.regrid_view(f)).collect();
         let n = self.regridder.width * self.regridder.height;
         let mut tt = vec![0.0; nm];
@@ -368,6 +455,13 @@ impl Explorer {
                     .collect();
                 Ok(self.image(p, "class"))
             }
+            Product::Temperature { sea_level: false } if self.ground && !anomaly_sel(sel) => {
+                let (g, unit) = self.product_grid(p, sel)?;
+                let mut d = self.regrid_view(&g);
+                let gamma = self.archive.lapse()?.mean_of(&self.months_at(sel));
+                self.to_ground(&mut d, &gamma)?;
+                Ok(self.image(d, unit))
+            }
             _ => {
                 let (g, unit) = self.product_grid(p, sel)?;
                 Ok(self.image(self.regrid_view(&g), unit))
@@ -444,13 +538,19 @@ impl Explorer {
             }
             Product::Temperature { sea_level } => {
                 let mut g = a.field("tas", sel, 0)?;
-                let orog = a.orography();
-                for (x, z) in g.iter_mut().zip(&orog) {
-                    if !anomaly {
-                        *x -= 273.15;
-                    }
-                    if *sea_level && !anomaly {
-                        *x += (DISPLAY_LAPSE * z.max(0.0) as f64) as f32;
+                if !anomaly {
+                    g.iter_mut().for_each(|x| *x -= 273.15);
+                }
+                if *sea_level && !anomaly {
+                    // to 0 m with the model's lapse rate of the selection's months
+                    let months = match sel {
+                        TimeSel::Snapshot { step, .. } => vec![a.month_of_step(step)],
+                        s => self.months_of(s),
+                    };
+                    let a = &self.archive;
+                    let gamma = a.lapse()?.mean_of(&months);
+                    for ((x, z), gm) in g.iter_mut().zip(a.orography()).zip(gamma) {
+                        *x = height::t_at(*x as f64, z as f64, 0.0, gm) as f32;
                     }
                 }
                 Ok((g, "°C"))
@@ -473,7 +573,8 @@ impl Explorer {
                             None
                         };
                         let orog = a.orography();
-                        self.rh_from(&q, &t, psl.as_deref(), &orog)
+                        let m = a.month_of_step(step);
+                        self.rh_from(&q, &t, psl.as_deref(), &orog, m)
                     }
                 } else {
                     let orog = a.orography();
@@ -559,7 +660,19 @@ impl Explorer {
             (Some(m), true) => {
                 let t = self.archive.monthly("tas")?[m].clone();
                 let p = self.archive.monthly("precip")?[m].clone();
-                let (t, p) = (self.regrid(&t), self.regrid(&p));
+                let (mut t, p) = (self.regrid(&t), self.regrid(&p));
+                if self.ground {
+                    // the growing season at the drawn ground (the planet is always smooth)
+                    let gm: Vec<f32> = self.archive.lapse()?.gamma[m]
+                        .iter()
+                        .map(|&x| x as f32)
+                        .collect();
+                    let (g, zm) = (self.regrid(&gm), self.regrid(&self.archive.orography()));
+                    for (i, x) in t.iter_mut().enumerate() {
+                        let zt = height::drawn_height(self.relief.elev[i], self.relief.land[i]);
+                        *x = height::t_at(*x as f64, zm[i] as f64, zt, g[i] as f64) as f32;
+                    }
+                }
                 let ms = self.month_seconds();
                 (
                     Some(t.iter().map(|x| x - 273.15).collect::<Vec<f32>>()),
@@ -603,10 +716,21 @@ impl Explorer {
         let ms = self.month_seconds();
         let tm = self.archive.monthly("tas")?.clone();
         let pm = self.archive.monthly("precip")?.clone();
-        let t: Vec<f64> = tm
+        let mut t: Vec<f64> = tm
             .iter()
             .map(|f| s.sample(&to_real(f), nlon) - 273.15)
             .collect();
+        let ground = if self.ground {
+            // the one correction at the point: Γ and z_model with the weights of the samples
+            let pl = height::at_point(&self.archive, lat, lon)?;
+            let zt = self.ground_height_at(lat, lon);
+            for (x, g) in t.iter_mut().zip(&pl.gamma) {
+                *x = height::t_at(*x, pl.z_model, zt, *g);
+            }
+            Some(zt)
+        } else {
+            None
+        };
         let p: Vec<f64> = pm
             .iter()
             .map(|f| (s.sample(&to_real(f), nlon) * ms).max(0.0))
@@ -620,6 +744,7 @@ impl Explorer {
             t,
             p,
             orography: orog,
+            ground,
         })
     }
 }
@@ -753,6 +878,148 @@ mod tests {
         };
         assert_eq!(Explorer::cover_var(&e.archive, anom), "clt");
         assert!(!e.available(&Product::CloudBrightness, anom));
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    /// The drawn-ground view is the one correction t − Γ (z_ground − z_model) of
+    /// [`height`] (question 197): on land at 1500 m over a model surface at 500 m the
+    /// temperature is Γ × 1000 m colder, over the sea (drawn at 0 m) Γ × 500 m warmer; where
+    /// the ground is at the model's height nothing changes; the point view and the class
+    /// follow; with the view off every product is bit for bit what it was; a run without
+    /// t850 has no drawn ground and no sea-level reduction (no fixed 6.5 K/km).
+    #[test]
+    fn ground_view_is_one_correction() {
+        let dir = super::super::archive::tests::fake_run("ground");
+        let n = 8 * 16;
+        let rate = |mm: f64| (mm / (365.25 * 86400.0 / 12.0)) as f32;
+        npy::write(
+            &dir.join("climatology/monthly_precip.npy"),
+            &vec![rate(60.0); 12 * n],
+            &[12, 8, 16],
+        )
+        .unwrap();
+        // tas 280 + m; t850 colder by 3 + m/2 K; p_s 1000 hPa
+        let t850: Vec<f32> = (0..12)
+            .flat_map(|m| std::iter::repeat_n(280.0 + m as f32 - 3.0 - 0.5 * m as f32, n))
+            .collect();
+        npy::write(
+            &dir.join("climatology/monthly_t850.npy"),
+            &t850,
+            &[12, 8, 16],
+        )
+        .unwrap();
+        npy::write(
+            &dir.join("climatology/monthly_ps.npy"),
+            &vec![100000.0f32; 12 * n],
+            &[12, 8, 16],
+        )
+        .unwrap();
+        npy::write(
+            &dir.join("fields/orog_000000.npy"),
+            &vec![500.0f32; n],
+            &[8, 16],
+        )
+        .unwrap();
+        // heightmap 16 x 32: the northern half land at 1500 m, the southern half sea 1000 m deep
+        let h: Vec<f32> = (0..16 * 32)
+            .map(|k| if k / 32 < 8 { 1500.0 } else { -1000.0 })
+            .collect();
+        npy::write(&dir.join("heightmap.npy"), &h, &[16, 32]).unwrap();
+        let m = dir.join("meta.json");
+        let mut meta: serde_json::Value =
+            serde_json::from_str(&std::fs::read_to_string(&m).unwrap()).unwrap();
+        meta["config"]["surface"] =
+            serde_json::json!({"heightmap": dir.join("heightmap.npy").to_string_lossy()});
+        std::fs::write(&m, meta.to_string()).unwrap();
+
+        let mut e = Explorer::open(&dir, 32, 16).unwrap();
+        assert!(e.ground_possible());
+        let t = Product::Temperature { sea_level: false };
+        let sel = TimeSel::Month(3);
+        let off = e.product(&t, sel).unwrap().data;
+        let koff = e.product(&Product::Koppen, TimeSel::Year).unwrap().data;
+        let poff = e.point(45.0, 10.0).unwrap();
+        let soff = e.surface_rgba(sel).unwrap();
+        let gamma = e.archive.lapse().unwrap().gamma[3][0];
+        assert!(gamma > 0.0 && gamma < 0.0098, "{gamma}");
+        e.set_ground(true);
+        assert!(e.ground());
+        let on = e.product(&t, sel).unwrap().data;
+        let (land, sea) = (5 * 32 + 3, 12 * 32 + 3);
+        let want_land = height::t_at(off[land] as f64, 500.0, 1500.0, gamma);
+        let want_sea = height::t_at(off[sea] as f64, 500.0, 0.0, gamma);
+        assert!(
+            (on[land] as f64 - want_land).abs() < 1e-4,
+            "{} {want_land}",
+            on[land]
+        );
+        assert!(
+            (on[sea] as f64 - want_sea).abs() < 1e-4,
+            "{} {want_sea}",
+            on[sea]
+        );
+        assert!(on[land] < off[land] && on[sea] > off[sea]);
+        // the point view: every month by its own Γ; the class from the corrected climate
+        let pon = e.point(45.0, 10.0).unwrap();
+        assert_eq!(pon.ground, Some(1500.0));
+        assert_eq!(poff.ground, None);
+        let l = e.archive.lapse().unwrap().clone();
+        for mo in 0..12 {
+            let want = height::t_at(poff.t[mo], 500.0, 1500.0, l.gamma[mo][0]);
+            assert!((pon.t[mo] - want).abs() < 1e-9, "month {mo}");
+        }
+        assert_eq!(
+            pon.koppen,
+            Some(koppen::classify_place(&pon.t, &pon.p, e.seasonless()))
+        );
+        let kon = e.product(&Product::Koppen, TimeSel::Year).unwrap().data;
+        assert_ne!(kon, koff, "a kilometre colder changes the class somewhere");
+        // a cell value stays the model's
+        let (cv, ..) = e.cell_value(&t, sel, 45.0, 10.0).unwrap();
+        assert!((cv - (283.0 - 273.15)).abs() < 1e-4);
+        // off again: bit for bit what it was
+        e.set_ground(false);
+        assert_eq!(e.product(&t, sel).unwrap().data, off);
+        assert_eq!(
+            e.product(&Product::Koppen, TimeSel::Year).unwrap().data,
+            koff
+        );
+        assert_eq!(e.surface_rgba(sel).unwrap(), soff);
+        assert_eq!(e.point(45.0, 10.0).unwrap().t, poff.t);
+        // sea level: t + Γ z_model with the selection's Γ
+        let sl = e
+            .cell_value(&Product::Temperature { sea_level: true }, sel, 45.0, 10.0)
+            .unwrap()
+            .0;
+        assert!((sl - (cv + gamma * 500.0)).abs() < 1e-4, "{sl}");
+        // without t850: no drawn ground, no sea-level reduction
+        std::fs::remove_file(dir.join("climatology/monthly_t850.npy")).unwrap();
+        let mut e = Explorer::open(&dir, 32, 16).unwrap();
+        assert!(!e.ground_possible());
+        e.set_ground(true);
+        assert!(!e.ground());
+        assert!(!e.available(&Product::Temperature { sea_level: true }, sel));
+        assert_eq!(e.product(&t, sel).unwrap().data, off);
+        // the fields are there but no cell has 850 hPa in the lower troposphere (a 0.6-bar
+        // planet): no Γ, so neither the drawn ground nor sea level is offered (code review)
+        npy::write(
+            &dir.join("climatology/monthly_t850.npy"),
+            &t850,
+            &[12, 8, 16],
+        )
+        .unwrap();
+        npy::write(
+            &dir.join("climatology/monthly_ps.npy"),
+            &vec![60000.0f32; 12 * n],
+            &[12, 8, 16],
+        )
+        .unwrap();
+        let mut e = Explorer::open(&dir, 32, 16).unwrap();
+        assert!(e.archive.lapse().is_err());
+        assert!(!e.ground_possible());
+        e.set_ground(true);
+        assert!(!e.ground());
+        assert!(!e.available(&Product::Temperature { sea_level: true }, sel));
         let _ = std::fs::remove_dir_all(&dir);
     }
 

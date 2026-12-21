@@ -1,4 +1,5 @@
-//! Köppen–Geiger classes after Peel, Finlayson & McMahon (2007, HESS 11, 1633–1644): a
+//! Köppen–Geiger classes after Peel, Finlayson & McMahon (2007, HESS 11, 1633–1644; Table 1,
+//! and p. 1637 for a place that meets both the "s" and "w" criteria): a
 //! port of `tools/koppen.py` (same rules, same codes, same generalisation to other
 //! calendars: "summer" is the half of the year, in consecutive months, with the highest
 //! mean temperature), and the 14 plain classes of the explorer legend (SPEC.md P9).
@@ -142,12 +143,21 @@ pub fn classify(t: &[f64], p: &[f64]) -> usize {
         });
     }
     let first = if tcold > 0.0 { "C" } else { "D" };
-    let second = if psdry < 40.0 && psdry < pwwet / 3.0 {
-        "s"
-    } else if pwdry < pswet / 10.0 {
-        "w"
-    } else {
-        "f"
+    let dry_s = psdry < 40.0 && psdry < pwwet / 3.0;
+    let dry_w = pwdry < pswet / 10.0;
+    let second = match (dry_s, dry_w) {
+        // both: Peel et al. (2007) p. 1637, "Cw assigned if the summer precipitation was
+        // greater than the winter precipitation" (also Ds/Dw); summer as above
+        (true, true) => {
+            if psum > pwin {
+                "w"
+            } else {
+                "s"
+            }
+        }
+        (true, false) => "s",
+        (false, true) => "w",
+        (false, false) => "f",
     };
     let third = if thot >= 22.0 {
         "a"
@@ -220,6 +230,23 @@ mod tests {
     /// (each month twice) gives the same class as 12 months; a calendar of one month does
     /// not fail and is classified from annual values, as is a planet without seasons
     /// (SPEC.md §9.4.9; owner, 2026-12-17).
+    /// Peel et al. (2007), Table 2 and p. 1637: Herberton Post Office meets both the Cs and
+    /// the Cw criteria; over 70 % of its rain falls in summer, so it is Cw (Cwa, Thot 23.3).
+    #[test]
+    fn both_dry_seasons_go_to_the_wetter_half() {
+        let p = [
+            238.4, 229.7, 214.4, 86.0, 46.9, 33.3, 22.0, 18.2, 16.5, 25.3, 77.3, 137.9,
+        ];
+        let t = [
+            23.2, 22.8, 21.9, 20.0, 17.9, 16.0, 15.5, 16.5, 18.6, 21.0, 22.4, 23.3,
+        ];
+        assert_eq!(name(&t, &p), "Cwa");
+        // the same months with the rain in winter instead: Cs
+        let mut pw = p;
+        pw.rotate_left(6);
+        assert_eq!(name(&t, &pw), "Csa");
+    }
+
     #[test]
     fn any_number_of_months() {
         let places: [([f64; 12], [f64; 12]); 4] = [

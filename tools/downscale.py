@@ -5,7 +5,7 @@ classify Köppen climates there. The fine detail is statistical, not model outpu
 says so.
 
 Usage:
-    python tools/downscale.py out/<run> [--out DIR] [--res DEG] [--lapse model|K_PER_KM] [--data-root DIR]
+    python tools/downscale.py out/<run> [--out DIR] [--res DEG] [--data-root DIR]
 
 - The run is only read; everything is written to --out (default `out/maps/<run name>` under the
   current folder).
@@ -22,9 +22,11 @@ Usage:
   for the temperature at the model's height, not for the temperature at the real relief, which
   differs from it by Γ times the cell's mean of (z_fine − z_model) (recorded in downscaled.json);
   keeping the latter instead warms every valley under a mountain the filtered orography lowers.
-  Γ is the model's own lapse rate per cell and month (`tools/lapse_rate.py`, tas to 850 hPa),
-  interpolated bilinearly; a run without `t850` (or without `ps` and `psl`) falls back to a fixed
-  6.5 K/km, and its products say so. `--lapse K_PER_KM` forces a fixed value.
+  Γ is the model's own lapse rate per cell and month (`tools/lapse_rate.py`, tas to 850 hPa; computed by
+  the Rust code the viewer uses, `toyclim lapse`, question 197),
+  interpolated bilinearly; a run without the model's own Γ (no `t850`, no `ps` or `psl`, or no cell with
+  850 hPa in the lower troposphere) is refused with the reason: no fixed fallback and no option for another
+  value (question 197: any weather made below the cell uses the same model).
 - Precipitation (`precip`): bilinear, negatives clipped, then multiplied by a factor per cell and
   month so that the fine mean equals the model's value (the correction redistributes, it does not
   create water). A cell with model rain but no fine rain gets the model's value everywhere.
@@ -171,23 +173,20 @@ def output_grid(h, res):
     return nlat, 2 * nlat
 
 
-def lapse_field(world, lapse):
-    """Γ [K/m] per month and cell and a note: the model's own for lapse == "model" (fixed 6.5 K/km
-    if the run lacks the fields), else the fixed value [K/km]."""
-    nm = len(world.months)
-    if lapse != "model":
-        g = float(lapse) * 1e-3
-        return np.full((nm, world.nlat, world.nlon), g), f"fixed {float(lapse)} K/km (asked)"
+def lapse_field(world):
+    """Γ [K/m] per month and cell, the model's own, and a note. There is no other rule, not even on request: one
+    model for every value made below the cell (question 197, coordinator rulings of 2026-12-21). A run without the
+    model's own Γ is refused (ValueError), with no fixed 6.5 K/km fallback."""
     try:
         gam, invalid, note = lapse_rate.model_lapse(world)
         share = float(np.average(invalid.mean(axis=0).mean(axis=1), weights=world.weights))
         return gam, f"{note}; {share:.3f} of the area filled from neighbours (850 hPa not in the lower troposphere)"
     except (MissingField, ValueError) as e:
-        return (np.full((nm, world.nlat, world.nlon), 0.0065),
-                f"fixed 6.5 K/km: the model's own not available ({e})")
+        raise ValueError(f"downscaling refused: the model's own lapse rate is not available ({e}); there is no "
+                         "fixed fallback (question 197)") from e
 
 
-def downscale(world, out_dir, res=None, lapse="model", log=print, orographic_term=False, orographic_steps=None):
+def downscale(world, out_dir, res=None, log=print, orographic_term=False, orographic_steps=None):
     """Downscale `world` (a world_data.World) into out_dir. Returns the information written to
     downscaled.json, with the cell-mean check."""
     t0 = time.time()
@@ -209,7 +208,7 @@ def downscale(world, out_dir, res=None, lapse="model", log=print, orographic_ter
     n_neg = int((pr_model < 0).sum())
     pr = np.maximum(pr_model, 0.0) * koppen.EARTH_MONTH_S  # mm per twelfth of 365.25 days
     orog = world.orography()
-    gam, lapse_note = lapse_field(world, lapse)
+    gam, lapse_note = lapse_field(world)
     nm = tas.shape[0]
     cw = lon_weights(world.nlon, lon)
     mm = np.lib.format.open_memmap
@@ -262,9 +261,10 @@ def downscale(world, out_dir, res=None, lapse="model", log=print, orographic_ter
             lw = lat_weights(world.lat, lat[r0:r1])
             w = wpix[r0:r1]
             elev, land = relief.rows(r0, r1)
-            dz = bilinear(gam, lw, cw) * (elev - bilinear(orog, lw, cw))[None]  # K, the lapse term
+            gb, zm = bilinear(gam, lw, cw), bilinear(orog, lw, cw)[None]
+            dz = gb * (elev[None] - zm)  # K, the lapse term
             R = keep_mean_additive(bilinear(tas, lw, cw), tas[:, j, :], w, K, kcol)
-            T = R - dz
+            T = lapse_rate.t_at(R, zm, elev[None], gb)  # the one height correction (question 197)
             P = np.maximum(bilinear(pr, lw, cw), 0.0)
             if orographic_term:
                 P = np.maximum(P + O_tmp[:, r0:r1], 0.0)  # Smith & Barstad (40), the model's rain as P_inf
@@ -411,7 +411,6 @@ def main():
     ap.add_argument("run")
     ap.add_argument("--out", default=None, help="output folder (default out/maps/<run name>)")
     ap.add_argument("--res", type=float, default=None, help="output grid in degrees (default: the heightmap's)")
-    ap.add_argument("--lapse", default="model", help="'model' (the run's own, default) or a fixed K per km")
     ap.add_argument("--data-root", default=None, help="where relative input paths of the run start")
     ap.add_argument("--orographic", action="store_true",
                     help="add the orographic term of Smith & Barstad (2004) before the factor per cell (needs u850, v850, ps)")
@@ -422,7 +421,7 @@ def main():
     out = pathlib.Path(a.out or pathlib.Path("out/maps") / w.run.name)
     if out.resolve() == w.run.resolve() or w.run.resolve() in out.resolve().parents:
         raise SystemExit("--out inside the run folder: the run is only read")
-    info = downscale(w, out, a.res, a.lapse, orographic_term=a.orographic, orographic_steps=a.orographic_steps)
+    info = downscale(w, out, a.res, orographic_term=a.orographic, orographic_steps=a.orographic_steps)
     print("class  land-area fraction")
     for name, f in class_fractions(np.load(out / "koppen.npy", mmap_mode="r")).items():
         if f > 0.001:

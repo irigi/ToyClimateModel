@@ -29,6 +29,22 @@ Cases: `cases/bench/kaspi_showman2015/`.
 - Fig. 15c (mass sweep, no convection): equator-to-pole T_s difference ≈ 46 K at 0.3 bar, ≈ 42 K at
   1 bar, ≈ 37 K at 3 bar. Fig. 14b: equatorial T_s ≈ 295 K (0.3 bar), ≈ 301 K (1 bar), ≈ 305 K (3 bar).
 
+- Reread 2026-12-18 (arXiv:1407.6349v2, text via pdftotext, figures rendered at 110 dpi and read off, ±1.5–2 K;
+  for the guide's step B):
+  - §3.1 rotation, Fig. 8a (equator − pole T_s): ≈ 29 (Ω_E/8), 36 (1/4), 35.5 (1/2), 40 (1), 47 (2, ±2), 59 (4) K;
+    the dashed fit has a kink at Ω_E.
+  - §3.2 stellar flux, "equivalent to varying the distance to the parent star"; optical thickness "fixed as in the
+    reference climate". Fig. 11b, 100–3800 W m⁻², **not monotonic**: rises to ≈ 47 K near 750 W m⁻², then falls;
+    ≈ 45.5 (600), 46.5 (1000), 42 (≈ 1300), 31.5 (2000), 25 (2500) K. Fig. 10: 3800, 2100, 1360, 607, 342, 152 W m⁻²
+    (0.6–3 AU).
+  - §3.4 mean density 1000 (ice) to 7874 (iron) kg m⁻³ (Fig. 16 caption: 562–7874, g 1–16 m s⁻²): "the planet radius
+    is kept fixed to that of Earth, and we also keep Earth's atmospheric mass by varying the surface pressure
+    hydrostatically given the varying surface gravity, where g = 4π/3 Gρ [a]". Fig. 18a: equator − pole rises with
+    density, ≈ 20 K (≈ 450 kg m⁻³) to ≈ 52 K (≈ 11 000); at g = 4 (ρ 2246) ≈ 30.5 K, g = 9.8 ≈ 42.5 K, g = 16 (ρ 8985)
+    ≈ 49.5 K. "roughly a tripling ... between the ice-density planet and the iron-density planet". Hadley cells wider and
+    stronger with g (weaker than Held & Hou's g^1/2, g^3/2); jets move towards the Hadley edge.
+  - The density points and fluxes outside SPEC.md P-5 (g < 3 m s⁻²; S < 0.3 or > 1.5 S⊕) are not run.
+
 ## What the model can and cannot do (scouting)
 
 - No prescribed insolation profile: the P2 form with Δ_s = 1.2 (136 W m⁻² at the poles) cannot be

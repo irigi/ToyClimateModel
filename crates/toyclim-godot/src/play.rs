@@ -116,6 +116,8 @@ struct Shared {
     dir: PathBuf,
     size: (usize, usize),
     kind: Kind,
+    /// Values at the drawn ground (`Explorer::set_ground`), as on the main explorer.
+    ground: bool,
     steps: Vec<u64>,
     grid: Option<Arc<DetailGrid>>,
     /// Drawn hours on disk (read before drawing, written after).
@@ -170,11 +172,12 @@ impl Play {
     /// `steps`: the run's "Now" timeline (as the viewer indexes it); `size`: the display grid;
     /// `drawn`: for drawn detail (or storms), its grid, the disk cache of drawn hours and the
     /// storm tracks;
+    /// the map's kind with whether its values are at the drawn ground (`Explorer::set_ground`);
     /// `threads` 0: [`default_threads`]; `budget_mb`: the RAM for prepared hours.
     pub fn new(
         dir: PathBuf,
         size: (usize, usize),
-        kind: Kind,
+        (kind, ground): (Kind, bool),
         steps: Vec<u64>,
         drawn: Option<Drawn>,
         threads: usize,
@@ -191,6 +194,7 @@ impl Play {
             dir,
             size,
             kind,
+            ground,
             steps,
             grid,
             disk,
@@ -232,6 +236,11 @@ impl Play {
 
     pub fn kind(&self) -> &Kind {
         &self.shared.kind
+    }
+
+    /// Whether the hours are prepared at the drawn ground.
+    pub fn ground(&self) -> bool {
+        self.shared.ground
     }
 
     pub fn threads(&self) -> usize {
@@ -354,6 +363,9 @@ fn prepare(sh: &Arc<Shared>, i: usize) {
         let mut ex = sh.explorers.lock().unwrap().pop();
         if ex.is_none() {
             ex = Explorer::open(&sh.dir, sh.size.0, sh.size.1).ok();
+            if let Some(e) = ex.as_mut() {
+                e.set_ground(sh.ground);
+            }
         }
         // a panic in one hour makes it missing (as the explorer's own drawing does), and loses
         // that worker's copy of the run, not the worker
@@ -413,6 +425,7 @@ fn make(sh: &Shared, ex: &mut Explorer, step: u64) -> Result<Hour, String> {
                 if let Some(h) = HourStorms::read(&mut ex.archive, step, t)? {
                     let layer = h.layer(dg, t);
                     let radius = ex.archive.planet.radius;
+                    let paths = storm_paths(t, &ex.centre_steps(step));
                     add_storms(
                         &layer,
                         dg,
@@ -422,6 +435,7 @@ fn make(sh: &Shared, ex: &mut Explorer, step: u64) -> Result<Hour, String> {
                         &mut f.data,
                         iso.as_deref_mut(),
                         &mut centres,
+                        &paths,
                     );
                 }
             }
@@ -509,6 +523,52 @@ fn make(sh: &Shared, ex: &mut Explorer, step: u64) -> Result<Hour, String> {
 /// centre at each storm (`centres`: lat, lon, hPa, 2 = an invented storm's centre). The
 /// model's cell means stay (the storms' closure, [`StormLayer::at`]).
 #[allow(clippy::too_many_arguments)]
+/// The vortex centres of each track over the saved hours `steps` (unit vectors), by track
+/// id: where a storm's model low was during the hours the H and L marks are averaged over
+/// (`Explorer::centre_steps`).
+pub fn storm_paths(tracks: &[Track], steps: &[u64]) -> Vec<(u32, Vec<[f64; 3]>)> {
+    tracks
+        .iter()
+        .filter_map(|t| {
+            let pts: Vec<[f64; 3]> = t
+                .points
+                .iter()
+                .filter(|p| steps.contains(&p.step))
+                .map(|p| p.vortex.centre)
+                .collect();
+            (!pts.is_empty()).then_some((t.id, pts))
+        })
+        .collect()
+}
+
+/// Drop the model's L marks (`centres`: [lat°, lon°, hPa, kind] each, kind 0 a low) that are
+/// a storm's own low, drawn once as the storm: within `r0` \[m\] of its centre now or of
+/// where its model low was in any hour of `path` (the marks are found on the mean pressure
+/// of a day of hours, `Explorer::centre_steps`, so a moving storm's low lies along its path).
+pub fn drop_model_lows(
+    centres: &mut Vec<f64>,
+    centre: [f64; 3],
+    path: &[[f64; 3]],
+    r0: f64,
+    radius: f64,
+) {
+    let near = |la: f64, lo: f64| {
+        let (la, lo) = (la.to_radians(), lo.to_radians());
+        let x = [la.cos() * lo.cos(), la.cos() * lo.sin(), la.sin()];
+        std::iter::once(&centre)
+            .chain(path)
+            .any(|c| storms::angle(*c, x) * radius < r0)
+    };
+    let mut kept = Vec::with_capacity(centres.len());
+    for c in centres.chunks(4) {
+        if !(c[3] == 0.0 && near(c[0], c[1])) {
+            kept.extend_from_slice(c);
+        }
+    }
+    *centres = kept;
+}
+
+#[allow(clippy::too_many_arguments)]
 pub fn add_storms(
     layer: &StormLayer,
     dg: &DetailGrid,
@@ -518,6 +578,7 @@ pub fn add_storms(
     flow: &mut [f32],
     mut iso: Option<&mut [f32]>,
     centres: &mut Vec<f64>,
+    paths: &[(u32, Vec<[f64; 3]>)],
 ) {
     if layer.storms.is_empty() || level == WindLevel::P250 {
         return;
@@ -550,20 +611,50 @@ pub fn add_storms(
                 .get(row.min(h - 1) * w + col.min(w - 1))
                 .copied()
                 .unwrap_or(0.0);
-            // the model's own low there is the same low: drawn once, as the storm
-            let near = |la: f64, lo: f64| {
-                let (la, lo) = (la.to_radians(), lo.to_radians());
-                let x = [la.cos() * lo.cos(), la.cos() * lo.sin(), la.sin()];
-                storms::angle(s.centre, x) * radius < s.r0
-            };
-            let mut kept = Vec::with_capacity(centres.len());
-            for c in centres.chunks(4) {
-                if !(c[3] == 0.0 && near(c[0], c[1])) {
-                    kept.extend_from_slice(c);
-                }
-            }
-            *centres = kept;
+            let path = paths
+                .iter()
+                .find(|(id, _)| *id == s.id)
+                .map_or(&[][..], |(_, p)| p.as_slice());
+            drop_model_lows(centres, s.centre, path, s.r0, radius);
             centres.extend_from_slice(&[lat.to_degrees(), lon.to_degrees(), hpa as f64, 2.0]);
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn unit(lat: f64, lon: f64) -> [f64; 3] {
+        let (la, lo) = (lat.to_radians(), lon.to_radians());
+        [la.cos() * lo.cos(), la.cos() * lo.sin(), la.sin()]
+    }
+
+    /// Code review of 2026-12-21: the model's L of a moving storm, found on the day's mean
+    /// pressure, lies up to half a day's movement from the storm's centre now; it is the
+    /// same low when it lies near the storm's path over the averaged hours. Highs and far
+    /// lows stay.
+    #[test]
+    fn a_storms_own_low_is_dropped_along_its_path() {
+        let r = 6.371e6;
+        let r0 = 300e3;
+        // storm at 20° N 130° E now; 12 h earlier at 20° N 135° E (about 520 km east)
+        let now = unit(20.0, 130.0);
+        let path = [unit(20.0, 135.0), unit(20.0, 132.5), now];
+        let marks = vec![
+            20.0, 134.5, 990.0, 0.0, // the daily-mean low, near the path's start
+            20.0, 134.5, 1015.0, 1.0, // a high there (not a low)
+            40.0, 160.0, 995.0, 0.0, // a far low
+        ];
+        let mut c = marks.clone();
+        drop_model_lows(&mut c, now, &[], r0, r);
+        assert_eq!(
+            c.len(),
+            12,
+            "now only: the mean low is kept (the review's double L)"
+        );
+        let mut c = marks;
+        drop_model_lows(&mut c, now, &path, r0, r);
+        assert_eq!(c, vec![20.0, 134.5, 1015.0, 1.0, 40.0, 160.0, 995.0, 0.0]);
     }
 }

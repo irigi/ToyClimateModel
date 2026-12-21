@@ -27,9 +27,9 @@ RULE (written before the first run of this test, 2026-12-18):
    5 K/km between 2 m and 850 hPa gives 5 K/km to 1e-9 in every cell with p_s >= 900 hPa, from
    `ps` and also from `psl`; an inversion (-3 K/km) is kept; 20 K/km is capped at g/c_p; cells
    with p_s < 900 hPa are filled from their neighbours (5 K/km around them gives 5); a run without
-   `t850` downscales with the fixed 6.5 K/km and says so in downscaled.json.
+   `t850` is refused with the reason (amended 2026-12-21, question 197 ruling 1: no fixed 6.5 K/km fallback).
 9. (Added after the code review, 2026-12-18.) A 0.6-bar and a 5-bar planet, where 850 hPa is not
-   in the lower troposphere anywhere, downscale with the fixed 6.5 K/km and say why (no crash);
+   in the lower troposphere anywhere, are refused with the reason (no crash; amended 2026-12-21 as test 8);
    an all-land run without a heightmap (`all_land = true`) is land everywhere with --res.
 
 Usage: .venv/bin/python -I tools/test_downscale.py [--real] [--runs-root DIR]
@@ -61,9 +61,11 @@ def check(what, ok, detail=""):
         FAILS.append(what)
 
 
-def fake_world(d, nlat=8, nmonths=12, heightmap=True, orbit=None, fields=("tas", "precip"), lapse=None,
+def fake_world(d, nlat=8, nmonths=12, heightmap=True, orbit=None, fields=("tas", "precip"), lapse=0.0065,
                ps0=98000.0, all_land=False):
-    """A run folder on a small Gaussian grid with a synthetic heightmap 64 x 128."""
+    """A run folder on a small Gaussian grid with a synthetic heightmap 64 x 128. `lapse`: the synthetic
+    atmosphere's lapse rate between 2 m and 850 hPa (its t850 and ps are saved); None: no t850 (a run that
+    downscaling refuses, question 197)."""
     d.mkdir(parents=True)
     (d / "climatology").mkdir()
     (d / "fields").mkdir()
@@ -104,12 +106,14 @@ def fake_world(d, nlat=8, nmonths=12, heightmap=True, orbit=None, fields=("tas",
         tm = tas + 0.0065 * 400 / 2
         np.save(d / "climatology/monthly_psl.npy", ps * np.exp(9.80616 * 400 / (287.04 * tm)))
         tas = tas.astype(np.float64)
-        np.save(d / "climatology/monthly_tas.npy", tas)
+        if "tas" in fields:
+            np.save(d / "climatology/monthly_tas.npy", tas)
     np.save(d / "fields/orog_123456.npy", orog)  # no step 0, as a restarted segment
     meta = {"truncation": nlat // 2, "grid": {"nlat": nlat, "nlon": nlon, "lat": lat.tolist(),
                                                "lon": lon.tolist(), "mu": mu.tolist(), "weights": w.tolist()},
             "calendar": {"year": 365.25 * 86400, "months": [f"M{i}" for i in range(nmonths)]},
-            "planet": {"radius": 6.37122e6, "gravity": 9.80616},
+            "planet": {"name": "earth", "radius": 6.37122e6, "rotation_rate": 7.292e-5, "gravity": 9.80616,
+                       "gas_constant": 287.04, "cp": 1004.64, "p0": 100000.0},
             "config": {"orbit": orbit or {}, "surface": {"heightmap": str(d / "heightmap.npy") if heightmap else None,
                                                         "all_land": all_land}}}
     (d / "meta.json").write_text(json.dumps(meta))
@@ -177,10 +181,12 @@ def test_lapse(tmp):
     d, _ = fake_world(tmp / "lapse20", lapse=0.02)
     gam, _, _ = lapse_rate.model_lapse(world_data.open_run(d))
     check("8. 20 K/km capped at g/c_p", np.allclose(gam, 9.80616 / 1004.64), f"{gam.max() * 1e3:.3f} K/km")
-    d, _ = fake_world(tmp / "lapse_none")
-    info = downscale.downscale(world_data.open_run(d), tmp / "lapse_none_out", log=lambda s: None)
-    check("8. without t850: fixed 6.5 K/km, said so", "fixed 6.5" in info["method"]["lapse"]
-          and "t850" in info["method"]["lapse"], info["method"]["lapse"])
+    d, _ = fake_world(tmp / "lapse_none", lapse=None)
+    try:
+        downscale.downscale(world_data.open_run(d), tmp / "lapse_none_out", log=lambda s: None)
+        check("8. without t850: refused", False, "downscaled")
+    except ValueError as e:
+        check("8. without t850: refused, the reason named", "refused" in str(e) and "t850" in str(e), str(e))
     d, _ = fake_world(tmp / "lapse_ds", lapse=0.005)
     info = downscale.downscale(world_data.open_run(d), tmp / "lapse_ds_out", log=lambda s: None)
     means_ok(info, "synthetic with the model's lapse rate")
@@ -192,9 +198,10 @@ def test_review(tmp):
     for ps0, name in [(60000.0, "0.6 bar"), (500000.0, "5 bar")]:
         d, _ = fake_world(tmp / f"p{ps0}", lapse=0.005, ps0=ps0)
         try:
-            info = downscale.downscale(world_data.open_run(d), tmp / f"p{ps0}_out", log=lambda s: None)
-            note = info["method"]["lapse"]
-            check(f"9. {name}: fixed 6.5 K/km with the reason", "fixed 6.5" in note and "lower troposphere" in note, note)
+            downscale.downscale(world_data.open_run(d), tmp / f"p{ps0}_out", log=lambda s: None)
+            check(f"9. {name}: refused", False, "downscaled")
+        except ValueError as e:
+            check(f"9. {name}: refused with the reason", "refused" in str(e) and "lower troposphere" in str(e), str(e))
         except Exception as e:  # noqa: BLE001
             check(f"9. {name}: no crash", False, repr(e))
     d, _ = fake_world(tmp / "allland", heightmap=False, all_land=True)

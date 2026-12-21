@@ -271,9 +271,13 @@ func _apply() -> void:
 		var sb: Vector2 = hour[1 - cur]["sun"]
 		ex._set_param("sun_declination", lerpf(sa.x, sb.x, f))
 		ex._set_param("sun_lon", sa.y + f * wrapf(sb.y - sa.y, -180.0, 180.0))
-	var c: PackedFloat64Array = hour[cur if f < 0.5 else 1 - cur]["centres"]
-	if c != ex.centres:
-		ex.centres = c
+	# the marks move or fade from hour a to hour b with the mix (explorer.gd `fade_marks`)
+	var ca: PackedFloat64Array = hour[cur]["centres"]
+	var cb: PackedFloat64Array = hour[1 - cur]["centres"]
+	if ca != ex.centres or cb != ex.centres_next or absf(f - ex.centres_mix) > 0.005:
+		ex.centres = ca
+		ex.centres_next = cb
+		ex.centres_mix = f
 		ex.ui.marks.queue_redraw()
 	var n := BETWEEN_DRAWN if det else BETWEEN
 	if k == "winds":

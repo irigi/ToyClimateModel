@@ -1,0 +1,94 @@
+# Benchmark record, item 2, rotation sweep at one resolution (coordinator ruling on question 166, 2026-12-21: the
+# rotation trend is judged at T42 only; runs at Omega_E and 2 Omega_E approved). Copy of ks15_rot4_dt5_p2_t42.toml
+# (4 Omega_E, T42) with only: rotation_factor = 2.0, the description, and diagnostics_every = "1day" (output only,
+# so that tools/equilibrium.py can run; ruling 166). Physics, dt 5 min (KS15 state no time step; dt of the T42
+# timing case, stable at 4 Omega_E with spectral Courant <= 0.25), start, length 3000 d, climatology 1500-3000.
+# Binary: out/physfix/bin/toyclim_bench (5ab9daf, sha256 7908545e...b3f30b), the binary of the 4 Omega_E T42 run.
+# Measures (tools/gray_bench.py, unchanged): equator - pole T_s rows; jets = local maxima of the hemisphere-averaged
+# [u] on the level nearest sigma 0.2, above 5 m/s; Hadley edge = zero of psi at sigma ~0.5 poleward of the cell.
+#
+# Paper (Kaspi & Showman 2015, ApJ 804, 60; arXiv:1407.6349v2), quoted:
+# - Fig. 8a (p. 9): equator - pole T_s ~47 K at 2 Omega_E (read, +-2 K).
+# - p. 8: subtropical and eddy-driven jets "clearly separable for the cases with faster rotation rates"; Fig. 5
+#   (p. 7), 2 Omega_E row: two closed [u] maxima per hemisphere, near 17 deg (~200 hPa) and 39-40 deg (~120 hPa)
+#   (my reading of the contours at 500 dpi, +-3 deg, no printed count).
+# - Fig. 6a (p. 8, black): Hadley cell width ~18 deg.
+# Criterion (SPEC.md:726-727 sign and monotonicity; SPEC.md:1620-1624 jets and equator - pole increase with
+# rotation, Hadley cell narrows; values at Earth parameters by the spread rule, same physics: +-3 K, +-3 deg,
+# covering equator - pole, jets (number and latitude) and Hadley edge, ruling 166 (b)).
+# EXPECTED before the run (committed first; my expectation, not measured):
+# T21 gave 54.1 K, one jet at 24.9 deg (20 m/s), Hadley edge 23.3 deg. T42 lowered 4 Omega_E by 7.3 K, so I
+# expect 46-54 K here, between the Omega_E and 4 Omega_E T42 points (59.6 K); one or two jets at sigma 0.19
+# (two if T42 separates them as at 4 Omega_E); Hadley edge 16-22 deg, between Omega_E and 14.9 deg at 4 Omega_E.
+#
+schema = 2
+description = "Benchmark item 2, rotation sweep: Kaspi & Showman (2015) gray aquaplanet, Omega = 2 Omega_E, dt 5 min, P2 insolation, T42 L26, 3000 days (mean 1500-3000)"
+model = "primitive"
+dt = "5min"
+truncation = 42
+levels = "L26"
+length = "3000day"
+diagnostics_every = "1day"
+output_every = "500day"
+output_fields = ["ts", "precip", "ps"]
+initial_condition = { case = "jw06", perturbed = true }
+
+[star]
+t_eff = 5772.0
+luminosity = 0.99927
+mass = 1.0
+
+[orbit]
+semi_major_axis = 1.0
+eccentricity = 0.0
+obliquity = 0.0
+spin = "free"
+diurnal = false
+p2_insolation = 1.2
+instellation = 1360.0
+
+[planet]
+preset = "earth"
+rotation_factor = 2.0
+
+[atmosphere]
+surface_pressure = 100000.0
+composition = { N2 = 0.7808, O2 = 0.2095, Ar = 0.0093, CO2 = 0.0004 }
+
+[moisture]
+condensable = "water"
+initial = "tj16"
+saturation = "liquid"
+
+[radiation]
+scheme = "gray"
+tau_eq = 8.4
+tau_pole = 2.2
+latitude_dependence = true
+f_linear = 0.2
+tau_sw = 0.08
+reflectance = 0.0
+
+[boundary_layer]
+scheme = "kprofile"
+z0_ocean = [5e-3, 1e-5]
+
+[convection]
+scheme = "sbm"
+
+[surface]
+geography = "aquaplanet"
+
+[surface.ocean]
+model = "slab"
+mixed_layer_depth = 1.0
+albedo = 0.35
+initial = "tj16"
+
+[surface.sea_ice]
+enabled = false
+
+[climatology]
+start = "1500day"
+every = "6h"
+maps = ["ts", "tas", "precip", "evap", "pw", "olr", "asr", "t850", "u850", "v850", "u200", "shf", "lhf", "rlus", "rlds", "sfc_net"]
