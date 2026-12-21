@@ -214,6 +214,7 @@ func _check_views(where: String) -> void:
 				await _frames(2)
 				_report("%s: a click gives the model cell's value (%s view)" % [where, view],
 						ex.ui.point.text.contains("Model cell at") and ex.ui.point.text.contains("°C"), ex.ui.point.text)
+	await _check_ground(where)
 	ex.select_map(keep_map)
 	ex.pick(10.0, 20.0)
 	await _frames(2)
@@ -226,6 +227,47 @@ func _check_views(where: String) -> void:
 				not ex.ui.chart.visible and ex.ui.present_box.visible == (t != "") and (not host.known_fields.has("tas") or t.contains("temperature")), t)
 	if keep_pick == null:
 		ex._forget_pick()
+
+
+## The drawn-ground view (question 197): offered only where the run has a heightmap and the
+## model's lapse rate; it changes the temperature map over mountains, says how in the caption,
+## corrects the point chart to the ground's height, keeps a clicked cell's value the model's,
+## and switching back gives the model's surface again.
+func _check_ground(where: String) -> void:
+	var ex = host.explorer
+	if ex.archive == null:
+		return
+	var possible: bool = bool(ex.info.get("ground_possible", false))
+	ex.select_map("temperature")
+	await _frames(1)
+	_report(where + ": the drawn-ground view is offered only where it can be drawn",
+			ex.ui.view.is_item_disabled(2) == not possible, "possible %s" % possible)
+	if not possible or ex.reasons.get("temperature", "") != "":
+		return
+	ex.set_view(0)
+	await _frames(2)
+	var off: Dictionary = ex.archive.get_point(28.6, 86.9)
+	var cell_off: Dictionary = ex.archive.get_cell("temperature", ex.scale, ex.index, false, 28.6, 86.9)
+	ex.set_view(2)
+	await _frames(2)
+	var on: Dictionary = ex.archive.get_point(28.6, 86.9)
+	var cell_on: Dictionary = ex.archive.get_cell("temperature", ex.scale, ex.index, false, 28.6, 86.9)
+	_report(where + ": drawn ground: the view draws and says so",
+			ex.ground and ex.ui.view.selected == 2 and ex.last_status == "" and ex.ui.caption.text.contains(ex.VIEW_GROUND),
+			ex.last_status + " | " + ex.ui.caption.text)
+	var t_off: PackedFloat64Array = off.get("t", PackedFloat64Array())
+	var t_on: PackedFloat64Array = on.get("t", PackedFloat64Array())
+	_report(where + ": drawn ground: the point chart is at the ground's height (Himalaya colder than the model's surface)",
+			on.has("ground") and not off.has("ground") and t_on.size() == 12 and t_off.size() == 12
+			and float(on["ground"]) > float(on["orography"]) and t_on[6] < t_off[6],
+			"ground %s m, model %s m, July %s against %s" % [on.get("ground"), on.get("orography"), t_on[6] if t_on.size() > 6 else "-", t_off[6] if t_off.size() > 6 else "-"])
+	_report(where + ": drawn ground: a clicked cell's value stays the model's",
+			cell_on.get("value") == cell_off.get("value"), "%s %s" % [cell_on.get("value"), cell_off.get("value")])
+	ex.set_view(0)
+	await _frames(2)
+	var back: Dictionary = ex.archive.get_point(28.6, 86.9)
+	_report(where + ": drawn ground off: the model's surface again",
+			not ex.ground and not back.has("ground") and back.get("t") == off.get("t"), "")
 
 
 ## The start page: recommended entries (at least the committed live cases), each saying which

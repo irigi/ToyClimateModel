@@ -59,6 +59,8 @@ pub struct RunArchive {
     cache: HashMap<String, Vec<Vec<f32>>>,
     /// [`RunArchive::orography`], read once.
     orog: std::sync::OnceLock<Vec<f32>>,
+    /// [`RunArchive::lapse`], computed once.
+    lapse: std::sync::OnceLock<Result<super::height::Lapse, String>>,
 }
 
 /// Which calendar months of a run hold all their data. Per month the samples found and the
@@ -484,6 +486,7 @@ impl RunArchive {
             coverage_note,
             cache: HashMap::new(),
             orog: std::sync::OnceLock::new(),
+            lapse: std::sync::OnceLock::new(),
         })
     }
 
@@ -683,6 +686,15 @@ impl RunArchive {
     /// spectrally filtered surface height the model used), else zero.
     pub fn orography(&self) -> Vec<f32> {
         self.orog.get_or_init(|| self.read_orography()).clone()
+    }
+
+    /// The model's lapse rate per calendar month and cell ([`super::height::model_lapse`]),
+    /// computed once, or why the run has none.
+    pub fn lapse(&self) -> Result<&super::height::Lapse, String> {
+        self.lapse
+            .get_or_init(|| super::height::model_lapse(self))
+            .as_ref()
+            .map_err(|e| format!("the model's lapse rate is not available: {e}"))
     }
 
     fn read_orography(&self) -> Vec<f32> {
