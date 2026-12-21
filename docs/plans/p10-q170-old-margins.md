@@ -171,3 +171,165 @@ Earth's largest, the Pacific, is 2.577 sr = 0.205 (Bird 2003 Table 1).
 
 No code and no runs, as ruled. The measuring tool is the only new file besides this note and the
 progress entry.
+
+---
+
+## Addendum (2026-12-21): option (c) after the three papers — design only, nothing built
+
+Owner's ruling of 2026-12-20 (ruling 4 of the entry "2026-12-20 — Owner rulings after the advisor's handover"):
+option (c) "after Baes et al. 2011, Duarte et al. 2013 and Chertova et al. 2014 have been read for a rate"; (e) is
+not built. This addendum reports what the papers say, proposes the rule and stops for a ruling. No code, no runs.
+
+### A1. What was read, and what was not
+
+| paper | DOI (identity checked against Crossref title, authors, journal) | read how | stored |
+|---|---|---|---|
+| **Baes, Govers & Wortel (2011)**, "Subduction initiation along the inherited weakness zone at the edge of a slab: insights from numerical models", GJI 184, 991–1008 | 10.1111/j.1365-246X.2010.04896.x | publisher's HTML full text (academic.oup.com), through a fetch tool that returns excerpts; cited below **by section and figure, not page** | **PDF needed from the owner** (the publisher's PDF link returned a bot-check page) |
+| **Duarte, Rosas, Terrinha, Schellart, Boutelier, Gutscher & Ribeiro (2013)**, "Are subduction zones invading the Atlantic? Evidence from the southwest Iberia margin", Geology 41(8), 839–842 | 10.1130/G34100.1 | **not read**: publisher 403, HAL record has no file, VU portal 403 | **PDF needed from the owner** |
+| **Chertova, Spakman, Geenen, van den Berg & van Hinsbergen (2014)**, "Underpinning tectonic reconstructions of the western Mediterranean region with dynamic slab evolution from 3-D numerical modeling", JGR Solid Earth 119, 5876–5902 | 10.1002/2014JB011150 | full PDF (27 pages), an author copy from the co-author's site (geologist.nl, D. J. J. van Hinsbergen) | `out/papers/chertova2014.pdf` (not in git) |
+
+Chertova's pages below are the journal's (PDF page n = p. 5875 + n). Nothing from Duarte et al. 2013 is used; its
+abstract-level claims seen in search results are not cited.
+
+### A2. What the papers say (M = numerical model, O = observation or reconstruction)
+
+**Rates of trench migration or rollback**
+
+- Chertova §6.3, p. 5897 (M): "strong slabs can still develop very rapid slab rollback with trench speeds of up to
+  8 cm/yr, as in our modeling".
+- Chertova §6.4, p. 5898 (M): their simplified eastern boundary "causes a larger degree of freedom and higher flow
+  speeds … the modeled speed of initial subduction rollback may be higher than in reality".
+- Chertova §3, p. 5879 (O, a reconstruction they cite, Mauffret et al. 2004, not read): westward rollback toward
+  Gibraltar "since Middle Miocene time accommodated by lithosphere tearing creating a … STEP fault … parallel to the
+  north African margin, which results in opening the Algerian basin by >500 km of E-W extension". The slab "arrives near
+  its modern position in the Tortonian".
+  - **Derived here, not in the paper:** > 500 km from the Middle Miocene (Chertova's conclusions give 15 Ma for the
+    trench reaching the African margin, p. 5899) to the Tortonian stall (~8 Ma, abstract and p. 5886) is
+    **≳ 60–70 mm/yr** averaged over about 7–8 My.
+- Chertova §3, p. 5879 (O, reconstruction): "the northern part of the slab rolled back with a slower rate, likely
+  because it subducted the southern continental margin of Iberia instead of oceanic lithosphere".
+- Chertova §6.1, p. 5893 (M): "an initial phase of fast rollback which reduces in speed once the slab entrains the
+  deeper and viscous mantle and even more when the slab comes into contact with … the 660 km discontinuity".
+- Baes §3.2.2 and Fig. 5 (M): "During the first 7 Myr of convergence, the trench moves towards the continent. At ∼7 Myr,
+  the trench starts to move oceanwards (trench retreat)." **No trench speed is given** in the text read.
+- Already in §2 above, from Stern (2004): the hinge rolls back at about 10 % of the convergence rate (secondary).
+
+**Timing: how long before rollback, how long it lasts**
+
+- Chertova p. 5879 (O, scenario S1): "initial rollback is southward during the first 5–10 My", then "rapid Early
+  Miocene … rollback".
+- Chertova §5.1.1, p. 5888 (M, model S1.1-8): "After an initial stage (35–30 Ma) of nearly stationary subduction, fast
+  rollback develops". §6.4, p. 5899 (M, S1.4-7): "the initial phase of stationary subduction … takes around 8–10 My".
+- Chertova §6.1, p. 5894 (M): "By ~10 Ma, subduction in all three models had slowed down considerably, consistent with
+  geological constraints"; p. 5886: rollback "largely stalls at ~8 Ma" (a target taken from geology).
+- Baes §3.2.1 (M, 100 Myr ocean, 2 cm/yr): slab pull dominates from 5.5 Myr; "At 5.5 Myr, nearly 80 km oceanic
+  lithosphere has been subducted". §3.3.7 (1.5 cm/yr): dominant at about 8 Myr, "∼80 km" subducted. Range over the
+  sensitivity runs (§3.3.1–3.3.6): about 3.5 Myr (wet olivine) to more than 9 Myr.
+
+**When an old passive margin starts to subduct**
+
+- Baes (M), Summary: "A preexisting weakness zone in the lithosphere is required to initiate subduction." The weakness
+  is a STEP fault, the contact left along the edge of a slab (§1); §3 studies "incipient subduction at a STEP fault that
+  is located along a former passive margin". Forcing: an imposed convergence normal to the fault, 2 cm/yr in the
+  reference run, 1.5 cm/yr in §3.3.7 (§3.1; §2.1.1 gives 1 cm/yr on each side for the earlier models).
+- Baes (M), plate age: the reference ocean is 100 Myr old (§3.1); a 15 Myr ocean (35 km plate, Fig. 7 caption) was
+  tested in §3.3.4; conclusion: "subduction initiation is easier and more feasible for young oceanic lithosphere than for
+  old oceanic lithosphere". The 100 Myr reference does become slab-pull driven (§3.2.1). Continental lithosphere 110 km
+  (35 km crust + 75 km mantle, §2.1.1); 160 km tested (Fig. 7).
+- Baes, Summary: a wide (∼100 km), low-viscosity weakness zone helps; "∼80 km convergence" before roll-back.
+- Chertova p. 5879 (O, scenario S1): Africa–south Iberia convergence "is deemed insufficient to form a subduction
+  zone and was accommodated by thrusting and Iberian margin thickening"; p. 5886: between 80 and 35 Ma that convergence
+  "was not more than a few tens of kilometers".
+- **Chertova §6.2, p. 5895 (M), against invasion of old floor:** moving the end of the weak African margin 50 km east
+  moved the stall 30 km east: "the transition from the weak African margin to strong Atlantic lithosphere proves to be
+  important for the rollback evolution". In their best models the trench tears along **weak continental margins**
+  (τ_max 50–200 MPa, conclusion 3, p. 5899) and **stops at the old, strong Atlantic lithosphere**; it does not enter it.
+  Their old slab (> 100 Ma) is strong and "cannot appreciably stretch" (p. 5899).
+- Chertova p. 5888 (M): "When the trench reaches the African margin, lithosphere tearing starts to propagate to the
+  west along the African and Iberian margins, creating slab edges and associated STEP faults". This is option (c)'s
+  geometry: the trench reaches a continent and runs on along the margin.
+
+**What none of the papers read gives:** a rate at which a trench advances into a **wide, old** ocean basin, or an
+age at which it starts to. The one paper that argues for it, Duarte et al. 2013, is not read. Chertova's model is a
+narrow basin (up to ~440 km, p. 5882) of 100 My old lithosphere (p. 5885) consumed between two margins, and it stalls
+at the old Atlantic.
+
+### A3. The rule proposed for (c), in the generator's own quantities
+
+The generator has rigid plates with Euler vectors, ψ edges, crust age and type per cell, the converging pairs
+(`upper`), and the collapsing transform (5.6b), which already closes two halves "about c × n" at `closing`. A trench
+cannot move on its own in this generator: an edge moves only with a plate. So (c) needs a small plate behind the
+trench, as the Scotia and Alboran plates are. **This corrects §4 above: (c) does add a plate, one small arc plate per
+episode, until a join removes it.**
+
+**Rule C (rollback with STEP tearing).** For every converging pair whose lower plate p is oceanic at the edge (the
+existing upper/lower rule; no age test and no Earth geography):
+
+1. **Onset.** When the pair has closed by `roll_onset_km` since it began to converge, the trench becomes a rolling
+   trench. *Needs a new saved number per pair* (the closed distance; today `shortening` is kept only for continental
+   contact).
+2. **The arc plate.** The upper plate q gives up a strip `arc_width` wide along that converging edge; the strip
+   becomes a new plate a. Its Euler vector is p's plus a rotation about c × n at `roll_speed`, where c is the middle of
+   the converging edge and n its normal toward p (the same construction as 5.6b's closing). So a's front advances into
+   p at `roll_speed` relative to p, whatever p and q do.
+3. **Back-arc.** a's rear separates from q; the gap fills with new sea floor by the existing ψ rule (no new code). This
+   is the Algerian basin of Chertova p. 5879.
+4. **STEP.** Where a's flank runs along a continent of p, a slides past it as a transform; where a's front meets that
+   continent head-on, continental crust is upper (existing rule) and a is cut back there. Both happen in the existing
+   edge rule. This is Chertova p. 5888's tearing along the margins.
+5. **End.** a keeps its motion for `roll_duration`, then draws as any plate (5.8); joins and collisions as today.
+
+**Constants**
+
+| constant | proposed | source or label |
+|---|---|---|
+| `roll_onset_km` | 80 km | Baes §3.2.1, §3.3.7 (M): slab pull dominant after ∼80 km subducted, at 2 and 1.5 cm/yr. Hall et al. 2003 via Stern & Gerya (already in 5.6b): ~100 km. |
+| `roll_speed` | **owner's choice**, one of: (i) 60 mm/yr = 0.0094 rad/Myr; (ii) 0.1 × the pair's closing speed | (i) derived here from Chertova p. 5879 (O via Mauffret et al. 2004: > 500 km in ~7–8 My); upper bound 80 mm/yr, Chertova p. 5897 (M), which they say may be too fast (p. 5898). (ii) Stern 2004 (read for §2). *Assumption either way* that a narrow Mediterranean basin's rate holds for a wide old basin: **Duarte et al. 2013 would settle it**. |
+| `roll_duration` | 20 Myr | *Assumption* from Chertova's timeline: fast rollback from ~30–25 Ma to a stall at ~10–8 Ma (pp. 5886, 5888, 5894, 5899). |
+| `arc_width` | one cell edge | *Assumption*, no source read; the arc's width only sets where back-arc floor appears. |
+| the speed unit | rad/Myr at Earth's radius | as `closing` and Bird's speeds (5.6b, 5.8): mm/yr ÷ 6371 km. |
+
+**What the papers argue against.** Chertova's best models stall at the transition to strong old Atlantic
+lithosphere (p. 5895), and Baes finds initiation easier for young floor (§3.3.4). Rule C has no age test, so it acts on
+young and old floor alike. It will consume old floor only where a trench faces it. A rule that pushed trenches
+preferentially into the oldest floor would have no source among the papers read.
+
+### A4. Acceptance test (proposed; nothing run)
+
+- **Seeds:** 311–320, ten unseen (no entry of `docs/progress.md` or the P10 plans uses them; 301–310 are the
+  acceptance seeds, 11–40 the cover check, worlds 1–10 the measure of §3). 500 Myr, default settings plus Rule C.
+- **The measure:** the share of the ocean on the map older than 200 Myr (`old_myr`, the owner's measure of question
+  115; floor under another plate does not count), `tools/p10_old_sea_floor.py`.
+- **Earth:** Müller, Sdrolias, Gaina & Roest (2008), G-cubed 9(4), doi:10.1029/2007GC001743, 6-minute age grid:
+  **0.22 % of the ocean older than 180 Myr**, oldest 280 Myr (measured by `tools/p10_ocean_ages.py`, entry 2026-12-18,
+  ruling 3). So Earth's share older than 200 Myr is **at most 0.22 %**. Later entries wrote "0.22 % older than
+  200 Myr"; the measured figure is for 180 Myr. The 200 Myr share of the grid was not measured here (no runs).
+- **Pass line (proposal):** at most 5 % on each of the ten seeds. This is the owner's own threshold of question 115 for
+  going on to (c). Earth's ≤ 0.22 % is reported beside it as the target. It is not the pass line, because nothing read
+  says the rule reaches it.
+- **Unchanged rows:** rows 2, 8, 9, 10, 11, 12 on 301–310 and on 311–320; plate cover on seeds 11–40; the 1 Gyr record
+  301–303; restart bitwise and thread count changes nothing.
+- **Reported, not pass lines:** the largest plate as a share of the sphere (Earth 0.205, Bird 2003); arc plates made
+  and joined; sea floor made and subducted per year (Earth 3.4 km²/a, Bird); mean sea-floor age; §3's table again.
+
+### A5. One general model: check
+
+- The rule uses only quantities every world has: crust type and age at the edge, the pair's closing distance, Euler
+  vectors and the edge geometry. It has no latitude, no named place and no Earth-only branch.
+- It acts on every converging oceanic edge of every world, not only on old basins or on chosen worlds. 200 Myr appears
+  only in the measure, never in the rule.
+- Its constants come from Earth, as all the generator's do (Bird's speeds, `closing`), in rad/Myr at Earth's radius.
+- **Default:** switching Rule C on changes every generated world, which is a change of a default (owner rule 4). It
+  would be built behind a setting, off, and switched on only by the owner after the acceptance.
+
+### A6. Expected (not measured) and open points
+
+- **Expected:** old floor falls where a trench faces it: 10–34 % of the old floor lies within 300 km of a converging
+  boundary today (§3). One episode reaches about `roll_speed` × `roll_duration` = 1200 km at 60 mm/yr, or about 120 km
+  at 10 % of 62 mm/yr. Back-arc basins add young floor, so the mean age falls on both counts. Whether the share falls
+  below 5 % cannot be estimated without a run. Worlds 3, 7 and 10, with the least old floor near a trench, are the
+  least likely to pass.
+- **More plates for a while.** Each episode adds an arc plate. The rule that keeps the number of plates (5.8) splits
+  less while arc plates exist. The large plates of worlds 3 and 10 would lose only the arc strip.
+- **Not done:** Duarte et al. 2013 (needs the owner's PDF); Baes et al. 2011's PDF (for pages); the 200 Myr share of
+  Müller's grid; any code or run.

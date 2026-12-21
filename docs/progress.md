@@ -6571,6 +6571,53 @@ The note is [p10-q170-old-margins.md](plans/p10-q170-old-margins.md).
     there.
 - **Checks:** docs and one Python tool only; no Rust changed.
 
+## 2026-12-21 — P10 plates: question 170, option (c): the three papers read for a rate; design addendum — nothing built (branch `p10-q170-rate`; worktree `tcm-wt-plates`) — CHECKPOINT
+
+Ruling 4 of the entry "2026-12-20 — Owner rulings after the advisor's handover": option (c) after Baes et al. 2011,
+Duarte et al. 2013 and Chertova et al. 2014 are read for a rate; (e) not built. Docs only; no code, no runs. The design
+is the addendum of [p10-q170-old-margins.md](plans/p10-q170-old-margins.md) (A1–A6).
+
+### Measured (what the papers say)
+- **Chertova et al. 2014** (doi:10.1002/2014JB011150; full PDF, `out/papers/chertova2014.pdf`).
+  - Rollback "trench speeds of up to 8 cm/yr" (model, p. 5897), possibly too fast (p. 5898).
+  - Algerian basin: > 500 km of E-W extension, Middle Miocene to Tortonian (reconstruction, p. 5879). That is
+    ≳ 60–70 mm/yr, derived here.
+  - 5–10 My of nearly stationary subduction before fast rollback (pp. 5879, 5888, 5899); stall by ~10–8 Ma
+    (pp. 5886, 5894).
+  - Tearing along weak margins makes STEP faults (p. 5888).
+  - **The rollback stalls at the transition to strong old Atlantic lithosphere** (p. 5895).
+- **Baes et al. 2011** (doi:10.1111/j.1365-246X.2010.04896.x; publisher's HTML, cited by section).
+  - Subduction initiates at a STEP fault on a former passive margin only with a pre-existing weakness and
+    margin-normal convergence (1.5–2 cm/yr imposed).
+  - Self-sustaining after ∼80 km subducted (5.5–8 Myr; §3.2.1, §3.3.7); trench retreat from ∼7 Myr (§3.2.2).
+  - 100 Myr old floor initiates; young floor more easily (§3.3.4).
+  - No trench speed given.
+- **Duarte et al. 2013** (doi:10.1130/G34100.1): **not read**, blocked. PDF needed from the owner.
+
+### Proposed (A3)
+**Rule C**: every converging edge with an oceanic lower plate becomes a rolling trench.
+- Onset: after `roll_onset_km` = 80 km of closing (Baes).
+- Motion: an arc strip of the upper plate becomes a plate moving into the lower plate at `roll_speed`, about c × n,
+  as 5.6b. `roll_speed` is the owner's choice: 60 mm/yr (Chertova, derived) or 0.1 × the closing (Stern 2004). It is
+  an assumption either way until Duarte is read.
+- The back-arc and the STEP come from the existing edge rule.
+- `roll_duration` = 20 Myr (assumption, Chertova's timeline).
+- No age test.
+- It would be built behind a setting, off.
+
+**Acceptance (A4):** seeds 311–320 at 500 Myr; ocean older than 200 Myr ≤ 5 % on each seed (the owner's threshold
+of question 115); Earth's figure reported beside it; all existing rows unchanged.
+
+### Corrections to the note of 2026-12-19
+- (c) adds a plate: one arc plate per episode.
+- Earth's 0.22 % (Müller et al. 2008) is the share older than **180** Myr, not 200 (entry 2026-12-18, ruling 3).
+
+### Expected, not measured
+Old floor falls where trenches face it (10–34 % of it today). Reaching 5 % is unlikely on worlds 3, 7 and 10.
+
+### Not done
+Duarte 2013; Baes' PDF (pages); the 200 Myr share of Müller's grid; code; runs.
+
 ## Open questions for the owner
 
 Latest ruling each; history in [open-questions.md](progress/open-questions.md), closed ones in
@@ -6650,7 +6697,11 @@ Latest ruling each; history in [open-questions.md](progress/open-questions.md), 
     **Ruled 2026-12-19:** not (a) yet, not (d); a design note on (c) and a new candidate (e), passive margin collapse, first.
     **Note written** (entry (9), [p10-q170-old-margins.md](plans/p10-q170-old-margins.md)). It recommends (c), after reading
     Baes et al. 2011, Duarte et al. 2013 and Chertova et al. 2014 for a rate. (c) would barely shrink the large plates of worlds 3
-    and 10; (e) would, by an amount set by its unsourced trigger. Waiting for the owner's choice; nothing built.
+    and 10; (e) would, by an amount set by its unsourced trigger. Nothing built.
+    **Ruled 2026-12-20** (ruling 4 of the entry "2026-12-20 — Owner rulings after the advisor's handover"): option (c)
+    after the three papers are read for a rate; (e) not built; low priority. **Papers read 2026-12-21** (entry of that
+    date): Chertova (full) and Baes (HTML) read; Duarte 2013 (doi:10.1130/G34100.1) needed from the owner. Rule C proposed
+    with `roll_speed` left to the owner (60 mm/yr or 0.1 × closing). Waiting for the ruling; nothing built.
 200. **P10 G2: the grid is the continental margins; the smooth rule is worse on Earth** (entry 2026-12-18 "P10 G2
     step b, second pass"; STOP of the ruling on question 123). Measured: the whole edge excess is on margin edges
     (13–20 × chance), interior edges at or below chance under both rules; the smooth (hat-mean) rule fits ETOPO worse
