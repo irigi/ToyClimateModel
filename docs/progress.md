@@ -6965,11 +6965,14 @@ same calendar months.
   wind −0.37, daytime EF −0.05, soil water +0.16, night skin-minus-2 m −0.18. Regression ΔDTR = −3.87 K + 0.061 K per
   W m⁻² of ΔSW_d (with ΔLW_d added: intercept −3.82 K). The station-to-station spread follows clouds and SW as in the
   paper; the **mean offset does not**: at zero SW error the fit gives a larger deficit, not none.
-- **Evaporative fraction:** model annual lhf/(lhf + shf) against NCEP R1 (a reanalysis, not an observation; 28
-  stations with both sums > 20 W m⁻²): median 0.77 against 0.64, **+0.23 in the median**; in the deserts Riyadh 0.30
-  against 0.04, Tamanrasset 0.29 / 0.00, Alice Springs 0.35 / 0.07, Niamey 0.52 / 0.28. r(ΔEF, ΔDTR) = −0.06,
-  r(ΔEF, ΔTmax) = −0.16: no relation across stations; Riyadh and Tamanrasset have deficits half the mean
-  (−1.6 K against −3.1 K). Daytime (11–15 h) EF 0.63 mean.
+- **Evaporative fraction:** model annual lhf/(lhf + shf) against NCEP R1 (a reanalysis, not an observation; 25
+  stations where both annual fluxes are upward in the model and in NCEP, so EF lies in [0, 1], and NCEP's sum
+  > 20 W m⁻²): median 0.73 against 0.62, **+0.21 in the median of the differences**; in the deserts Riyadh 0.30
+  against 0.04, Tamanrasset 0.29 / 0.00, Alice Springs 0.35 / 0.07, Niamey 0.52 / 0.28. r(ΔEF, ΔDTR) = −0.30,
+  r(ΔEF, ΔTmax) = −0.34: a weak relation in the paper's direction (n = 25, below the 5 % significance level of about
+  0.40); Riyadh and Tamanrasset have deficits half the mean (−1.6 K against −3.1 K). Daytime (11–15 h) EF 0.63 mean.
+  (The first version of this entry gave 28 stations, +0.23, r −0.06 / −0.16 with a looser filter that let EF above 1
+  through where the annual sensible flux is near zero; corrected when the tool was committed.)
 - **Soil water (bucket, capacity 150 kg m⁻²):** 67 kg m⁻² mean at the stations, 5.8 at Tamanrasset, 11.6 at Riyadh;
   no soil-moisture observation is in `reference/`, so it was compared with nothing; r with ΔDTR +0.16.
 - **Night-time stability** (16 stations whose local time is 23–5 h at the 00 UTC snapshots, 74 nights each; lowest
@@ -6993,9 +6996,9 @@ same calendar months.
    Louis (1979) stable function used never cuts the flux off (`physics/surface_flux.rs`, by design). This is the
    process the paper names but cannot test (p. 15, McNider et al. 2012 p. 2). Evidence moderate: r = +0.39 on 16
    stations; no observed inversion to compare.
-3. **Evaporative fraction too high in dry places** — +0.23 against NCEP R1 in the median, +0.25–0.30 in the deserts;
-   the paper's summer cause. It cannot be the mean offset here: no relation across stations (r −0.06) and the deserts
-   have deficits half the mean. A reanalysis reference only.
+3. **Evaporative fraction too high in dry places** — +0.21 against NCEP R1 in the median, +0.25–0.30 in the deserts;
+   the paper's summer cause. A weak part of the spread (r −0.30 with ΔDTR, −0.34 with ΔTmax, not significant), not
+   the mean offset: the deserts, where EF is furthest off, have deficits half the mean. A reanalysis reference only.
 4. **Coastal sampling** — a few tenths of a kelvin in the mean, up to −6 K at Darwin; already recorded (question 194).
 5. **Clouds and surface SW: not a cause of the deficit, a cause of its spread.** The model has less cloud (−0.033) and
    more sunlight at the surface (+12.9 W m⁻²) than CERES and less LW down (−3.4 W m⁻²): each widens the DTR. The
@@ -7006,7 +7009,8 @@ same calendar months.
 
 ### Shared causes with limitations 1–4
 - **1 (rain over dry land):** a possible link through the evaporative fraction (cause 3: the deserts evaporate
-  30 % of their turbulent flux), but measured as not driving the DTR deficit. Partly shared at most.
+  30 % of their turbulent flux), weakly related to the DTR error across stations (r −0.30) and not to its mean.
+  Partly shared at most.
 - **2 (sensitivity):** no link measured.
 - **3 (cloud cover too low):** **not shared.** At the stations clouds are also too few, which widens the DTR. Expected
   from the model's own cross-station slope (not a sensitivity, not measured by a run): more cloud would deepen the
@@ -7021,8 +7025,26 @@ same calendar months.
   model level (or Ri_B / the Obukhov length) at the stations**, which the run did not save.
 - Night stability not compared with observations (no radiosonde or tower data in `reference/`).
 - Observed EF and soil moisture: no observational product open; NCEP R1 used as a reference only.
-- Analysis scripts (`dtr_causes.py`, `night.py`) were run from the session scratchpad and are not committed (docs-only
-  branch).
+- No figure was made.
+
+### Reproduce (read-only tool `tools/dtr_causes.py`, committed with this entry; the root project's venv has netCDF4)
+- `OMP_NUM_THREADS=2 nice -n 19 ../ToyClimateModel/.venv/bin/python tools/dtr_causes.py stations` — writes
+  `out/final/gate/dtr/rows.json` and prints every number of "Measured" except night stability and EF: DTR, Tmax/Tmin
+  split, skin and 2 m, clouds, SW and LW against CERES, the cross-station correlations and regressions, night flux and
+  wind, soil water, the coasts.
+- `… tools/dtr_causes.py night` (after `stations`) — writes `out/final/gate/dtr/night.json` and prints the night
+  inversion, the 2 m position in it, the night PBL height, r(inversion, ΔTmin), and the EF against NCEP R1.
+- Defaults are the inputs named at the top of this entry; `--run`, `--isd`, `--ceres`, `--ncep` change them.
+
+### Ruling (coordinator, 2026-12-21)
+- The deficit's leading cause is how the 2 m air is coupled to the skin (71 %, Tmax), then night stable coupling
+  (29 %, Tmin). It is ranked as **Earth retune list item 5, separate from cloud cover**. That fixing clouds would
+  deepen it by about 0.8 K is **an expectation** (from the cross-station slope), not a measurement.
+- **Next measurement, not now:** the next station-bearing run that is newly configured (not the accepted view4–7
+  cases) saves hourly lowest-level temperature and the Obukhov length (or the bulk Richardson number) at the station
+  cells. That separates the 2 m diagnosis from boundary-layer mixing.
+- Any change to the 2 m diagnosis or the stability functions is physics for the next Earth tuning, taken from a
+  sourced scheme. Nothing changes while Earth is frozen.
 
 ## Open questions for the owner
 
