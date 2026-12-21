@@ -7291,6 +7291,103 @@ changed.
 - **On completion:** score jumps 5 and 6 with the same tools and masks as jumps 1–4 (largest, 95th percentile, land mean,
   class change, oscillating cells, score), apply the fixed rule, nothing else.
 
+## 2026-12-21 (3) — PV: question 181 note from Essery (2013) and Roesch et al. (2001); ruling 7's snow-free albedo check against Gao et al. (2005) (branch `pv-3d`, worktree `tcm-wt-veg`)
+
+Coordinator's order of 2026-12-21. Read: `CLAUDE.md`, `docs/owner-rules.md`, handover 2026-12-18 §1 and §7, the q181
+note, question 181, ruling 7 of 2026-12-20 and the PV entries of 2026-12-20 and 2026-12-21. **Analysis and design only:
+no run, no model code, no default, criterion or SPEC.md changed, nothing tuned.** `out/pv/` only read; the segment-4
+launcher (PID 4140637) not touched. Python niced, one thread. New: `tools/veg_snowfree_albedo.py` (reads saved output);
+the note `docs/plans/q181-snow-masking-note.md` extended (§2, §3A–3C, §4–§7).
+
+### The papers (identity checked on the title pages)
+- `out/papers/essery2013.pdf`: Essery, "Large-scale simulations of snow albedo masking by forests", GRL 40, 5521–5525,
+  doi:10.1002/grl.51008 (p. 5521). Read in full.
+- `out/papers/roesch2001.pdf`: Roesch, Wild, Gilgen & Ohmura, "A new snow cover fraction parametrization for the ECHAM4
+  GCM", Clim. Dyn. (2001) 17: 933–946 (p. 933; the DOI is not printed on the pages). Read pp. 933–941, 944–945.
+- `out/papers/gao2005.pdf`: Gao, Schaaf, Strahler, Roesch, Lucht & Dickinson, "MODIS bidirectional reflectance
+  distribution function and albedo Climate Modeling Grid products and the variability of albedo for major global
+  vegetation types", JGR 110, D01104, doi:10.1029/2004JD005190 (p. 1 of 13). Tables 1 (p. 7) and 2 (p. 11) and ¶12–16.
+All three are the papers named; no stop condition met.
+
+### Question 181 (design note; nothing built)
+Transcribed with equation and page: Essery eqs. (1)–(3), Table 1 (fitted α₀, α_s per PFT), Table 2 (skill of the three
+methods); Roesch eqs. 1–4 and Table 1 (ECHAM4 before), 6–7 (SCF, a = 100 m⁻¹, b = 0.95, σ_z), 8–16 (CLASS sky view
+SVF = e^{−0.5 LAI} / e^{−1.5 LAI}, α_for = SVF α_g + (1 − SVF) α_c, α_sc = 0.20, S_nc,max = 0.2 mm × LAI, interception
+store with C₁ = −270.15 K, C₂ = 1.87e5 K s, C₃ = 1.56e5 m, grid-box eq. 16); Gao Table 1 snow-covered maxima (forests
+0.23–0.37 shortwave, grassland 0.70–0.73).
+**The missing term now has a sourced closed form** (the old note's option C had none): Roesch's eq. 9 / Essery's eq. 2.
+
+Ranked (evidence in note §6):
+1. **G, gap fraction / sky view** (Roesch eqs. 8–10, 16; Essery eq. 2), canopy snow off (f_c = 0): unfitted, bias 0.02,
+   RMS 0.07, r 0.88 against MODIS (Essery Table 2, p. 5523), close to the fitted eq. 1 (0.004 / 0.05 / 0.92) and the
+   two-stream (0.03 / 0.07 / 0.89); no new state; two bands kept.
+2. **A, CLM two-stream:** same skill in Essery's test, much more code, coefficients not transcribed.
+3. **I, interception store:** add-on; f_c = 1 raises the bias (0.02 → 0.05, Essery p. 5523); new prognostic.
+4. **F, Essery eq. 1 with fitted α_s per type:** a fit to Earth by construction, land-cover-dataset dependent,
+   broadband only (needleleaf α_s = α₀ = 0.06).
+5. **E4, ECHAM4 snow albedo by forest fraction** (the scheme Roesch replaced).
+Roesch's SCF (eq. 6/7) is not a masking option: it would change the PV-off Earth's snow cover (default change, owner).
+
+**Recommendation (for the owner, future, off by default):** G with f_c = 0, behind a vegetation key that is bitwise
+neutral when off, after single-column tests. **Expected, not measured** (arithmetic, pure forest, deep dry snow):
+visible 0.24–0.25 with k = 0.5 and LAI 3.0–3.1, but 0.06 with k = 1.5, LAI 3.1 and 0.32 with k = 1.5, LAI 0.8: the
+result is set by k·LAI, for which no generic sourced value exists for the model's single tree type.
+
+**One-general-model check (note §5):** no option needs an Earth-only input. Every input is the model's own state (f, S,
+T_s, snowfall, wind, sun angle) or a per-type constant; σ_z (Roesch eq. 7, CLM 8.3) would come from the planet's own
+heightmap (the model has no subgrid σ_z yet). The papers' *experiments* used Earth maps (IMS snow, Lawrence & Chase
+LAI, MODIS land cover); a toy version takes none. **Fitting** k, LAI, α_s, a, b or S_c to MODIS snowy-forest albedo is
+Earth tuning: owner, Earth frozen (rule 7; ruling 7 of 2026-12-20).
+
+### Ruling 7's check: snow-free albedo per class against Gao et al. (2005) (measured on saved output)
+Model (code): tree 0.05 / 0.23, grass 0.10 / 0.30 (`crates/toyclim-core/src/surface/vegetation/mod.rs:145-146`, BATS),
+bare = PV-off land 0.15 / 0.30 (`surface/albedo.rs:47`, a knob; no `land_albedo` key in
+`cases/bench/pv/t42_acceptance.toml`); broadband = 0.4882 × visible + 0.5118 × near-IR (`surface/albedo.rs:62`, 5772 K):
+**tree 0.142, grass 0.202, bare / PV-off 0.227**. Saved T42 output, day 3652.5 (`out/pv/t42_acc_s3/fields/*_350640.npy`,
+`tools/veg_snowfree_albedo.py`): cells of model class forest (f ≥ 0.5; mean f 0.74–0.92) 0.147–0.158 broadband by
+latitude band, 0.151 overall (visible 0.058, near-IR 0.241); class grass 0.185–0.204, 0.196 overall; class desert 0.226.
+Gao: white-sky, high-quality, 2001–2003, CMG cells ≥ 90 % one class; Table 2 = seasonal min–max of 20° band means.
+
+**Class correspondence (mine):** model tree type ↔ IGBP 1–5 (forests); model grass ↔ IGBP 10 (grasslands; savannas
+and croplands beside it); model bare ↔ no class in Gao's tables (IGBP 16, barren, is not listed), so not compared.
+
+| IGBP class (Gao Table 2, p. 11) | band | Gao SW min–max | model pure type | model class cells | model − Gao |
+|---|---|---|---|---|---|
+| 1 evergreen needleleaf | 60–40°N | 0.081–0.097 | tree 0.142 | forest 0.151 | **+0.045 to +0.061** (pure) |
+| 1 evergreen needleleaf | 40–20°N | 0.087–0.109 | 0.142 | 0.150 | +0.033 to +0.055 |
+| 3 deciduous needleleaf | 60–40°N | 0.107–0.123 | 0.142 | 0.151 | +0.019 to +0.035 |
+| 4 deciduous broadleaf | 60–40°N | 0.116–0.165 | 0.142 | 0.151 | within range |
+| 4 deciduous broadleaf | 0–20°S | 0.109–0.134 | 0.142 | 0.153 | +0.008 to +0.033 |
+| 5 mixed forest | 60–40°N | 0.103–0.142 | 0.142 | 0.151 | at the max |
+| 5 mixed forest | 40–20°N | 0.089–0.114 | 0.142 | 0.150 | +0.028 to +0.053 |
+| 2 evergreen broadleaf | 20°N–0 | 0.126–0.134 | 0.142 | 0.151 | +0.008 to +0.016 |
+| 2 evergreen broadleaf | 0–20°S | 0.129–0.138 | 0.142 | 0.153 | +0.004 to +0.013 |
+| 2 evergreen broadleaf | 20–40°S | 0.110–0.130 | 0.142 | 0.158 | +0.012 to +0.032 |
+| 10 grasslands | 60–40°N | 0.161–0.202 | grass 0.202 | grass 0.187 | at the max |
+| 10 grasslands | 40–20°N | 0.165–0.207 | 0.202 | 0.204 | within range |
+| 10 grasslands | 20°N–0 | 0.248–0.327 | 0.202 | 0.197 | **−0.046 to −0.125** |
+| 10 grasslands | 0–20°S | 0.159–0.209 | 0.202 | 0.185 | within range |
+| 10 grasslands | 20–40°S | 0.164–0.198 | 0.202 | 0.189 | +0.004 to +0.038 |
+| (PV-off land, every cell) | all | forests 0.081–0.165 | 0.227 | – | **+0.062 above the highest forest max** |
+
+By band: model tree visible 0.05 against Gao forests 0.016–0.046 (above every forest class's maximum); near-IR 0.23
+against evergreen needleleaf 0.129–0.173 (+0.06 to +0.10) and within the broadleaf and mixed ranges (0.138–0.290). Grass
+visible 0.10 and near-IR 0.30 lie inside the grassland ranges (0.047–0.207, 0.230–0.446). Gao Table 1 (p. 7) means
+agree: evergreen needleleaf 0.087–0.097 shortwave at 70–30°N.
+**Reading (no change proposed):** the PV-off land (0.227) is brighter than every snow-free forest class in Gao, which
+supports ruling 7's statement "too bright snow-free forest"; the model's tree type (0.142) sits inside the broadleaf and
+mixed ranges and 0.03–0.06 above evergreen needleleaf; grass matches outside the tropics and is darker than tropical
+grassland. Model mean cells are slightly brighter than the pure tree because 8–26 % of forest-class cells is grass.
+Caveats: Gao's values are white-sky and seasonal min–max, the model's are angle-free constants; the reference cells are
+≥ 90 % pure, the model's are mixed. No default is proposed to change; ruling 7 sets no criterion, so no MET / NOT MET.
+
+### Measured / expected / not done
+- **Measured:** the albedo table above (saved output and code constants); the three papers' identities; transcriptions.
+- **Expected, not measured:** option G's pure-forest albedos (arithmetic); that G would close part of the gap to MODIS.
+- **Not done:** CLM two-stream coefficients; a generic sourced LAI; bare land against a barren-class table (source
+  needed: a MODIS snow-free albedo table that lists IGBP 16, barren — none opened); Roesch pp. 942–943, 946; no code,
+  no test, no run.
+
 ## Open questions for the owner
 
 Latest ruling each; history in [open-questions.md](progress/open-questions.md), closed ones in
@@ -7328,7 +7425,11 @@ Latest ruling each; history in [open-questions.md](progress/open-questions.md), 
     - the CLM technical note (canopy snow interception, gap fraction).
 
     Nothing built. **Design note written 2026-12-21** (`docs/plans/q181-snow-masking-note.md`, from the CLM5 technical
-    note; Essery 2013 and Roesch et al. 2001 could not be opened); nothing chosen, no code.
+    note) and **updated 2026-12-21 (3)** with Essery (2013) and Roesch et al. (2001), supplied by the owner: options
+    ranked G (gap fraction / sky view, Roesch eqs. 8–10, 16 = Essery eq. 2; unfitted bias 0.02, RMS 0.07, r 0.88 against
+    MODIS, Essery Table 2) > A (CLM two-stream) > I (interception store) > F (fitted α_s) > E4 (ECHAM4). **Proposed:** G
+    with canopy snow off, as a future step, off by default, after column tests; k and LAI from an opened source, labelled,
+    never fitted to MODIS while Earth is frozen. One-general-model check passes (no Earth-only input). Open.
 180. **PV T42 acceptance: what to judge at the 24 h limit** (entry 2026-12-20 "PV in 3-D: the T21 gdd_a11 trial ...").
     Segment 1 (8.15 h, day 0–1461, diagnosed start + jump 1) ran clean; segment 2 (to day 2922, jumps 2–3, about 8.1 h
     expected) is running. That leaves about 7.7 h of the 24 h: one more jump (day 3652.5, about 4.1 h). The stopping rule
