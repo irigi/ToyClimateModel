@@ -30,6 +30,9 @@
 //!    [`super::means::hold_volumes`] (one factor on land heights, one on sea depths). A hold confined
 //!    to the taper band was measured and is reported, not applied (ruling R5 of 2026-12-20: on land
 //!    it would change heights by more than the band's own relief; question 203).
+//!    Option (c) of question 203, measured behind `hold_width` (off by default; bitwise the global hold
+//!    when off): z ← z (1 − c w), w = 1 − fade(D / (W s)) with D the great-circle distance to the bare
+//!    margin ([`margin_distance`]), one c for land heights and one for sea depths.
 //!
 //! Counted, not repaired: seas cut off from the ocean they belonged to.
 //!
@@ -92,6 +95,10 @@ pub struct CoastSettings {
     pub amplitude: f64,
     /// σ in cell spacings.
     pub sigma: f64,
+    /// Question 203, option (c): hold the volumes with a smooth weight w = 1 − fade(D / (W s)) of the
+    /// distance D to the bare margin, z ← z (1 − c w), in place of the global factors; `Some(W)` in
+    /// cell spacings. None (the default): the global factors, option (a), bitwise as before.
+    pub hold_width: Option<f64>,
 }
 
 impl Default for CoastSettings {
@@ -101,6 +108,7 @@ impl Default for CoastSettings {
             beta: COAST_BETA,
             amplitude: COAST_AMPLITUDE,
             sigma: SIGMA,
+            hold_width: None,
         }
     }
 }
@@ -176,8 +184,41 @@ pub struct CoastReport {
     pub band_water_change_max: f64,
     pub band_land_rms: f64,
     pub band_water_rms: f64,
-    /// Targets, factors and errors of the hold applied.
+    /// Targets, factors and errors of the global hold (applied unless `hold_width` is set).
     pub volumes: VolumeReport,
+    /// With `hold_width`: the hold of option (c), applied, beside the global one (question 203).
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub wide_hold: Option<WideHold>,
+}
+
+/// The volume hold of question 203 option (c), with the global hold (a) on the same band for comparison.
+/// Heights and changes in m; the band is where w > 0.
+#[derive(Debug, Clone, PartialEq, serde::Serialize)]
+pub struct WideHold {
+    /// W in cell spacings.
+    pub width: f64,
+    /// c of land heights and of sea depths (z ← z (1 − c w)); < 1: no height changes sign.
+    pub land_c: f64,
+    pub water_c: f64,
+    /// Relative volume errors after the hold, land / water.
+    pub land_error: f64,
+    pub water_error: f64,
+    /// The highest land pixel before the hold, and its change by (c) and by (a).
+    pub peak_height: f64,
+    pub peak_change: f64,
+    pub peak_change_global: f64,
+    /// Largest |change| on land and at sea, by (c).
+    pub land_change_max: f64,
+    pub water_change_max: f64,
+    /// RMS of land heights and of sea depths in the band before the hold, after (c), after (a).
+    pub band_land_rms: f64,
+    pub band_land_rms_after: f64,
+    pub band_land_rms_after_global: f64,
+    pub band_water_rms: f64,
+    pub band_water_rms_after: f64,
+    pub band_water_rms_after_global: f64,
+    /// Share of the sphere in the band.
+    pub band_area: f64,
 }
 
 /// Per pixel, for the tests: δ \[rad\], the raw caps (sea, land) \[rad\], τ.
@@ -186,6 +227,10 @@ pub(crate) struct CoastFields {
     pub delta: Vec<f64>,
     pub raw_caps: Vec<(f64, f64)>,
     pub tau: Vec<f64>,
+    /// The heights before the volume hold \[m\], and the distance to the bare margin \[rad\]
+    /// (with `hold_width` only; else empty).
+    pub z_pre: Vec<f64>,
+    pub distance: Vec<f64>,
 }
 
 /// The level ℓ of `x` (per pixel) so that the continental area, `fixed` pixels keeping `fixed_cont`,
@@ -872,7 +917,81 @@ pub(crate) fn shift_coasts_fields(
     };
     let (gl_max, gw_max) = (change_max(&zg, true), change_max(&zg, false));
     let (bl_max, bw_max) = (change_max(&zb, true), change_max(&zb, false));
-    let z = zg;
+    let z_pre = z.clone();
+    // question 203 (c): the wider weight, applied in place of the global hold when set
+    let (z, wide_hold, distance) = match s.hold_width {
+        None => (zg, None, Vec::new()),
+        Some(wd) => {
+            let dist = margin_distance(r, &land0);
+            let wgt: Vec<f64> = dist
+                .iter()
+                .map(|&d| {
+                    if d >= wd * sp {
+                        0.0
+                    } else {
+                        1.0 - fade(d / (wd * sp))
+                    }
+                })
+                .collect();
+            let mut zc = z.clone();
+            let hb = hold_band(&mut zc, &wgt, &row_area, nlon, targets);
+            let (l1, w1) = {
+                let (mut l, mut wv) = (0.0, 0.0);
+                for (w, v) in zc.iter().enumerate() {
+                    l += area_of(w) * v.max(0.0);
+                    wv += area_of(w) * (-v).max(0.0);
+                }
+                (l, wv)
+            };
+            let rel = |a: f64, b: f64| if b > 0.0 { (a - b).abs() / b } else { 0.0 };
+            // the highest land pixel before the hold (the first in pixel order on a tie)
+            let mut ip = 0;
+            for (w, v) in z.iter().enumerate() {
+                if *v > z[ip] {
+                    ip = w;
+                }
+            }
+            let rms = |za: &[f64], land: bool| -> f64 {
+                let (mut s2, mut a) = (0.0, 0.0);
+                for (w, (v, &t)) in za.iter().zip(&wgt).enumerate() {
+                    if t > 0.0 && (z[w] > 0.0) == land {
+                        s2 += area_of(w) * v * v;
+                        a += area_of(w);
+                    }
+                }
+                if a > 0.0 {
+                    (s2 / a).sqrt()
+                } else {
+                    0.0
+                }
+            };
+            let band_area = (0..z.len())
+                .filter(|&w| wgt[w] > 0.0)
+                .map(area_of)
+                .sum::<f64>()
+                / sphere;
+            let wh = WideHold {
+                width: wd,
+                land_c: hb.land_c,
+                water_c: hb.water_c,
+                land_error: rel(l1, targets.0),
+                water_error: rel(w1, targets.1),
+                peak_height: z[ip],
+                peak_change: zc[ip] - z[ip],
+                peak_change_global: zg[ip] - z[ip],
+                land_change_max: change_max(&zc, true),
+                water_change_max: change_max(&zc, false),
+                band_land_rms: rms(&z, true),
+                band_land_rms_after: rms(&zc, true),
+                band_land_rms_after_global: rms(&zg, true),
+                band_water_rms: rms(&z, false),
+                band_water_rms_after: rms(&zc, false),
+                band_water_rms_after_global: rms(&zg, false),
+                band_area,
+            };
+            (zc, Some(wh), dist)
+        }
+    };
     // reports (serial)
     let share = |mask: &dyn Fn(usize) -> bool| -> f64 {
         (0..z.len()).filter(|&w| mask(w)).map(area_of).sum::<f64>() / sphere
@@ -971,6 +1090,7 @@ pub(crate) fn shift_coasts_fields(
         band_land_rms: band.land_rms,
         band_water_rms: band.water_rms,
         volumes,
+        wide_hold,
     };
     r.z = z;
     r.continental = cont;
@@ -978,6 +1098,8 @@ pub(crate) fn shift_coasts_fields(
         delta: per.iter().map(|x| x.0).collect(),
         raw_caps,
         tau,
+        z_pre,
+        distance,
     };
     (rep, fields)
 }
@@ -1032,4 +1154,68 @@ fn hold_band(
         land_rms: if al > 0.0 { (sl / al).sqrt() } else { 0.0 },
         water_rms: if aw > 0.0 { (sw / aw).sqrt() } else { 0.0 },
     }
+}
+
+/// Great-circle distance \[rad\] from every pixel to the nearest pixel of the bare margin (a pixel
+/// with a 4-neighbour on the other side of `land`; longitude wrapped), by a nearest-source
+/// propagation (Dijkstra over the 8 neighbours, each pixel taking the source of the neighbour that
+/// reached it first and the exact distance to that source). Serial, so it does not depend on the
+/// thread count. Without any margin every distance is infinite.
+pub(crate) fn margin_distance(r: &Raster, land: &[bool]) -> Vec<f64> {
+    use std::cmp::Reverse;
+    use std::collections::BinaryHeap;
+    let (nlat, nlon) = (r.grid.nlat, r.grid.nlon());
+    let n = nlat * nlon;
+    let pos: Vec<[f64; 3]> = (0..n).map(|w| r.grid.pos(w / nlon, w % nlon)).collect();
+    // the angle between two unit vectors from their chord (accurate at small angles)
+    let ang = |a: [f64; 3], b: [f64; 3]| -> f64 {
+        let d = [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
+        2.0 * (0.5 * dot(d, d).sqrt()).min(1.0).asin()
+    };
+    let mut dist = vec![f64::INFINITY; n];
+    let mut src = vec![u32::MAX; n];
+    let mut heap = BinaryHeap::new();
+    for w in 0..n {
+        let (i, j) = (w / nlon, w % nlon);
+        let mut nb = vec![i * nlon + (j + 1) % nlon, i * nlon + (j + nlon - 1) % nlon];
+        if i > 0 {
+            nb.push(w - nlon);
+        }
+        if i + 1 < nlat {
+            nb.push(w + nlon);
+        }
+        if nb.iter().any(|&v| land[v] != land[w]) {
+            dist[w] = 0.0;
+            src[w] = w as u32;
+            heap.push(Reverse((0u64, w as u32)));
+        }
+    }
+    while let Some(Reverse((db, w))) = heap.pop() {
+        let w = w as usize;
+        if db != dist[w].to_bits() {
+            continue;
+        }
+        let (i, j) = (w / nlon, w % nlon);
+        let s0 = src[w] as usize;
+        for di in -1i64..=1 {
+            let ii = i as i64 + di;
+            if ii < 0 || ii >= nlat as i64 {
+                continue;
+            }
+            for dj in -1i64..=1 {
+                if di == 0 && dj == 0 {
+                    continue;
+                }
+                let jj = (j as i64 + dj).rem_euclid(nlon as i64) as usize;
+                let v = ii as usize * nlon + jj;
+                let d = ang(pos[v], pos[s0]);
+                if d < dist[v] {
+                    dist[v] = d;
+                    src[v] = s0 as u32;
+                    heap.push(Reverse((d.to_bits(), v as u32)));
+                }
+            }
+        }
+    }
+    dist
 }
