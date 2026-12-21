@@ -6335,7 +6335,13 @@ Latest ruling each; history in [open-questions.md](progress/open-questions.md), 
     +0.280 against ≤ 0.3 W m⁻², with the deep ocean taking 0.286 W m⁻². A 10-year window passes any trend up to
     0.2 K/decade. The estimated warming still to come is about 0.2–0.3 K (equilibrium near 292.8–292.9 K; c4's estimate
     293.0–293.2). §9.5.2 also says "Climatologies for gates come from equilibrated runs only"; the viewer year view5 and
-    any climatology from it start from this state. Open.
+    any climatology from it start from this state. **Ruled (coordinator, 2026-12-21):** the gate is the owner's
+    (§9.5.2); changing it would be a SPEC.md edit, which stays with the owner, so it is not changed here. c5 stays
+    EQUILIBRATED by the rule fixed before the run. Every product built from c5's state (view5, any climatology,
+    station table or map from it) carries this note: "surface still warming +0.16 K/decade at c5; estimated
+    0.2–0.3 K still to come". No further segment is run for this question alone. Raised with the owner as a
+    possible SPEC.md item (a longer window or a trend limit with its error), not proposed as a value. Closed for
+    the coordinator.
 
 170. **P10: old sea floor still 20–36 % older than 200 Myr after option (b)** (entry 2026-12-19 (8)). The collapsing
     transform passes acceptance and lowers the share at 500 Myr from 0.33 to 0.28 (worlds 1–10; Earth 0.22 %), at 1 Gyr
