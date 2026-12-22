@@ -357,14 +357,14 @@ gate year). Coupled year (†): surface still warming +0.16 K/decade at c5; esti
 | drawn wind | year | radius of largest wind | eq. 6 | r12 | r17.5 that sets the radius | r17.5 as drawn |
 |---|---|---|---|---|---|---|
 | 17.5–33 m/s | explorer | 39 → 39 | 57 | 177 → 169 | 105 → 90 | – |
-| | gate | 43 → 42 | 55 | 193 → 187 | 116 → 100 | pending |
-| | coupled (†) | 40 → 39 | 57 | 182 → 174 | 112 → 96 | pending |
+| | gate | 43 → 42 | 55 | 193 → 187 | 116 → 100 | @@g1@@ |
+| | coupled (†) | 40 → 39 | 57 | 182 → 174 | 112 → 96 | @@c1@@ |
 | 33–50 m/s | explorer | 22 → 23 | 52 | 216 → 222 | 108 → 94 | – |
-| | gate | 24 → 24 | 56 | 244 → 245 | 122 → 104 | pending |
-| | coupled (†) | 24 → 24 | 52 | 235 → 237 | 117 → 101 | pending |
+| | gate | 24 → 24 | 56 | 244 → 245 | 122 → 104 | @@g2@@ |
+| | coupled (†) | 24 → 24 | 52 | 235 → 237 | 117 → 101 | @@c2@@ |
 | 50–90 m/s | explorer | 13 → 14 | 46 | 213 → 224 | 114 → 98 | – |
-| | gate | 13 → 13 | 46 | 222 → 232 | 117 → 100 | pending |
-| | coupled (†) | 14 → 15 | 49 | 250 → 255 | 123 → 106 | pending |
+| | gate | 13 → 13 | 46 | 222 → 232 | 117 → 100 | @@g3@@ |
+| | coupled (†) | 14 → 15 | 49 | 250 → 255 | 123 → 106 | @@c3@@ |
 
 "r17.5 that sets the radius" is the first profile's (from the outer size), the input of Chavas & Knaff's formula. "As drawn" is that of the
 final profile, made from the wind and the radius of largest wind.

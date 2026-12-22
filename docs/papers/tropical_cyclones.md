@@ -362,3 +362,73 @@ Still without a paper (assumptions, marked in the code, the design and the legen
 | Fade with the warm core; end of the drawn life | smoothstep(0, 0.5 K); 18 h without (owner accepted, 2026-12-18) | (none) |
 | Hart ramp | 2 m below B = 10 m | (none) |
 | Bands, eye appear | 17→33 m/s, 30→40 m/s | (none: drawing) |
+
+## 8. Question 150: does outer size depend on intensity, and can the inner radius be corrected? (read 2026-12-22)
+
+Read in full: Chavas & Lin (2016), "CL16"; Chavas, Lin, Dong & Lin (2016), "C16". **Reading only: nothing is built.**
+
+### 8.1 Outer size as a function of intensity: no such law is published here
+
+- **CL16 say the opposite.** Measures of the outer circulation are "largely independent of intensity, unlike rm" (p. 3094). A storm's life
+  is a change of Vm at a fixed r0; storms differ mainly in r0 (p. 3098; p. 3102). The model "makes no assumption about the scaling of r0 but
+  rather simply externalizes it into a free parameter" (p. 3102); "the lone remaining requirement is an external model for the free parameter r0"
+  (p. 3109).
+- **C16 measured it** (QuikSCAT 1999–2009, latitude ≤ 30°, p. 2928 and Fig. 3): the median r12 rises by 7.51 km per m/s (95 % range 5.5 to
+  9.5) up to an azimuthal-mean Vm of 32 m/s, and is flat from 32 to 50 m/s (slope between −2.3 and 3.3, not different from zero). Their reason: in a
+  weak storm r12 lies within the inner region. So it is not a law for r0, and CLE15's profile already contains the mechanism.
+- **Environment** (C16): the mean size follows Vp/f only weakly; Vp/f may scale the upper bound (p. 2932, Fig. 5c). It rises with the relative
+  sea temperature by 47.7 km/K (r12) and 97.0 km/K (r0) (p. 2933). That is a regression on Earth, relative to the mean of
+  30°S–30°N, and "not itself a length scale" (p. 2936): not planet-independent, and undefined on a tidally locked planet.
+- **Spread** (C16, p. 2930, Table 1): log-normal; r12 median 303 km, coefficient of variation 0.43; r0 median 881 km, 0.27 (N = 578).
+
+### 8.2 The inner radius of the merged profile
+
+- **CL16, eq. (9), p. 3096:** Mm/M0 = F(Vm, f r0; Ck/Cd, Wcool/Cd), with M0 = f r0²/2 (eq. 5) and the outer solution
+  ∂M̃/∂r̃ = γ (M̃ − r̃²)²/(1 − r̃²), γ = f r0/(Wcool/Cd) (eqs. 6–7, p. 3095). This is the solution the code already has, not a correction.
+- **Its bias depends on where it is anchored** (Fig. 4, p. 3100): fitted to the observed radius of a 10–13 m/s wind, rm is "nearly
+  unbiased" at all intensities up to about 55 m/s; fitted at intermediate winds the bias "approaches 40%".
+- **Slopes** (p. 3101): ln(Mm/M0) on ln Vm and ln(f r0): −0.56 and −0.52 in the model, −0.71 and −0.36 observed. No intercept is
+  printed, so this is no usable formula. **Model against observed rm** (p. 3106): slope 0.48, intercept 22.5 km; too small mainly above about 60 km. Inverted, it
+  gives a negative radius for our strong storms (13 km).
+- **Ck/Cd as a function of Vm** (Chavas, Lin & Emanuel 2015, Fig. 7, p. 3656; used by CL16, p. 3095): Ck/Cd = 0.00055 Vm² − 0.0259 Vm + 0.763, from 0.4 to 1. The code
+  uses 0.7. It is a "tunable parameter" fitted on Earth (CL16, p. 3095). At 55 m/s, Ck/Cd 0.5 to 1 moves rm only from 13.4 to 16.2 km (CL16, p. 3099).
+- **The published correction is Chavas & Knaff (2022)**: the same M ratio, fitted to observations instead of theory. It is built.
+
+### 8.3 What each would need
+
+| Relation | Input | In the model? | Planet-independent? |
+|---|---|---|---|
+| r12 against Vm (C16, p. 2928) | Vm | yes | no: an Earth regression; flat above 32 m/s |
+| Vp/f (C16, p. 2932) | potential intensity, f | yes | yes, as an upper bound; the code has it (Chavas & Reed 2019) |
+| Relative sea temperature (C16, p. 2933) | sea temperature, tropical mean | yes on Earth | no |
+| Log-normal spread (C16, p. 2930) | a random number per storm | no (would be invented) | no: Earth's spread |
+| Mm/M0 (CL16, eq. 9) | Vm, r0, f, Ck/Cd, Wcool, Cd | yes | yes; already used |
+| Ck/Cd(Vm) (CLE15, p. 3656) | Vm | yes | form yes, numbers fitted on Earth |
+
+### 8.4 What this says about the narrow ring
+
+- CL16's own example gives a ring as narrow as ours: Vm 55 m/s, r0 700 km, f 5 × 10⁻⁵ s⁻¹ gives r12 218 km and rm 13.4–16.2 km (p. 3099, Fig. 3).
+  The narrow ring is what the published profile gives **for that outer size**.
+- **Our strong storms are smaller than the observed ones.** C16's median r12 for Vm ≥ 32 m/s and latitude ≤ 30° is 303 km (interquartile 227–400). The
+  factor's target, 197 km (Chavas & Emanuel 2010), is a median that C16 call too low, "likely because of" weaker storms and poor
+  data coverage in it (p. 2930). The drawn points with the same limits have a median
+  r12 of 224 / 234 / 244 km (explorer / gate / coupled year (†), factor 0.62; saved listings, no new run). (†) surface still warming +0.16 K/decade at
+  c5; estimated 0.2–0.3 K still to come.
+- C16 (p. 2936): at 40 m/s and 20°, 50 % more r0 gives 73 % more rm. A larger outer size widens the ring, more than in proportion.
+
+### 8.5 Proposal (options; nothing built, no preference tested)
+
+- **(a) Leave it.** One factor, target 197 km. The narrow ring and question 133 stay recorded limitations.
+- **(b) A better measured target for the same single factor:** C16's median r12, 303 km, compared with the drawn points of the same limits (Vm ≥ 32 m/s,
+  latitude ≤ 30°). The limits select the Earth sample used for the calibration only; the rule itself gets no latitude or intensity term, and the factor
+  stays one number for every planet. For it: the newer data set, better filtered, and the profile's outer part is then compared where its authors trust it. Against
+  it: a change of target, so it needs a ruling; the all-storm r12 will exceed 197 km; not measured whether a factor reaches it, because the model
+  vortex's own radius (r2) also caps r0.
+- **(c) Ck/Cd(Vm) of CLE15** in the profile's inner part. For it: it is the authors' own choice. Against it: small effect on rm (above), an Earth fit, and a second value
+  beside the 0.7 of the potential intensity.
+- **(d) A memory of size:** r0 relaxing slowly towards its equilibrium, O(10) days (CL16, p. 3109; C16, p. 2936). Physical and planet-independent in form.
+  Needs Wang & Chavas (2023), doi:10.1175/JAS-D-23-0088.1, of which only the abstract has been read.
+- **Not proposed:** a size that grows with intensity (no source; C16 find none above 32 m/s), relative sea temperature, inverted regressions, a random size.
+
+**Suggested order:** (b) if a new target is allowed, judged on r12 alone and with question 133 only reported; then read the paper for (d). Neither is expected to close
+question 133: that is a guess, not a measurement.
