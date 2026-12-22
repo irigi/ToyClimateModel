@@ -8368,6 +8368,46 @@ status change waits for a ruling, **question 166**. Failed benchmarks stay 3; P8
 `docs/figures/P7/ks15_rot4_t21_t42.png` (new); `cases/bench/kaspi_showman2015/ks15_rot{1,2}_dt5_p2_t42.toml` (new);
 launcher `tcm-wt-physfix/out/bench/ks15_t42_sweep.sh` (not in git).
 
+## 2026-12-22 — P7: item 9, the vertical MSE flux at 400–600 hPa: diagnostic built, 1 and 3 bar runs started (branch `p7-item9-flux`, worktree `tcm-wt-physfix3`)
+
+Coordinator rulings 1–5 of 2026-12-22: a measurement; no expected answer, no status change, no fix.
+
+**The paper's definition** (Kaspi & Showman 2015, arXiv:1407.6349v2, opened): p. 5 eq. 17 "m = cp T + gz + Le q"; eq. 18 total =
+time-mean part + eddies (deviations from the time mean); p. 13 Fig. 15 caption "the total vertical MSE flux (red) averaged between
+400 and 600 hPa"; p. 13 text "when integrated globally more massive atmospheres have less vertical heat transport"; axis
+"Energy flux (PW)". No equation for the vertical flux, no statement on fixed pressure against σ (question 167). Read off
+Fig. 15a: 6.4 (1 bar), 5.6 PW (3 bar), ±0.2. Computed here: −(1/g)∮ω m dA, resolved winds, total and eddy, dry and latent.
+
+**Saved before:** the runs `ks15_p1_p2`, `ks15_p3_p2` (`tcm-wt-physfix/out/bench`, 3000 days, T21 L26, dt 1200 s, 1 thread, 16 049 and
+35 754 s) hold zonal u, v, T and their products, and T_s, precipitation, evaporation, OLR, ASR maps: no ω, Φ or q, so the flux
+cannot be computed from them. New runs were needed.
+
+**Diagnostic** `[climatology] energy_flux = { pressures_hpa = [...] }` (`climatology/energy_flux.rs`; absent = off): sums of ω and v
+times T, Φ, q and time-mean maps, on the σ levels and on any chosen pressure surfaces, with the climatology's samples (6 h);
+continues through a restart. Reader `tools/mse_flux.py` (total, mean flow, eddies, dry, latent; poleward transport; surface
+budget by latitude). At 3 bar both layers are kept: 400–600 hPa and 1200–1800 hPa (σ 0.4–0.6 of the mean surface pressure).
+
+**Measured (checks):**
+- Unit test against closed forms (stationary wave + transient, between levels, 3 bar): passes. Moist T21 test: outputs and
+  restart equal bit for bit with it on and off, and its sums continue bitwise through a restart: passes. `pe_runs` 9 of 9;
+  `cargo fmt --check` and clippy clean. The full `scripts/check` was not run.
+- 5 days of each case, on against off: 310 of 311 files equal (state, fields, climatology, diagnostics); the one that differs is
+  `restart.json`, which echoes the `energy_flux` setting.
+- **Against the earlier runs' model** (binary 5ab9daf, main then; now 58e92a5 + this branch): the resolved configuration is the
+  same in every key but the output settings (maps, output interval, `energy_flux`) and the description; σ levels and planet the
+  same; after 5 days the restart arrays (222 of 222) are bitwise equal to the old binary's, at 1 and 3 bar. The changed
+  defaults since then (star_bands, cloud knobs, sun longitude) do not act in these gray, cloud-free, zero-obliquity cases.
+- Speed on the shared machine, 4 threads: 30 days in 51.3 s (1 bar) and 51.0 s (3 bar).
+
+**Running:** `out/item9/launch.sh` (nohup, PID 1118349, started 06:59:43), `ks15_p1_flux_t21` then `ks15_p3_flux_t21`, 4 threads, nice 10,
+`timeout 15500` s each (3 × 5170 s), binary `out/item9/toyclim_item9` (df87912, sha256 2c2b5e4b…, checked before each case).
+Result lines in `out/item9/done.txt`; climatology rewritten every 100 days from day 1500, restart at the end only.
+**Expected (not measured):** 1 bar done about 08:25, 3 bar about 09:50; under 100 MB.
+
+**Not done:** the numbers themselves (`tools/mse_flux.py out/item9/ks15_p1_flux_t21`, and `… p3 … --layer 400 600 --layer 1200 1800`,
+after the runs); the comparison with Fig. 15a; the check that the runs repeat the old T_s fields (days 500–3000); no PR.
+The output of the 5- and 30-day tests is spin-up and is not a result.
+
 ## Open questions for the owner
 
 Latest ruling each; history in [open-questions.md](progress/open-questions.md), closed ones in
@@ -8612,6 +8652,11 @@ Latest ruling each; history in [open-questions.md](progress/open-questions.md), 
     the key stays available as ruled on question 91; the tested pressure range is unchanged. The optional 5-year release
     run is not made."** Closed as ruled; nothing changed on this branch but this note.
 
+167. **P7 item 9: what KS15's vertical MSE flux is, exactly** (entry 2026-12-22). The paper gives a caption, a sentence and an
+    axis in PW, no equation (p. 13). Two points are open: (a) "400 and 600 hPa" at p_s ≠ 1 bar: fixed pressures or σ 0.4–0.6
+    (both are computed, neither chosen); (b) the normalisation: read as a global integral, 6.4 PW over the Earth's area is
+    12.5 W m⁻². If the model's absolute value differs by a large factor, the paper's integration may differ from ours, and only
+    the 1 → 3 bar change would be comparable. **Question:** which reading counts for the record, or both side by side?
 170. **P10: old sea floor still 20–36 % older than 200 Myr after option (b)** (entry 2026-12-19 (8)). The collapsing
     transform passes acceptance and lowers the share at 500 Myr from 0.33 to 0.28 (worlds 1–10; Earth 0.22 %), at 1 Gyr
     to 0.20–0.24. It fires only when the largest plate's largest piece has old floor and a clean path (0–9 times per
