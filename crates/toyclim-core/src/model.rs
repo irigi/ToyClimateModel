@@ -73,6 +73,15 @@ pub trait Model: Send {
     fn heat_budget(&self) -> Option<NamedArrays> {
         None
     }
+    /// Switch on the vapour budget by process and level from model time `start`
+    /// (diagnostic only; `primitive::vapour_budget`).
+    fn enable_vapour_budget(&mut self, _start: f64) -> Result<(), String> {
+        Err("vapour_budget needs the primitive-equation model".into())
+    }
+    /// The accumulated vapour budget, if on.
+    fn vapour_budget(&self) -> Option<NamedArrays> {
+        None
+    }
     /// Spectral state for a restart (both leapfrog levels), plus scalar counters.
     fn restart_state(&self) -> (Vec<RestartArray>, Vec<(String, f64)>);
     /// Switch the per-phase wall-clock timers on or off (no effect on results).

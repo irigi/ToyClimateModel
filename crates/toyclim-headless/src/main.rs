@@ -1043,13 +1043,14 @@ fn check_restart_numerics(stored: &serde_json::Value, config: &Config) -> Result
 fn run_model(config: &Config, out: &Path, restart_dir: Option<&Path>) -> Result<()> {
     // before anything is written to `out`: the refused run must leave the earlier segment as it is
     let clim_dir = out.join("climatology");
-    if config.climatology.as_ref().is_some_and(|c| c.heat_budget)
-        && restart_dir.is_some()
-        && clim_dir.join("heat_budget.json").exists()
+    if config.climatology.as_ref().is_some_and(|c| {
+        (c.heat_budget && clim_dir.join("heat_budget.json").exists())
+            || (c.vapour_budget && clim_dir.join("vapour_budget.json").exists())
+    }) && restart_dir.is_some()
     {
         bail!(
-            "{} holds the heating budget of an earlier segment, which does not continue through \
-             a restart: continue into a new --out",
+            "{} holds the heating or vapour budget of an earlier segment, which does not continue \
+             through a restart: continue into a new --out",
             clim_dir.display()
         );
     }
@@ -1144,6 +1145,7 @@ fn run_model(config: &Config, out: &Path, restart_dir: Option<&Path>) -> Result<
         }
         None => None,
     };
+    let mut budget_months: Option<clim_io::BudgetMonths> = None;
     let mut clim = match &config.climatology {
         Some(c) => {
             let every = (c.every.seconds() / config.dt.seconds()).round() as u64;
@@ -1166,10 +1168,30 @@ fn run_model(config: &Config, out: &Path, restart_dir: Option<&Path>) -> Result<
                     cl.enable_energy_flux(model.as_ref(), &e.pressures_hpa)
                         .map_err(anyhow::Error::msg)?;
                 }
-                if c.heat_budget {
-                    model
-                        .enable_heat_budget(c.start.seconds())
-                        .map_err(anyhow::Error::msg)?;
+                match &cl.calendar {
+                    Some(cal) if c.heat_budget || c.vapour_budget => {
+                        let on = (c.heat_budget, c.vapour_budget);
+                        let b = clim_io::BudgetMonths::new(
+                            model.as_mut(),
+                            cal.clone(),
+                            c.start.seconds(),
+                            on,
+                            &clim_dir,
+                        );
+                        budget_months = Some(b.map_err(anyhow::Error::msg)?);
+                    }
+                    _ => {
+                        if c.heat_budget {
+                            model
+                                .enable_heat_budget(c.start.seconds())
+                                .map_err(anyhow::Error::msg)?;
+                        }
+                        if c.vapour_budget {
+                            model
+                                .enable_vapour_budget(c.start.seconds())
+                                .map_err(anyhow::Error::msg)?;
+                        }
+                    }
                 }
                 if c.moisture_budget {
                     model
@@ -1218,6 +1240,9 @@ fn run_model(config: &Config, out: &Path, restart_dir: Option<&Path>) -> Result<
         if let Some(c) = clim.as_mut() {
             c.maybe_sample(model.as_ref());
         }
+        if let Some(b) = budget_months.as_mut() {
+            b.after_step(model.as_mut(), &clim_dir, s == total)?;
+        }
         if let Some(w) = weather.as_mut() {
             if w.maybe_sample(model.as_ref()).map_err(anyhow::Error::msg)? {
                 weather_io::write_chunk(w, &weather_dir)?;
@@ -1258,8 +1283,13 @@ fn run_model(config: &Config, out: &Path, restart_dir: Option<&Path>) -> Result<
             }
             if let Some(c) = &clim {
                 clim_io::write(c, &clim_dir, model.grid().nlon)?;
-                if let Some(b) = model.heat_budget() {
-                    clim_io::write_heat_budget(&b, &clim_dir)?;
+                if budget_months.is_none() {
+                    if let Some(b) = model.heat_budget() {
+                        clim_io::write_heat_budget(&b, &clim_dir)?;
+                    }
+                    if let Some(b) = model.vapour_budget() {
+                        clim_io::write_vapour_budget(&b, &clim_dir)?;
+                    }
                 }
                 if let Some(b) = model.moisture_budget() {
                     fs::write(

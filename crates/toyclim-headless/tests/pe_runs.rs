@@ -637,3 +637,96 @@ fn heat_budget_is_neutral() {
         std::fs::remove_file(f).ok();
     }
 }
+
+/// The sums (mean · seconds) of a run's monthly budget folders, per month and array.
+fn budget_sums(dir: &Path) -> std::collections::BTreeMap<(u64, String), Vec<f64>> {
+    let json = |p: PathBuf| -> serde_json::Value {
+        serde_json::from_str(&std::fs::read_to_string(p).unwrap()).unwrap()
+    };
+    let mut out = std::collections::BTreeMap::new();
+    for e in std::fs::read_dir(dir.join("climatology")).unwrap() {
+        let d = e.unwrap().path();
+        if !d.is_dir() {
+            continue;
+        }
+        let month = json(d.join("month.json"))["month"].as_u64().unwrap();
+        for kind in ["heat", "vapour"] {
+            let s = json(d.join(format!("{kind}_budget.json")))["seconds"]
+                .as_f64()
+                .unwrap();
+            for a in ["terms", "storage"] {
+                let f = d.join(format!("{kind}_{a}.npy"));
+                let (x, _) = toyclim_core::io::npy::read::<f64>(&f).unwrap();
+                let o = out
+                    .entry((month, format!("{kind}_{a}")))
+                    .or_insert_with(|| vec![0.0; x.len()]);
+                o.iter_mut().zip(&x).for_each(|(o, x)| *o += s * x);
+            }
+        }
+    }
+    out
+}
+
+/// `[climatology] heat_budget` and `vapour_budget` with `monthly`: the run is bitwise that
+/// without them, one folder is written per month, and a run interrupted within a month and
+/// continued adds up to the uninterrupted one.
+#[test]
+fn monthly_budgets_are_neutral_and_restart() {
+    let base = MOIST.replace("\"spectral\"", "\"semi_lagrangian\"")
+        + "monthly = true\n[orbit]\nyear = \"24day\"\n";
+    let (off, on) = (tmp("mb_off.toml"), tmp("mb_on.toml"));
+    std::fs::write(&off, &base).unwrap();
+    let keys = "monthly = true\nheat_budget = true\nvapour_budget = true\n";
+    std::fs::write(&on, base.replace("monthly = true\n", keys)).unwrap();
+    let (a, b, c) = (tmp("mb_a"), tmp("mb_b"), tmp("mb_c"));
+    run(&off, &a, "4", &[]);
+    run(&on, &b, "4", &[]);
+    let restart = std::fs::read_dir(a.join("restart"))
+        .unwrap()
+        .map(|e| e.unwrap().path())
+        .filter(|p| p.extension().is_some_and(|x| x == "npy"));
+    let compared: Vec<PathBuf> = files(&a).into_iter().chain(restart).collect();
+    assert!(compared.len() > 20);
+    for f in compared {
+        let g = b.join(f.strip_prefix(&a).unwrap());
+        assert!(
+            std::fs::read(&f).unwrap() == std::fs::read(&g).unwrap(),
+            "{} differs",
+            g.display()
+        );
+    }
+    run(&on, &c, "4", &["--length", "3day"]);
+    let r = c.join("restart");
+    run(&on, &c, "4", &["--restart", r.to_str().unwrap()]);
+    // a second run from the start into the same place leaves no folder of the first behind
+    let again = tmp("mb_d");
+    run(&on, &again, "4", &["--length", "3day"]);
+    let r = again.join("restart");
+    run(&on, &again, "4", &["--restart", r.to_str().unwrap()]);
+    run(&on, &again, "4", &[]);
+    let folders = |d: &Path| std::fs::read_dir(d.join("climatology")).unwrap();
+    let count = |d: &Path| {
+        folders(d)
+            .filter(|e| e.as_ref().unwrap().path().is_dir())
+            .count()
+    };
+    assert_eq!((count(&b), count(&c), count(&again)), (2, 3, 2));
+    std::fs::remove_dir_all(&again).ok();
+    let (x, y) = (budget_sums(&b), budget_sums(&c));
+    // months of two days; the climatology starts on day 2
+    let months: std::collections::BTreeSet<u64> = x.keys().map(|k| k.0).collect();
+    assert_eq!(months.into_iter().collect::<Vec<_>>(), [1, 2]);
+    assert_eq!(x.keys().collect::<Vec<_>>(), y.keys().collect::<Vec<_>>());
+    for (k, x) in &x {
+        let big = x.iter().fold(0.0f64, |a, v| a.max(v.abs()));
+        for (u, v) in x.iter().zip(&y[k]) {
+            assert!((u - v).abs() <= 1e-9 * big, "{k:?}: {u} {v}");
+        }
+    }
+    for d in [&a, &b, &c] {
+        std::fs::remove_dir_all(d).ok();
+    }
+    for f in [&off, &on] {
+        std::fs::remove_file(f).ok();
+    }
+}
