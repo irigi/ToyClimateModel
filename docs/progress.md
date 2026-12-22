@@ -9120,6 +9120,13 @@ The fresh reading (branch `p7-item1-paper-setup`, table in `docs/papers/merlis_s
 - **"Not the main cause":** less than 20 % of the excess goes (rain > 302). **"Contributes":** everything between; the share is given with its error.
 - Reported beside it, as before: global rain against 3.4 mm/day (six single years 3.35 to 3.41), the energy rows, the low-level temperature over the class. The scheme's constant is the published one, not adjusted to the result.
 
+**Correction (2026-12-22, after the worker's check on PR #149; confirmed by the coordinator from the saved fields):** the maps `t42_gate_x81_y2` … `_y6` are means of each year's 73 five-daily rain snapshots, not true yearly means as written above.
+- *Question 142 (i) holds.* Compared like for like (snapshot means), the new year has 345 mm/yr in the driest class below 60° against 313–395, and the Sahara 243 against 196–270: both inside. One region of twelve lies outside, central Asia (438 against 515–633).
+  The Sahara's outlier above came from setting a 6-hourly mean (172) against snapshot means.
+- *The control stands:* 6-hourly means of all seven years give 349 mm/yr as well (years 2–6 together 352, year 7 367, new year 316).
+- *The noise was overstated, not understated:* the 31 mm/yr contains the sampling error of the snapshots; the 6-hourly means give about 24 (few degrees of freedom), so about 19 instead of 25 for the pair's difference. The limits stay as they are; they are on the safe side.
+- "2.69 to 3.40 in single years" and "global rain 3.35 to 3.41" are ranges of snapshot means (the upper end of the second, 3.41, is a 6-hourly mean). **The rain-evaporation run is scored with 6-hourly or every-step means only.**
+
 **Added after the advisor's answer (14:20; the test run does not exist):**
 - *Reading the middle band:* a drop of 20 % of the excess is about two standard errors from "nothing happened". "Contributes" therefore says that there is an effect; its size is uncertain by 25 mm/yr.
 - *Expected size, written before the scheme:* offline, with the published constant for large-scale rain (1e-5), 42 % of the driest class's rain would evaporate on its way down by the snapshots of the saved year (PR #147) and
