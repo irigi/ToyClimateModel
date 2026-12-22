@@ -190,6 +190,58 @@ fn moist_run_closes_and_is_unchanged() {
     }
 }
 
+/// Evaporation of falling rain: with `reevaporation = false` the state is bitwise that of a case
+/// without the key. With `true` it has its own term in both budgets, which still close: it adds the
+/// vapour that its diagnostic takes from the precipitation, and cools by the latent heat of it.
+#[test]
+fn rain_evaporation_has_its_own_term() {
+    let case = |on: bool| {
+        let t = format!("{MOIST}[condensation]\nreevaporation = {on}\n");
+        from_config(&Config::parse(&t).unwrap()).unwrap()
+    };
+    let (mut plain, mut off, mut m) = (moist(), case(false), case(true));
+    run_days(&mut plain, 2.0);
+    run_days(&mut off, 2.0);
+    assert!(off.curr == plain.curr && off.prev == plain.prev);
+    assert_eq!(off.physics.registry.names(), plain.physics.registry.names());
+
+    run_days(&mut m, 1.0);
+    m.enable_heat_budget(0.0);
+    m.enable_vapour_budget(0.0).unwrap();
+    m.step();
+    let (v, h) = (
+        m.vapour_budget_arrays().unwrap(),
+        m.heat_budget_arrays().unwrap(),
+    );
+    for a in [&v, &h] {
+        let (t, s) = (array(a, "terms"), array(a, "storage"));
+        let n3 = s.len();
+        let r: Vec<f64> = (0..n3)
+            .map(|p| s[p] - t.iter().skip(p).step_by(n3).sum::<f64>())
+            .collect();
+        assert!(largest(&r) < largest(&t) * if cfg!(feature = "f32") { 1e-3 } else { 1e-9 });
+    }
+    let (dq, dt) = (term(&v, "rain_evaporation"), term(&h, "rain_evaporation"));
+    assert!(largest(&dq) > 1e-9, "{}", largest(&dq));
+    assert!(dq.iter().all(|x| *x >= 0.0));
+    let w = crate::physics::Condensable::water();
+    let (cp, tol) = (m.planet.cp, if cfg!(feature = "f32") { 1e-4 } else { 1e-9 });
+    for (q, t) in dq.iter().zip(&dt) {
+        let l = -t * cp;
+        assert!(l >= w.latent_heat * q * (1.0 - tol) - 1e-12);
+        assert!(l <= (w.latent_heat + w.latent_heat_fusion) * q * (1.0 + tol) + 1e-12);
+    }
+    // the ground gets what formed less what evaporated, and the output says the same
+    let id = |n: &str| m.physics.registry.id(n).unwrap().0;
+    let (n, x) = (m.tr.ngrid(), &m.physics.exchange);
+    use crate::physics::driver::Exchange as X;
+    for p in 0..n {
+        let d = |n: &str| m.physics.diag[id(n)][p] as f64;
+        let sum = d("precip_ls") + d("precip_conv") + d("precip_evap");
+        assert!((x[p * X::N + X::PRECIP] - sum).abs() < 1e-9, "{sum}");
+    }
+}
+
 /// The spectral humidity is refused.
 #[test]
 fn needs_the_grid_point_humidity() {

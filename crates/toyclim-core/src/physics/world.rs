@@ -477,11 +477,15 @@ pub fn build_world(
         }
     }
     // 5. large-scale condensation
-    if let Some(c) = &pc.condensation {
-        check_keys("[condensation]", c, &["reevaporation"])?;
-        if boolean(c, "reevaporation", false)? {
-            return Err("condensation.reevaporation is not implemented yet (P2)".into());
+    let reevaporation = match &pc.condensation {
+        None => false,
+        Some(c) => {
+            check_keys("[condensation]", c, &["reevaporation"])?;
+            boolean(c, "reevaporation", false)?
         }
+    };
+    if reevaporation && moisture.is_none() {
+        return Err("[condensation] reevaporation needs a [moisture] block".into());
     }
     if probe_sigma.is_some() {
         schemes.push(probe(budget::ProbeStage::Convection)?);
@@ -490,6 +494,9 @@ pub fn build_world(
         schemes.push(Box::new(LargeScaleCondensation { cond: cond.clone() }));
         if probe_sigma.is_some() {
             schemes.push(probe(budget::ProbeStage::Condensation)?);
+        }
+        if reevaporation {
+            schemes.push(Box::new(RainEvaporation { cond: cond.clone() }));
         }
         schemes.push(Box::new(PrecipitationFall { cond: cond.clone() }));
     }

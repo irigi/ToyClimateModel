@@ -35,12 +35,12 @@ FREE = ("lower", "middle", "upper")
 # reported groups of the model's terms; every term belongs to exactly one, anything unknown is an error
 VGROUP = {"transport": ["sl_advection"], "boundary layer mixing": ["kprofile_boundary_layer"],
           "convection": ["simplified_betts_miller", "dry_adjustment"], "condensation": ["large_scale_condensation"],
-          "fixer, clip, filter": ["sl_mass_fixer", "sl_clip", "time_filter"],
+          "rain evaporation": ["rain_evaporation"], "fixer, clip, filter": ["sl_mass_fixer", "sl_clip", "time_filter"],
           "other schemes": ["two_stream_radiation", "moisture_probe", "precipitation_fall", "diagnostic_clouds", "sponge"]}
 HGROUP = {"horizontal advection": ["advection_h"], "vertical motion": ["advection_v", "adiabatic"],
           "radiation": ["two_stream_radiation", "shortwave"], "boundary layer mixing": ["kprofile_boundary_layer"],
           "convection": ["simplified_betts_miller", "dry_adjustment"],
-          "condensation": ["large_scale_condensation", "precipitation_fall"], "diffusion": ["hyperdiffusion"],
+          "condensation": ["large_scale_condensation", "precipitation_fall"], "rain evaporation": ["rain_evaporation"], "diffusion": ["hyperdiffusion"],
           "other numerics": ["truncation", "semi_implicit", "energy_fixer", "time_filter"],
           "other schemes": ["moisture_probe", "diagnostic_clouds", "sponge"]}
 TOL_K_DAY, TOL_MM_YR = 0.01, 1.0
