@@ -9071,7 +9071,23 @@ Check against handover 2026-12-18 section 1: no Earth-only input, no tuning, not
 - **The boundary layer is not switched off** on the fast night side (15 W m⁻² reach the ground), so "no mixing under stable air" is excluded as the simple explanation. Whether 15 is right is not known.
 - **Three known differences from the paper's set-up are now listed with sizes:** the slant path of sunlight (+15.5 W m⁻² global), snow (question 230; 1.5 W m⁻² on the fast night side), and the exchange
   under stable air (1.7–2.9 times weaker than Frierson et al. 2006 at Ri 0.1–0.5; the paper's own form is not printed). Resolution (T21 against T85) is the fourth.
-- **Question 230 and the next step for item 1 are with the advisor;** nothing is built or run until they are ruled here.
+
+### Ruling on question 230 and item 1's next step (2026-12-22, 13:25; after the advisor's answer; before any code or run)
+CLAUDE.md puts the paper's constants into the case file. A case that differs where the paper prints its choice is a faulty test, so it is corrected once, not searched over.
+1. **All printed differences are corrected together, in one step.** They are listed first from a fresh reading of Merlis & Schneider §2 and O'Gorman & Schneider (2008) §2 by a session that has not
+   seen the budget, and the list is committed before any code. Known so far: the vertical shortwave path, and no ice phase.
+2. **Question 230: yes, build the key.** A general switch of the water phases in the case file (vapour and liquid only), off by default, bitwise neutral when off, with a single-column conservation
+   test before 3-D. The same for the shortwave path. Neither is presented as a repair of the cold night side.
+3. **Not matched: the exchange under stable air.** The paper does not print its form; choosing one to close the gap would be tuning on a benchmark. The measured ratio stays in the record.
+4. **Runs: fast and slow at T21, then fast and slow at T42, all with the corrected case**, whatever the T21 pair shows. The T42 runs are timed on a short stretch first; above 24 h each they go to the owner.
+   Whether the waves are resolved at T21 is also worked out from the deformation radius, as a record; it decides nothing.
+5. **Judgement, fixed now. The T42 pair judges item 1; T21 is reported beside it.** The criteria and tolerance are the ones in force, unchanged, for both cases: night minimum T_s "not below ~240 K" with the
+   ±3 K of SPEC.md §9 P7, and the other quantities of P7 item 1. A slow case that breaks its criterion is recorded NOT MET like the fast one. If a T42 run is cut or not steady, item 1 keeps today's status.
+6. **After this no further change to the case, whatever it shows.** The old results stay in the record beside the new ones.
+7. Not held behind the Earth tuning decision (question 146): no default is touched, and the result is an input to it.
+
+The advisor reads the first step as "the fault is transport". The coordinator does not record that: the measurement does not separate cause from consequence (above).
+Seen in #148 and noted before the runs: the coldest column of the fast case is in the row next to the pole, where the numerical terms are as large as the physical ones (up to −2 K/day).
 
 ### Kept safe
 Branches that existed on one disk only are pushed (no pull request owed): `q56-coupled-viewer`, `q56-view-binary` (source of the viewer-year binary),
