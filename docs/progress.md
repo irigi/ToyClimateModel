@@ -9020,6 +9020,16 @@ The owner gave the word to start on 2026-12-22, with questions going to the advi
 
 Check against handover 2026-12-18 section 1: no Earth-only input, no tuning, nothing fitted to a benchmark.
 
+### Additions after the advisor's answer (2026-12-22, 11:05; before any result of ruling 5 exists)
+- **Ruling 5, a first step:** the night-side mean outgoing longwave of the model, fast and slow case, against the paper's own figure or text. In a steady state on a
+  1 m slab with no ocean transport it equals the energy carried into the night side. Reading rule, fixed now: e is the paper's reading error (half a contour
+  interval, or the printed precision). Within e: "enough energy arrives". Lower by more than 2e: "too little energy arrives". Anything else: undecided. If the paper gives no such
+  number, that is recorded and the step is dropped.
+- **Ruling 5, closure decides whether the budget is read:** the residual allowed per level is written down before the run. The slow case is a contrast, not a control for the inversion.
+- **Ruling 5, set-up:** what the paper's model does with turbulent exchange under stable air is read in the source and put beside ours.
+- **Question 170, for a later plates session:** whether the low sea-floor production comes from ridge length or from spreading speed; both are to be read from the saved histories.
+- **Question 150:** the advisor sees no reason for option (b) either.
+
 ### Kept safe
 Branches that existed on one disk only are pushed (no pull request owed): `q56-coupled-viewer`, `q56-view-binary` (source of the viewer-year binary),
 `worktree-agent-a76f635ab53b57462`, `detail-d2`, `fable-detail-play`, `fable-detail-rain`, `fable-plates-crust`, `fable-plates-suture`, `q91-scratch`, `review-29-33`. **Not pushed:**
