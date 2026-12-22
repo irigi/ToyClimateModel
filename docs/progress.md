@@ -8985,6 +8985,39 @@ useful step would be the authors' definition of the flux, which the paper does n
 
 **Not done:** the cause of the difference. No figure. Full `scripts/check` not run locally (CI runs it).
 
+## 2026-12-22 — Why the model Earth rains too much over dry land: a measurement on the saved gate year (branch `earth-dry-rain`, worktree `tcm-wt-maps`; analysis only)
+
+Coordinator's task: in which part of the water cycle does the excess rain over dry land arise, by region and by month?
+Saved output only (`out/q56/gate_view`, read only). No model run, no build, no fix, no tuning, no default, criterion or
+SPEC.md change. Tool: `tools/dry_rain.py`.
+
+### The plan (committed before any model rain was looked at in these regions)
+- **Saved:** monthly maps, sampled every 6 h, of rain (convective, large-scale), evaporation, column water, runoff, bucket
+  water, near-surface humidity, lowest-level RH, CAPE, convection counts, the water tendencies of the layer σ ≥ 0.87 after
+  each scheme, winds at 10 m, 850 and 250 hPa; hourly maps of rain (total, convective), 2 m humidity, winds; 5-daily
+  snapshots of q, RH, T, ω, v on 26 levels; hourly series at 44 stations. **Not saved:** water-vapour transport, u on
+  levels, column water by the hour on the map.
+- **Regions, from GPCP's annual mean and the land mask (land fraction ≥ 0.5), fixed first:** driest (< 250 mm/yr), dry (250–500),
+  rest (≥ 500); the first two also for |lat| < 60° only (the polar land is "driest" by rain but is not a desert question).
+  Boxes: Sahara 18–30°N 10°W–30°E and Arabia 18–28°N 42–55°E (both as in SPEC.md §9.5), central Asia 36–48°N 52–80°E,
+  Australia 20–30°S 120–140°E (SPEC.md), south-western US 30–40°N 120–105°W, southern Africa 18–30°S 14–28°E.
+- **Terms, per region and month:** rain against GPCP; evaporation E; change of column water dW/dt; moisture convergence as the
+  remainder C = P − E + dW/dt; change of bucket water and snow; runoff; column water, 2 m humidity and lowest-level RH;
+  convective share; rain by local hour; wet days and rain per wet day, against GPCP daily on the same grid.
+- **Comparison data:** GPCP v2.3 monthly (observation; Adler et al. 2018) and GPCP daily v1.3 (2015–2016); ERA5 (a reanalysis, not an
+  observation, its rain and evaporation are a model's): WeatherBench 2 climatology 1990–2019 and 6-hourly 2015–2016.
+- **Decision rules, fixed now:**
+  1. *Air too moist, or rain too eager?* P = W × (P/W). If the model's column water W is within 10 % of ERA5's while the rain
+     is above 1.5×, the excess is in the conversion of vapour to rain (P/W), not in the vapour supply standing over the region.
+     Tested again at equal column water: mean rain per bin of column water, model and ERA5.
+  2. *Recycled or imported?* Of the annual and monthly rain excess, the part matched by ΔE and by ΔC; and the recycling ratio
+     r = E L/(E L + 2 F) (Brubaker et al. 1993 form) with F the vapour flow into the box, if the flow can be rebuilt from the
+     snapshots to within 20 % of its check (the hourly 850 hPa wind). If not, r is not given.
+  3. *Which scheme?* The convective and the large-scale parts of the rain, each compared with the excess.
+  4. A cause is named only if the numbers exclude the others; otherwise they are ranked with the deciding measurement.
+- **Validation first:** the 36 station ratios of `out/final/gate/gpcp_check.txt` (median 1.47, Riyadh 5.3, Tamanrasset 4.7), global
+  rain 3.41 mm/day, and the closed land water balance. A miss stops the work.
+
 ## Open questions for the owner
 
 Latest ruling each; history in [open-questions.md](progress/open-questions.md), closed ones in
