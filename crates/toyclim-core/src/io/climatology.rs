@@ -1,7 +1,9 @@
 //! Write/read climatology accumulators: `climatology/zonal_<name>.npy` (time means,
 //! float64 `[lev][lat]`), `zonal_ps.npy` (`[lat]`), `mean_<field>.npy` (float32 maps),
+//! `sums_eflux_*.npy` + `eflux.json` (energy fluxes, if on: sums only, divide by `count`),
 //! `sums.json` (count, start) and `sums_*.npy` (raw f64 sums, for continuing after a restart).
 
+use crate::climatology::energy_flux::{MEANS, PRODUCTS};
 use crate::climatology::{Climatology, ZONAL};
 use serde_json::json;
 use std::path::Path;
@@ -69,6 +71,27 @@ pub fn write(c: &Climatology, dir: &Path, nlon: usize) -> std::io::Result<()> {
             .map_err(std::io::Error::other)?;
         }
     }
+    if let Some(e) = &c.energy_flux {
+        for (set, x) in [("sigma", &e.sigma), ("p", &e.pressure)] {
+            let n = x.nsurf;
+            super::npy::write(
+                &dir.join(format!("sums_eflux_{set}_zonal.npy")),
+                &x.zonal,
+                &[PRODUCTS.len(), n, c.nlat],
+            )
+            .map_err(std::io::Error::other)?;
+            super::npy::write(
+                &dir.join(format!("sums_eflux_{set}_map.npy")),
+                &x.maps,
+                &[MEANS.len(), n, c.nlat, nlon],
+            )
+            .map_err(std::io::Error::other)?;
+        }
+        let j = json!({"description": "sums over `count` samples, see climatology/energy_flux.rs",
+                       "count": c.count, "products": PRODUCTS, "means": MEANS,
+                       "sigma": e.levels, "pressures_pa": e.pressures});
+        std::fs::write(dir.join("eflux.json"), serde_json::to_string_pretty(&j)?)?;
+    }
     let meta = json!({"count": c.count, "start_s": c.start, "every_steps": c.every_steps,
                       "monthly_count": c.monthly_count,
                       "months": c.calendar.as_ref().map(|cal| cal.months.clone()),
@@ -92,6 +115,19 @@ pub fn read_into(c: &mut Climatology, dir: &Path) -> std::io::Result<()> {
             return Err(std::io::Error::other("climatology shape mismatch"));
         }
         *sums = d;
+    }
+    if let Some(e) = c.energy_flux.as_mut() {
+        for (set, x) in [("sigma", &mut e.sigma), ("p", &mut e.pressure)] {
+            for (kind, sums) in [("zonal", &mut x.zonal), ("map", &mut x.maps)] {
+                let (d, _) =
+                    super::npy::read::<f64>(&dir.join(format!("sums_eflux_{set}_{kind}.npy")))
+                        .map_err(std::io::Error::other)?;
+                if d.len() != sums.len() {
+                    return Err(std::io::Error::other("energy flux shape mismatch"));
+                }
+                *sums = d;
+            }
+        }
     }
     if let Some(mc) = meta["monthly_count"].as_array() {
         if c.calendar.is_some() && mc.len() == c.monthly_count.len() {

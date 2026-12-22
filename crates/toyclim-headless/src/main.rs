@@ -1151,6 +1151,10 @@ fn run_model(config: &Config, out: &Path, restart_dir: Option<&Path>) -> Result<
                         config.orbit.as_ref().unwrap().months.clone(),
                     ));
                 }
+                if let Some(e) = &c.energy_flux {
+                    cl.enable_energy_flux(model.as_ref(), &e.pressures_hpa)
+                        .map_err(anyhow::Error::msg)?;
+                }
                 if c.moisture_budget {
                     model
                         .enable_moisture_budget(c.start.seconds())

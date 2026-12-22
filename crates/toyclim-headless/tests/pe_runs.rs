@@ -540,3 +540,48 @@ fn gauss_mu(n: usize) -> (Vec<f64>, Vec<f64>) {
     let g = toyclim_core::grid::GaussianGrid::new(n, 2 * n);
     (g.lat.iter().map(|l| l.sin()).collect(), vec![])
 }
+
+/// `[climatology] energy_flux` reads the state and changes nothing: a moist run with it on has
+/// the outputs, the other climatology files and the restart of the run without it, bit for bit;
+/// and its sums continue bitwise through a restart.
+#[test]
+fn energy_flux_is_neutral_and_restarts() {
+    let (off, on) = (tmp("ef_off.toml"), tmp("ef_on.toml"));
+    std::fs::write(&off, MOIST).unwrap();
+    std::fs::write(
+        &on,
+        format!("{MOIST}energy_flux = {{ pressures_hpa = [400, 500, 600] }}\n"),
+    )
+    .unwrap();
+    let (a, b, c) = (tmp("ef_a"), tmp("ef_b"), tmp("ef_c"));
+    run(&off, &a, "4", &[]);
+    run(&on, &b, "4", &[]);
+    let same = |x: &Path, y: &Path| {
+        assert!(
+            std::fs::read(x).unwrap() == std::fs::read(y).unwrap(),
+            "{} differs",
+            y.display()
+        );
+    };
+    for f in files(&a) {
+        same(&f, &b.join(f.strip_prefix(&a).unwrap()));
+    }
+    let mut n = 0;
+    for e in std::fs::read_dir(a.join("restart")).unwrap() {
+        let f = e.unwrap().path();
+        if f.extension().is_some_and(|x| x == "npy") {
+            same(&f, &b.join(f.strip_prefix(&a).unwrap()));
+            n += 1;
+        }
+    }
+    assert!(n > 0, "no restart arrays compared");
+    run(&on, &c, "4", &["--length", "4day"]);
+    let r = c.join("restart");
+    run(&on, &c, "4", &["--restart", r.to_str().unwrap()]);
+    assert_same(&b, &c);
+    for d in [&a, &b, &c] {
+        std::fs::remove_dir_all(d).ok();
+    }
+    std::fs::remove_file(&off).ok();
+    std::fs::remove_file(&on).ok();
+}
