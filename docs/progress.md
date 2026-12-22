@@ -6630,6 +6630,45 @@ Duarte 2013; Baes' PDF (pages); the 200 Myr share of Müller's grid; code; runs.
    questions 115 and 170, and plates design §5.6b.
 5. Any build is off by default behind a setting. Switching it on is a later ruling.
 
+## 2026-12-22 — P10 plates: question 170, Rule C's premise tested against Duarte 2013 and Baes 2011 — nothing built (branch `p10-q170-rate`; worktree `tcm-wt-plates`) — CHECKPOINT
+
+The owner supplied both papers on 2026-12-22. Reading and arithmetic only. The claims table with quotes and pages, the
+speeds and the formulas are in addendum 2 of [p10-q170-old-margins.md](plans/p10-q170-old-margins.md) (B1–B4).
+
+### Read
+- **Duarte et al. 2013** (4 pages) and **Baes et al. 2011** (18 pages) in full; Chertova et al. 2014 again at §3, §4 (geometry), §5.1.1
+  and §6.2–§7.
+- **For Rule C:** Atlantic floor "is being consumed" at the Scotia and Lesser Antilles Arcs (Duarte p. 840, observed). Subduction as "an
+  invasive process that propagates from ocean to ocean" (p. 839) is the authors' hypothesis.
+- **Against:** Gibraltar moves at 3–6 mm/yr (p. 839) and "the rate of migration is decreasing" (p. 841). An Atlantic-wide system is "we
+  speculate" (p. 842). Baes's scenario needs a trench already there and "is not applicable to large ocean
+  basins completely surrounded by passive margins" (p. 1003). Chertova's trench was ~300 km wide (p. 5879).
+- **No paper gives a rate for a trench of basin-crossing width.** Baes's 15–20 mm/yr is imposed plate convergence, not a trench speed.
+- **Corrections to addendum 1:** Baes's Fig. 5c does show the trench's retreat (under 1 mm/yr, read by eye). Two of the three
+  Atlantic arcs follow fracture zones and do not spread along their margins (Duarte p. 840).
+
+### Measured (arithmetic on the stored 500 Myr moments of worlds 1–10; seeds 311–320 have never been run)
+- Converging edges with an oceanic lower plate: median 81 000 km (64 000–100 000), possibly up to 30 % high.
+- Share of the ocean older than 200 Myr left after 500 Myr, median / world with most left (today 0.289 / 0.358):
+
+| speed | reach | well mixed, Rule C's width | well mixed, 300 km per trench |
+|---|---|---|---|
+| 3 mm/yr | 0.134 / 0.215 | 0.220 / 0.277 | 0.267 / 0.336 |
+| 6 mm/yr | 0.033 / 0.109 | 0.167 / 0.219 | 0.245 / 0.316 |
+| 60 mm/yr | 0 / 0 | 0.003 / 0.013 | 0.063 / 0.143 |
+
+- **5 % on every seed:** not reachable at Duarte's rate. At 60 mm/yr, only if every trench rolls without pause for 500 Myr, which adds
+  4.9 km²/yr of subduction to the model's 1.9 (Earth 3.4).
+- If every km² swept were old floor, 1.9 mm/yr would do (2.7 on the worst world). No paper says trenches seek out old floor.
+
+### Proposal (the coordinator decides)
+Do not build Rule C; no other sourced rule; question 170 falls back to the state after (b), recorded as a known limitation.
+
+### Not done
+No code and no model run. The arithmetic used a throwaway script, not committed; the formulas are in B3. Not read: the papers these three
+cite (Gutscher et al. 2012, Koulali et al. 2011, Mueller & Phillips 1991, Mauffret et al. 2004) and Duarte's data repository. Trench
+length before 500 Myr is not stored, so it was held constant.
+
 ## Open questions for the owner
 
 Latest ruling each; history in [open-questions.md](progress/open-questions.md), closed ones in
@@ -6725,6 +6764,9 @@ Latest ruling each; history in [open-questions.md](progress/open-questions.md), 
     4. Corrections accepted: (c) adds an arc plate, and Earth's figure is for 180 Myr (fixed where it was quoted as 200).
     5. Any build is off by default behind a setting; switching it on is a later ruling.
     Nothing built.
+    **Papers read 2026-12-22** (entry of that date; note, addendum 2): Duarte gives 3–6 mm/yr, decreasing, for one narrow arc, and no
+    rate for a wide old basin. By arithmetic, 5 % on every seed is not reachable at that rate; at 60 mm/yr only with a trench width no
+    paper supports. **Proposal: the known limitation; Rule C is not built.** Waits for the coordinator's ruling.
 200. **P10 G2: the grid is the continental margins; the smooth rule is worse on Earth** (entry 2026-12-18 "P10 G2
     step b, second pass"; STOP of the ruling on question 123). Measured: the whole edge excess is on margin edges
     (13–20 × chance), interior edges at or below chance under both rules; the smooth (hat-mean) rule fits ETOPO worse
