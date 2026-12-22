@@ -8985,6 +8985,47 @@ useful step would be the authors' definition of the flux, which the paper does n
 
 **Not done:** the cause of the difference. No figure. Full `scripts/check` not run locally (CI runs it).
 
+## 2026-12-22 — Coordinator rulings at the handover: order of work, questions 150, 168 (a) and 170, vegetation steps paused, notes to #143 (branch `coord-rulings-2026-12-22`, docs only)
+
+A new coordinating session took over at 10:31 (handover in `tcm-mail/done/20261222-1031-handover.md`; the previous coordinator rules no more).
+The owner gave the word to start on 2026-12-22, with questions going to the advisor. No default, criterion, tuning or SPEC.md change here.
+
+### Notes to the obliquity verdict (PR #143; the verdict NOT MET stands)
+- **It repeats question 45.** Annual means at |φ| < 10° from the saved climatologies: 60° in the run of 2026-12-15 (`lin15_o60`, years 6–10) T_s 288.0 K,
+  albedo 0.330, cloud 0.88; 60° on the default model (years 11–20) 285.6 K, 0.354, 0.85. 54° / 90°: 288.1 / 280.1 K, 0.332 / 0.335, 0.85 / 0.83.
+  The paper's equator at 60° is about 300 K; the poles there agree (306.8 against about 308 K). Ice cover is 0 at 54, 60 and 90°.
+  At 54°, not run by the paper, the poles absorb no more than the equator and emit 16 W m⁻² less, so the poles are not excluded there.
+- **"45.7°" is the rule's straight line between 23.5° and 54°**; no run lies between them. More years cannot rescue it: with +16.15 K at 54°, a crossing at 48°
+  needs −66 K at 23.5°, and that case has −43 K and is still warming.
+- **"Fourth failure" is a count.** The ruling of 2026-12-20 counted items 1, 9 and Ben 1. Item 7's 90° case was NOT MET since 2026-12-15 (humidity abort) and
+  was not in that count. The abort is gone; the item now fails on the sign change and on equilibrium.
+
+### Rulings
+1. **Question 170 stays closed as a known limitation; its "unverified lead" is answered from this log.** The generated worlds make 2.14 km² of sea floor per year and
+   subduct 1.94 (worlds 1–10, 500 Myr, entry 2026-12-19 (8)), against 3.40 on all divergent boundaries, 3.01 on ridges (Bird 2003, as quoted in the entry
+   "2026-12-18 — P10 plates: question 107 answered"). That is 63–71 % of Earth's. It is a likely contributor to the old floor, **not a shown cause**; nothing is built.
+   Not recomputed from the histories here.
+2. **Question 150: (a), leave it.** One factor cannot meet both medians (197 km for all storms, 303 km for strong ones), so option (b) would move the error to the weak
+   storms, and it changes a calibration target after the result was seen. To be looked at again if Wang & Chavas (2023, doi:10.1175/JAS-D-23-0088.1) is read.
+3. **Question 168 (a): a budget of longwave, cloud and heat transport on the saved obliquity runs**, read with question 45. Measurement only.
+4. **Vegetation guide steps 8–10 are paused**; this replaces "steps 8–10 go next" of the entry "2026-12-22 — PV step 7". They would score a climate with about 1.5 times the
+   observed rain at the stations. The map row stays MET. They resume after the owner's decision on an Earth tuning.
+5. **Item 1's night side: heating budget by level.** The paper prints no such budget and no night-side surface flux, so the budget cannot be compared with it; only the
+   temperatures can. Therefore the same budget is taken for the **fast case (fails) and the slow case (passes)**, the slow one as the control. Any new output is off by
+   default and bitwise neutral. No status change follows from it.
+6. **Rain over dry land: the cause is looked for in the saved gate year.** It prepares the owner's decision on a new Earth tuning. No run, no tuning, no fix.
+7. **Order:** 3, 5 and 6 now; #135 is brought up to date after #143 and #144 are merged; the rotation sweep is judged by question 166's rule when both runs exist.
+   No further scoring line opens before the owner's decision on an Earth tuning.
+8. **Question numbers:** planets' block 160–169 is nearly full (169 left); planets take **230–239** next.
+
+Check against handover 2026-12-18 section 1: no Earth-only input, no tuning, nothing fitted to a benchmark.
+
+### Kept safe
+Branches that existed on one disk only are pushed (no pull request owed): `q56-coupled-viewer`, `q56-view-binary` (source of the viewer-year binary),
+`worktree-agent-a76f635ab53b57462`, `detail-d2`, `fable-detail-play`, `fable-detail-rain`, `fable-plates-crust`, `fable-plates-suture`, `q91-scratch`, `review-29-33`. **Not pushed:**
+`q50-records`, because it holds case files and a figure from the owner's TropoPlate export, which is never committed. The vegetation jump-scoring scripts are copied
+from `/tmp` to `tcm-wt-veg/out/pv/scripts/j56/`.
+
 ## Open questions for the owner
 
 Latest ruling each; history in [open-questions.md](progress/open-questions.md), closed ones in
@@ -9298,6 +9339,8 @@ Latest ruling each; history in [open-questions.md](progress/open-questions.md), 
     (median; Earth: 0.22 % older than 180 Myr, Mueller et al. 2008). **Unverified lead, for a later plates session:** whether the model's
     total subduction (1.9 km2/yr) is itself too low against a sourced figure for Earth; that is general plate speed and
     trench length, not a special rule for old floor.
+    **Answered 2026-12-22** (entry "Coordinator rulings at the handover", ruling 1): sea floor made 2.14 and subducted 1.94 km²/yr against
+    3.40 (ridges 3.01, Bird 2003), 63–71 % of Earth's; a likely contributor, not a shown cause. Stays closed.
 
 200. **P10 G2: the grid is the continental margins; the smooth rule is worse on Earth** (entry 2026-12-18 "P10 G2
     step b, second pass"; STOP of the ruling on question 123). Measured: the whole edge excess is on margin edges
