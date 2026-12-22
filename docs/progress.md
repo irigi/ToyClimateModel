@@ -9018,11 +9018,153 @@ SPEC.md change. Tool: `tools/dry_rain.py`.
 - **Validation first:** the 36 station ratios of `out/final/gate/gpcp_check.txt` (median 1.47, Riyadh 5.3, Tamanrasset 4.7), global
   rain 3.41 mm/day, and the closed land water balance. A miss stops the work.
 
+### Two departures from the plan
+- u could not be rebuilt well enough: the same rebuild applied to v (which is saved) misses the true vapour flow by 44 % rms over land,
+  above the 20 % limit. So the recycling ratio is given **only as an upper bound**, from the north and south walls, where the wind is saved.
+- After the first result, a second test was added to rule 1: rain at equal column **relative humidity** (850–300 hPa), and the state on days
+  without rain. It changes the reading of rule 1; both are shown. ERA5's saved moisture divergence is empty in the public copy, so its C is P − E.
+
+### Validated (measured)
+- 36 station cells: median model/GPCP **1.47**, Riyadh 5.30, Tamanrasset 4.69, all as recorded. Global rain **3.41 mm/day** (hourly maps 3.410,
+  6-hourly maps 3.408, the run's own accumulated total 3.411).
+- Land water balance, inland cells (land fraction ≥ 0.99), P (hourly) − E − runoff − change of bucket and snow: residual **+1.9 mm/yr of 374** in the
+  driest class below 60°, +1.8 of 234 in the Sahara, +2.5 of 746 in the dry class, +17 of 1033 (1.7 %) over all land; largest in a box +36 of
+  623 (southern Africa), −23 of 496 (SW US). The rest is the 6-hourly sampling of evaporation and runoff.
+
+### Observations and their error
+- GPCP **v2.3** monthly, means of 1991–2020 (Adler et al. 2018, Atmosphere 9, 138). Its bias error is estimated in Adler, Gu & Huffman (2012,
+  J. Appl. Meteor. Climatol. 51, 84–99, `out/papers/adler2012.pdf`): **7.5 % for all land** (Table 2), 4–5 % for tropical land, above 30 % in winter
+  north of 50°N. **No number is given for dry land**: the relative-error map (Fig. 2e) is blank over the Sahara and Arabia. The model's excess (×3.2, ×4.2)
+  is far outside any of these.
+- GPCP daily v1.3, 2015–2016, gives 52 mm/yr in the Sahara (monthly product 55). ERA5 has only 21 there: it is **drier than GPCP by 2.6×** in the
+  Sahara and 1.5× in Arabia, so ERA5's rain there is no better than a lower bound. In the classes it is close (99 against 116; 394 against 380).
+
+### Measured: where the water goes (gate year, mm per year)
+
+| region (cells) | GPCP | model | ratio | convective share | column water, model/ERA5 | (P/W) ratio | ls rain formed in the lowest layer, σ > 0.90 |
+|---|---|---|---|---|---|---|---|
+| driest, all (877) | 114 | 295 | 2.59 | 10 % | 1.19 | 2.19 | 4.1 % |
+| **driest, below 60° (238)** | 116 | 367 | **3.16** | 9 % | 1.19 | 2.65 | 1.1 % |
+| dry, all (650) | 371 | 687 | 1.85 | 19 % | 1.08 | 1.71 | 5.0 % |
+| **dry, below 60° (304)** | 380 | 728 | **1.92** | 18 % | 1.07 | 1.79 | 2.9 % |
+| rest (1095) | 1182 | 1600 | 1.35 | 30 % | 0.98 | 1.38 | 4.6 % |
+| globe | 983 | 1245 | 1.27 | 15 % | 0.99 | 1.28 | 2.5 % |
+| Sahara (70) | 55 | 227 | 4.16 | 2 % | 1.20 | 3.47 | 0.2 % |
+| Arabia (18) | 93 | 487 | 5.25 | 14 % | 1.35 | 3.88 | 1.6 % |
+| central Asia (37) | 291 | 616 | 2.12 | 13 % | 0.95 | 2.23 | 1.5 % |
+| Australia (28) | 314 | 433 | 1.38 | 10 % | 1.02 | 1.35 | 1.7 % |
+| SW US (14) | 307 | 447 | 1.46 | 8 % | 1.01 | 1.44 | 2.0 % |
+| southern Africa (22) | 395 | 581 | 1.47 | 18 % | 1.10 | 1.33 | 2.2 % |
+
+- **1. Evaporation returns the rain; it does not supply it.** Inland cells, P / E / runoff: driest below 60° 374 / 353 / 15, Sahara 234 / 228 / 1,
+  Arabia 487 / 462 / 16, dry below 60° 746 / 633 / 98 (ERA5's E 105, 30, 55, 373). Over a year ΔE nearly equals ΔP, as it must
+  where almost nothing runs off.
+- **Recycled or imported.** The share of the rain that the box's own evaporation can supply is **at most** 8 % (Sahara), 17 % (Arabia), 22 % (central Asia),
+  13 % (Australia), 15 % (SW US), 21 % (southern Africa). The rest comes out of air passing through. Through the Sahara's north and south walls
+  1258 mm/yr of vapour enter, in ERA5 1010 (+25 %); Arabia +40 %, central Asia +20 %, southern Africa +14 %, Australia −5 %, SW US −7 %.
+- **2. It falls as large-scale rain, formed aloft.** In the Sahara 222 of 227 mm are large-scale condensation, and only 0.2 % of that forms in the layer σ > 0.90
+  (about the lowest kilometre). Median base of the raining column 637 hPa, with a mean RH of 0.48 below it. With no convective rain at all the driest class
+  would still have 2.9× GPCP. Deep convection acts 0.03 % of the time in the Sahara (0.4 % in the driest class); CAPE is present but held back 52–55 %
+  of the time.
+- **3. It rains too often, and somewhat too hard** (days ≥ 1 mm on the cell; mm per such day), model / GPCP daily: Sahara 9.4 / 3.1 % and 6.0 / 3.8 mm;
+  Arabia 17.8 / 4.6 % and 7.2 / 4.2; driest below 60° 18.1 / 7.3 % and 5.1 / 3.9; dry 37.0 / 22.6 % and 5.1 / 4.4; Australia 19.4 / 12.3 % and 5.7 / 6.7.
+  Published: Sun et al. (2006, J. Climate 19, 916–934, `out/papers/sun2006.pdf`, p. 925) find the same fault, too many light-rain days, in most of
+  18 models; in dry regions observed days above 10 mm are "less than a few percent".
+- **4. The air is too close to saturation.** Two ways to compare the rain with ERA5's:
+
+  | rain, mm/yr (snapshot days) | model | model's rain at ERA5's distribution | ERA5's rain at the model's distribution | ERA5 |
+  |---|---|---|---|---|
+  | driest below 60°, by column water | 366 | 294 | 140 | 109 |
+  | driest below 60°, **by column relative humidity** | 366 | **116** | 382 | 109 |
+  | dry below 60°, by column relative humidity | 739 | 368 | 718 | 389 |
+  | Sahara, by column relative humidity | 176 | 70 | 142 | 28 |
+  | Arabia, by column relative humidity | 518 | 53 | 624 | 51 |
+  | driest below 60°, by ω at 700 hPa | 366 | 398 | 106 | 109 |
+
+  - At equal column **water** the model rains 2.6× as much; at equal column **relative humidity** it rains like ERA5. What differs is how often the column
+    is near saturation: above 0.6 for 22.9 % of the time against 5.8 % (driest), 7.5 against 1.3 % (Sahara), 22.1 against 1.8 % (Arabia).
+  - It is not made by the rain events alone. On days **without rain** the column RH is 0.350 against 0.258 (driest), 0.308 against 0.240 (Sahara), 0.361
+    against 0.248 (Arabia), 0.409 against 0.324 (dry), and 0.474 against 0.361 over the rest of the land.
+  - Both parts of RH are off. Dry days, driest class: vapour 850–300 hPa +19 %, saturation value −11 % (too cold). At 00 UTC, 850 and
+    700 hPa: q +32 and +25 %, T −2.6 and −2.7 K; Sahara q +30 and +21 %, T −1.2 and −2.4 K.
+  - The model has no more ascent: ω₇₀₀ below −0.1 Pa/s for 14.2 % of the time against 15.9 % (Sahara 15.6 / 16.3).
+- **By month** (excess over GPCP, mm). Sahara: April +51, May +40, then 1–17 in every other month: over half of the year's +172 in two spring months, when column
+  water is 1.53× ERA5's. Driest class: every month +12 to +39, largest April–May. Central Asia: October–July, none in August–September. SW US: January–April, too dry in
+  July–September. Australia: too dry January–March, far too wet in May: there the season is wrong, not only the amount.
+- **Time of day:** nearly flat (Sahara 0.48–0.69 mm/day, largest at 2 h local; driest class 0.87–1.13, largest at 19 h): not an afternoon convective rain.
+
+### Is one year enough? (measured)
+
+| mm/yr | years 2–3 | years 4–6 | year 7 (this) | coupled year (other SST) | GPCP |
+|---|---|---|---|---|---|
+| driest below 60° | 343 | 358 | 367 | 358 | 116 |
+| dry below 60° | 723 | 678 | 728 | 811 | 380 |
+| Sahara | 217 | 229 | 227 | 229 | 55 |
+| Arabia | 298 | 416 | 487 | 296 | 93 |
+| central Asia | 630 | 582 | 616 | 693 | 291 |
+| Australia | 524 | 398 | 433 | 938 | 314 |
+| SW US | 313 | 357 | 447 | 926 | 307 |
+| southern Africa | 535 | 550 | 581 | 529 | 395 |
+
+- Enough for the classes and the Sahara (within 8 %). **Not enough** for Arabia, Australia and the SW US: there the ratio over years 2–7 runs from 3.2 to 5.2,
+  1.3 to 1.7, and 1.0 to 1.5. The spring peak in the Sahara is in years 2–6 too (April 29, May 42 mm), in April weaker than in year 7.
+- The state comparison uses 74 snapshots at 00 UTC of one year against ERA5's 365 of 2015; the Sahara's rain in those windows is 176, not 227.
+
+### Interpretation
+**Where:** in the atmosphere, not at the ground. The excess is large-scale condensation above about 900 hPa, in air brought in from outside, in columns that come near
+saturation about four times as often as in ERA5. Excluded as the source by the numbers: surface evaporation and the bucket (they return the rain; own supply at most
+8–22 %), the convective scheme's rain (2–19 % of the total), more frequent ascent.
+
+By rule 1 as written (W within 10 %) the dry class, central Asia, Australia, the SW US and southern Africa are "conversion, not supply"; in the Sahara, Arabia
+and the driest class both parts are too large. The added test says what the high conversion is: nearness to saturation, not more rain at the same humidity.
+
+**Why the air is too near saturation is not decided by the saved output.** Ranked:
+1. **The free troposphere over land is too humid and too cold in general**, and dry land receives this air. For: it holds on rainless days, in every region and over wet
+   land; more vapour enters the Sahara, Arabia and central Asia. In this model large-scale rain starts only at 100 % RH of the grid cell and rain hardly
+   comes from convection, so little dries the air before it saturates (the pathway P6 named, candidate (a) of its humidity list). Against: which process keeps it humid is
+   not measured, because the water budget by process is saved as zonal means only, land and sea together.
+2. **Rain does not evaporate while it falls** (`reevaporation` is refused as not implemented, `physics/world.rs`; SPEC.md §9.8 lists it for deserts too wet). For: the
+   rain falls through about 3 km of dry air (Sahara: base 637 hPa; driest class 686 hPa). Offline, with CAM 3.0's formula (NCAR/TN-464 eqs. 4.103, 4.139; k = 1e-5, cloud base at RH 0.8), the share lost would be
+   76 % in the Sahara, 42 % in the driest class, 22 % in the dry class, 10 % on the rest of the land; it acts where the error is. Against: the estimate has no feedback, and falls to 32, 15, 6 and 2 %
+   with CAM's convective constant (0.2e-5); the added vapour would raise a humidity that is already too high; at equal RH the driest class already rains like ERA5.
+3. **Too little drying by convection** (held back 52–57 % of the time). For: the counts above. Against: no measure here links it to the humidity.
+4. **Weaker sinking.** For: mean ω₇₀₀ +0.007 against +0.022 Pa/s (Sahara). Against: with ERA5's ω distribution the rain does not fall (366 → 398).
+
+**The one measurement that decides between 1 and 2:** a pair of one-year T42 runs from the gate restart, with and without rain evaporation, with the water budget by process and
+level saved separately for the land classes. If the desert rain falls below 2× GPCP and the rainless-day RH does not rise, 2 leads; if the rain comes back through the higher
+humidity, 1 does. It cannot be made now: rain evaporation has to be written and pass its column tests first, and the budget needs a land mask. About 2.8 h per year on 4 threads (this run's
+time). Rain evaporation is general physics, the same on any planet. Question 141.
+
+### Not done
+- No run, build, tuning, or change of a default, criterion or SPEC.md. No u on levels, so no exact recycling ratio; no budget by process over land; no hourly column humidity.
+- No observed evaporation or humidity: ERA5 is a reanalysis, and only 2015 was used for profiles and winds. GPCP's error over deserts is not published in the paper read.
+- Dai (2006), J. Climate 19, 4605–4630, doi 10.1175/JCLI3884.1, could not be opened. `scripts/check` was not run locally (it builds Rust; the CI runs it).
+
+### Figures (opened)
+- `docs/figures/P8/dry_rain_months.png`: monthly rain, GPCP and evaporation in nine regions. The model lies above GPCP all year in the classes; the Sahara has a tall April–May peak that GPCP lacks;
+  evaporation follows the rain by about a month; Australia and the SW US cross GPCP in summer.
+- `docs/figures/P8/dry_rain_humidity.png`: top, how often each column RH occurs: the model is shifted to the humid side, with a tail above 0.6 that ERA5 nearly lacks. Bottom, the rain at that
+  RH: the two curves nearly coincide in the driest class; in the Sahara the model rains more below 0.6 and less above 0.7.
+
+### Reproduce
+`tools/dry_rain.py fetch | measure RUN | figures` (20 s; about 2 GB of public reference data in `out/dry_rain/ref`), self-test `tools/test_dry_rain.py`. All numbers: `out/dry_rain/dry_rain.json`, `measure.txt`.
+
+### In plain language
+The model's deserts get about three times too much rain, the Sahara four times. We asked where that extra water comes from. It does not come from the ground: the ground only gives back the rain that fell.
+Nearly all of it is drawn from air that blows in from elsewhere, and it falls from clouds high above the desert. In the model this air is too damp and too cool, so it reaches the point of raining far too often: on about one
+day in eleven in the Sahara, against one in thirty in reality. Once the air is that damp, the model rains about as much as it should. Also, rain in the model never dries up on its way down, although over a desert
+much of it should. We cannot yet say which of these two faults matters more. That needs a new experiment, which has not been started. Making the ground hold or release water differently would not cure it.
+
 ## Open questions for the owner
 
 Latest ruling each; history in [open-questions.md](progress/open-questions.md), closed ones in
 [closed-questions.md](progress/closed-questions.md).
 
+141. **Dry-land rain: which experiment for the next Earth tuning?** (entry "2026-12-22 — Why the model Earth rains too much over dry land"). Measured: the excess is large-scale rain formed
+    aloft in imported air; the column is near saturation about four times as often as in ERA5. Not decided: air too humid and cold in general, or rain that never evaporates as it falls.
+    Options: **(a)** write rain evaporation from a published scheme (key off, column tests first), then a pair of one-year T42 runs with and without it, the water budget by process saved for the land
+    classes (about 2.8 h a run on 4 threads); **(b)** only the budget run with the present physics: shows what keeps the air humid, does not test the evaporation; **(c)** nothing until a new Earth tuning
+    is ordered. My recommendation: (a), since it separates the two and the scheme is general physics; it should be judged together with the humidity, which it may make worse. **Open.**
 140. **Coupled Earth: is the 0.02 K/yr trend gate tight enough for the products built from c5's state?** (for the
     coordinator; entry "2026-12-19 (Q56-6)", section "Coupled segment c5", 2026-12-21). Measured only, no threshold
     proposed: the rule (SPEC.md §9.5.2, owner 2026-11-21, question 12) passed at c5 by small margins: trend +0.0159
