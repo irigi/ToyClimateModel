@@ -9758,6 +9758,13 @@ its control (the one physics key; length, start of the averages and text besides
   formed large-scale 2.752 → 2.646, convective 0.455 → 0.962, evaporated on the way 0.608, which adds up to the rain at the ground. No sign of double counting. Five days are not a climate.
 - **Go:** three years, 4 threads, limit 16 h, frozen binary. No further run after the result is seen. Switching it on by default is the owner's separate decision.
 
+### Item 1: time step of the fast T42 run (16:27; that run does not exist)
+Both T21 runs of the corrected case are finished; the slow T42 run has started as committed (15 min). **Ruled: the fast T42 run uses 10 min instead of 15 min; nothing else in its case changes.**
+- Reason, numerical only: the largest spectral Courant number of the fast T21 run is 0.708 at 20 min (wind 175 m/s, day 1433). The same wind at T42 gives 1.05 at 15 min and 0.70 at 10 min (recomputed by the coordinator).
+  SPEC.md §9.8 asks for a shorter step above 0.8, and the abort acts above 1.0.
+- It is an exception to ruling 6 of 13:25 ("no further change to the case"), made after the T21 results exist. The coordinator has not been told and has not looked up how they compare with the paper. The slow run keeps 15 min (expected about 0.45).
+- The step is not changed a second time. If the run is cut or not steady, item 1 keeps today's status, as ruled. Expected 22 h on 2 threads; 4 threads are given, limit 24 h.
+
 ### Merge orders, continued
 - 16:06: #145, #146, #147, #148 ordered in this sequence (heads 291b1ec, 8ea60a3, 07c5095, 1d1286f), all checks green.
 
