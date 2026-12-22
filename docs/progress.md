@@ -9002,14 +9002,15 @@ The owner gave the word to start on 2026-12-22, with questions going to the advi
 
 ### Rulings
 1. **Question 170 stays closed as a known limitation; its "unverified lead" is answered from this log.** The generated worlds make 2.14 km² of sea floor per year and
-   subduct 1.94 (worlds 1–10, 500 Myr, entry 2026-12-19 (8)), against 3.40 on all divergent boundaries, 3.01 on ridges (Bird 2003, as quoted in the entry
-   "2026-12-18 — P10 plates: question 107 answered"). That is 63–71 % of Earth's. It is a likely contributor to the old floor, **not a shown cause**; nothing is built.
+   subduct 1.94 (worlds 1–10, 500 Myr, entry 2026-12-19 (8)). Earth, as quoted in the entry "2026-12-18 — P10 plates: question 107 answered": made 3.40 on all
+   divergent boundaries, 3.01 on ridges (Bird 2003); subducted 2.89 (Clift et al. 2009) or 2.96 (Bird). So 63–71 % of Earth's production and 66–67 % of its subduction
+   (corrected 2026-12-22: the first version compared subduction with the production figures). It is a likely contributor to the old floor, **not a shown cause**; nothing is built.
    Not recomputed from the histories here.
 2. **Question 150: (a), leave it.** One factor cannot meet both medians (197 km for all storms, 303 km for strong ones), so option (b) would move the error to the weak
    storms, and it changes a calibration target after the result was seen. To be looked at again if Wang & Chavas (2023, doi:10.1175/JAS-D-23-0088.1) is read.
 3. **Question 168 (a): a budget of longwave, cloud and heat transport on the saved obliquity runs**, read with question 45. Measurement only.
 4. **Vegetation guide steps 8–10 are paused**; this replaces "steps 8–10 go next" of the entry "2026-12-22 — PV step 7". They would score a climate with about 1.5 times the
-   observed rain at the stations. The map row stays MET. They resume after the owner's decision on an Earth tuning.
+   observed rain at the stations. The map row stays MET. They resume after the owner's decision on an Earth tuning (question 146).
 5. **Item 1's night side: heating budget by level.** The paper prints no such budget and no night-side surface flux, so the budget cannot be compared with it; only the
    temperatures can. Therefore the same budget is taken for the **fast case (fails) and the slow case (passes)**, the slow one as the control. Any new output is off by
    default and bitwise neutral. No status change follows from it.
@@ -9030,6 +9031,14 @@ Check against handover 2026-12-18 section 1: no Earth-only input, no tuning, not
 - **Question 170, for a later plates session:** whether the low sea-floor production comes from ridge length or from spreading speed; both are to be read from the saved histories.
 - **Question 150:** the advisor sees no reason for option (b) either.
 
+### Question 168 (a) measured (PR #146); ruling on question 235 (2026-12-22, 11:20)
+- **Accepted as a measurement.** The coordinator recomputed the exact account from the saved maps with a separate script: transport and absorbed sunlight agree to 0.1 W m⁻², the
+  greenhouse term within 2.2 (band-mean T_s instead of σT_s⁴ row by row). The split into cloud and humidity parts was not checked independently.
+- **What it adds:** at 54° (not equilibrated) the annual sunlight, the albedo and the transport do not favour warm poles; the clouds' longwave effect (estimate) and the drier equator do.
+  At 60° and 90° the paper's air brings more heat into 0–10° than ours (about 14 against 1, and 54 against 17 W m⁻², reading ±5): a lead for the cold equator, not its cause.
+- **Question 235: neither step is started now.** Both concern a non-Earth case (owner rule 6: recorded and ranked, not fixed), and the run with uniform clouds needs a new key. The question stays
+  open and is looked at again together with the night-side budget (ruling 5).
+
 ### Kept safe
 Branches that existed on one disk only are pushed (no pull request owed): `q56-coupled-viewer`, `q56-view-binary` (source of the viewer-year binary),
 `worktree-agent-a76f635ab53b57462`, `detail-d2`, `fable-detail-play`, `fable-detail-rain`, `fable-plates-crust`, `fable-plates-suture`, `q91-scratch`, `review-29-33`. **Not pushed:**
@@ -9041,6 +9050,10 @@ from `/tmp` to `tcm-wt-veg/out/pv/scripts/j56/`.
 Latest ruling each; history in [open-questions.md](progress/open-questions.md), closed ones in
 [closed-questions.md](progress/closed-questions.md).
 
+146. **For the owner: is a new Earth tuning to be ordered?** (entry "2026-12-22 — Coordinator rulings at the handover"; the list is "The frozen Earth's known limitations").
+    The frozen Earth rains about 1.5 times the observed amount at the station cells, is too sensitive to CO₂ and has too little cloud. Vegetation steps 8–10 and further scoring wait for
+    this decision. Advice so far (advisor and both coordinators): decide after the night-side budget of benchmark item 1 and the dry-land rain measurement, because either may point to
+    general physics that a tuning would have to follow. Options will be written here with those numbers. Nothing is started.
 140. **Coupled Earth: is the 0.02 K/yr trend gate tight enough for the products built from c5's state?** (for the
     coordinator; entry "2026-12-19 (Q56-6)", section "Coupled segment c5", 2026-12-21). Measured only, no threshold
     proposed: the rule (SPEC.md §9.5.2, owner 2026-11-21, question 12) passed at c5 by small margins: trend +0.0159
@@ -9349,8 +9362,8 @@ Latest ruling each; history in [open-questions.md](progress/open-questions.md), 
     (median; Earth: 0.22 % older than 180 Myr, Mueller et al. 2008). **Unverified lead, for a later plates session:** whether the model's
     total subduction (1.9 km2/yr) is itself too low against a sourced figure for Earth; that is general plate speed and
     trench length, not a special rule for old floor.
-    **Answered 2026-12-22** (entry "Coordinator rulings at the handover", ruling 1): sea floor made 2.14 and subducted 1.94 km²/yr against
-    3.40 (ridges 3.01, Bird 2003), 63–71 % of Earth's; a likely contributor, not a shown cause. Stays closed.
+    **Answered 2026-12-22** (entry "Coordinator rulings at the handover", ruling 1): sea floor made 2.14 km²/yr against 3.40
+    (ridges 3.01, Bird 2003), subducted 1.94 against 2.89–2.96 (Clift et al. 2009; Bird): 63–71 % and 66–67 % of Earth's; a likely contributor, not a shown cause. Stays closed.
 
 200. **P10 G2: the grid is the continental margins; the smooth rule is worse on Earth** (entry 2026-12-18 "P10 G2
     step b, second pass"; STOP of the ruling on question 123). Measured: the whole edge excess is on margin edges
