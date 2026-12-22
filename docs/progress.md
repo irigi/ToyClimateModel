@@ -9039,6 +9039,18 @@ Check against handover 2026-12-18 section 1: no Earth-only input, no tuning, not
 - **Question 235: neither step is started now.** Both concern a non-Earth case (owner rule 6: recorded and ranked, not fixed), and the run with uniform clouds needs a new key. The question stays
   open and is looked at again together with the night-side budget (ruling 5).
 
+### Rain over dry land measured (PR #147); ruling on question 141 (2026-12-22, 11:30)
+- **Accepted as a measurement.** Recomputed by the coordinator from the raw maps with a separate script: Sahara 226 mm/yr (5 convective, 221 large-scale), evaporation 228; Arabia 491
+  (66 convective); globe 3.408 mm/day. The comparison with ERA5's humidity was not recomputed.
+- **Question 141, first half ruled: option (b) now.** One year from the gate restart with the present physics, with the vapour and temperature tendencies saved by process as maps in a few
+  layers. It is output only, off by default and bitwise neutral, and it is also the control run of option (a), so nothing is lost if (a) follows. The regions are applied afterwards, outside the
+  model: no mask and no Earth input enters the model. No tuning.
+- **Second half, for the owner: writing rain evaporation (`reevaporation`).** SPEC.md §9.8 allows it on the trigger "P5 deserts too wet with the other rows passing". The deserts are too wet, but the
+  P5 gate has other rows that fail (northern snow is recorded), so the trigger is not met as written, and the coordinator does not read it more loosely. SPEC.md §9.4 already describes the option, off by default.
+- **Rule for the pair, fixed before either run exists** (driest class below 60°, annual, control against rain evaporation; year-to-year spread of the rain 8 %): "rain evaporation is a main cause" if the ratio
+  to GPCP falls below 2.0 (now 3.16) **and** the column relative humidity on rainless days rises by no more than 0.01 (now 0.331). "Not the main cause" if the ratio stays above 2.8. Otherwise
+  "contributes, not sufficient". Global rain and the energy rows are reported beside it. No constant of the scheme is adjusted to the result.
+
 ### Kept safe
 Branches that existed on one disk only are pushed (no pull request owed): `q56-coupled-viewer`, `q56-view-binary` (source of the viewer-year binary),
 `worktree-agent-a76f635ab53b57462`, `detail-d2`, `fable-detail-play`, `fable-detail-rain`, `fable-plates-crust`, `fable-plates-suture`, `q91-scratch`, `review-29-33`. **Not pushed:**
