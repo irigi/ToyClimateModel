@@ -9753,6 +9753,9 @@ its control (the one physics key; length, start of the averages and text besides
 - **Expected number:** 57 % of the large-scale rain of the driest class evaporates on the way down (± 2, sampling only). It replaces the 42 % and 87 % above, which left out the source's factor (1 − cloud fraction).
   It is the loss of falling rain, not the expected drop at the ground.
 - **Limit on other planets, stated in the code:** the constant holds the size and fall speed of water drops near 1 bar and 9.8 m s⁻². This has to be weighed before any default is considered.
+- **Added after the advisor's answer (run started 16:24, no result):** beside the verdict, as records only: rain by latitude band and kind, and the P5 rain rows with the key on.
+  The 5-day pair read by the coordinator, off → on: energy closure of the air −0.013 → −0.024 W m⁻², water −3.0e-4 → −1.8e-4 mm/day; global rain 3.206 → 3.000 mm/day, evaporation at the surface 3.251 → 3.053;
+  formed large-scale 2.752 → 2.646, convective 0.455 → 0.962, evaporated on the way 0.608, which adds up to the rain at the ground. No sign of double counting. Five days are not a climate.
 - **Go:** three years, 4 threads, limit 16 h, frozen binary. No further run after the result is seen. Switching it on by default is the owner's separate decision.
 
 ### Merge orders, continued
