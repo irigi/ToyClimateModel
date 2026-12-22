@@ -10070,6 +10070,41 @@ about 225), and we had agreed to stop and ask in that case. The answer was that 
 moisture high into the air; there almost nothing removes it except rain; and that rain forms high up in air that is usually dry, where in reality much of it would evaporate again. The deserts are not wet because the rain belts sit in the wrong
 place: the excess is spread over all seasons and both sides of the dry belt.
 
+## 2026-12-22 (2) — Coordinator rulings: rain evaporation, scope and control fixed before the three test years; go given (branch `coord-rulings-2026-12-22b`, docs only)
+
+### Question 143 and the go for the three test years (16:24; the run does not exist)
+Built on branch `rain-evaporation` (86f7c03) by the owner's decision of 15:45; off by default. **Checked by the coordinator in the files:** the scheme's code against the formula the builder transcribed; the case against
+its control (the one physics key; length, start of the averages and text besides); the limits in `tools/rain_evap_pair.py` against the recorded rule; the frozen binary's checksum; the expected number committed (da34a05,
+15:57) before the first 3-D step with the scheme (16:05–16:07). Not repeated: the bitwise comparison, the column tests and the source's page.
+- **Question 143, scope: large-scale rain and snow only, as built.** The convection scheme relaxes the layer to a reference humidity and pays for the moistening from its own rain, and the published convective constant
+  belongs to another scheme and is printed with conflicting values. Choosing one would be fitting.
+- **Written before the run, because of this scope:** in the 5-day test the convective rain of the globe rose from 0.48 to 0.97 mm/day. Rain that moves from the large-scale to the convective kind escapes the scheme.
+  Convective and large-scale rain of the driest class are therefore reported beside the verdict. The verdict itself uses the total rain, as fixed.
+- **Reference of the humidity limit: 0.328**, the mean of the two control years with hourly rain (0.331 and 0.325). The limit stays +0.024. This fills a gap in the rule; no limit is changed.
+- **Expected number:** 57 % of the large-scale rain of the driest class evaporates on the way down (± 2, sampling only). It replaces the 42 % and 87 % above, which left out the source's factor (1 − cloud fraction).
+  It is the loss of falling rain, not the expected drop at the ground.
+- **Limit on other planets, stated in the code:** the constant holds the size and fall speed of water drops near 1 bar and 9.8 m s⁻². This has to be weighed before any default is considered.
+- **Added after the advisor's answer (run started 16:24, no result):** beside the verdict, as records only: rain by latitude band and kind, and the P5 rain rows with the key on.
+  The 5-day pair read by the coordinator, off → on: energy closure of the air −0.013 → −0.024 W m⁻², water −3.0e-4 → −1.8e-4 mm/day; global rain 3.206 → 3.000 mm/day, evaporation at the surface 3.251 → 3.053;
+  formed large-scale 2.752 → 2.646, convective 0.455 → 0.962, evaporated on the way 0.608, which adds up to the rain at the ground. No sign of double counting. Five days are not a climate.
+- **Go:** three years, 4 threads, limit 16 h, frozen binary. No further run after the result is seen. Switching it on by default is the owner's separate decision.
+
+### Item 1: time step of the fast T42 run (16:27; that run does not exist)
+Both T21 runs of the corrected case are finished; the slow T42 run has started as committed (15 min). **Ruled: the fast T42 run uses 10 min instead of 15 min; nothing else in its case changes.**
+- Reason, numerical only: the largest spectral Courant number of the fast T21 run is 0.708 at 20 min (wind 175 m/s, day 1433). The same wind at T42 gives 1.05 at 15 min and 0.70 at 10 min (recomputed by the coordinator).
+  SPEC.md §9.8 asks for a shorter step above 0.8, and the abort acts above 1.0.
+- It is an exception to ruling 6 of 13:25 ("no further change to the case"), made after the T21 results exist. The coordinator has not been told and has not looked up how they compare with the paper. The slow run keeps 15 min (expected about 0.45).
+- The step is not changed a second time. If the run is cut or not steady, item 1 keeps today's status, as ruled. Expected 22 h on 2 threads; 4 threads are given, limit 24 h.
+
+- **What a shorter step brings with it (worker's list, before the start; accepted):** the physics and the gray radiation have no interval of their own and are called every step, so every 10 instead of 15 min; the time filter
+  (ν 0.1, α 0.53) acts 144 instead of 96 times a day; the Courant abort acts after 4 instead of 6 h. Averaging window, sampling, output, diffusion and sponge are set in time and do not change. Keeping 15 min for the
+  physics would need new code. The effect on the result is not measured; it is listed beside the verdict, as the fast and slow T42 runs now differ in it.
+
+### Merge orders, continued
+- 16:06: #145, #146, #147, #148 ordered in this sequence (heads 291b1ec, 8ea60a3, 07c5095, 1d1286f), all checks green.
+  All four merged: ccd80ed, f650b16, daf1b56, 1ad83e6; main's check passed after each (the merger's report).
+- 17:02: #149 ordered (head 10967b5, the budget code of #148 joined by its session; budget numbers bitwise unchanged by its own 5-day comparison) and merged: 85993cc.
+- Next: this branch; then `rain-evaporation` as its own pull request, after the test years are scored.
 
 ## Open questions for the owner
 
