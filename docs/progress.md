@@ -6030,7 +6030,7 @@ side goes under the young one and makes an arc on it.
 | worlds 1–3, 1 Gyr: mean age, oldest | 142–217, 1066–1158 Myr | 131–142, 1057–1158 Myr |
 | transforms per world, 500 Myr / 1 Gyr | – | 0–9 (worlds 8, 9: none) / 4–11 |
 
-Earth: 0.22 % older than 200 Myr (Müller et al. 2008). **Still more than 5 % everywhere: question 170 (option (c)).**
+Earth: 0.22 % older than 180 Myr (Müller et al. 2008; corrected 2026-12-21, it was quoted as 200). **Still more than 5 % everywhere: question 170 (option (c)).**
 Old floor lies as before in aprons on passive margins and polar basins; at 1 Gyr, world 2's two large southern basins
 and world 3's polar and western basins (figures).
 
@@ -8753,6 +8753,104 @@ the figure's description: `docs/storm-statistics.md`.
 - **Runs over 24 h:** the owner approved on 2026-12-22 that both T42 rotation runs of benchmark item 2 (1 Ω_E and 2 Ω_E) go past 24 h,
   each up to its 30 h limit.
 
+## 2026-12-21 — P10 plates: question 170, option (c): the three papers read for a rate; design addendum — nothing built (branch `p10-q170-rate`; worktree `tcm-wt-plates`) — CHECKPOINT
+
+Ruling 4 of the entry "2026-12-20 — Owner rulings after the advisor's handover": option (c) after Baes et al. 2011,
+Duarte et al. 2013 and Chertova et al. 2014 are read for a rate; (e) not built. Docs only; no code, no runs. The design
+is the addendum of [p10-q170-old-margins.md](plans/p10-q170-old-margins.md) (A1–A6).
+
+### Measured (what the papers say)
+- **Chertova et al. 2014** (doi:10.1002/2014JB011150; full PDF, `out/papers/chertova2014.pdf`).
+  - Rollback "trench speeds of up to 8 cm/yr" (model, p. 5897), possibly too fast (p. 5898).
+  - Algerian basin: > 500 km of E-W extension, Middle Miocene to Tortonian (reconstruction, p. 5879). That is
+    ≳ 60–70 mm/yr, derived here.
+  - 5–10 My of nearly stationary subduction before fast rollback (pp. 5879, 5888, 5899); stall by ~10–8 Ma
+    (pp. 5886, 5894).
+  - Tearing along weak margins makes STEP faults (p. 5888).
+  - **The rollback stalls at the transition to strong old Atlantic lithosphere** (p. 5895).
+- **Baes et al. 2011** (doi:10.1111/j.1365-246X.2010.04896.x; publisher's HTML, cited by section).
+  - Subduction initiates at a STEP fault on a former passive margin only with a pre-existing weakness and
+    margin-normal convergence (1.5–2 cm/yr imposed).
+  - Self-sustaining after ∼80 km subducted (5.5–8 Myr; §3.2.1, §3.3.7); trench retreat from ∼7 Myr (§3.2.2).
+  - 100 Myr old floor initiates; young floor more easily (§3.3.4).
+  - No trench speed given.
+- **Duarte et al. 2013** (doi:10.1130/G34100.1): **not read**, blocked. PDF needed from the owner.
+
+### Proposed (A3)
+**Rule C**: every converging edge with an oceanic lower plate becomes a rolling trench.
+- Onset: after `roll_onset_km` = 80 km of closing (Baes).
+- Motion: an arc strip of the upper plate becomes a plate moving into the lower plate at `roll_speed`, about c × n,
+  as 5.6b. `roll_speed` is the owner's choice: 60 mm/yr (Chertova, derived) or 0.1 × the closing (Stern 2004). It is
+  an assumption either way until Duarte is read.
+- The back-arc and the STEP come from the existing edge rule.
+- `roll_duration` = 20 Myr (assumption, Chertova's timeline).
+- No age test.
+- It would be built behind a setting, off.
+
+**Acceptance (A4):** seeds 311–320 at 500 Myr; ocean older than 200 Myr ≤ 5 % on each seed (the owner's threshold
+of question 115); Earth's figure reported beside it; all existing rows unchanged.
+
+### Corrections to the note of 2026-12-19
+- (c) adds a plate: one arc plate per episode.
+- Earth's 0.22 % (Müller et al. 2008) is the share older than **180** Myr, not 200 (entry 2026-12-18, ruling 3).
+
+### Expected, not measured
+Old floor falls where trenches face it (10–34 % of it today). Reaching 5 % is unlikely on worlds 3, 7 and 10.
+
+### Not done
+Duarte 2013; Baes' PDF (pages); the 200 Myr share of Müller's grid; code; runs.
+
+### Ruling (coordinator, on the owner's delegation, 2026-12-21)
+1. Rule C is not built now; it waits for Duarte et al. 2013, which has been asked of the owner. Chertova p. 5895
+   (the stall at strong old lithosphere) goes against the premise of (c). If Duarte gives no support and no rate,
+   question 170 falls back to the state after (b): the old-floor share is a recorded known limitation, not fixed.
+2. `roll_speed`, if built: 60 mm/yr, derived from Chertova (80 mm/yr is the model's upper bound). 0.1 × closing only
+   if Stern 2004 is cited with a page.
+3. Pass line accepted: ocean older than 200 Myr ≤ 5 % on each of seeds 311–320 at 500 Myr. Earth is reported as
+   0.22 % older than 180 Myr (Müller et al. 2008).
+4. Corrections accepted. The places that quoted Earth's figure as 200 Myr are fixed: the entry 2026-12-19 (8),
+   questions 115 and 170, and plates design §5.6b.
+5. Any build is off by default behind a setting. Switching it on is a later ruling.
+
+## 2026-12-22 — P10 plates: question 170, Rule C's premise tested against Duarte 2013 and Baes 2011 — nothing built (branch `p10-q170-rate`; worktree `tcm-wt-plates`) — CHECKPOINT
+
+The owner supplied both papers on 2026-12-22. Reading and arithmetic only. The claims table with quotes and pages, the
+speeds and the formulas are in addendum 2 of [p10-q170-old-margins.md](plans/p10-q170-old-margins.md) (B1–B4).
+
+### Read
+- **Duarte et al. 2013** (4 pages) and **Baes et al. 2011** (18 pages) in full; Chertova et al. 2014 again at §3, §4 (geometry), §5.1.1
+  and §6.2–§7.
+- **For Rule C:** Atlantic floor "is being consumed" at the Scotia and Lesser Antilles Arcs (Duarte p. 840, observed). Subduction as "an
+  invasive process that propagates from ocean to ocean" (p. 839) is the authors' hypothesis.
+- **Against:** Gibraltar moves at 3–6 mm/yr (p. 839) and "the rate of migration is decreasing" (p. 841). An Atlantic-wide system is "we
+  speculate" (p. 842). Baes's scenario needs a trench already there and "is not applicable to large ocean
+  basins completely surrounded by passive margins" (p. 1003). Chertova's trench was ~300 km wide (p. 5879).
+- **No paper gives a rate for a trench of basin-crossing width.** Baes's 15–20 mm/yr is imposed plate convergence, not a trench speed.
+- **Corrections to addendum 1:** Baes's Fig. 5c does show the trench's retreat (under 1 mm/yr, read by eye). Two of the three
+  Atlantic arcs follow fracture zones and do not spread along their margins (Duarte p. 840).
+
+### Measured (arithmetic on the stored 500 Myr moments of worlds 1–10; seeds 311–320 have never been run)
+- Converging edges with an oceanic lower plate: median 81 000 km (64 000–100 000), possibly up to 30 % high.
+- Share of the ocean older than 200 Myr left after 500 Myr, median / world with most left (today 0.289 / 0.358):
+
+| speed | reach | well mixed, Rule C's width | well mixed, 300 km per trench |
+|---|---|---|---|
+| 3 mm/yr | 0.134 / 0.215 | 0.220 / 0.277 | 0.267 / 0.336 |
+| 6 mm/yr | 0.033 / 0.109 | 0.167 / 0.219 | 0.245 / 0.316 |
+| 60 mm/yr | 0 / 0 | 0.003 / 0.013 | 0.063 / 0.143 |
+
+- **5 % on every seed:** not reachable at Duarte's rate. At 60 mm/yr, only if every trench rolls without pause for 500 Myr, which adds
+  4.9 km²/yr of subduction to the model's 1.9 (Earth 3.4).
+- If every km² swept were old floor, 1.9 mm/yr would do (2.7 on the worst world). No paper says trenches seek out old floor.
+
+### Proposal (the coordinator decides)
+Do not build Rule C; no other sourced rule; question 170 falls back to the state after (b), recorded as a known limitation.
+
+### Not done
+No code and no model run. The arithmetic used a throwaway script, not committed; the formulas are in B3. Not read: the papers these three
+cite (Gutscher et al. 2012, Koulali et al. 2011, Mueller & Phillips 1991, Mauffret et al. 2004) and Duarte's data repository. Trench
+length before 500 Myr is not stored, so it was held constant.
+
 ## Open questions for the owner
 
 Latest ruling each; history in [open-questions.md](progress/open-questions.md), closed ones in
@@ -9012,7 +9110,7 @@ Latest ruling each; history in [open-questions.md](progress/open-questions.md), 
     run is not made."** Closed as ruled; nothing changed on this branch but this note.
 
 170. **P10: old sea floor still 20–36 % older than 200 Myr after option (b)** (entry 2026-12-19 (8)). The collapsing
-    transform passes acceptance and lowers the share at 500 Myr from 0.33 to 0.28 (worlds 1–10; Earth 0.22 %), at 1 Gyr
+    transform passes acceptance and lowers the share at 500 Myr from 0.33 to 0.28 (worlds 1–10; Earth 0.22 % older than 180 Myr), at 1 Gyr
     to 0.20–0.24. It fires only when the largest plate's largest piece has old floor and a clean path (0–9 times per
     500 Myr; never on worlds 8, 9). Where it fires instead of a suture split, continents part less: worlds 3 and 10 end
     with one plate of 0.40–0.45 of the sphere. Options: (a) accept (b) as built and stop here; (c) as ruled earlier:
@@ -9023,7 +9121,35 @@ Latest ruling each; history in [open-questions.md](progress/open-questions.md), 
     **Ruled 2026-12-19:** not (a) yet, not (d); a design note on (c) and a new candidate (e), passive margin collapse, first.
     **Note written** (entry (9), [p10-q170-old-margins.md](plans/p10-q170-old-margins.md)). It recommends (c), after reading
     Baes et al. 2011, Duarte et al. 2013 and Chertova et al. 2014 for a rate. (c) would barely shrink the large plates of worlds 3
-    and 10; (e) would, by an amount set by its unsourced trigger. Waiting for the owner's choice; nothing built.
+    and 10; (e) would, by an amount set by its unsourced trigger. Nothing built.
+    **Ruled 2026-12-20** (ruling 4 of the entry "2026-12-20 — Owner rulings after the advisor's handover"): option (c)
+    after the three papers are read for a rate; (e) not built; low priority. **Papers read 2026-12-21** (entry of that
+    date): Chertova (full) and Baes (HTML) read; Duarte 2013 (doi:10.1130/G34100.1) needed from the owner. Rule C proposed.
+    **Ruled 2026-12-21 (coordinator, on the owner's delegation):**
+    1. Rule C is not built now. It waits for Duarte et al. 2013, which has been asked of the owner. The papers read show
+       trenches tearing along weak margins and stalling at strong old lithosphere (Chertova p. 5895), which goes against
+       the premise of (c). If Duarte 2013 gives no support and no rate for trenches invading wide old basins, question
+       170 falls back to the state after (b): the old-floor share is recorded as a known limitation, not fixed.
+    2. `roll_speed`, if built: 60 mm/yr, derived from Chertova, with 80 mm/yr as the model's upper bound. 0.1 × closing
+       only if Stern 2004 is cited with a page.
+    3. Pass line accepted: ocean older than 200 Myr ≤ 5 % on each of seeds 311–320 at 500 Myr. Earth is reported as
+       0.22 % older than 180 Myr (Müller 2008).
+    4. Corrections accepted: (c) adds an arc plate, and Earth's figure is for 180 Myr (fixed where it was quoted as 200).
+    5. Any build is off by default behind a setting; switching it on is a later ruling.
+    Nothing built.
+    **Papers read 2026-12-22** (entry of that date; note, addendum 2): Duarte gives 3–6 mm/yr, decreasing, for one narrow arc, and no
+    rate for a wide old basin. By arithmetic, 5 % on every seed is not reachable at that rate; at 60 mm/yr only with a trench width no
+    paper supports. **Proposal: the known limitation; Rule C is not built.** Waits for the coordinator's ruling.
+    **Closed (coordinator, 2026-12-22): Rule C is not built; the old sea floor is a known limitation of the generated worlds.**
+    Duarte 2013 and Baes 2011 were supplied by the owner and read in full (addendum 2 of the design note). They support trenches
+    entering old basins on narrow paths, not basin-wide. No observed speed applies to a basin-wide trench. The one observed rate
+    (Gibraltar, 3-6 mm/yr, Duarte p. 839) cannot reach the 5 % line on every seed; 60 mm/yr reaches it only if every trench
+    rolls without pause for 500 Myr, at 3.6 times the model's present subduction. A rule with those settings would be fitted
+    to the wanted age, not sourced. Stated on products: 28-29 % of the ocean floor is older than 200 Myr at 500 Myr
+    (median; Earth: 0.22 % older than 180 Myr, Mueller et al. 2008). **Unverified lead, for a later plates session:** whether the model's
+    total subduction (1.9 km2/yr) is itself too low against a sourced figure for Earth; that is general plate speed and
+    trench length, not a special rule for old floor.
+
 200. **P10 G2: the grid is the continental margins; the smooth rule is worse on Earth** (entry 2026-12-18 "P10 G2
     step b, second pass"; STOP of the ruling on question 123). Measured: the whole edge excess is on margin edges
     (13–20 × chance), interior edges at or below chance under both rules; the smooth (hat-mean) rule fits ETOPO worse
@@ -9338,7 +9464,7 @@ Latest ruling each; history in [open-questions.md](progress/open-questions.md), 
 115. **P10: a rule by which old sea floor sinks** (entry 2026-12-18 (2), step 3; numbered 111 there, renumbered by the
     owner: 111 was taken). **Owner, 2026-12-18:** build nothing yet; after the PR of questions 112 and 113, option (b)
     as its own PR, then measure the ages again; (c) only if more than 5 % of the sea floor is still older than 200 Myr,
-    and ask first. At 500 Myr 23–32 % of the ocean is older than 200 Myr (Earth 0.22 %), 75–93 % of it on the plate of
+    and ask first. At 500 Myr 23–32 % of the ocean is older than 200 Myr (Earth 0.22 % older than 180 Myr), 75–93 % of it on the plate of
     its nearest coast, half more than 1000 km from any boundary; at 1 Gyr the oldest is the start's (1090–1275 Myr).
     Sources: Stern & Gerya 2018 (Tectonophysics, doi:10.1016/j.tecto.2017.10.014, read): subduction starts by induced
     nucleation (polarity reversal after an arc collides) or spontaneously by transform collapse (Izu–Bonin–Mariana) or
