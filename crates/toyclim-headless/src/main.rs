@@ -1041,6 +1041,19 @@ fn check_restart_numerics(stored: &serde_json::Value, config: &Config) -> Result
 }
 
 fn run_model(config: &Config, out: &Path, restart_dir: Option<&Path>) -> Result<()> {
+    // before anything is written to `out`: the refused run must leave the earlier segment as it is
+    let clim_dir = out.join("climatology");
+    if config.climatology.as_ref().is_some_and(|c| {
+        (c.heat_budget && clim_dir.join("heat_budget.json").exists())
+            || (c.vapour_budget && clim_dir.join("vapour_budget.json").exists())
+    }) && restart_dir.is_some()
+    {
+        bail!(
+            "{} holds the heating or vapour budget of an earlier segment, which does not continue \
+             through a restart: continue into a new --out",
+            clim_dir.display()
+        );
+    }
     let planet = config.planet.resolve()?;
     let mut model = build_model(config).map_err(anyhow::Error::msg)?;
     if let Some(dir) = restart_dir {
@@ -1132,7 +1145,6 @@ fn run_model(config: &Config, out: &Path, restart_dir: Option<&Path>) -> Result<
         }
         None => None,
     };
-    let clim_dir = out.join("climatology");
     let mut budget_months: Option<clim_io::BudgetMonths> = None;
     let mut clim = match &config.climatology {
         Some(c) => {
@@ -1298,8 +1310,21 @@ fn run_model(config: &Config, out: &Path, restart_dir: Option<&Path>) -> Result<
                 .and_then(|h| h.get("vertical_courant_last"))
                 .map(|p| format!("  vertical {}", courant_text(&p["value"])))
                 .unwrap_or_default();
+            // the run-health number (`primitive::health`, the one the stability limit and the
+            // abort use): the largest of the run so far, not the last step's
+            let spectral = h
+                .as_ref()
+                .and_then(|h| h.get("courant_max"))
+                .map(|p| {
+                    format!(
+                        "  spectral Courant {} (largest so far)",
+                        courant_text(&p["value"])
+                    )
+                })
+                .unwrap_or_default();
+            // |u| / cos φ · Δt / Δx on the grid at this step, not a stability measure here
             log::info!(
-                "step {s:>7}  day {:>9.3}  max Courant {courant:.3}{vertical}",
+                "step {s:>7}  day {:>9.3}  grid zonal Courant {courant:.3}{spectral}{vertical}",
                 model.time() / 86400.0
             );
             if let Some(h) = &h {

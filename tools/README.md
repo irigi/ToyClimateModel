@@ -10,6 +10,7 @@ and P5 searches are in [archive/](archive/README.md).
 | `koppen.py` | Köppen–Geiger classes from a monthly climatology | `scorecard.py` (Köppen row), `downscale.py`, `export_layers.py` |
 | `earth_maps.py` | model-vs-reference maps of an Earth AMIP run | P2 row 7 and P5 record figures |
 | `equilibrium.py` | §9.5.2 equilibrium test (10-year T_s trend, net TOA vs closure residual) | P2 row 5, P3 row 4, P4 row 4, every slab run |
+| `tilt_budget.py` | heat budget by latitude and month of saved aquaplanet runs: transport, storage, greenhouse, offline clear sky; `--self-test` | P7 question 168 (a) |
 | `join_climatology.py` | joins the online climatologies, diagnostics and stations of a run continued in segments (sums added); test `test_join_climatology.py` (two halves of one run reproduce its climatology) | P6b T42 years 40–50 (ruling 3 of 2026-12-15) |
 | `p2_slab_rows.py` | G, EF over ice-free ocean, perennial ice vs T_f on a slab run | P2 row 5 |
 | `p2_bistab.py` | both branches of the bistability pair hold | P2 row 6 |

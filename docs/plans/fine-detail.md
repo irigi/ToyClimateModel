@@ -473,11 +473,11 @@ are in `docs/papers/tropical_cyclones.md` §7. Where the build differs from §12
   average rates, up 12 and down 8 m/s per day over sea (p. 1144), down 20 m/s per day towards 0 over land or ice
   (p. 1148); observed on Earth, an assumption on other planets. (Before: an e-folding time of 1 day, Hoogewind et
   al. 2020, and 12 h over land.) It is drawn while it is stronger than the model's own vortex.
-- **Size**: 0.69 × the Chavas & Reed 2019 bound (r0 against r2), capped by the radius at which the model vortex's own
+- **Size**: 0.62 × (0.69 before 2026-12-22) the Chavas & Reed 2019 bound (r0 against r2), capped by the radius at which the model vortex's own
   azimuthal wind falls to 2 m/s; shrunk by 0.8 until the CLE15 profile joins. The factor is calibrated once on Earth,
   on the measured median radius of 12 m/s winds, 197 km (Chavas & Emanuel 2010; `docs/tuning.md`). The profile has
   CLE15's eye ((r/rm)^0.15 inside rm, p. 3657). From that first profile's radius of 17.5 m/s wind, Chavas & Knaff
-  (2022, eqs. 2–4, 7) give the radius of largest wind (from 20 m/s, their data's range), and the drawn profile is
+  (2022, eqs. 2–4, 7, published constants) give the radius of largest wind (from 20 m/s, their data's range), and the drawn profile is
   CLE15's from (vm, rm): the outer radius follows. Drawn central pressures are too low (question 133, NOT MET also
   with this radius; the L shows no pressure, only "invented").
 - **850 hPa**: the gradient wind (surface wind / 0.85) is added at 850 hPa too; 250 hPa: none.

@@ -38,6 +38,8 @@ pub const RATE_EDGES: [f64; 5] = [1.0e-8, 2.6e-8, 5.8e-8, 1.2e-7, 3.0e-7];
 /// Accumulated sums; see the module documentation.
 pub struct VapourBudget {
     start: f64,
+    /// Model time at the start of the first accumulated step \[s\].
+    begun: f64,
     active: bool,
     steps: u64,
     /// Σ τ \[s\].
@@ -74,6 +76,7 @@ impl Primitive {
             .collect();
         self.vapour_budget = Some(Box::new(VapourBudget {
             start,
+            begun: start,
             active: false,
             steps: 0,
             seconds: 0.0,
@@ -104,6 +107,7 @@ impl Primitive {
         b.active = self.steps as f64 * self.settings.dt + 1e-6 >= b.start;
         if b.active {
             if b.steps == 0 {
+                b.begun = self.steps as f64 * self.settings.dt;
                 b.first = self.vapour_two_levels();
             }
             b.steps += 1;
@@ -239,7 +243,8 @@ impl Primitive {
                 "sigma_half": self.levels.half,
                 "lat_deg": self.tr.grid.lat.iter().map(|x| x.to_degrees()).collect::<Vec<_>>(),
                 "lon_deg": self.tr.grid.lon.iter().map(|x| x.to_degrees()).collect::<Vec<_>>(),
-                "start_day": b.start / 86400.0,
+                "start_day": b.begun / 86400.0,
+                "end_day": self.steps as f64 * self.settings.dt / 86400.0,
                 "steps": b.steps,
                 "seconds": b.seconds,
                 "dt": self.settings.dt,
