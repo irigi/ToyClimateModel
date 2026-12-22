@@ -98,7 +98,7 @@ Format per SPEC.md §10 item 10. Newest entry at the bottom.
 | P4 Clouds, Earth-like energy balance | **closed 2026-12-04** (owner ruling of 2026-12-03): 1, 2, 3 (cover 0.674, shape in every year) and 5 met at the P5 gate of de09870; 4: slab 400 ppm 299.63 K (outside 283–293 K, open with the owner), 2×CO₂ +3.65 K, both equilibrated. Summary below; archive [P4.md](progress/P4.md) |
 | P5 Earth gate (prescribed ocean) | **accepted 2026-12-05** (summary below; archive [P5.md](progress/P5.md)) (owner; met under the SPEC rule; branch `p5-earth-gate`, PR #9): gate A (frozen defaults, S_c 8.8, sponge, pressure-surface T diffusion) T42 1 + 5 years meets P4 criteria 1, 2, 3 (shape in every year) and 5; **P5 rows 18 / 19** (NH snow fails, ruled a limitation); G 1.54; cost 27.8 min per year idle; spectral Courant max 0.838 (years 2–3), never above 1.0. Control gate B (T diffused along σ) also 18 / 19, G 2.00. Run-health record and radiation-interval option (off) added, bitwise neutral. P2 land reruns pass (slab50 not equilibrated after 15 years, question 17); regress PASS (the `testworld_t21` snow patch signed off) |
 | P6 Ocean (Ekman, reduced-gravity layer), coupled Earth | **closed 2026-12-15** (owner, question 40): P6a closed 2026-12-12 (Codron peak row not met, +1.84 / −1.72 PW against ±30 % of +3.1 / −3.0); P6b criterion 1 met (Stommel 6.2 % at T42), criterion 2 at the T42 equilibrium (years 40–50) 11 of 15 rows met, 4 recorded as not met (gyre size, east–west contrast, equatorial Pacific, southern sea ice). Summary below; archive [P6.md](progress/P6.md) |
-| P7 Exoplanet gates | first scouting item: two of three humidity aborts traced to the longwave at low CO₂ and fixed (2026-12-14); the third (Linsenmeier, obliquity 90°) is the dilute envelope at a 328 K summer pole, question 42 (2026-12-15); question 39 sized offline: neither red-star suspect explains the albedo or the heating aloft (2026-12-15); separate near-IR cloud bands behind a key (off), Hab 1 and Yang rerun with both keys, Earth with the keys fails 3 P5 energy rows (2026-12-16, questions 48–51); `[star] spectrum` built (off), the Sun with TSIS-1 HSRS fails the surface row by 0.03, part A stopped (2026-12-16, question 53); shortwave cost cut about 30 % with both keys, bitwise (question 55) |
+| P7 Exoplanet gates | first scouting item: two of three humidity aborts traced to the longwave at low CO₂ and fixed (2026-12-14); the third (Linsenmeier, obliquity 90°) is the dilute envelope at a 328 K summer pole, question 42 (2026-12-15); question 39 sized offline: neither red-star suspect explains the albedo or the heating aloft (2026-12-15); separate near-IR cloud bands behind a key (off), Hab 1 and Yang rerun with both keys, Earth with the keys fails 3 P5 energy rows (2026-12-16, questions 48–51); `[star] spectrum` built (off), the Sun with TSIS-1 HSRS fails the surface row by 0.03, part A stopped (2026-12-16, question 53); shortwave cost cut about 30 % with both keys, bitwise (question 55); **item 7 (obliquity) NOT MET 2026-12-22**: sign change at 45.7° against 54 ± 6°, three of five cases not equilibrated; the 90° case now completes (question 168) |
 | PV Vegetation–climate feedback (new 2026-12-07, between P7 and P8) | 2026-12-13 (branch `pv-vegetation`): item 1 (single-column tests) passes, item 2 (`mode = "off"` bitwise) regress PASS; no 3-D coupling yet. **To do in item 3:** the climate accumulator into the restart file; the seasonal tree form decided (question 37, ruling 7); the Earth land-mean bucket of 150 kg m⁻² checked on the Earth map; vegetation roughness must be combined with `land_z0` before terrain roughness is ever non-zero (owner, 2026-12-15, ruling 6); season-aware tree form `gdd_a11` column stage built behind `tree_form` (default `brovkin1997`, 2026-12-16); **3-D coupling built 2026-12-18** (branch `pv-3d`, guide steps 1–6): accumulator in the restart, hook after the surface physics, start modes, `init_at_restart`, output fields; regress PASS; Ramankutty & Foley map at T21/T42 (class areas within 2 %); first Earth T21 year run (checkpoint 1: closure +0.111 W m⁻², −2.0e-5 mm/day); question 130 ruled; the T21 trial (2 threads) running; T42 acceptance segments 1–3 run (21.1 h); **step 7 scored 2026-12-21: 60.70 % at day 3652.5 (target 60 %), not converged by the rule**; **jumps 5 and 6: 60.17, 61.43 %, map row MET by the rule of question 183 (2026-12-22)**, almost no desert (0.9 % against 11.7 %); steps 8–10 open |
 | P8 Local statistics, downscaling, biomes, exports | **not acceptable**: three failed P7 benchmarks (owner ruling 3, 2026-12-20). Tools steps 1–8 built (#94, #96, #98, #101, #104, #105 and on); step 9 recorded on the gate Earth year 2026-12-20: wind95 MET 13/17, DTR NOT MET 4/17, rain rows NOT MET (2 of 17 scorable); mountain boxes: sign 4/4, correlation NOT MET 1/4 (questions 129, 190 closed; 193, 194 open) |
 | P9 Viewer | **V0 done 2026-12-07** (branch `p9-v0-explorer`, stacked on `explorer`): Explorer and Expert modes, timeline, 7 maps, climate chart, playback of saved runs. **V1 mostly done 2026-12-07** (branch `p9-v1-weather`, stacked on V0): weather stream (bitwise neutral), winds with isobars, ocean drift, heat transport, meteogram; P/PET and the monsoon annotation wait for papers (question 23). Screenshots `docs/figures/P9/` for the owner |
@@ -8985,6 +8985,174 @@ useful step would be the authors' definition of the flux, which the paper does n
 
 **Not done:** the cause of the difference. No figure. Full `scripts/check` not run locally (CI runs it).
 
+## 2026-12-21 (4) — P7 item 7 (obliquity): the five runs are not equilibrated; coordinator rulings; all five continued 10 years (branch `p7-item7`, worktree `tcm-wt-physfix2`)
+
+Brief of the coordinating session. The five item 7 runs (`tcm-wt-physfix/out/bench/lin15_def_o{00,23p5,54,60,90}_t21`,
+read only) ended rc 0 on 2026-12-21 (90° 07:16, 60° 11:26, 54° 16:17, 23.5° 19:29, 0° 21:43). No verdict in this entry.
+
+**Measured: the runs.**
+- One binary, `tcm-wt-physfix/out/physfix/bin/toyclim_main_abfcd17`: the launcher `item7_launcher.sh` names it, and
+  `meta.json` gives `git_hash` abfcd17eeef1 in all five. sha256 432b7c7cb397cd6e312d362df03f9e7a7444891be5f1f2bef16dd9affa62f8d3
+  (no checksum was recorded at the start; file dated 2026-12-20 16:51, before the launcher started).
+- Same model apart from obliquity: the 110 keys of the configs in `meta.json` are equal except `orbit.obliquity`,
+  `planet.name` and `description`. Aquaplanet, 50 m slab, sea ice on, ice and snow albedo 0.7, semigray, diagnostic
+  clouds, 3600 days, climatology days 1800–3600.
+- Health (`run_health.json`, 3600 days):
+
+  | ε | energy closure, atmosphere [W m⁻²] | water [mm/day] | spectral Courant max / steps > 0.8 / > 1.0 | vertical Courant max / steps > 1.0 |
+  |---|---|---|---|---|
+  | 0 | +0.127 | −1.3e-6 | 0.571 / 0 / 0 | 0.593 / 0 |
+  | 23.5 | +0.121 | −2.2e-6 | 0.562 / 0 / 0 | 0.549 / 0 |
+  | 54 | +0.054 | −6.8e-7 | 0.586 / 0 / 0 | 0.764 / 0 |
+  | 60 | +0.052 | −1.8e-6 | 0.681 / 0 / 0 | 0.882 / 0 |
+  | 90 | +0.024 | +1.5e-6 | 0.871 / 643 / 0 | **1.154 / 12** |
+
+  The earlier 90° run with `star_bands` (2026-12-16) had +0.029 W m⁻² and spectral Courant 0.862 (336 steps > 0.8).
+- **o90's vertical Courant number** (ruling 6): 1.154 at day 1915.8 (σ 0.085, 69.2° N, 309.4° E). Daily maxima above
+  1.0 on days 507, 1915 and 2872, 12 steps above 1.0 in all (54 above 0.8). The record is diagnostic only
+  (`primitive/health.rs`): no limiter acts on the explicit vertical advection and nothing aborts on it. The semi-Lagrangian
+  humidity transport splits its own sub-steps at 0.5, as on every step. No non-finite value: the run finished, and the
+  daily maxima contain no NaN. The largest humidity-fixer correction was 2.0e-4 of the vapour mass (day 3490). Not a blocker by the ruling.
+- **Equilibrium (SPEC.md §9.5.2): not shown for any run.** `tools/equilibrium.py` cannot run: `diagnostics.csv` has one
+  row per year (no `diagnostics_every`) and the tool needs ≥ 12. By its own arithmetic on the year-boundary rows: over
+  the last 10 years (the whole run, with spin-up) TOA − closure residual is +0.50 to +4.34 W m⁻², so all fail. Over years 6–10
+  (the climatology), using the trend of the yearly snapshots (not annual means):
+
+  | ε | net TOA [W m⁻²] | residual | TOA − residual (limit ±0.3) | snapshot trend [K/yr] (limit 0.02) |
+  |---|---|---|---|---|
+  | 0 | −0.838 | −0.130 | −0.709 | −0.120 |
+  | 23.5 | +0.442 | −0.123 | +0.565 | +0.114 |
+  | 54 | −0.144 | −0.049 | −0.095 | −0.036 |
+  | 60 | +0.097 | −0.049 | +0.145 | +0.007 |
+  | 90 | −0.157 | −0.013 | −0.144 | −0.010 |
+
+  The net TOA of 0° is −0.8 to −1.3 W m⁻² in each of years 6–10, so that run is still cooling. 23.5° is still warming.
+
+**Information, not equilibrated (no verdict may be drawn from it, ruling 2).** Climatology years 6–10, annual
+zonal-mean T_s, cos-weighted; "rows" means the case header's pole − equator (outermost rows ±85.8° minus equatorial
+rows ±2.8°); amplitude is max − min of the monthly zonal mean over |φ| > 60°.
+
+| ε | T \|φ\|<10° | T \|φ\|>80° (N / S) | eq − pole | (\|φ\|<30°) − (\|φ\|>60°) | pole − eq, rows | amplitude N / S |
+|---|---|---|---|---|---|---|
+| 0 | 302.36 | 245.37 (245.23 / 245.50) | +56.99 | +45.75 | −59.80 | 1.7 / 4.1 |
+| 23.5 | 300.39 | 257.04 (259.69 / 254.39) | +43.34 | +35.23 | −44.64 | 14.3 / 23.6 |
+| 54 | 288.23 | 304.87 (304.60 / 305.15) | −16.64 | −14.49 | +16.62 | 13.9 / 14.0 |
+| 60 | 285.73 | 306.26 (306.67 / 305.86) | −20.53 | −18.24 | +20.62 | 15.4 / 15.0 |
+| 90 | 280.14 | 311.87 (311.79 / 311.95) | −31.73 | −27.84 | +32.16 | 17.8 / 18.4 |
+
+**Coordinator rulings (2026-12-21 21:52), recorded.**
+1. The case-header tests of 3fb6760, committed before the runs, decide (the coordinator's rule 2: tests declared
+   earlier take precedence). They are: pole − equator < 0 at 0° and 23.5°, > 0 at 60° and 90°, and the crossing, by
+   linear interpolation between neighbouring obliquities of opposite sign, within 54 ± 6°. The coordinator's tests
+   2b–2d of the same day do not apply. The seasonal cycle is recorded against the header's "~15 K", with no pass or fail;
+   the 2b numbers and the amplitudes are reported as information.
+2. SPEC.md §9.5.2: climatologies only from equilibrated runs, so no verdict yet; the table above is information only.
+3. All five continue 10 model years from their day-3600 restarts, with the same binary (checksum checked) and the same
+   case, changing only `diagnostics_every = "1day"`, so that `equilibrium.py` runs unchanged. The continuation case sits
+   beside the original case, which is not changed. First, a check that the change touches output only.
+4. Two lanes, one run at a time each, 4 threads, nice 10, nohup, in the order o00, o23p5, o54, then o60, o90, with a new
+   done file and a timeout of 2× the estimate. The vegetation segment 4 and the KS15 T42 sweep are not touched.
+5. Verdict, fixed now: each case is judged on its 10 continuation years only if `equilibrium.py` passes on them.
+   Item 7 is MET only if all the header's sign tests pass and the crossing lies within 48–60°. A case that still fails
+   equilibrium is "not judged", and the coordinator then decides whether item 7 is NOT MET.
+6. o90's vertical Courant number is recorded (above); it is not a blocker unless a NaN or a limiter appears.
+
+**Done.**
+- Continuation cases `cases/bench/linsenmeier2015/lin15_def_o{00,23p5,54,60,90}_t21_cont.toml`: a copy of each case with
+  a header added and the line `diagnostics_every = "1day"`, nothing else.
+- **Check that the cadence is output only (measured):** 5 days from o00's day-3600 restart, once with the original case and
+  once with the continuation case, 4 threads each, in a scratch folder (deleted afterwards). Both rc 0. All 223 restart arrays,
+  the 81 climatology files and the 5 field files are byte-identical, and so is the last diagnostics row. The only
+  difference is the config echo in `restart.json` (`diagnostics_every` null against 86400). **Bitwise identical.**
+- Lane script `tcm-wt-physfix/out/bench/item7_cont_lane.sh`, not in git (it lives in `out/`, like `item7_launcher.sh`).
+  Each lane takes the next unclaimed case (an atomic `mkdir` claim) and checks the sha256. It refuses an existing output folder and runs
+  `RAYON_NUM_THREADS=4 timeout <2× estimate> nice -n 10 toyclim_main_abfcd17 run --config <case>_cont.toml --restart
+  <run>/restart --out <run>_c1 --length 7200day` (the length is the end day). Each finished run is appended to
+  `out/bench/item7_cont_done.txt`, with a log in `out/bench/item7_cont.log`. The timeouts are 2× the first 10 years'
+  wall time: 0° 4.5 h, 23.5° 6.4 h, 54° 9.7 h, 60° 8.4 h, 90° 7.5 h.
+- Started with nohup after both other launchers had begun their runs (KS15 Ω_E 21:53:34, vegetation segment 4
+  21:53:48). Both of those launchers wait for `toyclim_main_abfcd17` only before they start, so the lanes do not hold them.
+  Lane A started 21:56:11 (PID 1016247, o00), lane B 21:56:13 (PID 1016264, o23p5). 16 threads in use in all.
+- **Expected end (not measured):** from the first 10 years' wall times, with 0–30 % added for the fuller machine. Lane A:
+  o00 about 00:10–00:50, o54 about 05:00–07:10, o90 about 08:50–11:50. Lane B: o23p5 about 01:10–02:10, o60 about
+  05:20–07:30. All five done about 09:00–12:00 on 2026-12-22.
+
+**Expected, not measured:** whether 0° and 23.5° settle within 10 more years. Both sit 0.4–1 W m⁻² from balance on a
+50 m slab (heat capacity about 2×10⁸ J m⁻² K⁻¹), so the remaining drift is a few tenths of a kelvin. The 23.5°–54°
+crossing on the information table lies near 45.5°.
+
+**Not done:** no verdict; no tool `tools/obliquity_item7.py` and no figure yet (after the continuation); the papers not
+opened in this session; no PR (it waits for the verdict). No code, default, criterion or SPEC.md change; nothing tuned.
+
+**Files touched:** `docs/progress.md`; `cases/bench/linsenmeier2015/lin15_def_o{00,23p5,54,60,90}_t21_cont.toml` (new).
+
+## 2026-12-22 (3) — P7 item 7 (obliquity) judged: NOT MET (branch `p7-item7`, worktree `tcm-wt-physfix2`)
+
+**Verdict (coordinator, by the rules of "2026-12-21 (4)", fixed before the continuation): NOT MET.** Two reasons; the first alone suffices:
+1. Three of the five cases (0°, 23.5°, 54°) are not equilibrated after 20 years, so they cannot be judged, and MET needs all five.
+2. On the same years the pole − equator difference changes sign at **45.7°**, outside 54 ± 6° (information, since it rests on two unsettled cases).
+
+What does hold: the sign is right in all four cases that have a sign test (two of them, 60° and 90°, equilibrated), and at 90°, equilibrated, the equator is 32 K colder than the poles.
+No default, criterion, tuning or SPEC.md change; no Earth constant touched; nothing fitted to Linsenmeier.
+
+### Equilibrium (`tools/equilibrium.py`, years 11–20; limits 0.02 K/yr and ±0.3 W m⁻²)
+| ε | T_s trend [K/yr] | TOA − residual [W m⁻²] | result |
+|---|---|---|---|
+| 0 | −0.0196 | **−0.670** | not equilibrated |
+| 23.5 | **+0.1114** | **+0.425** | not equilibrated, still warming |
+| 54 | **−0.0223** | −0.191 | not equilibrated, by 0.0023 K/yr |
+| 60 | −0.0184 | −0.030 | **equilibrated** |
+| 90 | +0.0031 | +0.000 | **equilibrated** |
+
+At 0°, 0.48 W m⁻² of the loss is ice exported through the 3 m thickness cap (`cum_ice_cap`): a steady flow that more years do not end
+(question 168). No further extension: the sign change has not moved between years 6–10 and 11–20.
+
+### The header tests (`tools/obliquity_item7.py`, climatology of years 11–20, 14 400 samples)
+| ε | global T_s | equator rows | pole rows | pole − equator | sign asked | annual range, pole rows N / S | mean ice cover |
+|---|---|---|---|---|---|---|---|
+| 0 | 286.10 | 303.10 | 242.35 | −60.75 | < 0, yes | 7.1 / 7.2 | 0.172 |
+| 23.5 | 288.77 | 301.37 | 258.00 | −43.37 | < 0, yes | 25.6 / 31.3 | 0.093 |
+| 54 | 293.30 | 288.42 | 304.58 | +16.15 | – | 15.3 / 14.9 | 0 |
+| 60 | 292.75 | 285.67 | 307.05 | +21.38 | > 0, yes | 17.0 / 16.6 | 0 |
+| 90 | 291.21 | 279.97 | 312.05 | +32.09 | > 0, yes | 18.7 / 19.2 | 0 |
+
+- **Sign change:** 45.7° by linear interpolation over the 30° gap from 23.5° to 54° (years 6–10: 45.7° too). The gap makes the number coarse,
+  but the failure does not rest on it: at 54° itself the poles are already 16 K warmer than the equator.
+- **Against Linsenmeier et al. Fig. 3** (read off, ±2 K; recorded, not judged): 90°: equator 280 against 296 K, poles 312 against 317 K (+32 against
+  +21 K), polar range 19 against about 15 K. 60°: equator 286 against 300, poles 307 against 308 (+21 against +8). 0°: equator 303 against 304, poles 242
+  against 210–215. The high-obliquity equator is 14–16 K too cold; the poles agree within 5 K there.
+
+### Where the 54° offset sits (measured, not a cause established)
+| 54°, annual mean | 0–10° | 80–90° |
+|---|---|---|
+| sunlight at the top [W m⁻²] | 349.9 | 350.6 |
+| absorbed sunlight | 233.8 | 229.6 |
+| emitted longwave | 226.2 | 209.8 |
+| water vapour [kg m⁻²] | 15.1 | 54.1 |
+
+- The sunlight gradient is flat at 54°, as it should be (the paper's θ_c ≈ 55°), and so is the absorbed sunlight. **The poles are warmer although they
+  absorb no more**, and they emit 16 W m⁻² less under 3.6 times the water vapour. So the difference lies in the longwave and
+  the heat export, not in the insolation or the albedo. Which process makes it is open.
+- Cloud cover over the 54–60° equator is 0.85; weighted by sunlight the poles have 0.58–0.61.
+
+### Health (years 11–20)
+Atmosphere closure +0.128 / +0.120 / +0.049 / +0.045 / +0.013 W m⁻² (0° to 90°). Spectral Courant max 0.550 / 0.576 / 0.618 / 0.735 / 0.859; 848 steps above 0.8 at
+90°, none above 1.0. Vertical Courant above 1.0: 5 steps at 60° (max 1.099), 6 at 90° (1.100), and 12 at 90° in years 1–10 (1.154): diagnostic
+only, no limiter, no NaN. Wall time of the 90° continuation 13 143 s.
+
+### Both 90° results
+2026-12-13, older model: humidity abort on day 1581.9, NOT MET (question 42). Now, default model: 7200 days, no abort, equilibrated, sign right. The abort is gone;
+the item fails for the reasons above.
+
+**Figure** `docs/figures/P7/item7_obliquity.png` (opened): left, annual-mean T_s by latitude: 0° and 23.5° peak at the equator and fall to 242–260 K at the poles; 54°, 60° and 90° are
+lowest in the tropics (288 / 286 / 280 K) and rise to 304–312 K at the poles. Right, pole − equator against obliquity, crossing zero left of the grey band 48–60°.
+
+### Rulings (coordinator, 2026-12-22)
+- Item 7 is recorded NOT MET. With items 1, 9 and THAI Ben 1 it is the fourth failed benchmark; P8 stays not acceptable, as already ruled.
+- No tuning to this benchmark. The cold high-obliquity equator joins the evidence for the next physics choice; question 168 (a) opened.
+
+**Not done:** the cause of the cold equator. `scripts/check` not run locally (docs, one Python tool, five case files; CI runs it).
+
 ## 2026-12-22 — Invented storms: the published constants of Chavas & Knaff (question 151); question 150 read; the step line's label (question 199) (branch `storm-ck22`, worktree `tcm-wt-viewer`)
 
 Coordinator's order of 2026-12-22. Saved output only, no model run but a one-day check of the log line (T21, scratch folder). No
@@ -9282,6 +9450,11 @@ Latest ruling each; history in [open-questions.md](progress/open-questions.md), 
     the key stays available as ruled on question 91; the tested pressure range is unchanged. The optional 5-year release
     run is not made."** Closed as ruled; nothing changed on this branch but this note.
 
+168. **P7 item 7: two points left by the obliquity series** (entry 2026-12-22 (3)). (a) Physics, open: at 54° equator and poles absorb the same sunlight,
+    yet the poles are 16 K warmer under 3.6 times the water vapour; the equator at 60° and 90° is 14–16 K colder than in Linsenmeier et al. Next step:
+    a budget of the longwave and the heat transport on the saved runs, before any change. (b) SPEC.md §9.5.2, **for the owner, nothing waits on it:** a world whose
+    sea ice sits at the 3 m cap exports heat steadily through the cap (0.48 W m⁻² at 0°), so the ±0.3 W m⁻² test may never pass however settled
+    the climate is. The rule was applied as written; should that flux count as known when the test is made?
 167. **P7 item 9: what KS15's vertical MSE flux is, exactly** (entry 2026-12-22). The paper gives a caption, a sentence and an
     axis in PW, no equation (p. 13). Two points are open: (a) "400 and 600 hPa" at p_s ≠ 1 bar: fixed pressures or σ 0.4–0.6
     (both are computed, neither chosen); (b) the normalisation: read as a global integral, 6.4 PW over the Earth's area is
