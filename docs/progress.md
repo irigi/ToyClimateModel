@@ -9771,6 +9771,8 @@ Both T21 runs of the corrected case are finished; the slow T42 run has started a
 
 ### Merge orders, continued
 - 16:06: #145, #146, #147, #148 ordered in this sequence (heads 291b1ec, 8ea60a3, 07c5095, 1d1286f), all checks green.
+  All four merged: ccd80ed, f650b16, daf1b56, 1ad83e6; main's check passed after each (the merger's report).
+- Next: #149, after its session has joined its code with #148's; then this branch; then `rain-evaporation` as its own pull request.
 
 ## Open questions for the owner
 
