@@ -1,6 +1,9 @@
 //! Tests of the coasts step (`coasts`).
 
-use super::coasts::{level_and_undo, shift_coasts, shift_coasts_fields, CoastSettings, CAP_MAX};
+use super::coasts::{
+    level_and_undo, margin_distance, shift_coasts, shift_coasts_fields, CoastSettings, CAP_MAX,
+};
+use super::means::hold_volumes;
 use super::raster::{rasterise, Raster, RasterSettings};
 use super::raster_tests::moment;
 use super::{FineGrid, Moment};
@@ -332,4 +335,106 @@ fn off_by_default_is_the_path_without_the_step() {
     .unwrap();
     assert_ne!(f32bits(&read("detail.npy")), bits(&z));
     let _ = std::fs::remove_dir_all(&dir);
+}
+
+/// Question 203 (c) off (the default) is the global hold: the heights after the step are the heights
+/// before the hold times the global factors, bit for bit, and the report has no `wide_hold` (its JSON
+/// no such key).
+#[test]
+fn wide_hold_off_is_the_global_hold() {
+    assert_eq!(CoastSettings::default().hold_width, None);
+    let m = strait();
+    let mut r = raster(&m);
+    let (rep, f) = shift_coasts_fields(&m, &mut r, &binding(), 5, 2);
+    assert!(rep.wide_hold.is_none());
+    assert!(!serde_json::to_string(&rep).unwrap().contains("wide_hold"));
+    let mut z = f.z_pre.clone();
+    let row_area: Vec<f64> = (0..r.grid.nlat).map(|i| r.grid.row_area(i)).collect();
+    let v = hold_volumes(
+        &mut z,
+        &row_area,
+        r.grid.nlon(),
+        (rep.volumes.land_target, rep.volumes.water_target),
+    );
+    assert_eq!(v, rep.volumes);
+    assert!(z.iter().zip(&r.z).all(|(a, b)| a.to_bits() == b.to_bits()));
+}
+
+/// Question 203 (c) on: volumes held to round-off, no height changes sign, pixels at W cell spacings
+/// or more from the bare margin keep their height bit for bit, the land type and area are the
+/// global hold's, and the continental mask is unchanged by the hold.
+#[test]
+fn wide_hold_holds_volumes_and_signs() {
+    let m = strait();
+    let r0 = raster(&m);
+    let mut ra = r0.clone();
+    let rep_a = shift_coasts(&m, &mut ra, &binding(), 5, 2);
+    let mut r = r0.clone();
+    let s = CoastSettings {
+        hold_width: Some(2.0),
+        ..binding()
+    };
+    let (rep, f) = shift_coasts_fields(&m, &mut r, &s, 5, 2);
+    let wh = rep.wide_hold.clone().expect("wide hold reported");
+    assert!(wh.land_c < 1.0 && wh.water_c < 1.0, "{wh:?}");
+    assert!(wh.land_error < 1e-12 && wh.water_error < 1e-12, "{wh:?}");
+    assert_eq!(r.continental, ra.continental);
+    assert_eq!(rep.land_after, rep_a.land_after);
+    let sp = rep.spacing_km / 6371.0;
+    let mut far = 0;
+    for w in 0..r.z.len() {
+        assert_eq!(f.z_pre[w] > 0.0, r.z[w] > 0.0, "pixel {w}");
+        if f.distance[w] >= 2.0 * sp {
+            assert_eq!(f.z_pre[w].to_bits(), r.z[w].to_bits(), "pixel {w}");
+            far += 1;
+        }
+    }
+    assert!(far > 0 && far < r.z.len(), "{far}");
+    assert!(wh.band_area > 0.0 && wh.band_area < 1.0, "{wh:?}");
+}
+
+/// The propagated distance to the bare margin against a brute-force search over all margin pixels,
+/// on a small grid: equal to within a hundredth of a pixel at all but a few pixels and never more
+/// than half a pixel off (a nearest-source propagation can miss the true nearest source rarely).
+#[test]
+fn margin_distance_against_brute_force() {
+    let m = world();
+    let r = rasterise(
+        &m,
+        FineGrid { nlat: 60 },
+        RasterSettings {
+            iterations: 50,
+            bound: Some(0.0),
+        },
+        1,
+    );
+    let land = r.continental.clone();
+    let (nlat, nlon) = (r.grid.nlat, r.grid.nlon());
+    let d = margin_distance(&r, &land);
+    let mg = margin(&land, nlat, nlon);
+    let src: Vec<[f64; 3]> = (0..land.len())
+        .filter(|&w| mg[w])
+        .map(|w| r.grid.pos(w / nlon, w % nlon))
+        .collect();
+    assert!(!src.is_empty());
+    let step = r.grid.step();
+    let mut off = 0;
+    for (w, &dw) in d.iter().enumerate() {
+        let p = r.grid.pos(w / nlon, w % nlon);
+        let b = src
+            .iter()
+            .map(|q| {
+                let c = [p[0] - q[0], p[1] - q[1], p[2] - q[2]];
+                2.0 * (0.5 * (c[0] * c[0] + c[1] * c[1] + c[2] * c[2]).sqrt()).asin()
+            })
+            .fold(f64::INFINITY, f64::min);
+        assert!(
+            dw >= b - 1e-12 && dw - b <= 0.5 * step,
+            "pixel {w}: {dw} {b}"
+        );
+        if dw - b > 0.01 * step {
+            off += 1;
+        }
+    }
+    assert!(off * 100 <= land.len(), "{off} of {}", land.len());
 }
