@@ -1155,6 +1155,11 @@ fn run_model(config: &Config, out: &Path, restart_dir: Option<&Path>) -> Result<
                     cl.enable_energy_flux(model.as_ref(), &e.pressures_hpa)
                         .map_err(anyhow::Error::msg)?;
                 }
+                if c.heat_budget {
+                    model
+                        .enable_heat_budget(c.start.seconds())
+                        .map_err(anyhow::Error::msg)?;
+                }
                 if c.moisture_budget {
                     model
                         .enable_moisture_budget(c.start.seconds())
@@ -1242,6 +1247,9 @@ fn run_model(config: &Config, out: &Path, restart_dir: Option<&Path>) -> Result<
             }
             if let Some(c) = &clim {
                 clim_io::write(c, &clim_dir, model.grid().nlon)?;
+                if let Some(b) = model.heat_budget() {
+                    clim_io::write_heat_budget(&b, &clim_dir)?;
+                }
                 if let Some(b) = model.moisture_budget() {
                     fs::write(
                         clim_dir.join("moisture_budget.json"),

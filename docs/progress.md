@@ -8985,6 +8985,27 @@ useful step would be the authors' definition of the flux, which the paper does n
 
 **Not done:** the cause of the difference. No figure. Full `scripts/check` not run locally (CI runs it).
 
+## 2026-12-22 — P7: item 1, heating budget by level on the night side (Merlis & Schneider 2010, fast and slow) (branch `p7-item1-night-budget`, worktree `tcm-wt-physfix3`; measurement only)
+
+### Written before the runs (rules, committed first)
+
+**Budget.** For every level the time-mean temperature tendency, K/day on σ levels, from: horizontal advection (−v·∇T on σ), vertical advection
+(−σ̇ ∂T/∂σ) and adiabatic heating (κTω/p), the last two also as their sum ("vertical"); boundary-layer mixing (surface sensible heat and frictional heat
+included); longwave; shortwave; convection; condensation; sponge; the numerics as their own terms (spectral truncation, semi-implicit term,
+hyperdiffusion, energy fixer, time filter); storage; residual = storage − sum of all terms. Every step is counted. Surface budget: shortwave absorbed,
+rlds, rlus, shf, lhf, net, storage of the 1 m slab, also every step.
+**Regions.** Night side: cos zenith ≤ 0, area-weighted, terminator columns (longitudes 0° and 180°) included. Antisolar meridian: the three columns
+within 6° of 90° E, both hemispheres together, at |latitude| 0–20, 30–50 and 60–90°. The night-side column with the lowest mean T_s of the new period.
+**Residual allowed per level: 0.01 K/day** in every region, at every level. Reason: from the gray scheme's own optical depth a 100 hPa layer at 240 K changes its longwave
+cooling by about 0.06 K/day per kelvin (2 · 4σT³ · Δτ g/(c_p Δp), Δτ ≈ 0.12), so 0.01 K/day is worth about 0.2 K, far below the 10–20 K in question. Above it, that
+level is not read. Round-off alone is about 1e-12 K/day (3e-13 measured in the test).
+**Numerical terms** are part of the sum, not of the residual. They are listed; where their sum exceeds 0.06 K/day (1 K) at a level, that is said beside the level.
+**Length: 1 095 days (fast) and 730 days (slow)**, the length of the windows the old climatologies covered, so that means and minima are compared
+like for like. The closure does not depend on the length (it is exact in each step); storage falls as 1/length: a drift of 1 K over the period is 0.001 K/day.
+**Same state as before:** night mean T_s within 1.0 K and night minimum within 2.0 K of the saved run, with one mask for both; the night mean of
+the saved fast run differs by 1.3 K between its fields of day 365 and day 1460.
+**The slow case is a contrast, not proof** that the budget is right for an inversion. The paper prints no level budget: only temperatures are compared with it.
+
 ## Open questions for the owner
 
 Latest ruling each; history in [open-questions.md](progress/open-questions.md), closed ones in

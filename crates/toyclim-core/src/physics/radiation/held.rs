@@ -94,6 +94,7 @@ impl TwoStream {
                 k,
                 g / (ctx.planet.cp * ctx.dp[k]) * (s * h[1 + k] + h[1 + l + k]),
             );
+            st.note_shortwave(k, g / (ctx.planet.cp * ctx.dp[k]) * (s * h[1 + k]));
         }
         let sw_down: f64 = (0..nsw).map(|b| s * h[o + b]).sum();
         let mut absorbed = s * h[sc + SW_SFC];

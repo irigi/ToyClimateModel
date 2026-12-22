@@ -136,13 +136,16 @@ pub struct DriverCtx<'a> {
 }
 
 /// One row's output slices: (row, ((((tendencies, diagnostics), exchange), memory),
-/// moisture budget)).
+/// moisture budget), heat budget)).
 type RowJob<'a> = (
     usize,
     (
         (
-            ((&'a mut [Real], &'a mut [Real]), &'a mut [f64]),
-            &'a mut [Real],
+            (
+                ((&'a mut [Real], &'a mut [Real]), &'a mut [f64]),
+                &'a mut [Real],
+            ),
+            &'a mut [f64],
         ),
         &'a mut [f64],
     ),
@@ -164,6 +167,10 @@ struct ColumnScratch {
     /// Moisture budget: tracer-0 tendency accumulated up to the previous scheme (empty
     /// unless the budget is on).
     qprev: Vec<f64>,
+    /// Heat budget: temperature tendency and its shortwave part up to the previous scheme
+    /// (empty unless the budget is on).
+    tprev: Vec<f64>,
+    swprev: Vec<f64>,
 }
 
 /// The column physics of a model and everything it needs between calls.
@@ -205,6 +212,11 @@ pub struct PhysicsDriver {
     /// call, `[row][scheme][lev]`; one unused slot per row when off.
     pub row_qbudget: Vec<f64>,
     qb_len: usize,
+    /// Heat budget (diagnostic only, [`Self::set_heat_budget`]): the temperature tendency
+    /// \[K s⁻¹\] of the latest call, `[lat][scheme][lev][lon]`; a scheme's own part without
+    /// shortwave heating, which is the last "scheme". One unused slot per row when off.
+    pub row_tbudget: Vec<f64>,
+    tb_len: usize,
 }
 
 impl PhysicsDriver {
@@ -257,7 +269,17 @@ impl PhysicsDriver {
             scheme_ns: None,
             row_qbudget: vec![0.0; tr.nlat()],
             qb_len: 0,
+            row_tbudget: vec![0.0; tr.nlat()],
+            tb_len: 0,
         }
+    }
+
+    /// Record the temperature tendency of each scheme at every point
+    /// ([`Self::row_tbudget`]); diagnostic only, the results are the same on or off.
+    pub fn set_heat_budget(&mut self, nlat: usize) {
+        let nlon = self.insol.len() / nlat.max(1);
+        self.tb_len = (self.schemes.len() + 1) * self.sigma.len() * nlon;
+        self.row_tbudget = vec![0.0; nlat * self.tb_len];
     }
 
     /// Record the tracer-0 tendency of each scheme as zonal sums per level
@@ -435,10 +457,14 @@ impl PhysicsDriver {
         let mslot = (mem_len + held_len).max(1);
         let prof = self.scheme_ns.as_deref();
         let qb_len = self.qb_len;
-        let row = |sc: &mut ColumnScratch, (j, ((((out, diag), exch), mem), qb)): RowJob| {
+        let tb_len = self.tb_len;
+        let row = |sc: &mut ColumnScratch, (j, (((((out, diag), exch), mem), qb), tb)): RowJob| {
             let coslat = (1.0 - tr.grid.mu[j] * tr.grid.mu[j]).sqrt() as Real;
             if qb_len > 0 {
                 qb.fill(0.0);
+            }
+            if tb_len > 0 {
+                tb.fill(0.0);
             }
             for i in 0..nlon {
                 let t_col = prof.map(|_| std::time::Instant::now());
@@ -512,6 +538,8 @@ impl PhysicsDriver {
                 };
                 sc.diag.fill(0.0);
                 sc.qprev.fill(0.0);
+                sc.tprev.fill(0.0);
+                sc.swprev.fill(0.0);
                 let mut in_schemes = 0u64;
                 for (k, (ph, r)) in schemes.iter().zip(ranges).enumerate() {
                     let t_s = prof.map(|_| std::time::Instant::now());
@@ -522,6 +550,14 @@ impl PhysicsDriver {
                             let d = st.dq[m];
                             b[m] += (d - sc.qprev[m]) * sc.dp[m];
                             sc.qprev[m] = d;
+                        }
+                    }
+                    if tb_len > 0 {
+                        for m in 0..l {
+                            let (d, s) = (st.dt[m] - sc.tprev[m], st.dt_sw[m] - sc.swprev[m]);
+                            tb[(k * l + m) * nlon + i] = d - s;
+                            tb[(schemes.len() * l + m) * nlon + i] += s;
+                            (sc.tprev[m], sc.swprev[m]) = (st.dt[m], st.dt_sw[m]);
                         }
                     }
                     if let (Some(ns), Some(t_s)) = (prof, t_s) {
@@ -593,6 +629,7 @@ impl PhysicsDriver {
             .zip(self.exchange.par_chunks_mut(nlon * Exchange::N))
             .zip(self.memory.par_chunks_mut(nlon * mslot))
             .zip(self.row_qbudget.par_chunks_mut(qb_len.max(1)))
+            .zip(self.row_tbudget.par_chunks_mut(tb_len.max(1)))
             .enumerate();
         let scratch = || ColumnScratch {
             st: ColumnState::new(l, ntr),
@@ -609,6 +646,8 @@ impl PhysicsDriver {
             div: vec![0.0; if omega_levels.is_some() { l } else { 0 }],
             vg: vec![0.0; if omega_levels.is_some() { l } else { 0 }],
             qprev: vec![0.0; if qb_len > 0 { l } else { 0 }],
+            tprev: vec![0.0; if tb_len > 0 { l } else { 0 }],
+            swprev: vec![0.0; if tb_len > 0 { l } else { 0 }],
         };
         jobs.for_each_init(scratch, row);
         // Scatter the column-major buffers (`[point][du | dv | dT | dq]`) to
