@@ -3,6 +3,8 @@
   "runs": [
     {"path": "q56/gate_view", "title": "Earth, T42, the frozen Earth's showcase year",
      "line": "The gate Earth (prescribed sea temperatures, the frozen defaults), year 7, with the hourly weather stream and 44 stations."},
+    {"path": "q56/coupled/view", "title": "Earth with its own ocean and currents, T42, the frozen defaults",
+     "line": "The frozen defaults with the wind-driven ocean (P6b), year 100-101 after c5, with the hourly weather stream, 44 stations and ocean currents. Note: surface still warming +0.16 K/decade at c5; estimated 0.2–0.3 K still to come."},
     {"path": "q38/t42/eq6", "title": "Earth with its own ocean, T42",
      "line": "Coupled wind-driven ocean (P6b), gate A atmosphere, years 45-50."},
     {"path": "q46/runs/hab1_both", "title": "TRAPPIST-1e, tidally locked ocean planet",

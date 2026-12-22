@@ -58,7 +58,14 @@ Earth stays frozen (entry "2026-12-19 (Q56-6)").
 `out/q56/gate_view.done`): year 7 after the x81 gate run, binary `out/q56/toyclim_view`, hourly weather (with
 `thk900_600`), 5-daily profiles, monthly maps, the 44 stations; no ocean outputs (entry "2026-12-19 (Q56-7)"). The coupled
 chain (`out/q56/coupled/c1`–`c3`, years 50–80) stopped on temperature on 2026-12-20 (ten years above 292 K; entry
-"2026-12-19 (Q56-6)"); its viewer year did not run.
+"2026-12-19 (Q56-6)"); its viewer year did not run. **Continued (ruling 1 of 2026-12-20): c5 (years 90–100) is
+EQUILIBRATED by the SPEC.md §9.5.2 rule** (2026-12-21; trend +0.0159 < 0.02 K/yr, TOA − residual +0.280 ≤ 0.3 W m⁻²),
+final year 292.64 K, still rising +0.16 K/decade with the deep ocean taking 0.29 W m⁻²; equilibrium estimate about
+292.9 K; heat residual 2.3e-10, 0 steps above the Courant limit. Its viewer year `out/q56/coupled/view` (view5)
+ran 18:35–19:46 on 2026-12-21, rc 0 (entry "2026-12-21 (Q56-8)"): spectral Courant max 0.762, 0 steps above 1.0;
+T_s 292.59 K, net TOA +0.32 W m⁻²; NH ice March 12.4 / September 0.1 million km²; it is the second run on the viewer's
+start page (the one with ocean currents), with the note "surface still warming +0.16 K/decade at c5; estimated 0.2–0.3 K
+still to come"; currents not compared with observations. Question 194 deferred (rule not yet declared), question 199.
 
 **Owner rulings of 2026-12-20** (entry of that name): the coupled Earth's warming past 292 K is a known limitation, the run continues to equilibrium and the gate Earth's viewer year is the showcase; `release_cape` stays off; THAI Ben 1 counts as failed (three failed benchmarks: P8 cannot be accepted, its tools are still built); g = 4 and S0 = 2000 are outside the tested range; question 170: option (c) after the papers. One working session at a time from today.
 
@@ -6782,6 +6789,127 @@ Started **2026-12-20 16:28** (CET) by `out/q56/coupled_continue.sh` (nohup): scr
   6 h at most for the viewer year. From c3's numbers the ±0.3 W m⁻² test is expected to pass in 30–40 years, so in c6
   or c7, at about 293.2–293.4 K, if the estimate holds.
 
+### Coupled segment c4 (years 80–90): done, not equilibrated, the warming slowing (recorded 2026-12-21)
+`out/q56/coupled/c4`, from c3's restart. It ended rc 0 at 05:17 on 2026-12-21 (46 119 s = **12.8 h wall**, 8 threads).
+The script went on to c5 at 05:17 (running, not touched). Numbers from `out/q56/coupled/chain.log` and
+`tools/equilibrium.py` (run again on c4 for this entry: same output as in the log), sea ice as for c1–c3.
+
+**Measured:**
+- **Annual global T_s, years 81–90:** 292.376 292.470 292.447 292.374 292.419 292.477 292.530 292.539 292.486 292.489 K.
+  **Final year 292.49 K** (c3's last 292.38). Segment mean 292.46 K (c3 292.23).
+- **Drift +0.13 K/decade** (trend +0.0128 K/yr; limit 0.02, **met**; c3 +0.35, c2 +0.42, c1 +0.83).
+- **Net TOA +0.596 W m⁻²** (c3 +0.873), closure residual +0.020, so TOA − residual is +0.575 (limit ±0.3, **not met**).
+  Deep-ocean uptake 0.53 W m⁻² (c3 0.82). The tool's verdict, quoted:
+  `TOA − residual     +0.575 W/m²  (|·| ≤ 0.3: no)` / `NOT EQUILIBRATED`.
+- **Surface heat residual 2.3e-10 W m⁻²** (largest over a row interval 6.4e-9; c1–c3 2.5e-10 to 3.4e-10; stop limit 1e-3).
+- **Run health** (`run_health.json`): spectral Courant max 0.795, **0 steps above the limit**, 0 above the warning level;
+  vertical Courant max 0.849, 0 steps above the limit, 11 above the warning level. Ocean: largest η 263, no limited cells.
+- **Sea ice** (climatology of years 81–90; the same quantity as c1–c3, Σ sic × cell area, Gaussian weights; it reproduces
+  c3's 6.76 / 0.36 exactly):
+
+  | | annual mean | min / max |
+  |---|---|---|
+  | NH | 6.12 million km² | 0.10 (Sep) / 14.02 (Mar) |
+  | SH | 0.34 million km² | 0.24 (Feb) / 0.50 (Sep) |
+
+  For reference, the extent (cells with sic ≥ 0.15) is NH 7.70 (0.17 Sep / 15.65 Mar), SH 0.37; c3's was NH 8.11, SH 0.39.
+  The four segments' NH area means: 8.51, 7.54, 6.76, 6.12.
+- Years outside 284–292 K: all 10 (logged only; no band stop in the continuation).
+
+| segment | years | T_s first → last (K) | drift (K/decade) | net TOA (W m⁻²) | deep-ocean uptake | NH / SH ice (million km²) |
+|---|---|---|---|---|---|---|
+| c1 | 51–60 | 290.74 → 291.59 | +0.83 | +1.92 | 1.54 | 8.51 / 0.43 |
+| c2 | 61–70 | 291.63 → 291.995 | +0.42 | +1.20 | 1.11 | 7.54 / 0.38 |
+| c3 | 71–80 | 292.08 → 292.38 | +0.35 | +0.87 | 0.82 | 6.76 / 0.36 |
+| c4 | 81–90 | 292.38 → 292.49 | +0.13 | +0.60 | 0.53 | 6.12 / 0.34 |
+
+**Expected (an estimate, not a measurement), by the c3 method.** The method: the fall of net TOA per kelvin between
+consecutive segment means (means of the ten annual T_s) gives a feedback λ; the equilibrium is the last year's T_s plus
+the net TOA left divided by λ, over the range of the last two λ. With three-decimal means, λ was 1.14 (c1→c2), 0.81
+(c2→c3) and **1.20 W m⁻² K⁻¹ (c3→c4**: TOA −0.277 for +0.230 K). With +0.596 W m⁻² left and λ 0.81–1.20: **0.50–0.73 K
+more, an equilibrium near 293.0–293.2 K** (c3's estimate 293.2–293.4 K; lower by about 0.2 K). A straight line of net TOA
+against the four segment means gives slope −1.03 and 293.04 K. Net TOA fell by a factor of 0.68 in this decade (0.63,
+0.73 before), an e-folding time of about 26 years; TOA − residual would reach 0.3 W m⁻² about 17 years after c4's
+window centre, so the 10-year test is expected to pass in c6 or c7, as expected at the start. The trend test already passes.
+
+**Not done:** no figure, no maps beyond the global numbers and the sea-ice sums; the 12.8 h wall (c1–c3: 8.4–11.1 h) was
+not looked into (vegetation runs were expected beside it until about 23:00, not checked). Analysis only, Python niced
+with at most 2 threads; no program in `out/q56` and no running process was touched.
+
+### Coupled segment c5 (years 90–100): done, EQUILIBRATED by the fixed rule, still warming (recorded 2026-12-21)
+`out/q56/coupled/c5`, from c4's restart. It ended rc 0 at 18:35:15 on 2026-12-21 (47 880 s = **13.3 h wall**, 8 threads;
+`c5.log`: 3652.50 model days in 47 879.64 s). `tools/equilibrium.py` returned EQUILIBRATED, so the script ended the chain
+(`EQUILIBRATED at segment 5`) and started the viewer year `view5` (`out/q56/coupled/view`, `coupled_t42_view5.toml`) at
+18:35:16; it is running (day 36 600 at 18:50, no error or warning line in `view.log`; not touched). Numbers from
+`out/q56/coupled/chain.log`, and `out/q34/t42/check.py`, `ts_years.py` and `tools/equilibrium.py` run again on c5 for this
+entry (same output as in the log, line for line); sea ice as for c1–c4 (the script reproduces c4's 6.12 / 0.34 exactly).
+
+**The rule, as fixed before the run.** SPEC.md §9.5.2: "equilibrated when the trend of the last 10 annual means of
+global-mean T_s is below 0.02 K/yr and the 10-year mean net top-of-atmosphere flux is within ±0.3 W m⁻² of the
+energy-closure residual" (owner, 2026-11-21, open question 12; commit 662f27f of 2026-11-21 set the SPEC text and the
+`tools/equilibrium.py` defaults). The continuation script (`out/q56/coupled_continue.sh`, ruling 1 of 2026-12-20) stops on
+that tool's verdict. The label stands as the rule gives it (coordinator ruling 1 of 2026-12-21).
+
+**Measured:**
+- **Annual global T_s, years 91–100:** 292.525 292.467 292.549 292.480 292.558 292.617 292.656 292.550 292.611 292.639 K.
+  **Final year 292.64 K** (c4's last 292.49). Segment mean 292.57 K (c4 292.46).
+- **Drift +0.16 K/decade** (trend +0.0159 K/yr; limit 0.02, **met**, by 0.004; c4 +0.13, c3 +0.35). The T_s is **still
+  rising**: an ordinary least-squares fit of the ten annual means gives +0.0159 ± 0.0050 K/yr (1 s.e.; residual standard
+  deviation 0.045 K, lag-1 autocorrelation of the residuals −0.25), about 3 s.e. above zero and 0.8 s.e. below the limit.
+- **Net TOA +0.301 W m⁻²** (c4 +0.596), closure residual +0.020, so **TOA − residual is +0.280** (limit ±0.3, **met**, by
+  0.020). Deep-ocean uptake **0.286 W m⁻²** (c4 0.53): the TOA imbalance is matched by the heat going into the deep ocean,
+  which is **still taking heat**. The tool's verdict, quoted: `T_s trend +0.0159 K/yr (|·| < 0.02: yes)` /
+  `TOA − residual +0.280 W/m² (|·| ≤ 0.3: yes)` / `EQUILIBRATED`. Both tests pass by small margins.
+- **Surface heat residual 2.30e-10 W m⁻²** (largest over a row interval 1.13e-8; c4 2.26e-10 and 6.4e-9; stop limit 1e-3).
+  Atmosphere energy closure in `run_health.json` −0.020 W m⁻², water 2.7e-7 mm/day (c4 −0.020, −2.4e-7).
+- **Run health** (`run_health.json`): spectral Courant max **0.814**, **6 steps above the warning level 0.8**, **0 above the
+  limit 1.0** (longest run above 1.0: 0; the abort needs 24 in a row). All six are on one model day, day 35 404 (year 97,
+  day 340): the daily maxima are above 0.8 on that day only; the peak at day 35 404.09, 43.3° S 47.8° E, level 10
+  (σ 0.139), wind 135.6 m s⁻¹. The daily maxima otherwise have median 0.548 and 99th percentile 0.696 (c4 0.544, 0.686).
+  `c5.log` has no line for these six steps (the model logs only the vertical warnings); they are in `run_health.json`.
+  Vertical Courant max **0.851** (day 35 975.94, 9.8° N 75.9° E, level 11, σ 0.163), 35 steps above 0.8 (c4 11), 0 above
+  the limit; the days above 0.8 are 35 973, 35 975, 35 976 and 36 345 (`c5.log` warns of 32 and 3 such steps at its
+  last two lines). No limiter acted: ocean limited cells 0 (`max_limited_cells` 0, `ocean_limited_cells` max 0.0), heat and
+  layer substeps 1; humidity-fixer largest step 6.1e-5 of the vapour (c4 5.5e-5); top-level wind max 27.2 m s⁻¹; every
+  annual T_s finite. Ocean: largest η **271.8** (c4 262.6, c1–c3 263.7–266.1), largest exchange 0.064.
+  The logged `max Courant` of the `c5.log` step lines (a grid-point number from the explicit tendencies, a different quantity; entry "2026-12-07 — P9 stage V1", health note)
+  reached 3.092 at day 35 429.25 (c4.log at most 1.720); the spectral daily maximum that day was 0.541.
+- **Sea ice** (climatology of years 91–100; Σ sic × cell area, Gaussian weights):
+
+  | | annual mean | min / max |
+  |---|---|---|
+  | NH | 6.04 million km² | 0.12 (Sep) / 13.67 (Mar) |
+  | SH | 0.33 million km² | 0.23 (Feb) / 0.48 (Oct) |
+
+  The extent (cells with sic ≥ 0.15) is NH 7.49 (0.19 Sep / 15.35 Apr), SH 0.36 (0.25 Jan / 0.55 Oct); c4's was NH 7.70,
+  SH 0.37. The five segments' NH area means: 8.51, 7.54, 6.76, 6.12, 6.04.
+- Years outside 284–292 K: all 10 (logged only; no band stop in the continuation).
+
+| segment | years | T_s first → last (K) | drift (K/decade) | net TOA (W m⁻²) | deep-ocean uptake | NH / SH ice (million km²) |
+|---|---|---|---|---|---|---|
+| c1 | 51–60 | 290.74 → 291.59 | +0.83 | +1.92 | 1.54 | 8.51 / 0.43 |
+| c2 | 61–70 | 291.63 → 291.995 | +0.42 | +1.20 | 1.11 | 7.54 / 0.38 |
+| c3 | 71–80 | 292.08 → 292.38 | +0.35 | +0.87 | 0.82 | 6.76 / 0.36 |
+| c4 | 81–90 | 292.38 → 292.49 | +0.13 | +0.60 | 0.53 | 6.12 / 0.34 |
+| c5 | 91–100 | 292.52 → 292.64 | +0.16 | +0.30 | 0.29 | 6.04 / 0.33 |
+
+**Expected (an estimate, not a measurement): about 0.3 K more warming, an equilibrium near 292.9 K.** Method: a straight
+line of the ten-year net TOA against the ten-year mean T_s of the five segments (291.196, 291.827, 292.231, 292.461,
+292.565 K; +1.919, +1.201, +0.873, +0.596, +0.301 W m⁻²): slope **−1.11 ± 0.08 W m⁻² K⁻¹** (1 s.e., r = −0.992), zero
+crossing **292.94 ± 0.08 K** (delta method; a bootstrap over the five points gives 292.79–293.10 at 5–95 %, a rough range
+from five points). With λ = 1.11, the net TOA left gives TOA/λ = 0.301 / 1.11 = **0.27 K** (0.25–0.30 for λ ± 1 s.e.): over
+the c5 mean that is 292.84 K, over the final year 292.91 K. So the remaining warming over the final year (292.64 K) is
+**about 0.2–0.3 K**, an equilibrium near **292.8–292.9 K**, about **0.1–0.4 K below the c4 estimate of 293.0–293.2 K**.
+The c4 method (last year plus TOA over the last two consecutive λ, 1.21 for c3→c4 and **2.82 for c4→c5**) gives 0.11–0.25 K,
+292.75–292.89 K. From c4 to c5 the net TOA fell by 0.295 W m⁻² for +0.104 K (a factor of 0.51, the largest fall yet: 0.63,
+0.73, 0.68 before), about 0.18 W m⁻² more than λ = 1.11 accounts for; not diagnosed (no maps of the TOA change were made).
+The same line through the 50 annual points gives the same slope, −1.11 ± 0.05, and 292.94 ± 0.05 K, but the annual points
+are not independent (their s.e. is too small). The ten c5 years alone do **not** support a fit (r = −0.47, slope −0.9 ± 0.6).
+
+**Not done:** no figure (c4 made none); no maps of where the TOA or the deep-ocean uptake changed; the 13.3 h wall (c4 12.8 h)
+not looked into; the six steps above 0.8 not examined beyond `run_health.json`. Analysis only (script in the session
+scratchpad, `gregory.py`, niced, 2 threads); no program in `out/q56` and no running process was touched. Question 140 opened.
+
 ## 2026-12-19 (Q56-7) — Owner rulings on the slab checkpoint: the 44 stations in the viewer cases; the second viewer year, the gate Earth (branch `q56-stations`)
 
 - **Ruling 1:** the 4.91 K per doubling is recorded in READ THIS FIRST as a known limitation. No retuning.
@@ -8368,6 +8496,93 @@ status change waits for a ruling, **question 166**. Failed benchmarks stay 3; P8
 `docs/figures/P7/ks15_rot4_t21_t42.png` (new); `cases/bench/kaspi_showman2015/ks15_rot{1,2}_dt5_p2_t42.toml` (new);
 launcher `tcm-wt-physfix/out/bench/ks15_t42_sweep.sh` (not in git).
 
+## 2026-12-21 (Q56-8) — The coupled Earth's viewer year (view5): Courant, year table, currents, viewer entry; question 194 deferred, question 199 (branch `q56-stations`)
+
+Coordinator rulings of 2026-12-21 (22:00, and the later ruling deferring question 194). Analysis of saved output only
+(Python niced, at most 2 threads); no model run, no default, criterion, SPEC.md or tuning change; no running process
+touched. Run: `out/q56/coupled/view` (`cases/bench/q56/coupled_t42_view5.toml`, binary `out/q56/toyclim_view`, from c5's
+restart), days 36 525–36 890.25 (year 100–101), ended **rc 0** at 19:46:54 on 2026-12-21 (`chain.log`: `viewer year exit 0`;
+`view.log`: 365.25 model days in 4297.55 s). **Every number and figure below carries the c5 note: "surface still warming
++0.16 K/decade at c5; estimated 0.2–0.3 K still to come"** (question 140, ruled).
+
+### Step 1: Courant (ruling 1; not triggered)
+Measured, `out/q56/coupled/view/run_health.json` (35 064 steps of 900 s):
+- **Spectral Courant number** (the abort and limit quantity, `primitive/health.rs`): max **0.762** at day 36 548.09,
+  37.7° N 157.5° E, level 10 (σ 0.139), wind 127.0 m s⁻¹; **0 steps above the limit 1.0, 0 above the warning 0.8**;
+  longest run above the limit 0 (abort needs 24).
+- **Vertical Courant number:** max **0.899** at day 36 702.36, 9.8° N 73.1° E, level 11 (σ 0.163); 0 steps above 1.0,
+  14 above 0.8 (`view.log`'s only WARN line, 18:10 UTC).
+- **No limiter acted:** ocean `max_limited_cells` 0, `ocean_limited_cells` max 0.0 in `diagnostics.csv`, heat and layer
+  substeps 1. Humidity-fixer largest step 5.4e-5 of the vapour. **No NaN** in `view.log` or `diagnostics.csv`.
+- **The logged "max Courant 1.230" at day 36 890.25 is not that number.** The log line prints `max_courant`, the
+  grid-point zonal Courant number |u|/cos φ · Δt/(a·2π/nlon) from `primitive/tendencies.rs` (Δx shrinks towards the poles;
+  explained in entry "2026-12-20 — PV in 3-D", section "The Courant numbers above 1 in the log"), sampled only at the 74
+  output steps (every 5 days). Of those 74 values, 67 are above 1.0, max 3.317 at day 36 775 (c5.log reached 3.092).
+  The label is misleading: question 199.
+
+### Step 2: the year table (measured)
+Tools: `out/q34/t42/check.py`, `ts_years.py`, `diagnostics.csv` (daily rows), sea ice as for c1–c5 (Σ sic × cell area,
+Gaussian weights, `monthly_sic.npy`; the script reproduces c5's 6.04 / 0.33, March 13.67 and September 0.12 exactly).
+
+| | view5 (year 100–101) | c5 (years 91–100) |
+|---|---|---|
+| global T_s (annual mean) | **292.59 K** (`ts_years.py`: 292.58) | 292.57 (final year 292.64) |
+| near-surface air | 291.81 K | – |
+| net TOA (cumulative flux) | **+0.320 W m⁻²** | +0.301 |
+| closure residual / deep-ocean uptake | +0.020 / 0.270 W m⁻² | +0.020 / 0.286 |
+| surface heat residual | 1.78e-10 W m⁻² (largest row interval 5.65e-9) | 2.30e-10 |
+| atmosphere energy / water closure | −0.020 W m⁻² / −4.3e-7 mm/day | −0.020 / 2.7e-7 |
+| rain (cumulative) / cloud cover | 3.57 mm/day / 0.561 | – |
+| NH sea ice, March / September | **12.42 / 0.12** million km² (annual 4.98) | 13.67 / 0.12 (6.04) |
+| SH sea ice, March / September | **0.23 / 0.50** million km² (annual 0.35) | 0.23 / 0.47 (0.33) |
+| ocean largest η | 255.9 | 271.8 |
+| AMOC | **not reported** (no tool computes it; one reduced-gravity layer) | – |
+
+One year is not a trend: `tools/equilibrium.py` declines a 1-year run ("run covers 1.00 years, less than 10.0"). The NH
+ice of this single year is below the c5 climatology in every month from December to June (annual 4.98, below every segment mean of the
+chain), not tested against year-to-year variability.
+
+### Step 3: question 194 deferred (coordinator ruling)
+Not scored. No rule for it is declared anywhere (searched every branch and worktree; the only text is question 194's own
+"may be declared in advance", commit 1840de1). Recorded as **"open: rule not yet declared; the year is still independent
+because no station row has been scored on it"**. No station row or station file of view5 was computed or opened.
+
+### Step 4: currents and the viewer entry (ruling 4)
+- **The viewer already draws coupled currents** from the saved `uo`/`vo` (mixed layer) and `uo_layer`/`vo_layer`
+  (`godot/ui_check.gd` `_check_currents`, `atlas/flow.rs`); view5 has all four in `climatology/`. No code needed.
+- **`godot/recommended.json`:** the view5 year added as the second run, after `q56/gate_view` (still first, V-e), with
+  the c5 note in its line.
+- **Figure** `docs/figures/q56/view5_currents.png` (annual means, both layers; opened). What it shows: eastward flow along
+  the US east coast turning east at 35–40° N, and north-east off Japan into an eastward band at 35–45° N in both
+  layers; an eastward circumpolar band at 40–55° S, fastest at about 45° S and in Drake Passage; westward mixed-layer flow
+  along the equator in the Pacific and Atlantic (Ekman, absent in the layer); westward return flow at 10–20° N/S;
+  anticyclonic gyres in both hemispheres.
+- **Measured speeds (annual mean, cm/s, mixed layer / layer, at the viewer check's places):** Gulf Stream off Cape
+  Hatteras (34.9° N 286.9° E) 3.2 / 3.5; Gulf Stream 37.7° N 292.5° E 3.6 / 2.9; extension 40.5° N 303.8° E 4.4 / 2.8;
+  fastest in 25–45° N 280–320° E 4.8 at 40.5° N 309.4° E; Kuroshio 34.9° N 140.6° E 3.3 / 3.4, fastest in 25–45° N
+  120–160° E 5.7 at 40.5° N 157.5° E; Drake Passage 57.2° S 295.3° E 10.7 / 9.8 (the fastest cell of the map); sea-mean
+  zonal flow at 46° S +4.2 / +3.7, at 54.4° S +1.4 / +1.3; equator: western Pacific 1.4° N 168.8° E −5.5 / −0.1, fastest
+  equatorial cell −8.2 at 1.4° N 140.6° E, sea-mean at 1.4° N −2.6 / +0.1; at 7° N −3.2 / −0.4 (**no eastward
+  countercurrent**); Agulhas 34.9° S 25.3° E 1.1 / 0.9 (westward).
+- **Against observations: not compared.** No source could be opened: the Miami "Ocean Surface Currents" pages (404, site
+  under construction), Lumpkin & Johnson (2013, doi 10.1002/jgrc.20210; Wiley and NOAA AOML copies 403), the NOAA Ocean
+  Service Gulf Stream page (404) and a Scientific Data article (login). Positions and directions are described above,
+  not scored; no speed is judged.
+
+### Expected (not measured)
+- The view5 year sits on c5's state; the remaining warming of about 0.2–0.3 K (c5 estimate) applies to it.
+
+### Checks
+`scripts/check` after the merge of origin/main (niced, 2 build jobs, 2 test threads): **check: OK** (fmt, clippy
+on stable and 1.99, all tests). JSON read by the
+viewer only (`godot/start_page.gd`); validated with `json.load`.
+
+### Not done
+- Question 194 not scored (deferred, ruling above); no station row of view5 computed.
+- No screenshot from the viewer itself (figure from the saved fields instead); the viewer's `--ui-check` not run on view5.
+- Currents not compared with observations (no source opened); AMOC not reported.
+- No P6b scorecard (`tools/ocean_score.py`) on view5.
+
 ## 2026-12-22 — P8 question 194, stage 1: the station sampling rule declared before scoring (branch `p8-q194`, worktree `tcm-wt-maps`; docs only)
 
 Coordinator order of 2026-12-22. The rule, the options, the sources and the scoring plan are in
@@ -8478,6 +8693,20 @@ zero; Tehran goes from zero to +2.1 K. Mumbai and Buenos Aires end near the unaf
 Latest ruling each; history in [open-questions.md](progress/open-questions.md), closed ones in
 [closed-questions.md](progress/closed-questions.md).
 
+140. **Coupled Earth: is the 0.02 K/yr trend gate tight enough for the products built from c5's state?** (for the
+    coordinator; entry "2026-12-19 (Q56-6)", section "Coupled segment c5", 2026-12-21). Measured only, no threshold
+    proposed: the rule (SPEC.md §9.5.2, owner 2026-11-21, question 12) passed at c5 by small margins: trend +0.0159
+    ± 0.0050 K/yr (1 s.e., ten annual means) against < 0.02, i.e. +0.16 K/decade and 3 s.e. above zero; TOA − residual
+    +0.280 against ≤ 0.3 W m⁻², with the deep ocean taking 0.286 W m⁻². A 10-year window passes any trend up to
+    0.2 K/decade. The estimated warming still to come is about 0.2–0.3 K (equilibrium near 292.8–292.9 K; c4's estimate
+    293.0–293.2). §9.5.2 also says "Climatologies for gates come from equilibrated runs only"; the viewer year view5 and
+    any climatology from it start from this state. **Ruled (coordinator, 2026-12-21):** the gate is the owner's
+    (§9.5.2); changing it would be a SPEC.md edit, which stays with the owner, so it is not changed here. c5 stays
+    EQUILIBRATED by the rule fixed before the run. Every product built from c5's state (view5, any climatology,
+    station table or map from it) carries this note: "surface still warming +0.16 K/decade at c5; estimated
+    0.2–0.3 K still to come". No further segment is run for this question alone. Raised with the owner as a
+    possible SPEC.md item (a longer window or a trend limit with its error), not proposed as a value. Closed for
+    the coordinator.
 197. **One height correction below the model grid** (entries 2026-12-21, part D, and 2026-12-21 (2)). **Ruled 2026-12-21
     (coordinator, on the owner's delegation); BUILT 2026-12-21 (2), branch `height-one-rule`.**
     - One shared Rust function `atlas/height.rs`: Γ per SPEC.md §9.4.9 and t − Γ (z − z_model). The viewer's "Drawn
@@ -8946,6 +9175,9 @@ Latest ruling each; history in [open-questions.md](progress/open-questions.md), 
   **Coordinator for the owner, 2026-12-20:** not changed now (a method chosen after seeing the scores is not a test).
   A land-tile or land-weighted sampling may be declared in advance and scored first on an independent year (the
   coupled Earth's viewer year when it exists). **Closed 2026-12-22, see below.**
+  **Coordinator, 2026-12-21 (entry "2026-12-21 (Q56-8)"):** deferred. Open: rule not yet declared; the year is still
+  independent because no station row has been scored on it. Its rule is written and committed in its own session
+  before any station row of view5 is computed.
   **Rule declared 2026-12-22, not scored** ([plans/q194-station-sampling.md](plans/q194-station-sampling.md)): bilinear over the cells with land
   fraction > 0.5. Approved 2026-12-22 with one more condition for "better" (plan section 9).
   **Scored once 2026-12-22 on the coupled viewer year: worse** (held-out diurnal-range row 1/17 → 0/17, by Tehran alone; D −0.355 K, 9 of 10
@@ -8954,6 +9186,12 @@ Latest ruling each; history in [open-questions.md](progress/open-questions.md), 
   Tehran, Miami and Santiago with separate code and got the same diurnal ranges. The rule is not softened because one station decided it.
   Kept as information: land cells do shrink the coastal excess error (−0.84 → −0.11 K), so a new proposal needs a new rule
   and another independent year; none is planned.
+199. **The log label "max Courant" names the wrong number** (entry "2026-12-21 (Q56-8)", step 1). The step line of
+  `toyclim-headless` prints `max Courant` = `max_courant`, the grid-point zonal number |u|/cos φ · Δt/Δx from
+  `primitive/tendencies.rs`, sampled at output steps; the stability limit and abort use the spectral number of
+  `run_health.json`. view5: logged 1.230 (67 of 74 lines above 1.0, max 3.317) while the spectral max was 0.762 with 0
+  steps above 1.0. Proposed label only, no code changed: `grid zonal Courant` (and the run-health number beside it as
+  `spectral Courant`). **Open, for the coordinator.**
 128. **P8 lakes: which filled depressions evaporate** (entry 2026-12-18 (7)). On the 0.25° Earth relief, Priority-Flood
   fills 17 million km² of depressions. Most of them are flats of the averaged relief that rivers cross, not lakes:
   the Congo's Cuvette Centrale, the Amazon, West Siberia.
