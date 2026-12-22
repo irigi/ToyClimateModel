@@ -9153,6 +9153,46 @@ lowest in the tropics (288 / 286 / 280 K) and rise to 304–312 K at the poles. 
 
 **Not done:** the cause of the cold equator. `scripts/check` not run locally (docs, one Python tool, five case files; CI runs it).
 
+## 2026-12-22 — Invented storms: the published constants of Chavas & Knaff (question 151); question 150 read; the step line's label (question 199) (branch `storm-ck22`, worktree `tcm-wt-viewer`)
+
+Coordinator's order of 2026-12-22. Saved output only, no model run but a one-day check of the log line (T21, scratch folder). No
+model default, criterion or SPEC.md changed; the storms are display only.
+
+- **The paper** (Chavas & Knaff 2022, *Wea. Forecasting* 37, 563–579, opened): eq. 7 and Table 2, p. 570, print b 0.699, β_V −0.00618, β_VfR
+  −0.00210, as ruled. Eqs. 2–4 are those of the preprint. Its R17.5 is the quadrant mean times 0.85, an azimuthal mean (p. 568), as ours is.
+- **Built:** the three constants, their hand-computed test (27.83 km at 50 m/s, R17.5 150 km, f 5 × 10⁻⁵; before 23.9), `SIZE_FACTOR`.
+- **Size factor 0.69 → 0.62**, same procedure, data (`out/p9/t42_explorer`) and target (r12 197 km). Median r12 with the new constants at 0.55 / 0.60 /
+  0.62 / 0.63 / 0.65 / 0.69: 164.1 / 186.8 / **195.8** / 200.6 / 210.1 / 229.0 km (before: 198.6 at 0.69).
+- **Measured**, old → new (tables in `docs/storm-statistics.md`, "The published constants of Chavas & Knaff"). Coupled year: surface still warming
+  +0.16 K/decade at c5; estimated 0.2–0.3 K still to come.
+
+  | | explorer year | gate year | coupled year |
+  |---|---|---|---|
+  | storms; reaching 64 kt | 83; 44, the same | 62; 34, the same | 67; 34, the same |
+  | r12 median [km] | 199 → 196 | 211 → 204 | 210 → 201 |
+  | radius of largest wind, 18–33 / 33–50 / 50–90 m/s [km] | 39 / 22 / 13 → 39 / 23 / 14 | 43 / 24 / 13 → 42 / 24 / 13 | 40 / 24 / 14 → 39 / 24 / 15 |
+  | lowest pressure, median [hPa] | 938 → 938 | 953 → 953 | 946 → 947 |
+  | inside the Knaff & Zehr band | 28 → 26 of 83 | 19 → 19 of 62 | 23 → 23 of 67 |
+  | below 870 hPa | 13 → 13 | 6 → 6 | 6 → 6 |
+
+- **Question 133 stays NOT MET.** The larger radius of the published formula and the smaller factor cancel: the target fixes r12, so the r17.5 that sets
+  the radius falls by about 14 %. As drawn, r17.5 at 50–90 m/s goes 124 → 130 km (gate) and 132 → 138 km (coupled).
+- **Checked:** today's code with the old numbers gives the old listing byte for byte (all three years).
+- **Question 150, read only:** no published law ties the outer size to intensity; section 8 of `docs/papers/tropical_cyclones.md`, options in the question.
+  New to us: the observed median r12 of strong tropical storms is 303 km (Chavas et al. 2016, p. 2930), against 224 / 234 / 244 km drawn.
+- **Question 199:** the step line now reads `grid zonal Courant 0.099  spectral Courant 0.142 (largest so far)  vertical 0.002`; the spectral number is
+  `courant_max` of the run-health record, already kept at every step (0.1422 in `run_health.json` of the check run). The shallow-water model has no run-health record and shows the grid
+  number alone. No script, tool or test read the old label.
+- **Figure** `docs/figures/storms/ck22_published/pressure_error.png`, opened: the same shapes as the last round's; the error grows with the wind to −122 hPa (gate)
+  and −138 hPa (coupled).
+- **Expected, not measured:** that a larger outer size for strong storms would widen the ring (from Chavas et al. 2016, p. 2936: +50 % outer radius,
+  +73 % radius of largest wind).
+- **Checks:** `scripts/check` OK after the merge of `p7-item7` (2 build jobs, 2 test threads, nice 10); `tools/test_storm_stats.py` all ok. The ignored long tests were not run.
+- **Calibration files** (not committed): `out/storm_stats_ck22_published/calibration/` in the worktree, with the temporary patch that read the constants from the
+  environment.
+- **Not done:** nothing built for question 150; the four usual storm figures (tracks, basins, season, distributions) not remade, because the storm lists are equal but for pressure
+  and outer radius; the viewer not opened on screen; the viewer's legend unchanged (its "about 25 hPa" and "790 hPa" still hold).
+
 ## Open questions for the owner
 
 Latest ruling each; history in [open-questions.md](progress/open-questions.md), closed ones in
@@ -9494,7 +9534,9 @@ Latest ruling each; history in [open-questions.md](progress/open-questions.md), 
     record the same (28 of 83), rm 45 / 26 / 16 km at 18–33 / 33–50 / 50–90 m/s, r12 229 km. Options: (a) keep the
     preprint; (b) the authors' code's values, cited as such, and the size factor re-derived on r12 = 197 km.
     **Still open (2026-12-22):** needs Chavas & Knaff 2022 as published, doi:10.1175/WAF-D-21-0103.1.
-    **Ruled (coordinator, 2026-12-22): (b).** The published paper has been read and has the code's values (eq. 7, Table 2, p. 570). To be built.
+    **Ruled (coordinator, 2026-12-22): (b).** The published paper has been read and has the code's values (eq. 7, Table 2, p. 570).
+    **Built 2026-12-22** (entry of that date, branch `storm-ck22`): size factor 0.69 → 0.62 (r12 195.8 km); 26 of 83 inside; question 133
+    stays NOT MET.
 150. **Invented storms: why the ring of strong wind is narrow** (entry 2026-12-18 (2); owner: evidence first,
     nothing changed). (1) Constants: drag CLE15 eq. 11 (Donelan et al. 2004; p. 3652), the same; W_cool 2 mm/s,
     CLE15's median fit (Fig. 5, p. 3654; Ivan's fit 2.5, p. 3652), the same; Ck/Cd 0.7 in the inner model, where CLE15
@@ -9515,6 +9557,14 @@ Latest ruling each; history in [open-questions.md](progress/open-questions.md), 
     **2026-12-22** (entry of that date): the pressure error on two years does not decide it. Needs, before any fix: Chavas &
     Knaff 2022, doi:10.1175/WAF-D-21-0103.1; Chavas, Lin, Dong & Lin 2016, doi:10.1175/JCLI-D-15-0731.1; Chavas & Lin
     2016, doi:10.1175/JAS-D-15-0185.1 (abstracts only read).
+    **Read 2026-12-22** (`docs/papers/tropical_cyclones.md`, section 8; nothing built): **no published law makes the outer size grow with intensity.**
+    Chavas & Lin (p. 3094, 3102, 3109) hold it independent; Chavas et al. 2016 (p. 2928) measure r12 flat from 32 to 50 m/s. The
+    published correction of the inner radius is Chavas & Knaff's, already built. What the reading adds: for storms of 32 m/s or more within 30° of the equator the
+    observed median r12 is **303 km** (p. 2930), our drawn points have 224–244 km, and Chavas & Lin's own example with r12 218 km has a radius of largest
+    wind of 13–16 km (p. 3099), as narrow as ours. **Options:** (a) leave it; (b) calibrate the one factor on the 303 km with the same limits on
+    the sample; (c) Ck/Cd as a function of the wind (Chavas, Lin & Emanuel 2015, p. 3656), small effect; (d) a slowly relaxing size, needs Wang & Chavas
+    2023, doi:10.1175/JAS-D-23-0088.1. **Open for the coordinator** (2026-12-22):
+    which option; (b) changes the calibration target, so it is not taken without a ruling. Proposed: (b), judged on r12 alone.
 132. **P10 G2: the remap has no plains** (entry 2026-12-18 "P10 G2 step c"; design section 8c; figure
     `docs/figures/P10/g2/drainage_stats_c.png`). Earth's moment through a–c has ETOPO's hypsometry, Hack, river lengths and
     drainage density, but its land slopes are 2.5 × ETOPO's at the median, with almost no land below 10⁻³ (ETOPO: a large
@@ -9712,7 +9762,8 @@ Latest ruling each; history in [open-questions.md](progress/open-questions.md), 
   `primitive/tendencies.rs`, sampled at output steps; the stability limit and abort use the spectral number of
   `run_health.json`. view5: logged 1.230 (67 of 74 lines above 1.0, max 3.317) while the spectral max was 0.762 with 0
   steps above 1.0. Proposed label only, no code changed: `grid zonal Courant` (and the run-health number beside it as
-  `spectral Courant`). **Ruled (coordinator, 2026-12-22): as proposed, label only; to be built.**
+  `spectral Courant`). **Ruled (coordinator, 2026-12-22): as proposed, label only. Built 2026-12-22** (branch `storm-ck22`); the
+  spectral number shown is the largest of the run so far.
 128. **P8 lakes: which filled depressions evaporate** (entry 2026-12-18 (7)). On the 0.25° Earth relief, Priority-Flood
   fills 17 million km² of depressions. Most of them are flats of the averaged relief that rivers cross, not lakes:
   the Congo's Cuvette Centrale, the Amazon, West Siberia.
