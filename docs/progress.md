@@ -9051,6 +9051,14 @@ Check against handover 2026-12-18 section 1: no Earth-only input, no tuning, not
   to GPCP falls below 2.0 (now 3.16) **and** the column relative humidity on rainless days rises by no more than 0.01 (now 0.331). "Not the main cause" if the ratio stays above 2.8. Otherwise
   "contributes, not sufficient". Global rain and the energy rows are reported beside it. No constant of the scheme is adjusted to the result.
 
+**Additions to question 141 after the advisor's answer (11:40; neither run of the pair exists):**
+- Two more candidates are tested: rain in the **wrong place** (a displaced storm track or rain belt; from the saved year, before the run) and condensate that **rains out at once** (what the cloud-water
+  prototype #65 changes). The control year saves the condensation on all levels and keeps numerical mixing, diffusion and the humidity fixer as separate terms.
+- **Rule for the pair, amended before any run:** (i) the allowed rise of the rainless-day humidity is the larger of 0.01 and its measured year-to-year range; this condition is there to exclude that the
+  water is only moved, not removed; (ii) the difference of two single years carries about 11 % noise (8 % each), as large as the step from 3.16 to 2.8, so a ratio between 2.0 and 2.8 is "cannot say how much",
+  not a graded result, and a value near 2.8 decides nothing; (iii) reported beside it: global rain (3.386 against the limit 3.4), the energy rows, and the low-level temperature over the dry class.
+- The advisor would order the rain-evaporation scheme only after the wrong-place test has given its number. The coordinator agrees: the request to the owner waits for it.
+
 ### Kept safe
 Branches that existed on one disk only are pushed (no pull request owed): `q56-coupled-viewer`, `q56-view-binary` (source of the viewer-year binary),
 `worktree-agent-a76f635ab53b57462`, `detail-d2`, `fable-detail-play`, `fable-detail-rain`, `fable-plates-crust`, `fable-plates-suture`, `q91-scratch`, `review-29-33`. **Not pushed:**
