@@ -9139,6 +9139,10 @@ The fresh reading (branch `p7-item1-paper-setup`, table in `docs/papers/merlis_s
 **For the owner (question 146, first part): may rain evaporation be written, off by default, and run for three years?** The condition set by the advisor and the coordinator (the wrong-place test) is met. SPEC.md §9.8 asks for "P5 deserts too wet
 with the other rows passing"; other rows fail, so the trigger is not met as written and the owner decides. **Recommended: yes.** Nothing is written until then.
 
+**Owner's decision (2026-12-22, 15:45): yes.** Evaporation of falling rain is to be written, off by default and bitwise neutral when off, with the conditions recorded above, and the three test years are to be run. Switching it on by
+default is **not** part of this; that would be a separate decision of the owner. Work order given to the worker of PR #149 (folder `tcm-wt-maps`): source and offline number first, then a checkpoint with the coordinator before the 3-D run.
+The new branch starts from `earth-water-budget`, because the test needs that branch's case and budget output; its pull request is opened only after #149 is merged.
+
 ### Merge orders (from 15:35)
 
 The owner confirmed directly on 2026-12-22 that the coordinator can send pull requests to the
@@ -9149,6 +9153,8 @@ not merge.
 
 - 15:35: **#143** ordered (head 64efd6d, merge commit). No model code, default or criterion
   changes in it (compared with main at b9c3a30).
+- 15:40: #143 not merged yet: the merger's own instructions allow only pull requests the owner named to it, so it waits
+  for the owner's word in its session.
 - **#144 held for the owner**: it changes `SIZE_FACTOR` of the invented storms from 0.69 to 0.62
   in `docs/tuning.md`, calibrated on the same Earth data and target as before, after the
   published Chavas & Knaff (2022) constants replaced the preprint's.
