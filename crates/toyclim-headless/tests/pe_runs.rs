@@ -617,6 +617,19 @@ fn heat_budget_is_neutral() {
         assert!(b.join("climatology").join(f).exists(), "{f}");
         assert!(!a.join("climatology").join(f).exists(), "{f}");
     }
+    // a restart into the same directory would lose the first segment's budget: refused
+    let restart = b.join("restart");
+    let changed = |f: &str| std::fs::metadata(b.join(f)).unwrap().modified().unwrap();
+    let before = (changed("meta.json"), changed("diagnostics.csv"));
+    let again = Command::new(env!("CARGO_BIN_EXE_toyclim"))
+        .args(["run", "--config", on.to_str().unwrap()])
+        .args(["--out", b.to_str().unwrap()])
+        .args(["--restart", restart.to_str().unwrap()])
+        .output()
+        .unwrap();
+    assert!(!again.status.success());
+    assert!(String::from_utf8_lossy(&again.stderr).contains("earlier segment"));
+    assert_eq!(before, (changed("meta.json"), changed("diagnostics.csv")));
     for d in [&a, &b] {
         std::fs::remove_dir_all(d).ok();
     }
