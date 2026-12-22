@@ -9047,7 +9047,7 @@ Check against handover 2026-12-18 section 1: no Earth-only input, no tuning, not
   model: no mask and no Earth input enters the model. No tuning.
 - **Second half, for the owner: writing rain evaporation (`reevaporation`).** SPEC.md §9.8 allows it on the trigger "P5 deserts too wet with the other rows passing". The deserts are too wet, but the
   P5 gate has other rows that fail (northern snow is recorded), so the trigger is not met as written, and the coordinator does not read it more loosely. SPEC.md §9.4 already describes the option, off by default.
-- **(Replaced on 2026-12-22, 14:30, see "question 142 ruled".) Rule for the pair, fixed before either run exists** (driest class below 60°, annual, control against rain evaporation; year-to-year spread of the rain 8 %): "rain evaporation is a main cause" if the ratio
+- **(Replaced on 2026-12-22, 14:10, see "question 142 ruled".) Rule for the pair, fixed before either run exists** (driest class below 60°, annual, control against rain evaporation; year-to-year spread of the rain 8 %): "rain evaporation is a main cause" if the ratio
   to GPCP falls below 2.0 (now 3.16) **and** the column relative humidity on rainless days rises by no more than 0.01 (now 0.331). "Not the main cause" if the ratio stays above 2.8. Otherwise
   "contributes, not sufficient". Global rain and the energy rows are reported beside it. No constant of the scheme is adjusted to the result.
 
@@ -9100,7 +9100,7 @@ The fresh reading (branch `p7-item1-paper-setup`, table in `docs/papers/merlis_s
 - **Consequence for the verdict, said now:** item 1 can be MET with the four differences listed. If it is NOT MET, the record names virtual temperature and the other three as remaining printed differences, not as causes.
 - If D4 cannot be written from what the two papers print, it moves to the list of differences and the rest goes on.
 
-### Water and heat budget of the dry land accepted (PR #149); question 142 ruled (2026-12-22, 14:30)
+### Water and heat budget of the dry land accepted (PR #149); question 142 ruled (2026-12-22, 14:10)
 - **Question 142 (i): (a), the year is an ordinary year and may be read.** Its rain check used means over 2 and 3 years as if they were single years. Single-year maps of years 2–6 exist
   (`out/q56/gate_score/years/t42_gate_x81_y2` … `_y6`). From them and year 7, driest class below 60°: 366, 313, 364, 395, 322, 367 mm/yr; mean 354, standard deviation 31 (8.8 %); the new year 316 is inside.
   Ratio to GPCP (116): 2.69 to 3.40 in single years, new year 2.72. Of the 12 regions only the Sahara lies outside the six years (172 against 196–256, two standard deviations); one in twelve is no surprise.
@@ -9119,6 +9119,15 @@ The fresh reading (branch `p7-item1-paper-setup`, table in `docs/papers/merlis_s
 - **"Moved, not removed":** the rain meets that limit but the humidity rises by more. Not a repair.
 - **"Not the main cause":** less than 20 % of the excess goes (rain > 302). **"Contributes":** everything between; the share is given with its error.
 - Reported beside it, as before: global rain against 3.4 mm/day (six single years 3.35 to 3.41), the energy rows, the low-level temperature over the class. The scheme's constant is the published one, not adjusted to the result.
+
+**Added after the advisor's answer (14:20; the test run does not exist):**
+- *Reading the middle band:* a drop of 20 % of the excess is about two standard errors from "nothing happened". "Contributes" therefore says that there is an effect; its size is uncertain by 25 mm/yr.
+- *Expected size, written before the scheme:* offline, with the published constant for large-scale rain (1e-5), 42 % of the driest class's rain would evaporate on its way down by the snapshots of the saved year (PR #147) and
+  87 % by the monthly means of the new year (PR #149; an upper estimate). These are losses of falling rain, not the drop to expect at the ground: the vapour stays in the column and can rain again. Before the 3-D
+  run the builder narrows this with the condensate per level now saved, and commits one number.
+- *For the build:* formula and constant read from the source and not fitted; evaporation capped at saturation of the layer; column tests of water and energy first; off by default, bitwise neutral when off.
+- *Two numbers for the Sahara that look at odds:* evaporation equals the rain (228 and 226 mm/yr), yet by PR #147 the ground supplies at most 8–22 % of the rain. The first is a balance over the year; the second estimates where the raining
+  water last evaporated, and assumes a well-mixed column. Air passing through can take up the local evaporation and leave other water behind as rain. The budget's lift of vapour from the ground layer may mean the 8–22 % is too low; not measured.
 
 **For the owner (question 146, first part): may rain evaporation be written, off by default, and run for three years?** The condition set by the advisor and the coordinator (the wrong-place test) is met. SPEC.md §9.8 asks for "P5 deserts too wet
 with the other rows passing"; other rows fail, so the trigger is not met as written and the owner decides. **Recommended: yes.** Nothing is written until then.
