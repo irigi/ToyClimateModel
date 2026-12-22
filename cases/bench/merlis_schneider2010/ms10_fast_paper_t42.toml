@@ -11,7 +11,10 @@
 # T85 with 30 levels (D10; here T42 L26). Not printed as a formula, ours kept: the gustiness (A1), the exchange under stable air.
 # No change to this case and no extra run after the four runs, whatever they show. The T42 pair judges the item.
 #
-# Time step 15min: the model's default at T42.
+# Time step 10min instead of the T42 default of 15min (coordinator ruling of 2026-12-22, 16:27, before this run and after
+# the T21 pair; branch coord-rulings-2026-12-22b): the largest spectral Courant number of the fast T21 run is 0.708 at
+# 20min (wind 175 m/s, day 1433); the same wind here gives 1.05 at 15min and 0.70 at 10min. SPEC.md 9.8: above 0.8 reduce
+# the step, do not raise diffusion. The step is not changed a second time. The slow T42 case keeps 15min.
 # STEADINESS CHECK, fixed before the run (tools/ms10_paper.py): steady if all three hold for the averaging window, days
 # 3500-4000, from the daily global means: (a) mean T_s of its two halves differs by at most 0.3 K; (b) mean T_s of the window
 # differs from that of days 3000-3500 by at most 0.3 K (a tenth of the +-3 K tolerance); (c) mean net flux at the top minus
@@ -25,7 +28,7 @@ description = "Benchmark item 1, the paper's printed set-up: Merlis & Schneider 
 model = "primitive"
 truncation = 42
 levels = "L26"
-dt = "15min"
+dt = "10min"
 length = "4000day"
 output_every = "10day"
 diagnostics_every = "1day"
