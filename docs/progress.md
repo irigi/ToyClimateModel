@@ -9047,14 +9047,14 @@ Check against handover 2026-12-18 section 1: no Earth-only input, no tuning, not
   model: no mask and no Earth input enters the model. No tuning.
 - **Second half, for the owner: writing rain evaporation (`reevaporation`).** SPEC.md §9.8 allows it on the trigger "P5 deserts too wet with the other rows passing". The deserts are too wet, but the
   P5 gate has other rows that fail (northern snow is recorded), so the trigger is not met as written, and the coordinator does not read it more loosely. SPEC.md §9.4 already describes the option, off by default.
-- **Rule for the pair, fixed before either run exists** (driest class below 60°, annual, control against rain evaporation; year-to-year spread of the rain 8 %): "rain evaporation is a main cause" if the ratio
+- **(Replaced on 2026-12-22, 14:30, see "question 142 ruled".) Rule for the pair, fixed before either run exists** (driest class below 60°, annual, control against rain evaporation; year-to-year spread of the rain 8 %): "rain evaporation is a main cause" if the ratio
   to GPCP falls below 2.0 (now 3.16) **and** the column relative humidity on rainless days rises by no more than 0.01 (now 0.331). "Not the main cause" if the ratio stays above 2.8. Otherwise
   "contributes, not sufficient". Global rain and the energy rows are reported beside it. No constant of the scheme is adjusted to the result.
 
 **Additions to question 141 after the advisor's answer (11:40; neither run of the pair exists):**
 - Two more candidates are tested: rain in the **wrong place** (a displaced storm track or rain belt; from the saved year, before the run) and condensate that **rains out at once** (what the cloud-water
   prototype #65 changes). The control year saves the condensation on all levels and keeps numerical mixing, diffusion and the humidity fixer as separate terms.
-- **Rule for the pair, amended before any run:** (i) the allowed rise of the rainless-day humidity is the larger of 0.01 and its measured year-to-year range; this condition is there to exclude that the
+- **(Replaced, as above.) Rule for the pair, amended before any run:** (i) the allowed rise of the rainless-day humidity is the larger of 0.01 and its measured year-to-year range; this condition is there to exclude that the
   water is only moved, not removed; (ii) the difference of two single years carries about 11 % noise (8 % each), as large as the step from 3.16 to 2.8, so a ratio between 2.0 and 2.8 is "cannot say how much",
   not a graded result, and a value near 2.8 decides nothing; (iii) reported beside it: global rain (3.386 against the limit 3.4), the energy rows, and the low-level temperature over the dry class.
 - The advisor would order the rain-evaporation scheme only after the wrong-place test has given its number. The coordinator agrees: the request to the owner waits for it.
@@ -9099,6 +9099,29 @@ The fresh reading (branch `p7-item1-paper-setup`, table in `docs/papers/merlis_s
 - **Length: as printed,** 4000 days, average over the last 500, for all four runs. If a T42 run would take more than 24 h, it goes to the owner; the window is not shortened to fit.
 - **Consequence for the verdict, said now:** item 1 can be MET with the four differences listed. If it is NOT MET, the record names virtual temperature and the other three as remaining printed differences, not as causes.
 - If D4 cannot be written from what the two papers print, it moves to the list of differences and the rest goes on.
+
+### Water and heat budget of the dry land accepted (PR #149); question 142 ruled (2026-12-22, 14:30)
+- **Question 142 (i): (a), the year is an ordinary year and may be read.** Its rain check used means over 2 and 3 years as if they were single years. Single-year maps of years 2–6 exist
+  (`out/q56/gate_score/years/t42_gate_x81_y2` … `_y6`). From them and year 7, driest class below 60°: 366, 313, 364, 395, 322, 367 mm/yr; mean 354, standard deviation 31 (8.8 %); the new year 316 is inside.
+  Ratio to GPCP (116): 2.69 to 3.40 in single years, new year 2.72. Of the 12 regions only the Sahara lies outside the six years (172 against 196–256, two standard deviations); one in twelve is no surprise.
+  An effect of PR #72 (the Sun's longitude, noon up to 10 minutes earlier or later) is not excluded, but nothing points to it. No second control year.
+- **Checked by the coordinator** with a separate script on the raw arrays: rain of all regions; closure (8e-22 s⁻¹); the vapour table of the driest class in all four layers; 58 % (Sahara 84 %) of the condensate above σ 0.65.
+  Not recomputed: the heat table, the offline evaporation loss, the wrong-place shares, the wind directions.
+- **Evaporation above the rain in this class (371 against 316) is mostly the coast:** 55 of its 238 cells hold some sea. Inland: rain 332, evaporation 309.
+- **The readings by the rules fixed beforehand are now final:** (1) nothing else dries the air: between; (2) falling rain never evaporates: **for**; (3) convection dries too little: between; (4) weak subsidence: between;
+  (5) condensate rains out at once: **against** (6 %), so the cloud-water prototype #65 is not the lead here. Wrong place: **not the main explanation**, for both dry classes. "For" says that the candidate fits, not that it is proved.
+- The new diagnostic also shows that the 6-hourly `evap` map is off by up to 6 % in single regions; `evap` in the single-year folders is the same map for every year and must not be read as single years.
+
+**Question 142 (ii): the pair's rule, set anew before the rain-evaporation run exists.** It replaces both versions under question 141, which had gaps between 2.0 and 2.8 and used one year (3.16) as the control.
+- Control: the mean of the seven single years, 349 mm/yr (3.00 times GPCP); excess over GPCP 232 mm/yr. Test: the mean of two years with rain evaporation, after one discarded year for the soil. Expected chance error of the
+  difference: 31 · √(1/2 + 1/7) = 25 mm/yr, 11 % of the excess.
+- **"Main cause":** at least half of the excess goes (rain ≤ 233) and the column humidity on rainless days (24 h definition) rises by no more than 0.024, its measured year-to-year range.
+- **"Moved, not removed":** the rain meets that limit but the humidity rises by more. Not a repair.
+- **"Not the main cause":** less than 20 % of the excess goes (rain > 302). **"Contributes":** everything between; the share is given with its error.
+- Reported beside it, as before: global rain against 3.4 mm/day (six single years 3.35 to 3.41), the energy rows, the low-level temperature over the class. The scheme's constant is the published one, not adjusted to the result.
+
+**For the owner (question 146, first part): may rain evaporation be written, off by default, and run for three years?** The condition set by the advisor and the coordinator (the wrong-place test) is met. SPEC.md §9.8 asks for "P5 deserts too wet
+with the other rows passing"; other rows fail, so the trigger is not met as written and the owner decides. **Recommended: yes.** Nothing is written until then.
 
 ### Kept safe
 Branches that existed on one disk only are pushed (no pull request owed): `q56-coupled-viewer`, `q56-view-binary` (source of the viewer-year binary),
