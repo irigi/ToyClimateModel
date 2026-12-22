@@ -8985,6 +8985,28 @@ useful step would be the authors' definition of the flux, which the paper does n
 
 **Not done:** the cause of the difference. No figure. Full `scripts/check` not run locally (CI runs it).
 
+## 2026-12-22 — P7: item 1, our case against the printed set-up of Merlis & Schneider (branch `p7-item1-paper-setup`, worktree `tcm-wt-physfix3`; docs only) — CHECKPOINT
+
+Step 1 of the ruling on question 230 and item 1. Both papers' set-up sections read afresh; the table is in
+[docs/papers/merlis_schneider2010.md](papers/merlis_schneider2010.md), "Set-up comparison", committed (3214e8c) before any code.
+**Stopped at the checkpoint: two printed differences need more than a small key. No code, no case file, no run.**
+
+- **More than a small key:** the virtual temperature in the dynamics (D6; SPEC.md §9.6 lists it under P11, which needs the owner's go-ahead) and
+  the finite-volume water advection (D7). Question 231.
+- **Small keys, not built:** vertical shortwave path (D1), no ice phase (D2), the exact relation between humidity and vapour pressure (D3), the
+  convection scheme's enthalpy closure (D4), the exponential cutoff filter (D8; its values belong to T85).
+- **By existing keys:** `bl_trigger_rh = 0` (D5; the default 0.85 was active in the old cases) and the averaging window (D9).
+- **Ambiguous in print:** the "additive" gustiness (A1). Question 232.
+- **Sizes, by arithmetic only (no run):** virtual minus actual temperature 3.3 K at 300 K, 80 % humidity and 1000 hPa, 0.03 K at 240 K; D3 1.4 % of the saturation
+  humidity at 300 K. The effect of any difference on the night side or the rain is not known.
+
+**Seen although it was to be avoided:** a text search in the rulings branch for used question numbers printed one line of the entry before the
+ruling (sizes of the shortwave-path and snow differences). It came after the reading, before the table was written; both differences were
+already in the brief, and no row was added or changed because of it. The ruling itself also names the coldest column of the fast case. PR #148 was not opened.
+
+**Not done:** steps 2–6 (deformation radius, keys, cases, runs, figure). Frierson (2007) not read. `docs/progress.md` and `SPEC.md` were read in the parts that
+concern item 1 and §9–§10, not in full; `docs/tuning.md` was only searched. No pull request; `scripts/check` not run (no code changed).
+
 ## Open questions for the owner
 
 Latest ruling each; history in [open-questions.md](progress/open-questions.md), closed ones in
@@ -9540,6 +9562,19 @@ Latest ruling each; history in [open-questions.md](progress/open-questions.md), 
   `run_health.json`. view5: logged 1.230 (67 of 74 lines above 1.0, max 3.317) while the spectral max was 0.762 with 0
   steps above 1.0. Proposed label only, no code changed: `grid zonal Courant` (and the run-health number beside it as
   `spectral Courant`). **Ruled (coordinator, 2026-12-22): as proposed, label only; to be built.**
+
+231. **P7 item 1: two printed differences are not small keys** (entry "2026-12-22 — P7: item 1, our case against the printed set-up").
+    O'Gorman & Schneider (2008) print the virtual-temperature effect and a finite-volume scheme for water vapour; Merlis & Schneider refer to them for
+    all details but the radiation. Ours has neither; the first is a change of the dynamical core that SPEC.md §9.6 puts under P11. Options:
+    (a) correct the small differences together, list these two as known differences, and run the four runs as ruled (**proposed**; it amends
+    ruling 1 of 2026-12-22, "all printed differences", and has to be fixed before any run); (b) the owner allows the virtual temperature as a key first,
+    then one step with everything but the advection; (c) no paper case. In (a) and (b) the filter (D8) also needs a word: proposed as listed with
+    the resolution, because its cutoff at wavenumber 40 cannot act at T21.
+
+232. **P7 item 1: how to read "an additive gustiness term of 1 m s⁻¹ in surface velocities"** (same entry). Ours adds it in squares, (u² + v² + 1)^½;
+    the word "additive" may also mean |v| + 1, which raises the exchange speed by 41 % at 1 m/s and 9 % at 10 m/s. The papers print no formula.
+    **Proposed:** keep ours and list it, since a form that is not printed is not matched; to be fixed before any run.
+
 128. **P8 lakes: which filled depressions evaporate** (entry 2026-12-18 (7)). On the 0.25° Earth relief, Priority-Flood
   fills 17 million km² of depressions. Most of them are flats of the averaged relief that rivers cross, not lakes:
   the Congo's Cuvette Centrale, the Amazon, West Siberia.
