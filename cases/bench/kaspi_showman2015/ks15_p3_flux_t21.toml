@@ -1,0 +1,95 @@
+# P7 item 9, measurement: vertical flux of moist static energy, p_s = 3 bar (coordinator rulings of
+# 2026-12-22). Copy of ks15_p3_iso_p2_t21.toml (the notes on the paper's set-up and on the approximations
+# are there); physics, resolution, time step and length unchanged, run on the current defaults (origin/main).
+# Changed, output only: output_every 500 -> 100 days (a cut run keeps its climatology), more maps (surface
+# energy budget), [climatology] energy_flux.
+#
+# The paper's quantity, Kaspi & Showman (2015), arXiv:1407.6349v2:
+#   p. 5, eq. 17: "m = cp T + gz + Le q"; p. 5, eq. 18: total flux = time-mean part + eddy part.
+#   p. 13, Fig. 15 caption: "the total vertical MSE flux (red) averaged between 400 and 600 hPa";
+#   p. 13, text: "when integrated globally more massive atmospheres have less vertical heat transport".
+#   Axis: "Energy flux (PW)". No equation is given for the vertical flux.
+# Computed here: -(1/g) x the global area integral of omega m (total: mean + eddies), positive upward,
+# mass-weighted mean over the layer.
+# The paper does not say whether "400 and 600 hPa" are those pressures at every p_s or the levels sigma
+# 0.4-0.6 of its sigma model: both are kept, 400-600 hPa and 1200-1800 hPa (sigma 0.4-0.6 of the mean
+# surface pressure), and neither is chosen.
+# The paper's values at 3 bar, read off the rendered page (arXiv p. 13), before the run:
+#   Fig. 15a red, vertical MSE flux 400-600 hPa: 5.6 PW (+-0.2)
+#   Fig. 15a blue, maximum poleward eddy MSE flux: 7.1 PW (+-0.2)
+#   Fig. 15c, equator - pole T_s: 37 K (+-1); Fig. 14b, T_s at the equator 304.5 K, at the pole 267 K (+-1)
+# This is a measurement: no value of the model is expected or predicted.
+schema = 2
+description = "Item 9, vertical MSE flux (P2 insolation, z0, 3000 d): Kaspi & Showman (2015) gray aquaplanet, p_s = 3 bar, no convection scheme, T21 L26"
+model = "primitive"
+truncation = 21
+levels = "L26"
+length = "3000day"
+output_every = "100day"
+output_fields = ["ts", "precip", "ps"]
+# Isothermal start at the case's own surface pressure: the jw06 start sets p_s = 1e5 Pa whatever
+# [atmosphere] surface_pressure says (cases.rs, jw06), so ks15_p3_t21.toml ran at 1 bar (P7 scouting
+# finding, 2026-12-13). The paper does not prescribe a start; 280 K with small noise breaks the symmetry.
+initial_condition = { case = "isothermal", temperature = 280.0, noise = 0.1 }
+
+[star]
+t_eff = 5772.0
+luminosity = 0.99927
+mass = 1.0
+
+[orbit]
+semi_major_axis = 1.0
+eccentricity = 0.0
+obliquity = 0.0
+spin = "free"
+diurnal = false
+instellation = 1360.0
+p2_insolation = 1.2
+
+[planet]
+preset = "earth"
+rotation_factor = 1.0
+
+[atmosphere]
+surface_pressure = 300000.0
+composition = { N2 = 0.7808, O2 = 0.2095, Ar = 0.0093, CO2 = 0.0004 }
+
+[moisture]
+condensable = "water"
+initial = "tj16"
+saturation = "liquid"
+
+[radiation]
+scheme = "gray"
+tau_eq = 8.4
+tau_pole = 2.2
+latitude_dependence = true
+f_linear = 0.2
+tau_sw = 0.08
+reflectance = 0.0
+
+[boundary_layer]
+scheme = "kprofile"
+z0_ocean = [5e-3, 1e-5]
+
+[convection]
+scheme = "none"
+
+[surface]
+geography = "aquaplanet"
+
+[surface.ocean]
+model = "slab"
+mixed_layer_depth = 1.0
+albedo = 0.35
+initial = "tj16"
+
+[surface.sea_ice]
+enabled = false
+
+[climatology]
+start = "1500day"
+every = "6h"
+maps = ["ts", "tas", "precip", "evap", "pw", "olr", "asr", "t850", "u850", "v850", "u200",
+        "rsdt", "rsds", "rlds", "rlus", "shf", "lhf", "sfc_net", "surface_heat", "ps"]
+energy_flux = { pressures_hpa = [400, 450, 500, 550, 600, 1200, 1350, 1500, 1650, 1800] }

@@ -82,6 +82,16 @@ enum Cmd {
         #[arg(long)]
         out: PathBuf,
     },
+    /// The model's lapse rate of a saved run (SPEC.md §9.4.9; `toyclim_core::atlas::height`,
+    /// the one height correction of question 197), for the P8 tools: writes <out>/gamma.npy
+    /// (Γ [K/m], months × nlat × nlon, float64), <out>/filled.npy (1 where Γ was filled from
+    /// neighbours) and <out>/lapse.json; with station output, also Γ per month and the model's
+    /// surface height at each station (the weights of `stations.rs`). The run is only read.
+    Lapse {
+        run: PathBuf,
+        #[arg(short = 'o', long)]
+        out: PathBuf,
+    },
     /// List the configs in a cases directory.
     ListCases {
         #[arg(long, default_value = "cases")]
@@ -311,6 +321,56 @@ enum WorldCmd {
     },
 }
 
+/// `toyclim lapse`: see [`Cmd::Lapse`].
+fn write_lapse(run: &Path, out: &Path) -> Result<()> {
+    use toyclim_core::atlas::height;
+    let a = toyclim_core::atlas::RunArchive::open(run).map_err(anyhow::Error::msg)?;
+    let l = a.lapse().map_err(anyhow::Error::msg)?;
+    fs::create_dir_all(out).with_context(|| format!("creating {}", out.display()))?;
+    let (nm, nlat, nlon) = (l.gamma.len(), a.grid.nlat, a.grid.nlon);
+    npy::write(&out.join("gamma.npy"), &l.gamma.concat(), &[nm, nlat, nlon])?;
+    let filled: Vec<f32> = l
+        .filled
+        .iter()
+        .flatten()
+        .map(|&f| if f { 1.0 } else { 0.0 })
+        .collect();
+    npy::write(&out.join("filled.npy"), &filled, &[nm, nlat, nlon])?;
+    let mut stations = Vec::new();
+    let sj = run.join("stations").join("stations.json");
+    if let Ok(text) = fs::read_to_string(&sj) {
+        let v: serde_json::Value = serde_json::from_str(&text)?;
+        for s in v["stations"].as_array().into_iter().flatten() {
+            let (Some(name), Some(lat), Some(lon)) =
+                (s["name"].as_str(), s["lat"].as_f64(), s["lon"].as_f64())
+            else {
+                continue;
+            };
+            let p = height::at_point(&a, lat, lon).map_err(anyhow::Error::msg)?;
+            stations.push(serde_json::json!({
+                "name": name, "lat": lat, "lon": lon, "z_model_m": p.z_model, "gamma_K_per_m": p.gamma,
+            }));
+        }
+    }
+    let info = serde_json::json!({
+        "run": run.display().to_string(),
+        "note": l.note(),
+        "ps_source": l.ps_source,
+        "definition": "Γ = (tas − t850) / ((R T̄ / g) ln(p_s / 850 hPa) − 2 m), T̄ = (tas + t850)/2; \
+                       only where 0.6 ≤ 850 hPa / p_s ≤ 850/900, filled from the 8 neighbours elsewhere; \
+                       inversions kept; Γ ≤ g / c_p (SPEC.md 9.4.9; toyclim_core::atlas::height)",
+        "correction": "t(z) = t − Γ (z − z_model), Γ of the calendar month",
+        "planet": {"gas_constant": a.planet.gas_constant, "gravity": a.planet.gravity, "cp": a.planet.cp},
+        "months": a.months,
+        "shape": [nm, nlat, nlon],
+        "stations": stations,
+        "toyclim_version": env!("CARGO_PKG_VERSION"),
+    });
+    fs::write(out.join("lapse.json"), serde_json::to_string_pretty(&info)?)?;
+    println!("{}", l.note());
+    Ok(())
+}
+
 fn main() -> Result<()> {
     env_logger::Builder::from_env(env_logger::Env::default().default_filter_or("info")).init();
     match Cli::parse().cmd {
@@ -359,6 +419,7 @@ fn main() -> Result<()> {
             fs::write(&out, csv).with_context(|| format!("writing {}", out.display()))?;
             Ok(())
         }
+        Cmd::Lapse { run, out } => write_lapse(&run, &out),
         Cmd::World {
             cmd:
                 WorldCmd::Import {
@@ -990,6 +1051,19 @@ fn check_restart_numerics(stored: &serde_json::Value, config: &Config) -> Result
 }
 
 fn run_model(config: &Config, out: &Path, restart_dir: Option<&Path>) -> Result<()> {
+    // before anything is written to `out`: the refused run must leave the earlier segment as it is
+    let clim_dir = out.join("climatology");
+    if config.climatology.as_ref().is_some_and(|c| {
+        (c.heat_budget && clim_dir.join("heat_budget.json").exists())
+            || (c.vapour_budget && clim_dir.join("vapour_budget.json").exists())
+    }) && restart_dir.is_some()
+    {
+        bail!(
+            "{} holds the heating or vapour budget of an earlier segment, which does not continue \
+             through a restart: continue into a new --out",
+            clim_dir.display()
+        );
+    }
     let planet = config.planet.resolve()?;
     let mut model = build_model(config).map_err(anyhow::Error::msg)?;
     if let Some(dir) = restart_dir {
@@ -1081,7 +1155,7 @@ fn run_model(config: &Config, out: &Path, restart_dir: Option<&Path>) -> Result<
         }
         None => None,
     };
-    let clim_dir = out.join("climatology");
+    let mut budget_months: Option<clim_io::BudgetMonths> = None;
     let mut clim = match &config.climatology {
         Some(c) => {
             let every = (c.every.seconds() / config.dt.seconds()).round() as u64;
@@ -1099,6 +1173,35 @@ fn run_model(config: &Config, out: &Path, restart_dir: Option<&Path>) -> Result<
                         o.solar_day(),
                         config.orbit.as_ref().unwrap().months.clone(),
                     ));
+                }
+                if let Some(e) = &c.energy_flux {
+                    cl.enable_energy_flux(model.as_ref(), &e.pressures_hpa)
+                        .map_err(anyhow::Error::msg)?;
+                }
+                match &cl.calendar {
+                    Some(cal) if c.heat_budget || c.vapour_budget => {
+                        let on = (c.heat_budget, c.vapour_budget);
+                        let b = clim_io::BudgetMonths::new(
+                            model.as_mut(),
+                            cal.clone(),
+                            c.start.seconds(),
+                            on,
+                            &clim_dir,
+                        );
+                        budget_months = Some(b.map_err(anyhow::Error::msg)?);
+                    }
+                    _ => {
+                        if c.heat_budget {
+                            model
+                                .enable_heat_budget(c.start.seconds())
+                                .map_err(anyhow::Error::msg)?;
+                        }
+                        if c.vapour_budget {
+                            model
+                                .enable_vapour_budget(c.start.seconds())
+                                .map_err(anyhow::Error::msg)?;
+                        }
+                    }
                 }
                 if c.moisture_budget {
                     model
@@ -1147,6 +1250,9 @@ fn run_model(config: &Config, out: &Path, restart_dir: Option<&Path>) -> Result<
         if let Some(c) = clim.as_mut() {
             c.maybe_sample(model.as_ref());
         }
+        if let Some(b) = budget_months.as_mut() {
+            b.after_step(model.as_mut(), &clim_dir, s == total)?;
+        }
         if let Some(w) = weather.as_mut() {
             if w.maybe_sample(model.as_ref()).map_err(anyhow::Error::msg)? {
                 weather_io::write_chunk(w, &weather_dir)?;
@@ -1187,6 +1293,14 @@ fn run_model(config: &Config, out: &Path, restart_dir: Option<&Path>) -> Result<
             }
             if let Some(c) = &clim {
                 clim_io::write(c, &clim_dir, model.grid().nlon)?;
+                if budget_months.is_none() {
+                    if let Some(b) = model.heat_budget() {
+                        clim_io::write_heat_budget(&b, &clim_dir)?;
+                    }
+                    if let Some(b) = model.vapour_budget() {
+                        clim_io::write_vapour_budget(&b, &clim_dir)?;
+                    }
+                }
                 if let Some(b) = model.moisture_budget() {
                     fs::write(
                         clim_dir.join("moisture_budget.json"),
@@ -1206,8 +1320,21 @@ fn run_model(config: &Config, out: &Path, restart_dir: Option<&Path>) -> Result<
                 .and_then(|h| h.get("vertical_courant_last"))
                 .map(|p| format!("  vertical {}", courant_text(&p["value"])))
                 .unwrap_or_default();
+            // the run-health number (`primitive::health`, the one the stability limit and the
+            // abort use): the largest of the run so far, not the last step's
+            let spectral = h
+                .as_ref()
+                .and_then(|h| h.get("courant_max"))
+                .map(|p| {
+                    format!(
+                        "  spectral Courant {} (largest so far)",
+                        courant_text(&p["value"])
+                    )
+                })
+                .unwrap_or_default();
+            // |u| / cos φ · Δt / Δx on the grid at this step, not a stability measure here
             log::info!(
-                "step {s:>7}  day {:>9.3}  max Courant {courant:.3}{vertical}",
+                "step {s:>7}  day {:>9.3}  grid zonal Courant {courant:.3}{spectral}{vertical}",
                 model.time() / 86400.0
             );
             if let Some(h) = &h {

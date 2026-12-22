@@ -18,6 +18,10 @@ Four states of the invented layer are recorded side by side:
   the warm-core test is drawn across, as TempestExtremes bridges a gap in a track, and a storm tropical again only
   after longer is not drawn again (the flicker of track 1955). Size factor unchanged, 0.69.
 
+- **Published constants** (question 151, 2026-12-22): Chavas & Knaff's radius with the constants of the published paper, and the
+  size factor derived again, 0.69 → 0.62. Tables, old beside new, in "The published constants of Chavas & Knaff" below. All
+  tables above and below that section are of the states named in their columns, with the preprint's constants.
+
 - **Tool:** `tools/storm_stats.py`, tested by `tools/test_storm_stats.py`.
   - `toyclim storms <run>` lists every point of every track of the model's vortices, as the viewer draws them
     (`atlas::detail::storms::listing`), with why each storm's track ends, its warm core, its tropical weight, Hart's B
@@ -31,6 +35,7 @@ Four states of the invented layer are recorded side by side:
   .venv/bin/python -I tools/storm_stats.py list <run> --out out/storm_stats/<name>
   .venv/bin/python -I tools/storm_stats.py compare out/storm_stats/<name> --figures <dir> \
       [--ncep-raw <folder with ncep_uwnd/, ncep_vwnd/>]
+  .venv/bin/python -I tools/storm_stats.py errors out/storm_stats/<name>... --figure <file>
   ```
 
   The run needs the hourly weather stream (or 6-hourly) and the 5-daily snapshots of `t`, `q`, `ps`, `tos`. With
@@ -68,38 +73,41 @@ Four states of the invented layer are recorded side by side:
 **Storms per year.** The model values are its one year; the observed columns are 1991–2020 by calendar year of
 genesis.
 
-| | first version | tracking fix | warm core | step 2 | gate year | observed mean | SD | range |
-|---|---|---|---|---|---|---|---|---|
-| storms (≥ 34 kt) | 83 | 96 | 92 | **83** | 62 | 88.8 | 9.0 | 71–104 |
-| reaching 64 kt | 42 | 74 | 72 | **44** | 34 | 47.9 | 6.2 | 38–60 |
-| northern hemisphere | 54 | 59 | 58 | 53 | 46 | 62.4 | 8.2 | 46–77 |
-| southern hemisphere | 29 | 37 | 34 | 30 | 16 | 26.4 | 4.0 | 17–36 |
-| North Atlantic (NA) | 7 | 8 | 8 | 7 | 6 | 14.5 | 5.6 | 7–30 |
-| East North Pacific (EP) | 11 | 17 | 16 | 15 | 10 | 16.6 | 4.9 | 8–27 |
-| West North Pacific (WP) | 24 | 24 | 24 | 23 | 22 | 25.8 | 4.7 | 14–34 |
-| North Indian (NI) | 12 | 10 | 10 | 8 | 8 | 5.5 | 1.6 | 2–10 |
-| South Indian (SI) | 11 | 10 | 9 | 8 | 2 | 16.5 | 2.7 | 10–23 |
-| South Pacific (SP) | 17 | 25 | 23 | 20 | 12 | 9.8 | 3.5 | 4–20 |
-| South Atlantic (SA) | 1 | 2 | 2 | 2 | 2 | 0.1 | 0.3 | 0–1 |
-| of SP: south-east Pacific (120–70°W) | 0 | 0 | 0 | 0 | 0 | 0.0 | 0.0 | 0 |
+| | first version | tracking fix | warm core | step 2 | gate year | coupled year (†) | observed mean | SD | range |
+|---|---|---|---|---|---|---|---|---|---|
+| storms (≥ 34 kt) | 83 | 96 | 92 | **83** | 62 | 67 | 88.8 | 9.0 | 71–104 |
+| reaching 64 kt | 42 | 74 | 72 | **44** | 34 | 34 | 47.9 | 6.2 | 38–60 |
+| northern hemisphere | 54 | 59 | 58 | 53 | 46 | 21 | 62.4 | 8.2 | 46–77 |
+| southern hemisphere | 29 | 37 | 34 | 30 | 16 | 46 | 26.4 | 4.0 | 17–36 |
+| North Atlantic (NA) | 7 | 8 | 8 | 7 | 6 | 3 | 14.5 | 5.6 | 7–30 |
+| East North Pacific (EP) | 11 | 17 | 16 | 15 | 10 | 8 | 16.6 | 4.9 | 8–27 |
+| West North Pacific (WP) | 24 | 24 | 24 | 23 | 22 | 7 | 25.8 | 4.7 | 14–34 |
+| North Indian (NI) | 12 | 10 | 10 | 8 | 8 | 3 | 5.5 | 1.6 | 2–10 |
+| South Indian (SI) | 11 | 10 | 9 | 8 | 2 | 22 | 16.5 | 2.7 | 10–23 |
+| South Pacific (SP) | 17 | 25 | 23 | 20 | 12 | 20 | 9.8 | 3.5 | 4–20 |
+| South Atlantic (SA) | 1 | 2 | 2 | 2 | 2 | 4 | 0.1 | 0.3 | 0–1 |
+| of SP: south-east Pacific (120–70°W) | 0 | 0 | 0 | 0 | 0 | 3 | 0.0 | 0.0 | 0 |
+
+(†) Coupled year: surface still warming +0.16 K/decade at c5; estimated 0.2–0.3 K still to come. This holds for every
+number of that column, here and below. (‡) 4123 as first published; see "Correction of the gate year".
 
 **Distributions** (10th / 50th / 90th percentile):
 
-| | first version (83) | tracking fix (96) | warm core (92) | step 2 (83) | gate year (62) | observed (2665) |
-|---|---|---|---|---|---|---|
-| \|genesis latitude\| [°] | 12 / 17 / 23 | 10 / 15 / 25 | 10 / 15 / 24 | 10 / 16 / 24 | 10 / 18 / 29 | 10 / 15 / 24 |
-| \|latitude of strongest wind\| [°] | 13 / 19 / 24 | 10 / 19 / 27 | 10 / 19 / 26 | 11 / 19 / 28 | 13 / 21 / 30 | 12 / 18 / 29 |
-| lifetime at ≥ 34 kt [h] (drawn part) | 0 / 12 / 65 | 12 / 66 / 198 | 7 / 60 / 186 | **6 / 60 / 191** | 6 / 36 / 131 | 24 / 102 / 240 |
-| whole track [h] | | | 84 / 207 / 526 | 86 / 216 / 533 | 133 / 355 / 690 | |
-| strongest wind [m/s] | 22 / 33 / 56 | 28 / 49 / 66 | 28 / 48 / 66 | **21 / 37 / 64** | 20 / 34 / 60 | 21 / 33 / 67 |
-| lowest pressure [hPa] | 868 / 943 / 976 | 830 / 898 / 960 | 842 / 912 / 965 | **856 / 938 / 983** | 873 / 953 / 982 | 926 / 979 / 999 |
-| lowest drawn pressure of all [hPa] | 820 | 782 | 803 | 790 | 809 | Earth's record 870 |
-| storms below 870 hPa | 9 | | 20 | 13 | 6 | 0 |
-| outer radius at the strongest wind [km] | 899 / 1056 / 1077 | 356 / 423 / 431 | 608 / 730 / 743 | 531 / 750 / 810 | 598 / 760 / 831 | ROCI 222 / 333 / 444 |
-| radius of 12 m/s, median of drawn points [km] | | 89 | 197 | **199** | 211 | 197 (Chavas & Emanuel 2010) |
-| drawn points | 471 | 1521 | 1372 | 1472 | 4123 | |
-| drawn points poleward of 45° | 10 | 135 | 48 | 64 | 34 | |
-| genesis within 5° of the equator | 0 | 0 | 0 | 0 | 2 | 19 (0.7 %) |
+| | first version (83) | tracking fix (96) | warm core (92) | step 2 (83) | gate year (62) | coupled year (67) (†) | observed (2665) |
+|---|---|---|---|---|---|---|---|
+| \|genesis latitude\| [°] | 12 / 17 / 23 | 10 / 15 / 25 | 10 / 15 / 24 | 10 / 16 / 24 | 10 / 18 / 29 | 10 / 19 / 54 | 10 / 15 / 24 |
+| \|latitude of strongest wind\| [°] | 13 / 19 / 24 | 10 / 19 / 27 | 10 / 19 / 26 | 11 / 19 / 28 | 13 / 21 / 30 | 12 / 22 / 52 | 12 / 18 / 29 |
+| lifetime at ≥ 34 kt [h] (drawn part) | 0 / 12 / 65 | 12 / 66 / 198 | 7 / 60 / 186 | **6 / 60 / 191** | 6 / 36 / 131 | 3 / 40 / 132 | 24 / 102 / 240 |
+| whole track [h] | | | 84 / 207 / 526 | 86 / 216 / 533 | 133 / 355 / 690 | 94 / 263 / 632 | |
+| strongest wind [m/s] | 22 / 33 / 56 | 28 / 49 / 66 | 28 / 48 / 66 | **21 / 37 / 64** | 20 / 34 / 60 | 20 / 33 / 59 | 21 / 33 / 67 |
+| lowest pressure [hPa] | 868 / 943 / 976 | 830 / 898 / 960 | 842 / 912 / 965 | **856 / 938 / 983** | 873 / 953 / 982 | 873 / 946 / 985 | 926 / 979 / 999 |
+| lowest drawn pressure of all [hPa] | 820 | 782 | 803 | 790 | 809 | 773 | Earth's record 870 |
+| storms below 870 hPa | 9 | | 20 | 13 | 6 | 6 | 0 |
+| outer radius at the strongest wind [km] | 899 / 1056 / 1077 | 356 / 423 / 431 | 608 / 730 / 743 | 531 / 750 / 810 | 598 / 760 / 831 | 272 / 744 / 827 | ROCI 222 / 333 / 444 |
+| radius of 12 m/s, median of drawn points [km] | | 89 | 197 | **199** | 211 | 210 | 197 (Chavas & Emanuel 2010) |
+| drawn points | 471 | 1521 | 1372 | 1472 | 4125 (‡) | 4974 | |
+| drawn points poleward of 45° | 10 | 135 | 48 | 64 | 34 | 375 | |
+| genesis within 5° of the equator | 0 | 0 | 0 | 0 | 2 | 3 | 19 (0.7 %) |
 
 **How storms end** (the diagnostic of question 117, on the first version's tracks).
 At the first saved hour after a storm's track ended, what the nearest candidate failed:
@@ -128,11 +136,13 @@ track itself ends; 367 of the 1372 drawn points are partly faded (warm core betw
 | N warm core | 3 | 2 | 1 | 1 | 2 | 6 | 5 | 9 | 10 | 10 | 7 | 2 |
 | N step 2 | 3 | 2 | 0 | 0 | 2 | 6 | 4 | 9 | 9 | 9 | 7 | 2 |
 | N gate year | 1 | 1 | 0 | 1 | 2 | 5 | 3 | 6 | 8 | 8 | 6 | 5 |
+| N coupled year (†) | 0 | 1 | 0 | 0 | 0 | 2 | 5 | 3 | 2 | 4 | 4 | 0 |
 | N observed | 0.6 | 0.3 | 0.5 | 0.9 | 2.9 | 5.1 | 8.8 | 13.3 | 13.6 | 9.5 | 4.9 | 1.9 |
 | S first version | 4 | 8 | 4 | 4 | 2 | 0 | 2 | 0 | 0 | 1 | 1 | 3 |
 | S warm core | 4 | 5 | 5 | 4 | 4 | 1 | 3 | 0 | 0 | 1 | 3 | 4 |
 | S step 2 | 4 | 5 | 4 | 4 | 3 | 1 | 2 | 0 | 0 | 1 | 2 | 4 |
 | S gate year | 2 | 4 | 2 | 1 | 1 | 1 | 0 | 0 | 1 | 0 | 1 | 3 |
+| S coupled year (†) | 2 | 4 | 11 | 14 | 7 | 4 | 2 | 0 | 0 | 0 | 1 | 1 |
 | S observed | 5.8 | 5.8 | 4.9 | 2.9 | 0.7 | 0.3 | 0.2 | 0.1 | 0.3 | 0.7 | 1.5 | 3.3 |
 
 (The tracking fix's month table was not kept.)
@@ -179,9 +189,9 @@ code of the "step 2" column. Two things differ from that column at once, and one
 model (the gate Earth, not the earlier `t42_explorer` Earth) and the stream (hourly with the thickness, so Hart's test
 is on; 6-hourly without it there).
 - **Hart's test acts.** Of 73 drawn tracks, 40 end their drawn life fading by Hart's B (the 24 h mean at or above
-  8 m, where the fade starts; 10 m is Hart's threshold). Of 4123 drawn points, 3528 have B below 8 m, 502 between 8
+  8 m, where the fade starts; 10 m is Hart's threshold). Of 4125 drawn points, 3529 have B below 8 m, 503 between 8
   and 10 m, 93 at 10 m or more.
-- **Poleward:** 34 of 4123 drawn points (0.8 %) lie poleward of 45°, all of one storm: track 325, a February low
+- **Poleward:** 34 of 4125 drawn points (0.8 %) lie poleward of 45°, all of one storm: track 325, a February low
   south of Iceland (genesis 56.9°N 17.1°W, drawn 23 h at 55–63°N, 23 m/s, 936 hPa; one of the 6 North Atlantic
   storms). Its B (24 h mean) has a median of −0.9 m and climbs to 8.5, 9.1 and 9.7 m in its last drawn hours: it fades
   as it turns nearly frontal. Step 2 had 64 of 1472 (4.3 %, 6-hourly points) in 8 storms. Poleward of 35°: 66 points
@@ -207,6 +217,188 @@ is on; 6-hourly without it there).
   in September–October and runs on into December (5 storms; observed 1.9); the North Indian forms in July–December,
   not in its pre-monsoon May peak; the South Indian has one storm in January and one in March, none in December or
   February (its observed peak is December–March).
+
+### Correction of the gate year (2026-12-22)
+
+Drawn points **4123 → 4125**; with Hart's B below 8 m **3528 → 3529**, between 8 and 10 m **502 → 503**. Nothing else
+in this record changed: `storms.csv` is byte for byte the same (62 storms), as are the wind–pressure numbers.
+- **Cause:** question 197 (commit 6c68dc4, PR #134). The mask of Hart's thickness estimates the surface pressure with
+  the model's own lapse rate instead of 6.5 K/km, the one height rule of the model. B changes at 11 095 of 281 348 track
+  points; two points of track 2250 (24°N 39°E, September, 10 m/s, weight 0.02) fall from B 10.1 to 9.8 m, below the
+  10 m threshold, and are drawn.
+- **Check:** a binary from before that commit, run on the same year today, gives the published listing byte for byte
+  (sha256 e8fdbbc0…), so neither the run nor the tracker changed. Both years use today's code (coordinator, 2026-12-22).
+
+## The coupled year (question 56, `out/q56/coupled/view`; a record, no rule changed on it)
+
+**Every number here: surface still warming +0.16 K/decade at c5; estimated 0.2–0.3 K still to come.**
+
+The coupled Earth (its own sea temperatures, year 100–101, from the restart of segment c5), T42, hourly weather with
+`thk900_600`; same binary, tracker, constants and size factor as the gate year. **The differences from the gate year are
+not attributed to coupling alone:** one year each, with other sea temperatures and other weather. In IBTrACS the number
+of storms varies from year to year by 9.0 (SD, 1991–2020; range 71–104).
+- **Number:** 67 storms (gate year 62; observed 88.8), 34 reaching 64 kt (34; 47.9). Both are below the lowest
+  observed year (71 and 38), as in the gate year.
+- **The hemispheres are reversed:** 21 northern and 46 southern storms (gate year 46 and 16; observed ranges 46–77 and
+  17–36). West Pacific 7 (observed 14–34), North Atlantic 3 (7–30), East Pacific 8 (8–27); South Indian 22 (10–23),
+  South Pacific 20 (4–20), South Atlantic 4 (0–1), 3 storms in the south-east Pacific (none observed).
+  The southern season peaks in March–April (11 and 14 storms), not January–February. The calendar was checked: the
+  months of absorbed sunlight are the same in both years.
+- **Sea temperature beside it:** 20–5°S 27.4–29.8 °C through the year (observed 24.6–27.8); 5–20°N 27.2–29.6 (26.2–28.3);
+  55–65°S 8.1–14.1 °C (observed 0.2–2.9), the coupled model's ice-free, too warm Southern Ocean, a known limitation
+  (P6b). Monthly-mean shear 250–850 hPa in the genesis regions' peak months: North Atlantic 14.9 m/s (observed 7.9), East
+  Pacific 15.3 (5.2), South Indian 6.2 (7.4), South Pacific 5.5 (6.6). These go the same way as the counts; one year
+  does not show that they cause them.
+- **Poleward:** 375 of 4974 drawn points (7.5 %) lie poleward of 45° (gate year 34 of 4125), on 13 tracks. Eight storms
+  form at 53–66°S in April–July (21.6–35.8 m/s), over that warm water: Hart's test does not stop them.
+  This also sets the 90th percentile of the genesis latitude (54°) and the 10th of the outer radius (272 km).
+- **Hart's test:** 41 of 94 drawn tracks end their drawn life with B at or above 8 m (gate year 40 of 73); B below 8 m at
+  4591 points, 8–10 m at 364, 10 m or more at 19.
+- **Wind and pressure (question 133, still NOT MET):** 23 of 67 inside the Knaff & Zehr band (gate year 19 of 62);
+  drawn minus eq. 7 −75 / −22 / −7 hPa (−66 / −24 / −10); 6 storms below 870 hPa (6), the lowest 773 hPa at 82 m/s, 11°S
+  (eq. 7: 911), the lowest drawn pressure anywhere in this record.
+- **Sizes:** r12 median 210 km (211); radius of largest wind 40 / 24 / 14 km at 18–33 / 33–50 / 50–90 m/s (43 / 24 / 13;
+  eq. 6: 57 / 52 / 49 km).
+
+## Where the pressure error is largest (question 133's last diagnostic round, 2026-12-22)
+
+**Read this first: part of every correlation below is built in.** The drawn pressure is computed from the drawn wind and
+the radius of largest wind by gradient-wind balance, and Knaff & Zehr's eq. 7 itself contains the wind, the latitude and
+a size (held at S 0.49, their sample's mean). The table says **where the error is largest, not what causes it.**
+
+`tools/storm_stats.py errors`: drawn pressure minus eq. 7 at every drawn point (62 and 67 storms; 73 and 94 tracks).
+Spearman's rank correlations. "Storms" is one value per storm, at its lowest drawn pressure or the median over its drawn
+points; the range is 2.5–97.5 % when whole tracks are drawn again, because the points of one storm are not independent.
+The code was fixed on the gate year before the coupled year was run. Coupled year (†): surface still warming +0.16 K/decade at c5; estimated 0.2–0.3 K still to come.
+
+| error against | year | points | range | storms, lowest pressure | storms, medians |
+|---|---|---|---|---|---|
+| largest wind | gate | **−0.81** (n 4125) | −0.87 to −0.73 | **−0.94** (n 62) | −0.82 |
+| | coupled (†) | **−0.77** (n 4974) | −0.85 to −0.65 | **−0.88** (n 67) | −0.69 |
+| radius of largest wind / eq. 6 | gate | +0.61 (n 4125) | +0.48 to +0.70 | +0.84 (n 62) | +0.66 |
+| | coupled (†) | +0.43 (n 4974) | +0.20 to +0.59 | +0.35 (n 67) | +0.30 |
+| latitude, either hemisphere | gate | +0.22 (n 4125) | +0.05 to +0.36 | +0.33 (n 62) | +0.47 |
+| | coupled (†) | +0.36 (n 4974) | +0.20 to +0.53 | +0.55 (n 67) | +0.63 |
+| r12 | gate | −0.13 (n 3319) | −0.30 to −0.01 | −0.05 (n 62) | −0.25 |
+| | coupled (†) | −0.26 (n 3949) | −0.46 to −0.07 | −0.42 (n 67) | −0.33 |
+
+**With the wind held fixed** (a partial rank correlation: what is linear in the rank of the wind is taken out of the
+ranks of both the error and the quantity; not a comparison inside narrow classes of wind):
+
+| error against | gate, points | gate, storms | coupled (†), points | coupled (†), storms |
+|---|---|---|---|---|
+| radius of largest wind / eq. 6 | +0.27 (+0.03 to +0.45) | +0.17 | −0.03 (−0.35 to +0.25) | −0.46 |
+| latitude | +0.27 (+0.16 to +0.36) | +0.36 | +0.45 (+0.29 to +0.59) | +0.56 |
+| r12 | +0.18 (+0.01 to +0.31) | +0.37 | −0.05 (−0.31 to +0.19) | −0.29 |
+
+| drawn wind [m/s] | error, median [hPa], gate / coupled (†) | r12, median [km] | radius of largest wind / eq. 6, median |
+|---|---|---|---|
+| below 17.5 | −9 / −8 | 205 / 204 | 1.45 / 1.74 |
+| 17.5–33 | −13 / −12 | 193 / 182 | 0.79 / 0.75 |
+| 33–50 | −30 / −31 | 244 / 235 | 0.45 / 0.47 |
+| 50–90 | −66 / −62 | 222 / 250 | 0.28 / 0.31 |
+
+- **The error is largest at the strongest winds**, in both years and at points and storms alike.
+- **Does the order repeat?** At points, yes: wind, radius of largest wind over eq. 6, latitude, r12 in both years. At
+  storms, no: the wind stays first, but in the coupled year latitude and r12 come before the radius ratio.
+- **With the wind held fixed only latitude repeats.** The two size relations are weakly positive in the gate year and
+  zero (points) or negative (storms) in the coupled year.
+- **The storms poleward of 45° make that difference** (looked at after the result, so a remark and not a test): they
+  have a small error (median −0.4 hPa) and a small radius ratio (median 0.14), at latitudes far from Knaff & Zehr's sample (mean 23.7°N, SD 6.4°). With
+  the points poleward of 45° left out, the coupled year gives −0.81 / +0.70 / +0.22 / −0.11 at points and −0.93 / +0.82 /
+  +0.42 / −0.22 at 59 storms (order of the first table), and with the wind fixed +0.35 / +0.29 / +0.24 at points and
+  +0.20 / +0.35 / +0.11 at storms (order of the second), near the gate year's.
+- **Question 150's explanation** (one size factor gives every storm about the same outer size, so a strong storm gets too
+  small a core): **not decided.** Its premise shows in both years: r12 hardly grows with the wind (rank correlation
+  +0.24 / +0.28) while the radius of largest wind falls to 0.3 of eq. 6 in the strongest class, where the error is
+  largest. But the pressure is computed from that radius and wind, so this cannot be independent support, and
+  at a fixed wind the size relations do not repeat over all points.
+- **Second route:** the storm counts, the storms inside the band and the correlations at points and at the lowest pressures,
+  plain and with the wind fixed, were recomputed by a separate script (own reading, geometry, ranks and residuals):
+  identical to the digits given. The ranges and the storm medians were not recomputed.
+- **Figure** `docs/figures/storms/pressure_error.png` (gate year above, coupled year below; grey: drawn points, blue: storms
+  at their lowest pressure). Against the wind, a narrow band bends from −10 hPa at 20 m/s to −120 hPa at 74 m/s and
+  −138 hPa at 82 m/s (coupled); few points lie above zero (16 in the gate year, 179 in the coupled year, 177 of these
+  poleward of 45°). Against the radius ratio, every error beyond −30 hPa sits below a ratio of 0.8, nearly all below 0.6, and the error is flat, near −10 hPa, above 1. Against r12 no trend, only a wedge around
+  100–300 km and a few storms at 400–850 km. Against latitude, the deep errors lie at 5–30°; the coupled year adds
+  a cluster at 53–68° with errors near zero, some positive.
+- **Closed as a round:** question 133 stays NOT MET. No further diagnostic is planned until there is a source for a
+  size that depends on intensity. **An option for later, nothing preferred or built:** replace the single size factor by
+  such a relation. Papers to read first (abstracts only so far, through Crossref): Chavas & Knaff 2022,
+  doi:10.1175/WAF-D-21-0103.1 (also question 151); Chavas, Lin, Dong & Lin 2016, doi:10.1175/JCLI-D-15-0731.1; Chavas &
+  Lin 2016, doi:10.1175/JAS-D-15-0185.1.
+
+## The published constants of Chavas & Knaff (question 151, 2026-12-22)
+
+**What changed** (coordinator's ruling): eq. 7 of Chavas & Knaff (2022, *Wea. Forecasting* 37, p. 570) as published, b 0.699,
+β_V −0.00618, β_VfR −0.00210, in place of the preprint's 0.608, −0.00767, −0.00183; and the size factor derived again by the same
+procedure, on the same year (`out/p9/t42_explorer`) and target (median r12 197 km): **0.69 → 0.62** (195.8 km; with 0.69 the new
+constants give 229.0 km; `docs/tuning.md`). Nothing else changed, and nothing was fitted to a pressure or a count.
+**Question 133 stays NOT MET.**
+
+The old column is the published record; today's code with the old numbers gives its listing byte for byte (all
+three years). Coupled year (†): surface still warming +0.16 K/decade at c5; estimated 0.2–0.3 K still to come.
+
+| | explorer year, old → new | gate year, old → new | coupled year (†), old → new |
+|---|---|---|---|
+| storms (≥ 34 kt); reaching 64 kt | 83; 44 → the same | 62; 34 → the same | 67; 34 → the same |
+| drawn points | 1472 → 1472 | 4125 → 4125 | 4974 → 4974 |
+| strongest wind, 10/50/90 % [m/s] | 21 / 37 / 64 → the same | 20 / 34 / 60 → the same | 20 / 33 / 59 → the same |
+| r12, median [km] (observed 197) | 199 → 196 | 211 → 204 | 210 → 201 |
+| lowest pressure, 10/50/90 % [hPa] | 856 / 938 / 983 → the same | 873 / 953 / 982 → the same | 873 / 946 / 985 → 874 / 947 / 985 |
+| lowest of all [hPa] | 790.0 → 789.7 | 809.0 → 808.7 | 773.1 → 772.7 |
+| storms below 870 hPa | 13 → 13 | 6 → 6 | 6 → 6 |
+| **inside the Knaff & Zehr band** | 28 → **26** of 83 | 19 → **19** of 62 | 23 → **23** of 67 |
+| drawn minus eq. 7, 10/50/90 % [hPa] | −73 / −26 / −9 → the same | −66 / −24 / −10 → the same | −75 / −22 / −7 → −75 / −22 / −6 |
+| outer radius at the strongest wind, 10/50/90 % [km] | 531 / 750 / 810 → 551 / 764 / 823 | 598 / 760 / 831 → 551 / 764 / 838 | 272 / 744 / 827 → 272 / 747 / 833 |
+
+**By intensity** (drawn points, medians [km], old → new; eq. 6 is Knaff & Zehr's radius at the same wind and latitude):
+
+| drawn wind | year | radius of largest wind | eq. 6 | r12 | r17.5 that sets the radius | r17.5 as drawn |
+|---|---|---|---|---|---|---|
+| 17.5–33 m/s | explorer | 39 → 39 | 57 | 177 → 169 | 105 → 90 | – |
+| | gate | 43 → 42 | 55 | 193 → 187 | 116 → 100 | 120 → 118 |
+| | coupled (†) | 40 → 39 | 57 | 182 → 174 | 112 → 96 | 114 → 110 |
+| 33–50 m/s | explorer | 22 → 23 | 52 | 216 → 222 | 108 → 94 | – |
+| | gate | 24 → 24 | 56 | 244 → 245 | 122 → 104 | 139 → 140 |
+| | coupled (†) | 24 → 24 | 52 | 235 → 237 | 117 → 101 | 134 → 136 |
+| 50–90 m/s | explorer | 13 → 14 | 46 | 213 → 224 | 114 → 98 | – |
+| | gate | 13 → 13 | 46 | 222 → 232 | 117 → 100 | 124 → 130 |
+| | coupled (†) | 14 → 15 | 49 | 250 → 255 | 123 → 106 | 132 → 138 |
+
+"r17.5 that sets the radius" is the first profile's (from the outer size), the input of Chavas & Knaff's formula. "As drawn" is that of the
+final profile, made from the wind and the radius of largest wind; read once with a temporary build (not committed), so the listing does not hold it. Observed for
+comparison: median 146 km (Chavas & Knaff 2022, Fig. 4, p. 569, North Atlantic, all winds from 20 m/s, median wind 33 m/s).
+
+**The errors table** (`storm_stats.py errors`; rank correlation of drawn pressure minus eq. 7, old → new):
+
+| error against | year | points | storms, lowest pressure | points, wind held fixed | storms, wind held fixed |
+|---|---|---|---|---|---|
+| largest wind | gate | −0.81 → −0.81 | −0.94 → −0.94 | | |
+| | coupled (†) | −0.77 → −0.77 | −0.88 → −0.88 | | |
+| radius of largest wind / eq. 6 | gate | +0.61 → +0.60 | +0.84 → +0.83 | +0.27 → +0.26 | +0.17 → +0.15 |
+| | coupled (†) | +0.43 → +0.41 | +0.35 → +0.36 | −0.03 → −0.04 | −0.46 → −0.45 |
+| latitude | gate | +0.22 → +0.22 | +0.33 → +0.34 | +0.27 → +0.28 | +0.36 → +0.37 |
+| | coupled (†) | +0.36 → +0.36 | +0.55 → +0.55 | +0.45 → +0.46 | +0.56 → +0.56 |
+| r12 | gate | −0.13 → −0.25 | −0.05 → −0.17 | +0.18 → +0.21 | +0.37 → +0.37 |
+| | coupled (†) | −0.26 → −0.38 | −0.42 → −0.47 | −0.05 → −0.02 | −0.29 → −0.23 |
+
+| drawn wind [m/s] | error, median [hPa], gate, old → new | coupled (†), old → new | radius / eq. 6, gate | coupled (†) |
+|---|---|---|---|---|
+| below 17.5 | −9 → −9 | −8 → −8 | 1.45 → 1.22 | 1.74 → 1.47 |
+| 17.5–33 | −13 → −13 | −12 → −12 | 0.79 → 0.77 | 0.75 → 0.75 |
+| 33–50 | −30 → −30 | −31 → −31 | 0.45 → 0.45 | 0.47 → 0.47 |
+| 50–90 | −66 → −66 | −62 → −62 | 0.28 → 0.30 | 0.31 → 0.32 |
+
+- **Almost nothing changes, and the reason is the target.** The published formula gives a larger radius of largest wind from the same r17.5. With the
+  median r12 held at 197 km the factor must fall, so the r17.5 that sets the radius falls by about 14 %, and the two cancel. The r17.5 as drawn hardly moves. The storm lists are equal but for pressure
+  and outer radius.
+- **r12 grows more clearly with the wind** than before (rank correlation at points +0.24 → +0.39 in the gate year, +0.28 → +0.43 in the coupled year).
+- **Figure** `docs/figures/storms/ck22_published/pressure_error.png` (gate year above, coupled year below): as the figure of the last
+  round. Against the wind, a narrow band bends from about −10 hPa at 20 m/s to −122 hPa at 74 m/s and −138 hPa at 82 m/s; against the radius ratio all errors beyond −30 hPa lie
+  below about 0.8; against r12 no trend but a wedge around 100–350 km, with a few storms at 400–850 km; against latitude the deep errors lie at 5–30°, and the
+  coupled year has its cluster near zero at 50–68°.
+- **Output:** `out/storm_stats_ck22_published/` (not committed).
 
 ## Hart's frontal test and the Japan lows
 
@@ -332,5 +524,6 @@ share reaching 33 m/s.
 ## Questions for the owner
 
 116 and 117 are closed (rulings of 2026-12-18; `docs/progress.md`). 134 (strength) is ruled and built. 133 (wind
-against pressure) stays open, NOT MET with Chavas & Knaff's radius; 150 (why the ring of strong wind is narrow) is
-open, evidence first.
+against pressure) stays open, NOT MET with Chavas & Knaff's radius; its last diagnostic round is recorded above, and no
+further one is planned without a source. 150 (why the ring of strong wind is narrow) and 151 (which constants) wait for
+the papers named there.

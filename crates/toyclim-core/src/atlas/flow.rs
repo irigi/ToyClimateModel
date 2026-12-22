@@ -156,6 +156,9 @@ pub struct Meteogram {
     /// (key, unit, values): t °C, precip mm/day, snow mm/day, psl hPa, wind m/s,
     /// dir degrees (direction the wind blows from), clt %.
     pub series: Vec<(String, String, Vec<f32>)>,
+    /// The drawn ground's height \[m\] that "t" is corrected to ([`Explorer::set_ground`],
+    /// with Γ of each sample's calendar month); None: "t" is at the model's surface.
+    pub ground: Option<f64>,
 }
 
 /// Zonal-mean anomaly on the Gaussian grid (`mask[i]` false: excluded from the mean and
@@ -712,6 +715,13 @@ impl Explorer {
             }
         }
         let t_now = step as f64 * self.archive.dt;
+        let ground = if self.ground() {
+            let pl = super::height::at_point(&self.archive, lat, lon)?;
+            Some((pl, self.ground_height_at(lat, lon)))
+        } else {
+            None
+        };
+        let (year, nm) = (self.archive.orbit.year, self.archive.nmonths());
         let w = self.archive.weather.as_mut().ok_or("no weather stream")?;
         let i0 = w.times.partition_point(|&t| t < t_now - days * 86400.0);
         let i1 = w.times.partition_point(|&t| t <= t_now + days * 86400.0);
@@ -724,6 +734,7 @@ impl Explorer {
             .min_by(|a, b| (a.1 - t_now).abs().total_cmp(&(b.1 - t_now).abs()))
             .map_or(0, |x| x.0);
         let day_list: Vec<f64> = w.times[i0..i1].iter().map(|t| t / 86400.0).collect();
+        let times: Vec<f64> = w.times[i0..i1].to_vec();
         let mut series = Vec::new();
         let mut get = |v: &str| -> Result<Option<Vec<f32>>, String> {
             if !w.has(v) {
@@ -732,6 +743,18 @@ impl Explorer {
             w.series(v, i0..i1, &pts).map(Some)
         };
         if let Some(t) = get("tas")? {
+            let t: Vec<f32> = match &ground {
+                // the one correction, Γ of the sample's calendar month (question 197)
+                Some((pl, zt)) => t
+                    .iter()
+                    .zip(&times)
+                    .map(|(&x, &ts)| {
+                        let m = super::height::month_of_time(ts, year, nm);
+                        super::height::t_at(x as f64, pl.z_model, *zt, pl.gamma[m]) as f32
+                    })
+                    .collect(),
+                None => t,
+            };
             series.push((
                 "t".into(),
                 "°C".into(),
@@ -786,6 +809,7 @@ impl Explorer {
             days: day_list,
             now,
             series,
+            ground: ground.map(|g| g.1),
         })
     }
 }

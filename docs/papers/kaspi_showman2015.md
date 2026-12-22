@@ -45,6 +45,10 @@ Cases: `cases/bench/kaspi_showman2015/`.
     stronger with g (weaker than Held & Hou's g^1/2, g^3/2); jets move towards the Hadley edge.
   - The density points and fluxes outside SPEC.md P-5 (g < 3 m s⁻²; S < 0.3 or > 1.5 S⊕) are not run.
 
+- Vertical MSE flux (reread 2026-12-22, p. 5 eqs. 17–18, p. 13): m = c_p T + gz + L_e q; Fig. 15a red, "the total vertical MSE
+  flux (red) averaged between 400 and 600 hPa", "integrated globally", in PW: ≈ 6.4 (1 bar), 5.6 (3 bar), ±0.2. No equation;
+  fixed pressure or σ at other p_s not stated (question 167).
+
 ## What the model can and cannot do (scouting)
 
 - No prescribed insolation profile: the P2 form with Δ_s = 1.2 (136 W m⁻² at the poles) cannot be

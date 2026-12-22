@@ -23,7 +23,7 @@ impl Primitive {
         let mut clipped0 = 0.0;
         // moisture budget (diagnostic): Q* before and after the clip
         let mut qb: Option<(Vec<Real>, Vec<Real>)> = None;
-        let qb_on = self.qbudget_active();
+        let qb_on = self.water_budget_active();
         let ps: Vec<Real> = self
             .tr
             .synthesis(&base.lnps)

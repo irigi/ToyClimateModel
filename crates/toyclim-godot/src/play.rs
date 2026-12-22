@@ -116,6 +116,8 @@ struct Shared {
     dir: PathBuf,
     size: (usize, usize),
     kind: Kind,
+    /// Values at the drawn ground (`Explorer::set_ground`), as on the main explorer.
+    ground: bool,
     steps: Vec<u64>,
     grid: Option<Arc<DetailGrid>>,
     /// Drawn hours on disk (read before drawing, written after).
@@ -170,11 +172,12 @@ impl Play {
     /// `steps`: the run's "Now" timeline (as the viewer indexes it); `size`: the display grid;
     /// `drawn`: for drawn detail (or storms), its grid, the disk cache of drawn hours and the
     /// storm tracks;
+    /// the map's kind with whether its values are at the drawn ground (`Explorer::set_ground`);
     /// `threads` 0: [`default_threads`]; `budget_mb`: the RAM for prepared hours.
     pub fn new(
         dir: PathBuf,
         size: (usize, usize),
-        kind: Kind,
+        (kind, ground): (Kind, bool),
         steps: Vec<u64>,
         drawn: Option<Drawn>,
         threads: usize,
@@ -191,6 +194,7 @@ impl Play {
             dir,
             size,
             kind,
+            ground,
             steps,
             grid,
             disk,
@@ -232,6 +236,11 @@ impl Play {
 
     pub fn kind(&self) -> &Kind {
         &self.shared.kind
+    }
+
+    /// Whether the hours are prepared at the drawn ground.
+    pub fn ground(&self) -> bool {
+        self.shared.ground
     }
 
     pub fn threads(&self) -> usize {
@@ -354,6 +363,9 @@ fn prepare(sh: &Arc<Shared>, i: usize) {
         let mut ex = sh.explorers.lock().unwrap().pop();
         if ex.is_none() {
             ex = Explorer::open(&sh.dir, sh.size.0, sh.size.1).ok();
+            if let Some(e) = ex.as_mut() {
+                e.set_ground(sh.ground);
+            }
         }
         // a panic in one hour makes it missing (as the explorer's own drawing does), and loses
         // that worker's copy of the run, not the worker

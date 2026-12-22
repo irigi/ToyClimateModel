@@ -291,12 +291,13 @@ pub fn ventilated_pi(pi: f64, vi: f64) -> f64 {
 /// `out/p9/t42_explorer` the observed median, 197 km, the radius Chavas & Emanuel (2010,
 /// GRL 37, doi:10.1029/2010GL044558) measured in QuikSCAT winds (owner, 2026-12-18). The radius
 /// is measured on the drawn surface wind, the model's own and the storm's addition as drawn
-/// ([`drawn_r12`]; 1257 of 1372 drawn points reach 12 m/s): 0.69 gives a median of 197.4 km
-/// (0.68 gave 193.4). Their r0 (423 km)
+/// ([`drawn_r12`]). Derived again on 2026-12-22 with the published constants of [`ck22`], same
+/// year and target: 0.62 gives a median of 195.8 km over the 1325 of 1472 drawn points that
+/// reach 12 m/s (0.63: 200.6; the 0.69 used before gives 229.0). Their r0 (423 km)
 /// is not a measurement but r12 carried outward with their own outer-model constants; with
 /// ours it made every storm too small (r12 89 km, and a radius of largest wind of 4 km at
 /// 77 m/s).
-pub const SIZE_FACTOR: f64 = 0.69;
+pub const SIZE_FACTOR: f64 = 0.62;
 
 /// The outer radius r0 of a storm \[m\] (Chavas & Reed 2019, eqs. 1, 2 and 12): the smaller of
 /// the inverse-f scale U_f/|f| and the Rhines scale (π/2)√(U_β/β). Chavas & Reed take U_f
@@ -475,22 +476,25 @@ impl Profile {
 
 /// Chavas & Knaff (2022): the radius of largest wind from the outer size, as the fraction of
 /// absolute angular momentum lost between the radius of 17.5 m/s and the radius of largest wind.
-/// Cited from the arXiv preprint, v1, June 2021 (arXiv:2106.11809, "A simple model for
-/// predicting the hurricane radius of maximum wind from outer size"), eqs. 2–4 and 7,
-/// Table 2 (Extended Best Track column). The published paper (Weather and Forecasting,
-/// doi:10.1175/WAF-D-21-0103.1) could not be checked: its constants may differ. The constants were
-/// fitted on North Atlantic storms (Extended Best Track 2004–2019, west of 50°W, south of
-/// 30°N, more than 100 km from the coast, Vmax ≥ 20 m/s; N = 1471). Latitude enters only
-/// through the Coriolis parameter f; there is no basin or latitude term. Not used: the optional
-/// bias adjustment of eq. 8, which the authors say has "no obvious physical explanation".
+/// Chavas, D. R. & Knaff, J. A. (2022), A simple model for predicting the tropical cyclone
+/// radius of maximum wind from outer size, Weather and Forecasting 37, 563–579,
+/// doi:10.1175/WAF-D-21-0103.1: eqs. 2–4 (p. 565), eq. 7 and Table 2, Extended Best Track
+/// column (p. 570). (Until 2026-12-22 the constants of the arXiv preprint 2106.11809v1 were
+/// used: 0.608, −0.00767, −0.00183; question 151.) Fitted on North Atlantic storms (Extended
+/// Best Track 2004–2020, west of 50°W, south of 30°N, further from the coast than R17.5,
+/// Vmax ≥ 20 m/s; N = 1366; p. 568). Their R17.5 is the mean of the quadrant radii times 0.85
+/// (p. 568), an estimate of the azimuthal mean, which is what the profile here gives. Latitude
+/// enters only through the Coriolis parameter f; there is no basin or latitude term. Not used:
+/// the optional bias adjustment of eq. 8 (p. 574), which the authors say "has no obvious
+/// physical explanation".
 pub mod ck22 {
     /// Eq. 7: b, β_Vmax \[s/m\], β_VfR \[s²/m²\].
-    pub const B: f64 = 0.608;
-    pub const BETA_V: f64 = -0.00767;
-    pub const BETA_VFR: f64 = -0.00183;
+    pub const B: f64 = 0.699;
+    pub const BETA_V: f64 = -0.00618;
+    pub const BETA_VFR: f64 = -0.00210;
     /// The wind of the outer radius they use: 34 kt.
     pub const V_OUT: f64 = 17.5;
-    /// The smallest Vmax of their data (filter 6, p. 5): below it the model is not used.
+    /// The smallest Vmax of their data (filter 6, p. 568): below it the model is not used.
     pub const V_MIN: f64 = 20.0;
 }
 
@@ -517,8 +521,8 @@ pub fn rmax_ck22(vm: f64, r17: f64, f: f64) -> Option<f64> {
 impl Profile {
     /// The profile with largest surface wind `vm` and radius of largest wind `rm` at Coriolis
     /// parameter `f` (CLE15's other route, Vm and rm given, as Chavas & Knaff 2022 use it,
-    /// p. 9: "Given Vmax and Rmax, a simple parametric model (e.g. the C15 model) may be used
-    /// to model the entire hurricane wind field"): the outer radius r0 whose merge point gives
+    /// p. 575: "Given Vmax and Rmax, a simple parametric model (e.g., the C15 model presented
+    /// here […]) may be used to model the entire TC wind field"): the outer radius r0 whose merge point gives
     /// rm ([`Profile::cle15`]; rm grows with r0), found by bisection between 2 rm and `r0_max`.
     /// None if no r0 up to `r0_max` gives it.
     pub fn cle15_rm(vm: f64, rm: f64, f: f64, r0_max: f64) -> Option<Profile> {
@@ -731,9 +735,15 @@ impl Hour {
             anomaly: false,
         };
         let g = a.planet.gravity;
-        let rd = a.planet.gas_constant;
         let sigma_l = a.sigma.last().copied().unwrap_or(1.0);
         let orog = a.orography();
+        // the model's lapse rate of the hour's calendar month (question 197; isothermal where
+        // the run has none)
+        let gamma: Option<Vec<f64>> = {
+            let m = a.month_of_step(step);
+            a.lapse().ok().map(|l| l.gamma[m].clone())
+        };
+        let planet = a.planet.clone();
         let mut get = |v: &str| -> Result<Vec<f64>, String> {
             if !a.has(v, sel) {
                 return Err(format!("no {v} at step {step}"));
@@ -753,15 +763,15 @@ impl Hour {
         };
         let psl = get("psl")?;
         let tas = get("tas")?;
-        // p_s from the sea-level pressure, hypsometric with a 6.5 K/km mean temperature (an
-        // estimate only for the mask; the model's own reduction is ECMWF's)
+        // p_s from the sea-level pressure, hypsometric with the model's lapse rate in the mean
+        // temperature (an estimate only for the mask; the model's own reduction is ECMWF's)
         let thick = thick.map(|t: Vec<f64>| {
             t.iter()
                 .enumerate()
                 .map(|(k, &x)| {
                     let z = orog.get(k).map_or(0.0, |&z| (z as f64).max(0.0));
-                    let tm = tas[k] + 0.5 * 6.5e-3 * z;
-                    let ps = psl[k] * (-g * z / (rd * tm)).exp();
+                    let gm = gamma.as_ref().map_or(0.0, |gm| gm[k]);
+                    let ps = super::super::height::ps_from_psl(psl[k], tas[k], z, gm, &planet);
                     if x > 0.0 && sigma_l * ps >= 90000.0 + THICKNESS_MARGIN {
                         x
                     } else {
@@ -3067,14 +3077,15 @@ mod tests {
     #[test]
     fn rmax_of_chavas_knaff() {
         let (vm, r17, f) = (50.0, 150e3, 5e-5);
-        // by hand: ½ f R17.5 = 3.75 m/s; ratio 0.608 exp(−0.00767·32.5 − 0.00183·32.5·3.75)
-        let ratio = 0.608 * (-0.00767f64 * 32.5 - 0.00183 * 32.5 * 3.75).exp();
+        // by hand: ½ f R17.5 = 3.75 m/s; ratio 0.699 exp(−0.00618·32.5 − 0.00210·32.5·3.75)
+        // = 0.699 · 0.6333 = 0.4427; M17.5 = 3.1875e6, Mm = 1.4111e6 m²/s; Rmax = 27.83 km
+        let ratio = 0.699 * (-0.00618f64 * 32.5 - 0.00210 * 32.5 * 3.75).exp();
         let mm = ratio * (r17 * 17.5 + 0.5 * f * r17 * r17);
         let want = vm / f * ((1.0 + 2.0 * f * mm / (vm * vm)).sqrt() - 1.0);
         let got = rmax_ck22(vm, r17, f).unwrap();
         assert!((got - want).abs() < 1e-6 * want, "{got} {want}");
-        assert!((got / 1e3 - 23.9).abs() < 0.1, "{got}");
-        let m0 = 0.608 * (-0.00767f64 * 32.5).exp() * r17 * 17.5;
+        assert!((got / 1e3 - 27.83).abs() < 0.01, "{got}");
+        let m0 = 0.699 * (-0.00618f64 * 32.5).exp() * r17 * 17.5;
         assert!((rmax_ck22(vm, r17, 0.0).unwrap() - m0 / vm).abs() < 1e-6 * m0 / vm);
         assert!(rmax_ck22(19.9, r17, f).is_none() && rmax_ck22(vm, f64::NAN, f).is_none());
         let p = Profile::cle15_rm(vm, 30e3, f, 5e6).unwrap();

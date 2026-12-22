@@ -142,9 +142,10 @@ impl Primitive {
         self.physics.row_qbudget = rows;
     }
 
-    /// Add a transport term: `after − before` of a flat level-major grid field, weighted
+    /// Add a transport term to this budget and to the `vapour_budget`: `after − before` of a flat level-major grid field, weighted
     /// with Δσ_k p_s (`ps` on the grid).
     pub(super) fn qbudget_add(&mut self, name: &str, before: &[Real], after: &[Real], ps: &[Real]) {
+        self.vapour_add(name, before, after);
         if !self.qbudget_active() {
             return;
         }
@@ -168,6 +169,11 @@ impl Primitive {
     /// Whether the current step is accumulated.
     pub(super) fn qbudget_active(&self) -> bool {
         self.qbudget.as_ref().is_some_and(|b| b.active)
+    }
+
+    /// Whether a budget of the humidity (this one or the `vapour_budget`) needs the current step.
+    pub(super) fn water_budget_active(&self) -> bool {
+        self.qbudget_active() || self.vapour_active()
     }
 
     /// The accumulated budget as JSON (`names`, `sigma`, `lat_deg`, `steps`, `dt`,

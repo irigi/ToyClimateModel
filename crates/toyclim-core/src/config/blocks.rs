@@ -590,6 +590,30 @@ pub struct ClimatologyConfig {
     /// `climatology/moisture_budget.json` (diagnostic only; `primitive::qbudget`).
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub moisture_budget: bool,
+    /// Also accumulate the heating budget by process, level and column from `start` on,
+    /// written to `climatology/heat_*.npy` + `heat_budget.json` (diagnostic only;
+    /// `primitive::heat_budget`).
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub heat_budget: bool,
+    /// The same for the grid-point humidity, written to `climatology/vapour_*.npy` +
+    /// `vapour_budget.json` (diagnostic only; `primitive::vapour_budget`). With `monthly` both
+    /// budgets are written per calendar month instead (`io::climatology::BudgetMonths`).
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub vapour_budget: bool,
+    /// Also accumulate the vertical and poleward fluxes of moist static energy
+    /// (`climatology::energy_flux`; diagnostic only, absent = off).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub energy_flux: Option<EnergyFluxConfig>,
+}
+
+/// `[climatology] energy_flux = { pressures_hpa = [400, 500, 600] }`.
+#[derive(Debug, Clone, Default, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct EnergyFluxConfig {
+    /// Pressure surfaces on which the fluxes are kept beside the model's sigma levels \[hPa\],
+    /// increasing. Any planet's: the caller chooses them for its surface pressure.
+    #[serde(default)]
+    pub pressures_hpa: Vec<f64>,
 }
 
 /// The weather stream (SPEC.md P9 V1): `weather = { every = "6h" }`, optionally with

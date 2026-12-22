@@ -62,6 +62,8 @@ pub struct ColumnState {
     pub dv: Vec<f64>,
     pub dt: Vec<f64>,
     pub dq: Vec<f64>,
+    /// The shortwave part of `dt` (diagnostic only, [`ColumnState::note_shortwave`]).
+    pub dt_sw: Vec<f64>,
     /// Condensate produced per layer during this step and not yet fallen out, liquid and
     /// ice \[kg m⁻² s⁻¹\] (convection and condensation add, the fall scheme removes).
     pub prod_rain: Vec<f64>,
@@ -88,6 +90,7 @@ impl ColumnState {
             dv: z.clone(),
             prod_rain: z.clone(),
             prod_snow: z.clone(),
+            dt_sw: z.clone(),
             dt: z,
             dq: zq,
             conv_precip: 0.0,
@@ -103,6 +106,7 @@ impl ColumnState {
             &mut self.dv,
             &mut self.dt,
             &mut self.dq,
+            &mut self.dt_sw,
             &mut self.prod_rain,
             &mut self.prod_snow,
         ] {
@@ -136,6 +140,11 @@ impl ColumnState {
     pub fn add_t(&mut self, k: usize, rate: f64) {
         self.dt[k] += rate;
         self.t[k] += rate * self.dtp;
+    }
+    /// Record that `rate` \[K s⁻¹\] of the tendency a radiation scheme adds at level k is
+    /// shortwave heating. Diagnostic only: the state does not change.
+    pub fn note_shortwave(&mut self, k: usize, rate: f64) {
+        self.dt_sw[k] += rate;
     }
     pub fn add_u(&mut self, k: usize, rate: f64) {
         self.du[k] += rate;
