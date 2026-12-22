@@ -1261,8 +1261,21 @@ fn run_model(config: &Config, out: &Path, restart_dir: Option<&Path>) -> Result<
                 .and_then(|h| h.get("vertical_courant_last"))
                 .map(|p| format!("  vertical {}", courant_text(&p["value"])))
                 .unwrap_or_default();
+            // the run-health number (`primitive::health`, the one the stability limit and the
+            // abort use): the largest of the run so far, not the last step's
+            let spectral = h
+                .as_ref()
+                .and_then(|h| h.get("courant_max"))
+                .map(|p| {
+                    format!(
+                        "  spectral Courant {} (largest so far)",
+                        courant_text(&p["value"])
+                    )
+                })
+                .unwrap_or_default();
+            // |u| / cos φ · Δt / Δx on the grid at this step, not a stability measure here
             log::info!(
-                "step {s:>7}  day {:>9.3}  max Courant {courant:.3}{vertical}",
+                "step {s:>7}  day {:>9.3}  grid zonal Courant {courant:.3}{spectral}{vertical}",
                 model.time() / 86400.0
             );
             if let Some(h) = &h {
