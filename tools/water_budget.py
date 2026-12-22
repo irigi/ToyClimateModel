@@ -327,7 +327,7 @@ def budget(run):
     est = {n: {g: np.zeros(26) for g in ("advection_h", "advection_v")} for n in reg}
     mass = {n: np.zeros(26) for n in reg}
     check = {n: np.zeros(7) for n in reg}  # rain, large-scale, convective, evaporation from maps; three from the terms
-    step = {n: np.zeros(3) for n in reg}  # the same three from the model's own diagnostics of every step
+    step = {n: np.zeros(4) for n in reg}  # the same three from the model's own diagnostics of every step; precip_evap (negative)
     weak = {n: np.zeros((3, 26)) for n in reg}  # far from saturated at 0.5, 0.6, 0.7 and weak
     parts = {n: np.zeros((4, 26)) for n in reg}  # all condensate; weak; mean RH < 0.6; weak at the sea's edge and RH < 0.6
     evap_ = {n: np.zeros((6,)) for n in reg}
@@ -346,6 +346,8 @@ def budget(run):
         bins = get("vapour_ls_rate")
         cold = t < 273.15
         diag = get("heat_diag")[[b.h["diag"].index(k) for k in ("precip_ls", "precip_conv", "evap")]]
+        on_way = get("heat_diag")[b.h["diag"].index("precip_evap")] if "precip_evap" in b.h["diag"] else 0 * diag[0]
+        diag = np.concatenate([diag, on_way[None]])
         nw, nc = rate_bins(b.v["ls_rate_edges"], False), rate_bins(b.v["ls_rate_edges"], True)
         w_ = np.where(cold, bins[:nc].sum(0), bins[:nw].sum(0))
         sea = np.where(cold, bins[:nc].sum(0), bins[: nw - 1].sum(0))
@@ -525,7 +527,7 @@ def report(res):
     if "rainless_rh" in R["rest"]:
         print("\nFOR THE PAIR: rain of every step [mm/yr], GPCP, ratio | column relative humidity on rainless days (24 h; proxy)")
         for n, d in R.items():
-            p, r = sum(d["every_step"][:2]), d["rainless_rh"]
+            p, r = sum(d["every_step"][i] for i in (0, 1, 3)), d["rainless_rh"]
             print(f"{n}: {p:.0f} {d['gpcp']:.0f} {p / d['gpcp']:.2f} | {r['24 h']:.3f}; {r['proxy']:.3f}")
     print("\nREADINGS")
     for n, d in R.items():

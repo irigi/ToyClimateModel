@@ -492,11 +492,12 @@ pub fn build_world(
     }
     if let Some(cond) = moisture {
         schemes.push(Box::new(LargeScaleCondensation { cond: cond.clone() }));
-        if probe_sigma.is_some() {
-            schemes.push(probe(budget::ProbeStage::Condensation)?);
-        }
         if reevaporation {
             schemes.push(Box::new(RainEvaporation { cond: cond.clone() }));
+        }
+        // the last probe sees all of the physics' humidity change (the fall scheme makes none)
+        if probe_sigma.is_some() {
+            schemes.push(probe(budget::ProbeStage::Condensation)?);
         }
         schemes.push(Box::new(PrecipitationFall { cond: cond.clone() }));
     }

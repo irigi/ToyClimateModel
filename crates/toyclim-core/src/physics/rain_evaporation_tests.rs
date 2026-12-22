@@ -27,9 +27,7 @@ struct Column {
 /// Condensation, evaporation (if `on`) and fall over one step of a column at `t` with the relative
 /// humidities `rh`; `convective` adds production before the condensation, taken from no vapour.
 fn run(
-    planet: &Planet,
-    w: &Condensable,
-    geo: &Geometry,
+    (planet, w, geo): (&Planet, &Condensable, &Geometry),
     t: &[f64],
     rh: &[f64],
     cloud: &[f64],
@@ -111,7 +109,14 @@ fn rate_of_one_layer_by_hand() {
     let geo = Geometry::new(&[0.0, 0.7, 0.8, 1.0], 1e5);
     let t = [285.0, 290.0, 290.0];
     for cloud in [vec![], vec![0.9, 0.25, 0.0]] {
-        let c = run(&planet, &w, &geo, &t, &[1.02, 0.4, 0.4], &cloud, None, true);
+        let c = run(
+            (&planet, &w, &geo),
+            &t,
+            &[1.02, 0.4, 0.4],
+            &cloud,
+            None,
+            true,
+        );
         let f0 = c.formed;
         let e1 = 1e-5 * (1.0 - cloud.get(1).unwrap_or(&0.0)) * 0.6 * f0.sqrt();
         let f1 = f0 - e1 * 1e4 / planet.gravity;
@@ -153,8 +158,8 @@ fn water_and_energy_close() {
                 *x = 4.0;
             }
             for conv in [None, Some((8, 3e-5, 0.7))] {
-                let c = run(&planet, &w, &geo, &t, &rh, &[], conv, true);
-                let off = run(&planet, &w, &geo, &t, &rh, &[], conv, false);
+                let c = run((&planet, &w, &geo), &t, &rh, &[], conv, true);
+                let off = run((&planet, &w, &geo), &t, &rh, &[], conv, false);
                 let extra = conv.map_or((0.0, 0.0), |(_, m, i)| (m, i * m));
                 let (water, energy) = budgets(&planet, &w, &geo, &c);
                 let ground = c.sfc.rain + c.sfc.snow;
@@ -241,11 +246,11 @@ fn dry_air_below_cloud() {
     let (planet, w, geo) = (Planet::earth(), water(), Geometry::l26());
     let (t, mut rh) = dry_below(&geo, 305.0, 0.1);
     let wetter: Vec<f64> = (rh.iter().map(|x| if *x > 1.0 { 3.0 } else { 0.6 })).collect();
-    let heavy = run(&planet, &w, &geo, &t, &wetter, &[], None, true);
+    let heavy = run((&planet, &w, &geo), &t, &wetter, &[], None, true);
     for x in rh.iter_mut().filter(|x| **x > 1.0) {
         *x = 1.0005;
     }
-    let light = run(&planet, &w, &geo, &t, &rh, &[], None, true);
+    let light = run((&planet, &w, &geo), &t, &rh, &[], None, true);
     assert!(light.formed > 0.0 && (light.sfc.rain, light.sfc.snow) == (0.0, 0.0));
     assert!((light.evaporated / light.formed - 1.0).abs() < 1e-14);
     let lost = heavy.evaporated / heavy.formed;
@@ -266,7 +271,7 @@ fn nothing_where_nothing_can_evaporate() {
     // saturated below: every layer rains a little, so it stays at (or, by the linearised
     // condensation, a hair above) saturation
     let wet: Vec<f64> = dry.iter().map(|x| x.max(1.0) + 0.01).collect();
-    let go = |rh: &[f64], cloud: &[f64], on| run(&planet, &w, &geo, &t, rh, cloud, None, on);
+    let go = |rh: &[f64], cloud: &[f64], on| run((&planet, &w, &geo), &t, rh, cloud, None, on);
     let (a, b) = (go(&wet, &[], true), go(&wet, &[], false));
     let below = |c: &Column, k: usize| c.st.q[k] / w.qsat(&planet, c.st.t[k], geo.p[k]);
     assert!((0..26).all(|k| (below(&b, k) - 1.0).abs() < 1e-2));

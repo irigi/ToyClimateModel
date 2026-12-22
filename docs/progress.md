@@ -9141,6 +9141,7 @@ We let the model write down, for a whole year, what every part of it does to the
 about 225), and we had agreed to stop and ask in that case. The answer was that it is an ordinary year: the two years start alike and drift apart like two weather forecasts, and earlier single years scatter as much. What the books show: turbulence near the hot ground lifts
 moisture high into the air; there almost nothing removes it except rain; and that rain forms high up in air that is usually dry, where in reality much of it would evaporate again. The deserts are not wet because the rain belts sit in the wrong
 place: the excess is spread over all seasons and both sides of the dry belt.
+
 ## 2026-12-21 (4) — P7 item 7 (obliquity): the five runs are not equilibrated; coordinator rulings; all five continued 10 years (branch `p7-item7`, worktree `tcm-wt-physfix2`)
 
 Brief of the coordinating session. The five item 7 runs (`tcm-wt-physfix/out/bench/lin15_def_o{00,23p5,54,60,90}_t21`,
@@ -9349,11 +9350,67 @@ model default, criterion or SPEC.md changed; the storms are display only.
 - **Not done:** nothing built for question 150; the four usual storm figures (tracks, basins, season, distributions) not remade, because the storm lists are equal but for pressure
   and outer radius; the viewer not opened on screen; the viewer's legend unchanged (its "about 25 hPa" and "790 hPa" still hold).
 
+## 2026-12-22 — P7: evaporation of falling rain, off by default; the test of three years prepared (question 142 (ii)) (branch `rain-evaporation`, worktree `tcm-wt-maps`; stops at the checkpoint before the run)
+
+Owner's decision of 2026-12-22, 15:45 (PR #145): write it, off by default and bitwise neutral when off, and run three test years. The rule for the pair stands in PR #145 and is not repeated or changed here. The branch starts from `earth-water-budget` (577cae2, PR #149).
+
+### The source, read as printed (NCAR/TN-464+STR, CAM 3.0, pp. 88–89, 95–97, appendix C)
+- E = k_e (1 − c) (1 − min(1, q/q_*)) F^{1/2} (eq. 4.139): E in kg/kg/s, F the flux of rain **and snow** from above in kg m⁻² s⁻¹, c the cloud fraction of the layer. k_e = 1e-5 for stratiform precipitation. No unit is printed there; it follows from
+  the equation and is printed for the same form at eq. 4.103: (kg m⁻² s⁻¹)^{−1/2} s⁻¹. **The formula has the factor (1 − c)**, which the offline estimates of PR #147 and #149 left out (they used a cut at a relative humidity instead).
+- **Appendix C gives k_e by resolution and dynamical core:** 1.0e-5 for the spectral T42 and T31 models, 5e-6 for T85 and the finite-volume model. Used: 1e-5, the value of the text and of T42.
+
+| | CAM 3.0 | this model, before | built here |
+|---|---|---|---|
+| large-scale rain | evaporates, k_e 1e-5 | falls unchanged | as CAM |
+| large-scale snow | evaporates by its share of the flux, same k_e, takes L_v + L_f (eqs. 4.140–4.143) | falls, melts above 0 °C | as CAM |
+| convective rain and snow | same formula, own k_e: 0.2e-5 in the text (eq. 4.103), 3e-6 at T42 and 1e-6 at T85 in appendix C | the scheme (simplified Betts–Miller) relaxes the convecting layer to a relative humidity of 0.7; where that moistens a layer, the vapour is taken from its rain | **not added** (proposal, question 143) |
+| cloud | no evaporation in the cloudy part, random overlap | diagnostic cloud, no cloud water store | cloud fraction of the previous step, the one the radiation uses |
+| bound | (q_* − q)/δt, iterated once for the cooling; not more than the flux; none in the layer where it forms | – | the same, with the cooling inside the bound (linearised as in the condensation): a layer ends at saturation at most |
+| melting | all snow at once above 0 °C | limited by the heat above 0 °C | unchanged |
+
+**On other planets.** Nothing refers to Earth's map or climate. But k_e holds the size and fall speed of water drops in air near 1 bar and 9.8 m s⁻². Gravity and pressure enter only through the mass of a layer and q_*. Slower drops (weak gravity, dense air) would
+evaporate more than the formula says, and another condensate needs another k_e. No published general form was used. The two bounds hold everywhere.
+
+### Built
+- `physics/rain_evaporation.rs`, a scheme of its own between condensation and precipitation fall, in the list only with `[condensation] reevaporation = true` (that key was refused until now). So it has its own term in the vapour, heat and moisture budgets. Diagnostic `precip_evap` (kg m⁻² s⁻¹, negative:
+  total precipitation is the sum of all `precip_*`). `precip_ls` is what forms, no longer what reaches the ground.
+- Column tests: one layer by hand with and without cloud (1e-10); water (1e-13 of the rain) and energy (1e-9) close with rain, melting snow and snow at the ground, with convective rain beside it, on Earth, at 0.3 bar and with gravity 3.7 m s⁻² and other gas constants; never above
+  saturation (1e-9) for rain up to 100 kg m⁻² s⁻¹ on both saturation curves; light rain into dry air is gone exactly; saturated air, a cloudy column and a dry column change nothing, bitwise. In 3-D (T21): key absent and `false` bitwise equal; with `true` both budgets close, and the ground gets
+  what formed less what evaporated.
+- How strong the published formula is: through 600 hPa of cloudless air at 30 % relative humidity, rain below about 38 mm/day evaporates completely (F = (k_e (1 − RH) M/2)², M the mass of the air per m²).
+
+### The one number, committed before any 3-D run was scored (commit da34a05): **57 % of the large-scale rain of the driest class below 60° evaporates on its way down**
+Method (`tools/rain_evap_pair.py offline`): each 5-daily snapshot of the control year, each cell with large-scale rain at that moment; that rain is spread over the levels as the month's condensate of the cell (saved for every step), and falls through the air, cloud and temperature of the snapshot with the
+model's formula and bounds. Loss = evaporated / formed: 0.575 ± 0.019 (sampling only). This is the loss of falling rain, **not the drop to expect at the ground**: the air does not take up the vapour here, and it can rain again. As a share of all rain of the class, convective included, 53 %.
+Between the earlier estimates (42 % from the snapshots of PR #147, with a cloud base at 80 % humidity; 87 % from monthly means). Without the cloud factor 0.578. Sahara 74, dry class below 60° 42, wetter land 31, all land 33 %.
+
+### The test case and its scoring, written before the run
+- `cases/bench/q142/gate_rainevap_t42.toml` differs from the control `cases/bench/q141/gate_budget_t42.toml` by the key, the length (day 3287.25 instead of 2556.75), the description, and the start of climatology, budgets and hourly stream (day 2556.75 instead of 2191.5), so that all of them hold exactly the two scored years. Same restart.
+- `tools/rain_evap_pair.py score RUN`: the rule with its limits as written, and beside it global rain, the energy rows of the scorecard, temperatures, and rain formed, evaporated and reaching the ground per region. It refuses a run whose maps are not years 8 and 9. On the control it returns the known numbers (316 mm/yr; every step 314;
+  humidity 0.325; global rain 3.398; all energy rows pass). Self-test `tools/test_rain_evap_pair.py`.
+- **A choice the rule leaves open:** which control the humidity rise is measured from. Taken: 0.328, the mean of the two years with hourly rain (0.331 and 0.325). To be confirmed before the run.
+
+### Smoke run (5 days, T42, 4 threads; `out/q142/s_*`, not in git)
+- Old binary of the control against the new one without the key: 749 files, only the git hash differs. With the key `false`: only the hash and the saved settings differ. **Off is bitwise identical.**
+- On: exit 0, largest vertical Courant number 0.33 (off 0.36), no warnings, atmosphere energy closure −0.02 W/m², water −2e-4 mm/day (off −3e-4). Budgets close to 3e-22 s⁻¹ and 2e-17 K/s. The evaporation term is nowhere negative; heat taken per kg 2.60e6 J (between L_v 2.50e6 and L_v + L_f 2.83e6).
+- 26.2 s per day against 25.3 (+4 %), beside two other runs.
+- Five days say nothing about the climate, but for information (global, mm/day, off → on): large-scale formed 2.74 → 2.65, evaporated 0.61, convective 0.48 → **0.97**. Convective rain answers at once.
+
+### Not done, not known
+- The three years are not started: they wait for the coordinator. No default, criterion, SPEC.md or tuned constant changed. Global rain, clouds and radiation will move with the key on; nothing is retuned for it.
+
+### In plain language
+Rain that falls through dry air shrinks, and much of it never arrives. The model had no such effect: every drop that formed reached the ground. Now it can be switched on. We took a published formula with its published number and did not adjust it. The bookkeeping is exact, and with the switch off the
+model is the same to the last digit. From the saved year we expect a little over half of the desert rain to evaporate on the way down. That water stays in the air and may rain out again, so the deserts will dry by less than that. Three model years will show by how much.
+
 ## Open questions for the owner
 
 Latest ruling each; history in [open-questions.md](progress/open-questions.md), closed ones in
 [closed-questions.md](progress/closed-questions.md).
 
+143. **Should convective rain evaporate as well?** (for the coordinator; entry "2026-12-22 — P7: evaporation of falling rain"). CAM 3.0 lets it evaporate with a smaller constant of its own. **Proposed: no, large-scale rain and snow only.** The simplified Betts–Miller scheme already takes the
+    vapour for the layers it moistens from its own rain, so a second evaporation would count part of it twice; CAM's convective constant belongs to another convection scheme, and the report prints several values for it (0.2e-5 in the text, 1e-6 to 3e-6 in appendix C). In the driest class
+    below 60° convective rain is 27 of 314 mm/yr, so the choice hardly matters for this test. Not ruled.
 142. **May the budget year be read, and what are the limits of the rain-evaporation pair?** (entry "2026-12-22 — P7: water and heat budget by process of the gate Earth"). (i) The year's rain lies outside the saved range in 8 of 12 regions (driest class
     below 60° 316 mm/yr against 342–367; Sahara 172 against 217–228); no fault found, and two of the three saved values are multi-year means. Options: **(a)** accept it as an ordinary year, the readings stand; **(b)** a second year
     (2 h 20 min on 4 threads), continued from this one, and read the mean; **(c)** reject it. (ii) This control's ratio to GPCP is 2.70, below the pair's limit of 2.8 before anything is changed, so the limits must be set again, relative to the control.
