@@ -8985,6 +8985,57 @@ useful step would be the authors' definition of the flux, which the paper does n
 
 **Not done:** the cause of the difference. No figure. Full `scripts/check` not run locally (CI runs it).
 
+## 2026-12-22 — P7: water and heat budget by process of the gate Earth, one year: the control of the rain-evaporation pair (question 141, option (b)) (branch `earth-water-budget`, worktree `tcm-wt-maps`; measurement only)
+
+### Written before any result (plan and reading rules, committed first)
+**Overlap.** The night-side work (branch `p7-item1-night-budget`, read at b67ccee, not pushed or merged) has `[climatology] heat_budget`: the temperature change by process at every level and
+column, closing to round-off. It does not give what is needed here alone: no vapour, one mean over the whole run, nothing kept across a restart. Its code under `crates/` is taken over **unchanged** (so the
+two branches hold the same lines); new here are `vapour_budget` (`primitive/vapour_budget.rs`, same structure, names and file format) and monthly files for both. That branch should merge first.
+
+**Diagnostic.** Off by default, output only, no region or Earth input in the model. With `[climatology] monthly = true` both budgets are written per calendar month (a restart starts a new
+file; every file carries its steps and seconds, so files add up). Means over every step, on **all 26 levels** (expected 1.0 GB for the year; above 2 GB: fewer months, not fewer levels).
+- Temperature [K/s]: each physics scheme (radiation split into longwave and shortwave), horizontal advection, vertical advection, adiabatic; numerics each alone: spectral truncation, semi-implicit term,
+  horizontal diffusion, energy fixer, time filter; storage.
+- Vapour [kg/kg/s]: each physics scheme, semi-Lagrangian transport, clipping of negative values, humidity (mass) fixer, time filter; storage. The humidity has **no horizontal diffusion** in this model: no such term exists.
+- Interpolation mixing of the vapour transport cannot be isolated exactly: the interpolation *is* the advection. Estimate, not part of the sum: the transport minus −v·∇q (spectral) and
+  −σ̇ ∂q/∂σ (centred) computed at the same steps. It also holds the truncation error of those two; it is given as its own map and called "transport minus centred advection".
+- Large-scale condensation also split by the rate in the step, edges 1.0e-8, 2.6e-8, 5.8e-8, 1.2e-7, 3.0e-7 kg/kg/s; monthly T, q, relative humidity and ω on all levels (6-hourly samples).
+
+**Layers** (σ half levels; applied afterwards): boundary layer 0.903–1; lower free troposphere 0.649–0.903; middle 0.399–0.649; upper 0.150–0.399; above. Free troposphere = 0.150–0.903.
+**Regions**: the fixed ones of question 141 (GPCP classes, six boxes) and all land. Rain-making terms in mm/yr (Δq Δσ p̄_s/g with the monthly mean p_s).
+
+**Closure, or the budget is not read.** Per region and layer, |storage − Σ terms| ≤ 0.01 K/day and ≤ 1 mm/yr. The terms against the independently saved maps, per region and year: large-scale
+condensation against `precip_ls`, convection against `precip_conv`, boundary layer against `evap`, each within 2 % or 5 mm/yr (monthly mean p_s; 6-hourly samples). A layer whose numerical terms
+(fixer, clip, filter; for T also truncation, diffusion, semi-implicit) sum to more than 10 % of its largest physical term is named, and no conclusion rests on it.
+
+**Which outcome speaks for or against each candidate** (driest class below 60°, annual; free troposphere unless said). A budget shows what balances what; none of these proves a cause.
+1. *Too humid and too cold in general, nothing dries it before saturation.* For: large-scale condensation is ≥ 75 % of all vapour sinks there and transport is ≥ 75 % of the sources.
+   Against: another sink (vertical advection, boundary-layer mixing, convection) takes ≥ 50 %. "Too humid" and "too cold" apart: which of the two moves relative humidity more in the months of rain, as d ln q/dt by
+   transport against −(d ln q_sat/dT) dT/dt by radiation plus vertical motion plus adiabatic.
+2. *Falling rain never evaporates.* For: ≥ 50 % of the condensate forms above σ 0.65, and the offline loss from the monthly full-level fields is ≥ 25 % of the rain. Against: loss < 10 %.
+3. *Too little drying by convection.* For: convection is < 10 % of the free-troposphere sinks here, but ≥ 30 % in the wet land class ("rest"). Against: its share here is at least that of the wet class.
+4. *Weaker subsidence.* For: condensation heating balances ≥ 50 % of the radiative cooling (descent then needs less than half). Against: descent (adiabatic plus vertical advection) balances ≥ 75 %.
+   Latent heating and descent answer each other, so this cannot say which came first.
+5. *Every condensate rains out at once (a cloud store would act).* Weak = a rate below 5.8e-8 kg/kg/s where the monthly mean T > 273.15 K and below 1.0e-8 where colder: the rate at which Sundqvist's
+   conversion balances cloud water at its critical value, c0 q_crit (1 − 1/e), with c0 = 1.67e-4 s⁻¹ and q_crit = 0.55 g/kg over land (0.25 over sea: 2.6e-8), and for ice 3e-5 kg/kg and c0 = 1e-3 e^{0.03 (T − 273.15)} at −20 °C
+   (IFS Cy41r2 Part IV, eqs. 7.49–7.55, pp. 102–104). Far from saturated = monthly mean relative humidity < 0.6 (0.5 and 0.7 beside it).
+   For: ≥ 1/3 of the large-scale condensate is both; against: < 10 %; between: "partly".
+
+**Run.** The gate viewer year repeated on main (`gate_view.toml` physics, stations, weather stream and snapshots unchanged, so the pair's rule can be computed with `tools/dry_rain.py`), from the
+restart of `out/q56/t42_gate_x81`, plus the two budgets and four maps. Rain per region is checked against the range of the saved years 2–7; the older values are means over 2 and 3 years, so a single
+year may fall slightly outside for that reason alone; outside still means stop and report.
+
+**From the saved gate year, no new run** (readings fixed here)
+- *Is the rain in the wrong place?* Excess = model (year 7, monthly) − GPCP, classes driest and dry below 60°. Dry-belt axis per hemisphere: the row between 10° and 45° where the
+  GPCP rain averaged over land cells is least; flanks: poleward (axis included) and equatorward. Seasons: half-years, warm = May–Oct in the north and Nov–Apr in the south, cold = the other. Four boxes (season × flank,
+  hemispheres together, each with its own summer); shares of the net annual excess; the area share beside them; by hemisphere and by quarter for information. **"Consistent with a displaced rain belt or storm track"** if one box
+  holds ≥ 2/3; **"not the main explanation"** if none holds > 1/2; otherwise "partly".
+- *Direction.* Rain on days ≥ 1 mm by the quadrant the daily mean 850 hPa wind blows from (poleward, equatorward, west, east), against the share of all days; cells with a mean surface pressure below 870 hPa left out, their share given.
+- *Spread of the relative humidity on rainless days.* Years 2–6 have snapshots of q, T and p_s every 5 days but no hourly rain, so "rain < 0.1 mm in the 24 h around" cannot be applied. Proxy for every year 2–7: the
+  instantaneous rain at the snapshot < 0.1 mm/day; both definitions for year 7. Reported: the yearly values, their standard deviation and range, against the 0.01 of the pair's rule.
+- *Constant for falling rain.* NCAR/TN-464 (CAM 3.0), p. 96, eq. 4.139: k_e = 1e-5 for stratiform precipitation; the convective k_e is a separate adjustable parameter (appendix C; 0.2e-5). Large-scale rain is therefore quoted
+  with 1e-5 only, and its range is that of the assumed cloud base (relative humidity 0.7–0.9).
+
 ## Open questions for the owner
 
 Latest ruling each; history in [open-questions.md](progress/open-questions.md), closed ones in
