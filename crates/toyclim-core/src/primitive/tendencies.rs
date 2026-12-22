@@ -44,9 +44,9 @@ pub(crate) struct DynWork {
     qu: Grid3,
     qv: Grid3,
     ke: Grid3,
-    tu: Grid3,
-    tv: Grid3,
-    trest: Grid3,
+    pub tu: Grid3,
+    pub tv: Grid3,
+    pub trest: Grid3,
     /// σ̇ at the half level below each full level, σ̇_{k+1/2}.
     pub sdl: Grid3,
     np: Vec<Real>,

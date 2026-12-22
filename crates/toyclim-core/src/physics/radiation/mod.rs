@@ -358,6 +358,7 @@ impl ColumnScheme for TwoStream {
             let sw = f.sw_net[k] - f.sw_net[k + 1];
             let lw = (f.lw_down[k] - f.lw_up[k]) - (f.lw_down[k + 1] - f.lw_up[k + 1]);
             st.add_t(k, g / (ctx.planet.cp * ctx.dp[k]) * (sw + lw));
+            st.note_shortwave(k, g / (ctx.planet.cp * ctx.dp[k]) * sw);
         }
         let sw_down: f64 = f.sw_down_sfc.iter().sum();
         if sw_down > 0.0 {
