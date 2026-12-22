@@ -353,8 +353,8 @@ def main():
     ap.add_argument("--bin")
     ap.add_argument("--csv", help="table of rows and bands, annual and monthly")
     ap.add_argument("--fig", help="four panels; needs --bin and runs above 45 deg")
-    ap.add_argument("--unsettled", type=float, nargs="*", default=[], metavar="EPS",
-                    help="runs that failed tools/equilibrium.py: labelled in every table and in the figure")
+    ap.add_argument("--unsettled", type=float, nargs="*", metavar="EPS",
+                    help="runs that failed tools/equilibrium.py, labelled everywhere; without the option the state is given as unknown")
     a = ap.parse_args()
     if a.self_test:
         return self_test()
@@ -364,7 +364,7 @@ def main():
     for r in runs:
         B = lambda x: [band(x, r.lat, r.w, *b) for b in BANDS]  # noqa: E731
         line = lambda n, x, f="8.2f": print(f"  {n:<26}" + "".join(f"{v:{f}} " for v in x))  # noqa: E731
-        r.label = " (NOT EQUILIBRATED)" if r.eps in a.unsettled else ""
+        r.label = " (EQUILIBRIUM UNKNOWN)" if a.unsettled is None else " (NOT EQUILIBRATED)" if r.eps in a.unsettled else ""
         print(f"\n=== obliquity {r.eps:g}{r.label}  {r.path}")
         print("  global means:", {v: round(float(r.gm(r.ann[v])), 3) for v in ("ts", "rsdt", "asr", "olr", "n", "b", "g", "clt", "pw")})
         r.load_restarts()
@@ -448,7 +448,7 @@ def main():
             r.push = [("sunlight, clear sky", z["asr_cs"]), ("clouds, shortwave", z["cre_sw"]), ("heat transport", z["C"]),
                       ("rel. humidity", z["rh"]), ("clouds, longwave", z["cre_lw"])]
             print("    pushes on the pole - equator difference [W m-2]:", ", ".join(f"{k} {v:+.1f}" for k, v in r.push),
-                  f"; sum {sum(v for _, v in r.push):+.1f}; OLR change by temperature alone, from the swap "
+                  f"; sum {sum(v for _, v in r.push):+.1f}; clear-sky OLR change by temperature alone at the equinoxes "
                   f"{sw['pole'][1] - sw['eq'][0]:+.1f} / {sw['pole'][0] - sw['eq'][1]:+.1f}")
         for b in ((0, 10), (80, 90)):
             print(f"  months from the local spring equinox, {b[0]}-{b[1]}:")
@@ -472,17 +472,24 @@ def main():
                  "evap": "evap", "ice_cover": "sic"}
             zones = [("row %.2f" % r.lat[j], [j]) for j in range(r.lat.size)] + [("band %d-%d" % b, np.flatnonzero((abs(r.lat) >= b[0]) & (abs(r.lat) < b[1]))) for b in BANDS]
             for n, js in zones:
-                mean = lambda x: float((x[js] * r.w[js]).sum() / r.w[js].sum())  # noqa: B023,E731
+                b = None if len(js) == 1 else [z for z in BANDS if n == "band %d-%d" % z][0]
+
+                def mean(x, m=None):
+                    """Annual row (m None) or month m: rows in the calendar month, bands in the local month (fold)."""
+                    if m is None:
+                        return float((x[js] * r.w[js]).sum() / r.w[js].sum())
+                    return float(x[m, js[0]] if b is None else fold(r, x, *b)[m])  # noqa: B023
+                none = np.full(r.lat.size, np.nan)
                 for m in range(13):
-                    src = A if m == 0 else {k: v[m - 1] for k, v in r.mon.items()}
-                    x = {k: mean(src[v]) for k, v in f.items()}
+                    src, i = (A, None) if m == 0 else (r.mon, m - 1)
+                    x = {k: mean(src[v], i) for k, v in f.items()}
                     x["precip"], x["evap"] = 86400 * x["precip"], 86400 * x["evap"]
                     x["albedo"] = 1 - x["asr"] / x["insolation"] if x["insolation"] > 1 else float("nan")
-                    x["storage"] = mean(r.sto if m == 0 else r.slab_m[m - 1] + r.air_m[m - 1])
-                    x["air_brings"] = mean(r.conv if m == 0 else r.conv_m[m - 1])
-                    x["latent_brings"] = mean(r.latc if m == 0 else L * (r.mon["precip"] - r.mon["evap"])[m - 1])
-                    x["edge_transport_PW"] = r.F[r.lat.size - js[0]] / 1e15 if m == 0 and len(js) == 1 else float("nan")
-                    rows.append({"obliquity": r.eps, "equilibrated": "no" if r.label else "yes", "zone": n, "month": m or "year", **{k: f"{v:.4g}" if abs(v) < 1 else f"{v:.2f}" for k, v in x.items()}})
+                    x["storage"] = mean(getattr(r, "sto", none), None) if m == 0 else mean(r.slab_m + r.air_m, i)
+                    x["air_brings"] = mean(getattr(r, "conv", none), None) if m == 0 else mean(r.conv_m, i)
+                    x["latent_brings"] = mean(getattr(r, "latc", none), None) if m == 0 else mean(L * (r.mon["precip"] - r.mon["evap"]), i)
+                    x["edge_transport_PW"] = r.F[r.lat.size - js[0]] / 1e15 if m == 0 and b is None and r.r0 is not None else float("nan")
+                    rows.append({"obliquity": r.eps, "equilibrated": "unknown" if a.unsettled is None else "no" if r.label else "yes", "zone": n, "month_from": "" if m == 0 else "northern spring equinox" if b is None else "local spring equinox", "month": m or "year", **{k: f"{v:.4g}" if abs(v) < 1 else f"{v:.2f}" for k, v in x.items()}})
     if a.csv:
         with open(a.csv, "w", newline="") as fh:
             wr = csv.DictWriter(fh, rows[0].keys(), lineterminator="\n")

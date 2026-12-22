@@ -9069,7 +9069,7 @@ C = heat brought in by the air (− = exported), corrected for storage and resid
 | 60–80 | 309.0 | 418.6 | 286.1 | 0.317 | 236.0 | +50.1 | −50.1 | −43.3 / −6.8 | 0.77 | 108.1 | 282.1 | −85 / +44 |
 | 80–90 | 311.7 | 432.1 | 293.6 | 0.321 | 228.3 | +65.3 | −65.8 | −38.8 / −27.0 | 0.79 | 125.0 | 308.3 | −90 / +48 |
 
-Every row and band, annual and monthly: `docs/figures/P7/q168_heat_budget.csv` (month 1 begins at the northern spring equinox).
+Every row and band, annual and monthly: `docs/figures/P7/q168_heat_budget.csv` (monthly rows count from the northern spring equinox, monthly bands from the local one, as below; column `month_from`).
 Peak annual transport: ±6.6 PW at 33° (0°), +5.0 / −5.4 at 33° (23.5°), poleward; −0.45 at 55° N (54°), −1.09 at 44° N (60°), −2.59 at 39° N (90°), equatorward, mirrored in the south.
 
 ### Where the pole − equator difference comes from [W m⁻², 80–90° minus 0–10°]
@@ -9093,7 +9093,9 @@ relative humidity (clear-sky OLR of the equator's column with the poles' relativ
 | 60 | +38.6 | −3.5 | −34.3 | +9.8 (8.4 to 11.2) | +22.8 | +33.4 | +36.9 / +34.1 |
 | 90 | **+140.9** | −34.4 | −82.6 | +14.8 (8.2 to 21.5) | +11.8 | +50.5 | +57.4 / +44.1 |
 
-+ favours warm poles. The last two columns are found separately and agree within 7 W m⁻². At 0° and 23.5° sunlight with the ice (−359, −295) decides and transport (+183, +149) opposes; relative humidity −0.7, +1.7.
++ favours warm poles. The sum equals the annual clear-sky OLR difference plus the humidity term by construction, so its agreement with the last column (within 7 W m⁻²) tests only the annual
+clear-sky estimate against the equinox states, **not the split**. The cloud longwave term has one direct check: in the restart states themselves (equinoxes, not means) it is +41 (54°), +26 (60°) and +34 W m⁻² (90°),
+the same sign. At 0° and 23.5° sunlight with the ice (−359, −295) decides and transport (+183, +149) opposes; relative humidity −0.7, +1.7.
 
 ### By month (local calendar, month 1 begins at the local spring equinox; both hemispheres averaged) [W m⁻²]
 
@@ -9126,14 +9128,15 @@ relative humidity (clear-sky OLR of the equator's column with the poles' relativ
 
 ### What the numbers say, and what they do not
 
-- **54° (n.e.), measured:** insolation (+0.4), planetary albedo (−4.6) and transport (−12.2) do not make the poles warmer; the last two work against it. The poles give 20 W m⁻² to the
+- **54° (n.e.), measured:** insolation (+0.4), planetary albedo (−4.6) and transport (−12.2) do not favour warm poles in the annual mean; the last two work against them. The **season** of the sunlight
+  is not excluded: the poles get all of theirs in half a year, and that drives the slab's storage and may set the clouds. The poles give 20 W m⁻² to the
   air, almost all as vapour. What is left is the longwave: at equal temperature the poles would emit less, because of clouds (+26.5, estimate) and moister air (+11, equinox states only).
-- **When:** the polar cloud longwave effect is 78–93 W m⁻² in the dark and dim months 9–1 (cover 0.89–0.94), when clouds cost little or no sunlight, and 13 W m⁻² in the two sunniest months, when cover falls to 0.40–0.56. The slab
+- **When:** the polar cloud longwave effect is 78–93 W m⁻² in the dark months 9–12 (cover 0.89–0.94), when clouds cost at most 3 W m⁻² of sunlight; in month 1 it is 83 against −127 in the shortwave, a net cooling; and it is 13 W m⁻² in the two sunniest months, when cover falls to 0.40–0.56. The slab
   carries the summer's sunlight through: it takes up 471 W m⁻² in month 3 and gives back 123–204 in months 6–12.
 - **The equator at 54° (n.e.) and 60°:** nearly in local balance (N +7.6 and −1.5). Clouds take 71–74 W m⁻² of sunlight and give back 30–33: net −41 at both, against −20 and −22 at the poles.
 - **90°:** sunlight is the largest term (+141 clear sky); clouds in the shortwave (−34) and transport (−83) reduce the contrast; the clouds' longwave part is only +12.
 - **Not a root cause.** Clouds and humidity answer to the temperature and the circulation, so the account names the terms that hold the pattern up, not what set it up. What remains open: whether the clouds' longwave contrast
-  (i) sustains the warm poles or (ii) follows from them, and the same for the dry equator. **The one measurement that would decide the first:** a 54° run in which the longwave sees the same clouds
+  (i) sustains the warm poles or (ii) follows from them, the same for the dry equator, and what the strong polar season does to both. **The one measurement that would decide the first:** a 54° run in which the longwave sees the same clouds
   at every latitude, to equilibrium (question 235). Not started.
 
 ### Against the paper (Fig. 3 ±2 K; Fig. 6a read at 400 dpi, ±0.2 PW; hemispheres averaged)
@@ -9161,6 +9164,9 @@ equator absorbed sunlight swings about a flat OLR; at the poles it peaks at 770 
 **Not done:** no surface budget by latitude and no direct clear-sky maps (not saved: one more model year from the day-7200 restarts with `olr_cs asr_cs shf lhf rlus rlds sfc_net` as monthly maps would give them,
 about 25 minutes per case at 4 threads by the continuation's wall times); no monthly dry transport; the eddy share is in the tool's output only. `scripts/check` not run locally (it builds Rust; the CI runs it). No Rust file touched.
 
+**Command:** `tools/tilt_budget.py 0=RUN 23.5=RUN 54=RUN 60=RUN 90=RUN --bin tcm-wt-physfix/out/physfix/bin/toyclim_main_abfcd17 --unsettled 0 23.5 54 --csv … --fig …` (17 s; the `_c1` folders).
+**Code review** (/code-review, medium): six findings, all fixed: seasons mixed in the monthly bands of the table, the circular check above, the statement on month 1, the equilibrium label, the wording of question 235, a crash with `--csv` on runs without a first half.
+
 **Files touched:** `tools/tilt_budget.py` (new; `--self-test`), `tools/README.md`, `docs/figures/P7/q168_heat_budget.{png,csv}`, `docs/progress.md`.
 
 ## Open questions for the owner
@@ -9169,8 +9175,8 @@ Latest ruling each; history in [open-questions.md](progress/open-questions.md), 
 [closed-questions.md](progress/closed-questions.md).
 
 235. **P7, question 168 (a): is the clouds' longwave contrast the cause of the warm poles at 54°, or their consequence?** (for the coordinator; entry
-    2026-12-22 (4)). The saved runs exclude sunlight, albedo and transport as the source of the 16 K at 54° (not equilibrated) and leave the clouds' longwave effect (+27 W m⁻²
-    for the poles) and the drier equator (+11). Deciding measurement: one 54° run in which the longwave radiation sees the same clouds at every latitude (a diagnostic
+    2026-12-22 (4)). In the annual-mean account of the 54° run (not equilibrated) insolation, albedo and transport do not favour warm poles; the clouds' longwave effect (+27 W m⁻²,
+    estimate) and the drier equator (+11) do. Not excluded: the seasonal distribution of the sunlight, which may drive both. Deciding measurement: one 54° run in which the longwave radiation sees the same clouds at every latitude (a diagnostic
     key, off by default, to be built; or an existing one if there is one), to equilibrium. A cheaper first step, no new code: one more year per case from the day-7200 restarts with the
     clear-sky and surface fluxes as monthly maps (about 25 minutes each at 4 threads), which turns the estimates of the entry into measurements. Neither is started. Nothing waits on it.
 140. **Coupled Earth: is the 0.02 K/yr trend gate tight enough for the products built from c5's state?** (for the
