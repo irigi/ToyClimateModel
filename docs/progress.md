@@ -9059,6 +9059,20 @@ Check against handover 2026-12-18 section 1: no Earth-only input, no tuning, not
   not a graded result, and a value near 2.8 decides nothing; (iii) reported beside it: global rain (3.386 against the limit 3.4), the energy rows, and the low-level temperature over the dry class.
 - The advisor would order the rain-evaporation scheme only after the wrong-place test has given its number. The coordinator agrees: the request to the owner waits for it.
 
+### Item 1, night-side budget by level: accepted as a measurement (PR #148, 2026-12-22, 13:30)
+- **Checked by the coordinator** with a separate script on the saved arrays of `ms10_*_heat_ps`: night outgoing longwave 222.4 (fast) and 232.8 W m⁻² (slow), global absorbed sunlight 253.0,
+  every column sum of the night side, the sums below σ 0.9, night mean and minimum T_s, largest residual 5.2e-12 and 6.2e-12 K/day: all as reported. The paper's Fig. 10 read again
+  from the drawing's coordinates: 240.6 (fast), 221.7 (slow), against the worker's 239.9 and 221.1. The curve's peak (529) fits an area mean and not the two other readings of "integral",
+  so the comparison is of the same quantity. Not checked: the regions other than the night side, the boundary-layer formulas of the two older papers.
+- **By the rule fixed before: fast "too little energy arrives" (−18 W m⁻²), slow "undecided" (+12).** The status stays NOT MET. No cause is named: in a steady state a colder night side emits less
+  *and* receives less, so this number alone does not say which comes first.
+- **The model's planet absorbs more sunlight than the paper's probably does** (253.0 against 237.5, the latter computed, not printed), and still sends less to the night side: 44 % of the
+  day side's absorbed sunlight in the fast case, against about 51 % if 237.5 is right.
+- **The boundary layer is not switched off** on the fast night side (15 W m⁻² reach the ground), so "no mixing under stable air" is excluded as the simple explanation. Whether 15 is right is not known.
+- **Three known differences from the paper's set-up are now listed with sizes:** the slant path of sunlight (+15.5 W m⁻² global), snow (question 230; 1.5 W m⁻² on the fast night side), and the exchange
+  under stable air (1.7–2.9 times weaker than Frierson et al. 2006 at Ri 0.1–0.5; the paper's own form is not printed). Resolution (T21 against T85) is the fourth.
+- **Question 230 and the next step for item 1 are with the advisor;** nothing is built or run until they are ruled here.
+
 ### Kept safe
 Branches that existed on one disk only are pushed (no pull request owed): `q56-coupled-viewer`, `q56-view-binary` (source of the viewer-year binary),
 `worktree-agent-a76f635ab53b57462`, `detail-d2`, `fable-detail-play`, `fable-detail-rain`, `fable-plates-crust`, `fable-plates-suture`, `q91-scratch`, `review-29-33`. **Not pushed:**
