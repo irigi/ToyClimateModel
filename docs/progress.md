@@ -8985,6 +8985,41 @@ useful step would be the authors' definition of the flux, which the paper does n
 
 **Not done:** the cause of the difference. No figure. Full `scripts/check` not run locally (CI runs it).
 
+## 2026-12-22 (4) — P7 item 7, question 168 (a): heat budget of the tilted planets from the saved runs (branch `p7-q168-budget`, worktree `tcm-wt-physfix2`)
+
+Measurement on saved output only: no model run, no build, no verdict, status, default, criterion, tuning or SPEC.md change; nothing fitted to the paper.
+0°, 23.5° and 54° are **not equilibrated** (entry 2026-12-22 (3)); every number from them carries that label ("n.e." in the tables).
+
+### Plan (written and committed before the computation)
+
+**What the saved files hold** (`tcm-wt-physfix/out/bench/lin15_def_o*_t21_c1`, years 11–20, 14 400 samples 6 h apart):
+- maps, annual and per month (12 months of 30 days from the northern spring equinox): `ts tas precip evap pw olr asr rsdt clt sic t850 u850 u200`;
+- zonal sections (level × latitude), whole-period mean only: u, v, T, their products and the eddy covariances (v*T* among them), p_s;
+- daily global means in `diagnostics.csv`, with `olr_cs`, `asr_cs`, `shf`, `lhf`, `rlus`, `rlds`, `sfc_net`, the energy contents and the cumulative budgets;
+- two full states (`restart/`, day 3600 and day 7200): T, wind, humidity, slab temperature, ice thickness, and the cloud memory (fraction, liquid
+  and ice path per layer) that the radiation reads. Both fall on the northern spring equinox, midnight at longitude 0;
+- one snapshot a year of ts, precip, sic, clt, ps.
+
+**Computed directly:** insolation, absorbed sunlight (ASR), albedo, OLR, net at the top N, cloud cover, vapour column, T_s, P, E, by row, by band
+(0–10, 10–30, 30–60, 60–80, 80–90°, both hemispheres together), annual and monthly.
+**Computed from budgets:**
+- heat stored: annual, per row, from the two restarts (slab, ice, air, vapour), exact for the window; monthly, slab: 2.0×10⁸ J m⁻² K⁻¹ times the
+  Fourier derivative of the monthly T_s (only where there is no ice), air: c_p p_s/g times that of T850 plus L times that of the vapour column (T850 stands for the whole column: an approximation);
+- implied transport of the atmosphere: integral from the south pole of N − storage − closure residual + ice-cap flux. The slab carries no heat sideways.
+  The ice-cap flux is known only globally; it is spread over the cells with 3 m ice in both restarts (assumption). Latent part: L ∫(E − P). Dry part: the rest;
+  the eddy share of the dry part from v*T*;
+- an exact account of the surface temperature: σT_s⁴ = ASR + C + G, with C = −N the heat brought in (or drawn from storage) and G = σT_s⁴ − OLR the greenhouse effect of vapour,
+  CO₂ and clouds. The pole − equator difference of σT_s⁴ is split into the same terms, the ASR part further into insolation and albedo.
+**Radiation offline** with the runs' own binary (`toyclim_main_abfcd17 radiation`):
+- (a) the two restart states, every column, with and without clouds: OLR and sunlight. **A snapshot is not a mean**, and both are equinoxes, when the poles have
+  almost no sun, so the polar sunlight effect of clouds cannot come from here;
+- (b) an estimate of the clear-sky annual mean: one column per row and month, T(σ) = the period's zonal mean plus the monthly anomaly of tas and t850, humidity = the restarts' profile scaled to the
+  month's vapour column, the sun at eight hour angles on two days a month. Checked against the daily global `olr_cs`, `asr_cs`, and per row by applying the same averaging to the restart states.
+**Not in the files:** clear-sky, surface sensible and latent, and surface radiative fluxes as maps; monthly sections of T, v, q; the vertical humidity by month. So no
+surface budget by latitude and no monthly split of the transport beyond the latent part.
+**Validation, tolerances fixed now:** at 0° the transport must close at the north pole within 0.05 PW (0.1 W m⁻² of global mean) after storage, residual and ice cap; the global and band means of the entry
+2026-12-22 (3) must come back to their last printed digit; the offline all-sky radiation of the last restart must give the last `diagnostics.csv` row's global OLR and ASR within 1 W m⁻².
+
 ## Open questions for the owner
 
 Latest ruling each; history in [open-questions.md](progress/open-questions.md), closed ones in
