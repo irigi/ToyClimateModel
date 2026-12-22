@@ -5,6 +5,7 @@
 
 use crate::climatology::energy_flux::{MEANS, PRODUCTS};
 use crate::climatology::{Climatology, ZONAL};
+use crate::model::Model;
 use serde_json::json;
 use std::path::Path;
 
@@ -110,6 +111,95 @@ pub fn write_heat_budget(b: &crate::model::NamedArrays, dir: &Path) -> std::io::
         dir.join("heat_budget.json"),
         serde_json::to_string_pretty(&b.description)?,
     )
+}
+
+/// Write the vapour budget (`primitive::vapour_budget`): `vapour_<name>.npy` and
+/// `vapour_budget.json`.
+pub fn write_vapour_budget(b: &crate::model::NamedArrays, dir: &Path) -> std::io::Result<()> {
+    for (name, shape, data) in &b.arrays {
+        super::npy::write(&dir.join(format!("vapour_{name}.npy")), data, shape)
+            .map_err(std::io::Error::other)?;
+    }
+    std::fs::write(
+        dir.join("vapour_budget.json"),
+        serde_json::to_string_pretty(&b.description)?,
+    )
+}
+
+/// The heating and vapour budgets per calendar month (`[climatology] monthly = true`): one folder
+/// `climatology/budget_<step>` per month, named by the first step it can hold, with both budgets
+/// and `month.json` (`month` 0-based, `name`). A run that ends within a month writes what it has,
+/// and a continuation from its restart opens a new folder, so the folders of a run add up:
+/// Σ mean · `seconds` over the folders of a month.
+pub struct BudgetMonths {
+    calendar: crate::system::calendar::Calendar,
+    /// Climatology start \[s\].
+    start: f64,
+    heat: bool,
+    vapour: bool,
+    month: usize,
+    first_step: u64,
+}
+
+impl BudgetMonths {
+    /// The budgets that are on, from the model's present time or `start` if later.
+    pub fn new(
+        model: &mut dyn Model,
+        calendar: crate::system::calendar::Calendar,
+        start: f64,
+        (heat, vapour): (bool, bool),
+    ) -> Result<Self, String> {
+        let mut b = BudgetMonths {
+            calendar,
+            start,
+            heat,
+            vapour,
+            month: 0,
+            first_step: 0,
+        };
+        b.open(model)?;
+        Ok(b)
+    }
+
+    fn open(&mut self, model: &mut dyn Model) -> Result<(), String> {
+        let t = model.time();
+        (self.month, self.first_step) = (self.calendar.month(t), model.step_count());
+        let start = self.start.max(t);
+        if self.heat {
+            model.enable_heat_budget(start)?;
+        }
+        if self.vapour {
+            model.enable_vapour_budget(start)?;
+        }
+        Ok(())
+    }
+
+    /// After a step: write and start again when the month has ended (`last`: write in any case).
+    pub fn after_step(
+        &mut self,
+        model: &mut dyn Model,
+        dir: &Path,
+        last: bool,
+    ) -> std::io::Result<()> {
+        if !last && self.calendar.month(model.time()) == self.month {
+            return Ok(());
+        }
+        let (heat, vapour) = (model.heat_budget(), model.vapour_budget());
+        if heat.is_some() || vapour.is_some() {
+            let dir = dir.join(format!("budget_{:08}", self.first_step));
+            std::fs::create_dir_all(&dir)?;
+            if let Some(b) = &heat {
+                write_heat_budget(b, &dir)?;
+            }
+            if let Some(b) = &vapour {
+                write_vapour_budget(b, &dir)?;
+            }
+            let j = json!({"month": self.month, "name": self.calendar.months[self.month],
+                           "first_step": self.first_step, "end_step": model.step_count()});
+            std::fs::write(dir.join("month.json"), serde_json::to_string_pretty(&j)?)?;
+        }
+        self.open(model).map_err(std::io::Error::other)
+    }
 }
 
 /// Load sums written by [`write`] into an accumulator with the same layout (restart).
