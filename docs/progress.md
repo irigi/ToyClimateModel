@@ -8688,6 +8688,71 @@ zero; Tehran goes from zero to +2.1 K. Mumbai and Buenos Aires end near the unaf
 - Rain rows and the gust generator not scored (`cape`, `pw`, `gust` not saved per cell). Options A and B not computed on any year; C not
   computed on the gate year. No second rule tried after the result.
 
+## 2026-12-22 — Storm statistics on the coupled year (`out/q56/coupled/view`), a record; question 133's last diagnostic round (branch `storm-stats-coupled`, worktree `tcm-wt-viewer`)
+
+Coordinator's order and rulings of 2026-12-22. Saved output only (nice 19, 2 threads); no model run, no build, no default,
+criterion, constant, SPEC.md or tuning change. **Every number of the coupled year: "surface still warming +0.16 K/decade at c5; estimated 0.2–0.3 K still to come".** Tables, definitions and
+the figure's description: `docs/storm-statistics.md`.
+
+- **Reproduction of the gate-year record** with today's binary (built from ca70183; its `crates/` equal main at 58e92a5):
+  `storms.csv` byte for byte the same (62 storms, 19 inside the band), but drawn points **4123 → 4125**, Hart's B below 8 m
+  **3528 → 3529**, 8–10 m **502 → 503**. Cause: Hart's thickness mask uses the model's lapse rate since question 197
+  (6c68dc4, PR #134); two points of track 2250 at weight 0.02 are now drawn. A binary from before it gives the published
+  listing byte for byte. Stopped and reported; ruled: today's code for both years, the three counts corrected in
+  `docs/storm-statistics.md` (the entry "2026-12-19 — Storm statistics on the gate year" stays as written).
+- **Measured** (gate year / coupled year; observed mean, range): storms 62 / 67 (88.8, 71–104); reaching 64 kt 34 / 34
+  (47.9, 38–60); northern hemisphere 46 / 21 (62.4, 46–77); southern 16 / 46 (26.4, 17–36); drawn lifetime median 36 / 40 h
+  (102); strongest wind median 34 / 33 m/s (33); lowest pressure median 953 / 946 hPa (979); inside the Knaff & Zehr
+  band 19 of 62 / 23 of 67; drawn minus eq. 7 −66 / −24 / −10 against −75 / −22 / −7 hPa; below 870 hPa 6 / 6, lowest
+  809 / 773 hPa; r12 median 211 / 210 km. **Question 133 stays NOT MET.**
+- **The coupled year's storms sit in the southern hemisphere** and 375 of 4974 drawn points lie poleward of 45° (34 of
+  4125): eight storms form at 53–66°S in April–July. The coupled sea surface at 55–65°S is 8.1–14.1 °C (observed
+  0.2–2.9), the known warm, ice-free Southern Ocean of P6b; at 20–5°S it is 27.4–29.8 °C (24.6–27.8). Not attributed to
+  coupling alone: one year each, other sea temperatures, other weather.
+- **Where the pressure error is largest** (`tools/storm_stats.py errors`, new, tested; code fixed on the gate year before
+  the coupled year was run). Part of each correlation is built in: the pressure is computed from wind and radius, and
+  eq. 7 contains wind, latitude and size. Rank correlation of (drawn − eq. 7), points / storms at their lowest pressure:
+
+  | against | gate year | coupled year (surface still warming +0.16 K/decade at c5; estimated 0.2–0.3 K still to come) |
+  |---|---|---|
+  | largest wind | −0.81 / −0.94 | −0.77 / −0.88 |
+  | radius of largest wind / eq. 6 | +0.61 / +0.84 | +0.43 / +0.35 |
+  | latitude | +0.22 / +0.33 | +0.36 / +0.55 |
+  | r12 | −0.13 / −0.05 | −0.26 / −0.42 |
+  | radius / eq. 6, wind held fixed | +0.27 / +0.17 | −0.03 / −0.46 |
+  | latitude, wind held fixed | +0.27 / +0.36 | +0.45 / +0.56 |
+  | r12, wind held fixed | +0.18 / +0.37 | −0.05 / −0.29 |
+
+  n: 4125 points, 62 storms; 4974 points, 67 storms (r12: 3319 and 3949 points). Held fixed: partial rank correlation.
+  The error is largest at the strongest winds in both years. The order repeats at points, not at storms. With
+  the wind fixed only latitude repeats; the storms poleward of 45° make the difference (seen after the result).
+  **Question 150's explanation: not decided** (r12 hardly grows with the wind in both years, as it says; the pressure
+  relations are no independent support).
+- **Second route:** counts, band and these correlations recomputed by a separate script: the same.
+- **Expected (not measured):** the remaining warming of the coupled run applies to its column.
+- **Not done:** no fix built and none preferred; no further diagnostic of question 133 planned until there is a source
+  for a size that depends on intensity; Köppen, stations and maps of the coupled year not touched; the usual four
+  storm figures not made for it (one figure ordered); full `scripts/check` left to CI (`tools/test_storm_stats.py`
+  passes).
+- **Files:** `docs/storm-statistics.md`, `docs/figures/storms/pressure_error.png` (opened, described there),
+  `tools/storm_stats.py`, `tools/test_storm_stats.py`, this file.
+
+## 2026-12-22 — Coordinator rulings: questions 151 and 199; two additions to the known limitations; the >24 h approval (docs only)
+
+- **Question 151, ruled: (b), with the published source.** Chavas & Knaff (2022) as printed (the owner's PDF, eq. 7 and Table 2, p. 570)
+  gives b 0.699, β_V −0.00618, β_VfR −0.00210, the values of the authors' code. The published paper wins over the preprint. The size
+  factor is re-derived on r12 = 197 km. Not built yet; question 133 stays NOT MET whatever the change gives.
+- **Question 199, ruled:** the step line's label becomes `grid zonal Courant`, with the run-health number beside it as
+  `spectral Courant`. Label only; no numerics. Not built yet.
+- **Known limitations, added to the list of 2026-12-20** (evidence only; Earth stays frozen):
+  6. **The coupled Southern Ocean is far too warm and has little ice.** Zonal-mean sea surface at 55–65°S 10.7 °C in the coupled year against
+     1.3 °C observed (recomputed by the coordinator); sea ice there 0.23 / 0.50 million km² (March / September). It is the
+     ocean of P6b, already recorded there; it belongs beside every coupled product, because it also feeds the winter storms at 53–66°S.
+  7. **The coupled currents look weak.** The fastest cell of the annual-mean map is 10.7 cm/s (Drake Passage) and the Gulf Stream cells
+     are 3–5 cm/s. No observed figure has been opened, so this is not yet scored; a sourced comparison is planned.
+- **Runs over 24 h:** the owner approved on 2026-12-22 that both T42 rotation runs of benchmark item 2 (1 Ω_E and 2 Ω_E) go past 24 h,
+  each up to its 30 h limit.
+
 ## Open questions for the owner
 
 Latest ruling each; history in [open-questions.md](progress/open-questions.md), closed ones in
@@ -8980,6 +9045,8 @@ Latest ruling each; history in [open-questions.md](progress/open-questions.md), 
     of CK22"), probably the published values; the journal itself could not be read. With them: the wind–pressure
     record the same (28 of 83), rm 45 / 26 / 16 km at 18–33 / 33–50 / 50–90 m/s, r12 229 km. Options: (a) keep the
     preprint; (b) the authors' code's values, cited as such, and the size factor re-derived on r12 = 197 km.
+    **Still open (2026-12-22):** needs Chavas & Knaff 2022 as published, doi:10.1175/WAF-D-21-0103.1.
+    **Ruled (coordinator, 2026-12-22): (b).** The published paper has been read and has the code's values (eq. 7, Table 2, p. 570). To be built.
 150. **Invented storms: why the ring of strong wind is narrow** (entry 2026-12-18 (2); owner: evidence first,
     nothing changed). (1) Constants: drag CLE15 eq. 11 (Donelan et al. 2004; p. 3652), the same; W_cool 2 mm/s,
     CLE15's median fit (Fig. 5, p. 3654; Ivan's fit 2.5, p. 3652), the same; Ck/Cd 0.7 in the inner model, where CLE15
@@ -8997,6 +9064,9 @@ Latest ruling each; history in [open-questions.md](progress/open-questions.md), 
     (60 m/s, rm)) and Ivan had 400 km. CLE15 also report (p. 3652, Ivan) that the model underestimates the wind just
     beyond the merge point (r/rm 2.3–5.4, up to 5.4 m/s), and a negative bias in r (p. 3658). Chavas & Knaff's radius,
     taken from the same small r17.5, cannot widen it. No change proposed yet.
+    **2026-12-22** (entry of that date): the pressure error on two years does not decide it. Needs, before any fix: Chavas &
+    Knaff 2022, doi:10.1175/WAF-D-21-0103.1; Chavas, Lin, Dong & Lin 2016, doi:10.1175/JCLI-D-15-0731.1; Chavas & Lin
+    2016, doi:10.1175/JAS-D-15-0185.1 (abstracts only read).
 132. **P10 G2: the remap has no plains** (entry 2026-12-18 "P10 G2 step c"; design section 8c; figure
     `docs/figures/P10/g2/drainage_stats_c.png`). Earth's moment through a–c has ETOPO's hypsometry, Hack, river lengths and
     drainage density, but its land slopes are 2.5 × ETOPO's at the median, with almost no land below 10⁻³ (ETOPO: a large
@@ -9041,6 +9111,9 @@ Latest ruling each; history in [open-questions.md](progress/open-questions.md), 
     wind from Chavas & Knaff (2022), if its formula has no latitude or basin term. **Owner, 2026-12-18 (step 2, ruling 1):**
     stays NOT MET with Chavas & Knaff's radius in place (28 of 83 inside; −73 / −26 / −9 hPa; 13 below 870 hPa;
     entry 2026-12-18 (2)); why the ring is narrow is question 150.
+    **Last diagnostic round, 2026-12-22** (entry of that date): 19 of 62 (gate year) and 23 of 67 (coupled year) inside;
+    the error is largest at the strongest winds in both. Recorded, stays NOT MET; no further diagnostic until there is a
+    source for a size that depends on intensity.
 
 120. **P10 G2: the design at its checkpoint** (`docs/plans/p10-g2-relief.md`, section 9; entry 2026-12-18 "P10 G2").
     (1) raster bounds f = 0 (proposed), free, or between; (2) belt age through height only (proposed) or an Earth fit over six
@@ -9191,7 +9264,7 @@ Latest ruling each; history in [open-questions.md](progress/open-questions.md), 
   `primitive/tendencies.rs`, sampled at output steps; the stability limit and abort use the spectral number of
   `run_health.json`. view5: logged 1.230 (67 of 74 lines above 1.0, max 3.317) while the spectral max was 0.762 with 0
   steps above 1.0. Proposed label only, no code changed: `grid zonal Courant` (and the run-health number beside it as
-  `spectral Courant`). **Open, for the coordinator.**
+  `spectral Courant`). **Ruled (coordinator, 2026-12-22): as proposed, label only; to be built.**
 128. **P8 lakes: which filled depressions evaporate** (entry 2026-12-18 (7)). On the 0.25° Earth relief, Priority-Flood
   fills 17 million km² of depressions. Most of them are flats of the averaged relief that rivers cross, not lakes:
   the Congo's Cuvette Centrale, the Amazon, West Siberia.
