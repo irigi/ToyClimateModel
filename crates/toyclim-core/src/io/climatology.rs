@@ -142,13 +142,18 @@ pub struct BudgetMonths {
 }
 
 impl BudgetMonths {
-    /// The budgets that are on, from the model's present time or `start` if later.
+    /// The budgets that are on, from the model's present time or `start` if later. Folders in
+    /// `dir` that begin at or after the present step belong to an earlier run into the same
+    /// place and are removed, so that nothing is counted twice; one that holds the present step
+    /// in its middle is refused.
     pub fn new(
         model: &mut dyn Model,
         calendar: crate::system::calendar::Calendar,
         start: f64,
         (heat, vapour): (bool, bool),
+        dir: &Path,
     ) -> Result<Self, String> {
+        remove_later_budgets(dir, model.step_count())?;
         let mut b = BudgetMonths {
             calendar,
             start,
@@ -200,6 +205,32 @@ impl BudgetMonths {
         }
         self.open(model).map_err(std::io::Error::other)
     }
+}
+
+fn remove_later_budgets(dir: &Path, step: u64) -> Result<(), String> {
+    let Ok(entries) = std::fs::read_dir(dir) else {
+        return Ok(());
+    };
+    for path in entries.filter_map(|e| Some(e.ok()?.path())) {
+        let first = path.file_name().and_then(|n| n.to_str());
+        let Some(first) = first.and_then(|n| n.strip_prefix("budget_")?.parse::<u64>().ok()) else {
+            continue;
+        };
+        if first >= step {
+            std::fs::remove_dir_all(&path).map_err(|e| e.to_string())?;
+            continue;
+        }
+        let end = std::fs::read_to_string(path.join("month.json"))
+            .ok()
+            .and_then(|s| serde_json::from_str::<serde_json::Value>(&s).ok()?["end_step"].as_u64());
+        if end.is_none_or(|e| e > step) {
+            return Err(format!(
+                "{} holds steps after the present step {step} (or is incomplete): use a new --out",
+                path.display()
+            ));
+        }
+    }
+    Ok(())
 }
 
 /// Load sums written by [`write`] into an accumulator with the same layout (restart).

@@ -685,6 +685,20 @@ fn monthly_budgets_are_neutral_and_restart() {
     run(&on, &c, "4", &["--length", "3day"]);
     let r = c.join("restart");
     run(&on, &c, "4", &["--restart", r.to_str().unwrap()]);
+    // a second run from the start into the same place leaves no folder of the first behind
+    let again = tmp("mb_d");
+    run(&on, &again, "4", &["--length", "3day"]);
+    let r = again.join("restart");
+    run(&on, &again, "4", &["--restart", r.to_str().unwrap()]);
+    run(&on, &again, "4", &[]);
+    let folders = |d: &Path| std::fs::read_dir(d.join("climatology")).unwrap();
+    let count = |d: &Path| {
+        folders(d)
+            .filter(|e| e.as_ref().unwrap().path().is_dir())
+            .count()
+    };
+    assert_eq!((count(&b), count(&c), count(&again)), (2, 3, 2));
+    std::fs::remove_dir_all(&again).ok();
     let (x, y) = (budget_sums(&b), budget_sums(&c));
     // months of two days; the climatology starts on day 2
     let months: std::collections::BTreeSet<u64> = x.keys().map(|k| k.0).collect();

@@ -9036,10 +9036,105 @@ year may fall slightly outside for that reason alone; outside still means stop a
 - *Constant for falling rain.* NCAR/TN-464 (CAM 3.0), p. 96, eq. 4.139: k_e = 1e-5 for stratiform precipitation; the convective k_e is a separate adjustable parameter (appendix C; 0.2e-5). Large-scale rain is therefore quoted
   with 1e-5 only, and its range is that of the assumed cloud base (relative humidity 0.7–0.9).
 
+### Outcome: the year is run and the budget closes, but the rain check failed, so the readings are PROVISIONAL (question 142)
+The rule above says a region's rain outside the saved range means stop and report. **8 of 12 regions are outside** (table). No verdict on the candidates is recorded until question 142 is answered.
+
+| mm/yr | driest | driest <60° | dry | dry <60° | rest | Sahara | Arabia | central Asia | Australia | SW US | southern Africa | all land |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| this year | **258** | **316** | 640 | 691 | **1604** | **172** | **288** | **576** | **533** | 362 | **489** | 1096 |
+| saved, years 2–3 | 277 | 342 | 662 | 722 | 1599 | 217 | 297 | 631 | 525 | 312 | 538 | 1103 |
+| saved, years 4–6 | 286 | 358 | 635 | 678 | 1579 | 228 | 419 | 584 | 398 | 356 | 551 | 1088 |
+| saved, year 7 | 295 | 367 | 687 | 729 | 1601 | 226 | 491 | 618 | 434 | 450 | 585 | 1113 |
+
+**Is something wrong with the run?** Nothing found:
+- Settings compared key by key with the gate viewer year: only the output keys differ. The code differs from its binary (e1153d6) in one thing that acts here: the Sun's longitude on a tilted planet (PR #72).
+- Same start state: T850 differs from the saved year 7 by 0.03 K rms after 1 day, 0.2 K after 5, 2.4 K after 15, 4.9 K after 29. Rain of the first 5 days in the driest class below 60°: 4.66 and 4.65 mm. That is the growth of weather
+  differences, not another climate setup. Global rain 3.398 mm/day (year 7: 3.408; years 2–6: 3.386); water balance −5e-6 mm/day; atmospheric energy −0.02 W/m².
+- The range was too narrow for this use: two of its three values are means over 2 and 3 years. Single years 2–7 estimated from the 5-daily rain snapshots (noisy) scatter with a standard deviation of 32 mm (driest <60°) and 31 mm (Sahara),
+  sampling noise included. This is why the check can fail by chance; it does not prove that it did. PR #72's effect on the climate is not separated from chance.
+
+### Measured: diagnostic
+- Tests: terms sum to the change to round-off (vapour 6e-23 against 5e-8 s⁻¹; heat 3e-13 K/day); a known rate lands in its term and its bin; the centred advection equals that of the heat budget for a humidity proportional to T;
+  state bitwise unchanged; a run stopped within a month and continued adds up to the uninterrupted one. T42 gate case, 3 days, on against off: 598 files, only the two that hold the settings differ.
+- Cost: 23.6 s per day against 21.4 without (+10 %); the year 8 387 s (2 h 20 min) on 4 threads, exit 0. Disk: budgets 0.96 GB on all 26 levels and 12 months, climatology in all 1.2 GB; with the hourly stream and snapshots 5.1 GB.
+- **Closure in the year:** residual ≤ 2e-13 mm/yr and 2e-14 K/day in every region and layer.
+- **Against the saved maps: large-scale and convective rain agree everywhere, evaporation fails the 2 % rule in five regions** (southern Africa 470 against 441, rest 1083 against 1058, Australia 548 against 537, SW US 399 against 412, central Asia 487
+  against 499). Cause: the maps are sampled every 6 hours, four fixed local times at each longitude, and evaporation has a strong daily cycle. Against the model's own evaporation of every step the terms agree within 0.5 mm/yr in every
+  region. So the budget is right and **the 6-hourly evaporation map is off by up to 6 % in single regions** (the P − E of PR #147 used it; its driest classes are within 1 mm here).
+- Numerical terms: fixer, clip and filter ≤ 1 mm/yr in every layer. Above the 10 % line and not read: heat of the upper layer in the two dry classes (diffusion and others, 0.12–0.13) and the layer above σ 0.15 in several regions.
+
+### Measured: the budget of the driest class below 60° (this year)
+| vapour, mm/yr | transport | boundary-layer mixing | convection | condensation | numerics |
+|---|---|---|---|---|---|
+| upper 0.15–0.40 | +25 | 0 | +1 | −25 | 0 |
+| middle 0.40–0.65 | +113 | +28 | +1 | −142 | 0 |
+| lower 0.65–0.90 | −301 | +434 | −15 | −117 | −1 |
+| boundary layer 0.90–1 | +109 | −90 (with evaporation, 372) | −14 | −4 | 0 |
+
+| heat, K/day | horizontal advection | vertical motion | radiation | boundary-layer mixing | convection | condensation |
+|---|---|---|---|---|---|---|
+| upper | +0.34 | +0.13 | −0.58 | 0.00 | +0.01 | +0.08 |
+| middle | +0.17 | +0.53 | −1.17 | −0.05 | +0.05 | +0.44 |
+| lower | −0.47 | +0.65 | −1.12 | −0.27 | +0.88 (dry adjustment included) | +0.32 |
+
+- **The free troposphere here is fed from below.** Boundary-layer mixing lifts 462 mm/yr above σ 0.90, more than the class's whole rain (315). Transport removes most of it from the lower layer and brings 113 to the middle one, where
+  condensation is the only sink. Over the column, transport takes away 57 mm/yr: evaporation exceeds the rain. The budget does not say where the lifted water came from first.
+- Transport split with the centred estimate: middle layer horizontal 0, vertical +74, remainder **+39**; lower layer −126, −147, −28. The remainder is interpolation mixing plus truncation error (not separable): up to a quarter of the middle layer's
+  condensate, so numerical upward mixing of vapour cannot be excluded as a contributor.
+- "Too humid" and "too cold" apart, months with more rain than the mean: in the middle layer transport raises ln q by 0.16 per day, radiation raises relative humidity by cooling at 0.10, vertical motion lowers it by 0.04, horizontal
+  heat advection by 0.01. Both count; moistening is the larger. In the lower layer transport dries (−0.10) against the mixing from below.
+- 58 % of the condensate forms above σ 0.65 (Sahara 84 %) and 61 % where the monthly mean relative humidity is below 0.6, but only 13 % at weak rates: strong events in air that is dry on average.
+
+### What the fixed rules would give (provisional; driest class below 60° | Sahara)
+1. Nothing else dries the air: **between** (condensation 62 % of the sinks, but transport 0 % of the net sources, largest other sink 22 %) | between (43 %, 0, 44 %).
+2. Rain never evaporates: **for** (58 % forms above σ 0.65; offline loss 87 %, range 80–89 % for cloud bases at 0.7–0.9) | for (84 %; 99 %). The loss is an **upper estimate**: monthly means hide that the air is moist while it rains.
+   The snapshots of PR #147 gave 42 % | 76 % with the same constant, still above the 25 % line.
+3. Convection dries too little: **between** (3 % of the sinks here, but only 19 % over wetter land, below the 30 % the rule asks for) | between.
+4. Weak subsidence: **between** (condensation heating 29 %, descent 46 % of the radiative cooling) | against (17 %, 125 %).
+5. Condensate rains out at once: **against** (weak and in dry-mean air 6 %; 3 and 10 % at mean relative humidity 0.5 and 0.7) | against (8 %). A cloud-water store would act on little of this rain by this measure.
+
+### Measured from the saved gate year (independent of the new run; not provisional)
+- **Wrong place? "Not the main explanation", for both classes.** Driest below 60° (excess 251 mm/yr; axes 29.3° N, 26.5° S): warm poleward 22, warm equatorward 24, cold poleward 27, cold equatorward 28 % of the excess, on 48 / 52 % of the area: even over
+  flanks and seasons. Dry below 60° (348 mm/yr): 31, 9, **45**, 16 %, on 78 / 22 % of the area; the cold poleward box is the largest and below the 50 % line. Both together: 28, 15, 38, 20 %.
+  By quarter the largest single share is spring (north, March–May: 37 % of the driest class's excess, both flanks alike).
+- **Direction on rain days** (850 hPa, driest below 60°, 81 % of its area usable): from poleward 27 % of all days but 15 % of rain days and 11 % of their rain; equatorward 13 / 23 / 30; west 18 / 34 / 33; east 42 / 27 / 26. Rain favours air from the
+  equator side and the west; no comparison with ERA5 was made.
+- **Year-to-year spread of the relative humidity on rainless days**, driest below 60°, by the proxy, years 2–7: 0.372 0.367 0.374 0.372 0.350 0.367; standard deviation 0.009, **range 0.024**. This year 0.357. By the 24 h definition 0.331 (year 7) and 0.325 (this year).
+  The spread is about the 0.01 of the first form of the pair's rule, so 0.01 alone would not have been resolvable.
+- **Constant for falling rain:** 1e-5 for stratiform rain (NCAR/TN-464, p. 96, eq. 4.139); the convective constant is a separate adjustable parameter and does not apply to large-scale rain. The 32 / 15 / 6 / 2 % of PR #147 should not be quoted for it.
+
+### Consequence for the pair's rule (for the coordinator, before the second run)
+This control has rain 314 mm/yr against GPCP's 116: **ratio 2.70, already below the 2.8 of "not the main cause"**. The limits 2.0 and 2.8 were set from 3.16. With this control the rule cannot return "not the main cause" even if rain
+evaporation does nothing. Question 142.
+
+### Code review (medium), four findings, all fixed
+The rain check weighted the model's equal months with Gregorian lengths (≤ 4 mm/yr); reading 1 could say "for" while its "against" also held (now the transport is split in both, and a conflict is printed as "both"); a month in two folders
+kept only the last one's humidity rates; a second run into the same folder left old months behind (now removed, and a folder reaching past the start is refused). The year ran with the binary of commit bf94ab1, before the last fix, which does
+not touch the model or the numbers. The every-step check was added to the tool **after** the evaporation check had failed; the fixed check is still printed beside it.
+
+### Not done, not known
+- One year; no second year to separate chance from PR #72. No reference budget (ERA5 tendencies): the budget shows what balances what in the model, not which term is wrong. No rain evaporation written, no tuning, no change of a default, criterion or SPEC.md.
+
+### Reproduce
+`cases/bench/q141/gate_budget_t42.toml` (command in its head); `tools/water_budget.py saved | budget out/q141/year | figure`; self-test `tools/test_water_budget.py`. All regions: `out/water_budget/budget.txt`, `saved.txt`. Changing one key of that case gives the second run.
+Figure (opened): `docs/figures/P8/water_budget_dry_land.png`, vapour and heat by process in four layers, driest class beside wetter land. The largest vapour bars of the driest class are mixing up from the boundary layer and transport out of the lower
+layer; over wetter land convection and condensation take that place; the numerical terms are invisible for vapour.
+
+### In plain language
+We let the model write down, for a whole year, what every part of it does to the moisture and the heat of the air. The bookkeeping is exact. But this year's deserts were drier than in the earlier years we compared with (the Sahara got 172 mm instead of
+about 225), and we had agreed to stop and ask in that case. Most likely it is ordinary weather luck, because the two years start alike and drift apart like two weather forecasts; we have not proved it. What the books show, if the year is accepted: turbulence near the hot ground lifts
+moisture high into the air; there almost nothing removes it except rain; and that rain forms high up in air that is usually dry, where in reality much of it would evaporate again. The deserts are not wet because the rain belts sit in the wrong
+place: the excess is spread over all seasons and both sides of the dry belt.
+
 ## Open questions for the owner
 
 Latest ruling each; history in [open-questions.md](progress/open-questions.md), closed ones in
 [closed-questions.md](progress/closed-questions.md).
+
+142. **May the budget year be read, and what are the limits of the rain-evaporation pair?** (entry "2026-12-22 — P7: water and heat budget by process of the gate Earth"). (i) The year's rain lies outside the saved range in 8 of 12 regions (driest class
+    below 60° 316 mm/yr against 342–367; Sahara 172 against 217–228); no fault found, and two of the three saved values are multi-year means. Options: **(a)** accept it as an ordinary year, the readings stand; **(b)** a second year
+    (2 h 20 min on 4 threads), continued from this one, and read the mean; **(c)** reject it. (ii) This control's ratio to GPCP is 2.70, below the pair's limit of 2.8 before anything is changed, so the limits must be set again, relative to the control.
+    My recommendation: (b), and the same two years for the run with rain evaporation, with the limits as a fraction of the control's rain: two years also halve the variance of the pair's difference. **Open.**
 
 140. **Coupled Earth: is the 0.02 K/yr trend gate tight enough for the products built from c5's state?** (for the
     coordinator; entry "2026-12-19 (Q56-6)", section "Coupled segment c5", 2026-12-21). Measured only, no threshold

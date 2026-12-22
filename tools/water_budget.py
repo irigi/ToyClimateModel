@@ -24,7 +24,8 @@ ROOT = pathlib.Path(__file__).resolve().parent.parent
 OUT = ROOT / "out" / "water_budget"
 DATA = pathlib.Path(os.environ.get("TOYCLIM_DATA", "/home/blue-whale/Projects/ToyClimateModel"))
 G, YEAR, CP, KAPPA = 9.80616, 365.25 * 86400, 1004.64, 287.04 / 1004.64
-MLEN = np.array([31, 28.25, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31])
+MLEN = np.array([31, 28.25, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31])  # of the observation
+MONTH = YEAR / 12  # of the model, whose calendar has twelve equal months [s]
 BOXES = [("Sahara", 18, 30, -10, 30), ("Arabia", 18, 28, 42, 55), ("central Asia", 36, 48, 52, 80),
          ("Australia", -30, -20, 120, 140), ("SW US", 30, 40, -120, -105), ("southern Africa", -30, -18, 14, 28)]
 # layers by half levels of sigma
@@ -220,7 +221,7 @@ def saved():
     lat, lon, w, obs, land, reg = observed()
     q56 = DATA / "out/q56"
     run = q56 / "gate_view"
-    p = np.load(run / "climatology/monthly_precip.npy").astype(float) * MLEN[:, None, None] * 86400
+    p = np.load(run / "climatology/monthly_precip.npy").astype(float) * MONTH
     axis = dry_axis(obs.sum(0), land, lat)
     warm, pole = season_flank(lat, axis)
     res = {"axis_lat": [float(lat[a]) for a in axis], "excess": {}, "wind": {}}
@@ -307,8 +308,7 @@ def rate_bins(edges, cold):
 def saved_rain(reg, w):
     """Rain [mm/yr] of the saved years of the same settings: means of years 2-3 and 4-6 and year 7."""
     q = DATA / "out/q56"
-    s = MLEN[:, None, None] * 86400
-    p = {k: (np.load(q / r / "climatology/monthly_precip.npy").astype(float) * s).sum(0)
+    p = {k: (np.load(q / r / "climatology/monthly_precip.npy").astype(float) * MONTH).sum(0)
          for k, r in (("2-3", "t42_cand_x81"), ("2-6", "t42_gate_x81"), ("7", "gate_view"))}
     y = [p["2-3"], (5 * p["2-6"] - 2 * p["2-3"]) / 3, p["7"]]
     return {n: [float((a * w)[m].sum() / w[m].sum()) for a in y] for n, m in reg.items()}
@@ -327,6 +327,7 @@ def budget(run):
     est = {n: {g: np.zeros(26) for g in ("advection_h", "advection_v")} for n in reg}
     mass = {n: np.zeros(26) for n in reg}
     check = {n: np.zeros(7) for n in reg}  # rain, large-scale, convective, evaporation from maps; three from the terms
+    step = {n: np.zeros(3) for n in reg}  # the same three from the model's own diagnostics of every step
     weak = {n: np.zeros((3, 26)) for n in reg}  # far from saturated at 0.5, 0.6, 0.7 and weak
     parts = {n: np.zeros((4, 26)) for n in reg}  # all condensate; weak; mean RH < 0.6; weak at the sea's edge and RH < 0.6
     evap_ = {n: np.zeros((6,)) for n in reg}
@@ -344,6 +345,7 @@ def budget(run):
         q, t = get("vapour_q"), get("heat_t")
         bins = get("vapour_ls_rate")
         cold = t < 273.15
+        diag = get("heat_diag")[[b.h["diag"].index(k) for k in ("precip_ls", "precip_conv", "evap")]]
         nw, nc = rate_bins(b.v["ls_rate_edges"], False), rate_bins(b.v["ls_rate_edges"], True)
         w_ = np.where(cold, bins[:nc].sum(0), bins[:nw].sum(0))
         sea = np.where(cold, bins[:nc].sum(0), bins[: nw - 1].sum(0))
@@ -370,6 +372,7 @@ def budget(run):
             check[n] += [mean(x[m]) * sec for x in (prec, pls, pcv, ev)] + [
                 s * mean((vt[vi[k]] * kg).sum(0)) for k, s in
                 (("large_scale_condensation", -1), ("simplified_betts_miller", -1), ("kprofile_boundary_layer", 1))]
+            step[n] += mean(diag) * sec
             weak[n] += [mean(w_ * kg * (rh[m] < x)) for x in (0.5, 0.6, 0.7)]
             parts[n] += [mean(x) for x in (cond * kg, w_ * kg, cond * kg * (rh[m] < 0.6), sea * kg * (rh[m] < 0.6))]
             evap_[n] += [mean(x * cond_col) for x in lost]
@@ -377,12 +380,15 @@ def budget(run):
                 den_q, den_s = mean((q * dp)[idx].sum(0)), mean((qs * dp)[idx].sum(0))
                 for j, k in enumerate(adv):
                     x, den = (adv[k], den_q) if j < 2 else (-dqs * adv[k], den_s)
-                    hum[n][m, i, j] = 86400 * mean((x * dp)[idx].sum(0)) / den
+                    hum[n][m, i, j] += sec * 86400 * mean((x * dp)[idx].sum(0)) / den
     if (seen <= 0).any() or abs(total / YEAR - 1) > 1e-3:
         print(f"NOT A WHOLE YEAR: {total / 86400:.2f} days; every 'mm/yr' below is for that time only")
+    for n in reg:
+        hum[n] /= np.maximum(seen, 1)[:, None, None]
     res = {"run": str(run), "days": total / 86400, "regions": {}, "rain_saved": saved_rain(reg, w)}
     for n in reg:
-        d = res["regions"][n] = {"vapour": {}, "heat": {}, "estimate": {}, "check": check[n].tolist()}
+        d = res["regions"][n] = {"vapour": {}, "heat": {}, "estimate": {}, "check": check[n].tolist(),
+                               "every_step": step[n].tolist()}
         for name, idx in lay.items():
             d["vapour"][name] = {k: float(x[idx].sum()) for k, x in fields["v"][n].items()}
             d["heat"][name] = {k: float(x[idx].sum() / mass[n][idx].sum() * 86400) for k, x in fields["h"][n].items()}
@@ -404,6 +410,12 @@ def budget(run):
         d["readings"] = readings(d, None)
     for n in reg:
         res["regions"][n]["readings"] = readings(res["regions"][n], res["regions"]["rest"])
+    if seen.all():
+        ps7 = np.load(DATA / "out/q56/gate_view/climatology/monthly_ps.npy").astype(float).mean(0)
+        rh_ = rainless(run, reg, w, level_weights(ps7), True)  # the cells and levels of `saved`
+        for n in reg:
+            res["regions"][n]["rainless_rh"] = {k.split("|")[1]: v["rh"] for k, v in rh_.items() if k.split("|")[2] == n}
+            res["regions"][n]["gpcp"] = float((obs.sum(0) * w)[reg[n]].sum() / w[reg[n]].sum())
     dump(res, "budget.json")
     report(res)
 
@@ -438,26 +450,26 @@ def sinks(d):
 
 def readings(d, wet):
     """The five readings of the plan."""
-    s, so = sinks(d)
+    s = sinks(d)[0]
+    verdict = lambda yes, no: "both" if yes and no else "for" if yes else "against" if no else "between"  # noqa: E731
     out = {}
     # the other sinks, with the transport split: the vertical part (centred estimate) dries where the horizontal part feeds
     vert = sum(d["estimate"][x]["advection_v"] for x in FREE)
-    loss = -sum(v for g in VGROUP if g != "transport" and (v := free(d, "vapour", g)) < 0)
-    split = {"vertical": -vert, "horizontal": vert - free(d, "vapour", "transport")}
-    tot = loss + sum(v for v in split.values() if v > 0)
-    c = s.get("condensation", 0.0)
-    other = max([v for g, v in s.items() if g != "condensation"] + [v / tot for v in split.values()] + [0.0])
-    out["1 no other drying"] = [c, so.get("transport", 0.0), other, "for" if c >= .75 and so.get("transport", 0) >= .75 else
-                                "against" if other >= .5 else "between"]
+    x = {g: free(d, "vapour", g) for g in VGROUP if g != "transport"}
+    x |= {"vertical": vert, "horizontal": free(d, "vapour", "transport") - vert}
+    loss, gain = -sum(v for v in x.values() if v < 0), sum(v for v in x.values() if v > 0)
+    c, other = -x["condensation"] / loss, max(-v / loss for g, v in x.items() if g != "condensation")
+    source = (max(x["vertical"], 0) + max(x["horizontal"], 0)) / gain
+    out["1 no other drying"] = [c, source, other, verdict(c >= .75 and source >= .75, other >= .5)]
     e, ab = d["evaporated"]["0.8 while raining"], d["above_0.65"]
-    out["2 no rain evaporation"] = [e, ab, "for" if ab >= .5 and e >= .25 else "against" if e < .1 else "between"]
+    out["2 no rain evaporation"] = [e, ab, verdict(ab >= .5 and e >= .25, e < .1)]
     if wet is not None:
         k = s.get("convection", 0.0)
         kw = sinks(wet)[0].get("convection", 0.0)
-        out["3 convection dries too little"] = [k, kw, "for" if k < .1 and kw >= .3 else "against" if k >= kw else "between"]
+        out["3 convection dries too little"] = [k, kw, verdict(k < .1 and kw >= .3, k >= kw)]
     r = -free(d, "heat", "radiation")
     lat_, desc = free(d, "heat", "condensation") / r, free(d, "heat", "vertical motion") / r
-    out["4 weak subsidence"] = [lat_, desc, "for" if lat_ >= .5 else "against" if desc >= .75 else "between"]
+    out["4 weak subsidence"] = [lat_, desc, verdict(lat_ >= .5, desc >= .75)]
     x = d["store"]["weak and dry"][1]
     out["5 cloud store"] = [x, "for" if x >= 1 / 3 else "against" if x < .1 else "partly"]
     return out
@@ -478,14 +490,16 @@ def report(res):
     print(f"{res['days']:.2f} days\n\nRAIN [mm/yr]: this year | saved years 2-3, 4-6, 7 | inside their range")
     for n, d in R.items():
         s, p = res["rain_saved"][n], d["check"][0]
-        print(f"{n}: {p:.0f} | " + " ".join(f"{x:.0f}" for x in s) + f" | {'yes' if min(s) <= p <= max(s) else 'NO'}")
-    print("\nCLOSURE: largest |residual| per region: vapour [mm/yr], heat [K/day]; terms / maps: large-scale, convective, evaporation [mm/yr]")
+        print(f"{n}: {p:.0f} | " + " ".join(f"{x:.0f}" for x in s) + f" | {'yes' if min(s) - .5 <= p <= max(s) + .5 else 'NO'}")
+    print("\nCLOSURE: largest |residual| per region: vapour [mm/yr], heat [K/day]; terms / maps (6-hourly samples) / every step: "
+          "large-scale, convective, evaporation [mm/yr]; ok against the maps, against every step")
     for n, d in R.items():
         rv, rh = (max(abs(x["residual"]) for x in d[k].values()) for k in ("vapour", "heat"))
         c = d["check"]
-        ok = all(abs(a - b) <= max(5, .02 * abs(b)) for a, b in zip(c[4:], c[1:4]))
+        good = lambda x: "ok" if all(abs(a - b) <= max(5, .02 * abs(b)) for a, b in zip(c[4:], x)) else "FAIL"  # noqa: E731
+        e = d["every_step"]
         print(f"{n}: {rv:.1e} {'ok' if rv <= TOL_MM_YR else 'FAIL'}, {rh:.1e} {'ok' if rh <= TOL_K_DAY else 'FAIL'} | "
-              + ", ".join(f"{a:.1f} / {b:.1f}" for a, b in zip(c[4:], c[1:4])) + f" {'ok' if ok else 'FAIL'}")
+              + ", ".join(f"{a:.1f} / {b:.1f} / {s:.1f}" for a, b, s in zip(c[4:], c[1:4], e)) + f" {good(c[1:4])}, {good(e)}")
     for k, u in (("vapour", "mm/yr"), ("heat", "K/day")):
         for n, d in R.items():
             gs = list(next(iter(d[k].values())))
@@ -508,6 +522,11 @@ def report(res):
         s, e = d["store"], d["evaporated"]
         print(f"{n}: {d['above_0.65']:.2f} | {s['weak']:.2f} | {s['dry']:.2f} | " + " ".join(f"{x:.2f}" for x in s["weak and dry"])
               + f" | {s['weak (sea) and dry']:.2f} | " + " ".join(f"{e[f'{x} while raining']:.2f} ({e[f'{x} all the time']:.2f})" for x in (.7, .8, .9)))
+    if "rainless_rh" in R["rest"]:
+        print("\nFOR THE PAIR: rain of every step [mm/yr], GPCP, ratio | column relative humidity on rainless days (24 h; proxy)")
+        for n, d in R.items():
+            p, r = sum(d["every_step"][:2]), d["rainless_rh"]
+            print(f"{n}: {p:.0f} {d['gpcp']:.0f} {p / d['gpcp']:.2f} | {r['24 h']:.3f}; {r['proxy']:.3f}")
     print("\nREADINGS")
     for n, d in R.items():
         print(n + ": " + "; ".join(f"{k}: " + " ".join(f"{v:.2f}" if isinstance(v, float) else v for v in x) for k, x in d["readings"].items()))
@@ -527,10 +546,14 @@ def figure():
     hg = ["horizontal advection", "vertical motion", "radiation", "boundary layer mixing", "convection", "condensation",
           "diffusion", "other numerics"]
     cols = [("vapour", "driest <60°", vg), ("vapour", "rest", vg), ("heat", "driest <60°", hg), ("heat", "rest", hg)]
-    name = {"driest <60°": "driest land (observed < 250 mm/yr, below 60°)", "rest": "wetter land (observed ≥ 500 mm/yr)"}
-    fig, axs = plt.subplots(4, 4, figsize=(14, 9), gridspec_kw={"wspace": 0.12, "hspace": 0.18, "width_ratios": [1, 1.3, 1, 1]})
+    name = {"driest <60°": "driest land, below 60°\n(observed < 250 mm/yr)", "rest": "wetter land\n(observed ≥ 500 mm/yr)"}
+    fig, axs = plt.subplots(4, 5, figsize=(14, 9), gridspec_kw={"wspace": 0.05, "hspace": 0.18,
+                                                                "width_ratios": [1, 1, 0.55, 1, 1]})
+    for ax in axs[:, 2]:
+        ax.set_axis_off()  # room for the names of the heat terms
+    axs = axs[:, [0, 1, 3, 4]]
     for j, (k, n, gs) in enumerate(cols):
-        big = max(abs(R[n][k][r][g]) for r, _ in rows for g in gs) * 1.45
+        big = max(abs(R[n][k][r][g]) for r, _ in rows for g in gs) * 1.6
         for i, (r, s) in enumerate(rows):
             ax, v = axs[i, j], [R[n][k][r][g] for g in gs]
             y = np.arange(len(gs))[::-1]
@@ -548,10 +571,10 @@ def figure():
             if i == 0:
                 ax.set_title(("Vapour, mm/yr" if k == "vapour" else "Heat, K/day") + "\n" + name[n], loc="left", fontsize=8.5)
             if j == 0:
-                ax.text(-1.02, 0.5, f"{r}\nσ {s}", transform=ax.transAxes, ha="center", va="center", rotation=90, fontsize=9)
+                ax.text(-0.85, 0.5, f"{r}\nσ {s}", transform=ax.transAxes, ha="center", va="center", rotation=90, fontsize=9)
     h = [plt.Rectangle((0, 0), 1, 1, color=c) for c in (gain, loss)]
-    fig.legend(h, ["adds vapour or heat", "removes it"], loc="upper right", ncol=2, frameon=False, bbox_to_anchor=(0.9, 0.99))
-    fig.suptitle("Gate Earth, T42, model year 7: what each process does to each layer (bar lengths compare within a column)",
+    fig.legend(h, ["adds vapour or heat", "removes it"], loc="upper right", ncol=2, frameon=False, bbox_to_anchor=(0.9, 0.955))
+    fig.suptitle("Gate Earth, T42, one year (control of question 141): what each process does to each layer (bar lengths compare within a column)",
                  x=0.06, y=0.975, ha="left", fontsize=11)
     f = ROOT / "docs/figures/P8/water_budget_dry_land.png"
     f.parent.mkdir(parents=True, exist_ok=True)

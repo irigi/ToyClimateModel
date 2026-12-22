@@ -1164,6 +1164,7 @@ fn run_model(config: &Config, out: &Path, restart_dir: Option<&Path>) -> Result<
                             cal.clone(),
                             c.start.seconds(),
                             on,
+                            &clim_dir,
                         );
                         budget_months = Some(b.map_err(anyhow::Error::msg)?);
                     }
