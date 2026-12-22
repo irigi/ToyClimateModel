@@ -9739,6 +9739,25 @@ Nearly all of it is drawn from air that blows in from elsewhere, and it falls fr
 day in eleven in the Sahara, against one in thirty in reality. Once the air is that damp, the model rains only a little more than it should. Also, rain in the model never dries up on its way down, although over a desert
 much of it should. We cannot yet say which of these two faults matters more. That needs a new experiment, which has not been started. Making the ground hold or release water differently would not cure it.
 
+## 2026-12-22 (2) — Coordinator rulings: rain evaporation, scope and control fixed before the three test years; go given (branch `coord-rulings-2026-12-22b`, docs only)
+
+### Question 143 and the go for the three test years (16:24; the run does not exist)
+Built on branch `rain-evaporation` (86f7c03) by the owner's decision of 15:45; off by default. **Checked by the coordinator in the files:** the scheme's code against the formula the builder transcribed; the case against
+its control (the one physics key; length, start of the averages and text besides); the limits in `tools/rain_evap_pair.py` against the recorded rule; the frozen binary's checksum; the expected number committed (da34a05,
+15:57) before the first 3-D step with the scheme (16:05–16:07). Not repeated: the bitwise comparison, the column tests and the source's page.
+- **Question 143, scope: large-scale rain and snow only, as built.** The convection scheme relaxes the layer to a reference humidity and pays for the moistening from its own rain, and the published convective constant
+  belongs to another scheme and is printed with conflicting values. Choosing one would be fitting.
+- **Written before the run, because of this scope:** in the 5-day test the convective rain of the globe rose from 0.48 to 0.97 mm/day. Rain that moves from the large-scale to the convective kind escapes the scheme.
+  Convective and large-scale rain of the driest class are therefore reported beside the verdict. The verdict itself uses the total rain, as fixed.
+- **Reference of the humidity limit: 0.328**, the mean of the two control years with hourly rain (0.331 and 0.325). The limit stays +0.024. This fills a gap in the rule; no limit is changed.
+- **Expected number:** 57 % of the large-scale rain of the driest class evaporates on the way down (± 2, sampling only). It replaces the 42 % and 87 % above, which left out the source's factor (1 − cloud fraction).
+  It is the loss of falling rain, not the expected drop at the ground.
+- **Limit on other planets, stated in the code:** the constant holds the size and fall speed of water drops near 1 bar and 9.8 m s⁻². This has to be weighed before any default is considered.
+- **Go:** three years, 4 threads, limit 16 h, frozen binary. No further run after the result is seen. Switching it on by default is the owner's separate decision.
+
+### Merge orders, continued
+- 16:06: #145, #146, #147, #148 ordered in this sequence (heads 291b1ec, 8ea60a3, 07c5095, 1d1286f), all checks green.
+
 ## Open questions for the owner
 
 Latest ruling each; history in [open-questions.md](progress/open-questions.md), closed ones in
