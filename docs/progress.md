@@ -9020,11 +9020,159 @@ surface budget by latitude and no monthly split of the transport beyond the late
 **Validation, tolerances fixed now:** at 0° the transport must close at the north pole within 0.05 PW (0.1 W m⁻² of global mean) after storage, residual and ice cap; the global and band means of the entry
 2026-12-22 (3) must come back to their last printed digit; the offline all-sky radiation of the last restart must give the last `diagnostics.csv` row's global OLR and ASR within 1 W m⁻².
 
+### Validation (all passed)
+
+| Check | Result | Limit |
+|---|---|---|
+| 0°: transport left at the north pole after storage (−0.18), closure residual (−0.13) and ice cap (0.49 W m⁻²) | +0.0035 PW; other cases at most 0.0031 | 0.05 PW |
+| Global T_s, equator and pole rows, mean ice cover, the 54° band table of entry 2026-12-22 (3) | every printed digit returns | last digit |
+| Last restart, offline all-sky radiation against the last `diagnostics.csv` row, five cases | OLR within 0.15, ASR within 0.88; clear sky OLR within 0.03, ASR within 0.01 W m⁻² | 1 W m⁻² |
+| Clear-sky estimate against the daily global means, by month | OLR rms 0.14–1.04 (largest 1.8), ASR rms 0.07–0.21 W m⁻² | none set |
+| Clear-sky OLR estimate against the restart states, by band | equator within 1.5; poles within 4.6 (0°, 23.5°, 54°, 90°) and 6.9 W m⁻² (60°) | none set |
+
+The first check is partly by construction (the closure residual is the global remainder of the same budget); it tests the 6-hourly samples and the storage by row.
+**Three changes to the plan, made after these checks and before the results were read:** (1) scaling the restarts' humidity profile gave supersaturated polar columns and a clear-sky OLR up to
+22 W m⁻² too low there at the equinox; now the profile of relative humidity is scaled and capped at saturation. (2) A zonal-mean column emits 0.4–6 W m⁻² less than the row's columns; the difference
+measured on the restarts is added. (3) A humidity swap was added (below).
+**Weak point:** T850 stands for the whole air column in the monthly storage; the true global value (daily rows) is up to 9 W m⁻² larger in single months. Monthly "air brings" and monthly transport
+are therefore rough (about ±1–2 PW mid-latitude); the annual ones are not affected.
+
+### Annual budget by band [W m⁻²]
+
+C = heat brought in by the air (− = exported), corrected for storage and residual. CRE = effect of clouds (estimate); G = σT_s⁴ − OLR. "n.e." = not equilibrated.
+
+| Case, band | T_s [K] | Insolation | ASR | Albedo | OLR | N | C | of it latent / dry | Cloud cover | Vapour [kg m⁻²] | G | CRE SW / LW |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| **0°** n.e. 0–10 | 302.3 | 432.0 | 292.7 | 0.323 | 249.3 | +43.4 | −43.8 | +63.3 / −107.1 | 0.71 | 49.1 | 224.0 | −89 / +33 |
+| 10–30 | 297.1 | 408.9 | 316.7 | 0.225 | 259.2 | +57.5 | −57.8 | −94.6 / +36.8 | 0.53 | 27.9 | 182.5 | −43 / +24 |
+| 30–60 | 281.3 | 314.8 | 180.8 | 0.426 | 203.8 | −23.0 | +22.8 | +27.8 / −5.0 | 0.72 | 14.5 | 152.8 | −80 / +38 |
+| 60–80 | 255.2 | 160.4 | 54.2 | 0.662 | 172.8 | −118.6 | +114.6 | +19.4 / +95.2 | 0.61 | 4.4 | 68.2 | −8 / +18 |
+| 80–90 | 244.6 | 61.0 | 19.2 | 0.686 | 158.5 | −139.3 | +133.0 | +12.3 / +120.7 | 0.67 | 2.9 | 44.5 | −4 / +13 |
+| **23.5°** n.e. 0–10 | 300.7 | 414.5 | 286.3 | 0.309 | 250.2 | +36.1 | −36.0 | +41.5 / −77.5 | 0.71 | 41.5 | 213.6 | −79 / +31 |
+| 10–30 | 296.7 | 394.4 | 303.6 | 0.230 | 257.6 | +46.0 | −45.8 | −67.0 / +21.3 | 0.54 | 26.8 | 181.7 | −43 / +24 |
+| 30–60 | 285.3 | 314.9 | 191.0 | 0.394 | 207.7 | −16.7 | +17.2 | +19.5 / −2.3 | 0.73 | 16.5 | 168.3 | −81 / +41 |
+| 60–80 | 266.3 | 205.1 | 92.9 | 0.547 | 187.5 | −94.6 | +95.6 | +19.3 / +76.3 | 0.59 | 6.8 | 99.2 | −20 / +24 |
+| 80–90 | 258.3 | 177.4 | 62.3 | 0.649 | 175.2 | −112.9 | +109.6 | +13.7 / +96.0 | 0.64 | 4.9 | 79.5 | −8 / +20 |
+| **54°** n.e. 0–10 | 288.1 | 350.0 | 233.8 | 0.332 | 226.2 | +7.6 | −7.5 | −13.1 / +5.5 | 0.85 | 15.1 | 164.5 | −71 / +30 |
+| 10–30 | 289.0 | 343.0 | 217.9 | 0.365 | 223.1 | −5.2 | +5.3 | +8.6 / −3.3 | 0.83 | 17.6 | 172.5 | −81 / +36 |
+| 30–60 | 295.7 | 334.4 | 207.3 | 0.380 | 212.0 | −4.7 | +4.3 | +4.1 / +0.2 | 0.80 | 31.7 | 222.0 | −85 / +53 |
+| 60–80 | 302.5 | 345.7 | 220.3 | 0.363 | 208.7 | +11.6 | −12.5 | −10.0 / −2.6 | 0.78 | 50.0 | 266.6 | −82 / +58 |
+| 80–90 | 304.3 | 350.6 | 229.6 | 0.345 | 209.8 | +19.9 | −20.5 | −21.3 / +0.8 | 0.77 | 54.1 | 277.3 | −77 / +57 |
+| **60°** 0–10 | 285.6 | 334.6 | 216.2 | 0.354 | 217.7 | −1.5 | +1.4 | −10.7 / +12.1 | 0.85 | 12.8 | 159.5 | −74 / +33 |
+| 10–30 | 286.9 | 331.7 | 206.5 | 0.378 | 216.3 | −9.9 | +9.8 | +10.2 / −0.4 | 0.87 | 16.2 | 167.9 | −82 / +40 |
+| 30–60 | 296.2 | 342.3 | 221.2 | 0.354 | 221.3 | −0.0 | −0.1 | +3.5 / −3.7 | 0.78 | 37.0 | 216.0 | −78 / +48 |
+| 60–80 | 304.9 | 367.3 | 238.7 | 0.350 | 217.5 | +21.1 | −20.9 | −15.5 / −5.4 | 0.78 | 65.9 | 273.4 | −84 / +56 |
+| 80–90 | 306.8 | 374.9 | 251.2 | 0.330 | 218.4 | +32.8 | −32.6 | −25.6 / −6.9 | 0.78 | 72.1 | 284.7 | −78 / +56 |
+| **90°** 0–10 | 280.1 | 281.3 | 187.1 | 0.335 | 204.4 | −17.4 | +17.4 | −10.6 / +28.0 | 0.83 | 8.1 | 144.7 | −56 / +36 |
+| 10–30 | 282.8 | 308.0 | 186.3 | 0.395 | 206.6 | −20.3 | +20.3 | +12.1 / +8.2 | 0.86 | 12.6 | 156.2 | −80 / +42 |
+| 30–60 | 296.5 | 367.0 | 239.7 | 0.347 | 234.4 | +5.4 | −5.4 | +10.0 / −15.3 | 0.74 | 47.6 | 205.0 | −82 / +39 |
+| 60–80 | 309.0 | 418.6 | 286.1 | 0.317 | 236.0 | +50.1 | −50.1 | −43.3 / −6.8 | 0.77 | 108.1 | 282.1 | −85 / +44 |
+| 80–90 | 311.7 | 432.1 | 293.6 | 0.321 | 228.3 | +65.3 | −65.8 | −38.8 / −27.0 | 0.79 | 125.0 | 308.3 | −90 / +48 |
+
+Every row and band, annual and monthly: `docs/figures/P7/q168_heat_budget.csv` (month 1 begins at the northern spring equinox).
+Peak annual transport: ±6.6 PW at 33° (0°), +5.0 / −5.4 at 33° (23.5°), poleward; −0.45 at 55° N (54°), −1.09 at 44° N (60°), −2.59 at 39° N (90°), equatorward, mirrored in the south.
+
+### Where the pole − equator difference comes from [W m⁻², 80–90° minus 0–10°]
+
+Exact account of σT_s⁴ (ASR = insolation + albedo part; no estimate in it):
+
+| ε | ΔT_s | ΔσT_s⁴ | insolation | albedo | heat brought (−N) | greenhouse G |
+|---|---|---|---|---|---|---|
+| 0 n.e. | −57.7 K | −270.4 | −183.9 | −89.6 | +182.7 | −179.5 |
+| 23.5 n.e. | −42.4 | −209.1 | −123.5 | −100.5 | +149.0 | −134.1 |
+| 54 n.e. | **+16.2** | +96.5 | +0.4 | −4.6 | −12.2 | **+112.8** |
+| 60 | +21.2 | +126.0 | +26.6 | +8.5 | −34.3 | +125.2 |
+| 90 | +31.6 | +187.5 | +101.4 | +5.1 | −82.6 | +163.6 |
+
+Most of G is the answer of the longwave to a warmer, moister column, not a push. The emitted longwave separates the two: OLR must change by ΔASR − ΔN, and what temperature does not do is done by
+relative humidity (clear-sky OLR of the equator's column with the poles' relative humidity and the reverse, equinox states, mean of the two) and by the clouds' longwave effect:
+
+| ε | sunlight, clear sky | clouds, shortwave | transport | relative humidity | clouds, longwave | sum | OLR change by temperature alone (swap, two ways) |
+|---|---|---|---|---|---|---|---|
+| 54 n.e. | +1.4 | −5.6 | −12.2 | +11.3 (9.6 to 13.1) | **+26.5** | +21.5 | +24.3 / +20.9 |
+| 60 | +38.6 | −3.5 | −34.3 | +9.8 (8.4 to 11.2) | +22.8 | +33.4 | +36.9 / +34.1 |
+| 90 | **+140.9** | −34.4 | −82.6 | +14.8 (8.2 to 21.5) | +11.8 | +50.5 | +57.4 / +44.1 |
+
++ favours warm poles. The last two columns are found separately and agree within 7 W m⁻². At 0° and 23.5° sunlight with the ice (−359, −295) decides and transport (+183, +149) opposes; relative humidity −0.7, +1.7.
+
+### By month (local calendar, month 1 begins at the local spring equinox; both hemispheres averaged) [W m⁻²]
+
+| | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 | 12 |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| **54° n.e., poles** T_s [K] | 297.0 | 297.8 | 302.7 | 308.4 | 311.8 | 311.7 | 309.4 | 306.8 | 304.6 | 302.6 | 300.5 | 298.5 |
+| ASR | 111 | 474 | 774 | 761 | 490 | 140 | 4 | 0 | 0 | 0 | 0 | 3 |
+| OLR | 175 | 216 | 250 | 258 | 250 | 229 | 224 | 209 | 190 | 176 | 172 | 169 |
+| slab takes up | −72 | +228 | +471 | +375 | +128 | −123 | −204 | −186 | −161 | −153 | −162 | −140 |
+| air brings (rough) | +2 | −1 | −3 | −67 | −77 | −48 | −23 | −15 | −10 | 0 | −7 | +12 |
+| cloud cover | 0.89 | 0.52 | 0.40 | 0.56 | 0.73 | 0.82 | 0.81 | 0.85 | 0.89 | 0.92 | 0.94 | 0.94 |
+| CRE LW (estimate) | 83 | 37 | 13 | 13 | 26 | 47 | 50 | 61 | 78 | 91 | 92 | 93 |
+| CRE SW (estimate) | −127 | −190 | −150 | −166 | −179 | −102 | −3 | 0 | 0 | 0 | 0 | −3 |
+| **54° n.e., equator** T_s [K] | 287.7 | 288.4 | 288.5 | 288.0 | 288.0 | 288.5 | 289.2 | 289.4 | 288.7 | 287.4 | 286.7 | 286.9 |
+| ASR | 317 | 265 | 219 | 214 | 250 | 281 | 263 | 211 | 145 | 142 | 210 | 289 |
+| OLR | 237 | 229 | 231 | 223 | 213 | 212 | 214 | 228 | 232 | 232 | 230 | 233 |
+| cloud cover | 0.82 | 0.85 | 0.79 | 0.85 | 0.90 | 0.90 | 0.89 | 0.83 | 0.79 | 0.84 | 0.86 | 0.84 |
+| CRE LW (estimate) | 20 | 28 | 27 | 33 | 43 | 45 | 44 | 32 | 25 | 24 | 24 | 21 |
+| CRE SW (estimate) | −65 | −77 | −63 | −67 | −92 | −101 | −94 | −65 | −46 | −49 | −65 | −68 |
+| **60°, poles** T_s [K] | 299.0 | 300.0 | 305.2 | 311.5 | 315.4 | 315.0 | 311.8 | 308.9 | 306.6 | 304.6 | 302.6 | 300.6 |
+| ASR / OLR | 118/180 | 528/226 | 846/257 | 840/264 | 534/256 | 143/234 | 3/243 | 0/229 | 0/204 | 0/183 | 0/174 | 3/172 |
+| CRE LW (estimate) | 83 | 36 | 15 | 17 | 32 | 52 | 39 | 50 | 70 | 89 | 97 | 96 |
+| **60°, equator** T_s [K] | 285.3 | 286.2 | 286.2 | 285.6 | 285.5 | 285.9 | 286.6 | 286.8 | 286.0 | 284.7 | 283.9 | 284.3 |
+| ASR / OLR | 311/229 | 250/221 | 187/217 | 180/208 | 229/204 | 269/205 | 254/208 | 197/221 | 122/229 | 110/220 | 198/223 | 288/228 |
+| **90°, poles** T_s [K] | 302.9 | 304.3 | 310.1 | 317.0 | 321.6 | 321.2 | 317.9 | 314.3 | 311.3 | 308.6 | 306.5 | 304.5 |
+| ASR / OLR | 138/186 | 607/230 | 987/265 | 1011/272 | 617/254 | 158/232 | 3/248 | 0/242 | 0/230 | 0/217 | 0/186 | 2/179 |
+| CRE LW (estimate) | 80 | 36 | 12 | 14 | 36 | 54 | 32 | 35 | 47 | 56 | 84 | 91 |
+| **90°, equator** T_s [K] | 280.3 | 281.4 | 281.1 | 279.8 | 279.6 | 280.4 | 281.3 | 281.6 | 280.5 | 278.7 | 277.9 | 278.7 |
+| ASR / OLR | 324/218 | 224/205 | 108/201 | 108/196 | 221/194 | 281/197 | 255/200 | 172/211 | 38/206 | 36/198 | 178/208 | 303/218 |
+
+### What the numbers say, and what they do not
+
+- **54° (n.e.), measured:** insolation (+0.4), planetary albedo (−4.6) and transport (−12.2) do not make the poles warmer; the last two work against it. The poles give 20 W m⁻² to the
+  air, almost all as vapour. What is left is the longwave: at equal temperature the poles would emit less, because of clouds (+26.5, estimate) and moister air (+11, equinox states only).
+- **When:** the polar cloud longwave effect is 78–93 W m⁻² in the dark and dim months 9–1 (cover 0.89–0.94), when clouds cost little or no sunlight, and 13 W m⁻² in the two sunniest months, when cover falls to 0.40–0.56. The slab
+  carries the summer's sunlight through: it takes up 471 W m⁻² in month 3 and gives back 123–204 in months 6–12.
+- **The equator at 54° (n.e.) and 60°:** nearly in local balance (N +7.6 and −1.5). Clouds take 71–74 W m⁻² of sunlight and give back 30–33: net −41 at both, against −20 and −22 at the poles.
+- **90°:** sunlight is the largest term (+141 clear sky); clouds in the shortwave (−34) and transport (−83) reduce the contrast; the clouds' longwave part is only +12.
+- **Not a root cause.** Clouds and humidity answer to the temperature and the circulation, so the account names the terms that hold the pattern up, not what set it up. What remains open: whether the clouds' longwave contrast
+  (i) sustains the warm poles or (ii) follows from them, and the same for the dry equator. **The one measurement that would decide the first:** a 54° run in which the longwave sees the same clouds
+  at every latitude, to equilibrium (question 235). Not started.
+
+### Against the paper (Fig. 3 ±2 K; Fig. 6a read at 400 dpi, ±0.2 PW; hemispheres averaged)
+
+| | T_s equator, paper / model | T_s poles | transport near 10° (+ = toward the pole) | 47–64° | peak |
+|---|---|---|---|---|---|
+| 0° n.e. | 304 / 303 | 210–215 / 242 | ≈ +0.8 / +1.8 PW | – | +8.3 at 42° / +6.6 at 33° |
+| 60° | 300 / 286 | 308 / 307 | −0.6 / −0.05 | −0.9 / −1.0 to −0.6 | −0.9 at 47–64° / −1.07 at 44° |
+| 90° | 296 / 280 | 317 / 312 | −2.35 / −0.74 | −1.9 / −2.4 to −1.4 | −2.8 at 14° / −2.6 at 39° |
+
+- The paper's "nearly zero at θ = 60°" is 0.9 PW equatorward in its own figure: outside the tropics the transports agree to 0.1–0.5 PW. They differ **inside** the tropics: into the belt 0–10° the paper's air would bring about 14 (60°)
+  and 54 W m⁻² (90°), ours 1 and 17 (±5 from the reading).
+- Caution: the paper's 0° curve stays within 0.5 PW of zero out to 8° (ours +1.4 there), little for a strongly heated equator; its values may be a direct product of
+  winds and energy, not a budget (not stated). So this is a lead for the 14–16 K cold equator, not its cause. The paper prints no OLR, albedo or cloud numbers, so the rest cannot be compared.
+- Fig. 6a "month 3" (60°: −6.2 PW at 8° N, 90°: −9.5 at 14° N) lies near our month 4 (−5.4 at 8° N and −9.2 at 8° N), not our month 3 (−1.1, −4.4). The paper does not say when its month 1 begins; ours are rough. Recorded only.
+
+**Other saved runs, same tool:** years 1–10 (climatology of years 6–10) give the same annual account: at 54° (n.e.) G +116.8, transport −13.2, albedo −4.8, insolation +0.4 of +99.3. The older 60° run (older defaults, `out/q39b/runs/lin15_o60`): +122.8 = +27.8 insolation
++13.6 albedo −40.4 transport +121.8 G; equator 288.1 K, albedo 0.330.
+
+**Figure** `docs/figures/P7/q168_heat_budget.png` (opened), four panels. a: annual transport by latitude; 0° and 23.5° reach ±5 to 6.6 PW poleward, 54° stays within 0.5 PW, 60° and 90° run equatorward to 1.1 and 2.6 PW.
+b: the five terms of the second table as bars for 54, 60 and 90°; sunlight grows from +1 to +141, transport from −12 to −83, the clouds' longwave part shrinks from +27 to +12. c, d: 54°, equator and poles by month: at the
+equator absorbed sunlight swings about a flat OLR; at the poles it peaks at 770 W m⁻² in months 3–4 and is zero from month 8 to 11, while the clouds' longwave effect rises to 93.
+
+**Interpreted, not measured:** that G is mostly the answer to temperature; the split of OLR uses equinox states for humidity and an annual estimate for clear sky (poles up to 7 W m⁻² off at the equinox).
+**Not done:** no surface budget by latitude and no direct clear-sky maps (not saved: one more model year from the day-7200 restarts with `olr_cs asr_cs shf lhf rlus rlds sfc_net` as monthly maps would give them,
+about 25 minutes per case at 4 threads by the continuation's wall times); no monthly dry transport; the eddy share is in the tool's output only. `scripts/check` not run locally (it builds Rust; the CI runs it). No Rust file touched.
+
+**Files touched:** `tools/tilt_budget.py` (new; `--self-test`), `tools/README.md`, `docs/figures/P7/q168_heat_budget.{png,csv}`, `docs/progress.md`.
+
 ## Open questions for the owner
 
 Latest ruling each; history in [open-questions.md](progress/open-questions.md), closed ones in
 [closed-questions.md](progress/closed-questions.md).
 
+235. **P7, question 168 (a): is the clouds' longwave contrast the cause of the warm poles at 54°, or their consequence?** (for the coordinator; entry
+    2026-12-22 (4)). The saved runs exclude sunlight, albedo and transport as the source of the 16 K at 54° (not equilibrated) and leave the clouds' longwave effect (+27 W m⁻²
+    for the poles) and the drier equator (+11). Deciding measurement: one 54° run in which the longwave radiation sees the same clouds at every latitude (a diagnostic
+    key, off by default, to be built; or an existing one if there is one), to equilibrium. A cheaper first step, no new code: one more year per case from the day-7200 restarts with the
+    clear-sky and surface fluxes as monthly maps (about 25 minutes each at 4 threads), which turns the estimates of the entry into measurements. Neither is started. Nothing waits on it.
 140. **Coupled Earth: is the 0.02 K/yr trend gate tight enough for the products built from c5's state?** (for the
     coordinator; entry "2026-12-19 (Q56-6)", section "Coupled segment c5", 2026-12-21). Measured only, no threshold
     proposed: the rule (SPEC.md §9.5.2, owner 2026-11-21, question 12) passed at c5 by small margins: trend +0.0159
