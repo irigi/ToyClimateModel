@@ -37,6 +37,9 @@ check("fit_levels", np.allclose(d.fit_levels(z, np.array([[2.0], [3.0], [4.0]]),
 e = 611.21 * np.exp(17.502 * 20 / (293.16 - 32.19))
 eps = 287.04 / 461.5
 check("qsat over water", abs(d.qsat(293.16, 9e4) / (eps * e / (9e4 - (1 - eps) * e)) - 1) < 1e-12)
+# the column weights: 550 hPa in all, trapezoid ends, nothing below ground
+sw = d.sat_weights(np.array([[1e5, 8e4]]))[:, 0] * d.G / 100
+check("column weights", np.allclose(sw[5:11, 0], [50, 100, 100, 100, 125, 75]) and np.isclose(sw[:, 0].sum(), 550) and sw[10, 1] == 0)
 # rain evaporation: none in saturated air; in one layer F - ke (1 - RH) sqrt(F) dp / g; dry below a wet base only
 rh, qs, dp = np.array([1.0, 0.5])[:, None], np.array([0.01, 0.01])[:, None], np.full((2, 1), 1e4)
 f = np.array([1e-4])

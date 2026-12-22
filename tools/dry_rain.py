@@ -3,7 +3,7 @@
 the model Earth rains too much over dry land"; the plan and the decision rules there were committed before any result).
 
     python tools/dry_rain.py fetch                 # public reference data into out/dry_rain/ref (about 1.5 GB)
-    python tools/dry_rain.py measure RUN           # every number, printed and written to out/dry_rain/dry_rain.json
+    python tools/dry_rain.py measure RUN --start RUN0   # every number, printed, and out/dry_rain/dry_rain.json
     python tools/dry_rain.py figures               # two figures from that JSON
 
 The run folder is only read. RUN needs monthly climatology maps, the hourly weather stream (precip, precip_conv, uas, u850,
@@ -246,7 +246,7 @@ class Run:
         return [pathlib.Path(f) for f in sorted(glob.glob(str(self.p / f"fields/{n}_[0-9]*.npy")))]
 
 
-def measure(run_path):
+def measure(run_path, start=None):
     r = Run(run_path)
     lat, lon, w = grid()
     obs = np.load(DATA / "reference/derived/t42/pr.npy").astype(float) * MLEN[:, None, None]
@@ -275,7 +275,7 @@ def measure(run_path):
     j15 = np.arange(365)
     hod = by_local_hour(r, hours)
     hourly = sum(a.sum(0, dtype=float) for a in r.hourly("precip")) / len(hours) * YEAR * 86400
-    dstore = stored(r.p) - stored(DATA / "out/q56/t42_gate_x81")  # that run's end is this one's start
+    dstore = stored(r.p) - stored(pathlib.Path(start)) if start else np.full((64, 128), np.nan)
     for n, m in {"global": glob_, **reg}.items():
         d = {"cells": int(m.sum()), "gpcp": mean(obs, m).tolist()}
         d |= {k: mean(v, m).tolist() for k, v in M.items()}
@@ -317,7 +317,7 @@ def measure(run_path):
                 v: float((x[v][:, m] * ok).sum() / ok.sum()) for v in ("sat", "wq", "wqs")}
         d["state"]["ascent_share"] = [float(mean((x["om700"] < -0.1).mean(0), m)) for x in (sn, e15)]
         res["regions"][n] = d
-    res["profiles"] = profiles(sn, e15, reg, w)
+    res["profiles"] = profiles(sn, e15, reg, w, r.monthly("ps").mean(0))
     res["inflow"] = inflow(sn, e15, e5, M, lat, lon, land)
     res["years"] = other_years(reg, mean)
     (OUT / "dry_rain.json").write_text(json.dumps(res, indent=1, default=float))
@@ -369,6 +369,7 @@ def snapshots(r, hours, lat, lon):
     c = {k: np.concatenate(list(r.hourly(k)))[ih] for k in ("uas", "u850", "u250", "vas", "v850", "v250")}
     o = {k: [] for k in ("wq", "wqs", "w", "p24", "p_now", "qu", "qv", "qv_fit", "base", "rh_sub", "sat", "om700", "om500",
                          "ev_1e-5_0.7", "ev_1e-5_0.8", "ev_1e-5_0.9", "ev_0.2e-5_0.8")}
+    sat_m = sat_weights(r.monthly("ps").mean(0))
     o["lev"] = {k: np.zeros((13, 64, 128)) for k in ("q", "t", "rh")}
     for n, s in enumerate(steps):
         q, rh, t, v, om, ps = (np.load(r.p / f"fields/{k}_{s:06d}.npy").astype(float)
@@ -379,7 +380,7 @@ def snapshots(r, hours, lat, lon):
         ql, tl, ol = (fit_levels(lv, p, a) for a in (q, t, om))
         for k, a in (("q", ql), ("t", tl), ("rh", ql / qsat(tl, lv))):
             o["lev"][k] += a / len(steps)
-        for k, a in zip(("sat", "wq", "wqs"), saturation_fraction(ql, tl)):
+        for k, a in zip(("sat", "wq", "wqs"), saturation_fraction(ql, tl, sat_m)):
             o[k].append(a)
         o["om700"].append(ol[9])
         o["om500"].append(ol[7])
@@ -405,13 +406,17 @@ def snapshots(r, hours, lat, lon):
     return {k: np.stack(v) if isinstance(v, list) else v for k, v in o.items()}
 
 
-def saturation_fraction(q, t):
-    """Column relative humidity 850-300 hPa on the 13 levels (axis -3): sum q dp / sum q_sat dp, and the two sums [kg m-2]."""
-    ll = LEVELS.reshape(13, 1, 1) * 100
-    k = slice(5, 11)  # 300, 400, 500, 600, 700, 850 hPa
-    dp = np.gradient(LEVELS[k]).reshape(6, 1, 1)
-    a, b = (q[..., k, :, :] * dp).sum(-3), (qsat(t[..., k, :, :], ll[k]) * dp).sum(-3)
-    return a / b, a * 100 / G, b * 100 / G
+def sat_weights(ps):
+    """Mass [kg m-2] that each of the 13 levels stands for between 850 and 300 hPa (trapezoid rule), 0 for a level below
+    the mean surface pressure ps [Pa]: the same cells and levels then enter the model's and ERA5's sums."""
+    edge = np.clip(np.concatenate([[0], 0.5 * (LEVELS[1:] + LEVELS[:-1]), [2000]]), 300, 850)
+    return np.diff(edge)[:, None, None] * 100 / G * (LEVELS[:, None, None] * 100 < ps)
+
+
+def saturation_fraction(q, t, m):
+    """Column relative humidity 850-300 hPa: sum q m / sum q_sat m with the weights m [13, lat, lon], and the two sums."""
+    a, b = (q * m).sum(0), (qsat(t, LEVELS[:, None, None] * 100) * m).sum(0)
+    return a / b, a, b
 
 
 def era5_2015(lat, ps):
@@ -423,12 +428,12 @@ def era5_2015(lat, ps):
     top = np.concatenate([[0.0], 50 * (LEVELS[1:] + LEVELS[:-1])])[:, None, None]
     bot = np.concatenate([top[1:], [[[2e5]]]])
     dp = np.clip(np.minimum(bot, ps) - top, 0, None) / G
-    qu, qv = [], []
+    qu, qv, sat_m = [], [], sat_weights(ps)
     for d in range(365):
         q, t = a["q"][d].astype(float), a["t"][d].astype(float)
         for k, x in (("q", q), ("t", t), ("rh", q / qsat(t, lv))):
             lev[k] += x / 365
-        sat.append(saturation_fraction(q, t))
+        sat.append(saturation_fraction(q, t, sat_m))
         qu.append((q * a["u"][d] * dp).sum(0))
         qv.append((q * a["v"][d] * dp).sum(0))
     return {"qu": np.stack(qu), "qv": np.stack(qv), "lev": lev, **{k: np.stack([x[i] for x in sat]) for i, k in enumerate(("sat", "wq", "wqs"))}, "om700": a["omega"][:, 9], "om500": a["omega"][:, 7]}
@@ -453,11 +458,15 @@ def by_bin(wv, p, w, edges):
     return {"share": (n / n.sum()).tolist(), "rain": np.where(n > 0, s / np.where(n > 0, n, 1), np.nan).tolist()}
 
 
-def profiles(sn, e15, reg, w):
+def profiles(sn, e15, reg, w, ps):
+    """Region means on the 13 levels, over the cells whose surface lies below the level; and their share of the region."""
     out = {}
     for n, m in reg.items():
-        a = lambda x: ((x[:, m] * w[m]).sum(1) / w[m].sum()).tolist()  # noqa: E731
-        out[n] = {k + s: a(x["lev"][k]) for s, x in (("", sn), ("_era5", e15)) for k in ("q", "t", "rh")}
+        a = (LEVELS[:, None] * 100 < ps[m]) * w[m]
+        tot = np.where(a.sum(1) > 0, a.sum(1), np.nan)
+        out[n] = {k + s: ((x["lev"][k][:, m] * a).sum(1) / tot).tolist() for s, x in (("", sn), ("_era5", e15))
+                  for k in ("q", "t", "rh")}
+        out[n]["share"] = (a.sum(1) / w[m].sum()).tolist()
     return out
 
 
@@ -505,10 +514,11 @@ def inflow(sn, e15, e5, M, lat, lon, land):
 
 
 def other_years(reg, mean):
-    """Annual rain [mm/yr], column water and evaporation of the other years of the same settings, and of the coupled year."""
+    """Annual rain [mm/yr], column water and evaporation of the gate Earth's saved years (fixed list, whatever RUN is), and
+    of the coupled year."""
     q, out = DATA / "out/q56", {}
     months = lambda p, n: np.load(p / f"climatology/monthly_{n}.npy").astype(float)  # noqa: E731
-    sets = {"years 2-3": q / "t42_cand_x81", "years 2-6": q / "t42_gate_x81", "year 7": q / "gate_view",
+    sets = {"years 2-3": q / "t42_cand_x81", "years 2-6": q / "t42_gate_x81", "gate_view (year 7)": q / "gate_view",
             "coupled year": q / "coupled/view"}  # the first two are one trajectory: the same binary and settings
     s = MLEN[:, None, None]
     got = {k: {v: months(p, v) for v in ("precip", "evap", "pw")} for k, p in sets.items() if (p / "climatology").exists()}
@@ -644,12 +654,13 @@ if __name__ == "__main__":
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("command", choices=["fetch", "measure", "figures"])
     ap.add_argument("run", nargs="?")
+    ap.add_argument("--start", help="the run whose restart RUN continued: gives the change of stored water (else NaN)")
     a = ap.parse_args()
     if a.command == "fetch":
         fetch()
     elif a.command == "measure":
         if not a.run:
             sys.exit("measure needs RUN")
-        measure(a.run)
+        measure(a.run, a.start)
     else:
         figures()

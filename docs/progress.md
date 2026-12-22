@@ -9075,18 +9075,20 @@ SPEC.md change. Tool: `tools/dry_rain.py`.
   | rain, mm/yr (snapshot days) | model | model's rain at ERA5's distribution | ERA5's rain at the model's distribution | ERA5 |
   |---|---|---|---|---|
   | driest below 60°, by column water | 366 | 294 | 140 | 109 |
-  | driest below 60°, **by column relative humidity** | 366 | **116** | 382 | 109 |
-  | dry below 60°, by column relative humidity | 739 | 368 | 718 | 389 |
-  | Sahara, by column relative humidity | 176 | 70 | 142 | 28 |
-  | Arabia, by column relative humidity | 518 | 53 | 624 | 51 |
+  | driest below 60°, **by column relative humidity** | 366 | **140** | 283 | 109 |
+  | dry below 60°, by column relative humidity | 739 | 403 | 655 | 389 |
+  | Sahara, by column relative humidity | 176 | 65 | 132 | 28 |
+  | Arabia, by column relative humidity | 518 | 54 | 578 | 51 |
   | driest below 60°, by ω at 700 hPa | 366 | 398 | 106 | 109 |
 
-  - At equal column **water** the model rains 2.6× as much; at equal column **relative humidity** it rains like ERA5. What differs is how often the column
-    is near saturation: above 0.6 for 22.9 % of the time against 5.8 % (driest), 7.5 against 1.3 % (Sahara), 22.1 against 1.8 % (Arabia).
-  - It is not made by the rain events alone. On days **without rain** the column RH is 0.350 against 0.258 (driest), 0.308 against 0.240 (Sahara), 0.361
-    against 0.248 (Arabia), 0.409 against 0.324 (dry), and 0.474 against 0.361 over the rest of the land.
-  - Both parts of RH are off. Dry days, driest class: vapour 850–300 hPa +19 %, saturation value −11 % (too cold). At 00 UTC, 850 and
-    700 hPa: q +32 and +25 %, T −2.6 and −2.7 K; Sahara q +30 and +21 %, T −1.2 and −2.4 K.
+  - At equal column **water** the model rains 2.7× as much as ERA5 (294 against 109); at equal column **relative humidity** 1.3× (140 against 109; dry class 1.0×).
+    So ERA5's humidity distribution would take away 226 of the 257 mm between the two. The Sahara keeps 2.3× (ERA5 is itself too dry there).
+    What differs is how often the column is near saturation: above 0.6 for 23.2 % of the time against 8.4 % (driest), 8.8 against 1.7 % (Sahara), 22.8
+    against 1.8 % (Arabia), 47.5 against 27.8 % (dry).
+  - It is not made by the rain events alone. On days **without rain** the column RH is 0.331 against 0.264 (driest), 0.299 against 0.243 (Sahara), 0.350
+    against 0.254 (Arabia), 0.379 against 0.324 (dry), and 0.442 against 0.346 over the rest of the land.
+  - Both parts of RH are off. Dry days, driest class: vapour 850–300 hPa +15 %, saturation value −10 % (too cold). At 00 UTC, 850 and
+    700 hPa (cells above ground only): q +32 and +24 %, T −1.8 and −2.5 K; Sahara q +30 and +21 %, T −1.2 and −2.4 K.
   - The model has no more ascent: ω₇₀₀ below −0.1 Pa/s for 14.2 % of the time against 15.9 % (Sahara 15.6 / 16.3).
 - **By month** (excess over GPCP, mm). Sahara: April +51, May +40, then 1–17 in every other month: over half of the year's +172 in two spring months, when column
   water is 1.53× ERA5's. Driest class: every month +12 to +39, largest April–May. Central Asia: October–July, none in August–September. SW US: January–April, too dry in
@@ -9112,11 +9114,12 @@ SPEC.md change. Tool: `tools/dry_rain.py`.
 
 ### Interpretation
 **Where:** in the atmosphere, not at the ground. The excess is large-scale condensation above about 900 hPa, in air brought in from outside, in columns that come near
-saturation about four times as often as in ERA5. Excluded as the source by the numbers: surface evaporation and the bucket (they return the rain; own supply at most
+saturation about three times as often as in ERA5 (driest class; five times in the Sahara). Excluded as the source by the numbers: surface evaporation and the bucket (they return the rain; own supply at most
 8–22 %), the convective scheme's rain (2–19 % of the total), more frequent ascent.
 
-By rule 1 as written (W within 10 %) the dry class, central Asia, Australia, the SW US and southern Africa are "conversion, not supply"; in the Sahara, Arabia
-and the driest class both parts are too large. The added test says what the high conversion is: nearness to saturation, not more rain at the same humidity.
+Rule 1 as written (W within 10 % and rain above 1.5×) holds for the dry class and central Asia: "conversion, not supply". It does not apply to Australia, the SW US and
+southern Africa (rain below 1.5×), nor to the Sahara, Arabia and the driest class (W more than 10 % too high), where both parts are too large. The added test says what the
+high conversion is: mostly nearness to saturation, only a little more rain at the same humidity.
 
 **Why the air is too near saturation is not decided by the saved output.** Ranked:
 1. **The free troposphere over land is too humid and too cold in general**, and dry land receives this air. For: it holds on rainless days, in every region and over wet
@@ -9126,7 +9129,7 @@ and the driest class both parts are too large. The added test says what the high
 2. **Rain does not evaporate while it falls** (`reevaporation` is refused as not implemented, `physics/world.rs`; SPEC.md §9.8 lists it for deserts too wet). For: the
    rain falls through about 3 km of dry air (Sahara: base 637 hPa; driest class 686 hPa). Offline, with CAM 3.0's formula (NCAR/TN-464 eqs. 4.103, 4.139; k = 1e-5, cloud base at RH 0.8), the share lost would be
    76 % in the Sahara, 42 % in the driest class, 22 % in the dry class, 10 % on the rest of the land; it acts where the error is. Against: the estimate has no feedback, and falls to 32, 15, 6 and 2 %
-   with CAM's convective constant (0.2e-5); the added vapour would raise a humidity that is already too high; at equal RH the driest class already rains like ERA5.
+   with CAM's convective constant (0.2e-5); the added vapour would raise a humidity that is already too high; at equal RH the driest class already rains only 1.3× ERA5.
 3. **Too little drying by convection** (held back 52–57 % of the time). For: the counts above. Against: no measure here links it to the humidity.
 4. **Weaker sinking.** For: mean ω₇₀₀ +0.007 against +0.022 Pa/s (Sahara). Against: with ERA5's ω distribution the rain does not fall (366 → 398).
 
@@ -9143,16 +9146,21 @@ time). Rain evaporation is general physics, the same on any planet. Question 141
 ### Figures (opened)
 - `docs/figures/P8/dry_rain_months.png`: monthly rain, GPCP and evaporation in nine regions. The model lies above GPCP all year in the classes; the Sahara has a tall April–May peak that GPCP lacks;
   evaporation follows the rain by about a month; Australia and the SW US cross GPCP in summer.
-- `docs/figures/P8/dry_rain_humidity.png`: top, how often each column RH occurs: the model is shifted to the humid side, with a tail above 0.6 that ERA5 nearly lacks. Bottom, the rain at that
-  RH: the two curves nearly coincide in the driest class; in the Sahara the model rains more below 0.6 and less above 0.7.
+- `docs/figures/P8/dry_rain_humidity.png`: top, how often each column RH occurs: the model is shifted to the humid side, with a much larger tail above 0.6. Bottom, the rain at that
+  RH: the two curves are close in all three; in the Sahara the model rains more below 0.7 and less above it.
+
+### Code review (medium), four findings, all fixed before this text was final
+- The 850 hPa level had double weight in the column RH, and levels below high ground were included: now trapezoid weights, and only levels above the surface, the same cells in both data sets.
+  This weakened the main contrast (driest class above RH 0.6: 22.9 / 5.8 % became 23.2 / 8.4 %) but not its sign.
+- The start state for the water balance was fixed in the code: now `--start`. Rule 1 had been applied to three boxes that do not meet its rain condition: corrected.
 
 ### Reproduce
-`tools/dry_rain.py fetch | measure RUN | figures` (20 s; about 2 GB of public reference data in `out/dry_rain/ref`), self-test `tools/test_dry_rain.py`. All numbers: `out/dry_rain/dry_rain.json`, `measure.txt`.
+`tools/dry_rain.py fetch | measure out/q56/gate_view --start out/q56/t42_gate_x81 | figures` (20 s; about 2 GB of public reference data in `out/dry_rain/ref`), self-test `tools/test_dry_rain.py`. All numbers: `out/dry_rain/dry_rain.json`, `measure.txt`.
 
 ### In plain language
 The model's deserts get about three times too much rain, the Sahara four times. We asked where that extra water comes from. It does not come from the ground: the ground only gives back the rain that fell.
 Nearly all of it is drawn from air that blows in from elsewhere, and it falls from clouds high above the desert. In the model this air is too damp and too cool, so it reaches the point of raining far too often: on about one
-day in eleven in the Sahara, against one in thirty in reality. Once the air is that damp, the model rains about as much as it should. Also, rain in the model never dries up on its way down, although over a desert
+day in eleven in the Sahara, against one in thirty in reality. Once the air is that damp, the model rains only a little more than it should. Also, rain in the model never dries up on its way down, although over a desert
 much of it should. We cannot yet say which of these two faults matters more. That needs a new experiment, which has not been started. Making the ground hold or release water differently would not cure it.
 
 ## Open questions for the owner
@@ -9161,7 +9169,7 @@ Latest ruling each; history in [open-questions.md](progress/open-questions.md), 
 [closed-questions.md](progress/closed-questions.md).
 
 141. **Dry-land rain: which experiment for the next Earth tuning?** (entry "2026-12-22 — Why the model Earth rains too much over dry land"). Measured: the excess is large-scale rain formed
-    aloft in imported air; the column is near saturation about four times as often as in ERA5. Not decided: air too humid and cold in general, or rain that never evaporates as it falls.
+    aloft in imported air; the column is near saturation about three times as often as in ERA5. Not decided: air too humid and cold in general, or rain that never evaporates as it falls.
     Options: **(a)** write rain evaporation from a published scheme (key off, column tests first), then a pair of one-year T42 runs with and without it, the water budget by process saved for the land
     classes (about 2.8 h a run on 4 threads); **(b)** only the budget run with the present physics: shows what keeps the air humid, does not test the evaporation; **(c)** nothing until a new Earth tuning
     is ordered. My recommendation: (a), since it separates the two and the scheme is general physics; it should be judged together with the humidity, which it may make worse. **Open.**
