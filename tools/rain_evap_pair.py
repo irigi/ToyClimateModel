@@ -122,6 +122,7 @@ def measure(run, years):
     import io
     import scorecard
     lat, lon, w, obs, land, reg = wb.observed()
+    reg = reg | {"globe": np.ones_like(land, bool)}
     run = pathlib.Path(run)
     meta, c, info, diag = scorecard.load(run)
     t0, days = info["start_s"], (diag["time_s"][-1] - info["start_s"]) / 86400
@@ -176,6 +177,10 @@ def score(run, years):
     for n, ok in r["energy rows"].items():
         print(f"  {'pass' if ok else 'FAIL'} ({'pass' if k['energy rows'][n] else 'FAIL'}) {n}")
     print(f"  water closure {r['water_closure_mm_day']:.1e} mm/day, energy closure {r['energy_closure_W_m2']:.3f} W/m2")
+    print("\nKIND OF RAIN at the ground [mm/yr], every step, test (control): convective rain does not evaporate in the scheme (ruling 3)")
+    for n in (CLASS, "globe"):
+        v = [(e["convective"], e["large-scale formed"] - e["evaporated"], e["large-scale formed"]) for e in (d["regions"][n] for d in (r, k))]
+        print(f"  {n}: convective {v[0][0]:.0f} ({v[1][0]:.0f}), large-scale {v[0][1]:.0f} ({v[1][1]:.0f}), large-scale formed {v[0][2]:.0f} ({v[1][2]:.0f})")
     print("\nREGIONS: rain | every step | GPCP | formed large-scale, convective, evaporated on the way, evaporation at the ground [mm/yr] | "
           "rainless humidity | tas, T of the boundary layer, T of the lower layer [K]")
     for n, d in r["regions"].items():
