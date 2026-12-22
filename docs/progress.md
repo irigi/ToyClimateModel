@@ -9088,11 +9088,11 @@ opened in this session; no PR (it waits for the verdict). No code, default, crit
 
 ## 2026-12-22 (3) — P7 item 7 (obliquity) judged: NOT MET (branch `p7-item7`, worktree `tcm-wt-physfix2`)
 
-**Verdict (coordinator, by the rules of "2026-12-21 (4)", fixed before the continuation): NOT MET.** Two reasons, each sufficient:
+**Verdict (coordinator, by the rules of "2026-12-21 (4)", fixed before the continuation): NOT MET.** Two reasons; the first alone suffices:
 1. Three of the five cases (0°, 23.5°, 54°) are not equilibrated after 20 years, so they cannot be judged, and MET needs all five.
 2. On the same years the pole − equator difference changes sign at **45.7°**, outside 54 ± 6° (information, since it rests on two unsettled cases).
 
-What does hold: the sign is right in all five cases, and at 90°, equilibrated, the equator is 32 K colder than the poles.
+What does hold: the sign is right in all four cases that have a sign test (two of them, 60° and 90°, equilibrated), and at 90°, equilibrated, the equator is 32 K colder than the poles.
 No default, criterion, tuning or SPEC.md change; no Earth constant touched; nothing fitted to Linsenmeier.
 
 ### Equilibrium (`tools/equilibrium.py`, years 11–20; limits 0.02 K/yr and ±0.3 W m⁻²)
