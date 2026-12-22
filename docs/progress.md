@@ -8657,6 +8657,13 @@ Latest ruling each; history in [open-questions.md](progress/open-questions.md), 
     (both are computed, neither chosen); (b) the normalisation: read as a global integral, 6.4 PW over the Earth's area is
     12.5 W m⁻². If the model's absolute value differs by a large factor, the paper's integration may differ from ours, and only
     the 1 → 3 bar change would be comparable. **Question:** which reading counts for the record, or both side by side?
+    **Ruled (coordinator, 2026-12-22 07:05, before either run reached its averaging period):** (1) the paper's literal words count,
+    the fixed 400–600 hPa layer; σ 0.4–0.6 (1200–1800 hPa at 3 bar) stands beside it as information, and if the two disagree in
+    sign the entry says so prominently. (2) The comparison is the relative change from 1 to 3 bar, which does not depend on
+    the normalisation: KS15 5.6 against 6.4 PW, −12 % ± 4 % (reading error ± 0.2 PW each, combined). Absolute values are
+    recorded in PW and W m⁻², not judged. (3) This is a measurement: item 9's status does not change, and agreement or
+    disagreement is not by itself a cause. The surface budget and the poleward transport are reported with it. Checked against
+    handover 2026-12-18 section 1: output only, no planet-specific term.
 170. **P10: old sea floor still 20–36 % older than 200 Myr after option (b)** (entry 2026-12-19 (8)). The collapsing
     transform passes acceptance and lowers the share at 500 Myr from 0.33 to 0.28 (worlds 1–10; Earth 0.22 %), at 1 Gyr
     to 0.20–0.24. It fires only when the largest plate's largest piece has old floor and a clean path (0–9 times per
