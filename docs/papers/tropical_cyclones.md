@@ -147,17 +147,25 @@ Chen & Chavas 2023).
 - **Inputs**: Vm and one radius (rm or r0), plus f, CD, W_cool and Ck/CD.
 - **Typical values** (Lu & Chavas 2022): W_cool = 0.002 m/s, CD = 0.0015, Ck/CD = 1.
 
-**Chavas, D. R. & Knaff, J. A. (2022).** A simple model for predicting the hurricane radius of maximum wind from
-outer size. Read as the arXiv preprint, 2106.11809v1 (June 2021, "submitted for peer review"); the published version,
-*Wea. Forecasting*, doi:10.1175/WAF-D-21-0103.1, could not be checked, so its constants may differ.
+**Chavas, D. R. & Knaff, J. A. (2022).** A simple model for predicting the tropical cyclone radius of maximum wind from
+outer size. *Wea. Forecasting* 37, 563–579. doi:10.1175/WAF-D-21-0103.1. **Full**, as published
+(`out/papers/chavas_knaff2022.pdf`, 2026-12-22).
 - M = rV + f r²/2 (eq. 1). M17.5 = R17.5 · 17.5 m/s + f R17.5²/2 (eq. 2); Mm = (Mm/M17.5) M17.5 (eq. 3);
-  Rmax = (Vm/f)(√(1 + 2 f Mm/Vm²) − 1) (eq. 4).
-- Mm/M17.5 = 0.608 exp(−0.00767 (Vm − 17.5) − 0.00183 (Vm − 17.5)(f R17.5/2)) (eq. 7; Table 2, Extended Best
-  Track; theory: 0.618, −0.00594, −0.00134; TC-OBS: 0.630, −0.00727, −0.00161).
-- Fitted on North Atlantic storms (EBT 2004–2019, west of 50°W, south of 30°N, > 100 km from the coast, Vmax ≥ 20 m/s,
-  6–250 km Rmax; N = 1471). R17.5 the mean of the non-zero quadrant radii. Latitude enters only through f.
-- Eq. 8, an optional bias adjustment ((Rmax − 10.63 km)/0.75), "has no obvious physical explanation": not used.
-- Median R17.5 rises from 141 km south of 15°N to 278 km north of 40°N (section 3d).
+  Rmax = (Vm/f)(√(1 + 2 f Mm/Vm²) − 1) (eq. 4). All p. 565.
+- **Eq. 7 and Table 2, Extended Best Track, p. 570:**
+  Mm/M17.5 = 0.699 exp(−0.00618 (Vm − 17.5) − 0.00210 (Vm − 17.5)(f R17.5/2)), Vm in m/s. 95 % ranges: b 0.677 to 0.721,
+  β_Vmax −0.00893 to −0.00344, β_VfR −0.00257 to −0.00164. Fit to their theory: 0.606, −0.00484, −0.00144; TC-OBS: 0.735,
+  −0.00657, −0.00184. **These are the constants in the code** (question 151).
+- The arXiv preprint (2106.11809v1, June 2021), used until 2026-12-22, prints 0.608, −0.00767, −0.00183 (theory 0.618,
+  −0.00594, −0.00134; TC-OBS 0.630, −0.00727, −0.00161).
+- Fitted on North Atlantic storms (EBT 2004–2020, west of 50°W, south of 30°N, further from the coast than R17.5, Vmax
+  ≥ 20 m/s, 6–250 km Rmax; N = 1366; p. 568). R17.5 is the mean of the non-zero quadrant radii **times 0.85**, because the
+  best track gives the outermost radius in a quadrant (p. 568): an estimate of the azimuthal mean, as our profile's is. Its median
+  in the sample is 145.6 km, with a median Rmax of 37.0 km and Vmax of 33.4 m/s (Fig. 4, p. 569). Latitude enters only through f.
+- Rmax is overestimated below about 40 km and underestimated by about 20 % above it (regression slope 0.76, p. 570). Eq. 8, an optional
+  bias adjustment ((Rmax − 9.02 km)/0.76), "has no obvious physical explanation" (p. 574): not used.
+- They fit to observations because the C15 theory has "nonnegligible biases, particularly an overestimation of wind speeds at
+  intermediate radii beyond Rmax" (p. 566; Chavas et al. 2015 and Chavas & Lin 2016 themselves report an *under*estimation there).
 
 **Emanuel, K. (2000).** *Mon. Wea. Rev.* 128, 1139 (read). Average intensification about 12 and decline about
 8 m s⁻¹ per day for storms not limited by falling PI (abstract; p. 1144), similar over warm and cold water; storms
@@ -175,8 +183,10 @@ median r12 is 197 km and r0 is 423 km; the size distribution is about log-normal
   as PI/f, and the spacing between storms as the deformation radius.
 - **Wang, Lin & Chavas (2022)**, *J. Atmos. Sci.* 79, 3001–3025, doi:10.1175/JAS-D-21-0325.1 (abstract). The
   equilibrium outer radius scales as V_Carnot/f.
-- **Chavas, Lin, Dong & Lin (2016)**, *J. Climate* 29, 2923, doi:10.1175/JCLI-D-15-0731.1 (abstract). On Earth,
+- **Chavas, Lin, Dong & Lin (2016)**, *J. Climate* 29, 2923–2939, doi:10.1175/JCLI-D-15-0731.1. **Full** (section 8). On Earth,
   V_p/f explains observed sizes poorly, except perhaps as an upper bound.
+- **Chavas & Lin (2016)**, Part II of the complete profile, *J. Atmos. Sci.* 73, 3093–3113, doi:10.1175/JAS-D-15-0185.1. **Full**
+  (section 8).
 - **Lu, K.-Y. & Chavas, D. R. (2022).** Tropical cyclone size is strongly limited by the Rhines scale. *J. Atmos.
   Sci.* 79, 2109–2124. doi:10.1175/JAS-D-21-0224.1. **Full** (arXiv 2108.08496).
   - **eq. (4)**: R_Rh = √(Uc / (2π β)).
@@ -288,7 +298,6 @@ scale height. No theory paper was found.
 | Emanuel 2010 (GPI with χ) | 10.3894/JAMES.2010.2.1 |
 | Tippett et al. 2011 | 10.1175/2010JCLI3811.1 |
 | Chavas, Lin & Emanuel 2015 (complete profile) | 10.1175/JAS-D-15-0014.1 |
-| Chavas & Lin 2016 (Part II) | 10.1175/JAS-D-15-0185.1 |
 | Emanuel & Rotunno 2011 | 10.1175/JAS-D-10-05024.1 |
 | Emanuel 2004 (book chapter, outer solution) | 10.1017/CBO9780511735035.010 |
 | Holland, Belanger & Fritz 2010 | 10.1175/2010MWR3317.1 |
@@ -296,7 +305,6 @@ scale height. No theory paper was found.
 | Khairoutdinov & Emanuel 2013 | 10.1002/2013MS000253 |
 | Zhou, Held & Garner 2014; 2017 | 10.1175/JAS-D-13-0190.1; 10.1175/JAS-D-16-0195.1 |
 | Wang, Lin & Chavas 2022 | 10.1175/JAS-D-21-0325.1 |
-| Chavas, Lin, Dong & Lin 2016 | 10.1175/JCLI-D-15-0731.1 |
 | Wang & Chavas 2023 | 10.1175/JAS-D-23-0088.1 |
 | Chavas & Reed 2019 | 10.1175/JAS-D-19-0001.1 |
 | Cronin & Chavas 2019 | 10.1175/JAS-D-18-0357.1 |
@@ -333,7 +341,7 @@ Emanuel 2015, Chavas & Emanuel 2014, Chavas 2017 and Chavas & Reed 2019. What th
 | Chavas 2017, eq. 19 | ventilated PI | ṽ³ − ṽ + λ = 0, λ = 2 VI / (3√3 × 0.145) (Komacek eqs. 5–8) |
 | Chavas, Lin & Emanuel 2015 | the wind profile | inner Emanuel & Rotunno 2011 (eqs. 6–7), outer Emanuel 2004 (eqs. 2–3) joined where their M and dM/dr meet; CD(V) of eq. 11 (Donelan); W_cool = 2 mm/s; surface wind = 0.85 × gradient wind (footnote 2, after Powell 2003) |
 | Chavas & Emanuel 2014 | size | r0 ≈ 0.44 Vp/f only from a figure: **not** used |
-| Chavas & Reed 2019, eqs. 1, 2, 12 | outer radius | r0 = min(Uf/\|f\|, (π/2)√(Uβ/β)) with Uβ = 10 m/s and Uf the local potential intensity, against r2 (the radius of 2 m/s). The paper gives the scaling only qualitatively (no prefactor, compared with CAM5 storms): since question 116 the bound is multiplied by 0.69, calibrated once on Earth on Chavas & Emanuel's (2010) measured median r12, 197 km (`docs/tuning.md`). |
+| Chavas & Reed 2019, eqs. 1, 2, 12 | outer radius | r0 = min(Uf/\|f\|, (π/2)√(Uβ/β)) with Uβ = 10 m/s and Uf the local potential intensity, against r2 (the radius of 2 m/s). The paper gives the scaling only qualitatively (no prefactor, compared with CAM5 storms): since question 116 the bound is multiplied by a factor (0.69; 0.62 since 2026-12-22, question 151), calibrated once on Earth on Chavas & Emanuel's (2010) measured median r12, 197 km (`docs/tuning.md`). |
 | Holland 1980 eq. 4; Chavas, Reed & Knaff 2017 eq. 1 | pressure | gradient-wind balance of the storm's gradient-level wind, integrated inward from r0, ρ = psl/(Rd tas) |
 | Chavas, Lin & Emanuel 2015, p. 3657 | the eye | V(r < rm) = V(rm)(r/rm)^0.15; the paper's Fig. 2 is reproduced (test `cle15_figure_2`, at an assumed f = 5 × 10⁻⁵ s⁻¹) |
 | Hart 2003, eq. 2 and pp. 591–593 (read) | frontal test | B = h(Z600 − Z900 right of motion − left), 500 km semicircles, threshold 10 m, 24 h running mean; only where `thk900_600` (or `phi600` and `phi900`) is saved |
@@ -342,7 +350,7 @@ Emanuel 2015, Chavas & Emanuel 2014, Chavas 2017 and Chavas & Reed 2019. What th
 | Chavas & Emanuel 2010, GRL 37, doi:10.1029/2010GL044558 | size target | measured median r12 197 km (their r0 423 km is derived with their own outer-model constants; not used) |
 | Knaff & Zehr 2007, Wea. Forecasting 22, 71, doi:10.1175/WAF965.1 | the wind–pressure check (a record, `tools/storm_stats.py`) | eq. 7: MSLP = 23.286 − 0.483 Vsrm − (Vsrm/24.254)² − 12.587 S − 0.483 φ + Penv [kt, hPa, °], RMSE 5.8 hPa, Vsrm = Vmax − 1.5 c^0.63; S of the Small / Large composites 0.18 / 0.83 (Table 1); eq. 6: Rmax = 66.785 − 0.09102 Vmax + 1.0619 (φ − 25) km. Latitude enters only this check, never a rule. |
 | Emanuel 2000, MWR 128, 1139 (read) | the strength rates (question 134) | `GROW_RATE`, `DECAY_RATE`, `LAND_RATE` |
-| Chavas & Knaff 2022, arXiv:2106.11809v1 (read; published constants not checked) | radius of largest wind | eqs. 2–4, 7 from the radius of 17.5 m/s; CLE15 from (vm, rm) |
+| Chavas & Knaff 2022, as published (read; eq. 7 and Table 2, p. 570) | radius of largest wind | eqs. 2–4, 7 from the radius of 17.5 m/s; CLE15 from (vm, rm) |
 
 Still without a paper (assumptions, marked in the code, the design and the legend), and the DOI that would settle each:
 
@@ -354,4 +362,3 @@ Still without a paper (assumptions, marked in the code, the design and the legen
 | Fade with the warm core; end of the drawn life | smoothstep(0, 0.5 K); 18 h without (owner accepted, 2026-12-18) | (none) |
 | Hart ramp | 2 m below B = 10 m | (none) |
 | Bands, eye appear | 17→33 m/s, 30→40 m/s | (none: drawing) |
-
