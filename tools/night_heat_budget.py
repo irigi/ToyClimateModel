@@ -150,9 +150,10 @@ def figure(runs, path):
     for i, reg in enumerate(regs):
         for j, r in enumerate(runs):
             a = ax[i, j]
+            top = max(0, np.searchsorted(r.sig, 0.3) - 1)  # shown from sigma 0.3 down
             for key, name, col, ls in SERIES:
                 x = r.b["conv"] + r.b["cond"] if key == "latent" else r.b[key]
-                a.plot(r.mean(x, reg), r.sig, ls, color=col, lw=2, label=name)
+                a.plot(r.mean(x, reg)[top:], r.sig[top:], ls, color=col, lw=2, label=name)
             a.axvline(0, color="#c3c2b7", lw=1, zorder=0)
             a.set_ylim(1.0, 0.3)
             a.grid(color="#e1e0d9", lw=0.6)
