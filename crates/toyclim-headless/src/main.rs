@@ -1156,6 +1156,13 @@ fn run_model(config: &Config, out: &Path, restart_dir: Option<&Path>) -> Result<
                         .map_err(anyhow::Error::msg)?;
                 }
                 if c.heat_budget {
+                    if restart_dir.is_some() && clim_dir.join("heat_budget.json").exists() {
+                        bail!(
+                            "{} holds the heating budget of an earlier segment, which does not \
+                             continue through a restart: continue into a new --out",
+                            clim_dir.display()
+                        );
+                    }
                     model
                         .enable_heat_budget(c.start.seconds())
                         .map_err(anyhow::Error::msg)?;

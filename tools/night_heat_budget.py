@@ -2,7 +2,7 @@
 """Night-side heating budget by level of tidally locked runs with `[climatology] heat_budget = true`
 (crates/toyclim-core/src/primitive/heat_budget.rs).
 
-  tools/night_heat_budget.py RUN [RUN ...] [--old OLD ...] [--substellar 270] [--fig F.png] [--csv F.csv]
+  tools/night_heat_budget.py RUN [RUN ...] [--old OLD ...] [--substellar LON] [--fig F.png] [--csv F.csv]
 
 Regions: the night side (cos zenith <= 0, terminator columns included), the antisolar meridian (columns
 within 6 degrees) at |lat| 0-20, 30-50 and 60-90, and the night-side column with the lowest mean T_s.
@@ -10,7 +10,8 @@ Terms in K/day on sigma levels: hor = -v.grad T; ver = -sigma-dot dT/dsigma + ka
 apart: vadv, adia); bl = boundary layer (surface sensible heat and frictional heat in it); lw, sw; conv
 (dry adjustment + moist convection); cond (large-scale condensation + falling precipitation); num = spectral
 truncation + semi-implicit + hyperdiffusion + energy fixer + time filter + sponge; stor = storage;
-resid = stor - sum of all terms. Then the surface budget in W/m2 and, with --old, the night-side T_s of the
+resid = stor - sum of all terms. Then in W/m2, with the time-mean p_s of each column, the sums over the column
+and below sigma 0.9, with the check lw = -(olr - rlus + rlds); the surface budget; and, with --old, the night-side T_s of the
 earlier run with the same mask.
 """
 import argparse
@@ -61,9 +62,10 @@ class Run:
         self.ts, self.dts = load("ts"), load("ts_last") - load("ts_first")
         self.sig, half = np.array(self.meta["sigma"]), np.array(self.meta["sigma_half"])
         self.dsig = np.diff(half)
-        self.ps = np.load(c / "zonal_ps.npy")[:, None] * np.ones(self.ts.shape[1])
+        self.ps = load("ps")
+        self.wm2 = self.dsig[:, None, None] * self.ps * self.cp / self.g / DAY  # W m-2 per K/day
         self.lat, self.lon = np.array(self.meta["lat_deg"]), np.array(self.meta["lon_deg"])
-        self.regions(substellar)
+        self.regions(cfg["config"]["orbit"]["substellar_lon"] if substellar is None else substellar)
 
     def regions(self, substellar):
         w = np.polynomial.legendre.leggauss(self.lat.size)[1]
@@ -96,7 +98,7 @@ def surface(r, reg):
     out["slab"] = float(r.mean(r.dts, reg)) * r.slab_c / r.meta["seconds"] * 2
     out["sfc_resid"] = out["sfc_net"] - out["snow_melt"] - out["slab"]
     out["dts"] = float(r.mean(r.dts, reg))
-    out["atm_stor"] = float(r.mean((r.b["stor"] * r.dsig[:, None, None]).sum(0) * r.ps, reg)) * r.cp / r.g / DAY
+    out["atm_stor"] = float(r.mean((r.b["stor"] * r.wm2).sum(0), reg))
     return out
 
 
@@ -114,6 +116,14 @@ def report(r, rows):
             print(f"| {s:.3f} | {t[k]:.1f} | " + " | ".join(cells) + " |")
             rows.append([r.name, reg, f"{s:.6f}", f"{t[k]:.3f}"] + [f"{v[c][k]:.5g}" for c in COLS]
                         + [f"{r.mean(r.single[n], reg)[k]:.5g}" for n in GROUPS["num"]])
+    low = r.sig > 0.9
+    for name, sel in (("column", r.sig > 0), ("below sigma 0.9", low)):
+        print(f"\nsums [W m-2], {name}\n| region | " + " | ".join(COLS[:-1]) + " | lw from the fluxes |\n"
+              + "|---" * (len(COLS) + 1) + "|")
+        for reg in r.weights:
+            v = [float(r.mean((r.b[c] * r.wm2)[sel].sum(0), reg)) for c in COLS[:-1]]
+            f = -float(r.mean(r.diag["olr"] - r.diag["rlus"] + r.diag["rlds"], reg))
+            print(f"| {reg} | " + " | ".join(f"{x:+.2f}" for x in v) + (f" | {f:+.2f} |" if name == "column" else " | |"))
     print("\nsurface [W m-2] (+ into the surface: sw_abs, rlds; + out of it: rlus, shf, lhf)")
     keys = ["sw_abs", "rlds", "rlus", "shf", "lhf", "sfc_net", "snow_melt", "slab", "sfc_resid",
             "olr", "asr", "atm_stor", "dts"]
@@ -176,7 +186,7 @@ def main():
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     p.add_argument("run", nargs="+")
     p.add_argument("--old", nargs="*", default=[])
-    p.add_argument("--substellar", type=float, default=270.0)
+    p.add_argument("--substellar", type=float, help="default: the run's own")
     p.add_argument("--fig")
     p.add_argument("--csv")
     a = p.parse_args()

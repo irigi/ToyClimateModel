@@ -27,7 +27,7 @@ def test_regions_terms_and_slab(tmp_path):
             "sigma_half": [0.0, 0.4, 0.8, 1.0], "lat_deg": lat.tolist(), "lon_deg": lon.tolist()}
     (c / "heat_budget.json").write_text(json.dumps(meta))
     (tmp_path / "meta.json").write_text(json.dumps(
-        {"planet": {"gravity": 10.0, "cp": 1000.0}, "config": {"surface": {"mixed_layer_depth": 1.0}}}))
+        {"planet": {"gravity": 10.0, "cp": 1000.0}, "config": {"surface": {"mixed_layer_depth": 1.0}, "orbit": {"substellar_lon": 270.0}}}))
     g3 = np.ones((l, nlat, nlon))
     terms = np.stack([-2 * g3, 0 * g3, 1 * g3]) / nb.DAY
     ts = 250 + 0 * g3[0]
@@ -43,8 +43,8 @@ def test_regions_terms_and_slab(tmp_path):
     save("heat_ts", ts)
     save("heat_ts_first", ts)
     save("heat_ts_last", ts + dts)
-    save("zonal_ps", np.full(nlat, 1e5))
-    r = nb.Run(tmp_path, 270.0)
+    save("heat_ps", 1e5 * g3[0])
+    r = nb.Run(tmp_path, None)
     assert np.allclose(r.mean(r.b["resid"], "night side"), 0.1)
     assert np.allclose(r.mean(r.b["conv"], "night side"), 0.0)
     w = r.weights["night side"]
@@ -53,6 +53,8 @@ def test_regions_terms_and_slab(tmp_path):
     assert (r.weights["antisolar 30-50"].sum(1) > 0).sum() == 8 and (r.weights["antisolar 0-20"].sum(0) > 0).sum() == 3
     s = nb.surface(r, "night side")
     assert np.isclose(s["sw_abs"], 0) and np.isclose(s["sfc_resid"], 22 - nb.L_F * snow - slab)
+    # -2 K/day through the whole column of 1e5 Pa
+    assert np.isclose(r.mean((r.b["lw"] * r.wm2).sum(0), "night side"), -2 * 1000 * 1e5 / 10 / nb.DAY)
     nb.report(r, [])
 
 

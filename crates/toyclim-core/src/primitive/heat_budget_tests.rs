@@ -91,6 +91,11 @@ fn uniform_heating_at_rest() {
     m.enable_heat_budget(0.0);
     run_days(&mut m, 0.5);
     let o = out(&m);
+    let a = m.heat_budget_arrays().unwrap();
+    assert_eq!(a.description["end_day"], 0.5);
+    let ps = &a.arrays.iter().find(|x| x.0 == "ps").unwrap().2;
+    let want = (m.tr.synthesis(&m.curr.lnps)[0] as f64).exp();
+    assert!(ps.iter().all(|x| (x / want - 1.0).abs() < 1e-5));
     let n = m.tr.ngrid();
     for p in 0..o.n3 {
         let r = (p / n + 1) as f64 * 1e-6;
@@ -220,6 +225,8 @@ fn moist_run_closes_and_is_unchanged() {
             "state changed"
         );
         let o = out(&m);
+        let a = m.heat_budget_arrays().unwrap();
+        assert_eq!(a.description["start_day"], start / 86400.0);
         let (r, big) = o.residual();
         eprintln!("heat budget from {start} s: residual {r:.2e}, largest term {big:.2e} K/day");
         assert!(big > 10.0);

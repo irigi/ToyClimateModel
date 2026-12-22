@@ -19,13 +19,14 @@
 //! the first step of a run) equals the sum of the terms to round-off at every point. Every term
 //! is computed on its own, none as a remainder; storage − Σ terms is a real test.
 //!
-//! Also kept, as means over the same steps: the temperature, every physics diagnostic (the
+//! Also kept, as means over the same steps: the temperature, the surface pressure (for fluxes per
+//! area, c_p Δσ p_s/g times a rate; the covariance of p_s and the rate within the mean is not kept), every physics diagnostic (the
 //! surface fluxes among them) and the surface temperature with its first and last value. Sums
 //! are taken in every step because sampling an even number of steps apart sees one phase only
 //! of the leapfrog's 2Δt noise.
 //!
 //! The accumulation is not part of the restart state: after a restart the budget covers the new
-//! segment only. Nothing here changes the model state.
+//! segment only (the runner refuses to overwrite an earlier segment's files). Nothing here changes the model state.
 
 use super::state::{Grid3, Spec3};
 use super::Primitive;
@@ -57,6 +58,8 @@ pub(super) enum Spectral {
 /// Accumulated sums; see the module documentation.
 pub struct HeatBudget {
     start: f64,
+    /// Model time at the start of the first accumulated step \[s\].
+    begun: f64,
     active: bool,
     steps: u64,
     /// Σ τ \[s\].
@@ -72,6 +75,8 @@ pub struct HeatBudget {
     ut: Vec<f64>,
     vt: Vec<f64>,
     t: Vec<f64>,
+    /// Σ τ·p_s `[point]` \[Pa s\].
+    ps: Vec<f64>,
     /// Σ τ (δ^n − ½(δ^{n−1} + δ^{n+1})), spectral.
     ddiv: Vec<[f64; 2]>,
     /// Σ of the spectral changes, per [`Spectral`].
@@ -109,6 +114,7 @@ impl Primitive {
         let spec = || vec![[0.0; 2]; l * m];
         self.heat_budget = Some(Box::new(HeatBudget {
             start,
+            begun: start,
             active: false,
             steps: 0,
             seconds: 0.0,
@@ -120,6 +126,7 @@ impl Primitive {
             ut: grid(),
             vt: grid(),
             t: grid(),
+            ps: vec![0.0; n],
             ddiv: spec(),
             changes: [spec(), spec(), spec()],
             mark: Vec::new(),
@@ -144,6 +151,7 @@ impl Primitive {
             };
             let ts = surface(self);
             if b.steps == 0 {
+                b.begun = self.steps as f64 * self.settings.dt;
                 b.first = self.heat_two_levels();
                 b.ts_first = ts.clone();
             }
@@ -188,6 +196,7 @@ impl Primitive {
         ] {
             add(sum, x.as_slice(), tau);
         }
+        (b.ps.iter_mut().zip(&g.lnps)).for_each(|(s, x)| *s += tau * (*x as f64).exp());
         let at = |x: &Grid3, k: usize, p: usize| x[k][p] as f64;
         for k in 0..l {
             for p in 0..n {
@@ -276,7 +285,7 @@ impl Primitive {
     }
 
     /// The budget as time means (module documentation), if on and any step was accumulated:
-    /// `terms` \[K s⁻¹\], `storage` \[K s⁻¹\], `t` \[K\], `diag` (the physics diagnostics in their
+    /// `terms` \[K s⁻¹\], `storage` \[K s⁻¹\], `t` \[K\], `ps` \[Pa\], `diag` (the physics diagnostics in their
     /// units), `ts`, `ts_first`, `ts_last` \[K\].
     pub fn heat_budget_arrays(&self) -> Option<NamedArrays> {
         let b = self.heat_budget.as_ref().filter(|b| b.steps > 0)?;
@@ -344,6 +353,7 @@ impl Primitive {
             ),
             ("storage".into(), vec![l, nlat, nlon], mean(&storage)),
             ("t".into(), vec![l, nlat, nlon], mean(&b.t)),
+            ("ps".into(), vec![nlat, nlon], mean(&b.ps)),
         ];
         if !diag.is_empty() {
             arrays.push(("diag".into(), vec![diag.len(), nlat, nlon], mean(&b.diag)));
@@ -369,7 +379,8 @@ impl Primitive {
                 "sigma_half": self.levels.half,
                 "lat_deg": self.tr.grid.lat.iter().map(|x| x.to_degrees()).collect::<Vec<_>>(),
                 "lon_deg": self.tr.grid.lon.iter().map(|x| x.to_degrees()).collect::<Vec<_>>(),
-                "start_day": b.start / 86400.0,
+                "start_day": b.begun / 86400.0,
+                "end_day": self.steps as f64 * self.settings.dt / 86400.0,
                 "steps": b.steps,
                 "seconds": b.seconds,
                 "dt": self.settings.dt,
