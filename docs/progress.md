@@ -10242,6 +10242,24 @@ fraction identical to (a) in every run, as expected.
 - **The grid-convergence test stays NOT MET** with every option (land 1.15–1.45 against the bound 1.10).
 - **Next in this line, later:** question 202 (speckle), then deposition and roughness for plains.
 
+## 2026-12-22 (5) — P7 item 2: the T42 run at Earth's rotation is finished; numbers only, no verdict (coordinator; branch `coord-rulings-2026-12-22c`)
+
+Case `ks15_rot1_dt5_p2_t42`, started 2026-12-21 21:53, ended 2026-12-22 17:46: rc 0, 3000 days, 71 593 s on 4 threads, no warnings. Climatology days 1500–3000. `ks15_rot2_dt5_p2_t42` started by itself at 17:46
+(limit 30 h). **The verdict waits for that run and follows the ruling on question 166, unchanged.**
+- **Health:** spectral Courant 0.211 at most; energy closure +0.024 W m⁻² (4 Ω_E: +0.38), water −5e-7 mm/day.
+- **Steady:** `tools/equilibrium.py --years 4` over the last four years (daily rows; the run covers 8.2 years, so the usual ten are not possible): T_s trend −0.017 K/yr (limit 0.02), net TOA − closure residual −0.003 W m⁻² (limit 0.3).
+  The trend is close to its limit; the four 375-day means of T_s are 294.37, 294.35, 294.37, 294.31 K.
+- **Measured** (`tools/gray_bench.py`, beside the finished 4 Ω_E run read by the same tool):
+
+| T42 | equator − pole, rows / bands | global T_s | jets per hemisphere at σ 0.19 | Hadley edge | ψ max |
+|---|---|---|---|---|---|
+| Ω_E | 41.6 / 36.3 K | 294.3 K | one: 29.3°, 41.8 m/s | 25.2° | 16.9 × 10¹⁰ kg/s |
+| 4 Ω_E | 59.6 / 53.0 K | 298.5 K | two: 15.3° 18.2 m/s, 48.8° 11.7 m/s | 14.9° | 4.8 × 10¹⁰ kg/s |
+
+- **To be used by the verdict:** the paper's jet at 200 hPa read off Fig. 1b is about 32° ± 4° (question 166 (b)); at T21 the model had 36.0°.
+
+**Not done:** no figure, no change to a case, a criterion or a default.
+
 ## Open questions for the owner
 
 Latest ruling each; history in [open-questions.md](progress/open-questions.md), closed ones in
