@@ -9059,7 +9059,7 @@ Check against handover 2026-12-18 section 1: no Earth-only input, no tuning, not
   not a graded result, and a value near 2.8 decides nothing; (iii) reported beside it: global rain (3.386 against the limit 3.4), the energy rows, and the low-level temperature over the dry class.
 - The advisor would order the rain-evaporation scheme only after the wrong-place test has given its number. The coordinator agrees: the request to the owner waits for it.
 
-### Item 1, night-side budget by level: accepted as a measurement (PR #148, 2026-12-22, 13:30)
+### Item 1, night-side budget by level: accepted as a measurement (PR #148, 2026-12-22, 13:15)
 - **Checked by the coordinator** with a separate script on the saved arrays of `ms10_*_heat_ps`: night outgoing longwave 222.4 (fast) and 232.8 W m⁻² (slow), global absorbed sunlight 253.0,
   every column sum of the night side, the sums below σ 0.9, night mean and minimum T_s, largest residual 5.2e-12 and 6.2e-12 K/day: all as reported. The paper's Fig. 10 read again
   from the drawing's coordinates: 240.6 (fast), 221.7 (slow), against the worker's 239.9 and 221.1. The curve's peak (529) fits an area mean and not the two other readings of "integral",
