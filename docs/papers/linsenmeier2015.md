@@ -37,3 +37,8 @@ benchmark, case `cases/bench/linsenmeier2015/lin15_e00o60_t21.toml`; o90 is reco
 
 `lin15_e00o90_t21` aborted at day 1581.9 (fifth polar summer) on the dilute-moisture guard (q > 0.1 kg/kg for
 101 steps); spectral Courant reached 0.840 with 248 steps above 0.8. See `docs/scouting/p7_scouting_2026-12-13.md`.
+
+## Acceptance series (2026-12-22, default model)
+
+0, 23.5, 54, 60, 90° (`lin15_def_o*_t21.toml` and `_cont.toml`, 20 years): item 7 NOT MET; pole − equator changes sign at 45.7°; the 90° case completes
+without the humidity abort. Numbers: docs/progress.md, entry 2026-12-22 (3).
