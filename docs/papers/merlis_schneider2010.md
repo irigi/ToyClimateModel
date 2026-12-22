@@ -109,3 +109,38 @@ code paths are under `crates/toyclim-core/src/`. This table was made by reading 
 - Time step, time filter, sponge at the top (ours σ < 0.02, 1 day), energy fixer, heating by friction, initial state of M&S.
 
 Not read for this table: Frierson (2007) itself; D4 and D5 rest on what OGS08 print about it and on our code's own description.
+
+### After the rulings on questions 231 and 232 (2026-12-22, before any run)
+
+Frierson (2007), *The dynamics of idealized convection schemes and their effect on the zonally averaged tropical circulation*, J. Atmos.
+Sci. 64, 1959–1976, doi:10.1175/JAS3935.1, §2 read (the author's copy, atmos.uw.edu/~dargan/papers/f07a.pdf; the journal site refused the download).
+
+- **D4 can be written from print.** Frierson p. 1961, eqs. 1–6: δq = −(q − q_ref)/τ, δT = −(T − T_ref)/τ, P_q and P_T their column integrals (P_T times c_p/L);
+  deep convection where both are positive; T_ref shifted uniformly so that P_T = P_q. OGS08 p. 3817: where the enthalpy change of the humidity
+  adjustment is the greater one, the humidity time scale is lengthened instead. So for P_q > P_T > 0: τ_q = τ P_q/P_T, no shift, precipitation P_T;
+  for P_T ≥ P_q the shift stays.
+- **D5 confirmed:** the criterion is P_T > 0 and P_q > 0 (p. 1961); no humidity trigger.
+- **D6 has a second part, found here:** Frierson's reference profile is a "virtual pseudoadiabat", the vapour of parcel and environment counts in the
+  buoyancy (p. 1962). Ours compares temperatures (`physics/convection.rs`, CAPE loop). It is the same physics as D6, so it is listed with it and not corrected.
+- **Built** (general, off by default): D1 `[radiation] sw_path = "vertical"`; D2 `[moisture] phases = "vapour_liquid"`; D3 `[moisture] saturation =
+  "liquid_exact"`; D4 `[convection] deep_closure = "lengthen_tau_q"`. By the case file: D5 `bl_trigger_rh = 0`, D9 4000 days, last 500 averaged.
+- **Cases:** `ms10_{fast,slow}_paper_{t21,t42}.toml`. Listed and not corrected: D6, D7, D8, D10, A1.
+
+### Deformation radius against the grid (arithmetic, a record; it decides nothing)
+
+Equator: L = (c/β)^½, the definition M&S print (p. 11, with c from the Brunt–Väisälä frequency; they give ∼10° for the fast case). At 45°: L = c/f, the
+usual definition with the same c (not from the paper). N from the mean potential temperature between σ 0.85 and 0.25, H = R T/g of the same
+layer, from the zonal means of the old T21 runs `ms10_{fast,slow}_lwms` (|φ| < 10° and 35–55°). M&S do not print how c follows from N, so both
+c = N H and c = N H/π (first baroclinic mode of a layer of depth H) are given.
+
+| case | N [s⁻¹] | H [km] | c = N H: equator, 45° | c = N H/π: equator, 45° |
+|---|---|---|---|---|
+| fast | 0.018 | 7.9 | 22° (2490 km), 12° (1360 km) | 13° (1400 km), 3.9° (430 km) |
+| slow | 0.016 | 7.8 | larger than the planet | larger than the planet |
+
+| | T21 | T42 | T85 (paper) |
+|---|---|---|---|
+| grid spacing at the equator | 5.6° (625 km) | 2.8° (313 km) | 1.4° (156 km) |
+| half of the shortest wavelength, 180°/M | 8.6° (953 km) | 4.3° (477 km) | 2.1° (235 km) |
+
+In the fast case the equatorial radius spans at least two T21 grid cells; the smaller mid-latitude value (3.9°) is below the T21 spacing, 1.4 T42 cells and 2.8 T85 cells.

@@ -9570,10 +9570,15 @@ Latest ruling each; history in [open-questions.md](progress/open-questions.md), 
     ruling 1 of 2026-12-22, "all printed differences", and has to be fixed before any run); (b) the owner allows the virtual temperature as a key first,
     then one step with everything but the advection; (c) no paper case. In (a) and (b) the filter (D8) also needs a word: proposed as listed with
     the resolution, because its cutoff at wavenumber 40 cannot act at T21.
+    **Ruled 2026-12-22 (coordinator): (a).** Corrected together: D1, D2, D3, D4, D5 (`bl_trigger_rh = 0`), D9 (4000 days, the last 500 averaged, for all
+    four runs). Listed, not corrected: D6 (P11, owner only), D7, D8, D10. Keys general, off by default, bitwise neutral when off, each with
+    a single-column conservation test before 3-D. If the closure of D4 cannot be written from the two papers it moves to the list (it can). A T42 run of more
+    than 24 h is reported before it starts; the window is not shortened. The T42 pair judges, criteria unchanged; no change after the runs, no extra run.
 
 232. **P7 item 1: how to read "an additive gustiness term of 1 m s⁻¹ in surface velocities"** (same entry). Ours adds it in squares, (u² + v² + 1)^½;
     the word "additive" may also mean |v| + 1, which raises the exchange speed by 41 % at 1 m/s and 9 % at 10 m/s. The papers print no formula.
     **Proposed:** keep ours and list it, since a form that is not printed is not matched; to be fixed before any run.
+    **Ruled 2026-12-22 (coordinator): keep our gustiness form; list it.**
 
 128. **P8 lakes: which filled depressions evaporate** (entry 2026-12-18 (7)). On the 0.25° Earth relief, Priority-Flood
   fills 17 million km² of depressions. Most of them are flats of the averaged relief that rivers cross, not lakes:
