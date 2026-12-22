@@ -438,7 +438,7 @@ A capped value is a lower bound of the depth, so a sum ψ_p + ψ_q < 0 with p at
 ### 5.6b Old sea floor sinks: the collapsing transform (question 115, option (b), owner 2026-12-18)
 
 Before this, sea floor sank only where an edge converged by chance: at 500 Myr 23–32 % of the ocean was older than
-200 Myr (Earth about 0.22 %, Müller et al. 2008 grid), in aprons on passive margins far from any boundary.
+200 Myr (Earth: 0.22 % older than 180 Myr, Müller et al. 2008 grid), in aprons on passive margins far from any boundary.
 **Rule:** a split made to keep the number of plates (5.8) is first tried, once per call, as a collapsing transform.
 The plate that splits (the largest) is cut through its largest piece (by area, as 5.6's cut), if that piece shows sea
 floor older than `old_myr` = 200 Myr on the map (the owner's measure of old sea floor in question 115; Earth's oldest is

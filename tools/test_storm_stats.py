@@ -10,7 +10,9 @@ RULE (written before the tool was run on a model run):
 3. IBTrACS: only main tracks, only 00/06/12/18 UTC points, knots to m/s, n mi to km, USA_WIND
    before WMO_WIND, genesis year inside the asked years;
 4. the model's listing: only drawn points make a storm; one track cut into two (a new track
-   starting near where one ended, at once) is counted as cut, a distant one is not.
+   starting near where one ended, at once) is counted as cut, a distant one is not;
+5. the pressure error against Knaff & Zehr's eq. 7: rank correlations by hand, one value per
+   storm at its lowest pressure and as a median, tracks below 34 kt give no storm.
 
 Usage: .venv/bin/python -I tools/test_storm_stats.py
 Writes small fake files to a temporary directory; exits non-zero on a failure.
@@ -190,6 +192,36 @@ def test_pressure_checks(tmp):
     check("whole track longer than the drawn part", "the whole track" in text, text)
 
 
+def test_errors(tmp):
+    check("ranks share ties", list(s.ranks(np.array([3.0, 1.0, 3.0, 2.0]))) == [3.5, 1, 3.5, 2])
+    rho, n = s.spearman([1, 2, 3, 4, 5, np.nan], [1, 8, 27, 64, 125, 0])
+    check("a rising curve: 1, the missing pair left out", math.isclose(rho, 1.0) and n == 5)
+    # classic hand case, 1 - 6 sum d^2 / (n (n^2 - 1)): d^2 = 0, 1, 1, 1, 1
+    rho, _ = s.spearman([1, 2, 3, 4, 5], [1, 3, 2, 5, 4])
+    check("Spearman by hand", math.isclose(rho, 1 - 6 * 4 / 120), f"{rho}")
+    # x and y follow z only: the partial correlation is far below the plain one
+    rng = np.random.default_rng(1)
+    z = rng.normal(size=4000)
+    x, y = z + rng.normal(size=4000), z + rng.normal(size=4000)
+    check("the partial correlation removes the third", s.spearman(x, y)[0] > 0.4 and
+          abs(s.spearman(x, y, z)[0]) < 0.06, f"{s.spearman(x, y, z)}")
+    # two storms of three points, standing still at 50 m/s and 15 deg: errors -10 and -60 hPa
+    p7 = s.kz_mslp(50.0, 0.0, 15, 1010, 0.49)
+    base = dict(month=7, sea=1.0, rm_km=20, r0_km=700, r12_km=190, penv_hpa=1010, drawn=1,
+                lat=15, lon=140, vm=50, tropical=1)
+    rows = [dict(base, id=i, step=24 * k, psl_hpa=p7 + dp - k)
+            for i, dp in [(1, -10.0), (2, -60.0)] for k in range(3)]
+    rows.append(dict(base, id=3, step=0, vm=12, tropical=0.5, psl_hpa=1005))  # drawn, no storm
+    f = tmp / "err.csv"
+    fake_points(f, rows)
+    pts = s.error_points(*s.read_points(f))
+    low, med = s.storm_level(pts)
+    check("errors against eq. 7", np.allclose([p["err"] for p in low], [-12, -62], atol=1e-6))
+    check("storm medians", np.allclose([m["err"] for m in med], [-11, -61], atol=1e-6))
+    check("a drawn track below 34 kt gives points, no storm", len(pts) == 7 and len(low) == 2)
+    check("ratio to eq. 6", math.isclose(pts[0]["rm_ratio"], 20 / s.kz_rmax_km(50, 15)))
+
+
 def main():
     test_basins()
     test_summarise()
@@ -199,6 +231,7 @@ def main():
         test_model(tmp)
         test_environment_other_grid(tmp)
         test_pressure_checks(tmp)
+        test_errors(tmp)
     print(f"{len(FAIL)} failed" if FAIL else "all ok")
     sys.exit(1 if FAIL else 0)
 
