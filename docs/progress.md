@@ -9911,7 +9911,7 @@ no higher resolution; the horizontal and vertical parts are apart on σ surfaces
 ## 2026-12-22 — P7: water and heat budget by process of the gate Earth, one year: the control of the rain-evaporation pair (question 141, option (b)) (branch `earth-water-budget`, worktree `tcm-wt-maps`; measurement only)
 
 ### Written before any result (plan and reading rules, committed first)
-**Overlap.** The night-side work (branch `p7-item1-night-budget`, read at b67ccee, not pushed or merged) has `[climatology] heat_budget`: the temperature change by process at every level and
+**Overlap.** The night-side work (branch `p7-item1-night-budget`, read at b67ccee, then not pushed or merged; PR #148, merged since) has `[climatology] heat_budget`: the temperature change by process at every level and
 column, closing to round-off. It does not give what is needed here alone: no vapour, one mean over the whole run, nothing kept across a restart. Its code under `crates/` is taken over **unchanged** (so the
 two branches hold the same lines); new here are `vapour_budget` (`primitive/vapour_budget.rs`, same structure, names and file format) and monthly files for both. That branch should merge first.
 
@@ -10041,6 +10041,11 @@ that the year is an ordinary one and may be read (PR #145). Why the check failed
 - **Year-to-year spread of the relative humidity on rainless days**, driest below 60°, by the proxy, years 2–7: 0.372 0.367 0.374 0.372 0.350 0.367; standard deviation 0.009, **range 0.024**. This year 0.357. By the 24 h definition 0.331 (year 7) and 0.325 (this year).
   The spread is about the 0.01 of the first form of the pair's rule, so 0.01 alone would not have been resolvable.
 - **Constant for falling rain:** 1e-5 for stratiform rain (NCAR/TN-464, p. 96, eq. 4.139); the convective constant is a separate adjustable parameter and does not apply to large-scale rain. The 32 / 15 / 6 / 2 % of PR #147 should not be quoted for it.
+
+### Brought up to date with #148 (2026-12-22, after its merge)
+- The heat budget is now #148's final version, unchanged; the vapour budget and the monthly files are added on top. New from #148: the mean surface pressure (`heat_ps.npy`), the true start and end day in the description, and the refusal to continue into a folder that holds an earlier segment's budget. The last two now
+  hold for the vapour budget as well.
+- Same case, 5 days at T42, against the binary of this year: of 749 files only the descriptions differ (`end_day` is new) and the git hash; `heat_ps.npy` is new. **Every budget number is the same, bitwise.** Budgets off against on: the same files bitwise, except the budget folder and the settings. Off by default.
 
 ### Consequence for the pair's rule (for the coordinator, before the second run)
 This control has rain 314 mm/yr against GPCP's 116: **ratio 2.70, already below the 2.8 of "not the main cause"**. The limits 2.0 and 2.8 were set from 3.16. With this control the rule cannot return "not the main cause" even if rain
