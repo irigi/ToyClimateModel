@@ -285,10 +285,8 @@ def model_layers(world, out, glacier_tol=GLACIER_TOL):
     try:
         tas = world.monthly("tas") - 273.15
         pr = world.monthly("precip").mean(axis=0) * SECONDS_PER_YEAR  # kg m-2 per 365.25 d = mm
-        try:
-            gam, _, note = lapse_rate.model_lapse(world)
-        except (MissingField, ValueError) as e:
-            gam, note = np.full(tas.shape, 0.0065), f"fixed 6.5 K/km: the model's own not available ({e})"
+        # the model's own Γ or no snow line: no fixed fallback (question 197, ruling 1)
+        gam, _, note = lapse_rate.model_lapse(world)
         k, ts = warmest_three(tas)
         nm = tas.shape[0]
         g3 = np.stack([np.take_along_axis(gam, ((k + i) % nm)[None], axis=0)[0] for i in range(3)]).mean(axis=0)

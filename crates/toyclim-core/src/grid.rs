@@ -185,6 +185,14 @@ impl PointSampler {
         let r1 = at(self.j1, self.k0) * (1.0 - self.wk) + at(self.j1, self.k1) * self.wk;
         r0 * (1.0 - self.wj) + r1 * self.wj
     }
+
+    /// [`PointSampler::sample`] of an f64 field (the same weights and order).
+    pub fn sample_f64(&self, field: &[f64], nlon: usize) -> f64 {
+        let at = |j: usize, k: usize| field[j * nlon + k];
+        let r0 = at(self.j0, self.k0) * (1.0 - self.wk) + at(self.j0, self.k1) * self.wk;
+        let r1 = at(self.j1, self.k0) * (1.0 - self.wk) + at(self.j1, self.k1) * self.wk;
+        r0 * (1.0 - self.wj) + r1 * self.wj
+    }
 }
 
 /// A regular equirectangular target grid: `height` rows from 90°N to 90°S (cell centres,

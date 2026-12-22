@@ -91,9 +91,15 @@ def classify(T, P):
             return "Af"
         return "Am" if Pdry >= 100 - MAP / 25 else "Aw"
     first = "C" if Tcold > 0 else "D"
-    if Psdry < 40 and Psdry < Pwwet / 3:
+    dry_s = Psdry < 40 and Psdry < Pwwet / 3
+    dry_w = Pwdry < Pswet / 10
+    if dry_s and dry_w:
+        # both: Peel et al. (2007) p. 1637, "Cw assigned if the summer precipitation was greater
+        # than the winter precipitation" (also Ds/Dw); summer as above
+        second = "w" if Psum > Pwin else "s"
+    elif dry_s:
         second = "s"
-    elif Pwdry < Pswet / 10:
+    elif dry_w:
         second = "w"
     else:
         second = "f"
@@ -155,7 +161,11 @@ def classify_codes(T, P):
     a = np.where(Pdry >= 60, "Af", np.where(Pdry >= 100 - MAP / 25, "Am", "Aw"))
     put(Tcold >= 18, cd(a))
     first = np.where(Tcold > 0, "C", "D")
-    second = np.where((Psdry < 40) & (Psdry < Pwwet / 3), "s", np.where(Pwdry < Pswet / 10, "w", "f"))
+    dry_s = (Psdry < 40) & (Psdry < Pwwet / 3)
+    dry_w = Pwdry < Pswet / 10
+    # both: Peel et al. (2007) p. 1637, w if the summer half is the wetter (as `classify`)
+    second = np.where(dry_s & dry_w, np.where(Psum > Pwin, "w", "s"),
+                      np.where(dry_s, "s", np.where(dry_w, "w", "f")))
     third = np.where(Thot >= 22, "a", np.where(Tmon10 >= 4, "b",
                      np.where((first == "D") & (Tcold < -38), "d", "c")))
     put(todo, cd(np.char.add(np.char.add(first, second), third)))
@@ -194,8 +204,9 @@ def main():
     meta = json.loads((run / "meta.json").read_text())
     c = run / "climatology"
     cal = meta["calendar"]
-    T = np.load(c / f"monthly_{a.temp}.npy") - 273.15
-    P = np.load(c / f"monthly_{a.precip}.npy") * EARTH_MONTH_S  # mm per twelfth of 365.25 days
+    # in float64, as the Rust port (float32 put one gate-year cell at Thot 22.000 instead of 21.99999)
+    T = np.load(c / f"monthly_{a.temp}.npy").astype(np.float64) - 273.15
+    P = np.load(c / f"monthly_{a.precip}.npy").astype(np.float64) * EARTH_MONTH_S  # mm per twelfth of 365.25 days
     nm, nlat, nlon = T.shape
     info = json.loads((c / "sums.json").read_text())
     counts = info.get("monthly_count") or []

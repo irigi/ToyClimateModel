@@ -63,7 +63,9 @@ const STORM_NOTES := [
 const STORM_HART_ON := "Frontal lows (Hart 2003: 900–600 hPa thickness asymmetry ≥ 10 m, 24 h mean) are not drawn as storms."
 const STORM_HART_OFF := "This run does not save the 900–600 hPa thickness, so Hart's (2003) frontal test is off: a warm-core winter low can be drawn as a storm."
 const VIEW_DRAWN_OLDER := "This hour is still being drawn: the drawn detail shown is of %s until it is ready."
-const VIEW_RELIEF_TIP := "Relief detail (temperature and rain corrected for the mountains inside a model cell) is not built yet: it needs the downscaling of milestone P8."
+const VIEW_GROUND := "Drawn ground view: temperature, the climate classes, the planet's growing season and a clicked place's climate chart and weather are at the height of the drawn relief, t − Γ (z_ground − z_model), with the model's own lapse rate of each cell and calendar month (2 m to 850 hPa; the same correction as the P8 maps and station tables). Rain, snow and the value of a clicked model cell are the model's own (no rain over mountains)."
+const VIEW_GROUND_TIP := "Temperature and climate at the height of the drawn relief, with the model's own lapse rate (rain and snow stay the model's)."
+const VIEW_GROUND_NONE := "Drawn ground: this run has no heightmap, or saved no monthly t850 and surface pressure for the model's lapse rate."
 ## Maps that can show drawn detail at "Now" (view 4 of docs/plans/fine-detail.md), with what
 ## the shader draws: 0 the planet's clouds, 1 cloud cover in %, 2 rain in mm/day.
 const DETAIL_MAPS := {"planet": 0, "clouds": 1, "rainfall": 2}
@@ -119,10 +121,18 @@ var legend_key := ""
 var flow: Node  # FlowLayer
 var wind_level := "surface"
 var centres := PackedFloat64Array()  # [lat, lon, hPa, high, ...] of the drawn isobars
+## While playing "Now": the centres of the next saved hour and the mix towards it (0–1);
+## marks found in both move between them, the others fade out and in (`fade_marks`).
+var centres_next := PackedFloat64Array()
+var centres_mix := 0.0
+## How the H and L marks were found (the legend's sentence; from `get_pressure`).
+var centre_note := ""
 var picked = null  # Vector2(lat, lon) of the point view, or null
 var live_has_relief := false
 ## The smooth view (default) or the model grid.
 var smooth := true
+## Values at the drawn ground (the "Drawn ground" view; ClimateArchive.set_ground).
+var ground := false
 ## Drawn detail chosen per map (on by default in the live planet view, owner 2026-12-17).
 var drawn := {"planet": true, "clouds": false, "rainfall": false, "winds": false}
 ## The "Invented storms" switch inside Drawn detail (on by default, owner, question 114).
@@ -221,10 +231,13 @@ func open_archive(path: String) -> bool:
 	_set_common(info.get("has_heightmap", false), float(info.get("radius", 6.371e6)))
 	ui.source.text = "%s (T%d, %s)" % [path.get_file(), info.truncation, info.get("planet", "")]
 	_set_star(info.get("substellar", null), info.get("substellar_source", ""))
-	if alt and not _has_relief():
+	# sea level needs the relief and the model's lapse rate (the switch is hidden otherwise)
+	if alt and not (_has_relief() and bool(info.get("ground_possible", false))):
 		alt = false
 	_fill_raw_vars()
 	archive.set_smooth(smooth)
+	ground = ground and bool(info.get("ground_possible", false))
+	archive.set_ground(ground)
 	_forget_pick()
 	live_note = ""
 	scale_cache = {}
@@ -706,6 +719,9 @@ func refresh() -> void:
 	var flow_on := false
 	var iso_on := false
 	centres = PackedFloat64Array()
+	centres_next = PackedFloat64Array()
+	centres_mix = 0.0
+	centre_note = ""
 	match style:
 		"planet":
 			mat_style = 4
@@ -740,6 +756,7 @@ func refresh() -> void:
 						_set_param("iso_interval", ISOBAR_HPA)
 						iso_on = true
 						centres = pr.get("centres", PackedFloat64Array())
+						centre_note = _centre_note(pr)
 			else:
 				img = model.get_flow_image(lv[1][0], lv[1][1], lv[1][2])
 				if img == null:
@@ -847,7 +864,9 @@ func refresh() -> void:
 		if storms_switch:
 			cap += " " + _storms_note()
 	elif not det and _has_view(style):
-		cap += " " + (VIEW_SMOOTH if smooth else VIEW_GRID)
+		cap += " " + (VIEW_GROUND if ground else (VIEW_SMOOTH if smooth else VIEW_GRID))
+	elif not det and ground and style == "planet":
+		cap += " " + VIEW_GROUND
 	# which cloud cover is shown at "Now" (owner, 2026-12-17, question 108)
 	if archive != null and scale == 3 and not expert_raw and (map_id == "clouds" or map_id == "planet"):
 		if anomaly:
@@ -904,6 +923,7 @@ func _flow_off() -> void:
 	_set_param("has_particles", false)
 	_set_param("has_iso", false)
 	centres = PackedFloat64Array()
+	centres_next = PackedFloat64Array()
 	ui.marks.queue_redraw()
 
 
@@ -1349,7 +1369,9 @@ func _build_legend(style: String, c: Dictionary, unit: String) -> void:
 		if style == "winds" and scale != 3:
 			_legend_text("Faint dots: unsteady winds (no prevailing direction); bright: steady.")
 		if style == "winds" and wind_level == "surface":
-			_legend_text("White lines: isobars every %d hPa; H and L: high and low pressure." % ISOBAR_HPA)
+			_legend_text("White lines: isobars every %d hPa (the model's pressure%s)." % [ISOBAR_HPA, " of this hour" if scale == 3 else ""])
+			if centre_note != "":
+				_legend_text(centre_note)
 		_storm_legend()
 		return
 	var cols := _class_colours(c)
@@ -1431,6 +1453,9 @@ func pick(lat: float, lon: float) -> void:
 		map += p[i] * 12.0 / t.size()
 	var header := "%s  ·  %s (%s)\nmean %.1f °C, %d mm/yr, model height %d m" % [
 			where, d["plain"], d["koppen"], mat, roundi(map), roundi(d["orography"])]
+	if d.has("ground"):
+		header = "%s  ·  %s (%s) at the drawn ground\nmean %.1f °C, %d mm/yr; ground %d m, model height %d m (model's lapse rate)" % [
+				where, d["plain"], d["koppen"], mat, roundi(map), roundi(d["ground"]), roundi(d["orography"])]
 	if info.get("coverage_note", "") != "":
 		# the class and the year's mean need every month: only the months the run covers
 		header = "%s  ·  no class or year's mean: %s\nmodel height %d m" % [
@@ -1612,7 +1637,10 @@ func _update_point_view() -> void:
 		var m: Dictionary = archive.get_meteogram(picked.x, picked.y, index, METEOGRAM_DAYS)
 		var where := "%.1f°%s %.1f°%s" % [absf(picked.x), "N" if picked.x >= 0 else "S",
 				absf(wrapf(picked.y, -180, 180)), "E" if wrapf(picked.y, -180, 180) >= 0 else "W"]
-		ui.meteo.set_data(m, "%s  ·  weather around day %.1f" % [where, info.snapshot_days[index]])
+		var head := "%s  ·  weather around day %.1f" % [where, info.snapshot_days[index]]
+		if m.has("ground"):
+			head += "  ·  temperature at the drawn ground, %d m" % roundi(m["ground"])
+		ui.meteo.set_data(m, head)
 	ui.heat.visible = heat
 	ui.meteo.visible = meteo and not heat
 	# never an empty chart: only for a run with a monthly climate
@@ -1705,14 +1733,14 @@ func _build_ui(layer: CanvasLayer) -> void:
 	ui.view = OptionButton.new()
 	ui.view.add_item("Smooth")
 	ui.view.add_item("Model grid")
-	ui.view.add_item("Relief detail")
+	ui.view.add_item("Drawn ground")
 	ui.view.add_item("Drawn detail (invented)")
 	ui.view.fit_to_longest_item = false
 	ui.view.clip_text = true
 	ui.view.set_item_disabled(2, true)
-	ui.view.set_item_tooltip(2, VIEW_RELIEF_TIP)
+	ui.view.set_item_tooltip(2, VIEW_GROUND_NONE)
 	ui.view.set_item_tooltip(3, "Clouds and rain inside the model cells, made up; each cell's mean is the model's. Only at Now.")
-	ui.view.tooltip_text = "Smooth: interpolated between the model cells. Model grid: each cell drawn flat. Drawn detail: invented clouds and rain inside the cells (Now only)."
+	ui.view.tooltip_text = "Smooth: interpolated between the model cells. Model grid: each cell drawn flat. Drawn ground: temperature and climate at the height of the drawn relief (model's lapse rate). Drawn detail: invented clouds and rain inside the cells (Now only)."
 	ui.view.item_selected.connect(set_view)
 	box.add_child(ui.view)
 	ui.storms = CheckBox.new()
@@ -1893,7 +1921,9 @@ func _sync_controls() -> void:
 	ui.slider.editable = n > 1
 	ui.slider.set_value_no_signal(index)
 	ui.period.text = period_label()
-	ui.alt.visible = d.has("alt_product") and archive != null and not expert_raw and _has_relief()
+	# sea level: with the model's lapse rate, which needs the run's t850 and surface pressure
+	ui.alt.visible = d.has("alt_product") and archive != null and not expert_raw and _has_relief() \
+			and bool(info.get("ground_possible", false))
 	ui.side.visible = star != null
 	ui.side.text = "Turn to the day side" if far_side else "Turn to the night side"
 	ui.alt.text = d.get("alt_label", "")
@@ -1905,10 +1935,13 @@ func _sync_controls() -> void:
 	ui.ocean_level.visible = not expert_raw and d["style"] == "ocean" and _has_currents("layer")
 	ui.ocean_level.select(1 if ocean_layer else 0)
 	ui.level.select(WIND_ORDER.find(wind_level))
+	# the drawn-ground choice is global: made on a value map, it also sets the planet's growing season
 	ui.view.visible = _has_view(d["style"]) or _drawn_possible()
 	ui.view.set_item_disabled(1, not _has_view(d["style"]))
+	ui.view.set_item_disabled(2, not _ground_possible())
+	ui.view.set_item_tooltip(2, VIEW_GROUND_TIP if _ground_possible() else VIEW_GROUND_NONE)
 	ui.view.set_item_disabled(3, not _drawn_possible())
-	ui.view.select(3 if _drawn_chosen() else (0 if smooth or not _has_view(d["style"]) else 1))
+	ui.view.select(3 if _drawn_chosen() else (2 if ground else (0 if smooth or not _has_view(d["style"]) else 1)))
 	ui.storms.visible = _drawn_chosen()
 	ui.storms.set_pressed_no_signal(storms_switch)
 	ui.raw_box.visible = expert_raw
@@ -1931,7 +1964,7 @@ func _toggle_play() -> void:
 	ui.play.text = "❚❚" if playing else "▶"
 
 
-## The view menu: 0 smooth, 1 model grid, 2 relief detail (not built), 3 drawn detail.
+## The view menu: 0 smooth, 1 model grid, 2 drawn ground, 3 drawn detail.
 func set_view(i: int) -> void:
 	if i == 3:
 		drawn[map_id] = true
@@ -1940,17 +1973,29 @@ func set_view(i: int) -> void:
 		return
 	if drawn.has(map_id):
 		drawn[map_id] = false
-	if i == 2:
-		_sync_controls()
-		return
-	set_smooth(i == 0)
+	set_ground(i == 2)
+	set_smooth(i == 0 or i == 2)
+
+
+## Whether the run can show values at the drawn ground (a heightmap and the model's lapse rate).
+func _ground_possible() -> bool:
+	return archive != null and not expert_raw and bool(info.get("ground_possible", false))
+
+
+## Values at the drawn ground (on) or at the model's surface (off); smooth either way.
+func set_ground(on: bool) -> void:
+	ground = on and _ground_possible()
+	if archive != null:
+		archive.set_ground(ground)
 
 
 ## The smooth view or the model grid (the data are the same; a click shows the cell value
 ## in both).
 func set_smooth(on: bool) -> void:
 	smooth = on
-	ui.view.select(0 if on else 1)
+	if not on and ground:
+		set_ground(false)
+	ui.view.select(2 if ground else (0 if on else 1))
 	if archive != null:
 		archive.set_smooth(on)
 	legend_key = ""
@@ -1982,28 +2027,89 @@ func _set_wind_level(lv: String) -> void:
 	refresh()
 
 
+## The legend's sentence on the H and L marks, from `get_pressure`'s answer.
+func _centre_note(pr: Dictionary) -> String:
+	var n: int = pr.get("centre_samples", 1)
+	if scale != 3:
+		return "H and L: centres of high and low pressure in the mean pressure shown (number: hPa)."
+	if n <= 1:
+		return "H and L: centres of high and low pressure of this saved hour (number: hPa)."
+	return ("H and L: centres of high and low pressure found on the pressure averaged over %.0f h around this hour (%d saved hours; number: that mean, hPa), so that they do not flicker from hour to hour; while playing they move or fade between hours. The isobars are this hour's."
+			% [float(pr.get("centre_window_h", 24.0)), n])
+
+
+## The marks to draw while mixing from centres `a` to `b` by `mix` (0–1): [lat, lon, hPa,
+## kind, alpha] each. A mark of `a` and the nearest of the same kind in `b` within
+## `max_deg` degrees of arc are the same centre: drawn once, moved between them at full
+## strength; the others fade out (`a`) or in (`b`). Display only.
+static func fade_marks(a: PackedFloat64Array, b: PackedFloat64Array, mix: float, max_deg: float) -> Array:
+	var out := []
+	var used := {}
+	for i in range(0, a.size(), 4):
+		var best := -1
+		var bd := max_deg
+		if mix > 0.0:
+			for j in range(0, b.size(), 4):
+				if used.has(j) or roundi(a[i + 3]) != roundi(b[j + 3]):
+					continue
+				var d := _arc_deg(a[i], a[i + 1], b[j], b[j + 1])
+				if d <= bd:
+					bd = d
+					best = j
+		if best >= 0:
+			used[best] = true
+			var dl := wrapf(b[best + 1] - a[i + 1], -180.0, 180.0)
+			out.append([lerpf(a[i], b[best], mix), a[i + 1] + mix * dl,
+					lerpf(a[i + 2], b[best + 2], mix), a[i + 3], 1.0])
+		else:
+			out.append([a[i], a[i + 1], a[i + 2], a[i + 3], 1.0 - mix])
+	if mix > 0.0:
+		for j in range(0, b.size(), 4):
+			if not used.has(j):
+				out.append([b[j], b[j + 1], b[j + 2], b[j + 3], mix])
+	return out
+
+
+## Great-circle angle between two points [degrees].
+static func _arc_deg(la1: float, lo1: float, la2: float, lo2: float) -> float:
+	var a := deg_to_rad(la1)
+	var b := deg_to_rad(la2)
+	var c := sin(a) * sin(b) + cos(a) * cos(b) * cos(deg_to_rad(lo2 - lo1))
+	return rad_to_deg(acos(clampf(c, -1.0, 1.0)))
+
+
+## Same centre from one hour to the next: within this arc (about 800 km on Earth, two or
+## three T42 cells).
+const MARK_MATCH_DEG := 7.0
+
+
 func _draw_marks() -> void:
 	var font := ThemeDB.fallback_font
-	for i in range(0, centres.size(), 4):
-		var pos = host.lat_lon_to_screen(centres[i], centres[i + 1])
+	for m in fade_marks(centres, centres_next, centres_mix, MARK_MATCH_DEG):
+		var alpha: float = m[4]
+		if alpha <= 0.02:
+			continue
+		var pos = host.lat_lon_to_screen(m[0], m[1])
 		if pos == null or pos.x < host.CONTENT_LEFT + 10 or pos.y > ui.marks.size.y - 70:
 			continue
-		var high := centres[i + 3] > 0.5 and centres[i + 3] < 1.5
-		var storm := centres[i + 3] > 1.5
+		var high: bool = m[3] > 0.5 and m[3] < 1.5
+		var storm: bool = m[3] > 1.5
 		var col := Color(0.55, 0.8, 1.0) if high else (Color(1.0, 0.62, 0.1) if storm else Color(1.0, 0.5, 0.4))
+		col.a = alpha
+		var shade := Color(0, 0, 0, 0.7 * alpha)
 		ui.marks.draw_string_outline(font, pos + Vector2(-7, 8), "H" if high else "L",
-				HORIZONTAL_ALIGNMENT_LEFT, -1, 22, 4, Color(0, 0, 0, 0.7))
+				HORIZONTAL_ALIGNMENT_LEFT, -1, 22, 4, shade)
 		ui.marks.draw_string(font, pos + Vector2(-7, 8), "H" if high else "L",
 				HORIZONTAL_ALIGNMENT_LEFT, -1, 22, col)
 		# no pressure at an invented storm's L: the 0.5° image's minimum is not its centre, and
 		# its drawn central pressure is too low (open question 133; owner, storm checkpoint,
 		# ruling 5)
 		if not storm:
-			ui.marks.draw_string(font, pos + Vector2(-12, 22), "%d" % roundi(centres[i + 2]),
+			ui.marks.draw_string(font, pos + Vector2(-12, 22), "%d" % roundi(m[2]),
 					HORIZONTAL_ALIGNMENT_LEFT, -1, 11, col)
 		if storm:
 			ui.marks.draw_string_outline(font, pos + Vector2(-20, 34), "invented",
-					HORIZONTAL_ALIGNMENT_LEFT, -1, 10, 3, Color(0, 0, 0, 0.7))
+					HORIZONTAL_ALIGNMENT_LEFT, -1, 10, 3, shade)
 			ui.marks.draw_string(font, pos + Vector2(-20, 34), "invented",
 					HORIZONTAL_ALIGNMENT_LEFT, -1, 10, col)
 

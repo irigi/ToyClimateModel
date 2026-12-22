@@ -2,14 +2,19 @@
 //! the plate history, on the icosphere, becomes fine relief on an equirectangular grid (0.25° by
 //! default).
 //!
-//! Built so far: **step a, the raster** ([`raster`]): the moment's elevation on the fine grid, smooth
-//! and with the area mean of every icosphere cell kept (Tobler 1979, pycnophylactic interpolation).
-//! Not yet: fractal detail, erosion and drainage, shelves and coasts, sub-grid statistics.
+//! Built: **step a, the raster** ([`raster`]): the moment's elevation on the fine grid, smooth and with
+//! the area mean of every icosphere cell kept (Tobler 1979, pycnophylactic interpolation); **coasts
+//! finer than the cells** ([`coasts`]); **step b**, fractal detail ([`detail`]); **step c**, erosion and
+//! drainage ([`erosion`]). Steps b and c keep the cell means of the relief the coasts step left. Not
+//! yet: deposition, sub-grid statistics.
 //!
 //! Every loop that runs on several threads writes only its own rows and reads only the state
 //! before the loop; sums run serially in pixel order. The result therefore does not depend on the
 //! thread count.
 
+pub mod coasts;
+#[cfg(test)]
+mod coasts_tests;
 pub mod detail;
 #[cfg(test)]
 mod detail_tests;
@@ -208,12 +213,14 @@ pub enum Steps {
 /// north, column 0 at 0° E, metres above the moment's sea level), and `<dir>/relief/remap.json` (the
 /// reports). The world's heightmap is not touched: the remap replaces it only when all its steps are
 /// built. The detail's seed is the world's (`world.json` source.seed), else 0.
+#[allow(clippy::too_many_arguments)]
 pub fn remap_world(
     dir: &std::path::Path,
     moment: Option<&str>,
     fine: FineGrid,
     s: raster::RasterSettings,
     steps: Steps,
+    coast: &coasts::CoastSettings,
     erosion: &erosion::ErosionSettings,
     threads: usize,
 ) -> Result<serde_json::Value, String> {
@@ -237,7 +244,7 @@ pub fn remap_world(
             .map_err(|e| e.to_string())
     };
     let t0 = std::time::Instant::now();
-    let r = raster::rasterise(&m, fine, s, threads);
+    let mut r = raster::rasterise(&m, fine, s, threads);
     let wall_a = t0.elapsed().as_secs_f64();
     write("raster.npy", &r.z)?;
     // the history's cell of every pixel (exact in float32 below 2^24 cells): the test of the grid's
@@ -252,6 +259,29 @@ pub fn remap_world(
         "a_raster": {"what": "raster (Tobler 1979), means of the icosphere cells kept, bounded",
                      "wall_s": wall_a, "report": r.report},
     });
+    if coast.on {
+        let t = std::time::Instant::now();
+        let rep = coasts::shift_coasts(&m, &mut r, coast, seed, threads);
+        write("coast.npy", &r.z)?;
+        let c: Vec<f64> = r
+            .continental
+            .iter()
+            .map(|&v| f64::from(u8::from(v)))
+            .collect();
+        write("continental.npy", &c)?;
+        json["a2_coasts"] = serde_json::json!({"what": "coasts finer than the cells: smooth crust type, fractal margin, relief displaced with it; continental area, solid and water volumes held",
+            "seed": seed, "wall_s": t.elapsed().as_secs_f64(), "report": rep,
+            "files": {"coast.npy": "m, the raster after the step", "continental.npy": "1 continental crust"}});
+    }
+    // what steps b and c keep: the cell means of the relief the coasts step left (the history's without it)
+    let held = Moment {
+        elevation: if coast.on {
+            means::Regions::new(&r, m.elevation.len()).means(&r.z)
+        } else {
+            m.elevation.clone()
+        },
+        ..m.clone()
+    };
     if steps != Steps::A {
         let t1 = std::time::Instant::now();
         let ds = detail::DetailSettings {
@@ -260,13 +290,13 @@ pub fn remap_world(
             beta_sea: detail::BETA_SEA,
             amplitude: detail::earth_amplitude(),
         };
-        let (z, rep) = detail::add_detail(&m, &r, &ds, threads);
+        let (z, rep) = detail::add_detail(&held, &r, &ds, threads);
         write("detail.npy", &z)?;
         let wall_b = t1.elapsed().as_secs_f64();
         if steps == Steps::Abc {
             let t2 = std::time::Instant::now();
             let reg = means::Regions::new(&r, m.elevation.len());
-            let e = erosion::erode(&z, fine, &reg, &m.elevation, erosion, None);
+            let e = erosion::erode(&z, fine, &reg, &held.elevation, erosion, None);
             write("relief.npy", &e.z)?;
             let km2: Vec<f64> = e.drainage.area.iter().map(|a| a * 1e-6).collect();
             write("area.npy", &km2)?;

@@ -5,6 +5,8 @@
     .venv/bin/python -I tools/storm_stats.py list <run> --out DIR
     .venv/bin/python -I tools/storm_stats.py compare DIR [--ibtracs FILE] [--years 1991 2020]
         [--figures DIR] [--coast FILE]
+    .venv/bin/python -I tools/storm_stats.py errors DIR... [--names ...] [--note TEXT]
+        [--out FILE] [--figure FILE]
 
 `list` runs `target/release/toyclim storms <run>` (the tracks exactly as the viewer draws
 them, `toyclim-core` `atlas::detail::storms::listing`) and writes, in DIR:
@@ -21,6 +23,10 @@ them, `toyclim-core` `atlas::detail::storms::listing`) and writes, in DIR:
 tracks last, the genesis tests per basin, the outer radius against its bounds, and the sea
 temperature and deep shear of the genesis regions against the reference data), and reads IBTrACS (`reference/raw/ibtracs/`, fetched by `tools/fetch_reference.py
 --only ibtracs`), and writes tables (`DIR/compare.md`) and figures beside the run's numbers.
+
+`errors` is question 133's diagnostic: the drawn pressure minus Knaff & Zehr's (2007) eq. 7
+at every drawn point beside the storm's size, wind and latitude, with rank correlations at
+points and at storms.
 
 Definitions, the same for the model and the observations:
 - a storm is a track whose largest surface wind reaches 34 kt (17.5 m/s); its genesis is the
@@ -472,6 +478,16 @@ def gcd_km(lat1, lon1, lat2, lon2):
     return 2 * 6371.0 * np.arcsin(np.sqrt(d))
 
 
+def motion_and_penv(d, k, dt):
+    """Of drawn point k of a storm's drawn points `d` (in time order): the translation speed
+    [m/s] between its neighbours, and the environmental pressure [hPa] (1010 where unknown)."""
+    a, b = d[max(k - 1, 0)], d[min(k + 1, len(d) - 1)]
+    s = (b["step"] - a["step"]) * dt
+    c = gcd_km(a["lat"], a["lon"], b["lat"], b["lon"]) * 1e3 / s if s > 0 else 0.0
+    penv = d[k].get("penv_hpa", np.nan)
+    return c, penv if np.isfinite(penv) else 1010.0
+
+
 def pressure_checks(meta, rows):
     """Each storm's lowest drawn pressure against Knaff & Zehr's eq. 7 band, the radius of
     largest wind beside their eq. 6, the pressures below Earth's record, and the length of
@@ -492,10 +508,7 @@ def pressure_checks(meta, rows):
         drawn_life.append((strong[-1]["step"] - strong[0]["step"]) * dt / 3600)
         k = min(range(len(d)), key=lambda i: d[i]["psl_hpa"])
         r = d[k]
-        a, b = d[max(k - 1, 0)], d[min(k + 1, len(d) - 1)]
-        hours = (b["step"] - a["step"]) * dt / 3600
-        c = gcd_km(a["lat"], a["lon"], b["lat"], b["lon"]) * 1e3 / (hours * 3600) if hours > 0 else 0.0
-        penv = r["penv_hpa"] if np.isfinite(r.get("penv_hpa", np.nan)) else 1010.0
+        c, penv = motion_and_penv(d, k, dt)
         hi = kz_mslp(r["vm"], c, r["lat"], penv, KZ_S[0]) + 2 * KZ_RMSE
         lo = kz_mslp(r["vm"], c, r["lat"], penv, KZ_S[1]) - 2 * KZ_RMSE
         mid = kz_mslp(r["vm"], c, r["lat"], penv, 0.49)
@@ -536,6 +549,183 @@ def pressure_checks(meta, rows):
                     f"(Chavas & Emanuel 2010: 197 km). Points poleward of 45 deg: "
                     f"{sum(1 for r in d if abs(r['lat']) > 45)} of {len(d)}."]
     return out
+
+
+# Question 133's diagnostic (coordinator, 2026-12-22): the pressure error beside the storm's size.
+ERROR_KEYS = [("r12", "drawn radius of 12 m/s [km]"),
+              ("rm_ratio", "radius of largest wind / Knaff & Zehr eq. 6"),
+              ("vm", "drawn largest wind [m/s]"),
+              ("lat", "|latitude| [deg]")]
+
+
+def error_points(meta, rows):
+    """Every drawn point with a drawn pressure: its error (drawn minus Knaff & Zehr eq. 7 at S
+    0.49, the reference of `pressure_checks`) and the quantities of ERROR_KEYS, with the
+    track id, whether the track is a storm (>= 34 kt), its weight and its pressure."""
+    dt = float(meta["dt_s"])
+    by = {}
+    for r in rows:
+        if r["drawn"] and np.isfinite(r["psl_hpa"]):
+            by.setdefault(int(r["id"]), []).append(r)
+    out = []
+    for sid, d in by.items():
+        d.sort(key=lambda r: r["step"])
+        storm = any(r["vm"] >= TS for r in d)
+        for k, r in enumerate(d):
+            c, penv = motion_and_penv(d, k, dt)
+            out.append({"id": sid, "storm": storm, "psl": r["psl_hpa"], "vm": r["vm"],
+                        "lat": abs(r["lat"]), "r12": r["r12_km"],
+                        "rm_ratio": r["rm_km"] / kz_rmax_km(r["vm"], r["lat"]),
+                        "full": r["tropical"] >= 1.0,
+                        "err": r["psl_hpa"] - kz_mslp(r["vm"], c, r["lat"], penv, 0.49)})
+    return out
+
+
+def storm_level(pts):
+    """One value per storm: (at its lowest drawn pressure, as the record's check; the median
+    over its drawn points)."""
+    by = {}
+    for p in pts:
+        if p["storm"]:
+            by.setdefault(p["id"], []).append(p)
+    lowest = [min(v, key=lambda p: p["psl"]) for v in by.values()]
+    keys = ["err"] + [k for k, _ in ERROR_KEYS]
+    med = []
+    for v in by.values():
+        m = {}
+        for k in keys:
+            x = [p[k] for p in v if np.isfinite(p[k])]
+            m[k] = np.median(x) if x else np.nan
+        med.append(m)
+    return lowest, med
+
+
+def ranks(x):
+    """Ranks from 1, ties given their mean rank."""
+    _, inv, n = np.unique(x, return_inverse=True, return_counts=True)
+    return (np.cumsum(n) - (n - 1) / 2.0)[inv]
+
+
+def spearman(x, y, z=None):
+    """Spearman's rank correlation of x and y; with z, the partial one at fixed z. Pairs with a
+    missing value are left out. Returns (rho, n)."""
+    a = [np.asarray(v, float) for v in ([x, y] if z is None else [x, y, z])]
+    ok = np.all(np.isfinite(a), axis=0)
+    n = int(ok.sum())
+    if n < 4:
+        return np.nan, n
+    c = np.corrcoef([ranks(v[ok]) for v in a])
+    if z is None:
+        return c[0, 1], n
+    return (c[0, 1] - c[0, 2] * c[1, 2]) / np.sqrt((1 - c[0, 2] ** 2) * (1 - c[1, 2] ** 2)), n
+
+
+def track_interval(pts, key, fixed=None, n=1000, seed=133):
+    """The 2.5-97.5 % range of the point-level rank correlation when whole tracks are drawn
+    again with replacement: points of one storm are not independent."""
+    by = {}
+    for p in pts:
+        by.setdefault(p["id"], []).append([p["err"], p[key], p[fixed] if fixed else 0.0])
+    t = [np.array(v) for v in by.values()]
+    rng = np.random.default_rng(seed)
+    out = []
+    for _ in range(n):
+        a = np.concatenate([t[i] for i in rng.integers(0, len(t), len(t))])
+        out.append(spearman(a[:, 0], a[:, 1], a[:, 2] if fixed else None)[0])
+    return np.nanpercentile(out, [2.5, 97.5])
+
+
+def error_table(name, pts):
+    """The rank correlations of the pressure error with ERROR_KEYS, at points and storms."""
+    lowest, med = storm_level(pts)
+    full = [p for p in pts if p["full"]]
+    col = lambda s, k: [p[k] for p in s]  # noqa: E731
+    lines = [f"{name}: {len(pts)} drawn points on {len({p['id'] for p in pts})} tracks, "
+             f"{len(lowest)} storms; {len(full)} points at full weight.", "",
+             "| error against | points | 95 % (tracks drawn again) | points at full weight | "
+             "storms, at the lowest pressure | storms, medians | points, wind held fixed | "
+             "storms at the lowest pressure, wind held fixed |", "|---|---|---|---|---|---|---|---|"]
+    show = lambda r: f"{r[0]:+.2f} (n {r[1]})"  # noqa: E731
+    for k, label in ERROR_KEYS:
+        lo, hi = track_interval(pts, k)
+        cells = [show(spearman(col(pts, "err"), col(pts, k))), f"{lo:+.2f} to {hi:+.2f}"]
+        cells += [show(spearman(col(s, "err"), col(s, k))) for s in (full, lowest, med)]
+        if k == "vm":
+            cells += ["", ""]
+        else:
+            plo, phi = track_interval(pts, k, "vm")
+            cells += [show(spearman(col(pts, "err"), col(pts, k), col(pts, "vm")))
+                      + f", {plo:+.2f} to {phi:+.2f}",
+                      show(spearman(col(lowest, "err"), col(lowest, k), col(lowest, "vm")))]
+        lines.append(f"| {label} | " + " | ".join(cells) + " |")
+    lines += ["", "| drawn wind | points | error, median [hPa] | r12, median [km] | "
+              "rm / eq. 6, median | r12 against wind inside the class |", "|---|---|---|---|---|---|"]
+    for lo, hi in [(0, 17.5), (17.5, 33), (33, 50), (50, 90)]:
+        b = [p for p in pts if lo <= p["vm"] < hi]
+        if b:
+            lines.append(f"| {lo:g}-{hi:g} m/s | {len(b)} | {np.median(col(b, 'err')):+.0f} | "
+                         f"{np.nanmedian(col(b, 'r12')):.0f} | {np.median(col(b, 'rm_ratio')):.2f} | "
+                         f"{show(spearman(col(b, 'vm'), col(b, 'r12')))} |")
+    r = spearman(col(pts, "vm"), col(pts, "rm_ratio"))
+    q = spearman(col(pts, "vm"), col(pts, "r12"))
+    lines += ["", f"Drawn wind against rm / eq. 6 {show(r)}, against r12 {show(q)}."]
+    return lines
+
+
+def cmd_errors(a):
+    names = a.names or [pathlib.Path(d).name for d in a.dirs]
+    sets = []
+    lines = []
+    for d, name in zip(a.dirs, names, strict=True):
+        sets.append((name, error_points(*read_points(pathlib.Path(d) / "points.csv"))))
+        lines += error_table(*sets[-1]) + [""]
+    if a.note:
+        lines.append(a.note)
+    print("\n".join(lines))
+    if a.out:
+        pathlib.Path(a.out).write_text("\n".join(lines) + "\n")
+    if a.figure:
+        error_figure(a.figure, sets, a.note)
+
+
+def error_figure(path, sets, note):
+    """The pressure error against each of ERROR_KEYS (columns), a row per run: grey dots the
+    drawn points, blue the storms at their lowest drawn pressure."""
+    import matplotlib
+    matplotlib.use("Agg")
+    import matplotlib.pyplot as plt
+    plt.rcParams.update({"axes.spines.top": False, "axes.spines.right": False, "font.size": 9,
+                         "axes.edgecolor": "#9c9c9c", "axes.labelcolor": "#333333"})
+    fig, axs = plt.subplots(len(sets), len(ERROR_KEYS), figsize=(13, 3.3 * len(sets) + 0.5),
+                            sharex="col", sharey=True, squeeze=False)
+    for row, (name, pts) in zip(axs, sets):
+        lowest, _ = storm_level(pts)
+        for ax, (k, label) in zip(row, ERROR_KEYS):
+            col = lambda s, k: [p[k] for p in s]  # noqa: E731
+            ax.scatter(col(pts, k), col(pts, "err"), s=3, color="#b5b5b5", linewidths=0,
+                       label=f"drawn points ({len(pts)})", rasterized=True)
+            ax.scatter(col(lowest, k), col(lowest, "err"), s=20, color=MODEL,
+                       edgecolors="white", linewidths=0.5,
+                       label=f"storms at their lowest pressure ({len(lowest)})")
+            ax.axhline(0.0, color="#333333", lw=0.8)
+            if k == "rm_ratio":
+                ax.axvline(1.0, color="#333333", lw=0.8, ls=":")
+            r = spearman(col(pts, "err"), col(pts, k))[0]
+            q = spearman(col(lowest, "err"), col(lowest, k))[0]
+            ax.set_title(f"rank correlation: points {r:+.2f}, storms {q:+.2f}", loc="left",
+                         fontsize=8)
+            if ax in axs[-1]:
+                ax.set_xlabel(label)
+        row[0].set_ylabel(f"{name}\ndrawn - eq. 7 [hPa]")
+        row[0].legend(frameon=False, fontsize=7, loc="lower right")
+    fig.suptitle("Drawn central pressure minus Knaff & Zehr (2007) eq. 7 (S 0.49)", x=0.01,
+                 ha="left")
+    if note:
+        fig.text(0.01, 0.005, note, fontsize=8, color="#555555")
+    fig.tight_layout(rect=(0, 0.02 if note else 0, 1, 1))
+    pathlib.Path(path).parent.mkdir(parents=True, exist_ok=True)
+    fig.savefig(path, dpi=110)
+    plt.close(fig)
 
 
 # genesis regions and their peak months (0-based), for the environment table: Earth
@@ -864,6 +1054,13 @@ def main():
     p.add_argument("--ncep-raw", default=str(ROOT / "reference/raw"),
                    help="folder with ncep_uwnd/ and ncep_vwnd/ (NCEP monthly means)")
     p.set_defaults(f=cmd_compare)
+    p = sub.add_parser("errors", help="question 133: the pressure error beside the storm's size")
+    p.add_argument("dirs", nargs="+", help="folders with a points.csv")
+    p.add_argument("--names", nargs="+")
+    p.add_argument("--note", default="", help="a line under the tables and the figure")
+    p.add_argument("--out", help="write the tables here too")
+    p.add_argument("--figure")
+    p.set_defaults(f=cmd_errors)
     p = sub.add_parser("asym850", help="the 850 hPa stand-in for Hart's B: a diagnostic only")
     p.add_argument("run")
     p.add_argument("points")
