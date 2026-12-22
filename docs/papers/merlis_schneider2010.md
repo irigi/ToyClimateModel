@@ -36,6 +36,16 @@ acceptance). Cases: `cases/bench/merlis_schneider2010/`.
   (polar T_s 240–250 K); Fig. 13a (fast, antisolar section) near-surface air ~245–255 K at |φ| < 60° with closed 250 K
   inversion pockets, 260–270 K at σ 0.5–0.8 at low latitudes, 240–250 K near the poles; Fig. 9a (slow) near-surface just
   under 250 K, 270 K near σ 0.8 and 0.5. No surface flux is printed or plotted for the night side.
+- **Energy carried into the night side, Fig. 10 left (p. 10 of arXiv:1001.5117v1), read 2026-12-22 before any model number was computed.** The curve is
+  the vertical and meridional integral of the moist static energy flux divergence against longitude, in W m⁻². The night side (cos zenith ≤ 0) is the
+  longitude half 0–180°, so the mean of the curve over 0–180° has the averaging area wanted. Read from the vector coordinates of the figure, not by eye:
+  mean convergence 0–180° **239.9 W m⁻² (fast), 221.1 (slow)**; 180–360° −241.8 and −222.9; global mean 0.8 in both.
+  By eq. 4.2 (p. 14: ∇·⟨u h⟩ = F_s + Q_rad, time mean) this equals the night-side outgoing longwave when storage is zero; the paper prints no OLR.
+  - *Normalisation* (the caption says "integral", the unit is W m⁻²; my inference): it is the area-weighted meridional mean. The absorbed sunlight has a
+    kink at the terminators; its slope jump would be 11.6–13.0 W m⁻² per degree for the area mean, 9.4–10.5 for a plain mean over latitude, 23–26 for
+    ∫cos φ dφ; the curves have 11.4–12.3. The curve also integrates to zero over longitude, as an area mean must.
+  - *Reading error e = 5 W m⁻²*, fixed before the comparison: the drawn line's full width is 4.8 W m⁻²; coordinate steps are 1.6, the global
+    residual 0.8. A line graph has no contour interval; half its tick interval (125 W m⁻²) would make any comparison empty.
 - No table of numbers in the paper; the substellar maximum, day/night means and jet speeds are only in figures.
 
 ## What the model can and cannot do (scouting)
