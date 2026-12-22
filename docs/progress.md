@@ -8945,11 +8945,15 @@ Latest ruling each; history in [open-questions.md](progress/open-questions.md), 
   included; coastal stations get a damped diurnal range (Miami, sampled land 0.25: DTR −4.6 K; Darwin 0.37: −6.1 K).
   **Coordinator for the owner, 2026-12-20:** not changed now (a method chosen after seeing the scores is not a test).
   A land-tile or land-weighted sampling may be declared in advance and scored first on an independent year (the
-  coupled Earth's viewer year when it exists). **Open.**
+  coupled Earth's viewer year when it exists). **Closed 2026-12-22, see below.**
   **Rule declared 2026-12-22, not scored** ([plans/q194-station-sampling.md](plans/q194-station-sampling.md)): bilinear over the cells with land
   fraction > 0.5. Approved 2026-12-22 with one more condition for "better" (plan section 9).
   **Scored once 2026-12-22 on the coupled viewer year: worse** (held-out diurnal-range row 1/17 → 0/17, by Tehran alone; D −0.355 K, 9 of 10
-  stations better; entry 2026-12-22 (2)). By the rule C is not offered; the present sampling stays. Closing waits for the coordinator.
+  stations better; entry 2026-12-22 (2)). By the rule C is not offered; the present sampling stays.
+  **Closed (coordinator, 2026-12-22): verdict worse, the present sampling stays.** Before closing, the coordinator recomputed
+  Tehran, Miami and Santiago with separate code and got the same diurnal ranges. The rule is not softened because one station decided it.
+  Kept as information: land cells do shrink the coastal excess error (−0.84 → −0.11 K), so a new proposal needs a new rule
+  and another independent year; none is planned.
 128. **P8 lakes: which filled depressions evaporate** (entry 2026-12-18 (7)). On the 0.25° Earth relief, Priority-Flood
   fills 17 million km² of depressions. Most of them are flats of the averaged relief that rivers cross, not lakes:
   the Congo's Cuvette Centrale, the Amazon, West Siberia.
