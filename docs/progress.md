@@ -6767,6 +6767,16 @@ Latest ruling each; history in [open-questions.md](progress/open-questions.md), 
     **Papers read 2026-12-22** (entry of that date; note, addendum 2): Duarte gives 3–6 mm/yr, decreasing, for one narrow arc, and no
     rate for a wide old basin. By arithmetic, 5 % on every seed is not reachable at that rate; at 60 mm/yr only with a trench width no
     paper supports. **Proposal: the known limitation; Rule C is not built.** Waits for the coordinator's ruling.
+    **Closed (coordinator, 2026-12-22): Rule C is not built; the old sea floor is a known limitation of the generated worlds.**
+    Duarte 2013 and Baes 2011 were supplied by the owner and read in full (addendum 2 of the design note). They support trenches
+    entering old basins on narrow paths, not basin-wide. No observed speed applies to a basin-wide trench. The one observed rate
+    (Gibraltar, 3-6 mm/yr, Duarte p. 839) cannot reach the 5 % line on every seed; 60 mm/yr reaches it only if every trench
+    rolls without pause for 500 Myr, at 3.6 times the model's present subduction. A rule with those settings would be fitted
+    to the wanted age, not sourced. Stated on products: 28-29 % of the ocean floor is older than 200 Myr at 500 Myr
+    (median; Earth: 0.22 % older than 180 Myr, Mueller et al. 2008). **Unverified lead, for a later plates session:** whether the model's
+    total subduction (1.9 km2/yr) is itself too low against a sourced figure for Earth; that is general plate speed and
+    trench length, not a special rule for old floor.
+
 200. **P10 G2: the grid is the continental margins; the smooth rule is worse on Earth** (entry 2026-12-18 "P10 G2
     step b, second pass"; STOP of the ruling on question 123). Measured: the whole edge excess is on margin edges
     (13–20 × chance), interior edges at or below chance under both rules; the smooth (hat-mean) rule fits ETOPO worse
