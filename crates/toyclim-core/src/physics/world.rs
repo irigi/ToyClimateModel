@@ -14,6 +14,7 @@ const GRAY_KEYS: &[&str] = &[
     "tau_q",
     "lw_form",
     "tau_sw",
+    "sw_path",
     "albedo",
     "t_surface_default",
 ];
@@ -339,6 +340,12 @@ pub fn build_world(
                     )?,
                 },
                 tau_sw: num(&r.params, "tau_sw", d.tau_sw)?,
+                sw_path: match r.params.get("sw_path") {
+                    None => d.sw_path,
+                    Some(v) => crate::physics::radiation::SwPath::parse(
+                        v.as_str().ok_or("[radiation] sw_path: expected a string")?,
+                    )?,
+                },
                 reflectance: num(&r.params, "reflectance", d.reflectance)?,
                 albedo: num(&r.params, "albedo", d.albedo)?,
                 t_surface_default: num(&r.params, "t_surface_default", d.t_surface_default)?,
@@ -461,6 +468,7 @@ pub fn build_world(
                     "rh_ref",
                     "shallow",
                     "deep_requires_pt",
+                    "deep_closure",
                     "keep_lowest",
                     "bl_trigger_rh",
                     "release_cape",

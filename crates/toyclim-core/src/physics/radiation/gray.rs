@@ -19,7 +19,9 @@
 //! absorption (a stand-in for clouds and aerosols until the P4 clouds; 0 by default); the
 //! rest is absorbed with optical depth τ_sw(σ) = τ_sw0 σ² along the slant path τ/μ₀
 //! (O'Gorman & Schneider 2008 use τ_sw0 = 0.22 with daily means), surface albedo from
-//! the surface tiles (else `albedo`). The reflected beam leaves without further
+//! the surface tiles (else `albedo`). `sw_path = "vertical"` (default `"slant"`) absorbs along
+//! the vertical path τ instead, S = S_TOA exp(−τ_sw0 σ²) whatever the zenith angle, as O'Gorman
+//! & Schneider (2008, J. Climate 21, p. 3817, eq. 3) print it. The reflected beam leaves without further
 //! absorption.
 //!
 //! Hands the downward fluxes at the surface to the surface solve (SPEC.md §9.3.3 step 1).
@@ -53,6 +55,28 @@ impl LwForm {
     }
 }
 
+/// Path of the shortwave beam through the absorber (module doc).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub enum SwPath {
+    /// τ/μ₀, the geometry of a direct beam (the default).
+    #[default]
+    Slant,
+    /// τ, independent of the zenith angle.
+    Vertical,
+}
+
+impl SwPath {
+    pub fn parse(s: &str) -> Result<Self, String> {
+        match s {
+            "slant" => Ok(SwPath::Slant),
+            "vertical" => Ok(SwPath::Vertical),
+            o => Err(format!(
+                "[radiation] sw_path = {o:?}: expected \"slant\" or \"vertical\""
+            )),
+        }
+    }
+}
+
 /// p₀ of Merlis & Schneider (2010) eq. 2.2 \[Pa\].
 pub const MS10_P0: f64 = 1.0e5;
 
@@ -71,6 +95,8 @@ pub struct GrayRadiation {
     pub lw_form: LwForm,
     /// SW absorption optical depth at the surface.
     pub tau_sw: f64,
+    /// Path of the shortwave absorption (`sw_path`; module doc).
+    pub sw_path: SwPath,
     /// Fraction of the incoming shortwave reflected at the top (cloud stand-in).
     pub reflectance: f64,
     /// Surface albedo when the model has no surface tiles.
@@ -115,6 +141,7 @@ impl Default for GrayRadiation {
             tau_q: 0.0,
             lw_form: LwForm::Frierson,
             tau_sw: 0.22,
+            sw_path: SwPath::Slant,
             reflectance: 0.0,
             albedo: 0.3,
             t_surface_default: 288.0,
@@ -242,7 +269,10 @@ impl ColumnScheme for GrayRadiation {
         // shortwave: downward beam along the slant path; absorption heats the layer, cloud
         // reflection leaves to space
         let s0 = ctx.insolation;
-        let mu = ctx.cos_zenith.max(0.05);
+        let mu = match self.sw_path {
+            SwPath::Slant => ctx.cos_zenith.max(0.05),
+            SwPath::Vertical => 1.0,
+        };
         let mut reflected = self.reflectance * s0;
         sw[0] = s0 - reflected;
         for k in 0..l {
@@ -452,5 +482,41 @@ mod tests {
             Ok(LwForm::MerlisSchneider)
         );
         assert!(LwForm::parse("ms10").is_err());
+    }
+
+    /// `sw_path = "vertical"`: the flux at the ground is S exp(−τ_sw) at every zenith angle
+    /// (O'Gorman & Schneider 2008 eq. 3); the slant path gives S exp(−τ_sw/μ₀) and the same
+    /// numbers with the sun overhead; the column budget closes.
+    #[test]
+    fn vertical_shortwave_path() {
+        let half: Vec<f64> = (0..=20).map(|k| k as f64 / 20.0).collect();
+        let geo = Geometry::new(&half, 1e5);
+        let planet = Planet::earth();
+        let run = |sw_path: SwPath, mu: f64| {
+            let mut ctx = geo.ctx(&planet, None, 1800.0);
+            ctx.insolation = 1367.0 * mu;
+            ctx.cos_zenith = mu;
+            let mut st = ColumnState::new(20, 0);
+            st.begin(1800.0);
+            st.t.fill(260.0);
+            let mut sfc = SurfaceExchange::default();
+            sfc.tiles
+                .push(Tile::new(TileKind::Ocean, 1.0, 290.0, f64::INFINITY, 0.38));
+            let mut diag = vec![0.0; 5];
+            let g = GrayRadiation {
+                sw_path,
+                ..Default::default()
+            };
+            g.apply(&ctx, &mut st, &mut sfc, &mut diag, &mut Workspace::new(20));
+            let c = planet.cp * 1e5 / 20.0 / planet.gravity;
+            let atm: f64 = st.dt.iter().map(|&x| x * c).sum();
+            assert!((diag[2] - diag[1] - atm - surface_absorbed(&sfc)).abs() < 1e-6);
+            sfc.sw_down / ctx.insolation
+        };
+        for mu in [1.0, 0.5, 0.1, 0.01] {
+            assert!((run(SwPath::Vertical, mu) - (-0.22f64).exp()).abs() < 1e-12);
+        }
+        assert!((run(SwPath::Slant, 0.5) - (-0.44f64).exp()).abs() < 1e-12);
+        assert_eq!(run(SwPath::Slant, 1.0), run(SwPath::Vertical, 1.0));
     }
 }

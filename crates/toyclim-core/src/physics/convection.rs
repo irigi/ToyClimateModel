@@ -85,6 +85,21 @@ pub enum Shallow {
     Qref,
 }
 
+/// Enthalpy closure of deep convection in [`SimplifiedBettsMiller`].
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub enum DeepClosure {
+    /// T_ref shifted by a uniform amount in every deep case (Frierson 2007, eqs. 5–6; the
+    /// default): the precipitation is the one of the humidity relaxation, P_q.
+    #[default]
+    ShiftT,
+    /// Where the humidity adjustment outweighs the temperature adjustment (P_q > P_T > 0), the
+    /// humidity time scale is lengthened to τ P_q / P_T and T_ref is not shifted, so the
+    /// precipitation is P_T; elsewhere as `ShiftT` (O'Gorman & Schneider 2008, J. Climate 21,
+    /// p. 3817: "the time scale for the specific humidity adjustment is lengthened so that
+    /// enthalpy is conserved at each time step"). Needs P_T > 0 (`deep_requires_pt`).
+    LengthenTauQ,
+}
+
 /// Simplified Betts–Miller convection (Frierson 2007, J. Atmos. Sci. 64, 1959–1976).
 ///
 /// A parcel from the lowest level is lifted dry-adiabatically to its lifting condensation
@@ -128,6 +143,9 @@ pub struct SimplifiedBettsMiller {
     /// Shallow convection for P_q ≤ 0, P_T > 0 (key `shallow = "shallower" | "qref" |
     /// "none"`; none by default since 2026-11-22, P4 question 13).
     pub shallow: Shallow,
+    /// Enthalpy closure of deep convection (key `deep_closure = "shift_t" | "lengthen_tau_q"`,
+    /// default "shift_t").
+    pub deep_closure: DeepClosure,
     /// Require P_T > 0 for deep convection (key `deep_requires_pt`, default true since the P5 freeze).
     pub deep_requires_pt: bool,
     /// Diagnostic switch (key `keep_lowest`, default 0; P4 question 13, 2026-11-26): deep
@@ -184,7 +202,7 @@ impl SimplifiedBettsMiller {
         // moist adiabat: dT/dln p = (R T/c_p)(1 + L q_s/(R T)) / (1 + ε L² q_s/(c_p R T²))
         let f = |tt: f64, pp: f64| {
             let qs = self.cond.qsat(planet, tt, pp);
-            let slope = if self.cond.ifs_mixed {
+            let slope = if self.cond.general_slope() {
                 lv / cp * self.cond.dqsat_dt(planet, qs, tt, pp)
             } else {
                 eps * lv * lv * qs / (cp * rd * tt * tt)
@@ -439,12 +457,19 @@ impl ColumnScheme for SimplifiedBettsMiller {
         // energy closure: shift T_ref by a uniform ΔT so that heating balances drying,
         // Σ c_p (T_ref − T) dp = Σ L (q − q_ref) dp (q_ref held at the first-guess value)
         let mass: f64 = dp[top..kb].iter().sum();
-        let dtref = (lv / cp) * (pq - pt) / mass;
+        // (or, with `LengthenTauQ` and P_q > P_T, slow the drying to match the heating)
+        let (dtref, slow_q) = match self.deep_closure {
+            DeepClosure::LengthenTauQ if pq > pt => (0.0, Some(pt / pq)),
+            _ => ((lv / cp) * (pq - pt) / mass, None),
+        };
         let (mut precip, mut rain, mut snow) = (0.0, 0.0, 0.0);
         let lf = self.cond.latent_heat_fusion;
         for k in top..kb {
             let dtk = (tp[k] + dtref - st.t[k]) / self.tau;
-            let dqk = -(st.q[k] - qref(tp[k], p[k])) / self.tau;
+            let mut dqk = -(st.q[k] - qref(tp[k], p[k])) / self.tau;
+            if let Some(r) = slow_q {
+                dqk *= r;
+            }
             // condensate (net drying) of the layer freezes with f_ice of the layer
             let fi = self.cond.ice_fraction(st.t[k]);
             let fusion = if dqk < 0.0 { -fi * lf / cp * dqk } else { 0.0 };

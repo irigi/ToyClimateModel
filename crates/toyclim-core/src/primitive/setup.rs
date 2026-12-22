@@ -497,6 +497,13 @@ pub fn from_config(cfg: &Config) -> Result<Primitive, String> {
                             .into(),
                     );
                 }
+                if c.exact_q {
+                    return Err(
+                        "[moisture] saturation = \"liquid_exact\" needs the typed world \
+                                physics; the idealized bundles use TJ16 eq. 1"
+                            .into(),
+                    );
+                }
                 c.ifs_mixed = false;
             }
             Some(c)

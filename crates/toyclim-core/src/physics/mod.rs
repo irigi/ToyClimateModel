@@ -33,7 +33,7 @@ use crate::config::{Duration, PhysicsConfig, SchemeConfig};
 use crate::planet::Planet;
 use boundary_layer::KProfile;
 use condensation::{LargeScaleCondensation, PrecipitationFall};
-use convection::{DryAdjustment, Shallow, SimplifiedBettsMiller};
+use convection::{DeepClosure, DryAdjustment, Shallow, SimplifiedBettsMiller};
 use damping::Sponge;
 use idealized::held_suarez::{Damping, HeldSuarez, TidallyLocked};
 use idealized::tj16::{SurfaceTemperature, Tj16BoundaryLayer, Tj16SurfaceFluxes};

@@ -12,6 +12,7 @@ fn parcel_converges_with_substeps() {
         tau: 7200.0,
         rh_ref: 0.7,
         shallow: Shallow::None,
+        deep_closure: DeepClosure::ShiftT,
         deep_requires_pt: false,
         keep_lowest: 0,
         bl_trigger_rh: 0.0,
@@ -86,6 +87,7 @@ fn shallow_convection_conserves_and_moistens_aloft() {
             tau: 7200.0,
             rh_ref: 0.7,
             shallow,
+            deep_closure: DeepClosure::ShiftT,
             deep_requires_pt: false,
             keep_lowest: 0,
             bl_trigger_rh: 0.0,
@@ -164,6 +166,7 @@ fn deep_convection_requires_pt_when_asked() {
             tau: 7200.0,
             rh_ref: 0.7,
             shallow: Shallow::None,
+            deep_closure: DeepClosure::ShiftT,
             deep_requires_pt: req,
             keep_lowest: 0,
             bl_trigger_rh: 0.0,
@@ -220,6 +223,7 @@ fn keep_lowest_leaves_bottom_levels_and_conserves() {
             tau: 7200.0,
             rh_ref: 0.7,
             shallow: Shallow::None,
+            deep_closure: DeepClosure::ShiftT,
             deep_requires_pt: false,
             keep_lowest: n,
             bl_trigger_rh: 0.0,
@@ -293,6 +297,7 @@ fn bl_trigger_gates_deep_convection_and_conserves() {
             tau: 7200.0,
             rh_ref: 0.7,
             shallow: Shallow::None,
+            deep_closure: DeepClosure::ShiftT,
             deep_requires_pt: false,
             keep_lowest: 0,
             bl_trigger_rh: trigger,
@@ -424,6 +429,7 @@ fn cape_release_conserves_and_only_acts_above_the_limit() {
         tau: 7200.0,
         rh_ref: 0.7,
         shallow: Shallow::None,
+        deep_closure: DeepClosure::ShiftT,
         deep_requires_pt: true,
         keep_lowest: 0,
         bl_trigger_rh: 0.85,
@@ -526,4 +532,81 @@ fn cape_release_conserves_and_only_acts_above_the_limit() {
         acted_dry > 0 && acted_moist > 0,
         "{acted_dry} / {acted_moist}"
     );
+}
+
+/// `deep_closure = "lengthen_tau_q"` (O'Gorman & Schneider 2008, p. 3817). Where the drying
+/// outweighs the warming (P_q > P_T > 0) the temperature relaxes to the unshifted parcel
+/// profile and the rain is P_T; elsewhere the scheme is bitwise the default. Both conserve
+/// column water and moist enthalpy.
+#[test]
+fn lengthened_humidity_time_scale() {
+    let geo = Geometry::l26();
+    let planet = Planet::earth();
+    let cond = Condensable::water().without_fusion();
+    let ctx = geo.ctx(&planet, Some(&cond), 1800.0);
+    let l = geo.p.len();
+    let mk = |deep_closure: DeepClosure| SimplifiedBettsMiller {
+        cond: cond.clone(),
+        tau: 7200.0,
+        rh_ref: 0.7,
+        shallow: Shallow::None,
+        deep_closure,
+        deep_requires_pt: true,
+        keep_lowest: 0,
+        bl_trigger_rh: 0.0,
+        release_cape: 0.0,
+        substeps: 1,
+    };
+    // `cool`: how much colder than the parcel the column is; `rh` its relative humidity
+    let run = |c: DeepClosure, cool: f64, rh: f64| {
+        let sbm = mk(c);
+        let mut st = ColumnState::new(l, 1);
+        st.begin(1800.0);
+        let q0 = 0.9 * cond.qsat(&planet, 300.0, geo.p[l - 1]);
+        let mut tp = vec![0.0; l];
+        sbm.parcel(&planet, &geo.p, 300.0, q0, &mut tp);
+        for k in 0..l {
+            let low = k == l - 1;
+            st.t[k] = if low {
+                300.0
+            } else {
+                (tp[k] - cool).max(200.0)
+            };
+            let r = if low { 0.9 } else { rh };
+            st.q[k] = r * cond.qsat(&planet, st.t[k], geo.p[k]);
+        }
+        let (t0, qv) = (st.t.clone(), st.q.clone());
+        let mut sfc = SurfaceExchange::default();
+        let mut d = [0.0; 5];
+        sbm.apply(&ctx, &mut st, &mut sfc, &mut d, &mut Workspace::new(l));
+        assert_eq!(d[2], 1.0, "deep convection {d:?}");
+        let (mut h, mut w, mut heat) = (0.0, 0.0, 0.0);
+        for k in 0..l {
+            let m = geo.dp[k] / planet.gravity / 1800.0;
+            heat += planet.cp * (st.t[k] - t0[k]) * m;
+            w += (st.q[k] - qv[k]) * m;
+        }
+        h += heat + cond.latent_heat * w;
+        assert!(h.abs() < 1e-6, "enthalpy {h} W/m2");
+        assert!((w + sfc.rain).abs() < 1e-12, "water {w} {}", sfc.rain);
+        (st, t0, tp, sfc.rain)
+    };
+    // nearly neutral and moist: P_q > P_T
+    let (st, t0, tp, rain) = run(DeepClosure::LengthenTauQ, 0.3, 0.95);
+    let mut pt = 0.0;
+    for k in 0..l {
+        if st.t[k] != t0[k] {
+            let want = t0[k] + (tp[k] - t0[k]) * 1800.0 / 7200.0;
+            assert!((st.t[k] - want).abs() < 1e-9, "level {k}: unshifted");
+            pt += planet.cp * (tp[k] - t0[k]) * geo.dp[k];
+        }
+    }
+    pt /= cond.latent_heat * planet.gravity * 7200.0;
+    assert!((rain / pt - 1.0).abs() < 1e-9, "rain {rain} P_T {pt}");
+    let (.., shifted) = run(DeepClosure::ShiftT, 0.3, 0.95);
+    assert!(shifted > rain, "P_q {shifted} > P_T {rain}");
+    // cold and only a little moister than the reference: P_T > P_q, the same as the default
+    let (a, _, _, ra) = run(DeepClosure::LengthenTauQ, 3.0, 0.95);
+    let (b, _, _, rb) = run(DeepClosure::ShiftT, 3.0, 0.95);
+    assert_eq!((a.t, a.q, ra), (b.t, b.q, rb));
 }
