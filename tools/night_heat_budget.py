@@ -21,6 +21,8 @@ from pathlib import Path
 import numpy as np
 
 DAY = 86400.0
+L_F = 3.34e5  # J/kg, the model's latent heat of fusion
+RHO_C = 1000.0 * 4000.0  # J m-3 K-1 of the slab (surface/ocean_slab.rs)
 GROUPS = {
     "hor": ["advection_h"],
     "vadv": ["advection_v"],
@@ -41,14 +43,16 @@ class Run:
         self.name = Path(path).name
         self.meta = json.loads((c / "heat_budget.json").read_text())
         cfg = json.loads((Path(path) / "meta.json").read_text())
+        self.slab_c = RHO_C * cfg["config"]["surface"]["mixed_layer_depth"]
         self.g, self.cp = cfg["planet"]["gravity"], cfg["planet"]["cp"]
         load = lambda n: np.load(c / f"heat_{n}.npy").astype(float)
         names, terms = self.meta["terms"], load("terms") * DAY
         unknown = set(names) - {x for v in GROUPS.values() for x in v}
         if unknown:
             raise SystemExit(f"{path}: terms without a group: {sorted(unknown)}")
-        self.b = {k: sum(terms[names.index(x)] for x in v if x in names) for k, v in GROUPS.items()}
-        self.single = {n: terms[i] for i, n in enumerate(names)}
+        zero = np.zeros(terms.shape[1:])
+        self.single = {n: terms[names.index(n)] if n in names else zero for v in GROUPS.values() for n in v}
+        self.b = {k: sum((self.single[n] for n in v), zero) for k, v in GROUPS.items()}
         self.b["ver"] = self.b["vadv"] + self.b["adia"]
         self.b["stor"] = load("storage") * DAY
         self.b["resid"] = self.b["stor"] - terms.sum(axis=0)
@@ -87,6 +91,10 @@ def surface(r, reg):
     m = lambda n: float(r.mean(r.diag[n], reg))
     out = {k: m(k) for k in ("rsds", "rlds", "rlus", "shf", "lhf", "sfc_net", "olr", "asr")}
     out["sw_abs"] = out["sfc_net"] - out["rlds"] + out["rlus"] + out["shf"] + out["lhf"]
+    # snow that falls on the slab is melted by it (surface/sea_ice.rs): L_f prsn, not in sfc_net
+    out["snow_melt"] = L_F * m("prsn")
+    out["slab"] = float(r.mean(r.dts, reg)) * r.slab_c / r.meta["seconds"] * 2
+    out["sfc_resid"] = out["sfc_net"] - out["snow_melt"] - out["slab"]
     out["dts"] = float(r.mean(r.dts, reg))
     out["atm_stor"] = float(r.mean((r.b["stor"] * r.dsig[:, None, None]).sum(0) * r.ps, reg)) * r.cp / r.g / DAY
     return out
@@ -107,7 +115,8 @@ def report(r, rows):
             rows.append([r.name, reg, f"{s:.6f}", f"{t[k]:.3f}"] + [f"{v[c][k]:.5g}" for c in COLS]
                         + [f"{r.mean(r.single[n], reg)[k]:.5g}" for n in GROUPS["num"]])
     print("\nsurface [W m-2] (+ into the surface: sw_abs, rlds; + out of it: rlus, shf, lhf)")
-    keys = ["sw_abs", "rlds", "rlus", "shf", "lhf", "sfc_net", "olr", "asr", "atm_stor", "dts"]
+    keys = ["sw_abs", "rlds", "rlus", "shf", "lhf", "sfc_net", "snow_melt", "slab", "sfc_resid",
+            "olr", "asr", "atm_stor", "dts"]
     print("| region | T_s [K] | T low [K] | " + " | ".join(keys) + " |\n" + "|---" * (len(keys) + 3) + "|")
     for reg in r.weights:
         s = surface(r, reg)
