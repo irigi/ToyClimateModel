@@ -336,8 +336,8 @@ procedure, on the same year (`out/p9/t42_explorer`) and target (median r12 197 k
 constants give 229.0 km; `docs/tuning.md`). Nothing else changed, and nothing was fitted to a pressure or a count.
 **Question 133 stays NOT MET.**
 
-The old column is the published record; today's code with the old numbers gives its listing byte for byte (explorer and
-gate year). Coupled year (†): surface still warming +0.16 K/decade at c5; estimated 0.2–0.3 K still to come.
+The old column is the published record; today's code with the old numbers gives its listing byte for byte (all
+three years). Coupled year (†): surface still warming +0.16 K/decade at c5; estimated 0.2–0.3 K still to come.
 
 | | explorer year, old → new | gate year, old → new | coupled year (†), old → new |
 |---|---|---|---|
@@ -357,17 +357,18 @@ gate year). Coupled year (†): surface still warming +0.16 K/decade at c5; esti
 | drawn wind | year | radius of largest wind | eq. 6 | r12 | r17.5 that sets the radius | r17.5 as drawn |
 |---|---|---|---|---|---|---|
 | 17.5–33 m/s | explorer | 39 → 39 | 57 | 177 → 169 | 105 → 90 | – |
-| | gate | 43 → 42 | 55 | 193 → 187 | 116 → 100 | @@g1@@ |
-| | coupled (†) | 40 → 39 | 57 | 182 → 174 | 112 → 96 | @@c1@@ |
+| | gate | 43 → 42 | 55 | 193 → 187 | 116 → 100 | 120 → 118 |
+| | coupled (†) | 40 → 39 | 57 | 182 → 174 | 112 → 96 | 114 → 110 |
 | 33–50 m/s | explorer | 22 → 23 | 52 | 216 → 222 | 108 → 94 | – |
-| | gate | 24 → 24 | 56 | 244 → 245 | 122 → 104 | @@g2@@ |
-| | coupled (†) | 24 → 24 | 52 | 235 → 237 | 117 → 101 | @@c2@@ |
+| | gate | 24 → 24 | 56 | 244 → 245 | 122 → 104 | 139 → 140 |
+| | coupled (†) | 24 → 24 | 52 | 235 → 237 | 117 → 101 | 134 → 136 |
 | 50–90 m/s | explorer | 13 → 14 | 46 | 213 → 224 | 114 → 98 | – |
-| | gate | 13 → 13 | 46 | 222 → 232 | 117 → 100 | @@g3@@ |
-| | coupled (†) | 14 → 15 | 49 | 250 → 255 | 123 → 106 | @@c3@@ |
+| | gate | 13 → 13 | 46 | 222 → 232 | 117 → 100 | 124 → 130 |
+| | coupled (†) | 14 → 15 | 49 | 250 → 255 | 123 → 106 | 132 → 138 |
 
 "r17.5 that sets the radius" is the first profile's (from the outer size), the input of Chavas & Knaff's formula. "As drawn" is that of the
-final profile, made from the wind and the radius of largest wind.
+final profile, made from the wind and the radius of largest wind; read once with a temporary build (not committed), so the listing does not hold it. Observed for
+comparison: median 146 km (Chavas & Knaff 2022, Fig. 4, p. 569, North Atlantic, all winds from 20 m/s, median wind 33 m/s).
 
 **The errors table** (`storm_stats.py errors`; rank correlation of drawn pressure minus eq. 7, old → new):
 
@@ -390,7 +391,7 @@ final profile, made from the wind and the radius of largest wind.
 | 50–90 | −66 → −66 | −62 → −62 | 0.28 → 0.30 | 0.31 → 0.32 |
 
 - **Almost nothing changes, and the reason is the target.** The published formula gives a larger radius of largest wind from the same r17.5. With the
-  median r12 held at 197 km the factor must fall, so r17.5 falls by about 14 %, and the two cancel. The storm lists are equal but for pressure
+  median r12 held at 197 km the factor must fall, so the r17.5 that sets the radius falls by about 14 %, and the two cancel. The r17.5 as drawn hardly moves. The storm lists are equal but for pressure
   and outer radius.
 - **r12 grows more clearly with the wind** than before (rank correlation at points +0.24 → +0.39 in the gate year, +0.28 → +0.43 in the coupled year).
 - **Figure** `docs/figures/storms/ck22_published/pressure_error.png` (gate year above, coupled year below): as the figure of the last

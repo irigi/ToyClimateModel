@@ -9175,9 +9175,9 @@ model default, criterion or SPEC.md changed; the storms are display only.
   | inside the Knaff & Zehr band | 28 → 26 of 83 | 19 → 19 of 62 | 23 → 23 of 67 |
   | below 870 hPa | 13 → 13 | 6 → 6 | 6 → 6 |
 
-- **Question 133 stays NOT MET.** The larger radius of the published formula and the smaller factor cancel: the target fixes r12, so r17.5 falls by about
-  14 %.
-- **Checked:** today's code with the old numbers gives the old listing byte for byte (explorer year and gate year).
+- **Question 133 stays NOT MET.** The larger radius of the published formula and the smaller factor cancel: the target fixes r12, so the r17.5 that sets
+  the radius falls by about 14 %. As drawn, r17.5 at 50–90 m/s goes 124 → 130 km (gate) and 132 → 138 km (coupled).
+- **Checked:** today's code with the old numbers gives the old listing byte for byte (all three years).
 - **Question 150, read only:** no published law ties the outer size to intensity; section 8 of `docs/papers/tropical_cyclones.md`, options in the question.
   New to us: the observed median r12 of strong tropical storms is 303 km (Chavas et al. 2016, p. 2930), against 224 / 234 / 244 km drawn.
 - **Question 199:** the step line now reads `grid zonal Courant 0.099  spectral Courant 0.142 (largest so far)  vertical 0.002`; the spectral number is
@@ -9187,7 +9187,9 @@ model default, criterion or SPEC.md changed; the storms are display only.
   and −138 hPa (coupled).
 - **Expected, not measured:** that a larger outer size for strong storms would widen the ring (from Chavas et al. 2016, p. 2936: +50 % outer radius,
   +73 % radius of largest wind).
-- **Checks:** @@CHECK@@
+- **Checks:** `scripts/check` OK after the merge of `p7-item7` (2 build jobs, 2 test threads, nice 10); `tools/test_storm_stats.py` all ok. The ignored long tests were not run.
+- **Calibration files** (not committed): `out/storm_stats_ck22_published/calibration/` in the worktree, with the temporary patch that read the constants from the
+  environment.
 - **Not done:** nothing built for question 150; the four usual storm figures (tracks, basins, season, distributions) not remade, because the storm lists are equal but for pressure
   and outer radius; the viewer not opened on screen; the viewer's legend unchanged (its "about 25 hPa" and "790 hPa" still hold).
 
