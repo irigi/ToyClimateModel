@@ -9765,6 +9765,10 @@ Both T21 runs of the corrected case are finished; the slow T42 run has started a
 - It is an exception to ruling 6 of 13:25 ("no further change to the case"), made after the T21 results exist. The coordinator has not been told and has not looked up how they compare with the paper. The slow run keeps 15 min (expected about 0.45).
 - The step is not changed a second time. If the run is cut or not steady, item 1 keeps today's status, as ruled. Expected 22 h on 2 threads; 4 threads are given, limit 24 h.
 
+- **What a shorter step brings with it (worker's list, before the start; accepted):** the physics and the gray radiation have no interval of their own and are called every step, so every 10 instead of 15 min; the time filter
+  (ν 0.1, α 0.53) acts 144 instead of 96 times a day; the Courant abort acts after 4 instead of 6 h. Averaging window, sampling, output, diffusion and sponge are set in time and do not change. Keeping 15 min for the
+  physics would need new code. The effect on the result is not measured; it is listed beside the verdict, as the fast and slow T42 runs now differ in it.
+
 ### Merge orders, continued
 - 16:06: #145, #146, #147, #148 ordered in this sequence (heads 291b1ec, 8ea60a3, 07c5095, 1d1286f), all checks green.
 
