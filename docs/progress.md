@@ -9089,6 +9089,17 @@ CLAUDE.md puts the paper's constants into the case file. A case that differs whe
 The advisor reads the first step as "the fault is transport". The coordinator does not record that: the measurement does not separate cause from consequence (above).
 Seen in #148 and noted before the runs: the coldest column of the fast case is in the row next to the pole, where the numerical terms are as large as the physical ones (up to −2 K/day).
 
+### Questions 231 and 232 ruled; ruling 1 on item 1 amended (2026-12-22, 13:35; before any code or run)
+The fresh reading (branch `p7-item1-paper-setup`, table in `docs/papers/merlis_schneider2010.md`) found ten printed differences, two of them too large for a key.
+- **Question 231: (a).** Ruling 1 now reads: every printed difference that a small, general key or the case file can remove is corrected together; the others are listed. **Corrected:** vertical shortwave path (D1),
+  no ice phase (D2), the exact relation of humidity and vapour pressure (D3), the convection closure where drying outweighs warming (D4; Frierson 2007 is to be opened first, doi:10.1175/JAS3935.1), no humidity
+  trigger (D5), the averaging window (D9). **Listed, not corrected:** virtual temperature in the dynamics (D6: SPEC.md §9.6 puts it under P11, which only the owner opens), the vapour advection scheme (D7),
+  the filter (D8) and the resolution (D10). For the last two the paper says that "most features of the simulated flows are similar at T42 resolution or with different subgrid-scale filters" (p. 2).
+- **Question 232: keep our form.** Not printed as a formula, so not matched, as with the exchange under stable air.
+- **Length: as printed,** 4000 days, average over the last 500, for all four runs. If a T42 run would take more than 24 h, it goes to the owner; the window is not shortened to fit.
+- **Consequence for the verdict, said now:** item 1 can be MET with the four differences listed. If it is NOT MET, the record names virtual temperature and the other three as remaining printed differences, not as causes.
+- If D4 cannot be written from what the two papers print, it moves to the list of differences and the rest goes on.
+
 ### Kept safe
 Branches that existed on one disk only are pushed (no pull request owed): `q56-coupled-viewer`, `q56-view-binary` (source of the viewer-year binary),
 `worktree-agent-a76f635ab53b57462`, `detail-d2`, `fable-detail-play`, `fable-detail-rain`, `fable-plates-crust`, `fable-plates-suture`, `q91-scratch`, `review-29-33`. **Not pushed:**
