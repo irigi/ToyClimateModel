@@ -52,3 +52,60 @@ acceptance). Cases: `cases/bench/merlis_schneider2010/`.
 - SW absorption is along the slant path τ/μ0 in the model; vertical in OGS08.
 - The SBM boundary-layer humidity trigger (`bl_trigger_rh`, 0.85) is not part of Frierson (2007); left at
   the model default.
+
+## Set-up comparison, read afresh (2026-12-22; before any code or run of the "paper" cases)
+
+Read: M&S = arXiv:1001.5117v1, §2 and §2a–c (its pages 2–3); OGS08 = O'Gorman & Schneider (2008) §2 (journal pages 3816–3817).
+M&S p. 2: "Other model details can be found in O'Gorman and Schneider (2008)", except the radiation; so an OGS08 choice counts as
+printed unless M&S replace it. "Ours" = `ms10_{fast,slow}_lwms_t21.toml` on main b9c3a30, with the config echo of the saved fast run;
+code paths are under `crates/toyclim-core/src/`. This table was made by reading only; nothing was built or run.
+
+### Printed and different
+
+| # | Choice | Printed (page) | Ours, code | What it needs |
+|---|---|---|---|---|
+| D1 | Shortwave path | S = S_TOA exp(−τ_s σ²): vertical, no zenith angle (OGS08 p. 3817, eq. 3) | exp(−Δτ/μ₀), μ₀ ≥ 0.05: `physics/radiation/gray.rs:245,250` | small key; none exists |
+| D2 | Water phases | only vapour–liquid, constant L (M&S p. 2; OGS08 p. 3817) | L_f = 3.34e5 J/kg, condensate below 273.15 K part snow: `physics/condensation.rs:101–130`, used by condensation, convection, fall and surface; `saturation = "liquid"` changes the curve only | small key; `Condensable::without_fusion` exists, but only the TJ16 bundle uses it (`physics/registry.rs:196`) |
+| D3 | q from vapour pressure | the relation is **not** approximated (OGS08 p. 3816, footnote 1), so q = εe/(p − (1−ε)e) | q = εe/p on the liquid curve: `physics/condensation.rs:149`. By arithmetic at 1000 hPa: ours 1.4 % lower at 300 K, 0.015 % at 240 K | small key; `ifs_mixed` has the exact relation but another curve |
+| D4 | Deep convection, enthalpy closure | where drying outweighs warming (P_q > P_T) the humidity time scale is lengthened; no shift of the reference temperature there (OGS08 p. 3817) | uniform shift of T_ref in every deep case, Frierson (2007): `physics/convection.rs:442` | small key; none exists |
+| D5 | Convection trigger | the scheme is Frierson (2007) except D4 (OGS08 p. 3817); no humidity trigger is printed | `bl_trigger_rh` = 0.85 by default: `physics/convection.rs:430` | existing key, `bl_trigger_rh = 0` |
+| D6 | **Virtual temperature** | "We take account of the effect of water vapor on the density of air (virtual temperature effect)" (OGS08 p. 3817) | not in the dynamics: hydrostatic and pressure-gradient terms use T (`primitive/tendencies.rs:208–209`, `primitive/vertical.rs:97`, `physics/condensation.rs:3`); only the boundary layer has it. By arithmetic T_v − T = 3.3 K at 300 K, 80 % humidity, 1000 hPa and 0.03 K at 240 K | **more than a small key**: a change of the dynamical core; SPEC.md §9.6 lists it under P11, which needs the owner's go-ahead |
+| D7 | Water-vapour advection | finite-volume scheme (OGS08 p. 3817) | semi-Lagrangian with a global fixer: `primitive/semi_lagrangian.rs` | **more than a small key**: a new transport scheme |
+| D8 | Sub-grid filter | exponential cutoff filter on wavenumbers > 40, 1 h at the smallest resolved scale (M&S p. 2) | ∇⁸ on all wavenumbers, 2.4 h at the truncation: `spectral/ops.rs:33` | new key; the values belong to T85: at T21 no wavenumber is above 40, at T42 two are. M&S p. 2: most features are similar at T42 or with other filters; p. 11: superrotation is sensitive to both |
+| D9 | Averaging | last 500 of 4000 days; dissipation adjusted in the first 3000 (M&S p. 3) | fast days 365–1460, slow 365–1095 | case file only |
+| D10 | Resolution, levels | T85, 30 unequal σ levels (M&S p. 2) | T21/T42, 26 levels | listed, not part of the step (ruling 1) |
+
+### Printed, but the words allow more than one reading
+
+| # | Choice | Printed (page) | Ours, code | Remark |
+|---|---|---|---|---|
+| A1 | Gustiness | "an additive gustiness term of 1 m s⁻¹ in surface velocities" (OGS08 p. 3817); no formula | (u² + v² + 1²)^½: `physics/boundary_layer.rs:186–187` | read as \|v\| + 1 the exchange speed is higher by 41 % at 1 m/s, 18 % at 5 m/s, 9 % at 10 m/s, the same at 0. Not decided here |
+
+### Printed and the same
+
+| Choice | Printed (page) | Ours, code |
+|---|---|---|
+| Insolation | S0 max(0, cos φ cos(λ − 270°)), 1367 W m⁻², e = 0, obliquity 0 (M&S p. 2, eq. 2.1) | same: `system/orbit.rs:205` |
+| Longwave optical depth | eqs. 2.2–2.3, τ₁ 1.2, p₀ 10⁵ Pa, p₁ 980 Pa (M&S p. 3) | same: `lw_form = "merlis_schneider"`; `tau_q` 0.01001 against g/p₁ = 0.010006 (0.04 %) |
+| Shortwave optical depth | τ_s = 0.22, σ² (OGS08 p. 3817) | same value (the path is D1) |
+| Surface albedo | 0.38, reflected light leaves directly (M&S p. 2; OGS08 p. 3817) | same |
+| Roughness | 5e-3 m momentum, 1e-5 m heat and moisture (M&S p. 2) | same: `z0_ocean` |
+| Ocean | 1 m, no heat transport (OGS08 p. 3816); water unlimited (M&S p. 2) | same |
+| Convection | 70 %, 2 h, "shallower" (M&S p. 2; OGS08 p. 3817) | same values |
+| Saturation vapour pressure | L 2.5e6, R_v 461.5, e₀ 610.78 Pa, T₀ 273.16 K (OGS08 p. 3817, eq. 4) | same: `physics/condensation.rs:101` (the step to q is D3) |
+| Large-scale condensation | at 100 %; no re-evaporation; no liquid kept (OGS08 p. 3817; M&S p. 2) | same |
+| Clouds | no radiative effect (M&S p. 2) | same |
+| Column mass | unchanged by rain and evaporation (OGS08 p. 3817, footnote 2) | same: `mass_fixer` keeps the dry mass, water is a tracer |
+| Boundary layer, type | k-profile similar to Troen & Mahrt (1986), height computed (OGS08 p. 3817) | same type, Frierson et al. (2006) form: `physics/boundary_layer.rs` |
+| Rotation | 7.292e-5 s⁻¹ and 1/365 of it (M&S p. 3) | 7.29197e-5 s⁻¹ and 1/365 |
+
+### Not printed in either paper: listed, not matched
+
+- The stability functions. OGS08 p. 3817 prints only "Monin–Obukhov similarity theory", allowing an unstable layer (footnote 1);
+  ours are the fits of Louis (1979), `physics/surface_flux.rs:91`. The exchange under stable air stays as it is (ruling 3).
+- The constants of the k-profile (critical Richardson number, surface-layer fraction); the σ values of the 30 levels.
+- R_d, c_p, planet radius, mean surface pressure, heat capacity of the slab's water. g appears only in a scale estimate
+  (9.8 m s⁻², M&S p. 3; ours 9.80616).
+- Time step, time filter, sponge at the top (ours σ < 0.02, 1 day), energy fixer, heating by friction, initial state of M&S.
+
+Not read for this table: Frierson (2007) itself; D4 and D5 rest on what OGS08 print about it and on our code's own description.
