@@ -258,6 +258,7 @@ impl ColumnScheme for GrayRadiation {
         for k in 0..l {
             let lw_net = (up[k + 1] - down[k + 1]) - (up[k] - down[k]);
             st.add_t(k, g / (ctx.planet.cp * ctx.dp[k]) * (sw_abs[k] + lw_net));
+            st.note_shortwave(k, g / (ctx.planet.cp * ctx.dp[k]) * sw_abs[k]);
         }
         let asr = s0 - albedo * sw_sfc - reflected;
         sfc.sw_down = sw_sfc;
@@ -318,6 +319,41 @@ mod tests {
             (toa_net - atm - sh).abs() < 1e-6,
             "{toa_net} vs {atm} + {sh}"
         );
+    }
+
+    /// The noted shortwave part is the beam's absorption, S₀ [e^{−τσ₁²} − e^{−τσ₂²}] g/(c_p Δp)
+    /// with the Sun overhead, and none without sunlight.
+    #[test]
+    fn shortwave_part_is_the_absorbed_beam() {
+        let l = 20;
+        let half: Vec<f64> = (0..=l).map(|k| k as f64 / l as f64).collect();
+        let geo = Geometry::new(&half, 1e5);
+        let planet = Planet::earth();
+        for s0 in [400.0, 0.0] {
+            let mut ctx = geo.ctx(&planet, None, 1800.0);
+            (ctx.insolation, ctx.cos_zenith) = (s0, 1.0);
+            let mut st = ColumnState::new(l, 0);
+            st.begin(1800.0);
+            st.t.fill(260.0);
+            let r = GrayRadiation::default();
+            r.apply(
+                &ctx,
+                &mut st,
+                &mut SurfaceExchange::default(),
+                &mut [0.0; 5],
+                &mut Workspace::new(l),
+            );
+            let beam = |s: f64| s0 * (-r.tau_sw * s * s).exp();
+            for k in 0..l {
+                let want =
+                    planet.gravity / (planet.cp * geo.dp[k]) * (beam(half[k]) - beam(half[k + 1]));
+                assert!(
+                    (st.dt_sw[k] - want).abs() < 1e-17,
+                    "{k}: {} {want}",
+                    st.dt_sw[k]
+                );
+            }
+        }
     }
 
     /// An isothermal column at the surface temperature: OLR = σT⁴, the atmosphere cools

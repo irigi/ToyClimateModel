@@ -14,6 +14,13 @@ pub struct GridField {
 /// A named spectral array in a restart file.
 pub type RestartArray = (String, Vec<Complex>);
 
+/// Diagnostic arrays with a description: (name, shape, values) each.
+#[derive(Debug, Clone)]
+pub struct NamedArrays {
+    pub description: serde_json::Value,
+    pub arrays: Vec<(String, Vec<usize>, Vec<f64>)>,
+}
+
 /// Model-independent interface.
 pub trait Model: Send {
     /// Short model name ("shallow_water", "primitive").
@@ -55,6 +62,15 @@ pub trait Model: Send {
     }
     /// The accumulated moisture budget, if on.
     fn moisture_budget(&self) -> Option<serde_json::Value> {
+        None
+    }
+    /// Switch on the heating budget by process and level from model time `start`
+    /// (diagnostic only; `primitive::heat_budget`).
+    fn enable_heat_budget(&mut self, _start: f64) -> Result<(), String> {
+        Err("heat_budget needs the primitive-equation model".into())
+    }
+    /// The accumulated heating budget, if on.
+    fn heat_budget(&self) -> Option<NamedArrays> {
         None
     }
     /// Spectral state for a restart (both leapfrog levels), plus scalar counters.

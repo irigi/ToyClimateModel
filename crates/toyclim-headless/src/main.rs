@@ -1041,6 +1041,18 @@ fn check_restart_numerics(stored: &serde_json::Value, config: &Config) -> Result
 }
 
 fn run_model(config: &Config, out: &Path, restart_dir: Option<&Path>) -> Result<()> {
+    // before anything is written to `out`: the refused run must leave the earlier segment as it is
+    let clim_dir = out.join("climatology");
+    if config.climatology.as_ref().is_some_and(|c| c.heat_budget)
+        && restart_dir.is_some()
+        && clim_dir.join("heat_budget.json").exists()
+    {
+        bail!(
+            "{} holds the heating budget of an earlier segment, which does not continue through \
+             a restart: continue into a new --out",
+            clim_dir.display()
+        );
+    }
     let planet = config.planet.resolve()?;
     let mut model = build_model(config).map_err(anyhow::Error::msg)?;
     if let Some(dir) = restart_dir {
@@ -1132,7 +1144,6 @@ fn run_model(config: &Config, out: &Path, restart_dir: Option<&Path>) -> Result<
         }
         None => None,
     };
-    let clim_dir = out.join("climatology");
     let mut clim = match &config.climatology {
         Some(c) => {
             let every = (c.every.seconds() / config.dt.seconds()).round() as u64;
@@ -1153,6 +1164,11 @@ fn run_model(config: &Config, out: &Path, restart_dir: Option<&Path>) -> Result<
                 }
                 if let Some(e) = &c.energy_flux {
                     cl.enable_energy_flux(model.as_ref(), &e.pressures_hpa)
+                        .map_err(anyhow::Error::msg)?;
+                }
+                if c.heat_budget {
+                    model
+                        .enable_heat_budget(c.start.seconds())
                         .map_err(anyhow::Error::msg)?;
                 }
                 if c.moisture_budget {
@@ -1242,6 +1258,9 @@ fn run_model(config: &Config, out: &Path, restart_dir: Option<&Path>) -> Result<
             }
             if let Some(c) = &clim {
                 clim_io::write(c, &clim_dir, model.grid().nlon)?;
+                if let Some(b) = model.heat_budget() {
+                    clim_io::write_heat_budget(&b, &clim_dir)?;
+                }
                 if let Some(b) = model.moisture_budget() {
                     fs::write(
                         clim_dir.join("moisture_budget.json"),

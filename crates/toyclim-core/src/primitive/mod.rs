@@ -14,6 +14,7 @@ pub mod health;
 mod sl_step;
 mod tdiff;
 pub use tdiff::reference_temperature;
+pub mod heat_budget;
 pub mod implicit;
 pub mod levels;
 mod output;
@@ -141,6 +142,8 @@ pub struct Primitive {
     pub health: health::RunHealth,
     /// Moisture budget by process (diagnostic only; [`qbudget`]).
     qbudget: Option<qbudget::MoistureBudget>,
+    /// Heating budget by process and level (diagnostic only; [`heat_budget`]).
+    heat_budget: Option<Box<heat_budget::HeatBudget>>,
     /// Prognostic vegetation (PV, [`vegetation`]); None = off.
     pub vegetation: Option<vegetation::PeVegetation>,
 }
@@ -196,6 +199,7 @@ impl Primitive {
             sl_target: Vec::new(),
             q_high_steps: 0,
             qbudget: None,
+            heat_budget: None,
             vegetation: None,
             health: health::RunHealth::new(
                 settings.dt,
@@ -342,6 +346,8 @@ impl Model for Primitive {
             let tau = if first { 1.0 } else { 2.0 } * self.settings.dt;
             self.qbudget_physics(tau);
         }
+        let tau = if first { 1.0 } else { 2.0 } * self.settings.dt;
+        self.heat_physics(tau);
         lap.add(&mut t.as_mut(), 0);
         let phys = (!self.physics.is_empty()).then_some(&self.physics.tend);
         let cx = DynCtx {
@@ -362,6 +368,7 @@ impl Model for Primitive {
             &mut self.ntend,
             dyn_t.as_mut(),
         );
+        self.heat_dynamics(tau);
         {
             // run-health record from the winds of the n level (read only)
             let g = &self.work.grids;
@@ -424,6 +431,7 @@ impl Model for Primitive {
                 &mut self.isol,
             );
         }
+        self.heat_semi_implicit(first, tau, &next);
         lap.add(&mut t.as_mut(), 5);
         let diff = if first {
             &self.diff_first
@@ -453,6 +461,7 @@ impl Model for Primitive {
                 }
             }
         }
+        self.heat_add(heat_budget::Spectral::Hyperdiffusion, &next.tmp);
         if self.track_diffusion() {
             let removed = ke_before - self.spectral_ke(&next);
             self.budget.diffusion_ke += removed;
@@ -469,7 +478,9 @@ impl Model for Primitive {
                 }
             }
         }
+        self.heat_add(heat_budget::Spectral::EnergyFixer, &next.tmp);
         let mut curr = std::mem::replace(&mut self.curr, next);
+        self.heat_mark(&curr.tmp);
         if !first {
             // water mass of the grid-point tracers before the filter (the filters of ln p_s
             // and of q both change ∫ q dp; restored below)
@@ -538,6 +549,7 @@ impl Model for Primitive {
                     .collect();
                 self.qbudget_add("time_filter", &before, curr.gq[0].as_slice(), &ps);
             }
+            self.heat_filter(&curr.tmp);
         }
         self.spare = Some(std::mem::replace(&mut self.prev, curr));
         lap.add(&mut t.as_mut(), 6);
@@ -632,6 +644,13 @@ impl Model for Primitive {
     }
     fn moisture_budget(&self) -> Option<serde_json::Value> {
         self.moisture_budget_json()
+    }
+    fn enable_heat_budget(&mut self, start: f64) -> Result<(), String> {
+        Primitive::enable_heat_budget(self, start);
+        Ok(())
+    }
+    fn heat_budget(&self) -> Option<crate::model::NamedArrays> {
+        self.heat_budget_arrays()
     }
     fn set_profiling(&mut self, on: bool) {
         self.timers = on.then_some([0.0; 10]);

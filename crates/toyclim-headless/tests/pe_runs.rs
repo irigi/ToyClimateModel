@@ -585,3 +585,55 @@ fn energy_flux_is_neutral_and_restarts() {
     std::fs::remove_file(&off).ok();
     std::fs::remove_file(&on).ok();
 }
+
+/// `[climatology] heat_budget` changes nothing: a moist run with it on has every output and
+/// restart array of the run without it, bit for bit, and writes its arrays.
+#[test]
+fn heat_budget_is_neutral() {
+    let (off, on) = (tmp("hb_off.toml"), tmp("hb_on.toml"));
+    std::fs::write(&off, MOIST).unwrap();
+    std::fs::write(&on, format!("{MOIST}heat_budget = true\n")).unwrap();
+    let (a, b) = (tmp("hb_a"), tmp("hb_b"));
+    run(&off, &a, "4", &[]);
+    run(&on, &b, "4", &[]);
+    let arrays = |d: &Path| -> Vec<PathBuf> {
+        std::fs::read_dir(d.join("restart"))
+            .unwrap()
+            .map(|e| e.unwrap().path())
+            .filter(|p| p.extension().is_some_and(|x| x == "npy"))
+            .collect()
+    };
+    let restart = arrays(&a);
+    assert!(!restart.is_empty(), "no restart arrays compared");
+    for f in files(&a).into_iter().chain(restart) {
+        let g = b.join(f.strip_prefix(&a).unwrap());
+        assert!(
+            std::fs::read(&f).unwrap() == std::fs::read(&g).unwrap(),
+            "{} differs",
+            g.display()
+        );
+    }
+    for f in ["heat_terms.npy", "heat_storage.npy", "heat_budget.json"] {
+        assert!(b.join("climatology").join(f).exists(), "{f}");
+        assert!(!a.join("climatology").join(f).exists(), "{f}");
+    }
+    // a restart into the same directory would lose the first segment's budget: refused
+    let restart = b.join("restart");
+    let changed = |f: &str| std::fs::metadata(b.join(f)).unwrap().modified().unwrap();
+    let before = (changed("meta.json"), changed("diagnostics.csv"));
+    let again = Command::new(env!("CARGO_BIN_EXE_toyclim"))
+        .args(["run", "--config", on.to_str().unwrap()])
+        .args(["--out", b.to_str().unwrap()])
+        .args(["--restart", restart.to_str().unwrap()])
+        .output()
+        .unwrap();
+    assert!(!again.status.success());
+    assert!(String::from_utf8_lossy(&again.stderr).contains("earlier segment"));
+    assert_eq!(before, (changed("meta.json"), changed("diagnostics.csv")));
+    for d in [&a, &b] {
+        std::fs::remove_dir_all(d).ok();
+    }
+    for f in [&off, &on] {
+        std::fs::remove_file(f).ok();
+    }
+}

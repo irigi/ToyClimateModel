@@ -99,6 +99,19 @@ pub fn write(c: &Climatology, dir: &Path, nlon: usize) -> std::io::Result<()> {
     std::fs::write(dir.join("sums.json"), serde_json::to_string_pretty(&meta)?)
 }
 
+/// Write the heating budget (`primitive::heat_budget`): `heat_<name>.npy` and
+/// `heat_budget.json`.
+pub fn write_heat_budget(b: &crate::model::NamedArrays, dir: &Path) -> std::io::Result<()> {
+    for (name, shape, data) in &b.arrays {
+        super::npy::write(&dir.join(format!("heat_{name}.npy")), data, shape)
+            .map_err(std::io::Error::other)?;
+    }
+    std::fs::write(
+        dir.join("heat_budget.json"),
+        serde_json::to_string_pretty(&b.description)?,
+    )
+}
+
 /// Load sums written by [`write`] into an accumulator with the same layout (restart).
 pub fn read_into(c: &mut Climatology, dir: &Path) -> std::io::Result<()> {
     let p = dir.join("sums.json");

@@ -590,6 +590,11 @@ pub struct ClimatologyConfig {
     /// `climatology/moisture_budget.json` (diagnostic only; `primitive::qbudget`).
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub moisture_budget: bool,
+    /// Also accumulate the heating budget by process, level and column from `start` on,
+    /// written to `climatology/heat_*.npy` + `heat_budget.json` (diagnostic only;
+    /// `primitive::heat_budget`).
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub heat_budget: bool,
     /// Also accumulate the vertical and poleward fluxes of moist static energy
     /// (`climatology::energy_flux`; diagnostic only, absent = off).
     #[serde(default, skip_serializing_if = "Option::is_none")]

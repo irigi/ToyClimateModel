@@ -9739,6 +9739,175 @@ Nearly all of it is drawn from air that blows in from elsewhere, and it falls fr
 day in eleven in the Sahara, against one in thirty in reality. Once the air is that damp, the model rains only a little more than it should. Also, rain in the model never dries up on its way down, although over a desert
 much of it should. We cannot yet say which of these two faults matters more. That needs a new experiment, which has not been started. Making the ground hold or release water differently would not cure it.
 
+## 2026-12-22 — P7: item 1, heating budget by level on the night side (Merlis & Schneider 2010, fast and slow) (branch `p7-item1-night-budget`, worktree `tcm-wt-physfix3`; measurement only)
+
+### Written before the runs (rules, committed first)
+
+**Budget.** For every level the time-mean temperature tendency, K/day on σ levels, from: horizontal advection (−v·∇T on σ), vertical advection
+(−σ̇ ∂T/∂σ) and adiabatic heating (κTω/p), the last two also as their sum ("vertical"); boundary-layer mixing (surface sensible heat and frictional heat
+included); longwave; shortwave; convection; condensation; sponge; the numerics as their own terms (spectral truncation, semi-implicit term,
+hyperdiffusion, energy fixer, time filter); storage; residual = storage − sum of all terms. Every step is counted. Surface budget: shortwave absorbed,
+rlds, rlus, shf, lhf, net, storage of the 1 m slab, also every step.
+**Regions.** Night side: cos zenith ≤ 0, area-weighted, terminator columns (longitudes 0° and 180°) included. Antisolar meridian: the three columns
+within 6° of 90° E, both hemispheres together, at |latitude| 0–20, 30–50 and 60–90°. The night-side column with the lowest mean T_s of the new period.
+**Residual allowed per level: 0.01 K/day** in every region, at every level. Reason: from the gray scheme's own optical depth a 100 hPa layer at 240 K changes its longwave
+cooling by about 0.06 K/day per kelvin (2 · 4σT³ · Δτ g/(c_p Δp), Δτ ≈ 0.12), so 0.01 K/day is worth about 0.2 K, far below the 10–20 K in question. Above it, that
+level is not read. Round-off alone is about 1e-12 K/day (3e-13 measured in the test).
+**Numerical terms** are part of the sum, not of the residual. They are listed; where their sum exceeds 0.06 K/day (1 K) at a level, that is said beside the level.
+**Length: 1 095 days (fast) and 730 days (slow)**, the length of the windows the old climatologies covered, so that means and minima are compared
+like for like. The closure does not depend on the length (it is exact in each step); storage falls as 1/length: a drift of 1 K over the period is 0.001 K/day.
+**Same state as before:** night mean T_s within 1.0 K and night minimum within 2.0 K of the saved run, with one mask for both; the night mean of
+the saved fast run differs by 1.3 K between its fields of day 365 and day 1460.
+**The slow case is a contrast, not proof** that the budget is right for an inversion. The paper prints no level budget: only temperatures are compared with it.
+
+### First step: the energy that arrives on the night side, against the paper's Fig. 10
+
+The paper prints no outgoing longwave (OLR), but its Fig. 10 gives the convergence of the moist static energy flux by longitude, whose mean over 0–180° is the
+energy carried into the night side. It was read from the figure's vector coordinates and committed (757848d) before the model's number was computed;
+reading, error e = 5 W m⁻² and the inference that the curve is an area mean are in `docs/papers/merlis_schneider2010.md`. Model: the saved runs, night
+side including the terminator columns.
+
+| W m⁻² | paper, Fig. 10 | model OLR | model − paper | by the rule fixed before |
+|---|---|---|---|---|
+| fast | 239.9 | 222.0 | −17.9 | lower by more than 2e = 10: **"too little energy arrives"** |
+| slow | 221.1 | 232.7 | +11.6 | higher: **"undecided"** |
+
+- In the model OLR equals the energy carried in: absorbed sunlight on the night side 0.000; slab storage −0.05 (fast) and +0.01 (slow) W m⁻² over the old window; global
+  top-of-atmosphere net 0.004 and 0.006. The old runs saved no atmospheric storage; in the new periods it is +0.03 and +0.02, the slab −0.07 and −0.01, and the
+  night OLR 222.4 and 232.8.
+- The paper has more energy arriving in the fast case than in the slow one (+19), the model less (−11).
+- Dependence on the reading: excluding the terminator columns changes the model by less than 0.6 W m⁻². The result depends on e, which I set from the drawn line's width because a line
+  graph has no contour interval; read as "half a tick interval" (125 W m⁻²) the rule would call everything "enough".
+- Not the same input: the model absorbs 253.0 W m⁻² of sunlight in the global mean in both cases. With the vertical path of OGS08 eq. 3 and albedo 0.38 it would be 237.5 (my
+  arithmetic; the paper prints no absorbed flux). The model's slant path τ/μ₀ is a listed approximation; this is its size. So the fast night side gets less although the planet absorbs more.
+
+### The runs
+
+`cases/bench/merlis_schneider2010/ms10_{fast,slow}_heat_t21.toml`, continued from the restarts of `ms10_*_lwms` (days 1460 and 1095), 4 threads, rc 0 both: 1 095 days in 1 590 s and 730 days in
+1 225 s. Output `out/item1/ms10_*_heat`, binary `out/item1/toyclim_item1` (01c02c6).
+- **Repeated once:** /code-review found that the W m⁻² sums used the zonal-mean surface pressure (about 2 % low on the night side, up to 3 % at 30–50°). The diagnostic now keeps the pressure map and both runs were
+  repeated (`out/item1/ms10_*_heat_ps`, rc 0, 2 threads each, 3 137 and 2 138 s). All five budget arrays are bitwise equal to the first runs'; only W m⁻² sums changed. The numbers here are from the repeat.
+- **Same model as the saved runs:** the current binary and one rebuilt from 93648c8 (the commit that brought `lw_form`; the saved meta names its parent, 68525b9-dirty) give bitwise equal fields and
+  restarts (226 files) over 5 days from both restarts, with the diagnostic on or off. The resolved configurations differ only in length, climatology and description: **no key had to be set** against a changed default.
+- **Same state:** night mean T_s 242.60 against 242.39 K, minimum 225.54 against 224.00 K (fast); 244.92 against 244.88, minimum 244.38 against 244.21 (slow). Inside the limits fixed before (1.0 and 2.0 K).
+- **Closure:** the largest residual at any single level and column is 5.2e-12 (fast) and 6.2e-12 K/day (slow); in the regions at most 6e-13 at every level, against 0.01 allowed. Every level is read. Storage in
+  the regions is at most 0.02 K/day.
+
+### The budget (K/day on σ levels; the lowest six levels of 26; all levels, storage and residual per level in `docs/figures/P7/item1_night_budget.csv`)
+
+Shortwave is zero on the night side. "Boundary layer" is the scheme's whole heating: mixing, exchange with the ground and frictional heat. The scheme's exchange with the ground alone cools the lowest layer
+(15 hPa thick) in the night mean by 8.5 K/day (fast) and 0.2 (slow); in the regions, in order, 1.8, 4.9, 26.4, 10.2 (fast) and 0.1, 0.1, 0.3, 0.1 (slow).
+
+**night side** — fast / slow
+
+| σ | T | horizontal | σ-advection | adiabatic | boundary layer | longwave | conv. + cond. | numerics |
+|---|---|---|---|---|---|---|---|---|
+| 0.696 | 265.5 / 275.7 | +0.41 / +0.13 | +0.43 / -0.17 | +1.20 / +3.21 | -0.00 / +0.00 | -2.59 / -3.18 | +0.55 / +0.00 | +0.01 / +0.01 |
+| 0.787 | 262.2 / 274.2 | +0.41 / +0.11 | +0.53 / +0.73 | +0.79 / +2.26 | -0.01 / +0.00 | -2.32 / -3.10 | +0.59 / +0.00 | +0.00 / +0.01 |
+| 0.867 | 254.1 / 268.4 | +0.65 / +0.24 | +0.83 / +1.07 | +0.43 / +1.19 | -1.24 / -0.00 | -1.32 / -2.53 | +0.66 / +0.06 | -0.00 / -0.02 |
+| 0.930 | 244.0 / 261.2 | +0.19 / +0.17 | +0.79 / +0.70 | +0.10 / +0.44 | -1.03 / -0.00 | -0.30 / -1.77 | +0.26 / +0.35 | -0.00 / +0.11 |
+| 0.971 | 243.4 / 251.4 | -0.30 / +0.32 | +0.11 / +0.29 | -0.09 / +0.10 | +0.55 / -0.16 | -0.28 / -0.69 | +0.01 / +0.18 | -0.00 / -0.05 |
+| 0.993 | 244.4 / 245.5 | -0.50 / -0.04 | -0.02 / +0.02 | -0.18 / +0.02 | +1.15 / +0.10 | -0.40 / -0.06 | -0.04 / +0.04 | -0.02 / -0.07 |
+
+**antisolar 0-20** — fast / slow
+
+| σ | T | horizontal | σ-advection | adiabatic | boundary layer | longwave | conv. + cond. | numerics |
+|---|---|---|---|---|---|---|---|---|
+| 0.696 | 273.4 / 275.4 | -0.07 / +0.19 | +0.79 / -0.14 | +1.99 / +3.04 | +0.00 / +0.00 | -3.46 / -3.10 | +0.70 / +0.00 | +0.03 / +0.01 |
+| 0.787 | 265.8 / 274.1 | -0.19 / +0.15 | +0.89 / +0.62 | +0.97 / +2.26 | +0.00 / -0.00 | -2.73 / -3.04 | +1.00 / +0.00 | +0.05 / +0.00 |
+| 0.867 | 253.4 / 269.0 | +0.61 / +0.13 | +0.37 / +1.07 | +0.20 / +1.33 | -0.25 / +0.00 | -1.18 / -2.55 | +0.25 / +0.02 | +0.00 / +0.01 |
+| 0.930 | 241.5 / 262.0 | +0.09 / +0.10 | +0.17 / +0.84 | -0.12 / +0.53 | -0.65 / +0.00 | +0.23 / -1.82 | +0.34 / +0.33 | -0.04 / +0.01 |
+| 0.971 | 241.5 / 253.0 | -0.71 / +0.15 | +0.08 / +0.39 | -0.16 / +0.12 | +0.62 / -0.02 | +0.19 / -0.87 | -0.01 / +0.21 | -0.02 / +0.01 |
+| 0.993 | 242.9 / 244.6 | -0.66 / +0.04 | +0.03 / -0.04 | -0.10 / +0.00 | +0.92 / -0.05 | +0.01 / -0.00 | -0.17 / +0.05 | -0.02 / -0.01 |
+
+**antisolar 30-50** — fast / slow
+
+| σ | T | horizontal | σ-advection | adiabatic | boundary layer | longwave | conv. + cond. | numerics |
+|---|---|---|---|---|---|---|---|---|
+| 0.696 | 255.9 / 275.4 | +0.16 / +0.18 | +0.30 / -0.17 | +1.13 / +3.10 | +0.00 / -0.00 | -1.76 / -3.11 | +0.12 / +0.00 | +0.05 / +0.01 |
+| 0.787 | 253.9 / 274.1 | +0.34 / +0.12 | +0.21 / +0.66 | +0.84 / +2.27 | -0.00 / +0.00 | -1.60 / -3.06 | +0.15 / +0.00 | +0.06 / +0.01 |
+| 0.867 | 252.3 / 268.7 | +0.16 / +0.12 | +0.61 / +1.09 | +0.63 / +1.29 | -0.00 / -0.00 | -1.49 / -2.54 | +0.11 / +0.02 | -0.02 / +0.01 |
+| 0.930 | 242.2 / 261.7 | +0.25 / +0.15 | +1.03 / +0.79 | +0.40 / +0.51 | -1.20 / +0.00 | -0.62 / -1.81 | +0.20 / +0.35 | -0.06 / +0.01 |
+| 0.971 | 237.6 / 252.4 | +0.01 / +0.19 | +0.54 / +0.36 | +0.07 / +0.11 | -0.40 / -0.05 | -0.25 / -0.80 | +0.00 / +0.20 | +0.03 / -0.01 |
+| 0.993 | 238.2 / 244.8 | -0.15 / +0.02 | -0.03 / -0.01 | -0.15 / +0.00 | +0.55 / -0.04 | -0.31 / -0.02 | +0.00 / +0.04 | +0.09 / +0.01 |
+
+**antisolar 60-90** — fast / slow
+
+| σ | T | horizontal | σ-advection | adiabatic | boundary layer | longwave | conv. + cond. | numerics |
+|---|---|---|---|---|---|---|---|---|
+| 0.696 | 259.9 / 275.8 | +1.88 / +0.11 | -0.06 / -0.17 | -0.42 / +3.24 | -0.00 / +0.00 | -2.01 / -3.20 | +0.68 / +0.00 | -0.07 / +0.02 |
+| 0.787 | 258.5 / 274.3 | +1.99 / +0.10 | -0.24 / +0.77 | -0.38 / +2.25 | -0.05 / -0.00 | -1.87 / -3.12 | +0.47 / +0.00 | +0.08 / +0.00 |
+| 0.867 | 249.6 / 268.1 | +3.03 / +0.20 | -0.02 / +1.09 | -0.34 / +1.16 | -2.86 / -0.00 | -0.96 / -2.51 | +1.12 / +0.06 | +0.02 / +0.02 |
+| 0.930 | 249.0 / 260.8 | +2.96 / +0.22 | +0.20 / +0.67 | -0.41 / +0.41 | -2.31 / +0.00 | -0.85 / -1.73 | +0.27 / +0.38 | +0.12 / +0.04 |
+| 0.971 | 251.1 / 251.0 | +2.11 / +0.33 | +0.12 / +0.28 | -0.41 / +0.09 | -0.85 / -0.17 | -1.04 / -0.65 | +0.01 / +0.16 | +0.07 / -0.04 |
+| 0.993 | 251.9 / 245.9 | +1.47 / -0.01 | +0.01 / +0.02 | -0.40 / +0.01 | -0.08 / +0.08 | -1.13 / -0.10 | -0.04 / +0.03 | +0.16 / -0.03 |
+
+**coldest column** — fast / slow
+
+| σ | T | horizontal | σ-advection | adiabatic | boundary layer | longwave | conv. + cond. | numerics |
+|---|---|---|---|---|---|---|---|---|
+| 0.696 | 244.7 / 275.2 | +2.04 / +0.12 | +0.12 / -0.12 | -0.52 / +3.06 | -0.00 / -0.00 | -1.54 / -3.09 | +0.22 / +0.00 | -0.32 / +0.04 |
+| 0.787 | 242.9 / 274.0 | +1.73 / +0.10 | +0.03 / +0.66 | -0.31 / +2.28 | -0.00 / -0.00 | -1.38 / -3.03 | +0.20 / +0.00 | -0.26 / -0.00 |
+| 0.867 | 240.7 / 268.6 | +0.65 / +0.16 | +0.05 / +1.06 | -0.19 / +1.27 | -0.16 / -0.00 | -1.22 / -2.52 | +0.23 / +0.02 | +0.65 / +0.01 |
+| 0.930 | 237.9 / 261.7 | +2.99 / +0.19 | +0.03 / +0.75 | -0.20 / +0.49 | -1.45 / +0.00 | -1.03 / -1.82 | +0.23 / +0.34 | -0.57 / +0.05 |
+| 0.971 | 236.3 / 252.4 | +3.78 / +0.18 | -0.11 / +0.33 | -0.21 / +0.10 | -1.81 / -0.02 | -0.91 / -0.83 | +0.18 / +0.18 | -0.93 / +0.05 |
+| 0.993 | 235.2 / 244.5 | +3.49 / +0.16 | -0.10 / -0.03 | -0.20 / +0.00 | -0.43 / -0.04 | -0.82 / -0.01 | +0.14 / +0.04 | -2.05 / -0.12 |
+
+**Numerics above 0.06 K/day** below σ 0.65: fast 30–50° at σ 0.993 (0.09); fast 60–90° (up to 0.16); slow night mean at σ 0.930 (0.11) and 0.993 (−0.07); slow coldest column at σ 0.993 (−0.12); and **all levels of the fast coldest
+column (up to −2.05 at σ 0.993: spectral truncation −1.26, hyperdiffusion −0.80)**. In that one column at the pole row the numerical terms are as large as the physical ones; its budget closes, but it is a grid-scale budget.
+
+**Column totals** [W m⁻²; with the time-mean surface pressure of each column]. Check, independent of the budget's own residual: the longwave total equals −(OLR − rlus + rlds) of the
+radiation's fluxes within 0.04 W m⁻² in every region (0.2 in the fast coldest column).
+
+| region | horizontal | vertical | boundary layer | longwave | conv. + cond. | numerics |
+|---|---|---|---|---|---|---|
+| night side, fast | −13.9 | +201.3 | −13.6 | −209.5 | +34.8 | +1.0 |
+| night side, slow | +10.8 | +217.4 | −0.4 | −232.6 | +3.5 | +1.3 |
+| 0–20°, fast | −19.5 | +225.6 | −2.5 | −232.0 | +27.7 | +0.3 |
+| 0–20°, slow | +10.8 | +219.0 | −0.2 | −232.3 | +3.2 | −0.5 |
+| 30–50°, fast | −58.4 | +257.6 | −8.3 | −200.3 | +9.4 | +0.6 |
+| 30–50°, slow | +9.9 | +219.1 | −0.2 | −232.2 | +3.3 | +0.2 |
+| 60–90°, fast | +85.4 | +74.7 | −44.0 | −162.1 | +45.5 | +0.7 |
+| 60–90°, slow | +10.5 | +219.9 | −0.5 | −232.7 | +3.6 | −0.8 |
+| coldest column, fast | +202.7 | −77.4 | −17.5 | −149.7 | +15.9 | +26.3 |
+| coldest column, slow | +8.4 | +228.8 | −0.1 | −231.8 | +3.1 | −8.2 |
+
+**Surface** [W m⁻²; sunlight 0; net = rlds − rlus − shf − lhf; it melts the snow that falls on the slab, and the rest is storage; that balance closes to 0.001]:
+
+| region | T_s fast / slow | rlds | rlus | shf (up) | lhf (up) | net | snow melt | slab storage |
+|---|---|---|---|---|---|---|---|---|
+| night side | 242.6 / 244.9 | 184.7 / 203.9 | 197.6 / 204.0 | −15.2 / −0.4 | +0.8 / 0.0 | +1.4 / +0.3 | 1.5 / 0.3 | −0.07 / −0.01 |
+| antisolar 0–20° | 243.1 / 244.6 | 196.7 / 203.0 | 198.1 / 202.9 | −3.1 / −0.2 | +1.2 / 0.0 | +0.5 / +0.2 | 0.8 / 0.2 | −0.30 / −0.02 |
+| antisolar 30–50° | 235.8 / 244.6 | 167.8 / 203.0 | 175.5 / 203.0 | −8.7 / −0.2 | 0.0 / 0.0 | +1.0 / +0.2 | 0.9 / 0.3 | +0.11 / −0.01 |
+| antisolar 60–90° | 247.3 / 245.0 | 169.2 / 204.1 | 213.7 / 204.3 | −47.6 / −0.5 | −0.8 / 0.0 | +3.9 / +0.3 | 3.7 / 0.3 | +0.27 / +0.03 |
+| coldest column | 225.5 / 244.4 | 130.8 / 202.3 | 147.2 / 202.3 | −18.1 / −0.1 | −0.4 / 0.0 | +2.1 / +0.2 | 1.7 / 0.2 | +0.35 / −0.04 |
+
+Coldest column: 85.8° S, 0° E (fast, a terminator column); 2.8° N, 140.6° E (slow).
+
+**Figure** `docs/figures/P7/item1_night_budget.png` (opened): five rows (the regions), fast left, slow right, σ 0.3 to 1.0, one K/day scale per row. Slow: in every row one picture, longwave cooling (violet, peak −3.2 near σ 0.7)
+against warming by vertical motion (green, dashed), both shrinking to zero at the ground, everything else within ±0.5. Fast: the same pair above σ 0.8 at 0–50°, but smaller below; the boundary layer (yellow) is a dipole, cooling at σ 0.87–0.93 and warming the lowest
+two levels at 0–50°; at 60–90° and in the coldest column horizontal advection (blue) is the main warming, 3 to 4 K/day near σ 0.9–0.97, and the boundary layer only cools; the numerics (grey) stand out in the coldest column alone.
+
+### What this measures, and what it does not
+
+1. In the night mean of the fast case the boundary-layer scheme moves heat down: 15.2 W m⁻² reach the ground, and the scheme cools the air at σ 0.87–0.93 while it warms the lowest two levels. In the slow
+   case the scheme does almost nothing (0.4 W m⁻²). So it is not switched off on the fast night side; whether 15 W m⁻² is the right amount cannot be read from the paper.
+2. Below σ 0.9 the fast night side has less longwave cooling than the slow one (3.7 against 13.6 W m⁻²) and less warming by vertical motion (5.5 against 8.6).
+3. The fast night side emits 18 W m⁻² less than the paper's receives (rule above). **No cause is named:** the numbers do not exclude any of these: (a) too little energy carried to the night side; (b) its placing in
+   the vertical, by the boundary layer (stable-side exchange 1.7–2.9 times weaker than the printed Frierson formula at Ri 0.1–0.5; what M&S used is not printed) or by the longwave; (c) resolution
+   (T21 L26 against T85 L30; the numerics at the pole row are large); (d) the sunlight's slant path; (e) snow, next line. (a) and the rest are not independent: a colder night side also emits less.
+4. **New departure from the paper, found in the surface balance:** the case is meant to have only the vapour–liquid transition, but `saturation = "liquid"` changes the saturation curve only. Condensate below freezing is still
+   counted as snow: condensation adds L_f to the air and the slab pays it when the snow lands. Size on the night side: 1.5 W m⁻² (fast), 0.3 (slow); 3.7 at 60–90° (fast). Question 230.
+
+**Set-up beside the sources:** the table of the stable-side turbulent exchange (O'Gorman & Schneider 2008; Frierson et al. 2006; ours, with pages and lines) is in `docs/papers/merlis_schneider2010.md`. Both sources were opened.
+
+**The diagnostic:** `[climatology] heat_budget = true` (`primitive/heat_budget.rs`; off by default, output only, any planet and any set of schemes), tool `tools/night_heat_budget.py`. Tests: off and on give bitwise equal outputs and restart (runner)
+and state (model); uniform heating at rest and a divergent lowest layer have their known answers at every column; the noted shortwave is the beam's absorption; a moist run closes to 3e-13 K/day.
+Unlike the energy fluxes, the sums do not continue through a restart: the budget covers the new segment, and the runner refuses to overwrite an earlier segment's.
+
+**Only expected, not measured:** nothing in this entry. **Not done:** no comparison of the budget with the paper (it prints none); no status change (item 1 fast stays NOT MET), no fix, no tuning, no default; no single-column test of the boundary layer;
+no higher resolution; the horizontal and vertical parts are apart on σ surfaces only.
+
 ## 2026-12-22 (2) — Coordinator rulings: rain evaporation, scope and control fixed before the three test years; go given (branch `coord-rulings-2026-12-22b`, docs only)
 
 ### Question 143 and the go for the three test years (16:24; the run does not exist)
@@ -9795,6 +9964,10 @@ Latest ruling each; history in [open-questions.md](progress/open-questions.md), 
     Options: **(a)** write rain evaporation from a published scheme (key off, column tests first), then a pair of one-year T42 runs with and without it, the water budget by process saved for the land
     classes (about 2.8 h a run on 4 threads); **(b)** only the budget run with the present physics: shows what keeps the air humid, does not test the evaporation; **(c)** nothing until a new Earth tuning
     is ordered. My recommendation: (a), since it separates the two and the scheme is general physics; it should be judged together with the humidity, which it may make worse. **Open.**
+
+230. **Item 1's cases still make snow, though the paper has only vapour and liquid** (entry "2026-12-22 — P7: item 1, heating budget by level"). Measured on the night side: L_f times the snowfall is
+    1.5 W m⁻² (fast), 0.3 (slow), 3.7 at 60–90° (fast); it warms the air aloft and cools the slab. There is no key to switch the ice phase off for water. Asked: should such a key be built (off by
+    default, for any case whose paper has no ice phase)? Not proposed as the cause of the cold night side; nothing built.
 140. **Coupled Earth: is the 0.02 K/yr trend gate tight enough for the products built from c5's state?** (for the
     coordinator; entry "2026-12-19 (Q56-6)", section "Coupled segment c5", 2026-12-21). Measured only, no threshold
     proposed: the rule (SPEC.md §9.5.2, owner 2026-11-21, question 12) passed at c5 by small margins: trend +0.0159
