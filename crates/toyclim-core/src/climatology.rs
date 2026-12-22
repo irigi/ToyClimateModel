@@ -10,6 +10,8 @@
 //!
 //! Also full time-mean maps of selected fields (`mean_<field>`). Sums are kept in f64.
 
+pub mod energy_flux;
+
 use crate::model::Model;
 
 /// Zonal-statistics names (each `[lev][lat]`).
@@ -37,6 +39,8 @@ pub struct Climatology {
     pub monthly_count: Vec<u64>,
     /// Calendar used for the monthly binning.
     pub calendar: Option<crate::system::calendar::Calendar>,
+    /// Moist static energy fluxes ([`energy_flux`]); None = off.
+    pub energy_flux: Option<energy_flux::EnergyFlux>,
 }
 
 impl Climatology {
@@ -76,6 +80,7 @@ impl Climatology {
             monthly: Vec::new(),
             monthly_count: Vec::new(),
             calendar: None,
+            energy_flux: None,
         })
     }
 
@@ -169,6 +174,9 @@ impl Climatology {
         }
         if let Some(m) = month {
             self.monthly_count[m] += 1;
+        }
+        if let Some(e) = self.energy_flux.as_mut() {
+            e.sample(model);
         }
         self.count += 1;
     }
