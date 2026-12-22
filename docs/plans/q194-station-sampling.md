@@ -247,3 +247,9 @@ stations are "affected" (listed); mean, not median, for D; order of the verdicts
    verdicts, `stations.rs`, the viewer and `downscale.py` stay as they are, whatever the result.
 
 No change to the rule once step 0 has passed; anything that looks wrong is reported instead.
+
+## 10. Result (2026-12-22; nothing above was changed after step 0)
+
+Scored once on the coupled viewer year ("surface still warming +0.16 K/decade at c5; estimated 0.2–0.3 K still to come"): D = −0.355 K, n = 9 of 10,
+B_P = −0.839 K, B_C = −0.112 K, N_dtr 1 → 0, N_wind 15 → 15 of 17. **Verdict: worse** (N_dtr falls, at Tehran). C is not offered; the present
+sampling stays. Details: `docs/progress.md`, entry "2026-12-22 (2)".

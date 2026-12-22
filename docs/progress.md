@@ -8412,6 +8412,67 @@ physics or SPEC.md change; the published step 9 verdicts stay.
 4. Wind guard without the gust generator, labelled as not the published row; rain not scored; no new run.
 5. "Better" only leads to C being offered to the owner for later station scores; nothing published or built changes.
 
+## 2026-12-22 (2) — P8 question 194, stage 2: the land-cell station sampling scored once on the coupled viewer year — **verdict: worse** (branch `p8-q194`, worktree `tcm-wt-maps`)
+
+**Every number, table and figure of this entry carries: "surface still warming +0.16 K/decade at c5; estimated 0.2–0.3 K still
+to come".** Run: `/home/blue-whale/Projects/ToyClimateModel/out/q56/coupled/view` (only read). Rule, statistics and verdict:
+[plans/q194-station-sampling.md](plans/q194-station-sampling.md), sections 5, 6 and 9. No model run; no default, criterion, physics or SPEC.md
+change. **The published step 9 verdicts, `stations.rs`, the viewer and `downscale.py` stay as they are.**
+
+**Order kept:** rulings `1217d81` (00:52) → tool and tests `2ca78ec` (01:01) → step 0 → the score, run once. P = present sampling, C = bilinear
+over the cells with land fraction > 0.5.
+
+### Measured
+- **Tool** (`tools/q194_sampling.py`, `tools/test_q194.py`): on the gate year only P was computed; its score path gives back the published
+  numbers (diurnal range 4/17, raw wind 13/17, mean error −3.08 K at 35 stations, Tmax −2.17, Tmin +0.90 K).
+- **Step 0, coupled year:** tas within 0.0156 K (limit 0.02), wind 0.0073 m/s (0.01), monthly diurnal range 0.0034 K (0.01): pass.
+- **The 10 affected stations, P / C** (model − ISD; DTR = diurnal temperature range; K except the wind ratio, which is **without the gust
+  generator, not the published row**):
+
+| Station | Half | mean abs. DTR error | d = C − P | signed DTR error | worst month | Tmax error | Tmin error | tas bias | tas bias at ISD height | wind95 ratio |
+|---|---|---|---|---|---|---|---|---|---|---|
+| mumbai | score | 3.73 / 3.60 | −0.13 | −3.46 / −3.16 | 8.63 / 8.45 | −1.29 / −1.14 | +2.17 / +2.02 | +0.15 / +0.13 | +1.92 / +2.06 | 1.19 / 1.17 |
+| miami | fit | 4.77 / 3.62 | −1.14 | −4.77 / −3.62 | 5.83 / 5.13 | −1.93 / −1.52 | +2.84 / +2.10 | +0.59 / +0.30 | +0.56 / +0.26 | 1.12 / 1.10 |
+| darwin | fit | 5.97 / 4.74 | −1.23 | −5.97 / −4.74 | 8.67 / 7.86 | −1.01 / −0.30 | +4.96 / +4.44 | +2.22 / +2.20 | +2.31 / +2.24 | 1.14 / 1.04 |
+| tehran | score | 0.72 / 2.12 | +1.40 | −0.02 / +2.10 | 1.66 / 3.76 | −2.95 / −2.14 | −2.93 / −4.25 | −3.21 / −3.42 | −3.64 / −2.96 | 1.14 / 1.08 |
+| santiago | score | 6.20 / 4.86 | −1.34 | −6.20 / −4.86 | 7.78 / 6.89 | −1.73 / −1.31 | +4.47 / +3.55 | +1.67 / +1.41 | +5.54 / +5.77 | 1.16 / 1.11 |
+| buenos_aires | fit | 3.55 / 2.99 | −0.57 | −3.55 / −2.99 | 4.71 / 4.18 | +4.01 / +4.47 | +7.57 / +7.46 | +5.51 / +5.69 | +5.40 / +5.54 | 1.28 / 1.26 |
+| london | fit | 3.61 / 3.59 | −0.01 | −3.61 / −3.59 | 5.54 / 5.53 | −0.88 / −0.89 | +2.72 / +2.71 | +0.78 / +0.77 | +0.84 / +0.83 | 1.43 / 1.43 |
+| paris | score | 1.99 / 1.83 | −0.16 | −1.92 / −1.73 | 4.42 / 4.26 | −1.40 / −1.35 | +0.52 / +0.37 | −0.34 / −0.38 | +0.49 / +0.51 | 1.22 / 1.20 |
+| kiruna | fit | 4.22 / 4.14 | −0.08 | −4.22 / −4.14 | 5.87 / 5.82 | +1.42 / +1.35 | +5.64 / +5.49 | +3.18 / +3.07 | +1.77 / +1.67 | 1.02 / 1.02 |
+| beijing | score | 4.40 / 4.12 | −0.28 | −4.40 / −4.12 | 5.78 / 5.45 | −5.13 / −5.29 | −0.73 / −1.17 | −3.40 / −3.70 | +0.82 / +0.65 | 1.23 / 1.22 |
+
+- **D = −0.355 K, n = 9 of 10; B_P = −0.839 K, B_C = −0.112 K** (affected −3.812 → −3.085 K, the 25 unaffected −2.973 K).
+- **Held out: N_dtr 1/17 (P) → 0/17 (C); N_wind 15/17 → 15/17.** The diurnal-range row is NOT MET under both.
+- D, n, both B and N_dtr were recomputed from the monthly table (`monthly.csv`) by a separate script that shares no code with the tool: the same.
+- **Verdict by the rule's order: WORSE**, because N_dtr(C) < N_dtr(P). The other two "worse" conditions do not hold. All conditions of
+  "better" (D, n, |B_C| < |B_P|) would hold, but "worse" comes first.
+- **It turns on one station, Tehran.** Under P it is the only held-out station that meets the row (worst month 1.66 K, mean error −0.02 K).
+  C drops its two northern cells (land 0.27 and 0.30) and the range becomes 2.10 K too large (worst month 3.76 K). At the other nine C
+  lowers the error, by 0.01 (London) to 1.34 K (Santiago).
+- So **C is not offered to the owner**; the present sampling stays.
+
+**Figure** `docs/figures/P8/q194_dtr_view5.png` (opened): signed diurnal-range error of the ten stations, P (blue) joined to C (orange). Every
+marker moves right, towards a larger range: over 1 K at Miami, Darwin, Santiago and Tehran, barely at London, Kiruna and Paris. Nine stay left of
+zero; Tehran goes from zero to +2.1 K. Mumbai and Buenos Aires end near the unaffected stations' mean (dashed, −3.0 K).
+
+![Diurnal-range error under the two samplings](figures/P8/q194_dtr_view5.png)
+
+### Expected, or read into the numbers (not measured)
+- Sea cells seem to explain most of the coastal stations' **extra** error (B −0.84 → −0.11 K), not the −3 K shared by all stations. This is
+  an average that includes Tehran's overshoot, so it is weaker than it looks.
+- Tehran's good value under P is probably two errors cancelling (sea-damped cells against a too large range over the dry land cells); not tested.
+- P's 1/17 here against 4/17 on the gate year, and 15/17 against 13/17 for wind, must not be read as an effect of the sampling: another
+  year, with the model's own sea temperatures.
+
+### Checks
+- `tools/test_q194.py` and `tools/test_step9.py`: 0 failed. Both files byte-compile; the repository has no Python lint. origin/main had nothing new to merge.
+
+### Not done
+- `scripts/check` not run (it builds Rust; the machine is full): left to CI. No Rust file is changed.
+- Rain rows and the gust generator not scored (`cape`, `pw`, `gust` not saved per cell). Options A and B not computed on any year; C not
+  computed on the gate year. No second rule tried after the result.
+
 ## Open questions for the owner
 
 Latest ruling each; history in [open-questions.md](progress/open-questions.md), closed ones in
@@ -8887,6 +8948,8 @@ Latest ruling each; history in [open-questions.md](progress/open-questions.md), 
   coupled Earth's viewer year when it exists). **Open.**
   **Rule declared 2026-12-22, not scored** ([plans/q194-station-sampling.md](plans/q194-station-sampling.md)): bilinear over the cells with land
   fraction > 0.5. Approved 2026-12-22 with one more condition for "better" (plan section 9).
+  **Scored once 2026-12-22 on the coupled viewer year: worse** (held-out diurnal-range row 1/17 → 0/17, by Tehran alone; D −0.355 K, 9 of 10
+  stations better; entry 2026-12-22 (2)). By the rule C is not offered; the present sampling stays. Closing waits for the coordinator.
 128. **P8 lakes: which filled depressions evaporate** (entry 2026-12-18 (7)). On the 0.25° Earth relief, Priority-Flood
   fills 17 million km² of depressions. Most of them are flats of the averaged relief that rivers cross, not lakes:
   the Congo's Cuvette Centrale, the Amazon, West Siberia.
