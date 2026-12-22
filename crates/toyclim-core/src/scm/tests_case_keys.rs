@@ -172,3 +172,32 @@ fn contradictions_are_refused() {
     let e = Config::parse(&sea_ice).unwrap_err().to_string();
     assert!(e.contains("no ice phase"), "{e}");
 }
+
+/// A restart with snow or sea ice is refused by a run without an ice phase, and loads otherwise.
+#[test]
+fn restart_with_ice_is_refused() {
+    use crate::model::Model;
+    const MS10: &str =
+        include_str!("../../../../cases/bench/merlis_schneider2010/ms10_fast_lwms_t21.toml");
+    let model = |text: &str| crate::primitive::from_config(&Config::parse(text).unwrap()).unwrap();
+    let no_ice = with(MS10, &ALL[..1]);
+    let mut from = model(MS10);
+    let load = |from: &crate::primitive::Primitive, text: &str| {
+        let (arrays, scalars) = from.restart_state();
+        model(text).load_restart_state(&arrays, &scalars)
+    };
+    load(&from, &no_ice).unwrap();
+    for k in 0..3 {
+        let sf = from.surface.as_mut().unwrap();
+        let field = |sf: &mut crate::surface::Surface, v: f64| match k {
+            0 => sf.snow[5] = v,
+            1 => sf.ice_h[5] = v,
+            _ => sf.ice_snow[5] = v,
+        };
+        field(sf, 0.1);
+        let e = load(&from, &no_ice).unwrap_err();
+        assert!(e.contains("no ice phase"), "{e}");
+        load(&from, MS10).unwrap();
+        field(from.surface.as_mut().unwrap(), 0.0);
+    }
+}

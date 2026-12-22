@@ -9,7 +9,7 @@ superrotation). Free-troposphere contrast: maximum minus minimum and area-weight
 temperature map; 850 hPa beside it.
 Steady (fixed before the runs; case headers): from the daily global means over the averaging window, (a) T_s of the two
 halves within 0.3 K, (b) T_s within 0.3 K of the same length of time just before the window, (c) net flux at the top
-minus the atmosphere's closure residual within +-0.3 W m^-2.
+minus the atmosphere's closure residual within +-0.3 W m^-2. A run that stops before its configured length is not judged.
 
 usage: ms10_paper.py RUN [RUN ...] [--figure OUT.png]   (figure: runs in the order fast, slow, fast, slow, ...)
 """
@@ -57,7 +57,10 @@ def steadiness(run, meta):
     dw = rate("latent_energy") / 2.5e6
     out.update(net_toa=toa, closure_energy=residual,
                closure_water_mm_day=(dw - (rate("cum_evap") - rate("cum_precip"))) * DAY)
-    if n >= 40 and i0 >= n:
+    end = meta["config"]["length"]
+    if t[i1] < end - 1.5 * DAY:
+        out["steady"] = f"not judged: the run ends at day {t[i1] / DAY:.0f} of {end / DAY:.0f}"
+    elif n >= 40 and i0 >= n:
         ts = d["ts"]
         h = n // 2
         a = ts[i0 + 1 + h:i1 + 1].mean() - ts[i0 + 1:i0 + 1 + h].mean()
