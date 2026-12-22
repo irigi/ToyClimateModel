@@ -18,6 +18,10 @@ Four states of the invented layer are recorded side by side:
   the warm-core test is drawn across, as TempestExtremes bridges a gap in a track, and a storm tropical again only
   after longer is not drawn again (the flicker of track 1955). Size factor unchanged, 0.69.
 
+- **Published constants** (question 151, 2026-12-22): Chavas & Knaff's radius with the constants of the published paper, and the
+  size factor derived again, 0.69 → 0.62. Tables, old beside new, in "The published constants of Chavas & Knaff" below. All
+  tables above and below that section are of the states named in their columns, with the preprint's constants.
+
 - **Tool:** `tools/storm_stats.py`, tested by `tools/test_storm_stats.py`.
   - `toyclim storms <run>` lists every point of every track of the model's vortices, as the viewer draws them
     (`atlas::detail::storms::listing`), with why each storm's track ends, its warm core, its tropical weight, Hart's B
@@ -323,6 +327,78 @@ ranks of both the error and the quantity; not a comparison inside narrow classes
   such a relation. Papers to read first (abstracts only so far, through Crossref): Chavas & Knaff 2022,
   doi:10.1175/WAF-D-21-0103.1 (also question 151); Chavas, Lin, Dong & Lin 2016, doi:10.1175/JCLI-D-15-0731.1; Chavas &
   Lin 2016, doi:10.1175/JAS-D-15-0185.1.
+
+## The published constants of Chavas & Knaff (question 151, 2026-12-22)
+
+**What changed** (coordinator's ruling): eq. 7 of Chavas & Knaff (2022, *Wea. Forecasting* 37, p. 570) as published, b 0.699,
+β_V −0.00618, β_VfR −0.00210, in place of the preprint's 0.608, −0.00767, −0.00183; and the size factor derived again by the same
+procedure, on the same year (`out/p9/t42_explorer`) and target (median r12 197 km): **0.69 → 0.62** (195.8 km; with 0.69 the new
+constants give 229.0 km; `docs/tuning.md`). Nothing else changed, and nothing was fitted to a pressure or a count.
+**Question 133 stays NOT MET.**
+
+The old column is the published record; today's code with the old numbers gives its listing byte for byte (all
+three years). Coupled year (†): surface still warming +0.16 K/decade at c5; estimated 0.2–0.3 K still to come.
+
+| | explorer year, old → new | gate year, old → new | coupled year (†), old → new |
+|---|---|---|---|
+| storms (≥ 34 kt); reaching 64 kt | 83; 44 → the same | 62; 34 → the same | 67; 34 → the same |
+| drawn points | 1472 → 1472 | 4125 → 4125 | 4974 → 4974 |
+| strongest wind, 10/50/90 % [m/s] | 21 / 37 / 64 → the same | 20 / 34 / 60 → the same | 20 / 33 / 59 → the same |
+| r12, median [km] (observed 197) | 199 → 196 | 211 → 204 | 210 → 201 |
+| lowest pressure, 10/50/90 % [hPa] | 856 / 938 / 983 → the same | 873 / 953 / 982 → the same | 873 / 946 / 985 → 874 / 947 / 985 |
+| lowest of all [hPa] | 790.0 → 789.7 | 809.0 → 808.7 | 773.1 → 772.7 |
+| storms below 870 hPa | 13 → 13 | 6 → 6 | 6 → 6 |
+| **inside the Knaff & Zehr band** | 28 → **26** of 83 | 19 → **19** of 62 | 23 → **23** of 67 |
+| drawn minus eq. 7, 10/50/90 % [hPa] | −73 / −26 / −9 → the same | −66 / −24 / −10 → the same | −75 / −22 / −7 → −75 / −22 / −6 |
+| outer radius at the strongest wind, 10/50/90 % [km] | 531 / 750 / 810 → 551 / 764 / 823 | 598 / 760 / 831 → 551 / 764 / 838 | 272 / 744 / 827 → 272 / 747 / 833 |
+
+**By intensity** (drawn points, medians [km], old → new; eq. 6 is Knaff & Zehr's radius at the same wind and latitude):
+
+| drawn wind | year | radius of largest wind | eq. 6 | r12 | r17.5 that sets the radius | r17.5 as drawn |
+|---|---|---|---|---|---|---|
+| 17.5–33 m/s | explorer | 39 → 39 | 57 | 177 → 169 | 105 → 90 | – |
+| | gate | 43 → 42 | 55 | 193 → 187 | 116 → 100 | 120 → 118 |
+| | coupled (†) | 40 → 39 | 57 | 182 → 174 | 112 → 96 | 114 → 110 |
+| 33–50 m/s | explorer | 22 → 23 | 52 | 216 → 222 | 108 → 94 | – |
+| | gate | 24 → 24 | 56 | 244 → 245 | 122 → 104 | 139 → 140 |
+| | coupled (†) | 24 → 24 | 52 | 235 → 237 | 117 → 101 | 134 → 136 |
+| 50–90 m/s | explorer | 13 → 14 | 46 | 213 → 224 | 114 → 98 | – |
+| | gate | 13 → 13 | 46 | 222 → 232 | 117 → 100 | 124 → 130 |
+| | coupled (†) | 14 → 15 | 49 | 250 → 255 | 123 → 106 | 132 → 138 |
+
+"r17.5 that sets the radius" is the first profile's (from the outer size), the input of Chavas & Knaff's formula. "As drawn" is that of the
+final profile, made from the wind and the radius of largest wind; read once with a temporary build (not committed), so the listing does not hold it. Observed for
+comparison: median 146 km (Chavas & Knaff 2022, Fig. 4, p. 569, North Atlantic, all winds from 20 m/s, median wind 33 m/s).
+
+**The errors table** (`storm_stats.py errors`; rank correlation of drawn pressure minus eq. 7, old → new):
+
+| error against | year | points | storms, lowest pressure | points, wind held fixed | storms, wind held fixed |
+|---|---|---|---|---|---|
+| largest wind | gate | −0.81 → −0.81 | −0.94 → −0.94 | | |
+| | coupled (†) | −0.77 → −0.77 | −0.88 → −0.88 | | |
+| radius of largest wind / eq. 6 | gate | +0.61 → +0.60 | +0.84 → +0.83 | +0.27 → +0.26 | +0.17 → +0.15 |
+| | coupled (†) | +0.43 → +0.41 | +0.35 → +0.36 | −0.03 → −0.04 | −0.46 → −0.45 |
+| latitude | gate | +0.22 → +0.22 | +0.33 → +0.34 | +0.27 → +0.28 | +0.36 → +0.37 |
+| | coupled (†) | +0.36 → +0.36 | +0.55 → +0.55 | +0.45 → +0.46 | +0.56 → +0.56 |
+| r12 | gate | −0.13 → −0.25 | −0.05 → −0.17 | +0.18 → +0.21 | +0.37 → +0.37 |
+| | coupled (†) | −0.26 → −0.38 | −0.42 → −0.47 | −0.05 → −0.02 | −0.29 → −0.23 |
+
+| drawn wind [m/s] | error, median [hPa], gate, old → new | coupled (†), old → new | radius / eq. 6, gate | coupled (†) |
+|---|---|---|---|---|
+| below 17.5 | −9 → −9 | −8 → −8 | 1.45 → 1.22 | 1.74 → 1.47 |
+| 17.5–33 | −13 → −13 | −12 → −12 | 0.79 → 0.77 | 0.75 → 0.75 |
+| 33–50 | −30 → −30 | −31 → −31 | 0.45 → 0.45 | 0.47 → 0.47 |
+| 50–90 | −66 → −66 | −62 → −62 | 0.28 → 0.30 | 0.31 → 0.32 |
+
+- **Almost nothing changes, and the reason is the target.** The published formula gives a larger radius of largest wind from the same r17.5. With the
+  median r12 held at 197 km the factor must fall, so the r17.5 that sets the radius falls by about 14 %, and the two cancel. The r17.5 as drawn hardly moves. The storm lists are equal but for pressure
+  and outer radius.
+- **r12 grows more clearly with the wind** than before (rank correlation at points +0.24 → +0.39 in the gate year, +0.28 → +0.43 in the coupled year).
+- **Figure** `docs/figures/storms/ck22_published/pressure_error.png` (gate year above, coupled year below): as the figure of the last
+  round. Against the wind, a narrow band bends from about −10 hPa at 20 m/s to −122 hPa at 74 m/s and −138 hPa at 82 m/s; against the radius ratio all errors beyond −30 hPa lie
+  below about 0.8; against r12 no trend but a wedge around 100–350 km, with a few storms at 400–850 km; against latitude the deep errors lie at 5–30°, and the
+  coupled year has its cluster near zero at 50–68°.
+- **Output:** `out/storm_stats_ck22_published/` (not committed).
 
 ## Hart's frontal test and the Japan lows
 

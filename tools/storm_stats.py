@@ -431,7 +431,11 @@ def genesis_tests(rows, storm_ids):
     return out
 
 
-def size_bounds(rows, radius=6.371e6, omega=7.292e-5, u_beta=10.0, factor=0.69):
+# The viewer's SIZE_FACTOR (`toyclim-core` `atlas::detail::storms`): keep the two equal.
+SIZE_FACTOR = 0.62
+
+
+def size_bounds(rows, radius=6.371e6, omega=7.292e-5, u_beta=10.0, factor=SIZE_FACTOR):
     """The drawn outer radius against its bound, `factor` (the viewer's SIZE_FACTOR) times the
     smaller of Chavas & Reed's (2019, eqs. 1, 2, 12) PI/|f| and (pi/2) sqrt(U_beta/beta), at the
     drawn points. Earth's radius and rotation by default."""
@@ -810,7 +814,7 @@ def why_lines(meta, rows, model, a):
     z = size_bounds(rows)
     if z:
         lines += ["", f"- Outer radius: at {z['at_bound']:.0%} of {z['points']} drawn points it "
-                  "is the bound 0.69 min(PI/|f|, (pi/2) sqrt(U_beta/beta)) of Chavas & Reed (2019); "
+                  f"is the bound {SIZE_FACTOR} min(PI/|f|, (pi/2) sqrt(U_beta/beta)) of Chavas & Reed (2019); "
                   f"the Rhines term is the smaller at {z['rhines_smaller']:.0%} (medians: "
                   f"Rhines {z['rhines_km']:.0f} km, PI/|f| {z['pi_f_km']:.0f} km, drawn r0 "
                   f"{z['r0_km']:.0f} km)."]
