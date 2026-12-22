@@ -9139,6 +9139,20 @@ The fresh reading (branch `p7-item1-paper-setup`, table in `docs/papers/merlis_s
 **For the owner (question 146, first part): may rain evaporation be written, off by default, and run for three years?** The condition set by the advisor and the coordinator (the wrong-place test) is met. SPEC.md §9.8 asks for "P5 deserts too wet
 with the other rows passing"; other rows fail, so the trigger is not met as written and the owner decides. **Recommended: yes.** Nothing is written until then.
 
+### Merge orders (from 15:35)
+
+The owner confirmed directly on 2026-12-22 that the coordinator can send pull requests to the
+merger session (folder `tcm-wt-merge`). Conditions: the checks are green and the coordinator has
+checked the contents; a pull request that changes a model default, a pass criterion, SPEC.md or
+the Earth tuning goes to the owner first; every order is written here. Other sessions still do
+not merge.
+
+- 15:35: **#143** ordered (head 64efd6d, merge commit). No model code, default or criterion
+  changes in it (compared with main at b9c3a30).
+- **#144 held for the owner**: it changes `SIZE_FACTOR` of the invented storms from 0.69 to 0.62
+  in `docs/tuning.md`, calibrated on the same Earth data and target as before, after the
+  published Chavas & Knaff (2022) constants replaced the preprint's.
+
 ### Kept safe
 Branches that existed on one disk only are pushed (no pull request owed): `q56-coupled-viewer`, `q56-view-binary` (source of the viewer-year binary),
 `worktree-agent-a76f635ab53b57462`, `detail-d2`, `fable-detail-play`, `fable-detail-rain`, `fable-plates-crust`, `fable-plates-suture`, `q91-scratch`, `review-29-33`. **Not pushed:**
