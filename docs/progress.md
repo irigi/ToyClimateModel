@@ -10888,11 +10888,86 @@ binary `out/q146/bin/toyclim_q146` (code of fe720b4, built at 344731b, sha256 3b
 **In plain language.** Clouds that carry their own water now run on today's model. Water and energy balance to rounding error, and with the switch off nothing changes. Two combinations that would have gone wrong without a message are now refused. Before the test year I wrote down what counts as a pass: a sound run, steady clouds of
 about the observed thickness, a climate that otherwise holds, and a brightness error small enough that the existing cloud settings could remove it. The first five days show clouds almost twice as thick and an Earth that reflects more sunlight, as expected.
 
+## 2026-12-23 — Cloud water (#65): the one-year Earth check is NOT PASSED (C1); what E4 compares (question 149; branch `cloud-water-146`)
+
+**Verdict: NOT PASSED: C1.** The liquid water path is too far from the observed one: E4 = 1.39, limit 1 (control 0.68). By the rule fixed before the run (entry "2026-12-23 — Cloud water (#65) on today's main", ruled in "2026-12-23 (12)" on the coordinator's branch) #65 goes back to waiting: no second run, no changed limit or constant.
+Run `out/q146/year`, model years 7 and 8, exit 0, 19 592 s for 730.5 days (2.7 h per year, beside another run). Scored twice (coordinator and this session) with `tools/cloud_water_check.py` at dc8563b; all numbers equal.
+
+| Test | Result | Limit | |
+|---|---|---|---|
+| A sound run | energy 0.015 W m⁻², water 5.8e-6 mm/day and 6.7e-11 kg m⁻² s⁻¹, fixer 0.098 %/day, G 1.54 | see the rule | ok |
+| B steady water, July–December, year 8 against 7 | −0.31 % (100.9 → 100.6 g m⁻²) | 2.3 % | ok |
+| **C1 E4** | **1.39** | **1** | **FAIL** |
+| C2 P5 rows failing, cost left out | 2 (zonal rain correlation, NH snow) | 2 | ok |
+| C3 radiation, cover | inside the P4 bands as it is; largest cover within reach 0.606 | see the rule | ok |
+
+### E4 by region
+Grid-mean liquid water path, g m⁻², in brackets the ratio to Cloud_cci.
+
+| | 10°S–10°N | 15–35°N | 15–35°S | 45–65°S | global | E4 |
+|---|---|---|---|---|---|---|
+| Cloud_cci | 21.1 | 26.2 | 31.3 | 85.0 | 39.2 | |
+| control | 46.7 (2.22) | 28.8 (1.10) | 27.2 (0.87) | 43.7 (0.51) | 34.6 (0.88) | 0.68 |
+| run | 115.1 (5.46) | 65.7 (2.51) | 62.2 (1.99) | 62.9 (0.74) | 71.4 (1.82) | 1.39 |
+
+**What each side counts.** Both are averages over the whole area, clear sky included.
+- *Model:* all liquid in the column, also liquid beneath ice cloud; from snapshots every 5 days, all local times. The split into liquid and ice is by the snapshot's temperature. The calculation is the same for both schemes.
+- *Observation:* total water path minus ice water path (`clwvi − clivi`), daytime only.
+- *What the Cloud_cci technical notes say:* ice water is "derived from optical thickness and effective radius in pixels identified to contain ice clouds" (note on `clivi`, p. 2). The method "assumes vertically homogeneous clouds"; for multi-layer clouds it "is likely to show large errors, since the effective radius is retrieved from the most upper cloud layers" (p. 3).
+- *What I infer, the notes do not say it:* in a pixel identified as ice the whole path is booked as ice, so liquid beneath ice cloud is missing from the observed liquid.
+
+If so, E4 compares all liquid with liquid seen from above: **not the same quantity**. This was not noticed when the rule was written.
+
+### Two later checks — after the result, no weight in the verdict
+`tools/water_path_phase.py` (formulas in its header); "E4" here is the same formula on other quantities.
+
+| | control | run | Weakness |
+|---|---|---|---|
+| liquid + ice against observed liquid + ice; **favours the run** | 0.68 | **0.40** | the observed ice is weak: bias −365 g m⁻² inside ice cloud against active sensors, scatter 1017 (note, p. 2); errors of liquid and ice can cancel |
+| model liquid not under ice cloud against observed liquid; **does not** | 1.93–2.66 | **1.33–1.50** | crude: random overlap of layers, three guessed thresholds for the ice cloud that hides (0, 5, 20 g m⁻²), no satellite simulator |
+
+In the first the run would be under the limit of 1, in the second it is still over it. In the second the tropical excess stays for all three thresholds (1.7 to 3.8 times observed), and 45–65°S is far too low (0.11 to 0.22).
+
+**The control is measured by the same yardstick.** Counting hidden liquid raises the model's ratio in every region and in both runs. Where a run has too much, this makes it look worse; where it has too little, it hides the lack. The control has too little in three of the five regions, so its 0.68 is probably flattering.
+In both later checks the run is nearer to the observation than the control, the opposite order of E4. So the direction can be stated: **E4 probably favours the control over the run.** By how much, and whether the run would have passed with a like-for-like comparison, cannot be said: the two checks disagree on that.
+
+### What does not depend on this yardstick
+Year 8 against the control's year 7:
+
+| | control | run | observed |
+|---|---|---|---|
+| shortwave cloud effect, W m⁻² | −45.6 | **−54.7** | −45.3 (CERES) |
+| longwave cloud effect, W m⁻² | +23.2 | +27.5 | +25.8 |
+| net at the top, W m⁻² | +3.05 | **−1.42** | +1.02 |
+| rain, global, mm/day | 3.40 | 3.12 | 2.69 (GPCP) |
+| India's summer rain (10–25°N, 70–90°E, June–August), mm/day | 12.5 | **15.2** | 8.8 (GPCP) |
+| the same, summer minus winter (P5 row, passes) | 10.4 | 14.0 | 8.2 |
+| zonal rain correlation (P5 row, limit 0.85) | 0.885 | **0.8497** | — |
+
+P5 rows: 17 of 19 → 16 of 19. The zonal rain correlation is the only row that changes its verdict, by 0.0003. NH snow and cost fail in both.
+
+### Expected and found
+- *Expected, from the entry before the run:* a planet that is too bright. The first five days had shown nearly twice the cloud water, a stronger SW cloud effect and a net flux about 10 W m⁻² lower. The doubt written down was whether the radiation error lay within reach of a tuning. No expectation for E4 was written down.
+- *Found:* brighter, but less than those five January days suggested: net flux 4.5 W m⁻² below the control, inside the bands without any tuning. The test that failed was the size of the cloud water.
+
+### Not known
+- Why the scheme holds so much tropical liquid. Nothing was measured on it; possible causes are the rain threshold, the supply from convection and the missing cap on in-cloud water.
+- Why India's summer rain rises and the zonal rain pattern gets worse. One year against one year; the year-to-year spread of the difference was not measured.
+- How large the liquid under ice cloud is as Cloud_cci would see it; that needs a satellite simulator (the notes name one, Eliasson et al. 2019).
+- Away from Earth: nothing was run.
+
+**In plain language.** Clouds that carry their own water ran for two years without a fault, but they hold about twice as much liquid water as the satellite record shows, over five times as much near the equator. That fails the test set beforehand, so the scheme goes back to waiting. Afterwards we found that the comparison is not quite fair: the model counts
+all liquid water, while the satellite probably misses what lies under ice cloud. One rough correction would clear the scheme, the other would not, so the verdict stays. Without any such question, the new clouds reflect too much sunlight and bring India still more summer rain than the present model, which already has too much.
+
 ## Open questions for the owner
 
 Latest ruling each; history in [open-questions.md](progress/open-questions.md), closed ones in
 [closed-questions.md](progress/closed-questions.md).
 
+149. **For the owner, not urgent: is E4 to be redefined before a later tuning?** (entry "2026-12-23 — Cloud water (#65): the one-year Earth check is NOT PASSED (C1)"). E4 is also one of the eight terms of the tuning's score (`docs/tuning.md`, section 3). It compares all liquid water of the model with liquid seen from above by satellite, where liquid
+    under ice cloud is probably missing (inferred from the Cloud_cci notes). **Options, no choice made:** **(a)** keep E4: scores stay comparable with the earlier tunings, the mismatch is a listed limitation; **(b)** compare liquid + ice on both sides: no split into liquid and ice needed, but the observed ice is weak; **(c)** compare liquid as seen from
+    above, with a proper satellite simulator: like for like, but new code to be checked; **(d)** another observation of liquid water (microwave, MAC-LWP): needs an Earthdata account, and whether it suits is not checked; **(e)** leave E4 out of the score: the cloud water is then held only by the radiation terms. Options (b) to (e) mean scoring the present
+    defaults again before they are compared with new candidates. Nothing is changed now; the verdict on #65 is not affected.
 147. **For the coordinator: the pass rule of the one-year Earth check of the cloud-water prototype** (entry "2026-12-23 — Cloud water (#65) on today's main"). Proposed: sound run, steady cloud water, cloud water of the observed size (E4 ≤ 1), at most two P5 rows failing (cost left out), radiation in the
     P4 bands or within reach of the five cover knobs. To be fixed before the year starts; code: `tools/cloud_water_check.py`.
 148. **For the coordinator: two model years (year 7 discarded, year 8 scored) or a shorter spin-up?** (same entry). Proposed: two, by SPEC.md §9.5.2 and because the steadiness test needs both.
