@@ -80,3 +80,9 @@ other law with the same overlap test stays "not excluded". Overlap ≥ 0.5: the 
   frozen air, not a proposal; T21 because T42 is over 2 h, so it speaks for T21 only.
 - R4. Gate Earth, one January and one July from saved restarts if within 2 h, with hourly temperature and wind of the lowest level at the stations: splits the day's −2.17 K into the 2 m diagnosis and the mixing. Only if output keys for it exist.
 A run is dropped if parts 1–5 already decide its question. None is added after a result.
+
+## Changes after the first numbers (2026-12-23)
+
+- Part 2: the reading of Fig. 14a at 60° was wrong. Enlarged: 2.1 → 2.3 PW (± 0.1), not 2.2 → 2.9. Both readings are reported.
+- Part 1: test added, the paper's polar air (Fig. 13a, contours at the edge of the frame) in place of ours in the ground balance.
+- R1 falls away: the single-column mode cannot prescribe a falling ground temperature with existing keys.
