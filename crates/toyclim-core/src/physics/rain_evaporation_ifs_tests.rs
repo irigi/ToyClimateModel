@@ -488,3 +488,25 @@ fn threshold_holds_where_the_curve_is_capped() {
     let r = (q + e) / w.qsat(&planet, t - w.latent_heat / planet.cp * e, p);
     assert!(r > 0.7 && r <= 0.73 + 1e-9, "{r}");
 }
+
+/// Just below freezing in very thin air only the curve over liquid is capped, the mixed-phase curve is not: the
+/// threshold holds there too.
+#[test]
+fn threshold_holds_where_only_the_liquid_curve_is_capped() {
+    let (planet, w, t) = (Planet::earth(), water(), 268.0);
+    let half = [0.0, 0.8, 0.9, 1.0];
+    let sigma = Geometry::new(&half, 1.0).p[1];
+    let geo = Geometry::new(&half, 825.0 / sigma);
+    let ctx = geo.ctx(&planet, Some(&w), DT);
+    let p = geo.p[1];
+    let slope = |s| w.saturation(s, &planet, t, p).1;
+    assert_eq!(slope(SaturationOver::Liquid), 0.0);
+    assert!(w.dqsat_dt(&planet, w.qsat(&planet, t, p), t, p) > 0.0);
+    let q = 0.65 * w.qsat(&planet, t, p);
+    let mut cover = Cover::default();
+    cover.evaporate(&w, &ctx, 0, (t, q, 0.0), (0.0, 0.0));
+    let (er, es) = cover.evaporate(&w, &ctx, 1, (t, q, 0.0), (1.0, 0.0));
+    let e = (er + es) * planet.gravity / geo.dp[1] * DT;
+    let r = (q + e) / w.qsat(&planet, t - w.latent_heat / planet.cp * e, p);
+    assert!(r > 0.65 && r <= 0.73 + 1e-9, "{r}");
+}

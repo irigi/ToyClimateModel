@@ -172,7 +172,7 @@ impl Cover {
         let room = |sat: f64, slope: f64, l: f64| {
             ((crit * sat - q) / (ctx.dt * (1.0 + crit * l / planet.cp * slope))).max(0.0)
         };
-        let (mut er, mut es, mut bound) = (0.0, 0.0, 0.0f64);
+        let (mut er, mut es, mut bound, mut capped) = (0.0, 0.0, 0.0f64, false);
         if rain > 0.0 {
             let (qs, slope) = w.saturation(SaturationOver::Liquid, planet, t, p);
             let r = room(qs, slope, w.latent_heat);
@@ -181,6 +181,7 @@ impl Cover {
                 let e = w.vapour_pressure(planet, q.max(0.0), p);
                 er = clear * rain_rate(w, rain / ap, e / esw, esw, t, p, rho);
                 bound = r;
+                capped |= slope == 0.0;
             }
         }
         if snow > 0.0 {
@@ -190,6 +191,7 @@ impl Cover {
                 let env = ((q - a * qs) / (1.0 - a)).max(0.0);
                 es = (clear * snow_rate(snow / ap, qs - env, p / ctx.ps)).min(r);
                 bound = bound.max(r);
+                capped |= slope == 0.0;
             }
         }
         let total = er + es;
@@ -202,9 +204,9 @@ impl Cover {
         let slope = l / planet.cp * w.dqsat_dt(planet, qs, t, p);
         bound = bound.min(((qs - q) / (ctx.dt * (1.0 + slope))).max(0.0));
         // The tangent is enough where the curve bends upwards. It does not where e_sat is capped at p/2
-        // (thin hot air: no slope, for the threshold either) nor through 273 K (mixed phase): there halve
-        // the interval.
-        let share = if slope == 0.0 { crit } else { 1.0 };
+        // (thin air; one phase alone can be capped, and its threshold then has no slope) nor through 273 K
+        // (mixed phase): there halve the interval.
+        let share = if capped || slope == 0.0 { crit } else { 1.0 };
         let fits = |e: f64| {
             let cooled = t - l / planet.cp * e * ctx.dt;
             q + e * ctx.dt <= share * w.qsat(planet, cooled, p)

@@ -10999,6 +10999,9 @@ far more than in Beck; the southern edge of the Sahara lies further north than w
 ### Done and not done
 Records: `tools/rain_evap_forms.py` (new, only reads the runs), printout `out/q146/forms.txt`, score `out/q146/score.txt`. No second run, no constant, default, criterion, SPEC.md or docs/tuning.md changed. Day–night range not repeated (not ordered).
 
+**Before the pull request:** code review (medium), one finding, repaired: in very thin air just below freezing (268 K, 825 Pa) only the curve over liquid is capped, and the threshold humidity was passed (0.93 instead of 0.73); the new column test failed before the repair. The branch acts only where the vapour pressure at saturation passes half the air pressure. That is not
+expected where rain falls on Earth, but it was **not** shown by a new 5-day run (no model run was allowed); the bitwise proof of entry "2026-12-23 (9)" is for the code before this repair. With the key off the scheme is not in the list, so nothing changes there. `scripts/check` OK (521 passed, 0 failed, 44 ignored), self-tests of the four rain tools pass.
+
 ### In plain language
 We tried the more physical rule for drying falling rain. It dries the rain more than the first rule did, a little less than we had estimated. But the water does not disappear: the air gets damper and gives it back as thunderstorm-like rain, which in this model does not dry on its way down. So the driest land gets less rain than before, but more than with the simple rule, and the air there is too damp.
 By the rule fixed beforehand the fault was moved, not removed. Over all land the amount of rain is the best so far; Arabia is far too wet, and Australia and southern Africa are now too dry.
