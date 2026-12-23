@@ -10876,6 +10876,15 @@ Worker's entry "2026-12-23 (2)" on branch `cold-co2` (3784dc8); limits committed
 - **Advisor (advice, not a decision):** the longwave repair before the tuning, as work of its own with Earth frozen; it moves the tuning by **about a week, not a day**. Pass rule in four parts, fixed before any fit: dry columns, moist columns no worse than today, doubled-CO₂ forcing at the top and at the tropopause, cooling above 50 hPa. Reference: RRTMG for moist columns inside its tables, line-by-line for dry ones, both between.
   The alternative named beside it: tune now, with a CO₂ response known to be wrong and a second tuning later. Tonight's rain and cloud verdicts hold either way.
 
+## 2026-12-23 (18) — Cloud water (#65), the one-year check: NOT PASSED (C1); #65 goes back to waiting (coordinator; branch `coord-rulings-2026-12-23`)
+
+Run `tcm-wt-fable-cloudwater/out/q146/year`, rc 0 at 23:54. Scored by the coordinator and by the worker with the tool unchanged since before the run (dc8563b): same numbers. Worker's entry on branch `cloud-water-146` (8526597).
+- **A ok, B ok** (−0.31 %, limit 2.3), **C1 FAIL: E4 = 1.39, limit 1** (control 0.68), C2 ok (2 rows fail: zonal rain correlation 0.8497 of 0.85, northern snow), C3 in the bands as it is (cover 0.571; largest reaching cover 0.606).
+- **By ruling 147 #65 does not join the tuning.** No second run, no changed limit. It stays unmerged; that needs the owner's own word in any case.
+- **Caveat found after the result, without weight in the verdict:** E4 compares all liquid of the model with liquid seen from above (Cloud_cci; that it misses liquid under ice cloud is inferred, not stated). Liquid and ice together would give 0.40 (control 0.68), liquid not under ice cloud 1.33–1.50 (control 1.93–2.66). E4 probably favours the control.
+- **Independent of E4:** shortwave cloud effect −54.7 W m⁻² (control −45.6, observed −45.3), net at the top −1.42 (+3.05, +1.02), India's summer rain 15.2 mm/day (12.5, 8.8). Nearer than the control: longwave cloud effect +27.5 (+23.2, +25.8) and global rain 3.12 (3.40, 2.69).
+- **Question 149, for the owner, not urgent:** E4 is part of the tuning's score (`docs/tuning.md`); is it to be redefined before a later tuning?
+
 ## Open questions for the owner
 
 Latest ruling each; history in [open-questions.md](progress/open-questions.md), closed ones in
