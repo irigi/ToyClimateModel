@@ -36,7 +36,7 @@ def compare(c, beck, w):
     a = lambda m: float((w * m).sum())  # noqa: E731
     bw, bs, obw, obs_ = kind(c, "BW"), kind(c, "BS"), kind(beck, "BW"), kind(beck, "BS")
     first = lambda x: np.array([n[:1] for n in NAMES])[x]  # noqa: E731
-    return {"BW": a(bw), "BS": a(bs), "BW found": a(bw & obw) / a(obw), "BW right": a(bw & obw) / a(bw) if bw.any() else None,
+    return {"BW": a(bw), "BS": a(bs), "BW found": a(bw & obw) / a(obw), "BW right": a(bw & obw) / a(bw) if bw.any() else None, "BW wrong": a(bw & ~obw),
             "dry found": a((bw | bs) & (obw | obs_)) / a(obw | obs_), "main": a(first(c) == first(beck)) / a(w > 0), "all 30": a(c == beck) / a(w > 0)}
 
 
@@ -148,6 +148,10 @@ def main():
     for n, r in out["koppen"].items():
         print(f"{n:16} {r['BW']:6.1f} ({r['BW'] / wa.sum():.3f})  {r['BS']:6.1f} ({r['BS'] / wa.sum():.3f})  | {f(r['BW found'])}          {f(r['BW right'])}"
               f"           {f(r['dry found'])}          | {f(r['main'])}       {f(r['all 30'])}")
+    print("BW where Beck has none [Mkm2]: " + ", ".join(f"{n} {r['BW wrong']:.2f}" for n, r in out["koppen"].items()))
+    south, west = (lat < 12)[:, None], np.where(lon > 180, lon - 360, lon)[None]
+    for lab, m in (("9-20N 20W-40E", ((lat > 9) & (lat < 20))[:, None] & (west > -20) & (west < 40)), ("South America", south & (west > -85) & (west < -30))):
+        print(f"  of it {lab}: " + ", ".join(f"{n} {float((wa * m * np.char.startswith(NAMES[c], 'BW') * ~np.char.startswith(NAMES[beck], 'BW')).sum()):.2f}" for n, c in maps.items()))
     print("\ncheck: main and 30-class agreement of the scorecard's own loop (tools/koppen.py classify, cell by cell)")
     for n in ("test 8-9", "control 7", "view 7"):
         T, P = pair({"test 8-9": TEST, "control 7": CTL, "view 7": VIEW}[n])
@@ -199,7 +203,8 @@ def main():
     o = wb.ROOT / "out/rain_evap_climate"
     o.mkdir(parents=True, exist_ok=True)
     (o / "numbers.json").write_text(json.dumps(out, indent=1, default=float))
-    figure({"With rain evaporation, years 8-9": maps["test 8-9"], "Control, year 7": maps["control 7"], "Observed (Beck et al. 2018)": beck}, p5, lat, lon,
+    figure({"With rain evaporation, mean of years 8-9": maps["test 8-9"], "Without, mean of years 2-3": maps["x81 2-3"],
+            "Without, control, year 7 alone (compare with one year only)": maps["control 7"], "Observed (Beck et al. 2018)": beck}, p5, lat, lon,
            wb.ROOT / "docs/figures/P7/rain_evap_koppen.png")
 
 

@@ -10616,20 +10616,22 @@ stations below ISD, highest and lowest temperature separately; the same for the 
 | Beck et al. 2018 | 28.0 (20.9 %) | 16.2 (12.1 %) | 1 | 1 | 1 | 1 | 1 |
 
 - **More desert, and most of the added desert is in the right place.** Its area is above every run without the key (10.3–12.6), in both years. Observed temperature and rain through the same code give 18.9, so the T42 grid and the code alone miss a third of Beck's desert.
-- **More desert in wrong places too:** 2.4 million km² of the model's BW is not BW in Beck, against 0.4 (control) and 0.2 (years 2–6): 0.7 along the southern edge of the Sahara, 0.6 in South America, the rest in small patches (split made after the result).
+- **How much more, like with like:** means of several years 18.8 against 12.1, 10.3 and 11.3 (+55, +83 and +66 %); single years 19.8 and 18.7 against 12.6 and 10.6 (+48 to +87 %).
+- **More desert in wrong places too:** BW where Beck has none is 2.4 million km² against 0.4, 0.2 and 0.2 (years 2–3, 4–6, 2–6), and for single years 1.9 and 2.6 against 0.5 and 0.6. In the mean of years 8–9 0.7 of it lies along the southern edge of the Sahara (0.2, 0.1, 0.1 without the key) and 0.6 in South America (0), the rest in small patches (split made after
+  the result).
 - Steppe hardly changes. The main class agrees on 0.75 to 0.76 of the land against 0.71 to 0.74; the row's limit (0.60) is met by all.
 
 Share of the land that is BW / BS:
-| | with the key 8–9 | 8 | 9 | control 7 | `gate_view` 7 | years 2–6 | observed T, GPCP | Beck |
-|---|---|---|---|---|---|---|---|---|
-| Sahara (70 cells) | 1.00 / 0 | 1.00 / 0 | 1.00 / 0 | 0.99 / 0.01 | 0.87 / 0.13 | 0.94 / 0.06 | 1.00 / 0 | 1.00 / 0 |
-| Arabia (18) | 0.94 / 0.06 | 0.88 / 0.12 | 1.00 / 0 | 0.72 / 0.28 | 0.15 / 0.58 | 0.49 / 0.45 | 1.00 / 0 | 1.00 / 0 |
-| central Asia (37) | 0.19 / 0.14 | 0.16 / 0.16 | 0.19 / 0.11 | 0.05 / 0.22 | 0 / 0.21 | 0 / 0.27 | 0.08 / 0.48 | 0.69 / 0.25 |
-| Australia (28) | 0.15 / 0.85 | 0.75 / 0.25 | 0.04 / 0.57 | 0 / 0.78 | 0.18 / 0.67 | 0.03 / 0.93 | 0.57 / 0.43 | 1.00 / 0 |
-| south-west US (14) | 0.42 / 0.44 | 0.27 / 0.59 | 0.57 / 0.22 | 0.06 / 0.51 | 0 / 0.20 | 0.13 / 0.29 | 0.06 / 0.59 | 0.49 / 0.44 |
-| southern Africa (22) | 0.43 / 0.43 | 0.43 / 0.43 | 0.48 / 0.43 | 0.34 / 0.47 | 0.29 / 0.43 | 0.24 / 0.48 | 0.33 / 0.67 | 0.47 / 0.53 |
+| | with the key 8–9 | without 2–3 | 4–6 | 2–6 | *single:* key 8 | key 9 | control 7 | `gate_view` 7 | observed T, GPCP | Beck |
+|---|---|---|---|---|---|---|---|---|---|---|
+| Sahara (70 cells) | 1.00 / 0 | 0.97 / 0.03 | 0.85 / 0.15 | 0.94 / 0.06 | 1.00 / 0 | 1.00 / 0 | 0.99 / 0.01 | 0.87 / 0.13 | 1.00 / 0 | 1.00 / 0 |
+| Arabia (18) | 0.94 / 0.06 | 0.72 / 0.28 | 0.20 / 0.62 | 0.49 / 0.45 | 0.88 / 0.12 | 1.00 / 0 | 0.72 / 0.28 | 0.15 / 0.58 | 1.00 / 0 | 1.00 / 0 |
+| central Asia (37) | 0.19 / 0.14 | 0 / 0.24 | 0 / 0.30 | 0 / 0.27 | 0.16 / 0.16 | 0.19 / 0.11 | 0.05 / 0.22 | 0 / 0.21 | 0.08 / 0.48 | 0.69 / 0.25 |
+| Australia (28) | 0.15 / 0.85 | 0 / 0.78 | 0.11 / 0.89 | 0.03 / 0.93 | 0.75 / 0.25 | 0.04 / 0.57 | 0 / 0.78 | 0.18 / 0.67 | 0.57 / 0.43 | 1.00 / 0 |
+| south-west US (14) | 0.42 / 0.44 | 0.27 / 0.22 | 0.13 / 0.29 | 0.13 / 0.29 | 0.27 / 0.59 | 0.57 / 0.22 | 0.06 / 0.51 | 0 / 0.20 | 0.06 / 0.59 | 0.49 / 0.44 |
+| southern Africa (22) | 0.43 / 0.43 | 0.24 / 0.48 | 0.20 / 0.52 | 0.24 / 0.48 | 0.43 / 0.43 | 0.48 / 0.43 | 0.34 / 0.47 | 0.29 / 0.43 | 0.33 / 0.67 | 0.47 / 0.53 |
 
-- Arabia, the south-west US, central Asia and southern Africa have more desert in both years than in either single year without the key. **Australia says nothing:** its two years give 75 and 4 %. The regions have 14 to 70 cells and a year moves many of them.
+- Arabia, the south-west US, central Asia and southern Africa have more desert than without the key in both comparisons, means of several years and single years; the margin is smallest in the south-west US (0.42 against 0.27 in years 2–3) and southern Africa. **Australia says nothing:** its two years give 75 and 4 %. The regions have 14 to 70 cells and a year moves many of them.
 - The two references differ in the south-west US (6 % against 49 % BW): the model's rain there is below GPCP, yet its classes are nearer to Beck.
 - Central Asia stays mostly neither desert nor steppe (33 % of the land against 94 % in Beck).
 
@@ -10645,14 +10647,15 @@ loop gives the P5 numbers 0.756 (test), 0.725 (control), 0.708 (`gate_view`).
 
 The test lies between the two years without the key, which differ by 0.08 K from each other. The 11 stations in cells of class B: −3.08 against −3.04 and −3.21; there the days are less cold by 0.6 and 0.9 K and the nights warmer by 0.7 and 0.8 K, so the range stays. P5 row: Sahara 12.3 K (12.2, 11.9), open tropical ocean 0.58 K in all.
 
-**3. Maps** `docs/figures/P7/rain_evap_koppen.png` (opened): left all classes, right desert and steppe with the six boxes; test, control, Beck from top to bottom. In the test the desert fills the Sahara and Arabia, reaches further south than observed, and appears in the south-west US and east of the Caspian Sea; Australia turns from a steppe with forest climates around it into a larger
-steppe with little desert. The deserts of inner Asia from the Aral Sea to the Gobi are missing in both runs, and the interior of North America is too wet in both.
+**3. Maps** `docs/figures/P7/rain_evap_koppen.png` (opened): left all classes, right desert and steppe with the six boxes. From top to bottom: with the key, years 8–9; without, years 2–3 (also a mean of two years, the fair comparison); the control year alone (one year, not to be compared with the first row); Beck. Against years 2–3 the desert fills Arabia, reaches
+further south from the Sahara than observed, and grows in the south-west US, east of the Caspian Sea and in southern Africa; a strip in South America is not in Beck. Australia is mostly steppe with and without the key, with some more desert at its edges with it. The deserts of inner Asia from the Aral Sea to the Gobi are mostly missing in all model rows, and the interior of North America is too wet.
+(Corrected after the code review: the first version compared the two-year mean with the single control year, which the plan above rules out.)
 
 ![Köppen classes with and without evaporation of falling rain](figures/P7/rain_evap_koppen.png)
 
 **What these records cannot say.** The test has two years, the control one; prescribed sea surface; nothing was retuned with the key on. Köppen classes have sharp limits, so a small change of rain can move a whole cell.
 
-**In plain language.** With evaporating rain the model Earth has half to two thirds more desert, much closer to the real amount, and most of the new desert is where deserts are. Some is not: the Sahara reaches a little too far south. Inner Asia's deserts are still missing. The difference between day and night does not change: it is still about 3 degrees too small.
+**In plain language.** With evaporating rain the model Earth has between about one half and nine tenths more desert, depending on which years are compared; that is closer to the real amount, and most of the new desert is where deserts are. Some is not: the Sahara reaches a little too far south. Inner Asia's deserts are still missing. The difference between day and night does not change: it is still about 3 degrees too small.
 
 ## Open questions for the owner
 
