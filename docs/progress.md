@@ -10410,6 +10410,10 @@ other summer monsoons, the moisture import and the daily rain), and a paragraph 
 **Ruled, the summer rain over India (branch `south-asia-rain`, dcd1527; plan committed at 8f153b5 before the numbers): accepted, the saved years do not decide the cause.** The extra rain (+9.6 ± 1.3 mm/day) is imported moisture, not local recycling; no earlier onset; no sign of storms of single cells; of the four other summer monsoons West Africa
 and Central America get clearly less rain, nearer to GPCP, and two are not separable: India is the exception. The deciding runs (pairs from 1 May; the key on only inside or outside the box) are **not ordered**: the switch's verdict does not hang on them, and the monsoon belongs to a tuning, if the owner orders one. It is listed as an open cost of the key.
 
+**Ruled, the range of the formula (same branch, ffd6d94, entry 2026-12-23 (3)): accepted; it goes into the text of question 146.** The bounds and budgets of the scheme hold on any planet; its rate is an Earth fit: by the worker's own estimate it evaporates about three times too little at 0.1 bar and about eight times too much at 10 bar (column loss, one drop size), a
+quarter too little at 3.7 m s⁻². Since there is one general model, a default "on" would also act on such planets. The owner is therefore to be shown, beside "on" and "off", that a published form with air density, diffusivity and heat conduction exists (Abel and Boutle, IFS documentation Cy41r2, part IV, eqs. 7.71–7.76). It is not ordered.
+The "Main cause" verdict is about Earth and is not touched. Known slip, left in the log: the row of 2026-11-21 in `docs/tuning.md` links another paper of the same author for Frierson (2007); the paper is doi:10.1175/JAS3935.1.
+
 ## Open questions for the owner
 
 Latest ruling each; history in [open-questions.md](progress/open-questions.md), closed ones in
