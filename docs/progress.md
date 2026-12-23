@@ -10853,6 +10853,10 @@ Worker's entry "2026-12-23 — THAI Ben 1: the longwave in cold dry air …" on 
 - **Added, saved data only:** how large the same error is in Earth's own dry columns (polar winter, high and dry deserts), because the tuning decision of 26 December depends on it. Limits are committed before the numbers.
 - **Question 237 stays with the owner.** Until it is answered nothing is refitted.
 
+**Addition to (16), 2026-12-23 20:55, after the advisor's reply.** The dry-air fault can act on **item 7** too (band radiation, `scheme = "semigray"`, with clouds; cold dry winter pole); only items 1 and 9 are gray and untouched. The coordinator had told the owner that none of the other three was touched; corrected the same evening.
+Added offline measurements, saved data only: the error on Earth by column water vapour (global mean and station nights), item 7's poles at 54° beside the clouds' +27 W m⁻² (question 235), the forcing of doubled CO₂ on Earth's columns. Open: our air absorbs 21.8 W m⁻² of Ben 1's starlight against 9.8–15.0 in the published models.
+Advisor's advice for 26 December (advice, not a decision): the Earth tuning should wait for a repair of the dry longwave unless the error proves negligible on Earth; first a refit on generic dry columns with a pass rule fixed beforehand and the moist columns no worse than today; if that fails, the form is wrong and the owner chooses.
+
 ## Open questions for the owner
 
 Latest ruling each; history in [open-questions.md](progress/open-questions.md), closed ones in
