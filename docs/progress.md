@@ -10917,6 +10917,9 @@ Paper opened (open copy at NOAA PSL, saved as `out/papers/stephens2012.pdf`), Fi
 - **Noticed after the numbers, no limit was fixed for it:** sensible heat is a quarter of the published value, 18 W m⁻² below it and outside its error; latent heat is 10 above. The surface sends its heat up as vapour instead of as warmth, and that is rain. Evaporation of falling rain moves both towards the observed values (6 → 10 → 13 and 98 → 90 → 87).
 - By surface, rough (land taken as cells with soil water, 0.39 of the globe, so coasts count as land): land 11.9 sensible and 75.6 latent, the rest 2.4 and 112.9. So the shortfall is over sea as well as land. Cause **not measured**.
 
+**Order after the heat budget, 2026-12-24 00:40 (coordinator; saved data only, for the decision of 26 December).** Why does the gate Earth's surface give 6 W m⁻² of sensible heat where 24 ± 7 are published? Worker in `tcm-wt-veg`, new branch `surface-heat-split` from main, question 149 is taken, so its questions go into 238 and 239. Sea and land are read separately: over sea the bulk formula on the saved state (state or law), then the lowest layer's temperature and humidity; over land the evaporative fraction and the soil's wetness against an observation-based product. Limits before numbers.
+**Nothing is repaired, even if an error in the code is found:** a correction changes the model for every planet, so it goes to the owner first (the advisor would repair a plain error at once; the coordinator does not follow that part).
+
 ## Open questions for the owner
 
 Latest ruling each; history in [open-questions.md](progress/open-questions.md), closed ones in
