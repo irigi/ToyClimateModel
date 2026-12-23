@@ -5,6 +5,7 @@
     python tools/cloud_water_check.py limits        # the two limits taken from saved runs of the present scheme
     python tools/cloud_water_check.py score RUN     # the rule on the test run (climatology = its last year)
     python tools/cloud_water_check.py score-control # the same code on the control year; the steadiness needs two years: skipped
+    python tools/cloud_water_check.py closure RUN   # vapour + cloud water between the gate restart and the run's own restart
 
 Every limit below names its source. None was chosen from a run with the prototype. Run folders are only read.
 
@@ -175,15 +176,49 @@ def score(run, two_years=True):
     print("VERDICT:", ("PASS" + (" as it is" if not out else ", errors within reach of a tuning")) if good else "NOT PASSED: " + ", ".join(k for k, x in verdict.items() if not all(x)))
 
 
+def closure(run, start=GATE / "restart"):
+    """Vapour and cloud water of the two restarts (mean of both leapfrog levels, free of the time step's 2 dt noise) against
+    evaporation less precipitation of the whole run [kg m-2 s-1]."""
+    import restart_regrid as rr
+    meta = json.loads((pathlib.Path(run) / "meta.json").read_text())
+    trunc, nlat, nlon = meta["truncation"], len(meta["grid"]["lat"]), len(meta["grid"]["lon"])
+    w = rr.gauss(nlat)[1]
+
+    def state(d):
+        head = json.loads((d / "restart.json").read_text())
+        sc, ds = head["scalars"], np.diff(head["config"]["sigma_half"])
+        out = {}
+        for it in (0, 1):
+            if (d / f"curr_gtracer{it}_000.npy").exists():
+                v = 0.0
+                for lev in ("prev", "curr"):
+                    ps = np.exp(rr.synth(rr.read_spec(d / f"{lev}_lnps.npy"), trunc, nlat, nlon))
+                    col = sum(rr.unpack(d / f"{lev}_gtracer{it}_{k:03d}.npy", nlat * nlon) * ds[k] for k in range(len(ds))).reshape(nlat, nlon)
+                    v += 0.5 * ((col * ps).mean(1) * w).sum() / w.sum() / meta["planet"]["gravity"]
+                out[it] = v
+        return out, sc
+
+    area = 4 * math.pi * meta["planet"]["radius"] ** 2
+    (a, sa), (b, sb) = state(pathlib.Path(start)), state(pathlib.Path(run) / "restart")
+    span = (sb["steps"] - sa["steps"]) * meta["config"]["dt"]
+    ep = ((sb["budget_evap"] - sb["budget_precip"]) - (sa["budget_evap"] - sa["budget_precip"])) / area
+    dw = sum(b.values()) - sum(a.values())
+    print(f"{run}: {span / 86400:.2f} days; vapour {a[0]:.4f} -> {b[0]:.4f}, cloud water {a.get(1, 0):.4f} -> {b.get(1, 0):.4f} kg m-2; "
+          f"change {dw:.6f}, evaporation - rain {ep:.6f}; residual {(dw - ep) / span:.2e} kg m-2 s-1 (limit 1e-9)")
+
+
 def main():
     a = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     s = a.add_subparsers(dest="cmd", required=True)
     s.add_parser("limits")
     s.add_parser("score").add_argument("run")
     s.add_parser("score-control")
+    s.add_parser("closure").add_argument("run")
     o = a.parse_args()
     if o.cmd == "limits":
         limits()
+    elif o.cmd == "closure":
+        closure(o.run)
     elif o.cmd == "score":
         score(o.run)
     else:
