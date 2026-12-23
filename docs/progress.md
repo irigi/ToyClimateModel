@@ -10922,6 +10922,15 @@ Paper opened (open copy at NOAA PSL, saved as `out/papers/stephens2012.pdf`), Fi
 
 **Merge order, 2026-12-24 (coordinator):** #156 (`rain-evap-general`, head f671b9a), second form of rain evaporation, off by default, no default, criterion, SPEC.md or `docs/tuning.md` touched; diff read by the coordinator, GitHub's checks green. Merge commit, branch kept. Known: the last review repair (very thin air near freezing) was not run in 3-D.
 
+## 2026-12-24 (20) — Step 3 finished: the frozen-air estimate is not confirmed (R2, R3) (coordinator; branch `coord-rulings-2026-12-23`)
+
+Worker's entry "2026-12-24" on branch `night-coupling` (9118232), by the plan committed before the runs (ad03136).
+- **R3, by the fixed limits: undecided** (night side R = 0.59 [0.21, 0.97]; poleward of 80° 0.14 [−0.56, 0.84]). Both intervals exclude 1: with the air held fixed the effect of more exchange was overestimated, because the polar air cools when it gives up more heat. R2 (single columns) gives no single class.
+- **What it does to entry (15):** item 1's exchange share (0.13–0.32) is not confirmed and probably too large; the larger fault stays the cold air. The statement that the printed law of Frierson et al. "warms both" the locked night side and Earth's nights is weaker for the locked side: the help may be small or none.
+- **The answer to the owner's question stays no:** one stability-dependent exchange law does not explain both. More certain than before is only that the exchange is not the main lever at the locked pole.
+- No further run on this. T21 only; T42 judges item 1. Why the polar air is too cold is not known.
+- **#156 merged** as b48ff23.
+
 ## Open questions for the owner
 
 Latest ruling each; history in [open-questions.md](progress/open-questions.md), closed ones in
