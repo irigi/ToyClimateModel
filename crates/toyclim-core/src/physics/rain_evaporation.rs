@@ -38,7 +38,8 @@
 //! and flux, the loss on the way down is
 //! - too small in thin air and too large in thick air: it grows with the mass of the air, while
 //!   for real drops the effects of pressure largely cancel (Loftus and Wordsworth 2021, §4.4);
-//! - too small at weak gravity, where drops fall more slowly;
+//! - uncertain at other gravities, even in direction: at weak gravity drops fall more slowly but may
+//!   be larger, and the formula knows neither;
 //! - without the dependence on temperature that q_* gives real drops: too large in cold air, too
 //!   small in hot air;
 //! - without a published k_e for any other condensate.

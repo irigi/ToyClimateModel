@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Why does more of South Asia's summer rain fall on India when falling rain may evaporate? From saved years only; quantities, boxes
-and readings were fixed in docs/progress.md, entry "2026-12-23 (2)", before this ran.
+and readings were fixed in docs/progress.md, entry "2026-12-23 (2)", before this ran. Added after the first result, by the code review:
+section j (the plan's range test against single years, which a1, b and d take from means of two and three years; onset with common thresholds).
 
     python tools/monsoon_shift.py            prints everything and writes out/monsoon_shift/numbers.json
 
@@ -9,7 +10,9 @@ With the key: years 8 and 9 (out/q142/years). Without: years 2-6 (out/q56/t42_ga
 """
 import json
 import pathlib
+import sys
 
+sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 import water_budget as wb  # first: it limits the threads
 import numpy as np
 
@@ -280,7 +283,7 @@ def main():
     jj, ii = np.where(ind.any(1))[0], np.where(ind.any(0))[0]
     sub = np.ix_(jj, ii)
     gp = dr.gpcp_daily(lat, lon)
-    gm = np.array([(np.datetime64("2015-01-01") + k).astype("datetime64[M]").astype(int) % 12 for k in range(len(gp))])
+    gm = np.array([(np.datetime64("2015-01-01") + np.timedelta64(k, "D")).astype("datetime64[M]").astype(int) % 12 for k in range(len(gp))])
     series = {n: Year(r, y).days("precip") for n, r, y in HOURLY}
     for n in list(series) + ["GPCP daily"]:
         x = gp[np.isin(gm, JJA)] if n == "GPCP daily" else series[n][1][np.isin(month_of(series[n][0]), JJA)] * 86400
@@ -386,6 +389,23 @@ def main():
         v = [float(x) for x in v]
         out["i"][f"{lab} {MON[k]}"] = {"test": v[:2], "off": v[2:], "reading": indication(v[:2], v[2:])}
         print(f"    {lab}, {MON[k]}: test {v[0]:+.2f} {v[1]:+.2f} | {v[2]:+.2f} {v[3]:+.2f} | {indication(v[:2], v[2:])}")
+    print("\nj. ADDED AFTER THE FIRST RESULT. Rain against SINGLE years, 5-daily fields for every year alike; without the key: years 2-6, 7 view, 7 control")
+    out["j"] = {}
+    sets = [(f"{n}, Jun-Aug", m[n], JJA) for n in BOX] + [(f"India, {MON[k]}", ind, (k,)) for k in range(3, 9)]
+    sets += [(n, box(b, lat, lon), mo) for n, (b, mo) in OTHER.items()]
+    snaps = {n: (yr.month, np.stack([np.load(yr.run / f"fields/precip_{s:06d}.npy") for s in yr.steps]) * 86400.0) for n, yr in ((n, Year(r, y)) for n, r, y in KEYS + OFF)}
+    for n, k, mo in sets:
+        v = [mean(p[np.isin(q, mo)].mean(0), k) for q, p in snaps.values()]
+        out["j"][n] = line(n, v[:2], v[2:], [1] * 7)
+    print("  onset with one threshold for all runs, day of year: " + ", ".join(series))
+    out["onset common"] = {}
+    for th in (5.0, 6.5, 8.0, 10.0, 12.0):
+        r = []
+        for dd, p in series.values():
+            r5 = np.convolve((p * 86400 * w)[:, ind].sum(1) / w[ind].sum(), np.ones(5) / 5, "valid")
+            r.append(next((k for k in range(90, 270) if r5[k] > th and r5[k + 5] > th), None))
+        out["onset common"][str(th)] = r
+        print(f"    {th:.1f} mm/day: {r}")
     o = wb.ROOT / "out/monsoon_shift"
     o.mkdir(parents=True, exist_ok=True)
     (o / "numbers.json").write_text(json.dumps(out, indent=1, default=float))

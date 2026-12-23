@@ -1,6 +1,10 @@
 #!/usr/bin/env python3
 """Self-test of tools/monsoon_shift.py: known answers, no saved run needed."""
-import monsoon_shift as ms
+import pathlib
+import sys
+
+sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
+import monsoon_shift as ms  # first: it limits the threads
 import numpy as np
 
 import water_budget as wb
