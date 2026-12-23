@@ -10542,6 +10542,9 @@ Four runs, branch `p7-item1-paper-setup` (e8ba0b5, #153), entry 2026-12-23 (4). 
 - Not known: the cause. Listed, not corrected: virtual temperature (P11, the owner's), finite-volume vapour advection, the filter, T85 L30. No further run is ordered.
 - **The old slow row of `docs/benchmarks.md`, "rain maximum low", is withdrawn:** its 12–13 mm/day was a zonal mean, not a map maximum.
 
+**Merge order, 2026-12-23:** #153 (`p7-item1-paper-setup`, head e8ba0b5) to the merger session: merge commit, branch kept. Checked: both CI checks green; the model's new keys (`sw_path`, `phases`, `liquid_exact`, `deep_closure`) are off by default, six regression cases byte-identical by the worker's run; no default, criterion, SPEC.md or tuning file changed.
+The open status cells in its `docs/benchmarks.md` are filled by the coordinator from the ruling above after the merge.
+
 ## Open questions for the owner
 
 Latest ruling each; history in [open-questions.md](progress/open-questions.md), closed ones in
