@@ -39,7 +39,8 @@ Second ruling (2026-12-17): one corrected fit, **passes with 12 terms**; screen 
 Owner rulings of 2026-12-17 (step 5 order): the MACv2 aerosol stays off; **both shortwave keys stay on, one model for Earth and
 exoplanets, no fallback** (a rain row that cannot be met is recorded NOT MET for the owner); the winner's T42 gate run may start
 without waiting (not an adoption). **Known limitation:** the Yang et al. (2013) case's planetary albedo (about 0.40 against
-0.48) is not tuned. **PR #65** (clouds that carry their own water, key off) stays an unmerged draft until after the final Earth run.
+0.48) is not tuned. **PR #65** (clouds that carry their own water, key off) stays an unmerged draft until after the final Earth run
+(owner, 2026-12-23: it may join the preparation of 23–26 December on its conditions, entry "2026-12-23 (8)").
 **Owner answer to checkpoint 4 (2026-12-18):** the gate run of x81 kept H1–H3 and N1 (rain 3.386 mm/day, net TOA +3.15),
 so **both shortwave keys and the x81 cloud knobs are the model defaults** (c7d21f0; the Sun stays a case input, TSIS-1 in the
 Earth cases). Slab pair and coupled run running; checkpoint after the slab pair. **Earth is frozen for the other sessions
@@ -10759,6 +10760,23 @@ The open status cells in its `docs/benchmarks.md` are filled from the ruling abo
 **Merge record:** #154 merged as 12581af, the main version's checks passed. **Merge order given:** this branch's own pull request (records and one figure only), to the merger session once its checks are green.
 **Not done:** no further run, no change to a case, a criterion or a default.
 
+## 2026-12-23 (8) — Owner's decisions on questions 169 and 146: item 2 MET on the generous reading; three days of preparation ordered (coordinator; branch `coord-rulings-2026-12-22c`)
+
+**Question 169, owner: P7 item 2 is MET.** Jets 1, 1, 2 count as a rise (never falling, higher at the end). The jet latitude stays "not comparable" and the item may pass without it. The trend with atmospheric mass is counted once, in item 9 only.
+**To stand beside the verdict, by the owner's order: this is the generous reading; the jet result rests on a single step, and the jet position was not compared.** Failed benchmarks stay four (items 1, 7, 9 and THAI Ben 1); P8 stays not accepted.
+
+**Question 146, owner: option (a) starts.** At most three days, from 2026-12-23 17:00 to **2026-12-26 17:00**. Earth stays frozen, no default changes, nothing is tuned.
+- **General rain evaporation:** judged on Earth by the same rule, limits and control as the finished pair, no constant adjusted. Which of its constants are still Earth fits is written down.
+- **Cloud prototype #65** may join if it passes its column tests and a one-year Earth check inside the same three days. If not, it goes back to waiting and the tuning question comes to the owner without it. This replaces, for these three days, the ruling that it waits until after the final Earth run.
+- **The tuning is a separate decision of the owner**, brought after the three days with whatever is ready. It is not started before.
+
+**How it is carried out (coordinator).**
+- Two workers, each in its own folder and branch from main: rain evaporation in `tcm-wt-maps` (questions 144, 145), cloud water in `tcm-wt-fable-cloudwater` on a new branch, #65's own branch untouched until the check is judged (questions 147, 148).
+- Threads: 4 for each long run, 4 for each worker's builds and tests; never above 16 in all.
+- The rain worker writes down, before any 3-D run, every constant with its source and whether it is an Earth fit; whether the fall speed contains gravity and air density; and whether the source's equations can be driven by a flux of rain without a closure of our own. **If a closure has to be invented, it stops and reports.** The verdict rule, its limits and the control year are those of "Question 142 (ii)", unchanged.
+- The cloud worker brings the pass rule of the one-year check to the coordinator **before the year starts**; it is fixed here first. The untuned prototype is known to be too bright on Earth, so the rule has to say what counts as a pass without tuning.
+- No run is added after a result is seen. Neither scheme is run on an exoplanet benchmark in these days. The two are not combined in one run without a ruling.
+
 ## Open questions for the owner
 
 Latest ruling each; history in [open-questions.md](progress/open-questions.md), closed ones in
@@ -10779,6 +10797,7 @@ Latest ruling each; history in [open-questions.md](progress/open-questions.md), 
     (c) SPEC.md's item 2 also asks that equator − pole falls with atmospheric mass. That fails (40.0 → 40.1 K at 1 → 3 bar) and is already counted as item 9. `docs/benchmarks.md` says it is not counted twice, but no owner ruling for that was found. Is it counted once, in item 9 only?
     Yes to all three: item 2 is MET, failures stay four (items 1, 7, 9 and THAI Ben 1). No to (a) or (c): NOT MET, five. No to (b): it stays open. P8 stays not accepted in every case (more than two failures).
     Coordinator's recommendation: yes to all three, with the weaknesses of the entry recorded beside the verdict.
+    **Closed. Owner, 2026-12-23: yes to all three; item 2 MET, the generous reading, written beside the verdict** (entry "2026-12-23 (8)").
 
 146. **For the owner: is a new Earth tuning to be ordered, and from which physics?** (entries 2026-12-23 on rain evaporation; the list is "The frozen Earth's known limitations"; put to the owner on 2026-12-23.)
     **What is known.** With evaporation of falling rain (published formula, three test years, nothing retuned): rain on the driest land below 60° 349 → 181 mm/yr (GPCP 116), verdict "Main cause". Desert area 18.8 million km² against 10.3 to 12.6 without it (28.0 in Beck et al. 2018; observed temperature and GPCP rain through the same code: 18.9); 59 %
@@ -10789,7 +10808,8 @@ Latest ruling each; history in [open-questions.md](progress/open-questions.md), 
     decision, with whatever is ready. **(b) Tune now** with the present formula and the existing cloud knobs: the last tuning with its coupled runs took from 2026-12-16 to 2026-12-21; an Earth-only rate in the general model, and a second tuning when cloud water comes. **(c) Not now:** Earth stays frozen and scored, wet deserts a listed
     limitation, the machine free for the planets, vegetation steps 8–10 stay paused.
     A tuning, (a) or (b), makes these be done again: the coupled chain, the showcase year, the station tables, the vegetation jumps. Not part of it, recorded only: evaporation of convective rain or another convection scheme, land surface without vegetation, the day-night range. The climate sensitivity (4.91 K) is measured afterwards, not tuned.
-    Added after the code review of #154: misplaced desert grows from 0.2–0.4 to 2.4 million km² (multi-year means; single years 0.5 and 0.6 to 1.9 and 2.6). Nothing is started.
+    Added after the code review of #154: misplaced desert grows from 0.2–0.4 to 2.4 million km² (multi-year means; single years 0.5 and 0.6 to 1.9 and 2.6).
+    **Owner, 2026-12-23: option (a), at most three days, #65 may join on its conditions; the tuning comes back as a separate decision** (entry "2026-12-23 (8)"). Open until then.
 
 231. **P7 item 1: two printed differences are not small keys** (entry "2026-12-22 — P7: item 1, our case against the printed set-up").
     O'Gorman & Schneider (2008) print the virtual-temperature effect and a finite-volume scheme for water vapour; Merlis & Schneider refer to them for
@@ -11020,7 +11040,7 @@ Latest ruling each; history in [open-questions.md](progress/open-questions.md), 
     sweep; it stays open, neither MET nor NOT MET, until T42 runs at Ω_E and 2 Ω_E (approved, started) judge the
     rotation trend at one resolution; (b) "values at Earth parameters" covers equator − pole, the jets (number and
     latitude) and the Hadley edge, each against the paper's same quantity; the equilibrium substitute is accepted, new
-    runs write daily diagnostics.** The sweep is complete (2026-12-23); what the rule leaves undecided is question 169. Jet latitude: the same quantity is KS15 Fig. 1b
+    runs write daily diagnostics.** The sweep is complete and item 2 closed as MET by the owner (2026-12-23, question 169). Jet latitude: the same quantity is KS15 Fig. 1b
     at 200 hPa, ≈ 32° (±4°), not Fig. 6a (≈ 27°, the jet core) or §2.2 (45°) (`docs/benchmarks.md`, section
     "Question 165").
     Asked: **Item 2 (Kaspi & Showman sweeps): proposed MET; may it be closed?** (entry "2026-12-21 — P7: question 165 written
@@ -11038,7 +11058,7 @@ Latest ruling each; history in [open-questions.md](progress/open-questions.md), 
     rulings on questions 160–165 recorded").
     **Done 2026-12-21** (entry "2026-12-21 — P7: question 165 written up"): T42 equator − pole 59.6 K (paper ≈ 59), two
     jets per hemisphere (15.3°, 48.8°), Hadley edge 14.9°. Equilibrium substitute accepted (ruling on 166). Item 2 stays
-    open; the T42 sweep is complete since 2026-12-23, the verdict waits for the owner (question 169).
+    closed: MET on the generous reading (owner, 2026-12-23, question 169).
     **Item 2, 4 Ω_E at T42: the full run is ≈ 44 h** (docs/benchmarks.md, item 2). The jet count is not resolved at
     T21 (one jet per hemisphere; KS15 Fig. 5 several). The 30-day T42 timing (dt 5 min, 2 threads) took 1 572 s, no
     abort, largest Courant 0.35. 3000 days (spin-up 1500 + mean 1500, as KS15) would take ≈ 44 h on 2 threads,
