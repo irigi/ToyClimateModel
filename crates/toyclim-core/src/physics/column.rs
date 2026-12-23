@@ -68,6 +68,10 @@ pub struct ColumnState {
     /// ice \[kg m⁻² s⁻¹\] (convection and condensation add, the fall scheme removes).
     pub prod_rain: Vec<f64>,
     pub prod_snow: Vec<f64>,
+    /// The large-scale condensation's own share of `prod_rain` and `prod_snow`, as produced
+    /// (read by the evaporation of falling rain only).
+    pub ls_rain: Vec<f64>,
+    pub ls_snow: Vec<f64>,
     /// Convection of this step (written by the convection scheme, read by the cloud
     /// diagnosis): precipitation \[kg m⁻² s⁻¹\] and the highest convecting level (index from
     /// the top; `nlev` = no convection). The convecting layer reaches the lowest level.
@@ -90,6 +94,8 @@ impl ColumnState {
             dv: z.clone(),
             prod_rain: z.clone(),
             prod_snow: z.clone(),
+            ls_rain: z.clone(),
+            ls_snow: z.clone(),
             dt_sw: z.clone(),
             dt: z,
             dq: zq,
@@ -109,6 +115,8 @@ impl ColumnState {
             &mut self.dt_sw,
             &mut self.prod_rain,
             &mut self.prod_snow,
+            &mut self.ls_rain,
+            &mut self.ls_snow,
         ] {
             x.fill(0.0);
         }

@@ -276,6 +276,7 @@ def measure(run_path, start=None):
     hod = by_local_hour(r, hours)
     hourly = sum(a.sum(0, dtype=float) for a in r.hourly("precip")) / len(hours) * YEAR * 86400
     dstore = stored(r.p) - stored(pathlib.Path(start)) if start else np.full((64, 128), np.nan)
+    evaporates = float(np.abs(M["P"] - M["Pc"] - M["Pl"]).max()) > 1e-3 * float(M["P"].max())
     for n, m in {"global": glob_, **reg}.items():
         d = {"cells": int(m.sum()), "gpcp": mean(obs, m).tolist()}
         d |= {k: mean(v, m).tolist() for k, v in M.items()}
@@ -286,7 +287,8 @@ def measure(run_path, start=None):
             d["inland"] |= {k: mean(M[k], inl).tolist() for k in ("P", "Pc", "E", "C", "R", "dW")}
             d["inland"]["P_hourly"], d["inland"]["dS"] = float(mean(hourly, inl)), float(mean(dstore, inl))
             d["inland"]["era5_P"], d["inland"]["era5_E"] = (float(mean(e5[k], inl).sum()) for k in ("P", "E"))
-        d["ls_formed_low"] = float(-(mean(M["low_ls"], m) - mean(M["low_conv"], m)).sum() / mean(M["Pl"], m).sum())
+        # the last probe sits after the evaporation of falling rain: with that scheme on the difference is not what formed there
+        d["ls_formed_low"] = float("nan") if evaporates else float(-(mean(M["low_ls"], m) - mean(M["low_conv"], m)).sum() / mean(M["Pl"], m).sum())
         d["rain_days"] = {"model": wet_stats(p_day[:, m], w[m]), "gpcp_daily": wet_stats(gd[:, m], w[m]),
                           "era5": wet_stats(ep[:, m], w[m])}
         d["local_hour"] = {k: (v[:, m] * w[m]).sum(1) / w[m].sum() for k, v in hod.items()}

@@ -10,7 +10,7 @@ and the sum of all terms (the storage change, ≈ 0 over a long window).
 
 Groups: `boundary_layer` (surface evaporation and vertical mixing together; the evaporation is
 the `evap` map), `convection` (simplified Betts–Miller and dry adjustment), `large_scale`
-(condensation), `rain_evaporation` (precipitation_fall), `other_physics`, `advection`
+(condensation), `rain_evaporation` (rain_evaporation; precipitation_fall leaves q alone), `other_physics`, `advection`
 (semi-Lagrangian transport), `negative_fill` (the clip of Q* < 0 and the global mass fixer that
 restores its mass), `time_filter`. The grid-point humidity has no hyperdiffusion (module doc).
 """
@@ -28,7 +28,7 @@ GROUPS = {
     "boundary_layer": ["kprofile_boundary_layer"],
     "convection": ["simplified_betts_miller", "dry_adjustment"],
     "large_scale": ["large_scale_condensation"],
-    "rain_evaporation": ["precipitation_fall"],
+    "rain_evaporation": ["precipitation_fall", "rain_evaporation"],
     "advection": ["sl_advection"],
     "negative_fill": ["sl_clip", "sl_mass_fixer"],
     "time_filter": ["time_filter"],

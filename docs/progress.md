@@ -10242,6 +10242,126 @@ fraction identical to (a) in every run, as expected.
 - **The grid-convergence test stays NOT MET** with every option (land 1.15–1.45 against the bound 1.10).
 - **Next in this line, later:** question 202 (speckle), then deposition and roughness for plains.
 
+## 2026-12-22 — P7: evaporation of falling rain, off by default; the test of three years prepared (question 142 (ii)) (branch `rain-evaporation`, worktree `tcm-wt-maps`; stops at the checkpoint before the run)
+
+Owner's decision of 2026-12-22, 15:45 (PR #145): write it, off by default and bitwise neutral when off, and run three test years. The rule for the pair stands in PR #145 and is not repeated or changed here. The branch starts from `earth-water-budget` (577cae2, PR #149).
+
+### The source, read as printed (NCAR/TN-464+STR, CAM 3.0, pp. 88–89, 95–97, appendix C)
+- E = k_e (1 − c) (1 − min(1, q/q_*)) F^{1/2} (eq. 4.139): E in kg/kg/s, F the flux of rain **and snow** from above in kg m⁻² s⁻¹, c the cloud fraction of the layer. k_e = 1e-5 for stratiform precipitation. No unit is printed there; it follows from
+  the equation and is printed for the same form at eq. 4.103: (kg m⁻² s⁻¹)^{−1/2} s⁻¹. **The formula has the factor (1 − c)**, which the offline estimates of PR #147 and #149 left out (they used a cut at a relative humidity instead).
+- **Appendix C gives k_e by resolution and dynamical core:** 1.0e-5 for the spectral T42 and T31 models, 5e-6 for T85 and the finite-volume model. Used: 1e-5, the value of the text and of T42.
+
+| | CAM 3.0 | this model, before | built here |
+|---|---|---|---|
+| large-scale rain | evaporates, k_e 1e-5 | falls unchanged | as CAM |
+| large-scale snow | evaporates by its share of the flux, same k_e, takes L_v + L_f (eqs. 4.140–4.143) | falls, melts above 0 °C | as CAM |
+| convective rain and snow | same formula, own k_e: 0.2e-5 in the text (eq. 4.103), 3e-6 at T42 and 1e-6 at T85 in appendix C | the scheme (simplified Betts–Miller) relaxes the convecting layer to a relative humidity of 0.7; where that moistens a layer, the vapour is taken from its rain | **not added** (proposal, question 143) |
+| cloud | no evaporation in the cloudy part, random overlap | diagnostic cloud, no cloud water store | cloud fraction of the previous step, the one the radiation uses |
+| bound | (q_* − q)/δt, iterated once for the cooling; not more than the flux; none in the layer where it forms | – | the same, with the cooling inside the bound (linearised as in the condensation): a layer ends at saturation at most |
+| melting | all snow at once above 0 °C | limited by the heat above 0 °C | unchanged |
+
+**On other planets.** Nothing refers to Earth's map or climate. But k_e holds the size and fall speed of water drops in air near 1 bar and 9.8 m s⁻². Gravity and pressure enter only through the mass of a layer and q_*. Slower drops (weak gravity, dense air) would
+evaporate more than the formula says, and another condensate needs another k_e. No published general form was used. The two bounds hold everywhere.
+
+### Built
+- `physics/rain_evaporation.rs`, a scheme of its own between condensation and precipitation fall, in the list only with `[condensation] reevaporation = true` (that key was refused until now). So it has its own term in the vapour, heat and moisture budgets. Diagnostic `precip_evap` (kg m⁻² s⁻¹, negative:
+  total precipitation is the sum of all `precip_*`). `precip_ls` is what forms, no longer what reaches the ground.
+- Column tests: one layer by hand with and without cloud (1e-10); water (1e-13 of the rain) and energy (1e-9) close with rain, melting snow and snow at the ground, with convective rain beside it, on Earth, at 0.3 bar and with gravity 3.7 m s⁻² and other gas constants; never above
+  saturation (1e-9) for rain up to 100 kg m⁻² s⁻¹ on both saturation curves; light rain into dry air is gone exactly; saturated air, a cloudy column and a dry column change nothing, bitwise. In 3-D (T21): key absent and `false` bitwise equal; with `true` both budgets close, and the ground gets
+  what formed less what evaporated.
+- How strong the published formula is: through 600 hPa of cloudless air at 30 % relative humidity, rain below about 38 mm/day evaporates completely (F = (k_e (1 − RH) M/2)², M the mass of the air per m²).
+
+### The one number, committed before any 3-D run was scored (commit da34a05): **57 % of the large-scale rain of the driest class below 60° evaporates on its way down**
+Method (`tools/rain_evap_pair.py offline`): each 5-daily snapshot of the control year, each cell with large-scale rain at that moment; that rain is spread over the levels as the month's condensate of the cell (saved for every step), and falls through the air, cloud and temperature of the snapshot with the
+model's formula and bounds. Loss = evaporated / formed: 0.575 ± 0.019 (sampling only). This is the loss of falling rain, **not the drop to expect at the ground**: the air does not take up the vapour here, and it can rain again. As a share of all rain of the class, convective included, 53 %.
+Between the earlier estimates (42 % from the snapshots of PR #147, with a cloud base at 80 % humidity; 87 % from monthly means). Without the cloud factor 0.578. Sahara 74, dry class below 60° 42, wetter land 31, all land 33 %.
+
+### The test case and its scoring, written before the run
+- `cases/bench/q142/gate_rainevap_t42.toml` differs from the control `cases/bench/q141/gate_budget_t42.toml` by the key, the length (day 3287.25 instead of 2556.75), the description, and the start of climatology, budgets and hourly stream (day 2556.75 instead of 2191.5), so that all of them hold exactly the two scored years. Same restart.
+- `tools/rain_evap_pair.py score RUN`: the rule with its limits as written, and beside it global rain, the energy rows of the scorecard, temperatures, and rain formed, evaporated and reaching the ground per region. It refuses a run whose maps are not years 8 and 9. On the control it returns the known numbers (316 mm/yr; every step 314;
+  humidity 0.325; global rain 3.398; all energy rows pass). Self-test `tools/test_rain_evap_pair.py`.
+- **A choice the rule leaves open:** which control the humidity rise is measured from. Taken: 0.328, the mean of the two years with hourly rain (0.331 and 0.325). To be confirmed before the run.
+
+### Smoke run (5 days, T42, 4 threads; final binary `out/q142/bin/toyclim_q142b`, commit 58f066c, runs `out/q142/b_*`, not in git)
+- Old binary of the control against the new one without the key: 749 files, only the git hash differs. With the key `false` (first binary, same scheme): only the hash and the saved settings differ. **Off is bitwise identical.**
+- On: exit 0, largest vertical Courant number 0.33 (off 0.36), no warnings, atmosphere energy closure −0.02 W/m², water −2e-4 mm/day (off −3e-4). Budgets close to 3e-22 s⁻¹ and 2e-17 K/s. The evaporation term is nowhere negative; heat taken per kg 2.60e6 J (between L_v 2.50e6 and L_v + L_f 2.83e6).
+- 23.0 s per day against 21.9 (+5 %), beside two other runs; 26.2 against 25.3 in the first pair. Three years: 7 to 8 h, about 11 GB.
+- The final binary differs from the first one by the review's fix (a moisture probe now sits after the evaporation): state, restart and fields are bitwise the same.
+- Five days say nothing about the climate, but for information (global, mm/day, off → on): large-scale formed 2.74 → 2.65, evaporated 0.61, convective 0.48 → **0.97**. Convective rain answers at once.
+
+### Not done, not known
+- Checks: `scripts/check` OK (497 tests passed, 0 failed, 44 ignored and not run). Code review (medium): three findings, fixed: a lint error in a test; the budget tool and `tools/q56_score.py` would have counted evaporated rain as rain; the low-level moisture
+  probe left the evaporation out.
+- The three years were started after this entry; their result is in the entry of 2026-12-23 below. No default, criterion, SPEC.md or tuned constant changed. Global rain, clouds and radiation will move with the key on; nothing is retuned for it.
+
+### In plain language
+Rain that falls through dry air shrinks, and much of it never arrives. The model had no such effect: every drop that formed reached the ground. Now it can be switched on. We took a published formula with its published number and did not adjust it. The bookkeeping is exact, and with the switch off the
+model is the same to the last digit. From the saved year we expect a little over half of the desert rain to evaporate on the way down. That water stays in the air and may rain out again, so the deserts will dry by less than that. Three model years will show by how much.
+
+## 2026-12-23 — P7: evaporation of falling rain, result of the three test years: "Main cause" (question 142 (ii)) (branch `rain-evaporation`, worktree `tcm-wt-maps`)
+
+Run `out/q142/years` (T42, model years 7–9, year 7 discarded; frozen binary, commit 58f066c; not in git): exit 0 on 2026-12-23, 01:22, 8 h 57 min, no warnings, largest spectral Courant number 0.75, largest vertical 0.64. The rule (PR #145), its limits and `tools/rain_evap_pair.py` are
+unchanged since before the start. One run, no other settings tried. Control: the budget year 7, except where the rule fixes its own control (349 mm/yr, humidity 0.328).
+
+### Verdict by the rule: **"Main cause"**
+| driest class below 60° | control of the rule | test, years 8–9 | limit |
+|---|---|---|---|
+| rain, 6-hourly means [mm/yr] | 349 | **181** (every step 181; years 184 and 178) | ≤ 233 |
+| share of the excess over GPCP (116) that goes | – | **0.72 ± 0.11** | ≥ 0.5 |
+| column humidity on rainless days (24 h) | 0.328 | **0.345**, rise **+0.017** (years 0.346, 0.344) | rise ≤ 0.024 |
+
+- The rain limit is met by 52 mm/yr, two of the rule's errors (25). The humidity limit is met by 0.007; measured from the budget year alone (0.325) the rise is +0.020, also inside.
+- **Not all of the excess goes:** the class still gets 1.56 times GPCP (budget year 2.72). Against the budget year alone (316 mm/yr) the drop is 135 mm/yr, 68 % of that year's excess.
+
+### Kind of rain (ruling 3 on question 143) [mm/yr, every step], test (control)
+| | large-scale formed | evaporated on the way | large-scale at the ground | convective | evaporation at the ground |
+|---|---|---|---|---|---|
+| driest below 60° | 284 (287) | 146 (0) | 138 (287) | 43 (27) | 247 (372) |
+| globe | 998 (1056) | 238 (0) | 760 (1056) | **382 (186)** | 1143 (1242) |
+
+- In the driest class as much large-scale rain forms as before; what evaporates is what is missing at the ground. Convective rain takes back 16 of the 149 mm/yr. The escape is small there.
+- **Over the globe convective rain doubles**, from 15 to 33 % of all rain. It does not evaporate in the scheme.
+- Measured loss of the class's large-scale rain on its way down: **51 %** (146 of 284); written down before the run: 57 ± 2 % (sampling error only, control's air). Right in size, too high by more than its sampling error; the reason is not measured.
+
+### Beside the verdict
+- Global rain 3.128 mm/day (3.398; limit 3.4: met). All eight energy rows pass, as in the control: albedo 0.296 (0.284), OLR 236.8 (240.6), net TOA 2.88 (3.05), shortwave cloud effect −49.7 (−45.6), longwave +25.6 (+23.2) W/m², cloud cover 0.583 (0.566). Closure: water 2.7e-6 mm/day, energy 0.018 W/m².
+- Temperature over the class: near the surface +0.7 K, boundary layer +0.5 K, layer above +0.5 K. Globe near the surface −0.17 K (sea surface prescribed).
+- Regions, rain as a ratio to GPCP, test (control): Sahara 0.68 (3.15), Arabia 1.54 (3.11), central Asia 1.52 (1.98), Australia 1.21 (1.70), southern Africa 0.96 (1.24), south-west US **0.54** (1.18), all land 1.30 (1.43). **The Sahara and the south-west US are now too dry.** Single regions
+  vary much between years: Australia 252 and 509 mm/yr in the two years.
+
+### Rain by latitude [mm/day, every step], test (control)
+| | at the ground | large-scale formed | convective | evaporated |
+|---|---|---|---|---|
+| 60–90°N | 1.61 (1.72) | 1.47 (1.43) | 0.40 (0.30) | 0.26 |
+| 30–60°N | 3.00 (3.17) | 3.07 (2.78) | 0.69 (0.39) | 0.76 |
+| 15–30°N | 2.89 (3.34) | 2.26 (2.78) | 1.15 (0.56) | 0.53 |
+| 0–15°N | 5.23 (5.75) | 3.31 (4.51) | 2.66 (1.24) | 0.75 |
+| 0–15°S | 3.90 (3.94) | 2.67 (3.17) | 1.78 (0.76) | 0.55 |
+| 15–30°S | 2.22 (2.61) | 1.78 (2.14) | 0.88 (0.47) | 0.44 |
+| 30–60°S | 3.36 (3.64) | 4.00 (3.46) | 0.43 (0.18) | 1.07 |
+| 60–90°S | 1.19 (1.20) | 1.27 (1.12) | 0.15 (0.08) | 0.23 |
+
+**Tropical rain belt:** maximum at 6.6°N (control 7.2; control and saved years 7.1 to 7.4), so half a degree nearer the equator than any of them, a fifth of a grid row (2.8°). The centroid between 20°S and 20°N did not move (1.57°N; range 1.56 to 1.69). By the script's measure, set before the result, the maximum moved and the centroid did not; the step is too small to call a shift of the belt.
+
+### P5 rain rows, test | control: all pass in both
+Global mean 3.128 | 3.398 mm/day; zonal correlation 0.901 | 0.885; tropical peak 6.17 | 6.97 at 7.0°N; subtropical minima 1.95 and 1.87 | 2.32 and 2.21; map correlation 0.784 | 0.764; monsoon **21.38 | 10.42**; G 1.56 | 1.73.
+
+**The monsoon row passes and its number is much worse. That holds for its box (10–25°N, 70–90°E) only.** The row has only a lower limit (≥ 3 mm/day). June–August minus December–February rain at 10–25°N, 70–90°E is 21.4 mm/day, 2.6 times GPCP (8.2). The control has 10.4, the saved years 11.4 to 13.0. Both test years show it (22.1 and 20.9), so chance is unlikely.
+Large-scale rain formed there rises from 9.2 to about 17, convective from 1.3 to about 6, and 2 evaporate. The cause is not measured. (This split was added to `tools/rain_evap_records.py` after the result was seen; it enters no rule.)
+**Over South Asia as a whole the summer rain does not double** (corrected 2026-12-23 after the coordinator's check, recomputed here): June–August rain over 0–30°N, 60–112°E is 11.5 mm/day in the test, 10.8 in the control, 11.7 (years 2–3), 11.5 (years 2–6) and 11.3 (year 7) in the saved years, 6.7 in GPCP.
+The test lies inside the range of the runs without the key. So the rain is distributed differently, with more of it over India, and the region's excess over GPCP is older than the key.
+
+### Not done, not known
+- Not known: why more of South Asia's summer rain falls over India (the box of the monsoon row), and what makes up the remaining dry-land excess (65 mm/yr). One run of two scored years with prescribed sea surface: nothing here says what a coupled Earth or another planet does with the key on.
+- The key stays off. **Switching it on is the owner's separate decision**; for that decision the monsoon box, the doubled convective rain and the two regions now too dry count beside the verdict. No default, criterion, SPEC.md or tuned constant changed; nothing retuned. No figure made.
+- Code review (medium) before the PR: no finding in the model; four in tools that read runs with the key on, fixed: `dry_rain.py` (share formed in the lowest layer, now not given for such runs), `night_heat_budget.py` (refused the new term), the figure of `water_budget.py` (left the term out), `q91_records.py`
+  (large-scale share used what forms). None of them made a number of this entry. `q13_step1.py` and `q13_v4.py` print `precip_ls`, which is rain formed when the key is on; they are reports on named older runs and are left.
+- Checks after merging main: full `scripts/check` OK (500 passed, 0 failed, 44 ignored), self-tests of the tools pass.
+
+### In plain language
+The model Earth rained about three times too much on its driest land. We let falling rain evaporate, as it does in nature, with a published formula we did not adjust. About three quarters of the surplus disappeared, and the desert air became only slightly damper. By the rule written down beforehand, the
+missing evaporation was the main cause. It is not a finished repair: the driest land still gets half again as much rain as observed, the Sahara and the American south-west now get too little, and over India the summer rain, already too much, doubled. Over South Asia as a whole it stayed as it was, about 1.7 times the observed amount: more of the same rain now falls on India. The switch therefore stays off until the owner decides.
+
 ## 2026-12-22 (5) — P7 item 2: the T42 run at Earth's rotation is finished; numbers only, no verdict (coordinator; branch `coord-rulings-2026-12-22c`)
 
 Case `ks15_rot1_dt5_p2_t42`, started 2026-12-21 21:53, ended 2026-12-22 17:46: rc 0, 3000 days, 71 593 s on 4 threads, no warnings. Climatology days 1500–3000. `ks15_rot2_dt5_p2_t42` started by itself at 17:46
@@ -10291,6 +10411,10 @@ other summer monsoons, the moisture import and the daily rain), and a paragraph 
 Latest ruling each; history in [open-questions.md](progress/open-questions.md), closed ones in
 [closed-questions.md](progress/closed-questions.md).
 
+143. **Should convective rain evaporate as well?** (for the coordinator; entry "2026-12-22 — P7: evaporation of falling rain"). CAM 3.0 lets it evaporate with a smaller constant of its own. **Proposed: no, large-scale rain and snow only.** The simplified Betts–Miller scheme already takes the
+    vapour for the layers it moistens from its own rain, so a second evaporation would count part of it twice; CAM's convective constant belongs to another convection scheme, and the report prints several values for it (0.2e-5 in the text, 1e-6 to 3e-6 in appendix C). In the driest class
+    below 60° convective rain is 27 of 314 mm/yr, so the choice hardly matters for this test. **Ruled 2026-12-22 (coordinator, 5fc3c83, before the run): large-scale rain and snow only, as built.** The humidity rise is
+    measured from 0.328, limit +0.024; convective and large-scale rain are reported separately beside the verdict.
 142. **May the budget year be read, and what are the limits of the rain-evaporation pair?** (entry "2026-12-22 — P7: water and heat budget by process of the gate Earth"). (i) The year's rain lies outside the saved range in 8 of 12 regions (driest class
     below 60° 316 mm/yr against 342–367; Sahara 172 against 217–228); no fault found, and two of the three saved values are multi-year means. Options: **(a)** accept it as an ordinary year, the readings stand; **(b)** a second year
     (2 h 20 min on 4 threads), continued from this one, and read the mean; **(c)** reject it. (ii) This control's ratio to GPCP is 2.70, below the pair's limit of 2.8 before anything is changed, so the limits must be set again, relative to the control.
