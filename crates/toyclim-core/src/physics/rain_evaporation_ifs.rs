@@ -59,6 +59,17 @@
 //! Rain and snow in one layer see the same air and share its room. a is the cloud fraction of the previous step, convective
 //! cloud included, as in the first form.
 //!
+//! **Uncertain, recorded before the result of the three years (question 144, code review; ruled: not changed, also not
+//! after it).** *Start of the precipitation fraction:* rain that forms where the previous step had no cloud starts on a tenth of the cell. That is the
+//! print (p. 105: at least 10 % "when there is no cloud fraction in the column above"), but this model forms
+//! large-scale rain only when the whole cell is saturated, so the loss may be too small. By the control year the expected loss
+//! would be 0.90 instead of 0.87 for the driest class below 60°, and 0.79 instead of 0.68 over all land, with a full cell there; probably an
+//! upper estimate, because rain and cloud there come from different averages. *Humidity for rain:* that of
+//! the clear part instead of the cell would change the loss by 0.002 at most.
+//!
+//! **Needs the diagnostic cloud scheme:** without cloud fractions every rain would fall on a tenth of the cell, so the form
+//! is refused at load.
+//!
 //! **Other planets.** Pressure, density, temperature and gas constant act on diffusion, conduction, ventilation
 //! and fall speed. **Not in it:** gravity (c and the drop sizes are those of Earth; it acts only through the layer mass), gases other
 //! than air in χ, K_a, μ and S_c, and any condensate but water in n_a, n_b, c, d. Snow stays an Earth fit altogether.
@@ -157,7 +168,6 @@ impl Cover {
         let (planet, p) = (ctx.planet, ctx.p[k]);
         let crit = (RH_CRIT + (1.0 - RH_CRIT) * clear / (1.0 - a)).min(1.0);
         let rho = p / (planet.gas_constant * t);
-        let eps = w.epsilon(planet);
         // rate and the room below the threshold, linearised for the cooling as in the condensation
         let room = |sat: f64, slope: f64, l: f64| {
             ((crit * sat - q) / (ctx.dt * (1.0 + crit * l / planet.cp * slope))).max(0.0)
@@ -168,7 +178,7 @@ impl Cover {
             let r = room(qs, slope, w.latent_heat);
             if r > 0.0 {
                 let esw = w.esat_over(SaturationOver::Liquid, t);
-                let e = q.max(0.0) * p / (eps + (1.0 - eps) * q.max(0.0));
+                let e = w.vapour_pressure(planet, q.max(0.0), p);
                 er = clear * rain_rate(w, rain / ap, e / esw, esw, t, p, rho);
                 bound = r;
             }
@@ -192,10 +202,12 @@ impl Cover {
         let slope = l / planet.cp * w.dqsat_dt(planet, qs, t, p);
         bound = bound.min(((qs - q) / (ctx.dt * (1.0 + slope))).max(0.0));
         // The tangent is enough where the curve bends upwards. It does not where e_sat is capped at p/2
-        // (thin hot air) nor through 273 K (mixed phase): there halve the interval.
+        // (thin hot air: no slope, for the threshold either) nor through 273 K (mixed phase): there halve
+        // the interval.
+        let share = if slope == 0.0 { crit } else { 1.0 };
         let fits = |e: f64| {
             let cooled = t - l / planet.cp * e * ctx.dt;
-            q + e * ctx.dt <= w.qsat(planet, cooled, p)
+            q + e * ctx.dt <= share * w.qsat(planet, cooled, p)
         };
         let wanted = bound.min(total);
         if wanted > 0.0 && !fits(wanted) {

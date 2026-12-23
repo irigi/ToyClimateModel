@@ -369,16 +369,17 @@ fn form_key() {
     use crate::config::{PhysicsConfig, SchemeConfig};
     use crate::physics::{build_world, RadiationEnv};
     let w = water();
-    let build = |keys: &str| {
+    let with = |keys: &str, clouds: Option<&str>| {
         let pc = PhysicsConfig {
-            radiation: SchemeConfig::new("none", toml::Table::new()),
+            radiation: SchemeConfig::new("semigray", toml::Table::new()),
             boundary_layer: SchemeConfig::new("kprofile", toml::Table::new()),
             convection: None,
             condensation: Some(keys.parse().unwrap()),
-            clouds: None,
+            clouds: clouds.map(|c| SchemeConfig::new(c, toml::Table::new())),
         };
         build_world(&pc, None, Some(&w), &RadiationEnv::default())
     };
+    let build = |keys: &str| with(keys, Some("diagnostic"));
     // what each choice does to one column
     let after = |keys: &str| {
         let (planet, geo) = (Planet::earth(), Geometry::l26());
@@ -413,5 +414,12 @@ fn form_key() {
         "reevaporation = true\nreevaporation_form = 1",
     ] {
         assert!(build(bad).is_err(), "{bad}");
+    }
+    // the second form reads cloud fractions, which only the diagnostic scheme gives
+    let ifs = "reevaporation = true\nreevaporation_form = \"ifs_cy41r2\"";
+    for clouds in [None, Some("none")] {
+        let e = with(ifs, clouds).err().expect("refused without clouds");
+        assert!(e.contains("[clouds]"), "{e}");
+        assert!(with("reevaporation = true", clouds).is_ok());
     }
 }

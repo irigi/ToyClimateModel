@@ -514,6 +514,13 @@ pub fn build_world(
     if reevaporation.is_some() && moisture.is_none() {
         return Err("[condensation] reevaporation needs a [moisture] block".into());
     }
+    if reevaporation == Some(EvaporationForm::IfsCy41r2) && diagnostic.is_none() {
+        return Err(
+            "[condensation] reevaporation_form \"ifs_cy41r2\" needs [clouds] scheme \"diagnostic\" \
+             (it spreads rain over the cloud fraction above)"
+                .into(),
+        );
+    }
     if probe_sigma.is_some() {
         schemes.push(probe(budget::ProbeStage::Convection)?);
     }

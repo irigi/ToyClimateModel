@@ -435,3 +435,56 @@ fn same_as_the_offline_tool() {
         );
     }
 }
+
+/// With the dilute curve (`saturation = "liquid"`, q_sat = ε e_sat/p) the saturation ratio of a drop is the
+/// relative humidity of the model, so that the rate vanishes where the model's air is saturated.
+#[test]
+fn saturation_ratio_follows_the_curve() {
+    let planet = Planet::earth();
+    let geo = Geometry::new(&[0.0, 0.8, 0.9, 1.0], 1e5);
+    let (t, m) = (310.0, 1e-2);
+    let mixed = water();
+    let exact = Condensable {
+        exact_q: true,
+        ..Condensable::water()
+    };
+    for (w, dilute) in [(Condensable::water(), true), (mixed, false), (exact, false)] {
+        // a step so short that no bound acts
+        let ctx = geo.ctx(&planet, Some(&w), 1e-3);
+        let (p, esw) = (geo.p[1], w.esat_over(SaturationOver::Liquid, t));
+        let rho = p / (planet.gas_constant * t);
+        for rh in [0.5, 0.95] {
+            let q = rh * w.qsat(&planet, t, p);
+            let eps = w.epsilon(&planet);
+            let sw = if dilute {
+                rh
+            } else {
+                q * p / (eps + (1.0 - eps) * q) / esw
+            };
+            // full cloud above: rain over the whole cell
+            let mut cover = Cover::default();
+            cover.evaporate(&w, &ctx, 0, (t, q, 1.0), (0.0, 0.0));
+            let (er, _) = cover.evaporate(&w, &ctx, 1, (t, q, 0.0), (m, 0.0));
+            let want = rain_rate(&w, m, sw, esw, t, p, rho) * geo.dp[1] / planet.gravity;
+            assert!((er / want - 1.0).abs() < 1e-9, "{dilute} {rh}: {er} {want}");
+        }
+    }
+}
+
+/// Thin hot air, where e_sat passes p/2 and the curve is capped: rain over a tenth of the cell still
+/// stops at the threshold humidity 0.73 of the cooled layer, not at saturation.
+#[test]
+fn threshold_holds_where_the_curve_is_capped() {
+    let (planet, w) = (Planet::earth(), water());
+    let geo = Geometry::new(&[0.0, 0.8, 0.9, 1.0], 9.5e3);
+    let ctx = geo.ctx(&planet, Some(&w), DT);
+    let (t, p) = (311.0, geo.p[1]);
+    assert!(w.esat_over(SaturationOver::Liquid, t) > 0.5 * p);
+    let q = 0.2 * w.qsat(&planet, t, p);
+    let mut cover = Cover::default();
+    cover.evaporate(&w, &ctx, 0, (t, q, 0.0), (0.0, 0.0));
+    let (er, es) = cover.evaporate(&w, &ctx, 1, (t, q, 0.0), (1.0, 0.0));
+    let e = (er + es) * planet.gravity / geo.dp[1] * DT;
+    let r = (q + e) / w.qsat(&planet, t - w.latent_heat / planet.cp * e, p);
+    assert!(r > 0.7 && r <= 0.73 + 1e-9, "{r}");
+}

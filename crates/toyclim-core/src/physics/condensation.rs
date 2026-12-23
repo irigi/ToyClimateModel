@@ -186,6 +186,17 @@ impl Condensable {
         IFS_A1 * (a3 * (t - IFS_T0) / (t - a4)).exp()
     }
 
+    /// Vapour pressure \[Pa\] of humidity `q` at pressure `p`, by the relation that [`Self::qsat`] uses: the exact one,
+    /// or e = q p/ε on the dilute curve.
+    pub fn vapour_pressure(&self, planet: &Planet, q: f64, p: f64) -> f64 {
+        let eps = self.epsilon(planet);
+        if self.general_slope() {
+            q * p / (eps + (1.0 - eps) * q)
+        } else {
+            q * p / eps
+        }
+    }
+
     /// q_sat and dq_sat/dT over one phase, with the relation between e_sat and q_sat that
     /// [`Self::qsat`] uses.
     pub fn saturation(&self, phase: SaturationOver, planet: &Planet, t: f64, p: f64) -> (f64, f64) {
