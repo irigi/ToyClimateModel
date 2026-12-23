@@ -10898,6 +10898,9 @@ CH₄ + N₂O and ozone are given separately (RRTMG with and without): the Earth
 - **B, doubled CO₂.** The globe's columns of A, 400 → 800 ppm, temperature, vapour and surface fixed, clear sky, no stratospheric adjustment: change of the net downward longwave at the top (instantaneous) and at a tropopause fixed as p = 300 − 200 cos(latitude) hPa. Reference RRTMG, checked with the line-by-line code on the same subset; error the larger of 0.2 W m⁻² and their mean difference.
   *Part of the sensitivity's excess is forcing:* ours larger by ≥ 0.4 W m⁻² at the tropopause after the error; *not:* |difference| < 0.2 with the error added, or ours smaller; else undecided. No new sensitivity value is derived.
 
+**Plan for the starlight column (committed before its numbers; those of A, B and C were known).** The protocol's own spectrum file is not in the THAI archive (listing opened 2026-12-23; the old address is closed). Used instead, if it can be fetched: BT-Settl (CIFIST), 2600 K, solar metallicity, from the open SVO theory server; log g as near 5.2 as the grid has. One Ben 1 day-side column (area mean of the day half), 400 ppm CO₂, albedo 0.3, global mean by integrating over the sun's height (diffuse return at diffusivity 1.66). E = ours − line-by-line with BT-Settl.
+Share of the star spectrum: line-by-line with the 2600 K blackbody minus with BT-Settl. Share of our absorption formula: ours − line-by-line with the blackbody. A share is **the main cause** if it is ≥ 2/3 of E and ≥ 2 W m⁻²; else both are named. Lines beyond 2200 cm⁻¹ from HITRAN, cut at 25 cm⁻¹, no scattering, no collision-induced bands (stated as missing).
+
 ## Open questions for the owner
 
 Latest ruling each; history in [open-questions.md](progress/open-questions.md), closed ones in

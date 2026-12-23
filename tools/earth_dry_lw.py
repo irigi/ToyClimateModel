@@ -4,6 +4,7 @@
     .rrtmg/bin/python tools/earth_dry_lw.py boxes  OUT.npz        every cell of the boxes and the winter caps, 12 snapshots
     .rrtmg/bin/python tools/earth_dry_lw.py nights OUT.npz ISD    the stations with a record, sun below the horizon, 74 snapshots
     .rrtmg/bin/python tools/earth_dry_lw.py tilt   OUT.npz RUN_C1 the two restarts of the 54 degree run and tilt_budget's monthly columns
+    .rrtmg/bin/python tools/earth_dry_lw.py dry    GLOBE.npz      the same columns with the vapour removed, 250 per bin (prints)
     .rrtmg/bin/python tools/earth_dry_lw.py lines  COLS.npz TAB HITRAN OUT.npz [n per bin] [i/k]   line-by-line on a subset
 
 Plan and limits: docs/progress.md, entry "2026-12-23 (2)". Fluxes per column: OLR, down at the ground and net up at the fixed
@@ -173,6 +174,16 @@ if __name__ == "__main__":
         mon = np.array([int(G.day[s] / 30.4375) for s in S])
         evaluate(ph, t, q, ts, la[J, I], 9.80616, dict(lon=lo[J, I], w=G.w[J, I], land=land[J, I], month=mon, step=S, j=J, i=I, olr_cs=ocs, name=name,
                  **({"cell": jj * 128 + ii} if part == "nights" else {})), a[0])
+    elif part == "dry":
+        z = np.load(a[0])
+        rng = np.random.default_rng(0)
+        for lo_, hi in zip(BINS[:-1], BINS[1:]):
+            x = np.nonzero((z["pw"] >= lo_) & (z["pw"] < hi))[0]
+            x = rng.choice(x, min(250, len(x)), False)
+            c = z["ph"][x], z["t"][x], 0 * z["q"][x], z["ts"][x], 400.0
+            u, d = ours(*c, 9.80616)
+            U, D = rrtmg(*c)
+            print("%5g-%-5g vapour removed: ours-ref OLR %6.1f down %6.1f | with vapour %6.1f %6.1f" % (lo_, hi, (u - U)[:, 0].mean(), (d - D)[:, -1].mean(), *(z["ours"] - z["ref"])[x][:, :2].mean(0)))
     elif part == "tilt":
         import tilt_budget as tb
         r = tb.Run(54.0, a[1])
