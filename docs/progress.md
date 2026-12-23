@@ -10346,17 +10346,19 @@ unchanged since before the start. One run, no other settings tried. Control: the
 ### P5 rain rows, test | control: all pass in both
 Global mean 3.128 | 3.398 mm/day; zonal correlation 0.901 | 0.885; tropical peak 6.17 | 6.97 at 7.0°N; subtropical minima 1.95 and 1.87 | 2.32 and 2.21; map correlation 0.784 | 0.764; monsoon **21.38 | 10.42**; G 1.56 | 1.73.
 
-**The monsoon row passes and is much worse.** It has only a lower limit (≥ 3 mm/day). June–August minus December–February rain at 10–25°N, 70–90°E is 21.4 mm/day, 2.6 times GPCP (8.2). The control has 10.4, the saved years 11.4 to 13.0. Both test years show it (22.1 and 20.9), so chance is unlikely.
+**The monsoon row passes and its number is much worse. That holds for its box (10–25°N, 70–90°E) only.** The row has only a lower limit (≥ 3 mm/day). June–August minus December–February rain at 10–25°N, 70–90°E is 21.4 mm/day, 2.6 times GPCP (8.2). The control has 10.4, the saved years 11.4 to 13.0. Both test years show it (22.1 and 20.9), so chance is unlikely.
 Large-scale rain formed there rises from 9.2 to about 17, convective from 1.3 to about 6, and 2 evaporate. The cause is not measured. (This split was added to `tools/rain_evap_records.py` after the result was seen; it enters no rule.)
+**Over South Asia as a whole the summer rain does not double** (corrected 2026-12-23 after the coordinator's check, recomputed here): June–August rain over 0–30°N, 60–112°E is 11.5 mm/day in the test, 10.8 in the control, 11.7 (years 2–3), 11.5 (years 2–6) and 11.3 (year 7) in the saved years, 6.7 in GPCP.
+The test lies inside the range of the runs without the key. So the rain is distributed differently, with more of it over India, and the region's excess over GPCP is older than the key.
 
 ### Not done, not known
-- Not known: why the Indian monsoon doubles, and what makes up the remaining dry-land excess (65 mm/yr). One run of two scored years with prescribed sea surface: nothing here says what a coupled Earth or another planet does with the key on.
-- The key stays off. **Switching it on is the owner's separate decision**; for that decision the monsoon, the doubled convective rain and the two regions now too dry count beside the verdict. No default, criterion, SPEC.md or tuned constant changed; nothing retuned. No figure made.
+- Not known: why more of South Asia's summer rain falls over India (the box of the monsoon row), and what makes up the remaining dry-land excess (65 mm/yr). One run of two scored years with prescribed sea surface: nothing here says what a coupled Earth or another planet does with the key on.
+- The key stays off. **Switching it on is the owner's separate decision**; for that decision the monsoon box, the doubled convective rain and the two regions now too dry count beside the verdict. No default, criterion, SPEC.md or tuned constant changed; nothing retuned. No figure made.
 - Checks after merging main: fmt, clippy, the 7 evaporation tests and the self-tests of both tools pass locally. The full suite last ran at the checkpoint, before the merges of main; it has not run in CI, because this branch has no PR.
 
 ### In plain language
 The model Earth rained about three times too much on its driest land. We let falling rain evaporate, as it does in nature, with a published formula we did not adjust. About three quarters of the surplus disappeared, and the desert air became only slightly damper. By the rule written down beforehand, the
-missing evaporation was the main cause. It is not a finished repair: the driest land still gets half again as much rain as observed, the Sahara and the American south-west now get too little, and the Indian summer monsoon, already too wet, became twice as strong. The switch therefore stays off until the owner decides.
+missing evaporation was the main cause. It is not a finished repair: the driest land still gets half again as much rain as observed, the Sahara and the American south-west now get too little, and over India the summer rain, already too much, doubled. Over South Asia as a whole it stayed as it was, about 1.7 times the observed amount: more of the same rain now falls on India. The switch therefore stays off until the owner decides.
 
 ## Open questions for the owner
 
