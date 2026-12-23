@@ -10902,6 +10902,21 @@ Run `tcm-wt-maps/out/q146/years`, rc 0 at 00:25. Scored by the coordinator with 
 - **Reading, written before any number is computed:** heat budget of the air of the gate year 7 (saved climatology of `out/q56/gate_view`, global means): net longwave loss = OLR − (surface up − surface down); sunlight absorbed by the air = absorbed at the top − absorbed at the ground; sensible heat; latent heat. Beside the published budget with its printed errors (Stephens et al. 2012, doi:10.1038/ngeo1580; to be opened).
   *The longwave is a candidate for too much rain* if our longwave loss exceeds the published one by more than its error, combined from the printed terms in quadrature; *not a candidate* if ours is not larger; between: undecided. A too small absorption of sunlight by the air is named in the same way. The terms must close to 1 W m⁻², otherwise nothing is read.
 
+### Heat budget of the air, gate year 7, beside Stephens et al. (2012) (coordinator; reading fixed at 0a37d96)
+Paper opened (open copy at NOAA PSL, saved as `out/papers/stephens2012.pdf`), Fig. B1, period 2000–2010. The gate's sea surface and gases are not those years': levels, not trends.
+
+| W m⁻², global | published | gate Earth | first rain form | second rain form |
+|---|---|---|---|---|
+| net longwave loss of the air | 187.9 ± 12.5 | **177.3** | 173.9 | 174.3 |
+| sunlight absorbed by the air | 75 ± 10 | 71.9 | 72.5 | 72.7 |
+| sensible heat | 24 ± 7 | **6.1** | 10.2 | 13.4 |
+| latent heat | 88 ± 10 | 98.4 | 90.2 | 87.2 |
+
+- The terms close to −0.9 to −1.0 W m⁻² (allowed 1).
+- **By the reading fixed before: the longwave is not a candidate for too much rain.** Our air loses less heat than published, not more. The advisor's reason for "longwave first, then rain" falls away; the reason that a repair moves Earth's budget does not.
+- **Noticed after the numbers, no limit was fixed for it:** sensible heat is a quarter of the published value, 18 W m⁻² below it and outside its error; latent heat is 10 above. The surface sends its heat up as vapour instead of as warmth, and that is rain. Evaporation of falling rain moves both towards the observed values (6 → 10 → 13 and 98 → 90 → 87).
+- By surface, rough (land taken as cells with soil water, 0.39 of the globe, so coasts count as land): land 11.9 sensible and 75.6 latent, the rest 2.4 and 112.9. So the shortfall is over sea as well as land. Cause **not measured**.
+
 ## Open questions for the owner
 
 Latest ruling each; history in [open-questions.md](progress/open-questions.md), closed ones in
