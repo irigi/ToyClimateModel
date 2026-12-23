@@ -286,6 +286,11 @@ enum WorldCmd {
         /// Smoothing length of the crust type in cell spacings (default: the chosen one).
         #[arg(long)]
         coast_sigma: Option<f64>,
+        /// Question 203 (c), a measurement: hold the coasts step's volumes with a smooth weight that
+        /// falls from 1 at the bare margin to 0 at this many cell spacings, in place of the global
+        /// factors (default: the global factors).
+        #[arg(long)]
+        coast_hold_width: Option<f64>,
         /// Diagnostic: do not restore the cell means during step c.
         #[arg(long)]
         no_restore_means: bool,
@@ -470,6 +475,7 @@ fn main() -> Result<()> {
                     coast_beta,
                     coast_amplitude,
                     coast_sigma,
+                    coast_hold_width,
                     threads,
                 },
         } => {
@@ -489,6 +495,10 @@ fn main() -> Result<()> {
             }
             if let Some(v) = coast_sigma {
                 cs.sigma = v;
+            }
+            if let Some(v) = coast_hold_width {
+                anyhow::ensure!(v > 0.0, "--coast-hold-width: a width > 0 in cell spacings");
+                cs.hold_width = Some(v);
             }
             let steps = match steps.as_str() {
                 "a" => Steps::A,

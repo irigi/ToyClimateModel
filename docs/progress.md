@@ -102,7 +102,7 @@ Format per SPEC.md §10 item 10. Newest entry at the bottom.
 | PV Vegetation–climate feedback (new 2026-12-07, between P7 and P8) | 2026-12-13 (branch `pv-vegetation`): item 1 (single-column tests) passes, item 2 (`mode = "off"` bitwise) regress PASS; no 3-D coupling yet. **To do in item 3:** the climate accumulator into the restart file; the seasonal tree form decided (question 37, ruling 7); the Earth land-mean bucket of 150 kg m⁻² checked on the Earth map; vegetation roughness must be combined with `land_z0` before terrain roughness is ever non-zero (owner, 2026-12-15, ruling 6); season-aware tree form `gdd_a11` column stage built behind `tree_form` (default `brovkin1997`, 2026-12-16); **3-D coupling built 2026-12-18** (branch `pv-3d`, guide steps 1–6): accumulator in the restart, hook after the surface physics, start modes, `init_at_restart`, output fields; regress PASS; Ramankutty & Foley map at T21/T42 (class areas within 2 %); first Earth T21 year run (checkpoint 1: closure +0.111 W m⁻², −2.0e-5 mm/day); question 130 ruled; the T21 trial (2 threads) running; T42 acceptance segments 1–3 run (21.1 h); **step 7 scored 2026-12-21: 60.70 % at day 3652.5 (target 60 %), not converged by the rule**; **jumps 5 and 6: 60.17, 61.43 %, map row MET by the rule of question 183 (2026-12-22)**, almost no desert (0.9 % against 11.7 %); steps 8–10 open |
 | P8 Local statistics, downscaling, biomes, exports | **not acceptable**: three failed P7 benchmarks (owner ruling 3, 2026-12-20). Tools steps 1–8 built (#94, #96, #98, #101, #104, #105 and on); step 9 recorded on the gate Earth year 2026-12-20: wind95 MET 13/17, DTR NOT MET 4/17, rain rows NOT MET (2 of 17 scorable); mountain boxes: sign 4/4, correlation NOT MET 1/4 (questions 129, 190 closed; 193, 194 open) |
 | P9 Viewer | **V0 done 2026-12-07** (branch `p9-v0-explorer`, stacked on `explorer`): Explorer and Expert modes, timeline, 7 maps, climate chart, playback of saved runs. **V1 mostly done 2026-12-07** (branch `p9-v1-weather`, stacked on V0): weather stream (bitwise neutral), winds with isobars, ocean drift, heat transport, meteogram; P/PET and the monsoon annotation wait for papers (question 23). Screenshots `docs/figures/P9/` for the owner |
-| P10 World generator | spec accepted 2026-12-07 (SPEC.md P10); **stages revised 2026-12-13** (plate history in place of the snapshot G1, import first; `docs/plans/p10-tectonic-history.md`, accepted by the owner's merge of PR #29 on 2026-12-15, which went into `p6b-q35`; brought to main by the review-fixes PR); G1–G3 run in parallel with the physics; **G3a (import) built 2026-12-16** (branch `p10-g3a-import`): rows 7 and 6 (ETOPO part) met bitwise; G1a not started; **G1a built 2026-12-16** (branch `p10-g1a`): rows 8, 9, 12 met, row 11 not met (question 52); import record waits for the heightmap; **plates design built 2026-12-17** (worktree `tcm-wt-plates`): #61, #62 merged (rows 2, 8, 9, 11, 12); PR C #64 (collisions, belts, joins, decay; row 10; questions 101, 102 ruled); PR D (`toyclim world generate --seed N`, short form: three worlds meet row 2, one ran 1 year at T21 without abort); PR E1 #68 merged (joining rules of 2026-12-17, row 9 by three cover checks, question 103); **PR E2 (rifting, motions) 2026-12-17**: acceptance on ten unseen seeds passes (rows 2, 8, 9, 10, 11, 12), questions 104 and 105 closed, #76 merged; **PR F1 (crust budget: margins, arcs, rest thickness, pit check) 2026-12-17**: acceptance passes on ten seeds, question 106 closed; **question 107 ruled 2026-12-17, built 2026-12-18**: #80 (constant water), #81 (7 plates, joins keep the clock, accreted arcs, stretched margins), PR 3 (hotspots), each acceptance on ten seeds passes; CHECKPOINT, questions 109 (sourced start, default length) and 110 (stretching width); **109 and 110 ruled and built 2026-12-18 (branch `p10-start`, not pushed): stopped on row 9 (seed 305), questions 112, 113, 115; **112 and 113 ruled and built 2026-12-18: acceptance passes on ten seeds (whole cells, held volume, basins)**; **held crust pooled per coast 2026-12-18 (branch `p10-coast-pool`): held 0.2–0.6 % of the start; stopped on row 9 (seed 310, a cell without crust at 412.5 Myr), passes with the cover rule (a world cell goes to the lowest-ψ piece with crust near it); question 135 closed**; **question 115 (b), the collapsing transform, built 2026-12-19 (branch `p10-transform-collapse`): acceptance passes; ocean older than 200 Myr 0.33 → 0.28 at 500 Myr; question 170 (option (c))**; missing fine relief, erosion; **G3b PR 1 (PNG, GeoTIFF input) 2026-12-18** (branch `p10-g3b-image`): row 7 bitwise for PNG and GeoTIFF; **PR 2 (alternative Earths)** (branch `p10-g3b-earth`): row 6 (ETOPO part) bitwise, remake byte-identical, three example worlds run 30 days at T21; CHECKPOINT; question 131 ruled and closed; **PR 3 (painted worlds) 2026-12-18** (branch `p10-g3b-paint`): row 6 (painted part) met (no pixel beyond one fine pixel of the painted coast), two painted worlds run 30 days at T21; two design notes; CHECKPOINT; **G2 (2026-12-18, branch `p10-g2`): design at its checkpoint (question 120); step a, the raster that keeps every cell's mean, built**; **question 120 ruled 2026-12-18; step b built (fractal detail matching Earth's spectrum and amplitude); the grid is visible (question 123); **step c built 2026-12-18, K fitted on Earth; CHECKPOINT: questions 123 and 132 (no plains)**; **second pass, part 1 (question 200 ruled 2026-12-18): step a keeps rule cell, per-cell constant removed, grid test NOT MET (continental margins); coasts finer than the cells built 2026-12-19 (question 201 ruled): margin ratios near ETOPO's, all edges NOT MET, off by default until seen; speckle (question 202); review fixes 2026-12-20 (cap a strict bound, re-level after undo, refit A 0.85 → 0.90; global volume hold kept, question 203)** |
+| P10 World generator | spec accepted 2026-12-07 (SPEC.md P10); **stages revised 2026-12-13** (plate history in place of the snapshot G1, import first; `docs/plans/p10-tectonic-history.md`, accepted by the owner's merge of PR #29 on 2026-12-15, which went into `p6b-q35`; brought to main by the review-fixes PR); G1–G3 run in parallel with the physics; **G3a (import) built 2026-12-16** (branch `p10-g3a-import`): rows 7 and 6 (ETOPO part) met bitwise; G1a not started; **G1a built 2026-12-16** (branch `p10-g1a`): rows 8, 9, 12 met, row 11 not met (question 52); import record waits for the heightmap; **plates design built 2026-12-17** (worktree `tcm-wt-plates`): #61, #62 merged (rows 2, 8, 9, 11, 12); PR C #64 (collisions, belts, joins, decay; row 10; questions 101, 102 ruled); PR D (`toyclim world generate --seed N`, short form: three worlds meet row 2, one ran 1 year at T21 without abort); PR E1 #68 merged (joining rules of 2026-12-17, row 9 by three cover checks, question 103); **PR E2 (rifting, motions) 2026-12-17**: acceptance on ten unseen seeds passes (rows 2, 8, 9, 10, 11, 12), questions 104 and 105 closed, #76 merged; **PR F1 (crust budget: margins, arcs, rest thickness, pit check) 2026-12-17**: acceptance passes on ten seeds, question 106 closed; **question 107 ruled 2026-12-17, built 2026-12-18**: #80 (constant water), #81 (7 plates, joins keep the clock, accreted arcs, stretched margins), PR 3 (hotspots), each acceptance on ten seeds passes; CHECKPOINT, questions 109 (sourced start, default length) and 110 (stretching width); **109 and 110 ruled and built 2026-12-18 (branch `p10-start`, not pushed): stopped on row 9 (seed 305), questions 112, 113, 115; **112 and 113 ruled and built 2026-12-18: acceptance passes on ten seeds (whole cells, held volume, basins)**; **held crust pooled per coast 2026-12-18 (branch `p10-coast-pool`): held 0.2–0.6 % of the start; stopped on row 9 (seed 310, a cell without crust at 412.5 Myr), passes with the cover rule (a world cell goes to the lowest-ψ piece with crust near it); question 135 closed**; **question 115 (b), the collapsing transform, built 2026-12-19 (branch `p10-transform-collapse`): acceptance passes; ocean older than 200 Myr 0.33 → 0.28 at 500 Myr; question 170 (option (c))**; missing fine relief, erosion; **G3b PR 1 (PNG, GeoTIFF input) 2026-12-18** (branch `p10-g3b-image`): row 7 bitwise for PNG and GeoTIFF; **PR 2 (alternative Earths)** (branch `p10-g3b-earth`): row 6 (ETOPO part) bitwise, remake byte-identical, three example worlds run 30 days at T21; CHECKPOINT; question 131 ruled and closed; **PR 3 (painted worlds) 2026-12-18** (branch `p10-g3b-paint`): row 6 (painted part) met (no pixel beyond one fine pixel of the painted coast), two painted worlds run 30 days at T21; two design notes; CHECKPOINT; **G2 (2026-12-18, branch `p10-g2`): design at its checkpoint (question 120); step a, the raster that keeps every cell's mean, built**; **question 120 ruled 2026-12-18; step b built (fractal detail matching Earth's spectrum and amplitude); the grid is visible (question 123); **step c built 2026-12-18, K fitted on Earth; CHECKPOINT: questions 123 and 132 (no plains)**; **second pass, part 1 (question 200 ruled 2026-12-18): step a keeps rule cell, per-cell constant removed, grid test NOT MET (continental margins); coasts finer than the cells built 2026-12-19 (question 201 ruled): margin ratios near ETOPO's, all edges NOT MET, off by default until seen; speckle (question 202); review fixes 2026-12-20 (cap a strict bound, re-level after undo, refit A 0.85 → 0.90; global volume hold kept, question 203); **question 203 (c) measured 2026-12-21 (branch `p10-q203c`): all widths eligible, rule proposes W 3; ruled: (a) stays, (c) kept off, question 204 closed**)** |
 | P11 Extended envelope | needs go-ahead |
 
 ## Versions
@@ -10070,6 +10070,177 @@ about 225), and we had agreed to stop and ask in that case. The answer was that 
 moisture high into the air; there almost nothing removes it except rain; and that rain forms high up in air that is usually dry, where in reality much of it would evaporate again. The deserts are not wet because the rain belts sit in the wrong
 place: the excess is spread over all seasons and both sides of the dry belt.
 
+## 2026-12-22 (2) — Coordinator rulings: rain evaporation, scope and control fixed before the three test years; go given (branch `coord-rulings-2026-12-22b`, docs only)
+
+### Question 143 and the go for the three test years (16:24; the run does not exist)
+Built on branch `rain-evaporation` (86f7c03) by the owner's decision of 15:45; off by default. **Checked by the coordinator in the files:** the scheme's code against the formula the builder transcribed; the case against
+its control (the one physics key; length, start of the averages and text besides); the limits in `tools/rain_evap_pair.py` against the recorded rule; the frozen binary's checksum; the expected number committed (da34a05,
+15:57) before the first 3-D step with the scheme (16:05–16:07). Not repeated: the bitwise comparison, the column tests and the source's page.
+- **Question 143, scope: large-scale rain and snow only, as built.** The convection scheme relaxes the layer to a reference humidity and pays for the moistening from its own rain, and the published convective constant
+  belongs to another scheme and is printed with conflicting values. Choosing one would be fitting.
+- **Written before the run, because of this scope:** in the 5-day test the convective rain of the globe rose from 0.48 to 0.97 mm/day. Rain that moves from the large-scale to the convective kind escapes the scheme.
+  Convective and large-scale rain of the driest class are therefore reported beside the verdict. The verdict itself uses the total rain, as fixed.
+- **Reference of the humidity limit: 0.328**, the mean of the two control years with hourly rain (0.331 and 0.325). The limit stays +0.024. This fills a gap in the rule; no limit is changed.
+- **Expected number:** 57 % of the large-scale rain of the driest class evaporates on the way down (± 2, sampling only). It replaces the 42 % and 87 % above, which left out the source's factor (1 − cloud fraction).
+  It is the loss of falling rain, not the expected drop at the ground.
+- **Limit on other planets, stated in the code:** the constant holds the size and fall speed of water drops near 1 bar and 9.8 m s⁻². This has to be weighed before any default is considered.
+- **Added after the advisor's answer (run started 16:24, no result):** beside the verdict, as records only: rain by latitude band and kind, and the P5 rain rows with the key on.
+  The 5-day pair read by the coordinator, off → on: energy closure of the air −0.013 → −0.024 W m⁻², water −3.0e-4 → −1.8e-4 mm/day; global rain 3.206 → 3.000 mm/day, evaporation at the surface 3.251 → 3.053;
+  formed large-scale 2.752 → 2.646, convective 0.455 → 0.962, evaporated on the way 0.608, which adds up to the rain at the ground. No sign of double counting. Five days are not a climate.
+- **Go:** three years, 4 threads, limit 16 h, frozen binary. No further run after the result is seen. Switching it on by default is the owner's separate decision.
+
+### Item 1: time step of the fast T42 run (16:27; that run does not exist)
+Both T21 runs of the corrected case are finished; the slow T42 run has started as committed (15 min). **Ruled: the fast T42 run uses 10 min instead of 15 min; nothing else in its case changes.**
+- Reason, numerical only: the largest spectral Courant number of the fast T21 run is 0.708 at 20 min (wind 175 m/s, day 1433). The same wind at T42 gives 1.05 at 15 min and 0.70 at 10 min (recomputed by the coordinator).
+  SPEC.md §9.8 asks for a shorter step above 0.8, and the abort acts above 1.0.
+- It is an exception to ruling 6 of 13:25 ("no further change to the case"), made after the T21 results exist. The coordinator has not been told and has not looked up how they compare with the paper. The slow run keeps 15 min (expected about 0.45).
+- The step is not changed a second time. If the run is cut or not steady, item 1 keeps today's status, as ruled. Expected 22 h on 2 threads; 4 threads are given, limit 24 h.
+
+- **What a shorter step brings with it (worker's list, before the start; accepted):** the physics and the gray radiation have no interval of their own and are called every step, so every 10 instead of 15 min; the time filter
+  (ν 0.1, α 0.53) acts 144 instead of 96 times a day; the Courant abort acts after 4 instead of 6 h. Averaging window, sampling, output, diffusion and sponge are set in time and do not change. Keeping 15 min for the
+  physics would need new code. The effect on the result is not measured; it is listed beside the verdict, as the fast and slow T42 runs now differ in it.
+
+### Merge orders, continued
+- 16:06: #145, #146, #147, #148 ordered in this sequence (heads 291b1ec, 8ea60a3, 07c5095, 1d1286f), all checks green.
+  All four merged: ccd80ed, f650b16, daf1b56, 1ad83e6; main's check passed after each (the merger's report).
+- 17:02: #149 ordered (head 10967b5, the budget code of #148 joined by its session; budget numbers bitwise unchanged by its own 5-day comparison) and merged: 85993cc.
+- Next: this branch; then `rain-evaporation` as its own pull request, after the test years are scored.
+
+## 2026-12-21 — P10 G2: question 203 option (c), a wider smooth weight for the coasts step's volume hold — measured beside (a) (branch `p10-q203c`, worktree `tcm-wt-relief`)
+
+Coordinator's ruling of 2026-12-20 (late): keep (a), the global volume factor, now; measure (c) next. The world generator
+only, no climate runs; each run under 1 h, at most 2 threads, niced. The default does not change.
+
+### Stated before any measurement (committed before the first run)
+
+**(c) as question 203 gives it:** "a wider smooth weight than the taper (e.g. τ over 4–6 cells), measured the same way". Built
+as: z ← z (1 − c w(p)), one c for land heights (z > 0) and one for sea depths, chosen so that the land and water volumes
+land on G1's sums (the targets of (a)); w(p) = 1 − fade(D(p) / (W s)), the taper's own form with its length 2 s replaced by
+W s (s the mean spacing of neighbouring cells, 240 km at level 5; fade the quintic smoothstep of the taper); w = 1 at the
+bare margin, 0 from W s off it. D is the great-circle distance from the pixel to the nearest pixel of the bare margin
+(χ's 0.5 contour as pixels whose 4-neighbour lies on the other side), by a nearest-source propagation on the 0.25° grid.
+One difference from τ, stated: τ uses χ's linearised distance |χ − 0.5| / |∇χ|, which exists only where ∇χ ≠ 0 (within
+about 3σ = 2.25 s of the margin); beyond that χ is flat, so a weight wider than that needs a real distance. The hold of (a)
+and the band measurement of ruling R5 (TAPER 2 s) are unchanged and still reported.
+
+**Widths (three, chosen now):**
+- **W = 3 s (720 km):** the taper (2 s) plus the largest move (`CAP_MAX` 1 s): the narrowest band that holds every pixel
+  whose height the step can have taken from elsewhere (a pixel within the taper takes its relief from up to one cell
+  further).
+- **W = 4 s (960 km):** the question's lower value; twice the taper; three T42 model cells (312 km).
+- **W = 6 s (1440 km):** the question's upper value; three tapers; a little over two T21 model cells (625 km), so that the
+  correction is spread over at least two cells of the coarsest model grid on either side of a coast.
+
+**Worlds:** Earth's moment (`worlds/earth_l5`) and the ten test worlds of the generator, seeds 301–310
+(`toyclim world generate --seed N`, defaults: 500 Myr, level 5), all through steps a–c with `--coasts`, 2 threads.
+Seeds 1–3 (the worlds of the #120 tables) are not part of the decision.
+
+**Numbers reported, per world, (a) and each W:**
+1. **cell means kept**: the largest |cell mean − held mean| after step b (`keep.after_max`) and after step c
+   (`keep_last.after_max`); kept exactly means ≤ 1e-6 m (round-off; today 3e-9 / 1e-8 m). If not: STOP.
+2. volumes: relative error land / water ≤ 1e-12 (the existing test's bound).
+3. **peak change**: the change at the highest land pixel (before the hold) [m]; and the largest change on land anywhere.
+4. **band RMS change**: the RMS of land heights where w > 0, before the hold and after it (each variant on the same band
+   W), as a ratio after / before; and c land / sea.
+5. **cap share** (expected identical to (a): the hold acts after the cap and the level and keeps every height's sign; so
+   also the land fraction, the coastline and the margin statistics).
+6. **land margin ratio** of the grid test after step c (`tools/g2_grid_test.py`, field relief; ETOPO 4.31) and the
+   **grid-convergence measure**, the all-edges ratio on land and at sea (bound 1.10, ETOPO 1.02 / 1.03).
+
+**Decision rule (fixed now).** Width W is *eligible* only if on Earth and on all ten test worlds:
+- (i) cell means kept (item 1) and volumes held (item 2);
+- (ii) feasible by ruling R5's test: c land < 1 and c sea < 1 (no height changes sign), and the largest change on land
+  ≤ the band's own land RMS (RMS of land heights where w > 0, before the hold), and the same at sea;
+- (iii) no worse than (a) on the grid: the land margin ratio no farther from ETOPO's 4.31 than (a)'s by more than 0.10, and
+  the all-edges ratio (land and sea) no higher than (a)'s by more than 0.05 [tolerances: the size of the changes a small
+  cap change made in ruling R6, 4.73 → 4.84 and ±0.02].
+Propose (c) with the **narrowest eligible width** (the correction kept closest to where its cause is, R5's principle),
+**only if** its peak change on Earth is smaller in size than (a)'s; else propose (a). If no width is eligible: (a).
+Expected, not measured: on Earth's moment the land volume to remove is fixed (about 4.5 % of all land volume), so a band
+wider than the taper takes in more inland height and c falls with W; whether the largest change falls below the band's
+RMS is what is measured.
+
+### Built
+- `CoastSettings::hold_width: Option<f64>` (`toyclim world remap --coasts --coast-hold-width W`), **off by default**:
+  None is the global hold of (a), unchanged. With it, z ← z (1 − c w) as stated above, in place of the global factors;
+  the global hold is still computed beside it and its numbers on the same band are reported (`a2_coasts.report.wide_hold`,
+  absent from the JSON when off). `margin_distance` (nearest-source propagation, serial). Files:
+  `crates/toyclim-terrain/src/relief/coasts.rs`, `coasts_tests.rs`, `crates/toyclim-headless/src/main.rs`.
+- Tests (3 new, all 10 coasts tests pass): `wide_hold_off_is_the_global_hold` (off: heights bit for bit the pre-hold
+  heights × the global factors, no `wide_hold` key); `wide_hold_holds_volumes_and_signs` (on, W 2, strait world with the cap
+  binding: volumes ≤ 1e-12, no sign change, pixels ≥ W s off the margin bit for bit unchanged, continental mask and land
+  area the global hold's); `margin_distance_against_brute_force` (60 × 120 grid: never more than half a pixel off the
+  brute-force distance, at most 1 % of pixels more than 0.01 pixel off).
+- **Bitwise neutral when off, measured on Earth's moment** (a–c, `--coasts`, 2 threads): the binary of origin/main
+  (3029dcc) and this branch's without the flag give identical sha256 for raster, coast, continental, detail, relief,
+  lakes, area and basin, and the same `remap.json` apart from wall times. The (a) row below reproduces #120's Earth
+  numbers (grid 1.15 / 4.84 / 0.98, sea 1.05 / 5.82 / 0.70).
+
+### Measured (Earth's moment and seeds 301–310, 500 Myr, level 5; a–c with `--coasts`, 2 threads, niced; each remap 50–77 s)
+
+Peak change = change at the highest land pixel before the hold; "max land" = largest change on land anywhere, beside the
+band's own land RMS (before the hold) in brackets; band RMS ratio = RMS of band land heights after / before, (c) and, in
+brackets, (a) on the same band; grid = `tools/g2_grid_test.py` on relief.npy, all edges / margin (ETOPO land 1.02 / 4.31,
+sea 1.03 / 4.85). Cell means after b / after c ≤ 1e-8 m and volume errors ≤ 4e-13 in every run (all 44); cap share and land
+fraction identical to (a) in every run, as expected.
+
+| world | var | c land / sea (a: factors) | peak change [m] | max land [m] (band RMS) | max sea [m] (RMS) | band land RMS ratio (a) | cap share | grid land all / margin | grid sea all / margin |
+|---|---|---|---|---|---|---|---|---|---|
+| Earth | a | 0.956 / 0.995 | −240 | 240 | 31 | | 18.5 % | 1.15 / 4.84 | 1.05 / 5.82 |
+| Earth | W 3 | 0.240 / 0.026 | **0** | 1014 (1034) | 160 (3500) | 0.903 (0.956) | 18.5 % | 1.15 / **4.46** | 1.06 / 5.75 |
+| Earth | W 4 | 0.169 / 0.020 | 0 | 714 (1047) | 124 (3652) | 0.924 (0.956) | 18.5 % | 1.15 / 4.60 | 1.06 / 5.77 |
+| Earth | W 6 | 0.109 / 0.014 | −28 | 463 (1136) | 88 (3834) | 0.950 (0.956) | 18.5 % | 1.15 / 4.70 | 1.06 / 5.80 |
+| 301 | a / 3 / 4 / 6 | 0.951 / 0.128 / 0.102 / 0.078 | −297 / −780 / −624 / −474 | 297 / 780 (2235) / 624 / 474 | 1 / 3 / 2 / 1 | 0.951 / 0.922 / 0.933 / 0.945 | 26.0 % | 1.33/4.93, 1.34/4.82, 1.34/4.87, 1.33/4.91 | 1.24/7.09, 1.24/7.07, 1.24/7.07, 1.24/7.08 |
+| 302 | a / 3 / 4 / 6 | 0.951 / 0.137 / 0.107 / 0.080 | −293 / −815 / −636 / −475 | 293 / 819 (2118) / 638 / 475 | 20 / 78 / 61 / 44 | 0.951 / 0.922 / 0.933 / 0.943 | 21.4 % | 1.29/4.69, 1.30/4.61, 1.30/4.66, 1.29/4.68 | 1.26/6.54, 1.26/6.50, 1.26/6.52, 1.26/6.53 |
+| 303 | a / 3 / 4 / 6 | 0.958 / 0.128 / 0.099 / 0.072 | −251 / −659 / −551 / −420 | 251 / 749 (2231) / 582 / 426 | 2 / 8 / 6 / 4 | 0.958 / 0.932 / 0.943 / 0.952 | 24.3 % | 1.38/5.18, 1.40/5.09, 1.39/5.14, 1.39/5.15 | 1.26/6.37, 1.26/6.36, 1.26/6.36, 1.26/6.37 |
+| 304 | a / 3 / 4 / 6 | 0.952 / 0.150 / 0.118 / 0.088 | −291 / −868 / −695 / −526 | 291 / 897 (2058) / 705 / 528 | 7 / 26 / 20 / 15 | 0.952 / 0.913 / 0.924 / 0.937 | 27.3 % | 1.38/5.70, 1.41/5.63, 1.40/5.66, 1.39/5.68 | 1.24/5.49, 1.24/5.47, 1.24/5.48, 1.24/5.48 |
+| 305 | a / 3 / 4 / 6 | 0.945 / 0.132 / 0.107 / 0.085 | −327 / −629 / −577 / −488 | 327 / 785 (2019) / 639 / 505 | 36 / 131 / 106 / 81 | 0.945 / 0.917 / 0.924 / 0.932 | 30.0 % | 1.26/4.70, 1.27/4.63, 1.26/4.66, 1.26/4.68 | 1.22/5.24, 1.23/5.22, 1.22/5.23, 1.22/5.24 |
+| 306 | a / 3 / 4 / 6 | 0.968 / 0.108 / 0.085 / 0.063 | −181 / −168 / −269 / −294 | 181 / 616 (2177) / 484 / 360 | 4 / 19 / 15 / 10 | 0.968 / 0.937 / 0.945 / 0.956 | 25.1 % | 1.31/6.11, 1.33/6.03, 1.32/6.07, 1.32/6.10 | 1.24/6.65, 1.24/6.63, 1.24/6.64, 1.24/6.64 |
+| 307 | a / 3 / 4 / 6 | 0.948 / 0.157 / 0.123 / 0.090 | −310 / −939 / −736 / −537 | 310 / 939 (1956) / 736 / 537 | 2 / 8 / 6 / 5 | 0.948 / 0.916 / 0.932 / 0.945 | 25.2 % | 1.34/4.20, 1.35/4.11, 1.35/4.16, 1.34/4.16 | 1.25/6.75, 1.25/6.74, 1.25/6.74, 1.25/6.75 |
+| 308 | a / 3 / 4 / 6 | 0.948 / 0.149 / 0.115 / 0.085 | −295 / −840 / −652 / −481 | 295 / 844 (2154) / 653 / 482 | 41 / 160 / 125 / 89 | 0.948 / 0.919 / 0.931 / 0.939 | 27.3 % | 1.32/6.36, 1.34/6.24, 1.34/6.29, 1.33/6.33 | 1.19/6.46, 1.20/6.42, 1.19/6.43, 1.19/6.44 |
+| 309 | a / 3 / 4 / 6 | 0.914 / 0.211 / 0.167 / 0.126 | −527 / −1168 / −978 / −761 | 527 / 1290 (2150) / 1023 / 773 | 2 / 7 / 5 / 4 | 0.914 / 0.874 / 0.891 / 0.903 | 24.0 % | 1.30/4.78, 1.32/4.68, 1.32/4.72, 1.30/4.74 | 1.27/5.47, 1.27/5.45, 1.27/5.46, 1.27/5.47 |
+| 310 | a / 3 / 4 / 6 | 0.953 / 0.123 / 0.095 / 0.070 | −277 / 0 / 0 / −53 | 277 / 721 (2102) / 554 / 411 | 25 / 109 / 85 / 61 | 0.953 / 0.934 / 0.942 / 0.948 | 24.2 % | 1.43/4.44, 1.45/4.37, 1.44/4.40, 1.43/4.42 | 1.21/6.96, 1.21/6.92, 1.21/6.94, 1.21/6.94 |
+
+(Seeds' band RMS in brackets is W 3's; W 4 / 6: 1868–2226 m. Sea c of seeds 304, 307, 309 is slightly negative, −0.001 to
+−0.005: their sea needs a little more depth; sea changes ≤ 160 m everywhere.)
+
+### By the rule stated above
+- (i) cell means and volumes: met by every width on all 11 worlds.
+- (ii) feasibility: met by every width on all 11 worlds. **Earth at W 3 only just**: largest land change 1014 m against the
+  band's RMS of 1034 m (W 4: 714 / 1047; W 6: 463 / 1136); all c < 0.25.
+- (iii) grid: met by every width. The land margin ratio moves toward ETOPO's 4.31 on every world except seed 307, where
+  (a) is already below it (4.20) and W 3 goes to 4.11 (0.09 farther, inside the 0.10 tolerance). All-edges ratios rise by
+  0.00–0.03 (W 3), inside 0.05. **The grid-convergence test stays NOT MET** with every width (land 1.15–1.45, sea
+  1.06–1.27, bound 1.10).
+- Narrowest eligible width: **W 3**. Its peak change on Earth is 0 m against (a)'s −240 m (the highest pixel lies more
+  than 720 km from the margin), so **the rule proposes (c) with W = 3 cell spacings**. The default is not changed
+  (question 204).
+
+### Seen against the proposal (not part of the rule, reported)
+- On 8 of the 10 generated worlds (all but 306 and 310) the highest peak lies within 3 cells of a coast (belts at
+  margins) and (c) lowers it **more** than (a): −629 to −1168 m against −251 to −527 m. The rule looked at Earth's peak
+  only, as written; on the test worlds (c) moves the correction toward the coast, which there is where the high relief is.
+- (c) flattens the coastal band more than (a) (band land RMS ×0.87–0.94 against ×0.91–0.97) and leaves interiors
+  untouched; (a) lowers every land height by 3–9 %.
+- Earth's feasibility margin at W 3 is 2 %; W 4 has 32 %.
+- Expected, not measured: no climate run was made; the effect on a climate model's orography at T21/T42 is not known.
+
+### Not done
+- Seeds 1–3 (the #120 tables) not rerun. No figure made. Steps b and c themselves unchanged. No change of default.
+
+### Ruling (coordinator, on the owner's delegation, 2026-12-21)
+- **The default stays (a), the global factor.** The setting (c), `--coast-hold-width`, stays in the code, off by default,
+  for later use.
+- **The rule's pick is overridden, stated openly.** The rule fixed in advance chose (c) with W 3. Its peak test looked at
+  Earth only: that is a defect in the rule, which the coordinator had approved. Handover §1 asks for one general model
+  judged on all worlds, so a default is not chosen on Earth's peak alone. On 8 of the 10 test worlds (c) lowers the
+  highest peak more than (a) (−629 to −1168 m against −251 to −527 m), and on Earth W 3 clears the feasibility test by
+  only 2 % (1014 m against 1034 m). The record keeps both: the rule's result ((c), W 3) and this override with its
+  numbers. The rule itself is not rewritten.
+- **For any future relief rule:** the peak and feasibility tests apply to Earth and all ten worlds together, written
+  before the runs.
+- **The grid-convergence test stays NOT MET** with every option (land 1.15–1.45 against the bound 1.10).
+- **Next in this line, later:** question 202 (speckle), then deposition and roughness for plains.
 
 ## 2026-12-22 — P7: evaporation of falling rain, off by default; the test of three years prepared (question 142 (ii)) (branch `rain-evaporation`, worktree `tcm-wt-maps`; stops at the checkpoint before the run)
 
@@ -10214,6 +10385,18 @@ Latest ruling each; history in [open-questions.md](progress/open-questions.md), 
     - Tests: the Herberton example (Cwa), Rust and Python.
     - Change: 128 of 8192 cells on the gate year and 13 on c4, mostly Cs→Cw and Ds→Dw; none in Europe.
     - The tool now reads in float64. Port identity: 0 cells differ on both runs. Closed.
+204. **P10 G2: question 203 option (c) measured; proposal (c) with W = 3 cell spacings, as the default of `--coasts`'s
+    volume hold** (entry 2026-12-21, question 203 (c)). By the rule stated before the runs: every width (3, 4, 6) keeps
+    cell means and volumes, is feasible and no worse on the grid on Earth and seeds 301–310; the narrowest, W 3, leaves
+    Earth's highest peak unchanged (0 against −240 m). Against it: on 8 of the 10 test worlds the highest peak is near a
+    coast and (c) lowers it more than (a) (−629 to −1168 m against −251 to −527 m); Earth's margin at W 3 is 2 % (1014 m
+    change against 1034 m band RMS). The grid test stays NOT MET either way. Options: **(a)** keep the global factor;
+    **(b)** (c) with W 3 (the rule's result); **(c)** (c) with W 4 (32 % feasibility margin on Earth, peaks on the test
+    worlds −551 to −978 m). Changing the default needs the owner (rule 4). Nothing waits on it.
+    **Ruled 2026-12-21 (coordinator, owner's delegation): option (a), the default stays the global factor; the rule's pick
+    (W 3) overridden because its peak test looked at Earth only (on 8 of 10 test worlds (c) lowers the highest peak more;
+    Earth's feasibility margin 2 %). `--coast-hold-width` stays, off. Future relief rules test peaks and feasibility on
+    Earth and all ten worlds together. Grid test NOT MET. Closed.**
 203. **P10 G2: the coasts step's volume hold lowers every land height by 4–6 %** (entry 2026-12-20, ruling R5).
     The step holds G1's land volume with one factor on all land heights (Earth's moment 0.956, seeds 0.944–0.948): the
     highest peak drops 240 m on Earth, 298–331 m on the seeds. Confined to the coasts' taper band, z(1 − cτ), the hold
@@ -10223,7 +10406,7 @@ Latest ruling each; history in [open-questions.md](progress/open-questions.md), 
     factors (built; peaks −5 %); **(b)** hold only the move's own excess in the band and leave the raster's (needs the
     hold's target changed from G1's sums: an owner rule); **(c)** a wider smooth weight than the taper (e.g. τ over 4–6
     cells), measured the same way; **(d)** take the land excess off the shelves and lowlands only (weight by 1 − z/z_max),
-    which keeps peaks. My recommendation: (a) now, (c) measured next if the peaks matter. Nothing waits on it.
+    which keeps peaks. My recommendation: (a) now, (c) measured next if the peaks matter. Nothing waits on it. **(c) measured 2026-12-21: question 204. Ruled 2026-12-21 (coordinator, owner's delegation): (a) stays the default; (c) kept in the code, off. Closed.**
 202. **P10 G2: speckle where the coasts' warp folds** (entry 2026-12-19 (2)). With moves of up to a cell, the
     displacement δ changes faster than a pixel per pixel in places, and the relief near margins gets pixel-scale
     speckle (heights taken from up to a cell apart). Options: **(a)** limit the warp to fold-free (|∇δ| ≤ 0.5 per
