@@ -10795,6 +10795,8 @@ Owner's order: entry "2026-12-23 (13)" (branch `coord-rulings-2026-12-23`). Plan
 - **D. No, not by one law of exchange depending on stability.** At the same Ri it would have to be too weak on the locked planet and too strong on Earth: the distributions of Ri overlap by 0.84 (whole night side) and 0.50 (poleward of 80°, where the minimum lies); the plan's limit is 0.5, so the
   second is on the line. Independent of that: Frierson's law warms both (locked pole +1.2 to +2.9 K, Earth's night ground +0.7 K), so it helps one and harms the other. A common factor cannot do it either; more exchange warms every ground colder than its air.
 
+**Tested on 2026-12-24 with the air free to answer (entry of that date, T21): undecided by the fixed limits, but the real gain was smaller than the frozen one. Read the exchange share 0.13–0.32 as not confirmed, not as a lower bound.**
+
 ### Item 1, numbers (T42, paper's set-up, days 3500–4000; W m⁻², + warms the ground)
 
 | region (fast) | T_s | LW↓ | −LW↑ | −H | −LE |
@@ -10869,14 +10871,14 @@ Exchange numbers of the gray runs are one instant. Frozen air ignores that air w
 
 | what | would touch | would do | cost |
 |---|---|---|---|
-| another stable exchange law | every planet; Earth would have to be tuned again | item 1 +1 to +3 K at most of 9; Earth's nights 0.7 K warmer, the wrong way | small key, column tests, then new Earth runs |
+| another stable exchange law | every planet; Earth would have to be tuned again | item 1 +1 to +3 K at most of 9, probably less (R3); Earth's nights 0.7 K warmer, the wrong way | small key, column tests, then new Earth runs |
 | less exchange in weakly stable air | the same | Earth's nights cooler; item 1 colder | the same |
 | soil capacity and conductivity by soil water | land on all planets; items 1 and 9 untouched | size unknown | new scheme, a source and observations |
 | finding why the polar air is cold (item 1) or warmed aloft (item 9) | dynamics, resolution, convection | the larger part of item 1, all of item 9 | long runs (T85, virtual temperature: P11) |
 
 ### Which short runs would still decide something (question 233)
 **Ruled (coordinator, entry "2026-12-23 (15)"): R2 and R3 yes, after both long runs have ended; R1 and R4 no.** Plan with fixed limits and the ten case files committed before any run: [plan](plans/night-coupling-plan.md), "R2 and R3". Gustiness 6.3 m/s for the changed runs, from the difference of the two exchange laws.
-The case files were only read as TOML; the model has not parsed them, as nothing may be built or run yet.
+Run on 2026-12-24, see the next entry.
 - **R1 (GABLS1): cannot be run with existing keys.** The single-column mode has no falling prescribed ground temperature, and a new key may only write output. Of Beare et al. (2006) only a 3-page conference version was opened, not the article.
 - **R2** (column with a free ground, four winds): shows at what wind the ground decouples. Minutes. Record without a reference.
 - **R3** (item 1 fast, T21, stronger gustiness against a control): tests frozen air when the air may cool. By the 9639 s of the 4000-day T21 run on 2 threads, two runs of 700 days take under an hour together.
@@ -10888,7 +10890,7 @@ longwave +223 / +244 and sunlight +76 against emission; turbulence is a small lo
 The 6 K in the left title is the end state (one instant), the 2.4 K at right is for all land cells at night, not the stations.
 
 ### Not done
-No short run yet. Cause of the cold polar air (item 1) and of the warming aloft (item 9) not looked for. Observed soil heat, inversions and turbulent fluxes at the stations: none available. The 71 % of Earth's range error that belongs to the day is outside this entry. Read of `docs/progress.md`: the entries named in the order, not the whole file.
+Short runs: the next entry. Cause of the cold polar air (item 1) and of the warming aloft (item 9) not looked for. Observed soil heat, inversions and turbulent fluxes at the stations: none available. The 71 % of Earth's range error that belongs to the day is outside this entry. Read of `docs/progress.md`: the entries named in the order, not the whole file.
 
 ### Reproduce
 `NC_OUT=out/night_coupling python tools/night_coupling_gray.py item1 RUN...`, `... item9 RUN_1BAR RUN_3BAR`, `tools/night_coupling_earth.py`; shared code `tools/night_coupling.py`. The overlap of the Ri distributions (25 logarithmic classes from 0.01 to 10, one for Ri < 0, one above) was computed from the `*_ri.npz` files these write.
@@ -10897,13 +10899,71 @@ No short run yet. Cause of the cold polar air (item 1) and of the warming aloft 
 On a planet that always shows its star the same side, the ground at the dark pole is too cold mainly because the air above it is too cold; the wind there does bring heat down, and it is a third of what the ground receives. On the planet with three times more air, the pole's ground is not under a cold layer at all: the extra
 heat arrives, but high up, and escapes to space. On Earth the nights are a little too warm, and more so when it is windy, not when it is calm. No single rule for how the wind stirs the lowest air can repair both the locked planet and Earth: what helps one harms the other.
 
+## 2026-12-24 — P7: does the frozen-air estimate hold when the air may answer? Runs R2 and R3 (question 233; branch `night-coupling`, worktree `tcm-wt-physfix3`)
+
+Plan, cases and limits: [night-coupling-plan.md](plans/night-coupling-plan.md), "R2 and R3", committed before any run (ad03136) and not changed. Go: coordinator, 2026-12-24. **A sensitivity: no benchmark, default, constant or criterion changed; neither run counts toward item 1.**
+R = real change of T_s / change with the air frozen, for gustiness 1 → 6.3 m/s.
+
+### Result
+- **R3, by the fixed limits: undecided.** Night side R = 0.59 [0.21, 0.97]; night poleward of 80° 0.14 [−0.56, 0.84]. Both intervals cross 0.7.
+- What the intervals do exclude: R ≥ 1. In this run frozen air gave **too much** warming, not too little; by how much is not known. So the exchange share of item 1 (0.13–0.32) is **not confirmed**, and nothing here points to a larger one.
+- Reason seen: over the pole the air cools when it gives more heat away. Poleward of 80° T_L falls by 2.8 K and the longwave to the ground by 1.5 W m⁻²; the ground gains 0.7 K instead of 4.5. On the antisolar meridian at 60–90° the ground even becomes 2.0 K **colder** (R −0.68 [−1.66, 0.30], class "below 0.7").
+- **R2 gives no single class:** 0.84 at 4 and 16 m/s (holds), 1.52 and 1.81 at 2 and 8 m/s (frozen air too small). By the plan R3 counts for item 1; the difference is the part of the circulation, which the column lacks.
+- **For question D of entry "2026-12-23 (14)":** the answer stays no. But "Frierson's law helps the locked pole" rested on frozen air, and is now weaker: the help may be small or none. The Earth estimate (+0.7 K) was not tested by these runs.
+
+### R3, numbers (T21, days 4200–4700, W m⁻² and K; change = gustiness 6.3 minus 1)
+
+| region | T_s control | ΔT_s | ΔT_L | ΔLW↓ | Δ(−H) | frozen ΔT_s | R, mean of 5 blocks [95 %] | class |
+|---|---|---|---|---|---|---|---|---|
+| night side | 237.1 | +0.99 | +0.05 | +1.9 | +2.0 | +1.88 | 0.59 [0.21, 0.97] | undecided |
+| night, poleward of 80° | 218.8 | +0.68 | −2.82 | −1.5 | +3.1 | +4.46 | 0.14 [−0.56, 0.84] | undecided |
+| antisolar 0–20° | 234.7 | +1.24 | +1.05 | +4.5 | +0.5 | +0.30 | 5.5 [−1.0, 12.0] | undecided |
+| antisolar 30–50° | 225.9 | +3.09 | +0.78 | +2.3 | +6.2 | +3.39 | 0.90 [0.60, 1.20] | undecided |
+| antisolar 60–90° | 226.5 | −1.99 | −4.52 | −4.8 | −1.4 | +3.66 | −0.68 [−1.66, 0.30] | below 0.7 |
+| coldest point of control | 214.6 | +2.46 | −2.08 | −0.5 | +5.7 | +4.44 | 0.19 [−1.03, 1.42] | undecided |
+
+- With the 500-day means instead of the snapshots R is 0.53 (night side) and 0.15 (poleward of 80°).
+- **Planet not changed by the plan's test:** global T_s +0.29 K (limit 1), evaporation +3.8 % (limit 10). Not nothing, though: the global sensible heat flux halves (7.1 → 3.5) and the lowest-level wind falls by 9 %.
+- Night minimum 214.6 → 216.2 K. The T21 case lies far below the paper's 240 K with either value.
+- Runs: rc 0 both, 700 days in 1758 and 1760 s on 2 threads each; largest spectral Courant number 0.70 and 0.70, none above 0.8; energy closure −0.02 and −0.03 W m⁻². Binary `out/night_coupling/toyclim_night` (sha256 cd92d240…), built once at ad03136.
+
+### R2, numbers (days 3–10; days 15–20 beside them)
+
+| geostrophic wind | gustiness | T_L − T_s | Ri | turbulent share of the gain | class | R, days 3–10 | R, days 15–20 |
+|---|---|---|---|---|---|---|---|
+| 2 m/s | 1 | +19.6 | 9.5 | 0.000 | decoupled | | |
+| | 6.3 | +4.6 | 0.26 | 0.089 | weakly coupled | 1.52 | 0.59 |
+| 4 m/s | 1 | +16.9 | 2.4 | 0.007 | decoupled | | |
+| | 6.3 | +2.1 | 0.11 | 0.096 | weakly coupled | 0.84 | 0.18 |
+| 8 m/s | 1 | +2.3 | 0.12 | 0.097 | weakly coupled | | |
+| | 6.3 | +2.0 | 0.06 | 0.164 | weakly coupled | 1.81 | 10.6 |
+| 16 m/s | 1 | +1.7 | 0.03 | 0.246 | coupled | | |
+| | 6.3 | +1.4 | 0.02 | 0.250 | coupled | 0.84 | 1.77 |
+
+- **With the default gustiness the ground of this column lets go of its air between 4 and 8 m/s**: 17 K of inversion at 4, 2 K at 8. A record without a reference; it says nothing about whether that is right.
+- R in days 15–20 is of little use: T_L − T_s has shrunk below 1 K in most columns and the frozen change with it. Exchange recomputed from the profiles equals the model's H within 1 %.
+- The column has no steady state (nothing heats it); T_s falls from 240 to 203–214 K.
+
+### Expected, found, not known
+- **Expected** before the runs: no value; the plan only said what each would mean. **Found:** a real response of about half the frozen one on the night side and still less at the pole, with intervals too wide to class.
+- **Not known:** R at T42, which judges item 1; R for the real Frierson law, as gustiness acts mostly where wind is weak, and also on the day side; how much of the polar cooling is the circulation's answer. Five blocks of 100 days are few, and the blocks need not be independent.
+  The frozen balance starts 1.1 K (night side) and 1.7 K (pole) below the control's real T_s, because it takes each snapshot as steady.
+- **Not done:** no longer run to narrow the interval (none was planned, and none is added after a result). No figure: two tables say it. No Rust code was changed, so tests and lint were not run; the ten cases were parsed by the model and tried for one or two model hours before the runs.
+
+### Reproduce
+`out/night_coupling/r3.sh`; columns: `toyclim scm --config cases/scm/night/X.toml --out OUT/X`, and cut at day N with `--length Nday --out OUT/X_dN`; `tools/night_coupling_runs.py r3 CONTROL GUST` and `r2 OUT`.
+
+### In plain language
+We had estimated how much warmer the dark ground would get if the wind stirred more heat down to it, while pretending that the air stays as warm as before. Now we let the air react. It cools as it gives its heat away, and on the dark side the ground warmed by roughly half of the estimate, at the pole by less. The weather there varies so much that 500 days do not
+give a firm number. What can be said: stirring the lowest air harder is, if anything, less help for the cold dark side than we had written, and the cold air itself remains the larger open question.
+
 ## Open questions for the owner
 
 Latest ruling each; history in [open-questions.md](progress/open-questions.md), closed ones in
 [closed-questions.md](progress/closed-questions.md).
 
 233. **Which short runs of the night measurement are still wanted?** (for the coordinator; entry "2026-12-23 (14)".) R1 (GABLS1) cannot be run with existing keys: may a key that prescribes a falling ground temperature in the single-column mode be added, off by default, although it is more than output?
-     **Ruled 2026-12-23 (coordinator): R2 and R3 yes, R1 and R4 no** (entry "2026-12-23 (15)").
+     **Ruled 2026-12-23 (coordinator): R2 and R3 yes, R1 and R4 no** (entry "2026-12-23 (15)"). **Both run on 2026-12-24:** R3 undecided (R 0.59 [0.21, 0.97] on the night side), entry "2026-12-24".
      R2 and R3 are ready to be written and take under 2 hours. R4 (Earth, hourly lowest level) also looks at the day, outside the order. Proposed: R2 and R3, not R1; R4 only if the day is to be looked at.
 234. **For the owner, with the tuning decision of 26 December: is anything to be repaired in how heat reaches the ground at night?** (entry "2026-12-23 (14)", table "Possible repairs".) Measured: no single exchange law can repair both the locked planet and Earth's nights; for items 1 and 9 the larger fault is in the air, not at the ground.
      No recommendation, as ordered.
