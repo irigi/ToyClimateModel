@@ -10260,8 +10260,8 @@ Owner's decision of 2026-12-22, 15:45 (PR #145): write it, off by default and bi
 | bound | (q_* − q)/δt, iterated once for the cooling; not more than the flux; none in the layer where it forms | – | the same, with the cooling inside the bound (linearised as in the condensation): a layer ends at saturation at most |
 | melting | all snow at once above 0 °C | limited by the heat above 0 °C | unchanged |
 
-**On other planets.** Nothing refers to Earth's map or climate. But k_e holds the size and fall speed of water drops in air near 1 bar and 9.8 m s⁻². Gravity and pressure enter only through the mass of a layer and q_*. Slower drops (weak gravity, dense air) would
-evaporate more than the formula says, and another condensate needs another k_e. No published general form was used. The two bounds hold everywhere.
+**On other planets.** Nothing refers to Earth's map or climate. But k_e holds the size and fall speed of water drops in air near 1 bar and 9.8 m s⁻². Gravity and pressure enter only through the mass of a layer and q_*. Slower drops (weak gravity) would
+evaporate more than the formula says, and another condensate needs another k_e. No published general form was used. The two bounds hold everywhere. (Corrected 2026-12-23: "dense air" stood here beside weak gravity; in dense air the formula evaporates too much, not too little, see entry 2026-12-23 (3).)
 
 ### Built
 - `physics/rain_evaporation.rs`, a scheme of its own between condensation and precipitation fall, in the list only with `[condensation] reevaporation = true` (that key was refused until now). So it has its own term in the vapour, heat and moisture budgets. Diagnostic `precip_evap` (kg m⁻² s⁻¹, negative:
@@ -10435,6 +10435,38 @@ partly overlapping, items tested before the onset; one such by chance is not sur
 ### In plain language
 With evaporating rain, India gets about 10 mm a day more in summer, and the sea to its south and the land to its east get less. The extra water is carried in from outside; it does not come from India's own soil. It is not an earlier monsoon but a stronger one in June and July, with more days of widespread heavy rain. Other monsoon regions do the opposite and come closer
 to the observations. Why India is different cannot be seen in the saved years: before the season begins, the test years look almost the same as the others.
+
+## 2026-12-23 (3) — P7: evaporation of falling rain, valid for which atmospheres? (branch `south-asia-rain`; coordinator's order of 2026-12-23; sources only, no code, nothing proposed)
+
+**The paragraph.** The formula we built, E = k_e (1 − c)(1 − min(1, q/q_*)) F^½ (CAM 3.0, NCAR/TN-464+STR, eq. 4.139, p. 96; same form for convective rain, eq. 4.103, p. 88), is general in three things: rain evaporates only where the air is below saturation, never past saturation and never more than falls (the two bounds, pp. 96–97),
+and water and energy close for any gas and gravity. **Its rate is an Earth fit.** The report takes it from Sundqvist (1988) and calls k_e "an adjustable constant" (p. 96). The size, number and fall speed of the drops, the diffusion of vapour in air and the amount of vapour at saturation are all inside k_e. The related published forms write out what is missing.
+Kessler's, as printed in the IFS documentation Cy41r2 (part IV, eqs. 6.41–6.44, p. 85, and 7.67–7.70, p. 105), is proportional to the deficit q_sat − q instead of 1 − q/q_*, and **carries pressure explicitly**: the fall speed goes with (p/p_0)^(−½), so E ∝ (√(p/p_0) F)^0.5777. Abel and Boutle's (same document, eqs. 7.71–7.76, p. 106) carries **air density, the
+diffusivity (∝ 1/p), heat conduction, viscosity and latent heat**, and is the nearest to general physics, though its drop sizes are again fitted on Earth. **Pressure:** for water drops the smallest one that reaches the ground hardly depends on surface pressure from below 0.1 to 100 bar, because the effects largely cancel (Loftus and Wordsworth 2021, arXiv
+2102.09570v1, §4.4 and fig. 6a, p. 21). Eq. 4.139 has no such cancelling: at the same humidity and flux its loss grows with the mass of air below the cloud. It therefore evaporates **too little in thin air and too much in thick air**; by our estimate the column loss from 1 bar to 0.1 and 10 bar changes by factors 0.1 and 10, against 0.3 and 1.2 for a 1 mm drop with the IFS
+equations. **Gravity:** drop sizes go as g^(−½) (same page); drops fall more slowly at weak gravity, which eq. 4.139 does not know; by our estimate at 3.7 m s⁻² it is short by about a quarter. **Temperature**, not asked but the same gap: without q_sat the formula does not slow down in cold air or speed up in hot air; by our estimate, relative to it, the 1 mm drop evaporates 0.3 times as
+fast at 255 K and 2.3 times at 320 K, Kessler's form 0.5 and 38 times. **Condensate:** water only; for another one k_e has no published value here, while Loftus and Wordsworth's equations take the condensate's properties as input. So: near 1 bar, near 10 m s⁻², at Earth's temperatures and for water it is an ordinary published fit; elsewhere its bounds and budgets hold but its rate
+is not supported by a source.
+
+**Our convection scheme and its own rain.** Frierson (2007, J. Atmos. Sci. 64, 1959–1976, doi:10.1175/JAS3935.1), §2, pp. 1961–1962, has **no evaporation of convective rain**; the word appears only for evaporation at the surface. Moisture relaxes to a reference profile (eq. 1), and the rain is the net loss of the column (eq. 3), so a layer drier than the reference is moistened from
+what other layers lose. The paper reads the cooling low down when P_q < P_T as "roughly simulating the effect of downdrafts" (p. 1961). It is moistening of the layers it relaxes, up to the level of zero buoyancy, with no fall through dry air. What we built acts on large-scale rain only and in the same step after condensation, so nothing is counted twice; and convective rain has no loss on
+its way except what that relaxation holds back. This agrees with the ruling on question 143.
+
+| source | opened? | used for |
+|---|---|---|
+| CAM 3.0, NCAR/TN-464+STR | yes (local copy) | eqs. 4.103, 4.138–4.143; origin of the form |
+| Sundqvist (1988), pp. 433–461, doi:10.1007/978-94-009-3041-4_10 | **no** (paywall) | only as cited by CAM 3.0; whether its k_E is the same number is **not verified** |
+| Sundqvist, Berge and Kristjánsson (1989), Mon. Wea. Rev. 117, 1641–1657, doi:10.1175/1520-0493(1989)117<1641:CACPSW>2.0.CO;2 | **no** (refused) | nothing; HIRLAM's report (DMI TR 02-10, p. 20) says it uses relative humidity and the root of the rain intensity |
+| Kessler (1969), doi:10.1007/978-1-935704-36-2_1 | **no** (paywall) | only through the next two |
+| Kessler (1995), Atmos. Res. 38, 109–145 | yes | eq. 13, p. 123: E ∝ N_0^(7/20) m M^(13/20), derived on pp. 29–30 of the 1969 monograph; no density in it; density enters the fall speed (p. 124). Its author calls it "a rather rough approximation" |
+| IFS documentation Cy41r2, part IV | yes (local copy) | Kessler's form with pressure; Abel and Boutle's with density |
+| Loftus and Wordsworth (2021), J. Geophys. Res. Planets, doi:10.1029/2020JE006653 | yes (arXiv version; its page numbers) | pressure, gravity, gas composition |
+| Frierson (2007) | yes | our convection scheme |
+
+- The advisor's two recollections: Sundqvist 1988 as the origin is **confirmed by the CAM report**, not by the paper itself. Kessler 1969 with density or pressure: **the evaporation law itself has none** in Kessler's own later print; pressure comes in through the fall speed when the law is written for the flux.
+- The estimates are ours, not from a paper: the printed equations at 285 K, 50 % humidity, rain 8.6 mm/day; IFS eq. 7.70 over the whole cell; eqs. 7.71–7.74 with one drop size of 1 mm, falling 4 m/s at 1 bar and changing with ρ^(−½) and g^(½). They show direction and rough size, not values to use. Gas composition other than air was not estimated.
+- `docs/tuning.md` (row of 2026-11-21) links atmos.uw.edu/~dargan/papers/f07b.pdf for Frierson (2007). That file is another paper by the same author (the Kelvin wave paper); the right one was read from math.nyu.edu. The equations 7–9 named there are in the right paper. The log is left as it is.
+
+**In plain language.** Our rule for how fast falling rain dries up was fitted to rain on Earth. It keeps the books right anywhere, but its speed is only trustworthy for water rain in air like ours. On a world with thick air it would dry up too much rain, on one with thin air too little.
 
 ## Open questions for the owner
 
