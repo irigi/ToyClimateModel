@@ -10843,6 +10843,16 @@ Worker's entry "2026-12-23 (14)" on branch `night-coupling` (55c1226); plan comm
 - **Question 233, ruled:** R2 (one column with a free ground at four winds) and R3 (item 1 fast at T21, stronger gustiness against a control, tests the frozen-air assumption): **yes**, after both long runs have ended, planned and committed first. R1 (GABLS1): **no**, it needs a key that is more than output. R4 (Earth, hourly lowest level): **no**, without observed fluxes it would show what the model does, not what is wrong.
   R3 changes a value in a case of its own to measure a sensitivity. It is not a candidate for the benchmark and does not count toward it.
 
+## 2026-12-23 (16) — Step 4 (THAI Ben 1, longwave in dry air) accepted as a measurement; ruling on question 236 (coordinator; branch `coord-rulings-2026-12-23`)
+
+Worker's entry "2026-12-23 — THAI Ben 1: the longwave in cold dry air …" on branch `cold-co2` (3dda412); plan committed at d77c862, before any number.
+**Checked by the coordinator:** the run's means from the raw maps (T_s 228.3 K, night 194.2, longwave down at night 71.9 W m⁻²); the constants in the code (dry optical depths 0.53 and 7.8 over everything outside 8–14 µm). A rough estimate of my own from the Planck function: the CO₂ band at 580–760 cm⁻¹ holds 16–20 % of the emission at 180–300 K, so with N₂–N₂ about a quarter comes back, while our constants give about 0.56 at 180 K and 0.41 at 300 K. Both agree with the worker's 0.26–0.27 and 0.52–0.39. **Not recomputed:** the line-by-line calculation itself, the published models' files.
+- **Accepted:** our longwave is far too opaque in air without vapour, at every temperature: **the fault is dryness, not cold.** +34 W m⁻² at the ground against a reference error of 5. The day side agrees with the published models; the night is 10 K above the warmest of them.
+- **Undecided by the plan's own limits:** how much of the 4.8 K it explains (2.6 ± 0.8 K with the temperature pattern held).
+- **Question 236, ruled:** the sensitivity run R2, **yes**, after both long runs have ended, by its reading fixed in the case header (globe ≤ −2.4 K main cause; > −1 K not; between undecided). It does not count toward the benchmark and its values are no candidate for a default.
+- **Added, saved data only:** how large the same error is in Earth's own dry columns (polar winter, high and dry deserts), because the tuning decision of 26 December depends on it. Limits are committed before the numbers.
+- **Question 237 stays with the owner.** Until it is answered nothing is refitted.
+
 ## Open questions for the owner
 
 Latest ruling each; history in [open-questions.md](progress/open-questions.md), closed ones in
