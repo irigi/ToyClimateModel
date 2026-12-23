@@ -10728,7 +10728,15 @@ For the weight of the raining fraction: 60 % if rain always covered a tenth of t
 ### The three years, prepared and **not started**
 - `cases/bench/q146/gate_rainevap_ifs_t42.toml`: the q142 case with one more key, `reevaporation_form = "ifs_cy41r2"`, and texts.
 - `out/q146/years.sh` (4 threads, nice 10, limit 16 h; refuses if the checksum or an existing run folder is in the way), binary `out/q146/bin/toyclim_q146`. Scoring: `tools/rain_evap_general.py score out/q146/years`, which calls the pair's unchanged rule and writes its own files.
-- Smoke run: follows after this commit.
+
+### Smoke run (5 days, T42, 4 threads; frozen binary `toyclim_q146`, commit da72cfa, sha256 edaa6375…; runs `out/q146/s_*`, not in git; after the expected loss was committed)
+- **Key off: the control's path, bitwise.** Against the binary of the control year (`toyclim_q141`) and that of the finished pair: 749 common files, among them state and restart; three JSON files differ, by the git hash and by an `end_day` line in the budgets that main has added since (with one new file, `heat_ps.npy`). The control
+  year's own snapshot of day 2195 (27 fields) is identical too.
+- **First form on: bitwise as the finished pair's binary**, with the same three exceptions.
+- Second form on: exit 0, no warnings, largest spectral Courant number 0.56 (off 0.57), vertical 0.34 (off 0.36). Atmosphere energy closure −0.016 W/m² (off −0.013), water −2e-4 mm/day (off −3e-4). Budgets close to 2e-17 K/s and 2e-22 s⁻¹; the evaporation term is nowhere negative; heat taken 2.55e6 J per kg. Humidity nowhere negative.
+- For information, not climate (global, mm/day; off, first, second form): large-scale formed 2.74, 2.65, 2.59; evaporated 0, 0.61, **1.39**; convective 0.48, 0.97, **1.73**. Convective rain, which does not evaporate, grows again.
+- 18.6 s per day (off 18.3, first form 19.6): three years about 6 h on a machine as free as now, 9 h as the finished run had it.
+- Checks: `scripts/check` OK (518 passed, 0 failed, 44 ignored and not run); `tools/test_rain_evap_general.py` and `test_rain_evap_pair.py` pass. The scorer called on the finished run returns its known numbers. Two separate codes (Rust and Python) agree to 1e-5 on one mixed column. No separate code review was made.
 
 ### Not done, not known
 - Abel and Boutle's paper was not read; whether its own evaporation equation agrees with ECMWF's print is not known.
