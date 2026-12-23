@@ -10526,7 +10526,7 @@ Share of the land that is BW / BS:
 - The two references differ in the south-west US (6 % against 49 % BW): the model's rain there is below GPCP, yet its classes are nearer to Beck.
 - Central Asia stays mostly neither desert nor steppe (33 % of the land against 94 % in Beck).
 
-**Sampling, found by a check:** the control year classified from every step and from 6-hourly maps differs in 124 cells of 2622, though by less than 0.01 in every number of the table. The single years are therefore all from hourly maps (30 cells from every step); the means of several years are from 6-hourly maps, the only ones there are. The scorecard's own
+**Sampling, found by a check:** the control year classified from every step and from 6-hourly maps differs in 124 cells of 2622, though every share in the table changes by less than 0.01 (steppe area by 0.2 million km²). The single years are therefore all from hourly maps (30 cells from every step); the means of several years are from 6-hourly maps, the only ones there are. The scorecard's own
 loop gives the P5 numbers 0.756 (test), 0.725 (control), 0.708 (`gate_view`).
 
 **2. Day-night range of the 2 m temperature: no change.** Model minus ISD, 35 stations, observed mean 10.34 K:
@@ -10545,7 +10545,7 @@ steppe with little desert. The deserts of inner Asia from the Aral Sea to the Go
 
 **What these records cannot say.** The test has two years, the control one; prescribed sea surface; nothing was retuned with the key on. Köppen classes have sharp limits, so a small change of rain can move a whole cell.
 
-**In plain language.** With evaporating rain the model Earth has about half again as much desert, much closer to the real amount, and most of the new desert is where deserts are. Some is not: the Sahara reaches a little too far south. Inner Asia's deserts are still missing. The difference between day and night does not change: it is still about 3 degrees too small.
+**In plain language.** With evaporating rain the model Earth has half to two thirds more desert, much closer to the real amount, and most of the new desert is where deserts are. Some is not: the Sahara reaches a little too far south. Inner Asia's deserts are still missing. The difference between day and night does not change: it is still about 3 degrees too small.
 
 ## Open questions for the owner
 
