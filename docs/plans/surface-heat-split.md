@@ -55,3 +55,16 @@ Contribution of each class to G = its area × (reference − model). Stated with
 The two runs with rain evaporation (years 8 and 9) are put through A–C unchanged.
 
 Stop and report: an error in the code; a needed source closed; a run needed; free disk < 15 GB.
+
+## Addition, after part A was computed and before any observed value was opened
+- **Reference for B is NOCS v2.0** (Berry & Kent 2009, 2011; NCAR GDEX d260003, open): the same ship observations as
+  ICOADS, corrected for known biases, adjusted to **10 m**, by optimal interpolation, with its own error fields and its own
+  sensible and latent heat flux. Years 1997–2006. Same height as the model's values: 10 m. Raw ICOADS (1991–2020) stays as
+  the second reference. OAFlux (WHOI) was not used: its server's certificate could not be verified.
+- Error of the mean state: the printed total error where the paper or the files give it for the mean; the bias part of the
+  files' error does not average out and is taken as the error of the regional mean.
+- The files' own sensible heat is the reference of the sea gap where they have data; the published land/sea budget is
+  the second.
+- Second published law: COARE 3.5 (NOAA PSL's own code), with the prescribed sea surface once as skin and once as bulk
+  temperature (cool skin computed). The law term is the mean of CAM 3.0 and COARE (skin), its error their half
+  difference.
