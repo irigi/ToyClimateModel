@@ -10472,6 +10472,27 @@ its way except what that relaxation holds back. This agrees with the ruling on q
 
 **In plain language.** Our rule for how fast falling rain dries up was fitted to rain on Earth. It keeps the books right anywhere, but its speed is only trustworthy for water rain in air like ours. On a world with thick air it would dry up too much rain, on one with thin air too little.
 
+## 2026-12-23 (4) — P7: climate classes and day-night range with evaporation of falling rain, two records for question 146 (branch `rain-evap-koeppen`, worktree `tcm-wt-maps`; saved data only, no run)
+
+### Plan, written and committed before looking
+**Records for the owner. They enter no rule and give no verdict; no threshold is set or changed here.** Not blind: the rain of the dry regions in these runs is already known (entry of 2026-12-23), so less desert rain, and hence more desert, is to be expected.
+
+**Years.** With the key: 8 and 9 together and each alone (`out/q142/years`). Without: control year 7 (`out/q141/year`), `gate_view` year 7, years 2–3 (`t42_cand_x81`), years 2–6 (`t42_gate_x81`), and years 4–6 from the last two. A mean of several years is compared with a mean of several, a single year with single years: averaging alone moves cells between classes.
+Single years 2 to 6 are not given: their monthly rain was saved only as means, and the 5-daily snapshots are too few for a month.
+
+**1. Köppen classes.** Code: `tools/koppen.py` (Peel et al. 2007), called as the P5 row in `tools/scorecard.py` calls it, on monthly `tas` and `precip` (**all rain at the ground**, not `precip_ls`). Observed: Beck et al. (2018) at T42, the reference of the P5 row. Beside it the observed temperature and GPCP rain through the same code, as in question 196, to show what the code
+and the T42 grid do on their own. Cells and weights of the P5 row: land fraction ≥ 0.5, a class in Beck, weight area × land fraction.
+- Area of BW and BS [million km²] and their share of the land.
+- Share of the observed BW area that the model also calls BW; the same for BW or BS; and the reverse, the share of the model's BW area that is BW in Beck, so that a model with too much desert does not look good.
+- Agreement of the main class (the number of the P5 row) and of all 30 classes.
+- Regions, boxes of the water budget (`tools/water_budget.py`): Sahara, Arabia, central Asia, Australia, south-west US, southern Africa: share of the land area that is BW and BS.
+- Check: the P5 numbers must come out as the scorecard prints them.
+
+**2. Day-night range of the 2 m temperature.** The measure of the P8 station record (−3.1 K at 35 stations): `tools/dtr_causes.py`, mean over the observed months of (highest − lowest hourly value of a local day), against ISD 2011–2020. The stations of the test and the control hold what it needs. Test against control year 7 and `gate_view` year 7; mean difference to ISD, number of
+stations below ISD, highest and lowest temperature separately; the same for the stations whose cell is class B in Beck. Beside it the P5 row (Sahara, open tropical ocean). Check: `gate_view` must give the known −3.08 K.
+
+**3. Maps:** classes of test, control and Beck side by side.
+
 ## Open questions for the owner
 
 Latest ruling each; history in [open-questions.md](progress/open-questions.md), closed ones in
