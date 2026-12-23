@@ -32,7 +32,7 @@ import numpy as np
 # Units of the fields the map tools read (SPEC.md 9.3.4); others are reported as "?".
 UNITS = {
     "tas": "K", "ts": "K", "tos": "K", "t850": "K", "t250": "K",
-    "precip": "kg m-2 s-1", "precip_conv": "kg m-2 s-1", "precip_ls": "kg m-2 s-1",
+    "precip": "kg m-2 s-1", "precip_conv": "kg m-2 s-1", "precip_ls": "kg m-2 s-1", "precip_evap": "kg m-2 s-1",
     "prsn": "kg m-2 s-1", "evap": "kg m-2 s-1", "mrro": "kg m-2 s-1",
     "u850": "m s-1", "v850": "m s-1", "uas": "m s-1", "vas": "m s-1", "sfcwind": "m s-1",
     "u250": "m s-1", "v250": "m s-1", "uo": "m s-1", "vo": "m s-1",

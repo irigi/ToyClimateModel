@@ -210,7 +210,8 @@ impl Condensable {
 }
 
 /// Large-scale condensation: supersaturation is removed in one physics step, latent heat
-/// warms the air, the condensate falls out immediately (no clouds, no re-evaporation).
+/// warms the air, the condensate falls out immediately (no clouds; evaporation on the way down
+/// is [`super::rain_evaporation`], off by default).
 /// The removal is linearised about the provisional state, TJ16 eq. (2):
 /// C = (q − q_s) / (Δt_p (1 + L² q_s / (c_p R_v T²))).
 /// Diagnostic `precip_ls` \[kg m⁻² s⁻¹\].
@@ -255,6 +256,8 @@ impl ColumnScheme for LargeScaleCondensation {
                 st.add_q(0, k, -c);
                 let m = c * ctx.dp[k] / planet.gravity;
                 st.produce(k, m, fi);
+                st.ls_rain[k] += (1.0 - fi) * m;
+                st.ls_snow[k] += fi * m;
                 precip += m;
                 rain += (1.0 - fi) * m;
                 snow += fi * m;
@@ -269,8 +272,9 @@ impl ColumnScheme for LargeScaleCondensation {
 /// Precipitation fall (SPEC.md §9.4.4): the rain and snow produced in each layer by
 /// convection and condensation are carried down layer by layer. In layers warmer than
 /// T_freeze falling snow melts, cooling the layer by L_f per kg, limited so that the
-/// layer does not cool below T_freeze. Rain does not refreeze; no re-evaporation (off by
-/// default; `reevaporation` is a P5 knob). Hands rain and snow to the surface separately
+/// layer does not cool below T_freeze. Rain does not refreeze. Evaporation on the way
+/// down is a scheme of its own before this one, off by default
+/// ([`super::rain_evaporation`]). Hands rain and snow to the surface separately
 /// (replacing the totals the producing schemes reported). Diagnostics: `prsn` (snowfall
 /// at the surface) and `melt` (snow melted in the column) \[kg m⁻² s⁻¹\].
 pub struct PrecipitationFall {

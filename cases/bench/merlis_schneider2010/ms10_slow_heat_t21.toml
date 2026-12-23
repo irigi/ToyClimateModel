@@ -1,0 +1,79 @@
+# Item 1, night-side heating budget by level (coordinator, 2026-12-22): a measurement, no verdict and no tuning.
+# Continuation of the finished run ms10_slow_lwms from its restart (day 1095) for 730 days, the length of the window its
+# climatology covered, with [climatology] heat_budget = true and the surface fluxes saved. Physics, numerics and
+# planet are those of ms10_slow_lwms_t21.toml, where the sources and the approximations are listed. Run:
+#   toyclim run --config THIS --out OUT --restart .../ms10_slow_lwms/restart
+schema = 2
+description = "Night-side heating budget, continuation: Benchmark item 1, M&S longwave form (C2), z0: P7 scouting: Merlis & Schneider (2010) tidally locked gray aquaplanet, Omega_E/365, T21 L26"
+model = "primitive"
+truncation = 21
+levels = "L26"
+length = "1825day"
+output_every = "365day"
+output_fields = ["ts", "precip", "pw", "ps"]
+initial_condition = { case = "jw06", perturbed = true }
+
+[star]
+t_eff = 5772.0
+luminosity = 0.99984
+mass = 1.0
+
+[orbit]
+semi_major_axis = 0.997723
+eccentricity = 0.0
+obliquity = 0.0
+spin = "synchronous"
+substellar_lon = 270.0
+months = ["all"]
+instellation = 1367.0
+
+[planet]
+preset = "earth"
+name = "ms10-slow"
+
+[atmosphere]
+surface_pressure = 100000.0
+composition = { N2 = 0.7808, O2 = 0.2095, Ar = 0.0093, CO2 = 0.0004 }
+
+[moisture]
+condensable = "water"
+initial = "tj16"
+# vapour-liquid phase change only, constant L (OGS08 eq. 4; M&S §2)
+saturation = "liquid"
+
+[radiation]
+scheme = "gray"
+tau_eq = 1.2
+f_linear = 1.0
+tau_q = 0.01001
+tau_sw = 0.22
+reflectance = 0.0
+lw_form = "merlis_schneider"
+
+[boundary_layer]
+scheme = "kprofile"
+z0_ocean = [5e-3, 1e-5]
+
+[convection]
+scheme = "sbm"
+shallow = "shallower"
+
+[surface]
+geography = "aquaplanet"
+
+[surface.ocean]
+model = "slab"
+mixed_layer_depth = 1.0
+# uniform surface albedo 0.38 (OGS08 §2; M&S §2)
+albedo = 0.38
+initial = "tj16"
+
+# no ice: the papers have only the vapour-liquid phase change and a uniform albedo
+[surface.sea_ice]
+enabled = false
+
+[climatology]
+start = "1095day"
+every = "6h"
+maps = ["ts", "tas", "precip", "evap", "pw", "olr", "asr", "t850", "t500", "u850", "v850", "u200", "shf", "lhf", "rlus", "rlds", "rsds", "sfc_net", "u", "v", "omega", "q"]
+heat_budget = true

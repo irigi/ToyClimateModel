@@ -28,7 +28,7 @@ pub fn transform(name: &str) -> (f64, f64) {
         n if n.starts_with('t') && n[1..].chars().all(|c| c.is_ascii_digit()) && n.len() > 1 => {
             (273.15, 1.0)
         }
-        "precip" | "prsn" | "evap" | "precip_conv" | "precip_ls" => (0.0, 86400.0),
+        "precip" | "prsn" | "evap" | "precip_conv" | "precip_ls" | "precip_evap" => (0.0, 86400.0),
         "huss" | "q" => (0.0, 1000.0),
         // condensed water path in g m⁻² (kg m⁻² values near 1e-5 would be subnormal in f16)
         "clwvi" | "cwp_conv" => (0.0, 1000.0),

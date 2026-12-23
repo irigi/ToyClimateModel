@@ -36,6 +36,16 @@ acceptance). Cases: `cases/bench/merlis_schneider2010/`.
   (polar T_s 240–250 K); Fig. 13a (fast, antisolar section) near-surface air ~245–255 K at |φ| < 60° with closed 250 K
   inversion pockets, 260–270 K at σ 0.5–0.8 at low latitudes, 240–250 K near the poles; Fig. 9a (slow) near-surface just
   under 250 K, 270 K near σ 0.8 and 0.5. No surface flux is printed or plotted for the night side.
+- **Energy carried into the night side, Fig. 10 left (p. 10 of arXiv:1001.5117v1), read 2026-12-22 before any model number was computed.** The curve is
+  the vertical and meridional integral of the moist static energy flux divergence against longitude, in W m⁻². The night side (cos zenith ≤ 0) is the
+  longitude half 0–180°, so the mean of the curve over 0–180° has the averaging area wanted. Read from the vector coordinates of the figure, not by eye:
+  mean convergence 0–180° **239.9 W m⁻² (fast), 221.1 (slow)**; 180–360° −241.8 and −222.9; global mean 0.8 in both.
+  By eq. 4.2 (p. 14: ∇·⟨u h⟩ = F_s + Q_rad, time mean) this equals the night-side outgoing longwave when storage is zero; the paper prints no OLR.
+  - *Normalisation* (the caption says "integral", the unit is W m⁻²; my inference): it is the area-weighted meridional mean. The absorbed sunlight has a
+    kink at the terminators; its slope jump would be 11.6–13.0 W m⁻² per degree for the area mean, 9.4–10.5 for a plain mean over latitude, 23–26 for
+    ∫cos φ dφ; the curves have 11.4–12.3. The curve also integrates to zero over longitude, as an area mean must.
+  - *Reading error e = 5 W m⁻²*, fixed before the comparison: the drawn line's full width is 4.8 W m⁻²; coordinate steps are 1.6, the global
+    residual 0.8. A line graph has no contour interval; half its tick interval (125 W m⁻²) would make any comparison empty.
 - No table of numbers in the paper; the substellar maximum, day/night means and jet speeds are only in figures.
 
 ## What the model can and cannot do (scouting)
@@ -144,3 +154,23 @@ c = N H and c = N H/π (first baroclinic mode of a layer of depth H) are given.
 | half of the shortest wavelength, 180°/M | 8.6° (953 km) | 4.3° (477 km) | 2.1° (235 km) |
 
 In the fast case the equatorial radius spans at least two T21 grid cells; the smaller mid-latitude value (3.9°) is below the T21 spacing, 1.4 T42 cells and 2.8 T85 cells.
+## Turbulent exchange under stable air: the cited sources beside ours (read 2026-12-22; differences only, no change)
+
+M&S name O'Gorman & Schneider (2008, "OGS08", doi:10.1175/2007JCLI2065.1, Caltech repository PDF) for the model details, and that paper
+names Frierson et al. (2006, "FHZ06", J. Atmos. Sci. 63, 2548–2566, doi:10.1175/JAS3753.1, GFDL PDF). OGS08 footnote 1 (p. 3816) says its GCM
+differs from FHZ06 "by using a Monin–Obukhov scheme that allows for an unstable boundary layer" and in "several differences in parameter values".
+OGS08 prints no stability function, no critical Richardson number and no diffusivity formula. So the formulas below are FHZ06's; that M&S used
+the same ones on the stable side is **not established** by what these papers print. Ri_a = bulk Richardson number between surface and lowest level z_a.
+
+| | M&S / OGS08 (printed) | FHZ06 (printed) | ours (`crates/toyclim-core/src/physics/`) |
+|---|---|---|---|
+| Surface exchange, stable | "Drag coefficients are calculated using Monin–Obukhov similarity theory", no formula (OGS08 p. 3817) | C = κ² ln(z_a/z₀)⁻² (1 − Ri_a/Ri_c)² for 0 < Ri_a < Ri_c; C = 0 for Ri_a > Ri_c; Ri_c = 1 (eqs. 13–14, Table 1, p. 2552) | Louis (1979): C = C_N / (1 + 4.7 Ri_a)², no cutoff (`surface_flux.rs` 38, 96, 102–112). Ratio to neutral, FHZ06 / ours: Ri_a 0.1: 0.81 / 0.46; 0.3: 0.49 / 0.17; 0.5: 0.25 / 0.089; 1: 0 / 0.031 |
+| Gustiness in the surface wind | 1 m s⁻¹, "additive" (OGS08 p. 3817) | none (p. 2553) | 1 m s⁻¹, added in quadrature (`boundary_layer.rs` 186–187; default `surface_flux.rs` 76); also in Ri(z) (`boundary_layer.rs` 218) |
+| Boundary-layer height h | "dynamically determined" (OGS08 p. 3817) | lowest height where Ri(z) = g z [Θ_v(z) − Θ_v(z_a)] / Θ_v(z_a) / v(z)² exceeds Ri_c (eq. 16, p. 2553) | the same with Ri_c = 1 (`boundary_layer.rs` 213–225) |
+| Diffusivity for z < f_b h, stable | "k-profile scheme, similar to that of Troen and Mahrt (1986)" (OGS08 p. 3817) | K_b = κ u_a √C z [1 + (Ri/Ri_c) ln(z/z₀) / (1 − Ri/Ri_c)]⁻¹ (eq. 20, p. 2553) | the same form (`boundary_layer.rs` 228–239), but u_a √C holds the Louis C above; 0 for Ri_a ≥ 1 |
+| Diffusivity for f_b h < z < h | not printed | K_b(f_b h) (z/f_b h) [1 − (z − f_b h)/((1 − f_b) h)]² (eq. 18, p. 2553) | the same, f_b = 0.1 (`boundary_layer.rs` 240–248) |
+| Diffusivity above h | not printed | zero: K goes "to zero at the top of the boundary layer" (p. 2553) | zero (`background_k` = 0, `boundary_layer.rs` 58, 250) |
+
+**The difference on the stable side:** for the same Ri_a our surface exchange coefficient is 1.7 to 2.9 times smaller than FHZ06's between Ri_a 0.1 and
+0.5, equal near 0.8, and above 1 it keeps about 3 % of the neutral value where FHZ06 has no exchange at all. √C in K carries the same difference
+(a factor 0.59–0.76 between 0.1 and 0.5). The height rule, the profile and the zero above h are the same.

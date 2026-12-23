@@ -286,6 +286,11 @@ enum WorldCmd {
         /// Smoothing length of the crust type in cell spacings (default: the chosen one).
         #[arg(long)]
         coast_sigma: Option<f64>,
+        /// Question 203 (c), a measurement: hold the coasts step's volumes with a smooth weight that
+        /// falls from 1 at the bare margin to 0 at this many cell spacings, in place of the global
+        /// factors (default: the global factors).
+        #[arg(long)]
+        coast_hold_width: Option<f64>,
         /// Diagnostic: do not restore the cell means during step c.
         #[arg(long)]
         no_restore_means: bool,
@@ -470,6 +475,7 @@ fn main() -> Result<()> {
                     coast_beta,
                     coast_amplitude,
                     coast_sigma,
+                    coast_hold_width,
                     threads,
                 },
         } => {
@@ -489,6 +495,10 @@ fn main() -> Result<()> {
             }
             if let Some(v) = coast_sigma {
                 cs.sigma = v;
+            }
+            if let Some(v) = coast_hold_width {
+                anyhow::ensure!(v > 0.0, "--coast-hold-width: a width > 0 in cell spacings");
+                cs.hold_width = Some(v);
             }
             let steps = match steps.as_str() {
                 "a" => Steps::A,
@@ -1041,6 +1051,19 @@ fn check_restart_numerics(stored: &serde_json::Value, config: &Config) -> Result
 }
 
 fn run_model(config: &Config, out: &Path, restart_dir: Option<&Path>) -> Result<()> {
+    // before anything is written to `out`: the refused run must leave the earlier segment as it is
+    let clim_dir = out.join("climatology");
+    if config.climatology.as_ref().is_some_and(|c| {
+        (c.heat_budget && clim_dir.join("heat_budget.json").exists())
+            || (c.vapour_budget && clim_dir.join("vapour_budget.json").exists())
+    }) && restart_dir.is_some()
+    {
+        bail!(
+            "{} holds the heating or vapour budget of an earlier segment, which does not continue \
+             through a restart: continue into a new --out",
+            clim_dir.display()
+        );
+    }
     let planet = config.planet.resolve()?;
     let mut model = build_model(config).map_err(anyhow::Error::msg)?;
     if let Some(dir) = restart_dir {
@@ -1132,7 +1155,7 @@ fn run_model(config: &Config, out: &Path, restart_dir: Option<&Path>) -> Result<
         }
         None => None,
     };
-    let clim_dir = out.join("climatology");
+    let mut budget_months: Option<clim_io::BudgetMonths> = None;
     let mut clim = match &config.climatology {
         Some(c) => {
             let every = (c.every.seconds() / config.dt.seconds()).round() as u64;
@@ -1154,6 +1177,31 @@ fn run_model(config: &Config, out: &Path, restart_dir: Option<&Path>) -> Result<
                 if let Some(e) = &c.energy_flux {
                     cl.enable_energy_flux(model.as_ref(), &e.pressures_hpa)
                         .map_err(anyhow::Error::msg)?;
+                }
+                match &cl.calendar {
+                    Some(cal) if c.heat_budget || c.vapour_budget => {
+                        let on = (c.heat_budget, c.vapour_budget);
+                        let b = clim_io::BudgetMonths::new(
+                            model.as_mut(),
+                            cal.clone(),
+                            c.start.seconds(),
+                            on,
+                            &clim_dir,
+                        );
+                        budget_months = Some(b.map_err(anyhow::Error::msg)?);
+                    }
+                    _ => {
+                        if c.heat_budget {
+                            model
+                                .enable_heat_budget(c.start.seconds())
+                                .map_err(anyhow::Error::msg)?;
+                        }
+                        if c.vapour_budget {
+                            model
+                                .enable_vapour_budget(c.start.seconds())
+                                .map_err(anyhow::Error::msg)?;
+                        }
+                    }
                 }
                 if c.moisture_budget {
                     model
@@ -1202,6 +1250,9 @@ fn run_model(config: &Config, out: &Path, restart_dir: Option<&Path>) -> Result<
         if let Some(c) = clim.as_mut() {
             c.maybe_sample(model.as_ref());
         }
+        if let Some(b) = budget_months.as_mut() {
+            b.after_step(model.as_mut(), &clim_dir, s == total)?;
+        }
         if let Some(w) = weather.as_mut() {
             if w.maybe_sample(model.as_ref()).map_err(anyhow::Error::msg)? {
                 weather_io::write_chunk(w, &weather_dir)?;
@@ -1242,6 +1293,14 @@ fn run_model(config: &Config, out: &Path, restart_dir: Option<&Path>) -> Result<
             }
             if let Some(c) = &clim {
                 clim_io::write(c, &clim_dir, model.grid().nlon)?;
+                if budget_months.is_none() {
+                    if let Some(b) = model.heat_budget() {
+                        clim_io::write_heat_budget(&b, &clim_dir)?;
+                    }
+                    if let Some(b) = model.vapour_budget() {
+                        clim_io::write_vapour_budget(&b, &clim_dir)?;
+                    }
+                }
                 if let Some(b) = model.moisture_budget() {
                     fs::write(
                         clim_dir.join("moisture_budget.json"),
@@ -1261,8 +1320,21 @@ fn run_model(config: &Config, out: &Path, restart_dir: Option<&Path>) -> Result<
                 .and_then(|h| h.get("vertical_courant_last"))
                 .map(|p| format!("  vertical {}", courant_text(&p["value"])))
                 .unwrap_or_default();
+            // the run-health number (`primitive::health`, the one the stability limit and the
+            // abort use): the largest of the run so far, not the last step's
+            let spectral = h
+                .as_ref()
+                .and_then(|h| h.get("courant_max"))
+                .map(|p| {
+                    format!(
+                        "  spectral Courant {} (largest so far)",
+                        courant_text(&p["value"])
+                    )
+                })
+                .unwrap_or_default();
+            // |u| / cos φ · Δt / Δx on the grid at this step, not a stability measure here
             log::info!(
-                "step {s:>7}  day {:>9.3}  max Courant {courant:.3}{vertical}",
+                "step {s:>7}  day {:>9.3}  grid zonal Courant {courant:.3}{spectral}{vertical}",
                 model.time() / 86400.0
             );
             if let Some(h) = &h {

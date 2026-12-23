@@ -27,7 +27,8 @@ def aqua(name, day0=20):
     c = d + '/climatology/'
     clim = ''
     if os.path.exists(c + 'mean_precip.npy') and json.load(open(c + 'sums.json'))['count'] > 0:
-        p, pl = np.load(c + 'mean_precip.npy'), np.load(c + 'mean_precip_ls.npy')
+        p = np.load(c + 'mean_precip.npy')
+        pl = p - np.load(c + 'mean_precip_conv.npy')  # at the ground: precip_ls is what forms
         lat, w = wlat(p.shape[0])
         clim = f"rain {gmean(p,w)*86400:5.2f} mm/d, ls share {gmean(pl,w)/gmean(p,w):.2f}, wettest mean cell {p.max()*86400:5.0f}"
     print(f"{name:12} {'CRASH day %.2f' % days[-1] if crash else 'ok to day %.0f' % days[-1]:16} "
@@ -46,7 +47,7 @@ def earth_year(r, y):
     pr = g('precip') * 86400
     return dict(rain=G(pr), sw_cre=G(g('asr') - g('asr_cs')), lw_cre=G(g('olr_cs') - g('olr')),
                 net_toa=G(g('asr') - g('olr')), rain_trop_land=float((pr * W)[trop].sum() / W[trop].sum()),
-                ls_share=G(g('precip_ls')) / G(g('precip')), release=float(np.nan))
+                ls_share=1 - G(g('precip_conv')) / G(g('precip')), release=float(np.nan))
 
 def earth():
     keys = ['rain', 'rain_trop_land', 'sw_cre', 'lw_cre', 'net_toa', 'ls_share']
