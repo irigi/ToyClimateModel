@@ -10821,6 +10821,18 @@ The rule of "Question 142 (ii)" finds a cause and has no upper side: a form that
 - To the owner the form is called "more general in pressure and temperature; drops, fall speed and snow still Earth", not "the general one". With it goes the sentence that ECMWF's own code appears to run half the printed rate.
 - Possible next steps, listed and not ordered: gravity in the fall speed (Loftus and Wordsworth 2021, doi:10.1029/2020JE006653), and gas properties from the planet's own gas.
 
+## 2026-12-23 (13) — Owner's order: two measurements for the failed planet tests, beside the preparation (coordinator; branch `coord-rulings-2026-12-23`)
+
+**Owner, 2026-12-23:** (step 3) how heat reaches the ground on the night side, and (step 4) the CO₂ warming in very cold air, may be measured now from saved data, or with short runs once tonight's two runs have finished, as long as no default, criterion or tuned constant changes. The findings come to the owner together with the tuning decision on 26 December.
+**The choice of what to repair stays the owner's.** For step 3 also: does the same process explain why Earth's nights are too warm while the tidally locked night side is too cold? The signs are opposite; if one cause cannot explain both, it is said plainly.
+
+**How it is carried out (coordinator).**
+- Step 3 in `tcm-wt-physfix3`, new branch `night-coupling` from main, questions 233 and 234. Items 1 and 9 and the gate Earth's nights. Step 4 in `tcm-wt-physfix`, new branch `cold-co2` from main, questions 236 and 237. THAI Ben 1. Both finish by 2026-12-25 20:00.
+- **Before the numbers:** each worker commits a short plan with the quantity, the reference, its reading error, and what each outcome would mean, "undecided" included. A comparison with a paper is made only for the same quantity.
+- **Until both long runs have ended:** saved data only, at most 2 threads each, no builds of the model. After that: short runs, each at most 2 hours, at most 4 threads per worker, planned and committed before they start. Existing keys may be set in a case of its own; a new key may only write output. No new physics scheme, no change of a constant, no run chosen after a result to improve it.
+- No benchmark changes its status by these measurements. Nothing is repaired or proposed as a default. A possible repair is named with its cost and what it would touch, not built.
+- Known before the start: at Earth's stations 29 % of the missing day-night range is a night too warm, 71 % a day too cool (entry "2026-12-21 — DTR"). Items 1 and 9 use gray radiation, Ben 1 is dry with band radiation.
+
 ## Open questions for the owner
 
 Latest ruling each; history in [open-questions.md](progress/open-questions.md), closed ones in
