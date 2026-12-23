@@ -10869,6 +10869,13 @@ Worker's entry "2026-12-23 (2)" on branch `cold-co2` (3784dc8); limits committed
 - Weak point: the line-by-line code sends 5–8 W m⁻² less to the ground than RRTMG in moist air, cause not tested.
 - Nothing is repaired. R2 waits for the end of both long runs.
 
+**Addition to (17), 2026-12-23 21:20: the CO₂ number recomputed by the coordinator, and the advisor's answer.**
+- Doubled CO₂, clear sky, at the top, gate Earth: ours 4.29 W m⁻² with the older tool (`tools/co2_forcing.py`, 6 snapshots, 6144 columns); RRTMG 3.25, 3.42 and 3.45 on 3 snapshots with 64 columns each (own sampling, one per latitude, area-weighted). The worker had 4.32 and 3.39. **Confirmed: about 27 % too strong.** The tool's own RRTMG half was not finished: it timed out.
+- The excess depends on the state: +9 % on the P4 ocean planet at 400 ppm, +29 % on its warmer 800 ppm state. "+8 %/+29 %" of question 11 was accepted from those.
+- **No saved run gives the forcing with the stratosphere adjusted:** the slab pair does not start from a common state. The old pair with fixed sea surface (`cases/archive/bench/p4_review/fx_s400_c800_t21.toml`) belongs to defaults since replaced. A new one (one gate year with 800 ppm, about 3 h) is **not ordered**: it is outside the owner's order (cold air) and above the limit of 2 h.
+- **Advisor (advice, not a decision):** the longwave repair before the tuning, as work of its own with Earth frozen; it moves the tuning by **about a week, not a day**. Pass rule in four parts, fixed before any fit: dry columns, moist columns no worse than today, doubled-CO₂ forcing at the top and at the tropopause, cooling above 50 hPa. Reference: RRTMG for moist columns inside its tables, line-by-line for dry ones, both between.
+  The alternative named beside it: tune now, with a CO₂ response known to be wrong and a second tuning later. Tonight's rain and cloud verdicts hold either way.
+
 ## Open questions for the owner
 
 Latest ruling each; history in [open-questions.md](progress/open-questions.md), closed ones in
