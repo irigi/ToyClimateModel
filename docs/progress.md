@@ -10801,6 +10801,26 @@ The owner approved the list before it was carried out. Free disk 43 → 73 GB.
 - **Kept:** every branch (all were on main, except `q50-records`, whose three commits are only in the local repository); the papers and the sea-floor age file from the relief and plates folders, copied to `ToyClimateModel/out/papers` and compared byte for byte.
 - A new session on one of the deleted lines makes a new worktree from its branch or from main.
 
+## 2026-12-23 (12) — Coordinator rulings on questions 147 and 148 (cloud water, pass rule and go), and one record added for the second rain form (branch `coord-rulings-2026-12-23`; neither result exists)
+
+After the advisor's answer of this evening. The advisor judged the cloud rule without being told the five-day numbers. **The coordinator had seen them** (cloud water 105 against 56 g m⁻², shortwave cloud effect −64 against −51 W m⁻²) when ruling. The rule was committed at 17:19 (344731b), before the first five-day output (18:04).
+
+### Question 147, ruled: the proposed rule (branch `cloud-water-146`, b7fba44) stands, with one change and three things to print
+Checked: the rule run on the control year passes; the limits come from SPEC.md, `docs/tuning.md` and saved runs of the present scheme; closure was the only thing added to the tool after 17:19.
+- **A, C1, C2, C3: as proposed, no limit changed.** "Within reach" keeps its strict meaning: one single set of the five cover knobs, inside its ranges. An expected underestimate of the reach is not counted in the prototype's favour after the result. The prototype's own constants stay out of the reach: no published threshold below 0.25 g/kg is known.
+- **B, changed before the run:** cloud water of **July to December** of year 8 against year 7, limit 2.3 % unchanged. Year 7 is the spin-up year with the soil still adjusting, and the limit is the range between spun-up years, so March to December could fail on the spin-up alone. March to December is printed beside it. A failure of B alone is read as "not shown steady".
+- **Printed with the verdict:** (i) the share of knob sets that reach; (ii) the largest cloud cover among them. **If it is below the control's 0.566, the verdict reads "within reach only with less cloud than now"** (observed about 0.67); (iii) ice water, not judged.
+- **Checked in the code by the coordinator, on the advisor's question:** the rain and snow thresholds are compared with the water inside the cloud (cell mean over cover, `clouds/water.rs`, `rates(x / a, …)`), as the source has it.
+- PASS lets #65 join the tuning that is put to the owner. It is not a merge and not a default. NOT PASSED: #65 goes back to waiting.
+
+### Question 148, ruled: two model years, the first discarded, the second scored
+This is the owner's one-year check with its spin-up. **Go:** 4 threads, limit 14 h, frozen binary, once. No second run, no changed limit after the result.
+
+### Second rain form: one record beside the verdict, defined before the result
+The rule of "Question 142 (ii)" finds a cause and has no upper side: a form that leaves the driest land far too dry could still read "Main cause". Therefore, **without a limit and without a word in the verdict**, |ln(rain / GPCP)| is reported for the driest class below 60° and for all land, for the control, the first and the second form, from the same means as the verdict. Smaller is nearer to the observed rain.
+- To the owner the form is called "more general in pressure and temperature; drops, fall speed and snow still Earth", not "the general one". With it goes the sentence that ECMWF's own code appears to run half the printed rate.
+- Possible next steps, listed and not ordered: gravity in the fall speed (Loftus and Wordsworth 2021, doi:10.1029/2020JE006653), and gas properties from the planet's own gas.
+
 ## Open questions for the owner
 
 Latest ruling each; history in [open-questions.md](progress/open-questions.md), closed ones in
