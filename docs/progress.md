@@ -10260,6 +10260,27 @@ Case `ks15_rot1_dt5_p2_t42`, started 2026-12-21 21:53, ended 2026-12-22 17:46: r
 
 **Not done:** no figure, no change to a case, a criterion or a default.
 
+## 2026-12-23 — P7: evaporation of falling rain, the result checked and accepted: "Main cause"; the monsoon is mostly a shift (coordinator; branch `coord-rulings-2026-12-22c`)
+
+Checked against `rain-evaporation` at bf0f09c, pushed: exit 0, 1095.75 days, no warnings; the scoring rule untouched since the start (the one later change before the start adds a printout). I ran the scoring again: the same numbers.
+
+**Ruled: the verdict stands as the fixed rule gives it, "Main cause".** Rain of the driest class below 60° 181 mm/yr (limit 233), rainless-day humidity +0.017 (limit +0.024), 0.72 ± 0.11 of the excess gone. One run, two scored years, prescribed sea surface. The key stays off; the default is the owner's decision.
+
+**The monsoon, looked at by me after the result (enters no rule).** June–August rain [mm/day], from the saved monthly maps:
+
+| | test | control | saved years 2–3, 2–6 | GPCP |
+|---|---|---|---|---|
+| India, 10–25°N 70–90°E (the box of the P5 row) | 24.3 | 12.5 | 15.3, 15.4 | 8.8 |
+| south of it, 0–10°N 60–100°E | 5.2 | 9.6 | 9.0, 9.3 | 5.0 |
+| east of it, 10–25°N 90–112°E | 16.1 | 18.6 | 21.1, 19.9 | 10.8 |
+| all of it, 0–30°N 60–112°E | 11.5 | 10.8 | 11.7, 11.5 | 6.7 |
+
+- Over the whole region the rain hardly changes; it is 1.6 to 1.7 times GPCP in every run. With evaporation more of it falls over India and less south and east of it. So "the monsoon doubles" holds for the box, not for the region. The rain excess over South Asia is older than the key.
+- Error of the global seasonal rain map against GPCP (rms, mm/day), test, control, saved years: June–August 2.40, 2.62, 2.41, 2.31; December–February 1.77, 2.11, 1.82, 1.79. The control is one year and the test two, so only the comparison with the saved years is fair: no clear change.
+- The cause of the shift is not known.
+
+**Next (worker of the rain line), no new 3-D run:** the PR of `rain-evaporation`, off by default; then, from the saved years only, why the summer rain moves onto India (new question 144 if one is needed).
+
 ## Open questions for the owner
 
 Latest ruling each; history in [open-questions.md](progress/open-questions.md), closed ones in
