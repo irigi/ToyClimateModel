@@ -10405,6 +10405,10 @@ Checked against `rain-evaporation` at bf0f09c, pushed: exit 0, 1095.75 days, no 
 other summer monsoons, the moisture import and the daily rain), and a paragraph from the sources on which atmospheres the formula and its k_e are valid for. Neither needs a run. k_e is not adjusted outside a logged Earth tuning. No benchmark is run with the key on before the owner decides.
 
 **Merge order, 2026-12-23:** #151 (`rain-evaporation`, head ab37336) to the merger session: merge commit, branch kept. Checked: both CI checks green; in the model only the new scheme, off by default; no default, criterion, SPEC.md or tuning file changed. The South Asia numbers above were reproduced by the worker with its own code.
+#151 merged the same night as f2b86e5, main's check passed.
+
+**Ruled, the summer rain over India (branch `south-asia-rain`, dcd1527; plan committed at 8f153b5 before the numbers): accepted, the saved years do not decide the cause.** The extra rain (+9.6 ± 1.3 mm/day) is imported moisture, not local recycling; no earlier onset; no sign of storms of single cells; of the four other summer monsoons West Africa
+and Central America get clearly less rain, nearer to GPCP, and two are not separable: India is the exception. The deciding runs (pairs from 1 May; the key on only inside or outside the box) are **not ordered**: the switch's verdict does not hang on them, and the monsoon belongs to a tuning, if the owner orders one. It is listed as an open cost of the key.
 
 ## Open questions for the owner
 
