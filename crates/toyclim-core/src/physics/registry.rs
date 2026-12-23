@@ -41,7 +41,9 @@ const TJ16_KEYS: &[&str] = &[
     "tau_convection",
     "rh_convection",
     "deep_requires_pt",
+    "deep_closure",
     "bl_trigger_rh",
+    "release_cape",
 ];
 const GRAY_FORCING_KEYS: &[&str] = &[
     "type",
@@ -86,6 +88,25 @@ pub(super) fn sbm(
             }
         },
     };
+    let deep_requires_pt = boolean(t, "deep_requires_pt", true)?;
+    let deep_closure = match t.get("deep_closure") {
+        None => DeepClosure::ShiftT,
+        Some(v) => match v.as_str() {
+            Some("shift_t") => DeepClosure::ShiftT,
+            Some("lengthen_tau_q") if deep_requires_pt => DeepClosure::LengthenTauQ,
+            Some("lengthen_tau_q") => {
+                // P_T <= 0 leaves no positive time scale for the humidity
+                return Err("[convection] deep_closure = \"lengthen_tau_q\" needs \
+                            deep_requires_pt = true"
+                    .into());
+            }
+            _ => {
+                return Err(format!(
+                    "[convection] deep_closure = {v}: expected \"shift_t\" or \"lengthen_tau_q\""
+                ))
+            }
+        },
+    };
     let keep = num(t, "keep_lowest", 0.0)?;
     if keep < 0.0 || keep.fract() != 0.0 {
         return Err(format!(
@@ -95,13 +116,25 @@ pub(super) fn sbm(
     if keep > 0.0 && shallow != Shallow::None {
         return Err("[convection] keep_lowest needs shallow = \"none\"".into());
     }
+    let release = num(t, "release_cape", 0.0)?;
+    if !(release.is_finite() && release >= 0.0) {
+        return Err(format!(
+            "[convection] release_cape = {release}: expected 0 (off) or a CAPE in J/kg"
+        ));
+    }
+    if release > 0.0 && keep > 0.0 {
+        // the release mixes down to the surface; keep_lowest is a diagnostic switch
+        return Err("[convection] release_cape cannot be combined with keep_lowest".into());
+    }
     Ok(SimplifiedBettsMiller {
         cond: cond.clone(),
         tau: 1.0 / rate(t, tau_key, 1.0 / 7200.0)?,
         rh_ref: num(t, rh_key, 0.7)?,
         shallow,
-        deep_requires_pt: boolean(t, "deep_requires_pt", true)?,
+        deep_closure,
+        deep_requires_pt,
         keep_lowest: keep as usize,
+        release_cape: release,
         bl_trigger_rh: {
             let r = num(t, "bl_trigger_rh", 0.85)?;
             if !(0.0..1.0).contains(&r) {

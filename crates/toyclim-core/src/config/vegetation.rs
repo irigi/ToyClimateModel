@@ -7,7 +7,7 @@ use serde::{Deserialize, Serialize};
 /// "diagnosed" (default) | "map:<file>"; `coupling` "asynchronous" (default) | "synchronous";
 /// for the asynchronous coupling `years` (2), `relaxation` (1), `tolerance` (0.01) and
 /// `max_iterations` (20); `tree_form` "brovkin1997" (default) | "gdd_a11" (module doc of
-/// `surface::vegetation`).
+/// `surface::vegetation`); `init_at_restart` (false; 3-D only, see the field).
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct VegetationConfig {
@@ -27,6 +27,11 @@ pub struct VegetationConfig {
     pub max_iterations: usize,
     #[serde(default = "default_tree_form")]
     pub tree_form: String,
+    /// 3-D only: a restart without vegetation (a run that had it off) starts the vegetation
+    /// from `init` and a new climatology at the restart time. Off by default, so such a
+    /// restart is refused rather than silently started bare (guide step 4).
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub init_at_restart: bool,
 }
 
 fn default_mode() -> String {

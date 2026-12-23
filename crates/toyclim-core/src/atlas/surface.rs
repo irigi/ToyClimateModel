@@ -77,6 +77,25 @@ fn f3(c: [u8; 3]) -> [f32; 3] {
     c.map(|x| x as f32)
 }
 
+/// Optical depth over which a cloud reflects half the light, in [`cloud_reflection`] (as in
+/// `tools/detail_prototype.py`).
+pub const REFLECT_HALF: f64 = 7.7;
+
+/// Visible optical depth per unit of condensed water path \[m² kg⁻¹\] for droplets of effective
+/// radius `r_liquid` \[µm\]: τ = 3 W / (2 ρ_w r_e). Ice is counted as liquid (`clwvi` holds
+/// both and does not tell them apart).
+pub fn tau_per_water(r_liquid: f64) -> f64 {
+    1.5 / (1000.0 * r_liquid * 1e-6)
+}
+
+/// The planet view's cloud reflection (display only): cover c times τ / (τ + 7.7), τ from the
+/// cloud water W \[kg m⁻²\]: at a point of the drawn detail, or of a model cell in the smooth
+/// view at "Now".
+pub fn cloud_reflection(cover: f64, water: f64, r_liquid: f64) -> f64 {
+    let tau = tau_per_water(r_liquid) * water.max(0.0);
+    cover * tau / (tau + REFLECT_HALF)
+}
+
 /// Whether a month is in the growing season (warm enough, not arid).
 pub fn growing(t: f32, p: f32) -> bool {
     t > 5.0 && p >= 2.0 * t

@@ -46,6 +46,8 @@
 pub mod climate;
 pub mod cover;
 #[cfg(test)]
+mod restart_tests;
+#[cfg(test)]
 mod tests;
 #[cfg(test)]
 mod tree_form_tests;

@@ -48,7 +48,7 @@ fn conserves_water_and_energy() {
     let s = scheme();
     let c = s.cover.cond.clone();
     let mut r = Rand(7);
-    let mut wet = 0;
+    let (mut wet, mut wmax, mut emax) = (0, 0.0f64, 0.0f64);
     for i in 0..600 {
         let dt = [60.0, 1200.0, 2400.0, 7200.0][i % 4];
         let om: Vec<f64> = (0..L).map(|_| 4.0 * (r.next() - 0.5)).collect();
@@ -96,6 +96,8 @@ fn conserves_water_and_energy() {
         );
         let e = e1 - e0 - c.latent_heat_fusion * sfc.snow * dt;
         assert!(e.abs() < 1e-5, "energy {i}: {e:e} J/m²");
+        wmax = wmax.max((w1 - w0 + out).abs());
+        emax = emax.max(e.abs());
         // the diagnostics add up to the precipitation that reaches the surface
         let p = d[d.len() - 2] + conv;
         assert!((p * dt - out).abs() < 1e-10);
@@ -110,6 +112,9 @@ fn conserves_water_and_energy() {
         );
         wet += usize::from(path > 1e-3);
     }
+    eprintln!(
+        "largest residual per step: {wmax:.1e} kg/m², {emax:.1e} J/m²; {wet} columns with cloud"
+    );
     assert!(wet > 300);
 }
 
@@ -170,6 +175,10 @@ fn steady_ascent_balance() {
         }
     }
     let want = lo / dp * om;
+    eprintln!(
+        "steady ascent: supply / parcel − 1 = {:.2e}",
+        sup / want - 1.0
+    );
     assert!(
         (sup / want - 1.0).abs() < 0.01,
         "supply {sup:e}, parcel {want:e}"
@@ -179,6 +188,10 @@ fn steady_ascent_balance() {
     assert!(
         (loss / sup - 1.0).abs() < 1e-3,
         "loss {loss:e}, supply {sup:e}"
+    );
+    eprintln!(
+        "rain / supply − 1 = {:.1e}, condensate {x:.3e}",
+        loss / sup - 1.0
     );
     assert!((1e-4..2e-3).contains(&x), "condensate {x:e}");
 }
@@ -194,13 +207,13 @@ fn decay_and_step_size() {
         let (b, _) = ascent(&s, t, 0.0, 1200.0, h, x0);
         let (b2, _) = ascent(&s, t, 0.0, 2400.0, h, x0);
         assert!(a > 0.0 && a < x0);
-        println!("T {t}: x0 {x0:e} -> dt 60 s {a:e}, 1200 s {b:e}, 2400 s {b2:e}");
+        eprintln!("T {t}: x0 {x0:e} -> dt 60 s {a:e}, 1200 s {b:e}, 2400 s {b2:e}");
         // error of the water left, as a share of the start (the rest decays within a step or two
         // for ice, so a ratio of the small remainders says little)
         assert!((b - a).abs() < 0.05 * x0 && (b2 - a).abs() < 0.07 * x0);
         let (c, _) = ascent(&s, t, -0.1, 60.0, h, 0.0);
         let (d, _) = ascent(&s, t, -0.1, 2400.0, h, 0.0);
-        println!("T {t}: ascent 2 h, dt 60 s {c:e}, 2400 s {d:e}");
+        eprintln!("T {t}: ascent 2 h, dt 60 s {c:e}, 2400 s {d:e}");
         assert!((d / c - 1.0).abs() < 0.1);
     }
     // saturated air that is warmed by sinking holds more vapour: the next step it is
@@ -276,6 +289,10 @@ fn fast_conversion_is_the_old_rain() {
         &mut w,
     );
     let p = d[d.len() - 2];
+    eprintln!(
+        "instant rain-out / present scheme − 1 = {:.2e}",
+        p / e[0] - 1.0
+    );
     // the two differ only by the heat of fusion (released after, not during, condensation)
     assert!((p / e[0] - 1.0).abs() < 0.02, "{p:e} {:e}", e[0]);
 }

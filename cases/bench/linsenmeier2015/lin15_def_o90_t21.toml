@@ -1,0 +1,85 @@
+# Benchmark item 7, obliquity, ACCEPTANCE RUN on the current default model (coordinator ruling R2 of 2026-12-20:
+# a benchmark is judged on the default model; star_bands and separate near-IR cloud bands became defaults by Earth
+# tuning, not by any fit on Linsenmeier). Copy of lin15_e00o60_t21.toml (the obliquity benchmark case, owner decision
+# on question 42) with only the obliquity changed to 90 deg (and its name). Binary: origin/main abfcd17, release.
+# Linsenmeier, Pascale & Lucarini (2015), Planet. Space Sci. 105, 43-59 (arXiv:1401.5323), notes docs/papers/linsenmeier2015.md.
+# Paper at this obliquity: equator ~296 K, poles ~317 K (pole - equator ~ +21 K), polar annual range ~312-327 K (Fig. 3 left, ±2 K).
+# Earlier record: 2026-12-13, older model: humidity abort on day 1581.9, recorded NOT MET (owner, question 42); with the star_bands key (2026-12-16, case q43/lin15_e00o90_star_bands, 2520 d, no ice-albedo key): equator 281.4 K, poles 311 K.
+# Criterion (SPEC.md §9 P7 item 7; series of five cases 0, 23.5, 54, 60, 90 deg): at 90 deg the annual-mean equator is
+# colder than the poles and the seasonal cycle is extreme; the meridional gradient changes sign near 54 deg. Read as:
+# annual-mean pole - equator (two outermost rows minus the two equatorial rows, years 6-10) < 0 at 0 and 23.5 deg,
+# > 0 at 60 and 90 deg, and the linear interpolation between neighbouring obliquities crosses zero within 54 ± 6 deg
+# (P-2, one model other physics, ±6 deg); at 90 deg the polar annual range (monthly zonal means) is recorded against
+# the paper's ~15 K. Values are recorded against Fig. 3 with ±6 K (P-2), not part of the sign criterion.
+# EXPECTED before the run (committed first; expectation, not measurement): pole - equator positive (+25 to +30 K); equator about 280-285 K (cold, as with the key in 2026-12-16); polar annual range larger than 10 K; no humidity abort expected (the key that let it finish is now the default).
+#
+schema = 2
+description = "P7 item 7 acceptance (defaults): Linsenmeier et al. (2015) aquaplanet, obliquity 90°, 50 m slab, T21 L26"
+model = "primitive"
+truncation = 21
+levels = "L26"
+length = "3600day"
+output_every = "360day"
+output_fields = ["ts", "precip", "sic", "clt", "ps"]
+initial_condition = { case = "jw06", perturbed = true }
+
+[star]
+t_eff = 5772.0
+luminosity = 0.98374
+mass = 1.0
+
+[orbit]
+semi_major_axis = 0.990384
+eccentricity = 0.0
+obliquity = 90.0
+spin = "free"
+diurnal = true
+year = "360day"
+instellation = 1365.0
+
+[planet]
+preset = "earth"
+name = "lin15-o90"
+radius = 6300000.0
+gravity = 9.81
+rotation_rate = 7.29e-5
+
+[atmosphere]
+surface_pressure = 100000.0
+composition = { N2 = 0.7808, O2 = 0.2095, Ar = 0.0093, CO2 = 0.00038 }
+
+[moisture]
+condensable = "water"
+initial = "tj16"
+
+[radiation]
+scheme = "semigray"
+
+[clouds]
+scheme = "diagnostic"
+
+[boundary_layer]
+scheme = "kprofile"
+
+[convection]
+scheme = "sbm"
+
+[surface]
+geography = "aquaplanet"
+ice_snow_albedo = 0.7
+
+[surface.ocean]
+model = "slab"
+mixed_layer_depth = 50.0
+albedo = 0.069
+initial = "tj16"
+
+[surface.sea_ice]
+enabled = true
+max_thickness = 3.0
+
+[climatology]
+start = "1800day"
+every = "6h"
+monthly = true
+maps = ["ts", "tas", "precip", "evap", "pw", "olr", "asr", "rsdt", "clt", "sic", "t850", "u850", "u200"]

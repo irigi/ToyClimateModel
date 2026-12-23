@@ -21,7 +21,7 @@ pub mod spectrum;
 pub mod star_bands;
 mod star_bands_table;
 
-pub use gray::{Clouds, GrayRadiation};
+pub use gray::{Clouds, GrayRadiation, LwForm, SwPath};
 
 use super::column::{ColumnCtx, ColumnScheme, ColumnState, SurfaceExchange, Workspace};
 use cloud_optics::CloudOpticsParams;
@@ -358,6 +358,7 @@ impl ColumnScheme for TwoStream {
             let sw = f.sw_net[k] - f.sw_net[k + 1];
             let lw = (f.lw_down[k] - f.lw_up[k]) - (f.lw_down[k + 1] - f.lw_up[k + 1]);
             st.add_t(k, g / (ctx.planet.cp * ctx.dp[k]) * (sw + lw));
+            st.note_shortwave(k, g / (ctx.planet.cp * ctx.dp[k]) * sw);
         }
         let sw_down: f64 = f.sw_down_sfc.iter().sum();
         if sw_down > 0.0 {
@@ -416,6 +417,16 @@ impl Opacity for GrayOpacity {
         };
         let tau = |s: f64| tau0 * (g.f_linear * s + (1.0 - g.f_linear) * s.powi(4));
         let h = ctx.sigma_half;
+        if g.lw_form == gray::LwForm::MerlisSchneider {
+            let w = g.column_water(ctx, st);
+            let x = |k: usize| h[k] * ctx.ps / gray::MS10_P0;
+            for k in 0..st.nlev {
+                let d = g.ms10_tau(tau0, x(k + 1), w) - g.ms10_tau(tau0, x(k), w);
+                out.lw_tau[k] = d / solver::DIFFUSIVITY;
+                out.sw_tau[k] = g.tau_sw * (h[k + 1].powi(2) - h[k].powi(2));
+            }
+            return;
+        }
         for k in 0..st.nlev {
             let mut d = tau(h[k + 1]) - tau(h[k]);
             if g.tau_q > 0.0 {

@@ -7,7 +7,8 @@
 //! - **world physics** from the typed blocks of config schema 2 (`[radiation]`,
 //!   `[boundary_layer]`, `[convection]`, `[condensation]`, `[clouds]`, `[dynamics.sponge]`),
 //!   in the order of §9.3.3: radiation, surface fluxes + boundary layer + surface energy
-//!   balance, dry adjustment, moist convection, large-scale condensation, sponge.
+//!   balance, dry adjustment, moist convection, large-scale condensation, evaporation of falling
+//!   precipitation (off by default), precipitation fall, clouds, sponge.
 
 pub mod boundary_layer;
 pub mod budget;
@@ -19,6 +20,7 @@ pub mod damping;
 pub mod driver;
 pub mod idealized;
 pub mod radiation;
+pub mod rain_evaporation;
 mod registry;
 pub mod surface_flux;
 mod world;
@@ -33,12 +35,13 @@ use crate::config::{Duration, PhysicsConfig, SchemeConfig};
 use crate::planet::Planet;
 use boundary_layer::KProfile;
 use condensation::{LargeScaleCondensation, PrecipitationFall};
-use convection::{DryAdjustment, Shallow, SimplifiedBettsMiller};
+use convection::{DeepClosure, DryAdjustment, Shallow, SimplifiedBettsMiller};
 use damping::Sponge;
 use idealized::held_suarez::{Damping, HeldSuarez, TidallyLocked};
 use idealized::tj16::{SurfaceTemperature, Tj16BoundaryLayer, Tj16SurfaceFluxes};
 use radiation::cloud_optics::CloudOpticsParams;
 use radiation::GrayRadiation;
+use rain_evaporation::RainEvaporation;
 use surface_flux::ExchangeParams;
 
 /// A list of schemes in call order.

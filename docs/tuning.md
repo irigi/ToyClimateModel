@@ -17,6 +17,234 @@ Status columns: **fixed** = taken from a paper and not to be tuned; **knob** = t
 the range; **proto** = prototype parameter that Phase 2 replaces (listed so that world runs
 until then are reproducible; do not tune).
 
+## Earth retuning with both shortwave keys: the rule (fixed 2026-12-16, before any screen or candidate)
+
+Owner decision on questions 53–55, ruling 4. Both keys on (`sw_form = "star_bands"`,
+`cloud_nir_bands = "separate"`), the Sun as TSIS-1 HSRS (`[star] spectrum`), Earth AMIP (P5 gate A
+otherwise unchanged), Earth targets only. No default changes in the session that tunes; the owner
+approves. This rule continues the P5 sweep rule the owner accepted on 2026-12-01
+(`docs/progress/P5.md`); what is new here is the clear-sky / cloud separation (5) and the
+"cloud no worse" condition (H2).
+
+**Accepted by the owner on 2026-12-16 (answer to checkpoint 1), H2 included, with five changes
+written in below:** N1 (net TOA preference), the offline precipitation estimate, the reference
+(path N), the year-to-year noise rule and one second round. **Reference:** "present default" and
+"accepted gate" mean **path N** as frozen on 2026-12-11 (`out/q28/t42/path_n`, T42 1 + 5 years,
+17 of 19 P5 rows), not the gate of 2026-12-05. All runs of the retuning are built from
+`cases/bench/q28/t42_path_n.toml` (Courant abort on, the default 24 steps, as decided on
+2026-12-05 and kept for path N).
+
+### 1. Knobs and ranges (the ranges of this file, not widened)
+
+| Knob | Present (P5 frozen) | Range | Screen distribution |
+|---|---|---|---|
+| `rh_crit_surface` | 0.8236 | 0.75–0.95 | uniform |
+| `rh_crit_upper` | 0.7941 | 0.75–0.95 | uniform |
+| `water_ratio` (β) | 0.0233 | 0.005–0.05 | uniform |
+| `water_max` | 1.1655e-4 kg/kg | 1e-4–1e-3 | uniform in log |
+| `conv_coef` | 0.1619 | 0.05–0.25 | uniform |
+| `conv_max` | 0.4404 | 0.3–0.8 | uniform |
+| `lts_intercept` | −0.3655 | −0.75 to −0.35 | uniform |
+
+Fixed: `low_thickness` 320 m, `r_liquid` 10 µm, `r_ice` 30 µm, `rh_crit_exponent` 4, `lts_slope`,
+every radiation constant (gas table, cloud optics, `k_lw_liquid`), and all non-cloud knobs
+(convection, boundary layer, surface, snow; they were frozen in P5 and are not in the ruling's list).
+
+### 2. Targets and their sources (the P4/P5 targets as used in P5; no new target)
+
+| Target | Value used | Source (as in `tools/scorecard.py`, `tools/p5_score.py`) |
+|---|---|---|
+| TOA insolation, reflected SW, OLR, clear-sky reflected SW and OLR | global 340.33, 98.95, 240.37, 53.70, 266.14 W m⁻² (albedo 0.2907, clear-sky albedo 0.1578, SW CRE −45.25, LW CRE +25.77, net +1.02) | CERES EBAF Ed4.1, 2001–2020, on the T42 grid (`reference/derived/t42/*_ceres.npy`) |
+| CRE and cloud cover in 7 latitude bands | per band | CERES EBAF Ed4.1 (`tools/cre_bands.py`) |
+| Liquid water path, 5 regions | per region | ESA Cloud_cci (`reference/raw/cloud_cci`) |
+| Winter low cloud, 40–60° oceans | 0.497 (N, DJF), 0.584 (S, JJA) | CALIPSO-GOCCP |
+| Winter near-surface ocean RH, 40–60° | 0.802, 0.819 | ICOADS |
+| Hadley cells at σ 0.7 | 6.24, 8.16 × 10¹⁰ kg s⁻¹ | NCEP/NCAR reanalysis |
+| Precipitation (global, zonal, map, peaks, minima) | the P5 rows | GPCP |
+| 2 m temperature, SLP, jets, monsoon, Köppen, regions, diurnal range, snow | the P5 rows | ERA5 / NCEP as in `earth_amip` |
+
+### 3. Score and weights (unchanged from P5)
+
+J = Σ Eᵢ², i = 1…8, **every weight 1**; each Eᵢ is already divided by its stated tolerance:
+E1 CERES band CRE error (7 bands, SW and LW, area-weighted rms) / 5 W m⁻²; E2 |20°S–20°N net CRE −
+CERES| / 10 W m⁻²; E3 band cover rms / 0.08; E4 rms of ln(LWP / Cloud_cci) over 5 regions / ln 2;
+E5 winter low cover error / 0.10; E6 winter ocean RH error / 0.05; E7 Hadley relative error / 0.25;
+E8 max(0, 0.85 − zonal P correlation) / 0.10. The all-sky albedo, OLR and net TOA are **not** in J;
+they are hard filters (H1). J contains no clear-sky term (see 5).
+
+### 4. Rows that must pass (hard filters; a candidate failing any is not eligible)
+
+- **H1, the P5 energy rows and hard filters** (P4 criteria 1–2 and the P5 filters): albedo 0.27–0.33,
+  OLR 228–250 W m⁻², net TOA within ±8 W m⁻², SW CRE −30 to −60, LW CRE +15 to +35; cloud cover
+  ≥ 0.51 and the P4 criterion-3 shape test; energy closure ≤ 0.5 W m⁻²; water closure ≤ 1e-3;
+  global P 2.4–3.4 mm/day; annual P map correlation against GPCP ≥ 0.694.
+- **H2, cloud no worse (new; section 5):** the global SW cloud part of the error against CERES,
+  |D_SW|, no larger than the present default's on the same window.
+- **H3, a sound run**, judged from the run-health record (`run_health.json`, as `tools/scorecard.py`
+  prints it): no NaN, no abort (the Courant abort is on), closures within their limits, no fixer
+  or Courant failure.
+- **N1, a preference, not an acceptance criterion:** net TOA within ±3 W m⁻² of CERES (+1.02), i.e.
+  −1.98 to +4.02 W m⁻². H1 keeps ±8. Reason (owner): J does not see the net flux, and a coupled run
+  would turn an imbalance into a temperature drift. Used in the candidate choice (6) and as a
+  tie-break in the winner rule (7).
+
+### 5. Clear-sky and cloud errors kept apart
+
+`tools/energy_diag.py` splits each run's net-TOA error against CERES exactly, per cell, into
+insolation, **clear-sky SW** C_SW = S_c (a_cs,CERES − a_cs,model), **SW cloud** D_SW (the SW CRE
+difference in albedo form), **clear-sky LW** C_LW = −ΔOLR_cs and **LW cloud** D_LW = ΔCRE_LW (sign:
+positive = the model keeps more energy than CERES). It is reported for every run, globally, for the
+7 bands and for land and ocean.
+
+1. **The knobs are scored on cloud parts only.** The cloud terms of J (E1, E2) compare the model's
+   CRE with CERES CRE, cloud with cloud; all-sky numbers enter only as the P4 filters.
+2. **The clear-sky parts are not a target.** They are set by the radiation constants (fixed) and the
+   state (humidity, snow, ice). They are stated for the baseline before the screen; a candidate whose
+   global clear-sky part moves by more than 1 W m⁻² from the baseline is named, with the cause
+   (state, not cloud).
+3. **H2 stops the clouds from hiding a clear-sky error.** The present default does it now: path N
+   (T42, years 2–6) has C_SW = +1.73 (the clear sky reflects too little) and D_SW = −3.50 (the cloud
+   reflects too much); in the tropics (20°S–20°N band mean) D_SW = −16.33 against C_SW = +0.72 and
+   C_LW = +2.88 W m⁻². (The older gate of 2026-12-05 had +3.29, −7.07 and, in the tropics, −23.45
+   against C_LW +10.64.) The gas key reflects more in the clear sky (T21, both keys: C_SW = −1.20),
+   so a retuned cloud should need *less* SW cloud error, not more. H2 requires |D_SW| ≤ the
+   default's on the same window, measured by the T42 1 + 2-year run of the present default queued
+   beside the baseline. **H2 alone would let errors of opposite sign cancel between regions**, so
+   the tropical (20°S–20°N) D_SW is reported for every set and candidate beside the global one.
+4. **Compensation is reported for every run:** K_SW = min(|C_SW|, |D_SW|) when C_SW and D_SW have
+   opposite signs (else 0), K_LW likewise; globally and per band. A winner whose K_SW or K_LW
+   exceeds the default's is named. The LW is reported, not filtered: CERES EBAF clear-sky fluxes are
+   from cloud-free scenes, the model's from the same column without cloud, so C_LW includes a
+   sampling difference that no knob should fix (not corrected; the EBAF clear-sky documentation was
+   not read in this session).
+
+### 6. The offline screen and the choice of the T42 candidates (fixed now)
+
+- **State:** the baseline (T42, both keys, TSIS-1, present knobs), year 2, 37 snapshots (every
+  second 5-day snapshot), every 8th longitude, all latitudes, as in P5 step 2b
+  (`tools/archive/p5_dense.py`).
+- **Check first:** the screen's own set must reproduce the baseline's online climatology: albedo
+  within 0.005, global SW and LW CRE within 2 W m⁻². The offline radiation is `toyclim radiation`
+  with the case's keys and spectrum; if the check fails, one fix round, then stop and report.
+- **Sets:** the present set, the P5 named sets (a1, d4, d7), then 1024 Latin-hypercube sets, seed
+  20261217, in the knobs and ranges of section 1.
+- **Precipitation offline.** The present default has 3.36 mm/day at T42 (path N) against the H1
+  limit 3.4, and at T21 both keys raised it from 3.15 to 3.55; the cloud screen keeps the state's
+  precipitation and cannot see this. So: (a) the baseline's global precipitation and its atmospheric
+  energy budget (net radiative cooling of the atmosphere, surface sensible heat, latent heat = L·P)
+  are reported against the default's; (b) for every set the change in the atmosphere's net
+  radiative cooling against the baseline's own set, ΔQ_rad (TOA net minus surface net, offline, W
+  m⁻²), gives **P_est = P_baseline + ΔQ_rad / 29 W m⁻² per mm/day**, sensible heat held fixed.
+  **This is an approximation** (L_v ρ_w × 1 mm/day = 28.9 W m⁻²; the atmosphere's energy balance
+  with no change in sensible heat or transport into storage); (c) P_est is the offline value of the
+  H1 precipitation row. **If no set has P_est ≤ 3.4 mm/day, stop before the candidate runs** and
+  report the cause; the limit stays.
+- **Offline eligible:** H1 (offline values; P from P_est; the map correlation from the online
+  state), H2 (offline D_SW against the default's), and the shape test.
+- **Candidates (3 to 5) are picked from the eligible sets that meet N1**, in this order: the three
+  lowest offline J, skipping any set within 0.05 of an already chosen one (each knob scaled to its
+  range, largest difference); then the set nearest the present knobs (same scaling), if not already
+  chosen; then the set with the smallest |D_SW|, if not already chosen. **If fewer than three
+  eligible sets meet N1**, their number is stated and the list is filled up with the eligible sets
+  whose offline net TOA is closest to +1.02.
+- **Fewer than 3 eligible:** all of them are run and reported. **None eligible:** stop and report
+  (the owner's stop line: no candidate passes the P5 energy rows within the ranges).
+- **Online:** T42 L26, 1 + 2 years each (score window years 2–3), two at a time at 6 threads, beside
+  the baseline and the present default on the same window.
+
+### 7. The rule that chooses the winner (at checkpoint 2, for the owner)
+
+1. Eligible: H1, H2 and H3 met online.
+2. Among eligible candidates: the most P5 rows passed of 19; **among those with the same count, one
+   that meets N1 comes before one that does not**; then the lowest J. The cost row is recorded
+   **NOT MET** for every keyed run (ruling 3) and counted as written.
+3. **Noise:** J and the row count are also given for years 2 and 3 separately. If two candidates
+   pass the same number of rows (and are equal on N1) and their J differs by less than the spread
+   between their own two years (the larger of the two candidates' |J(year 2) − J(year 3)|), the one
+   nearer the present knobs wins (scaling of section 6).
+4. Every P5 row that passes in the present default (same window) and fails in the winner is named,
+   with its values; so is every E term that is worse. **The cost row is left out when rows lost are
+   counted.**
+5. The winner is a proposal; the owner chooses. The T42 gate (1 + 5 years) and the 400/800 ppm slab
+   pair follow only after the owner's answer.
+
+### 8. What counts as failure
+
+- **No candidate eligible online** (H1, H2 or H3 fails for all): **one second screen** is allowed, on
+  the state of the candidate that came closest, with the same rule and ranges and **at most three more
+  runs**; after that, stop and report. The ranges are not widened.
+- **No set with P_est ≤ 3.4 mm/day offline:** stop before the candidate runs and report the cause.
+- The offline screen cannot reproduce the baseline (section 6 check) after one fix round: stop.
+- A candidate that is unstable fails H3; it is reported, not rerun with other numerics.
+- A switched-off key or input not bitwise identical: stop (owner's stop line).
+- At the later gate (not this checkpoint): any P4 criterion 1, 2, 3 or 5 failing at T42 1 + 5 years,
+  or a P5 row lost against path N (the cost row left out), is reported as failure of the candidate;
+  the default is not changed in that session in any case.
+
+## star_bands refit, question 56: the pass rule (fixed 2026-12-17, before the fit)
+
+Owner decision on question 56, rulings 1–4: **one** refit of the `star_bands` table against RRTMG_SW,
+radiation only (no climate number enters the fit). Options (b) and (c) of the question are rejected.
+This section was committed before the fit was run (`tools/fit_sw_star_bands.py q56`).
+
+**Columns.** (1) The present 108 moist adiabats (T_s 250–330 K, RH 0.75 / 1, μ 0.25 / 0.5 / 0.87,
+albedo 0.06 / 0.25; RRTMG cache `out/q39b/hot/per_band.npy`). (2) Fit group: 150 real clear-sky
+columns of `out/q53/t42_default`, model year 2: a random 5-day snapshot (all seasons), latitude row
+(all latitudes) and longitude, the snapshot's declination with a random hour angle, μ ≥ 0.1, seed
+20261217. (3) Held-out group: 150 columns sampled the same way from year 3, seed 20261218. Those
+columns are never used to choose a term or a weight. Real columns use the model's T, q and p_s on L26,
+400 ppm CO₂ and no ozone (as the adiabats), and one surface albedo for both bands (RRTMG takes one):
+ocean 0.06, sea ice 0.5, land 0.2 rising to 0.6 with snow cover S/(S + 8.8 kg m⁻²), mixed by the
+cell's fractions. Model and RRTMG see the same albedo. Adiabats and fit group have **equal total
+weight** in each band's NNLS: each real column's residuals carry √(108/150).
+
+**Candidates** (ruling 2). Visible terms: Rayleigh {0.01, 0.03, 0.06, 0.1, 0.2, 0.3, 0.6, 1, 2, 4}
+× k_wv {0, 3e-5, 1e-4, 3e-4, 1e-3} × dry {0, 0.01, 0.05, 0.4}. Near-IR terms: Rayleigh {0, 0.02}
+× k_wv {the 12 previous values, plus 10 and 30} × dry {0, 0.02, 0.05, 0.1, 0.2, 0.406, 1, 3, 10, 40}.
+Method as before: NNLS per RRTMG band with Σw = 1. Backward elimination drops, at each step, the term
+whose removal gives the smallest largest (value / limit) over the rule's rows below, with the Sun's
+rows taken on the adiabats and the **fit** group. Terms no band uses are dropped as they appear.
+
+**References.** The Sun is TSIS-1 (`cases/data/spectra/sun_tsis1_hsrs.txt`): RRTMG's per-band
+responses weighted by the file's band shares, and the model given the same file as `[star] spectrum`.
+Red stars are blackbodies at 3400, 3000 and 2600 K in both.
+
+**Pass rule** (owner, ruling 4; every line must hold):
+- Sun as TSIS-1, separately on the 108 adiabats and on the 150 **held-out** real columns: rms ≤ 2.5
+  W m⁻² and |mean| ≤ 1.5 W m⁻² for the reflected flux at the top, the downward flux at the surface and
+  the flux absorbed above 500 hPa;
+- 3400, 3000 and 2600 K: no rms (reflected, surface, aloft) worse than the present 10-term table's,
+  on the adiabats of 250–300 K and of 310–330 K separately (the present table measured by the same
+  code, same columns);
+- at most 14 terms; of the tables on the elimination path that pass, the one with the fewest terms.
+
+**If the rule is missed** on any line: no second refit, no relaxed rule. The present table stays and
+the session stops and reports. The Earth retuning rule above is unchanged (ruling 5), including rain
+≤ 3.4 mm/day. The MACv2 aerosol is not adopted; it is only measured offline (ruling 6).
+
+### Question 56, second decision: one corrected fit (fixed 2026-12-17, before the fit)
+
+Owner, question 56, second decision. The first fit missed the rule (change log, 2026-12-17). Its cause was a fault in the
+method: the least squares weighted errors per unit of incident flux while the rule is in W m⁻², and backward elimination can
+drop a term but never replace one (PR #59, `docs/plans/star-bands-refit-2.md`, checked).
+1. The ban on a second refit is lifted for **one** corrected fit. There is no third.
+2. The pass rule above stays exactly as it is: the Sun's limits (rms ≤ 2.5, |mean| ≤ 1.5 W m⁻²), the red-star rows, at most 14
+   terms, and the fewest terms that pass.
+3. Method changes, only these:
+   a. every residual in each band's NNLS is also multiplied by the column's incident flux S·μ₀ [W m⁻² / 1000], on top of the
+      group weight √(108/150);
+   b. elimination drops, at each step, the term whose removal gives the smallest **smooth measure**
+      M = (Σ rᵢ⁸)^(1/8). The rᵢ are all value / limit ratios of the rule's rows, taken on the fit columns only (the 108
+      adiabats and the 150 fit columns of year 2): the Sun's rms and |mean| for both groups, and every red-star row;
+   c. after elimination, for each size n ≤ 14 on the path: single terms are replaced, in turn, by the candidate (any of the
+      480, as long as every band keeps a term of its kind) that lowers M the most. Passes repeat until no replacement lowers M,
+      with no time limit and on the fit columns only. The resulting table of n terms is the one judged by the rule.
+4. **New held-out columns.** The old held-out group (year 3, seed 20261218) has been looked at and is dropped. 300 new columns
+   are drawn the same way: 150 from year 2 (seed 5602) and 150 from year 3 (seed 5603). These are not 777 or 778, nor the
+   earlier seeds, and no new column shares a (snapshot, row, longitude) cell with the fit group. The Sun rows must pass on
+   year 2 and on year 3 **separately**, as well as on the adiabats.
+The choice is the fewest n whose swapped table passes every line. If none of n ≤ 14 passes: stop; no third fit.
+
 ## Change log
 
 | Date | Parameter | Old → new | Reason, evidence |
@@ -90,6 +318,14 @@ until then are reproducible; do not tune).
 | 2026-12-16 | `[star] spectrum` (new key; owner decision on questions 48–52, ruling 3) and the Sun's file `cases/data/spectra/sun_tsis1_hsrs.txt` | (new) none: a star is a blackbody at T_eff, **bitwise unchanged** (regress PASS) | **An input, not a fit; no case sets it.** A tabulated spectrum for any star sets the two-term visible fraction, the `star_bands` band shares, the near-IR cloud-band shares and the albedo's visible fraction. Sun: TSIS-1 HSRS, full spectrum, 1 nm bins (LISIRD `tsis1_hsrs_binned_fs`, 0.115–200 µm, 1361.49 W m⁻²; Coddington et al. 2021, 2023, not read, 403; the I_ref of the NOAA SSI CDR v3, C-ATBD CDRP-ATBD-0612 Rev 3 §3.3.2, read), rebinned by `tools/solar_spectrum.py`, chosen before any comparison. Band shares against RRTMG_SW's Kurucz Sun: Σ|Δshare| 0.0074 (5772 K blackbody 0.0813). **Pass rule fixed by the owner before the measurement:** with the `star_bands` table unchanged, the Sun's reflected rms ≤ 4.52 W m⁻² and surface / aloft rms ≤ 3.52 + 1.0 / 6.34 + 1.0. **Measured** (`tools/sun_spectrum_check.py`, the model through `toyclim radiation`, the 108 reference columns, `out/q50/sun_spectrum_check.json`): reflected **2.36** (blackbody 7.42), surface **4.55** (3.52), aloft **3.81** (6.34); means +1.17 / +3.25 / −2.69 (blackbody +6.80 / +1.66 / −5.22). **FAIL on the surface row by 0.03**; no refit, no other spectrum tried; steps 4–5 of the decision (Earth calibration with both keys) stopped. |
 | 2026-12-16 | VECODE tree form after Brovkin et al. (2002) eq. A11 in GDD₀ (owner decision on questions 43–45, ruling 5; `tools/fit_tree_gdd.py`) | — (no key, no code) | **Not adopted; stopped (owner stop: large difference to the 1997 form on Earth's land).** Neither Cramer et al. (2001) nor Brovkin et al. (2006) in out/papers gives the constants, so c, a, a_for, b were fitted to the 1997 form (eq. 2) over T42 present-day land (2622 cells, area weights), f_max 0.95 and G_min 800 K d published. Rule before the fit: rms ≤ 0.10 close, > 0.15 large. Result c 1.0 (at its bound), a 3.148, a_for 34.18, b 3.73e-5: **rms 0.158**, mean f 0.486 (1997) vs 0.467; cells with GDD₀ ≤ 800 K d (14.6 % of land) carry 86 % of the squared difference (rms 0.385 there, 0.063 elsewhere). Nothing set; the 1997 form stays. |
 | 2026-12-16 | VECODE tree form in GDD₀ made selectable (owner decision on questions 43, 46 and 47, ruling 5, option (a)) | `[vegetation] tree_form` = "brovkin1997" (default, unchanged) or "gdd_a11" | No new fit: the constants of the row below as fitted, at full precision (`docs/papers/tree_gdd_fit.json`: c 0.99999999997, at the fit's upper bound 1.0; a 3.14766; a_for 34.1844; b 3.72683e-5), labelled an assumption in the code. The rms 0.158 to the 1997 form on Earth's land is accepted as the intended effect of G_min. Column tests (`surface/vegetation/tree_form_tests.rs`): f* = 0 for GDD₀ ≤ 800 K d; a cold-mean column (T̄ −17.2 °C, GDD₀ 1235 K d, 500 mm/yr) gives f* 0.93 with the GDD form, 0 with the 1997 form; Earth's land reproduces the fit (rms 0.157939, means 0.485869 / 0.466868, forest-class agreement 0.94185). Default and vegetation off: unchanged. |
+| 2026-12-16 | Earth retuning with both shortwave keys | — | Rule fixed before any screen (section "Earth retuning with both shortwave keys: the rule"), owner decision on questions 53–55, step 1; checkpoint 1. No value changed. |
+| 2026-12-16 | Earth retuning rule | — | Accepted by the owner with N1, the offline precipitation estimate, path N as the reference, the noise rule and one second round (answer to checkpoint 1); written in before any screen. No value changed. |
+| 2026-12-17 | `star_bands` refit (question 56) | — | Pass rule, columns, candidates and choice fixed before the fit (section "star_bands refit, question 56"). No value changed. |
+| 2026-12-17 | `star_bands` refit (question 56), result | — | **Failed; the present table stays (nothing written).** `tools/fit_sw_star_bands.py q56` (log `out/q56/fit.log`, path `out/q56/q56_fit.json`); 480 candidates, 91 used by the full NNLS, elimination to 2. Emulator (weights × single-term responses) against the model itself: 9e-13 W m⁻² (Sun), 6e-6 (red stars). **No table of ≤ 14 terms passes**; the smallest largest ratio (value / limit) over the rule rows is 1.278, at 14 terms. The full 91-term set fails too (1.501), and so does every table on the path (best 1.100, at 17 terms). At 14 terms, Sun (TSIS-1) reflected / surface / aloft [W m⁻²]: adiabats rms 1.81 / 1.31 / 2.19, mean +0.72 / −0.38 / −0.66; held-out real columns rms **3.15** / 1.90 / 2.40, mean **+1.92** / +0.93 / −1.38; fit columns rms **2.50** (limit 2.5) / 1.68 / 1.86. 2600 K surface rms at 310–330 K **1.70** > 1.59 (present). Other red-star rows pass. At 12 terms: held-out reflected rms 3.29 and mean +1.93; red-star aloft rms at 310–330 K 3.84 / 3.99 / 3.80 > 3.60 / 3.75 / 3.70. Present table, same code: Sun adiabats rms 2.50 / 4.07 / 3.66; held-out rms 3.74 / 7.07 / 3.49, mean +3.32 / +6.32 / −2.68. Cause (diagnosis, nothing fitted): the reflected error is proportional to the incident flux (correlation +0.99). It sits over dark surfaces: held-out ocean mean +2.86 W m⁻² (fit group +1.91), land +2.02, ice and snow −0.53. The held-out year samples more high-sun columns. |
+| 2026-12-17 | `star_bands` table, the corrected fit (question 56, second decision) | 10 terms (2026-12-16) → **12 terms** (5 visible, 7 near-IR) | **Passed the unchanged rule; the table is replaced. `sw_form` stays off by default (no default change).** `tools/fit_sw_star_bands.py q56 fit2 --write` (log `out/q56/fit2.log`, `out/q56/q56_fit2.json`), method as fixed before the fit (section "Question 56, second decision"). Elimination from 91 terms on M = (Σ r⁸)^(1/8), then single-term replacement to convergence at each size. Largest rule ratio after replacement: 14 terms 0.892, 13 terms 0.871, **12 terms 0.997 (pass)**, 11 terms 1.076 (fail); 10 → 3 terms 1.21 → 13.3. Rows of the 12-term table, reflected / surface / aloft [W m⁻²]: Sun (TSIS-1) adiabats rms 1.81 / 2.05 / 2.02, mean −0.73 / −0.52 / −0.13; held-out year 2 rms 1.80 / 2.38 / 1.78, mean −0.02 / +0.92 / +0.88; held-out year 3 rms 1.73 / 2.44 / 1.83, mean +0.11 / **+1.49** / +0.71 (the tightest row, limit 1.5). Fit columns (not a rule row): rms 1.60 / 2.13 / 1.74. Red stars, 250–300 K and 310–330 K: 3400 K 0.95 / 2.55 / 4.29 and 0.56 / 1.20 / 3.07; 3000 K 0.98 / 3.05 / 5.56 and 0.44 / 1.10 / 2.84; 2600 K 1.04 / 3.60 / 7.42 and 0.56 / 1.28 / 2.59, all below the 10-term table's. Emulator against the model: ≤ 1.4e-12 W m⁻² (Sun), ≤ 7.5e-6 (red stars). The Rust test `star_bands_against_rrtmg` checks the whole rule through the model on the new fixture. A 2-day T42 run of the default case with the old and new binary: 466 data files identical. No climate target entered. |
+| 2026-12-18 | Earth retuning with both keys, step 5 (question 56): T42 candidates, winner | cloud knobs unchanged in the defaults | **Winner by section 7: x81** (rh_crit_surface 0.9474, rh_crit_upper 0.8762, water_ratio 0.04057, water_max 1.101e-4, conv_coef 0.1858, conv_max 0.5243, lts_intercept −0.5976), run with the 12-term binary. T42 1 + 2 years, scored on years 2–3 against `out/q53/t42_default` (`tools/q56_score.py`, `out/q56/score/q56_score.md`). Baseline (present knobs): P 3.545 (prediction 3.527), net TOA −4.55 (−4.56), not eligible (P). x784: P 3.403, not eligible. x527: P 3.411, not eligible. x804: eligible, 16 / 19 rows, J 19.21. **x81: eligible, 17 / 19 rows (default 17), N1 met (net TOA +3.25), J 16.94 (default 17.79)**; P 3.383, albedo 0.2844, OLR 240.3, SW / LW CRE −45.7 / +23.5, D_SW −0.41 (default −3.29), cover 0.567. No row lost against the default; E3 (cover) 0.82 → 1.51 and E6 (winter RH) 3.00 → 3.26 worse. Gate run (`cases/bench/q56/t42_gate_x81.toml`, T42 1 + 5 years) started 2026-12-18 05:23. **Not an adoption; no default changed.** |
+| 2026-12-18 | **Default change (question 56; owner, answer to checkpoint 4, ruling 1)**: both shortwave keys and the x81 cloud knobs | `sw_form` "two_term" → **"star_bands"** (12-term table); `cloud_nir_bands` "combined" → **"separate"**; clouds `rh_crit_surface` 0.8236 → 0.9473738955755964, `rh_crit_upper` 0.7941 → 0.8761819654197203, `water_ratio` 0.0233 → 0.04057426202681413, `water_max` 1.1655e-4 → 1.1013853443072603e-4, `conv_coef` 0.1619 → 0.18579130170456581, `conv_max` 0.4404 → 0.5243114218124721, `lts_intercept` −0.3655 → −0.5976315328184689 | Earth targets only. Model defaults for every world (as the P5 freeze). Values written as the gate run read them, so the defaults reproduce it: `cases/bench/q56/t42_earth_default.toml` (the gate case with keys and knobs left to the defaults) against the gate binary over 2 days at T42, 498 files identical. The owner's condition was met: the gate run of x81 (T42 1 + 5 years, years 2–6, `out/q56/t42_gate_x81`; `tools/q56_score.py --run path_n=… --run x81_gate=…`, `out/q56/gate_score/q56_score.md`) keeps H1, H2, H3 and N1 against path N: P **3.386** mm/day (limit 3.4; path N 3.359), net TOA +3.15 (N1 −1.98 to +4.02), albedo 0.2844, OLR 240.4, SW / LW CRE −45.7 / +23.4, cover 0.567 with the shape test, D_SW −0.46 (path N −3.50), J 16.61 (path N 18.52), 17 / 19 P5 rows (both fail NH snow and cost), no row lost; P4 criteria 1, 2, 3 and 5 met; run health all pass (Courant max 0.778). Worse E terms: E3 cover 0.82 → 1.52, E6 winter RH 3.06 → 3.20. The Sun stays an input of the case (`[star] spectrum`, TSIS-1 HSRS): an Earth case without it runs the 5772 K blackbody. Net TOA +3.15 W m⁻² accepted for fixed SST (owner ruling 3), watched in the slab and coupled runs. Test changes: key tests now check the new defaults; `tests_pressure.rs` pins the intercept it was written for. |
+| 2026-12-17 | Low cloud at other surface pressures (owner rulings 1–2 of 2026-12-17; `docs/plans/low-cloud-pressure.md`): `inv_pressure`, `freeze_dry_pressure`, `low_thickness_pressure`, the stability's 700 hPa and its θ reference 1000 hPa × s; `freeze_dry_q`, `water_max` ÷ s; LTS − [N(T_s, p₀) − N(T_s, 1 bar)]; s = p₀ / 1 bar | values unchanged, now read as "value at 1 bar" | **Not tuning: no knob value changed, on any planet.** Physics rule (same T, RH and σ give the same low cloud at any surface pressure; the stability measured against the moist adiabat, Wood & Bretherton 2006 eqs. 3–5). At p₀ = 1e5 Pa bitwise as before. |
 
 ## Dynamical core (Part I; frozen regression base)
 
@@ -258,7 +494,8 @@ climate target.
 | LW window-band pressure exponent | `lw_n_window` | absent (= `lw_n`) | 0–2 | offline fit only (0.338 P3 weights, 0.331 s 0.25; not set in any case) | `tools/calibrate_radiation.py --window-n` (2026-12-08) |
 | CO₂ pressure exponent, curvature κ | `lw_n_co2`, `lw_co2_curvature` | 0, 0.224 | — | fitted | RRTMG fit |
 | Diffusivity factor | (code) | 1.66 | — | fixed | SPEC.md §9.4.1 |
-| Shortwave form; star-following table (terms: albedo band, Rayleigh τ, k_wv, dry τ; weights per RRTMG band) | `sw_form`, `sw_terms`, `sw_term_weights` | "two_term" | "two_term", "star_bands" | option (not adopted; 10 fitted terms compiled in, `star_bands_table.rs`) | RRTMG_SW per band, `tools/fit_sw_star_bands.py` (2026-12-16, question 43) |
+| Shortwave form; star-following table (terms: albedo band, Rayleigh τ, k_wv, dry τ; weights per RRTMG band) | `sw_form`, `sw_terms`, `sw_term_weights` | **"star_bands"** (since 2026-12-18, question 56; before: "two_term") | "two_term", "star_bands" | option, default (12 fitted terms compiled in, `star_bands_table.rs`) | RRTMG_SW per band, `tools/fit_sw_star_bands.py` (2026-12-16, question 43; refitted 2026-12-17, question 56) |
+| Separate near-IR cloud bands (Slingo 1989 / Ebert & Curry 1992 bands per gas term) | `cloud_nir_bands` | **"separate"** (since 2026-12-18, question 56; before: "combined") | "combined", "separate" | option, default (no fitted constant) | question 44 repair (2026-12-16, questions 43, 46, 47) |
 | Star spectrum (shape only; instellation from luminosity and orbit) | `[star] spectrum` | none: blackbody at T_eff | a file of bins (lower, upper edge µm, irradiance per µm) reaching 0.2–12.2 µm | input (not tuned; the Sun's file not adopted: pass rule failed 2026-12-16) | `cases/data/spectra/sun_tsis1_hsrs.txt`, TSIS-1 HSRS (Coddington et al. 2021, 2023) |
 | Two-stream method | (code) | δ-scaled PIFM | — | fixed | Joseph et al. (1976); Zdunkowski et al. (1980); RRTMG_SW default |
 | Smallest cos zenith of the beam | (code) | 0.05 | — | fixed | as the gray scheme |
@@ -272,12 +509,12 @@ constants are published values, not tuned.
 
 | Parameter | Key | Default | Range | Status | Source |
 |---|---|---|---|---|---|
-| Critical RH near the surface / aloft | `rh_crit_surface`, `rh_crit_upper` | 0.8236, 0.7941 (P5 frozen 2026-12-03; P4: 0.95, 0.9) | 0.75–0.95 (SPEC) | knob (P4) | SPEC.md §9.4.7; profile shape after ECHAM (Lohmann & Roeckner 1996, not checked) |
+| Critical RH near the surface / aloft | `rh_crit_surface`, `rh_crit_upper` | **0.9473738955755964, 0.8761819654197203** (x81, 2026-12-18, question 56; P5 frozen 2026-12-03: 0.8236, 0.7941; P4: 0.95, 0.9) | 0.75–0.95 (SPEC) | knob (P4) | SPEC.md §9.4.7; profile shape after ECHAM (Lohmann & Roeckner 1996, not checked) |
 | RH_c profile exponent n (RH_c = u + (s − u) e^{1 − σ^−n}) | `rh_crit_exponent` | 4 | 1–8 | knob (P4) | as above |
-| Convective cover b, cap (c = min(cap, b ln(1 + P/1 mm day⁻¹))) | `conv_coef`, `conv_max` | 0.1619, 0.4404 (P5 frozen 2026-12-03; P4: 0.125, 0.8) | 0.05–0.25, 0.3–0.8 | knob (P4) | form after Slingo (1987) |
-| In-cloud water β (fraction of q_sat), cap | `water_ratio`, `water_max` | 0.0233, 1.1655e-4 kg/kg (P5 frozen 2026-12-03; P4: 0.03, 5e-4) | 0.005–0.05, 1e-4–1e-3 (lower bound 2e-4 until 2026-11-24, see the change log) | knob (P4) | SPEC.md §9.4.7; lower bound: Cloud_cci water path (owner rule of 2026-11-24) |
+| Convective cover b, cap (c = min(cap, b ln(1 + P/1 mm day⁻¹))) | `conv_coef`, `conv_max` | **0.18579130170456581, 0.5243114218124721** (x81, 2026-12-18; P5: 0.1619, 0.4404; P4: 0.125, 0.8) | 0.05–0.25, 0.3–0.8 | knob (P4) | form after Slingo (1987) |
+| In-cloud water β (fraction of q_sat), cap | `water_ratio`, `water_max` | **0.04057426202681413, 1.1013853443072603e-4** kg/kg (x81, 2026-12-18; P5 frozen 2026-12-03: 0.0233, 1.1655e-4; P4: 0.03, 5e-4; the cap is the value at 1 bar, ÷ p₀ / 1 bar since 2026-12-17) | 0.005–0.05, 1e-4–1e-3 (lower bound 2e-4 until 2026-11-24, see the change log) | knob (P4) | SPEC.md §9.4.7; lower bound: Cloud_cci water path (owner rule of 2026-11-24) |
 | No clouds above σ | `sigma_min` | 0.1 | — | fixed | stratosphere |
-| Freeze-dry: q scale, minimum factor, pressure bound (applies at p ≥ bound, to the RH cloud only) | `freeze_dry_q`, `freeze_dry_min`, `freeze_dry_pressure` | 3e-3 kg/kg, 0.15, 75 000 Pa | — | fixed (published) | Vavrus & Waliser (2008) via NCAR CAM `cloud_fraction.F90` (`cldfrc`, low-cloud block); bound = CAM4 `premib` 750 hPa (`namelist_defaults_cam.xml`); corrected 2026-11-26 (change log) |
+| Freeze-dry: q scale, minimum factor, pressure bound (applies at p ≥ bound, to the RH cloud only) | `freeze_dry_q`, `freeze_dry_min`, `freeze_dry_pressure` | 3e-3 kg/kg, 0.15, 75 000 Pa (q and pressure at 1 bar: ÷ and × p₀ / 1 bar since 2026-12-17) | — | fixed (published) | Vavrus & Waliser (2008) via NCAR CAM `cloud_fraction.F90` (`cldfrc`, low-cloud block); bound = CAM4 `premib` 750 hPa (`namelist_defaults_cam.xml`); corrected 2026-11-26 (change log) |
 | Effective radius liquid / ice | `r_liquid`, `r_ice` | 10, 30 µm | fit ranges 4.2–16, 13–130 µm | knob (P4) | SPEC.md §9.4.7 |
 | Liquid LW absorption (vertical) | `k_lw_liquid` | 0.090361 m² g⁻¹ | — | knob (P4) | NCAR CAM (×1.66 = 0.150; SPEC.md ≈ 0.14) |
 | Ice LW absorption | (code) | 0.005 + 1/r_e m² g⁻¹ | — | fixed | NCAR CAM / Ebert & Curry (1992) |
@@ -286,6 +523,51 @@ constants are published values, not tuned.
 | Low-cloud treatment | `low_cloud` | "slingo_lts" (P5 frozen 2026-12-03; before: "rh") | "rh", "slingo_lts" ("slingo" removed 2026-12-07) | option (P4 q13 (iv)) | "slingo_lts": the Sundqvist RH cloud under Slingo (1987, QJRMS 113, 899–927) §2c eq. (7) gate + the stability stratus below (owner decision (vi)/(A), 2026-11-23) |
 | σ at and below which the eq. (7) gate applies ("slingo_lts") | `low_sigma` | 0.8 | 0.75–0.85 | knob (P4) | Slingo (1987) Fig. 1, low/middle boundary at about 800 mb (read from the figure) |
 | ω of full RH low cloud, eq. (7) ("slingo_lts") | `low_omega` | 0.1 Pa s⁻¹ | — | fixed (published) | Slingo (1987) eq. (7): zero for ω ≥ 0, linear to ω = −0.1 Pa s⁻¹ |
-| Stratus placement: most stable level pair below ("slingo_lts") | `inv_pressure` | 75000 Pa | — | fixed (published) | CAM `premib` for CAM4 physics (750 hPa); Slingo (1987) eq. (8): "the most stable layer below 750 mb" |
-| Stratus from lower-tropospheric stability, strat = min(1, max(0, f_ocn (a·LTS + b))), LTS = θ(700 hPa, T interpolated in ln p) − θ_s, open ocean only ("slingo_lts") | `lts_slope`, `lts_intercept` | 0.057 K⁻¹, −0.3655 (intercept P5 frozen 2026-12-03; published −0.5573) | 0.040–0.075 K⁻¹, −0.75 to −0.35 (my ranges: ±30 % of the slope, ±35 % of the intercept, about the scatter of published LTS regressions; not from a source); `lts_slope = 0` = gate only (diagnostic) | knob (P4); defaults published | Klein & Hartmann (1993, J. Climate 6, 1587–1606) as coded in CAM (`cloud_fraction.F90`, tag cam_cesm2_2_rel, fetched 2026-11-23) and quoted on the CESM forum; the 1993 paper and the CAM3 note NOT read. CAM's −0.125 K/hPa trigger omitted (owner decision (A), 2026-11-23): L26 does not resolve layer inversions |
-| Physical thickness H of low stratiform cloud: each deck of adjacent layers with p > bound and stratiform fraction > 0 keeps min(1, H / D) of its stratiform water, D = Σ Δz | `low_thickness`, `low_thickness_pressure` | 320 m (P5 frozen 2026-12-03, column convective cloud; off for "anvil", where it is not implemented; before: 0, off), 68 000 Pa | — (fixed when on: 320 m; the source's range 200–500 m is recorded, not a tuning range) | fixed (published) | Wood (2012) p. 2378: field-study median 320 m (Fig. 5b), majority 200–500 m; bound = the ISCCP / CALIPSO-GOCCP low-cloud class (p > 680 hPa) |
+| Stratus placement: most stable level pair below ("slingo_lts") | `inv_pressure` | 75000 Pa (at 1 bar; × p₀ / 1 bar since 2026-12-17) | — | fixed (published) | CAM `premib` for CAM4 physics (750 hPa); Slingo (1987) eq. (8): "the most stable layer below 750 mb" |
+| Stratus from lower-tropospheric stability, strat = min(1, max(0, f_ocn (a·LTS + b))), LTS = θ(700 hPa, T interpolated in ln p) − θ_s, open ocean only ("slingo_lts") | `lts_slope`, `lts_intercept` | 0.057 K⁻¹, **−0.5976315328184689** (intercept x81, 2026-12-18; P5 frozen 2026-12-03: −0.3655; published −0.5573) | 0.040–0.075 K⁻¹, −0.75 to −0.35 (my ranges: ±30 % of the slope, ±35 % of the intercept, about the scatter of published LTS regressions; not from a source); `lts_slope = 0` = gate only (diagnostic) | knob (P4); defaults published | Klein & Hartmann (1993, J. Climate 6, 1587–1606) as coded in CAM (`cloud_fraction.F90`, tag cam_cesm2_2_rel, fetched 2026-11-23) and quoted on the CESM forum; the 1993 paper and the CAM3 note NOT read. CAM's −0.125 K/hPa trigger omitted (owner decision (A), 2026-11-23): L26 does not resolve layer inversions |
+| Physical thickness H of low stratiform cloud: each deck of adjacent layers with p > bound and stratiform fraction > 0 keeps min(1, H / D) of its stratiform water, D = Σ Δz | `low_thickness`, `low_thickness_pressure` | 320 m (P5 frozen 2026-12-03, column convective cloud; off for "anvil", where it is not implemented; before: 0, off), 68 000 Pa (at 1 bar; × p₀ / 1 bar since 2026-12-17) | — (fixed when on: 320 m; the source's range 200–500 m is recorded, not a tuning range) | fixed (published) | Wood (2012) p. 2378: field-study median 320 m (Fig. 5b), majority 200–500 m; bound = the ISCCP / CALIPSO-GOCCP low-cloud class (p > 680 hPa) |
+
+## World generator, fine relief (P10 G2, `crates/toyclim-terrain/src/relief/`)
+
+Calibrated on Earth only (ETOPO5, CRUST1.0); nothing is fitted on a generated world (owner's ruling 4 of
+question 120). **fixed** = paper, **earth** = measured on Earth with a named statistic, **choice** =
+numerical choice of mine with its reason.
+
+| constant | value | status | source / statistic | date |
+|---|---|---|---|---|
+| raster `RELAX` | 0.25 | fixed | Tobler (1979) under-relaxation | 2026-12-18 |
+| raster `bound` | 0 | owner | ruling 1 of question 120 | 2026-12-18 |
+| `BETA_LAND`, `BETA_SEA` | 3.26, 3.17 | earth | slope of the radially averaged 2-D power density of ETOPO5 (5′) over 56–470 km, 128² isotropic patches with ≥ 90 % land / sea (`tools/g2_etopo_spectrum.py etopo`); the same method on ETOPO box-averaged to 0.25° gives 3.44 / 3.40 (the box average steepens the short end), and that is what a 0.25° relief is compared with | 2026-12-18 |
+| amplitude table `EARTH_CONTINENTAL`, `EARTH_OCEANIC` | 160–480 m on land, 260–760 m on the sea floor (21 + 14 bins) | earth | RMS of ETOPO at 0.25° minus its own step-a raster (level 5), by the raster's height in 500 m bins, crust type from CRUST1.0 (oceanic: A1 A0 B- V1 Y3), bins with ≥ 2 × 10⁻⁴ of the sphere (`toyclim world earth-moment`, `worlds/earth_l5/amplitude.json`) | 2026-12-18 |
+| noise normalisation | RMS inside the cells = 1 | choice | the unit noise is normalised in the statistic of the table (its own region means removed first), so no gain is fitted: Earth's moment through step b then has 1.05 (continental) and 1.03 (oceanic) times ETOPO's RMS inside the cells, area-weighted (bins 0.81–1.26) | 2026-12-18 |
+| octaves | lattice 2 × cell spacing down to 1 pixel | choice | gradient noise of lattice L has its power at wavelengths L–2L; with the last lattice at 2 px the 56–90 km band lacked power (β 4.2 on Earth's run), with 1 px β is 3.37 / 3.48 against ETOPO's 3.40 / 3.44 at 0.25° | 2026-12-18 |
+| `SMOOTH_PASSES`, `SMOOTH_TOLERANCE` | 60, 0.01 m | choice | linear spreading of the per-cell mean correction until the largest remainder is below 1 cm (16–19 passes used); only that remainder is a constant per region | 2026-12-18 |
+| m/n, n | 0.5, 1 | fixed / choice | Harel et al. (2016) m/n 0.51 ± 0.12; n = 1 my choice (design §4) | 2026-12-18 |
+| D (hillslope diffusion) | 4.5 × 10⁻³ m² a⁻¹ | fixed | median of Richardson et al. (2019), Table DR1 | 2026-12-18 |
+| `COAST_BETA`, `COAST_AMPLITUDE` (coasts finer than the cells) | **β = 3.75, A = 0.90 cell spacings** (refit 2026-12-20; was A = 0.85) (σ 0.75 cell, taper 2 cells, cap 0.45 × local width ≤ 1 cell over a fan ±60°, smoothed and never above the raw cap: choices / owner) | earth | **statistics named before fitting (owner, 2026-12-19): the indicator spectrum of the continental margin, slope of log10 P over 56–940 km and mean log10 P over 56–200 km** (`tools/g2_coast_stats.py`, patches of g2_etopo_spectrum 15–85 % continental), targets on ETOPO at 0.25°: the −1344 m contour (area above = continental share of Earth's moment 0.3816): **−2.495, 1.512**. Fitted on Earth's level-5 moment (CRUST1.0 type) through the step: grid β 2.5–4 × A 0.2–1.0 and a quadratic surface on the normal-ray cap gave β 3.9, A 0.9 (−2.500 / 1.512); the code review's fixes to the cap changed the method, and the fit was done once more on the final method: (3.9, 0.9) −2.526 / 1.501, (3.7, 0.8) −2.485 / 1.511, (3.8, 0.9) −2.503 / 1.514, (3.7, 0.85) −2.479 / 1.521, **(3.75, 0.85) −2.493 / 1.513**. There the cap acts on 15.8 % of the margin pixels (7.3 % narrow sea, 7.4 % narrow land, 1.0 % the one-cell limit). Check, not fitted: box-counting D of the margin 1.110 (ETOPO 1.074 at 0.25°), of the coastline 1.083 (ETOPO 1.121 at 0.25°, 1.14 at 5′). All runs `docs/figures/P10/g2/coasts_fit_earth.json`. **Refit 2026-12-20** (rulings R1, R2 and R6 of the review of PR #120: the smoothed cap may never exceed the raw one, so the minimum filter's reach became ±3 pixels like the mean's and the cap is min(smoothed, raw); ℓ is chosen again after an undo): at (3.75, 0.85) the level fell to 1.505 (slope −2.496), beyond its last digit, so the fit was done once more on ETOPO, same targets, same statistics, Earth's moment only: (3.75, 0.90) −2.497 / 1.511, (3.75, 0.95) −2.495 / 1.519, (3.85, 0.90) −2.519 / 1.499, (3.85, 0.95) −2.517 / 1.506, (3.95, 0.95) −2.541 / 1.494, (3.95, 1.0) −2.539 / 1.499: **(3.75, 0.90) −2.497 / 1.511**; the cap then acts on 18.5 % of the margin pixels. Never fitted on generated worlds | 2026-12-19, 2026-12-20 |
+| **K (stream power), run length T** | **K = 1.5 × 10⁻⁸ a⁻¹** (m = 0.5, n = 1) at **T = 10 Myr**, Δt = 10⁵ a (choice) | earth | **statistic named before fitting (2026-12-18): the concavity θ of the slope–area relation on land (S ∝ A^−θ, least squares in log–log over land pixels with A ≥ 10 pixels and S > 0, S the slope to the receiver on the raw surface), measured the same way on ETOPO at 0.25° (filled, D8; θ = 0.187) and on Earth's level-5 moment through steps a–c.** First fit 2.7 × 10⁻⁹ (θ 0.192); **re-fitted twice the same day** after review fixes changed the relief: lake floors not eroded (θ fell to 0.118; fit 9.3 × 10⁻⁹, θ 0.186), then the incision base at a lake's surface, not its floor (θ fell to 0.155): θ against K: 1.2e-8 0.173; **1.5e-8 0.189**; 1.6e-8 0.193; 2.0e-8 0.212. With the cell means held the steady state does not depend on K (θ → m/n = 0.5), so only K·T is fitted. **Place in Stock & Montgomery (1999)**: converted to their m = 0.4 at A_ref 10⁸–10¹⁰ m² (K₀.₄ = K₀.₅ A_ref^0.1) it is 0.9–1.5 × 10⁻⁷ m^0.2 a⁻¹, 3–5 × below their lowest (Wheeo, granite, 4.4 × 10⁻⁷); it would equal that at T ≈ 2–3 Myr. K acts on 28 km slopes, far below channel slopes, so the comparison is of order only. Checks, not fitted: Hack h 0.590 (ETOPO 0.533), drainage density 0.0051 / km (0.0061), rivers > 1000 km 87 (83) | 2026-12-18 |
+
+### Viewer constants: invented storms (display only; `atlas/detail/storms.rs`)
+
+Not model parameters: they shape the invented storms of the viewer, which never go back into the model, a score, a
+climate class or a station value. Calibrated once on Earth, the same on every planet, never changed for another
+planet (owner, 2026-12-18).
+
+| Constant | Value | Status | Source |
+|---|---|---|---|
+| `SIZE_FACTOR`: a drawn storm's outer radius = factor × min(PI/\|f\|, (π/2)√(U_β/β)) | **0.62** | calibrated on Earth, derived again on 2026-12-22 with the published radius of largest wind | Chavas & Reed (2019, eq. 12) give the scaling only qualitatively, with no prefactor; the factor makes the median radius of the 12 m/s wind of the drawn storms of `out/p9/t42_explorer` (measured on the drawn surface wind, 1325 of 1472 drawn points reaching 12 m/s) equal Chavas & Emanuel's (2010, GRL 37, doi:10.1029/2010GL044558) measured median r12, 197 km |
+| Fade with the warm core; end of the drawn life | smoothstep(0, 0.5 K); 18 h, measured also on the point that ends the gap; a gap of at most 18 h between warm points is drawn across | assumption (owner accepted, 2026-12-18); the gap is TempestExtremes' `--maxgap 2` | Ullrich & Zarzycki (2017, GMD 10, 1069, section 3.1) for the gap; none for the fade |
+| `GROW_RATE`, `DECAY_RATE`, `LAND_RATE`: how fast the drawn largest wind moves towards its target | 12, 8 and 20 m/s per day | observed on Earth (an assumption on other planets) | Emanuel (2000, MWR 128, 1139): average intensification and decline over sea, p. 1144; decline of storms limited by landfall, p. 1148 |
+| Radius of largest wind | Chavas & Knaff (2022) eqs. 2–4, 7 from the 17.5 m/s radius | published, fitted on North Atlantic storms | *Wea. Forecasting* 37, 563–579, doi:10.1175/WAF-D-21-0103.1, eq. 7 and Table 2 (p. 570), read as published: b 0.699, β_V −0.00618, β_VfR −0.00210 (since 2026-12-22, question 151); eq. 8 (bias adjustment) not used |
+
+Change log:
+
+| Date | Constant | Change | Reason |
+|---|---|---|---|
+| 2026-12-18 | `SIZE_FACTOR` (new; before, factor 1) | 1 → 0.40 | Owner's ruling on question 116: calibrate on the published median outer radius, 423 km (Chavas & Emanuel 2010). Solved 0.402 on the 1521 drawn points of the tracking fix, kept to two figures (median 421 km). |
+| 2026-12-18 | `SIZE_FACTOR` | 0.40 → 0.68 | Owner's ruling replacing the first: **the r0 target was wrong.** Chavas & Emanuel's r0 is not measured; it is their measured r12 carried outward with their own outer-model constants. With the viewer's outer model (CLE15 with Donelan drag, W_cool 2 mm/s) r0 = 423 km gives r12 = 89 km, less than half the measured 197 km, and every storm too small (a 77 m/s storm had a radius of largest wind of 4 km). Recalibrated on the measured median r12: solved 0.683 on the 1372 drawn points of the warm-core drawing, kept to two figures (median 195.9 km). Not chosen with reference to any pressure or count. |
+| 2026-12-18 | `SIZE_FACTOR` | 0.68 → **0.69** | The same calibration, measured correctly (code review of the PR): the radius of 12 m/s had been taken from the storm's full-strength profile, also where the drawn storm is faded with its warm core. Measured on the drawn surface wind (the azimuthal mean of the model's tangential wind and the storm's addition as drawn; `storms::drawn_r12`), 0.68 gives a median of 193.4 km over the 1257 of 1372 drawn points that reach 12 m/s, 0.69 gives 197.4 km (solved near 0.689, kept to two figures). Pressures, counts and the wind–pressure check unchanged at the printed precision. |
+| 2026-12-18 | `TAU_SEA` 1 day, `TAU_LAND` 12 h (e-folding towards the target) | → `GROW_RATE` 12, `DECAY_RATE` 8, `LAND_RATE` 20 m/s per day (linear) | Owner's ruling 3 at the storm checkpoint (question 134, option b; ruling 4 of step 2 for the land rate): Emanuel's (2000) observed average rates in place of the e-folding, which spun storms up at about 35 m/s per day and held them flat. Not chosen to match any statistic; the strength statistics stay a record (Earth year: reaching 33 m/s 78 % → 53 %, IBTrACS 54 %; lifetime max / PI median 0.69 → 0.59). |
+| 2026-12-18 | `SIZE_FACTOR` | 0.69 kept | With Chavas & Knaff's radius of largest wind and the new rates the median r12 is 199 km (target 197): not re-derived (owner, step-2 ruling 2: the target stays r12 = 197 km). |
+| 2026-12-22 | Chavas & Knaff's eq. 7: b, β_V, β_VfR | 0.608, −0.00767, −0.00183 → **0.699, −0.00618, −0.00210** | Coordinator's ruling on question 151: the published paper (p. 570) in place of the arXiv preprint. A source correction, not a tuning. |
+| 2026-12-22 | `SIZE_FACTOR` | 0.69 → **0.62** | Same ruling: the same procedure, data (`out/p9/t42_explorer`) and target (median r12 197 km) as on 2026-12-18. With the published constants 0.69 gives 229.0 km. Scanned: 0.55 / 0.60 / 0.62 / 0.63 / 0.65 give 164.1 / 186.8 / 195.8 / 200.6 / 210.1 km; solved near 0.622, kept to two figures. Not chosen with reference to any pressure or count. |

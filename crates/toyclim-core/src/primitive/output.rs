@@ -83,10 +83,14 @@ impl Primitive {
             .collect()
     }
 
-    /// Column water Σ q Δσ p_s / g of tracer 0 \[kg m⁻²\], if the model is moist.
-    fn column_water(&self) -> Option<Vec<Real>> {
+    /// Column water Σ q Δσ p_s / g of tracer `it` \[kg m⁻²\] (0 the vapour, 1 the prognostic
+    /// cloud water), if the model carries it.
+    fn column_water(&self, it: usize) -> Option<Vec<Real>> {
+        if it >= self.curr.ntracers() {
+            return None;
+        }
         let tr = &self.tr;
-        self.curr.tracer_level(tr, 0, 0)?;
+        self.curr.tracer_level(tr, it, 0)?;
         let ps: Vec<Real> = tr
             .synthesis(&self.curr.lnps)
             .iter()
@@ -94,7 +98,7 @@ impl Primitive {
             .collect();
         let mut w = vec![0.0 as Real; tr.ngrid()];
         for k in 0..self.nlev() {
-            let q = self.curr.tracer_level(tr, 0, k)?;
+            let q = self.curr.tracer_level(tr, it, k)?;
             let ds = self.levels.dsigma[k] as Real;
             for p in 0..w.len() {
                 w[p] += q[p] * ds * ps[p] / self.planet.gravity as Real;
@@ -112,12 +116,14 @@ impl Primitive {
         if self.curr.ntracers() > 0 {
             v.extend_from_slice(&["q", "rh", "pw"]);
         }
-        let mlen = self.physics.memory().len();
-        let (ng, nl) = (self.tr.ngrid(), self.nlev());
-        if mlen == ng * 3 * nl || mlen == ng * 4 * nl {
+        // the cloud scheme's block of the per-column memory (3·L, or 4·L with the CRE split),
+        // also with the held radiation's block after it (`[radiation] interval`)
+        let (mlen, _) = self.physics.memory_layout();
+        let nl = self.nlev();
+        if mlen == 3 * nl || mlen == 4 * nl {
             v.extend_from_slice(&["cl", "cldwp"]);
         }
-        if mlen == ng * 4 * nl {
+        if mlen == 4 * nl {
             // `[clouds] cre_split`: the fourth memory block
             v.push("cl_split");
         }
@@ -149,6 +155,14 @@ impl Primitive {
                 .is_some_and(|s| s.wind_ocean.is_some())
             {
                 v.extend_from_slice(WIND_OCEAN_FIELDS);
+            }
+            if self
+                .surface
+                .as_ref()
+                .is_some_and(|s| s.vegetation.is_some())
+            {
+                // PV: tree and vegetated fraction of the land, bucket capacity [kg m⁻²]
+                v.extend_from_slice(&["treefrac", "vegfrac", "mrsofc"]);
             }
         }
         let reg = &self.physics.registry;
@@ -241,6 +255,26 @@ impl Primitive {
             "snw" => self.surface_field(|s, p| s.snow[p]),
             // runoff [kg m⁻² s⁻¹] and cap energy [W m⁻²] of the last step (cell means)
             "mrro" => self.surface_field(|s, p| s.fluxes.runoff[p]),
+            "treefrac" | "vegfrac" => {
+                let s = self.surface.as_ref()?;
+                let g = s.vegetation.as_ref()?;
+                let x = if name == "treefrac" {
+                    &g.tree
+                } else {
+                    &g.vegetated
+                };
+                self.surface_field(|_, p| x[p])
+            }
+            "mrsofc" => {
+                self.surface.as_ref()?.vegetation.as_ref()?;
+                self.surface_field(|s, p| {
+                    if s.land_fraction[p] > 0.0 {
+                        s.bucket_capacity(p)
+                    } else {
+                        0.0
+                    }
+                })
+            }
             "ice_cap_flux" => self.surface_field(|s, p| s.fluxes.ice_cap[p]),
             // filtered surface height Φ_s / g [m]
             "orog" => one(self
@@ -267,7 +301,23 @@ impl Primitive {
             }
             "psl" => one(self.sea_level_pressure()),
             // precipitable water [kg m⁻² = mm]
-            "pw" => self.column_water().and_then(one),
+            "pw" => self.column_water(0).and_then(one),
+            // Thickness between two pressure levels [m]: `thk<lower>_<upper>` in hPa, the lower
+            // level first (higher pressure), (Φ_upper − Φ_lower) / g with Φ as `phi<hPa>` (the
+            // same interpolation). `thk900_600` is the 900-600 hPa thickness of Hart's (2003)
+            // frontal test of cyclones. Where a level lies below the surface its Φ is that of
+            // the lowest model level (as `phi<hPa>`), so the thickness there is too small or 0.
+            // On request only (weather stream, stations); output only.
+            _ if thickness_levels(name).is_some() => {
+                let (lo, hi) = thickness_levels(name)?;
+                let phi = self.level_fields("phi")?;
+                let (a, b) = (
+                    self.to_pressure(&phi, lo * 100.0),
+                    self.to_pressure(&phi, hi * 100.0),
+                );
+                let g = self.planet.gravity as Real;
+                one(a.iter().zip(&b).map(|(a, b)| (b - a) / g).collect())
+            }
             // Pressure-level fields: <name><hPa>, e.g. t850, u850, v250, phi500. The listed
             // ones are in the default output; any other level of u, v, t, vor, div, phi, q,
             // rh or omega can be asked for by name (weather stream, stations).
@@ -289,6 +339,35 @@ impl Primitive {
                     }
                 }
                 acc.and_then(one)
+            }
+            // cloud cover by band, maximum-random overlap of the layer fractions `cl` (as the
+            // radiation's total `clt`), in σ = p / p_s so that the bands mean low, middle and
+            // high cloud on any planet: `cll` σ > 0.68, `clm` 0.44-0.68, `clh` σ < 0.44 (the
+            // ISCCP bounds 680 and 440 hPa over a 1000 hPa surface; CMIP's cll, clm, clh use the
+            // pressures themselves, so the two differ over high ground), and `clt_now`, all
+            // layers. From the clouds of the latest physics step, whereas `clt`
+            // comes from the radiation of that step, which uses the clouds of the step before
+            // (see `physics::clouds`). On request only (not in any default list); output only.
+            "cll" | "clm" | "clh" | "clt_now" if self.output_field_names().contains(&"cl") => {
+                let cl = self.level_fields("cl")?;
+                let (n, l) = (self.tr.ngrid(), self.nlev());
+                let (lo, hi) = match name {
+                    "cll" => (0.68, f64::INFINITY),
+                    "clm" => (0.44, 0.68),
+                    "clh" => (0.0, 0.44),
+                    _ => (0.0, f64::INFINITY),
+                };
+                let mut col = Vec::with_capacity(l);
+                one((0..n)
+                    .map(|q| {
+                        col.clear();
+                        col.extend((0..l).filter_map(|k| {
+                            let s = self.levels.full[k];
+                            (s > lo && s <= hi).then(|| cl[k * n + q] as f64)
+                        }));
+                        crate::physics::radiation::solver::cloud_cover(&col) as Real
+                    })
+                    .collect())
             }
             _ => {
                 if let Some(id) = reg.id(name) {
@@ -378,8 +457,13 @@ impl Primitive {
             ]);
         }
         // latent energy ∫ L q dm [J]
-        if let (Some(cond), Some(w)) = (&self.condensable, self.column_water()) {
+        if let (Some(cond), Some(w)) = (&self.condensable, self.column_water(0)) {
             v.push(("latent_energy", cond.latent_heat * self.tr.integrate(&w)));
+        }
+        // prognostic cloud water [kg] (`[clouds] condensate = "prognostic"` only): part of the
+        // water budget, not of the energy (it counts as liquid, whose latent energy is zero)
+        if let Some(w) = self.column_water(1) {
+            v.push(("cloud_water", self.tr.integrate(&w)));
         }
         v
     }
@@ -423,6 +507,18 @@ const WIND_OCEAN_FIELDS: &[&str] = &[
     "ocean_td",
     "ocean_w",
 ];
+
+/// The two levels \[hPa\] of a thickness field `thk<lower>_<upper>` (e.g. `thk900_600`): both in
+/// 1–1100 hPa, the first the higher pressure.
+fn thickness_levels(name: &str) -> Option<(f64, f64)> {
+    let (lo, hi) = name.strip_prefix("thk")?.split_once('_')?;
+    let ok = |s: &str| !s.is_empty() && s.chars().all(|c| c.is_ascii_digit());
+    if !ok(lo) || !ok(hi) {
+        return None;
+    }
+    let (lo, hi): (u32, u32) = (lo.parse().ok()?, hi.parse().ok()?);
+    ((1..=1100).contains(&hi) && lo <= 1100 && lo > hi).then_some((lo as f64, hi as f64))
+}
 
 /// `<base><hPa>` with a base field that has model levels, e.g. `v250`, `t300`.
 fn is_pressure_field(name: &str) -> bool {

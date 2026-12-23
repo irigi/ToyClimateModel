@@ -209,8 +209,15 @@ pub struct MoistureConfig {
     /// 2026-12-11): "ifs_mixed" for water whose curve is not overridden (`latent_heat`,
     /// `r_vapor`, `e0`, `t0` absent), "liquid" otherwise. The idealized TJ16 bundle always uses
     /// "liquid" (TJ16 eq. 1; `primitive::setup`).
+    /// "liquid_exact": the liquid curve with the exact relation between vapour pressure and
+    /// humidity (any condensable; `physics::condensation` module doc).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub saturation: Option<String>,
+    /// Phases of the condensable: "vapour_liquid_ice" (default) or "vapour_liquid": no snow and
+    /// no latent heat of fusion anywhere, the surface included. With "vapour_liquid" the
+    /// default saturation is "liquid"; "ifs_mixed" (a curve over ice) and sea ice are refused.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub phases: Option<String>,
 }
 
 fn default_condensable() -> String {
@@ -221,6 +228,31 @@ fn default_initial_q() -> String {
 }
 
 impl MoistureConfig {
+    /// `phases = "vapour_liquid"`: no ice phase anywhere.
+    pub fn no_ice(&self) -> bool {
+        self.phases.as_deref() == Some("vapour_liquid")
+    }
+
+    /// Refuse a surface with sea ice (interactive, initial or prescribed) or snow when the
+    /// condensable has no ice phase.
+    pub fn check_no_ice(&self, sc: &SurfaceConfig) -> Result<(), String> {
+        if !self.no_ice() {
+            return Ok(());
+        }
+        let found = if sc.sea_ice {
+            "[surface.sea_ice] enabled"
+        } else if sc.initial_ice > 0.0 || sc.initial_ice_snow > 0.0 {
+            "initial sea ice or snow"
+        } else if sc.prescribed_sic.is_some() || sc.prescribed_ice_snow > 0.0 {
+            "prescribed sea ice or snow"
+        } else {
+            return Ok(());
+        };
+        Err(format!(
+            "[moisture] phases = \"vapour_liquid\" has no ice phase, but the case has {found}"
+        ))
+    }
+
     pub fn resolve(&self) -> Result<crate::physics::Condensable, ConfigError> {
         let mut c = crate::physics::Condensable::preset(&self.condensable).ok_or_else(|| {
             ConfigError::Invalid(format!("unknown condensable {:?}", self.condensable))
@@ -237,7 +269,27 @@ impl MoistureConfig {
         if let Some(v) = self.t0 {
             c.t0 = v;
         }
+        let liquid_only = match self.phases.as_deref() {
+            None | Some("vapour_liquid_ice") => false,
+            Some("vapour_liquid") => true,
+            Some(other) => {
+                return Err(ConfigError::Invalid(format!(
+                    "[moisture] phases {other:?}: \"vapour_liquid_ice\" or \"vapour_liquid\""
+                )))
+            }
+        };
+        if liquid_only {
+            if self.saturation.as_deref() == Some("ifs_mixed") {
+                return Err(ConfigError::Invalid(
+                    "[moisture] phases = \"vapour_liquid\" has no ice, saturation = \"ifs_mixed\" \
+                     is a curve over ice: use \"liquid\" or \"liquid_exact\""
+                        .into(),
+                ));
+            }
+            c = c.without_fusion();
+        }
         match self.saturation.as_deref() {
+            None if liquid_only => {}
             None if c.name == "water"
                 && self.latent_heat.is_none()
                 && self.r_vapor.is_none()
@@ -247,10 +299,12 @@ impl MoistureConfig {
                 c.ifs_mixed = true
             }
             None | Some("liquid") => {}
+            Some("liquid_exact") => c.exact_q = true,
             Some("ifs_mixed") if c.name == "water" => c.ifs_mixed = true,
             Some(other) => {
                 return Err(ConfigError::Invalid(format!(
-                    "[moisture] saturation {other:?}: \"liquid\" or \"ifs_mixed\" (water only)"
+                    "[moisture] saturation {other:?}: \"liquid\", \"liquid_exact\" or \
+                     \"ifs_mixed\" (water only)"
                 )))
             }
         }
@@ -590,6 +644,30 @@ pub struct ClimatologyConfig {
     /// `climatology/moisture_budget.json` (diagnostic only; `primitive::qbudget`).
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub moisture_budget: bool,
+    /// Also accumulate the heating budget by process, level and column from `start` on,
+    /// written to `climatology/heat_*.npy` + `heat_budget.json` (diagnostic only;
+    /// `primitive::heat_budget`).
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub heat_budget: bool,
+    /// The same for the grid-point humidity, written to `climatology/vapour_*.npy` +
+    /// `vapour_budget.json` (diagnostic only; `primitive::vapour_budget`). With `monthly` both
+    /// budgets are written per calendar month instead (`io::climatology::BudgetMonths`).
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub vapour_budget: bool,
+    /// Also accumulate the vertical and poleward fluxes of moist static energy
+    /// (`climatology::energy_flux`; diagnostic only, absent = off).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub energy_flux: Option<EnergyFluxConfig>,
+}
+
+/// `[climatology] energy_flux = { pressures_hpa = [400, 500, 600] }`.
+#[derive(Debug, Clone, Default, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct EnergyFluxConfig {
+    /// Pressure surfaces on which the fluxes are kept beside the model's sigma levels \[hPa\],
+    /// increasing. Any planet's: the caller chooses them for its surface pressure.
+    #[serde(default)]
+    pub pressures_hpa: Vec<f64>,
 }
 
 /// The weather stream (SPEC.md P9 V1): `weather = { every = "6h" }`, optionally with

@@ -475,13 +475,6 @@ fn build_wind_ocean(
 
 /// Build the primitive-equation model from a run configuration.
 pub fn from_config(cfg: &Config) -> Result<Primitive, String> {
-    if cfg.vegetation.as_ref().is_some_and(|v| v.prognostic()) {
-        return Err(
-            "[vegetation] mode = \"prognostic\": the 3-D coupling is not built yet (PV \
-                    item 3); the single-column model (toyclim scm) supports it"
-                .into(),
-        );
-    }
     let planet = cfg.planet.resolve().map_err(|e| e.to_string())?;
     let levels = match (&cfg.sigma_half, cfg.levels) {
         (Some(h), _) => SigmaLevels::from_half(h.clone()),
@@ -500,6 +493,13 @@ pub fn from_config(cfg: &Config) -> Result<Primitive, String> {
                 if m.saturation.as_deref() == Some("ifs_mixed") {
                     return Err(
                         "[moisture] saturation = \"ifs_mixed\" needs the typed world \
+                                physics; the idealized bundles use TJ16 eq. 1"
+                            .into(),
+                    );
+                }
+                if c.exact_q {
+                    return Err(
+                        "[moisture] saturation = \"liquid_exact\" needs the typed world \
                                 physics; the idealized bundles use TJ16 eq. 1"
                             .into(),
                     );
@@ -615,6 +615,7 @@ pub fn from_config(cfg: &Config) -> Result<Primitive, String> {
             let lf = moisture.as_ref().map_or(0.0, |c| c.latent_heat_fusion);
             let omega_day = solar_day_frequency(orbit.as_ref());
             let mut params = surface_params(sc, lf, &env.spectrum, omega_day);
+            params.no_ice = cfg.moisture.as_ref().is_some_and(|m| m.no_ice());
             check_salinity(sc)?;
             check_surface_keys(sc)?;
             params.transport = transport_params(sc)?;
@@ -646,6 +647,11 @@ pub fn from_config(cfg: &Config) -> Result<Primitive, String> {
     m.condensable = moisture;
     if let Some(n) = cfg.dynamics.as_ref().and_then(|d| d.courant_abort) {
         m.health.abort_steps = n;
+    }
+    m.health.tested_range.start_notes = cfg.tested_range_notes();
+    if let Some(vc) = cfg.vegetation.as_ref().filter(|v| v.prognostic()) {
+        vc.validate()?;
+        super::vegetation::setup(&mut m, vc)?;
     }
     Ok(m)
 }

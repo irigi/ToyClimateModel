@@ -5,7 +5,7 @@
 
 mod blocks;
 mod duration;
-mod envelope;
+pub mod envelope;
 pub mod v2;
 mod vegetation;
 
@@ -166,6 +166,9 @@ impl Config {
     fn validate_physics(&self) -> Result<(), ConfigError> {
         let inv = |e: String| ConfigError::Invalid(e);
         let cond = self.moisture.as_ref().map(|m| m.resolve()).transpose()?;
+        if let (Some(m), Some(sc)) = (&self.moisture, &self.surface) {
+            m.check_no_ice(sc).map_err(inv)?;
+        }
         let sponge = self.dynamics.as_ref().and_then(|d| d.sponge.as_ref());
         if let Some(t) = self
             .dynamics
@@ -289,6 +292,17 @@ impl Config {
         }
         self.planet.resolve()?;
         Ok(())
+    }
+
+    /// Notes for settings outside the tested range (question 111), a narrower range than
+    /// the supported envelope: the mean surface pressure (the surface temperature is checked
+    /// during the run, `primitive::health`).
+    pub fn tested_range_notes(&self) -> Vec<String> {
+        if self.model == ModelKind::Primitive && (self.orbit.is_some() || self.system.is_some()) {
+            envelope::tested_range_notes(self)
+        } else {
+            Vec::new()
+        }
     }
 
     /// Warnings for settings outside the supported envelope (SPEC.md §9.2 P-5).

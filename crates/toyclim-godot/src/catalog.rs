@@ -7,7 +7,9 @@ use godot::prelude::*;
 use serde_json::Value;
 use std::io::{Read, Seek, SeekFrom};
 use std::path::{Path, PathBuf};
-use toyclim_core::config::{Config, ModelKind};
+use toyclim_core::atlas::archive::month_coverage;
+use toyclim_core::atlas::weather::WeatherStream;
+use toyclim_core::config::ModelKind;
 
 /// Folders inside a run that are not runs themselves (skipped by the walk).
 const RUN_PARTS: [&str; 6] = [
@@ -45,6 +47,14 @@ pub struct RunInfo {
     pub has_now: bool,
     pub planet: String,
     pub tidally_locked: bool,
+    /// "all months", "covers Jan only (Feb: 3 of 122 samples in part)", "months not known".
+    pub months: String,
+    /// The ocean's own currents (`uo`, `vo`) saved.
+    pub has_currents: bool,
+    /// Near-surface winds (`uas`, `vas`) in the climatology, the snapshots or the weather.
+    pub has_winds: bool,
+    /// Interval of the weather stream \[h\] (0: none).
+    pub weather_hours: f64,
 }
 
 impl RunInfo {
@@ -102,6 +112,52 @@ pub fn read_run(root: &Path, dir: &Path) -> Option<RunInfo> {
     let has_now = has_file(&dir.join("fields"), |n| {
         n.starts_with("tas_") && n.ends_with(".npy")
     }) || (has_weather && has_file(&dir.join("weather"), |n| n.starts_with("tas")));
+    // which months the climatology covers (the same rule as the explorer)
+    let names: Vec<String> = meta
+        .pointer("/calendar/months")
+        .and_then(Value::as_array)
+        .map(|a| {
+            a.iter()
+                .filter_map(|m| m.as_str().map(String::from))
+                .collect()
+        })
+        .filter(|v: &Vec<String>| !v.is_empty())
+        .unwrap_or_else(|| (1..=12).map(|m| format!("M{m}")).collect());
+    // which months the run covers, by the explorer's own rule (sums.json, else the weather
+    // stream's sample times, else a NaN scan)
+    let year = num("/calendar/year")
+        .or_else(|| num("/config/orbit/year"))
+        .unwrap_or(365.25 * 86400.0);
+    let dt = num("/config/dt").unwrap_or(0.0);
+    let ngrid =
+        (meta.pointer("/grid/nlat")?.as_u64()? * meta.pointer("/grid/nlon")?.as_u64()?) as usize;
+    let stream = WeatherStream::open(dir, ngrid).and_then(Result::ok);
+    let months = match month_coverage(
+        dir,
+        names.len(),
+        year,
+        dt,
+        stream.as_ref().map(|w| (w.times.as_slice(), w.every)),
+    ) {
+        Some(c) => match c.note(&names) {
+            n if n.is_empty() => "all months".to_string(),
+            n => n.trim_start_matches("this run ").to_string(),
+        },
+        None => "months not known".to_string(),
+    };
+    let saved = |v: &str| {
+        has_file(&dir.join("climatology"), |n| {
+            n == format!("monthly_{v}.npy") || n == format!("mean_{v}.npy")
+        }) || has_file(&dir.join("fields"), |n| n.starts_with(&format!("{v}_")))
+            || dir.join("weather").join(v).exists()
+    };
+    let has_currents = saved("uo") && saved("vo");
+    let has_winds = saved("uas") && saved("vas");
+    let weather_hours = std::fs::read_to_string(dir.join("weather/weather.json"))
+        .ok()
+        .and_then(|t| serde_json::from_str::<Value>(&t).ok())
+        .and_then(|w| w.get("every_s").and_then(Value::as_f64))
+        .map_or(0.0, |s| s / 3600.0);
     let (days, days_configured) = match last_diagnostics_time(dir) {
         Some(t) => (t / 86400.0, false),
         None => (num("/config/length").unwrap_or(0.0) / 86400.0, true),
@@ -136,6 +192,10 @@ pub fn read_run(root: &Path, dir: &Path) -> Option<RunInfo> {
             .and_then(|c| c.pointer("/orbit/tidally_locked"))
             .and_then(Value::as_bool)
             .unwrap_or(false),
+        months,
+        has_currents,
+        has_winds,
+        weather_hours,
     })
 }
 
@@ -188,6 +248,8 @@ pub struct CaseInfo {
     pub description: String,
     /// Parse error, if any.
     pub error: String,
+    /// Input files that were not found ("key: path"); the case cannot start without them.
+    pub missing: Vec<String>,
 }
 
 fn case_names(base: &Path, rel: &str, out: &mut Vec<String>) {
@@ -221,15 +283,18 @@ fn case_names(base: &Path, rel: &str, out: &mut Vec<String>) {
     }
 }
 
-/// Every case below `cases_dir` (as `_case_names` in main.gd: `scm/`, `archive/` left out).
-pub fn scan_cases(cases_dir: &Path) -> Vec<CaseInfo> {
+/// Every case below `cases_dir` (as `_case_names` in main.gd: `scm/`, `archive/` left out),
+/// with the input files it lacks (looked up as the viewer loads them, see [`crate::inputs`]).
+pub fn scan_cases(cases_dir: &Path, data_root: Option<&Path>) -> Vec<CaseInfo> {
     let mut names = Vec::new();
     case_names(cases_dir, "", &mut names);
     names
         .into_iter()
-        .map(
-            |name| match Config::from_file(&cases_dir.join(format!("{name}.toml"))) {
-                Ok(c) => CaseInfo {
+        .map(|name| {
+            let path = cases_dir.join(format!("{name}.toml"));
+            match crate::inputs::read_case(&path, data_root) {
+                Ok(mut c) => CaseInfo {
+                    missing: crate::inputs::resolve(&mut c, &path, data_root),
                     truncation: c.truncation as u64,
                     model: match c.model {
                         ModelKind::ShallowWater => "shallow water",
@@ -250,9 +315,10 @@ pub fn scan_cases(cases_dir: &Path) -> Vec<CaseInfo> {
                     has_maps: false,
                     description: String::new(),
                     error: e.to_string(),
+                    missing: Vec::new(),
                 },
-            },
-        )
+            }
+        })
         .collect()
 }
 
@@ -288,6 +354,10 @@ impl ViewerCatalog {
                 d.set("now", r.has_now);
                 d.set("planet", r.planet.as_str());
                 d.set("tidally_locked", r.tidally_locked);
+                d.set("months", r.months.as_str());
+                d.set("currents", r.has_currents);
+                d.set("winds", r.has_winds);
+                d.set("weather_hours", r.weather_hours);
                 d
             })
             .collect()
@@ -299,28 +369,70 @@ impl ViewerCatalog {
         self.hidden_runs
     }
 
-    /// Cases below `cases_dir`: [{name, truncation, model, has_maps, description, error}].
+    /// A case's output fields and whether it has a heightmap, by building the model
+    /// without running it: {fields, has_relief}; {error} if it does not build (missing input
+    /// files are named).
+    #[func]
+    fn case_fields(&self, path: GString) -> VarDictionary {
+        let mut d = VarDictionary::new();
+        let path = PathBuf::from(path.to_string());
+        let built = crate::inputs::read_case(&path, crate::data_root().as_deref())
+            .map_err(|e| e.to_string())
+            .and_then(|mut cfg| {
+                let missing =
+                    crate::inputs::resolve(&mut cfg, &path, crate::data_root().as_deref());
+                if !missing.is_empty() {
+                    return Err(format!("input files not found: {}", missing.join("; ")));
+                }
+                let relief = cfg.surface.as_ref().is_some_and(|s| s.heightmap.is_some());
+                toyclim_core::build::build_model(&cfg).map(|m| (m, relief))
+            });
+        match built {
+            Ok((m, relief)) => {
+                let f: PackedStringArray =
+                    m.field_names().iter().map(|n| GString::from(*n)).collect();
+                d.set("fields", &f);
+                d.set("has_relief", relief);
+            }
+            Err(e) => d.set("error", e.as_str()),
+        }
+        d
+    }
+
+    /// Cases below `cases_dir`: [{name, truncation, model, has_maps, description, error,
+    /// missing (input files not found)}].
     #[func]
     fn list_cases(&self, cases_dir: GString) -> Array<VarDictionary> {
-        scan_cases(Path::new(&cases_dir.to_string()))
-            .iter()
-            .map(|c| {
-                let mut d = VarDictionary::new();
-                d.set("name", c.name.as_str());
-                d.set("truncation", c.truncation as i64);
-                d.set("model", c.model.as_str());
-                d.set("has_maps", c.has_maps);
-                d.set("description", c.description.as_str());
-                d.set("error", c.error.as_str());
-                d
-            })
-            .collect()
+        scan_cases(
+            Path::new(&cases_dir.to_string()),
+            crate::data_root().as_deref(),
+        )
+        .iter()
+        .map(|c| {
+            let mut d = VarDictionary::new();
+            d.set("name", c.name.as_str());
+            d.set("truncation", c.truncation as i64);
+            d.set("model", c.model.as_str());
+            d.set("has_maps", c.has_maps);
+            d.set("description", c.description.as_str());
+            d.set("error", c.error.as_str());
+            d.set(
+                "missing",
+                &c.missing
+                    .iter()
+                    .map(|m| GString::from(m.as_str()))
+                    .collect::<PackedStringArray>(),
+            );
+            d
+        })
+        .collect()
     }
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+    use toyclim_core::config::Config;
 
     fn tmp(name: &str) -> PathBuf {
         let d = std::env::temp_dir().join(format!("toyclim-catalog-{}-{name}", std::process::id()));
@@ -382,20 +494,65 @@ mod tests {
         let _ = std::fs::remove_dir_all(&root);
     }
 
+    /// The viewer's live cases (cases/viewer/) start from committed inputs and give every
+    /// live map its field (all but ocean drift and climate classes, which need a saved run).
+    #[test]
+    fn viewer_cases_have_the_live_fields() {
+        let dir = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../cases");
+        let cases = scan_cases(&dir, None);
+        let viewer: Vec<&CaseInfo> = cases
+            .iter()
+            .filter(|c| c.name.starts_with("viewer/"))
+            .collect();
+        assert_eq!(viewer.len(), 3);
+        for c in viewer {
+            assert!(
+                c.error.is_empty() && c.missing.is_empty() && c.has_maps,
+                "{c:?}"
+            );
+            assert_eq!(c.truncation, 21);
+            let path = dir.join(format!("{}.toml", c.name));
+            let mut cfg = Config::from_file(&path).unwrap();
+            assert!(crate::inputs::resolve(&mut cfg, &path, None).is_empty());
+            let model = toyclim_core::build::build_model(&cfg).unwrap();
+            let names = model.field_names();
+            for f in [
+                "tas", "precip", "rh", "clt", "uas", "vas", "psl", "u850", "v850", "t850",
+            ] {
+                assert!(names.contains(&f), "{}: no {f}", c.name);
+            }
+        }
+    }
+
     #[test]
     fn cases_of_the_repository() {
         let dir = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../cases");
-        let cases = scan_cases(&dir);
+        let cases = scan_cases(&dir, None);
         let get = |n: &str| cases.iter().find(|c| c.name == n).unwrap();
+        // committed inputs are found; the git-ignored Earth heightmap only where it exists
+        assert!(get("worlds/testworld_t21").missing.is_empty());
+        let earth = dir.join("../reference/derived/earth_heightmap.npy");
+        let m = &get("bench/humid/t21_mixed_snow_trig080").missing;
+        if earth.is_file() {
+            assert!(m.is_empty(), "{m:?}");
+        } else {
+            assert!(
+                m.iter()
+                    .any(|x| x == "geography: reference/derived/earth_heightmap.npy"),
+                "{m:?}"
+            );
+        }
         let w6 = get("core/williamson6");
         assert_eq!(w6.model, "shallow water");
         assert!(!w6.has_maps);
         assert!(get("worlds/testworld_t21").has_maps);
         assert!(!get("idealized/held_suarez_t21").has_maps);
         assert!(cases.iter().all(|c| !c.name.starts_with("scm/")));
-        assert!(
-            cases.iter().all(|c| c.error.is_empty()),
-            "every case parses"
-        );
+        let errors: Vec<String> = cases
+            .iter()
+            .filter(|c| !c.error.is_empty())
+            .map(|c| format!("{}: {}", c.name, c.error))
+            .collect();
+        assert!(errors.is_empty(), "cases that do not parse: {errors:#?}");
     }
 }

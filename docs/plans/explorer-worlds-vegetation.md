@@ -79,6 +79,15 @@ after section 3 is accepted ── G1 ── G2 ── G3 (── G4 optional)
     works on any planet), Year (multi-year mean).
   - An anomaly toggle (against the climatology).
   - A scale that makes no sense for a map is greyed out, not hidden.
+  - **A period without all its data is never shown as that period** (owner, 2026-12-17).
+    Climate classes, the annual and seasonal means, the vegetation colours and the heat
+    chart need every month they average. Missing ones are greyed out and the screen says
+    which months the run covers ("this run covers Jan and Feb only"); the planet view then
+    uses its neutral land colours. A month counts if its monthly climatology is finite in
+    every cell (`month_coverage`). The rule holds for calendars of any length.
+  - The ocean map without saved currents is named "Wind push on the sea (no currents
+    saved)"; the start page says for each run which months it covers and whether it has
+    currents, winds and a weather stream (owner, 2026-12-17).
 - **Atlas cartography.**
   - Classed colour scales with isolines.
   - Relief shading under every layer, coastlines, a graticule.

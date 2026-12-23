@@ -21,6 +21,16 @@
 //! e_sat = α e_w + (1 − α) e_i (eq. 7.90) with α = ((T − T_ice)/(T₀ − T_ice))² between
 //! T_ice = 250.16 K and T₀, 0 below, 1 above (eq. 7.6). It is the rule of ERA5's relative
 //! humidity on pressure levels. The latent heating keeps L_v + f_ice L_f.
+//!
+//! `saturation = "liquid_exact"` (off by default): the liquid curve above with the exact
+//! relation between vapour pressure and humidity, q_sat = ε e / (p − (1 − ε) e), in place of
+//! ε e / p (O'Gorman & Schneider 2008, J. Climate 21, 3816, footnote 1: "not approximating the
+//! relation between specific humidity and vapor pressure"; e from their eq. 4). Any condensable.
+//!
+//! `[moisture] phases = "vapour_liquid"` (default `"vapour_liquid_ice"`): no ice phase. The
+//! latent heat of fusion is zero in every scheme and at the surface, so no snow forms and no
+//! fusion heat is exchanged (the same paper, p. 3817: "We only consider the vapor–liquid phase
+//! change"; Merlis & Schneider 2010, §2).
 
 use super::column::{ColumnCtx, ColumnScheme, ColumnState, SurfaceExchange, Workspace};
 use crate::planet::Planet;
@@ -54,6 +64,9 @@ pub struct Condensable {
     /// water only; set by `MoistureConfig::resolve`, the presets leave it off).
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub ifs_mixed: bool,
+    /// Exact q_sat(e_sat, p) on the liquid curve (module doc, `saturation = "liquid_exact"`).
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub exact_q: bool,
 }
 
 /// IFS Cy41r2 constants (module doc).
@@ -110,6 +123,7 @@ impl Condensable {
             t_freeze: default_t_freeze(),
             ice_ramp: default_ice_ramp(),
             ifs_mixed: false,
+            exact_q: false,
         }
     }
 
@@ -142,14 +156,30 @@ impl Condensable {
         planet.gas_constant / self.r_vapor
     }
 
+    /// Saturation vapour pressure of the liquid curve, e₀ exp(−L/R_v (1/T − 1/T₀)) \[Pa\].
+    fn esat_liquid(&self, t: f64) -> f64 {
+        self.e0 * (-(self.latent_heat / self.r_vapor) * (1.0 / t - 1.0 / self.t0)).exp()
+    }
+
+    /// Whether q_sat is not simply proportional to e_sat/p, so that schemes must take its
+    /// slope from [`Self::dqsat_dt`] rather than from the dilute closed form.
+    pub fn general_slope(&self) -> bool {
+        self.ifs_mixed || self.exact_q
+    }
+
     /// Saturation specific humidity q_sat(T, p) = (ε e₀ / p) exp(−L/R_v (1/T − 1/T₀))
     /// (TJ16 eq. 1).
     /// With `ifs_mixed`: IFS eq. 7.4 with the mixed-phase e_sat (module doc), e_sat capped
-    /// at p/2.
+    /// at p/2. With `exact_q`: the same relation with the liquid curve's e_sat.
     pub fn qsat(&self, planet: &Planet, t: f64, p: f64) -> f64 {
         if self.ifs_mixed {
             let eps = self.epsilon(planet);
             let e = ifs_esat(t).0.min(0.5 * p);
+            return eps * e / (p - (1.0 - eps) * e);
+        }
+        if self.exact_q {
+            let eps = self.epsilon(planet);
+            let e = self.esat_liquid(t).min(0.5 * p);
             return eps * e / (p - (1.0 - eps) * e);
         }
         self.epsilon(planet) * self.e0 / p
@@ -168,12 +198,20 @@ impl Condensable {
             let eps = self.epsilon(planet);
             return qs * de / e * (1.0 + (1.0 - eps) * qs / eps);
         }
+        if self.exact_q {
+            if self.esat_liquid(t) >= 0.5 * p {
+                return 0.0;
+            }
+            let eps = self.epsilon(planet);
+            return qs * self.latent_heat / (self.r_vapor * t * t) * (1.0 + (1.0 - eps) * qs / eps);
+        }
         qs * self.latent_heat / (self.r_vapor * t * t)
     }
 }
 
 /// Large-scale condensation: supersaturation is removed in one physics step, latent heat
-/// warms the air, the condensate falls out immediately (no clouds, no re-evaporation).
+/// warms the air, the condensate falls out immediately (no clouds; evaporation on the way down
+/// is [`super::rain_evaporation`], off by default).
 /// The removal is linearised about the provisional state, TJ16 eq. (2):
 /// C = (q − q_s) / (Δt_p (1 + L² q_s / (c_p R_v T²))).
 /// Diagnostic `precip_ls` \[kg m⁻² s⁻¹\].
@@ -207,7 +245,7 @@ impl ColumnScheme for LargeScaleCondensation {
             let (t, q) = (st.t[k], st.q[k]);
             let qs = self.cond.qsat(planet, t, ctx.p[k]);
             if q > qs {
-                let slope = if self.cond.ifs_mixed {
+                let slope = if self.cond.general_slope() {
                     lv / cp * self.cond.dqsat_dt(planet, qs, t, ctx.p[k])
                 } else {
                     lv * lv * qs / (cp * rv * t * t)
@@ -218,6 +256,8 @@ impl ColumnScheme for LargeScaleCondensation {
                 st.add_q(0, k, -c);
                 let m = c * ctx.dp[k] / planet.gravity;
                 st.produce(k, m, fi);
+                st.ls_rain[k] += (1.0 - fi) * m;
+                st.ls_snow[k] += fi * m;
                 precip += m;
                 rain += (1.0 - fi) * m;
                 snow += fi * m;
@@ -232,8 +272,9 @@ impl ColumnScheme for LargeScaleCondensation {
 /// Precipitation fall (SPEC.md §9.4.4): the rain and snow produced in each layer by
 /// convection and condensation are carried down layer by layer. In layers warmer than
 /// T_freeze falling snow melts, cooling the layer by L_f per kg, limited so that the
-/// layer does not cool below T_freeze. Rain does not refreeze; no re-evaporation (off by
-/// default; `reevaporation` is a P5 knob). Hands rain and snow to the surface separately
+/// layer does not cool below T_freeze. Rain does not refreeze. Evaporation on the way
+/// down is a scheme of its own before this one, off by default
+/// ([`super::rain_evaporation`]). Hands rain and snow to the surface separately
 /// (replacing the totals the producing schemes reported). Diagnostics: `prsn` (snowfall
 /// at the surface) and `melt` (snow melted in the column) \[kg m⁻² s⁻¹\].
 pub struct PrecipitationFall {
@@ -343,6 +384,32 @@ mod tests {
         // colder than the liquid curve below freezing (ice), close to it above
         assert!(mix.qsat(&e, 220.0, 2e4) < 0.6 * liq.qsat(&e, 220.0, 2e4));
         assert!((mix.qsat(&e, 300.0, 1e5) / liq.qsat(&e, 300.0, 1e5) - 1.0).abs() < 0.05);
+    }
+
+    /// `saturation = "liquid_exact"`: q = ε e / (p − (1 − ε) e) with the liquid curve, the slope
+    /// against a finite difference, and flat where e_sat is capped at p/2.
+    #[test]
+    fn exact_humidity_relation() {
+        let e = Planet::earth();
+        let liq = Condensable::water();
+        let ex = Condensable {
+            exact_q: true,
+            ..Condensable::water()
+        };
+        let eps = ex.epsilon(&e);
+        for (t, p) in [(220.0, 2e4), (273.16, 1e5), (300.0, 1e5), (310.0, 9e4)] {
+            let es = 610.78 * (-(2.5e6 / 461.5) * (1.0 / t - 1.0 / 273.16f64)).exp();
+            let q = ex.qsat(&e, t, p);
+            assert!((q / (eps * es / (p - (1.0 - eps) * es)) - 1.0).abs() < 1e-12);
+            assert!(q > liq.qsat(&e, t, p));
+            // back to the vapour pressure: e = q p / (ε + (1 − ε) q)
+            assert!((q * p / (eps + (1.0 - eps) * q) / es - 1.0).abs() < 1e-12);
+            let fd = (ex.qsat(&e, t + 1e-3, p) - ex.qsat(&e, t - 1e-3, p)) / 2e-3;
+            assert!((ex.dqsat_dt(&e, q, t, p) / fd - 1.0).abs() < 1e-6, "{t}");
+        }
+        let q = ex.qsat(&e, 340.0, 2e4);
+        assert_eq!(ex.qsat(&e, 341.0, 2e4), q);
+        assert_eq!(ex.dqsat_dt(&e, q, 340.0, 2e4), 0.0);
     }
 
     #[test]

@@ -186,6 +186,8 @@ def world_metrics(run, meta, c, info, diag):
         if "latent_energy" in diag:
             lv = 2.5e6  # water (Condensable::water); the scorecard reports moist runs only
             dw = (diag["latent_energy"][i1] - diag["latent_energy"][i0]) / lv / T / area
+            if "cloud_water" in diag:  # [clouds] condensate = "prognostic"
+                dw += (diag["cloud_water"][i1] - diag["cloud_water"][i0]) / T / area
             m["water_closure_kg_m2_s"] = float(abs(dw - (E - P)))
             vap = diag["latent_energy"][i0:i1 + 1].mean() / lv
             if "cum_fixer" in diag:
@@ -204,6 +206,8 @@ def world_metrics(run, meta, c, info, diag):
         if "surface_water" in diag and "latent_energy" in diag and "cum_runoff" in diag:
             lv = 2.5e6
             dw = (diag["latent_energy"][i1] - diag["latent_energy"][i0]) / lv / T / area
+            if "cloud_water" in diag:
+                dw += (diag["cloud_water"][i1] - diag["cloud_water"][i0]) / T / area
             sw = diag["surface_water"]
             dws = (sw[i1] - sw[i0]) / T / area
             out = rate("cum_runoff") + rate("cum_ocean_uptake")

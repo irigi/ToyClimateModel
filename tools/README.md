@@ -10,6 +10,7 @@ and P5 searches are in [archive/](archive/README.md).
 | `koppen.py` | Köppen–Geiger classes from a monthly climatology | `scorecard.py` (Köppen row), `downscale.py`, `export_layers.py` |
 | `earth_maps.py` | model-vs-reference maps of an Earth AMIP run | P2 row 7 and P5 record figures |
 | `equilibrium.py` | §9.5.2 equilibrium test (10-year T_s trend, net TOA vs closure residual) | P2 row 5, P3 row 4, P4 row 4, every slab run |
+| `tilt_budget.py` | heat budget by latitude and month of saved aquaplanet runs: transport, storage, greenhouse, offline clear sky; `--self-test` | P7 question 168 (a) |
 | `join_climatology.py` | joins the online climatologies, diagnostics and stations of a run continued in segments (sums added); test `test_join_climatology.py` (two halves of one run reproduce its climatology) | P6b T42 years 40–50 (ruling 3 of 2026-12-15) |
 | `p2_slab_rows.py` | G, EF over ice-free ocean, perennial ice vs T_f on a slab run | P2 row 5 |
 | `p2_bistab.py` | both branches of the bistability pair hold | P2 row 6 |
@@ -44,8 +45,18 @@ and P5 searches are in [archive/](archive/README.md).
 | `station_stats.py` | station series and distributions | P5 record (ten cities); `scripts/night_runs` |
 | `plot_field.py` | map, polar or zonal plot of an output field | `scripts/night_runs` |
 | `point_rain.py` | point-scale rain statistics (stochastic downscaling, uncalibrated) | `scripts/night_runs` (P8 groundwork) |
-| `downscale.py` | monthly climatology downscaled to the heightmap; Köppen there | `scripts/night_runs` (P8 groundwork) |
-| `export_layers.py` | map layers for other tools | `scripts/night_runs` (P8 groundwork) |
+| `world_data.py` | one loader for the map tools: run, grid, calendar, climatology, orography, heightmap, the model's cell membership | `downscale.py` and the P8 map tools |
+| `downscale.py` | monthly climatology downscaled to the heightmap (or `--res`), model cell means kept; Köppen there; test `test_downscale.py` | P8; `scripts/night_runs` |
+| `fig_downscale.py` | a region of a downscaled run beside the model cells | P8 figures |
+| `layers.py` | further layers: Whittaker, biotemperature, `glacier`, snow line (Ohmura 1992), wind roses, ocean currents | `test_layers.py` (P8 step 6) |
+| `orographic.py` | linear orographic precipitation, Smith & Barstad (2004), for `downscale.py --orographic`; test `test_orographic.py` | P8 guide step 4 |
+| `orographic_steps.py` | the orographic term per weather step (every 6 h), stable windows only and all windows, for `downscale.py --orographic-steps`; test `test_orographic.py` rule 7 | P8 guide step 4, question 190 |
+| `orographic_boxes.py` | the four mountain boxes: windward minus lee and correlation with WorldClim, with and without the orographic term | P8 guide step 4 |
+| `pet.py` | potential evaporation, Priestley & Taylor (1972) eq. 14, for P/PET and the lake balance | `layers.py`, `rivers.py`, `test_pet.py` |
+| `rivers.py` | rivers and lakes: runoff routed on the relief (Priority-Flood, D8), discharge, basins, the Earth ranking | `test_rivers.py` (P8 step 5) |
+| `make_atlas.py` | the atlas of a run: every P8 layer written, or listed as not available with why | `test_atlas.py` (P8 step 8) |
+| `geotiff.py` | minimal GeoTIFF writer: single band, geographic grid on the planet's sphere | `export_layers.py`, `test_geotiff.py` (P8 step 7) |
+| `export_layers.py` | map layers for other tools (16-bit PNG and GeoTIFF), from a downscaled folder | `scripts/night_runs` (P8 groundwork) |
 | `fetch_reference.py` | Earth reference data (`reference/derived/`) | Earth cases and scorecards |
 | `make_planet.py` | procedural test-world heightmap | `cases/worlds/` |
 | `make_ape_sst.py` | APE Control SST maps, optional offset | `cases/bench/p4_feedback/` |

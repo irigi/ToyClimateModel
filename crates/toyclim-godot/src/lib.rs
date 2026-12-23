@@ -11,13 +11,27 @@
 use godot::classes::image::Format;
 use godot::classes::Image;
 use godot::prelude::*;
+use std::cell::RefCell;
 use std::sync::Arc;
-use toyclim_core::config::Config;
+use toyclim_core::atlas::regrid::CubicRegridder;
+use toyclim_core::grid::GaussianGrid;
 use toyclim_core::runtime::{Command, ModelRunner, Snapshot};
 use toyclim_core::system::orbit::Orbit;
 
 mod archive;
 mod catalog;
+mod disk_cache;
+mod idle;
+mod inputs;
+mod play;
+
+/// Data root for case inputs (`--data-root=`): where relative input paths are also looked
+/// up, e.g. the main checkout's git-ignored `reference/derived/` from a worktree.
+static DATA_ROOT: std::sync::Mutex<Option<std::path::PathBuf>> = std::sync::Mutex::new(None);
+
+pub(crate) fn data_root() -> Option<std::path::PathBuf> {
+    DATA_ROOT.lock().ok().and_then(|g| g.clone())
+}
 
 /// A FORMAT_RF image from row-major f32 data (row 0 = north, column 0 = 0°E).
 pub(crate) fn rf_image(width: usize, height: usize, data: &[f32]) -> Option<Gd<Image>> {
@@ -62,6 +76,9 @@ struct ToyclimExtension;
 unsafe impl ExtensionLibrary for ToyclimExtension {}
 
 /// A climate model running on a worker thread.
+/// Key of a display regridder: (smooth, nlat, nlon, width, height).
+type RegridKey = (bool, usize, usize, usize, usize);
+
 #[derive(GodotClass)]
 #[class(init, base = Node)]
 pub struct ClimateModel {
@@ -74,10 +91,25 @@ pub struct ClimateModel {
     orbit: Option<Orbit>,
     /// Heightmap of the loaded case, resolved to a path.
     heightmap: Option<std::path::PathBuf>,
+    /// The model's Gaussian grid (for the display interpolation and the cell readout).
+    grid: Option<GaussianGrid>,
+    /// Display regridders by (smooth, model grid, display size).
+    regridders: RefCell<Vec<(RegridKey, CubicRegridder)>>,
+    /// The last display image, keyed by field, level, step, view and size.
+    display_cache: RefCell<Option<(String, Gd<Image>)>>,
 }
 
 #[godot_api]
 impl ClimateModel {
+    /// Set the data root for case inputs (empty: none). See [`data_root`].
+    #[func]
+    fn set_data_root(&self, path: GString) {
+        let p = path.to_string();
+        if let Ok(mut g) = DATA_ROOT.lock() {
+            *g = (!p.is_empty()).then(|| std::path::PathBuf::from(p));
+        }
+    }
+
     /// Version string of the linked toyclim core.
     #[func]
     fn version(&self) -> GString {
@@ -94,12 +126,21 @@ impl ClimateModel {
         // a failed load must not leave the previous case's world behind
         self.heightmap = None;
         self.orbit = None;
+        self.grid = None;
+        self.display_cache.replace(None);
         let path = std::path::PathBuf::from(path.to_string());
-        let result = Config::from_file(&path)
+        let result = inputs::read_case(&path, data_root().as_deref())
             .map_err(|e| e.to_string())
             .and_then(|mut cfg| {
-                resolve_relative_inputs(&mut cfg, &path);
+                let missing = inputs::resolve(&mut cfg, &path, data_root().as_deref());
+                if !missing.is_empty() {
+                    return Err(format!(
+                        "input files not found (give the folder that holds them with --data-root=): {}",
+                        missing.join("; ")
+                    ));
+                }
                 let model = toyclim_core::build::build_model(&cfg)?;
+                let grid = model.grid().clone();
                 let json = serde_json::to_value(&cfg).map_err(|e| e.to_string())?;
                 let size = (image_width > 0 && image_height > 0)
                     .then_some((image_width as usize, image_height as usize));
@@ -113,11 +154,12 @@ impl ClimateModel {
                     .resolve()
                     .ok()
                     .and_then(|p| cfg.orbit.as_ref().map(|o| o.resolve(p.rotation_rate)));
-                Ok((ModelRunner::start(model, json, size), heightmap, orbit))
+                Ok((ModelRunner::start(model, json, size), heightmap, orbit, grid))
             });
         match result {
-            Ok((r, heightmap, orbit)) => {
+            Ok((r, heightmap, orbit, grid)) => {
                 self.runner = Some(r);
+                self.grid = Some(grid);
                 self.heightmap = heightmap;
                 self.orbit = orbit;
                 self.last_error = GString::new();
@@ -249,6 +291,69 @@ impl ClimateModel {
         rf_image(f.width, f.height, f.level(lev))
     }
 
+    /// A field level for the explorer on a `width` × `height` display grid: `smooth` →
+    /// clamped cubic interpolation between the model cells (the saved runs' interpolation,
+    /// no new extremes), else each model cell drawn flat. Null if the field is not in the
+    /// snapshot. Cached for the current snapshot.
+    #[func]
+    fn get_display_image(
+        &self,
+        name: GString,
+        level: i64,
+        smooth: bool,
+        width: i64,
+        height: i64,
+    ) -> Option<Gd<Image>> {
+        let f = self.field(&name)?;
+        let grid = self.grid.as_ref()?;
+        let (w, h) = (width.max(2) as usize, height.max(2) as usize);
+        let lev = (level.max(0) as usize).min(f.nlev.saturating_sub(1));
+        let step = self.snap.as_ref().map_or(0, |s| s.step);
+        let key = format!("{name}|{lev}|{step}|{smooth}|{w}|{h}");
+        if let Some((k, img)) = self.display_cache.borrow().as_ref() {
+            if *k == key {
+                return Some(img.clone());
+            }
+        }
+        if (f.nlat, f.nlon) != (grid.nlat, grid.nlon) {
+            return None;
+        }
+        let mut regs = self.regridders.borrow_mut();
+        let rk = (smooth, grid.nlat, grid.nlon, w, h);
+        if !regs.iter().any(|(k, _)| *k == rk) {
+            let r = if smooth {
+                CubicRegridder::new(grid, w, h)
+            } else {
+                CubicRegridder::cells(grid, w, h)
+            };
+            regs.push((rk, r));
+        }
+        let r = &regs.iter().find(|(k, _)| *k == rk)?.1;
+        let img = rf_image(w, h, &r.regrid(f.grid_level(lev)))?;
+        self.display_cache.replace(Some((key, img.clone())));
+        Some(img)
+    }
+
+    /// The value of a field in the model cell that holds (`lat`, `lon`) \[degrees\]: {value,
+    /// lat, lon (the cell centre)}; empty if the field is not in the snapshot.
+    #[func]
+    fn get_cell(&self, name: GString, level: i64, lat: f64, lon: f64) -> VarDictionary {
+        let mut d = VarDictionary::new();
+        let (Some(f), Some(g)) = (self.field(&name), self.grid.as_ref()) else {
+            return d;
+        };
+        if (f.nlat, f.nlon) != (g.nlat, g.nlon) {
+            return d;
+        }
+        let lev = (level.max(0) as usize).min(f.nlev.saturating_sub(1));
+        let j = toyclim_core::atlas::regrid::grid_row(g, lat.to_radians());
+        let i = toyclim_core::atlas::regrid::grid_col(g, lon.to_radians());
+        d.set("value", f.grid_level(lev)[j * g.nlon + i] as f64);
+        d.set("lat", g.lat[j].to_degrees());
+        d.set("lon", g.lon[i].to_degrees());
+        d
+    }
+
     /// Wind for the explorer's particles (FORMAT_RGBAF): u, v [m/s], the departure of `t`
     /// from its zonal mean [K], weight 1. Null unless all three are in the snapshot.
     #[func]
@@ -304,6 +409,23 @@ impl ClimateModel {
         rgba_image(r.width, r.height, &px)
     }
 
+    /// The case's orbit: {tidally_locked, seasonless (no obliquity, circular orbit),
+    /// substellar_lon (degrees, of a tidally locked planet)};
+    /// empty without an orbit.
+    #[func]
+    fn get_orbit_info(&self) -> VarDictionary {
+        let mut d = VarDictionary::new();
+        if let Some(o) = &self.orbit {
+            d.set("tidally_locked", o.tidally_locked);
+            d.set(
+                "seasonless",
+                o.obliquity.abs() < 1e-9 && o.eccentricity.abs() < 1e-9,
+            );
+            d.set("substellar_lon", o.substellar_lon.to_degrees());
+        }
+        d
+    }
+
     /// Sun now: (declination, substellar longitude) in degrees; zero without an orbit.
     #[func]
     fn get_sun(&self) -> Vector2 {
@@ -326,34 +448,6 @@ impl ClimateModel {
             }
             None => PackedFloat32Array::new(),
         }
-    }
-}
-
-/// Cases name input files relative to the repository root (where the headless runner is
-/// started), but Godot changes the working directory to the project folder. A relative
-/// path that does not exist from the working directory is looked up next to the config
-/// file and then in its parent folders.
-fn resolve_relative_inputs(cfg: &mut Config, config_path: &std::path::Path) {
-    let Some(surface) = cfg.surface.as_mut() else {
-        return;
-    };
-    let Some(hm) = surface.heightmap.as_mut() else {
-        return;
-    };
-    let rel = std::path::Path::new(hm.as_str());
-    if rel.is_absolute() || rel.exists() {
-        return;
-    }
-    let dir = std::path::absolute(config_path)
-        .ok()
-        .and_then(|p| p.parent().map(|d| d.to_path_buf()));
-    if let Some(found) = dir
-        .iter()
-        .flat_map(|d| d.ancestors())
-        .map(|d| d.join(rel))
-        .find(|p| p.exists())
-    {
-        *hm = found.to_string_lossy().into_owned();
     }
 }
 

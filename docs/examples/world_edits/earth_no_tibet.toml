@@ -1,0 +1,19 @@
+# Alternative Earth (P10 G3b): no Himalaya and no Tibetan plateau. ETOPO5 with the land of the
+# preset region `himalaya_tibet` (drawn by hand around the plateau, the Himalaya, the Karakoram
+# and the Qilian Shan) lowered to 500 m, faded out over a 2° rim. Without base_m the base would be
+# the median land height of the rim, 1295 m on ETOPO5, because the rim takes in the Tarim basin
+# and the Yunnan plateau; 500 m is chosen here as about the Ganges plain and the Sichuan basin
+# (a choice, not a reconstruction). Make it with
+#   toyclim world earth --name earth_no_tibet --settings docs/examples/world_edits/earth_no_tibet.toml \
+#     --template cases/bench/p6/earth_slab/earth_slab50_t21_s1.toml
+description = "Alternative Earth: ETOPO5 with the Himalaya and the Tibetan plateau lowered to a 500 m plain"
+
+[base]
+file = "reference/derived/earth_heightmap.npy"
+
+[[edit]]
+kind = "scale_range"
+region = { preset = "himalaya_tibet" }
+factor = 0.0
+base_m = 500.0
+taper_deg = 2.0

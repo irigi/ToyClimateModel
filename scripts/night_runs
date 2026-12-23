@@ -31,8 +31,8 @@ laneB() { # ~5.5 h: worlds
   run B testworld testworld
   step B an_testworld bash -c "$PY tools/koppen.py out/testworld -o docs/figures/M9/testworld_t42_koppen.png; \
     $PY tools/moist_stats.py out/testworld -o docs/figures/M9/testworld_t42_moist.png; \
-    $PY tools/downscale.py out/testworld worlds/testworld.npy --orographic -o docs/figures/M9/testworld_t42_downscaled.png; \
-    $PY tools/export_layers.py out/testworld --outdir out/testworld/layers; \
+    $PY tools/downscale.py out/testworld --out out/maps/testworld; \
+    $PY tools/export_layers.py out/maps/testworld --outdir out/maps/testworld/layers; \
     $PY tools/station_stats.py out/testworld precip --by-month -o docs/figures/M9/testworld_t42_precip_stations.png; \
     $PY tools/station_stats.py out/testworld sfcwind --by-month -o docs/figures/M9/testworld_t42_wind_stations.png; \
     $PY tools/station_stats.py out/testworld tas --by-month -o docs/figures/M9/testworld_t42_tas_stations.png; \

@@ -754,3 +754,371 @@ Moved unchanged from `docs/progress.md` on 2026-12-05 (question 16, with the own
       dilute envelope at the summer pole, bias 15) and kept on the P7 list; the 0.1 kg/kg limit is not raised; no variant at another
       instellation or slab depth; a lower obliquity above the paper's critical one may be run as the obliquity benchmark if the paper
       reports one. Closed.
+48. **The NCAR note for ruling 1**: the open CAM 3.0 note does not print the Slingo / Ebert & Curry shortwave coefficients;
+    the CCM3 (NCAR/TN-420) and CAM 5 notes could not be fetched (bot check, HTTP 401). The constants were checked against both
+    papers themselves (the owner's copies) and agree. Accept the papers as the check, or supply the note.
+    - **Owner (2026-12-16, decision on questions 48–52, ruling 1):** closed: the two papers are the check.
+49. **2600 K with star_bands** (ruling 2's check): aloft heating rms 10.96 W m⁻² against the rule's 10 (13.17 over 250–300 K);
+    reflected 1.33, surface 3.58. Not refitted. Accept for the red-star cases, or extend the fit range to 2600 K?
+    - **Owner (2026-12-16, ruling 2):** star_bands is used at 2600 K; the aloft row recorded **NOT MET** (10.96 against 10); no
+      refit. Closed.
+50. **The Sun under star_bands: blackbody against Kurucz** (step 3): the fit round failed (best Sun reflected 5.90 > 4.52).
+    About 4 W m⁻² of the bias is the 5772 K blackbody weighting against RRTMG's Kurucz Sun. Option: weight the Sun by a tabulated
+    solar spectrum (an input, not a fit), then refit once on the reference columns. Needs the owner.
+    - **Owner (2026-12-16, ruling 3):** a star may be given a tabulated spectrum as an input; without one it stays a blackbody,
+      bitwise; the Sun from a published, cited spectrum; pass rule with the table unchanged: reflected ≤ 4.52, surface and aloft
+      ≤ 3.52 + 1.0 and 6.34 + 1.0. Built the same day (`[star] spectrum`, TSIS-1 HSRS); the rule failed on the surface row
+      (4.55); follows in question 53. Closed.
+55. **The P5 cost row with the shortwave keys** (entry 2026-12-16, questions 48–52, step 3). At T42, 8 threads, idle: keys off
+    29.9 min per model year (row: ≤ 30), star_bands 40.3, cloud bands 35.3, both 56.8 before the waste removal (the idle benchmark after the waste removal is measured under question 56, step 7).
+    The shortwave is linear in the solver bands (about 2 µs per band and column); what is left is the 22 bands themselves.
+    Turning both keys on by default (part B) fails the cost row unless it is restated for them or the bands are cut (e.g. a
+    star_bands table with fewer near-IR terms, which is a refit). Needs the owner before part B.
+54. **P10 G1a row 11, after the fix round** (step 7, ruling 5; follows 52): the best cover-rule variant (accretion per plate
+    cell, convergence from the local centres of each plate's owned cells) gives 26 of 665 cells over, worst 1.65× (was 42 /
+    2.06×), the ridge stays at 0°, but **row 9 fails** (6 unowned cells at step 21, the rule rounds hit their cap). Kept as
+    `docs/plans/q52-cover-rules-attempt.patch`, not merged; the present rules stay. Options: (a) another session on the
+    variant, making row 9 hold (likely a round cap tied to the step's largest motion); (b) record row 11 NOT MET for G1a and
+    move to G1b. Isostasy and sea level (row 2) were built the same session and pass.
+53. **The Sun's spectrum: surface rms 4.55 against 4.52** (step 2, ruling 3). With TSIS-1 HSRS and the star_bands table unchanged
+    the Sun's reflected rms falls 7.42 → 2.36 and aloft 6.34 → 3.81; surface rises 3.52 → 4.55 (limit 4.52; mean +3.25, the
+    near-IR terms were fitted to the blackbody's band weights). Steps 4–6 stopped as ruled. Options: (a) accept the 0.03 and
+    resume part A (both keys, the solar spectrum; 17 h of wall time measured); (b) one refit of the star_bands table with the
+    Sun as its table (a fit on Earth columns, Earth targets), then the same rule; (c) part A without the spectrum (blackbody
+    Sun), which the ruling did not ask for. **Recommendation: (a)** — the spectrum is the cited input, and the surface error is
+    a property of the fitted table, which (b) would retune.
+52. **P10 G1a row 11 (ridge age and depth) not met.** Owner (2026-12-16, decision on questions 48–52, ruling 5): correct the
+    cover rules; row 11 and its tolerance stay. Done the same day: question 54.
+    - **Owner (2026-12-16, decision on questions 53–55):** 53: the surface row recorded **NOT MET** (4.55 against 4.52), the limit
+      stays. 54: row 11 recorded **NOT MET**, the patch kept, no more cover-rule work. 55: the slower model accepted; the cost row
+      stays as written and is recorded **NOT MET** with the keys on. 52 follows 54. Closed.
+80. **Viewer start page: which runs to list** (entry 2026-12-16, viewer repair): the main `out/` holds 1030 runs the explorer
+    can show (149 more have nothing to show); most are short test and record runs. The page lists all, alphabetically, with a
+    name filter. Keep that, or list only chosen folders (e.g. `out/p9/`) or the runs of at least a year first?
+    - **Owner (2026-12-17, answer to the viewer checkpoint, item 5):** first a short recommended list from a committed file
+      (`godot/recommended.json`), each entry saying which maps it lacks; everything else behind "All runs" and "All cases";
+      names never cut off. Done in viewer part A (PR #56). Closed.
+81. **The wind-driven ocean of `out/q38/t42/eq6` against observed currents** (entry 2026-12-17, viewer parts A–C, part C):
+    western boundary currents about 30–60 times too slow and some 1300 km wide (Gulf Stream 3 cm/s, about 11 Sv at 29°N), the
+    Antarctic Circumpolar Current at most 9.8 cm/s, and an eastward surface flow in the equatorial Atlantic under an eastward
+    annual-mean wind stress (tauu +0.008 N/m² at 1.4°S 19.7°W). Shown as saved, not hidden. A physics item for P6b/P7, or
+    accepted for a one-layer ocean at T42?
+    - **Owner (2026-12-17, ruling 1 of the order "finish part C, then drawn detail"):** accepted as a limitation of a one-layer
+      ocean at T42; no tuning. Open item: the eastward wind stress in the equatorial Atlantic is checked again with the final
+      retuned Earth run. Closed.
+102. **P10 plates: row 9 once plates join** (entry 2026-12-17, PR C). The two-round stop rule fired. Two pieces of one plate
+    overlap up to 0.505 of a cell edge and growing (seed 11, 360 Myr). Options: (a) at a join, copy the joined piece onto its
+    mate's grid once (one resampling per join, booked like a merge; no sutures as separate edges, the suture then recorded as a
+    line of cells); (b) let plate-mates use the full rule with a fixed upper piece: the cut would bound their overlap as between plates
+    (expected, not tested), but the suture creeps (measured: 1–2 cells in 25 steps before PR B's fix); (c) freeze sutures (round 1) and accept a crust cover of 0.988 instead
+    of 0.99, a change of the test's limit, which needs you. Recommended: (a). PR D waits for this.
+    **Owner ruling (2026-12-17):** none of the options; the first piece of a plate holds the suture, the later one
+    takes its complement, gaps wider than half an edge are shared as at a ridge (commit fa02b3b, reviewed in PR C).
+    No resampling, row 9 unchanged. Resolved.
+101. **P10 row 2 on worlds with plateaus of equal height** (entry 2026-12-17, PR A). If old sea floor of one age covers more
+    than 0.01 of the sphere, a sea level floods all of it or none: target 0.5 → 0.2996 (next reachable 0.5563) on the first G1a
+    suite's set-up. The row is met (0.0996 / 0.3000 / 0.4999) where the sea-floor age varies with place. Accept that row 2 is
+    checked on worlds without such plateaus (generated worlds get varying ages and thicknesses), or ask for a rule (for
+    example, the nearest reachable fraction)?
+    **Owner ruling (2026-12-17):** use the nearest reachable fraction and report target, result and reason; row 2
+    keeps its tolerance and every generated world must meet it; the plateau test checks the nearest-value rule.
+    Resolved.
+82. **Drawn detail stopped in D2 on the 30 % rule** (entry 2026-12-17, drawn detail): before the last correction 7 % of
+    the T42 cells with ≥ 1 mm/day carry more than 130 % of their rain (all too much, half next to a dry cell, up to 88 mm/day;
+    5 % of their rain); rule 2 holds in 87–88 % of cells by the within-cell measure (the test asks 90 %). Options: (a) a
+    second fix round on the rain factor (interpolate it in log space and let dry neighbours pull it down, or limit how far
+    a cell's factor reaches into its neighbour), then measure again; (b) accept the last correction as it is, with its faint
+    cell edges, and judge on the picture in D3; (c) change the rule's threshold (needs you). Recommended: (a), one round,
+    stopping again if it fails.
+    - **Owner (2026-12-17, order "rain fix, restart check, then D2 and D3", ruling 1):** the owner's fix (commit 66463a9,
+      branch `fable-detail-rain`) is taken over: on the edge between two cells the rain factor is the smaller of the two,
+      and cloud water is thicker where it rains; limits unchanged. Ruling 2: cells that rain without cloud in the model
+      are drawn as rain without cloud. Closed.
+83. **The T42 explorer restart and cloudless rain** (entry 2026-12-17, drawn detail, D1): the run continued from
+    `out/p9/t42_explorer/restart` has 5 cells per hourly sample that rain without cloud on its first day, 57 on day 31,
+    while the explorer year itself has 35–73 all year and 58 at its end. Something slow is not restored as it was (expected,
+    not tested: a state the restart does not keep, or keeps from an older binary). No physics change was made; check the
+    restart's completeness, or accept that a continued run needs a few weeks of spin-up?
+    - **Checked (2026-12-17, owner order step 2):** 2 days in one run and 1 + 1 days through a restart, today's binary, T42
+      explorer case: bitwise identical, cloud fields and all restart files included. The restart is complete; the likely cause
+      is the physics changed on 2026-12-11 (fa6b91a) after the restart's state of 2026-12-07. Closed.
+84. **D2: light rain at dry cells ends along the pattern, but some rain falls outside the drawn cloud** (entry 2026-12-17,
+    drawn detail, D2 stopped again). With the edge rule, 1.45 % of the rain in cloudy cells falls where the drawn cover is
+    below 0.01 (test limit 1 %; owner's fix alone 0.54 %); the light-rain edge measure falls from 1.55 to 1.12. Options:
+    (a) one more round: let the cloud edge follow the same rule next to dry cells, so that cloud and rain end together
+    (expected to bring the share under 1 %, not tested); (b) keep the owner's fix without the edge rule, open the D2 PR as it
+    is and judge the edges in D3; (c) a looser limit for this test (needs you). Recommended: (a).
+    - **Owner (2026-12-17, order "question 84 solved: finish D2, then D3", ruling 1):** none of (a)–(c): the owner's commit
+      039438f is taken over (rain fades out where the drawn cover is below 5–20 % of the cell's largest cover; rain outside the
+      cloud 1.45 % → 0.45 % in the test, at most 0.005 % on four T42 samples). The 1 % limit stays. Ruling 2: the few straight
+      edges left in very light rain are accepted for now and judged in D3. Closed.
+85. **D3: drawn detail costs about 10 ms per frame at full screen** (entry 2026-12-17, drawn detail, D3; the plan's limit
+    is 10 ms). Intel UHD, map view, 1920 × 1002 window: 10.02 and 9.64 ms in two runs (globe 6.6–7.1 ms; 1600 × 900:
+    5.5–6.6 ms). The shader evaluates ten
+    octave copies of value noise (eight hashes each) per pixel per frame. Options: (a) draw the detail once per step
+    into an equirectangular texture (the picture does not change between steps; expected well under 1 ms per frame and
+    a few tens of ms per step change, not measured; the texture must be fine enough, about 8192 × 4096 for T42, for the
+    0.02 agreement); (b) evaluate per pixel at half resolution; (c) a different limit (needs you). Recommended: (a).
+    **Ruled (owner, 2026-12-17):** (a): draw once per "Now" step into a texture (4096 × 2048 to start with); the 10 ms
+    limit stays. Done (entry 2026-12-17, "Questions 85 and 86 decided").
+86. **D3: straight edges of drawn rain and cloud along the model cells** (entry 2026-12-17, drawn detail, D3). In the
+    drawn rainfall map rain areas often end in straight lines along cell edges, next to dry cells and between a cell
+    with much rain and one with very little: the rain factor of `smooth_min` ramps from one cell's value to the other's
+    within the half cell next to the edge, so the class edges run along it (example: step 248, 38–48°N, 20–5°W). The
+    drawn cloud ends straight where a cloudy cell meets a clear one (rule 6 cuts it at the edge). Owner to judge in D3;
+    possible next steps: (a) let the pattern decide where rain ends between wet cells too (the edge rule with the ratio
+    of the two cells' rain instead of wet or dry), and let the cloud recede before a clear cell; (b) accept.
+    **Ruled (owner, 2026-12-17):** bent cell borders (the owner's prototype a4cdfa7, taken over); rules 1 and 6 hold over
+    each cell's bent region (`docs/plans/fine-detail.md` §2, §7). Done (same entry).
+
+
+103. **P10 plates: row 9's crust cover against the world grid** (entry 2026-12-17 (3), PR E1). Seed 103 of the suture
+    test: the own-cell cover is 0.9888 at 450 Myr (limit 0.99), while holes and doubles on the world grid are 0.0037 and
+    0.0036. The own-cell count is biased low at every edge (0.0135 in total at that step). Options: (a) measure the cover on
+    the world grid (holes and doubles each below 1 %, and their difference), which is what row 9 states ("each world cell
+    has exactly one owner"; the owned areas already sum to 4π to 1e-12); (b) keep the measure and look further for the cause
+    of the bias (a renewal of ψ near edges might remove it, but moves sutures, against 5.1); (c) keep both and accept that
+    seeds with long sutures fail. Recommended: (a). E2 (rifting, 5.8) waits for this, since its acceptance runs row 9.
+    **Owner ruling (2026-12-17):** option (a), made stricter: row 9's whole-cell count is replaced by three checks at
+    every checked step: the area inside the pieces' edge lines within 1 % of the sphere; world cells with no piece below
+    1 %; world cells with more than one piece below 1 %, not cancelling the holes. Sutures are not recomputed. The cause
+    (edges just outside nodes) was found on `fable-plates-cover` (8c7c70f). Done in PR E1: all plate tests pass;
+    inside the lines 0.9978–1.0024, holes ≤ 0.0074, doubles ≤ 0.0084. Resolved.
+87. **Intel GPU and CPU disagree by up to 0.2 in cover near the poles** (entry 2026-12-17, "Questions 85 and 86
+    decided"). The texture against the CPU at its texel centres: under software GL (llvmpipe) all channels agree (cover
+    max 0.0049, rain 0.0069, brightness 0.0011; 0 of 563 200 over 0.02); on the owner's Intel UHD the cover fails at 70
+    texel centres (max 0.199 at 89.7°S), the rain at 21 (max 0.10, one at 1.3°S, 28.3°E) and the brightness at 2 (max
+    0.023), nearly all within 1.3° of a pole; rms 0.0006. Not the cell borders (fixed by the cell map: round 1) and not the
+    sine of large arguments in the unbending (range reduction: round 2, no change); the GPU is off by a steady amount over
+    runs of neighbouring texels where the CPU's own values a hair away agree, so it is a precision loss in some step of
+    the shader on Intel's hardware that is not yet found. Stopped here (two rounds; and "the 0.02 limit fails with the
+    texture"). Options: (a) find the step (write intermediate values of the shader for the failing texels and compare
+    them with the CPU's; perhaps half a day); (b) compute the texels within a few degrees of the poles on the CPU (about
+    2 % of the texels: about 0.4 s per hour on 2 threads, not measured) and upload them; (c) accept with the numbers
+    recorded. Recommended: (a), then (b) if the step cannot be made precise.
+    **Ruled (owner, 2026-12-17):** use the shader's own sine and cosine (`det_sincos`, the advisor's 8f669de); the 0.02
+    limit stays. Done (entry 2026-12-17, "Questions 87 and 88 solved"): sample 248 passes on the Intel GPU; samples 0 and
+    496 fail at one texel each (question 89).
+88. **Drawn rain keeps the cell totals only at the drawing's own points, not over the picture** (entry 2026-12-17,
+    "Questions 85 and 86 decided"). Rule 1 (1e-6) is enforced at the 64 points per cell from which the factors are fitted.
+    The texture and, before it, D3's per-pixel shader show the continuous drawing between them. Measured on a 0.1° grid
+    (about 780 points per bent cell; T42 detail run, samples 0, 248, 496, 743): cover keeps the means (mean |error|
+    0.002–0.004), rain does not: mean |error| 4–6 % of the mean rain; per cell (over 1 mm/day) median 3 %, 95th
+    percentile 17–21 %, worst 130 %, 200 %, 30 861 % and 8 430 %. The worst cells are those where a large rain factor
+    multiplies a pattern that peaks between the points (the drizzle term e^{3g}); they also give the heaviest drawn rain,
+    2 084–27 838 mm/day on the 0.1° grid against 1 640–2 735 mm/day at the points (not capped, as ordered). Over 30 % in
+    some cells: the plan's stop line. Options: (a) fit the factors on a finer set of points (sub 16 or 32: 4–16 times the
+    CPU time per hour) so that the picture between points follows; (b) fit them on the texture itself (per hour, on the
+    GPU: the texture's cell means, read back, then one correction pass); (c) make the pattern smoother at the finest
+    octave so that points between the fitted ones cannot peak much higher; (d) accept with the numbers recorded.
+    Recommended: measure (a) at sub 16 first (cheap), then decide.
+    **Ruled (owner, 2026-12-17):** rule 1 holds over the picture; use `settle` (the advisor's f754995). Acceptance on the
+    0.1° grid, four samples, cells over 1 mm/day: 95th percentile at most 5 %, no cell over 60 %; cover as it is; heaviest
+    rain not capped. Done (same entry): 95th percentile 2.7–3.3 %, worst 10–20 %.
+89. **Intel GPU: rain over 0.02 at one texel at samples 0 and 496** (entry 2026-12-17, "Questions 87 and 88 solved").
+    0.0210 at 23.69°N, 152.45°E (GPU 1.296, CPU 1.338 mm/day) and 0.0205 at 89.69°S, 7.34°W (1.891 against 1.932);
+    1 of 563 200 checked texels each; samples 248 and 743, and cover and brightness everywhere, pass. Not caused by
+    `settle` (same texels without it: 0.0240, 0.0200). At both, the CPU's own values 1e-4° away differ from each other by
+    up to 0.09 and 3.0 mm/day: steep places. A possible cause, not tested (stopped): in `det_locate` the cell is forced
+    from the CPU's cell map but the place in the cell (px, py) is wrapped; a texel that f32 puts just across a border would
+    take its `smooth_min` weights from the neighbour on the wrong side. Options: (a) clamp px and py towards the forced
+    cell instead of wrapping and check the four samples again (one round); (b) a different limit for isolated texels
+    (needs you). Recommended: (a).
+    **Ruled (owner, 2026-12-17):** the 0.02 limit stays; a texel over it passes only if the GPU's value lies between the
+    smallest and largest of the CPU's values at the texel and 1e-4° N, S, E and W; at most 5 such texels per sample, more
+    is a failure; the check prints each; no clamping (option (a) was tested by the owner's advisor: no digit changes).
+    Written in `docs/plans/fine-detail.md` §9. Done (entry 2026-12-17, "Questions 89 and 90 answered"): samples 0, 248,
+    496 and 743 pass on the Intel GPU; one such texel in all (sample 0: GPU 0.6479 within the CPU's 0.6464–0.6916).
+90. **A rain spot at the tip of the polar cells** (entry 2026-12-17, "Questions 87 and 88 solved"). At a pole all the
+    polar cells meet; each has its own rain factor, fitted at points no nearer the pole than a quarter of the cell, while
+    near the tip they all draw from the same small piece of the planet. A cell whose points saw little cloud gets a large
+    factor, which multiplies the shared pattern at the tip: sample 496, a north polar cell, up to 47 mm/day at 0.3° from
+    the pole against a cell mean of 0.9; half its rain in the eighth of the cell nearest the pole. `settle` keeps the cell
+    mean right but not the shape. Not looked at by eye yet (step 6). It comes from the model grid (polar cells are
+    wedges), not from a rule that depends on latitude. Options: (a) fit the factors in `draw` on points even in latitude
+    weighted by area too (as `settle` integrates), so the tip is seen when the factor is set; (b) accept. Recommended:
+    look at it first, then (a).
+    **Ruled (owner, 2026-12-17):** take over the advisor's 693944e after review: at a pole `smooth_min` uses the mean of the
+    whole polar row (cells with `EMPTY_K` left out), CPU and shader, never more than a cell's own value; record test
+    `polar_rain`. Done (entry 2026-12-17, "Questions 89 and 90 answered"): taken over; rain within 0.5° of the pole 1.17
+    times the row mean (was 1.39), at most 28 mm/day (was 47; advisor's numbers); the poles by eye at samples 496 and 620
+    in `docs/figures/fine_detail/d3_poles.jpg`.
+108. **Drawn cover against the Cloud cover map: `clt_now` or `clt`** (entry 2026-12-17, "Questions 89 and 90 answered",
+    code review). The drawing averages per cell to `clt_now`, the cover of the step's own clouds (chosen in D1: with the
+    radiation's `clt`, one step older, about 5 % of raining cell-samples had no cloud). The Cloud cover map, the planet's
+    smooth view and a clicked place show `clt`. Where the clouds moved in one step the drawn cell and the smooth cell
+    differ (e.g. 70 % against 40 %). The caption now names both. Options: (a) keep, as captioned; (b) show `clt_now` at
+    Now in the map and the clicked values too, where the run has it (the climate scales keep `clt`); (c) draw with `clt`
+    (rain without cloud comes back in those cells). Recommended: (b).
+    **Ruled (owner, 2026-12-17):** option (b): at "Now" the cloud map, the smooth planet and clicked values show
+    `clt_now` where the run has it, else `clt`, and the caption says which; written in `docs/plans/fine-detail.md` §10.
+    Done (entry 2026-12-17, "#73 accepted as still pictures"): `Explorer::cover_var`, checked in `ui_check`.
+
+104. **P10 plates: 5.6's own rifting cannot keep the plates** (entry 2026-12-17 (4), PR E2). With rest 150 Myr and wait 100
+    Myr (both assumptions), the largest plate joins about every 40 Myr and never rests long enough: every split of seed 201
+    and of worlds 1–3 is made to keep five plates, most at the step of a join; with that rule off, plates fall to 1–2. Options:
+    (a) keep it so: the splits for the number now follow sutures (11–24 of 14–29 per world) and are the main rifting; (b) count
+    the rest only from joins that add more than a fifth of the plate's continental area; (c) another rule you give. No
+    tuning was done.
+    **Owner ruling (2026-12-17):** option (a): the splits that keep five plates are the main rifting; written in design
+    5.6a as a known simplification (the moment of a split follows joins elsewhere, not the age of the supercontinent).
+    5.6's draw stays in the code; no new rule, no tuning. Resolved.
+
+105. **P10 plates: a node at the ψ cap beside its own edge** (entry 2026-12-17 (4)). Seed 301 of the acceptance: overlap
+    0.716 edges at 562.5 Myr. Proposed fix: a node next to a sign change of its own ψ is never out of the rule's reach
+    (`others` computes for it), and the renewal does not keep a value beside the line larger than one cell edge. It touches
+    the edge rule of G1a (rows 9, 11), so I did not make it. The acceptance ran only seed 301 (failed); seeds 302–310 not run.
+    **Owner ruling (2026-12-17):** the owner's fix (`a6ef86b`, branch `fable-plates-stuck`) is taken over: the rule
+    skips a cell only if its neighbours are at the same cap; the renewal keeps no value above one cell edge beside the
+    line. Rows 9 and 11 and their limits unchanged. Test `stuck_cell_is_repaired`. Resolved.
+106. **P10 F1: the share of eroded crust kept at margins, f_margin: the papers disagree by more than 2×** (entry 2026-12-17
+    (6), design 5.5a). Clift et al. 2009 (closed global budget): 0.08–0.17 of the river export, 0.05–0.10 of the decay
+    (export + delamination); Clift & Vannucchi 2004: 7–37 % of trench sediment accreted, 83 % subducted at accretionary
+    margins; Stern & Scholl 2010: accretionary bodies keep ≈ 70 % of all sediment entering subduction zones. The arc yield
+    agrees (0.59–1.19 km, proposed 0.9). Options: (a) Clift 2009's budget, f = 0.10 of the decay (my recommendation:
+    the only closed global budget, and the one the arc yield balances against); (b) Stern & Scholl's 0.7; (c) build with
+    (a) and report (b) as a sensitivity run. Expected with (a), from the prototype's shares: volume ≈ 0.6 of the start,
+    area likely below 0.33 (the second stop rule).
+    **Owner ruling (2026-12-17, "Correction to the crust budget order"):** the share is Clift's, about a tenth (river
+    export 1.8 km³/a, 1.65 subducted: f = 0.083); the yield is Table 1's (net 847 m used, gross 1308 m a sensitivity run);
+    chosen from the papers, never to reach an area. Built in PR F1. Resolved.
+
+107. **P10 F1: plate activity, half of Bird's new sea floor** (entry 2026-12-17 (7), step 10). The model makes 1.57–1.91
+    km²/a against Bird's 3.41; ridge length is Earth's, the opening speed 0.5–0.8 of Bird's 46.6 mm/a, and only 5 plates.
+    Measured: min_plates 7–8 give +15 to +46 % sea floor, arcs +24 to +54 %, area −0.05 to +0.02; faster speeds alone
+    nothing. Proposal (resting on Bird 2003): (a) **the smallest number of plates from Bird's plate areas**: as many plates
+    as Bird's largest plates that cover a stated share of the surface (expected 7–8; needs Bird's Table 1 areas, so **the
+    PDF, please**: Wiley and peterbird.name refuse the download); (b) then, if sea floor stays short, find why the opening
+    speed at ridges stays below Bird's while the plate speeds are his (a check of the net-rotation removal and of the speed
+    after joins), before any change to speeds; (c) or keep 5 and record the half. Not adopted; hotspots (5.7) wait for the
+    answer.
+    **Owner ruling (2026-12-17, "Question 107 answered"):** (1) a world keeps its water, set at the start; row 2 on the
+    start, the end's water = the start's to 1e-9; (2) min_plates 7, Bird's plates > 1 sr; (3) joins keep the clock, splits
+    start one; (4) turned cells keep no ocean crust, no partial pit; (5) stretching at opening coasts (sourced width, else
+    300 km as assumption) and accretion of sunk arcs, share 0.88; (6) no parameter chosen to reach an area; (7) hotspots
+    with sourced rates, plateau crust accreted only with a sourced share. Built in #80, #81 and PR 3 (entry 2026-12-18).
+    Resolved.
+
+110. **P10: width of stretched margins** (entry 2026-12-18, PR 2). Ruling 5 asks for a published width or stretching
+    factor. Built: 100 km, half the mean of Clift et al. 2009's continent–ocean transitions (50 km volcanic, 150 km
+    non-volcanic, p. 88); the review doubts a transition is the width of stretched crust. It makes 0.05–0.07 km²/a against
+    Bird's 0.36 (one cell row at level 5). Options: (a) keep 100 km; (b) the fallback 300 km as an assumption; (c) a paper
+    with rifted-margin widths or β (none in `out/papers`), e.g. a compilation of margin widths; send the PDF.
+    **Owner ruling (2026-12-18, "#80, #81, #83 merged"):** keep 100 km, marked as an assumption, with the DOIs of papers on
+    rifted-margin widths that would settle it (Brune et al. 2014, doi:10.1038/ncomms5014; Péron-Pinvidic et al. 2013,
+    doi:10.1016/j.marpetgeo.2013.02.002); Bird's 0.36 km²/a also counts rifts inside continents, which the model does not
+    have (design 5.6). Done on branch `p10-start` (entry 2026-12-18 (2)). Resolved.
+
+109. **P10: a sourced start, and the default length** (entry 2026-12-18, step 4). With Earth's water land stands ≈ 2 km
+    high already at 250 Myr. Diagnosis: the extra water is in deep, old basins (start mean age 86 Myr, later 171–218;
+    Earth ≈ 60), not on drowned margins; the start has no thin margin band (continents a cliff, 37–45 km). Proposal:
+    (a) an outer band of extended crust 30.5 km thick (Christensen & Mooney 1995, Table 3) over (0.41 − 0.29)/0.41 of
+    the continental area (Cogley 1984: 41 % with submerged margins, 29 % land); (b) a start sea-floor age distribution
+    like Earth's (needs a source, e.g. Müller et al. 2008, doi:10.1029/2007GC001743); (c) a default history of 250 Myr
+    (area 0.38, median land 1.0 km) instead of 1 Gyr (0.29, 1.5 km), 1 Gyr kept as a setting. Not built.
+    **Owner ruling (2026-12-18, "#80, #81, #83 merged"):** (a) yes, an outer band of extended crust if a paper gives the
+    extended share (Christensen & Mooney 1995: 9 % of continental area, 30.5 ± 5.3 km); (b) yes, Earth's sea-floor age
+    distribution, sourced (Müller et al. 2008's age grid); (c) default history 500 Myr, 1 Gyr a setting, acceptance on
+    the default, one 1 Gyr record of three seeds kept. Built on branch `p10-start` (entry 2026-12-18 (2)). Resolved.
+113. **P10: thin unfinished cells hold plate edges (row 9)** (entry 2026-12-18 (2), STOP). A margin cell begun by a
+    deposit and never finished (2.6–5.3 km of "continental" crust, rest ≈ 28–30 km) at a plate's edge held an overlap of
+    0.513 / 0.591 edge over another plate (`cover_wandering_plates` seed 15 in fix round 1; acceptance seed 305 at 462.5
+    Myr in round 2). Fewer such cells (step 4's fix) did not remove them. Options: (a) an unfinished cell counts as sea
+    floor for the edge rules and the elevation until it is full (its crust kept apart, like plume crust); (b) deposits
+    smaller than a cell kept on the piece as a pending volume until a whole cell can be made (no unfinished cells; a new
+    ledger in row 10); (c) find first why a thin continental cell stops the edge rule (one more diagnosis, no change).
+    Recommended: (c), then (a). **Owner, 2026-12-18: (b)**: a deposit too small for a whole cell is held as a pending
+    volume on its plate and coast, a row of the budget; a cell is sea floor or continental, never in between; the same
+    rule for any other process that makes half-made cells; no further diagnosis. Built on branch `p10-start` (entry
+    2026-12-18 (3)). Resolved.
+112. **P10: the extended band and the pit check** (entry 2026-12-18 (2)). Band cells (30.5 ± 5.3 km) enclosed by
+    collision crust at h_ref (≈ 40 km) stand 1.6–2.2 km below all neighbours and count as pits: seed 303 has 12 of 3459
+    (limit 0.2 %, 6.9), 10 of them band cells; worlds 1–10 have 1–6. Options: (a) the pit check leaves out crust at its
+    own start thickness (start crust is not an artefact); (b) collision overflow fills enclosed thinner cells to h_ref
+    first (a new rule, no source); (c) the band without thickness variation (30.5 km; still 1.6 km below 40.4 km, so not
+    enough alone). Needs the owner (the check is the owner's). **Owner, 2026-12-18: (b)**: sediment fills enclosed low
+    cells first, as basins inside continents do; the pit check, its tolerance and the plate-cover limit unchanged. Built
+    on branch `p10-start` (entry 2026-12-18 (3)). Resolved.
+114. **Invented storms: the design's inputs** (entry 2026-12-18, `docs/plans/fine-detail.md` §12.6). Before building:
+    (a) the go, and whether the switch is off by default; (b) Ck/CD (0.7, Komacek) and CD, W_cool (Lu & Chavas 2022) or
+    the model's own radiative cooling; (c) Earth's genesis thresholds as fixed numbers on every planet, or relative to f;
+    (d) the size prefactor c in r0 = c V_p/f, to be measured once on the Earth run against r0 ≈ 423 km; (e) PI from
+    5-daily profiles, or T and q at 600 hPa added to the weather stream; (f) the marked assumptions (times, inflow angle,
+    eye); (g) paywalled papers: Chavas, Lin & Emanuel 2015, Chavas & Emanuel 2014, Tang & Emanuel 2012, Hoogewind 2020.
+    **Owner ruling (2026-12-18, "Storms: go (question 114)"):** (1) go; the switch on by default inside Drawn detail, never
+    in Smooth; (2) Ck/CD = 0.7 for every planet, an assumption; (3) the genesis thresholds as physical or dimensionless
+    quantities, as Komacek et al. 2020 and Garcia et al. 2024 apply them, no rescaling, no latitude; (4) size from the
+    Chavas papers if they give it, else one calibration on Earth; (5) PI and ventilation from the 5-daily profiles; (6)
+    the open assumptions proposed and marked with a DOI; (7) idle read-ahead. Built on branch `storms` (entry
+    2026-12-18): size from Chavas & Reed 2019, no calibration. Resolved.
+135. **P10: held crust pools per piece, not per plate** (entry 2026-12-18 (6)). Ruling 1 of the "#89 merged" order
+    pools per plate and per continuous coast. Each piece keeps its own cells, so a coast that runs across two pieces of
+    one plate is two pools, each making its own cells. Options: (a) keep pools per piece (as built; the pieces of a plate
+    move together, and the held volume is below 0.5 % of the start in all but one run); (b) pool across the pieces of a
+    plate in world coordinates (a coastline found over the cells the plate owns in the world). Proposal: (a). Numbered 127 at first;
+    renumbered by the owner. **Owner, 2026-12-18 ("Ruling: seed 310, option (b)"):** pools per piece accepted; leftover
+    collision crust at margin thickness accepted (row 2 passes on all seeds). Resolved.
+
+117. **Invented storms: tracks cut short** (entry "2026-12-18 — Storm statistics against Earth";
+    `docs/storm-statistics.md`, item 1). Storm lifetimes have a median of 12 h at ≥ 34 kt (observed 102 h). Each track
+    waits 24 h for genesis, then ends a median 24 h later, 77 of 83 over open sea. 31 of 83 are followed within 12 h
+    by a new track within 700 km, which then waits 24 h again. The hourly month shows the same (median 14 h, 4 of 11
+    cut), so the 6-hourly sampling is not the cause. At its last point the model vortex is still near its peak (wind
+    10.6 against 12.8 m/s, 2 hPa above its lowest pressure): it drops out of the detection (depth ≥ 200 Pa below the
+    7 × 7 mean, warm core ≥ 0.5 K, both assumptions) or of the continuation reach, rather than dying. Options: (a) leave
+    it (recorded); (b) first a diagnostic: for each ended track, which test the nearest candidate failed (no rule
+    change); (c) then a weaker test to continue a track than to start one, as published trackers do (a paper to fetch
+    first); (d) a cut track that restarts within 12 h and 700 km keeps its genesis. Expected for (c) or (d): longer
+    lifetimes and fewer, longer storms. If the 31 cuts each join one storm, the year has 52–60 storms (below every
+    observed year 1991–2020, 71–104). Not tested.
+    **Owner, 2026-12-18:** (b) the diagnostic first, then the tracking by published practice: (a) a lower threshold to
+    continue than to start, (b) a track that resumes within a stated distance and time is the same storm, no second
+    genesis wait; thresholds from the literature or marked. Then ("three answers"): identity and drawing separate, drawn
+    only while warm-cored with a smooth fade; statistics count the drawn part. Built on branch `storm-tracking` (entry
+    "2026-12-18 — Questions 116 and 117 ruled"). Resolved.
+116. **Invented storms: outer size is the Chavas & Reed bound, not a typical size** (entry "2026-12-18 — Storm
+    statistics against Earth"; `docs/storm-statistics.md`, item 2). At 87 % of the drawn points r0 = min(PI/|f|,
+    (π/2)√(U_β/β)) exactly (Chavas & Reed 2019, eq. 12), at 81 % the Rhines term: median r0 1056 km. Observed sizes:
+    median r0 423 km (Chavas & Emanuel 2010), IBTrACS ROCI median 333 km. Through gradient-wind balance from r0 the
+    pressure is too deep: median 943 hPa (observed 979), 876 hPa at 45–70 m/s, lowest 820 hPa, 9 of 83 storms below
+    Earth's lowest observed 870 hPa, shown on the maps. Chavas & Reed (2019, read) say outer size "qualitatively
+    follows" the smaller scale, compared with the zonal-median r2 of their CAM5 storms, not with observed sizes. So
+    ruling 4's "if they give the scaling, use it" was applied to a scaling whose magnitude the paper does not claim.
+    Options: (a) leave it (recorded); (b) keep the scaling and calibrate its prefactor once on Earth (median r0
+    423 km), logged as a viewer constant in `docs/tuning.md` and never touched for another planet (ruling 4's
+    fallback); (c) take the size from another paper that gives magnitudes (a fetch first). Expected for (b): a factor
+    of about 0.4, pressures near the observed (not tested). Needs the owner.
+    **Owner, 2026-12-18:** (b), calibrated once on Earth to 423 km; then replaced ("Size on r12"): the factor calibrated
+    on the measured median r12, 197 km, because the r0 of Chavas & Emanuel is derived with their own outer-model
+    constants. `SIZE_FACTOR` 0.69 (`docs/tuning.md`). Built on branch `storm-tracking`. Resolved; the pressures that
+    remain too low are question 133.
+
+131. **P10 G3b: an ice-age Earth needs ice sheets** (entry 2026-12-18 (5), PR 2). The example `earth_sl120` lowers the
+    sea by 120 m but keeps today's ice; an LGM world would also need the Laurentide and Fennoscandian ice heights
+    (and the albedo of land ice, which the model takes from snow). Options: (a) leave it, the example shows coasts only;
+    (b) fetch a published LGM topography (for example ICE-6G_C, Peltier et al. 2015, cited from memory; licence and access to
+    check first) as a palaeogeography base through `tools/fetch_reference.py`; (c) a `raise` edit (land in a region raised
+    by a given height, faded out) so a user can add ice domes by hand. Needs the owner; nothing built.
+    **Owner, 2026-12-18 ("Checkpoint answered: go for PR 3"):** numbered 118 at first, which was taken; renumbered 128, which Opus 6 holds; the owner renumbered it 131 (2026-12-18).
+    Leave the −120 m world with today's ice, named and described as "sea level only, not an ice-age world" (settings
+    file and `world.json`); a published ice-age topography is a palaeogeography file a user supplies; no hand-raise
+    edit. Closed (done on branch `p10-g3b-paint`, entry 2026-12-18 (6)).
+134. **Invented storms: how strong a storm gets (proposal from Emanuel 2000)** (entry "2026-12-18 — Questions 116 and 117
+    ruled"; owner's ruling 4 of "three answers": not changed yet). Emanuel (2000, MWR 128, 1139, read): for hurricanes
+    not limited by falling potential intensity, the lifetime maximum wind divided by PI has a nearly linear CDF, so any
+    value up to about 0.9 is about equally likely (the intercept near 0.9 he reads as PI about 10 % too high); storms
+    of tropical-storm strength have a CDF about twice as steep; hurricanes are about 40 % of his storms. Mean
+    intensification about 12 m/s per day, decay about 8 m/s per day, with a sharp peak. The model (Earth year, 92
+    storms; PI the 5-daily unventilated PI at the point of the lifetime maximum): lifetime maximum / PI 0.38 / 0.50 /
+    0.68 / 0.78 / 0.81 (10/25/50/75/90th percentile), 47 of 92 between 0.6 and 0.8, none above 0.9; 78 % reach 33 m/s
+    (IBTrACS 1991–2020: 54 %). The cause is the rule: Vm relaxes towards 0.85 × the ventilated PI with an e-folding
+    time of 1 day (Hoogewind et al. 2020), which spins a storm up at about 35 m/s per day and holds it at a plateau.
+    Options: (a) leave it (recorded); (b) Emanuel's rates in place of the e-folding: towards 0.85 × the ventilated PI
+    at 12 m/s per day, and down at 8 m/s per day once the ventilated PI or the sea no longer supports it, so short
+    lives give weaker storms without a statistic being matched; (c) as (b), and each storm's peak a fraction of the
+    ventilated PI drawn evenly from 0 to 0.9 (from its track id, so the same on every run): this reproduces Emanuel's
+    CDF by construction, so the strength record would no longer test anything. Both rates and the CDF come from North
+    Atlantic and West Pacific storms normalised by PI; on another planet they would be the same assumption. I propose
+    (b). Not built; nothing tested. **Owner, 2026-12-18 (storm checkpoint, ruling 3):** (b), not (c); the two rates are
+    observed on Earth's oceans and an assumption elsewhere (say so in the code and the record, with what would settle
+    it); log in `docs/tuning.md`; the strength statistics stay a record. Built 2026-12-18 on branch `storm-rmax` (entry 2026-12-18 (2)); land 20 m/s per day (Emanuel 2000, p. 1148; owner, step-2 ruling 4). Resolved.

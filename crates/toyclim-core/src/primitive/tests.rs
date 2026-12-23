@@ -388,3 +388,118 @@ fn mountain_rest_with_pressure_surface_diffusion() {
     assert!(prs < 0.25 * sig, "sigma {sig}, pressure {prs}");
     assert!(prs < 1.5 * none, "no diffusion {none}, pressure {prs}");
 }
+
+/// Fine detail D1 (owner, 2026-12-17): cloud cover by pressure band (`cll`, `clm`, `clh`) and
+/// of the latest clouds (`clt_now`), on request only. The radiation's `clt` of a step uses the
+/// clouds of the step before: it equals the previous step's `clt_now`. That lag is one of the
+/// two causes of cells that rain without cloud in the weather stream (docs/progress.md).
+#[test]
+fn cloud_cover_by_band_and_lag() {
+    use crate::model::Model;
+    let src = include_str!("../../../../cases/viewer/ocean_planet_t21.toml");
+    let mut m = from_config(&Config::parse(src).unwrap()).unwrap();
+    for _ in 0..4 {
+        m.step();
+    }
+    let get = |m: &Primitive, n: &str| m.field(n).unwrap_or_else(|| panic!("{n}")).data;
+    let (low, mid, high, now) = (
+        get(&m, "cll"),
+        get(&m, "clm"),
+        get(&m, "clh"),
+        get(&m, "clt_now"),
+    );
+    let mut cloudy = 0;
+    for p in 0..now.len() {
+        for c in [low[p], mid[p], high[p], now[p]] {
+            assert!((0.0..=1.0).contains(&c), "{c}");
+        }
+        // overlap: the total covers at least each band and at most their sum
+        let top = low[p].max(mid[p]).max(high[p]);
+        assert!(now[p] >= top - 1e-6 && now[p] <= low[p] + mid[p] + high[p] + 1e-6);
+        cloudy += usize::from(now[p] > 0.01);
+    }
+    assert!(cloudy > now.len() / 10, "{cloudy}");
+    m.step();
+    let clt = get(&m, "clt");
+    let worst = clt
+        .iter()
+        .zip(&now)
+        .map(|(a, b)| (*a as f64 - *b as f64).abs())
+        .fold(0.0, f64::max);
+    assert!(
+        worst < 1e-5,
+        "clt of a step = clt_now of the step before: {worst}"
+    );
+    assert!(get(&m, "clt_now") != now, "the clouds moved on");
+    // also with the held radiation's memory after the clouds' (`[radiation] interval`)
+    let held = src.replacen("[radiation]\n", "[radiation]\ninterval = \"1h\"\n", 1);
+    assert_ne!(held, src);
+    let mut h = from_config(&Config::parse(&held).unwrap()).unwrap();
+    h.step();
+    for n in ["cl", "cll", "clm", "clh", "clt_now"] {
+        assert!(h.field(n).is_some(), "{n} with interval");
+    }
+    // only with clouds; never in the default weather fields
+    let dry = pe(
+        21,
+        "levels = 10",
+        "30min",
+        "{ case = \"rest\", temperature = 250.0 }",
+        "preset = \"earth\"",
+    );
+    assert!(dry.field("cll").is_none() && dry.field("clt_now").is_none());
+    for n in [
+        "cll",
+        "clm",
+        "clh",
+        "clt_now",
+        "clwvi",
+        "precip_conv",
+        "u200",
+        "v200",
+    ] {
+        assert!(!crate::weather::DEFAULT_FIELDS.contains(&n), "{n}");
+    }
+}
+
+/// The thickness field `thk900_600` [m] (Hart 2003's frontal test of the invented storms): in an
+/// isothermal resting atmosphere it is R T / g · ln(900/600) (Φ is linear in ln p there), and it
+/// is (phi600 − phi900) / g of the same state; malformed names are not fields.
+#[test]
+fn thickness_field() {
+    use crate::model::Model;
+    let m = pe(
+        21,
+        "levels = 10",
+        "30min",
+        "{ case = \"rest\", temperature = 250.0 }",
+        "preset = \"earth\"",
+    );
+    let thk = m.field("thk900_600").expect("thk900_600").data;
+    let (p9, p6) = (
+        m.field("phi900").unwrap().data,
+        m.field("phi600").unwrap().data,
+    );
+    let g = m.planet.gravity;
+    let want = m.planet.gas_constant * 250.0 / g * (900.0f64 / 600.0).ln();
+    let mut worst: f64 = 0.0;
+    for q in 0..thk.len() {
+        assert_eq!(thk[q], (p6[q] - p9[q]) / g as Real);
+        worst = worst.max((thk[q] as f64 - want).abs() / want);
+    }
+    eprintln!(
+        "thk900_600 isothermal 250 K: {:.2} m against {want:.2} m, worst {worst:.1e}",
+        thk[0]
+    );
+    assert!(worst < 1e-9, "{worst}");
+    for bad in [
+        "thk600_900",
+        "thk900",
+        "thk900_",
+        "thk_600",
+        "thk900_600x",
+        "thk2000_600",
+    ] {
+        assert!(m.field(bad).is_none(), "{bad}");
+    }
+}

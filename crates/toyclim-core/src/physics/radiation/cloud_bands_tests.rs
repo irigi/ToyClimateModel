@@ -8,8 +8,9 @@
 //! 2. No cloud: with the key on, the shortwave fluxes (reflected at the top, net at every half
 //!    level, down at the surface) equal those with the key off to 1e-9 W m⁻², both forms, three
 //!    stars (the split only shares a term's flux out over sub-bands of the same gas optics).
-//! 3. Keys: key absent and `"combined"` give bitwise the scheme as before, with clouds, both
-//!    forms; any other value is refused.
+//! 3. Keys: key absent and `"separate"` give bitwise the same fluxes (the default since question
+//!    56, 2026-12-18), with clouds, both forms; `"combined"` has no split; any other value is
+//!    refused.
 //! 4. Weights: the sub-bands of a gas term carry its weight to 1e-12 (relative); the two-term
 //!    shares are the combined set's weights; each `star_bands` term's shares are ≥ 0 and sum to
 //!    1; visible terms take cloud band 0, near-IR terms cloud bands 1, 2, 3 in order.
@@ -137,21 +138,21 @@ fn cloud_bands_clear_sky_unchanged() {
 #[test]
 fn cloud_bands_keys() {
     let parse = |s: &str| crate::physics::semigray(&toml::from_str(s).unwrap(), 400.0);
-    for form in ["", "sw_form = \"star_bands\"\n"] {
+    for form in ["sw_form = \"two_term\"\n", "sw_form = \"star_bands\"\n"] {
         let base = parse(form).unwrap();
-        assert!(base.cloud_split.is_none());
+        assert!(base.cloud_split.is_some());
         let (_, f0) = column(base, 3400.0, true);
-        let comb = parse(&format!("{form}cloud_nir_bands = \"combined\"")).unwrap();
-        assert!(comb.cloud_split.is_none());
-        let (_, f1) = column(comb, 3400.0, true);
+        let sep = parse(&format!("{form}cloud_nir_bands = \"separate\"")).unwrap();
+        assert!(sep.cloud_split.is_some());
+        let (_, f1) = column(sep, 3400.0, true);
         assert_eq!(f0.sw_up_top.to_bits(), f1.sw_up_top.to_bits());
         assert!(f0
             .sw_net
             .iter()
             .zip(&f1.sw_net)
             .all(|(a, b)| a.to_bits() == b.to_bits()));
-        let sep = parse(&format!("{form}cloud_nir_bands = \"separate\"")).unwrap();
-        assert!(sep.cloud_split.is_some());
+        let comb = parse(&format!("{form}cloud_nir_bands = \"combined\"")).unwrap();
+        assert!(comb.cloud_split.is_none());
         for bad in ["\"split\"", "true", "1"] {
             assert!(
                 parse(&format!("{form}cloud_nir_bands = {bad}")).is_err(),

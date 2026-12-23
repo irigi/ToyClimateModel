@@ -151,6 +151,9 @@ pub struct SurfaceParams {
     pub t_melt: f64,
     /// Latent heat of fusion \[J/kg\] (from the condensable; 0 in dry models).
     pub lf: f64,
+    /// The condensable has no ice phase by `[moisture] phases`: a restart with snow or sea
+    /// ice, which could never melt, is refused.
+    pub no_ice: bool,
     /// Ice and snow density \[kg m⁻³\], conductivities \[W m⁻¹ K⁻¹\] (CAM6 §8.2 table).
     pub rho_ice: f64,
     pub rho_snow: f64,
@@ -180,6 +183,7 @@ impl Default for SurfaceParams {
             t_freeze_sea: 271.35,
             t_melt: 273.15,
             lf: 3.34e5,
+            no_ice: false,
             rho_ice: 917.0,
             rho_snow: 330.0,
             k_ice: 2.034,
@@ -657,6 +661,20 @@ impl Surface {
         get("grid_ice_ts", &mut self.ice_ts)?;
         get("grid_bucket", &mut self.bucket)?;
         get("grid_snow", &mut self.snow)?;
+        if self.params.no_ice {
+            for (name, x) in [
+                ("sea ice", &self.ice_h),
+                ("snow on sea ice", &self.ice_snow),
+                ("snow", &self.snow),
+            ] {
+                if x.iter().any(|&v| v != 0.0) {
+                    return Err(format!(
+                        "[moisture] phases = \"vapour_liquid\" has no ice phase, but the \
+                         restart holds {name}"
+                    ));
+                }
+            }
+        }
         get("grid_ustar", &mut self.ustar)?;
         let mut x = vec![0.0; self.len()];
         for k in 0..NSOIL {

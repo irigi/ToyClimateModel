@@ -89,21 +89,22 @@ impl Primitive {
             // fraction, or the fraction without low stratiform cloud with `cre_split_low_sigma`)
             "cl_split" => {
                 let m = self.physics.memory();
-                if m.len() != n * 4 * l {
+                let (mlen, stride) = self.physics.memory_layout();
+                if mlen != 4 * l || m.len() != n * stride {
                     return None;
                 }
                 for k in 0..l {
                     for p in 0..n {
-                        out.push(m[p * 4 * l + 3 * l + k]);
+                        out.push(m[p * stride + 3 * l + k]);
                     }
                 }
             }
             "cl" | "cldwp" => {
                 let m = self.physics.memory();
-                if m.len() != n * 3 * l && m.len() != n * 4 * l {
+                let (mlen, s) = self.physics.memory_layout(); // s: slots per point
+                if (mlen != 3 * l && mlen != 4 * l) || m.len() != n * s {
                     return None;
                 }
-                let s = m.len() / n; // 3·L, or 4·L with the CRE-split block
                 for k in 0..l {
                     for p in 0..n {
                         let c = &m[p * s..(p + 1) * s];

@@ -1204,6 +1204,10 @@ There is **no temperature switch** for ice any more; albedo follows the ice and 
   single-scattering albedo and asymmetry per band (transcribe, e.g. Slingo 1989);
   longwave absorption optical depth k_lw·LWP, k_lw ≈ 0.14 m² g⁻¹ **[knobs]**.
 - Tuned on Earth only (P-4).
+- Pressure levels, the freeze-dry humidity and the cap on in-cloud water are values at 1 bar
+  and follow the planet's reference surface pressure; the stability law is corrected by the
+  change of the moist adiabat with pressure (`docs/plans/low-cloud-pressure.md`). *(Owner,
+  2026-12-17.)*
 
 #### 9.4.8 Ocean (P6)
 
@@ -1780,11 +1784,13 @@ of masks and ridges).
 - **G1, plates and crust with a history** *(2026-12-13: replaces the single snapshot)*:
   rigid plates on an icosphere, each carrying its own crust (type, thickness, age, age of
   the last mountain building, rock class) on a grid fixed to the plate, so that rigid motion
-  is exact; about 1 Gyr from a start of old continental cores, with moments saved.
+  is exact; 500 Myr by default (1 Gyr a setting; owner's ruling 4 of question 109,
+  2026-12-18) from a start of old continental cores with an outer band of extended crust
+  and sea floor of Earth's area–age distribution (rulings 2 and 3), with moments saved.
   - **G1a:** motion about Euler poles; new ocean crust in gaps, subduction in overlaps;
     isostatic elevation (bimodal hypsometry); ocean depth from seafloor age (depth ∝ √age,
-    Parsons & Sclater 1977); sea level from a conserved ocean volume, set so that the final
-    moment has the requested land fraction.
+    Parsons & Sclater 1977); sea level from a conserved ocean volume, set so that the start
+    moment has the requested land fraction (owner's ruling 1 of question 107, 2026-12-17).
   - **G1b:** trenches and arcs, continental collision with crust volume conserved, joining
     of plates along recorded sutures, rifting of large old continents, hotspot chains, decay
     of mountain belts with their age.
@@ -1807,7 +1813,9 @@ Fetch the cited papers before implementing; the paper wins.
 **Accept:**
 
 1. Deterministic: same seed and parameters give an identical heightmap on 1 and 8 threads.
-2. Land fraction within 0.01 of the target.
+2. Land fraction of the start moment within 0.01 of the target; the ocean volume of the last
+   moment equal to the start's to 1e-9; the last moment's land fraction reported (owner's
+   ruling 1 of question 107, 2026-12-17: a world keeps its water).
 3. Hypsometry bimodal with modes within ±1 km of Earth's (measured on ETOPO) for Earth-like
    parameters; *record* otherwise.
 4. *Record:* topography power-spectrum slope against ETOPO; drainage area–length exponent
@@ -1838,7 +1846,9 @@ Fetch the cited papers before implementing; the paper wins.
     separate from the climate's cost, and climate runs keep priority on threads.
 
 Rows 7–14 were added on 2026-12-13 (`docs/plans/p10-tectonic-history.md`, sections 6 and 10).
-The default length of the history is 1 Gyr.
+The default length of the history is 500 Myr; 1 Gyr is a setting (owner's ruling 4 of
+question 109, 2026-12-18). Acceptance runs use the default; row 10 over 1 Gyr is checked by
+the record of three seeds of 1 Gyr that is kept (`evolve_tests::record_1_gyr_three_seeds`).
 
 #### P11 — Extended envelope (needs go-ahead, item by item)
 

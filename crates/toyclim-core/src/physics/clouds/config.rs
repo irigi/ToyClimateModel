@@ -6,6 +6,9 @@ use crate::physics::condensation::Condensable;
 use crate::physics::radiation::cloud_optics::CloudOpticsParams;
 use crate::physics::{boolean, check_keys, num, RadiationEnv};
 
+/// Effective radius of liquid droplets \[µm\] when `[clouds] r_liquid` is not set.
+pub const R_LIQUID_DEFAULT: f64 = 10.0;
+
 /// Knobs of `[clouds] scheme = "diagnostic"` (SPEC.md §9.4.7; docs/tuning.md).
 pub const CLOUD_KEYS: &[&str] = &[
     "rh_crit_surface",
@@ -216,7 +219,7 @@ pub(crate) fn diagnostic_clouds(
         return Err("[clouds] conv_max must be ≤ 1".into());
     }
     let optics = CloudOpticsParams::new(
-        num(p, "r_liquid", 10.0)?,
+        num(p, "r_liquid", R_LIQUID_DEFAULT)?,
         num(p, "r_ice", 30.0)?,
         num(p, "k_lw_liquid", 0.090361)?,
         &env.spectrum,

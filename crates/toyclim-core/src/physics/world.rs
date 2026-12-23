@@ -12,7 +12,9 @@ const GRAY_KEYS: &[&str] = &[
     "latitude_dependence",
     "f_linear",
     "tau_q",
+    "lw_form",
     "tau_sw",
+    "sw_path",
     "albedo",
     "t_surface_default",
 ];
@@ -195,12 +197,12 @@ pub fn semigray(p: &toml::Table, co2_ppm: f64) -> Result<radiation::semigray::Se
     let sw_star_bands = sw_form(p)?;
     let separate =
         match p.get("cloud_nir_bands") {
-            None => false,
+            None => true,
             Some(v) => match v.as_str() {
                 Some("combined") => false,
                 Some("separate") => true,
                 _ => return Err(
-                    "[radiation] cloud_nir_bands: expected \"combined\" (default) or \"separate\""
+                    "[radiation] cloud_nir_bands: expected \"separate\" (default) or \"combined\""
                         .into(),
                 ),
             },
@@ -212,15 +214,27 @@ pub fn semigray(p: &toml::Table, co2_ppm: f64) -> Result<radiation::semigray::Se
     .with_cloud_nir_bands(separate))
 }
 
-/// `sw_form` ("two_term", the default, or "star_bands") and, for "star_bands", an optional
+/// `sw_form` ("star_bands", the default since question 56 (owner, 2026-12-18), or "two_term") and,
+/// for "star_bands", an optional
 /// table in place of the fitted one (`sw_terms`, `sw_term_weights`; used by
 /// `tools/fit_sw_star_bands.py`).
 fn sw_form(p: &toml::Table) -> Result<Option<radiation::star_bands::StarBands>, String> {
     let form = match p.get("sw_form") {
-        None => "two_term",
+        None => "star_bands",
         Some(v) => v.as_str().ok_or("[radiation] sw_form must be a string")?,
     };
     let table = p.contains_key("sw_terms") || p.contains_key("sw_term_weights");
+    // The two-term form's own knobs: unused by "star_bands", which is the default since
+    // 2026-12-18, so a case setting them without naming the form is refused, not ignored.
+    const TWO_TERM_KEYS: [&str; 5] = ["vis_edge", "nir_weak_share", "rayleigh", "dry_abs", "k_wv"];
+    if form == "star_bands" {
+        if let Some(k) = TWO_TERM_KEYS.iter().find(|k| p.contains_key(**k)) {
+            return Err(format!(
+                "[radiation] {k} belongs to sw_form = \"two_term\" (the default is \"star_bands\" \
+                 since 2026-12-18); name the form"
+            ));
+        }
+    }
     match form {
         "two_term" if table => {
             Err("[radiation] sw_terms / sw_term_weights need sw_form = \"star_bands\"".into())
@@ -321,7 +335,19 @@ pub fn build_world(
                 )?,
                 f_linear: num(&r.params, "f_linear", d.f_linear)?,
                 tau_q: num(&r.params, "tau_q", d.tau_q)?,
+                lw_form: match r.params.get("lw_form") {
+                    None => d.lw_form,
+                    Some(v) => crate::physics::radiation::LwForm::parse(
+                        v.as_str().ok_or("[radiation] lw_form: expected a string")?,
+                    )?,
+                },
                 tau_sw: num(&r.params, "tau_sw", d.tau_sw)?,
+                sw_path: match r.params.get("sw_path") {
+                    None => d.sw_path,
+                    Some(v) => crate::physics::radiation::SwPath::parse(
+                        v.as_str().ok_or("[radiation] sw_path: expected a string")?,
+                    )?,
+                },
                 reflectance: num(&r.params, "reflectance", d.reflectance)?,
                 albedo: num(&r.params, "albedo", d.albedo)?,
                 t_surface_default: num(&r.params, "t_surface_default", d.t_surface_default)?,
@@ -444,8 +470,10 @@ pub fn build_world(
                     "rh_ref",
                     "shallow",
                     "deep_requires_pt",
+                    "deep_closure",
                     "keep_lowest",
                     "bl_trigger_rh",
+                    "release_cape",
                 ],
             )?;
             let cond = moisture.ok_or("convection \"sbm\" needs a [moisture] block")?;
@@ -459,11 +487,23 @@ pub fn build_world(
         }
     }
     // 5. large-scale condensation
-    if let Some(c) = &pc.condensation {
-        check_keys("[condensation]", c, &["reevaporation"])?;
-        if boolean(c, "reevaporation", false)? {
-            return Err("condensation.reevaporation is not implemented yet (P2)".into());
+    let reevaporation = match &pc.condensation {
+        None => false,
+        Some(c) => {
+            check_keys("[condensation]", c, &["reevaporation"])?;
+            boolean(c, "reevaporation", false)?
         }
+    };
+    if reevaporation && moisture.is_none() {
+        return Err("[condensation] reevaporation needs a [moisture] block".into());
+    }
+    if reevaporation && water.is_some() {
+        // not defined: the evaporation reads `ls_rain`/`ls_snow` and the cover of the step before,
+        // which the cloud-water scheme does not write and has already replaced
+        return Err(
+            "[condensation] reevaporation does not work with [clouds] condensate = \"prognostic\""
+                .into(),
+        );
     }
     if probe_sigma.is_some() {
         schemes.push(probe(budget::ProbeStage::Convection)?);
@@ -474,8 +514,14 @@ pub fn build_world(
             (Some(par), Some((cover, _))) => {
                 schemes.push(Box::new(clouds::water::CloudWater { cover, par }))
             }
-            _ => schemes.push(Box::new(LargeScaleCondensation { cond: cond.clone() })),
+            _ => {
+                schemes.push(Box::new(LargeScaleCondensation { cond: cond.clone() }));
+                if reevaporation {
+                    schemes.push(Box::new(RainEvaporation { cond: cond.clone() }));
+                }
+            }
         }
+        // the last probe sees all of the physics' humidity change (the fall scheme makes none)
         if probe_sigma.is_some() {
             schemes.push(probe(budget::ProbeStage::Condensation)?);
         }

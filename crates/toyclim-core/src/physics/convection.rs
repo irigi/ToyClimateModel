@@ -85,6 +85,21 @@ pub enum Shallow {
     Qref,
 }
 
+/// Enthalpy closure of deep convection in [`SimplifiedBettsMiller`].
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub enum DeepClosure {
+    /// T_ref shifted by a uniform amount in every deep case (Frierson 2007, eqs. 5–6; the
+    /// default): the precipitation is the one of the humidity relaxation, P_q.
+    #[default]
+    ShiftT,
+    /// Where the humidity adjustment outweighs the temperature adjustment (P_q > P_T > 0), the
+    /// humidity time scale is lengthened to τ P_q / P_T and T_ref is not shifted, so the
+    /// precipitation is P_T; elsewhere as `ShiftT` (O'Gorman & Schneider 2008, J. Climate 21,
+    /// p. 3817: "the time scale for the specific humidity adjustment is lengthened so that
+    /// enthalpy is conserved at each time step"). Needs P_T > 0 (`deep_requires_pt`).
+    LengthenTauQ,
+}
+
 /// Simplified Betts–Miller convection (Frierson 2007, J. Atmos. Sci. 64, 1959–1976).
 ///
 /// A parcel from the lowest level is lifted dry-adiabatically to its lifting condensation
@@ -128,6 +143,9 @@ pub struct SimplifiedBettsMiller {
     /// Shallow convection for P_q ≤ 0, P_T > 0 (key `shallow = "shallower" | "qref" |
     /// "none"`; none by default since 2026-11-22, P4 question 13).
     pub shallow: Shallow,
+    /// Enthalpy closure of deep convection (key `deep_closure = "shift_t" | "lengthen_tau_q"`,
+    /// default "shift_t").
+    pub deep_closure: DeepClosure,
     /// Require P_T > 0 for deep convection (key `deep_requires_pt`, default true since the P5 freeze).
     pub deep_requires_pt: bool,
     /// Diagnostic switch (key `keep_lowest`, default 0; P4 question 13, 2026-11-26): deep
@@ -149,6 +167,21 @@ pub struct SimplifiedBettsMiller {
     /// closure are not used: the trigger only gates this scheme's relaxation, which is
     /// otherwise unchanged. Shallow convection (P_q ≤ 0) is not gated.
     pub bl_trigger_rh: f64,
+    /// CAPE release (key `release_cape` \[J/kg\], 0 = off, the default; owner ruling on
+    /// question 91, 2026-12-17). A column whose CAPE exceeds it, with P_T > 0, in which
+    /// neither deep convection (P_q ≤ 0, or the humidity trigger `bl_trigger_rh` failed) nor
+    /// the configured shallow convection acts, is mixed by Frierson's "shallower" shallow
+    /// convection (see the type's doc comment): no precipitation, column water and moist
+    /// enthalpy conserved. Where the trigger failed P_q > 0, and the mixing needs a level
+    /// below which the precipitation integral is zero; without one nothing is done.
+    /// Counted in the diagnostic `conv_release` (present only with the key on), not in
+    /// `conv_shallow` or `conv_skipped`. Why: at 0.3 bar the trigger left columns with CAPE
+    /// near 17 000 J/kg to large-scale condensation alone, which grew single-cell storms
+    /// until the vertical advection broke its Courant limit (docs/progress.md, 2026-12-17,
+    /// question 91). The value 8000 J/kg used in the records is an assumption, not tuned
+    /// (ruling 2); whether the release becomes the default, for every planet alike, is
+    /// decided after the Earth retuning of questions 53–56 (ruling 3).
+    pub release_cape: f64,
     /// RK4 sub-steps per layer for the parcel ascent. With the exact LCL search, one
     /// sub-step is accurate to ~0.001 K for L26-type layers (see the test).
     pub substeps: usize,
@@ -169,7 +202,7 @@ impl SimplifiedBettsMiller {
         // moist adiabat: dT/dln p = (R T/c_p)(1 + L q_s/(R T)) / (1 + ε L² q_s/(c_p R T²))
         let f = |tt: f64, pp: f64| {
             let qs = self.cond.qsat(planet, tt, pp);
-            let slope = if self.cond.ifs_mixed {
+            let slope = if self.cond.general_slope() {
                 lv / cp * self.cond.dqsat_dt(planet, qs, tt, pp)
             } else {
                 eps * lv * lv * qs / (cp * rd * tt * tt)
@@ -222,13 +255,16 @@ impl SimplifiedBettsMiller {
 impl SimplifiedBettsMiller {
     /// Frierson's "shallower" shallow convection (see the type's doc comment) for a column
     /// with CAPE > 0 whose moisture adjustment over `top..l` would moisten. Returns false
-    /// (nothing done) when no level p_shall with zero precipitation exists.
+    /// (nothing done) when no level p_shall with zero precipitation exists. `crossing`: for
+    /// a column whose adjustment over `top..l` would dry (P_q > 0, the CAPE release where the
+    /// humidity trigger failed), require a zero crossing of the precipitation integral.
     fn shallow_adjust(
         &self,
         ctx: &ColumnCtx,
         st: &mut ColumnState,
         tp: &[f64],
         top: usize,
+        crossing: bool,
     ) -> bool {
         let l = st.nlev;
         let planet = ctx.planet;
@@ -243,7 +279,14 @@ impl SimplifiedBettsMiller {
             c += d(k);
             cum[k] = c;
         }
-        let Some(j) = (top + 1..l).find(|&j| cum[j] > 0.0) else {
+        // With P_q ≤ 0 (cum[top] ≤ 0 up to rounding: the shallow-convection case) the first j
+        // with cum[j] > 0 has cum[j − 1] ≤ 0. With P_q > 0 the integral over top..l is
+        // positive and that j need not close the budget, so a zero crossing cum[j] > 0 ≥
+        // cum[j − 1] is required there: lower down, or nothing (question 91 review: the
+        // prototype clamped f and lost water in this case). The P_q ≤ 0 search is kept as it
+        // was, so that existing runs stay bitwise.
+        let Some(j) = (top + 1..l).find(|&j| cum[j] > 0.0 && (!crossing || cum[j - 1] <= 0.0))
+        else {
             return false;
         };
         // fraction of layer j − 1 that makes the integral exactly zero (d_{j−1} < 0)
@@ -319,13 +362,20 @@ impl ColumnScheme for SimplifiedBettsMiller {
         "simplified_betts_miller"
     }
     fn diagnostics(&self) -> &'static [&'static str] {
-        &[
+        // `conv_release` only with the key on, so that runs without it keep their outputs
+        const NAMES: [&str; 6] = [
             "precip_conv",
             "cape",
             "conv_active",
             "conv_skipped",
             "conv_shallow",
-        ]
+            "conv_release",
+        ];
+        if self.release_cape > 0.0 {
+            &NAMES
+        } else {
+            &NAMES[..5]
+        }
     }
     fn apply(
         &self,
@@ -374,15 +424,18 @@ impl ColumnScheme for SimplifiedBettsMiller {
             pq += (st.q[k] - qref(tp[k], p[k])) * dp[k];
             pt += cp / lv * (tp[k] - st.t[k]) * dp[k];
         }
+        let release = self.release_cape > 0.0 && cape > self.release_cape && pt > 0.0;
         if pq <= 0.0 {
             let done = pt > 0.0
                 && match self.shallow {
                     Shallow::None => false,
-                    Shallow::Shallower => self.shallow_adjust(ctx, st, tp, top),
+                    Shallow::Shallower => self.shallow_adjust(ctx, st, tp, top, false),
                     Shallow::Qref => self.qref_adjust(ctx, st, tp, top),
                 };
             if done {
                 diag[4] += 1.0;
+            } else if release && self.shallow_adjust(ctx, st, tp, top, false) {
+                diag[5] += 1.0;
             } else {
                 diag[3] += 1.0;
             }
@@ -393,19 +446,30 @@ impl ColumnScheme for SimplifiedBettsMiller {
             return;
         }
         if self.bl_trigger_rh > 0.0 && !self.bl_triggered(ctx, st) {
-            diag[3] += 1.0;
+            if release && self.shallow_adjust(ctx, st, tp, top, true) {
+                diag[5] += 1.0;
+            } else {
+                diag[3] += 1.0;
+            }
             return;
         }
         diag[2] += 1.0;
         // energy closure: shift T_ref by a uniform ΔT so that heating balances drying,
         // Σ c_p (T_ref − T) dp = Σ L (q − q_ref) dp (q_ref held at the first-guess value)
         let mass: f64 = dp[top..kb].iter().sum();
-        let dtref = (lv / cp) * (pq - pt) / mass;
+        // (or, with `LengthenTauQ` and P_q > P_T, slow the drying to match the heating)
+        let (dtref, slow_q) = match self.deep_closure {
+            DeepClosure::LengthenTauQ if pq > pt => (0.0, Some(pt / pq)),
+            _ => ((lv / cp) * (pq - pt) / mass, None),
+        };
         let (mut precip, mut rain, mut snow) = (0.0, 0.0, 0.0);
         let lf = self.cond.latent_heat_fusion;
         for k in top..kb {
             let dtk = (tp[k] + dtref - st.t[k]) / self.tau;
-            let dqk = -(st.q[k] - qref(tp[k], p[k])) / self.tau;
+            let mut dqk = -(st.q[k] - qref(tp[k], p[k])) / self.tau;
+            if let Some(r) = slow_q {
+                dqk *= r;
+            }
             // condensate (net drying) of the layer freezes with f_ice of the layer
             let fi = self.cond.ice_fraction(st.t[k]);
             let fusion = if dqk < 0.0 { -fi * lf / cp * dqk } else { 0.0 };

@@ -31,11 +31,203 @@ pub struct RunArchive {
     /// Heightmap of the run's surface, resolved to an existing file (None: aquaplanet or
     /// not found).
     pub heightmap: Option<PathBuf>,
+    /// The heightmap the run's configuration names (`config.surface.heightmap`), found or
+    /// not (None: the run names none, an aquaplanet).
+    pub heightmap_named: Option<String>,
     /// The weather stream (6-hourly samples), if the run wrote one. Its samples are also
     /// listed in `snapshots` (as steps), so "Now" steps through them.
     pub weather: Option<WeatherStream>,
+    /// The wind-driven ocean's whole moving layer H \[m\] (`config.surface.wind_ocean.
+    /// layer_depth`); None without a wind-driven ocean (P6b). Its saved `uo`, `vo` are then
+    /// the mixed layer's velocity; without it, a slab ocean's Ekman current (P6a).
+    pub ocean_layer_depth: Option<f64>,
+    /// The ocean's mixed layer (or slab) depth H_s \[m\] (`config.surface.mixed_layer_depth`),
+    /// where the configuration names it.
+    pub mixed_layer_depth: Option<f64>,
+    /// Effective radius of the liquid cloud droplets \[µm\] (`config.physics.clouds.r_liquid`,
+    /// else the model's default).
+    pub r_liquid: f64,
+    /// The model's σ levels (top to bottom), from `meta.json`; empty when it has none.
+    pub sigma: Vec<f64>,
+    /// Calendar months the run covers (see [`month_coverage`]); a mean over months is shown
+    /// only if every one of them is covered (owner, 2026-12-17: "a period without all its
+    /// data is never shown as that period").
+    pub covered: Vec<bool>,
+    /// "" if every month is covered, else which are (see [`Coverage::note`]).
+    pub coverage_note: String,
     /// Monthly climatologies already read, `[month][lat·lon]`.
     cache: HashMap<String, Vec<Vec<f32>>>,
+    /// [`RunArchive::orography`], read once.
+    orog: std::sync::OnceLock<Vec<f32>>,
+    /// [`RunArchive::lapse`], computed once.
+    lapse: std::sync::OnceLock<Result<super::height::Lapse, String>>,
+}
+
+/// Which calendar months of a run hold all their data. Per month the samples found and the
+/// samples a whole month has (`year / nmonths` over the sampling interval), from, in order:
+/// 1. `climatology/sums.json` (`monthly_count`, `every_steps` · `dt`: what the climatology
+///    averaged; without monthly sums, the months of its `count` samples from `start_s`);
+/// 2. the weather stream's sample times (`weather` = (times, interval) \[s\]);
+/// 3. a NaN scan of `monthly_tas.npy` or `monthly_precip.npy` (fields with a value in every
+///    cell; a month the run never reached is written as NaN): found 1 or 0 of 1.
+///
+/// None if none of them is there (unknown: no mean over months is shown).
+pub fn month_coverage(
+    dir: &Path,
+    nmonths: usize,
+    year: f64,
+    dt: f64,
+    weather: Option<(&[f64], f64)>,
+) -> Option<Coverage> {
+    let month_len = year / nmonths as f64;
+    let month_at =
+        |t: f64| (((t / year).rem_euclid(1.0) * nmonths as f64) as usize).min(nmonths - 1);
+    let sums = std::fs::read_to_string(dir.join("climatology/sums.json"))
+        .ok()
+        .and_then(|t| serde_json::from_str::<Value>(&t).ok());
+    if let Some(v) = sums {
+        let counts: Option<Vec<f64>> = v
+            .get("monthly_count")
+            .and_then(Value::as_array)
+            .map(|a| a.iter().filter_map(Value::as_f64).collect());
+        let every = num(&v, "every_steps").unwrap_or(0.0) * dt;
+        if let (Some(c), true) = (counts, every > 0.0) {
+            if c.len() == nmonths {
+                return Some(Coverage {
+                    found: c,
+                    whole: month_len / every,
+                });
+            }
+        }
+        // no monthly sums (a run that keeps whole-run means only): the months of the samples
+        // the means hold, from their number, interval and start
+        let count = num(&v, "count").unwrap_or(0.0);
+        if every > 0.0 && count > 0.0 {
+            let start = num(&v, "start_s").unwrap_or(0.0);
+            let mut found = vec![0.0; nmonths];
+            // a whole number of years adds the same to every month
+            let per_year = (year / every).max(1.0);
+            let years = (count / per_year).floor();
+            let rest = (count - years * per_year).max(0.0) as u64;
+            for k in 0..rest {
+                let t = start + (years * per_year + k as f64) * every;
+                found[month_at(t)] += 1.0;
+            }
+            for f in found.iter_mut() {
+                *f += years * per_year / nmonths as f64;
+            }
+            return Some(Coverage {
+                found,
+                whole: month_len / every,
+            });
+        }
+    }
+    if let Some((times, every)) = weather.filter(|(t, e)| !t.is_empty() && *e > 0.0) {
+        let mut found = vec![0.0; nmonths];
+        for &t in times {
+            found[month_at(t)] += 1.0;
+        }
+        return Some(Coverage {
+            found,
+            whole: month_len / every,
+        });
+    }
+    for v in ["tas", "precip"] {
+        let Ok((d, shape)) = read_f32(&dir.join(format!("climatology/monthly_{v}.npy"))) else {
+            continue;
+        };
+        if shape.first() != Some(&nmonths) || d.is_empty() || d.len() % nmonths != 0 {
+            continue;
+        }
+        let per = d.len() / nmonths;
+        return Some(Coverage {
+            found: d
+                .chunks(per)
+                .map(|m| {
+                    if m.iter().all(|x| x.is_finite()) {
+                        1.0
+                    } else {
+                        0.0
+                    }
+                })
+                .collect(),
+            whole: 1.0,
+        });
+    }
+    None
+}
+
+/// Samples found per calendar month against the samples of a whole month.
+#[derive(Debug, Clone)]
+pub struct Coverage {
+    pub found: Vec<f64>,
+    pub whole: f64,
+}
+
+impl Coverage {
+    /// Months with all their samples (one sample short is rounding at the month's ends).
+    pub fn complete(&self) -> Vec<bool> {
+        self.found
+            .iter()
+            .map(|&n| n > 0.0 && n + 1.0 >= self.whole.floor())
+            .collect()
+    }
+
+    /// "" if every month is complete, else e.g. "this run covers Jan only (Feb in part: 3 of
+    /// 122 samples)" or "this run covers no whole month".
+    pub fn note(&self, names: &[String]) -> String {
+        let full = self.complete();
+        if full.iter().all(|&c| c) {
+            return String::new();
+        }
+        let mut s = if full.iter().any(|&c| c) {
+            format!("this run covers {} only", month_list(&full, names))
+        } else {
+            "this run covers no whole month".to_string()
+        };
+        let part: Vec<String> = (0..full.len())
+            .filter(|&m| !full[m] && self.found[m] > 0.0)
+            .map(|m| {
+                format!(
+                    "{}: {} of {} samples",
+                    names[m],
+                    self.found[m].round(),
+                    self.whole.round()
+                )
+            })
+            .collect();
+        if !part.is_empty() {
+            s += &format!(" ({} in part)", part.join(", "));
+        }
+        s
+    }
+}
+
+/// "Jan and Feb", "Jan–Jun and Sep": the covered months as runs of consecutive months.
+pub fn month_list(covered: &[bool], names: &[String]) -> String {
+    let mut runs: Vec<String> = Vec::new();
+    let mut m = 0;
+    while m < covered.len() {
+        if !covered[m] {
+            m += 1;
+            continue;
+        }
+        let a = m;
+        while m + 1 < covered.len() && covered[m + 1] {
+            m += 1;
+        }
+        runs.push(match m - a {
+            0 => names[a].clone(),
+            1 => format!("{} and {}", names[a], names[m]),
+            _ => format!("{}–{}", names[a], names[m]),
+        });
+        m += 1;
+    }
+    match runs.len() {
+        0 => "no month".into(),
+        1 => runs.remove(0),
+        n => format!("{} and {}", runs[..n - 1].join(", "), runs[n - 1]),
+    }
 }
 
 fn read_f32(path: &Path) -> Result<(Vec<f32>, Vec<usize>), String> {
@@ -123,9 +315,12 @@ impl RunArchive {
             .pointer("/config/dt")
             .and_then(Value::as_f64)
             .unwrap_or(0.0);
-        let heightmap = meta
+        let heightmap_named = meta
             .pointer("/config/surface/heightmap")
             .and_then(Value::as_str)
+            .map(String::from);
+        let heightmap = heightmap_named
+            .as_deref()
             .and_then(|h| resolve_input(dir, h));
 
         let mut monthly_vars = Vec::new();
@@ -146,6 +341,7 @@ impl RunArchive {
         monthly_vars.sort();
         mean_vars.sort();
         let mut snapshots: BTreeMap<String, Vec<u64>> = BTreeMap::new();
+        let mut first_files: BTreeMap<String, PathBuf> = BTreeMap::new();
         if let Ok(rd) = std::fs::read_dir(dir.join("fields")) {
             for e in rd.flatten() {
                 let name = e.file_name().to_string_lossy().into_owned();
@@ -157,19 +353,62 @@ impl RunArchive {
                 };
                 if let Ok(s) = step.parse::<u64>() {
                     snapshots.entry(v.to_string()).or_default().push(s);
+                    if s == 0 {
+                        first_files.insert(v.to_string(), e.path());
+                    }
                 }
             }
         }
-        let weather = WeatherStream::open(dir, grid.len()).transpose()?;
-        if let (Some(w), true) = (&weather, dt > 0.0) {
+        let mut weather = WeatherStream::open(dir, grid.len()).transpose()?;
+        // per variable with a sample at time 0: whether that sample is empty (see below)
+        let mut stream_first: BTreeMap<String, bool> = BTreeMap::new();
+        if let (Some(w), true) = (weather.as_mut(), dt > 0.0) {
             for (v, _, _) in &w.fields {
                 let s = snapshots.entry(v.clone()).or_default();
                 s.extend(w.times.iter().map(|t| (t / dt).round() as u64));
+            }
+            if let Some(i0) = w.sample_at(0.0) {
+                let fields: Vec<(String, f64)> = w
+                    .fields
+                    .iter()
+                    .map(|(v, off, _)| (v.clone(), *off))
+                    .collect();
+                for (v, off) in fields {
+                    // stored as f16 with an offset: a zero field reads back as one value
+                    // near 0, not exactly 0
+                    let empty = w.field(&v, i0).is_ok_and(|d| {
+                        let z = d.first().copied().unwrap_or(0.0);
+                        d.iter().all(|&x| x == z) && f64::from(z.abs()) <= 1e-3 * off.abs().max(1.0)
+                    });
+                    stream_first.insert(v, empty);
+                }
             }
         }
         for steps in snapshots.values_mut() {
             steps.sort_unstable();
             steps.dedup();
+        }
+        // A run's first output (step 0) is written before the physics has run once: its
+        // physics fields (2 m temperature, rainfall, clouds, the 10 m winds, the fluxes …) are
+        // all zero there, not values. Such a step-0 file is not listed where the variable has
+        // later steps, so the viewer's "Now" lands on the next output instead of drawing 0 K as
+        // the coldest colour; the files stay as written. (A field saved only at step 0, such as
+        // an aquaplanet's orography, keeps it.) The weather stream's sample at time 0 is taken
+        // before the physics too: step 0 goes only where every source of it there is empty.
+        for (v, steps) in snapshots.iter_mut() {
+            if steps.first() != Some(&0) || steps.len() < 2 {
+                continue;
+            }
+            let file = first_files.get(v);
+            let in_stream = stream_first.get(v);
+            if file.is_none() && in_stream.is_none() {
+                continue;
+            }
+            let file_empty =
+                file.is_none_or(|p| read_f32(p).is_ok_and(|(d, _)| d.iter().all(|&x| x == 0.0)));
+            if file_empty && in_stream.is_none_or(|&e| e) {
+                steps.retain(|&s| s != 0);
+            }
         }
         // Spin-up is not shown (owner, 2026-12-07: "I want to see the finished result, not
         // the process of equilibration"): "Now" starts where the climatology starts. A
@@ -186,8 +425,51 @@ impl RunArchive {
                 }
             }
         }
+        let ocean_layer_depth = meta
+            .pointer("/config/surface/wind_ocean/layer_depth")
+            .and_then(Value::as_f64);
+        let mixed_layer_depth = meta
+            .pointer("/config/surface/mixed_layer_depth")
+            .and_then(Value::as_f64);
+        let nm = months.len();
+        let coverage = month_coverage(
+            dir,
+            nm,
+            orbit.year,
+            dt,
+            weather.as_ref().map(|w| (w.times.as_slice(), w.every)),
+        );
+        // unknown months: no mean over months is shown (a whole-run mean is not a year's)
+        let covered = coverage
+            .as_ref()
+            .map_or_else(|| vec![false; nm], Coverage::complete);
+        let coverage_note = coverage.as_ref().map_or_else(
+            || {
+                "this run's months are not known (no climatology/sums.json, monthly file or \
+                 weather stream)"
+                    .to_string()
+            },
+            |c| c.note(&months),
+        );
+        let r_liquid = meta
+            .pointer("/config/physics/clouds/r_liquid")
+            .and_then(Value::as_f64)
+            .unwrap_or(crate::physics::clouds::R_LIQUID_DEFAULT);
+        let sigma = meta
+            .get("sigma")
+            .and_then(|v| match v {
+                Value::Array(a) => Some(a.iter().filter_map(Value::as_f64).collect()),
+                // older runs keep it as the text of a list
+                Value::String(t) => serde_json::from_str::<Vec<f64>>(t).ok(),
+                _ => None,
+            })
+            .unwrap_or_default();
         Ok(RunArchive {
             dir: dir.to_path_buf(),
+            r_liquid,
+            sigma,
+            ocean_layer_depth,
+            mixed_layer_depth,
             truncation: meta.get("truncation").and_then(Value::as_u64).unwrap_or(0) as usize,
             grid,
             planet,
@@ -198,8 +480,13 @@ impl RunArchive {
             mean_vars,
             snapshots,
             heightmap,
+            heightmap_named,
             weather,
+            covered,
+            coverage_note,
             cache: HashMap::new(),
+            orog: std::sync::OnceLock::new(),
+            lapse: std::sync::OnceLock::new(),
         })
     }
 
@@ -216,14 +503,42 @@ impl RunArchive {
         self.monthly_vars.iter().any(|x| x == v)
     }
 
-    /// Whether `v` can be shown at `sel`.
+    /// Whether the run covers every calendar month (see [`month_coverage`]).
+    pub fn covers_year(&self) -> bool {
+        self.covered.iter().all(|&c| c)
+    }
+
+    /// Whether every month of `months` is covered.
+    pub fn covers(&self, months: &[usize]) -> bool {
+        months
+            .iter()
+            .all(|&m| self.covered.get(m).copied().unwrap_or(false))
+    }
+
+    /// Whether `v` has a monthly climatology for every calendar month (what the climate
+    /// classes, the vegetation colours and the climate chart's class need).
+    pub fn has_climate(&self, v: &str) -> bool {
+        self.has_monthly(v) && self.covers_year()
+    }
+
+    /// "" if the run covers every month, else e.g. "this run covers Jan and Feb only".
+    pub fn coverage_note(&self) -> String {
+        self.coverage_note.clone()
+    }
+
+    /// Whether `v` can be shown at `sel`: a mean over months only if the run covers every
+    /// one of them (the year and the whole-run mean need every month).
     pub fn has(&self, v: &str, sel: TimeSel) -> bool {
         match sel {
-            TimeSel::Year => self.has_monthly(v) || self.mean_vars.iter().any(|x| x == v),
-            TimeSel::Season(_) | TimeSel::Month(_) => self.has_monthly(v),
+            TimeSel::Year => {
+                self.covers_year() && (self.has_monthly(v) || self.mean_vars.iter().any(|x| x == v))
+            }
+            TimeSel::Season(k) => self.has_monthly(v) && self.covers(&self.seasons()[k.min(3)]),
+            TimeSel::Month(m) => self.has_monthly(v) && self.covers(&[m]),
             TimeSel::Snapshot { step, anomaly } => {
                 self.snapshots.get(v).is_some_and(|s| s.contains(&step))
-                    && (!anomaly || self.has_monthly(v))
+                    && (!anomaly
+                        || (self.has_monthly(v) && self.covers(&[self.month_of_step(step)])))
             }
         }
     }
@@ -321,6 +636,25 @@ impl RunArchive {
         }
     }
 
+    /// Every level of the saved snapshot field `v` at `step`, read once (`fields/`; the
+    /// weather stream's 2-D fields give one level).
+    pub fn snapshot_all_levels(&mut self, v: &str, step: u64) -> Result<Vec<Vec<f32>>, String> {
+        let n = self.grid.len();
+        let p = self.dir.join("fields").join(format!("{v}_{step:06}.npy"));
+        if !p.exists() {
+            let sel = TimeSel::Snapshot {
+                step,
+                anomaly: false,
+            };
+            return Ok(vec![self.field(v, sel, 0)?]);
+        }
+        let (d, shape) = read_f32(&p)?;
+        if d.is_empty() || d.len() % n != 0 {
+            return Err(format!("{}: unexpected shape {shape:?}", p.display()));
+        }
+        Ok(d.chunks(n).map(<[f32]>::to_vec).collect())
+    }
+
     /// The weather-stream sample of `v` at `step`, if the stream has it.
     pub fn weather_sample(&self, v: &str, step: u64) -> Option<usize> {
         let w = self.weather.as_ref()?;
@@ -351,6 +685,19 @@ impl RunArchive {
     /// Model orography \[m\] on the Gaussian grid: the run's `orog` snapshot (the
     /// spectrally filtered surface height the model used), else zero.
     pub fn orography(&self) -> Vec<f32> {
+        self.orog.get_or_init(|| self.read_orography()).clone()
+    }
+
+    /// The model's lapse rate per calendar month and cell ([`super::height::model_lapse`]),
+    /// computed once, or why the run has none.
+    pub fn lapse(&self) -> Result<&super::height::Lapse, String> {
+        self.lapse
+            .get_or_init(|| super::height::model_lapse(self))
+            .as_ref()
+            .map_err(|e| format!("the model's lapse rate is not available: {e}"))
+    }
+
+    fn read_orography(&self) -> Vec<f32> {
         let n = self.grid.len();
         self.snapshots
             .get("orog")
@@ -397,6 +744,129 @@ pub(crate) mod tests {
         npy::write(&dir.join("fields/tas_002000.npy"), &snap, &[8, 16]).unwrap();
         npy::write(&dir.join("fields/precip_002000.npy"), &snap, &[8, 16]).unwrap();
         dir
+    }
+
+    /// Months from `climatology/sums.json`: a month counts with all its samples (one short is
+    /// rounding); a month in part is named with its count; no record at all: unknown, so no
+    /// year (owner, 2026-12-17).
+    #[test]
+    fn month_coverage_from_sums() {
+        let dir = fake_run("coverage");
+        // dt 1800 s, every 12 steps = 6 h: a whole month has 121.75 samples
+        let sums = serde_json::json!({"every_steps": 12,
+            "monthly_count": [121, 3, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]});
+        std::fs::write(dir.join("climatology/sums.json"), sums.to_string()).unwrap();
+        let a = RunArchive::open(&dir).unwrap();
+        assert_eq!(a.covered[..3], [true, false, false]);
+        assert_eq!(
+            a.coverage_note(),
+            "this run covers Jan only (Feb: 3 of 122 samples in part)"
+        );
+        assert!(!a.has("tas", TimeSel::Year) && a.has("tas", TimeSel::Month(0)));
+        let all = serde_json::json!({"every_steps": 12, "monthly_count": vec![122; 12]});
+        std::fs::write(dir.join("climatology/sums.json"), all.to_string()).unwrap();
+        assert!(RunArchive::open(&dir).unwrap().covers_year());
+        // whole-run means only: the months of the samples from their number and start
+        let long = serde_json::json!({"every_steps": 12, "count": 2000, "start_s": 0.0});
+        std::fs::write(dir.join("climatology/sums.json"), long.to_string()).unwrap();
+        assert!(RunArchive::open(&dir).unwrap().covers_year());
+        let short = serde_json::json!({"every_steps": 12, "count": 100, "start_s": 0.0});
+        std::fs::write(dir.join("climatology/sums.json"), short.to_string()).unwrap();
+        assert_eq!(
+            RunArchive::open(&dir).unwrap().coverage_note(),
+            "this run covers no whole month (Jan: 100 of 122 samples in part)"
+        );
+        // nothing to tell the months by: no mean over months
+        std::fs::remove_file(dir.join("climatology/sums.json")).unwrap();
+        std::fs::remove_file(dir.join("climatology/monthly_tas.npy")).unwrap();
+        npy::write(
+            &dir.join("climatology/mean_tas.npy"),
+            &vec![280.0f32; 128],
+            &[8, 16],
+        )
+        .unwrap();
+        let a = RunArchive::open(&dir).unwrap();
+        assert!(!a.has("tas", TimeSel::Year));
+        assert!(a.coverage_note().contains("not known"));
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn empty_first_output_hidden() {
+        let dir = fake_run("first_output");
+        let n = 8 * 16;
+        // tas at step 0 all zero (the physics had not run): not listed; ps at step 0 has values
+        npy::write(
+            &dir.join("fields/tas_000000.npy"),
+            &vec![0.0f32; n],
+            &[8, 16],
+        )
+        .unwrap();
+        npy::write(
+            &dir.join("fields/ps_000000.npy"),
+            &vec![1e5f32; n],
+            &[8, 16],
+        )
+        .unwrap();
+        npy::write(
+            &dir.join("fields/ps_001000.npy"),
+            &vec![1e5f32; n],
+            &[8, 16],
+        )
+        .unwrap();
+        // a field saved only at step 0, all zero, keeps it
+        npy::write(
+            &dir.join("fields/orog_000000.npy"),
+            &vec![0.0f32; n],
+            &[8, 16],
+        )
+        .unwrap();
+        let a = RunArchive::open(&dir).unwrap();
+        assert_eq!(a.snapshot_steps(&["tas"]), vec![1000, 2000]);
+        assert_eq!(a.snapshot_steps(&["ps"]), vec![0, 1000]);
+        assert_eq!(a.snapshot_steps(&["orog"]), vec![0]);
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    /// The same for the weather stream's sample at time 0 (stored as f16 with an offset):
+    /// tas zero at time 0 → not listed; psl with values there → listed.
+    #[test]
+    fn empty_first_weather_sample_hidden() {
+        use crate::io::npy::F16;
+        use crate::weather::{f16_from_f32, transform};
+        let dir = fake_run("first_weather");
+        let n = 8 * 16;
+        let w = dir.join("weather");
+        for v in ["time", "tas", "psl"] {
+            std::fs::create_dir_all(w.join(v)).unwrap();
+        }
+        let fields: Vec<Value> = ["tas", "psl"]
+            .iter()
+            .map(|v| {
+                let (offset, scale) = transform(v);
+                serde_json::json!({"name": v, "offset": offset, "scale": scale})
+            })
+            .collect();
+        let meta = serde_json::json!({"every_s": 21600.0, "fields": fields});
+        std::fs::write(w.join("weather.json"), meta.to_string()).unwrap();
+        npy::write(&w.join("time/00000000.npy"), &[0.0f64, 21600.0], &[2]).unwrap();
+        let pack = |v: &str, vals: [f32; 2]| {
+            let (off, sc) = transform(v);
+            let d: Vec<F16> = vals
+                .iter()
+                .flat_map(|&x| {
+                    std::iter::repeat_n(F16(f16_from_f32(((x as f64 - off) * sc) as f32)), n)
+                })
+                .collect();
+            npy::write(&w.join(v).join("00000000.npy"), &d, &[2, 8, 16]).unwrap();
+        };
+        pack("tas", [0.0, 280.0]);
+        pack("psl", [101000.0, 101100.0]);
+        let a = RunArchive::open(&dir).unwrap();
+        // dt 1800 s: 6 h is step 12
+        assert_eq!(a.snapshot_steps(&["psl"]), vec![0, 12]);
+        assert_eq!(a.snapshot_steps(&["tas"]), vec![12, 1000, 2000]);
+        let _ = std::fs::remove_dir_all(&dir);
     }
 
     #[test]

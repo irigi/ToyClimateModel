@@ -278,7 +278,19 @@ impl Scm {
         if cfg.model != ModelKind::Scm {
             return Err("not a single-column case (model = \"scm\")".into());
         }
-        let st = ScmSettings::parse(cfg.scm.as_ref().ok_or("an scm case needs an [scm] block")?)?;
+        let mut st =
+            ScmSettings::parse(cfg.scm.as_ref().ok_or("an scm case needs an [scm] block")?)?;
+        if cfg.moisture.as_ref().is_some_and(|m| m.no_ice()) {
+            if st.snow > 0.0 || st.ice_thickness > 0.0 || st.ice_snow > 0.0 {
+                return Err(
+                    "[moisture] phases = \"vapour_liquid\" has no ice phase, but the \
+                            column starts with snow or ice"
+                        .into(),
+                );
+            }
+            // the single column has no key for sea ice: without an ice phase none forms
+            st.surface.sea_ice = false;
+        }
         let planet = cfg.planet.resolve().map_err(|e| e.to_string())?;
         let cond = cfg
             .moisture
@@ -309,6 +321,9 @@ impl Scm {
             &env.spectrum,
             crate::primitive::setup::solar_day_frequency(orbit.as_ref()),
         );
+        if let Some(m) = &cfg.moisture {
+            m.check_no_ice(&st.surface)?;
+        }
         crate::primitive::setup::check_salinity(&st.surface)?;
         crate::primitive::setup::check_surface_keys(&st.surface)?;
         if crate::primitive::setup::transport_params(&st.surface)?.is_some()
@@ -590,5 +605,7 @@ impl Scm {
 
 #[cfg(test)]
 mod tests;
+#[cfg(test)]
+mod tests_case_keys;
 #[cfg(test)]
 mod vegetation_tests;

@@ -14,9 +14,11 @@ pub mod health;
 mod sl_step;
 mod tdiff;
 pub use tdiff::reference_temperature;
+pub mod heat_budget;
 pub mod implicit;
 pub mod levels;
 mod output;
+mod physics_step;
 pub mod qbudget;
 mod restart;
 pub(crate) mod semi_lagrangian;
@@ -24,6 +26,8 @@ pub mod setup;
 pub mod state;
 pub mod tendencies;
 pub mod tracers;
+pub mod vapour_budget;
+pub mod vegetation;
 pub mod vertical;
 
 pub use levels::PRESSURE_FIELDS;
@@ -32,7 +36,7 @@ pub use state::{Field3, Grid3, PeInitial, PeState, Spec3};
 
 use crate::grid::GaussianGrid;
 use crate::model::{GridField, Model, RestartArray};
-use crate::physics::driver::{DriverCtx, PhysicsDriver};
+use crate::physics::driver::PhysicsDriver;
 use crate::physics::ColumnScheme;
 use crate::planet::Planet;
 use crate::spectral::ops::hyperdiffusion_factors;
@@ -139,6 +143,12 @@ pub struct Primitive {
     pub health: health::RunHealth,
     /// Moisture budget by process (diagnostic only; [`qbudget`]).
     qbudget: Option<qbudget::MoistureBudget>,
+    /// Heating budget by process and level (diagnostic only; [`heat_budget`]).
+    heat_budget: Option<Box<heat_budget::HeatBudget>>,
+    /// Vapour budget by process and level (diagnostic only; [`vapour_budget`]).
+    vapour_budget: Option<Box<vapour_budget::VapourBudget>>,
+    /// Prognostic vegetation (PV, [`vegetation`]); None = off.
+    pub vegetation: Option<vegetation::PeVegetation>,
 }
 
 /// Phases reported by [`Model::profile`].
@@ -192,6 +202,9 @@ impl Primitive {
             sl_target: Vec::new(),
             q_high_steps: 0,
             qbudget: None,
+            heat_budget: None,
+            vapour_budget: None,
+            vegetation: None,
             health: health::RunHealth::new(
                 settings.dt,
                 tr.mmax(),
@@ -261,73 +274,6 @@ impl Primitive {
         self.curr.lnps[0].re += shift as Real;
     }
 
-    /// Run the column physics on the n−1 level, advance the surface with its fluxes and
-    /// accumulate the global budgets.
-    fn physics_step(&mut self) {
-        let dtp = if self.steps == 0 {
-            self.settings.dt
-        } else {
-            2.0 * self.settings.dt
-        };
-        if let Some(sfc) = self.surface.as_mut() {
-            sfc.prescribe(self.steps as f64 * self.settings.dt);
-            sfc.update_transport(self.settings.dt);
-        }
-        let cx = DriverCtx {
-            tr: &self.tr,
-            planet: &self.planet,
-            cond: self.condensable.as_ref(),
-            phis_grid: &self.phis_grid,
-            surface: self.surface.as_ref(),
-            orbit: self.orbit.as_ref(),
-            time: self.steps as f64 * self.settings.dt,
-            dt: dtp,
-        };
-        self.physics.run(&cx, &self.prev);
-        let dt = self.settings.dt;
-        if let Some(sfc) = self.surface.as_mut() {
-            sfc.apply_physics(&self.physics.exchange, dt / dtp, dt);
-        }
-        if let Some(sfc) = &self.surface {
-            let int = |x: &[f64]| {
-                let g: Vec<Real> = x.iter().map(|&v| v as Real).collect();
-                self.tr.integrate(&g) * dt
-            };
-            let f = &sfc.fluxes;
-            self.budget.runoff += int(&f.runoff);
-            self.budget.ocean_uptake += int(&f.ocean_uptake);
-            self.budget.ice_cap += int(&f.ice_cap);
-            self.budget.qflux += int(&f.qflux);
-        }
-        use crate::physics::driver::Exchange as X;
-        let mut sums = [0.0f64; 4];
-        let ex = &self.physics.exchange;
-        if !ex.is_empty() {
-            let nlon = self.tr.nlon();
-            for j in 0..self.tr.nlat() {
-                let w = self.tr.grid.weights[j];
-                let mut row = [0.0f64; 4];
-                for p in j * nlon..(j + 1) * nlon {
-                    let e = &ex[p * X::N..(p + 1) * X::N];
-                    row[0] += e[X::TOA_NET];
-                    row[1] += e[X::SFC_NET];
-                    row[2] += e[X::PRECIP];
-                    row[3] += e[X::EVAP];
-                }
-                for (s, r) in sums.iter_mut().zip(row) {
-                    *s += w * r;
-                }
-            }
-        }
-        // ∫ x dA = a² · 2π/nlon · Σ_j w_j Σ_i x
-        let a = self.planet.radius;
-        let area = a * a * std::f64::consts::TAU / self.tr.nlon() as f64 * dt;
-        self.budget.toa_net += sums[0] * area;
-        self.budget.sfc_net += sums[1] * area;
-        self.budget.precip += sums[2] * area;
-        self.budget.evap += sums[3] * area;
-    }
-
     /// Whether the hyperdiffusion's kinetic-energy loss is tracked (world physics) or
     /// returned as heat (energy fixer).
     fn track_diffusion(&self) -> bool {
@@ -387,11 +333,26 @@ impl Model for Primitive {
             } else {
                 self.q_high_steps = 0;
             }
+            // tested range of the surface temperature (question 111; read only)
+            if let Some(s) = &self.surface {
+                let ts: Vec<f64> = (0..s.len()).map(|p| s.ts_cell(p)).collect();
+                let g = &self.tr.grid;
+                let time = self.steps as f64 * self.settings.dt;
+                if let Some(m) = self
+                    .health
+                    .record_surface(time, &ts, &g.weights, &g.lat, &g.lon)
+                {
+                    log::warn!("tested range: {m}");
+                }
+            }
         }
         if self.qbudget.is_some() {
             let tau = if first { 1.0 } else { 2.0 } * self.settings.dt;
             self.qbudget_physics(tau);
         }
+        let tau = if first { 1.0 } else { 2.0 } * self.settings.dt;
+        self.heat_physics(tau);
+        self.vapour_physics(tau);
         lap.add(&mut t.as_mut(), 0);
         let phys = (!self.physics.is_empty()).then_some(&self.physics.tend);
         let cx = DynCtx {
@@ -412,6 +373,8 @@ impl Model for Primitive {
             &mut self.ntend,
             dyn_t.as_mut(),
         );
+        self.heat_dynamics(tau);
+        self.vapour_dynamics(tau);
         {
             // run-health record from the winds of the n level (read only)
             let g = &self.work.grids;
@@ -423,6 +386,16 @@ impl Model for Primitive {
                 &u,
                 &v,
                 &self.tr.inv_cos2,
+                &self.tr.grid.lat,
+                &self.tr.grid.lon,
+                &self.levels.full,
+            );
+            // vertical Courant number from the σ̇ the explicit tendencies just used
+            let sdl: Vec<&[Real]> = (0..l).map(|k| &self.work.sdl[k][..]).collect();
+            self.health.record_vertical(
+                self.steps as f64 * self.settings.dt,
+                &sdl,
+                &self.levels.dsigma,
                 &self.tr.grid.lat,
                 &self.tr.grid.lon,
                 &self.levels.full,
@@ -464,6 +437,7 @@ impl Model for Primitive {
                 &mut self.isol,
             );
         }
+        self.heat_semi_implicit(first, tau, &next);
         lap.add(&mut t.as_mut(), 5);
         let diff = if first {
             &self.diff_first
@@ -493,6 +467,7 @@ impl Model for Primitive {
                 }
             }
         }
+        self.heat_add(heat_budget::Spectral::Hyperdiffusion, &next.tmp);
         if self.track_diffusion() {
             let removed = ke_before - self.spectral_ke(&next);
             self.budget.diffusion_ke += removed;
@@ -509,7 +484,9 @@ impl Model for Primitive {
                 }
             }
         }
+        self.heat_add(heat_budget::Spectral::EnergyFixer, &next.tmp);
         let mut curr = std::mem::replace(&mut self.curr, next);
+        self.heat_mark(&curr.tmp);
         if !first {
             // water mass of the grid-point tracers before the filter (the filters of ln p_s
             // and of q both change ∫ q dp; restored below)
@@ -519,7 +496,7 @@ impl Model for Primitive {
                 .map(|q| self.grid_tracer_mass(q, &curr.lnps))
                 .collect();
             let f = self.settings.filter;
-            let qb_on = self.qbudget_active();
+            let qb_on = self.water_budget_active();
             let (p, c) = (&self.prev, &mut self.curr);
             f.apply(
                 p.vor.as_slice(),
@@ -578,6 +555,7 @@ impl Model for Primitive {
                     .collect();
                 self.qbudget_add("time_filter", &before, curr.gq[0].as_slice(), &ps);
             }
+            self.heat_filter(&curr.tmp);
         }
         self.spare = Some(std::mem::replace(&mut self.prev, curr));
         lap.add(&mut t.as_mut(), 6);
@@ -586,7 +564,7 @@ impl Model for Primitive {
         }
         let ds = &self.levels.dsigma;
         let moved = tracers::fix_negative(&self.tr, &self.curr.lnps, ds, &mut self.curr.tracers);
-        let qb_before = (self.qbudget_active() && !self.curr.gq.is_empty())
+        let qb_before = (self.water_budget_active() && !self.curr.gq.is_empty())
             .then(|| self.curr.gq[0].as_slice().to_vec());
         let moved_sl = self.sl_fix_mass();
         if let Some(before) = qb_before {
@@ -662,6 +640,9 @@ impl Model for Primitive {
         if let Some(o) = self.surface.as_ref().and_then(|s| s.wind_ocean.as_ref()) {
             v["ocean"] = serde_json::to_value(&o.health).ok()?;
         }
+        if let Some(g) = &self.vegetation {
+            v["vegetation"] = g.report();
+        }
         Some(v)
     }
     fn enable_moisture_budget(&mut self, start: f64) -> Result<(), String> {
@@ -669,6 +650,19 @@ impl Model for Primitive {
     }
     fn moisture_budget(&self) -> Option<serde_json::Value> {
         self.moisture_budget_json()
+    }
+    fn enable_heat_budget(&mut self, start: f64) -> Result<(), String> {
+        Primitive::enable_heat_budget(self, start);
+        Ok(())
+    }
+    fn heat_budget(&self) -> Option<crate::model::NamedArrays> {
+        self.heat_budget_arrays()
+    }
+    fn enable_vapour_budget(&mut self, start: f64) -> Result<(), String> {
+        Primitive::enable_vapour_budget(self, start)
+    }
+    fn vapour_budget(&self) -> Option<crate::model::NamedArrays> {
+        self.vapour_budget_arrays()
     }
     fn set_profiling(&mut self, on: bool) {
         self.timers = on.then_some([0.0; 10]);
@@ -696,3 +690,5 @@ impl Model for Primitive {
 
 #[cfg(test)]
 mod tests;
+#[cfg(test)]
+mod vegetation_tests;

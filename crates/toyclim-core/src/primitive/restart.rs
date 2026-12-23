@@ -27,6 +27,13 @@ impl Primitive {
         if let Some(sf) = &self.surface {
             a.extend(sf.restart_arrays());
         }
+        if let Some(g) = &self.vegetation {
+            a.extend(
+                g.save_arrays()
+                    .into_iter()
+                    .map(|(n, x)| (n.to_string(), pack_f64(&x))),
+            );
+        }
         let mem = self.physics.memory();
         if !mem.is_empty() {
             a.push(("physics_memory".to_string(), pack(mem)));
@@ -69,6 +76,17 @@ impl Primitive {
             }
             Ok(&a.1)
         };
+        // a restart with cloud water (`[clouds] condensate = "prognostic"`) holds tracer 1; without
+        // the key it would be dropped and its water lost
+        if !self.curr.gq.is_empty() {
+            let more = format!("curr_gtracer{}_000", self.curr.gq.len());
+            if arrays.iter().any(|(n, _)| *n == more) {
+                return Err(format!(
+                    "the restart holds {more}, a tracer this run does not carry (it was written \
+                     with [clouds] condensate = \"prognostic\"): set the same key"
+                ));
+            }
+        }
         for lvl in ["prev", "curr"] {
             let ntr = self.curr.tracers.len();
             let mut s = PeState::zeros_with_tracers(self.nlev(), len, ntr);
@@ -105,8 +123,51 @@ impl Primitive {
                 self.curr = s;
             }
         }
+        // PV: a restart written with the vegetation off has none of its arrays; only
+        // `init_at_restart` lets the vegetation then start from `init` (guide step 4)
+        let has_vegetation = arrays
+            .iter()
+            .any(|(n, _)| n == "grid_veg_tree" || n == "veg_ctl");
+        if self.vegetation.is_none() && has_vegetation {
+            return Err(
+                "the restart holds vegetation (it was written with [vegetation] on); \
+                        this run has it off and would drop it: set the same [vegetation] block"
+                    .into(),
+            );
+        }
+        let fresh_vegetation = self.vegetation.is_some() && !has_vegetation;
+        if fresh_vegetation && !self.vegetation.as_ref().is_some_and(|g| g.init_at_restart) {
+            return Err(
+                "the restart has no vegetation (it was written with [vegetation] off); \
+                        set [vegetation] init_at_restart = true to start it from `init`"
+                    .into(),
+            );
+        }
         if let Some(sf) = self.surface.as_mut() {
-            sf.load_restart(arrays)?;
+            let kept = if fresh_vegetation {
+                sf.vegetation.take()
+            } else {
+                None
+            };
+            let r = sf.load_restart(arrays);
+            if kept.is_some() {
+                sf.vegetation = kept;
+            }
+            r?;
+            // the restart's snow decides the glaciers; its buckets (for the fixed capacity)
+            // are rescaled to the vegetation's
+            if let (true, Some(g)) = (fresh_vegetation, self.vegetation.as_ref()) {
+                g.restart_from_init(sf)?;
+            }
+        }
+        if let (true, Some(g)) = (!fresh_vegetation, self.vegetation.as_mut()) {
+            g.load_arrays(|name| {
+                let a = arrays
+                    .iter()
+                    .find(|(n, _)| n == name)
+                    .ok_or_else(|| format!("restart lacks {name}"))?;
+                Ok(unpack_f64(&a.1))
+            })?;
         }
         let n = self.physics.memory().len();
         if n > 0 {
@@ -145,6 +206,17 @@ impl Primitive {
                 _ => {}
             }
         }
+        if fresh_vegetation {
+            let t = self.steps as f64 * self.settings.dt;
+            if let Some(g) = self.vegetation.as_mut() {
+                g.acc.restart(t);
+                log::warn!(
+                    "vegetation: the restart has none; started from `init` at day {:.2} \
+                     (init_at_restart)",
+                    t / 86400.0
+                );
+            }
+        }
         Ok(())
     }
 }
@@ -164,3 +236,72 @@ fn unpack(packed: &[Complex], out: &mut [Real]) {
         }
     }
 }
+
+/// f64 values two per complex number (exact in the f64 build), and back.
+/// f64 values exactly in complex restart arrays: two per complex number when `Real` is f64;
+/// in the f32 build one per complex number, its bits split over re (high 32) and im (low 32),
+/// so the vegetation's climatology and clock survive a restart bit for bit in both builds.
+fn pack_f64(x: &[f64]) -> Vec<Complex> {
+    if std::mem::size_of::<Real>() == 8 {
+        x.chunks(2)
+            .map(|c| Complex::new(c[0] as Real, c.get(1).copied().unwrap_or(0.0) as Real))
+            .collect()
+    } else {
+        x.iter()
+            .map(|v| {
+                let b = v.to_bits();
+                Complex::new(
+                    f32::from_bits((b >> 32) as u32) as Real,
+                    f32::from_bits(b as u32) as Real,
+                )
+            })
+            .collect()
+    }
+}
+
+fn unpack_f64(packed: &[Complex]) -> Vec<f64> {
+    if std::mem::size_of::<Real>() == 8 {
+        packed
+            .iter()
+            .flat_map(|c| [c.re as f64, c.im as f64])
+            .collect()
+    } else {
+        packed
+            .iter()
+            .map(|c| {
+                let hi = (c.re as f32).to_bits() as u64;
+                let lo = (c.im as f32).to_bits() as u64;
+                f64::from_bits(hi << 32 | lo)
+            })
+            .collect()
+    }
+}
+
+#[cfg(test)]
+mod pack_tests {
+    use super::*;
+
+    /// Values of every kind come back bit for bit (both builds: `--features f32`).
+    #[test]
+    fn pack_f64_is_exact() {
+        let x = [
+            0.0,
+            -0.0,
+            1.0 / 3.0,
+            365.2564 * 86400.0,
+            1e-310,
+            -2.5e300,
+            f64::MAX,
+            f64::MIN_POSITIVE,
+            123_456_789.123_456_79,
+        ];
+        let y = unpack_f64(&pack_f64(&x));
+        for (a, b) in x.iter().zip(&y) {
+            assert_eq!(a.to_bits(), b.to_bits(), "{a}");
+        }
+    }
+}
+
+#[cfg(test)]
+#[path = "cloud_water_tests.rs"]
+mod cloud_water_tests;

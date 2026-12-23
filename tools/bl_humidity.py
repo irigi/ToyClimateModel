@@ -28,7 +28,7 @@ of each physics step), `evap`, `precip`, `precip_conv`; budget probes (physics/b
 `conv_top_p`, `pblh`. Budget layer: the levels σ_k ≥ 0.87 (L26: σ 0.9295, 0.9705, 0.9925,
 the layer σ 0.903–1). Terms [mm/day into the layer]: surface evaporation E; boundary-layer
 mixing = qlow_bl − E (the K-profile solve holds both); convection = qlow_conv − qlow_bl
-(dry adjustment changes no q); large-scale condensation = qlow_ls − qlow_conv; storage
+(dry adjustment changes no q); large-scale condensation (less rain evaporation, if on) = qlow_ls − qlow_conv; storage
 dW/dt from the monthly W (centred over the season: month after − month before, / 4 months);
 dynamics (advection, hyperdiffusion and the fixer) = dW/dt − physics, a residual. The
 climatology samples every 6 h, so the frequencies are those of 4 instants a day.

@@ -1,0 +1,3879 @@
+{
+ "what": "coasts step on Earth's moment (level 5, CRUST1.0) for noise slope beta and amplitude A (cell spacings); statistics by tools/g2_coast_stats.py",
+ "etopo_targets": {
+  "margin_-1344m": {
+   "slope": -2.495,
+   "level": 1.512,
+   "box_D": 1.074
+  },
+  "coast_0m": {
+   "slope": -2.488,
+   "level": 1.543,
+   "box_D": 1.121
+  }
+ },
+ "fitted": {
+  "beta": 3.75,
+  "amplitude": 0.9,
+  "margin_slope": -2.497,
+  "margin_level": 1.511,
+  "date": "2026-12-20",
+  "before": {
+   "beta": 3.75,
+   "amplitude": 0.85
+  }
+ },
+ "refit_2026-12-20 (rulings R1, R2)": {
+  "what": "2026-12-20, ruling R1 (the smoothed cap never above the raw one: minimum over +-3 px, then mean over +-3 px, then min with the raw cap) and R2 (level chosen again after an undo): the fit of beta and A done once more on ETOPO (R6)",
+  "runs": [
+   {
+    "beta": 3.75,
+    "amplitude": 0.85,
+    "report": {
+     "cap_share": 0.17838515877731564,
+     "cap_sea_share": 0.08628771373869414,
+     "cap_land_share": 0.08235954314385686,
+     "cap_max_share": 0.00973790189476464
+    },
+    "stats": {
+     "margin_after": {
+      "patches": 231,
+      "slope": -2.496,
+      "level": 1.505,
+      "box": {
+       "patches": 317,
+       "D": 1.103,
+       "km": [
+        28,
+        445
+       ]
+      }
+     },
+     "coast_after": {
+      "patches": 223,
+      "slope": -2.591,
+      "level": 1.488,
+      "box": {
+       "patches": 309,
+       "D": 1.081,
+       "km": [
+        28,
+        445
+       ]
+      }
+     }
+    }
+   },
+   {
+    "beta": 3.75,
+    "amplitude": 0.9,
+    "report": {
+     "cap_share": 0.18494420768404957,
+     "cap_sea_share": 0.08887732196883438,
+     "cap_land_share": 0.08380233579491851,
+     "cap_max_share": 0.012264549920296691
+    },
+    "stats": {
+     "margin_before": {
+      "patches": 226,
+      "slope": -2.687,
+      "level": 1.373,
+      "box": {
+       "patches": 319,
+       "D": 1.031,
+       "km": [
+        28,
+        445
+       ]
+      }
+     },
+     "coast_before": {
+      "patches": 218,
+      "slope": -2.727,
+      "level": 1.377,
+      "box": {
+       "patches": 302,
+       "D": 1.029,
+       "km": [
+        28,
+        445
+       ]
+      }
+     },
+     "margin_after": {
+      "patches": 231,
+      "slope": -2.497,
+      "level": 1.511,
+      "box": {
+       "patches": 317,
+       "D": 1.106,
+       "km": [
+        28,
+        445
+       ]
+      }
+     },
+     "coast_after": {
+      "patches": 222,
+      "slope": -2.588,
+      "level": 1.494,
+      "box": {
+       "patches": 310,
+       "D": 1.084,
+       "km": [
+        28,
+        445
+       ]
+      }
+     }
+    }
+   },
+   {
+    "beta": 3.85,
+    "amplitude": 0.9,
+    "report": {
+     "cap_share": 0.18723375931842384,
+     "cap_sea_share": 0.09052183173588925,
+     "cap_land_share": 0.0850971778487753,
+     "cap_max_share": 0.011614749733759318
+    },
+    "stats": {
+     "margin_before": {
+      "patches": 226,
+      "slope": -2.687,
+      "level": 1.373,
+      "box": {
+       "patches": 319,
+       "D": 1.031,
+       "km": [
+        28,
+        445
+       ]
+      }
+     },
+     "coast_before": {
+      "patches": 218,
+      "slope": -2.727,
+      "level": 1.377,
+      "box": {
+       "patches": 302,
+       "D": 1.029,
+       "km": [
+        28,
+        445
+       ]
+      }
+     },
+     "margin_after": {
+      "patches": 230,
+      "slope": -2.519,
+      "level": 1.499,
+      "box": {
+       "patches": 317,
+       "D": 1.099,
+       "km": [
+        28,
+        445
+       ]
+      }
+     },
+     "coast_after": {
+      "patches": 222,
+      "slope": -2.6,
+      "level": 1.488,
+      "box": {
+       "patches": 310,
+       "D": 1.079,
+       "km": [
+        28,
+        445
+       ]
+      }
+     }
+    }
+   },
+   {
+    "beta": 3.85,
+    "amplitude": 0.95,
+    "report": {
+     "cap_share": 0.1917484491416943,
+     "cap_sea_share": 0.09226376079036334,
+     "cap_land_share": 0.08648701874158926,
+     "cap_max_share": 0.012997669609741688
+    },
+    "stats": {
+     "margin_before": {
+      "patches": 226,
+      "slope": -2.687,
+      "level": 1.373,
+      "box": {
+       "patches": 319,
+       "D": 1.031,
+       "km": [
+        28,
+        445
+       ]
+      }
+     },
+     "coast_before": {
+      "patches": 218,
+      "slope": -2.727,
+      "level": 1.377,
+      "box": {
+       "patches": 302,
+       "D": 1.029,
+       "km": [
+        28,
+        445
+       ]
+      }
+     },
+     "margin_after": {
+      "patches": 229,
+      "slope": -2.517,
+      "level": 1.506,
+      "box": {
+       "patches": 318,
+       "D": 1.102,
+       "km": [
+        28,
+        445
+       ]
+      }
+     },
+     "coast_after": {
+      "patches": 222,
+      "slope": -2.596,
+      "level": 1.492,
+      "box": {
+       "patches": 310,
+       "D": 1.082,
+       "km": [
+        28,
+        445
+       ]
+      }
+     }
+    }
+   },
+   {
+    "beta": 3.75,
+    "amplitude": 0.95,
+    "report": {
+     "cap_share": 0.19019821669125664,
+     "cap_sea_share": 0.09153890563859131,
+     "cap_land_share": 0.08531656937584194,
+     "cap_max_share": 0.013342741676823401
+    },
+    "stats": {
+     "margin_before": {
+      "patches": 226,
+      "slope": -2.687,
+      "level": 1.373,
+      "box": {
+       "patches": 319,
+       "D": 1.031,
+       "km": [
+        28,
+        445
+       ]
+      }
+     },
+     "coast_before": {
+      "patches": 218,
+      "slope": -2.727,
+      "level": 1.377,
+      "box": {
+       "patches": 302,
+       "D": 1.029,
+       "km": [
+        28,
+        445
+       ]
+      }
+     },
+     "margin_after": {
+      "patches": 230,
+      "slope": -2.495,
+      "level": 1.519,
+      "box": {
+       "patches": 318,
+       "D": 1.109,
+       "km": [
+        28,
+        445
+       ]
+      }
+     },
+     "coast_after": {
+      "patches": 222,
+      "slope": -2.583,
+      "level": 1.498,
+      "box": {
+       "patches": 310,
+       "D": 1.087,
+       "km": [
+        28,
+        445
+       ]
+      }
+     }
+    }
+   },
+   {
+    "beta": 3.95,
+    "amplitude": 0.95,
+    "report": {
+     "cap_share": 0.19356352665102244,
+     "cap_sea_share": 0.09406637613141133,
+     "cap_land_share": 0.08689239021119678,
+     "cap_max_share": 0.012604760308414347
+    },
+    "stats": {
+     "margin_before": {
+      "patches": 226,
+      "slope": -2.687,
+      "level": 1.373,
+      "box": {
+       "patches": 319,
+       "D": 1.031,
+       "km": [
+        28,
+        445
+       ]
+      }
+     },
+     "coast_before": {
+      "patches": 218,
+      "slope": -2.727,
+      "level": 1.377,
+      "box": {
+       "patches": 302,
+       "D": 1.029,
+       "km": [
+        28,
+        445
+       ]
+      }
+     },
+     "margin_after": {
+      "patches": 229,
+      "slope": -2.541,
+      "level": 1.494,
+      "box": {
+       "patches": 318,
+       "D": 1.094,
+       "km": [
+        28,
+        445
+       ]
+      }
+     },
+     "coast_after": {
+      "patches": 222,
+      "slope": -2.603,
+      "level": 1.487,
+      "box": {
+       "patches": 310,
+       "D": 1.079,
+       "km": [
+        28,
+        445
+       ]
+      }
+     }
+    }
+   },
+   {
+    "beta": 3.95,
+    "amplitude": 1.0,
+    "report": {
+     "cap_share": 0.19843997884717082,
+     "cap_sea_share": 0.09558434690639873,
+     "cap_land_share": 0.08824695928080381,
+     "cap_max_share": 0.01460867265996827
+    },
+    "stats": {
+     "margin_before": {
+      "patches": 226,
+      "slope": -2.687,
+      "level": 1.373,
+      "box": {
+       "patches": 319,
+       "D": 1.031,
+       "km": [
+        28,
+        445
+       ]
+      }
+     },
+     "coast_before": {
+      "patches": 218,
+      "slope": -2.727,
+      "level": 1.377,
+      "box": {
+       "patches": 302,
+       "D": 1.029,
+       "km": [
+        28,
+        445
+       ]
+      }
+     },
+     "margin_after": {
+      "patches": 229,
+      "slope": -2.539,
+      "level": 1.499,
+      "box": {
+       "patches": 319,
+       "D": 1.096,
+       "km": [
+        28,
+        445
+       ]
+      }
+     },
+     "coast_after": {
+      "patches": 222,
+      "slope": -2.601,
+      "level": 1.491,
+      "box": {
+       "patches": 310,
+       "D": 1.081,
+       "km": [
+        28,
+        445
+       ]
+      }
+     }
+    }
+   }
+  ]
+ },
+ "final_method_check (after the code review: fan of rays, directional and smoothed caps)": [
+  {
+   "beta": 3.9,
+   "amplitude": 0.9,
+   "report": {
+    "level": 0.5005072458652154,
+    "cap_share": 0.16888417001227646,
+    "cap_sea_share": 0.07856929559706692,
+    "cap_land_share": 0.07807160157934902,
+    "cap_max_share": 0.012243272835860512,
+    "coast_move_max": 0.9999999999999997,
+    "joined": 0,
+    "joined_undone": 0,
+    "undone_pixels": 0,
+    "seas_cut": 37,
+    "seas_cut_cell": 0,
+    "pieces_after": 138,
+    "delta_rms_margin": 0.44228192134590855,
+    "land_after": 0.29964821456120727
+   },
+   "stats": {
+    "margin_before": {
+     "patches": 226,
+     "slope": -2.687,
+     "level": 1.373,
+     "box": {
+      "patches": 319,
+      "D": 1.031,
+      "km": [
+       28,
+       445
+      ]
+     }
+    },
+    "coast_before": {
+     "patches": 218,
+     "slope": -2.727,
+     "level": 1.377,
+     "box": {
+      "patches": 302,
+      "D": 1.029,
+      "km": [
+       28,
+       445
+      ]
+     }
+    },
+    "margin_after": {
+     "patches": 229,
+     "slope": -2.526,
+     "level": 1.501,
+     "box": {
+      "patches": 317,
+      "D": 1.101,
+      "km": [
+       28,
+       445
+      ]
+     }
+    },
+    "coast_after": {
+     "patches": 222,
+     "slope": -2.603,
+     "level": 1.488,
+     "box": {
+      "patches": 311,
+      "D": 1.079,
+      "km": [
+       28,
+       445
+      ]
+     }
+    }
+   }
+  },
+  {
+   "beta": 3.7,
+   "amplitude": 0.8,
+   "report": {
+    "level": 0.5007415576320478,
+    "cap_share": 0.14933237334729677,
+    "cap_sea_share": 0.07019897892394293,
+    "cap_land_share": 0.07154077758868962,
+    "cap_max_share": 0.007592616834664223,
+    "coast_move_max": 0.9999999999999997,
+    "joined": 0,
+    "joined_undone": 0,
+    "undone_pixels": 0,
+    "seas_cut": 40,
+    "seas_cut_cell": 0,
+    "pieces_after": 165,
+    "delta_rms_margin": 0.42305106108873036,
+    "land_after": 0.2991749586576083
+   },
+   "stats": {
+    "margin_before": {
+     "patches": 226,
+     "slope": -2.687,
+     "level": 1.373,
+     "box": {
+      "patches": 319,
+      "D": 1.031,
+      "km": [
+       28,
+       445
+      ]
+     }
+    },
+    "coast_before": {
+     "patches": 218,
+     "slope": -2.727,
+     "level": 1.377,
+     "box": {
+      "patches": 302,
+      "D": 1.029,
+      "km": [
+       28,
+       445
+      ]
+     }
+    },
+    "margin_after": {
+     "patches": 230,
+     "slope": -2.485,
+     "level": 1.511,
+     "box": {
+      "patches": 317,
+      "D": 1.108,
+      "km": [
+       28,
+       445
+      ]
+     }
+    },
+    "coast_after": {
+     "patches": 222,
+     "slope": -2.589,
+     "level": 1.49,
+     "box": {
+      "patches": 309,
+      "D": 1.082,
+      "km": [
+       28,
+       445
+      ]
+     }
+    }
+   }
+  },
+  {
+   "beta": 4.1,
+   "amplitude": 1.0,
+   "report": {
+    "level": 0.49986778841366886,
+    "cap_share": 0.1827457014785576,
+    "cap_sea_share": 0.08479962534287817,
+    "cap_land_share": 0.08249146986017261,
+    "cap_max_share": 0.01545460627550679,
+    "coast_move_max": 0.9999999999999997,
+    "joined": 0,
+    "joined_undone": 0,
+    "undone_pixels": 0,
+    "seas_cut": 27,
+    "seas_cut_cell": 1,
+    "pieces_after": 123,
+    "delta_rms_margin": 0.45951311665273686,
+    "land_after": 0.29993720673605856
+   },
+   "stats": {
+    "margin_before": {
+     "patches": 226,
+     "slope": -2.687,
+     "level": 1.373,
+     "box": {
+      "patches": 319,
+      "D": 1.031,
+      "km": [
+       28,
+       445
+      ]
+     }
+    },
+    "coast_before": {
+     "patches": 218,
+     "slope": -2.727,
+     "level": 1.377,
+     "box": {
+      "patches": 302,
+      "D": 1.029,
+      "km": [
+       28,
+       445
+      ]
+     }
+    },
+    "margin_after": {
+     "patches": 228,
+     "slope": -2.566,
+     "level": 1.491,
+     "box": {
+      "patches": 318,
+      "D": 1.093,
+      "km": [
+       28,
+       445
+      ]
+     }
+    },
+    "coast_after": {
+     "patches": 222,
+     "slope": -2.612,
+     "level": 1.487,
+     "box": {
+      "patches": 311,
+      "D": 1.077,
+      "km": [
+       28,
+       445
+      ]
+     }
+    }
+   }
+  },
+  {
+   "beta": 3.75,
+   "amplitude": 0.85,
+   "report": {
+    "level": 0.5009325804729806,
+    "cap_share": 0.15754048253885675,
+    "cap_sea_share": 0.07280353775118684,
+    "cap_land_share": 0.07442934252454965,
+    "cap_max_share": 0.010307602263120245,
+    "coast_move_max": 0.9999999999999997,
+    "joined": 0,
+    "joined_undone": 0,
+    "undone_pixels": 0,
+    "seas_cut": 42,
+    "seas_cut_cell": 0,
+    "pieces_after": 153,
+    "delta_rms_margin": 0.43360329630269423,
+    "land_after": 0.29940233542875594
+   },
+   "stats": {
+    "margin_before": {
+     "patches": 226,
+     "slope": -2.687,
+     "level": 1.373,
+     "box": {
+      "patches": 319,
+      "D": 1.031,
+      "km": [
+       28,
+       445
+      ]
+     }
+    },
+    "coast_before": {
+     "patches": 218,
+     "slope": -2.727,
+     "level": 1.377,
+     "box": {
+      "patches": 302,
+      "D": 1.029,
+      "km": [
+       28,
+       445
+      ]
+     }
+    },
+    "margin_after": {
+     "patches": 230,
+     "slope": -2.493,
+     "level": 1.513,
+     "box": {
+      "patches": 317,
+      "D": 1.11,
+      "km": [
+       28,
+       445
+      ]
+     }
+    },
+    "coast_after": {
+     "patches": 221,
+     "slope": -2.589,
+     "level": 1.494,
+     "box": {
+      "patches": 309,
+      "D": 1.083,
+      "km": [
+       28,
+       445
+      ]
+     }
+    }
+   }
+  },
+  {
+   "beta": 3.8,
+   "amplitude": 0.9,
+   "report": {
+    "level": 0.5011449333078966,
+    "cap_share": 0.16597631221280174,
+    "cap_sea_share": 0.07640282182383017,
+    "cap_land_share": 0.07679114620412918,
+    "cap_max_share": 0.012782344184842405,
+    "coast_move_max": 0.9999999999999997,
+    "joined": 0,
+    "joined_undone": 0,
+    "undone_pixels": 0,
+    "seas_cut": 37,
+    "seas_cut_cell": 0,
+    "pieces_after": 157,
+    "delta_rms_margin": 0.44187096486688604,
+    "land_after": 0.29964036075241474
+   },
+   "stats": {
+    "margin_before": {
+     "patches": 226,
+     "slope": -2.687,
+     "level": 1.373,
+     "box": {
+      "patches": 319,
+      "D": 1.031,
+      "km": [
+       28,
+       445
+      ]
+     }
+    },
+    "coast_before": {
+     "patches": 218,
+     "slope": -2.727,
+     "level": 1.377,
+     "box": {
+      "patches": 302,
+      "D": 1.029,
+      "km": [
+       28,
+       445
+      ]
+     }
+    },
+    "margin_after": {
+     "patches": 230,
+     "slope": -2.503,
+     "level": 1.514,
+     "box": {
+      "patches": 317,
+      "D": 1.109,
+      "km": [
+       28,
+       445
+      ]
+     }
+    },
+    "coast_after": {
+     "patches": 222,
+     "slope": -2.596,
+     "level": 1.493,
+     "box": {
+      "patches": 311,
+      "D": 1.083,
+      "km": [
+       28,
+       445
+      ]
+     }
+    }
+   }
+  },
+  {
+   "beta": 3.7,
+   "amplitude": 0.85,
+   "report": {
+    "level": 0.5013102235691376,
+    "cap_share": 0.15623797922810617,
+    "cap_sea_share": 0.07247724067188101,
+    "cap_land_share": 0.07356712399025517,
+    "cap_max_share": 0.010193614565969997,
+    "coast_move_max": 0.9999999999999997,
+    "joined": 0,
+    "joined_undone": 0,
+    "undone_pixels": 0,
+    "seas_cut": 48,
+    "seas_cut_cell": 0,
+    "pieces_after": 169,
+    "delta_rms_margin": 0.43331968817662836,
+    "land_after": 0.2994040642693897
+   },
+   "stats": {
+    "margin_before": {
+     "patches": 226,
+     "slope": -2.687,
+     "level": 1.373,
+     "box": {
+      "patches": 319,
+      "D": 1.031,
+      "km": [
+       28,
+       445
+      ]
+     }
+    },
+    "coast_before": {
+     "patches": 218,
+     "slope": -2.727,
+     "level": 1.377,
+     "box": {
+      "patches": 302,
+      "D": 1.029,
+      "km": [
+       28,
+       445
+      ]
+     }
+    },
+    "margin_after": {
+     "patches": 230,
+     "slope": -2.479,
+     "level": 1.521,
+     "box": {
+      "patches": 317,
+      "D": 1.114,
+      "km": [
+       28,
+       445
+      ]
+     }
+    },
+    "coast_after": {
+     "patches": 221,
+     "slope": -2.58,
+     "level": 1.499,
+     "box": {
+      "patches": 309,
+      "D": 1.085,
+      "km": [
+       28,
+       445
+      ]
+     }
+    }
+   }
+  }
+ ],
+ "local_cap_normal_ray_grid (before the code review)": [
+  {
+   "beta": 2.5,
+   "amplitude": 0.2,
+   "report": {
+    "level": 0.4949052799559439,
+    "cap_share": 0.00952788364315159,
+    "cap_sea_share": 0.004200046667185191,
+    "cap_land_share": 0.0053278369759664,
+    "cap_max_share": 0.0,
+    "coast_move_max": 0.7618068237279325,
+    "joined": 0,
+    "seas_cut": 90,
+    "seas_cut_cell": 0,
+    "pieces_after": 264,
+    "delta_rms_margin": 0.18773348614127663,
+    "land_after": 0.294459406923329
+   },
+   "stats": {
+    "margin_before": {
+     "patches": 226,
+     "slope": -2.687,
+     "level": 1.373,
+     "box": {
+      "patches": 319,
+      "D": 1.031,
+      "km": [
+       28,
+       445
+      ]
+     }
+    },
+    "coast_before": {
+     "patches": 218,
+     "slope": -2.727,
+     "level": 1.377,
+     "box": {
+      "patches": 302,
+      "D": 1.029,
+      "km": [
+       28,
+       445
+      ]
+     }
+    },
+    "margin_after": {
+     "patches": 226,
+     "slope": -2.349,
+     "level": 1.439,
+     "box": {
+      "patches": 315,
+      "D": 1.1,
+      "km": [
+       28,
+       445
+      ]
+     }
+    },
+    "coast_after": {
+     "patches": 217,
+     "slope": -2.58,
+     "level": 1.443,
+     "box": {
+      "patches": 303,
+      "D": 1.068,
+      "km": [
+       28,
+       445
+      ]
+     }
+    }
+   }
+  },
+  {
+   "beta": 2.5,
+   "amplitude": 0.4,
+   "report": {
+    "level": 0.4976078807404659,
+    "cap_share": 0.03265936686903729,
+    "cap_sea_share": 0.011356244579358197,
+    "cap_land_share": 0.02097788378143972,
+    "cap_max_share": 0.00032523850823937554,
+    "coast_move_max": 1.0,
+    "joined": 0,
+    "seas_cut": 223,
+    "seas_cut_cell": 0,
+    "pieces_after": 650,
+    "delta_rms_margin": 0.31393333229879944,
+    "land_after": 0.29672518553046456
+   },
+   "stats": {
+    "margin_before": {
+     "patches": 226,
+     "slope": -2.687,
+     "level": 1.373,
+     "box": {
+      "patches": 319,
+      "D": 1.031,
+      "km": [
+       28,
+       445
+      ]
+     }
+    },
+    "coast_before": {
+     "patches": 218,
+     "slope": -2.727,
+     "level": 1.377,
+     "box": {
+      "patches": 302,
+      "D": 1.029,
+      "km": [
+       28,
+       445
+      ]
+     }
+    },
+    "margin_after": {
+     "patches": 227,
+     "slope": -2.078,
+     "level": 1.627,
+     "box": {
+      "patches": 315,
+      "D": 1.21,
+      "km": [
+       28,
+       445
+      ]
+     }
+    },
+    "coast_after": {
+     "patches": 219,
+     "slope": -2.393,
+     "level": 1.552,
+     "box": {
+      "patches": 305,
+      "D": 1.131,
+      "km": [
+       28,
+       445
+      ]
+     }
+    }
+   }
+  },
+  {
+   "beta": 2.5,
+   "amplitude": 0.6,
+   "report": {
+    "level": 0.49707246116737497,
+    "cap_share": 0.060471875922519694,
+    "cap_sea_share": 0.016713218429956628,
+    "cap_land_share": 0.035492880986443216,
+    "cap_max_share": 0.008265776506119853,
+    "coast_move_max": 1.0,
+    "joined": 0,
+    "seas_cut": 306,
+    "seas_cut_cell": 1,
+    "pieces_after": 896,
+    "delta_rms_margin": 0.4046769945478067,
+    "land_after": 0.29872376967381775
+   },
+   "stats": {
+    "margin_before": {
+     "patches": 226,
+     "slope": -2.687,
+     "level": 1.373,
+     "box": {
+      "patches": 319,
+      "D": 1.031,
+      "km": [
+       28,
+       445
+      ]
+     }
+    },
+    "coast_before": {
+     "patches": 218,
+     "slope": -2.727,
+     "level": 1.377,
+     "box": {
+      "patches": 302,
+      "D": 1.029,
+      "km": [
+       28,
+       445
+      ]
+     }
+    },
+    "margin_after": {
+     "patches": 229,
+     "slope": -1.996,
+     "level": 1.711,
+     "box": {
+      "patches": 316,
+      "D": 1.261,
+      "km": [
+       28,
+       445
+      ]
+     }
+    },
+    "coast_after": {
+     "patches": 220,
+     "slope": -2.305,
+     "level": 1.616,
+     "box": {
+      "patches": 309,
+      "D": 1.165,
+      "km": [
+       28,
+       445
+      ]
+     }
+    }
+   }
+  },
+  {
+   "beta": 2.5,
+   "amplitude": 0.8,
+   "report": {
+    "level": 0.49697440468006837,
+    "cap_share": 0.0978088861838101,
+    "cap_sea_share": 0.021322783526070196,
+    "cap_land_share": 0.04469466423209576,
+    "cap_max_share": 0.03179143842564415,
+    "coast_move_max": 1.0,
+    "joined": 0,
+    "seas_cut": 378,
+    "seas_cut_cell": 0,
+    "pieces_after": 1024,
+    "delta_rms_margin": 0.47389506070863646,
+    "land_after": 0.30019744042763963
+   },
+   "stats": {
+    "margin_before": {
+     "patches": 226,
+     "slope": -2.687,
+     "level": 1.373,
+     "box": {
+      "patches": 319,
+      "D": 1.031,
+      "km": [
+       28,
+       445
+      ]
+     }
+    },
+    "coast_before": {
+     "patches": 218,
+     "slope": -2.727,
+     "level": 1.377,
+     "box": {
+      "patches": 302,
+      "D": 1.029,
+      "km": [
+       28,
+       445
+      ]
+     }
+    },
+    "margin_after": {
+     "patches": 229,
+     "slope": -1.945,
+     "level": 1.766,
+     "box": {
+      "patches": 316,
+      "D": 1.292,
+      "km": [
+       28,
+       445
+      ]
+     }
+    },
+    "coast_after": {
+     "patches": 221,
+     "slope": -2.247,
+     "level": 1.66,
+     "box": {
+      "patches": 310,
+      "D": 1.189,
+      "km": [
+       28,
+       445
+      ]
+     }
+    }
+   }
+  },
+  {
+   "beta": 2.5,
+   "amplitude": 1.0,
+   "report": {
+    "level": 0.49650347047410337,
+    "cap_share": 0.14417062325721608,
+    "cap_sea_share": 0.0253221795161655,
+    "cap_land_share": 0.05237772251111614,
+    "cap_max_share": 0.06647072122993443,
+    "coast_move_max": 1.0,
+    "joined": 0,
+    "seas_cut": 414,
+    "seas_cut_cell": 0,
+    "pieces_after": 1078,
+    "delta_rms_margin": 0.5287394030444055,
+    "land_after": 0.30127609752152135
+   },
+   "stats": {
+    "margin_before": {
+     "patches": 226,
+     "slope": -2.687,
+     "level": 1.373,
+     "box": {
+      "patches": 319,
+      "D": 1.031,
+      "km": [
+       28,
+       445
+      ]
+     }
+    },
+    "coast_before": {
+     "patches": 218,
+     "slope": -2.727,
+     "level": 1.377,
+     "box": {
+      "patches": 302,
+      "D": 1.029,
+      "km": [
+       28,
+       445
+      ]
+     }
+    },
+    "margin_after": {
+     "patches": 229,
+     "slope": -1.933,
+     "level": 1.798,
+     "box": {
+      "patches": 317,
+      "D": 1.308,
+      "km": [
+       28,
+       445
+      ]
+     }
+    },
+    "coast_after": {
+     "patches": 221,
+     "slope": -2.207,
+     "level": 1.692,
+     "box": {
+      "patches": 310,
+      "D": 1.209,
+      "km": [
+       28,
+       445
+      ]
+     }
+    }
+   }
+  },
+  {
+   "beta": 3.0,
+   "amplitude": 0.2,
+   "report": {
+    "level": 0.49447276013522967,
+    "cap_share": 0.010408721791017992,
+    "cap_sea_share": 0.004980034994840505,
+    "cap_land_share": 0.005428686796177487,
+    "cap_max_share": 0.0,
+    "coast_move_max": 0.7172612685151515,
+    "joined": 0,
+    "seas_cut": 22,
+    "seas_cut_cell": 0,
+    "pieces_after": 92,
+    "delta_rms_margin": 0.1868855609743784,
+    "land_after": 0.2945496882033897
+   },
+   "stats": {
+    "margin_before": {
+     "patches": 226,
+     "slope": -2.687,
+     "level": 1.373,
+     "box": {
+      "patches": 319,
+      "D": 1.031,
+      "km": [
+       28,
+       445
+      ]
+     }
+    },
+    "coast_before": {
+     "patches": 218,
+     "slope": -2.727,
+     "level": 1.377,
+     "box": {
+      "patches": 302,
+      "D": 1.029,
+      "km": [
+       28,
+       445
+      ]
+     }
+    },
+    "margin_after": {
+     "patches": 228,
+     "slope": -2.523,
+     "level": 1.365,
+     "box": {
+      "patches": 314,
+      "D": 1.047,
+      "km": [
+       28,
+       445
+      ]
+     }
+    },
+    "coast_after": {
+     "patches": 216,
+     "slope": -2.653,
+     "level": 1.414,
+     "box": {
+      "patches": 303,
+      "D": 1.048,
+      "km": [
+       28,
+       445
+      ]
+     }
+    }
+   }
+  },
+  {
+   "beta": 3.0,
+   "amplitude": 0.4,
+   "report": {
+    "level": 0.49565499729490464,
+    "cap_share": 0.032415452479615026,
+    "cap_sea_share": 0.011562625317470926,
+    "cap_land_share": 0.020852827162144098,
+    "cap_max_share": 0.0,
+    "coast_move_max": 1.0,
+    "joined": 0,
+    "seas_cut": 95,
+    "seas_cut_cell": 0,
+    "pieces_after": 335,
+    "delta_rms_margin": 0.3079271375409553,
+    "land_after": 0.2966884571818172
+   },
+   "stats": {
+    "margin_before": {
+     "patches": 226,
+     "slope": -2.687,
+     "level": 1.373,
+     "box": {
+      "patches": 319,
+      "D": 1.031,
+      "km": [
+       28,
+       445
+      ]
+     }
+    },
+    "coast_before": {
+     "patches": 218,
+     "slope": -2.727,
+     "level": 1.377,
+     "box": {
+      "patches": 302,
+      "D": 1.029,
+      "km": [
+       28,
+       445
+      ]
+     }
+    },
+    "margin_after": {
+     "patches": 229,
+     "slope": -2.299,
+     "level": 1.527,
+     "box": {
+      "patches": 315,
+      "D": 1.138,
+      "km": [
+       28,
+       445
+      ]
+     }
+    },
+    "coast_after": {
+     "patches": 220,
+     "slope": -2.524,
+     "level": 1.493,
+     "box": {
+      "patches": 307,
+      "D": 1.091,
+      "km": [
+       28,
+       445
+      ]
+     }
+    }
+   }
+  },
+  {
+   "beta": 3.0,
+   "amplitude": 0.6,
+   "report": {
+    "level": 0.4956921850246253,
+    "cap_share": 0.05538934951705273,
+    "cap_sea_share": 0.016611106362367154,
+    "cap_land_share": 0.03510271533179474,
+    "cap_max_share": 0.0036755278228908454,
+    "coast_move_max": 1.0,
+    "joined": 0,
+    "seas_cut": 137,
+    "seas_cut_cell": 0,
+    "pieces_after": 479,
+    "delta_rms_margin": 0.38610515320337235,
+    "land_after": 0.2987134719786032
+   },
+   "stats": {
+    "margin_before": {
+     "patches": 226,
+     "slope": -2.687,
+     "level": 1.373,
+     "box": {
+      "patches": 319,
+      "D": 1.031,
+      "km": [
+       28,
+       445
+      ]
+     }
+    },
+    "coast_before": {
+     "patches": 218,
+     "slope": -2.727,
+     "level": 1.377,
+     "box": {
+      "patches": 302,
+      "D": 1.029,
+      "km": [
+       28,
+       445
+      ]
+     }
+    },
+    "margin_after": {
+     "patches": 229,
+     "slope": -2.233,
+     "level": 1.603,
+     "box": {
+      "patches": 316,
+      "D": 1.181,
+      "km": [
+       28,
+       445
+      ]
+     }
+    },
+    "coast_after": {
+     "patches": 220,
+     "slope": -2.461,
+     "level": 1.548,
+     "box": {
+      "patches": 310,
+      "D": 1.119,
+      "km": [
+       28,
+       445
+      ]
+     }
+    }
+   }
+  },
+  {
+   "beta": 3.0,
+   "amplitude": 0.8,
+   "report": {
+    "level": 0.49549829735014783,
+    "cap_share": 0.08232011672255356,
+    "cap_sea_share": 0.021450328922108172,
+    "cap_land_share": 0.04407812220032252,
+    "cap_max_share": 0.016791665600122865,
+    "coast_move_max": 1.0,
+    "joined": 0,
+    "seas_cut": 165,
+    "seas_cut_cell": 0,
+    "pieces_after": 512,
+    "delta_rms_margin": 0.44428340686013973,
+    "land_after": 0.3002430768860857
+   },
+   "stats": {
+    "margin_before": {
+     "patches": 226,
+     "slope": -2.687,
+     "level": 1.373,
+     "box": {
+      "patches": 319,
+      "D": 1.031,
+      "km": [
+       28,
+       445
+      ]
+     }
+    },
+    "coast_before": {
+     "patches": 218,
+     "slope": -2.727,
+     "level": 1.377,
+     "box": {
+      "patches": 302,
+      "D": 1.029,
+      "km": [
+       28,
+       445
+      ]
+     }
+    },
+    "margin_after": {
+     "patches": 228,
+     "slope": -2.192,
+     "level": 1.657,
+     "box": {
+      "patches": 317,
+      "D": 1.207,
+      "km": [
+       28,
+       445
+      ]
+     }
+    },
+    "coast_after": {
+     "patches": 221,
+     "slope": -2.41,
+     "level": 1.586,
+     "box": {
+      "patches": 310,
+      "D": 1.141,
+      "km": [
+       28,
+       445
+      ]
+     }
+    }
+   }
+  },
+  {
+   "beta": 3.0,
+   "amplitude": 1.0,
+   "report": {
+    "level": 0.4941979436768257,
+    "cap_share": 0.11353836624818353,
+    "cap_sea_share": 0.025228101102984967,
+    "cap_land_share": 0.051718798389594305,
+    "cap_max_share": 0.03659146675560426,
+    "coast_move_max": 1.0,
+    "joined": 0,
+    "seas_cut": 208,
+    "seas_cut_cell": 1,
+    "pieces_after": 567,
+    "delta_rms_margin": 0.48924070552238713,
+    "land_after": 0.3012479585926092
+   },
+   "stats": {
+    "margin_before": {
+     "patches": 226,
+     "slope": -2.687,
+     "level": 1.373,
+     "box": {
+      "patches": 319,
+      "D": 1.031,
+      "km": [
+       28,
+       445
+      ]
+     }
+    },
+    "coast_before": {
+     "patches": 218,
+     "slope": -2.727,
+     "level": 1.377,
+     "box": {
+      "patches": 302,
+      "D": 1.029,
+      "km": [
+       28,
+       445
+      ]
+     }
+    },
+    "margin_after": {
+     "patches": 229,
+     "slope": -2.176,
+     "level": 1.688,
+     "box": {
+      "patches": 317,
+      "D": 1.223,
+      "km": [
+       28,
+       445
+      ]
+     }
+    },
+    "coast_after": {
+     "patches": 220,
+     "slope": -2.379,
+     "level": 1.616,
+     "box": {
+      "patches": 310,
+      "D": 1.156,
+      "km": [
+       28,
+       445
+      ]
+     }
+    }
+   }
+  },
+  {
+   "beta": 3.5,
+   "amplitude": 0.2,
+   "report": {
+    "level": 0.49412800567708326,
+    "cap_share": 0.010520676050849935,
+    "cap_sea_share": 0.005114217524718718,
+    "cap_land_share": 0.005406458526131216,
+    "cap_max_share": 0.0,
+    "coast_move_max": 0.6701557091008166,
+    "joined": 0,
+    "seas_cut": 6,
+    "seas_cut_cell": 0,
+    "pieces_after": 29,
+    "delta_rms_margin": 0.18708567899479278,
+    "land_after": 0.2945562668761949
+   },
+   "stats": {
+    "margin_before": {
+     "patches": 226,
+     "slope": -2.687,
+     "level": 1.373,
+     "box": {
+      "patches": 319,
+      "D": 1.031,
+      "km": [
+       28,
+       445
+      ]
+     }
+    },
+    "coast_before": {
+     "patches": 218,
+     "slope": -2.727,
+     "level": 1.377,
+     "box": {
+      "patches": 302,
+      "D": 1.029,
+      "km": [
+       28,
+       445
+      ]
+     }
+    },
+    "margin_after": {
+     "patches": 228,
+     "slope": -2.635,
+     "level": 1.316,
+     "box": {
+      "patches": 315,
+      "D": 1.018,
+      "km": [
+       28,
+       445
+      ]
+     }
+    },
+    "coast_after": {
+     "patches": 216,
+     "slope": -2.692,
+     "level": 1.397,
+     "box": {
+      "patches": 303,
+      "D": 1.038,
+      "km": [
+       28,
+       445
+      ]
+     }
+    }
+   }
+  },
+  {
+   "beta": 3.5,
+   "amplitude": 0.4,
+   "report": {
+    "level": 0.4945900030583764,
+    "cap_share": 0.03793888932526903,
+    "cap_sea_share": 0.013353232267693032,
+    "cap_land_share": 0.024585657057575996,
+    "cap_max_share": 0.0,
+    "coast_move_max": 1.0,
+    "joined": 0,
+    "seas_cut": 33,
+    "seas_cut_cell": 0,
+    "pieces_after": 148,
+    "delta_rms_margin": 0.3091662601555712,
+    "land_after": 0.2966784822341017
+   },
+   "stats": {
+    "margin_before": {
+     "patches": 226,
+     "slope": -2.687,
+     "level": 1.373,
+     "box": {
+      "patches": 319,
+      "D": 1.031,
+      "km": [
+       28,
+       445
+      ]
+     }
+    },
+    "coast_before": {
+     "patches": 218,
+     "slope": -2.727,
+     "level": 1.377,
+     "box": {
+      "patches": 302,
+      "D": 1.029,
+      "km": [
+       28,
+       445
+      ]
+     }
+    },
+    "margin_after": {
+     "patches": 229,
+     "slope": -2.49,
+     "level": 1.435,
+     "box": {
+      "patches": 316,
+      "D": 1.074,
+      "km": [
+       28,
+       445
+      ]
+     }
+    },
+    "coast_after": {
+     "patches": 220,
+     "slope": -2.616,
+     "level": 1.45,
+     "box": {
+      "patches": 307,
+      "D": 1.065,
+      "km": [
+       28,
+       445
+      ]
+     }
+    }
+   }
+  },
+  {
+   "beta": 3.5,
+   "amplitude": 0.6,
+   "report": {
+    "level": 0.49397458270213657,
+    "cap_share": 0.05908717667989599,
+    "cap_sea_share": 0.01789380046530724,
+    "cap_land_share": 0.03903790885452306,
+    "cap_max_share": 0.0021554673600656903,
+    "coast_move_max": 1.0,
+    "joined": 0,
+    "seas_cut": 54,
+    "seas_cut_cell": 0,
+    "pieces_after": 207,
+    "delta_rms_margin": 0.38132272252400795,
+    "land_after": 0.2987898832765061
+   },
+   "stats": {
+    "margin_before": {
+     "patches": 226,
+     "slope": -2.687,
+     "level": 1.373,
+     "box": {
+      "patches": 319,
+      "D": 1.031,
+      "km": [
+       28,
+       445
+      ]
+     }
+    },
+    "coast_before": {
+     "patches": 218,
+     "slope": -2.727,
+     "level": 1.377,
+     "box": {
+      "patches": 302,
+      "D": 1.029,
+      "km": [
+       28,
+       445
+      ]
+     }
+    },
+    "margin_after": {
+     "patches": 228,
+     "slope": -2.435,
+     "level": 1.506,
+     "box": {
+      "patches": 316,
+      "D": 1.112,
+      "km": [
+       28,
+       445
+      ]
+     }
+    },
+    "coast_after": {
+     "patches": 220,
+     "slope": -2.574,
+     "level": 1.492,
+     "box": {
+      "patches": 310,
+      "D": 1.085,
+      "km": [
+       28,
+       445
+      ]
+     }
+    }
+   }
+  },
+  {
+   "beta": 3.5,
+   "amplitude": 0.8,
+   "report": {
+    "level": 0.49332330523284873,
+    "cap_share": 0.081332132094815,
+    "cap_sea_share": 0.021808692410450775,
+    "cap_land_share": 0.048028829724440024,
+    "cap_max_share": 0.011494609959924199,
+    "coast_move_max": 1.0,
+    "joined": 0,
+    "seas_cut": 75,
+    "seas_cut_cell": 1,
+    "pieces_after": 253,
+    "delta_rms_margin": 0.43287544185725474,
+    "land_after": 0.3003203149724916
+   },
+   "stats": {
+    "margin_before": {
+     "patches": 226,
+     "slope": -2.687,
+     "level": 1.373,
+     "box": {
+      "patches": 319,
+      "D": 1.031,
+      "km": [
+       28,
+       445
+      ]
+     }
+    },
+    "coast_before": {
+     "patches": 218,
+     "slope": -2.727,
+     "level": 1.377,
+     "box": {
+      "patches": 302,
+      "D": 1.029,
+      "km": [
+       28,
+       445
+      ]
+     }
+    },
+    "margin_after": {
+     "patches": 229,
+     "slope": -2.398,
+     "level": 1.552,
+     "box": {
+      "patches": 317,
+      "D": 1.136,
+      "km": [
+       28,
+       445
+      ]
+     }
+    },
+    "coast_after": {
+     "patches": 221,
+     "slope": -2.535,
+     "level": 1.527,
+     "box": {
+      "patches": 310,
+      "D": 1.103,
+      "km": [
+       28,
+       445
+      ]
+     }
+    }
+   }
+  },
+  {
+   "beta": 3.5,
+   "amplitude": 1.0,
+   "report": {
+    "level": 0.4923250615529327,
+    "cap_share": 0.10405397545512708,
+    "cap_sea_share": 0.025591810620601407,
+    "cap_land_share": 0.053771883906240915,
+    "cap_max_share": 0.024690280928284767,
+    "coast_move_max": 1.0,
+    "joined": 0,
+    "seas_cut": 90,
+    "seas_cut_cell": 1,
+    "pieces_after": 292,
+    "delta_rms_margin": 0.47373303774884373,
+    "land_after": 0.30136163978058866
+   },
+   "stats": {
+    "margin_before": {
+     "patches": 226,
+     "slope": -2.687,
+     "level": 1.373,
+     "box": {
+      "patches": 319,
+      "D": 1.031,
+      "km": [
+       28,
+       445
+      ]
+     }
+    },
+    "coast_before": {
+     "patches": 218,
+     "slope": -2.727,
+     "level": 1.377,
+     "box": {
+      "patches": 302,
+      "D": 1.029,
+      "km": [
+       28,
+       445
+      ]
+     }
+    },
+    "margin_after": {
+     "patches": 228,
+     "slope": -2.383,
+     "level": 1.585,
+     "box": {
+      "patches": 317,
+      "D": 1.152,
+      "km": [
+       28,
+       445
+      ]
+     }
+    },
+    "coast_after": {
+     "patches": 221,
+     "slope": -2.506,
+     "level": 1.551,
+     "box": {
+      "patches": 311,
+      "D": 1.116,
+      "km": [
+       28,
+       445
+      ]
+     }
+    }
+   }
+  },
+  {
+   "beta": 4.0,
+   "amplitude": 0.2,
+   "report": {
+    "level": 0.4940136346324927,
+    "cap_share": 0.010776625347837087,
+    "cap_sea_share": 0.004907665064507969,
+    "cap_land_share": 0.0058689602833291174,
+    "cap_max_share": 0.0,
+    "coast_move_max": 0.6815458736248081,
+    "joined": 0,
+    "seas_cut": 1,
+    "seas_cut_cell": 0,
+    "pieces_after": 21,
+    "delta_rms_margin": 0.1871850770674467,
+    "land_after": 0.2945578570835685
+   },
+   "stats": {
+    "margin_before": {
+     "patches": 226,
+     "slope": -2.687,
+     "level": 1.373,
+     "box": {
+      "patches": 319,
+      "D": 1.031,
+      "km": [
+       28,
+       445
+      ]
+     }
+    },
+    "coast_before": {
+     "patches": 218,
+     "slope": -2.727,
+     "level": 1.377,
+     "box": {
+      "patches": 302,
+      "D": 1.029,
+      "km": [
+       28,
+       445
+      ]
+     }
+    },
+    "margin_after": {
+     "patches": 228,
+     "slope": -2.69,
+     "level": 1.29,
+     "box": {
+      "patches": 314,
+      "D": 1.004,
+      "km": [
+       28,
+       445
+      ]
+     }
+    },
+    "coast_after": {
+     "patches": 216,
+     "slope": -2.71,
+     "level": 1.387,
+     "box": {
+      "patches": 303,
+      "D": 1.033,
+      "km": [
+       28,
+       445
+      ]
+     }
+    }
+   }
+  },
+  {
+   "beta": 4.0,
+   "amplitude": 0.4,
+   "report": {
+    "level": 0.4932902551570074,
+    "cap_share": 0.0423153866225972,
+    "cap_sea_share": 0.01400365312690267,
+    "cap_land_share": 0.02831173349569453,
+    "cap_max_share": 0.0,
+    "coast_move_max": 1.0,
+    "joined": 0,
+    "seas_cut": 11,
+    "seas_cut_cell": 0,
+    "pieces_after": 59,
+    "delta_rms_margin": 0.31248340344674985,
+    "land_after": 0.2966764995870355
+   },
+   "stats": {
+    "margin_before": {
+     "patches": 226,
+     "slope": -2.687,
+     "level": 1.373,
+     "box": {
+      "patches": 319,
+      "D": 1.031,
+      "km": [
+       28,
+       445
+      ]
+     }
+    },
+    "coast_before": {
+     "patches": 218,
+     "slope": -2.727,
+     "level": 1.377,
+     "box": {
+      "patches": 302,
+      "D": 1.029,
+      "km": [
+       28,
+       445
+      ]
+     }
+    },
+    "margin_after": {
+     "patches": 228,
+     "slope": -2.601,
+     "level": 1.379,
+     "box": {
+      "patches": 316,
+      "D": 1.038,
+      "km": [
+       28,
+       445
+      ]
+     }
+    },
+    "coast_after": {
+     "patches": 219,
+     "slope": -2.674,
+     "level": 1.422,
+     "box": {
+      "patches": 307,
+      "D": 1.049,
+      "km": [
+       28,
+       445
+      ]
+     }
+    }
+   }
+  },
+  {
+   "beta": 4.0,
+   "amplitude": 0.6,
+   "report": {
+    "level": 0.49282563849745487,
+    "cap_share": 0.0634914493538652,
+    "cap_sea_share": 0.019306662539657973,
+    "cap_land_share": 0.042637158554515206,
+    "cap_max_share": 0.001547628259692022,
+    "coast_move_max": 1.0,
+    "joined": 0,
+    "seas_cut": 20,
+    "seas_cut_cell": 0,
+    "pieces_after": 102,
+    "delta_rms_margin": 0.3843251389078343,
+    "land_after": 0.29871941400028074
+   },
+   "stats": {
+    "margin_before": {
+     "patches": 226,
+     "slope": -2.687,
+     "level": 1.373,
+     "box": {
+      "patches": 319,
+      "D": 1.031,
+      "km": [
+       28,
+       445
+      ]
+     }
+    },
+    "coast_before": {
+     "patches": 218,
+     "slope": -2.727,
+     "level": 1.377,
+     "box": {
+      "patches": 302,
+      "D": 1.029,
+      "km": [
+       28,
+       445
+      ]
+     }
+    },
+    "margin_after": {
+     "patches": 227,
+     "slope": -2.561,
+     "level": 1.439,
+     "box": {
+      "patches": 317,
+      "D": 1.066,
+      "km": [
+       28,
+       445
+      ]
+     }
+    },
+    "coast_after": {
+     "patches": 220,
+     "slope": -2.636,
+     "level": 1.457,
+     "box": {
+      "patches": 309,
+      "D": 1.064,
+      "km": [
+       28,
+       445
+      ]
+     }
+    }
+   }
+  },
+  {
+   "beta": 4.0,
+   "amplitude": 0.8,
+   "report": {
+    "level": 0.491231266625225,
+    "cap_share": 0.08592165652684385,
+    "cap_sea_share": 0.02351727327711958,
+    "cap_land_share": 0.0526559220123101,
+    "cap_max_share": 0.009748461237414168,
+    "coast_move_max": 1.0,
+    "joined": 0,
+    "seas_cut": 25,
+    "seas_cut_cell": 0,
+    "pieces_after": 139,
+    "delta_rms_margin": 0.4371733423119474,
+    "land_after": 0.3003156220748065
+   },
+   "stats": {
+    "margin_before": {
+     "patches": 226,
+     "slope": -2.687,
+     "level": 1.373,
+     "box": {
+      "patches": 319,
+      "D": 1.031,
+      "km": [
+       28,
+       445
+      ]
+     }
+    },
+    "coast_before": {
+     "patches": 218,
+     "slope": -2.727,
+     "level": 1.377,
+     "box": {
+      "patches": 302,
+      "D": 1.029,
+      "km": [
+       28,
+       445
+      ]
+     }
+    },
+    "margin_after": {
+     "patches": 228,
+     "slope": -2.536,
+     "level": 1.478,
+     "box": {
+      "patches": 317,
+      "D": 1.088,
+      "km": [
+       28,
+       445
+      ]
+     }
+    },
+    "coast_after": {
+     "patches": 220,
+     "slope": -2.61,
+     "level": 1.486,
+     "box": {
+      "patches": 310,
+      "D": 1.077,
+      "km": [
+       28,
+       445
+      ]
+     }
+    }
+   }
+  },
+  {
+   "beta": 4.0,
+   "amplitude": 1.0,
+   "report": {
+    "level": 0.4898558151792046,
+    "cap_share": 0.10591526778577139,
+    "cap_sea_share": 0.027577937649880094,
+    "cap_land_share": 0.05665467625899281,
+    "cap_max_share": 0.02168265387689848,
+    "coast_move_max": 1.0,
+    "joined": 0,
+    "seas_cut": 30,
+    "seas_cut_cell": 1,
+    "pieces_after": 150,
+    "delta_rms_margin": 0.47145189847086744,
+    "land_after": 0.3013609954167009
+   },
+   "stats": {
+    "margin_before": {
+     "patches": 226,
+     "slope": -2.687,
+     "level": 1.373,
+     "box": {
+      "patches": 319,
+      "D": 1.031,
+      "km": [
+       28,
+       445
+      ]
+     }
+    },
+    "coast_before": {
+     "patches": 218,
+     "slope": -2.727,
+     "level": 1.377,
+     "box": {
+      "patches": 302,
+      "D": 1.029,
+      "km": [
+       28,
+       445
+      ]
+     }
+    },
+    "margin_after": {
+     "patches": 227,
+     "slope": -2.523,
+     "level": 1.511,
+     "box": {
+      "patches": 317,
+      "D": 1.103,
+      "km": [
+       28,
+       445
+      ]
+     }
+    },
+    "coast_after": {
+     "patches": 222,
+     "slope": -2.588,
+     "level": 1.508,
+     "box": {
+      "patches": 311,
+      "D": 1.09,
+      "km": [
+       28,
+       445
+      ]
+     }
+    }
+   }
+  },
+  {
+   "beta": 3.75,
+   "amplitude": 0.8,
+   "report": {
+    "level": 0.4923565887146848,
+    "cap_share": 0.08327189866630924,
+    "cap_sea_share": 0.022786676496213392,
+    "cap_land_share": 0.05006366865491589,
+    "cap_max_share": 0.010421553515179947,
+    "coast_move_max": 1.0,
+    "joined": 0,
+    "seas_cut": 48,
+    "seas_cut_cell": 0,
+    "pieces_after": 176,
+    "delta_rms_margin": 0.43478349484022955,
+    "land_after": 0.30031119714379206
+   },
+   "stats": {
+    "margin_before": {
+     "patches": 226,
+     "slope": -2.687,
+     "level": 1.373,
+     "box": {
+      "patches": 319,
+      "D": 1.031,
+      "km": [
+       28,
+       445
+      ]
+     }
+    },
+    "coast_before": {
+     "patches": 218,
+     "slope": -2.727,
+     "level": 1.377,
+     "box": {
+      "patches": 302,
+      "D": 1.029,
+      "km": [
+       28,
+       445
+      ]
+     }
+    },
+    "margin_after": {
+     "patches": 228,
+     "slope": -2.473,
+     "level": 1.513,
+     "box": {
+      "patches": 317,
+      "D": 1.109,
+      "km": [
+       28,
+       445
+      ]
+     }
+    },
+    "coast_after": {
+     "patches": 220,
+     "slope": -2.576,
+     "level": 1.505,
+     "box": {
+      "patches": 310,
+      "D": 1.089,
+      "km": [
+       28,
+       445
+      ]
+     }
+    }
+   }
+  },
+  {
+   "beta": 3.8,
+   "amplitude": 0.85,
+   "report": {
+    "level": 0.4918706851149046,
+    "cap_share": 0.08990782950121452,
+    "cap_sea_share": 0.023724752936478886,
+    "cap_land_share": 0.05197484444148671,
+    "cap_max_share": 0.014208232123248926,
+    "coast_move_max": 1.0,
+    "joined": 0,
+    "seas_cut": 39,
+    "seas_cut_cell": 0,
+    "pieces_after": 173,
+    "delta_rms_margin": 0.4458359391097756,
+    "land_after": 0.30065407902992586
+   },
+   "stats": {
+    "margin_before": {
+     "patches": 226,
+     "slope": -2.687,
+     "level": 1.373,
+     "box": {
+      "patches": 319,
+      "D": 1.031,
+      "km": [
+       28,
+       445
+      ]
+     }
+    },
+    "coast_before": {
+     "patches": 218,
+     "slope": -2.727,
+     "level": 1.377,
+     "box": {
+      "patches": 302,
+      "D": 1.029,
+      "km": [
+       28,
+       445
+      ]
+     }
+    },
+    "margin_after": {
+     "patches": 228,
+     "slope": -2.481,
+     "level": 1.516,
+     "box": {
+      "patches": 317,
+      "D": 1.109,
+      "km": [
+       28,
+       445
+      ]
+     }
+    },
+    "coast_after": {
+     "patches": 221,
+     "slope": -2.581,
+     "level": 1.506,
+     "box": {
+      "patches": 310,
+      "D": 1.088,
+      "km": [
+       28,
+       445
+      ]
+     }
+    }
+   }
+  },
+  {
+   "beta": 3.9,
+   "amplitude": 0.9,
+   "report": {
+    "level": 0.49099818743616436,
+    "cap_share": 0.09571078842348839,
+    "cap_sea_share": 0.025118213219759215,
+    "cap_land_share": 0.05375767128340991,
+    "cap_max_share": 0.01683490392031926,
+    "coast_move_max": 1.0,
+    "joined": 0,
+    "seas_cut": 41,
+    "seas_cut_cell": 0,
+    "pieces_after": 165,
+    "delta_rms_margin": 0.4552091033001827,
+    "land_after": 0.3009051606599883
+   },
+   "stats": {
+    "margin_before": {
+     "patches": 226,
+     "slope": -2.687,
+     "level": 1.373,
+     "box": {
+      "patches": 319,
+      "D": 1.031,
+      "km": [
+       28,
+       445
+      ]
+     }
+    },
+    "coast_before": {
+     "patches": 218,
+     "slope": -2.727,
+     "level": 1.377,
+     "box": {
+      "patches": 302,
+      "D": 1.029,
+      "km": [
+       28,
+       445
+      ]
+     }
+    },
+    "margin_after": {
+     "patches": 227,
+     "slope": -2.5,
+     "level": 1.512,
+     "box": {
+      "patches": 317,
+      "D": 1.105,
+      "km": [
+       28,
+       445
+      ]
+     }
+    },
+    "coast_after": {
+     "patches": 221,
+     "slope": -2.587,
+     "level": 1.504,
+     "box": {
+      "patches": 311,
+      "D": 1.087,
+      "km": [
+       28,
+       445
+      ]
+     }
+    }
+   }
+  }
+ ],
+ "first_pass_fixed_cap_0.45_sigma_0.5 (question 201)": [
+  {
+   "beta": 2.5,
+   "amplitude": 0.1,
+   "report": {
+    "level": 0.49409681747272816,
+    "cap_share": 0.0,
+    "coast_move_max": 0.3809029282791855,
+    "joined": 0,
+    "delta_rms_margin": 0.09562707797705722,
+    "land_after": 0.29374018931949686
+   },
+   "stats": {
+    "margin_before": {
+     "patches": 226,
+     "slope": -2.687,
+     "level": 1.373,
+     "box": {
+      "patches": 319,
+      "D": 1.031,
+      "km": [
+       28,
+       445
+      ]
+     }
+    },
+    "coast_before": {
+     "patches": 218,
+     "slope": -2.727,
+     "level": 1.377,
+     "box": {
+      "patches": 302,
+      "D": 1.029,
+      "km": [
+       28,
+       445
+      ]
+     }
+    },
+    "margin_after": {
+     "patches": 226,
+     "slope": -2.611,
+     "level": 1.33,
+     "box": {
+      "patches": 316,
+      "D": 1.022,
+      "km": [
+       28,
+       445
+      ]
+     }
+    },
+    "coast_after": {
+     "patches": 218,
+     "slope": -2.7,
+     "level": 1.388,
+     "box": {
+      "patches": 302,
+      "D": 1.035,
+      "km": [
+       28,
+       445
+      ]
+     }
+    }
+   }
+  },
+  {
+   "beta": 2.5,
+   "amplitude": 0.2,
+   "report": {
+    "level": 0.4945132895677665,
+    "cap_share": 0.003334117831646662,
+    "coast_move_max": 0.44999999999999996,
+    "joined": 0,
+    "delta_rms_margin": 0.1665566533995935,
+    "land_after": 0.2946294633438848
+   },
+   "stats": {
+    "margin_before": {
+     "patches": 226,
+     "slope": -2.687,
+     "level": 1.373,
+     "box": {
+      "patches": 319,
+      "D": 1.031,
+      "km": [
+       28,
+       445
+      ]
+     }
+    },
+    "coast_before": {
+     "patches": 218,
+     "slope": -2.727,
+     "level": 1.377,
+     "box": {
+      "patches": 302,
+      "D": 1.029,
+      "km": [
+       28,
+       445
+      ]
+     }
+    },
+    "margin_after": {
+     "patches": 226,
+     "slope": -2.414,
+     "level": 1.43,
+     "box": {
+      "patches": 316,
+      "D": 1.087,
+      "km": [
+       28,
+       445
+      ]
+     }
+    },
+    "coast_after": {
+     "patches": 218,
+     "slope": -2.639,
+     "level": 1.418,
+     "box": {
+      "patches": 303,
+      "D": 1.054,
+      "km": [
+       28,
+       445
+      ]
+     }
+    }
+   }
+  },
+  {
+   "beta": 2.5,
+   "amplitude": 0.3,
+   "report": {
+    "level": 0.4954114963011417,
+    "cap_share": 0.03409052667003197,
+    "coast_move_max": 0.44999999999999996,
+    "joined": 0,
+    "delta_rms_margin": 0.21420379680594845,
+    "land_after": 0.2956756057557125
+   },
+   "stats": {
+    "margin_before": {
+     "patches": 226,
+     "slope": -2.687,
+     "level": 1.373,
+     "box": {
+      "patches": 319,
+      "D": 1.031,
+      "km": [
+       28,
+       445
+      ]
+     }
+    },
+    "coast_before": {
+     "patches": 218,
+     "slope": -2.727,
+     "level": 1.377,
+     "box": {
+      "patches": 302,
+      "D": 1.029,
+      "km": [
+       28,
+       445
+      ]
+     }
+    },
+    "margin_after": {
+     "patches": 228,
+     "slope": -2.287,
+     "level": 1.505,
+     "box": {
+      "patches": 316,
+      "D": 1.135,
+      "km": [
+       28,
+       445
+      ]
+     }
+    },
+    "coast_after": {
+     "patches": 219,
+     "slope": -2.568,
+     "level": 1.456,
+     "box": {
+      "patches": 303,
+      "D": 1.076,
+      "km": [
+       28,
+       445
+      ]
+     }
+    }
+   }
+  },
+  {
+   "beta": 2.5,
+   "amplitude": 0.45,
+   "report": {
+    "level": 0.4990867500359384,
+    "cap_share": 0.11341623994147769,
+    "coast_move_max": 0.44999999999999996,
+    "joined": 0,
+    "delta_rms_margin": 0.26079858155713237,
+    "land_after": 0.29670874096326655
+   },
+   "stats": {
+    "margin_before": {
+     "patches": 226,
+     "slope": -2.687,
+     "level": 1.373,
+     "box": {
+      "patches": 319,
+      "D": 1.031,
+      "km": [
+       28,
+       445
+      ]
+     }
+    },
+    "coast_before": {
+     "patches": 218,
+     "slope": -2.727,
+     "level": 1.377,
+     "box": {
+      "patches": 302,
+      "D": 1.029,
+      "km": [
+       28,
+       445
+      ]
+     }
+    },
+    "margin_after": {
+     "patches": 229,
+     "slope": -2.18,
+     "level": 1.582,
+     "box": {
+      "patches": 316,
+      "D": 1.177,
+      "km": [
+       28,
+       445
+      ]
+     }
+    },
+    "coast_after": {
+     "patches": 220,
+     "slope": -2.499,
+     "level": 1.497,
+     "box": {
+      "patches": 304,
+      "D": 1.097,
+      "km": [
+       28,
+       445
+      ]
+     }
+    }
+   }
+  },
+  {
+   "beta": 2.5,
+   "amplitude": 0.6,
+   "report": {
+    "level": 0.5002663078157628,
+    "cap_share": 0.1953632644329759,
+    "coast_move_max": 0.44999999999999996,
+    "joined": 0,
+    "delta_rms_margin": 0.28930224225044154,
+    "land_after": 0.297416964566197
+   },
+   "stats": {
+    "margin_before": {
+     "patches": 226,
+     "slope": -2.687,
+     "level": 1.373,
+     "box": {
+      "patches": 319,
+      "D": 1.031,
+      "km": [
+       28,
+       445
+      ]
+     }
+    },
+    "coast_before": {
+     "patches": 218,
+     "slope": -2.727,
+     "level": 1.377,
+     "box": {
+      "patches": 302,
+      "D": 1.029,
+      "km": [
+       28,
+       445
+      ]
+     }
+    },
+    "margin_after": {
+     "patches": 229,
+     "slope": -2.117,
+     "level": 1.629,
+     "box": {
+      "patches": 317,
+      "D": 1.203,
+      "km": [
+       28,
+       445
+      ]
+     }
+    },
+    "coast_after": {
+     "patches": 220,
+     "slope": -2.456,
+     "level": 1.522,
+     "box": {
+      "patches": 307,
+      "D": 1.112,
+      "km": [
+       28,
+       445
+      ]
+     }
+    }
+   }
+  },
+  {
+   "beta": 3.0,
+   "amplitude": 0.1,
+   "report": {
+    "level": 0.49426659958437413,
+    "cap_share": 0.0,
+    "coast_move_max": 0.3586301789497175,
+    "joined": 0,
+    "delta_rms_margin": 0.09453589359065336,
+    "land_after": 0.29375522797763165
+   },
+   "stats": {
+    "margin_before": {
+     "patches": 226,
+     "slope": -2.687,
+     "level": 1.373,
+     "box": {
+      "patches": 319,
+      "D": 1.031,
+      "km": [
+       28,
+       445
+      ]
+     }
+    },
+    "coast_before": {
+     "patches": 218,
+     "slope": -2.727,
+     "level": 1.377,
+     "box": {
+      "patches": 302,
+      "D": 1.029,
+      "km": [
+       28,
+       445
+      ]
+     }
+    },
+    "margin_after": {
+     "patches": 226,
+     "slope": -2.672,
+     "level": 1.306,
+     "box": {
+      "patches": 316,
+      "D": 1.003,
+      "km": [
+       28,
+       445
+      ]
+     }
+    },
+    "coast_after": {
+     "patches": 218,
+     "slope": -2.717,
+     "level": 1.381,
+     "box": {
+      "patches": 302,
+      "D": 1.032,
+      "km": [
+       28,
+       445
+      ]
+     }
+    }
+   }
+  },
+  {
+   "beta": 3.0,
+   "amplitude": 0.2,
+   "report": {
+    "level": 0.49465714380473086,
+    "cap_share": 0.0020853669358416897,
+    "coast_move_max": 0.44999999999999996,
+    "joined": 0,
+    "delta_rms_margin": 0.16416802393185156,
+    "land_after": 0.2947262707723568
+   },
+   "stats": {
+    "margin_before": {
+     "patches": 226,
+     "slope": -2.687,
+     "level": 1.373,
+     "box": {
+      "patches": 319,
+      "D": 1.031,
+      "km": [
+       28,
+       445
+      ]
+     }
+    },
+    "coast_before": {
+     "patches": 218,
+     "slope": -2.727,
+     "level": 1.377,
+     "box": {
+      "patches": 302,
+      "D": 1.029,
+      "km": [
+       28,
+       445
+      ]
+     }
+    },
+    "margin_after": {
+     "patches": 228,
+     "slope": -2.562,
+     "level": 1.366,
+     "box": {
+      "patches": 316,
+      "D": 1.042,
+      "km": [
+       28,
+       445
+      ]
+     }
+    },
+    "coast_after": {
+     "patches": 218,
+     "slope": -2.679,
+     "level": 1.402,
+     "box": {
+      "patches": 303,
+      "D": 1.043,
+      "km": [
+       28,
+       445
+      ]
+     }
+    }
+   }
+  },
+  {
+   "beta": 3.0,
+   "amplitude": 0.3,
+   "report": {
+    "level": 0.4943717057715591,
+    "cap_share": 0.02607186526249359,
+    "coast_move_max": 0.44999999999999996,
+    "joined": 0,
+    "delta_rms_margin": 0.20890852157579876,
+    "land_after": 0.295662412342813
+   },
+   "stats": {
+    "margin_before": {
+     "patches": 226,
+     "slope": -2.687,
+     "level": 1.373,
+     "box": {
+      "patches": 319,
+      "D": 1.031,
+      "km": [
+       28,
+       445
+      ]
+     }
+    },
+    "coast_before": {
+     "patches": 218,
+     "slope": -2.727,
+     "level": 1.377,
+     "box": {
+      "patches": 302,
+      "D": 1.029,
+      "km": [
+       28,
+       445
+      ]
+     }
+    },
+    "margin_after": {
+     "patches": 230,
+     "slope": -2.463,
+     "level": 1.429,
+     "box": {
+      "patches": 316,
+      "D": 1.076,
+      "km": [
+       28,
+       445
+      ]
+     }
+    },
+    "coast_after": {
+     "patches": 220,
+     "slope": -2.634,
+     "level": 1.428,
+     "box": {
+      "patches": 304,
+      "D": 1.059,
+      "km": [
+       28,
+       445
+      ]
+     }
+    }
+   }
+  },
+  {
+   "beta": 3.0,
+   "amplitude": 0.45,
+   "report": {
+    "level": 0.49630621006199016,
+    "cap_share": 0.08469248768903014,
+    "coast_move_max": 0.44999999999999996,
+    "joined": 0,
+    "delta_rms_margin": 0.2510475441809699,
+    "land_after": 0.29675228347858174
+   },
+   "stats": {
+    "margin_before": {
+     "patches": 226,
+     "slope": -2.687,
+     "level": 1.373,
+     "box": {
+      "patches": 319,
+      "D": 1.031,
+      "km": [
+       28,
+       445
+      ]
+     }
+    },
+    "coast_before": {
+     "patches": 218,
+     "slope": -2.727,
+     "level": 1.377,
+     "box": {
+      "patches": 302,
+      "D": 1.029,
+      "km": [
+       28,
+       445
+      ]
+     }
+    },
+    "margin_after": {
+     "patches": 230,
+     "slope": -2.38,
+     "level": 1.491,
+     "box": {
+      "patches": 318,
+      "D": 1.113,
+      "km": [
+       28,
+       445
+      ]
+     }
+    },
+    "coast_after": {
+     "patches": 221,
+     "slope": -2.579,
+     "level": 1.461,
+     "box": {
+      "patches": 305,
+      "D": 1.074,
+      "km": [
+       28,
+       445
+      ]
+     }
+    }
+   }
+  },
+  {
+   "beta": 3.0,
+   "amplitude": 0.6,
+   "report": {
+    "level": 0.49864727210989646,
+    "cap_share": 0.1537043028146231,
+    "coast_move_max": 0.44999999999999996,
+    "joined": 0,
+    "delta_rms_margin": 0.277845283125112,
+    "land_after": 0.2974302866977091
+   },
+   "stats": {
+    "margin_before": {
+     "patches": 226,
+     "slope": -2.687,
+     "level": 1.373,
+     "box": {
+      "patches": 319,
+      "D": 1.031,
+      "km": [
+       28,
+       445
+      ]
+     }
+    },
+    "coast_before": {
+     "patches": 218,
+     "slope": -2.727,
+     "level": 1.377,
+     "box": {
+      "patches": 302,
+      "D": 1.029,
+      "km": [
+       28,
+       445
+      ]
+     }
+    },
+    "margin_after": {
+     "patches": 231,
+     "slope": -2.34,
+     "level": 1.527,
+     "box": {
+      "patches": 318,
+      "D": 1.135,
+      "km": [
+       28,
+       445
+      ]
+     }
+    },
+    "coast_after": {
+     "patches": 222,
+     "slope": -2.551,
+     "level": 1.479,
+     "box": {
+      "patches": 307,
+      "D": 1.084,
+      "km": [
+       28,
+       445
+      ]
+     }
+    }
+   }
+  },
+  {
+   "beta": 3.5,
+   "amplitude": 0.1,
+   "report": {
+    "level": 0.49431678745809104,
+    "cap_share": 0.0,
+    "coast_move_max": 0.335037011781038,
+    "joined": 0,
+    "delta_rms_margin": 0.09389555568838562,
+    "land_after": 0.29376489601545946
+   },
+   "stats": {
+    "margin_before": {
+     "patches": 226,
+     "slope": -2.687,
+     "level": 1.373,
+     "box": {
+      "patches": 319,
+      "D": 1.031,
+      "km": [
+       28,
+       445
+      ]
+     }
+    },
+    "coast_before": {
+     "patches": 218,
+     "slope": -2.727,
+     "level": 1.377,
+     "box": {
+      "patches": 302,
+      "D": 1.029,
+      "km": [
+       28,
+       445
+      ]
+     }
+    },
+    "margin_after": {
+     "patches": 226,
+     "slope": -2.709,
+     "level": 1.29,
+     "box": {
+      "patches": 316,
+      "D": 0.993,
+      "km": [
+       28,
+       445
+      ]
+     }
+    },
+    "coast_after": {
+     "patches": 218,
+     "slope": -2.722,
+     "level": 1.379,
+     "box": {
+      "patches": 302,
+      "D": 1.029,
+      "km": [
+       28,
+       445
+      ]
+     }
+    }
+   }
+  },
+  {
+   "beta": 3.5,
+   "amplitude": 0.2,
+   "report": {
+    "level": 0.4940032337423311,
+    "cap_share": 0.001531247009283185,
+    "coast_move_max": 0.44999999999999996,
+    "joined": 0,
+    "delta_rms_margin": 0.16433984846274502,
+    "land_after": 0.2947394571744338
+   },
+   "stats": {
+    "margin_before": {
+     "patches": 226,
+     "slope": -2.687,
+     "level": 1.373,
+     "box": {
+      "patches": 319,
+      "D": 1.031,
+      "km": [
+       28,
+       445
+      ]
+     }
+    },
+    "coast_before": {
+     "patches": 218,
+     "slope": -2.727,
+     "level": 1.377,
+     "box": {
+      "patches": 302,
+      "D": 1.029,
+      "km": [
+       28,
+       445
+      ]
+     }
+    },
+    "margin_after": {
+     "patches": 228,
+     "slope": -2.658,
+     "level": 1.324,
+     "box": {
+      "patches": 316,
+      "D": 1.014,
+      "km": [
+       28,
+       445
+      ]
+     }
+    },
+    "coast_after": {
+     "patches": 218,
+     "slope": -2.703,
+     "level": 1.392,
+     "box": {
+      "patches": 303,
+      "D": 1.037,
+      "km": [
+       28,
+       445
+      ]
+     }
+    }
+   }
+  },
+  {
+   "beta": 3.5,
+   "amplitude": 0.3,
+   "report": {
+    "level": 0.494285476617956,
+    "cap_share": 0.023461708720672863,
+    "coast_move_max": 0.44999999999999996,
+    "joined": 0,
+    "delta_rms_margin": 0.20954646858804887,
+    "land_after": 0.295743103289145
+   },
+   "stats": {
+    "margin_before": {
+     "patches": 226,
+     "slope": -2.687,
+     "level": 1.373,
+     "box": {
+      "patches": 319,
+      "D": 1.031,
+      "km": [
+       28,
+       445
+      ]
+     }
+    },
+    "coast_before": {
+     "patches": 218,
+     "slope": -2.727,
+     "level": 1.377,
+     "box": {
+      "patches": 302,
+      "D": 1.029,
+      "km": [
+       28,
+       445
+      ]
+     }
+    },
+    "margin_after": {
+     "patches": 231,
+     "slope": -2.6,
+     "level": 1.364,
+     "box": {
+      "patches": 317,
+      "D": 1.034,
+      "km": [
+       28,
+       445
+      ]
+     }
+    },
+    "coast_after": {
+     "patches": 221,
+     "slope": -2.676,
+     "level": 1.41,
+     "box": {
+      "patches": 305,
+      "D": 1.047,
+      "km": [
+       28,
+       445
+      ]
+     }
+    }
+   }
+  },
+  {
+   "beta": 3.5,
+   "amplitude": 0.45,
+   "report": {
+    "level": 0.49371681690631347,
+    "cap_share": 0.07784815200833801,
+    "coast_move_max": 0.44999999999999996,
+    "joined": 0,
+    "delta_rms_margin": 0.2503861818303595,
+    "land_after": 0.2967957860283116
+   },
+   "stats": {
+    "margin_before": {
+     "patches": 226,
+     "slope": -2.687,
+     "level": 1.373,
+     "box": {
+      "patches": 319,
+      "D": 1.031,
+      "km": [
+       28,
+       445
+      ]
+     }
+    },
+    "coast_before": {
+     "patches": 218,
+     "slope": -2.727,
+     "level": 1.377,
+     "box": {
+      "patches": 302,
+      "D": 1.029,
+      "km": [
+       28,
+       445
+      ]
+     }
+    },
+    "margin_after": {
+     "patches": 231,
+     "slope": -2.535,
+     "level": 1.415,
+     "box": {
+      "patches": 318,
+      "D": 1.062,
+      "km": [
+       28,
+       445
+      ]
+     }
+    },
+    "coast_after": {
+     "patches": 221,
+     "slope": -2.64,
+     "level": 1.435,
+     "box": {
+      "patches": 306,
+      "D": 1.058,
+      "km": [
+       28,
+       445
+      ]
+     }
+    }
+   }
+  },
+  {
+   "beta": 3.5,
+   "amplitude": 0.6,
+   "report": {
+    "level": 0.49598339157620663,
+    "cap_share": 0.1361111111111111,
+    "coast_move_max": 0.44999999999999996,
+    "joined": 0,
+    "delta_rms_margin": 0.2735677774992265,
+    "land_after": 0.2974861930504384
+   },
+   "stats": {
+    "margin_before": {
+     "patches": 226,
+     "slope": -2.687,
+     "level": 1.373,
+     "box": {
+      "patches": 319,
+      "D": 1.031,
+      "km": [
+       28,
+       445
+      ]
+     }
+    },
+    "coast_before": {
+     "patches": 218,
+     "slope": -2.727,
+     "level": 1.377,
+     "box": {
+      "patches": 302,
+      "D": 1.029,
+      "km": [
+       28,
+       445
+      ]
+     }
+    },
+    "margin_after": {
+     "patches": 231,
+     "slope": -2.503,
+     "level": 1.449,
+     "box": {
+      "patches": 318,
+      "D": 1.081,
+      "km": [
+       28,
+       445
+      ]
+     }
+    },
+    "coast_after": {
+     "patches": 222,
+     "slope": -2.619,
+     "level": 1.45,
+     "box": {
+      "patches": 307,
+      "D": 1.067,
+      "km": [
+       28,
+       445
+      ]
+     }
+    }
+   }
+  },
+  {
+   "beta": 4.0,
+   "amplitude": 0.1,
+   "report": {
+    "level": 0.4946332911102493,
+    "cap_share": 0.0,
+    "coast_move_max": 0.34073139986725276,
+    "joined": 0,
+    "delta_rms_margin": 0.09376833892076826,
+    "land_after": 0.29378273165871616
+   },
+   "stats": {
+    "margin_before": {
+     "patches": 226,
+     "slope": -2.687,
+     "level": 1.373,
+     "box": {
+      "patches": 319,
+      "D": 1.031,
+      "km": [
+       28,
+       445
+      ]
+     }
+    },
+    "coast_before": {
+     "patches": 218,
+     "slope": -2.727,
+     "level": 1.377,
+     "box": {
+      "patches": 302,
+      "D": 1.029,
+      "km": [
+       28,
+       445
+      ]
+     }
+    },
+    "margin_after": {
+     "patches": 226,
+     "slope": -2.725,
+     "level": 1.281,
+     "box": {
+      "patches": 316,
+      "D": 0.988,
+      "km": [
+       28,
+       445
+      ]
+     }
+    },
+    "coast_after": {
+     "patches": 218,
+     "slope": -2.724,
+     "level": 1.377,
+     "box": {
+      "patches": 302,
+      "D": 1.028,
+      "km": [
+       28,
+       445
+      ]
+     }
+    }
+   }
+  },
+  {
+   "beta": 4.0,
+   "amplitude": 0.2,
+   "report": {
+    "level": 0.4936026214252186,
+    "cap_share": 0.0011365882585491203,
+    "coast_move_max": 0.44999999999999996,
+    "joined": 0,
+    "delta_rms_margin": 0.1646858598757467,
+    "land_after": 0.2948014074690926
+   },
+   "stats": {
+    "margin_before": {
+     "patches": 226,
+     "slope": -2.687,
+     "level": 1.373,
+     "box": {
+      "patches": 319,
+      "D": 1.031,
+      "km": [
+       28,
+       445
+      ]
+     }
+    },
+    "coast_before": {
+     "patches": 218,
+     "slope": -2.727,
+     "level": 1.377,
+     "box": {
+      "patches": 302,
+      "D": 1.029,
+      "km": [
+       28,
+       445
+      ]
+     }
+    },
+    "margin_after": {
+     "patches": 229,
+     "slope": -2.697,
+     "level": 1.304,
+     "box": {
+      "patches": 317,
+      "D": 1.002,
+      "km": [
+       28,
+       445
+      ]
+     }
+    },
+    "coast_after": {
+     "patches": 218,
+     "slope": -2.714,
+     "level": 1.387,
+     "box": {
+      "patches": 303,
+      "D": 1.033,
+      "km": [
+       28,
+       445
+      ]
+     }
+    }
+   }
+  },
+  {
+   "beta": 4.0,
+   "amplitude": 0.3,
+   "report": {
+    "level": 0.49343824919106744,
+    "cap_share": 0.021522087218611662,
+    "coast_move_max": 0.44999999999999996,
+    "joined": 0,
+    "delta_rms_margin": 0.2109002674451296,
+    "land_after": 0.2958076937757156
+   },
+   "stats": {
+    "margin_before": {
+     "patches": 226,
+     "slope": -2.687,
+     "level": 1.373,
+     "box": {
+      "patches": 319,
+      "D": 1.031,
+      "km": [
+       28,
+       445
+      ]
+     }
+    },
+    "coast_before": {
+     "patches": 218,
+     "slope": -2.727,
+     "level": 1.377,
+     "box": {
+      "patches": 302,
+      "D": 1.029,
+      "km": [
+       28,
+       445
+      ]
+     }
+    },
+    "margin_after": {
+     "patches": 231,
+     "slope": -2.673,
+     "level": 1.328,
+     "box": {
+      "patches": 318,
+      "D": 1.012,
+      "km": [
+       28,
+       445
+      ]
+     }
+    },
+    "coast_after": {
+     "patches": 221,
+     "slope": -2.697,
+     "level": 1.4,
+     "box": {
+      "patches": 305,
+      "D": 1.039,
+      "km": [
+       28,
+       445
+      ]
+     }
+    }
+   }
+  },
+  {
+   "beta": 4.0,
+   "amplitude": 0.45,
+   "report": {
+    "level": 0.49301530602390653,
+    "cap_share": 0.07591119657372607,
+    "coast_move_max": 0.44999999999999996,
+    "joined": 0,
+    "delta_rms_margin": 0.2523385749458289,
+    "land_after": 0.29686644740026824
+   },
+   "stats": {
+    "margin_before": {
+     "patches": 226,
+     "slope": -2.687,
+     "level": 1.373,
+     "box": {
+      "patches": 319,
+      "D": 1.031,
+      "km": [
+       28,
+       445
+      ]
+     }
+    },
+    "coast_before": {
+     "patches": 218,
+     "slope": -2.727,
+     "level": 1.377,
+     "box": {
+      "patches": 302,
+      "D": 1.029,
+      "km": [
+       28,
+       445
+      ]
+     }
+    },
+    "margin_after": {
+     "patches": 231,
+     "slope": -2.632,
+     "level": 1.368,
+     "box": {
+      "patches": 318,
+      "D": 1.032,
+      "km": [
+       28,
+       445
+      ]
+     }
+    },
+    "coast_after": {
+     "patches": 222,
+     "slope": -2.673,
+     "level": 1.417,
+     "box": {
+      "patches": 306,
+      "D": 1.05,
+      "km": [
+       28,
+       445
+      ]
+     }
+    }
+   }
+  },
+  {
+   "beta": 4.0,
+   "amplitude": 0.6,
+   "report": {
+    "level": 0.49420991380524537,
+    "cap_share": 0.134571146894512,
+    "coast_move_max": 0.44999999999999996,
+    "joined": 0,
+    "delta_rms_margin": 0.274917540592514,
+    "land_after": 0.29751816874802145
+   },
+   "stats": {
+    "margin_before": {
+     "patches": 226,
+     "slope": -2.687,
+     "level": 1.373,
+     "box": {
+      "patches": 319,
+      "D": 1.031,
+      "km": [
+       28,
+       445
+      ]
+     }
+    },
+    "coast_before": {
+     "patches": 218,
+     "slope": -2.727,
+     "level": 1.377,
+     "box": {
+      "patches": 302,
+      "D": 1.029,
+      "km": [
+       28,
+       445
+      ]
+     }
+    },
+    "margin_after": {
+     "patches": 230,
+     "slope": -2.602,
+     "level": 1.4,
+     "box": {
+      "patches": 318,
+      "D": 1.048,
+      "km": [
+       28,
+       445
+      ]
+     }
+    },
+    "coast_after": {
+     "patches": 222,
+     "slope": -2.653,
+     "level": 1.434,
+     "box": {
+      "patches": 307,
+      "D": 1.057,
+      "km": [
+       28,
+       445
+      ]
+     }
+    }
+   }
+  }
+ ]
+}
