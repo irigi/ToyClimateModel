@@ -10850,6 +10850,8 @@ With it the two would send about 16–17 W m⁻² more to the ground (on their o
 - Starlight: we absorb 1.6 to 5.3 W m⁻² more: **0.5 to 1.8 K, mean 1.2 K** (exact split). Our air absorbs 21.8 W m⁻² of it against 9.8 to 15.0 in the models; blackbody or absorption is not separated. By the plan (limit 1 K, 2.4 K): undecided, small.
 - Split of the difference to the three models whose files reproduce Table 4 (ExoCAM / LMD-G / ROCKE-3D; sum 7.6 / 11.0 / 12.4 K): greenhouse 4.1 / 3.8 / 0.9 K, day–night contrast 1.9 / 5.4 / 10.7 K. The contrast is the larger part against two of three, below 2.4 K against ExoCAM: **undecided by the plan's rule**, and it is a description, not a cause.
 - Gas longwave: with the pattern of temperatures kept, the reference would put the globe **2.6 ± 0.8 K** colder; ≥ 2.4 K after subtracting the error is not reached: **undecided by the plan's rule**. This leaves out its effect on the contrast: the night ground gets 33.6 W m⁻² too much, up to 20 K if the air did not respond (upper limit; about 10 K on the globe).
+- *Corrected and added after review (2026-12-23):* the share in kelvin stays **undecided**; 2.6 K is a rough estimate with fixed temperature pattern and is not to be quoted as "half of the error". The constants of the sensitivity run R2 were fitted at 1 bar and 400 ppm CO₂; Ben 1 is at both (its pressure varies by a few per cent), so they are not used outside their range, and must not be used for any other case.
+- *Starlight absorbed by our air:* 21.8 W m⁻² against 9.8–15.0 in the models; the split by star spectrum and absorption is in the entry "2026-12-23 (2)", part "starlight".
 - **What is certain:** the longwave error exists, is 7 times its uncertainty at the ground, and has the sign and the place (night) of the temperature error. **What is not:** how many of the 4.8 K vanish when it is removed, because the air and the winds respond. The two candidate causes of `docs/benchmarks.md` are not independent: (a) feeds (b).
 
 *Amendment of the planned runs, written before any run.* R1 as planned is dropped: the accepted run is the control (same start, length, mean); instead a 61-day start of the unchanged case with the binary built from main is compared with it (4 min, must be identical). R2 is the full 1098 days (about 65 min on 2 threads), case
@@ -10857,9 +10859,9 @@ With it the two would send about 16–17 W m⁻² more to the ground (on their o
 They would be wrong for moist air: a sensitivity run, no candidate for anything.
 
 *Possible repairs, named only.* (1) Refit the dry constants with dry columns in the set, perhaps with the existing CO₂ band key: about a day offline; touches every planet and Earth, whose tuning would have to be redone. (2) A separate N₂–N₂ term and a CO₂ band in place of the constant dry absorption: a new scheme with column tests, some days, then the same retuning.
-(3) Correlated-k tables (`docs/plans/paused/co2-atmospheres.md`, needs the owner's word). On Earth the same constants act where air is very dry (polar winter, high deserts); whether it matters there was **not measured**.
+(3) Correlated-k tables (`docs/plans/paused/co2-atmospheres.md`, needs the owner's word). On Earth the same constants act where air is very dry (polar winter, high deserts); whether it matters there is measured in the entry "2026-12-23 (2)".
 
-*Not done:* no run; heating of the published models not compared level by level; no check of the shortwave against BT-Settl; Earth's dry columns.
+*Not done:* no run; heating of the published models not compared level by level; both the shortwave check against BT-Settl and Earth's dry columns followed in the entry "2026-12-23 (2)".
 
 *In plain words.* Our planet's day side is as warm as in the four published models; its night side is too warm. We compared our treatment of heat radiation with an exact calculation. In air without any water vapour, ours holds back far too much heat: the night ground receives almost twice the heat radiation it should. Our formula was adjusted to air that always holds some vapour, and it keeps part of that blanket when the vapour is gone.
 This fits the error we see, but only a run of about an hour can show how much of it this explains.
@@ -10900,6 +10902,73 @@ CH₄ + N₂O and ozone are given separately (RRTMG with and without): the Earth
 
 **Plan for the starlight column (committed before its numbers; those of A, B and C were known).** The protocol's own spectrum file is not in the THAI archive (listing opened 2026-12-23; the old address is closed). Used instead, if it can be fetched: BT-Settl (CIFIST), 2600 K, solar metallicity, from the open SVO theory server; log g as near 5.2 as the grid has. One Ben 1 day-side column (area mean of the day half), 400 ppm CO₂, albedo 0.3, global mean by integrating over the sun's height (diffuse return at diffusivity 1.66). E = ours − line-by-line with BT-Settl.
 Share of the star spectrum: line-by-line with the 2600 K blackbody minus with BT-Settl. Share of our absorption formula: ours − line-by-line with the blackbody. A share is **the main cause** if it is ≥ 2/3 of E and ≥ 2 W m⁻²; else both are named. Lines beyond 2200 cm⁻¹ from HITRAN, cut at 25 cm⁻¹, no scattering, no collision-induced bands (stated as missing).
+
+### Results (2026-12-23; saved data and offline columns, no run, no build)
+
+Tools: `tools/lbl_moist.py`, `tools/earth_dry_lw.py`, `tools/earth_dry_lw_report.py`, `tools/ben1_starlight.py`. Checks: our offline scheme against the saved clear-sky OLR of the same 24 576 cells rms 0.47 W m⁻² (133 cells differ by more than 2, largest 15.6, not followed up); RRTMG in batches equals climlab to all digits.
+
+**Verdicts by the fixed limits**
+
+| question | verdict |
+|---|---|
+| Does the dry-air error matter for Earth's global mean? | **undecided**: columns below 5 kg m⁻² (10 % of the globe) add −0.46 ± 0.20 to the global OLR and −0.01 ± 0.30 to the longwave at the ground |
+| … in polar winter? | **matters there, at the top**: OLR −6.7 ± 2.0 in Antarctic winter; Arctic winter −5.0 ± 2.0, on the limit of 3. At the ground no (−2.0, +2.5; error 3) |
+| Tibet, Sahara, Arabia, central Asia, driest class | below the limits (largest at the ground: Arabia +8.2 ± 5.5, Sahara +7.6 ± 4.7) |
+| A. Candidate for the too warm nights? | **undecided**: +3.6 ± 4.9 at 32 station cells |
+| C. Rival of the clouds in item 7? | **undecided**: contrast +5.9 of the clouds' +27 (+3.7 against RRTMG alone); and not a dry-air error |
+| B. Is part of the sensitivity's excess forcing? | **yes**, clear sky and without stratospheric adjustment |
+
+**A. By water vapour, ours minus reference, clear sky [W m⁻²]** (figure `docs/figures/P7/earth_clear_longwave_error.png`, opened: two panels, means with the spread of 80 % of the columns over the grey band of the reference's error)
+
+| vapour kg m⁻² | area | OLR | error | down at ground | error | same columns, vapour removed: OLR / down |
+|---|---|---|---|---|---|---|
+| < 0.5 | 1.1 % | −6.2 | 2.0 | −4.7 | 3.0 | −6.4 / +22.6 |
+| 0.5–1 | 0.9 % | −4.9 | 2.0 | −4.3 | 3.0 | −9.3 / +24.0 |
+| 1–2 | 2.1 % | −4.5 | 2.0 | +0.5 | 3.0 | −11.6 / +25.6 |
+| 2–5 | 6.0 % | −4.3 | 2.0 | +1.1 | 3.0 | −14.8 / +25.9 |
+| 5–10 | 12.5 % | −2.7 | 2.0 | −0.2 | 3.0 | −17.3 / +26.5 |
+| 10–20 | 24.4 % | −2.1 | 2.1 | −0.6 | 3.8 | −18.0 / +27.9 |
+| 20–40 | 34.6 % | −3.3 | 3.3 | −1.3 | 6.7 | −19.8 / +29.2 |
+| > 40 | 18.4 % | −5.7 | 4.4 | +0.3 | 8.9 | −21.2 / +29.8 |
+
+- **Where it falls under the reference's error:** at the ground from 1 kg m⁻² of vapour upwards; at the top only around 10–40 kg m⁻² (equal to the error), above 40 it is larger again. Globe: OLR −3.5 ± 2.9, down −0.6 ± 5.5. All land −3.3 / +2.8, driest land below 60° −2.1 / +5.8.
+- **The last column was added after seeing the others** (a diagnostic, no limit fixed; against RRTMG). With the vapour taken away the same columns show the error of Ben 1 at once: +23 to +30 W m⁻² at the ground. About 0.3 kg m⁻² of vapour is enough to hide it, because the vapour terms were fitted together with the dry ones and make up for them. **The dry-air error is in the scheme for Earth too, but Earth's air is nowhere dry enough to show it at the ground.** It shows at the top in polar winter.
+- *Nights.* 32 of the 36 stations with a record have a snapshot with the sun down (all snapshots but one are at 00 UTC; that one is left out, as are Darwin, Alice Springs, Kunming and Beijing). Mean +3.6 W m⁻², from −3.9 (South Pole) to +11.2 (Riyadh); 9 above +5, among them Riyadh, Bamako, Tamanrasset, Niamey, Delhi. The four driest cells have −4 to +2: **if it warms the nights, it is not through dry air** but through the fit in warm, dry-ish subtropical air.
+- *With CERES, beside it.* CERES is all-sky, day and night: ours −3.4 W m⁻² at 35 stations. The two do not contradict each other: a clear-sky scheme error of about +3 to +4 (if the day is like the night) would mean that clouds and the model's own temperature and vapour together give about −6 to −7. Not measured separately.
+- *Other gases, global OLR / down:* CH₄ + N₂O −3.5 / +1.5 (in the fit reference); ozone −7.1 / +2.1 (neither in ours nor in the reference). So "ours − reference" is no comparison with the real sky.
+
+**C. Item 7, 54° (not equilibrated).** The saved columns are those of the northern spring equinox; midwinter and midsummer are estimates. Ours − RRTMG, OLR / down: north pole (end of winter) −5.6 / −3.9, south pole (end of summer) −2.1 / −0.2, equator −0.2 / −2.3; corrected by the line-by-line difference of each class −9.1 / +5.2, −8.6 / +7.0, −3.0 / +2.4.
+Contrast poles − equator of the greenhouse effect **+5.9 W m⁻²** (+3.7 with RRTMG alone; reference error about 3 to 6), at the ground +3.7. It has the sign of the excess (poles too warm) and about a fifth of the clouds' +27. Estimated months, RRTMG alone: June +3.5 and December +3.3, year +3.5.
+**The winter pole is not dry:** 298 K and about 21 kg m⁻² of vapour in midwinter (estimate), 17.5 at its end (saved). The dry-air error cannot be the rival; what remains is the error in warm, moist air. No change of the item's status.
+
+**B. Doubled CO₂, 400 → 800 ppm, clear sky, globe [W m⁻²]**
+
+| | ours | RRTMG | line-by-line − RRTMG (80 columns) |
+|---|---|---|---|
+| at the top, instantaneous | 4.32 | 3.39 | −0.35 |
+| at the fixed tropopause | 12.7 | 5.3 | −0.38 |
+
+- Ours is larger by 0.9 at the top and by 7.4 at the tropopause, beyond the error at both. **Part of the excess sensitivity belongs to forcing**; how much of the 4.91 K is not derived. Entry P4 had 3.78 against 3.45 at the top with older constants.
+- *Why the tropopause value is so large:* our CO₂ term, ln(CO₂/360) with one constant depth per unit of pressure, is almost zero at 400 ppm and large at 800 ppm, so the stratosphere goes from nearly transparent to strongly emitting (down at 92 hPa in the moist tropics 7.8 → 15.3 W m⁻²; RRTMG 9.1 → 10.2). In a run the stratosphere cools and takes much of this back; the adjusted forcing was **not** computed, so 12.7 must not be quoted as the forcing.
+- In columns with less than 2 kg m⁻² doubling CO₂ gives a **negative** change at the top in ours (−1.5 to −0.2; RRTMG −0.6 to +0.7).
+
+**Repair options of question 237: which columns would move** (from the formulas and by switching the dry constants a to 0 offline; nothing fitted, none recommended)
+- *(1) Refitting the dry constants: changes the moist columns too.* With a = 0 the OLR rises by 4 W m⁻² in the driest and by **8 to 10 in every bin above 5 kg m⁻²** (globe +9.0), because the air above about 400 hPa is dry everywhere. At the ground it falls by 9 in the driest bin and by less than 0.5 above 5 kg m⁻². The vapour terms would have to be refitted with it, since they now make up for the dry ones, and Earth's tuning redone.
+- *(2) A CO₂ band and an N₂–N₂ term in place of the constant:* the same; the constant goes, so all columns change at the top and the vapour terms must be refitted.
+- *(3) Correlated-k tables:* replace everything; all columns change.
+- *A change that acts only where vapour is nearly absent* (below about 0.3 kg m⁻²) would leave Earth's ground almost untouched, but there is no such term in the formulas today; it would be a new scheme and is only named here.
+- So no existing option changes only dry columns. What a repair does to Earth is decided at the top of the atmosphere, not at the ground.
+
+**Starlight of Ben 1.** The protocol's own spectrum file is not in the THAI archive; used was BT-Settl (CIFIST) 2600 K from the SVO server, log g 5.0 and 5.5. Absorbed by the air, global mean: ours 22.0 (the run: 21.8), line-by-line with a 2600 K blackbody 14.0, with BT-Settl 10.1 / 9.8 W m⁻² (the models: 9.8–15.0).
+Of the excess of 12 W m⁻², 8.0 is our absorption formula and 3.9 to 4.2 the blackbody: 67 and 66 %, on the limit of 2/3, so **both are named**, the formula being the larger. No error estimate was made for the starlight; collision-induced bands are missing in the line-by-line values.
+
+**Expected and found.** Expected: a small effect on Earth, largest in polar winter: found at the top, not at the ground. Not expected: that a trace of vapour hides an error of 25 W m⁻², and the size of the CO₂ change in our stratosphere.
+
+**Not done.** R2 (waits for the go); midwinter and midsummer columns of the 54° run (not saved); adjusted CO₂ forcing; clouds over the CO₂ forcing; the daytime error at the stations.
+*Weak point:* my line-by-line code sends 5 to 8 W m⁻² less to the ground than RRTMG in moist air. It leaves out the lines' self-broadening and everything beyond 2200 cm⁻¹, which act in that direction; I did not test whether they are enough. It enters as the reference's error, which is why the moist bins and the nights stay undecided. Above 40 kg m⁻² the difference at the ground (8.2) passes the limit of 8, so that bin is undecided by itself.
+
+*In plain words.* Our formula for heat radiation goes badly wrong in perfectly dry air. On Earth this hardly shows at the ground, because even a trace of water vapour hides it; only the polar winter loses too little heat to space. It does not explain the warm nights through dry air. The tilted planet's winter pole is warm and moist, so dry air is not its problem either.
+Two other things came out: our air reacts too strongly to a doubling of CO₂ in clear sky, so part of the high climate sensitivity comes from there; and the formula cannot be repaired for dry planets without also shifting Earth's radiation to space and its tuning.
 
 ## Open questions for the owner
 
