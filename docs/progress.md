@@ -10362,6 +10362,35 @@ The test lies inside the range of the runs without the key. So the rain is distr
 The model Earth rained about three times too much on its driest land. We let falling rain evaporate, as it does in nature, with a published formula we did not adjust. About three quarters of the surplus disappeared, and the desert air became only slightly damper. By the rule written down beforehand, the
 missing evaporation was the main cause. It is not a finished repair: the driest land still gets half again as much rain as observed, the Sahara and the American south-west now get too little, and over India the summer rain, already too much, doubled. Over South Asia as a whole it stayed as it was, about 1.7 times the observed amount: more of the same rain now falls on India. The switch therefore stays off until the owner decides.
 
+## 2026-12-23 (2) — P7: why does more of South Asia's summer rain fall on India with evaporation of falling rain? (branch `south-asia-rain`, worktree `tcm-wt-maps`; coordinator's order of 2026-12-23; saved years only, no new run)
+
+### Plan, written and committed before the quantities are computed
+**Already seen, so not blind:** the June–August rain of the coordinator's four boxes, the monthly rain of the India box in every run (June: test 26, control 4.5, years 2–3 15.5 mm/day), and the kinds of rain there by year. Everything else below is not yet looked at.
+
+**Runs.** With the key: years 8 and 9. Without: control year 7 (all fields, budgets by process), `gate_view` year 7 (same settings, another realisation of the same year; hourly fields, no budgets), years 2–3 and 2–6 (monthly maps; q, t, v, omega and rain every 5 days; **no low-level zonal wind, no hourly fields**).
+Same prescribed sea surface in all, so differences in the sea surface are excluded as a cause.
+
+**Boxes** (all cells, land and sea). India 10–25°N 70–90°E; south 0–10°N 60–100°E; east 10–25°N 90–112°E; whole 0–30°N 60–112°E. Other summer monsoons, each in its own season: West Africa 5–15°N 15°W–20°E, July–September; northern Australia 10–20°S 120–150°E, December–February;
+South America 5–20°S 40–70°W, December–February; Central America 5–20°N 75–105°W, June–September.
+
+**When a difference counts.** Single years without the key give the spread. "Clear": both test years lie outside the range of all years without the key **and** the difference of the means is more than twice its standard error from that spread. Where only the two realisations of year 7 exist: "indication" if both test years lie
+outside both of them and the difference is more than three times the larger of the two within-group differences; never "clear". Everything else: "not separable".
+
+| | quantity | what the outcomes would mean | cannot tell |
+|---|---|---|---|
+| a1 | India box and whole region, June–August: rain, evaporation at the ground, difference = moisture import (exact from the vapour budget in test and control) | import carries ≥ 2/3 of the extra rain: the circulation or the moisture of the inflowing air changed; evaporation at the ground ≥ 1/3: local recycling | why the import changed |
+| a2 | import across each edge of the India box, whole column (5-daily, winds rebuilt from three levels) and at 850 hPa; change split into wind × old moisture, old wind × moisture, both | wind part ≥ 2/3: changed flow; moisture part ≥ 2/3: moister air on the same flow; else mixed | cause or effect: more rain draws in more air. Used only if the four edges add up to a1 within 25 % |
+| b | the other four monsoons: rain in test, control, saved years, GPCP | clear and of the same sign in ≥ 3 of 4: a general effect on summer monsoons; in none: particular to South Asia | with different signs: nothing general |
+| c | daily rain per cell, India box: share of the season's rain from days > 50 mm; size of the connected areas > 50 mm on such days (1–2 cells "single", ≥ 6 "wide"); ascent at 500 hPa on them (5-daily) and divergence at 250 hPa less 850 hPa (hourly) | share up by single cells with extreme ascent: storms at grid scale, a numerical suspect; share up by wide areas: more or stronger organised systems; share unchanged: more ordinary rain days | the observed daily rain (GPCP) is itself smoothed, and covers other years |
+| d | convective share in the box by month | rises only where the total rises: goes with the rain; rises everywhere by the same: the scheme change itself (convective rain does not evaporate) | |
+| e | onset: monthly rain May–September; first 5-day mean above half of the run's own June–August mean that stays so for 10 days | earlier onset with the same peak: a shift in time; higher in every month: a stronger season | one date per year |
+| f | heating by large-scale condensation, convection and evaporation of rain with height, box and south of it, June–August (test, control) | more heating above 500 hPa: deeper, able to drive the flow; cooling below 700 hPa: direct mark of the scheme | one control year: indication only |
+| g | temperature 200–500 hPa, land 20–35°N 60–100°E minus sea 10°S–5°N 60–100°E: May, June–August | contrast larger already in May, before the rain: a driver of the flow; larger only with the rain: likely its result | |
+| h | soil moisture and temperature near the ground, land of 10–35°N 60–90°E, April–May and June–August | drier and warmer before the onset: stronger heating of the land draws the monsoon in; wetter: more evaporation; no change before the onset: soil is not the start | |
+| i | wind at 850 hPa over the Arabian Sea (5–20°N 50–70°E, eastward) and across the equator (5°S–5°N 40–55°E, northward); column water of the box | stronger flow from May on: circulation leads; the same flow and more water: moisture leads | years 2–6 have no 850 hPa wind |
+
+**A cause is named only if** one of g, h, i differs clearly *before* the rain does (April–May) and a2 points the same way. Otherwise the answer is "the saved data do not decide it", with the measurement that would.
+
 ## Open questions for the owner
 
 Latest ruling each; history in [open-questions.md](progress/open-questions.md), closed ones in
