@@ -8985,6 +8985,28 @@ useful step would be the authors' definition of the flux, which the paper does n
 
 **Not done:** the cause of the difference. No figure. Full `scripts/check` not run locally (CI runs it).
 
+## 2026-12-22 — P7: item 1, our case against the printed set-up of Merlis & Schneider (branch `p7-item1-paper-setup`, worktree `tcm-wt-physfix3`; docs only) — CHECKPOINT
+
+Step 1 of the ruling on question 230 and item 1. Both papers' set-up sections read afresh; the table is in
+[docs/papers/merlis_schneider2010.md](papers/merlis_schneider2010.md), "Set-up comparison", committed (3214e8c) before any code.
+**Stopped at the checkpoint: two printed differences need more than a small key. No code, no case file, no run.**
+
+- **More than a small key:** the virtual temperature in the dynamics (D6; SPEC.md §9.6 lists it under P11, which needs the owner's go-ahead) and
+  the finite-volume water advection (D7). Question 231.
+- **Small keys, not built:** vertical shortwave path (D1), no ice phase (D2), the exact relation between humidity and vapour pressure (D3), the
+  convection scheme's enthalpy closure (D4), the exponential cutoff filter (D8; its values belong to T85).
+- **By existing keys:** `bl_trigger_rh = 0` (D5; the default 0.85 was active in the old cases) and the averaging window (D9).
+- **Ambiguous in print:** the "additive" gustiness (A1). Question 232.
+- **Sizes, by arithmetic only (no run):** virtual minus actual temperature 3.3 K at 300 K, 80 % humidity and 1000 hPa, 0.03 K at 240 K; D3 1.4 % of the saturation
+  humidity at 300 K. The effect of any difference on the night side or the rain is not known.
+
+**Seen although it was to be avoided:** a text search in the rulings branch for used question numbers printed one line of the entry before the
+ruling (sizes of the shortwave-path and snow differences). It came after the reading, before the table was written; both differences were
+already in the brief, and no row was added or changed because of it. The ruling itself also names the coldest column of the fast case. PR #148 was not opened.
+
+**Not done:** steps 2–6 (deformation radius, keys, cases, runs, figure). Frierson (2007) not read. `docs/progress.md` and `SPEC.md` were read in the parts that
+concern item 1 and §9–§10, not in full; `docs/tuning.md` was only searched. No pull request; `scripts/check` not run (no code changed).
+
 ## 2026-12-21 (4) — P7 item 7 (obliquity): the five runs are not equilibrated; coordinator rulings; all five continued 10 years (branch `p7-item7`, worktree `tcm-wt-physfix2`)
 
 Brief of the coordinating session. The five item 7 runs (`tcm-wt-physfix/out/bench/lin15_def_o{00,23p5,54,60,90}_t21`,
@@ -10472,6 +10494,90 @@ its way except what that relaxation holds back. This agrees with the ruling on q
 
 **In plain language.** Our rule for how fast falling rain dries up was fitted to rain on Earth. It keeps the books right anywhere, but its speed is only trustworthy for water rain in air like ours. On a world with thick air it would dry up too much rain, on one with thin air too little.
 
+## 2026-12-23 (4) — P7: item 1 with the paper's printed set-up, four runs (Merlis & Schneider 2010; branch `p7-item1-paper-setup`, worktree `tcm-wt-physfix3`)
+
+Steps 2–6 of the ruling on questions 230–232. **The status is the coordinator's to write; this entry gives the numbers beside the criteria.** The T42 pair judges;
+T21 stands beside it. By the fixed rule for the night minimum (≥ 237 K, i.e. ~240 K with ±3 K): **fast T42 227.8 K, below it; slow T42 238.5 K, above it.**
+
+### Built (keys general, off by default)
+- `[radiation] sw_path = "vertical"` (D1), `[moisture] phases = "vapour_liquid"` (D2), `saturation = "liquid_exact"` (D3), `[convection] deep_closure = "lengthen_tau_q"` (D4); by
+  existing keys `bl_trigger_rh = 0` (D5) and the window (D9). Each key has a single-column conservation test (`scm/tests_case_keys.rs`). `scripts/regress` against main b9c3a30: PASS, six cases byte-identical.
+- Cases `ms10_{fast,slow}_paper_{t21,t42}.toml`; evaluation `tools/ms10_paper.py`, its steadiness check committed before the first run.
+- Deformation radius against the grid: record in [docs/papers/merlis_schneider2010.md](papers/merlis_schneider2010.md). It decides nothing.
+
+### The runs (`out/item1_paper/`, 4000 days each, days 3500–4000 averaged, all return code 0, none restarted)
+- Binary frozen at fa0f6a2. Wall time: T21 2.7 h (fast) and 2.6 h (slow) on 2 threads each; T42 14.6 h (fast, 4 threads) and 16.9 h (slow, 2 threads).
+- **Time step of the fast T42 run: 10 min instead of 15 min**, ruled after the T21 pair and before that run (case at ba3a0de): the T21 wind (175 m/s) would have given a spectral Courant number of 1.05.
+  Measured in the run: 0.55 at most, wind 138 m/s. **Three other things change with the step; their effect was not measured:** physics and radiation are called every 10 min instead of 15;
+  the time filter (same coefficient each step) acts 144 instead of 96 times a day; the Courant abort (24 steps) acts after 4 h instead of 6 h. The slow T42 run kept 15 min.
+
+### Measured
+Old = `ms10_*_lwms_t21` (days 365–1460 fast, 365–1095 slow). T_s in K, fluxes in W m⁻², rain in mm/day. Extremes are single grid points of the time mean.
+
+| Quantity | old T21 fast | new T21 fast | **new T42 fast** | old T21 slow | new T21 slow | **new T42 slow** | Paper and criterion |
+|---|---|---|---|---|---|---|---|
+| Night minimum T_s | 224.0 (86°S, 0°E) | 213.6 (80°N, 180°E) | **227.8** (88°N, 0°E) | 244.2 (19°S, 129°E) | 238.4 (3°N, 107°E) | **238.5** (15°N, 115°E) | does not fall below ~240 (abstract); pass from 237 |
+| Night mean T_s | 242.4 | 236.7 | 240.3 | 244.9 | 238.9 | 238.9 | fast: poles 240–250; slow: about 250 (Fig. 1, p. 4) |
+| Night area below 237 K / 240 K | 16 % / 40 % | 55 % / 66 % | 14 % / 68 % | – | – | 0 % / 100 % | – |
+| Day maximum T_s | 310.7 (30°N, 276°E) | 316.5 (3°S, 304°E) | 306.2 (29°N, 253°E) | 312.6 (3°S, 270°E) | 308.7 (3°N, 270°E) | 309.3 (1°N, 273°E) | above 300 (Fig. 1); fast maximum near 40° latitude (p. 11) |
+| Global mean T_s | 260.7 | 259.1 | 259.6 | 261.7 | 259.3 | 259.3 | not printed |
+| Absorbed sunlight | 253.0 | 237.3 | 237.5 | 253.0 | 237.3 | 237.5 | not printed |
+| Outgoing longwave, global | 253.0 | 237.3 | 237.4 | 253.0 | 237.3 | 237.5 | not printed |
+| Outgoing longwave, night side | 222.0 | 197.6 | 207.1 | 232.7 | 212.0 | 212.0 | no value taken from the paper |
+| Rain maximum of the map | 46.3 (19°N, 309°E) | 26.7 (3°S, 56°E) | 51.6 (15°S, 287°E) | 234.4 (3°N, 270°E) | 71.9 (3°N, 270°E) | **71.4** (1°S, 276°E) | slow: ≥ 40 around the subsolar point (p. 4, Fig. 2); fast: near 15° latitude (p. 11) |
+| Rain at the substellar longitude, two rows at the equator | 5.3 / 5.1 | 17.6 / 20.1 | 2.7 / 2.9 | 234.4 / 234.3 | 71.9 / 71.9 | 70.1 / 70.2 | – |
+| Global rain | 2.98 | 3.12 | 3.17 | 2.67 | 2.95 | 2.95 | fast about 10 % above slow (p. 11); T42: 7.6 % |
+| Largest equatorial wind, zonal mean [m/s] | 33.7 (σ 0.51) | 93.6 (σ 0.10) | **32.7** (σ 0.43) | 1.8 | 1.8 | 2.0 (σ 0.19) | fast: superrotation in the middle troposphere (p. 11); slow: weak, aloft (p. 7) |
+| T at 500 hPa: standard deviation / range | 9.9 / 44.9 | 18.6 / 64.6 | 10.8 / 59.8 | 0.39 / 6.2 | 0.38 / 4.5 | **0.42 / 4.4** | slow: small above about 750 hPa (p. 8, Fig. 9) |
+| T at 850 hPa: standard deviation / range | 15.3 / 65.7 | 21.1 / 82.2 | 16.0 / 69.4 | 6.1 / 28.0 | 6.0 / 24.4 | 5.9 / 24.6 | – |
+| Net at the top (window) | +0.004 | +0.025 | +0.118 | +0.006 | −0.000 | −0.002 | – |
+| Energy closure, atmosphere (window) | 0.017 | 0.017 | 0.050 | −0.002 | 0.008 | 0.005 | within ±0.3 (SPEC.md §9.5.2) |
+| Largest spectral Courant number | 0.49 | 0.71 | 0.55 | 0.34 | 0.30 | 0.43 | ≤ 0.8 |
+
+**Steadiness (all three conditions):** all four new runs steady. T_s of the two halves −0.21 / −0.01 (T21 fast / slow) and +0.02 / −0.01 K (T42); against days 3000–3500 −0.03 / −0.00 and −0.11 / −0.01 K
+(limit 0.3); net at the top minus closure +0.01 / −0.01 and +0.07 / −0.01 W m⁻² (limit 0.3). Water closure over the whole runs at most 3.4e-4 mm/day. The old runs have too few daily rows to be judged.
+
+### Beside the criteria (T42)
+- **Night minimum, fast: 227.8 K, 9 K below the limit.** It is the row nearest the north pole; the south pole row has 228.4 K. Outside the polar caps the lowest night value is 234.2 K (45–60°), also below 237 K.
+- **Night minimum, slow: 238.5 K**, inside the tolerance but below 240 K; the whole night side lies between 237 and 240 K.
+- **Rain, slow:** 71.4 mm/day beside the substellar point, above 40. **Superrotation, fast:** 32.7 m/s at σ 0.43. **Free-troposphere temperature, slow:** 0.42 K standard deviation at 500 hPa.
+  The paper prints no value for the last two, so they are compared in kind only.
+- **T21 and T42 differ much in the fast case** (night minimum 14 K, equatorial wind 94 against 33 m/s, place of the maxima) **and little in the slow case.** The two fast runs also differ in time step (20 and 10 min).
+
+### Remaining printed differences: listed, not named as causes
+Virtual temperature in the dynamics and in the convective buoyancy (D6), finite-volume vapour advection (D7), exponential cutoff filter above wavenumber 40 (D8), T85 with 30 levels (D10).
+Not printed as a formula, ours kept: the gustiness (A1), the exchange under stable air. The corrections were made together, so no single one can be credited with a change from the old runs.
+
+### Expected, not measured
+The case headers expected less sunlight absorbed in the air and more at the ground away from the substellar point; the split was not evaluated. That absorbed sunlight fell from 253.0 to 237.3 W m⁻² is measured.
+
+### Finding on the old record
+The "precip max 13.1 → 12.1 mm/day at the substellar point" of the slow row in `docs/benchmarks.md` is the largest **zonal mean** (`tools/gray_bench.py`). The map maximum of the same old run is 234 mm/day.
+Its comparison with the paper's 40 mm/day, and "rain maximum low", do not hold. Proposed correction beside the table there; the row is not rewritten.
+
+### Figure (opened): `docs/figures/P7/item1_paper_setup.png`
+T_s and rain after the paper's Figs. 1 and 2, slow left and fast right, T21 above T42. Slow: a uniform night just below 240 K, concentric contours on the day side with 300 K around the substellar point, rain in rings with
+its largest value in the centre; T21 and T42 look alike. Fast T21: one warm tongue on the equator shifted east, rain along the equator, poles below 220 K. Fast T42: two warm lobes near ±30°, a crescent of rain open to the
+east, mild bands at ±60° on the night side, poles below 230 K.
+
+### Code review (medium), two findings, both fixed (aaa5674)
+A cut run could have been called steady by the tool; a restart with snow or sea ice could enter a run without an ice phase, and is now refused (test added). Both after the binary was frozen; neither touches these runs.
+
+### Not done, not known
+- No cause of the cold fast poles is established. The T_s and rain maps are the only figures; no vertical sections like the paper's Figs. 6, 9 and 11, and the jets were not compared.
+- The merge with main brought in new code after the runs; the four runs were not repeated with it. On the merged code `scripts/check` is OK (508 tests passed, 44 ignored) and `scripts/regress`
+  against main PASS (six cases byte-identical).
+- `docs/progress.md` was read in part (the entries on item 1, the rulings, the question headings), `docs/design-decisions.md` in part, `docs/tuning.md` only searched. The PR #148 entry was not opened; while merging, a few lines of
+  question 230 with sizes of its snow term were seen, after all runs had ended.
+- For about two minutes a build and test ran beside the two T21 runs, above the 4 threads allowed for runs and builds together.
+
+### Reproduce
+`toyclim run --config cases/bench/merlis_schneider2010/ms10_fast_paper_t42.toml --out OUT`; `tools/ms10_paper.py OUT [...] [--figure F.png]`.
+
+### In plain language
+We gave our model the set-up printed in the paper as far as small switches allow, and ran a planet that always shows its star the same side, once turning fast and once slowly. The slowly turning planet's night side is about as
+cold as the paper's limit allows, and its rain falls where the paper says. The fast one is still too cold at the poles on the night side, by about 9 K more than the tolerance. Why, these runs do not say.
+
 ## 2026-12-22 (5) — P7 item 2: the T42 run at Earth's rotation is finished; numbers only, no verdict (coordinator; branch `coord-rulings-2026-12-22c`)
 
 Case `ks15_rot1_dt5_p2_t42`, started 2026-12-21 21:53, ended 2026-12-22 17:46: rc 0, 3000 days, 71 593 s on 4 threads, no warnings. Climatology days 1500–3000. `ks15_rot2_dt5_p2_t42` started by itself at 17:46
@@ -10543,7 +10649,7 @@ Four runs, branch `p7-item1-paper-setup` (e8ba0b5, #153), entry 2026-12-23 (4). 
 - **The old slow row of `docs/benchmarks.md`, "rain maximum low", is withdrawn:** its 12–13 mm/day was a zonal mean, not a map maximum.
 
 **Merge order, 2026-12-23:** #153 (`p7-item1-paper-setup`, head e8ba0b5) to the merger session: merge commit, branch kept. Checked: both CI checks green; the model's new keys (`sw_path`, `phases`, `liquid_exact`, `deep_closure`) are off by default, six regression cases byte-identical by the worker's run; no default, criterion, SPEC.md or tuning file changed.
-The open status cells in its `docs/benchmarks.md` are filled by the coordinator from the ruling above after the merge.
+The open status cells in its `docs/benchmarks.md` are filled from the ruling above (done). Merged as 6cb0fa2, main's check passed.
 
 ## Open questions for the owner
 
@@ -10569,6 +10675,23 @@ Latest ruling each; history in [open-questions.md](progress/open-questions.md), 
     limitation, the machine free for the planets, vegetation steps 8–10 stay paused.
     A tuning, (a) or (b), makes these be done again: the coupled chain, the showcase year, the station tables, the vegetation jumps. Not part of it, recorded only: evaporation of convective rain or another convection scheme, land surface without vegetation, the day-night range. The climate sensitivity (4.91 K) is measured afterwards, not tuned.
     Nothing is started.
+
+231. **P7 item 1: two printed differences are not small keys** (entry "2026-12-22 — P7: item 1, our case against the printed set-up").
+    O'Gorman & Schneider (2008) print the virtual-temperature effect and a finite-volume scheme for water vapour; Merlis & Schneider refer to them for
+    all details but the radiation. Ours has neither; the first is a change of the dynamical core that SPEC.md §9.6 puts under P11. Options:
+    (a) correct the small differences together, list these two as known differences, and run the four runs as ruled (**proposed**; it amends
+    ruling 1 of 2026-12-22, "all printed differences", and has to be fixed before any run); (b) the owner allows the virtual temperature as a key first,
+    then one step with everything but the advection; (c) no paper case. In (a) and (b) the filter (D8) also needs a word: proposed as listed with
+    the resolution, because its cutoff at wavenumber 40 cannot act at T21.
+    **Ruled 2026-12-22 (coordinator): (a).** Corrected together: D1, D2, D3, D4, D5 (`bl_trigger_rh = 0`), D9 (4000 days, the last 500 averaged, for all
+    four runs). Listed, not corrected: D6 (P11, owner only), D7, D8, D10. Keys general, off by default, bitwise neutral when off, each with
+    a single-column conservation test before 3-D. If the closure of D4 cannot be written from the two papers it moves to the list (it can). A T42 run of more
+    than 24 h is reported before it starts; the window is not shortened. The T42 pair judges, criteria unchanged; no change after the runs, no extra run.
+
+232. **P7 item 1: how to read "an additive gustiness term of 1 m s⁻¹ in surface velocities"** (same entry). Ours adds it in squares, (u² + v² + 1)^½;
+    the word "additive" may also mean |v| + 1, which raises the exchange speed by 41 % at 1 m/s and 9 % at 10 m/s. The papers print no formula.
+    **Proposed:** keep ours and list it, since a form that is not printed is not matched; to be fixed before any run.
+    **Ruled 2026-12-22 (coordinator): keep our gustiness form; list it.**
 
 235. **P7, question 168 (a): is the clouds' longwave contrast the cause of the warm poles at 54°, or their consequence?** (for the coordinator; entry
     2026-12-22 (4)). In the annual-mean account of the 54° run (not equilibrated) insolation, albedo and transport do not favour warm poles; the clouds' longwave effect (+27 W m⁻²,
