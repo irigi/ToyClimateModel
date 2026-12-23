@@ -39,7 +39,8 @@ Second ruling (2026-12-17): one corrected fit, **passes with 12 terms**; screen 
 Owner rulings of 2026-12-17 (step 5 order): the MACv2 aerosol stays off; **both shortwave keys stay on, one model for Earth and
 exoplanets, no fallback** (a rain row that cannot be met is recorded NOT MET for the owner); the winner's T42 gate run may start
 without waiting (not an adoption). **Known limitation:** the Yang et al. (2013) case's planetary albedo (about 0.40 against
-0.48) is not tuned. **PR #65** (clouds that carry their own water, key off) stays an unmerged draft until after the final Earth run.
+0.48) is not tuned. **PR #65** (clouds that carry their own water, key off) stays an unmerged draft until after the final Earth run
+(owner, 2026-12-23: it may join the preparation of 23–26 December on its conditions, entry "2026-12-23 (8)").
 **Owner answer to checkpoint 4 (2026-12-18):** the gate run of x81 kept H1–H3 and N1 (rain 3.386 mm/day, net TOA +3.15),
 so **both shortwave keys and the x81 cloud knobs are the model defaults** (c7d21f0; the Sun stays a case input, TSIS-1 in the
 Earth cases). Slab pair and coupled run running; checkpoint after the slab pair. **Earth is frozen for the other sessions
@@ -10657,6 +10658,125 @@ further south from the Sahara than observed, and grows in the south-west US, eas
 
 **In plain language.** With evaporating rain the model Earth has between about one half and nine tenths more desert, depending on which years are compared; that is closer to the real amount, and most of the new desert is where deserts are. Some is not: the Sahara reaches a little too far south. Inner Asia's deserts are still missing. The difference between day and night does not change: it is still about 3 degrees too small.
 
+## 2026-12-22 (5) — P7 item 2: the T42 run at Earth's rotation is finished; numbers only, no verdict (coordinator; branch `coord-rulings-2026-12-22c`)
+
+Case `ks15_rot1_dt5_p2_t42`, started 2026-12-21 21:53, ended 2026-12-22 17:46: rc 0, 3000 days, 71 593 s on 4 threads, no warnings. Climatology days 1500–3000. `ks15_rot2_dt5_p2_t42` started by itself at 17:46
+(limit 30 h). **The verdict waits for that run and follows the ruling on question 166, unchanged.**
+- **Health:** spectral Courant 0.211 at most; energy closure +0.024 W m⁻² (4 Ω_E: +0.38), water −5e-7 mm/day.
+- **Steady:** `tools/equilibrium.py --years 4` over the last four years (daily rows; the run covers 8.2 years, so the usual ten are not possible): T_s trend −0.017 K/yr (limit 0.02), net TOA − closure residual −0.003 W m⁻² (limit 0.3).
+  The trend is close to its limit; the four 375-day means of T_s are 294.37, 294.35, 294.37, 294.31 K.
+- **Measured** (`tools/gray_bench.py`, beside the finished 4 Ω_E run read by the same tool):
+
+| T42 | equator − pole, rows / bands | global T_s | jets per hemisphere at σ 0.19 | Hadley edge | ψ max |
+|---|---|---|---|---|---|
+| Ω_E | 41.6 / 36.3 K | 294.3 K | one: 29.3°, 41.8 m/s | 25.2° | 16.9 × 10¹⁰ kg/s |
+| 4 Ω_E | 59.6 / 53.0 K | 298.5 K | two: 15.3° 18.2 m/s, 48.8° 11.7 m/s | 14.9° | 4.8 × 10¹⁰ kg/s |
+
+- **To be used by the verdict:** the paper's jet at 200 hPa read off Fig. 1b is about 32° ± 4° (question 166 (b)); at T21 the model had 36.0°.
+
+**Not done:** no figure, no change to a case, a criterion or a default.
+
+## 2026-12-23 — P7: evaporation of falling rain, the result checked and accepted: "Main cause"; the monsoon is mostly a shift (coordinator; branch `coord-rulings-2026-12-22c`)
+
+Checked against `rain-evaporation` at bf0f09c, pushed: exit 0, 1095.75 days, no warnings; the scoring rule untouched since the start (the one later change before the start adds a printout). I ran the scoring again: the same numbers.
+
+**Ruled: the verdict stands as the fixed rule gives it, "Main cause".** Rain of the driest class below 60° 181 mm/yr (limit 233), rainless-day humidity +0.017 (limit +0.024), 0.72 ± 0.11 of the excess gone. One run, two scored years, prescribed sea surface. The key stays off; the default is the owner's decision.
+
+**The monsoon, looked at by me after the result (enters no rule).** June–August rain [mm/day], from the saved monthly maps:
+
+| | test | control | saved years 2–3, 2–6 | GPCP |
+|---|---|---|---|---|
+| India, 10–25°N 70–90°E (the box of the P5 row) | 24.3 | 12.5 | 15.3, 15.4 | 8.8 |
+| south of it, 0–10°N 60–100°E | 5.2 | 9.6 | 9.0, 9.3 | 5.0 |
+| east of it, 10–25°N 90–112°E | 16.1 | 18.6 | 21.1, 19.9 | 10.8 |
+| all of it, 0–30°N 60–112°E | 11.5 | 10.8 | 11.7, 11.5 | 6.7 |
+
+- Over the whole region the rain hardly changes; it is 1.6 to 1.7 times GPCP in every run. With evaporation more of it falls over India and less south and east of it. So "the monsoon doubles" holds for the box, not for the region. The rain excess over South Asia is older than the key.
+- Error of the global seasonal rain map against GPCP (rms, mm/day), test, control, saved years: June–August 2.40, 2.62, 2.41, 2.31; December–February 1.77, 2.11, 1.82, 1.79. The control is one year and the test two, so only the comparison with the saved years is fair: no clear change.
+- The cause of the shift is not known.
+
+**Next (worker of the rain line), no new 3-D run:** the PR of `rain-evaporation`, off by default; then, from the saved years only, why the summer rain moves onto India (new question 144 if one is needed).
+
+**Ruled after the advisor's advice (same night):** the default of the key goes to the owner together with question 146, not alone: switching it on changes the whole Earth (albedo, outgoing radiation, clouds, convective share), so it would be the first step of a new Earth tuning. Before that question is put: the monsoon analysis above (with the
+other summer monsoons, the moisture import and the daily rain), and a paragraph from the sources on which atmospheres the formula and its k_e are valid for. Neither needs a run. k_e is not adjusted outside a logged Earth tuning. No benchmark is run with the key on before the owner decides.
+
+**Merge order, 2026-12-23:** #151 (`rain-evaporation`, head ab37336) to the merger session: merge commit, branch kept. Checked: both CI checks green; in the model only the new scheme, off by default; no default, criterion, SPEC.md or tuning file changed. The South Asia numbers above were reproduced by the worker with its own code.
+#151 merged the same night as f2b86e5, main's check passed.
+
+**Ruled, the summer rain over India (branch `south-asia-rain`, dcd1527; plan committed at 8f153b5 before the numbers): accepted, the saved years do not decide the cause.** The extra rain (+9.6 ± 1.3 mm/day) is imported moisture, not local recycling; an earlier onset is not supported (two dates on each side); no sign of storms of single cells; of the four other summer monsoons West Africa
+gets clearly less rain, nearer to GPCP, Central America probably, and two are not separable: India is the exception. (Corrected 2026-12-23 after the code review of #152: before it, the onset stood here as excluded and Central America as clear.) The deciding runs (pairs from 1 May; the key on only inside or outside the box) are **not ordered**: the switch's verdict does not hang on them, and the monsoon belongs to a tuning, if the owner orders one. It is listed as an open cost of the key.
+
+**Ruled, the range of the formula (same branch, ffd6d94, entry 2026-12-23 (3)): accepted; it goes into the text of question 146.** The bounds and budgets of the scheme hold on any planet; its rate is an Earth fit: by the worker's own estimate it evaporates about three times too little at 0.1 bar and about eight times too much at 10 bar (column loss, one drop size). At weak gravity
+even the direction of the error is open: it depends on how the drop size changes (corrected after the code review of #152; "a quarter too little" stood here). Since there is one general model, a default "on" would also act on such planets. The owner is therefore to be shown, beside "on" and "off", that a published form with air density, diffusivity and heat conduction exists (Abel and Boutle, IFS documentation Cy41r2, part IV, eqs. 7.71–7.76). It is not ordered.
+The "Main cause" verdict is about Earth and is not touched. Known slip, left in the log: the row of 2026-11-21 in `docs/tuning.md` links another paper of the same author for Frierson (2007); the paper is doi:10.1175/JAS3935.1.
+
+**Merge order, 2026-12-23:** #152 (`south-asia-rain`, head b77875c) to the merger session: merge commit, branch kept. Checked: both CI checks green; a comment in one Rust file, two analysis scripts and progress entries; no code of the model, default, criterion, SPEC.md or tuning file changed. Merged the same night as 2a007f1, main's check passed.
+
+## 2026-12-23 (5) — P7 item 1 judged with the paper's printed set-up: fast NOT MET, slow MET (coordinator; branch `coord-rulings-2026-12-22c`)
+
+Four runs, branch `p7-item1-paper-setup` (e8ba0b5, #153), entry 2026-12-23 (4). The T42 pair judges, by the criteria fixed before the runs. All four ended with code 0 and are steady. I computed the deciding numbers again from the saved maps with my own few lines: the same.
+
+| T42 | night minimum T_s (≥ ~240 K, ±3 K: pass from 237) | rain maximum (slow: ≥ 40 mm/day at the substellar point) | in kind | status |
+|---|---|---|---|---|
+| fast (Ω_E) | **227.8 K** | 51.6 mm/day near 15° (paper: near 15°) | superrotation aloft 32.7 m/s: yes | **NOT MET** |
+| slow (Ω_E/365) | **238.5 K** | 71.4 mm/day beside the substellar point | weak temperature gradients aloft, 0.42 K at 500 hPa: yes | **MET** |
+
+- **Item 1 stays one counted failure**, now with the paper's own set-up as far as small keys carry it, and at T42. The number of counted failures of P7 does not change.
+- The slow case passes only through the tolerance: its whole night side is between 237 and 240 K. It is not to be quoted as "above 240 K".
+- The fast case is not only a matter of the pole row: outside the polar caps the lowest value is 234.2 K, and 14 % of the night side is below 237 K.
+- T21 is not good enough for the fast case (213.6 K against 227.8 K at T42; the time step differs too). The slow case is the same at both.
+- Not known: the cause. Listed, not corrected: virtual temperature (P11, the owner's), finite-volume vapour advection, the filter, T85 L30. No further run is ordered.
+- **The old slow row of `docs/benchmarks.md`, "rain maximum low", is withdrawn:** its 12–13 mm/day was a zonal mean, not a map maximum.
+
+**Merge order, 2026-12-23:** #153 (`p7-item1-paper-setup`, head e8ba0b5) to the merger session: merge commit, branch kept. Checked: both CI checks green; the model's new keys (`sw_path`, `phases`, `liquid_exact`, `deep_closure`) are off by default, six regression cases byte-identical by the worker's run; no default, criterion, SPEC.md or tuning file changed.
+The open status cells in its `docs/benchmarks.md` are filled from the ruling above (done). Merged as 6cb0fa2, main's check passed.
+
+**Merge order, 2026-12-23:** #154 (`rain-evap-koeppen`, head a3be6d0) to the merger session: merge commit, branch kept. Checked: both CI checks green; two Python files, a figure and a progress entry; the numbers reproduced by me before the review, unchanged since. No code of the model, default, criterion, SPEC.md or tuning file changed.
+
+## 2026-12-23 (7) — P7 item 2: the T42 rotation sweep is complete; measured, not closed: three gaps in the wording go to the owner (coordinator; branch `coord-rulings-2026-12-22c`)
+
+`ks15_rot2_dt5_p2_t42` ended 2026-12-23 16:53: rc 0, 3000 days, 83 198 s on 4 threads by the clock (65 300 s by the program; the computer slept 09:49–14:47), no warnings. Climatology days 1500–3000.
+- **Health:** spectral Courant 0.192 at most, vertical 0.349, 0 steps above a limit; energy closure +0.13 W m⁻², water 4e-5 mm/day.
+- **Steady:** `tools/equilibrium.py --years 4`: T_s trend −0.0055 K/yr (limit 0.02), net TOA − closure residual −0.000 W m⁻² (limit 0.3). Four years, not the usual ten, as at Ω_E; 4 Ω_E by the accepted substitute.
+- **Measured** (`tools/gray_bench.py`; paper values are readings of KS15's figures, quoted in the case headers before the runs):
+
+| T42 | equator − pole, rows (KS15) | jets per hemisphere, σ 0.19 (KS15) | Hadley edge (KS15) | ψ max, 10¹⁰ kg/s |
+|---|---|---|---|---|
+| Ω_E | 41.6 K (≈ 40) | 1: 29.3°, 41.8 m/s (1) | 25.2° (≈ 25°) | 16.9 |
+| 2 Ω_E | 48.1 K (≈ 47) | 1: 20.9°, 30.0 m/s (2) | 17.9° (≈ 18°) | 10.1 |
+| 4 Ω_E | 59.6 K (≈ 59) | 2: 15.3° and 48.8°, 18.2 and 11.7 m/s (≈ 3) | 14.9° (≈ 13°) | 4.8 |
+
+**Ruled (coordinator, by question 166's rule):** equator − pole rises and the Hadley cell narrows at every step, at one resolution: both clauses MET. At Earth's rotation equator − pole (+1.6 K), the jet number and the Hadley edge are inside ±3 K / ±3°. The jet latitude is **not comparable**, as fixed before the run: 29.3° against 32° differs by 2.7°, less than the reading error of 4°.
+**Not ruled: item 2 stays open**, neither MET nor NOT MET. A fresh reader who was not told my view found three places where the written rule does not decide; settling them words a criterion, which is the owner's (question 169).
+
+**Weaknesses, whatever the answer.**
+- The rise in jet number rests on one step. At 2 Ω_E our second jet is only a shoulder at σ 0.19; a separate maximum near 38° appears from σ 0.27 down. The level of the rule is not changed after the result.
+- T42 covers 1 to 4 Ω_E. In the T21 run at Ω_E/4 the same tool counts two maxima (58.1°, and 2.8°, which is equatorial superrotation), so the raw count does not rise over the whole range 1/8 to 4.
+- Our jet at Ω_E is 41.8 m/s; the paper's text says about 30. Speed is not among the values of ruling 166.
+- T_s at Ω_E drifts −0.017 K/yr, close to the limit. Gravity and S0 were run at T21 only; S0 600 → 1000 falls 4.8 K where the paper's curve reads +1 K.
+
+**Figure** `docs/figures/P7/ks15_t42_sweep.png`, opened: rows Ω_E, 2 Ω_E, 4 Ω_E. Left, the tropical cells narrow and weaken downwards, one jet marked per side in the first two rows and two in the third. Right, the poleward eddy momentum flux moves equatorward and weakens. Bottom, the three T42 points lie on KS15 Fig. 8a within 2 K; the T21 points lie above it at 2 and 4 Ω_E.
+
+**Merge record:** #154 merged as 12581af, the main version's checks passed. **Merge order given:** this branch's own pull request (records and one figure only), to the merger session once its checks are green.
+**Not done:** no further run, no change to a case, a criterion or a default.
+
+## 2026-12-23 (8) — Owner's decisions on questions 169 and 146: item 2 MET on the generous reading; three days of preparation ordered (coordinator; branch `coord-rulings-2026-12-22c`)
+
+**Question 169, owner: P7 item 2 is MET.** Jets 1, 1, 2 count as a rise (never falling, higher at the end). The jet latitude stays "not comparable" and the item may pass without it. The trend with atmospheric mass is counted once, in item 9 only.
+**To stand beside the verdict, by the owner's order: this is the generous reading; the jet result rests on a single step, and the jet position was not compared.** Failed benchmarks stay four (items 1, 7, 9 and THAI Ben 1); P8 stays not accepted.
+
+**Question 146, owner: option (a) starts.** At most three days, from 2026-12-23 17:00 to **2026-12-26 17:00**. Earth stays frozen, no default changes, nothing is tuned.
+- **General rain evaporation:** judged on Earth by the same rule, limits and control as the finished pair, no constant adjusted. Which of its constants are still Earth fits is written down.
+- **Cloud prototype #65** may join if it passes its column tests and a one-year Earth check inside the same three days. If not, it goes back to waiting and the tuning question comes to the owner without it. This replaces, for these three days, the ruling that it waits until after the final Earth run.
+- **The tuning is a separate decision of the owner**, brought after the three days with whatever is ready. It is not started before.
+
+**How it is carried out (coordinator).**
+- Two workers, each in its own folder and branch from main: rain evaporation in `tcm-wt-maps` (questions 144, 145), cloud water in `tcm-wt-fable-cloudwater` on a new branch, #65's own branch untouched until the check is judged (questions 147, 148).
+- Threads: 4 for each long run, 4 for each worker's builds and tests; never above 16 in all.
+- The rain worker writes down, before any 3-D run, every constant with its source and whether it is an Earth fit; whether the fall speed contains gravity and air density; and whether the source's equations can be driven by a flux of rain without a closure of our own. **If a closure has to be invented, it stops and reports.** The verdict rule, its limits and the control year are those of "Question 142 (ii)", unchanged.
+- The cloud worker brings the pass rule of the one-year check to the coordinator **before the year starts**; it is fixed here first. The untuned prototype is known to be too bright on Earth, so the rule has to say what counts as a pass without tuning.
+- No run is added after a result is seen. Neither scheme is run on an exoplanet benchmark in these days. The two are not combined in one run without a ruling.
+
 ## Open questions for the owner
 
 Latest ruling each; history in [open-questions.md](progress/open-questions.md), closed ones in
@@ -10671,10 +10791,25 @@ Latest ruling each; history in [open-questions.md](progress/open-questions.md), 
     (2 h 20 min on 4 threads), continued from this one, and read the mean; **(c)** reject it. (ii) This control's ratio to GPCP is 2.70, below the pair's limit of 2.8 before anything is changed, so the limits must be set again, relative to the control.
     My recommendation was: (b), and the same two years for the run with rain evaporation, with the limits as a fraction of the control's rain: two years also halve the variance of the pair's difference. **Ruled 2026-12-22 (coordinator, PR #145): (i) (a),
     an ordinary year, the readings are final; no second control year. (ii) The pair has a new rule: PR #145, section "Question 142 (ii)".**
-146. **For the owner: is a new Earth tuning to be ordered?** (entry "2026-12-22 — Coordinator rulings at the handover"; the list is "The frozen Earth's known limitations").
-    The frozen Earth rains about 1.5 times the observed amount at the station cells, is too sensitive to CO₂ and has too little cloud. Vegetation steps 8–10 and further scoring wait for
-    this decision. Advice so far (advisor and both coordinators): decide after the night-side budget of benchmark item 1 and the dry-land rain measurement, because either may point to
-    general physics that a tuning would have to follow. Options will be written here with those numbers. Nothing is started.
+169. **For the owner: how is item 2 (Kaspi & Showman rotation sweep) to be read in three places?** (entry "2026-12-23 (7)"; put to the owner on 2026-12-23.)
+    (a) "Number of jets … increase with rotation rate": is 1 → 1 → 2 an increase (never falling, higher at the end), or must it rise at every step?
+    (b) The jet latitude at Earth's rotation is "not comparable" by the rule fixed beforehand. May item 2 be closed without it?
+    (c) SPEC.md's item 2 also asks that equator − pole falls with atmospheric mass. That fails (40.0 → 40.1 K at 1 → 3 bar) and is already counted as item 9. `docs/benchmarks.md` says it is not counted twice, but no owner ruling for that was found. Is it counted once, in item 9 only?
+    Yes to all three: item 2 is MET, failures stay four (items 1, 7, 9 and THAI Ben 1). No to (a) or (c): NOT MET, five. No to (b): it stays open. P8 stays not accepted in every case (more than two failures).
+    Coordinator's recommendation: yes to all three, with the weaknesses of the entry recorded beside the verdict.
+    **Closed. Owner, 2026-12-23: yes to all three; item 2 MET, the generous reading, written beside the verdict** (entry "2026-12-23 (8)").
+
+146. **For the owner: is a new Earth tuning to be ordered, and from which physics?** (entries 2026-12-23 on rain evaporation; the list is "The frozen Earth's known limitations"; put to the owner on 2026-12-23.)
+    **What is known.** With evaporation of falling rain (published formula, three test years, nothing retuned): rain on the driest land below 60° 349 → 181 mm/yr (GPCP 116), verdict "Main cause". Desert area 18.8 million km² against 10.3 to 12.6 without it (28.0 in Beck et al. 2018; observed temperature and GPCP rain through the same code: 18.9); 59 %
+    of the observed desert found against 36 to 43 %; 87 % of the model's desert in the right place against 95 to 99 %; main climate classes 0.756 against 0.711 to 0.738 (branch `rain-evap-koeppen`, c668ae1). The deserts of inner Asia stay missing. Day-night range unchanged (−3.0 K at 35 stations). Costs: far more summer rain on India
+    (24 mm/day, 12 to 15 without, GPCP 9), convective rain doubled over the globe, Sahara and south-west US below GPCP on two years. The formula's rate is an Earth fit: by our own estimate about 3 times too little at 0.1 bar, 8 times too much at 10 bar.
+    **Options.** **(a) Prepare first, then tune once (recommended by coordinator and advisor).** At most three days of preparation, Earth frozen meanwhile: a form of rain evaporation with air density, diffusivity and heat conduction, off by default, column tests, then three test years judged by the same rule, limits and control as the finished pair, no constant adjusted;
+    which of its constants stay Earth fits is written down. Cloud water (#65) joins only if it passes its column tests and a one-year Earth check in the same three days; this sub-choice reopens the owner's ruling that #65 stays a draft until after the final Earth run. At the end the owner gets the tuning itself, with its rule, as a second
+    decision, with whatever is ready. **(b) Tune now** with the present formula and the existing cloud knobs: the last tuning with its coupled runs took from 2026-12-16 to 2026-12-21; an Earth-only rate in the general model, and a second tuning when cloud water comes. **(c) Not now:** Earth stays frozen and scored, wet deserts a listed
+    limitation, the machine free for the planets, vegetation steps 8–10 stay paused.
+    A tuning, (a) or (b), makes these be done again: the coupled chain, the showcase year, the station tables, the vegetation jumps. Not part of it, recorded only: evaporation of convective rain or another convection scheme, land surface without vegetation, the day-night range. The climate sensitivity (4.91 K) is measured afterwards, not tuned.
+    Added after the code review of #154: misplaced desert grows from 0.2–0.4 to 2.4 million km² (multi-year means; single years 0.5 and 0.6 to 1.9 and 2.6).
+    **Owner, 2026-12-23: option (a), at most three days, #65 may join on its conditions; the tuning comes back as a separate decision** (entry "2026-12-23 (8)"). Open until then.
 
 231. **P7 item 1: two printed differences are not small keys** (entry "2026-12-22 — P7: item 1, our case against the printed set-up").
     O'Gorman & Schneider (2008) print the virtual-temperature effect and a finite-volume scheme for water vapour; Merlis & Schneider refer to them for
@@ -10905,7 +11040,7 @@ Latest ruling each; history in [open-questions.md](progress/open-questions.md), 
     sweep; it stays open, neither MET nor NOT MET, until T42 runs at Ω_E and 2 Ω_E (approved, started) judge the
     rotation trend at one resolution; (b) "values at Earth parameters" covers equator − pole, the jets (number and
     latitude) and the Hadley edge, each against the paper's same quantity; the equilibrium substitute is accepted, new
-    runs write daily diagnostics.** Open until the T42 sweep is judged. Jet latitude: the same quantity is KS15 Fig. 1b
+    runs write daily diagnostics.** The sweep is complete and item 2 closed as MET by the owner (2026-12-23, question 169). Jet latitude: the same quantity is KS15 Fig. 1b
     at 200 hPa, ≈ 32° (±4°), not Fig. 6a (≈ 27°, the jet core) or §2.2 (45°) (`docs/benchmarks.md`, section
     "Question 165").
     Asked: **Item 2 (Kaspi & Showman sweeps): proposed MET; may it be closed?** (entry "2026-12-21 — P7: question 165 written
@@ -10923,7 +11058,7 @@ Latest ruling each; history in [open-questions.md](progress/open-questions.md), 
     rulings on questions 160–165 recorded").
     **Done 2026-12-21** (entry "2026-12-21 — P7: question 165 written up"): T42 equator − pole 59.6 K (paper ≈ 59), two
     jets per hemisphere (15.3°, 48.8°), Hadley edge 14.9°. Equilibrium substitute accepted (ruling on 166). Item 2 stays
-    open, waiting for the T42 sweep (question 166).
+    closed: MET on the generous reading (owner, 2026-12-23, question 169).
     **Item 2, 4 Ω_E at T42: the full run is ≈ 44 h** (docs/benchmarks.md, item 2). The jet count is not resolved at
     T21 (one jet per hemisphere; KS15 Fig. 5 several). The 30-day T42 timing (dt 5 min, 2 threads) took 1 572 s, no
     abort, largest Courant 0.35. 3000 days (spin-up 1500 + mean 1500, as KS15) would take ≈ 44 h on 2 threads,
