@@ -10526,6 +10526,22 @@ The "Main cause" verdict is about Earth and is not touched. Known slip, left in 
 
 **Merge order, 2026-12-23:** #152 (`south-asia-rain`, head b77875c) to the merger session: merge commit, branch kept. Checked: both CI checks green; a comment in one Rust file, two analysis scripts and progress entries; no code of the model, default, criterion, SPEC.md or tuning file changed. Merged the same night as 2a007f1, main's check passed.
 
+## 2026-12-23 (5) — P7 item 1 judged with the paper's printed set-up: fast NOT MET, slow MET (coordinator; branch `coord-rulings-2026-12-22c`)
+
+Four runs, branch `p7-item1-paper-setup` (e8ba0b5, #153), entry 2026-12-23 (4). The T42 pair judges, by the criteria fixed before the runs. All four ended with code 0 and are steady. I computed the deciding numbers again from the saved maps with my own few lines: the same.
+
+| T42 | night minimum T_s (≥ ~240 K, ±3 K: pass from 237) | rain maximum (slow: ≥ 40 mm/day at the substellar point) | in kind | status |
+|---|---|---|---|---|
+| fast (Ω_E) | **227.8 K** | 51.6 mm/day near 15° (paper: near 15°) | superrotation aloft 32.7 m/s: yes | **NOT MET** |
+| slow (Ω_E/365) | **238.5 K** | 71.4 mm/day beside the substellar point | weak temperature gradients aloft, 0.42 K at 500 hPa: yes | **MET** |
+
+- **Item 1 stays one counted failure**, now with the paper's own set-up as far as small keys carry it, and at T42. The number of counted failures of P7 does not change.
+- The slow case passes only through the tolerance: its whole night side is between 237 and 240 K. It is not to be quoted as "above 240 K".
+- The fast case is not only a matter of the pole row: outside the polar caps the lowest value is 234.2 K, and 14 % of the night side is below 237 K.
+- T21 is not good enough for the fast case (213.6 K against 227.8 K at T42; the time step differs too). The slow case is the same at both.
+- Not known: the cause. Listed, not corrected: virtual temperature (P11, the owner's), finite-volume vapour advection, the filter, T85 L30. No further run is ordered.
+- **The old slow row of `docs/benchmarks.md`, "rain maximum low", is withdrawn:** its 12–13 mm/day was a zonal mean, not a map maximum.
+
 ## Open questions for the owner
 
 Latest ruling each; history in [open-questions.md](progress/open-questions.md), closed ones in
