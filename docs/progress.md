@@ -10839,12 +10839,12 @@ UM columns without N₂–N₂ against the UM's 9-band file: −0.3 and +1.2; RR
 | OLR | 165.3 / 172.4 (**−7.1**) | 233.6 / 255.2 (−21.6) | 97.0 / 89.6 (+7.4) |
 | down at the ground | 85.8 / 52.0 (**+33.8**) | 100.3 / 66.3 (+34.0) | 71.3 / 37.8 (+33.6) |
 
-Heating: we cool the troposphere about twice as fast (night, 700 hPa: −1.15 against −0.62 K/day; day −0.79 against −0.54) and the air above 50 hPa 3 to 10 times too slowly (2 hPa, night: −0.11 against −0.98).
+Heating: we cool the troposphere about twice as fast (night, 700 hPa: −1.15 against −0.62 K/day; day −0.79 against −0.54) and the air above 50 hPa 3 to 14 times too slowly (2 hPa, night: −0.11 against −0.98).
 Temperature dependence, isothermal column, share of the ground's emission sent back down, ours / reference: 180 K 0.52 / 0.26; 220 K 0.46 / 0.27; 260 K 0.41 / 0.27; 300 K 0.39 / 0.27, i.e. +15 W m⁻² at 180 K and +54 at 300 K.
 **So the error is that of dry air, not of cold air:** it is there at every temperature, relatively largest in the cold. Cause in the scheme: the dry terms are a constant absorption over all wavelengths outside 8–14 µm, fitted only to columns with vapour; dry N₂ + CO₂ is transparent over most of that range. The published models' own columns say the same: our scheme sends 23 to 60 W m⁻² more to the ground than theirs.
 
 *B. N₂–N₂* on our columns: downward +15.5 W m⁻² (day +16.7, night +14.5); OLR +0.8 on the globe (day −2.5, night +4.1, because the warm air above the cold ground radiates). Ours has no term for it; through the fit to RRTMG part of it is contained in the dry constants, and the sum is far too large already. ExoCAM and LMD-G have it, ROCKE-3D and the UM do not (Turbet et al., Table 3).
-With it the two would send about 10–18 W m⁻² more to the ground, so their nights are probably too cold for the protocol (expected, not measured).
+With it the two would send about 16–17 W m⁻² more to the ground (on their own columns), so their nights are probably too cold for the protocol (expected, not measured).
 
 *D. The 4.8 K, and the 11.8 K to the models' mean (216.5 K).*
 - Starlight: we absorb 1.6 to 5.3 W m⁻² more: **0.5 to 1.8 K, mean 1.2 K** (exact split). Our air absorbs 21.8 W m⁻² of it against 9.8 to 15.0 in the models; blackbody or absorption is not separated. By the plan (limit 1 K, 2.4 K): undecided, small.
