@@ -10391,6 +10391,51 @@ outside both of them and the difference is more than three times the larger of t
 
 **A cause is named only if** one of g, h, i differs clearly *before* the rain does (April–May) and a2 points the same way. Otherwise the answer is "the saved data do not decide it", with the measurement that would.
 
+### Result (computed after the plan above was pushed, commit 8f153b5; `tools/monsoon_shift.py`, all numbers in `out/monsoon_shift.txt`, not in git)
+**The saved data do not decide the cause.** By the rule above no cause is named. What they do show, test (years 8, 9) against the years without the key:
+
+**a1, where the water comes from (clear).** June–August, mm/day; without the key: years 2–3, 4–6, 7 (view), 7 (control).
+| | rain: test | without the key | rain − evaporation at the ground: test | without the key |
+|---|---|---|---|---|
+| India | 24.5 24.2 | 15.3 15.5 13.8 12.5, **clear** | 17.6 17.2 | 8.3 8.7 7.2 5.8, **clear** |
+| south of it | 4.9 5.3 | 9.0 9.4 10.0 9.6, **clear** | 0.4 0.5 | 3.0 3.4 3.4 3.5, **clear** |
+| east of it | 13.1 18.9 | 21.1 19.0 20.5 18.6, not separable | 8.1 13.6 | 15.1 13.3 14.2 12.7, not separable |
+| whole | 11.0 11.9 | 11.7 11.4 11.3 10.8, not separable | 5.8 6.7 | 6.0 5.8 5.4 5.0, not separable |
+
+India's extra 9.6 ± 1.3 mm/day is **all imported moisture** (+9.5); evaporation at its ground does not change (6.9 against 6.6–7.1). So local recycling is excluded. The neighbours lose about as much as India gains: south −6.3 and east −3.8, counted in mm/day over the India box (the boxes east and India share the column at 90°E).
+Evaporation from the ground and sea falls clearly in the south (−1.5), the east (−0.8) and the whole region (−0.5).
+
+**a2, wind or moisture: not usable.** The edges add up to the exact import within −8 and +12 % in the test years but to +56 % in the control year, outside the 25 % set above (18 times a season, zonal wind rebuilt from three levels). For the record only: the change is mostly wind on old moisture (+4.9 of +7.0), through the south and
+north edges; the same sign at 850 hPa (+2.8 against +0.5).
+
+**b, other summer monsoons: none gets wetter.** West Africa 6.9 and 6.8 against 7.8–8.5 (clear, GPCP 7.3), Central America 8.5 and 8.6 against 9.3–9.9 (clear, GPCP 8.3); South America 6.5 and 6.0 against 6.2–7.1 (GPCP 8.1) and northern Australia 3.2 and 6.2 against 4.6–9.5 (GPCP 7.1) not separable, both lower. Two of four are clear, so neither
+outcome of the plan is met in full. The usual answer is less rain; **India is the exception**, not an example of a general effect.
+
+**c, daily rain (indication).** Days above 50 mm bring 53 and 50 % of the season's rain in the box against 35 and 35 %; they are 16 and 14 % of the cell-days against 6 and 5 %. The rain on the other days rises too (11.6 and 12.1 against 8.9 and 8.2 mm/day). The heavy rain falls in **wide areas** (≥ 6 cells: 63 and 62 % of it, against 35 and 44 %, itself not
+separable by the rule), single cells bring 10–12 % (17–26 %). The ascent on those days is not stronger (−0.62 and −0.54 Pa/s at 500 hPa against −0.79 and −0.70; divergence 3.3 and 3.4 against 4.1 and 3.8 × 10⁻⁵ s⁻¹). So: more frequent organised rain, **no sign of storms at grid scale**. In GPCP such days bring 8 % (2015–2016, a smoothed product): the model has too many of them
+with and without the key.
+
+**d, convective share.** Higher in every month from April to November, in dry and wet months alike (June–August 19–31 % against 5–21 %; October 49–58 against 28–34 %): the mark of the scheme itself, not of the monsoon.
+
+**e, onset.** Day 141 and 162 against 141 and 134: not earlier. Rain is higher in June (30.7 and 19.1 against 5.8–16.2) and July (23.6 and 28.0 against 12.0–17.9), both clear; August, September, April and May are not separable. **A stronger season in June and July, not a shift in time.**
+
+**f, heating with height, India box, K/day (one control year: no more than an indication).** Condensation and convection together above σ 0.65: upper layer 7.0 and 6.6 (2.9), middle 10.0 and 9.6 (4.2); south of it 1.9 and 2.2 (2.4) and 1.9 and 2.0 (3.4). Evaporation of rain cools the lowest layer over India by 3.8 and 4.2, over the south by 1.0 and 1.2.
+The heating moves with the rain; it cannot tell which came first.
+
+**g, h, i, before the season: nothing clear but one marginal item.** Land–sea temperature contrast of 200–500 hPa in May −1.8 and −1.9 K against −2.1 to −0.3; June–August 5.0 and 4.7 K against 4.8 to 6.6 (if anything weaker). Soil moisture, temperature near the ground, winds at 850 hPa over the Arabian Sea and across the equator: not separable in April and May,
+and **the 850 hPa winds of June–August are not separable either** (Arabian Sea June 15.6 and 12.4 m/s against 13.1 and 10.4). A warmer or drier land drawing the monsoon in is thus not supported. The one item: **column water over India in May 44.9 and 43.6 kg/m² against 35.4–42.6**, clear by the rule but only just outside the range, not separable in April, and one of about twenty,
+partly overlapping, items tested before the onset; one such by chance is not surprising. It would point to moisture leading, which a2 cannot confirm. During June–August column water (+5 kg/m²) and soil moisture (+22 kg/m²) are clearly higher, as they must be where it rains more.
+
+### Which explanations are out, which remain
+- **Out:** local recycling of evaporation; an earlier onset; storms of single grid cells; a general strengthening of summer monsoons; differences of the sea surface (prescribed, the same). **Not supported:** land heated more before the season.
+- **Remaining, not separable here:** (1) the air arrives moister, because rain evaporated on the way over the sea and the south kept its water, and it rains out over India; (2) heating and circulation reinforce each other: less rain in the south, more ascent over India. Both fit all of the above.
+- **What would decide it** (named only; it needs new 3-D runs and is not proposed): pairs with and without the key started on 1 May from the same states of several years, with the moisture flux across the box edges saved every step, so that what changes first can be seen; and the key switched on only inside, or only outside, the India box.
+- Spread: rain of the India box varies by about 1.7 mm/day (one standard deviation) from year to year without the key, soil moisture by a tenth. The test has two years, the control one; items with only the two year-7 runs are never more than an indication.
+
+### In plain language
+With evaporating rain, India gets about 10 mm a day more in summer, and the sea to its south and the land to its east get less. The extra water is carried in from outside; it does not come from India's own soil. It is not an earlier monsoon but a stronger one in June and July, with more days of widespread heavy rain. Other monsoon regions do the opposite and come closer
+to the observations. Why India is different cannot be seen in the saved years: before the season begins, the test years look almost the same as the others.
+
 ## Open questions for the owner
 
 Latest ruling each; history in [open-questions.md](progress/open-questions.md), closed ones in
