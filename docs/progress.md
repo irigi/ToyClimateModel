@@ -10356,7 +10356,7 @@ The test lies inside the range of the runs without the key. So the rain is distr
 - The key stays off. **Switching it on is the owner's separate decision**; for that decision the monsoon box, the doubled convective rain and the two regions now too dry count beside the verdict. No default, criterion, SPEC.md or tuned constant changed; nothing retuned. No figure made.
 - Code review (medium) before the PR: no finding in the model; four in tools that read runs with the key on, fixed: `dry_rain.py` (share formed in the lowest layer, now not given for such runs), `night_heat_budget.py` (refused the new term), the figure of `water_budget.py` (left the term out), `q91_records.py`
   (large-scale share used what forms). None of them made a number of this entry. `q13_step1.py` and `q13_v4.py` print `precip_ls`, which is rain formed when the key is on; they are reports on named older runs and are left.
-- Checks after merging main: fmt, clippy, the 7 evaporation tests and the self-tests of both tools pass locally. The full suite last ran at the checkpoint, before the merges of main; it has not run in CI, because this branch has no PR.
+- Checks after merging main: full `scripts/check` OK (500 passed, 0 failed, 44 ignored), self-tests of the tools pass.
 
 ### In plain language
 The model Earth rained about three times too much on its driest land. We let falling rain evaporate, as it does in nature, with a published formula we did not adjust. About three quarters of the surplus disappeared, and the desert air became only slightly damper. By the rule written down beforehand, the
