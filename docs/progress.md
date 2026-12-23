@@ -10651,6 +10651,8 @@ Four runs, branch `p7-item1-paper-setup` (e8ba0b5, #153), entry 2026-12-23 (4). 
 **Merge order, 2026-12-23:** #153 (`p7-item1-paper-setup`, head e8ba0b5) to the merger session: merge commit, branch kept. Checked: both CI checks green; the model's new keys (`sw_path`, `phases`, `liquid_exact`, `deep_closure`) are off by default, six regression cases byte-identical by the worker's run; no default, criterion, SPEC.md or tuning file changed.
 The open status cells in its `docs/benchmarks.md` are filled from the ruling above (done). Merged as 6cb0fa2, main's check passed.
 
+**Merge order, 2026-12-23:** #154 (`rain-evap-koeppen`, head a3be6d0) to the merger session: merge commit, branch kept. Checked: both CI checks green; two Python files, a figure and a progress entry; the numbers reproduced by me before the review, unchanged since. No code of the model, default, criterion, SPEC.md or tuning file changed.
+
 ## Open questions for the owner
 
 Latest ruling each; history in [open-questions.md](progress/open-questions.md), closed ones in
@@ -10674,7 +10676,7 @@ Latest ruling each; history in [open-questions.md](progress/open-questions.md), 
     decision, with whatever is ready. **(b) Tune now** with the present formula and the existing cloud knobs: the last tuning with its coupled runs took from 2026-12-16 to 2026-12-21; an Earth-only rate in the general model, and a second tuning when cloud water comes. **(c) Not now:** Earth stays frozen and scored, wet deserts a listed
     limitation, the machine free for the planets, vegetation steps 8–10 stay paused.
     A tuning, (a) or (b), makes these be done again: the coupled chain, the showcase year, the station tables, the vegetation jumps. Not part of it, recorded only: evaporation of convective rain or another convection scheme, land surface without vegetation, the day-night range. The climate sensitivity (4.91 K) is measured afterwards, not tuned.
-    Nothing is started.
+    Added after the code review of #154: misplaced desert grows from 0.2–0.4 to 2.4 million km² (multi-year means; single years 0.5 and 0.6 to 1.9 and 2.6). Nothing is started.
 
 231. **P7 item 1: two printed differences are not small keys** (entry "2026-12-22 — P7: item 1, our case against the printed set-up").
     O'Gorman & Schneider (2008) print the virtual-temperature effect and a finite-volume scheme for water vapour; Merlis & Schneider refer to them for
