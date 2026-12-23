@@ -10888,6 +10888,15 @@ Run `tcm-wt-fable-cloudwater/out/q146/year`, rc 0 at 23:54. Scored by the coordi
 **Addition to (18), 2026-12-24 00:00, the advisor's answer (advice, not a decision).** No objection to the verdict. "Not passed" is true, "worse than the present clouds" would not be. For question 149, options for the owner: E4 as all model liquid against microwave liquid water over the ice-free ocean, which sees through ice cloud (MAC-LWP, Elsaesser et al. 2017, doi:10.1175/JCLI-D-16-0902.1; **not opened yet**), or Cloud_cci with only the liquid a satellite sees (Bodas-Salcedo et al. 2011, doi:10.1175/2011BAMS2856.1; not opened).
 If the owner orders the longwave repair first, a second judgment of #65 on the same saved year with a new E4 becomes possible; that is the owner's choice. The coordinator adds: such a judgment would not be blind, since the approximate results of two fairer versions are already known.
 
+## 2026-12-24 (19) — Second form of rain evaporation, three years: "Moved, not removed" (coordinator; branch `coord-rulings-2026-12-23`)
+
+Run `tcm-wt-maps/out/q146/years`, rc 0 at 00:25. Scored by the coordinator with the tool unchanged since before the run (da72cfa); the worker's entry (5174f3e, branch `rain-evap-general`) has the same numbers.
+- **Verdict by the rule: "Moved, not removed".** Driest class below 60°: rain 232.7 mm/yr (limit 233, met by 0.3 with a chance error of 25), humidity on rainless days +0.051 (limit +0.024, passed in both years). Share of the excess that goes 0.50 ± 0.11. First form: 181 mm/yr, +0.017, "Main cause".
+- |ln(rain/GPCP)|, control / first / second: driest class 1.00 / 0.44 / 0.69; all land 0.35 / 0.26 / 0.16. **The first form is nearer in the driest class, the second over all land.**
+- Convective rain, which does not evaporate in either form, is 63 % of global rain (control 15 %, first form 33 %). Australia and southern Africa fall below every year without the key: too dry. Arabia (510) lies inside the range of those years (259–548): not repaired, not shown to be worse.
+- India, June to August: 12.5 / 24.3 / 18.6 mm/day against 8.8. All P5 rain and energy rows pass.
+- Both forms stay off by default. No second run, no changed constant. Which form, if any, joins a tuning is part of the owner's decision of 26 December.
+
 ## Open questions for the owner
 
 Latest ruling each; history in [open-questions.md](progress/open-questions.md), closed ones in
