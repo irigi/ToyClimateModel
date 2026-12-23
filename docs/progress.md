@@ -10777,6 +10777,19 @@ The open status cells in its `docs/benchmarks.md` are filled from the ruling abo
 - The cloud worker brings the pass rule of the one-year check to the coordinator **before the year starts**; it is fixed here first. The untuned prototype is known to be too bright on Earth, so the rule has to say what counts as a pass without tuning.
 - No run is added after a result is seen. Neither scheme is run on an exoplanet benchmark in these days. The two are not combined in one run without a ruling.
 
+## 2026-12-23 (10) — Coordinator rulings on questions 144 and 145: the second form of rain evaporation accepted, go for its three years (branch `coord-rulings-2026-12-23`; written before the run exists)
+
+Built on branch `rain-evap-general` (9734f7b, pushed), off by default; the worker's entry there is "2026-12-23 (9)".
+**Checked by the coordinator in the files:** the source pages (IFS Cy41r2, part IV, pp. 104–107) against the code and its constants; the drop integral derived again by hand and done numerically with separate code (rain flux and evaporation agree to 1e-9 at 0.9, 8.6 and 86 mm/day); the case against the finished pair's case (one physics key and texts); `tools/rain_evap_pair.py`
+unchanged from main, called by the new scorer; the frozen binary's checksum; the expected loss committed (da72cfa) with the code. Not repeated: the column tests, the bitwise comparison, the smoke runs.
+
+- **Question 144, ruled: yes.** Eq. 7.76 cannot be right as printed: its first term is negative, and 1/ρ stands both there and in eq. 7.75. The integral of the printed eqs. 7.71–7.74 over the printed drops is used. It adds no constant.
+- **ECMWF's own code multiplies the rate by 0.5 and differs elsewhere; none of that is documented.** It is not used, and it is not taken up after the result either: that would be choosing a constant by its effect. It is a listed uncertainty: the rate may be about twice what ECMWF itself runs.
+- **Constants still fitted to Earth:** drop sizes, fall speed (it knows air density, **not gravity**), everything about snow, the least rain fraction 0.1 and the humidity limit 0.7. The gas properties are those of air. The form is more general in pressure and temperature, not free of Earth.
+- **Question 145, ruled: go.** Three years, 4 threads, limit 16 h, frozen binary, scored on years 8 and 9 by the rule of "Question 142 (ii)", limits unchanged. No further run after the result is seen.
+- **Expected, written before:** 87 % of the large-scale rain of the driest class evaporates on its way down (first form 57 expected, 51 measured). Known risks, also written before: more humidity (limit +0.024; the first form gave +0.017), deserts drier than observed, more convective rain, which this scheme does not touch.
+- **Reported beside the verdict, as records only, the same as for the first form:** rain by kind and region, summer rain over India, the P5 rain and energy rows, climate classes against Beck et al. (2018), and each beside the first form's value. If the two forms get different verdicts, both stand; the choice belongs to the owner's tuning decision.
+
 ## Open questions for the owner
 
 Latest ruling each; history in [open-questions.md](progress/open-questions.md), closed ones in
