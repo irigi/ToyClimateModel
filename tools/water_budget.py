@@ -35,12 +35,12 @@ FREE = ("lower", "middle", "upper")
 # reported groups of the model's terms; every term belongs to exactly one, anything unknown is an error
 VGROUP = {"transport": ["sl_advection"], "boundary layer mixing": ["kprofile_boundary_layer"],
           "convection": ["simplified_betts_miller", "dry_adjustment"], "condensation": ["large_scale_condensation"],
-          "fixer, clip, filter": ["sl_mass_fixer", "sl_clip", "time_filter"],
+          "rain evaporation": ["rain_evaporation"], "fixer, clip, filter": ["sl_mass_fixer", "sl_clip", "time_filter"],
           "other schemes": ["two_stream_radiation", "moisture_probe", "precipitation_fall", "diagnostic_clouds", "sponge"]}
 HGROUP = {"horizontal advection": ["advection_h"], "vertical motion": ["advection_v", "adiabatic"],
           "radiation": ["two_stream_radiation", "shortwave"], "boundary layer mixing": ["kprofile_boundary_layer"],
           "convection": ["simplified_betts_miller", "dry_adjustment"],
-          "condensation": ["large_scale_condensation", "precipitation_fall"], "diffusion": ["hyperdiffusion"],
+          "condensation": ["large_scale_condensation", "precipitation_fall"], "rain evaporation": ["rain_evaporation"], "diffusion": ["hyperdiffusion"],
           "other numerics": ["truncation", "semi_implicit", "energy_fixer", "time_filter"],
           "other schemes": ["moisture_probe", "diagnostic_clouds", "sponge"]}
 TOL_K_DAY, TOL_MM_YR = 0.01, 1.0
@@ -327,7 +327,7 @@ def budget(run):
     est = {n: {g: np.zeros(26) for g in ("advection_h", "advection_v")} for n in reg}
     mass = {n: np.zeros(26) for n in reg}
     check = {n: np.zeros(7) for n in reg}  # rain, large-scale, convective, evaporation from maps; three from the terms
-    step = {n: np.zeros(3) for n in reg}  # the same three from the model's own diagnostics of every step
+    step = {n: np.zeros(4) for n in reg}  # the same three from the model's own diagnostics of every step; precip_evap (negative)
     weak = {n: np.zeros((3, 26)) for n in reg}  # far from saturated at 0.5, 0.6, 0.7 and weak
     parts = {n: np.zeros((4, 26)) for n in reg}  # all condensate; weak; mean RH < 0.6; weak at the sea's edge and RH < 0.6
     evap_ = {n: np.zeros((6,)) for n in reg}
@@ -346,6 +346,8 @@ def budget(run):
         bins = get("vapour_ls_rate")
         cold = t < 273.15
         diag = get("heat_diag")[[b.h["diag"].index(k) for k in ("precip_ls", "precip_conv", "evap")]]
+        on_way = get("heat_diag")[b.h["diag"].index("precip_evap")] if "precip_evap" in b.h["diag"] else 0 * diag[0]
+        diag = np.concatenate([diag, on_way[None]])
         nw, nc = rate_bins(b.v["ls_rate_edges"], False), rate_bins(b.v["ls_rate_edges"], True)
         w_ = np.where(cold, bins[:nc].sum(0), bins[:nw].sum(0))
         sea = np.where(cold, bins[:nc].sum(0), bins[: nw - 1].sum(0))
@@ -525,7 +527,7 @@ def report(res):
     if "rainless_rh" in R["rest"]:
         print("\nFOR THE PAIR: rain of every step [mm/yr], GPCP, ratio | column relative humidity on rainless days (24 h; proxy)")
         for n, d in R.items():
-            p, r = sum(d["every_step"][:2]), d["rainless_rh"]
+            p, r = sum(d["every_step"][i] for i in (0, 1, 3)), d["rainless_rh"]
             print(f"{n}: {p:.0f} {d['gpcp']:.0f} {p / d['gpcp']:.2f} | {r['24 h']:.3f}; {r['proxy']:.3f}")
     print("\nREADINGS")
     for n, d in R.items():
@@ -538,13 +540,19 @@ def figure():
     import matplotlib
     matplotlib.use("Agg")
     import matplotlib.pyplot as plt
-    R = json.loads((OUT / "budget.json").read_text())["regions"]
+    res = json.loads((OUT / "budget.json").read_text())
+    R, run = res["regions"], pathlib.Path(res["run"])
+    unit = "Vapour, mm/yr" if abs(res["days"] - 365.25) < 1 else f"Vapour, mm in {res['days']:.0f} days"
+    control = run.parts[-2:] == ("q141", "year")  # the figure of the docs; any other run gets its own file beside its numbers
     ink, soft, gain, loss = "#191919", "#666666", "#257de0", "#f47230"
     plt.rcParams.update({"font.size": 8, "axes.edgecolor": "#cccccc", "text.color": ink})
     rows = [("upper", "0.15–0.40"), ("middle", "0.40–0.65"), ("lower", "0.65–0.90"), ("boundary layer", "0.90–1")]
     vg = ["transport", "boundary layer mixing", "convection", "condensation", "fixer, clip, filter"]
     hg = ["horizontal advection", "vertical motion", "radiation", "boundary layer mixing", "convection", "condensation",
           "diffusion", "other numerics"]
+    if any(R[n]["vapour"][r].get("rain evaporation") for n in ("driest <60°", "rest") for r, _ in rows):
+        vg.insert(4, "rain evaporation")
+        hg.insert(6, "rain evaporation")
     cols = [("vapour", "driest <60°", vg), ("vapour", "rest", vg), ("heat", "driest <60°", hg), ("heat", "rest", hg)]
     name = {"driest <60°": "driest land, below 60°\n(observed < 250 mm/yr)", "rest": "wetter land\n(observed ≥ 500 mm/yr)"}
     fig, axs = plt.subplots(4, 5, figsize=(14, 9), gridspec_kw={"wspace": 0.05, "hspace": 0.18,
@@ -569,14 +577,14 @@ def figure():
             for e in ("top", "right", "left", "bottom"):
                 ax.spines[e].set_visible(False)
             if i == 0:
-                ax.set_title(("Vapour, mm/yr" if k == "vapour" else "Heat, K/day") + "\n" + name[n], loc="left", fontsize=8.5)
+                ax.set_title((unit if k == "vapour" else "Heat, K/day") + "\n" + name[n], loc="left", fontsize=8.5)
             if j == 0:
                 ax.text(-0.85, 0.5, f"{r}\nσ {s}", transform=ax.transAxes, ha="center", va="center", rotation=90, fontsize=9)
     h = [plt.Rectangle((0, 0), 1, 1, color=c) for c in (gain, loss)]
     fig.legend(h, ["adds vapour or heat", "removes it"], loc="upper right", ncol=2, frameon=False, bbox_to_anchor=(0.9, 0.955))
-    fig.suptitle("Gate Earth, T42, one year (control of question 141): what each process does to each layer (bar lengths compare within a column)",
+    fig.suptitle(f"Gate Earth, T42, {'one year (control of question 141)' if control else run}: what each process does to each layer (bar lengths compare within a column)",
                  x=0.06, y=0.975, ha="left", fontsize=11)
-    f = ROOT / "docs/figures/P8/water_budget_dry_land.png"
+    f = ROOT / "docs/figures/P8/water_budget_dry_land.png" if control else OUT / f"budget_{run.parent.name}_{run.name}.png"
     f.parent.mkdir(parents=True, exist_ok=True)
     fig.savefig(f, dpi=130, bbox_inches="tight", facecolor="white")
     print(f)

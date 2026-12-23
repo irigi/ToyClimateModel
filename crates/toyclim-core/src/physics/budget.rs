@@ -5,7 +5,8 @@
 //! the tendency of the condensable accumulated since the start of the physics step, as a
 //! mass flux into the layer of levels with σ_k ≥ `sigma_min` \[kg m⁻² s⁻¹\]:
 //! W' = Σ_{σ_k ≥ σ_min} dq_k Δp_k / g, and the same for the lowest level alone. Probes after
-//! the boundary layer, after convection and after the large-scale condensation give, by
+//! the boundary layer, after convection and after the large-scale condensation (with the
+//! evaporation of falling rain, if on) give, by
 //! difference, the share of each scheme (the boundary-layer share holds the surface
 //! evaporation and the vertical mixing together; the evaporation is the `evap`
 //! diagnostic, so mixing = boundary layer − evaporation). The first probe also records

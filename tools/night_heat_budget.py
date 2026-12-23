@@ -32,7 +32,7 @@ GROUPS = {
     "lw": ["gray_radiation"],
     "sw": ["shortwave"],
     "conv": ["dry_adjustment", "simplified_betts_miller"],
-    "cond": ["large_scale_condensation", "precipitation_fall"],
+    "cond": ["large_scale_condensation", "precipitation_fall", "rain_evaporation"],
     "num": ["truncation", "semi_implicit", "hyperdiffusion", "energy_fixer", "time_filter", "sponge"],
 }
 COLS = ["hor", "ver", "vadv", "adia", "bl", "lw", "sw", "conv", "cond", "num", "stor", "resid"]

@@ -49,7 +49,7 @@ def diag_year(path, lo, hi):
         raise SystemExit(f"{path}: no diagnostics between years {lo} and {hi}")
     a = lambda k: sum(float(r[k]) for r in rows) / len(rows)  # noqa: E731
     asr, olr = a("asr"), a("olr")
-    return {"P": (a("precip_conv") + a("precip_ls")) * 86400, "net_toa": asr - olr, "albedo": 1 - asr / a("rsdt"),
+    return {"P": (a("precip_conv") + a("precip_ls") + (a("precip_evap") if "precip_evap" in rows[0] else 0)) * 86400, "net_toa": asr - olr, "albedo": 1 - asr / a("rsdt"),
             "olr": olr, "sw_cre": asr - a("asr_cs"), "lw_cre": a("olr_cs") - olr}
 
 
