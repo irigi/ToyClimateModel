@@ -86,3 +86,34 @@ A run is dropped if parts 1–5 already decide its question. None is added after
 - Part 2: the reading of Fig. 14a at 60° was wrong. Enlarged: 2.1 → 2.3 PW (± 0.1), not 2.2 → 2.9. Both readings are reported.
 - Part 1: test added, the paper's polar air (Fig. 13a, contours at the edge of the frame) in place of ours in the ground balance.
 - R1 falls away: the single-column mode cannot prescribe a falling ground temperature with existing keys.
+
+## R2 and R3: plan (2026-12-23, before any run; ruling on question 233, entry "2026-12-23 (15)")
+
+Purpose: does the frozen-air estimate (change of T_s with air, wind and LW↓ held) say the right thing when the air may answer? Nothing is judged against a paper, no run is added or changed after a result,
+and neither run counts toward item 1. Release build, at most 4 threads, start only on the coordinator's word.
+
+**Strength of the change.** Gustiness 6.3 m/s instead of 1, both runs. It imitates the exchange difference between the two laws: in the end state of `ms10_fast_paper_t21`, stable cells of the night side, ρ c_p C_H V is 7.25 W m⁻² K⁻¹ with the
+model's law and 10.59 with that of Frierson et al. (2006); the model's law gives 10.59 with gustiness 6.3 (`tools/night_coupling_gust.py`). Per region the equal value differs (4.3 to 8.4; 5.6 poleward of 80°), so the match holds for the
+night side as a whole. The temperature played no part in the choice.
+**What it cannot do:** gustiness is not Frierson's law. It raises the exchange most where the wind is weak, and also evaporation and drag on the day side. A change of the night side may therefore come from the day side; the air's part is reported apart.
+
+**R3.** `ms10_fast_night_{control,gust}_t21.toml`: `ms10_fast_paper_t21` continued from day 4000 to 4700, gustiness 1 and 6.3, days 4200–4700 averaged. Expected time under 1 h each on 2 threads (from 9639 s for 4000 days).
+Regions: night side; night poleward of 80°; the coldest point for information. Measured: ΔT_s (gust − control), ΔT_L, ΔLW↓, Δ(−H), global mean T_s and evaporation; **frozen** ΔT_s = mean over the control's 25 snapshots (every 20 days) of the frozen-air
+change for gustiness 1 → 6.3. **R = ΔT_s / frozen ΔT_s.** Interval: five blocks of 100 days, each with its own R, 95 % by Student's t (factor 2.78/√5).
+
+| R with its whole interval | meaning for the frozen-air shares of item 1 |
+|---|---|
+| 0.7 to 1.3 | they hold as estimates, at T21 |
+| below 0.7 | too large: the air cools as it gives heat; the share of the exchange (0.13–0.32) is an upper bound. Below 0.3: of no use |
+| above 1.3 | too small: mixing from above or the day side adds; the share is a lower bound |
+| interval crosses 0.7 or 1.3 | undecided |
+
+If the global mean T_s changes by more than 1 K, or evaporation by more than 10 %, the change is not a night-side effect alone and R is reported but not read by the table ("undecided: planet changed").
+A run that stops, or a spectral Courant number above 0.8 in more than 1 % of the steps, is reported and not repeated with other settings. It speaks for T21 only; T42 judges item 1.
+
+**R2.** `cases/scm/night/free_ground_u{02,04,08,16}_g{1,6}.toml`: dry column, no sun, geostrophic wind 2, 4, 8, 16 m/s, gustiness 1 and 6.3, 20 days (8 runs, minutes). Start: isothermal 240 K. Nothing heats the column, so there is
+no steady state (the plan above expected one); read are the means of days 3–10, and days 15–20 beside them. Measured: T_L − T_s, Ri, C_H, −H, LW↓, turbulent share of the ground's gain.
+- Decoupled: turbulent share below 5 %. Coupled: above 20 %. Between: weakly coupled. Said for each wind.
+- Frozen air: R as above, from the g6 minus g1 change of T_s against the frozen change in the states of the g1 run. The column has mixing from above but no heat brought in from the side. Same limits, no interval: a value within 0.1 of a limit is undecided.
+- If R2 and R3 disagree in class, R3 counts for item 1, and the difference is reported as the part of the circulation.
+- No statement about Earth or about which law is right follows from either run.
