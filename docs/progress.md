@@ -10833,6 +10833,16 @@ The rule of "Question 142 (ii)" finds a cause and has no upper side: a form that
 - No benchmark changes its status by these measurements. Nothing is repaired or proposed as a default. A possible repair is named with its cost and what it would touch, not built.
 - Known before the start: at Earth's stations 29 % of the missing day-night range is a night too warm, 71 % a day too cool (entry "2026-12-21 — DTR"). Items 1 and 9 use gray radiation, Ben 1 is dry with band radiation.
 
+## 2026-12-23 (15) — Step 3 (heat to the ground at night) accepted as a measurement; ruling on question 233 (coordinator; branch `coord-rulings-2026-12-23`)
+
+Worker's entry "2026-12-23 (14)" on branch `night-coupling` (55c1226); plan committed at a520e99, before any number.
+**Checked by the coordinator from the raw maps:** item 1 at T42, coldest point 227.8 K with longwave down 99.7, up 153.1, turbulence +52.0 W m⁻²; item 9, the last row's ground warmer than its lowest air level by 0.6 K at 1 bar and 0.4 at 3 bar in both hemispheres and losing heat to it; its two poles warm by 4.1 (north) and 6.9 K (south). Not recomputed: the frozen-air estimates, the Earth station statistics.
+- **Accepted:** items 1 and 9 do not share the suspected cause at the ground (hypothesis of 2026-12-20, `docs/benchmarks.md`, "Why this order"): **it is not supported.** No single exchange law depending on stability repairs both the locked night side and Earth's nights; the printed law of Frierson et al. warms both.
+- **Read with care:** the shares in item 1 (cold air 0.38–0.89, exchange 0.13–0.32) are estimates with the air held fixed; "main cause" stays undecided. What makes Earth's nights too warm is not found. Why the polar air is too cold (item 1) or is warmed aloft (item 9) is not known.
+- **Correction of the record:** "the pole warms by about 4 K" in item 9 is the north alone; the mean of both is 5.5 K against the paper's 8.5 ± 1.4. Item 9's verdict rests on the equator − pole difference and does not change here.
+- **Question 233, ruled:** R2 (one column with a free ground at four winds) and R3 (item 1 fast at T21, stronger gustiness against a control, tests the frozen-air assumption): **yes**, after both long runs have ended, planned and committed first. R1 (GABLS1): **no**, it needs a key that is more than output. R4 (Earth, hourly lowest level): **no**, without observed fluxes it would show what the model does, not what is wrong.
+  R3 changes a value in a case of its own to measure a sensitivity. It is not a candidate for the benchmark and does not count toward it.
+
 ## Open questions for the owner
 
 Latest ruling each; history in [open-questions.md](progress/open-questions.md), closed ones in
