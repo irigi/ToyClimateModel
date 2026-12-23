@@ -10889,6 +10889,15 @@ CH₄ + N₂O and ozone are given separately (RRTMG with and without): the Earth
 
 *Beside it, not mixed in:* clouds and CERES. *Repair options of question 237:* from the formulas, and by switching the dry constants offline (a = 0; no fit) to see in which bins the fluxes move.
 
+**Addition to the plan (coordinator's three additions; committed before any number of either part).** Order A, C, B, starlight. Known before from old entries: a single column at 290 K gave 4.91 (ours) against 4.12 W m⁻² (RRTMG) for doubled CO₂ in the P3 calibration; the fit's CO₂ terms were later left unchanged.
+- **A, curve and nights.** Δ by water vapour bin over all columns; the bin above which |Δ| stays below the reference error is reported (none, if it never does). The land cells of the 35 stations of the day-night entries: the mean over all 74 snapshots in which the sun is below the horizon at the cell.
+  *Candidate for the too warm nights:* mean Δ down at these cells ≥ +5 W m⁻² after the error; *not a candidate:* below 0, or below +2 with the error added; else undecided. The comparison with CERES is all-sky and day and night, so the clouds' share is only stated.
+- **C, item 7.** Run `out/bench/lin15_def_o54_t21` and its continuation `_c1` (not equilibrated). Temperature and humidity by level exist only in the two restarts, both at the northern spring equinox: the north pole is then at the end of its winter, the south pole at the end of its summer. **There is no saved column of midwinter or midsummer.** Measured: Δ for rows poleward of 80° in both and within 10° of the equator, clear sky.
+  If `tools/tilt_budget.py` can hand over its monthly estimated columns, their midwinter and midsummer values are given as an estimate. The clouds' +27 W m⁻² is a pole − equator contrast of the greenhouse effect at the top (entry 2026-12-22 (4)), so the like quantity is the contrast of −Δ(OLR), poles minus equator.
+  *Rival cause:* contrast ≥ 9 W m⁻² (a third of 27) after the reference error, warming the poles; *not a rival:* < 4 with the error added or the other sign; else undecided. The ground's contrast is given beside it with no verdict.
+- **B, doubled CO₂.** The globe's columns of A, 400 → 800 ppm, temperature, vapour and surface fixed, clear sky, no stratospheric adjustment: change of the net downward longwave at the top (instantaneous) and at a tropopause fixed as p = 300 − 200 cos(latitude) hPa. Reference RRTMG, checked with the line-by-line code on the same subset; error the larger of 0.2 W m⁻² and their mean difference.
+  *Part of the sensitivity's excess is forcing:* ours larger by ≥ 0.4 W m⁻² at the tropopause after the error; *not:* |difference| < 0.2 with the error added, or ours smaller; else undecided. No new sensitivity value is derived.
+
 ## Open questions for the owner
 
 Latest ruling each; history in [open-questions.md](progress/open-questions.md), closed ones in
