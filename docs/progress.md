@@ -10867,6 +10867,28 @@ This fits the error we see, but only a run of about an hour can show how much of
 236. **May the sensitivity run R2 of THAI Ben 1 start after both long runs have ended?** (for the coordinator; this entry.) About 65 min on 2 threads plus a 4 min check and a release build. It decides how much of the 4.8 K the dry-air longwave explains. **Proposed: yes.**
 237. **For the owner, with the decision of 26 December: is the dry-air longwave to go on the list of repairs?** (this entry.) It changes the general model and so Earth; options and cost above. No recommendation is given here.
 
+## 2026-12-23 (2) — P7: the dry-air longwave error on the model Earth (branch `cold-co2`, saved data only; coordinator's order after ruling 236)
+
+**Plan, committed before any number of this measurement** (known before: the Ben 1 entry above; `docs/radiation/calibration.md`: residuals of the fit on moist columns, 1 bar, rms 4.9 W m⁻² OLR and 5.3 down; surface downward longwave at 35 stations −3.4 W m⁻² against CERES).
+
+*Columns.* Gate Earth `out/q56/gate_view` (year 7, T42, read only): `t`, `q`, `ps`, `ts` by level are saved every 5 days. Used: the 12 snapshots nearest the 15th of each month, every 4th longitude (staggered by latitude), all latitudes; for the small boxes every cell. The snapshots are all at one time of day, so each longitude has one local time: no diurnal mean.
+Clear sky: clouds, ozone and aerosol left out on both sides. Our scheme is run offline with the run's longwave keys and checked against the saved `olr_cs`.
+
+*Bins of water vapour path [kg m⁻²]:* < 0.5, 0.5–1, 1–2, 2–5, 5–10, 10–20, 20–40, > 40; area share of each.
+*Regions:* Antarctic winter (land south of 70° S, June–August), Arctic winter (north of 70° N, December–February), Tibet (30–38° N, 78–100° E; year and December–February), Sahara, Arabia, central Asia (the boxes of `tools/dry_rain.py`), the driest class (land below 60° with less than 250 mm/yr of GPCP rain, as there), all land, globe.
+
+*Reference.* (R) RRTMG with the gases of the fit (400 ppm CO₂, climlab's CH₄ and N₂O, N₂, vapour, no ozone) on every column; the mass share inside its temperature tables is given by bin. (L) The line-by-line code of Ben 1 with water vapour added (HITRAN H₂O lines, MT_CKD 4.3 continuum), on about 8 columns per bin drawn evenly, without CH₄ and N₂O, compared with RRTMG without them.
+Reference error by bin: the mean |L − R| of these columns, at least 2 W m⁻² in OLR and 3 at the ground. Where less than 90 % of the mass is inside the tables, ours is judged against R corrected by the bin's mean L − R. If L and R differ by more than 8 W m⁻² in a bin inside the tables, L is not trusted and the bin is "undecided".
+CH₄ + N₂O and ozone are given separately (RRTMG with and without): the Earth cases carry none of them in their composition.
+
+*What counts* (Δ = ours − reference, clear sky; "after the error" = |Δ| minus the reference error).
+- **Matters for the Earth tuning** if either: columns with < 5 kg m⁻² contribute ≥ 0.5 W m⁻² (OLR) or ≥ 1 W m⁻² (ground) to the global mean Δ, after the error; or Δ over all land or over the driest class is ≥ 3 W m⁻² (OLR) or ≥ 5 (ground) after the error.
+- **Does not matter** if both contributions are < 0.25 / < 0.5 W m⁻² and both regions < 1.5 / < 2.5 W m⁻² with the error added.
+- Else **undecided**. Polar winter, Tibet and the desert boxes are judged by themselves (limits 3 / 5 after the error) and reported as "matters there"; they do not decide the global verdict.
+- An error in the driest class that is as large in moist columns is a general misfit, not the dry-air error; it is named as such: the dry-air error is the part of Δ that grows from the 10–20 bin to the driest bins.
+
+*Beside it, not mixed in:* clouds and CERES. *Repair options of question 237:* from the formulas, and by switching the dry constants offline (a = 0; no fit) to see in which bins the fluxes move.
+
 ## Open questions for the owner
 
 Latest ruling each; history in [open-questions.md](progress/open-questions.md), closed ones in
