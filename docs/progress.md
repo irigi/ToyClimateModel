@@ -10920,6 +10920,8 @@ Paper opened (open copy at NOAA PSL, saved as `out/papers/stephens2012.pdf`), Fi
 **Order after the heat budget, 2026-12-24 00:40 (coordinator; saved data only, for the decision of 26 December).** Why does the gate Earth's surface give 6 W m⁻² of sensible heat where 24 ± 7 are published? Worker in `tcm-wt-veg`, new branch `surface-heat-split` from main, question 149 is taken, so its questions go into 238 and 239. Sea and land are read separately: over sea the bulk formula on the saved state (state or law), then the lowest layer's temperature and humidity; over land the evaporative fraction and the soil's wetness against an observation-based product. Limits before numbers.
 **Nothing is repaired, even if an error in the code is found:** a correction changes the model for every planet, so it goes to the owner first (the advisor would repair a plain error at once; the coordinator does not follow that part).
 
+**Merge order, 2026-12-24 (coordinator):** #156 (`rain-evap-general`, head f671b9a), second form of rain evaporation, off by default, no default, criterion, SPEC.md or `docs/tuning.md` touched; diff read by the coordinator, GitHub's checks green. Merge commit, branch kept. Known: the last review repair (very thin air near freezing) was not run in 3-D.
+
 ## Open questions for the owner
 
 Latest ruling each; history in [open-questions.md](progress/open-questions.md), closed ones in
