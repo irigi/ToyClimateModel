@@ -31,11 +31,20 @@
 //! - Melting is that of [`super::condensation::PrecipitationFall`], which runs after this scheme.
 //!   Here it is only followed, to know which part of the flux is snow.
 //!
-//! **Other planets.** Nothing is specific to Earth's geography or climate, but k_e holds the size and fall speed of
-//! raindrops and the diffusion of vapour for water in air near 1 bar and 9.8 m s⁻². Gravity and pressure act
-//! only through the layer mass Δp/g and q_*. Weaker gravity or denser air (slower drops, more
-//! time to evaporate) and another condensate would need another k_e; no published general form
-//! was used. The two bounds hold on any planet.
+//! **Other planets.** The two bounds and the budgets hold on any planet. **The rate does not: it is
+//! an Earth fit**, for rain of liquid water in air near 1 bar, 9.8 m s⁻² and Earth's temperatures.
+//! k_e holds the size and fall speed of the drops and the diffusion of vapour; gravity and pressure
+//! act only through the layer mass Δp/g and q_*. Outside that range, at the same relative humidity
+//! and flux, the loss on the way down is
+//! - too small in thin air and too large in thick air: it grows with the mass of the air, while
+//!   for real drops the effects of pressure largely cancel (Loftus and Wordsworth 2021, §4.4);
+//! - too small at weak gravity, where drops fall more slowly;
+//! - without the dependence on temperature that q_* gives real drops: too large in cold air, too
+//!   small in hot air;
+//! - without a published k_e for any other condensate.
+//!
+//! Sources, published forms that carry pressure or density, and our own estimates of the size of
+//! these errors: docs/progress.md, entry "2026-12-23 (3)".
 
 use super::column::{ColumnCtx, ColumnScheme, ColumnState, SurfaceExchange, Workspace};
 use super::condensation::Condensable;
