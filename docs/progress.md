@@ -10885,6 +10885,9 @@ Run `tcm-wt-fable-cloudwater/out/q146/year`, rc 0 at 23:54. Scored by the coordi
 - **Independent of E4:** shortwave cloud effect −54.7 W m⁻² (control −45.6, observed −45.3), net at the top −1.42 (+3.05, +1.02), India's summer rain 15.2 mm/day (12.5, 8.8). Nearer than the control: longwave cloud effect +27.5 (+23.2, +25.8) and global rain 3.12 (3.40, 2.69).
 - **Question 149, for the owner, not urgent:** E4 is part of the tuning's score (`docs/tuning.md`); is it to be redefined before a later tuning?
 
+**Addition to (18), 2026-12-24 00:00, the advisor's answer (advice, not a decision).** No objection to the verdict. "Not passed" is true, "worse than the present clouds" would not be. For question 149, options for the owner: E4 as all model liquid against microwave liquid water over the ice-free ocean, which sees through ice cloud (MAC-LWP, Elsaesser et al. 2017, doi:10.1175/JCLI-D-16-0902.1; **not opened yet**), or Cloud_cci with only the liquid a satellite sees (Bodas-Salcedo et al. 2011, doi:10.1175/2011BAMS2856.1; not opened).
+If the owner orders the longwave repair first, a second judgment of #65 on the same saved year with a new E4 becomes possible; that is the owner's choice. The coordinator adds: such a judgment would not be blind, since the approximate results of two fairer versions are already known.
+
 ## Open questions for the owner
 
 Latest ruling each; history in [open-questions.md](progress/open-questions.md), closed ones in
