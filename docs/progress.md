@@ -10789,6 +10789,9 @@ unchanged from main, called by the new scorer; the frozen binary's checksum; the
 - **Question 145, ruled: go.** Three years, 4 threads, limit 16 h, frozen binary, scored on years 8 and 9 by the rule of "Question 142 (ii)", limits unchanged. No further run after the result is seen.
 - **Expected, written before:** 87 % of the large-scale rain of the driest class evaporates on its way down (first form 57 expected, 51 measured). Known risks, also written before: more humidity (limit +0.024; the first form gave +0.017), deserts drier than observed, more convective rain, which this scheme does not touch.
 - **Reported beside the verdict, as records only, the same as for the first form:** rain by kind and region, summer rain over India, the P5 rain and energy rows, climate classes against Beck et al. (2018), and each beside the first form's value. If the two forms get different verdicts, both stand; the choice belongs to the owner's tuning decision.
+- **Added during the run, no result read (code review of the branch): the run goes on unchanged.** The review found that rain which forms where the previous step's cloud is 0 starts on a tenth of the cell, although this model condenses only in a saturated cell. The source prints exactly that value for rain without cloud (p. 105), so the code follows it;
+  the mismatch comes from our cloud being one step old. If such rain covered the whole cell, the expected loss of the driest class would be 0.90 instead of 0.87, of all land 0.79 instead of 0.68 (offline, probably an upper estimate). Listed as an uncertainty of the form: **the run may evaporate too little over wetter land.** It is not changed after the result.
+  Two faults that cannot act in this run (another saturation option; thin hot air) are to be repaired, with the Earth path shown bitwise unchanged against the frozen binary.
 
 ## Open questions for the owner
 
