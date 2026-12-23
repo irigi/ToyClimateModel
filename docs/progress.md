@@ -10673,10 +10673,55 @@ further south from the Sahara than observed, and grows in the south-west US, eas
 
 **In plain language.** With evaporating rain the model Earth has between about one half and nine tenths more desert, depending on which years are compared; that is closer to the real amount, and most of the new desert is where deserts are. Some is not: the Sahara reaches a little too far south. Inner Asia's deserts are still missing. The difference between day and night does not change: it is still about 3 degrees too small.
 
+## 2026-12-23 — Cloud water (#65) on today's main; pass rule of the one-year Earth check proposed (questions 147, 148; branch `cloud-water-146`, worktree `tcm-wt-fable-cloudwater`; stops at the checkpoint, the year is not started)
+
+Order: owner's decision on question 146, entry "2026-12-23 (8)" (PR #155). `fable-cloud-water` merged with main 12581af; #65 and its branch are untouched. Off by default, no constant changed, no sensitivity run.
+
+**The rule and its tool (`tools/cloud_water_check.py`) were written and committed before the 5-day run was looked at.**
+
+### Proposed pass rule (question 147)
+**What a pass can mean.** The prototype is untuned and known to be too bright, so a pass does not say that Earth is better. It says: the run is sound, the cloud water is steady and of the observed size, the rest of the climate holds, and the error in the
+radiation is one that the existing cover knobs could remove inside their ranges. That is what "may join the tuning" needs. Judged on model year 8; the control is year 7 without the key (`out/q141/year`).
+
+| | Must hold | Limit | Source of the limit | Control year |
+|---|---|---|---|---|
+| A | run ends, no NaN, no abort, no "fail" row in the run-health record | — | `docs/tuning.md`, Earth retuning, section 4, H3 | none |
+| A | energy closure of the atmosphere | 0.5 W m⁻² | SPEC.md P4 (5), P5 | 0.018 |
+| A | water closure of the system / of vapour + cloud water | 1e-3 mm/day / 1e-9 kg m⁻² s⁻¹ | SPEC.md P5 / §9.5.1 | 5.6e-6 / 6.5e-11 |
+| A | humidity fixer; storm index G | 1 % per day; 2.0 | SPEC.md §9.8; §9.5.2 | 0.12; 1.73 |
+| B | cloud water steady: March–December of year 8 against year 7, global mean | 2.3 % | 95 % range of the difference of two years of the present scheme (years 2–6 of the gate run; Student t, 4 degrees of freedom) | — |
+| C1 | size of the cloud water: E4, rms of ln(liquid water path / Cloud_cci) over 5 regions, in units of ln 2 | 1 | tolerance of E4, `docs/tuning.md`, section 3 | 0.68 |
+| C2 | P5 rows that fail, the cost row left out | at most 2 | SPEC.md P5, last sentence; section 7.4 | 1 (NH snow) |
+| C3 | zonal shape of the cover | the P4 test | SPEC.md P4 (3) | passes |
+| C3 | albedo 0.27–0.33, OLR 228–250, net TOA ±8, SW cloud effect −60 to −30, LW +15 to +35 W m⁻², cover 0.5–0.75 | inside, **or within reach** | SPEC.md P4 (1)–(3) | all inside |
+
+**"Within reach"** is a calculation on saved data, not an opinion. The last tuning computed 1024 knob sets offline (`out/q56/screen_new.json`). A cubic fit of them gives the shift of the six numbers for any set of the five cover knobs inside the ranges of
+`docs/tuning.md`, with the two water knobs held at x81. The error is within reach if one single set brings all six inside their bands together, each band narrowed by the screen's largest miss against its four T42 runs (SW 2.3, LW 0.8, net 0.4 W m⁻², cover 0.017,
+albedo 0.003, OLR 1.4). With the cover kept at 0.5 or more, the knobs can weaken the SW cloud effect by at most 8.7 W m⁻² and raise the net flux by at most 5.4.
+The February–May T21 numbers of the old prototype (−71, net −16) are **out** of reach by this test, so the rule can fail.
+
+**The prototype's own constants are deliberately not counted as reach.** The source gives the rain threshold as 0.25 g kg⁻¹ over ocean and 0.55 over land; the prototype uses 0.25, the low end, so moving inside the published range only makes cloud thicker and Earth brighter.
+The same page says that the ice threshold (3e-5) was set "based on model tuning": it is an Earth fit of the IFS. The source calls this rain law option 1; its default is another (Khairoutdinov and Kogan).
+
+**Verdicts.** PASS = A, B, C1, C2 and C3 all hold ("as it is", or "errors within reach of a tuning"); otherwise NOT PASSED and #65 goes back to waiting. No second run and no changed limit after the result. Reported beside it, not judged: rain, J and E1–E8, the split of the error into
+clear sky and cloud (`tools/energy_diag.py`), cost, and the noise of the net flux between the two years (0.60 W m⁻²).
+
+**Weak points.** The shifts were computed with the old cloud water. With more water per cloud the cover knobs should bite harder, so the reach is probably underestimated; this is an expectation. In the four T42 runs the real SW shift was 1.8 to 2.3 W m⁻² larger than the offline one, in the same direction.
+One scored year, against five in P5; the control year alone gives the same 17 of 19 rows as the five-year gate.
+
+**Spin-up (question 148): one discarded year, then the scored one.** SPEC.md §9.5.2 reads fixed-SST runs "after 1 year", and the rain-evaporation run did the same. The cloud water itself starts from zero and fills in days, but the soil water needs months, and test B needs two years. A shorter spin-up
+(two months, 14 months in all) would save about 40 % of the time and lose test B.
+
+<!--RESULTS-->
+
 ## Open questions for the owner
 
 Latest ruling each; history in [open-questions.md](progress/open-questions.md), closed ones in
 [closed-questions.md](progress/closed-questions.md).
+
+147. **For the coordinator: the pass rule of the one-year Earth check of the cloud-water prototype** (entry "2026-12-23 — Cloud water (#65) on today's main"). Proposed: sound run, steady cloud water, cloud water of the observed size (E4 ≤ 1), at most two P5 rows failing (cost left out), radiation in the
+    P4 bands or within reach of the five cover knobs. To be fixed before the year starts; code: `tools/cloud_water_check.py`.
+148. **For the coordinator: two model years (year 7 discarded, year 8 scored) or a shorter spin-up?** (same entry). Proposed: two, by SPEC.md §9.5.2 and because the steadiness test needs both.
 
 143. **Should convective rain evaporate as well?** (for the coordinator; entry "2026-12-22 — P7: evaporation of falling rain"). CAM 3.0 lets it evaporate with a smaller constant of its own. **Proposed: no, large-scale rain and snow only.** The simplified Betts–Miller scheme already takes the
     vapour for the layers it moistens from its own rain, so a second evaporation would count part of it twice; CAM's convective constant belongs to another convection scheme, and the report prints several values for it (0.2e-5 in the text, 1e-6 to 3e-6 in appendix C). In the driest class
