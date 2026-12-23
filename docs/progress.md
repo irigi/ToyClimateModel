@@ -10281,6 +10281,9 @@ Checked against `rain-evaporation` at bf0f09c, pushed: exit 0, 1095.75 days, no 
 
 **Next (worker of the rain line), no new 3-D run:** the PR of `rain-evaporation`, off by default; then, from the saved years only, why the summer rain moves onto India (new question 144 if one is needed).
 
+**Ruled after the advisor's advice (same night):** the default of the key goes to the owner together with question 146, not alone: switching it on changes the whole Earth (albedo, outgoing radiation, clouds, convective share), so it would be the first step of a new Earth tuning. Before that question is put: the monsoon analysis above (with the
+other summer monsoons, the moisture import and the daily rain), and a paragraph from the sources on which atmospheres the formula and its k_e are valid for. Neither needs a run. k_e is not adjusted outside a logged Earth tuning. No benchmark is run with the key on before the owner decides.
+
 ## Open questions for the owner
 
 Latest ruling each; history in [open-questions.md](progress/open-questions.md), closed ones in
