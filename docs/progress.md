@@ -10888,6 +10888,121 @@ Four findings. The first two could change the running result; ruled by the coord
 The first rule for drying rain was a single number fitted on Earth. The new one follows the drops: how big they are, how fast they fall in air of a given density, how quickly vapour and heat move around them. It should hold in thin and thick air. It is not free of Earth: drop sizes, fall speed and the whole treatment of snow are
 still measured on Earth, gravity is not in it, and the gas is taken to be air. It dries rain much faster than the first rule: from the saved year we expect most desert rain never to reach the ground, and twice as much loss over all land. Three model years will show what the climate makes of it.
 
+## 2026-12-24 — P7: evaporation of falling rain, second form (drops), result of the three years: "Moved, not removed" (question 146) (branch `rain-evap-general`, worktree `tcm-wt-maps`)
+
+Run `out/q146/years` (T42, model years 7–9, year 7 discarded; frozen binary of da72cfa; not in git): exit 0 on 2026-12-24, 00:25, 6 h 54 min, no warnings, largest spectral Courant number 0.80, largest vertical 0.43. Rule ("Question 142 (ii)"), limits, control and scorer (`tools/rain_evap_general.py`, unchanged since before the run) as fixed. One run; nothing changed after it.
+The key stays off.
+
+### Verdict by the rule: **"Moved, not removed"** — "the rain meets that limit but the humidity rises by more. Not a repair."
+| driest class below 60° | control of the rule | first form | **second form** | limit |
+|---|---|---|---|---|
+| rain, 6-hourly means [mm/yr] | 349 | 181 | **232.7** (every step 232.1; years 216, 248) | ≤ 233 |
+| share of the excess over GPCP (116) that goes | – | 0.72 | **0.50 ± 0.11** | ≥ 0.5 |
+| column humidity on rainless days (24 h) | 0.328 | 0.345 (+0.017) | **0.379, +0.051** (years 0.375, 0.384) | rise ≤ 0.024 |
+| verdict | | Main cause | **Moved, not removed** | |
+
+- **The rain limit is met by 0.3 mm/yr, with an expected chance error of 25.** Half a millimetre more would have read "Contributes". So which of these two words applies is chance; **that it is not "Main cause" is not**: the humidity is over its limit by 0.027, in both years.
+- The two forms get different verdicts; by entry "2026-12-23 (10)" both stand and the choice belongs to the owner's tuning decision.
+
+### Expected before the run and found
+| share of large-scale rain lost on its way | expected | found | first form: expected, found |
+|---|---|---|---|
+| driest class below 60° | 0.87 | **0.80** | 0.57, 0.51 |
+| all land | 0.68 | **0.58** | 0.33, 0.25 |
+
+- **The loss itself came out below the expectation**, by 7 and 10 points, as for the first form (6 and 8): the estimate leaves the air unchanged, in the run it becomes damper.
+- **Where the expectation failed: more loss did not give drier deserts.** The entry before the run expected the Sahara and the south-west US to get drier still; both got **wetter** than with the first form (57 against 37, 241 against 165 mm/yr). The driest class as a whole gets 233 against 181. What dried instead are Australia and southern Africa, which the entry did not name.
+- The reason is visible in the kinds of rain: the evaporated water comes back as **convective rain, which does not evaporate in the scheme**. More convective rain and more humidity were listed as risks before the run; their size was not estimated.
+
+### Kind of rain at the ground [mm/yr, every step]: control, first form, second form
+| | large-scale formed | large-scale at the ground | convective |
+|---|---|---|---|
+| driest below 60° | 287, 284, 341 | 287, 138, **69** | 27, 43, **163** |
+| Arabia | 271, 222, 403 | 271, 92, 71 | 17, 46, **423** |
+| all land | 801, 759, 693 | 801, 569, 294 | 294, 430, 610 |
+| globe | 1056, 998, 925 | 1056, 760, 411 | 186, 382, **693** |
+
+Convective rain is now 63 % of all rain (control 15, first form 33 %) and 70 % in the driest class (control 9, first form 24 %). Global rain 3.028 mm/day (3.398, 3.128; limit 3.4 met).
+
+### Regions, and the record |ln(rain/GPCP)| of entry "2026-12-23 (12)" (no limit, no weight in the verdict; smaller is nearer to the observed rain; 6-hourly means)
+| | rain [mm/yr]: control, first, second | GPCP | abs. ln: control, first, **second** | single years, second form | seven years without the key |
+|---|---|---|---|---|---|
+| **driest below 60°** | 316, 181, 233 | 116 | 1.00, 0.44, **0.69** | 216, 248 | 313–395 |
+| **all land** | 1096, 1002, 906 | 769 | 0.35, 0.26, **0.16** | 904, 904 | 1094–1145 |
+| dry below 60° | 691, 581, 518 | 380 | 0.60, 0.42, 0.31 | 518, 515 | 659–827 |
+| rest of the land | 1604, 1500, 1334 | 1182 | 0.30, 0.24, 0.12 | 1334, 1328 | 1596–1655 |
+| Sahara | 172, 37, 57 | 55 | 1.15, 0.38, 0.04 | 27, 84 | 172–270 |
+| Arabia | 288, 143, **510** | 93 | 1.13, 0.43, **1.70** | 572, 415 | 259–548 |
+| central Asia | 576, 443, 410 | 291 | 0.68, 0.42, 0.34 | 362, 455 | 515–633 |
+| Australia | 533, 380, **180** | 314 | 0.53, 0.19, **0.56** | 228, 127 | 258–887 |
+| south-west US | 362, 165, 241 | 307 | 0.16, 0.62, 0.24 | 278, 191 | 277–555 |
+| southern Africa | 489, 381, **161** | 395 | 0.21, 0.04, **0.89** | 195, 114 | 478–766 |
+
+(The control column is year 7. The control of the rule, the seven-year mean 349, gives 1.10 for the driest class. The last column mixes 5-daily snapshot means of six years with the 6-hourly year 7. Single years are from every step.)
+**Worse than the control year:** Arabia, Australia, southern Africa, south-west US. **Worse than the first form:** the driest class, Arabia, Australia, southern Africa.
+- **Arabia** (18 cells) gets 5.5 times GPCP. Against the seven years without the key it is not unusual (259–548), so it is "not repaired" rather than shown to be worse; against the first form (115 and 161 in its two years) it clearly is.
+- **Australia and southern Africa are now too dry**, below every year without the key: 0.57 and 0.41 times GPCP.
+- **Better than both:** the Sahara (57 against 55, but 27 and 84 in the two years, so the match is luck), central Asia, all land and the wetter classes.
+
+### India (10–25° N, 70–90° E) [mm/day]
+| | June–August | December–February | difference (P5 row) | South Asia, June–August |
+|---|---|---|---|---|
+| control | 12.5 | 2.1 | 10.4 | 10.8 |
+| first form | 24.3 | 2.9 | 21.4 | 11.5 |
+| **second form** | **18.6** | 2.0 | **16.6** | 10.2 |
+| GPCP | 8.8 | 0.6 | 8.2 | 6.7 |
+
+Less wrong than the first form, more than the control: 2.1 times GPCP in summer. The kind has turned over: of the difference, convective rain now brings 13 to 15 mm/day (control 1.3, first form 5 to 7). From every step the difference is 15.5, from the 6-hourly maps 16.6: the 6-hourly sampling overstates it here.
+
+### P5 rain rows and energy rows, control | first | second: **all pass in all three**
+| | control | first | second |
+|---|---|---|---|
+| zonal correlation (≥ 0.85) | 0.885 | 0.901 | **0.871** |
+| tropical peak [mm/day] | 6.97 | 6.17 | 5.79 |
+| subtropical minima north, south [mm/day] (< 2.5) | 2.32, 2.21 | 1.95, 1.87 | 1.98, 1.73 |
+| map correlation (≥ 0.60) | 0.764 | 0.784 | 0.767 |
+| monsoon [mm/day] (≥ 3, no upper limit) | 10.42 | 21.38 | 16.61 |
+| G (≤ 2) | 1.73 | 1.56 | 1.65 |
+| albedo | 0.284 | 0.296 | 0.296 |
+| OLR; net at the top [W/m²] | 240.6; +3.05 | 236.8; +2.88 | 237.5; **+2.13** |
+| cloud effect shortwave; longwave [W/m²] | −45.6; +23.2 | −49.7; +25.6 | −49.6; +25.0 |
+| cloud cover | 0.566 | 0.583 | 0.573 |
+
+Zonal correlation is the only one of these rows that is lower than in the control; it passes by 0.02. Closure: water 2.5e-6 mm/day, energy 0.017 W/m². Temperature near the surface over the driest class +0.9 K against the control (first form +0.7), globe −0.2 K (sea surface prescribed).
+Tropical belt: maximum at 6.8° N (control 7.2, first 6.6), centroid 1.84° N (1.69, 1.57).
+
+### Desert area and climate classes (Beck et al. 2018; 133.8 million km²)
+| | desert [million km²] | of Beck's desert found | model desert that is right | desert in the wrong place | main class | all 30 |
+|---|---|---|---|---|---|---|
+| **second form, years 8–9** | **22.4** | **0.66** | 0.83 | **3.9** | 0.752 | 0.505 |
+| first form, years 8–9 | 18.8 | 0.59 | 0.87 | 2.4 | 0.756 | 0.483 |
+| without, years 2–3; 2–6 | 12.1; 11.3 | 0.42; 0.40 | 0.97; 0.99 | 0.4; 0.2 | 0.738; 0.734 | 0.455; 0.469 |
+| *single:* second form, 8; 9 | 22.3; 23.0 | 0.65; 0.64 | 0.82; 0.78 | 3.9; 5.1 | 0.742; 0.749 | 0.486; 0.473 |
+| *single:* control year 7 | 12.6 | 0.43 | 0.96 | 0.5 | 0.724 | 0.429 |
+| Beck | 28.0 | 1 | 1 | 0 | 1 | 1 |
+
+Share of the land that is desert, second / first / without (years 2–3) / Beck: Sahara 0.99 / 1.00 / 0.97 / 1.00; **Arabia 0.61 / 0.94 / 0.72 / 1.00**; central Asia 0.27 / 0.19 / 0 / 0.69; **Australia 0.96 / 0.15 / 0 / 1.00**; south-west US 0.27 / 0.42 / 0.27 / 0.49; **southern Africa 0.91 / 0.43 / 0.24 / 0.47**.
+By class Australia looks best with the second form, because Beck has desert there; by rain it is too dry. Both are true.
+
+**Figure** `docs/figures/P7/rain_evap_forms_koppen.png` (opened): left all classes, right desert (red) and steppe (orange) with the six boxes; from top to bottom second form, first form, without (years 2–3, also a two-year mean), Beck. With the second form central Australia and nearly all of southern Africa are red, the latter
+far more than in Beck; the southern edge of the Sahara lies further north than with the first form and closer to Beck; a gap opens in Arabia; a false desert strip in South America stays; inner Asia east of the Aral Sea is still not desert.
+
+![Climate classes with the two forms of rain evaporation](figures/P7/rain_evap_forms_koppen.png)
+
+### Not known
+- **Whether three years are enough.** Two scored years per form. Between single years without the key the driest class varies by 24 to 32 mm/yr (standard deviation; the first without, the second with sampling error), so the difference between the two forms, 52 mm/yr, is about two standard errors. All land: 19, so its 96 mm/yr is firm. **Single regions are not firm:** standard deviations of 34
+  (Sahara), 47 (central Asia), 89 (south-west US), 112 (Arabia), 114 (southern Africa) and 213 mm/yr (Australia); in the seven years without the key. The noise with a form on is not known, only its two years.
+- **Uncertain in the form, all written down before the run and not taken up now:** ECMWF's own code halves the rate without saying so (this run may evaporate twice as fast as theirs); rain without cloud above starts on 10 % of the cell, where a full cell would mean more loss (expected 0.90 for the driest class, 0.79 for all land); drop sizes, fall speed and snow are Earth fits. In which direction any
+  of them would move the verdict is not measured.
+- **What is behind the convective rain** (the vapour left low down, or the missing evaporation of convective rain) is not measured. Prescribed sea surface; nothing retuned with the key on.
+
+### Done and not done
+Records: `tools/rain_evap_forms.py` (new, only reads the runs), printout `out/q146/forms.txt`, score `out/q146/score.txt`. No second run, no constant, default, criterion, SPEC.md or docs/tuning.md changed. Day–night range not repeated (not ordered).
+
+### In plain language
+We tried the more physical rule for drying falling rain. It dries the rain more than the first rule did, a little less than we had estimated. But the water does not disappear: the air gets damper and gives it back as thunderstorm-like rain, which in this model does not dry on its way down. So the driest land gets less rain than before, but more than with the simple rule, and the air there is too damp.
+By the rule fixed beforehand the fault was moved, not removed. Over all land the amount of rain is the best so far; Arabia is far too wet, and Australia and southern Africa are now too dry.
+
 ## Open questions for the owner
 
 Latest ruling each; history in [open-questions.md](progress/open-questions.md), closed ones in
