@@ -4,24 +4,24 @@ use crate::physics::column::testing::Geometry;
 use crate::physics::condensation::{LargeScaleCondensation, PrecipitationFall};
 use crate::planet::Planet;
 
-const DT: f64 = 1800.0;
+pub(in crate::physics) const DT: f64 = 1800.0;
 
-fn water() -> Condensable {
+pub(in crate::physics) fn water() -> Condensable {
     Condensable {
         ifs_mixed: true,
         ..Condensable::water()
     }
 }
 
-struct Column {
-    st: ColumnState,
-    sfc: SurfaceExchange,
+pub(in crate::physics) struct Column {
+    pub st: ColumnState,
+    pub sfc: SurfaceExchange,
     /// Precipitation formed, evaporated (positive) and melted \[kg m⁻² s⁻¹\].
-    formed: f64,
-    evaporated: f64,
-    melted: f64,
-    t0: Vec<f64>,
-    q0: Vec<f64>,
+    pub formed: f64,
+    pub evaporated: f64,
+    pub melted: f64,
+    pub t0: Vec<f64>,
+    pub q0: Vec<f64>,
 }
 
 /// Condensation, evaporation (if `on`) and fall over one step of a column at `t` with the relative
@@ -33,6 +33,19 @@ fn run(
     cloud: &[f64],
     convective: Option<(usize, f64, f64)>,
     on: bool,
+) -> Column {
+    let form = on.then_some(EvaporationForm::Cam3);
+    run_form((planet, w, geo), t, rh, cloud, convective, form)
+}
+
+/// The same with a chosen form of the evaporation, or none.
+pub(in crate::physics) fn run_form(
+    (planet, w, geo): (&Planet, &Condensable, &Geometry),
+    t: &[f64],
+    rh: &[f64],
+    cloud: &[f64],
+    convective: Option<(usize, f64, f64)>,
+    form: Option<EvaporationForm>,
 ) -> Column {
     let l = t.len();
     let ctx = geo.ctx(planet, Some(w), DT);
@@ -54,9 +67,9 @@ fn run(
     let (mut a, mut b, mut c) = ([0.0], [0.0], [0.0; 2]);
     let cond = w.clone();
     LargeScaleCondensation { cond }.apply(&ctx, &mut st, &mut sfc, &mut a, &mut work);
-    if on {
+    if let Some(form) = form {
         let cond = w.clone();
-        RainEvaporation { cond }.apply(&ctx, &mut st, &mut sfc, &mut b, &mut work);
+        RainEvaporation { cond, form }.apply(&ctx, &mut st, &mut sfc, &mut b, &mut work);
     }
     let cond = w.clone();
     PrecipitationFall { cond }.apply(&ctx, &mut st, &mut sfc, &mut c, &mut work);
@@ -72,7 +85,11 @@ fn run(
 }
 
 /// A moist layer near 400 hPa over dry air, lowest levels at `ts`.
-fn dry_below(geo: &Geometry, ts: f64, rh_below: f64) -> (Vec<f64>, Vec<f64>) {
+pub(in crate::physics) fn dry_below(
+    geo: &Geometry,
+    ts: f64,
+    rh_below: f64,
+) -> (Vec<f64>, Vec<f64>) {
     let t: Vec<f64> = (geo
         .p
         .iter()
@@ -91,7 +108,12 @@ fn dry_below(geo: &Geometry, ts: f64, rh_below: f64) -> (Vec<f64>, Vec<f64>) {
 }
 
 /// Column water gained by the air \[kg m⁻² s⁻¹\] and Σ (c_p ΔT + L_v Δq) Δp/g \[W m⁻²\].
-fn budgets(planet: &Planet, w: &Condensable, geo: &Geometry, c: &Column) -> (f64, f64) {
+pub(in crate::physics) fn budgets(
+    planet: &Planet,
+    w: &Condensable,
+    geo: &Geometry,
+    c: &Column,
+) -> (f64, f64) {
     let (mut water, mut energy) = (0.0, 0.0);
     for k in 0..c.t0.len() {
         let m = geo.dp[k] / planet.gravity / DT;
@@ -224,7 +246,10 @@ fn never_above_saturation() {
                     st.ls_rain[8] = (1.0 - fi) * m;
                     st.ls_snow[8] = fi * m;
                     let mut d = [0.0];
-                    let s = RainEvaporation { cond: w.clone() };
+                    let s = RainEvaporation {
+                        cond: w.clone(),
+                        form: EvaporationForm::Cam3,
+                    };
                     let mut sfc = SurfaceExchange::default();
                     s.apply(&ctx, &mut st, &mut sfc, &mut d, &mut Workspace::new(26));
                     for k in 9..26 {
@@ -295,7 +320,10 @@ fn nothing_where_nothing_can_evaporate() {
     st.ls_rain[8] = 1e-4;
     let before = st.clone();
     let mut d = [0.0];
-    let s = RainEvaporation { cond: w.clone() };
+    let s = RainEvaporation {
+        cond: w.clone(),
+        form: EvaporationForm::Cam3,
+    };
     let mut sfc = SurfaceExchange::default();
     s.apply(&ctx, &mut st, &mut sfc, &mut d, &mut Workspace::new(26));
     assert_eq!((&st.t, &st.q, d[0]), (&before.t, &before.q, 0.0));
@@ -333,4 +361,57 @@ fn key_adds_the_scheme() {
     );
     assert_eq!(on.len(), off.len() + 1);
     assert!(names(Some(true), None).is_err());
+}
+
+/// `reevaporation_form` picks the form, `"cam3"` is the default, and wrong uses are refused.
+#[test]
+fn form_key() {
+    use crate::config::{PhysicsConfig, SchemeConfig};
+    use crate::physics::{build_world, RadiationEnv};
+    let w = water();
+    let build = |keys: &str| {
+        let pc = PhysicsConfig {
+            radiation: SchemeConfig::new("none", toml::Table::new()),
+            boundary_layer: SchemeConfig::new("kprofile", toml::Table::new()),
+            convection: None,
+            condensation: Some(keys.parse().unwrap()),
+            clouds: None,
+        };
+        build_world(&pc, None, Some(&w), &RadiationEnv::default())
+    };
+    // what each choice does to one column
+    let after = |keys: &str| {
+        let (planet, geo) = (Planet::earth(), Geometry::l26());
+        let (t, rh) = dry_below(&geo, 290.0, 0.5);
+        let ctx = geo.ctx(&planet, Some(&w), DT);
+        let mut st = ColumnState::new(26, 1);
+        st.begin(DT);
+        st.t.copy_from_slice(&t);
+        for k in 0..26 {
+            st.q[k] = rh[k] * w.qsat(&planet, t[k], geo.p[k]);
+        }
+        let mut sfc = SurfaceExchange::default();
+        for s in build(keys).unwrap() {
+            if ["large_scale_condensation", "rain_evaporation"].contains(&s.name()) {
+                let mut d = vec![0.0; s.diagnostics().len()];
+                s.apply(&ctx, &mut st, &mut sfc, &mut d, &mut Workspace::new(26));
+            }
+        }
+        st.q
+    };
+    let cam = after("reevaporation = true");
+    assert_eq!(
+        cam,
+        after("reevaporation = true\nreevaporation_form = \"cam3\"")
+    );
+    let ifs = after("reevaporation = true\nreevaporation_form = \"ifs_cy41r2\"");
+    assert!(cam != ifs && ifs != after("reevaporation = false"));
+    for bad in [
+        "reevaporation_form = \"cam3\"",
+        "reevaporation = false\nreevaporation_form = \"ifs_cy41r2\"",
+        "reevaporation = true\nreevaporation_form = \"kessler\"",
+        "reevaporation = true\nreevaporation_form = 1",
+    ] {
+        assert!(build(bad).is_err(), "{bad}");
+    }
 }

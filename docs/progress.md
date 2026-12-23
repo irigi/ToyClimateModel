@@ -10657,6 +10657,92 @@ further south from the Sahara than observed, and grows in the south-west US, eas
 
 **In plain language.** With evaporating rain the model Earth has between about one half and nine tenths more desert, depending on which years are compared; that is closer to the real amount, and most of the new desert is where deserts are. Some is not: the Sahara reaches a little too far south. Inner Asia's deserts are still missing. The difference between day and night does not change: it is still about 3 degrees too small.
 
+## 2026-12-23 (9) — P7: evaporation of falling rain with air density, diffusion and heat conduction, a second form, off by default; three years prepared (question 146) (branch `rain-evap-general`, worktree `tcm-wt-maps`; stops at the checkpoint before the run)
+(Entry number (9): (7) and (8) are the coordinator's.)
+
+Order: owner's decision of 2026-12-23 on question 146 (entry (8), PR #155). Off by default, no constant adjusted, rule, limits, control and length of "Question 142 (ii)" unchanged.
+
+### Sources
+| source | opened? | used for |
+|---|---|---|
+| IFS documentation Cy41r2, part IV (local copy; pages looked at as images) | yes | everything: pp. 96–97, 104–107 |
+| Abel and Boutle (2012), doi:10.1002/qj.1949 | **no** (closed access, refused) | nothing; only as cited by ECMWF |
+| IFS documentation Cy47r1, Cy49r1, Cy50r1, part IV | yes (public) | same equations; from Cy47r1 (p. 111) rain itself falls with the mass-weighted speed of the same drops (Cy49r1 eq. 7.45, p. 123) |
+| ECMWF's published cloud code, `dwarf-p-cloudsc` (Apache 2.0) | yes | values the documentation does not print (K_a, μ, p_0) and a check of a misprint |
+
+### Every constant
+| constant | value | source | kind |
+|---|---|---|---|
+| ventilation | 0.78, 0.31 | eq. 7.72, p. 106 | general, measured in air |
+| Schmidt number | 0.6 | p. 106 | property of air |
+| diffusivity × pressure | 2.21 Pa m² s⁻¹ | p. 106 | vapour in air near 0 °C; no temperature dependence is printed |
+| heat conductivity, viscosity at 273 K, and their change with temperature | 0.024 W m⁻¹ K⁻¹, 1.717e-5 kg m⁻¹ s⁻¹, (T/273)^1.5 · 393/(T + 120) | **not printed**; ECMWF's code | property of air |
+| drop sizes n_a, n_b | 0.22, 2.2 | table 7.1, p. 97 (Abel and Boutle) | **Earth fit** |
+| drop mass | π/6 × density of the liquid, 3 | table 7.2 (density left out there) | geometry |
+| fall speed c, d; reference density | 386.8, 0.67; 1 kg m⁻³ | table 7.3, eq. 7.20 | **Earth fit** |
+| snow α_1, α_2, α_3 (Kessler) | 5.44e-4, 5.09e-3, 0.5777 | p. 106 | **Earth fit** |
+| p_0 of the snow form | surface pressure | not printed; ECMWF's code | convention of that fit |
+| least precipitation fraction | 0.1 | p. 105 | **Earth choice** (weather model's cells) |
+| humidity above which nothing evaporates | 0.7 + 0.3 × share of the clear part that is rained on | eq. 7.77 | **Earth choice** |
+
+- **Fall speed:** contains the air density (ρ^−½), **not gravity**. Drop sizes do not know gravity either.
+- **Gas:** density, heat capacity and saturation humidity follow the planet's gas. Diffusivity, conductivity, viscosity and Schmidt number are those of air whatever the gas.
+- **Another condensate:** latent heat, gas constant, saturation curve and liquid density enter by its own values; drop sizes and fall speed are those of water. Not supported by the source.
+- **Snow is not treated by the drop physics in the source:** p. 107 uses Kessler's rain formula with the deficit to ice. Built so. Snow stays an Earth fit, and with p_0 the surface pressure its loss hardly depends on the thickness of the atmosphere.
+
+### Can a flux of rain drive the equations without a closure of our own? **Yes**
+The source carries rain water, we have only the flux. With the source's own drop numbers, masses and fall speeds the flux is an integral over the drops, and it fixes the one unknown, the slope Λ. No constant is added. ECMWF uses the same mean fall speed since Cy47r1. Cy41r2 itself lets rain fall at 4 m/s for numerical
+reasons (p. 104); with that the rate would be 2 to 9 % lower at 0.9 to 86 mm/day (285 K, 900 hPa).
+
+**For the coordinator to check: eq. 7.76 cannot be used as printed.** Its first term has Γ(2 − 2.2)/Λ², which is negative (weak rain would grow in dry air), and 1/ρ appears twice (also in 7.75). The same print stands in Cy47r1 to Cy50r1. Built instead: the integral of the printed eqs. 7.71–7.74 over the printed drops
+(7.14–7.20), which gives Γ(2) Λ^0.2 and one 1/ρ; a test does the integral numerically. ECMWF's code has the same first term. Elsewhere that code differs from its documentation (a factor 0.5 on the rate, no 1/ρ, density exponent 0.4, a mass six times larger in Λ, a limit at 80 % humidity); **not used**, because the order is the
+documentation's equations. So this form evaporates about twice what ECMWF's own code would from the factor 0.5 alone.
+
+**Our readings, where the page leaves a choice:** precipitation starts with the cloud fraction of the layer where it forms (at least 0.1); the humidity of the cell drives rain, that of its clear part drives snow; rain and snow share the room below the limit; the cloud is that of the previous step, as in the first form.
+**A difference to the first form:** the source spreads rain over a fraction of the cell. This matters much, because the loss changes only with about the 0.26th power of the rain rate.
+
+### Built
+- `[condensation] reevaporation_form = "cam3"` (default) or `"ifs_cy41r2"`, read only with `reevaporation = true` (refused otherwise). `physics/rain_evaporation_ifs.rs` with the equations and constants; the fall, the latent heats and the budgets are those of the first form. Large-scale rain and snow only.
+- Column tests (9 new for the form, 1 for the key): rate against the numerical integral over drops (1e-5) at 255 to 320 K and 0.1 to 10 bar; layers and snow by hand (1e-9); water and energy over 48 columns (0.1, 1, 10 bar; 9.8 and 3.7 m s⁻²; 255 to 320 K; with and without convective rain): worst **6e-19 kg m⁻² s⁻¹** and **7e-10 W m⁻²**
+  (limits 1e-9 and 1e-6); never above saturation (1e-9), never more than falls, no negative water, for rain from 1e-12 to 100 kg m⁻² s⁻¹; saturated air, full cloud, air above the limit and no rain change nothing, bitwise.
+- Step size: two hours of strong rain at steps of 3600, 1800, 900, 450, 112.5 s evaporate 5.94, 6.11, 6.09, 6.05, 6.02 kg/m².
+- **Found on the way, not changed:** the first form's bound is a tangent. In air so thin and hot that the vapour pressure passes half the air pressure the saturation curve is capped, and the tangent fails: at 0.1 bar and 310 K, with an unphysical rain of 100 kg m⁻² s⁻¹, a layer ended far above saturation. At 1 and 10 bar it held in all
+  cases tried. The second form checks the result and halves the interval. The first form must stay bitwise, so it is left.
+
+### Beside the first form: share of a steady rain lost on the way down (σ 0.35 to the ground, air of one temperature at 80 % humidity, cloud over the whole cell; first / second form)
+| T, g | rain [mm/day] | 0.1 bar | 1 bar | 10 bar |
+|---|---|---|---|---|
+| 285 K, 9.8 | 10 | 0.16 / 1.00 | 0.99 / 1.00 | 1.00 / 1.00 |
+| 285 K, 9.8 | 100 | 0.05 / 1.00 | 0.47 / 0.71 | 1.00 / 0.74 |
+| 285 K, 3.7 | 100 | 0.14 / 1.00 | 0.94 / 1.00 | 1.00 / 1.00 |
+| 285 K, 9.8 | 2592 (to see the trend) | 0.01 / 0.36 | 0.10 / 0.38 | 0.79 / 0.33 |
+| 255 K (snow), 9.8 | 100 | 0.05 / 0.46 | 0.47 / 0.45 | 1.00 / 0.45 |
+
+With pressure the second form hardly changes, as expected from Loftus and Wordsworth (2021); the first changes in proportion to the air's mass. In one layer (285 K, 900 hPa, 50 % humidity) the second form's rate is 37, 14 and 6 times the first's at 0.9, 8.6 and 86 mm/day over the raining part: the first form's constant has the cell's rain-free part in it.
+
+### The expected loss, committed before any 3-D run with the scheme: **87 % of the large-scale rain of the driest class below 60° evaporates on its way down** (first form: 57 % expected, 51 % measured)
+Method unchanged (`tools/rain_evap_general.py offline` calls the pair's own code with the second form): 0.870 ± 0.010 (sampling only). Sahara 97, dry class below 60° 75, wetter land 67, all land **68** (first form 33). The air does not take up the vapour here, so these are upper-side numbers, not the drop to expect at the ground.
+For the weight of the raining fraction: 60 % if rain always covered a tenth of the cell, 92 % if always all of it. These two are not proposals.
+**What that means for the run:** twice the first form's loss over all land. The class may well pass the rain limit and the deserts already too dry with the first form (Sahara, south-west US) get drier still. The first form raised the humidity by +0.017 (limit +0.024); more evaporation may raise it further. This is expectation, not measurement.
+
+### The three years, prepared and **not started**
+- `cases/bench/q146/gate_rainevap_ifs_t42.toml`: the q142 case with one more key, `reevaporation_form = "ifs_cy41r2"`, and texts.
+- `out/q146/years.sh` (4 threads, nice 10, limit 16 h; refuses if the checksum or an existing run folder is in the way), binary `out/q146/bin/toyclim_q146`. Scoring: `tools/rain_evap_general.py score out/q146/years`, which calls the pair's unchanged rule and writes its own files.
+- Smoke run: follows after this commit.
+
+### Not done, not known
+- Abel and Boutle's paper was not read; whether its own evaporation equation agrees with ECMWF's print is not known.
+- No exoplanet run. The form is not tested for gases other than air: its four gas properties do not change.
+- No default, criterion, SPEC.md, docs/tuning.md or rule changed; nothing tuned. No figure made.
+
+### Questions for the coordinator
+- **144.** Is the integral of the printed equations accepted in place of the misprinted eq. 7.76? Without it the form cannot run at all as printed. Recommended: yes.
+- **145.** May the three years start? The expected loss is high and could be read as a reason to change something first; the order forbids that, and nothing was changed after it was seen.
+
+### In plain language
+The first rule for drying rain was a single number fitted on Earth. The new one follows the drops: how big they are, how fast they fall in air of a given density, how quickly vapour and heat move around them. It should hold in thin and thick air. It is not free of Earth: drop sizes, fall speed and the whole treatment of snow are
+still measured on Earth, gravity is not in it, and the gas is taken to be air. It dries rain much faster than the first rule: from the saved year we expect most desert rain never to reach the ground, and twice as much loss over all land. Three model years will show what the climate makes of it.
+
 ## Open questions for the owner
 
 Latest ruling each; history in [open-questions.md](progress/open-questions.md), closed ones in

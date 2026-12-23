@@ -1,6 +1,10 @@
 //! Evaporation of falling large-scale precipitation (SPEC.md §9.4.4, key `[condensation]
 //! reevaporation = true`; off by default, and then this scheme is not in the list at all).
 //!
+//! Two forms of the rate, `reevaporation_form`: `"cam3"` (the default; this page) and `"ifs_cy41r2"`
+//! ([`super::rain_evaporation_ifs`]: drops, with air density, diffusion and heat conduction). The fall through
+//! the layers, the latent heats and the budgets are the same for both.
+//!
 //! **Source**: NCAR/TN-464+STR, Collins et al. (2004), "Description of the NCAR Community
 //! Atmosphere Model (CAM 3.0)", §4.5, printed pp. 96–97 (after Sundqvist 1988). The evaporation rate of layer k is
 //!
@@ -49,9 +53,30 @@
 
 use super::column::{ColumnCtx, ColumnScheme, ColumnState, SurfaceExchange, Workspace};
 use super::condensation::Condensable;
+use super::rain_evaporation_ifs::Cover;
 
 /// k_e for stratiform precipitation \[(kg m⁻² s⁻¹)^{−1/2} s⁻¹\], NCAR/TN-464+STR p. 96.
 pub const KE_STRATIFORM: f64 = 1.0e-5;
+
+/// Which published rate is used.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub enum EvaporationForm {
+    #[default]
+    Cam3,
+    IfsCy41r2,
+}
+
+impl EvaporationForm {
+    pub fn parse(name: &str) -> Result<Self, String> {
+        match name {
+            "cam3" => Ok(Self::Cam3),
+            "ifs_cy41r2" => Ok(Self::IfsCy41r2),
+            other => Err(format!(
+                "unknown [condensation] reevaporation_form {other:?} (cam3, ifs_cy41r2)"
+            )),
+        }
+    }
+}
 
 /// See the module documentation. Runs between the condensation and the precipitation fall and
 /// lowers the layers' production (`prod_rain`, `prod_snow`) by what evaporates there, so that the
@@ -59,6 +84,7 @@ pub const KE_STRATIFORM: f64 = 1.0e-5;
 /// with a **negative** sign: total precipitation is the sum of all `precip_*`.
 pub struct RainEvaporation {
     pub cond: Condensable,
+    pub form: EvaporationForm,
 }
 
 impl ColumnScheme for RainEvaporation {
@@ -83,11 +109,15 @@ impl ColumnScheme for RainEvaporation {
         let (cp, lv, lf) = (planet.cp, cond.latent_heat, cond.latent_heat_fusion);
         // large-scale rain and snow arriving from above, and all snow (as the fall scheme has it)
         let (mut rain, mut snow, mut all_snow) = (0.0f64, 0.0f64, 0.0f64);
+        let mut cover = Cover::default();
         for k in 0..st.nlev {
             let mass = ctx.dp[k] / planet.gravity;
             let flux = rain + snow;
             let (mut er, mut es) = (0.0, 0.0);
-            if flux > 0.0 {
+            if self.form == EvaporationForm::IfsCy41r2 {
+                let air = (st.t[k], st.q[k], sfc.cloud.get(k).copied().unwrap_or(0.0));
+                (er, es) = cover.evaporate(cond, ctx, k, air, (rain, snow));
+            } else if flux > 0.0 {
                 let (t, q) = (st.t[k], st.q[k]);
                 let qs = cond.qsat(planet, t, ctx.p[k]);
                 let ice = snow / flux;
@@ -106,13 +136,13 @@ impl ColumnScheme for RainEvaporation {
                 } else {
                     ((e * (1.0 - ice)).min(rain), (e * ice).min(snow))
                 };
-                if er + es > 0.0 {
-                    st.add_q(0, k, (er + es) / mass);
-                    st.add_t(k, -(lv * er + (lv + lf) * es) / (cp * mass));
-                    st.prod_rain[k] -= er;
-                    st.prod_snow[k] -= es;
-                    diag[0] -= er + es;
-                }
+            }
+            if er + es > 0.0 {
+                st.add_q(0, k, (er + es) / mass);
+                st.add_t(k, -(lv * er + (lv + lf) * es) / (cp * mass));
+                st.prod_rain[k] -= er;
+                st.prod_snow[k] -= es;
+                diag[0] -= er + es;
             }
             // same operations as the fall scheme's sums: without convection both agree bitwise
             rain += st.ls_rain[k] - er;
@@ -136,4 +166,4 @@ impl ColumnScheme for RainEvaporation {
 
 #[cfg(test)]
 #[path = "rain_evaporation_tests.rs"]
-mod tests;
+pub(super) mod tests;
