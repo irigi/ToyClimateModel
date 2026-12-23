@@ -10777,6 +10777,235 @@ The open status cells in its `docs/benchmarks.md` are filled from the ruling abo
 - The cloud worker brings the pass rule of the one-year check to the coordinator **before the year starts**; it is fixed here first. The untuned prototype is known to be too bright on Earth, so the rule has to say what counts as a pass without tuning.
 - No run is added after a result is seen. Neither scheme is run on an exoplanet benchmark in these days. The two are not combined in one run without a ruling.
 
+## 2026-12-23 (9) — P7: evaporation of falling rain with air density, diffusion and heat conduction, a second form, off by default; three years prepared (question 146) (branch `rain-evap-general`, worktree `tcm-wt-maps`; stops at the checkpoint before the run)
+(Entry number (9): (7) and (8) are the coordinator's.)
+
+Order: owner's decision of 2026-12-23 on question 146 (entry (8), PR #155). Off by default, no constant adjusted, rule, limits, control and length of "Question 142 (ii)" unchanged.
+
+### Sources
+| source | opened? | used for |
+|---|---|---|
+| IFS documentation Cy41r2, part IV (local copy; pages looked at as images) | yes | everything: pp. 96–97, 104–107 |
+| Abel and Boutle (2012), doi:10.1002/qj.1949 | **no** (closed access, refused) | nothing; only as cited by ECMWF |
+| IFS documentation Cy47r1, Cy49r1, Cy50r1, part IV | yes (public) | same equations; from Cy47r1 (p. 111) rain itself falls with the mass-weighted speed of the same drops (Cy49r1 eq. 7.45, p. 123) |
+| ECMWF's published cloud code, `dwarf-p-cloudsc` (Apache 2.0) | yes | values the documentation does not print (K_a, μ, p_0) and a check of a misprint |
+
+### Every constant
+| constant | value | source | kind |
+|---|---|---|---|
+| ventilation | 0.78, 0.31 | eq. 7.72, p. 106 | general, measured in air |
+| Schmidt number | 0.6 | p. 106 | property of air |
+| diffusivity × pressure | 2.21 Pa m² s⁻¹ | p. 106 | vapour in air near 0 °C; no temperature dependence is printed |
+| heat conductivity, viscosity at 273 K, and their change with temperature | 0.024 W m⁻¹ K⁻¹, 1.717e-5 kg m⁻¹ s⁻¹, (T/273)^1.5 · 393/(T + 120) | **not printed**; ECMWF's code | property of air |
+| drop sizes n_a, n_b | 0.22, 2.2 | table 7.1, p. 97 (Abel and Boutle) | **Earth fit** |
+| drop mass | π/6 × density of the liquid, 3 | table 7.2 (density left out there) | geometry |
+| fall speed c, d; reference density | 386.8, 0.67; 1 kg m⁻³ | table 7.3, eq. 7.20 | **Earth fit** |
+| snow α_1, α_2, α_3 (Kessler) | 5.44e-4, 5.09e-3, 0.5777 | p. 106 | **Earth fit** |
+| p_0 of the snow form | surface pressure | not printed; ECMWF's code | convention of that fit |
+| least precipitation fraction | 0.1 | p. 105 | **Earth choice** (weather model's cells) |
+| humidity above which nothing evaporates | 0.7 + 0.3 × share of the clear part that is rained on | eq. 7.77 | **Earth choice** |
+
+- **Fall speed:** contains the air density (ρ^−½), **not gravity**. Drop sizes do not know gravity either.
+- **Gas:** density, heat capacity and saturation humidity follow the planet's gas. Diffusivity, conductivity, viscosity and Schmidt number are those of air whatever the gas.
+- **Another condensate:** latent heat, gas constant, saturation curve and liquid density enter by its own values; drop sizes and fall speed are those of water. Not supported by the source.
+- **Snow is not treated by the drop physics in the source:** p. 107 uses Kessler's rain formula with the deficit to ice. Built so. Snow stays an Earth fit, and with p_0 the surface pressure its loss hardly depends on the thickness of the atmosphere.
+
+### Can a flux of rain drive the equations without a closure of our own? **Yes**
+The source carries rain water, we have only the flux. With the source's own drop numbers, masses and fall speeds the flux is an integral over the drops, and it fixes the one unknown, the slope Λ. No constant is added. ECMWF uses the same mean fall speed since Cy47r1. Cy41r2 itself lets rain fall at 4 m/s for numerical
+reasons (p. 104); with that the rate would be 2 to 9 % lower at 0.9 to 86 mm/day (285 K, 900 hPa).
+
+**For the coordinator to check: eq. 7.76 cannot be used as printed.** Its first term has Γ(2 − 2.2)/Λ², which is negative (weak rain would grow in dry air), and 1/ρ appears twice (also in 7.75). The same print stands in Cy47r1 to Cy50r1. Built instead: the integral of the printed eqs. 7.71–7.74 over the printed drops
+(7.14–7.20), which gives Γ(2) Λ^0.2 and one 1/ρ; a test does the integral numerically. ECMWF's code has the same first term. Elsewhere that code differs from its documentation (a factor 0.5 on the rate, no 1/ρ, density exponent 0.4, a mass six times larger in Λ, a limit at 80 % humidity); **not used**, because the order is the
+documentation's equations. So this form evaporates about twice what ECMWF's own code would from the factor 0.5 alone.
+
+**Our readings, where the page leaves a choice:** precipitation starts with the cloud fraction of the layer where it forms (at least 0.1); the humidity of the cell drives rain, that of its clear part drives snow; rain and snow share the room below the limit; the cloud is that of the previous step, as in the first form.
+**A difference to the first form:** the source spreads rain over a fraction of the cell. This matters much, because the loss changes only with about the 0.26th power of the rain rate.
+
+### Built
+- `[condensation] reevaporation_form = "cam3"` (default) or `"ifs_cy41r2"`, read only with `reevaporation = true` (refused otherwise). `physics/rain_evaporation_ifs.rs` with the equations and constants; the fall, the latent heats and the budgets are those of the first form. Large-scale rain and snow only.
+- Column tests (9 new for the form, 1 for the key): rate against the numerical integral over drops (1e-5) at 255 to 320 K and 0.1 to 10 bar; layers and snow by hand (1e-9); water and energy over 48 columns (0.1, 1, 10 bar; 9.8 and 3.7 m s⁻²; 255 to 320 K; with and without convective rain): worst **6e-19 kg m⁻² s⁻¹** and **7e-10 W m⁻²**
+  (limits 1e-9 and 1e-6); never above saturation (1e-9), never more than falls, no negative water, for rain from 1e-12 to 100 kg m⁻² s⁻¹; saturated air, full cloud, air above the limit and no rain change nothing, bitwise.
+- Step size: two hours of strong rain at steps of 3600, 1800, 900, 450, 112.5 s evaporate 5.94, 6.11, 6.09, 6.05, 6.02 kg/m².
+- **Found on the way, not changed:** the first form's bound is a tangent. In air so thin and hot that the vapour pressure passes half the air pressure the saturation curve is capped, and the tangent fails: at 0.1 bar and 310 K, with an unphysical rain of 100 kg m⁻² s⁻¹, a layer ended far above saturation. At 1 and 10 bar it held in all
+  cases tried. The second form checks the result and halves the interval. The first form must stay bitwise, so it is left.
+
+### Beside the first form: share of a steady rain lost on the way down (σ 0.35 to the ground, air of one temperature at 80 % humidity, cloud over the whole cell; first / second form)
+| T, g | rain [mm/day] | 0.1 bar | 1 bar | 10 bar |
+|---|---|---|---|---|
+| 285 K, 9.8 | 10 | 0.16 / 1.00 | 0.99 / 1.00 | 1.00 / 1.00 |
+| 285 K, 9.8 | 100 | 0.05 / 1.00 | 0.47 / 0.71 | 1.00 / 0.74 |
+| 285 K, 3.7 | 100 | 0.14 / 1.00 | 0.94 / 1.00 | 1.00 / 1.00 |
+| 285 K, 9.8 | 2592 (to see the trend) | 0.01 / 0.36 | 0.10 / 0.38 | 0.79 / 0.33 |
+| 255 K (snow), 9.8 | 100 | 0.05 / 0.46 | 0.47 / 0.45 | 1.00 / 0.45 |
+
+With pressure the second form hardly changes, as expected from Loftus and Wordsworth (2021); the first changes in proportion to the air's mass. In one layer (285 K, 900 hPa, 50 % humidity) the second form's rate is 37, 14 and 6 times the first's at 0.9, 8.6 and 86 mm/day over the raining part: the first form's constant has the cell's rain-free part in it.
+
+### The expected loss, committed before any 3-D run with the scheme: **87 % of the large-scale rain of the driest class below 60° evaporates on its way down** (first form: 57 % expected, 51 % measured)
+Method unchanged (`tools/rain_evap_general.py offline` calls the pair's own code with the second form): 0.870 ± 0.010 (sampling only). Sahara 97, dry class below 60° 75, wetter land 67, all land **68** (first form 33). The air does not take up the vapour here, so these are upper-side numbers, not the drop to expect at the ground.
+For the weight of the raining fraction: 60 % if rain always covered a tenth of the cell, 92 % if always all of it. These two are not proposals.
+**What that means for the run:** twice the first form's loss over all land. The class may well pass the rain limit and the deserts already too dry with the first form (Sahara, south-west US) get drier still. The first form raised the humidity by +0.017 (limit +0.024); more evaporation may raise it further. This is expectation, not measurement.
+
+### The three years, prepared and **not started**
+- `cases/bench/q146/gate_rainevap_ifs_t42.toml`: the q142 case with one more key, `reevaporation_form = "ifs_cy41r2"`, and texts.
+- `out/q146/years.sh` (4 threads, nice 10, limit 16 h; refuses if the checksum or an existing run folder is in the way), binary `out/q146/bin/toyclim_q146`. Scoring: `tools/rain_evap_general.py score out/q146/years`, which calls the pair's unchanged rule and writes its own files.
+
+### Smoke run (5 days, T42, 4 threads; frozen binary `toyclim_q146`, commit da72cfa, sha256 edaa6375…; runs `out/q146/s_*`, not in git; after the expected loss was committed)
+- **Key off: the control's path, bitwise.** Against the binary of the control year (`toyclim_q141`) and that of the finished pair: 749 common files, among them state and restart; three JSON files differ, by the git hash and by an `end_day` line in the budgets that main has added since (with one new file, `heat_ps.npy`). The control
+  year's own snapshot of day 2195 (27 fields) is identical too.
+- **First form on: bitwise as the finished pair's binary**, with the same three exceptions.
+- Second form on: exit 0, no warnings, largest spectral Courant number 0.56 (off 0.57), vertical 0.34 (off 0.36). Atmosphere energy closure −0.016 W/m² (off −0.013), water −2e-4 mm/day (off −3e-4). Budgets close to 2e-17 K/s and 2e-22 s⁻¹; the evaporation term is nowhere negative; heat taken 2.55e6 J per kg. Humidity nowhere negative.
+- For information, not climate (global, mm/day; off, first, second form): large-scale formed 2.74, 2.65, 2.59; evaporated 0, 0.61, **1.39**; convective 0.48, 0.97, **1.73**. Convective rain, which does not evaporate, grows again.
+- 18.6 s per day (off 18.3, first form 19.6): three years about 6 h on a machine as free as now, 9 h as the finished run had it.
+- Checks: `scripts/check` OK (518 passed, 0 failed, 44 ignored and not run); `tools/test_rain_evap_general.py` and `test_rain_evap_pair.py` pass. The scorer called on the finished run returns its known numbers. Two separate codes (Rust and Python) agree to 1e-5 on one mixed column. The code review came later, see below.
+
+### Code review during the run (high; Rust and Python), after the coordinator's rulings on 144 and 145
+Four findings. The first two could change the running result; ruled by the coordinator (entry (10)): the run goes on, neither is changed, also not after the result. Sizes offline from the control year, before any result of the three years:
+
+| expected loss of large-scale rain | driest class below 60° | all land |
+|---|---|---|
+| as built and running | 0.870 | 0.677 |
+| (1) humidity of the clear part drives rain, in place of the cell's | 0.871 | 0.679 |
+| (2) rain that forms where the previous step had no cloud starts on the whole cell, in place of a tenth | 0.902 | 0.794 |
+| (1), and the whole cell wherever rain forms | 0.905 | 0.806 |
+
+- **(2) is the one that counts, as an uncertainty of the coming result:** the print has the tenth where there is no cloud above (p. 105), but this model forms large-scale rain only in a saturated cell. The scheme may evaporate too little, mostly outside the driest class. Probably an upper estimate: offline 22 % of the class's rain (24 % over land) forms at
+  cloud 0, but there rain is placed by monthly profiles against the cloud of a snapshot. The model's own share is not measured.
+- (3), repaired: with `saturation = "liquid"` the vapour pressure followed another relation than the model's saturation humidity. (4), repaired: where the saturation curve is capped (vapour pressure above half the air pressure) the threshold humidity was passed. Each has a column test that failed before the repair. Neither case occurs in the Earth run.
+- The form is now refused at load without the diagnostic cloud scheme: every rain would fall on a tenth of the cell.
+- **The repairs do not touch the Earth case:** five days with the repaired code (built into `target`, runs `out/q146/after/s_*`) against the frozen binary's, second form on and key off: 750 of 750 files compared each, only the git hash in `meta.json` differs. So the running three years are what the repaired code would give.
+- Checks after merging main (#155): `scripts/check` OK (520 passed, 0 failed, 44 ignored and not run); both self-tests of the tools pass.
+
+### Not done, not known
+- Abel and Boutle's paper was not read; whether its own evaporation equation agrees with ECMWF's print is not known.
+- No exoplanet run. The form is not tested for gases other than air: its four gas properties do not change.
+- No default, criterion, SPEC.md, docs/tuning.md or rule changed; nothing tuned. No figure made.
+
+### Questions for the coordinator (both ruled yes on 2026-12-23, entry (10); the three years were started at 17:31)
+- **144.** Is the integral of the printed equations accepted in place of the misprinted eq. 7.76? Without it the form cannot run at all as printed. Recommended: yes.
+- **145.** May the three years start? The expected loss is high and could be read as a reason to change something first; the order forbids that, and nothing was changed after it was seen.
+
+### In plain language
+The first rule for drying rain was a single number fitted on Earth. The new one follows the drops: how big they are, how fast they fall in air of a given density, how quickly vapour and heat move around them. It should hold in thin and thick air. It is not free of Earth: drop sizes, fall speed and the whole treatment of snow are
+still measured on Earth, gravity is not in it, and the gas is taken to be air. It dries rain much faster than the first rule: from the saved year we expect most desert rain never to reach the ground, and twice as much loss over all land. Three model years will show what the climate makes of it.
+
+## 2026-12-24 — P7: evaporation of falling rain, second form (drops), result of the three years: "Moved, not removed" (question 146) (branch `rain-evap-general`, worktree `tcm-wt-maps`)
+
+Run `out/q146/years` (T42, model years 7–9, year 7 discarded; frozen binary of da72cfa; not in git): exit 0 on 2026-12-24, 00:25, 6 h 54 min, no warnings, largest spectral Courant number 0.80, largest vertical 0.43. Rule ("Question 142 (ii)"), limits, control and scorer (`tools/rain_evap_general.py`, unchanged since before the run) as fixed. One run; nothing changed after it.
+The key stays off.
+
+### Verdict by the rule: **"Moved, not removed"** — "the rain meets that limit but the humidity rises by more. Not a repair."
+| driest class below 60° | control of the rule | first form | **second form** | limit |
+|---|---|---|---|---|
+| rain, 6-hourly means [mm/yr] | 349 | 181 | **232.7** (every step 232.1; years 216, 248) | ≤ 233 |
+| share of the excess over GPCP (116) that goes | – | 0.72 | **0.50 ± 0.11** | ≥ 0.5 |
+| column humidity on rainless days (24 h) | 0.328 | 0.345 (+0.017) | **0.379, +0.051** (years 0.375, 0.384) | rise ≤ 0.024 |
+| verdict | | Main cause | **Moved, not removed** | |
+
+- **The rain limit is met by 0.3 mm/yr, with an expected chance error of 25.** Half a millimetre more would have read "Contributes". So which of these two words applies is chance; **that it is not "Main cause" is not**: the humidity is over its limit by 0.027, in both years.
+- The two forms get different verdicts; by entry "2026-12-23 (10)" both stand and the choice belongs to the owner's tuning decision.
+
+### Expected before the run and found
+| share of large-scale rain lost on its way | expected | found | first form: expected, found |
+|---|---|---|---|
+| driest class below 60° | 0.87 | **0.80** | 0.57, 0.51 |
+| all land | 0.68 | **0.58** | 0.33, 0.25 |
+
+- **The loss itself came out below the expectation**, by 7 and 10 points, as for the first form (6 and 8): the estimate leaves the air unchanged, in the run it becomes damper.
+- **Where the expectation failed: more loss did not give drier deserts.** The entry before the run expected the Sahara and the south-west US to get drier still; both got **wetter** than with the first form (57 against 37, 241 against 165 mm/yr). The driest class as a whole gets 233 against 181. What dried instead are Australia and southern Africa, which the entry did not name.
+- The reason is visible in the kinds of rain: the evaporated water comes back as **convective rain, which does not evaporate in the scheme**. More convective rain and more humidity were listed as risks before the run; their size was not estimated.
+
+### Kind of rain at the ground [mm/yr, every step]: control, first form, second form
+| | large-scale formed | large-scale at the ground | convective |
+|---|---|---|---|
+| driest below 60° | 287, 284, 341 | 287, 138, **69** | 27, 43, **163** |
+| Arabia | 271, 222, 403 | 271, 92, 71 | 17, 46, **423** |
+| all land | 801, 759, 693 | 801, 569, 294 | 294, 430, 610 |
+| globe | 1056, 998, 925 | 1056, 760, 411 | 186, 382, **693** |
+
+Convective rain is now 63 % of all rain (control 15, first form 33 %) and 70 % in the driest class (control 9, first form 24 %). Global rain 3.028 mm/day (3.398, 3.128; limit 3.4 met).
+
+### Regions, and the record |ln(rain/GPCP)| of entry "2026-12-23 (12)" (no limit, no weight in the verdict; smaller is nearer to the observed rain; 6-hourly means)
+| | rain [mm/yr]: control, first, second | GPCP | abs. ln: control, first, **second** | single years, second form | seven years without the key |
+|---|---|---|---|---|---|
+| **driest below 60°** | 316, 181, 233 | 116 | 1.00, 0.44, **0.69** | 216, 248 | 313–395 |
+| **all land** | 1096, 1002, 906 | 769 | 0.35, 0.26, **0.16** | 904, 904 | 1094–1145 |
+| dry below 60° | 691, 581, 518 | 380 | 0.60, 0.42, 0.31 | 518, 515 | 659–827 |
+| rest of the land | 1604, 1500, 1334 | 1182 | 0.30, 0.24, 0.12 | 1334, 1328 | 1596–1655 |
+| Sahara | 172, 37, 57 | 55 | 1.15, 0.38, 0.04 | 27, 84 | 172–270 |
+| Arabia | 288, 143, **510** | 93 | 1.13, 0.43, **1.70** | 572, 415 | 259–548 |
+| central Asia | 576, 443, 410 | 291 | 0.68, 0.42, 0.34 | 362, 455 | 515–633 |
+| Australia | 533, 380, **180** | 314 | 0.53, 0.19, **0.56** | 228, 127 | 258–887 |
+| south-west US | 362, 165, 241 | 307 | 0.16, 0.62, 0.24 | 278, 191 | 277–555 |
+| southern Africa | 489, 381, **161** | 395 | 0.21, 0.04, **0.89** | 195, 114 | 478–766 |
+
+(The control column is year 7. The control of the rule, the seven-year mean 349, gives 1.10 for the driest class. The last column mixes 5-daily snapshot means of six years with the 6-hourly year 7. Single years are from every step.)
+**Worse than the control year:** Arabia, Australia, southern Africa, south-west US. **Worse than the first form:** the driest class, Arabia, Australia, southern Africa.
+- **Arabia** (18 cells) gets 5.5 times GPCP. Against the seven years without the key it is not unusual (259–548), so it is "not repaired" rather than shown to be worse; against the first form (115 and 161 in its two years) it clearly is.
+- **Australia and southern Africa are now too dry**, below every year without the key: 0.57 and 0.41 times GPCP.
+- **Better than both:** the Sahara (57 against 55, but 27 and 84 in the two years, so the match is luck), central Asia, all land and the wetter classes.
+
+### India (10–25° N, 70–90° E) [mm/day]
+| | June–August | December–February | difference (P5 row) | South Asia, June–August |
+|---|---|---|---|---|
+| control | 12.5 | 2.1 | 10.4 | 10.8 |
+| first form | 24.3 | 2.9 | 21.4 | 11.5 |
+| **second form** | **18.6** | 2.0 | **16.6** | 10.2 |
+| GPCP | 8.8 | 0.6 | 8.2 | 6.7 |
+
+Less wrong than the first form, more than the control: 2.1 times GPCP in summer. The kind has turned over: of the difference, convective rain now brings 13 to 15 mm/day (control 1.3, first form 5 to 7). From every step the difference is 15.5, from the 6-hourly maps 16.6: the 6-hourly sampling overstates it here.
+
+### P5 rain rows and energy rows, control | first | second: **all pass in all three**
+| | control | first | second |
+|---|---|---|---|
+| zonal correlation (≥ 0.85) | 0.885 | 0.901 | **0.871** |
+| tropical peak [mm/day] | 6.97 | 6.17 | 5.79 |
+| subtropical minima north, south [mm/day] (< 2.5) | 2.32, 2.21 | 1.95, 1.87 | 1.98, 1.73 |
+| map correlation (≥ 0.60) | 0.764 | 0.784 | 0.767 |
+| monsoon [mm/day] (≥ 3, no upper limit) | 10.42 | 21.38 | 16.61 |
+| G (≤ 2) | 1.73 | 1.56 | 1.65 |
+| albedo | 0.284 | 0.296 | 0.296 |
+| OLR; net at the top [W/m²] | 240.6; +3.05 | 236.8; +2.88 | 237.5; **+2.13** |
+| cloud effect shortwave; longwave [W/m²] | −45.6; +23.2 | −49.7; +25.6 | −49.6; +25.0 |
+| cloud cover | 0.566 | 0.583 | 0.573 |
+
+Zonal correlation is the only one of these rows that is lower than in the control; it passes by 0.02. Closure: water 2.5e-6 mm/day, energy 0.017 W/m². Temperature near the surface over the driest class +0.9 K against the control (first form +0.7), globe −0.2 K (sea surface prescribed).
+Tropical belt: maximum at 6.8° N (control 7.2, first 6.6), centroid 1.84° N (1.69, 1.57).
+
+### Desert area and climate classes (Beck et al. 2018; 133.8 million km²)
+| | desert [million km²] | of Beck's desert found | model desert that is right | desert in the wrong place | main class | all 30 |
+|---|---|---|---|---|---|---|
+| **second form, years 8–9** | **22.4** | **0.66** | 0.83 | **3.9** | 0.752 | 0.505 |
+| first form, years 8–9 | 18.8 | 0.59 | 0.87 | 2.4 | 0.756 | 0.483 |
+| without, years 2–3; 2–6 | 12.1; 11.3 | 0.42; 0.40 | 0.97; 0.99 | 0.4; 0.2 | 0.738; 0.734 | 0.455; 0.469 |
+| *single:* second form, 8; 9 | 22.3; 23.0 | 0.65; 0.64 | 0.82; 0.78 | 3.9; 5.1 | 0.742; 0.749 | 0.486; 0.473 |
+| *single:* control year 7 | 12.6 | 0.43 | 0.96 | 0.5 | 0.724 | 0.429 |
+| Beck | 28.0 | 1 | 1 | 0 | 1 | 1 |
+
+Share of the land that is desert, second / first / without (years 2–3) / Beck: Sahara 0.99 / 1.00 / 0.97 / 1.00; **Arabia 0.61 / 0.94 / 0.72 / 1.00**; central Asia 0.27 / 0.19 / 0 / 0.69; **Australia 0.96 / 0.15 / 0 / 1.00**; south-west US 0.27 / 0.42 / 0.27 / 0.49; **southern Africa 0.91 / 0.43 / 0.24 / 0.47**.
+By class Australia looks best with the second form, because Beck has desert there; by rain it is too dry. Both are true.
+
+**Figure** `docs/figures/P7/rain_evap_forms_koppen.png` (opened): left all classes, right desert (red) and steppe (orange) with the six boxes; from top to bottom second form, first form, without (years 2–3, also a two-year mean), Beck. With the second form central Australia and nearly all of southern Africa are red, the latter
+far more than in Beck; the southern edge of the Sahara lies further north than with the first form and closer to Beck; a gap opens in Arabia; a false desert strip in South America stays; inner Asia east of the Aral Sea is still not desert.
+
+![Climate classes with the two forms of rain evaporation](figures/P7/rain_evap_forms_koppen.png)
+
+### Not known
+- **Whether three years are enough.** Two scored years per form. Between single years without the key the driest class varies by 24 to 32 mm/yr (standard deviation; the first without, the second with sampling error), so the difference between the two forms, 52 mm/yr, is about two standard errors. All land: 19, so its 96 mm/yr is firm. **Single regions are not firm:** standard deviations of 34
+  (Sahara), 47 (central Asia), 89 (south-west US), 112 (Arabia), 114 (southern Africa) and 213 mm/yr (Australia); in the seven years without the key. The noise with a form on is not known, only its two years.
+- **Uncertain in the form, all written down before the run and not taken up now:** ECMWF's own code halves the rate without saying so (this run may evaporate twice as fast as theirs); rain without cloud above starts on 10 % of the cell, where a full cell would mean more loss (expected 0.90 for the driest class, 0.79 for all land); drop sizes, fall speed and snow are Earth fits. In which direction any
+  of them would move the verdict is not measured.
+- **What is behind the convective rain** (the vapour left low down, or the missing evaporation of convective rain) is not measured. Prescribed sea surface; nothing retuned with the key on.
+
+### Done and not done
+Records: `tools/rain_evap_forms.py` (new, only reads the runs), printout `out/q146/forms.txt`, score `out/q146/score.txt`. No second run, no constant, default, criterion, SPEC.md or docs/tuning.md changed. Day–night range not repeated (not ordered).
+
+**Before the pull request:** code review (medium), one finding, repaired: in very thin air just below freezing (268 K, 825 Pa) only the curve over liquid is capped, and the threshold humidity was passed (0.93 instead of 0.73); the new column test failed before the repair. The branch acts only where the vapour pressure at saturation passes half the air pressure. That is not
+expected where rain falls on Earth, but it was **not** shown by a new 5-day run (no model run was allowed); the bitwise proof of entry "2026-12-23 (9)" is for the code before this repair. With the key off the scheme is not in the list, so nothing changes there. `scripts/check` OK (521 passed, 0 failed, 44 ignored), self-tests of the four rain tools pass.
+
+### In plain language
+We tried the more physical rule for drying falling rain. It dries the rain more than the first rule did, a little less than we had estimated. But the water does not disappear: the air gets damper and gives it back as thunderstorm-like rain, which in this model does not dry on its way down. So the driest land gets less rain than before, but more than with the simple rule, and the air there is too damp.
+By the rule fixed beforehand the fault was moved, not removed. Over all land the amount of rain is the best so far; Arabia is far too wet, and Australia and southern Africa are now too dry.
+
 ## Open questions for the owner
 
 Latest ruling each; history in [open-questions.md](progress/open-questions.md), closed ones in

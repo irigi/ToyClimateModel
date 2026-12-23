@@ -21,6 +21,7 @@ pub mod driver;
 pub mod idealized;
 pub mod radiation;
 pub mod rain_evaporation;
+pub mod rain_evaporation_ifs;
 mod registry;
 pub mod surface_flux;
 mod world;
@@ -41,7 +42,7 @@ use idealized::held_suarez::{Damping, HeldSuarez, TidallyLocked};
 use idealized::tj16::{SurfaceTemperature, Tj16BoundaryLayer, Tj16SurfaceFluxes};
 use radiation::cloud_optics::CloudOpticsParams;
 use radiation::GrayRadiation;
-use rain_evaporation::RainEvaporation;
+use rain_evaporation::{EvaporationForm, RainEvaporation};
 use surface_flux::ExchangeParams;
 
 /// A list of schemes in call order.
