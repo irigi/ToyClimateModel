@@ -10857,6 +10857,18 @@ Worker's entry "2026-12-23 — THAI Ben 1: the longwave in cold dry air …" on 
 Added offline measurements, saved data only: the error on Earth by column water vapour (global mean and station nights), item 7's poles at 54° beside the clouds' +27 W m⁻² (question 235), the forcing of doubled CO₂ on Earth's columns. Open: our air absorbs 21.8 W m⁻² of Ben 1's starlight against 9.8–15.0 in the published models.
 Advisor's advice for 26 December (advice, not a decision): the Earth tuning should wait for a repair of the dry longwave unless the error proves negligible on Earth; first a refit on generic dry columns with a pass rule fixed beforehand and the moist columns no worse than today; if that fails, the form is wrong and the owner chooses.
 
+## 2026-12-23 (17) — The dry-air longwave on Earth, on the tilted planet and under doubled CO₂: accepted as measured (coordinator; branch `coord-rulings-2026-12-23`)
+
+Worker's entry "2026-12-23 (2)" on branch `cold-co2` (3784dc8); limits committed before the numbers (dca1f05, 2fb0239, 24f5314). Read by the coordinator; the tables were **not** recomputed.
+- **Earth:** in the global mean undecided by the fixed limits (columns below 5 kg m⁻² of vapour add −0.46 ± 0.20 W m⁻² at the top, −0.01 ± 0.30 at the ground). It matters at the top in Antarctic winter (−6.7 ± 2.0). At the ground a trace of vapour hides it. Too warm nights: undecided (+3.6 ± 4.9), and not through dry air.
+- **Item 7:** the winter pole at 54° is warm and moist, so **the dry-air fault is not its cause**; the general clear-sky contrast (+5.9 of the clouds' +27 W m⁻²) is undecided. No saved midwinter column. This replaces the suspicion in the addition to (16).
+- **Doubled CO₂, clear sky, at the top:** ours 4.32, RRTMG 3.39 W m⁻² (+27 %). **Not new in kind:** the calibration of P3 had 4.91 against 4.12 in one column, accepted by the owner in question 11 (2026-11-22, "+8 % cold / +29 % warm"). New is that it holds over Earth's columns. The records that book the 4.91 K on "the cloud terms" are incomplete: part belongs to the forcing, how much is not known.
+  The value at the tropopause (12.7 against 5.3) is without adjustment of the stratosphere and is not a forcing.
+- **Repair:** none of the existing options changes dry columns alone. Taking the dry constants away raises the outgoing longwave by 9 W m⁻² over the globe, so any repair means refitting the vapour terms and tuning Earth again.
+- **Starlight of Ben 1:** our air absorbs about 12 W m⁻² too much, about 8 from our absorption formula and 4 from the blackbody star.
+- Weak point: the line-by-line code sends 5–8 W m⁻² less to the ground than RRTMG in moist air, cause not tested.
+- Nothing is repaired. R2 waits for the end of both long runs.
+
 ## Open questions for the owner
 
 Latest ruling each; history in [open-questions.md](progress/open-questions.md), closed ones in
