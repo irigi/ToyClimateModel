@@ -10565,7 +10565,8 @@ A cut run could have been called steady by the tool; a restart with snow or sea 
 
 ### Not done, not known
 - No cause of the cold fast poles is established. The T_s and rain maps are the only figures; no vertical sections like the paper's Figs. 6, 9 and 11, and the jets were not compared.
-- The merge with main brought in new code after the runs; the four runs were not repeated with it.
+- The merge with main brought in new code after the runs; the four runs were not repeated with it. On the merged code `scripts/check` is OK (508 tests passed, 44 ignored) and `scripts/regress`
+  against main PASS (six cases byte-identical).
 - `docs/progress.md` was read in part (the entries on item 1, the rulings, the question headings), `docs/design-decisions.md` in part, `docs/tuning.md` only searched. The PR #148 entry was not opened; while merging, a few lines of
   question 230 with sizes of its snow term were seen, after all runs had ended.
 - For about two minutes a build and test ran beside the two T21 runs, above the 4 threads allowed for runs and builds together.
