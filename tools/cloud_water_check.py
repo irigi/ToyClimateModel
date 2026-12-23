@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
-"""The one-year Earth check of the untuned cloud-water prototype (question 146; rule PROPOSED in docs/progress.md, entry
-"2026-12-23 (9)"; it holds only once the coordinator has fixed it).
+"""The one-year Earth check of the untuned cloud-water prototype (question 146). The rule: docs/progress.md, entry
+"2026-12-23 (12)" (coordinator, questions 147 and 148), fixed before the run and not to be changed after it.
 
     python tools/cloud_water_check.py limits        # the two limits taken from saved runs of the present scheme
     python tools/cloud_water_check.py score RUN     # the rule on the test run (climatology = its last year)
@@ -10,7 +10,7 @@
 Every limit below names its source. None was chosen from a run with the prototype. Run folders are only read.
 
 A  the run is sound          (docs/tuning.md, Earth retuning, section 4, H3; SPEC.md P5 rows, 9.5.1 (1e-9 kg m-2 s-1), 9.5.2, 9.8)
-B  the cloud water is steady (year-to-year noise of the present scheme, `limits`)
+B  the cloud water is steady (July-December, year 8 against 7; limit: year-to-year noise of the present scheme, March-December, `limits`)
 C1 the cloud water is of the observed size (E4 <= 1: rms ln(LWP / Cloud_cci) over 5 regions <= ln 2; docs/tuning.md, section 3)
 C2 the climate holds         (SPEC.md P5: "at most two rows fail"; the cost row left out, docs/tuning.md, section 7.4)
 C3 the radiation is in the P4 bands (criteria 1-3), or within reach of the cover knobs (`reach`)
@@ -28,6 +28,7 @@ import numpy as np  # noqa: E402
 import p5_rows  # noqa: E402
 import p5_score  # noqa: E402
 import scorecard  # noqa: E402
+import water_path  # noqa: E402
 
 GATE, CONTROL, SCREEN = ROOT / "out/q56/t42_gate_x81", ROOT / "out/q141/year", ROOT / "out/q56/screen_new.json"
 YEAR = 365.25
@@ -44,10 +45,10 @@ def rows(run):
     return {k: np.array([float(x[k]) for x in r]) for k in ("time_s", "clwvi", "asr", "olr")}
 
 
-def months(d, year):
-    """March to December of a model year: cloud water [g m-2], net TOA [W m-2] (instantaneous global means, 00 UTC)."""
+def months(d, year, first=59):
+    """The model year after day `first` (59: March to December, 181: July to December): cloud water [g m-2], net TOA [W m-2] (instantaneous global means, 00 UTC)."""
     t = d["time_s"] / 86400 - (year - 1) * YEAR
-    s = (t > 59) & (t <= YEAR)
+    s = (t > first) & (t <= YEAR)
     if s.sum() < 50:
         raise SystemExit(f"year {year}: {s.sum()} rows only")
     return np.array([d["clwvi"][s].mean() * 1e3, (d["asr"] - d["olr"])[s].mean()])
@@ -114,18 +115,18 @@ def reach(values):
     lo, hi = (np.array([BANDS[k][i] for k in BANDS]) for i in (0, 1))
     ok = ((values + shift >= lo + m) & (values + shift <= hi - m)).all(1)
     if not ok.any():
-        return 0.0, None
+        return 0.0, None, None
     # the set that moves the knobs least, each scaled to its range
     r = knobs.max(0) - knobs.min(0)
     now = [x for x in json.loads(SCREEN.read_text())["sets"] if x["name"] == "x81"][0]["knobs"]
     d = abs((knobs - [now[k] for k in COVER]) / r).max(1)
     i = int(np.argmin(np.where(ok, d, 9)))
-    return float(ok.mean()), {"moved": float(d[i]), **dict(zip(COVER, map(float, knobs[i]))), "gives": dict(zip(BANDS, map(float, values + shift[i])))}
+    return float(ok.mean()), float((values + shift)[ok, list(BANDS).index("cover")].max()), {"moved": float(d[i]), **dict(zip(COVER, map(float, knobs[i]))), "gives": dict(zip(BANDS, map(float, values + shift[i])))}
 
 
 def limits():
     s = steadiness_limits()
-    print(f"B: cloud water, March-December, year 8 against year 7: within {100 * s['cloud_water']:.1f} %; beside it net TOA {s['net_toa']:.2f} W m-2")
+    print(f"B: cloud water, July-December, year 8 against year 7 (limit from March-December of the present scheme): within {100 * s['cloud_water']:.1f} %; beside it net TOA {s['net_toa']:.2f} W m-2")
     shift, _, err = reach_table()
     m = margins()
     ok = shift[:, 2] + 0.5665 >= 0.5
@@ -142,6 +143,8 @@ def score(run, two_years=True):
         raise SystemExit(f"the climatology holds {window} days, not one year")
     w = scorecard.world_metrics(run, meta, c, info, diag)
     s = p5_score.score(run)
+    ice = water_path.model(run)
+    s["iwp"] = 1e3 * water_path.band_mean(ice["lat"], ice["iwp"], -90, 90)
     verdict = {}
 
     def line(part, text, ok):
@@ -157,9 +160,11 @@ def score(run, two_years=True):
         line("A", f"{text}: {v:.3g} (limit {lim:.3g})", v <= lim)
     if two_years:
         d, lim = rows(run), steadiness_limits()
+        a, b = months(d, 7, 181), months(d, 8, 181)
+        line("B", f"cloud water July-December, years 7 and 8: {a[0]:.1f}, {b[0]:.1f} g m-2, {100 * (b[0] / a[0] - 1):+.2f} % (limit {100 * lim['cloud_water']:.1f} %)", abs(b[0] / a[0] - 1) <= lim["cloud_water"])
+        print(f"     beside it, net TOA: {b[1] - a[1]:+.2f} W m-2")
         a, b = months(d, 7), months(d, 8)
-        line("B", f"cloud water March-December, years 7 and 8: {a[0]:.1f}, {b[0]:.1f} g m-2, {100 * (b[0] / a[0] - 1):+.2f} % (limit {100 * lim['cloud_water']:.1f} %)", abs(b[0] / a[0] - 1) <= lim["cloud_water"])
-        print(f"     beside it, net TOA: {b[1] - a[1]:+.2f} W m-2 (noise {lim['net_toa']:.2f})")
+        print(f"     beside it, March-December: {a[0]:.1f}, {b[0]:.1f} g m-2, {100 * (b[0] / a[0] - 1):+.2f} %; net TOA {b[1] - a[1]:+.2f} W m-2 (noise {lim['net_toa']:.2f})")
     line("C1", f"E4 = {s['E']['E4']:.2f} (limit 1)", s["E"]["E4"] <= 1)
     lost = [n for n, ok in zip(p5_rows.SHORT[:-1], s["p5_pass"][:-1]) if not ok]
     line("C2", f"P5 rows failing without the cost row: {len(lost)} (limit 2): {lost}", len(lost) <= 2)
@@ -168,12 +173,20 @@ def score(run, two_years=True):
     out = [k for k, x in zip(BANDS, v) if not BANDS[k][0] <= x <= BANDS[k][1]]
     line("C3", f"zonal shape of the cover (P4 criterion 3): {p['shape_notes']}", p["shape"])
     print("     " + ", ".join(f"{k} {x:.3f}" for k, x in zip(BANDS, v)))
-    share, best = reach(v)
+    share, cover, best = reach(v)
+    now = online(CONTROL)[list(BANDS).index("cover")]
     print(f"     outside the P4 bands: {out or 'none'}; {100 * share:.1f} % of the cover-knob sets bring all six inside; least move: {best}")
+    if share > 0:
+        print(f"     largest cover among the reaching sets: {cover:.3f} (control {now:.3f})")
     line("C3", "in the P4 bands as it is" if not out else "within reach of the cover knobs" if share > 0 else "out of reach of the cover knobs", not out or share > 0)
     print(f"beside it: rain {s['precip']:.3f} mm/day, J {s['J']:.2f}, E {({k: round(x, 2) for k, x in s['E'].items()})}")
-    good = all(all(x) for x in verdict.values())
-    print("VERDICT:", ("PASS" + (" as it is" if not out else ", errors within reach of a tuning")) if good else "NOT PASSED: " + ", ".join(k for k, x in verdict.items() if not all(x)))
+    print(f"beside it: ice water, global mean {s['iwp']:.1f} g m-2, liquid {s['lwp']['global']:.1f} (not judged)")
+    bad = [k for k, x in verdict.items() if not all(x)]
+    if not bad:
+        reached = "within reach only with less cloud than now" if share > 0 and cover < now else "errors within reach of a tuning"
+        print("VERDICT: PASS" + (f", {reached}" if out else " as it is"))
+    else:
+        print("VERDICT: NOT PASSED: " + ("not shown steady (B alone)" if bad == ["B"] else ", ".join(bad)))
 
 
 def closure(run, start=GATE / "restart"):
