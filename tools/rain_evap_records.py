@@ -9,6 +9,8 @@ rule, no limit, nothing here enters tools/rain_evap_pair.py.
    area-weighted centroid of the rain between 20S and 20N. "Moved" = outside the range of the same number over the control and the
    saved years of the same settings (two- and three-year means and one year, 6-hourly).
 2. The rain rows of the P5 scorecard (tools/scorecard.py, thresholds unchanged) for both.
+3. Added on 2026-12-23, AFTER the result, because the monsoon row of 2 has only a lower limit: its number (JJA - DJF, 10-25N, 70-90E)
+   by year and kind, beside GPCP and the saved years.
 """
 import json
 import pathlib
@@ -51,6 +53,27 @@ def kinds(run):
     return {"ground": sum(z.values()), "large-scale formed": z["precip_ls"], "convective": z["precip_conv"], "evaporated": -z["precip_evap"]}
 
 
+def monsoon(p, lat, lon, w):
+    """JJA - DJF mean over the scorecard's monsoon box of the monthly maps p (12, lat, lon)."""
+    m = scorecard.in_box(lat, lon, (10, 25, 70, 90))
+    return float(((p[5:8].mean(0) - p[[11, 0, 1]].mean(0)) * w)[m].sum() / w[m].sum())
+
+
+def monsoon_years(run, lat, lon, w):
+    """[{kind: mm/day}] of each year of the budgets, every step."""
+    b, out = wb.Budget(pathlib.Path(run)), []
+    names = b.h["diag"]
+    kind = [n for n in ("precip_ls", "precip_conv", "precip_evap") if n in names]
+    months = [(m, {n: get("heat_diag")[names.index(n)] * 86400 for n in kind}) for m, _, get in b.each()]
+    for i in range(0, len(months), 12):
+        y = dict(months[i:i + 12])
+        if sorted(y) != list(range(12)):
+            raise SystemExit("the budgets do not hold whole years")
+        d = {n: monsoon(np.array([y[m][n] for m in range(12)]), lat, lon, w) for n in kind}
+        out.append({"ground": sum(d.values())} | d)
+    return out
+
+
 def p5(run):
     run = pathlib.Path(run)
     scorecard.ROOT, save, np.save = wb.DATA, np.save, lambda *a, **k: None  # the suite would write into the run's folder
@@ -70,7 +93,7 @@ def p5(run):
 
 def main():
     run = sys.argv[1]
-    lat, _, w2 = wb.grid()
+    lat, lon, w2 = wb.grid()
     w = w2[:, 0]
     t, k = kinds(run), kinds(pair.CONTROL)
     out = {"bands": {}, "belt": {}, "p5": {}}
@@ -97,6 +120,13 @@ def main():
     for n in a:
         print(f"  {n}: {'pass' if a[n][0] else 'FAIL'} {a[n][1]} | {'pass' if b[n][0] else 'FAIL'} {b[n][1]}")
     out["p5"] = {"test": a, "control": b}
+    obs = np.load(wb.DATA / "reference/derived/t42/pr.npy").astype(float)
+    out["monsoon"] = {"test": monsoon_years(run, lat, lon, w2), "control": monsoon_years(pair.CONTROL, lat, lon, w2), "GPCP": monsoon(obs, lat, lon, w2)}
+    for n, r in (("saved years 2-3", "t42_cand_x81"), ("saved years 2-6", "t42_gate_x81"), ("saved year 7", "gate_view")):
+        out["monsoon"][n] = monsoon(np.load(q / r / "climatology/monthly_precip.npy").astype(float) * 86400, lat, lon, w2)
+    print("\nMONSOON ROW'S NUMBER [mm/day] (added after the result)")
+    for n, x in out["monsoon"].items():
+        print(f"  {n}: " + ("; ".join(", ".join(f"{k} {v:.2f}" for k, v in y.items()) for y in x) if isinstance(x, list) else f"{x:.2f}"))
     out["zonal"] = {"lat": lat.tolist(), "test": {n: x.tolist() for n, x in t.items()}, "control": {n: x.tolist() for n, x in k.items()}}
     wb.dump(out, "pair_records.json")
 
