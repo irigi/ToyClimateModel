@@ -10793,6 +10793,14 @@ unchanged from main, called by the new scorer; the frozen binary's checksum; the
   the mismatch comes from our cloud being one step old. If such rain covered the whole cell, the expected loss of the driest class would be 0.90 instead of 0.87, of all land 0.79 instead of 0.68 (offline, probably an upper estimate). Listed as an uncertainty of the form: **the run may evaporate too little over wetter land.** It is not changed after the result.
   Two faults that cannot act in this run (another saturation option; thin hot air) are to be repaired, with the Earth path shown bitwise unchanged against the frozen binary.
 
+## 2026-12-23 (11) — Work folders deleted on the owner's order (coordinator; branch `coord-rulings-2026-12-23`)
+
+The owner approved the list before it was carried out. Free disk 43 → 73 GB.
+- **Deleted completely, raw output included:** `tcm-wt-plates`, `tcm-wt-relief`, `tcm-wt-worlds`, `tcm-wt-physfix2`; before them, without results in them, `tcm-wt-fable-gpu`, `tcm-wt-fable-guides`, `tcm-wt-q50-records`. Older entries that name files in these folders (for example `out/p10start`, `out/q203c`, `out/q168`, `out/readme`, `out/g3b`) now point to nothing; their numbers and committed figures stand.
+- **Only the build folder `target` deleted:** `tcm-wt-physfix3`, `tcm-wt-physfix`, `tcm-wt-veg`, `tcm-wt-viewer`. Their `out/` folders are untouched.
+- **Kept:** every branch (all were on main, except `q50-records`, whose three commits are only in the local repository); the papers and the sea-floor age file from the relief and plates folders, copied to `ToyClimateModel/out/papers` and compared byte for byte.
+- A new session on one of the deleted lines makes a new worktree from its branch or from main.
+
 ## Open questions for the owner
 
 Latest ruling each; history in [open-questions.md](progress/open-questions.md), closed ones in
