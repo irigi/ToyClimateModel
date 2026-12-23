@@ -10260,8 +10260,7 @@ Owner's decision of 2026-12-22, 15:45 (PR #145): write it, off by default and bi
 | bound | (q_* − q)/δt, iterated once for the cooling; not more than the flux; none in the layer where it forms | – | the same, with the cooling inside the bound (linearised as in the condensation): a layer ends at saturation at most |
 | melting | all snow at once above 0 °C | limited by the heat above 0 °C | unchanged |
 
-**On other planets.** Nothing refers to Earth's map or climate. But k_e holds the size and fall speed of water drops in air near 1 bar and 9.8 m s⁻². Gravity and pressure enter only through the mass of a layer and q_*. Slower drops (weak gravity, dense air) would
-evaporate more than the formula says, and another condensate needs another k_e. No published general form was used. The two bounds hold everywhere.
+**On other planets.** Nothing refers to Earth's map or climate. But k_e holds the size and fall speed of water drops in air near 1 bar and 9.8 m s⁻². Gravity and pressure enter only through the mass of a layer and q_*. How drops differ at other gravities is not in it, and another condensate needs another k_e. No published general form was used. The two bounds hold everywhere. (Corrected 2026-12-23: here stood that in dense air and at weak gravity rain would evaporate more than the formula says; in dense air it evaporates less, and at weak gravity the direction is open, see entry 2026-12-23 (3).)
 
 ### Built
 - `physics/rain_evaporation.rs`, a scheme of its own between condensation and precipitation fall, in the list only with `[condensation] reevaporation = true` (that key was refused until now). So it has its own term in the vapour, heat and moisture budgets. Diagnostic `precip_evap` (kg m⁻² s⁻¹, negative:
@@ -10361,6 +10360,117 @@ The test lies inside the range of the runs without the key. So the rain is distr
 ### In plain language
 The model Earth rained about three times too much on its driest land. We let falling rain evaporate, as it does in nature, with a published formula we did not adjust. About three quarters of the surplus disappeared, and the desert air became only slightly damper. By the rule written down beforehand, the
 missing evaporation was the main cause. It is not a finished repair: the driest land still gets half again as much rain as observed, the Sahara and the American south-west now get too little, and over India the summer rain, already too much, doubled. Over South Asia as a whole it stayed as it was, about 1.7 times the observed amount: more of the same rain now falls on India. The switch therefore stays off until the owner decides.
+
+## 2026-12-23 (2) — P7: why does more of South Asia's summer rain fall on India with evaporation of falling rain? (branch `south-asia-rain`, worktree `tcm-wt-maps`; coordinator's order of 2026-12-23; saved years only, no new run)
+
+### Plan, written and committed before the quantities are computed
+**Already seen, so not blind:** the June–August rain of the coordinator's four boxes, the monthly rain of the India box in every run (June: test 26, control 4.5, years 2–3 15.5 mm/day), and the kinds of rain there by year. Everything else below is not yet looked at.
+
+**Runs.** With the key: years 8 and 9. Without: control year 7 (all fields, budgets by process), `gate_view` year 7 (same settings, another realisation of the same year; hourly fields, no budgets), years 2–3 and 2–6 (monthly maps; q, t, v, omega and rain every 5 days; **no low-level zonal wind, no hourly fields**).
+Same prescribed sea surface in all, so differences in the sea surface are excluded as a cause.
+
+**Boxes** (all cells, land and sea). India 10–25°N 70–90°E; south 0–10°N 60–100°E; east 10–25°N 90–112°E; whole 0–30°N 60–112°E. Other summer monsoons, each in its own season: West Africa 5–15°N 15°W–20°E, July–September; northern Australia 10–20°S 120–150°E, December–February;
+South America 5–20°S 40–70°W, December–February; Central America 5–20°N 75–105°W, June–September.
+
+**When a difference counts.** Single years without the key give the spread. "Clear": both test years lie outside the range of all years without the key **and** the difference of the means is more than twice its standard error from that spread. Where only the two realisations of year 7 exist: "indication" if both test years lie
+outside both of them and the difference is more than three times the larger of the two within-group differences; never "clear". Everything else: "not separable".
+
+| | quantity | what the outcomes would mean | cannot tell |
+|---|---|---|---|
+| a1 | India box and whole region, June–August: rain, evaporation at the ground, difference = moisture import (exact from the vapour budget in test and control) | import carries ≥ 2/3 of the extra rain: the circulation or the moisture of the inflowing air changed; evaporation at the ground ≥ 1/3: local recycling | why the import changed |
+| a2 | import across each edge of the India box, whole column (5-daily, winds rebuilt from three levels) and at 850 hPa; change split into wind × old moisture, old wind × moisture, both | wind part ≥ 2/3: changed flow; moisture part ≥ 2/3: moister air on the same flow; else mixed | cause or effect: more rain draws in more air. Used only if the four edges add up to a1 within 25 % |
+| b | the other four monsoons: rain in test, control, saved years, GPCP | clear and of the same sign in ≥ 3 of 4: a general effect on summer monsoons; in none: particular to South Asia | with different signs: nothing general |
+| c | daily rain per cell, India box: share of the season's rain from days > 50 mm; size of the connected areas > 50 mm on such days (1–2 cells "single", ≥ 6 "wide"); ascent at 500 hPa on them (5-daily) and divergence at 250 hPa less 850 hPa (hourly) | share up by single cells with extreme ascent: storms at grid scale, a numerical suspect; share up by wide areas: more or stronger organised systems; share unchanged: more ordinary rain days | the observed daily rain (GPCP) is itself smoothed, and covers other years |
+| d | convective share in the box by month | rises only where the total rises: goes with the rain; rises everywhere by the same: the scheme change itself (convective rain does not evaporate) | |
+| e | onset: monthly rain May–September; first 5-day mean above half of the run's own June–August mean that stays so for 10 days | earlier onset with the same peak: a shift in time; higher in every month: a stronger season | one date per year |
+| f | heating by large-scale condensation, convection and evaporation of rain with height, box and south of it, June–August (test, control) | more heating above 500 hPa: deeper, able to drive the flow; cooling below 700 hPa: direct mark of the scheme | one control year: indication only |
+| g | temperature 200–500 hPa, land 20–35°N 60–100°E minus sea 10°S–5°N 60–100°E: May, June–August | contrast larger already in May, before the rain: a driver of the flow; larger only with the rain: likely its result | |
+| h | soil moisture and temperature near the ground, land of 10–35°N 60–90°E, April–May and June–August | drier and warmer before the onset: stronger heating of the land draws the monsoon in; wetter: more evaporation; no change before the onset: soil is not the start | |
+| i | wind at 850 hPa over the Arabian Sea (5–20°N 50–70°E, eastward) and across the equator (5°S–5°N 40–55°E, northward); column water of the box | stronger flow from May on: circulation leads; the same flow and more water: moisture leads | years 2–6 have no 850 hPa wind |
+
+**A cause is named only if** one of g, h, i differs clearly *before* the rain does (April–May) and a2 points the same way. Otherwise the answer is "the saved data do not decide it", with the measurement that would.
+
+### Result (computed after the plan above was pushed, commit 8f153b5; `tools/monsoon_shift.py`, all numbers in `out/monsoon_shift.txt`, not in git)
+**The saved data do not decide the cause.** By the rule above no cause is named. What they do show, test (years 8, 9) against the years without the key:
+
+**A deviation from the plan, found by the code review:** the plan compares with all *single* years, but a1, b and d use the means of years 2–3 and 4–6 (evaporation and import exist only so), which hides extreme years. Rain was therefore checked again against single years (5-daily fields, the same for every
+year; section j of the output). India 25.0 and 24.8 against 14.4–19.7, the south, July (29.5 and 27.8 against 16.6–27.1) and West Africa stay clear. **June (27.7 and 20.0 against 5.5–20.0) and Central America (8.0 and 8.6 against 8.6–11.5) pass only by a hair: read them as an indication.** "Clear" for evaporation and import means clear against those means.
+
+**a1, where the water comes from (clear).** June–August, mm/day; without the key: years 2–3, 4–6, 7 (view), 7 (control).
+| | rain: test | without the key | rain − evaporation at the ground: test | without the key |
+|---|---|---|---|---|
+| India | 24.5 24.2 | 15.3 15.5 13.8 12.5, **clear** | 17.6 17.2 | 8.3 8.7 7.2 5.8, **clear** |
+| south of it | 4.9 5.3 | 9.0 9.4 10.0 9.6, **clear** | 0.4 0.5 | 3.0 3.4 3.4 3.5, **clear** |
+| east of it | 13.1 18.9 | 21.1 19.0 20.5 18.6, not separable | 8.1 13.6 | 15.1 13.3 14.2 12.7, not separable |
+| whole | 11.0 11.9 | 11.7 11.4 11.3 10.8, not separable | 5.8 6.7 | 6.0 5.8 5.4 5.0, not separable |
+
+India's extra 9.6 ± 1.3 mm/day is **all imported moisture** (+9.5); evaporation at its ground does not change (6.9 against 6.6–7.1). So local recycling is excluded. The neighbours lose about as much as India gains: south −6.3 and east −3.8, counted in mm/day over the India box (the boxes east and India share the column at 90°E).
+Evaporation from the ground and sea falls clearly in the south (−1.5), the east (−0.8) and the whole region (−0.5).
+
+**a2, wind or moisture: not usable.** The edges add up to the exact import within −8 and +12 % in the test years but to +56 % in the control year, outside the 25 % set above (18 times a season, zonal wind rebuilt from three levels). For the record only: the change is mostly wind on old moisture (+4.9 of +7.0), net through the west (+1.6) and east edges (+3.2, less outflow); the
+extra inflow in the south (+5.9) leaves again in the north (−5.8); the same sign at 850 hPa (+2.8 against +0.5).
+
+**b, other summer monsoons: none gets wetter.** West Africa 6.9 and 6.8 against 7.8–8.5 (clear, GPCP 7.3), Central America 8.5 and 8.6 against 9.3–9.9 (clear, GPCP 8.3); South America 6.5 and 6.0 against 6.2–7.1 (GPCP 8.1) and northern Australia 3.2 and 6.2 against 4.6–9.5 (GPCP 7.1) not separable, both lower. Two of four are clear (Central America only just), so neither
+outcome of the plan is met in full. The usual answer is less rain; **India is the exception**, not an example of a general effect.
+
+**c, daily rain (indication).** Days above 50 mm bring 53 and 50 % of the season's rain in the box against 35 and 35 %; they are 16 and 14 % of the cell-days against 6 and 5 %. The rain on the other days rises too (11.6 and 12.1 against 8.9 and 8.2 mm/day). The heavy rain falls in **wide areas** (≥ 6 cells: 63 and 62 % of it, against 35 and 44 %, itself not
+separable by the rule), single cells bring 10–12 % (17–26 %). The ascent on those days is not stronger (−0.62 and −0.54 Pa/s at 500 hPa against −0.79 and −0.70; divergence 3.3 and 3.4 against 4.1 and 3.8 × 10⁻⁵ s⁻¹). So: more frequent organised rain, **no sign of storms at grid scale**. In GPCP such days bring 8 % (2015–2016, a smoothed product): the model has too many of them
+with and without the key.
+
+**d, convective share.** Higher in every month from April to November, in dry and wet months alike (June–August 19–31 % against 5–21 %; October 49–58 against 28–34 %): the mark of the scheme itself, not of the monsoon.
+
+**e, onset.** Day 141 and 162 against 141 and 134, by half of each run's own season mean. That threshold is higher in the wetter test years and would delay their date, so it was repeated with one threshold for all: at 6.5 mm/day 140 and 160 against 141 and 134, at 10 mm/day 141 and 162 against 158 and 135.
+No sign of an earlier onset, with only two dates on each side. Rain is higher in June (30.7 and 19.1 against 5.8–16.2) and July (23.6 and 28.0 against 12.0–17.9), both clear against the means, June only just against single years; August, September, April and May are not separable. **A stronger season in June and July, not a shift in time.**
+
+**f, heating with height, India box, K/day (one control year: no more than an indication).** Condensation and convection together above σ 0.65: upper layer 7.0 and 6.6 (2.9), middle 10.0 and 9.6 (4.2); south of it 1.9 and 2.2 (2.4) and 1.9 and 2.0 (3.4). Evaporation of rain cools the lowest layer over India by 3.8 and 4.2, over the south by 1.0 and 1.2.
+The heating moves with the rain; it cannot tell which came first.
+
+**g, h, i, before the season: nothing clear but one marginal item.** Land–sea temperature contrast of 200–500 hPa in May −1.8 and −1.9 K against −2.1 to −0.3; June–August 5.0 and 4.7 K against 4.8 to 6.6 (if anything weaker). Soil moisture, temperature near the ground, winds at 850 hPa over the Arabian Sea and across the equator: not separable in April and May,
+and **the 850 hPa winds of June–August are not separable either** (Arabian Sea June 15.6 and 12.4 m/s against 13.1 and 10.4). A warmer or drier land drawing the monsoon in is thus not supported. The one item: **column water over India in May 44.9 and 43.6 kg/m² against 35.4–42.6**, clear by the rule but only just outside the range, not separable in April, and one of about twenty,
+partly overlapping, items tested before the onset; one such by chance is not surprising. It would point to moisture leading, which a2 cannot confirm. During June–August column water (+5 kg/m²) and soil moisture (+22 kg/m²) are clearly higher, as they must be where it rains more.
+
+### Which explanations are out, which remain
+- **Out:** local recycling of evaporation; storms of single grid cells; a general strengthening of summer monsoons; differences of the sea surface (prescribed, the same). **Not supported:** an earlier onset; land heated more before the season.
+- **Remaining, not separable here:** (1) the air arrives moister, because rain evaporated on the way over the sea and the south kept its water, and it rains out over India; (2) heating and circulation reinforce each other: less rain in the south, more ascent over India. Both fit all of the above.
+- **What would decide it** (named only; it needs new 3-D runs and is not proposed): pairs with and without the key started on 1 May from the same states of several years, with the moisture flux across the box edges saved every step, so that what changes first can be seen; and the key switched on only inside, or only outside, the India box.
+- Spread: rain of the India box varies by about 1.7 mm/day (one standard deviation) from year to year without the key, soil moisture by a tenth. The test has two years, the control one; items with only the two year-7 runs are never more than an indication.
+
+### In plain language
+With evaporating rain, India gets about 10 mm a day more in summer, and the sea to its south and the land to its east get less. The extra water is carried in from outside; it does not come from India's own soil. It is not an earlier monsoon but a stronger one in June and July, with more days of widespread heavy rain. Other monsoon regions do not get wetter: West Africa and probably Central America get less rain and come closer
+to the observations; for South America and northern Australia no change can be told from chance, and both are drier than observed. Why India is different cannot be seen in the saved years: before the season begins, the test years look almost the same as the others.
+
+## 2026-12-23 (3) — P7: evaporation of falling rain, valid for which atmospheres? (branch `south-asia-rain`; coordinator's order of 2026-12-23; sources only, no code, nothing proposed)
+
+**The paragraph.** The formula we built, E = k_e (1 − c)(1 − min(1, q/q_*)) F^½ (CAM 3.0, NCAR/TN-464+STR, eq. 4.139, p. 96; same form for convective rain, eq. 4.103, p. 88), is general in three things: rain evaporates only where the air is below saturation, never past saturation and never more than falls (the two bounds, pp. 96–97),
+and water and energy close for any gas and gravity. **Its rate is an Earth fit.** The report takes it from Sundqvist (1988) and calls k_e "an adjustable constant" (p. 96). The size, number and fall speed of the drops, the diffusion of vapour in air and the amount of vapour at saturation are all inside k_e. The related published forms write out what is missing.
+Kessler's, as printed in the IFS documentation Cy41r2 (part IV, eqs. 6.41–6.44, p. 85, and 7.67–7.70, p. 105), is proportional to the deficit q_sat − q instead of 1 − q/q_*, and **carries pressure explicitly**: the fall speed goes with (p/p_0)^(−½), so E ∝ (√(p/p_0) F)^0.5777. Abel and Boutle's (same document, eqs. 7.71–7.76, p. 106) carries **air density, the
+diffusivity (∝ 1/p), heat conduction, viscosity and latent heat**, and is the nearest to general physics, though its drop sizes are again fitted on Earth. **Pressure:** for water drops the smallest one that reaches the ground hardly depends on surface pressure from below 0.1 to 100 bar, because the effects largely cancel (Loftus and Wordsworth 2021, arXiv
+2102.09570v1, §4.4 and fig. 6a, p. 21). Eq. 4.139 has no such cancelling: at the same humidity and flux its loss grows with the mass of air below the cloud. It therefore evaporates **too little in thin air and too much in thick air**; by our estimate the column loss from 1 bar to 0.1 and 10 bar changes by factors 0.1 and 10, against 0.3 and 1.2 for a 1 mm drop with the IFS
+equations. **Gravity:** drops fall more slowly at weak gravity, but the possible drop sizes also go as g^(−½) (same page), and larger drops lose a smaller share. Eq. 4.139 knows neither, and
+**even the direction of its error is open**: by our estimate the loss at 3.7 m s⁻² is 3.5 times that at 9.8 for drops of the same size and 1.4 times for drops larger by g^(−½); the formula gives 2.65. **Temperature**, not asked but the same gap: without q_sat the formula does not slow down in cold air or speed up in hot air. By our estimate, relative to the rate at 285 K, a 1 mm drop
+evaporates 0.24 times as fast at 255 K and 1.9 times at 320 K, Kessler's form 0.10 and 7.9 times (at 285 K itself Kessler's form gives 4.9 times the rate of eq. 4.139, the 1 mm drop 1.2 times). **Condensate:** water only; for another one k_e has no published value here, while Loftus and Wordsworth's equations take the condensate's properties as input. So: near 1 bar, near 10 m s⁻², at Earth's temperatures and for water it is an ordinary published fit; elsewhere its bounds and budgets hold but its rate
+is not supported by a source.
+
+**Our convection scheme and its own rain.** Frierson (2007, J. Atmos. Sci. 64, 1959–1976, doi:10.1175/JAS3935.1), §2, pp. 1961–1962, has **no evaporation of convective rain**; the word appears only for evaporation at the surface. Moisture relaxes to a reference profile (eq. 1), and the rain is the net loss of the column (eq. 3), so a layer drier than the reference is moistened from
+what other layers lose. The paper reads the cooling low down when P_q < P_T as "roughly simulating the effect of downdrafts" (p. 1961). It is moistening of the layers it relaxes, up to the level of zero buoyancy, with no fall through dry air. What we built acts on large-scale rain only and in the same step after condensation, so nothing is counted twice; and convective rain has no loss on
+its way except what that relaxation holds back. This agrees with the ruling on question 143.
+
+| source | opened? | used for |
+|---|---|---|
+| CAM 3.0, NCAR/TN-464+STR | yes (local copy) | eqs. 4.103, 4.138–4.143; origin of the form |
+| Sundqvist (1988), pp. 433–461, doi:10.1007/978-94-009-3041-4_10 | **no** (paywall) | only as cited by CAM 3.0; whether its k_E is the same number is **not verified** |
+| Sundqvist, Berge and Kristjánsson (1989), Mon. Wea. Rev. 117, 1641–1657, doi:10.1175/1520-0493(1989)117<1641:CACPSW>2.0.CO;2 | **no** (refused) | nothing; HIRLAM's report (DMI TR 02-10, p. 20) says it uses relative humidity and the root of the rain intensity |
+| Kessler (1969), doi:10.1007/978-1-935704-36-2_1 | **no** (paywall) | only through the next two |
+| Kessler (1995), Atmos. Res. 38, 109–145 | yes | eq. 13, p. 123: E ∝ N_0^(7/20) m M^(13/20), derived on pp. 29–30 of the 1969 monograph; no density in it; density enters the fall speed (p. 124). Its author calls it "a rather rough approximation" |
+| IFS documentation Cy41r2, part IV | yes (local copy) | Kessler's form with pressure; Abel and Boutle's with density |
+| Loftus and Wordsworth (2021), J. Geophys. Res. Planets, doi:10.1029/2020JE006653 | yes (arXiv version; its page numbers) | pressure, gravity, gas composition |
+| Frierson (2007) | yes | our convection scheme |
+
+- The advisor's two recollections: Sundqvist 1988 as the origin is **confirmed by the CAM report**, not by the paper itself. Kessler 1969 with density or pressure: **the evaporation law itself has none** in Kessler's own later print; pressure comes in through the fall speed when the law is written for the flux.
+- The estimates are ours, not from a paper: the printed equations at 285 K, 50 % humidity, rain 8.6 mm/day; IFS eq. 7.70 over the whole cell; eqs. 7.71–7.74 with one drop size of 1 mm, falling 4 m/s at 1 bar and changing with ρ^(−½) and (g × size)^(½). They show direction and rough size, not values to use. Gas composition other than air was not estimated.
+- `docs/tuning.md` (row of 2026-11-21) links atmos.uw.edu/~dargan/papers/f07b.pdf for Frierson (2007). That file is another paper by the same author (the Kelvin wave paper); the right one was read from math.nyu.edu. The equations 7–9 named there are in the right paper. The log is left as it is.
+
+**In plain language.** Our rule for how fast falling rain dries up was fitted to rain on Earth. It keeps the books right anywhere, but its speed is only trustworthy for water rain in air like ours. On a world with thick air it would dry up too much rain, on one with thin air too little.
 
 ## Open questions for the owner
 
