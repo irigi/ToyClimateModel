@@ -10777,6 +10777,38 @@ The open status cells in its `docs/benchmarks.md` are filled from the ruling abo
 - The cloud worker brings the pass rule of the one-year check to the coordinator **before the year starts**; it is fixed here first. The untuned prototype is known to be too bright on Earth, so the rule has to say what counts as a pass without tuning.
 - No run is added after a result is seen. Neither scheme is run on an exoplanet benchmark in these days. The two are not combined in one run without a ruling.
 
+## 2026-12-23 — THAI Ben 1: the longwave in cold dry air and the day–night contrast (branch `cold-co2`, questions 236–237)
+
+Owner's order: entry "2026-12-23 (13)" on branch `coord-rulings-2026-12-23`. A measurement; no repair, no default, criterion or constant changed.
+
+**Plan, committed before any number was computed** (known before: Turbet et al. 2022 Table 4 and text; the archived numbers of `out/bench/thai_ben1_accept`; the
+model's longwave formulas; the advisor's note of the same day, used as advice).
+
+*Expectation from reading the code, before measuring.* The dry part of the longwave is a constant optical depth over the whole "rest" of the spectrum outside 8–14 µm (weak part 0.53, strong part
+7.8 at 1 bar), fitted to columns that all held water vapour. Real dry N₂ + 400 ppm CO₂ absorbs near 15 µm only. So I expect too much absorption in dry air, too low OLR and too much longwave to the ground.
+
+*Quantities.* (1) Budget: absorbed starlight, OLR, T_s of the globe, of the day and of the night half (area-weighted time means, the star above / below the horizon), beside **each** of the four models, from their time-mean files
+in the THAI archive (CC-BY), and their spread. (2) Prescribed values: albedo, heat capacity, conductivity, roughness, gravity, flux, spectrum, N₂–N₂ absorption against Fauchez et al. (2020) and Turbet et al. (2022) Table 3.
+(3) Longwave on our own columns (day mean, night mean, substellar, terminator, night with its inversion) and on isothermal-shifted copies with air 180–300 K: OLR, downward at the ground, heating by level. N₂–N₂ on and off, separately.
+(4) Our longwave on the published models' own columns against the fluxes these models saved for them.
+
+*References and their error.* RRTMG (climlab): its validity below about 250 K near the ground is checked first in its own source; outside its temperature tables it is shown, not used. Line-by-line: written here from HITRAN lines (CO₂) and HITRAN CIA (N₂–N₂),
+no scattering, checked against RRTMG where RRTMG is valid and against the published models' saved fluxes. Error taken as the largest of: line-wing choice (25 cm⁻¹ cut or none), grid halving, layer refinement, and those two checks. If its error exceeds 3 W m⁻², question A is "undecided".
+The published models are references with their own error: their spread.
+
+*From W m⁻² to kelvin.* (i) Exact identity for the mean T_s: σ⟨T_s⁴⟩ = OLR + G, and ⟨T_s⟩ = ⟨T_s⁴⟩^¼ − C, with G the greenhouse and C the contrast term. Ours minus each model is split into absorbed starlight, imbalance, G and C (average over orders of replacement).
+(ii) The gas part: all our columns are shifted by one common ΔT until the reference OLR equals our absorbed starlight; −ΔT is the longwave's share. This keeps the contrast and the lapse rates fixed; it is an estimate, not a run.
+(iii) The ground: change of the downward flux divided by 4σT_s³, day and night separately; an upper limit, since the air also couples by turbulence.
+
+*What each outcome would mean* (for the 4.8 K above the widened range; the distance to the models' mean is 11.8 K).
+- Gas longwave: **main cause** if its share is ≥ 2.4 K after subtracting its error; **not the cause** if < 1 K or of the other sign; **undecided** between, or if no reference is valid.
+- Contrast: main cause if the term C explains ≥ 2.4 K of the difference to every model; not the cause if < 1 K to the models' mean; else undecided. Day agrees and night is warmer: night-side coupling. Both warmer alike: greenhouse.
+- Starlight: share from the difference in absorbed starlight, same limits.
+- Shares are not independent (more longwave to the ground also narrows the contrast); if (i) and (ii) disagree by more than 2 K, the split is "undecided" and only a run can decide.
+
+*Short runs, only after the coordinator's go* (each ≤ 2 h, ≤ 4 threads): R1, control, a repeat of the case continued from the restart, 200 days; R2, the same with the existing keys that hold the longwave's dry terms (`lw_rest`, `lw_rest_strong`, `lw_window`)
+set so that the dry columns of step (3) match the reference, in a case of its own. R2 is a sensitivity run and never a proposal for a default: the values would be derived from the line-by-line columns, not from Ben 1's temperature. R2 starts only if (3) finds a difference above the reference error.
+
 ## Open questions for the owner
 
 Latest ruling each; history in [open-questions.md](progress/open-questions.md), closed ones in
