@@ -10292,11 +10292,71 @@ Between the earlier estimates (42 % from the snapshots of PR #147, with a cloud 
 ### Not done, not known
 - Checks: `scripts/check` OK (497 tests passed, 0 failed, 44 ignored and not run). Code review (medium): three findings, fixed: a lint error in a test; the budget tool and `tools/q56_score.py` would have counted evaporated rain as rain; the low-level moisture
   probe left the evaporation out.
-- The three years are not started: they wait for the coordinator. No default, criterion, SPEC.md or tuned constant changed. Global rain, clouds and radiation will move with the key on; nothing is retuned for it.
+- The three years were started after this entry; their result is in the entry of 2026-12-23 below. No default, criterion, SPEC.md or tuned constant changed. Global rain, clouds and radiation will move with the key on; nothing is retuned for it.
 
 ### In plain language
 Rain that falls through dry air shrinks, and much of it never arrives. The model had no such effect: every drop that formed reached the ground. Now it can be switched on. We took a published formula with its published number and did not adjust it. The bookkeeping is exact, and with the switch off the
 model is the same to the last digit. From the saved year we expect a little over half of the desert rain to evaporate on the way down. That water stays in the air and may rain out again, so the deserts will dry by less than that. Three model years will show by how much.
+
+## 2026-12-23 — P7: evaporation of falling rain, result of the three test years: "Main cause" (question 142 (ii)) (branch `rain-evaporation`, worktree `tcm-wt-maps`)
+
+Run `out/q142/years` (T42, model years 7–9, year 7 discarded; frozen binary, commit 58f066c; not in git): exit 0 on 2026-12-23, 01:22, 8 h 57 min, no warnings, largest spectral Courant number 0.75, largest vertical 0.64. The rule (PR #145), its limits and `tools/rain_evap_pair.py` are
+unchanged since before the start. One run, no other settings tried. Control: the budget year 7, except where the rule fixes its own control (349 mm/yr, humidity 0.328).
+
+### Verdict by the rule: **"Main cause"**
+| driest class below 60° | control of the rule | test, years 8–9 | limit |
+|---|---|---|---|
+| rain, 6-hourly means [mm/yr] | 349 | **181** (every step 181; years 184 and 178) | ≤ 233 |
+| share of the excess over GPCP (116) that goes | – | **0.72 ± 0.11** | ≥ 0.5 |
+| column humidity on rainless days (24 h) | 0.328 | **0.345**, rise **+0.017** (years 0.346, 0.344) | rise ≤ 0.024 |
+
+- The rain limit is met by 52 mm/yr, two of the rule's errors (25). The humidity limit is met by 0.007; measured from the budget year alone (0.325) the rise is +0.020, also inside.
+- **Not all of the excess goes:** the class still gets 1.56 times GPCP (budget year 2.72). Against the budget year alone (316 mm/yr) the drop is 135 mm/yr, 68 % of that year's excess.
+
+### Kind of rain (ruling 3 on question 143) [mm/yr, every step], test (control)
+| | large-scale formed | evaporated on the way | large-scale at the ground | convective | evaporation at the ground |
+|---|---|---|---|---|---|
+| driest below 60° | 284 (287) | 146 (0) | 138 (287) | 43 (27) | 247 (372) |
+| globe | 998 (1056) | 238 (0) | 760 (1056) | **382 (186)** | 1143 (1242) |
+
+- In the driest class as much large-scale rain forms as before; what evaporates is what is missing at the ground. Convective rain takes back 16 of the 149 mm/yr. The escape is small there.
+- **Over the globe convective rain doubles**, from 15 to 33 % of all rain. It does not evaporate in the scheme.
+- Measured loss of the class's large-scale rain on its way down: **51 %** (146 of 284); written down before the run: 57 ± 2 % (sampling error only, control's air). Right in size, too high by more than its sampling error; the reason is not measured.
+
+### Beside the verdict
+- Global rain 3.128 mm/day (3.398; limit 3.4: met). All eight energy rows pass, as in the control: albedo 0.296 (0.284), OLR 236.8 (240.6), net TOA 2.88 (3.05), shortwave cloud effect −49.7 (−45.6), longwave +25.6 (+23.2) W/m², cloud cover 0.583 (0.566). Closure: water 2.7e-6 mm/day, energy 0.018 W/m².
+- Temperature over the class: near the surface +0.7 K, boundary layer +0.5 K, layer above +0.5 K. Globe near the surface −0.17 K (sea surface prescribed).
+- Regions, rain as a ratio to GPCP, test (control): Sahara 0.68 (3.15), Arabia 1.54 (3.11), central Asia 1.52 (1.98), Australia 1.21 (1.70), southern Africa 0.96 (1.24), south-west US **0.54** (1.18), all land 1.30 (1.43). **The Sahara and the south-west US are now too dry.** Single regions
+  vary much between years: Australia 252 and 509 mm/yr in the two years.
+
+### Rain by latitude [mm/day, every step], test (control)
+| | at the ground | large-scale formed | convective | evaporated |
+|---|---|---|---|---|
+| 60–90°N | 1.61 (1.72) | 1.47 (1.43) | 0.40 (0.30) | 0.26 |
+| 30–60°N | 3.00 (3.17) | 3.07 (2.78) | 0.69 (0.39) | 0.76 |
+| 15–30°N | 2.89 (3.34) | 2.26 (2.78) | 1.15 (0.56) | 0.53 |
+| 0–15°N | 5.23 (5.75) | 3.31 (4.51) | 2.66 (1.24) | 0.75 |
+| 0–15°S | 3.90 (3.94) | 2.67 (3.17) | 1.78 (0.76) | 0.55 |
+| 15–30°S | 2.22 (2.61) | 1.78 (2.14) | 0.88 (0.47) | 0.44 |
+| 30–60°S | 3.36 (3.64) | 4.00 (3.46) | 0.43 (0.18) | 1.07 |
+| 60–90°S | 1.19 (1.20) | 1.27 (1.12) | 0.15 (0.08) | 0.23 |
+
+**Tropical rain belt:** maximum at 6.6°N (control 7.2; control and saved years 7.1 to 7.4), so half a degree nearer the equator than any of them, a fifth of a grid row (2.8°). The centroid between 20°S and 20°N did not move (1.57°N; range 1.56 to 1.69). By the script's measure, set before the result, the maximum moved and the centroid did not; the step is too small to call a shift of the belt.
+
+### P5 rain rows, test | control: all pass in both
+Global mean 3.128 | 3.398 mm/day; zonal correlation 0.901 | 0.885; tropical peak 6.17 | 6.97 at 7.0°N; subtropical minima 1.95 and 1.87 | 2.32 and 2.21; map correlation 0.784 | 0.764; monsoon **21.38 | 10.42**; G 1.56 | 1.73.
+
+**The monsoon row passes and is much worse.** It has only a lower limit (≥ 3 mm/day). June–August minus December–February rain at 10–25°N, 70–90°E is 21.4 mm/day, 2.6 times GPCP (8.2). The control has 10.4, the saved years 11.4 to 13.0. Both test years show it (22.1 and 20.9), so chance is unlikely.
+Large-scale rain formed there rises from 9.2 to about 17, convective from 1.3 to about 6, and 2 evaporate. The cause is not measured. (This split was added to `tools/rain_evap_records.py` after the result was seen; it enters no rule.)
+
+### Not done, not known
+- Not known: why the Indian monsoon doubles, and what makes up the remaining dry-land excess (65 mm/yr). One run of two scored years with prescribed sea surface: nothing here says what a coupled Earth or another planet does with the key on.
+- The key stays off. **Switching it on is the owner's separate decision**; for that decision the monsoon, the doubled convective rain and the two regions now too dry count beside the verdict. No default, criterion, SPEC.md or tuned constant changed; nothing retuned. No figure made.
+- Checks after merging main: fmt, clippy, the 7 evaporation tests and the self-tests of both tools pass locally. The full suite last ran at the checkpoint, before the merges of main; it has not run in CI, because this branch has no PR.
+
+### In plain language
+The model Earth rained about three times too much on its driest land. We let falling rain evaporate, as it does in nature, with a published formula we did not adjust. About three quarters of the surplus disappeared, and the desert air became only slightly damper. By the rule written down beforehand, the
+missing evaporation was the main cause. It is not a finished repair: the driest land still gets half again as much rain as observed, the Sahara and the American south-west now get too little, and the Indian summer monsoon, already too wet, became twice as strong. The switch therefore stays off until the owner decides.
 
 ## Open questions for the owner
 
