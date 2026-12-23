@@ -166,6 +166,9 @@ impl Config {
     fn validate_physics(&self) -> Result<(), ConfigError> {
         let inv = |e: String| ConfigError::Invalid(e);
         let cond = self.moisture.as_ref().map(|m| m.resolve()).transpose()?;
+        if let (Some(m), Some(sc)) = (&self.moisture, &self.surface) {
+            m.check_no_ice(sc).map_err(inv)?;
+        }
         let sponge = self.dynamics.as_ref().and_then(|d| d.sponge.as_ref());
         if let Some(t) = self
             .dynamics

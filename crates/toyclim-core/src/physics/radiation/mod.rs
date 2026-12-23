@@ -21,7 +21,7 @@ pub mod spectrum;
 pub mod star_bands;
 mod star_bands_table;
 
-pub use gray::{Clouds, GrayRadiation, LwForm};
+pub use gray::{Clouds, GrayRadiation, LwForm, SwPath};
 
 use super::column::{ColumnCtx, ColumnScheme, ColumnState, SurfaceExchange, Workspace};
 use cloud_optics::CloudOpticsParams;

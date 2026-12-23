@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Records for question 146: Köppen classes and the day-night range of the 2 m temperature with and without evaporation of falling
-rain, from saved years. What is compared was fixed in docs/progress.md, entry "2026-12-23 (4)", before this ran. No rule, no verdict.
+rain, from saved years. What is compared was fixed in docs/progress.md, entry "2026-12-23 (6)", before this ran. No rule, no verdict.
 
     python tools/rain_evap_climate.py        prints everything; writes out/rain_evap_climate/numbers.json and docs/figures/P7/rain_evap_koppen.png
 

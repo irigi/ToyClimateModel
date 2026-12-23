@@ -1,0 +1,109 @@
+# Benchmark item 1 (SPEC.md §9, P7), the paper's printed set-up. Merlis & Schneider (2010), J. Adv. Model. Earth
+# Syst. 2, 13, doi:10.3894/JAMES.2010.2.13 (M&S; read as arXiv:1001.5117v1); model details in O'Gorman & Schneider
+# (2008), J. Climate 21, 3815-3832, doi:10.1175/2007JCLI2065.1 (OGS08). RAPIDLY ROTATING case, Omega = Omega_E = 7.292e-5 s^-1.
+# Comparison of every printed choice with ours, with pages: docs/papers/merlis_schneider2010.md, "Set-up comparison".
+#
+# Coordinator rulings of 2026-12-22 (questions 230-232), fixed before any code or run. Corrected together, against
+# ms10_fast_lwms_t21.toml: vertical shortwave path (D1), no ice phase (D2), exact humidity relation (D3), enthalpy closure
+# of deep convection (D4), no humidity trigger (D5), 4000 days with the last 500 averaged (D9; M&S p. 3).
+# REMAINING PRINTED DIFFERENCES, listed and not corrected: virtual temperature in the dynamics and in the buoyancy of the
+# convection scheme (D6), finite-volume vapour advection (D7), exponential cutoff filter above wavenumber 40 (D8),
+# T85 with 30 levels (D10; here T42 L26). Not printed as a formula, ours kept: the gustiness (A1), the exchange under stable air.
+# No change to this case and no extra run after the four runs, whatever they show. The T42 pair judges the item.
+#
+# Time step 10min instead of the T42 default of 15min (coordinator ruling of 2026-12-22, 16:27, before this run and after
+# the T21 pair; branch coord-rulings-2026-12-22b): the largest spectral Courant number of the fast T21 run is 0.708 at
+# 20min (wind 175 m/s, day 1433); the same wind here gives 1.05 at 15min and 0.70 at 10min. SPEC.md 9.8: above 0.8 reduce
+# the step, do not raise diffusion. The step is not changed a second time. The slow T42 case keeps 15min.
+# STEADINESS CHECK, fixed before the run (tools/ms10_paper.py): steady if all three hold for the averaging window, days
+# 3500-4000, from the daily global means: (a) mean T_s of its two halves differs by at most 0.3 K; (b) mean T_s of the window
+# differs from that of days 3000-3500 by at most 0.3 K (a tenth of the +-3 K tolerance); (c) mean net flux at the top minus
+# the atmosphere's closure residual within +-0.3 W m^-2 (the bound of SPEC.md §9.5.2).
+# EXPECTED (not measured): the vertical path absorbs less sunlight in the air and more at the ground away from the
+# substellar point. No expectation is stated for the night side: the effect of the changes together is not known.
+#
+# Star and orbit only set S = 1367 W m^-2 and the rotation rate: the scheme is gray.
+schema = 2
+description = "Benchmark item 1, the paper's printed set-up: Merlis & Schneider (2010) tidally locked gray aquaplanet, Omega_E, T42 L26"
+model = "primitive"
+truncation = 42
+levels = "L26"
+dt = "10min"
+length = "4000day"
+output_every = "10day"
+diagnostics_every = "1day"
+output_fields = ["ts", "precip", "pw", "ps"]
+initial_condition = { case = "jw06", perturbed = true }
+
+[star]
+t_eff = 3000.0
+luminosity = 8.258e-5
+mass = 0.1
+
+[orbit]
+semi_major_axis = 0.0090674
+eccentricity = 0.0
+obliquity = 0.0
+spin = "synchronous"
+substellar_lon = 270.0
+months = ["all"]
+instellation = 1367.0
+
+[planet]
+preset = "earth"
+name = "ms10-fast"
+
+[atmosphere]
+surface_pressure = 100000.0
+composition = { N2 = 0.7808, O2 = 0.2095, Ar = 0.0093, CO2 = 0.0004 }
+
+[moisture]
+condensable = "water"
+initial = "tj16"
+# vapour-liquid phase change only, constant L (OGS08 eq. 4; M&S §2)
+# exact relation between humidity and vapour pressure (OGS08 p. 3816, footnote 1)
+saturation = "liquid_exact"
+# no ice phase: no snow, no heat of fusion (M&S p. 2; OGS08 p. 3817)
+phases = "vapour_liquid"
+
+[radiation]
+scheme = "gray"
+tau_eq = 1.2
+f_linear = 1.0
+tau_q = 0.01001
+tau_sw = 0.22
+# S = S_TOA exp(-tau_s sigma^2), no zenith angle (OGS08 eq. 3)
+sw_path = "vertical"
+reflectance = 0.0
+lw_form = "merlis_schneider"
+
+[boundary_layer]
+scheme = "kprofile"
+z0_ocean = [5e-3, 1e-5]
+
+[convection]
+scheme = "sbm"
+shallow = "shallower"
+# drying outweighs warming: longer humidity time scale, no shift of T_ref (OGS08 p. 3817)
+deep_closure = "lengthen_tau_q"
+# no humidity trigger is printed (Frierson 2007 §2a-b: P_T > 0 and P_q > 0)
+bl_trigger_rh = 0.0
+
+[surface]
+geography = "aquaplanet"
+
+[surface.ocean]
+model = "slab"
+mixed_layer_depth = 1.0
+# uniform surface albedo 0.38 (OGS08 §2; M&S §2)
+albedo = 0.38
+initial = "tj16"
+
+# no ice: the papers have only the vapour-liquid phase change and a uniform albedo
+[surface.sea_ice]
+enabled = false
+
+[climatology]
+start = "3500day"
+every = "6h"
+maps = ["ts", "tas", "precip", "evap", "pw", "olr", "asr", "shf", "lhf", "rlus", "rlds", "sfc_net", "t850", "t500", "u850", "v850", "u200"]
