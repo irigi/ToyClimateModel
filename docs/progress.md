@@ -10354,6 +10354,8 @@ The test lies inside the range of the runs without the key. So the rain is distr
 ### Not done, not known
 - Not known: why more of South Asia's summer rain falls over India (the box of the monsoon row), and what makes up the remaining dry-land excess (65 mm/yr). One run of two scored years with prescribed sea surface: nothing here says what a coupled Earth or another planet does with the key on.
 - The key stays off. **Switching it on is the owner's separate decision**; for that decision the monsoon box, the doubled convective rain and the two regions now too dry count beside the verdict. No default, criterion, SPEC.md or tuned constant changed; nothing retuned. No figure made.
+- Code review (medium) before the PR: no finding in the model; four in tools that read runs with the key on, fixed: `dry_rain.py` (share formed in the lowest layer, now not given for such runs), `night_heat_budget.py` (refused the new term), the figure of `water_budget.py` (left the term out), `q91_records.py`
+  (large-scale share used what forms). None of them made a number of this entry. `q13_step1.py` and `q13_v4.py` print `precip_ls`, which is rain formed when the key is on; they are reports on named older runs and are left.
 - Checks after merging main: fmt, clippy, the 7 evaporation tests and the self-tests of both tools pass locally. The full suite last ran at the checkpoint, before the merges of main; it has not run in CI, because this branch has no PR.
 
 ### In plain language
