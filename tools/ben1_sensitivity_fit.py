@@ -23,7 +23,8 @@ PH = [L.half * 1e5] * len(cols)
 
 def knobs(x):
     a, s, sh, dw, n = np.exp(x[0]), np.exp(x[1]), 1 / (1 + np.exp(-x[2])), np.exp(x[3]), x[4]
-    return f"lw_rest = [{a:.6g}, 24.6202, 518.083, 0.0]\nlw_rest_strong = [{s:.6g}, 30.9345, 19261.6, 0.0]\nlw_strong_share = {sh:.6g}\nlw_window = [0.0, 346.427, 2046.88, {dw:.6g}]\nlw_n = {n:.6g}\n"
+    return f"lw_rest = [{a:.6g}, 24.6202, 518.083, 0.0]\nlw_rest_strong = [{s:.6g}, 30.9345, 19261.6, 0.0]\nlw_strong_share = {sh:.6g}\nlw_window = [0.0, 346.427, 2046.88, {dw:.6g}]\nlw_n = {n:.6g}\n" + (
+        f"lw_co2_strat = [{x[5]:.6g}, {np.exp(x[6]):.6g}, 1000.0]\n" if len(x) > 5 else "")
 
 
 def res(x):
@@ -32,7 +33,10 @@ def res(x):
 
 
 now = np.concatenate([a - b for a, b in zip(ours_lw(PH, [c[0] for c in cols], [c[1] for c in cols])[:2], ref.T)])
-s = least_squares(res, [-1.5, 2.0, -1.0, -3.0, 0.45], diff_step=1e-3, bounds=([-8, -3, -6, -9, 0.0], [2, 6, 3, 0, 1.5]))
+if "--co2-strat" in sys.argv:  # the existing key for the CO2 band (Jeevanjee et al. 2021 form; p_D fixed at 10 hPa), l and kappa0 free
+    s = least_squares(res, [-1.5, 0.0, -1.0, -3.0, 0.9, 9.5, 3.9], diff_step=1e-3, x_scale=[1, 1, 1, 1, 0.5, 3, 1], bounds=([-8, -6, -6, -9, 0.0, 4, 0], [3, 6, 4, 2, 2.0, 10.4, 9]))
+else:
+    s = least_squares(res, [-1.5, 2.0, -1.0, -3.0, 0.45], diff_step=1e-3, bounds=([-8, -3, -6, -9, 0.0], [2, 6, 3, 2, 2.0]))
 print(knobs(s.x))
 k = len(cols)
 for name, r in (("defaults", now), ("R2", s.fun)):

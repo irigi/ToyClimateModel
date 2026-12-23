@@ -10809,6 +10809,64 @@ The published models are references with their own error: their spread.
 *Short runs, only after the coordinator's go* (each ≤ 2 h, ≤ 4 threads): R1, control, a repeat of the case continued from the restart, 200 days; R2, the same with the existing keys that hold the longwave's dry terms (`lw_rest`, `lw_rest_strong`, `lw_window`)
 set so that the dry columns of step (3) match the reference, in a case of its own. R2 is a sensitivity run and never a proposal for a default: the values would be derived from the line-by-line columns, not from Ben 1's temperature. R2 starts only if (3) finds a difference above the reference error.
 
+**CHECKPOINT, results (2026-12-23, saved data and offline columns only; no run, no build).** Tools `tools/ben1_budget.py`, `ben1_columns.py`, `lbl_dry.py`, `ben1_lbl.py`, `ben1_share.py`, `ben1_fig.py`, `ben1_sensitivity_fit.py`; numbers in `out/cold_co2/`
+(git-ignored); figures `docs/figures/P7/ben1_day_night.png`, `ben1_longwave_heating.png` (both opened). THAI data obtained from https://ckan.emac.gsfc.nasa.gov/organization/thai, a data repository of the Sellers Exoplanet Environments Collaboration (SEEC), funded in part by NASA.
+
+*C. Day and night* (published: the values printed in Turbet et al. 2022, Fig. 8; ours: time mean, cells on the terminator counted half in each half; the 260.3 K of `docs/benchmarks.md` counts them otherwise).
+
+| T_s [K] | ours | ExoCAM | LMD-G | ROCKE-3D | UM |
+|---|---|---|---|---|---|
+| globe (Table 4) | 228.3 | 220 | 217 | 216 | 213 |
+| day half | 262.4 | 260 | 262 | 265 | 260 |
+| night half | **194.2** | 184 | 175 | 166 | 166 |
+| longwave down at the ground, day / night [W m⁻²] (archive) | 100 / 72 | 76 / 50 | 70 / 44 | 91 / 37 | – |
+| absorbed starlight, globe [W m⁻²] (archive) | 165.5 | 161.5 | 160.3 | 163.9 | 161.1 |
+
+The day agrees; the night is 10 K above the warmest model and 28 K above the coldest. The models differ among themselves by 18 K at night, 5 K by day, 7 K on the globe. The same averaging applied to the archive files gives 257.3 / 259.9 / 265.4 K by day, so the day carries a definition error of up to 3 K, the night none.
+Neither UM file of the archive reproduces the paper's 213 K (206.3 and 209.6 K, nights 151 and 159 K); the time-mean file is the one with 15 bands, the paper names 12. The UM's temperatures are therefore taken from the paper only; its files are used for radiation.
+
+*Prescribed values:* albedo, heat capacity, conductivity (inertia 2000), depth (3.6 m, "at least 3 m"), roughness, gravity, radius, flux, rotation, composition and start agree with Fauchez et al. (2020), Tables 1–2. Different: the star is a 2600 K blackbody, not BT-Settl; N₂–N₂ absorption, which the protocol asks for, has no term of its own in ours.
+The published models deviate more (ExoCAM inertia 4000, ROCKE-3D roughness 0.041 m and inertia 1200, UM one ground layer; ROCKE-3D and UM have no N₂–N₂).
+
+*Reference.* **RRTMG is not valid on the night half near the ground:** its tables reach down to 264 K at 1054 hPa, 249 K at 706, 220 K at 388, 186 K at 117 hPa and are extrapolated below (`rrtmg_lw_setcoef.f90`, `tref`, `jt`); only 52 % of the mass of our mean night column lies inside. The advisor's note expected the opposite.
+**And it does contain N₂** (minor gas in bands 1 and 15, `rrtmg_lw_taumol.f90`), against this task's premise. The line-by-line calculation (HITRAN lines, HITRAN N₂–N₂ of 2021, tabulated 70–400 K) is the reference. Its checks: LMD-G's own columns, same physics: OLR +0.4, down −2.1 W m⁻² against LMD-G's saved fluxes;
+UM columns without N₂–N₂ against the UM's 9-band file: −0.3 and +1.2; RRTMG inside its tables: OLR within 2, down within 4; no line cut at 25 cm⁻¹: OLR −1.3 (day; +0.7 night), down +2.4; halved grid 0.0; doubled layers 0.4. Outside this: ExoCAM is 12 W m⁻² more opaque downward than the reference, ROCKE-3D's day 15. **Error taken: 2 W m⁻² in OLR, 5 downward.**
+
+*A. Our longwave on our own columns* (256 cells of the last state, day 1098; our scheme offline reproduces the saved OLR field to 0.09 W m⁻² rms; temperatures by level are saved only there, and that state is 0.7 K colder than the mean).
+
+| W m⁻² | globe ours / reference | day | night |
+|---|---|---|---|
+| OLR | 165.3 / 172.4 (**−7.1**) | 233.6 / 255.2 (−21.6) | 97.0 / 89.6 (+7.4) |
+| down at the ground | 85.8 / 52.0 (**+33.8**) | 100.3 / 66.3 (+34.0) | 71.3 / 37.8 (+33.6) |
+
+Heating: we cool the troposphere about twice as fast (night, 700 hPa: −1.15 against −0.62 K/day; day −0.79 against −0.54) and the air above 50 hPa 3 to 10 times too slowly (2 hPa, night: −0.11 against −0.98).
+Temperature dependence, isothermal column, share of the ground's emission sent back down, ours / reference: 180 K 0.52 / 0.26; 220 K 0.46 / 0.27; 260 K 0.41 / 0.27; 300 K 0.39 / 0.27, i.e. +15 W m⁻² at 180 K and +54 at 300 K.
+**So the error is that of dry air, not of cold air:** it is there at every temperature, relatively largest in the cold. Cause in the scheme: the dry terms are a constant absorption over all wavelengths outside 8–14 µm, fitted only to columns with vapour; dry N₂ + CO₂ is transparent over most of that range. The published models' own columns say the same: our scheme sends 23 to 60 W m⁻² more to the ground than theirs.
+
+*B. N₂–N₂* on our columns: downward +15.5 W m⁻² (day +16.7, night +14.5); OLR +0.8 on the globe (day −2.5, night +4.1, because the warm air above the cold ground radiates). Ours has no term for it; through the fit to RRTMG part of it is contained in the dry constants, and the sum is far too large already. ExoCAM and LMD-G have it, ROCKE-3D and the UM do not (Turbet et al., Table 3).
+With it the two would send about 10–18 W m⁻² more to the ground, so their nights are probably too cold for the protocol (expected, not measured).
+
+*D. The 4.8 K, and the 11.8 K to the models' mean (216.5 K).*
+- Starlight: we absorb 1.6 to 5.3 W m⁻² more: **0.5 to 1.8 K, mean 1.2 K** (exact split). Our air absorbs 21.8 W m⁻² of it against 9.8 to 15.0 in the models; blackbody or absorption is not separated. By the plan (limit 1 K, 2.4 K): undecided, small.
+- Split of the difference to the three models whose files reproduce Table 4 (ExoCAM / LMD-G / ROCKE-3D; sum 7.6 / 11.0 / 12.4 K): greenhouse 4.1 / 3.8 / 0.9 K, day–night contrast 1.9 / 5.4 / 10.7 K. The contrast is the larger part against two of three, below 2.4 K against ExoCAM: **undecided by the plan's rule**, and it is a description, not a cause.
+- Gas longwave: with the pattern of temperatures kept, the reference would put the globe **2.6 ± 0.8 K** colder; ≥ 2.4 K after subtracting the error is not reached: **undecided by the plan's rule**. This leaves out its effect on the contrast: the night ground gets 33.6 W m⁻² too much, up to 20 K if the air did not respond (upper limit; about 10 K on the globe).
+- **What is certain:** the longwave error exists, is 7 times its uncertainty at the ground, and has the sign and the place (night) of the temperature error. **What is not:** how many of the 4.8 K vanish when it is removed, because the air and the winds respond. The two candidate causes of `docs/benchmarks.md` are not independent: (a) feeds (b).
+
+*Amendment of the planned runs, written before any run.* R1 as planned is dropped: the accepted run is the control (same start, length, mean); instead a 61-day start of the unchanged case with the binary built from main is compared with it (4 min, must be identical). R2 is the full 1098 days (about 65 min on 2 threads), case
+`cases/bench/thai/ben1_lwdry_sens_t21.toml`, expectation and reading in its header. The three keys named in the plan could not match both OLR and downward flux, so the existing key `lw_co2_strat` joins them. The values match generic dry columns (OLR rms 0.7, down 2.4 W m⁻², defaults 23.9 and 33.1); on our Ben 1 cells, not used in the fit, they are +2.5 and +1.6 from the reference.
+They would be wrong for moist air: a sensitivity run, no candidate for anything.
+
+*Possible repairs, named only.* (1) Refit the dry constants with dry columns in the set, perhaps with the existing CO₂ band key: about a day offline; touches every planet and Earth, whose tuning would have to be redone. (2) A separate N₂–N₂ term and a CO₂ band in place of the constant dry absorption: a new scheme with column tests, some days, then the same retuning.
+(3) Correlated-k tables (`docs/plans/paused/co2-atmospheres.md`, needs the owner's word). On Earth the same constants act where air is very dry (polar winter, high deserts); whether it matters there was **not measured**.
+
+*Not done:* no run; heating of the published models not compared level by level; no check of the shortwave against BT-Settl; Earth's dry columns.
+
+*In plain words.* Our planet's day side is as warm as in the four published models; its night side is too warm. We compared our treatment of heat radiation with an exact calculation. In air without any water vapour, ours holds back far too much heat: the night ground receives almost twice the heat radiation it should. Our formula was adjusted to air that always holds some vapour, and it keeps part of that blanket when the vapour is gone.
+This fits the error we see, but only a run of about an hour can show how much of it this explains.
+
+236. **May the sensitivity run R2 of THAI Ben 1 start after both long runs have ended?** (for the coordinator; this entry.) About 65 min on 2 threads plus a 4 min check and a release build. It decides how much of the 4.8 K the dry-air longwave explains. **Proposed: yes.**
+237. **For the owner, with the decision of 26 December: is the dry-air longwave to go on the list of repairs?** (this entry.) It changes the general model and so Earth; options and cost above. No recommendation is given here.
+
 ## Open questions for the owner
 
 Latest ruling each; history in [open-questions.md](progress/open-questions.md), closed ones in
