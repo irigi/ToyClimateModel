@@ -10897,6 +10897,11 @@ Run `tcm-wt-maps/out/q146/years`, rc 0 at 00:25. Scored by the coordinator with 
 - India, June to August: 12.5 / 24.3 / 18.6 mm/day against 8.8. All P5 rain and energy rows pass.
 - Both forms stay off by default. No second run, no changed constant. Which form, if any, joins a tuning is part of the owner's decision of 26 December.
 
+**Addition to (19), 2026-12-24 00:35, the advisor's answer (advice, not a decision), and one reading fixed before its numbers.**
+- Advice: **neither form into a tuning today**; both keys stay, off. Evaporation of convective rain: no (the scheme would rain it out again). The convection scheme is the place to look, as a measurement and later. The rain verdicts do not carry over to a repaired longwave: judge both forms again, same rule. Order recommended to the owner: longwave repair, rain forms again, question 149 meanwhile, then the tuning with whatever passed.
+- **Reading, written before any number is computed:** heat budget of the air of the gate year 7 (saved climatology of `out/q56/gate_view`, global means): net longwave loss = OLR − (surface up − surface down); sunlight absorbed by the air = absorbed at the top − absorbed at the ground; sensible heat; latent heat. Beside the published budget with its printed errors (Stephens et al. 2012, doi:10.1038/ngeo1580; to be opened).
+  *The longwave is a candidate for too much rain* if our longwave loss exceeds the published one by more than its error, combined from the printed terms in quadrature; *not a candidate* if ours is not larger; between: undecided. A too small absorption of sunlight by the air is named in the same way. The terms must close to 1 W m⁻², otherwise nothing is read.
+
 ## Open questions for the owner
 
 Latest ruling each; history in [open-questions.md](progress/open-questions.md), closed ones in
