@@ -12088,6 +12088,16 @@ Tools: `tools/snow_roughness.py`, `tools/forest_share.py`; they use `tools/bare_
 **In plain words:** Snow is smooth, and the plan says so, but the model treats snowy land as rough as fields. This was overlooked when snow was added, not decided. Making open snow smooth would hardly mend the known errors in Siberia
 and Canada or the warm nights. It would matter on Greenland and Antarctica: the snow there would be some degrees colder and take about half as much heat from the air. Under trees the plan's number would be wrong.
 
+## 2026-12-24 (snow-smooth-option) — Open snow and ice sheets smooth: plan and pass rule, nothing built (question 275 (b); branch `snow-smooth-option`, worktree `tcm-wt-veg`; checkpoint)
+
+Plan: `docs/plans/snow-smooth-option.md`; tool for the cold night: `tools/snow_cold_night.py`. No model code, no run.
+- **Form:** 1 mm for wind, 0.1 mm for heat (the present `z0_ice`; ECMWF has 1.3 / 0.13) on the snow-covered part of the land without trees; cover f_s as the albedo has it; mixed by logarithms, as the vegetation scheme does. Forest keeps today's value.
+- **Trees:** the vegetation scheme's cover, else a map, else none. Earth cases must name the map (Copernicus 2019, CC BY 4.0; the recipe goes into the repository, not the map).
+- **Cold night, air held:** no runaway; the skin stops at the temperature of radiation alone. It comes loose from the air today below about 5 m/s, and would do so at winds about 2 m/s higher; at 8 m/s the snow is then 8–14 K colder than today. One steady state at each wind.
+- **Warning:** at Summit about 20 W m⁻² are measured in the dark; the gate has 24, the option would take about half away.
+
+**In plain words:** The rule for smooth snow is written down, with the tests it must pass. Nothing is built yet. It holds for any planet. One measurement on Greenland says it could go too far there.
+
 ## Open questions for the owner
 
 **Cloud-water limit, blind proposal (2026-12-24, `cloud-water-limit`; plan `docs/plans/cloud-water-limit.md`):**
@@ -12119,6 +12129,11 @@ Latest ruling each; history in [open-questions.md](progress/open-questions.md), 
 250. **Does the miss of B6 count?** (for the owner; entry "2026-12-24 (sea-heat-roughness-2)".) The smoothness test of the new sea rule gave 0.604 against a limit of 0.6. The rule had not said which step to use; today's law gives the same number at the same place, and with finer steps both come to 0.50. **Coordinator, 2026-12-24:** recorded as missed, not turned into a pass afterwards.
      **Decided 2026-12-24 (owner): it does not block the sea repair, if the remaining tests pass.** The limit stays as written, the result stays a miss. Reasons: the present law gives the same number at the same place; with finer steps 0.50; the rule did not fix the step.
 
+279. **Smooth snow: the key** `[boundary_layer] snow_roughness = "land" | "smooth"` and the map `[surface.land] forest`. (coordinator; entry "2026-12-24 (snow-smooth-option)", as 280–283)
+280. **Smooth snow: how a partly covered cell is mixed.** Proposed: logarithms, by the albedo's snow cover. Other ways: mean of the coefficients (up to 20 % more exchange at half cover); burial by depth (acts far less).
+281. **Smooth snow: a planet with neither vegetation nor a map has no trees.** Proposed, with a line in the log; Earth cases must name the map.
+282. **Smooth snow: the forest map.** Proposed: only the recipe and the source line in the public repository, although CC BY 4.0 would allow the map.
+283. **Smooth snow: polar stations as a reading beside the Earth year, not in the pass rule.** To fetch: PROMICE / GC-Net, Summit (licence to be looked up). Summit warns that the option may take away too much heat.
 275. **Snow on land has the land's roughness of 0.1 m, SPEC.md §9.4.2 says 1 mm.** (for the owner; entry "2026-12-24 (snow-roughness)".) A gap since P2, not a decision. Minor for the known errors (at most 7 % of the winter heat
      error north of 50° N, 5 % of the warm nights with option (b)), large on the ice sheets (about 15 W m⁻², snow 3–4 K colder, air held).
      - (a) leave it, and record it as a known departure from the plan;
