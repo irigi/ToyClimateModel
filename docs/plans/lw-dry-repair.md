@@ -950,9 +950,10 @@ Run so far (the machine is timing something else): the short self-test, seconds.
 The column sets are the ones committed before the fit: the sums of section 3 (made from the rounded numbers, not from the file) were computed again and agree. A folder's sum is that of its files' names and sums. For the sums the reference files were read as bytes only.
 
 ### 10.16 Verdict (SKELETON, to be filled from the tool's output; nothing here is a result)
-> **The form was changed four times after seeing errors on the practice (`fit`) columns:** three times for CO₂ (a fourth class; classes in equal steps; tabulated strengths) and once for vapour (a class for its strongest lines).
-> **The nine vapour constants were fitted in** *[four / five]* **rounds on the same columns, three of them before the last change;** *[which]* **is judged.**
-> **The gate of 10.18 on the practice columns was** *[met / missed in …]*. *[What was expected for part 4 before the judging.]*
+> **The form was changed four times after errors were seen on the practice (`fit`) columns:** three times for CO₂ (a fourth class; classes in equal steps; tabulated strengths) and once for vapour (a class for its strongest lines).
+> **The nine vapour constants were fitted in five rounds on the same columns,** three before and two after the last change; round 5 is judged (42 terms).
+> **The gate of 10.18 on the practice columns was missed in 8 of 139 rows,** all in part 4: too little cooling at pressures below 10 hPa where the air there holds more than 8 mg/kg of vapour.
+> **Already missed on the practice columns, and not counted in that gate:** "dry, down, largest", +30.9 of 12 W m⁻², through column 73 (3 bar, 320 K, 1600 ppm: hot dry air with much CO₂). Here the row counts as written.
 >
 > **Verdict:** *[PASSED / OWNER'S PARTS PASSED, ADDITIONS NOT / FAILED: part(s) … / NOT COMPLETE]*. *[Part 3 differs up to and above 1.1 bar: yes / no.]*
 > **What follows (fixed before, 10.15):** *[ladder step 2 as "not passed: part 4 missed in wet high air" / no step, back to the owner]*.
@@ -972,7 +973,8 @@ The column sets are the ones committed before the fit: the sums of section 3 (ma
 | ratio to the reference (0.7–1.4) | | | | |
 | rms against the true reference (reported) | | | | |
 
-- **Expected beforehand against found:** *[parts 1–3 met (open for part 1: the largest error of a dry column, 10.14)? part 4 about 0.8? E at 1600 → 3200 ppm missed?]*
+- **Expected beforehand (fixed 2026-12-24, before the opening):** part 4 missed; part 1 open (three `held` columns in the hot corner: 30, 37, 43); parts 2 and 3 met; addition E missed (1600 → 3200 ppm in warm moist air). **Found:** *[ ]*
+- **Part 1 with and without columns 30, 37, 43** (the verdict rests on all): "dry, down, largest" all *[ ]*, without *[ ]*, those three alone *[ ]*.
 - **Not judged, with values:** dry, down, mean *[ ]* (limit 3, reference error 5); *[others the tool names]*.
 - **Part 3 three ways:** all *[ ]*, up to 1.1 bar *[ ]*, above 1.1 bar *[ ]*. Above 1.1 bar the reference rests on an estimate; no independent code checks it.
 - **Additions:** between *[ ]*, A *[ ]*, A′ *[ ]*, D *[ ]*, E *[ ]*, F *[ ]*. **Blocks outside the range:** *[which join]*.
@@ -980,13 +982,13 @@ The column sets are the ones committed before the fit: the sums of section 3 (ma
 - *In plain words:* *[ ]*
 
 ### 10.17 Draft for SPEC.md §9.4.1 (not entered; goes to the coordinator with the verdict)
-The default line stays word for word. *Written for 36 terms; if 10.18 is used: 42 terms, and "vapour has one more, tabulated strength for its strongest lines in six intervals".* The option's text:
-> - Longwave option `[radiation] lw_form = "few_band"` (default `"semigray"`, unchanged; **switched off**): 14 wavenumber intervals with 36 absorption terms, after Williams (2026).
+The default line stays word for word. *Brought to the form of round 5 on 2026-12-24.* The option's text:
+> - Longwave option `[radiation] lw_form = "few_band"` (default `"semigray"`, unchanged; **switched off**): 14 wavenumber intervals with 42 absorption terms, after Williams (2026).
 >   27 terms sit in the five intervals of the 15 µm band (500–850 cm⁻¹); their CO₂ strengths come from a table by pressure and temperature, computed from line-by-line spectra. Vapour has one strength per
->   interval, with nine constants fitted to line-by-line columns. Vapour, CO₂, N₂–N₂, and CH₄ and N₂O if given, each absorb only where they absorb; no constant without a named gas.
+>   interval, with nine constants fitted to line-by-line columns, and in six intervals a second, tabulated one for its strongest lines, computed like those of CO₂. Vapour, CO₂, N₂–N₂, and CH₄ and N₂O if given, each absorb only where they absorb; no constant without a named gas.
 >   Rule and verdict: `docs/plans/lw-dry-repair.md`, sections 4 and 10. *[One line with the verdict.]*
 >   **Stated limits:** fitted to the vapour description MT_CKD 4.3, a dated choice; no oxygen absorption (and no halocarbons); CO₂ warming tested up to 3 bar against our own reference only;
->   above about 1.1 bar no independent check exists; *[if part 4 is missed: too little cooling above 50 hPa where the air there holds more than 8 mg/kg of vapour]*; cost per step: *[to be entered once measured on a quiet machine]*.
+>   above about 1.1 bar no independent check exists; *[if part 4 is missed: too little cooling above 10 hPa where the air there holds more than 8 mg/kg of vapour]*; too much heat to the ground in hot dry air (above 300 K) with more than 25 kg m⁻² of CO₂ above it; cost per step: *[to be entered once measured on a quiet machine]*.
 
 ### 10.18 One more class for the strongest vapour lines (path B; owner's decision of 2026-12-24, 20:55, question 243d); written and committed before anything of it is computed
 **This is the fourth change of form after errors were seen on the practice columns** (`fit`), and the last. The four: (1) a fourth class in 630–700 cm⁻¹ (10.8); (2) classes in equal steps (10.9); (3) tabulated strengths (10.11); (4) this one.
@@ -1144,3 +1146,19 @@ Bold: the 8 missed rows. Everything below 10 hPa is now met in every group. The 
 
 **For the verdict's first lines:** four changes of form after errors were seen on the practice columns; five rounds of fitting the vapour constants, two of them after the last change; **the gate of 10.18 was missed**; "dry, down, largest" is already missed on the practice columns through column 73 (hot dry air with much CO₂).
 **Expected in the judging:** part 4 missed again; part 1 open (three `held` columns in the hot corner); parts 2 and 3 met.
+
+### 10.20 Freeze before the one judging (2026-12-24; `held` and `earth` fluxes unopened; waits for the owner's go in person)
+1. **The form:** round 5, 42 terms: `tools/lw_fewband_round5.json` with `tools/lw_strengths4.json` (CO₂ part unchanged since `lw_strengths3.json`). By the measure of 10.13 it is **better than round 3:** both have 4 of 22 rows above 1; rms of the ratios 1.404 against 2.283, largest 4.45 against 8.02.
+2. **Both splits are fixed from inputs alone:** the vapour groups above 50 hPa (up to 8, 8 to 120, above 120 mg/kg), and the hot corner with much CO₂ (above 300 K at the ground, more than 25 kg CO₂ m⁻² at 1600 ppm): `held` columns **30, 37 and 43**, no `earth` column.
+   Part 1 is printed with them, without them, and for them alone. **The verdict rests on all columns.**
+3. **What follows:** ladder step 2 as "not passed" only if parts 1 to 3 are met **and** part 4 is missed only above 8 mg/kg (with the provisos of 10.15: tests that need the Rust key; rows without numbers; more than a third not judged). **Anything else goes back to the owner in person** — also where the tool prints "back to the coordinator", who passes it on.
+   Unchanged from the coordinator's rulings: a missed addition is named and does not block the step; a miss of A, A′ or D on the `earth` columns goes to the coordinator before the step.
+4. **Rehearsal, with the same tool that opens the unseen columns:** runs through, writes its file once, refuses a second run, leaves its cause after a crash. **It reproduces the numbers of the gate** (`tools/lw_judge_same_numbers.py`):
+   39 rows on the 40 columns with all variants, to the three printed digits; 54 rows on all 104 columns (part 4 with its vapour groups, and part 1) through the tool's own reading and rules, to 10⁻¹². No row differs. With the constants of round 4 the comparison fails, as it must.
+   *Not compared this way:* the CO₂ gate and the exact tests (no column rows of the judging), and the rows of 10.18 that only the gate has (*moist* and *between* apart, trace of vapour).
+   The `judge` command itself ran on the 40 columns, taken once as `held` and once as `earth`; the other 64 lack variants and it would rightly refuse them.
+5. **First lines of the verdict:** in the freeze file, word for word as in 10.16. Checked against the records: four changes (10.8, 10.9, 10.11, 10.18); rounds 1 to 3 before the last change, 4 and 5 after it; 8 of 139 rows, of which three are the rms over all layers above 50 hPa and five lie at 0–10 hPa; "all 104 columns" is missed through the two wet groups, the group up to 8 mg/kg is met in every row.
+6. **Tools:** self-tests all pass, the full one of the judging tool included. `tools/lw_judge.py` and `tools/lw_fewband.py` unchanged since their last review (medium); the last mends of `lw_vapour_class.py` and the rehearsal script reviewed (low): no finding. After that review one line of the rehearsal (keeps its full output) and the comparison script were written; the judging uses neither.
+7. **Expected:** part 4 missed, part 1 open, parts 2 and 3 met, E missed.
+
+All sums: `tools/lw_judge_freeze.json`. The tool compares them before it starts. One run: `tools/lw_judge.py judge tools/lw_judge_freeze.json`, verdict in `out/lwfix/verdict.txt`, which does not exist yet.

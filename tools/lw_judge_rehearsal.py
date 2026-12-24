@@ -31,6 +31,7 @@ fr["files"] = {f: sha(root / f) for f in [*needed(fr), "tools/" + constants(root
 run = lambda: subprocess.run([sys.executable, str(root / "tools/lw_judge.py"), "judge", str(d / "freeze.json")], capture_output=True, text=True)
 a = run()
 assert a.returncode == 0 and (d / "verdict.txt").read_text() == a.stdout, a.stderr[-3000:]
+(root / "out/lwfix/rehearsal_full.txt").write_text(a.stdout)  # every row, for tools/lw_judge_same_numbers.py
 b = run()
 assert b.returncode != 0 and "done once" in b.stderr and b.stdout == ""
 # a crash after the start must leave its cause and refuse a silent restart: `run` is made to fail

@@ -11835,6 +11835,8 @@ The cause is that we give vapour only one "shade" per colour range, and thin air
 - **Result, about 21:40: better, but the gate is MISSED after both allowed rounds** (plan, 10.19): 8 of 139 rows, the present form 16; all in part 4. Cooling error above 50 hPa over all 104 columns 1.00 K/day (before 1.51, limit 0.5); 8 to 120 mg/kg 0.91 (1.12); above 120 mg/kg 2.96 (4.74); up to 8 mg/kg 0.35, met.
   Below 10 hPa every row is met; the miss is at the top, 0 to 10 hPa. No further change: the form is round 5 with 42 terms. Freeze and judging wait for the word.
 
+- **Frozen for the one judging** (plan, 10.20): round 5, 42 terms. All self-tests pass; the rehearsal on practice columns runs and gives the numbers of the gate (93 rows compared, none differs). **It waits for the owner's go in person.** Expected: part 4 missed, part 1 open, parts 2 and 3 met, addition E missed.
+
 *In plain words.* Before the exam we may improve one thing: water vapour gets a second, very dark shade for its strongest lines, so that thin wet air can cool as it should. How dark it is comes from laboratory data, not from fitting. We wrote down first what must come out. **It helped by about a third, but not enough:** the thinnest wet air at the very top still cools too little. We stop changing it here, as agreed; next is the exam, when we are told.
 
 ## Open questions for the owner
