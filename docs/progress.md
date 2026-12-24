@@ -12735,6 +12735,10 @@ The clouds of these showers blink on and off with them. How the clouds would loo
 - Confirmed: the worker's four hardenings of the ladder step (tests that need the Rust key; a missed exact test; a part more than a third unjudged; rows without numbers).
 - Ruled before the judging: a missed addition is named but does not stop ladder step 2, which runs at one fixed CO₂ amount (E, 1600 → 3200 ppm in moist tropical air, is expected to be missed: +1.2 against 0.7). Exception: A, A′ or D missed on the Earth columns comes to the coordinator first.
 
+**243d: path B, by the owner in person, 20:55** (to the advisor, who had explained both paths; word for word: "Tell the orchestrator to improve the vapour first."). It replaces answer 1 above; answers 2 to 5 stand. The judging had not started; `held` and `earth` are unopened.
+- Frame: one extra computed class per interval for the strongest vapour lines, only in intervals without CO₂ classes, at most 44 terms; change and gate written first (part 4 by vapour group on the practice columns, every earlier gate row and parts 1–3 still met); at most two fit rounds; gate missed: the judging follows on the form as it then is; the verdict's first lines carry the full count of changes made after seeing errors.
+- The freeze of 345a810 is kept as a record, not used. The gate goes to the advisor before anything is computed.
+
 ## Open questions for the owner
 
 288. **The model's air has 1 % less mass than the Earth's: mean surface pressure 975 hPa, ERA5 986** (open; found in question 284, 2026-12-24; nothing changed).
