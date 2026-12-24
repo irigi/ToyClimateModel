@@ -18,8 +18,9 @@
 #       the case is compared against that commit instead (built separately), without patches.
 #
 #   scripts/regress [--skip-hs] [--skip-gates]
-#       Milestone ratchet (P-7): all --ignored tests, Held–Suarez T42 L20 1200 days and the
-#       M5 criteria printed by tools/zonal_mean.py, then the T21 version of every Phase 2
+#       Milestone ratchet (P-7): all --ignored tests (the known miss B6 alone, by
+#       scripts/known_miss_b6: it fails only if worse than recorded), Held–Suarez T42 L20
+#       1200 days and the M5 criteria printed by tools/zonal_mean.py, then the T21 version of every Phase 2
 #       gate passed so far with its scorecard (P1: APE Control aquaplanet, 1 + 3 years).
 #
 # Everything goes to out/regress/; a summary is printed at the end. Exit status 0 = pass.
@@ -160,8 +161,9 @@ ratchet() {
   local skip_hs=$1 skip_gates=$2 fail=0
   cargo build -q --release || exit 2
   echo "== --ignored tests"
-  RAYON_NUM_THREADS=8 cargo test -q --release --workspace -- --ignored > "$OUT/ignored.log" 2>&1 \
+  RAYON_NUM_THREADS=8 cargo test -q --release --workspace -- --ignored --exact --skip "$(scripts/known_miss_b6 --name)" > "$OUT/ignored.log" 2>&1 \
     && echo "ignored tests: PASS" || { echo "ignored tests: FAIL (out/regress/ignored.log)"; fail=1; }
+  scripts/known_miss_b6 || fail=1
   if [ "$skip_hs" = 0 ]; then
     echo "== Held–Suarez T42 L20 1200 days (M5 criteria)"
     local hs=$HS_CASE

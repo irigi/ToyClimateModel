@@ -63,7 +63,8 @@ laneC() { # ~4 h: dry acceptance (M5/M6) and moist HS
 laneD() { # after A and C: timing and long tests on a quieter machine
   step D bench8_f64 env RAYON_NUM_THREADS=8 $B bench --config cases/idealized/held_suarez.toml --length 365day
   step D bench8_f32 env RAYON_NUM_THREADS=8 $F32 bench --config cases/idealized/held_suarez.toml --length 365day
-  step D tests_ignored env RAYON_NUM_THREADS=8 cargo test --release -- --ignored
+  step D tests_ignored env RAYON_NUM_THREADS=8 cargo test --release -- --ignored --exact --skip "$(scripts/known_miss_b6 --name)"
+  step D known_miss_b6 scripts/known_miss_b6
 }
 
 echo "[$(date +%F' '%T)] night_runs start, $(git rev-parse --short HEAD)" > "$L/summary.log"
@@ -71,4 +72,5 @@ laneA & a=$!; laneB & b=$!; laneC & c=$!
 wait $a $c; laneD
 wait $b
 grep -h 'END' "$L"/?.log >> "$L/summary.log"
+grep -h '^known miss' "$L/D.known_miss_b6.out" >> "$L/summary.log"
 echo "[$(date +%F' '%T)] night_runs done" >> "$L/summary.log"

@@ -310,6 +310,7 @@ impl Scm {
             (None, Some(n)) => SigmaLevels::equal(n),
             (None, None) => return Err("scm needs `levels` or `sigma_half`".into()),
         };
+        crate::physics::check_exchange(pc, &planet, &levels.full)?;
         let orbit = cfg.orbit.as_ref().map(|o| o.resolve(planet.rotation_rate));
         if let Some(o) = &orbit {
             o.check()?;
@@ -601,5 +602,7 @@ impl Scm {
 mod tests;
 #[cfg(test)]
 mod tests_case_keys;
+#[cfg(test)]
+mod tests_ocean_roughness;
 #[cfg(test)]
 mod vegetation_tests;
