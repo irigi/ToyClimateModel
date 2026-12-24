@@ -12087,13 +12087,13 @@ Branch `lw-dry-repair`, 8469c62, plan 10.13 and 10.14; settings of each round co
 **Smooth open snow (question 275 b):** branch `snow-smooth-option`, 40a8091. **Not passed:** C1 misses (skin up to 0.78 K below the written floor, limit 0.5; 8 of 15 runs; today's 100 mm misses too, 9 of 15, up to 1.14 K), and the mixed-cell part of B2 (water 6e-6 K, ice −0.019 K). C4 undecided in 2 of 15. The rest that was run passes. Told to the owner the same hour.
 - **The rule is not reworded:** that is the owner's alone; the advisor was asked first. Ordered meanwhile: `scripts/regress`, the forest maps, a trial of the prediction tool, and the shortfall below the full floor for all 15 runs. No Earth year.
 
-**Advisor's reading, 17:00 (advice, not a ruling).**
+**Advisor's reading, about 16:33 (its file is stamped 17:00; advice, not a ruling).**
 - *Snow:* let both misses stand; C1 with the reason beside it (two real fluxes left out, today's roughness misses more often, one steady state at every wind in the reading made before the rule). B2: offer the owner "same roughness and same exchange coefficient at given air", marked as reworded after the result. No reason against the Earth year. Goes to the owner when the worker's last numbers are in.
 - *Sea:* the advisor's earlier concern (about 12 W m⁻² staying in the sea) is largely gone, by the measured +0.9; its own correction. Reading of step 1, marked as such: the year removes about a sixth of the rain excess; the air's heat budget decides the rain, and sensible heat into the air is 8 against 24 W m⁻² observed; about 8 of the missing 16 lie over land, where evaporation takes 0.735 of the heat against 0.445 observed. So the larger lever is the land's evaporation (plants), not the sea.
 - **Standing step from now on (coordinator):** every row of a pass rule is run once on the unchanged model before the rule is frozen. A row the unchanged model fails is mended then, not after the result. Reason: B6, the soil's D0 and C1 here were all missed through the test.
 - **Question 284, ordered as a reading only:** open sea 60–40° S, sensible heat −11.9 W m⁻² against +9.0 (NOCS), latent 77 against 47: the largest disagreement on the sheet. How do air and sea temperature, humidity and wind there compare with a reanalysis, and how good is NOCS there? No repair.
 
-**Merge order, 16:55:** #166 at 38f3efa (sheet, script, case file, documents; checks green; nothing reserved to the owner).
+**Merge order, 16:35:** #166 at 38f3efa (sheet, script, case file, documents; checks green; nothing reserved to the owner).
 
 ## Open questions for the owner
 
