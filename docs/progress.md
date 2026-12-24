@@ -12696,6 +12696,24 @@ Reading only. Plan with its rule, committed before any temperature was read: `do
 - N in the half-years: May–October 0.25, 0.30, 0.34, 0.77; November–April 0.40, 0.53, 0.61, 1.02.
 - *Noted before step 2:* at 850 hPa the difference from ERA5 is smaller than the noise in three groups. There 20 % of it is next to nothing, so "yes" rests on the noise alone, and the share says little. The rule stays.
 
+**Step 2, `ri_crit` 0.25 minus 1: verdict "only below".** With less mixing the lowest air cools in every group; warming above is not shown. **Depth and strength of the mixing are not separated:** `ri_crit` sets both. Change, year 2, K (share of the difference from ERA5 that it takes away):
+
+| | 60 m | 925 hPa | 850 hPa | 700 hPa | 2 m |
+|---|---|---|---|---|---|
+| L26 | −0.78 (52 %) | −0.45 (25 %) | +0.27 | +0.33 (15 %) | −0.39 |
+| L30 | −0.85 (53 %) | −0.53 (30 %) | +0.19 | +0.43 (17 %) | −0.53 |
+| L32 | −0.89 (51 %) | −0.65 (33 %) | +0.07 | +0.08 (3 %) | −0.54 |
+| P5 (mean of 8) | −1.06 (70 %) | −0.78 (41 %) | −0.16 | −0.12 (−5 %) | −0.58 |
+| word, all four groups | **yes** | **yes** | undecided | undecided | beside |
+
+- **Below:** in all 11 pairs, in both half-years and in all four rows of latitude, each time beyond the noise as far as the rule asks. At 60 m half or more of the warm error goes, at 2 m about 40 to 60 %.
+- **Above:** no change beyond the noise, and the signs differ (three single pairs up, P5 down). "Undecided", not "no".
+- *After the reading, not in the rule:* the eight P5 pairs give 700 hPa −0.12 ± 0.34 K (95 %, from their own spread). So there the warming is at most about +0.2 K, a tenth of the 2.2 K that are missing. The cold air above 1 km is then mostly not the other side of the mixing and needs its own cause (candidate 3 of question 284).
+- **Did the setting act?** Yes: mixed layer 1637–1735 → 831–903 m (partly by definition).
+- **Beside, no verdict:** humidity at 2 m +0.17 to +0.19 g/kg; latent heat −11 to −14 W m⁻² (the T42 model has 18 to 40 too much there). `ri_crit` 0.5 lies between in P5 (−0.63 K at 60 m) and in `v1` below (−0.43), but `v1` has +0.45 and +0.90 K above, more than any run with 0.25: one pair, other program.
+
+**What it means.** Mixing (depth and strength together) is a real part of the warm air near the sea at T21. The picture "warm air stirred down from above 1 km" is only half confirmed, because the air above does not answer clearly. It does not say that `ri_crit` should be changed: the same runs lost low cloud over 45–60° S (0.407 → 0.359, observed 0.599) and rain pattern (0.704 → 0.623; `docs/progress/P4.md`, L26). The size in today's T42 model is unknown (old exchange over the sea, 20 min step, clouds of that time).
+
 ## Open questions for the owner
 
 288. **The model's air has 1 % less mass than the Earth's: mean surface pressure 975 hPa, ERA5 986** (open; found in question 284, 2026-12-24; nothing changed).
