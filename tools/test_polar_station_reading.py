@@ -21,12 +21,16 @@ def main():
     w = np.zeros(12)
     w[[0, 11]] = 1.0, 3.0
     ok = np.ones(y.size, bool)
-    mean, low, high, single, share = p.measured((y, m, ok, 1.0, {"wind": v}, (72.6, -38.5)), w)["wind"]
-    assert np.allclose(single, [16.5, 17.5, 11.0]) and (low, high) == (11.0, 17.5) and abs(share - 0.25) < 1e-12
+    mean, low, high, single, share, months = p.measured((y, m, ok, 1.0, {"wind": v}, (72.6, -38.5)), w)["wind"]
+    assert np.allclose(single, [16.5, 17.5, 17.375]) and np.allclose((low, high), (16.5, 17.5)) and months.sum() == 2 and abs(share - 0.25) < 1e-12
     assert abs(mean - (10.0 * 1 + 19.5 * 3) / 4) < 1e-12
     assert p.wind_check(2.0, 4, 5) == "too low" and p.wind_check(3.0, 4, 5) == "within the limits" and p.wind_check(7, 4, 5) == "too high"
     assert p.verdict(24, 12, 20, 18, 22) == "away" and p.verdict(40, 25, 20, 18, 22) == "toward"
     assert p.verdict(24, 22, 20, 18, 22) == "not to be told apart" and p.verdict(19, 21, 20, 18, 22) == "not to be told apart"
+    nan = float("nan")
+    assert p.verdict(24, 12, nan, nan, nan) == p.wind_check(2, nan, nan) == "no measurement"
+    empty = p.measured((y, m, ok, 1.0, {"wind": v * nan}, (72.6, -38.5)), w)["wind"]
+    assert np.isnan(empty[0]) and np.isnan(empty[1]) and empty[4] == 0
     print("polar_station_reading: ok")
 
 

@@ -143,6 +143,7 @@ one mean with the model's number of dark hours in each month as weight. "Range" 
 | longwave down | the same file | NOAA GML baseline radiation | `rlds` |
 
 NOAA GML's data are free to use; it asks to be told and offered a part before a *publication*. Used here inside the project only; no data are committed.
+**Gaps** (added after the review of the tool, before any measured mean was computed): a month missing in one year takes the mean of that month in the other years; a month no year has is left out, in the model too. No measurement: no verdict.
 **Height:** the model's ground is at 2585 m at Summit (3210 m in nature) and 2758 m at the Pole (2835 m). So temperatures are read as skin − 2 m; their own values are printed only.
 
 **First, the wind check of the gate year.** The model's mean 10 m wind in the dark is "too low" ("too high") if it is more than 25 % below (above) the range of the three years. If so, the heat at that station gives **no verdict on the roughness**: the wind's error is as large as what is read.

@@ -10,7 +10,8 @@ GML_DIR: met/spo_YYYY.txt = https://gml.noaa.gov/aftp/data/meteorology/in-situ/s
 RUN: a run folder with hourly stations (stations/stations.json); RUN_AFTER: the same with the option on, read against RUN.
 
 Dark: zenith >= 90 degrees (measured), sunlight at the top = 0 (model). A month of a year counts with at least 40 % of its dark hours; the months
-are weighted by the model's dark hours. Range: smallest to largest of the single years. Heat is positive when the ground draws it from the air.
+are weighted by the model's dark hours. Range: smallest to largest of the single years. A month missing in one year takes the
+mean of that month in the other years, so that a gap does not pose as weather; a month no year has is left out, in the model too. Heat is positive when the ground draws it from the air.
 """
 import argparse
 import calendar
@@ -96,7 +97,7 @@ def weighted(monthly, w):
 
 
 def measured(data, w):
-    """{row: (mean, smallest, largest, single years, smallest share of the dark covered)} with the model's month weights w."""
+    """{row: (mean, smallest, largest, single years, smallest share of the dark covered, months that count)} with the model's month weights w."""
     y, m, dark, step, x, (lat, lon) = data
     full = {k: dark_hours(k, lat, lon) for k in YEARS}
     out = {}
@@ -107,18 +108,18 @@ def measured(data, w):
                 s = (y == k) & (m == j) & dark & np.isfinite(v)
                 if full[k][j] > 0 and s.sum() * step >= ENOUGH * full[k][j]:
                     month[i, j] = v[s].mean()
-        years = [weighted(month[i], w) for i in range(len(YEARS))]
         with np.errstate(all="ignore"):
             count = np.isfinite(month).sum(0)
             mean = np.where(count > 0, np.nansum(month, 0) / np.maximum(count, 1), np.nan)
-        single = np.array([a for a, _ in years])
+        some = np.isfinite(month).any(1)
+        single = np.array([weighted(np.where(np.isfinite(x), x, mean), w)[0] if s else np.nan for x, s in zip(month, some)])
         got = np.isfinite(single)
-        out[row] = (weighted(mean, w)[0], *((single[got].min(), single[got].max()) if got.any() else (np.nan, np.nan)), single, min(b for _, b in years))
+        out[row] = (weighted(mean, w)[0], *((single[got].min(), single[got].max()) if got.any() else (np.nan, np.nan)), single, min(weighted(x, w)[1] for x in month), np.isfinite(mean))
     return out
 
 
 def model(run, name):
-    """Dark means of a run at a station and its dark hours by month (time: seconds since the start of the model's calendar)."""
+    """Dark means by month of a run at a station and its dark hours by month (time: seconds since the start of the model's calendar)."""
     run = pathlib.Path(run)
     meta = json.loads((run / "meta.json").read_text())
     st = json.loads((run / "stations/stations.json").read_text())["stations"]
@@ -129,10 +130,13 @@ def model(run, name):
     dark = get("rsdt") <= 0
     x = {"heat": -get("shf"), "skin": get("ts"), "2 m": get("tas"), "wind": get("sfcwind"), "longwave down": get("rlds")}
     x["skin - 2 m"] = x["skin"] - x["2 m"]
-    return {k: float(v[dark].mean()) for k, v in x.items()}, np.bincount(month[dark], minlength=12).astype(float)
+    n = np.bincount(month[dark], minlength=12).astype(float)
+    return {k: np.bincount(month[dark], v[dark], 12) / np.maximum(n, 1) for k, v in x.items()}, n
 
 
 def wind_check(value, low, high):
+    if not np.isfinite([value, low, high]).all():
+        return "no measurement"
     if value < 0.75 * low:
         return "too low"
     return "too high" if value > 1.25 * high else "within the limits"
@@ -140,6 +144,8 @@ def wind_check(value, low, high):
 
 def verdict(before, after, mean, low, high):
     """Toward, away, or not to be told apart (section 4a)."""
+    if not np.isfinite([before, after, mean, low, high]).all():
+        return "no measurement"
     inside = low <= before <= high and low <= after <= high
     if abs(after - before) < high - low or inside:
         return "not to be told apart"
@@ -158,17 +164,20 @@ def main():
         new = model(a.after, name)[0] if a.after else None
         ref = measured(data, w)
         print(f"\n{name}: dark hours of the model by month " + " ".join(f"{x:.0f}" for x in w))
-        check = wind_check(old["wind"], *ref["wind"][1:3])
-        print(f"  wind check, model {old['wind']:.2f} m/s against {ref['wind'][1]:.2f} to {ref['wind'][2]:.2f}: {check}" + ("" if check == "within the limits" else "; the heat here gives no verdict on the roughness"))
+        over = lambda x, row: weighted(np.where(ref[row][5], x[row], np.nan), w)[0]
+        wind = over(old, "wind")
+        check = wind_check(wind, *ref["wind"][1:3])
+        print(f"  wind check, model {wind:.2f} m/s against {ref['wind'][1]:.2f} to {ref['wind'][2]:.2f}: {check}" + ("" if check == "within the limits" else "; the heat here gives no verdict on the roughness"))
         for row in ROWS:
-            mean, low, high, single, share = ref[row]
+            mean, low, high, single, share, _ = ref[row]
             text = f"  {row:20s} measured {mean:7.2f} ({low:.2f} to {high:.2f}; years " + " ".join(f"{x:.2f}" for x in single) + f"; dark covered >= {share:.2f})"
             if row in old:
-                text += f"; model {old[row]:7.2f}"
+                text += f"; model {over(old, row):7.2f}"
                 if new:
-                    text += f" -> {new[row]:7.2f}"
+                    text += f" -> {over(new, row):7.2f}"
                     if row in MAIN:
-                        text += f": {verdict(old[row], new[row], mean, low, high)}"
+                        stop = row == "heat" and check != "within the limits"
+                        text += ": no verdict (wind)" if stop else f": {verdict(over(old, row), over(new, row), mean, low, high)}"
             print(text)
 
 
