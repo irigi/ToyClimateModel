@@ -11892,6 +11892,16 @@ Branch `land-soil-resistance`, 98ed5c6 (plan sections 12–15, entry "(land-soil
 **Addition to (31), the advisor's answer and orders:** agrees: not passed, key off, no land step on the ladder. "Not passed" is partly the test's fault: with the ground at 0.63 of the potential rate no scheme could have met D0; a fair second test needs a new rule and other data, the owner's to order, not proposed now. The scheme stays on its branch, only plan, tools and records come to main (branch `soil-records`), because an option that did not pass invites use and its missed tests would sit in main.
 Ordered, saved data only, no change: the bare-ground roughness (question 265; it acts on heat, drag and the day-night range of all bare land), and why today's clouds are bright enough with too little water (question 263, branch `cloud-brightness`, numbers 266–269).
 
+## 2026-12-24 (32) — Longwave: reference accepted, rulings before the fit (coordinator; branch `coord-rulings-2026-12-24`)
+
+Branch `lw-dry-repair`, fe1f8fe, plan sections 9 and 10; advisor consulted. Not recomputed by the coordinator; the three judges (RRTMG, LBLRTM in CIRC, six codes in RFMIP) agree with each other on the points used.
+- **Reference sound.** The old gap in moist air (5–8 W m⁻² at the ground) is the vapour continuum: MT_CKD 4.3 (revision of December 2023, Mlawer et al. 2024) against the older version in RRTMG; with the older file the gap is +0.2, rms 0.7. CO₂ forcing: ours 1.31, six codes 1.37–1.42, RRTMG 1.47 (2 × CO₂, RFMIP definition). RRTMG is no judge of dry air without oxygen.
+- **242b** the new form against 4.3, today's scheme against 4.1.1 in "no worse than today". The 3 W m⁻² clause is lifted, its cause being tested. **242c** the reference takes the solver's one-temperature layers; the solver's own error (OLR +1.0; up to 0.8 K/day in single layers above 50 hPa) is reported beside every verdict and is a **limitation of its own**.
+- **245b, told to the owner before the fit:** the CO₂ warming in air thicker than about 1.1 bar will be **reported, not tested**, because no trustworthy reference exists there (line wings, about 0.8 W m⁻² per doubling open, limit 0.5; 67–108 of 400 columns). It follows from the rule fixed before. A published far-wing continuum is looked for first.
+- **Form:** 22 terms, or 23 with a fourth, narrow class for the line centres in 630–700 cm⁻¹; chosen once between these two, by a criterion written first, on CO₂ alone in dry fit columns. 9 fitted constants (today 16), none for CO₂. Three rounds, one judging, then it ends.
+- **Cost:** about × 2.7 per step at most (from records, not measured). A coupled century would need the radiation called less often: **question 243b becomes a line of its own**, on today's scheme, with a test that includes a locked planet and a fast day.
+- **Go** for the reference columns, the strengths and that comparison; stop before the first fit.
+
 ## Open questions for the owner
 
 **Decided by the owner on 2026-12-24 (entry "2026-12-24 (24)"): option (a); 237, 238, 239 yes; 149 a better limit yes. Open: 241, the second judgment of #65, and later the switching on and the tuning.** The list as it was put to the owner:
