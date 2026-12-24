@@ -90,3 +90,5 @@ the runs of step 3 start.
 from the large-scale scheme. The rate while it showers is the same at half the step (3-D: 63 against 61 mm/day), so the forms are not read again at 7.5 min; the *amount* of convective rain over the tropical sea is not (0.60 against 0.39 mm/day). If the convection is ever repaired, both forms, and the earlier "main cause" of the first form, are judged again.
 **Absolute rows at the top of the atmosphere are valid for the 15 min step only** (outgoing longwave matches CERES at 15 min); differences between steps of the ladder are not affected.
 If the radiation does not pass, there is no step 2; then, and only on the owner's word, the rain forms are judged on step 1 by this same construction.
+
+**Output, added 2026-12-24 before any run of step 2:** every year from step 2 on also writes `tauu_sea` and `tauv_sea` (stress on the water alone, off by default), so that the smooth snow of step 4 can be compared over coastal water with the year before it. Output only; no limit changes.
