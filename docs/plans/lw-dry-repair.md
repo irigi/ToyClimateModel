@@ -534,7 +534,7 @@ OLR and the flux to the ground move by at most 0.15 in these 19 columns (31 othe
 **New error of the reference at 3 bar, by the method of 10.5. Final: it is not computed again after a fit.**
 - (i) At 1 bar 0.043 is left against the six codes and the new parts changed 0.050: ratio **0.86**. They change the forcing at 3 bar (7 columns) by +0.31 in the mean, 0.39 rms, 0.67 at
   most at the top; +0.36, 0.41 and 0.63 at the tropopause. Times 0.86: **mean 0.27 / 0.31, rms 0.34 / 0.35, worst 0.58 / 0.54 W m⁻² per doubling** (top / tropopause). Before: 0.8.
-- (ii) Line coupling alone changes the forcing at 3 bar by 0.03 (one column so far). So (i) counts: **about 0.35**.
+- (ii) Line coupling alone changes the forcing at 3 bar by 0.03 (two columns; at 1 bar 0.03 in one). So (i) counts: **about 0.35**.
 
 **Ruling (coordinator, question 245b):** the rule was fixed first, so it applies. 0.35 is below the limit 0.5, so **the CO₂ columns up to 3 bar are judged in part 3**. This is the stricter side.
 1. Part 3 is printed three ways: all columns, up to 1.1 bar, above 1.1 bar. If the two groups differ in the verdict, that stands in the verdict's first line.
@@ -579,3 +579,49 @@ Computed by the rule of 10.1 and 10.2, before any flux was compared. Error of th
 - **The temperature law is good** (at most 31 %, in the weak wings at 150 K; 14 % and less in the inner band).
 - **The pressure law is poor far from its reference state:** the strong classes come out 3 to 150 times too strong at 1–3 bar, the middle class of 630–700 cm⁻¹ five times too strong at 1 hPa. The first
   is expected to matter little, because those classes are opaque there. The comparison of the two variants shows how much either costs.
+
+**Numbers told earlier that move by more than 0.1 W m⁻²** (point 3 of the ruling; the same 80 Earth columns of 2026-12-23 (2), 400 → 800 ppm, clear sky, area mean; `ours` and RRTMG unchanged):
+
+| W m⁻² | today's scheme | RRTMG | line-by-line − RRTMG, old → new | best value (RRTMG + that), old → new | today's excess, old → new |
+|---|---|---|---|---|---|
+| at the top | 4.32 | 3.39 | −0.35 → −0.22 | 3.04 → 3.17 | 1.29 → **1.16** |
+| at the fixed tropopause | 12.68 | 5.32 | −0.38 → −0.25 | 4.94 → 5.07 | 7.74 → **7.61** |
+
+The conclusion does not change. "Old" was the code before all repairs of section 9, so the difference is not the continuum alone.
+
+### 10.8 The one comparison before round 1 (2026-12-24): variant B, and a warning
+CO₂ alone, 60 dry `fit` columns, same one-temperature layers, new form minus line-by-line; mean / rms / largest.
+
+| | A, 22 terms | B, 23 terms |
+|---|---|---|
+| **cooling above 50 hPa, 400 ppm** [K/day] | −0.30 / 1.27 / 15.3 | −0.26 / **1.06** / 13.5 |
+| forcing per doubling (400 → 1600), top [W m⁻²] | +0.17 / 0.52 / 1.6 | the same |
+| **forcing per doubling, tropopause** (48 columns) | **+0.55 / 0.76** / 1.7 | the same |
+| OLR, 400 ppm | −0.07 / 0.89 / 3.4 | −0.06 / 0.89 / 3.4 |
+| down at the ground, 400 ppm | +0.90 / 2.67 / 16.0 | the same |
+
+| cooling error by height [K/day], mean / rms | < 5 hPa | 5–10 | 10–20 | 20–50 | 50–200 | 200–500 | > 500 |
+|---|---|---|---|---|---|---|---|
+| A | −1.26 / 2.77 | +0.07 / 0.63 | +0.08 / 0.22 | −0.14 / 0.19 | 0.00 / 0.09 | 0.00 / 0.26 | +0.01 / 0.07 |
+| B | −0.96 / 2.29 | −0.01 / 0.59 | +0.02 / 0.20 | −0.14 / 0.19 | 0.00 / 0.09 | 0.00 / 0.26 | +0.01 / 0.07 |
+| cooling of the reference | 2.93 | 1.87 | 1.39 | 0.88 | 0.29 | 0.38 | 0.16 |
+
+**By the written criterion B is taken** (rms 17 % smaller, at least 10 % asked; forcing unchanged).
+
+**Warning: with these strengths the form would probably miss part 3, and may miss part 4.** Nobody has judged it: these are `fit` columns, without vapour, 48 or 60 of them.
+- *Part 3* allows ± 0.5 W m⁻² in the mean for a doubling. At the tropopause it is +0.55 here; +0.85 at 0.3 bar, +0.68 at 1 bar, +0.12 at 3 bar; **+1.03 in the ten columns most like a dry Earth** (1 bar, ground 230–300 K).
+  Vapour will hide part of it in the moist columns; how much is not known. No CO₂ constant is fitted, so no fit round can mend it.
+- *Part 4* allows 0.5 K/day rms and ± 0.5 in the mean of each height group: 1.06 and −0.96 (< 5 hPa) here, 0.49 rms in the ten columns above. The largest errors are in warm one-temperature columns (280–320 K at 1 hPa).
+- *Cause* (`out/lwfix/strengths/why.py`, six columns, a diagnosis that chose nothing). Forcing error at the tropopause:
+
+  | column | frozen form | same classes, strength exact at every layer | 27 classes per interval, exact |
+  |---|---|---|---|
+  | 1 bar, 300 K | +1.33 | +1.27 | +0.17 |
+  | 1 bar, 270 K | +1.25 | +1.10 | +0.22 |
+  | 1 bar, 260 K | +0.80 | +0.70 | +0.37 |
+  | 0.3 bar, 300 K | +1.67 | +1.57 | 0.00 |
+  | 3 bar, 300 K | +1.11 | +0.91 | +0.95 |
+  | 0.3 bar, 180 K | +0.24 | +0.25 | +0.13 |
+
+  **It is the small number of strengths, not the pressure and temperature law and not the arithmetic** (at 3 bar something else as well, not found). Each class is a wide range of absorption put into one number.
+- *What follows is not mine to choose* (the recipe may still be changed before round 1 only by the coordinator's ruling; the limit is 24 terms, B has 23).

@@ -170,7 +170,7 @@ def compare(f, fit, ref):
             print("  %-36s %+.2f / %.2f / %.2f" % (n, *st(v)))
         for (a, b), v in by.items():
             v = np.array(v)
-            print("  heating %4d-%4d hPa: error %+.3f / %.3f / %.3f, reference mean %+.3f [K/day], %d layers" % (a, b, *st(v[:, 0]), v[:, 1].mean(), len(v)))
+            print("  cooling %4d-%4d hPa: error %+.3f / %.3f / %.3f, reference mean %+.3f [K/day], %d layers" % (a, b, *st(v[:, 0]), v[:, 1].mean(), len(v)))
     A, B = verdict["A"], verdict["B"]
     take = B[0] <= 0.9 * A[0] and B[1] - A[1] <= 0.1 and B[2] - A[2] <= 0.1
     print("criterion: cooling rms A %.3f B %.3f; forcing rms top A %.3f B %.3f, tropopause A %.3f B %.3f -> variant %s" % (A[0], B[0], A[1], B[1], A[2], B[2], "B" if take else "A"))
