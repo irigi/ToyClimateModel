@@ -2,10 +2,13 @@
 """What the plan's roughness of 1 mm on snow-covered land would do in the gate Earth year (docs/plans/snow-roughness.md, question 275).
 Read-only, offline: hourly stations and 5-daily snapshots; the air is held. Method, options and limits stand in the plan, written first.
 
-    .venv/bin/python tools/snow_roughness.py FOREST.npz ROWS.json [--run RUN] [--closed]
+    .venv/bin/python tools/snow_roughness.py FOREST.npz ROWS.json [--run RUN] [--closed] [--trees MAP.npy]
 
 FOREST.npz from tools/forest_share.py; ROWS.json: the 35 stations of the day-night entries (tools/dtr_causes.py stations --out).
 --closed: closed forest only counts as forest.
+--trees: the map a run would read as `[surface.land] forest`: the prediction for the option `snow_roughness = "smooth"`
+(docs/plans/snow-smooth-option.md, section 4) is then option (b), from the saved air of RUN; beside it (d) the mean of the
+coefficients in place of the logarithms and (e) burial by depth in place of the albedo's snow cover.
 """
 import argparse
 import glob
@@ -23,6 +26,7 @@ from surface_heat_split import qsat
 LV, LF, SCALE, MELT = 2.5e6, 3.34e5, 8.8, 273.15
 DAY_GROUND, SEASON_GROUND = 12.1, 0.6  # W m-2 K-1, I sqrt(omega) of the model's soil at one day, one year
 ROUGH, SMOOTH = 0.1, 0.001
+RHO_SNOW = 330.0  # kg m-3, the model's
 AFTER_STEP = 1.13  # dH at the stations, from the air before the step over the air after it (printed by `stations`)
 
 
@@ -61,14 +65,21 @@ class Snow(Law):
         h1, e1, _, _, _, _, s = self.both(ts, thl, q, ul, ps, ROUGH, beta)
         return thl, q, ul, (np.abs(h1 - h) < 1) & (np.abs(e1 - e) < 1) & (np.abs(s / np.maximum(tau, 1e-4) - 1) < 0.02)
 
-    def answer(self, ts, thl, q, ul, ps, z0, beta, lost, ground, snow):
+    def fluxes(self, ts, thl, q, ul, ps, z0, beta, area=None):
+        """Sensible and latent heat; with `area` the smooth share of the tile carries its own coefficients (mean of the fluxes)."""
+        if area is None:
+            return self.both(ts, thl, q, ul, ps, z0, beta)[:2]
+        r, s = (self.both(ts, thl, q, ul, ps, x, beta)[:2] for x in (ROUGH, SMOOTH))
+        return tuple((1 - area) * a + area * b for a, b in zip(r, s))
+
+    def answer(self, ts, thl, q, ul, ps, z0, beta, lost, ground, snow, area=None):
         """Skin temperature with the new z0 (air held); at most the melting point where there is snow.
         Snow that is melting stays at the melting point: the loss of heat makes it melt less (the saved surplus is not known)."""
         h0, e0 = self.both(ts, thl, q, ul, ps, ROUGH, beta)[:2]
         lo, hi = ts - 40, ts + 40
         for _ in range(45):
             x = 0.5 * (lo + hi)
-            h, e = self.both(x, thl, q, ul, ps, z0, beta)[:2]
+            h, e = self.fluxes(x, thl, q, ul, ps, z0, beta, area)
             f = nc.SB * (x**4 - ts**4) + ground * (x - ts) + h - h0 + lost * (e - e0)
             lo, hi = np.where(f < 0, x, lo), np.where(f < 0, hi, x)
         x = 0.5 * (lo + hi)
@@ -107,7 +118,7 @@ def stations(run, meta, law, names, forest, ice, lat, lon):
         dt, du = np.median(np.abs(thl - t1)[a]), np.median(np.abs(ul / np.maximum(u1, 0.1) - 1)[a])
         ok = dt <= 1.5 and du <= 0.25 and good[on].mean() >= 0.9
         jj, ii = np.abs(lat - s["lat"]).argmin(), int(np.abs((lon - s["lon"] + 180) % 360 - 180).argmin())
-        f = 0.0 if ice[jj, ii] else forest[jj, ii]
+        f = forest[jj, ii]
         kind = "ice sheet" if ice[jj, ii] else f"forest {f:.2f}"
         h0, e0, _, za, il = law.both(ts, thl, q, ul, ps, ROUGH, beta)[:5]
         old = law.t2(ts, thl, za, il, ROUGH)
@@ -139,7 +150,7 @@ def cells(run, meta, law, forest, ice, lat, lon):
     w1 = np.repeat(np.asarray(meta["grid"]["weights"])[:, None], lon.size, 1)
     start, year = float(meta["config"]["climatology"]["start"]) / 900, float(meta["calendar"]["year"])
     hs = sorted(int(os.path.basename(f)[2:-4]) for f in glob.glob(str(run / "fields/t_*.npy")))
-    names = ("H0", "E0", "bH", "bE", "cH", "cE", "bH2", "bE2", "bT", "cH2", "cE2", "cT", "mH", "mE", "fs")
+    names = ("H0", "E0", *(o + k for o in "bcde" for k in ("H", "E", "H2", "E2", "T")), "mH", "mE", "fs")
     acc = {k: np.zeros((12, *w1.shape)) for k in names}
     num = np.zeros(12)
     ri_all = {k: [] for k in ("ice", "open", "forest")}
@@ -163,11 +174,12 @@ def cells(run, meta, law, forest, ice, lat, lon):
         acc["H0"][m] += h0
         acc["E0"][m] += e0
         acc["fs"][m] += np.where(on, fs, 0)
-        for o, share in (("b", fs * (1 - forest)), ("c", fs)):
-            z0 = np.where(on, mix(share), ROUGH)
-            h1, e1 = law.both(ts, thl, q, ul, ps, z0, beta)[:2]
-            x = law.answer(ts, thl, q, ul, ps, z0, beta, lost, SEASON_GROUND, on)
-            h2, e2 = law.both(x, thl, q, ul, ps, z0, beta)[:2]
+        depth = snw / RHO_SNOW
+        for o, share in (("b", fs * (1 - forest)), ("c", fs), ("d", fs * (1 - forest)), ("e", depth / (10 * ROUGH + depth) * (1 - forest))):
+            z0, area = np.where(on, mix(share), ROUGH), np.where(on, share, 0) if o == "d" else None
+            h1, e1 = law.fluxes(ts, thl, q, ul, ps, z0, beta, area)
+            x = law.answer(ts, thl, q, ul, ps, z0, beta, lost, SEASON_GROUND, on, area)
+            h2, e2 = law.fluxes(x, thl, q, ul, ps, z0, beta, area)
             for k, v in ((o + "H", h1 - h0), (o + "E", e1 - e0), (o + "H2", h2 - h0), (o + "E2", e2 - e0), (o + "T", x - ts)):
                 acc[k][m] += np.where(on, v, 0)
         h1, e1 = law.both(ts, thl, q, ul, ps, SMOOTH, beta)[:2]
@@ -184,19 +196,20 @@ def cells(run, meta, law, forest, ice, lat, lon):
     la, lo = lat[:, None] * np.ones(lon.size), lon[None] * np.ones((lat.size, 1))
     south = la < -60
     regions = {"land north of 50 N without Greenland": dry & (la > 50) & ~ice, "Greenland": dry & ice & ~south & (lo > 280) & (lo < 350),
-               "Antarctica": dry & south, "all land": dry}
+               "Antarctica": dry & south, "open land north of 50 N": dry & (la > 50) & ~ice & (forest < 0.2),
+               "forest north of 50 N": dry & (la > 50) & ~ice & (forest >= 0.5), "all land": dry}
     print(f"\nmap: {num.sum():.0f} snapshots; W/m2 and K")
     for n, s in regions.items():
         wm = lambda x: float((x * w1)[s].sum() / w1[s].sum())
         y = {k: wm(v.mean(0)) for k, v in acc.items()}
         c = {k: wm(v.mean(0)) for k, v in saved.items()}
         ok = abs(y["H0"] - c["H"]) <= 5 and abs(y["E0"] - c["E"]) <= 10
-        print(f"\n{n}: {int(s.sum())} cells, forest {wm(np.where(ice, 0, forest)):.2f}, ice sheet {wm(ice):.2f}, mean snow cover {y['fs']:.2f}; rebuilt / saved H {y['H0']:+.1f} / {c['H']:+.1f}, LE {y['E0']:+.1f} / {c['E']:+.1f}: closure {'met' if ok else 'MISSED'}")
+        print(f"\n{n}: {int(s.sum())} cells, forest {wm(np.where(ice, 0, forest)):.2f}, ice sheet {wm(ice.astype(float)):.2f}, mean snow cover {y['fs']:.2f}; rebuilt / saved H {y['H0']:+.1f} / {c['H']:+.1f}, LE {y['E0']:+.1f} / {c['E']:+.1f}: closure {'met' if ok else 'MISSED'}")
         k = (acc["fs"] > 0.5) & s
         wk = lambda x: float((x * w1)[k].sum() / (np.broadcast_to(w1, k.shape))[k].sum())
         v = AFTER_STEP * wk(acc["H0"]), wk(saved["H"]), wk(acc["E0"]), wk(saved["E"])
         print(f"  second check, {int(k.sum())} cell-months with cover > 0.5: H x {AFTER_STEP} / saved {v[0]:+.1f} / {v[1]:+.1f}, LE {v[2]:+.1f} / {v[3]:+.1f}: {'met' if abs(v[0] - v[1]) <= 5 and abs(v[2] - v[3]) <= 10 else 'MISSED'}")
-        for o, l in (("b", "(b) ice and open snow"), ("c", "(c) all snow"), ("m", "upper limit (c), areas mixed")):
+        for o, l in (("b", "(b) ice and open snow"), ("c", "(c) all snow"), ("d", "(d) as (b), coefficients"), ("e", "(e) as (b), burial by depth"), ("m", "upper limit (c), areas mixed")):
             print(f"  {l:28s} held dH {y[o + 'H']:+.1f}, dLE {y[o + 'E']:+.1f}" + (f"; skin answers dH {y[o + 'H2']:+.1f}, dLE {y[o + 'E2']:+.1f}, skin {y[o + 'T']:+.2f} K" if o != "m" else ""))
         sheet = lambda k: (wm(np.where(ice, acc["b" + k].mean(0), 0)), wm(np.where(ice, 0, acc["b" + k].mean(0))), wm(np.where(ice, 0, acc["c" + k].mean(0) - acc["b" + k].mean(0))))
         print("  split, ice sheets / open snow / snow on forest: " + "; ".join(f"{l} " + " / ".join(f"{v:+.2f}" for v in sheet(k)) for l, k in (("held dH", "H"), ("dLE", "E"), ("answering dH", "H2"), ("dLE", "E2"), ("skin", "T"))))
@@ -226,6 +239,7 @@ def main():
     p.add_argument("rows")
     p.add_argument("--run", default=RUN)
     p.add_argument("--closed", action="store_true")
+    p.add_argument("--trees")
     a = p.parse_args()
     run = pathlib.Path(a.run)
     meta = json.loads((run / "meta.json").read_text())
@@ -236,7 +250,7 @@ def main():
     # the map ends at 80 N: the cells without data there and between 60 and 10 W are the north of Greenland
     north = (c.sum(-1) == 0) & (lat[:, None] > 79) & (lon[None] > 290) & (lon[None] < 350)
     ice = (c[..., 2] / total >= 0.5) | (lat[:, None] < -60) | north
-    forest = np.where(ice, 0.0, forest)
+    forest = np.load(a.trees).astype(float) if a.trees else np.where(ice, 0.0, forest)
     names = {r["name"] for r in json.loads(pathlib.Path(a.rows).read_text())}
     law = Snow(meta)
     stations(run, meta, law, names, forest, ice, lat, lon)

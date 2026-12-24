@@ -165,6 +165,7 @@ fn lower_land_and_ice(s: &SurfaceV2, t: &mut Table) -> Result<(), ConfigError> {
                 ("soil_heat_capacity", "soil_heat_capacity"),
                 ("soil_conductivity", "soil_conductivity"),
                 ("albedo", "land_albedo"),
+                ("forest", "land_forest"),
                 ("bucket_capacity", "bucket_capacity"),
                 ("initial_bucket", "initial_bucket"),
                 ("snow_cover_scale", "snow_cover_scale"),
