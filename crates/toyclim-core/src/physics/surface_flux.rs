@@ -21,6 +21,17 @@
 //! u* of the previous step, z₀h = z₀m; sea ice and snow 1e-3 m; land 0.1 m (or a per-tile
 //! value); z₀h = z₀m / 10 over land and ice.
 //!
+//! **Heat and vapour over open water** (`ocean_scalar_roughness = "smooth"`, off by default;
+//! docs/plans/sea-heat-roughness.md): z₀h = 0.40 ν/u*, z₀q = 0.62 ν/u*, the smooth-surface
+//! limit kept at every wind (ECMWF 2016, IFS Documentation Cy41r2, Part IV, eq. 3.26, after
+//! Brutsaert 1982, a book not opened). ν = μ(T)/ρ of the lowest level, μ that of air
+//! ([`super::rain_evaporation_ifs`]) for every gas: C_H is about 1.5 % off in CO₂, 5 % in H₂.
+//! u* = C_D^½ |V| of the tile in the same step, as the source defines it (its eq. 3.27); not
+//! below κ w_g / ln(z/z₀m), the neutral friction velocity of the gustiness alone (ours: the
+//! source is silent, and ν/u* has no bound as C_D → 0 in very stable air). z₀m, the Louis
+//! functions, ice, snow and land are untouched. Neither constant has a unit; both belong to
+//! heat and vapour in air.
+//!
 //! **2 m and 10 m diagnostics** interpolate between the surface and the lowest level with
 //! the Businger et al. (1971) flux–profile functions in the form Louis (1979, eqs. 6–9)
 //! writes them, ψ_m = ln[((1+x)/2)² (1+x²)/2] − 2 arctan x + π/2, x = (1 − γ_m ζ)^{1/4},
@@ -45,6 +56,20 @@ const GAMMA_H: f64 = 9.0;
 const BETA: f64 = 4.7;
 const R_BUSINGER: f64 = 0.74;
 
+/// z₀h u*/ν and z₀q u*/ν over a smooth surface (module doc).
+const SMOOTH_HEAT: f64 = 0.40;
+const SMOOTH_VAPOUR: f64 = 0.62;
+
+/// What sets the roughness of open water for heat and vapour.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub enum OceanScalarRoughness {
+    /// z₀h = z₀q = z₀m (SPEC.md §9.4.2, the default).
+    #[default]
+    Momentum,
+    /// The smooth-surface limit (module doc; SPEC.md §9.4.2, option).
+    Smooth,
+}
+
 /// Surface-exchange knobs (SPEC.md §9.4.2, listed in docs/tuning.md).
 #[derive(Debug, Clone)]
 pub struct ExchangeParams {
@@ -68,6 +93,8 @@ pub struct ExchangeParams {
     /// None). Values come from the case's paper (THAI: 0.01 / 0.001 m, Fauchez et al. 2020
     /// Table 2; Kaspi & Showman 2015 §2.1.2: 5e-3 / 1e-5 m).
     pub z0_ocean: Option<[f64; 2]>,
+    /// Roughness of open water for heat and vapour (`ocean_scalar_roughness`).
+    pub ocean_scalars: OceanScalarRoughness,
 }
 
 impl Default for ExchangeParams {
@@ -82,6 +109,7 @@ impl Default for ExchangeParams {
             gust_unstable: 3.0,
             gust_stable: 1.0,
             z0_ocean: None,
+            ocean_scalars: OceanScalarRoughness::default(),
         }
     }
 }
@@ -134,6 +162,97 @@ pub fn roughness(
             let z0 = if z0_tile > 0.0 { z0_tile } else { p.z0_land };
             (z0, z0 * p.z0h_ratio)
         }
+    }
+}
+
+/// Exchange coefficients and roughness lengths of one tile.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct TileExchange {
+    /// Drag, heat and vapour coefficients.
+    pub cd: f64,
+    pub ch: f64,
+    pub ce: f64,
+    /// Roughness lengths for momentum, heat and vapour \[m\].
+    pub z0m: f64,
+    pub z0h: f64,
+    pub z0q: f64,
+}
+
+/// The lowest level as the exchange law sees it.
+#[derive(Debug, Clone, Copy)]
+pub struct LowestLevel {
+    /// Height \[m\], |V| with gustiness \[m s⁻¹\], temperature \[K\], density \[kg m⁻³\].
+    pub z: f64,
+    pub wind: f64,
+    pub t: f64,
+    pub rho: f64,
+}
+
+/// Smallest friction velocity the smooth-surface lengths see (module doc) \[m s⁻¹\].
+fn smooth_ustar_min(p: &ExchangeParams, z: f64, z0m: f64) -> f64 {
+    KARMAN * p.gustiness / (z / z0m).ln()
+}
+
+/// The exchange of one tile at bulk Richardson number `ri`.
+pub fn tile_exchange(
+    p: &ExchangeParams,
+    kind: crate::surface::TileKind,
+    z0_tile: f64,
+    ustar_prev: f64,
+    gravity: f64,
+    air: LowestLevel,
+    ri: f64,
+) -> TileExchange {
+    let z = air.z;
+    let (z0m, z0h) = roughness(p, kind, z0_tile, ustar_prev, gravity);
+    let (cd, ch) = coefficients(z, z0m, z0h, ri);
+    if kind == crate::surface::TileKind::Ocean && p.ocean_scalars == OceanScalarRoughness::Smooth {
+        let us = (cd.sqrt() * air.wind).max(smooth_ustar_min(p, z, z0m));
+        let film = super::rain_evaporation_ifs::air_viscosity(air.t) / air.rho / us;
+        let (z0h, z0q) = (SMOOTH_HEAT * film, SMOOTH_VAPOUR * film);
+        TileExchange {
+            cd,
+            ch: coefficients(z, z0m, z0h, ri).1,
+            ce: coefficients(z, z0m, z0q, ri).1,
+            z0m,
+            z0h,
+            z0q,
+        }
+    } else {
+        TileExchange {
+            cd,
+            ch,
+            ce: ch,
+            z0m,
+            z0h,
+            z0q: z0h,
+        }
+    }
+}
+
+/// Refuse the smooth-surface lengths where they could reach the height of the 2 m diagnostics:
+/// the largest one (calm air over the least z₀m) for the planet's surface pressure and the
+/// lowest full level `sigma`.
+pub fn check_smooth_lengths(
+    p: &ExchangeParams,
+    planet: &crate::planet::Planet,
+    sigma: f64,
+) -> Result<(), String> {
+    if p.ocean_scalars != OceanScalarRoughness::Smooth {
+        return Ok(());
+    }
+    let (rt, t) = (planet.gas_constant * planet.t_ref, planet.t_ref);
+    let z = -rt / planet.gravity * sigma.ln();
+    let nu = super::rain_evaporation_ifs::air_viscosity(t) * rt / (planet.p0 * sigma);
+    let z0q = SMOOTH_VAPOUR * nu / smooth_ustar_min(p, z, p.z0_ocean_min);
+    if z0q > 0.0 && z0q < 2.0 {
+        Ok(())
+    } else {
+        Err(format!(
+            "[boundary_layer] ocean_scalar_roughness = \"smooth\": in calm air the roughness for \
+             vapour would be {z0q:.3} m at {} Pa, not below 2 m",
+            planet.p0
+        ))
     }
 }
 
@@ -275,3 +394,7 @@ mod tests {
         assert_eq!(profile_fraction(70.0, 60.0, 0.01, 0.0, false), 1.0);
     }
 }
+
+#[cfg(test)]
+#[path = "surface_flux_ocean_tests.rs"]
+mod ocean_tests;

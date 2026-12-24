@@ -193,21 +193,30 @@ impl ColumnScheme for KProfile {
         let nt = sfc.tiles.len().min(MAX_TILES);
         let mut cd = [0.0; MAX_TILES];
         let mut ch = [0.0; MAX_TILES];
-        let (mut cd_mean, mut ri_mean, mut lnz0m, mut lnz0h) = (0.0, 0.0, 0.0, 0.0);
+        let mut ce = [0.0; MAX_TILES];
+        let (mut cd_mean, mut ri_mean) = (0.0, 0.0);
+        let (mut lnz0m, mut lnz0h, mut lnz0q) = (0.0, 0.0, 0.0);
+        let air = sf::LowestLevel {
+            z: za,
+            wind,
+            t: st.t[ka],
+            rho: rho_a,
+        };
         for (i, t) in sfc.tiles[..nt].iter().enumerate() {
-            let (z0m, z0h) = sf::roughness(ex, t.kind, t.z0, sfc.ustar_prev, g);
             let q_eff = cond.map_or(0.0, |c| {
                 t.beta * t.qsat_factor * c.qsat(planet, t.ts, ctx.ps) + (1.0 - t.beta) * qa
             });
             let svs = cp * t.ts * (1.0 + 0.608 * q_eff);
             let ri = g * za * (sva - svs) / (svs * wind * wind);
-            (cd[i], ch[i]) = sf::coefficients(za, z0m, z0h, ri);
+            let x = sf::tile_exchange(ex, t.kind, t.z0, sfc.ustar_prev, g, air, ri);
+            (cd[i], ch[i], ce[i]) = (x.cd, x.ch, x.ce);
             cd_mean += t.frac * cd[i];
             ri_mean += t.frac * ri;
-            lnz0m += t.frac * z0m.ln();
-            lnz0h += t.frac * z0h.ln();
+            lnz0m += t.frac * x.z0m.ln();
+            lnz0h += t.frac * x.z0h.ln();
+            lnz0q += t.frac * x.z0q.ln();
         }
-        let (z0m, z0h) = (lnz0m.exp(), lnz0h.exp());
+        let (z0m, z0h, z0q) = (lnz0m.exp(), lnz0h.exp(), lnz0q.exp());
         let ustar0 = cd_mean.sqrt() * wind;
 
         // boundary-layer height (FHZ06 eq. 16)
@@ -279,7 +288,7 @@ impl ColumnScheme for KProfile {
             let h1 = dh * cp;
             let (e0, e1) = match cond {
                 Some(c) => {
-                    let d_e = t.beta * rho_a * ch[i] * wind;
+                    let d_e = t.beta * rho_a * ce[i] * wind;
                     let de = d_e / (1.0 + d_e * b);
                     // d(f q_sat)/dT = f dq_sat/dT, with q_sat unscaled inside the slope
                     let q0 = c.qsat(planet, t.ts, ctx.ps);
@@ -416,6 +425,7 @@ impl ColumnScheme for KProfile {
         let w_thv = hm / (rho_a * cp) + 0.608 * tl * em / rho_a;
         let inv_l = sf::inverse_obukhov(ustar, w_thv, tl * (1.0 + 0.608 * ql), g);
         let rh2 = sf::profile_fraction(2.0, za, z0h, inv_l, true);
+        let rq2 = sf::profile_fraction(2.0, za, z0q, inv_l, true);
         let rm10 = sf::profile_fraction(10.0, za, z0m, inv_l, false);
         let theta_l = tl + g * za / cp;
         let tas = ts_new + (theta_l - ts_new) * rh2 - g * 2.0 / cp;
@@ -429,7 +439,7 @@ impl ColumnScheme for KProfile {
                 })
                 .sum()
         });
-        let huss = qs_sfc + (ql - qs_sfc) * rh2;
+        let huss = qs_sfc + (ql - qs_sfc) * rq2;
         let (uas, vas) = (st.u[ka] * rm10, st.v[ka] * rm10);
         let sfcwind = (uas * uas + vas * vas).sqrt();
         let gf = if inv_l < 0.0 {

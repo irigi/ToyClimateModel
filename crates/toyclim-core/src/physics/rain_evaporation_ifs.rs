@@ -96,6 +96,17 @@ const ALPHA: (f64, f64, f64) = (5.44e-4, 5.09e-3, 0.5777);
 const MIN_COVER: f64 = 0.1;
 const RH_CRIT: f64 = 0.7;
 
+/// s(T) of the module table: the temperature dependence of μ and K_a of air (Sutherland).
+fn sutherland(t: f64) -> f64 {
+    (t / 273.0).powf(1.5) * 393.0 / (t + 120.0)
+}
+
+/// Dynamic viscosity of **air** at temperature `t` \[kg m⁻¹ s⁻¹\] (module table), also used by
+/// [`super::surface_flux`]. No other gas is known to the model.
+pub(super) fn air_viscosity(t: f64) -> f64 {
+    MU_AIR_273 * sutherland(t)
+}
+
 /// Evaporation of the local rain flux `p_loc` \[kg m⁻² s⁻¹\] in air of vapour saturation ratio `sw`: \[kg kg⁻¹ s⁻¹\]
 /// (module doc, the integral). `esw` is the saturation pressure over liquid \[Pa\].
 pub(super) fn rain_rate(
@@ -110,8 +121,7 @@ pub(super) fn rain_rate(
     if p_loc <= 0.0 || sw >= 1.0 {
         return 0.0;
     }
-    let s = (t / 273.0).powf(1.5) * 393.0 / (t + 120.0);
-    let (ka, mu) = (K_AIR_273 * s, MU_AIR_273 * s);
+    let (ka, mu) = (K_AIR_273 * sutherland(t), air_viscosity(t));
     let (l, rvt) = (w.latent_heat, w.r_vapor * t);
     let ab = l / (ka * t) * (l / rvt - 1.0) + rvt * p / (CHI_P * esw);
     let a = std::f64::consts::PI / 6.0 * w.rho_liquid;

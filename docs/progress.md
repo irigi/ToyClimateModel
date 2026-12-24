@@ -12098,6 +12098,449 @@ Branch `lw-dry-repair`, 8469c62, plan 10.13 and 10.14; settings of each round co
 ## Open questions for the owner
 
 **Decided by the owner on 2026-12-24 (entry "2026-12-24 (24)"): option (a); 237, 238, 239 yes; 149 a better limit yes. Closed the same day: 241, 251, 254c, 262 (entry (34)). Open: 253 (lysimeter authors), 264 (E4n in the tuning's score), 265 and 275 (roughness of bare ground and of snow), 249 (heat from the sea in light wind), and later the switching on and the tuning.** The list as it was put to the owner:
+
+## 2026-12-24 (land-soil-resistance) — Drying bare soil: proposal and pass rule; it will hardly change a year's evaporation (stage 1, line 3)
+
+Proposal and rule: `docs/plans/land-soil-resistance.md`. Tool: `tools/bare_soil_events.py` (observations only). **Nothing built, no model run, nothing fitted; the new form was not computed on any event.**
+
+- **Result to expect, said beforehand: next to nothing over a year on bare ground.** Dry ground returns nearly all its rain (gate year: Sahara 18 of 19 W m⁻², Australia 34 of 35), so a resistance moves evaporation in time, not in sum. It cannot repair the 0.76 against 0.44 of all land, which sits on wet land with plants. **The plants' part waits for the vegetation work** (owner's ruling).
+- **What is wrong today on bare soil:** the evaporation hardly falls after rain. Days 5–6 over days 1–2: 0.71–1.00 by hand for today's bucket, 0.40 measured. Manabe's 0.75 comes from crop fields (his text), not from bare soil.
+- **A thin store is needed.** The bucket holds the water of 1 m of soil and cannot say whether the surface is dry. Proposed: one more number per land cell, the water in the top 10 cm, counted as a part of the bucket, so the water budget keeps one reservoir.
+- **Proposed form** (key `[surface.land] soil_evaporation = "drying_layer"`, off by default; on branch `land-soil-resistance` only, not in main): FAO-56's two limits for loam (9 mm leave freely, 20 mm in all), and below them vapour through 15 mm of dry soil as in CLM5, with a diffusivity that falls as 1/pressure. It replaces Manabe's β on the bare share of a cell; the covered share keeps it. The water depths are fits to Earth's farm soils; at other gravity they are wrong by an unknown amount.
+- **Reference found:** USDA weighing lysimeters at Bushland, Texas (CC0): 23 events after 11 wettings on tilled, unplanted soil, chosen by rain only. Means: 6.45 mm on days 1–2, 12.00 on days 1–6, 2.56 on days 5–6; two lysimeters side by side differ by 7–8 %. These values were seen before the limits were written; no constant was taken from them.
+- **Pass rule:** bitwise when off; budgets closed; the printed FAO example returned; days 1–2 and 1–6 within ±17 %, days 5–6 within a factor 1.4, daily errors not larger than today's; dry land keeps evaporating its rain. "Undecided" is defined. Bare ground on the globe is fixed too: Copernicus land cover class 60 on at least 80 % of the cell's land.
+- **Seen on the way, no coding error:** β multiplies the exchange at the actual, warmer skin, while Budyko's rule in Manabe's paper is a fraction of the potential evaporation. At 20 °C β = 0.5 gives 0.77 of the potential. For the vegetation work.
+
+**Not opened:** Swenson & Lawrence (2014), Sakaguchi & Zeng (2009) (publisher refuses scripts; read through the CLM5 note and the open codes of CTSM and Noah-MP), van de Griend & Owe (1994), Sellers et al. (1992), Lee & Pielke (1992), Ritchie (1972), Lehmann et al. (2018). Mutziger et al. (2005): abstract only. **Not done:** the bare-ground map was not downloaded, so the number of wet bare cells is not known.
+
+**In plain words.** After rain, bare soil dries at the top within days and then lets little water out, even if it is wet below. Our model does not know this. We can teach it with one extra number per place. But in deserts nearly all rain evaporates sooner or later, so the yearly sums will hardly move. The big error of wet land comes from plants, and this repair does not touch it.
+
+## 2026-12-24 (land-soil-resistance, 2) — Soil factor against potential evaporation: 4 % of the excess over land, not the cause (question 254b)
+
+Limits fixed first (f7cbc97, `docs/plans/land-soil-resistance.md`, section 11). Saved gate year only, no model run, nothing repaired. Tools: `tools/potential_evaporation_share.py`, `tools/bare_ground_share.py`.
+
+- **Reading by the fixed rule: "not".** Applying β to the evaporation at the actual instead of the potential surface temperature explains **1.0 W m⁻²** of the land's evaporation, 0.012 of the 0.32 excess in evaporative fraction (s = 0.04, limit 0.10).
+- **The model is as published.** Manabe (1969, eqs. 15, 16, 19) takes his "potential evaporation" at the actual surface temperature. Milly (1992, opened) names this as the inconsistency, against Budyko's data. No coding error.
+- **At a given soil wetness the effect is large: 13.3 W m⁻²** (12.3 with a finite air resistance), s = 0.50. But the soil re-wets: 80 instead of 72 kg m⁻², and the year's evaporation hardly changes, because our runoff comes only from a full bucket. Milly found the same at eight places (0.00–0.02 of the rain).
+- *Control met:* the bucket script with saved rain returns the model's evaporation within 1.8 % (limit 5 %) and its runoff share within 0.011 (limit 0.05).
+
+| class | cells | β | factor | upper limit | bounded | runoff/rain model | reference P − E |
+|---|---|---|---|---|---|---|---|
+| all land | 1309 | 0.53 | 1.28 | 13.3 | 1.0 | 0.28 | 0.37 |
+| bare | 139 | 0.11 | 2.18 | 13.3 | 0.2 | 0.04 | 0.00 |
+| half bare | 42 | 0.33 | 1.56 | 13.5 | 0.5 | 0.22 | 0.15 |
+| dry | 113 | 0.23 | 1.70 | 18.2 | 0.4 | 0.08 | 0.06 |
+| middle | 658 | 0.57 | 1.28 | 14.4 | 1.3 | 0.26 | 0.28 |
+| wet | 357 | 0.81 | 1.13 | 8.9 | 1.3 | 0.37 | 0.53 |
+| north of 50° N | 429 | 0.86 | 1.10 | 4.5 | 0.6 | 0.29 | 0.52 |
+
+(W m⁻²; the reference by class is GPCP rain minus X-BASE evaporation, weak on bare land, where the evaporation is capped by the rain.)
+
+- **Runoff is too small:** 0.28 of the rain against 0.39 ± 0.04 (Rodell et al. 2015, Table 3). By continent, model / Rodell: North America 0.22 / 0.45, South America 0.32 / 0.42, Eurasia 0.31 / 0.41, Africa 0.26 / 0.19, Australia 0.07 / 0.35. It is missing on wet land and in the north, not on dry land.
+- **A pointer, not a proposal:** the missing 0.11 of the rain is 10 W m⁻², a third of the excess in evaporative fraction (arithmetic; the rain is held fixed). Real land also loses water below saturation; our bucket does not. In Milly's Table 2 such a runoff also makes the soil factor matter more, up to 0.04 of the rain. Plants' resistance and this runoff cannot be told apart by these data.
+- **Bare ground on the globe is now counted:** 142 land cells have at least 80 % bare ground (139 with an X-BASE reference). **Only one of them is wet** (77° N, Greenland's edge). By section 8 the reading is: "there is no wet bare land to judge at this grid".
+
+**In plain words.** Our formula lets half-dry soil evaporate faster than the measurements behind it say. Over a year this hardly counts: the soil just dries earlier and then stops. Water would have to leave by rivers instead, and our land sends too little there: 28 % of its rain, the real one about 39 %.
+
+## 2026-12-24 (sea-air-dryness) — Why is the air over the sea too dry? Both readings done: UNDECIDED, the cause is not named (branch `sea-air-dryness`, worktree `tcm-wt-physfix3`)
+
+Stage 1, line 4: a measurement, not a repair. Plan, cause table and rule: [docs/plans/sea-air-dryness.md](plans/sea-air-dryness.md). The first part below is the checkpoint, written before any comparison; the results follow the rulings.
+
+- **Reading A, saved output only:** humidity and temperature by height over the ice-free sea, trades, deep tropics and storm tracks apart, from the budget year of the gate (`tcm-wt-maps/out/q141/year`: all 26 levels, vapour by process). Reference ERA5 at 1.5°, its error from soundings on small islands (IGRA), NCEP R1 as a second reference that must give the same verdict. Outcomes: lifted, dry throughout, only at the bottom, undecided.
+- **Reading B, one column:** the trade-wind case BOMEX (Siebesma et al. 2003, opened), judged against the band of the 11 published large-eddy models, whose files hold the vapour flux at every height. Outcomes: too deep, right, too shallow, undecided.
+- **BOMEX cannot be run with the existing keys**: no given profile, no sinking motion, no given cooling, no given surface fluxes. A driver program of its own can do it without a key (question 255).
+- **The advisor's statement that there is no shallow-cumulus scheme, checked:** right for the gate run; the code holds two forms of Frierson (2007), off by default since 2026-11-22 (question 13). The gap in SPEC.md §9.4.4 is recorded as open in `registry.rs`. The scheme's absence alone would make the bottom too moist, not too dry.
+- **Not blind:** the records of P4 and P6 (T21, older states, against NCEP) already show air too dry below 920 hPa and too moist above. "Lifted too high" is the expected outcome of A; B is the independent test.
+- **Known already against two candidates:** a too weak exchange law (evaporation is too large, not too small) and rain that does not evaporate (both rain forms leave the dryness as it is).
+- **Fetched:** IGRA monthly means (0.18 GB), the 11 BOMEX files (2.7 MB; no licence stated, not committed); in `out/sea-air/ref`, not in git. **Still to be read as a stream:** ERA5, about 5.2 GB, of which under 0.2 GB is kept.
+- **Not found or not used:** ERA5 at 950 and 900 hPa in an open small copy; ERA5's 2 m humidity (listed in the open copy, but empty); profile files of RICO; a published error of ERA5's vertical motion over the sea (the limit of a quarter is an assumption).
+
+### Rulings of the coordinator (2026-12-24), before any comparison
+- **The plan is accepted as it stands at commit 663cf8a and frozen there.**
+- 255: yes, the driver program, no key and no change of the library. 256: yes, for the storm tracks "supported by A only", never "shown". 257: no.
+
+- **Ruling on the large-eddy files (2026-12-24, before the column was run or compared):** their flux is `wqt` alone, not `wqt` + `wqt_sgs`; old wording kept in the plan, commit 7dc0603. The band of all 11 models judges, the band without MPI is beside it.
+
+### Result
+**Reading A: undecided in all five regions. Reading B, judged run B1: undecided. By the plan's table: "cause unknown; B's verdict is a property of the scheme only".** The mixing at the top of the lowest layer is neither shown nor cleared.
+
+**Reading A, year mean, model minus reference in g/kg; in brackets e, the error of the reference** (`tools/sea_air.py verdict` → `out/sea-air/verdict.txt`, also DJF, JJA, 25–40°, temperature):
+
+| region | 10 m, NOCS (0.2) | 1000, ERA5 / NCEP | 925, ERA5 / NCEP | 850, ERA5 / NCEP | 700, ERA5 / NCEP |
+|---|---|---|---|---|---|
+| deep tropics | −1.25 | −0.01 (0.52) / −1.03 (0.48) | +0.27 (0.15) / +1.31 (1.21) | +0.93 (0.66) / +1.69 (1.87) | −0.40 (0.12) / +0.16 (0.66) |
+| trades 10–25° N | −0.84 | +0.28 (0.26) / −1.17 (0.57) | +1.12 (0.41) / +1.68 (1.18) | +1.78 (0.57) / +2.36 (1.56) | +0.14 (0.06) / +0.26 (0.20) |
+| trades 25–10° S | −0.85 | +0.26 (0.23) / −1.34 (1.33) | +0.33 (0.03) / +0.65 (0.62) | +0.76 (0.46) / +1.31 (1.36) | −0.16 (0.13) / −0.30 (0.11) |
+| storm track 40–60° N | −0.47 | +0.03 (0.41) / −0.87 (1.07) | +0.21 (0.23) / −0.08 (0.40) | +0.63 (0.11) / +0.48 (0.13) | +0.36 (0.17) / +0.02 (0.25) |
+| storm track 60–40° S | −0.60 | −0.24 (0.34) / −1.35 (0.88) | −0.14 (0.27) / −0.45 (0.38) | +0.54 (0.03) / +0.38 (0.09) | +0.34 (0.13) / −0.10 (0.46) |
+
+- **Why undecided.** With ERA5 the air is too dry at 10 m only; at 1000 and 925 hPa it is right or too moist, so "lifted" fails its condition on the low layer, and at 850 hPa it is too moist, so "only at the bottom" fails. With NCEP it is too dry at 1000 hPa in four regions, but each fails one condition of "lifted": in the deep tropics and the northern trades the low layer as a whole has no deficit (S below 0), in the deep tropics and the southern trades the surplus at 850 hPa is within the error, in the northern storm track the deficit at 1000 hPa is, in the southern one S is 0.05 instead of 0.5.
+- **The two references differ by 0.9–1.6 g/kg at 1000 hPa**, as much as the error looked for. The soundings lie between them in the deep tropics and the trades: ERA5 is 0.2–0.5 drier, NCEP 0.5–1.3 moister. The 1000 hPa value covers few cells and months (1 % of the deep tropics' area, 19–29 % of the trades, 39 and 7 % of the storm tracks), because the model's lowest level often lies above 1000 hPa.
+- **"Dry throughout" fits nowhere in the year.** Sinking air at 700 hPa is as strong as in ERA5 in the tropics and trades (ratio 0.87, 0.99, 0.98), stronger in the storm tracks (1.29 and 2.02).
+- **Moisture leaves the lowest air too fast, everywhere** (evaporation over the humidity step from 10 m to 850 hPa; shown beside, since the verdict was not "lifted"): 8.5, 10.5, 9.0 mm/s in the deep tropics and trades against 5.7–7.1, and 15.2 and 19.7 mm/s in the storm tracks against 5.9–7.5. Above the limit in all five.
+- **Who carries it** (beside): the boundary-layer scheme takes 83–97 % of what leaves upward through about 885 m; through about 1600 m 80 and 92 % in the storm tracks, but only 33–47 % in the deep tropics and trades, where it is "several".
+- **Seasons:** also undecided in all ten cases. Three of twenty single readings say "lifted" (DJF 40–60° N with ERA5, DJF 60–40° S with NCEP, JJA 60–40° S with ERA5), each time against the other reference.
+
+**Reading B, BOMEX** (`crates/toyclim-core/examples/bomex.rs`, `tools/bomex_read.py` → `out/sea-air/bomex/bomex.txt`):
+
+- **B0, forcing alone:** water and heat change equal the forcing to round-off (1e-19 kg m⁻² s⁻¹). Against the hand calculation, first hour, below 3 km: q −182.8 g/kg m on 26 levels and −198.9 on 100 m layers, by hand −198.8; θ −54.3 and −47.1 K m, by hand −47.8. So 26 levels see 8 % less drying by the sinking air than printed.
+- Files: heights, times, units and surface flux agree with the paper (MPI 4.85 instead of 5.2).
+
+| hours 3–6 | band of 11 | B1 judged | B2 own surface fluxes | B3 100 m layers | B4 dry adjustment only |
+|---|---|---|---|---|---|
+| q of the lowest two layers, 0–397 m [g/kg] | 16.80–17.16 | **16.72** | 16.30 | 16.89 | 16.72 |
+| flux at 397 m [1e-5 m/s] | 3.53–6.42 | 4.75 | 3.72 | 3.62 | 4.75 |
+| flux at 890 m | 3.13–7.94 | 4.52 | 4.17 | **2.80** | 4.52 |
+| flux at 1605 m | 0.31–4.36 | **0.00** | **0.00** | **0.00** | **0.00** |
+| flux at 2538 m | 0.00–0.01 | 0.00 | 0.00 | 0.00 | 0.00 |
+| verdict | | undecided | undecided | undecided | undecided |
+
+- Without MPI: the same verdicts. With the surface air density in place of the local one: the same. EULAG's lowest levels jump (4.29, 5.46); not excluded.
+- **Not foreseen by the rule:** the bottom is too dry (by 0.08 against the band) although *less* moisture than in the large-eddy models goes up through 1600 m, namely none. The column stirs the lowest 1.3 km (mixing depth 1282 m; the large-eddy models have a well-mixed layer of about 500 m with cumulus above) and nothing passes its top. At 1243 m it is too moist (12.56 against 11.74–12.04), at 264 m too dry (16.41 against 16.75–16.98).
+- **Convection does nothing here:** B4 equals B1 to the last digit printed.
+- **The coarse levels are not shown to be the reason:** with 100 m layers the same verdict, and the flux ends lower still, near 1300 m. That run also rains 0.69 mm/day in a case that has none; its flux counts the rain as a loss.
+- The model's u* is 0.21 m/s, the case's 0.28; the flux bands are widened by 24 % for it, as planned. With its own exchange law (B2) the column evaporates 99 W/m² where the case has 152.
+- After 24 h (shown only): `bomex.txt`.
+
+![Humidity over the sea against two references, and the BOMEX column](figures/sea_air_profiles.png)
+
+*Figure, opened.* Top: five regions, model minus ERA5 (blue) and NCEP (orange) by pressure, with the error of each reference, and the black mark for ships at 10 m. The black mark is left of zero in all five; at 850 hPa both curves are right of zero in all five; at 1000 hPa blue lies near zero and orange at about −1. Bottom left: BOMEX humidity; the column (blue) follows the grey band except near 260 m, where it is drier; with fine layers (orange) it is moister than the band between 700 and 1200 m and drier above 1300 m. Bottom right: vapour flux; the band reaches 1.5 to 2 km, the fine column ends at 1.3 km, the coarse one between 0.9 and 1.6 km.
+
+**What went wrong on the way, all kept in the open:**
+- **The first run of reading A was invalid.** The soundings' format note says the vapour pressure is in pascals; the numbers are tenths. The error e came out near 100 g/kg and every region read "only at the bottom". Settled without the model: read as tenths of a pascal, all 87 800 island values give 2–101 % relative humidity, at all 43 stations and in all years. Corrected, with a check in the tool; the rule was not touched. So the correction was made after the invalid table had been seen.
+- The driver first applied the sinking motion at the middle of each layer only (B0: −151.5 instead of −198.8); changed to layer means before B1 was run.
+- The first print of reading B used the layer limits 133–1605 m by an index slip; now 397–2538 m as in the plan. Undecided in both.
+
+**What an independent reader could object to:** (1) The 10 m deficit is measured against ships, the levels above against analyses; with ERA5 the whole dryness sits between 10 m and 1000 hPa, which may be a difference between data sets. In the same cells humidity falls by 1.6–1.8 g/kg from NOCS at 10 m to ERA5 at 1000 hPa in the tropics and trades, but by 0.2–0.6 to NCEP and by 0.5–0.6 in the model. (2) The islands are few (2 and 3 in the storm tracks) and not open sea. (3) "Undecided" in B rests on 0.08 g/kg of q; with q inside the band it would be undecided as well, because of the flux at 1605 m. (4) B is one state of the trades, with a u* that is too small. (5) The column is a 26-level model read at heights where the large-eddy flux changes fast.
+
+**State.** Measured: all numbers above. Only expected: nothing is claimed about the cause. Not done: no repair, no key, no other run, no PR. No coding error of the model was found. Checks: format, lints and all tests in release passed; code review: one finding (a lint in the driver), fixed, B1 and B3 unchanged to the byte. Data: `out/sea-air` (not in git).
+
+**In plain words.** The air at ship's height is too dry in every sea region, and the air about one and a half kilometres up is too moist nearly everywhere. That looks like moisture stirred up too high, but the two weather analyses do not agree on the air just above the surface, so our rule, fixed beforehand, says: undecided. In the test column the model does something else than expected: it stirs the lowest 1.3 km like one pot and lets nothing through the lid, while in the detailed simulations small clouds carry moisture up to about 2 km. The bottom still comes out slightly too dry. The cause stays open.
+
+## 2026-12-24 (sea-heat-roughness) — A roughness of its own for heat and vapour over open water: proposal and pass rule (branch `sea-heat-roughness`, worktree `tcm-wt-maps`; stage 1, line 2; stops at the checkpoint)
+
+Plan, pass rule and the SPEC.md draft: `docs/plans/sea-heat-roughness.md`. Tool: `tools/sea_heat_roughness_refs.py` (published formulas and the present law only). **Nothing built, no run, SPEC.md not edited, no default touched.**
+
+- **Proposed, as an option, off:** z₀h = 0.40 ν/u*, z₀q = 0.62 ν/u* (IFS Documentation Cy41r2, eq. 3.26, after Brutsaert 1982): the thickness of the still film of air on the water. ν from the model's own air (temperature, density); the viscosity itself is that of air for every gas.
+- **Why this one:** it has no number with a unit. COARE 3.0/3.5 and CAM 3.0 hold lengths in metres, so they are Earth's. Two other forms without units exist; one is about 9 % off below 10 m/s, the other (Fairall et al. 2003, eq. 35) follows the ship data better inside its range but collapses beyond it (30 m/s, or dense air).
+- **Measured offline, neutral, vapour, against COARE 3.0:** present law 18 % rms off at 1–10 m/s and 53 % at 11–20 m/s; proposed form 3.2 % and 6.5 %. In stratified air the present law lies 0.27 (stable) and 0.23 (unstable) in ln outside the three published laws; the proposed form was **not** computed there, so that part of the rule is blind. The neutral part is not.
+- **Expected, not measured:** exchange at 30 m/s about half of today's; weaker storms; 2 m values over the sea change even for the same air. What Earth does with it is not known.
+- **Against it:** ECMWF replaced this form in 2024 (Cy49r1) by one with waves and a tuning coefficient.
+- **Seen, not changed, no coding error:** the momentum floor 1.5e-5 m is an Earth length (question 248); in light wind and unstable air the present law gives 25–40 % less heat than all three published laws, mostly from the Louis function, which this repair does not touch (question 249).
+- Not opened: Brutsaert (1975, 1982), Zeng et al. (1998), Edson et al. (2013), DeCosmo et al. (1996; abstract only), Louis (1979).
+
+**In plain words.** The model lets high waves carry heat as well as they carry the push of the wind. Really a thin still film of air on the water slows the heat down. The new rule uses that film; it holds in thin and dense air alike. Up to 20 m/s it comes close to what ships measured. It stays switched off, and nothing is built until the rule is accepted.
+
+## 2026-12-24 (sea-heat-roughness-2) — Heat and vapour over open water: the option built, off by default; all but B6 of the pass rule passed; the prediction before any Earth year (branch `sea-heat-roughness`, worktree `tcm-wt-maps`)
+
+`[boundary_layer] ocean_scalar_roughness = "smooth"` (default `"momentum"`), SPEC.md §9.4.2 option text entered (approved by the owner on 2026-12-24 as an option, off; the default line is word for word). Rule: `docs/plans/sea-heat-roughness.md`, frozen before the code (d10da7d). No 3-D run, no default changed, no constant changed after a test.
+
+**Verdict: all but B6 passed; B6 is a recorded miss, which by the owner's decision of 2026-12-24 does not block the sea repair.** (The frozen rule says "Fail: any of them fails"; read by its letter, one missed test makes the whole a fail. The owner decided otherwise, question 250: the limit stays as written, the result stays a miss, and the repair goes on if its remaining tests pass. They passed; A5 has no verdict by the rule.)
+
+| test | limit | measured | |
+|---|---|---|---|
+| A1 vapour, neutral, 1–10 m/s: rms, largest | 5 %, 10 % | 3.2, 5.1 (present law 17.8, 28.9) | passed, not blind |
+| A2 the same, 11–20 m/s | 10 %, 15 % | 6.5, 7.4 (53, 69) | passed, not blind |
+| A3 heat, neutral, 1–20 m/s, largest | 15 % | 8.6 (69) | passed, not blind |
+| A4 heat in stable / unstable air: mean ln distance outside three published laws | 0.10 / 0.10 | **0.027 / 0.031** (0.269 / 0.233) | passed, blind |
+| A4 no state farther out than now by more than | 0.05 | 0.045 (stable, 5 m/s, −5 K); 0.043 (unstable, 5 m/s, +5 K) | passed, barely |
+| A5 at 2–3 m/s | printed | stable up to 0.25 (present 0.08), unstable 0.20–0.41 (0.30–0.54) | no verdict |
+| A6 neutral, 21–30 m/s | 20 %, no fall | 6.8 heat, 10.1 vapour; rises | passed, not blind |
+| B1 off, 30 days over sea, ice, land, mixed cell | bitwise | bitwise, also against the code before the key | passed |
+| B2 five hand-worked states | 1e-12 | below it | passed |
+| B3 stress, u*, layer height, C_D in one step | bitwise | bitwise | passed |
+| B4 energy, water | 1e-6 W m⁻², 1e-9 kg m⁻² s⁻¹ | 7e-9, 4e-18 at 0.1, 1, 10 bar | passed |
+| B5 ice, land, alone and beside water | bitwise | bitwise | passed |
+| **B6 smoothness: largest jump after halving the step** | **0.6** | **0.604 on the first run** | **missed** |
+| C1 similarity, three pressures and gravities | 1e-12 | below it | passed |
+| C2 beside two other forms without units | 15 % | −7.5 to +4.0 % (0.1 bar), −5.7 to +4.9 % (10 bar) | passed, not blind |
+| C3 calm, very stable | finite, < 2 m | largest length 4 mm | passed |
+| C4 30 days, three pressures, calm and 30 m/s | closure as B4 | 8e-9 W m⁻², 2e-17 | passed |
+
+**B6, as it was.** First run: steps of 0.033 K, then 0.017 K; the largest jump of C_H along temperature falls to 0.604 of itself (limit 0.6); of C_E 0.605; along the wind 0.50. The rule is silent on the step: a gap. The present law gives the same 0.604 at the same place, calm air with the sea 0.3 K colder than the air, where the Louis function is steep. It stays a miss; the owner decided it does not block (question 250). The test stays in the code as it ran, with its limit, marked `#[ignore]` with this reason; run with `--ignored` it still fails. So that it cannot hide a new failure, `scripts/regress` (milestone run) and `scripts/night_runs` skip it by its exact name and run it alone through `scripts/known_miss_b6`. That prints the number (0.605, the largest of the four ratios, rounded up) and counts as a failure only if the number is larger than 0.605, or if the test did not run. Checked: the real test alone; exactly one of 45 ignored tests is skipped; with a stand-in for cargo the flag goes up for a worse number, a missing test, a broken build and a failure in another test. The whole milestone run was not made.
+
+**Known property of the present law** (recorded at the owner's request; not caused by this option): over water the Louis stability function is steep in calm, slightly stable air, the sea about 0.3 K colder than the air. The largest jump of C_H falls only to 0.604 of itself when a step of 0.033 K is halved, and to 0.50 with finer steps: continuous, but steep.
+
+Ratio of the largest jump of C_H along temperature after each halving of the step (from 0.13 K), by a script outside the repository:
+
+| law, wind | to 0.067 K | 0.033 | 0.017 | 0.008 | 0.004 | 0.002 | 0.001 |
+|---|---|---|---|---|---|---|---|
+| present, 0 m/s | 0.638 | 0.782 | **0.604** | 0.556 | 0.594 | 0.512 | 0.501 |
+| smooth, 0 m/s | 0.637 | 0.784 | **0.604** | 0.556 | 0.594 | 0.512 | 0.501 |
+| present, 1 m/s | 0.532 | 0.802 | 0.557 | 0.530 | 0.545 | 0.505 | 0.502 |
+| smooth, 1 m/s | 0.526 | 0.803 | 0.556 | 0.529 | 0.544 | 0.505 | 0.502 |
+| present, 5 m/s | 0.566 | 0.533 | 0.505 | 0.503 | 0.503 | 0.500 | 0.501 |
+| smooth, 5 m/s | 0.561 | 0.531 | 0.505 | 0.503 | 0.503 | 0.500 | 0.501 |
+
+### Prediction, written before any Earth year
+Both laws on the gate year's saved hourly air (every fifth hour), ice-free sea, **the air held as it is**. W m⁻²:
+
+| | share of the globe | sensible: present → smooth | latent: present → smooth |
+|---|---|---|---|
+| all open sea | 0.559 | 2.9 → 3.4 (**+0.5**) | 116.3 → 104.0 (**−12.3, −10.6 %**) |
+| 60–40° S | 0.108 | −17.6 → −12.9 (+4.6) | 81.0 → 65.7 (−15.2, −19 %) |
+| 40–20° S | 0.112 | 9.7 → 9.1 (−0.5) | 117.1 → 105.2 (−11.8, −10 %) |
+| 20° S–20° N | 0.217 | 6.9 → 6.6 (−0.3) | 138.7 → 128.0 (−10.7, −8 %) |
+| 20–40° N | 0.073 | 11.7 → 10.6 (−1.1) | 128.1 → 115.3 (−12.8, −10 %) |
+| 40–60° N | 0.040 | −0.3 → 0.2 (+0.6) | 82.5 → 67.8 (−14.7, −18 %) |
+
+- **This option is mostly a change of evaporation, not of heat.** The sea stops drawing 1.9 W m⁻² out of warm air, but in unstable air it also gives 1.4 less. The 3.6–5.7 W m⁻² named in entry (20) belong to laws that also give more heat in light wind; that part sits in the Louis function (question 249).
+- **Rain of the globe:** evaporation over the open sea alone falls by 6.9 W m⁻² of the global mean, 0.24 of 3.40 mm/day (−7 %). Water in coastal cells was not computed; scaled alike it adds 1.2 W m⁻² (0.04 mm/day). Rain must follow evaporation, so −7 to −8 % with the air held.
+- **Caveat:** the air will answer. With less evaporation it gets drier, which draws more vapour, so the real fall should be smaller; how much is not known. The present law rebuilt offline gives 116.3 where the model saved 121.5.
+- **For the storm line** (neutral, 10 m, 300 K; the present law has C_H = C_E = C_D, ratio 1 at every wind):
+
+| wind [m/s] | 10 | 15 | 20 | 25 | 30 | 35 | 40 |
+|---|---|---|---|---|---|---|---|
+| C_H/C_D, smooth | 0.79 | 0.69 | 0.62 | 0.57 | 0.53 | 0.49 | 0.46 |
+| C_E/C_D, smooth | 0.82 | 0.71 | 0.64 | 0.59 | 0.54 | 0.50 | 0.47 |
+
+  The potential-intensity map keeps its fixed 0.7. Resolved storms are expected to weaken; storm counts of the frozen Earth will not carry over.
+
+**Limits of the option:** the viscosity is that of air for every gas (C_H about 1.5 % off in CO₂, 5 % in H₂); in light wind and unstable air still too little heat; nothing measured beyond 20 m/s.
+
+**Checks.** `scripts/check` in release: OK (533 passed, none failed; 45 ignored, B6 among them). `scripts/regress --against origin/main` (3ff7b6b) with the key off: PASS, six cases, 1 and 3 threads, every file identical. #160, merged afterwards, changes no model code.
+
+Reproduce: `cargo test --release -p toyclim-core --lib ocean_`; `tools/sea_heat_roughness_refs.py a4 <folder of NOAA's COARE code> | predict K N | predict-report N | storms`.
+
+**In plain words.** The new rule for the sea is built and switched off. It passed every test but one. That one asked whether the exchange changes smoothly; it missed by a hair, and today's rule misses it in the same place by the same amount. The larger news: the option mainly changes evaporation and hardly the heat. With today's air held fixed the open sea evaporates about a tenth less (−12.3 W m⁻²) and gives off hardly more warmth (+0.5 W m⁻²). So it does not bring the missing warmth over the sea. With less evaporation comes less rain, perhaps up to 7 or 8 per cent less on the globe.
+
+## 2026-12-24 (land-soil-resistance, 3) — Drying bare soil: built on its branch, not in main; column test NOT PASSED ("undecided"); owner: off, no Earth year
+
+Key `[surface.land] soil_evaporation = "drying_layer"`. **Scheme, key and tests live on branch `land-soil-resistance` (98ed5c6) only; they are not in main.** Rule, code notes, result and diagnosis: `docs/plans/land-soil-resistance.md`, sections 7, 10 and 12–14. No 3-D run, no constant changed, one reading.
+
+| part | measured | limit | |
+|---|---|---|---|
+| A off is bitwise the same | identical: six cases, 1 and 3 threads, against 3ff7b6b; the three with surface tiles again on the final build | bitwise | pass |
+| B water and energy | ≤ 1.1·10⁻⁹ W m⁻², ≤ 6·10⁻¹⁷ kg m⁻² s⁻¹; 15 min against 1 h ≤ 0.24 % | 10⁻⁶, 10⁻⁹, 2 % | pass |
+| C1 FAO-56 Example 31 | within 0.005 mm on ten days | 0.05 | pass |
+| C2 share of potential | largest difference 0.0025 | 0.03 | pass |
+| C3 limits, C4 vapour alone | exact; 0.1 % | 2 % | pass |
+| D0 day 1 held wet, model / lysimeter | 7.99 / 4.28 mm = 1.87 | 0.80–1.20 | **missed** |
+| D1 days 1–6 | 15.09 / 12.00 = 1.26 ± 0.07 | 0.83–1.17 | **missed** |
+| D2 days 1–2 | 9.61 / 6.45 = 1.49 ± 0.07 | 0.83–1.17 | **missed** |
+| D3 days 5–6 | 1.77 / 2.56 = 0.69 ± 0.10 | 0.71–1.40 | **missed**, within its error |
+| D4 daily rms, against today's bucket | 1.26 / 2.14 mm | not above | met |
+| E dry land, evaporation / rain | 1.000 / 1.000, no runoff | −0.02 | pass |
+
+- **Verdict by the rule: undecided**, because the control D0 missed. That counts as not passed. Had D0 been met, D1 and D2 would have made it a fail. Today's bucket on the same days: days 1–6 1.69–1.88 times the measured, days 5–6 2.2–2.5 times.
+- **Why D0 missed (limits fixed first):** mainly the measured soil was not at the potential rate on day 1 (2.53 of the 3.69 mm gap). FAO-56's upper limit for wet bare soil is 6.82 mm; the model gives 1.17 times that, the lysimeters 0.63. Of the model's own terms none stands out; the roughness counts, 1–10 mm moves the wet rate by ± 1.2 mm. So the control asked the wrong thing; the choice was mine.
+- **Record, not judged:** heavier soils of FAO-56 give days 1–6 1.31 and 1.38, days 5–6 0.83 and 0.96; liquid path alone 1.14 and 0.45; vapour path alone 0.18 and 0.28.
+- **Faults in the new code found by its own tests, no constant changed:** (1) the store went below zero by rounding (−2·10⁻¹⁵); rain, melt and dew are now added up directly. (2) Dew was decided by the skin at the start of the step, and an empty store lost 0.002 mm; it is now decided by the sign of the flux. (2) stopped the first start of D before it printed a number.
+- **Code review (medium), after the verdict:** three faults mended: no dew on ground without any water; a store too small for one step could be overdrawn (the keys now need TEW − REW ≥ 3 kg m⁻²); the viewer did not find a map of the bare ground. The numbers of D are unchanged to the last printed digit.
+- **Weather input:** FAO-56's longwave is 18 W m⁻² above the 7381 measured values; not corrected, as fixed before. It explains 9 % of the gap of D0.
+- **Finding, not repaired (question 265):** with the land's default roughness (0.1 m) a wet bare soil evaporates 16.8 mm a day in this weather, 2.5 times FAO's upper limit; the sources read give bare soil 0.01–10 mm. In the 3-D model the air would damp this; not measured.
+- **A fault in the input, found by the review after the verdict:** the sunlight in the site's weather file of 2011 does not follow the lysimeters' own (correlation 0.14; 1.00 in 2016 and 2019). It spoiled the cloud factor of the longwave for 4 of the 11 wettings; the absorbed sunlight was right. D is not run again. Without 2011 the printed numbers give D0 1.74, D1 1.39, D2 1.54, D3 0.87: D0 is still missed, the verdict stays, and so does the diagnosis (0.61 instead of 0.63 of FAO's limit). Section 17 of the plan.
+- **Owner's decision, 2026-12-24:** off, recorded as not passed, no Earth year; the code stays on its branch, only the plan with its results, the tools and the diagnosis go to main; no soil line in SPEC.md.
+- **On the control test:** no scheme that lets wet ground evaporate at the potential rate could have met D0, because the lysimeters' surface was at 0.63 of that rate on the first day. (At FAO's upper limit, 6.82 mm, the ratio would be 1.59; the rule allowed 1.20.)
+- **For the record:** the model's wet rate, 1.17 times FAO's limit, sits at the edge of the band (0.8–1.2), with the formula longwave 18 W m⁻² too high on the input side. No action.
+- **Not done:** no Earth year. On the branch, prognostic vegetation and dry models are refused with the key. The plants' part waits for the vegetation work.
+
+**In plain words.** The new formula lets bare soil dry the way a crust forms, and it follows the measured days clearly better than today's bucket. But it did not pass the test we wrote down: it lets out too much in the first two days. The test's own control also failed, mainly because the real soil was already drying on the first day. So the test cannot settle the matter, and the repair stays on its branch, outside main.
+
+## 2026-12-24 (cloud-water-limit) — A better limit for the cloud water, fixed blind: proposal (stage 1, line 5)
+
+Proposal and pass rule: `docs/plans/cloud-water-limit.md`. Checkpoint: nothing in the model, `docs/tuning.md` or SPEC.md
+changed; no run made or opened. Tools: `tools/cloud_water_obs.py`, `tools/cloud_water_ccic.py` (observations only).
+
+**Blind?** Yes for the present default and for #65: nothing of them was seen. One leak: a text search printed line 276 of
+`docs/tuning.md` with the cloud water of an old default (November 2026). It is quoted in the plan, section 1. After it
+the ice rule was made stricter, not looser.
+
+**Found.** Cloud_cci sees liquid only from above and by day. The microwave sees all liquid in the column at all hours,
+but only over sea, and it cannot separate cloud water from rain. Annual means, sea with little rain, g m⁻², microwave /
+Cloud_cci: 40–60°N 92.7 / 60.1; 15–40°N 53.1 / 32.7; 15°S–15°N 50.0 / 28.2; 15–40°S 65.4 / 38.5; 40–60°S 83.7 / 76.4.
+Over rainy tropical sea: 97 / 17. Ice, two products: a factor of 2.3 to 3.1 apart.
+
+**Proposed (E4n).** Liquid in five sea regions with little rain, each alone within a factor of 1.34 to 1.42 of the
+middle of the two products; the worst region counts; limit 1. Two brackets must hold as well: liquid over rainy sea, and
+ice. Expected, not measured: how any model run scores. Not done: the reading script; MAC-LWP itself (needs an account).
+
+**Added the same day: reviewed and frozen.** A second person, also blind, got identical tables and said "adopt with
+changes". The coordinator ruled 259 yes, 260 accept, 261 no. No number changed. Texts corrected and all choices closed
+(plan, section 8). `docs/tuning.md` is untouched until the owner decides. Script `tools/cloud_water_limit.py`, tested on
+made-up fields only: pass, fail, narrow fail and undecided come out as written. From the code alone, the diagnosing and
+the carrying cloud scheme write the same quantities, so a reading is possible (plan, section 7). No run was read.
+Correction: the monthly mean rain overstates the rain water by a factor of 1.4–1.6, not "a little".
+
+**In plain words.** The old limit compared all water in the model's clouds with what a satellite sees from above. The new
+one uses two kinds of satellites where both work, and lets the model be off by no more than they leave open. Water wrong
+by a factor of 2 fails there. This covers 16 % of the tropical sea and two thirds of the Southern Ocean belt. Where it
+rains, and for ice, only wide bounds are possible.
+
+## 2026-12-24 (ladder-sea) — The Earth ladder, step 1: prepared, not started (branch `ladder-sea`, worktree `tcm-wt-maps`)
+
+Sheet: `docs/plans/earth-ladder.md` (coordinator's branch, c8f2faf). No run of the year was made; it waits for the coordinator's go.
+
+**Case.** `cases/bench/ladder/gate_sea_t42.toml` = the control's `cases/bench/q141/gate_budget_t42.toml` plus `ocean_scalar_roughness = "smooth"`, length 2922 days, climatology and weather stream from day 2556.75, and the description. The resolved configuration of the smoke run beside the control year's `meta.json`: the key, the length and the description differ, nothing else.
+
+**Binary.** Commit 2f0b206c6131, `out/ladder/sea/bin/toyclim_ladder_sea`, sha256 7762c585cbe85353f8472ddbe8cae5781e60106a7c47842548a7638ff1e6c133. The model code is that of main after #161.
+- **Key off = the control:** three days from the gate's restart, the control's case. Every array, the diagnostics table and the restart are the same bytes as the control binary's three-day run (614 files; only the commit in `meta.json` and a new entry `end_day` in two budget headers differ, and one new map is written). Against the control year itself: 37 station files, 26 weather files and the three daily rows of the diagnostics table are the same.
+- **Key on:** two days, exit 0, the same kinds of files, no non-finite value except in the monthly maps of months the two days do not hold.
+
+**Scoring script** `tools/ladder_sheet.py`, self-test `tools/test_ladder_sheet.py`; ranges of years 2–6 in `docs/plans/earth-ladder-ranges.json`, computed before the run. Rain, evaporation, net balance and runoff come from running totals (rain of the globe: range 0.016 mm/day). The others come from 73 snapshots a year, so their ranges are rather too wide. The surface heat split, the net heat into the sea, the 35 stations, the 10 m state and the storms were never saved by single years: "range not known".
+- *Control against itself:* every change 0.
+- *Two years 7 of the same model* (viewer year and control): no finding, three rows "marginal" (cloud water, liquid, August snow). Of the rows without a range: latent heat of the open sea 0.5 W m⁻² apart, net heat into it 0.5, single 10° bands up to 11.5.
+- *The first rain form* (years 8–9): the numbers on record come back: heat budget 173.9, 72.5, 10.2, 90.2 W m⁻²; driest class 181 mm/yr; India 24.3 mm/day.
+
+**The coordinator's arithmetic for the net heat into the sea is right:** +11.7 W m⁻² over the open sea (+11.8 from the rounded numbers), +6.6 over the globe. By band: 60–40° S +10.6, 40–20° S +12.4, 20° S–20° N +11.0, 20–40° N +13.8, 40–60° N +14.1; least 0–10° N +7.5 and 60–50° S +6.2, most 10–20° N +17.2.
+
+**To know when reading:** the predicted net heat holds only the two turbulent fluxes; the real change also holds the radiation at the surface, which the clouds change (in the rain pair −5.2 of +0.2). The sheet prints that part beside r. The split of r moves the control's hourly air by the difference of the monthly means at the lowest level (about 60 m), not at 10 m; what is left over is named "rest" (−1.9 of −9.3 in the rain pair).
+
+**Two repairs of the scoring script during the run (review ordered by the coordinator).** Found while year 8 was being computed; nothing of `out/ladder/sea/years` had been opened, read or scored. Prediction, limits and ranges stay as they were.
+1. *The first half day of a window was lost.* The control's window starts on day 2191.5, its diagnostics table on day 2192.0; the script took that first row for the start and still divided by the whole year. The start now comes from the last row of the run it continues (the gate, day 2191.5). The script stops if that day is not the window's start, if the totals do not carry on, or if a day lies outside the table. The viewer year had the same fault; years 2–6 did not, so every range is unchanged. The two equal years lost the same half day, so their differences move by less than 0.0001.
+
+| every step | control, before | after | viewer year, before | after |
+|---|---|---|---|---|
+| rain, globe, mm/day | 3.39466 | 3.39893 | 3.40589 | 3.41016 |
+| evaporation, globe, mm/day | 3.39473 | 3.39919 | 3.40756 | 3.41202 |
+| net balance at the top, W m⁻² | 2.648 | 2.662 | 2.605 | 2.619 |
+| net surface, W m⁻² | 2.640 | 2.660 | 2.501 | 2.521 |
+| runoff, mm/day | 0.25689 | 0.25715 | 0.25621 | 0.25647 |
+
+   For r of the rain it is worth 0.015 (0.0043 of 0.28 mm/day). No other row of the control moved.
+2. *The heat into the sea in parts.* New rows for the open sea: sunlight (control +197.8 W m⁻²), longwave (−62.5), melting of falling snow (−0.08); with latent and sensible heat they add up to the net. Section 4 prints the change by part, and r for the global mean too (+6.6).
+
+Tests added: a table that starts half a day late, five other tables or days that must be refused, and the saved control itself (3.39893; the first version gives 3.39466 and fails). Control against itself: every change 0 again.
+
+**Uncertainty of the prediction, to be said beside r:** offline, the law gives about 5 W m⁻² less latent heat than the model saves on the control, about 4 with the new law (review). So −12.3 may be off by the order of 1 W m⁻², 0.1 in r.
+
+**In plain words.** Everything for the first step is ready and checked, and nothing has been started. The new program with the switch off repeats the old Earth to the last digit. The table that will read the result was tried on years whose answers were known, and it gave them back.
+
+## 2026-12-24 (cloud-brightness) — Why are today's clouds bright enough with too little water? Not the cover, not the law; droplet size undecided; the rest is not understood (question 263; branch `cloud-brightness`)
+
+A measurement on saved output: no model run, no change, no repair. Plan with limits, committed before any number (ff647d0): [docs/plans/cloud-brightness.md](plans/cloud-brightness.md). Tool: `tools/cloud_brightness.py`; output `out/cloud-brightness/reading.txt` and `.json` (not in git). The E4n verdict is not touched; its water is an input.
+
+**Checked first, from the code:** the water written out is the water the radiation sees, in both runs. That is not the reason.
+
+**Verdict by the plan, today's clouds, five seas with little rain.** "Share" is how much of the gap left by the missing water (liquid and ice) a factor fills.
+
+| factor | 40–60° N | 15–40° N | 15° S–15° N | 15–40° S | 40–60° S | over all |
+|---|---|---|---|---|---|---|
+| cloud cover | −0.16 ± 0.08 | −0.15 ± 0.05 | −0.06 ± 0.07 | −0.14 ± 0.04 | −0.16 ± 0.08 | **not the cause** |
+| optical-depth law of liquid | 6 % at 10 µm | same | same | same | same | **not the cause** (from the code) |
+| droplet size | 0.14 ± 0.22 | 0.15 ± 0.18 | 0.25 ± 0.30 | 0.17 ± 0.14 | 0.18 ± 0.22 | **undecided** |
+| ice crystal size | −0.28 ± 0.37 | −0.14 ± 0.17 | −0.11 ± 0.15 | −0.08 ± 0.11 | −0.28 ± 0.41 | not |
+| the region is in truth too dim | 0.00 ± 0.22 | 0.34 ± 0.20 | 0.26 ± 0.32 | 0.53 ± 0.18 | −0.03 ± 0.22 | undecided; at least a part in 15–40° S |
+| the rest, H | 1.19 ± 0.48 | 0.77 ± 0.31 | 0.65 ± 0.44 | 0.51 ± 0.24 | 1.20 ± 0.51 | **at least a part; not understood** |
+
+(Clear-sky reflection: 0.01 to 0.11, not.)
+
+- **The cover works the other way.** The model has less cloud than observed in all five seas (0.37–0.74 against 0.59–0.89 by CERES; Cloud_cci by day 0.47–0.85, CALIPSO 0.61–0.87). Few clouds and little water should both make it dimmer. Each satellite counts cloud differently, but none of the three comes down to the model's value except Cloud_cci in the tropics (0.474 against 0.475).
+- **Droplets:** the model has 10 µm everywhere; Cloud_cci sees 12.2 to 14.5 µm over these seas. Smaller droplets are brighter, so the direction is right, but satellite products spread by half their mean.
+- **"Not understood" is the plan's own word:** the observed H as a remainder (0.18–0.23) is 2.6 to 3.1 times smaller than the unevenness Cloud_cci itself shows (0.54–0.63); the limit was 1.5.
+- **Overlap** makes no difference: with maximum or random instead of the model's overlap the ruler gives 1 to 2 % less or more.
+- **"The right shortwave effect" is a global mean, not true sea by sea** (W m⁻², model / CERES): 40–60° N −62.1 / −62.0; 15–40° N −37.2 / −47.8; tropics −31.7 / −37.2; **15–40° S −28.0 / −47.7**; 40–60° S −69.2 / −68.6. The rainy tropical sea is too bright and makes up for part of it: −55.9 / −47.0. (These are free of the 6-hourly sampling of the sun; see the review below.)
+
+**Added after the reading, without weight in the verdict** (`after.txt`): the same split with Cloud_cci alone as the yardstick, whose cover, water and optical depth belong together.
+- **Inside the cloud, today's optical depth agrees with the satellites:** log mean 7.7 / 4.4 / 3.2 / 4.5 / 8.2 in the five seas (order of the table; cloud thicker than 0.3), Cloud_cci 7.3 / 4.5 / 4.4 / 4.4 / 7.4, CERES 6.8 / 3.6 / 2.8 / 3.7 / 7.2.
+- Then H is nearly the same in model and observation (0.38–0.48 against 0.37–0.44): nothing is left to explain by it. What fills the gap is optical depth per gram of liquid: 0.159 m² g⁻¹ in the model, 0.096–0.111 in Cloud_cci (0.40 to 0.68 of the gap). That holds the droplet size and the way the product averages; it cannot be split further here. Cloud_cci computes its water from optical depth and radius, so this is not independent.
+- So the large H of the judged reading comes, at least in good part (likely, not shown), from the yardstick: the microwave liquid and the ice with snow hold about twice the optical depth that the satellites see.
+
+**#65 beside it:** its water gap is small or zero, so its shares say little (error larger than the share nearly everywhere). Two things stand out: it is too bright at 40–60° (−70.5 and −76.2); and its water sits in too little of its cloud. 10 to 17 % of its cover in the tropics and subtropics holds no water at all, only 0.29–0.33 of the sea there has cloud thicker than optical depth 0.3 (cover 0.42–0.49), and that cloud has about twice the optical depth the satellites see (log mean 6.7–8.2 there, 13.5–15.6 at 40–60°).
+
+![Shares of the water gap, cloud effect and optical depth](figures/cloud_brightness.png)
+
+*Figure, opened.* Left: cover and ice crystals lie left of zero, droplets around 0.15 to 0.25 with bars across the limits, the rest far right. Middle: today's clouds (blue) lie on CERES (black) at 40–60° and clearly left of it at 15–40° S. Right: blue lies close to the two satellites; #65 (orange) lies far right of them in all five seas.
+
+**What an independent reader could object to:** (1) the ruler is an even, non-absorbing cloud, not a radiation calculation; (2) annual means are combined, with satellites that see the clouds only by day; (3) one year (2007) of radii; (4) the error of the cloud effect, 5.9 W m⁻², is that of a single 1° cell and month and widens the bars; (5) the part with Cloud_cci alone was added after the result was seen; (6) the limit of 0.3 for a cloud that a satellite sees is ours.
+
+**State.** Measured: all numbers above. Only expected: where "likely" is written. Not done: no swap of single factors in the model's own radiation, no run. No coding error found. First print of the tool stopped at its own check, because it had taken one irregular snapshot too many (74 instead of the 73 of E4n); corrected before the other regions were seen.
+
+**Code review, three findings, all right and corrected:** (1) the saved fluxes are sampled every 6 h, so sunlight along a latitude is uneven; free of that, no word for a single factor changes and no share moves by more than 0.02 (`reading_corrected.txt`; the table is the plan's own form). (2) The first text said #65's cloud was almost transparent at low latitudes; that number came from an arbitrary floor for cover without water. It is now taken over cloud thicker than 0.3, and says the opposite. (3) The plain words named the droplets as a cause; the verdict does not. Checks: format, lints and all tests in release passed.
+
+**In plain words.** Our clouds hold too little water and also cover too little of the sea. They still reflect about the right amount in the stormy seas because each gram of water in them counts for more light than the satellites' own numbers give. Our droplets are smaller than the ones satellites see, which would work that way, but this reading cannot show that it is the reason. In the southern subtropics our clouds are simply too dim, by about 40 %, and too bright clouds in the rainy tropics hide part of that in the world average. How much is due to the droplets cannot be settled yet, since the satellites themselves disagree on how much water there is.
+
+## 2026-12-24 (bare-ground-roughness) — The land's roughness of 0.1 m on bare ground: matters for the desert's heat, not for the day-night range (question 265; branch `soil-records`)
+
+Method and limits first: `docs/plans/bare-ground-roughness.md`. Tool: `tools/bare_ground_roughness.py`. Saved gate year and offline arithmetic only; nothing run, nothing changed, no value proposed.
+
+- **Every land cell of the frozen Earth has 0.1 m for wind and 0.01 m for heat**, forest, desert and ice sheet alike; there is no map. Bare or sparse ground is 15.7 % of the land without ice sheets.
+- **Heat of the land: relevant.** With 10 mm (heat 1 mm) and everything else held, three desert cells (Riyadh, Tamanrasset, 24° N 10° E) give 147 W m⁻² less by day, take 12 less at night, −40 over 24 hours; −5.7 on the land mean (limit 1.4). If the skin may answer: −17 and −2.4. **The sign is the unhelpful one**: the land already gives too little sensible heat.
+- **Day-night range: not relevant in this estimate.** +0.13 K at 2 m (limit 0.3; missing: 3 K). The skin would swing 4 K more, but the 2 m temperature then lies closer to the air above. The air is held; with less heating by day it could turn the sign. Only a run could tell.
+- **Exchange coefficient for heat**, neutral, at 10 m: 5.0, 2.5, 1.5 · 10⁻³ for 100, 10, 1 mm.
+- **Published:** bare soil 0.01–10 mm (Meier et al. 2022), desert plots 0.02–8.7 mm (Prigent et al. 2012), "desert" 13 mm for wind and 0.13 mm for heat (ECMWF Cy43r1). For wind, hills speak for more on a cell of 300 km (an effective value up to dekametres in mountains, ECMWF Tech. Memo. 427), and the model has no other drag from unresolved relief. For heat that argument does not hold. **So the one-sided point is the heat roughness, 10 mm in the model.**
+- **The first way missed its own closure** (flux 14 % low by day, 7–9 W m⁻² at night): the saved 2 m values belong to the air after the step, the flux to the air before it. A second way, fixed after those numbers were seen, uses the saved flux and stress; its check is met at all three cells. Both give the same reading.
+- **Known limitation, added to the list of 2026-12-20** (owner, 2026-12-24; evidence only, Earth stays frozen): one roughness for all land, too rough for heat on bare ground (15.7 % of the ice-free land).
+- **Seen beside it:** `docs/tuning.md` calls `z0_ice` "sea-ice and snow roughness"; the code uses it on sea ice only, snow on land keeps 0.1 m. Reported, not changed.
+
+**In plain words.** The model gives a sand desert the same roughness as a forest. That makes the desert hand too much heat to the air for a given temperature difference. A smoother desert would have a hotter ground, but the day-night difference of the air near the ground would hardly change as far as we can tell without a run.
+
+## 2026-12-24 (snow-roughness) — Snow on land keeps the land's roughness: a gap, not a decision; it explains little of the known errors, but much on the ice sheets (question 275; branch `snow-roughness`, worktree `tcm-wt-veg`)
+
+Order: coordinator, 2026-12-24; saved gate year and offline arithmetic, no run, no repair. Method, limits and all tables: `docs/plans/snow-roughness.md` (limits committed before any number, ea438ac).
+Tools: `tools/snow_roughness.py`, `tools/forest_share.py`; they use `tools/bare_ground_roughness.py` and `tools/bare_ground_share.py`, copied unchanged from PR #163.
+
+**History.** SPEC.md §9.4.2 asks for 1 mm on "sea ice and snow". P1 (afd2b87) built it for sea ice; P2 (1c63287, 2026-11-16) brought snow on land and left 0.1 m. Nowhere recorded as a choice, no test looks at it. A gap.
+
+**Options read:** (a) as now; (b) ice sheets and open snow 1 mm, forest unchanged; (c) all snow 1 mm, as SPEC.md's words read. Forest by the Copernicus map 2019, since the gate has no vegetation.
+- **The exchange:** with 1 mm the drag is a third and the heat exchange 0.37–0.39 of today's, on all three kinds of ground, neutral and at the quartiles of the winter's stability (94–98 % of the states are stable).
+- **Known errors, share explained at most, (b) / (c):** heat taken from the air north of 50° N (45 W m⁻² off) **7 / 15 %**, half of (c) from snow on forest; nights at the 35 stations (0.9 K) **5 / 6 %**; daily range (3 K) **0.3 / 0.6 %**.
+  By the limits fixed first all are **minor** (< 20 %), all in the right direction.
+- **Ice sheets:** the air would lose 15–17 W m⁻² less, about half of today's; the snow 3–4 K colder in the year mean, 6 K in the Antarctic winter. Upper values: the air is held. No reference was read there.
+- **All land:** +2.8 / +3.5 W m⁻² in the sensible heat, −0.6 / −0.9 in the latent.
+- **Sign:** colder snow and less heat drawn from the air, at every station and in every region: the advisor's guess is confirmed.
+- **Checks:** met at all 11 snow stations. The code review found three faults in the tool (humidity of the station air, its law, melting snow); mended, no verdict changed. The map's first closure was met for Greenland only (one time of day; the air after the step). A second one, for snow only and with the station factor 1.13, was written after the first numbers were seen; met
+  in all four regions. Without the factor Antarctica would miss it by 1 W m⁻².
+- **Sources:** snow without melting 0.004–6 mm (Gromke et al. 2011; Brock et al. 2006); ECMWF 1.3 mm for open snow, but the forest's own roughness for snow under trees. So 1 mm is right in the open and wrong under trees; (c) is not advised.
+
+**In plain words:** Snow is smooth, and the plan says so, but the model treats snowy land as rough as fields. This was overlooked when snow was added, not decided. Making open snow smooth would hardly mend the known errors in Siberia
+and Canada or the warm nights. It would matter on Greenland and Antarctica: the snow there would be some degrees colder and take about half as much heat from the air. Under trees the plan's number would be wrong.
+
+## 2026-12-24 (ladder-sea, 2) — The Earth ladder, step 1: the year with the new sea formula (branch `ladder-sea`)
+
+**For the owner, first:**
+1. **Rain fell by 3.5 %, not by the predicted 7 to 8 %** (3.399 → 3.281 mm/day, −0.118 against −0.28; r = 0.42). It is still 22 % above GPCP; before, 26 %.
+2. **The open sea takes up 0.9 W m⁻² more heat, not 11.8** (10.3 → 11.2; r = 0.08). Two equal years differ by 0.5, so this change is small and its year-to-year range is not known.
+
+The full sheet as it came out: [docs/plans/earth-ladder-step1-sheet.md](plans/earth-ladder-step1-sheet.md) (d9f46db; script frozen at 0281e4b). Run: binary 2f0b206, days 2191.5 to 2922, exit 0 on 2026-12-24 at 16:06, 18 000 s, no warning. Year 8 beside the control's year 7. One year each; no tuning, no default changed.
+
+**A, must hold: all met.** Closure of the air 0.019 W m⁻², of the water 4.5·10⁻⁷ mm/day, humidity fixer 0.130 % per day, storm index 1.44, Courant number spectral 0.732, vertical 0.709.
+
+**Section 4, the readings fixed before the run**
+
+| | change | predicted | r | reading |
+|---|---|---|---|---|
+| rain, globe, mm/day | −0.118 (range of years 2–6: 0.016) | −0.28 | 0.42 | the air makes up part of it |
+| latent heat, open sea, W m⁻² | −4.6 | −12.3 | 0.38 | the air makes up part of it; range not known |
+| net heat into the open sea, W m⁻² | +0.9 | +11.8 | 0.08 | the air makes up most of it; range not known |
+| the same over the globe, W m⁻² | +0.50 | +6.6 | 0.08 | as above |
+
+The prediction may be off by the order of 1 W m⁻², 0.1 in r: offline, the law gives about 5 W m⁻² less latent heat than the model saves (from a full year), about 4 with the new law (from the reviewer's two-day smoke run only). An error of 0.1 in r changes none of the four readings. The coordinator expected r of the rain between 0.25 and 0.75.
+
+**What explains r** (open sea, W m⁻², up). The new law on the old air takes 12.6 off the latent heat, as predicted. The changed air gives back: humidity +6.3, wind +1.4, temperature +0.5; rest −0.4. Real: −4.6. The lowest level is drier by 0.25 g/kg (FINDING). For sensible heat: law +0.6, temperature +1.5, wind +0.1, rest +0.2; real +2.4.
+
+**Net heat into the open sea by part** (down): latent +4.6, sensible −2.4, longwave −2.3, sunlight +0.9, melting of falling snow −0.01. So the smaller loss by evaporation is mostly spent on more sensible and longwave loss. Single 10° bands move by −7.6 to +10.2, two equal years by up to 11.5.
+
+**Warmth of the air:** 3.4 W m⁻² less latent heat; more sensible heat pays 50 % of it, less loss by radiation 52 % (sunlight takes a little back). Both of the expected ways happen, about equally.
+
+**Other changes beyond the range**
+- FINDING (more than twice the range): low cloud −0.009; cloud water and ice −1.1 g m⁻²; rain over the sea −0.11 mm/day; humidity at 850 hPa −0.15 g/kg (toward ERA5); temperature at 850 hPa −0.24 K (away from ERA5, already too cold); sea minus air at 2 m +0.10 K.
+- Marginal: net balance at the top +0.70 W m⁻² (2.66 → 3.36, away from CERES 1.02); net surface +0.59; cloud cover −0.006; liquid; ice.
+- Within the range: land temperature, all land rain (−0.14 mm/day), driest class (−10 mm/yr), India (+1.8 mm/day), outgoing longwave, albedo, cloud effects, map and zonal correlation of rain, rain belt, jets.
+- Heat fluxes over the sea move toward NOCS in every band, sensible and latent; only the sensible heat at 20–40° N gets there (13.1 against 13.2). Tropical storms 19 → 13, for information only.
+- No row of P4 or P5 changed between pass and fail.
+
+**Not shown by this year.** Why the lowest air is drier is not separated here; *a guess:* less evaporation dries it, which then draws evaporation up again. Why clouds thin a little is not known. How a coupled sea would drift was not run; the net heat changes far less than feared, but that is one year with a held sea surface.
+
+**How the reading went (openly).**
+- My first measuring loop numbered the three parts of the hourly air 1 to 3 instead of 0 to 2, which would have left out one sample. Seen before any value was looked at; the wrong part and the table made with it are set aside in `out/ladder/misnumbered/`, unread, and the measuring was repeated. The script was not touched. The sheet was made once.
+- The top and the surface changed by different amounts (+0.70 and +0.59). Checked after the sheet: in the gate's years 2–6 the two differ by −0.13 to +0.23 W m⁻², so 0.11 is ordinary.
+
+**In plain words.** The new formula lets the sea evaporate less. By itself it would have cut the world's rain by 7 to 8 %, but the air over the sea became drier, and dry air pulls more water out of the sea. So a bit less than half of the cut remains: 3.5 %. The rain is closer to what is observed, but still about a fifth too much. The sea gains little extra heat, because what it saves on evaporation it mostly loses as warmth and heat radiation. Nothing broke, and nothing is switched on; that decision is the owner's.
+
+## Open questions for the owner
+
+**Cloud-water limit, blind proposal (2026-12-24, `cloud-water-limit`; plan `docs/plans/cloud-water-limit.md`):**
+- **259. Adopt E4n as the cloud-water limit?** The old E4 would stay in `docs/tuning.md` for the record.
+  *Recommended: yes, before anything is read again.* **Coordinator, 2026-12-24: yes, frozen;
+  `docs/tuning.md` changes only by the owner.** Whether #65 is judged once more is a separate question.
+- **260. Accept wide bounds over rainy sea and for ice?** The satellites cannot do better there. The other choice is to
+  leave both out; then too much ice or too much water in tropical rain clouds would go unseen. *Recommended: accept.*
+  **Coordinator, 2026-12-24: accepted.**
+- **261. Fetch the published microwave climatology (MAC-LWP) as well?** It needs a free NASA account, which only the owner
+  can open. Its source data and correction are already used. *Recommended: no.* **Coordinator, 2026-12-24: no.**
+
+**For the owner's decision of 26 December (coordinator, 2026-12-24; nothing of it is started):**
 - **Order of work (questions 146, 237).** (a) *Recommended by coordinator and advisor:* repair first, one change at a time, the tuning afterwards as a decision of its own; weeks. Stage 1, offline and single-column: longwave of dry air and doubled CO₂ (four-part pass rule fixed before the fit), and what is chosen under 238 and 239. Stage 2: gate years, one change per step, the two rain forms last, each judged again by the unchanged rule. (b) Tune now with the present physics; a second tuning after the repair. (c) Leave Earth frozen and work on the planets only.
 - **238:** separate roughness for heat over the sea (changes SPEC.md §9.4.2). **239:** resistance of drying soil, judged on bare and sparse land only; the plants' part waits for the vegetation milestone.
 - **149, not urgent:** a better definition of the cloud-water limit E4, and whether #65 may then be judged once more on its saved year (not blind).
@@ -12107,11 +12550,31 @@ Branch `lw-dry-repair`, 8469c62, plan 10.13 and 10.14; settings of each round co
 Latest ruling each; history in [open-questions.md](progress/open-questions.md), closed ones in
 [closed-questions.md](progress/closed-questions.md).
 
+247. **The form and its pass rule** (for the coordinator; entry "2026-12-24 (sea-heat-roughness)"). Is the smooth-surface form accepted, and the rule of `docs/plans/sea-heat-roughness.md` section 4? *Recommended:* yes. To decide with open eyes: a limit of 5 % on every single wind would be missed at 3 m/s (−5.1 %), so the rule uses the paper's own statistic (rms); this was known when it was written.
+     **Ruled 2026-12-24 (coordinator): form and rule accepted and frozen**, without a planet key for the viscosity; the error in CO₂ (1.5 % of C_H) and H₂ (5 %) is a limit of the option.
+248. **The least roughness for the wind's push, 1.5e-5 m, is an Earth length** (for the owner, not urgent). Sources use 0.11 ν/u*, ten times more at 0.1 bar. It changes momentum, which this repair must not. *Recommended:* record it; no change now.
+     **Ruled 2026-12-24 (coordinator): recorded, for the owner, later.**
+249. **Too little heat in light wind and unstable air** (for the coordinator). The Louis function, not the roughness, is the larger part. *Recommended:* record it as a limit of this repair; no second repair in this line.
+     **Ruled 2026-12-24 (coordinator): recorded as an open item under 238;** this repair removes only a part.
+250. **Does the miss of B6 count?** (for the owner; entry "2026-12-24 (sea-heat-roughness-2)".) The smoothness test of the new sea rule gave 0.604 against a limit of 0.6. The rule had not said which step to use; today's law gives the same number at the same place, and with finer steps both come to 0.50. **Coordinator, 2026-12-24:** recorded as missed, not turned into a pass afterwards.
+     **Decided 2026-12-24 (owner): it does not block the sea repair, if the remaining tests pass.** The limit stays as written, the result stays a miss. Reasons: the present law gives the same number at the same place; with finer steps 0.50; the rule did not fix the step.
+
+275. **Snow on land has the land's roughness of 0.1 m, SPEC.md §9.4.2 says 1 mm.** (for the owner; entry "2026-12-24 (snow-roughness)".) A gap since P2, not a decision. Minor for the known errors (at most 7 % of the winter heat
+     error north of 50° N, 5 % of the warm nights with option (b)), large on the ice sheets (about 15 W m⁻², snow 3–4 K colder, air held).
+     - (a) leave it, and record it as a known departure from the plan;
+     - (b) **recommended, not urgent:** an option, off by default, that makes ice sheets and open snow 1 mm and leaves forest as it is; a step of its own on the ladder, after the present ones. It needs to know where forest is: from the
+       vegetation scheme or a map, never from an Earth-only rule. SPEC.md's line would then say "snow on ground without trees above it";
+     - (c) all snow 1 mm, as the words read: not advised, wrong under trees.
 233. **Which short runs of the night measurement are still wanted?** (for the coordinator; entry "2026-12-23 (14)".) R1 (GABLS1) cannot be run with existing keys: may a key that prescribes a falling ground temperature in the single-column mode be added, off by default, although it is more than output?
      **Ruled 2026-12-23 (coordinator): R2 and R3 yes, R1 and R4 no** (entry "2026-12-23 (15)"). **Both run on 2026-12-24:** R3 undecided (R 0.59 [0.21, 0.97] on the night side), entry "2026-12-24".
      R2 and R3 are ready to be written and take under 2 hours. R4 (Earth, hourly lowest level) also looks at the day, outside the order. Proposed: R2 and R3, not R1; R4 only if the day is to be looked at.
 234. **For the owner, with the tuning decision of 26 December: is anything to be repaired in how heat reaches the ground at night?** (entry "2026-12-23 (14)", table "Possible repairs".) Measured: no single exchange law can repair both the locked planet and Earth's nights; for items 1 and 9 the larger fault is in the air, not at the ground.
      No recommendation, as ordered.
+
+255. **May the BOMEX column be driven by a small program of its own?** (for the coordinator; entry "2026-12-24 (sea-air-dryness)".) `crates/toyclim-core/examples/bomex.rs` would set the profile and add the printed forcing between the steps of the unchanged column. No key, no change of the model. The other ways are new keys for the single-column mode, or no column test. **Proposed: yes, the program.** **Ruled 2026-12-24 (coordinator): yes; no change of the library.**
+256. **The storm tracks have no column case** (for the coordinator; same entry). BOMEX speaks for the trades only. **Proposed: accept that the finding for the storm tracks rests on the profiles alone and is called "supported", not "shown".** **Ruled 2026-12-24 (coordinator): yes, "supported by A only".**
+257. **Should the column also be run with other values of the mixing's critical Richardson number (existing key), if B says "too deep"?** (for the coordinator; same entry.) It would show whether the depth is the lever, and it would also be the first step of choosing a constant by its effect. **Proposed: no, not in this check.** **Ruled 2026-12-24 (coordinator): no.**
+266. **May the record of question 263 be reworded?** (for the coordinator; entry "2026-12-24 (cloud-brightness)".) It says today's clouds have the right shortwave effect with too little water. Read by region: right only at 40–60°, about 41 % too dim in the scored sea at 15–40° S, and too bright in the rainy tropics. **Proposed: add this to the known limitations, together with the fixed droplet radius of 10 µm; no change of the model.**
 
 238. **For the owner: the ocean's roughness for heat** (entry "2026-12-24 (20)", A). The model uses the roughness of the waves for heat and vapour too (SPEC.md §9.4.2, not a coding error). Two published formulas on the same air give 3.6–5.7 W m⁻² more sensible heat over the sea. Options: **(a)** leave it, record it as a known limitation; **(b)** a separate roughness for heat and vapour behind a key, off by default, single-column tests, then one Earth year beside the gate; **(c)** the same as part of the next tuning. My recommendation: (b), since the size measured offline is an upper estimate.
 239. **For the owner: wet land evaporates like open water** (entry "2026-12-24 (20)", C). Manabe's bucket is built as published; it has no resistance of plants or soil. Evaporative fraction 0.76 against 0.44, and 80 % of the excess is not from the rain. Options: **(a)** leave it; **(b)** first separate, from a run with hourly land output, the missing resistance from the warm air that feeds it; **(c)** a published surface resistance behind a key. My recommendation: (b) before (c).
@@ -12126,6 +12589,14 @@ Latest ruling each; history in [open-questions.md](progress/open-questions.md), 
     | `tools/dry_rain.py:348–353` (rain by local hour) | entry with "largest at 2 h local … 19 h" | these hours are about 1 h too late; amounts unchanged |
     | `tools/scorecard.py:429` (days cut at 00 UTC, no local hour) | diurnal range Sahara and tropical Pacific | the slip only moves the cut by about 1 h; not computed; the limits are wide (10–22 and 1.5 K) |
     Not affected: `tools/tilt_budget.py` and the Rust code (own orbit); the viewer (`godot/`), which shows no local hour. Observed series (ISD) are right as they are. **Proposed: repair `dtr_causes.py` and `step9_stations.py` with the shared function before their numbers are used again, and mark the entry of 2026-12-21; leave the rest.**
+
+251. **May the option be written into SPEC.md §9.4.5?** (The option is on branch `land-soil-resistance` only, not in main.) (for the owner through the coordinator; entry "2026-12-24 (land-soil-resistance)".) The owner approved such a line for the sea, and the soil repair itself, but not in so many words a line for the soil. **Proposed: yes, as an option, off:** "`soil_evaporation = "drying_layer"`: on the bare share of the land tile β comes from a thin top store (FAO-56) and vapour diffusion through dry soil." The default line stays. **Closed. Owner, 2026-12-24: no soil line in SPEC.md; the scheme does not come to main.**
+252. **Which land counts as bare while the vegetation is switched off?** (The option is on branch `land-soil-resistance` only, not in main.) (for the coordinator.) (a) *Proposed:* an input `bare_fraction`, a number or a map, that must be given when the key is on; the covered share keeps Manabe's β. Earth gets the Copernicus map, a planet without plants gets 1, and later the vegetation state replaces it. (b) All land is bare: forests would then dry like tilled soil, and the evaporative fraction of all land would improve for a wrong reason. Against the owner's ruling. **Ruled 2026-12-24 (coordinator): (a), required when the key is on, a number or a map, no default.**
+253. **Are the Bushland lysimeter files to be used as they are?** (for the owner.) They are published as CC0, but a sheet inside asks those who use them "for scientific research" to contact the authors and invite them as coauthors. **Proposed:** use them for this internal test, cite them, commit no data; if a paper is ever written, contact them first. Nobody was contacted. **Ruled 2026-12-24 (coordinator): internal use, cited, no data committed; contacting the authors is for the owner.**
+254. **Is an Earth year worth spending on this repair, if little change is expected?** (for the owner, after the column test.) **Proposed:** build and test the column now. If it passes, run the year in the order already decided, read as "no harm" on bare ground and by the days after rain, not as a cure. **Ruled 2026-12-24 (coordinator): build and test; the Earth year is read as "no harm".** **Closed. Owner, 2026-12-24: no Earth year.**
+265. **Is the land's one roughness of 0.1 m right for bare ground?** (for the owner; entry "2026-12-24 (bare-ground-roughness)".) Finding only: too rough for heat by the sources read (10 mm in the model, 0.13 mm in ECMWF's table for deserts), open for wind because of unresolved hills. It lowers the land's sensible heat by up to 6 W m⁻² (2 if the skin answers) and does not explain the missing day-night range. A change would be a change of a default, so it is the owner's; roughness by ground cover already belongs to the vegetation work. **Recorded as a known limitation (owner, 2026-12-24).** Open: whether to change it; proposed: with the vegetation work.
+254c. **What follows from the undecided soil test?** (for the owner; entry "2026-12-24 (land-soil-resistance, 3)".) (a) The scheme stays on branch `land-soil-resistance`, not in main, recorded as not passed; no Earth year. (b) A new test with a new rule on **other** lysimeter or field data, with a control that does not take day 1 for fully wet; the Bushland events are now seen and cannot judge again. (c) Drop the key. **My recommendation: (a) now, (b) only if bare ground becomes important**, since the globe has only one wet cell of bare ground at this grid. **Closed. Owner, 2026-12-24: (a).**
+254b. **Is a key wanted that applies the soil factor to the potential evaporation (Milly 1992)?** (for the owner; entry "2026-12-24 (land-soil-resistance, 2)".) Measured: large at a given wetness (13 W m⁻²), 1 W m⁻² over the year. **My recommendation: not now.** It is not the cause of the wet land. The runoff, which comes only from a full bucket and is 0.28 of the rain against 0.39, is the larger candidate and could be looked at together with the vegetation work.
 
 143. **Should convective rain evaporate as well?** (for the coordinator; entry "2026-12-22 — P7: evaporation of falling rain"). CAM 3.0 lets it evaporate with a smaller constant of its own. **Proposed: no, large-scale rain and snow only.** The simplified Betts–Miller scheme already takes the
     vapour for the layers it moistens from its own rain, so a second evaporation would count part of it twice; CAM's convective constant belongs to another convection scheme, and the report prints several values for it (0.2e-5 in the text, 1e-6 to 3e-6 in appendix C). In the driest class

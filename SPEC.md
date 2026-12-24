@@ -1084,6 +1084,15 @@ space and is added to `olr`.
 - Roughness: ocean Charnock, z_0m = max(1.5e-5 m, 0.018 u*² / g) using the stored u* of the
   previous step; sea ice and snow 1e-3 m; land 0.1 m default or from an optional map;
   z_0h = z_0m / 10 over land and ice.
+- **Option, off by default:** roughness of open water for heat and vapour
+  (`[boundary_layer] ocean_scalar_roughness = "smooth"`; default `"momentum"`, the line above, with
+  z_0h = z_0q = z_0m): z_0h = 0.40 ν/u*, z_0q = 0.62 ν/u* (ECMWF 2016, IFS Documentation Cy41r2,
+  Part IV, eq. 3.26, after Brutsaert 1982). u* = C_D^½ |V| of the water tile in the same step, not
+  below κ w_g / ln(z_L/z_0m). ν = μ(T_L)/ρ_L, μ = 1.717e-5 kg m⁻¹ s⁻¹ (T/273 K)^1.5 · 393 K/(T + 120 K),
+  the viscosity of air, for every gas (C_H about 1.5 % off in CO₂, 5 % in H₂). Neutral
+  coefficient for vapour: κ² / [ln(z_L/z_0m) ln(z_L/z_0q)]. The Louis functions, z_0m, sea ice, snow
+  and land are unchanged. The 2 m temperature uses z_0h, the 2 m humidity z_0q. Not together with
+  `z0_ocean`. *(Owner, 2026-12-24: added as an option; the default changes only by the owner's decision.)*
 - 2 m temperature and humidity and 10 m wind by the same similarity functions between the
   surface and the lowest level. `gust` = 10 m wind + 3·u* in unstable conditions,
   + 1·u* otherwise **[knobs]** (a placeholder until P8 calibrates it).
