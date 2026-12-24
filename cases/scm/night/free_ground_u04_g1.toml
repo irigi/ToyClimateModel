@@ -1,0 +1,62 @@
+# Night measurement, run R2; plan: docs/plans/night-coupling-plan.md, "R2 and R3". A record without a reference.
+# Dry column at 45 deg without sun, ground free (2e5 J m-2 K-1, the value of dry_land_diurnal.toml: it follows its balance within a
+# day), start isothermal at 240 K like the locked pole's lower air. Longwave of Merlis & Schneider (2010) without vapour (tau 1.2),
+# their roughness (5e-3 and 1e-5 m), the model's own levels and the T21 step. Nothing heats the column, so it has no steady state.
+schema = 2
+description = "SCM: free ground at night, geostrophic wind 4 m/s, gustiness 1.0 m/s"
+model = "scm"
+truncation = 21
+levels = "L26"
+length = "20day"
+output_every = "1h"
+
+[scm]
+lat = 45.0
+lon = 0.0
+dt = "20min"
+t_air = 240.0
+lapse_rate = 0.0
+t_tropopause = 200.0
+wind = [4.0, 0.0]
+wind_mode = "geostrophic"
+insolation = 0.0
+
+[scm.surface]
+kind = "land"
+heat_capacity = 2.0e5
+albedo = 0.38
+beta = 0.0
+t_initial = 240.0
+
+[star]
+t_eff = 5772.0
+luminosity = 1.0
+mass = 1.0
+
+[orbit]
+semi_major_axis = 1.0
+eccentricity = 0.0
+obliquity = 0.0
+spin = "free"
+
+[planet]
+preset = "earth"
+
+[atmosphere]
+surface_pressure = 100000.0
+composition = { N2 = 0.7808, O2 = 0.2095, Ar = 0.0093, CO2 = 0.0004 }
+
+[radiation]
+scheme = "gray"
+tau_eq = 1.2
+f_linear = 1.0
+lw_form = "merlis_schneider"
+
+[boundary_layer]
+scheme = "kprofile"
+z0_land = 5e-3
+z0h_ratio = 2e-3
+gustiness = 1.0
+
+[convection]
+scheme = "dry"

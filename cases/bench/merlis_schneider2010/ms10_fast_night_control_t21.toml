@@ -1,0 +1,92 @@
+# Night measurement, run R3 (control); plan: docs/plans/night-coupling-plan.md, "R2 and R3". Coordinator ruling on question 233.
+# A SENSITIVITY in a case of its own: not a candidate for benchmark item 1 and not counted toward it.
+# Copy of ms10_fast_paper_t21.toml (sources and approximations are there), continued from the end of that run (day 4000)
+# to day 4700; days 4200-4700 averaged. Changed: gustiness 1.0 m/s (paper and default 1), length, window, output.
+# 6.3 m/s is the value with which the model's law gives, in the end state of ms10_fast_paper_t21, the exchange of Frierson et al.
+# (2006) over the stable cells of the night side (tools/night_coupling_gust.py); chosen from the exchange, not from a temperature.
+#   toyclim run --config THIS --out OUT --restart out/item1_paper/ms10_fast_paper_t21/restart
+schema = 2
+description = "Night measurement R3 (control): ms10_fast_paper_t21 continued 700 days, gustiness 1.0 m/s; a sensitivity, not a benchmark"
+model = "primitive"
+truncation = 21
+levels = "L26"
+dt = "20min"
+length = "4700day"
+output_every = "20day"
+diagnostics_every = "1day"
+output_fields = ["ts", "ps", "t", "q", "u_low", "v_low"]
+initial_condition = { case = "jw06", perturbed = true }
+
+[star]
+t_eff = 3000.0
+luminosity = 8.258e-5
+mass = 0.1
+
+[orbit]
+semi_major_axis = 0.0090674
+eccentricity = 0.0
+obliquity = 0.0
+spin = "synchronous"
+substellar_lon = 270.0
+months = ["all"]
+instellation = 1367.0
+
+[planet]
+preset = "earth"
+name = "ms10-fast"
+
+[atmosphere]
+surface_pressure = 100000.0
+composition = { N2 = 0.7808, O2 = 0.2095, Ar = 0.0093, CO2 = 0.0004 }
+
+[moisture]
+condensable = "water"
+initial = "tj16"
+# vapour-liquid phase change only, constant L (OGS08 eq. 4; M&S §2)
+# exact relation between humidity and vapour pressure (OGS08 p. 3816, footnote 1)
+saturation = "liquid_exact"
+# no ice phase: no snow, no heat of fusion (M&S p. 2; OGS08 p. 3817)
+phases = "vapour_liquid"
+
+[radiation]
+scheme = "gray"
+tau_eq = 1.2
+f_linear = 1.0
+tau_q = 0.01001
+tau_sw = 0.22
+# S = S_TOA exp(-tau_s sigma^2), no zenith angle (OGS08 eq. 3)
+sw_path = "vertical"
+reflectance = 0.0
+lw_form = "merlis_schneider"
+
+[boundary_layer]
+scheme = "kprofile"
+z0_ocean = [5e-3, 1e-5]
+gustiness = 1.0
+
+[convection]
+scheme = "sbm"
+shallow = "shallower"
+# drying outweighs warming: longer humidity time scale, no shift of T_ref (OGS08 p. 3817)
+deep_closure = "lengthen_tau_q"
+# no humidity trigger is printed (Frierson 2007 §2a-b: P_T > 0 and P_q > 0)
+bl_trigger_rh = 0.0
+
+[surface]
+geography = "aquaplanet"
+
+[surface.ocean]
+model = "slab"
+mixed_layer_depth = 1.0
+# uniform surface albedo 0.38 (OGS08 §2; M&S §2)
+albedo = 0.38
+initial = "tj16"
+
+# no ice: the papers have only the vapour-liquid phase change and a uniform albedo
+[surface.sea_ice]
+enabled = false
+
+[climatology]
+start = "4200day"
+every = "6h"
+maps = ["ts", "tas", "t_low", "wind_low", "precip", "evap", "pw", "olr", "asr", "shf", "lhf", "rlus", "rlds", "sfc_net", "t850", "t500", "u850", "v850", "u200"]
