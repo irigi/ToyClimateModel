@@ -386,9 +386,9 @@ fn main() {
             }
             // the column has turned the whole wind; put the geostrophic part back (exact rotation about u_g)
             let (c, sn) = ((coriolis * dt).cos(), (coriolis * dt).sin());
-            for k in 0..l {
-                m.state.u[k] += ug(z[k]) * (1.0 - c);
-                m.state.v[k] += ug(z[k]) * sn;
+            for (k, &h) in z.iter().enumerate() {
+                m.state.u[k] += ug(h) * (1.0 - c);
+                m.state.v[k] += ug(h) * sn;
             }
         }
         write(hour, &m, &acc, &d);
