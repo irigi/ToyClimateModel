@@ -596,7 +596,7 @@ CO₂ alone, 60 dry `fit` columns, same one-temperature layers, new form minus l
 |---|---|---|
 | **cooling above 50 hPa, 400 ppm** [K/day] | −0.30 / 1.27 / 15.3 | −0.26 / **1.06** / 13.5 |
 | forcing per doubling (400 → 1600), top [W m⁻²] | +0.17 / 0.52 / 1.6 | the same |
-| **forcing per doubling, tropopause** (48 columns) | **+0.55 / 0.76** / 1.7 | the same |
+| **forcing per doubling, tropopause** (45 columns that have one) | **+0.55 / 0.76** / 1.7 | the same |
 | OLR, 400 ppm | −0.07 / 0.89 / 3.4 | −0.06 / 0.89 / 3.4 |
 | down at the ground, 400 ppm | +0.90 / 2.67 / 16.0 | the same |
 
@@ -608,7 +608,7 @@ CO₂ alone, 60 dry `fit` columns, same one-temperature layers, new form minus l
 
 **By the written criterion B is taken** (rms 17 % smaller, at least 10 % asked; forcing unchanged).
 
-**Warning: with these strengths the form would probably miss part 3, and may miss part 4.** Nobody has judged it: these are `fit` columns, without vapour, 48 or 60 of them.
+**Warning: with these strengths the form would probably miss part 3, and may miss part 4.** Nobody has judged it: these are `fit` columns, without vapour, 45 or 60 of them.
 - *Part 3* allows ± 0.5 W m⁻² in the mean for a doubling. At the tropopause it is +0.55 here; +0.85 at 0.3 bar, +0.68 at 1 bar, +0.12 at 3 bar; **+1.03 in the ten columns most like a dry Earth** (1 bar, ground 230–300 K).
   Vapour will hide part of it in the moist columns; how much is not known. No CO₂ constant is fitted, so no fit round can mend it.
 - *Part 4* allows 0.5 K/day rms and ± 0.5 in the mean of each height group: 1.06 and −0.96 (< 5 hPa) here, 0.49 rms in the ten columns above. The largest errors are in warm one-temperature columns (280–320 K at 1 hPa).
