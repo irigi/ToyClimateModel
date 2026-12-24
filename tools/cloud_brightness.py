@@ -5,6 +5,7 @@ Saved output and observations only.
     .venv/bin/python -I tools/cloud_brightness.py cci DIR      # DIR/2007MM.nc (Cloud_cci L3C) -> out/cloud-brightness/cci.npz
     .venv/bin/python -I tools/cloud_brightness.py model        # snapshots of both runs -> model.json
     .venv/bin/python -I tools/cloud_brightness.py read         # the reading -> reading.txt, reading.json
+    .venv/bin/python -I tools/cloud_brightness.py after        # added after the reading, no weight -> after.txt
     .venv/bin/python -I tools/cloud_brightness.py figure       # docs/figures/cloud_brightness.png
 
 E = -(shortwave cloud effect) / sunlight = C F(H (k_l L + k_i I) / C, a); H is the remainder. ln(E_model / E_obs) is split over
@@ -155,7 +156,7 @@ def model():
         clwvi = 1e3 * np.load(path / "climatology/mean_clwvi.npy").astype(float).ravel()
         t0, dt = cw.seconds(meta["config"]["climatology"]["start"]), cw.seconds(meta["config"]["dt"])
         steps = [n for n in sorted(int(f.stem.split("_")[1]) for f in (path / "fields").glob("cl_[0-9]*.npy")) if n * dt >= t0 - 1 and abs((n * dt + 1) % meta["output_interval_s"]) < 2]  # the regular ones, as in E4n
-        acc = {k: np.zeros(12) for k in ar}
+        acc = {k: np.zeros(13) for k in ar}
         for n in steps:
             c, p, t = (np.load(path / f"fields/{v}_{n:06d}.npy").astype(float).reshape(-1, 64 * 128) for v in ("cl", "cldwp", "t"))
             q, f = 1e3 * c * p, np.clip((273.15 - t) / 20, 0, 1)
@@ -171,7 +172,8 @@ def model():
                 with np.errstate(divide="ignore", invalid="ignore"):
                     e[h] = np.where(x > 1e-6, x * ruler(tau / np.maximum(x, 1e-6), al), 0.0)
             thick = np.where(tau / np.maximum(cv["max-random"], 1e-6) > 0.3, cv["max-random"], 0.0)
-            v = np.array([liq, ice, cv["max-random"], thick, sun * e["max-random"], sun * e["maximum"], sun * e["random"], sun, cv["maximum"], cv["random"], tau, al * sun])
+            c1 = cv["max-random"]
+            v = np.array([liq, ice, cv["max-random"], thick, sun * e["max-random"], sun * e["maximum"], sun * e["random"], sun, cv["maximum"], cv["random"], tau, al * sun, np.where(c1 > 1e-6, c1 * np.log(np.maximum(tau, 1e-6) / np.maximum(c1, 1e-6)), 0.0)])
             for k in ar:
                 acc[k] += v @ w[k] / w[k].sum() / len(steps)
         out[run] = {}
@@ -183,7 +185,7 @@ def model():
             out[run]["|".join(k)] = dict(
                 S=y("rsdt"), cre=y("asr") - y("asr_cs"), a=1 - y("asr_cs") / y("rsdt"), C=y("clt"),
                 L=tot * a[0] / (a[0] + a[1]), I=tot * a[1] / (a[0] + a[1]), snapshots=len(steps),
-                C_snap=a[2], C_thick=a[3], E_snap=a[4] / a[7], E_max=a[5] / a[7], E_ran=a[6] / a[7], C_max=a[8], C_ran=a[9], tau_grid=a[10], a_snap=a[11] / a[7])
+                C_snap=a[2], C_thick=a[3], E_snap=a[4] / a[7], E_max=a[5] / a[7], E_ran=a[6] / a[7], C_max=a[8], C_ran=a[9], tau_grid=a[10], a_snap=a[11] / a[7], tau_log=math.exp(a[12] / a[2]))
         print(run, len(steps), "snapshots")
     (OUT / "model.json").write_text(json.dumps(out, indent=1))
 
@@ -324,8 +326,69 @@ def read():
     (OUT / "reading.json").write_text(json.dumps(res, indent=1))
 
 
+def after():
+    """Added after the reading, no weight in the verdict: Cloud_cci alone as the yardstick (its own cover, water and
+    optical depth, which belong together), and the optical depth inside cloud side by side."""
+    mod, obs, lines = json.loads((OUT / "model.json").read_text()), json.loads((OUT / "reading.json").read_text())["observed"], []
+    res = {}
+    for k, o in obs.items():
+        t = [f"{k}"]
+        for run in RUNS:
+            x = mod[run][k]
+            m = with_h(-x["cre"] / x["S"], x["a"], x["C"], x["L"], x["I"], kl(10.0), ki(30.0))
+            f = with_h(-o["cre"] / o["S"], o["a"], o["C_cci"], o["B"], o["I_cci"], o["k_l_cci"], o["k_i_cci"])
+            d = shapley(m, f)
+            gap = -(d[2] + d[3])
+            tau = (m[4] * m[2] + m[5] * m[3]) / m[1]
+            res[f"{run}|{k}"] = dict(parts=d, gap=gap, tau=tau, tau_log=x["tau_log"], model=m, observed=f)
+            t.append(f"  {run:6s} liquid / Cloud_cci {m[2] / f[2]:.2f}; tau in cloud {tau:5.1f}, log mean {x['tau_log']:5.1f}; parts " + " ".join(f"{n} {y:+.2f}" for n, y in zip(NAMES, d)) + f"; gap {gap:.2f}; H {m[6]:.2f} / {f[6]:.2f}")
+        t.append(f"  observed tau in cloud {o['tau_cci']:5.1f}, log mean {o['tau_cci_log']:5.1f} (Cloud_cci), {o['tau_ceres']:5.1f} (CERES)")
+        lines += t
+    print("\n".join(lines))
+    (OUT / "after.txt").write_text("\n".join(lines) + "\n")
+    (OUT / "after.json").write_text(json.dumps(res, indent=1))
+
+
 def figure():
-    raise SystemExit("not written yet")
+    """Shares of the gap by factor; cloud effect; optical depth inside cloud. Scored sea."""
+    import matplotlib
+
+    matplotlib.use("Agg")
+    import matplotlib.pyplot as plt
+
+    res, mod = (json.loads((OUT / f"{n}.json").read_text()) for n in ("reading", "model"))
+    blue, orange, aqua, ink, grey = "#257de0", "#f47230", "#00b894", "#191919", "#666666"
+    plt.rcParams.update({"font.size": 9.5, "axes.edgecolor": grey, "text.color": ink, "axes.labelcolor": ink, "xtick.color": grey, "ytick.color": ink,
+                         "axes.spines.top": False, "axes.spines.right": False})
+    keys = [k for k in res["observed"] if k.endswith("clear")]
+    short = ["40-60N", "15-40N", "15S-15N", "15-40S", "40-60S"]
+    f, ax = plt.subplots(1, 3, figsize=(14, 5.4), gridspec_kw=dict(width_ratios=[1.5, 1, 1], left=0.12, right=0.985, bottom=0.11, top=0.80, wspace=0.3))
+    lab = [("cover", "cloud cover"), ("k liquid (size)", "droplet size"), ("k ice (size)", "ice crystal size"), ("clear-sky reflection", "clear-sky reflection"),
+           ("region too dim", "not filled:\nregion is too dim"), ("H, the rest", "the rest (H),\nnot understood")]
+    marks = "os^Dv"
+    ax[0].axvspan(0.5, 2, color="#f1f1f1", lw=0)
+    for x in (0, 0.15, 0.5):
+        ax[0].axvline(x, color=grey, lw=0.8, ls="-" if x == 0 else ":")
+    for i, k in enumerate(keys):
+        for j, (n, _) in enumerate(lab):
+            r = res["today"][k]["shares"][n]
+            ax[0].errorbar(r["share"], len(lab) - 1 - j + 0.28 - 0.14 * i, xerr=r["error"], fmt=marks[i], color=blue, ms=6, elinewidth=1, label=short[i] if j == 0 else None)
+    ax[0].set(xlim=(-0.8, 1.8), xlabel="share of the water gap that it fills")
+    ax[0].set_yticks(range(len(lab)), [b for _, b in lab][::-1])
+    ax[0].legend(frameon=False, ncol=5, loc="lower left", bbox_to_anchor=(-0.05, 1.0), columnspacing=0.9, handletextpad=0.2)
+    y = np.arange(5)[::-1]
+    o = res["observed"]
+    for a, val, title in ((ax[1], (lambda r, k: -mod[r][k]["cre"], [("CERES", lambda k: -o[k]["cre"])]), "reflected by clouds [W/m2]"),
+                          (ax[2], (lambda r, k: mod[r][k]["tau_log"], [("Cloud_cci", lambda k: o[k]["tau_cci_log"]), ("CERES", lambda k: o[k]["tau_ceres"])]), "optical depth inside cloud (log mean)")):
+        for (n, g), m in zip(val[1][::-1], ("D", "s")):
+            a.plot([g(k) for k in keys], y, m, color=ink, mfc="white" if m == "s" else ink, ms=8, ls="", label=f"observed, {n}")
+        a.plot([val[0]("today", k) for k in keys], y, "o", color=blue, ms=8, label="today's clouds")
+        a.plot([val[0]("#65", k) for k in keys], y, "^", color=orange, ms=8, label="#65")
+        a.set_yticks(y, short)
+        a.set(xlabel=title, xlim=(0, None), ylim=(-0.5, 4.5))
+        a.legend(frameon=False, ncol=2, loc="lower left", bbox_to_anchor=(-0.05, 1.0), columnspacing=0.9, handletextpad=0.2)
+    f.text(0.015, 0.95, "Today's clouds over the sea with little rain: what makes up for the missing water?", fontsize=12)
+    f.savefig(ROOT / "docs/figures/cloud_brightness.png", dpi=110)
 
 
 def main():
@@ -334,7 +397,7 @@ def main():
     if a[0] == "cci":
         cci(a[1])
     else:
-        {"model": model, "read": read, "figure": figure}[a[0]]()
+        {"model": model, "read": read, "after": after, "figure": figure}[a[0]]()
 
 
 if __name__ == "__main__":
