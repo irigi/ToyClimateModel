@@ -3,6 +3,7 @@
     .rrtmg/bin/python tools/lw_practice.py selftest
     .rrtmg/bin/python tools/lw_practice.py spread SPREAD.json                        sampling spread of part 2 from round 5, and today's numbers; before try 1
     .rrtmg/bin/python tools/lw_practice.py rows SPREAD.json CONSTANTS.json           every counting row: today, round 5, the new form
+    .rrtmg/bin/python tools/lw_practice.py margin CONSTANTS.json[,CONSTANTS.json..]  how safely the rows near the line would hold; part 4 by layer
     .rrtmg/bin/python tools/lw_practice.py p3 CONSTANTS.json                         P3 criterion 2, against RRTMG and against line by line
 
 Columns: seen `held` + `earth` with the rows of the judging tool, the 104 (`fit`) with the same rows and the rule of 10.18 for columns without any vapour, and
@@ -224,6 +225,35 @@ def p3(path):
     print("  the 12 alone, mean, against line by line:", ", ".join("%s %+.1f | %+.1f" % (n, *(v - lbl)[hot].mean(0)) for n, v in val.items()))
 
 
+def margin(paths):
+    """How safely the counting rows of part 2 would hold in another sample, and part 4 on the seen columns by layer, for several forms."""
+    forms = {"round 5": form(ROUND5)} | {pathlib.Path(p).stem: form(p) for p in paths.split(",")}
+    z, R, m = seen()
+    y, E = errors(z, R, m, forms)
+    earth, pw = y["set"] == "earth", y["pw"]
+    print("PART 2, seen columns, %d draws: value | limit | spread (95th percentile of |row| - limit, less its value) | (limit - |value|) / spread | share of draws beyond the limit, limit redrawn too / limit held" % DRAWS)
+    for f in forms:
+        rng, base, over, held = np.random.default_rng(SEED), part2_rows(pw, earth, E[f], E["today"], np.arange(len(pw))), {}, {}
+        for _ in range(DRAWS):
+            for n, (v, l) in part2_rows(pw, earth, E[f], E["today"], draw(rng, pw, earth)).items():
+                over.setdefault(n, []).append(abs(v) - l)
+                held.setdefault(n, []).append(abs(v) > base[n][1])
+        for n in ("earth down mean, vapour 20-40", "earth down mean, vapour 40-", "earth down rms", "earth down mean, vapour 3-5", "earth down mean, vapour 5-10", "earth OLR mean, vapour 20-40"):
+            v, l = base[n]
+            s = np.percentile(over[n], 95) - (abs(v) - l)
+            print("  %-18s %-32s %+7.3f | %.3f | %.3f | %+5.2f | %5.1f %% / %5.1f %%" % (f, n, v, l, s, (l - abs(v)) / s, 100 * np.mean(np.array(over[n]) > 0), 100 * np.mean(held[n])))
+    p = 0.5 * (z["ph"][:, 1:] + z["ph"][:, :-1]) / 100
+    a = m & ((p < 50).sum(1) >= 3)
+    ref = R["c400_iso"]
+    h = lambda f: j.cooling(f.fluxes({k: v[a] for k, v in z.items()}, 4e-4) - ref[a], z["ph"][a], z["g"][a])
+    H = {"today": h(j.Today())} | {n: h(f) for n, f in forms.items()}
+    print("\nPART 4, seen `earth` + `held`, %d columns, cooling error [K/day]: rms | mean; limits: rms over all 0.5, mean 0.5 in each layer" % a.sum())
+    print("  %-14s" % "" + "".join("%20s" % n for n in H))
+    for lo, hi in ((0, 50), *j.GROUPS):
+        b = (p[a] >= lo) & (p[a] < hi)
+        print("  %2d-%-2d hPa     " % (lo, hi) + "".join("%20s" % ("%.3f | %+.3f" % (rms(x[b]), mean(x[b]))) for x in H.values()))
+
+
 def selftest():
     assert state(1.0, 2.0, 0.5) == "met" and state(-1.6, 2.0, 0.5) == "near the line" and state(2.1, 2.0) == "MISSED" and state(np.nan, 2.0) == "MISSED"
     pw = np.repeat([4.0, 7.0, 15.0, 30.0, 50.0, 10.0], 20)
@@ -241,4 +271,4 @@ def selftest():
 
 
 if __name__ == "__main__":
-    {"selftest": selftest, "spread": spread, "rows": rows, "p3": p3}[sys.argv[1]](*sys.argv[2:])
+    {"selftest": selftest, "spread": spread, "rows": rows, "p3": p3, "margin": margin}[sys.argv[1]](*sys.argv[2:])
