@@ -67,6 +67,28 @@
    "range": 0.09621031957260695,
    "source": "snapshots"
   },
+  "OLR Greenland year": {
+   "years 2-6": [
+    177.48177461886942,
+    178.82428533988138,
+    176.77383925099608,
+    176.5302560024273,
+    176.5520792234395
+   ],
+   "range": 2.294029337454077,
+   "source": "snapshots"
+  },
+  "OLR Greenland dark": {
+   "years 2-6": [
+    168.7921687939812,
+    168.8379959290755,
+    166.86528256961935,
+    165.22573230775458,
+    165.82916874053564
+   ],
+   "range": 3.6122636213209205,
+   "source": "snapshots"
+  },
   "skin Antarctica year": {
    "years 2-6": [
     236.3441290599244,
@@ -131,6 +153,28 @@
     -1.2885408080692535
    ],
    "range": 0.02938729288250519,
+   "source": "snapshots"
+  },
+  "OLR Antarctica year": {
+   "years 2-6": [
+    155.4009455679951,
+    152.80703439132753,
+    153.29248208986755,
+    153.61568724610677,
+    153.6957528934074
+   ],
+   "range": 2.593911176667575,
+   "source": "snapshots"
+  },
+  "OLR Antarctica dark": {
+   "years 2-6": [
+    140.131549869909,
+    139.1763060373688,
+    140.48886134426675,
+    141.4051818116753,
+    142.24552734853566
+   ],
+   "range": 3.0692213111668707,
    "source": "snapshots"
   },
   "skin open land N of 50N year": {
@@ -654,6 +698,8 @@
   "2 m Greenland dark": -4.393930707982264,
   "skin - 2 m Greenland year": -0.02227271164932154,
   "skin - 2 m Greenland dark": 0.018687075306643708,
+  "OLR Greenland year": -2.2135020544896236,
+  "OLR Greenland dark": -3.9284173005550826,
   "wind Greenland year": -0.2278678914366319,
   "wind Greenland dark": -0.7963048642910584,
   "stress Greenland year": -4.519675715271234,
@@ -682,6 +728,8 @@
   "2 m Antarctica dark": 0.15789222259735425,
   "skin - 2 m Antarctica year": 0.008527102243069518,
   "skin - 2 m Antarctica dark": 0.010683834887637023,
+  "OLR Antarctica year": -0.01791588448594439,
+  "OLR Antarctica dark": -0.3202293898456503,
   "wind Antarctica year": 0.01463774757673919,
   "wind Antarctica dark": 0.008093288897234707,
   "stress Antarctica year": -1.0160502798077857,

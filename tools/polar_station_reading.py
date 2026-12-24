@@ -120,7 +120,7 @@ def measured(data, w):
 
 
 def model(run, name):
-    """Dark means by month of a run at a station and its dark hours by month (time: seconds since the start of the model's calendar)."""
+    """Dark means by month, over the window of its climatology, of a run at a station and its dark hours by month (time: seconds since the start of the model's calendar)."""
     run = pathlib.Path(run)
     meta = json.loads((run / "meta.json").read_text())
     st = json.loads((run / "stations/stations.json").read_text())["stations"]
@@ -128,7 +128,7 @@ def model(run, name):
     get = lambda k: np.load(run / f"stations/{k}.npy", mmap_mode="r")[:, j].astype(float)
     t = np.load(run / "stations/time.npy").astype(float)
     month = np.minimum((t / float(meta["calendar"]["year"]) % 1.0 * 12).astype(int), 11)
-    dark = get("rsdt") <= 0
+    dark = (get("rsdt") <= 0) & (t > float(meta["config"]["climatology"]["start"]))  # the window of the run's climatology only
     x = {"heat": -get("shf"), "skin": get("ts"), "2 m": get("tas"), "wind": get("sfcwind"), "longwave down": get("rlds")}
     x["skin - 2 m"] = x["skin"] - x["2 m"]
     n = np.bincount(month[dark], minlength=12).astype(float)

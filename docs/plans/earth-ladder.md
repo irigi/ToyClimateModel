@@ -102,14 +102,14 @@ bitwise equal to step 1's program in all 615 files but `meta.json`, which differ
 `tauu_sea`, `tauv_sea`. Three days with the key on: `run_health.json` says "smooth; trees from [surface.land] forest". Compared with step 1's year 8. Once, 4 threads, time limit 14 h (step 1 took 5.0 h).
 
 **D. Ice sheets and snow** (section 4b of `snow-smooth-option.md`; `tools/ladder_sheet.py sheet TEST CONTROL --snow`; year mean and dark half-year: October to March in the north, April to September in the south):
-1. Sensible, latent, net longwave at the ground: Greenland's ice, Antarctica, open land and forest north of 50° N, all land (whole land cells: 49, 634, 65, 285, 1994).
+1. Outgoing longwave at the top over the two ice sheets; sensible, latent, net longwave at the ground: Greenland's ice, Antarctica, open land and forest north of 50° N, all land (whole land cells: 49, 634, 65, 285, 1994).
 2. Skin, 2 m and their difference there; share of the snow with the lowest level more than 5 K warmer than the skin (from the 73 snapshots, not from every hour: the hourly stream has neither).
 3. 10 m wind and stress over Greenland and Antarctica (stress: size of the monthly mean vector).
 4. Snow in kg m⁻² and cover by month, land north of 50° N without Greenland; its end: the day after 1 March on which the cover falls below half of February's.
 5. Summit and South Pole, dark hours: `tools/polar_station_reading.py`. **A reading, no verdict.**
 6. Coastal cells north of 50° N and south of 60° S: stress, sensible and latent heat of the whole cell; stress on the water alone. **Known gap:** step 1 did not save the last, so its value is given without a change; the 10 m stress of the whole cell mixes the water with the smoother land beside it. Whether the shared friction velocity matters for the water therefore stays open.
 
-**Ranges:** `docs/plans/earth-ladder-ranges-snow.json`, gate years 2–6 from snapshots, for skin, 2 m, the 5 K share and snow. Heat, wind and stress at the ground: not known; beside them the difference of the two equal years.
+**Ranges:** `docs/plans/earth-ladder-ranges-snow.json`, gate years 2–6 from snapshots, for skin, 2 m, outgoing longwave, the 5 K share and snow. Heat, wind and stress at the ground: not known; beside them the difference of the two equal years.
 
 **Prediction** (`tools/snow_roughness.py --run out/ladder/sea/years --trees MAP`; year 8 of step 1, air held, skin answering; W m⁻², K):
 
@@ -123,13 +123,14 @@ bitwise equal to step 1's program in all 615 files but `meta.json`, which differ
 
 Sensible heat counts upward: "+" means the ground draws less from the air. Last column: the larger of |two equal years| and |step 1 − step 0|. *Limits:* 74 snapshots; all fluxes rebuilt offline: closure of the whole year met for Greenland only, on snow alone for all areas.
 - The air's budget (C2): about +0.6 to +0.8 W m⁻² less loss at the ground over the globe (+2.7 on whole land cells, 0.208 of the globe; with coastal land 0.29).
-- Signs only: 2 m temperature over land in winter colder; outgoing longwave less from the ice; snow stays longer; stronger wind at the ground at high latitudes. Said to be met or not, with the usual words for the size.
+- Signs only: 2 m temperature over land in winter colder; outgoing longwave less from the ice; snow stays longer; stronger wind at the ground at high latitudes. The sheet prints "met" or "not met" for: that temperature, the longwave at the top over Greenland and Antarctica, the snow's end, the 10 m wind over Greenland and Antarctica.
 - Rain, sea air, heat into the sea, storms: no prediction. A change beyond the range is a surprise and is named so. (Step 1's predicted rows are not predicted here: "marginal" beyond one range, "finding" beyond two.)
-- Skin (areas of the table) is predicted with a number: a finding beyond one range.
+- Skin is predicted with a number larger than its range over Greenland and Antarctica: a finding there beyond one range; elsewhere beyond two. In section D a change no larger than the difference of the two equal years is "not to be told from the weather" whatever the range (that difference is −2.5 K for the skin over Greenland, range 2.5).
 
 **How r is read:** r = change of the year's sensible heat / prediction, for Greenland, Antarctica and open land north of 50° N, classes of section 4. **If the change is no larger than the last column: "not to be told from the weather", whatever r is.** The last column alone makes ± 0.14 in r for Greenland, ± 0.01 for Antarctica and
 **± 0.75 for open land, so there one year cannot place r in a class with confidence**; it is printed with its ±. Beside r the same change over the two other predictions. Expected: r below 1, because the air above the ice cools less and gives part of the heat back; a guess, no limit.
 Two land years do not bring the deep snow into balance.
 
-**Stations, said beforehand: the option may lead AWAY from the measurement at Summit in the dark.** Step 1 draws 27.4 W m⁻² there (measured 17.7, range 16.5–19.2) with a wind of 2.6 m s⁻¹ (measured 6.4, "too low"): no verdict on the roughness. With the predicted −14 to −29 W m⁻² in the winter months it would fall well below the measurement.
-At the South Pole (53.4 against an estimate of 17.8, wind within the limits) it should lead toward it. One station's year is weather too: from step 0 to step 1 Summit moved by 8 W m⁻² without any change to snow.
+**Stations, said beforehand: the option may lead AWAY from the measurement at Summit in the dark.** Step 1's year 8 draws 29.5 W m⁻² there (measured 17.7, range 16.5–19.2) with a wind of 2.8 m s⁻¹ (measured 6.4, "too low"): no verdict on the roughness. With the predicted 14 to 29 W m⁻² less in the winter months (mean over Greenland) it could fall well below the measurement.
+At the South Pole (54.0 against an estimate of 17.8, wind within the limits) it should lead toward it. One station's year is weather too: from step 0 to step 1 Summit moved by 6 W m⁻² without any change to snow, and the two equal years differ there by 12 (35.6 and 23.9).
+The station tool now reads the window of the run's climatology only (before, it took all hours of the station files, so year 7 as well); the gate's recorded values do not change.
