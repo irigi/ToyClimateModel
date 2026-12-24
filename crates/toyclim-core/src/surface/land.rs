@@ -23,7 +23,9 @@ pub struct LandResult {
 }
 
 /// Advance the land of point p over `dt` with the surface solve's heat flux into the soil
-/// `ground`, evaporation `evap`, melt `melt` and the rain and snow falling on it.
+/// `ground`, evaporation `evap`, melt `melt` and the rain and snow falling on it. `shares`: the
+/// parts of the evaporation from the snow and from the top store of drying bare soil, as the
+/// surface solve found them (read only with [`super::drying_layer`]).
 #[allow(clippy::too_many_arguments)]
 pub fn step(
     s: &mut Surface,
@@ -31,6 +33,7 @@ pub fn step(
     ground: f64,
     evap: f64,
     melt: f64,
+    shares: [f64; 2],
     rain: f64,
     snow: f64,
     dt: f64,
@@ -40,11 +43,19 @@ pub fn step(
     let pr = &s.params;
     let lf = pr.lf;
     let beff = fs + (1.0 - fs) * beta;
-    let share = if beff > 0.0 { fs / beff } else { 0.0 };
+    let share = if s.drying.is_some() {
+        shares[0]
+    } else if beff > 0.0 {
+        fs / beff
+    } else {
+        0.0
+    };
     let mut sn = s.snow[p] + snow * dt;
     let mut w = s.bucket[p] + rain * dt;
     let mut f_soil = ground;
     let e = evap * dt;
+    // rain, melt and dew (for the top store of drying bare soil)
+    let mut inflow = rain * dt;
     if e >= 0.0 {
         let es = share * e;
         let take = es.min(sn);
@@ -58,12 +69,14 @@ pub fn step(
         let ds = share * -e;
         sn += ds;
         w += -e - ds;
+        inflow += -e - ds;
     }
     if melt > 0.0 && lf > 0.0 {
         let em = melt * dt;
         let ms = sn.min(em / lf);
         sn -= ms;
         w += ms;
+        inflow += ms;
         f_soil += (em - ms * lf) / dt;
     } else {
         f_soil += melt;
@@ -76,7 +89,11 @@ pub fn step(
         let m = sn.min(pr.soil.c[0] * (t[0] - pr.t_melt) / lf);
         sn -= m;
         w += m;
+        inflow += m;
         t[0] -= m * lf / pr.soil.c[0];
+    }
+    if let Some(d) = &mut s.drying {
+        d.advance(p, shares[1] * e.max(0.0), inflow, w.min(capacity));
     }
     let mut r = 0.0;
     // with vegetation the capacity follows the fractions: water above a capacity that shrank

@@ -229,3 +229,20 @@ north of 50° N apart. All cells: land ≥ 0.99, no Antarctica.
 
 **Result (2026-12-24):** "not": s = 0.04 bounded, 0.50 as upper limit, control met; runoff share 0.28 against 0.39. Table in `docs/progress.md`, entry
 "2026-12-24 (land-soil-resistance, 2)". Section 8 is settled too: 142 bare cells, one of them wet, so there is no wet bare land to judge at this grid.
+
+## 12. How the form is written in the code (fixed before the first test)
+- **Slope in ε′:** not the tangent at T_s but the slope of q_sat between the skin and the wet surface of the same available energy, found by three
+  repetitions. So β_l gives E = K E_p on the real, curved q_sat, which is what section 5 asks for; at K = 1 it is exactly 1.
+- **C_H:** β needs C_H, and C_H needs β through the surface's virtual temperature. β is first formed with the neutral C_H, then once more with the final one.
+- **m is a depth over the bare share**, W a mean over the cell's land. Order in a step: the bare share's liquid loss leaves m; rain, melt and dew enter m up to TEW;
+  then m = min(m, W): everything else has been drawn from below m as long as there was water there.
+- **No more than there is:** each share is limited so that a saturated skin over dry air would take at most a quarter of its store in a step.
+- **Vegetation on** together with this key is refused for now. A dry model too. Extra knobs: `evaporable_water` (20), `readily_evaporable` (9), `dry_layer` (0.015 m),
+  `vapour_diffusivity` (2.12e-5 m² s⁻¹).
+- **C2 as judged:** steady state under constant sunlight, longwave and air, no ground heat, and the *same* C_H for the drying and the wet surface (that is what the formula
+  assumes). The ratio with the model's own, stability-dependent C_H on both is printed beside it.
+- **D, details fixed before its run:** the drying layer starts with W = 75 kg m⁻² (from full is printed). D0 holds the store full for the whole window and is read on day 1 of each
+  event. Evaporation is the sum of the upward 15-minute values, as the lysimeter data count it (dew is separate there). D4 pools all dry days of all lysimeters. The standard error is that of
+  model minus observed over the 11 wettings, divided by the observed mean.
+- **Input check, no evaporation in it:** FAO-56 eq. 39 gives 18 W m⁻² more downward longwave than the 7381 measured values (rms 29). Not corrected, as decided. Median albedo of the bare soil 0.170
+  (198 days). All 23 events are kept.

@@ -426,6 +426,25 @@ pub struct SurfaceConfig {
     /// Initial bucket fill fraction (default 0.75 = fully wet).
     #[serde(default = "default_bucket_init")]
     pub initial_bucket: f64,
+    /// Evaporation of the soil: "bucket" (default, Manabe 1969) or "drying_layer", a thin top
+    /// store on the bare share ([`crate::surface::drying_layer`]).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub soil_evaporation: Option<String>,
+    /// Bare share of the land, required with "drying_layer": a number in \[0, 1\] or the path of
+    /// a map (.npy, `[lat][lon]` on the model grid).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub bare_fraction: Option<toml::Value>,
+    /// Knobs of "drying_layer": evaporable water of the top store, its readily evaporable part
+    /// \[kg m⁻²\] (20, 9: loam, FAO-56), dry layer \[m\] (0.015), vapour diffusivity at 273.15 K and
+    /// 1013.25 hPa \[m² s⁻¹\] (2.12e-5, water in air).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub evaporable_water: Option<f64>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub readily_evaporable: Option<f64>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub dry_layer: Option<f64>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub vapour_diffusivity: Option<f64>,
     /// Snow cover scale S_c of f_snow = S/(S + S_c) on land \[kg m⁻²\] (default 8.8) and the
     /// snow cap \[kg m⁻²\] (default 5000). The form is that of ISBA (Douville et al. 1995,
     /// S_c = 5 ρ_s z₀) and BATS (S_c = 10 z₀g ρ_s, z₀g = 0.01 m), as given by Essery (2007,

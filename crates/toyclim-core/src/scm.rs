@@ -487,6 +487,10 @@ impl Scm {
             ex[X::GROUND + t.slot] = t.ground;
             ex[X::TEVAP + t.slot] = t.evap;
             ex[X::MELT + t.slot] = t.melt;
+            if let Some(b) = &t.bare {
+                ex[X::SHARE_SNOW] = b.share_snow;
+                ex[X::SHARE_TOP] = b.share_top;
+            }
         }
         ex[X::USTAR] = sfc.ustar;
         ex[X::TAUX] = sfc.taux;

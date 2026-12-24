@@ -31,9 +31,12 @@
 //! by the surface heat fluxes.
 
 use super::column::{ColumnCtx, ColumnScheme, ColumnState, SurfaceExchange, Workspace};
+use super::condensation::Condensable;
 use super::radiation::STEFAN_BOLTZMANN;
 use super::surface_flux::{self as sf, ExchangeParams, KARMAN};
-use crate::surface::{TileKind, MAX_TILES};
+use crate::planet::Planet;
+use crate::surface::drying_layer::Exchange;
+use crate::surface::{Tile, TileKind, MAX_TILES};
 
 /// K-profile boundary layer with the coupled surface solve.
 #[derive(Debug, Clone)]
@@ -138,6 +141,250 @@ struct TileSolve {
     lw_change: f64,
 }
 
+/// What every tile of a cell shares in its energy balance: the air above it, with the lowest
+/// level's s and q as x⁺ = A + B·J in the surface flux J (B = 0: prescribed air), and the
+/// radiation.
+struct TileAir<'a> {
+    planet: &'a Planet,
+    cond: Option<&'a Condensable>,
+    ps: f64,
+    phis: f64,
+    rho: f64,
+    wind: f64,
+    a_s: f64,
+    a_q: f64,
+    b: f64,
+    sw_down: f64,
+    lw_down: f64,
+    dt: f64,
+}
+
+/// β and the latent heat of a land tile with drying bare soil, for the exchange `x` (no-op for
+/// every other tile and in a dry model).
+fn set_bare_beta(t: &mut Tile, x: Option<Exchange>) {
+    if let (Some(mut b), Some(x)) = (t.bare, x) {
+        t.beta = b.tile_beta(&x, t.ts);
+        t.fusion = b.lf * b.share_snow;
+        t.bare = Some(b);
+    }
+}
+
+/// The air at the lowest level, as the exchange coefficients see it.
+struct NearAir<'a> {
+    planet: &'a Planet,
+    cond: Option<&'a Condensable>,
+    ps: f64,
+    /// Height, virtual dry static energy above the surface, humidity, density, wind with gusts.
+    z: f64,
+    sv: f64,
+    q: f64,
+    rho: f64,
+    wind: f64,
+    dt: f64,
+}
+
+/// Exchange coefficients of a tile and what they were formed with.
+struct TileCoefficients {
+    cd: f64,
+    ch: f64,
+    ri: f64,
+    z0m: f64,
+    z0h: f64,
+}
+
+/// Exchange coefficients of one tile (as if it covered the cell); on drying bare soil also its β,
+/// which needs C_H: first with the neutral one, then with the final one.
+fn tile_exchange(
+    ex: &ExchangeParams,
+    t: &mut Tile,
+    ustar_prev: f64,
+    a: &NearAir,
+) -> TileCoefficients {
+    let (planet, cp, g) = (a.planet, a.planet.cp, a.planet.gravity);
+    let (z0m, z0h) = sf::roughness(ex, t.kind, t.z0, ustar_prev, g);
+    let air = |ch: f64| {
+        a.cond.map(|cond| Exchange {
+            planet,
+            cond,
+            ps: a.ps,
+            rho: a.rho,
+            chv: ch * a.wind,
+            qa: a.q,
+            dt: a.dt,
+        })
+    };
+    if t.bare.is_some() {
+        set_bare_beta(t, air(sf::coefficients(a.z, z0m, z0h, 0.0).1));
+    }
+    let q_eff = a.cond.map_or(0.0, |c| {
+        t.beta * t.qsat_factor * c.qsat(planet, t.ts, a.ps) + (1.0 - t.beta) * a.q
+    });
+    let svs = cp * t.ts * (1.0 + 0.608 * q_eff);
+    let ri = g * a.z * (a.sv - svs) / (svs * a.wind * a.wind);
+    let (cd, ch) = sf::coefficients(a.z, z0m, z0h, ri);
+    set_bare_beta(t, air(ch));
+    TileCoefficients {
+        cd,
+        ch,
+        ri,
+        z0m,
+        z0h,
+    }
+}
+
+/// Implicit energy balance of one tile with the heat exchange coefficient `ch`.
+fn tile_balance(t: &Tile, ch: f64, air: &TileAir) -> TileSolve {
+    let cp = air.planet.cp;
+    let lv = air.cond.map_or(0.0, |c| c.latent_heat);
+    let d_h = air.rho * ch * air.wind;
+    let dh = d_h / (1.0 + d_h * air.b);
+    let h0 = dh * (cp * t.ts + air.phis - air.a_s);
+    let h1 = dh * cp;
+    let (e0, e1) = match air.cond {
+        Some(c) => {
+            let d_e = t.beta * air.rho * ch * air.wind;
+            let de = d_e / (1.0 + d_e * air.b);
+            // d(f q_sat)/dT = f dq_sat/dT, with q_sat unscaled inside the slope
+            let q0 = c.qsat(air.planet, t.ts, air.ps);
+            let qs = t.qsat_factor * q0;
+            let dq = t.qsat_factor * c.dqsat_dt(air.planet, q0, t.ts, air.ps);
+            (de * (qs - air.a_q), de * dq)
+        }
+        None => (0.0, 0.0),
+    };
+    // the tile's evaporation costs L_v plus L_f for the part that sublimates
+    let lt = lv + if air.cond.is_some() { t.fusion } else { 0.0 };
+    let sig = STEFAN_BOLTZMANN * t.ts.powi(3);
+    let r0 = air.sw_down * (1.0 - t.albedo) + air.lw_down - sig * t.ts;
+    let r1 = 4.0 * sig;
+    let finite = t.heat_capacity.is_finite();
+    let c_body = if finite {
+        t.heat_capacity / air.dt + t.g1
+    } else {
+        0.0
+    };
+    let (dts, capped) = if finite {
+        let den = c_body + r1 + h1 + lt * e1;
+        let d = (r0 - h0 - lt * e0 - t.g0) / den;
+        if t.ts + d > t.t_max {
+            // the surplus at T_max melts snow or ice, at most `melt_max`; beyond
+            // that the tile warms past T_max with the melt as a fixed sink. The
+            // melt is net_body − G = den (d − ΔT_s) either way. (A tile that starts
+            // above T_max, snow falling on warm ground, is cooled to T_max only as
+            // far as its snow can take the energy.)
+            let dc = t.t_max - t.ts;
+            if den * (d - dc) <= t.melt_max {
+                (dc, true)
+            } else {
+                (d - t.melt_max / den, true)
+            }
+        } else {
+            (d, false)
+        }
+    } else {
+        (0.0, false)
+    };
+    let (hh, ee) = (h0 + h1 * dts, e0 + e1 * dts);
+    let net_body = r0 - r1 * dts - hh - lt * ee;
+    let (ground, melt) = if capped {
+        let g = t.g0 + c_body * dts;
+        (g, net_body - g)
+    } else {
+        (net_body, 0.0)
+    };
+    TileSolve {
+        h: hh,
+        e: ee,
+        net: r0 - r1 * dts - hh - lv * ee,
+        ground,
+        melt,
+        dts,
+        lw_change: r1 * dts,
+    }
+}
+
+/// Weather prescribed at the height `z` over one land tile (tests of the land surface against
+/// field measurements): temperature, humidity, wind, pressure, absorbed-to-be sunlight and downward
+/// longwave.
+#[cfg(test)]
+#[derive(Debug, Clone, Copy, Default)]
+pub(crate) struct Weather {
+    pub t: f64,
+    pub q: f64,
+    pub wind: f64,
+    pub ps: f64,
+    pub sw: f64,
+    pub lw: f64,
+    pub z: f64,
+}
+
+/// The tile's exchange and implicit energy balance as in [`KProfile`], under prescribed air
+/// (B = 0). Writes the tile's outputs; `ch`: a prescribed C_H instead of the model's. Returns
+/// (C_H|V|, net energy into the surface as the atmosphere counts it).
+#[cfg(test)]
+pub(crate) fn step_under_weather(
+    ex: &ExchangeParams,
+    planet: &Planet,
+    cond: &Condensable,
+    t: &mut Tile,
+    w: &Weather,
+    dt: f64,
+    ch: Option<f64>,
+) -> (f64, f64) {
+    let (cp, g) = (planet.cp, planet.gravity);
+    let tv = w.t * (1.0 + 0.608 * w.q);
+    let wind = (w.wind * w.wind + ex.gustiness * ex.gustiness).sqrt();
+    let rho = w.ps / (planet.gas_constant * tv);
+    let near = NearAir {
+        planet,
+        cond: Some(cond),
+        ps: w.ps,
+        z: w.z,
+        sv: cp * tv + g * w.z,
+        q: w.q,
+        rho,
+        wind,
+        dt,
+    };
+    let c = tile_exchange(ex, t, 0.0, &near);
+    let ch = ch.map_or(c.ch, |ch| {
+        let x = Exchange {
+            planet,
+            cond,
+            ps: w.ps,
+            rho,
+            chv: ch * wind,
+            qa: w.q,
+            dt,
+        };
+        set_bare_beta(t, Some(x));
+        ch
+    });
+    let r = tile_balance(
+        t,
+        ch,
+        &TileAir {
+            planet,
+            cond: Some(cond),
+            ps: w.ps,
+            phis: 0.0,
+            rho,
+            wind,
+            a_s: cp * w.t + g * w.z,
+            a_q: w.q,
+            b: 0.0,
+            sw_down: w.sw,
+            lw_down: w.lw,
+            dt,
+        },
+    );
+    t.ts_new = t.ts + r.dts;
+    t.ground = r.ground;
+    t.melt = r.melt;
+    t.evap = r.e;
+    (ch * wind, r.net)
+}
+
 impl ColumnScheme for KProfile {
     fn name(&self) -> &'static str {
         "kprofile_boundary_layer"
@@ -191,21 +438,27 @@ impl ColumnScheme for KProfile {
 
         // per-tile exchange coefficients (as if the tile covered the cell)
         let nt = sfc.tiles.len().min(MAX_TILES);
+        let near = NearAir {
+            planet,
+            cond,
+            ps: ctx.ps,
+            z: za,
+            sv: sva,
+            q: qa,
+            rho: rho_a,
+            wind,
+            dt: dtp,
+        };
         let mut cd = [0.0; MAX_TILES];
         let mut ch = [0.0; MAX_TILES];
         let (mut cd_mean, mut ri_mean, mut lnz0m, mut lnz0h) = (0.0, 0.0, 0.0, 0.0);
-        for (i, t) in sfc.tiles[..nt].iter().enumerate() {
-            let (z0m, z0h) = sf::roughness(ex, t.kind, t.z0, sfc.ustar_prev, g);
-            let q_eff = cond.map_or(0.0, |c| {
-                t.beta * t.qsat_factor * c.qsat(planet, t.ts, ctx.ps) + (1.0 - t.beta) * qa
-            });
-            let svs = cp * t.ts * (1.0 + 0.608 * q_eff);
-            let ri = g * za * (sva - svs) / (svs * wind * wind);
-            (cd[i], ch[i]) = sf::coefficients(za, z0m, z0h, ri);
+        for (i, t) in sfc.tiles[..nt].iter_mut().enumerate() {
+            let c = tile_exchange(ex, t, sfc.ustar_prev, &near);
+            (cd[i], ch[i]) = (c.cd, c.ch);
             cd_mean += t.frac * cd[i];
-            ri_mean += t.frac * ri;
-            lnz0m += t.frac * z0m.ln();
-            lnz0h += t.frac * z0h.ln();
+            ri_mean += t.frac * c.ri;
+            lnz0m += t.frac * c.z0m.ln();
+            lnz0h += t.frac * c.z0h.ln();
         }
         let (z0m, z0h) = (lnz0m.exp(), lnz0h.exp());
         let ustar0 = cd_mean.sqrt() * wind;
@@ -272,77 +525,24 @@ impl ColumnScheme for KProfile {
 
         // implicit energy balance of each tile
         let (sw_down, lw_down) = (sfc.sw_down, sfc.lw_down);
-        let solve = |i: usize, t: &crate::surface::Tile| -> TileSolve {
-            let d_h = rho_a * ch[i] * wind;
-            let dh = d_h / (1.0 + d_h * b);
-            let h0 = dh * (cp * t.ts + ctx.phis - a_s);
-            let h1 = dh * cp;
-            let (e0, e1) = match cond {
-                Some(c) => {
-                    let d_e = t.beta * rho_a * ch[i] * wind;
-                    let de = d_e / (1.0 + d_e * b);
-                    // d(f q_sat)/dT = f dq_sat/dT, with q_sat unscaled inside the slope
-                    let q0 = c.qsat(planet, t.ts, ctx.ps);
-                    let qs = t.qsat_factor * q0;
-                    let dq = t.qsat_factor * c.dqsat_dt(planet, q0, t.ts, ctx.ps);
-                    (de * (qs - a_q), de * dq)
-                }
-                None => (0.0, 0.0),
-            };
-            // the tile's evaporation costs L_v plus L_f for the part that sublimates
-            let lt = lv + if cond.is_some() { t.fusion } else { 0.0 };
-            let sig = STEFAN_BOLTZMANN * t.ts.powi(3);
-            let r0 = sw_down * (1.0 - t.albedo) + lw_down - sig * t.ts;
-            let r1 = 4.0 * sig;
-            let finite = t.heat_capacity.is_finite();
-            let c_body = if finite {
-                t.heat_capacity / dtp + t.g1
-            } else {
-                0.0
-            };
-            let (dts, capped) = if finite {
-                let den = c_body + r1 + h1 + lt * e1;
-                let d = (r0 - h0 - lt * e0 - t.g0) / den;
-                if t.ts + d > t.t_max {
-                    // the surplus at T_max melts snow or ice, at most `melt_max`; beyond
-                    // that the tile warms past T_max with the melt as a fixed sink. The
-                    // melt is net_body − G = den (d − ΔT_s) either way. (A tile that starts
-                    // above T_max, snow falling on warm ground, is cooled to T_max only as
-                    // far as its snow can take the energy.)
-                    let dc = t.t_max - t.ts;
-                    if den * (d - dc) <= t.melt_max {
-                        (dc, true)
-                    } else {
-                        (d - t.melt_max / den, true)
-                    }
-                } else {
-                    (d, false)
-                }
-            } else {
-                (0.0, false)
-            };
-            let (hh, ee) = (h0 + h1 * dts, e0 + e1 * dts);
-            let net_body = r0 - r1 * dts - hh - lt * ee;
-            let (ground, melt) = if capped {
-                let g = t.g0 + c_body * dts;
-                (g, net_body - g)
-            } else {
-                (net_body, 0.0)
-            };
-            TileSolve {
-                h: hh,
-                e: ee,
-                net: r0 - r1 * dts - hh - lv * ee,
-                ground,
-                melt,
-                dts,
-                lw_change: r1 * dts,
-            }
+        let air = TileAir {
+            planet,
+            cond,
+            ps: ctx.ps,
+            phis: ctx.phis,
+            rho: rho_a,
+            wind,
+            a_s,
+            a_q,
+            b,
+            sw_down,
+            lw_down,
+            dt: dtp,
         };
         let (mut hm, mut em, mut netm, mut lwc, mut dm) = (0.0, 0.0, 0.0, 0.0, 0.0);
         let (mut ts_new, mut rlus) = (0.0, 0.0);
         for i in 0..nt {
-            let r = solve(i, &sfc.tiles[i]);
+            let r = tile_balance(&sfc.tiles[i], ch[i], &air);
             let t = &mut sfc.tiles[i];
             t.ts_new = t.ts + r.dts;
             t.ground = r.ground;

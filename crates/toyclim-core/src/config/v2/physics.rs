@@ -169,6 +169,12 @@ fn lower_land_and_ice(s: &SurfaceV2, t: &mut Table) -> Result<(), ConfigError> {
                 ("initial_bucket", "initial_bucket"),
                 ("snow_cover_scale", "snow_cover_scale"),
                 ("snow_cap", "snow_cap"),
+                ("soil_evaporation", "soil_evaporation"),
+                ("bare_fraction", "bare_fraction"),
+                ("evaporable_water", "evaporable_water"),
+                ("readily_evaporable", "readily_evaporable"),
+                ("dry_layer", "dry_layer"),
+                ("vapour_diffusivity", "vapour_diffusivity"),
             ],
             t,
         )?;

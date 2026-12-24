@@ -111,6 +111,81 @@ pub fn check_surface_keys(sc: &SurfaceConfig) -> Result<(), String> {
     Ok(())
 }
 
+/// The drying-soil parameters of `[surface.land]` (None: "bucket", the default).
+pub fn drying_params(
+    sc: &SurfaceConfig,
+) -> Result<Option<crate::surface::drying_layer::DryingParams>, String> {
+    let knobs = [
+        sc.evaporable_water,
+        sc.readily_evaporable,
+        sc.dry_layer,
+        sc.vapour_diffusivity,
+    ];
+    match sc.soil_evaporation.as_deref().unwrap_or("bucket") {
+        "bucket" => {
+            if sc.bare_fraction.is_some() || knobs.iter().any(Option::is_some) {
+                return Err(
+                    "[surface.land] bare_fraction, evaporable_water, readily_evaporable, \
+                            dry_layer and vapour_diffusivity need soil_evaporation = \
+                            \"drying_layer\""
+                        .into(),
+                );
+            }
+            Ok(None)
+        }
+        "drying_layer" => {
+            let d = crate::surface::drying_layer::DryingParams::default();
+            let p = crate::surface::drying_layer::DryingParams {
+                tew: knobs[0].unwrap_or(d.tew),
+                rew: knobs[1].unwrap_or(d.rew),
+                depth: knobs[2].unwrap_or(d.depth),
+                diffusivity: knobs[3].unwrap_or(d.diffusivity),
+            };
+            p.check(sc.bucket_capacity)?;
+            Ok(Some(p))
+        }
+        other => Err(format!(
+            "[surface.land] soil_evaporation = \"{other}\": expected \"bucket\" or \"drying_layer\""
+        )),
+    }
+}
+
+/// `[surface.land] bare_fraction` for a grid of `nlat` × `nlon` cells: a number or a map. It has no
+/// default: no value is right for every planet.
+fn bare_fraction(sc: &SurfaceConfig, nlat: usize, nlon: usize) -> Result<Vec<f64>, String> {
+    let v = sc.bare_fraction.as_ref().ok_or(
+        "[surface.land] soil_evaporation = \"drying_layer\" needs bare_fraction: a number (1 for a \
+         planet without plants) or the path of a map",
+    )?;
+    let b = match v {
+        toml::Value::String(path) => {
+            let (d, shape) = crate::io::npy::read::<f64>(std::path::Path::new(path))
+                .or_else(|_| {
+                    crate::io::npy::read::<f32>(std::path::Path::new(path))
+                        .map(|(d, s)| (d.iter().map(|&x| f64::from(x)).collect(), s))
+                })
+                .map_err(|e| format!("bare_fraction {path}: {e}"))?;
+            if shape != [nlat, nlon] {
+                return Err(format!(
+                    "bare_fraction {path}: shape {shape:?}, expected [{nlat}, {nlon}]"
+                ));
+            }
+            d
+        }
+        v => {
+            let x = v
+                .as_float()
+                .or_else(|| v.as_integer().map(|i| i as f64))
+                .ok_or("[surface.land] bare_fraction must be a number or a path")?;
+            vec![x; nlat * nlon]
+        }
+    };
+    if b.iter().any(|x| !(0.0..=1.0).contains(x)) {
+        return Err("[surface.land] bare_fraction must lie in [0, 1]".into());
+    }
+    Ok(b)
+}
+
 /// The ocean transport settings of a surface block (None: off). Only a slab ocean can carry
 /// them.
 pub fn transport_params(
@@ -602,8 +677,30 @@ pub fn from_config(cfg: &Config) -> Result<Primitive, String> {
             check_salinity(sc)?;
             check_surface_keys(sc)?;
             params.transport = transport_params(sc)?;
+            let drying = drying_params(sc)?;
+            if drying.is_some() {
+                if moisture.is_none() {
+                    return Err("[surface.land] drying_layer needs [moisture]".into());
+                }
+                if cfg.vegetation.as_ref().is_some_and(|v| v.prognostic()) {
+                    return Err(
+                        "[surface.land] drying_layer and [vegetation] cannot be combined \
+                                yet: the bare share would have two sources"
+                            .into(),
+                    );
+                }
+            }
             let year = orbit.as_ref().map(|o| o.year);
             let mut sfc = build_surface(sc, params, &tr, &planet, &mut init, year)?;
+            if let Some(params) = drying {
+                let mut d = crate::surface::drying_layer::DryingLayer {
+                    params,
+                    bare: bare_fraction(sc, tr.grid.nlat, tr.grid.nlon)?,
+                    top: Vec::new(),
+                };
+                d.fill(&sfc.bucket);
+                sfc.drying = Some(d);
+            }
             if let Some(p) = sfc.params.transport {
                 let g = crate::surface::ocean_transport::OceanGrid::new(
                     &tr.grid,

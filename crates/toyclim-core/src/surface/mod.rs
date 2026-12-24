@@ -27,6 +27,7 @@
 //! Knows nothing about spectral space: it works on grid-point arrays.
 
 pub mod albedo;
+pub mod drying_layer;
 pub mod geography;
 pub mod land;
 pub mod ocean_heat;
@@ -97,6 +98,9 @@ pub struct Tile {
     /// Latent heat of the tile's evaporation above L_v \[J/kg\]: L_f × the share that
     /// sublimates from snow or ice.
     pub fusion: f64,
+    /// Drying bare soil (`soil_evaporation = "drying_layer"`): the surface solve then sets `beta`
+    /// and `fusion`, which need C_H.
+    pub bare: Option<drying_layer::BareTile>,
     /// Outputs: T_s⁺ \[K\], heat into the tile body G, melt \[W m⁻²\], evaporation
     /// \[kg m⁻² s⁻¹\].
     pub ts_new: f64,
@@ -128,6 +132,7 @@ impl Tile {
             qsat_factor: 1.0,
             z0: 0.0,
             fusion: 0.0,
+            bare: None,
             ts_new: ts,
             ground: 0.0,
             melt: 0.0,
@@ -261,6 +266,8 @@ pub struct Surface {
     pub wind_ocean: Option<ocean_heat::WindOcean>,
     /// Prognostic vegetation of the land (PV, [`vegetation`]; None = off, as without PV).
     pub vegetation: Option<vegetation::Vegetation>,
+    /// Thin top store of drying bare soil ([`drying_layer`]; None = off, the default).
+    pub drying: Option<drying_layer::DryingLayer>,
 }
 
 impl Surface {
@@ -281,6 +288,7 @@ impl Surface {
             ocean_grid: None,
             wind_ocean: None,
             vegetation: None,
+            drying: None,
             land_albedo: vec![params.albedo.land; n],
             params,
             land_fraction: z.clone(),
@@ -467,6 +475,19 @@ impl Surface {
             // evaporation from the snow-covered part sublimates: L_v + L_f × share
             let share = if beff > 0.0 { fs / beff } else { 0.0 };
             t.fusion = pr.lf * share;
+            if let Some(d) = &self.drying {
+                t.bare = Some(drying_layer::BareTile {
+                    params: d.params,
+                    snow: fs,
+                    bare: d.bare[p],
+                    beta_cover: beta,
+                    top: d.top[p],
+                    bucket: self.bucket[p],
+                    lf: pr.lf,
+                    share_snow: share,
+                    share_top: 0.0,
+                });
+            }
             out.push(t);
         }
     }
@@ -509,6 +530,7 @@ impl Surface {
                     e[X::GROUND + SLOT_LAND],
                     e[X::TEVAP + SLOT_LAND],
                     e[X::MELT + SLOT_LAND],
+                    [e[X::SHARE_SNOW], e[X::SHARE_TOP]],
                     rain,
                     snow,
                     dt,
@@ -636,6 +658,9 @@ impl Surface {
             v.push(("grid_veg_tree".to_string(), pack(&g.tree)));
             v.push(("grid_veg_vegetated".to_string(), pack(&g.vegetated)));
         }
+        if let Some(d) = &self.drying {
+            v.push(("grid_soil_top".to_string(), pack(&d.top)));
+        }
         if !self.sic_prescribed.is_empty() {
             v.push((
                 "grid_sic_prescribed".to_string(),
@@ -696,6 +721,18 @@ impl Surface {
         if let Some(g) = self.vegetation.as_mut() {
             get("grid_veg_tree", &mut g.tree)?;
             get("grid_veg_vegetated", &mut g.vegetated)?;
+        }
+        if let Some(d) = self.drying.as_mut() {
+            if arrays.iter().any(|(n, _)| n == "grid_soil_top") {
+                get("grid_soil_top", &mut d.top)?;
+            } else {
+                d.fill(&self.bucket);
+                log::warn!(
+                    "drying_layer: the restart has no top store of the soil; it starts from the \
+                     bucket, m = min({}, W) kg/m²",
+                    d.params.tew
+                );
+            }
         }
         Ok(())
     }

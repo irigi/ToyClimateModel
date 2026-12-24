@@ -108,7 +108,11 @@ impl Exchange {
     /// wind-driven ocean (P6b); 0 without water.
     pub const TAUX_SEA: usize = 4 * MAX_TILES + 9;
     pub const TAUY_SEA: usize = 4 * MAX_TILES + 10;
-    pub const N: usize = 4 * MAX_TILES + 11;
+    /// Shares of the land tile's evaporation from the snow and from the top store of drying bare
+    /// soil (`crate::surface::drying_layer`; 0 when that is off).
+    pub const SHARE_SNOW: usize = 4 * MAX_TILES + 11;
+    pub const SHARE_TOP: usize = 4 * MAX_TILES + 12;
+    pub const N: usize = 4 * MAX_TILES + 13;
 }
 
 /// Physics tendencies per level: cos φ-weighted (du, dv), dT and tracer tendencies.
@@ -619,6 +623,10 @@ impl PhysicsDriver {
                     e[Exchange::GROUND + t.slot] = t.ground;
                     e[Exchange::TEVAP + t.slot] = t.evap;
                     e[Exchange::MELT + t.slot] = t.melt;
+                    if let Some(b) = &t.bare {
+                        e[Exchange::SHARE_SNOW] = b.share_snow;
+                        e[Exchange::SHARE_TOP] = b.share_top;
+                    }
                 }
                 e[Exchange::RAIN] = sfc.rain;
                 e[Exchange::SNOW] = sfc.snow;
