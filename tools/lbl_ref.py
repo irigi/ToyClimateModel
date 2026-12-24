@@ -1,14 +1,14 @@
 """Line-by-line clear-sky longwave, the reference of the longwave repair (docs/plans/lw-dry-repair.md, sections 5 and 9).
 
-    .rrtmg/bin/python tools/lbl_ref.py table HITRAN_DIR OUT_DIR [i/n]
+    .rrtmg/bin/python tools/lbl_ref.py table HITRAN_DIR OUT_DIR [i/n [AER_DIR [c|h|hc]]]
 
 N2 + CO2 + H2O, 0-3000 cm-1. Written from the standard expressions; nothing copied. Differences from tools/lbl_moist.py:
 - lines: self-broadening of H2O and CO2 (HITRAN gamma_self, the temperature exponent of air for both) and the pressure shift;
 - 0.5 hPa - 13 bar (30 pressures, ratio 1.42) and 130-350 K (10 temperatures); interpolation linear in ln p and 1/T;
 - grid 0.0005 cm-1 in 500-850 cm-1, 0.0025 elsewhere; 2200-3000 cm-1 added, with the N2-N2 fundamental;
 - CO2-CO2 collision-induced absorption (HITRAN 2024, 1-750 and 1150-1850 cm-1).
-H2O: lines cut at 25 cm-1 without pedestal + MT_CKD 4.3. CO2: lines cut at 25 cm-1 (option). N2-N2: HITRAN 2021. CO2 lines are left out
-in 0-430, 1150-1800 and 2500-3000 cm-1. Self-broadening is linear between vmr 0 and 0.1 (exact in the wings), tabulated from 100 hPa down.
+H2O: lines cut at 25 cm-1 without pedestal + MT_CKD 4.3. CO2: with AER_DIR as LBLRTM v12.17 has it (coupled lines, pedestal, continuum; plan, 10.5), else HITRAN
+lines just cut at 25 cm-1 (the state of section 9.2). N2-N2: HITRAN 2021. CO2 is left out in 0-430 and 2500-3000 cm-1. Self-broadening is linear between vmr 0 and 0.1 (exact in the wings), tabulated from 100 hPa down.
 Layers: `source="iso"`, one temperature per layer (as the model's solver); `source="lev"`, temperature varying inside a layer
 between its edges (as RRTMG: Planck function between layer and edge value with weight 1 - 2 (1/tau - T/(1 - T))).
 No scattering, no other gas; beyond 3000 cm-1 transparent."""
@@ -18,7 +18,7 @@ sys.path.insert(0, str(pathlib.Path(__file__).parent))
 from lbl_dry import C2, C, KB, NA, SB, ISO_M, cia_on, planck, read_cia
 MH2O = {"1": 18.010565, "2": 20.014811, "3": 19.01478, "4": 19.01674}
 SEG = [(0.0, 430.0, 0.0025, "h"), (430.0, 500.0, 0.0025, "hc"), (500.0, 850.0, 0.0005, "hc"), (850.0, 1150.0, 0.0025, "hc"),
-       (1150.0, 1800.0, 0.0025, "h"), (1800.0, 2500.0, 0.0025, "hc"), (2500.0, 3000.0, 0.0025, "h")]
+       (1150.0, 1800.0, 0.0025, "hc"), (1800.0, 2500.0, 0.0025, "hc"), (2500.0, 3000.0, 0.0025, "h")]
 PN = 50.0 * 1.42 ** np.arange(30)
 TN = np.array([130.0, 150, 170, 190, 210, 235, 260, 290, 325, 350])
 PS0 = int(np.searchsorted(PN, 1e4) - 1)  # first pressure of the self-broadened tables
@@ -43,16 +43,64 @@ def read_lines(d, gas):
     return np.unique(np.array(out), axis=0)
 
 
+TCPL = np.array([200.0, 250.0, 296.0, 340.0])  # temperatures of the coupling coefficients (AER line file)
+AER_ISO = dict(zip("1234567890", (ISO_M.get(k, 44.0) for k in "1234567890")))
+
+
+def read_aer(f, lo=400.0, hi=3030.0, smin=1e-27, iso=AER_ISO):
+    """Lines of an AER line file v3.9 (100 characters; a second record with 4 pairs (Y, G) where the last field is -1): as `read_lines`,
+    then Y [1/atm] at the four temperatures. G is 0 throughout for CO2."""
+    out, want = [], None
+    for s in open(f, encoding="latin-1"):
+        if s[0] in ">%":
+            continue
+        if want:
+            if want is not True:
+                want[8:] = [float(s[a:a + 13]) for a in (2, 26, 50, 74)]
+            want = None
+            continue
+        c = s[98:100].strip() == "-1"
+        nu, i = float(s[3:15]), float(s[15:25].replace("D", "E"))
+        if lo < nu < hi and i > smin and s[2] in iso:
+            out.append([nu, i, float(s[35:40]), float(s[40:45]), float(s[45:55]), float(s[55:59]), float(s[59:67]), iso[s[2]], 0.0, 0.0, 0.0, 0.0])
+            want = out[-1] if c else None
+        else:
+            want = True if c else None
+    return np.array(out)
+
+
+def co2_continuum(f, nu, t):
+    """CO2 continuum of MT_CKD (2.5 onwards, in contnm.f90 of LBLRTM v12.17), cm2 per molecule at 1013 hPa and temperature t; read from the file."""
+    import re
+    s = open(f, encoding="latin-1").read()
+    b = s[s.index("BLOCK DATA BFCO2"):s.index("end block data BFCO2")]
+    num = lambda x: [float(v) for v in re.findall(r"\d\.\d+(?:[eE][-+]\d+)?", x)]
+    F = np.array([v for m in re.finditer(r"DATA F\d{4}/(.*?)/", b, re.S) for v in num(m.group(1))])
+    w = -4.0 + 2.0 * np.arange(len(F))
+    fac = np.array(num(re.search(r"DATA XFACCO2/(.*?)/", s, re.S).group(1)))
+    td = np.array(num(re.search(r"tdep_bandhead\(i\),i=1196,1220\)/(.*?)/", s, re.S).group(1)))
+    assert len(F) == 5003 and len(fac) == 500 and len(td) == 25
+    F[1002:1502] *= fac  # 2000-2998 cm-1
+    F[1195:1220] *= (t / 246.0) ** td
+    return np.interp(nu, w, F) * 1e-20 * (296.0 / t) * nu * np.tanh(C2 * nu / (2 * t))
+
+
 class Gas:
-    def __init__(self, hitran, gas):
-        self.gas, self.ln = gas, read_lines(hitran, gas)
+    """aer: directory with 02_CO2 and contnm.f90. CO2 then has first-order line coupling, the pedestal of LBLRTM taken off
+    ((2 - d2/625) times the value at 25 cm-1) and the MT_CKD continuum put on; couple=False leaves the coupling out."""
+
+    def __init__(self, hitran, gas, aer=None, couple=True):
+        self.aer = pathlib.Path(aer) if aer and gas == "c" else None
+        self.gas, self.ln = gas, read_lines(hitran, gas) if not self.aer else read_aer(self.aer / "02_CO2")
+        if self.aer and not couple:
+            self.ln[:, 8:] = 0
         self.q = np.loadtxt(pathlib.Path(hitran) / ("q7.txt" if gas == "c" else "q1.txt")).T
 
     def k(self, nu, t, p, x=0.0, cut=25.0):
         """cm2 per molecule on the uniform grid nu; H2O without the pedestal."""
         from scipy.special import wofz
         ln = self.ln[(self.ln[:, 0] > nu[0] - cut) & (self.ln[:, 0] < nu[-1] + cut)]
-        n0, s0, ga, gs, el, na, de, m = ln.T
+        n0, s0, ga, gs, el, na, de, m = ln.T[:8]
         qr = np.interp(296.0, *self.q) / np.interp(t, *self.q)
         s = s0 * qr * np.exp(-C2 * el * (1 / t - 1 / 296.0)) * -np.expm1(-C2 * n0 / t) / -np.expm1(-C2 * n0 / 296.0)
         gl = (ga * (1 - x) + gs * x) * p / 101325.0 * (296.0 / t) ** na
@@ -64,12 +112,19 @@ class Gas:
         off, nf = np.arange(-int(cut / DC), int(cut / DC) + 1), int(W / dnu)
         of = np.arange(-nf, nf + 1)
         ic, i0 = np.rint((n0 - co[0]) / DC).astype(int), np.rint((n0 - nu[0]) / dnu).astype(int)
-        ped = s * gl / np.pi / (cut**2 + gl**2) if self.gas == "h" else np.zeros(len(n0))
+        ped = s * gl / np.pi / (cut**2 + gl**2) if self.gas == "h" or self.aer else np.zeros(len(n0))
+        yl = np.zeros(len(n0))
+        if self.aer:
+            j = min(max(np.searchsorted(TCPL, t) - 1, 0), 2)
+            yl = (ln[:, 8 + j] + (ln[:, 9 + j] - ln[:, 8 + j]) * (t - TCPL[j]) / (TCPL[j + 1] - TCPL[j])) * p / 101325.0
         step = max(50, int(2e6 / max(of.size, off.size)))
         for a in range(0, len(n0), step):
             b = slice(a, a + step)
             ii = ic[b, None] + off
-            y = (s[b] * gl[b] / np.pi)[:, None] / (np.maximum(np.abs(co[0] + ii * DC - n0[b, None]), W) ** 2 + gl[b, None] ** 2) - ped[b, None]
+            z = co[0] + ii * DC - n0[b, None]
+            y = (s[b] * gl[b] / np.pi)[:, None] / (np.maximum(np.abs(z), W) ** 2 + gl[b, None] ** 2) - ped[b, None] * (1 if not self.aer else np.maximum(2 - z * z / cut**2, 0))
+            if self.aer:
+                y *= 1 + z * (yl[b] / gl[b])[:, None]
             ok = (ii >= 0) & (ii < co.size)
             kc += np.bincount(ii[ok], y[ok], co.size)
             b = np.arange(a, min(a + step, len(n0)))
@@ -78,15 +133,22 @@ class Gas:
                 continue
             ii = i0[b, None] + of
             z = nu[0] + ii * dnu - n0[b, None]
-            y = s[b, None] * wofz((z + 1j * gl[b, None]) / (sg[b, None] * np.sqrt(2))).real / (sg[b, None] * np.sqrt(2 * np.pi)) - (s[b] * gl[b] / np.pi)[:, None] / (W * W + gl[b, None] ** 2)
+            v = wofz((z + 1j * gl[b, None]) / (sg[b, None] * np.sqrt(2)))
+            y = s[b, None] * (v.real + yl[b, None] * v.imag) / (sg[b, None] * np.sqrt(2 * np.pi)) - (s[b] * gl[b] / np.pi)[:, None] / (W * W + gl[b, None] ** 2) * (1 + z * (yl[b] / gl[b])[:, None])
             ok = (ii >= 0) & (ii < nu.size) & (np.abs(z) <= W)
             k += np.bincount(ii[ok], y[ok], nu.size)
-        return np.maximum(k + np.interp(nu, co, kc), 1e-40)
+        k += np.interp(nu, co, kc)
+        if self.aer:
+            c = co2_continuum(self.aer / "contnm.f90", nu, t) * (p / 101300.0)
+            k += c
+            self.low = float((k < 0.01 * c).mean())  # share of points where first-order coupling gives (nearly) negative absorption
+            return np.maximum(k, 0.01 * c)
+        return np.maximum(k, 1e-40)
 
 
     def wing(self, nu, t, p, cut=25.0, far=500.0):
         """What the lines add between `cut` and `far` from their centres (Lorentz, on a 1 cm-1 grid)."""
-        n0, s0, ga, gs, el, na, de, m = self.ln.T
+        n0, s0, ga, gs, el, na, de, m = self.ln.T[:8]
         s = s0 * np.interp(296.0, *self.q) / np.interp(t, *self.q) * np.exp(-C2 * el * (1 / t - 1 / 296.0)) * -np.expm1(-C2 * n0 / t) / -np.expm1(-C2 * n0 / 296.0)
         a = s * ga * p / 101325.0 * (296.0 / t) ** na / np.pi
         x = np.arange(np.floor(nu[0]), np.ceil(nu[-1]) + 1)
@@ -96,18 +158,18 @@ class Gas:
         return np.interp(nu, x, ((d > cut) & (d <= far)) / d**2 @ b)
 
 
-def table(hitran, out, i=0, n=1):
+def table(hitran, out, i=0, n=1, aer=None, gases="hc"):
     out = pathlib.Path(out)
     out.mkdir(exist_ok=True, parents=True)
-    G = {g: Gas(hitran, g) for g in "hc"}
-    jobs = [(s, g, j, x) for s, a in enumerate(SEG) for g in a[3] for j in range(len(TN)) for x in (0, 1) if not (x and g == "h" and TN[j] < 230)]
+    G = {g: Gas(hitran, g, aer) for g in gases}
+    jobs = [(s, g, j, x) for s, a in enumerate(SEG) for g in a[3] if g in gases for j in range(len(TN)) for x in (0, 1) if not (x and g == "h" and TN[j] < 230)]
     for s, g, j, x in sorted(jobs, key=lambda a: (a[0] != 2, a))[i::n]:
         nu, P = grid(s), PN[PS0:] if x else PN
         m = np.empty((len(P), nu.size), np.float32)
         for a, p in enumerate(P):
             m[a] = np.log(G[g].k(nu, TN[j], p, XS * x))
         np.save(out / f"{g}{s}_{j}_{x}.npy", m)
-        print(s, g, j, x, flush=True)
+        print(s, g, j, x, getattr(G[g], "low", ""), flush=True)
 
 
 def read_cc(f):
@@ -137,14 +199,14 @@ def interp_t(ts, k, t):
 class Ref:
     """cut_co2: where the CO2 lines end, 25 cm-1 or more. fine: factor on the grid step, only with direct=True (absorption computed at each layer's own state). ckd: another version of the MT_CKD file."""
 
-    def __init__(self, tab, hitran, direct=False, fine=1.0, cut_co2=25.0, ckd=None):
+    def __init__(self, tab, hitran, direct=False, fine=1.0, cut_co2=25.0, ckd=None, aer=None, couple=True):
         import netCDF4
         h = pathlib.Path(hitran)
         self.direct, self.cut = direct, cut_co2
         self.nu = [grid(s, fine if direct else 1.0) for s in range(len(SEG))]
         self.tab = pathlib.Path(tab) if tab else None
         self.K = {} if direct else {f.stem: np.load(f, mmap_mode="r") for f in self.tab.glob("*.npy")}
-        self.G = {g: Gas(hitran, g) for g in "hc"} if direct else None
+        self.G = {g: Gas(hitran, g, aer, couple) for g in "hc"} if direct else None
         self.W = Gas(hitran, "c") if cut_co2 > 25 and not direct else None
         d = netCDF4.Dataset(ckd or next(h.glob("ckd/*/data/*.nc")))
         self.w, self.ckd = np.asarray(d["wavenumbers"][:], float), [np.asarray(d[x][:], float) for x in ("self_absco_ref", "for_absco_ref", "self_texp")]
@@ -244,4 +306,4 @@ class Ref:
 
 if __name__ == "__main__":
     i, n = map(int, sys.argv[4].split("/")) if len(sys.argv) > 4 else (0, 1)
-    table(sys.argv[2], sys.argv[3], i, n)
+    table(sys.argv[2], sys.argv[3], i, n, *sys.argv[5:7])

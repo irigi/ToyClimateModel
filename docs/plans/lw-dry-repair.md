@@ -478,11 +478,13 @@ errors in the arithmetic it shows (disclosed).
 - **Questions 244 and 245:** as proposed. **Question 246** goes to the owner.
 - **Radiation interval** (radiation less often than each step): not part of this repair. Separate numerical question **243b**.
 
-### 10.4 Draft of the option line for SPEC.md §9.4.1 (not put in; the owner decides)
-> - Longwave option `[radiation] lw_form = "few_band"` (default `"semigray"`): 14 wavenumber intervals after Williams (2026), with two or three
->   absorption strengths in each of the five intervals of the 15 µm band, computed from line-by-line spectra (scaling after Chou et al. 2001).
+### 10.4 Draft of the option line for SPEC.md §9.4.1 (allowed by the owner on 2026-12-24, entry "(34)"; it goes in with the Rust key, after the judging)
+The default line stays word for word. The option's text:
+> - Longwave option `[radiation] lw_form = "few_band"` (default `"semigray"`, unchanged): 14 wavenumber intervals after Williams (2026), with two or three
+>   (in one interval perhaps four) absorption strengths in the five intervals of the 15 µm band, computed from line-by-line spectra (scaling after Chou et al. 2001).
 >   Vapour, CO₂, N₂–N₂, and CH₄ and N₂O if given, each absorb only where they absorb; no constant without a named gas. Judged by
->   `docs/plans/lw-dry-repair.md`, sections 4 and 10.
+>   `docs/plans/lw-dry-repair.md`, sections 4 and 10. **Stated limits:** fitted to the vapour description MT_CKD 4.3 (February 2024), a dated choice; no absorption by O₂ or
+>   halocarbons; CO₂ warming at surface pressures above about 1.1 bar reported but not tested, for want of a trustworthy reference; cost per step: *[to be measured on a quiet machine]*.
 
 ### 10.5 Second rulings (coordinator, 2026-12-24, after the advisor), written before the numbers they concern
 - **Continuum (242b): decided.** The new form is fitted and judged against the line-by-line code with MT_CKD **4.3**. Today's scheme, in "no worse than today", against the
@@ -497,7 +499,6 @@ errors in the arithmetic it shows (disclosed).
 - **Stated range**, in addition: **no O₂ absorption** (about 2–3 W m⁻² at the ground in dry air with 21 % O₂), no halocarbons.
 - **Cost:** the implementation computes the Planck values once per interval; test: agreement to rounding with the plain way. × 2.7 stands as an upper estimate until
   measured on a quiet machine. 243b is a line of its own, later, not in this repair.
-- Draft line for SPEC.md, in addition to 10.4: *"Vapour continuum MT_CKD 4.3 (February 2024). Not contained: O₂ and halocarbon absorption."*
 
 **The far wings of CO₂, checked at the source (LBLRTM v12.17, `contnm.f90`, `oprop.f90`, release notes; not GPL).** MT_CKD **has** a CO₂ continuum made for lines cut at
 25 cm⁻¹, and **our code did not have it**. Three things belong together: (1) from each CO₂ line, inside ± 25 cm⁻¹, (2 − Δ²/625) times its value at the cut is taken off;
