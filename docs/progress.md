@@ -12739,6 +12739,10 @@ The clouds of these showers blink on and off with them. How the clouds would loo
 - Frame: one extra computed class per interval for the strongest vapour lines, only in intervals without CO₂ classes, at most 44 terms; change and gate written first (part 4 by vapour group on the practice columns, every earlier gate row and parts 1–3 still met); at most two fit rounds; gate missed: the judging follows on the form as it then is; the verdict's first lines carry the full count of changes made after seeing errors.
 - The freeze of 345a810 is kept as a record, not used. The gate goes to the advisor before anything is computed.
 
+**Speed later, by the owner in person** (to the advisor, about 21:00, word for word): "ok, let's wait and try to optimize once we are happy with the model accuracy". So no speed work as a line of its own; cost is still measured with every repair, and the missed cost row stays missed.
+- **Ruled, 21:05:** the timing of N = 2 is stopped and postponed; it was stalled on the busy machine and held up four lines. Tries that count so far: 84.4, 83.2, 83.1 ms per step (every step) against one of 64.2 (every second): no verdict. Started instead: mixing-depth reading, switch test, smooth-snow tests, preparation of the year at 7.5 min.
+- **Clean-up on the owner's request:** worktree `scratchpad/wtA` (its uncommitted changes archived in `out/archived-worktrees/wtA`, restored once as a check) and two old regress copies removed. The protected outputs are all there.
+
 ## Open questions for the owner
 
 288. **The model's air has 1 % less mass than the Earth's: mean surface pressure 975 hPa, ERA5 986** (open; found in question 284, 2026-12-24; nothing changed).
