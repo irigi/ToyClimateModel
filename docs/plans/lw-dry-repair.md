@@ -1403,3 +1403,24 @@ No other seen dry column lies in the corner. Largest over all seen dry columns u
 - *Air falling in temperature with height:* met up to 152 kg m-2 at 313 K (held 30, 3200 ppm, +2.5); beyond 12 from about 430 kg m-2 on. Nothing seen between.
 - *Air of one temperature, warm up to the top:* at 320 K +7.1 at 47 kg m-2 (0.3 bar), +30.8 at 74 (3 bar), +36.1 at 155 (1 bar). At 295 to 304 K +7.3 at 60 and +6.7 at 87. At 280 K +6.4 at 74 and +9.1 at 155. So at 320 K the 12 is crossed between about 47 and 74 kg m-2, at 280 K only above 155. **For 310 K there is no seen column: too few to say where it is crossed there.**
 - Of the unseen six, 14 and 19 (one temperature, 141 and 133 kg m-2, 310 K) lie between the 280 K columns (+9.1 at 155) and the 320 K ones (+36.1 at 155): a miss is likely, not certain; 21, 22, 32, 47 (adiabats, 27 to 37 kg m-2) of the kind that is met. A conclusion from inputs, not a computation.
+
+### 10.25 Shares and classes from spectra (2026-12-25, 0:05; before any table and any practice number of the new form)
+By the rules of 10.23; every cost in `docs/plans/lw-vapour-choice.txt`, the layout in `tools/lw_vapour_layout.json`. **Continuum: plain mean by class** (K at 54 terms 0.749 against 0.792 for `own`; also at 64).
+
+| cm-1 | 54 terms: vapour classes, cuts from the strongest | 64 terms |
+|---|---|---|
+| 10-200 | 4: 1, 5, 20 % | the same |
+| 200-350 | 4: 1, 5, 30 % | the same |
+| 350-500 | 4: 0.5, 10, 40 % | the same |
+| 500-580 | 2: 30 % | 4: 20, 40, 60 % |
+| 580-630 | 1 | 2: 20 % |
+| 630-700, 700-760 | 1 | 1 |
+| 760-850 | 2: 20 % | 3: 10, 30 % |
+| 850-980 | 2: 10 % | 3: 5, 20 % |
+| 980-1080 | 2: 10 % | 2: 10 % |
+| 1080-1250 | 3: 10, 40 % | 4: 5, 20, 50 % |
+| 1250-1450 | 2: 50 % | 3: 20, 60 % |
+| 1450-1700 | 2: 20 % | 4: 0.5, 5, 40 % |
+| 1700-3000 | 2: 60 % | 3: 40, 70 % |
+
+K falls from 7.7 (36 terms) to 0.749 (54) and 0.632 (64). More than half of what is left are the three intervals of 10-500 cm-1, which already have four classes: try 2 can gain little there. The two rows named in 10.23 for part 4 hang on them.
