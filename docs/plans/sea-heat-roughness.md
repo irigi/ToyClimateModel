@@ -103,7 +103,7 @@ needs only z₀ₘ and Ri, so there is no loop and no stored value.
 5 %" at 0–10 m/s, "better than 10 %" at 10–20 m/s; against its own data 4.0 % rms. No Earth climate number is used.
 
 **Known when the limits were set.** For neutral air the values of all forms, the proposed one too, were computed to choose between them, so
-A1–A3 are **not blind**. A4 was written from the published laws and the present law only; the proposed form was not computed there. B and C: nothing known.
+A1–A3 are **not blind**. A4 was written from the published laws and the present law only; the proposed form was not computed there. B and C: nothing known, except C2 as stated.
 
 | | test | pass | known: present law | known: proposed form |
 |---|---|---|---|---|
