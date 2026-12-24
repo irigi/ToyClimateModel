@@ -64,6 +64,12 @@ def n2_table(hitran=HITRAN):
 
 class Form:
     """Columns with everything that does not depend on the nine constants worked out once."""
+    def __new__(cls, ph=None, t=None, q=None, ts=None, g=None, strengths=None):
+        if cls is Form and "_full" in pathlib.Path(strengths or "").name:  # all vapour computed (plan, 10.23)
+            from lw_vapour_full import Full
+            return object.__new__(Full)
+        return object.__new__(cls)
+
     def __init__(self, ph, t, q, ts, g, strengths=None):
         self.ph, self.t, self.q, self.ts = (np.asarray(x, float) for x in (ph, t, q, ts))
         self.g = np.broadcast_to(np.asarray(g, float), self.ts.shape)
