@@ -12820,6 +12820,8 @@ The clouds of these showers blink on and off with them. How the clouds would loo
 - Goes to the owner with the tuning decision.
 
 **Merge order, 2026-12-24:** #173 merged (3127ad2, checks passed). #174 (head afe4703) ordered: smooth snow, option off, NOT PASSED; the option by the owner (entry 46), the B2 wording by the owner through the advisor (entry 52). #174 merged (9b63892). #175 (head 00f349b) ordered: documents, test code, tool; no model behaviour.
+- *293, step 1:* the running year's program equals a clean build bit for bit (new keys on, off, and the year's own case); the sea year's program too with its key on, off still running. All 169 saved programs found come from one source tree each.
+- *Seen on the way:* a run started twice into the same folder doubles its climatology sums and its table without a warning (a control folder of the 7.5 min year; the year's own folder was written once, checked by the coordinator). Not repaired; a refusal or a warning would be the cure.
 
 ## Open questions for the owner
 
