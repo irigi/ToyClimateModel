@@ -746,3 +746,6 @@ In 10.9 this cost ≤ 0.01 W m⁻² per interval in the forcing at the tropopaus
 - *Grid accuracy, first grid (10 × 6):* largest error half-way between points 28 % in p, 30 % in T, 27 % in both (rms 2.6, 3.7 and 4.8 %). Above 10 % in both directions, so by the rule **both spacings are halved, once: 19 pressures (factor 1.77), 11 temperatures (17 K).** No flux was looked at.
 - *Code review (medium):* no error in the strengths; five findings, all in the tests and the call of the gate, all mended: two tests could not fail (tolerance far above the values); the points below 0.5 hPa were not tested;
   the gate would also have run a third candidate that the file does not hold; the comparison with the lines themselves had no limit (now 5 %, set after 1.9 % was seen).
+- *Final grid (19 × 11):* rms error between points 0.7–1.4 %; largest 8.6 % with 36 terms, 20 % with 30 terms: 7 of about 12 000 points there are above 10 %, the largest in the weakest class of 580–630 cm⁻¹ near 2 bar. The rule allows one halving, so the grid stays.
+- *Tests passed* on the final table: grid points equal the computation (10⁻¹⁵); tables against the lines themselves at most 4.9 % (the same weak class), else 1.4 %; gray interval exact; edges as written.
+- Strengths: `tools/lw_strengths3.json`, committed before the gate was read.
