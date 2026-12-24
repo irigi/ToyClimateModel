@@ -140,3 +140,31 @@ r = 0.50 ± 0.04 (limit 0.71). The spectrum of the convective rain has the same 
 - d: 7.5 min minus 15 min, mean over the two pairs and all new days. e: with 65 days blocks of 5 days may no longer be independent, so e is **the larger** of two standard errors: over the 26 differences of 5-day blocks and over the 10 differences of 13-day blocks. This is the only change to the rule; it can only make e larger than the old rule would.
 - Beside it, without a verdict: the same rows for all days 6–85; global rain; large-scale and convective rain apart; rain of tropical land (points with a land fraction above 0.5, 20° S–20° N); the events of section 3 on the new days.
 - At most 3 threads, 8 h, all output of this reading below 12 GB, stop below 20 GB free (a guard stops the run by itself).
+
+## 7. Result of the longer pair (2026-12-24, 13:21–19:14; method of section 6 unchanged)
+
+**Rain: undecided again, and it stays so.** On the 65 new days the difference is +0.01 ± 0.37 mm/day (+0.4 ± 9.3 %). The 9 % less of the first 15 days did not come back. A dependence of up to about 9 % either way is not excluded.
+**Outgoing longwave over the tropical sea does depend on the step:** 3.9 ± 1.8 W m⁻² more at 7.5 min, in both pairs.
+
+| tropical all-sea points, 7.5 against 15 min | 15 min | **new days 21–85 (judged)** | pairs | limit | **depends on the step?** | all days 6–85 (information) |
+|---|---|---|---|---|---|---|
+| rain [mm/day] | 3.92 | **+0.01 ± 0.37** | +0.19, −0.17 | 0.20 | **undecided** | −0.06 ± 0.31 |
+| convective share | 0.154 | −0.052 ± 0.021 | −0.057, −0.048 | 0.05 | undecided | −0.044 ± 0.022 |
+| cloud cover | 0.589 | −0.009 ± 0.014 | −0.013, −0.006 | 0.010 | undecided | −0.012 ± 0.012 |
+| outgoing longwave [W m⁻²] | 262.6 | **+3.9 ± 1.8** | +4.1, +3.8 | 1.0 | **yes** | +3.4 ± 1.6 |
+
+Beside it, no verdict (new days, mm/day):
+
+| | 15 min | difference |
+|---|---|---|
+| convective rain, tropical sea | 0.60 | **−0.21 ± 0.05** (a third less) |
+| large-scale rain, tropical sea | 3.31 | +0.22 ± 0.39 |
+| rain, tropical land (394 points) | 5.14 | +0.21 ± 0.28 |
+| rain, globe | 3.28 | +0.10 ± 0.11 |
+| convective / large-scale rain, globe | 0.51 / 2.76 | −0.11 ± 0.04 / +0.22 ± 0.15 |
+
+- Bursts on the new days: 86 % of the convective rain in events of at most 2 steps at both step lengths; median time between events 2.75 h and 1.25 h. The mean time is 21.4 and 13.7 h, ratio 0.64, against 9.1 and 4.7 h, ratio 0.50, in the first 15 days.
+  The mean waiting time depends on the length of the record, since long dry spells count only in a long one; the median is the better number for the showers' own rhythm.
+- Convection makes 15 % of the tropical sea rain on the new days (11 % in the first part).
+- **Seen, not explained:** the longwave difference comes with hardly any change of the cloud cover. Height or thickness of the clouds and water vapour were not saved, so the way is not known. The sea is prescribed and does not answer; the net balance at the top was not read (no shortwave saved).
+- Halving the step also changes the dynamics and the time filter per hour. So "depends on the step" is a statement on the whole model, not on the trigger.
