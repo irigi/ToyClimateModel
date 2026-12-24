@@ -12758,6 +12758,7 @@ The clouds of these showers blink on and off with them. How the clouds would loo
 - *Standing rule:* questions about rulings go to the advisor marked "DECISION"; the answer is recorded as the owner's decision, given through the advisor. The matters the owner reserved by name still go to the owner.
 - *Gate of path B:* it was the question open at that moment; the advisor's wording above, with the refinement, therefore holds. The fit is free once the full row table is committed and no row with vapour is already missed.
 - *Deleted:* `ToyClimateModel/target/p1fix`, `wt`, `wt_de09870`, `tcm-wt-fable-cloudwater/target` (12 GB, build files only; the saved year of #65 is untouched).
+- *Confirmed by the owner to the advisor directly, 21:13, word for word:* "Yes please, answer orchestrator's question on regular basis. I will ask you from time to time about the status. (Where are we heading, what is missing, how long until we reach our goal)." The advisor's reservation on entry (52) is lifted. It sends back to the owner what weakens a criterion of the owner's own rule, changes a default or cannot be undone; the opening of the unseen longwave columns goes to the owner too. Standing status list for both: `tcm-mail/STATUS.md`.
 
 ## Open questions for the owner
 
