@@ -852,3 +852,8 @@ Each interval has *one* vapour strength, proportional to pressure. In thin air t
 **Round 2, settled before it runs.** This one quantity makes 56 of the 77 points of the cost and drives constants to their bounds for a gain that cannot be reached.
 Only change: moist cooling above 50 hPa counts 0.02 (so about 1 point, like the other groups). It stays in the score with its full limit. Bounds as in round 1.
 **Round 3, only if round 2 does not stop it:** as round 2, with the bounds of the constants that sit at a bound opened from × 2 to × 4 (or × 0.5 to × 0.25; σ and a_w stay). To be written here before it runs.
+
+**Round 2** (`tools/lw_fewband_round2.json`). One minimum again, cost 76.3 → 15.6. At a bound: κ_rot 74, κ_vr 10, l_vr2 104, κ_cnt2 0.0004 (all upper).
+Score: **5 of 22 above 1**, rms 2.55 (the unreachable rows are a little worse). Cured: between, down 5.23 of 6. Moist OLR 2.77 (today 8.77), moist down 5.34 (today 10.61). Still missed: the five cooling rows (moist rms 3.41, 0–5 hPa −4.51, 5–10 hPa −0.94; between rms 0.73, 0–5 hPa −0.95).
+It cured a row, so the stopping rule does not apply.
+**Round 3, settled before it runs:** as announced; upper bounds κ_rot 148, κ_vr 20, l_vr2 208, κ_cnt2 0.0008; the rest as round 2.
