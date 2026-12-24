@@ -11819,6 +11819,13 @@ Weak points, stated: the truth is assumed to lie between the two satellite produ
 
 **Merge order, 2026-12-24 (coordinator):** #159 (`sea-air-dryness`, head da2d71a): plan, figure, tools, an example program and one log entry; no library change, default, criterion, SPEC.md or `docs/tuning.md`; checks green, contents and reading B checked by the coordinator. Merge commit, branch kept.
 
+## 2026-12-24 (28) — Two repairs miss a test of their own rule; the cloud-water limit is frozen (coordinator; branch `coord-rulings-2026-12-24`)
+
+**Soil** (branch `land-soil-resistance`; worker's message, entry to follow): **NOT PASSED, "undecided".** The control D0 missed: with the soil held wet the column gives 1.87 times the lysimeters' first day (limit 0.80–1.20), so test D says nothing about the soil. D1 1.26 and D2 1.49 (0.83–1.17), D3 0.69 (0.71–1.40) missed as well, D4 met (rms 1.26 mm/day against 2.14 for today's bucket). B, C and E met; A to come. No constant changed, no second try. Ordered: a diagnosis of D0 only. Told to the owner the same hour.
+**Sea heat** (branch `sea-heat-roughness`): **B6 MISSED**, 0.604 against 0.6 on its first run; the rule named no step; the present law gives the same 0.604 at the same place, and with finer steps both go to 0.50 (worker's numbers). Recorded as missed, not re-ruled afterwards; whether it counts is the owner's (question 250). The other tests so far are met, A4 to come.
+**Cloud-water limit E4n frozen: 56bd08d (PR #160).** Accepted: the worker's three readings (a failed 5 % check means undecided; "narrow" only for the scored liquid; only the regular snapshots). From code, both cloud schemes write the same quantities with the same phase function, so a reading is possible.
+**Fixed now, for a reading if the owner orders one:** #65: `tcm-wt-fable-cloudwater/out/q146/year`, model year 8, the window of its stored configuration (days 2556.75–2922). Beside it the control of the first verdict, `tcm-wt-maps/out/q141/year`, year 7, the window of its own configuration. Each gets its own verdict; nothing is ranked. The coordinator and the advisor know #65's earlier numbers, so the reading is blind only in its limits.
+
 ## Open questions for the owner
 
 **Decided by the owner on 2026-12-24 (entry "2026-12-24 (24)"): option (a); 237, 238, 239 yes; 149 a better limit yes. Open: 241, the second judgment of #65, and later the switching on and the tuning.** The list as it was put to the owner:
