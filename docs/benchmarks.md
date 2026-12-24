@@ -327,5 +327,5 @@ radiation, and its two candidate causes are not yet separated.
   layer lets the ground gain 52 W m⁻² by turbulence and cold air is the larger part of the miss; at item 9's poles the ground is warmer than the air and loses heat to it, so no
   law of stable exchange matters there. The test run for item 1's exchange share (R3, entry "2026-12-24") is undecided.
 - **Ben 1's main cause is measured: the longwave of dry air, cause (a) above** (entry "2026-12-24", run R2). With the dry longwave constants matched to a line-by-line
-  calculation the globe goes from 228.3 to 212.9 K (−15.4 K; night −27.6, day −3.1), three times the 4.8 K, so a smaller error of the other sign remains. A sensitivity run:
+  calculation the globe goes from 228.3 to 212.9 K (−15.4 K; night −27.6, day −3.1), three times the 4.8 K. 212.9 K is at the cold end of the published 213–220 K; whether a smaller error of the other sign remains is open (coordinator, 2026-12-24). A sensitivity run:
   its constants are wrong for moist air and no candidate for a default, and Ben 1 stays outside its range at 228.3 K.
