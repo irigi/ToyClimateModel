@@ -153,7 +153,11 @@ def years():
 
 
 def igra():
-    """Monthly climatology of q, T at LEV (600 hPa missing) and at the surface of the usable islands."""
+    """Monthly climatology of q, T at LEV (600 hPa missing) and at the surface of the usable islands.
+
+    The archive's format note calls the vapour pressure "Pascal"; the numbers are tenths of a pascal: 34581 beside 30.2 C.
+    Read so, all values of these islands lie between 2 and 101 % relative humidity, at every station and in every year.
+    """
     lat, lon, _ = grid()
     land = shs.static("q141", "land")
     ref = OUT / "ref/igra"
@@ -186,10 +190,12 @@ def igra():
             e = [val["vapr"].get((s, p, m)) for m in range(12)]
             t = [val["temp"].get((s, p, m)) for m in range(12)]
             if all(e) and all(t):
-                e = np.array([np.mean([x for _, x in y]) for y in e])
+                e = np.array([np.mean([x for _, x in y]) for y in e]) / 10  # tenths of Pa
                 pp = 101000.0 if p == 9999 else p * 100.0
                 r["q"][p] = (1e3 * 0.622 * e / (pp - 0.378 * e)).tolist()
                 r["t"][p] = [np.mean([x for _, x in y]) / 10 + 273.15 for y in t]
+                rh = np.array(r["q"][p]) / 1e3 / shs.qsat(np.array(r["t"][p]), pp)
+                assert rh.max() < 1.05 and (p < 9999 or rh.min() > 0.3), (s, p, rh)  # catches a wrong unit
         out[s] = r
     json.dump(out, open(OUT / "igra.json", "w"), indent=1)
     print(len(out), "islands")
@@ -381,16 +387,71 @@ def verdict():
     json.dump(res, open(OUT / "verdict.json", "w"), indent=1)
 
 
+def figure():
+    """Top: model minus each reference by height, with e of the reference. Bottom: BOMEX, q and vapour flux by height."""
+    import matplotlib
+
+    matplotlib.use("Agg")
+    import matplotlib.pyplot as plt
+
+    import bomex_read as bx
+
+    blue, orange, aqua, ink, grey = "#257de0", "#f47230", "#00b894", "#191919", "#666666"
+    plt.rcParams.update({"font.size": 9, "axes.edgecolor": grey, "text.color": ink, "axes.labelcolor": ink, "xtick.color": grey, "ytick.color": grey,
+                         "axes.spines.top": False, "axes.spines.right": False})
+    res = json.load(open(OUT / "verdict.json"))
+    f = plt.figure(figsize=(13, 9.2))
+    top = f.add_gridspec(1, 5, top=0.88, bottom=0.55, left=0.06, right=0.985, wspace=0.12)
+    y = [1020] + LEV.tolist()
+    for i, (n, _, _) in enumerate(REG):
+        ax = f.add_subplot(top[i])
+        r = res[f"year|{n}"]
+        for rn, c, dy in (("ERA5", blue, -7), ("NCEP", orange, 7)):
+            d, e = np.array(r[rn]["d"]), np.array(r[rn]["e"])
+            yy = np.array(y) + dy
+            ax.plot(d[1:], yy[1:], color=c, lw=2, marker="o", ms=5, label=f"model minus {rn}")
+            ax.errorbar(d[1:], yy[1:], xerr=e[1:], fmt="none", ecolor=c, elinewidth=1, capsize=2, alpha=0.7)
+        ax.errorbar(r["ERA5"]["d"][0], 1032, xerr=E10, fmt="D", color=ink, ms=6, elinewidth=1, capsize=2, label="model minus NOCS ship data, 10 m")
+        ax.axvline(0, color=grey, lw=0.8)
+        ax.set(xlim=(-2.9, 4.1), ylim=(1050, 480), title=f"{n}\n{r['verdict'].lower()}", xlabel="g/kg")
+        ax.title.set_fontsize(9.5)
+        ax.set_yticks(LEV)
+        ax.set_yticklabels([f"{p:.0f}" for p in LEV] if i == 0 else [])
+        if i == 0:
+            ax.set_ylabel("pressure [hPa]")
+            h = ax.get_legend_handles_labels()
+    f.text(0.06, 0.965, "Specific humidity over the ice-free sea, year mean: model minus reference; bars: error e of the reference", fontsize=11)
+    f.legend(*h, loc="upper left", bbox_to_anchor=(0.055, 0.96), ncol=3, frameon=False)
+    L, z = bx.les(), np.arange(20, 2900, 20.0)
+    bot = f.add_gridspec(1, 2, top=0.43, bottom=0.06, left=0.06, right=0.985, wspace=0.14)
+    a1, a2 = f.add_subplot(bot[0]), f.add_subplot(bot[1])
+    Q = np.array([np.interp(z, m["z"], m["q"]) for m in L.values()])
+    F = np.array([np.interp(z, m["zb"], m["flux"]) for m in L.values()])
+    for ax, x in ((a1, Q), (a2, F)):
+        ax.fill_betweenx(z, x.min(0), x.max(0), color="#d9d9d9", lw=0, label="11 large-eddy models, lowest to highest")
+        ax.plot(x.mean(0), z, color=grey, lw=1.2, label="their mean")
+    for run, c, lab, mk in (("B1", blue, "column, 26 levels (judged)", "o"), ("B3", orange, "column, 100 m layers", None), ("B2", aqua, "column, own surface fluxes", "s")):
+        t = bx.load(run)[4:7]
+        o = t[2]["z_mid"] < 3300
+        a1.plot((1e3 * (bx.load(run)[5]["q"] + t[2]["q"]) / 2)[o], t[2]["z_mid"][o], color=c, lw=2, marker=mk, ms=6, label=lab)
+        o = t[2]["z_low"] < 2700
+        rho = np.interp(t[2]["z_low"][::-1], t[2]["z_mid"][::-1], (t[2]["p"] / (RD * t[2]["theta"] * (t[2]["p"] / 1e5) ** 0.2857))[::-1])[::-1]
+        x = t["flux"].mean(0) / rho * 1e5
+        x[-1] = t["evap"][:, 0].mean() / rho[-1] * 1e5
+        a2.plot(x[o], t[2]["z_low"][o], color=c, lw=2, marker=mk, ms=6, label=lab)
+    a1.set(xlim=(2.5, 18), ylim=(0, 2900), ylabel="height [m]", xlabel="specific humidity, hour 5 to 6 [g/kg]")
+    a2.set(xlim=(-0.2, 7.2), ylim=(0, 2900), xlabel="upward vapour flux, hours 3 to 6 [$10^{-5}$ m/s]")
+    a1.legend(frameon=False, loc="upper right")
+    f.text(0.06, 0.45, "Trade-wind case BOMEX, one column: verdict of the judged run: " + json.load(open(OUT / "bomex/bomex.json"))["B1"]["verdict"].lower(), fontsize=11)
+    f.savefig(ROOT / "docs/figures/sea_air_profiles.png", dpi=110)
+
+
 def main():
     a = sys.argv[1:]
     if a[0] == "ten":
         ten(int(a[1]), int(a[2]))
     else:
         {"years": years, "igra": igra, "verdict": verdict, "figure": figure}[a[0]]()
-
-
-def figure():
-    raise SystemExit("not written yet")
 
 
 if __name__ == "__main__":

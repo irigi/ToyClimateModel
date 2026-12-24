@@ -57,8 +57,8 @@ def verdict(q, f, qb, fb):
 def main():
     L, lines, res = les(), [], {}
     b = load("B1")
-    z = np.sort(b[0]["z_low"])[1:5]  # layer limits of the printed initial state
-    top2 = z[1]
+    z = np.sort(b[0]["z_low"])[2:6]  # 397, 890, 1605, 2538 m; 0 and 133 m lie below
+    top2 = z[0]
 
     def say(s=""):
         lines.append(s)
