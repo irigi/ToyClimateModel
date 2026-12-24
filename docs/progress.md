@@ -12613,6 +12613,7 @@ Whether the total rain changes with the time step stays open: a first short test
   - Ordered: a column test of the two switches (plan and limits first, nothing run yet); the year at 7.5 min also counts which exit stops the convection. No repair.
 - **Merge order:** #169 at cc1140e (Southern Ocean reading), then #170 at 19ba879 (time step in the column, test code only); green, nothing reserved to the owner.
 - **T21 reading of the mixing depth (branch `mixing-depth-reading`, 32e156a): plan and rule accepted,** nothing read yet; step 1 (unchanged runs) then step 2 without a stop, once the timing is over. Four slips a review found in this file and the ladder plan are corrected (rain forms, showers in 3-D, steps of other planets).
+- **Column test of the two convection switches (branch `convection-switch`, bf6d4f1): plan, limits and code ready and reviewed,** nothing compiled or run; starts after the timing. The unchanged model is read first and the limits frozen on it.
 
 ## Open questions for the owner
 
