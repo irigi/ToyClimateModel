@@ -226,3 +226,6 @@ north of 50° N apart. All cells: land ≥ 0.99, no Antarctica.
 | **undecided** | anything else, or the control missed |
 
 0.25 and 0.10 are my choice: a quarter of the error would change the order of repairs, a tenth (0.03) is smaller than the spread between evaporation data sets.
+
+**Result (2026-12-24):** "not": s = 0.04 bounded, 0.50 as upper limit, control met; runoff share 0.28 against 0.39. Table in `docs/progress.md`, entry
+"2026-12-24 (land-soil-resistance, 2)". Section 8 is settled too: 142 bare cells, one of them wet, so there is no wet bare land to judge at this grid.
