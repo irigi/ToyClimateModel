@@ -199,10 +199,10 @@ fn drag_and_other_tiles_are_bitwise_unchanged() {
 
 /// B6: over wind 0–30 m/s and sea − air ± 10 K the largest jump between neighbours falls to at
 /// most 0.6 of itself when the step is halved. **Missed on its first run, 2026-12-24:** 0.604 for
-/// C_H along temperature (steps 0.033 and 0.017 K). Kept as it ran, with its limit; whether the
-/// miss counts is with the owner (docs/progress.md, "2026-12-24 (sea-heat-roughness-2)").
+/// C_H along temperature (steps 0.033 and 0.017 K). Kept as it ran, with its limit; the owner
+/// decided the miss does not block (docs/progress.md, "2026-12-24 (sea-heat-roughness-2)").
 #[test]
-#[ignore = "pass rule B6 missed on its first run (0.604, limit 0.6); with the owner, 2026-12-24"]
+#[ignore = "pass rule B6 missed on its first run (0.604, limit 0.6); a recorded miss, not blocking (owner, 2026-12-24)"]
 fn coefficients_are_continuous() {
     let p = smooth();
     let jump = |n: usize| -> [f64; 4] {

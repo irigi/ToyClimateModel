@@ -11833,7 +11833,7 @@ Plan, pass rule and the SPEC.md draft: `docs/plans/sea-heat-roughness.md`. Tool:
 
 `[boundary_layer] ocean_scalar_roughness = "smooth"` (default `"momentum"`), SPEC.md §9.4.2 option text entered (approved by the owner on 2026-12-24 as an option, off; the default line is word for word). Rule: `docs/plans/sea-heat-roughness.md`, frozen before the code (d10da7d). No 3-D run, no default changed, no constant changed after a test.
 
-**Verdict: all but B6 passed; B6 missed, with the owner.** (The frozen rule says "Fail: any of them fails". Read by its letter, one missed test makes the whole a fail; only the owner can decide otherwise, question 250.)
+**Verdict: all but B6 passed; B6 is a recorded miss, which by the owner's decision of 2026-12-24 does not block the sea repair.** (The frozen rule says "Fail: any of them fails"; read by its letter, one missed test makes the whole a fail. The owner decided otherwise, question 250: the limit stays as written, the result stays a miss, and the repair goes on if its remaining tests pass. They passed; A5 has no verdict by the rule.)
 
 | test | limit | measured | |
 |---|---|---|---|
@@ -11855,7 +11855,9 @@ Plan, pass rule and the SPEC.md draft: `docs/plans/sea-heat-roughness.md`. Tool:
 | C3 calm, very stable | finite, < 2 m | largest length 4 mm | passed |
 | C4 30 days, three pressures, calm and 30 m/s | closure as B4 | 8e-9 W m⁻², 2e-17 | passed |
 
-**B6, as it was.** First run: steps of 0.033 K, then 0.017 K; the largest jump of C_H along temperature falls to 0.604 of itself (limit 0.6); of C_E 0.605; along the wind 0.50. The rule is silent on the step: a gap. The present law gives the same 0.604 at the same place, calm air with the sea 0.3 K colder than the air, where the Louis function is steep. The coordinator ruled the miss stays a miss; whether it counts is the owner's. The test stays in the code as it ran, with its limit, marked `#[ignore]` with this reason; run with `--ignored` it still fails, and so will the milestone run of `scripts/regress`, which includes ignored tests, until the owner decides.
+**B6, as it was.** First run: steps of 0.033 K, then 0.017 K; the largest jump of C_H along temperature falls to 0.604 of itself (limit 0.6); of C_E 0.605; along the wind 0.50. The rule is silent on the step: a gap. The present law gives the same 0.604 at the same place, calm air with the sea 0.3 K colder than the air, where the Louis function is steep. It stays a miss; the owner decided it does not block (question 250). The test stays in the code as it ran, with its limit, marked `#[ignore]` with this reason; run with `--ignored` it still fails, and so will the milestone run of `scripts/regress`, and `scripts/night_runs`, which include ignored tests. Whoever reads those must look for other failures beside it.
+
+**Known property of the present law** (recorded at the owner's request; not caused by this option): over water the Louis stability function is steep in calm, slightly stable air, the sea about 0.3 K colder than the air. The largest jump of C_H falls only to 0.604 of itself when a step of 0.033 K is halved, and to 0.50 with finer steps: continuous, but steep.
 
 Ratio of the largest jump of C_H along temperature after each halving of the step (from 0.13 K), by a script outside the repository:
 
@@ -11959,6 +11961,7 @@ Latest ruling each; history in [open-questions.md](progress/open-questions.md), 
 249. **Too little heat in light wind and unstable air** (for the coordinator). The Louis function, not the roughness, is the larger part. *Recommended:* record it as a limit of this repair; no second repair in this line.
      **Ruled 2026-12-24 (coordinator): recorded as an open item under 238;** this repair removes only a part.
 250. **Does the miss of B6 count?** (for the owner; entry "2026-12-24 (sea-heat-roughness-2)".) The smoothness test of the new sea rule gave 0.604 against a limit of 0.6. The rule had not said which step to use; today's law gives the same number at the same place, and with finer steps both come to 0.50. **Coordinator, 2026-12-24:** recorded as missed, not turned into a pass afterwards.
+     **Decided 2026-12-24 (owner): it does not block the sea repair, if the remaining tests pass.** The limit stays as written, the result stays a miss. Reasons: the present law gives the same number at the same place; with finer steps 0.50; the rule did not fix the step.
 
 233. **Which short runs of the night measurement are still wanted?** (for the coordinator; entry "2026-12-23 (14)".) R1 (GABLS1) cannot be run with existing keys: may a key that prescribes a falling ground temperature in the single-column mode be added, off by default, although it is more than output?
      **Ruled 2026-12-23 (coordinator): R2 and R3 yes, R1 and R4 no** (entry "2026-12-23 (15)"). **Both run on 2026-12-24:** R3 undecided (R 0.59 [0.21, 0.97] on the night side), entry "2026-12-24".
