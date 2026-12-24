@@ -1301,7 +1301,7 @@ Way a with self and foreign left out together instead of one by one: −0.56, �
 - Criterion 2 over the 378, OLR / down: round 5 8.97 / 4.15; b1 7.89 / 7.99; b2 8.10 / 8.10. With CH₄ and N₂O: 8.40 / 4.63; 7.46 / 8.14; 7.56 / 8.21. So the substitution moves the miss from OLR to the ground.
 - By the same measure as the rule (OLR rms against line by line): a −1.96, b1 +0.35, b2 +0.03: "elsewhere" too. For the flux to the ground b takes away 0.70 / 0.73.
 
-**What the sources allow: MT_CKD 4.1.1 − 4.3, flux to the ground:** −0.14, +0.08, +1.32, +3.39, **+5.84** W m⁻² in the five bins, rms 3.32. **Above 40 kg m⁻² two versions of the same source differ by almost three times the limit of that row (2.08).** At 3–10 kg m⁻² they agree within 0.15. Term 3 asks for absolute limits: in the wettest bin they should not be tighter than this.
+**What the sources allow: MT_CKD 4.1.1 − 4.3, flux to the ground:** −0.14, +0.08, +1.32, +3.39, **+5.84** W m⁻² in the five bins, rms 3.32. **Above 40 kg m⁻² two versions of the same source differ by almost three times the limit of that row (2.08).** At 3–10 kg m⁻² they agree within 0.15. This is information only and no allowance: the form is computed with 4.3 and judged against 4.3, so this difference does not enter its error. *(Corrected 2026-12-24, coordinator; my first sentence asked for wider limits.)*
 
 **A fault found on the way, not mended in the old reference:** the line-by-line tables leave out self-broadening above 100 hPa. In very hot, wet columns the stored OLR is too high: 1.0 W m⁻² (`held` 220), 1.7 (`fit` 33), 0.2 and 0.5 (the two hottest of `limit`). On `earth` at most 0.02; nothing at the ground anywhere. The four missed rows are not concerned; one of 76 moist `held` columns is. New columns of that kind need direct lines, as the P3 columns got here.
 
@@ -1313,3 +1313,55 @@ Way a with self and foreign left out together instead of one by one: −0.56, �
   *Terms:* 9 intervals outside × 3 classes + 27 = **54** (4 classes: 63; now 42). Cost by the old estimate per term: × 2.5–3.9 of a 78 ms step (63 terms: × 2.8–4.5; 42: × 2.2–3.3); not timed. The limit of 44 terms belonged to path B and would have to go.
   It is one change in the sense of term 2 ("water-vapour absorption computed in place of fitted"), but **larger than the continuum**, and the rule has said "elsewhere". Not tested: how many classes are enough, and whether one strength per 15 µm interval is. Both could be chosen from spectra alone.
 - **To be decided by coordinator and owner:** whether B is still the "one change"; how criterion 2 is to be read where RRTMG and line by line differ by 34 W m⁻²; absolute limits in the wettest bin.
+
+### 10.23 The last version: all vapour absorption computed (2026-12-24, late evening; written and committed before anything of it is computed)
+**Decision (the owner's, given through the advisor under the owner's standing word, passed on by the coordinator):** draft B of 10.22 is the one change. It is the LAST version with ONE judging; the owner's terms 3 to 6 (10.21) stand. No default, criterion, SPEC.md or `docs/tuning.md` change. No Rust code yet.
+
+**1. The form.** The nine fitted constants go; none comes back. CO2 table (27 classes), the CO2 strengths in 850-1250, CH4, N2O, N2-N2, ozone split, diffusivity 1.66 and layers of one temperature stay as frozen. New is only the vapour:
+
+| choice | taken | reason, before computing |
+|---|---|---|
+| line spectra | HITRAN lines as in the reference, cut at 25 cm-1 without pedestal, computed directly (no table in between) | the reference's spectroscopy; the continuum belongs to this cut |
+| classes in the 9 intervals outside 500-850 | points ranked by line absorption **at the layer's own pressure and temperature**; a class is always the same share of the ranking | as for CO2 and the strong class (10.11, 10.18) |
+| weights | Planck function at 260 K for ranking shares and averages | 1700-3000 cm-1 is mostly 1700-2200 in energy; equal weights count nearly empty wavenumbers |
+| emission of a class | share f(T) = Planck share, at the emitter's temperature, of the class's points at 500 hPa; by class and T only, not by pressure | exact in air of one temperature (they add up to 1 at every T); a share changing with pressure would break that test |
+| strength of a class | the one exact at the path where its optical depth is 1 (`own`) | as for CO2; no free number |
+| self-broadening of the lines | second table at a vapour share of 0.1; ln strength linear in the share | the reference has it; vapour broadens itself about 5 times as strongly as air, up to 15 % at Earth's wettest ground. In ln it stays positive beyond 0.1 |
+| grid | 19 pressures 0.1-3000 hPa, 11 temperatures 150-320 K, linear in ln p and T for ln strength; edge value outside | the CO2 grid, tested there |
+| continuum | MT_CKD 4.3, self and foreign apart, **by class and temperature** (class's points at 500 hPa) outside 500-850; by interval and temperature inside. Factors p and vapour share exact | it varies up to 30-fold inside an interval and goes with the lines |
+| kind of average for the continuum | `own` or plain mean, one kind for all; the smaller cost K below at 54 terms | decided by spectra |
+| lines with continuum | strengths add inside a class | the ranking already holds their common part |
+| 500-850 cm-1 | each CO2 class gets the vapour strength **of its own wavenumbers** (ranked by CO2 at the layer's state): no assumption on overlap. The CO2 class with the largest share may be split into vapour classes, by the count rule | one strength per interval gave +4.4 W m-2 at 500-580; that class holds 85 % of the interval |
+| 850-1250 cm-1 | the one CO2 strength is the same in every vapour class; ozone splits each class of 980-1080 | nothing else is known without a joint table; ozone is off by default |
+
+**Shares of the classes, from spectra alone.** Three made-up airs, in no column set: 1 bar, 9.81 m s-2, ground 250, 275, 300 K, T = max(Ts (p/ps)^0.19, 200 K), humidity 70 % below 200 hPa and at most 3, 30, 300 mg/kg above; 18 layers with edges 0, 0.5, 1, 2, 5, 10, 20, 50, 100, 200, 300, 400, 500, 600, 700, 800, 900, 950, 1000 hPa; CO2 400 ppm. Only transmissions are compared, no fluxes, line by line against classes:
+- e1 = rms over airs, levels and both directions of the error of the transmission from a level to the ground or to space, times pi B(260 K) of the interval [W m-2];
+- e2 = rms over airs and the layers above 50 hPa of the error of the *step* of the transmission to space, times pi B(230 K), as cooling [K/day].
+- **Cost K = sum over intervals of (e1 / 2)^2 + (e2 / 0.5)^2:** each in the size of the limit it serves (about 2 W m-2; 0.5 K/day).
+- Cuts from this list of cumulative shares, strongest first: 0.005, 0.01, 0.02, 0.05, 0.1, 0.2, 0.3, ..., 0.9; every combination tried, smallest K. Every fourth spectral point outside 500-850 (0.01 cm-1), every tenth inside (0.005), line by line on the same points; the final tables use all points.
+
+**2. Number of classes.** One count rule for all 14 intervals: start with one vapour class each (9 + 27 = 36 terms), then give one more class where K falls most, until the number of terms is reached; at most 4 vapour classes per interval.
+- **Try 1: 54 terms. Try 2, only if try 1 misses: 64 terms** (the cap). No third. (Four classes in each of the 9 intervals would already be 63 and leave one term for 500-850; so the count goes by spectra, not by a fixed number.)
+- With two tries "the smallest" can only mean the smaller of these two.
+- **Missed after try 2: the end.** No judging; the formula is put aside; back to the owner.
+
+**3. Practice.** Columns: the 104 (`fit`); the seen `earth` (160) and `held` (336); new `warm`: 40 gate-Earth columns, 20 at 20-40 and 20 above 40 kg m-2, from snapshots in no other set, seed 20261328.
+*Rows that count:* (a) every counting row of the judging tool on seen `earth` + `held`, as in the judging; (b) the same rows on the 104; (c) part 2's mean rows for the two bins of `warm`, with the numbers of `earth`; (d) the exact tests. Part 4 by vapour group is printed, as in the judging, and does not count.
+*Limits:* absolute numbers, the same as in the judging (for `earth`, down: rms 2.70; bins 3.98, 2.30, 1.28, 1.51, 2.08 W m-2), printed for every row from today's scheme before try 1.
+*Less the sampling spread, for part 2:* the moist columns are drawn 2000 times with repetition, inside each vapour bin for `earth` (the new set has 20 per bin too), over all for `held`; seed 20261329. Each time |row| - limit is taken, the limit from today's scheme on the same draw. **Spread = its 95th percentile less its value on the set** (upper half of the 90 % range). Fixed from round 5 before try 1; if the new form's own spread is larger, that one counts. (c) takes the spread of `earth`.
+- **met:** |row| <= limit - spread. **expected near the line:** between that and the limit; not "met". **missed:** beyond the limit. Near the line counts as not met for going to try 2. If after try 2 nothing is missed but something is near the line, the practice limit is not met either: I stop and report it as that, by name.
+- *Rows no vapour can change:* the rule of 10.18, unchanged, for the 104: missed as a whole but met over the columns with vapour = named, counts neither way (column 73: hot dry air, +30.9 of 12). All 57 columns with exactly no vapour must equal round 5 to 1e-9 W m-2.
+- MT_CKD 4.1.1 - 4.3 stands beside the rows as information, no allowance.
+- **Every row is first run on today's scheme and on round 5.** Known already: round 5 misses part 4 on the 104 (rms 1.00 of 0.5, 0-5 hPa -0.90 of 0.5) and addition E there; these count.
+- *Seen columns only count classes.* No share, strength or average is chosen or changed after a practice number has been seen.
+
+**4. P3 criterion 2,** unchanged and read as written (378 columns, rms against RRTMG, 8 W m-2), beside it: the same against line by line; both without the 12 hot, wet columns; today's scheme and round 5 in all of these. New line-by-line runs for the 63 profiles. If the new form misses it only through the 12: to the owner in person. RRTMG's cause: one of the 12 line by line with the vapour above 95.6 hPa taken out.
+
+**5. Reference.** For all NEW columns: `tools/lbl_columns2.py`, the same code, but vapour lines computed directly at the layer's own share where it is above 0.1, and where it is above 0.002 and the tables hold no self-broadening (above 100 hPa or below 230 K). Below 0.002 self-broadening widens a line by less than 1 %.
+Old files and the old verdict stay. Known shifts (stored - direct, 10.22), OLR: `held` 220 +1.0, `fit` 33 +1.7, `limit` 8 and 9 +0.2 and +0.5 W m-2; `earth` at most 0.02; ground nowhere. The whole list over the old columns is computed with the new tool.
+
+**6. New unseen columns** (`tools/lw_new_columns.py`): `held` by the unchanged rules of section 3, seed 20261324 (336 columns); `earth` the same rules, 20 per bin, seed 20261325 (section 3: seeds + 100), snapshots that are in no other set, other grid points. `limit` is the same made-up series again with the mended reference (it is a rule of addition F, not unseen). Folder `out/lwfix/unseen/`. Printed is only: number, complete or not, input ranges. No scheme is run on them, no reference flux is shown. **Opening: the owner's go in person.**
+
+**What I expect, before any number.** Parts 1 and 3: met. Part 2: rms, 3-5, 5-10 clearly better than round 5; above 40 kg m-2 near the line, since diffusivity 1.66 and one-strength CO2 remain. Part 4 on the 104: open, more likely missed at 54 terms. Criterion 2 of P3: missed through the 12.
+
+**Time** (until the freeze is ready): see the progress entry; it rests on 170 s per `held` and 70-100 s per `earth` column and thread, measured in December's runs.
