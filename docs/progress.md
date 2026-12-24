@@ -12534,6 +12534,8 @@ The prediction may be off by the order of 1 W m⁻², 0.1 in r: offline, the law
 - **Question 285, ordered 19:25 after the advisor's answer: does the physics converge as the time step shrinks?** First in the column: 15, 7.5, 3.75, 1.875 min; dynamics and physics apart; each scheme alone called twice; a list of what is written per step instead of per second. Plan and limits before the numbers. No repair. For the 3-D balance at the top only a design. Then to the owner, with the cause.
   - The match of the outgoing longwave with CERES (240.5 against 240.4 W m⁻²) is a match at 15 min.
   - Other planets run at 5 to 10 min: the model used there is not quite the one tuned on Earth. To be put to the owner with the series.
+- #167 merged (41511f1). **Merge order, about 19:40:** #168 at 37feea6 (rain bursts), then #164 at 6f3a47d (radiation interval, documents); green, nothing reserved to the owner.
+- The timing of N = 2 needs about 2 h 45 min on a quiet machine on mains power (`radiation-interval-build`, 1056719); not started.
 
 ## Open questions for the owner
 
