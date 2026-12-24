@@ -1,0 +1,42 @@
+#!/usr/bin/env bash
+# The one known miss among the ignored tests: B6 of docs/plans/sea-heat-roughness.md (smoothness
+# of C_H and C_E over water). The owner accepted it on 2026-12-24 as a recorded miss; the test and
+# its limit stay as they are. scripts/regress and scripts/night_runs skip it by name, so that it
+# cannot hide a new failure, and run it here alone.
+#
+#   scripts/known_miss_b6          runs the test, prints its number (the largest of the four
+#                                  ratios, rounded up at the third decimal)
+#   scripts/known_miss_b6 --name   prints the test's full name, for --exact --skip
+#
+# Exit status 0: the number is at most the recorded 0.605. 1: it is larger, or the test did not
+# run or printed no number (renamed, not built, stopped).
+set -uo pipefail
+cd "$(dirname "$0")/.."
+NAME=physics::surface_flux::ocean_tests::coefficients_are_continuous
+[ "${1:-}" = --name ] && { echo "$NAME"; exit 0; }
+# cargo's own exit status is not used: the test fails by its limit, that is the known miss.
+log=$(cargo test -q --release -p toyclim-core --lib -- --ignored --exact "$NAME" --nocapture 2>&1)
+python3 - "$log" <<'PY'
+import math, re, sys
+
+LIMIT, RECORDED = 0.6, 0.605
+log = sys.argv[1]
+num = r"\[([^\]]*)\]"
+m = re.search(rf"^B6: .*: {num} halved step {num}", log, re.M)
+ran = re.search(r"^test result: \w+\. (\d+) passed; (\d+) failed", log, re.M)
+if not m or not ran or int(ran[1]) + int(ran[2]) != 1:
+    print("known miss B6: FAIL, the test did not run or printed no number:")
+    print("\n".join(log.splitlines()[-15:]))
+    sys.exit(1)
+a, b = ([float(x) for x in g.split(",")] for g in m.groups())
+ratios = [y / x if x > 0 else math.inf for x, y in zip(a, b)]
+if len(ratios) != 4 or not all(math.isfinite(r) for r in ratios):
+    print(f"known miss B6: FAIL, no usable ratios: {ratios}")
+    sys.exit(1)
+number = math.ceil(max(ratios) * 1000 - 1e-6) / 1000
+print(f"known miss, accepted by the owner 2026-12-24, limit {LIMIT}: {number:.3f}")
+print("  C_H, C_E along temperature, C_H, C_E along wind: " + ", ".join(f"{r:.4f}" for r in ratios))
+if number > RECORDED:
+    print(f"known miss B6: FAIL, larger than the recorded {RECORDED}")
+    sys.exit(1)
+PY

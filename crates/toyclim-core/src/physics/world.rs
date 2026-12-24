@@ -32,6 +32,7 @@ const KPROFILE_KEYS: &[&str] = &[
     "gust_unstable",
     "gust_stable",
     "z0_ocean",
+    "ocean_scalar_roughness",
 ];
 
 /// The K-profile boundary layer of a `[boundary_layer] scheme = "kprofile"` block.
@@ -39,6 +40,32 @@ pub fn kprofile(t: &toml::Table) -> Result<KProfile, String> {
     check_keys("[boundary_layer]", t, KPROFILE_KEYS)?;
     let d = KProfile::default();
     let e = ExchangeParams::default();
+    let ocean_scalars = match t.get("ocean_scalar_roughness").map(|v| v.as_str()) {
+        None | Some(Some("momentum")) => OceanScalarRoughness::Momentum,
+        Some(Some("smooth")) => OceanScalarRoughness::Smooth,
+        _ => {
+            return Err(
+                "[boundary_layer] ocean_scalar_roughness must be \"momentum\" or \"smooth\"".into(),
+            )
+        }
+    };
+    if ocean_scalars == OceanScalarRoughness::Smooth {
+        if t.contains_key("z0_ocean") {
+            return Err(
+                "[boundary_layer] z0_ocean fixes the ocean's roughness lengths; it cannot be \
+                 combined with ocean_scalar_roughness = \"smooth\""
+                    .into(),
+            );
+        }
+        let gustiness = num(t, "gustiness", e.gustiness)?;
+        if gustiness.is_nan() || gustiness <= 0.0 {
+            return Err(
+                "[boundary_layer] ocean_scalar_roughness = \"smooth\" needs gustiness > 0 (it bounds \
+                 the lengths in calm air)"
+                    .into(),
+            );
+        }
+    }
     Ok(KProfile {
         exchange: ExchangeParams {
             gustiness: num(t, "gustiness", e.gustiness)?,
@@ -59,12 +86,31 @@ pub fn kprofile(t: &toml::Table) -> Result<KProfile, String> {
                     Some(z)
                 }
             },
+            ocean_scalars,
         },
         ri_crit: num(t, "ri_crit", d.ri_crit)?,
         surface_layer_fraction: num(t, "surface_layer_fraction", d.surface_layer_fraction)?,
         background_k: num(t, "background_k", d.background_k)?,
         frictional_heating: boolean(t, "frictional_heating", d.frictional_heating)?,
     })
+}
+
+/// The boundary layer's checks that need the planet and its full levels.
+pub fn check_exchange(
+    pc: &PhysicsConfig,
+    planet: &crate::planet::Planet,
+    sigma_full: &[f64],
+) -> Result<(), String> {
+    match sigma_full.last() {
+        Some(&s) if pc.boundary_layer.scheme == "kprofile" => {
+            super::surface_flux::check_smooth_lengths(
+                &kprofile(&pc.boundary_layer.params)?.exchange,
+                planet,
+                s,
+            )
+        }
+        _ => Ok(()),
+    }
 }
 
 /// The semi-gray opacities of a `[radiation] scheme = "semigray"` block.
