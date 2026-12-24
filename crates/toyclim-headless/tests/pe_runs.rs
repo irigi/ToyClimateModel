@@ -105,6 +105,70 @@ fn pe_bitwise_across_threads_and_restart() {
     std::fs::remove_file(&cfg).ok();
 }
 
+/// Question 293: a restart into a folder that already goes past it would count days twice in the
+/// climatology: refused before anything is written. Without a climatology it only warns. The true
+/// continuation is `pe_bitwise_across_threads_and_restart`.
+#[test]
+fn restart_into_a_folder_with_later_output() {
+    let text = CFG
+        .replace("\"10day\"", "\"2day\"")
+        .replace("output_every = \"2day\"", "output_every = \"1day\"")
+        .replace("start = \"4day\"", "start = \"0day\"");
+    let bare = text[..text.find("[climatology]").unwrap()].to_string();
+    let snapshot = |d: &Path| -> Vec<(PathBuf, Vec<u8>)> {
+        let mut v = files(d);
+        v.push(d.join("meta.json"));
+        v.into_iter()
+            .map(|f| (f.clone(), std::fs::read(&f).unwrap()))
+            .collect()
+    };
+    for (tag, text, refused) in [("clim", &text, true), ("bare", &bare, false)] {
+        let cfg = tmp(&format!("again_{tag}.toml"));
+        std::fs::write(&cfg, text).unwrap();
+        let (first, full) = (
+            tmp(&format!("again_{tag}_first")),
+            tmp(&format!("again_{tag}_full")),
+        );
+        run(&cfg, &first, "2", &["--length", "1day"]);
+        run(&cfg, &full, "2", &[]);
+        let before = snapshot(&full);
+        let again = Command::new(env!("CARGO_BIN_EXE_toyclim"))
+            .env("RUST_LOG", "warn")
+            .args(["run", "--config", cfg.to_str().unwrap()])
+            .args(["--out", full.to_str().unwrap()])
+            .args(["--restart", first.join("restart").to_str().unwrap()])
+            .output()
+            .unwrap();
+        let err = String::from_utf8_lossy(&again.stderr).to_string();
+        assert!(
+            err.contains("already holds output up to day 2.000"),
+            "{err}"
+        );
+        if refused {
+            assert!(!again.status.success());
+            assert!(err.contains("use a new --out"), "{err}");
+            assert!(before == snapshot(&full), "the refused run wrote something");
+            // a line cut by a kill does not count as output: the rows before it decide
+            let csv = full.join("diagnostics.csv");
+            let mut cut = std::fs::read(first.join("diagnostics.csv")).unwrap();
+            cut.extend_from_slice(b"96,172800,1.0");
+            std::fs::write(&csv, cut).unwrap();
+            run(
+                &cfg,
+                &full,
+                "2",
+                &["--restart", first.join("restart").to_str().unwrap()],
+            );
+        } else {
+            assert!(again.status.success(), "{err}");
+        }
+        for d in [&first, &full] {
+            std::fs::remove_dir_all(d).ok();
+        }
+        std::fs::remove_file(&cfg).ok();
+    }
+}
+
 const MOIST: &str = r#"
 model = "primitive"
 truncation = 21
