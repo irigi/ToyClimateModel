@@ -839,3 +839,16 @@ In every case I stop after the last round and report, with the constants committ
 **Review of the two tools (medium) before round 1:** seven findings, all mended, none of them in the form or in the numbers of the CO₂ gate.
 - Judging tool: (1) the "more than a third cannot be judged" rule of 10.3 was missing; it now counts columns per owner's part. (2) Part 2 used one reference error (1.5 W m⁻²) for both fluxes and could have called a miss "cannot be judged"; every row now takes the error of table 9.2 for its own columns, and a value outside its limit is marked even where it cannot be judged. (3) The exact tests were not run by `judge`; now they are, and a failure fails the verdict. (4, 5) The self-test could not notice a mixed-up reference; now each variant has its own offset, and 21 made-up errors must each hit exactly the parts they belong to. (7) The blocks with 1, 3, 10 % CO₂ now show rms and groups too.
 - Fit tool: (6) the recovery test cannot find a wrong formula, because it uses the same one twice; one layer's optical depth and all residuals are now compared with values worked out separately. They agree.
+
+### 10.14 Vapour fit: rounds 1 to 3 (looked at on `fit` columns only)
+**Round 1** (`tools/lw_fewband_round1.json`). All 9 starts end in the same minimum, cost 170.7 → 76.6. At a bound: κ_rot (74, upper), l_vr2 (104, upper), κ_cnt2 (0.0004, upper); σ 0.0395 and κ_cnt1 0.0077 are close to theirs.
+Score: **6 of 22 rows above 1**, rms of the ratios 2.26. Missed: between, down at the ground 6.70 of 6; between, cooling above 50 hPa rms 0.71 of 0.5 and 0–5 hPa mean −0.95; moist, rms 3.02, 0–5 hPa −3.96, 5–10 hPa −0.65.
+Met with room: moist OLR 4.60 (limit 8.97), moist down 8.01 (10.81), all CO₂ warming rows (ratios ≤ 0.41).
+
+**Finding: the cooling miss above 50 hPa comes from the form of the vapour, not from its constants and not from CO₂.** It is as large with CO₂ taken out (2.9 of 3.0 K/day).
+Each interval has *one* vapour strength, proportional to pressure. In thin air the centres of strong lines carry the emission, and they do not weaken with pressure.
+`tools/lw_vapour_high.py` (no fit): factor by which both line strengths would have to grow to give the reference's cooling, median: 3.4 at 50–150 hPa, 9.5 at 20–50, 19 at 10–20, 45 at 5–10, 76 at 2–5, 90 above 2 hPa. No set of nine constants can do that.
+
+**Round 2, settled before it runs.** This one quantity makes 56 of the 77 points of the cost and drives constants to their bounds for a gain that cannot be reached.
+Only change: moist cooling above 50 hPa counts 0.02 (so about 1 point, like the other groups). It stays in the score with its full limit. Bounds as in round 1.
+**Round 3, only if round 2 does not stop it:** as round 2, with the bounds of the constants that sit at a bound opened from × 2 to × 4 (or × 0.5 to × 0.25; σ and a_w stay). To be written here before it runs.
