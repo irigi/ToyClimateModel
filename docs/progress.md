@@ -11815,6 +11815,93 @@ Stage 1, line 4: a measurement, not a repair. Plan, cause table and rule: [docs/
 
 **In plain words.** The air at ship's height is too dry in every sea region, and the air about one and a half kilometres up is too moist nearly everywhere. That looks like moisture stirred up too high, but the two weather analyses do not agree on the air just above the surface, so our rule, fixed beforehand, says: undecided. In the test column the model does something else than expected: it stirs the lowest 1.3 km like one pot and lets nothing through the lid, while in the detailed simulations small clouds carry moisture up to about 2 km. The bottom still comes out slightly too dry. The cause stays open.
 
+## 2026-12-24 (sea-heat-roughness) — A roughness of its own for heat and vapour over open water: proposal and pass rule (branch `sea-heat-roughness`, worktree `tcm-wt-maps`; stage 1, line 2; stops at the checkpoint)
+
+Plan, pass rule and the SPEC.md draft: `docs/plans/sea-heat-roughness.md`. Tool: `tools/sea_heat_roughness_refs.py` (published formulas and the present law only). **Nothing built, no run, SPEC.md not edited, no default touched.**
+
+- **Proposed, as an option, off:** z₀h = 0.40 ν/u*, z₀q = 0.62 ν/u* (IFS Documentation Cy41r2, eq. 3.26, after Brutsaert 1982): the thickness of the still film of air on the water. ν from the model's own air (temperature, density); the viscosity itself is that of air for every gas.
+- **Why this one:** it has no number with a unit. COARE 3.0/3.5 and CAM 3.0 hold lengths in metres, so they are Earth's. Two other forms without units exist; one is about 9 % off below 10 m/s, the other (Fairall et al. 2003, eq. 35) follows the ship data better inside its range but collapses beyond it (30 m/s, or dense air).
+- **Measured offline, neutral, vapour, against COARE 3.0:** present law 18 % rms off at 1–10 m/s and 53 % at 11–20 m/s; proposed form 3.2 % and 6.5 %. In stratified air the present law lies 0.27 (stable) and 0.23 (unstable) in ln outside the three published laws; the proposed form was **not** computed there, so that part of the rule is blind. The neutral part is not.
+- **Expected, not measured:** exchange at 30 m/s about half of today's; weaker storms; 2 m values over the sea change even for the same air. What Earth does with it is not known.
+- **Against it:** ECMWF replaced this form in 2024 (Cy49r1) by one with waves and a tuning coefficient.
+- **Seen, not changed, no coding error:** the momentum floor 1.5e-5 m is an Earth length (question 248); in light wind and unstable air the present law gives 25–40 % less heat than all three published laws, mostly from the Louis function, which this repair does not touch (question 249).
+- Not opened: Brutsaert (1975, 1982), Zeng et al. (1998), Edson et al. (2013), DeCosmo et al. (1996; abstract only), Louis (1979).
+
+**In plain words.** The model lets high waves carry heat as well as they carry the push of the wind. Really a thin still film of air on the water slows the heat down. The new rule uses that film; it holds in thin and dense air alike. Up to 20 m/s it comes close to what ships measured. It stays switched off, and nothing is built until the rule is accepted.
+
+## 2026-12-24 (sea-heat-roughness-2) — Heat and vapour over open water: the option built, off by default; all but B6 of the pass rule passed; the prediction before any Earth year (branch `sea-heat-roughness`, worktree `tcm-wt-maps`)
+
+`[boundary_layer] ocean_scalar_roughness = "smooth"` (default `"momentum"`), SPEC.md §9.4.2 option text entered (approved by the owner on 2026-12-24 as an option, off; the default line is word for word). Rule: `docs/plans/sea-heat-roughness.md`, frozen before the code (d10da7d). No 3-D run, no default changed, no constant changed after a test.
+
+**Verdict: all but B6 passed; B6 is a recorded miss, which by the owner's decision of 2026-12-24 does not block the sea repair.** (The frozen rule says "Fail: any of them fails"; read by its letter, one missed test makes the whole a fail. The owner decided otherwise, question 250: the limit stays as written, the result stays a miss, and the repair goes on if its remaining tests pass. They passed; A5 has no verdict by the rule.)
+
+| test | limit | measured | |
+|---|---|---|---|
+| A1 vapour, neutral, 1–10 m/s: rms, largest | 5 %, 10 % | 3.2, 5.1 (present law 17.8, 28.9) | passed, not blind |
+| A2 the same, 11–20 m/s | 10 %, 15 % | 6.5, 7.4 (53, 69) | passed, not blind |
+| A3 heat, neutral, 1–20 m/s, largest | 15 % | 8.6 (69) | passed, not blind |
+| A4 heat in stable / unstable air: mean ln distance outside three published laws | 0.10 / 0.10 | **0.027 / 0.031** (0.269 / 0.233) | passed, blind |
+| A4 no state farther out than now by more than | 0.05 | 0.045 (stable, 5 m/s, −5 K); 0.043 (unstable, 5 m/s, +5 K) | passed, barely |
+| A5 at 2–3 m/s | printed | stable up to 0.25 (present 0.08), unstable 0.20–0.41 (0.30–0.54) | no verdict |
+| A6 neutral, 21–30 m/s | 20 %, no fall | 6.8 heat, 10.1 vapour; rises | passed, not blind |
+| B1 off, 30 days over sea, ice, land, mixed cell | bitwise | bitwise, also against the code before the key | passed |
+| B2 five hand-worked states | 1e-12 | below it | passed |
+| B3 stress, u*, layer height, C_D in one step | bitwise | bitwise | passed |
+| B4 energy, water | 1e-6 W m⁻², 1e-9 kg m⁻² s⁻¹ | 7e-9, 4e-18 at 0.1, 1, 10 bar | passed |
+| B5 ice, land, alone and beside water | bitwise | bitwise | passed |
+| **B6 smoothness: largest jump after halving the step** | **0.6** | **0.604 on the first run** | **missed** |
+| C1 similarity, three pressures and gravities | 1e-12 | below it | passed |
+| C2 beside two other forms without units | 15 % | −7.5 to +4.0 % (0.1 bar), −5.7 to +4.9 % (10 bar) | passed, not blind |
+| C3 calm, very stable | finite, < 2 m | largest length 4 mm | passed |
+| C4 30 days, three pressures, calm and 30 m/s | closure as B4 | 8e-9 W m⁻², 2e-17 | passed |
+
+**B6, as it was.** First run: steps of 0.033 K, then 0.017 K; the largest jump of C_H along temperature falls to 0.604 of itself (limit 0.6); of C_E 0.605; along the wind 0.50. The rule is silent on the step: a gap. The present law gives the same 0.604 at the same place, calm air with the sea 0.3 K colder than the air, where the Louis function is steep. It stays a miss; the owner decided it does not block (question 250). The test stays in the code as it ran, with its limit, marked `#[ignore]` with this reason; run with `--ignored` it still fails. So that it cannot hide a new failure, `scripts/regress` (milestone run) and `scripts/night_runs` skip it by its exact name and run it alone through `scripts/known_miss_b6`. That prints the number (0.605, the largest of the four ratios, rounded up) and counts as a failure only if the number is larger than 0.605, or if the test did not run. Checked: the real test alone; exactly one of 45 ignored tests is skipped; with a stand-in for cargo the flag goes up for a worse number, a missing test, a broken build and a failure in another test. The whole milestone run was not made.
+
+**Known property of the present law** (recorded at the owner's request; not caused by this option): over water the Louis stability function is steep in calm, slightly stable air, the sea about 0.3 K colder than the air. The largest jump of C_H falls only to 0.604 of itself when a step of 0.033 K is halved, and to 0.50 with finer steps: continuous, but steep.
+
+Ratio of the largest jump of C_H along temperature after each halving of the step (from 0.13 K), by a script outside the repository:
+
+| law, wind | to 0.067 K | 0.033 | 0.017 | 0.008 | 0.004 | 0.002 | 0.001 |
+|---|---|---|---|---|---|---|---|
+| present, 0 m/s | 0.638 | 0.782 | **0.604** | 0.556 | 0.594 | 0.512 | 0.501 |
+| smooth, 0 m/s | 0.637 | 0.784 | **0.604** | 0.556 | 0.594 | 0.512 | 0.501 |
+| present, 1 m/s | 0.532 | 0.802 | 0.557 | 0.530 | 0.545 | 0.505 | 0.502 |
+| smooth, 1 m/s | 0.526 | 0.803 | 0.556 | 0.529 | 0.544 | 0.505 | 0.502 |
+| present, 5 m/s | 0.566 | 0.533 | 0.505 | 0.503 | 0.503 | 0.500 | 0.501 |
+| smooth, 5 m/s | 0.561 | 0.531 | 0.505 | 0.503 | 0.503 | 0.500 | 0.501 |
+
+### Prediction, written before any Earth year
+Both laws on the gate year's saved hourly air (every fifth hour), ice-free sea, **the air held as it is**. W m⁻²:
+
+| | share of the globe | sensible: present → smooth | latent: present → smooth |
+|---|---|---|---|
+| all open sea | 0.559 | 2.9 → 3.4 (**+0.5**) | 116.3 → 104.0 (**−12.3, −10.6 %**) |
+| 60–40° S | 0.108 | −17.6 → −12.9 (+4.6) | 81.0 → 65.7 (−15.2, −19 %) |
+| 40–20° S | 0.112 | 9.7 → 9.1 (−0.5) | 117.1 → 105.2 (−11.8, −10 %) |
+| 20° S–20° N | 0.217 | 6.9 → 6.6 (−0.3) | 138.7 → 128.0 (−10.7, −8 %) |
+| 20–40° N | 0.073 | 11.7 → 10.6 (−1.1) | 128.1 → 115.3 (−12.8, −10 %) |
+| 40–60° N | 0.040 | −0.3 → 0.2 (+0.6) | 82.5 → 67.8 (−14.7, −18 %) |
+
+- **This option is mostly a change of evaporation, not of heat.** The sea stops drawing 1.9 W m⁻² out of warm air, but in unstable air it also gives 1.4 less. The 3.6–5.7 W m⁻² named in entry (20) belong to laws that also give more heat in light wind; that part sits in the Louis function (question 249).
+- **Rain of the globe:** evaporation over the open sea alone falls by 6.9 W m⁻² of the global mean, 0.24 of 3.40 mm/day (−7 %). Water in coastal cells was not computed; scaled alike it adds 1.2 W m⁻² (0.04 mm/day). Rain must follow evaporation, so −7 to −8 % with the air held.
+- **Caveat:** the air will answer. With less evaporation it gets drier, which draws more vapour, so the real fall should be smaller; how much is not known. The present law rebuilt offline gives 116.3 where the model saved 121.5.
+- **For the storm line** (neutral, 10 m, 300 K; the present law has C_H = C_E = C_D, ratio 1 at every wind):
+
+| wind [m/s] | 10 | 15 | 20 | 25 | 30 | 35 | 40 |
+|---|---|---|---|---|---|---|---|
+| C_H/C_D, smooth | 0.79 | 0.69 | 0.62 | 0.57 | 0.53 | 0.49 | 0.46 |
+| C_E/C_D, smooth | 0.82 | 0.71 | 0.64 | 0.59 | 0.54 | 0.50 | 0.47 |
+
+  The potential-intensity map keeps its fixed 0.7. Resolved storms are expected to weaken; storm counts of the frozen Earth will not carry over.
+
+**Limits of the option:** the viscosity is that of air for every gas (C_H about 1.5 % off in CO₂, 5 % in H₂); in light wind and unstable air still too little heat; nothing measured beyond 20 m/s.
+
+**Checks.** `scripts/check` in release: OK (533 passed, none failed; 45 ignored, B6 among them). `scripts/regress --against origin/main` (3ff7b6b) with the key off: PASS, six cases, 1 and 3 threads, every file identical. #160, merged afterwards, changes no model code.
+
+Reproduce: `cargo test --release -p toyclim-core --lib ocean_`; `tools/sea_heat_roughness_refs.py a4 <folder of NOAA's COARE code> | predict K N | predict-report N | storms`.
+
+**In plain words.** The new rule for the sea is built and switched off. It passed every test but one. That one asked whether the exchange changes smoothly; it missed by a hair, and today's rule misses it in the same place by the same amount. The larger news: the option mainly changes evaporation and hardly the heat. With today's air held fixed the open sea evaporates about a tenth less (−12.3 W m⁻²) and gives off hardly more warmth (+0.5 W m⁻²). So it does not bring the missing warmth over the sea. With less evaporation comes less rain, perhaps up to 7 or 8 per cent less on the globe.
+
 ## 2026-12-24 (cloud-water-limit) — A better limit for the cloud water, fixed blind: proposal (stage 1, line 5)
 
 Proposal and pass rule: `docs/plans/cloud-water-limit.md`. Checkpoint: nothing in the model, `docs/tuning.md` or SPEC.md
@@ -11866,6 +11953,15 @@ rains, and for ice, only wide bounds are possible.
 
 Latest ruling each; history in [open-questions.md](progress/open-questions.md), closed ones in
 [closed-questions.md](progress/closed-questions.md).
+
+247. **The form and its pass rule** (for the coordinator; entry "2026-12-24 (sea-heat-roughness)"). Is the smooth-surface form accepted, and the rule of `docs/plans/sea-heat-roughness.md` section 4? *Recommended:* yes. To decide with open eyes: a limit of 5 % on every single wind would be missed at 3 m/s (−5.1 %), so the rule uses the paper's own statistic (rms); this was known when it was written.
+     **Ruled 2026-12-24 (coordinator): form and rule accepted and frozen**, without a planet key for the viscosity; the error in CO₂ (1.5 % of C_H) and H₂ (5 %) is a limit of the option.
+248. **The least roughness for the wind's push, 1.5e-5 m, is an Earth length** (for the owner, not urgent). Sources use 0.11 ν/u*, ten times more at 0.1 bar. It changes momentum, which this repair must not. *Recommended:* record it; no change now.
+     **Ruled 2026-12-24 (coordinator): recorded, for the owner, later.**
+249. **Too little heat in light wind and unstable air** (for the coordinator). The Louis function, not the roughness, is the larger part. *Recommended:* record it as a limit of this repair; no second repair in this line.
+     **Ruled 2026-12-24 (coordinator): recorded as an open item under 238;** this repair removes only a part.
+250. **Does the miss of B6 count?** (for the owner; entry "2026-12-24 (sea-heat-roughness-2)".) The smoothness test of the new sea rule gave 0.604 against a limit of 0.6. The rule had not said which step to use; today's law gives the same number at the same place, and with finer steps both come to 0.50. **Coordinator, 2026-12-24:** recorded as missed, not turned into a pass afterwards.
+     **Decided 2026-12-24 (owner): it does not block the sea repair, if the remaining tests pass.** The limit stays as written, the result stays a miss. Reasons: the present law gives the same number at the same place; with finer steps 0.50; the rule did not fix the step.
 
 233. **Which short runs of the night measurement are still wanted?** (for the coordinator; entry "2026-12-23 (14)".) R1 (GABLS1) cannot be run with existing keys: may a key that prescribes a falling ground temperature in the single-column mode be added, off by default, although it is more than output?
      **Ruled 2026-12-23 (coordinator): R2 and R3 yes, R1 and R4 no** (entry "2026-12-23 (15)"). **Both run on 2026-12-24:** R3 undecided (R 0.59 [0.21, 0.97] on the night side), entry "2026-12-24".

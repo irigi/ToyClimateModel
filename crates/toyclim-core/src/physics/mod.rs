@@ -30,7 +30,7 @@ pub use clouds::CLOUD_KEYS;
 pub use column::{ColumnCtx, ColumnScheme, ColumnState, SurfaceExchange, Workspace};
 pub use condensation::Condensable;
 pub use registry::build;
-pub use world::{build_world, kprofile, needs_surface, semigray};
+pub use world::{build_world, check_exchange, kprofile, needs_surface, semigray};
 
 use crate::config::{Duration, PhysicsConfig, SchemeConfig};
 use crate::planet::Planet;
@@ -43,7 +43,7 @@ use idealized::tj16::{SurfaceTemperature, Tj16BoundaryLayer, Tj16SurfaceFluxes};
 use radiation::cloud_optics::CloudOpticsParams;
 use radiation::GrayRadiation;
 use rain_evaporation::{EvaporationForm, RainEvaporation};
-use surface_flux::ExchangeParams;
+use surface_flux::{ExchangeParams, OceanScalarRoughness};
 
 /// A list of schemes in call order.
 pub type Schemes = Vec<Box<dyn ColumnScheme>>;
