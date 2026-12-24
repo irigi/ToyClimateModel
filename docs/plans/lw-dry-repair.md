@@ -480,11 +480,7 @@ errors in the arithmetic it shows (disclosed).
 
 ### 10.4 Draft of the option line for SPEC.md §9.4.1 (allowed by the owner on 2026-12-24, entry "(34)"; it goes in with the Rust key, after the judging)
 The default line stays word for word. The option's text:
-> - Longwave option `[radiation] lw_form = "few_band"` (default `"semigray"`, unchanged): 14 wavenumber intervals after Williams (2026), with two or three
->   (in one interval perhaps four) absorption strengths in the five intervals of the 15 µm band, computed from line-by-line spectra (scaling after Chou et al. 2001).
->   Vapour, CO₂, N₂–N₂, and CH₄ and N₂O if given, each absorb only where they absorb; no constant without a named gas. Judged by
->   `docs/plans/lw-dry-repair.md`, sections 4 and 10. **Stated limits:** fitted to the vapour description MT_CKD 4.3 (February 2024), a dated choice; no absorption by O₂ or
->   halocarbons; CO₂ warming tested up to 3 bar against our own reference only; above about 1.1 bar no independent check exists; cost per step: *[to be measured on a quiet machine]*.
+*(Replaced on 2026-12-24 by the draft in 10.17, which describes the form as it was frozen.)*
 
 ### 10.5 Second rulings (coordinator, 2026-12-24, after the advisor), written before the numbers they concern
 - **Continuum (242b): decided.** The new form is fitted and judged against the line-by-line code with MT_CKD **4.3**. Today's scheme, in "no worse than today", against the
@@ -891,3 +887,90 @@ The last line was counted from the columns' vapour alone; no scheme was compared
 
 **Cannot be judged, needs a ruling before the judging:** "dry, down, mean" (limit 3) always, because the reference's own error is 5 W m⁻²; two narrow vapour bins of part 2 likewise (3–5 and 5–10 kg m⁻²; in the first the value 5.5 is outside its limit 2.0, two columns). All these columns are also in rows that can be judged, so no part becomes "not judged".
 
+### 10.15 Freeze before the one judging (2026-12-24; written before `held` and `earth` were compared with the form)
+**Question 243d is decided: path A.** The form is judged as it stands: strengths variant `r8`, 36 terms, vapour constants of round 3. (Coordinator, on the advisor's answer; the owner wrote this evening:
+"Please ask all your questions to Fable session and take the answers as if they are mine".) A strength for the vapour's line centres may come later, as a repair of its own with its own rule and newly drawn columns.
+
+**What is frozen:** `tools/lw_judge_freeze.json` holds the sha256 of every file the judging reads: constants, strengths, tools, columns and reference columns. The tool compares them before it starts. Commit and the main sums: table at the end of this section.
+**Nothing in the rule changes:** limits, rows, columns and "cannot be judged" (10.3) as written. *"Dry, down, mean"* (limit 3 W m⁻², error of the reference 5) is not judged and is named with its value; the rms rows of the same columns are judged.
+
+**Part 4 is printed for all columns and by vapour group** (largest vapour of the column above 50 hPa: up to 8, 8 to 120, above 120 mg/kg; 209, 22 and 9 of the 240 `held` columns in range, and all 160 `earth` columns in the first).
+The verdict rests on the rule as written, over all columns. The groups explain it. Today's scheme stands beside each of them, for scale only.
+
+**What follows, fixed now by the coordinator** (the tool prints it):
+| result | ladder step 2 |
+|---|---|
+| parts 1–3 met, part 4 missed, and every row of part 4 met in the group up to 8 mg/kg | allowed, as "not passed: part 4 missed in wet high air", off by default, provided the exact tests and SPEC.md P3 limits that need the Rust key are met too |
+| part 4 missed in the group up to 8 mg/kg too, or any of parts 1–3 missed, or an exact test missed | no step; back to the owner |
+| rows without numbers, or part 4 missed over all columns but in no single group | no step; back to the coordinator |
+
+*Added by the worker, to be confirmed by the coordinator with the word for the judging:* the clause "provided … Rust key", the third line, the exact test in the second line, and item 6 below. They only make a step harder.
+This amends the sentence of section 4 "the key … does not go into an Earth run" for the first line only. "Missed in a group" means: any of the rows of part 4 (rms, four means, their ratios), with the same limits, on that group.
+The ruling says nothing about the additions. They are printed and named. **One is expected to be missed: E, 1600 → 3200 ppm in moist tropical air** (+1.2 of 0.7 on the practice columns).
+
+**Failed or missing columns: none is left out silently.**
+1. *Before any scheme is computed* the tool counts: every column of `held`, `earth` and `limit` must have its file, every ordered variant in it, the right shape and only finite numbers. One fault stops it with a list ("NOT STARTED"). The one judging is then not used up.
+2. *After that* no row filters on missing numbers any more (two places did: the gases one by one, and the sign test of E). A missing number makes its whole row "missing", the row is named, and the verdict cannot be a pass nor allow a step.
+3. *NaN from the form itself* in the judged range is a miss (exact test), with the columns named; outside 0.3–3 bar it only keeps that block out.
+   Today's scheme and RRTMG are run once on the judged columns before the start, only to see that their numbers are finite.
+4. *Left out by the rule itself, and counted in the output:* columns outside 0.3–3 bar (blocks only), without a tropopause (tropopause rows only), with fewer than 3 layers above 50 hPa (part 4 only), dry of one temperature (OLR of part 1 only). `held` columns with little vapour ("between") have rows in part 1's addition and in part 4, none of their own in part 3 (section 4).
+5. The verdict goes to `out/lwfix/verdict.txt`, which must not exist yet; a second run is refused. If the run breaks off, no number is shown, the cause is written there, and a new start needs the coordinator's word.
+6. *A part of the rule without any row, or with more than a third of its columns not judged, allows neither a pass nor a step.*
+
+**Checks of the tool:** three reviews (medium) of all changes since the first one: 10, 7 and 1 findings, all mended. The worst: a failed exact test without a message would have been printed as "met"; a missing number of *today's* scheme would have counted as a miss of the new one;
+a part judged for less than two thirds could have allowed the ladder step; a crash or a full disk could have used up the one run. The mend of the last finding (six lines, as the review proposed) was not reviewed again.
+Run so far (the machine is timing something else): the short self-test, seconds. **Owed before the judging, when the timing is over: the full self-test (22 made-up errors) and a rehearsal of the whole `judge` on practice columns** (`tools/lw_judge_rehearsal.py`), about a minute or two together. If either finds a fault, the tool is mended, the freeze renewed and that is disclosed.
+
+**Frozen at commit `8cd80e11e09a`** (all 27 sums: `tools/lw_judge_freeze.json`)
+
+| what | file | sha256 |
+|---|---|---|
+| strengths (variant `r8`, 36 terms) | `tools/lw_strengths3.json` | `2a2f0752f24fc260e460e9a1abe4d93f1a4cb3761fc41a31c40671bf4425c94d` |
+| vapour constants, round 3 | `tools/lw_fewband_round3.json` | `89ee80313ec5e3ee7aac320c82d5fd5ac5fb912cb47cb6d38ed01cd15a8ff92c` |
+| judging tool | `tools/lw_judge.py` | `2566b0176a238f7975fedc334aedf312d0802ac590d095b498363a3dcfc83437` |
+| solver | `tools/lw_fewband.py` | `6c7d682124a0c011af7a0786e97e1aff04afd8357255c7f8964ccd6c167e04c9` |
+| `held` columns | `out/lwfix/columns/held.npz` | `35bab80ec2a17c72a6623eb39f2009f02759f143ee4bab60ba0fb4ed90abff91` |
+| `earth` columns | `out/lwfix/columns/earth.npz` | `1f7bb11525c488b170244aeba77d76738dafb49d75a42531399d8b47f54339ef` |
+| `held` reference, 336 files | `out/lwfix/ref/held` | `8bef3ad87ddfae12b78e73bf515a3c51a1c997c30f1a0218785f16a964151407` |
+| `earth` reference, 160 files | `out/lwfix/ref/earth` | `d3f32be5be0631f9f1319e08c4cba5f73b080941393a9a137d96cbc0b21a6a4a` |
+
+The column sets are the ones committed before the fit: the sums of section 3 (made from the rounded numbers, not from the file) were computed again and agree. A folder's sum is that of its files' names and sums. For the sums the reference files were read as bytes only.
+
+### 10.16 Verdict (SKELETON, to be filled from the tool's output; nothing here is a result)
+> **The recipe of the CO₂ strengths was chosen in three steps after seeing errors on the practice (`fit`) columns.**
+> **The nine vapour constants were fitted in three rounds on the same practice columns; round 3 is the one judged.**
+> **A miss of part 4 was expected and written down beforehand: about 0.8 K/day against the limit of 0.5 (10.14).**
+>
+> **Verdict:** *[PASSED / OWNER'S PARTS PASSED, ADDITIONS NOT / FAILED: part(s) … / NOT COMPLETE]*. *[Part 3 differs up to and above 1.1 bar: yes / no.]*
+> **What follows (fixed before, 10.15):** *[ladder step 2 as "not passed: part 4 missed in wet high air" / no step, back to the owner]*.
+
+| owner's part | worst row | value | limit | solver's own error | today's scheme | met |
+|---|---|---|---|---|---|---|
+| 1 dry air | *[ ]* | | | | (part 2 and 4 only) | |
+| 2 moist air no worse than today | *[ ]* | | | | | |
+| 3 CO₂ warming, top and tropopause | *[ ]* | | | | | |
+| 4 cooling above 50 hPa | *[ ]* | | | | | |
+
+| part 4, K/day | all | up to 8 mg/kg | 8 to 120 | above 120 |
+|---|---|---|---|---|
+| columns `held` + `earth` | 400 | 369 | 22 | 9 |
+| rms (limit 0.5), new / today | | | | |
+| mean 0–5, 5–10, 10–20, 20–50 hPa (± 0.5) | | | | |
+| ratio to the reference (0.7–1.4) | | | | |
+| rms against the true reference (reported) | | | | |
+
+- **Expected beforehand against found:** *[parts 1–3 met? part 4 about 0.8? E at 1600 → 3200 ppm missed?]*
+- **Not judged, with values:** dry, down, mean *[ ]* (limit 3, reference error 5); *[others the tool names]*.
+- **Part 3 three ways:** all *[ ]*, up to 1.1 bar *[ ]*, above 1.1 bar *[ ]*. Above 1.1 bar the reference rests on an estimate; no independent code checks it.
+- **Additions:** between *[ ]*, A *[ ]*, A′ *[ ]*, D *[ ]*, E *[ ]*, F *[ ]*. **Blocks outside the range:** *[which join]*.
+- **Not run in this judging:** the exact tests in the model, offline tests 2, 4, 5 and the 8 W m⁻² of SPEC.md P3, addition H. They need the Rust key.
+- *In plain words:* *[ ]*
+
+### 10.17 Draft for SPEC.md §9.4.1 (not entered; goes to the coordinator with the verdict)
+The default line stays word for word. The option's text:
+> - Longwave option `[radiation] lw_form = "few_band"` (default `"semigray"`, unchanged; **switched off**): 14 wavenumber intervals with 36 absorption terms, after Williams (2026).
+>   27 terms sit in the five intervals of the 15 µm band (500–850 cm⁻¹); their CO₂ strengths come from a table by pressure and temperature, computed from line-by-line spectra. Vapour has one strength per
+>   interval, with nine constants fitted to line-by-line columns. Vapour, CO₂, N₂–N₂, and CH₄ and N₂O if given, each absorb only where they absorb; no constant without a named gas.
+>   Rule and verdict: `docs/plans/lw-dry-repair.md`, sections 4 and 10. *[One line with the verdict.]*
+>   **Stated limits:** fitted to the vapour description MT_CKD 4.3, a dated choice; no oxygen absorption (and no halocarbons); CO₂ warming tested up to 3 bar against our own reference only;
+>   above about 1.1 bar no independent check exists; *[if part 4 is missed: too little cooling above 50 hPa where the air there holds more than 8 mg/kg of vapour]*; cost per step: *[to be entered once measured on a quiet machine]*.

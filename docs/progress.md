@@ -11810,6 +11810,17 @@ We also found that the reference used for the old formula was itself stretched b
 *In plain words.* The new formula now also handles water vapour. In moist air its error is less than half of today's, and more CO₂ warms by the right amount. One thing still fails: where the thin air high up is very wet, it cools too slowly.
 The cause is that we give vapour only one "shade" per colour range, and thin air needs a second, very dark one. Earth's high air is dry, so Earth is hardly affected; warm, wet planets are.
 
+**Sixth part, 2026-12-24: everything frozen for the one judging; nothing judged yet — CHECKPOINT.** Plan, sections 10.15 to 10.17. `held` and `earth` have not been compared with the form. No default, criterion, SPEC.md or `docs/tuning.md` change.
+
+- **243d: path A.** The form is judged as it stands (strengths `r8`, 36 terms, vapour round 3).
+- **Frozen** at commit `8cd80e11e09a`, 27 sha256 sums in `tools/lw_judge_freeze.json`; the tool refuses to start if one differs. All 336 `held` and 160 `earth` reference files are there.
+- **Missing or failed columns** stop the tool before anything is compared; after that a missing number empties its row, by name, and allows no pass.
+- **Part 4** is printed for all columns and for up to 8, 8 to 120 and above 120 mg/kg of vapour (369, 22 and 9 columns). What follows each result is written down and printed by the tool.
+- Tool reviewed three times more (18 findings, all mended). Verdict skeleton and SPEC.md draft are in the plan; the draft is not entered.
+- *Owed before the judging:* full self-test and rehearsal on practice columns (a minute or two), after the timing on this machine.
+
+*In plain words.* The exam is ready but not opened: formula, questions and marking tool are sealed with a checksum. We wrote down beforehand what each result will mean, and that we expect one part to fail where the high air is very wet.
+
 ## Open questions for the owner
 
 **For the owner's decision of 26 December (coordinator, 2026-12-24; nothing of it is started):**
@@ -11855,6 +11866,7 @@ Latest ruling each; history in [open-questions.md](progress/open-questions.md), 
      **Decided 2026-12-24 (owner, entry "(46)"): (3), one last attempt.** Done the same day: the gate is met with 36 terms (plan, 10.12). Fit round 1 waits for the coordinator.
 243d. **Longwave repair: the vapour part cannot cool wet air above 50 hPa. Judge as it is, or change the form first?** (coordinator, and the owner: it touches part 4 of the owner's rule and "3 rounds, one judging, no fallback"; plan, 10.14.) (1) Judge now; part 4 will probably be recorded as missed. (2) **Proposed:** before `held` is looked at, give vapour a second, computed strength for its strong line centres in the vapour intervals, from the line data as for CO₂, with its own gate on `fit` columns; more terms and cost, and new fit rounds. (3) State a range (little vapour above 50 hPa); this weakens the owner's rule. Nothing is started.
      Also for the coordinator: may "dry, down, mean" (limit 3, reference error 5 W m⁻²) be listed as "cannot be judged" without changing the verdict of part 1?
+     **Decided 2026-12-24 (coordinator, on the advisor's answer, which the owner lets stand for their own): path A, (1).** "Dry, down, mean" is not judged and is named with its value. What follows each result: plan, 10.15.
 243b. **Radiation less often than every step?** (a numerical question of its own, not part of the repair.) The key `interval` exists. It would pay for the dearer longwave, but the error for the daily cycle and for fast-turning planets has to be measured first. No proposal yet.
      **2026-12-24 (coordinator):** a line of its own, later.
 244. **Longwave repair: the moist limit near a runaway greenhouse: judged, reported, or out of range?** (coordinator.) **Proposed: judged from 280 to 310 K, reported to 325 K, out of the stated range above.** The model stops at 0.1 kg/kg of vapour (about 325 K at 1 bar), SPEC.md P-5 excludes the runaway, and published codes differ by 17 W m⁻² at 320 K.
