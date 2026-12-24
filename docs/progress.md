@@ -11985,6 +11985,8 @@ Branch `radiation-interval-build`, 3d461fc, off by default; reading rule committ
 - **So the gain told to the owner (every fourth step, faster than today even with the new longwave) is not available.**
 - **Question 278, found by this test, a property of today's model:** over sea the single column rains in single-step bursts of about 52 mm/day every 14 steps, whatever the step: 3.5 h at 15 min, 1.8 h at 7.5 min; outgoing longwave differs by 2 W m⁻² between them. Whether the 3-D tropics do the same is not known. A reading is ordered, no repair. All steps of the ladder use the same step length.
 
+**Advisor on both (same day):** N = 2: no 3-D now; its gain is to be judged with the new longwave as well. The bursts are to be treated as numerical until shown otherwise. **If 3-D shows them, two readings hold for a step of 15 min only:** the absolute rain rows of the ladder, the convective share above all, and the verdicts on the two rain forms, the earlier "main cause" included, because rain in short bursts evaporates differently from steady rain. In that case the sheet gets, before step 3 runs, one more reading of the rain form at 7.5 min as information. The sea step is hardly touched.
+
 ## Open questions for the owner
 
 **Decided by the owner on 2026-12-24 (entry "2026-12-24 (24)"): option (a); 237, 238, 239 yes; 149 a better limit yes. Closed the same day: 241, 251, 254c, 262 (entry (34)). Open: 253 (lysimeter authors), 264 (E4n in the tuning's score), 265 and 275 (roughness of bare ground and of snow), 249 (heat from the sea in light wind), and later the switching on and the tuning.** The list as it was put to the owner:
