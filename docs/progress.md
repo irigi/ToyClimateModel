@@ -12956,6 +12956,7 @@ The smooth-snow year runs now, on top of step 1, still "not passed" by its own r
 3. P3 criterion 2 unchanged; beside it the row against line by line and without the 12 columns. Missed only through those 12: to the owner in person. *For that note:* today's scheme is itself about 26 W m⁻² from line by line there, so its pass is agreement with RRTMG's fault.
 4. Practice limits: the judging's numbers less the sampling spread (resampled over the 160 seen Earth-like columns). The difference between two versions of the continuum is information, no allowance.
 5. The reference's missing self-broadening is mended for all new columns.
+- *Plan 10.23 committed (b478575) before anything was computed; accepted.* Two tries: 54, then 64 terms, each further class where the spectral error falls most. Estimate: freeze ready on 25 December between midday and late afternoon (the new reference columns take about 22 hours of one thread). Likeliest reasons for a miss on practice, named now: part 4 and addition E, both missed by round 5 there. "Dry, down, largest" (hot dry air with much CO₂) cannot be met by any change of the vapour; named on practice, counted in the judging.
 
 ## 2026-12-24 (vegetation-tuning-reading) — Vegetation, land evaporation and the tuning: plants have no resistance in plan or code; vegetation makes the land evaporate more (question 290; branch `vegetation-tuning-reading`)
 
