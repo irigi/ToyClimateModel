@@ -11740,6 +11740,49 @@ Code review of the combined branch `p7-measurements-1224` found two errors in th
 
 **Merge order, 2026-12-24 (coordinator):** #157 (`p7-measurements-1224`, head 099ac38): records, figures, cases and tools of the night's three measurements; no model code, default, criterion, SPEC.md or `docs/tuning.md`; all headings and questions of the three branches and main found again; GitHub's checks green. Merge commit, branch kept.
 
+## 2026-12-24 (land-soil-resistance) — Drying bare soil: proposal and pass rule; it will hardly change a year's evaporation (stage 1, line 3)
+
+Proposal and rule: `docs/plans/land-soil-resistance.md`. Tool: `tools/bare_soil_events.py` (observations only). **Nothing built, no model run, nothing fitted; the new form was not computed on any event.**
+
+- **Result to expect, said beforehand: next to nothing over a year on bare ground.** Dry ground returns nearly all its rain (gate year: Sahara 18 of 19 W m⁻², Australia 34 of 35), so a resistance moves evaporation in time, not in sum. It cannot repair the 0.76 against 0.44 of all land, which sits on wet land with plants. **The plants' part waits for the vegetation work** (owner's ruling).
+- **What is wrong today on bare soil:** the evaporation hardly falls after rain. Days 5–6 over days 1–2: 0.71–1.00 by hand for today's bucket, 0.40 measured. Manabe's 0.75 comes from crop fields (his text), not from bare soil.
+- **A thin store is needed.** The bucket holds the water of 1 m of soil and cannot say whether the surface is dry. Proposed: one more number per land cell, the water in the top 10 cm, counted as a part of the bucket, so the water budget keeps one reservoir.
+- **Proposed form** (key `[surface.land] soil_evaporation = "drying_layer"`, off by default; on branch `land-soil-resistance` only, not in main): FAO-56's two limits for loam (9 mm leave freely, 20 mm in all), and below them vapour through 15 mm of dry soil as in CLM5, with a diffusivity that falls as 1/pressure. It replaces Manabe's β on the bare share of a cell; the covered share keeps it. The water depths are fits to Earth's farm soils; at other gravity they are wrong by an unknown amount.
+- **Reference found:** USDA weighing lysimeters at Bushland, Texas (CC0): 23 events after 11 wettings on tilled, unplanted soil, chosen by rain only. Means: 6.45 mm on days 1–2, 12.00 on days 1–6, 2.56 on days 5–6; two lysimeters side by side differ by 7–8 %. These values were seen before the limits were written; no constant was taken from them.
+- **Pass rule:** bitwise when off; budgets closed; the printed FAO example returned; days 1–2 and 1–6 within ±17 %, days 5–6 within a factor 1.4, daily errors not larger than today's; dry land keeps evaporating its rain. "Undecided" is defined. Bare ground on the globe is fixed too: Copernicus land cover class 60 on at least 80 % of the cell's land.
+- **Seen on the way, no coding error:** β multiplies the exchange at the actual, warmer skin, while Budyko's rule in Manabe's paper is a fraction of the potential evaporation. At 20 °C β = 0.5 gives 0.77 of the potential. For the vegetation work.
+
+**Not opened:** Swenson & Lawrence (2014), Sakaguchi & Zeng (2009) (publisher refuses scripts; read through the CLM5 note and the open codes of CTSM and Noah-MP), van de Griend & Owe (1994), Sellers et al. (1992), Lee & Pielke (1992), Ritchie (1972), Lehmann et al. (2018). Mutziger et al. (2005): abstract only. **Not done:** the bare-ground map was not downloaded, so the number of wet bare cells is not known.
+
+**In plain words.** After rain, bare soil dries at the top within days and then lets little water out, even if it is wet below. Our model does not know this. We can teach it with one extra number per place. But in deserts nearly all rain evaporates sooner or later, so the yearly sums will hardly move. The big error of wet land comes from plants, and this repair does not touch it.
+
+## 2026-12-24 (land-soil-resistance, 2) — Soil factor against potential evaporation: 4 % of the excess over land, not the cause (question 254b)
+
+Limits fixed first (f7cbc97, `docs/plans/land-soil-resistance.md`, section 11). Saved gate year only, no model run, nothing repaired. Tools: `tools/potential_evaporation_share.py`, `tools/bare_ground_share.py`.
+
+- **Reading by the fixed rule: "not".** Applying β to the evaporation at the actual instead of the potential surface temperature explains **1.0 W m⁻²** of the land's evaporation, 0.012 of the 0.32 excess in evaporative fraction (s = 0.04, limit 0.10).
+- **The model is as published.** Manabe (1969, eqs. 15, 16, 19) takes his "potential evaporation" at the actual surface temperature. Milly (1992, opened) names this as the inconsistency, against Budyko's data. No coding error.
+- **At a given soil wetness the effect is large: 13.3 W m⁻²** (12.3 with a finite air resistance), s = 0.50. But the soil re-wets: 80 instead of 72 kg m⁻², and the year's evaporation hardly changes, because our runoff comes only from a full bucket. Milly found the same at eight places (0.00–0.02 of the rain).
+- *Control met:* the bucket script with saved rain returns the model's evaporation within 1.8 % (limit 5 %) and its runoff share within 0.011 (limit 0.05).
+
+| class | cells | β | factor | upper limit | bounded | runoff/rain model | reference P − E |
+|---|---|---|---|---|---|---|---|
+| all land | 1309 | 0.53 | 1.28 | 13.3 | 1.0 | 0.28 | 0.37 |
+| bare | 139 | 0.11 | 2.18 | 13.3 | 0.2 | 0.04 | 0.00 |
+| half bare | 42 | 0.33 | 1.56 | 13.5 | 0.5 | 0.22 | 0.15 |
+| dry | 113 | 0.23 | 1.70 | 18.2 | 0.4 | 0.08 | 0.06 |
+| middle | 658 | 0.57 | 1.28 | 14.4 | 1.3 | 0.26 | 0.28 |
+| wet | 357 | 0.81 | 1.13 | 8.9 | 1.3 | 0.37 | 0.53 |
+| north of 50° N | 429 | 0.86 | 1.10 | 4.5 | 0.6 | 0.29 | 0.52 |
+
+(W m⁻²; the reference by class is GPCP rain minus X-BASE evaporation, weak on bare land, where the evaporation is capped by the rain.)
+
+- **Runoff is too small:** 0.28 of the rain against 0.39 ± 0.04 (Rodell et al. 2015, Table 3). By continent, model / Rodell: North America 0.22 / 0.45, South America 0.32 / 0.42, Eurasia 0.31 / 0.41, Africa 0.26 / 0.19, Australia 0.07 / 0.35. It is missing on wet land and in the north, not on dry land.
+- **A pointer, not a proposal:** the missing 0.11 of the rain is 10 W m⁻², a third of the excess in evaporative fraction (arithmetic; the rain is held fixed). Real land also loses water below saturation; our bucket does not. In Milly's Table 2 such a runoff also makes the soil factor matter more, up to 0.04 of the rain. Plants' resistance and this runoff cannot be told apart by these data.
+- **Bare ground on the globe is now counted:** 142 land cells have at least 80 % bare ground (139 with an X-BASE reference). **Only one of them is wet** (77° N, Greenland's edge). By section 8 the reading is: "there is no wet bare land to judge at this grid".
+
+**In plain words.** Our formula lets half-dry soil evaporate faster than the measurements behind it say. Over a year this hardly counts: the soil just dries earlier and then stops. Water would have to leave by rivers instead, and our land sends too little there: 28 % of its rain, the real one about 39 %.
+
 ## 2026-12-24 (sea-air-dryness) — Why is the air over the sea too dry? Both readings done: UNDECIDED, the cause is not named (branch `sea-air-dryness`, worktree `tcm-wt-physfix3`)
 
 Stage 1, line 4: a measurement, not a repair. Plan, cause table and rule: [docs/plans/sea-air-dryness.md](plans/sea-air-dryness.md). The first part below is the checkpoint, written before any comparison; the results follow the rulings.
@@ -11902,6 +11945,39 @@ Reproduce: `cargo test --release -p toyclim-core --lib ocean_`; `tools/sea_heat_
 
 **In plain words.** The new rule for the sea is built and switched off. It passed every test but one. That one asked whether the exchange changes smoothly; it missed by a hair, and today's rule misses it in the same place by the same amount. The larger news: the option mainly changes evaporation and hardly the heat. With today's air held fixed the open sea evaporates about a tenth less (−12.3 W m⁻²) and gives off hardly more warmth (+0.5 W m⁻²). So it does not bring the missing warmth over the sea. With less evaporation comes less rain, perhaps up to 7 or 8 per cent less on the globe.
 
+## 2026-12-24 (land-soil-resistance, 3) — Drying bare soil: built on its branch, not in main; column test NOT PASSED ("undecided"); owner: off, no Earth year
+
+Key `[surface.land] soil_evaporation = "drying_layer"`. **Scheme, key and tests live on branch `land-soil-resistance` (98ed5c6) only; they are not in main.** Rule, code notes, result and diagnosis: `docs/plans/land-soil-resistance.md`, sections 7, 10 and 12–14. No 3-D run, no constant changed, one reading.
+
+| part | measured | limit | |
+|---|---|---|---|
+| A off is bitwise the same | identical: six cases, 1 and 3 threads, against 3ff7b6b; the three with surface tiles again on the final build | bitwise | pass |
+| B water and energy | ≤ 1.1·10⁻⁹ W m⁻², ≤ 6·10⁻¹⁷ kg m⁻² s⁻¹; 15 min against 1 h ≤ 0.24 % | 10⁻⁶, 10⁻⁹, 2 % | pass |
+| C1 FAO-56 Example 31 | within 0.005 mm on ten days | 0.05 | pass |
+| C2 share of potential | largest difference 0.0025 | 0.03 | pass |
+| C3 limits, C4 vapour alone | exact; 0.1 % | 2 % | pass |
+| D0 day 1 held wet, model / lysimeter | 7.99 / 4.28 mm = 1.87 | 0.80–1.20 | **missed** |
+| D1 days 1–6 | 15.09 / 12.00 = 1.26 ± 0.07 | 0.83–1.17 | **missed** |
+| D2 days 1–2 | 9.61 / 6.45 = 1.49 ± 0.07 | 0.83–1.17 | **missed** |
+| D3 days 5–6 | 1.77 / 2.56 = 0.69 ± 0.10 | 0.71–1.40 | **missed**, within its error |
+| D4 daily rms, against today's bucket | 1.26 / 2.14 mm | not above | met |
+| E dry land, evaporation / rain | 1.000 / 1.000, no runoff | −0.02 | pass |
+
+- **Verdict by the rule: undecided**, because the control D0 missed. That counts as not passed. Had D0 been met, D1 and D2 would have made it a fail. Today's bucket on the same days: days 1–6 1.69–1.88 times the measured, days 5–6 2.2–2.5 times.
+- **Why D0 missed (limits fixed first):** mainly the measured soil was not at the potential rate on day 1 (2.53 of the 3.69 mm gap). FAO-56's upper limit for wet bare soil is 6.82 mm; the model gives 1.17 times that, the lysimeters 0.63. Of the model's own terms none stands out; the roughness counts, 1–10 mm moves the wet rate by ± 1.2 mm. So the control asked the wrong thing; the choice was mine.
+- **Record, not judged:** heavier soils of FAO-56 give days 1–6 1.31 and 1.38, days 5–6 0.83 and 0.96; liquid path alone 1.14 and 0.45; vapour path alone 0.18 and 0.28.
+- **Faults in the new code found by its own tests, no constant changed:** (1) the store went below zero by rounding (−2·10⁻¹⁵); rain, melt and dew are now added up directly. (2) Dew was decided by the skin at the start of the step, and an empty store lost 0.002 mm; it is now decided by the sign of the flux. (2) stopped the first start of D before it printed a number.
+- **Code review (medium), after the verdict:** three faults mended: no dew on ground without any water; a store too small for one step could be overdrawn (the keys now need TEW − REW ≥ 3 kg m⁻²); the viewer did not find a map of the bare ground. The numbers of D are unchanged to the last printed digit.
+- **Weather input:** FAO-56's longwave is 18 W m⁻² above the 7381 measured values; not corrected, as fixed before. It explains 9 % of the gap of D0.
+- **Finding, not repaired (question 265):** with the land's default roughness (0.1 m) a wet bare soil evaporates 16.8 mm a day in this weather, 2.5 times FAO's upper limit; the sources read give bare soil 0.01–10 mm. In the 3-D model the air would damp this; not measured.
+- **A fault in the input, found by the review after the verdict:** the sunlight in the site's weather file of 2011 does not follow the lysimeters' own (correlation 0.14; 1.00 in 2016 and 2019). It spoiled the cloud factor of the longwave for 4 of the 11 wettings; the absorbed sunlight was right. D is not run again. Without 2011 the printed numbers give D0 1.74, D1 1.39, D2 1.54, D3 0.87: D0 is still missed, the verdict stays, and so does the diagnosis (0.61 instead of 0.63 of FAO's limit). Section 17 of the plan.
+- **Owner's decision, 2026-12-24:** off, recorded as not passed, no Earth year; the code stays on its branch, only the plan with its results, the tools and the diagnosis go to main; no soil line in SPEC.md.
+- **On the control test:** no scheme that lets wet ground evaporate at the potential rate could have met D0, because the lysimeters' surface was at 0.63 of that rate on the first day. (At FAO's upper limit, 6.82 mm, the ratio would be 1.59; the rule allowed 1.20.)
+- **For the record:** the model's wet rate, 1.17 times FAO's limit, sits at the edge of the band (0.8–1.2), with the formula longwave 18 W m⁻² too high on the input side. No action.
+- **Not done:** no Earth year. On the branch, prognostic vegetation and dry models are refused with the key. The plants' part waits for the vegetation work.
+
+**In plain words.** The new formula lets bare soil dry the way a crust forms, and it follows the measured days clearly better than today's bucket. But it did not pass the test we wrote down: it lets out too much in the first two days. The test's own control also failed, mainly because the real soil was already drying on the first day. So the test cannot settle the matter, and the repair stays on its branch, outside main.
+
 ## 2026-12-24 (cloud-water-limit) — A better limit for the cloud water, fixed blind: proposal (stage 1, line 5)
 
 Proposal and pass rule: `docs/plans/cloud-water-limit.md`. Checkpoint: nothing in the model, `docs/tuning.md` or SPEC.md
@@ -11998,6 +12074,65 @@ Also: `clt` in this row is the cover the radiation used, a staircase when held; 
 **In plain words.** Working out the radiation once an hour instead of every 15 minutes is good enough under a clear sky, for fast and slow days, but not where clouds come and go: the ground then gets too little sun, and a cloud that lasts an hour and a half is
 seen for too long or too short a time. Every half hour passes all tests that could be decided. One test could not: in our single column rain falls in short bursts whose timing depends on the model's step, so there is no steady reference to compare with.
 
+## 2026-12-24 (cloud-brightness) — Why are today's clouds bright enough with too little water? Not the cover, not the law; droplet size undecided; the rest is not understood (question 263; branch `cloud-brightness`)
+
+A measurement on saved output: no model run, no change, no repair. Plan with limits, committed before any number (ff647d0): [docs/plans/cloud-brightness.md](plans/cloud-brightness.md). Tool: `tools/cloud_brightness.py`; output `out/cloud-brightness/reading.txt` and `.json` (not in git). The E4n verdict is not touched; its water is an input.
+
+**Checked first, from the code:** the water written out is the water the radiation sees, in both runs. That is not the reason.
+
+**Verdict by the plan, today's clouds, five seas with little rain.** "Share" is how much of the gap left by the missing water (liquid and ice) a factor fills.
+
+| factor | 40–60° N | 15–40° N | 15° S–15° N | 15–40° S | 40–60° S | over all |
+|---|---|---|---|---|---|---|
+| cloud cover | −0.16 ± 0.08 | −0.15 ± 0.05 | −0.06 ± 0.07 | −0.14 ± 0.04 | −0.16 ± 0.08 | **not the cause** |
+| optical-depth law of liquid | 6 % at 10 µm | same | same | same | same | **not the cause** (from the code) |
+| droplet size | 0.14 ± 0.22 | 0.15 ± 0.18 | 0.25 ± 0.30 | 0.17 ± 0.14 | 0.18 ± 0.22 | **undecided** |
+| ice crystal size | −0.28 ± 0.37 | −0.14 ± 0.17 | −0.11 ± 0.15 | −0.08 ± 0.11 | −0.28 ± 0.41 | not |
+| the region is in truth too dim | 0.00 ± 0.22 | 0.34 ± 0.20 | 0.26 ± 0.32 | 0.53 ± 0.18 | −0.03 ± 0.22 | undecided; at least a part in 15–40° S |
+| the rest, H | 1.19 ± 0.48 | 0.77 ± 0.31 | 0.65 ± 0.44 | 0.51 ± 0.24 | 1.20 ± 0.51 | **at least a part; not understood** |
+
+(Clear-sky reflection: 0.01 to 0.11, not.)
+
+- **The cover works the other way.** The model has less cloud than observed in all five seas (0.37–0.74 against 0.59–0.89 by CERES; Cloud_cci by day 0.47–0.85, CALIPSO 0.61–0.87). Few clouds and little water should both make it dimmer. Each satellite counts cloud differently, but none of the three comes down to the model's value except Cloud_cci in the tropics (0.474 against 0.475).
+- **Droplets:** the model has 10 µm everywhere; Cloud_cci sees 12.2 to 14.5 µm over these seas. Smaller droplets are brighter, so the direction is right, but satellite products spread by half their mean.
+- **"Not understood" is the plan's own word:** the observed H as a remainder (0.18–0.23) is 2.6 to 3.1 times smaller than the unevenness Cloud_cci itself shows (0.54–0.63); the limit was 1.5.
+- **Overlap** makes no difference: with maximum or random instead of the model's overlap the ruler gives 1 to 2 % less or more.
+- **"The right shortwave effect" is a global mean, not true sea by sea** (W m⁻², model / CERES): 40–60° N −62.1 / −62.0; 15–40° N −37.2 / −47.8; tropics −31.7 / −37.2; **15–40° S −28.0 / −47.7**; 40–60° S −69.2 / −68.6. The rainy tropical sea is too bright and makes up for part of it: −55.9 / −47.0. (These are free of the 6-hourly sampling of the sun; see the review below.)
+
+**Added after the reading, without weight in the verdict** (`after.txt`): the same split with Cloud_cci alone as the yardstick, whose cover, water and optical depth belong together.
+- **Inside the cloud, today's optical depth agrees with the satellites:** log mean 7.7 / 4.4 / 3.2 / 4.5 / 8.2 in the five seas (order of the table; cloud thicker than 0.3), Cloud_cci 7.3 / 4.5 / 4.4 / 4.4 / 7.4, CERES 6.8 / 3.6 / 2.8 / 3.7 / 7.2.
+- Then H is nearly the same in model and observation (0.38–0.48 against 0.37–0.44): nothing is left to explain by it. What fills the gap is optical depth per gram of liquid: 0.159 m² g⁻¹ in the model, 0.096–0.111 in Cloud_cci (0.40 to 0.68 of the gap). That holds the droplet size and the way the product averages; it cannot be split further here. Cloud_cci computes its water from optical depth and radius, so this is not independent.
+- So the large H of the judged reading comes, at least in good part (likely, not shown), from the yardstick: the microwave liquid and the ice with snow hold about twice the optical depth that the satellites see.
+
+**#65 beside it:** its water gap is small or zero, so its shares say little (error larger than the share nearly everywhere). Two things stand out: it is too bright at 40–60° (−70.5 and −76.2); and its water sits in too little of its cloud. 10 to 17 % of its cover in the tropics and subtropics holds no water at all, only 0.29–0.33 of the sea there has cloud thicker than optical depth 0.3 (cover 0.42–0.49), and that cloud has about twice the optical depth the satellites see (log mean 6.7–8.2 there, 13.5–15.6 at 40–60°).
+
+![Shares of the water gap, cloud effect and optical depth](figures/cloud_brightness.png)
+
+*Figure, opened.* Left: cover and ice crystals lie left of zero, droplets around 0.15 to 0.25 with bars across the limits, the rest far right. Middle: today's clouds (blue) lie on CERES (black) at 40–60° and clearly left of it at 15–40° S. Right: blue lies close to the two satellites; #65 (orange) lies far right of them in all five seas.
+
+**What an independent reader could object to:** (1) the ruler is an even, non-absorbing cloud, not a radiation calculation; (2) annual means are combined, with satellites that see the clouds only by day; (3) one year (2007) of radii; (4) the error of the cloud effect, 5.9 W m⁻², is that of a single 1° cell and month and widens the bars; (5) the part with Cloud_cci alone was added after the result was seen; (6) the limit of 0.3 for a cloud that a satellite sees is ours.
+
+**State.** Measured: all numbers above. Only expected: where "likely" is written. Not done: no swap of single factors in the model's own radiation, no run. No coding error found. First print of the tool stopped at its own check, because it had taken one irregular snapshot too many (74 instead of the 73 of E4n); corrected before the other regions were seen.
+
+**Code review, three findings, all right and corrected:** (1) the saved fluxes are sampled every 6 h, so sunlight along a latitude is uneven; free of that, no word for a single factor changes and no share moves by more than 0.02 (`reading_corrected.txt`; the table is the plan's own form). (2) The first text said #65's cloud was almost transparent at low latitudes; that number came from an arbitrary floor for cover without water. It is now taken over cloud thicker than 0.3, and says the opposite. (3) The plain words named the droplets as a cause; the verdict does not. Checks: format, lints and all tests in release passed.
+
+**In plain words.** Our clouds hold too little water and also cover too little of the sea. They still reflect about the right amount in the stormy seas because each gram of water in them counts for more light than the satellites' own numbers give. Our droplets are smaller than the ones satellites see, which would work that way, but this reading cannot show that it is the reason. In the southern subtropics our clouds are simply too dim, by about 40 %, and too bright clouds in the rainy tropics hide part of that in the world average. How much is due to the droplets cannot be settled yet, since the satellites themselves disagree on how much water there is.
+
+## 2026-12-24 (bare-ground-roughness) — The land's roughness of 0.1 m on bare ground: matters for the desert's heat, not for the day-night range (question 265; branch `soil-records`)
+
+Method and limits first: `docs/plans/bare-ground-roughness.md`. Tool: `tools/bare_ground_roughness.py`. Saved gate year and offline arithmetic only; nothing run, nothing changed, no value proposed.
+
+- **Every land cell of the frozen Earth has 0.1 m for wind and 0.01 m for heat**, forest, desert and ice sheet alike; there is no map. Bare or sparse ground is 15.7 % of the land without ice sheets.
+- **Heat of the land: relevant.** With 10 mm (heat 1 mm) and everything else held, three desert cells (Riyadh, Tamanrasset, 24° N 10° E) give 147 W m⁻² less by day, take 12 less at night, −40 over 24 hours; −5.7 on the land mean (limit 1.4). If the skin may answer: −17 and −2.4. **The sign is the unhelpful one**: the land already gives too little sensible heat.
+- **Day-night range: not relevant in this estimate.** +0.13 K at 2 m (limit 0.3; missing: 3 K). The skin would swing 4 K more, but the 2 m temperature then lies closer to the air above. The air is held; with less heating by day it could turn the sign. Only a run could tell.
+- **Exchange coefficient for heat**, neutral, at 10 m: 5.0, 2.5, 1.5 · 10⁻³ for 100, 10, 1 mm.
+- **Published:** bare soil 0.01–10 mm (Meier et al. 2022), desert plots 0.02–8.7 mm (Prigent et al. 2012), "desert" 13 mm for wind and 0.13 mm for heat (ECMWF Cy43r1). For wind, hills speak for more on a cell of 300 km (an effective value up to dekametres in mountains, ECMWF Tech. Memo. 427), and the model has no other drag from unresolved relief. For heat that argument does not hold. **So the one-sided point is the heat roughness, 10 mm in the model.**
+- **The first way missed its own closure** (flux 14 % low by day, 7–9 W m⁻² at night): the saved 2 m values belong to the air after the step, the flux to the air before it. A second way, fixed after those numbers were seen, uses the saved flux and stress; its check is met at all three cells. Both give the same reading.
+- **Known limitation, added to the list of 2026-12-20** (owner, 2026-12-24; evidence only, Earth stays frozen): one roughness for all land, too rough for heat on bare ground (15.7 % of the ice-free land).
+- **Seen beside it:** `docs/tuning.md` calls `z0_ice` "sea-ice and snow roughness"; the code uses it on sea ice only, snow on land keeps 0.1 m. Reported, not changed.
+
+**In plain words.** The model gives a sand desert the same roughness as a forest. That makes the desert hand too much heat to the air for a given temperature difference. A smoother desert would have a hotter ground, but the day-night difference of the air near the ground would hardly change as far as we can tell without a run.
+
 ## Open questions for the owner
 
 **Radiation less often than every step (2026-12-24, `radiation-interval`; plan `docs/plans/radiation-interval.md`; answers to 243b):**
@@ -12056,6 +12191,7 @@ Latest ruling each; history in [open-questions.md](progress/open-questions.md), 
 255. **May the BOMEX column be driven by a small program of its own?** (for the coordinator; entry "2026-12-24 (sea-air-dryness)".) `crates/toyclim-core/examples/bomex.rs` would set the profile and add the printed forcing between the steps of the unchanged column. No key, no change of the model. The other ways are new keys for the single-column mode, or no column test. **Proposed: yes, the program.** **Ruled 2026-12-24 (coordinator): yes; no change of the library.**
 256. **The storm tracks have no column case** (for the coordinator; same entry). BOMEX speaks for the trades only. **Proposed: accept that the finding for the storm tracks rests on the profiles alone and is called "supported", not "shown".** **Ruled 2026-12-24 (coordinator): yes, "supported by A only".**
 257. **Should the column also be run with other values of the mixing's critical Richardson number (existing key), if B says "too deep"?** (for the coordinator; same entry.) It would show whether the depth is the lever, and it would also be the first step of choosing a constant by its effect. **Proposed: no, not in this check.** **Ruled 2026-12-24 (coordinator): no.**
+266. **May the record of question 263 be reworded?** (for the coordinator; entry "2026-12-24 (cloud-brightness)".) It says today's clouds have the right shortwave effect with too little water. Read by region: right only at 40–60°, about 41 % too dim in the scored sea at 15–40° S, and too bright in the rainy tropics. **Proposed: add this to the known limitations, together with the fixed droplet radius of 10 µm; no change of the model.**
 
 238. **For the owner: the ocean's roughness for heat** (entry "2026-12-24 (20)", A). The model uses the roughness of the waves for heat and vapour too (SPEC.md §9.4.2, not a coding error). Two published formulas on the same air give 3.6–5.7 W m⁻² more sensible heat over the sea. Options: **(a)** leave it, record it as a known limitation; **(b)** a separate roughness for heat and vapour behind a key, off by default, single-column tests, then one Earth year beside the gate; **(c)** the same as part of the next tuning. My recommendation: (b), since the size measured offline is an upper estimate.
 239. **For the owner: wet land evaporates like open water** (entry "2026-12-24 (20)", C). Manabe's bucket is built as published; it has no resistance of plants or soil. Evaporative fraction 0.76 against 0.44, and 80 % of the excess is not from the rain. Options: **(a)** leave it; **(b)** first separate, from a run with hourly land output, the missing resistance from the warm air that feeds it; **(c)** a published surface resistance behind a key. My recommendation: (b) before (c).
@@ -12070,6 +12206,14 @@ Latest ruling each; history in [open-questions.md](progress/open-questions.md), 
     | `tools/dry_rain.py:348–353` (rain by local hour) | entry with "largest at 2 h local … 19 h" | these hours are about 1 h too late; amounts unchanged |
     | `tools/scorecard.py:429` (days cut at 00 UTC, no local hour) | diurnal range Sahara and tropical Pacific | the slip only moves the cut by about 1 h; not computed; the limits are wide (10–22 and 1.5 K) |
     Not affected: `tools/tilt_budget.py` and the Rust code (own orbit); the viewer (`godot/`), which shows no local hour. Observed series (ISD) are right as they are. **Proposed: repair `dtr_causes.py` and `step9_stations.py` with the shared function before their numbers are used again, and mark the entry of 2026-12-21; leave the rest.**
+
+251. **May the option be written into SPEC.md §9.4.5?** (The option is on branch `land-soil-resistance` only, not in main.) (for the owner through the coordinator; entry "2026-12-24 (land-soil-resistance)".) The owner approved such a line for the sea, and the soil repair itself, but not in so many words a line for the soil. **Proposed: yes, as an option, off:** "`soil_evaporation = "drying_layer"`: on the bare share of the land tile β comes from a thin top store (FAO-56) and vapour diffusion through dry soil." The default line stays. **Closed. Owner, 2026-12-24: no soil line in SPEC.md; the scheme does not come to main.**
+252. **Which land counts as bare while the vegetation is switched off?** (The option is on branch `land-soil-resistance` only, not in main.) (for the coordinator.) (a) *Proposed:* an input `bare_fraction`, a number or a map, that must be given when the key is on; the covered share keeps Manabe's β. Earth gets the Copernicus map, a planet without plants gets 1, and later the vegetation state replaces it. (b) All land is bare: forests would then dry like tilled soil, and the evaporative fraction of all land would improve for a wrong reason. Against the owner's ruling. **Ruled 2026-12-24 (coordinator): (a), required when the key is on, a number or a map, no default.**
+253. **Are the Bushland lysimeter files to be used as they are?** (for the owner.) They are published as CC0, but a sheet inside asks those who use them "for scientific research" to contact the authors and invite them as coauthors. **Proposed:** use them for this internal test, cite them, commit no data; if a paper is ever written, contact them first. Nobody was contacted. **Ruled 2026-12-24 (coordinator): internal use, cited, no data committed; contacting the authors is for the owner.**
+254. **Is an Earth year worth spending on this repair, if little change is expected?** (for the owner, after the column test.) **Proposed:** build and test the column now. If it passes, run the year in the order already decided, read as "no harm" on bare ground and by the days after rain, not as a cure. **Ruled 2026-12-24 (coordinator): build and test; the Earth year is read as "no harm".** **Closed. Owner, 2026-12-24: no Earth year.**
+265. **Is the land's one roughness of 0.1 m right for bare ground?** (for the owner; entry "2026-12-24 (bare-ground-roughness)".) Finding only: too rough for heat by the sources read (10 mm in the model, 0.13 mm in ECMWF's table for deserts), open for wind because of unresolved hills. It lowers the land's sensible heat by up to 6 W m⁻² (2 if the skin answers) and does not explain the missing day-night range. A change would be a change of a default, so it is the owner's; roughness by ground cover already belongs to the vegetation work. **Recorded as a known limitation (owner, 2026-12-24).** Open: whether to change it; proposed: with the vegetation work.
+254c. **What follows from the undecided soil test?** (for the owner; entry "2026-12-24 (land-soil-resistance, 3)".) (a) The scheme stays on branch `land-soil-resistance`, not in main, recorded as not passed; no Earth year. (b) A new test with a new rule on **other** lysimeter or field data, with a control that does not take day 1 for fully wet; the Bushland events are now seen and cannot judge again. (c) Drop the key. **My recommendation: (a) now, (b) only if bare ground becomes important**, since the globe has only one wet cell of bare ground at this grid. **Closed. Owner, 2026-12-24: (a).**
+254b. **Is a key wanted that applies the soil factor to the potential evaporation (Milly 1992)?** (for the owner; entry "2026-12-24 (land-soil-resistance, 2)".) Measured: large at a given wetness (13 W m⁻²), 1 W m⁻² over the year. **My recommendation: not now.** It is not the cause of the wet land. The runoff, which comes only from a full bucket and is 0.28 of the rain against 0.39, is the larger candidate and could be looked at together with the vegetation work.
 
 143. **Should convective rain evaporate as well?** (for the coordinator; entry "2026-12-22 — P7: evaporation of falling rain"). CAM 3.0 lets it evaporate with a smaller constant of its own. **Proposed: no, large-scale rain and snow only.** The simplified Betts–Miller scheme already takes the
     vapour for the layers it moistens from its own rain, so a second evaporation would count part of it twice; CAM's convective constant belongs to another convection scheme, and the report prints several values for it (0.2e-5 in the text, 1e-6 to 3e-6 in appendix C). In the driest class
