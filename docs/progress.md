@@ -11798,6 +11798,18 @@ If only additions fail: to the owner, not automatically to Earth. The SPEC.md §
 - Nothing follows automatically: no repair, no further run without a new order.
 - **After the advisor's answer:** recorded as a limitation; candidate, not cause: a model without shallow cumulus whose mixing does that job as one deep stirred layer. No further measurement now. Humidity at 10 m and 850 hPa and temperature at 850 hPa over the ice-free sea (about 2 K too cold in the tropics, seen in the tables, not judged) go on the reading sheet of the Earth years; decided again after the longwave and sea steps.
 
+## 2026-12-24 (26) — Sea heat: form and rule accepted; Manabe's factor measured: not the cause; new limitation: too little runoff (coordinator; branch `coord-rulings-2026-12-24`)
+
+**Sea heat** (questions 247–249; advisor consulted, no serious objection): z₀h = 0.40 ν/u*, z₀q = 0.62 ν/u* accepted and frozen with its rule; no viscosity key. Go for building, columns, the option text in SPEC.md §9.4.2 (approved by the owner on 2026-12-24, off; the default line stays) and a prediction for the Earth year from saved air.
+**It changes evaporation as much as heat:** the vapour coefficient at 10 m/s goes from 1.44 to 1.17 (× 10⁻³). It may be the largest single lever on the globe's rain on the ladder. Told to the owner. Heat per drag in storm wind (30 m/s) falls from 1.0 to 0.52: resolved storms will probably weaken, and storm counts of the frozen Earth will not carry over.
+Open under 238: in light wind and unstable air Louis' function gives 25–40 % less heat than three published laws; this repair removes only part of that.
+
+**Manabe's soil factor at the actual surface temperature** (branch `land-soil-resistance`, 86a6bbc; limits first, f7cbc97): the model is as published (Manabe 1969 evaluates potential evaporation at the actual temperature; Milly 1992 calls it the inconsistency). Upper limit 13.3 W m⁻² of the land's evaporation, but with the soil re-wetting under the saved rain 1.0 W m⁻² or 4 % of the excess: **"not"** (limit 10 %). Not recomputed by the coordinator. No key proposed.
+**New known limitation of the frozen Earth:** runoff is 0.28 of land rain against 0.39 ± 0.04 (Rodell et al. 2015), too small on wet land and north of 50° N, because water leaves only from a full bucket. By arithmetic about 10 W m⁻², a third of the excess evaporation; not separable from the missing plants with these data.
+**No wet bare land to judge at T42:** 142 cells with at least 80 % bare ground, one of them wet. The soil repair's verdict therefore rests on the single column; its Earth year can only show "no harm".
+
+**Cloud-water limit** (branch `cloud-water-limit`, b670ffa, question 259): proposal E4n written blind; a second reviewer, also blind, checks it, because the coordinator knows #65's numbers. `docs/tuning.md` unchanged.
+
 ## Open questions for the owner
 
 **Decided by the owner on 2026-12-24 (entry "2026-12-24 (24)"): option (a); 237, 238, 239 yes; 149 a better limit yes. Open: 241, the second judgment of #65, and later the switching on and the tuning.** The list as it was put to the owner:
