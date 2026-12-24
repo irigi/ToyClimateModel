@@ -95,11 +95,11 @@ Not known: any run with M in these columns, T in BOMEX, S2 or S5, and every exit
 
 | change | made worse | made better |
 |---|---|---|
-| **M** (P4, 2026-11-22; **T was not built yet**, so these runs were **TM**) | over a prescribed sea (T21) the **Hadley cell fell from 15.6 to 4.7 · 10¹⁰ kg/s** and the equatorial rain from 9.6 to 6.3 mm/day, cause never found. Earth T42: zonal rain correlation 0.820 → 0.663, storm index 1.90 → 2.04 (limit 2.0), cloud cover 0.497 → 0.450, net at the top to +11.3 W m⁻². More vapour in the column (23.9 → 25.4 kg/m²) | removes the build-up of CAPE. Its reason in the paper: less rain at the grid scale |
+| **M** (P4, 2026-11-22; **the trigger and the warming condition were not built yet**, so these runs were close to **TM**) | over a prescribed sea (T21) the **Hadley cell fell from 15.6 to 4.7 · 10¹⁰ kg/s** and the equatorial rain from 9.6 to 6.3 mm/day, cause never found. Earth T42: zonal rain correlation 0.820 → 0.663, storm index 1.90 → 2.04 (limit 2.0), cloud cover 0.497 → 0.450, net at the top to +11.3 W m⁻². More vapour in the column (23.9 → 25.4 kg/m²) | removes the build-up of CAPE. Its reason in the paper: less rain at the grid scale |
 | **T** off (P5 sweep, means over 12 states) | net at the top +9.9 → +11.0 W m⁻², cloud cover 0.591 → 0.558. The frozen clouds were tuned with it on | zonal rain correlation 0.815 → 0.873 |
 | **R** | 2 h mean: −41 W m⁻² longwave, −98 sunlight in S2; convection ended in S4 and S1. The clouds were tuned with the single step's rain | |
 
-**M with T on has never been run in 3-D.** The collapse of the Hadley cell belongs to the pair.
+**M with T on has never been run in 3-D.** The collapse of the Hadley cell was seen without the trigger, so it belongs to the pair.
 
 ## 7. What it cannot say
 Nothing on the storm index, on the air at 850 hPa over the tropics, on sea air at 10 m, or on whether the trigger makes the showers in 3-D. S2 and S5 have a sea of 290 K; the warm sea does not convect in this column at all. BOMEX is one state of the trades.
