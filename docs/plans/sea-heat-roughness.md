@@ -4,6 +4,9 @@ Branch `sea-heat-roughness`, 2026-12-24 (stage 1, line 2; owner's decision of 20
 proposed form has not been put on the saved year.** Numbers here come from published formulas and the present law:
 `tools/sea_heat_roughness_refs.py`. Option only; the default stays as it is.
 
+**Accepted and frozen by the coordinator on 2026-12-24 (questions 247–249) with one change: no planet key for the viscosity.** The air formula already in
+the code is shared; the error for other gases is a recorded limit. Only the lines that named the key were changed (sections 3, 4 B2, 6), before any code was written.
+
 ## 1. The published forms
 U = wind, u* = friction velocity, ν = kinematic viscosity of the air, z₀ₘ = roughness for momentum, R = z₀ₘu*/ν.
 
@@ -59,9 +62,8 @@ a wave model and a number called tuning, so it fails (1). If the waves matter, t
 ## 3. How it enters the model
 **Viscosity.** ν = μ(T_L)/ρ_L of the lowest level, μ(T) = μ₀ (T/T₀)^1.5 (T₀ + S)/(T + S). ρ already holds pressure, temperature and
 the gas constant. At 288 K, 1013 hPa: 1.463e-5 m² s⁻¹; COARE's own formula gives 1.459e-5. The IFS documentation uses a fixed 1.5e-5.
-- **Other gases:** the model knows a gas only by R and c_p. Proposed: `[planet] viscosity = [μ₀, T₀, S]`, default air; it describes
-  the planet, not the scheme. Values for CO₂ (1.370e-5, 273, 222), H₂ (8.411e-6, 273, 97), N₂ (1.663e-5, 273, 107) are printed in a
-  COMSOL manual page (its table 5-2). With air's μ left in, C_H would be off by about 1.5 % in CO₂ and 5 % in H₂. Mixtures: the case gives the value.
+- **Limit of the option, other gases:** the model knows a gas only by R and c_p, and μ stays that of air. C_H is then off by about 1.5 % in CO₂ and 5 % in H₂
+  (from the viscosities in a COMSOL manual page, its table 5-2). Pressure, temperature and the gas constant do act, through ρ.
 - Not covered: α_H and α_Q in other gases (the formula with Prandtl and Schmidt number is in Brutsaert 1975/1982, not opened).
 
 **Friction velocity.** As the source defines it: u* = C_D^½ |V| of this step and this tile, with |V|² = u² + v² + w_g². C_D
@@ -125,7 +127,7 @@ Louis function fails": **undecided**, to the coordinator. If that fails too: **f
 | | test | pass |
 |---|---|---|
 | B1 | off = as before | with the key absent and with `"momentum"`: every existing test, and one 30-day column over sea, ice, land and a mixed cell, bitwise as before |
-| B2 | transcription | z₀h, z₀q, μ, ν at five states against values worked by hand from the sources, relative error ≤ 1e-12 |
+| B2 | transcription | z₀h, z₀q, μ, ν at five states (μ from the code's one air formula) against values worked by hand from the sources, relative error ≤ 1e-12 |
 | B3 | momentum | from the same state: C_D, stress, u*, boundary-layer height bitwise as before, in one step |
 | B4 | conservation | the model's own column limits, each scheme and the chain: energy 1e-6 W m⁻², water 1e-9 kg m⁻² s⁻¹; also at 0.1 and 10 bar and in a mixed cell |
 | B5 | other tiles | ice, snow and land: lengths and coefficients bitwise as before, in cells of their own and beside water |
@@ -152,8 +154,8 @@ The line "Roughness: ocean Charnock, …" stays word for word. **After it, a new
 >   (`[boundary_layer] ocean_scalar_roughness = "smooth"`; default `"momentum"`, the line above, with
 >   z_0h = z_0q = z_0m): z_0h = 0.40 ν/u*, z_0q = 0.62 ν/u* (ECMWF 2016, IFS Documentation Cy41r2,
 >   Part IV, eq. 3.26, after Brutsaert 1982). u* = C_D^½ |V| of the water tile in the same step, not
->   below κ w_g / ln(z_L/z_0m). ν = μ(T_L)/ρ_L, μ = μ_0 (T/T_0)^1.5 (T_0 + S)/(T + S), from
->   `[planet] viscosity = [μ_0, T_0, S]`, default air (1.717e-5 kg m⁻¹ s⁻¹, 273 K, 120 K). Neutral
+>   below κ w_g / ln(z_L/z_0m). ν = μ(T_L)/ρ_L, μ = 1.717e-5 kg m⁻¹ s⁻¹ (T/273 K)^1.5 · 393 K/(T + 120 K),
+>   the viscosity of air, for every gas (C_H about 1.5 % off in CO₂, 5 % in H₂). Neutral
 >   coefficient for vapour: κ² / [ln(z_L/z_0m) ln(z_L/z_0q)]. The Louis functions, z_0m, sea ice, snow
 >   and land are unchanged. The 2 m temperature uses z_0h, the 2 m humidity z_0q. Not together with
 >   `z0_ocean`. *(Owner, 2026-12-24: added as an option; the default changes only by the owner's decision.)*
