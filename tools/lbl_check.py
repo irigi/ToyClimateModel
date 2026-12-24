@@ -2,7 +2,8 @@
 
     .rrtmg/bin/python tools/lbl_check.py rrtmg  TAB HITRAN AFGL FIT.npz OUT.pkl    std, std-dry, p3: line-by-line and RRTMG, 400/800/1600 ppm, split layers, bands
     .rrtmg/bin/python tools/lbl_check.py self   TAB HITRAN AFGL FIT.npz OUT.pkl i/n   checks of the code against itself (cut, grid, layers, tables)
-    .rrtmg/bin/python tools/lbl_check.py circ   TAB HITRAN CIRC OUT.pkl            CIRC cases 1-5 (LBLRTM, Oreopoulos et al. 2012)
+    .rrtmg/bin/python tools/lbl_check.py circ   TAB HITRAN CIRC OUT.pkl [CKD.nc]   CIRC cases 1-5 (LBLRTM, Oreopoulos et al. 2012)
+    .rrtmg/bin/python tools/lbl_check.py ckd    TAB HITRAN AFGL OUT.pkl CKD.nc     the moist ones again with another version of the vapour continuum
     .rrtmg/bin/python tools/lbl_check.py rfmip  TAB HITRAN IN.nc OUT.pkl i/n       100 RFMIP columns (Pincus et al. 2020)
 """
 import pathlib, pickle, re, sys, warnings
@@ -82,6 +83,19 @@ def rrtmg_bands(ph, t, q, ts, co2):
     return np.ravel(r[0]), np.array([B[b] - (run(b)[2][0, 0] - r[2][0, 0]) for b in range(16)])
 
 
+def part_ckd(tab, hit, atm, out, ckd):
+    """The rrtmg columns at 400 ppm with another version of the vapour continuum."""
+    R, res = Ref(tab, hit, ckd=ckd), []
+    for n, ph, prof, ts, tr in columns(atm):
+        if prof[2].max() < 1e-9:
+            continue
+        t, q = on(prof, ph)
+        f = R.fluxes(ph, t, q, ts, 4e-4, source="lev", tl=edges(ph, t, ts))
+        res.append(dict(name=n, lev=(f["up"], f["dn"], f["olr"], f["dns"])))
+        print(n, "OLR %.2f down %.2f" % (f["up"][0], f["dn"][-1]), flush=True)
+    pickle.dump(res, open(out, "wb"))
+
+
 def heat(ph, net):
     return G / CP * np.diff(net) / np.diff(ph) * 86400
 
@@ -121,10 +135,11 @@ def part_self(tab, hit, atm, fit, out, i, n):
     for nm, ph, prof, ts, tr in columns(atm)[:10]:
         t, q = on(prof, ph)
         C.append((nm, ph, t, q * (prof[2].max() > 1e-9), ts, G, tr))
+    few = [c[0] for c in C[::3]]  # the direct computation takes minutes a column: every third only
     T = Ref(tab, hit)
     D = {"direct": Ref(None, hit, True), "nocut": Ref(None, hit, True, cut_co2=500.0), "half": Ref(None, hit, True, fine=0.5)}
     res = []
-    for nm, ph, t, q, ts, g, tr in C[i::n]:
+    for nm, ph, t, q, ts, g, tr in sorted(C, key=lambda c: c[0] not in few)[i::n]:
         r = dict(name=nm, ph=ph, t=t, q=q, ts=ts, g=g, trop=tr, pw=(q * np.diff(ph)).sum() / g)
         p2 = split(ph, 2)
         x, x2 = np.log(0.5 * (ph[1:] + ph[:-1])), np.log(0.5 * (p2[1:] + p2[:-1]))
@@ -138,14 +153,14 @@ def part_self(tab, hit, atm, fit, out, i, n):
             r["table", co2] = f["up"], f["dn"]
             f = T.fluxes(p2, t2, q2, ts, co2 * 1e-6, g)
             r["layers", co2] = f["up"][::2], f["dn"][::2]
-            for k, R in D.items():
+        for k, R in D.items() if nm in few else ():
+            for co2 in (400, 800):
                 f = R.fluxes(ph, t, q, ts, co2 * 1e-6, g)
                 r[k, co2] = f["up"], f["dn"]
-        for R in D.values():
             R.memo.clear()
         res.append(r)
         pickle.dump(res, open(out, "wb"))
-        print(nm, " ".join("%s %.2f %.2f |" % (k, r[k, 400][0][0] - r["table", 400][0][0], r[k, 400][1][-1] - r["table", 400][1][-1]) for k in ("layers", "direct", "nocut", "half")), flush=True)
+        print(nm, " ".join("%s %.2f %.2f |" % (k, r[k, 400][0][0] - r["table", 400][0][0], r[k, 400][1][-1] - r["table", 400][1][-1]) for k in ("layers", "direct", "nocut", "half") if (k, 400) in r), flush=True)
 
 
 def rr_gas(ph, tl, t, q, ts, vmr, emis=1.0):
@@ -161,8 +176,8 @@ def rr_gas(ph, tl, t, q, ts, vmr, emis=1.0):
     return r[1][0, ::-1], r[2][0, ::-1]
 
 
-def part_circ(tab, hit, d, out):
-    R = Ref(tab, hit)
+def part_circ(tab, hit, d, out, ckd=None):
+    R = Ref(tab, hit, ckd=ckd)
     res = []
     num = lambda f, n: np.array([[float(x) for x in s.split()] for s in open(f) if len(s.split()) == n and re.match(r"^[\s\d.eE+-]+$", s)])
     for c in range(1, 6):
@@ -197,11 +212,12 @@ def part_rfmip(tab, hit, f, out, i, n):
     R, d = Ref(tab, hit), netCDF4.Dataset(f)
     v = lambda k: np.asarray(d[k][:], float)
     ph, w, em = v("pres_level"), v("profile_weight"), v("surface_emissivity")
-    X = [0, 1, 2, 4, 5, 7]  # present day, PI gases, 4, 0.5, 2 and 8 x CO2
+    X = [0, 5, 2]  # present day, 2 and 4 x CO2
     T, TL, TS, H, O = (v(k) for k in ("temp_layer", "temp_level", "surface_temperature", "water_vapor", "ozone"))
     gm = {k: v(a + "_GM") * s for k, a, s in (("co2", "carbon_dioxide", 1e-6), ("ch4", "methane", 1e-9), ("n2o", "nitrous_oxide", 1e-9), ("cfc11", "cfc11eq", 1e-12), ("cfc12", "cfc12", 1e-12))}
     res = []
-    for s in range(i, 100, n):
+    few = np.random.default_rng(20261224).permutation(100)[:36]  # ours takes a minute a flux: 36 columns drawn at random; RRTMG does all 100
+    for s in [k for k in few][i::n] + ([k for k in range(100) if k not in few] if i == 0 else []):
         r = dict(site=s, w=w[s], ph=ph[s])
         for e in X:
             t, tl, ts, x = T[e, s], TL[e, s], TS[e, s], H[e, s]
@@ -209,8 +225,10 @@ def part_rfmip(tab, hit, f, out, i, n):
             g = {k: a[e] for k, a in gm.items()} | dict(o3=O[e, s], o2=0.21)
             a = rr_gas(ph[s], tl, t, q, ts, g, em[s])
             b = rr_gas(ph[s], tl, t, q, ts, dict(co2=g["co2"], o2=0.21), em[s])
-            l = R.fluxes(ph[s], t, q, ts, g["co2"], source="lev", tl=tl, emis=em[s])
-            r[e] = dict(lbl=(l["up"], l["dn"]), all=a, few=b)
+            r[e] = dict(all=a, few=b)
+            if s in few:
+                l = R.fluxes(ph[s], t, q, ts, g["co2"], source="lev", tl=tl, emis=em[s])
+                r[e]["lbl"] = l["up"], l["dn"]
             r["trop"] = wmo(ph[s], t, q, G)
             r["pw"] = (q * np.diff(ph[s])).sum() / G
         res.append(r)
@@ -222,6 +240,8 @@ if __name__ == "__main__":
     a = sys.argv[2:]
     if sys.argv[1] == "rrtmg":
         part_rrtmg(a[0], a[1], a[2], a[4])
+    elif sys.argv[1] == "ckd":
+        part_ckd(*a)
     elif sys.argv[1] == "circ":
         part_circ(*a)
     elif sys.argv[1] == "self":

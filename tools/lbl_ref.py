@@ -123,9 +123,9 @@ def interp_t(ts, k, t):
 
 
 class Ref:
-    """fine: factor on the grid step and cut_co2: only with direct=True (absorption computed at each layer's own state)."""
+    """fine: factor on the grid step and cut_co2: only with direct=True (absorption computed at each layer's own state). ckd: another version of the MT_CKD file."""
 
-    def __init__(self, tab, hitran, direct=False, fine=1.0, cut_co2=25.0):
+    def __init__(self, tab, hitran, direct=False, fine=1.0, cut_co2=25.0, ckd=None):
         import netCDF4
         h = pathlib.Path(hitran)
         self.direct, self.cut = direct, cut_co2
@@ -133,7 +133,7 @@ class Ref:
         self.tab = pathlib.Path(tab) if tab else None
         self.K = {} if direct else {f.stem: np.load(f, mmap_mode="r") for f in self.tab.glob("*.npy")}
         self.G = {g: Gas(hitran, g) for g in "hc"} if direct else None
-        d = netCDF4.Dataset(next(h.glob("ckd/*/data/*.nc")))
+        d = netCDF4.Dataset(ckd or next(h.glob("ckd/*/data/*.nc")))
         self.w, self.ckd = np.asarray(d["wavenumbers"][:], float), [np.asarray(d[x][:], float) for x in ("self_absco_ref", "for_absco_ref", "self_texp")]
         rot, fun = read_cia(h / "N2-N2_2021.cia")
         self.cia = [(rot, 0, 800, 2)] + [(fun, 1900, 2800, 2)] + [(b, lo, hi, 0) for b, lo, hi in zip(read_cc(h / "CO2-CO2_2024.cia"), (0, 1100), (800, 1900))]
@@ -143,6 +143,7 @@ class Ref:
 
     def lines(self, s, g, t, p, x, sl):
         if self.direct:
+            x = round(x, 2) if g == "c" else x  # so that 400 and 800 ppm share their CO2 lines
             key = (s, g, round(t, 6), round(p, 4), round(x, 9))
             if key not in self.memo:
                 self.memo[key] = self.G[g].k(self.nu[s], t, p, x, self.cut if g == "c" else 25.0).astype(np.float32)
@@ -221,7 +222,7 @@ class Ref:
                         i = i * tr[k] + e * (1 - tr[k])
                         up[k] += 2 * w * d * i.sum(dtype=float)
                     bo += 2 * w * d * np.bincount(ib, i, 18)
-        if self.direct and len(self.memo) > 400:
+        if self.direct and len(self.memo) > 1000:
             self.memo.clear()
         return dict(up=up + emis * (SB * ts**4 - inside), dn=dn, olr=bo[1:17], dns=bd[1:17])
 
