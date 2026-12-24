@@ -1381,3 +1381,25 @@ Old files and the old verdict stay. Known shifts (stored - direct, 10.22), OLR: 
 
 **So part 1, "dry, down, largest", will very probably be missed in the judging, through columns 14 and 19, whatever the vapour does:** the CO2 part is frozen. The columns stay as drawn; no cure is sought in the CO2 part. Whether to judge with this known risk is decided by the owner before the opening.
 In the judging part 1 is printed with the corner, without it, and for the corner alone, as the last time; the verdict rests on all columns as written.
+
+### 10.24 The hot corner on seen columns (2026-12-24, midnight; asked by the coordinator for the owner's decision; nothing changed)
+Tool `tools/lw_hot_co2.py`, all numbers `docs/plans/lw-hot-co2.txt`. Flux to the ground, scheme - line by line, W m-2; limit of "dry, down, largest": 12 at 0, 400, 1600 ppm. The bounds of the corner stay.
+
+| seen dry column of the corner | CO2 at 1600 ppm | 0 ppm: round 5 / today | 400 ppm | 1600 ppm | 3200 ppm | 10 000 ppm |
+|---|---|---|---|---|---|---|
+| **practice 73**, one temperature, 3.0 bar, 320 K | 74 kg m-2 | +11.5 / +83.8 | +4.1 / +83.2 | **+30.8** / +104.3 | - | +63.1 / +114.5 |
+| held 30, adiabat, 1.42 bar, 313 K | 76 | +1.3 / +49.1 | -4.2 / +73.3 | -4.2 / +75.2 | +2.5 / +73.0 | +26.3 / +63.1 |
+| held 37, adiabat, 1.91 bar, 305 K | 69 | +1.9 / +41.6 | -2.3 / +65.4 | -3.6 / +65.2 | +0.7 / +62.2 | +20.3 / +52.0 |
+| held 43, adiabat, 2.09 bar, 305 K | 26 | -0.2 / +14.6 | -2.6 / +42.7 | -5.6 / +37.1 | -6.5 / +31.3 | -0.4 / +16.0 |
+
+No other seen dry column lies in the corner. Largest over all seen dry columns up to 1600 ppm: practice +30.8 (round 5; 1 of 60 beyond 12) against +104.3 (today; 53 of 60); `held` -6.3 (0 of 111) against +75.5 (95 of 111).
+
+**Column 73 at 1600 ppm by interval: the error is the CO2 of the window.** 850-980 **+16.1**, 980-1080 **+11.2**, 1080-1250 **+8.1**, 200-350 +4.5, 1700-3000 +2.9; 500-580 -5.1, 760-850 -4.1, 1250-1450 -2.5; the others within 0.4.
+- **The form does carry CO2 near 960 and 1060 cm-1:** one strength for each of the three intervals of 850-1250. One strength absorbs too evenly: 84.5 W m-2 from there against 49.1 line by line.
+- **It carries none in 1250-1700 and above 1700 cm-1.** Line by line CO2 alone gives 2.5 and 8.9 there. Outside 500-850 in all: form 84.5, line by line 61.1.
+- Part of the miss is not CO2: at 0 ppm N2-N2 alone gives +11.5 in this column (also one strength per interval).
+
+**How far it reaches.** Beyond 12 on seen dry columns: column 73 at 1600 ppm, and nine columns at 10 000 ppm (155 to 684 kg m-2 of CO2, 265 to 320 K).
+- *Air falling in temperature with height:* met up to 152 kg m-2 at 313 K (held 30, 3200 ppm, +2.5); beyond 12 from about 430 kg m-2 on. Nothing seen between.
+- *Air of one temperature, warm up to the top:* at 320 K +7.1 at 47 kg m-2 (0.3 bar), +30.8 at 74 (3 bar), +36.1 at 155 (1 bar). At 295 to 304 K +7.3 at 60 and +6.7 at 87. At 280 K +6.4 at 74 and +9.1 at 155. So at 320 K the 12 is crossed between about 47 and 74 kg m-2, at 280 K only above 155. **For 310 K there is no seen column: too few to say where it is crossed there.**
+- Of the unseen six, 14 and 19 (one temperature, 141 and 133 kg m-2, 310 K) lie between the 280 K columns (+9.1 at 155) and the 320 K ones (+36.1 at 155): a miss is likely, not certain; 21, 22, 32, 47 (adiabats, 27 to 37 kg m-2) of the kind that is met. A conclusion from inputs, not a computation.
