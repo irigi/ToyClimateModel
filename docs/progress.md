@@ -11817,6 +11817,8 @@ Second reviewer, who knew no result: "adopt with changes"; all five regions' num
 Weak points, stated: the truth is assumed to lie between the two satellite products; over rainy tropical sea twice the microwave value would still pass; five regions give five chances of a false fail, so a fail by at most 15 % beyond a product is printed "narrow" and stays a fail.
 **Next, for the owner, after the freeze and a check from code that both cloud schemes write the same quantities:** is #65 to be judged once more on its saved year?
 
+**Merge order, 2026-12-24 (coordinator):** #159 (`sea-air-dryness`, head da2d71a): plan, figure, tools, an example program and one log entry; no library change, default, criterion, SPEC.md or `docs/tuning.md`; checks green, contents and reading B checked by the coordinator. Merge commit, branch kept.
+
 ## Open questions for the owner
 
 **Decided by the owner on 2026-12-24 (entry "2026-12-24 (24)"): option (a); 237, 238, 239 yes; 149 a better limit yes. Open: 241, the second judgment of #65, and later the switching on and the tuning.** The list as it was put to the owner:
