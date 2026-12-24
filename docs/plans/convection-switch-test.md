@@ -92,6 +92,19 @@ Then the limits are frozen in a commit, and only then the changed columns run.
 **Already known, so not blind:** S5 and S2 as is at both steps (spacing 12.4 and 12.5 steps in S5); BOMEX as is at 15 min; the column of question 278 (sea 2 m deep) with T off rains at every step without clouds and falls into another state with clouds; S2 with rain averaged over 2 h: longwave −41, sunlight −98 W m⁻².
 Not known: any run with M in these columns, T in BOMEX, S2 or S5, and every exit but the trigger's in question 278.
 
+### 5a. Unchanged model read, limits frozen (2026-12-24, before the changed columns ran)
+**Every row holds; no limit was changed.** BOMEX at 15 min is B1 to the byte, its numbers come out again, all 11 large-eddy models read "cured".
+
+| as is | 15 min | 7.5 min | exit |
+|---|---|---|---|
+| S5: spacing; convection on | 12.4 steps, 3.10 h; 0.081 | 12.5 steps, 1.57 h; 0.080 | trigger, all steps without convection |
+| S2: spacing; convection on | 16.2 steps, 4.06 h; 0.062 | 16.0 steps, 2.00 h; 0.062 | trigger, all steps without convection |
+| BOMEX: flux at 1605 m [10⁻⁵ m/s] | 0.00 | 0.00 | **no rain**, all of hours 3–6 (first step: trigger) |
+
+All events are one step long. Largest residuals 1e-9 W m⁻² and 9e-18 kg m⁻² s⁻¹. Time: 48 s for 16 sea cases on 3 threads, so about 3 minutes for the 56 others.
+- *Corrected:* section 3 says that the showers of S2 are 12.5 steps apart too. They are 16 apart. The trap of the 3 h window stays the same: it leaves gaps at 15 min (4.1 h) and closes them at 7.5 min (2.0 h).
+- **Seen before the freeze, so not blind:** the tool's own test prints the exits of the changed settings over the first 20 days at 15 min. There M alone gave the same counts as "as is" in both columns, and T gave raining convection in 36 % (S2) and 65 % (S5) of the steps, the rest "no warming". No limit was touched after that.
+
 ## 6. What the changes make worse, from the records
 **A column cannot see any of this**, and a "cured" here outweighs none of it.
 
