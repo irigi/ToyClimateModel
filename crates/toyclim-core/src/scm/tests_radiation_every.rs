@@ -160,6 +160,32 @@ fn slant_of_a_call() {
     assert!(mixed > 0 && dark > 0, "{mixed} mixed, {dark} dark blocks");
 }
 
+/// A held block that does not cover the present step (a restart with other settings, or a block
+/// carried over from another run) is not used: the first step calls.
+#[test]
+fn a_foreign_held_block_is_not_used() {
+    let angle = "\nmax_sun_angle = 60.0";
+    let run = |every: usize, steps: usize| {
+        let mut s = build(&with(LAND, &format!("every = {every}{angle}"))).unwrap();
+        for _ in 0..steps {
+            s.step();
+        }
+        s
+    };
+    // written with 4 steps between calls, continued with 8 at step 12: the block ends there
+    let (a, mut b) = (run(4, 12), run(8, 12));
+    b.sfc.held = a.sfc.held.clone();
+    assert_eq!(call_times(&mut b, 5), [12.0 * 900.0, 16.0 * 900.0]);
+    // a block of step 0 at step 50, and one of step 50 at step 2
+    for (from, to) in [(1, 50), (50, 2)] {
+        let (a, mut b) = (run(8, from), run(8, to));
+        b.sfc.held = a.sfc.held.clone();
+        assert_eq!(call_times(&mut b, 1), [to as f64 * 900.0]);
+    }
+    // its own block is used
+    assert!(call_times(&mut run(8, 12), 1).is_empty());
+}
+
 /// Key absent, `every = 1`, and an `every` that the sun's angle shortens to one step: bitwise the
 /// same for ten days, and no held block.
 #[test]

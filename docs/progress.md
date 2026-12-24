@@ -12069,7 +12069,9 @@ Also: `clt` in this row is the cover the radiation used, a staircase when held; 
 **One case corrected:** C7 had no water, so its snow could not melt. With water all 20 kg m⁻² melt; largest residual 1.7e-9 W m⁻². Only its energy is judged.
 
 **Against main before the change** (847eb37d), 3-D, 3 threads: `testworld_t21` 60 days, 348 files identical; the T21 gate with clouds 10 days, 492 files identical; the same with `interval = "1h"`, 492 identical (and different from the run without the key). `scripts/check`: OK.
-**Not done, because a column failed and the order was to stop:** the 3-D cases, `/code-review`, the quiet-machine timing.
+**Code review (medium), three findings, all right and repaired with tests**, all about restarts with `every`: (1) a restart continued with another `every` used held radiation made for other steps, so a sunrise could be missed until the next call; (2) a held restart could not be continued
+with radiation at every step or with other settings; (3) a restart carried to another resolution kept the template run's radiation. Now the held block says until which step it holds, and blocks of other settings are dropped. `scripts/check`: OK. The columns were run before this repair; it acts only after a restart.
+**Not done:** the 3-D cases, the quiet-machine timing.
 
 **In plain words.** Working out the radiation once an hour instead of every 15 minutes is good enough under a clear sky, for fast and slow days, but not where clouds come and go: the ground then gets too little sun, and a cloud that lasts an hour and a half is
 seen for too long or too short a time. Every half hour passes all tests that could be decided. One test could not: in our single column rain falls in short bursts whose timing depends on the model's step, so there is no steady reference to compare with.

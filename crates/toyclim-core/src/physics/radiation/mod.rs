@@ -336,6 +336,9 @@ impl ColumnScheme for TwoStream {
             0
         }
     }
+    fn other_held(&self, nlev: usize) -> Vec<usize> {
+        self.other_held_len(nlev)
+    }
     fn diagnostics(&self) -> &'static [&'static str] {
         let low = self.heating_below_sigma.is_some();
         match (self.clouds.is_some(), self.cre_split, low) {

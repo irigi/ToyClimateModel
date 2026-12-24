@@ -95,6 +95,8 @@ const NSCALAR: usize = 10;
 
 /// Offsets of what `every` appends to the held block, for `l` levels and `b` longwave bands.
 struct Extra {
+    /// Number of the step at which the next regular call was due when this block was written.
+    until: usize,
     /// Ground emission of the call per band (b) and its share at the half levels (b × (l + 1)).
     emission: usize,
     ground: usize,
@@ -112,11 +114,13 @@ struct Extra {
 
 impl Extra {
     fn new(start: usize, l: usize, b: usize) -> Self {
-        let ground = start + b;
+        let emission = start + 1;
+        let ground = emission + b;
         let ground_clear = ground + b * (l + 1);
         let t = ground_clear + 2 * b;
         Extra {
-            emission: start,
+            until: start,
+            emission,
             ground,
             ground_clear,
             ground_nc: ground_clear + b,
@@ -158,6 +162,19 @@ impl TwoStream {
         } else {
             n
         }
+    }
+
+    /// The held lengths of the other settings: a restart written with one of them is accepted,
+    /// and its held block dropped.
+    pub(super) fn other_held_len(&self, nlev: usize) -> Vec<usize> {
+        let n = len(nlev, self.opacity.sw_bands());
+        let every = Extra::new(n, nlev, self.opacity.lw_bands()).end;
+        let own = if self.is_held() {
+            self.held_len(nlev)
+        } else {
+            0
+        };
+        [n, every].into_iter().filter(|&x| x != own).collect()
     }
 
     /// The model step, and from it the number of steps between calls (module documentation).
@@ -203,7 +220,15 @@ impl TwoStream {
             return true;
         }
         if self.calls > 1 {
-            return self.step_number(ctx.time).is_multiple_of(self.calls);
+            // a block from a restart with other settings, or carried over from another run, does
+            // not cover this step: call again
+            let l = ctx.dp.len();
+            let x = Extra::new(len(l, self.opacity.sw_bands()), l, self.opacity.lw_bands());
+            let n = self.step_number(ctx.time);
+            let until = held[x.until];
+            return n.is_multiple_of(self.calls)
+                || n as f64 >= until
+                || n as f64 + self.calls as f64 <= until;
         }
         let i = self.interval;
         (ctx.time / i).floor() != ((ctx.time - self.step) / i).floor()
@@ -446,6 +471,8 @@ impl TwoStream {
         if let Some((all, nc)) = &shares {
             let nlw = self.opacity.lw_bands();
             let x = Extra::new(sc + NSCALAR, l, nlw);
+            let n = self.step_number(ctx.time);
+            h[x.until] = (n + self.calls - n % self.calls) as f64;
             let top = |s: &LwShares| (0..nlw).map(|b| s.ground[b * (l + 1)]).collect::<Vec<_>>();
             for (at, v) in [
                 (x.emission, &emission),

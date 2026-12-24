@@ -776,6 +776,24 @@ fn radiation_every_runs_and_restarts() {
     run(&none.0, &other, "2", &["--length", "2day"]);
     let r = other.join("restart");
     run(&held.0, &other, "2", &["--restart", r.to_str().unwrap()]);
+    // and back: held restarts continue with radiation at every step, or with other settings
+    for (i, keys) in ["", "interval = \"1h\"", "every = 7\nmax_sun_angle = 60.0"]
+        .iter()
+        .enumerate()
+    {
+        let (cfg, out) = (tmp(&format!("rg{i}.toml")), tmp(&format!("rg{i}")));
+        std::fs::write(&cfg, text(keys)).unwrap();
+        run(&held.0, &out, "2", &["--length", "2day"]);
+        let r = out.join("restart");
+        run(
+            &cfg,
+            &out,
+            "2",
+            &["--restart", r.to_str().unwrap(), "--length", "2.5day"],
+        );
+        std::fs::remove_file(&cfg).ok();
+        std::fs::remove_dir_all(&out).ok();
+    }
     for (cfg, out) in &runs {
         std::fs::remove_file(cfg).ok();
         std::fs::remove_dir_all(out).ok();

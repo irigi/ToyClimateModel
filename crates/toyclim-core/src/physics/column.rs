@@ -307,6 +307,11 @@ pub trait ColumnScheme: Send + Sync {
     fn held(&self, _nlev: usize) -> usize {
         0
     }
+    /// Lengths of [`Self::held`] under other settings of the same scheme. A restart with one of
+    /// them is accepted; the block itself is dropped and starts empty.
+    fn other_held(&self, _nlev: usize) -> Vec<usize> {
+        Vec::new()
+    }
     /// Told once, before the first step, the model step Δt \[s\] between two calls of the
     /// physics and the orbit. Called by the model builders only.
     fn prepare(&mut self, _dt: f64, _orbit: Option<&Orbit>) {}

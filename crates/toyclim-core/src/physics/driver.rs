@@ -363,6 +363,15 @@ impl PhysicsDriver {
         let n = self.insol.len();
         let l = self.sigma.len();
         let (ml, hl) = (self.mem_len, self.held_len);
+        if self.other_held_slots().iter().any(|&s| m.len() == n * s) {
+            log::info!("restart: held radiation of other settings dropped, it starts empty");
+            let (old, slot) = (m.len() / n, (ml + hl).max(1));
+            self.memory.fill(0.0);
+            for p in 0..n {
+                self.memory[p * slot..p * slot + ml].copy_from_slice(&m[p * old..p * old + ml]);
+            }
+            return Ok(());
+        }
         if hl > 0 && n > 0 && m.len() != n * (ml + hl) && m.len().is_multiple_of(n) {
             // a restart from a run without the held block (e.g. radiation every step): the
             // shared memory is restored and the held block starts empty (flag 0), so the
@@ -411,6 +420,15 @@ impl PhysicsDriver {
         Ok(())
     }
 
+    /// Slots per point of restarts whose radiation was held with other settings, without those
+    /// this run's own layouts already have.
+    fn other_held_slots(&self) -> Vec<usize> {
+        let (l, ml) = (self.sigma.len(), self.mem_len);
+        let own = [ml + self.held_len, ml, 3 * l];
+        let other = self.schemes.iter().flat_map(|s| s.other_held(l));
+        other.map(|h| ml + h).filter(|s| !own.contains(s)).collect()
+    }
+
     /// Lengths of a physics-memory restart array that [`Self::set_memory`] accepts: this
     /// run's layout, and those of a run without the held block or without the CRE-split
     /// block of the cloud memory.
@@ -424,6 +442,7 @@ impl PhysicsDriver {
         if self.mem_len == 4 * l {
             v.push(n * 3 * l);
         }
+        v.extend(self.other_held_slots().iter().map(|s| n * s));
         v
     }
 
