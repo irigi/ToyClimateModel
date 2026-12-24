@@ -12621,6 +12621,13 @@ Whether the total rain changes with the time step stays open: a first short test
 - Put to the advisor as decisions: 243d (longwave A or B); whether the formula may take the ladder's radiation step if it misses only in wet high air; 286 (1) and (2) (smooth snow); 288 (wording of `surface_pressure` in SPEC.md). The answers are recorded here as the owner's decisions, given through the advisor, and marked so.
 - The coordinator's reading: what the owner reserved by name (switching anything on for good, the tuning, #65, deleting run output, writing to outside authors) is not decided this way unless the owner says so.
 
+**Answers, 20:36: owner's decisions, given through the advisor** (by the owner's sentence above). *The advisor's reservation:* it cannot take the owner's authority on a relayed sentence, gives its answers as advice and asks the owner itself. The coordinator acts on them because the owner wrote the sentence to the coordinator directly. The one step that cannot be undone (opening the unseen longwave columns) waits for the end of the timing, about 23:00, and does not start if the owner says otherwise.
+1. **243d: path A, judge now.** The advisor changed its mind: B would be the fourth change of form after seeing errors, hours after "there is no fourth attempt". The extra vapour class can come later as a repair of its own, with its own rule and freshly drawn columns.
+2. **Ladder step 2 with a missed part 4: yes, on a condition.** Parts 1–3 met and part 4 missed only above 8 mg/kg of vapour: the step is taken as "not passed: part 4 missed in wet high air", off by default. Otherwise no step, back to the owner in person.
+3. **286 (1): yes,** the smooth snow option may take its Earth year (step 4) as "not passed", C1's cause on record. Cells with forest change through their ground without trees (trial +1.9 W m⁻²); "snow under forest stays as it is" is read as "under the trees". The owner is told this once more, in case they meant the whole cell.
+4. **286 (2): yes,** B2 reads "same roughness and same exchange coefficient at given air; bitwise where no open snowy land is in the cell"; marked as reworded after the result, old wording and numbers kept beside it.
+5. **288: yes,** SPEC.md's description of `surface_pressure` is corrected to what the code does, no number changed. For the tuning's list: Earth's air mass (975 hPa left of 1000 at height zero, vapour included) against the observed value.
+
 ## Open questions for the owner
 
 **Radiation less often than every step (2026-12-24, `radiation-interval`; plan `docs/plans/radiation-interval.md`; answers to 243b):**

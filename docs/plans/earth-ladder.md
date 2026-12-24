@@ -8,9 +8,9 @@ run.** Nothing is tuned, no default changes. The frozen gate Earth (T42, prescri
 |---|---|---|
 | 0 | nothing: the frozen gate Earth, year 7 (`tcm-wt-maps/out/q141/year`) | – |
 | 1 | sea: `ocean_scalar_roughness = "smooth"` (#161) | step 0 |
-| 2 | heat radiation: `lw_form = "few_band"`, if it passes its rule | step 1 |
+| 2 | heat radiation: `lw_form = "few_band"`, if it passes its rule; *amended 2026-12-24 (owner, through the advisor; before the judging):* also if parts 1–3 are met and part 4 is missed only where the high air holds more than 8 mg/kg of vapour, then as "not passed: part 4 missed in wet high air", off by default | step 1 |
 | 3a, 3b | each of the two rain forms, singly, on step 2 | step 2 |
-| 4 | ice sheets and open snow smooth (question 275 (b), owner, 2026-12-24); snow under forest unchanged | the step it is set on: named before its start |
+| 4 | ice sheets and open snow smooth (question 275 (b), owner, 2026-12-24); snow under forest unchanged, ground without trees inside forest cells does change; taken as "not passed" (C1; question 286) | the step it is set on: named before its start |
 
 **Changed on 2026-12-24 (owner):** the first order was radiation, sea, land, rain. The sea comes first because it is ready and the radiation is
 not; the owner does not want the ladder to wait. The land step is dropped: the soil repair did not pass its column rule. Each step is
