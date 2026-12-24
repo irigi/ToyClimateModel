@@ -12769,6 +12769,8 @@ The clouds of these showers blink on and off with them. How the clouds would loo
 **Correction, vegetation and land evaporation (advisor, checked against SPEC.md §9.4.10):** it was said, also to the owner, that the excess evaporation of land (0.735 of its heat against 0.445) belongs to the vegetation milestone. PV as specified sets albedo, snow masking, roughness, bucket capacity and the bare-soil part of β; it has **no resistance of plants or canopy**, so it would probably not cure it. That would be an addition to the plan, the owner's to order.
 - **Question 290, a reading, ordered:** published resistance forms without Earth plant types; whether the cover can be held at a map during the tuning, and what that costs; four ways side by side. Steps 8–10 stay paused.
 
+**Owner to the merger session, reported by it at about 21:20, word for word:** "Please listen to orchestrator the next time it wants something merged". It takes the coordinator's order as sufficient from now on, also where a criterion, SPEC.md, a default or the tuning is touched; #65 only with the owner's release named in the order. *The coordinator's own duty is unchanged:* a default, the tuning and #65 go to the owner first; questions about rulings and wordings to the advisor; every order names what it touches and whose decision it is.
+
 ## Open questions for the owner
 
 288. **The model's air has 1 % less mass than the Earth's: mean surface pressure 975 hPa, ERA5 986** (open; found in question 284, 2026-12-24; nothing changed).
