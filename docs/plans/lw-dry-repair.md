@@ -503,7 +503,9 @@ The default line stays word for word. The option's text:
   | base step, T42, 8 threads | 22 terms |
   |---|---|
   | 49 ms: measured 10–11 December, before the 22-band shortwave became the default (18 December) | up to × 2.7 |
-  | about 78 ms: today's default, scaled from records (`docs/plans/radiation-interval.md`, section 5, branch `radiation-interval`) | × 1.6 (2.3 ms per term) to × 2.1 (4.5 ms per term) | 243b is a line of its own, later, not in this repair.
+  | about 78 ms: today's default, scaled from records (`docs/plans/radiation-interval.md`, section 5, branch `radiation-interval`) | × 1.6 (2.3 ms per term) to × 2.1 (4.5 ms per term) |
+
+  243b is a line of its own, later, not in this repair.
 
 **The far wings of CO₂, checked at the source (LBLRTM v12.17, `contnm.f90`, `oprop.f90`, release notes; not GPL).** MT_CKD **has** a CO₂ continuum made for lines cut at
 25 cm⁻¹, and **our code did not have it**. Three things belong together: (1) from each CO₂ line, inside ± 25 cm⁻¹, (2 − Δ²/625) times its value at the cut is taken off;
@@ -514,3 +516,66 @@ coupling coefficients: "must be used … in order to obtain accurate results". C
   out worse than ± 0.25 per doubling, I stop and report before the columns.
 - *New error at 3 bar:* the largest of (i) the remaining difference to the six codes at 1 bar (2 × CO₂), divided by the effect of the continuum there and multiplied by its effect at 3 bar, and
   (ii) the effect of the coupling at 3 bar, where first order may no longer hold.
+
+### 10.6 Result of the far-wing check, and the ruling on 3 bar (2026-12-24, written before the comparison of 22 against 23 terms and before any fit)
+**The three published parts are in. All limits hold.** Forcing in W m⁻², new minus judge, before → after:
+
+| check | before | after |
+|---|---|---|
+| 2 × CO₂ at the top, seven runs of six line-by-line codes (RFMIP) | −0.09 | **−0.04** |
+| 4 × CO₂, same | −0.37 | **−0.18** |
+| RRTMG, 19 columns, per doubling at the top: dry (2 × / 4 ×) | −0.28 / −0.36 | −0.13 / −0.16 |
+| the same, moist | −0.30 / −0.36 | −0.20 / −0.23 |
+| RRTMG at the tropopause: dry | −0.23 / −0.30 | −0.09 / −0.12 |
+| the same, moist | −0.23 / −0.27 | −0.14 / −0.15 |
+
+OLR and the flux to the ground move by at most 0.15 in these 19 columns (31 other columns: at most 0.35 up to 1 bar, 1.4 at 3 bar).
+
+**New error of the reference at 3 bar, by the method of 10.5. Final: it is not computed again after a fit.**
+- (i) At 1 bar 0.043 is left against the six codes and the new parts changed 0.050: ratio **0.86**. They change the forcing at 3 bar (7 columns) by +0.31 in the mean, 0.39 rms, 0.67 at
+  most at the top; +0.36, 0.41 and 0.63 at the tropopause. Times 0.86: **mean 0.27 / 0.31, rms 0.34 / 0.35, worst 0.58 / 0.54 W m⁻² per doubling** (top / tropopause). Before: 0.8.
+- (ii) Line coupling alone changes the forcing at 3 bar by 0.03 (one column so far). So (i) counts: **about 0.35**.
+
+**Ruling (coordinator, question 245b):** the rule was fixed first, so it applies. 0.35 is below the limit 0.5, so **the CO₂ columns up to 3 bar are judged in part 3**. This is the stricter side.
+1. Part 3 is printed three ways: all columns, up to 1.1 bar, above 1.1 bar. If the two groups differ in the verdict, that stands in the verdict's first line.
+2. Beside it stands: above 1.1 bar the reference rests on an estimate scaled from 1 bar; no independent code checks it; the worst check column is at about 0.6, above the limit. Number of judged
+   columns above 0.5: *[being computed, same ratio 0.86; entered before fit round 1]*.
+3. The reference with the new CO₂ parts holds for both schemes, today's too.
+4. In the draft for SPEC.md (10.4) the owner's sentence stays word for word until the owner says otherwise. **Possible new sentence beside it:** "CO₂ warming tested up to 3 bar against our own reference only;
+   above about 1.1 bar no independent check exists."
+
+### 10.7 The computed strengths, frozen (`tools/lw_strengths.py`, numbers in `tools/lw_strengths.json`)
+Computed by the rule of 10.1 and 10.2, before any flux was compared. Error of the pressure law = law ÷ exact − 1.
+
+| gas | cm⁻¹ | variant | share | reference | κ_ref [cm² per molecule] | m | α [K⁻¹] | β [K⁻²] | largest error, 150–320 K | 1 hPa | 10 | 100 | 1000 | 3000 hPa |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| CH₄ | 1080–1250 | both | 1.00 | 500 hPa, 260 K | 7.455e-22 | 0.297 | +0.0057 | -3.06e-05 | 6 % | -0.07 | +0.18 | +0.07 | +0.01 | +0.14 |
+| CH₄ | 1250–1450 | both | 1.00 | 500 hPa, 260 K | 4.463e-21 | 0.332 | +0.0006 | +2.24e-06 | 0 % | -0.01 | +0.10 | +0.02 | +0.00 | +0.03 |
+| CO₂ | 500–580 | both | 0.80 | 300 hPa, 250 K | 5.387e-25 | 0.678 | +0.0260 | +5.41e-05 | 31 % | -0.84 | -0.39 | +0.03 | +0.04 | +0.28 |
+| CO₂ | 500–580 | both | 0.20 | 30 hPa, 230 K | 1.047e-23 | 0.043 | +0.0383 | -1.71e-04 | 9 % | +0.14 | +0.03 | +0.03 | +0.22 | +0.23 |
+| CO₂ | 580–630 | both | 0.60 | 300 hPa, 250 K | 9.479e-23 | 0.668 | +0.0134 | -3.78e-05 | 3 % | -0.54 | -0.04 | +0.06 | +0.07 | +0.45 |
+| CO₂ | 580–630 | both | 0.30 | 100 hPa, 230 K | 2.895e-22 | 0.595 | +0.0162 | -5.63e-05 | 1 % | -0.34 | -0.01 | +0.00 | +0.28 | +1.16 |
+| CO₂ | 580–630 | both | 0.10 | 30 hPa, 230 K | 2.104e-21 | 0.449 | +0.0095 | -4.70e-05 | 4 % | +0.03 | +0.02 | +0.03 | +2.21 | +6.59 |
+| CO₂ | 630–700 | A | 0.60 | 300 hPa, 250 K | 1.617e-21 | 0.503 | +0.0054 | -1.27e-05 | 0 % | +0.78 | +0.14 | -0.00 | -0.00 | +0.11 |
+| CO₂ | 630–700 | A | 0.30 | 100 hPa, 230 K | 9.335e-21 | 0.365 | +0.0055 | -1.05e-04 | 14 % | +3.94 | +1.38 | +0.00 | +1.52 | +3.43 |
+| CO₂ | 630–700 | A | 0.10 | 30 hPa, 230 K | 3.395e-20 | 0.800 | +0.0012 | -7.32e-05 | 11 % | -0.39 | -0.04 | -0.04 | +19.78 | +68.66 |
+| CO₂ | 700–760 | both | 0.60 | 300 hPa, 250 K | 1.122e-22 | 0.661 | +0.0133 | -3.96e-05 | 4 % | -0.29 | +0.25 | +0.08 | +0.10 | +0.48 |
+| CO₂ | 700–760 | both | 0.30 | 100 hPa, 230 K | 3.973e-22 | 0.616 | +0.0174 | -7.56e-05 | 3 % | -0.25 | +0.07 | +0.00 | +0.35 | +1.38 |
+| CO₂ | 700–760 | both | 0.10 | 30 hPa, 230 K | 2.491e-21 | 0.493 | +0.0107 | -5.40e-05 | 4 % | -0.01 | +0.01 | +0.02 | +2.26 | +6.66 |
+| CO₂ | 760–850 | both | 0.80 | 300 hPa, 250 K | 5.898e-25 | 0.770 | +0.0228 | +7.56e-05 | 22 % | -0.87 | -0.42 | +0.01 | +0.02 | +0.20 |
+| CO₂ | 760–850 | both | 0.20 | 30 hPa, 230 K | 1.277e-23 | 0.043 | +0.0383 | -1.79e-04 | 10 % | +0.11 | +0.03 | +0.03 | +0.24 | +0.30 |
+| CO₂ | 850–980 | both | 1.00 | 500 hPa, 260 K | 1.536e-24 | 0.169 | +0.0250 | -8.98e-05 | 31 % | +1.37 | +0.83 | +0.15 | +0.03 | +0.13 |
+| CO₂ | 980–1080 | both | 1.00 | 500 hPa, 260 K | 2.942e-24 | 0.211 | +0.0230 | -1.16e-04 | 17 % | +1.21 | +0.77 | +0.16 | +0.03 | +0.18 |
+| CO₂ | 1080–1250 | both | 1.00 | 500 hPa, 260 K | 4.384e-25 | 0.136 | +0.0210 | +1.16e-05 | 23 % | +0.68 | +0.48 | +0.09 | +0.02 | +0.09 |
+| CO₂ | 630–700 | B | 0.60 | 300 hPa, 250 K | 1.617e-21 | 0.503 | +0.0054 | -1.27e-05 | 0 % | +0.78 | +0.14 | -0.00 | -0.00 | +0.11 |
+| CO₂ | 630–700 | B | 0.30 | 100 hPa, 230 K | 9.335e-21 | 0.365 | +0.0055 | -1.05e-04 | 14 % | +3.94 | +1.38 | +0.00 | +1.52 | +3.43 |
+| CO₂ | 630–700 | B | 0.08 | 30 hPa, 230 K | 3.342e-20 | 0.814 | +0.0013 | -7.46e-05 | 11 % | -0.33 | -0.04 | -0.03 | +20.89 | +74.12 |
+| CO₂ | 630–700 | B | 0.02 | 5 hPa, 230 K | 1.569e-19 | 0.762 | -0.0019 | -2.25e-05 | 3 % | -0.09 | -0.02 | -0.15 | +33.06 | +151.89 |
+| N₂O | 500–580 | both | 1.00 | 500 hPa, 260 K | 2.127e-21 | 0.106 | +0.0017 | -5.15e-06 | 0 % | +1.49 | +0.75 | +0.13 | +0.02 | +0.12 |
+| N₂O | 580–630 | both | 1.00 | 500 hPa, 260 K | 1.066e-20 | 0.155 | +0.0001 | +2.31e-06 | 0 % | +1.16 | +0.54 | +0.08 | +0.02 | +0.06 |
+| N₂O | 1080–1250 | both | 1.00 | 500 hPa, 260 K | 2.558e-21 | 0.105 | +0.0030 | +1.49e-06 | 1 % | +1.28 | +0.77 | +0.11 | +0.02 | +0.11 |
+| N₂O | 1250–1450 | both | 1.00 | 500 hPa, 260 K | 1.709e-20 | 0.310 | +0.0006 | +1.27e-07 | 0 % | +0.54 | +0.42 | +0.11 | +0.02 | +0.22 |
+
+- **The temperature law is good** (at most 31 %, in the weak wings at 150 K; 14 % and less in the inner band).
+- **The pressure law is poor far from its reference state:** the strong classes come out 3 to 150 times too strong at 1–3 bar, the middle class of 630–700 cm⁻¹ five times too strong at 1 hPa. The first
+  is expected to matter little, because those classes are opaque there. The comparison of the two variants shows how much either costs.
