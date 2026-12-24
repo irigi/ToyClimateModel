@@ -872,8 +872,13 @@ They are effective values of a coarse form, not measured properties of vapour: �
 
 **CO₂ gate rows, information** (per doubling, tropopause mean / rms, after rounds 1, 2, 3): dry with N₂–N₂ −0.14 / 0.26 each time; between −0.07, −0.06, −0.05; moist +0.12 / 0.27, +0.20 / 0.31, +0.24 / 0.34. No CO₂ number was changed.
 
-**The whole judging tool on the 40 `fit` columns with all variants** (columns the form was fitted to; not the judging; `out/lwfix/newfit3.txt`): parts 1, 2, 3 met, **part 4 missed** (rms 2.31, 0–5 hPa −2.27 K/day, ratio 0.54 of 0.7).
+**The whole judging tool on the 40 `fit` columns with all variants** (columns the form was fitted to; not the judging; `out/lwfix/newfit3.txt`): parts 1, 2, 3 met *on these 40 columns (10 of them dry), see the correction below*, **part 4 missed** (rms 2.31, 0–5 hPa −2.27 K/day, ratio 0.54 of 0.7).
 Additions met, except E: 1600 → 3200 ppm in moist tropical air +1.21 (top) and +1.23 (tropopause) of 0.7. Exact tests met with these constants. Moist limit within 1.2 of 3 W m⁻² per 5 K. Today's scheme on the same columns misses all four parts.
+
+> **CORRECTION, 2026-12-24, about 21:20:** "part 1 met" was too strong. It rested on 10 dry columns. On all 60 dry `fit` columns one row of part 1 is **missed**: the largest error of the flux to the ground is **+30.9 W m⁻², limit 12**.
+> It is one column (no. 73: dry, 3 bar, 320 K throughout, 1600 ppm CO₂; at 400 ppm +4.1). The next largest error in dry columns is 8.0. The other rows of part 1 are met on the 60 columns (one cannot be judged).
+> Cause: 850–1250 cm⁻¹ has one CO₂ strength per interval (+35 W m⁻² there, −4 elsewhere), the limit named in 10.9. Vapour has no part in it; no round of the fit could change it. Today's scheme is off by 104 W m⁻² in that column.
+> I had printed only the 400 ppm mean and rms of the 60 columns (−0.60 / 2.00) after each round, not this row. **So whether part 1 passes in the judging is open.** From the inputs of `held` alone: no dry column above 310 K at 2–3 bar; one at 305 K and 2.1 bar; one above 310 K at 1–2 bar.
 
 **Where the cooling miss sits** (all 104 `fit` columns, by largest vapour above 50 hPa; rms, new / today, K/day):
 
@@ -908,6 +913,8 @@ The verdict rests on the rule as written, over all columns. The groups explain i
 | rows without numbers, or part 4 missed over all columns but in no single group | no step; back to the coordinator |
 
 *Added by the worker, **confirmed by the coordinator on 2026-12-24:*** the clause "provided … Rust key", the third line, the exact test in the second line, and item 6 below. They only make a step harder.
+> **CORRECTION, 2026-12-24, about 21:20:** the expectation that parts 1 to 3 pass (used when this section was written) rested on 10 dry columns; one row of part 1 is missed on all 60 (10.14). The table above stays as it is.
+
 This amends the sentence of section 4 "the key … does not go into an Earth run" for the first line only. "Missed in a group" means: any of the rows of part 4 (rms, four means, their ratios), with the same limits, on that group.
 **Additions (ruling of the coordinator, 2026-12-24):** any addition missed is named in the verdict's first block but does not block ladder step 2: that year runs at one fixed CO₂ amount and in today's range, so a miss at 1600 to 3200 ppm says nothing about it.
 For everything else (offering the option, the SPEC.md text) section 4 stays: "owner's parts passed, additions not", owner and coordinator decide.
@@ -965,7 +972,7 @@ The column sets are the ones committed before the fit: the sums of section 3 (ma
 | ratio to the reference (0.7–1.4) | | | | |
 | rms against the true reference (reported) | | | | |
 
-- **Expected beforehand against found:** *[parts 1–3 met? part 4 about 0.8? E at 1600 → 3200 ppm missed?]*
+- **Expected beforehand against found:** *[parts 1–3 met (open for part 1: the largest error of a dry column, 10.14)? part 4 about 0.8? E at 1600 → 3200 ppm missed?]*
 - **Not judged, with values:** dry, down, mean *[ ]* (limit 3, reference error 5); *[others the tool names]*.
 - **Part 3 three ways:** all *[ ]*, up to 1.1 bar *[ ]*, above 1.1 bar *[ ]*. Above 1.1 bar the reference rests on an estimate; no independent code checks it.
 - **Additions:** between *[ ]*, A *[ ]*, A′ *[ ]*, D *[ ]*, E *[ ]*, F *[ ]*. **Blocks outside the range:** *[which join]*.
@@ -1016,7 +1023,8 @@ The vapour lines inside the CO₂ band (500–850) keep one strength; what they 
 | … mean of 0–5, 5–10, 10–20, 20–50 hPa | ± 0.5 K/day | same | 0–5 hPa: none −0.44, < 3 −0.16, 3–8 **−0.94**, 8–30 **−1.57**, 30–120 **−1.89**, > 120 **−6.19**; all 40: **−2.27**, −0.39, −0.23, −0.14 |
 | … ratio to the reference, where its mean is above 0.5 | 0.7–1.4 | same | all 40: **0.54**, 0.89, 0.94, 0.96 |
 | **G2** CO₂ gate of 10.9, all 18 rows | as in 10.9 | 60 dry, CO₂ alone | met (10.12); cannot change, the CO₂ table is the same file content; computed again all the same |
-| **G3** part 1, dry: OLR and down, all rows of section 4 | as there | 60 dry; 10 with all variants | met (400 ppm, 60 columns: OLR +0.25 / 0.67, down −0.60 / 2.00) |
+| **G3** part 1, dry: OLR and down, all rows of section 4 | as there | 60 dry; 10 with all variants | all others met; "down, mean" cannot be judged |
+| … **of these, missed by the present form:** dry, down, **largest** | 12 W m⁻² | 60 | **+30.9** (one column, no vapour in it; see "Tried on the present form") |
 | … part 1, *between*: OLR / down rms | 4 / 6 W m⁻² | 21 | 2.07 / 4.87 |
 | … part 2, moist: OLR / down rms | 8.97 / 10.81 W m⁻² | 23 | 2.15 / 4.99 |
 | … part 2, + 1 K; vapour bins | 0.455 W m⁻² K⁻¹; today + 1 | 23 | 0.146; met, two bins cannot be judged |
@@ -1024,8 +1032,30 @@ The vapour lines inside the CO₂ band (500–850) keep one strength; what they 
 | … part 3 on *moist* and *between* apart, → 1600 ppm: mean, rms | 1.0, 1.4 | 23, 21 | moist +0.54, 0.73; between −0.13, 0.21 |
 | **G4** exact tests of the form | hold | – | met |
 
-- The present form's numbers for exactly these three groups on all 104 columns were never printed together; the gate tool prints them first, beside the new ones (standing rule: every row once on the unchanged form).
+- The exact numbers of the present form for these three groups are in the table below; the ones above are the older, finer groups.
 - **Printed, not part of the gate** (they are outside the frame): the additions (E misses 1600 → 3200 ppm today, +1.21 and +1.23 of 0.7), the rows *moist* and *between* of part 4, part 4 against the true reference, 1 % CO₂. An addition met today and missed then is named in the report.
+
+**Tried on the present form (round 3), 2026-12-24, before anything of the new class was computed** (`out/lwfix/gate_round3.txt`, `tools/lw_fewband_round3.gate.json`: every row with its value, limit and number of columns).
+**17 of 121 rows missed, 4 cannot be judged.** Bold = missed; in brackets the number of columns.
+
+| part 4, K/day | all | up to 8 mg/kg | 8 to 120 | above 120 |
+|---|---|---|---|---|
+| rms | **+1.51** (104) | +0.36 (82) | **+1.12** (17) | **+4.74** (5) |
+| 0-5 hPa mean | **−1.29** (69) | −0.40 (49) | **−1.70** (15) | **−6.19** (5) |
+| 0-5 hPa ratio to the reference | **+0.67** (69) | +0.85 (49) | **+0.62** (15) | **+0.45** (5) |
+| 5-10 hPa mean | −0.27 (104) | −0.17 (82) | **−0.98** (17) | **+0.50** (5) |
+| 5-10 hPa ratio to the reference | +0.89 (104) | +0.91 (82) | **+0.64** (17) | +1.04 (5) |
+| 10-20 hPa mean | −0.20 (69) | −0.08 (49) | **−0.84** (15) | +0.27 (5) |
+| 10-20 hPa ratio to the reference | +0.92 (69) | +0.94 (49) | **+0.63** (15) | +1.03 (5) |
+| 20-50 hPa mean | −0.10 (104) | −0.03 (82) | **−0.56** (17) | +0.17 (5) |
+| 20-50 hPa ratio to the reference | +0.94 (104) | +0.96 (82) | **+0.63** (17) | +1.02 (5) |
+
+Outside part 4 **one row is missed: "dry, down, largest", +30.9 of 12 W m⁻², 60 columns** (one column, 10.14). All 18 rows of the CO₂ gate, all of parts 2 and 3 that can be judged, and the exact tests are met.
+Cannot be judged: "dry, down, mean" (60 columns; again on 10), the flux to the ground in the vapour bins 3–5 (2 columns) and 5–10 kg m⁻² (5 columns).
+
+*Small numbers:* the rows of parts 1 to 3 on the 40 columns with all variants rest on 10 dry columns (7 with OLR), 7 *between*, 23 moist; the vapour bins on 2, 5, 2, 4 and 10. Part 1 is therefore gated on all 60 dry and 21 *between* columns as well; the +1 K row and 800 ppm exist only on the 40.
+
+**OPEN, with the advisor:** as written the gate cannot be met by any vapour class, because of that dry row. *Proposed:* a row without vapour that the present form already misses must not get worse, and is named; every other row stays as written. Nothing of the new form is computed before the answer.
 
 **A group with few columns.** Above 120 mg/kg there are 5 columns, all at 0.3 bar: 60 layers above 50 hPa, 15 of them above 5 hPa. No allowance: one row missed there is a missed gate, even through a single column. The rows are also printed with each of the five left out in turn, so that the report can say whether one column does it; this changes no verdict.
 
@@ -1049,6 +1079,6 @@ One class of a fixed share also weakens with falling pressure, only less than th
 
 **First lines of the verdict from now on** (10.16 is changed in this point): the form was changed **four times** after seeing errors on the practice columns (the four named above); the vapour constants were fitted in three rounds before and one or two after the last change; whether the gate was met.
 
-**Tools for it** (written with the plan, not run yet; review before the first number): `tools/lw_vapour_class.py` (share, table, tests, gate, round 5), `tools/lw_fewband.py` (the class in the solver, cooling by vapour group in the fit), `tools/lw_fit_round4.json` (round 4),
+**Tools for it** (written with the plan; reviewed (medium): six findings, all mended. The worst: the gate could have said "met" with a forcing row missed. Self-tests pass, among them the full one of the judging tool; run on the present form only): `tools/lw_vapour_class.py` (share, table, tests, gate, round 5), `tools/lw_fewband.py` (the class in the solver, cooling by vapour group in the fit), `tools/lw_fit_round4.json` (round 4),
 `tools/lw_judge.py` (strengths file and first lines come from the freeze file; the rulings on additions; rows for `earth` alone).
 **Order when the machine is free:** self-tests of the three tools → gate rows of the present form → share → table and its tests → commit both → round 4 → gate → round 5 only by the rule → commit → stop and report.

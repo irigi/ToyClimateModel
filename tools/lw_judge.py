@@ -400,7 +400,8 @@ def consequence(rows, exact):
     group = {n: [r for r in rows.r if r["part"] == f"G part 4, vapour above 50 hPa {n} mg/kg" and not r["name"].startswith("against")] for n, _, _ in VAPOUR}
     bad = {n: any(r["state"] == "MISS" for r in g) for n, g in group.items()}
     dry, wet = VAPOUR[0][0], [n for n, _, _ in VAPOUR[1:]]
-    holes = sum(r["state"] == "missing" for r in own + [r for g in group.values() for r in g]) + sum(not g for g in group.values()) + len(absent(rows, OWNER))
+    holes = sum(r["state"] == "missing" for r in own + [r for g in group.values() for r in g]) + sum(not g for g in group.values()) + len(absent(rows))
+    holes += sum(r["own"] and r["part"].startswith(ADDED) and r["state"] == "missing" and not r["name"].startswith("earth") for r in rows.r)  # `earth`: below
     if exact is not None or set(lost) & set("123"):
         return "NO STEP: " + "; ".join([f"part(s) {', '.join(x for x in lost if x in '123')} missed"] * bool(set(lost) & set("123")) + ["exact test missed"] * (exact is not None) + [f"and {holes} rows without numbers"] * bool(holes)) + "; back to the owner"
     if holes:
@@ -725,6 +726,9 @@ def small_tests():
     r = table("4", (wet,))
     r.add("1 dry air", "z", 1, 2, ref_error=3, n=5, cols=np.arange(5) >= 0)
     assert loaded_unlisted() == [], loaded_unlisted()
+    both = table("4", (wet,), True)
+    assert consequence(both, "NaN").startswith("NO STEP: exact test missed; and 1 rows") and "PROVIDED" in consequence(table("4", (wet,)), None)
+    assert consequence(r, None).startswith("NO STEP: more than a third") and "NOT JUDGED" in verdict(r, None)[1]
     r = table("4", (wet,))
     r.add("E doublings", "moist tropical", 9, 2, n=1), r.add("D heating", "moist", 9, 2, n=1), r.add("CH4 + N2O", "earth, joint", 9, 2, n=1, own=False), r.add("A absorbers", "held CO2", 9, 2, n=1)
     assert consequence(r, None).startswith("LADDER STEP 2 ALLOWED") and "not blocking the step: E doublings: moist tropical +9.00" in consequence(r, None)
@@ -733,9 +737,12 @@ def small_tests():
             r = table(miss, (wet,) if miss == "4" else ())
             r.add(part, "earth x", value, 2, n=1, own=own)
             assert consequence(r, None).startswith(want), (part, miss, consequence(r, None))
-    both = table("4", (wet,), True)
-    assert consequence(both, "NaN").startswith("NO STEP: exact test missed; and 1 rows") and "PROVIDED" in consequence(table("4", (wet,)), None)
-    assert consequence(r, None).startswith("NO STEP: more than a third") and "NOT JUDGED" in verdict(r, None)[1]
+    r = table("4", (wet,))
+    r.add("E doublings", "moist tropical", np.nan, 2, n=1)
+    assert consequence(r, None) == "NO STEP: rows without numbers; back to the coordinator"
+    r = table("4", (wet,))
+    r.r = [x for x in r.r if not x["part"].startswith("D ")]
+    assert consequence(r, None) == "NO STEP: rows without numbers; back to the coordinator"
     print("census, frozen files, consequence: all made-up cases as expected")
 
 

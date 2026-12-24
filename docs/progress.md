@@ -11803,7 +11803,7 @@ We also found that the reference used for the old formula was itself stretched b
 - Tools `tools/lw_fewband.py`, `tools/lw_judge.py`, reviewed (medium): seven findings, all mended. Self-tests: known constants recovered to 2e-10; 21 made-up errors each hit exactly the rows they belong to.
 - **Round 3 is the best** by the measure written before round 1: 4 of 22 rows missed (rounds 1, 2: 6, 5). Moist air: OLR error 2.15 W m⁻² (today 8.77), down 4.99 (today 10.61). CO₂ warming met everywhere on the practice columns.
 - **Not met: cooling above 50 hPa where the high air holds much vapour** (moist rms 3.12 of 0.5 K/day; between 0.72). Cause: one vapour strength per interval, proportional to pressure; the strong line centres are missing. No constants mend it (`tools/lw_vapour_high.py`: strengths too small by 3 at 50–150 hPa, by 90 above 2 hPa). Today's scheme is worse in every class (2.2 to 8.6 K/day where vapour is above 8 mg/kg).
-- **Expected in the judging:** parts 1 to 3 pass, part 4 is missed (about 0.8 of 0.5 K/day), through 9 to 31 of 400 columns. Addition E is missed for 1600 → 3200 ppm in moist tropical air (+1.2 of 0.7).
+- **Expected in the judging** (*corrected 2026-12-24, about 21:20: "parts 1 to 3 pass" rested on 10 dry columns; on all 60 one row of part 1 is missed, see the seventh part*): parts 1 to 3 pass, part 4 is missed (about 0.8 of 0.5 K/day), through 9 to 31 of 400 columns. Addition E is missed for 1600 → 3200 ppm in moist tropical air (+1.2 of 0.7).
 - Three constants sit at their bounds even at four times Williams' values; two minima lie close together (13.98, 14.07).
 - Question 243d. Open: 83 `held` columns (paused until the sea year ends), cost on a quiet machine, 7 columns of the 3-bar count.
 
@@ -11821,11 +11821,13 @@ The cause is that we give vapour only one "shade" per colour range, and thin air
 
 *In plain words.* The exam is ready but not opened: formula, questions and marking tool are sealed with a checksum. We wrote down beforehand what each result will mean, and that we expect one part to fail where the high air is very wet.
 
-**Seventh part, 2026-12-24, 21:00: no judging; first one more class for the strongest vapour lines — plan and gate written, nothing computed.** Plan, 10.18.
+**Seventh part, 2026-12-24, 21:00: no judging; first one more class for the strongest vapour lines — plan and gate written; the gate tried on the present form, nothing of the new one computed.** Plan, 10.18.
 
 - **Owner, 20:55, in person:** "Tell the orchestrator to improve the vapour first." The freeze of the sixth part (345a810) is kept as a record and **not used**. `held` and `earth` stay unopened.
 - **The change (the fourth of the form after errors were seen on the practice columns, and the last):** in six intervals without any CO₂ strength, the strongest share of the vapour spectrum gets a strength of its own, tabulated in pressure and temperature like CO₂. 42 terms. The share comes from spectra alone.
 - **Gate on the practice columns:** part 4 for all columns and in each vapour group, the CO₂ gate, parts 1 to 3, the exact tests. At most two fit rounds. If it is missed: no further change, the better round is judged.
+- **Every row tried once on the present form: 17 of 121 missed.** 16 are in part 4 (all columns, 8 to 120 and above 120 mg/kg; up to 8 mg/kg all are met). **One is in part 1:** the largest error of the flux to the ground in dry air, +30.9 of 12 W m⁻², in one of 60 columns (3 bar, 320 K, 1600 ppm).
+  It comes from CO₂ in 850–1250 cm⁻¹, not from vapour. **This corrects the fifth part:** "parts 1 to 3 pass" rested on 10 dry columns. As written the gate cannot be met; a proposal is with the advisor.
 - **Expected:** met up to 8 mg/kg, about even from 8 to 120, probably missed above 120 mg/kg (5 columns, reference cooling 11 K/day, limit 0.5).
 - No default, criterion, SPEC.md or `docs/tuning.md` change.
 

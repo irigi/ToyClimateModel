@@ -110,7 +110,7 @@ def same_co2(strengths):
 
 
 def gate_rows(path):
-    """Every row of the gate for one constants file: list of (block, columns, name, value, limit text, met). `met` None: the reference cannot judge it."""
+    """Every row of the gate for one constants file: list of (block, part, name, value, limit text, met, columns). `met` None: the reference cannot judge it."""
     import lw_judge as j
     import lw_strengths
     from lw_fewband import score_rows
@@ -128,7 +128,7 @@ def gate_rows(path):
             if want(r):
                 ratio = "ratio to the reference" in r["name"]
                 met = None if r["state"] == "cannot be judged" else r["state"] == "ok"
-                out.append((block, r["part"], r["name"], r["value"], "0.7-1.4" if ratio else "%.3f" % r["limit"], met))
+                out.append((block, r["part"], r["name"], r["value"], "0.7-1.4" if ratio else "%.3f" % r["limit"], met, r["n"]))
     # G1: part 4, all columns and by vapour group
     q, groups = j.high_vapour(z), [("all", every)]
     groups += [(n, (q > a) & (q <= b)) for n, a, b in VAPOUR]
@@ -148,10 +148,14 @@ def gate_rows(path):
         lw_strengths.gate(HERE / strengths, cols, ref, "r8")
     lines = [x for x in text.getvalue().splitlines() if "  limit " in x]
     assert len(lines) == 18, len(lines)
+    dry, ps = z["pw"] < 0.01, np.round(z["ph"][:, -1] / 1e5, 1)
+    trop, earth = z["trop"] > 0, (ps == 1.0) & (z["ts"] >= 230) & (z["ts"] <= 300)
     for x in lines:
         name, rest = x[2:46].strip(), x[46:].split()
-        out.append(("G2", "CO2 gate", name, float(rest[0]), rest[2], rest[3] == "ok"))
-    out.append(("G2", "CO2 gate", "CO2 entries as in the frozen file", 0.0 if same_co2(strengths) else 1.0, "0", same_co2(strengths)))
+        m = dry & (trop if "tropopause" in name else True) & (earth if "Earth-like" in name else True)
+        m = m & (ps == float(name.split(", ")[1].split()[0]) if name.endswith("bar") else True)
+        out.append(("G2", "CO2 gate", name, float(rest[0]), rest[2], rest[3] == "ok", int(m.sum())))
+    out.append(("G2", "CO2 gate", "CO2 entries as in the frozen file", 0.0 if same_co2(strengths) else 1.0, "0", same_co2(strengths), 0))
     # G3: parts 1 to 3; part 1 on all practice columns, then all rows on the 40 columns with every variant
     rows, S = j.Rows(), {a: np.full_like(F[a], np.nan) for a in F}
     j.part1(rows, z, {a: F[a] - R[a] for a in F}, S, None, every)
@@ -159,13 +163,13 @@ def gate_rows(path):
     s, _ = score_rows(c, z, R, ref / "fitfull", strengths)
     for n, v, lim in s:
         if "cooling" not in n and not n.startswith("between OLR") and not n.startswith("between down"):
-            out.append(("G3 part 2" if "forcing" not in n else "G3 part 3", "moist and between apart", n, float(v), "%.3f" % lim, abs(v) <= lim))
+            out.append(("G3 part 2" if "forcing" not in n else "G3 part 3", "moist and between apart", n, float(v), "%.3f" % lim, abs(v) <= lim, int(((z["pw"] >= 3 if n.startswith("moist") else (z["pw"] >= 0.01) & (z["pw"] < 3)) & (trop if "tropopause" in n else True)).sum())))
         elif "cooling" in n:
             info.append("%s %+.2f (limit %.1f; not in the gate)" % (n, v, lim))
     y, Q = j.load(cols, ref / "fitfull", "fit", only=True)
     assert len(y["ts"]) == 40
     rows = j.run(new, j.Today(), y, Q, (root / "columns/limit.npz", ref))
-    take(rows, "G3, 40 columns", lambda r: r["own"] and r["part"].startswith(("1 dry", "1 addition", "2 ", "3 ")))
+    take(rows, "G3, 40 columns", lambda r: r["own"] and r["part"].startswith(("1 dry", "2 ", "3 ")))
     for r in rows.r:
         if r["own"] and r["part"].startswith(("A ", "A' ", "D ", "E ", "F ")) and r["state"] != "ok":
             info.append("addition not met (not in the gate): %s | %s %+.2f, limit %.2f" % (r["part"], r["name"], r["value"], r["limit"]))
@@ -175,12 +179,15 @@ def gate_rows(path):
         exact = "met"
     except AssertionError as x:
         exact = j.message(x)
-    out.append(("G4", "exact tests", exact, 0.0 if exact == "met" else 1.0, "0", exact == "met"))
+    out.append(("G4", "exact tests", "exact tests of the form", 0.0 if exact == "met" else 1.0, "0", exact == "met", 0))
+    info.insert(0, "exact tests: " + exact)
+    out = [(*x[:3], float(x[3]), x[4], None if x[5] is None else bool(x[5]), int(x[6])) for x in out]  # plain numbers: `is False` must see a numpy False
     return out, info, dict(constants=str(path), strengths=strengths, terms=36 + sum(x["gas"] == "h2o" for x in json.load(open(HERE / strengths))))
 
 
 def result(rows):
     """'MET' or 'MISSED'; a row without a number is a miss; one the reference cannot judge is neither, but named."""
+    assert all(r[5] in (True, False, None) and type(r[5]) in (bool, type(None)) for r in rows), "a row without a plain verdict"
     lost = [r for r in rows if r[5] is False]
     return ("MISSED: %d of %d rows" % (len(lost), len(rows)) if lost else "MET: %d rows" % len(rows)) + (", %d cannot be judged" % sum(r[5] is None for r in rows) if any(r[5] is None for r in rows) else "")
 
@@ -196,12 +203,12 @@ def gate(paths):
         if rs[0][0] != last:
             last = rs[0][0]
             print("---", last, "|", rs[0][1])
-        print("  %-78s limit %8s | " % (rs[0][2][:78], rs[0][4]) + " | ".join("%+9.3f %-6s" % (r[3], {True: "ok", False: "MISS", None: "(n.j.)"}[r[5]]) for r in rs))
+        print("  %-78s n %3d  limit %8s | " % (rs[0][2][:78], rs[0][6], rs[0][4]) + " | ".join("%+9.3f %-6s" % (r[3], {True: "ok", False: "MISS", None: "(n.j.)"}[r[5]]) for r in rs))
     for rows, info, h in all_:
         print("\nGATE,", h["constants"] + ":", result(rows))
         for r in rows:
             if r[5] is not True:
-                print("  %s: %s | %s %+.3f, limit %s" % ("MISS" if r[5] is False else "cannot be judged", r[0], r[2], r[3], r[4]))
+                print("  %s: %s | %s %+.3f, limit %s, %d columns" % ("MISS" if r[5] is False else "cannot be judged", r[0], r[2], r[3], r[4], r[6]))
         print("  shown only:\n    " + "\n    ".join(info))
         out = pathlib.Path(h["constants"]).with_suffix(".gate.json")
         json.dump(dict(result=result(rows), rows=[list(r) for r in rows]), open(out, "w"), indent=1)
@@ -210,7 +217,7 @@ def gate(paths):
 def missed_groups(rows):
     """Groups and quantities of the fit that a missed gate row points to (plan, 10.18, round 5)."""
     out = set()
-    for block, _, name, *_, met in rows:
+    for block, _, name, _, _, met, _ in rows:
         if met is not False:
             continue
         if block.startswith("G1"):
@@ -258,9 +265,15 @@ def selftest():
         assert abs(sum(max(0, min(hi, b) - max(lo, a)) for a, b, _, _ in SEG) - (hi - lo)) < 1e-9
         assert all(d == 0.0025 for a, b, d, _ in SEG if a < hi and b > lo)
     # gate result and the rule of round 5
-    row = lambda b, n, met: (b, "x", n, 1.0, "0.5", met)
+    row = lambda b, n, met: (b, "x", n, 1.0, "0.5", met, 3)
     ok = [row("G1 all", "rms", True), row("G3 part 1", "dry down mean", None)]
     assert result(ok) == "MET: 2 rows, 1 cannot be judged" and result(ok + [row("G2", "top mean", False)]).startswith("MISSED: 1 of 3")
+    try:
+        result([row("G2", "x", np.bool_(False))])
+    except AssertionError:
+        pass
+    else:
+        raise AssertionError("a numpy False went through")
     assert missed_groups([row("G1 above 120", "rms", False), row("G1 up to 8", "rms", True)]) == ["above 120.cooling_high"]
     assert len(missed_groups([row("G1 all", "rms", False)])) == 3
     assert missed_groups([row("G3 part 3", "moist forcing x4 tropopause mean", False)]) == ["between.forcing_trop", "moist.forcing_trop"]
