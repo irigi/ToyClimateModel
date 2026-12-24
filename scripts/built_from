@@ -1,0 +1,69 @@
+#!/usr/bin/env python3
+"""Which source tree was a toyclim program really compiled from?
+
+    scripts/built_from PROGRAM...                          one line each: commit, tree of every part, verdict
+    scripts/built_from --commit HASH --tree DIR PROGRAM    exit 1 unless every part comes from DIR and the
+                                                           program carries HASH as given; 3 if only the record
+                                                           of the source tree is missing
+
+Why the commit alone does not settle it (question 293): cargo takes a source tree whose files are older than the last
+build in the same target folder as already built. The top crate, which carries the commit, is compiled anew, but the
+model below it (toyclim-core) can silently stay the one of another tree. The debug information (Cargo.toml: debug = 1)
+names the folder in which each part was compiled. It cannot tell two states of the same folder apart.
+Needs readelf (binutils).
+"""
+import argparse
+import os
+import re
+import subprocess
+import sys
+
+UNIT = re.compile(r"DW_AT_(name|comp_dir)\s*:\s*(?:\(.*?\): )?(.*)")
+
+
+def parts(program):
+    """{crate: {folder, ...}} of the toyclim crates in the program."""
+    out = subprocess.run(["readelf", "-wi", "--dwarf-depth=1", program], capture_output=True, text=True, errors="replace").stdout
+    trees, name = {}, None
+    for line in out.splitlines():
+        m = UNIT.search(line)
+        if not m:
+            continue
+        if m[1] == "name":
+            c = re.search(r"crates/(toyclim-\w+)/", m[2])
+            name = c and c[1]
+        elif name:
+            trees.setdefault(name, set()).add(m[2].strip())
+            name = None
+    return trees
+
+
+def commit(program):
+    """The commit that build.rs put into the program, with -dirty if so (it stands before the name of meta.json); None if not found."""
+    m = re.search(rb"([0-9a-f]{12}(?:-dirty)?)f(?:64|32)meta\.json", open(program, "rb").read())
+    return m and m[1].decode()
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--commit")
+    ap.add_argument("--tree")
+    ap.add_argument("--dirty-ok", action="store_true", help="accept HASH-dirty as well")
+    ap.add_argument("program", nargs="+")
+    a = ap.parse_args()
+    bad = 0
+    for p in a.program:
+        t = parts(p)
+        h = commit(p)
+        dirs = set().union(*t.values()) if t else set()
+        verdict = "no record" if "toyclim-core" not in t else "one tree" if len(dirs) == 1 else "MIXED"
+        if a.tree and dirs != {os.path.realpath(a.tree)}:
+            verdict, bad = (f"NOT built from {a.tree}", 1) if dirs else ("no record of the source tree", bad or 3)
+        if a.commit and h not in (a.commit, a.commit + "-dirty" * a.dirty_ok):
+            verdict, bad = f"{verdict}; NOT commit {a.commit}", 1
+        print(f"{p}: {h or 'commit unknown'}; " + ", ".join(f"{k[8:]} from {' + '.join(sorted(v))}" for k, v in sorted(t.items())) + f"; {verdict}")
+    sys.exit(bad)
+
+
+if __name__ == "__main__":
+    main()
