@@ -11810,6 +11810,13 @@ Open under 238: in light wind and unstable air Louis' function gives 25–40 % l
 
 **Cloud-water limit** (branch `cloud-water-limit`, b670ffa, question 259): proposal E4n written blind; a second reviewer, also blind, checks it, because the coordinator knows #65's numbers. `docs/tuning.md` unchanged.
 
+## 2026-12-24 (27) — Cloud-water limit E4n: reviewed blind, accepted with closing wording (coordinator; branch `coord-rulings-2026-12-24`)
+
+Second reviewer, who knew no result: "adopt with changes"; all five regions' numbers came out the same with a script of their own. No limit changed; ten open choices in the reading procedure closed, three sentences corrected (among them: the half-microwave floor over rainy sea is our choice, not Elsaesser's). The coordinator knows #65's results and gave no opinion on any limit.
+**Questions 259 yes, 260 yes (wide bounds over rainy sea and for ice), 261 no.** It takes effect with the frozen commit on branch `cloud-water-limit`. `docs/tuning.md` keeps the old E4; whether E4n replaces it in the tuning's score is the owner's.
+Weak points, stated: the truth is assumed to lie between the two satellite products; over rainy tropical sea twice the microwave value would still pass; five regions give five chances of a false fail, so a fail by at most 15 % beyond a product is printed "narrow" and stays a fail.
+**Next, for the owner, after the freeze and a check from code that both cloud schemes write the same quantities:** is #65 to be judged once more on its saved year?
+
 ## Open questions for the owner
 
 **Decided by the owner on 2026-12-24 (entry "2026-12-24 (24)"): option (a); 237, 238, 239 yes; 149 a better limit yes. Open: 241, the second judgment of #65, and later the switching on and the tuning.** The list as it was put to the owner:
