@@ -8753,6 +8753,10 @@ the figure's description: `docs/storm-statistics.md`.
      ocean of P6b, already recorded there; it belongs beside every coupled product, because it also feeds the winter storms at 53–66°S.
   7. **The coupled currents look weak.** The fastest cell of the annual-mean map is 10.7 cm/s (Drake Passage) and the Gulf Stream cells
      are 3–5 cm/s. No observed figure has been opened, so this is not yet scored; a sourced comparison is planned.
+  *Added 2026-12-24 (question 278; entry "2026-12-24 (rain-bursts)"):*
+  8. **Convective showers over the sea come in single-step events whose spacing follows the step** (half of them within 2.75 h at 15 min, 1.25 h at 7.5 min); cause in the column: the on/off humidity trigger of the convection. Convective rain is 11–15 % of the tropical sea rain here.
+     Whether mean rain depends on the step: undecided, final (65 new days, January to March: +0.4 ± 9.3 % at 7.5 min; the 9 % less of the first 15 days did not come back). Outgoing longwave over the tropical sea does: +3.9 ± 1.8 W m⁻² at 7.5 min; convective rain there is a third less. Why the longwave changes is not known.
+  9. **Column cases that never convect** (sea fixed at 295–305 K, wind 10 m/s): not looked into.
 - **Runs over 24 h:** the owner approved on 2026-12-22 that both T42 rotation runs of benchmark item 2 (1 Ω_E and 2 Ω_E) go past 24 h,
   each up to its 30 h limit.
 
@@ -12402,6 +12406,33 @@ Tests added: a table that starts half a day late, five other tables or days that
 
 **In plain words.** Everything for the first step is ready and checked, and nothing has been started. The new program with the switch off repeats the old Earth to the last digit. The table that will read the result was tried on years whose answers were known, and it gave them back.
 
+## 2026-12-24 (radiation-interval) — Radiation less often than every step: what the key does, proposal and test (question 243b; plan only)
+
+Plan, sources and pass rule: [radiation-interval.md](plans/radiation-interval.md). Nothing built, no model run, no default, criterion, SPEC.md or `docs/tuning.md` change.
+
+**Read in the code.** `[radiation] interval` holds the longwave between calls and scales the shortwave with the present sunlight. The ground's own emission already follows the present ground temperature at every
+step, and energy closes in every step. Missing: (1) the slant of the sunbeam is that of the start of the interval; (2) the air neither absorbs the ground's extra emission nor sends more back; (3) clouds are one moment's sample;
+(4) the interval is in Earth hours; (5) the shortwave is also solved in the dark. The key was never run in 3-D.
+**Coding error, column model only, reported and not repaired:** with an interval that is no multiple of the step, calls are missed (`held.rs`, `is_call`: `time − dt/2` is right for the 3-D leapfrog only). No case is affected.
+Coordinator, 2026-12-24: it is repaired with the build, with a test that fails before the repair.
+
+**Computed** (by hand arithmetic and from the saved gate year, no model run):
+- Slant at the start of the interval, calls every 15° of sun travel, beam only: up to −56 W m⁻² in the worst local hour, mornings −14, afternoons +9 (optical depth 0.3). With the mean over the sunlit steps ahead: −4, −1, −1.
+- The ground's emission in the Sahara changes by 10 W m⁻² in one hour on average (99 %: 32), 20 in two, 29 in three.
+- Chance error between single years of the gate, for the limits: global fluxes 0.2–0.3 W m⁻², daily maximum at single stations 0.02–1.0 K.
+
+**Cost: the factor 2.7 of the longwave plan starts from an old step** (49 ms, before the costly shortwave became the default on 18 December). Against today's step, about 78 ms, it is about × 1.6–2.1 (estimate). Calls every 4th step
+would bring the new form to about 57–68 ms. To be measured on a quiet machine; the plan says how. The gate and coupled cases also carry a diagnostic (`cre_split`) that solves the cloudy radiation twice.
+
+**Proposed:** extend the key: `every = N` steps with a limit on the sun's travel (15°), the slant from the sunlit steps ahead, and the ground's and air's changed emission followed at every step without a fitted number. About 165 lines.
+**Test:** columns (24, 6 and 3 h days, locked planet with moving clouds, false oscillation), then 3-D: Earth T21, a locked planet, a 6 h day, Earth T42; about 30 h at 4 threads, longest run 4.5 h. Limits, pass / fail / undecided fixed.
+
+**State.** Measured: only what "Computed" lists. Expected: the costs, the hours, the size. Not done: any code, run or timing. Not opened: the CAM5 technical note, Manners et al. (2009), Morcrette (2000). Questions 270–274.
+
+**In plain words.** The model works out sunlight and heat radiation every 15 minutes, and that is its most expensive part. It can already do so less often, but then it treats the morning sun as too low and the afternoon sun as too
+high. Better models correct for this. I propose the same correction, plus one so that the air feels a hot or cold ground at once. Whether the result is as good as working it out every time is tested on Earth, on a planet that always
+shows one face to its star, and on one with a 6-hour day, with limits written down now. If it passes, long runs could become affordable even with the new heat-radiation formula.
+
 ## 2026-12-24 (cloud-brightness) — Why are today's clouds bright enough with too little water? Not the cover, not the law; droplet size undecided; the rest is not understood (question 263; branch `cloud-brightness`)
 
 A measurement on saved output: no model run, no change, no repair. Plan with limits, committed before any number (ff647d0): [docs/plans/cloud-brightness.md](plans/cloud-brightness.md). Tool: `tools/cloud_brightness.py`; output `out/cloud-brightness/reading.txt` and `.json` (not in git). The E4n verdict is not touched; its water is an input.
@@ -12540,7 +12571,49 @@ The prediction may be off by the order of 1 W m⁻², 0.1 in r: offline, the law
   - Correction for the ladder's sheet: cells with forest change a little (trial on the gate year +1.9 W m⁻²), through their 23 % of ground without trees; "forest: 0" was wrong. The ice-sheet rows go into the ladder plan before step 4.
 - **Question 286, for the owner (put to them this evening):** (1) C1 stands as missed with its cause beside it; may the option still take its Earth year (step 4) as "not passed"? (2) B2: may "bitwise beside snowy land" become "same roughness and same exchange coefficient at given air; bitwise where no open snowy land is in the cell", marked as reworded after the result? *Recommended by advisor and coordinator: yes to both.* Not urgent: step 4 comes after radiation and rain.
 
+## 2026-12-24 (rain-bursts) — Rain in single-step bursts: set by the convection's humidity trigger; the 3-D tropics do it too, but only in the convective tenth of the rain (question 278; branch `rain-bursts`)
+
+A reading; no scheme, constant or default changed. Method and limits were committed before the first number (a3be491): `docs/plans/rain-bursts.md`; full tables in its section 5, the list of results that could rest on it in section 4. Tools: `tools/rain_bursts_columns.py`, `tools/rain_bursts_3d.py`, one ignored test. Output: `out/bursts` (not in git).
+
+- **Cause in the column:** convection starts only when the air near the ground is above 85 % relative humidity, and one step of it dries that air below 85 %. It has no memory and no lower limit for stopping. Nothing in the code counts steps.
+  Period 13.9 steps at 15 min, 14.1 at 7.5, 14.3 at 1.875 min (3.47, 1.76, 0.45 h). Of the changes made one at a time only the trigger ends the bursts: without it (and without clouds, a pair added after the first reading) steady rain, 3.92 mm/day at both steps.
+  Condensation, dry adjustment, radiation, clouds and leapfrog are not the cause. The convection time sets the number of steps (28, 14, 7, 4 at 1, 2, 4, 8 h).
+- **Does the column's mean depend on the step?** Rain and column water: no, at 15 min and below. Cloud cover (−0.049 ± 0.029) and outgoing longwave (+3.5 ± 1.2 W m⁻²) at 15 against 1.875 min: yes, through the clouds. At 30 min all of them.
+- **3-D (gate Earth T42, tropical all-sea points, every step, 15 days, two pairs): "it does it too"**, by the rule fixed before. 89 and 86 % of the convective rain falls in events of at most two steps (15 and 7.5 min); time between events 9.1 h and 4.7 h, ratio 0.50 ± 0.04.
+  But only 11 % of the tropical sea rain is convective; the rest is large-scale rain in long events. Of all rain 2 % falls in short events.
+- **Does the 3-D mean depend on the step? Not settled.** Rain −0.39 ± 0.35 mm/day (−9 %, limit 5 %) at the shorter step: undecided. Convective share: no. Cloud cover −0.021 ± 0.019 and outgoing longwave +1.3 ± 1.7 W m⁻²: undecided. No all-clear: about 65 scored days per run would be needed (about 4 h on 3 threads); not started.
+- **Ruled by the coordinator (2026-12-24):** a longer pair, once and final, judged on new days only (days 21–85, January to March); its method was fixed before the run (plan, section 6). Limitations 8 and 9 entered in the list. No repair of the trigger is proposed.
+- **Result of the longer pair (new days only, 65 days per run, two pairs; plan, section 7), 7.5 against 15 min, tropical sea:** rain +0.01 ± 0.37 mm/day (limit 0.20): **undecided, final**. The 9 % less above did not come back. Convective share −0.052 ± 0.021 (limit 0.05) and cloud cover −0.009 ± 0.014 (0.010): undecided.
+  **Outgoing longwave +3.9 ± 1.8 W m⁻² (limit 1): yes**, in both pairs. Without a verdict: convective rain −0.21 ± 0.05 of 0.60 mm/day; global rain +0.10 ± 0.11 of 3.28; tropical land +0.21 ± 0.28 of 5.14.
+- **Not known:** by which way the longwave changes (cloud height, thickness and vapour were not saved); the net balance at the top (shortwave not saved); whether the trigger is the cause in 3-D as well (not tested); why the column over a fixed warm sea never convects; other seasons, T21, other planets.
+
+**In plain words:** the model's shower clouds switch on when the air near the ground is humid enough, rain for one time step, and by that switch themselves off. How often it showers therefore depends on the length of the time step. On the full globe the showers do the same, but they bring only a tenth of the tropical sea rain.
+Whether the total rain changes with the time step stays open: a first short test hinted at 9 % less with a shorter step, a longer one shows no difference, but could miss one of up to 9 %. The heat radiated to space over the tropical sea does change, by about 4 W m⁻². Runs with the same time step can still be compared with each other.
+
+## 2026-12-24 (51) — The time step in the column; warm air over the Southern Ocean (coordinator; branch `coord-rulings-2026-12-24b`)
+
+#167, #168, #164 merged, main's checks passed after each (2b2aaf8).
+
+**Question 285, column series (branch `time-step-convergence`, db4d571): accepted.** The globe's "15 min" is 30 min for the physics (leapfrog). Showers go per step in every convecting column. Without clouds 15 against 7.5 min changes the radiation by less than 1 W m⁻²; with clouds not proven (slab column: longwave +4.7 ± 1.4, net −1.9 ± 1.1 W m⁻² at 7.5 min). Cause: the step of the physics, no single scheme.
+- **Question 287, new:** convective cloud is made from the rain of the single step (`physics/clouds/mod.rs`, `convective`), so it exists only in the 6–8 % of steps with convection, at every step length. In one column an averaged rain changes sunlight by −98 W m⁻²; the globe is not measured. A reading only, no repair.
+- The 3-D year at 7.5 min (5.5–7 h) is designed, **not ordered;** the advisor is asked first. The timing of N = 2 started about 20:20 on the quiet machine.
+
+**Question 284 (branch `southern-ocean-air`, 8bd784f, #169): accepted.** Open sea 60–40° S: the missing sensible heat is the model's error (NOCS, ERA5 and a moored buoy agree: about +9; model −18.4, with the sea repair −11.7 W m⁻²). About three quarters come from air 1.0 K too warm at 2 m; above 1.5 km the air is 2–4 K too cold. Too deep mixing is a candidate, not shown.
+- **Question 288, new:** the model's mean surface pressure is 975 hPa, ERA5's 986 (air mass recounted by the coordinator: 5.069e18 kg). SPEC.md calls the key "global-mean dry surface pressure", set to 1000 hPa. Slip, limitation or intended: being read.
+
 ## Open questions for the owner
+
+**Radiation less often than every step (2026-12-24, `radiation-interval`; plan `docs/plans/radiation-interval.md`; answers to 243b):**
+- **270. Build the extended key (off by default, about 165 lines)?** The other choices: test the key as it is (it skews mornings and afternoons), or leave radiation at every step. *Recommended: build the extension, columns first.* **Coordinator, 2026-12-24, after the advisor: yes, build and columns; no 3-D run yet.** Conditions: plan, section 7.
+- **271. Tie the interval to model steps and to the sun's travel (at most 15°), not to hours?** On Earth at 15-minute steps that is one hour; with a 6 h day it is every step. SPEC.md already says `every = N`; the code says `interval`.
+  *Recommended: yes; the old key stays readable.* A line in SPEC.md would need the owner, only after a pass. **Coordinator, 2026-12-24: yes; no SPEC.md text now.**
+- **272. Are the limits accepted as written (plan, section 4), and may the runs take about 30 h at 4 threads?** Several limits are my own choice and marked so. *Recommended: yes, columns first; the 3-D runs only after a second go.*
+  **Coordinator, 2026-12-24: yes, with a row more (power at the call periods, ratio ≤ 1.5) and a list of rows that must be judgeable** (plan, 7.3 and 7.4).
+- **273. Turn the diagnostic `cre_split` off in long coupled runs?** It changes no climate and solves the cloudy radiation a second time. *Recommended: yes, for new long runs; gates keep it.*
+  **Coordinator, 2026-12-24: not decided here.** Most of our readings need the cloud effects. Noted only as a way to save time in long coupled runs.
+  Fact from the code, for that decision: the total cloud effects (`olr_cs`, `asr_cs`) do not need the key; only the split into convective and layer cloud (`olr_nc`, `asr_nc`) does.
+- **274. Correct the cost statement in the longwave plan (× 2.7) now, or after the measurement on a quiet machine?** *Recommended: name both base steps now, the final number after the measurement.*
+  **Coordinator, 2026-12-24: yes,** through the longwave plan's own worker, not on this branch.
 
 **Cloud-water limit, blind proposal (2026-12-24, `cloud-water-limit`; plan `docs/plans/cloud-water-limit.md`):**
 - **259. Adopt E4n as the cloud-water limit?** The old E4 would stay in `docs/tuning.md` for the record.
@@ -12607,6 +12680,10 @@ Latest ruling each; history in [open-questions.md](progress/open-questions.md), 
 253. **Are the Bushland lysimeter files to be used as they are?** (for the owner.) They are published as CC0, but a sheet inside asks those who use them "for scientific research" to contact the authors and invite them as coauthors. **Proposed:** use them for this internal test, cite them, commit no data; if a paper is ever written, contact them first. Nobody was contacted. **Ruled 2026-12-24 (coordinator): internal use, cited, no data committed; contacting the authors is for the owner.**
 254. **Is an Earth year worth spending on this repair, if little change is expected?** (for the owner, after the column test.) **Proposed:** build and test the column now. If it passes, run the year in the order already decided, read as "no harm" on bare ground and by the days after rain, not as a cure. **Ruled 2026-12-24 (coordinator): build and test; the Earth year is read as "no harm".** **Closed. Owner, 2026-12-24: no Earth year.**
 265. **Is the land's one roughness of 0.1 m right for bare ground?** (for the owner; entry "2026-12-24 (bare-ground-roughness)".) Finding only: too rough for heat by the sources read (10 mm in the model, 0.13 mm in ECMWF's table for deserts), open for wind because of unresolved hills. It lowers the land's sensible heat by up to 6 W m⁻² (2 if the skin answers) and does not explain the missing day-night range. A change would be a change of a default, so it is the owner's; roughness by ground cover already belongs to the vegetation work. **Recorded as a known limitation (owner, 2026-12-24).** Open: whether to change it; proposed: with the vegetation work.
+278. **Convective rain comes in bursts whose period follows the time step. What next?** (for the coordinator, then the owner; entry "2026-12-24 (rain-bursts)".) The longer pair is done: mean rain undecided, final; recorded as limitation 8. No repair of the trigger is proposed. *Open:* the outgoing longwave over the tropical sea depends on the step (+3.9 ± 1.8 W m⁻² at 7.5 min).
+     The frozen Earth's radiation balance was tuned at 15 min and may hold only at that step. Is a reading of the balance at the top ordered (both radiations, clear and cloudy sky, cloud water, at both steps)? *Proposed:* yes, before the next Earth tuning.
+     **Coordinator, 2026-12-24: yes, before any tuning; time and form to be fixed, no run ordered.** Reason: the longwave repair replaces the radiation that would be read, so a reading now might have to be repeated.
+     **Coordinator, 2026-12-24: whether the two forms of rain evaporation (ladder step 3) are read again at 7.5 min stays open** until the series of the step in the column is in (question 285, branch `time-step-convergence`). A ruling of the same evening, "not read again", is taken back.
 254c. **What follows from the undecided soil test?** (for the owner; entry "2026-12-24 (land-soil-resistance, 3)".) (a) The scheme stays on branch `land-soil-resistance`, not in main, recorded as not passed; no Earth year. (b) A new test with a new rule on **other** lysimeter or field data, with a control that does not take day 1 for fully wet; the Bushland events are now seen and cannot judge again. (c) Drop the key. **My recommendation: (a) now, (b) only if bare ground becomes important**, since the globe has only one wet cell of bare ground at this grid. **Closed. Owner, 2026-12-24: (a).**
 254b. **Is a key wanted that applies the soil factor to the potential evaporation (Milly 1992)?** (for the owner; entry "2026-12-24 (land-soil-resistance, 2)".) Measured: large at a given wetness (13 W m⁻²), 1 W m⁻² over the year. **My recommendation: not now.** It is not the cause of the wet land. The runoff, which comes only from a full bucket and is 0.28 of the rain against 0.39, is the larger candidate and could be looked at together with the vegetation work.
 

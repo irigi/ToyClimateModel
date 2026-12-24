@@ -605,4 +605,6 @@ mod tests_case_keys;
 #[cfg(test)]
 mod tests_ocean_roughness;
 #[cfg(test)]
+mod tests_rain_bursts;
+#[cfg(test)]
 mod vegetation_tests;
