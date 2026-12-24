@@ -12774,6 +12774,13 @@ The clouds of these showers blink on and off with them. How the clouds would loo
 **Longwave path B, result (branch `lw-dry-repair`, c320da1, plan 10.19): better, but the gate is MISSED after both rounds,** 8 of 139 rows (before 16), all in part 4 above 10 hPa in wet high air. Practice columns, rms of the cooling, limit 0.5 K/day: up to 8 mg/kg 0.35 (met), 8–120 0.91 (before 1.12), above 120 2.96 (4.74). Round 5 stands by the rule, 42 terms; no further change of form.
 - By the owner's frame the one judging follows on this form. Rehearsal and freeze are ordered; **the go to open the unseen columns is asked of the owner in person,** since it cannot be repeated. Expected: part 4 missed, part 1 open (three unseen columns in the hot, CO₂-rich corner, by inputs), parts 2 and 3 met.
 
+**Smooth snow (PR #174, acc99cc): NOT PASSED, ready as an option switched off.** C4 on record is 0.010 and 0.039 W m⁻², not 0.03 (rounding slip in the worker's record, same runs; the word stays "undecided"). For its Earth year both years compared must write `tauu_sea` and `tauv_sea`; entered in `docs/plans/earth-ladder.md` for every year from step 2 on. Convection switch test: PR #175.
+
+**Question 290 answered (branch `vegetation-tuning-reading`, c05296a; reading, no recommendation).** No resistance of plants is planned or built. In the records the vegetation **raises** the latent heat of land, 62 → 73 W m⁻² (X-BASE 39), rain 89 → 101 as heat (GPCP 62); it makes this fault larger, not smaller.
+- Smallest published form: one resistance in series on the same bucket (Milly & Shmakin 2002; 67 s/m for all plants, fitted to river runoff). Its effect over a year in our model is not known (the soil re-wets, question 254b).
+- A held cover map: the code reads a map but has no "hold"; about 30 lines (estimate); the map file must be made (Copernicus 2019, CC BY 4.0). With the model's own map the net balance moves by +2.6 W m⁻² and global rain to 3.42–3.44 mm/day (filter 3.4).
+- Four ways side by side in section 4 there; the choice goes to the owner with the tuning decision.
+
 ## Open questions for the owner
 
 288. **The model's air has 1 % less mass than the Earth's: mean surface pressure 975 hPa, ERA5 986** (open; found in question 284, 2026-12-24; nothing changed).
