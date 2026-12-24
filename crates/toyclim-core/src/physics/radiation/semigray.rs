@@ -823,4 +823,7 @@ pub const KEYS: &[&str] = &[
     "reflectance",
     "planetary_albedo",
     "interval",
+    "every",
+    "max_sun_angle",
+    "heating_below_sigma",
 ];

@@ -304,7 +304,7 @@ impl Scm {
             .ok_or("an scm case needs the typed physics blocks")?;
         let sponge = cfg.dynamics.as_ref().and_then(|d| d.sponge.as_ref());
         let env = crate::physics::RadiationEnv::from_system(cfg.system.as_ref())?;
-        let schemes = crate::physics::build_world(pc, sponge, cond.as_ref(), &env)?;
+        let mut schemes = crate::physics::build_world(pc, sponge, cond.as_ref(), &env)?;
         let levels = match (&cfg.sigma_half, cfg.levels) {
             (Some(h), _) => SigmaLevels::from_half(h.clone()),
             (None, Some(n)) => SigmaLevels::equal(n),
@@ -314,6 +314,11 @@ impl Scm {
         let orbit = cfg.orbit.as_ref().map(|o| o.resolve(planet.rotation_rate));
         if let Some(o) = &orbit {
             o.check()?;
+        }
+        // prescribed sunlight has no turning sun
+        let sun = orbit.as_ref().filter(|_| st.insolation.is_none());
+        for s in &mut schemes {
+            s.prepare(st.dt, sun);
         }
         let lf = cond.as_ref().map_or(0.0, |c| c.latent_heat_fusion);
         let params = crate::primitive::setup::surface_params(
@@ -440,6 +445,14 @@ impl Scm {
             }
             (None, None) => (0.0, 0.0),
         };
+        let sun_ahead: Option<(&Orbit, Vec<_>)> = match (&self.orbit, st.insolation) {
+            (Some(o), None) => {
+                let times = self.schemes.iter().map(|s| s.sun_times(self.time));
+                let times = times.max_by_key(Vec::len).unwrap_or_default();
+                (!times.is_empty()).then(|| (o, times.iter().map(|&t| o.sun(t)).collect()))
+            }
+            _ => None,
+        };
         let ctx = ColumnCtx {
             lat: st.lat,
             lon: st.lon,
@@ -458,6 +471,7 @@ impl Scm {
             insolation,
             cos_zenith,
             omega: &[],
+            sun_ahead: sun_ahead.as_ref().map(|(o, s)| (*o, s.as_slice())),
         };
         let s = &mut self.state;
         s.begin(dt);
@@ -604,5 +618,7 @@ mod tests;
 mod tests_case_keys;
 #[cfg(test)]
 mod tests_ocean_roughness;
+#[cfg(test)]
+mod tests_radiation_every;
 #[cfg(test)]
 mod vegetation_tests;

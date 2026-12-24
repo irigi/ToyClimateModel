@@ -131,6 +131,7 @@ fn one(base: &SemiGray, c: &Column, spectrum: &Spectrum) -> std::result::Result<
         insolation: c.s0,
         cos_zenith: c.mu0,
         omega: &[],
+        sun_ahead: None,
     };
     let mut st = ColumnState::new(l, 1);
     st.t.copy_from_slice(&c.t);
@@ -293,6 +294,7 @@ mod tests {
                     insolation,
                     cos_zenith: c.mu0,
                     omega: &[],
+                    sun_ahead: None,
                 };
                 let mut st = ColumnState::new(l, 1);
                 st.t.copy_from_slice(&c.t);

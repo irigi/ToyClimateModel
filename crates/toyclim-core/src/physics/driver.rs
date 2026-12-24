@@ -465,6 +465,11 @@ impl PhysicsDriver {
                     }
                 });
         }
+        let sun_ahead: Option<(&Orbit, Vec<_>)> = cx.orbit.and_then(|o| {
+            let times = self.schemes.iter().map(|s| s.sun_times(cx.time));
+            let times = times.max_by_key(Vec::len).unwrap_or_default();
+            (!times.is_empty()).then(|| (o, times.iter().map(|&t| o.sun(t)).collect()))
+        });
         let g = &self.grids;
         let (sigma, sigma_half) = (&self.sigma, &self.sigma_half);
         let (insol, coszen) = (&self.insol, &self.coszen);
@@ -557,6 +562,7 @@ impl PhysicsDriver {
                     insolation: insol[p] as f64,
                     cos_zenith: coszen[p] as f64,
                     omega: &sc.omega,
+                    sun_ahead: sun_ahead.as_ref().map(|(o, s)| (*o, s.as_slice())),
                 };
                 sc.diag.fill(0.0);
                 sc.qprev.fill(0.0);

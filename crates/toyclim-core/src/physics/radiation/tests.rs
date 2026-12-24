@@ -665,6 +665,7 @@ fn held_radiation_closes_energy_between_calls() {
         &super::spectrum::Spectrum::Blackbody(5772.0),
     );
     scheme.interval = 3600.0;
+    scheme.prepare(900.0, None);
     let t: Vec<f64> = (0..l).map(|_| 190.0 + 100.0 * r.next()).collect();
     let mut sfc = ocean(285.0, [0.1, 0.2]);
     sfc.held.resize(scheme.held(l), 0.0);
@@ -714,6 +715,146 @@ fn held_radiation_closes_energy_between_calls() {
     // calls at 0, 1 h and 2 h
     assert_eq!(calls, 3);
     assert_eq!(last_flag_time, 7200.0);
+}
+
+/// `every` between two calls (`held.rs`), with clouds, a convective share and several tiles:
+/// - in the call step it gives what a full solve gives, and its corrections are zero;
+/// - after the ground alone has warmed by 25 K, every flux and heating rate is that of a full
+///   solve (the ground part is exact, not linear);
+/// - after one layer alone has warmed, the change of the flux at the ground and at the top is that
+///   of a full solve up to the curvature of the Planck function: four times the error for twice
+///   the warming.
+#[test]
+fn every_follows_the_present_temperatures() {
+    let geo = Geometry::l26();
+    let l = geo.dp.len();
+    let planet = Planet::earth();
+    let (t, q) = moist_adiabat(&geo, 295.0, 0.7);
+    let scheme = |every: usize| {
+        let mut s = TwoStream::new(
+            Box::new(SemiGray::default()),
+            &super::spectrum::Spectrum::Blackbody(5772.0),
+        );
+        s.clouds = Some(super::cloud_optics::CloudOpticsParams::new(
+            10.0,
+            30.0,
+            0.090361,
+            &super::spectrum::Spectrum::Blackbody(5772.0),
+        ));
+        s.cre_split = true;
+        s.every = every;
+        s.prepare(900.0, None);
+        s
+    };
+    let (full, held) = (scheme(1), scheme(4));
+    let mut cloud = vec![0.0; 4 * l];
+    for (k, c) in [(8, 0.3), (18, 0.5), (19, 0.4)] {
+        cloud[k] = c;
+        cloud[l + k] = 0.05;
+        cloud[2 * l + k] = 0.01;
+        cloud[3 * l + k] = 0.5 * c;
+    }
+    let ground = |dt: f64| {
+        let mut s = ocean(298.0 + dt, [0.1, 0.2]);
+        let mut other = s.tiles[0].clone();
+        s.tiles[0].frac = 0.6;
+        other.frac = 0.4;
+        other.ts = 280.0 + 0.5 * dt;
+        s.tiles.push(other);
+        s.cloud = cloud.clone();
+        s
+    };
+    // (heating, diagnostics, flux down at the ground) of one step at `time`
+    let run = |s: &TwoStream, time: f64, t: &[f64], sfc: &mut SurfaceExchange| {
+        let mut st = state(t, Some(&q));
+        let mut ctx = geo.ctx(&planet, None, 1800.0);
+        ctx.time = time;
+        ctx.cos_zenith = 0.6;
+        ctx.insolation = 800.0;
+        let mut d = vec![0.0; 10];
+        s.apply(&ctx, &mut st, sfc, &mut d, &mut Workspace::new(l));
+        let heat: Vec<f64> = (0..l)
+            .map(|k| st.dt[k] * planet.cp * geo.dp[k] / planet.gravity)
+            .collect();
+        let net = sfc.sw_down * (1.0 - sfc.albedo()) + sfc.lw_down - sfc.lw_emission();
+        let gap = d[2] - d[1] - heat.iter().sum::<f64>() - net;
+        assert!(gap.abs() < 1e-9, "energy {gap}");
+        (heat, d)
+    };
+    let differ = |a: &(Vec<f64>, Vec<f64>), b: &(Vec<f64>, Vec<f64>)| {
+        let (x, y) = (a.0.iter().chain(&a.1), b.0.iter().chain(&b.1));
+        x.zip(y).map(|(x, y)| (x - y).abs()).fold(0.0, f64::max)
+    };
+    let mut called = ground(0.0);
+    let a = run(&held, 0.0, &t, &mut called);
+    assert_eq!(called.held.len(), held.held(l));
+    let b = run(&full, 0.0, &t, &mut ground(0.0));
+    assert!(differ(&a, &b) < 1e-9, "call step: {}", differ(&a, &b));
+    // the same temperatures one step later: the corrections are exactly zero
+    let mut later = ground(0.0);
+    later.held = called.held.clone();
+    let c = run(&held, 900.0, &t, &mut later);
+    assert_eq!(a.0, c.0);
+    assert!(differ(&a, &c) < 1e-9);
+    assert_eq!(later.held, called.held, "no call at step 1");
+    // the ground alone
+    for dt in [25.0, -25.0] {
+        let mut warm = ground(dt);
+        warm.held = called.held.clone();
+        let x = run(&held, 900.0, &t, &mut warm);
+        let y = run(&full, 900.0, &t, &mut ground(dt));
+        assert!(differ(&x, &y) < 1e-9, "ground {dt} K: {}", differ(&x, &y));
+        assert!((x.1[1] - a.1[1]).abs() > 1.0, "the test must move the OLR");
+    }
+    // one layer alone: flux at the ground and at the top, all sky, clear sky and stratiform
+    for k in [2, 12, l - 1] {
+        let error = |dt: f64| {
+            let mut warm = t.clone();
+            warm[k] += dt;
+            let mut s = ground(0.0);
+            s.held = called.held.clone();
+            let x = run(&held, 900.0, &warm, &mut s);
+            let y = run(&full, 900.0, &warm, &mut ground(0.0));
+            [1, 4, 6, 8].map(|i| ((x.1[i] - y.1[i]).abs(), (y.1[i] - a.1[i]).abs()))
+        };
+        let (one, two) = (error(2.0), error(4.0));
+        for i in 0..4 {
+            let (e1, moved) = one[i];
+            let (e2, _) = two[i];
+            assert!(
+                e1 <= 0.03 * moved + 1e-9,
+                "layer {k}, flux {i}: {e1} of {moved}"
+            );
+            assert!(e2 <= 4.6 * e1 + 1e-9, "layer {k}, flux {i}: {e1} then {e2}");
+        }
+    }
+}
+
+/// The warning of `every`: not for one hour, but for three weeks between calls.
+#[test]
+fn every_warns_when_layers_cool_faster() {
+    for (every, warns) in [(1, false), (4, false), (2000, true)] {
+        let geo = Geometry::l26();
+        let l = geo.dp.len();
+        let mut s = TwoStream::new(
+            Box::new(SemiGray::default()),
+            &super::spectrum::Spectrum::Blackbody(5772.0),
+        );
+        s.every = every;
+        s.prepare(900.0, None);
+        let planet = Planet::earth();
+        let mut st = state(&vec![250.0; l], None);
+        let mut sfc = ocean(280.0, [0.1, 0.2]);
+        let ctx = geo.ctx(&planet, None, 1800.0);
+        s.apply(
+            &ctx,
+            &mut st,
+            &mut sfc,
+            &mut [0.0; 5],
+            &mut Workspace::new(l),
+        );
+        assert_eq!(s.thin_air(), warns, "every = {every}");
+    }
 }
 
 /// Longwave ozone (`lw_ozone_tau`, owner decision of 2026-12-07): 0 leaves every optical depth

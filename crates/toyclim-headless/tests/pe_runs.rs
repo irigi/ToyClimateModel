@@ -335,14 +335,8 @@ type = "gray_aquaplanet"
 /// Prescribed monthly SST and sea ice (AMIP-style ocean) with land: bitwise across thread
 /// counts and restarts, and the output concentration and SST are the files' values
 /// interpolated linearly between mid-months.
-/// P4: semi-gray radiation with the diagnostic clouds on a slab aquaplanet with sea ice.
-/// The clouds are carried between physics steps (driver memory, restart array
-/// `physics_memory`): output identical across thread counts and through a restart; the
-/// clouds exist and stay within bounds.
-#[test]
-fn clouds_run_and_restart() {
-    use toyclim_core::io::npy;
-    let cfg_text = r#"
+/// A cloudy slab aquaplanet with sea ice.
+const CLOUDS: &str = r#"
 schema = 2
 model = "primitive"
 truncation = 21
@@ -397,8 +391,16 @@ initial = "tj16"
 [surface.sea_ice]
 enabled = true
 "#;
+
+/// P4: semi-gray radiation with the diagnostic clouds on a slab aquaplanet with sea ice.
+/// The clouds are carried between physics steps (driver memory, restart array
+/// `physics_memory`): output identical across thread counts and through a restart; the
+/// clouds exist and stay within bounds.
+#[test]
+fn clouds_run_and_restart() {
+    use toyclim_core::io::npy;
     let cfg = tmp("clouds.toml");
-    std::fs::write(&cfg, cfg_text).unwrap();
+    std::fs::write(&cfg, CLOUDS).unwrap();
     let (a, a5, c) = (tmp("ca"), tmp("cb"), tmp("cc"));
     run(&cfg, &a, "2", &[]);
     run(&cfg, &a5, "5", &[]);
@@ -729,4 +731,55 @@ fn monthly_budgets_are_neutral_and_restart() {
     for f in [&off, &on] {
         std::fs::remove_file(f).ok();
     }
+}
+
+/// `[radiation] every` in the 3-D model: `every = 1` is bitwise the run without the key; with
+/// five steps between calls the output is the same on two and five threads and through a restart
+/// in the middle of an interval (2 days = step 96), and it is not the default's.
+#[test]
+fn radiation_every_runs_and_restarts() {
+    let text = |keys: &str| CLOUDS.replacen("[radiation]\n", &format!("[radiation]\n{keys}\n"), 1);
+    let go = |name: &str, keys: &str, threads: &str| {
+        let (cfg, out) = (tmp(&format!("{name}.toml")), tmp(name));
+        std::fs::write(&cfg, text(keys)).unwrap();
+        run(&cfg, &out, threads, &[]);
+        (cfg, out)
+    };
+    let five = "every = 5\nmax_sun_angle = 45.0";
+    let runs = [
+        go("ra", "", "2"),
+        go("rb", "every = 1", "2"),
+        go("rc", five, "2"),
+        go("rd", five, "5"),
+    ];
+    let [none, one, held, threads] = &runs;
+    let same = |x: &Path, y: &Path| {
+        [
+            "ts", "precip", "clt", "clwvi", "olr", "olr_cs", "asr", "asr_cs",
+        ]
+        .map(|f| {
+            let name = format!("{f}_000192.npy");
+            let r = |d: &Path| std::fs::read(d.join("fields").join(&name)).unwrap();
+            r(x) == r(y)
+        })
+    };
+    assert_eq!(same(&none.1, &one.1), [true; 8]);
+    assert_eq!(same(&held.1, &threads.1), [true; 8]);
+    assert_eq!(same(&none.1, &held.1), [false; 8]);
+    let half = tmp("re");
+    run(&held.0, &half, "2", &["--length", "2day"]);
+    let r = half.join("restart");
+    run(&held.0, &half, "2", &["--restart", r.to_str().unwrap()]);
+    assert_eq!(same(&held.1, &half), [true; 8]);
+    // from a restart of the every-step run, which has no held block
+    let other = tmp("rf");
+    run(&none.0, &other, "2", &["--length", "2day"]);
+    let r = other.join("restart");
+    run(&held.0, &other, "2", &["--restart", r.to_str().unwrap()]);
+    for (cfg, out) in &runs {
+        std::fs::remove_file(cfg).ok();
+        std::fs::remove_dir_all(out).ok();
+    }
+    std::fs::remove_dir_all(half).ok();
+    std::fs::remove_dir_all(other).ok();
 }

@@ -512,7 +512,7 @@ pub fn from_config(cfg: &Config) -> Result<Primitive, String> {
     };
     let sponge = cfg.dynamics.as_ref().and_then(|d| d.sponge.as_ref());
     let env = crate::physics::RadiationEnv::from_system(cfg.system.as_ref())?;
-    let physics = match &cfg.physics {
+    let mut physics = match &cfg.physics {
         Some(pc) => {
             crate::physics::check_exchange(pc, &planet, &levels.full)?;
             crate::physics::build_world(pc, sponge, moisture.as_ref(), &env)?
@@ -594,6 +594,9 @@ pub fn from_config(cfg: &Config) -> Result<Primitive, String> {
     let orbit = cfg.orbit.as_ref().map(|o| o.resolve(planet.rotation_rate));
     if let Some(o) = &orbit {
         o.check()?;
+    }
+    for s in &mut physics {
+        s.prepare(settings.dt, orbit.as_ref());
     }
     let surface = match &cfg.surface {
         None => None,

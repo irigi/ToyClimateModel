@@ -84,6 +84,20 @@ pub struct TwoStream {
     /// Calling interval \[s\] (`[radiation] interval`); 0 (default) = every physics step.
     /// See [`TwoStream::apply_held`].
     pub interval: f64,
+    /// Full calls every so many physics steps (`[radiation] every`; 1, the default = every
+    /// step), and how far the sun may move between two calls \[degrees\]
+    /// (`max_sun_angle`). See [`held`].
+    pub every: usize,
+    pub max_sun_angle: f64,
+    /// Report `rad_low`, the mean radiative heating \[K/day of 86400 s\] of the layers below
+    /// this σ (`[radiation] heating_below_sigma`; output only).
+    pub heating_below_sigma: Option<f64>,
+    /// Model step \[s\] and the number of steps between calls that follows from `every`,
+    /// `max_sun_angle` and the solar day (set by [`ColumnScheme::prepare`]).
+    step: f64,
+    calls: usize,
+    /// The warning about thin air has been given.
+    warned: std::sync::atomic::AtomicBool,
 }
 
 impl TwoStream {
@@ -101,6 +115,12 @@ impl TwoStream {
             clouds: None,
             cre_split: false,
             interval: 0.0,
+            every: 1,
+            max_sun_angle: 15.0,
+            heating_below_sigma: None,
+            step: 0.0,
+            calls: 1,
+            warned: false.into(),
         }
     }
 
@@ -184,24 +204,12 @@ impl TwoStream {
                 source[band * l + k] = f * b;
             }
         }
-        lw_sfc.clear();
-        lw_sfc.resize(nlw, 0.0);
+        self.surface_emission(sfc, frac, lw_sfc);
         let mut alb2 = [0.0; 2];
         if sfc.tiles.is_empty() {
-            self.opacity
-                .lw_planck_fraction(self.t_surface_default, frac);
-            let b = STEFAN_BOLTZMANN * self.t_surface_default.powi(4);
-            for (x, f) in lw_sfc.iter_mut().zip(frac.iter()) {
-                *x = f * b;
-            }
             alb2 = self.albedo;
         } else {
             for t in &sfc.tiles {
-                self.opacity.lw_planck_fraction(t.ts, frac);
-                let b = t.frac * STEFAN_BOLTZMANN * t.ts.powi(4);
-                for (x, f) in lw_sfc.iter_mut().zip(frac.iter()) {
-                    *x += f * b;
-                }
                 alb2[0] += t.frac * t.albedo_bands[0];
                 alb2[1] += t.frac * t.albedo_bands[1];
             }
@@ -218,6 +226,31 @@ impl TwoStream {
         };
         solver::solve(optics, clouds, &bnd, out, sw);
         self.top_reflectance(ctx, out);
+    }
+
+    /// Longwave emission of the ground in each band \[W m⁻²\], all tiles, at their present
+    /// temperature.
+    fn surface_emission(&self, sfc: &SurfaceExchange, frac: &mut Vec<f64>, out: &mut Vec<f64>) {
+        let nlw = self.opacity.lw_bands();
+        frac.clear();
+        frac.resize(nlw, 0.0);
+        out.clear();
+        out.resize(nlw, 0.0);
+        if sfc.tiles.is_empty() {
+            self.opacity
+                .lw_planck_fraction(self.t_surface_default, frac);
+            let b = STEFAN_BOLTZMANN * self.t_surface_default.powi(4);
+            for (x, f) in out.iter_mut().zip(frac.iter()) {
+                *x = f * b;
+            }
+        }
+        for t in &sfc.tiles {
+            self.opacity.lw_planck_fraction(t.ts, frac);
+            let b = t.frac * STEFAN_BOLTZMANN * t.ts.powi(4);
+            for (x, f) in out.iter_mut().zip(frac.iter()) {
+                *x += f * b;
+            }
+        }
     }
 
     /// The optional extra top reflectance (`reflectance` or a prescribed planetary albedo).
@@ -297,24 +330,37 @@ impl ColumnScheme for TwoStream {
         "two_stream_radiation"
     }
     fn held(&self, nlev: usize) -> usize {
-        if self.interval > 0.0 {
-            held::len(nlev, self.opacity.sw_bands())
+        if self.is_held() {
+            self.held_len(nlev)
         } else {
             0
         }
     }
     fn diagnostics(&self) -> &'static [&'static str] {
-        if self.clouds.is_some() && self.cre_split {
-            &[
+        let low = self.heating_below_sigma.is_some();
+        match (self.clouds.is_some(), self.cre_split, low) {
+            (true, true, false) => &[
                 "rsdt", "olr", "asr", "rsds", "rlds", "clt", "olr_cs", "asr_cs", "olr_nc", "asr_nc",
-            ]
-        } else if self.clouds.is_some() {
-            &[
+            ],
+            (true, true, true) => &[
+                "rsdt", "olr", "asr", "rsds", "rlds", "clt", "olr_cs", "asr_cs", "olr_nc",
+                "asr_nc", "rad_low",
+            ],
+            (true, false, false) => &[
                 "rsdt", "olr", "asr", "rsds", "rlds", "clt", "olr_cs", "asr_cs",
-            ]
-        } else {
-            &["rsdt", "olr", "asr", "rsds", "rlds"]
+            ],
+            (true, false, true) => &[
+                "rsdt", "olr", "asr", "rsds", "rlds", "clt", "olr_cs", "asr_cs", "rad_low",
+            ],
+            (false, _, false) => &["rsdt", "olr", "asr", "rsds", "rlds"],
+            (false, _, true) => &["rsdt", "olr", "asr", "rsds", "rlds", "rad_low"],
         }
+    }
+    fn prepare(&mut self, dt: f64, orbit: Option<&crate::system::orbit::Orbit>) {
+        self.set_step(dt, orbit);
+    }
+    fn sun_times(&self, time: f64) -> Vec<f64> {
+        self.times_ahead(time)
     }
     fn apply(
         &self,
@@ -324,10 +370,38 @@ impl ColumnScheme for TwoStream {
         diag: &mut [f64],
         _work: &mut Workspace,
     ) {
-        if self.interval > 0.0 {
+        let before = self.heating_below_sigma.map(|s| mean_below(ctx, s, &st.dt));
+        if self.is_held() {
             self.apply_held(ctx, st, sfc, diag);
-            return;
+        } else {
+            self.apply_full(ctx, st, sfc, diag);
         }
+        if let (Some(s), Some(b), Some(d)) = (self.heating_below_sigma, before, diag.last_mut()) {
+            *d += 86400.0 * (mean_below(ctx, s, &st.dt) - b);
+        }
+    }
+}
+
+/// Mass-weighted mean of `x` over the layers below σ = `s` (0 without one).
+fn mean_below(ctx: &ColumnCtx, s: f64, x: &[f64]) -> f64 {
+    let low = ctx.sigma.iter().zip(ctx.dp).zip(x).filter(|a| *a.0 .0 > s);
+    let (m, y) = low.fold((0.0, 0.0), |a, ((_, dp), x)| (a.0 + dp, a.1 + dp * x));
+    if m > 0.0 {
+        y / m
+    } else {
+        0.0
+    }
+}
+
+impl TwoStream {
+    /// A full solve in this step (the default).
+    fn apply_full(
+        &self,
+        ctx: &ColumnCtx,
+        st: &mut ColumnState,
+        sfc: &mut SurfaceExchange,
+        diag: &mut [f64],
+    ) {
         let l = st.nlev;
         let split = self.cre_split && self.clouds.is_some() && sfc.cloud.len() >= 4 * l;
         let mut nc = (0.0, 0.0);

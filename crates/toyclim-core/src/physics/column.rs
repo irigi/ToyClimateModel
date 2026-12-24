@@ -13,6 +13,7 @@
 use super::condensation::Condensable;
 use crate::planet::Planet;
 use crate::surface::Tile;
+use crate::system::orbit::{Orbit, SunPosition};
 
 /// Read-only context of one column.
 pub struct ColumnCtx<'a> {
@@ -45,6 +46,9 @@ pub struct ColumnCtx<'a> {
     /// sees (σ-coordinate continuity, the dynamics' ω/p times p_k). Filled only when a scheme
     /// asks for it ([`ColumnScheme::needs_omega`]); empty otherwise (and in the SCM).
     pub omega: &'a [f64],
+    /// The orbit and the sun at the times a scheme asked for ([`ColumnScheme::sun_times`]).
+    /// None: no scheme asked, or the sunlight is prescribed and constant.
+    pub sun_ahead: Option<(&'a Orbit, &'a [SunPosition])>,
 }
 
 /// The provisional column state and the tendencies accumulated so far.
@@ -303,6 +307,14 @@ pub trait ColumnScheme: Send + Sync {
     fn held(&self, _nlev: usize) -> usize {
         0
     }
+    /// Told once, before the first step, the model step Δt \[s\] between two calls of the
+    /// physics and the orbit. Called by the model builders only.
+    fn prepare(&mut self, _dt: f64, _orbit: Option<&Orbit>) {}
+    /// Times \[s\] at which this scheme needs the sun ([`ColumnCtx::sun_ahead`]) in the physics
+    /// step at `time`. At most one scheme of a run may ask.
+    fn sun_times(&self, _time: f64) -> Vec<f64> {
+        Vec::new()
+    }
     /// Whether this scheme reads [`ColumnCtx::omega`] (the driver then computes it).
     fn needs_omega(&self) -> bool {
         false
@@ -383,6 +395,7 @@ pub mod testing {
                 insolation: 0.0,
                 cos_zenith: 0.0,
                 omega: &[],
+                sun_ahead: None,
             }
         }
     }

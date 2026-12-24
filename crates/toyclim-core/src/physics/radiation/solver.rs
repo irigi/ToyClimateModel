@@ -362,6 +362,107 @@ fn clear_layers(gas: &LayerOptics, b: &Boundary, s: &mut SwScratch) {
     );
 }
 
+/// Longwave transmission of layer `k` in `band` of the clear (`cl` None) or cloudy column.
+#[inline]
+fn lw_transmission(
+    gas: &LayerOptics,
+    cl: Option<&CloudOptics>,
+    cc: f64,
+    clear_trs: &[f64],
+    band: usize,
+    k: usize,
+) -> f64 {
+    match cl {
+        Some(c) if c.frac[k] != 0.0 => {
+            let i = band * gas.nlev + k;
+            let t = gas.lw_tau[i] + c.frac[k] / cc * c.optics.lw_tau[i];
+            (-DIFFUSIVITY * t).exp()
+        }
+        _ => clear_trs[k],
+    }
+}
+
+/// Where the longwave emission of the ground and of each layer goes in one solved column
+/// (both columns of the cloud approximation, weighted): what a step between two full solves
+/// needs to follow the present temperatures ([`super::held`]).
+#[derive(Debug, Clone, Default)]
+pub struct LwShares {
+    /// Share of the ground's emission of each band that reaches half level k,
+    /// `[band * (nlev + 1) + k]` (1 at the ground, k = nlev).
+    pub ground: Vec<f64>,
+    /// The share that reaches space in the clear column, per band.
+    pub ground_clear: Vec<f64>,
+    /// Change per kelvin of the layers' emission that reaches the ground, and space
+    /// \[W m⁻² K⁻¹\]; the latter also in the clear column.
+    pub to_ground: Vec<f64>,
+    pub to_space: Vec<f64>,
+    pub to_space_clear: Vec<f64>,
+    /// Change per kelvin of the emission through one face of each layer \[W m⁻² K⁻¹\].
+    pub own: Vec<f64>,
+}
+
+/// The [`LwShares`] of the column last solved with `gas`, `clouds` on `s`. `slope`: change per
+/// kelvin of each layer's source, `[band * nlev + k]`. From the transmissions of the solver
+/// itself; no approximation beyond it.
+pub fn lw_shares(
+    gas: &LayerOptics,
+    clouds: Option<&CloudOptics>,
+    slope: &[f64],
+    s: &SwScratch,
+    out: &mut LwShares,
+) {
+    let l = gas.nlev;
+    let h = l + 1;
+    for (v, n) in [
+        (&mut out.ground, gas.nlw * h),
+        (&mut out.ground_clear, gas.nlw),
+        (&mut out.to_ground, l),
+        (&mut out.to_space, l),
+        (&mut out.to_space_clear, l),
+        (&mut out.own, l),
+    ] {
+        v.clear();
+        v.resize(n, 0.0);
+    }
+    let cc = clouds.map_or(0.0, |c| cloud_cover(&c.frac));
+    for (w, cl) in [(1.0 - cc, None), (cc, clouds)] {
+        // the clear column always counts for the clear-sky shares
+        if w <= 0.0 && cc <= 0.0 {
+            continue;
+        }
+        for band in 0..gas.nlw {
+            let clear_trs = &s.clear_trs[band * l..(band + 1) * l];
+            let slope = &slope[band * l..(band + 1) * l];
+            // from the ground up: share reaching half level k; the same product is the
+            // transmission from the bottom of layer k to the ground
+            let mut d = 1.0;
+            out.ground[band * h + l] += w;
+            for k in (0..l).rev() {
+                let t = lw_transmission(gas, cl, cc, clear_trs, band, k);
+                let e = (1.0 - t) * slope[k];
+                out.own[k] += w * e;
+                out.to_ground[k] += w * e * d;
+                d *= t;
+                out.ground[band * h + k] += w * d;
+            }
+            if cl.is_none() {
+                out.ground_clear[band] = d;
+            }
+            // from the top down
+            let mut d = 1.0;
+            for k in 0..l {
+                let t = lw_transmission(gas, cl, cc, clear_trs, band, k);
+                let e = (1.0 - t) * slope[k];
+                out.to_space[k] += w * e * d;
+                if cl.is_none() {
+                    out.to_space_clear[k] += e * d;
+                }
+                d *= t;
+            }
+        }
+    }
+}
+
 fn solve_with_clear(
     gas: &LayerOptics,
     clouds: Option<&CloudOptics>,
@@ -464,16 +565,7 @@ fn solve_with_clear(
         for band in 0..gas.nlw {
             let clear_trs = &s.clear_trs[band * l..(band + 1) * l];
             let trs = &mut s.trs;
-            let tr = |k: usize| {
-                let i = band * l + k;
-                match cl {
-                    Some(c) if c.frac[k] != 0.0 => {
-                        let t = gas.lw_tau[i] + c.frac[k] / cc * c.optics.lw_tau[i];
-                        (-DIFFUSIVITY * t).exp()
-                    }
-                    _ => clear_trs[k],
-                }
-            };
+            let tr = |k: usize| lw_transmission(gas, cl, cc, clear_trs, band, k);
             let src = &b.lw_source[band * l..(band + 1) * l];
             let mut dn = 0.0;
             trs.clear();

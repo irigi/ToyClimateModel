@@ -440,6 +440,33 @@ pub fn build_world(
                     return Err("[radiation] interval must not be negative".into());
                 }
             }
+            // radiation called every N steps (radiation/held.rs); off by default
+            match (p.get("every"), p.get("max_sun_angle")) {
+                (None, None) => {}
+                (None, Some(_)) => return Err("[radiation] max_sun_angle needs `every`".into()),
+                (Some(_), _) if p.contains_key("interval") => {
+                    return Err("[radiation] give `interval` or `every`, not both".into())
+                }
+                (Some(v), _) => {
+                    ts.every = v
+                        .as_integer()
+                        .filter(|n| (1..=1_000_000).contains(n))
+                        .ok_or(
+                            "[radiation] every must be a whole number of physics steps, at least 1",
+                        )? as usize;
+                    ts.max_sun_angle = num(p, "max_sun_angle", ts.max_sun_angle)?;
+                    if !(ts.max_sun_angle > 0.0 && ts.max_sun_angle <= 90.0) {
+                        return Err("[radiation] max_sun_angle must be in (0, 90] degrees".into());
+                    }
+                }
+            }
+            if p.contains_key("heating_below_sigma") {
+                let s = num(p, "heating_below_sigma", 0.0)?;
+                if !(s > 0.0 && s < 1.0) {
+                    return Err("[radiation] heating_below_sigma must be in (0, 1)".into());
+                }
+                ts.heating_below_sigma = Some(s);
+            }
             schemes.push(Box::new(ts));
         }
         other => {
