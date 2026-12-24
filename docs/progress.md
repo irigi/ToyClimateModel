@@ -12050,6 +12050,14 @@ The owner asked whether code reviews came before the runs. **The model code of t
 
 **Rulings 279–283 after the advisor's answer (same day):** as proposed by the worker; mixing by logarithms is recorded as a convention with a known bias. The build may start, off by default, with a reading of the wind at which snow comes loose from the air, and one of Summit and South Pole in the dark, both without a verdict. **Advisor on Summit:** the roughness of open snow is a measured quantity and 100 mm is wrong by two orders; today's value may make up by accident for heat transport in very stable air that the model lacks. **So the option may make the fit at polar stations worse; that would be reported as such** (told to the owner). Its Earth year stays after the radiation step, which itself cools these surfaces. `ladder_sheet.py` was repaired in 0281e4b before year 8 was read; the repair is being reviewed.
 
+## 2026-12-24 (47) — Longwave repair: the last recipe MEETS the gate with 36 terms; go for the vapour fit (coordinator; branch `coord-rulings-2026-12-24`)
+
+**Recipe chosen in three steps after seeing errors on the practice (`fit`) columns.** Branch `lw-dry-repair`, a47b8d4, plan 10.11 and 10.12; recipe, reviewed tool and strengths were committed before the gate was read once (order checked by the coordinator; numbers not recomputed). Class strengths from the spectrum sorted anew at each pressure and temperature, kept in a table of 45 kB.
+- **All rows met with 36 terms:** CO₂ warming per doubling at the tropopause −0.15 W m⁻² (limit 0.3), 3 bar −0.28 (0.4), top −0.11 (0.3); cooling above 50 hPa rms 0.37 K/day over all columns (0.5), above 5 hPa −0.42 in the mean (0.5). 30 terms missed three rows narrowly and were not taken.
+- **Not yet a pass of the owner's rule:** vapour and its overlap with CO₂ are not in it; the flux to the ground in dry air is 1.2 W m⁻² too small in the mean, which part 1 will judge.
+- **Cost, estimate:** 2.0 to 2.9 times today's step. **Limit of the table:** CO₂ as a trace gas in N₂ or air; another background gas needs a new table.
+- **Ruled: go** for the 9 vapour constants, at most 3 rounds on `fit` columns, fit and judging tools reviewed first; stop before the one judging. Two judged columns of 101 so far have an estimated reference error above 0.5 (above 1.1 bar).
+
 ## Open questions for the owner
 
 **Decided by the owner on 2026-12-24 (entry "2026-12-24 (24)"): option (a); 237, 238, 239 yes; 149 a better limit yes. Closed the same day: 241, 251, 254c, 262 (entry (34)). Open: 253 (lysimeter authors), 264 (E4n in the tuning's score), 265 and 275 (roughness of bare ground and of snow), 249 (heat from the sea in light wind), and later the switching on and the tuning.** The list as it was put to the owner:
