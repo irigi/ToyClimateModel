@@ -297,3 +297,13 @@ colours the ground then sees air half a layer higher and colder. I test this apa
 codes with layers split in four. If that is it, the gap must sit in the opaque regions and vanish when the layers are thin.
 If a gap stays, it is split by RRTMG's 16 bands: OLR by its own band output, the downward flux by blocking one band at a time in the lowest layer.
 **The code is not adjusted towards RRTMG.**
+
+### 9.1 Judges besides RRTMG (ruling on question 242), written before any of their columns was computed
+- **CIRC** (Oreopoulos et al. 2012, paper and data opened): cases 1–5, clear sky, observed columns with 64 or more layers. Fluxes of LBLRTM, also in 1 cm⁻¹ steps.
+- **RFMIP** (Pincus et al. 2020, doi:10.1029/2020JD033483; the paper itself could **not** be opened, its data could): 100 columns, input file and the weighted mean
+  fluxes of the benchmark models at 61 levels, for 0.5, 2, 4, 8 × CO₂ among others. Our columns, weighted the same way.
+- Both contain O₃, CH₄, N₂O and others, ours does not. Their effect is added from RRTMG (with − without). By spectral band CIRC is compared
+  directly; there only the bands without those gases count.
+- **Counts as agreeing:** the same numbers as in the table above (OLR ± 2, down ± 3 W m⁻², forcing ± 0.25 per doubling), on the mean.
+- **How independent are they?** Not fully. RRTMG was built from LBLRTM, and LBLRTM, RRTMG and our code all use a version of the MT_CKD vapour
+  continuum. RFMIP has several codes by other groups. A common error of the continuum would not be seen by any of them.
