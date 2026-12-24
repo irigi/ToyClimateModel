@@ -11826,6 +11826,8 @@ Weak points, stated: the truth is assumed to lie between the two satellite produ
 **Cloud-water limit E4n frozen: 56bd08d (PR #160).** Accepted: the worker's three readings (a failed 5 % check means undecided; "narrow" only for the scored liquid; only the regular snapshots). From code, both cloud schemes write the same quantities with the same phase function, so a reading is possible.
 **Fixed now, for a reading if the owner orders one:** #65: `tcm-wt-fable-cloudwater/out/q146/year`, model year 8, the window of its stored configuration (days 2556.75–2922). Beside it the control of the first verdict, `tcm-wt-maps/out/q141/year`, year 7, the window of its own configuration. Each gets its own verdict; nothing is ranked. The coordinator and the advisor know #65's earlier numbers, so the reading is blind only in its limits.
 
+**Merge order, 2026-12-24 (coordinator):** #160 (`cloud-water-limit`, head 56bd08d): the frozen limit E4n, its tables, reading script and test; documents and tools only; `docs/tuning.md`, SPEC.md and every criterion in force unchanged; checks green, script test run again by the coordinator. Merge commit (the frozen commit must stay in the history), branch kept.
+
 ## Open questions for the owner
 
 **Decided by the owner on 2026-12-24 (entry "2026-12-24 (24)"): option (a); 237, 238, 239 yes; 149 a better limit yes. Open: 241, the second judgment of #65, and later the switching on and the tuning.** The list as it was put to the owner:
