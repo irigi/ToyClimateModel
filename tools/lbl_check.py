@@ -4,6 +4,7 @@
     .rrtmg/bin/python tools/lbl_check.py self   TAB HITRAN AFGL FIT.npz OUT.pkl i/n   checks of the code against itself (cut, grid, layers, tables)
     .rrtmg/bin/python tools/lbl_check.py circ   TAB HITRAN CIRC OUT.pkl [CKD.nc]   CIRC cases 1-5 (LBLRTM, Oreopoulos et al. 2012)
     .rrtmg/bin/python tools/lbl_check.py ckd    TAB HITRAN AFGL OUT.pkl CKD.nc     the moist ones again with another version of the vapour continuum
+    .rrtmg/bin/python tools/lbl_check.py again  TAB HITRAN AFGL OLD.pkl OUT.pkl i/n   the columns of `rrtmg` with new tables (RRTMG's numbers taken from OLD.pkl)
     .rrtmg/bin/python tools/lbl_check.py rfmip  TAB HITRAN IN.nc OUT.pkl i/n       100 RFMIP columns (Pincus et al. 2020)
 """
 import pathlib, pickle, re, sys, warnings
@@ -94,6 +95,23 @@ def part_ckd(tab, hit, atm, out, ckd):
         res.append(dict(name=n, lev=(f["up"], f["dn"], f["olr"], f["dns"])))
         print(n, "OLR %.2f down %.2f" % (f["up"][0], f["dn"][-1]), flush=True)
     pickle.dump(res, open(out, "wb"))
+
+
+def part_again(tab, hit, atm, old, out, i, n):
+    from lbl_columns import Columns
+    R = Columns(tab, hit, pathlib.Path(hit).parent / "judge/ckd411/a.nc")
+    res = []
+    for r in pickle.load(open(old, "rb"))[i::n]:
+        v = {f"c{x}": dict(co2=x * 1e-6) for x in (400, 800, 1600)} | {"c400_411": dict(co2=4e-4, ckd="411")}
+        f = R.run(r["ph"], r["t"], r["q"], r["ts"], G, v, tl=edges(r["ph"], r["t"], r["ts"]))
+        for s in ("iso", "lev"):
+            for x in (400, 800, 1600):
+                r["old", s, x] = r[s, x]
+                r[s, x] = f[f"c{x}_{s}"][0], f[f"c{x}_{s}"][1]
+            r[s + "411"] = f[f"c400_411_{s}"][0], f[f"c400_411_{s}"][1]
+        res.append(r)
+        pickle.dump(res, open(out, "wb"))
+        print(r["name"], *("%s OLR %+.2f down %+.2f" % (s, r["lev", 400][0][0] - o[0][0], r["lev", 400][1][-1] - o[1][-1]) for s, o in (("new-old", r["old", "lev", 400]), ("new-RRTMG", r["rr", 400]))), flush=True)
 
 
 def heat(ph, net):
@@ -243,6 +261,8 @@ if __name__ == "__main__":
     a = sys.argv[2:]
     if sys.argv[1] == "rrtmg":
         part_rrtmg(a[0], a[1], a[2], a[4])
+    elif sys.argv[1] == "again":
+        part_again(*a[:5], *map(int, a[5].split("/")))
     elif sys.argv[1] == "ckd":
         part_ckd(*a)
     elif sys.argv[1] == "circ":
