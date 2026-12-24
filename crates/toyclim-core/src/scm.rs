@@ -609,4 +609,6 @@ mod tests_ocean_roughness;
 #[cfg(test)]
 mod tests_rain_bursts;
 #[cfg(test)]
+mod tests_time_step;
+#[cfg(test)]
 mod vegetation_tests;

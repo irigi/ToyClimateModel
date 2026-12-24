@@ -8,9 +8,9 @@ run.** Nothing is tuned, no default changes. The frozen gate Earth (T42, prescri
 |---|---|---|
 | 0 | nothing: the frozen gate Earth, year 7 (`tcm-wt-maps/out/q141/year`) | – |
 | 1 | sea: `ocean_scalar_roughness = "smooth"` (#161) | step 0 |
-| 2 | heat radiation: `lw_form = "few_band"`, if it passes its rule | step 1 |
+| 2 | heat radiation: `lw_form = "few_band"`, if it passes its rule; *amended 2026-12-24 (owner, through the advisor; before the judging):* also if parts 1–3 are met and part 4 is missed only where the high air holds more than 8 mg/kg of vapour, then as "not passed: part 4 missed in wet high air", off by default | step 1 |
 | 3a, 3b | each of the two rain forms, singly, on step 2 | step 2 |
-| 4 | ice sheets and open snow smooth (question 275 (b), owner, 2026-12-24); snow under forest unchanged | the step it is set on: named before its start |
+| 4 | ice sheets and open snow smooth (question 275 (b), owner, 2026-12-24); snow under forest unchanged, ground without trees inside forest cells does change; taken as "not passed" (C1; question 286) | the step it is set on: named before its start |
 
 **Changed on 2026-12-24 (owner):** the first order was radiation, sea, land, rain. The sea comes first because it is ready and the radiation is
 not; the owner does not want the ladder to wait. The land step is dropped: the soil repair did not pass its column rule. Each step is
@@ -28,6 +28,7 @@ beforehand (section 4) is a finding beyond one range already. The land's soil wa
 **Step 1, entered before the start (2026-12-24):** binary from commit 2f0b206c6131 (model code identical to main 847eb37), sha256 7762c585cbe85353f8472ddbe8cae5781e60106a7c47842548a7638ff1e6c133. Key off: three days
 bitwise equal to the control's binary in every array, table and restart. Case `cases/bench/ladder/gate_sea_t42.toml` (branch `ladder-sea`, ab4b436): the control's case but for the key, the length and the two windows on year 8.
 Script `tools/ladder_sheet.py`, ranges `docs/plans/earth-ladder-ranges.json`, both committed there before the start. Time limit 14 h (estimate 4.7 to 7.8 h).
+**Output added from step 2 on (2026-12-24, before step 2):** the wind `u` in the snapshots, so that the depth of the mixed layer can be computed in the model and in ERA5 by the same definition (bulk Richardson number 0.25; question 284). Output only.
 **Rows without a known range** (surface heat split, net heat into the sea, stations, 10 m state, storms: single years never saved them): the change is given beside the difference of the two equal years the script prints, as
 information; the words "marginal" and "finding" are not used for them, except that the predicted rows of section 4 are read by r.
 
@@ -85,4 +86,7 @@ The construction of "Question 142 (ii)" (docs/progress.md) stays word for word; 
 - If E is smaller than twice the chance error of the difference, there is nothing left to judge: "not judgeable on this control".
 Three years as before, year 7 discarded, years 8 and 9 read, with the record |ln(rain / GPCP)| beside the verdict. Step 2 is therefore run once over years 7 to 9: year 8 is read against step 1 (section 2), years 8 and 9 are the control of step 3. The numbers are written down before
 the runs of step 3 start.
+**Condition on both verdicts (added 2026-12-24, before step 2; questions 278, 285):** both forms are judged on convective rain that falls in showers of one or two steps (3-D: about 86 % of the convective rain, 45–50 % in a single step; in the column all of it, a nearly fixed number of steps apart), with 85–89 % of the tropical sea rain
+from the large-scale scheme. The rate while it showers is the same at half the step (3-D: 63 against 61 mm/day), so the forms are not read again at 7.5 min; the *amount* of convective rain over the tropical sea is not (0.60 against 0.39 mm/day). If the convection is ever repaired, both forms, and the earlier "main cause" of the first form, are judged again.
+**Absolute rows at the top of the atmosphere are valid for the 15 min step only** (outgoing longwave matches CERES at 15 min); differences between steps of the ladder are not affected.
 If the radiation does not pass, there is no step 2; then, and only on the owner's word, the rain forms are judged on step 1 by this same construction.
