@@ -12574,6 +12574,20 @@ A reading; no scheme, constant or default changed. Method and limits were commit
 **In plain words:** the model's shower clouds switch on when the air near the ground is humid enough, rain for one time step, and by that switch themselves off. How often it showers therefore depends on the length of the time step. On the full globe the showers do the same, but they bring only a tenth of the tropical sea rain.
 Whether the total rain changes with the time step stays open: a first short test hinted at 9 % less with a shorter step, a longer one shows no difference, but could miss one of up to 9 %. The heat radiated to space over the tropical sea does change, by about 4 W m⁻². Runs with the same time step can still be compared with each other.
 
+## 2026-12-24 (convection-switch) — Two switches stop the convection, neither as its source recommends; no common origin found (question 289; branch `convection-switch`)
+
+A reading: code, records, papers. Nothing run, nothing changed, nothing proposed. All tables: `docs/plans/convection-switch.md`.
+
+- **No or negative rain:** Frierson (2007, doi:10.1175/JAS3935.1, sect. 2c) goes on with a mixing that does not rain; to do nothing is his simplest comparison case. Our default does nothing (owner, 2026-11-22, because the Hadley cell collapsed over a prescribed sea; SPEC.md §9.4.4 gap still open).
+- **Humidity trigger (85 %):** not in Frierson. It is SPEEDY's switch (eq. 8) without SPEEDY's strength (eqs. 12–13), which goes to zero at the threshold. Ours starts at full strength and dries away from the threshold. Built to cure dry winter sea air (it did not), switched on later for the cloud rows.
+- **Common origin of the known limitations: not supported.** One-step showers and the cloud made from them: the trigger (shown in the column only). Missing shallow cumulus: the first switch. Air too dry at 10 m: neither, it was there before the trigger, and the paper's mixing would dry it further. Too moist at 850 hPa: the trigger a little (−1 of 18 points at 0.80). Storm index: open.
+- **Convective cloud elsewhere:** the source of our logarithm (Slingo 1987) uses rain averaged over 3 h; we use one step. The Met Office (GA8, doi:10.5194/gmd-19-1473-2026) describes an on-off fault of the same kind, gave up the logarithm partly for that reason and smooths the heating over 45 min.
+- **Cheapest test, not run:** the BOMEX column and the shower column, the two switches changed one at a time, noting which one acts. Expected (a guess): each fault answers to its own switch.
+- **Citation slip, not changed:** `docs/tuning.md`, row 2026-11-21, names `f07b.pdf`; Frierson's convection paper is `f07a.pdf`.
+
+**In plain words.** The model's showers stop for two reasons. One is a humidity limit borrowed from another model, but without the part that lets the rain fade in gently; so it rains hard for one step and then not at all. The other is that where a shower would bring no rain, the model does nothing, while the paper it follows still stirs the air.
+These are two gaps, not one. They explain the flickering showers and the missing fair-weather clouds. They do not explain why the air just above the sea is too dry.
+
 ## Open questions for the owner
 
 **Radiation less often than every step (2026-12-24, `radiation-interval`; plan `docs/plans/radiation-interval.md`; answers to 243b):**
