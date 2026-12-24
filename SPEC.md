@@ -853,8 +853,7 @@ gravity = 9.80616
 rotation_period = "23.9345h"   # sidereal; used only when spin = "free"; negative = retrograde
 
 [atmosphere]
-surface_pressure = 1.0e5       # pressure at height zero [Pa], vapour included; high ground displaces air (288 K), so the
-                               # global mean is lower (Earth: 975 hPa of 1000); without relief it is the global mean
+surface_pressure = 1.0e5       # global-mean dry surface pressure [Pa]
 composition = { N2 = 0.7808, O2 = 0.2095, Ar = 0.0093, CO2 = 400e-6 }   # volume fractions
 # R_d and c_p are computed from the mix; explicit gas_constant / cp override them.
 

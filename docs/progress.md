@@ -12712,7 +12712,7 @@ Whether the total rain changes with the time step stays open: a first short test
 2. **Ladder step 2 with a missed part 4: yes, on a condition.** Parts 1–3 met and part 4 missed only above 8 mg/kg of vapour: the step is taken as "not passed: part 4 missed in wet high air", off by default. Otherwise no step, back to the owner in person.
 3. **286 (1): yes,** the smooth snow option may take its Earth year (step 4) as "not passed", C1's cause on record. Cells with forest change through their ground without trees (trial +1.9 W m⁻²); "snow under forest stays as it is" is read as "under the trees". The owner is told this once more, in case they meant the whole cell.
 4. **286 (2): yes,** B2 reads "same roughness and same exchange coefficient at given air; bitwise where no open snowy land is in the cell"; marked as reworded after the result, old wording and numbers kept beside it.
-5. **288: yes,** SPEC.md's description of `surface_pressure` is corrected to what the code does, no number changed. For the tuning's list: Earth's air mass (975 hPa left of 1000 at height zero, vapour included) against the observed value.
+5. **288: yes,** SPEC.md's description of `surface_pressure` is corrected to what the code does, no number changed. *The change is a PR of its own (`spec-surface-pressure`): the merger session has the owner's direct instruction to ask them before a merge that touches SPEC.md, and does so.* For the tuning's list: Earth's air mass (975 hPa left of 1000 at height zero, vapour included) against the observed value.
 
 ## 2026-12-24 (time-step-convergence) — Does the column converge as the time step shrinks? Without clouds nearly, with clouds not proven; the showers never (question 285; branch `time-step-convergence`)
 
@@ -12734,7 +12734,7 @@ The clouds of these showers blink on and off with them. How the clouds would loo
 ## Open questions for the owner
 
 288. **The model's air has 1 % less mass than the Earth's: mean surface pressure 975 hPa, ERA5 986** (open; found in question 284, 2026-12-24; nothing changed).
-     **Decided 2026-12-24 (owner, through the advisor; entry (52)): (a), the description in SPEC.md is corrected, no number changed.** The pressure itself goes on the list for the tuning.
+     **Decided 2026-12-24 (owner, through the advisor; entry (52)): (a), correct the description in SPEC.md, no number changed; own PR, merged after the owner's yes to the merger session.** The pressure itself goes on the list for the tuning.
      - *Where the 25 hPa go:* yes, `surface_pressure` is put at height zero and the mountains take air away. `primitive/setup.rs` starts with p_s = p₀ · exp(−gz/(R · 288 K)) and holds that mass for the whole run (`fix_mass`). With the model's own relief (mean height 235 m) the formula gives 974.548 hPa; the saved mean is 974.548. All of it is explained.
      - *Is it said anywhere?* Only in a comment in the code ("hydrostatic initial surface pressure over the mountains"), since 2026-11-04. SPEC.md §9 says "global-mean **dry** surface pressure", and no word was found in SPEC.md, `docs/design-decisions.md` or the progress files. The value is neither: with mountains it is the pressure at height zero, and the mass held fixed contains the vapour (2.3 hPa).
      - *Kind:* the formula is intended, its meaning is documented wrongly: **a slip in the description, and a limitation for Earth.** Besides, 1000 hPa is a round number: to reach ERA5's 986 with this formula, Earth's cases would need about 1011 hPa.
