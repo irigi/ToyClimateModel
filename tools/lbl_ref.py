@@ -84,6 +84,18 @@ class Gas:
         return np.maximum(k + np.interp(nu, co, kc), 1e-40)
 
 
+    def wing(self, nu, t, p, cut=25.0, far=500.0):
+        """What the lines add between `cut` and `far` from their centres (Lorentz, on a 1 cm-1 grid)."""
+        n0, s0, ga, gs, el, na, de, m = self.ln.T
+        s = s0 * np.interp(296.0, *self.q) / np.interp(t, *self.q) * np.exp(-C2 * el * (1 / t - 1 / 296.0)) * -np.expm1(-C2 * n0 / t) / -np.expm1(-C2 * n0 / 296.0)
+        a = s * ga * p / 101325.0 * (296.0 / t) ** na / np.pi
+        x = np.arange(np.floor(nu[0]), np.ceil(nu[-1]) + 1)
+        h = np.arange(0.5, 3100)
+        b = np.bincount(n0.astype(int), a, h.size)  # strengths summed in 1 cm-1 bins: exact enough 25 cm-1 away
+        d = np.abs(x[:, None] - h)
+        return np.interp(nu, x, ((d > cut) & (d <= far)) / d**2 @ b)
+
+
 def table(hitran, out, i=0, n=1):
     out = pathlib.Path(out)
     out.mkdir(exist_ok=True, parents=True)
@@ -123,7 +135,7 @@ def interp_t(ts, k, t):
 
 
 class Ref:
-    """fine: factor on the grid step and cut_co2: only with direct=True (absorption computed at each layer's own state). ckd: another version of the MT_CKD file."""
+    """cut_co2: where the CO2 lines end, 25 cm-1 or more. fine: factor on the grid step, only with direct=True (absorption computed at each layer's own state). ckd: another version of the MT_CKD file."""
 
     def __init__(self, tab, hitran, direct=False, fine=1.0, cut_co2=25.0, ckd=None):
         import netCDF4
@@ -133,6 +145,7 @@ class Ref:
         self.tab = pathlib.Path(tab) if tab else None
         self.K = {} if direct else {f.stem: np.load(f, mmap_mode="r") for f in self.tab.glob("*.npy")}
         self.G = {g: Gas(hitran, g) for g in "hc"} if direct else None
+        self.W = Gas(hitran, "c") if cut_co2 > 25 and not direct else None
         d = netCDF4.Dataset(ckd or next(h.glob("ckd/*/data/*.nc")))
         self.w, self.ckd = np.asarray(d["wavenumbers"][:], float), [np.asarray(d[x][:], float) for x in ("self_absco_ref", "for_absco_ref", "self_texp")]
         rot, fun = read_cia(h / "N2-N2_2021.cia")
@@ -154,11 +167,13 @@ class Ref:
         def at(z, i0, j):
             y = np.clip(np.log(p / PN[0]) / np.log(1.42), i0, len(PN) - 1.0001) - i0
             i, r = int(y), y - int(y)
-            m = self.K[f"{g}{s}_{j}_{z}"]
+            m = self.K[f"{g}{s}_{j}_{z}"]  # ln k
             return (1 - r) * m[i, sl] + r * m[i + 1, sl]
         def both(z, i0):
             return np.exp((1 - f) * at(z, i0, j) + f * at(z, i0, j + 1))
         k = both(0, 0)
+        if g == "c" and self.cut > 25:
+            k = k + self.W.wing(self.nu[s][sl], t, p, 25.0, self.cut)
         if x > 1e-5 and p > PN[PS0] and not (g == "h" and TN[j] < 230):
             k += (both(1, PS0) - k) * (x / XS)
         return k

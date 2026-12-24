@@ -137,7 +137,8 @@ def part_self(tab, hit, atm, fit, out, i, n):
         C.append((nm, ph, t, q * (prof[2].max() > 1e-9), ts, G, tr))
     few = [c[0] for c in C[::3]]  # the direct computation takes minutes a column: every third only
     T = Ref(tab, hit)
-    D = {"direct": Ref(None, hit, True), "nocut": Ref(None, hit, True, cut_co2=500.0), "half": Ref(None, hit, True, fine=0.5)}
+    N = Ref(tab, hit, cut_co2=500.0)
+    D = {"direct": Ref(None, hit, True), "half": Ref(None, hit, True, fine=0.5)}
     res = []
     for nm, ph, t, q, ts, g, tr in sorted(C, key=lambda c: c[0] not in few)[i::n]:
         r = dict(name=nm, ph=ph, t=t, q=q, ts=ts, g=g, trop=tr, pw=(q * np.diff(ph)).sum() / g)
@@ -153,6 +154,8 @@ def part_self(tab, hit, atm, fit, out, i, n):
             r["table", co2] = f["up"], f["dn"]
             f = T.fluxes(p2, t2, q2, ts, co2 * 1e-6, g)
             r["layers", co2] = f["up"][::2], f["dn"][::2]
+            f = N.fluxes(ph, t, q, ts, co2 * 1e-6, g)
+            r["nocut", co2] = f["up"], f["dn"]
         for k, R in D.items() if nm in few else ():
             for co2 in (400, 800):
                 f = R.fluxes(ph, t, q, ts, co2 * 1e-6, g)

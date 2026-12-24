@@ -1,7 +1,7 @@
 # Repair of the longwave in dry air and under more CO₂: proposal and pass rule
 
 Stage 1, line 1 (owner's decision of 2026-12-24, entry "(24)"). Written 2026-12-24 on branch `lw-dry-repair`, **before any form was
-built, fitted or compared with a reference**. Nothing in the model, a default, a criterion, SPEC.md or `docs/tuning.md` is changed.
+built, fitted or compared with a reference**. Amended the same day: **section 10 holds where it differs from sections 2–6.** Nothing in the model, a default, a criterion, SPEC.md or `docs/tuning.md` is changed.
 Paths are under `crates/toyclim-core/src/` unless they start with another folder.
 
 Marks: **[owner]** = one of the owner's four parts, the core of the rule. **[added]** = an addition (advisor or worker).
@@ -266,7 +266,7 @@ No GPL source was opened. PDFs are in `ToyClimateModel/out/papers` (git-ignored)
 
 ## 9. Repair and error of the line-by-line code (partial go of 2026-12-24): plan, written before any number
 
-Only section 5, steps 1 and 2. Nothing is fitted, nothing built in Rust, no scheme of ours is scored. `held` and `earth` are not opened.
+Only section 5, steps 1 and 2. Nothing is fitted, nothing built in Rust, no scheme of ours is scored. No flux is computed for `held` or `earth`.
 New code: `tools/lbl_ref.py`. The older `lbl_dry.py` and `lbl_moist.py` stay as they are, so the numbers of 23 December can be repeated.
 
 **Columns of this check** (all on L26, gases N₂, CO₂, H₂O):
@@ -307,3 +307,168 @@ If a gap stays, it is split by RRTMG's 16 bands: OLR by its own band output, the
 - **Counts as agreeing:** the same numbers as in the table above (OLR ± 2, down ± 3 W m⁻², forcing ± 0.25 per doubling), on the mean.
 - **How independent are they?** Not fully. RRTMG was built from LBLRTM, and LBLRTM, RRTMG and our code all use a version of the MT_CKD vapour
   continuum. RFMIP has several codes by other groups. A common error of the continuum would not be seen by any of them.
+
+### 9.2 Results (2026-12-24)
+
+**In short:** the repaired code is sound. The old moist gap is not an error of it: the published vapour continuum was revised in December 2023,
+and RRTMG still has the older one. The dry gap comes from how RRTMG treats oxygen and nitrogen. Both causes were tested, not only guessed.
+
+**Line-by-line − RRTMG** (19 columns; temperature varying inside the layers in both; RRTMG as our tools run it, with 21 % O₂; mean / rms / largest):
+
+| | dry (5) | between (2) | moist, 3–20 kg m⁻² (6) | moist, ≥ 20 (6) | all moist (12) | closed? |
+|---|---|---|---|---|---|---|
+| OLR [W m⁻²] | +1.7 / 1.8 / 2.6 | +0.7 / 0.7 / 0.9 | +0.6 / 1.0 / 2.3 | +0.9 / 1.3 / 2.5 | +0.8 / 1.1 / 2.5 | yes |
+| down at the ground | −2.0 / 2.0 / 2.2 | +0.7 / 0.9 / 1.2 | −0.8 / 1.5 / 3.4 | **−3.4** / 3.7 / 4.7 | −2.1 / 2.8 / 4.7 | yes by the rule, but not from 20 kg m⁻² on |
+| forcing top, 400 → 800 | **−0.28** / 0.30 | −0.08 / 0.09 | | | **−0.30** / 0.33 | **no**, mean (limit 0.25) |
+| forcing top, 400 → 1600, per doubling | **−0.36 / 0.38** | −0.09 / 0.10 | | | **−0.36 / 0.39** | **no** |
+| forcing tropopause, 400 → 800 | −0.23 / 0.26 | −0.08 / 0.08 | | | −0.23 / 0.26 | yes |
+| forcing tropopause, 400 → 1600, per doubling | **−0.30** / 0.33 | −0.06 / 0.07 | | | **−0.27** / 0.30 | **no**, mean |
+| cooling above 50 hPa [K/day] | +0.04 / 0.06 | −0.02 / 0.05 | | | −0.01 / 0.08 | yes |
+
+**The moist gap: my expectation was wrong.** Layer treatment explains little: with layers split in four, 4.6 of the 5.7 W m⁻² (tropical
+atmosphere) remain. By band the gap sits only in 700–1180 cm⁻¹, the window. The same code with the last continuum before the revision (MT_CKD 4.1.1
+instead of 4.3, one file exchanged):
+
+| down at the ground, ours − other | MT_CKD 4.3 | MT_CKD 4.1.1 |
+|---|---|---|
+| RRTMG, 3–20 / ≥ 20 kg m⁻² | −0.8 / −3.4 | −0.2 / +0.7 |
+| RRTMG, all moist: mean / rms | −2.1 / 2.8 | +0.2 / 0.7 |
+| LBLRTM 11.1, CIRC cases 1–5 (12, 49, 23, 3, 3 kg m⁻²) | −0.2, **−5.1**, −2.3, +0.9, +0.6 | +0.2, +0.5, +0.4, +0.6, +0.3 |
+
+Mlawer et al. (2024), doi:10.1029/2024JD041366, opened: the revision rests on measured radiance at two sites. It lowers the downward flux in moist
+air by about 4.5 W m⁻² and raises OLR by about 0.6. Ours: −5.2 and +0.7 in the tropical atmosphere. They call the vapour–air part
+of the new window values considerably uncertain (possible influence of aerosol).
+
+**The dry gap** is a sum of terms with opposite signs, all at places without CO₂ (down at the ground, five columns):
+- 1480–1800 cm⁻¹: −1.2 to −2.9. RRTMG has O₂ there, our air has none. **The tools always give RRTMG 21 % O₂**, so "N₂, CO₂, H₂O only" was not
+  true for the RRTMG side. In moist air it does not matter (0.02).
+- 350–500 cm⁻¹: +1.6 to +2.5. RRTMG has no N₂–N₂ beyond 350 cm⁻¹.
+- 10–350 cm⁻¹: −1.5 to −2.2, although our air has more N₂ (100 against 79 %). A mean absorption for the whole band, instead of the true spectrum, would
+  give about 12 to 14 more. RRTMG lies in between, so I think it averages in part; that is not proven.
+- With O₂ set to zero RRTMG takes the rest as N₂ and moves further off (down −5.7). **RRTMG is no judge of dry air without oxygen**; here
+  the line-by-line code stands alone, as settled before.
+
+**Forcing against the independent codes** (RFMIP, 100 columns; RRTMG in all, ours in 36 drawn at random, their mean difference carried over; before the
+run I had meant to compute all 100, which would have taken 3 hours):
+
+| | six codes, range | RRTMG | ours | ours − their mean |
+|---|---|---|---|---|
+| OLR, present day | 261.9–264.0 | 263.9 | 264.6 | +1.6 |
+| down at the ground | 315.0–316.2 | 315.1 | 311.9 | **−3.6** (continuum, older in all of them) |
+| 2 × CO₂, top | 1.37–1.42 | 1.47 | 1.31 | −0.09 |
+| 4 × CO₂, top | 4.03–4.19 | 4.40 | 3.76 | −0.37 (−0.18 per doubling) |
+| 2 × / 4 × CO₂, ground | 1.04–1.07 / 3.28–3.37 | 1.13 / 3.77 | 1.09 / 3.45 | +0.04 / +0.12 |
+
+So on forcing RRTMG is a little high and ours a little low. Against the independent codes ours is closed (± 0.25 per doubling).
+CIRC, CO₂ doubled (cases 4 → 5): top 1.45 against 1.33 of LBLRTM; near 264 hPa 4.37 against 4.28. The effect of the other gases was taken
+from RRTMG, so its error is in these numbers.
+
+**The code against itself** (`fit` every 5th column and the standard atmospheres, 31 columns; the direct computation takes 14 minutes a column, so it ran on 11, not on all as
+planned; the wings beyond 25 cm⁻¹ were added on a 1 cm⁻¹ grid, checked against the full sum to 0.02 %). Largest change:
+- tables against direct absorption: 0.17 (OLR) and 0.02 W m⁻² (down); grid halved: below 0.01;
+- layers doubled: 1.2 W m⁻² (both), forcing 0.16, cooling above 50 hPa 0.8 K/day in single moist-column layers (rms 0.2);
+- **CO₂ line wings not cut at 25 cm⁻¹** (mean over columns; the 3-bar largest in brackets):
+
+| surface pressure | OLR | down | forcing top, 400 → 800 | tropopause |
+|---|---|---|---|---|
+| 0.3 bar (7) | −0.4 | +0.7 | +0.3 | +0.3 |
+| 1 bar (17) | −2.7 | +5.3 | +1.8 | +2.0 |
+| 3 bar (7) | −12 (24) | +20 (41) | +6.2 (11.6) | +7.7 (11.1) |
+
+  Uncut wings are an upper bound, and at 1 bar the independent codes rule them out: with them the forcing would be about 1.8 too high, without them it is
+  0.1–0.2 too low. So the truth lies at about 5–10 % of the uncut effect. **At 3 bar no judge exists.** The same 10 % there gives about 1.2 (OLR), 2 (down) and
+  0.6–0.8 W m⁻² per doubling. That is an estimate by scaling, not a measurement.
+
+**Error of the reference per domain** (the largest of all checks; for the limits "cannot be judged"):
+
+
+| domain | OLR | down | forcing per doubling | cooling > 50 hPa [K/day] | from |
+|---|---|---|---|---|---|
+| dry, ≤ 1 bar | 2 | 5 | 0.3 | 0.1 | settled values kept; RRTMG +1.7 / −2.0 (−5.7 without O₂) |
+| between, ≤ 1 bar | 1 | 1 | 0.2 | 0.1 | RRTMG; six codes for the forcing |
+| moist < 20 kg m⁻², ≤ 1 bar | 1 | 1.5 | 0.3 | 0.1 | RRTMG |
+| moist ≥ 20, ≤ 1 bar, the continuum once chosen | 1 | 1 | 0.3 | 0.1 | RRTMG and LBLRTM with the same continuum |
+| the same, the choice itself | + 1 | + 5 | – | – | MT_CKD 4.3 against 4.1.1 |
+| 3 bar | 2 | 5 | **0.8** | 0.1 | wings, by scaling |
+
+(rms or mean, whichever is larger, rounded up; layers of the reference taken as the solver has them.) At 3 bar the forcing error is above the limit of part 3 (± 0.5): those
+rows will be "cannot be judged". By surface pressure alone (nothing else of the judging sets was looked at) 108 of the 400 columns in the required range lie above
+1.1 bar and 67 above 1.5 bar: under a third, so part 3 stays judgeable as a whole.
+
+**Consequences, for the coordinator before the fit:**
+1. **Which continuum (question 242b).** Proposed: MT_CKD 4.3 for the new form. Today's constants were fitted to the older one. In "no worse than today" each scheme
+   should therefore be judged against the reference with **its own** continuum: the new one against 4.3, today's against 4.1.1. Otherwise today's scheme
+   would carry about 3–5 W m⁻² it is not to blame for, and the new one would win too easily.
+2. **The 3 W m⁻² clause of the ruling.** The gap stays above 3 in columns with 20 kg m⁻² or more, but its cause is known and it closes with the
+   older continuum. Whether the clause still applies is the coordinator's decision.
+3. **Layers (question 242c).** Our solver takes each layer at one temperature. On 26 layers that alone is +1.0 (OLR) and −0.6 (down) in moist air, and up to
+   0.8 K/day in single layers above 50 hPa. Proposed: fit and judge against the line-by-line code with the **same** one-temperature layers; otherwise
+   constants of gases would absorb an error of the solver. That error is then named apart.
+4. **For Earth, later:** the new continuum lets moist air send about 5 W m⁻² less to a tropical sea. That is part of what a switch would change.
+5. **3 bar and CO₂ forcing.** Judge part 3 up to about 1 bar and only report 3 bar? That narrows a part of the owner's rule and is not mine to decide (question 245b).
+6. **Oxygen** absorbs near 1550 cm⁻¹; in air without vapour that is about 2–3 W m⁻² at the ground. Neither form has it. Named as missing, like ozone's rest.
+
+**Cost, better figure from records** (no build): idle machine, gate Earth: 49.3 ms per step with 3 longwave terms, 58.4 with 5, the latter with aerosol too. So at
+most 4.5 ms per term and step, and the work is linear in the number of terms. **22 terms: about × 2.7 per step at most.** (Section 2 said × 1.8 for 14; by this figure it is × 2.0.)
+To be measured on a quiet machine once it exists. Reference columns: about 5 s each on the finer grid, so 7000 take 10 core hours, 2.5–3 h on 4
+threads; no new tables (4.4 GB, remade in 15 minutes).
+
+## 10. Amendment after the rulings on questions 242–246 (coordinator, 2026-12-24)
+
+Written before any fit. Where it differs from sections 2–6, **this section holds**. The fit needs the coordinator's go. The Rust key needs
+the owner's word.
+
+### 10.1 The form: c1 with computed strengths in the CO₂ band (question 243)
+- Five intervals cover 500–850 cm⁻¹: 500–580, 580–630, 630–700, 700–760, 760–850. The three inner ones get **3** absorption strengths each, the
+  two outer ones **2**. The nine other intervals keep one. **22 terms** (limit 24).
+- **How a strength is computed.** For one interval, CO₂ alone in N₂ at 400 ppm:
+  1. The spectrum is computed line by line at the class's reference state (table), 0.0005 cm⁻¹ grid.
+  2. The wavenumbers are sorted by their absorption at 100 hPa and 230 K. The class limits are fixed shares of the interval.
+  3. A class's strength is the geometric mean of the absorption over its wavenumbers. Its Planck share is its share of the interval.
+
+  | class | share: 3 classes | share: 2 classes | reference state | after |
+  |---|---|---|---|---|
+  | weak (between the lines, wings) | 0.60 | 0.80 | 300 hPa, 250 K | Chou et al. 2001, Table 3: 300 hPa in the wings |
+  | middle | 0.30 | – | 100 hPa, 230 K | between the two; mine |
+  | strong (line centres) | 0.10 | 0.20 | 30 hPa, 230 K | Chou et al. 2001, Table 3: 30 hPa in the centre; temperature mine |
+
+- **Scaling with pressure and temperature:** κ = κ_ref (p/p_ref)^m exp[α(T − T_ref) + β(T − T_ref)²]. m, α and β are computed too: m from the same
+  mean at p_ref/3 and 3 p_ref, α and β from T_ref ± 40 K. No floor p_D is needed: where molecular motion sets the width, m comes out near 0.
+- The sorting assumes that the same wavenumbers are strong at every height. That is the usual assumption of such schemes and its known weakness.
+- In the 850–1250 cm⁻¹ intervals the weak CO₂ bands get one computed strength each, by the same recipe at 500 hPa and 260 K.
+- **Vapour in 500–850 cm⁻¹** has one strength per interval, the same in all classes: lines of vapour and CO₂ are taken as unrelated.
+
+**Fitted constants: 9** instead of 14 (today's form: 16): κ_rot, κ_vr, l_rot, l_vr1, l_vr2, κ_cont1, κ_cont2, σ, and one temperature factor of
+the vapour lines. All concern vapour. κ₀, l, the weak CO₂ term, the CO₂ temperature factor and p_D are gone. **No CO₂ constant is fitted:** the
+forcing and the high cooling (parts 3 and 4) become a real test and not a target of the fit in dry air.
+
+**Tries:** at most **3 fit rounds and one judging in all.** The old fallback (c2-small) is used up by this change. If the form fails, it ends,
+and the owner is told; what is left then is the paused table scheme, by the owner's word.
+The recipe above may not be changed after the first fit round either. *Allowed before round 1:* comparing the CO₂ terms alone with the line-by-line
+code in dry `fit` columns, to find errors in the arithmetic.
+
+### 10.2 CH₄ and N₂O
+- Terms of their own, amounts as inputs `ch4_ppm`, `n2o_ppm`, **zero unless a case sets them**.
+- They act inside existing intervals (N₂O 500–630 and 1080–1450, CH₄ 1080–1450 cm⁻¹). No new interval, no fitted constant, no fit round.
+- One computed strength per gas and interval: the one that gives the line-by-line mean transmission of the interval at 1.9 ppm CH₄ and 0.33 ppm N₂O
+  through one Earth atmosphere, scaled linearly with pressure. It is right near these amounts; for 10 × more it absorbs too much. That goes into the stated range.
+- **Judged as an addition:** their joint effect on the `earth` columns within 1 W m⁻² or 30 % of the reference's, whichever is larger, at the top and at
+  the ground. A miss is named; it is no failure.
+- **Fairness:** where the reference has these gases, the new scheme is judged with them switched on, and today's too as it is (it has them baked in).
+  This replaces "the new one without" in section 3. The line lists of CH₄ and N₂O still have to be fetched from HITRAN.
+
+### 10.3 Changes to the pass rule
+- **"Cannot be judged"** counts neither for nor against, and is named. If more than **a third of the columns** of one of the owner's parts cannot be
+  judged, that part is "not judged", and the verdict goes to the owner as "passed where it could be judged". This replaces "undecided is not a pass".
+- **Gravity** enters the form only through the mass of a layer, Δp/g (and with it the amounts of every gas). So no fit column needs another gravity;
+  the exact test with twice the gravity (section 4) checks it.
+- **Part 3 bounds the stratosphere too:** the change of the air above the tropopause is the difference of its two levels. With both means within
+  ± 0.5 W m⁻² it is right within about 1 W m⁻². Today that air loses 8.4 W m⁻² per doubling (4.3 − 12.7), the reference 1.9 (3.4 − 5.3).
+- **Questions 244 and 245:** as proposed. **Question 246** goes to the owner.
+- **Radiation interval** (radiation less often than each step): not part of this repair. Separate numerical question **243b**.
+
+### 10.4 Draft of the option line for SPEC.md §9.4.1 (not put in; the owner decides)
+> - Longwave option `[radiation] lw_form = "few_band"` (default `"semigray"`): 14 wavenumber intervals after Williams (2026), with two or three
+>   absorption strengths in each of the five intervals of the 15 µm band, computed from line-by-line spectra (scaling after Chou et al. 2001).
+>   Vapour, CO₂, N₂–N₂, and CH₄ and N₂O if given, each absorb only where they absorb; no constant without a named gas. Judged by
+>   `docs/plans/lw-dry-repair.md`, sections 4 and 10.

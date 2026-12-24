@@ -11757,6 +11757,20 @@ Owner's decision of 2026-12-24, entry "(24)". Full text: [plans/lw-dry-repair.md
 *In plain words.* Our formula for heat radiation treats air like tinted glass with three shades. Real air is clear in some colours of heat light and opaque in others, and each gas has its own colours. We propose a formula in which every gas gets its own place, so that a gas that is absent no longer leaves a trace. We have written down, before trying it, which test atmospheres it must match and how closely, and how often we may try.
 We also found that the reference used for the old formula was itself stretched beyond its tables for thin warm air and for cold air, so a more exact calculation must replace it there.
 
+**Second part, 2026-12-24: the line-by-line reference repaired and its error measured; rulings on questions 242–246 worked into the plan — CHECKPOINT.** Plan, sections 9 and 10. **Nothing fitted, nothing built in Rust, no scheme of ours compared; no flux computed for `held` or `earth` (only their surface pressures counted).** Tools: `tools/lbl_ref.py`, `tools/lbl_check.py`.
+
+- **The moist gap is explained, and it is no error of the code.** The published vapour continuum was revised in December 2023 (MT_CKD 4.2; Mlawer et al. 2024, from measured radiance). RRTMG and the older judges have the older one. In air with 20 kg m⁻² or more our flux to the ground is 3.4 W m⁻² below RRTMG's; with the older continuum in the same code it is 0.7 above. Against LBLRTM (CIRC, 5 observed columns): mean −1.2 with the new, +0.4 with the old one. My guess before the numbers (layer treatment) was wrong: that is about 1 of 5.7 W m⁻².
+- **Moist air, line-by-line − RRTMG (12 columns):** OLR +0.8, down −2.1 W m⁻² (mean); closed by the rule written before. Cooling above 50 hPa: rms 0.08 K/day; closed.
+- **Dry air:** OLR +1.7, down −2.0 W m⁻². Behind it are larger terms of opposite sign: RRTMG was always run with 21 % O₂, which absorbs near 1550 cm⁻¹, and has no N₂–N₂ beyond 350 cm⁻¹. RRTMG cannot judge dry air without oxygen.
+- **CO₂ forcing:** against RRTMG not closed at the top (−0.28 to −0.36 W m⁻² per doubling, limit 0.25). Against six independent codes (RFMIP, 100 columns) closed: 1.31 against 1.40 for a doubling, 3.76 against 4.13 for four times. RRTMG is on the high side (1.47 and 4.40).
+- **The code against itself:** tables, grid and layers matter little (at most 0.2, 0.01 and 1.2 W m⁻²). Open is how far the CO₂ lines reach at 3 bar, where no other code can judge: I estimate 0.8 W m⁻² per doubling, more than the limit of part 3.
+- **Plan amended by the rulings:** 22 terms (limit 24); two or three computed absorption strengths in each CO₂ interval; 9 fitted constants instead of 14, none of them for CO₂; 3 fit rounds and one judging in all; CH₄ and N₂O as terms of their own; a line for SPEC.md drafted, not put in.
+- **Cost, better figure from old records:** at most 4.5 ms per longwave term and step on a 49 ms step, so 22 terms cost about × 2.7. More than the × 1.8 named before for 14 terms (which would be × 2.0).
+- **New for the coordinator:** 242b (which continuum), 242c (reference with the solver's layers), 245b (forcing at 3 bar), 243b (radiation less often).
+- **Not opened:** the text of Pincus et al. (2020); its data were.
+
+*In plain words.* To judge a new formula we need a yardstick. We rebuilt ours and compared it with several others. Where they differed, we found out why: scientists measured in 2023 that water vapour lets a bit more heat through in the clear colours than was thought. Our yardstick knows that, the older ones do not. With the old value put in, they agree within about one watt. The yardstick can be used, but it must be decided which value for the vapour counts, because it matters for wet, warm places. The new formula will also cost more time than first thought.
+
 ## Open questions for the owner
 
 **For the owner's decision of 26 December (coordinator, 2026-12-24; nothing of it is started):**
@@ -11801,6 +11815,7 @@ Latest ruling each; history in [open-questions.md](progress/open-questions.md), 
      **Ruled 2026-12-24 (coordinator): as proposed.**
 245. **Longwave repair: the range that must pass** (coordinator). **Proposed: 0.3–3 bar, 150–320 K, CO₂ 0–3200 ppm;** 0.1 bar, 10 bar and 1–10 % CO₂ are computed and join only if they pass by themselves; the scheme warns outside. SPEC.md P-5 reads 0.1–10 bar and 1 % CO₂ and is not changed; the scheme's own range may turn out narrower than P-5.
      **Ruled 2026-12-24 (coordinator): as proposed.**
+245b. **Longwave repair: the CO₂ forcing at 3 bar cannot be judged to 0.5 W m⁻².** (coordinator, perhaps the owner: it touches part 3 of the owner's rule; plan, section 9.2.) How far the CO₂ lines absorb from their centres is known at 1 bar from other codes, at 3 bar not. It concerns 67 (above 1.5 bar) to 108 (above 1.1 bar) of 400 columns, under a third. **Proposed: compute and report them, count them neither for nor against, and say so in the verdict;** no limit is loosened.
 246. **Longwave repair: if the owner's four parts pass and an addition fails, may the repair go to its Earth year?** (owner and coordinator.) **Proposed: no automatic step;** the key stays off and the case is brought with its numbers.
      **Ruled 2026-12-24 (coordinator): not automatically; the case goes to the owner.**
 
