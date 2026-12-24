@@ -61,7 +61,10 @@ def columns():
     h = h[:a] + ('[radiation]\nscheme = "gray"\ntau_eq = 8.4\ntau_pole = 2.2\nlatitude_dependence = true\nf_linear = 0.2\n'
                  'tau_sw = 0.08\nreflectance = 0.0\n\n[boundary_layer]\nscheme = "kprofile"\nz0_ocean = [5e-3, 1e-5]\n\n') + h[b:]
     h = sub(h, 'condensable = "water"', 'condensable = "water"\nsaturation = "liquid"')
-    return {"S1": s1 + clouds, "S2": sub(s1, sea, sea + "\nfixed = true") + clouds, "S3": s1, "D": dry, "H": h}
+    fixed = sub(s1, sea, sea + "\nfixed = true")
+    return {"S1": s1 + clouds, "S2": fixed + clouds, "S3": s1, "D": dry, "H": h,
+            "S4": sub(s1, "insolation = 340.25", "insolation = 280.0") + clouds, "S5": fixed,
+            "G": sub(h, "insolation = 650.0", "insolation = 325.0")}
 
 
 def days(d, col):
@@ -102,7 +105,7 @@ def write(what, d):
             else:
                 for dt, mode in CAUSE.values():
                     if not (col == "D" and any(x in mode for x in (CONV, COND, "cloud_rain"))) and not (
-                            col in ("S3", "H") and "cloud_rain" in mode):
+                            col in ("S3", "S5", "H", "G") and "cloud_rain" in mode):
                         case(d, col, text, mode, dt, i)
     print(len(list(d.glob("*.toml"))), "cases in the folder")
 

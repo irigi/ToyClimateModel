@@ -83,3 +83,20 @@ List of what is written per step instead of per second, with file and line (sect
 ## 8. Before the first number was read
 Code and tool were reviewed (`/code-review`, medium): eight findings, all right, all repaired; the noise runs made before that were not read and are made again. The main ones: the leapfrog's filter lost or made vapour; the sun of column H was wrong; for profiles every level must be judged, not only the one with the largest change; the error of a share counted the common runs twice.
 Conservation: every way of stepping closes energy to 1e-8 W m⁻² and water to 1e-16 kg m⁻² s⁻¹ in every step. Over snow and ice "boundary layer twice" and "physics twice with leapfrog" are not used: there my handing of the two halves' mean flux to the ground does not close (0.16 W m⁻², melting snow), while the schemes themselves do when the halves follow each other. No column of this plan has snow or ice.
+
+## 8a. Noise read, limits frozen (before any other step length ran)
+256 cases at 15 min (the three added columns included), two equal groups of 8 starts each: **every quantity of every column is judgeable**, but for one level (S4 in F, cloud cover at σ 0.433: 2e 0.025 against 0.02); it is left out. No lengthening. The largest differences between equal groups are 0.28 W m⁻² (S1, absorbed sunlight) and 0.23 W m⁻² elsewhere; limits stay as in section 3.
+But the time course showed that three columns do not serve as hoped:
+- **S1 is not steady.** It warms (304 to 310 K), its cover climbs from 0.4 to 1.0, and near day 220 to 260 convection stops for good; the net balance then falls from +30 to −57 W m⁻². The mean over the window mixes two states, and the day of the change decides it. Question 278 read days 51 to 100, before that. S1 is run and shown, but **its verdicts are not counted**.
+- **H does not convect**: all its rain is large-scale. Its replacement by the rule of section 2 (1360 W m⁻², 442 at the equator) does not either.
+- S3 and H still warm by about 1 K per 20 days (balance +30 and +80 W m⁻²). All steps are read over the same days, so the comparison holds, but it is one of drifting columns.
+
+A pilot at 15 min only (one start, F and L, 49 columns: sea fixed at 285 to 303 K with winds 2.5, 5, 8 m/s, with and without clouds; other suns; `out/timestep/pilot`) looked for steady columns that convect. **Three are added, none is taken out:**
+
+| | column | at 15 min |
+|---|---|---|
+| **S4** | S1 with a sun of 280 instead of 340.25 W m⁻² | convects, near balance (−1 to −3 W m⁻²), 291 K |
+| **S5** | S2 without clouds | convects, steady |
+| **G** | H at 325 W m⁻² (S 1000 W m⁻²), so the gray benchmark physics, but no longer a strong sun | convects, near balance (+2 W m⁻²), 301 K |
+
+This choice departs from the replacement rule of section 2 and was made after seeing F beside L at 15 min, so the size of that one difference was known; no series number was. The counted convecting columns are S2, S3, S4, S5, G. **No warm sea (295 K and more, fixed) convects in this column at any of the winds tried**; the warm tropical sea of the globe has no steady counterpart here.
