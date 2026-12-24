@@ -1200,3 +1200,38 @@ Bold: the 8 missed rows. Everything below 10 hPa is now met in every group. The 
 7. **Expected:** part 4 missed, part 1 open, parts 2 and 3 met, E missed.
 
 All sums: `tools/lw_judge_freeze.json`. The tool compares them before it starts. One run: `tools/lw_judge.py judge tools/lw_judge_freeze.json`, verdict in `out/lwfix/verdict.txt`, which does not exist yet.
+
+### 10.21 One last version: the owner's terms, and the diagnosis that comes first (2026-12-24, 22:50; written before any number of the diagnosis)
+**The owner's decision, in person to the advisor, word for word:** "One last version of the formula, and yes to the snow year."
+**The terms the owner agreed to, word for word as passed on by the coordinator:**
+> 1. Diagnosis first, on the columns now seen (`earth`, `held`): error of the downward flux at the ground by interval and by term, by vapour bin; the same for the 12 hot, wet P3 columns (`lw-few-band` 89a6157: P3 criterion 2 reads 8.88 of 8 for OLR). Reported BEFORE the form is changed.
+> 2. One last version, ONE change: water-vapour absorption in warm, wet air computed in place of fitted. If the diagnosis points elsewhere: stop, back to me, no other change.
+> 3. The practice set includes Earth-like warm, moist columns; practice limits are absolute numbers in W/m2, not "no worse than today".
+> 4. Before the judging: read against the standing P3 criterion 2 (378 columns) and the Earth columns now seen. Every pass-rule row is first run on today's model.
+> 5. Freshly drawn unseen columns, generic and Earth-like; the owner's four conditions unchanged; ONE judging; opening them needs the owner's go in person.
+> 6. Written beforehand: if it fails, the formula is put aside. No Earth year with the failed form meanwhile.
+
+**Now only step 1. Nothing is fitted, nothing changed in the form, no new column drawn.** Form: round 5, 42 terms. `held` and `earth` are seen from now on and can never judge again. Tool: `tools/lw_diagnose.py`, reviewed before its numbers count.
+
+**a. Split of the error** of the flux to the ground (form − line-by-line, 400 ppm, one temperature per layer), 90 moist `earth` columns:
+- *By interval:* the 14 intervals add up to the error. Mean by vapour bin (3–5, 5–10, 10–20, 20–40, above 40 kg m⁻²) with sign, and the sum of the positive and of the negative ones apart. For the rms row: the share of the mean square, mean(error × part) / mean(error²), which also adds up to 1.
+- *By term, inside each interval:* the **effect** of a term = flux with everything − flux without that term. Error of a term = its effect in the form − its effect in the line-by-line code. Terms: vapour lines (in the form both classes together), self continuum, foreign continuum, CO₂, N₂. What the five do not explain is the **overlap** (remainder).
+  The strongest-lines class is shown for the form alone: the line-by-line code has no such class. The form's fitted continuum goes with vapour pressure, so it counts as self; **it has no foreign continuum at all.** So "lines" and "foreign" can only be read together with care: the fitted lines may stand in for the foreign part.
+- New line-by-line runs for it, same tables and rules as before: 400 ppm without self, without foreign, without both, without vapour lines. The tool must first give the stored fluxes of the full run (0.01 W m⁻²).
+
+**b. One substitution, all else as in round 5:** the fitted continuum out, MT_CKD 4.3 in, by interval and temperature, self part times the volume share of vapour, foreign part times the rest, with the pressure and the radiation term as in the reference. Source: the file of version 4.3 (AER; Mlawer et al. 2012, doi:10.1098/rsta.2011.0295; the revision: Mlawer et al. 2024, doi:10.1029/2024JD041366). The average over an interval in two ways, weights = Planck function at the layer's temperature:
+- *b1, mean of the coefficient;*
+- *b2, mean of the transmission:* k = −k̄ ln⟨exp(−k(ν)/k̄)⟩, that is for the path on which the mean coefficient has optical depth 1. No free number. Self and foreign each for itself.
+Then every row of the judging tool on `earth` + `held` and on the 104 practice columns, before and after. *This is a reading on seen columns, no judging.*
+
+**c. The same for the 12 hot, wet P3 columns** (310 K, more than 0.1 kg/kg of vapour: 0.3 bar, two humidities, six CO₂ amounts), OLR and flux to the ground, against the line-by-line code and against RRTMG, with which criterion 2 is judged. RRTMG has CH₄ and N₂O and an older continuum; the difference RRTMG − line-by-line is shown. Criterion 2 over the 378 columns, before and after. 8.88 was the form of round 3; round 5 is read beside it.
+
+**d. What the sources allow:** MT_CKD 4.1.1 − 4.3 in the line-by-line code, in the same rows and intervals.
+
+**The rule, fixed before looking.** The four missed rows: rms; mean 3–5; mean 5–10; mean above 40. For each, *taken away* = 1 − |row after| / |row before|, in three ways: (a) each column's error less its self + foreign error of the split; (b1); (b2).
+- **"Points at the continuum":** at least **one half** is taken away in at least **three of the four rows, the row above 40 kg m⁻² among them**, in **all three ways**.
+- **"Elsewhere":** anything else, also if only one kind of average passes, or only the wet row. Then stop, back to the coordinator, no other change.
+- The P3 columns are read with the same measure (OLR against line-by-line, rms of the 12) and named beside it; if they say something else than the four rows, that is said in the first lines.
+- What gets worse elsewhere is reported in full and does not change the answer. Known weakness of b, named now: the nine constants were fitted together with the fitted continuum, so lines may have balanced its fault; after the substitution alone such a balance is gone. That can only make "points at the continuum" harder to reach.
+
+**What I expect** (I know the four rows and the form's equations, nothing by interval): above 40 kg m⁻² the continuum carries more than half; at 3 to 10 kg m⁻² less than half, because little vapour has little self continuum. So by the rule rather "elsewhere".
