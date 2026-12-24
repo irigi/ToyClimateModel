@@ -10866,7 +10866,7 @@ They would be wrong for moist air: a sensitivity run, no candidate for anything.
 *In plain words.* Our planet's day side is as warm as in the four published models; its night side is too warm. We compared our treatment of heat radiation with an exact calculation. In air without any water vapour, ours holds back far too much heat: the night ground receives almost twice the heat radiation it should. Our formula was adjusted to air that always holds some vapour, and it keeps part of that blanket when the vapour is gone.
 This fits the error we see, but only a run of about an hour can show how much of it this explains.
 
-236. **May the sensitivity run R2 of THAI Ben 1 start after both long runs have ended?** (for the coordinator; this entry.) About 65 min on 2 threads plus a 4 min check and a release build. It decides how much of the 4.8 K the dry-air longwave explains. **Proposed: yes.**
+236. **May the sensitivity run R2 of THAI Ben 1 start after both long runs have ended?** (for the coordinator; this entry.) About 65 min on 2 threads plus a 4 min check and a release build. It decides how much of the 4.8 K the dry-air longwave explains. **Proposed: yes.** **Answered: yes; run on 2026-12-24, result in the entry of that date (−15.4 K, main cause).**
 237. **For the owner, with the decision of 26 December: is the dry-air longwave to go on the list of repairs?** (this entry.) It changes the general model and so Earth; options and cost above. No recommendation is given here.
 
 ## 2026-12-23 (2) — P7: the dry-air longwave error on the model Earth (branch `cold-co2`, saved data only; coordinator's order after ruling 236)
@@ -10969,6 +10969,41 @@ Of the excess of 12 W m⁻², 8.0 is our absorption formula and 3.9 to 4.2 the b
 
 *In plain words.* Our formula for heat radiation goes badly wrong in perfectly dry air. On Earth this hardly shows at the ground, because even a trace of water vapour hides it; only the polar winter loses too little heat to space. It does not explain the warm nights through dry air. The tilted planet's winter pole is warm and moist, so dry air is not its problem either.
 Two other things came out: our air reacts too strongly to a doubling of CO₂ in clear sky, so part of the high climate sensitivity comes from there; and the formula cannot be repaired for dry planets without also shifting Earth's radiation to space and its tuning.
+
+## 2026-12-24 — THAI Ben 1, sensitivity run R2: the dry-air longwave is the main cause of the warm globe (branch `cold-co2`, question 236)
+
+Allowed by the ruling on question 236 and the coordinator's go of 2026-12-24. No default, criterion or constant of the model changed. **R2 does not count toward the benchmark, and its values are no candidate for a default** (they are wrong for moist air). The benchmark stays at 228.3 K, outside the range.
+
+**Runs.** Release build of the branch; its model code is identical to main (de9205a). *Control:* the unchanged case for 61 days (`out/q236/start61`) is bitwise identical to `out/bench/thai_ben1_accept` (8 fields and all rows of `diagnostics.csv`). *R2:* `cases/bench/thai/ben1_lwdry_sens_t21.toml` unchanged, 1098 days, mean of days 366–1098, 2 threads, 47 min, `out/q236/r2`; closure of the air's energy −0.02 W m⁻².
+
+**Expected** (case header, before the run): globe 213–225 K, night colder by up to 20 K, day much less. Limits: R2 minus control ≤ −2.4 K main cause, > −1 K not, between undecided.
+
+**Found: globe 228.3 → 212.9 K, −15.4 K. By the fixed limit the dry-air longwave is the main cause.** The answer is far from the limit, and larger than expected: the globe ends 0.1 K below the expected span, the night falls by 28 K instead of at most 20.
+
+Beside it, no verdict (area-weighted halves; W m⁻², T_s in K):
+
+| | control | R2 | R2 − control | ExoCAM | LMD-G | ROCKE-3D | UM (9 / 15 bands) |
+|---|---|---|---|---|---|---|---|
+| T_s globe | 228.3 | 212.9 | −15.4 | 220.7 | 217.3 | 215.9 | 206.3 / 209.6 |
+| T_s day | 262.4 | 259.3 | −3.1 | 257.3 | 259.9 | 265.4 | 261.3 / 260.5 |
+| T_s night | 194.2 | 166.6 | −27.6 | 184.0 | 174.7 | 166.4 | 151.3 / 158.7 |
+| coldest / warmest cell | 176.3 / 311.9 | 158.0 / 317.2 | −18.3 / +5.3 | 168.9 / 306.3 | 153.2 / 309.1 | 150.4 / 320.6 | 146.2 / 318.1; 154.2 / 317.6 |
+| longwave down, globe | 86.1 | 55.4 | −30.7 | 63.1 | 56.9 | 63.8 | 41.3 / 45.6 |
+| longwave down, day / night | 100.2 / 71.9 | 72.2 / 38.6 | −28.1 / −33.3 | 75.9 / 50.4 | 69.8 / 43.9 | 90.7 / 37.0 | 54.8 / 27.8; 59.0 / 32.2 |
+| OLR, globe | 166.2 | 167.0 | +0.8 | 161.3 | 160.8 | 163.7 | 160.2 / 160.9 |
+| OLR, day / night | 234.1 / 98.3 | 262.9 / 71.2 | +28.8 / −27.1 | 238.1 / 84.6 | 249.4 / 72.3 | 263.8 / 63.6 | 270.2 / 50.2; 264.0 / 57.8 |
+| absorbed starlight | 165.5 | 165.5 | 0.0 | 161.5 | 160.3 | 163.9 | 160.8 / 161.1 |
+
+- **Would 209.5–223.5 K hold?** 212.9 lies inside. It is 0.1 K below the published span itself (213–220). Not a pass: this is no benchmark run.
+- **The run is still cooling slightly:** the snapshots end at 211.3–212.3 K, and 1.5 W m⁻² more leaves at the top than comes in (control 0.7).
+- The night's longwave and temperature are now among the published ones; day and night differ by 93 K (control 68; models 73, 85, 99, 110 / 102). Exact split of the −15.4 K: contrast −9.2, greenhouse −6.5, imbalance +0.3 K. The starlight plays no part.
+- **15 K is three times the 4.8 K that were to be explained.** R2 is now 2.9 to 7.8 K *colder* than the three models whose files reproduce Table 4, although it absorbs 1.7 to 5.3 W m⁻² more starlight. So removing this error leaves a smaller one of the other sign.
+- The offline estimate of 2.6 K in the entry "2026-12-23" kept the temperature pattern fixed and was far too small, as that entry warned.
+
+**Not known.** Where the remaining cold difference comes from (the heat brought to the night side is a candidate, not measured). The constants were checked against the line-by-line code on generic columns and on the control's cells, not on R2's own, colder state. Whether a repair that also holds in moist air would give the same 15 K. What it would do to Earth: only the offline numbers of the entry "2026-12-23 (2)" exist. No second run with other values was made.
+
+*In plain words.* We ran this dry planet once more, with only the heat radiation of dry air set to what an exact calculation gives. The planet became 15 degrees colder, almost all of it on the night side; the day side changed by 3 degrees. So the false blanket of our dry air is the main reason why the planet was too warm.
+With it gone the planet lies in the published range, near its cold end, and now slightly colder than most of the other models: another, smaller error had been hidden. This was a test, not a repair: the values used would be wrong for Earth.
 
 ## Open questions for the owner
 
