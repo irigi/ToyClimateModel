@@ -12783,6 +12783,7 @@ The clouds of these showers blink on and off with them. How the clouds would loo
 
 **Year at 7.5 min started 2026-12-24 21:25** (`globe-step-year`, binary from 5eef70d, 30 + 365 days, 6 threads; end expected between 02:45 and 06:00, then a 60-day twin at 15 min). New keys on against off: bit for bit.
 - **Question 291, open, a trace ordered:** main no longer repeats the gate's saved day 5 from its cold start bit for bit; the gate's binary of 17 December does. The two agree after step 1 and differ in the last saved digit after step 2, which looks like rounding; which change did it is not known yet. The run goes on: it is compared with the spread of five gate years, not bit for bit.
+- *Probable cause of 291, already on record:* PR #72 (the Sun's longitude on a tilted planet, merged 2026-12-18 after the freeze; a real, accepted correction, sunlight per latitude at most 7·10⁻⁴ W m⁻² over the year; ruled then: no rerun). Whether it is the only change is being tested on the full-precision state.
 
 ## Open questions for the owner
 
