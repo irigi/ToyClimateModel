@@ -12937,6 +12937,8 @@ Reading only. Plan with its rule, committed before any temperature was read: `do
 
 The smooth-snow year runs now, on top of step 1, still "not passed" by its own rule. Not chosen: Earth years with the failed form; putting the longwave aside now. Both ordered at 22:50.
 
+**Merge orders, late evening:** #176 merged (6c938a5). #177 (head 5ce93f8) ordered: regression script repaired and today's Earth added to it (question 293); scripts only. #178 (guard against a second run into the same folder) follows with #177 already in it. *Found on the way:* `moisture_budget.json` keeps only the last part after a true continuation; 103 saved budgets checked, none affected; repair ordered.
+
 ## 2026-12-24 (vegetation-tuning-reading) — Vegetation, land evaporation and the tuning: plants have no resistance in plan or code; vegetation makes the land evaporate more (question 290; branch `vegetation-tuning-reading`)
 
 A reading: code, records, saved output, papers. Nothing built or run; steps 8–10 stay paused. All of it: `docs/plans/vegetation-tuning-reading.md`; tool `tools/vegetation_evaporation.py`.
