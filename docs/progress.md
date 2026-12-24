@@ -10972,6 +10972,10 @@ Code review of the combined branch `p7-measurements-1224` found two errors in th
 **Ruled: both repaired, dated corrections, old numbers kept.** Worker's first figures: error of the evening fall, calm / middle / windy −0.8 / −1.4 / −1.6 → −1.6 / −2.2 / −2.2 K; calm minus windy −0.72 → −0.84 K; station nights +3.6 → +4.0 W m⁻²; Frierson's law at 88° +1.2 → +0.8 K; the paper's air +5.9 → +6.0 K. No verdict changes.
 **Question 240 (coordinator):** which older tools and published numbers use the same clock? To be listed first, not repaired. The day-night range at the stations (−3.0 K, −3.1 K) is a maximum minus a minimum over a day and should hardly depend on it; that is an expectation, not checked.
 
+**Question 240, ruled 2026-12-24 (coordinator).** The worker's list (PR #157): the day-night range error at the stations moves from −3.08 to −3.03 K, at most 0.11 K at one station; `step9_stations.py`, `q194_sampling.py` and `rain_evap_climate.py` similar in size; `dry_rain.py` puts the hours of rain about 1 h late; the pass counts of `step9_stations.py` and the 00 UTC days of `scorecard.py` were not recomputed; the viewer is not affected. **Published numbers stand, with this note.** The clock is corrected in each tool before it is used for a new result; `step9_stations.py` before the next station table.
+
+**Merge order, 2026-12-24 (coordinator):** #157 (`p7-measurements-1224`, head 099ac38): records, figures, cases and tools of the night's three measurements; no model code, default, criterion, SPEC.md or `docs/tuning.md`; all headings and questions of the three branches and main found again; GitHub's checks green. Merge commit, branch kept.
+
 ## Open questions for the owner
 
 Latest ruling each; history in [open-questions.md](progress/open-questions.md), closed ones in
