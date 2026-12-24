@@ -148,7 +148,8 @@ r ∝ p to round-off; β within 0–1 for 230–330 K and 0.1–10 bar. Else fai
 **E. Dry land no worse.** A bare column with 100 mm of rain a year in ten showers, third year: evaporation over rain not lower than today's bucket gives
 by more than 0.02; no runoff where today's has none. Else fail.
 
-**Verdict:** pass = A–E pass. Fail = any fails; no second try with other constants, the owner is told at once. A column with FAO's
+**Verdict:** pass = A–E pass. Fail = any fails; no second try with other constants, the owner is told at once. Undecided = D undecided, the others
+pass; it counts as not passed, and the owner decides. A column with FAO's
 heavier soils (REW 8–11, TEW 22–27) is printed beside it and does not count.
 
 **Expected, before the test:** A, B, C, E pass. D1 and D3 can go either way: Example 31 gives 1.15 mm/day on days 5–6 after heavy rain,
