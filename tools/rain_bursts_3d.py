@@ -1,0 +1,151 @@
+#!/usr/bin/env python3
+"""3-D reading of docs/plans/rain-bursts.md (section 3).
+
+    tools/rain_bursts_3d.py cases DIR          write the two cases and the one-step template case
+    tools/rain_bursts_3d.py twin RESTART OUT   copy a restart with its temperature changed by 1e-8 of itself
+    tools/rain_bursts_3d.py read DIR           DIR/{a15,b15,a7,b7}: the four runs, every step
+
+Rules and limits are those of the plan.
+"""
+import json
+import pathlib
+import re
+import shutil
+import sys
+
+import numpy as np
+
+ROOT = pathlib.Path(__file__).resolve().parent.parent
+FIELDS = ["precip_conv", "precip_ls", "conv_active", "conv_skipped", "cape", "clt", "olr", "huss", "land"]
+DAYS, DROP, BLOCK = 20, 5, 5
+DT = {"15": 15.0, "7": 7.5}
+
+
+def cases(d):
+    d.mkdir(parents=True, exist_ok=True)
+    t = (ROOT / "cases/bench/q56/t42_gate_x81.toml").read_text()
+    t = re.sub(r"\[\[stations\]\]\n(?:[^\n\[]+\n)*", "", t)
+    t = re.sub(r"\n\[climatology\]\n(?:(?!\n\[).)*", "\n", t, flags=re.S)
+    t = re.sub(r"(?m)^station_\w+ = .*\n", "", t)
+    t, n = re.subn(r"(?m)^output_fields = .*$", f"output_fields = {json.dumps(FIELDS)}", t)
+    assert n == 1
+    for k, dt in DT.items():
+        x, n = re.subn(r'(?m)^dt = "15min"$', f'dt = "{dt}min"', t)
+        x, m = re.subn(r'(?m)^output_every = .*$', f'output_every = "{dt}min"', x)
+        assert n == m == 1
+        (d / f"gate_{k}.toml").write_text(x)
+    print("cases written")
+
+
+def twin(src, out):
+    shutil.copytree(src, out)
+    g = np.random.default_rng(278)
+    n = 0
+    for f in sorted(out.glob("*_tmp_[0-9]*.npy")):
+        x = np.load(f)
+        np.save(f, x * (1.0 + 1e-8 * g.standard_normal(x.shape)))
+        n += 1
+    assert n > 0, "no temperature arrays"
+    print(n, "temperature arrays changed")
+
+
+def load(run, name, dt):
+    files = sorted((run / "fields").glob(f"{name}_[0-9]*.npy"), key=lambda f: int(f.stem.rsplit("_", 1)[1]))
+    per = int(round(1440 / dt))
+    return np.stack([np.load(f)[SEA] for f in files[-(DAYS - DROP) * per:]]).astype(np.float64)
+
+
+def runs_of(on):
+    e = np.diff(np.r_[0, on.astype(np.int8), 0])
+    a, b = np.flatnonzero(e == 1), np.flatnonzero(e == -1)
+    return a, b - a
+
+
+def events(p, dt):
+    """`p`: rain [mm/day], (steps, points)."""
+    length, share, gaps = [], np.zeros(3), []
+    for j in range(p.shape[1]):
+        x = p[:, j]
+        a, n = runs_of(x > 1.0)
+        if len(a) == 0:
+            continue
+        s = np.add.reduceat(x, np.c_[a, np.minimum(a + n, len(x) - 1)].ravel())[::2] if a[-1] + n[-1] < len(x) else \
+            np.array([x[i:i + k].sum() for i, k in zip(a, n)])
+        length.append(n)
+        share += [s.sum(), s[n == 1].sum(), s[n <= 2].sum()]
+        gaps.append(np.diff(a))
+    n, g = np.concatenate(length), np.concatenate(gaps)
+    return dict(on=(p > 1).mean(), events=len(n), length=n.mean(), single=share[1] / share[0], short=share[2] / share[0],
+                wait_steps=g.mean(), wait_h=g.mean() * dt / 60, median_h=np.median(g) * dt / 60,
+                rate=p[p > 1].mean())
+
+
+def autocorrelation(p, lags):
+    x = p[:, p.mean(0) > 1.0]
+    x = x - x.mean(0)
+    v = (x * x).mean(0)
+    return np.array([((x[:-k] * x[k:]).mean(0) / v).mean() for k in lags])
+
+
+def read(d):
+    global SEA
+    first = next(iter(sorted((d / "a15/fields").glob("land_*.npy"))))
+    land = np.load(first)
+    nlat, nlon = land.shape
+    lat = np.degrees(np.arcsin(np.polynomial.legendre.leggauss(nlat)[0][::-1]))
+    SEA = (np.abs(lat)[:, None] <= 20) & (land == 0)
+    w = np.broadcast_to(np.cos(np.radians(lat))[:, None], land.shape)[SEA]
+    w = w / w.sum()
+    print(f"{SEA.sum()} all-sea points, 20 S - 20 N; days {DROP + 1} - {DAYS}, every step")
+    lags = [*range(1, 17), 20, 24, 32, 48, 64]
+    ev, mean, block = {}, {}, {}
+    for r in ("a15", "b15", "a7", "b7"):
+        dt = DT[r[1:]]
+        c, s = (86400 * load(d / r, n, dt) for n in ("precip_conv", "precip_ls"))
+        clt, olr = (load(d / r, n, dt) for n in ("clt", "olr"))
+        ev[r] = {"conv": events(c, dt), "ls": events(s, dt), "all": events(c + s, dt)}
+        per = int(round(1440 / dt)) * BLOCK
+        blocks = [slice(i * per, (i + 1) * per) for i in range((DAYS - DROP) // BLOCK)]
+
+        def m(b):
+            pc, ps = (c[b] @ w).mean(), (s[b] @ w).mean()
+            return [pc + ps, pc / (pc + ps), (clt[b] @ w).mean(), (olr[b] @ w).mean()]
+
+        mean[r] = m(slice(None))
+        block[r] = np.array([m(b) + [events(c[b], dt)["wait_h"]] for b in blocks])
+        print(f"\n{r}: dt {dt} min")
+        for k, e in ev[r].items():
+            print(f"  {k:5s}", "  ".join(f"{a} {v:.3g}" for a, v in e.items()))
+        for k, x in (("conv", c), ("all", c + s)):
+            a = autocorrelation(x, lags)
+            half = next((g for g, v in zip(lags, a) if v < 0.5 * a[0]), None)
+            print(f"  autocorrelation {k}: H = {half} steps = {half * dt / 60 if half else float('nan'):.2f} h")
+            print("    lag  ", " ".join(f"{g:5d}" for g in lags))
+            print("    value", " ".join(f"{v:5.2f}" for v in a))
+    dif = np.concatenate([block["a7"] - block["a15"], block["b7"] - block["b15"]])
+    ratio = np.concatenate([block["a7"][:, 4] / block["a15"][:, 4], block["b7"][:, 4] / block["b15"][:, 4]])
+    n = len(dif)
+    r, er = ratio.mean(), ratio.std(ddof=1) / n**0.5
+    s15, s7 = (np.mean([ev[a + k]["conv"]["short"] for a in "ab"]) for k in ("15", "7"))
+    print(f"\nShare of convective rain in events of at most 2 steps: {s15:.3f} (15 min), {s7:.3f} (7.5 min)")
+    print(f"Time between starts, 7.5 / 15 min: r = {r:.3f} ± {2 * er:.3f}")
+    if s15 >= 0.5 and s7 >= 0.5 and r + 2 * er <= 0.71:
+        v = "IT DOES IT TOO"
+    elif s15 <= 0.25 or r - 2 * er >= 0.71:
+        v = "IT DOES NOT"
+    else:
+        v = "UNDECIDED"
+    print("Verdict:", v)
+    print("\nMeans over the points, 7.5 against 15 min")
+    base = np.mean([mean["a15"], mean["b15"]], axis=0)
+    for j, (name, lim) in enumerate([("rain mm/day", 0.05 * base[0]), ("convective share", 0.05), ("cloud cover", 0.01), ("OLR W/m2", 1.0)]):
+        m, e = dif[:, j].mean(), dif[:, j].std(ddof=1) / n**0.5
+        v = "YES" if abs(m) - 2 * e > lim else "no" if abs(m) + 2 * e <= lim else "undecided"
+        if 2 * e > lim:
+            v += f" (cannot be settled in {DAYS} days; about {(DAYS - DROP) * (2 * e / lim) ** 2 * 1.0:.0f}+ days needed)"
+        print(f"  {name:18s} {base[j]:8.3f}  d {m:+8.3f} ± {2 * e:.3f}  limit {lim:.3f}  {v}")
+
+
+if __name__ == "__main__":
+    a = [pathlib.Path(x) for x in sys.argv[2:]]
+    {"cases": cases, "twin": twin, "read": read}[sys.argv[1]](*a)
