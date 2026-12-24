@@ -326,6 +326,18 @@ impl Table {
         T.get_or_init(|| Table::read(TABLE).map(Arc::new)).clone()
     }
 
+    /// Vapour continuum: optical depth of a layer in every interval, from its pressure \[Pa\], the
+    /// volume share `vm` of vapour, the cut temperature and the vapour mass `wet` \[kg m⁻²\]. The only
+    /// place that knows its form: strength × e/e_r × exp(σ (T_r − T')), e = p vm. A table in T with a
+    /// self part (× p vm) and a foreign part (× p (1 − vm)) would go here.
+    fn continuum(&self, p: f64, vm: f64, tc: f64, wet: f64, out: &mut [f64]) {
+        let v = &self.data.vapour;
+        let c = p * vm / v.e_ref * (v.continuum_t * (v.t_ref - tc)).exp() * wet;
+        for (o, iv) in out.iter_mut().zip(&self.data.intervals) {
+            *o = iv.continuum * c;
+        }
+    }
+
     /// ln κ of every table at a pressure and a temperature.
     fn look_up(&self, p: f64, t: f64, out: &mut [f64]) {
         let (n, nt) = (out.len(), self.data.t.len());
@@ -440,12 +452,11 @@ impl FewBand {
             let vm = q / eps / (1.0 + q * (1.0 / eps - 1.0));
             let v = &d.vapour;
             let lines = p / v.p_ref * (v.line_t * (tc - v.t_ref)).exp() * wet;
-            let cont = p * vm / v.e_ref * (v.continuum_t * (v.t_ref - tc)).exp() * wet;
             let (i, w) = place(&d.n2_t, t);
             let n2 = p * (1.0 - vm) / (BOLTZMANN * t) / 1e6 * dry * (1.0 - co2).powi(2);
+            self.table.continuum(p, vm, tc, wet, &mut gray);
             for (b, iv) in d.intervals.iter().enumerate() {
                 line[b] = iv.line * lines;
-                gray[b] = iv.continuum * cont;
                 if let Some(y) = &iv.n2 {
                     gray[b] += ((1.0 - w) * y[i] + w * y[i + 1]) * n2;
                 }

@@ -115,3 +115,40 @@ For each layer, optical depth of a term (before the solver's diffusivity 1.66, w
 *Written after the first numbers:*
 - The table had no rule for vapour above 0.1 kg/kg, although the form's stated range ends there. Found through part D (12 of the RRTMG columns lie outside), added.
 - The unit test against the reference first missed (0.049 W/m2). The cause was the test: it took the model's own layer pressures; the reference has the mean of the half levels. The two differ by up to 2 % near the top.
+
+## 8. Result (2026-12-24)
+
+**The Rust code is a faithful copy of the reference.** This says nothing about how good the form is; that is judged in `lw-dry-repair.md`.
+
+**The form failed its judging** (2026-12-24, told by the coordinator: round 5 with 42 terms missed part 2, the heat radiation to the ground on the Earth columns). So `few_band` stays off and on this branch: no Earth year, no pull request. The table here is that of **round 3** (36 terms), not the judged one. The way on is the owner's decision. The vapour continuum stands in one function (`Table::continuum`), so that a table in temperature with self and foreign part could take its place; nothing of that is built.
+
+| part | result | limit |
+|---|---|---|
+| A off = unchanged | `scripts/regress` against b06eddb, six cases at 1 and 4 threads: identical; T21 with clouds, 2 days: all 316 files identical except the git hash (and the echoed key, if written out); all existing tests pass | bit for bit |
+| B flux, 104 `fit` columns, 8 gas mixtures | largest difference **0.00025 W/m2** | 0.005 |
+| B heating | 0.00016 K/day | 0.01 |
+| B optical depth, made-up columns | 7e-10 relative | 5e-5 |
+| B 42 terms (made-up vapour classes) | flux within 0.00022 W/m2 | 0.005 |
+| C exact tests | all pass | |
+| E restart; 1 and 3 threads | bit for bit | |
+| E 2 days of T21 | runs, all fields finite; energy closure of the run-health record -0.12 W/m2 (today's scheme on the same days: -0.09) | |
+| E single column, 10 days | runs; largest energy residual 6e-9 W/m2 | |
+
+**D, both forms against RRTMG** [W/m2]
+
+| | today | `few_band` | with CH4 1.9 and N2O 0.33 ppm | limit |
+|---|---|---|---|---|
+| test 4: OLR at 288 K | 246.2 | 256.4 | 254.2 | 251.1 ± 8 |
+| test 4: slope 265-300 K | 1.716 | 1.922 | 1.954 | 1.7-2.5 |
+| test 5: 400 → 800 ppm | 4.62 | 4.13 | 4.06 | 2.5-5 |
+| P3 criterion 2: OLR rms, 378 columns, 0.3-1 bar | 3.60 | **8.88, missed** | **8.33, missed** | 8 |
+| the same without 12 columns with vapour above 0.1 kg/kg | 3.39 | 6.59 | 5.78 | |
+| criterion 2: down at the ground | 6.71 | 4.98 | 5.24 | 8 |
+| 2 and 3 bar, recorded: OLR / down | 15.6 / 9.8 | 4.9 / 9.4 | 7.4 / 10.4 | none |
+
+- **The miss of criterion 2 belongs to the form, not to the copy.** It comes from 12 columns at 310 K with more than 0.1 kg/kg of vapour, outside the stated range. Today's scheme was fitted to these very columns; the new form was not.
+- Test 2 (shortwave) is unchanged: no line of the shortwave was touched.
+- **Aerosol** of 0.02 in one Earth-like column (288 K): OLR -0.50 today, -0.54 with `few_band`; down at the ground +1.95 and +2.28.
+- **Cost, roughly, on a busy machine:** the 2 days of T21 took 16.0 s instead of 11.7 s (4 threads, one run each). No timing per radiation call for 36 and 42 terms: another run uses the machine until the night, so it would not be fair.
+
+**Known limits.** Warnings of the start are in the log and the run-health record; those during a run (temperature, vapour) are in the log only. `toyclim radiation` gives only the latter.

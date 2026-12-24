@@ -12677,6 +12677,27 @@ Eight columns, 300 days, last 200 read, 15 / 7.5 / 3.75 / 1.875 min, plain stepp
 **In plain words:** we made the time step shorter and shorter in single columns of air, to see whether the answer settles. Without clouds it does, well enough. With clouds one column of two gives clearly different heat radiation at half the step, and at very short steps some columns tip into another state. Showers always last one step, however short it is.
 The clouds of these showers blink on and off with them. How the clouds would look if they followed the rain of the last hours instead is a much larger question than the step itself. Whether the whole globe's balance depends on the step still needs one long run.
 
+## 2026-12-24 (lw-few-band) — The new longwave form in Rust, off by default: a faithful copy of the Python; but the form failed its judging, so it stays off (branch `lw-few-band`)
+
+Ordered by the coordinator. Plan, pass rule (committed before the code) and results: `docs/plans/lw-few-band-rust.md`. No default,
+criterion, SPEC.md or tuning changed; no Earth year; the column sets `held` and `earth` were not opened.
+
+- **The form failed its one judging** the same day (round 5, 42 terms: heat radiation to the ground on Earth columns; told by the
+  coordinator, `docs/plans/lw-dry-repair.md`). No Earth year with it, no pull request; the way on is with the owner. The code here holds
+  the table of round 3 (36 terms). The vapour continuum is one function, ready to be replaced.
+- **New key** `[radiation] lw_form = "semigray"` (default) or `"few_band"`, with `ch4_ppm`, `n2o_ppm` (default 0). Intervals, terms,
+  strengths and the stated range are data in `few_band_table.json`, made by `tools/lw_few_band_table.py`; another number of terms
+  is another file. 36 terms now (round 3), tried with 42.
+- **Off = unchanged:** `scripts/regress` identical at 1 and 4 threads; a cloudy T21 case of 2 days identical in all output.
+- **Rust against Python**, 104 `fit` columns, 8 gas mixtures: flux within 0.00025 W/m2 (limit 0.005), heating within 0.00016 K/day (0.01).
+- Exact tests, restart and thread independence pass; 2 days of T21 and 10 days of a single column run cleanly.
+- **SPEC.md tests 4 and 5 met:** OLR(288 K) 256.4 W/m2 (251.1 ± 8), slope 1.92, CO2 doubling 4.13 W/m2.
+- **P3 criterion 2 is missed by the form:** OLR 8.88 W/m2 rms (8.33 with CH4 and N2O) against 8; today's scheme 3.60. The cause is 12 of
+  378 columns, 310 K with more than 0.1 kg/kg of vapour, outside the form's stated range; without them 6.59 (5.78). To be settled before
+  the form could become a default.
+- Outside the stated range the model warns and goes on.
+- **Cost, roughly, busy machine:** 2 days of T21 in 16.0 s instead of 11.7 s. No fair timing per call for 36 and 42 terms was possible.
+
 ## Open questions for the owner
 
 288. **The model's air has 1 % less mass than the Earth's: mean surface pressure 975 hPa, ERA5 986** (open; found in question 284, 2026-12-24; nothing changed).
