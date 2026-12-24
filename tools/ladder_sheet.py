@@ -612,7 +612,7 @@ def table(rows, a, b, rng, obs, own):
 
 
 def reading(r):
-    return "the opposite of the prediction" if r < 0 else "the air makes up most of it" if r < 0.25 else "the air makes up part of it" if r < 0.75 else "the air hardly resists: about as predicted"
+    return "the opposite of the prediction" if r < 0 else "the air makes up most of it" if r < 0.25 else "the air makes up part of it" if r < 0.75 else "the air hardly resists: about as predicted" if r <= 1.25 else "more than predicted: the air strengthens it"
 
 
 RAIN, EVAP, NET = -0.28, -12.3, 11.8  # section 4, fixed before the run

@@ -10,9 +10,9 @@ import surface_heat_split as shs  # noqa: E402
 
 
 def test_readings():
-    assert [ls.reading(x).split(":")[0] for x in (-0.01, 0.0, 0.249, 0.25, 0.749, 0.75)] == [
+    assert [ls.reading(x) for x in (-0.01, 0.0, 0.249, 0.25, 0.749, 0.75, 1.25, 1.251)] == [
         "the opposite of the prediction", "the air makes up most of it", "the air makes up most of it", "the air makes up part of it",
-        "the air makes up part of it", "the air hardly resists"]
+        "the air makes up part of it", "the air hardly resists: about as predicted", "the air hardly resists: about as predicted", "more than predicted: the air strengthens it"]
     v = ls.verdict
     assert [v("olr", c, 1.0) for c in (1.0, -1.5, 2.0, -2.1)] == ["within the range", "marginal", "marginal", "FINDING"]
     assert v("rain globe", 1.1, 1.0) == "FINDING" and v("olr", 9, None) == "range not known"  # a predicted row counts beyond one range
