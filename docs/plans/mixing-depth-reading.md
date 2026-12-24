@@ -20,11 +20,11 @@ T21, 2 years each, prescribed sea surface. Within a pair only `ri_crit` (and the
 | L26 | `q13bl/a_ref` | `q13bl/d_ric025` | `toyclim_q13bl`, one batch |
 | L30 | `q13res/v2_l30` | `q13res/v3_l30ric025` | `toyclim_q13trig2`, one batch |
 | L32 | `q13res/v4_l32` | `q13res/v5_l32ric025` | `toyclim_q13trig2`, one batch |
-| P5 | seven of `out/p5/B/r10_*` | the same seven `r025_*` | one batch; the pairs differ among each other in humidity reference, trigger and deep-convection condition |
+| P5 | eight: seven of `out/p5/B/r10_*` and `out/p5/A/a1` | the same eight `r025_*` | `toyclim_8e44376`; the pairs differ among each other in humidity reference, trigger and deep-convection condition |
 
 - **The L26 run with 0.25 stays in.** It was made by a program from commit 71aa0a8 with uncommitted probes (committed as 819e9de), earlier than `s1_ref` and `v1`. But its own batch holds a reference, `a_ref`, made by the same program from a case file that differs in `ri_crit` only. So `a_ref` is its partner, not `s1_ref`. Besides, `a_ref` and `s1_ref` agree to the byte (all fields both saved; `pairs` checks it), so the change of program between them did nothing.
 - `v1` (0.5) has no partner from its own program (`trig2`; `s1_ref` came from `trig`): read beside, without a verdict.
-- The eighth P5 pair has no run with 1 (`r10_h07_t0_pf` was never made) and is left out.
+- `a1` stands for `r10_h07_t0_pf`: the sweep did not repeat its own starting point (`docs/progress/P5.md`, stage B). Same program, run the same night.
 - L26 and P5 have the same levels; the four groups are not four independent models.
 
 ## 2. What is measured
@@ -38,25 +38,25 @@ Air temperature minus the sea surface, each 5-day snapshot interpolated in ln p 
 
 ## 3. Noise, from unchanged runs only
 
-The ten runs with `ri_crit` 1 (`a_ref`, `v2`, `v4`, seven of P5). For each: year 2 minus year 1, April to December of both (the first three months are start-up). With the sea surface repeating each year this is what two years differ by without any change.
+The eleven runs with `ri_crit` 1 (`a_ref`, `v2`, `v4`, eight of P5). For each: year 2 minus year 1, April to December of both (the first three months are start-up). With the sea surface repeating each year this is what two years differ by without any change.
 
-- **N = 2.26 × the root mean square of the ten differences**, per height; the same for each half-year from its months in April–December. 2.26 is the two-sided 95 % point of Student's t for 9 degrees of freedom. A drift between the years is in it and makes N larger, never smaller.
-- N holds for one pair. For P5 it is used unchanged on the mean of seven pairs, which is on the safe side.
+- **N = 2.23 × the root mean square of the eleven differences**, per height; the same for each half-year from its months in April–December. 2.23 is the two-sided 95 % point of Student's t for 10 degrees of freedom. A drift between the years is in it and makes N larger, never smaller.
+- N holds for one pair. For P5 it is used unchanged on the mean of eight pairs, which is on the safe side.
 
 ## 4. Order and rules
 
 **Step 1, `unchanged`: reads runs with `ri_crit` 1 only.**
-- *Is the pattern there at all?* Per group, model minus ERA5 (P5: mean of its seven):
+- *Is the pattern there at all?* Per group, model minus ERA5 (P5: mean of its eight):
   - "warm below" if 60 m and 925 hPa are both at least +0.5 K;
   - "cold above" if 700 hPa is at most −1.0 K and 850 hPa at least 1.0 K below 925 hPa.
   - About a third of the T42 values. Both: the group is usable. One: it is used for that half only. None: it is left out.
-- *Trial of the rows:* each of the ten year-to-year differences is put through the word rule below as if it were a change, with N from the other nine. A height where more than two of ten give "yes" or "opposite" is not used.
+- *Trial of the rows:* each of the eleven year-to-year differences is put through the word rule below as if it were a change, with N from the other ten. A height where more than two of eleven give "yes" or "opposite" is not used.
 
 **Step 2, `changed`: only after step 1 is saved, with its numbers.** Change = 0.25 minus 1, year 2. b = the group's difference from ERA5 in step 1. e = the change counted in the expected direction (cooling at 60 m and 925 hPa, warming at 850 and 700).
 
 | word | condition |
 |---|---|
-| yes | e > N and e > 0.2 · abs(b); for P5 also at least 6 of 7 pairs with this sign |
+| yes | e > N and e > 0.2 · abs(b); for P5 also at least 7 of 8 pairs with this sign |
 | opposite | e < −N |
 | no | e + N < 0.2 · abs(b) |
 | undecided | everything else |
@@ -67,13 +67,14 @@ The ten runs with `ri_crit` 1 (`a_ref`, `v2`, `v4`, seven of P5). For each: year
 - The share e / abs(b) is printed: from 0.5 "at least half of the error", from 0.2 "a part".
 - *Did the setting act?* The saved mixed layer must be at least 20 % shallower with 0.25 in the band. It is partly so by definition. If not, the group is left out.
 
-**Verdict over the groups** (needs at least two groups for a half):
-- **supports the candidate:** below "yes" and above "yes" in every group used;
-- **only below** or **only above:** that half is "yes" in every group used, the other is not;
-- **speaks against:** below is "no" or "opposite" in every group used;
-- **undecided:** everything else, also when groups disagree or fewer than two are usable.
+**Verdict over the groups.** A half is judged only if at least two groups are used for it. The first line that holds counts:
+1. **these runs cannot judge:** no group shows either half of the pattern. Step 2 is then not read at all.
+2. **speaks against:** below is "no" or "opposite" in every group used; if above is "yes" in every group used, that is added.
+3. **supports the candidate:** below "yes" and above "yes" in every group used, and at least two groups are used for both halves.
+4. **only below** or **only above:** that half is "yes" in every group used, the other was judged and is not.
+5. **undecided:** everything else: groups disagree, a half could not be judged, or the two halves say yes in different groups.
 
-"Supports" does not mean "is the cause", and it says nothing about switching `ri_crit`. If the pattern is absent at T21, the answer is: these runs cannot judge.
+"Supports" does not mean "is the cause", and it says nothing about switching `ri_crit`.
 
 **Read beside, without a verdict:** 925 hPa's word; the rows of latitude; `ri_crit` 0.5 (P5 triples and `v1`: does it lie between?); humidity at 2 m, latent heat, mixed-layer height.
 

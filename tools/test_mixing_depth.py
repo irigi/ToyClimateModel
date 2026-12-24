@@ -39,11 +39,20 @@ def test_pattern_and_verdict():
     assert md.pattern([1.45, 0.2, -0.94, -2.85]) == (False, True)
     assert md.pattern([1.45, 1.63, 1.0, -2.85]) == (True, False)
     assert [md.above(*w) for w in (("yes", "no"), ("yes", "opposite"), ("opposite", "no"), ("no", "no"), ("no", "undecided"))] == ["yes", "undecided", "opposite", "no", "undecided"]
-    y, n = ["yes"] * 3, ["no", "opposite"]
-    assert md.verdict(y, y) == "supports the candidate"
-    assert md.verdict(y, n) == "only below" and md.verdict(n, y) == "only above"
-    assert md.verdict(n, n) == "speaks against"
-    assert md.verdict(["yes", "no"], n) == "undecided" and md.verdict(["yes"], ["yes"]) == "undecided"
+
+
+def test_verdict():
+    v = lambda below, high: md.verdict(dict(enumerate(zip(below, high))))  # noqa: E731
+    y, n, no = ["yes"] * 4, ["no", "opposite", "no", "no"], [None] * 4
+    assert v(y, y) == "supports the candidate"
+    assert v(y, n) == "only below"
+    assert v(["yes", "undecided", "no", "no"], y) == "only above"
+    assert v(n, n) == "speaks against" and v(n, y).startswith("speaks against, though")
+    assert v(y, ["yes", None, None, None]).startswith("undecided: below yes")
+    assert v(["yes", None, None, None], y).startswith("undecided: above yes")
+    assert v(["yes", "yes", None, None], [None, None, "yes", "yes"]).startswith("undecided: both")
+    assert v(no, no) == "undecided" and v(["yes", "no"], ["no", "no"]) == "undecided"
+    assert md.verdict({}, False).startswith("these runs cannot judge")
 
 
 def test_group_words():
@@ -52,10 +61,10 @@ def test_group_words():
     assert md.group_words(d, -0.5, zero, res, "g") == ["yes", "undecided", "yes", "not used"]
     assert md.group_words(d, 0.5, zero, res, "g")[0] == "undecided"  # 2 m goes the other way
     assert md.group_words(d, -0.5, {"May-Oct": np.array([0.4, 0, 0, 0])}, res, "g")[0] == "undecided"
-    seven = np.repeat(d, 7, 0)
-    assert md.group_words(seven, -0.5, zero, res, "g")[0] == "yes"
-    seven[:2, 0] = 0.1
-    assert md.group_words(seven, -0.5, zero, res, "g")[0] == "undecided"
+    eight = np.repeat(d, 8, 0)
+    assert md.group_words(eight, -0.5, zero, res, "g")[0] == "yes"
+    eight[:2, 0] = 0.1
+    assert md.group_words(eight, -0.5, zero, res, "g")[0] == "undecided"
 
 
 def test_band_and_bilinear():
@@ -74,4 +83,4 @@ def test_band_and_bilinear():
 
 
 def test_noise():
-    assert np.allclose(md.noise(np.array([[1.0], [-1], [1], [-1]])), 2.262)
+    assert np.allclose(md.noise(np.array([[1.0], [-1], [1], [-1]])), 2.228)

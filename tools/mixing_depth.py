@@ -22,15 +22,16 @@ import numpy as np  # noqa: E402
 OUT = wb.ROOT / "out/mixing-depth"
 P4, P5 = wb.DATA / "out/p4", wb.DATA / "out/p5/B"
 ERA5 = wb.ROOT / "out/southern-ocean-air/era5_surface.npz", wb.ROOT.parent / "tcm-wt-physfix3/out/sea-air/era5_monthly.npz"
-SETS = ["h07_t085_pf", "h07_t085_pt", "h07_t0_pt", "h08_t085_pf", "h08_t085_pt", "h08_t0_pf", "h08_t0_pt"]
+SETS = ["h07_t085_pf", "h07_t085_pt", "h07_t0_pf", "h07_t0_pt", "h08_t085_pf", "h08_t085_pt", "h08_t0_pf", "h08_t0_pt"]
+R10 = {s: P5 / f"r10_{s}" for s in SETS} | {"h07_t0_pf": P5.parent / "A/a1"}  # the sweep did not repeat its own starting point
 GROUPS = {"L26": [(P4 / "q13bl/a_ref", P4 / "q13bl/d_ric025")], "L30": [(P4 / "q13res/v2_l30", P4 / "q13res/v3_l30ric025")],
-          "L32": [(P4 / "q13res/v4_l32", P4 / "q13res/v5_l32ric025")], "P5": [(P5 / f"r10_{s}", P5 / f"r025_{s}") for s in SETS]}
+          "L32": [(P4 / "q13res/v4_l32", P4 / "q13res/v5_l32ric025")], "P5": [(R10[s], P5 / f"r025_{s}") for s in SETS]}
 YEAR, SIGMA_L = 365.25, 0.9925468
 ROWS = ["60 m", "925 hPa", "850 hPa", "700 hPa"]
 WANT = np.array([-1, -1, 1, 1])  # the expected direction of the change
 PARTS = {"year": list(range(12)), "May-Oct": list(range(4, 10)), "Nov-Apr": [10, 11, 0, 1, 2, 3]}
 LATE = range(3, 12)  # April to December: the months of year 1 after the start-up
-T95 = 2.262  # Student's t, two-sided 95 %, 9 degrees of freedom
+T95 = 2.228  # Student's t, two-sided 95 %, 10 degrees of freedom
 
 
 # ---- pure functions (tested) ------------------------------------------------------------------------------------------------
@@ -75,13 +76,21 @@ def above(w850, w700):
     return "yes" if "yes" in w else "no" if w == ("no", "no") else "undecided"
 
 
-def verdict(below, high):
-    """The words of the groups used for each half."""
-    b, a = (len(x) >= 2 and all(y == "yes" for y in x) for x in (below, high))
-    if b or a:
-        return "supports the candidate" if b and a else "only below" if b else "only above"
-    if len(below) >= 2 and all(x in ("no", "opposite") for x in below):
-        return "speaks against"
+def verdict(used, pattern=True):
+    """used: {group: (word below, word above)}, None for a half that is not used; pattern: does any group show either half?"""
+    if not pattern:
+        return "these runs cannot judge: the pattern is absent at T21"
+    b, a = ([x[h] for x in used.values() if x[h]] for h in (0, 1))
+    yes_b, yes_a = (len(x) >= 2 and set(x) == {"yes"} for x in (b, a))
+    if len(b) >= 2 and set(b) <= {"no", "opposite"}:
+        return "speaks against" + (", though the air above warms" if yes_a else "")
+    if yes_b and yes_a:
+        both = sum(all(x) for x in used.values())
+        return "supports the candidate" if both >= 2 else "undecided: both halves say yes, but not in the same groups"
+    if yes_b:
+        return "only below" if len(a) >= 2 else "undecided: below yes, above cannot be judged"
+    if yes_a:
+        return "only above" if len(b) >= 2 else "undecided: above yes, below cannot be judged"
     return "undecided"
 
 
@@ -242,7 +251,9 @@ def unchanged():
                 hits += [word(WANT[h] * d[i, h], rest[h], b[h]) in ("yes", "opposite") for h in range(4)]
                 tell(say, f"  {show(d[i])}")
             res["trial"] = hits.tolist()
-            tell(say, "false alarms of ten:", *hits, "-> not used:", *[r for r, h in zip(ROWS, hits) if h > 2] or ["none"])
+            tell(say, f"false alarms of {len(d)}:", *hits, "-> not used:", *[r for r, h in zip(ROWS, hits) if h > 2] or ["none"])
+    if not any(any(x) for x in res["pattern"].values()):
+        tell(say, "VERDICT:", verdict({}, False))
     OUT.mkdir(parents=True, exist_ok=True)
     np.save(OUT / "sea.npy", sea)
     (OUT / "unchanged.json").write_text(json.dumps(res, indent=1))
@@ -254,7 +265,7 @@ def group_words(d, d2, halves, res, g):
     n, b, out = np.array(res["noise"]["year"]), res["bias"][g], []
     for h in range(4):
         e = WANT[h] * d[:, h]
-        same = None if len(d) == 1 else (e > 0).sum() >= 6
+        same = None if len(d) == 1 else (e > 0).sum() >= 7
         w = word(e.mean(), n[h], b[h], same)
         if w == "yes" and any(WANT[h] * x[h] < -res["noise"][p][h] for p, x in halves.items()):
             w = "undecided"
@@ -268,7 +279,9 @@ def changed():
     res = json.loads((OUT / "unchanged.json").read_text())
     if res["rules"] != rules():
         raise SystemExit("step 1 was made with another plan or tool: run it again, and say so in the record")
-    sea, say, below, high = np.load(OUT / "sea.npy"), [], [], []
+    if not any(any(x) for x in res["pattern"].values()):
+        raise SystemExit("VERDICT: " + verdict({}, False) + " (step 2 is not read)")
+    sea, say, used = np.load(OUT / "sea.npy"), [], {}
     tell(say, "change, ri_crit 0.25 minus 1, year 2, K:", *ROWS, "| 2 m")
     tell(say, "noise N", show(res["noise"]["year"]))
     for g, ps in GROUPS.items():
@@ -285,12 +298,11 @@ def changed():
             extra.append([(band(ra.monthly(k), sea, ra), band(rb.monthly(k), sea, rb)) for k in ("pblh", "huss", "lhf")])
         d, h2, half, ex = np.array(d), float(np.mean(dt2)), {p: np.mean(v, 0) for p, v in half.items()}, np.mean(extra, 0)
         words = group_words(d, h2, half, res, g)
-        acted = ex[0, 1] <= 0.8 * ex[0, 0]
+        acted = bool(ex[0, 1] <= 0.8 * ex[0, 0])
         hi = above(words[2], words[3]) if "not used" not in words[2:] else next((w for w in words[2:] if w != "not used"), "not used")
         w, c = res["pattern"][g]
         use = (w and acted and words[0] != "not used", c and acted and hi != "not used")
-        below += [words[0]] * use[0]
-        high += [hi] * use[1]
+        used[g] = (words[0] if use[0] else None, hi if use[1] else None)
         tell(say, f"\n{g}: {show(d.mean(0))} | {h2:+.2f}\n   words: " + "; ".join(f"{r} {x}" for r, x in zip(ROWS, words)))
         tell(say, "   share of the difference from ERA5: " + " ".join(f"{q:+.2f}" for q in WANT * d.mean(0) / np.abs(res["bias"][g])))
         tell(say, f"   below: {words[0]} ({'used' if use[0] else 'not used'}), above: {hi} ({'used' if use[1] else 'not used'})")
@@ -302,9 +314,9 @@ def changed():
         if len(d) > 1:
             for s, v in zip(SETS, d):
                 tell(say, f"     {s:12s} {show(v)}")
-    tell(say, "\nVERDICT:", verdict(below, high), f"(below: {below}, above: {high}). Depth and strength of the mixing are not separated.")
+    tell(say, "\nVERDICT:", verdict(used), f"((below, above) by group: {used}). Depth and strength of the mixing are not separated.")
     tell(say, "\nbeside, no verdict: ri_crit 0.5 minus 1")
-    for n, ps in (("P5", [(P5 / f"r10_{s}", P5 / f"r05_{s}") for s in SETS]), ("v1, other program", [(P4 / "q13bl/a_ref", P4 / "q13res/v1_ric05")])):
+    for n, ps in (("P5", [(R10[s], P5 / f"r05_{s}") for s in SETS]), ("v1, other program", [(P4 / "q13bl/a_ref", P4 / "q13res/v1_ric05")])):
         tell(say, f"  {n}: {show(np.mean([band(Run(b).air()[1] - Run(a).air()[1], sea, Run(a)) for a, b in ps], 0))}")
     (OUT / "changed.txt").write_text("\n".join(say) + "\n")
 
