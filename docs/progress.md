@@ -11740,6 +11740,81 @@ Code review of the combined branch `p7-measurements-1224` found two errors in th
 
 **Merge order, 2026-12-24 (coordinator):** #157 (`p7-measurements-1224`, head 099ac38): records, figures, cases and tools of the night's three measurements; no model code, default, criterion, SPEC.md or `docs/tuning.md`; all headings and questions of the three branches and main found again; GitHub's checks green. Merge commit, branch kept.
 
+## 2026-12-24 (sea-air-dryness) — Why is the air over the sea too dry? Both readings done: UNDECIDED, the cause is not named (branch `sea-air-dryness`, worktree `tcm-wt-physfix3`)
+
+Stage 1, line 4: a measurement, not a repair. Plan, cause table and rule: [docs/plans/sea-air-dryness.md](plans/sea-air-dryness.md). The first part below is the checkpoint, written before any comparison; the results follow the rulings.
+
+- **Reading A, saved output only:** humidity and temperature by height over the ice-free sea, trades, deep tropics and storm tracks apart, from the budget year of the gate (`tcm-wt-maps/out/q141/year`: all 26 levels, vapour by process). Reference ERA5 at 1.5°, its error from soundings on small islands (IGRA), NCEP R1 as a second reference that must give the same verdict. Outcomes: lifted, dry throughout, only at the bottom, undecided.
+- **Reading B, one column:** the trade-wind case BOMEX (Siebesma et al. 2003, opened), judged against the band of the 11 published large-eddy models, whose files hold the vapour flux at every height. Outcomes: too deep, right, too shallow, undecided.
+- **BOMEX cannot be run with the existing keys**: no given profile, no sinking motion, no given cooling, no given surface fluxes. A driver program of its own can do it without a key (question 255).
+- **The advisor's statement that there is no shallow-cumulus scheme, checked:** right for the gate run; the code holds two forms of Frierson (2007), off by default since 2026-11-22 (question 13). The gap in SPEC.md §9.4.4 is recorded as open in `registry.rs`. The scheme's absence alone would make the bottom too moist, not too dry.
+- **Not blind:** the records of P4 and P6 (T21, older states, against NCEP) already show air too dry below 920 hPa and too moist above. "Lifted too high" is the expected outcome of A; B is the independent test.
+- **Known already against two candidates:** a too weak exchange law (evaporation is too large, not too small) and rain that does not evaporate (both rain forms leave the dryness as it is).
+- **Fetched:** IGRA monthly means (0.18 GB), the 11 BOMEX files (2.7 MB; no licence stated, not committed); in `out/sea-air/ref`, not in git. **Still to be read as a stream:** ERA5, about 5.2 GB, of which under 0.2 GB is kept.
+- **Not found or not used:** ERA5 at 950 and 900 hPa in an open small copy; ERA5's 2 m humidity (listed in the open copy, but empty); profile files of RICO; a published error of ERA5's vertical motion over the sea (the limit of a quarter is an assumption).
+
+### Rulings of the coordinator (2026-12-24), before any comparison
+- **The plan is accepted as it stands at commit 663cf8a and frozen there.**
+- 255: yes, the driver program, no key and no change of the library. 256: yes, for the storm tracks "supported by A only", never "shown". 257: no.
+
+- **Ruling on the large-eddy files (2026-12-24, before the column was run or compared):** their flux is `wqt` alone, not `wqt` + `wqt_sgs`; old wording kept in the plan, commit 7dc0603. The band of all 11 models judges, the band without MPI is beside it.
+
+### Result
+**Reading A: undecided in all five regions. Reading B, judged run B1: undecided. By the plan's table: "cause unknown; B's verdict is a property of the scheme only".** The mixing at the top of the lowest layer is neither shown nor cleared.
+
+**Reading A, year mean, model minus reference in g/kg; in brackets e, the error of the reference** (`tools/sea_air.py verdict` → `out/sea-air/verdict.txt`, also DJF, JJA, 25–40°, temperature):
+
+| region | 10 m, NOCS (0.2) | 1000, ERA5 / NCEP | 925, ERA5 / NCEP | 850, ERA5 / NCEP | 700, ERA5 / NCEP |
+|---|---|---|---|---|---|
+| deep tropics | −1.25 | −0.01 (0.52) / −1.03 (0.48) | +0.27 (0.15) / +1.31 (1.21) | +0.93 (0.66) / +1.69 (1.87) | −0.40 (0.12) / +0.16 (0.66) |
+| trades 10–25° N | −0.84 | +0.28 (0.26) / −1.17 (0.57) | +1.12 (0.41) / +1.68 (1.18) | +1.78 (0.57) / +2.36 (1.56) | +0.14 (0.06) / +0.26 (0.20) |
+| trades 25–10° S | −0.85 | +0.26 (0.23) / −1.34 (1.33) | +0.33 (0.03) / +0.65 (0.62) | +0.76 (0.46) / +1.31 (1.36) | −0.16 (0.13) / −0.30 (0.11) |
+| storm track 40–60° N | −0.47 | +0.03 (0.41) / −0.87 (1.07) | +0.21 (0.23) / −0.08 (0.40) | +0.63 (0.11) / +0.48 (0.13) | +0.36 (0.17) / +0.02 (0.25) |
+| storm track 60–40° S | −0.60 | −0.24 (0.34) / −1.35 (0.88) | −0.14 (0.27) / −0.45 (0.38) | +0.54 (0.03) / +0.38 (0.09) | +0.34 (0.13) / −0.10 (0.46) |
+
+- **Why undecided.** With ERA5 the air is too dry at 10 m only; at 1000 and 925 hPa it is right or too moist, so "lifted" fails its condition on the low layer, and at 850 hPa it is too moist, so "only at the bottom" fails. With NCEP it is too dry at 1000 hPa in four regions, but each fails one condition of "lifted": in the deep tropics and the northern trades the low layer as a whole has no deficit (S below 0), in the deep tropics and the southern trades the surplus at 850 hPa is within the error, in the northern storm track the deficit at 1000 hPa is, in the southern one S is 0.05 instead of 0.5.
+- **The two references differ by 0.9–1.6 g/kg at 1000 hPa**, as much as the error looked for. The soundings lie between them in the deep tropics and the trades: ERA5 is 0.2–0.5 drier, NCEP 0.5–1.3 moister. The 1000 hPa value covers few cells and months (1 % of the deep tropics' area, 19–29 % of the trades, 39 and 7 % of the storm tracks), because the model's lowest level often lies above 1000 hPa.
+- **"Dry throughout" fits nowhere in the year.** Sinking air at 700 hPa is as strong as in ERA5 in the tropics and trades (ratio 0.87, 0.99, 0.98), stronger in the storm tracks (1.29 and 2.02).
+- **Moisture leaves the lowest air too fast, everywhere** (evaporation over the humidity step from 10 m to 850 hPa; shown beside, since the verdict was not "lifted"): 8.5, 10.5, 9.0 mm/s in the deep tropics and trades against 5.7–7.1, and 15.2 and 19.7 mm/s in the storm tracks against 5.9–7.5. Above the limit in all five.
+- **Who carries it** (beside): the boundary-layer scheme takes 83–97 % of what leaves upward through about 885 m; through about 1600 m 80 and 92 % in the storm tracks, but only 33–47 % in the deep tropics and trades, where it is "several".
+- **Seasons:** also undecided in all ten cases. Three of twenty single readings say "lifted" (DJF 40–60° N with ERA5, DJF 60–40° S with NCEP, JJA 60–40° S with ERA5), each time against the other reference.
+
+**Reading B, BOMEX** (`crates/toyclim-core/examples/bomex.rs`, `tools/bomex_read.py` → `out/sea-air/bomex/bomex.txt`):
+
+- **B0, forcing alone:** water and heat change equal the forcing to round-off (1e-19 kg m⁻² s⁻¹). Against the hand calculation, first hour, below 3 km: q −182.8 g/kg m on 26 levels and −198.9 on 100 m layers, by hand −198.8; θ −54.3 and −47.1 K m, by hand −47.8. So 26 levels see 8 % less drying by the sinking air than printed.
+- Files: heights, times, units and surface flux agree with the paper (MPI 4.85 instead of 5.2).
+
+| hours 3–6 | band of 11 | B1 judged | B2 own surface fluxes | B3 100 m layers | B4 dry adjustment only |
+|---|---|---|---|---|---|
+| q of the lowest two layers, 0–397 m [g/kg] | 16.80–17.16 | **16.72** | 16.30 | 16.89 | 16.72 |
+| flux at 397 m [1e-5 m/s] | 3.53–6.42 | 4.75 | 3.72 | 3.62 | 4.75 |
+| flux at 890 m | 3.13–7.94 | 4.52 | 4.17 | **2.80** | 4.52 |
+| flux at 1605 m | 0.31–4.36 | **0.00** | **0.00** | **0.00** | **0.00** |
+| flux at 2538 m | 0.00–0.01 | 0.00 | 0.00 | 0.00 | 0.00 |
+| verdict | | undecided | undecided | undecided | undecided |
+
+- Without MPI: the same verdicts. With the surface air density in place of the local one: the same. EULAG's lowest levels jump (4.29, 5.46); not excluded.
+- **Not foreseen by the rule:** the bottom is too dry (by 0.08 against the band) although *less* moisture than in the large-eddy models goes up through 1600 m, namely none. The column stirs the lowest 1.3 km (mixing depth 1282 m; the large-eddy models have a well-mixed layer of about 500 m with cumulus above) and nothing passes its top. At 1243 m it is too moist (12.56 against 11.74–12.04), at 264 m too dry (16.41 against 16.75–16.98).
+- **Convection does nothing here:** B4 equals B1 to the last digit printed.
+- **The coarse levels are not shown to be the reason:** with 100 m layers the same verdict, and the flux ends lower still, near 1300 m. That run also rains 0.69 mm/day in a case that has none; its flux counts the rain as a loss.
+- The model's u* is 0.21 m/s, the case's 0.28; the flux bands are widened by 24 % for it, as planned. With its own exchange law (B2) the column evaporates 99 W/m² where the case has 152.
+- After 24 h (shown only): `bomex.txt`.
+
+![Humidity over the sea against two references, and the BOMEX column](figures/sea_air_profiles.png)
+
+*Figure, opened.* Top: five regions, model minus ERA5 (blue) and NCEP (orange) by pressure, with the error of each reference, and the black mark for ships at 10 m. The black mark is left of zero in all five; at 850 hPa both curves are right of zero in all five; at 1000 hPa blue lies near zero and orange at about −1. Bottom left: BOMEX humidity; the column (blue) follows the grey band except near 260 m, where it is drier; with fine layers (orange) it is moister than the band between 700 and 1200 m and drier above 1300 m. Bottom right: vapour flux; the band reaches 1.5 to 2 km, the fine column ends at 1.3 km, the coarse one between 0.9 and 1.6 km.
+
+**What went wrong on the way, all kept in the open:**
+- **The first run of reading A was invalid.** The soundings' format note says the vapour pressure is in pascals; the numbers are tenths. The error e came out near 100 g/kg and every region read "only at the bottom". Settled without the model: read as tenths of a pascal, all 87 800 island values give 2–101 % relative humidity, at all 43 stations and in all years. Corrected, with a check in the tool; the rule was not touched. So the correction was made after the invalid table had been seen.
+- The driver first applied the sinking motion at the middle of each layer only (B0: −151.5 instead of −198.8); changed to layer means before B1 was run.
+- The first print of reading B used the layer limits 133–1605 m by an index slip; now 397–2538 m as in the plan. Undecided in both.
+
+**What an independent reader could object to:** (1) The 10 m deficit is measured against ships, the levels above against analyses; with ERA5 the whole dryness sits between 10 m and 1000 hPa, which may be a difference between data sets. In the same cells humidity falls by 1.6–1.8 g/kg from NOCS at 10 m to ERA5 at 1000 hPa in the tropics and trades, but by 0.2–0.6 to NCEP and by 0.5–0.6 in the model. (2) The islands are few (2 and 3 in the storm tracks) and not open sea. (3) "Undecided" in B rests on 0.08 g/kg of q; with q inside the band it would be undecided as well, because of the flux at 1605 m. (4) B is one state of the trades, with a u* that is too small. (5) The column is a 26-level model read at heights where the large-eddy flux changes fast.
+
+**State.** Measured: all numbers above. Only expected: nothing is claimed about the cause. Not done: no repair, no key, no other run, no PR. No coding error of the model was found. Checks: format, lints and all tests in release passed; code review: one finding (a lint in the driver), fixed, B1 and B3 unchanged to the byte. Data: `out/sea-air` (not in git).
+
+**In plain words.** The air at ship's height is too dry in every sea region, and the air about one and a half kilometres up is too moist nearly everywhere. That looks like moisture stirred up too high, but the two weather analyses do not agree on the air just above the surface, so our rule, fixed beforehand, says: undecided. In the test column the model does something else than expected: it stirs the lowest 1.3 km like one pot and lets nothing through the lid, while in the detailed simulations small clouds carry moisture up to about 2 km. The bottom still comes out slightly too dry. The cause stays open.
+
 ## 2026-12-24 (sea-heat-roughness) — A roughness of its own for heat and vapour over open water: proposal and pass rule (branch `sea-heat-roughness`, worktree `tcm-wt-maps`; stage 1, line 2; stops at the checkpoint)
 
 Plan, pass rule and the SPEC.md draft: `docs/plans/sea-heat-roughness.md`. Tool: `tools/sea_heat_roughness_refs.py` (published formulas and the present law only). **Nothing built, no run, SPEC.md not edited, no default touched.**
@@ -11848,6 +11923,10 @@ Latest ruling each; history in [open-questions.md](progress/open-questions.md), 
      R2 and R3 are ready to be written and take under 2 hours. R4 (Earth, hourly lowest level) also looks at the day, outside the order. Proposed: R2 and R3, not R1; R4 only if the day is to be looked at.
 234. **For the owner, with the tuning decision of 26 December: is anything to be repaired in how heat reaches the ground at night?** (entry "2026-12-23 (14)", table "Possible repairs".) Measured: no single exchange law can repair both the locked planet and Earth's nights; for items 1 and 9 the larger fault is in the air, not at the ground.
      No recommendation, as ordered.
+
+255. **May the BOMEX column be driven by a small program of its own?** (for the coordinator; entry "2026-12-24 (sea-air-dryness)".) `crates/toyclim-core/examples/bomex.rs` would set the profile and add the printed forcing between the steps of the unchanged column. No key, no change of the model. The other ways are new keys for the single-column mode, or no column test. **Proposed: yes, the program.** **Ruled 2026-12-24 (coordinator): yes; no change of the library.**
+256. **The storm tracks have no column case** (for the coordinator; same entry). BOMEX speaks for the trades only. **Proposed: accept that the finding for the storm tracks rests on the profiles alone and is called "supported", not "shown".** **Ruled 2026-12-24 (coordinator): yes, "supported by A only".**
+257. **Should the column also be run with other values of the mixing's critical Richardson number (existing key), if B says "too deep"?** (for the coordinator; same entry.) It would show whether the depth is the lever, and it would also be the first step of choosing a constant by its effect. **Proposed: no, not in this check.** **Ruled 2026-12-24 (coordinator): no.**
 
 238. **For the owner: the ocean's roughness for heat** (entry "2026-12-24 (20)", A). The model uses the roughness of the waves for heat and vapour too (SPEC.md §9.4.2, not a coding error). Two published formulas on the same air give 3.6–5.7 W m⁻² more sensible heat over the sea. Options: **(a)** leave it, record it as a known limitation; **(b)** a separate roughness for heat and vapour behind a key, off by default, single-column tests, then one Earth year beside the gate; **(c)** the same as part of the next tuning. My recommendation: (b), since the size measured offline is an upper estimate.
 239. **For the owner: wet land evaporates like open water** (entry "2026-12-24 (20)", C). Manabe's bucket is built as published; it has no resistance of plants or soil. Evaporative fraction 0.76 against 0.44, and 80 % of the excess is not from the rain. Options: **(a)** leave it; **(b)** first separate, from a run with hourly land output, the missing resistance from the warm air that feeds it; **(c)** a published surface resistance behind a key. My recommendation: (b) before (c).
