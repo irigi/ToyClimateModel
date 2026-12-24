@@ -11933,6 +11933,14 @@ Branch `sea-heat-roughness`, PR #161. By its own rule ("any one fails: fail") th
 - **Question 249, open as its own item:** the missing heat from the sea in light wind and unstable air. Today's law gives 25–40 % less than three published laws at 2–3 m/s, mostly from Louis' function; the sea option removes only part of it.
 - **Question 265:** the roughness of bare ground, limitation; reading under way.
 
+## 2026-12-24 (35) — Why today's clouds are bright with little water: measured, corrected picture (coordinator; branch `coord-rulings-2026-12-24`)
+
+Branch `cloud-brightness`, 8ad72d4, PR #162, question 263, limits first (ff647d0). Output files read by the coordinator, not recomputed.
+- **Not the cause:** cloud cover (it is too small, so it works the other way) and the optical-depth law. The water the radiation sees is the water written out. **Undecided:** droplet size (fixed 10 µm, seen 12.2–14.5). **The largest share is a remainder that is not understood;** probably much of it comes from setting microwave water against other satellites' light (seen after the result, no weight).
+- **Correction to entry 30 and question 263: "the right brightness" holds for the global mean only.** Shortwave cloud effect, model / CERES: 40–60° N −62.1 / −62.0, 40–60° S −69.2 / −68.6, but 15–40° S −28.0 / −47.7 (about 41 % too weak), 15–40° N −37.2 / −47.8, rainy tropics −55.9 / −47.0 (too strong). Regions balance each other. **Question 266, ruled yes:** the limitation is recorded in these words, with the fixed droplet radius named; no model change.
+- #65's clouds have about twice the optical depth the satellites see where they hold water; 10–17 % of their cover in the tropics and subtropics holds none. For the time after the longwave repair.
+- Question 243b (radiation less often) has its own worker now: branch `radiation-interval`, questions 270–274, plan and test only.
+
 ## Open questions for the owner
 
 **Decided by the owner on 2026-12-24 (entry "2026-12-24 (24)"): option (a); 237, 238, 239 yes; 149 a better limit yes. Open: 241, the second judgment of #65, and later the switching on and the tuning.** The list as it was put to the owner:
