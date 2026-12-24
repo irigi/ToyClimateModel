@@ -12093,6 +12093,8 @@ Branch `lw-dry-repair`, 8469c62, plan 10.13 and 10.14; settings of each round co
 - **Standing step from now on (coordinator):** every row of a pass rule is run once on the unchanged model before the rule is frozen. A row the unchanged model fails is mended then, not after the result. Reason: B6, the soil's D0 and C1 here were all missed through the test.
 - **Question 284, ordered as a reading only:** open sea 60–40° S, sensible heat −11.9 W m⁻² against +9.0 (NOCS), latent 77 against 47: the largest disagreement on the sheet. How do air and sea temperature, humidity and wind there compare with a reanalysis, and how good is NOCS there? No repair.
 
+**Merge order, 16:55:** #166 at 38f3efa (sheet, script, case file, documents; checks green; nothing reserved to the owner).
+
 ## Open questions for the owner
 
 **Decided by the owner on 2026-12-24 (entry "2026-12-24 (24)"): option (a); 237, 238, 239 yes; 149 a better limit yes. Closed the same day: 241, 251, 254c, 262 (entry (34)). Open: 253 (lysimeter authors), 264 (E4n in the tuning's score), 265 and 275 (roughness of bare ground and of snow), 249 (heat from the sea in light wind), and later the switching on and the tuning.** The list as it was put to the owner:
