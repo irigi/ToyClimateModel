@@ -11740,6 +11740,49 @@ Code review of the combined branch `p7-measurements-1224` found two errors in th
 
 **Merge order, 2026-12-24 (coordinator):** #157 (`p7-measurements-1224`, head 099ac38): records, figures, cases and tools of the night's three measurements; no model code, default, criterion, SPEC.md or `docs/tuning.md`; all headings and questions of the three branches and main found again; GitHub's checks green. Merge commit, branch kept.
 
+## 2026-12-24 (land-soil-resistance) — Drying bare soil: proposal and pass rule; it will hardly change a year's evaporation (stage 1, line 3)
+
+Proposal and rule: `docs/plans/land-soil-resistance.md`. Tool: `tools/bare_soil_events.py` (observations only). **Nothing built, no model run, nothing fitted; the new form was not computed on any event.**
+
+- **Result to expect, said beforehand: next to nothing over a year on bare ground.** Dry ground returns nearly all its rain (gate year: Sahara 18 of 19 W m⁻², Australia 34 of 35), so a resistance moves evaporation in time, not in sum. It cannot repair the 0.76 against 0.44 of all land, which sits on wet land with plants. **The plants' part waits for the vegetation work** (owner's ruling).
+- **What is wrong today on bare soil:** the evaporation hardly falls after rain. Days 5–6 over days 1–2: 0.71–1.00 by hand for today's bucket, 0.40 measured. Manabe's 0.75 comes from crop fields (his text), not from bare soil.
+- **A thin store is needed.** The bucket holds the water of 1 m of soil and cannot say whether the surface is dry. Proposed: one more number per land cell, the water in the top 10 cm, counted as a part of the bucket, so the water budget keeps one reservoir.
+- **Proposed form** (key `[surface.land] soil_evaporation = "drying_layer"`, off by default): FAO-56's two limits for loam (9 mm leave freely, 20 mm in all), and below them vapour through 15 mm of dry soil as in CLM5, with a diffusivity that falls as 1/pressure. It replaces Manabe's β on the bare share of a cell; the covered share keeps it. The water depths are fits to Earth's farm soils; at other gravity they are wrong by an unknown amount.
+- **Reference found:** USDA weighing lysimeters at Bushland, Texas (CC0): 23 events after 11 wettings on tilled, unplanted soil, chosen by rain only. Means: 6.45 mm on days 1–2, 12.00 on days 1–6, 2.56 on days 5–6; two lysimeters side by side differ by 7–8 %. These values were seen before the limits were written; no constant was taken from them.
+- **Pass rule:** bitwise when off; budgets closed; the printed FAO example returned; days 1–2 and 1–6 within ±17 %, days 5–6 within a factor 1.4, daily errors not larger than today's; dry land keeps evaporating its rain. "Undecided" is defined. Bare ground on the globe is fixed too: Copernicus land cover class 60 on at least 80 % of the cell's land.
+- **Seen on the way, no coding error:** β multiplies the exchange at the actual, warmer skin, while Budyko's rule in Manabe's paper is a fraction of the potential evaporation. At 20 °C β = 0.5 gives 0.77 of the potential. For the vegetation work.
+
+**Not opened:** Swenson & Lawrence (2014), Sakaguchi & Zeng (2009) (publisher refuses scripts; read through the CLM5 note and the open codes of CTSM and Noah-MP), van de Griend & Owe (1994), Sellers et al. (1992), Lee & Pielke (1992), Ritchie (1972), Lehmann et al. (2018). Mutziger et al. (2005): abstract only. **Not done:** the bare-ground map was not downloaded, so the number of wet bare cells is not known.
+
+**In plain words.** After rain, bare soil dries at the top within days and then lets little water out, even if it is wet below. Our model does not know this. We can teach it with one extra number per place. But in deserts nearly all rain evaporates sooner or later, so the yearly sums will hardly move. The big error of wet land comes from plants, and this repair does not touch it.
+
+## 2026-12-24 (land-soil-resistance, 2) — Soil factor against potential evaporation: 4 % of the excess over land, not the cause (question 254b)
+
+Limits fixed first (f7cbc97, `docs/plans/land-soil-resistance.md`, section 11). Saved gate year only, no model run, nothing repaired. Tools: `tools/potential_evaporation_share.py`, `tools/bare_ground_share.py`.
+
+- **Reading by the fixed rule: "not".** Applying β to the evaporation at the actual instead of the potential surface temperature explains **1.0 W m⁻²** of the land's evaporation, 0.012 of the 0.32 excess in evaporative fraction (s = 0.04, limit 0.10).
+- **The model is as published.** Manabe (1969, eqs. 15, 16, 19) takes his "potential evaporation" at the actual surface temperature. Milly (1992, opened) names this as the inconsistency, against Budyko's data. No coding error.
+- **At a given soil wetness the effect is large: 13.3 W m⁻²** (12.3 with a finite air resistance), s = 0.50. But the soil re-wets: 80 instead of 72 kg m⁻², and the year's evaporation hardly changes, because our runoff comes only from a full bucket. Milly found the same at eight places (0.00–0.02 of the rain).
+- *Control met:* the bucket script with saved rain returns the model's evaporation within 1.8 % (limit 5 %) and its runoff share within 0.011 (limit 0.05).
+
+| class | cells | β | factor | upper limit | bounded | runoff/rain model | reference P − E |
+|---|---|---|---|---|---|---|---|
+| all land | 1309 | 0.53 | 1.28 | 13.3 | 1.0 | 0.28 | 0.37 |
+| bare | 139 | 0.11 | 2.18 | 13.3 | 0.2 | 0.04 | 0.00 |
+| half bare | 42 | 0.33 | 1.56 | 13.5 | 0.5 | 0.22 | 0.15 |
+| dry | 113 | 0.23 | 1.70 | 18.2 | 0.4 | 0.08 | 0.06 |
+| middle | 658 | 0.57 | 1.28 | 14.4 | 1.3 | 0.26 | 0.28 |
+| wet | 357 | 0.81 | 1.13 | 8.9 | 1.3 | 0.37 | 0.53 |
+| north of 50° N | 429 | 0.86 | 1.10 | 4.5 | 0.6 | 0.29 | 0.52 |
+
+(W m⁻²; the reference by class is GPCP rain minus X-BASE evaporation, weak on bare land, where the evaporation is capped by the rain.)
+
+- **Runoff is too small:** 0.28 of the rain against 0.39 ± 0.04 (Rodell et al. 2015, Table 3). By continent, model / Rodell: North America 0.22 / 0.45, South America 0.32 / 0.42, Eurasia 0.31 / 0.41, Africa 0.26 / 0.19, Australia 0.07 / 0.35. It is missing on wet land and in the north, not on dry land.
+- **A pointer, not a proposal:** the missing 0.11 of the rain is 10 W m⁻², a third of the excess in evaporative fraction (arithmetic; the rain is held fixed). Real land also loses water below saturation; our bucket does not. In Milly's Table 2 such a runoff also makes the soil factor matter more, up to 0.04 of the rain. Plants' resistance and this runoff cannot be told apart by these data.
+- **Bare ground on the globe is now counted:** 142 land cells have at least 80 % bare ground (139 with an X-BASE reference). **Only one of them is wet** (77° N, Greenland's edge). By section 8 the reading is: "there is no wet bare land to judge at this grid".
+
+**In plain words.** Our formula lets half-dry soil evaporate faster than the measurements behind it say. Over a year this hardly counts: the soil just dries earlier and then stops. Water would have to leave by rivers instead, and our land sends too little there: 28 % of its rain, the real one about 39 %.
+
 ## 2026-12-24 (sea-air-dryness) — Why is the air over the sea too dry? Both readings done: UNDECIDED, the cause is not named (branch `sea-air-dryness`, worktree `tcm-wt-physfix3`)
 
 Stage 1, line 4: a measurement, not a repair. Plan, cause table and rule: [docs/plans/sea-air-dryness.md](plans/sea-air-dryness.md). The first part below is the checkpoint, written before any comparison; the results follow the rulings.
@@ -11814,6 +11857,35 @@ Stage 1, line 4: a measurement, not a repair. Plan, cause table and rule: [docs/
 **State.** Measured: all numbers above. Only expected: nothing is claimed about the cause. Not done: no repair, no key, no other run, no PR. No coding error of the model was found. Checks: format, lints and all tests in release passed; code review: one finding (a lint in the driver), fixed, B1 and B3 unchanged to the byte. Data: `out/sea-air` (not in git).
 
 **In plain words.** The air at ship's height is too dry in every sea region, and the air about one and a half kilometres up is too moist nearly everywhere. That looks like moisture stirred up too high, but the two weather analyses do not agree on the air just above the surface, so our rule, fixed beforehand, says: undecided. In the test column the model does something else than expected: it stirs the lowest 1.3 km like one pot and lets nothing through the lid, while in the detailed simulations small clouds carry moisture up to about 2 km. The bottom still comes out slightly too dry. The cause stays open.
+
+## 2026-12-24 (land-soil-resistance, 3) — Drying bare soil: built, off by default; column test NOT PASSED ("undecided"), the owner decides
+
+Key `[surface.land] soil_evaporation = "drying_layer"`. Rule, code notes, result and diagnosis: `docs/plans/land-soil-resistance.md`, sections 7, 10 and 12–14. No 3-D run, no constant changed, one reading.
+
+| part | measured | limit | |
+|---|---|---|---|
+| A off is bitwise the same | identical: six cases, 1 and 3 threads, against 3ff7b6b; the three with surface tiles again on the final build | bitwise | pass |
+| B water and energy | ≤ 1.1·10⁻⁹ W m⁻², ≤ 6·10⁻¹⁷ kg m⁻² s⁻¹; 15 min against 1 h ≤ 0.24 % | 10⁻⁶, 10⁻⁹, 2 % | pass |
+| C1 FAO-56 Example 31 | within 0.005 mm on ten days | 0.05 | pass |
+| C2 share of potential | largest difference 0.0025 | 0.03 | pass |
+| C3 limits, C4 vapour alone | exact; 0.1 % | 2 % | pass |
+| D0 day 1 held wet, model / lysimeter | 7.99 / 4.28 mm = 1.87 | 0.80–1.20 | **missed** |
+| D1 days 1–6 | 15.09 / 12.00 = 1.26 ± 0.07 | 0.83–1.17 | **missed** |
+| D2 days 1–2 | 9.61 / 6.45 = 1.49 ± 0.07 | 0.83–1.17 | **missed** |
+| D3 days 5–6 | 1.77 / 2.56 = 0.69 ± 0.10 | 0.71–1.40 | **missed**, within its error |
+| D4 daily rms, against today's bucket | 1.26 / 2.14 mm | not above | met |
+| E dry land, evaporation / rain | 1.000 / 1.000, no runoff | −0.02 | pass |
+
+- **Verdict by the rule: undecided**, because the control D0 missed. That counts as not passed. Had D0 been met, D1 and D2 would have made it a fail. Today's bucket on the same days: days 1–6 1.69–1.88 times the measured, days 5–6 2.2–2.5 times.
+- **Why D0 missed (limits fixed first):** mainly the measured soil was not at the potential rate on day 1 (2.53 of the 3.69 mm gap). FAO-56's upper limit for wet bare soil is 6.82 mm; the model gives 1.17 times that, the lysimeters 0.63. Of the model's own terms none stands out; the roughness counts, 1–10 mm moves the wet rate by ± 1.2 mm. So the control asked the wrong thing; the choice was mine.
+- **Record, not judged:** heavier soils of FAO-56 give days 1–6 1.31 and 1.38, days 5–6 0.83 and 0.96; liquid path alone 1.14 and 0.45; vapour path alone 0.18 and 0.28.
+- **Faults in the new code found by its own tests, no constant changed:** (1) the store went below zero by rounding (−2·10⁻¹⁵); rain, melt and dew are now added up directly. (2) Dew was decided by the skin at the start of the step, and an empty store lost 0.002 mm; it is now decided by the sign of the flux. (2) stopped the first start of D before it printed a number.
+- **Code review (medium), after the verdict:** three faults mended: no dew on ground without any water; a store too small for one step could be overdrawn (the keys now need TEW − REW ≥ 3 kg m⁻²); the viewer did not find a map of the bare ground. The numbers of D are unchanged to the last printed digit.
+- **Weather input:** FAO-56's longwave is 18 W m⁻² above the 7381 measured values; not corrected, as fixed before. It explains 9 % of the gap of D0.
+- **Finding for the owner's list, not repaired:** with the land's default roughness (0.1 m) a wet bare soil evaporates 16.8 mm a day in this weather, 2.5 times FAO's upper limit; the sources read give bare soil 0.01–10 mm. In the 3-D model the air would damp this; not measured.
+- **Not done:** no Earth year. Prognostic vegetation and dry models are refused with the key. The plants' part waits for the vegetation work.
+
+**In plain words.** The new formula lets bare soil dry the way a crust forms, and it follows the measured days clearly better than today's bucket. But it did not pass the test we wrote down: it lets out too much in the first two days. The test's own control also failed, mainly because the real soil was already drying on the first day. So the test cannot settle the matter, and the repair stays off.
 
 ## 2026-12-24 (cloud-water-limit) — A better limit for the cloud water, fixed blind: proposal (stage 1, line 5)
 
@@ -11890,6 +11962,13 @@ Latest ruling each; history in [open-questions.md](progress/open-questions.md), 
     | `tools/dry_rain.py:348–353` (rain by local hour) | entry with "largest at 2 h local … 19 h" | these hours are about 1 h too late; amounts unchanged |
     | `tools/scorecard.py:429` (days cut at 00 UTC, no local hour) | diurnal range Sahara and tropical Pacific | the slip only moves the cut by about 1 h; not computed; the limits are wide (10–22 and 1.5 K) |
     Not affected: `tools/tilt_budget.py` and the Rust code (own orbit); the viewer (`godot/`), which shows no local hour. Observed series (ISD) are right as they are. **Proposed: repair `dtr_causes.py` and `step9_stations.py` with the shared function before their numbers are used again, and mark the entry of 2026-12-21; leave the rest.**
+
+251. **May the option be written into SPEC.md §9.4.5?** (for the owner through the coordinator; entry "2026-12-24 (land-soil-resistance)".) The owner approved such a line for the sea, and the soil repair itself, but not in so many words a line for the soil. **Proposed: yes, as an option, off:** "`soil_evaporation = "drying_layer"`: on the bare share of the land tile β comes from a thin top store (FAO-56) and vapour diffusion through dry soil." The default line stays.
+252. **Which land counts as bare while the vegetation is switched off?** (for the coordinator.) (a) *Proposed:* an input `bare_fraction`, a number or a map, that must be given when the key is on; the covered share keeps Manabe's β. Earth gets the Copernicus map, a planet without plants gets 1, and later the vegetation state replaces it. (b) All land is bare: forests would then dry like tilled soil, and the evaporative fraction of all land would improve for a wrong reason. Against the owner's ruling. **Ruled 2026-12-24 (coordinator): (a), required when the key is on, a number or a map, no default.**
+253. **Are the Bushland lysimeter files to be used as they are?** (for the owner.) They are published as CC0, but a sheet inside asks those who use them "for scientific research" to contact the authors and invite them as coauthors. **Proposed:** use them for this internal test, cite them, commit no data; if a paper is ever written, contact them first. Nobody was contacted. **Ruled 2026-12-24 (coordinator): internal use, cited, no data committed; contacting the authors is for the owner.**
+254. **Is an Earth year worth spending on this repair, if little change is expected?** (for the owner, after the column test.) **Proposed:** build and test the column now. If it passes, run the year in the order already decided, read as "no harm" on bare ground and by the days after rain, not as a cure. **Ruled 2026-12-24 (coordinator): build and test; the Earth year is read as "no harm".**
+254c. **What follows from the undecided soil test?** (for the owner; entry "2026-12-24 (land-soil-resistance, 3)".) (a) The key stays in the code, off, recorded as not passed; no Earth year. (b) A new test with a new rule on **other** lysimeter or field data, with a control that does not take day 1 for fully wet; the Bushland events are now seen and cannot judge again. (c) Drop the key. **My recommendation: (a) now, (b) only if bare ground becomes important**, since the globe has only one wet cell of bare ground at this grid.
+254b. **Is a key wanted that applies the soil factor to the potential evaporation (Milly 1992)?** (for the owner; entry "2026-12-24 (land-soil-resistance, 2)".) Measured: large at a given wetness (13 W m⁻²), 1 W m⁻² over the year. **My recommendation: not now.** It is not the cause of the wet land. The runoff, which comes only from a full bucket and is 0.28 of the rain against 0.39, is the larger candidate and could be looked at together with the vegetation work.
 
 143. **Should convective rain evaporate as well?** (for the coordinator; entry "2026-12-22 — P7: evaporation of falling rain"). CAM 3.0 lets it evaporate with a smaller constant of its own. **Proposed: no, large-scale rain and snow only.** The simplified Betts–Miller scheme already takes the
     vapour for the layers it moistens from its own rain, so a second evaporation would count part of it twice; CAM's convective constant belongs to another convection scheme, and the report prints several values for it (0.2e-5 in the text, 1e-6 to 3e-6 in appendix C). In the driest class
