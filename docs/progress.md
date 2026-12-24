@@ -12793,6 +12793,20 @@ The clouds of these showers blink on and off with them. How the clouds would loo
 
 **Merge order, 2026-12-24:** #173 (head e252d91), sent to the merger; reading, tool and progress only. #171 and #172 were merged on the owner's direct yes (main 9e8435c, checks passed).
 
+**LONGWAVE, THE ONE JUDGING: FAILED (149f8c5; full text `docs/plans/lw-dry-repair-verdict.txt` on `lw-dry-repair`; read by the coordinator). The owner's part 2, "moist air no worse than today", is missed.** Run once, as frozen, exit 0, every column complete.
+
+| part | result | key row |
+|---|---|---|
+| 1 dry air | met | down, largest 6.3 W m⁻² (limit 12); met with and without columns 30, 37, 43 |
+| **2 moist air no worse than today** | **MISSED, 4 rows** | all are heat radiation to the ground on the `earth` columns |
+| 3 CO₂ warming | met, every row | – |
+| 4 cooling above 50 hPa | met, narrowly | rms 0.475 K/day (limit 0.5; today 2.23); by group still outside above 8 mg/kg |
+
+- The four rows [W m⁻²: new, limit, today]: rms of all moist 4.63, 2.70, 2.50; mean at vapour 3–5 kg m⁻² +5.21, 3.98, 2.98; 5–10 +3.63, 2.30, 1.30; above 40 +7.69, 2.08, 1.08. The means are too much radiation to the ground.
+- Met in part 2: outgoing radiation, rms 1.30 on `earth` (today 5.28), 1.78 on `held` (11.32); radiation to the ground on `held` 5.66 (10.30).
+- **Consequence, fixed beforehand:** no ladder step; back to the owner in person. No repair, fit or explaining run until then.
+- *The forecast was wrong:* part 4 missed and part 2 met were expected, the reverse came. The practice rows had shown an error of the same size (5.63), but its limit there was 10.8, because today's scheme is poor on those columns. The rule "no worse than today" thus had little force on the practice columns; nobody saw it beforehand, the coordinator included.
+
 ## Open questions for the owner
 
 288. **The model's air has 1 % less mass than the Earth's: mean surface pressure 975 hPa, ERA5 986** (open; found in question 284, 2026-12-24; nothing changed).
