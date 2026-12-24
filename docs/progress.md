@@ -12752,7 +12752,21 @@ A reading: code, records, saved output, papers. Nothing built or run; steps 8–
 
 **In plain words.** In our model plants drink from a deeper store but never close their pores. So a green Earth evaporates even more than our bare one, and the bare one already evaporates too much. A simple published brake exists. How much it would help over a whole year, we do not know yet.
 
+## 2026-12-24 (plant-resistance-year) — A resistance of plants would lower the year's evaporation of land, by 5 to 14 of an excess of 24 W m⁻²: by the rule "undecided" (question 292; branch `vegetation-tuning-reading`)
+
+Offline bucket on the saved gate year; no model run, no model code. Plan with limits committed before the first number (f779fb1), tool reviewed: `docs/plans/plant-resistance-year.md`, `tools/plant_resistance_year.py`, `tools/europe_spring.py`.
+
+- **Validation met** (r_s = 0, limits 5 % and 0.05 of question 254b, nine groups): all land 62.9 → 64.0 W m⁻², runoff share 0.28 → 0.29. Worst: 60–20° S, +5.0 %.
+- **67 s/m, all land:** −8.2 W m⁻² with the air held, −4.6 with a rough answer of warmer, drier air; with r_a halved (day, unstable air) −13.7 and −6.0. Reading: a quarter (6) in all four = worth it, below a tenth (2.4) in all four = not. So **undecided**.
+- **Runoff share of land rain** 0.29 → 0.34 to 0.44; reference 0.37. It falls on wet land (−8 to −23) and north of 50° N (−8 to −20), hardly on dry land (about −1 to −2).
+- **Left out:** less recycled rain would enlarge the fall; a stronger pull of warmer, drier air would shrink it. No bound in either direction. No dormancy in winter.
+- **Europe in April, 130 against 38:** net radiation is right (94 against 91). The bucket is full (β 0.95), from twice the observed winter rain, not from snowmelt. 82 of the wet demand of 133 come from the air: it is warmer than the ground and gives it 38 W m⁻², at 86 % relative humidity, so it is mild, not dry. The resistance takes 29 to 52 of the excess of 92 (r_a 75 s/m). Question 196 has the mild, wet winters.
+
+**In plain words.** A brake on the plants would help, but it would not cure. Over a year it removes roughly a fifth to a half of the surplus evaporation, mostly on wet and northern land, and that water would run into the rivers as it should. In Europe's spring the larger part of the surplus comes from winters that are too mild and too wet, and a brake on plants does not repair those.
+
 ## Open questions for the owner
+
+292. **Would a resistance of plants lower the year's evaporation of land?** (coordinator; entry "2026-12-24 (plant-resistance-year)".) Offline: by 5 to 14 of the 24 W m⁻² excess at 67 s/m; "undecided" by the rule fixed before. *Open:* whether it becomes a repair of its own.
 
 290. **What does the vegetation plan do about land evaporation, and could the tuning use a held vegetation map?** (for the owner, through the coordinator; entry "2026-12-24 (vegetation-tuning-reading)".) Read: no plant resistance planned or built; vegetation raises land evaporation, away from the reference; four ways set side by side in `docs/plans/vegetation-tuning-reading.md`, section 4, without a recommendation. *Open:* which way.
 
