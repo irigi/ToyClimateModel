@@ -12158,7 +12158,7 @@ The prediction may be off by the order of 1 W m⁻², 0.1 in r: offline, the law
 - FINDING (more than twice the range): low cloud −0.009; cloud water and ice −1.1 g m⁻²; rain over the sea −0.11 mm/day; humidity at 850 hPa −0.15 g/kg (toward ERA5); temperature at 850 hPa −0.24 K (away from ERA5, already too cold); sea minus air at 2 m +0.10 K.
 - Marginal: net balance at the top +0.70 W m⁻² (2.66 → 3.36, away from CERES 1.02); net surface +0.59; cloud cover −0.006; liquid; ice.
 - Within the range: land temperature, all land rain (−0.14 mm/day), driest class (−10 mm/yr), India (+1.8 mm/day), outgoing longwave, albedo, cloud effects, map and zonal correlation of rain, rain belt, jets.
-- Heat fluxes over the sea move toward NOCS in every band, sensible and latent; none reaches it. Tropical storms 19 → 13, for information only.
+- Heat fluxes over the sea move toward NOCS in every band, sensible and latent; only the sensible heat at 20–40° N gets there (13.1 against 13.2). Tropical storms 19 → 13, for information only.
 - No row of P4 or P5 changed between pass and fail.
 
 **Not shown by this year.** Why the lowest air is drier is not separated here; *a guess:* less evaporation dries it, which then draws evaporation up again. Why clouds thin a little is not known. How a coupled sea would drift was not run; the net heat changes far less than feared, but that is one year with a held sea surface.
