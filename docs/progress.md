@@ -12070,6 +12070,23 @@ Branch `lw-dry-repair`, 8469c62, plan 10.13 and 10.14; settings of each round co
 - **Vapour groups for part 4, fixed now, before `held` is opened** (largest vapour above 50 hPa): up to 8, 8 to 120, above 120 mg/kg. Only the vapour amounts of `held` have been looked at.
 - **"Dry, down, mean" cannot be judged:** limit 3 W m⁻², error of the reference 5. By the plan's own rule it counts neither for nor against and is named, with its value. The rms rows of the same columns are judged.
 
+## 2026-12-24 (49) — Sea year read: rain −3.5 %, not −7 to −8 %; smooth open snow NOT PASSED by its own rule (coordinator; branch `coord-rulings-2026-12-24`)
+
+**Earth ladder, step 1 (sea).** Run ended 16:06, exit 0; sheet as it came out: `docs/plans/earth-ladder-step1-sheet.md`, branch `ladder-sea`, 38f3efa (#166). Section 3 A all met. Rain and top balance recounted by the coordinator from the cumulative columns of both `diagnostics.csv`: 3.400 → 3.281 mm/day, 2.65 → 3.35 W m⁻²; agrees.
+
+| year 8 of step 1 minus step 0 | change | predicted | r | reading |
+|---|---|---|---|---|
+| rain, globe, mm/day | −0.118 (−3.5 %) | −0.28 | 0.42 | the air makes up part of it |
+| latent heat, open sea, W m⁻² | −4.6 | −12.3 | 0.38 | the same (range not known) |
+| net heat into the open sea, W m⁻² | +0.9 | +11.8 | 0.08 | the air makes up most of it (range not known) |
+
+- **Why:** the law alone takes off 12.6 W m⁻² of latent heat; drier air gives back 6.3, wind 1.4, temperature 0.5. Net heat by part, down: latent +4.6, sensible −2.4, longwave −2.3, sunlight +0.9.
+- **Away from the observations:** net balance at the top 2.66 → 3.36 W m⁻² (CERES 1.02, marginal), 850 hPa colder by 0.24 K, low cloud −0.009. **Toward:** rain (now 22 % above GPCP, before 26 %), sensible and latent heat over the sea in every band, humidity at 850 hPa.
+- One year, sea surface held. The expectation "r between 0.25 and 0.75" held for rain and latent heat, not for the net heat, which came out far smaller. Whether the option is switched on is the owner's decision.
+
+**Smooth open snow (question 275 b):** branch `snow-smooth-option`, 40a8091. **Not passed:** C1 misses (skin up to 0.78 K below the written floor, limit 0.5; 8 of 15 runs; today's 100 mm misses too, 9 of 15, up to 1.14 K), and the mixed-cell part of B2 (water 6e-6 K, ice −0.019 K). C4 undecided in 2 of 15. The rest that was run passes. Told to the owner the same hour.
+- **The rule is not reworded:** that is the owner's alone; the advisor was asked first. Ordered meanwhile: `scripts/regress`, the forest maps, a trial of the prediction tool, and the shortfall below the full floor for all 15 runs. No Earth year.
+
 ## Open questions for the owner
 
 **Decided by the owner on 2026-12-24 (entry "2026-12-24 (24)"): option (a); 237, 238, 239 yes; 149 a better limit yes. Closed the same day: 241, 251, 254c, 262 (entry (34)). Open: 253 (lysimeter authors), 264 (E4n in the tuning's score), 265 and 275 (roughness of bare ground and of snow), 249 (heat from the sea in light wind), and later the switching on and the tuning.** The list as it was put to the owner:
