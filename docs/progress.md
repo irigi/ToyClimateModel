@@ -12791,6 +12791,8 @@ The clouds of these showers blink on and off with them. How the clouds would loo
 **Longwave, freeze ready (d84c017, plan 10.20): round 5, 42 terms, 28 files with sums, no verdict file, unseen fluxes unopened.** Rehearsal on practice columns: 39 rows by the `judge` command and 54 rows by its reading and rules agree with the gate; *not* compared this way: CO₂ gate, exact tests, rows only the gate has. The coordinator read the first lines and the list of files. Waits only for the owner's go, asked for in person at about 21:30.
 - **Owner, 2026-12-24, in person, word for word:** "Yes, open the unseen cases and run the final judgment." Ordered at once, one run, exactly as frozen.
 
+**Merge order, 2026-12-24:** #173 (head e252d91), sent to the merger; reading, tool and progress only. #171 and #172 were merged on the owner's direct yes (main 9e8435c, checks passed).
+
 ## Open questions for the owner
 
 288. **The model's air has 1 % less mass than the Earth's: mean surface pressure 975 hPa, ERA5 986** (open; found in question 284, 2026-12-24; nothing changed).
