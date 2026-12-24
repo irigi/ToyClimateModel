@@ -11779,6 +11779,24 @@ Stage 2 (Earth years) starts only after the columns have passed, with order and 
 
 **Merge order record:** #158 (`coord-rulings-2026-12-23`, head 2387157), this log only, merged on 2026-12-24 as 2095b6d.
 
+## 2026-12-24 (25) — Stage 1, rulings on the proposals; the dry sea air: measured, cause not found (coordinator; branch `coord-rulings-2026-12-24`)
+
+**Longwave** (branch `lw-dry-repair`, f7aeb70; questions 242–246; advisor consulted). Form: few bands placed in the spectrum (Williams 2026), but in the CO₂ intervals 500–850 cm⁻¹ two or three computed absorption strengths from the first round, because one strength per interval cannot cool thin air for a structural reason. Decided before any fit. At most three rounds and one judging, no second form behind it.
+Reference outside RRTMG's temperature tables: line-by-line, after its error is measured, also against CIRC and Pincus et al. (2020). CH₄ and N₂O as gases of their own, amounts as inputs, zero unless a case sets them, computed, not fitted. Required range 0.3–3 bar. Moist limit judged to 310 K, reported to 325 K. A row the reference cannot judge counts neither way and is named; more than a third of an owner's part: that part is "not judged" and goes to the owner.
+If only additions fail: to the owner, not automatically to Earth. The SPEC.md §9.4.1 option line is the owner's. Calling the radiation less often (it now runs every step) is a separate question, not part of this. Go given for repairing and checking the reference only.
+
+**Soil** (branch `land-soil-resistance`, 932194c; questions 251–254; advisor consulted). Form and rule accepted with additions (vapour path tested alone, source of downward longwave named beforehand). `bare_fraction` is a required input of the key. **Expected by worker and advisor: next to no change of the year's evaporation on bare ground, because nearly all rain evaporates there anyway;** the later Earth year is read as "no harm". Go for the column stage. SPEC.md option line and the authors' wish for contact (lysimeter data, CC0): the owner's; no data committed, nobody contacted.
+**A measurement added** (saved data only, no repair): Manabe's β is meant as a fraction of potential evaporation, while the model applies it to the exchange at the actual, warmer skin (cf. Milly 1992). How much of 0.76 against 0.44 is this, and what share of land rain runs off, ours against observed?
+
+**Sea heat** (branch `sea-heat-roughness`, 412795a; questions 247–249): neutral coefficients recomputed by the coordinator and right; with the advisor. No new planet input for viscosity (beyond the owner's approval); the air formula in the code is used and the error for CO₂ and H₂ recorded.
+
+**Dry sea air** (branch `sea-air-dryness`, da2d71a; questions 255–257: driver program yes, storm tracks "supported" only, no other Richardson numbers). **Accepted as measured. By the frozen rule both readings are undecided; the cause is not found, and the mixing at the top of the lowest layer is neither shown nor cleared.**
+- *Checked by the coordinator:* reading B computed again (same file to the byte); the files' variable `wqt` is the total flux, not the resolved part (ruled before the column was compared); figure opened.
+- *What holds with both references:* too dry at 10 m in every region (−0.5 to −1.3 g/kg), too moist at 850 hPa (ERA5: above the error everywhere; NCEP: not in the deep tropics and southern trades). At 1000 hPa the references differ by 0.9–1.6 g/kg, which is why no verdict falls.
+- *Shown beside, without weight:* in the trades the model stirs one layer about 1300–1400 m deep, passing vapour evenly through it, and nothing above 1600 m, where detailed models still have flux; no convection acts there. The rule had not foreseen "too dry below with too little flux above".
+- *Disclosed by the worker:* a first run of reading A had wrong sounding units and its table was seen before the repair; the unit was settled without the model.
+- Nothing follows automatically: no repair, no further run without a new order.
+
 ## Open questions for the owner
 
 **Decided by the owner on 2026-12-24 (entry "2026-12-24 (24)"): option (a); 237, 238, 239 yes; 149 a better limit yes. Open: 241, the second judgment of #65, and later the switching on and the tuning.** The list as it was put to the owner:
