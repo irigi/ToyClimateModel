@@ -11,6 +11,7 @@
 
 pub mod cloud_bands;
 pub mod cloud_optics;
+pub mod few_band;
 pub mod gray;
 mod held;
 pub mod offline;

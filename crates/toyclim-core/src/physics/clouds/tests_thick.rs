@@ -86,6 +86,8 @@ fn cre(m: &[f64], geo: &Geometry, t: &[f64], q: &[f64]) -> (f64, f64) {
         t_eff: 5772.0,
         co2_ppm: 400.0,
         gravity: None,
+        gas_constant: None,
+        vapour_gas_constant: None,
         cloud,
         mu_min: Some(0.05),
         spectrum: None,

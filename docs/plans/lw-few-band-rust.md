@@ -2,7 +2,7 @@
 
 Ordered by the coordinator on 2026-12-24. Written and committed before any Rust line. The form itself, its rules and its judging belong to `docs/plans/lw-dry-repair.md` (branch `lw-dry-repair`); **it is not judged yet, and nothing here says that it is good.** This plan only says how the form gets into the model and when the Rust code counts as a faithful copy. If the judging fails, the code stays off or on its branch.
 
-- Key: `[radiation] lw_form = "semi_gray"` (default, today's longwave) or `"few_band"`. Only under `scheme = "semigray"`. The shortwave is the same in both.
+- Key: `[radiation] lw_form = "semigray"` (default, today's longwave) or `"few_band"`. Only under `scheme = "semigray"`. The shortwave is the same in both.
 - Reference: `tools/lw_fewband.py` at commit 9ee8a80 of `lw-dry-repair` with `lw_strengths3.json` (variant `r8`) and `lw_fewband_round3.json`: 14 intervals, 36 terms.
 
 ## 1. Where the numbers live
@@ -39,7 +39,7 @@ For each layer, optical depth of a term (before the solver's diffusivity 1.66, w
 | `lw_rest`, `lw_rest_strong`, `lw_strong_share`, `lw_window`, `lw_n`, `lw_n_window`, `lw_n_co2`, `lw_p_ref`, `lw_co2_curvature`, `lw_co2_band`, `lw_co2_strat` | **refused** (constants of the other form; never ignored silently) |
 | `lw_ozone_tau` | refused, with a hint at `lw_ozone_band` |
 | `lw_ozone_band`, `lw_ozone_p`, `lw_ozone_width`, aerosol keys, all shortwave keys, `albedo`, `interval`, … | act as said above |
-| `ch4_ppm`, `n2o_ppm` (new, default 0) | volume amounts; refused with `semi_gray`, whose constants already hold these gases |
+| `ch4_ppm`, `n2o_ppm` (new, default 0) | volume amounts; refused with `semigray`, whose constants already hold these gases |
 
 **One general model:** no input exists only for Earth. Everything is a property of gases, or an amount the case gives.
 
@@ -56,7 +56,7 @@ For each layer, optical depth of a term (before the solver's diffusivity 1.66, w
 
 **A. Off means unchanged, bit for bit**
 1. All existing tests pass without any change to them; `scripts/regress --against origin/main` byte-identical at 1 and 8 threads (its six cases are gray: it checks the frame, not this scheme).
-2. Since those cases do not use the semi-gray scheme: a T21 case with clouds, 2 days, old and new program, all output files byte-identical; and the same case with `lw_form = "semi_gray"` written out.
+2. Since those cases do not use the semi-gray scheme: a T21 case with clouds, 2 days, old and new program, all output files byte-identical; and the same case with `lw_form = "semigray"` written out.
 
 **B. Rust equals the Python reference.** All 104 `fit` columns; **`held` and `earth` are never read, for any purpose.** Amounts of CO₂ 0, 100, 400, 1600 and 10 000 ppm; at 400 ppm also with CH₄ 1.9 and N₂O 0.33 ppm, with ozone, and with both.
 1. Upward and downward flux at every one of the 27 levels: largest difference **≤ 0.005 W m⁻²**.
@@ -89,9 +89,23 @@ For each layer, optical depth of a term (before the solver's diffusivity 1.66, w
 
 **Stop and report:** an existing test changes with the key off; Python and Rust disagree beyond B and the cause is in the Python.
 
-## 6. Open points for the coordinator
-1. **Name of the default value.** The order says `"semi_gray"`; the drafts in `lw-dry-repair.md` (section 2, 10.17) say `"semigray"`, like the existing `scheme = "semigray"`. Built as ordered; the SPEC.md draft should then say the same.
-2. **Outside the stated range:** warn and go on, as in section 3?
-3. **CH₄ and N₂O** as `[radiation] ch4_ppm`, `n2o_ppm` (their plan, 10.2), not in `[atmosphere] composition`, where they would also change c_p and the gas constant. Good for traces; a methane-rich atmosphere would need the composition.
-4. **Aerosol in the window** (section 2) is my reading of "stays as it is"; the reference has no aerosol. It touches only cases that set `aerosol_lw_tau`.
-5. **Clouds in the gas-free band:** the reference has no clouds. Taken as in every other band.
+## 6. Rulings of the coordinator (2026-12-24) and what they changed; before any code
+1. The default is called `"semigray"`, as in `scheme = "semigray"`.
+2. Outside the stated range: warn, never refuse. The warning names the quantity and says that the result there is untested. **Thresholds and texts are data in the table file**, as rules of the kind "all of these conditions": one more (hot, dry air with much CO2 in the column) is coming.
+3. `ch4_ppm`, `n2o_ppm` as keys, default 0, refused with `"semigray"`. A composition that names CH4 or N2O is already refused today (the model knows only N2, O2, Ar, CO2), so a double entry cannot happen; a test holds that fast.
+4. Aerosol, looked up in `semigray.rs`: today `aerosol_lw_tau` is pure absorption, in the window band only (8-14 um = 714-1250 cm-1) and in the ozone band cut out of it.
+
+   | | today | `few_band` |
+   |---|---|---|
+   | kind | absorption, no scattering | the same |
+   | where | 714-1250 cm-1, ozone band included | intervals with their centre in 714-1250 cm-1: 700-1250 cm-1 |
+   | how much | `aerosol_lw_tau` over the column | the same |
+
+   So it does not act over the whole spectrum; the only difference is 700-714 cm-1.
+5. Clouds in every band, the gas-free rest included: yes.
+
+## 7. Corrections to this plan, written before the code
+- **B, molecules.** The reference keeps vapour/dry gas = 0.622 at every CO2 amount, but changes the molar mass with CO2. The model takes both from the gas constant, and at 10 000 ppm that is 0.5 % in the vapour pressure, not 2e-5. So the comparison gives the model both of the reference's numbers (two optional inputs of `toyclim radiation`), and the difference with the model's own numbers is printed beside it. The limits stay.
+- **Checksum:** over the text of the file after its first line instead of over the numbers. It covers more (texts and thresholds too).
+- **ln strengths are written with 9 decimals** (relative rounding 1e-9).
+- **Where the start warnings go:** to the notes of the tested range (`docs/tested-range.md`), so they are in the log and in the run-health record.

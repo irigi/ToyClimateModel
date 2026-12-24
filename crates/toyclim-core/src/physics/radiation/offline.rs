@@ -15,6 +15,7 @@ use super::solver::{CloudOptics, Fluxes};
 use super::spectrum::Spectrum;
 use super::TwoStream;
 use crate::physics::column::{ColumnCtx, ColumnState, SurfaceExchange};
+use crate::physics::condensation::Condensable;
 use crate::planet::Planet;
 use crate::surface::{Tile, TileKind};
 use serde::{Deserialize, Serialize};
@@ -39,6 +40,12 @@ pub struct Column {
     /// Gravity \[m s⁻²\] (default Earth's).
     #[serde(default)]
     pub gravity: Option<f64>,
+    /// Gas constants of the dry air and of water vapour \[J kg⁻¹ K⁻¹\] (default Earth's); only the
+    /// few-band longwave reads them.
+    #[serde(default)]
+    pub gas_constant: Option<f64>,
+    #[serde(default)]
+    pub vapour_gas_constant: Option<f64>,
     /// Cloud memory `[fraction | liquid path | ice path]` (3 L values, top first, paths
     /// \[kg m⁻²\]); none = clear sky.
     #[serde(default)]
@@ -106,6 +113,13 @@ fn one(base: &SemiGray, c: &Column, spectrum: &Spectrum) -> std::result::Result<
     if let Some(g) = c.gravity {
         planet.gravity = g;
     }
+    if let Some(r) = c.gas_constant {
+        planet.gas_constant = r;
+    }
+    let mut water = Condensable::water();
+    if let Some(r) = c.vapour_gas_constant {
+        water.r_vapor = r;
+    }
     let ps = c.p_half[l];
     let sigma_half: Vec<f64> = c.p_half.iter().map(|p| p / ps).collect();
     let p: Vec<f64> = (0..l)
@@ -127,7 +141,7 @@ fn one(base: &SemiGray, c: &Column, spectrum: &Spectrum) -> std::result::Result<
         time: 0.0,
         dt: 1.0,
         planet: &planet,
-        cond: None,
+        cond: Some(&water),
         insolation: c.s0,
         cos_zenith: c.mu0,
         omega: &[],
@@ -190,6 +204,8 @@ mod tests {
             t_eff: 5772.0,
             co2_ppm: 400.0,
             gravity: None,
+            gas_constant: None,
+            vapour_gas_constant: None,
             cloud,
             mu_min: None,
             spectrum: None,

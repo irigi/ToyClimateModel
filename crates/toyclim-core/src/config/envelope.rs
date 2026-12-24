@@ -67,11 +67,30 @@ pub fn tested_range_notes(cfg: &super::Config) -> Vec<String> {
     };
     let (lo, hi) = TESTED_SURFACE_PRESSURE_BAR;
     let bar = p.p0 / 1e5;
-    if (lo..=hi).contains(&bar) {
+    let mut notes = if (lo..=hi).contains(&bar) {
         Vec::new()
     } else {
         vec![format!(
             "mean surface pressure {bar:.3} bar {OUTSIDE} ({lo}–{hi} bar, docs/tested-range.md)"
         )]
+    };
+    notes.extend(few_band_notes(cfg, p.p0));
+    notes
+}
+
+/// The same for the stated range of the few-band longwave, if the case uses it (its limits are
+/// in its table; those that need the state are watched during the run).
+fn few_band_notes(cfg: &super::Config, surface_pressure: f64) -> Vec<String> {
+    let Some(r) = cfg.physics.as_ref().map(|p| &p.radiation) else {
+        return Vec::new();
+    };
+    if r.scheme != "semigray" {
+        return Vec::new();
     }
+    // a faulty table or key is reported where the scheme is built
+    let Ok(Some(form)) = crate::physics::lw_form(&r.params) else {
+        return Vec::new();
+    };
+    let co2 = crate::physics::co2_ppm(cfg.system.as_ref());
+    form.start_notes(surface_pressure, co2)
 }

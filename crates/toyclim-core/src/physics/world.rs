@@ -241,6 +241,7 @@ pub fn semigray(p: &toml::Table, co2_ppm: f64) -> Result<radiation::semigray::Se
         return Err("[radiation] nir_weak_share must be in [0, 1]".into());
     }
     let sw_star_bands = sw_form(p)?;
+    let lw_few_band = lw_form(p)?;
     let separate =
         match p.get("cloud_nir_bands") {
             None => true,
@@ -255,9 +256,67 @@ pub fn semigray(p: &toml::Table, co2_ppm: f64) -> Result<radiation::semigray::Se
         };
     Ok(radiation::semigray::SemiGray {
         sw_star_bands,
+        lw_few_band,
         ..sg
     }
     .with_cloud_nir_bands(separate))
+}
+
+/// `lw_form` ("semigray", the default, or "few_band", off until the owner decides) with the trace
+/// gases of the latter. Constants of the other form are refused, not ignored.
+pub(crate) fn lw_form(p: &toml::Table) -> Result<Option<radiation::few_band::FewBand>, String> {
+    const SEMIGRAY_KEYS: [&str; 12] = [
+        "lw_rest",
+        "lw_rest_strong",
+        "lw_strong_share",
+        "lw_window",
+        "lw_n",
+        "lw_n_window",
+        "lw_n_co2",
+        "lw_p_ref",
+        "lw_co2_curvature",
+        "lw_co2_band",
+        "lw_co2_strat",
+        "lw_ozone_tau",
+    ];
+    const FEW_BAND_KEYS: [&str; 2] = ["ch4_ppm", "n2o_ppm"];
+    let form = match p.get("lw_form") {
+        None => "semigray",
+        Some(v) => v.as_str().ok_or("[radiation] lw_form must be a string")?,
+    };
+    match form {
+        "semigray" => match FEW_BAND_KEYS.iter().find(|k| p.contains_key(**k)) {
+            None => Ok(None),
+            Some(k) => Err(format!(
+                "[radiation] {k} needs lw_form = \"few_band\" (the constants of \"semigray\" \
+                 already hold the CH4 and N2O of their reference)"
+            )),
+        },
+        "few_band" => {
+            if let Some(k) = SEMIGRAY_KEYS.iter().find(|k| p.contains_key(**k)) {
+                return Err(format!(
+                    "[radiation] {k} belongs to lw_form = \"semigray\"{}",
+                    if *k == "lw_ozone_tau" {
+                        "; with \"few_band\" ozone is lw_ozone_band"
+                    } else {
+                        ""
+                    }
+                ));
+            }
+            let amount = |k: &str| match num(p, k, 0.0)? {
+                x if (0.0..=1e6).contains(&x) => Ok(x),
+                x => Err(format!("[radiation] {k} = {x} must be in 0-1e6 ppm")),
+            };
+            Ok(Some(radiation::few_band::FewBand {
+                table: radiation::few_band::Table::built_in()?,
+                ch4_ppm: amount("ch4_ppm")?,
+                n2o_ppm: amount("n2o_ppm")?,
+            }))
+        }
+        other => Err(format!(
+            "[radiation] lw_form {other:?}: expected \"semigray\" (default) or \"few_band\""
+        )),
+    }
 }
 
 /// `sw_form` ("star_bands", the default since question 56 (owner, 2026-12-18), or "two_term") and,

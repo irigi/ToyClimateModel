@@ -30,6 +30,7 @@ pub use clouds::CLOUD_KEYS;
 pub use column::{ColumnCtx, ColumnScheme, ColumnState, SurfaceExchange, Workspace};
 pub use condensation::Condensable;
 pub use registry::build;
+pub(crate) use world::lw_form;
 pub use world::{build_world, check_exchange, kprofile, needs_surface, semigray};
 
 use crate::config::{Duration, PhysicsConfig, SchemeConfig};
@@ -80,12 +81,16 @@ impl RadiationEnv {
         };
         Ok(RadiationEnv {
             spectrum,
-            co2_ppm: s
-                .composition
-                .as_ref()
-                .map_or(d.co2_ppm, |c| c.get("CO2").copied().unwrap_or(0.0) * 1e6),
+            co2_ppm: co2_ppm(sys),
         })
     }
+}
+
+/// CO₂ \[ppm\] the radiation sees: of the composition (0 if it has none), 400 without one.
+pub(crate) fn co2_ppm(sys: Option<&crate::config::v2::SystemInfo>) -> f64 {
+    (sys.and_then(|s| s.composition.as_ref())).map_or(RadiationEnv::default().co2_ppm, |c| {
+        c.get("CO2").copied().unwrap_or(0.0) * 1e6
+    })
 }
 
 fn array<const N: usize>(
