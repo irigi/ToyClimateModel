@@ -11143,7 +11143,7 @@ Tools: `tools/lbl_moist.py`, `tools/earth_dry_lw.py`, `tools/earth_dry_lw_report
 | Does the dry-air error matter for Earth's global mean? | **undecided**: columns below 5 kg m⁻² (10 % of the globe) add −0.46 ± 0.20 to the global OLR and −0.01 ± 0.30 to the longwave at the ground |
 | … in polar winter? | **matters there, at the top**: OLR −6.7 ± 2.0 in Antarctic winter; Arctic winter −5.0 ± 2.0, on the limit of 3. At the ground no (−2.0, +2.5; error 3) |
 | Tibet, Sahara, Arabia, central Asia, driest class | below the limits (largest at the ground: Arabia +8.2 ± 5.5, Sahara +7.6 ± 4.7) |
-| A. Candidate for the too warm nights? | **undecided**: +3.6 ± 4.9 at 32 station cells |
+| A. Candidate for the too warm nights? | **undecided**: +3.6 ± 4.9 at 32 station cells [corrected 2026-12-24: +4.0 ± 4.9, same verdict] |
 | C. Rival of the clouds in item 7? | **undecided**: contrast +5.9 of the clouds' +27 (+3.7 against RRTMG alone); and not a dry-air error |
 | B. Is part of the sensitivity's excess forcing? | **yes**, clear sky and without stratospheric adjustment |
 
@@ -11162,8 +11162,8 @@ Tools: `tools/lbl_moist.py`, `tools/earth_dry_lw.py`, `tools/earth_dry_lw_report
 
 - **Where it falls under the reference's error:** at the ground from 1 kg m⁻² of vapour upwards; at the top only around 10–40 kg m⁻² (equal to the error), above 40 it is larger again. Globe: OLR −3.5 ± 2.9, down −0.6 ± 5.5. All land −3.3 / +2.8, driest land below 60° −2.1 / +5.8.
 - **The last column was added after seeing the others** (a diagnostic, no limit fixed; against RRTMG). With the vapour taken away the same columns show the error of Ben 1 at once: +23 to +30 W m⁻² at the ground. About 0.3 kg m⁻² of vapour is enough to hide it, because the vapour terms were fitted together with the dry ones and make up for them. **The dry-air error is in the scheme for Earth too, but Earth's air is nowhere dry enough to show it at the ground.** It shows at the top in polar winter.
-- *Nights.* 32 of the 36 stations with a record have a snapshot with the sun down (all snapshots but one are at 00 UTC; that one is left out, as are Darwin, Alice Springs, Kunming and Beijing). Mean +3.6 W m⁻², from −3.9 (South Pole) to +11.2 (Riyadh); 9 above +5, among them Riyadh, Bamako, Tamanrasset, Niamey, Delhi. The four driest cells have −4 to +2: **if it warms the nights, it is not through dry air** but through the fit in warm, dry-ish subtropical air.
-- *With CERES, beside it.* CERES is all-sky, day and night: ours −3.4 W m⁻² at 35 stations. The two do not contradict each other: a clear-sky scheme error of about +3 to +4 (if the day is like the night) would mean that clouds and the model's own temperature and vapour together give about −6 to −7. Not measured separately.
+- *Nights.* 32 of the 36 stations with a record have a snapshot with the sun down (all snapshots but one are at 00 UTC; that one is left out, as are Darwin, Alice Springs, Kunming and Beijing). Mean +3.6 W m⁻² [corrected 2026-12-24: +4.0; range and the 9 above +5 unchanged; Darwin, Alice Springs, Denver and Fairbanks are left out, Beijing and Kunming are in; the four driest −4 to +3], from −3.9 (South Pole) to +11.2 (Riyadh); 9 above +5, among them Riyadh, Bamako, Tamanrasset, Niamey, Delhi. The four driest cells have −4 to +2: **if it warms the nights, it is not through dry air** but through the fit in warm, dry-ish subtropical air.
+- *With CERES, beside it.* CERES is all-sky, day and night: ours −3.4 W m⁻² at 35 stations. The two do not contradict each other: a clear-sky scheme error of about +3 to +4 (if the day is like the night) would mean that clouds and the model's own temperature and vapour together give about −6 to −7 [corrected 2026-12-24: about +4, so about −7]. Not measured separately.
 - *Other gases, global OLR / down:* CH₄ + N₂O −3.5 / +1.5 (in the fit reference); ozone −7.1 / +2.1 (neither in ours nor in the reference). So "ours − reference" is no comparison with the real sky.
 
 **C. Item 7, 54° (not equilibrated).** The saved columns are those of the northern spring equinox; midwinter and midsummer are estimates. Ours − RRTMG, OLR / down: north pole (end of winter) −5.6 / −3.9, south pole (end of summer) −2.1 / −0.2, equator −0.2 / −2.3; corrected by the line-by-line difference of each class −9.1 / +5.2, −8.6 / +7.0, −3.0 / +2.4.
@@ -11242,17 +11242,17 @@ Owner's order: entry "2026-12-23 (13)" (branch `coord-rulings-2026-12-23`). Plan
 
 ### Answers
 - **A and B, item 1 (fast).** At the coldest point (88° N, 227.8 K) the ground gains 99.7 W m⁻² from longwave and 52.0 from turbulence and emits 153.1. It is **not** cut off: Ri 0.05–0.12 poleward of 80°, exchange coefficient half the neutral one.
-  237 K needs 26 W m⁻² more. The air over the pole is colder than the paper's: 227 against about 236 K at σ 0.79, 236 against about 241 near the ground (± 3). With the paper's air and our law the row at 88° warms by 5.9 K (3.5 to 8.2 within the reading error);
-  with our air and Frierson's law by 1.2 K, the coldest point by 2.9. Missing: 9.2 K. So **cold air is the larger part (share 0.64, range 0.38–0.89), the exchange law small or a part (0.13–0.32)**. Which of them is "main" by the plan's limits: undecided.
-  **The two shares are not additive:** each was found with the other left as it is, both with frozen air, and the air's temperature and the exchange act on each other. Changed together in the same balance they give +7.6 K at 88° (5.9 and 1.2 apart). They are not parts of one whole.
+  237 K needs 26 W m⁻² more. The air over the pole is colder than the paper's: 227 against about 236 K at σ 0.79, 236 against about 241 near the ground (± 3). With the paper's air and our law the row at 88° warms by 5.9 K (3.5 to 8.2 within the reading error) [corrected 2026-12-24: 6.0 K, 3.5 to 8.4];
+  with our air and Frierson's law by 1.2 K [corrected 2026-12-24: 0.8 K], the coldest point by 2.9. Missing: 9.2 K. So **cold air is the larger part (share 0.64, range 0.38–0.89), the exchange law small or a part (0.13–0.32)** [corrected 2026-12-24: 0.65, range 0.38–0.91; 0.09–0.32]. Which of them is "main" by the plan's limits: undecided.
+  **The two shares are not additive:** each was found with the other left as it is, both with frozen air, and the air's temperature and the exchange act on each other. Changed together in the same balance they give +7.6 K at 88° (5.9 and 1.2 apart) [corrected 2026-12-24: +7.2 K; 6.0 and 0.8]. They are not parts of one whole.
 - **A and B, item 9.** The polar ground is **warmer** than the air above it (by 0.6 K at 1 bar, 0.4 at 3 bar) and loses heat to it. No stable layer, so no law of stable exchange matters: no exchange at all or unlimited exchange moves T_s by at most 0.4 K; about 3 K are missing.
-- **A and B, Earth.** Night ground at the 23 all-land stations: LW↓ 323, emission −374, turbulence +31, evaporation −16, from the soil and snow +36 W m⁻². The minimum is too warm by 0.5 K on calm, 1.1 on middle and 1.2 on windy nights.
-  The planned test (calm minus windy) gives **−0.72 K [−1.37, −0.10]**: *not* the classic "too much mixing on calm nights". What makes the nights too warm is not settled: exchange in windy, weakly stable air and heat from the soil both remain possible.
+- **A and B, Earth.** Night ground at the 23 all-land stations: LW↓ 323, emission −374, turbulence +31, evaporation −16, from the soil and snow +36 W m⁻² [corrected 2026-12-24: 322, −372, +31, −15, +35]. The minimum is too warm by 0.5 K on calm, 1.1 on middle and 1.2 on windy nights [corrected 2026-12-24: 0.5, 1.0 and 1.3].
+  The planned test (calm minus windy) gives **−0.72 K [−1.37, −0.10]** [corrected 2026-12-24: −0.84 K [−1.50, −0.20], same verdict]: *not* the classic "too much mixing on calm nights". What makes the nights too warm is not settled: exchange in windy, weakly stable air and heat from the soil both remain possible.
 - **C. No.** Items 1 and 9 do not share this process: one has an inversion of 6 K over its pole, the other none.
 - **D. No, not by one law of exchange depending on stability.** At the same Ri it would have to be too weak on the locked planet and too strong on Earth: the distributions of Ri overlap by 0.84 (whole night side) and 0.50 (poleward of 80°, where the minimum lies); the plan's limit is 0.5, so the
-  second is on the line. Independent of that: Frierson's law warms both (locked pole +1.2 to +2.9 K, Earth's night ground +0.7 K), so it helps one and harms the other. A common factor cannot do it either; more exchange warms every ground colder than its air.
+  second is on the line. Independent of that: Frierson's law warms both (locked pole +1.2 to +2.9 K, Earth's night ground +0.7 K) [corrected 2026-12-24: +0.8 to +2.9 K; +0.75 K], so it helps one and harms the other. A common factor cannot do it either; more exchange warms every ground colder than its air.
 
-**Tested on 2026-12-24 with the air free to answer (entry of that date, T21): undecided by the fixed limits, but the real gain was smaller than the frozen one. Read the exchange share 0.13–0.32 as not confirmed, not as a lower bound.**
+**Tested on 2026-12-24 with the air free to answer (entry of that date, T21): undecided by the fixed limits, but the real gain was smaller than the frozen one. Read the exchange share 0.13–0.32 [corrected 2026-12-24: 0.09–0.32] as not confirmed, not as a lower bound.**
 
 ### Item 1, numbers (T42, paper's set-up, days 3500–4000; W m⁻², + warms the ground)
 
@@ -11294,12 +11294,15 @@ Owner's order: entry "2026-12-23 (13)" (branch `coord-rulings-2026-12-23`). Plan
 |---|---|---|---|
 | 10 m wind, model / ISD [m/s] | 2.1 / 1.3 | 3.8 / 2.4 | 5.9 / 4.1 |
 | fall from 18–20 h to the minimum, model / ISD [K] | 5.7 / 6.5 | 4.7 / 6.1 | 4.1 / 5.7 |
+| *the same, corrected 2026-12-24* | **4.8** / 6.5 | **3.9** / 6.1 | **3.4** / 5.7 |
 | error of the minimum [K], 95 % interval | +0.5 [−0.5, +1.5] | +1.1 [+0.2, +2.0] | +1.2 [+0.4, +2.1] |
+| *the same, corrected 2026-12-24* | +0.5 [−0.5, +1.5] | +1.0 [+0.1, +2.0] | +1.3 [+0.5, +2.2] |
+| *error of the fall [K], corrected (before)* | −1.6 [−2.1, −1.2] (−0.8) | −2.2 [−2.6, −1.7] (−1.4) | −2.2 [−2.6, −1.8] (−1.6) |
 
 - The model cools too little after sunset on all nights, most on windy ones. Weakness of the test: the model's calm and windy nights differ more in wind (3.8 m/s) than the observed ones (2.8), which by itself pushes the result the way it came out. South Pole left out (5 common months). ISD has no
-  cloud; in the model alone clear nights fall 5.8 K, cloudy ones 3.7.
-- Land cells at night (74 fields, 36 950 cell-times): T_L − T_s +2.4 K, H −22 W m⁻², Ri median 0.13 (10–90 %: 0.04–0.72). Frozen air, change of T_s: Frierson +0.7 K, no exchange −1.9, unlimited +3.0. At 2 m about 0.6 of these. Curing +0.9 K by exchange alone would mean switching most of it off, so it is hardly the only cause.
-- Soil: with the model's thermal inertia a surplus of 1 W m⁻² held for 10 h warms the ground by 0.15 K, so 0.9 K corresponds to 6 of the 36 W m⁻² the soil gives. No observed soil flux or inertia is at hand: neither supported nor excluded.
+  cloud; in the model alone clear nights fall 5.8 K, cloudy ones 3.7 [corrected 2026-12-24: 4.9 and 3.1].
+- Land cells at night (74 fields, 36 950 cell-times): T_L − T_s +2.4 K, H −22 W m⁻², Ri median 0.13 (10–90 %: 0.04–0.72). Frozen air, change of T_s: Frierson +0.7 K, no exchange −1.9, unlimited +3.0 [corrected 2026-12-24: 41 996 cell-times; +2.5 K; −23; Ri 0.13, 0.04–0.78; +0.75, −1.95, +3.15; only about 45° W to 75° E, since the fields are at 00 UTC]. At 2 m about 0.6 of these. Curing +0.9 K by exchange alone would mean switching most of it off, so it is hardly the only cause.
+- Soil: with the model's thermal inertia a surplus of 1 W m⁻² held for 10 h warms the ground by 0.15 K, so 0.9 K corresponds to 6 of the 36 W m⁻² the soil gives [corrected 2026-12-24: of 35]. No observed soil flux or inertia is at hand: neither supported nor excluded.
 - LW↓ is 3.4 W m⁻² too low against CERES (known), night evaporation cools: both have the wrong sign to explain warm nights.
 - The night H of −31 W m⁻² lies at the edge of the −5 to −30 observed in one night of CASES-99 (Svensson et al. 2011, p. 189–190, opened). Another place and season: an order of magnitude, no comparison.
 
@@ -11343,11 +11346,23 @@ Run on 2026-12-24, see the next entry.
 
 ### Figure (opened): `docs/figures/P7/night_ground_budgets.png`
 Three panels, one scale (W m⁻², to the right = warms the ground), bars for the six terms. Left, locked planet, night poleward of 80°: longwave +105 and turbulence +56 stand against an emission of −162; the rest is within 2. Middle, item 9's pole, 1 bar blue and 3 bar orange:
-longwave +223 / +244 and sunlight +76 against emission; turbulence is a small loss (−2), so the bar points the other way than at left and right. Right, Earth's land stations: the largest longwave and emission (+323, −374), then stored heat +36 and turbulence +31, evaporation −16. Drawn by `tools/night_coupling_fig.py`.
-The 6 K in the left title is the end state (one instant), the 2.4 K at right is for all land cells at night, not the stations.
+longwave +223 / +244 and sunlight +76 against emission; turbulence is a small loss (−2), so the bar points the other way than at left and right. Right, Earth's land stations: the largest longwave and emission (+323, −374), then stored heat +36 and turbulence +31, evaporation −16 [corrected 2026-12-24: +322, −372; +35, +31, −15; figure redrawn]. Drawn by `tools/night_coupling_fig.py`.
+The 6 K in the left title is the end state (one instant), the 2.4 K at right is for all land cells at night [corrected 2026-12-24: 2.5 K], not the stations.
 
 ### Not done
 Short runs: the next entry. Cause of the cold polar air (item 1) and of the warming aloft (item 9) not looked for. Observed soil heat, inversions and turbulent fluxes at the stations: none available. The 71 % of Earth's range error that belongs to the day is outside this entry. Read of `docs/progress.md`: the entries named in the order, not the whole file.
+
+### Correction of 2026-12-24 (code review of the three measurements; coordinator's ruling the same day)
+
+The old numbers stay in the text and are marked. **No verdict and no limit changes.**
+- **Local clock.** The night tools counted local time with days of 86 400 s. The run's solar day is 86 401.37 s, so in year 7 its sun stands 0.8–1.0 h later: the clock was that much ahead (centre of the daily sunlight at the stations at 13.16 h by the old clock, 12.26 by the new one, with values saved once an hour).
+  Now the run's own solar day is used (`tools/night_coupling.py`, `solar_hours`; the equation of time, up to 0.27 h, is left out, as in the stations' clock).
+  The largest change: **the model cools after sunset by 1.6 / 2.2 / 2.2 K too little on calm / middle / windy nights, not 0.8 / 1.4 / 1.6**; the calm nights now show it nearly as much as the windy ones. The planned test is −0.84 K [−1.50, −0.20]: still not "too much mixing on calm nights".
+- **Overlap of the Ri distributions** (question D, limit 0.5): recomputed with 27 classes 0.848 → 0.836 and 0.508 → 0.501 (0.84 and 0.50 in the text): still on the line. The answer rests on the sign of Frierson's law, which stays.
+- **Item 1, air test.** Half of the row at 88° is lit; the 8.1 W m⁻² of sunlight its ground absorbs were missing. With them: paper's air +6.0 K (3.5 to 8.4), Frierson's law +0.8 K, both +7.2 K. The coldest point (+2.9 K) and all night regions have no sun and do not change. The run R3 used night regions only.
+- **Clear-sky longwave at the stations** (entry "2026-12-23 (2)"): +3.6 → +4.0 W m⁻² at night, still undecided.
+- `tools/surface_heat_split.py` does not sort by local time: nothing to repeat. The plain-language paragraphs hold no number that changed.
+- *Other tools that count days of 86 400 s* (looked at, not repaired): question 240.
 
 ### Reproduce
 `NC_OUT=out/night_coupling python tools/night_coupling_gray.py item1 RUN...`, `... item9 RUN_1BAR RUN_3BAR`, `tools/night_coupling_earth.py`; shared code `tools/night_coupling.py`. The overlap of the Ri distributions (25 logarithmic classes from 0.01 to 10, one for Ri < 0, one above) was computed from the `*_ri.npz` files these write.
@@ -11363,7 +11378,7 @@ R = real change of T_s / change with the air frozen, for gustiness 1 → 6.3 m/s
 
 ### Result
 - **R3, by the fixed limits: undecided.** Night side R = 0.59 [0.21, 0.97]; night poleward of 80° 0.14 [−0.56, 0.84]. Both intervals cross 0.7.
-- What the intervals do exclude: R ≥ 1. In this run frozen air gave **too much** warming, not too little; by how much is not known. So the exchange share of item 1 (0.13–0.32) is **not confirmed**, and nothing here points to a larger one.
+- What the intervals do exclude: R ≥ 1. In this run frozen air gave **too much** warming, not too little; by how much is not known. So the exchange share of item 1 (0.13–0.32 [corrected 2026-12-24: 0.09–0.32]) is **not confirmed**, and nothing here points to a larger one.
 - Reason seen: over the pole the air cools when it gives more heat away. Poleward of 80° T_L falls by 2.8 K and the longwave to the ground by 1.5 W m⁻²; the ground gains 0.7 K instead of 4.5. On the antisolar meridian at 60–90° the ground even becomes 2.0 K **colder** (R −0.68 [−1.66, 0.30], class "below 0.7").
 - **R2 gives no single class:** 0.84 at 4 and 16 m/s (holds), 1.52 and 1.81 at 2 and 8 m/s (frozen air too small). By the plan R3 counts for item 1; the difference is the part of the circulation, which the column lacks.
 - **For question D of entry "2026-12-23 (14)":** the answer stays no. But "Frierson's law helps the locked pole" rested on frozen air, and is now weaker: the help may be small or none. The Earth estimate (+0.7 K) was not tested by these runs.
@@ -11539,6 +11554,17 @@ Latest ruling each; history in [open-questions.md](progress/open-questions.md), 
 
 238. **For the owner: the ocean's roughness for heat** (entry "2026-12-24 (20)", A). The model uses the roughness of the waves for heat and vapour too (SPEC.md §9.4.2, not a coding error). Two published formulas on the same air give 3.6–5.7 W m⁻² more sensible heat over the sea. Options: **(a)** leave it, record it as a known limitation; **(b)** a separate roughness for heat and vapour behind a key, off by default, single-column tests, then one Earth year beside the gate; **(c)** the same as part of the next tuning. My recommendation: (b), since the size measured offline is an upper estimate.
 239. **For the owner: wet land evaporates like open water** (entry "2026-12-24 (20)", C). Manabe's bucket is built as published; it has no resistance of plants or soil. Evaporative fraction 0.76 against 0.44, and 80 % of the excess is not from the rain. Options: **(a)** leave it; **(b)** first separate, from a run with hourly land output, the missing resistance from the warm air that feeds it; **(c)** a published surface resistance behind a key. My recommendation: (b) before (c).
+
+240. **Other tools that turn model time into a local hour with days of 86 400 s: repair them?** (for the coordinator; entry "2026-12-23 (14)", correction of 2026-12-24.) The sun slips by 1.37 s per model day: 0.8–1.0 h in year 7, 1.0–1.3 h in years 8 and 9 (less than 1 h in runs shorter than 7 years).
+    | place | published number that depends on it | likely size |
+    |---|---|---|
+    | `tools/dtr_causes.py:131` (local days), `:140` (night 0–5 h, midday 11–15 h) | entry "2026-12-21 — DTR" | tried on the gate year: range error −3.08 → −3.03 K, maximum −2.17 → −2.18, minimum +0.90 → +0.84, day's share 0.71 → 0.72, skin − 2 m at midday 2.34 → 2.43; at one station at most 0.11 K |
+    | `tools/dtr_causes.py:238` (which stations have night at 00 UTC) | same entry, "16 stations" and their inversion | stations near the ends of 23–5 h may change; not computed |
+    | `tools/step9_stations.py:264` (used at `:382`) | P8 step 9: diurnal range and its pass counts | up to 0.11 K per station in the annual mean; a station close to the limit could change; not computed |
+    | `tools/q194_sampling.py:166`, `tools/rain_evap_climate.py:94` | question 194; station tables of the rain-evaporation runs | the same 0.1 K; both sides of a comparison are shifted alike |
+    | `tools/dry_rain.py:348–353` (rain by local hour) | entry with "largest at 2 h local … 19 h" | these hours are about 1 h too late; amounts unchanged |
+    | `tools/scorecard.py:429` (days cut at 00 UTC, no local hour) | diurnal range Sahara and tropical Pacific | the slip only moves the cut by about 1 h; not computed; the limits are wide (10–22 and 1.5 K) |
+    Not affected: `tools/tilt_budget.py` and the Rust code (own orbit); the viewer (`godot/`), which shows no local hour. Observed series (ISD) are right as they are. **Proposed: repair `dtr_causes.py` and `step9_stations.py` with the shared function before their numbers are used again, and mark the entry of 2026-12-21; leave the rest.**
 
 143. **Should convective rain evaporate as well?** (for the coordinator; entry "2026-12-22 — P7: evaporation of falling rain"). CAM 3.0 lets it evaporate with a smaller constant of its own. **Proposed: no, large-scale rain and snow only.** The simplified Betts–Miller scheme already takes the
     vapour for the layers it moistens from its own rain, so a second evaporation would count part of it twice; CAM's convective constant belongs to another convection scheme, and the report prints several values for it (0.2e-5 in the text, 1e-6 to 3e-6 in appendix C). In the driest class

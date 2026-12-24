@@ -89,7 +89,7 @@ def item1(run):
     rl = nc.rlds_gray(s.t, code)
     ri = instant(s, reg, rl)
     if "paper_t42" in run and "fast" in run:
-        air_test(s, code)
+        air_test(run, s, code)
     print("  T by level minus Ts, zonal/time mean, last rows N and S (mean):")
     zt, ts = clim(run, "zonal_t").reshape(s.sig.size, -1), clim(run, "mean_ts")
     for j in (0, 1, 2):
@@ -107,7 +107,7 @@ def item1(run):
     np.savez(os.path.join(os.environ.get("NC_OUT", "/tmp"), os.path.basename(run) + "_ri.npz"), ri=ri, w=reg["night"], wind=np.hypot(s.u[-1], s.v[-1]))
 
 
-def air_test(s, tau):
+def air_test(run, s, tau):
     """Added after the first numbers: the polar air of the paper's Fig. 13a (contours where they meet the edges of the frame, about 88 deg:
     230 K at sigma 0.58 N, 0.44 S; 240 K at 0.98 N, 0.89 S; linear between, both ends averaged) in place of the model's, our exchange law kept."""
     sig = s.sig
@@ -118,6 +118,8 @@ def air_test(s, tau):
     lay = sig > 0.5
     print("  air test, rows at 88 deg, end state: sigma, model T, paper T:", " ".join(f"{a:.2f}:{b:.0f}/{c:.0f}" for a, b, c in zip(sig[lay], row[lay], paper[lay])))
     a = lambda x: x[..., j, :]
+    sun = a(sum(f * clim(run, "mean_" + n) for n, f in (("sfc_net", 1), ("rlds", -1), ("rlus", 1), ("shf", 1), ("lhf", 1))))  # half of each row is lit
+    print(f"    sunlight absorbed by the ground, row mean {sun.mean():.1f} W/m2")
     for name, off, law in (("model air", None, "louis"), ("model air, Frierson law", None, "fhz"), ("paper air", 0, "louis"), ("paper air -3 K", -3, "louis"), ("paper air +3 K", 3, "louis"),
                            ("paper air, Frierson law", 0, "fhz"), ("paper air above sigma 0.98 only from LWdown", "lw", "louis")):
         t = s.t.copy()
@@ -126,7 +128,7 @@ def air_test(s, tau):
             t += d[:, None, None]
         rl = nc.rlds_gray(t, tau)
         tl = s.t[-1] if off == "lw" else t[-1]
-        x = nc.frozen_air_ts(a(tl), a(s.q[-1]), a(s.u[-1]), a(s.v[-1]), a(s.ps), s.sig[-1], a(rl), 0.0, Z0M, Z0H, s.rd, s.cp, s.g, law)
+        x = nc.frozen_air_ts(a(tl), a(s.q[-1]), a(s.u[-1]), a(s.v[-1]), a(s.ps), s.sig[-1], a(rl), sun, Z0M, Z0H, s.rd, s.cp, s.g, law)
         print(f"    {name:46s} LWdown {a(rl).mean():6.1f}  Ts row mean {x.mean():6.1f}  lowest {x.min():6.1f}")
 
 

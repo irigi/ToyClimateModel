@@ -21,10 +21,8 @@ INERTIA = np.sqrt(2.0e6 * 1.0)  # J m-2 K-1 s-1/2, the model's soil
 RNG = np.random.default_rng(20261223)
 
 
-def nights(hours, lon, month, tas, wind, cloud=None):
-    """One row per local night (day index of its 18 h): month, minimum 18-8 h, evening mean 18-20 h, wind and cloud means 21-5 h."""
-    lo = lon - 360 if lon > 180 else lon
-    lh = hours + lo / 15.0
+def nights(lh, month, tas, wind, cloud=None):
+    """lh: local solar time counted on [h]. One row per local night (day index of its 18 h): month, minimum 18-8 h, evening mean 18-20 h, wind and cloud means 21-5 h."""
     d = np.floor((lh - 12.0) / 24.0).astype(int)  # noon to noon
     h = (lh - 12.0) % 24.0  # 6 = 18 h, 9 = 21 h, 17 = 5 h, 20 = 8 h
     n0 = d.min()
@@ -71,7 +69,6 @@ def stations(a):
     meta = json.loads((run / "meta.json").read_text())
     names = [s["name"] for s in json.loads((run / "stations/stations.json").read_text())["stations"]]
     t = np.load(run / "stations/time.npy").astype(float)
-    hrs = t / 3600.0
     mon = np.minimum(((t / float(meta["calendar"]["year"])) % 1.0 * 12).astype(int), 11)
     F = {k: np.load(run / f"stations/{k}.npy").astype(float) for k in
          ("tas", "ts", "rlds", "rlus", "shf", "lhf", "rsds", "sfcwind", "clt", "snw", "land")}
@@ -79,17 +76,17 @@ def stations(a):
     bud, dc, dcf, tab, cl = [], [], [], [], []
     for r in rows:
         j = names.index(r["name"])
-        lo = r["lon"] - 360 if r["lon"] > 180 else r["lon"]
-        lh = (hrs + lo / 15.0) % 24
+        lt = nc.solar_hours(t, r["lon"], meta)
+        lh = lt % 24
         s = ((lh >= 21) | (lh < 5)) & (F["rsds"][:, j] < 1.0)
         m = lambda k, z=s: F[k][z, j].mean()
         bud.append([m("ts"), m("tas") - m("ts"), m("rlds"), -m("rlus"), -m("shf"), -m("lhf"), m("rlus") - m("rlds") + m("shf") + m("lhf"), m("sfcwind"), m("clt")])
-        mod = nights(hrs, r["lon"], mon, F["tas"][:, j], F["sfcwind"][:, j], F["clt"][:, j])
+        mod = nights(lt, mon, F["tas"][:, j], F["sfcwind"][:, j], F["clt"][:, j])
         z = np.load(pathlib.Path(a.isd) / (r["name"] + ".npz"))
         ot, ow = z["tas"].astype(float) + 273.15, z["sfcwind"].astype(float)
         oh = np.arange(ot.size, dtype=float)
         om = np.array([(y0 + dt.timedelta(days=int(d))).month - 1 for d in range(ot.size // 24 + 2)])[(oh // 24).astype(int)]
-        obs = nights(oh, r["lon"], om, ot, ow)
+        obs = nights(oh + ((r["lon"] + 180) % 360 - 180) / 15.0, om, ot, ow)
         (M, mm), (O, oo) = terciles(mod, 3), terciles(obs, 3)
         both = [x for x in mm if x in oo]
         if len(both) < 6:
@@ -189,7 +186,7 @@ def cells(a):
         chk = (land > 0.99) & (abs(va) > 1)
         vc.append(np.c_[(u * va / np.maximum(s10, 1e-6))[chk], v[chk]])
         v = 0 * u
-        loc = (hour % 24 + np.degrees(lon) / 15) % 24
+        loc = nc.solar_hours(hour * 3600.0, np.degrees(lon), meta) % 24
         night = ((loc >= 21) | (loc < 5))[None, :]
         z0 = 0.1
         ri, za, rho, wind = nc.richardson(t, q, u, v, ts, q, ps, sig, rd, cp, g)

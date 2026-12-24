@@ -29,11 +29,11 @@ def earth():
     run = TCM / "out/q56/gate_view"
     rows = [r for r in json.loads((MAPS / "out/final/gate/dtr/rows.json").read_text()) if r["land"] > 0.99]
     names = [s["name"] for s in json.loads((run / "stations/stations.json").read_text())["stations"]]
-    h = np.load(run / "stations/time.npy") / 3600.0
+    t, meta = np.load(run / "stations/time.npy").astype(float), json.loads((run / "meta.json").read_text())
     F = {k: np.load(run / f"stations/{k}.npy").astype(float) for k in ("rlds", "rlus", "shf", "lhf", "rsds")}
     b = []
     for r in rows:
-        j, lh = names.index(r["name"]), (h + r["lon"] / 15.0) % 24
+        j, lh = names.index(r["name"]), nc.solar_hours(t, r["lon"], meta) % 24
         s = ((lh >= 21) | (lh < 5)) & (F["rsds"][:, j] < 1)
         d, u, sh, la = (F[k][s, j].mean() for k in ("rlds", "rlus", "shf", "lhf"))
         b.append([d, -u, -sh, -la, 0.0, u - d + sh + la])
@@ -45,7 +45,7 @@ def main(out):
     panels = [("Locked planet (item 1, fast, T42)\nnight, poleward of 80°; air 6 K warmer than ground", [("", gray("out/item1_paper/ms10_fast_paper_t42", True, "poleward of 80, night"), "#257de0")]),
               ("Pressure sweep (item 9), pole (86°)\nground 0.6 and 0.4 K warmer than air", [("1 bar", gray("out/item9/ks15_p1_flux_t21", False, "last row N+S"), "#257de0"),
                                                                                     ("3 bar", gray("out/item9/ks15_p3_flux_t21", False, "last row N+S"), "#f47230")]),
-              (f"Earth, 21–5 h, {n} land stations\nair 2.4 K warmer than ground (all land cells)", [("", e, "#257de0")])]
+              (f"Earth, 21–5 h, {n} land stations\nair 2.5 K warmer than ground (all land cells)", [("", e, "#257de0")])]
     fig, ax = plt.subplots(1, 3, figsize=(13, 4.6), sharex=True, sharey=True)
     y = np.arange(len(TERMS))
     for a, (title, series) in zip(ax, panels):

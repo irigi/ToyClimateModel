@@ -162,9 +162,9 @@ if __name__ == "__main__":
             jj, ii = np.array(jj), np.array(ii)
             sel = []
             for s in G.steps:
+                noon = 180 + 360 * (s * 900.0 / 86400 - s * 900.0 / G.m["calendar"]["solar_day"])  # longitude of noon at 00 UTC: the run's own solar day
                 dec = np.radians(-23.44) * np.cos(2 * np.pi * (G.day[s] + 10) / 365.25)
-                mu = np.sin(np.radians(la[jj, ii])) * np.sin(dec) - np.cos(np.radians(la[jj, ii])) * np.cos(dec) * np.cos(np.radians(lo[jj, ii]))
-                # noon at 180 E at 00 UTC: hour angle = lon - 180
+                mu = np.sin(np.radians(la[jj, ii])) * np.sin(dec) + np.cos(np.radians(la[jj, ii])) * np.cos(dec) * np.cos(np.radians(lo[jj, ii] - noon))
                 k = mu < 0
                 if k.any():
                     sel.append((s, jj[k], ii[k]))

@@ -17,6 +17,14 @@ SB = 5.670374419e-8
 KARMAN = 0.4
 
 
+def solar_hours(t, lon_deg, meta):
+    """Local mean solar time [h, counted on, not wrapped] at model time t [s]: the run's own solar day (meta.json, calendar.solar_day), not 86400 s,
+    and its sub-stellar longitude at t = 0. The equation of time (up to 0.27 h on Earth) is left out, as in the stations' clock time."""
+    day, sub0 = float(meta["calendar"]["solar_day"]), float(meta["config"]["orbit"]["substellar_lon"])
+    lon = (np.asarray(lon_deg, float) + 180) % 360 - 180
+    return np.asarray(t, float) * 24.0 / day + lon / 15.0 + 12.0 - (((sub0 + 180) % 360 - 180) / 15.0) % 24
+
+
 def pbar(m, lmax, mu):
     """Normalised associated Legendre functions, [l-m][mu] (spectral/legendre.rs)."""
     eps = lambda l: np.sqrt((l * l - m * m) / (4.0 * l * l - 1.0))
