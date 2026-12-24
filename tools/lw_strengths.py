@@ -3,6 +3,8 @@
     .rrtmg/bin/python tools/lw_strengths.py make HITRAN AER OUT.json i/n     spectra and strengths (parts); then
     .rrtmg/bin/python tools/lw_strengths.py join OUT.json n                   one file, with the errors of the scaling laws
     .rrtmg/bin/python tools/lw_strengths.py compare OUT.json FIT.npz REF_DIR  the one comparison before fit round 1 (CO2 alone, dry columns)
+    .rrtmg/bin/python tools/lw_strengths.py spaced TAB HITRAN AER FROZEN.json OUT.json   second recipe (10.9): classes spaced by r = 16, 8, 4 in absorption
+    .rrtmg/bin/python tools/lw_strengths.py gate OUT.json FIT.npz REF_DIR     the gate of 10.9 on the dry fit columns (exit code 0 always; prints the choice)
 
 Rule: a class of wavenumbers gets the strength k with exp(-k u) = mean of exp(-k_nu u), u = the gas in the air above the reference
 pressure times 1.66 (molecules per cm2). Law: k = k_ref (p/p_ref)^m exp(a (T - T_ref) + b (T - T_ref)^2), T clamped to 150-320 K."""
@@ -97,9 +99,77 @@ def join(out, n):
               x["beta"], max(map(abs, x["err_t"])), " ".join("%+.2f" % v for v in x["err_p"])))
 
 
+def t_ref(p):
+    return 230.0 + 18.2 * max(np.log(p / 100e2), 0.0)
+
+
+def own(k):
+    """Strength of a class that is exact at the path where its optical depth is one."""
+    m = k.min()
+    x = float(np.exp(np.mean(np.log(k))))
+    for _ in range(60):
+        y = m - np.log(np.mean(np.exp(-(k - m) / x))) * x
+        if abs(y / x - 1) < 1e-6:
+            break
+        x = y
+    return y
+
+
+def spaced(tab, hitran, aer, frozen, out):
+    from lbl_ref import PN, Ref
+    R = Ref(tab, hitran)
+    direct, res = Gas(hitran, "c", aer), [x for x in json.load(open(frozen)) if not (x["gas"] == "co2" and x["hi"] <= 850)]
+    for lo, hi in sorted(OUTER + INNER):
+        nu = R.nu[2]
+        sl = slice(*np.searchsorted(nu, [lo, hi]))
+        memo = {}
+        def k(p, t):
+            if (p, t) not in memo:
+                memo[p, t] = (R.lines(2, "c", t, p, 0.0, sl) if p >= PN[0] else direct.k(nu[sl], t, p)).astype(float)
+            return memo[p, t]
+        ks = k(*SORT)
+        load = D * 3e5 / 9.81 / 28.965e-3 * NA / 1e4 * 3.2e-3
+        for r in (16, 8, 4):
+            n = np.floor(np.log(ks.max() / ks) / np.log(r) * (1 - 1e-12)).astype(int)
+            groups = [np.nonzero(n == j)[0] for j in range(n.max() + 1)]
+            groups = [g for g in groups if len(g)]
+            weak = [g for g in groups if own(ks[g]) * load < 0.3]
+            groups = [g for g in groups if own(ks[g]) * load >= 0.3] + ([np.concatenate(weak)] if weak else [])
+            for ix in groups:
+                f = lambda x: np.log(own(k(np.exp(x), t_ref(np.exp(x)))[ix]) * path(np.exp(x), CO2))
+                a, b = np.log(1e2), np.log(1e5)
+                if f(a) >= 0:
+                    b = a
+                elif f(b) <= 0:
+                    a = b
+                while b - a > 0.01:
+                    c = 0.5 * (a + b)
+                    a, b = (a, c) if f(c) > 0 else (c, b)
+                    memo.pop((np.exp(c), t_ref(np.exp(c))), None)
+                p0 = float(np.exp(0.5 * (a + b)))
+                t0 = float(t_ref(p0))
+                s = lambda p, t: own(k(p, t)[ix])
+                k0, x = s(p0, t0), TS - t0
+                y = np.array([np.log(s(p0, t) / k0) for t in TS])
+                al, be = np.linalg.lstsq(np.stack([x, x * x], 1), y, rcond=None)[0]
+                m = np.log(s(3 * p0, t0) / s(p0 / 3, t0)) / np.log(9.0)
+                res.append(dict(gas="co2", lo=lo, hi=hi, variant=f"r{r}", share=len(ix) / nu[sl].size, p_ref=p0, t_ref=t0, u=1 / k0, k=k0, m=m, alpha=al, beta=be,
+                                err_t=[float(v) for v in np.exp(al * x + be * x * x - y) - 1], err_p=[float((p / p0) ** m * k0 / s(p, t0) - 1) for p in PS]))
+                print("%d-%d r%-2d share %.5f p_ref %6.1f hPa T_ref %.0f k %.3e m %.3f a %+.4f b %+.2e | T law %.2f | p law %s" % (lo, hi, r, res[-1]["share"], p0 / 100, t0, k0, m, al, be, max(map(abs, res[-1]["err_t"])),
+                      " ".join("%+.2f" % v for v in res[-1]["err_p"])), flush=True)
+                memo = {SORT: ks}
+    json.dump(res, open(out, "w"), indent=1)
+    for r in (16, 8, 4):
+        n = len(terms(res, f"r{r}"))
+        print(f"r = {r}: {n} terms", [sum(1 for x in res if x["variant"] == f"r{r}" and x["lo"] == lo) for lo, _ in sorted(OUTER + INNER)],
+              "cost x%.1f-%.1f on 78 ms, x%.1f-%.1f on 49 ms per step (estimates)" % tuple(1 + (n - 3) * c / b for b in (78, 49) for c in (2.3, 4.5)))
+
+
 def terms(r, variant):
     """CO2 terms of a variant: list of (lo, hi, share, parameters or None)."""
     out = [(lo, hi, 1.0, None) for lo, hi in REST]
+    if variant[0] == "r":
+        return out + [(x["lo"], x["hi"], x["share"], x) for x in r if x["gas"] == "co2" and x["variant"] == (variant if x["hi"] <= 850 else "A")]
     for lo, hi in OUTER + INNER + ONE:
         v = "B" if variant == "B" and lo == 630 else "A"
         out += [(lo, hi, x["share"], x) for x in r if x["gas"] == "co2" and x["lo"] == lo and x["variant"] == v]
@@ -176,5 +246,49 @@ def compare(f, fit, ref):
     print("criterion: cooling rms A %.3f B %.3f; forcing rms top A %.3f B %.3f, tropopause A %.3f B %.3f -> variant %s" % (A[0], B[0], A[1], B[1], A[2], B[2], "B" if take else "A"))
 
 
+def gate(f, fit, ref):
+    r, z = json.load(open(f)), np.load(fit)
+    dry = [k for k in range(len(z["ts"])) if z["pw"][k] < 0.01]
+    ms, rm = lambda v: float(np.mean(v)), lambda v: float(np.sqrt(np.mean(np.square(v))))
+    ok = {}
+    for v in ("r16", "r8", "r4"):
+        ter, T = terms(r, v), []
+        for k in dry:
+            ph, t, ts, g, tr = z["ph"][k], z["t"][k], float(z["ts"][k]), float(z["g"][k]), int(z["trop"][k])
+            l, p, X = np.load(pathlib.Path(ref) / "fit" / f"{k}.npz"), 0.5 * (ph[1:] + ph[:-1]) / 100, {}
+            for c in (400, 1600):
+                X[c] = np.array(scheme(ter, ph, t, ts, g, c * 1e-6)) - l[f"only{c}_iso"]
+            F = lambda m: ((X[1600][1] - X[1600][0]) - (X[400][1] - X[400][0]))[m] / 2
+            h = g / 1004.64 * np.diff(X[400][1] - X[400][0]) / np.diff(ph) * 86400
+            T.append(dict(k=k, ps=round(ph[-1] / 1e5, 1), earth=abs(ph[-1] - 1e5) < 1 and 230 <= ts <= 300, top=F(0), trop=F(tr) if tr > 0 else None, p=p, h=h, tt=t[0],
+                          olr=X[400][0][0], dn=X[400][1][-1]))
+        tp = lambda q: [x["trop"] for x in T if x["trop"] is not None and q(x)]
+        lines = [("tropopause mean, all", ms(tp(lambda x: 1)), 0.3)] + [(f"tropopause mean, {q} bar", ms(tp(lambda x: x["ps"] == q)), 0.4) for q in (0.3, 1.0, 3.0)]
+        lines += [("tropopause mean, Earth-like (%d)" % len(tp(lambda x: x["earth"])), ms(tp(lambda x: x["earth"])), 0.5), ("tropopause rms", rm(tp(lambda x: 1)), 0.7),
+                  ("top mean", ms([x["top"] for x in T]), 0.3), ("top rms", rm([x["top"] for x in T]), 0.7)]
+        cold = []
+        for n, S in (("Earth-like", [x for x in T if x["earth"]]), ("all", T)):
+            w = lambda a, b: np.concatenate([x["h"][(x["p"] >= a) & (x["p"] < b)] for x in S if (x["p"] < 50).sum() >= 3])
+            c = [(f"cooling > 50 hPa rms, {n} ({len(S)})", rm(w(0, 50)), 0.5)] + [(f"cooling {a}-{b} hPa mean, {n}", ms(w(a, b)), 0.5) for a, b in GROUPS[:4]]
+            lines += c
+            cold += c if n == "all" else []
+        ok[v] = [n for n, x, m in lines if abs(x) > m]
+        print(f"--- {v}: {len(ter)} terms")
+        for n, x, m in lines:
+            print("  %-44s %+.2f  limit %.1f  %s" % (n, x, m, "ok" if abs(x) <= m else "MISS"))
+        print("  reported: OLR %+.2f / %.2f, down %+.2f / %.2f (mean / rms)" % (ms([x["olr"] for x in T]), rm([x["olr"] for x in T]), ms([x["dn"] for x in T]), rm([x["dn"] for x in T])))
+        e = [(x["h"][x["p"] < 50] ** 2, x["tt"]) for x in T]
+        print("  share of the summed squared cooling error above 50 hPa from columns above 280 K at the top layer: %.0f %% (%d columns)" % (100 * sum(a.sum() for a, t in e if t >= 280) / sum(a.sum() for a, t in e), sum(t >= 280 for a, t in e)))
+        if not ok[v] and len(ter) <= 36:
+            print(f"GATE MET with the fewest terms: {v}")
+            ok["taken"] = v
+        elif all(n in [c[0] for c in cold] for n in ok[v]):
+            print("  misses ONLY the cooling over all columns: not passed")
+        if len(ter) > 36:
+            print("  more than 36 terms: not admissible")
+    if not any(k == "taken" for k in ok):
+        print("NO CANDIDATE MEETS THE GATE")
+
+
 if __name__ == "__main__":
-    {"make": make, "join": join, "compare": compare}[sys.argv[1]](*sys.argv[2:])
+    {"make": make, "join": join, "compare": compare, "spaced": spaced, "gate": gate}[sys.argv[1]](*sys.argv[2:])
