@@ -115,11 +115,10 @@ class Rows:
 
 
 def stat(rows, part, name, err, sol, m, f, limit, **k):
-    m = np.asarray(m)
+    m, k = np.asarray(m), dict(k)
+    e = k.pop("ref_error", 0.0)  # one value per column
     if not m.any():
         return rows.add(part, name, np.nan, limit, n=0, **k)
-    k = dict(k)
-    e = k.pop("ref_error", 0.0)
     e = rms(np.broadcast_to(e, m.shape)[m])  # one error per column: the row's is their rms
     rows.add(part, name, f(err[m]), limit, f(sol[m]) if np.isfinite(sol[m]).all() else np.nan, n=m.sum(), ref_error=e, cols=k.pop("cols", m), **k)
 
@@ -149,8 +148,8 @@ def part1(rows, z, E, S, ref, m, part="1 dry air [owner]", own=True, amounts=(0,
             stat(rows, part, f"dry {q} rms, {n}", e, s, mm & sub, rms, lim[3], ref_error=r, own=own)
         for i, c in enumerate(amounts):
             stat(rows, part, f"dry {q} rms, CO2 {c}", e[:, i], s[:, i], mm, rms, lim[3], ref_error=r, own=own)
-    stat(rows, "1 addition: between", "between OLR rms", olr, so, bet, rms, 4, ref_error=err["olr"], own=own)
-    stat(rows, "1 addition: between", "between down rms", dn, sd, bet, rms, 6, ref_error=err["down"], own=own)
+    stat(rows, "1 addition: between" if own else part + ", between", "between OLR rms", olr, so, bet, rms, 4, ref_error=err["olr"], own=own)
+    stat(rows, "1 addition: between" if own else part + ", between", "between down rms", dn, sd, bet, rms, 6, ref_error=err["down"], own=own)
 
 
 def part2(rows, z, R, new, today, m):
@@ -299,6 +298,12 @@ def high_vapour(z):
     return largest_above(0.5 * (z["ph"][:, 1:] + z["ph"][:, :-1]), z["q"])
 
 
+def hot_co2(z):
+    """The corner where the present form is not shown to be good (10.18): air at the ground above 300 K and, at 1600 ppm, more than 25 kg m-2 of CO2.
+    Fixed from the practice columns; no column leaves the judging because of it."""
+    return (z["t"][:, -1] > 300) & (z["ph"][:, -1] / z["g"] * 1.6e-3 * 44.0095 / 28.97 > 25)
+
+
 def run(new, today, z, R, limit=None):
     rows, ps = Rows(), z["ph"][:, -1]
     F = {c: new.fluxes(z, c * 1e-6) for c in AMOUNTS}
@@ -306,6 +311,11 @@ def run(new, today, z, R, limit=None):
     E, S = {c: F[c] - ref[c] for c in AMOUNTS}, {c: ref[c] - R[f"c{c}_lev"] for c in AMOUNTS}
     m = (ps >= 0.3e5 * 0.9999) & (ps <= 3e5 * 1.0001)
     part1(rows, z, E, S, ref, m)
+    a = hot_co2(z) & (z["pw"] < 3)
+    names = ", ".join(f"{s} {i}" for s, i in zip(z["set"][m & a], z["index"][m & a])) or "none"
+    part1(rows, z, E, S, ref, m & ~a, f"C part 1 WITHOUT the hot corner with much CO2 (columns {names})", own=False)
+    if (m & a).any():
+        part1(rows, z, E, S, ref, m & a, "C part 1, the hot corner alone", own=False)
     part2(rows, z, R, new, today, m)
     part3(rows, z, F, ref, S, m)
     part4(rows, z, F[400], ref[400], m)
@@ -737,6 +747,11 @@ def small_tests():
             r = table(miss, (wet,) if miss == "4" else ())
             r.add(part, "earth x", value, 2, n=1, own=own)
             assert consequence(r, None).startswith(want), (part, miss, consequence(r, None))
+    r = Rows()
+    stat(r, "1 dry air [owner]", "empty group", np.ones(3), np.ones(3), np.zeros(3, bool), rms, 1, ref_error=np.ones(3))
+    assert r.r[0]["state"] == "missing"
+    z = dict(t=np.array([[200, 320.0], [200, 320.0], [200, 299.0], [200, 320.0]]), ph=np.array([[0, 1.5e5], [0, 1.5e5], [0, 3e5], [0, 1e5]]), g=np.array([4.0, 25.0, 9.81, 9.81]))
+    assert hot_co2(z).tolist() == [True, False, False, False]  # 91, 15, 74 (not hot), 24.8 kg m-2
     r = table("4", (wet,))
     r.add("E doublings", "moist tropical", np.nan, 2, n=1)
     assert consequence(r, None) == "NO STEP: rows without numbers; back to the coordinator"

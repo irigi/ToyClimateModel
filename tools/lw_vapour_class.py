@@ -123,6 +123,16 @@ def gate_rows(path):
     F = {a: new.fluxes(z, a * 1e-6) for a in (0, 400, 1600)}
     every = np.ones(104, bool)
 
+    zero = z["q"].max(1) == 0  # exactly no vapour: the new class and the nine constants cannot change these columns
+    split = {}
+
+    def halves(rows0, rows1, block, want=lambda r: True):
+        """The same rows over the columns without any vapour and over the others: shown, and used by `decide`."""
+        for i, rows in enumerate((rows0, rows1)):
+            for r in rows.r:
+                if want(r) and r["n"]:
+                    split.setdefault((block, plain(r["name"])), [None, None])[i] = (float(r["value"]), None if r["state"] == "cannot be judged" else r["state"] == "ok", int(r["n"]))
+
     def take(rows, block, want=lambda r: True):
         for r in rows.r:
             if want(r):
@@ -136,6 +146,11 @@ def gate_rows(path):
         rows = j.Rows()
         j.part4(rows, z, F[400], R[400], m, f"part 4, {n} ({m.sum()} columns)")
         take(rows, "G1 " + n)
+        a, b = j.Rows(), j.Rows()
+        for x, mm in ((a, m & zero), (b, m & ~zero)):
+            if mm.any():
+                j.part4(x, z, F[400], R[400], mm, "x")
+        halves(a, b, "G1 " + n)
     m = np.nonzero(groups[-1][1])[0]
     for k in m:  # the small group with one column left out: shown only
         rows, a = j.Rows(), groups[-1][1].copy()
@@ -160,6 +175,10 @@ def gate_rows(path):
     rows, S = j.Rows(), {a: np.full_like(F[a], np.nan) for a in F}
     j.part1(rows, z, {a: F[a] - R[a] for a in F}, S, None, every)
     take(rows, "G3 part 1")
+    a, b = j.Rows(), j.Rows()
+    for x, mm in ((a, zero), (b, ~zero)):
+        j.part1(x, z, {c: F[c] - R[c] for c in F}, S, None, mm)
+    halves(a, b, "G3 part 1")
     s, _ = score_rows(c, z, R, ref / "fitfull", strengths)
     for n, v, lim in s:
         if "cooling" not in n and not n.startswith("between OLR") and not n.startswith("between down"):
@@ -169,7 +188,11 @@ def gate_rows(path):
     y, Q = j.load(cols, ref / "fitfull", "fit", only=True)
     assert len(y["ts"]) == 40
     rows = j.run(new, j.Today(), y, Q, (root / "columns/limit.npz", ref))
-    take(rows, "G3, 40 columns", lambda r: r["own"] and r["part"].startswith(("1 dry", "2 ", "3 ")))
+    want = lambda r: r["own"] and r["part"].startswith(("1 dry", "2 ", "3 "))
+    take(rows, "G3, 40 columns", want)
+    none = y["q"].max(1) == 0
+    parts = [j.run(new, j.Today(), {k: v[a] for k, v in y.items()}, {k: v[a] for k, v in Q.items()}) for a in (none, ~none)]
+    halves(*parts, "G3, 40 columns", want)
     for r in rows.r:
         if r["own"] and r["part"].startswith(("A ", "A' ", "D ", "E ", "F ")) and r["state"] != "ok":
             info.append("addition not met (not in the gate): %s | %s %+.2f, limit %.2f" % (r["part"], r["name"], r["value"], r["limit"]))
@@ -182,20 +205,46 @@ def gate_rows(path):
     out.append(("G4", "exact tests", "exact tests of the form", 0.0 if exact == "met" else 1.0, "0", exact == "met", 0))
     info.insert(0, "exact tests: " + exact)
     out = [(*x[:3], float(x[3]), x[4], None if x[5] is None else bool(x[5]), int(x[6])) for x in out]  # plain numbers: `is False` must see a numpy False
-    return out, info, dict(constants=str(path), strengths=strengths, terms=36 + sum(x["gas"] == "h2o" for x in json.load(open(HERE / strengths))))
+    out = decide(out, split)
+    return out, info, dict(split=split, zero=np.nonzero(zero)[0], F=F, constants=str(path), strengths=strengths, terms=36 + sum(x["gas"] == "h2o" for x in json.load(open(HERE / strengths))))
+
+
+def plain(name):
+    return name.split(" (reference")[0].split(" (today")[0].split(" (|today")[0]
+
+
+def decide(rows, split):
+    """The rule for rows that mix columns with exactly no vapour and others (10.18): a row missed as a whole but met over the columns with vapour is
+    named and counts neither way (None); the dry rows of part 1 over the columns with a trace of vapour are rows of their own and count."""
+    out, trace = [], []
+    for r in rows:
+        a, b = split.get((r[0], plain(r[2])), (None, None))
+        if r[5] is False and a and (not b or b[1] is True):
+            r = (*r[:5], None, r[6])
+        out.append(r)
+        if a and b and r[1].startswith("1 dry"):
+            trace.append((r[0] + ", trace of vapour", r[1], r[2], b[0], r[4], b[1], b[2]))
+    return out + trace
 
 
 def result(rows):
     """'MET' or 'MISSED'; a row without a number is a miss; one the reference cannot judge is neither, but named."""
     assert all(r[5] in (True, False, None) and type(r[5]) in (bool, type(None)) for r in rows), "a row without a plain verdict"
     lost = [r for r in rows if r[5] is False]
-    return ("MISSED: %d of %d rows" % (len(lost), len(rows)) if lost else "MET: %d rows" % len(rows)) + (", %d cannot be judged" % sum(r[5] is None for r in rows) if any(r[5] is None for r in rows) else "")
+    return ("MISSED: %d of %d rows" % (len(lost), len(rows)) if lost else "MET: %d rows" % len(rows)) + (", %d count neither way" % sum(r[5] is None for r in rows) if any(r[5] is None for r in rows) else "")
 
 
 def gate(paths):
     all_ = [gate_rows(p) for p in paths.split(",")]
     key = lambda r: (r[0], r[1] if "part 4" not in r[1] else "", r[2].split(" (today")[0].split(" (|today")[0])
     assert all([key(r) for r in a[0]] == [key(r) for r in all_[0][0]] for a in all_), "the rows differ between the forms"
+    for _, _, h in all_[1:]:  # columns without vapour: equal to the first form (give the present form first), or the tool is wrong
+        d = max(float(np.max(np.abs(h["F"][c][h["zero"]] - all_[0][2]["F"][c][h["zero"]]))) for c in h["F"])
+        assert d < 1e-9, f"TOOL FAULT, stop: a column without vapour changed by {d:.2e} W m-2"
+        print(f"columns without vapour ({len(h['zero'])}): fluxes equal to the first form's, largest difference {d:.1e} W m-2")
+    if len(all_) > 1:
+        two = [[r[3] for r in a[0] if r[0] == "G2"] for a in all_]
+        assert all(x == two[0] for x in two), "TOOL FAULT, stop: the CO2 gate changed"
     print("GATE OF 10.18 ON THE PRACTICE COLUMNS; nothing here is the judging")
     print("columns: " + " | ".join(f"{h['constants']} ({h['terms']} terms)" for _, _, h in all_))
     last = None
@@ -203,12 +252,17 @@ def gate(paths):
         if rs[0][0] != last:
             last = rs[0][0]
             print("---", last, "|", rs[0][1])
-        print("  %-78s n %3d  limit %8s | " % (rs[0][2][:78], rs[0][6], rs[0][4]) + " | ".join("%+9.3f %-6s" % (r[3], {True: "ok", False: "MISS", None: "(n.j.)"}[r[5]]) for r in rs))
+        print("  %-78s n %3d  limit %8s | " % (rs[0][2][:78], rs[0][6], rs[0][4]) + " | ".join("%+9.3f %-6s" % (r[3], {True: "ok", False: "MISS", None: "(none)"}[r[5]]) for r in rs))
     for rows, info, h in all_:
+        print("\nRows that mix columns without any vapour and others,", h["constants"] + ": value (columns)\n  %-24s %-60s %18s %18s" % ("", "", "no vapour", "with vapour"))
+        cell = lambda x: "-" if x is None else "%+.3f (%d)%s" % (x[0], x[2], {True: "", False: " MISS", None: " n.j."}[x[1]])
+        for (b, n), (x, y) in h["split"].items():
+            if x and y:
+                print("  %-24s %-60s %18s %18s" % (b, n[:60], cell(x), cell(y)))
         print("\nGATE,", h["constants"] + ":", result(rows))
         for r in rows:
             if r[5] is not True:
-                print("  %s: %s | %s %+.3f, limit %s, %d columns" % ("MISS" if r[5] is False else "cannot be judged", r[0], r[2], r[3], r[4], r[6]))
+                print("  %s: %s | %s %+.3f, limit %s, %d columns" % ("MISS" if r[5] is False else "counts neither way (missed only without vapour, or beyond the reference)", r[0], r[2], r[3], r[4], r[6]))
         print("  shown only:\n    " + "\n    ".join(info))
         out = pathlib.Path(h["constants"]).with_suffix(".gate.json")
         json.dump(dict(result=result(rows), rows=[list(r) for r in rows]), open(out, "w"), indent=1)
@@ -243,6 +297,15 @@ def round5(round4, gate_file, out):
 
 
 def selftest():
+    k = lambda met, part="1 dry air [owner]": [("G3 part 1", part, "dry down largest", 30.9, "12.000", met, 60)]
+    sp = lambda a, b: {("G3 part 1", "dry down largest"): [a, b]}
+    a = decide(k(False), sp((30.9, False, 57), (5.2, True, 3)))
+    assert [x[5] for x in a] == [None, True] and result(a).startswith("MET")
+    a = decide(k(False), sp((30.9, False, 57), (13.0, False, 3)))
+    assert [x[5] for x in a] == [False, False]
+    assert [x[5] for x in decide(k(True), sp((1.0, True, 57), (13.0, False, 3)))] == [True, False]
+    assert [x[5] for x in decide(k(False), sp((30.9, False, 57), (5.2, None, 3)))] == [False, None]
+    assert [x[5] for x in decide(k(False, "4 cooling"), sp(None, (13.0, False, 3)))] == [False]
     rng = np.random.default_rng(5)
     # the steps of the transmission: one gray absorption, by hand
     n = len(LEVELS) - 1
@@ -267,7 +330,7 @@ def selftest():
     # gate result and the rule of round 5
     row = lambda b, n, met: (b, "x", n, 1.0, "0.5", met, 3)
     ok = [row("G1 all", "rms", True), row("G3 part 1", "dry down mean", None)]
-    assert result(ok) == "MET: 2 rows, 1 cannot be judged" and result(ok + [row("G2", "top mean", False)]).startswith("MISSED: 1 of 3")
+    assert result(ok) == "MET: 2 rows, 1 count neither way" and result(ok + [row("G2", "top mean", False)]).startswith("MISSED: 1 of 3")
     try:
         result([row("G2", "x", np.bool_(False))])
     except AssertionError:

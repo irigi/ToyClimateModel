@@ -1055,7 +1055,15 @@ Cannot be judged: "dry, down, mean" (60 columns; again on 10), the flux to the g
 
 *Small numbers:* the rows of parts 1 to 3 on the 40 columns with all variants rest on 10 dry columns (7 with OLR), 7 *between*, 23 moist; the vapour bins on 2, 5, 2, 4 and 10. Part 1 is therefore gated on all 60 dry and 21 *between* columns as well; the +1 K row and 800 ppm exist only on the 40.
 
-**OPEN, with the advisor:** as written the gate cannot be met by any vapour class, because of that dry row. *Proposed:* a row without vapour that the present form already misses must not get worse, and is named; every other row stays as written. Nothing of the new form is computed before the answer.
+**How a row counts that the vapour class cannot change** — *decided 2026-12-24, owner through the advisor* (wording of the advisor, refined by the finding that 3 of the 60 "dry" columns hold a trace of vapour, 0.004 kg m⁻²; "dry" means below 0.01):
+1. On every practice column with **exactly zero vapour** (57) all fluxes must equal the present form's to rounding (tool: 1e-9 W m⁻²), and the CO₂ gate (CO₂ alone, all 60) exactly. The CO₂ table is frozen and all nine constants concern vapour. A difference is a tool fault and stops the work.
+   *Checked on existing forms:* between the constants of rounds 1, 2 and 3 these 57 columns are equal to the last bit; the 3 with a trace of vapour (19, 53, 88) moved by up to 2.9 W m⁻².
+2. Every row that mixes both kinds is printed for each kind. A missed row whose miss comes **only** from zero-vapour columns is printed with value and cause, named in the report and in the verdict's first lines, and counts neither for nor against the gate. The dry rows of part 1 over the 3 trace columns are rows of their own and count as written.
+3. Every row that contains vapour stays as written, also one the present form misses. *How the tool reads it:* the row over all its columns counts; one that is met as a whole but missed over its vapour columns alone is shown and is no miss.
+4. **The judging itself is untouched:** there every row counts as written.
+
+**Present form under this rule: 16 of 137 rows missed, all in part 4** (16 rows more than above: the trace columns). 6 count neither way: "dry, down, largest" (+30.9 from column 73, zero vapour; over the 3 trace columns 5.2, met) and five the reference cannot judge.
+**No row of G3 is missed because of a column with vapour.** Close to its limit: dry, down, mean over the 3 trace columns −2.99 of 3 (cannot be judged).
 
 **A group with few columns.** Above 120 mg/kg there are 5 columns, all at 0.3 bar: 60 layers above 50 hPa, 15 of them above 5 hPa. No allowance: one row missed there is a missed gate, even through a single column. The rows are also printed with each of the five left out in turn, so that the report can say whether one column does it; this changes no verdict.
 

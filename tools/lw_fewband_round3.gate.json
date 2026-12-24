@@ -1,5 +1,5 @@
 {
- "result": "MISSED: 17 of 121 rows, 4 cannot be judged",
+ "result": "MISSED: 16 of 137 rows, 6 count neither way",
  "rows": [
   [
    "G1 all",
@@ -592,7 +592,7 @@
    "dry down largest, CO2 0/400/1600",
    30.849694515030137,
    "12.000",
-   false,
+   null,
    60
   ],
   [
@@ -1089,6 +1089,150 @@
    "0",
    true,
    0
+  ],
+  [
+   "G3 part 1, trace of vapour",
+   "1 dry air [owner]",
+   "dry OLR rms, CO2 0/400/1600",
+   0.7324905141486023,
+   "3.000",
+   true,
+   3
+  ],
+  [
+   "G3 part 1, trace of vapour",
+   "1 dry air [owner]",
+   "dry OLR mean, CO2 0/400/1600",
+   0.5960964144452972,
+   "2.000",
+   true,
+   3
+  ],
+  [
+   "G3 part 1, trace of vapour",
+   "1 dry air [owner]",
+   "dry OLR largest, CO2 0/400/1600",
+   0.9609007976194306,
+   "8.000",
+   true,
+   3
+  ],
+  [
+   "G3 part 1, trace of vapour",
+   "1 dry air [owner]",
+   "dry OLR rms, 0.3-1 bar",
+   0.8930328162123222,
+   "4.000",
+   true,
+   2
+  ],
+  [
+   "G3 part 1, trace of vapour",
+   "1 dry air [owner]",
+   "dry OLR rms, 1-3 bar",
+   0.12087943699748295,
+   "4.000",
+   true,
+   1
+  ],
+  [
+   "G3 part 1, trace of vapour",
+   "1 dry air [owner]",
+   "dry OLR rms, CO2 0",
+   0.6966260933813854,
+   "4.000",
+   true,
+   3
+  ],
+  [
+   "G3 part 1, trace of vapour",
+   "1 dry air [owner]",
+   "dry OLR rms, CO2 400",
+   0.7321013260159512,
+   "4.000",
+   true,
+   3
+  ],
+  [
+   "G3 part 1, trace of vapour",
+   "1 dry air [owner]",
+   "dry OLR rms, CO2 1600",
+   0.7670507117648261,
+   "4.000",
+   true,
+   3
+  ],
+  [
+   "G3 part 1, trace of vapour",
+   "1 dry air [owner]",
+   "dry down rms, CO2 0/400/1600",
+   3.6890818384962363,
+   "5.000",
+   true,
+   3
+  ],
+  [
+   "G3 part 1, trace of vapour",
+   "1 dry air [owner]",
+   "dry down mean, CO2 0/400/1600",
+   -2.993106832789746,
+   "3.000",
+   null,
+   3
+  ],
+  [
+   "G3 part 1, trace of vapour",
+   "1 dry air [owner]",
+   "dry down largest, CO2 0/400/1600",
+   5.217678372297314,
+   "12.000",
+   true,
+   3
+  ],
+  [
+   "G3 part 1, trace of vapour",
+   "1 dry air [owner]",
+   "dry down rms, 0.3-1 bar",
+   4.516718346400058,
+   "7.000",
+   true,
+   2
+  ],
+  [
+   "G3 part 1, trace of vapour",
+   "1 dry air [owner]",
+   "dry down rms, 1-3 bar",
+   0.1627427170554231,
+   "7.000",
+   true,
+   1
+  ],
+  [
+   "G3 part 1, trace of vapour",
+   "1 dry air [owner]",
+   "dry down rms, CO2 0",
+   3.6480706739586193,
+   "7.000",
+   true,
+   3
+  ],
+  [
+   "G3 part 1, trace of vapour",
+   "1 dry air [owner]",
+   "dry down rms, CO2 400",
+   3.688651805650523,
+   "7.000",
+   true,
+   3
+  ],
+  [
+   "G3 part 1, trace of vapour",
+   "1 dry air [owner]",
+   "dry down rms, CO2 1600",
+   3.730067378458808,
+   "7.000",
+   true,
+   3
   ]
  ]
 }
