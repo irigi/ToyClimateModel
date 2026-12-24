@@ -11830,6 +11830,18 @@ Weak points, stated: the truth is assumed to lie between the two satellite produ
 
 **Branches deleted on GitHub, 2026-12-24 (owner's yes; local copies kept):** 14 whose work is in main, with the commit each stood at: `cold-co2` f18196aba, `night-coupling` 911823290, `surface-heat-split` ba75e31c5, `p10-g2c` 88707f218, `detail-d2` 6c74721e6, `fable-detail-play` 4ce9bf326, `fable-detail-rain` 66463a9e4, `fable-plates-stuck` a6ef86b80, `fable-plates-suture` fa02b3bb0, `fable-storm` dbe2fa06f, `q56-coupled-viewer` 10ec2fbcb, `worktree-agent-a76f635ab53b57462` c7a6f2611, `q91-scratch` d323531bd, `review-29-33` 323f995c1. Merged branches with a pull request had been removed on GitHub earlier the same day, not by the coordinator. Kept without a pull request: `q56-view-binary`, `regress-ref-p5-freeze`, `cloud-water-146`, and four plate prototypes not in main (`fable-plates-activity`, `-cover`, `-crust`, `-rift`), whose deletion is the owner's choice.
 
+## 2026-12-24 (29) — Owner's decisions: B6 accepted as a recorded miss; #65 read once more; plate branches kept (coordinator; branch `coord-rulings-2026-12-24`)
+
+**The owner's words:**
+> 1. Yes. I accept the narrow miss of the smoothness test B6 (0.604 against 0.600) as not blocking the sea repair, for these reasons: the present law gives the same 0.604 at the same place, so the repair did not cause it; with further halving the ratio settles at 0.50, so the formula is continuous; and the rule did not fix the step. The limit stays as written and the result stays recorded as a miss. The sea repair goes on if its remaining tests pass. Please record the steep spot of the stability function in calm, slightly stable air as a known property of the present law.
+>
+> 2. Yes. Judge #65 once more on its saved year with the frozen limit E4n, with today's clouds read beside it, each with its own verdict. Record it as a second reading that is not blind. The first verdict "not passed" stays in the record. The result alone allows neither a merge of #65 nor a new cloud run; bring it to me together with the shortwave cloud effect and the net balance at the top, and I decide then.
+>
+> 3. Keep the four plate prototype branches.
+
+**Known property of the present exchange law:** Louis' stability function is steep in calm, slightly stable air over water (sea about 0.3 K colder than the air): the largest jump of C_H falls only to 0.604 when a step of 0.033 K is halved, and to 0.50 with finer steps. Continuous, but steep. *Correction:* the coordinator had written to the owner "over slightly warmer water"; it is the other sign.
+**The reading of #65,** written before it is made: script and tables of 56bd08d, runs and windows as fixed in entry (28), one call each, no other choice.
+
 ## Open questions for the owner
 
 **Decided by the owner on 2026-12-24 (entry "2026-12-24 (24)"): option (a); 237, 238, 239 yes; 149 a better limit yes. Open: 241, the second judgment of #65, and later the switching on and the tuning.** The list as it was put to the owner:
