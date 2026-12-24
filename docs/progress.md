@@ -12088,6 +12088,20 @@ Tools: `tools/snow_roughness.py`, `tools/forest_share.py`; they use `tools/bare_
 **In plain words:** Snow is smooth, and the plan says so, but the model treats snowy land as rough as fields. This was overlooked when snow was added, not decided. Making open snow smooth would hardly mend the known errors in Siberia
 and Canada or the warm nights. It would matter on Greenland and Antarctica: the snow there would be some degrees colder and take about half as much heat from the air. Under trees the plan's number would be wrong.
 
+## 2026-12-24 (snow-smooth-option, built) — Smooth open snow: code and tests, off by default; the pass rule is NOT passed (branch `snow-smooth-option`, worktree `tcm-wt-veg`)
+
+Plan with all results: `docs/plans/snow-smooth-option.md`, sections 3a and 4a. Code: `surface/snow_roughness.rs`; key `[boundary_layer] snow_roughness`, map `[surface.land] forest`. No 3-D run, no default changed, no SPEC.md change.
+
+- **Off is bitwise the code before the key** in five columns over 30 days. `scripts/regress` not run.
+- **Missed, C1 (cold night):** 8 of 15 runs with 1 mm lie more than 0.5 K below the rule's floor (worst 0.78 K); with today's 100 mm 9 of 15 (worst 1.14 K). The floor left out evaporation and heat given to colder air; with them the shortfall is at most 0.001 K where looked at. No runaway.
+- **Missed, one part of B2:** in a mixed cell water and ice move by 6e-6 and 0.019 K in the first step, because all tiles share the lowest air. Their roughness is unchanged; alone they are bitwise.
+- **Undecided, C4:** two runs at 1 m/s, by 0.01 and 0.03 W/m2. All other tests passed. In the full suite nothing else fails.
+- **Stations, gate year, dark hours:** Summit's 10 m wind is 2.1 m/s against 6.1–6.8 measured: no verdict on roughness from its heat. South Pole: 53 W/m2 drawn from the air against about 18 estimated.
+- **Not done:** `scripts/check` as a whole (red by the two tests), `scripts/regress`, the tree maps for T21 and T42, a trial of the prediction tool. All wait for the ruling on C1 and B2.
+
+**In plain words:** The switch for smooth snow is built and does what the sources say. When it is off, nothing changes. By the letter of our own rule it did not pass: the test for "does the snow get impossibly cold" forgot that snow also cools by evaporating. The model of today fails that test more clearly than the new option.
+We did not change the rule afterwards; the owner and the coordinator decide. A comparison with real stations shows that the model's wind on top of Greenland is only a third of the real one, and that at the South Pole the model takes three times too much heat from the air.
+
 ## 2026-12-24 (snow-smooth-option) — Open snow and ice sheets smooth: plan and pass rule, nothing built (question 275 (b); branch `snow-smooth-option`, worktree `tcm-wt-veg`; checkpoint)
 
 Plan: `docs/plans/snow-smooth-option.md`; tool for the cold night: `tools/snow_cold_night.py`. No model code, no run.

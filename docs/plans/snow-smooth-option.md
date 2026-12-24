@@ -114,6 +114,29 @@ Does the surface run away in very stable air? `tools/snow_cold_night.py`: air he
 - *Later on the same day more was found:* see section 4a.
 - Ruled (question 283): these stations are a *reading* beside the Earth year, with the comparison fixed before the run, and no part of the pass rule.
 
+## 3a. Results of the tests (2026-12-24). **Verdict by the rule of section 3: NOT PASSED** (C1 misses; B2 misses in one part)
+| | result |
+|---|---|
+| A1 | pass: C_D 1.886e-3 (1.414–2.303); C_H −5.1 % of ECMWF, +10.5 % of Miller |
+| A2 | pass: largest relative error 2e-16 |
+| A3 | printed: model over IFS at the quartiles of Ri, C_D / C_H: ice sheets 1.02 / 0.98, 1.12 / 1.07, 0.84 / 0.94; open snow 1.00 / 0.97, 1.08 / 1.03, 0.97 / 1.01 |
+| A4 | printed: steepest change at 10.8 / 11.3 / 12.3 m s⁻¹ with 100 mm and 0.5 higher with 1 mm (start 220 / 250 / 270 K), 0.3–1.0 K per 0.5 m s⁻¹; van de Wiel 2012 at the same height 5.6 / 6.9 / 7.8 and 8.2 / 9.9 / 11.1; Dome C 3.5–9.6. In this column the air cools with the snow, so the snow never comes loose sharply; the table says little about the threshold |
+| B1 | columns pass: absent key, `"land"` and the code before the key give the same bits on all five surfaces over 30 days. **`scripts/regress` not run** (stopped at the miss) |
+| B2 | no snow, all trees (map, scheme), sea alone, ice alone: pass. **Mixed cell: miss.** With snowy land beside them, water and ice get the same roughness as before, but their temperature moves in the first step (water 6e-6 K, ice −0.019 K): the tiles share the lowest layer of air, solved together |
+| B3, B5 | pass |
+| B4 | pass: at most 6e-9 W m⁻² and 2e-17 kg m⁻² s⁻¹; 0.1, 1, 10 bar; the last snow going, snowfall. The scene for the last snow was mended twice (at first the snow grew instead of going); no limit was touched |
+| **C1** | **miss: 8 of 15 runs, up to 0.78 K below the floor (limit 0.5). The 100 mm of today miss too: 9 of 15, up to 1.14 K** |
+| C2 | pass: at most 0.0001 K |
+| C3 | pass: at most 0.03 K |
+| C4 | skin: met everywhere. Heat drawn: larger in 2 of 15 runs (220 and 250 K at 1 m s⁻¹) by 0.01 and 0.03 W m⁻²: **undecided** by the rule. There the air is colder than the snow, the heat flows upward, and a smoother surface sends up less |
+| C5 | pass: finite and closed in all 60 runs |
+
+**Why C1 misses.** The floor of the rule knows longwave and heat from the ground only. The snow also loses heat by evaporation and, when the air above has become colder than the snow, to the air. With both added the shortfall is 0.001 K or less at the worst step of each run
+looked at (six cases, three time steps, 1 and 100 mm). So the snow does not run away; the floor was written incompletely. A second weakness: with shorter steps the first minutes over 270 K snow lie further below (3.4 K with 1 mm, 8.1 K with 100 mm at 12 m s⁻¹ and 60 s), by evaporation.
+**The rule is not rewritten here, after the result:** that is for the coordinator and the owner. The two tests stay red on the branch.
+
+**Reviewed** (`/code-review` medium): no fault in the model code; three in the station tool, mended before any measured mean was computed. One more was found by its numbers: without a skin temperature the Summit file holds formula values above 1000 W m⁻²; these hours are left out (heat 12.5 → 17.7 W m⁻²).
+
 ## 4. Prediction, to be made before the Earth year
 From the saved air of **the step the option is set on, so after the radiation step** (never from the gate), with `tools/snow_roughness.py`, which holds the air and lets the skin answer. Written down and committed before the run. From the gate year it would read:
 
@@ -150,6 +173,19 @@ NOAA GML's data are free to use; it asks to be told and offered a part before a 
 
 **Reading of the Earth year,** for each quantity: distance to the measured mean before and after. "Toward", "away", or "not to be told apart" if the change is smaller than the measured range or if both lie inside it. **A move away is reported as such.** It says something about the exchange in very stable
 air and is no verdict against the measured roughness of snow. 100 mm may have done, by accident, the work of mixing the model does not have.
+
+**Today's step (gate year) against the measurements, dark hours:**
+
+| | Summit measured (range) | gate | South Pole measured (range) | gate |
+|---|---|---|---|---|
+| heat drawn from the air, W m⁻² | 17.7 (16.5–19.2) | 23.9 | 17.8 (16.8–18.8), estimate | 53.3 |
+| 10 m wind, m s⁻¹ | 6.4 (6.1–6.8) | **2.1** | 6.2 (5.9–6.8) | 4.8 |
+| skin, K | 231.8 (230.5–232.8) | 233.4 | 213.5 (212.1–215.8) | 222.8 |
+| skin − 2 m, K | −4.1 (−4.3 to −3.9) | −1.2 | −1.4 (−1.5 to −1.3) | −1.4 |
+| longwave down, W m⁻² | 144.9 (140.6–149.3) | 137.3 | 100.7 (97.1–106.6) | 83.0 |
+
+- **Summit: wind "too low", a third of the measured. The heat there gives no verdict on the roughness.** Eddy measurements alone never reach 40 % of a month's dark hours in enough months; the measured heat is mostly the formula's. South Pole: wind within the limits.
+- At the Pole the model draws three times the estimated heat, so there the option should lead *toward* the measurement. In January–July 2011 the Summit file has no heat; those months come from the other two years.
 
 ## 4b. Draft rows for the ladder's sheet (for the coordinator to enter)
 > **D. Ice sheets and snow (every step from the radiation step on; year mean and the dark half-year, W m⁻², K, m s⁻¹):**

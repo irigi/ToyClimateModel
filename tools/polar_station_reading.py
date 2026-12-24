@@ -55,6 +55,7 @@ def summit(path):
 
     eddy, formula = get("sh_cv"), get("sh_bulk")
     skin, air = get("Tsurf") + 273.15, get("temp2m") + 273.15
+    formula = np.where(np.isfinite(skin), formula, np.nan)  # without a skin temperature the file holds values of 1000 W m-2 and more
     x = {"heat": -np.where(np.isfinite(eddy), eddy, formula), "heat, eddy alone": -eddy, "heat, formula alone": -formula,
          "skin": skin, "2 m": air, "skin - 2 m": skin - air, "wind": get("wind_speed"), "longwave down": get("lwdn")}
     return get("yyyy"), get("mm") - 1, get("zenith") >= 90, 0.5, x, (float(d["lat"][...]), float(d["lon"][...]))
