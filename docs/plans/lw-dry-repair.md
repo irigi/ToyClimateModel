@@ -1425,3 +1425,6 @@ By the rules of 10.23; every cost in `docs/plans/lw-vapour-choice.txt`, the layo
 
 K falls from 9.08 (36 terms) to 0.749 (54) and 0.632 (64). More than half of what is left are the three intervals of 10-500 cm-1, which already have four classes: try 2 can gain little there. The two rows named in 10.23 for part 4 hang on them.
 *How "cannot be judged" counts on practice* (written before try 1's numbers): as in the judging, where the reference's own error is larger than the limit a row counts neither way. Such rows are listed with value, limit and limit less spread, and marked if outside. Known: `earth` down at 10-20 kg m-2 (limit 1.28, error of the reference 1.5), dry down mean, and two bins of the 104.
+
+### 10.26 Try 1: 54 terms
+**The table** (`tools/lw_strengths_full54.json`, committed before any practice number; test `out/lwfix/table54.txt`): grid points equal the direct computation in all 14 intervals. Between grid points: pressure 1.3 % rms, largest -11 %; temperature 1.6 %, largest +14 %; vapour share 2.3 %, largest +7 %. Above 10 %: 6 of 1512, all inside 580-850 cm-1 or below 220 K.
