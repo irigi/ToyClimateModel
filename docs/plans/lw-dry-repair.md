@@ -665,3 +665,53 @@ compared with `held` or `earth`. Strengths fitted to fluxes are not open here. T
 - **cooling above 50 hPa:** rms within 0.5 K/day in the ten Earth-like columns and over all; mean within ± 0.5 in each height group (< 5, 5–10, 10–20, 20–50 hPa), in both sets.
 
 The candidate with the **fewest terms** that meets all is taken. If one misses only the cooling over all columns, that is **not passed**: stop and report. If none meets the gate: stop, it goes to the owner. In every case stop before round 1.
+
+### 10.10 The gate was read once: no candidate meets it (2026-12-24)
+Strengths: `tools/lw_strengths2.json`, committed (5ab0e13) before the gate was read. Error = candidate − line-by-line, dry `fit` columns, CO₂ alone.
+
+| | limit | r = 16, **30 terms** | r = 8, **36 terms** | r = 4, 49 terms (not admissible) |
+|---|---|---|---|---|
+| forcing per doubling, tropopause, mean of all 45 [W m⁻²] | 0.3 | −0.10 | −0.08 | −0.05 |
+| … at 0.3 / 1 / 3 bar | 0.4 | +0.02 / +0.02 / −0.35 | +0.03 / +0.02 / −0.29 | +0.05 / +0.03 / −0.23 |
+| … Earth-like (8) | 0.5 | −0.07 | −0.05 | −0.03 |
+| … rms | 0.7 | 0.33 | 0.28 | 0.22 |
+| forcing at the top, mean / rms | 0.3 / 0.7 | −0.11 / 0.31 | −0.10 / 0.26 | −0.08 / 0.20 |
+| **cooling above 50 hPa, rms, Earth-like (10)** [K/day] | 0.5 | **0.67** | **0.58** | **0.54** |
+| **the same, all 60** | 0.5 | **0.96** | **0.88** | **0.82** |
+| **cooling above 5 hPa, mean, Earth-like / all** | ± 0.5 | **−1.13 / −1.10** | **−0.98 / −0.99** | **−0.91 / −0.91** |
+| 5–10, 10–20, 20–50 hPa, mean, largest | ± 0.5 | −0.19 | −0.13 | −0.09 |
+| *reported:* OLR, mean / rms [W m⁻²] | – | +0.18 / 0.79 | +0.18 / 0.74 | +0.14 / 0.66 |
+| *reported:* down at the ground, mean / rms | – | −1.15 / 2.46 | −0.95 / 2.05 | −0.68 / 1.48 |
+| cost per step on 78 ms / on 49 ms (estimates) | – | × 1.8–2.6 / × 2.3–3.5 | × 2.0–2.9 / × 2.5–4.0 | × 2.4–3.7 / × 3.2–5.2 |
+
+**The CO₂ warming is solved:** all forcing tests pass, already with 30 terms. **The cooling above 5 hPa is not:** about 1 K/day too weak. The miss is in the Earth-like columns too, not only over all of them.
+By 10.9 this stops here and goes to the owner. No fit was made.
+
+**Why (diagnosis on `fit` columns, chose nothing).** Nearly all of the missing cooling is in 580–760 cm⁻¹; the CO₂ bands the form leaves out (above 1250 cm⁻¹) make 0.05–0.2 K/day. The classes are formed at 100 hPa. Above
+5 hPa the lines are much narrower, and wavenumbers that absorb alike at 100 hPa no longer do. Error at the top layer, 580–760 cm⁻¹, K/day:
+
+| column | lines | frozen law | strength exact in each layer | classes sorted anew in each layer |
+|---|---|---|---|---|
+| 1 bar, top 248 K, 2.4 hPa | 4.80 | −1.44 | −1.59 | **−0.44** |
+| 0.3 bar, 280 K throughout, 0.7 hPa | 8.94 | −5.14 | −5.26 | **−1.25** |
+
+So neither more classes nor a better law for pressure and temperature mends it: it is the assumption that strong wavenumbers are strong at every height, which holds below 5 hPa (10.9) and fails above.
+
+**How much it matters** (r = 8; layers above 5 hPa, by the temperature of the top layer):
+
+| top layer | layers | mean error | reference cooling |
+|---|---|---|---|
+| 140–170 K | 36 | −0.06 | 0.23 |
+| 170–200 K | 4 | −0.19 | 0.71 |
+| 200–250 K | 12 | −0.99 | 3.23 |
+| 250–270 K | 20 | −1.72 | 5.10 |
+| above 270 K | 8 | −3.76 | 10.4 |
+
+- Columns above 280 K at the top layer are 6 of 60 and make 58 % of the summed squared error above 50 hPa.
+- *By recipe alone, nothing compared:* in `held`, 3 of the 240 columns in 0.3–3 bar are at 280 K or more in the top layer; 5th, 50th and 95th percentile of all 336: 154, 215 and 264 K.
+- *Where the model has layers:* L26 at 1 bar (nearly all cases, also the gate Earth) has **one** layer above 5 hPa, at 2.4 hPa; the next is at 7.3 hPa. At 0.3 bar there are three (0.7, 2.2, 4.2 hPa), at 3 bar none. In 24 576 saved
+  columns of the gate Earth the top layer has 164–218 K, median 199 K.
+
+**For the owner's decision:** the error is confined to the topmost layer(s) of the model. Three ways, none chosen here: (1) stop the form; (2) accept a stated miss of part 4 above 5 hPa: that **changes
+the owner's own rule** ("cooling of the high atmosphere"); (3) one more recipe, in which the classes are formed at low pressure as well: a third choice, and it was not ordered.
+

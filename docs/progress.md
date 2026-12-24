@@ -11771,6 +11771,21 @@ We also found that the reference used for the old formula was itself stretched b
 
 *In plain words.* To judge a new formula we need a yardstick. We rebuilt ours and compared it with several others. Where they differed, we found out why: scientists measured in 2023 that water vapour lets a bit more heat through in the clear colours than was thought. Our yardstick knows that, the older ones do not. With the old value put in, they agree within about one watt. The yardstick can be used, but it must be decided which value for the vapour counts, because it matters for wet, warm places. The new formula will also cost more time than first thought.
 
+**Third part, 2026-12-24: CO₂ strengths computed, two recipes tried on dry `fit` columns, gate not met — CHECKPOINT.** Plan, sections 10.6–10.10. **Nothing fitted, nothing built in Rust; `held` and `earth` not compared with any new form; no default, criterion, SPEC.md or `docs/tuning.md` change.**
+
+- **CO₂ far wings:** our code lacked the published CO₂ continuum for lines cut at 25 cm⁻¹. It, the pedestal and the line coupling were added. 2 × CO₂ against the six codes −0.09 → −0.04 W m⁻², 4 × −0.37 → −0.18; against RRTMG now within 0.25.
+- **3 bar is judged** (245b): estimated error of the reference 0.35 W m⁻² per doubling (rms; mean about 0.3, worst check column 0.58), below 0.5. No independent code checks it.
+- **Numbers told earlier, recounted:** today's excess CO₂ warming, doubling, clear sky: top 1.29 → 1.16, fixed tropopause 7.74 → 7.61 W m⁻². Same conclusion.
+- **First recipe (22 or 23 terms):** B taken by the written criterion, but CO₂ warming at the tropopause +0.55 per doubling too large in the mean (+1.03 in Earth-like columns): too few strengths, and a wrong path in my rule for them. The wrong path is also why 3 bar stayed off with 27 classes; not the continuum, not the sorting.
+- **Second recipe (ordered; a recorded departure from the plan):** classes at equal steps in absorption. 30, 36 and 49 terms. **All CO₂ warming tests pass** (tropopause −0.10 / −0.08 / −0.05). **Cooling above 5 hPa is about 1 K/day too weak in all three; rms above 50 hPa 0.67 / 0.58 / 0.54 in Earth-like columns, limit 0.5. No candidate meets the gate.**
+- **Cause:** above 5 hPa the lines are so narrow that wavenumbers grouped at 100 hPa no longer absorb alike. More strengths do not mend it.
+- **Where it matters:** L26 at 1 bar has one layer above 5 hPa (2.4 hPa); on Earth it is at 164–218 K, where the error is about −0.2 to −1 K/day.
+- **Cost (estimates):** 30 terms × 1.8–2.6 of today's step (78 ms), 36 terms × 2.0–2.9. The measurement on a quiet machine is owed.
+- **Tool check:** the batch engine agrees with the plain solver to 0.001 W m⁻² in nine kinds of run.
+- **Still computing:** the reference fluxes of `earth` and `held`, and the number of 3-bar columns with an estimated error above 0.5.
+
+*In plain words.* We tested whether a cheap formula can copy how CO₂ traps heat. With 30 shades of gray instead of 3 it gets the warming from more CO₂ right, from thin to thick air. It still cools the very top of the atmosphere too little, in the one or two highest layers of the model. Adding shades does not help, because up there each colour behaves differently from below. By the rule we wrote first, that is a stop, and the owner decides how to go on.
+
 ## Open questions for the owner
 
 **For the owner's decision of 26 December (coordinator, 2026-12-24; nothing of it is started):**
@@ -11812,6 +11827,7 @@ Latest ruling each; history in [open-questions.md](progress/open-questions.md), 
      **Ruled 2026-12-24 (coordinator): yes.** The solver's own error is reported beside every verdict and is a limitation of its own; part 4 in both readings.
 243. **Longwave repair: may the form be the few-band scheme, at about 1.8 times the cost per step?** (coordinator; the plan's section 2.) SPEC.md §9.4.1 names the window-and-rest form; the new one would be an option beside it, off by default, so **a line in SPEC.md needs the owner's word, as for the heat over the sea.** Cheaper: a CO₂ band beside today's water terms (about 1.3 times), which I expect to fail in moist air. **Proposed: the few-band scheme.** Nothing needs the paused table scheme.
      **Ruled 2026-12-24 (coordinator):** the few-band form, with two or three computed absorption strengths in each CO₂ interval from the start, at most 24 terms; 3 fit rounds and one judging in all, no fallback. The line for SPEC.md is drafted in the plan (10.4); the key waits for the owner's word.
+243c. **For the owner: the few-band form meets the CO₂ warming but not the cooling above 5 hPa. How to go on?** (entry "2026-12-24 (lw-dry-repair)", third part; plan, 10.10.) (1) Stop this form. (2) Accept a stated miss of part 4 above 5 hPa; this changes the owner's rule. (3) One more recipe with classes formed at low pressure too. Nothing is started.
 243b. **Radiation less often than every step?** (a numerical question of its own, not part of the repair.) The key `interval` exists. It would pay for the dearer longwave, but the error for the daily cycle and for fast-turning planets has to be measured first. No proposal yet.
      **2026-12-24 (coordinator):** a line of its own, later.
 244. **Longwave repair: the moist limit near a runaway greenhouse: judged, reported, or out of range?** (coordinator.) **Proposed: judged from 280 to 310 K, reported to 325 K, out of the stated range above.** The model stops at 0.1 kg/kg of vapour (about 325 K at 1 bar), SPEC.md P-5 excludes the runaway, and published codes differ by 17 W m⁻² at 320 K.
@@ -11819,7 +11835,7 @@ Latest ruling each; history in [open-questions.md](progress/open-questions.md), 
 245. **Longwave repair: the range that must pass** (coordinator). **Proposed: 0.3–3 bar, 150–320 K, CO₂ 0–3200 ppm;** 0.1 bar, 10 bar and 1–10 % CO₂ are computed and join only if they pass by themselves; the scheme warns outside. SPEC.md P-5 reads 0.1–10 bar and 1 % CO₂ and is not changed; the scheme's own range may turn out narrower than P-5.
      **Ruled 2026-12-24 (coordinator): as proposed.**
 245b. **Longwave repair: the CO₂ forcing at 3 bar cannot be judged to 0.5 W m⁻².** (coordinator, perhaps the owner: it touches part 3 of the owner's rule; plan, section 9.2.) How far the CO₂ lines absorb from their centres is known at 1 bar from other codes, at 3 bar not. It concerns 67 (above 1.5 bar) to 108 (above 1.1 bar) of 400 columns, under a third. **Proposed: compute and report them, count them neither for nor against, and say so in the verdict;** no limit is loosened.
-     **Ruled 2026-12-24 (coordinator): covered by the rule fixed before; the owner is told before the fit.** First the published CO₂ continuum is added (plan, 10.5).
+     **Ruled 2026-12-24 (coordinator): covered by the rule fixed before; the owner is told before the fit.** First the published CO₂ continuum is added (plan, 10.5). **Then, 2026-12-24 (coordinator):** the error is now about 0.35, below 0.5, so 3 bar **is judged**, shown separately above and below 1.1 bar (plan, 10.6).
 246. **Longwave repair: if the owner's four parts pass and an addition fails, may the repair go to its Earth year?** (owner and coordinator.) **Proposed: no automatic step;** the key stays off and the case is brought with its numbers.
      **Ruled 2026-12-24 (coordinator): not automatically; the case goes to the owner.**
 
