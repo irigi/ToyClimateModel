@@ -12090,12 +12090,12 @@ and Canada or the warm nights. It would matter on Greenland and Antarctica: the 
 
 ## 2026-12-24 (snow-smooth-option, decided) — Smooth open snow stays "not passed" and may take its Earth year; B2 reworded after the result (question 286; branch `snow-smooth-option`)
 
-The owner's decisions, given through the advisor (entry "2026-12-24 (52)"). Plan, section 3b. **Tests written, not yet compiled or run** (quiet machine).
+The owner's decisions, given through the advisor (entry "2026-12-24 (52)"). Plan, section 3b. All tests of the option run as recorded.
 
 - **C1 stays missed, limit unchanged, verdict "not passed".** The code now has a test that applies the rule as written and asserts the recorded miss (8 of 15 runs, worst 0.779 K against 0.5). Green there means "missed as recorded".
 - **B2 reworded after the result:** "same roughness and same exchange coefficient at given air; bitwise where no open snowy land is in the cell". Old wording and numbers (water 6e-6 K, ice −0.019 K) stay in the plan.
-- **C4:** its rule says "undecided, not failed", but the test was red for it. The two calm runs (0.01 and 0.03 W m⁻²) are now named in the test, any other fails. For the coordinator to check.
-- **Seen, not measured:** water beside snowy land gets a slightly other roughness from the second step on, because the model keeps one friction velocity per cell.
+- **C4:** its rule says "undecided, not failed". The test is pinned to the two calm runs on record, 0.010 and 0.039 W m⁻² (coordinator). The 0.03 written before was a rounding slip in the record, not a change of the runs.
+- **Known side effect:** the model keeps one friction velocity per cell and makes the water's roughness from it, so smooth snow also changes the water beside it from the second step on. Size unknown; the Earth year gets a row for coastal water north of 50° N and round Antarctica.
 - **Clearings in forest cells become smooth too** (trial +1.9 W m⁻²); "snow under forest stays as it is" means under the trees. SPEC.md: draft only, with "not passed" in it.
 
 **In plain words:** The switch for smooth snow did not pass its own test, and that stays written down, in the text and in the code. It may still be tried for one model year. One other test asked for something impossible, that water beside snow does not feel the changed air at all; it now asks for what was meant.

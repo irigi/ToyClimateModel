@@ -128,7 +128,7 @@ Does the surface run away in very stable air? `tools/snow_cold_night.py`: air he
 | **C1** | **miss: 8 of 15 runs, up to 0.78 K below the floor (limit 0.5). The 100 mm of today miss too: 9 of 15, up to 1.14 K** |
 | C2 | pass: at most 0.0001 K |
 | C3 | pass: at most 0.03 K |
-| C4 | skin: met everywhere. Heat drawn: larger in 2 of 15 runs (220 and 250 K at 1 m s⁻¹) by 0.01 and 0.03 W m⁻²: **undecided** by the rule. There the air is colder than the snow, the heat flows upward, and a smoother surface sends up less |
+| C4 | skin: met everywhere. Heat drawn: larger in 2 of 15 runs (220 and 250 K at 1 m s⁻¹) by 0.010 and 0.039 W m⁻² (*corrected 2026-12-24:* 0.03 was the difference of two rounded numbers; the runs are the same): **undecided** by the rule. There the air is colder than the snow, the heat flows upward, and a smoother surface sends up less |
 | C5 | pass: finite and closed in all 60 runs |
 
 **Why C1 misses.** The floor of the rule knows longwave and heat from the ground only. The snow also loses heat by evaporation and, when the air above has become colder than the snow, to the air. With both added the shortfall is 0.001 K or less at the worst step of each run
@@ -173,12 +173,14 @@ The last two columns are zero **by construction**: with all terms the floor is t
    | result by the old wording | **missed** in the mixed cell: water 6e-6 K, ice −0.019 K in the first step, through the shared lowest air |
    | **new wording** | **"same roughness and same exchange coefficient at given air; bitwise where no open snowy land is in the cell"** |
 
-   - *"Given air" includes the friction velocity kept from the step before.* The water's roughness (Charnock) is made from it, and the model keeps one for the whole cell. So from the second step on, smoother snow beside water also changes the water's roughness a little, by way of the wind stress. That is how the model joins its surfaces, today too; seen while the test was written, size not measured.
+   - *"Given air" includes the friction velocity kept from the step before.* The water's roughness (Charnock) is made from it, and the model keeps one for the whole cell. So from the second step on, smoother snow beside water also changes the water's roughness, by way of the wind stress (see the side effect below).
    - Tests: `water_and_ice_keep_their_exchange_at_given_air`, `bitwise_where_no_open_snowy_land_is` (new in it: the mixed cell with all its land under trees, and with no snow on it).
 3. **Forest cells.** "Snow under forest stays as it is" means **under the trees**. The ground without trees inside a forest cell becomes smooth like any open ground (trial on the gate year: +1.9 W m⁻² sensible heat north of 50° N). The owner is told this once more, in case the whole cell was meant.
 4. The text for SPEC.md (section 5) stays a draft, with "not passed" in it; it is not entered.
 
-**Not decided there, done here for the coordinator to check:** C4 stood in the same test as C1 and made it red in two calm runs (0.01 and 0.03 W m⁻² more heat drawn), although its rule says "undecided, not failed". The test now names these two runs and fails for any other or for 0.05 W m⁻² and more. The skin half of C4 is a hard test as before.
+**C4 (coordinator, 2026-12-24):** it stood in the same test as C1 and made it red in two calm runs, although its rule says "undecided, not failed". The test is now pinned to the record: these two runs with 0.010 and 0.039 W m⁻² more heat drawn; any other run or value fails. The skin half of C4 is as strict as before.
+
+**Known side effect of a shared value (coordinator, 2026-12-24):** the model keeps one friction velocity per cell, and the roughness of water is made from it. So in a cell with snowy land and water the option also changes the water's roughness, from the second step on. Size unknown. To be read in the Earth year (section 4b, row 6).
 
 ## 4. Prediction, to be made before the Earth year
 From the saved air of **the step the option is set on, so after the radiation step** (never from the gate), with `tools/snow_roughness.py`, which holds the air and lets the skin answer. Written down and committed before the run. From the gate year it would read:
@@ -253,6 +255,7 @@ air and is no verdict against the measured roughness of snow. 100 mm may have do
 > 3. 10 m wind and stress over Greenland and Antarctica.
 > 4. Snow on the ground in kg m⁻² and cover, north of 50° N, by month; date of the snow's end.
 > 5. Summit and South Pole, dark hours: section 4a of `snow-smooth-option.md`.
+> 6. Coastal water (cells with land and water) north of 50° N and round Antarctica: 10 m stress, sensible and latent heat. Side effect of the one friction velocity per cell (section 3b); no prediction.
 > At step 4 only: r = change / prediction for the sensible heat of the first three areas; the prediction with the mean of the coefficients and with burial by depth beside it. For cells with forest: small, from their ground without trees (trial on the gate year: +1.9 W m⁻²), not 0.
 
 ## 5. Draft for SPEC.md §9.4.2 (not entered; goes to the owner with the result of the tests)

@@ -400,9 +400,9 @@ fn c1_stays_missed_as_recorded() {
 }
 
 /// C2–C4: the cold night with the option on and off and with half the time step; what concerns C1 is
-/// printed. C4 is undecided by its own rule ("a miss is a finding …: undecided, not failed") in the two
-/// calm runs on record, where a smoother surface sends less heat up into colder air: 0.01 and 0.03 W m⁻²
-/// more drawn. Those two are named; any other fails.
+/// printed. **C4 is undecided by the rule, not failed** ("a miss is a finding …: undecided, not failed"),
+/// in the two calm runs on record, where a smoother surface sends less heat up into colder air: 0.010 and
+/// 0.039 W m⁻² more drawn. The test holds to that record; any other run or value fails.
 #[test]
 fn cold_night_on_deep_snow() {
     let (mut missed, mut undecided) = (Vec::new(), Vec::new());
@@ -434,13 +434,19 @@ fn cold_night_on_deep_snow() {
                 }
             }
             if on.drawn > off.drawn {
-                undecided.push((t, u));
-                assert!(on.drawn - off.drawn < 0.05, "C4 at {t} K, {u} m/s");
+                // to a thousandth
+                let more = on.drawn - off.drawn;
+                eprintln!("C4 UNDECIDED at {t} K, {u} m/s: {more:.5} W/m2 more drawn");
+                undecided.push((t, u, (1000.0 * more).round()));
             }
         }
     }
     assert!(missed.is_empty(), "missed: {missed:?}");
-    assert_eq!(undecided, [(220.0, 1.0), (250.0, 1.0)], "C4, heat drawn");
+    assert_eq!(
+        undecided,
+        [(220.0, 1.0, 10.0), (250.0, 1.0, 39.0)],
+        "C4, heat drawn: (K, m/s, mW/m2) are not those on record"
+    );
 }
 
 /// C5: the cold night at 0.1 and 10 bar and at g = 3.7 and 24 m s⁻²: finite, closed.
