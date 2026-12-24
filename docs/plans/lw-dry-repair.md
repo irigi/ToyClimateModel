@@ -263,3 +263,37 @@ vapour itself. So I expect OLR to keep rising beyond the ceiling. The few-band f
 | HITRAN lines, N₂–N₂ 2021, CO₂–CO₂ 2024 (listed, not yet downloaded), MT_CKD 4.3 | in use | reference |
 
 No GPL source was opened. PDFs are in `ToyClimateModel/out/papers` (git-ignored).
+
+## 9. Repair and error of the line-by-line code (partial go of 2026-12-24): plan, written before any number
+
+Only section 5, steps 1 and 2. Nothing is fitted, nothing built in Rust, no scheme of ours is scored. `held` and `earth` are not opened.
+New code: `tools/lbl_ref.py`. The older `lbl_dry.py` and `lbl_moist.py` stay as they are, so the numbers of 23 December can be repeated.
+
+**Columns of this check** (all on L26, gases N₂, CO₂, H₂O):
+- `std`: the five FASCODE/AFGL standard atmospheres (tropical, mid-latitude summer and winter, subarctic summer and winter), from the
+  copies on the RFM site of Oxford; temperature and vapour interpolated in ln p. `std-dry`: the same without vapour.
+- `p3`: nine pseudo-adiabats of `tools/calibrate_radiation.py` that lie inside RRTMG's tables: 1 bar, 280 / 290 / 300 K, humidity 0.5 and 1;
+  0.5 bar, 260 and 280 K, 0.75; 0.3 bar, 250 K, 0.75.
+- `fit`: every 5th column of the fit set, for the checks of the code against itself.
+
+**What counts as closed** (line-by-line − RRTMG, columns with ≥ 90 % of the mass inside the tables and p_s ≤ 1.05 bar):
+
+| quantity | mean | rms |
+|---|---|---|
+| OLR | ± 2 W m⁻² | 2.5 |
+| down at the ground | ± 3 W m⁻² | 4 |
+| forcing per doubling, top; tropopause (400 → 800, 400 → 1600 ppm) | ± 0.25 | 0.35 |
+| cooling above 50 hPa | ± 0.2 K/day | 0.25 K/day |
+
+Half or less of the limits of section 4, so that the reference can carry them. Judged separately for dry (< 0.01), between and moist (≥ 3 kg m⁻²).
+
+**Checks of the code against itself** (on `fit` and `std`): CO₂ wings cut at 25 cm⁻¹ or not; grid halved; layers doubled; absorption from the
+tables or computed directly at the layer's pressure and temperature. The vapour lines keep the 25 cm⁻¹ cut: the continuum is defined with it.
+**Error per domain and quantity** = the largest of these and of the difference to RRTMG, where RRTMG is valid.
+
+**Expectation, before the numbers.** The gap at the ground in moist air may not be spectroscopy at all. RRTMG lets the temperature vary inside a
+layer (it takes the temperatures at the layer's edges); our line-by-line code and our model take each layer as one temperature. In opaque
+colours the ground then sees air half a layer higher and colder. I test this apart: the same line-by-line code with both treatments, and both
+codes with layers split in four. If that is it, the gap must sit in the opaque regions and vanish when the layers are thin.
+If a gap stays, it is split by RRTMG's 16 bands: OLR by its own band output, the downward flux by blocking one band at a time in the lowest layer.
+**The code is not adjusted towards RRTMG.**
