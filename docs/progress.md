@@ -12950,6 +12950,13 @@ The smooth-snow year runs now, on top of step 1, still "not passed" by its own r
 - Draft: all vapour absorption computed, nothing fitted, 54 to 63 terms in place of 42.
 - Fault of our line-by-line reference: no self-broadening above 100 hPa; outgoing radiation up to 1.7 W m⁻² too high in very hot, wet columns, at the ground under 0.02. The verdict's four rows are not affected.
 
+**Decision on the longwave, 2026-12-24, 23:28 (the owner's, given through the advisor):** the draft "all vapour absorption computed, nothing fitted" **is the owner's one change.** No condition of the owner's is touched; the 44 terms were the frame of path B and go. The advisor tells the owner the cost (whole step × 2.5–4.5, not timed) so that they can stop it.
+1. Last version, one judging; terms 3 to 6 unchanged. Every choice that is left (class limits, grid, averages, overlap) written down with its reason before computing, from spectra alone where possible. No fitted constant comes back.
+2. The smallest number of classes that meets the practice limits, at most 4 per interval, two tries, 64 terms. Missed after two tries: no judging, the formula is put aside, back to the owner.
+3. P3 criterion 2 unchanged; beside it the row against line by line and without the 12 columns. Missed only through those 12: to the owner in person. *For that note:* today's scheme is itself about 26 W m⁻² from line by line there, so its pass is agreement with RRTMG's fault.
+4. Practice limits: the judging's numbers less the sampling spread (resampled over the 160 seen Earth-like columns). The difference between two versions of the continuum is information, no allowance.
+5. The reference's missing self-broadening is mended for all new columns.
+
 ## 2026-12-24 (vegetation-tuning-reading) — Vegetation, land evaporation and the tuning: plants have no resistance in plan or code; vegetation makes the land evaporate more (question 290; branch `vegetation-tuning-reading`)
 
 A reading: code, records, saved output, papers. Nothing built or run; steps 8–10 stay paused. All of it: `docs/plans/vegetation-tuning-reading.md`; tool `tools/vegetation_evaporation.py`.
