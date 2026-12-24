@@ -1,0 +1,211 @@
+# Does the model's column converge as the time step shrinks, and what decides it? (question 285)
+
+A reading. No repair, no default, no constant, no tuning. Written on 2026-12-24 before the first number of this series.
+Ordered because outgoing longwave over the tropical sea changed by +3.9 ± 1.8 W m⁻² in 3-D when the step was halved (question 278, `docs/plans/rain-bursts.md`).
+
+**Known beforehand, from question 278** (column S1 below, plain forward step, days 51–100): outgoing longwave 215.8, 242.4, 240.3, 239.4, 238.9 W m⁻² at 30, 15, 7.5, 3.75, 1.875 min; cloud cover 0.647, 0.293, 0.322, 0.335, 0.342; rain 2.68, 3.30, 3.26, 3.25, 3.24 mm/day.
+So for this column the series is expected to shrink. That row is no blind test.
+
+## 1. A point from the code that shapes the test
+**The column and the globe do not mean the same by "15 min".** The column steps plainly forward: physics over Δt. The globe steps by leapfrog: physics is computed from the time level n − 1 and applied over **2 Δt**, in two interleaved chains that only the time filter ties together (`primitive/physics_step.rs`).
+At 15 min the globe's physics therefore takes steps of 30 min. In question 278 the forward column at 30 min was in another, much cloudier state than at 15 min. So two ways of stepping are read:
+- **F**, the column as it is;
+- **L**, the globe's way in the column (test code): two levels, physics from n − 1 over 2 Δt, the globe's filter (ν 0.1, α 0.53 per step) on temperature, humidity and wind (after it the column's vapour mass is restored, as the globe restores its own); the ground takes fluxes × Δt, as in the globe.
+
+L is the reference for all statements on the globe. It still has no dynamics: no transport, no waves, no semi-Lagrangian scheme, no diffusion, no fixers.
+
+## 2. Columns
+All L26, wind 5 m/s, sun constant, 300 days, **last 200 read**, 8 starts 0.01 K apart.
+
+| | column | why |
+|---|---|---|
+| **S1** | `rce_400.toml`: sea, 2 m slab, S/4 at cos z 0.5, 400 ppm; diagnostic clouds, no fixed albedo | moist, convects; the column of question 278 |
+| **S2** | S1 with the sea fixed at 290 K | moist, convected at 290 K in question 278, no feedback through the sea |
+| **S3** | S1 without clouds | separates the clouds |
+| **D** | S1's sun and radiation over dry land (one layer, 2·10⁵ J m⁻² K⁻¹, albedo 0.3), no water at all, dry convection | dry |
+| **H** | strong-sun benchmark `ks15_s2000_p2_t21.toml` (gray, `sbm`, 1 m slab, albedo 0.35), taken at the equator: sun 2000/4 × (1 + 1.2/4) = 650 W m⁻² (`system/orbit.rs`; the first version of this plan had 600) | hot; no clouds in that benchmark. The 3 bar cases of the same benchmark have no convection, so they cannot serve here |
+
+If a column does not convect in the noise runs (S1, S2, S3, H), it is named and replaced once: S2 by S1 with wind 2.5 m/s, H by the same benchmark at 1360 W m⁻².
+
+## 3. What is read
+Means over the last 200 days: outgoing longwave and absorbed sunlight, all-sky and clear-sky, net at the top; cloud cover, and by level; liquid and ice path; column vapour; rain, convective and large-scale; ground temperature; T, q and relative humidity by level; heating by convection, condensation, radiation and mixing by level;
+showers: spacing (steps, hours), length, share of steps on.
+
+**Limits L** ("matters"):
+
+| | L | from |
+|---|---|---|
+| outgoing longwave, absorbed sunlight, net at the top, clear-sky both | 1 W m⁻² | a third of the tuning's own tolerance for the net balance, ± 3 (`docs/tuning.md`, N1); also the limit of question 278 |
+| cloud cover | 0.01 | question 278; an eighth of the tuning's 0.08 (E3) |
+| cloud liquid, ice | 5 % of the value, at least 1 g m⁻² | [mine] |
+| column vapour | 2 % | question 278 |
+| rain, total | 5 % | question 278 |
+| convective share | 0.05 | question 278 |
+| ground temperature | 0.2 K | [mine], about 1 W m⁻² at the top |
+| any level: T, relative humidity, cloud cover | 0.5 K, 0.02, 0.02 | [mine]; the worst level counts, those above σ 0.05 are left out |
+
+**Chance error e** of a difference: the larger of the standard error over the 8 starts and over ten 20-day blocks.
+
+**Noise first.** Before any other step length runs: every column at 15 min, F and L, with starts 1–8 and again with starts 9–16. The two groups are equal but for the start. If their difference is beyond L or 2e > L, that quantity is marked "not judgeable" in that column, or the run is lengthened once to 900 days, for all steps alike.
+The limits may be **loosened by nothing** after that; the freeze is committed before the series runs.
+
+## 4. The series
+F and L at 15, 7.5, 3.75, 1.875 min; F also at 30 min, beside it. d₁ = X(15) − X(7.5), d₂ = X(7.5) − X(3.75), d₃ = X(3.75) − X(1.875).
+A scheme that is right in the limit and wrong in first order halves its difference with every halving: d₃ = d₁/4. Something done per step keeps d₃ = d₁ (or grows). The border is put at the middle in ratio, one half.
+
+| verdict, per quantity | rule |
+|---|---|
+| **does not matter** | abs(d) + 2e ≤ L for all three |
+| **converges** | abs(d₃) + 2e₃ ≤ ½ (abs(d₁) − 2e₁) |
+| **does not converge** | abs(d₃) − 2e₃ ≥ ½ (abs(d₁) + 2e₁), and abs(d₃) − 2e₃ > 0 |
+| **undecided** | else |
+
+Beside "converges": the error left at 15 min, d₁ + d₂ + 2 d₃ (first-order rest). If it is beyond L, **15 min is too coarse for that quantity**. A jump into another state between two steps (cover changes by more than 0.2) is named as such; there the rule says little.
+
+## 5. The cause, only for columns and quantities that matter
+All in L at 15 min, one change at a time, test code only:
+- **15/15** the reference; **7.5/7.5** the target; **15/7.5**: whole physics twice per step, each over half of 2 Δt, with leapfrog and filter at 15 min;
+- **one scheme twice**, the others once: convection; condensation; boundary layer with the ground's exchange; dry adjustment. The clouds are a diagnosis from the state and from the convective rain of the last step: calling them twice changes nothing. In their place: clouds made from the mean convective rain of the step's two halves (with convection twice),
+  and clouds made from the convective rain averaged over a fixed 2 h;
+- **filter per second instead of per step:** 7.5 min with ν 0.05, and 15 min with ν 0.05.
+
+Share s = (X(change) − X(15/15)) / (X(7.5/7.5) − X(15/15)). **Decides:** s − 2e ≥ 0.5. **Does not:** abs(s) + 2e ≤ 0.25. Else: takes part, or undecided. Shares need not add up to 1.
+
+**Conservation before use.** Every test stepping passes a test of its own: column + ground energy residual ≤ 1e-6 W m⁻² and water residual ≤ 1e-9 kg m⁻² s⁻¹ in every step (the limits of the present column tests, `scm/tests.rs`), and with no change asked for, F is bit for bit the present column.
+**If a scheme does not conserve when called twice: stop and report.**
+
+## 6. What cannot be learnt here
+The column has no dynamics: transport, waves, vertical motion, diffusion and fixers are absent. "Step of the dynamics" means here only the leapfrog with its filter. A column that converges does not prove that the globe does.
+
+## 7. Then
+List of what is written per step instead of per second, with file and line (section 9), and the design of the 3-D reading of the balance at the top (section 10). No 3-D run.
+
+## 8. Before the first number was read
+Code and tool were reviewed (`/code-review`, medium): eight findings, all right, all repaired; the noise runs made before that were not read and are made again. The main ones: the leapfrog's filter lost or made vapour; the sun of column H was wrong; for profiles every level must be judged, not only the one with the largest change; the error of a share counted the common runs twice.
+Conservation: every way of stepping closes energy to 1e-8 W m⁻² and water to 1e-16 kg m⁻² s⁻¹ in every step. Over snow and ice "boundary layer twice" and "physics twice with leapfrog" are not used: there my handing of the two halves' mean flux to the ground does not close (0.16 W m⁻², melting snow), while the schemes themselves do when the halves follow each other. No column of this plan has snow or ice.
+
+## 8a. Noise read, limits frozen (before any other step length ran)
+256 cases at 15 min (the three added columns included), two equal groups of 8 starts each: **every quantity of every column is judgeable**, but for one level (S4 in F, cloud cover at σ 0.433: 2e 0.025 against 0.02); it is left out. No lengthening. The largest differences between equal groups are 0.28 W m⁻² (S1, absorbed sunlight) and 0.23 W m⁻² elsewhere; limits stay as in section 3.
+But the time course showed that three columns do not serve as hoped:
+- **S1 is not steady.** It warms (304 to 310 K), its cover climbs from 0.4 to 1.0, and near day 220 to 260 convection stops for good; the net balance then falls from +30 to −57 W m⁻². The mean over the window mixes two states, and the day of the change decides it. Question 278 read days 51 to 100, before that. S1 is run and shown, but **its verdicts are not counted**.
+- **H does not convect**: all its rain is large-scale. Its replacement by the rule of section 2 (1360 W m⁻², 442 at the equator) does not either.
+- S3 and H still warm by about 1 K per 20 days (balance +30 and +80 W m⁻²). All steps are read over the same days, so the comparison holds, but it is one of drifting columns.
+
+A pilot at 15 min only (one start, F and L, 49 columns: sea fixed at 285 to 303 K with winds 2.5, 5, 8 m/s, with and without clouds; other suns; `out/timestep/pilot`) looked for steady columns that convect. **Three are added, none is taken out:**
+
+| | column | at 15 min |
+|---|---|---|
+| **S4** | S1 with a sun of 280 instead of 340.25 W m⁻² | convects, near balance (−1 to −3 W m⁻²), 291 K |
+| **S5** | S2 without clouds | convects, steady |
+| **G** | H at 325 W m⁻² (S 1000 W m⁻²), so the gray benchmark physics, but no longer a strong sun | convects, near balance (+2 W m⁻²), 301 K |
+
+This choice departs from the replacement rule of section 2 and was made after seeing F beside L at 15 min, so the size of that one difference was known; no series number was. The counted convecting columns are S2, S3, S4, S5, G. **No warm sea (295 K and more, fixed) convects in this column at any of the winds tried**; the warm tropical sea of the globe has no steady counterpart here.
+
+## 8b. Result of the series
+576 cases (72 per column; 30, 15, 7.5, 3.75, 1.875 min; `out/timestep/series.txt`), largest energy residual 6e-8 W m⁻².
+
+**1. The showers belong to the step, not to the clock, in every column that convects.** Convection is on for one step (in L of S2 and S4 for two: one in each of the two chains) and comes back after a nearly fixed *number of steps*. Halving the step doubles the showers per day and halves the water of each:
+
+| column, F | 30 min | 15 | 7.5 | 3.75 | 1.875 |
+|---|---|---|---|---|---|
+| S5: spacing in steps | 11.9 | 12.4 | 12.5 | 12.6 | 12.6 |
+| S5: showers per day | 4.0 | 7.7 | 15.3 | 30.5 | 60.8 |
+| S5: water per shower, mm | 0.488 | 0.243 | 0.121 | 0.061 | 0.030 |
+| S3: showers per day | 2.8 | 5.5 | 11.0 | 21.8 | 43.5 |
+| S4: showers per day | 3.0 | 6.8 | 13.5 | 26.9 | 53.6 |
+
+There is no shower length or spacing to converge to. The share of steps with convection stays near 0.06 to 0.08, so the rain of a day hardly notices.
+
+**2. The means, by the frozen rules** (d₁ = 15 min minus 7.5 min):
+
+| column | verdict | sizes |
+|---|---|---|
+| D, dry | all does not matter | balance 0.03 W m⁻² |
+| S5, clear, sea fixed | does not matter (10 of 11 in L); humidity at σ 0.085 converges, too coarse | longwave 0.4 W m⁻² in L |
+| S3, clear, slab | radiation and rain do not matter; vapour, T_s, upper T and RH undecided in L (they shrink by 1.3 and 2.3, not clearly by 2 each time) | longwave +0.51, +0.55, +0.24 W m⁻² |
+| H, hot, no convection | does not matter, but for humidity at σ 0.433: does not converge in L (0.002, −0.018, −0.010), undecided in F | |
+| S4, clouds, slab | **L: longwave −4.7 ± 1.4, sunlight −2.8 ± 0.5, vapour, T_s, T converge, 15 min too coarse.** Net at the top +1.9 ± 1.1, undecided. Cover and high cloud do not converge, by small amounts (0.01, 0.02) | the largest effect 15 → 7.5 min of all counted columns |
+| S2, clouds, sea fixed | does not matter from 15 to 7.5 min (longwave +0.23, sunlight +0.53, net +0.30 in L), but **sunlight, net, ice, liquid, cloud by level do not converge**: at the short end the changes grow (net +0.3, +1.0, +2.6) | |
+| G, gray | same from 15 to 7.5 min (0.16 W m⁻²), then **convection dies**: in F at 3.75 min in 2 of 8 starts and at 1.875 min in all; in L at 1.875 min in 2 of 8. The dead state is about 15 K warmer at the ground | jump into another state |
+| S1 | not counted | |
+
+**3. Leapfrog at step Δt is the plain column at step 2 Δt.** Longwave of L(Δt) and F(2 Δt) agrees within 0.25 W m⁻² in the clear columns and D, H, G, and G dies at the same physics step. With clouds it is off by up to 2.7 (S4) and 2.1 (S2) W m⁻². So the globe's physics works with 30 min.
+
+**In short:** without clouds, and while the column stays in one state, 15 min is good enough for radiation, rain and temperature. With clouds it is not proven: one of two counted columns changes its longwave by 4.7 W m⁻². Below 7.5 min some columns move into another state, and there a finer step does not lead to a settled answer.
+
+**Weak points of this reading.**
+- The 8 starts 0.01 K apart are not 8 independent runs: they follow nearly the same track (S4: longwave within 0.2 W m⁻²). The noise test in 8a therefore showed that the *starts* do not matter, not how far two states may wander. The error over 20-day blocks is the one that counts, and it is large where a column changes its state (S4 in L at 7.5 min jumps near day 180 from 210 to 217 W m⁻²).
+- The size −4.7 of S4 holds part of such a jump. In the first 60 days read, before the jump, the difference is −3.1; in the last 20 days −2.5.
+- The jump rule of section 4 looks at cloud cover only. It did not mark G, which has no clouds; it is marked here by hand.
+- S4 resembles the 3-D number of question 278 (+3.9 ± 1.8 when halving; here +4.7 ± 1.4). That is one column of two, chosen for being steady, so it is an agreement in size and not a proof.
+
+## 8c. Result of the cause runs (L, 15 min, one change at a time; `out/timestep/cause.txt`)
+**How to read the shares.** They say something only where 15 to 7.5 min changes the quantity by more than its limit: S4 (longwave, sunlight, vapour, T_s, T aloft). S3 (vapour, T_s) is at its limit. In S2, G, H, S5 the change is far below the limit, so a share of 19 there means "this change does much more than the step does", not "it is the cause"; the table's word DECIDES is then wrong and is not used here.
+"Condensation twice" and "dry adjustment twice" are bit for bit the reference in every column where they were run. Checked with a counter in S4: both are called twice, but the second call never changes a temperature, because each scheme does its whole adjustment in the first. **So this zero does not clear them of working per step**; the test cannot see it.
+
+S4, 15 min, change against 15/15:
+
+| change | longwave | sunlight | net | T_s | share of the longwave change |
+|---|---|---|---|---|---|
+| 7.5/7.5 (the target) | +4.7 | +2.8 | −1.9 | −0.72 | 1 |
+| whole physics twice, leapfrog and filter at 15 min | +4.9 | +3.2 | −1.7 | −0.65 | **1.03 ± 0.03** |
+| 7.5 min, filter strength per second (ν 0.05) | +4.3 | +2.5 | −1.8 | −0.61 | 0.91 ± 0.16 |
+| 15 min, ν 0.05 | −1.0 | −0.7 | +0.3 | +0.11 | −0.20 ± 0.07 |
+| boundary layer twice | +6.4 | +3.6 | −2.8 | −1.18 | 1.35 ± 0.30 |
+| convection twice | −4.6 | −8.2 | −3.6 | −2.81 | −0.98 ± 0.72 |
+| clouds from the convective rain averaged over 2 h | −44.6 | −47.2 | −2.6 | −12.7 | (another state, no convection) |
+
+1. **It is the step of the physics, not of the leapfrog or its filter.** Physics twice at 15 min gives the 7.5 min result in S4 (all seven quantities) and in S3; the filter gives at most a fifth, with the opposite sign.
+2. **No single scheme can be named.** The boundary layer called twice moves S4 the right way and too far; in S2 and S3 it does not reproduce the step. Convection called twice explains S3 (0.88 and 0.91) but moves the radiation of S4 the wrong way. The schemes react to each other within the step.
+3. Part of S4's change is a change of state: at 15 min both chains rain in the same shower for the whole run (length 2 steps), at 7.5 min and with physics or boundary layer twice they fall out of step near day 200 (length 1). Before that the difference is already 3 W m⁻².
+4. **The largest effect is one the series cannot show (question 287: open, reading only, no repair proposed).** The convective cloud is made from the rain of the single step, by a logarithm. It therefore exists only in the 6 to 8 % of steps in which convection is on, and that share does not depend on the step (8b). Made from the same rain averaged over 2 h it is there most of the time, and thinner. In S2 (sea fixed, convection goes on) this changes longwave by **−41** and sunlight by **−98 W m⁻²**; in S1 and S4 it cools the ground by 20 and 13 K, and in S4 convection ends.
+   On the globe the effect should be smaller: there only 11 % of the rain over the tropical sea is convective (question 278). How much smaller is not known.
+   So "the mean does not change with the step" does not mean "the mean is right": both 15 and 1.875 min have the same on-off pattern. The cloud numbers of the model were tuned with this pattern, so an averaged rain would need a new tuning. The 2 h are my test value, not a proposal.
+
+## 9. Written per step instead of per second (list only, nothing repaired)
+Paths under `crates/toyclim-core/src`. "Per step" = the result over a day depends on how many steps the day has.
+
+| what | where | what follows |
+|---|---|---|
+| Convection is switched on and off anew each step: buoyancy, the drying sign, the heating sign, the humidity trigger; no memory | `physics/convection.rs` 410, 429, 444, 448 | showers one step long, a fixed number of steps apart (8b). The adjustment itself is per second (468, 469) |
+| Convective cloud from the rain of this one step, through ln(1 + P) | `physics/clouds/mod.rs` 240–245, used at 375 | cloud blinks with the switch (8c, point 4) |
+| Dry adjustment, complete in one step | `physics/convection.rs` 47–71 | no time scale |
+| Large-scale condensation, all supersaturation in one step | `physics/condensation.rs` 307 | no time scale; usual in models of this kind |
+| Melting of falling snow, limited by the layer's heat in one step | `physics/condensation.rs` 366 | no time scale of its own |
+| Rain evaporation, bounded by the room to saturation in one step (off by default) | `physics/rain_evaporation.rs` 131; `physics/rain_evaporation_ifs.rs` 183, 215 | matters only when the bound is reached |
+| Boundary layer: exchange from the start of the step, sea roughness from the friction velocity of the step before, then an implicit solve over the step | `physics/boundary_layer.rs` 211, 264 | first-order error, shrinks with the step; largest where the wind or stability changes fast |
+| Snow melt bounded by the snow there is in one step | `surface/mod.rs` 465 | a limit, harmless |
+| **Time filter: strength ν per step**, spectral fields and grid humidity | `time/leapfrog.rs` 27–32; `primitive/mod.rs` 498–531; default ν 0.1 in `config/blocks.rs` 176 | twice as much smoothing per day at half the step |
+| Vapour mass restored after the filter, by one factor for the globe | `primitive/mod.rs` 538–545 | moves vapour between places, each step |
+| Air mass, negative humidity, and humidity mass after transport: fixed every step | `primitive/mod.rs` 268, 566, 569; `primitive/sl_step.rs` 44, 77 | the size per step was not read here |
+| Humidity transport interpolates between grid points every step, with a cap at the neighbours' values | `primitive/semi_lagrangian.rs` 149–188 | numerical smoothing grows with the number of steps; **the one item where a shorter step can be worse** |
+
+Per second or implicit, so not on the list: horizontal diffusion (`spectral/ops.rs` 33–43), sponge (`physics/damping.rs` 54), the convection's time scale.
+The last three rows cannot be tested in a column.
+
+## 10. Design of the 3-D reading (not run, needs an order)
+**Question.** Does the globe's balance at the top change between 15 and 7.5 min by an amount that matters for the tuning?
+
+**Run.** One, T42, the case of the gate (`cases/bench/q56/t42_earth_default.toml`) with `dt = "7.5min"`, nothing else changed; start from the restart of `out/q56/t42_gate_x81` (read only), converted by `tools/restart_regrid.py --dt-src 15min --dt-dst 7.5min` (keeps the calendar). 30 days thrown away, then 365 read, against years 2–6 of the gate at 15 min.
+First a control: the frozen binary at 15 min must repeat the first 2 days from that restart bit for bit.
+
+**Why a year and not 90 days in two seasons.** For whole years the scatter is known (`earth-ladder-ranges.json`); for seasons it is not, and the only restart is at one date.
+
+**Read.** Net at the top (every step, `diagnostics.csv`); outgoing longwave, absorbed sunlight, both clear-sky, both cloud effects, cover, cloud water, vapour, rain in its two parts (6-hourly maps, as in the gate); by latitude band and for sea between 20° S and 20° N; cloud, T and RH by level; the corrections of the fixers per day.
+The gate has no cloud by level. For that and for the fixers a 15 min twin of 60 days with the same output is needed.
+
+**Error.** The five gate years give net 2.92, 2.98, 2.90, 2.81, 2.59: mean 2.84, standard deviation 0.15. One new year against their mean: ± 0.46 (95 %, t with 4 degrees of freedom). Longwave has nearly the same range (0.40), absorbed sunlight about twice (0.73).
+
+**Limits**, d = net(7.5 min) − 2.84:
+
+| | rule | from |
+|---|---|---|
+| does not matter | abs(d) + 0.46 ≤ 1 W m⁻² | a third of the tuning's tolerance, as in section 3 |
+| **matters: leaves the tuning's window** | d − 0.46 ≥ +1.18, or d + 0.46 ≤ −4.82 | N1 in `docs/tuning.md`: −1.98 to +4.02 W m⁻². The gate sits near the upper edge, so the room upwards is small |
+| noticeable | between | tuning needs the step fixed and written beside it |
+
+Longwave and sunlight are judged apart with the 1 W m⁻² rule too: in S4 they changed by 4.7 and 2.8 and cancelled in part.
+
+**Cost** (3 threads, from the runs of question 278 at 7.5 min: 20 days 21 min, 65 days 53 min; crowded machine 65 days 3 h 40): 395 days at 7.5 min = **5.5 to 7 h, on a crowded machine up to 22 h**; twin of 60 days about 0.5 h, control minutes.
+
+**Known gap.** Two steps show a difference, not convergence. A third, 3.75 min, would cost 11 to 14 h; to be decided after the first. And 7.5 min has the same blinking clouds (8c, point 4), so a "does not matter" would not say that the clouds are right.

@@ -1,0 +1,92 @@
+# The Earth ladder: order, runs and reading sheet
+
+Coordinator, 2026-12-24, after the owner's decision of that day (docs/progress.md, entries 24 and 34). **Written before the first
+run.** Nothing is tuned, no default changes. The frozen gate Earth (T42, prescribed sea surface) with one more repair in each run.
+
+## 1. Order
+| step | what is added | compared with |
+|---|---|---|
+| 0 | nothing: the frozen gate Earth, year 7 (`tcm-wt-maps/out/q141/year`) | – |
+| 1 | sea: `ocean_scalar_roughness = "smooth"` (#161) | step 0 |
+| 2 | heat radiation: `lw_form = "few_band"`, if it passes its rule; *amended 2026-12-24 (owner, through the advisor; before the judging):* also if parts 1–3 are met and part 4 is missed only where the high air holds more than 8 mg/kg of vapour, then as "not passed: part 4 missed in wet high air", off by default | step 1 |
+| 3a, 3b | each of the two rain forms, singly, on step 2 | step 2 |
+| 4 | ice sheets and open snow smooth (question 275 (b), owner, 2026-12-24); snow under forest unchanged, ground without trees inside forest cells does change; taken as "not passed" (C1; question 286) | the step it is set on: named before its start |
+
+**Changed on 2026-12-24 (owner):** the first order was radiation, sea, land, rain. The sea comes first because it is ready and the radiation is
+not; the owner does not want the ladder to wait. The land step is dropped: the soil repair did not pass its column rule. Each step is
+compared with the step before it. If the radiation does not pass, the owner is asked before anything goes on top of step 1.
+
+## 2. Runs
+Same case, start (`out/q56/t42_gate_x81/restart`), output and stations as step 0. **Two model years (step 2: three, see section 5): year 7 is discarded, year 8 is read** (as for #65).
+4 threads, once. **Binary:** each step has its own release build, frozen; its commit and checksum are written here before the start, with the proof that with the keys of this step off it gives the step before
+bitwise (short run or `scripts/regress`). No second run and no other choice after the result. Exit code other than 0, or a run cut: stop, tell the owner.
+
+**What counts as a difference:** a change larger than the range (largest minus smallest) of the gate's years 2–6 of the same quantity, where saved, otherwise "range
+not known". (Two single years of the same climate differ by more than such a range in about one row of ten.) So: beyond one range **"marginal"**, beyond two ranges **a finding**. A row predicted
+beforehand (section 4) is a finding beyond one range already. The land's soil water and snow have had one year to settle, not equilibrium. The range of each row is computed and committed before the run ends. Step 0 is itself year 7 of the same model.
+
+**Step 1, entered before the start (2026-12-24):** binary from commit 2f0b206c6131 (model code identical to main 847eb37), sha256 7762c585cbe85353f8472ddbe8cae5781e60106a7c47842548a7638ff1e6c133. Key off: three days
+bitwise equal to the control's binary in every array, table and restart. Case `cases/bench/ladder/gate_sea_t42.toml` (branch `ladder-sea`, ab4b436): the control's case but for the key, the length and the two windows on year 8.
+Script `tools/ladder_sheet.py`, ranges `docs/plans/earth-ladder-ranges.json`, both committed there before the start. Time limit 14 h (estimate 4.7 to 7.8 h).
+**Output added from step 2 on (2026-12-24, before step 2):** the wind `u` in the snapshots, so that the depth of the mixed layer can be computed in the model and in ERA5 by the same definition (bulk Richardson number 0.25; question 284). Output only.
+**Rows without a known range** (surface heat split, net heat into the sea, stations, 10 m state, storms: single years never saved them): the change is given beside the difference of the two equal years the script prints, as
+information; the words "marginal" and "finding" are not used for them, except that the predicted rows of section 4 are read by r.
+
+## 3. Reading sheet, the same at every step
+**A. Must hold (a miss stops the ladder):** exit 0; no abort, no non-finite value; energy closure of the air ≤ 0.5 W m⁻² and water closure as in the P5
+gate; humidity fixer ≤ 1 % per day; grid-point storm index as in the P5 gate; spectral and vertical Courant numbers < 1.
+
+**B. Read as differences to the step before, never against limits, because nothing is retuned:** outgoing longwave, albedo, net balance at the top, shortwave and longwave cloud
+effect, cloud cover (total, low, middle, high), cloud water and ice; temperature over land (year, summer, winter), 35 stations: mean, daily maximum and minimum, day-night
+range; snow and ice cover. The rows of P4 and P5 are printed with "not to be read against limits".
+
+**C. Meaningful in themselves, because the sea surface is held** (value, observed value, change):
+1. The surface's heat split into warmth and vapour: open sea, land, globe; sea by the latitude bands of `tools/surface_heat_split.py`; evaporative fraction of land.
+2. The air's heat budget in four numbers, beside Stephens et al. (2012).
+3. Rain: globe, sea, all land, driest class below 60°, India in June to August; convective share; ratios to GPCP. Runoff share of land rain.
+4. Humidity: the rainless-day measure of question 142; the air over the open sea at 10 m and 850 hPa, its temperature at 850 hPa; over the open sea also the air–sea temperature difference and the mean 10 m wind.
+5. Shape: zonal and map correlation of rain, position of the rain belt, jets.
+6. **Net heat flux into the sea, globe and 10° bands:** what a coupled Earth would do next.
+7. Storms, step 1 only: tropical storm counts and the largest 10 m wind of the year, as information. The heat per drag in strong wind halves, so counts of the frozen Earth do not carry over.
+
+**No step passes or fails as a whole.** The sheet says what changed, by how much, whether beyond the range, and toward or away from the observations. Whether anything is
+switched on is the owner's decision.
+
+## 4. Step 1: prediction and how it is read (fixed before the run)
+Prediction with today's air held fixed (`docs/plans/sea-heat-roughness.md`): latent heat of the open sea 116.3 → 104.0 W m⁻²; sensible 2.9 → 3.4; the globe's rain −0.24 mm/day from the
+open sea alone (−7 %), −0.28 with coastal water (−8 %), from 3.40.
+
+Real change of the globe's rain ΔP = year 8 of step 1 − step 0. With r = ΔP / (−0.28 mm/day) (the top row was added on 2026-12-24 at 11:40, when the run was at day 2280 and year 8, from day 2556.75, did not exist yet; before, ≥ 0.75 had no upper end):
+
+| r | reading |
+|---|---|
+| > 1.25 | more than predicted: the air strengthens it |
+| 0.75 to 1.25 | the air hardly resists: about as predicted |
+| 0.25 to 0.75 | the air makes up part of it |
+| 0 to 0.25 | the air makes up most of it |
+| < 0 | the opposite of the prediction |
+
+If |ΔP| is within the range of years 2–6: "no change beyond the year-to-year range", whatever r is. The same reading for the latent heat of the open sea (−12.3 W m⁻²).
+
+**Net heat into the sea, the same r:** latent −12.3 and sensible +0.5 give **+11.8 W m⁻² over the open sea, +6.6 as a mean over the globe** (open sea is 0.559 of it), coastal water left out. This is the most
+consequential number of the step: on a prescribed sea surface the heat only shows in the budget; **a coupled Earth with this option would warm until it is paid back, so the option could not be switched on there without a new tuning.**
+
+r for the net heat mixes two things: the prediction holds latent and sensible heat only, the real change also the radiation that changed clouds and air alter. The parts (latent, sensible, shortwave, longwave) are given beside it.
+
+**What explains r,** over the open sea: the change of evaporation at the old air (the prediction) and the part from the changed air, split into 10 m humidity, air–sea temperature difference and 10 m wind, by putting the new air's terms one by one into the new law. It is done at the lowest level (about 60 m), not at 10 m, from monthly mean differences; what is left over is shown as "rest". A loss of rain alone does not show the cause: the first rain form gave −0.27 mm/day too.
+**Water:** change of global rain against change of global evaporation, sea and land apart.
+**Warmth (row C2), expected:** less condensation in the air with the same loss by radiation must be met by more sensible heat, or the air cools and radiates less. Which of the two happens is stated; no number is predicted.
+**Expected by the coordinator:** r between 0.25 and 0.75, because drier, unchanged sea air raises evaporation again. An expectation, no limit.
+
+## 5. The rain rule at steps 3a and 3b
+The construction of "Question 142 (ii)" (docs/progress.md) stays word for word; its limits come from the step before (step 2), not from the old control:
+- E = rain of step 2 in the driest class below 60° minus GPCP. "Main cause": at least half of E goes, and the humidity on rainless days rises from step 2's own level by no more than 0.024.
+  "Moved, not removed", "contributes" and "not the main cause" (less than 20 % of E) as written there. The number 233 mm/yr is not used any more.
+- 0.024 is the measured range of single years of the frozen Earth; step 2 has too few years to measure it anew, so the width stays and only the level is new.
+- If E is smaller than twice the chance error of the difference, there is nothing left to judge: "not judgeable on this control".
+Three years as before, year 7 discarded, years 8 and 9 read, with the record |ln(rain / GPCP)| beside the verdict. Step 2 is therefore run once over years 7 to 9: year 8 is read against step 1 (section 2), years 8 and 9 are the control of step 3. The numbers are written down before
+the runs of step 3 start.
+**Condition on both verdicts (added 2026-12-24, before step 2; questions 278, 285):** both forms are judged on convective rain that falls in showers of one or two steps (3-D: about 86 % of the convective rain, 45–50 % in a single step; in the column all of it, a nearly fixed number of steps apart), with 85–89 % of the tropical sea rain
+from the large-scale scheme. The rate while it showers is the same at half the step (3-D: 63 against 61 mm/day), so the forms are not read again at 7.5 min; the *amount* of convective rain over the tropical sea is not (0.60 against 0.39 mm/day). If the convection is ever repaired, both forms, and the earlier "main cause" of the first form, are judged again.
+**Absolute rows at the top of the atmosphere are valid for the 15 min step only** (outgoing longwave matches CERES at 15 min); differences between steps of the ladder are not affected.
+If the radiation does not pass, there is no step 2; then, and only on the owner's word, the rain forms are judged on step 1 by this same construction.

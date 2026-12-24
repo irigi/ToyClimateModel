@@ -118,17 +118,18 @@ fn bitwise_where_no_open_snowy_land_is() {
     map(&mut b);
     let (ra, rb) = (run(&mut a, 10), run(&mut b, 10));
     assert_eq!(bits(&a, &ra), bits(&b, &rb), "mixed cell, all trees");
+    // snow falls within two steps here; it is taken off the land again in both columns
     let (mut a, mut b) = mixed_cells();
-    bare(&mut a);
-    bare(&mut b);
-    let mut steps = 0;
-    while a.surface.snow[0] == 0.0 && steps < 480 {
+    for step in 0..480 {
+        bare(&mut a);
+        bare(&mut b);
         let (ra, rb) = (a.step(), b.step());
-        assert_eq!(bits(&a, &ra), bits(&b, &rb), "mixed cell, no snow on land");
-        steps += 1;
+        assert_eq!(
+            bits(&a, &ra),
+            bits(&b, &rb),
+            "mixed cell, no snow on land, step {step}"
+        );
     }
-    eprintln!("B2 mixed cell without snow on land: {steps} steps");
-    assert!(steps > 0);
 }
 
 /// The mixed cell of [`columns`] without and with the option.
