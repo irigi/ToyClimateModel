@@ -155,11 +155,10 @@ def rows(spread_file, path):
     tod = {k.replace("earth", "fit"): v[0] for k, v in part2_rows(y["pw"], np.ones(len(y["pw"]), bool), e["today"], e["today"], np.arange(len(y["pw"]))).items()}
     dry_today = {n: {name(r): r for r in j.run(j.Today(), j.Today(), *zr).r} for n, zr in sets.items()}
     J, old, split, take = [], {}, {}, {}
-    for a, b, c, d in zip(*B["104"], *B["40"]):
-        n, was, x = ("104", a, b) if a["state"] != "missing" else ("40", c, d)
-        if not x["own"]:
-            continue
-        assert name(a) == name(b) == name(c) == name(d), (name(b), name(d))
+    few = [{name(x): x for x in f if x["own"]} for f in B["40"]]
+    assert [name(x) for x in B["104"][0] if x["own"]] == [name(x) for x in B["104"][1] if x["own"]]
+    for a, b in zip(*([x for x in f if x["own"]] for f in B["104"])):
+        n, was, x = ("104", a, b) if a["state"] != "missing" else ("40", few[0][name(a)], few[1][name(a)])
         assert was["state"] != "missing", "a counting row without a number for round 5: " + name(x)
         take[name(x)] = n
         t = tod[plain(x["name"])] if x["part"].startswith("2 ") else x["limit"] - 0.02 if "today" in x["name"] else dry_today[n][name(x)]["value"]

@@ -1,0 +1,38 @@
+{
+ "spread": {
+  "earth OLR rms": 0.3100625178758003,
+  "earth down rms": 0.3970393517235671,
+  "earth OLR change for +1 K rms": 0.022940967414270666,
+  "earth OLR mean, vapour 3-5": 0.7016430847091728,
+  "earth down mean, vapour 3-5": 0.7795273773204134,
+  "earth OLR mean, vapour 5-10": 0.45733644339037394,
+  "earth down mean, vapour 5-10": 0.3327392511320473,
+  "earth OLR mean, vapour 10-20": 0.6896397562121637,
+  "earth down mean, vapour 10-20": 0.2846789754514054,
+  "earth OLR mean, vapour 20-40": 1.0215727061148665,
+  "earth down mean, vapour 20-40": 0.9123608602720858,
+  "earth OLR mean, vapour 40-": 0.7455313240313348,
+  "earth down mean, vapour 40-": 0.873123788285632,
+  "held OLR rms": 1.3264178945139875,
+  "held down rms": 1.6734392039115917,
+  "held OLR change for +1 K rms": 0.08685429387244835
+ },
+ "limit": {
+  "earth OLR rms": 5.477020545085029,
+  "earth down rms": 2.702671821350684,
+  "earth OLR change for +1 K rms": 0.19158101882913378,
+  "earth OLR mean, vapour 3-5": 5.737473707718732,
+  "earth down mean, vapour 3-5": 3.977546190822551,
+  "earth OLR mean, vapour 5-10": 5.28376742443197,
+  "earth down mean, vapour 5-10": 2.3001164278784882,
+  "earth OLR mean, vapour 10-20": 4.680225612072304,
+  "earth down mean, vapour 10-20": 1.2801993985301494,
+  "earth OLR mean, vapour 20-40": 5.257534455396524,
+  "earth down mean, vapour 20-40": 1.5145971504843003,
+  "earth OLR mean, vapour 40-": 8.01228675241107,
+  "earth down mean, vapour 40-": 2.083036857807227,
+  "held OLR rms": 11.521195674263922,
+  "held down rms": 10.497549837960513,
+  "held OLR change for +1 K rms": 0.32278667866263566
+ }
+}
