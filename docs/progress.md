@@ -11977,6 +11977,14 @@ Branch `snow-roughness`, ba2b6b1, PR #165; saved data only, limits committed fir
 
 **Merge order:** #163 (head 04beb45), then #165 (ba2b6b1, contains #163); documents and tools only, checks green. #164 conflicts; its worker takes main in later.
 
+## 2026-12-24 (40) — Radiation every 4th step fails, every 2nd undecided; the sea column rains in bursts counted in steps (coordinator; branch `coord-rulings-2026-12-24`)
+
+Branch `radiation-interval-build`, 3d461fc, off by default; reading rule committed before the columns ran (8a4567a). Failing rows read by the coordinator in `out/radint/columns.txt`; bitwise tests are the worker's report.
+- **Every 4th step (one hour on Earth): FAILED, closed.** Clouds held for an hour: net sunlight −1.86 W m⁻² (limit 1.5), ground up to 2.7 K off under clouds that change every 1.5 h (limit 0.5), rain power at the call periods 4.1 times (limit 1.5). Clear air passes everywhere.
+- **Every 2nd step (30 min): UNDECIDED.** No row fails; the row for false oscillations, which must be judgeable, cannot be judged. No 3-D run. **Question 277:** waits for the timing on a quiet machine and the advisor, then to the owner.
+- **So the gain told to the owner (every fourth step, faster than today even with the new longwave) is not available.**
+- **Question 278, found by this test, a property of today's model:** over sea the single column rains in single-step bursts of about 52 mm/day every 14 steps, whatever the step: 3.5 h at 15 min, 1.8 h at 7.5 min; outgoing longwave differs by 2 W m⁻² between them. Whether the 3-D tropics do the same is not known. A reading is ordered, no repair. All steps of the ladder use the same step length.
+
 ## Open questions for the owner
 
 **Decided by the owner on 2026-12-24 (entry "2026-12-24 (24)"): option (a); 237, 238, 239 yes; 149 a better limit yes. Closed the same day: 241, 251, 254c, 262 (entry (34)). Open: 253 (lysimeter authors), 264 (E4n in the tuning's score), 265 and 275 (roughness of bare ground and of snow), 249 (heat from the sea in light wind), and later the switching on and the tuning.** The list as it was put to the owner:
