@@ -192,6 +192,26 @@ fn b_time_step() {
     }
 }
 
+/// B: the sun can turn dew into evaporation within one step. What then leaves an empty top store
+/// must be the dry soil's rate and not that of a wet surface (found by the Bushland weather: m =
+/// −0.002). And dew itself is taken up as by a wet surface, whatever the store holds.
+#[test]
+fn b_dew_is_decided_by_the_flux() {
+    let cond = water();
+    let ts = 285.0;
+    let mut w = clear_day(0.0, ts + 1.0, 0.0, 0.5, 0.0);
+    w.q = 1.02 * cond.qsat(&Planet::earth(), ts, w.ps); // the skin starts below the dew point
+    w.sw = 900.0;
+    let mut c = Column::new(ts, 75.0, soil(1.0, 0.0));
+    let e = c.step(&w, 0.0, 0.0, 900.0) * DAY;
+    assert!(e > 0.0 && e < 0.5, "{e} mm/day from dry soil");
+    assert_eq!(c.top(), 0.0);
+    w.sw = 0.0;
+    let dew = |m: f64| Column::new(ts, 75.0, soil(1.0, m)).step(&w, 0.0, 0.0, 900.0);
+    assert!(dew(0.0) < 0.0);
+    assert!((dew(0.0) / dew(20.0) - 1.0).abs() < 0.01);
+}
+
 /// B: the coupled single column (surface solve, implicit air, rain of the model) closes too.
 #[test]
 fn b_coupled_column_closes() {
@@ -346,6 +366,7 @@ fn thin_tile(t: f64, params: DryingParams, m: f64) -> Tile {
         top: m,
         bucket: 1e6,
         lf: 0.0,
+        dew: false,
         share_snow: 0.0,
         share_top: 0.0,
     });

@@ -145,6 +145,9 @@ pub struct BareTile {
     pub bucket: f64,
     /// Latent heat of fusion of the condensable \[J/kg\].
     pub lf: f64,
+    /// Vapour condenses on the ground in this step: β = 1. Set by the surface solve from the sign
+    /// of the flux it finds, which does not depend on β.
+    pub dew: bool,
     /// Outputs: shares of the tile's β that belong to the snow and to the liquid of the top store.
     pub share_snow: f64,
     pub share_top: f64,
@@ -168,11 +171,8 @@ impl BareTile {
     /// (β_l, β_v) of the bare ground at skin temperature `ts`.
     pub fn bare_beta(&self, x: &Exchange, ts: f64) -> (f64, f64) {
         let qs = x.cond.qsat(x.planet, ts, x.ps);
-        if x.qa >= qs {
-            return (1.0, 0.0); // dew
-        }
         let k = self.params.wetness(self.top);
-        if k >= 1.0 {
+        if self.dew || k >= 1.0 {
             return (1.0, 0.0);
         }
         // slope of q_sat between the skin and the wet surface of the same available energy

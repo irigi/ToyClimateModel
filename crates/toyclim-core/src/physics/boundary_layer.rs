@@ -183,6 +183,21 @@ struct NearAir<'a> {
     dt: f64,
 }
 
+impl NearAir<'_> {
+    /// What β of drying bare soil depends on, for the exchange coefficient `ch` (None: dry model).
+    fn exchange(&self, ch: f64) -> Option<Exchange<'_>> {
+        self.cond.map(|cond| Exchange {
+            planet: self.planet,
+            cond,
+            ps: self.ps,
+            rho: self.rho,
+            chv: ch * self.wind,
+            qa: self.q,
+            dt: self.dt,
+        })
+    }
+}
+
 /// Exchange coefficients of a tile and what they were formed with.
 struct TileCoefficients {
     cd: f64,
@@ -202,19 +217,8 @@ fn tile_exchange(
 ) -> TileCoefficients {
     let (planet, cp, g) = (a.planet, a.planet.cp, a.planet.gravity);
     let (z0m, z0h) = sf::roughness(ex, t.kind, t.z0, ustar_prev, g);
-    let air = |ch: f64| {
-        a.cond.map(|cond| Exchange {
-            planet,
-            cond,
-            ps: a.ps,
-            rho: a.rho,
-            chv: ch * a.wind,
-            qa: a.q,
-            dt: a.dt,
-        })
-    };
     if t.bare.is_some() {
-        set_bare_beta(t, air(sf::coefficients(a.z, z0m, z0h, 0.0).1));
+        set_bare_beta(t, a.exchange(sf::coefficients(a.z, z0m, z0h, 0.0).1));
     }
     let q_eff = a.cond.map_or(0.0, |c| {
         t.beta * t.qsat_factor * c.qsat(planet, t.ts, a.ps) + (1.0 - t.beta) * a.q
@@ -222,7 +226,7 @@ fn tile_exchange(
     let svs = cp * t.ts * (1.0 + 0.608 * q_eff);
     let ri = g * a.z * (a.sv - svs) / (svs * a.wind * a.wind);
     let (cd, ch) = sf::coefficients(a.z, z0m, z0h, ri);
-    set_bare_beta(t, air(ch));
+    set_bare_beta(t, a.exchange(ch));
     TileCoefficients {
         cd,
         ch,
@@ -232,7 +236,20 @@ fn tile_exchange(
     }
 }
 
-/// Implicit energy balance of one tile with the heat exchange coefficient `ch`.
+/// Implicit energy balance of one tile with the heat exchange coefficient `ch`; on drying bare soil
+/// solved again with β = 1 when the flux turns out to be dew. (Its sign is that of the balance at
+/// the skin temperature without vapour flux, so it does not depend on β.)
+fn tile_solve(t: &mut Tile, ch: f64, near: &NearAir, air: &TileAir) -> TileSolve {
+    let r = tile_balance(t, ch, air);
+    match &mut t.bare {
+        Some(b) if r.e < 0.0 && !b.dew => b.dew = true,
+        _ => return r,
+    }
+    set_bare_beta(t, near.exchange(ch));
+    tile_balance(t, ch, air)
+}
+
+/// The balance of [`tile_solve`] for the tile's present β.
 fn tile_balance(t: &Tile, ch: f64, air: &TileAir) -> TileSolve {
     let cp = air.planet.cp;
     let lv = air.cond.map_or(0.0, |c| c.latent_heat);
@@ -348,21 +365,13 @@ pub(crate) fn step_under_weather(
     };
     let c = tile_exchange(ex, t, 0.0, &near);
     let ch = ch.map_or(c.ch, |ch| {
-        let x = Exchange {
-            planet,
-            cond,
-            ps: w.ps,
-            rho,
-            chv: ch * wind,
-            qa: w.q,
-            dt,
-        };
-        set_bare_beta(t, Some(x));
+        set_bare_beta(t, near.exchange(ch));
         ch
     });
-    let r = tile_balance(
+    let r = tile_solve(
         t,
         ch,
+        &near,
         &TileAir {
             planet,
             cond: Some(cond),
@@ -542,7 +551,7 @@ impl ColumnScheme for KProfile {
         let (mut hm, mut em, mut netm, mut lwc, mut dm) = (0.0, 0.0, 0.0, 0.0, 0.0);
         let (mut ts_new, mut rlus) = (0.0, 0.0);
         for i in 0..nt {
-            let r = tile_balance(&sfc.tiles[i], ch[i], &air);
+            let r = tile_solve(&mut sfc.tiles[i], ch[i], &near, &air);
             let t = &mut sfc.tiles[i];
             t.ts_new = t.ts + r.dts;
             t.ground = r.ground;

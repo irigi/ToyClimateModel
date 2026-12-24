@@ -246,3 +246,6 @@ north of 50° N apart. All cells: land ≥ 0.99, no Antarctica.
   model minus observed over the 11 wettings, divided by the observed mean.
 - **Input check, no evaporation in it:** FAO-56 eq. 39 gives 18 W m⁻² more downward longwave than the 7381 measured values (rms 29). Not corrected, as decided. Median albedo of the bare soil 0.170
   (198 days). All 23 events are kept.
+- **A fault found on the first start of D, before it printed any number, and mended:** dew was decided by the skin at the *start* of the step. When the sun turned dew into evaporation
+  within a step, an empty store lost water like a wet surface (m = −0.002 mm; the assertion of B stopped the run). Dew is now decided by the sign of the flux. No constant changed.
+  B's own scenarios had not caught it; test `b_dew_is_decided_by_the_flux` does (it fails with the old rule).

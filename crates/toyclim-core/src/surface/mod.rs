@@ -484,6 +484,7 @@ impl Surface {
                     top: d.top[p],
                     bucket: self.bucket[p],
                     lf: pr.lf,
+                    dew: false,
                     share_snow: share,
                     share_top: 0.0,
                 });
