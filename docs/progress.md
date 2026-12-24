@@ -11932,6 +11932,50 @@ one uses two kinds of satellites where both work, and lets the model be off by n
 by a factor of 2 fails there. This covers 16 % of the tropical sea and two thirds of the Southern Ocean belt. Where it
 rains, and for ice, only wide bounds are possible.
 
+## 2026-12-24 (cloud-brightness) — Why are today's clouds bright enough with too little water? Not the cover, not the law; droplet size undecided; the rest is not understood (question 263; branch `cloud-brightness`)
+
+A measurement on saved output: no model run, no change, no repair. Plan with limits, committed before any number (ff647d0): [docs/plans/cloud-brightness.md](plans/cloud-brightness.md). Tool: `tools/cloud_brightness.py`; output `out/cloud-brightness/reading.txt` and `.json` (not in git). The E4n verdict is not touched; its water is an input.
+
+**Checked first, from the code:** the water written out is the water the radiation sees, in both runs. That is not the reason.
+
+**Verdict by the plan, today's clouds, five seas with little rain.** "Share" is how much of the gap left by the missing water (liquid and ice) a factor fills.
+
+| factor | 40–60° N | 15–40° N | 15° S–15° N | 15–40° S | 40–60° S | over all |
+|---|---|---|---|---|---|---|
+| cloud cover | −0.16 ± 0.08 | −0.15 ± 0.05 | −0.06 ± 0.07 | −0.14 ± 0.04 | −0.16 ± 0.08 | **not the cause** |
+| optical-depth law of liquid | 6 % at 10 µm | same | same | same | same | **not the cause** (from the code) |
+| droplet size | 0.14 ± 0.22 | 0.15 ± 0.18 | 0.25 ± 0.30 | 0.17 ± 0.14 | 0.18 ± 0.22 | **undecided** |
+| ice crystal size | −0.28 ± 0.37 | −0.14 ± 0.17 | −0.11 ± 0.15 | −0.08 ± 0.11 | −0.28 ± 0.41 | not |
+| the region is in truth too dim | 0.00 ± 0.22 | 0.34 ± 0.20 | 0.26 ± 0.32 | 0.53 ± 0.18 | −0.03 ± 0.22 | undecided; at least a part in 15–40° S |
+| the rest, H | 1.19 ± 0.48 | 0.77 ± 0.31 | 0.65 ± 0.44 | 0.51 ± 0.24 | 1.20 ± 0.51 | **at least a part; not understood** |
+
+(Clear-sky reflection: 0.01 to 0.11, not.)
+
+- **The cover works the other way.** The model has less cloud than observed in all five seas (0.37–0.74 against 0.59–0.89 by CERES; Cloud_cci by day 0.47–0.85, CALIPSO 0.61–0.87). Few clouds and little water should both make it dimmer. Each satellite counts cloud differently, but none of the three comes down to the model's value except Cloud_cci in the tropics (0.474 against 0.475).
+- **Droplets:** the model has 10 µm everywhere; Cloud_cci sees 12.2 to 14.5 µm over these seas. Smaller droplets are brighter, so the direction is right, but satellite products spread by half their mean.
+- **"Not understood" is the plan's own word:** the observed H as a remainder (0.18–0.23) is 2.6 to 3.1 times smaller than the unevenness Cloud_cci itself shows (0.54–0.63); the limit was 1.5.
+- **Overlap** makes no difference: with maximum or random instead of the model's overlap the ruler gives 1 to 2 % less or more.
+- **"The right shortwave effect" is a global mean, not true sea by sea** (W m⁻², model / CERES): 40–60° N −62.1 / −62.0; 15–40° N −37.2 / −47.8; tropics −31.7 / −37.2; **15–40° S −28.0 / −47.7**; 40–60° S −69.2 / −68.6. The rainy tropical sea is too bright and makes up for part of it: −55.9 / −47.0. (These are free of the 6-hourly sampling of the sun; see the review below.)
+
+**Added after the reading, without weight in the verdict** (`after.txt`): the same split with Cloud_cci alone as the yardstick, whose cover, water and optical depth belong together.
+- **Inside the cloud, today's optical depth agrees with the satellites:** log mean 7.7 / 4.4 / 3.2 / 4.5 / 8.2 in the five seas (order of the table; cloud thicker than 0.3), Cloud_cci 7.3 / 4.5 / 4.4 / 4.4 / 7.4, CERES 6.8 / 3.6 / 2.8 / 3.7 / 7.2.
+- Then H is nearly the same in model and observation (0.38–0.48 against 0.37–0.44): nothing is left to explain by it. What fills the gap is optical depth per gram of liquid: 0.159 m² g⁻¹ in the model, 0.096–0.111 in Cloud_cci (0.40 to 0.68 of the gap). That holds the droplet size and the way the product averages; it cannot be split further here. Cloud_cci computes its water from optical depth and radius, so this is not independent.
+- So the large H of the judged reading comes, at least in good part (likely, not shown), from the yardstick: the microwave liquid and the ice with snow hold about twice the optical depth that the satellites see.
+
+**#65 beside it:** its water gap is small or zero, so its shares say little (error larger than the share nearly everywhere). Two things stand out: it is too bright at 40–60° (−70.5 and −76.2); and its water sits in too little of its cloud. 10 to 17 % of its cover in the tropics and subtropics holds no water at all, only 0.29–0.33 of the sea there has cloud thicker than optical depth 0.3 (cover 0.42–0.49), and that cloud has about twice the optical depth the satellites see (log mean 6.7–8.2 there, 13.5–15.6 at 40–60°).
+
+![Shares of the water gap, cloud effect and optical depth](figures/cloud_brightness.png)
+
+*Figure, opened.* Left: cover and ice crystals lie left of zero, droplets around 0.15 to 0.25 with bars across the limits, the rest far right. Middle: today's clouds (blue) lie on CERES (black) at 40–60° and clearly left of it at 15–40° S. Right: blue lies close to the two satellites; #65 (orange) lies far right of them in all five seas.
+
+**What an independent reader could object to:** (1) the ruler is an even, non-absorbing cloud, not a radiation calculation; (2) annual means are combined, with satellites that see the clouds only by day; (3) one year (2007) of radii; (4) the error of the cloud effect, 5.9 W m⁻², is that of a single 1° cell and month and widens the bars; (5) the part with Cloud_cci alone was added after the result was seen; (6) the limit of 0.3 for a cloud that a satellite sees is ours.
+
+**State.** Measured: all numbers above. Only expected: where "likely" is written. Not done: no swap of single factors in the model's own radiation, no run. No coding error found. First print of the tool stopped at its own check, because it had taken one irregular snapshot too many (74 instead of the 73 of E4n); corrected before the other regions were seen.
+
+**Code review, three findings, all right and corrected:** (1) the saved fluxes are sampled every 6 h, so sunlight along a latitude is uneven; free of that, no word for a single factor changes and no share moves by more than 0.02 (`reading_corrected.txt`; the table is the plan's own form). (2) The first text said #65's cloud was almost transparent at low latitudes; that number came from an arbitrary floor for cover without water. It is now taken over cloud thicker than 0.3, and says the opposite. (3) The plain words named the droplets as a cause; the verdict does not. Checks: format, lints and all tests in release passed.
+
+**In plain words.** Our clouds hold too little water and also cover too little of the sea. They still reflect about the right amount in the stormy seas because each gram of water in them counts for more light than the satellites' own numbers give. Our droplets are smaller than the ones satellites see, which would work that way, but this reading cannot show that it is the reason. In the southern subtropics our clouds are simply too dim, by about 40 %, and too bright clouds in the rainy tropics hide part of that in the world average. How much is due to the droplets cannot be settled yet, since the satellites themselves disagree on how much water there is.
+
 ## 2026-12-24 (snow-roughness) — Snow on land keeps the land's roughness: a gap, not a decision; it explains little of the known errors, but much on the ice sheets (question 275; branch `snow-roughness`, worktree `tcm-wt-veg`)
 
 Order: coordinator, 2026-12-24; saved gate year and offline arithmetic, no run, no repair. Method, limits and all tables: `docs/plans/snow-roughness.md` (limits committed before any number, ea438ac).
@@ -11999,6 +12043,7 @@ Latest ruling each; history in [open-questions.md](progress/open-questions.md), 
 255. **May the BOMEX column be driven by a small program of its own?** (for the coordinator; entry "2026-12-24 (sea-air-dryness)".) `crates/toyclim-core/examples/bomex.rs` would set the profile and add the printed forcing between the steps of the unchanged column. No key, no change of the model. The other ways are new keys for the single-column mode, or no column test. **Proposed: yes, the program.** **Ruled 2026-12-24 (coordinator): yes; no change of the library.**
 256. **The storm tracks have no column case** (for the coordinator; same entry). BOMEX speaks for the trades only. **Proposed: accept that the finding for the storm tracks rests on the profiles alone and is called "supported", not "shown".** **Ruled 2026-12-24 (coordinator): yes, "supported by A only".**
 257. **Should the column also be run with other values of the mixing's critical Richardson number (existing key), if B says "too deep"?** (for the coordinator; same entry.) It would show whether the depth is the lever, and it would also be the first step of choosing a constant by its effect. **Proposed: no, not in this check.** **Ruled 2026-12-24 (coordinator): no.**
+266. **May the record of question 263 be reworded?** (for the coordinator; entry "2026-12-24 (cloud-brightness)".) It says today's clouds have the right shortwave effect with too little water. Read by region: right only at 40–60°, about 41 % too dim in the scored sea at 15–40° S, and too bright in the rainy tropics. **Proposed: add this to the known limitations, together with the fixed droplet radius of 10 µm; no change of the model.**
 
 238. **For the owner: the ocean's roughness for heat** (entry "2026-12-24 (20)", A). The model uses the roughness of the waves for heat and vapour too (SPEC.md §9.4.2, not a coding error). Two published formulas on the same air give 3.6–5.7 W m⁻² more sensible heat over the sea. Options: **(a)** leave it, record it as a known limitation; **(b)** a separate roughness for heat and vapour behind a key, off by default, single-column tests, then one Earth year beside the gate; **(c)** the same as part of the next tuning. My recommendation: (b), since the size measured offline is an upper estimate.
 239. **For the owner: wet land evaporates like open water** (entry "2026-12-24 (20)", C). Manabe's bucket is built as published; it has no resistance of plants or soil. Evaporative fraction 0.76 against 0.44, and 80 % of the excess is not from the rain. Options: **(a)** leave it; **(b)** first separate, from a run with hourly land output, the missing resistance from the warm air that feeds it; **(c)** a published surface resistance behind a key. My recommendation: (b) before (c).
