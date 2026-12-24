@@ -414,6 +414,11 @@ pub struct SurfaceConfig {
     pub soil_conductivity: f64,
     /// Broadband bare-land albedo (default: 0.15 visible / 0.30 near-IR).
     pub land_albedo: Option<f64>,
+    /// Share of the land covered by trees, 0 to 1: `.npy` of shape (nlat, nlon) on the model's
+    /// Gaussian grid, rows north to south; for `[boundary_layer] snow_roughness = "smooth"`
+    /// without the vegetation scheme. `[surface.land] forest`.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub land_forest: Option<String>,
     /// Broadband ocean albedo (default 0.06).
     pub ocean_albedo: Option<f64>,
     /// Prescribed two-band albedo of sea ice and snow (case-fidelity key B6; default: the CAM6
