@@ -12731,6 +12731,43 @@ Eight columns, 300 days, last 200 read, 15 / 7.5 / 3.75 / 1.875 min, plain stepp
 **In plain words:** we made the time step shorter and shorter in single columns of air, to see whether the answer settles. Without clouds it does, well enough. With clouds one column of two gives clearly different heat radiation at half the step, and at very short steps some columns tip into another state. Showers always last one step, however short it is.
 The clouds of these showers blink on and off with them. How the clouds would look if they followed the rain of the last hours instead is a much larger question than the step itself. Whether the whole globe's balance depends on the step still needs one long run.
 
+## 2026-12-24 (mixing-depth-reading) — Does shallower mixing cool the lowest air and warm the air above, 60–40° S? Reading of saved T21 runs (branch `mixing-depth-reading`)
+
+Reading only. Plan with its rule, committed before any temperature was read: `docs/plans/mixing-depth-reading.md` (32e156a). Tool `tools/mixing_depth.py` with self-tests, reviewed. Output `out/mixing-depth/` (not in git).
+
+**Step 1, runs with `ri_crit` 1 only: the pattern is there in all four groups.** Air minus sea surface, model minus ERA5, year 2, K:
+
+| | 60 m | 925 hPa | 850 hPa | 700 hPa | 2 m |
+|---|---|---|---|---|---|
+| L26 | +1.50 | +1.81 | −0.19 | −2.25 | +0.99 |
+| L30 | +1.59 | +1.75 | −0.47 | −2.55 | +1.16 |
+| L32 | +1.75 | +1.97 | −0.12 | −2.45 | +1.26 |
+| P5 (mean of 8) | +1.51 | +1.90 | −0.10 | −2.21 | +0.98 |
+| for comparison T42, step 0 (question 284) | +1.45 | +1.63 | −0.94 | −2.85 | +1.00 |
+| noise N of a pair (95 %, 11 runs) | 0.25 | 0.32 | 0.34 | 0.66 | – |
+
+- Trial on the unchanged runs: false alarms 1, 1, 0, 0 of 11; every height is used. No drift between the years (at most 0.07 K).
+- N in the half-years: May–October 0.25, 0.30, 0.34, 0.77; November–April 0.40, 0.53, 0.61, 1.02.
+- *Noted before step 2:* at 850 hPa the difference from ERA5 is smaller than the noise in three groups. There 20 % of it is next to nothing, so "yes" rests on the noise alone, and the share says little. The rule stays.
+
+**Step 2, `ri_crit` 0.25 minus 1: verdict "only below".** With less mixing the lowest air cools in every group; warming above is not shown. **Depth and strength of the mixing are not separated:** `ri_crit` sets both. Change, year 2, K (share of the difference from ERA5 that it takes away):
+
+| | 60 m | 925 hPa | 850 hPa | 700 hPa | 2 m |
+|---|---|---|---|---|---|
+| L26 | −0.78 (52 %) | −0.45 (25 %) | +0.27 | +0.33 (15 %) | −0.39 |
+| L30 | −0.85 (53 %) | −0.53 (30 %) | +0.19 | +0.43 (17 %) | −0.53 |
+| L32 | −0.89 (51 %) | −0.65 (33 %) | +0.07 | +0.08 (3 %) | −0.54 |
+| P5 (mean of 8) | −1.06 (70 %) | −0.78 (41 %) | −0.16 | −0.12 (−5 %) | −0.58 |
+| word, all four groups | **yes** | **yes** | undecided | undecided | beside |
+
+- **Below:** 60 m cools in each of the 11 pairs (−0.75 to −1.24 K, N 0.25). By group it does so in both half-years, beyond their noise, and in all four rows of latitude (rows have no noise of their own). At 60 m half or more of the warm error goes, at 2 m about 40 to 60 %.
+- **Above:** no change beyond the noise, and the signs differ (three single pairs up, P5 down). "Undecided", not "no".
+- *After the reading, not in the rule:* the eight P5 pairs give 700 hPa −0.12 ± 0.34 K (95 %, from their own spread). So there the warming is at most about +0.2 K, a tenth of the 2.2 K that are missing. The cold air above 1 km is then mostly not the other side of the mixing and needs its own cause (candidate 3 of question 284).
+- **Did the setting act?** Yes: mixed layer 1637–1735 → 831–903 m (partly by definition).
+- **Beside, no verdict:** humidity at 2 m +0.17 to +0.19 g/kg; latent heat −11 to −14 W m⁻² (the T42 model has 18 to 40 too much there). `ri_crit` 0.5 lies between in P5 (−0.63 K at 60 m) and in `v1` below (−0.43), but `v1` has +0.45 and +0.90 K above, more than any run with 0.25: one pair, other program.
+
+**What it means.** Mixing (depth and strength together) is a real part of the warm air near the sea at T21. The picture "warm air stirred down from above 1 km" is only half confirmed, because the air above does not answer clearly. It does not say that `ri_crit` should be changed: the same runs lost low cloud over 45–60° S (0.407 → 0.359, observed 0.599) and rain pattern (0.704 → 0.623; `docs/progress/P4.md`, L26). The size in today's T42 model is unknown (old exchange over the sea, 20 min step, clouds of that time).
+
 **Longwave, freeze before the one judging (branch `lw-dry-repair`, 345a810; three main checksums recomputed by the coordinator): accepted.** Self-test and rehearsal are owed first; both clean, the judging follows without another word.
 - Confirmed: the worker's four hardenings of the ladder step (tests that need the Rust key; a missed exact test; a part more than a third unjudged; rows without numbers).
 - Ruled before the judging: a missed addition is named but does not stop ladder step 2, which runs at one fixed CO₂ amount (E, 1600 → 3200 ppm in moist tropical air, is expected to be missed: +1.2 against 0.7). Exception: A, A′ or D missed on the Earth columns comes to the coordinator first.
