@@ -222,7 +222,7 @@ Cases `cases/bench/timestep/year_7.toml` and `twin_15.toml`, made from the gate'
 | read | from | says | does not say |
 |---|---|---|---|
 | **1. Net at the top**, 7.5 min, days 2221.5–2586.75, against gate years 2–6 | every step | the verdict of section 10 | which part of the model does it; whether a still shorter step would change it again |
-| **2. Fields**: longwave, sunlight, clear-sky, cloud effects by band, with the 1 W m⁻² rule; cover, water, vapour, rain, levels as information | 6-hourly maps, 5-day snapshots by level | where the change sits | errors come from five years only; with about 50 values some pass a limit by chance |
+| **2. Fields**: longwave, sunlight, clear-sky, cloud effects by band, with the 1 W m⁻² rule; cover, water, vapour, rain, levels as information | 6-hourly maps, 5-day snapshots by level | where the change sits | errors come from five years only, each from 73 snapshots, so they are upper estimates; net on the globe is judged by read 1 alone; in single regions the error of sunlight comes from its share of the clear-sky sunlight, because the snapshots, all at 00 UTC, see the sunlit half drift over the years; with about 50 values some pass a limit by chance |
 | **a. Showers** at 15 and 7.5 min, days 2200–2250, and the whole year at 7.5 | every step | whether the globe's showers too belong to the step; how often convective cloud exists | nothing on the radiation |
 | **b. Convective cloud's part** of longwave, sunlight and net: the model's call minus the call without that cloud; same days, both steps; the year at 7.5 | every step | how much of the balance hangs on the blinking cloud, and whether that part changes with the step | not what the model would do without that cloud: temperature, vapour and rain would answer |
 | **c. The same cloud from the 2 h mean rain**, minus the model's call | every step | the first push on the balance if the cloud followed the mean rain | **no climate and no proposal.** Convection does not feel the changed clouds here; in the column it answered strongly, and in one column stopped. 2 h is a test value, and the cloud numbers were tuned with the present cloud |
@@ -246,6 +246,19 @@ No result of d is a reason to change a default.
 
 Small departures from section 10: the window is 365.25 days, a model year like the gate's, not 365; the showers and clouds need no 15 min year.
 
-**Controls before the year** (each bit for bit): (i) all new keys off, 15 min, from the gate's cold start to day 5, against the gate's own fields and diagnostics of day 5 (its first saved row; asked were 2 days); (ii) from the gate's restart 2 days, new keys on against off; (iii) the same against the run of question 278 from that restart (saved every step, older frozen binary).
+**Controls before the year, done 2026-12-24** (`out/globe-step`, `tools/globe_step_year.py same`; the controls ran with the binary of 5eef70d):
+
+| control | compared | result |
+|---|---|---|
+| new keys on against off, 15 min, 2 days from the gate's restart | 1951 arrays (every step, restart), 192 rows of the table; the first four blocks of the physics memory apart | **the same bit for bit** |
+| new keys on against the run of question 278 (older frozen binary) | 1728 arrays of 9 output fields, 192 rows | **the same** |
+| all keys off, gate's case from its cold start, 5 days, against main's frozen binary of question 278 | 278 arrays with restart | **the same** |
+| the same against **the gate's own saved day 5** | 54 arrays | **different** (T by up to 2 K) |
+| the gate's **own old binary** (2026-12-17) against the gate's saved day 5 | 54 arrays | the same |
+
+- **So today's main no longer repeats the gate bit for bit.** Not an effect of this branch. Saved at every step, old and new binary agree after step 1; after step 2 they differ in the last digit of the saved single-precision numbers (1·10⁻⁷), then convection's switches make it grow. That is the size of round-off, not of a changed formula; which change did it was not looked for.
+  The ladder's tool knew it already ("made after a rebuild, so another course of the weather"). For the reading it means: the year is another course of the weather, which the error from the gate's five years covers. The twin at 15 min runs with the new binary.
+- **Review (medium): three findings.** Two on `same` (restarts of different steps compared; missing files passed over in silence): right, repaired. The third (error of longwave and sunlight taken from snapshots, too large): right in the matter, said beside the number now; its figures were not (0.40 and 0.73 in section 10 are the ranges of the five years, not ± errors).
+- Found while testing the tool on the gate itself: the drift of the sunlit half named in the table above.
 
 **Rules of the run**: at most 4 threads, up to 8 if the machine is otherwise idle; at most 23 h; stop below 10 GB free disk; end marker with the exit code. If it is cut or ends non-zero: stop and report. No second run after the result.

@@ -56,30 +56,47 @@ def cases():
 
 
 def same(a, b):
+    """Every array of the last output step both runs have, the restarts if both are of one step, and the shared rows of the table.
+    What is missing on one side is named, and it is said if no array of the state itself (t, q, ps or a restart) was among them."""
     a, b = pathlib.Path(a), pathlib.Path(b)
     bad, n = [], 0
-    for sub in ("fields", "restart"):
-        for f in sorted((a / sub).glob("*.npy")):
-            g = b / sub / f.name
-            if not g.exists():
-                continue
-            x, y = np.load(f), np.load(g)
-            if f.name == "physics_memory.npy" and x.size != y.size:
-                print("physics_memory: another size (blocks of the probe), not compared")
-                continue
-            n += 1
-            if x.tobytes() != y.tobytes():
-                bad.append(f"{sub}/{f.name}")
-    ta, tb = table(a, float), table(b, float)
-    steps = np.intersect1d(ta["step"], tb["step"])
+    names = [{f.name for f in (r / "fields").glob("*_[0-9]*.npy")} for r in (a, b)]
+    steps = [{x.rsplit("_", 1)[1] for x in s} for s in names]
+    both = steps[0] & steps[1]
+    here = [{x for x in s if x.rsplit("_", 1)[1] in both} for s in names]
+    pairs = [f"fields/{x}" for x in sorted(here[0] & here[1])]
+    kinds = [sorted({x.rsplit("_", 1)[0] for x in p - q}) for p, q in (here, here[::-1])]
+    print(f"{len(both)} shared output steps; fields only in the first run: {kinds[0] or 'none'}; only in the second: {kinds[1] or 'none'}")
+    at = [json.loads((r / "restart/restart.json").read_text())["scalars"]["steps"] if (r / "restart/restart.json").exists() else None for r in (a, b)]
+    state = {"t", "q", "ps"} <= {x.rsplit("_", 1)[0] for x in here[0] & here[1]}
+    if at[0] is not None and at[0] == at[1]:
+        x, y = ({f.name for f in (r / "restart").glob("*.npy")} for r in (a, b))
+        bad += [f"restart/{f}: only in one run" for f in sorted(x ^ y)]
+        pairs += [f"restart/{f}" for f in sorted(x & y)]
+        state = state or bool(x & y)
+    else:
+        print(f"restarts of different steps {at}: not compared")
+    for f in pairs:
+        x, y = np.load(a / f), np.load(b / f)
+        if f.endswith("physics_memory.npy") and x.size != y.size:
+            print("physics_memory: another size (blocks of the probe), not compared")
+            continue
+        n += 1
+        if x.tobytes() != y.tobytes():
+            bad.append(f)
+    ta, tb = table(a), table(b)
+    rows = np.intersect1d(ta["step"], tb["step"])
+    rows = rows[rows > 0]
     cols = [c for c in ta if c in tb]
+    print(f"columns in one table only: {sorted(set(ta) ^ set(tb)) or 'none'}")
     for c in cols:
-        x, y = (t[c][np.isin(t["step"], steps)] for t in (ta, tb))
+        x, y = (t[c][np.isin(t["step"], rows)] for t in (ta, tb))
         if not np.array_equal(x, y, equal_nan=True):
             bad.append(f"diagnostics: {c}")
-    print(f"{n} arrays and {len(steps)} rows of {len(cols)} columns compared: {'SAME' if not bad and n and len(steps) else 'DIFFERENT OR NOTHING COMPARED'}")
+    ok = bool(not bad and n and len(rows))
+    print(f"{n} arrays and {len(rows)} rows of {len(cols)} columns compared: {('SAME' if state else 'SAME, output only: no array of the state itself was compared') if ok else 'DIFFERENT' if bad else 'NOTHING COMPARED'}")
     print("\n".join(bad[:20]))
-    sys.exit(bool(bad) or not n or not len(steps))
+    sys.exit(not ok)
 
 
 def table(run, kind=float):
@@ -164,8 +181,23 @@ def snaps(run, name, per_day, a, b):
     return np.mean(out, 0)
 
 
+def error_of(n, single, clim, r, m):
+    """Error of field n over region m from the gate's single years. All snapshots are at 00 UTC and the model's solar day is not exactly
+    86400 s, so the sunlit half drifts over the years: away from the globe the sunlight is taken as a share of the clear-sky sunlight
+    of the same moment. For clear-sky sunlight itself nothing is known there."""
+    if n not in single:
+        return float("nan")
+    each = [mean(x, m) for x in single[n]]
+    if r == "globe" or n in ("olr", "olr_cs", "lw cloud effect", "clt", "clwvi", "precip"):
+        return spread_of_years(each)
+    if n in ("asr", "sw cloud effect"):
+        clear = [mean(x, m) for x in single["asr_cs"]]
+        return spread_of_years([a / b for a, b in zip(each, clear)]) * mean(clim["asr_cs"][0], m)
+    return float("nan")
+
+
 def fields(gate, year, reg):
-    print("\n## 2. Fields: mean of the 6-hourly maps, year (7.5 min) minus gate (15 min, years 2-6); error from the gate's single years (snapshots)")
+    print("\n## 2. Fields: mean of the 6-hourly maps, year (7.5 min) minus gate (15 min, years 2-6); error from the gate's single years.\nThese come from 73 snapshots each, all at one hour, so the error is an upper estimate: a verdict that is given holds, 'undecided' may be too careful")
     print("verdict only for radiation (1 W m-2); the limits of section 3 are written beside the rest")
     clim = {}
     for n in ("olr", "asr", "olr_cs", "asr_cs", "clt", "clwvi", "precip", "pw", "precip_conv", "precip_ls", "ts"):
@@ -183,10 +215,10 @@ def fields(gate, year, reg):
         print(f"\n{r}")
         for n in ("net", "olr", "asr", "olr_cs", "asr_cs", "lw cloud effect", "sw cloud effect", "clt", "clwvi", "pw", "precip", "precip_conv", "precip_ls", "ts"):
             g, y = (scale.get(n, 1) * mean(x, m) for x in clim[n])
-            e = scale.get(n, 1) * spread_of_years([mean(x, m) for x in single[n]]) if n in single else float("nan")
-            radiation = n in ("net", "olr", "asr", "olr_cs", "asr_cs") or n.endswith("effect")
+            e = scale.get(n, 1) * error_of(n, single, clim, r, m)
+            radiation = n in ("olr", "asr", "olr_cs", "asr_cs") or n.endswith("effect")
             lim = limit.get(n, 0) if limit.get(n, 0) is not None else abs(g) * {"clwvi": 0.05, "precip": 0.05, "pw": 0.02}[n]
-            word = verdict(y - g, e) if radiation else f"limit {lim:.3g}" if lim else ""
+            word = "error not known" if radiation and np.isnan(e) else verdict(y - g, e) if radiation else "(verdict: part 1)" if n == "net" and r == "globe" else f"limit {lim:.3g}" if lim else ""
             print(f"   {n:16s} {g:9.3f} -> {y:9.3f}   {y - g:+8.3f} ± {e:.3f}   {word}")
     sig = np.array(json.loads((gate / "meta.json").read_text())["sigma"])
     print("\nby level, globe and sea 20S-20N (5-day snapshots): change ± error of cloud cover, T [K], RH")
