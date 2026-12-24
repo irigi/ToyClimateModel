@@ -13037,8 +13037,8 @@ A bug, ordered by the coordinator: after a true continuation `moisture_budget.js
 - **Loaded only if they fit:** same processes, levels, latitudes, step and `start_day`, and exactly as many steps as lie between the start and the restart. Otherwise the run is **refused before anything is written**; the message gives both counts and the way out (a new `--out`, or move the file away).
   Refused, not begun anew, because a new beginning would overwrite the old part.
 - **Tests:** new `moisture_budget_continues`, T21, 1 + 1 day against 2 days, start after 6 hours: 84 steps in both. Limit 10⁻¹² of the largest value; **measured 0, every number the same**. A file with 30 of 36 steps is refused.
-- **A run without a restart is bit for bit as before:** the 2-day case against the program before, NFILES; and REGRESS.
-- **What to know:** a folder whose first run was itself started from a restart, later than the climatology's `start`, has a budget from its own first step. In such a new folder the program now warns that the earlier steps are missing. A continuation there is refused, because the file cannot cover what its `start_day` promises. The four vegetation runs of this kind are finished and were each written in one go.
+- **A run without a restart is bit for bit as before:** the 2-day T21 case against the program before, 151 files the same; `scripts/regress --only t42_earth_default`, which has the budget on, 498 files the same as the anchor. `scripts/check`: OK (556 passed). `/code-review` low: no important findings.
+- **What to know:** a folder whose first run was itself started from a restart, later than the climatology's `start`, has a budget from its own first step. In such a new folder the program now warns that the earlier steps are missing. A continuation there is refused, because the file cannot cover what its `start_day` promises. The five vegetation runs of this kind (`out/pv`) are finished, and each budget holds every step of its folder.
 
 **In plain words.** A run that is stopped and continued now keeps its whole moisture budget. If the old file does not fit, the program says so and touches nothing.
 
