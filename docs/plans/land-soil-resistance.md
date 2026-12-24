@@ -2,7 +2,7 @@
 
 Branch `land-soil-resistance`, 2026-12-24. Owner's ruling (question 239): a resistance for wet land, "judged only on
 bare and sparsely covered ground. The plants' part waits for the vegetation work and is recorded as such."
-Nothing is built. No run of the model, no fit. The new form has not been computed on any drying event.
+*State of 2026-12-24, evening:* built behind the key, off by default, and tested on the column: **not passed (undecided)**, section 13. No 3-D run, no fit.
 
 ## 1. The answer first
 - **Over a year the scheme will do next to nothing to the evaporation of bare ground.** Bare ground is mostly dry, and dry
@@ -249,3 +249,54 @@ north of 50° N apart. All cells: land ≥ 0.99, no Antarctica.
 - **A fault found on the first start of D, before it printed any number, and mended:** dew was decided by the skin at the *start* of the step. When the sun turned dew into evaporation
   within a step, an empty store lost water like a wet surface (m = −0.002 mm; the assertion of B stopped the run). Dew is now decided by the sign of the flux. No constant changed.
   B's own scenarios had not caught it; test `b_dew_is_decided_by_the_flux` does (it fails with the old rule).
+
+## 13. Result of the column stage (2026-12-24, judged once)
+**Verdict: undecided, which counts as not passed. The owner decides.** The control D0 missed, so by the rule D says nothing about the soil.
+
+| part | result | limit | |
+|---|---|---|---|
+| A off | see `docs/progress.md`, entry (land-soil-resistance, 3) | bitwise | |
+| B budgets | ≤ 1.1·10⁻⁹ W m⁻², ≤ 6·10⁻¹⁷ kg m⁻² s⁻¹; 15 min against 1 h 0.0–0.24 % | 10⁻⁶, 10⁻⁹, 2 % | pass, after the mended fault of section 12 |
+| C1 | all ten days within 0.005 mm | 0.05 | pass |
+| C2 | largest difference 0.0025 (0.027 with the model's own C_H) | 0.03 | pass |
+| C3 | exact | | pass |
+| C4 | 0.1 % | 2 % | pass |
+| D0 day 1 held wet | 7.99 / 4.28 mm = 1.87 | 0.80–1.20 | **missed** |
+| D1 days 1–6 | 15.09 / 12.00 = 1.26 ± 0.07 | 0.83–1.17 | **missed** |
+| D2 days 1–2 | 9.61 / 6.45 = 1.49 ± 0.07 | 0.83–1.17 | **missed** |
+| D3 days 5–6 | 1.77 / 2.56 = 0.69 ± 0.10 | 0.71–1.40 | **missed**, by less than its error |
+| D4 daily rms | 1.26 mm against 2.14 of today's bucket | not above | met |
+| E dry land | 1.000 against 1.000, no runoff | −0.02 | pass |
+
+*Afterwards, changes nothing in the verdict:* FAO-56's reference evaporation on the same first days, from the same weather, is 6.0 mm. A wet bare soil should give about 1.05 times that
+(Example 31), 6.3 mm; the model held wet gives 8.0, the lysimeters 4.3. So two things meet: the model's wet surface evaporates about a quarter more than FAO's, and the real soil was no
+longer fully wet on day 1. The second means that D0 was not a clean control; the choice was mine. The formula longwave is also 18 W m⁻² too high against the measured values.
+
+## 14. Why did D0 miss? One diagnosis, list and limits fixed before it (2026-12-24, ordered by the coordinator)
+D1–D4 are not run again; scheme and constants stay. **Seen before this list was written:** a quick FAO-56 reference evaporation of the 11 first days (mean 6.0 mm, section 13), so the
+answer to question 1 is roughly known to me. The rest is not computed yet.
+Gap to explain, means over the 11 wettings: 7.99 (model, held wet) − 4.28 (lysimeters) = **3.71 mm** on day 1.
+
+**1. Which side is off?** R = 1.20 · ET_o, FAO-56's upper limit K_c max for a wet bare soil (Example 31), ET_o by eq. 6 from the same weather.
+- model / R > 1.2: the model's wet rate is too high. Between 0.8 and 1.2: it is not.
+- lysimeter / R < 0.8: the lysimeter's surface was not at the potential rate on day 1.
+- Shares of the gap: (model − R) and (R − lysimeter).
+- When in the day: lysimeter over model for 6–10, 10–14, 14–18 h and the night. A share that falls through the day means that the surface dries on day 1.
+
+**2–4. The model's wet rate with one term replaced at a time** (soil held wet, everything else as in D0):
+| term | replaced by | source |
+|---|---|---|
+| net radiation | the model's own, moved to the measured net radiation (events that have it only) | lysimeter files |
+| longwave | formula values less the measured bias, 18.2 W m⁻² | section 12 |
+| albedo | median of the measured first days after a wetting | lysimeter files |
+| z₀ 4 mm (the test's value; not the land default of 0.1 m) | 1 mm and 10 mm; beside them the default 0.1 m | Meier et al. (2022): bare soil 0.01–10 mm, "frequently around" 1 mm; 10 mm in CLM5 |
+| z₀h = 0.1 z₀ | z₀ exp(−0.13 (u* z₀/ν)^0.45) | Zeng & Dickinson (1998) as in Meier et al. eq. 14 |
+| gustiness 1 m/s | none, the wind is measured | — |
+| stability | neutral C_H | — |
+| history | held wet from day 1 only, not since the start | — |
+
+No roughness of this site's bare soil was found in an opened paper: Colaizzi et al. (2004), on these lysimeters, assume z₀h = 0.1 z₀ (abstract read; the paper is refused to scripts).
+Wind and air are measured at 2 m, the height used. Day 1 is 0–24 h local time; water falling on it and the driver column's energy balance are printed.
+
+**Reading.** One side or one term is **the main one** if it explains at least half of the gap (1.86 mm); it **counts** from a fifth (0.74 mm); else minor. None at half: "none stands out".
+A main term in the exchange (roughness, z₀h, gustiness, stability) would be a finding for the owner's list, not a repair.
