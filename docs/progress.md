@@ -11841,6 +11841,7 @@ Weak points, stated: the truth is assumed to lie between the two satellite produ
 
 **Known property of the present exchange law:** Louis' stability function is steep in calm, slightly stable air over water (sea about 0.3 K colder than the air): the largest jump of C_H falls only to 0.604 when a step of 0.033 K is halved, and to 0.50 with finer steps. Continuous, but steep. *Correction:* the coordinator had written to the owner "over slightly warmer water"; it is the other sign.
 **The reading of #65,** written before it is made: script and tables of 56bd08d, runs and windows as fixed in entry (28), one call each, no other choice.
+Windows in days, from the stored configurations: #65 2556.75–2922; today's clouds 2191.5–2556.75. One year each.
 
 ## Open questions for the owner
 
