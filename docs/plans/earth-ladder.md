@@ -17,10 +17,12 @@ compared with the step before it. If the radiation does not pass, the owner is a
 
 ## 2. Runs
 Same case, start (`out/q56/t42_gate_x81/restart`), output and stations as step 0. **Two model years: year 7 is discarded, year 8 is read** (as for #65).
-4 threads, frozen binary with its checksum, once. No second run and no other choice after the result. Exit code other than 0, or a run cut: stop, tell the owner.
+4 threads, once. **Binary:** each step has its own release build, frozen; its commit and checksum are written here before the start, with the proof that with the keys of this step off it gives the step before
+bitwise (short run or `scripts/regress`). No second run and no other choice after the result. Exit code other than 0, or a run cut: stop, tell the owner.
 
 **What counts as a difference:** a change larger than the range (largest minus smallest) of the gate's years 2–6 of the same quantity, where saved, otherwise "range
-not known". The range of each row is computed and committed before the run ends. Step 0 is itself year 7 of the same model.
+not known". (Two single years of the same climate differ by more than such a range in about one row of ten.) So: beyond one range **"marginal"**, beyond two ranges **a finding**. A row predicted
+beforehand (section 4) is a finding beyond one range already. The land's soil water and snow have had one year to settle, not equilibrium. The range of each row is computed and committed before the run ends. Step 0 is itself year 7 of the same model.
 
 ## 3. Reading sheet, the same at every step
 **A. Must hold (a miss stops the ladder):** exit 0; no abort, no non-finite value; energy closure of the air ≤ 0.5 W m⁻² and water closure as in the P5
@@ -34,10 +36,10 @@ range; snow and ice cover. The rows of P4 and P5 are printed with "not to be rea
 1. The surface's heat split into warmth and vapour: open sea, land, globe; sea by the latitude bands of `tools/surface_heat_split.py`; evaporative fraction of land.
 2. The air's heat budget in four numbers, beside Stephens et al. (2012).
 3. Rain: globe, sea, all land, driest class below 60°, India in June to August; convective share; ratios to GPCP. Runoff share of land rain.
-4. Humidity: the rainless-day measure of question 142; the air over the open sea at 10 m and 850 hPa, its temperature at 850 hPa.
+4. Humidity: the rainless-day measure of question 142; the air over the open sea at 10 m and 850 hPa, its temperature at 850 hPa; over the open sea also the air–sea temperature difference and the mean 10 m wind.
 5. Shape: zonal and map correlation of rain, position of the rain belt, jets.
 6. **Net heat flux into the sea, globe and 10° bands:** what a coupled Earth would do next.
-7. Storms, step 1 only: tropical storm counts and strongest winds, as information. The heat per drag in strong wind halves, so counts of the frozen Earth do not carry over.
+7. Storms, step 1 only: tropical storm counts and the largest 10 m wind of the year, as information. The heat per drag in strong wind halves, so counts of the frozen Earth do not carry over.
 
 **No step passes or fails as a whole.** The sheet says what changed, by how much, whether beyond the range, and toward or away from the observations. Whether anything is
 switched on is the owner's decision.
@@ -56,6 +58,13 @@ Real change of the globe's rain ΔP = year 8 of step 1 − step 0. With r = ΔP 
 | < 0 | the opposite of the prediction |
 
 If |ΔP| is within the range of years 2–6: "no change beyond the year-to-year range", whatever r is. The same reading for the latent heat of the open sea (−12.3 W m⁻²).
+
+**Net heat into the sea, the same r:** latent −12.3 and sensible +0.5 give **+11.8 W m⁻² over the open sea, +6.6 as a mean over the globe** (open sea is 0.559 of it), coastal water left out. This is the most
+consequential number of the step: on a prescribed sea surface the heat only shows in the budget; **a coupled Earth with this option would warm until it is paid back, so the option could not be switched on there without a new tuning.**
+
+**What explains r,** over the open sea: the change of evaporation at the old air (the prediction) and the part from the changed air, split into 10 m humidity, air–sea temperature difference and 10 m wind, by putting the new air's terms one by one into the new law.
+**Water:** change of global rain against change of global evaporation, sea and land apart.
+**Warmth (row C2), expected:** less condensation in the air with the same loss by radiation must be met by more sensible heat, or the air cools and radiates less. Which of the two happens is stated; no number is predicted.
 **Expected by the coordinator:** r between 0.25 and 0.75, because drier, unchanged sea air raises evaporation again. An expectation, no limit.
 
 ## 5. The rain rule at steps 3a and 3b
@@ -66,3 +75,4 @@ The construction of "Question 142 (ii)" (docs/progress.md) stays word for word; 
 - If E is smaller than twice the chance error of the difference, there is nothing left to judge: "not judgeable on this control".
 Three years as before, year 7 discarded, years 8 and 9 read, with the record |ln(rain / GPCP)| beside the verdict. Step 2 gets the same years 8 and 9 as control. The numbers are written down before
 the runs of step 3 start.
+If the radiation does not pass, there is no step 2; then, and only on the owner's word, the rain forms are judged on step 1 by this same construction.
