@@ -12739,7 +12739,22 @@ The clouds of these showers blink on and off with them. How the clouds would loo
 - Frame: one extra computed class per interval for the strongest vapour lines, only in intervals without CO₂ classes, at most 44 terms; change and gate written first (part 4 by vapour group on the practice columns, every earlier gate row and parts 1–3 still met); at most two fit rounds; gate missed: the judging follows on the form as it then is; the verdict's first lines carry the full count of changes made after seeing errors.
 - The freeze of 345a810 is kept as a record, not used. The gate goes to the advisor before anything is computed.
 
+## 2026-12-24 (vegetation-tuning-reading) — Vegetation, land evaporation and the tuning: plants have no resistance in plan or code; vegetation makes the land evaporate more (question 290; branch `vegetation-tuning-reading`)
+
+A reading: code, records, saved output, papers. Nothing built or run; steps 8–10 stay paused. All of it: `docs/plans/vegetation-tuning-reading.md`; tool `tools/vegetation_evaporation.py`.
+
+- **Plan and code have no resistance of plants to evaporation.** The cover sets albedo, snow cover, roughness and the size of the water store.
+- **With vegetation on, latent heat over pure land rises 62 → 73 W m⁻²** (X-BASE 39), rain 89 → 101 (GPCP 62). The evaporative fraction cannot be given: those runs did not save sensible heat.
+- **Smallest published form:** r_a/(r_a + r_s) on Manabe's bucket (Milly & Shmakin 2002, eq. 25); one value for all plants, 67 s/m, fitted there to river runoff. By hand it takes 20 to 45 % off a wet surface at 10 to 20 °C, land of today to forest. What is left of that over a year is not known, because the soil re-wets.
+- **Held map:** maps can be read today; holding one needs a trick (`years` longer than the run) or a small new switch. The map file does not exist. From the code, not tried.
+- **What a tuning would feel** (records, the model's own map): net balance +2.6 W m⁻², cloud effect on sunlight −2.0, global rain 3.42–3.44 mm/day against the filter's upper limit 3.4.
+- The four ways (without vegetation; held map; responding; resistance first) stand side by side in the plan, facts only. **The choice is the owner's.**
+
+**In plain words.** In our model plants drink from a deeper store but never close their pores. So a green Earth evaporates even more than our bare one, and the bare one already evaporates too much. A simple published brake exists. How much it would help over a whole year, we do not know yet.
+
 ## Open questions for the owner
+
+290. **What does the vegetation plan do about land evaporation, and could the tuning use a held vegetation map?** (for the owner, through the coordinator; entry "2026-12-24 (vegetation-tuning-reading)".) Read: no plant resistance planned or built; vegetation raises land evaporation, away from the reference; four ways set side by side in `docs/plans/vegetation-tuning-reading.md`, section 4, without a recommendation. *Open:* which way.
 
 288. **The model's air has 1 % less mass than the Earth's: mean surface pressure 975 hPa, ERA5 986** (open; found in question 284, 2026-12-24; nothing changed).
      **Decided 2026-12-24 (owner, through the advisor; entry (52)): (a), correct the description in SPEC.md, no number changed; own PR, merged after the owner's yes to the merger session.** The pressure itself goes on the list for the tuning.
