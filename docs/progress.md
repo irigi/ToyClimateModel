@@ -12943,6 +12943,13 @@ The smooth-snow year runs now, on top of step 1, still "not passed" by its own r
 - *Known beforehand:* open land north of 50° N differs by 3.8 W m⁻² between equal years, so one year can hardly place it; the ice sheets it can. Summit differs by 12 W m⁻² between equal years and says little.
 - #177 merged (533b443), #178 (head 8e2fa63) ordered.
 
+**Longwave, diagnosis (lw-dry-repair 0965846, plan 10.21 and 10.22; rule fixed before the look): "ELSEWHERE", the continuum alone does not carry the miss.** Stopped as the owner's term 2 says; asked of the advisor as DECISION, nothing runs until then.
+- With the source's continuum put in, the flux to the ground moves from +5.2 to +7.9 W m⁻² at 3–5 kg m⁻² and from +7.7 to −3.6 above 40. The fitted vapour lines and the fitted continuum balance each other's faults: lines too strong at 350–580 cm⁻¹, continuum too strong and lines too weak at 980–1250. So it is all water vapour, not one part of it.
+- Two versions of the published continuum differ in this flux by 5.8 W m⁻² above 40 kg m⁻²; the row's limit is 2.08.
+- P3 criterion 2: in the 12 hot, wet columns the form is 3 W m⁻² from line by line, RRTMG 34. The miss reported this evening is there mostly the reference's; the criterion stays as written.
+- Draft: all vapour absorption computed, nothing fitted, 54 to 63 terms in place of 42.
+- Fault of our line-by-line reference: no self-broadening above 100 hPa; outgoing radiation up to 1.7 W m⁻² too high in very hot, wet columns, at the ground under 0.02. The verdict's four rows are not affected.
+
 ## 2026-12-24 (vegetation-tuning-reading) — Vegetation, land evaporation and the tuning: plants have no resistance in plan or code; vegetation makes the land evaporate more (question 290; branch `vegetation-tuning-reading`)
 
 A reading: code, records, saved output, papers. Nothing built or run; steps 8–10 stay paused. All of it: `docs/plans/vegetation-tuning-reading.md`; tool `tools/vegetation_evaporation.py`.
