@@ -511,7 +511,8 @@ pub fn from_config(cfg: &Config) -> Result<Primitive, String> {
         None => None,
     };
     let sponge = cfg.dynamics.as_ref().and_then(|d| d.sponge.as_ref());
-    let env = crate::physics::RadiationEnv::from_system(cfg.system.as_ref())?;
+    let env = crate::physics::RadiationEnv::from_system(cfg.system.as_ref())?
+        .with_step(cfg.dt.seconds());
     let physics = match &cfg.physics {
         Some(pc) => {
             crate::physics::check_exchange(pc, &planet, &levels.full)?;

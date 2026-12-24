@@ -9,6 +9,24 @@ use crate::model::Model;
 use serde_json::json;
 use std::path::Path;
 
+/// One block of [`crate::climatology::step_stats`]: `block_<last step>.npy`
+/// (`[field][lat][lon]`, float32) and `.json` with the names, the last step and the steps in it.
+pub fn write_step_block(
+    s: &crate::climatology::step_stats::StepStats,
+    b: &crate::climatology::step_stats::Block,
+    dir: &Path,
+    grid: &crate::grid::GaussianGrid,
+) -> std::io::Result<()> {
+    std::fs::create_dir_all(dir)?;
+    let names = s.names();
+    let shape = [names.len(), grid.nlat, grid.nlon];
+    let stem = format!("block_{:08}", b.last_step);
+    super::npy::write(&dir.join(format!("{stem}.npy")), &b.data, &shape)
+        .map_err(std::io::Error::other)?;
+    let about = json!({"names": names, "last_step": b.last_step, "steps": b.steps});
+    std::fs::write(dir.join(format!("{stem}.json")), about.to_string())
+}
+
 pub fn write(c: &Climatology, dir: &Path, nlon: usize) -> std::io::Result<()> {
     std::fs::create_dir_all(dir)?;
     let n = c.count.max(1) as f64;

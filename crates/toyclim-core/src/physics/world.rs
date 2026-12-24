@@ -428,6 +428,7 @@ pub fn build_world(
             }
             ts.clouds = diagnostic.as_ref().map(|d| d.1.clone());
             ts.cre_split = diagnostic.as_ref().is_some_and(|d| d.0.cre_split);
+            ts.conv_probe = diagnostic.as_ref().is_some_and(|d| d.0.conv_probe > 0.0);
             if let Some(v) = p.get("interval") {
                 // radiation called at an interval (radiation/held.rs); off by default
                 let d: crate::config::Duration = v
@@ -438,6 +439,9 @@ pub fn build_world(
                 ts.interval = d.seconds();
                 if ts.interval < 0.0 {
                     return Err("[radiation] interval must not be negative".into());
+                }
+                if ts.interval > 0.0 && ts.conv_probe {
+                    return Err("[clouds] conv_probe needs radiation at every step".into());
                 }
             }
             schemes.push(Box::new(ts));
@@ -518,6 +522,7 @@ pub fn build_world(
                     "keep_lowest",
                     "bl_trigger_rh",
                     "release_cape",
+                    "exit_probe",
                 ],
             )?;
             let cond = moisture.ok_or("convection \"sbm\" needs a [moisture] block")?;

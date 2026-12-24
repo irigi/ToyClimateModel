@@ -183,7 +183,7 @@ Paths under `crates/toyclim-core/src`. "Per step" = the result over a day depend
 Per second or implicit, so not on the list: horizontal diffusion (`spectral/ops.rs` 33–43), sponge (`physics/damping.rs` 54), the convection's time scale.
 The last three rows cannot be tested in a column.
 
-## 10. Design of the 3-D reading (not run, needs an order)
+## 10. Design of the 3-D reading (ordered by the coordinator on 2026-12-24 as written; limits frozen then)
 **Question.** Does the globe's balance at the top change between 15 and 7.5 min by an amount that matters for the tuning?
 
 **Run.** One, T42, the case of the gate (`cases/bench/q56/t42_earth_default.toml`) with `dt = "7.5min"`, nothing else changed; start from the restart of `out/q56/t42_gate_x81` (read only), converted by `tools/restart_regrid.py --dt-src 15min --dt-dst 7.5min` (keeps the calendar). 30 days thrown away, then 365 read, against years 2–6 of the gate at 15 min.
@@ -209,3 +209,43 @@ Longwave and sunlight are judged apart with the 1 W m⁻² rule too: in S4 they 
 **Cost** (3 threads, from the runs of question 278 at 7.5 min: 20 days 21 min, 65 days 53 min; crowded machine 65 days 3 h 40): 395 days at 7.5 min = **5.5 to 7 h, on a crowded machine up to 22 h**; twin of 60 days about 0.5 h, control minutes.
 
 **Known gap.** Two steps show a difference, not convergence. A third, 3.75 min, would cost 11 to 14 h; to be decided after the first. And 7.5 min has the same blinking clouds (8c, point 4), so a "does not matter" would not say that the clouds are right.
+
+## 11. The ordered run: additions, and how they are read (written before any number)
+Ordered additions: output only, the state must stay the same bit for bit. Three new keys, all off by default, for any planet:
+- `[climatology] step_stats`: from **every step**, in blocks of 5 days, per cell: share of steps with convective rain, share with convective cloud, showers begun, showers ended by length (1, 2, 3–4, 5–8, 9 or more steps), and plain means of chosen fields.
+- `[clouds] conv_probe = "2h"`: the cloud scheme diagnoses each column twice more, without convective cloud and with the convective cloud made from a running mean of the convective rain (memory 2 h, last known top), and the radiation is solved once more for each. Nothing goes back into the model.
+  The older `cre_split` already gives a call without the convective cloud, but with the cloud water of the full cloud in low layers; the new call is exact there. Both are written.
+- `[convection] exit_probe`: which test stopped the convection, in the order of the code: no buoyancy; P_q ≤ 0 (no rain); P_T ≤ 0 (no warming); humidity trigger; or it ran.
+
+Cases `cases/bench/timestep/year_7.toml` and `twin_15.toml`, made from the gate's case; tool `tools/globe_step_year.py`. Start: the gate's restart (day 2191.5), for 7.5 min converted as in question 278.
+
+| read | from | says | does not say |
+|---|---|---|---|
+| **1. Net at the top**, 7.5 min, days 2221.5–2586.75, against gate years 2–6 | every step | the verdict of section 10 | which part of the model does it; whether a still shorter step would change it again |
+| **2. Fields**: longwave, sunlight, clear-sky, cloud effects by band, with the 1 W m⁻² rule; cover, water, vapour, rain, levels as information | 6-hourly maps, 5-day snapshots by level | where the change sits | errors come from five years only; with about 50 values some pass a limit by chance |
+| **a. Showers** at 15 and 7.5 min, days 2200–2250, and the whole year at 7.5 | every step | whether the globe's showers too belong to the step; how often convective cloud exists | nothing on the radiation |
+| **b. Convective cloud's part** of longwave, sunlight and net: the model's call minus the call without that cloud; same days, both steps; the year at 7.5 | every step | how much of the balance hangs on the blinking cloud, and whether that part changes with the step | not what the model would do without that cloud: temperature, vapour and rain would answer |
+| **c. The same cloud from the 2 h mean rain**, minus the model's call | every step | the first push on the balance if the cloud followed the mean rain | **no climate and no proposal.** Convection does not feel the changed clouds here; in the column it answered strongly, and in one column stopped. 2 h is a test value, and the cloud numbers were tuned with the present cloud |
+| **d. Which test stops the convection**: share of all steps, and of the stops | every step | see below | only the first test that fails is counted: a column stopped by "no rain" may fail the trigger too. Not what would happen without a test |
+
+b and c are differences between calls on the same air in the same step, so weather does not blur them; the error is twice the standard error over the 5-day blocks (10 for the pair). They have no pass or fail; more than 1 W m⁻² on the globe is called "as large as the limit of section 3".
+The pair's two runs drift apart within days, so for a to d 50 days show the size, not small differences; the seasons outside December to February are covered at 7.5 min only.
+
+**Reading of d.** A *stop* is a step without convection whose own leapfrog chain had it two steps before. The step right after a shower does not serve: its physics starts from the level before the rain and has not seen it. "Mostly" = more than half of the stops over the tropical sea, at both step lengths; otherwise "mixed".
+
+| the stops are mostly by | question 278 (showers of one step) | question 287 (cloud from one step's rain) | question 289 (two switches) |
+|---|---|---|---|
+| **humidity trigger** | the column's cause is at work on the globe too | the cloud blinks because of the trigger; a mean over the rain would treat the result, not the cause | switch A stops the showers; mixing without rain at P_q ≤ 0 would not act in these pauses |
+| **no rain (P_q ≤ 0)** | the globe's showers end otherwise than the column's: the drying used up the rain | the cloud ends with the rain as the scheme is built | switch B stops them; Frierson's mixing without rain would act just here |
+| **no buoyancy** | the shower used up its own instability, as the published scheme also would | as before | neither switch |
+| **no warming (P_T ≤ 0)** | the frozen criterion `deep_requires_pt` stops them | as before | neither A nor B; Frierson's own criterion |
+| **mixed** | no single cause on the globe | – | the two switches must be judged region by region |
+
+The share over **all** steps answers another thing: what keeps convection off where it is off. Much "no buoyancy" there is normal (cold and dry regions) and says nothing about the showers. Much "no rain" over the subtropical sea would fit the missing cumulus clouds (switch B), but would not prove it.
+No result of d is a reason to change a default.
+
+Small departures from section 10: the window is 365.25 days, a model year like the gate's, not 365; the showers and clouds need no 15 min year.
+
+**Controls before the year** (each bit for bit): (i) all new keys off, 15 min, from the gate's cold start to day 5, against the gate's own fields and diagnostics of day 5 (its first saved row; asked were 2 days); (ii) from the gate's restart 2 days, new keys on against off; (iii) the same against the run of question 278 from that restart (saved every step, older frozen binary).
+
+**Rules of the run**: at most 4 threads, up to 8 if the machine is otherwise idle; at most 23 h; stop below 10 GB free disk; end marker with the exit code. If it is cut or ends non-zero: stop and report. No second run after the result.

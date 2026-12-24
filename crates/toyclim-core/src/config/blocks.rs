@@ -658,6 +658,21 @@ pub struct ClimatologyConfig {
     /// (`climatology::energy_flux`; diagnostic only, absent = off).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub energy_flux: Option<EnergyFluxConfig>,
+    /// Showers and time means from every step, from the first step of the run on, in blocks
+    /// (`climatology::step_stats`; diagnostic only, absent = off).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub step_stats: Option<StepStatsConfig>,
+}
+
+/// `[climatology] step_stats = { every = "5day", means = ["olr"] }`.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct StepStatsConfig {
+    /// Length of a block (multiple of dt).
+    pub every: Duration,
+    /// 2-D fields whose means over every step are kept beside the showers.
+    #[serde(default)]
+    pub means: Vec<String>,
 }
 
 /// `[climatology] energy_flux = { pressures_hpa = [400, 500, 600] }`.

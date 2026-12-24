@@ -55,6 +55,8 @@ pub struct RadiationEnv {
     pub spectrum: radiation::spectrum::Spectrum,
     /// CO₂ volume mixing ratio \[ppm\].
     pub co2_ppm: f64,
+    /// Interval between two physics calls \[s\] (the model step), where a scheme needs it.
+    pub step: f64,
 }
 
 impl Default for RadiationEnv {
@@ -63,6 +65,7 @@ impl Default for RadiationEnv {
         RadiationEnv {
             spectrum: radiation::spectrum::Spectrum::Blackbody(5772.0),
             co2_ppm: 400.0,
+            step: 0.0,
         }
     }
 }
@@ -84,7 +87,13 @@ impl RadiationEnv {
                 .composition
                 .as_ref()
                 .map_or(d.co2_ppm, |c| c.get("CO2").copied().unwrap_or(0.0) * 1e6),
+            step: d.step,
         })
+    }
+
+    /// The same with the model step \[s\].
+    pub fn with_step(self, step: f64) -> Self {
+        RadiationEnv { step, ..self }
     }
 }
 
