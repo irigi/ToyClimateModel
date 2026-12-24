@@ -56,6 +56,46 @@ def test_same_law_as_the_reference_tool():
     assert (new[1] < now[1]).all() and np.allclose(new[2], now[2], rtol=0) and (abs(new[0]) < abs(now[0])).all()
 
 
+def tables(gap=0.0, offset=0.0):
+    """A run of ten days that continues another; its first row is half a day after its start. Rain 3 a day, evaporation 2."""
+    t0, t1 = np.arange(0, 101.0, 5), np.concatenate([[100.5], np.arange(101.0, 111)])
+    f = lambda t, o=0.0: {"time_s": t * 86400, "cum_precip": 3 * t + o, "cum_evap": 2 * t + o}  # noqa: E731
+    return f(t0 - gap), f(t1, offset)
+
+
+def test_window_starts_before_the_first_row():
+    before, run = tables()
+    a, b = ls.running(run, 100.0, before), ls.running(run, 110.0)
+    assert np.isclose((b["cum_precip"] - a["cum_precip"]) / 10, 3) and np.isclose((b["cum_evap"] - a["cum_evap"]) / 10, 2)
+    lost = (np.interp(110, run["time_s"] / 86400, run["cum_precip"]) - np.interp(100, run["time_s"] / 86400, run["cum_precip"])) / 10
+    assert np.isclose(lost, 2.85)  # the fault of the first version: half a day gone, still divided by the whole window
+    assert np.isclose(ls.running(run, 103.25)["cum_precip"], 3 * 103.25)
+
+
+def test_no_silent_extrapolation():
+    ok = tables()
+    for run, day, before in ((ok[1], 100.0, None), (ok[1], 110.1, ok[0]), (ok[1], 99.0, ok[0]), (ok[1], 100.0, tables(gap=1.0)[0]),
+                             (tables(offset=-300.0)[1], 100.0, ok[0]), (tables(offset=5.0)[1], 100.0, ok[0])):
+        try:
+            ls.running(run, day, before)
+        except SystemExit:
+            continue
+        raise AssertionError("not refused")
+
+
+def test_control_year():
+    """totals() itself on the saved control: 3.3989 mm/day of rain, not 3.3947 (first half day lost). Parts of the sea's heat add up."""
+    p = ls.ROOT / "out/q141/year"
+    if not p.exists():
+        return print("   control year not here, skipped")
+    r = ls.Run(p)
+    t, h = ls.totals(r), ls.heat(r)
+    for k, v in (("rain globe", 3.39893), ("evaporation globe", 3.39919), ("net top", 2.66182), ("net surface", 2.65963)):
+        assert abs(t[k] - v) < 2e-5 * max(1, abs(v)), (k, t[k])
+    assert abs(h["SW sea"] + h["LW sea"] + h["melt sea"] - h["LE sea"] - h["H sea"] - h["net sea"]) < 1e-6
+    assert abs(h["SW sea"] / ls.gm(r.get("rsds"), ls.shs.classes(r.name)["sea"]) - 0.93) < 0.04  # the sea keeps most of the sunlight
+
+
 if __name__ == "__main__":
     for n, f in list(globals().items()):
         if n.startswith("test_"):

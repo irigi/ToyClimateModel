@@ -120,10 +120,31 @@ def month(step):
 
 
 # ---- rows ---------------------------------------------------------------------------------------------------------------
+def running(diag, day, before=None):
+    """{column: running total at `day`}, linear between the rows of the table. A run writes no row at its start; a day before the
+    first row is therefore taken from the last row of the run it continues, `before`, which must be that very day. The totals must
+    carry on: rain and evaporation between the two at 0.5 to 2 times their rate over the next row. Nothing is extrapolated."""
+    t = diag["time_s"] / 86400
+    if t[0] <= day <= t[-1]:
+        return {k: float(np.interp(day, t, v)) for k, v in diag.items()}
+    if day > t[-1] or before is None:
+        raise SystemExit(f"day {day} is outside the table, {t[0]}-{t[-1]}")
+    last = before["time_s"][-1] / 86400
+    if abs(last - day) > 1e-6:
+        raise SystemExit(f"the preceding run ends on day {last}, the window starts on day {day}")
+    for k in ("cum_precip", "cum_evap"):
+        first, then = (diag[k][0] - before[k][-1]) / (t[0] - day), (diag[k][1] - diag[k][0]) / (t[1] - t[0])
+        if not 0.5 * then <= first <= 2 * then:
+            raise SystemExit(f"{k} does not carry on from the preceding run: {first} a day, then {then}")
+    return {k: float(v[-1]) for k, v in before.items()}
+
+
 def totals(r):
-    """Global means of every step over the window, from the running totals."""
-    t, area = r.diag["time_s"] / 86400, 4 * np.pi * r.meta["planet"]["radius"] ** 2
-    f = lambda n: (np.interp(r.t1, t, r.diag[n]) - np.interp(r.t0, t, r.diag[n])) / ((r.t1 - r.t0) * 86400) / area  # noqa: E731
+    """Global means of every step over the window, from the running totals. Every run of the ladder continues the gate."""
+    before = None if r.path == GATE else sc.load(GATE)[3]
+    a, b = running(r.diag, r.t0, before), running(r.diag, r.t1)
+    area = 4 * np.pi * r.meta["planet"]["radius"] ** 2
+    f = lambda n: (b[n] - a[n]) / ((r.t1 - r.t0) * 86400) / area  # noqa: E731
     return {"rain globe": f("cum_precip") * 86400, "evaporation globe": f("cum_evap") * 86400, "net top": f("cum_toa_net"),
             "net surface": f("cum_sfc_net"), "runoff": f("cum_runoff") * 86400}
 
@@ -257,7 +278,9 @@ def heat(r):
     d["EF land"] = d["LE land"] / (d["LE land"] + d["H land"])
     up = r.get("rlus") - r.get("rlds")
     d["air longwave"] = gm(r.get("olr")) - gm(up)
-    d["air sunlight"] = gm(r.get("asr")) - gm(r.get("sfc_net") + h + e + up)
+    sun = r.get("sfc_net") + h + e + up  # sfc_net holds everything but the melting of falling snow
+    d["air sunlight"] = gm(r.get("asr")) - gm(sun)
+    d |= {"SW sea": gm(sun, sea), "LW sea": gm(-up, sea), "melt sea": gm(down - r.get("sfc_net"), sea)}
     p, v, c, ro = (r.get(n) * 86400 for n in ("precip", "evap", "precip_conv", "mrro"))
     d["convective share"] = gm(c) / gm(p)
     d["runoff share"] = gm(ro) / float((W * p.mean(0) * LAND).sum())
@@ -353,12 +376,16 @@ def ranges():
     rh = wb.rainless(GATE, {CLASS: wb.observed()[5][CLASS]}, W2, wb.level_weights(ps7))
     for y in snap:
         snap[y]["rainless humidity"] = rh[f"{y}|proxy|{CLASS}"]["rh"]
+    pair = {}
+    if all((OUT / f"{n}.json").exists() for n in ("q56_gate_view", "q141_year")):
+        a, b = (json.loads((OUT / f"{n}.json").read_text())["rows"] for n in ("q56_gate_view", "q141_year"))
+        pair = {k: a[k] - b[k] for k in a if k in b and not k.startswith(("observed", "number", "P ", "E "))}
     out = {}
     for src, t in (("every step", exact), ("snapshots", snap)):
         for k in t[2]:
             v = [float(t[y][k]) for y in sorted(t)]
             out[k] = {"years 2-6": v, "range": max(v) - min(v), "source": src}
-    RANGES.write_text(json.dumps({"run": str(GATE), "rows": out, "two equal years": PAIR}, indent=1) + "\n")
+    RANGES.write_text(json.dumps({"run": str(GATE), "rows": out, "two equal years": pair}, indent=1) + "\n")
     for k, v in out.items():
         print(f"{k:22s} {v['range']:.4g}  ({v['source']}; " + " ".join(f"{x:.4g}" for x in v["years 2-6"]) + ")")
 
@@ -577,7 +604,8 @@ C = [("1. heat of the surface", [("H sea", "sensible, open sea", "W m-2", 1), ("
                       ("wind 10 m", "10 m wind", "m/s", 2)]),
      ("5. shape", [("rain zonal corr", "zonal correlation of rain", "", 3), ("rain map corr", "map correlation of rain", "", 3), ("belt maximum", "rain belt, maximum", "deg", 2), ("belt centroid", "rain belt, centroid 20S-20N", "deg", 2),
                    ("jet north", "jet, north, December to February", "m/s", 1), ("jet north lat", "its latitude", "deg", 1), ("jet south", "jet, south, June to August", "m/s", 1), ("jet south lat", "its latitude", "deg", 1)]),
-     ("6. net heat into the sea, down", [("net sea", "open sea", "W m-2", 1), ("net sea globe", "the same as a mean over the globe", "W m-2", 2), ("net surface", "whole surface, globe, every step", "W m-2", 2)]
+     ("6. net heat into the sea, down", [("net sea", "open sea", "W m-2", 1), ("SW sea", "of it sunlight", "W m-2", 1), ("LW sea", "of it longwave", "W m-2", 1), ("melt sea", "of it melting of falling snow", "W m-2", 2),
+                                      ("net sea globe", "open sea, as a mean over the globe", "W m-2", 2), ("net surface", "whole surface, globe, every step", "W m-2", 2)]
       + [(f"net {side(a)}-{side(b)}", f"open sea {side(a)}-{side(b)}", "W m-2", 1) for a, b in TENS]),
      ("7. storms (information only)", [("storms", "tropical storms in the year", "", 1), ("storm wind", "strongest wind of a storm", "m/s", 0), ("largest wind", "largest hourly 10 m wind", "m/s", 1)])]
 PREDICTED = {"rain globe", "LE sea", "net sea", "net sea globe"}
@@ -615,20 +643,23 @@ def reading(r):
     return "the opposite of the prediction" if r < 0 else "the air makes up most of it" if r < 0.25 else "the air makes up part of it" if r < 0.75 else "the air hardly resists: about as predicted" if r <= 1.25 else "more than predicted: the air strengthens it"
 
 
-RAIN, EVAP, NET = -0.28, -12.3, 11.8  # section 4, fixed before the run
+RAIN, EVAP, NET, NET_GLOBE = -0.28, -12.3, 11.8, 6.6  # section 4, fixed before the run
 
 
 def section4(a, b, rng, t, r):
     print("\n## Section 4: the prediction")
     out = {}
-    for k, words, pred, unit, n in (("rain globe", "rain of the globe", RAIN, "mm/day", 3), ("LE sea", "latent heat of the open sea", EVAP, "W m-2", 1), ("net sea", "net heat into the open sea", NET, "W m-2", 1)):
+    for k, words, pred, unit, n in (("rain globe", "rain of the globe", RAIN, "mm/day", 3), ("LE sea", "latent heat of the open sea", EVAP, "W m-2", 1), ("net sea", "net heat into the open sea", NET, "W m-2", 1),
+                                 ("net sea globe", "the same as a mean over the globe", NET_GLOBE, "W m-2", 2)):
         c, g = a[k] - b[k], rng.get(k)
         x = c / pred
         v = "no change beyond the year-to-year range" if g and abs(c) <= g["range"] else reading(x)
         out[k] = {"change": c, "r": x, "reading": v}
         print(f"- {words}: change {c:+.{n}f} {unit} ({100 * c / b[k]:+.1f} %), predicted {pred:+}; r = {x:.2f}: {v}" + ("" if g else " (range not known)"))
-    e, h = (a[k] - b[k] for k in ("LE sea", "H sea"))
-    print(f"  of which less latent {-e:+.1f}, sensible {-h:+.1f}, radiation (not in the prediction) {a['net sea'] - b['net sea'] + e + h:+.1f}")
+    print("The prediction may be off by the order of 1 W m-2, 0.1 in r: offline, the law gives about 5 W m-2 less latent heat than the model saves (about 4 with the new law).")
+    part = {"latent": -(a["LE sea"] - b["LE sea"]), "sensible": -(a["H sea"] - b["H sea"])} | {n: a[k] - b[k] for n, k in (("sunlight", "SW sea"), ("longwave", "LW sea"), ("melting of falling snow", "melt sea"))}
+    out["net sea parts"] = part
+    print("Net heat into the open sea, change by part, W m-2 down (the prediction holds the first two): " + ", ".join(f"{n} {v:+.2f}" for n, v in part.items()) + f"; sum {sum(part.values()):+.2f}")
     print("\nWater, mm/day as a part of the global mean, change: rain | evaporation")
     for k in ("sea", "ice", "coast", "land"):
         print(f"- {k}: {a[f'P {k}'] - b[f'P {k}']:+.3f} | {a[f'E {k}'] - b[f'E {k}']:+.3f}")

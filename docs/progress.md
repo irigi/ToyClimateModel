@@ -11951,6 +11951,24 @@ Sheet: `docs/plans/earth-ladder.md` (coordinator's branch, c8f2faf). No run of t
 
 **To know when reading:** the predicted net heat holds only the two turbulent fluxes; the real change also holds the radiation at the surface, which the clouds change (in the rain pair −5.2 of +0.2). The sheet prints that part beside r. The split of r moves the control's hourly air by the difference of the monthly means at the lowest level (about 60 m), not at 10 m; what is left over is named "rest" (−1.9 of −9.3 in the rain pair).
 
+**Two repairs of the scoring script during the run (review ordered by the coordinator).** Found while year 8 was being computed; nothing of `out/ladder/sea/years` had been opened, read or scored. Prediction, limits and ranges stay as they were.
+1. *The first half day of a window was lost.* The control's window starts on day 2191.5, its diagnostics table on day 2192.0; the script took that first row for the start and still divided by the whole year. The start now comes from the last row of the run it continues (the gate, day 2191.5). The script stops if that day is not the window's start, if the totals do not carry on, or if a day lies outside the table. The viewer year had the same fault; years 2–6 did not, so every range is unchanged. The two equal years lost the same half day, so their differences move by less than 0.0001.
+
+| every step | control, before | after | viewer year, before | after |
+|---|---|---|---|---|
+| rain, globe, mm/day | 3.39466 | 3.39893 | 3.40589 | 3.41016 |
+| evaporation, globe, mm/day | 3.39473 | 3.39919 | 3.40756 | 3.41202 |
+| net balance at the top, W m⁻² | 2.648 | 2.662 | 2.605 | 2.619 |
+| net surface, W m⁻² | 2.640 | 2.660 | 2.501 | 2.521 |
+| runoff, mm/day | 0.25689 | 0.25715 | 0.25621 | 0.25647 |
+
+   For r of the rain it is worth 0.015 (0.0043 of 0.28 mm/day). No other row of the control moved.
+2. *The heat into the sea in parts.* New rows for the open sea: sunlight (control +197.8 W m⁻²), longwave (−62.5), melting of falling snow (−0.08); with latent and sensible heat they add up to the net. Section 4 prints the change by part, and r for the global mean too (+6.6).
+
+Tests added: a table that starts half a day late, five other tables or days that must be refused, and the saved control itself (3.39893; the first version gives 3.39466 and fails). Control against itself: every change 0 again.
+
+**Uncertainty of the prediction, to be said beside r:** offline, the law gives about 5 W m⁻² less latent heat than the model saves on the control, about 4 with the new law (review). So −12.3 may be off by the order of 1 W m⁻², 0.1 in r.
+
 **In plain words.** Everything for the first step is ready and checked, and nothing has been started. The new program with the switch off repeats the old Earth to the last digit. The table that will read the result was tried on years whose answers were known, and it gave them back.
 
 ## Open questions for the owner
