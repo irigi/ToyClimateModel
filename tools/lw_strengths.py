@@ -4,7 +4,9 @@
     .rrtmg/bin/python tools/lw_strengths.py join OUT.json n                   one file, with the errors of the scaling laws
     .rrtmg/bin/python tools/lw_strengths.py compare OUT.json FIT.npz REF_DIR  the one comparison before fit round 1 (CO2 alone, dry columns)
     .rrtmg/bin/python tools/lw_strengths.py spaced TAB HITRAN AER FROZEN.json OUT.json   second recipe (10.9): classes spaced by r = 16, 8, 4 in absorption
-    .rrtmg/bin/python tools/lw_strengths.py gate OUT.json FIT.npz REF_DIR     the gate of 10.9 on the dry fit columns (exit code 0 always; prints the choice)
+    .rrtmg/bin/python tools/lw_strengths.py tabulate TAB HITRAN AER SHARES.json OUT.json [halve_p halve_t]   third recipe (10.11): strengths tabulated in p and T
+    .rrtmg/bin/python tools/lw_strengths.py selftest OUT.json TAB HITRAN AER   tests of the table
+    .rrtmg/bin/python tools/lw_strengths.py gate OUT.json FIT.npz REF_DIR [VARIANT,..]   the gate of 10.9 on the dry fit columns (exit code 0 always; prints the choice)
 
 Rule: a class of wavenumbers gets the strength k with exp(-k u) = mean of exp(-k_nu u), u = the gas in the air above the reference
 pressure times 1.66 (molecules per cm2). Law: k = k_ref (p/p_ref)^m exp(a (T - T_ref) + b (T - T_ref)^2), T clamped to 150-320 K."""
@@ -176,6 +178,104 @@ def terms(r, variant):
     return out
 
 
+def kappa(x, p, t):
+    """Strength of a term at p [Pa] and t [K]: by the table (third recipe) or by the scaling law."""
+    if "table" in x:
+        lp, tt, y = np.array(x["ln_p"]), np.array(x["t"]), np.array(x["table"])
+        a, b = np.clip(np.log(p), lp[0], lp[-1]), np.clip(t, tt[0], tt[-1])
+        i, j = (np.clip(np.searchsorted(g, v, "right") - 1, 0, len(g) - 2) for g, v in ((lp, a), (tt, b)))
+        f, h = (a - lp[i]) / (lp[i + 1] - lp[i]), (b - tt[j]) / (tt[j + 1] - tt[j])
+        return np.exp((1 - f) * ((1 - h) * y[i, j] + h * y[i, j + 1]) + f * ((1 - h) * y[i + 1, j] + h * y[i + 1, j + 1]))
+    d = np.clip(t, 150, 320) - x["t_ref"]
+    return x["k"] * (p / x["p_ref"]) ** x["m"] * np.exp(x["alpha"] * d + x["beta"] * d * d)
+
+
+class Spectra:
+    """Absorption of CO2 in N2 on the 0.0005 cm-1 grid of one interval: the reference's tables, below their lowest pressure the lines."""
+    def __init__(self, tab, hitran, aer):
+        from lbl_ref import PN, Ref
+        self.R, self.pmin, self.gas = Ref(tab, hitran), PN[0], Gas(hitran, "c", aer)
+
+    def __call__(self, lo, hi, p, t, lines=False):
+        nu = self.R.nu[2]
+        sl = slice(*np.searchsorted(nu, [lo, hi]))
+        if lines or p < self.pmin:
+            return self.gas.k(nu[sl], t, p).astype(float)
+        return self.R.lines(2, "c", t, p, 0.0, sl).astype(float)
+
+
+def ranked(k, shares):
+    """Strengths of the classes with the given shares, strongest first, from the spectrum ranked at its own state."""
+    k = np.sort(k)[::-1]
+    cut = np.round(np.concatenate([[0.0], np.cumsum(shares)]) * k.size).astype(int)
+    assert cut[-1] == k.size and (np.diff(cut) > 0).all()
+    return np.array([own(k[a:b]) for a, b in zip(cut, cut[1:])])
+
+
+def tabulate(tab, hitran, aer, shares, out, halve_p=0, halve_t=0):
+    S, src = Spectra(tab, hitran, aer), json.load(open(shares))
+    lp = np.linspace(np.log(0.1e2), np.log(3000e2), 19 if int(halve_p) else 10)
+    tt = np.linspace(150.0, 320.0, 11 if int(halve_t) else 6)
+    res = [x for x in src if not (x["gas"] == "co2" and x["hi"] <= 850)]
+    mid = {}
+    for lo, hi in sorted(OUTER + INNER):
+        cl = {v: [x for x in src if x["gas"] == "co2" and x["variant"] == v and x["lo"] == lo] for v in ("r16", "r8")}
+        strengths = lambda p, t: {v: np.log(ranked(k, [x["share"] for x in c])) for k in [S(lo, hi, p, t)] for v, c in cl.items()}
+        G = [[strengths(np.exp(a), t) for t in tt] for a in lp]
+        new = {v: [dict(gas="co2", lo=lo, hi=hi, variant=v, share=x["share"], ln_p=lp.tolist(), t=tt.tolist(), table=[[float(G[i][j][v][q]) for j in range(len(tt))] for i in range(len(lp))])
+                   for q, x in enumerate(c)] for v, c in cl.items()}
+        res += new["r16"] + new["r8"]
+        pm, tm = 0.5 * (lp[1:] + lp[:-1]), 0.5 * (tt[1:] + tt[:-1])
+        for name, ps, ts in (("p", pm, tt), ("T", lp, tm), ("both", pm, tm)):
+            for a in ps:
+                for t in ts:
+                    e = strengths(np.exp(a), t)
+                    for v in new:
+                        for q, x in enumerate(new[v]):
+                            mid.setdefault((name, v), []).append((float(kappa(x, np.exp(a), t) / np.exp(e[v][q]) - 1), lo, q, np.exp(a) / 100, t))
+        print(lo, hi, "done", flush=True)
+        json.dump(res, open(out, "w"), indent=0)
+    for (name, v), e in sorted(mid.items()):
+        w = max(e, key=lambda x: abs(x[0]))
+        print("interpolation half-way in %-4s %-3s: rms %.1f %%, largest %+.1f %% (interval %d, class %d, %.3g hPa, %.0f K), above 10 %%: %d of %d" % (
+            name, v, 100 * np.sqrt(np.mean([x[0] ** 2 for x in e])), 100 * w[0], *w[1:], sum(abs(x[0]) > 0.1 for x in e), len(e)))
+    for v in ("r16", "r8"):
+        print(v, len(terms(res, v)), "terms")
+
+
+def selftest(f, tab, hitran, aer):
+    r, S = json.load(open(f)), Spectra(tab, hitran, aer)
+    for v in ("r16", "r8"):
+        for lo, hi in sorted(OUTER + INNER):
+            c = [x for x in r if x["variant"] == v and x["lo"] == lo and x["gas"] == "co2"]
+            lp, tt = c[0]["ln_p"], c[0]["t"]
+            assert abs(sum(x["share"] for x in c) - 1) < 1e-9
+            worst = line = 0.0
+            for i, j in ((2, 0), (len(lp) // 2, len(tt) // 2), (len(lp) - 1, len(tt) - 1)):
+                got = np.array([kappa(x, np.exp(lp[i]), tt[j]) for x in c])
+                worst = max(worst, abs(got / ranked(S(lo, hi, np.exp(lp[i]), tt[j]), [x["share"] for x in c]) - 1).max())
+                if v == "r8":
+                    line = max(line, abs(got / ranked(S(lo, hi, np.exp(lp[i]), tt[j], lines=True), [x["share"] for x in c]) - 1).max())
+            for x in c:  # outside the grid: the value at the edge
+                assert np.isclose(kappa(x, 1.0, 100.0), np.exp(x["table"][0][0])) and np.isclose(kappa(x, 1e7, 400.0), np.exp(x["table"][-1][-1]))
+            assert worst < 1e-9, worst
+            print(v, lo, hi, "grid points equal the computation (%.0e)" % worst, "; against the lines themselves %.2f %%" % (100 * line) if v == "r8" else "", flush=True)
+    # one gray absorption: every class gets it, and the fluxes are those of one gray interval
+    k0 = 3e-22
+    assert np.allclose(ranked(np.full(100000, k0), [0.01, 0.09, 0.9]), k0, rtol=1e-12)
+    lp, tt = np.linspace(np.log(10.0), np.log(3e5), 10), np.linspace(150, 320, 6)
+    one = [(630, 700, s, dict(ln_p=lp, t=tt, table=np.full((10, 6), np.log(k0)))) for s in (0.01, 0.09, 0.9)]
+    ph, t, ts = np.linspace(0, 1e5, 27), np.linspace(180, 285, 26), 290.0
+    up, dn = scheme(one, ph, t, ts, 9.81, 4e-4)
+    nu = np.linspace(630, 700, 200)
+    B, tau = np.array([np.trapezoid(planck(nu, x), nu) for x in t]), D * k0 * np.diff(ph) / 9.81 / ((1 - 4e-4) * 28.965e-3 + 4e-4 * 44.0095e-3) * NA / 1e4 * 4e-4
+    c = np.concatenate([[0], np.cumsum(tau)])
+    exact = sum(B[i] * (np.exp(-(c[-1] - c[i + 1])) - np.exp(-(c[-1] - c[i]))) for i in range(26))
+    top = np.trapezoid(planck(nu, ts), nu) * np.exp(-c[-1]) + sum(B[i] * (np.exp(-c[i]) - np.exp(-c[i + 1])) for i in range(26))
+    assert abs(dn[-1] - exact) < 1e-9 and abs(up[0] - (top + SB * ts**4 - np.trapezoid(planck(nu, ts), nu))) < 1e-9
+    print("one gray absorption: exact")
+
+
 def scheme(ter, ph, t, ts, g, co2):
     """Fluxes of CO2 alone in the form's own way: one temperature per layer, diffusivity 1.66. Returns up, dn."""
     L, p = len(t), 0.5 * (ph[1:] + ph[:-1])
@@ -189,8 +289,7 @@ def scheme(ter, ph, t, ts, g, co2):
         B, bs = memo[lo, hi][0] * share, memo[lo, hi][1] * share
         tau = np.zeros(L)
         if x is not None and co2 > 0:
-            y = np.clip(t, 150, 320) - x["t_ref"]
-            tau = D * u * x["k"] * (p / x["p_ref"]) ** x["m"] * np.exp(x["alpha"] * y + x["beta"] * y * y)
+            tau = D * u * kappa(x, p, t)
         tr = np.exp(-tau)
         i = 0.0
         for k in range(L):
@@ -246,12 +345,12 @@ def compare(f, fit, ref):
     print("criterion: cooling rms A %.3f B %.3f; forcing rms top A %.3f B %.3f, tropopause A %.3f B %.3f -> variant %s" % (A[0], B[0], A[1], B[1], A[2], B[2], "B" if take else "A"))
 
 
-def gate(f, fit, ref):
+def gate(f, fit, ref, variants="r16,r8,r4"):
     r, z = json.load(open(f)), np.load(fit)
     dry = [k for k in range(len(z["ts"])) if z["pw"][k] < 0.01]
     ms, rm = lambda v: float(np.mean(v)), lambda v: float(np.sqrt(np.mean(np.square(v))))
     ok = {}
-    for v in ("r16", "r8", "r4"):
+    for v in variants.split(","):
         ter, T = terms(r, v), []
         for k in dry:
             ph, t, ts, g, tr = z["ph"][k], z["t"][k], float(z["ts"][k]), float(z["g"][k]), int(z["trop"][k])
@@ -291,4 +390,4 @@ def gate(f, fit, ref):
 
 
 if __name__ == "__main__":
-    {"make": make, "join": join, "compare": compare, "spaced": spaced, "gate": gate}[sys.argv[1]](*sys.argv[2:])
+    {"make": make, "join": join, "compare": compare, "spaced": spaced, "gate": gate, "tabulate": tabulate, "selftest": selftest}[sys.argv[1]](*sys.argv[2:])
