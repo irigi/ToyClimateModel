@@ -12766,6 +12766,9 @@ The clouds of these showers blink on and off with them. How the clouds would loo
 - No repair, no proposal now: first the year at 7.5 min, with the exits counted on the globe.
 - *Advisor, for after that year (advice; any repair is the owner's to order):* one at a time, column first. (1) The trigger's strength as in its source (zero at the threshold) for the on/off switch; judged on convergence with the time step, rain statistics and budgets, not on Earth's radiation, since frequent convection needs the convective cloud tuned anew. (2) Slingo's 3 h mean only if the cloud still blinks. (3) The non-raining mixing last, with a rule of its own and a 3-D check.
 
+**Correction, vegetation and land evaporation (advisor, checked against SPEC.md §9.4.10):** it was said, also to the owner, that the excess evaporation of land (0.735 of its heat against 0.445) belongs to the vegetation milestone. PV as specified sets albedo, snow masking, roughness, bucket capacity and the bare-soil part of β; it has **no resistance of plants or canopy**, so it would probably not cure it. That would be an addition to the plan, the owner's to order.
+- **Question 290, a reading, ordered:** published resistance forms without Earth plant types; whether the cover can be held at a map during the tuning, and what that costs; four ways side by side. Steps 8–10 stay paused.
+
 ## Open questions for the owner
 
 288. **The model's air has 1 % less mass than the Earth's: mean surface pressure 975 hPa, ERA5 986** (open; found in question 284, 2026-12-24; nothing changed).
