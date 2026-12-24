@@ -19,11 +19,14 @@ fn water() -> Condensable {
 }
 
 /// One land point under prescribed weather.
+#[derive(Clone)]
 struct Column {
     sfc: Surface,
     planet: Planet,
     cond: Condensable,
     ex: ExchangeParams,
+    /// Prescribed C_H in place of the model's (diagnosis of D0).
+    ch: Option<f64>,
     /// Largest energy \[W m⁻²\] and water \[kg m⁻² s⁻¹\] residual so far.
     residual: [f64; 2],
     runoff: f64,
@@ -50,6 +53,7 @@ impl Column {
             planet: Planet::earth(),
             cond: water(),
             ex: ExchangeParams::default(),
+            ch: None,
             residual: [0.0; 2],
             runoff: 0.0,
         }
@@ -66,7 +70,7 @@ impl Column {
         let mut tiles = Vec::new();
         self.sfc.tiles_at(0, dt, &mut tiles);
         let t = &mut tiles[0];
-        let (_, net) = step_under_weather(&self.ex, &self.planet, &self.cond, t, w, dt, None);
+        let (_, net) = step_under_weather(&self.ex, &self.planet, &self.cond, t, w, dt, self.ch);
         let mut ex = [0.0; X::N];
         ex[X::TS + SLOT_LAND] = t.ts_new;
         ex[X::GROUND + SLOT_LAND] = t.ground;
@@ -796,4 +800,242 @@ fn d_bushland() {
             "UNDECIDED"
         }
     );
+}
+
+/// Why does D0 miss? The wet rate of the first dry day with one term replaced at a time
+/// (docs/plans/land-soil-resistance.md, section 14; limits fixed there). Needs `BUSHLAND` with the
+/// files of tools/bare_soil_forcing.py and tools/bare_soil_day1.py.
+#[test]
+#[ignore = "needs the Bushland files (BUSHLAND=folder)"]
+fn d0_diagnosis() {
+    #[derive(Clone, Copy, PartialEq, Debug)]
+    enum Term {
+        AsInD0,
+        NetRadiation,
+        Longwave,
+        Albedo,
+        Roughness(f64),
+        HeatRoughness,
+        NoGusts,
+        Neutral,
+        WetFromDay1,
+    }
+    struct First {
+        file: String,
+        day: usize,
+        eto: f64,
+        rn: Vec<f64>,
+        et: Vec<f64>,
+    }
+    let dir = std::path::PathBuf::from(std::env::var("BUSHLAND").expect("BUSHLAND=folder"));
+    let numbers =
+        |l: &str| -> Vec<f64> { l.split_whitespace().map(|v| v.parse().unwrap()).collect() };
+    let text = std::fs::read_to_string(dir.join("day1.txt")).unwrap();
+    let lines: Vec<&str> = text.lines().collect();
+    let firsts: Vec<First> = lines
+        .chunks(97)
+        .map(|c| {
+            let head: Vec<&str> = c[0].split_whitespace().collect();
+            let rows: Vec<Vec<f64>> = c[1..].iter().map(|l| numbers(l)).collect();
+            First {
+                file: head[0].into(),
+                day: head[1].parse().unwrap(),
+                eto: head[2].parse().unwrap(),
+                rn: rows.iter().map(|r| r[0]).collect(),
+                et: rows.iter().map(|r| r[1]).collect(),
+            }
+        })
+        .collect();
+    // evaporation of the 96 quarter hours of day 1 [mm]; means of net radiation, sensible heat, ground
+    let run = |f: &First, term: Term| -> (Vec<f64>, [f64; 3]) {
+        let p = DryingParams::default();
+        let weather: Vec<Vec<f64>> = std::fs::read_to_string(dir.join(&f.file))
+            .unwrap()
+            .lines()
+            .map(numbers)
+            .collect();
+        let n = 960.min(weather.len());
+        let t0 = weather[..n].iter().map(|x| x[0]).sum::<f64>() / n as f64;
+        let mut c = Column::new(t0, 75.0, Some((p, 1.0, 0.0)));
+        c.sfc.land_albedo[0] = [0.0; 2];
+        if let Term::Roughness(z0) = term {
+            c.sfc.land_z0[0] = z0;
+        }
+        if term == Term::NoGusts {
+            c.ex.gustiness = 0.0;
+        }
+        let (mut out, mut mean) = (Vec::new(), [0.0; 3]);
+        for x in weather.iter().take_while(|x| x[7] as usize <= f.day) {
+            let first_day = x[7] as usize == f.day;
+            let mut w = Weather {
+                t: x[0],
+                q: x[1],
+                wind: x[2].max(0.1),
+                ps: x[3],
+                sw: x[4],
+                lw: x[5],
+                z: 2.0,
+            };
+            let z0 = c.sfc.land_z0[0];
+            match term {
+                Term::Longwave => w.lw -= 18.2,
+                Term::Albedo => w.sw *= (1.0 - 0.155) / (1.0 - 0.170),
+                Term::HeatRoughness => {
+                    let us = 0.4 * w.wind.hypot(1.0) / (2.0 / z0).ln();
+                    c.ex.z0h_ratio = (-0.13 * (us * z0 / 1.5e-5).powf(0.45)).exp();
+                }
+                Term::Neutral => {
+                    c.ch =
+                        Some(crate::physics::surface_flux::coefficients(2.0, z0, 0.1 * z0, 0.0).1)
+                }
+                _ => {}
+            }
+            if term != Term::WetFromDay1 || first_day {
+                c.sfc.bucket[0] = 150.0;
+                c.sfc.drying.as_mut().unwrap().top[0] = p.tew;
+            }
+            let net = |c: &Column, w: &Weather| {
+                w.sw + w.lw - STEFAN_BOLTZMANN * c.sfc.soil_t[0][0].powi(4)
+            };
+            if term == Term::NetRadiation && first_day {
+                for _ in 0..12 {
+                    let mut trial = c.clone();
+                    trial.step(&w, x[6] / 900.0, 0.0, 900.0);
+                    w.lw += f.rn[out.len()] - net(&trial, &w);
+                }
+            }
+            let e0 = c.sfc.energy(0);
+            let e = c.step(&w, x[6] / 900.0, 0.0, 900.0);
+            if first_day {
+                out.push(e.max(0.0) * 900.0);
+                let (rn, g) = (net(&c, &w), (c.sfc.energy(0) - e0) / 900.0);
+                for (m, v) in mean.iter_mut().zip([rn, rn - g - 2.5e6 * e, g]) {
+                    *m += v / 96.0;
+                }
+            }
+        }
+        assert!(c.residual[0] <= 1e-6 && c.residual[1] <= 1e-9);
+        assert_eq!(out.len(), 96);
+        (out, mean)
+    };
+    // mean over the wettings of the mean over the lysimeters
+    let mut wettings: Vec<Vec<usize>> = Vec::new();
+    let mut order: Vec<usize> = (0..firsts.len()).collect();
+    order.sort_by_key(|&i| (firsts[i].file[..4].to_string(), firsts[i].day));
+    for i in order {
+        match wettings.last_mut() {
+            Some(g)
+                if firsts[g[0]].file[..4] == firsts[i].file[..4]
+                    && firsts[i].day - firsts[g[0]].day <= 1 =>
+            {
+                g.push(i)
+            }
+            _ => wettings.push(vec![i]),
+        }
+    }
+    let over = |v: &dyn Fn(usize) -> f64, only: &dyn Fn(usize) -> bool| {
+        let g: Vec<f64> = wettings
+            .iter()
+            .map(|g| {
+                g.iter()
+                    .filter(|&&i| only(i))
+                    .map(|&i| v(i))
+                    .collect::<Vec<_>>()
+            })
+            .filter(|g| !g.is_empty())
+            .map(|g| mean(&g))
+            .collect();
+        (mean(&g), g.len())
+    };
+    let all = |_: usize| true;
+    let sum = |x: &[f64]| x.iter().filter(|v| v.is_finite()).sum::<f64>();
+    let runs = |t: Term, only: &dyn Fn(usize) -> bool| -> Vec<(Vec<f64>, [f64; 3])> {
+        (0..firsts.len())
+            .map(|i| {
+                if only(i) {
+                    run(&firsts[i], t)
+                } else {
+                    (vec![], [0.0; 3])
+                }
+            })
+            .collect()
+    };
+    let base = runs(Term::AsInD0, &all);
+    let model = over(&|i| sum(&base[i].0), &all).0;
+    let obs = over(&|i| sum(&firsts[i].et), &all).0;
+    let r = 1.2 * over(&|i| firsts[i].eto, &all).0;
+    let gap = model - obs;
+    eprintln!("1: model {model:.2}, R {r:.2}, lysimeter {obs:.2} mm (sum of the quarter hours); gap {gap:.2}");
+    eprintln!(
+        "1: model/R {:.2}, lysimeter/R {:.2}; model - R {:.2}, R - lysimeter {:.2}",
+        model / r,
+        obs / r,
+        model - r,
+        r - obs
+    );
+    for g in &wettings {
+        let m = |v: &dyn Fn(usize) -> f64| mean(&g.iter().map(|&i| v(i)).collect::<Vec<_>>());
+        eprintln!(
+            "1: {} day {:3}: model {:5.2}, R {:5.2}, lysimeter {:5.2}",
+            &firsts[g[0]].file[..4],
+            firsts[g[0]].day,
+            m(&|i| sum(&base[i].0)),
+            1.2 * m(&|i| firsts[i].eto),
+            m(&|i| sum(&firsts[i].et))
+        );
+    }
+    for (name, parts) in [
+        ("6-10", vec![24..40]),
+        ("10-14", vec![40..56]),
+        ("14-18", vec![56..72]),
+        ("night", vec![0..24, 72..96]),
+    ] {
+        let part = |x: &[f64]| parts.iter().map(|p| sum(&x[p.clone()])).sum::<f64>();
+        let (a, b) = (
+            over(&|i| part(&firsts[i].et), &all).0,
+            over(&|i| part(&base[i].0), &all).0,
+        );
+        eprintln!(
+            "1: {name:6} lysimeter {a:.2}, model {b:.2} mm: {:.2}",
+            a / b
+        );
+    }
+    for (k, n) in ["net radiation", "sensible heat (up)", "ground"]
+        .iter()
+        .enumerate()
+    {
+        eprintln!("4: model, {n}: {:.0} W/m2", over(&|i| base[i].1[k], &all).0);
+    }
+    let have = |i: usize| firsts[i].rn.iter().all(|v| v.is_finite());
+    let (a, n) = over(&|i| base[i].1[0], &have);
+    let b = over(&|i| mean(&firsts[i].rn), &have).0;
+    eprintln!("2: net radiation model {a:.0}, measured {b:.0} W/m2 ({n} wettings)");
+    for term in [
+        Term::NetRadiation,
+        Term::Longwave,
+        Term::Albedo,
+        Term::Roughness(0.001),
+        Term::Roughness(0.01),
+        Term::Roughness(0.1),
+        Term::HeatRoughness,
+        Term::NoGusts,
+        Term::Neutral,
+        Term::WetFromDay1,
+    ] {
+        let only: &dyn Fn(usize) -> bool = if term == Term::NetRadiation {
+            &have
+        } else {
+            &all
+        };
+        let x = runs(term, only);
+        let (new, n) = over(&|i| sum(&x[i].0), only);
+        let old = over(&|i| sum(&base[i].0), only).0;
+        let gap = old - over(&|i| sum(&firsts[i].et), only).0;
+        eprintln!(
+            "2-4: {:18} {old:.2} -> {new:.2} mm, removes {:+.2} of {gap:.2} ({:+.0} %), {n} wettings",
+            format!("{term:?}"),
+            old - new,
+            100.0 * (old - new) / gap
+        );
+    }
 }

@@ -300,3 +300,41 @@ Wind and air are measured at 2 m, the height used. Day 1 is 0–24 h local time;
 
 **Reading.** One side or one term is **the main one** if it explains at least half of the gap (1.86 mm); it **counts** from a fifth (0.74 mm); else minor. None at half: "none stands out".
 A main term in the exchange (roughness, z₀h, gustiness, stability) would be a finding for the owner's list, not a repair.
+
+### Result of the diagnosis (2026-12-24; D1–D4 not run again, nothing changed in scheme or constants)
+`tools/bare_soil_day1.py` and test `d0_diagnosis`. Means over the 11 wettings, day 1:
+
+| | mm | against R |
+|---|---|---|
+| model, held wet | 7.99 | 1.17 |
+| R = 1.20 ET_o, FAO-56's upper limit for wet bare soil | 6.82 | 1 |
+| lysimeters | 4.29 (sum of the quarter hours; 4.28 daily) | 0.63 |
+
+**The main side is the lysimeters' surface: it was not at the potential rate on day 1.** R − lysimeter = 2.53 of the 3.69 mm gap (69 %, limit half). Model − R = 1.17 mm (32 %): it counts, but is
+not the main one, and model/R = 1.17 is inside the fixed 0.8–1.2 (near its edge). Lysimeter over model by the hour: 0.65 (6–10 h), 0.59 (10–14 h), 0.39 (14–18 h), 0.67 (night). It is
+lowest in the afternoon, as for a surface that dries during day 1, but it is below 1 from the morning on. On the two cool, moist events of 2019 (days 82, 131) model and lysimeter agree
+within 8 %; the gap is large on windy or dry days (2011 day 124: 14.9 against 6.3 mm).
+
+| one term replaced | day 1, mm | removes of the gap |
+|---|---|---|
+| net radiation measured (5 wettings) | 10.41 → 9.10 | 1.32 of 5.23 (25 %) |
+| longwave − 18.2 W m⁻² | 7.65 | 9 % |
+| albedo 0.155 | 8.08 | −3 % |
+| z₀ 1 mm | 6.78 | 33 % |
+| z₀ 10 mm | 9.21 | −33 % |
+| z₀h by Zeng & Dickinson | 8.60 | −17 % |
+| no gustiness | 7.90 | 2 % |
+| neutral C_H | 8.22 | −6 % |
+| wet from day 1 only | 8.24 | −7 % |
+| *beside:* z₀ 0.1 m, the land default | 16.82 | −239 % |
+
+- **Among the terms of the model none stands out** (none reaches half). Roughness counts, but in both directions: the published range 1–10 mm moves the wet rate by ± 1.2 mm.
+- Net radiation: the model has 230, the lysimeters 171 W m⁻² (5 wettings). The measured value belongs to the real, drier and warmer surface, which emits more, so 25 % is more than the
+  share of the input alone.
+- Day 1 is 0–24 h. Water fell on it in 2 of 23 events (0.23 and 0.85 mm). Energy of the driver column: net radiation 183, sensible heat −50 (down), ground 1 W m⁻², the rest evaporation;
+  residual within the limit of B.
+- u* in the z₀h formula is the neutral one.
+- **What it means for D:** D0 asked the wrong thing. It took for granted that day 1 is still at the potential rate; it was not. So D0 does not show a wrong weather input or driver.
+  **The verdict stays undecided.** A new control would be a new rule and a second reading; that is not mine to decide.
+- **For the owner's list, not a repair:** with the land default z₀ = 0.1 m (z₀h 0.01 m) a wet bare soil under this weather evaporates 16.8 mm a day, 2.5 times R and 2.1 times the 4 mm
+  value. Bare soil in the literature read here has 0.01–10 mm. In the 3-D model the air would answer and damp this; how much was not measured.
