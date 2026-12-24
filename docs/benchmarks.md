@@ -321,3 +321,11 @@ is a **hypothesis, not a finding**): item 1 is diagnosed best (vertical sections
 paper) and may share its cause with item 9, so one physics choice could address two failures; item 9 points the same way but its deciding
 number (the paper's transport) is not yet read; Ben 1 is the smallest miss (4.8 K beyond the widened range), uses other
 radiation, and its two candidate causes are not yet separated.
+
+*Added 2026-12-24 (no status changes; the four items stay as they are):*
+- **The shared cause of items 1 and 9 is not supported** (`docs/progress.md`, entry "2026-12-23 (14)", night coupling). At item 1's coldest point the stable
+  layer lets the ground gain 52 W m⁻² by turbulence and cold air is the larger part of the miss; at item 9's poles the ground is warmer than the air and loses heat to it, so no
+  law of stable exchange matters there. The test run for item 1's exchange share (R3, entry "2026-12-24") is undecided.
+- **Ben 1's main cause is measured: the longwave of dry air, cause (a) above** (entry "2026-12-24", run R2). With the dry longwave constants matched to a line-by-line
+  calculation the globe goes from 228.3 to 212.9 K (−15.4 K; night −27.6, day −3.1), three times the 4.8 K, so a smaller error of the other sign remains. A sensitivity run:
+  its constants are wrong for moist air and no candidate for a default, and Ben 1 stays outside its range at 228.3 K.
