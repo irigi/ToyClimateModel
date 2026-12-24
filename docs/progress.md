@@ -12806,6 +12806,11 @@ The clouds of these showers blink on and off with them. How the clouds would loo
 - Met in part 2: outgoing radiation, rms 1.30 on `earth` (today 5.28), 1.78 on `held` (11.32); radiation to the ground on `held` 5.66 (10.30).
 - **Consequence, fixed beforehand:** no ladder step; back to the owner in person. No repair, fit or explaining run until then.
 - *The forecast was wrong:* part 4 missed and part 2 met were expected, the reverse came. The practice rows had shown an error of the same size (5.63), but its limit there was 10.8, because today's scheme is poor on those columns. The rule "no worse than today" thus had little force on the practice columns; nobody saw it beforehand, the coordinator included.
+- **Advisor's view (advice; the way on is the owner's in person, asked 2026-12-24 at about 21:45):** the form is better than today nearly everywhere and worse in one flux on one kind of column. The practice set held no Earth-like warm moist air; the advisor names its own share in not seeing that.
+  A. Diagnosis on the columns now seen, nothing fitted: the error split by interval, term and vapour, and the fitted continuum replaced by the reference's own. *Its guess, to be tested:* the fitted continuum is too strong in warm wet air.
+  B. Then one more version, one change (the continuum computed from its source in place of fitted), practice columns with Earth-like air and limits in W m⁻², new unseen columns drawn before the fit, the owner's rule unchanged, one judging, written beforehand as the last for this form.
+  C. No Earth year with the failed form now. D. The smooth-snow year could go first, on top of step 1, if the owner allows the change of order.
+  *Honest beside it:* the reference's own flux to the ground differs by about 5 W m⁻² in the wettest air between two versions of the published continuum. The rule fixed the reference beforehand; the verdict stands.
 
 ## Open questions for the owner
 
