@@ -11843,6 +11843,40 @@ Weak points, stated: the truth is assumed to lie between the two satellite produ
 **The reading of #65,** written before it is made: script and tables of 56bd08d, runs and windows as fixed in entry (28), one call each, no other choice.
 Windows in days, from the stored configurations: #65 2556.75–2922; today's clouds 2191.5–2556.75. One year each.
 
+## 2026-12-24 (30) — Second reading of #65 with the limit E4n, not blind: UNDECIDED; today's clouds: FAIL (coordinator; branch `coord-rulings-2026-12-24`)
+
+One call, script and tables of 56bd08d, runs and windows as written beforehand (entries 28, 29). Output: `tcm-wt-fable-cloudwater/out/cwlimit/reading/e4n_2026-12-24.txt` and `.json`. **Second reading, not blind** (the coordinator and advisor knew earlier numbers of #65); **the first verdict of #65, "not passed", stays.** Undecided is not a pass.
+
+| g m⁻² | allowed | #65 | today's clouds |
+|---|---|---|---|
+| **liquid, sea with little rain (scored)** | | | |
+| 40–60° N | 55.9–99.7 | 82.0 in | 47.3 fail |
+| 15–40° N | 30.8–56.4 | 29.9 fail, narrow | 16.2 fail |
+| 15° S–15° N | 26.6–53.1 | 41.5 in | 15.3 fail |
+| 15–40° S | 36.2–69.5 | 32.0 fail | 12.9 fail |
+| 40–60° S | 59.9–106.8 | 67.3 in | 45.3 fail |
+| **largest s (limit 1)** | | 1.38 | 4.17 |
+| liquid, rainy sea, five regions | brackets | 5 in | 1 in, 3 fail, 1 not settled |
+| **ice, land and sea** | | | |
+| 40–60° N | 61–149 | 44.2 between | 32.9 between |
+| 15–40° N | 39–111 | 20.0 between | 13.1 fail |
+| 15° S–15° N | 60–200 | 23.0 fail | 16.6 fail |
+| 15–40° S | 39–107 | 17.5 fail | 11.3 fail |
+| 40–60° S | 65–160 | 57.3 between | 42.5 between |
+
+- **Why #65 is "undecided" and not "fail":** by the frozen rule the 5 % check comes first, and in three areas the 73 snapshots differ from the 6-hourly map by 5.1, 6.6 and 12.3 %. Its water varies more from day to day, so 73 snapshots are few (likely, not tested). **Without that check it would read FAIL:** four entries fail in all five variants (liquid 15–40° N narrowly and 15–40° S; ice in the tropics and 15–40° S). No other choice was tried.
+- **Today's clouds hold far too little water:** liquid over the scored sea 0.26 to 0.63 of the observed centre, although their shortwave cloud effect is right. So the frozen Earth's clouds are bright enough for another reason than their water; that reason was not looked for here.
+- **Both hold too little ice.**
+
+**Beside it, from the first verdict (entry 18), as the owner asked:**
+
+| global mean, W m⁻² | #65 | today | observed |
+|---|---|---|---|
+| shortwave cloud effect | −54.7 | −45.6 | −45.3 |
+| net balance at the top | −1.42 | +3.05 | +1.02 |
+
+#65 is about 9 W m⁻² too bright, untuned; in the balance it is about as far below the observed value as today's clouds are above it. **The result alone allows neither a merge nor a new run (owner). Question 262, for the owner: what follows for #65?** (a) It keeps waiting; looked at again once the longwave repair is done, since that shifts the balance the clouds must close (coordinator's proposal). (b) It is given up. (c) Work on its ice and brightness starts now, beside the repairs.
+
 ## Open questions for the owner
 
 **Decided by the owner on 2026-12-24 (entry "2026-12-24 (24)"): option (a); 237, 238, 239 yes; 149 a better limit yes. Open: 241, the second judgment of #65, and later the switching on and the tuning.** The list as it was put to the owner:
