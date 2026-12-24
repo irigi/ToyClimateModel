@@ -19,8 +19,9 @@
 //!
 //! The grid-point humidity is not hyperdiffused and the spectral negative-value fixer acts
 //! only on spectral tracers, so neither appears. The accumulation is not part of the
-//! restart state: after a restart the budget covers the new segment only. Nothing here
-//! changes the model state.
+//! restart state: a run continued into the same folder loads the sums of the file there
+//! ([`Primitive::continue_moisture_budget`]) if they reach from `start` exactly to the restart;
+//! in a new folder the budget covers the new segment only. Nothing here changes the model state.
 
 use super::Primitive;
 use crate::Real;
@@ -80,6 +81,60 @@ impl Primitive {
             names,
             active: false,
         });
+        Ok(())
+    }
+
+    /// After a restart: go on with the sums `old` of the earlier segment (the JSON of
+    /// [`Self::moisture_budget_json`]). They must have one entry for every step from `start` to the
+    /// present one, and the same processes, grid and step; otherwise an error and nothing is loaded.
+    /// Without an old file the budget begins here, with a warning if steps after `start` are missing.
+    pub fn continue_moisture_budget(
+        &mut self,
+        old: Option<&serde_json::Value>,
+    ) -> Result<(), String> {
+        let (now, dt) = (self.steps as u64, self.settings.dt);
+        let own = self.moisture_budget_json().ok_or("no moisture budget")?;
+        let b = self.qbudget.as_mut().ok_or("no moisture budget")?;
+        // the rule of `qbudget_physics`: a step counts if it begins at or after `start`
+        let due = (0..now).filter(|&n| n as f64 * dt >= b.start).count() as u64;
+        let Some(old) = old else {
+            if due > 0 {
+                log::warn!(
+                    "moisture_budget: no sums of the {due} steps between its start and this \
+                     restart; it covers the steps from here on only"
+                );
+            }
+            return Ok(());
+        };
+        for key in ["names", "sigma", "lat_deg", "nlon", "start_day", "dt"] {
+            if old[key] != own[key] {
+                return Err(format!("its {key:?} is not that of this run"));
+            }
+        }
+        let steps = old["steps"].as_u64().ok_or("it has no step count")?;
+        if steps != due {
+            return Err(format!(
+                "it holds {steps} steps, but {due} lie between its start and this restart"
+            ));
+        }
+        fn flat(v: &serde_json::Value, out: &mut Vec<f64>) -> Option<()> {
+            match v.as_array() {
+                Some(a) => a.iter().try_for_each(|x| flat(x, out)),
+                None => v.as_f64().map(|x| out.push(x)),
+            }
+        }
+        let read = |v: &serde_json::Value, n: usize| -> Result<Vec<f64>, String> {
+            let mut out = Vec::with_capacity(n);
+            flat(v, &mut out)
+                .filter(|_| out.len() == n)
+                .ok_or("its sums are incomplete")?;
+            Ok(out)
+        };
+        let (sums, mass) = (
+            read(&old["sums"], b.sums.len())?,
+            read(&old["mass"], b.mass.len())?,
+        );
+        (b.sums, b.mass, b.steps) = (sums, mass, steps);
         Ok(())
     }
 

@@ -661,6 +661,9 @@ impl Model for Primitive {
     fn enable_moisture_budget(&mut self, start: f64) -> Result<(), String> {
         Primitive::enable_moisture_budget(self, start)
     }
+    fn continue_moisture_budget(&mut self, old: Option<&serde_json::Value>) -> Result<(), String> {
+        Primitive::continue_moisture_budget(self, old)
+    }
     fn moisture_budget(&self) -> Option<serde_json::Value> {
         self.moisture_budget_json()
     }

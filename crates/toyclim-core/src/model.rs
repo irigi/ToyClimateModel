@@ -60,6 +60,11 @@ pub trait Model: Send {
     fn enable_moisture_budget(&mut self, _start: f64) -> Result<(), String> {
         Err("moisture_budget needs the primitive-equation model".into())
     }
+    /// Add the sums of an earlier segment (the file's JSON, or `None` without a file) after a
+    /// restart. An error if they do not cover everything from the start to the present step.
+    fn continue_moisture_budget(&mut self, _old: Option<&serde_json::Value>) -> Result<(), String> {
+        Err("moisture_budget needs the primitive-equation model".into())
+    }
     /// The accumulated moisture budget, if on.
     fn moisture_budget(&self) -> Option<serde_json::Value> {
         None
