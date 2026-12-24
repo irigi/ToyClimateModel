@@ -12571,6 +12571,92 @@ The prediction may be off by the order of 1 W m⁻², 0.1 in r: offline, the law
   - Correction for the ladder's sheet: cells with forest change a little (trial on the gate year +1.9 W m⁻²), through their 23 % of ground without trees; "forest: 0" was wrong. The ice-sheet rows go into the ladder plan before step 4.
 - **Question 286, for the owner (put to them this evening):** (1) C1 stands as missed with its cause beside it; may the option still take its Earth year (step 4) as "not passed"? (2) B2: may "bitwise beside snowy land" become "same roughness and same exchange coefficient at given air; bitwise where no open snowy land is in the cell", marked as reworded after the result? *Recommended by advisor and coordinator: yes to both.* Not urgent: step 4 comes after radiation and rain.
 
+## 2026-12-24 (southern-ocean-air) — Why the open sea 60–40° S takes heat from the air: the model's air there is 1 K too warm at the sea and too cold above 1 km (question 284; branch `southern-ocean-air`)
+
+Reading only: no run, no repair, no default changed. Plan with its rules, committed before computing (e854102): `docs/plans/southern-ocean-air.md`. Tool `tools/southern_ocean_air.py` with self-tests; the code review's five findings were mended before any number was read. Output `out/southern-ocean-air/` (not in git).
+
+**Finding.** The fault is the model's, not the ships'. About three quarters of the missing sensible heat comes from air that is 1.0 K too warm at 2 m. The sea repair took the exchange coefficient out of the gap and left the warm air as it was. The warm air is only the lowest 900 m; above, the model is too cold.
+
+**1. The ships can be trusted here for the sensible heat, less for the latent heat.** Band mean, W m⁻² upward:
+
+| | step 0 | step 1 | NOCS (ships) | ERA5 | NCEP R1 |
+|---|---|---|---|---|---|
+| sensible | −18.4 | −11.7 | 9.0 | 8.3 | 5.0 |
+| latent | 87.4 | 77.1 | 47.0 | 58.8 | 48.2 |
+
+- Verdicts: sensible "the gap is real" at both steps. Latent "the gap is real" at step 0, "real in sign, size uncertain" at step 1, because NOCS and ERA5 differ by 11.8.
+- **Buoy SOFS, 47° S 142° E, 2010–2023** (Sreenath et al. 2025, Table 1): sensible 11.7, latent 67.5. In its cell NOCS has 12.3 / 68.7, ERA5 9.4 / 73.7, the model −13.4 / 114.1 (step 0) and −5.5 / 96.8 (step 1). One place, other years.
+- NOCS is thin: 62 % of the cell–months never carry its good flag, and its own page calls its errors here possibly unreliable. All open-sea cells hold a value, so no cells are missing. In the best-flagged fifth NOCS and ERA5 differ as elsewhere (+1.3 and −10.2).
+- ERA5 also reads ships and buoys, so the sources are not independent. The two disagree most in humidity (NOCS +0.34 g/kg, though at 10 m against 2 m), sea surface (+0.55 K) and wind (−0.67 m s⁻¹).
+
+**2. The state** (year, band)
+
+| | step 0 | step 1 | ERA5 | NOCS |
+|---|---|---|---|---|
+| sea − air at 2 m / 10 m, K | −0.36 / −0.44 | −0.38 / −0.42 | +0.64 / – | – / +0.82 |
+| air at 2 m (NOCS 10 m), K | 281.47 | 281.48 | 280.31 | 280.68 |
+| sea surface, K | 281.10 | 281.10 | 280.95 | 281.49 |
+| humidity at 2 m (NOCS 10 m), g/kg | 5.26 | 5.01 | 5.27 | 5.61 |
+| wind at 10 m, m s⁻¹ | 9.66 | 9.61 | 10.05 | 9.38 |
+| stable air, share of the time | 0.60 | 0.58 | 0.34 | – |
+
+- The warm bias at 2 m is there in every month: +0.9 to +1.1 K at step 0, +0.5 to +1.2 K at step 1; by band +0.7 to +1.2 K. The range of years 2–6 is 0.07 K.
+- **The prescribed sea surface** is not a cause against ERA5 (the model's sea is 0.16 K warmer there), "a part" against NOCS (0.39 K colder).
+
+**3. Parts of the gap** (reference − model, W m⁻², against NOCS / ERA5)
+
+| | temperature | humidity | wind | exchange coefficient | rest, model side | rest, reference side |
+|---|---|---|---|---|---|---|
+| sensible, step 0 (+27.5 / +26.7) | **+20.1 / +19.8** | 0 / 0 | 0 / 0 | +5.0 / +5.3 | +1.2 | +1.1 / +0.6 |
+| sensible, step 1 (+20.8 / +20.1) | **+16.5 / +16.1** | 0 / 0 | 0 / 0 | +1.9 / +1.6 | +0.7 | +1.6 / +1.6 |
+| latent, step 0 (−40.3 / −28.5) | +0.7 / 0 | −21.1 / −6.5 | −3.8 / +1.1 | −12.3 / −18.1 | −4.9 | +1.2 / −0.1 |
+| latent, step 1 (−30.1 / −18.3) | +1.2 / +0.7 | **−26.4 / −15.6** | −3.1 / +0.8 | +2.0 / +1.2 | −3.5 | −0.2 / −2.0 |
+
+- Verdicts: sensible: temperature is the main cause at both steps (73 to 81 %). Latent: at step 0 coefficient and humidity contribute; at step 1 humidity is the main cause (85 to 88 %) and the coefficient is not one any more.
+- *Humidity against ERA5 at step 0* is not dry air: the 2 m humidity is equal (5.26 and 5.27). The larger difference to the sea comes from the slightly warmer sea and the lower air pressure (below). At step 1 the air is also drier, by 0.26 g/kg.
+- The small rests are partly sums that cancel: for ERA5's sensible heat, weather +2.6 and +3.5, its own formula −1.8.
+
+**4. Where in height, and what goes with it**
+- By the plan's rule "both stay open". The rule did not foresee what is there: **the difference changes sign.** Against ERA5 at equal pressure: +1.0 K at 2 m, +1.45 at 60 m, +1.6 at 925 hPa, **−0.9 at 850, −2.9 at 700, −3.3 at 500 hPa** (step 0; step 1 the same within 0.3). NCEP R1 has the same signs from 925 hPa up (+0.9, −1.7, −2.5, −2.8).
+- Kind of weather: the sea is colder than the air for 66 % of the time (step 1: 63 %) against 37 % in ERA5: too many warm spells, both steps. Too few cold outbreaks (sea more than 2 K warmer) at step 0 only: 11 % against 19 %; step 1 15 %.
+- **Added after the report was read, not in the plan** (`after`):
+  - At equal heights above the sea the same picture: +1.4 K at 100 m, +1.1 at 500 m, −0.4 at 1000 m, −1.8 at 1500 m, −2.9 at 2000 m.
+  - **The model's boundary-layer mixing carries heat down**: 49 to 54 W m⁻² through about 900 hPa at step 0, 45 to 50 at step 1 (upper values by season at step 0: 38 in summer, 70 in winter; for the span see "Follow-ups", 1). It warms the lowest three levels by 3.0 K/day and cools the layers near 780 and 690 hPa by 2.4 and 1.7 K/day. The sea takes 18 (12) of it; radiation, cold air flowing in and vertical motion use up the rest.
+  - Its mixed layer is 2.1 km deep on the mean, ERA5's 1.0 km. The two are defined differently (critical Richardson number 1 in the model, Frierson et al. 2006), so the factor is not a measure of the error.
+  - Surface pressure over this sea is 12 hPa lower than ERA5's (993 against 1005). This is not a local fault: the global mean is 975 against 986 hPa, lower in every latitude belt. The model's air has 1 % less mass (the case file starts from `surface_pressure` = 1000 hPa); at the same temperature that raises the saturation humidity of the sea by about 1 % (0.08 g/kg here).
+- Budget and bias from month to month (48 band–months, which are not independent): in the lowest levels only radiation (r −0.8) and drying by convection (+0.7 to +0.8) go clearly with the bias; mixing does not (0.0 and −0.2). So the budget's variation in time does not confirm the candidate below.
+
+**Candidates, none shown to be a cause**
+1. *Too deep mixing in stable, windy air*, which stirs potentially warmer air down from above 1 km. For it: warm below and cold above, all year; the heat flux above; the known dry air. Against it: no link from month to month.
+2. *Too few cold outbreaks from the south, too many warm spells*, tied to the wind field. For it: the shares above.
+3. *Too cold air above 1 km for another reason* (radiation, clouds). It would not warm the lowest layer by itself.
+A run with one thing changed would tell them apart; that is not part of this question. Saved T21 runs with a smaller critical Richardson number exist (`out/p4/q13res`, `docs/tuning.md`, 2026-11-26) and could be read first; not done.
+
+**Follow-ups** (coordinator, the same day; from code, documents and small tables, nothing computed anew beyond sums of saved fields)
+1. *The 4.7 W m⁻² left at the top of the column are frictional heating; no heat is lost.* The scheme gives the kinetic energy that mixing and surface drag remove back as heat, in the layer that loses it (`boundary_layer.rs`, "Frictional heating"); the budget term holds both. The mixing of heat itself is written as fluxes between layers and conserves c_pT + Φ to round-off. Moist terms do not enter: vapour is mixed on its own. Sampling is not it: budget and surface flux are both summed every step, and their every-step flux (−18.44) equals the saved map (−18.43).
+   Evidence: heating of the column minus surface flux is +4.77 (step 1: +4.69), in no cell and month below −0.03, 2.2 W m⁻² for the globe, and follows stress times wind (r 0.91). So the downward flux is too large by the friction below the level. That share is not saved; if friction heats every layer it lies between 0 and 4.8: **hence 49 to 54 (45 to 50), not "about 54"**. The finding stands.
+2. *Surface pressure:* question 288 below.
+3. *The T21 runs with a smaller critical Richardson number are on disk* (1.4 GB, `out/p4/q13res`; T21, 2 years each, year 2 read then; dt 20 min, cloud and convection settings of 2026-11-26).
+
+   | levels | Ri_c 1 | 0.5 | 0.25 |
+   |---|---|---|---|
+   | L26 | `q13scr/s1_ref` | `v1_ric05` | `q13bl/d_ric025` |
+   | L30 (four lowest layers below σ 0.83 halved) | `v2_l30` | – | `v3_l30ric025` |
+   | L32 (six layers halved) | `v4_l32` | – | `v5_l32ric025` |
+
+   By their case files, runs of one row differ in `ri_crit` and output fields only; `d` came from an earlier program, whose difference is not checked. `ri_crit` sets **two** things, the depth and the strength of mixing in stable air. More such groups: 23 states in `out/p5/B` with 1, 0.5 and 0.25.
+   - *Saved:* every 5 days T, q, relative humidity, p_s, surface temperature, ω, v; monthly 2 m temperature and humidity, sea surface, latent heat, pressure, lowest-level wind, mixed-layer height. *Not saved:* maps of sensible heat (global mean only), the wind component u, 10 m wind, budgets, hours. 
+   - *What they can answer:* whether shallower, weaker mixing makes the lowest air cooler and the air at 850–700 hPa warmer over 60–40° S. That would support or weaken candidate 1. *What not:* depth and strength apart; the size of the effect in today's model; the sensible heat.
+   - *A reading would need:* first the check that the T21 runs with Ri_c 1 show the same pattern at all, otherwise they cannot judge; a rule fixed beforehand (sign and size at 2 m, 925, 850, 700 hPa; three groups of levels must agree); the profile code made ready for the T21 grid; minutes on one core.
+   - *Already on record from them* (`docs/progress/P4.md`): 40–60° S in winter, mixed layer 2081 m with Ri_c 1 and 994 m with 0.25; relative humidity 0.673 and 0.761 (observed 0.819). So the dry air there does respond.
+
+   *A depth defined alike in model and ERA5:* the height where the bulk Richardson number, counted from the ground, first passes 0.25 (Vogelezang & Holtslag 1996, as used by Seidel et al. 2012, JGR 117, D17106, read on 2026-11-26). It needs T, q, u and v by height at single times. In ERA5: the open ARCO copy has 37 pressure levels, to be read in the model's layers so that both are equally coarse. In the model: **not possible from saved years, because u is not in the snapshots**; it needs `u` in the output of a later run. From what is saved, only a depth without wind can be had (height of the strongest rise of potential temperature or fall of humidity), too coarse near 850 hPa, where the layers are 670 to 890 m thick, and blind to wind stirring.
+
+**Certain:** sign and rough size of the sensible gap; temperature as its main part; the bias in all months, warm below and cold above, against two reanalyses. **Uncertain:** size of the latent gap (12 W m⁻² between the references); the values between 2 m and 925 hPa, where the open ERA5 copy has few levels. **A guess:** every "why" of the warm air.
+**Limits:** one model year per step; references of other years; ERA5's hours are 360 samples (they match its climatology to 0.03 K and 0.3 W m⁻²). Not opened: Bharti et al. (2019), Berry & Kent (2009, 2011).
+
+**In plain words.** South of 40° S the ships, a buoy and the weather archive agree: the sea warms the air. In the model the air warms the sea. The new sea formula made that smaller, but it could not cure it, because the model's air just above the water is one degree too warm. Higher up, above about a kilometre, the model's air is two to three degrees too cold. It looks as if the model stirs the air too deeply and brings warmth down from above, but this reading cannot prove it.
+
 ## 2026-12-24 (rain-bursts) — Rain in single-step bursts: set by the convection's humidity trigger; the 3-D tropics do it too, but only in the convective tenth of the rain (question 278; branch `rain-bursts`)
 
 A reading; no scheme, constant or default changed. Method and limits were committed before the first number (a3be491): `docs/plans/rain-bursts.md`; full tables in its section 5, the list of results that could rest on it in section 4. Tools: `tools/rain_bursts_columns.py`, `tools/rain_bursts_3d.py`, one ignored test. Output: `out/bursts` (not in git).
@@ -12628,7 +12714,33 @@ Whether the total rain changes with the time step stays open: a first short test
 4. **286 (2): yes,** B2 reads "same roughness and same exchange coefficient at given air; bitwise where no open snowy land is in the cell"; marked as reworded after the result, old wording and numbers kept beside it.
 5. **288: yes,** SPEC.md's description of `surface_pressure` is corrected to what the code does, no number changed. For the tuning's list: Earth's air mass (975 hPa left of 1000 at height zero, vapour included) against the observed value.
 
+## 2026-12-24 (time-step-convergence) — Does the column converge as the time step shrinks? Without clouds nearly, with clouds not proven; the showers never (question 285; branch `time-step-convergence`)
+
+A reading; no scheme, constant or default changed, no 3-D run. Plan and limits committed before the numbers: `docs/plans/time-step-convergence.md` (results 8a–8c, list of per-step items 9, 3-D design 10). Test code `scm/tests_time_step.rs`, tool `tools/time_step_columns.py`, output `out/timestep` (not in git).
+Eight columns, 300 days, last 200 read, 15 / 7.5 / 3.75 / 1.875 min, plain stepping (F) and the globe's leapfrog (L). Every way of stepping conserves energy to 1e-7 W m⁻².
+
+- **The globe's "15 min" is 30 min for the physics** (leapfrog over 2 Δt): L at Δt equals F at 2 Δt within 0.25 W m⁻² of longwave without clouds.
+- **Showers belong to the step.** One step long and a nearly fixed number of steps apart in every convecting column: 7.7, 15.3, 30.5, 60.8 showers per day (S5), each with half the water of the one before. Daily rain barely changes.
+- **Means, 15 against 7.5 min (L):** dry, clear and gray columns: below 1 W m⁻². Two counted columns with clouds: fixed sea 0.2 to 0.5 W m⁻²; slab sea **longwave +4.7 ± 1.4, sunlight +2.8 ± 0.5, net −1.9 ± 1.1 W m⁻² at 7.5 min**, T_s −0.7 K: 15 min too coarse.
+  Below 7.5 min the fixed-sea column with clouds does not converge (net changes 0.3, 1.0, 2.6), and in the gray column convection dies at the shortest steps (about 15 K warmer ground).
+- **Cause:** the step of the physics, not leapfrog or filter (physics twice at 15 min gives 1.03 ± 0.03 of the change; the filter −0.20 ± 0.07). No single scheme can be named; boundary layer and convection both matter. "Condensation twice" cannot show anything, as it does all its work in the first call.
+- **Found beside it (question 287):** convective cloud is made from the rain of the single step and so exists only in 6 to 8 % of the steps, at every step length. With the rain averaged over 2 h (test value) the fixed-sea column changes by −41 (longwave) and −98 W m⁻² (sunlight). A series over the step cannot show this. On the globe it should be smaller (11 % of the tropical sea rain is convective); not measured.
+- **Weak points:** the first set of columns was not good enough (S1 leaves convection near day 220 to 260, H never convects); three steady ones were added after a pilot at 15 min, before the series. The 8 starts are nearly the same run, so the errors rest on the 20-day blocks. Part of the +4.7 is a change of state.
+- **3-D design, not run:** one year at 7.5 min (30 + 365 days) from the gate's restart against its years 2–6; error ± 0.46 W m⁻²; "matters" if the net leaves the tuning's window (room upwards 1.18 W m⁻²). 5.5 to 7 h, crowded up to 22 h.
+
+**In plain words:** we made the time step shorter and shorter in single columns of air, to see whether the answer settles. Without clouds it does, well enough. With clouds one column of two gives clearly different heat radiation at half the step, and at very short steps some columns tip into another state. Showers always last one step, however short it is.
+The clouds of these showers blink on and off with them. How the clouds would look if they followed the rain of the last hours instead is a much larger question than the step itself. Whether the whole globe's balance depends on the step still needs one long run.
+
 ## Open questions for the owner
+
+288. **The model's air has 1 % less mass than the Earth's: mean surface pressure 975 hPa, ERA5 986** (open; found in question 284, 2026-12-24; nothing changed).
+     **Decided 2026-12-24 (owner, through the advisor; entry (52)): (a), the description in SPEC.md is corrected, no number changed.** The pressure itself goes on the list for the tuning.
+     - *Where the 25 hPa go:* yes, `surface_pressure` is put at height zero and the mountains take air away. `primitive/setup.rs` starts with p_s = p₀ · exp(−gz/(R · 288 K)) and holds that mass for the whole run (`fix_mass`). With the model's own relief (mean height 235 m) the formula gives 974.548 hPa; the saved mean is 974.548. All of it is explained.
+     - *Is it said anywhere?* Only in a comment in the code ("hydrostatic initial surface pressure over the mountains"), since 2026-11-04. SPEC.md §9 says "global-mean **dry** surface pressure", and no word was found in SPEC.md, `docs/design-decisions.md` or the progress files. The value is neither: with mountains it is the pressure at height zero, and the mass held fixed contains the vapour (2.3 hPa).
+     - *Kind:* the formula is intended, its meaning is documented wrongly: **a slip in the description, and a limitation for Earth.** Besides, 1000 hPa is a round number: to reach ERA5's 986 with this formula, Earth's cases would need about 1011 hPa.
+     - *Other planets:* without relief nothing changes (aquaplanets, flat land). With relief the loss is a fixed share, whatever the pressure: 2.5 % for Earth's relief, so 250 hPa at 10 bar. It grows with height, gravity and heavy or cold gas. By the formula, with 288 K: 1 km mean height takes about 11 % in Earth's air, 17 % in pure CO₂; 2 km about 21 and 30 %. It also depends on where the height map puts its zero. The 288 K are fixed, so on a hot or cold planet the share itself is off and the start is out of balance. Checks and warnings (0.1–10 bar) use the key, not the true mean.
+     - *Effect on Earth now:* small and everywhere: 1 % less air and CO₂ above the ground, about 1 % higher saturation humidity over the sea. Not measured in a run.
+     - *Choices, for later:* (a) correct the description only; (b) make the key the true mean, as SPEC.md says (every case with mountains changes; Earth would then need 985 hPa); (c) keep the meaning and give Earth 1011 hPa. (b) and (c) change the frozen Earth. *Recommended: (a) soon, with the owner's word because it is SPEC.md; (b) or (c) only together with the retuning.*
 
 **Radiation less often than every step (2026-12-24, `radiation-interval`; plan `docs/plans/radiation-interval.md`; answers to 243b):**
 - **270. Build the extended key (off by default, about 165 lines)?** The other choices: test the key as it is (it skews mornings and afternoons), or leave radiation at every step. *Recommended: build the extension, columns first.* **Coordinator, 2026-12-24, after the advisor: yes, build and columns; no 3-D run yet.** Conditions: plan, section 7.
@@ -12711,6 +12823,9 @@ Latest ruling each; history in [open-questions.md](progress/open-questions.md), 
      The frozen Earth's radiation balance was tuned at 15 min and may hold only at that step. Is a reading of the balance at the top ordered (both radiations, clear and cloudy sky, cloud water, at both steps)? *Proposed:* yes, before the next Earth tuning.
      **Coordinator, 2026-12-24: yes, before any tuning; time and form to be fixed, no run ordered.** Reason: the longwave repair replaces the radiation that would be read, so a reading now might have to be repeated.
      **Coordinator, 2026-12-24: whether the two forms of rain evaporation (ladder step 3) are read again at 7.5 min stays open** until the series of the step in the column is in (question 285, branch `time-step-convergence`). A ruling of the same evening, "not read again", is taken back.
+285. **Does the physics converge as the time step shrinks?** (coordinator; entry "2026-12-24 (time-step-convergence)".) Read in the column, result accepted by the coordinator. Without clouds nearly, with clouds not proven; the length and number of showers never. *Open:* the reading on the globe (one year at 7.5 min, designed in `docs/plans/time-step-convergence.md`, section 10): **not ordered yet, the advisor is asked.** The rain forms at 7.5 min (question 278) stay open.
+287. **Convective cloud is made from the rain of a single time step.** (entry "2026-12-24 (time-step-convergence)"; `physics/clouds/mod.rs` 240 and 375.) It exists only in the steps in which convection is on, 6 to 8 % of them in the column, at every step length. With the rain averaged over 2 h (a test value) a column over a fixed sea changes by −41 W m⁻² in longwave and −98 in absorbed sunlight.
+     The size on the globe is not measured. **Open, reading only, no repair proposed.**
 254c. **What follows from the undecided soil test?** (for the owner; entry "2026-12-24 (land-soil-resistance, 3)".) (a) The scheme stays on branch `land-soil-resistance`, not in main, recorded as not passed; no Earth year. (b) A new test with a new rule on **other** lysimeter or field data, with a control that does not take day 1 for fully wet; the Bushland events are now seen and cannot judge again. (c) Drop the key. **My recommendation: (a) now, (b) only if bare ground becomes important**, since the globe has only one wet cell of bare ground at this grid. **Closed. Owner, 2026-12-24: (a).**
 254b. **Is a key wanted that applies the soil factor to the potential evaporation (Milly 1992)?** (for the owner; entry "2026-12-24 (land-soil-resistance, 2)".) Measured: large at a given wetness (13 W m⁻²), 1 W m⁻² over the year. **My recommendation: not now.** It is not the cause of the wet land. The runoff, which comes only from a full bucket and is 0.28 of the rain against 0.39, is the larger candidate and could be looked at together with the vegetation work.
 
