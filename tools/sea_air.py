@@ -220,7 +220,7 @@ def references():
 
 def low_and_mid(d10, d, ps, use1000):
     """Integrals [kg m-2] of d (g/kg) from the surface to 925 and from 925 to 600 hPa, per cell and month."""
-    a = np.where(use1000, (d10 + d[:, 0]) / 2 * (ps - 1e5) + (d[:, 0] + d[:, 1]) / 2 * 7500, (d10 + d[:, 1]) / 2 * (ps - 92500))
+    a = np.where(use1000, (d10 + np.nan_to_num(d[:, 0])) / 2 * (ps - 1e5) + (np.nan_to_num(d[:, 0]) + d[:, 1]) / 2 * 7500, (d10 + d[:, 1]) / 2 * (ps - 92500))
     b = (d[:, 1] + d[:, 2]) / 2 * 7500 + (d[:, 2] + d[:, 3]) / 2 * 15000 + (d[:, 3] + d[:, 4]) / 2 * 10000
     return a / G / 1e3, b / G / 1e3
 
@@ -291,6 +291,7 @@ def verdict():
             for rn, R in ref.items():
                 use = (ps >= 1.005e5) & (R["ps"] >= 1.005e5)
                 d = mod["q"] - R["q"]
+                use &= np.isfinite(d[:, 0])  # else straight from 10 m to 925 hPa
                 D = d.copy()
                 D[:, 0] = np.where(use, D[:, 0], np.nan)
                 dq = [avg(d10, w)] + [avg(D[:, i], w) for i in range(6)]
