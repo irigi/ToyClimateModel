@@ -12965,6 +12965,7 @@ The smooth-snow year runs now, on top of step 1, still "not passed" by its own r
 - *Missed:* CO₂ doubling 1600 to 3200 ppm in moist tropical air (+0.711 of 0.70 on the seen, +1.04 and +1.09 on the 104) and the cooling above 50 hPa on the 104 (rms 0.66, 0–5 hPa −0.65, limit 0.5; on seen `earth` + `held` 0.36). Both were known misses of round 5 on the same columns when the rule was written.
 - *The coordinator's oversight, named before try 2 is known:* the additions block nothing in the judging (ruling of 24 December) but count in the practice rule. The rule stays as written; whatever is done after a second miss is the owner's.
 - **P3 criterion 2 is missed by the line-by-line code itself (8.35 of 8 against RRTMG);** a perfect scheme would fail it. New form 9.79 (9.04 with CH₄ and N₂O), 2.96 against line by line; today's scheme 3.60 and 8.73. The criterion is the owner's; not urgent.
+- *Fixed before the numbers of try 2 (advisor, 00:35):* should the owner allow a judging although practice is missed, the smaller form (54) is judged, unless 64 terms meets a counting practice row that 54 misses. The advisor names the hole in the practice rule as its own too and would recommend to the owner to let the one judging run: a blind judging with unchanged limits cannot give a false pass. The decision is the owner's in person.
 
 ## 2026-12-24 (vegetation-tuning-reading) — Vegetation, land evaporation and the tuning: plants have no resistance in plan or code; vegetation makes the land evaporate more (question 290; branch `vegetation-tuning-reading`)
 
