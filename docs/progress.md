@@ -12764,6 +12764,46 @@ Trace only, nothing repaired; own builds and runs under `out/bitwise`, no frozen
 
 **In plain words.** The old Earth does not come back because the Sun was put right a week ago: noon now falls up to ten minutes earlier or later. That was known, wanted and decided. When this one change is taken out, today's program repeats the old Earth to the last digit.
 
+## 2026-12-24 (bitwise-repeat, 2) — The build trap: no saved program is affected; `scripts/regress` repaired; today's Earth has a fixed anchor (question 293; branch `bitwise-repeat`)
+
+**The trap.** Cargo takes a source tree whose files are older than the last build in the same target folder as already built. The top part, which carries the commit, is compiled anew, but the model below it can stay the one of the other tree. So the commit in `meta.json` does not prove which model ran.
+
+**1. The running year and the sea year are right.** Each was built again from a clean checkout into a new, empty target folder and compared file by file:
+
+| program | keys on, 2 days | keys off | its own case |
+|---|---|---|---|
+| year at 7.5 min, `out/globe-step/toyclim_year` (5eef70d) | 2171 files the same | 2 days: 1955 the same | first 6 h: 473 the same |
+| sea year, ladder step 1, `toyclim_ladder_sea` (2f0b206) | 614 the same | 3 days: 614 the same | – |
+
+**2. All saved programs, without a rerun.** The debug information names the folder in which each part was compiled (`scripts/built_from`; it recognises the wrong program I had made by accident). Found and read: 169 saved `toyclim` programs in all work folders and the archive.
+- **None is mixed:** in all 169 the model and the program on top come from one and the same tree.
+- 112 were built from the folder they lie in; 34 belong to regress runs. **23 come from a second tree:**
+  - 11 from a folder named after its commit (`src-<commit>`), and name and commit agree. Used for judging: `q146/bin/toyclim_main`, `lw-few-band/toyclim_old`, `bursts/toyclim_main`, `p2/toyclim_main_65a5f5d`, `p4/toyclim_662f27f` and `_f34d016`, `q39b/runs/toyclim_fda7d84`, `p7/toyclim_main`.
+  - 12 from other work folders: `globe-step/toyclim_year` and `_control` (also by point 1), `q56/toyclim_view` (also by its 2-day comparison and checksum), `physfix/bin/toyclim_bench`, `_main_9938585`, `_main_abfcd17`, `t42rel/bin/toyclim_q53_8e9c899` (also bitwise the gate with its key off), `p5/toyclim_de09870`, `q26/bin/toyclim_main`, `q32/bin/toyclim_defaults`, `p7/toyclim_fix`, one build folder.
+- In all 28 programs built in a `src-<commit>` folder (17 of them references of regress), folder name and commit agree.
+- **Not covered:** programs that no longer exist, test programs and the viewer. The method cannot tell two states of the *same* folder apart; there cargo sees the new file dates.
+
+**3. `scripts/regress` repaired.** Shown first: `scripts/test_regress_build` takes the build function out of a given script and builds A, then B, then A again in a tiny repository. **The old script gives B's program for the second A; the new one gives A.**
+- One new, empty target folder per reference, removed after the program is copied, also when the script is stopped. Cost: 0.5 GB while it exists and 3 to 4 minutes per reference with 2 jobs on the busy machine. Before, an unchanged reference cost nothing the second time.
+- Both programs are checked for commit and source tree before anything is compared; a wrong one stops the script.
+- The six cases, their lengths and the comparison are unchanged.
+
+**4. The Earth of today against a fixed anchor.** `t42_earth_default`, 12 steps with restart, runs in every `scripts/regress --against`, whatever the reference. The anchor is in `scripts/regress_earth_anchor`: 1088db4, the merge of #72, the first main with today's Earth. A new anchor is a new line with date and reason; without a reason the script stops. Where the reference files are missing it prints "SKIPPED" and names them.
+
+REGRESSRESULT
+
+**Reviewed** (`/code-review` medium): seven findings, all mended (among them: the advice after a wrong build did not clean the release build; an interrupted build left its folder; a missing record of the model part passed).
+
+### Proposal only: a second run into a folder that already holds output
+- **What happens.** `run_model` (`crates/toyclim-headless/src/main.rs`): with `--restart` and an existing folder, `climatology::read_into` (`io/climatology.rs`) loads the old sums and counts and adds to them, and `diagnostics.csv` is continued. Nobody compares the time. If the first run already went past the restart, those days count twice, without a warning. Without `--restart` nothing is doubled.
+- **Stations and weather are safe:** they drop samples later than the restart. The heat and vapour budgets refuse. Only sums, zonal means and `diagnostics.csv` are open.
+- **A deliberate continuation relies on it:** SPEC.md wants a run that is continued into the same folder to extend it. There the old output ends exactly at the restart, because the model writes a restart only at the end of a run or at a crash.
+- **Smallest safe refusal:** after the restart is read and before anything is written: if the last `time_s` in `diagnostics.csv` is later than the restart's time and the case has a climatology, stop with "holds output after the restart: use a new --out"; without a climatology only warn. About ten lines and one test. A real continuation passes. The likely victim is a run that was killed and started again from its first restart into the same folder.
+  *From reading the code, not tried:* `moisture_budget.json` has the opposite fault. A true continuation starts it anew, so it holds the last part only.
+- **Runs on record:** 1122 saved `diagnostics.csv` read: time goes back in **one**, the control `out/globe-step/on` (two scripts wrote it). The same one holds 10 samples where 5 fit. Among 1068 saved climatologies no other run has too many (39 folders of cut single years carry the whole run's count on purpose; they are made by the scoring tools). **So no judged run was written twice.** Its fields and restart are right; its sums should not be used.
+
+**In plain words.** The tool that builds our programs can hand out yesterday's model under today's name. We checked every program we still have: it never happened to one that counted. The script that could have been fooled now builds each version in a clean room and checks the label and the content. And from now on every change is also held against the same fixed Earth, not only against the day before.
+
 ## Open questions for the owner
 
 288. **The model's air has 1 % less mass than the Earth's: mean surface pressure 975 hPa, ERA5 986** (open; found in question 284, 2026-12-24; nothing changed).
