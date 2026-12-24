@@ -5,6 +5,7 @@ Saved output and observations only.
     .venv/bin/python -I tools/cloud_brightness.py cci DIR      # DIR/2007MM.nc (Cloud_cci L3C) -> out/cloud-brightness/cci.npz
     .venv/bin/python -I tools/cloud_brightness.py model        # snapshots of both runs -> model.json
     .venv/bin/python -I tools/cloud_brightness.py read         # the reading -> reading.txt, reading.json
+    .venv/bin/python -I tools/cloud_brightness.py corrected    # the same without the 6-hourly sampling of the sun
     .venv/bin/python -I tools/cloud_brightness.py after        # added after the reading, no weight -> after.txt
     .venv/bin/python -I tools/cloud_brightness.py figure       # docs/figures/cloud_brightness.png
 
@@ -153,10 +154,15 @@ def model():
         w = {k: np.bincount(cell, (m * cw.W1).ravel(), 64 * 128) for k, m in ar.items()}
         mon = {n: np.load(path / f"climatology/monthly_{n}.npy").astype(float).reshape(12, -1) for n in ("asr", "asr_cs", "rsdt", "clt")}
         days = np.array([31, 28.25, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31]) / 365.25
+        # the fluxes are sampled every 6 h, at four fixed local hours per longitude: sunlight along a latitude row is uneven.
+        # Beside the plan's ratio of means: each cell's reflected share times the row-mean sunlight (as tools/energy_diag.py)
+        sun_z = np.repeat(mon["rsdt"].reshape(12, 64, 128).mean(2), 128, 1)
+        lit = np.where(mon["rsdt"] > 1, mon["rsdt"], np.inf)
+        eb, ab = (mon["asr_cs"] - mon["asr"]) / lit, (mon["rsdt"] - mon["asr_cs"]) / lit
         clwvi = 1e3 * np.load(path / "climatology/mean_clwvi.npy").astype(float).ravel()
         t0, dt = cw.seconds(meta["config"]["climatology"]["start"]), cw.seconds(meta["config"]["dt"])
         steps = [n for n in sorted(int(f.stem.split("_")[1]) for f in (path / "fields").glob("cl_[0-9]*.npy")) if n * dt >= t0 - 1 and abs((n * dt + 1) % meta["output_interval_s"]) < 2]  # the regular ones, as in E4n
-        acc = {k: np.zeros(13) for k in ar}
+        acc = {k: np.zeros(14) for k in ar}
         for n in steps:
             c, p, t = (np.load(path / f"fields/{v}_{n:06d}.npy").astype(float).reshape(-1, 64 * 128) for v in ("cl", "cldwp", "t"))
             q, f = 1e3 * c * p, np.clip((273.15 - t) / 20, 0, 1)
@@ -173,7 +179,7 @@ def model():
                     e[h] = np.where(x > 1e-6, x * ruler(tau / np.maximum(x, 1e-6), al), 0.0)
             thick = np.where(tau / np.maximum(cv["max-random"], 1e-6) > 0.3, cv["max-random"], 0.0)
             c1 = cv["max-random"]
-            v = np.array([liq, ice, cv["max-random"], thick, sun * e["max-random"], sun * e["maximum"], sun * e["random"], sun, cv["maximum"], cv["random"], tau, al * sun, np.where(c1 > 1e-6, c1 * np.log(np.maximum(tau, 1e-6) / np.maximum(c1, 1e-6)), 0.0)])
+            v = np.array([liq, ice, cv["max-random"], thick, sun * e["max-random"], sun * e["maximum"], sun * e["random"], sun, cv["maximum"], cv["random"], tau, al * sun, np.where(thick > 0, c1 * np.log(np.maximum(tau, 1e-9) / np.maximum(c1, 1e-6)), 0.0), np.where(tau <= 0, c1, 0.0)])
             for k in ar:
                 acc[k] += v @ w[k] / w[k].sum() / len(steps)
         out[run] = {}
@@ -185,7 +191,8 @@ def model():
             out[run]["|".join(k)] = dict(
                 S=y("rsdt"), cre=y("asr") - y("asr_cs"), a=1 - y("asr_cs") / y("rsdt"), C=y("clt"),
                 L=tot * a[0] / (a[0] + a[1]), I=tot * a[1] / (a[0] + a[1]), snapshots=len(steps),
-                C_snap=a[2], C_thick=a[3], E_snap=a[4] / a[7], E_max=a[5] / a[7], E_ran=a[6] / a[7], C_max=a[8], C_ran=a[9], tau_grid=a[10], a_snap=a[11] / a[7], tau_log=math.exp(a[12] / a[2]))
+                C_snap=a[2], C_thick=a[3], E_snap=a[4] / a[7], E_max=a[5] / a[7], E_ran=a[6] / a[7], C_max=a[8], C_ran=a[9], tau_grid=a[10], a_snap=a[11] / a[7], tau_log=math.exp(a[12] / a[3]), C_empty=a[13],
+                cre_true=-g(days @ (sun_z * eb)), a_true=g(days @ (sun_z * ab)) / g(days @ sun_z), S_true=g(days @ sun_z))
         print(run, len(steps), "snapshots")
     (OUT / "model.json").write_text(json.dumps(out, indent=1))
 
@@ -241,11 +248,11 @@ def word(s, e):
     return "not" if hi <= 0.15 else "undecided"
 
 
-def read():
-    """Section 3-6 of the plan."""
+def read(corrected=False):
+    """Section 3-6 of the plan. corrected: E and a of the model free of the 6-hourly sampling (added in review)."""
     mod, obs = json.loads((OUT / "model.json").read_text()), observed()
     e4n = {(r["region"], r["area"]): r["value"] for r in json.loads((E4N / "reading/e4n_2026-12-24.json").read_text())["runs"]["today"]["rows"]}
-    lines, res = [], {"observed": obs}
+    lines, res, tag = [], {"observed": obs}, "_corrected" if corrected else ""
 
     def say(x=""):
         lines.append(x)
@@ -262,6 +269,8 @@ def read():
         say(f"\n######## {run}")
         for k in obs:
             o, x = obs[k], mod[run][k]
+            if corrected:
+                x = {**x, "cre": x["cre_true"], "a": x["a_true"], "S": x["S_true"]}
             if run == "today":
                 want = e4n[tuple(k.split("|"))]
                 assert abs(x["L"] / want - 1) < 2e-3, (k, x["L"], want)  # the water of the E4n reading
@@ -322,8 +331,8 @@ def read():
         v = "MAIN" if w.count("MAIN") >= 3 and not no else "at least a part" if yes >= 3 and not no else "not" if no >= 3 and not yes else "undecided"
         res["over_all"][n] = v
         say(f"  {n:22s} {v:16s} " + ", ".join(w))
-    (OUT / "reading.txt").write_text("\n".join(lines) + "\n")
-    (OUT / "reading.json").write_text(json.dumps(res, indent=1))
+    (OUT / f"reading{tag}.txt").write_text("\n".join(lines) + "\n")
+    (OUT / f"reading{tag}.json").write_text(json.dumps(res, indent=1))
 
 
 def after():
@@ -341,7 +350,7 @@ def after():
             gap = -(d[2] + d[3])
             tau = (m[4] * m[2] + m[5] * m[3]) / m[1]
             res[f"{run}|{k}"] = dict(parts=d, gap=gap, tau=tau, tau_log=x["tau_log"], model=m, observed=f)
-            t.append(f"  {run:6s} liquid / Cloud_cci {m[2] / f[2]:.2f}; tau in cloud {tau:5.1f}, log mean {x['tau_log']:5.1f}; parts " + " ".join(f"{n} {y:+.2f}" for n, y in zip(NAMES, d)) + f"; gap {gap:.2f}; H {m[6]:.2f} / {f[6]:.2f}")
+            t.append(f"  {run:6s} liquid / Cloud_cci {m[2] / f[2]:.2f}; tau in cloud {tau:5.1f}, log mean {x['tau_log']:5.1f} (cloud with tau > 0.3; cover {m[1]:.2f}, of it without water {x['C_empty'] / x['C_snap']:.2f}); parts " + " ".join(f"{n} {y:+.2f}" for n, y in zip(NAMES, d)) + f"; gap {gap:.2f}; H {m[6]:.2f} / {f[6]:.2f}")
         t.append(f"  observed tau in cloud {o['tau_cci']:5.1f}, log mean {o['tau_cci_log']:5.1f} (Cloud_cci), {o['tau_ceres']:5.1f} (CERES)")
         lines += t
     print("\n".join(lines))
@@ -362,7 +371,7 @@ def figure():
                          "axes.spines.top": False, "axes.spines.right": False})
     keys = [k for k in res["observed"] if k.endswith("clear")]
     short = ["40-60N", "15-40N", "15S-15N", "15-40S", "40-60S"]
-    f, ax = plt.subplots(1, 3, figsize=(14, 5.4), gridspec_kw=dict(width_ratios=[1.5, 1, 1], left=0.12, right=0.985, bottom=0.11, top=0.80, wspace=0.3))
+    f, ax = plt.subplots(1, 3, figsize=(14, 5.4), gridspec_kw=dict(width_ratios=[1.5, 1, 1], left=0.12, right=0.985, bottom=0.14, top=0.80, wspace=0.3))
     lab = [("cover", "cloud cover"), ("k liquid (size)", "droplet size"), ("k ice (size)", "ice crystal size"), ("clear-sky reflection", "clear-sky reflection"),
            ("region too dim", "not filled:\nregion is too dim"), ("H, the rest", "the rest (H),\nnot understood")]
     marks = "os^Dv"
@@ -378,8 +387,8 @@ def figure():
     ax[0].legend(frameon=False, ncol=5, loc="lower left", bbox_to_anchor=(-0.05, 1.0), columnspacing=0.9, handletextpad=0.2)
     y = np.arange(5)[::-1]
     o = res["observed"]
-    for a, val, title in ((ax[1], (lambda r, k: -mod[r][k]["cre"], [("CERES", lambda k: -o[k]["cre"])]), "reflected by clouds [W/m2]"),
-                          (ax[2], (lambda r, k: mod[r][k]["tau_log"], [("Cloud_cci", lambda k: o[k]["tau_cci_log"]), ("CERES", lambda k: o[k]["tau_ceres"])]), "optical depth inside cloud (log mean)")):
+    for a, val, title in ((ax[1], (lambda r, k: -mod[r][k]["cre_true"], [("CERES", lambda k: -o[k]["cre"])]), "reflected by clouds [W/m2]"),
+                          (ax[2], (lambda r, k: mod[r][k]["tau_log"], [("Cloud_cci", lambda k: o[k]["tau_cci_log"]), ("CERES", lambda k: o[k]["tau_ceres"])]), "optical depth inside cloud (log mean;\nmodel: cloud thicker than 0.3)")):
         for (n, g), m in zip(val[1][::-1], ("D", "s")):
             a.plot([g(k) for k in keys], y, m, color=ink, mfc="white" if m == "s" else ink, ms=8, ls="", label=f"observed, {n}")
         a.plot([val[0]("today", k) for k in keys], y, "o", color=blue, ms=8, label="today's clouds")
@@ -397,7 +406,7 @@ def main():
     if a[0] == "cci":
         cci(a[1])
     else:
-        {"model": model, "read": read, "after": after, "figure": figure}[a[0]]()
+        {"model": model, "read": read, "corrected": lambda: read(True), "after": after, "figure": figure}[a[0]]()
 
 
 if __name__ == "__main__":
