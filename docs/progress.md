@@ -11798,6 +11798,18 @@ We also found that the reference used for the old formula was itself stretched b
 
 *In plain words.* The third and last try worked. We now look up how strongly CO₂ absorbs from a table that knows the pressure and the temperature. With that, the formula gets both the extra warming from more CO₂ and the cooling of the highest air within our limits, for CO₂ alone. Water vapour comes next, and only then the real test on columns the formula has never seen.
 
+**Fifth part, 2026-12-24: the nine vapour constants fitted in three rounds — CHECKPOINT before the one judging.** Plan, sections 10.13 and 10.14. Looked at on `fit` columns only; `held` and `earth` not compared with the new form; no default, criterion, SPEC.md or `docs/tuning.md` change; no CO₂ number changed.
+
+- Tools `tools/lw_fewband.py`, `tools/lw_judge.py`, reviewed (medium): seven findings, all mended. Self-tests: known constants recovered to 2e-10; 21 made-up errors each hit exactly the rows they belong to.
+- **Round 3 is the best** by the measure written before round 1: 4 of 22 rows missed (rounds 1, 2: 6, 5). Moist air: OLR error 2.15 W m⁻² (today 8.77), down 4.99 (today 10.61). CO₂ warming met everywhere on the practice columns.
+- **Not met: cooling above 50 hPa where the high air holds much vapour** (moist rms 3.12 of 0.5 K/day; between 0.72). Cause: one vapour strength per interval, proportional to pressure; the strong line centres are missing. No constants mend it (`tools/lw_vapour_high.py`: strengths too small by 3 at 50–150 hPa, by 90 above 2 hPa). Today's scheme is worse in every class (2.2 to 8.6 K/day where vapour is above 8 mg/kg).
+- **Expected in the judging:** parts 1 to 3 pass, part 4 is missed (about 0.8 of 0.5 K/day), through 9 to 30 of 400 columns. Addition E is missed for 1600 → 3200 ppm in moist tropical air (+1.2 of 0.7).
+- Three constants sit at their bounds even at four times Williams' values; two minima lie close together (13.98, 14.07).
+- Question 243d. Open: 83 `held` columns (paused until the sea year ends), cost on a quiet machine, 7 columns of the 3-bar count.
+
+*In plain words.* The new formula now also handles water vapour. In moist air its error is less than half of today's, and more CO₂ warms by the right amount. One thing still fails: where the thin air high up is very wet, it cools too slowly.
+The cause is that we give vapour only one "shade" per colour range, and thin air needs a second, very dark one. Earth's high air is dry, so Earth is hardly affected; warm, wet planets are.
+
 ## Open questions for the owner
 
 **For the owner's decision of 26 December (coordinator, 2026-12-24; nothing of it is started):**
@@ -11841,6 +11853,8 @@ Latest ruling each; history in [open-questions.md](progress/open-questions.md), 
      **Ruled 2026-12-24 (coordinator):** the few-band form, with two or three computed absorption strengths in each CO₂ interval from the start, at most 24 terms; 3 fit rounds and one judging in all, no fallback. The line for SPEC.md is drafted in the plan (10.4); the key waits for the owner's word.
 243c. **For the owner: the few-band form meets the CO₂ warming but not the cooling above 5 hPa. How to go on?** (entry "2026-12-24 (lw-dry-repair)", third part; plan, 10.10.) (1) Stop this form. (2) Accept a stated miss of part 4 above 5 hPa; this changes the owner's rule. (3) One more recipe with classes formed at low pressure too. Nothing is started.
      **Decided 2026-12-24 (owner, entry "(46)"): (3), one last attempt.** Done the same day: the gate is met with 36 terms (plan, 10.12). Fit round 1 waits for the coordinator.
+243d. **Longwave repair: the vapour part cannot cool wet air above 50 hPa. Judge as it is, or change the form first?** (coordinator, and the owner: it touches part 4 of the owner's rule and "3 rounds, one judging, no fallback"; plan, 10.14.) (1) Judge now; part 4 will probably be recorded as missed. (2) **Proposed:** before `held` is looked at, give vapour a second, computed strength for its strong line centres in the vapour intervals, from the line data as for CO₂, with its own gate on `fit` columns; more terms and cost, and new fit rounds. (3) State a range (little vapour above 50 hPa); this weakens the owner's rule. Nothing is started.
+     Also for the coordinator: may "dry, down, mean" (limit 3, reference error 5 W m⁻²) be listed as "cannot be judged" without changing the verdict of part 1?
 243b. **Radiation less often than every step?** (a numerical question of its own, not part of the repair.) The key `interval` exists. It would pay for the dearer longwave, but the error for the daily cycle and for fast-turning planets has to be measured first. No proposal yet.
      **2026-12-24 (coordinator):** a line of its own, later.
 244. **Longwave repair: the moist limit near a runaway greenhouse: judged, reported, or out of range?** (coordinator.) **Proposed: judged from 280 to 310 K, reported to 325 K, out of the stated range above.** The model stops at 0.1 kg/kg of vapour (about 325 K at 1 bar), SPEC.md P-5 excludes the runaway, and published codes differ by 17 W m⁻² at 320 K.

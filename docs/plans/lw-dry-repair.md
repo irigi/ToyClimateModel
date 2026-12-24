@@ -857,3 +857,37 @@ Only change: moist cooling above 50 hPa counts 0.02 (so about 1 point, like the 
 Score: **5 of 22 above 1**, rms 2.55 (the unreachable rows are a little worse). Cured: between, down 5.23 of 6. Moist OLR 2.77 (today 8.77), moist down 5.34 (today 10.61). Still missed: the five cooling rows (moist rms 3.41, 0–5 hPa −4.51, 5–10 hPa −0.94; between rms 0.73, 0–5 hPa −0.95).
 It cured a row, so the stopping rule does not apply.
 **Round 3, settled before it runs:** as announced; upper bounds κ_rot 148, κ_vr 20, l_vr2 208, κ_cnt2 0.0008; the rest as round 2.
+
+**Round 3** (`tools/lw_fewband_round3.json`). Cost 76.3 → 13.98. Two minima lie close together: l_vr2 208 (13.98, taken) and l_vr2 84 (14.07); the other constants hardly differ. At a bound even at × 4: κ_rot 148, l_vr2 208, κ_cnt2 0.0008; σ 0.0399 almost.
+**Three rounds are done; round 3 is the best by the measure of 10.13.**
+
+| `fit` columns | limit | round 1 | round 2 | round 3 |
+|---|---|---|---|---|
+| rows above 1, of 22 | | 6 | 5 | **4** |
+| rms of the ratios | | 2.26 | 2.55 | 2.28 |
+| between: OLR / down rms [W m⁻²] | 4 / 6 | 2.30 / **6.70** | 2.36 / 5.23 | 2.07 / 4.87 |
+| moist: OLR / down rms (today 8.77 / 10.61) | 8.97 / 10.81 | 4.60 / 8.01 | 2.77 / 5.34 | 2.15 / 4.99 |
+| moist, 400 → 1600 ppm, tropopause mean / rms | 1.0 / 1.4 | 0.23 / 0.54 | 0.41 / 0.63 | 0.48 / 0.69 |
+| moist, above 50 hPa: rms; 0–5; 5–10 hPa mean [K/day] | 0.5 | **3.02; −3.96; −0.65** | **3.41; −4.51; −0.94** | **3.12; −4.01**; −0.48 |
+| between, above 50 hPa: rms; 0–5 hPa mean | 0.5 | **0.71; −0.95** | **0.73; −0.95** | **0.72; −0.95** |
+
+Constants of round 3: κ_rot 148, κ_vr 8.113, l_rot 51.11, l_vr1 36.07, l_vr2 208, κ_cnt1 0.006277, κ_cnt2 0.0008, σ 0.03985, a_w 0.01774.
+They are effective values of a coarse form, not measured properties of vapour: κ_rot is 4 × Williams' value.
+
+**CO₂ gate rows, information** (per doubling, tropopause mean / rms, after rounds 1, 2, 3): dry with N₂–N₂ −0.14 / 0.26 each time; between −0.07, −0.06, −0.05; moist +0.12 / 0.27, +0.20 / 0.31, +0.24 / 0.34. No CO₂ number was changed.
+
+**The whole judging tool on the 40 `fit` columns with all variants** (columns the form was fitted to; not the judging; `out/lwfix/newfit3.txt`): parts 1, 2, 3 met, **part 4 missed** (rms 2.31, 0–5 hPa −2.27 K/day, ratio 0.54 of 0.7).
+Additions met, except E: 1600 → 3200 ppm in moist tropical air +1.21 (top) and +1.23 (tropopause) of 0.7. Exact tests met with these constants. Moist limit within 1.2 of 3 W m⁻² per 5 K. Today's scheme on the same columns misses all four parts.
+
+**Where the cooling miss sits** (all 104 `fit` columns, by largest vapour above 50 hPa; rms, new / today, K/day):
+
+| mg/kg | none | < 3 | 3–8 | 8–30 | 30–120 | > 120 |
+|---|---|---|---|---|---|---|
+| `fit` | 0.38 / 2.37 | 0.17 / 0.69 | 0.51 / 1.43 | 1.00 / 2.26 | 1.28 / 2.21 | 4.74 / 8.64 |
+| columns in part 4 of the judging | | `held` + `earth`: 351 (with "none") | 18 | 12 | 10 | 9 |
+
+The last line was counted from the columns' vapour alone; no scheme was compared with them.
+**Expectation, written before the judging:** weighting the squares by these numbers gives an rms of about 0.8 K/day against 0.5: **part 4 of the owner's rule will probably be missed**, by the 9 to 30 columns with a very wet high atmosphere. Without the 9 wettest it would be about 0.5. All 160 Earth columns have at most 2 mg/kg.
+
+**Cannot be judged, needs a ruling before the judging:** "dry, down, mean" (limit 3) always, because the reference's own error is 5 W m⁻²; two narrow vapour bins of part 2 likewise (3–5 and 5–10 kg m⁻²; in the first the value 5.5 is outside its limit 2.0, two columns). All these columns are also in rows that can be judged, so no part becomes "not judged".
+
