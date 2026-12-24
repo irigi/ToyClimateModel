@@ -12003,6 +12003,14 @@ The longwave worker found that MT_CKD has a published CO₂ continuum for the fa
 - Candidates fixed: classes equally spaced in the logarithm of the absorption, factor 16, 8 or 4; nothing fitted to fluxes. The cause at 3 bar is looked for first. Limit of terms 24 → 36 (the plan's own, not the owner's), roughly 1.9 to 2.9 times today's step at 36, an estimate.
 - **A gate before any fit,** on dry `fit` columns: forcing at the tropopause within 0.3 in the mean, 0.4 in each pressure group, 0.5 in the ten Earth-like columns; at the top within 0.3; rms within 0.7; cooling above 50 hPa within 0.5 K/day rms, in the Earth-like and in all columns. The smallest number of terms that meets it is taken. None: the form stops and the owner is asked. **The owner's rule is unchanged.**
 
+## 2026-12-24 (43) — Longwave repair: the gate before the fit is MISSED; CO₂ warming solved, cooling above 5 hPa not (coordinator; branch `coord-rulings-2026-12-24`)
+
+Branch `lw-dry-repair`, 59f8458, plan 10.9 and 10.10; gate and candidates committed before the strengths (6d56899), strengths before the gate was read (5ab0e13). Tables read, not recomputed. **Nothing fitted; the owner's own rule not judged; `held` and `earth` unlooked at.**
+- **CO₂ warming: all limits met,** already with 30 terms: tropopause −0.10 W m⁻² per doubling in the mean (gate 0.3), Earth-like −0.07, 3 bar −0.35. The earlier error at 3 bar was the path in the strength rule, not the continuum.
+- **Cooling above 50 hPa: missed by every candidate.** rms in the Earth-like columns 0.67 (30 terms), 0.58 (36) K/day, limit 0.5; mean above 5 hPa about −1.0, limit 0.5. The other heights are met. Cause: wavenumbers that absorb alike at 100 hPa no longer do so above 5 hPa.
+- *Where it sits:* on the gate Earth only the top layer (2.4 hPa); at 0.3 bar three layers; at 3 bar none.
+- **Question 243c, with the owner (told the same hour):** (1) stop this form; (2) accept a stated miss above 5 hPa, which changes the owner's rule; (3) one more recipe, a third choice after seeing errors. The advisor has been asked first; the recommendation follows.
+
 ## Open questions for the owner
 
 **Decided by the owner on 2026-12-24 (entry "2026-12-24 (24)"): option (a); 237, 238, 239 yes; 149 a better limit yes. Closed the same day: 241, 251, 254c, 262 (entry (34)). Open: 253 (lysimeter authors), 264 (E4n in the tuning's score), 265 and 275 (roughness of bare ground and of snow), 249 (heat from the sea in light wind), and later the switching on and the tuning.** The list as it was put to the owner:
