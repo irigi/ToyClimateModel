@@ -792,3 +792,46 @@ one interpolation between four values and one exponential, in place of a power a
 
 **Next, by the coordinator's word only:** fit round 1 (9 vapour constants, at most 3 rounds, one judging).
 
+### 10.13 The fit of the nine vapour constants: details, round 1, choice of the best round (go of the coordinator, 2026-12-24; written before the tool and before any fit)
+**Frozen:** the CO₂ part (10.12), all other computed strengths, the columns, the pass rule. No CO₂ number changes whatever the moist columns show.
+
+**Vapour** (Williams 2026, eqs. 4, 6–8, Table 1; read again from the paper; reference 260 K, 500 hPa, 100 % humidity):
+- Lines: κ = κ_i (p/500 hPa) exp[a_w (T − 260 K)]. κ_i of an interval = exp of the Planck-weighted (260 K) mean of ln κ(ν) of his piecewise curve; the curve ends at 2500 cm⁻¹, so the interval 1700–3000 takes its mean to 2500.
+- Continuum: κ_cnt (e/e_ref) exp[σ (260 K − T)], κ_cnt1 below 1700 cm⁻¹, κ_cnt2 above. e = vapour pressure, e_ref = saturation at 260 K by the model's formula. Only the part ∝ e, as in the paper: vapour–air continuum is inside the lines' constants.
+- Path × 1.66 (he has 1.5). T clamped to 150–320 K. In 500–850 cm⁻¹ all classes of an interval get the same vapour.
+- *The ninth constant, a_w,* is mine (he neglects it); it replaces h(T) of section 2, with one constant.
+
+**N₂–N₂:** HITRAN, one strength per interval and temperature (150–320 K, every 10 K) by the rule of 10.2: Planck-weighted mean transmission through one Earth atmosphere (1 bar, 9.81 m s⁻², density at 500 hPa). No fitted constant.
+**Left out:** CO₂–CO₂ collisions (below 0.4 % CO₂ negligible), O₂. **CH₄, N₂O:** as 10.2, zero here. **Ozone:** off in both schemes; for addition A the existing key `lw_ozone_band` with the constants of question 26 acts in 980–1080 cm⁻¹
+(it splits that interval, so with ozone on there are 37 terms).
+
+| constant | start | bounds |
+|---|---|---|
+| κ_rot, κ_vr [m² kg⁻¹] | 37, 5 (Williams) | × 0.5 to × 2 |
+| l_rot, l_vr1, l_vr2 [cm⁻¹] | 56, 37, 52 (Williams) | × 0.5 to × 2 |
+| κ_cnt1, κ_cnt2 [m² kg⁻¹] | 0.004, 0.0002 (Williams) | × 0.5 to × 2 |
+| σ [K⁻¹] | 0.02 (Williams, after Mlawer et al. 1997) | 0.01 to 0.04 |
+| a_w [K⁻¹] | 0 (Williams neglects it) | −0.02 to 0.04 |
+
+A constant at a bound is a finding and is reported.
+
+**Round 1, weights** (section 4, unchanged; what was left open is settled here):
+- Residual ÷ 2 (OLR), ÷ 4 (down at the ground) W m⁻²; ÷ 0.4 W m⁻² per doubling (100 → 400 and 400 → 1600 ppm, top and tropopause); ÷ 0.4 K/day (layers above 50 hPa) and ÷ 0.3 K/day (below, weighted by mass).
+- CO₂ 0, 100, 400, 1600 ppm. **10 000 ppm is not in the fit** (outside the required range, and the table lacks CO₂'s own broadening); its errors are printed.
+- Cost = sum over the groups *between* (21 columns) and *moist* (23) and the six quantities of the mean squared weighted residual; each of the 12 counts the same. The dry group does not depend on the nine constants; its errors are printed.
+- Bounded least squares from the start values and from 8 random starts inside the bounds (seed 20261226); the lowest cost is the round's result. Starts that end elsewhere are reported.
+
+**Rounds 2 and 3** may change weights and bounds only (both written and committed first), not the form.
+
+**Which round is best** (one measure for all rounds, whatever their weights). The rows of parts 1 to 4 that `fit` columns can show, at the rule's own limits, each as ratio |value| ÷ limit:
+1. between: rms OLR ÷ 4, down ÷ 6 (0, 400, 1600 ppm);
+2. moist, 400 ppm: rms OLR and rms down ÷ (today's rms + 0.2), each scheme against its own reference (10.5);
+3. forcing 400 → 1600 ppm, moist and between, top and tropopause: mean ÷ 1.0 and rms ÷ 1.4 (for the quadrupling);
+4. moist and between, 400 ppm, above 50 hPa: rms ÷ 0.5; mean of each height group ÷ 0.5.
+**Best = fewest ratios above 1; if equal, the smallest root mean square of the ratios.**
+
+**When I stop early:** after a round in which all ratios are ≤ 0.8; or after a round 2 that cures no missed row and lowers the root mean square of the ratios by less than 5 %.
+In every case I stop after the last round and report, with the constants committed, before any judging.
+
+**After each round, as information only:** the rows of the CO₂ gate (10.9) in the moist and in the between `fit` columns.
+
