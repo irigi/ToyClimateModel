@@ -261,3 +261,7 @@ Build, tests, columns, code review; the timing of section 5 as soon as the machi
 - C6 is read on logarithms: d = mean over the 8 starts of ln(N / reference), limit ln 1.25 or ln 1.5. "No growth": the standard deviation of the last 50 days over that of the first 50, in the N run divided by the same in the reference (the start itself changes much, in both). Rain = convective + large-scale.
 - C5: the deck's state is given for each step; the runs with Δt/2 get the same times. Phases shift the deck by 0 … 3 steps against the calls. The random decks have fixed seeds, the same in every run.
 - C2, C6: e is the larger of R (from the mean of the 8 starts) and the standard error of the 8 differences.
+
+### 7.8 Result (2026-12-24)
+**N = 4 fails** (columns C2, C5, C6): closed, not repaired, not retried. **N = 2 is undecided:** no row fails, but C6 cannot be judged. Beside it, without weight: the sea column is 0.20 K colder at the ground and up to 0.50 K in some layers.
+No 3-D run. It waits for the quiet-machine timing and the advisor, then the owner (question 277). Why C6 cannot be judged: question 278, `docs/plans/rain-bursts.md`. Numbers: `docs/progress.md`, entry "radiation-interval-build".

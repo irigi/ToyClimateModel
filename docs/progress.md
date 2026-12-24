@@ -11959,7 +11959,7 @@ would bring the new form to about 57–68 ms. To be measured on a quiet machine;
 high. Better models correct for this. I propose the same correction, plus one so that the air feels a hot or cold ground at once. Whether the result is as good as working it out every time is tested on Earth, on a planet that always
 shows one face to its star, and on one with a 6-hour day, with limits written down now. If it passes, long runs could become affordable even with the new heat-radiation formula.
 
-## 2026-12-24 (radiation-interval-build) — Radiation less often: built and tested in columns; every 4th step FAILS, every 2nd step undecided (questions 270–272, 275, 276)
+## 2026-12-24 (radiation-interval-build) — Radiation less often: built and tested in columns; every 4th step FAILS, every 2nd step undecided (questions 270–272, 277, 278)
 
 Branch `radiation-interval-build`. Plan, limits and reading rules (all committed before the code or before the first column): [radiation-interval.md](plans/radiation-interval.md), section 7. No 3-D climate run, no default, criterion, SPEC.md or `docs/tuning.md` change.
 
@@ -11981,11 +11981,13 @@ Branch `radiation-interval-build`. Plan, limits and reading rules (all committed
 | **C6 rain power at the call periods** | ratio 1.5 | **4.1 (÷× 2.5) FAIL** | 1.4 and 2.2, **cannot be judged** |
 | C6 variance of 3-hourly rain | 1.56 (= 1.25²) | 0.96, cannot be judged | 0.96, cannot be judged |
 
-**Verdict by the rule: N = 4 fails** in three columns (12 of 147 rows), all through clouds held for an hour; clear air passes everywhere. **N = 2: no row fails, but C6 must be judgeable and is not, so "undecided".** The one continuation of the rule is for the 3-D runs; a longer column would not help.
+**Verdict by the rule: N = 4 fails** in three columns (12 of 147 rows), all through clouds held for an hour; clear air passes everywhere. **N = 2: no row fails, but C6 must be judgeable and is not, so "undecided".**
+Beside it, as information without weight: with N = 2 the sea column C6 is colder than with radiation at every step, by 0.20 K at the ground and by up to 0.50 K in some layers.
+The one continuation of the rule is for the 3-D runs; a longer column would not help.
 For comparison, the old key: at 1 h it fails the worst hour of sunlight in all four land columns (−12 W m⁻²) and the same cloud rows; at 30 min it fails none.
 
 **Why C6 cannot be judged: a property of the present model, reported, not changed.** Over the 2 m sea the column rains in single steps of about 52 mm/day every 14 steps, whatever the step: every 3.5 h at 15 min, every 1.8 h at 7.5 min, with radiation at every step. Outgoing longwave differs by 2 W m⁻² between the two.
-So the reference has no rain rhythm of its own at these periods. Judged by the scatter of the 8 starts alone, N = 2 would exceed the limit of 1.5 (rain 2.2, heating of the low layers 1.8); this is information, not the rule. Its ground is 0.20 K colder (N = 4: 0.47 K) and layers up to 0.50 K (1.06 K); the rule has no temperature row for C6.
+So the reference has no rain rhythm of its own at these periods. Judged by the scatter of the 8 starts alone, N = 2 would exceed the limit of 1.5 (rain 2.2, heating of the low layers 1.8); this is information, not the rule. With N = 4 the ground is 0.47 K and some layers up to 1.06 K colder; the rule has no temperature row for C6.
 Also: `clt` in this row is the cover the radiation used, a staircase when held; its power ratios say little.
 
 **One case corrected:** C7 had no water, so its snow could not melt. With water all 20 kg m⁻² melt; largest residual 1.7e-9 W m⁻². Only its energy is judged.
@@ -12010,9 +12012,11 @@ seen for too long or too short a time. Every half hour passes all tests that cou
 - **274. Correct the cost statement in the longwave plan (× 2.7) now, or after the measurement on a quiet machine?** *Recommended: name both base steps now, the final number after the measurement.*
   **Coordinator, 2026-12-24: yes,** through the longwave plan's own worker, not on this branch.
 
-- **275. What about N = 2 (radiation every 30 min on Earth)?** By the rule it is undecided, because of C6 alone. (a) Stop here: radiation stays at every step. (b) Go on to 3-D with N = 2 only; its two rows for false oscillations must then be judgeable, with a twin run. (c) First a new column for false rain, whose reference does not depend on the step.
+- **277. What about N = 2 (radiation every 30 min on Earth)?** By the rule it is undecided, because of C6 alone. (a) Stop here: radiation stays at every step. (b) Go on to 3-D with N = 2 only; its two rows for false oscillations must then be judgeable, with a twin run. (c) First a new column for false rain, whose reference does not depend on the step.
   The gain is about half of that hoped for: estimated 57 instead of 78 ms per step today. *Recommended: (b), but only after the quiet-machine timing shows the gain is real.*
-- **276. Rain in the column comes in single-step bursts every 14 steps, at any step length. Look for the cause?** It may be the same in 3-D, not tested. *Recommended: yes, as its own item: first a cheap reading, whether the 3-D tropics do it too.*
+  **Coordinator, 2026-12-24: undecided, no 3-D. It waits for the quiet-machine timing (after the sea year) and the advisor; then the owner hears both.** N = 4: failed, closed; not repaired, not retried.
+- **278. Rain in the column comes in single-step bursts every 14 steps, at any step length. Look for the cause?** It may be the same in 3-D, not tested. *Recommended: yes, as its own item: first a cheap reading, whether the 3-D tropics do it too.*
+  **Coordinator, 2026-12-24: yes, a reading, no repair:** `docs/plans/rain-bursts.md`.
 
 **Cloud-water limit, blind proposal (2026-12-24, `cloud-water-limit`; plan `docs/plans/cloud-water-limit.md`):**
 - **259. Adopt E4n as the cloud-water limit?** The old E4 would stay in `docs/tuning.md` for the record.
