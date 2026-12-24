@@ -5,6 +5,8 @@
 **Start at P7** (question 39 and the scouting list, `docs/scouting/p7_scouting_2026-12-13.md`). The standing owner
 rules are in [docs/owner-rules.md](owner-rules.md).
 
+**Owner decision of 2026-12-24 (entry "2026-12-24 (24)"), the order of work:** repair first, tune afterwards; three repairs (longwave of dry air, heat over the sea, wet bare land), each off by default with its pass rule first; then Earth years one repair at a time. Earth stays frozen, no tuning. **Changed the same day (entry (34)):** the Earth years are a ladder that starts with the sea; wet land did not pass, stays off and gets no Earth year; #65 waits for the longwave repair. Order and reading sheet: [earth-ladder.md](plans/earth-ladder.md).
+
 **Owner decision of 2026-12-15 on questions 39 and 40** (entry of that name): **P6b is closed** with four rows recorded as not
 met (gyre size, east–west contrast, equatorial Pacific contrast, southern sea ice; the last from too much absorbed sunlight south
 of 30° S, an atmosphere limitation; no cloud tuning, the low-cloud rule stays). Question 39: offline sizing of the two red-star
@@ -8751,6 +8753,10 @@ the figure's description: `docs/storm-statistics.md`.
      ocean of P6b, already recorded there; it belongs beside every coupled product, because it also feeds the winter storms at 53–66°S.
   7. **The coupled currents look weak.** The fastest cell of the annual-mean map is 10.7 cm/s (Drake Passage) and the Gulf Stream cells
      are 3–5 cm/s. No observed figure has been opened, so this is not yet scored; a sourced comparison is planned.
+  *Added 2026-12-24 (question 278; entry "2026-12-24 (rain-bursts)"):*
+  8. **Convective showers over the sea come in single-step events whose spacing follows the step** (half of them within 2.75 h at 15 min, 1.25 h at 7.5 min); cause in the column: the on/off humidity trigger of the convection. Convective rain is 11–15 % of the tropical sea rain here.
+     Whether mean rain depends on the step: undecided, final (65 new days, January to March: +0.4 ± 9.3 % at 7.5 min; the 9 % less of the first 15 days did not come back). Outgoing longwave over the tropical sea does: +3.9 ± 1.8 W m⁻² at 7.5 min; convective rain there is a third less. Why the longwave changes is not known.
+  9. **Column cases that never convect** (sea fixed at 295–305 K, wind 10 m/s): not looked into.
 - **Runs over 24 h:** the owner approved on 2026-12-22 that both T42 rotation runs of benchmark item 2 (1 Ω_E and 2 Ω_E) go past 24 h,
   each up to its 30 h limit.
 
@@ -11740,6 +11746,359 @@ Code review of the combined branch `p7-measurements-1224` found two errors in th
 
 **Merge order, 2026-12-24 (coordinator):** #157 (`p7-measurements-1224`, head 099ac38): records, figures, cases and tools of the night's three measurements; no model code, default, criterion, SPEC.md or `docs/tuning.md`; all headings and questions of the three branches and main found again; GitHub's checks green. Merge commit, branch kept.
 
+## 2026-12-24 (24) — Owner's decision: repair first, tune afterwards; three repairs, each switched off, each with its pass rule first (coordinator; branch `coord-rulings-2026-12-24`)
+
+**The owner's words (given 2026-12-24, ahead of the 26th):**
+> Decision 1: option A. Repair first, tune afterwards. Earth stays frozen meanwhile; vegetation steps 8-10 stay paused.
+>
+> Decision 2: all three repairs, each built switched off, each with its pass rule written down before it is tested.
+> - Dry air and CO2 (heat radiation): yes, first. The pass rule covers dry air, moist air no worse than today, the CO2 warming at the top of the atmosphere and at the top of the weather layer, and the cooling of the high atmosphere. It is fitted to generic reference columns, never to the TRAPPIST-1e test.
+> - Heat over the sea: yes. I approve adding the new formula to the project plan as an option, switched off. The plan's default line changes only when I decide to switch it on.
+> - Wet land: yes, judged only on bare and sparsely covered ground. The plants' part waits for the vegetation work and is recorded as such.
+> Also include the open check of why the air over the sea is too dry (the mixing at the top of the lowest layer).
+>
+> Then add the repairs to Earth one at a time, in an order and with a reading sheet fixed before the first run: heat radiation, sea, land, then both rain versions judged again by the same rule. No two repairs in one run. No tuning. Whether anything is switched on for good, and the tuning itself, come back to me as separate decisions.
+>
+> Decision 3: yes to a better cloud-water limit, fixed before anything is read again. Then bring me the question whether #65 is judged once more on the saved year. No new cloud run until then.
+>
+> Other planets: measurements may continue in the gaps, with no repairs and no changed defaults. Bring me findings, not fixes.
+>
+> Please give me a short status once a week with what passed, what failed and the current time estimate, and tell me at once if any repair fails its own pass rule.
+
+**What this answers:** 146 and 237 (option A; longwave repair yes), 238 (yes, as an option, off), 239 (yes, on bare and sparse land only). 149: a better limit yes; the second judgment of #65 stays open with the owner. 234: not mentioned, so no repair is started there.
+
+**Stage 1, five lines, each on its own branch from main; every line stops at a checkpoint with its proposal and pass rule committed, before anything is built, fitted or tested:**
+
+| line | branch | folder | questions |
+|---|---|---|---|
+| longwave of dry air and CO₂ | `lw-dry-repair` | `tcm-wt-physfix` | 242–246 |
+| heat roughness over the sea | `sea-heat-roughness` | `tcm-wt-maps` | 247–250 |
+| resistance of drying soil | `land-soil-resistance` | `tcm-wt-veg` | 251–254 |
+| why the sea air is too dry (a check, no repair) | `sea-air-dryness` | `tcm-wt-physfix3` | 255–258 |
+| cloud-water limit E4 (definition only, saved year not opened) | `cloud-water-limit` | `tcm-wt-fable-cloudwater` | 259–261 |
+
+Stage 2 (Earth years) starts only after the columns have passed, with order and reading sheet committed before the first run. The advisor is consulted on each scheme and pass rule before the ruling.
+
+**Question 241 (for the owner, not urgent, before the first Earth year): what does "no two repairs in one run" mean for the second step?** (a) A ladder: each run adds one repair to those already in, so the sea step is read against the longwave step; the rain forms are judged on the repaired model. (b) Each repair alone beside the unchanged control. The coordinator reads it as (a), because the rain forms are to be judged again on the repaired model.
+
+**Merge order record:** #158 (`coord-rulings-2026-12-23`, head 2387157), this log only, merged on 2026-12-24 as 2095b6d.
+
+## 2026-12-24 (25) — Stage 1, rulings on the proposals; the dry sea air: measured, cause not found (coordinator; branch `coord-rulings-2026-12-24`)
+
+**Longwave** (branch `lw-dry-repair`, f7aeb70; questions 242–246; advisor consulted). Form: few bands placed in the spectrum (Williams 2026), but in the CO₂ intervals 500–850 cm⁻¹ two or three computed absorption strengths from the first round, because one strength per interval cannot cool thin air for a structural reason. Decided before any fit. At most three rounds and one judging, no second form behind it.
+Reference outside RRTMG's temperature tables: line-by-line, after its error is measured, also against CIRC and Pincus et al. (2020). CH₄ and N₂O as gases of their own, amounts as inputs, zero unless a case sets them, computed, not fitted. Required range 0.3–3 bar. Moist limit judged to 310 K, reported to 325 K. A row the reference cannot judge counts neither way and is named; more than a third of an owner's part: that part is "not judged" and goes to the owner.
+If only additions fail: to the owner, not automatically to Earth. The SPEC.md §9.4.1 option line is the owner's. Calling the radiation less often (it now runs every step) is a separate question, not part of this. Go given for repairing and checking the reference only.
+
+**Soil** (branch `land-soil-resistance`, 932194c; questions 251–254; advisor consulted). Form and rule accepted with additions (vapour path tested alone, source of downward longwave named beforehand). `bare_fraction` is a required input of the key. **Expected by worker and advisor: next to no change of the year's evaporation on bare ground, because nearly all rain evaporates there anyway;** the later Earth year is read as "no harm". Go for the column stage. SPEC.md option line and the authors' wish for contact (lysimeter data, CC0): the owner's; no data committed, nobody contacted.
+**A measurement added** (saved data only, no repair): Manabe's β is meant as a fraction of potential evaporation, while the model applies it to the exchange at the actual, warmer skin (cf. Milly 1992). How much of 0.76 against 0.44 is this, and what share of land rain runs off, ours against observed?
+
+**Sea heat** (branch `sea-heat-roughness`, 412795a; questions 247–249): neutral coefficients recomputed by the coordinator and right; with the advisor. No new planet input for viscosity (beyond the owner's approval); the air formula in the code is used and the error for CO₂ and H₂ recorded.
+
+**Dry sea air** (branch `sea-air-dryness`, da2d71a; questions 255–257: driver program yes, storm tracks "supported" only, no other Richardson numbers). **Accepted as measured. By the frozen rule both readings are undecided; the cause is not found, and the mixing at the top of the lowest layer is neither shown nor cleared.**
+- *Checked by the coordinator:* reading B computed again (same file to the byte); the files' variable `wqt` is the total flux, not the resolved part (ruled before the column was compared); figure opened.
+- *Corrected 2026-12-24 after a review of this log (before: "what holds with both references"):* too dry at 10 m in every region (−0.5 to −1.3 g/kg), against the ship data NOCS only; too moist at 850 hPa in every region with ERA5 beyond the error, with NCEP the same sign but inside the error in the deep tropics and southern trades. At 1000 hPa the references differ by 0.9–1.6 g/kg, which is why no verdict falls.
+- *Shown beside, without weight:* in the trades the model stirs one layer about 1300–1400 m deep, passing vapour evenly through it, and nothing above 1600 m, where detailed models still have flux; no convection acts there. The rule had not foreseen "too dry below with too little flux above".
+- *Disclosed by the worker:* a first run of reading A had wrong sounding units and its table was seen before the repair; the unit was settled without the model.
+- Nothing follows automatically: no repair, no further run without a new order.
+- **After the advisor's answer:** recorded as a limitation; candidate, not cause: a model without shallow cumulus whose mixing does that job as one deep stirred layer. No further measurement now. Humidity at 10 m and 850 hPa and temperature at 850 hPa over the ice-free sea (about 2 K too cold in the tropics, seen in the tables, not judged) go on the reading sheet of the Earth years; decided again after the longwave and sea steps.
+
+## 2026-12-24 (26) — Sea heat: form and rule accepted; Manabe's factor measured: not the cause; new limitation: too little runoff (coordinator; branch `coord-rulings-2026-12-24`)
+
+**Sea heat** (questions 247–249; advisor consulted, no serious objection): z₀h = 0.40 ν/u*, z₀q = 0.62 ν/u* accepted and frozen with its rule; no viscosity key. Go for building, columns, the option text in SPEC.md §9.4.2 (approved by the owner on 2026-12-24, off; the default line stays) and a prediction for the Earth year from saved air.
+**It changes evaporation as much as heat:** the vapour coefficient at 10 m/s goes from 1.44 to 1.17 (× 10⁻³). It may be the largest single lever on the globe's rain on the ladder. Told to the owner. Heat per drag in storm wind (30 m/s) falls from 1.0 to 0.52: resolved storms will probably weaken, and storm counts of the frozen Earth will not carry over.
+Open under 238: in light wind and unstable air Louis' function gives 25–40 % less heat than three published laws; this repair removes only part of that.
+
+**Manabe's soil factor at the actual surface temperature** (branch `land-soil-resistance`, 86a6bbc; limits first, f7cbc97): the model is as published (Manabe 1969 evaluates potential evaporation at the actual temperature; Milly 1992 calls it the inconsistency). Upper limit 13.3 W m⁻² of the land's evaporation, but with the soil re-wetting under the saved rain 1.0 W m⁻² or 4 % of the excess: **"not"** (limit 10 %). Not recomputed by the coordinator. No key proposed.
+**New known limitation of the frozen Earth:** runoff is 0.28 of land rain against 0.39 ± 0.04 (Rodell et al. 2015), too small on wet land and north of 50° N, because water leaves only from a full bucket. By arithmetic about 10 W m⁻², a third of the excess evaporation; not separable from the missing plants with these data.
+**No wet bare land to judge at T42:** 142 cells with at least 80 % bare ground, one of them wet. The soil repair's verdict therefore rests on the single column; its Earth year can only show "no harm".
+
+**Cloud-water limit** (branch `cloud-water-limit`, b670ffa, question 259): proposal E4n written blind; a second reviewer, also blind, checks it, because the coordinator knows #65's numbers. `docs/tuning.md` unchanged.
+
+## 2026-12-24 (27) — Cloud-water limit E4n: reviewed blind, accepted with closing wording (coordinator; branch `coord-rulings-2026-12-24`)
+
+Second reviewer, who knew no result: "adopt with changes"; all five regions' numbers came out the same with a script of their own. No limit changed; ten open choices in the reading procedure closed, three sentences corrected (among them: the half-microwave floor over rainy sea is our choice, not Elsaesser's). The coordinator knows #65's results and gave no opinion on any limit.
+**Questions 259 yes, 260 yes (wide bounds over rainy sea and for ice), 261 no.** It takes effect with the frozen commit on branch `cloud-water-limit`. `docs/tuning.md` keeps the old E4; whether E4n replaces it in the tuning's score is the owner's.
+Weak points, stated: the truth is assumed to lie between the two satellite products; over rainy tropical sea twice the microwave value would still pass; five regions give five chances of a false fail, so a fail by at most 15 % beyond a product is printed "narrow" and stays a fail.
+**Next, for the owner, after the freeze and a check from code that both cloud schemes write the same quantities:** is #65 to be judged once more on its saved year?
+
+**Merge order, 2026-12-24 (coordinator):** #159 (`sea-air-dryness`, head da2d71a): plan, figure, tools, an example program and one log entry; no library change, default, criterion, SPEC.md or `docs/tuning.md`; checks green, contents and reading B checked by the coordinator. Merge commit, branch kept.
+
+## 2026-12-24 (28) — Two repairs miss a test of their own rule; the cloud-water limit is frozen (coordinator; branch `coord-rulings-2026-12-24`)
+
+**Soil** (branch `land-soil-resistance`; worker's message, entry to follow): **NOT PASSED, "undecided".** The control D0 missed: with the soil held wet the column gives 1.87 times the lysimeters' first day (limit 0.80–1.20), so test D says nothing about the soil. D1 1.26 and D2 1.49 (0.83–1.17), D3 0.69 (0.71–1.40) missed as well, D4 met (rms 1.26 mm/day against 2.14 for today's bucket). B, C and E met; A to come. No constant changed, no second try. Ordered: a diagnosis of D0 only. Told to the owner the same hour.
+**Sea heat** (branch `sea-heat-roughness`): **B6 MISSED**, 0.604 against 0.6 on its first run; the rule named no step; the present law gives the same 0.604 at the same place, and with finer steps both go to 0.50 (worker's numbers). Recorded as missed, not re-ruled afterwards; whether it counts is the owner's (question 250). The other tests so far are met, A4 to come.
+**Cloud-water limit E4n frozen: 56bd08d (PR #160).** Accepted: the worker's three readings (a failed 5 % check means undecided; "narrow" only for the scored liquid; only the regular snapshots). From code, both cloud schemes write the same quantities with the same phase function, so a reading is possible.
+**Fixed now, for a reading if the owner orders one:** #65: `tcm-wt-fable-cloudwater/out/q146/year`, model year 8, the window of its stored configuration (days 2556.75–2922). Beside it the control of the first verdict, `tcm-wt-maps/out/q141/year`, year 7, the window of its own configuration. Each gets its own verdict; nothing is ranked. The coordinator and the advisor know #65's earlier numbers, so the reading is blind only in its limits.
+
+**Merge order, 2026-12-24 (coordinator):** #160 (`cloud-water-limit`, head 56bd08d): the frozen limit E4n, its tables, reading script and test; documents and tools only; `docs/tuning.md`, SPEC.md and every criterion in force unchanged; checks green, script test run again by the coordinator. Merge commit (the frozen commit must stay in the history), branch kept.
+
+**Branches deleted on GitHub, 2026-12-24 (owner's yes; local copies kept):** 14 whose work is in main, with the commit each stood at: `cold-co2` f18196aba, `night-coupling` 911823290, `surface-heat-split` ba75e31c5, `p10-g2c` 88707f218, `detail-d2` 6c74721e6, `fable-detail-play` 4ce9bf326, `fable-detail-rain` 66463a9e4, `fable-plates-stuck` a6ef86b80, `fable-plates-suture` fa02b3bb0, `fable-storm` dbe2fa06f, `q56-coupled-viewer` 10ec2fbcb, `worktree-agent-a76f635ab53b57462` c7a6f2611, `q91-scratch` d323531bd, `review-29-33` 323f995c1. Merged branches with a pull request had been removed on GitHub earlier the same day, not by the coordinator. Kept without a pull request: `q56-view-binary`, `regress-ref-p5-freeze`, `cloud-water-146`, and four plate prototypes not in main (`fable-plates-activity`, `-cover`, `-crust`, `-rift`), whose deletion is the owner's choice.
+
+## 2026-12-24 (29) — Owner's decisions: B6 accepted as a recorded miss; #65 read once more; plate branches kept (coordinator; branch `coord-rulings-2026-12-24`)
+
+**The owner's words:**
+> 1. Yes. I accept the narrow miss of the smoothness test B6 (0.604 against 0.600) as not blocking the sea repair, for these reasons: the present law gives the same 0.604 at the same place, so the repair did not cause it; with further halving the ratio settles at 0.50, so the formula is continuous; and the rule did not fix the step. The limit stays as written and the result stays recorded as a miss. The sea repair goes on if its remaining tests pass. Please record the steep spot of the stability function in calm, slightly stable air as a known property of the present law.
+>
+> 2. Yes. Judge #65 once more on its saved year with the frozen limit E4n, with today's clouds read beside it, each with its own verdict. Record it as a second reading that is not blind. The first verdict "not passed" stays in the record. The result alone allows neither a merge of #65 nor a new cloud run; bring it to me together with the shortwave cloud effect and the net balance at the top, and I decide then.
+>
+> 3. Keep the four plate prototype branches.
+
+**Known property of the present exchange law:** Louis' stability function is steep in calm, slightly stable air over water (sea about 0.3 K colder than the air): the largest jump of C_H falls only to 0.604 when a step of 0.033 K is halved, and to 0.50 with finer steps. Continuous, but steep. *Correction:* the coordinator had written to the owner "over slightly warmer water"; it is the other sign.
+**The reading of #65,** written before it is made: script and tables of 56bd08d, runs and windows as fixed in entry (28), one call each, no other choice.
+Windows in days, from the stored configurations: #65 2556.75–2922; today's clouds 2191.5–2556.75. One year each.
+
+## 2026-12-24 (30) — Second reading of #65 with the limit E4n, not blind: UNDECIDED; today's clouds: FAIL (coordinator; branch `coord-rulings-2026-12-24`)
+
+One call, script and tables of 56bd08d, runs and windows as written beforehand (entries 28, 29). Output: `tcm-wt-fable-cloudwater/out/cwlimit/reading/e4n_2026-12-24.txt` and `.json`. **Second reading, not blind** (the coordinator and advisor knew earlier numbers of #65); **the first verdict of #65, "not passed", stays.** Undecided is not a pass.
+
+| g m⁻² | allowed | #65 | today's clouds |
+|---|---|---|---|
+| **liquid, sea with little rain (scored)** | | | |
+| 40–60° N | 55.9–99.7 | 82.0 in | 47.3 fail |
+| 15–40° N | 30.8–56.4 | 29.9 fail, narrow | 16.2 fail |
+| 15° S–15° N | 26.6–53.1 | 41.5 in | 15.3 fail |
+| 15–40° S | 36.2–69.5 | 32.0 fail | 12.9 fail |
+| 40–60° S | 59.9–106.8 | 67.3 in | 45.3 fail |
+| **largest s (limit 1)** | | 1.38 | 4.17 |
+| liquid, rainy sea, five regions | brackets | 5 in | 1 in, 3 fail, 1 not settled |
+| **ice, land and sea** | | | |
+| 40–60° N | 61–149 | 44.2 between | 32.9 between |
+| 15–40° N | 39–111 | 20.0 between | 13.1 fail |
+| 15° S–15° N | 60–200 | 23.0 fail | 16.6 fail |
+| 15–40° S | 39–107 | 17.5 fail | 11.3 fail |
+| 40–60° S | 65–160 | 57.3 between | 42.5 between |
+
+- **Why #65 is "undecided" and not "fail":** by the frozen rule the 5 % check comes first, and in three areas the 73 snapshots differ from the 6-hourly map by 5.1, 6.6 and 12.3 %. Its water varies more from day to day, so 73 snapshots are few (likely, not tested). **Without that check it would read FAIL:** four entries fail in all five variants (liquid 15–40° N narrowly and 15–40° S; ice in the tropics and 15–40° S). No other choice was tried.
+- **Today's clouds hold far too little water:** liquid over the scored sea 0.26 to 0.63 of the observed centre, although their shortwave cloud effect is right. So the frozen Earth's clouds are bright enough for another reason than their water; that reason was not looked for here.
+- **Both hold too little ice.**
+
+**Beside it, from the first verdict (entry 18), as the owner asked:**
+
+| global mean, W m⁻² | #65 | today | observed |
+|---|---|---|---|
+| shortwave cloud effect | −54.7 | −45.6 | −45.3 |
+| net balance at the top | −1.42 | +3.05 | +1.02 |
+
+#65 is about 9 W m⁻² too bright, untuned; in the balance it is about as far below the observed value as today's clouds are above it. **The result alone allows neither a merge nor a new run (owner). Question 262, for the owner: what follows for #65?** (a) It keeps waiting; looked at again once the longwave repair is done, since that shifts the balance the clouds must close (coordinator's proposal). (b) It is given up. (c) Work on its ice and brightness starts now, beside the repairs.
+
+**Addition to (30), the advisor's answer (advice):** agrees with (a) for question 262 and with the reading. If #65 is ever read again, save 6-hourly snapshots for that year; the frozen rule is not changed.
+**New known limitation of the frozen Earth, question 263 (candidate, cause not known):** today's clouds have the right shortwave effect with 0.26–0.63 of the observed liquid over the scored sea, so they reflect too much per unit of water, or cover too much. Droplet size, the optical-depth law and cloud cover are the candidates. The right brightness is therefore no evidence that the clouds are right, and on planets no tuning hides it. A cheap reading from saved data could separate the three (cover against observations, shortwave effect per g m⁻² of liquid, control and #65); planned when a worker is free, no run.
+**For the owner, before the tuning decision and not inside it (question 264):** does E4n replace E4 in the tuning's score? By E4n the frozen Earth misses its cloud-water line by 4.17 against 1; by the old E4 it passes with 0.68.
+
+## 2026-12-24 (31) — Soil repair: not passed ("undecided"), the reason for the missed control found (coordinator; branch `coord-rulings-2026-12-24`)
+
+Branch `land-soil-resistance`, 98ed5c6 (plan sections 12–15, entry "(land-soil-resistance, 3)"). Verdict file read by the coordinator; judged once; the repeat after the code review gives the same D lines.
+- **A, B, C1–C4, E met. D0 missed (1.87, limit 0.80–1.20), so D is undecided and the repair counts as NOT PASSED.** D1 1.26, D2 1.49, D3 0.69 missed, D4 met (1.26 mm against 2.14). Had D0 been met, D1 and D2 would have made it a fail.
+- **Why D0 missed (limits first):** mainly the lysimeters: on the first day their surface gave only 0.63 of FAO-56's upper limit for wet bare soil (6.82 mm), the model held wet 1.17 of it. That side is 69 % of the gap (limit for "main" 50 %). The control asked the wrong thing; the verdict stands and the Bushland events, now seen, cannot judge again.
+- **New known limitation (question 265):** at the land's default roughness of 0.1 m, wet bare soil in this weather evaporates 16.8 mm a day in the driver column, 2.5 times FAO's limit; the paper read gives bare soil 0.01–10 mm (Meier et al. 2022). In the full model the air would damp this; by how much is not measured. Nothing changed.
+- **Question 254c is the owner's:** (a) key stays off, recorded as not passed, no Earth year for it (worker's and coordinator's proposal; one bare land cell of the grid is wet); (b) a new rule with other field data; (c) drop the key.
+
+**Addition to (31), the advisor's answer and orders:** agrees: not passed, key off, no land step on the ladder. "Not passed" is partly the test's fault: with the ground at 0.63 of the potential rate no scheme could have met D0; a fair second test needs a new rule and other data, the owner's to order, not proposed now. The scheme stays on its branch, only plan, tools and records come to main (branch `soil-records`), because an option that did not pass invites use and its missed tests would sit in main.
+Ordered, saved data only, no change: the bare-ground roughness (question 265; it acts on heat, drag and the day-night range of all bare land), and why today's clouds are bright enough with too little water (question 263, branch `cloud-brightness`, numbers 266–269).
+
+## 2026-12-24 (32) — Longwave: reference accepted, rulings before the fit (coordinator; branch `coord-rulings-2026-12-24`)
+
+Branch `lw-dry-repair`, fe1f8fe, plan sections 9 and 10; advisor consulted. Not recomputed by the coordinator; the three judges (RRTMG, LBLRTM in CIRC, six codes in RFMIP) agree with each other on the points used.
+- **Reference sound.** The old gap in moist air (5–8 W m⁻² at the ground) is the vapour continuum: MT_CKD 4.3 (revision of December 2023, Mlawer et al. 2024) against the older version in RRTMG; with the older file the gap is +0.2, rms 0.7. CO₂ forcing: ours 1.31, six codes 1.37–1.42, RRTMG 1.47 (2 × CO₂, RFMIP definition). RRTMG is no judge of dry air without oxygen.
+- **242b** the new form against 4.3, today's scheme against 4.1.1 in "no worse than today". The 3 W m⁻² clause is lifted, its cause being tested. **242c** the reference takes the solver's one-temperature layers; the solver's own error (OLR +1.0; up to 0.8 K/day in single layers above 50 hPa) is reported beside every verdict and is a **limitation of its own**.
+- **245b, told to the owner before the fit:** the CO₂ warming in air thicker than about 1.1 bar will be **reported, not tested**, because no trustworthy reference exists there (line wings, about 0.8 W m⁻² per doubling open, limit 0.5; 67–108 of 400 columns). It follows from the rule fixed before. A published far-wing continuum is looked for first.
+- **Form:** 22 terms, or 23 with a fourth, narrow class for the line centres in 630–700 cm⁻¹; chosen once between these two, by a criterion written first, on CO₂ alone in dry fit columns. 9 fitted constants (today 16), none for CO₂. Three rounds, one judging, then it ends.
+- **Cost:** about × 2.7 per step at most (from records, not measured). A coupled century would need the radiation called less often: **question 243b becomes a line of its own**, on today's scheme, with a test that includes a locked planet and a fast day.
+- **Go** for the reference columns, the strengths and that comparison; stop before the first fit.
+
+## 2026-12-24 (33) — Sea heat: passed all its tests but B6; it changes evaporation, hardly heat (coordinator; branch `coord-rulings-2026-12-24`)
+
+Branch `sea-heat-roughness`, PR #161. By its own rule ("any one fails: fail") the repair missed at B6; the coordinator told the owner within the hour, and the owner accepted that miss as not blocking (entry 29). **A4, the blind test, passed:** mean distance outside the three published laws 0.027 stable and 0.031 unstable (limit 0.10; today 0.269 and 0.233); its second clause narrowly (+0.045 of 0.05). All others met. Key off: bitwise as before. The option text is in SPEC.md §9.4.2 as the owner approved; the default line is unchanged (checked).
+- **Gain only from 8 m/s up;** at 5 m/s and below in stable air the option is no nearer to the published laws, often farther. That part is Louis' function (question 249, open).
+- **Prediction for the Earth year, on saved air held fixed** (written before any run): latent heat of the open sea 116.3 → 104.0 W m⁻² (−10.6 %), sensible 2.9 → 3.4; the globe's rain −7 to −8 %, probably less because the air answers. **So this repair does not cure the missing warmth over the sea for which it was ordered; it lowers evaporation and rain, which are too large.** Ships give 105.7 and 10.8 over 60° S–60° N. Told to the owner.
+- Heat per drag in storm wind: 0.62 at 20, 0.53 at 30, 0.46 at 40 m/s (today 1): for the storm line.
+- The scripts that run the ignored tests name B6 as a known miss instead of turning red.
+
+**Corrections to entries 28 and 31 after the same review:** the soil rule has a "fail" clause as well; with D0 missed it reads "undecided" by the worker and the coordinator, and either way it is not passed. Standard errors of D1–D3: 0.07, 0.07, 0.10. **Open with the owner now:** 241 (ladder or single), 251 and the longwave option line (SPEC.md), 253 (lysimeter authors), 254c (soil), 262 (#65), 264 (E4n in the tuning's score).
+
+## 2026-12-24 (34) — Owner's decisions: the ladder starts with the sea; the longwave option goes into SPEC.md; soil closed; #65 waits (coordinator; branch `coord-rulings-2026-12-24`)
+
+**The owner's words:**
+> Yes to all four, with these additions:
+>
+> 1. Ladder: yes. Do not wait for the heat-radiation formula; run the sea year now against the frozen Earth, and keep the rule that each step is compared with the step before it. Record that the order of the steps changed and why.
+>
+> 2. Heat-radiation formula in the project plan as an option, switched off: yes. Put its stated limits into the same text: the vapour description it was fitted to, no oxygen absorption, CO2 warming above about 1.1 bar reported but not tested, and its cost per step once measured on a quiet machine.
+>
+> 3. Wet land: yes, off, recorded as not passed, no Earth year. Say in the record that the control test could not have been met by any scheme. Leave the scheme's code on its branch; merge only the plan with its results, the measurement tool and the diagnosis. Put the bare-ground roughness on the list of limitations with its own question number and do the cheap reading.
+>
+> 4. #65 waits until the heat-radiation repair is finished: yes.
+>
+> Also: keep the missing heat from the sea in light winds open as its own item, and tell me when the sea year is in how the real drop in rain compares with the predicted 7 to 8 %.
+
+- **Closed:** 241 (a ladder), 251 (no option line for the soil in SPEC.md; the scheme does not come to main), 254c (a), 262 (a). **243** may be built: the option line for SPEC.md §9.4.1 with the four stated limits is approved.
+- **Order of the steps changed:** sea first, then heat radiation, then the rain forms; before: radiation, sea, land, rain. Reason: the sea option is ready, the radiation is not fitted yet, and the owner does not want the ladder to wait. The land step is dropped because the soil repair did not pass. Order, runs and reading sheet: [earth-ladder.md](plans/earth-ladder.md), written before the first run.
+- **Soil, on the control test:** no scheme that lets wet ground evaporate at the potential rate could have met D0, because the lysimeters' surface was at 0.63 of that rate on the first day.
+- **Question 249, open as its own item:** the missing heat from the sea in light wind and unstable air. Today's law gives 25–40 % less than three published laws at 2–3 m/s, mostly from Louis' function; the sea option removes only part of it.
+- **Question 265:** the roughness of bare ground, limitation; reading under way.
+
+## 2026-12-24 (35) — Why today's clouds are bright with little water: measured, corrected picture (coordinator; branch `coord-rulings-2026-12-24`)
+
+Branch `cloud-brightness`, 8ad72d4, PR #162, question 263, limits first (ff647d0). Output files read by the coordinator, not recomputed.
+- **Not the cause:** cloud cover (it is too small, so it works the other way) and the optical-depth law. The water the radiation sees is the water written out. **Undecided:** droplet size (fixed 10 µm, seen 12.2–14.5). **The largest share is a remainder that is not understood;** probably much of it comes from setting microwave water against other satellites' light (seen after the result, no weight).
+- **Correction to entry 30 and question 263: "the right brightness" holds for the global mean only.** Shortwave cloud effect, model / CERES: 40–60° N −62.1 / −62.0, 40–60° S −69.2 / −68.6, but 15–40° S −28.0 / −47.7 (about 41 % too weak), 15–40° N −37.2 / −47.8, rainy tropics −55.9 / −47.0 (too strong). Regions balance each other. **Question 266, ruled yes:** the limitation is recorded in these words, with the fixed droplet radius named; no model change.
+- #65's clouds have about twice the optical depth the satellites see where they hold water; 10–17 % of their cover in the tropics and subtropics holds none. For the time after the longwave repair.
+- Question 243b (radiation less often) has its own worker now: branch `radiation-interval`, questions 270–274, plan and test only.
+
+## 2026-12-24 (36) — Bare ground's roughness read; the model departs from its plan on snow-covered land (coordinator; branch `coord-rulings-2026-12-24`)
+
+**Records of the soil line:** PR #163 (`soil-records`, 2b05f20), documents and tools only. The worker's review found that the site's weather file for 2011 has sunlight that does not follow the lysimeters' own (correlation 0.14; 1.00 in 2016 and 2019). It touches the longwave input of 4 of 11 wettings; verdict and diagnosis stand (without 2011: D0 1.74, D1 1.39, D2 1.54, D3 0.87).
+**Question 265 (limits first, no value proposed):** every land cell carries 0.1 m for wind and 0.01 m for heat; 14 % of the land is bare or sparse. With 10 mm instead, three desert cells would give less heat: −5.7 W m⁻² on the land mean with everything held, −2.4 if the skin answers (limit 1.4): **relevant, and of the unhelpful sign**, since land already gives too little. Day-night range +0.13 K: not relevant in this estimate. Hills speak for a large value for wind, not for heat.
+**Found beside it, checked by the coordinator in the code (question 275): SPEC.md §9.4.2 asks for 1e-3 m on snow; `surface_flux.rs` gives it to sea ice only, and snow-covered land keeps 0.1 m.** `docs/tuning.md` names the knob "sea-ice and snow roughness" too. It concerns Siberia, Canada, Greenland and Antarctica in every Earth run. Whether it was ever decided, and how much it matters for the heat the northern land takes out of the air (−21 W m⁻²) and for warm nights, is being read from saved data. **Nothing is repaired: a repair changes the frozen Earth and is the owner's.** Told to the owner the same hour. The ladder's sea step is not touched by it: both runs carry it alike.
+
+**Merge order (2026-12-24):** #161 (head fa94186; the SPEC.md option text and the B6 miss are the owner's decisions of the same day; the two scripts name B6 and fail only if it gets worse than 0.605, read by the coordinator), then #162 (8ad72d4, documents and a tool). #163 waits for its checks.
+
+## 2026-12-24 (37) — Radiation less often: plan in, the build waits for the advisor; snow split by surface (coordinator; branch `coord-rulings-2026-12-24`)
+
+- **Question 243b:** plan and pass rule on branch `radiation-interval`, 11da344; no code, no run. Nobody uses today's key `interval`; it was never run in 3-D. Main faults by the plan: the sun's slant is that of the start of the interval, the air does not feel the ground's changed emission, the interval is in Earth hours. **Questions 270–272 wait for the advisor** (a new scheme). 273 (leave out the second, cloud-free solve): not decided, only noted for long coupled runs. **274, ruled:** the longwave plan names both base steps.
+- **Correction of the cost told to the owner:** "up to 2.7 times" started from a step of 49 ms, before the costly shortwave. Against today's step (about 78 ms, estimate) it is **about 1.6 to 2.1 times**. Not measured; the measurement on a quiet machine is owed.
+- **Recorded fault, single-column model only:** `is_call` (`radiation/held.rs:65`) looks back half a step, which is right for the 3-D leapfrog only; with an interval that is no multiple of the step the column misses calls. Reported by the worker; the line read by the coordinator, the effect not run. To be repaired with the build.
+- **Question 275, advisor heard:** no reason to hold the sea run. The reading is split into ice sheets, open snow on low land, and snow on forest, because 1 mm is wrong under trees. If it proves relevant, a step of its own on the ladder, off by default; its place is the owner's.
+
+**Added the same day, after the advisor read the plan in full:** questions 270–272, ruled: build and columns go ahead, off by default, no 3-D run yet. Changes to the plan, before any code: shares per absorption term; the exact Planck difference for the ground; N = 1 and "key absent" bitwise as today; a spectral row for false oscillations at the periods N dt and 2 N dt (ratio at most 1.5), because the first rows would have averaged them out; **energy, global fluxes, both oscillation rows, land's daily maximum and minimum and the locked world's terminator and day/night rows must be judgeable for a pass**; all columns, the locked world and one Earth are repeated if the new longwave comes. The SPEC.md line is the owner's, after a pass. `cre_split` stays on in every step of the ladder. #161 is merged (847eb37).
+
+## 2026-12-24 (38) — The sea year starts (ladder step 1) (coordinator; branch `coord-rulings-2026-12-24`)
+
+Go given after checking case, checksums, start script and code identity with main; the bitwise test with the key off is the worker's report. Sheet completed before the start ([earth-ladder.md](plans/earth-ladder.md), section 2). Folder `tcm-wt-maps/out/ladder/sea/years`, 4 threads, one run, limit raised from 9 h to 14 h before the start because the smoke test on a busy machine pointed to 7.8 h. The other lines together stay at 10 threads or fewer.
+
+**Merged (2026-12-24):** #161 as 847eb37, #162 as 8274383. #163 conflicts in this file since then; its worker takes main in. The sea year runs since shortly after 11:05.
+
+## 2026-12-24 (39) — Snow on land: a gap in the code since P2, minor for the known errors, large on the ice sheets (coordinator; branch `coord-rulings-2026-12-24`)
+
+Branch `snow-roughness`, ba2b6b1, PR #165; saved data only, limits committed first (ea438ac). Order of commits checked by the coordinator, numbers not recomputed.
+- **A gap, not a decision:** land got its snow in P2 (2026-11-16) without the 1 mm of SPEC.md §9.4.2; no record of a choice.
+- **At most 7 % of the heat missing north of 50° N, 5 % of the warm nights, 0.3 % of the missing day-night range** if ice sheets and open snow were smooth and forest unchanged; 15, 6 and 0.6 % with all snow smooth. All "minor" (limit 20 %), all in the right direction.
+- **Ice sheets:** +15 to +18 W m⁻² of heat left in the air and a surface colder by 3 to 4 K, with the air held; no reference read there, so whether that is better is not known.
+- **Open with the owner, not urgent:** (a) leave it, recorded as a known departure from the plan; (b) ice sheets and open snow smooth, as an option off by default and a later step of its own, recommended by the worker; (c) all snow smooth, advised against, wrong under trees.
+- The sheet's second closure check for the fluxes was written after the first numbers; stated in the plan.
+
+**Sheet of the ladder, corrected before year 8 existed** (run at day 2280 at 11:39): r > 1.25 now has its own words, and step 2 runs over years 7 to 9 so that step 3 has its control. Both were found by a review of this branch.
+
+**Merge order:** #163 (head 04beb45), then #165 (ba2b6b1, contains #163); documents and tools only, checks green. #164 conflicts; its worker takes main in later.
+
+## 2026-12-24 (40) — Radiation every 4th step fails, every 2nd undecided; the sea column rains in bursts counted in steps (coordinator; branch `coord-rulings-2026-12-24`)
+
+Branch `radiation-interval-build`, 3d461fc, off by default; reading rule committed before the columns ran (8a4567a). Failing rows read by the coordinator in `out/radint/columns.txt`; bitwise tests are the worker's report.
+- **Every 4th step (one hour on Earth): FAILED, closed.** Clouds held for an hour: net sunlight −1.86 W m⁻² (limit 1.5), ground up to 2.7 K off under clouds that change every 1.5 h (limit 0.5), rain power at the call periods 4.1 times (limit 1.5). Clear air passes everywhere.
+- **Every 2nd step (30 min): UNDECIDED.** No row fails; the row for false oscillations, which must be judgeable, cannot be judged. No 3-D run. **Question 277:** waits for the timing on a quiet machine and the advisor, then to the owner.
+- **So the gain told to the owner (every fourth step, faster than today even with the new longwave) is not available.**
+- **Question 278, found by this test, a property of today's model:** over sea the single column rains in single-step bursts of about 52 mm/day every 14 steps, whatever the step: 3.5 h at 15 min, 1.8 h at 7.5 min; outgoing longwave differs by 2 W m⁻² between them. Whether the 3-D tropics do the same is not known. A reading is ordered, no repair. All steps of the ladder use the same step length.
+
+**Advisor on both (same day):** N = 2: no 3-D now; its gain is to be judged with the new longwave as well. The bursts are to be treated as numerical until shown otherwise. **If 3-D shows them, two readings hold for a step of 15 min only:** the absolute rain rows of the ladder, the convective share above all, and the verdicts on the two rain forms, the earlier "main cause" included, because rain in short bursts evaporates differently from steady rain. In that case the sheet gets, before step 3 runs, one more reading of the rain form at 7.5 min as information. The sea step is hardly touched.
+
+## 2026-12-24 (41) — CO₂ warming in thick air can be judged after all (coordinator; branch `coord-rulings-2026-12-24`)
+
+The longwave worker found that MT_CKD has a published CO₂ continuum for the far line wings, which our line-by-line reference lacked, and added it with pedestal and line coupling. At 1 bar the reference's warming now agrees better with the six RFMIP codes (2 × CO₂ −0.04 W m⁻², was −0.09; 4 × CO₂ −0.18, was −0.37). At 3 bar the estimated error falls from 0.8 to about 0.35 W m⁻² per doubling (worst column 0.6; scaled from 1 bar, no independent check). Numbers as reported, not recomputed.
+- **Question 245b, ruled anew before any fit:** the rule fixed first applies, 0.35 is below 0.5, **so the columns up to 3 bar are judged.** That is the owner's original rule, and the stricter side. Results are shown apart for air up to and above 1.1 bar.
+- **For the owner, before the option enters SPEC.md:** the ordered sentence "reported but not tested" would no longer be true; proposed: "tested up to 3 bar against our own reference only; above about 1.1 bar no independent check exists". The ordered sentence stands in the draft until the owner says otherwise.
+
+## 2026-12-24 (42) — Early warning on the longwave repair: too few CO₂ strengths (coordinator; branch `coord-rulings-2026-12-24`)
+
+**Not judged, nothing fitted.** On 60 dry `fit` columns with CO₂ alone (`docs/plans/lw-dry-repair.md`, 10.8, branch `lw-dry-repair`, 12cf403; tables read by the coordinator, not recomputed) the new form, variant B with 23 terms, warms by 0.55 W m⁻² per doubling too much at the tropopause (the owner's limit 0.5), by 1.03 in the ten columns most like a dry Earth (today's scheme is 7.6 too high on Earth columns); at the top +0.17. Cooling above 50 hPa: 1.06 K/day rms (limit 0.5), mostly above 5 hPa in warm air. Cause: two to four strengths per interval are too few; at 3 bar something else as well, not found. No CO₂ constant is fitted, so a fit cannot mend it.
+- **Ruled: the owner's rule does not move, and the form is not fitted as it is.** Whether the recipe for the strengths changes, once and by a criterion written first, or the form stops: after the advisor's answer. `held` and `earth` stay unlooked at.
+- Told to the owner the same hour. Merged: #163 (2560bb1), #165 (fe06d51).
+
+**Ruling after the advisor's answer (same day):** the recipe for the CO₂ strengths is changed **once**. *This departs from the plan* (10.1 allowed only the one comparison before round 1): it is a second choice of recipe, made after errors were seen on `fit` columns; `held` and `earth` stay unlooked at, so the judging stays blind.
+- Candidates fixed: classes equally spaced in the logarithm of the absorption, factor 16, 8 or 4; nothing fitted to fluxes. The cause at 3 bar is looked for first. Limit of terms 24 → 36 (the plan's own, not the owner's), roughly 1.9 to 2.9 times today's step at 36, an estimate.
+- **A gate before any fit,** on dry `fit` columns: forcing at the tropopause within 0.3 in the mean, 0.4 in each pressure group, 0.5 in the ten Earth-like columns; at the top within 0.3; rms within 0.7; cooling above 50 hPa within 0.5 K/day rms, in the Earth-like and in all columns. The smallest number of terms that meets it is taken. None: the form stops and the owner is asked. **The owner's rule is unchanged.**
+
+## 2026-12-24 (43) — Longwave repair: the gate before the fit is MISSED; CO₂ warming solved, cooling above 5 hPa not (coordinator; branch `coord-rulings-2026-12-24`)
+
+Branch `lw-dry-repair`, 59f8458, plan 10.9 and 10.10; gate and candidates committed before the strengths (6d56899), strengths before the gate was read (5ab0e13). Tables read, not recomputed. **Nothing fitted; the owner's own rule not judged; `held` and `earth` unlooked at.**
+- **CO₂ warming: all limits met,** already with 30 terms: tropopause −0.10 W m⁻² per doubling in the mean (gate 0.3), Earth-like −0.07, 3 bar −0.35. The earlier error at 3 bar was the path in the strength rule, not the continuum.
+- **Cooling above 50 hPa: missed by every candidate.** rms in the Earth-like columns 0.67 (30 terms), 0.58 (36) K/day, limit 0.5; mean above 5 hPa about −1.0, limit 0.5. The other heights are met. Cause: wavenumbers that absorb alike at 100 hPa no longer do so above 5 hPa.
+- *Where it sits:* on the gate Earth only the top layer (2.4 hPa); at 0.3 bar three layers; at 3 bar none.
+- **Question 243c, with the owner (told the same hour):** (1) stop this form; (2) accept a stated miss above 5 hPa, which changes the owner's rule; (3) one more recipe, a third choice after seeing errors. The advisor has been asked first; the recommendation follows.
+
+**Advisor's answer on 243c; put to the owner, nothing ordered:** recommended is (3), as the last try, with the standard cure of this family of schemes (correlated-k; sources named from memory, to be opened first): the classes keep their share of the interval, but their strengths are computed from the spectrum sorted anew at each pressure and temperature and kept in a small table. No new terms, nothing fitted. *It departs from the plan's "no tables in pressure and temperature".* Conditions: r = 16 and 8 only, the same gate with every row and unchanged numbers, `held` and `earth` unopened, a miss ends the changes for good, and the verdict's first lines say that the recipe was chosen in three steps after seeing errors on `fit` columns. If it misses: (1) or (2) to the owner. The error at the top is worth well under 1 W m⁻² for the climate below (estimate), against 7.6 of today's excess in CO₂ warming; it matters for thin atmospheres and for the top layers themselves.
+
+## 2026-12-24 (44) — Rain bursts: cause found in the column, in 3-D for convective rain only; mean rain against the step undecided (coordinator; branch `coord-rulings-2026-12-24`)
+
+Branch `rain-bursts`, 74e80dc, question 278; method and limits first (a3be491). Numbers as reported, not recomputed.
+- **Cause in the column:** the on/off humidity trigger of the convection (both layers near the ground above 85 %). One step of convection dries them below it, then they refill. Nothing counts steps. Whether the trigger is the cause in 3-D as well was not tested.
+- **3-D gate Earth, tropical sea, 15 January days:** 89 % of the convective rain falls in events of at most two steps, about 9.1 h apart at 15 min and 4.7 h at 7.5 min. **But convection makes only 11 % of the rain there;** the rest falls in long events.
+- **Mean rain at 7.5 against 15 min: −0.39 ± 0.35 mm/day (about −9 %), limit 0.22: undecided.** Cloud cover and outgoing longwave undecided; convective share no dependence.
+- **Ruled:** one longer pair of runs, final, judged on its new days only, limits unchanged. The limitation is entered now. No repair of the trigger proposed.
+- *Until then:* absolute rain rows, the convective share, the verdicts on the rain forms and the cloud tuning hold for a step of 15 min. Differences between steps of the ladder stay valid. Comparisons across different steps (Merlis and Schneider T42 at 10 and 15 min; T21 at 20 against T42 at 15 min) are the most exposed.
+
+## 2026-12-24 (45) — Scoring tools reviewed only during the runs; one small error found before the sea year is read (coordinator; branch `coord-rulings-2026-12-24`)
+
+The owner asked whether code reviews came before the runs. **The model code of the sea option was reviewed before; the scoring tools of the sea year and of the rain bursts were not. That was the coordinator's omission.** A separate reviewer has now read both, without opening any result.
+- **`ladder_sheet.py`: the control lost its first half day in the "every step" rows** (rain 3.3947 instead of 3.3989 mm/day; r of the rain 0.015 too low), and the net heat into the sea was not split into shortwave and longwave as the plan asks. Both are repaired and committed before anybody reads year 8. Limits, bounds and predictions stay unchanged. No other fault found.
+- **Rain bursts, long pair: the tool computes what the rule says.** Its error will probably be too large for a clear answer (estimates of 2e: 0.17 to 0.34 mm/day against a limit of about 0.22). The rule is not changed.
+- *For the reading:* the sea prediction itself may be off by about 1 W m⁻² (0.1 in r), because the offline law gives less latent heat than the model.
+- **Rule from now on:** tools that score a run are reviewed before the run starts, like model code.
+
+## 2026-12-24 (46) — Owner's decisions: a last attempt at the heat radiation, the CO₂ sentence, smooth open snow as an option (coordinator; branch `coord-rulings-2026-12-24`)
+
+**The owner's words:**
+> Yes to all three, snow (b). For the record:
+>
+> 1. Heat radiation: yes, one last attempt with the table of class strengths. Conditions: the recipe is written down before it runs; the same check and limits, every row passed again, the CO2 warming rows included; only the practice columns are used; there is no fourth attempt. If it misses, bring me both remaining options with the numbers of all three attempts. The final verdict says in its first lines that the recipe was chosen in three steps after seeing errors on the practice columns.
+>
+> 2. The CO2 sentence: yes, as you propose.
+>
+> 3. Snow: (b), ice sheets and open snow only, as an option switched off, with its own Earth year after the heat radiation and rain steps. Snow under forest stays as it is and is recorded as such.
+
+- **243c: (3), ordered** on those conditions; "practice columns" are the dry `fit` columns, "the same check" the gate of plan 10.9. It departs from the plan's "no tables in pressure and temperature"; the owner knows.
+- **245b, the sentence for SPEC.md §9.4.1:** "CO₂ warming tested up to 3 bar against our own reference only; above about 1.1 bar no independent check exists." It replaces "above about 1.1 bar reported but not tested" in the draft. The other limits ordered in entry (34) stay.
+- **275: (b).** First a plan with its pass rule, then the option, off by default. The ladder gets a step 4: open snow and ice sheets smooth, after 3a and 3b.
+- **Known limitation:** snow under forest keeps the land's roughness (0.1 m), against the words of SPEC.md §9.4.2, because 1 mm would be wrong under trees (owner, 2026-12-24).
+
+**Snow option, plan in (branch `snow-smooth-option`, 12e866d; nothing built):** 1 mm for wind, 0.1 mm for heat on the snow-covered part of ground without trees; trees from the vegetation scheme, else from an optional map, else none. Questions 279–283 wait for the advisor. **Warning from a measurement, told to the owner:** at Summit, Greenland, about 20 W m⁻² are drawn from the air with the sun down (Miller et al. 2017, as reported by the worker); the gate year gives 24, the option would take away about half. There it may lead away from the measurement. The ladder's sheet needs rows for the ice sheets before step 4 starts.
+
+**Rulings 279–283 after the advisor's answer (same day):** as proposed by the worker; mixing by logarithms is recorded as a convention with a known bias. The build may start, off by default, with a reading of the wind at which snow comes loose from the air, and one of Summit and South Pole in the dark, both without a verdict. **Advisor on Summit:** the roughness of open snow is a measured quantity and 100 mm is wrong by two orders; today's value may make up by accident for heat transport in very stable air that the model lacks. **So the option may make the fit at polar stations worse; that would be reported as such** (told to the owner). Its Earth year stays after the radiation step, which itself cools these surfaces. `ladder_sheet.py` was repaired in 0281e4b before year 8 was read; the repair is being reviewed.
+
+## 2026-12-24 (47) — Longwave repair: the last recipe MEETS the gate with 36 terms; go for the vapour fit (coordinator; branch `coord-rulings-2026-12-24`)
+
+**Recipe chosen in three steps after seeing errors on the practice (`fit`) columns.** Branch `lw-dry-repair`, a47b8d4, plan 10.11 and 10.12; recipe, reviewed tool and strengths were committed before the gate was read once (order checked by the coordinator; numbers not recomputed). Class strengths from the spectrum sorted anew at each pressure and temperature, kept in a table of 45 kB.
+- **All rows met with 36 terms:** CO₂ warming per doubling at the tropopause −0.15 W m⁻² (limit 0.3), 3 bar −0.28 (0.4), top −0.11 (0.3); cooling above 50 hPa rms 0.37 K/day over all columns (0.5), above 5 hPa −0.42 in the mean (0.5). 30 terms missed three rows narrowly and were not taken.
+- **Not yet a pass of the owner's rule:** vapour and its overlap with CO₂ are not in it; the flux to the ground in dry air is 1.2 W m⁻² too small in the mean, which part 1 will judge.
+- **Cost, estimate:** 2.0 to 2.9 times today's step. **Limit of the table:** CO₂ as a trace gas in N₂ or air; another background gas needs a new table.
+- **Ruled: go** for the 9 vapour constants, at most 3 rounds on `fit` columns, fit and judging tools reviewed first; stop before the one judging. Two judged columns of 101 so far have an estimated reference error above 0.5 (above 1.1 bar).
+
+## 2026-12-24 (48) — Vapour fit done in three rounds; the high cooling would probably be missed where the high air is wet (coordinator; branch `coord-rulings-2026-12-24`)
+
+Branch `lw-dry-repair`, 8469c62, plan 10.13 and 10.14; settings of each round committed before it, tools reviewed before round 1. Practice (`fit`) columns only; tables read, not recomputed. **`held` and `earth` not compared; nothing judged.**
+- **Round 3 is the best.** In moist air the outgoing longwave is off by 2.2 W m⁻² rms (today 8.8), the flux to the ground by 5.0 (today 10.6). The CO₂ warming holds with vapour present: +0.24 per doubling at the tropopause. Parts 1 to 3 of the owner's rule would probably be met.
+- **Cooling above 50 hPa: 3.1 K/day rms in moist practice columns, limit 0.5.** It is not CO₂: vapour has one strength per interval, and the strong line centres that cool thin air are missing. It is bad only where the high air is wet: 0.51 at 3–8 mg/kg (today 1.43), 4.74 above 120 (today 8.64). All 160 Earth columns have at most 2 mg/kg there.
+- **Expected in the judging: about 0.8 against 0.5, so part 4 would probably be missed,** because of the 9 to 31 wettest generic columns. Written down before the judging.
+- **Question 243d, for the owner after the advisor's answer:** (1) judge now and record the probable miss; (2) give vapour computed strengths for the line centres as well, with a gate of its own, more cost and new rounds: beyond the plan's three rounds; (3) a stated range with little vapour up high, which weakens part 4. Told to the owner the same hour.
+
+**Advisor's answer on 243d; put to the owner, nothing ordered.** *Path A:* judge now, part 4 probably missed, the form "not passed"; the owner then says whether it may be offered with a stated range and take the ladder's radiation step. *Path B, recommended by advisor and coordinator:* one bounded change before the judging: one more class per interval for the strongest vapour lines, computed and tabulated by the rule used for CO₂, only in intervals without CO₂ classes; at most 44 terms in all (2.2 to 3.4 times today's step, estimate); its gate written first (the part 4 rows by the vapour groups below, all earlier gate rows, parts 1 to 3 on `fit`); at most two fit rounds; a missed gate means path A at once. *It is a further change of form after errors were seen, beyond the plan's three rounds and so only on the owner's word.*
+- **Vapour groups for part 4, fixed now, before `held` is opened** (largest vapour above 50 hPa): up to 8, 8 to 120, above 120 mg/kg. Only the vapour amounts of `held` have been looked at.
+- **"Dry, down, mean" cannot be judged:** limit 3 W m⁻², error of the reference 5. By the plan's own rule it counts neither for nor against and is named, with its value. The rms rows of the same columns are judged.
+
+## 2026-12-24 (49) — Sea year read: rain −3.5 %, not −7 to −8 %; smooth open snow NOT PASSED by its own rule (coordinator; branch `coord-rulings-2026-12-24`)
+
+**Earth ladder, step 1 (sea).** Run ended 16:06, exit 0; sheet as it came out: `docs/plans/earth-ladder-step1-sheet.md`, branch `ladder-sea`, 38f3efa (#166). Section 3 A all met. Rain and top balance recounted by the coordinator from the cumulative columns of both `diagnostics.csv`: 3.400 → 3.281 mm/day, 2.65 → 3.35 W m⁻²; agrees.
+
+| year 8 of step 1 minus step 0 | change | predicted | r | reading |
+|---|---|---|---|---|
+| rain, globe, mm/day | −0.118 (−3.5 %) | −0.28 | 0.42 | the air makes up part of it |
+| latent heat, open sea, W m⁻² | −4.6 | −12.3 | 0.38 | the same (range not known) |
+| net heat into the open sea, W m⁻² | +0.9 | +11.8 | 0.08 | the air makes up most of it (range not known) |
+
+- **Why:** the law alone takes off 12.6 W m⁻² of latent heat; drier air gives back 6.3, wind 1.4, temperature 0.5. Net heat by part, down: latent +4.6, sensible −2.4, longwave −2.3, sunlight +0.9.
+- **Away from the observations:** net balance at the top 2.66 → 3.36 W m⁻² (CERES 1.02, marginal), 850 hPa colder by 0.24 K, low cloud −0.009. **Toward:** rain (now 22 % above GPCP, before 26 %), sensible and latent heat over the sea in every band, humidity at 850 hPa.
+- One year, sea surface held. The expectation "r between 0.25 and 0.75" held for rain and latent heat, not for the net heat, which came out far smaller. Whether the option is switched on is the owner's decision.
+
+**Smooth open snow (question 275 b):** branch `snow-smooth-option`, 40a8091. **Not passed:** C1 misses (skin up to 0.78 K below the written floor, limit 0.5; 8 of 15 runs; today's 100 mm misses too, 9 of 15, up to 1.14 K), and the mixed-cell part of B2 (water 6e-6 K, ice −0.019 K). C4 undecided in 2 of 15. The rest that was run passes. Told to the owner the same hour.
+- **The rule is not reworded:** that is the owner's alone; the advisor was asked first. Ordered meanwhile: `scripts/regress`, the forest maps, a trial of the prediction tool, and the shortfall below the full floor for all 15 runs. No Earth year.
+
+**Advisor's reading, about 16:33 (its file is stamped 17:00; advice, not a ruling).**
+- *Snow:* let both misses stand; C1 with the reason beside it (two real fluxes left out, today's roughness misses more often, one steady state at every wind in the reading made before the rule). B2: offer the owner "same roughness and same exchange coefficient at given air", marked as reworded after the result. No reason against the Earth year. Goes to the owner when the worker's last numbers are in.
+- *Sea:* the advisor's earlier concern (about 12 W m⁻² staying in the sea) is largely gone, by the measured +0.9; its own correction. Reading of step 1, marked as such: the year removes about a sixth of the rain excess; the air's heat budget decides the rain, and sensible heat into the air is 8 against 24 W m⁻² observed; about 8 of the missing 16 lie over land, where evaporation takes 0.735 of the heat against 0.445 observed. So the larger lever is the land's evaporation (plants), not the sea.
+- **Standing step from now on (coordinator):** every row of a pass rule is run once on the unchanged model before the rule is frozen. A row the unchanged model fails is mended then, not after the result. Reason: B6, the soil's D0 and C1 here were all missed through the test.
+- **Question 284, ordered as a reading only:** open sea 60–40° S, sensible heat −11.9 W m⁻² against +9.0 (NOCS), latent 77 against 47: the largest disagreement on the sheet. How do air and sea temperature, humidity and wind there compare with a reanalysis, and how good is NOCS there? No repair.
+
+**Merge order, 16:35:** #166 at 38f3efa (sheet, script, case file, documents; checks green; nothing reserved to the owner).
+
 ## 2026-12-24 (land-soil-resistance) — Drying bare soil: proposal and pass rule; it will hardly change a year's evaporation (stage 1, line 3)
 
 Proposal and rule: `docs/plans/land-soil-resistance.md`. Tool: `tools/bare_soil_events.py` (observations only). **Nothing built, no model run, nothing fitted; the new form was not computed on any event.**
@@ -12047,6 +12406,33 @@ Tests added: a table that starts half a day late, five other tables or days that
 
 **In plain words.** Everything for the first step is ready and checked, and nothing has been started. The new program with the switch off repeats the old Earth to the last digit. The table that will read the result was tried on years whose answers were known, and it gave them back.
 
+## 2026-12-24 (radiation-interval) — Radiation less often than every step: what the key does, proposal and test (question 243b; plan only)
+
+Plan, sources and pass rule: [radiation-interval.md](plans/radiation-interval.md). Nothing built, no model run, no default, criterion, SPEC.md or `docs/tuning.md` change.
+
+**Read in the code.** `[radiation] interval` holds the longwave between calls and scales the shortwave with the present sunlight. The ground's own emission already follows the present ground temperature at every
+step, and energy closes in every step. Missing: (1) the slant of the sunbeam is that of the start of the interval; (2) the air neither absorbs the ground's extra emission nor sends more back; (3) clouds are one moment's sample;
+(4) the interval is in Earth hours; (5) the shortwave is also solved in the dark. The key was never run in 3-D.
+**Coding error, column model only, reported and not repaired:** with an interval that is no multiple of the step, calls are missed (`held.rs`, `is_call`: `time − dt/2` is right for the 3-D leapfrog only). No case is affected.
+Coordinator, 2026-12-24: it is repaired with the build, with a test that fails before the repair.
+
+**Computed** (by hand arithmetic and from the saved gate year, no model run):
+- Slant at the start of the interval, calls every 15° of sun travel, beam only: up to −56 W m⁻² in the worst local hour, mornings −14, afternoons +9 (optical depth 0.3). With the mean over the sunlit steps ahead: −4, −1, −1.
+- The ground's emission in the Sahara changes by 10 W m⁻² in one hour on average (99 %: 32), 20 in two, 29 in three.
+- Chance error between single years of the gate, for the limits: global fluxes 0.2–0.3 W m⁻², daily maximum at single stations 0.02–1.0 K.
+
+**Cost: the factor 2.7 of the longwave plan starts from an old step** (49 ms, before the costly shortwave became the default on 18 December). Against today's step, about 78 ms, it is about × 1.6–2.1 (estimate). Calls every 4th step
+would bring the new form to about 57–68 ms. To be measured on a quiet machine; the plan says how. The gate and coupled cases also carry a diagnostic (`cre_split`) that solves the cloudy radiation twice.
+
+**Proposed:** extend the key: `every = N` steps with a limit on the sun's travel (15°), the slant from the sunlit steps ahead, and the ground's and air's changed emission followed at every step without a fitted number. About 165 lines.
+**Test:** columns (24, 6 and 3 h days, locked planet with moving clouds, false oscillation), then 3-D: Earth T21, a locked planet, a 6 h day, Earth T42; about 30 h at 4 threads, longest run 4.5 h. Limits, pass / fail / undecided fixed.
+
+**State.** Measured: only what "Computed" lists. Expected: the costs, the hours, the size. Not done: any code, run or timing. Not opened: the CAM5 technical note, Manners et al. (2009), Morcrette (2000). Questions 270–274.
+
+**In plain words.** The model works out sunlight and heat radiation every 15 minutes, and that is its most expensive part. It can already do so less often, but then it treats the morning sun as too low and the afternoon sun as too
+high. Better models correct for this. I propose the same correction, plus one so that the air feels a hot or cold ground at once. Whether the result is as good as working it out every time is tested on Earth, on a planet that always
+shows one face to its star, and on one with a 6-hour day, with limits written down now. If it passes, long runs could become affordable even with the new heat-radiation formula.
+
 ## 2026-12-24 (cloud-brightness) — Why are today's clouds bright enough with too little water? Not the cover, not the law; droplet size undecided; the rest is not understood (question 263; branch `cloud-brightness`)
 
 A measurement on saved output: no model run, no change, no repair. Plan with limits, committed before any number (ff647d0): [docs/plans/cloud-brightness.md](plans/cloud-brightness.md). Tool: `tools/cloud_brightness.py`; output `out/cloud-brightness/reading.txt` and `.json` (not in git). The E4n verdict is not touched; its water is an input.
@@ -12235,7 +12621,38 @@ A run with one thing changed would tell them apart; that is not part of this que
 
 **In plain words.** South of 40° S the ships, a buoy and the weather archive agree: the sea warms the air. In the model the air warms the sea. The new sea formula made that smaller, but it could not cure it, because the model's air just above the water is one degree too warm. Higher up, above about a kilometre, the model's air is two to three degrees too cold. It looks as if the model stirs the air too deeply and brings warmth down from above, but this reading cannot prove it.
 
+## 2026-12-24 (rain-bursts) — Rain in single-step bursts: set by the convection's humidity trigger; the 3-D tropics do it too, but only in the convective tenth of the rain (question 278; branch `rain-bursts`)
+
+A reading; no scheme, constant or default changed. Method and limits were committed before the first number (a3be491): `docs/plans/rain-bursts.md`; full tables in its section 5, the list of results that could rest on it in section 4. Tools: `tools/rain_bursts_columns.py`, `tools/rain_bursts_3d.py`, one ignored test. Output: `out/bursts` (not in git).
+
+- **Cause in the column:** convection starts only when the air near the ground is above 85 % relative humidity, and one step of it dries that air below 85 %. It has no memory and no lower limit for stopping. Nothing in the code counts steps.
+  Period 13.9 steps at 15 min, 14.1 at 7.5, 14.3 at 1.875 min (3.47, 1.76, 0.45 h). Of the changes made one at a time only the trigger ends the bursts: without it (and without clouds, a pair added after the first reading) steady rain, 3.92 mm/day at both steps.
+  Condensation, dry adjustment, radiation, clouds and leapfrog are not the cause. The convection time sets the number of steps (28, 14, 7, 4 at 1, 2, 4, 8 h).
+- **Does the column's mean depend on the step?** Rain and column water: no, at 15 min and below. Cloud cover (−0.049 ± 0.029) and outgoing longwave (+3.5 ± 1.2 W m⁻²) at 15 against 1.875 min: yes, through the clouds. At 30 min all of them.
+- **3-D (gate Earth T42, tropical all-sea points, every step, 15 days, two pairs): "it does it too"**, by the rule fixed before. 89 and 86 % of the convective rain falls in events of at most two steps (15 and 7.5 min); time between events 9.1 h and 4.7 h, ratio 0.50 ± 0.04.
+  But only 11 % of the tropical sea rain is convective; the rest is large-scale rain in long events. Of all rain 2 % falls in short events.
+- **Does the 3-D mean depend on the step? Not settled.** Rain −0.39 ± 0.35 mm/day (−9 %, limit 5 %) at the shorter step: undecided. Convective share: no. Cloud cover −0.021 ± 0.019 and outgoing longwave +1.3 ± 1.7 W m⁻²: undecided. No all-clear: about 65 scored days per run would be needed (about 4 h on 3 threads); not started.
+- **Ruled by the coordinator (2026-12-24):** a longer pair, once and final, judged on new days only (days 21–85, January to March); its method was fixed before the run (plan, section 6). Limitations 8 and 9 entered in the list. No repair of the trigger is proposed.
+- **Result of the longer pair (new days only, 65 days per run, two pairs; plan, section 7), 7.5 against 15 min, tropical sea:** rain +0.01 ± 0.37 mm/day (limit 0.20): **undecided, final**. The 9 % less above did not come back. Convective share −0.052 ± 0.021 (limit 0.05) and cloud cover −0.009 ± 0.014 (0.010): undecided.
+  **Outgoing longwave +3.9 ± 1.8 W m⁻² (limit 1): yes**, in both pairs. Without a verdict: convective rain −0.21 ± 0.05 of 0.60 mm/day; global rain +0.10 ± 0.11 of 3.28; tropical land +0.21 ± 0.28 of 5.14.
+- **Not known:** by which way the longwave changes (cloud height, thickness and vapour were not saved); the net balance at the top (shortwave not saved); whether the trigger is the cause in 3-D as well (not tested); why the column over a fixed warm sea never convects; other seasons, T21, other planets.
+
+**In plain words:** the model's shower clouds switch on when the air near the ground is humid enough, rain for one time step, and by that switch themselves off. How often it showers therefore depends on the length of the time step. On the full globe the showers do the same, but they bring only a tenth of the tropical sea rain.
+Whether the total rain changes with the time step stays open: a first short test hinted at 9 % less with a shorter step, a longer one shows no difference, but could miss one of up to 9 %. The heat radiated to space over the tropical sea does change, by about 4 W m⁻². Runs with the same time step can still be compared with each other.
+
 ## Open questions for the owner
+
+**Radiation less often than every step (2026-12-24, `radiation-interval`; plan `docs/plans/radiation-interval.md`; answers to 243b):**
+- **270. Build the extended key (off by default, about 165 lines)?** The other choices: test the key as it is (it skews mornings and afternoons), or leave radiation at every step. *Recommended: build the extension, columns first.* **Coordinator, 2026-12-24, after the advisor: yes, build and columns; no 3-D run yet.** Conditions: plan, section 7.
+- **271. Tie the interval to model steps and to the sun's travel (at most 15°), not to hours?** On Earth at 15-minute steps that is one hour; with a 6 h day it is every step. SPEC.md already says `every = N`; the code says `interval`.
+  *Recommended: yes; the old key stays readable.* A line in SPEC.md would need the owner, only after a pass. **Coordinator, 2026-12-24: yes; no SPEC.md text now.**
+- **272. Are the limits accepted as written (plan, section 4), and may the runs take about 30 h at 4 threads?** Several limits are my own choice and marked so. *Recommended: yes, columns first; the 3-D runs only after a second go.*
+  **Coordinator, 2026-12-24: yes, with a row more (power at the call periods, ratio ≤ 1.5) and a list of rows that must be judgeable** (plan, 7.3 and 7.4).
+- **273. Turn the diagnostic `cre_split` off in long coupled runs?** It changes no climate and solves the cloudy radiation a second time. *Recommended: yes, for new long runs; gates keep it.*
+  **Coordinator, 2026-12-24: not decided here.** Most of our readings need the cloud effects. Noted only as a way to save time in long coupled runs.
+  Fact from the code, for that decision: the total cloud effects (`olr_cs`, `asr_cs`) do not need the key; only the split into convective and layer cloud (`olr_nc`, `asr_nc`) does.
+- **274. Correct the cost statement in the longwave plan (× 2.7) now, or after the measurement on a quiet machine?** *Recommended: name both base steps now, the final number after the measurement.*
+  **Coordinator, 2026-12-24: yes,** through the longwave plan's own worker, not on this branch.
 
 **Cloud-water limit, blind proposal (2026-12-24, `cloud-water-limit`; plan `docs/plans/cloud-water-limit.md`):**
 - **259. Adopt E4n as the cloud-water limit?** The old E4 would stay in `docs/tuning.md` for the record.
@@ -12247,7 +12664,7 @@ A run with one thing changed would tell them apart; that is not part of this que
 - **261. Fetch the published microwave climatology (MAC-LWP) as well?** It needs a free NASA account, which only the owner
   can open. Its source data and correction are already used. *Recommended: no.* **Coordinator, 2026-12-24: no.**
 
-**For the owner's decision of 26 December (coordinator, 2026-12-24; nothing of it is started):**
+**Decided by the owner on 2026-12-24 (entry "2026-12-24 (24)"): option (a); 237, 238, 239 yes; 149 a better limit yes. Closed the same day: 241, 251, 254c, 262 (entry (34)). Open: 253 (lysimeter authors), 264 (E4n in the tuning's score), 265 and 275 (roughness of bare ground and of snow), 249 (heat from the sea in light wind), and later the switching on and the tuning.** The list as it was put to the owner:
 - **Order of work (questions 146, 237).** (a) *Recommended by coordinator and advisor:* repair first, one change at a time, the tuning afterwards as a decision of its own; weeks. Stage 1, offline and single-column: longwave of dry air and doubled CO₂ (four-part pass rule fixed before the fit), and what is chosen under 238 and 239. Stage 2: gate years, one change per step, the two rain forms last, each judged again by the unchanged rule. (b) Tune now with the present physics; a second tuning after the repair. (c) Leave Earth frozen and work on the planets only.
 - **238:** separate roughness for heat over the sea (changes SPEC.md §9.4.2). **239:** resistance of drying soil, judged on bare and sparse land only; the plants' part waits for the vegetation milestone.
 - **149, not urgent:** a better definition of the cloud-water limit E4, and whether #65 may then be judged once more on its saved year (not blind).
@@ -12302,6 +12719,10 @@ Latest ruling each; history in [open-questions.md](progress/open-questions.md), 
 253. **Are the Bushland lysimeter files to be used as they are?** (for the owner.) They are published as CC0, but a sheet inside asks those who use them "for scientific research" to contact the authors and invite them as coauthors. **Proposed:** use them for this internal test, cite them, commit no data; if a paper is ever written, contact them first. Nobody was contacted. **Ruled 2026-12-24 (coordinator): internal use, cited, no data committed; contacting the authors is for the owner.**
 254. **Is an Earth year worth spending on this repair, if little change is expected?** (for the owner, after the column test.) **Proposed:** build and test the column now. If it passes, run the year in the order already decided, read as "no harm" on bare ground and by the days after rain, not as a cure. **Ruled 2026-12-24 (coordinator): build and test; the Earth year is read as "no harm".** **Closed. Owner, 2026-12-24: no Earth year.**
 265. **Is the land's one roughness of 0.1 m right for bare ground?** (for the owner; entry "2026-12-24 (bare-ground-roughness)".) Finding only: too rough for heat by the sources read (10 mm in the model, 0.13 mm in ECMWF's table for deserts), open for wind because of unresolved hills. It lowers the land's sensible heat by up to 6 W m⁻² (2 if the skin answers) and does not explain the missing day-night range. A change would be a change of a default, so it is the owner's; roughness by ground cover already belongs to the vegetation work. **Recorded as a known limitation (owner, 2026-12-24).** Open: whether to change it; proposed: with the vegetation work.
+278. **Convective rain comes in bursts whose period follows the time step. What next?** (for the coordinator, then the owner; entry "2026-12-24 (rain-bursts)".) The longer pair is done: mean rain undecided, final; recorded as limitation 8. No repair of the trigger is proposed. *Open:* the outgoing longwave over the tropical sea depends on the step (+3.9 ± 1.8 W m⁻² at 7.5 min).
+     The frozen Earth's radiation balance was tuned at 15 min and may hold only at that step. Is a reading of the balance at the top ordered (both radiations, clear and cloudy sky, cloud water, at both steps)? *Proposed:* yes, before the next Earth tuning.
+     **Coordinator, 2026-12-24: yes, before any tuning; time and form to be fixed, no run ordered.** Reason: the longwave repair replaces the radiation that would be read, so a reading now might have to be repeated.
+     **Coordinator, 2026-12-24: whether the two forms of rain evaporation (ladder step 3) are read again at 7.5 min stays open** until the series of the step in the column is in (question 285, branch `time-step-convergence`). A ruling of the same evening, "not read again", is taken back.
 254c. **What follows from the undecided soil test?** (for the owner; entry "2026-12-24 (land-soil-resistance, 3)".) (a) The scheme stays on branch `land-soil-resistance`, not in main, recorded as not passed; no Earth year. (b) A new test with a new rule on **other** lysimeter or field data, with a control that does not take day 1 for fully wet; the Bushland events are now seen and cannot judge again. (c) Drop the key. **My recommendation: (a) now, (b) only if bare ground becomes important**, since the globe has only one wet cell of bare ground at this grid. **Closed. Owner, 2026-12-24: (a).**
 254b. **Is a key wanted that applies the soil factor to the potential evaporation (Milly 1992)?** (for the owner; entry "2026-12-24 (land-soil-resistance, 2)".) Measured: large at a given wetness (13 W m⁻²), 1 W m⁻² over the year. **My recommendation: not now.** It is not the cause of the wet land. The runoff, which comes only from a full bucket and is 0.28 of the rain against 0.39, is the larger candidate and could be looked at together with the vegetation work.
 
