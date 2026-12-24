@@ -13000,6 +13000,7 @@ Trace only, nothing repaired; own builds and runs under `out/bitwise`, no frozen
 **4. The Earth of today against a fixed anchor.** `t42_earth_default`, 12 steps with restart, runs in every `scripts/regress --against`, whatever the reference. The anchor is in `scripts/regress_earth_anchor`: 1088db4, the merge of #72, the first main with today's Earth. A new anchor is a new line with date and reason; without a reason the script stops. Where the reference files are missing it prints "SKIPPED" and names them.
 
 **Run (2026-12-24, 22:04 to 22:30, 2 threads):** `scripts/regress --against origin/main` (9b63892): **PASS**, the six cases and the Earth against its anchor identical (498 files). So today's Earth is bit for bit that of the merge of #72.
+After taking in main with #174 to #176 (6c938a5) the Earth case again: identical at 1 and 2 threads. `scripts/check`: OK. The guards were tried: with the frozen commit e1153d6 (before #72) as anchor the case **fails**, as it must; an anchor without a reason stops the script; a missing reference file gives the "SKIPPED" line.
 
 **Reviewed** (`/code-review` medium): seven findings, all mended (among them: the advice after a wrong build did not clean the release build; an interrupted build left its folder; a missing record of the model part passed).
 
