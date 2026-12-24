@@ -604,6 +604,8 @@ mod tests;
 #[cfg(test)]
 mod tests_case_keys;
 #[cfg(test)]
+mod tests_convection_switch;
+#[cfg(test)]
 mod tests_ocean_roughness;
 #[cfg(test)]
 mod tests_rain_bursts;
