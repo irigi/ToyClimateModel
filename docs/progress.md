@@ -12743,6 +12743,8 @@ The clouds of these showers blink on and off with them. How the clouds would loo
 - **Ruled, 21:05:** the timing of N = 2 is stopped and postponed; it was stalled on the busy machine and held up four lines. Tries that count so far: 84.4, 83.2, 83.1 ms per step (every step) against one of 64.2 (every second): no verdict. Started instead: mixing-depth reading, switch test, smooth-snow tests, preparation of the year at 7.5 min.
 - **Clean-up on the owner's request:** worktree `scratchpad/wtA` (its uncommitted changes archived in `out/archived-worktrees/wtA`, restored once as a check) and two old regress copies removed. The protected outputs are all there.
 
+**Longwave, correction (worker, 24 December, late evening):** "parts 1 to 3 met on the practice columns" was too strong; it rested on 10 dry columns. Over all 60, the row "dry, down, largest" is 30.9 W m⁻² against 12, by one column (dry, 3 bar, 320 K throughout, 1600 ppm; the next largest error is 8.0; today's scheme is off by 104 there). Cause: one CO₂ strength per interval in 850–1250 cm⁻¹; the vapour change cannot mend it. Found because every gate row is now tried on the present form first. How the gate treats it: with the advisor; told to the owner.
+
 ## Open questions for the owner
 
 288. **The model's air has 1 % less mass than the Earth's: mean surface pressure 975 hPa, ERA5 986** (open; found in question 284, 2026-12-24; nothing changed).
