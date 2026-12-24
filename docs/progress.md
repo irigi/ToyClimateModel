@@ -11796,6 +11796,7 @@ If only additions fail: to the owner, not automatically to Earth. The SPEC.md §
 - *Shown beside, without weight:* in the trades the model stirs one layer about 1300–1400 m deep, passing vapour evenly through it, and nothing above 1600 m, where detailed models still have flux; no convection acts there. The rule had not foreseen "too dry below with too little flux above".
 - *Disclosed by the worker:* a first run of reading A had wrong sounding units and its table was seen before the repair; the unit was settled without the model.
 - Nothing follows automatically: no repair, no further run without a new order.
+- **After the advisor's answer:** recorded as a limitation; candidate, not cause: a model without shallow cumulus whose mixing does that job as one deep stirred layer. No further measurement now. Humidity at 10 m and 850 hPa and temperature at 850 hPa over the ice-free sea (about 2 K too cold in the tropics, seen in the tables, not judged) go on the reading sheet of the Earth years; decided again after the longwave and sea steps.
 
 ## Open questions for the owner
 
