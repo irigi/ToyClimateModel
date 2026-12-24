@@ -12781,6 +12781,9 @@ The clouds of these showers blink on and off with them. How the clouds would loo
 - A held cover map: the code reads a map but has no "hold"; about 30 lines (estimate); the map file must be made (Copernicus 2019, CC BY 4.0). With the model's own map the net balance moves by +2.6 W m⁻² and global rain to 3.42–3.44 mm/day (filter 3.4).
 - Four ways side by side in section 4 there; the choice goes to the owner with the tuning decision.
 
+**Year at 7.5 min started 2026-12-24 21:25** (`globe-step-year`, binary from 5eef70d, 30 + 365 days, 6 threads; end expected between 02:45 and 06:00, then a 60-day twin at 15 min). New keys on against off: bit for bit.
+- **Question 291, open, a trace ordered:** main no longer repeats the gate's saved day 5 from its cold start bit for bit; the gate's binary of 17 December does. The two agree after step 1 and differ in the last saved digit after step 2, which looks like rounding; which change did it is not known yet. The run goes on: it is compared with the spread of five gate years, not bit for bit.
+
 ## Open questions for the owner
 
 288. **The model's air has 1 % less mass than the Earth's: mean surface pressure 975 hPa, ERA5 986** (open; found in question 284, 2026-12-24; nothing changed).
