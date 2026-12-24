@@ -12939,6 +12939,10 @@ The smooth-snow year runs now, on top of step 1, still "not passed" by its own r
 
 **Merge orders, late evening:** #176 merged (6c938a5). #177 (head 5ce93f8) ordered: regression script repaired and today's Earth added to it (question 293); scripts only. #178 (guard against a second run into the same folder) follows with #177 already in it. *Found on the way:* `moisture_budget.json` keeps only the last part after a true continuation; 103 saved budgets checked, none affected; repair ordered.
 
+**Smooth-snow Earth year started 2026-12-24 23:01** (ladder step 4 on step 1; branch `ladder-snow`, e67af36; program from 6c938a5, sha256 4792acd1…, 4 threads; end expected 04:00 to 07:00). Snow key off, sea key on: three days bit for bit equal to step 1's program, commit line apart. Prediction, D rows, reading and ranges committed before the start (section 6 of the ladder file there). Sensible heat predicted [W m⁻²]: Greenland +15.0, Antarctica +16.5, open land north of 50° N +5.1, forest cells +2.1.
+- *Known beforehand:* open land north of 50° N differs by 3.8 W m⁻² between equal years, so one year can hardly place it; the ice sheets it can. Summit differs by 12 W m⁻² between equal years and says little.
+- #177 merged (533b443), #178 (head 8e2fa63) ordered.
+
 ## 2026-12-24 (vegetation-tuning-reading) — Vegetation, land evaporation and the tuning: plants have no resistance in plan or code; vegetation makes the land evaporate more (question 290; branch `vegetation-tuning-reading`)
 
 A reading: code, records, saved output, papers. Nothing built or run; steps 8–10 stay paused. All of it: `docs/plans/vegetation-tuning-reading.md`; tool `tools/vegetation_evaporation.py`.
