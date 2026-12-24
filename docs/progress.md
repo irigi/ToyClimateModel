@@ -12677,6 +12677,25 @@ Eight columns, 300 days, last 200 read, 15 / 7.5 / 3.75 / 1.875 min, plain stepp
 **In plain words:** we made the time step shorter and shorter in single columns of air, to see whether the answer settles. Without clouds it does, well enough. With clouds one column of two gives clearly different heat radiation at half the step, and at very short steps some columns tip into another state. Showers always last one step, however short it is.
 The clouds of these showers blink on and off with them. How the clouds would look if they followed the rain of the last hours instead is a much larger question than the step itself. Whether the whole globe's balance depends on the step still needs one long run.
 
+## 2026-12-24 (mixing-depth-reading) — Does shallower mixing cool the lowest air and warm the air above, 60–40° S? Reading of saved T21 runs (branch `mixing-depth-reading`)
+
+Reading only. Plan with its rule, committed before any temperature was read: `docs/plans/mixing-depth-reading.md` (32e156a). Tool `tools/mixing_depth.py` with self-tests, reviewed. Output `out/mixing-depth/` (not in git).
+
+**Step 1, runs with `ri_crit` 1 only: the pattern is there in all four groups.** Air minus sea surface, model minus ERA5, year 2, K:
+
+| | 60 m | 925 hPa | 850 hPa | 700 hPa | 2 m |
+|---|---|---|---|---|---|
+| L26 | +1.50 | +1.81 | −0.19 | −2.25 | +0.99 |
+| L30 | +1.59 | +1.75 | −0.47 | −2.55 | +1.16 |
+| L32 | +1.75 | +1.97 | −0.12 | −2.45 | +1.26 |
+| P5 (mean of 8) | +1.51 | +1.90 | −0.10 | −2.21 | +0.98 |
+| for comparison T42, step 0 (question 284) | +1.45 | +1.63 | −0.94 | −2.85 | +1.00 |
+| noise N of a pair (95 %, 11 runs) | 0.25 | 0.32 | 0.34 | 0.66 | – |
+
+- Trial on the unchanged runs: false alarms 1, 1, 0, 0 of 11; every height is used. No drift between the years (at most 0.07 K).
+- N in the half-years: May–October 0.25, 0.30, 0.34, 0.77; November–April 0.40, 0.53, 0.61, 1.02.
+- *Noted before step 2:* at 850 hPa the difference from ERA5 is smaller than the noise in three groups. There 20 % of it is next to nothing, so "yes" rests on the noise alone, and the share says little. The rule stays.
+
 ## Open questions for the owner
 
 288. **The model's air has 1 % less mass than the Earth's: mean surface pressure 975 hPa, ERA5 986** (open; found in question 284, 2026-12-24; nothing changed).
