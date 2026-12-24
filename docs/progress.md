@@ -12731,6 +12731,10 @@ Eight columns, 300 days, last 200 read, 15 / 7.5 / 3.75 / 1.875 min, plain stepp
 **In plain words:** we made the time step shorter and shorter in single columns of air, to see whether the answer settles. Without clouds it does, well enough. With clouds one column of two gives clearly different heat radiation at half the step, and at very short steps some columns tip into another state. Showers always last one step, however short it is.
 The clouds of these showers blink on and off with them. How the clouds would look if they followed the rain of the last hours instead is a much larger question than the step itself. Whether the whole globe's balance depends on the step still needs one long run.
 
+**Longwave, freeze before the one judging (branch `lw-dry-repair`, 345a810; three main checksums recomputed by the coordinator): accepted.** Self-test and rehearsal are owed first; both clean, the judging follows without another word.
+- Confirmed: the worker's four hardenings of the ladder step (tests that need the Rust key; a missed exact test; a part more than a third unjudged; rows without numbers).
+- Ruled before the judging: a missed addition is named but does not stop ladder step 2, which runs at one fixed CO₂ amount (E, 1600 → 3200 ppm in moist tropical air, is expected to be missed: +1.2 against 0.7). Exception: A, A′ or D missed on the Earth columns comes to the coordinator first.
+
 ## Open questions for the owner
 
 288. **The model's air has 1 % less mass than the Earth's: mean surface pressure 975 hPa, ERA5 986** (open; found in question 284, 2026-12-24; nothing changed).
