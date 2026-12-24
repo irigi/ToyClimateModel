@@ -887,7 +887,7 @@ Additions met, except E: 1600 → 3200 ppm in moist tropical air +1.21 (top) and
 | columns in part 4 of the judging | | `held` + `earth`: 351 (with "none") | 18 | 12 | 10 | 9 |
 
 The last line was counted from the columns' vapour alone; no scheme was compared with them.
-**Expectation, written before the judging:** weighting the squares by these numbers gives an rms of about 0.8 K/day against 0.5: **part 4 of the owner's rule will probably be missed**, by the 9 to 30 columns with a very wet high atmosphere. Without the 9 wettest it would be about 0.5. All 160 Earth columns have at most 2 mg/kg.
+**Expectation, written before the judging:** weighting the squares by these numbers gives an rms of about 0.8 K/day against 0.5: **part 4 of the owner's rule will probably be missed**, by the 9 to 31 columns with a very wet high atmosphere. Without the 9 wettest it would be about 0.5. All 160 Earth columns have at most 2 mg/kg.
 
 **Cannot be judged, needs a ruling before the judging:** "dry, down, mean" (limit 3) always, because the reference's own error is 5 W m⁻²; two narrow vapour bins of part 2 likewise (3–5 and 5–10 kg m⁻²; in the first the value 5.5 is outside its limit 2.0, two columns). All these columns are also in rows that can be judged, so no part becomes "not judged".
 
