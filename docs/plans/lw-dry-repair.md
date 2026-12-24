@@ -539,7 +539,7 @@ OLR and the flux to the ground move by at most 0.15 in these 19 columns (31 othe
 **Ruling (coordinator, question 245b):** the rule was fixed first, so it applies. 0.35 is below the limit 0.5, so **the CO₂ columns up to 3 bar are judged in part 3**. This is the stricter side.
 1. Part 3 is printed three ways: all columns, up to 1.1 bar, above 1.1 bar. If the two groups differ in the verdict, that stands in the verdict's first line.
 2. Beside it stands: above 1.1 bar the reference rests on an estimate scaled from 1 bar; no independent code checks it; the worst check column is at about 0.6, above the limit. Number of judged
-   columns above 0.5: *[being computed, same ratio 0.86; entered before fit round 1]*.
+   columns above 0.5: **2 of the 101 counted so far** (0.57 at 2.9 bar, 0.50 at 2.5 bar; rms of all 0.16 at the top, 0.18 at the tropopause; 7 of the 108 columns still to come).
 3. The reference with the new CO₂ parts holds for both schemes, today's too.
 4. In the draft for SPEC.md (10.4) the owner's sentence stays word for word until the owner says otherwise. **(Done 2026-12-24: the owner took the new sentence, entry (46); 10.4 has it.)** **Possible new sentence beside it:** "CO₂ warming tested up to 3 bar against our own reference only;
    above about 1.1 bar no independent check exists."
@@ -749,3 +749,46 @@ In 10.9 this cost ≤ 0.01 W m⁻² per interval in the forcing at the tropopaus
 - *Final grid (19 × 11):* rms error between points 0.7–1.4 %; largest 8.6 % with 36 terms, 20 % with 30 terms: 7 of about 12 000 points there are above 10 %, the largest in the weakest class of 580–630 cm⁻¹ near 2 bar. The rule allows one halving, so the grid stays.
 - *Tests passed* on the final table: grid points equal the computation (10⁻¹⁵); tables against the lines themselves at most 4.9 % (the same weak class), else 1.4 %; gray interval exact; edges as written.
 - Strengths: `tools/lw_strengths3.json`, committed before the gate was read.
+
+### 10.12 The gate, read once: **met by the table with 36 terms** (2026-12-24)
+**Recipe chosen in three steps after seeing errors on the practice (`fit`) columns.** The `fit` columns are therefore no blind set for CO₂ any more; `held` and `earth` are: no form with computed strengths was compared with them.
+
+Error = form − line-by-line, CO₂ alone, dry `fit` columns. Forcing in W m⁻² per doubling, cooling in K/day. Bold = outside the limit.
+
+| | limit | 1st: one law, 23 terms | 2nd: equal steps, 30 | 2nd, 36 | 3rd: table, 30 | **3rd: table, 36** |
+|---|---|---|---|---|---|---|
+| tropopause, mean, all (45) | 0.3 | **+0.55** | −0.10 | −0.08 | −0.17 | −0.15 |
+| … 0.3 bar | 0.4 | **+0.85** | +0.02 | +0.03 | −0.09 | −0.09 |
+| … 1 bar | 0.4 | **+0.68** | +0.02 | +0.02 | −0.07 | −0.09 |
+| … 3 bar | 0.4 | +0.12 | −0.35 | −0.29 | −0.35 | −0.28 |
+| … Earth-like (8) | 0.5 | **+1.03** | −0.07 | −0.05 | −0.19 | −0.18 |
+| … rms | 0.7 | **0.76** | 0.33 | 0.28 | 0.33 | 0.28 |
+| top, mean / rms | 0.3 / 0.7 | +0.17 / 0.52 | −0.11 / 0.31 | −0.10 / 0.26 | −0.13 / 0.30 | −0.11 / 0.25 |
+| cooling above 50 hPa, rms, Earth-like (10) | 0.5 | 0.49 | **0.67** | **0.58** | 0.37 | 0.25 |
+| … all (60) | 0.5 | **1.06** | **0.96** | **0.88** | **0.504** | 0.37 |
+| cooling < 5 hPa, mean, Earth-like | ± 0.5 | not printed | **−1.13** | **−0.98** | **−0.54** | −0.40 |
+| … all | ± 0.5 | **−0.96** | **−1.10** | **−0.99** | **−0.56** | −0.42 |
+| cooling 5–10, 10–20, 20–50 hPa, largest mean | ± 0.5 | −0.14 | −0.19 | −0.13 | −0.24 | −0.12 |
+| *reported:* OLR 400 ppm, mean / rms | – | −0.06 / 0.89 | +0.18 / 0.79 | +0.18 / 0.74 | +0.31 / 0.86 | +0.32 / 0.83 |
+| *reported:* down at the ground, mean / rms | – | +0.90 / 2.67 | −1.15 / 2.46 | −0.95 / 2.05 | −1.39 / 2.85 | −1.21 / 2.43 |
+
+The gate of 10.9 did not exist at the first attempt; its numbers are set beside the limits afterwards.
+
+**Taken: 36 terms** (27 classes in 500–850 cm⁻¹: 4, 6, 6, 7, 4; nine intervals outside), `tools/lw_strengths3.json`, variant `r8`. The CO₂ part is frozen. Fitted constants stay 9, all for vapour.
+
+**What it does not show:**
+- It is close at two rows: 0.42 of 0.5 for the cooling above 5 hPa, 0.28 of 0.4 at 3 bar. 67 % of the squared cooling error comes from the 6 columns above 280 K at the top.
+- The flux to the ground in dry air is 1.2 W m⁻² too small in the mean (rms 2.4). The gate has no row for it; part 1 of the rule judges it.
+- Vapour, N₂–N₂ and their overlap with CO₂ are not in it. A pass here is no pass of the owner's rule.
+
+**Cost** (estimate, nothing timed): 36 terms make × 2.0–2.9 of a 78 ms step (today's), × 2.5–4.0 of 49 ms (before 18 December). The look-up should add little: the place in the table is found once per layer for all terms; each class then needs
+one interpolation between four values and one exponential, in place of a power and an exponential. The table has 27 × 19 × 11 = 5643 numbers (45 kB). The measurement on a quiet machine is owed.
+
+**How general the table is:**
+- It holds for CO₂ as a trace gas in N₂ or air (widths of air), up to the 3200 ppm of the required range, where CO₂'s own broadening is negligible. Gravity, pressure, temperature and amount are free: the table is per molecule.
+- Another background gas (H₂, He, much CO₂ or much vapour) changes the line widths: the table must be computed again with that gas's widths (about 20 minutes on one thread, if the widths are published). At 1–10 % CO₂, broadening by CO₂ itself is
+  missing; those blocks are judged separately (section 4).
+- Nothing in it comes from Earth, from a climate or from a benchmark. The class shares were formed at 100 hPa, 230 K and 400 ppm.
+
+**Next, by the coordinator's word only:** fit round 1 (9 vapour constants, at most 3 rounds, one judging).
+

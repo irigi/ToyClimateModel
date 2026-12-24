@@ -11786,6 +11786,18 @@ We also found that the reference used for the old formula was itself stretched b
 
 *In plain words.* We tested whether a cheap formula can copy how CO₂ traps heat. With 30 shades of gray instead of 3 it gets the warming from more CO₂ right, from thin to thick air. It still cools the very top of the atmosphere too little, in the one or two highest layers of the model. Adding shades does not help, because up there each colour behaves differently from below. By the rule we wrote first, that is a stop, and the owner decides how to go on.
 
+**Fourth part, 2026-12-24: the last recipe for the CO₂ strengths meets the gate with 36 terms — CHECKPOINT before fit round 1.** Plan, sections 10.11 and 10.12. **Recipe chosen in three steps after seeing errors on the practice (`fit`) columns.** Nothing fitted; `held` and `earth` not compared with any new form; no default, criterion, SPEC.md or `docs/tuning.md` change.
+
+- **Recipe (owner's decision, entry "(46)"; written and committed before it ran):** the strengths stand in a table by pressure and temperature, each from the spectrum ranked anew at that state. Two candidates only, 30 and 36 terms.
+- **Gate read once.** *36 terms:* every row met. CO₂ warming at the tropopause −0.15 W m⁻² per doubling (limit 0.3), at 3 bar −0.28 (0.4); cooling above 50 hPa rms 0.37 K/day (0.5), mean above 5 hPa −0.42 (0.5). *30 terms:* three cooling rows missed narrowly (−0.54, 0.504, −0.56); not taken.
+- **Close:** the cooling above 5 hPa and the warming at 3 bar. In dry air the flux to the ground is 1.2 W m⁻² too small (rms 2.4); the gate has no row for that, part 1 of the rule does.
+- **Before the gate:** the table's grid halved once by the written rule (errors between points now 1 % rms); code review with five findings, all in the tests, all mended (two tests could not have failed).
+- **Reference above 1.1 bar:** 2 of 101 judged columns have an estimated error above 0.5; 7 still to come. The owner's new CO₂ sentence is in the draft for SPEC.md.
+- **Cost (estimate):** × 2.0–2.9 of today's step. Not measured.
+- **Not opened:** Lacis and Oinas (1991), Fu and Liou (1992). Opened instead: Mlawer et al. (1997), Grossman and Grant (1993).
+
+*In plain words.* The third and last try worked. We now look up how strongly CO₂ absorbs from a table that knows the pressure and the temperature. With that, the formula gets both the extra warming from more CO₂ and the cooling of the highest air within our limits, for CO₂ alone. Water vapour comes next, and only then the real test on columns the formula has never seen.
+
 ## Open questions for the owner
 
 **For the owner's decision of 26 December (coordinator, 2026-12-24; nothing of it is started):**
@@ -11828,6 +11840,7 @@ Latest ruling each; history in [open-questions.md](progress/open-questions.md), 
 243. **Longwave repair: may the form be the few-band scheme, at about 1.8 times the cost per step?** (coordinator; the plan's section 2.) SPEC.md §9.4.1 names the window-and-rest form; the new one would be an option beside it, off by default, so **a line in SPEC.md needs the owner's word, as for the heat over the sea.** Cheaper: a CO₂ band beside today's water terms (about 1.3 times), which I expect to fail in moist air. **Proposed: the few-band scheme.** Nothing needs the paused table scheme.
      **Ruled 2026-12-24 (coordinator):** the few-band form, with two or three computed absorption strengths in each CO₂ interval from the start, at most 24 terms; 3 fit rounds and one judging in all, no fallback. The line for SPEC.md is drafted in the plan (10.4); the key waits for the owner's word.
 243c. **For the owner: the few-band form meets the CO₂ warming but not the cooling above 5 hPa. How to go on?** (entry "2026-12-24 (lw-dry-repair)", third part; plan, 10.10.) (1) Stop this form. (2) Accept a stated miss of part 4 above 5 hPa; this changes the owner's rule. (3) One more recipe with classes formed at low pressure too. Nothing is started.
+     **Decided 2026-12-24 (owner, entry "(46)"): (3), one last attempt.** Done the same day: the gate is met with 36 terms (plan, 10.12). Fit round 1 waits for the coordinator.
 243b. **Radiation less often than every step?** (a numerical question of its own, not part of the repair.) The key `interval` exists. It would pay for the dearer longwave, but the error for the daily cycle and for fast-turning planets has to be measured first. No proposal yet.
      **2026-12-24 (coordinator):** a line of its own, later.
 244. **Longwave repair: the moist limit near a runaway greenhouse: judged, reported, or out of range?** (coordinator.) **Proposed: judged from 280 to 310 K, reported to 325 K, out of the stated range above.** The model stops at 0.1 kg/kg of vapour (about 325 K at 1 bar), SPEC.md P-5 excludes the runaway, and published codes differ by 17 W m⁻² at 320 K.
