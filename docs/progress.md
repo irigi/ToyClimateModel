@@ -12706,7 +12706,7 @@ Reading only. Plan with its rule, committed before any temperature was read: `do
 | P5 (mean of 8) | −1.06 (70 %) | −0.78 (41 %) | −0.16 | −0.12 (−5 %) | −0.58 |
 | word, all four groups | **yes** | **yes** | undecided | undecided | beside |
 
-- **Below:** in all 11 pairs, in both half-years and in all four rows of latitude, each time beyond the noise as far as the rule asks. At 60 m half or more of the warm error goes, at 2 m about 40 to 60 %.
+- **Below:** 60 m cools in each of the 11 pairs (−0.75 to −1.24 K, N 0.25). By group it does so in both half-years, beyond their noise, and in all four rows of latitude (rows have no noise of their own). At 60 m half or more of the warm error goes, at 2 m about 40 to 60 %.
 - **Above:** no change beyond the noise, and the signs differ (three single pairs up, P5 down). "Undecided", not "no".
 - *After the reading, not in the rule:* the eight P5 pairs give 700 hPa −0.12 ± 0.34 K (95 %, from their own spread). So there the warming is at most about +0.2 K, a tenth of the 2.2 K that are missing. The cold air above 1 km is then mostly not the other side of the mixing and needs its own cause (candidate 3 of question 284).
 - **Did the setting act?** Yes: mixed layer 1637–1735 → 831–903 m (partly by definition).
