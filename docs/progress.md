@@ -12789,6 +12789,7 @@ The clouds of these showers blink on and off with them. How the clouds would loo
 - **Question 292, ordered, offline only:** the bucket of question 254b with the published 67 s/m, and what makes the spring excess (Europe in April 130 against 38 W m⁻², too much for this resistance).
 
 **Longwave, freeze ready (d84c017, plan 10.20): round 5, 42 terms, 28 files with sums, no verdict file, unseen fluxes unopened.** Rehearsal on practice columns: 39 rows by the `judge` command and 54 rows by its reading and rules agree with the gate; *not* compared this way: CO₂ gate, exact tests, rows only the gate has. The coordinator read the first lines and the list of files. Waits only for the owner's go, asked for in person at about 21:30.
+- **Owner, 2026-12-24, in person, word for word:** "Yes, open the unseen cases and run the final judgment." Ordered at once, one run, exactly as frozen.
 
 ## Open questions for the owner
 
