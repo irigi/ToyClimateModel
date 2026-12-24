@@ -11898,7 +11898,47 @@ Reproduce: `cargo test --release -p toyclim-core --lib ocean_`; `tools/sea_heat_
 
 **In plain words.** The new rule for the sea is built and switched off. It passed every test but one. That one asked whether the exchange changes smoothly; it missed by a hair, and today's rule misses it in the same place by the same amount. The larger news: the rule will hardly add warmth over the sea. What it changes is evaporation, about a tenth less, and with it perhaps up to 7 or 8 per cent less rain on the globe.
 
+## 2026-12-24 (cloud-water-limit) — A better limit for the cloud water, fixed blind: proposal (stage 1, line 5)
+
+Proposal and pass rule: `docs/plans/cloud-water-limit.md`. Checkpoint: nothing in the model, `docs/tuning.md` or SPEC.md
+changed; no run made or opened. Tools: `tools/cloud_water_obs.py`, `tools/cloud_water_ccic.py` (observations only).
+
+**Blind?** Yes for the present default and for #65: nothing of them was seen. One leak: a text search printed line 276 of
+`docs/tuning.md` with the cloud water of an old default (November 2026). It is quoted in the plan, section 1. After it
+the ice rule was made stricter, not looser.
+
+**Found.** Cloud_cci sees liquid only from above and by day. The microwave sees all liquid in the column at all hours,
+but only over sea, and it cannot separate cloud water from rain. Annual means, sea with little rain, g m⁻², microwave /
+Cloud_cci: 40–60°N 92.7 / 60.1; 15–40°N 53.1 / 32.7; 15°S–15°N 50.0 / 28.2; 15–40°S 65.4 / 38.5; 40–60°S 83.7 / 76.4.
+Over rainy tropical sea: 97 / 17. Ice, two products: a factor of 2.3 to 3.1 apart.
+
+**Proposed (E4n).** Liquid in five sea regions with little rain, each alone within a factor of 1.34 to 1.42 of the
+middle of the two products; the worst region counts; limit 1. Two brackets must hold as well: liquid over rainy sea, and
+ice. Expected, not measured: how any model run scores. Not done: the reading script; MAC-LWP itself (needs an account).
+
+**Added the same day: reviewed and frozen.** A second person, also blind, got identical tables and said "adopt with
+changes". The coordinator ruled 259 yes, 260 accept, 261 no. No number changed. Texts corrected and all choices closed
+(plan, section 8). `docs/tuning.md` is untouched until the owner decides. Script `tools/cloud_water_limit.py`, tested on
+made-up fields only: pass, fail, narrow fail and undecided come out as written. From the code alone, the diagnosing and
+the carrying cloud scheme write the same quantities, so a reading is possible (plan, section 7). No run was read.
+Correction: the monthly mean rain overstates the rain water by a factor of 1.4–1.6, not "a little".
+
+**In plain words.** The old limit compared all water in the model's clouds with what a satellite sees from above. The new
+one uses two kinds of satellites where both work, and lets the model be off by no more than they leave open. Water wrong
+by a factor of 2 fails there. This covers 16 % of the tropical sea and two thirds of the Southern Ocean belt. Where it
+rains, and for ice, only wide bounds are possible.
+
 ## Open questions for the owner
+
+**Cloud-water limit, blind proposal (2026-12-24, `cloud-water-limit`; plan `docs/plans/cloud-water-limit.md`):**
+- **259. Adopt E4n as the cloud-water limit?** The old E4 would stay in `docs/tuning.md` for the record.
+  *Recommended: yes, before anything is read again.* **Coordinator, 2026-12-24: yes, frozen;
+  `docs/tuning.md` changes only by the owner.** Whether #65 is judged once more is a separate question.
+- **260. Accept wide bounds over rainy sea and for ice?** The satellites cannot do better there. The other choice is to
+  leave both out; then too much ice or too much water in tropical rain clouds would go unseen. *Recommended: accept.*
+  **Coordinator, 2026-12-24: accepted.**
+- **261. Fetch the published microwave climatology (MAC-LWP) as well?** It needs a free NASA account, which only the owner
+  can open. Its source data and correction are already used. *Recommended: no.* **Coordinator, 2026-12-24: no.**
 
 **For the owner's decision of 26 December (coordinator, 2026-12-24; nothing of it is started):**
 - **Order of work (questions 146, 237).** (a) *Recommended by coordinator and advisor:* repair first, one change at a time, the tuning afterwards as a decision of its own; weeks. Stage 1, offline and single-column: longwave of dry air and doubled CO₂ (four-part pass rule fixed before the fit), and what is chosen under 238 and 239. Stage 2: gate years, one change per step, the two rain forms last, each judged again by the unchanged rule. (b) Tune now with the present physics; a second tuning after the repair. (c) Leave Earth frozen and work on the planets only.
