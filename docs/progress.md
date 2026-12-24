@@ -10955,6 +10955,14 @@ Worker's entry "2026-12-24 (20) — Why the gate Earth's surface …" on branch 
 
 **The boundary-layer mixing is the main remover** (96 % of what leaves the lowest level, 71 % of the low layer; limit two thirds); the same between 20° S and 20° N. The convection scheme is not the one that keeps the lowest sea air dry in this budget. Mixing carries vapour upward in nature too, so this does **not** show that it is too strong; there is no observed budget beside it. Next possible reading, not ordered: humidity by level over the sea against a reanalysis or soundings.
 
+## 2026-12-24 (22) — THAI Ben 1: the dry-air longwave is the main cause (run R2) (coordinator; branch `coord-rulings-2026-12-23`)
+
+Worker's entry "2026-12-24" on branch `cold-co2` (f18196a). **Checked from the raw maps:** globe 228.3 → 212.9 K, night 194.2 → 166.5 K, longwave down at night 72 → 39 W m⁻², absorbed starlight unchanged; the two configurations differ in the longwave keys only; the start of the unchanged case is bitwise the control (worker).
+- **By the limit fixed before the run (≤ −2.4 K): main cause.** −15.4 K.
+- **It overshoots:** three times the 4.8 K to be explained, and more than expected (213–225 K). The planet ends 3 to 8 K colder than ExoCAM, LMD-G and ROCKE-3D, so a smaller error of the other sign was hidden. Cause not known. The run still loses about 1 W m⁻² at the top.
+- **Not a pass.** The values are wrong for moist air and no candidate for a default. Ben 1 stays failed at 228.3 K; four failures remain and P8 stays blocked. Were a real repair to bring Ben 1 inside, three would remain, still more than the two allowed.
+- With this both measurements ordered on 2026-12-23 are finished, before their date. Question 237 (repair of the longwave) is the owner's.
+
 ## Open questions for the owner
 
 Latest ruling each; history in [open-questions.md](progress/open-questions.md), closed ones in
