@@ -12536,6 +12536,9 @@ The prediction may be off by the order of 1 W m⁻², 0.1 in r: offline, the law
   - Other planets run at 5 to 10 min: the model used there is not quite the one tuned on Earth. To be put to the owner with the series.
 - #167 merged (41511f1). **Merge order, about 19:40:** #168 at 37feea6 (rain bursts), then #164 at 6f3a47d (radiation interval, documents); green, nothing reserved to the owner.
 - The timing of N = 2 needs about 2 h 45 min on a quiet machine on mains power (`radiation-interval-build`, 1056719); not started.
+- **Smooth open snow, the rest (branch `snow-smooth-option`, 942f2da):** `scripts/regress` with the key absent bitwise in all six T21 cases, so B1 is met. In all 15 cold-night runs evaporation and heat given to the air make up the whole shortfall; that is so by construction and shows the cause, not that the exchange is right. Tree maps made, not committed. The prediction tool works.
+  - Correction for the ladder's sheet: cells with forest change a little (trial on the gate year +1.9 W m⁻²), through their 23 % of ground without trees; "forest: 0" was wrong. The ice-sheet rows go into the ladder plan before step 4.
+- **Question 286, for the owner (put to them this evening):** (1) C1 stands as missed with its cause beside it; may the option still take its Earth year (step 4) as "not passed"? (2) B2: may "bitwise beside snowy land" become "same roughness and same exchange coefficient at given air; bitwise where no open snowy land is in the cell", marked as reworded after the result? *Recommended by advisor and coordinator: yes to both.* Not urgent: step 4 comes after radiation and rain.
 
 ## Open questions for the owner
 
