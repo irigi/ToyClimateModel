@@ -12839,31 +12839,6 @@ Reading only. Plan with its rule, committed before any temperature was read: `do
 - Frame: one extra computed class per interval for the strongest vapour lines, only in intervals without CO₂ classes, at most 44 terms; change and gate written first (part 4 by vapour group on the practice columns, every earlier gate row and parts 1–3 still met); at most two fit rounds; gate missed: the judging follows on the form as it then is; the verdict's first lines carry the full count of changes made after seeing errors.
 - The freeze of 345a810 is kept as a record, not used. The gate goes to the advisor before anything is computed.
 
-## 2026-12-24 (vegetation-tuning-reading) — Vegetation, land evaporation and the tuning: plants have no resistance in plan or code; vegetation makes the land evaporate more (question 290; branch `vegetation-tuning-reading`)
-
-A reading: code, records, saved output, papers. Nothing built or run; steps 8–10 stay paused. All of it: `docs/plans/vegetation-tuning-reading.md`; tool `tools/vegetation_evaporation.py`.
-
-- **Plan and code have no resistance of plants to evaporation.** The cover sets albedo, snow cover, roughness and the size of the water store.
-- **With vegetation on, latent heat over pure land rises 62 → 73 W m⁻²** (X-BASE 39), rain 89 → 101 (GPCP 62). The evaporative fraction cannot be given: those runs did not save sensible heat.
-- **Smallest published form:** r_a/(r_a + r_s) on Manabe's bucket (Milly & Shmakin 2002, eq. 25); one value for all plants, 67 s/m, fitted there to river runoff. By hand it takes 20 to 45 % off a wet surface at 10 to 20 °C, land of today to forest. What is left of that over a year is not known, because the soil re-wets.
-- **Held map:** maps can be read today; holding one needs a trick (`years` longer than the run) or a small new switch. The map file does not exist. From the code, not tried.
-- **What a tuning would feel** (records, the model's own map): net balance +2.6 W m⁻², cloud effect on sunlight −2.0, global rain 3.42–3.44 mm/day against the filter's upper limit 3.4.
-- The four ways (without vegetation; held map; responding; resistance first) stand side by side in the plan, facts only. **The choice is the owner's.**
-
-**In plain words.** In our model plants drink from a deeper store but never close their pores. So a green Earth evaporates even more than our bare one, and the bare one already evaporates too much. A simple published brake exists. How much it would help over a whole year, we do not know yet.
-
-## 2026-12-24 (plant-resistance-year) — A resistance of plants would lower the year's evaporation of land, by 5 to 14 of an excess of 24 W m⁻²: by the rule "undecided" (question 292; branch `vegetation-tuning-reading`)
-
-Offline bucket on the saved gate year; no model run, no model code. Plan with limits committed before the first number (f779fb1), tool reviewed: `docs/plans/plant-resistance-year.md`, `tools/plant_resistance_year.py`, `tools/europe_spring.py`.
-
-- **Validation met** (r_s = 0, limits 5 % and 0.05 of question 254b, nine groups): all land 62.9 → 64.0 W m⁻², runoff share 0.28 → 0.29. Worst: 60–20° S, +5.0 %.
-- **67 s/m, all land:** −8.2 W m⁻² with the air held, −4.6 with a rough answer of warmer, drier air; with r_a halved (day, unstable air) −13.7 and −6.0. Reading: a quarter (6) in all four = worth it, below a tenth (2.4) in all four = not. So **undecided**.
-- **Runoff share of land rain** 0.29 → 0.34 to 0.44; reference 0.37. It falls on wet land (−8 to −23) and north of 50° N (−8 to −20), hardly on dry land (about −1 to −2).
-- **Left out:** less recycled rain would enlarge the fall; a stronger pull of warmer, drier air would shrink it. No bound in either direction. No dormancy in winter.
-- **Europe in April, 130 against 38:** net radiation is right (94 against 91). The bucket is full (β 0.95), from twice the observed winter rain, not from snowmelt. 82 of the wet demand of 133 come from the air: it is warmer than the ground and gives it 38 W m⁻², at 86 % relative humidity, so it is mild, not dry. The resistance takes 29 to 52 of the excess of 92 (r_a 75 s/m). Question 196 has the mild, wet winters.
-
-**In plain words.** A brake on the plants would help, but it would not cure. Over a year it removes roughly a fifth to a half of the surplus evaporation, mostly on wet and northern land, and that water would run into the rivers as it should. In Europe's spring the larger part of the surplus comes from winters that are too mild and too wet, and a brake on plants does not repair those.
-
 **Speed later, by the owner in person** (to the advisor, about 21:00, word for word): "ok, let's wait and try to optimize once we are happy with the model accuracy". So no speed work as a line of its own; cost is still measured with every repair, and the missed cost row stays missed.
 - **Ruled, 21:05:** the timing of N = 2 is stopped and postponed; it was stalled on the busy machine and held up four lines. Tries that count so far: 84.4, 83.2, 83.1 ms per step (every step) against one of 64.2 (every second): no verdict. Started instead: mixing-depth reading, switch test, smooth-snow tests, preparation of the year at 7.5 min.
 - **Clean-up on the owner's request:** worktree `scratchpad/wtA` (its uncommitted changes archived in `out/archived-worktrees/wtA`, restored once as a check) and two old regress copies removed. The protected outputs are all there.
@@ -12947,6 +12922,31 @@ Offline bucket on the saved gate year; no model run, no model code. Plan with li
 **Merge order, 2026-12-24:** #173 merged (3127ad2, checks passed). #174 (head afe4703) ordered: smooth snow, option off, NOT PASSED; the option by the owner (entry 46), the B2 wording by the owner through the advisor (entry 52). #174 merged (9b63892). #175 (head 00f349b) ordered: documents, test code, tool; no model behaviour.
 - *293, step 1:* the running year's program equals a clean build bit for bit (new keys on, off, and the year's own case); the sea year's program too with its key on, off still running. All 169 saved programs found come from one source tree each.
 - *Seen on the way:* a run started twice into the same folder doubles its climatology sums and its table without a warning (a control folder of the 7.5 min year; the year's own folder was written once, checked by the coordinator). Not repaired; a refusal or a warning would be the cure.
+
+## 2026-12-24 (vegetation-tuning-reading) — Vegetation, land evaporation and the tuning: plants have no resistance in plan or code; vegetation makes the land evaporate more (question 290; branch `vegetation-tuning-reading`)
+
+A reading: code, records, saved output, papers. Nothing built or run; steps 8–10 stay paused. All of it: `docs/plans/vegetation-tuning-reading.md`; tool `tools/vegetation_evaporation.py`.
+
+- **Plan and code have no resistance of plants to evaporation.** The cover sets albedo, snow cover, roughness and the size of the water store.
+- **With vegetation on, latent heat over pure land rises 62 → 73 W m⁻²** (X-BASE 39), rain 89 → 101 (GPCP 62). The evaporative fraction cannot be given: those runs did not save sensible heat.
+- **Smallest published form:** r_a/(r_a + r_s) on Manabe's bucket (Milly & Shmakin 2002, eq. 25); one value for all plants, 67 s/m, fitted there to river runoff. By hand it takes 20 to 45 % off a wet surface at 10 to 20 °C, land of today to forest. What is left of that over a year is not known, because the soil re-wets.
+- **Held map:** maps can be read today; holding one needs a trick (`years` longer than the run) or a small new switch. The map file does not exist. From the code, not tried.
+- **What a tuning would feel** (records, the model's own map): net balance +2.6 W m⁻², cloud effect on sunlight −2.0, global rain 3.42–3.44 mm/day against the filter's upper limit 3.4.
+- The four ways (without vegetation; held map; responding; resistance first) stand side by side in the plan, facts only. **The choice is the owner's.**
+
+**In plain words.** In our model plants drink from a deeper store but never close their pores. So a green Earth evaporates even more than our bare one, and the bare one already evaporates too much. A simple published brake exists. How much it would help over a whole year, we do not know yet.
+
+## 2026-12-24 (plant-resistance-year) — A resistance of plants would lower the year's evaporation of land, by 5 to 14 of an excess of 24 W m⁻²: by the rule "undecided" (question 292; branch `vegetation-tuning-reading`)
+
+Offline bucket on the saved gate year; no model run, no model code. Plan with limits committed before the first number (f779fb1), tool reviewed: `docs/plans/plant-resistance-year.md`, `tools/plant_resistance_year.py`, `tools/europe_spring.py`.
+
+- **Validation met** (r_s = 0, limits 5 % and 0.05 of question 254b, nine groups): all land 62.9 → 64.0 W m⁻², runoff share 0.28 → 0.29. Worst: 60–20° S, +5.0 %.
+- **67 s/m, all land:** −8.2 W m⁻² with the air held, −4.6 with a rough answer of warmer, drier air; with r_a halved (day, unstable air) −13.7 and −6.0. Reading: a quarter (6) in all four = worth it, below a tenth (2.4) in all four = not. So **undecided**.
+- **Runoff share of land rain** 0.29 → 0.34 to 0.44; reference 0.37. It falls on wet land (−8 to −23) and north of 50° N (−8 to −20), hardly on dry land (about −1 to −2).
+- **Left out:** less recycled rain would enlarge the fall; a stronger pull of warmer, drier air would shrink it. No bound in either direction. No dormancy in winter.
+- **Europe in April, 130 against 38:** net radiation is right (94 against 91). The bucket is full (β 0.95), from twice the observed winter rain, not from snowmelt. 82 of the wet demand of 133 come from the air: it is warmer than the ground and gives it 38 W m⁻², at 86 % relative humidity, so it is mild, not dry. The resistance takes 29 to 52 of the excess of 92 (r_a 75 s/m). Question 196 has the mild, wet winters.
+
+**In plain words.** A brake on the plants would help, but it would not cure. Over a year it removes roughly a fifth to a half of the surplus evaporation, mostly on wet and northern land, and that water would run into the rivers as it should. In Europe's spring the larger part of the surplus comes from winters that are too mild and too wet, and a brake on plants does not repair those.
 
 ## Open questions for the owner
 
