@@ -421,22 +421,33 @@ the owner's word.
 ### 10.1 The form: c1 with computed strengths in the CO₂ band (question 243)
 - Five intervals cover 500–850 cm⁻¹: 500–580, 580–630, 630–700, 700–760, 760–850. The three inner ones get **3** absorption strengths each, the
   two outer ones **2**. The nine other intervals keep one. **22 terms** (limit 24).
-- **How a strength is computed.** For one interval, CO₂ alone in N₂ at 400 ppm:
-  1. The spectrum is computed line by line at the class's reference state (table), 0.0005 cm⁻¹ grid.
-  2. The wavenumbers are sorted by their absorption at 100 hPa and 230 K. The class limits are fixed shares of the interval.
-  3. A class's strength is the geometric mean of the absorption over its wavenumbers. Its Planck share is its share of the interval.
+- **How a strength is computed: one rule for all gases** (second ruling of 2026-12-24, point 10.1 c). A class of wavenumbers gets the strength that
+  reproduces the line-by-line **mean transmission** of its wavenumbers through a stated path of the gas, at the class's reference pressure and temperature:
+  exp(−κ u) = mean of exp(−k_ν u). The path u is the gas in all the air above the reference pressure, times 1.66. The geometric mean of the first
+  version is dropped: it is exact neither for thin nor for thick paths.
+  1. CO₂ alone in N₂ at 400 ppm, 0.0005 cm⁻¹ grid, with everything the reference has for CO₂.
+  2. The wavenumbers of an interval are sorted by their absorption at 100 hPa and 230 K. The class limits are fixed shares of the interval.
+  3. A class's Planck share is its share of the interval.
 
-  | class | share: 3 classes | share: 2 classes | reference state | after |
-  |---|---|---|---|---|
-  | weak (between the lines, wings) | 0.60 | 0.80 | 300 hPa, 250 K | Chou et al. 2001, Table 3: 300 hPa in the wings |
-  | middle | 0.30 | – | 100 hPa, 230 K | between the two; mine |
-  | strong (line centres) | 0.10 | 0.20 | 30 hPa, 230 K | Chou et al. 2001, Table 3: 30 hPa in the centre; temperature mine |
+  | class | share: 3 classes | share: 2 classes | variant B, only 630–700 | reference state | after |
+  |---|---|---|---|---|---|
+  | weak (between the lines, wings) | 0.60 | 0.80 | 0.60 | 300 hPa, 250 K | Chou et al. 2001, Table 3: 300 hPa in the wings |
+  | middle | 0.30 | – | 0.30 | 100 hPa, 230 K | between the two; mine |
+  | strong (line centres) | 0.10 | 0.20 | 0.08 | 30 hPa, 230 K | Chou et al. 2001, Table 3: 30 hPa in the centre; temperature mine |
+  | strongest | – | – | 0.02 | 5 hPa, 230 K | advisor's proposal; state mine |
 
-- **Scaling with pressure and temperature:** κ = κ_ref (p/p_ref)^m exp[α(T − T_ref) + β(T − T_ref)²]. m, α and β are computed too: m from the same
-  mean at p_ref/3 and 3 p_ref, α and β from T_ref ± 40 K. No floor p_D is needed: where molecular motion sets the width, m comes out near 0.
+- **Scaling with pressure and temperature:** κ = κ_ref (p/p_ref)^m exp[α(T − T_ref) + β(T − T_ref)²]. **α and β:** least squares in ln κ over the **whole range
+  150–320 K** in steps of 10 K at p_ref. Outside it the temperature is clamped to 150 or 320 K. **m:** from κ at p_ref/3 and 3 p_ref. κ is always taken by
+  the rule above with the same u. The error of the power law from 1 hPa to 3 bar and of the temperature law from 150 to 320 K is printed and goes into this plan. No floor
+  p_D is needed: where molecular motion sets the width, m comes out near 0.
 - The sorting assumes that the same wavenumbers are strong at every height. That is the usual assumption of such schemes and its known weakness.
-- In the 850–1250 cm⁻¹ intervals the weak CO₂ bands get one computed strength each, by the same recipe at 500 hPa and 260 K.
+- In the 850–1250 cm⁻¹ intervals the weak CO₂ bands get one strength each by the same rule: 500 hPa, 260 K, path of the whole 1-bar column (as CH₄ and N₂O in 10.2).
 - **Vapour in 500–850 cm⁻¹** has one strength per interval, the same in all classes: lines of vapour and CO₂ are taken as unrelated.
+- **Two variants, declared now:** **A** = 22 terms as in the table; **B** = a fourth, narrow class in 630–700 cm⁻¹, 23 terms. **The one comparison before round 1
+  chooses between them, once:** CO₂ alone (no N₂–N₂, no vapour) in all dry `fit` columns (w < 0.01), same one-temperature layers, 26 layers.
+  *Criterion, written before any strength was computed:* **B is taken if** its rms error of the cooling above 50 hPa at 400 ppm (layers and columns together, columns with at least 3 layers there) is at
+  least 10 % smaller than A's **and** its rms error of the forcing 400 → 1600 ppm at the top and at the tropopause is in neither place more than 0.1 W m⁻² per doubling
+  larger. Otherwise A, which is cheaper. The error by height (< 5, 5–10, 10–20, 20–50, 50–200, 200–500, > 500 hPa) is printed for both. **Nothing else is chosen there.**
 
 **Fitted constants: 9** instead of 14 (today's form: 16): κ_rot, κ_vr, l_rot, l_vr1, l_vr2, κ_cont1, κ_cont2, σ, and one temperature factor of
 the vapour lines. All concern vapour. κ₀, l, the weak CO₂ term, the CO₂ temperature factor and p_D are gone. **No CO₂ constant is fitted:** the
@@ -444,14 +455,14 @@ forcing and the high cooling (parts 3 and 4) become a real test and not a target
 
 **Tries:** at most **3 fit rounds and one judging in all.** The old fallback (c2-small) is used up by this change. If the form fails, it ends,
 and the owner is told; what is left then is the paused table scheme, by the owner's word.
-The recipe above may not be changed after the first fit round either. *Allowed before round 1:* comparing the CO₂ terms alone with the line-by-line
-code in dry `fit` columns, to find errors in the arithmetic.
+The recipe above may not be changed after the first fit round either. *Allowed before round 1:* the one comparison above, and repairing
+errors in the arithmetic it shows (disclosed).
 
 ### 10.2 CH₄ and N₂O
 - Terms of their own, amounts as inputs `ch4_ppm`, `n2o_ppm`, **zero unless a case sets them**.
 - They act inside existing intervals (N₂O 500–630 and 1080–1450, CH₄ 1080–1450 cm⁻¹). No new interval, no fitted constant, no fit round.
-- One computed strength per gas and interval: the one that gives the line-by-line mean transmission of the interval at 1.9 ppm CH₄ and 0.33 ppm N₂O
-  through one Earth atmosphere, scaled linearly with pressure. It is right near these amounts; for 10 × more it absorbs too much. That goes into the stated range.
+- One computed strength per gas and interval, by the rule of 10.1: mean transmission at 1.9 ppm CH₄ and 0.33 ppm N₂O through one Earth atmosphere, 500 hPa and
+  260 K; m, α and β as there. It is right near these amounts; for 10 × more it absorbs too much. That goes into the stated range.
 - **Judged as an addition:** their joint effect on the `earth` columns within 1 W m⁻² or 30 % of the reference's, whichever is larger, at the top and at
   the ground. A miss is named; it is no failure.
 - **Fairness:** where the reference has these gases, the new scheme is judged with them switched on, and today's too as it is (it has them baked in).
@@ -472,3 +483,28 @@ code in dry `fit` columns, to find errors in the arithmetic.
 >   absorption strengths in each of the five intervals of the 15 µm band, computed from line-by-line spectra (scaling after Chou et al. 2001).
 >   Vapour, CO₂, N₂–N₂, and CH₄ and N₂O if given, each absorb only where they absorb; no constant without a named gas. Judged by
 >   `docs/plans/lw-dry-repair.md`, sections 4 and 10.
+
+### 10.5 Second rulings (coordinator, 2026-12-24, after the advisor), written before the numbers they concern
+- **Continuum (242b): decided.** The new form is fitted and judged against the line-by-line code with MT_CKD **4.3**. Today's scheme, in "no worse than today", against the
+  same code with **4.1.1**. This is a **dated choice of source**, not a settled truth: it is worth about 5 W m⁻² down at a tropical sea, and Mlawer et al. (2024) call
+  the vapour–air part uncertain. The version is written into the option's description. *What follows:* RRTMG is no longer a reference of the rule, it was a check. Today's scheme
+  has CH₄ + N₂O baked in; RRTMG's effect of these two (with − without) is added to its reference.
+- **The 3 W m⁻² clause is lifted.** The row "the choice itself, + 1 / + 5" in 9.2 is reported and not used in judging.
+- **Layers (242c): decided.** Reference and scheme use the same one-temperature layers. **Beside every verdict stands the solver's own error** against the true reference
+  (temperature varying inside the layer); part 4 is given in both readings. It is a **limitation of its own**: a source varying within the layer is the known cure, not
+  part of this repair. For the true reference the temperature at a layer's edge is interpolated linearly in p, at the bottom extrapolated from the two lowest layers.
+- **High pressure (245b):** covered by "cannot be judged"; the owner is told before the fit.
+- **Stated range**, in addition: **no O₂ absorption** (about 2–3 W m⁻² at the ground in dry air with 21 % O₂), no halocarbons.
+- **Cost:** the implementation computes the Planck values once per interval; test: agreement to rounding with the plain way. × 2.7 stands as an upper estimate until
+  measured on a quiet machine. 243b is a line of its own, later, not in this repair.
+- Draft line for SPEC.md, in addition to 10.4: *"Vapour continuum MT_CKD 4.3 (February 2024). Not contained: O₂ and halocarbon absorption."*
+
+**The far wings of CO₂, checked at the source (LBLRTM v12.17, `contnm.f90`, `oprop.f90`, release notes; not GPL).** MT_CKD **has** a CO₂ continuum made for lines cut at
+25 cm⁻¹, and **our code did not have it**. Three things belong together: (1) from each CO₂ line, inside ± 25 cm⁻¹, (2 − Δ²/625) times its value at the cut is taken off;
+(2) the continuum gives that back and adds the wings beyond, computed with line coupling (Niro et al. 2005), ∝ density; (3) the lines themselves need the first-order
+coupling coefficients: "must be used … in order to obtain accurate results". Coefficients: AER line file v3.9 (Zenodo 18881607; Lamouroux et al. 2015).
+- **All three are taken over as published, whatever the comparison shows.** The data are read from the downloaded files, not copied into the repository.
+- *Checks repeated:* the 19 columns of 9.2 (400, 800, 1600 ppm), CIRC, the same 36 RFMIP columns. Limits as before (section 9). If the forcing against the six codes comes
+  out worse than ± 0.25 per doubling, I stop and report before the columns.
+- *New error at 3 bar:* the largest of (i) the remaining difference to the six codes at 1 bar (2 × CO₂), divided by the effect of the continuum there and multiplied by its effect at 3 bar, and
+  (ii) the effect of the coupling at 3 bar, where first order may no longer hold.
