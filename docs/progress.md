@@ -12013,6 +12013,15 @@ Branch `lw-dry-repair`, 59f8458, plan 10.9 and 10.10; gate and candidates commit
 
 **Advisor's answer on 243c; put to the owner, nothing ordered:** recommended is (3), as the last try, with the standard cure of this family of schemes (correlated-k; sources named from memory, to be opened first): the classes keep their share of the interval, but their strengths are computed from the spectrum sorted anew at each pressure and temperature and kept in a small table. No new terms, nothing fitted. *It departs from the plan's "no tables in pressure and temperature".* Conditions: r = 16 and 8 only, the same gate with every row and unchanged numbers, `held` and `earth` unopened, a miss ends the changes for good, and the verdict's first lines say that the recipe was chosen in three steps after seeing errors on `fit` columns. If it misses: (1) or (2) to the owner. The error at the top is worth well under 1 W m⁻² for the climate below (estimate), against 7.6 of today's excess in CO₂ warming; it matters for thin atmospheres and for the top layers themselves.
 
+## 2026-12-24 (44) — Rain bursts: cause found in the column, in 3-D for convective rain only; mean rain against the step undecided (coordinator; branch `coord-rulings-2026-12-24`)
+
+Branch `rain-bursts`, 74e80dc, question 278; method and limits first (a3be491). Numbers as reported, not recomputed.
+- **Cause in the column:** the on/off humidity trigger of the convection (both layers near the ground above 85 %). One step of convection dries them below it, then they refill. Nothing counts steps. Whether the trigger is the cause in 3-D as well was not tested.
+- **3-D gate Earth, tropical sea, 15 January days:** 89 % of the convective rain falls in events of at most two steps, about 9.1 h apart at 15 min and 4.7 h at 7.5 min. **But convection makes only 11 % of the rain there;** the rest falls in long events.
+- **Mean rain at 7.5 against 15 min: −0.39 ± 0.35 mm/day (about −9 %), limit 0.22: undecided.** Cloud cover and outgoing longwave undecided; convective share no dependence.
+- **Ruled:** one longer pair of runs, final, judged on its new days only, limits unchanged. The limitation is entered now. No repair of the trigger proposed.
+- *Until then:* absolute rain rows, the convective share, the verdicts on the rain forms and the cloud tuning hold for a step of 15 min. Differences between steps of the ladder stay valid. Comparisons across different steps (Merlis and Schneider T42 at 10 and 15 min; T21 at 20 against T42 at 15 min) are the most exposed.
+
 ## Open questions for the owner
 
 **Decided by the owner on 2026-12-24 (entry "2026-12-24 (24)"): option (a); 237, 238, 239 yes; 149 a better limit yes. Closed the same day: 241, 251, 254c, 262 (entry (34)). Open: 253 (lysimeter authors), 264 (E4n in the tuning's score), 265 and 275 (roughness of bare ground and of snow), 249 (heat from the sea in light wind), and later the switching on and the tuning.** The list as it was put to the owner:
