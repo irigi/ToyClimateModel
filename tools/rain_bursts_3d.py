@@ -4,6 +4,7 @@
     tools/rain_bursts_3d.py cases DIR          write the two cases and the one-step template case
     tools/rain_bursts_3d.py twin RESTART OUT   copy a restart with its temperature changed by 1e-8 of itself
     tools/rain_bursts_3d.py read DIR           DIR/{a15,b15,a7,b7}: the four runs, every step
+    tools/rain_bursts_3d.py more DIR           the same runs, added after the first reading
 
 Rules and limits are those of the plan.
 """
@@ -146,6 +147,39 @@ def read(d):
         print(f"  {name:18s} {base[j]:8.3f}  d {m:+8.3f} ± {2 * e:.3f}  limit {lim:.3f}  {v}")
 
 
+def more(d):
+    """Added after the first reading: spectrum by cell, waiting times, single blocks. No verdict rests on it."""
+    global SEA
+    land = np.load(next(iter(sorted((d / "a15/fields").glob("land_*.npy")))))
+    lat = np.degrees(np.arcsin(np.polynomial.legendre.leggauss(land.shape[0])[0][::-1]))
+    SEA = (np.abs(lat)[:, None] <= 20) & (land == 0)
+    w = np.broadcast_to(np.cos(np.radians(lat))[:, None], land.shape)[SEA]
+    w = w / w.sum()
+    edges = [2, 2.5, 4, 8, 12, 16, 24, 48, 96, 1e9]
+    hours = [0, 0.5, 1, 2, 4, 8, 24, 1e9]
+    for r in ("a15", "b15", "a7", "b7"):
+        dt = DT[r[1:]]
+        c, s = (86400 * load(d / r, n, dt) for n in ("precip_conv", "precip_ls"))
+        print(f"\n{r}")
+        for k, x in (("conv", c), ("all", c + s)):
+            f = np.abs(np.fft.rfft(x - x.mean(0), axis=0)) ** 2
+            period = len(x) / np.maximum(np.arange(len(f)), 1e-9)
+            f = f[1:].sum(1) / f[1:].sum()
+            period = period[1:]
+            print(f"  variance {k:4s} by period in steps:", "  ".join(
+                f"{a:g}-{b:g}: {f[(period >= a) & (period < b)].sum():.2f}" for a, b in zip(edges[:-1], edges[1:])))
+            print(f"  {'':13s} by period in hours:", "  ".join(
+                f"{a:g}-{b:g}: {f[(period * dt / 60 >= a) & (period * dt / 60 < b)].sum():.2f}" for a, b in zip(hours[:-1], hours[1:])))
+        g = np.concatenate([np.diff(runs_of(c[:, j] > 1)[0]) for j in range(c.shape[1])])
+        print("  waiting time of conv. events, share by steps:", "  ".join(
+            f"{a}-{b - 1}: {((g >= a) & (g < b)).mean():.2f}" for a, b in zip([2, 4, 8, 12, 16, 24, 48, 96], [4, 8, 12, 16, 24, 48, 96, 10**6])))
+        act = (c.mean(0) > 1).mean()
+        per = int(round(1440 / dt)) * BLOCK
+        print(f"  points with more than 1 mm/day of convective rain in the mean: {act:.2f}")
+        print("  blocks of 5 days: rain", " ".join(f"{((c + s)[i:i + per] @ w).mean():.2f}" for i in range(0, len(c), per)),
+              " convective", " ".join(f"{(c[i:i + per] @ w).mean():.3f}" for i in range(0, len(c), per)))
+
+
 if __name__ == "__main__":
     a = [pathlib.Path(x) for x in sys.argv[2:]]
-    {"cases": cases, "twin": twin, "read": read}[sys.argv[1]](*a)
+    {"cases": cases, "twin": twin, "read": read, "more": more}[sys.argv[1]](*a)

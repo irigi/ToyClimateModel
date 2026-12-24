@@ -67,4 +67,66 @@ The start for 7.5 min is made with the project's own `tools/restart_regrid.py` (
 If 2e > L, 20 days cannot settle it: said so, with the length that would, and nothing longer is run. A halved step also changes the time filter's strength per hour and the dynamics, so a difference is not shown to come from convection.
 
 ## 4. What could rest on it
-A list of results, no judgement. At the end.
+What is known to rest on convective rain, on its share of the rain, on clouds made by it, or on a comparison of runs with different steps. Not a statement that any of it is wrong.
+
+*Compared across different steps (first in rank):*
+- Merlis & Schneider at T42: the fast run at 10 min against the slow one at 15 min; Kaspi & Showman runs at 5, 10 and 20 min against each other;
+- every T21 (20 min) against T42 (15 min) comparison with moist convection: test worlds, slab Earth, gate; the T21 state carried to T42;
+- column of radiative–convective equilibrium (`cases/bench/p3_rce`, 30 min) beside 3-D runs at 15 or 20 min. It has fixed albedo and no clouds, where no step dependence was seen between 15 and 7.5 min; 30 min was not read without clouds;
+- the plan "radiation less often" (C6): its reference had these bursts.
+
+*One step throughout; differences between the runs stay valid, absolute values carry the condition "at this step":*
+- convective share of the rain (sheet C, regional tables, the water budget by process of the driest class);
+- both forms of rain evaporation (ladder steps 3a and 3b), non-linear in the rain rate; the earlier verdict "main cause" carries the same condition. Large-scale rain, which these forms act on most, does not come in bursts in 3-D;
+- convective cloud cover, which is computed from the rain of the single step, and with it albedo and outgoing longwave of the frozen Earth; the cloud tuning was done with it;
+- daily or 6-hourly samples of rain and of convective activity (time of day, wet days): a snapshot catches a burst or misses it; use means over every step;
+- worlds with other pressure or gravity (0.3 bar: question 91; `release_cape`) and the locked planets, where convection carries more of the rain: not read here.
+
+*Little touched:* the sea step of the ladder; dry and gray runs without this convection; column water and mean rain of the column between 15 and 1.9 min.
+
+## 5. Result (2026-12-24)
+
+**Column: the period is set by the convection's humidity trigger. No counter of steps exists in the code.**
+
+| step [min] | period [steps] | period [h] | rate while on [mm/day] | mean rain [mm/day] | cloud cover | outgoing longwave [W m⁻²] |
+|---|---|---|---|---|---|---|
+| 30 | 16.6 | 8.31 | 42.8 | 2.68 | 0.647 | 215.8 |
+| 15 | 13.9 | 3.47 | 45.2 | 3.30 | 0.293 | 242.4 |
+| 7.5 | 14.1 | 1.76 | 45.4 | 3.26 | 0.322 | 240.3 |
+| 3.75 | 14.2 | 0.89 | 45.5 | 3.25 | 0.335 | 239.4 |
+| 1.875 | 14.3 | 0.45 | 45.5 | 3.24 | 0.342 | 238.9 |
+
+(The "52 mm/day" known beforehand was the size of the strongest steps; the mean rate while on is 45.)
+
+- 96–99 % of the rain is convective, and every event lasts exactly one step. Humidity of the two trigger layers climbs to 0.85, one step of convection takes about 1.4 points off it at 15 min (0.7 at 7.5 min), and the climb starts again. The sawtooth is largest at σ 0.93 for humidity (2.7 % of q) and at σ 0.31 for temperature (0.22 K); both halve with the step.
+- **Trigger (A1): the only single change that ends the bursts.** Off, or at 0.70: convection at every step. With clouds the column then falls into a cold overcast state (286 K), so the test was repeated without clouds (*added after the first reading*): 301.2 K, steady rain, 3.921 and 3.923 mm/day at 15 and 7.5 min. At 0.80 the bursts stay.
+- **Convection time τ (A3): sets the number of steps, not the scaling.** 32.5 / 27.8 steps at 1 h (15 / 7.5 min), 7.1 at 4 h, 3.7 at 8 h; predicted 28, 7, 3.5. That the period in steps equals rate while on / mean rain is arithmetic for one-step events, no evidence.
+- **Not the cause; bursts and scaling stay (r 0.43–0.51):** P_T condition off, dry adjustment left out, large-scale condensation left out, radiation held, no clouds, wind 2.5 m/s, sea at 290 K, the cooling of 310 K air. Leapfrog: not needed, the column has none. Williamson's mechanism (condensation taking over) is not it: without condensation nothing changes.
+- **No answer from six cases:** sea fixed at 295, 300 and 305 K, cooling of 290 K air and wind 10 m/s never convect (all rain large-scale), nor does the *added* reference humidity of 0.80 or 0.85. Why was not looked into. At 305 K their rain differs between the steps (2.07 and 3.41 mm/day).
+- **Means against 1.875 min.** Rain and column water do not depend on the step at 15 min and below, by the limits. Cloud cover (−0.049 ± 0.029) and outgoing longwave (+3.5 ± 1.2 W m⁻²) do at 15 min, and at 7.5 min (−0.021 ± 0.009; +1.5 ± 0.3).
+  At 30 min all four do: the column sits in another, cloudier state. Without clouds, longwave at 15 and 7.5 min agrees within 0.13 W m⁻², so the dependence goes through the clouds.
+
+**3-D, tropical all-sea points (1160), days 6–20, two pairs: "it does it too", for the convective rain.**
+
+| | 15 min | 7.5 min |
+|---|---|---|
+| convective rain in events of at most 2 steps (S) | 0.888 | 0.856 |
+| … of exactly 1 step | 0.45, 0.48 | 0.48, 0.49 |
+| time between event starts | 9.6, 8.6 h (38, 34 steps) | 4.7, 4.8 h (38, 38 steps) |
+| median | 2.75, 2.5 h | 1.1, 1.1 h |
+| all rain in events of at most 2 steps | 0.02 | 0.02 |
+| lag at which the autocorrelation has halved, all rain | 12 h | more than 8 h |
+
+r = 0.50 ± 0.04 (limit 0.71). The spectrum of the convective rain has the same shape in steps at both step lengths (*added after the first reading*); in hours it moves by the factor two. No single 14-step period: waiting times are spread, half of them below 12 steps.
+**Convection makes only 11 % of the tropical sea rain in this model, the other 89 % is large-scale rain in long events (6 to 9 h on average). The rain as a whole does not come in bursts.**
+
+| mean, 7.5 against 15 min | 15 min | difference | limit | depends on the step? |
+|---|---|---|---|---|
+| rain [mm/day] | 4.39 | −0.39 ± 0.35 | 0.22 | **undecided** |
+| convective share | 0.112 | −0.013 ± 0.016 | 0.05 | no |
+| cloud cover | 0.589 | −0.021 ± 0.019 | 0.010 | undecided |
+| outgoing longwave [W m⁻²] | 267.1 | +1.3 ± 1.7 | 1.0 | undecided |
+
+**20 days cannot settle the means.** The six rain differences run from −1.12 to +0.01 and the best estimate (−9 %) lies beyond the limit, so this is no all-clear. If it is that large, about 65 scored days per run would show it (two pairs, about 4 h on 3 threads); not started.
+
+**Limits of this reading.** One season (January), prescribed sea, one resolution. The six block differences are treated as independent, which they are only roughly. That the trigger is also the cause in 3-D was not tested; only the column shows it. The start at 7.5 min has an interpolated previous time level; five days are dropped for it. A halved step also changes the time filter per hour and the dynamics.

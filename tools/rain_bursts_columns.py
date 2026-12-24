@@ -47,6 +47,11 @@ VARIANTS = {
     "Q cooling of 310 K air": ("", HELD, True, {**fixed(300), "t_air = 290.0": "t_air = 310.0"}, ""),
     "W wind 2.5 m/s": ("", "", True, {"wind = [5.0, 0.0]": "wind = [2.5, 0.0]"}, ""),
     "W wind 10 m/s": ("", "", True, {"wind = [5.0, 0.0]": "wind = [10.0, 0.0]"}, ""),
+    # Added after the first reading: without the trigger the column with clouds falls into a cold overcast state.
+    "added: no clouds, no trigger": ("bl_trigger_rh = 0.0", "", False, {}, ""),
+    "added: no clouds, trig. 0.80": ("bl_trigger_rh = 0.80", "", False, {}, ""),
+    "added: no clouds, rh_ref 0.80": ("rh_ref = 0.80", "", False, {}, ""),
+    "added: no clouds, rh_ref 0.85": ("rh_ref = 0.85", "", False, {}, ""),
 }
 STEPS = {"base": [30, 15, 7.5, 3.75, 1.875]}
 LIMITS = [("rain mm/day", None, 0.05), ("column water kg/m2", None, 0.02), ("cloud cover", 0.01, None), ("OLR W/m2", 1.0, None)]
@@ -150,7 +155,7 @@ def esat(t):
 def read(d):
     print("## Events (mean over the starts). Spacing of starts in steps and hours; rate while on; share of convective")
     print("## rain in one-step events; share of convective in all rain")
-    print(f"{'variant':26s} {'dt':>6s} {'on':>6s} {'length':>7s} {'steps':>7s} {'hours':>7s} {'mm/day':>7s} {'single':>7s} {'conv':>6s} {'rain':>6s}  energy")
+    print(f"{'variant':30s} {'dt':>6s} {'on':>6s} {'length':>7s} {'steps':>7s} {'hours':>7s} {'mm/day':>7s} {'single':>7s} {'conv':>6s} {'rain':>6s}  energy")
     out = {}
     for name in VARIANTS:
         for dt in STEPS.get(name, [15, 7.5]):
@@ -158,7 +163,7 @@ def read(d):
             e = mean_events(rs)
             m = np.array([r.means() for r in rs])
             out[name, dt] = e, m, rs if name == "base" else None
-            print(f"{name:26s} {dt:6g} {e['on']:6.3f} {e['length']:7.2f} {e['steps']:7.2f} {e['hours']:7.2f} {e['rate']:7.1f} "
+            print(f"{name:30s} {dt:6g} {e['on']:6.3f} {e['length']:7.2f} {e['steps']:7.2f} {e['hours']:7.2f} {e['rate']:7.1f} "
                   f"{e['single']:7.2f} {e['share']:6.2f} {m[:, 0].mean():6.2f}  {max(r.energy for r in rs):.0e}")
     print("\n## Counted in steps? r = hours at 7.5 min / hours at 15 min")
     for name in VARIANTS:
@@ -170,7 +175,7 @@ def read(d):
             v = "no events to read"
         else:
             v = "with the step" if r <= 0.6 else "in seconds" if r >= 0.9 else "partly"
-        print(f"{name:26s} r {r:5.2f}  on {a['on']:.3f} / {b['on']:.3f}  {v}")
+        print(f"{name:30s} r {r:5.2f}  on {a['on']:.3f} / {b['on']:.3f}  {v}")
     print("\n## Mean state against 1.875 min")
     ref = out["base", 1.875]
     for dt in STEPS["base"][:-1]:
