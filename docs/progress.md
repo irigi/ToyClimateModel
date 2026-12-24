@@ -12524,6 +12524,11 @@ The prediction may be off by the order of 1 W m⁻², 0.1 in r: offline, the law
 
 **In plain words.** The new formula lets the sea evaporate less. By itself it would have cut the world's rain by 7 to 8 %, but the air over the sea became drier, and dry air pulls more water out of the sea. So a bit less than half of the cut remains: 3.5 %. The rain is closer to what is observed, but still about a fifth too much. The sea gains little extra heat, because what it saves on evaporation it mostly loses as warmth and heat radiation. Nothing broke, and nothing is switched on; that decision is the owner's.
 
+## 2026-12-24 (50) — Evening: merges, laptop asleep 16:44 to 19:10 (coordinator; branch `coord-rulings-2026-12-24b`)
+
+- #166 merged (61631b0), main's checks passed. #167 (entries 24 to 49 and the ladder plan, documents only) ordered at 0d81688 and **withdrawn within minutes:** my merge had left the open-questions heading twice. Repaired in c74982d; ordered again when its checks are green.
+- The laptop slept 16:44–19:10; no program was cut. The reference columns of the longwave judging are complete (`held` 336 of 336, `earth` 160); not compared with the fit. The last rain-burst pair ended at 19:13.
+
 ## Open questions for the owner
 
 **Cloud-water limit, blind proposal (2026-12-24, `cloud-water-limit`; plan `docs/plans/cloud-water-limit.md`):**
