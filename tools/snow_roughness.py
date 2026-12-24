@@ -48,10 +48,22 @@ class Snow(Law):
         us = np.maximum(np.sqrt(cd * wind * ul), 1e-3)
         il = -nc.KARMAN * self.g * ch * wind * (ts - thl) / (tl * us**3)
         c = rho * ch * wind
-        return c * self.cp * (ts - thl), c * LV * dq, ri, za, il
+        return c * self.cp * (ts - thl), c * LV * dq, ri, za, il, c, rho * cd * wind * ul
+
+    def all_three(self, ts, q, ps, h, e, tau, beta, thl, ul, n=1500):
+        """Lowest-level air (temperature, humidity, wind) with which the law gives the saved sensible and latent heat and stress."""
+        thl, ul, q = thl.copy(), ul.copy(), q.copy()
+        for _ in range(n):
+            _, _, _, _, _, c, s = self.both(ts, thl, q, ul, ps, ROUGH, beta)
+            thl += 0.05 * np.clip(ts - h / (c * self.cp) - thl, -5, 5)
+            q = np.maximum(q + 0.05 * np.clip(qsat(ts, ps) - e / (c * LV * beta) - q, -2e-3, 2e-3), 0)
+            ul += 0.05 * np.clip(tau * ul / np.maximum(s, 1e-9) - ul, -5, 5)
+        h1, e1, _, _, _, _, s = self.both(ts, thl, q, ul, ps, ROUGH, beta)
+        return thl, q, ul, (np.abs(h1 - h) < 1) & (np.abs(e1 - e) < 1) & (np.abs(s / np.maximum(tau, 1e-4) - 1) < 0.02)
 
     def answer(self, ts, thl, q, ul, ps, z0, beta, lost, ground, snow):
-        """Skin temperature with the new z0 (air held); at most the melting point where there is snow."""
+        """Skin temperature with the new z0 (air held); at most the melting point where there is snow.
+        Snow that is melting stays at the melting point: the loss of heat makes it melt less (the saved surplus is not known)."""
         h0, e0 = self.both(ts, thl, q, ul, ps, ROUGH, beta)[:2]
         lo, hi = ts - 40, ts + 40
         for _ in range(45):
@@ -60,6 +72,7 @@ class Snow(Law):
             f = nc.SB * (x**4 - ts**4) + ground * (x - ts) + h - h0 + lost * (e - e0)
             lo, hi = np.where(f < 0, x, lo), np.where(f < 0, hi, x)
         x = 0.5 * (lo + hi)
+        x = np.where(snow & (ts > MELT - 0.05), np.maximum(x, ts), x)
         return np.where(snow & (x > MELT), np.maximum(ts, MELT), x)
 
 
@@ -87,7 +100,8 @@ def stations(run, meta, law, names, forest, ice, lat, lon):
         lt = nc.solar_hours(tm, s["lon"], meta)
         night = (lt % 24 >= 21) | (lt % 24 < 5)
         t1, u1, miss = law.invert(ts, tas, q, u10, ps)
-        thl, ul, good = law.before_step(ts, q, ps, shf, tau, t1, u1)
+        q1, evap = q, get("lhf", j)
+        thl, q, ul, good = law.all_three(ts, q, ps, shf, evap, tau, np.maximum(beta, 1e-3), t1, u1)
         on = snw > 1
         a = on & good
         dt, du = np.median(np.abs(thl - t1)[a]), np.median(np.abs(ul / np.maximum(u1, 0.1) - 1)[a])
@@ -95,14 +109,14 @@ def stations(run, meta, law, names, forest, ice, lat, lon):
         jj, ii = np.abs(lat - s["lat"]).argmin(), int(np.abs((lon - s["lon"] + 180) % 360 - 180).argmin())
         f = 0.0 if ice[jj, ii] else forest[jj, ii]
         kind = "ice sheet" if ice[jj, ii] else f"forest {f:.2f}"
-        h0, _, _, za, il = law.both(ts, thl, q, ul, ps, ROUGH, beta)
+        h0, e0, _, za, il = law.both(ts, thl, q, ul, ps, ROUGH, beta)[:5]
         old = law.t2(ts, thl, za, il, ROUGH)
-        text = f"  {s['name']:12s} {kind:12s} snow {on.mean():.2f}, check {dt:.2f} K, {100 * du:.0f} %, solved {good[on].mean():.2f} {'met' if ok else 'MISSED'}; saved H in snow hours {shf[a].mean():+.1f}"
+        text = f"  {s['name']:12s} {kind:12s} snow {on.mean():.2f}, check {dt:.2f} K, {100 * du:.0f} %, solved {good[on].mean():.2f} {'met' if ok else 'MISSED'}; H rebuilt / saved {h0[a].mean():+.1f} / {shf[a].mean():+.1f}, LE {e0[a].mean():+.1f} / {evap[a].mean():+.1f}; melting {(ts[a] > MELT - 0.05).mean():.2f}"
         for o, share in (("b", fs * (1 - f)), ("c", fs)):
             z0 = np.where(on, mix(share), ROUGH)
             h1 = law.both(ts, thl, q, ul, ps, z0, beta)[0]
             x = law.answer(ts, thl, q, ul, ps, z0, beta, lost, DAY_GROUND, on)
-            h2, _, _, za2, il2 = law.both(x, thl, q, ul, ps, z0, beta)
+            h2, _, _, za2, il2 = law.both(x, thl, q, ul, ps, z0, beta)[:5]
             new = law.t2(x, thl, za2, il2, z0)
             d = np.where(a, new - old, 0.0)
             r = daily_range(tas + d, np.floor(lt / 24).astype(int)) - daily_range(tas, np.floor(lt / 24).astype(int))
@@ -112,7 +126,7 @@ def stations(run, meta, law, names, forest, ice, lat, lon):
             if s["name"] in names and ok:
                 total[o] += [d[night].mean(), r, 1]
             if o == "c":
-                first = law.both(ts, t1, q, u1, ps, z0, beta)[0] - law.both(ts, t1, q, u1, ps, ROUGH, beta)[0]
+                first = law.both(ts, t1, q1, u1, ps, z0, beta)[0] - law.both(ts, t1, q1, u1, ps, ROUGH, beta)[0]
                 ratios.append(((h1 - h0)[a].mean(), first[a].mean()))
         print(text)
     r = np.array(ratios)
@@ -145,7 +159,7 @@ def cells(run, meta, law, forest, ice, lat, lon):
         fs, beta, lost = wetness(snw, mrso)
         on = snw > 1
         num[m] += 1
-        h0, e0, ri, za, _ = law.both(ts, thl, q, ul, ps, ROUGH, beta)
+        h0, e0, ri, za = law.both(ts, thl, q, ul, ps, ROUGH, beta)[:4]
         acc["H0"][m] += h0
         acc["E0"][m] += e0
         acc["fs"][m] += np.where(on, fs, 0)

@@ -52,6 +52,10 @@ it has no commit of its own. It decides only whether the map may be read, not ho
 ## Results
 Tool: `tools/snow_roughness.py` (uses `tools/bare_ground_roughness.py`), forest shares `tools/forest_share.py`.
 
+**After the review.** Three faults of the tool were found by the code review and mended before the tables below were written in their present form: the station air is now solved with the model's full law, so that sensible heat, latent heat and
+stress all come back as saved (before, the 2 m humidity stood for the level's); and snow that is melting stays at the melting point and melts less, instead of cooling. No verdict changed; nights (b) / (c) were 5.3 / 7.2 % and are 5.0 / 6.4 %.
+The station factor is now 1.12; 1.13 stayed in the tool.
+
 **Checks.** Stations: met at all 11 (0.2–1.1 K, 5–9 %, solved ≥ 0.98). First closure of the map: met for Greenland only. Second, snow only: met for all four regions (sensible heat, rebuilt × 1.13 against saved: north of 50° N
 −33.8 / −34.0, Greenland −28.6 / −28.8, Antarctica −32.1 / −34.5, all land −33.0 / −33.7; latent within 2). Without the factor 1.13 Antarctica would miss by 1 W m⁻² (−28.4 / −34.5).
 
@@ -67,10 +71,10 @@ With 1 mm the drag is a third and the heat exchange 0.37–0.38 of today's, in c
 ### 2. The map: year means in W m⁻² and K (everything held / skin answers, air held; without the factor 1.13)
 | Region | saved H | (b) ice and open snow: ΔH | ΔLE | skin | (c) all snow: ΔH | ΔLE | skin |
 |---|---|---|---|---|---|---|---|
-| land north of 50° N (429 cells; forest 0.60) | −21.1 | +2.8 / +2.6 | −1.3 / −1.5 | −0.22 | +6.1 / +5.8 | −2.6 / −3.0 | −0.57 |
+| land north of 50° N (429 cells; forest 0.60) | −21.1 | +2.8 / +2.6 | −1.3 / −1.5 | −0.21 | +6.1 / +5.8 | −2.6 / −2.9 | −0.53 |
 | Greenland (49) | −28.4 | +15.3 / +14.9 | −1.5 / −2.4 | −3.2 | the same | | |
 | Antarctica (634) | −34.5 | +17.5 / +15.8 | −1.3 / −1.8 | −4.3 | the same | | |
-| all land (1994) | +14.0 | +2.8 / +2.6 | −0.6 / −0.7 | −0.53 | +3.5 / +3.3 | −0.9 / −1.1 | −0.60 |
+| all land (1994) | +14.0 | +2.8 / +2.6 | −0.6 / −0.7 | −0.52 | +3.5 / +3.3 | −0.9 / −1.0 | −0.59 |
 
 Mixing areas instead of logarithms gives +5.3 instead of +6.1 north of 50° N, elsewhere within 0.3; it is not an upper limit, as I had called it.
 All land by kind of ground, held: ice sheets +1.80, open snow +1.00, snow on forest +0.70.
@@ -79,11 +83,11 @@ All land by kind of ground, held: ice sheets +1.80, open snow +1.00, snow on for
 | | J | F | M | A | M | J | J | A | S | O | N | D |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|
 | north of 50° N, saved H | −39 | −32 | −35 | −23 | −1 | 6 | 9 | 2 | −18 | −34 | −43 | −44 |
-| (b) ΔH | 5.7 | 4.8 | 5.4 | 3.9 | 1.0 | 0.2 | 0 | 0 | 0.1 | 1.3 | 3.3 | 5.7 |
-| (b) ΔLE | −2.8 | −2.3 | −3.3 | −3.0 | −0.8 | 0.1 | 0 | 0 | −0.1 | −1.0 | −2.0 | −3.2 |
-| (c) ΔH | 12.6 | 10.5 | 12.2 | 8.1 | 1.8 | 0.3 | 0 | 0 | 0.2 | 2.7 | 7.7 | 13.1 |
-| (c) ΔLE | −5.8 | −4.4 | −6.4 | −5.7 | −1.3 | 0.1 | 0 | 0 | −0.2 | −1.9 | −4.2 | −6.8 |
-| Greenland ΔH | 23.5 | 22.3 | 17.9 | 12.5 | 12.5 | 6.7 | 9.4 | 7.0 | 13.7 | 15.4 | 18.2 | 19.5 |
+| (b) ΔH | 5.7 | 4.9 | 5.5 | 4.0 | 1.1 | 0.1 | 0 | 0 | 0.1 | 1.4 | 3.4 | 5.7 |
+| (b) ΔLE | −2.8 | −2.3 | −3.1 | −2.9 | −0.7 | 0.1 | 0 | 0 | −0.1 | −0.9 | −2.0 | −3.2 |
+| (c) ΔH | 12.7 | 10.6 | 12.4 | 8.2 | 1.8 | 0.2 | 0 | 0 | 0.2 | 2.8 | 7.7 | 13.2 |
+| (c) ΔLE | −5.7 | −4.3 | −6.0 | −5.4 | −1.2 | 0.1 | 0 | 0 | −0.2 | −1.8 | −4.2 | −6.6 |
+| Greenland ΔH | 23.5 | 22.3 | 17.9 | 12.5 | 12.5 | 6.7 | 9.5 | 7.0 | 13.7 | 15.4 | 18.2 | 19.5 |
 | Antarctica ΔH | 7.8 | 11.1 | 16.3 | 21.5 | 19.3 | 18.6 | 20.8 | 21.8 | 18.3 | 15.5 | 10.1 | 8.1 |
 | all land (b) ΔH | 3.2 | 3.6 | 3.6 | 3.2 | 2.3 | 1.9 | 2.1 | 2.1 | 1.9 | 2.0 | 2.3 | 3.1 |
 
@@ -93,16 +97,16 @@ All land by kind of ground, held: ice sheets +1.80, open snow +1.00, snow on for
 | Error | (b) ice sheets | (b) open snow | snow on forest, (c) − (b) | (b) | (c) | Verdict |
 |---|---|---|---|---|---|---|
 | north of 50° N, sensible heat, 45 W m⁻² | 0 | 7.1 % | 8.1 % | **7 %** | **15 %** | minor |
-| nights at the 35 stations, 0.9 K | in (b) | in (b) | 1.9 % | **5 %** (−0.05 K) | **7 %** (−0.06 K) | minor |
-| daily range, 3 K | in (b) | in (b) | 0.3 % | **0.2 %** | **0.5 %** | minor |
+| nights at the 35 stations, 0.9 K | in (b) | in (b) | 1.4 % | **5 %** (−0.045 K) | **6 %** (−0.057 K) | minor |
+| daily range, 3 K | in (b) | in (b) | 0.3 % | **0.3 %** | **0.6 %** | minor |
 
-All of it goes towards the reference. With closed forest only counted as forest, (b) is 8.6 %, 5.7 % and 0.3 %.
-The station rows are not split into ice and open snow: the only ice-sheet station among the 35 is the South Pole. Its nights cool by 1.03 K, which is 0.029 K of the mean and so more than half of (b)'s 0.048 K.
-In (b)'s −0.048 K the nine others together give 0.019 K (2 %). Stations with snow in less than 10 % of the hours (Beijing: 8 %) are set to 0.
+All of it goes towards the reference. With closed forest only counted as forest, (b) is 8.6 %, 5.3 % and 0.3 %.
+The station rows are not split into ice and open snow: the only ice-sheet station among the 35 is the South Pole. Its nights cool by 1.04 K, which is 0.030 K of the mean and so two thirds of (b)'s 0.045 K;
+the nine others together give 0.016 K (2 %). Stations with snow in less than 10 % of the hours (Beijing: 8 %) are set to 0.
 
 ### 4. The sign
 **The advisor's guess holds on all three kinds of ground.** The snow is colder and draws less heat from the air at every station and in every region, year mean.
-- North of 50° N the air loses 3 (b) to 6 (c) W m⁻² less, the snow is 0.2 to 0.6 K colder (January 0.6 to 1.5 K).
+- North of 50° N the air loses 3 (b) to 6 (c) W m⁻² less, the snow is 0.2 to 0.5 K colder (January 0.6 to 1.5 K).
 - On the ice sheets the air loses 15–17 W m⁻² less (about half of what it loses today), the snow is 3–4 K colder in the year mean and 6 K in the polar night.
 - *Limit:* the air is held. In a run the air above would warm, and part of the change would come back. The skin's cooling on the map uses a ground that takes a season's change (0.6 W m⁻² K⁻¹); hourly at the stations, with a
   daily ground, it is 0.7 K (Summit) and 1.5 K (South Pole). A run would tell; none was made.

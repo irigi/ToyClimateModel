@@ -11941,12 +11941,12 @@ Tools: `tools/snow_roughness.py`, `tools/forest_share.py`; they use `tools/bare_
 
 **Options read:** (a) as now; (b) ice sheets and open snow 1 mm, forest unchanged; (c) all snow 1 mm, as SPEC.md's words read. Forest by the Copernicus map 2019, since the gate has no vegetation.
 - **The exchange:** with 1 mm the drag is a third and the heat exchange 0.37–0.39 of today's, on all three kinds of ground, neutral and at the quartiles of the winter's stability (94–98 % of the states are stable).
-- **Known errors, share explained at most, (b) / (c):** heat taken from the air north of 50° N (45 W m⁻² off) **7 / 15 %**, half of (c) from snow on forest; nights at the 35 stations (0.9 K) **5 / 7 %**; daily range (3 K) **0.2 / 0.5 %**.
+- **Known errors, share explained at most, (b) / (c):** heat taken from the air north of 50° N (45 W m⁻² off) **7 / 15 %**, half of (c) from snow on forest; nights at the 35 stations (0.9 K) **5 / 6 %**; daily range (3 K) **0.3 / 0.6 %**.
   By the limits fixed first all are **minor** (< 20 %), all in the right direction.
 - **Ice sheets:** the air would lose 15–17 W m⁻² less, about half of today's; the snow 3–4 K colder in the year mean, 6 K in the Antarctic winter. Upper values: the air is held. No reference was read there.
 - **All land:** +2.8 / +3.5 W m⁻² in the sensible heat, −0.6 / −0.9 in the latent.
 - **Sign:** colder snow and less heat drawn from the air, at every station and in every region: the advisor's guess is confirmed.
-- **Checks:** met at all 11 snow stations. The map's first closure was met for Greenland only (one time of day; the air after the step). A second one, for snow only and with the station factor 1.13, was written after the first numbers were seen; met
+- **Checks:** met at all 11 snow stations. The code review found three faults in the tool (humidity of the station air, its law, melting snow); mended, no verdict changed. The map's first closure was met for Greenland only (one time of day; the air after the step). A second one, for snow only and with the station factor 1.13, was written after the first numbers were seen; met
   in all four regions. Without the factor Antarctica would miss it by 1 W m⁻².
 - **Sources:** snow without melting 0.004–6 mm (Gromke et al. 2011; Brock et al. 2006); ECMWF 1.3 mm for open snow, but the forest's own roughness for snow under trees. So 1 mm is right in the open and wrong under trees; (c) is not advised.
 
