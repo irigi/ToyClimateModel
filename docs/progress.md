@@ -12941,7 +12941,7 @@ The smooth-snow year runs now, on top of step 1, still "not passed" by its own r
 
 **Smooth-snow Earth year started 2026-12-24 23:01** (ladder step 4 on step 1; branch `ladder-snow`, e67af36; program from 6c938a5, sha256 4792acd1…, 4 threads; end expected 04:00 to 07:00). Snow key off, sea key on: three days bit for bit equal to step 1's program, commit line apart. Prediction, D rows, reading and ranges committed before the start (section 6 of the ladder file there). Sensible heat predicted [W m⁻²]: Greenland +15.0, Antarctica +16.5, open land north of 50° N +5.1, forest cells +2.1.
 - *Known beforehand:* open land north of 50° N differs by 3.8 W m⁻² between equal years, so one year can hardly place it; the ice sheets it can. Summit differs by 12 W m⁻² between equal years and says little.
-- #177 merged (533b443), #178 (head 8e2fa63) ordered.
+- #177 merged (533b443), #178 merged (d5c9ea5), #179 (head 9db09a0, moisture budget continued after a restart) ordered.
 
 **Longwave, diagnosis (lw-dry-repair 0965846, plan 10.21 and 10.22; rule fixed before the look): "ELSEWHERE", the continuum alone does not carry the miss.** Stopped as the owner's term 2 says; asked of the advisor as DECISION, nothing runs until then.
 - With the source's continuum put in, the flux to the ground moves from +5.2 to +7.9 W m⁻² at 3–5 kg m⁻² and from +7.7 to −3.6 above 40. The fitted vapour lines and the fitted continuum balance each other's faults: lines too strong at 350–580 cm⁻¹, continuum too strong and lines too weak at 980–1250. So it is all water vapour, not one part of it.
