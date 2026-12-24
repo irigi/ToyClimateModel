@@ -12754,6 +12754,11 @@ The clouds of these showers blink on and off with them. How the clouds would loo
 - **Now possible: part 1 is missed on the unseen columns.** Then no ladder step, back to the owner. The worker also expects the gate to be missed above 120 mg/kg (five practice columns at 0.3 bar).
 - #171 and #172 are not merged: the merger session has the owner's direct instruction to ask them when a criterion or SPEC.md changes, and waits for their yes.
 
+**Owner, 2026-12-24, late evening, word for word:** "yes, delete the old build files too. direct any questions about the rulings to Fable (also in the future)"
+- *Standing rule:* questions about rulings go to the advisor marked "DECISION"; the answer is recorded as the owner's decision, given through the advisor. The matters the owner reserved by name still go to the owner.
+- *Gate of path B:* it was the question open at that moment; the advisor's wording above, with the refinement, therefore holds. The fit is free once the full row table is committed and no row with vapour is already missed.
+- *Deleted:* `ToyClimateModel/target/p1fix`, `wt`, `wt_de09870`, `tcm-wt-fable-cloudwater/target` (12 GB, build files only; the saved year of #65 is untouched).
+
 ## Open questions for the owner
 
 288. **The model's air has 1 % less mass than the Earth's: mean surface pressure 975 hPa, ERA5 986** (open; found in question 284, 2026-12-24; nothing changed).
