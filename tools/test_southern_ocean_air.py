@@ -35,6 +35,43 @@ def test_words():
     assert so.part_word([0.6, 0.3], [0, 0]) == "contributes" and so.part_word([0.1, -0.3], [0, 0]) == "not" and so.part_word([0.1, 0.3], [0, 0]) == "undecided"
 
 
+def test_heights():
+    assert so.height_word([1.0, 0.9, 0.5, 0.3, 0.1], 0.3) == "made in the lowest layer"
+    assert so.height_word([1.0, 1.2, 1.6, 0.3, 0.1], 0.3) == "both stay open"  # largest aloft (found by the review)
+    assert so.height_word([1.0, 1.0, 0.9, 0.8, 0.1], 0.8) == "the whole lower air mass" and so.height_word([1.0, 1, 1, 0.5, 0], 0.5) == "both stay open"
+
+
+def test_given_height():
+    """The same air given at 2 m and at 10 m has the same flux, near neutral and stable; at 2 m the function is ladder_sheet's."""
+    ts, u, ps = np.full(3, 283.0), np.array([9.0, 6.0, 12.0]), np.full(3, 99300.0)
+    qs = so.shs.SALT * so.shs.qsat(ts, ps)
+    t2, q2 = ts - [2.0, -1.0, 0.2], 0.8 * qs
+    for lw in ("momentum", "smooth"):
+        a, b = so.lowest(ts, qs, t2, q2, u, ps, lw), ls.lowest(ts, qs, t2, q2, u, ps, lw)
+        assert np.allclose(a[4][0], b[4][0]) and np.allclose(a[4][1], b[4][1])
+        t10, q10, h, e = so.at10(ts, qs, t2, q2, u, ps, lw)
+        c = so.lowest(ts, qs, t10, q10, u, ps, lw, 10.0)[4]
+        assert abs(c[0] - h).max() < 0.02 and abs(c[1] - e).max() < 0.05, (c[0] - h, c[1] - e)
+
+
+def test_ship_pressure():
+    o, raw = so.nocs(), so.shs.nocs()
+    d, ps = np.nanmean(1e3 * o["dq10"] - raw["dq"], axis=(0, 2)), np.nanmean(so.era5()["ps"], axis=(0, 2))
+    j = np.where((ls.LAT < -56) & so.BAND)[0]  # no land here; saturation humidity goes nearly as 1/p
+    assert np.allclose(d[j], np.nanmean(raw["qs"], axis=(0, 2))[j] * (101300 / ps[j] - 1), rtol=0.1) and (d[j] > 0.05).all()
+
+
+def test_stamp():
+    p = so.OUT / "test_1of1.npz"
+    so.collect(p, ["a"], [((np.array([0]), np.array([1]), np.array([2])), [np.array([1.0])], np.array([1.0]))], "old")
+    so.merged("test", ["a"], "old")
+    try:
+        so.merged("test", ["a"], "new")
+    except SystemExit:
+        return p.unlink()
+    raise AssertionError("not refused")
+
+
 def test_air():
     q = so.bolton(np.array([283.15]), 1e5)  # vapour pressure at 10 degC: 12.27 hPa
     assert abs(q[0] - 0.622 * 12.27 / (1000 - 0.378 * 12.27)) < 2e-5

@@ -14,11 +14,14 @@ air's humidity. Results under out/southern-ocean-air/ (not committed). ERA5: Her
 """
 import concurrent.futures as cf
 import datetime
+import hashlib
+import http.client
 import itertools
 import json
 import math
 import pathlib
 import sys
+import time
 import urllib.request
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
@@ -97,6 +100,14 @@ def gap_word(model, nocs, era5):
     return "the gap is real" if min(abs(a), abs(b)) > 2 * abs(nocs - era5) else "real in sign, size uncertain"
 
 
+def height_word(bias, at850):
+    """bias at 2 m first, then upwards; at850 the value at 850 hPa. The rule of the plan, section 4."""
+    r = at850 / bias[0]
+    if r < 1 / 3 and abs(bias[0]) >= max(abs(x) for x in bias):
+        return "made in the lowest layer"
+    return "the whole lower air mass" if r >= 2 / 3 else "both stay open"
+
+
 def part_word(shares, rests):
     """shares of the gap against NOCS and ERA5, and the share of the reference side's rest."""
     if min(shares) >= 0.5:
@@ -107,14 +118,15 @@ def part_word(shares, rests):
 
 
 # ---- ERA5 -------------------------------------------------------------------------------------------------------------------
-def http(url):
+def load(url):
     for attempt in range(5):
         try:
-            with urllib.request.urlopen(url, timeout=300) as r:
+            with urllib.request.urlopen(url, timeout=60) as r:
                 return r.read()
-        except OSError:
+        except (OSError, http.client.HTTPException):
             if attempt == 4:
                 raise
+            time.sleep(5 * (attempt + 1))
 
 
 def fetch():
@@ -123,14 +135,14 @@ def fetch():
 
     names = {"sst": "sea_surface_temperature", "ice": "sea_ice_cover", "t2": "2m_temperature", "u10": "10m_wind_speed", "h": "mean_surface_sensible_heat_flux"}
     mon = np.repeat(np.arange(12), [31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31])
-    meta = json.loads(http(f"{WB2}/.zmetadata"))["metadata"]
-    lat, lon = (np.frombuffer(blosc.decompress(http(f"{WB2}/{n}/0")), "<f8") for n in ("latitude", "longitude"))
+    meta = json.loads(load(f"{WB2}/.zmetadata"))["metadata"]
+    lat, lon = (np.frombuffer(blosc.decompress(load(f"{WB2}/{n}/0")), "<f8") for n in ("latitude", "longitude"))
     res = {"lat": lat, "lon": lon}
     for key, name in names.items():
         assert meta[f"{name}/.zarray"]["chunks"] == [4, 30, 240, 121], name
         acc, cnt = np.zeros((12, 121, 240)), np.zeros(12)
         with cf.ThreadPoolExecutor(2) as ex:
-            for d, raw in zip(range(13), ex.map(lambda d, name=name: http(f"{WB2}/{name}/0.{d}.0.0"), range(13))):
+            for d, raw in zip(range(13), ex.map(lambda d, name=name: load(f"{WB2}/{name}/0.{d}.0.0"), range(13))):
                 x = np.frombuffer(blosc.decompress(raw), "<f4").reshape(4, 30, 240, 121).astype(float).mean(0)
                 for i in range(30):
                     if 30 * d + i < 365:
@@ -163,7 +175,7 @@ def hours(k, n):
 
     name = {"t2": "2m_temperature", "d2": "2m_dewpoint_temperature", "sst": "sea_surface_temperature", "u": "10m_u_component_of_wind",
             "v": "10m_v_component_of_wind", "h": "mean_surface_sensible_heat_flux", "e": "mean_surface_latent_heat_flux"}
-    meta = json.loads(http(f"{ARCO}/.zmetadata"))["metadata"]
+    meta = json.loads(load(f"{ARCO}/.zmetadata"))["metadata"]
     assert meta["time/.zattrs"]["units"] == "hours since 1900-01-01 00:00:00"
     when = [datetime.datetime(y, m, d) for y in range(1991, 2019, 3) for m in range(1, 13) for d in (5, 15, 25)]
     when = [t + datetime.timedelta(hours=6 * (i % 4)) for i, t in enumerate(when)][k::n]
@@ -176,7 +188,7 @@ def hours(k, n):
     def one(key, t):
         z = meta[f"{name[key]}/.zarray"]
         i = int((t - datetime.datetime(1900, 1, 1)).total_seconds() // 3600)
-        x = np.frombuffer(numcodecs.get_codec(z["compressor"]).decode(http(f"{ARCO}/{name[key]}/{i}.0.0")), z["dtype"])
+        x = np.frombuffer(numcodecs.get_codec(z["compressor"]).decode(load(f"{ARCO}/{name[key]}/{i}.0.0")), z["dtype"])
         return x.reshape(721, 1440)[np.ix_(r, c)].astype(float)
 
     jj, ii = (np.broadcast_to(x, (len(r), len(c))) for x in (cell(lat[r])[:, None], np.round(lon[c] / 2.8125).astype(int)[None] % 128))
@@ -202,12 +214,12 @@ def cell(lat):
     return np.clip(np.searchsorted(-e, -np.asarray(lat), side="right") - 1, 0, 63)
 
 
-def law(ts, t2, q2, u10, ps):
-    """COARE 3.5 without cool skin, from 2 m air and 10 m wind."""
-    return shs.coare_law(ts, t2, q2, u10, 2.0, ps, np.full_like(ts, 150.0), np.full_like(ts, 370.0), 0, zu=10.0)
+def law(ts, t, q, u10, ps, z=2.0):
+    """COARE 3.5 without cool skin, from the air at height z and the 10 m wind."""
+    return shs.coare_law(ts, t, q, u10, z, ps, np.full_like(ts, 150.0), np.full_like(ts, 370.0), 0, zu=10.0)
 
 
-def collect(path, names, items):
+def collect(path, names, items, stamp=""):
     """Weighted sums by month and T42 cell; a point counts only if every column is finite there."""
     acc, cnt, bad, all_ = np.zeros((len(names), 12, 64, 128)), np.zeros((12, 64, 128)), 0, 0
     for ix, v, w in items:
@@ -218,15 +230,17 @@ def collect(path, names, items):
         for i, x in enumerate(v):
             acc[i] += np.bincount(f, (x * w)[good], cnt.size).reshape(cnt.shape)
     path.parent.mkdir(parents=True, exist_ok=True)
-    np.savez_compressed(path, acc=acc, cnt=cnt)
+    np.savez_compressed(path, acc=acc, cnt=cnt, stamp=stamp)
     print(path.name, "points", all_, "left out (not finite)", bad)
 
 
-def merged(pattern, names):
+def merged(pattern, names, stamp=""):
     fs = sorted(OUT.glob(pattern + "_*of*.npz"))
     if not fs or len(fs) != int(fs[0].stem.split("of")[-1]):
         raise SystemExit(f"{pattern}: parts missing, only {[f.name for f in fs]}")
     d = [np.load(f) for f in fs]
+    if stamp and any(str(x["stamp"]) != stamp for x in d):
+        raise SystemExit(f"{pattern}: made from other input files than those now there; run it again")
     with np.errstate(all="ignore"):
         return dict(zip(names, sum(x["acc"] for x in d) / sum(x["cnt"] for x in d)))
 
@@ -242,9 +256,25 @@ def band_hours(step, k, n):
         yield r, tuple(x[b] for x in ix), *(x[b] for x in (ts, qs, ta, q, u, ps))
 
 
+def lowest(ts, qs, t, q, u10, ps, lw, z=2.0, n=30):
+    """ladder_sheet.lowest for air given at height z instead of 2 m: the lowest-level state that the model's profile functions
+    attach to it, 1/L, and the fluxes of the run's law there."""
+    thz = t + G * z / CP
+    thl, ql, ul, il = thz - 0.1, q.copy(), u10.copy(), np.zeros_like(ts)
+    b = ls.bulk(ts, qs, thl, ql, ul, ps, lw, 8)
+    for _ in range(n):
+        _, _, _, new, za, z0, z0h, z0q = b
+        il = 0.5 * il + 0.5 * new
+        thl = ts + (thz - ts) / np.maximum(ls.share(z, za, z0h, il, shs.psi_h), 0.05)
+        ql = qs + (q - qs) / np.maximum(ls.share(z, za, z0q, il, shs.psi_h), 0.05)
+        ul = u10 / np.maximum(ls.share(10.0, za, z0, il, shs.psi_m), 0.05)
+        b = ls.bulk(ts, qs, thl, ql, ul, ps, lw, 8)
+    return thl, ql, ul, il, b
+
+
 def at10(ts, qs, ta, q, u, ps, lw):
     """The model's 10 m air from its own profile functions, and its own fluxes."""
-    thl, ql, _, il, (h, e, _, _, za, z0, z0h, z0q) = ls.lowest(ts, qs, ta, q, u, ps, lw)
+    thl, ql, _, il, (h, e, _, _, za, z0, z0h, z0q) = lowest(ts, qs, ta, q, u, ps, lw)
     f = lambda z: ls.share(10.0, za, z, il, shs.psi_h)  # noqa: E731
     return ts + (thl - ts) * f(z0h) - G * 10 / CP, qs + (ql - qs) * f(z0q), h, e
 
@@ -282,9 +312,25 @@ SPLIT = [f"{ref} {x} {''.join(map(str, c))}" for ref in ("ERA5", "NOCS") for c i
 
 def moves(step):
     """Monthly shifts of the model's air towards each reference: sea minus air [K], humidity difference [kg/kg], wind ratio."""
-    m, e, o = merged(f"means_{step}", MEANS), merged("hours", HOURS), shs.nocs()
+    m, e, o = merged(f"means_{step}", MEANS), merged("hours", HOURS), nocs()
     return {"ERA5": (e["dt"] - m["dt"], e["dq"] - m["dq"], e["u10"] / m["u10"]),
-            "NOCS": (o["dt"] - m["dt10"], 1e-3 * o["dq"] - m["dq10"], o["wspd"] / m["u10"])}
+            "NOCS": (o["dt"] - m["dt10"], o["dq10"] - m["dq10"], o["wspd"] / m["u10"])}
+
+
+def nocs():
+    """The ships' climatology; "dq10" [kg/kg] is rebuilt at ERA5's surface pressure, because shs.nocs() saturates at 1013 hPa, which
+    makes the difference about 0.1 g/kg too small in this band of low pressure."""
+    o, a = shs.nocs(), np.load(ls.FIX / "era5_monthly.npz")
+    ps = bilinear(a["sp"].astype(float), a["lat"], a["lon"], ls.LAT, ls.LON)
+    return o | {"dq10": shs.SALT * shs.qsat(o["sst"] + 273.15, ps) - 1e-3 * o["qair"]}
+
+
+def stamp(step):
+    """Fingerprint of the files the shifts are made from; the split carries it and the report checks it."""
+    h = hashlib.sha256()
+    for f in sorted([*OUT.glob("hours_*of*.npz"), *OUT.glob(f"means_{step}_*of*.npz"), ls.FIX / "era5_monthly.npz", pathlib.Path(shs.OUT) / "nocs_t42.npz"]):
+        h.update(f.read_bytes())
+    return h.hexdigest()
 
 
 def split(step, k, n):
@@ -294,13 +340,14 @@ def split(step, k, n):
     def items():
         for r, ix, ts, qs, ta, q, u, ps in band_hours(step, k, n):
             v = []
-            for ref in ("ERA5", "NOCS"):
+            t10, q10, _, _ = at10(ts, qs, ta, q, u, ps, r.law)
+            for ref, z, t0, q0 in (("ERA5", 2.0, ta, q), ("NOCS", 10.0, t10, q10)):  # each moved at the height it was measured
                 dt, dq, fu = (x[ix] for x in mv[ref])
                 for a, b, c, d in COMBOS:
-                    t_, q_, u_ = ta - a * dt, np.maximum(q - b * dq, 1e-5), u * (fu if c else 1.0)
-                    v += law(ts, t_, q_, u_, ps) if d else ls.lowest(ts, qs, t_, q_, u_, ps, r.law)[4][:2]
+                    t_, q_, u_ = t0 - a * dt, np.maximum(q0 - b * dq, 1e-5), u * (fu if c else 1.0)
+                    v += law(ts, t_, q_, u_, ps, z) if d else lowest(ts, qs, t_, q_, u_, ps, r.law, z)[4][:2]
             yield ix, v, np.ones_like(ts)
-    collect(OUT / f"split_{step}_{k}of{n}.npz", SPLIT, items())
+    collect(OUT / f"split_{step}_{k}of{n}.npz", SPLIT, items(), stamp(step))
 
 
 # ---- report ----------------------------------------------------------------------------------------------------------------------
@@ -380,13 +427,13 @@ def report():
     def p(*a):
         print(*a)
         say.append(" ".join(str(x) for x in a))
-    e, h, o, nc = era5(), merged("hours", HOURS), shs.nocs(), ncep()
+    e, h, o, nc = era5(), merged("hours", HOURS), nocs(), ncep()
     runs = {s: ls.Run(STEP[s]) for s in STEP}
     air = {s: merged(f"means_{s}", MEANS) for s in STEP}
-    parts = {s: merged(f"split_{s}", SPLIT) for s in STEP}
+    parts = {s: merged(f"split_{s}", SPLIT, stamp(s)) for s in STEP}
     sv = {s: {"h": r.get("shf"), "e": r.get("lhf"), "sst": r.get("tos"), "t2": r.get("tas"), "u10": r.get("sfcwind"), "q2": r.get("huss")} for s, r in runs.items()}
     open_ = np.all([shs.classes(r.name)["sea"] for r in runs.values()], axis=0) & np.isfinite(e["sst"]) & np.isfinite(h["h"])
-    m = open_ & np.all([np.isfinite(o[k]) for k in ("shf", "lhf", "dt", "dq", "wspd")], axis=0)
+    m = open_ & np.all([np.isfinite(o[k]) for k in ("shf", "lhf", "dt", "dq10", "wspd")], axis=0)
     B = lambda x, *a: band(x, m, *a)  # noqa: E731
     ref = {"NOCS": {"h": o["shf"], "e": o["lhf"]}, "ERA5": {"h": e["h"], "e": e["e"]}, "NCEP R1": {"h": nc["h"], "e": nc["e"]}}
 
@@ -423,7 +470,7 @@ def report():
     rows = [("sea surface, K", [sv[s]["sst"] for s in STEP] + [e["sst"], o["sst"] + 273.15]), ("air 2 m, K (NOCS 10 m)", [sv[s]["t2"] for s in STEP] + [e["t2"], o["at"] + 273.15]),
             ("sea - air 2 m, K", [air[s]["dt"] for s in STEP] + [e["dt"], np.full_like(e["dt"], np.nan)]), ("sea - air 10 m, K", [air[s]["dt10"] for s in STEP] + [np.full_like(e["dt"], np.nan), o["dt"]]),
             ("humidity 2 m, g/kg (NOCS 10 m)", [1e3 * sv[s]["q2"] for s in STEP] + [1e3 * h["q2"], o["qair"]]),
-            ("qs - q 2 m, g/kg", [1e3 * air[s]["dq"] for s in STEP] + [1e3 * h["dq"], np.full_like(e["dt"], np.nan)]), ("qs - q 10 m, g/kg", [1e3 * air[s]["dq10"] for s in STEP] + [np.full_like(e["dt"], np.nan), o["dq"]]),
+            ("qs - q 2 m, g/kg", [1e3 * air[s]["dq"] for s in STEP] + [1e3 * h["dq"], np.full_like(e["dt"], np.nan)]), ("qs - q 10 m, g/kg", [1e3 * air[s]["dq10"] for s in STEP] + [np.full_like(e["dt"], np.nan), 1e3 * o["dq10"]]),
             ("wind 10 m, m/s", [air[s]["u10"] for s in STEP] + [e["u10"], o["wspd"]]), ("stable, share of time", [air[s]["stable"] for s in STEP] + [h["stable"], np.full_like(e["dt"], np.nan)])]
     p("row | step 0 | step 1 | ERA5 | NOCS")
     for n, xs in rows:
@@ -478,7 +525,7 @@ def report():
             extra = f"  against R1 {B(pm[s][i - 1] - pn[i - 1]):+.2f}, range of years 2-6 {(lambda v: max(v) - min(v))([B(y[i - 1]) for y in py]):.2f}" if i > 1 else ""
             p(f"  {n:11s} {B(x):+.2f} | " + " ".join(f"{band(x, m, months=[q_]):+5.1f}" for q_ in range(12)) + " | " + " ".join(f"{B(x, *f):+5.1f}" for f in FIVES) + extra)
         r850 = B(bias[3][1]) / B(d2)
-        w = "made in the lowest layer" if r850 < 1 / 3 else "the whole lower air mass" if r850 >= 2 / 3 else "both stay open"
+        w = height_word([B(x) for _, x in bias], B(bias[3][1]))
         log[f"heights step {s}"] = w
         p(f"  at 850 hPa {r850:.2f} of the 2 m value -> {w}")
         mm = [band(d2, m, months=[q_]) for q_ in range(12)]
