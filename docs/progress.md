@@ -12923,6 +12923,10 @@ Reading only. Plan with its rule, committed before any temperature was read: `do
 - *293, step 1:* the running year's program equals a clean build bit for bit (new keys on, off, and the year's own case); the sea year's program too with its key on, off still running. All 169 saved programs found come from one source tree each.
 - *Seen on the way:* a run started twice into the same folder doubles its climatology sums and its table without a warning (a control folder of the 7.5 min year; the year's own folder was written once, checked by the coordinator). Not repaired; a refusal or a warning would be the cure.
 
+**Longwave form in Rust, built, off by default (branch `lw-few-band`, 89a6157; no PR, no SPEC.md text).** As a copy of the Python it meets every limit fixed beforehand: fluxes within 0.00025 W m⁻² (limit 0.005), layers within 0.00016 K/day (0.01), key off bit for bit. The table in it is round 3 (36 terms), not the judged round 5; the form is data, the continuum one function.
+- **One more miss of the form, not of the copy:** the standing P3 criterion 2 of SPEC.md (within 8 W m⁻² rms of RRTMG over 378 columns) reads 8.88 for outgoing radiation, 8.33 with CH₄ and N₂O; today's scheme 3.60. It comes from 12 columns at 310 K with more than 0.1 kg/kg of vapour, outside the form's stated range; without them 6.59. Recorded as missed; a next version is read against it before its judging.
+- Rough cost: T21 with 36 terms 16.0 s against 11.7 s for 2 days, one try on a busy machine; no fair timing yet.
+
 ## 2026-12-24 (vegetation-tuning-reading) — Vegetation, land evaporation and the tuning: plants have no resistance in plan or code; vegetation makes the land evaporate more (question 290; branch `vegetation-tuning-reading`)
 
 A reading: code, records, saved output, papers. Nothing built or run; steps 8–10 stay paused. All of it: `docs/plans/vegetation-tuning-reading.md`; tool `tools/vegetation_evaporation.py`.
