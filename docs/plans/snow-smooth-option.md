@@ -180,6 +180,8 @@ The last two columns are zero **by construction**: with all terms the floor is t
 
 **C4 (coordinator, 2026-12-24):** it stood in the same test as C1 and made it red in two calm runs, although its rule says "undecided, not failed". The test is now pinned to the record: these two runs with 0.010 and 0.039 W m⁻² more heat drawn; any other run or value fails. The skin half of C4 is as strict as before.
 
+**Tests of B2 after the code review (2026-12-24):** the test now reads the drag of water and ice from the boundary-layer scheme itself, run alone from the same air and the same kept friction velocity: equal to 1e-12. The parameters of the two cases differ in the option alone. In the mixed cell with the snow taken off its land before each step, 480 steps are bitwise equal (before, snow fell after 2 steps and the test ended there).
+
 **Known side effect of a shared value (coordinator, 2026-12-24):** the model keeps one friction velocity per cell, and the roughness of water is made from it. So in a cell with snowy land and water the option also changes the water's roughness, from the second step on. Size unknown. To be read in the Earth year (section 4b, row 6).
 
 ## 4. Prediction, to be made before the Earth year
@@ -255,7 +257,7 @@ air and is no verdict against the measured roughness of snow. 100 mm may have do
 > 3. 10 m wind and stress over Greenland and Antarctica.
 > 4. Snow on the ground in kg m⁻² and cover, north of 50° N, by month; date of the snow's end.
 > 5. Summit and South Pole, dark hours: section 4a of `snow-smooth-option.md`.
-> 6. Coastal water (cells with land and water) north of 50° N and round Antarctica: 10 m stress, sensible and latent heat. Side effect of the one friction velocity per cell (section 3b); no prediction.
+> 6. Coastal water (cells with land and water) north of 50° N and round Antarctica: stress on the water alone (`tauu_sea`, `tauv_sea`; water and sea ice together), and 10 m stress, sensible and latent heat of the whole cell. Side effect of the one friction velocity per cell (section 3b); no prediction. **The case of the year and the year it is compared with must name `tauu_sea` and `tauv_sea` in their output; they are not written by default.** The heat of the water alone is not an output: the cell's heat mixes it with the direct change over the snowy land, so it cannot show the side effect by itself.
 > At step 4 only: r = change / prediction for the sensible heat of the first three areas; the prediction with the mean of the coefficients and with burial by depth beside it. For cells with forest: small, from their ground without trees (trial on the gate year: +1.9 W m⁻²), not 0.
 
 ## 5. Draft for SPEC.md §9.4.2 (not entered; goes to the owner with the result of the tests)

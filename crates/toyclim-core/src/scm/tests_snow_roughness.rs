@@ -84,7 +84,7 @@ fn off_is_bitwise_the_absent_key() {
 /// B2, second half of the wording of question 286 (plan, section 3b): bitwise as without the option
 /// where no open snowy land is in the cell. Land without snow, land all under trees (by the map and
 /// by the scheme), sea and sea ice over 10 days; the mixed cell with all its land under trees over
-/// 10 days, and without snow on its land until the first snow falls there.
+/// 10 days, and with the snow taken off its land before every step, 480 steps.
 #[test]
 fn bitwise_where_no_open_snowy_land_is() {
     type Prepare = fn(&mut Scm);
@@ -145,15 +145,43 @@ fn mixed_cells() -> (Scm, Scm) {
 /// are printed here.
 #[test]
 fn water_and_ice_keep_their_exchange_at_given_air() {
-    let (mut a, mut b) = mixed_cells();
-    a.step();
-    b.step();
-    assert_eq!(a.sfc.tiles.len(), 3);
-    let off = ExchangeParams::default();
-    let on = ExchangeParams {
-        snow_on_land: SnowOnLand::Smooth,
-        ..ExchangeParams::default()
+    // the parameters the two cases give the scheme: they differ in the option alone
+    let params = |text: &str| {
+        let pc = Config::parse(text).unwrap().physics.unwrap();
+        crate::physics::kprofile(&pc.boundary_layer.params)
+            .unwrap()
+            .exchange
     };
+    let (off, on) = (params(ICE), params(&with(ICE, SMOOTH)));
+    assert_eq!(on.snow_on_land, SnowOnLand::Smooth);
+    let same = ExchangeParams {
+        snow_on_land: off.snow_on_land,
+        ..on.clone()
+    };
+    assert_eq!(format!("{off:?}"), format!("{same:?}"));
+
+    // the boundary layer alone, from the same air and the same friction velocity kept
+    let (mut a, mut b) = mixed_cells();
+    let bl = |s: &Scm| {
+        s.schemes
+            .iter()
+            .position(|x| x.name() == "kprofile_boundary_layer")
+    };
+    let i = bl(&a).expect("no boundary layer");
+    assert_eq!(bl(&b), Some(i));
+    for s in [&mut a, &mut b] {
+        s.surface.ustar[0] = 0.3;
+        s.settings.lat = 0.0; // no turning of the wind after the scheme: `drag` reads its own wind
+        s.step_with(&[i]);
+        assert_eq!((s.sfc.tiles.len(), s.sfc.ustar_prev), (3, 0.3));
+    }
+    // drag of water and ice in the scheme itself: their stress over the new wind, rho C_D |V|
+    let drag = |s: &Scm| s.sfc.tau_sea[0] / s.state.u.last().unwrap();
+    let (x, y) = (drag(&a), drag(&b));
+    eprintln!("B2 mixed cell: drag of water and ice {x:.6e} and {y:.6e} kg/m2/s");
+    assert!(x > 0.0 && (y / x - 1.0).abs() < 1e-12, "{x:e} {y:e}");
+    assert_ne!(a.sfc.taux, b.sfc.taux, "the land did not change");
+
     let g = a.planet.gravity;
     for (x, y) in a.sfc.tiles.iter().zip(&b.sfc.tiles) {
         assert_eq!(x.kind, y.kind);
@@ -171,7 +199,7 @@ fn water_and_ice_keep_their_exchange_at_given_air() {
                 if land {
                     assert!(q.z0m < p.z0m && q.ch < p.ch, "the snow is not smoother");
                 } else {
-                    // exact: the same numbers go in, the same come out
+                    // exact: heat and vapour too, which the scheme does not give out by tile
                     assert_eq!(p, q, "{:?} at Ri {ri}, {wind} m/s", x.kind);
                 }
             }
