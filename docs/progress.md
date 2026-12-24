@@ -11962,6 +11962,8 @@ Branch `cloud-brightness`, 8ad72d4, PR #162, question 263, limits first (ff647d0
 
 Go given after checking case, checksums, start script and code identity with main; the bitwise test with the key off is the worker's report. Sheet completed before the start ([earth-ladder.md](plans/earth-ladder.md), section 2). Folder `tcm-wt-maps/out/ladder/sea/years`, 4 threads, one run, limit raised from 9 h to 14 h before the start because the smoke test on a busy machine pointed to 7.8 h. The other lines together stay at 10 threads or fewer.
 
+**Merged (2026-12-24):** #161 as 847eb37, #162 as 8274383. #163 conflicts in this file since then; its worker takes main in. The sea year runs since shortly after 11:05.
+
 ## Open questions for the owner
 
 **Decided by the owner on 2026-12-24 (entry "2026-12-24 (24)"): option (a); 237, 238, 239 yes; 149 a better limit yes. Open: 241, the second judgment of #65, and later the switching on and the tuning.** The list as it was put to the owner:
