@@ -255,7 +255,7 @@ north of 50° N apart. All cells: land ≥ 0.99, no Antarctica.
 
 | part | result | limit | |
 |---|---|---|---|
-| A off | see `docs/progress.md`, entry (land-soil-resistance, 3) | bitwise | |
+| A off | identical: six cases, 1 and 3 threads | bitwise | pass |
 | B budgets | ≤ 1.1·10⁻⁹ W m⁻², ≤ 6·10⁻¹⁷ kg m⁻² s⁻¹; 15 min against 1 h 0.0–0.24 % | 10⁻⁶, 10⁻⁹, 2 % | pass, after the mended fault of section 12 |
 | C1 | all ten days within 0.005 mm | 0.05 | pass |
 | C2 | largest difference 0.0025 (0.027 with the model's own C_H) | 0.03 | pass |

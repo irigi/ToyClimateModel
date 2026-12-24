@@ -11864,7 +11864,7 @@ Key `[surface.land] soil_evaporation = "drying_layer"`. Rule, code notes, result
 
 | part | measured | limit | |
 |---|---|---|---|
-| A off is bitwise the same | A_RESULT | bitwise | A_VERDICT |
+| A off is bitwise the same | identical: six cases, 1 and 3 threads, against 3ff7b6b; the three with surface tiles again on the final build | bitwise | pass |
 | B water and energy | ≤ 1.1·10⁻⁹ W m⁻², ≤ 6·10⁻¹⁷ kg m⁻² s⁻¹; 15 min against 1 h ≤ 0.24 % | 10⁻⁶, 10⁻⁹, 2 % | pass |
 | C1 FAO-56 Example 31 | within 0.005 mm on ten days | 0.05 | pass |
 | C2 share of potential | largest difference 0.0025 | 0.03 | pass |
