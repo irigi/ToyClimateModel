@@ -703,7 +703,7 @@ def land_months(run):
     lat, lon = latlon()
     lo = (lon + 180) % 360 - 180
     A = weights()
-    ok = (static(run, "land") >= 0.99) & (r["cov"].mean(0) > 0.5) & (lat > -60)[:, None]
+    ok = (static(run, "land") >= 0.99) & (r["cov"].mean(0) > 0.5) & (lat > -60)[:, None] & np.isfinite(r["le"]).all(0)
     print(run, "by month, model / reference: EF = LE/(LE+H) model, LE/Rn reference (ground heat inside); beta of the bucket")
     S = {}
     if glob.glob(f"{OUT}/ref/somo/*.npz"):
@@ -716,7 +716,8 @@ def land_months(run):
         f = lambda v, d=0: " ".join(f"{x:5.{d}f}" for x in v)
         print(f"{n}\n  LE mod {f(lm)}\n  LE ref {f(lo_)}\n  EF mod {f(np.where(lm+hm > 20, lm/(lm+hm), np.nan), 2)}\n  EF ref {f(np.where(rn > 20, lo_/rn, np.nan), 2)}\n  beta   {f(M(np.clip(m['w']/112.5, 0, 1)), 2)}")
         if S:
-            q, b = M(np.nan_to_num(S["s"])), M(m["w"])
+            kk = k & np.isfinite(S["s"]).all(0)
+            q, b = ((x[:, kk] * A[kk]).sum(1) / A[kk].sum() for x in (S["s"], m["w"]))
             print(f"  SoMo   {f(q, 3)}   month of max/min: model {b.argmax()+1}/{b.argmin()+1}, SoMo {q.argmax()+1}/{q.argmin()+1}, r {np.corrcoef(b, q)[0, 1]:+.2f}")
 
 

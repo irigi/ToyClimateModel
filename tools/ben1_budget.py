@@ -4,7 +4,8 @@
     .venv/bin/python tools/ben1_budget.py RUN THAI_DIR
 
 THAI_DIR holds Ben1_time_mean_{ExoCAM,LMDG,ROCKE3D,UM}.nc from the THAI archive
-(https://ckan.emac.gsfc.nasa.gov/organization/thai, CC-BY; 10-orbit means). Area-weighted means of the globe
+(https://ckan.emac.gsfc.nasa.gov/organization/thai, CC-BY; 10-orbit means), and Ben1_time_mean_UMga7.nc, made by
+tools/ben1_um_mean.py from the archive's Ben1_UM.nc (the 9-band run; the archive's own mean is of the 15-band run). Area-weighted means of the globe
 and of the two halves (star above / below the horizon; cells centred on the terminator count half in each).
 Downward longwave at the ground of ExoCAM and the UM is not saved: it is sigma*Ts^4 of the time mean plus the net flux.
 Also the exact split of the difference in mean T_s:  sigma<Ts^4> = ASR + (OLR-ASR) + G,  <Ts> = <Ts^4>^(1/4) - C

@@ -229,7 +229,7 @@ def cells(a):
     W = A["w"]
     m = lambda x, z=slice(None): nc.wmean(x[z], W[z])
     p = nc.wquant(A["ri"], W, (0.1, 0.25, 0.5, 0.75, 0.9))
-    print(f"land cells in local night, |lat| < 66, {W.size} cell-times: Ts {m(A['ts']):.1f}, T_L-Ts {m(A['inv']):+.2f} K, wind_L {m(A['wind']):.1f} m/s, H {m(A['h']):.1f} W/m2, rho cp C_H V {m(A['g']):.1f}")
+    print(f"land cells in local night, |lat| < 66 (snapshots at 00 UTC: only about 45 W to 75 E), {W.size} cell-times: Ts {m(A['ts']):.1f}, T_L-Ts {m(A['inv']):+.2f} K, wind_L {m(A['wind']):.1f} m/s, H {m(A['h']):.1f} W/m2, rho cp C_H V {m(A['g']):.1f}")
     print("  Ri p10/25/50/75/90 " + " ".join(f"{x:.3f}" for x in p) + f"; share stable {m(A['ri'] > 0):.2f}, Ri > 0.25 {m(A['ri'] > 0.25):.2f}, > 1 {m(A['ri'] > 1):.2f}")
     print(f"  C_H*1e3 neutral {1e3 * m(A['cn']):.2f} louis {1e3 * m(A['cl']):.2f} fhz {1e3 * m(A['cf']):.2f}")
     print("  frozen air, change of T_s [K]: " + ", ".join(f"{k} {m(A[k]):+.2f}" for k in ("louis", "fhz", "none", "neutral", "infinite")))

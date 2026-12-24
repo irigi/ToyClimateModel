@@ -120,11 +120,13 @@ for n, kk in (("end of winter/summer (restarts)", T["kind"] < 2),) + tuple((f"es
     for q, reg in (("north pole", T["lat"] > 80), ("south pole", T["lat"] < -80), ("equator", abs(T["lat"]) < 10)):
         m = kk & reg
         co = cls(q, m)
-        P[n, q] = E_(m, td, T["w"]) - np.nan_to_num(co)
+        P[n, q] = E_(m, td, T["w"]) - co  # nan where no line-by-line column of that month exists
         print("%-32s %-10s vapour %5.1f Ts %5.1f inside %.2f | OLR %6.1f down %6.1f | L-R %5.1f %5.1f (n %d) | corrected OLR %6.1f down %6.1f" % (n, q, E_(m, T["pw"], T["w"]), E_(m, T["ts"], T["w"]), E_(m, T["inside"], T["w"]),
               *E_(m, td, T["w"])[:2], *co[:2], m[tc].sum(), *P[n, q][:2]))
     c0 = P[n, "equator"]
-    print("   contrast poles - equator: greenhouse (-OLR) %.1f, down %.1f" % (-(0.5 * (P[n, "north pole"] + P[n, "south pole"]) - c0)[0], (0.5 * (P[n, "north pole"] + P[n, "south pole"]) - c0)[1]))
+    raw = [E_(kk & g_, td, T["w"])[0] for g_ in (T["lat"] > 80, T["lat"] < -80, abs(T["lat"]) < 10)]
+    print("   contrast against RRTMG alone: greenhouse (-OLR) %.1f" % -(0.5 * (raw[0] + raw[1]) - raw[2]))
+    print("   contrast poles - equator, corrected: greenhouse (-OLR) %.1f, down %.1f" % (-(0.5 * (P[n, "north pole"] + P[n, "south pole"]) - c0)[0], (0.5 * (P[n, "north pole"] + P[n, "south pole"]) - c0)[1]))
 m12 = T["kind"] == 2
 yr = {q: E_(m12 & reg, td, T["w"]) for q, reg in (("p", abs(T["lat"]) > 80), ("e", abs(T["lat"]) < 10))}
 print("estimate, year, RRTMG only: poles", yr["p"][:2].round(1), "equator", yr["e"][:2].round(1), "contrast greenhouse %.1f down %.1f" % (-(yr["p"] - yr["e"])[0], (yr["p"] - yr["e"])[1]))

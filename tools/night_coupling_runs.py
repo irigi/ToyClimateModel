@@ -46,6 +46,8 @@ def r3(c, h):
     start = float(s.meta["config"]["climatology"]["start"])
     keys = sorted(os.path.basename(f)[3:-4] for f in glob.glob(os.path.join(c, "fields/ts_*.npy")))
     keys = [k for k in keys if int(k) * dt > start + 1]
+    if len(keys) % 5:
+        sys.exit(f"{len(keys)} snapshots after the start of the means: the five blocks need a multiple of 5")
     print("snapshots", len(keys), "days", int(keys[0]) * dt / 86400, "to", int(keys[-1]) * dt / 86400)
     fz, dts, base = [], [], []
     for k in keys:
@@ -60,6 +62,8 @@ def r3(c, h):
         a, b = (nc.wmean(clim(r, "mean_" + n), s.w[:, None] * np.ones(s.shape)) * sc for r in (c, h))
         print(f"  global {n:8s} control {a:8.3f} gust {b:8.3f} change {b - a:+.3f} ({100 * (b / a - 1):+.1f} %)")
     m = lambda r, n, w: nc.wmean(clim(r, "mean_" + n), w)
+    one = s.w[:, None] * np.ones(s.shape)
+    changed = abs(m(h, "ts", one) - m(c, "ts", one)) > 1 or abs(m(h, "evap", one) / m(c, "evap", one) - 1) > 0.1  # the plan's limits
     for name, w in reg.items():
         d = {n: m(h, n, w) - m(c, n, w) for n in ("ts", "t_low", "rlds", "rlus", "shf", "wind_low")}
         f = np.array([nc.wmean(z, w) for z in fz])
@@ -70,7 +74,7 @@ def r3(c, h):
         r = d["ts"] / f.mean()
         print(f"  {name:24s} Ts control {m(c, 'ts', w):6.2f} gust {m(h, 'ts', w):6.2f} | dTs {d['ts']:+.2f} (snapshots {e.mean():+.2f}) dT_L {d['t_low']:+.2f} dLWdown {d['rlds']:+.1f} d(-H) {-d['shf']:+.1f}"
               f" | -H control {-m(c, 'shf', w):.1f} | frozen dTs {f.mean():+.2f} (offset of the frozen balance {np.mean([nc.wmean(z, w) for z in base]):+.2f})"
-              f" | R {r:+.2f}, blocks {' '.join('%+.2f' % v for v in R)}, mean {R.mean():+.2f} [{R.mean() - hw:+.2f}, {R.mean() + hw:+.2f}]: {verdict(r, R.mean() - hw, R.mean() + hw)}")
+              f" | R {r:+.2f}, blocks {' '.join('%+.2f' % v for v in R)}, mean {R.mean():+.2f} [{R.mean() - hw:+.2f}, {R.mean() + hw:+.2f}]: {'undecided: planet changed' if changed else verdict(r, R.mean() - hw, R.mean() + hw)}")
     night = regions(s, True)["night"] > 0
     for n, r in (("control", c), ("gust", h)):
         d = np.genfromtxt(os.path.join(r, "diagnostics.csv"), delimiter=",", names=True)
