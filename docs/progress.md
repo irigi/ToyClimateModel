@@ -11792,7 +11792,7 @@ If only additions fail: to the owner, not automatically to Earth. The SPEC.md §
 
 **Dry sea air** (branch `sea-air-dryness`, da2d71a; questions 255–257: driver program yes, storm tracks "supported" only, no other Richardson numbers). **Accepted as measured. By the frozen rule both readings are undecided; the cause is not found, and the mixing at the top of the lowest layer is neither shown nor cleared.**
 - *Checked by the coordinator:* reading B computed again (same file to the byte); the files' variable `wqt` is the total flux, not the resolved part (ruled before the column was compared); figure opened.
-- *What holds with both references:* too dry at 10 m in every region (−0.5 to −1.3 g/kg), too moist at 850 hPa (ERA5: above the error everywhere; NCEP: not in the deep tropics and southern trades). At 1000 hPa the references differ by 0.9–1.6 g/kg, which is why no verdict falls.
+- *Corrected 2026-12-24 after a review of this log (before: "what holds with both references"):* too dry at 10 m in every region (−0.5 to −1.3 g/kg), against the ship data NOCS only; too moist at 850 hPa in every region with ERA5 beyond the error, with NCEP the same sign but inside the error in the deep tropics and southern trades. At 1000 hPa the references differ by 0.9–1.6 g/kg, which is why no verdict falls.
 - *Shown beside, without weight:* in the trades the model stirs one layer about 1300–1400 m deep, passing vapour evenly through it, and nothing above 1600 m, where detailed models still have flux; no convection acts there. The rule had not foreseen "too dry below with too little flux above".
 - *Disclosed by the worker:* a first run of reading A had wrong sounding units and its table was seen before the repair; the unit was settled without the model.
 - Nothing follows automatically: no repair, no further run without a new order.
@@ -11901,6 +11901,16 @@ Branch `lw-dry-repair`, fe1f8fe, plan sections 9 and 10; advisor consulted. Not 
 - **Form:** 22 terms, or 23 with a fourth, narrow class for the line centres in 630–700 cm⁻¹; chosen once between these two, by a criterion written first, on CO₂ alone in dry fit columns. 9 fitted constants (today 16), none for CO₂. Three rounds, one judging, then it ends.
 - **Cost:** about × 2.7 per step at most (from records, not measured). A coupled century would need the radiation called less often: **question 243b becomes a line of its own**, on today's scheme, with a test that includes a locked planet and a fast day.
 - **Go** for the reference columns, the strengths and that comparison; stop before the first fit.
+
+## 2026-12-24 (33) — Sea heat: passed all its tests but B6; it changes evaporation, hardly heat (coordinator; branch `coord-rulings-2026-12-24`)
+
+Branch `sea-heat-roughness`, PR #161. By its own rule ("any one fails: fail") the repair missed at B6; the coordinator told the owner within the hour, and the owner accepted that miss as not blocking (entry 29). **A4, the blind test, passed:** mean distance outside the three published laws 0.027 stable and 0.031 unstable (limit 0.10; today 0.269 and 0.233); its second clause narrowly (+0.045 of 0.05). All others met. Key off: bitwise as before. The option text is in SPEC.md §9.4.2 as the owner approved; the default line is unchanged (checked).
+- **Gain only from 8 m/s up;** at 5 m/s and below in stable air the option is no nearer to the published laws, often farther. That part is Louis' function (question 249, open).
+- **Prediction for the Earth year, on saved air held fixed** (written before any run): latent heat of the open sea 116.3 → 104.0 W m⁻² (−10.6 %), sensible 2.9 → 3.4; the globe's rain −7 to −8 %, probably less because the air answers. **So this repair does not cure the missing warmth over the sea for which it was ordered; it lowers evaporation and rain, which are too large.** Ships give 105.7 and 10.8 over 60° S–60° N. Told to the owner.
+- Heat per drag in storm wind: 0.62 at 20, 0.53 at 30, 0.46 at 40 m/s (today 1): for the storm line.
+- The scripts that run the ignored tests name B6 as a known miss instead of turning red.
+
+**Corrections to entries 28 and 31 after the same review:** the soil rule has a "fail" clause as well; with D0 missed it reads "undecided" by the worker and the coordinator, and either way it is not passed. Standard errors of D1–D3: 0.07, 0.07, 0.10. **Open with the owner now:** 241 (ladder or single), 251 and the longwave option line (SPEC.md), 253 (lysimeter authors), 254c (soil), 262 (#65), 264 (E4n in the tuning's score).
 
 ## Open questions for the owner
 
