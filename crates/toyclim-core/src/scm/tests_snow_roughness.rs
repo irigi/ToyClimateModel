@@ -1,0 +1,379 @@
+//! `[boundary_layer] snow_roughness`: the column tests of the pass rule of
+//! docs/plans/snow-smooth-option.md (section 3: B1, B2, B4, C1–C5 and the printed A4), fixed
+//! before the code, and the refused combinations.
+
+use super::*;
+use crate::physics::radiation::STEFAN_BOLTZMANN;
+use crate::surface::TileKind;
+
+const SNOW: &str = include_str!("../../../../cases/scm/snow_melt.toml");
+const OCEAN: &str = include_str!("../../../../cases/scm/ocean_diurnal.toml");
+const ICE: &str = include_str!("../../../../cases/scm/sea_ice.toml");
+const SMOOTH: &str = "snow_roughness = \"smooth\"";
+const VEGETATION: &str = "\n[vegetation]\nmode = \"prognostic\"\ninit = \"forest\"\n\
+                          coupling = \"synchronous\"\n";
+
+fn with(text: &str, line: &str) -> String {
+    assert!(text.contains("[boundary_layer]\n"));
+    text.replace("[boundary_layer]\n", &format!("[boundary_layer]\n{line}\n"))
+}
+
+fn put(text: &str, from: &str, to: &str) -> String {
+    assert!(text.contains(from), "{from}");
+    text.replace(from, to)
+}
+
+fn build(text: &str) -> Result<Scm, String> {
+    Scm::from_config(&Config::parse(text).map_err(|e| e.to_string())?)
+}
+
+/// Land with melting snow, the same with vegetation, open sea, partly open sea ice, and a mixed
+/// cell of snowy land, water and ice; `line` in the boundary-layer block.
+fn columns(line: &str) -> Vec<(&'static str, Scm)> {
+    let mut veg = build(&with(&format!("{SNOW}{VEGETATION}"), line)).unwrap();
+    veg.surface.vegetation.as_mut().unwrap().set(0, 0.3, 0.7);
+    let open_ice = put(ICE, "ice_thickness = 1.0", "ice_thickness = 0.3");
+    let mut mixed = build(&with(&open_ice, line)).unwrap();
+    mixed.surface.set_land(&[0.5], 0.0);
+    mixed.surface.bucket[0] = 80.0;
+    mixed.surface.snow[0] = 40.0;
+    vec![
+        ("snow", build(&with(SNOW, line)).unwrap()),
+        ("snow with vegetation", veg),
+        ("sea", build(&with(OCEAN, line)).unwrap()),
+        ("ice", build(&with(&open_ice, line)).unwrap()),
+        ("mixed", mixed),
+    ]
+}
+
+fn bits(s: &Scm, r: &ScmRecord) -> Vec<u64> {
+    let f = &s.surface;
+    let soil: Vec<f64> = f.soil_t.iter().flatten().copied().collect();
+    [
+        &s.state.t, &s.state.q, &s.state.u, &s.state.v, &r.diag, &f.t_ml, &f.ice_h, &f.snow,
+        &f.bucket, &soil,
+    ]
+    .iter()
+    .flat_map(|v| v.iter().map(|x| x.to_bits()))
+    .collect()
+}
+
+fn run(s: &mut Scm, days: usize) -> ScmRecord {
+    let n = (days as f64 * 86400.0 / s.settings.dt).round() as usize;
+    (0..n).fold(ScmRecord::default(), |_, _| s.step())
+}
+
+/// B1: 30 days on five surfaces: the key absent and `"land"` agree bit for bit. The printed sums
+/// of the bits are compared with the code before the key (docs/progress.md).
+#[test]
+fn off_is_bitwise_the_absent_key() {
+    let named = columns("snow_roughness = \"land\"");
+    for ((name, mut a), (_, mut b)) in columns("").into_iter().zip(named) {
+        let (ra, rb) = (run(&mut a, 30), run(&mut b, 30));
+        let x = bits(&a, &ra);
+        assert_eq!(x, bits(&b, &rb), "{name}");
+        let sum = x.iter().fold(0xcbf29ce484222325u64, |h, v| {
+            (h ^ v).wrapping_mul(0x100000001b3)
+        });
+        eprintln!("B1 {name}: {sum:016x}");
+    }
+}
+
+/// B2: with the option on, land without snow, land all under trees (by the map and by the
+/// scheme), sea and sea ice stay bitwise as without it over 10 days; in the mixed cell one step
+/// changes the land tile only.
+#[test]
+fn trees_bare_ground_sea_and_ice_are_untouched() {
+    type Prepare = fn(&mut Scm);
+    let bare: Prepare = |s| s.surface.snow[0] = 0.0;
+    let map: Prepare = |s| {
+        if let Some(r) = s.surface.snow_roughness.as_mut() {
+            r.trees = vec![1.0];
+        }
+    };
+    let scheme: Prepare = |s| s.surface.vegetation.as_mut().unwrap().set(0, 1.0, 1.0);
+    let nothing: Prepare = |_| {};
+    let warm = put(SNOW, "t_air = 278.0", "t_air = 295.0");
+    let warm = put(&warm, "t_initial = 272.0", "t_initial = 295.0");
+    let veg = format!("{SNOW}{VEGETATION}");
+    for (name, text, prepare, days) in [
+        ("no snow", warm.as_str(), bare, 10),
+        ("all trees, map", SNOW, map, 10),
+        // the scheme's trees move with the climate: one day, too short to lose any
+        ("all trees, scheme", veg.as_str(), scheme, 1),
+        ("sea", OCEAN, nothing, 10),
+        ("ice", ICE, nothing, 10),
+    ] {
+        let (mut a, mut b) = (build(text).unwrap(), build(&with(text, SMOOTH)).unwrap());
+        prepare(&mut a);
+        prepare(&mut b);
+        assert!(b.surface.snow_roughness.is_some());
+        let (ra, rb) = (run(&mut a, days), run(&mut b, days));
+        assert_eq!(bits(&a, &ra), bits(&b, &rb), "{name}");
+    }
+    let (_, mut a) = columns("").pop().unwrap();
+    let (_, mut b) = columns(SMOOTH).pop().unwrap();
+    a.step();
+    b.step();
+    assert_eq!(a.sfc.tiles.len(), 3);
+    for (x, y) in a.sfc.tiles.iter().zip(&b.sfc.tiles) {
+        let same = x.ts_new.to_bits() == y.ts_new.to_bits() && x.evap.to_bits() == y.evap.to_bits();
+        assert_eq!(same, x.kind != TileKind::Land, "{:?}", x.kind);
+    }
+}
+
+/// SPEC.md §9.5.1 tolerances. Returns the largest residuals of energy and water.
+fn conserves(name: &str, s: &mut Scm, steps: usize, alone: bool) -> [f64; 2] {
+    let mut most = [0.0f64; 2];
+    for step in 0..steps {
+        let first = if alone { 0 } else { s.schemes.len() };
+        for i in first..=s.schemes.len() {
+            let r = if i < s.schemes.len() {
+                s.step_with(&[i])
+            } else {
+                s.step()
+            };
+            let (e, w) = (r.energy_residual.abs(), r.water_residual.abs());
+            assert!(
+                e < 1e-6 && w < 1e-9 && r.ts.is_finite(),
+                "{name} step {step} scheme {i}: {e:.2e} W/m2, {w:.2e} kg/m2/s"
+            );
+            most = [most[0].max(e), most[1].max(w)];
+        }
+    }
+    most
+}
+
+/// B4: every scheme and the chain close energy and water with the option: the five surfaces at
+/// 1 bar, melting snow at 0.1 and 10 bar, thin snow until the last of it goes, and snowfall.
+#[test]
+fn conserves_energy_and_water() {
+    let mut all = columns(SMOOTH);
+    let on = with(SNOW, SMOOTH);
+    for (name, pa) in [("snow 0.1 bar", "1.0e4"), ("snow 10 bar", "1.0e6")] {
+        let t = put(
+            &on,
+            "surface_pressure = 100000.0",
+            &format!("surface_pressure = {pa}"),
+        );
+        all.push((name, build(&t).unwrap()));
+    }
+    let mut thin = build(&on).unwrap();
+    thin.surface.snow[0] = 1.0;
+    all.push(("last snow", thin));
+    let cold = put(&on, "t_air = 278.0", "t_air = 266.0");
+    let cold = put(&cold, "t_initial = 272.0", "t_initial = 266.0");
+    let mut falling = build(&cold).unwrap();
+    falling.surface.snow[0] = 0.0;
+    for k in 0..falling.state.nlev {
+        let c = falling.cond.clone().unwrap();
+        falling.state.q[k] = 1.1 * c.qsat(&falling.planet, falling.state.t[k], falling.p[k]);
+    }
+    all.push(("snowfall", falling));
+    for (name, mut s) in all {
+        let before = s.surface.snow[0];
+        let r = conserves(name, &mut s, 96, true);
+        let after = s.surface.snow[0];
+        eprintln!(
+            "B4 {name}: {:.1e} W/m2, {:.1e} kg/m2/s; snow {before:.1} -> {after:.1} kg/m2",
+            r[0], r[1]
+        );
+        match name {
+            "last snow" => assert_eq!(after, 0.0),
+            "snowfall" => assert!(after > 0.0),
+            _ => {}
+        }
+    }
+}
+
+/// A night without end: no sun, the wind held, deep snow, air and ground at `t` \[K\] at start.
+fn night(line: &str, t: f64, wind: f64, dt: &str, planet: &str) -> Scm {
+    let mut c = with(SNOW, line);
+    for (from, to) in [
+        ("t_air = 278.0", format!("t_air = {t:.1}")),
+        (
+            "t_tropopause = 210.0",
+            format!("t_tropopause = {:.1}", t.min(210.0)),
+        ),
+        ("t_initial = 272.0", format!("t_initial = {t:.1}")),
+        ("snow = 40.0", "snow = 1000.0".into()),
+        ("wind = [6.0, 0.0]", format!("wind = [{wind:.1}, 0.0]")),
+        (
+            "wind_mode = \"geostrophic\"",
+            "wind_mode = \"fixed\"\ninsolation = 0.0".into(),
+        ),
+        ("dt = \"30min\"", format!("dt = \"{dt}\"")),
+    ] {
+        c = put(&c, from, &to);
+    }
+    let c = match planet.split_once('=') {
+        Some(("p", pa)) => put(
+            &c,
+            "surface_pressure = 100000.0",
+            &format!("surface_pressure = {pa}"),
+        ),
+        Some(("g", g)) => put(
+            &c,
+            "preset = \"earth\"",
+            &format!("preset = \"earth\"\ngravity = {g}"),
+        ),
+        _ => c,
+    };
+    build(&c).unwrap()
+}
+
+/// What ten days of [`night`] say.
+struct Night {
+    /// Mean skin temperature of the last 5 days, and mean lowest-level temperature \[K\].
+    skin: f64,
+    air: f64,
+    /// Largest shortfall of the skin below the temperature of radiation and ground heat \[K\].
+    below: f64,
+    /// Mean |second difference| of the skin over the last 5 days \[K\].
+    flutter: f64,
+    /// Heat drawn from the air, mean of the 10 days \[W m⁻²\].
+    drawn: f64,
+}
+
+fn ten_days(s: &mut Scm, name: &str) -> Night {
+    let n = (10.0 * 86400.0 / s.settings.dt).round() as usize;
+    let (lw, h) = (s.diag_index("rlds").unwrap(), s.diag_index("shf").unwrap());
+    let mut skin = Vec::with_capacity(n);
+    let (mut below, mut drawn, mut air) = (f64::NEG_INFINITY, 0.0, 0.0);
+    for i in 0..n {
+        let r = s.step();
+        assert!(
+            r.ts.is_finite() && r.energy_residual.abs() < 1e-6 && r.water_residual.abs() < 1e-9,
+            "{name} step {i}: {} K, {:.1e} W/m2, {:.1e} kg/m2/s",
+            r.ts,
+            r.energy_residual,
+            r.water_residual
+        );
+        let t = &s.sfc.tiles[0];
+        let floor = ((r.diag[lw] - t.ground).max(0.0) / STEFAN_BOLTZMANN).powf(0.25);
+        below = below.max(floor - t.ts_new);
+        drawn -= r.diag[h] / n as f64;
+        skin.push(t.ts_new);
+        if i >= n / 2 {
+            air += s.state.t[s.state.nlev - 1] / (n - n / 2) as f64;
+        }
+    }
+    let late = &skin[n / 2..];
+    let flutter = late
+        .windows(3)
+        .map(|w| (w[2] - 2.0 * w[1] + w[0]).abs())
+        .sum::<f64>()
+        / (late.len() - 2) as f64;
+    Night {
+        skin: late.iter().sum::<f64>() / late.len() as f64,
+        air,
+        below,
+        flutter,
+        drawn,
+    }
+}
+
+const WINDS: [f64; 5] = [1.0, 3.0, 5.0, 8.0, 12.0];
+const AIRS: [f64; 3] = [220.0, 250.0, 270.0];
+
+/// C1–C4: the cold night with the option on and off and with half the time step.
+#[test]
+fn cold_night_on_deep_snow() {
+    let mut missed = Vec::new();
+    for t in AIRS {
+        for u in WINDS {
+            let go = |line, dt| ten_days(&mut night(line, t, u, dt, ""), &format!("{t} K {u} m/s"));
+            let (on, off) = (go(SMOOTH, "15min"), go("", "15min"));
+            let (on2, off2) = (go(SMOOTH, "450s"), go("", "450s"));
+            let half = ((on2.skin - on.skin).abs(), (off2.skin - off.skin).abs());
+            eprintln!(
+                "C {t} K, {u:4.1} m/s: skin {:.2} (100 mm {:.2}), air {:.2} ({:.2}) K; below floor \
+                 {:+.3} ({:+.3}) K; flutter {:.4} ({:.4}) K; half step {:.3} ({:.3}) K; drawn \
+                 {:.2} ({:.2}) W/m2",
+                on.skin, off.skin, on.air, off.air, on.below, off.below, on.flutter, off.flutter,
+                half.0, half.1, on.drawn, off.drawn
+            );
+            for (test, bad) in [
+                ("C1", on.below > 0.5),
+                ("C2", on.flutter > 0.1 && on.flutter > off.flutter),
+                ("C3", half.0 > 0.5),
+                ("C4", on.skin > off.skin + 0.1 || on.drawn > off.drawn),
+            ] {
+                if bad {
+                    missed.push(format!("{test} at {t} K, {u} m/s"));
+                }
+            }
+        }
+    }
+    assert!(missed.is_empty(), "missed: {missed:?}");
+}
+
+/// C5: the cold night at 0.1 and 10 bar and at g = 3.7 and 24 m s⁻²: finite, closed.
+#[test]
+fn cold_night_on_other_planets() {
+    for planet in ["p=1.0e4", "p=1.0e6", "g=3.7", "g=24.0"] {
+        for t in AIRS {
+            for u in WINDS {
+                let name = format!("{planet} {t} K {u} m/s");
+                let r = ten_days(&mut night(SMOOTH, t, u, "15min", planet), &name);
+                eprintln!(
+                    "C5 {name}: skin {:.1} K, below floor {:+.2} K",
+                    r.skin, r.below
+                );
+            }
+        }
+    }
+}
+
+/// A4, printed only: skin and lowest air against the wind, 1 to 14 m/s in steps of 0.5
+/// (read by tools/snow_cold_night.py --column).
+#[test]
+#[ignore = "prints a table; no verdict"]
+fn wind_at_which_the_snow_comes_loose() {
+    for t in AIRS {
+        for (z0, line) in [(100, ""), (1, SMOOTH)] {
+            for i in 2..=28 {
+                let u = 0.5 * f64::from(i);
+                let mut s = night(line, t, u, "15min", "");
+                let r = ten_days(&mut s, "A4");
+                let last = s.step();
+                let d = |n: &str| last.diag[s.diag_index(n).unwrap()];
+                eprintln!(
+                    "A4 {t} {z0} {u} {:.3} {:.3} {:.2} {:.2}",
+                    r.skin,
+                    r.air,
+                    r.drawn,
+                    d("rlds")
+                );
+            }
+        }
+    }
+}
+
+/// Refused at load: an unknown word, a snow or land length of zero, trees without the option,
+/// a map beside the vegetation, a map in the column.
+#[test]
+fn contradictions_are_refused() {
+    use crate::primitive::setup::snow_roughness;
+    assert!(build(&with(SNOW, SMOOTH)).is_ok());
+    for bad in [
+        with(SNOW, "snow_roughness = \"rough\""),
+        with(SNOW, "snow_roughness = 1"),
+        with(SNOW, &format!("{SMOOTH}\nz0_ice = 0.0")),
+        with(SNOW, &format!("{SMOOTH}\nz0_land = 0.0")),
+    ] {
+        assert!(build(&bad).is_err(), "accepted:\n{bad}");
+    }
+    let refused = |text: &str, why: &str| {
+        let cfg = Config::parse(text).unwrap();
+        let mut sc = ScmSettings::parse(cfg.scm.as_ref().unwrap())
+            .unwrap()
+            .surface;
+        sc.land_forest = Some("trees.npy".into());
+        let e = snow_roughness(&cfg, &sc, None).unwrap_err();
+        assert!(e.contains(why), "{e}");
+    };
+    refused(SNOW, "only used by");
+    refused(&with(&format!("{SNOW}{VEGETATION}"), SMOOTH), "one of them");
+    refused(&with(SNOW, SMOOTH), "3-D");
+}
