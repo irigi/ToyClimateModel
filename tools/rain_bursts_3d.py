@@ -5,6 +5,7 @@
     tools/rain_bursts_3d.py twin RESTART OUT   copy a restart with its temperature changed by 1e-8 of itself
     tools/rain_bursts_3d.py read DIR           DIR/{a15,b15,a7,b7}: the four runs, every step
     tools/rain_bursts_3d.py more DIR           the same runs, added after the first reading
+    tools/rain_bursts_3d.py long DIR           section 6: the longer pair
 
 Rules and limits are those of the plan.
 """
@@ -180,6 +181,85 @@ def more(d):
               " convective", " ".join(f"{(c[i:i + per] @ w).mean():.3f}" for i in range(0, len(c), per)))
 
 
+def long(d):
+    """Section 6: days 21-85 judged, days 6-85 beside. Runs DIR/{a15,...} (first part), DIR/{a15,...}_long."""
+    land = np.load(next(iter(sorted((d / "a15/fields").glob("land_*.npy")))))
+    lat = np.degrees(np.arcsin(np.polynomial.legendre.leggauss(land.shape[0])[0][::-1]))
+    trop = np.abs(lat)[:, None] <= 20
+    cos = np.broadcast_to(np.cos(np.radians(lat))[:, None], land.shape)
+    masks = {"sea": trop & (land == 0), "land": trop & (land > 0.5), "globe": np.ones(land.shape, bool)}
+    sea = masks["sea"]
+    print({k: int(m.sum()) for k, m in masks.items()}, "points")
+    rows = ["rain mm/day", "convective share", "cloud cover", "OLR W/m2", "large-scale rain, sea", "convective rain, sea",
+            "rain, tropical land", "rain, globe", "large-scale rain, globe", "convective rain, globe"]
+
+    def series(r):
+        """Per step: conv, ls, clt, olr over the sea; conv, ls over land and globe. And sea points' convective rain."""
+        dt, out, pts = DT[r[1:]], [], {"precip_conv": [], "precip_ls": []}
+        per = int(round(1440 / dt))
+        for run, days in ((d / r, DAYS - DROP), (d / f"{r}_long", 65)):
+            cols = []
+            for n in ("precip_conv", "precip_ls", "clt", "olr"):
+                files = sorted((run / "fields").glob(f"{n}_[0-9]*.npy"), key=lambda f: int(f.stem.rsplit("_", 1)[1]))
+                files = files[-days * per:]
+                assert len(files) == days * per, (run, n, len(files))
+                rain = 86400.0 if n.startswith("precip") else 1.0
+                which = masks if n.startswith("precip") else {"sea": sea}
+                got = np.empty((len(files), len(which)))
+                keep = np.empty((len(files), sea.sum()), np.float32) if rain > 1 else None
+                for i, f in enumerate(files):
+                    x = np.load(f) * rain
+                    got[i] = [np.average(x[m], weights=cos[m]) for m in which.values()]
+                    if keep is not None:
+                        keep[i] = x[sea]
+                cols.append(got)
+                if keep is not None:
+                    pts[n].append(keep)
+            out.append(np.concatenate(cols, axis=1))
+        return np.concatenate(out), {k: v[1] for k, v in pts.items()}
+
+    def means(x):
+        c, cl, cg, s, sl, sg, clt, olr = x.mean(0)
+        return np.array([c + s, c / (c + s), clt, olr, s, c, cl + sl, cg + sg, sg, cg])
+
+    data = {}
+    for r in ("a15", "b15", "a7", "b7"):
+        x, pts = series(r)
+        data[r] = x
+        dt = DT[r[1:]]
+        print(f"\n{r}, new days")
+        for k, p in (("conv", pts["precip_conv"]), ("all", pts["precip_conv"] + pts["precip_ls"])):
+            e = events(p.astype(float), dt)
+            print(f"  {k:5s}", "  ".join(f"{a} {v:.3g}" for a, v in e.items()))
+    for title, first, judged in (("NEW DAYS 21-85 (judged)", DAYS - DROP, True), ("all days 6-85 (information)", 0, False)):
+        def blocks(r, size):
+            per = int(round(1440 / DT[r[1:]]))
+            x = data[r][first * per:]
+            return np.array([means(x[i:i + size * per]) for i in range(0, len(x) - size * per + 1, size * per)])
+
+        def whole(r):
+            return means(data[r][first * int(round(1440 / DT[r[1:]])):])
+
+        base = (whole("a15") + whole("b15")) / 2
+        pair = [whole("a7") - whole("a15"), whole("b7") - whole("b15")]
+        dd = (pair[0] + pair[1]) / 2
+        err = []
+        for size in (5, 13):
+            y = np.concatenate([blocks(a + "7", size) - blocks(a + "15", size) for a in "ab"])
+            err.append(y.std(axis=0, ddof=1) / len(y) ** 0.5)
+        e = np.maximum(*err)
+        lim = [0.05 * base[0], 0.05, 0.01, 1.0]
+        print(f"\n{title}: 7.5 against 15 min")
+        for j, name in enumerate(rows):
+            v = ""
+            if j < 4:
+                m = abs(dd[j])
+                v = "YES" if m - 2 * e[j] > lim[j] else "no" if m + 2 * e[j] <= lim[j] else "undecided"
+                v = f"limit {lim[j]:.3f}  {v if judged else '(' + v + ', no verdict)'}"
+            print(f"  {name:24s} {base[j]:9.3f}  d {dd[j]:+8.3f} ± {2 * e[j]:.3f}  pairs {pair[0][j]:+.3f} {pair[1][j]:+.3f}"
+                  f"  2e by 5 d / 13 d blocks {2 * err[0][j]:.3f} / {2 * err[1][j]:.3f}  {v}")
+
+
 if __name__ == "__main__":
     a = [pathlib.Path(x) for x in sys.argv[2:]]
-    {"cases": cases, "twin": twin, "read": read, "more": more}[sys.argv[1]](*a)
+    {"cases": cases, "twin": twin, "read": read, "more": more, "long": long}[sys.argv[1]](*a)

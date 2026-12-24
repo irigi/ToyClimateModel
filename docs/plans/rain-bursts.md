@@ -130,3 +130,13 @@ r = 0.50 ± 0.04 (limit 0.71). The spectrum of the convective rain has the same 
 **20 days cannot settle the means.** The six rain differences run from −1.12 to +0.01 and the best estimate (−9 %) lies beyond the limit, so this is no all-clear. If it is that large, about 65 scored days per run would show it (two pairs, about 4 h on 3 threads); not started.
 
 **Limits of this reading.** One season (January), prescribed sea, one resolution. The six block differences are treated as independent, which they are only roughly. That the trigger is also the cause in 3-D was not tested; only the column shows it. The start at 7.5 min has an interpolated previous time level; five days are dropped for it. A halved step also changes the time filter per hour and the dynamics.
+
+## 6. The longer pair: method, fixed before it runs (2026-12-24)
+
+**An extension after a result was seen.** Section 5 gave rain −0.39 ± 0.35 mm/day, undecided, and the coordinator then ordered a longer run. So it is judged on new days only, once and final: **undecided again stays undecided, no third run**; the limitation then carries the estimate with its error.
+
+- The four runs of section 3 go on from their own saved ends (day 20), same binary, same cases, only fewer fields written: 65 more days, days 21–85, all scored, every step. Season: 21 January to 26 March (with the first part: January to March). No days dropped, since the runs are not restarted.
+- Same 1160 points, same four rows, same limits (rain 5 % of the 15 min mean, convective share 0.05, cloud cover 0.01, outgoing longwave 1 W m⁻²), same words: yes if |d| − 2e > L, no if |d| + 2e ≤ L, else undecided. **The rain decides the headline.**
+- d: 7.5 min minus 15 min, mean over the two pairs and all new days. e: with 65 days blocks of 5 days may no longer be independent, so e is **the larger** of two standard errors: over the 26 differences of 5-day blocks and over the 10 differences of 13-day blocks. This is the only change to the rule; it can only make e larger than the old rule would.
+- Beside it, without a verdict: the same rows for all days 6–85; global rain; large-scale and convective rain apart; rain of tropical land (points with a land fraction above 0.5, 20° S–20° N); the events of section 3 on the new days.
+- At most 3 threads, 8 h, all output of this reading below 12 GB, stop below 20 GB free (a guard stops the run by itself).

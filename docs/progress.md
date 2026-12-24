@@ -8751,6 +8751,10 @@ the figure's description: `docs/storm-statistics.md`.
      ocean of P6b, already recorded there; it belongs beside every coupled product, because it also feeds the winter storms at 53–66°S.
   7. **The coupled currents look weak.** The fastest cell of the annual-mean map is 10.7 cm/s (Drake Passage) and the Gulf Stream cells
      are 3–5 cm/s. No observed figure has been opened, so this is not yet scored; a sourced comparison is planned.
+  *Added 2026-12-24 (question 278; entry "2026-12-24 (rain-bursts)"):*
+  8. **Convective showers over the sea come in single-step events whose spacing follows the step** (about 9 h at 15 min, 4.7 h at 7.5 min); cause in the column: the on/off humidity trigger of the convection. Convective rain is about 11 % of the tropical sea rain here.
+     Whether mean rain depends on the step: undecided (best estimate 9 % less at 7.5 min).
+  9. **Column cases that never convect** (sea fixed at 295–305 K, wind 10 m/s): not looked into.
 - **Runs over 24 h:** the owner approved on 2026-12-22 that both T42 rotation runs of benchmark item 2 (1 Ω_E and 2 Ω_E) go past 24 h,
   each up to its 30 h limit.
 
@@ -12099,6 +12103,7 @@ A reading; no scheme, constant or default changed. Method and limits were commit
 - **3-D (gate Earth T42, tropical all-sea points, every step, 15 days, two pairs): "it does it too"**, by the rule fixed before. 89 and 86 % of the convective rain falls in events of at most two steps (15 and 7.5 min); time between events 9.1 h and 4.7 h, ratio 0.50 ± 0.04.
   But only 11 % of the tropical sea rain is convective; the rest is large-scale rain in long events. Of all rain 2 % falls in short events.
 - **Does the 3-D mean depend on the step? Not settled.** Rain −0.39 ± 0.35 mm/day (−9 %, limit 5 %) at the shorter step: undecided. Convective share: no. Cloud cover −0.021 ± 0.019 and outgoing longwave +1.3 ± 1.7 W m⁻²: undecided. No all-clear: about 65 scored days per run would be needed (about 4 h on 3 threads); not started.
+- **Ruled by the coordinator (2026-12-24):** a longer pair, once and final, judged on new days only (days 21–85, January to March); its method was fixed before the run (plan, section 6). Limitations 8 and 9 entered in the list. No repair of the trigger is proposed.
 - **Not known:** whether the trigger is the cause in 3-D as well (not tested); why the column over a fixed warm sea never convects; other seasons, T21, other planets.
 
 **In plain words:** the model's shower clouds switch on when the air near the ground is humid enough, rain for one time step, and by that switch themselves off. How often it showers therefore depends on the length of the time step. On the full globe the showers do the same, but they bring only a tenth of the tropical sea rain.
