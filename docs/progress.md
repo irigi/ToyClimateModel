@@ -10966,6 +10966,12 @@ Worker's entry "2026-12-24" on branch `cold-co2` (f18196a). **Checked from the r
 **Addition to (22), 2026-12-24 01:20, the advisor's remarks.** "Overshoots" and "a smaller error of the other sign was hidden" are too strong: the paper's four globes are 213–220 K, the UM's 213 K among them, and R2 gives 212.9; the night (167 K) equals ROCKE-3D and the UM as printed (166). R2 is colder than three of the four models; whether a further error is hidden is **open**. Candidate, listed only: our air absorbs 21.8 W m⁻² of the starlight against 9.8–15.0 (entry (17): about 8 from our formula, 4 from the blackbody star).
 Sea air: the 96 % of the lowest level says little, because vapour always leaves it by mixing; the 71 % of the layer below σ 0.87 is the useful number. Candidate for "too dry": depth and strength of the mixing at the top of the boundary layer; a column test belongs to stage 1, if the owner orders it.
 
+## 2026-12-24 (23) — Two corrections to the night's measurements, ruled (coordinator; branch `coord-rulings-2026-12-23`)
+
+Code review of the combined branch `p7-measurements-1224` found two errors in the measuring tools (not in the model): (a) the local clock used days of 86400 s while the model's solar day has 86401.37 s, so by the gate year it is about 0.9 h ahead of the model's sun; (b) the item 1 air test left out 8 W m⁻² of absorbed sunlight.
+**Ruled: both repaired, dated corrections, old numbers kept.** Worker's first figures: error of the evening fall, calm / middle / windy −0.8 / −1.4 / −1.6 → −1.6 / −2.2 / −2.2 K; calm minus windy −0.72 → −0.84 K; station nights +3.6 → +4.0 W m⁻²; Frierson's law at 88° +1.2 → +0.8 K; the paper's air +5.9 → +6.0 K. No verdict changes.
+**Question 240 (coordinator):** which older tools and published numbers use the same clock? To be listed first, not repaired. The day-night range at the stations (−3.0 K, −3.1 K) is a maximum minus a minimum over a day and should hardly depend on it; that is an expectation, not checked.
+
 ## Open questions for the owner
 
 Latest ruling each; history in [open-questions.md](progress/open-questions.md), closed ones in
