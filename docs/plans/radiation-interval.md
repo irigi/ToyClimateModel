@@ -1,5 +1,6 @@
 # Radiation less often than every step: what the model can do, and a test fixed beforehand (question 243b)
 
+**Section 7 (rulings after the advisor's review) holds where it differs from sections 3–5.**
 Stage 1, plan only. Written 2026-12-24 on branch `radiation-interval`, **before anything was built, changed or run**. No default, criterion,
 SPEC.md or `docs/tuning.md` change is asked for. The line is on **today's** radiation scheme; it does not touch the longwave repair.
 Marks: **[read]** in the code or a source, **[computed]** from saved output or by hand arithmetic, **[estimate]** not measured, **[ours]** my choice.
@@ -205,3 +206,49 @@ convective and layer cloud (`olr_nc`, `asr_nc`) would be lost.
 - Row 5 over land may stay undecided even with 5 years.
 - The run hours: old records, shared machine. The fast world has never run with clouds and land at a 6 h day.
 - The costs: scaled from column timings.
+
+## 7. Amendment after the advisor's review and the coordinator's rulings (2026-12-24), written before any code
+**Where it differs from sections 3–5, this section holds.** Go for the build and the columns; the 3-D cases are prepared, not started.
+
+### 7.1 The form
+- **Keys.** `every` (whole number ≥ 1) and `max_sun_angle` (degrees, 15 if only `every` is given), as in section 3. The old `interval` **stays with its meaning and its own code path**, so the archived case still says
+  what it means; giving both is refused. Only its fault in the column model is repaired (`is_call`), with a test that fails before.
+- **Absent keys and N = 1 take today's path**, so they are bitwise as today; both are tests. In a call step the corrections are exactly zero, because emission and temperatures are compared with themselves; also a test.
+- **Ground, per absorption term.** The call stores for each longwave term the share of the ground's emission that reaches each level, and the term's emission at the call. In every step the present emission of each term is computed from the
+  present ground temperatures (all tiles) with the exact Planck function; share × difference is what each layer absorbs and what reaches space. Not linear, so exact for frozen air, however far the ground has warmed. Any number of terms.
+- **Layers, linear.** Per layer, summed over the terms, the change per kelvin of its emission to the ground (J) and to space (K), with the slope of each term's Planck function at the call. Neglected: the curvature, about 1.5 ΔT / T of the correction for σT⁴:
+  1 % at 2 K, 5 % at 10 K near 300 K; more in the window, where emission grows faster than T⁴. Nothing neglected breaks the energy balance: giver and taker get the same number.
+- **Which temperature.** ΔT = the layer's temperature at the **start of the present step** (before any scheme) minus the same at the call. The implicit solve of ground and boundary layer changes the lowest layers later in the same step; the radiation sees that one step
+  later, as today with radiation at every step. The solve's own change of the ground's emission goes to space within the step, also as today.
+- **Guard.** b_k = 2 × (change per kelvin of the layer's own one-sided emission) / its heat capacity, which contains J and K. Warning, once per run with place and value, when N Δt b_k > 1. The new terms also act explicitly at every step; since they are part of b_k and N ≥ 2, the
+  guard covers them with the leapfrog's 2 Δt too.
+- **Clear sky and `cre_split`** get their own shares, so that the cloud effects compare like with like.
+- **Output only:** `[radiation] heating_below_sigma = 0.8` adds the field `rad_low`, the mean radiative heating (K/day) of the layers below that level. Absent = no field. Needed by the new row, also in the reference.
+- **What stays wrong, to be named in the option's text:** exchange of heat radiation between layers is held; clouds and vapour, and with them all shares, are those of the call; the beam's slant is one mean per interval. At a locked planet's terminator the first two are the whole error.
+
+### 7.2 Columns, exact
+Step Δt = day / 96 (900, 225, 112.5 s), so N = 4 is 15° and N = 2 is 7.5°; locked and sea columns 900 s. L26 levels. Reference N = 1; its own error R = |N = 1 at Δt − N = 1 at Δt/2| / 2. Today's `interval` = 4 Δt and 2 Δt runs along, not judged.
+- **C1** `dry_land_diurnal.toml` with `scheme = "semigray"` (defaults); 24 h; 30 days, last 10. **C3a, C3b** the same with a 6 h and a 3 h solar day; 120 and 240 of its days, last 40 and 80 (30 and 10 Earth days).
+- **C2** C1 with water vapour, `sbm`, diagnostic clouds, wetness 0.5; 8 starts 0.01 K apart.
+- **C4** land of C1, dry N₂ + 400 ppm CO₂, no turning sun: cos z 0.02, 0.05, 0.1, 0.3 at 1 and 0.1 bar; 30 days, last 10. The sunlight is 1361 W m⁻² × cos z.
+- **C5** C1's land at night, and at cos z 0.1; vapour on, convection and condensation off, one prescribed cloud deck (σ 0.75–0.85, cover 1, 50 g m⁻² of liquid) on and off: period 12, 24, 48 steps with equal halves, every phase against the calls, **the worst phase counts**;
+  at random with mean life 4 and 12 steps, 8 seeds. 30 days, last 20.
+- **C6** `rce_400.toml` with diagnostic clouds, no fixed albedo, 900 s; 100 days, 8 starts 0.01 K apart.
+- **C7** C1 with 20 kg m⁻² of snow, 10 days: energy only.
+
+Chance error e = the larger of R and, where there are 8 starts or seeds, the standard error of the mean difference. |d| + 2e ≤ L etc. as in 4.1. Rows and limits as in 4.3; column energy: largest residual ≤ 1e-6 W m⁻² (the existing column tolerance).
+
+### 7.3 New row: power at the call periods
+Series at **every step** of rain, cloud cover and `rad_low`. Linear trend off, Hann window, power summed over the frequencies within ± 10 % of 1 / (N Δt) and of 1 / (2 N Δt); the same bands in the reference. **Ratio to the reference ≤ 1.5**, judged one-sided on its logarithm.
+Columns: C6, last 50 days, e from the 8 starts. 3-D: every grid point 20° S–20° N (locked: within 40° of the substellar point), last 90 days, segments of 10 days, powers averaged; e from the segments, and the twin by the same rule.
+If in both runs the oscillation (root of the power) is below 1 % of the mean rain, 0.001 of cover or 0.01 K/day, the row passes: nothing is there to compare [ours]. The rows C6 and 9 with the 3-hourly rain stay beside it; the same floor of 1 % of the mean rain holds for them.
+
+### 7.4 Which rows must be judgeable
+Energy (1), global fluxes (2), land daily maximum and minimum (3), both false-oscillation rows (9 and the new one), on the locked world also the terminator belt (10) and the day and night side (11); in the columns energy, daily maximum and minimum, C6 and the new row.
+**If one of these cannot be judged after the one allowed continuation, the whole is "undecided".** For the other rows a quarter per world stays allowed. Where the twin breaks a row, the first answer is the continuation, not the waiver.
+
+### 7.5 What is repeated with the new longwave, if it comes
+All columns, the locked world and one Earth (E21), with the same rows and limits. **A pass on today's scheme says nothing about the new form**, and the option may not be offered with it on the strength of this test.
+
+### 7.6 Order
+Build, tests, columns, code review; the timing of section 5 as soon as the machine is quiet (coordinator's word); 3-D only after a second go. `cre_split` stays on in every step of the ladder. At most 3 threads until the sea year is over.

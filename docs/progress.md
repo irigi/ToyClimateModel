@@ -11962,11 +11962,11 @@ shows one face to its star, and on one with a 6-hour day, with limits written do
 ## Open questions for the owner
 
 **Radiation less often than every step (2026-12-24, `radiation-interval`; plan `docs/plans/radiation-interval.md`; answers to 243b):**
-- **270. Build the extended key (off by default, about 165 lines)?** The other choices: test the key as it is (it skews mornings and afternoons), or leave radiation at every step. *Recommended: build the extension, columns first.* **Coordinator, 2026-12-24 (270, 271, 272): the advisor is asked first; no code until then.**
-  Under review: "cannot be judged" allowed for a quarter of the rows of a world may be too generous.
+- **270. Build the extended key (off by default, about 165 lines)?** The other choices: test the key as it is (it skews mornings and afternoons), or leave radiation at every step. *Recommended: build the extension, columns first.* **Coordinator, 2026-12-24, after the advisor: yes, build and columns; no 3-D run yet.** Conditions: plan, section 7.
 - **271. Tie the interval to model steps and to the sun's travel (at most 15°), not to hours?** On Earth at 15-minute steps that is one hour; with a 6 h day it is every step. SPEC.md already says `every = N`; the code says `interval`.
-  *Recommended: yes; the old key stays readable.* A line in SPEC.md would need the owner, only after a pass.
+  *Recommended: yes; the old key stays readable.* A line in SPEC.md would need the owner, only after a pass. **Coordinator, 2026-12-24: yes; no SPEC.md text now.**
 - **272. Are the limits accepted as written (plan, section 4), and may the runs take about 30 h at 4 threads?** Several limits are my own choice and marked so. *Recommended: yes, columns first; the 3-D runs only after a second go.*
+  **Coordinator, 2026-12-24: yes, with a row more (power at the call periods, ratio ≤ 1.5) and a list of rows that must be judgeable** (plan, 7.3 and 7.4).
 - **273. Turn the diagnostic `cre_split` off in long coupled runs?** It changes no climate and solves the cloudy radiation a second time. *Recommended: yes, for new long runs; gates keep it.*
   **Coordinator, 2026-12-24: not decided here.** Most of our readings need the cloud effects. Noted only as a way to save time in long coupled runs.
   Fact from the code, for that decision: the total cloud effects (`olr_cs`, `asr_cs`) do not need the key; only the split into convective and layer cloud (`olr_nc`, `asr_nc`) does.
