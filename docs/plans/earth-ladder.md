@@ -16,6 +16,9 @@ run.** Nothing is tuned, no default changes. The frozen gate Earth (T42, prescri
 not; the owner does not want the ladder to wait. The land step is dropped: the soil repair did not pass its column rule. Each step is
 compared with the step before it. If the radiation does not pass, the owner is asked before anything goes on top of step 1.
 
+**Order changed again on 2026-12-24, late evening (owner, word for word: "One last version of the formula, and yes to the snow year."):** the radiation failed its judging (part 2). The smooth snow (step 4) runs next, on top of step 1 (sea), as "not passed". Later steps are compared with the step before them **as run**: if one last version of the radiation passes, it is set on sea + snow. Two years, year 8 read.
+*Known gap, before the start:* step 1's year did not save `tauu_sea` and `tauv_sea`, so the stress on coastal water has no year to be compared with in this step; step 1 is not run again.
+
 ## 2. Runs
 Same case, start (`out/q56/t42_gate_x81/restart`), output and stations as step 0. **Two model years (step 2: three, see section 5): year 7 is discarded, year 8 is read** (as for #65).
 4 threads, once. **Binary:** each step has its own release build, frozen; its commit and checksum are written here before the start, with the proof that with the keys of this step off it gives the step before
@@ -92,3 +95,41 @@ from the large-scale scheme. The rate while it showers is the same at half the s
 If the radiation does not pass, there is no step 2; then, and only on the owner's word, the rain forms are judged on step 1 by this same construction.
 
 **Output, added 2026-12-24 before any run of step 2:** every year from step 2 on also writes `tauu_sea` and `tauv_sea` (stress on the water alone, off by default), so that the smooth snow of step 4 can be compared over coastal water with the year before it. Output only; no limit changes.
+
+## 6. Step 4 on step 1, smooth snow: entered before the start (2026-12-24)
+**Program:** release build of commit 6c938a54a26a (main; source tree proved with `scripts/built_from` of PR #177), sha256 4792acd1485287de8f28e7afda0c8a1a20649a81a6de5afaf649b05be8449760. Snow key off, sea key on: three days from the same restart
+bitwise equal to step 1's program in all 615 files but `meta.json`, which differs in the commit alone. **Case** `cases/bench/ladder/gate_sea_snow_t42.toml`: step 1's case plus `snow_roughness = "smooth"` and the map of trees (sha256 7f39cc49…); output only: `u` in the snapshots,
+`tauu_sea`, `tauv_sea`. Three days with the key on: `run_health.json` says "smooth; trees from [surface.land] forest". Compared with step 1's year 8. Once, 4 threads, time limit 14 h (step 1 took 5.0 h).
+
+**D. Ice sheets and snow** (section 4b of `snow-smooth-option.md`; `tools/ladder_sheet.py sheet TEST CONTROL --snow`; year mean and dark half-year: October to March in the north, April to September in the south):
+1. Sensible, latent, net longwave at the ground: Greenland's ice, Antarctica, open land and forest north of 50° N, all land (whole land cells: 49, 634, 65, 285, 1994).
+2. Skin, 2 m and their difference there; share of the snow with the lowest level more than 5 K warmer than the skin (from the 73 snapshots, not from every hour: the hourly stream has neither).
+3. 10 m wind and stress over Greenland and Antarctica (stress: size of the monthly mean vector).
+4. Snow in kg m⁻² and cover by month, land north of 50° N without Greenland; its end: the day after 1 March on which the cover falls below half of February's.
+5. Summit and South Pole, dark hours: `tools/polar_station_reading.py`. **A reading, no verdict.**
+6. Coastal cells north of 50° N and south of 60° S: stress, sensible and latent heat of the whole cell; stress on the water alone. **Known gap:** step 1 did not save the last, so its value is given without a change; the 10 m stress of the whole cell mixes the water with the smoother land beside it. Whether the shared friction velocity matters for the water therefore stays open.
+
+**Ranges:** `docs/plans/earth-ladder-ranges-snow.json`, gate years 2–6 from snapshots, for skin, 2 m, the 5 K share and snow. Heat, wind and stress at the ground: not known; beside them the difference of the two equal years.
+
+**Prediction** (`tools/snow_roughness.py --run out/ladder/sea/years --trees MAP`; year 8 of step 1, air held, skin answering; W m⁻², K):
+
+| | sensible heat | latent | skin | mean of the coefficients, sensible | burial by depth, sensible | moves without the option |
+|---|---|---|---|---|---|---|
+| Greenland | **+15.0** | −2.8 | −3.0 | +14.8 | +12.2 | 2.1 |
+| Antarctica | **+16.5** | −1.6 | −4.5 | +16.2 | +11.1 | 0.2 |
+| open land north of 50° N | **+5.1** | −2.6 | −0.5 | +4.2 | +1.0 | 3.8 |
+| forest cells north of 50° N | +2.1 (small, not 0) | −1.3 | −0.1 | +1.3 | +0.4 | 1.9 |
+| all land | +2.7 | −0.7 | −0.6 | +2.4 | +1.4 | 1.3 |
+
+Sensible heat counts upward: "+" means the ground draws less from the air. Last column: the larger of |two equal years| and |step 1 − step 0|. *Limits:* 74 snapshots; all fluxes rebuilt offline: closure of the whole year met for Greenland only, on snow alone for all areas.
+- The air's budget (C2): about +0.6 to +0.8 W m⁻² less loss at the ground over the globe (+2.7 on whole land cells, 0.208 of the globe; with coastal land 0.29).
+- Signs only: 2 m temperature over land in winter colder; outgoing longwave less from the ice; snow stays longer; stronger wind at the ground at high latitudes. Said to be met or not, with the usual words for the size.
+- Rain, sea air, heat into the sea, storms: no prediction. A change beyond the range is a surprise and is named so. (Step 1's predicted rows are not predicted here: "marginal" beyond one range, "finding" beyond two.)
+- Skin (areas of the table) is predicted with a number: a finding beyond one range.
+
+**How r is read:** r = change of the year's sensible heat / prediction, for Greenland, Antarctica and open land north of 50° N, classes of section 4. **If the change is no larger than the last column: "not to be told from the weather", whatever r is.** The last column alone makes ± 0.14 in r for Greenland, ± 0.01 for Antarctica and
+**± 0.75 for open land, so there one year cannot place r in a class with confidence**; it is printed with its ±. Beside r the same change over the two other predictions. Expected: r below 1, because the air above the ice cools less and gives part of the heat back; a guess, no limit.
+Two land years do not bring the deep snow into balance.
+
+**Stations, said beforehand: the option may lead AWAY from the measurement at Summit in the dark.** Step 1 draws 27.4 W m⁻² there (measured 17.7, range 16.5–19.2) with a wind of 2.6 m s⁻¹ (measured 6.4, "too low"): no verdict on the roughness. With the predicted −14 to −29 W m⁻² in the winter months it would fall well below the measurement.
+At the South Pole (53.4 against an estimate of 17.8, wind within the limits) it should lead toward it. One station's year is weather too: from step 0 to step 1 Summit moved by 8 W m⁻² without any change to snow.
