@@ -10,6 +10,7 @@ run.** Nothing is tuned, no default changes. The frozen gate Earth (T42, prescri
 | 1 | sea: `ocean_scalar_roughness = "smooth"` (#161) | step 0 |
 | 2 | heat radiation: `lw_form = "few_band"`, if it passes its rule | step 1 |
 | 3a, 3b | each of the two rain forms, singly, on step 2 | step 2 |
+| 4 | ice sheets and open snow smooth (question 275 (b), owner, 2026-12-24); snow under forest unchanged | the step it is set on: named before its start |
 
 **Changed on 2026-12-24 (owner):** the first order was radiation, sea, land, rain. The sea comes first because it is ready and the radiation is
 not; the owner does not want the ladder to wait. The land step is dropped: the soil repair did not pass its column rule. Each step is

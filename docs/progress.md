@@ -12030,6 +12030,22 @@ The owner asked whether code reviews came before the runs. **The model code of t
 - *For the reading:* the sea prediction itself may be off by about 1 W m⁻² (0.1 in r), because the offline law gives less latent heat than the model.
 - **Rule from now on:** tools that score a run are reviewed before the run starts, like model code.
 
+## 2026-12-24 (46) — Owner's decisions: a last attempt at the heat radiation, the CO₂ sentence, smooth open snow as an option (coordinator; branch `coord-rulings-2026-12-24`)
+
+**The owner's words:**
+> Yes to all three, snow (b). For the record:
+>
+> 1. Heat radiation: yes, one last attempt with the table of class strengths. Conditions: the recipe is written down before it runs; the same check and limits, every row passed again, the CO2 warming rows included; only the practice columns are used; there is no fourth attempt. If it misses, bring me both remaining options with the numbers of all three attempts. The final verdict says in its first lines that the recipe was chosen in three steps after seeing errors on the practice columns.
+>
+> 2. The CO2 sentence: yes, as you propose.
+>
+> 3. Snow: (b), ice sheets and open snow only, as an option switched off, with its own Earth year after the heat radiation and rain steps. Snow under forest stays as it is and is recorded as such.
+
+- **243c: (3), ordered** on those conditions; "practice columns" are the dry `fit` columns, "the same check" the gate of plan 10.9. It departs from the plan's "no tables in pressure and temperature"; the owner knows.
+- **245b, the sentence for SPEC.md §9.4.1:** "CO₂ warming tested up to 3 bar against our own reference only; above about 1.1 bar no independent check exists." It replaces "above about 1.1 bar reported but not tested" in the draft. The other limits ordered in entry (34) stay.
+- **275: (b).** First a plan with its pass rule, then the option, off by default. The ladder gets a step 4: open snow and ice sheets smooth, after 3a and 3b.
+- **Known limitation:** snow under forest keeps the land's roughness (0.1 m), against the words of SPEC.md §9.4.2, because 1 mm would be wrong under trees (owner, 2026-12-24).
+
 ## Open questions for the owner
 
 **Decided by the owner on 2026-12-24 (entry "2026-12-24 (24)"): option (a); 237, 238, 239 yes; 149 a better limit yes. Closed the same day: 241, 251, 254c, 262 (entry (34)). Open: 253 (lysimeter authors), 264 (E4n in the tuning's score), 265 and 275 (roughness of bare ground and of snow), 249 (heat from the sea in light wind), and later the switching on and the tuning.** The list as it was put to the owner:
