@@ -11987,6 +11987,12 @@ Branch `radiation-interval-build`, 3d461fc, off by default; reading rule committ
 
 **Advisor on both (same day):** N = 2: no 3-D now; its gain is to be judged with the new longwave as well. The bursts are to be treated as numerical until shown otherwise. **If 3-D shows them, two readings hold for a step of 15 min only:** the absolute rain rows of the ladder, the convective share above all, and the verdicts on the two rain forms, the earlier "main cause" included, because rain in short bursts evaporates differently from steady rain. In that case the sheet gets, before step 3 runs, one more reading of the rain form at 7.5 min as information. The sea step is hardly touched.
 
+## 2026-12-24 (41) — CO₂ warming in thick air can be judged after all (coordinator; branch `coord-rulings-2026-12-24`)
+
+The longwave worker found that MT_CKD has a published CO₂ continuum for the far line wings, which our line-by-line reference lacked, and added it with pedestal and line coupling. At 1 bar the reference's warming now agrees better with the six RFMIP codes (2 × CO₂ −0.04 W m⁻², was −0.09; 4 × CO₂ −0.18, was −0.37). At 3 bar the estimated error falls from 0.8 to about 0.35 W m⁻² per doubling (worst column 0.6; scaled from 1 bar, no independent check). Numbers as reported, not recomputed.
+- **Question 245b, ruled anew before any fit:** the rule fixed first applies, 0.35 is below 0.5, **so the columns up to 3 bar are judged.** That is the owner's original rule, and the stricter side. Results are shown apart for air up to and above 1.1 bar.
+- **For the owner, before the option enters SPEC.md:** the ordered sentence "reported but not tested" would no longer be true; proposed: "tested up to 3 bar against our own reference only; above about 1.1 bar no independent check exists". The ordered sentence stands in the draft until the owner says otherwise.
+
 ## Open questions for the owner
 
 **Decided by the owner on 2026-12-24 (entry "2026-12-24 (24)"): option (a); 237, 238, 239 yes; 149 a better limit yes. Closed the same day: 241, 251, 254c, 262 (entry (34)). Open: 253 (lysimeter authors), 264 (E4n in the tuning's score), 265 and 275 (roughness of bare ground and of snow), 249 (heat from the sea in light wind), and later the switching on and the tuning.** The list as it was put to the owner:
