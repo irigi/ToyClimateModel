@@ -11949,6 +11949,13 @@ Branch `cloud-brightness`, 8ad72d4, PR #162, question 263, limits first (ff647d0
 
 **Merge order (2026-12-24):** #161 (head fa94186; the SPEC.md option text and the B6 miss are the owner's decisions of the same day; the two scripts name B6 and fail only if it gets worse than 0.605, read by the coordinator), then #162 (8ad72d4, documents and a tool). #163 waits for its checks.
 
+## 2026-12-24 (37) — Radiation less often: plan in, the build waits for the advisor; snow split by surface (coordinator; branch `coord-rulings-2026-12-24`)
+
+- **Question 243b:** plan and pass rule on branch `radiation-interval`, 11da344; no code, no run. Nobody uses today's key `interval`; it was never run in 3-D. Main faults by the plan: the sun's slant is that of the start of the interval, the air does not feel the ground's changed emission, the interval is in Earth hours. **Questions 270–272 wait for the advisor** (a new scheme). 273 (leave out the second, cloud-free solve): not decided, only noted for long coupled runs. **274, ruled:** the longwave plan names both base steps.
+- **Correction of the cost told to the owner:** "up to 2.7 times" started from a step of 49 ms, before the costly shortwave. Against today's step (about 78 ms, estimate) it is **about 1.6 to 2.1 times**. Not measured; the measurement on a quiet machine is owed.
+- **Recorded fault, single-column model only:** `is_call` (`radiation/held.rs:65`) looks back half a step, which is right for the 3-D leapfrog only; with an interval that is no multiple of the step the column misses calls. Reported by the worker; the line read by the coordinator, the effect not run. To be repaired with the build.
+- **Question 275, advisor heard:** no reason to hold the sea run. The reading is split into ice sheets, open snow on low land, and snow on forest, because 1 mm is wrong under trees. If it proves relevant, a step of its own on the ladder, off by default; its place is the owner's.
+
 ## Open questions for the owner
 
 **Decided by the owner on 2026-12-24 (entry "2026-12-24 (24)"): option (a); 237, 238, 239 yes; 149 a better limit yes. Open: 241, the second judgment of #65, and later the switching on and the tuning.** The list as it was put to the owner:
