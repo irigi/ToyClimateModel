@@ -10,6 +10,10 @@ events.json of tools/bare_soil_events.py. One text file per lysimeter and year: 
 t [K], q [kg/kg], wind [m/s], p [Pa], absorbed sunlight, downward longwave [W/m2], water [kg/m2], day of the year.
 events.txt: file, first dry day, number of dry days, wetting, observed ET of the days [mm].
 
+Known fault of the input (found after the test, kept so that its numbers can be made again): the sunlight in w2011.xlsx does not
+follow the lysimeters' own (correlation of the daily means 0.14; 1.00 in 2016 and 2019), so the cloud factor of the formula longwave
+is wrong in 2011. The absorbed sunlight is the lysimeters' own there. See section 17 of the plan.
+
 Standard library only. No evaporation enters the weather files.
 """
 import json
@@ -163,7 +167,7 @@ def main():
             lw = t["lw"].get(s) or (st.mean(other) if other else None)
             if lw is not None:
                 nlw += 1
-                bias.append(formula - lw)
+                bias.append((y, formula - lw))
             if s in t["rs"] and s in t["rr"]:
                 nrr += 1
                 sw = t["rs"][s] - t["rr"][s]
@@ -190,7 +194,8 @@ def main():
                 continue
             lines.append(f"{name} {e['day']} {e['n']} {e['wet']:.2f} " + " ".join(f"{x:.4f}" for x in e["et"]))
     (dst / "events.txt").write_text("\n".join(lines) + "\n")
-    print(f"FAO-56 longwave against the measured: bias {st.mean(bias):+.1f}, rms {math.sqrt(st.mean([x * x for x in bias])):.1f} W/m2, {len(bias)} values (not corrected)")
+    for lab, x in [("all", [v for _, v in bias])] + [(y, [v for q, v in bias if q == y]) for y in sorted({y for y, _ in bias})]:
+        print(f"FAO-56 longwave against the measured, {lab}: bias {st.mean(x):+.1f}, rms {math.sqrt(st.mean([v * v for v in x])):.1f} W/m2, {len(x)} values (not corrected)")
     print(f"{len(lines)} events")
 
 

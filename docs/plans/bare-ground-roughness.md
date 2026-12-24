@@ -66,7 +66,7 @@ and 0.01 m for heat and vapour**, forest, desert and ice sheet alike, also under
 (+ at night means less heat from the air to the ground.) All-land cells at least 80 % bare, nights of the 5-daily snapshots (8805 values): H −23, −13, −9 W m⁻² for 100, 10, 1 mm.
 
 **Reading by the fixed limits**
-- *Heat of the land:* **relevant.** −40 × 0.157 = −6.3 W m⁻² of the land mean with everything held (limit 1.4). With the skin answering −2.7, still above. **The sign: less sensible heat from the land**, which already
+- *Heat of the land:* **relevant.** −40 × 0.142 (share of all land) = −5.7 W m⁻² of the land mean with everything held (limit 1.4). With the skin answering −2.4, still above. **The sign: less sensible heat from the land**, which already
   gives too little (`surface-heat-split.md`). So a smaller value would not repair that error, it would add to it.
 - *Day-night range:* **not relevant in this estimate.** +0.13 K (limit 0.3), in the helpful direction but far from the missing 3 K. Two effects nearly cancel: the skin swings about 4 K more, but the 2 m
   temperature then lies closer to the air above.
@@ -87,6 +87,8 @@ and 0.01 m for heat and vapour**, forest, desert and ice sheet alike, also under
 - **For heat this argument does not hold.** Both ECMWF texts keep the roughness for heat small, and lower it where the momentum value is raised for relief. The model has 10 mm for heat over deserts, the IFS table
   0.13 mm. **The one-sided point is therefore the heat roughness, tied to momentum by the fixed ratio 0.1.**
 - The desert rows come from places chosen for dust studies; rock and mountains are few among them. A value for whole T42 cells was not found.
+
+*Corrected by the code review before the merge:* the first version used the bare share of the ice-free land (0.157: −6.3 and −2.7) against a limit taken from all land. The reading is the same.
 
 **In plain words.** The model treats every piece of land as equally rough. For a desert that is too rough where heat is concerned, and perhaps not where wind is concerned, because hills
 also brake the wind. It matters for how much heat the desert gives to the air. It does not explain why our days and nights differ too little. This is a finding; no value is proposed.

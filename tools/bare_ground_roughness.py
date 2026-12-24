@@ -190,7 +190,8 @@ def main():
     ice |= np.asarray(meta["grid"]["lat"])[:, None] < np.radians(-60)
     s = np.nan_to_num(z["share"])
     b = float((w * s)[~ice].sum() / w[~ice].sum())
-    print(f"bare or sparse: {n[0] / (n[0] + n[1]):.3f} of the ice-free land in the map, {b:.3f} in the model's land cells (ice sheets apart), {float((w * s * ~ice).sum() / w.sum()):.3f} of all land; "
+    whole = float((w * s * ~ice).sum() / w.sum())  # share of all land, as the land mean of 14.0 W/m2 counts it
+    print(f"bare or sparse: {n[0] / (n[0] + n[1]):.3f} of the ice-free land in the map, {b:.3f} in the model's land cells (ice sheets apart), {whole:.3f} of all land; "
           f"cells >= 80 %: {int(((s >= 0.8) & (land > 0.5) & ~ice).sum())}, 50-80 %: {int(((s >= 0.5) & (s < 0.8) & (land > 0.5) & ~ice).sum())} of {int(((land > 0.5) & ~ice).sum())}")
     for second in (False, True):
         print("\n## " + ("second way: air before the step, from the saved flux and stress" if second else "first way: air from the 2 m temperature and 10 m wind"))
@@ -198,7 +199,7 @@ def main():
         print(f"reading ({'check' if second else 'closure'} met at {sum(r['ok'] for r in rows.values())} of {len(rows)})")
         for z0 in Z0[1:]:
             d, h, k = (np.mean([f(r[z0]) for r in rows.values()]) for f in (lambda v: v["free"], lambda v: v["dh"][2], lambda v: v["dh2"][2]))
-            print(f"  {1000 * z0:.0f} mm: day-night range {d:+.2f} K (limit 0.3); 24-hour dH {h:+.1f} W/m2, times {b:.3f} = {h * b:+.2f} (limit 1.4); with the skin answering {k:+.1f}, {k * b:+.2f}")
+            print(f"  {1000 * z0:.0f} mm: day-night range {d:+.2f} K (limit 0.3); 24-hour dH {h:+.1f} W/m2, times {whole:.3f} = {h * whole:+.2f} (limit 1.4); with the skin answering {k:+.1f}, {k * whole:+.2f}")
     print()
     coefficients(rows)
     cells(run, meta, law, s)
