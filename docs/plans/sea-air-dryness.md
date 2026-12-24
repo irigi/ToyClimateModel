@@ -145,3 +145,13 @@ Nothing is repaired, no key is tried for its effect, and no further run follows 
 | NOCS v2.0 at 10 m | on disk (`tcm-wt-veg/out/surface-heat`) | open | used before |
 | BOMEX, 11 models (doi:10.5281/zenodo.20273966) | 2.7 MB, fetched | open access, **no licence stated**: not to be committed | names, sizes and variables read |
 | DEPHY-SCM collection, case BOMEX | text only | **no licence stated** | its forcing numbers agree with the paper's table |
+
+## Correction of reading B, 2026-12-24, before the column was compared with anything (ruled by the coordinator)
+- **Old wording, kept above:** "flux = resolved + subgrid part at the same heights". **New:** flux = the files' `wqt` alone, for all 11 models.
+- **Why:** the plan took `wqt` for the resolved part. It is the total: at the surface it is 5.2e-5 m/s, the paper's value (MPI 4.85), while
+  `wqt` + `wqt_sgs` is twice that; and the models' own water budget between hours 2.5 and 5.5 closes with `wqt`, not with the sum. The meaning
+  of the rule, the total flux, is unchanged.
+- The band of all 11 judges. The band without MPI is printed beside it; if the two give different verdicts: undecided. EULAG's lowest levels jump (4.29, 5.46): named, not excluded.
+- Put into numbers now, because the plan does not say it: the files give the flux as a velocity times humidity (m/s); the column's mass flux is
+  divided by its own air density at that height. Divided by the density at the surface instead is printed beside it. "Hours 3–6" are the files' hourly
+  means at 3.5, 4.5 and 5.5 h, "hour 6" of q is the last hourly mean (5–6 h) of the files against the column's mean of its states at hours 5 and 6.
