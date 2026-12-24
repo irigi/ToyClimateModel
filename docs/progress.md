@@ -12169,6 +12169,72 @@ The prediction may be off by the order of 1 W m⁻², 0.1 in r: offline, the law
 
 **In plain words.** The new formula lets the sea evaporate less. By itself it would have cut the world's rain by 7 to 8 %, but the air over the sea became drier, and dry air pulls more water out of the sea. So a bit less than half of the cut remains: 3.5 %. The rain is closer to what is observed, but still about a fifth too much. The sea gains little extra heat, because what it saves on evaporation it mostly loses as warmth and heat radiation. Nothing broke, and nothing is switched on; that decision is the owner's.
 
+## 2026-12-24 (southern-ocean-air) — Why the open sea 60–40° S takes heat from the air: the model's air there is 1 K too warm at the sea and too cold above 1 km (question 284; branch `southern-ocean-air`)
+
+Reading only: no run, no repair, no default changed. Plan with its rules, committed before computing (e854102): `docs/plans/southern-ocean-air.md`. Tool `tools/southern_ocean_air.py` with self-tests; the code review's five findings were mended before any number was read. Output `out/southern-ocean-air/` (not in git).
+
+**Finding.** The fault is the model's, not the ships'. About three quarters of the missing sensible heat comes from air that is 1.0 K too warm at 2 m. The sea repair took the exchange coefficient out of the gap and left the warm air as it was. The warm air is only the lowest 900 m; above, the model is too cold.
+
+**1. The ships can be trusted here for the sensible heat, less for the latent heat.** Band mean, W m⁻² upward:
+
+| | step 0 | step 1 | NOCS (ships) | ERA5 | NCEP R1 |
+|---|---|---|---|---|---|
+| sensible | −18.4 | −11.7 | 9.0 | 8.3 | 5.0 |
+| latent | 87.4 | 77.1 | 47.0 | 58.8 | 48.2 |
+
+- Verdicts: sensible "the gap is real" at both steps. Latent "the gap is real" at step 0, "real in sign, size uncertain" at step 1, because NOCS and ERA5 differ by 11.8.
+- **Buoy SOFS, 47° S 142° E, 2010–2023** (Sreenath et al. 2025, Table 1): sensible 11.7, latent 67.5. In its cell NOCS has 12.3 / 68.7, ERA5 9.4 / 73.7, the model −13.4 / 114.1 (step 0) and −5.5 / 96.8 (step 1). One place, other years.
+- NOCS is thin: 62 % of the cell–months never carry its good flag, and its own page calls its errors here possibly unreliable. All open-sea cells hold a value, so no cells are missing. In the best-flagged fifth NOCS and ERA5 differ as elsewhere (+1.3 and −10.2).
+- ERA5 also reads ships and buoys, so the sources are not independent. The two disagree most in humidity (NOCS +0.34 g/kg, though at 10 m against 2 m), sea surface (+0.55 K) and wind (−0.67 m s⁻¹).
+
+**2. The state** (year, band)
+
+| | step 0 | step 1 | ERA5 | NOCS |
+|---|---|---|---|---|
+| sea − air at 2 m / 10 m, K | −0.36 / −0.44 | −0.38 / −0.42 | +0.64 / – | – / +0.82 |
+| air at 2 m (NOCS 10 m), K | 281.47 | 281.48 | 280.31 | 280.68 |
+| sea surface, K | 281.10 | 281.10 | 280.95 | 281.49 |
+| humidity at 2 m (NOCS 10 m), g/kg | 5.26 | 5.01 | 5.27 | 5.61 |
+| wind at 10 m, m s⁻¹ | 9.66 | 9.61 | 10.05 | 9.38 |
+| stable air, share of the time | 0.60 | 0.58 | 0.34 | – |
+
+- The warm bias at 2 m is there in every month: +0.9 to +1.1 K at step 0, +0.5 to +1.2 K at step 1; by band +0.7 to +1.2 K. The range of years 2–6 is 0.07 K.
+- **The prescribed sea surface** is not a cause against ERA5 (the model's sea is 0.16 K warmer there), "a part" against NOCS (0.39 K colder).
+
+**3. Parts of the gap** (reference − model, W m⁻², against NOCS / ERA5)
+
+| | temperature | humidity | wind | exchange coefficient | rest, model side | rest, reference side |
+|---|---|---|---|---|---|---|
+| sensible, step 0 (+27.5 / +26.7) | **+20.1 / +19.8** | 0 / 0 | 0 / 0 | +5.0 / +5.3 | +1.2 | +1.1 / +0.6 |
+| sensible, step 1 (+20.8 / +20.1) | **+16.5 / +16.1** | 0 / 0 | 0 / 0 | +1.9 / +1.6 | +0.7 | +1.6 / +1.6 |
+| latent, step 0 (−40.3 / −28.5) | +0.7 / 0 | −21.1 / −6.5 | −3.8 / +1.1 | −12.3 / −18.1 | −4.9 | +1.2 / −0.1 |
+| latent, step 1 (−30.1 / −18.3) | +1.2 / +0.7 | **−26.4 / −15.6** | −3.1 / +0.8 | +2.0 / +1.2 | −3.5 | −0.2 / −2.0 |
+
+- Verdicts: sensible: temperature is the main cause at both steps (73 to 81 %). Latent: at step 0 coefficient and humidity contribute; at step 1 humidity is the main cause (85 to 88 %) and the coefficient is not one any more.
+- *Humidity against ERA5 at step 0* is not dry air: the 2 m humidity is equal (5.26 and 5.27). The larger difference to the sea comes from the slightly warmer sea and the lower air pressure (below). At step 1 the air is also drier, by 0.26 g/kg.
+- The small rests are partly sums that cancel: for ERA5's sensible heat, weather +2.6 and +3.5, its own formula −1.8.
+
+**4. Where in height, and what goes with it**
+- By the plan's rule "both stay open". The rule did not foresee what is there: **the difference changes sign.** Against ERA5 at equal pressure: +1.0 K at 2 m, +1.45 at 60 m, +1.6 at 925 hPa, **−0.9 at 850, −2.9 at 700, −3.3 at 500 hPa** (step 0; step 1 the same within 0.3). NCEP R1 has the same signs from 925 hPa up (+0.9, −1.7, −2.5, −2.8).
+- Kind of weather: the sea is colder than the air for 66 % of the time (step 1: 63 %) against 37 % in ERA5: too many warm spells, both steps. Too few cold outbreaks (sea more than 2 K warmer) at step 0 only: 11 % against 19 %; step 1 15 %.
+- **Added after the report was read, not in the plan** (`after`):
+  - At equal heights above the sea the same picture: +1.4 K at 100 m, +1.1 at 500 m, −0.4 at 1000 m, −1.8 at 1500 m, −2.9 at 2000 m.
+  - **The model's boundary-layer mixing carries heat down**: 54 W m⁻² through about 900 hPa at step 0 (38 in summer, 70 in winter), 50 at step 1. It warms the lowest three levels by 3.0 K/day and cools the layers near 780 and 690 hPa by 2.4 and 1.7 K/day. The sea takes 18 (12) of it; radiation, cold air flowing in and vertical motion use up the rest.
+  - Its mixed layer is 2.1 km deep on the mean, ERA5's 1.0 km. The two are defined differently (critical Richardson number 1 in the model, Frierson et al. 2006), so the factor is not a measure of the error.
+  - Surface pressure over this sea is 12 hPa lower than ERA5's (993 against 1005). This is not a local fault: the global mean is 975 against 986 hPa, lower in every latitude belt. The model's air has 1 % less mass (the case file starts from `surface_pressure` = 1000 hPa); at the same temperature that raises the saturation humidity of the sea by about 1 % (0.08 g/kg here).
+- Budget and bias from month to month (48 band–months, which are not independent): in the lowest levels only radiation (r −0.8) and drying by convection (+0.7 to +0.8) go clearly with the bias; mixing does not (0.0 and −0.2). So the budget's variation in time does not confirm the candidate below.
+
+**Candidates, none shown to be a cause**
+1. *Too deep mixing in stable, windy air*, which stirs potentially warmer air down from above 1 km. For it: warm below and cold above, all year; the heat flux above; the known dry air. Against it: no link from month to month.
+2. *Too few cold outbreaks from the south, too many warm spells*, tied to the wind field. For it: the shares above.
+3. *Too cold air above 1 km for another reason* (radiation, clouds). It would not warm the lowest layer by itself.
+A run with one thing changed would tell them apart; that is not part of this question. Saved T21 runs with a smaller critical Richardson number exist (`out/p4/q13res`, `docs/tuning.md`, 2026-11-26) and could be read first; not done.
+
+**Certain:** sign and rough size of the sensible gap; temperature as its main part; the bias in all months, warm below and cold above, against two reanalyses. **Uncertain:** size of the latent gap (12 W m⁻² between the references); the values between 2 m and 925 hPa, where the open ERA5 copy has few levels. **A guess:** every "why" of the warm air.
+**Limits:** one model year per step; references of other years; ERA5's hours are 360 samples (they match its climatology to 0.03 K and 0.3 W m⁻²). Not opened: Bharti et al. (2019), Berry & Kent (2009, 2011).
+
+**In plain words.** South of 40° S the ships, a buoy and the weather archive agree: the sea warms the air. In the model the air warms the sea. The new sea formula made that smaller, but it could not cure it, because the model's air just above the water is one degree too warm. Higher up, above about a kilometre, the model's air is two to three degrees too cold. It looks as if the model stirs the air too deeply and brings warmth down from above, but this reading cannot prove it.
+
 ## Open questions for the owner
 
 **Cloud-water limit, blind proposal (2026-12-24, `cloud-water-limit`; plan `docs/plans/cloud-water-limit.md`):**

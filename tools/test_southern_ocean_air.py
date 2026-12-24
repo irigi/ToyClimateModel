@@ -95,6 +95,13 @@ def test_laws_and_signs():
     p.unlink()
 
 
+def test_after():
+    mass, heat = np.array([1000.0, 500.0]), np.array([-1e-5, 1e-5])  # top layer first; the sea gives 2 W m-2
+    assert np.allclose(so.flux_up(2.0, heat, mass), [2 + so.CP * (0.01 - 0.005), 2 - so.CP * 0.005])
+    z = so.heights(np.full(3, 280.0), np.zeros(3), np.array([95000.0, 90000, 80000]), 1e5)
+    assert np.allclose(z, so.RD * 280 / so.G * np.log(1e5 / np.array([95000.0, 90000, 80000])))
+
+
 def test_profile():
     ps, sst = np.full((12, 64, 128), 1e5), np.full((12, 64, 128), 280.0)
     level = np.array([70000.0, 85000, 92500, 100000])

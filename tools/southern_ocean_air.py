@@ -8,6 +8,7 @@ published data only.
     $P tools/southern_ocean_air.py means STEP K N # the model's hourly air, STEP 0 (control year) or 1 (sea year)
     $P tools/southern_ocean_air.py split STEP K N # the flux gap taken apart; needs hours and means
     $P tools/southern_ocean_air.py report
+    $P tools/southern_ocean_air.py after          # not in the plan, written after the report was read: heights and mixing
 
 Fluxes are positive upward everywhere. "dt" is sea minus air temperature, "dq" is saturation at the sea (times 0.98) minus the
 air's humidity. Results under out/southern-ocean-air/ (not committed). ERA5: Hersbach et al. (2020), Copernicus licence.
@@ -129,11 +130,14 @@ def load(url):
             time.sleep(5 * (attempt + 1))
 
 
-def fetch():
+SURFACE = {"sst": "sea_surface_temperature", "ice": "sea_ice_cover", "t2": "2m_temperature", "u10": "10m_wind_speed", "h": "mean_surface_sensible_heat_flux"}
+
+
+def fetch(names=None, out="era5_surface.npz"):
     """Monthly means of the 1.5 degree climatology, on its own grid; read as tools/era5_sea_air.py does."""
     import numcodecs.blosc as blosc
 
-    names = {"sst": "sea_surface_temperature", "ice": "sea_ice_cover", "t2": "2m_temperature", "u10": "10m_wind_speed", "h": "mean_surface_sensible_heat_flux"}
+    names = names or SURFACE
     mon = np.repeat(np.arange(12), [31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31])
     meta = json.loads(load(f"{WB2}/.zmetadata"))["metadata"]
     lat, lon = (np.frombuffer(blosc.decompress(load(f"{WB2}/{n}/0")), "<f8") for n in ("latitude", "longitude"))
@@ -150,9 +154,10 @@ def fetch():
                         cnt[mon[30 * d + i]] += 1
         res[key] = (acc / cnt[:, None, None]).astype(np.float32)
         print(key, "done", flush=True)
-    res["h"] = -res["h"]
+    if "h" in res:
+        res["h"] = -res["h"]
     OUT.mkdir(parents=True, exist_ok=True)
-    np.savez_compressed(OUT / "era5_surface.npz", **res)
+    np.savez_compressed(OUT / out, **res)
 
 
 HOURS = ["sst", "t2", "dt", "q2", "dq", "u10", "h", "e", "h_law", "e_law", "stable", "v10", "vt"] + [f"bin{i}" for i in range(5)]
@@ -552,5 +557,67 @@ def report():
     (OUT / "verdicts.json").write_text(json.dumps(log, indent=1))
 
 
+def flux_up(shf, heating, mass):
+    """Heat carried upward by the mixing through the top of every layer [W m-2], from the flux of the surface and the heating
+    [K/s] and mass [kg/m2] of the layers, top layer first."""
+    return shf - np.cumsum((CP * heating * mass)[::-1], axis=0)[::-1]
+
+
+def heights(t, q, p, p0):
+    """Height above the sea [m] of the pressures p (ground first, falling) from the layer means of virtual temperature."""
+    tv = t * (1 + 0.608 * q)
+    lnp = np.log(np.append(p0, p))
+    tm = np.append(tv[0], (tv[1:] + tv[:-1]) / 2)
+    return np.cumsum(RD / G * tm * (lnp[:-1] - lnp[1:]))
+
+
+def after():
+    e = era5()
+    out = []
+    if not (OUT / "era5_blh.npz").exists():
+        fetch({"blh": "boundary_layer_height"}, "era5_blh.npz")
+    y = np.load(OUT / "era5_blh.npz")
+    blh = bilinear(y["blh"].astype(float), y["lat"], y["lon"], ls.LAT, ls.LON)
+
+    def p(*a):
+        print(*a)
+        out.append(" ".join(str(x) for x in a))
+    for s in STEP:
+        r = ls.Run(STEP[s])
+        m = shs.classes(r.name)["sea"] & np.isfinite(e["sst"])
+        B = lambda x, *a: band(x, m, *a)  # noqa: E731, B023
+        b = wb.Budget(STEP[s])
+        sig, ds = np.array(b.v["sigma"]), np.diff(b.v["sigma_half"])
+        ps, sst = r.get("ps"), r.get("tos")
+        p(f"step {s}: surface pressure {B(ps) / 100:.1f} hPa, ERA5 {B(e['ps']) / 100:.1f}; sea level {B(r.get('psl')) / 100:.1f}")
+        p(f"  height of the mixed layer, m (defined differently in the two): model {B(r.get('pblh')):.0f}, ERA5 {B(blh):.0f}; months, model "
+          + " ".join(f"{band(r.get('pblh'), m, months=[i]):.0f}" for i in range(12)) + "; ERA5 " + " ".join(f"{band(blh, m, months=[i]):.0f}" for i in range(12)))
+        mix, up = np.zeros((26, 12, 64, 128)), np.zeros((26, 12, 64, 128))
+        for mo, _, get in b.each():
+            mix[:, mo] = wb.group(b.h["terms"], get("heat_terms"), wb.HGROUP)["boundary layer mixing"]
+            up[:, mo] = flux_up(r.get("shf")[mo], mix[:, mo], ds[:, None, None] * ps[mo] / G)
+        # temperature minus sea at equal heights above the sea, band and year mean of columns
+        z_ = [100.0, 300, 500, 750, 1000, 1500, 2000, 3000]
+        dt = {k: np.full((len(z_), 12, 64, 128), np.nan) for k in ("model", "ERA5")}
+        t, q = r.get("t"), r.get("q")
+        for mo, j, i in zip(*np.where(m & BAND[:, None])):
+            pp = (sig * ps[mo, j, i])[::-1]
+            zz = heights(t[mo, ::-1, j, i], q[mo, ::-1, j, i], pp, ps[mo, j, i])
+            dt["model"][:, mo, j, i] = np.interp(z_, zz, t[mo, ::-1, j, i]) - sst[mo, j, i]
+            p0 = e["ps"][mo, j, i]
+            ok = e["level"][::-1] < p0 - 1500
+            pp, tt, qq = (x[::-1][ok] for x in (e["level"], e["t"][mo, :, j, i], e["q"][mo, :, j, i]))
+            zz = heights(tt, qq, pp, p0)
+            dt["ERA5"][:, mo, j, i] = np.interp(z_, np.append(2.0, zz), np.append(e["t2"][mo, j, i], tt)) - e["sst"][mo, j, i]
+        p("  height, m | air minus sea, model | ERA5 | difference")
+        for n, z in enumerate(z_):
+            p(f"  {z:6.0f} {B(dt['model'][n]):+7.2f} {B(dt['ERA5'][n]):+7.2f} {B(dt['model'][n] - dt['ERA5'][n]):+7.2f}")
+        p("  level, hPa | heating by mixing, K/day | heat carried up through the top of the layer, W m-2 (year; DJF; JJA)")
+        for k in range(25, 15, -1):
+            p(f"  {sig[k] * B(ps) / 100:6.0f} {86400 * B(mix[k]):+6.2f}   {B(up[k]):+6.1f} {band(up[k], m, months=[11, 0, 1]):+6.1f} {band(up[k], m, months=[5, 6, 7]):+6.1f}")
+        p(f"  left at the top of the column {B(up[0]):+.2f} W m-2 (0 if the mixing conserves heat); surface {B(r.get('shf')):+.1f}")
+    (OUT / "after.txt").write_text("\n".join(out) + "\n")
+
+
 if __name__ == "__main__":
-    {"fetch": fetch, "hours": hours, "means": means, "split": split, "report": report}[sys.argv[1]](*sys.argv[2:])
+    {"fetch": fetch, "hours": hours, "means": means, "split": split, "report": report, "after": after}[sys.argv[1]](*sys.argv[2:])
