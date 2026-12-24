@@ -1,0 +1,265 @@
+# Repair of the longwave in dry air and under more CO₂: proposal and pass rule
+
+Stage 1, line 1 (owner's decision of 2026-12-24, entry "(24)"). Written 2026-12-24 on branch `lw-dry-repair`, **before any form was
+built, fitted or compared with a reference**. Nothing in the model, a default, a criterion, SPEC.md or `docs/tuning.md` is changed.
+Paths are under `crates/toyclim-core/src/` unless they start with another folder.
+
+Marks: **[owner]** = one of the owner's four parts, the core of the rule. **[added]** = an addition (advisor or worker).
+
+## 1. What is wrong today
+
+The longwave has three gray terms: `window` (8–14 µm) and two pseudo-bands for everything else. Flux optical depth per p₀ of air
+(`physics/radiation/semigray.rs`):
+
+- rest, weak and strong: (p/p₀)ⁿ [a + b ln(1 + c q)] + d·L(CO₂); a = 0.53 and 7.84
+- window: (p/p₀)ⁿ [b_w q] + c_w q² (p/p₀) + d_w·L(CO₂)
+- L = ln(CO₂/360) with a curvature; it is almost 0 at 400 ppm
+
+Three faults follow from this form:
+
+1. The constants a absorb over **all** wavelengths outside 8–14 µm even in dry air. Real dry N₂ + CO₂ absorbs near 15 µm and, by
+   collisions of N₂, beyond about 25 µm.
+2. CO₂ has no place in the spectrum. At 400 ppm its own term is nearly nothing, at 800 ppm it is large through the whole column.
+3. Things are baked in that no key names: CO₂ at about 360 ppm, N₂–N₂, and CH₄ + N₂O of the reference (measured on the gate Earth:
+   −3.5 W m⁻² at the top, +1.5 at the ground).
+
+**Known from earlier work, and important here:** four fits of this form (questions 25–28) always traded the cooling of the high
+atmosphere against OLR and CO₂ forcing. "No weight resolves it" (question 28). In those fits the exponential CO₂ band
+(`lw_co2_strat`) went to its lower bound; but the constants a and d stayed free beside it and could do its work. It was never fitted
+to moist columns with them removed. In dry air alone, with a and d nearly removed (run R2), it matched the line-by-line fluxes at
+1 bar and 400 ppm (0.7 and 2.4 W m⁻² rms).
+
+**New finding, from the temperatures only (no fluxes computed).** Many columns today's constants were fitted to lie outside
+RRTMG's temperature tables (±30 K around its reference profile; `tools/lw_repair_columns.py`). Mean share of the mass inside:
+
+| T_s [K] | 250 | 260 | 270 | 280 | 290 | 300 | 310 |
+|---|---|---|---|---|---|---|---|
+| 0.3 bar | 0.94 | 0.94 | 0.49 | 0.28 | 0.15 | 0.08 | 0.05 |
+| 0.5 bar | 0.97 | 0.97 | 0.97 | 0.97 | 0.35 | 0.12 | 0.06 |
+| 1 bar | 0.23 | 0.23 | 0.58 | 0.98 | 0.98 | 0.98 | 0.66 |
+
+RRTMG extrapolates there. How large the error is, is **not known**. This is no coding error, but it means that for thin warm air and
+cold moist air RRTMG cannot be the reference by the settled rule. The line-by-line code has to carry these columns (section 3).
+
+## 2. The possible forms
+
+| | (a) refit the constants | (b) CO₂ band + N₂–N₂, water as today | (c1) few-band spectral scheme | (c2) k-distribution with simple scaling |
+|---|---|---|---|---|
+| source | our own form (after Geen et al. 2016) | Jeevanjee et al. (2021), eqs. 1–2; HITRAN N₂–N₂ | Williams (2026), "Simple Spectral Model", eqs. 1–9; HITRAN N₂–N₂ | Chou, Suarez, Liang & Yan (2001), NASA/TM-2001-104606 vol. 19 |
+| idea | as section 1 | the exponential CO₂ band replaces a and d; the water terms stay without a place in the spectrum | every term sits at a wavenumber; water and CO₂ fall off exponentially from their band centres | each band has a few absorption strengths with weights |
+| dry columns | **no** in general: a constant cannot be right with and without vapour | yes in form | yes in form | yes with N₂–N₂ added |
+| moist no worse | yes (it is the present form) | open: vapour and CO₂ overlap only by assumption | open: overlap is explicit, but water has 6 constants plus the continuum instead of 12 terms fitted straight to fluxes | likely; 1 % (mid-latitude summer) and 0.5 % (sub-arctic winter) of line-by-line in the report, with its table option |
+| CO₂ at the top | near 400–800 ppm only | yes in form (logarithm comes from the band's shape) | yes in form | yes |
+| CO₂ at the tropopause | **no** (fault 2) | yes in form, overlap doubtful | yes in form, overlap explicit | yes |
+| cooling above 50 hPa | **no**: four fits show the trade | partly; needs a floor p_D of the broadening | partly; the same floor | above 10 hPa in height **no** with the simple scaling (the report says so and uses tables there) |
+| constants fitted by us | 16 | 11 | 14 (starting from published values) | 0–6; about 120 transcribed |
+| longwave terms solved | 3 | 7 | 14 | 25–40, more where gases overlap |
+| cost per step, estimate | 1 | × 1.3 | × 1.8 | × 3 or more |
+| pressure 0.1–10 bar | poor above 1 bar (OLR rms 11 at 2 bar, 19 at 3) | by p-scaling, untested | by p-scaling, untested | made for ≤ 1 bar; by p-scaling, untested |
+| CO₂ 0 to ≥ 10 % | 100–10 000 ppm; below 100 a patch | from 0 (no CO₂ = no band); at ≥ 1 % the weak bands near 10 µm are missing | the same, with one weak-band term; ≥ 1 % needs CO₂–CO₂ collisions | weak CO₂ bands included; made near 350 ppm |
+| 150–320 K | no temperature dependence | must be added | must be added (Williams leaves it out for lines); form of Chou eq. 4.2 | yes, eq. 4.2 (their fits: 150–350 K for emission) |
+| other main gas | no | N₂ only; O₂ and argon counted as N₂; no H₂ | the same | the same |
+
+**Cost.** From records: with 3, 5 and 8 longwave terms the radiation took 29.7, 37.1 and 48.3 % of a T42 step, so each term adds
+about 0.10 of the non-radiation time. 14 terms: 2.5 against 1.4, i.e. × 1.8 per step. Those shares come from a busy machine and an
+older shortwave; it is an estimate, not a measurement. The existing key `interval` (radiation every hour) would more than undo it, but
+that is another change and not part of this repair.
+
+### Recommended: (c1), the few-band spectral scheme
+
+One key, `[radiation] lw_form = "semigray"` (default, unchanged) or `"few_band"`. For term i at wavenumber interval Δν_i:
+
+    τ_i,k = (D/1.66)·{ [κ_i^H2O·h(T)·(p/p_r) + κ_i^cont·(e/e_r)·exp(σ(T_r − T))]·q
+                     + κ_i^CO2·h_c(T)·(max(p, p_D)/p_r)·q_CO2 }·Δp/g + τ_i^N2N2 + τ_i^O3
+
+- κ^H2O(ν): flat to 200 cm⁻¹, exponential fall to 1000, rise to 1450, flat to 1700, fall to 2500 (Williams eq. 4); κ^cont two gray
+  values (eq. 6, 8); κ^CO2 = κ₀ exp(−|ν − 667|/l) on 500–850 cm⁻¹ (eq. 5, 9). Starting values: Williams, Table 1.
+- Emission of term i: the exact Planck integral over Δν_i. So "no absorber" means exactly the ground's emission.
+- 14 terms: 10–200, 200–350, 350–500; five over 500–850 (centre, inner and outer on each side); 850–980, 980–1080, 1080–1250;
+  1250–1450, 1450–1700, 1700–3000 cm⁻¹. The 980–1080 term is where ozone acts, as the existing `lw_ozone_band` has it.
+- **Three things are added to Williams' form,** each with its reason:
+  1. *N₂–N₂* from HITRAN, averaged over each interval, tabulated in temperature, ∝ density × mass. **No fitted constant.**
+  2. *Temperature dependence* h(T) = 1 + α(T−T_r) + β(T−T_r)² (Chou eq. 4.2), starting from their Table 3: the owner's range
+     reaches 150 K, and Williams' form leaves this out.
+  3. *Floor p_D* of the pressure broadening (as in `lw_co2_strat`), because lines stop narrowing where molecular motion sets their width.
+- Fitted: κ_rot, κ_vr, l_rot, l_vr1, l_vr2, κ_cont1, κ_cont2, κ₀, l, a weak CO₂ term near 10 µm, two temperature factors, p_D, and σ: 14.
+  The widths and strengths must stay within a factor of 2 of the published or line-by-line value; a constant at a bound counts as a
+  finding and is reported.
+- **Stays as it is:** the shortwave, the solver, the cloud and aerosol optics (gray in the longwave), the conservation arithmetic, all
+  old keys. Old longwave constants are ignored under the new key; setting both is refused.
+- **Numbers from Earth data:** none. All are properties of the gases. Line widths are those in air; with another main gas they are
+  wrong by a factor that is not known here. On another planet pressure, gravity and CO₂ enter explicitly.
+
+**Why not (b):** cheapest, but in moist air it keeps water terms with no place in the spectrum, which is where parts 2 and 3 are decided.
+**Why not (c2) first:** most accurate, but several times the cost and close to the paused table scheme.
+
+### Fallback: (c2-small)
+The same 14 intervals, but in the intervals that fail, two or three strengths instead of one, with weights **computed from the
+line-by-line spectra**, not fitted to fluxes, and Chou's scaling. At most 24 terms. No tables in pressure and temperature. If this
+fails too, what remains is the correlated-k scheme of `docs/plans/paused/co2-atmospheres.md`; that needs the owner's word.
+
+## 3. Reference columns (fixed now)
+
+`tools/lw_repair_columns.py` makes them; it computes no radiation. The same seeds give the same columns.
+
+| set | use | columns | how | SHA-256 (first 16) |
+|---|---|---|---|---|
+| `fit` | the fit only | 104 | fixed grid: 0.3, 1, 3 bar; ground 160–320 K; one-temperature, dry adiabats, cold-ground nights, moist; cold and warm tops | 79740d5093ebfa61 |
+| `held` | judging only | 336 | drawn at random, seed 20261224; 240 in 0.3–3 bar, 48 in 0.1–0.3 and 48 in 3–10 bar; gravity 3–25 m s⁻² | 7d16244fc23afac6 |
+| `earth` | judging only | 160 | saved gate-Earth columns, 20 per vapour bin, seed 20261225; not the 12 snapshots measured on 23 December | 01802d47860fff03 |
+| `limit` | addition (f) | 10 | saturated air, 1 bar, ground 280–325 K | 199ab65be86e7ad4 |
+
+- **CO₂ [ppm]:** fit 0, 100, 400, 1600, 10 000. Judged 0, 200, 400, 800, 1600, 3200. Reported 1, 3, 10 %.
+- **No column from an exoplanet benchmark.** THAI Ben 1's own columns are in no set; they are read once, at the very end, and only reported.
+- The gate-Earth columns come from a run with today's longwave. They serve as air, not as truth.
+- Columns with q > 0.1 are left out: the model stops there (SPEC.md P-5).
+
+**Domains** by vapour path w [kg m⁻²] and mass share s inside RRTMG's tables:
+
+| domain | columns in 0.3–3 bar (held / earth) | reference | its error |
+|---|---|---|---|
+| dry, w < 0.01 | 111 / 0 | line-by-line | 2 W m⁻² OLR, 5 down (settled) |
+| moist, w ≥ 3, s ≥ 0.9, p_s ≤ 1.05 bar | 9 / 83 | RRTMG | mean difference to line-by-line, to be measured on the same columns |
+| moist, the others | 67 / 7 | line-by-line | the same difference, at least 3 and 5 |
+| between, 0.01 ≤ w < 3 | 53 / 70 | both (line-by-line alone where s < 0.9) | their disagreement (settled) |
+
+The third row is **not covered by the settled references**; it is my proposal and question 242.
+
+**Gases of the reference:** N₂, CO₂, H₂O only (question 242). Today's scheme was fitted to a reference with CH₄ + N₂O. To be fair to it, it is
+judged against RRTMG **with** them, the new one **without**. So the new one does not win by a change of gases.
+
+**The tropopause** (one half level per column, the same for ours and the reference): in made-up columns the level where the
+constructed cap begins; in Earth columns the WMO rule (2 K/km, held for 2 km), searched above half the surface pressure. Here it
+gives 78–223 hPa, median 172. Columns without one (one temperature; cap never reached) do not count for the tropopause.
+
+**Forcing** = increase of the net downward longwave when only CO₂ changes; temperature, vapour and ground fixed ("instantaneous"). It is
+not the forcing after the stratosphere has adjusted, and may not be quoted as that.
+
+## 4. The pass rule
+
+Judged on `held` + `earth`, required range **0.3–3 bar, 150–320 K, CO₂ 0–3200 ppm, q ≤ 0.1**. Error = ours − reference. "rms" over
+columns, each column once; dry and between columns at CO₂ 0, 400, 1600.
+
+**Part 1 [owner] — dry columns.**
+- OLR: rms ≤ 3, mean within ± 2, largest ≤ 8 W m⁻². One-temperature columns are left out here (their OLR is right by construction).
+- Down at the ground: rms ≤ 5, mean within ± 3, largest ≤ 12 W m⁻².
+- Both also separately for 0.3–1 and 1–3 bar and for each of the three CO₂ amounts, with rms ≤ 4 and ≤ 7.
+- *Between* columns [added]: distance to the nearer of the two references, rms ≤ 4 (OLR) and ≤ 6 (down).
+- For scale: today's scheme is off by 23.9 and 33.1 rms on the generic dry columns of run R2.
+
+**Part 2 [owner] — moist columns no worse than today, quantity by quantity.** 400 ppm. New rms ≤ today's rms + 0.2 W m⁻² (rounding) for:
+- (i) OLR; (ii) down at the ground; each on the `earth` and on the `held` moist columns separately;
+- (iii) the change of OLR for the whole column warmed by 1 K at fixed relative humidity, + 0.02 W m⁻² K⁻¹;
+- (iv) no vapour bin of the `earth` set (3–5, 5–10, 10–20, 20–40, > 40) may have a mean error larger than today's by more than 1 W m⁻².
+- Existing limits of SPEC.md P3 stay as they are: offline tests 2, 4 and 5, and 8 W m⁻² rms on the P3 columns, against the reference
+  as they define it.
+
+**Part 3 [owner] — CO₂ forcing, 400 → 800 and 400 → 1600 ppm.**
+- At the top: mean error within ± 0.5 (doubled) and ± 1.0 (quadrupled) W m⁻²; rms ≤ 0.7 and ≤ 1.4.
+- At the tropopause: the same limits.
+- Separately for the `earth` columns, dry `held` columns and moist `held` columns.
+- For scale: 4.3 against 3.4 at the top and 12.7 against 5.3 at the (older) fixed tropopause today; the two references differ by 0.35–0.38.
+
+**Part 4 [owner] — cooling above 50 hPa.** Reference line-by-line on the same layers, 400 ppm, all columns with at least 3 layers above 50 hPa.
+- rms over layers and columns ≤ 0.5 K/day;
+- in no layer group (< 5, 5–10, 10–20, 20–50 hPa) a mean error beyond ± 0.5 K/day;
+- where the reference's group mean cools by more than 0.5 K/day, ours is between 0.7 and 1.4 times it.
+- For scale: today's rms on Earth columns is 1.8 at 7 hPa and 2.7 at 14 hPa.
+
+**Additions [added]**
+
+| | what | limit |
+|---|---|---|
+| A (advisor a) | each absorber set to zero in turn: H₂O, CO₂, N₂–N₂, O₃. Effect = with − without, ours against line-by-line (O₃: RRTMG) | mean effect within 2 W m⁻² or 15 % (OLR), 4 or 15 % (down), the larger; O₃ only for `earth` columns |
+| A′ | what is still baked in | all absorbers zero: OLR = σT_s⁴ and nothing down, to 10⁻⁹ relative. Band by band no term without a named gas. CH₄ + N₂O: named as **missing**, with their size on the same columns |
+| B (b) | stated range | the required range above. A block outside it (0.1–0.3 bar; 3–10 bar; CO₂ 1, 3, 10 %) joins the range only if it meets parts 1, 3 and 4 by itself. Outside the stated range the scheme warns at the start, and once in the run when air leaves 150–320 K |
+| D (d) | heating by level below 50 hPa | mass-weighted rms per column, averaged: dry ≤ 0.3 K/day; moist no worse than today + 0.02 |
+| E (e) | 200 → 400 → 800 → 1600 → 3200 ppm, for a dry polar group (ground < 250 K, w < 2) and a moist tropical one (ground > 295 K, w > 30) | mean error within ± 0.7 W m⁻² per doubling, top and tropopause. Same air with the vapour taken out: where the reference's forcing changes by more than 0.5, ours must change with the same sign |
+| F (f) | moist limit, `limit` series | **judged 280–310 K:** each 5 K step of OLR within 3 W m⁻² of line-by-line. **Reported 310–325 K. Out of range above** (question 244) |
+| G (g) | limits that need no reference | see below |
+| H (h) | clouds' longwave effect before and after on the same clouds; time per step | reported only |
+
+**Conservation, limits and neutrality [added], all as unit tests, must hold exactly:**
+- heating summed over the column = difference of the net fluxes, to 10⁻⁹ W m⁻²; ground, top and air close to 10⁻⁶ (P3 test 1);
+- one temperature everywhere: OLR = σT⁴ (P3 test 3);
+- where the air never gets warmer with height, adding any absorber never raises OLR and never lowers the flux to the ground. (With an
+  inversion OLR may rise; there only the second half of the limit is tested, in one-temperature air.)
+- vapour × 1000: the flux to the ground is that of the lowest layer, to 10⁻³ relative, in every term that vapour reaches;
+- twice the gravity with twice the pressure step gives the same optical depth where broadening is held fixed;
+- key off: `scripts/regress` byte-identical; key on: no NaN for CO₂ = 0, q = 0, 100 K and 400 K.
+
+**Verdict**
+- **Passed:** all four owner's parts, A, A′, D, E, F and all exact tests.
+- **Any owner's part or exact test missed: FAILED.** No part makes up for another. Reported to the coordinator at once with all numbers.
+  The key stays off and does not go into an Earth run. What did pass is listed but is not called a pass.
+- **Only additions missed (A, A′, D, E, F): "owner's parts passed, additions not".** The key stays off; owner and coordinator decide.
+- **Undecided** is not a pass: where the reference's error is larger than a limit, that row is reported "cannot be judged" and named.
+- No limit, weight group or column is changed after the first fit. An error in a tool may be repaired; that is disclosed, and all is rescored.
+
+**Number of tries.** At most **3 fit rounds** for (c1): one round = weights and bounds written and committed, then one fit, looked at on `fit`
+only. The best on `fit` is scored **once** on `held` + `earth`. If it fails, the fallback gets at most **2 rounds** and one scoring, on
+newly drawn `held` and `earth` sets (seeds + 100), since the first ones have been seen. Then it ends, passed or not. The earlier work needed
+three revisions of the weights and still failed; that is why the number is fixed.
+
+**Fit weights of round 1 (proposal):** residuals divided by 2 (OLR) and 4 (down) W m⁻², 0.4 per doubling (forcing, top and
+tropopause), 0.4 K/day (above 50 hPa) and 0.3 K/day (below); each of the groups dry / between / moist counts the same.
+
+## 5. What the reference codes must compute, and the cost
+
+Timed today, one thread: line-by-line 1.0 s (dry code) and 1.6 s (moist code) per column of 26 layers, 0.8 GB; RRTMG in batches is negligible.
+Making today's moist tables took about 4 minutes per gas. (Two columns only; the fluxes were not compared with any scheme of ours.)
+
+1. **Repairs of the line-by-line code, before it is used as reference:** water's self-broadening; 2200–3000 cm⁻¹; pressures 0.5 hPa–10 bar
+   (today 2–1080 hPa) and 130–350 K (today 150–325); a finer grid in 500–850 cm⁻¹ for thin air, where today's 0.0025 cm⁻¹ is coarser
+   than the lines; CO₂–CO₂ collisions (HITRAN 2024) and CO₂ self-broadening for ≥ 1 %. About 20–30 minutes per gas on 4 threads, about 5 GB of tables.
+2. **Checks of its error:** against RRTMG inside the tables; wings cut at 25 cm⁻¹ or not; halved grid; doubled layers. If the known gap of
+   5–8 W m⁻² at the ground in moist air stays, it is stated as the error.
+3. **Columns:** 104 × 5 + 336 × 6 + 160 × 6 ≈ 3500, plus gases removed, warmed copies, the finer grid and extensions: about 7000 at 2–4 s = 4–8 h
+   of one core, **1–2 h on 4 threads**.
+
+## 6. What I expect to fail
+
+1. **Part 4 above 10 hPa: likeliest.** One strength per interval misses the line centres that cool the thinnest air. Chou et al. say so for
+   linear pressure scaling below 10 hPa of pressure; the floor p_D is a makeshift.
+2. **Part 2 (ii), down at the ground for 3–20 kg m⁻²: about even.** Today's 16 constants were fitted straight to such fluxes; the new ones are
+   tied to spectra, and Williams names too little water absorption at the window's edge.
+3. **Part 3 at the tropopause in moist tropical air: possible.** It depends on the overlap of vapour with the wings of the CO₂ band.
+4. **3 bar, part 1:** broadening linear in pressure, with wings cut off, may be too strong.
+5. Expected to pass: part 1 at 0.3–1 bar, part 3 at the top, A′ and the exact tests.
+
+**After a pass, not judged here:** SPEC.md P3 criterion 3 (column climate 283–293 K, doubling 1.5–4.5 K) failed with earlier longwave sets at
+295 K. It needs a column run and belongs before any decision to switch on. Without CH₄ + N₂O the new scheme lets about 3.5 W m⁻² more
+out on Earth than one that has them; that is right for a planet without these gases and a **known gap** for Earth.
+
+## 7. The advisor's points
+
+| point | taken? | why |
+|---|---|---|
+| a separable absorbers | yes: A, A′ | CH₄ + N₂O are taken **out** and named as missing. Whether they get a term of their own is question 242 |
+| b stated range | yes, with a smaller required part | 0.3–3 bar must pass. 0.1 and 10 bar are computed and join only on their own merit: at 10 bar the reference's own error is not known yet. All cases in the repository lie in 0.3–3 bar and 0–800 ppm |
+| c fit and held-out split | yes | section 3, with checksums |
+| d heating by level | yes | part 4 and D |
+| e several doublings | yes, with one change | "smaller in moist air" holds for the **same** air with and without vapour. A dry polar column has a small forcing because its ground is cold, so the two columns are not compared with each other |
+| f moist limit | judged to 310 K, reported to 325, out of range above | the model stops at q > 0.1, reached near 325 K at 1 bar, and SPEC.md P-5 excludes the runaway. Published codes differ by 10 W m⁻² at 300 K, 17 at 320 and 25 at 360 K, and those that level out do so at 287, 292 and 301 W m⁻² (Yang et al. 2016). A limit near 340 K would test the choice of continuum, not our form |
+| g limits without a reference | yes, exact tests | monotony only without inversions: a warm layer over cold ground can raise OLR |
+| h reported | yes | |
+
+*Today's scheme at the moist limit, from its form only (not computed):* the window closes as q², so it saturates. In the other two terms the optical
+depth grows only as ln(1 + c q), while a ceiling needs it to depend on the temperature of the air alone, which means growing with the
+vapour itself. So I expect OLR to keep rising beyond the ceiling. The few-band form has optical depth ∝ q and can level out; how high is open.
+
+## 8. Sources
+
+| source | opened | used for |
+|---|---|---|
+| Williams (2026), JAMES, doi:10.1029/2025MS005405; read as arXiv 2508.09353v1 (2025) | yes, text and appendix | form (c1), Table 1. The printed version was not compared. Its Fortran code is written for Isca and was **not** opened (GPL rule) |
+| Jeevanjee, Seeley, Paynter & Fueglistaler (2021), J. Climate 34, 9463 | yes (author's site), searched; the equations as already transcribed in the code | CO₂ band |
+| Chou, Suarez, Liang & Yan (2001), NASA/TM-2001-104606 vol. 19 | yes, scan; sections 4–5, Tables 1, 3, 4, 10, results. Its numbers must be read again from the page images before use (poor text layer) | (c2), temperature factor |
+| Yang et al. (2016), ApJ, arXiv 1809.01397 | yes, longwave section | moist limit |
+| Hogan & Matricardi (2022), JAMES, doi:10.1029/2022MS003033 | yes, searched | ecCKD (16–32 terms, tables, Apache-2.0 by ECMWF's page): stronger than needed, needs tables; not proposed |
+| Jeevanjee & Fueglistaler (2020), J. Atmos. Sci. 77, 479 | fetched, not read | – |
+| Geen, Czaja & Haigh (2016), GRL 43, 8314 | not opened (as before) | – |
+| Goldblatt et al. (2013), Nature Geoscience, doi:10.1038/ngeo1892 | **not opened**; no open copy found on arXiv. The limits come from Yang et al. | – |
+| HITRAN lines, N₂–N₂ 2021, CO₂–CO₂ 2024 (listed, not yet downloaded), MT_CKD 4.3 | in use | reference |
+
+No GPL source was opened. PDFs are in `ToyClimateModel/out/papers` (git-ignored).

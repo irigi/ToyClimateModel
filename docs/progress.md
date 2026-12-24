@@ -11740,6 +11740,23 @@ Code review of the combined branch `p7-measurements-1224` found two errors in th
 
 **Merge order, 2026-12-24 (coordinator):** #157 (`p7-measurements-1224`, head 099ac38): records, figures, cases and tools of the night's three measurements; no model code, default, criterion, SPEC.md or `docs/tuning.md`; all headings and questions of the three branches and main found again; GitHub's checks green. Merge commit, branch kept.
 
+## 2026-12-24 (lw-dry-repair) — Repair of the longwave in dry air and under more CO₂: proposal and pass rule (stage 1, line 1; branch `lw-dry-repair`, questions 242–246) — CHECKPOINT
+
+Owner's decision of 2026-12-24, entry "(24)". Full text: [plans/lw-dry-repair.md](plans/lw-dry-repair.md). **Nothing was built, fitted or compared with a reference; no model run; no default, criterion, SPEC.md or `docs/tuning.md` change.**
+
+- **Proposed form:** a few-band spectral scheme behind a new key, off by default: 14 gray terms that each sit at a place in the spectrum, after Williams (2026, JAMES), with N₂–N₂ collisions from HITRAN (no fitted constant), a temperature factor and a floor of the line broadening. 14 fitted constants (16 today). Fallback: two or three strengths per interval, weights from line-by-line spectra.
+  A refit of the present constants cannot meet the rule by its form.
+- **Estimated cost:** about 1.8 × the time per step (from old records, not measured).
+- **Columns, fixed and committed** (`tools/lw_repair_columns.py`): 104 to fit; 336 made-up and 160 saved Earth columns only to judge; 10 for the moist limit. None from an exoplanet benchmark.
+- **Pass rule:** the owner's four parts, each with numbers; additions marked as such (each gas taken out in turn, stated range, heating by level, CO₂ from 200 to 3200 ppm, moist limit, exact limits). At most 3 fit rounds and one judging, then the fallback with 2 rounds and new judging columns. One owner's part missed = failed.
+- **Measured (temperatures only):** many columns today's constants were fitted to lie outside RRTMG's temperature tables. Mean share of the air inside them at T_s 290 K: 0.15 at 0.3 bar, 0.35 at 0.5 bar, 0.98 at 1 bar; at 250 K and 1 bar 0.23. Of the 40 made-up moist judging columns up to 1.05 bar, 9 have at least 90 % inside; of the 90 Earth ones 83. The size of the error is not known. No coding error.
+- **Timed:** 1.0 s (dry) and 1.6 s (moist) per line-by-line column on one thread. About 7000 needed: 1–2 h on 4 threads, after repairs of the line-by-line code.
+- **Expected to fail, if anything:** the cooling of the thinnest air (above 10 hPa); about even: the flux to the ground in air with little vapour, no worse than today.
+- **Not opened:** Goldblatt et al. (2013); Geen et al. (2016).
+
+*In plain words.* Our formula for heat radiation treats air like tinted glass with three shades. Real air is clear in some colours of heat light and opaque in others, and each gas has its own colours. We propose a formula in which every gas gets its own place, so that a gas that is absent no longer leaves a trace. We have written down, before trying it, which test atmospheres it must match and how closely, and how often we may try.
+We also found that the reference used for the old formula was itself stretched beyond its tables for thin warm air and for cold air, so a more exact calculation must replace it there.
+
 ## Open questions for the owner
 
 **For the owner's decision of 26 December (coordinator, 2026-12-24; nothing of it is started):**
@@ -11771,6 +11788,13 @@ Latest ruling each; history in [open-questions.md](progress/open-questions.md), 
     | `tools/dry_rain.py:348–353` (rain by local hour) | entry with "largest at 2 h local … 19 h" | these hours are about 1 h too late; amounts unchanged |
     | `tools/scorecard.py:429` (days cut at 00 UTC, no local hour) | diurnal range Sahara and tropical Pacific | the slip only moves the cut by about 1 h; not computed; the limits are wide (10–22 and 1.5 K) |
     Not affected: `tools/tilt_budget.py` and the Rust code (own orbit); the viewer (`godot/`), which shows no local hour. Observed series (ISD) are right as they are. **Proposed: repair `dtr_causes.py` and `step9_stations.py` with the shared function before their numbers are used again, and mark the entry of 2026-12-21; leave the rest.**
+
+242. **Longwave repair: which reference, with which gases?** (for the coordinator; plan `docs/plans/lw-dry-repair.md`, section 3.) (i) For moist columns outside RRTMG's temperature tables the settled references say nothing. **Proposed: line-by-line, after its water lines are completed; its error is its difference to RRTMG inside the tables, at least 3 (OLR) and 5 W m⁻² (ground).**
+     (ii) CH₄ and N₂O are hidden in today's constants (about 3.5 W m⁻² of OLR on Earth). **Proposed: leave them out of the new scheme and name them as missing on Earth;** a term of their own would be a later step. The other way (keep them hidden) repeats the fault for planets without them.
+243. **Longwave repair: may the form be the few-band scheme, at about 1.8 times the cost per step?** (coordinator; the plan's section 2.) SPEC.md §9.4.1 names the window-and-rest form; the new one would be an option beside it, off by default, so **a line in SPEC.md needs the owner's word, as for the heat over the sea.** Cheaper: a CO₂ band beside today's water terms (about 1.3 times), which I expect to fail in moist air. **Proposed: the few-band scheme.** Nothing needs the paused table scheme.
+244. **Longwave repair: the moist limit near a runaway greenhouse: judged, reported, or out of range?** (coordinator.) **Proposed: judged from 280 to 310 K, reported to 325 K, out of the stated range above.** The model stops at 0.1 kg/kg of vapour (about 325 K at 1 bar), SPEC.md P-5 excludes the runaway, and published codes differ by 17 W m⁻² at 320 K.
+245. **Longwave repair: the range that must pass** (coordinator). **Proposed: 0.3–3 bar, 150–320 K, CO₂ 0–3200 ppm;** 0.1 bar, 10 bar and 1–10 % CO₂ are computed and join only if they pass by themselves; the scheme warns outside. SPEC.md P-5 reads 0.1–10 bar and 1 % CO₂ and is not changed; the scheme's own range may turn out narrower than P-5.
+246. **Longwave repair: if the owner's four parts pass and an addition fails, may the repair go to its Earth year?** (owner and coordinator.) **Proposed: no automatic step;** the key stays off and the case is brought with its numbers.
 
 143. **Should convective rain evaporate as well?** (for the coordinator; entry "2026-12-22 — P7: evaporation of falling rain"). CAM 3.0 lets it evaporate with a smaller constant of its own. **Proposed: no, large-scale rain and snow only.** The simplified Betts–Miller scheme already takes the
     vapour for the layers it moistens from its own rain, so a second evaporation would count part of it twice; CAM's convective constant belongs to another convection scheme, and the report prints several values for it (0.2e-5 in the text, 1e-6 to 3e-6 in appendix C). In the driest class
