@@ -1,5 +1,5 @@
 # Diagnostic (P4 question 13, step 5; T21 copy of the T42 case, to separate resolution from fixed SST): check of the SBM shallow-convection variants against Frierson (2007,
-# J. Atmos. Sci. 64, 1959–1976, §3a–b, Table 1), read from the author's copy (atmos.uw.edu/~dargan/papers/f07b.pdf).
+# J. Atmos. Sci. 64, 1959–1976, §3a–b, Table 1), read from the author's copy (atmos.uw.edu/~dargan/papers/f07a.pdf).
 # The paper's setup, transcribed: Frierson, Held & Zurita-Gotor (2006) gray model, T42, 25 levels; slab mixed layer
 # of heat capacity 1e7 J K⁻¹ m⁻² (2.4 m of water), no ocean heat transport, no sea ice; no seasonal or diurnal cycle;
 # surface albedo 0.38; SW optical depth τ_S = 0.2 (p/p0)^4 (18 % absorbed); 1800 days, the last 1440 averaged;

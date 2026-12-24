@@ -115,6 +115,15 @@ pub fn resolve(cfg: &mut Config, config_path: &Path, data_root: Option<&Path>) -
             p,
         ));
     }
+    if let Some(p) = sc.land_forest.as_mut() {
+        slots.push((
+            Input {
+                key: "forest",
+                folder: false,
+            },
+            p,
+        ));
+    }
     if let Some(p) = sc
         .wind_ocean
         .as_mut()

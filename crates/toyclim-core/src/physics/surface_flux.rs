@@ -70,6 +70,16 @@ pub enum OceanScalarRoughness {
     Smooth,
 }
 
+/// The roughness of snow-covered land.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub enum SnowOnLand {
+    /// The land's own (the default).
+    #[default]
+    Land,
+    /// `z0_ice` on ground without trees ([`crate::surface::snow_roughness`]).
+    Smooth,
+}
+
 /// Surface-exchange knobs (SPEC.md §9.4.2, listed in docs/tuning.md).
 #[derive(Debug, Clone)]
 pub struct ExchangeParams {
@@ -81,7 +91,7 @@ pub struct ExchangeParams {
     pub z0_ocean_min: f64,
     /// Default land roughness \[m\] (0.1).
     pub z0_land: f64,
-    /// Sea-ice and snow roughness \[m\] (1e-3).
+    /// Sea-ice and snow roughness \[m\] (1e-3); snow on land only with `snow_on_land`.
     pub z0_ice: f64,
     /// z₀h / z₀m over land and ice (0.1).
     pub z0h_ratio: f64,
@@ -95,6 +105,8 @@ pub struct ExchangeParams {
     pub z0_ocean: Option<[f64; 2]>,
     /// Roughness of open water for heat and vapour (`ocean_scalar_roughness`).
     pub ocean_scalars: OceanScalarRoughness,
+    /// Roughness of snow-covered land (`snow_roughness`); acts through the land tile's z₀.
+    pub snow_on_land: SnowOnLand,
 }
 
 impl Default for ExchangeParams {
@@ -110,6 +122,7 @@ impl Default for ExchangeParams {
             gust_stable: 1.0,
             z0_ocean: None,
             ocean_scalars: OceanScalarRoughness::default(),
+            snow_on_land: SnowOnLand::default(),
         }
     }
 }

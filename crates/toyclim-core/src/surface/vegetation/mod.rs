@@ -361,10 +361,15 @@ impl Surface {
 
     /// Albedo \[visible, near-IR\] and roughness \[m\] of the land tile of point p for the snow
     /// albedo `snow_albedo` and the land snow fraction `fs` of [`Surface::land_cover`]. Without
-    /// vegetation: the bare-land albedo blended with snow, and `land_z0`.
+    /// vegetation: the bare-land albedo blended with snow, and `land_z0`. With
+    /// [`Surface::snow_roughness`] the snow smooths the ground without trees.
     pub fn land_albedo_z0(&self, p: usize, snow_albedo: Bands, fs: f64) -> (Bands, f64) {
         let Some(v) = &self.vegetation else {
-            return (blend(self.land_albedo[p], snow_albedo, fs), self.land_z0[p]);
+            let z0 = match &self.snow_roughness {
+                Some(r) => r.bare_land(p, self.land_z0[p], fs),
+                None => self.land_z0[p],
+            };
+            return (blend(self.land_albedo[p], snow_albedo, fs), z0);
         };
         let s = self.snow[p];
         let sg = s / (s + self.params.albedo.snow_cover_land);
@@ -377,6 +382,14 @@ impl Surface {
             s,
             self.params.rho_snow,
         );
-        (a, v.params.roughness(&c))
+        let z0 = v.params.roughness(&c);
+        let z0 = match &self.snow_roughness {
+            Some(r) => {
+                let open = [(c.grass, v.params.z0_grass), (c.bare, v.params.z0_bare)];
+                r.apply(z0, sg, &open)
+            }
+            None => z0,
+        };
+        (a, z0)
     }
 }

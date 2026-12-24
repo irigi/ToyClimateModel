@@ -35,6 +35,7 @@ pub mod ocean_transport;
 pub mod ocean_wind;
 pub mod prescribed;
 pub mod sea_ice;
+pub mod snow_roughness;
 pub mod soil;
 pub mod vegetation;
 
@@ -261,6 +262,8 @@ pub struct Surface {
     pub wind_ocean: Option<ocean_heat::WindOcean>,
     /// Prognostic vegetation of the land (PV, [`vegetation`]; None = off, as without PV).
     pub vegetation: Option<vegetation::Vegetation>,
+    /// Smooth snow on land without trees ([`snow_roughness`]; None = off).
+    pub snow_roughness: Option<snow_roughness::SnowRoughness>,
 }
 
 impl Surface {
@@ -281,6 +284,7 @@ impl Surface {
             ocean_grid: None,
             wind_ocean: None,
             vegetation: None,
+            snow_roughness: None,
             land_albedo: vec![params.albedo.land; n],
             params,
             land_fraction: z.clone(),
