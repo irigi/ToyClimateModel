@@ -12008,6 +12008,45 @@ one uses two kinds of satellites where both work, and lets the model be off by n
 by a factor of 2 fails there. This covers 16 % of the tropical sea and two thirds of the Southern Ocean belt. Where it
 rains, and for ice, only wide bounds are possible.
 
+## 2026-12-24 (ladder-sea) — The Earth ladder, step 1: prepared, not started (branch `ladder-sea`, worktree `tcm-wt-maps`)
+
+Sheet: `docs/plans/earth-ladder.md` (coordinator's branch, c8f2faf). No run of the year was made; it waits for the coordinator's go.
+
+**Case.** `cases/bench/ladder/gate_sea_t42.toml` = the control's `cases/bench/q141/gate_budget_t42.toml` plus `ocean_scalar_roughness = "smooth"`, length 2922 days, climatology and weather stream from day 2556.75, and the description. The resolved configuration of the smoke run beside the control year's `meta.json`: the key, the length and the description differ, nothing else.
+
+**Binary.** Commit 2f0b206c6131, `out/ladder/sea/bin/toyclim_ladder_sea`, sha256 7762c585cbe85353f8472ddbe8cae5781e60106a7c47842548a7638ff1e6c133. The model code is that of main after #161.
+- **Key off = the control:** three days from the gate's restart, the control's case. Every array, the diagnostics table and the restart are the same bytes as the control binary's three-day run (614 files; only the commit in `meta.json` and a new entry `end_day` in two budget headers differ, and one new map is written). Against the control year itself: 37 station files, 26 weather files and the three daily rows of the diagnostics table are the same.
+- **Key on:** two days, exit 0, the same kinds of files, no non-finite value except in the monthly maps of months the two days do not hold.
+
+**Scoring script** `tools/ladder_sheet.py`, self-test `tools/test_ladder_sheet.py`; ranges of years 2–6 in `docs/plans/earth-ladder-ranges.json`, computed before the run. Rain, evaporation, net balance and runoff come from running totals (rain of the globe: range 0.016 mm/day). The others come from 73 snapshots a year, so their ranges are rather too wide. The surface heat split, the net heat into the sea, the 35 stations, the 10 m state and the storms were never saved by single years: "range not known".
+- *Control against itself:* every change 0.
+- *Two years 7 of the same model* (viewer year and control): no finding, three rows "marginal" (cloud water, liquid, August snow). Of the rows without a range: latent heat of the open sea 0.5 W m⁻² apart, net heat into it 0.5, single 10° bands up to 11.5.
+- *The first rain form* (years 8–9): the numbers on record come back: heat budget 173.9, 72.5, 10.2, 90.2 W m⁻²; driest class 181 mm/yr; India 24.3 mm/day.
+
+**The coordinator's arithmetic for the net heat into the sea is right:** +11.7 W m⁻² over the open sea (+11.8 from the rounded numbers), +6.6 over the globe. By band: 60–40° S +10.6, 40–20° S +12.4, 20° S–20° N +11.0, 20–40° N +13.8, 40–60° N +14.1; least 0–10° N +7.5 and 60–50° S +6.2, most 10–20° N +17.2.
+
+**To know when reading:** the predicted net heat holds only the two turbulent fluxes; the real change also holds the radiation at the surface, which the clouds change (in the rain pair −5.2 of +0.2). The sheet prints that part beside r. The split of r moves the control's hourly air by the difference of the monthly means at the lowest level (about 60 m), not at 10 m; what is left over is named "rest" (−1.9 of −9.3 in the rain pair).
+
+**Two repairs of the scoring script during the run (review ordered by the coordinator).** Found while year 8 was being computed; nothing of `out/ladder/sea/years` had been opened, read or scored. Prediction, limits and ranges stay as they were.
+1. *The first half day of a window was lost.* The control's window starts on day 2191.5, its diagnostics table on day 2192.0; the script took that first row for the start and still divided by the whole year. The start now comes from the last row of the run it continues (the gate, day 2191.5). The script stops if that day is not the window's start, if the totals do not carry on, or if a day lies outside the table. The viewer year had the same fault; years 2–6 did not, so every range is unchanged. The two equal years lost the same half day, so their differences move by less than 0.0001.
+
+| every step | control, before | after | viewer year, before | after |
+|---|---|---|---|---|
+| rain, globe, mm/day | 3.39466 | 3.39893 | 3.40589 | 3.41016 |
+| evaporation, globe, mm/day | 3.39473 | 3.39919 | 3.40756 | 3.41202 |
+| net balance at the top, W m⁻² | 2.648 | 2.662 | 2.605 | 2.619 |
+| net surface, W m⁻² | 2.640 | 2.660 | 2.501 | 2.521 |
+| runoff, mm/day | 0.25689 | 0.25715 | 0.25621 | 0.25647 |
+
+   For r of the rain it is worth 0.015 (0.0043 of 0.28 mm/day). No other row of the control moved.
+2. *The heat into the sea in parts.* New rows for the open sea: sunlight (control +197.8 W m⁻²), longwave (−62.5), melting of falling snow (−0.08); with latent and sensible heat they add up to the net. Section 4 prints the change by part, and r for the global mean too (+6.6).
+
+Tests added: a table that starts half a day late, five other tables or days that must be refused, and the saved control itself (3.39893; the first version gives 3.39466 and fails). Control against itself: every change 0 again.
+
+**Uncertainty of the prediction, to be said beside r:** offline, the law gives about 5 W m⁻² less latent heat than the model saves on the control, about 4 with the new law (review). So −12.3 may be off by the order of 1 W m⁻², 0.1 in r.
+
+**In plain words.** Everything for the first step is ready and checked, and nothing has been started. The new program with the switch off repeats the old Earth to the last digit. The table that will read the result was tried on years whose answers were known, and it gave them back.
+
 ## 2026-12-24 (radiation-interval) — Radiation less often than every step: what the key does, proposal and test (question 243b; plan only)
 
 Plan, sources and pass rule: [radiation-interval.md](plans/radiation-interval.md). Nothing built, no model run, no default, criterion, SPEC.md or `docs/tuning.md` change.
@@ -12094,6 +12133,69 @@ Method and limits first: `docs/plans/bare-ground-roughness.md`. Tool: `tools/bar
 
 **In plain words.** The model gives a sand desert the same roughness as a forest. That makes the desert hand too much heat to the air for a given temperature difference. A smoother desert would have a hotter ground, but the day-night difference of the air near the ground would hardly change as far as we can tell without a run.
 
+## 2026-12-24 (snow-roughness) — Snow on land keeps the land's roughness: a gap, not a decision; it explains little of the known errors, but much on the ice sheets (question 275; branch `snow-roughness`, worktree `tcm-wt-veg`)
+
+Order: coordinator, 2026-12-24; saved gate year and offline arithmetic, no run, no repair. Method, limits and all tables: `docs/plans/snow-roughness.md` (limits committed before any number, ea438ac).
+Tools: `tools/snow_roughness.py`, `tools/forest_share.py`; they use `tools/bare_ground_roughness.py` and `tools/bare_ground_share.py`, copied unchanged from PR #163.
+
+**History.** SPEC.md §9.4.2 asks for 1 mm on "sea ice and snow". P1 (afd2b87) built it for sea ice; P2 (1c63287, 2026-11-16) brought snow on land and left 0.1 m. Nowhere recorded as a choice, no test looks at it. A gap.
+
+**Options read:** (a) as now; (b) ice sheets and open snow 1 mm, forest unchanged; (c) all snow 1 mm, as SPEC.md's words read. Forest by the Copernicus map 2019, since the gate has no vegetation.
+- **The exchange:** with 1 mm the drag is a third and the heat exchange 0.37–0.39 of today's, on all three kinds of ground, neutral and at the quartiles of the winter's stability (94–98 % of the states are stable).
+- **Known errors, share explained at most, (b) / (c):** heat taken from the air north of 50° N (45 W m⁻² off) **7 / 15 %**, half of (c) from snow on forest; nights at the 35 stations (0.9 K) **5 / 6 %**; daily range (3 K) **0.3 / 0.6 %**.
+  By the limits fixed first all are **minor** (< 20 %), all in the right direction.
+- **Ice sheets:** the air would lose 15–17 W m⁻² less, about half of today's; the snow 3–4 K colder in the year mean, 6 K in the Antarctic winter. Upper values: the air is held. No reference was read there.
+- **All land:** +2.8 / +3.5 W m⁻² in the sensible heat, −0.6 / −0.9 in the latent.
+- **Sign:** colder snow and less heat drawn from the air, at every station and in every region: the advisor's guess is confirmed.
+- **Checks:** met at all 11 snow stations. The code review found three faults in the tool (humidity of the station air, its law, melting snow); mended, no verdict changed. The map's first closure was met for Greenland only (one time of day; the air after the step). A second one, for snow only and with the station factor 1.13, was written after the first numbers were seen; met
+  in all four regions. Without the factor Antarctica would miss it by 1 W m⁻².
+- **Sources:** snow without melting 0.004–6 mm (Gromke et al. 2011; Brock et al. 2006); ECMWF 1.3 mm for open snow, but the forest's own roughness for snow under trees. So 1 mm is right in the open and wrong under trees; (c) is not advised.
+
+**In plain words:** Snow is smooth, and the plan says so, but the model treats snowy land as rough as fields. This was overlooked when snow was added, not decided. Making open snow smooth would hardly mend the known errors in Siberia
+and Canada or the warm nights. It would matter on Greenland and Antarctica: the snow there would be some degrees colder and take about half as much heat from the air. Under trees the plan's number would be wrong.
+
+## 2026-12-24 (ladder-sea, 2) — The Earth ladder, step 1: the year with the new sea formula (branch `ladder-sea`)
+
+**For the owner, first:**
+1. **Rain fell by 3.5 %, not by the predicted 7 to 8 %** (3.399 → 3.281 mm/day, −0.118 against −0.28; r = 0.42). It is still 22 % above GPCP; before, 26 %.
+2. **The open sea takes up 0.9 W m⁻² more heat, not 11.8** (10.3 → 11.2; r = 0.08). Two equal years differ by 0.5, so this change is small and its year-to-year range is not known.
+
+The full sheet as it came out: [docs/plans/earth-ladder-step1-sheet.md](plans/earth-ladder-step1-sheet.md) (d9f46db; script frozen at 0281e4b). Run: binary 2f0b206, days 2191.5 to 2922, exit 0 on 2026-12-24 at 16:06, 18 000 s, no warning. Year 8 beside the control's year 7. One year each; no tuning, no default changed.
+
+**A, must hold: all met.** Closure of the air 0.019 W m⁻², of the water 4.5·10⁻⁷ mm/day, humidity fixer 0.130 % per day, storm index 1.44, Courant number spectral 0.732, vertical 0.709.
+
+**Section 4, the readings fixed before the run**
+
+| | change | predicted | r | reading |
+|---|---|---|---|---|
+| rain, globe, mm/day | −0.118 (range of years 2–6: 0.016) | −0.28 | 0.42 | the air makes up part of it |
+| latent heat, open sea, W m⁻² | −4.6 | −12.3 | 0.38 | the air makes up part of it; range not known |
+| net heat into the open sea, W m⁻² | +0.9 | +11.8 | 0.08 | the air makes up most of it; range not known |
+| the same over the globe, W m⁻² | +0.50 | +6.6 | 0.08 | as above |
+
+The prediction may be off by the order of 1 W m⁻², 0.1 in r: offline, the law gives about 5 W m⁻² less latent heat than the model saves (from a full year), about 4 with the new law (from the reviewer's two-day smoke run only). An error of 0.1 in r changes none of the four readings. The coordinator expected r of the rain between 0.25 and 0.75.
+
+**What explains r** (open sea, W m⁻², up). The new law on the old air takes 12.6 off the latent heat, as predicted. The changed air gives back: humidity +6.3, wind +1.4, temperature +0.5; rest −0.4. Real: −4.6. The lowest level is drier by 0.25 g/kg (FINDING). For sensible heat: law +0.6, temperature +1.5, wind +0.1, rest +0.2; real +2.4.
+
+**Net heat into the open sea by part** (down): latent +4.6, sensible −2.4, longwave −2.3, sunlight +0.9, melting of falling snow −0.01. So the smaller loss by evaporation is mostly spent on more sensible and longwave loss. Single 10° bands move by −7.6 to +10.2, two equal years by up to 11.5.
+
+**Warmth of the air:** 3.4 W m⁻² less latent heat; more sensible heat pays 50 % of it, less loss by radiation 52 % (sunlight takes a little back). Both of the expected ways happen, about equally.
+
+**Other changes beyond the range**
+- FINDING (more than twice the range): low cloud −0.009; cloud water and ice −1.1 g m⁻²; rain over the sea −0.11 mm/day; humidity at 850 hPa −0.15 g/kg (toward ERA5); temperature at 850 hPa −0.24 K (away from ERA5, already too cold); sea minus air at 2 m +0.10 K.
+- Marginal: net balance at the top +0.70 W m⁻² (2.66 → 3.36, away from CERES 1.02); net surface +0.59; cloud cover −0.006; liquid; ice.
+- Within the range: land temperature, all land rain (−0.14 mm/day), driest class (−10 mm/yr), India (+1.8 mm/day), outgoing longwave, albedo, cloud effects, map and zonal correlation of rain, rain belt, jets.
+- Heat fluxes over the sea move toward NOCS in every band, sensible and latent; only the sensible heat at 20–40° N gets there (13.1 against 13.2). Tropical storms 19 → 13, for information only.
+- No row of P4 or P5 changed between pass and fail.
+
+**Not shown by this year.** Why the lowest air is drier is not separated here; *a guess:* less evaporation dries it, which then draws evaporation up again. Why clouds thin a little is not known. How a coupled sea would drift was not run; the net heat changes far less than feared, but that is one year with a held sea surface.
+
+**How the reading went (openly).**
+- My first measuring loop numbered the three parts of the hourly air 1 to 3 instead of 0 to 2, which would have left out one sample. Seen before any value was looked at; the wrong part and the table made with it are set aside in `out/ladder/misnumbered/`, unread, and the measuring was repeated. The script was not touched. The sheet was made once.
+- The top and the surface changed by different amounts (+0.70 and +0.59). Checked after the sheet: in the gate's years 2–6 the two differ by −0.13 to +0.23 W m⁻², so 0.11 is ordinary.
+
+**In plain words.** The new formula lets the sea evaporate less. By itself it would have cut the world's rain by 7 to 8 %, but the air over the sea became drier, and dry air pulls more water out of the sea. So a bit less than half of the cut remains: 3.5 %. The rain is closer to what is observed, but still about a fifth too much. The sea gains little extra heat, because what it saves on evaporation it mostly loses as warmth and heat radiation. Nothing broke, and nothing is switched on; that decision is the owner's.
+
 ## Open questions for the owner
 
 **Radiation less often than every step (2026-12-24, `radiation-interval`; plan `docs/plans/radiation-interval.md`; answers to 243b):**
@@ -12137,6 +12239,12 @@ Latest ruling each; history in [open-questions.md](progress/open-questions.md), 
 250. **Does the miss of B6 count?** (for the owner; entry "2026-12-24 (sea-heat-roughness-2)".) The smoothness test of the new sea rule gave 0.604 against a limit of 0.6. The rule had not said which step to use; today's law gives the same number at the same place, and with finer steps both come to 0.50. **Coordinator, 2026-12-24:** recorded as missed, not turned into a pass afterwards.
      **Decided 2026-12-24 (owner): it does not block the sea repair, if the remaining tests pass.** The limit stays as written, the result stays a miss. Reasons: the present law gives the same number at the same place; with finer steps 0.50; the rule did not fix the step.
 
+275. **Snow on land has the land's roughness of 0.1 m, SPEC.md §9.4.2 says 1 mm.** (for the owner; entry "2026-12-24 (snow-roughness)".) A gap since P2, not a decision. Minor for the known errors (at most 7 % of the winter heat
+     error north of 50° N, 5 % of the warm nights with option (b)), large on the ice sheets (about 15 W m⁻², snow 3–4 K colder, air held).
+     - (a) leave it, and record it as a known departure from the plan;
+     - (b) **recommended, not urgent:** an option, off by default, that makes ice sheets and open snow 1 mm and leaves forest as it is; a step of its own on the ladder, after the present ones. It needs to know where forest is: from the
+       vegetation scheme or a map, never from an Earth-only rule. SPEC.md's line would then say "snow on ground without trees above it";
+     - (c) all snow 1 mm, as the words read: not advised, wrong under trees.
 233. **Which short runs of the night measurement are still wanted?** (for the coordinator; entry "2026-12-23 (14)".) R1 (GABLS1) cannot be run with existing keys: may a key that prescribes a falling ground temperature in the single-column mode be added, off by default, although it is more than output?
      **Ruled 2026-12-23 (coordinator): R2 and R3 yes, R1 and R4 no** (entry "2026-12-23 (15)"). **Both run on 2026-12-24:** R3 undecided (R 0.59 [0.21, 0.97] on the night side), entry "2026-12-24".
      R2 and R3 are ready to be written and take under 2 hours. R4 (Earth, hourly lowest level) also looks at the day, outside the order. Proposed: R2 and R3, not R1; R4 only if the day is to be looked at.
