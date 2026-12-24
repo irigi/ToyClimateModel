@@ -12788,6 +12788,8 @@ The clouds of these showers blink on and off with them. How the clouds would loo
 **Vegetation and the tuning, advisor's view (advice; the choice is the owner's):** it withdraws the held map on its own. Order of preference: (a) plant resistance as a repair with its own rule and rung, vegetation scheme off, cover as an input map; then tune; (b) tune without, vegetation later, a second tuning accepted; (c) held map without resistance; (d) responding vegetation. (a) goes to the owner only if an offline test shows that it moves the year's sum; otherwise (b), with the land excess recorded as a limitation.
 - **Question 292, ordered, offline only:** the bucket of question 254b with the published 67 s/m, and what makes the spring excess (Europe in April 130 against 38 W m⁻², too much for this resistance).
 
+**Longwave, freeze ready (d84c017, plan 10.20): round 5, 42 terms, 28 files with sums, no verdict file, unseen fluxes unopened.** Rehearsal on practice columns: 39 rows by the `judge` command and 54 rows by its reading and rules agree with the gate; *not* compared this way: CO₂ gate, exact tests, rows only the gate has. The coordinator read the first lines and the list of files. Waits only for the owner's go, asked for in person at about 21:30.
+
 ## Open questions for the owner
 
 288. **The model's air has 1 % less mass than the Earth's: mean surface pressure 975 hPa, ERA5 986** (open; found in question 284, 2026-12-24; nothing changed).
