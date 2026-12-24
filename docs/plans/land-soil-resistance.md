@@ -18,14 +18,17 @@ Nothing is built. No run of the model, no fit. The new form has not been compute
 | source | opened? | used for |
 |---|---|---|
 | FAO-56, Allen et al. (1998), ch. 7, eqs. 72–74, Table 19, Example 31 | yes (fao.org) | thin store, its two limits |
-| CLM5 technical note, eqs. 5.72–5.81 (form of Swenson & Lawrence 2014) | yes | vapour path through a dry layer |
+| CLM5 technical note, eqs. 5.72–5.81 | yes | vapour path through a dry layer |
 | CTSM code `SurfaceResistanceMod.F90` (UCAR, permissive licence) | yes | check of the same; Lee & Pielke (1992) |
 | Noah-MP code `ResistanceGroundEvaporationMod.F90` and its table (UCAR, free licence) | yes | formulas of Sakaguchi & Zeng (2009), Sellers et al. (1992) |
 | SURFEX v7.2 documentation (supplement of Masson et al. 2013) | yes | two-store "force-restore" soil; diffusivity ∝ 1/p |
 | Manabe (1969), eqs. 18–20 | yes | today's bucket |
 | Tang & Riley (2013), He & Kobayashi (1998) | yes | critique of the empirical resistances; a dune sand |
 | Mutziger et al. (2005), doi:10.1061/(ASCE)0733-9437(2005)131:1(59) | abstract only | accuracy of the FAO-56 form: "about ±15%" |
-| Swenson & Lawrence (2014) 10.1002/2014JD022314; Sakaguchi & Zeng (2009) 10.1029/2008JD010834 | **no** (publisher refuses scripts) | read through the notes and codes above |
+| Swenson & Lawrence (2014) 10.1002/2014JD022314; Sakaguchi & Zeng (2009) 10.1029/2008JD010834 | **no** (publisher refuses scripts) | not cited as read: the source of the vapour path is the CLM5 note |
+| FAO-56, ch. 3, eqs. 21–25, 37, 39, Examples 8 and 11 | yes (fao.org) | downward longwave where it was not measured (section 10) |
+| Milly (1992), J. Climate 5, 209–226 | yes (gfdl.noaa.gov) | part 1 (section 11) |
+| Rodell et al. (2015), J. Climate 28, 8289–8318, Table 3 | yes (NASA/MIT reprint) | runoff of the continents (section 11) |
 | van de Griend & Owe (1994) 10.1029/93WR02747; Sellers et al. (1992); Lee & Pielke (1992); Lehmann et al. (2018) 10.1029/2018GL078803; Ritchie (1972) 10.1029/WR008i005p01204 | **no** | not used for any constant |
 
 Data: weighing lysimeters of USDA-ARS, Bushland, Texas (section 6), opened.
@@ -170,3 +173,56 @@ but many Bushland wettings are lighter. D2 depends on the exchange law more than
 ## 9. Remaining work
 Build with column tests, test driver, reading: 2–3 hours of my own time, my estimate; machine time under 15 minutes, no global run. An Earth year (stage 2)
 about 2 h 20 min on 4 threads.
+
+## 10. Additions of 2026-12-24, after the coordinator's ruling and before anything is built
+The form and the rule of 932194c are accepted. C2 stays as it is. Added:
+
+- **C4, vapour path alone** (counts like C1–C3). Skin held at 25 °C, air at 25 °C and 50 % humidity, m = 0, 100 mm below, bare share 1.
+  (i) Evaporation within **2 %** of ρ(q_s − q_a)/(r + 1/(C_H|V|)), r worked out by hand from the CLM5 equations: 487.5, 4875 and 48 750 s/m at 0.1, 1 and
+  10 bar; at 1 bar that is 0.20 mm/day. (ii) All of it comes from the water below, m stays 0, the total is closed as in B.
+  The Bushland events are also run with the vapour path alone and with the liquid path alone; **printed, not judged.**
+- **Downward longwave for D: named now, not changed whatever D0 does.** The lysimeter data sets (…/1526333, …/1528684, …/1528074) hold measured downward longwave
+  for parts of the windows: 2 % of the time in 2011, 22 % in 2016, 5 % in 2019, none in 2009. A 15-minute value between 100 and 600 W m⁻² is used where
+  it exists. Elsewhere FAO-56 eq. 39 read as downward flux: σT_a⁴ [1 − (0.34 − 0.14 √e_a)(1.35 R_s/R_so − 0.35)], T_a each 15 minutes, e_a [kPa] and
+  R_s/R_so ≤ 1 as daily means, R_so = (0.75 + 2·10⁻⁵ z) R_a. Its bias against the measured values is printed, and not corrected.
+- **Other inputs of D, fixed too:** absorbed sunlight = measured incoming minus measured reflected; where the reflected part is missing, the median
+  daily albedo of all measured bare days. Roughness: the model's own value for bare ground, 4 mm (`z0_bare`), heat a tenth of it, reference height 2 m.
+  Air, wind, pressure: the weather file; gaps up to 2 hours linear, an event with longer gaps in its dry days is dropped and named.
+  Water: the lysimeter's own 15-minute rain and irrigation. Soil heat: the model's soil column, started at the mean air temperature of the first ten days.
+  Step 15 minutes.
+- **Rulings:** 252: `bare_fraction` is required when the key is on, a number or a map, no default. 253: internal use, cited, no data committed, nobody contacted.
+  254: the Earth year is read as "no harm"; the sheet is the coordinator's. 251 is with the owner.
+
+## 11. Part 1, a measurement: β at the actual instead of the potential evaporation (question 254b)
+**Written before any number of it was computed.** Saved gate year only; no model run, no repair.
+
+**What the papers say.** Manabe (1969) solves the actual surface temperature T* from the heat balance with the actual evaporation (eq. 16), takes r_ws at T* (eq. 15) and
+uses the same expression as "evaporability" in E = E₀ W/W_K (eqs. 18–19). Milly (1992, p. 211): "Manabe (1969) approximated β_s(w) by β_w(w)". **So the model is as
+published**; the inconsistency is Manabe's, against Budyko's data. Milly's eq. 22 is the factor asked for, with ζ = L q_s′ / (c_p + 4σT³ r_a/ρ).
+
+**Seen beforehand, and it matters.** Milly's Table 1 repeats this comparison for Manabe's bucket at eight places: evaporation over rain changes by 0.00–0.02 over the
+year, because runoff occurs only from a full bucket and the soil re-wets. With a runoff that depends on soil water (Table 2) by up to 0.04. Our bucket has Manabe's runoff.
+I therefore expect "not". Known too: rain 90 and evaporation 63 W m⁻² on our land, so roughly 0.3 of the rain runs off.
+
+**(a) Upper limit.** Cell by cell and month: β from saved soil water (5-day fields), ζ at the skin temperature. Factor f = (1 + ζ)/(1 + ζβ); excess = snow-free evaporation × (1 − 1/f).
+Two values of r_a: 0 (largest), and a neutral one from the 10 m wind, z₀ 0.1 m and z₀h 0.01 m.
+
+**(a) Bounded estimate.** Milly's own experiment on our year, a bucket per cell in a script: water in = rain + melt from the saved hourly rain and snow, daily steps, capacity 150,
+runoff when full, year repeated until W returns within 0.1 mm. The demand is E_p(T_w) of the month, derived from the saved evaporation, β and f, r_a = 0.
+Run once with β_s = β (today) and once with β against E_p(T_w). The difference is the bounded estimate. The rain and air do not react.
+*Control:* today's version must return the saved evaporation of all land within 5 % and the runoff share within 0.05. If not: undecided.
+
+**(b) Runoff share of rain:** `mrro`/rain of the gate against Rodell et al. (2015), Table 3, Q/P (balanced values): world land 0.86/2.18 = **0.39 ± 0.04**,
+North America 0.45, South America 0.42, Eurasia 0.41, Africa 0.19, mainland Australia 0.35. By land class only our own reference is available (GPCP rain − X-BASE evaporation); marked as weaker.
+
+**Classes:** share of Copernicus class 60 ≥ 0.80 "bare", 0.50–0.80 "half bare" (section 8); the other cells by the reference R_n/(L_v P): dry > 3, middle 1–3, wet < 1;
+north of 50° N apart. All cells: land ≥ 0.99, no Antarctica.
+
+**Limits.** s = fall of the all-land evaporative fraction (LE/(LE + H), net radiation held) in the bounded estimate, over 0.32.
+| reading | condition |
+|---|---|
+| **accounts for a relevant part** | s ≥ 0.25 **and** our runoff share is below 0.39 by more than 0.04 |
+| **not** | s < 0.10, or the upper limit itself gives less than 0.10 |
+| **undecided** | anything else, or the control missed |
+
+0.25 and 0.10 are my choice: a quarter of the error would change the order of repairs, a tenth (0.03) is smaller than the spread between evaporation data sets.
