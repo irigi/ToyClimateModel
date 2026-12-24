@@ -602,8 +602,11 @@ def judge(freeze):
         out.write_text("BROKE OFF, NO NUMBER WAS SHOWN. A new start needs the coordinator's word: this file is then renamed, not deleted.\n\n" + traceback.format_exc())
         sys.exit(f"the judging broke off, no number was shown; cause in {out}")
     tmp = out.with_suffix(".tmp")  # file first, screen second
-    tmp.write_text("\n".join(lines) + "\n")
-    tmp.replace(out)
+    try:
+        tmp.write_text("\n".join(lines) + "\n")
+        tmp.replace(out)
+    except OSError as x:  # the result must not be lost with the file
+        lines.append(f"THE VERDICT FILE COULD NOT BE WRITTEN ({x}); this print is the only copy, and {out} still reads STARTED")
     print("\n".join(lines), flush=True)
 
 
