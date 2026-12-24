@@ -11758,6 +11758,13 @@ Over rainy tropical sea: 97 / 17. Ice, two products: a factor of 2.3 to 3.1 apar
 middle of the two products; the worst region counts; limit 1. Two brackets must hold as well: liquid over rainy sea, and
 ice. Expected, not measured: how any model run scores. Not done: the reading script; MAC-LWP itself (needs an account).
 
+**Added the same day: reviewed and frozen.** A second person, also blind, got identical tables and said "adopt with
+changes". The coordinator ruled 259 yes, 260 accept, 261 no. No number changed. Texts corrected and all choices closed
+(plan, section 8). `docs/tuning.md` is untouched until the owner decides. Script `tools/cloud_water_limit.py`, tested on
+made-up fields only: pass, fail, narrow fail and undecided come out as written. From the code alone, the diagnosing and
+the carrying cloud scheme write the same quantities, so a reading is possible (plan, section 7). No run was read.
+Correction: the monthly mean rain overstates the rain water by a factor of 1.4–1.6, not "a little".
+
 **In plain words.** The old limit compared all water in the model's clouds with what a satellite sees from above. The new
 one uses two kinds of satellites where both work, and lets the model be off by no more than they leave open. Water wrong
 by a factor of 2 fails there. This covers 16 % of the tropical sea and two thirds of the Southern Ocean belt. Where it
@@ -11767,11 +11774,13 @@ rains, and for ice, only wide bounds are possible.
 
 **Cloud-water limit, blind proposal (2026-12-24, `cloud-water-limit`; plan `docs/plans/cloud-water-limit.md`):**
 - **259. Adopt E4n as the cloud-water limit?** The old E4 would stay in `docs/tuning.md` for the record.
-  *Recommended: yes, before anything is read again.* Whether #65 is judged once more is a separate question.
+  *Recommended: yes, before anything is read again.* **Coordinator, 2026-12-24: yes, frozen;
+  `docs/tuning.md` changes only by the owner.** Whether #65 is judged once more is a separate question.
 - **260. Accept wide bounds over rainy sea and for ice?** The satellites cannot do better there. The other choice is to
   leave both out; then too much ice or too much water in tropical rain clouds would go unseen. *Recommended: accept.*
+  **Coordinator, 2026-12-24: accepted.**
 - **261. Fetch the published microwave climatology (MAC-LWP) as well?** It needs a free NASA account, which only the owner
-  can open. Its source data and correction are already used. *Recommended: no.*
+  can open. Its source data and correction are already used. *Recommended: no.* **Coordinator, 2026-12-24: no.**
 
 **For the owner's decision of 26 December (coordinator, 2026-12-24; nothing of it is started):**
 - **Order of work (questions 146, 237).** (a) *Recommended by coordinator and advisor:* repair first, one change at a time, the tuning afterwards as a decision of its own; weeks. Stage 1, offline and single-column: longwave of dry air and doubled CO₂ (four-part pass rule fixed before the fit), and what is chosen under 238 and 239. Stage 2: gate years, one change per step, the two rain forms last, each judged again by the unchanged rule. (b) Tune now with the present physics; a second tuning after the repair. (c) Leave Earth frozen and work on the planets only.
