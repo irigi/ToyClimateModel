@@ -11845,6 +11845,27 @@ one uses two kinds of satellites where both work, and lets the model be off by n
 by a factor of 2 fails there. This covers 16 % of the tropical sea and two thirds of the Southern Ocean belt. Where it
 rains, and for ice, only wide bounds are possible.
 
+## 2026-12-24 (snow-roughness) — Snow on land keeps the land's roughness: a gap, not a decision; it explains little of the known errors, but much on the ice sheets (question 275; branch `snow-roughness`, worktree `tcm-wt-veg`)
+
+Order: coordinator, 2026-12-24; saved gate year and offline arithmetic, no run, no repair. Method, limits and all tables: `docs/plans/snow-roughness.md` (limits committed before any number, ea438ac).
+Tools: `tools/snow_roughness.py`, `tools/forest_share.py`; they use `tools/bare_ground_roughness.py` and `tools/bare_ground_share.py`, copied unchanged from PR #163.
+
+**History.** SPEC.md §9.4.2 asks for 1 mm on "sea ice and snow". P1 (afd2b87) built it for sea ice; P2 (1c63287, 2026-11-16) brought snow on land and left 0.1 m. Nowhere recorded as a choice, no test looks at it. A gap.
+
+**Options read:** (a) as now; (b) ice sheets and open snow 1 mm, forest unchanged; (c) all snow 1 mm, as SPEC.md's words read. Forest by the Copernicus map 2019, since the gate has no vegetation.
+- **The exchange:** with 1 mm the drag is a third and the heat exchange 0.37–0.39 of today's, on all three kinds of ground, neutral and at the quartiles of the winter's stability (94–98 % of the states are stable).
+- **Known errors, share explained at most, (b) / (c):** heat taken from the air north of 50° N (45 W m⁻² off) **7 / 15 %**, half of (c) from snow on forest; nights at the 35 stations (0.9 K) **5 / 7 %**; daily range (3 K) **0.2 / 0.5 %**.
+  By the limits fixed first all are **minor** (< 20 %), all in the right direction.
+- **Ice sheets:** the air would lose 15–17 W m⁻² less, about half of today's; the snow 3–4 K colder in the year mean, 6 K in the Antarctic winter. Upper values: the air is held. No reference was read there.
+- **All land:** +2.8 / +3.5 W m⁻² in the sensible heat, −0.6 / −0.9 in the latent.
+- **Sign:** colder snow and less heat drawn from the air, at every station and in every region: the advisor's guess is confirmed.
+- **Checks:** met at all 11 snow stations. The map's first closure was met for Greenland only (one time of day; the air after the step). A second one, for snow only and with the station factor 1.13, was written after the first numbers were seen; met
+  in all four regions. Without the factor Antarctica would miss it by 1 W m⁻².
+- **Sources:** snow without melting 0.004–6 mm (Gromke et al. 2011; Brock et al. 2006); ECMWF 1.3 mm for open snow, but the forest's own roughness for snow under trees. So 1 mm is right in the open and wrong under trees; (c) is not advised.
+
+**In plain words:** Snow is smooth, and the plan says so, but the model treats snowy land as rough as fields. This was overlooked when snow was added, not decided. Making open snow smooth would hardly mend the known errors in Siberia
+and Canada or the warm nights. It would matter on Greenland and Antarctica: the snow there would be some degrees colder and take about half as much heat from the air. Under trees the plan's number would be wrong.
+
 ## Open questions for the owner
 
 **Cloud-water limit, blind proposal (2026-12-24, `cloud-water-limit`; plan `docs/plans/cloud-water-limit.md`):**
@@ -11867,6 +11888,12 @@ rains, and for ice, only wide bounds are possible.
 Latest ruling each; history in [open-questions.md](progress/open-questions.md), closed ones in
 [closed-questions.md](progress/closed-questions.md).
 
+275. **Snow on land has the land's roughness of 0.1 m, SPEC.md §9.4.2 says 1 mm.** (for the owner; entry "2026-12-24 (snow-roughness)".) A gap since P2, not a decision. Minor for the known errors (at most 7 % of the winter heat
+     error north of 50° N, 5 % of the warm nights with option (b)), large on the ice sheets (about 15 W m⁻², snow 3–4 K colder, air held).
+     - (a) leave it, and record it as a known departure from the plan;
+     - (b) **recommended, not urgent:** an option, off by default, that makes ice sheets and open snow 1 mm and leaves forest as it is; a step of its own on the ladder, after the present ones. It needs to know where forest is: from the
+       vegetation scheme or a map, never from an Earth-only rule. SPEC.md's line would then say "snow on ground without trees above it";
+     - (c) all snow 1 mm, as the words read: not advised, wrong under trees.
 233. **Which short runs of the night measurement are still wanted?** (for the coordinator; entry "2026-12-23 (14)".) R1 (GABLS1) cannot be run with existing keys: may a key that prescribes a falling ground temperature in the single-column mode be added, off by default, although it is more than output?
      **Ruled 2026-12-23 (coordinator): R2 and R3 yes, R1 and R4 no** (entry "2026-12-23 (15)"). **Both run on 2026-12-24:** R3 undecided (R 0.59 [0.21, 0.97] on the night side), entry "2026-12-24".
      R2 and R3 are ready to be written and take under 2 hours. R4 (Earth, hourly lowest level) also looks at the day, outside the order. Proposed: R2 and R3, not R1; R4 only if the day is to be looked at.
