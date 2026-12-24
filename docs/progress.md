@@ -12529,8 +12529,11 @@ The prediction may be off by the order of 1 W m⁻², 0.1 in r: offline, the law
 - #166 merged (61631b0), main's checks passed. #167 (entries 24 to 49 and the ladder plan, documents only) ordered at 0d81688 and **withdrawn within minutes:** my merge had left the open-questions heading twice. Repaired in c74982d; ordered again when its checks are green.
 - The laptop slept 16:44–19:10; no program was cut. The reference columns of the longwave judging are complete (`held` 336 of 336, `earth` 160); not compared with the fit. The last rain-burst pair ended at 19:13.
 - **Rain bursts, last pair (question 278; branch `rain-bursts`, 0c6a18c; numbers compared with the tool's own table):** 65 new days per run, tropical sea, 7.5 against 15 min. **Rain +0.01 ± 0.37 mm/day (limit 0.20): undecided, final;** the 9 % less of the first 15 days did not come back. **Outgoing longwave +3.9 ± 1.8 W m⁻² (limit 1): depends on the step,** in both pairs; why is not known (shortwave, clear sky, cloud water not saved).
-  - Ruled: limitations 8 and 9 accepted. The balance at the top is to be read at both steps **before any new Earth tuning;** time and form to be fixed, no run ordered, advisor asked. Rain forms are not read again at 7.5 min (that was tied to the drop of rain being confirmed). Differences between ladder steps stay valid, all use 15 min.
+  - Ruled: limitations 8 and 9 accepted. The balance at the top is to be read at both steps **before any new Earth tuning;** time and form to be fixed, no run ordered, advisor asked. Whether the rain forms (step 3) are read at 7.5 min too stays open until question 285 is answered. Differences between ladder steps stay valid, all use 15 min.
   - The timing of N = 2 (question 277) is prepared, not started: the machine is not quiet.
+- **Question 285, ordered 19:25 after the advisor's answer: does the physics converge as the time step shrinks?** First in the column: 15, 7.5, 3.75, 1.875 min; dynamics and physics apart; each scheme alone called twice; a list of what is written per step instead of per second. Plan and limits before the numbers. No repair. For the 3-D balance at the top only a design. Then to the owner, with the cause.
+  - The match of the outgoing longwave with CERES (240.5 against 240.4 W m⁻²) is a match at 15 min.
+  - Other planets run at 5 to 10 min: the model used there is not quite the one tuned on Earth. To be put to the owner with the series.
 
 ## Open questions for the owner
 
