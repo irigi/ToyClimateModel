@@ -11941,6 +11941,12 @@ Branch `cloud-brightness`, 8ad72d4, PR #162, question 263, limits first (ff647d0
 - #65's clouds have about twice the optical depth the satellites see where they hold water; 10–17 % of their cover in the tropics and subtropics holds none. For the time after the longwave repair.
 - Question 243b (radiation less often) has its own worker now: branch `radiation-interval`, questions 270–274, plan and test only.
 
+## 2026-12-24 (36) — Bare ground's roughness read; the model departs from its plan on snow-covered land (coordinator; branch `coord-rulings-2026-12-24`)
+
+**Records of the soil line:** PR #163 (`soil-records`, 2b05f20), documents and tools only. The worker's review found that the site's weather file for 2011 has sunlight that does not follow the lysimeters' own (correlation 0.14; 1.00 in 2016 and 2019). It touches the longwave input of 4 of 11 wettings; verdict and diagnosis stand (without 2011: D0 1.74, D1 1.39, D2 1.54, D3 0.87).
+**Question 265 (limits first, no value proposed):** every land cell carries 0.1 m for wind and 0.01 m for heat; 14 % of the land is bare or sparse. With 10 mm instead, three desert cells would give less heat: −5.7 W m⁻² on the land mean with everything held, −2.4 if the skin answers (limit 1.4): **relevant, and of the unhelpful sign**, since land already gives too little. Day-night range +0.13 K: not relevant in this estimate. Hills speak for a large value for wind, not for heat.
+**Found beside it, checked by the coordinator in the code (question 275): SPEC.md §9.4.2 asks for 1e-3 m on snow; `surface_flux.rs` gives it to sea ice only, and snow-covered land keeps 0.1 m.** `docs/tuning.md` names the knob "sea-ice and snow roughness" too. It concerns Siberia, Canada, Greenland and Antarctica in every Earth run. Whether it was ever decided, and how much it matters for the heat the northern land takes out of the air (−21 W m⁻²) and for warm nights, is being read from saved data. **Nothing is repaired: a repair changes the frozen Earth and is the owner's.** Told to the owner the same hour. The ladder's sea step is not touched by it: both runs carry it alike.
+
 ## Open questions for the owner
 
 **Decided by the owner on 2026-12-24 (entry "2026-12-24 (24)"): option (a); 237, 238, 239 yes; 149 a better limit yes. Open: 241, the second judgment of #65, and later the switching on and the tuning.** The list as it was put to the owner:
