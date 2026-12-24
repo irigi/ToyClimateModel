@@ -251,20 +251,23 @@ def selftest(f, tab, hitran, aer):
             lp, tt = c[0]["ln_p"], c[0]["t"]
             assert abs(sum(x["share"] for x in c) - 1) < 1e-9
             worst = line = 0.0
-            for i, j in ((2, 0), (len(lp) // 2, len(tt) // 2), (len(lp) - 1, len(tt) - 1)):
+            for i, j in ((0, 0), (1, len(tt) - 1), (4, 0), (len(lp) // 2, len(tt) // 2), (len(lp) - 1, len(tt) - 1)):  # 0 and 1 lie below the reference's tables
                 got = np.array([kappa(x, np.exp(lp[i]), tt[j]) for x in c])
                 worst = max(worst, abs(got / ranked(S(lo, hi, np.exp(lp[i]), tt[j]), [x["share"] for x in c]) - 1).max())
-                if v == "r8":
-                    line = max(line, abs(got / ranked(S(lo, hi, np.exp(lp[i]), tt[j], lines=True), [x["share"] for x in c]) - 1).max())
+                line = max(line, abs(got / ranked(S(lo, hi, np.exp(lp[i]), tt[j], lines=True), [x["share"] for x in c]) - 1).max())
             for x in c:  # outside the grid: the value at the edge
-                assert np.isclose(kappa(x, 1.0, 100.0), np.exp(x["table"][0][0])) and np.isclose(kappa(x, 1e7, 400.0), np.exp(x["table"][-1][-1]))
+                assert abs(kappa(x, 1.0, 100.0) / np.exp(x["table"][0][0]) - 1) < 1e-9 and abs(kappa(x, 1e7, 400.0) / np.exp(x["table"][-1][-1]) - 1) < 1e-9
             assert worst < 1e-9, worst
-            print(v, lo, hi, "grid points equal the computation (%.0e)" % worst, "; against the lines themselves %.2f %%" % (100 * line) if v == "r8" else "", flush=True)
+            assert line < 0.05, line  # the reference's interpolated tables against the lines themselves: same spectroscopy
+            print(v, lo, hi, "grid points equal the computation (%.0e)" % worst, "; against the lines themselves %.2f %%" % (100 * line), flush=True)
     # one gray absorption: every class gets it, and the fluxes are those of one gray interval
     k0 = 3e-22
-    assert np.allclose(ranked(np.full(100000, k0), [0.01, 0.09, 0.9]), k0, rtol=1e-12)
+    got = ranked(np.full(100000, k0), [0.01, 0.09, 0.9])
+    assert abs(got / k0 - 1).max() < 1e-12
+    mixed = ranked(np.repeat([1e-24, 1e-20, 1e-22], [90000, 1000, 9000]), [0.01, 0.09, 0.9])  # three values in any order: strongest first, each its own
+    assert abs(mixed / [1e-20, 1e-22, 1e-24] - 1).max() < 1e-12
     lp, tt = np.linspace(np.log(10.0), np.log(3e5), 10), np.linspace(150, 320, 6)
-    one = [(630, 700, s, dict(ln_p=lp, t=tt, table=np.full((10, 6), np.log(k0)))) for s in (0.01, 0.09, 0.9)]
+    one = [(630, 700, s, dict(ln_p=lp, t=tt, table=np.full((10, 6), np.log(x)))) for s, x in zip((0.01, 0.09, 0.9), got)]
     ph, t, ts = np.linspace(0, 1e5, 27), np.linspace(180, 285, 26), 290.0
     up, dn = scheme(one, ph, t, ts, 9.81, 4e-4)
     nu = np.linspace(630, 700, 200)
@@ -345,8 +348,11 @@ def compare(f, fit, ref):
     print("criterion: cooling rms A %.3f B %.3f; forcing rms top A %.3f B %.3f, tropopause A %.3f B %.3f -> variant %s" % (A[0], B[0], A[1], B[1], A[2], B[2], "B" if take else "A"))
 
 
-def gate(f, fit, ref, variants="r16,r8,r4"):
+def gate(f, fit, ref, variants=None):
     r, z = json.load(open(f)), np.load(fit)
+    have = [v for v in ("r16", "r8", "r4") if all(any(x["gas"] == "co2" and x["variant"] == v and x["lo"] == lo for x in r) for lo, _ in OUTER + INNER)]
+    variants = variants or ",".join(have)
+    assert set(variants.split(",")) <= set(have), "a candidate without strengths in all five CO2 intervals"
     dry = [k for k in range(len(z["ts"])) if z["pw"][k] < 0.01]
     ms, rm = lambda v: float(np.mean(v)), lambda v: float(np.sqrt(np.mean(np.square(v))))
     ok = {}

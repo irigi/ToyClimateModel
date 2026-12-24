@@ -742,3 +742,7 @@ then the strengths are committed; then the gate of 10.9 is read **once**, every 
 **The limitation, named:** the ranking assumes that a wavenumber keeps its rank from layer to layer (correlated absorption). Where lines of different kinds overlap, or widths change much, it does not.
 In 10.9 this cost ≤ 0.01 W m⁻² per interval in the forcing at the tropopause (exact ranking with every wavenumber its own class).
 
+**Settled before the gate (2026-12-24):**
+- *Grid accuracy, first grid (10 × 6):* largest error half-way between points 28 % in p, 30 % in T, 27 % in both (rms 2.6, 3.7 and 4.8 %). Above 10 % in both directions, so by the rule **both spacings are halved, once: 19 pressures (factor 1.77), 11 temperatures (17 K).** No flux was looked at.
+- *Code review (medium):* no error in the strengths; five findings, all in the tests and the call of the gate, all mended: two tests could not fail (tolerance far above the values); the points below 0.5 hPa were not tested;
+  the gate would also have run a third candidate that the file does not hold; the comparison with the lines themselves had no limit (now 5 %, set after 1.9 % was seen).
