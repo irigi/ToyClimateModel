@@ -265,3 +265,14 @@ Build, tests, columns, code review; the timing of section 5 as soon as the machi
 ### 7.8 Result (2026-12-24)
 **N = 4 fails** (columns C2, C5, C6): closed, not repaired, not retried. **N = 2 is undecided:** no row fails, but C6 cannot be judged. Beside it, without weight: the sea column is 0.20 K colder at the ground and up to 0.50 K in some layers.
 No 3-D run. It waits for the quiet-machine timing and the advisor, then the owner (question 277). Why C6 cannot be judged: question 278, `docs/plans/rain-bursts.md`. Numbers: `docs/progress.md`, entry "radiation-interval-build".
+
+### 7.9 The quiet-machine timing, prepared 2026-12-24 (not started; the coordinator gives the word)
+`tools/radiation_timing.py`, frozen binary of 2623ab6. It carries out section 5 for N = 2; what is more exact than there:
+- **36 tries in four blocks**, each block three rounds, every second round backwards, so that a slow drift (heat) hits all variants alike; each block that needs it measures "every step" anew. (1) T42 every step and N = 2, the main answer; (2) T42 with no sun, with 3 more longwave terms, without `cre_split`, N = 2 without it,
+  and N = 4, only to check that the step is rest + call / N; (3) T21; (4) T42 on 1 thread. 20 model days at 8 threads, 1 day at 1 thread.
+- **Quiet before a try:** the rule of question 29: no other process above 30 % of a core and a 1-minute load below 1.0, twice, 30 s apart. Our own last run must fade from the load too: about 2.5 minutes between tries, which also lets the processor cool. No quiet for an hour: the script stops.
+- **Noticed if it was not quiet:** during every try the processor time of the whole machine minus our own, over the whole try and every 5 s. More than 0.3 cores in the mean or 1.0 in any 5 s, or not on mains: the try **does not count**, stays in the record and is repeated, at most 3 more rounds.
+  Temperature, throttling count and power settings are written beside each try and judged by nobody: at 8 threads this laptop probably throttles in every try.
+- **Reading:** median and range of three tries that count. A range above 5 % of the median: "not clean", said beside the number. Main number: step time at N = 2 as a share of today's. With the new longwave form only an [estimate] is possible: 22 terms at the measured cost per term.
+- **Not in it:** cost of a run with output; the climate of the 20 days differs a little between the variants.
+- Expected: about 2 h 45 min, not the 50 minutes of section 5, because of the wait between tries. Block 1 alone, the main answer, about 30 minutes. A rehearsal on 1 thread on the busy machine tested the script; its numbers are no measurement.
