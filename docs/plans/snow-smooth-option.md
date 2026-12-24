@@ -1,7 +1,7 @@
 # Open snow and ice sheets smooth: plan of an option, switched off (question 275 (b); questions 279–283)
 
 Branch `snow-smooth-option`, 2026-12-24. The owner chose (b) on that day: smooth snow on ice sheets and open ground, as an option, off by default, with an Earth year of its own after the radiation and rain steps; **snow under forest stays as it is.**
-**Plan only. Nothing is built.** Case for it: `docs/plans/snow-roughness.md`. It follows the plan and the sources; it is not meant to mend a known error (at most 7 % of any).
+**Built on 2026-12-24, off by default; the results of the tests stand in section 3a.** Case for it: `docs/plans/snow-roughness.md`. It follows the plan and the sources; it is not meant to mend a known error (at most 7 % of any).
 
 **Accepted by the coordinator on 2026-12-24 (questions 279–283), with five additions, entered and committed before any code:** the bias of the logarithms (section 1), A4 (section 3), the station reading (section 4a), the prediction from the air of the
 step before (section 4), and what replaces this option later (section 7). Draft rows for the ladder's sheet: section 4b.
