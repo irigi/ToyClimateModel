@@ -12748,6 +12748,11 @@ The clouds of these showers blink on and off with them. How the clouds would loo
 **Mixing depth over the Southern Ocean, read at T21 (branch `mixing-depth-reading`, 9bcfe7e, #173; step 1 committed before step 2): "only below".** Less mixing (`ri_crit` 0.25 for 1) cools the lowest air in all 11 pairs, by 0.8–1.1 K at 60 m, half to two thirds of the warm error. The cold air above 1 km does not change beyond the noise and probably needs its own cause. No repair: the same setting made low cloud and the rain pattern worse. Goes on the list of causes for the tuning.
 **Ordered, 21:06: the new longwave form in Rust,** key off by default, tables as data so that the vapour class can still be added (branch `lw-few-band`; not judged, not in an Earth run).
 
+**Gate of path B: the advisor's wording, waits for the owner's yes in person** (plan 10.18, 9ee8a80, otherwise sound). (1) Rows on columns without vapour must come out equal to the present form's to rounding, since the change cannot move them; a difference is a fault. (2) Such a row that is already missed is named with its cause and counts neither for nor against the gate; in the judging it counts as written. (3) Every row with vapour stays as written.
+- Before the fit every row is printed for the present form over its full set. The weak corner (hot, dry air with much CO₂ in the column) is named by column amount and temperature now; the judging prints part 1 with and without it; no column leaves the judging.
+- **Now possible: part 1 is missed on the unseen columns.** Then no ladder step, back to the owner. The worker also expects the gate to be missed above 120 mg/kg (five practice columns at 0.3 bar).
+- #171 and #172 are not merged: the merger session has the owner's direct instruction to ask them when a criterion or SPEC.md changes, and waits for their yes.
+
 ## Open questions for the owner
 
 288. **The model's air has 1 % less mass than the Earth's: mean surface pressure 975 hPa, ERA5 986** (open; found in question 284, 2026-12-24; nothing changed).
