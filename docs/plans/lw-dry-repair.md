@@ -1111,3 +1111,36 @@ What counts is the mass of CO₂ above the ground (pressure × mixing ratio / gr
 - **`held` columns in this corner, from inputs alone: 30** (1.4 bar, 313 K, g 4.6, 76 kg), **37** (1.9 bar, 305 K, g 6.7, 69 kg) **and 43** (2.1 bar, 305 K, g 19.8, 26 kg), all without vapour. Just outside: 50 (297 K, 109 kg) and 20 (295 K, 32 kg).
   **Column 30 has as much CO₂ above it as the practice column that fails, and is 7 K cooler. So the row "dry, down, largest" may well be missed in the judging, and with it part 1.** *This corrects 10.14*, which looked at pressure only and overlooked that weak gravity puts more gas above the ground.
 - The judging tool prints part 1 also without these columns, and for them alone (`hot_co2`, reported only). **No column leaves the judging and no limit changes.** The corner was fixed when the inputs of `held` had been looked at; their fluxes were not.
+
+### 10.19 Result of the vapour class: better, but the gate is missed after both rounds (2026-12-24)
+
+**GATE MISSED, 8 of 139 rows after round 4 and the same 8 after round 5** (present form: 16). All 8 are in part 4. By the stopping rule of 10.18, point 3: **no further change; the form is round 5 with 42 terms.** The judging has not started; `held` and `earth` fluxes are unopened.
+
+**Shares, from spectra alone** (`tools/lw_vapour_shares.json`): 10–200: 20 %, 200–350: 20 %, 350–500: 10 %, 1250–1450: 5 %, 1450–1700: 20 %, 1700–3000: 2 %. **Three of six sit at the end of the list (20 %)**; a larger share might have been better there. Kept, as written beforehand.
+**Tests of the table, all met:** spectral grid within 0.3 % (limit 10); half-way in pressure and temperature: rms 0.8 %, largest −2.6 %; 57 columns without vapour equal to 2·10⁻¹³ W m⁻²; CO₂ gate and CO₂ entries unchanged; exact tests met.
+
+| part 4, K/day (limit 0.5) | present form | round 4 | round 5 |
+|---|---|---|---|
+| all 104 columns: rms | 1.51 | 1.00 | **1.00** |
+| all: 0–5 hPa mean | −1.29 | −0.91 | **−0.90** |
+| up to 8 mg/kg: rms | 0.36 | 0.35 | 0.35 |
+| 8 to 120 (17 columns): rms | 1.12 | 0.91 | **0.91** |
+| 8 to 120: 0–5 hPa mean; ratio (0.7–1.4) | −1.70; 0.62 | −1.58; 0.64 | **−1.58; 0.64** |
+| 8 to 120: 5–10 hPa mean | −0.98 | −0.69 | **−0.69** |
+| above 120 (5 columns): rms | 4.74 | 2.97 | **2.96** |
+| above 120: 0–5 hPa mean (reference 11.2) | −6.19 | −2.89 | **−2.87** |
+
+Bold: the 8 missed rows. Everything below 10 hPa is now met in every group. The miss above 120 mg/kg does not come from one column: without the worst one the rms is 1.72.
+
+**Rest of the gate, round 5 (present form):** moist OLR rms 2.02 (2.15), moist down 5.63 (4.99; limit 10.8), *between* OLR 1.11 (2.07), down 4.54 (4.87); moist CO₂ warming per doubling × 2, top, mean +0.25 (+0.54). All met. "Dry, down, largest" +30.9 of 12 as before, counts neither way here.
+*Not in the gate:* addition E, 1600 → 3200 ppm in warm moist air +1.00 / +1.02 of 0.7, still missed (before +1.21 / +1.23).
+
+**Why round 5 changed almost nothing:** the cooling above 10 hPa is now set by the table, which is not fitted; four times the weight on it moved the rms from 0.909 to 0.908. The nine constants have no more to give there. Three of them sit at a bound (l_vr2, κ_cnt2, σ).
+**Round 4 or 5:** by the 22-row measure both have 4 rows above 1; rms of the ratios 1.412 and 1.404 (round 3: 2.283). So round 5, by the rule, by a hair. It is a little worse than round 4 in moist fluxes (OLR 2.02 against 1.52, down 5.63 against 5.19) and a little better in the CO₂ warming.
+
+**My expectation beforehand:** up to 8 met (right); 8–120 about even (**wrong**, missed); above 120 missed (right).
+
+**Constants, round 5:** κ_rot 95.08, κ_vr 7.928, l_rot 57.70, l_vr1 25.19, l_vr2 208, κ_cnt1 0.006729, κ_cnt2 0.0008, σ 0.04, a_w 0.02355 (`tools/lw_fewband_round5.json`, `tools/lw_strengths4.json`).
+
+**For the verdict's first lines:** four changes of form after errors were seen on the practice columns; five rounds of fitting the vapour constants, two of them after the last change; **the gate of 10.18 was missed**; "dry, down, largest" is already missed on the practice columns through column 73 (hot dry air with much CO₂).
+**Expected in the judging:** part 4 missed again; part 1 open (three `held` columns in the hot corner); parts 2 and 3 met.
