@@ -11889,6 +11889,9 @@ Branch `land-soil-resistance`, 98ed5c6 (plan sections 12–15, entry "(land-soil
 - **New known limitation (question 265):** at the land's default roughness of 0.1 m, wet bare soil in this weather evaporates 16.8 mm a day in the driver column, 2.5 times FAO's limit; the paper read gives bare soil 0.01–10 mm (Meier et al. 2022). In the full model the air would damp this; by how much is not measured. Nothing changed.
 - **Question 254c is the owner's:** (a) key stays off, recorded as not passed, no Earth year for it (worker's and coordinator's proposal; one bare land cell of the grid is wet); (b) a new rule with other field data; (c) drop the key.
 
+**Addition to (31), the advisor's answer and orders:** agrees: not passed, key off, no land step on the ladder. "Not passed" is partly the test's fault: with the ground at 0.63 of the potential rate no scheme could have met D0; a fair second test needs a new rule and other data, the owner's to order, not proposed now. The scheme stays on its branch, only plan, tools and records come to main (branch `soil-records`), because an option that did not pass invites use and its missed tests would sit in main.
+Ordered, saved data only, no change: the bare-ground roughness (question 265; it acts on heat, drag and the day-night range of all bare land), and why today's clouds are bright enough with too little water (question 263, branch `cloud-brightness`, numbers 266–269).
+
 ## Open questions for the owner
 
 **Decided by the owner on 2026-12-24 (entry "2026-12-24 (24)"): option (a); 237, 238, 239 yes; 149 a better limit yes. Open: 241, the second judgment of #65, and later the switching on and the tuning.** The list as it was put to the owner:
