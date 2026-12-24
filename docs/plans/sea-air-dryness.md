@@ -39,7 +39,7 @@ how easily vapour leaves the low layer.
 | 5. shallow cumulus missing, nothing in its place | **moist** | dry | V too small | flux too small above 900 m, bottom too moist |
 | 6. exchange law too weak | dry | dry or right | E too **small** (already contradicted by the known numbers) | right with given fluxes, dry with the model's own |
 | 7. cold, dry air carried in | dry | dry | T too low, **relative** humidity right | right |
-| 8. ship data, or the step from the lowest level to 10 m | right at 1000 and 925 hPa | right | ERA5 at 2 m as dry as the model, or only the 10 m value off | right |
+| 8. ship data, or the step from the lowest level to 10 m | right at 1000 and 925 hPa | right | soundings' surface value and NCEP near 40 m as dry as the model, or only the 10 m value off | right |
 | 9. numerical lifting by the humidity transport | dry | moist | V too large; transport minus centred advection carries it | right |
 
 ## Reading A: humidity and temperature by height over the sea, saved output only
@@ -50,7 +50,9 @@ Checks: the gate's viewer year (74 snapshots, 5 days apart) and the gate's years
 tracks 40–60° N and 60–40° S. Judged: the year. Shown beside: DJF and JJA, 25–40° in both hemispheres, sinking and rising cells apart.
 **Levels.** 10 m, 1000 (only where the mean surface pressure is ≥ 1005 hPa in both), 925, 850, 700, 600, 500 hPa. The advisor
 proposed 950 and 900 hPa; the open copy of ERA5 has no such levels, and the model has one layer between 0.90 and 0.96 only.
-**Reference.** ERA5 1990–2019 at 1.5° (WeatherBench 2), nearest point, monthly means of 4 times a day; 10 m from NOCS as before, ERA5 2 m beside it.
+**Reference.** ERA5 1990–2019 at 1.5° (WeatherBench 2), nearest point, monthly means of 4 times a day; 10 m from NOCS as before.
+Independent of the ships' averaging: NCEP R1 relative humidity at σ 0.995 (about 40 m) and the surface level of the island soundings (land
+influence possible). ERA5's own 2 m humidity cannot be used: the open copy holds only empty values for it (block decoded, no finite value).
 **Its error, fixed now:** e = the largest of (i) |ERA5 − IGRA soundings| at the small islands of the region (IGRA v2.2 monthly
 means 1991–2020, months present in the sounding record; stations below 100 m in a model cell without land), (ii) half the range
 of the gate's years 2–6 at that level. At 10 m: the ships' ± 0.2 g/kg.
@@ -137,7 +139,7 @@ Nothing is repaired, no key is tried for its effect, and no further run follows 
 ## Data (opened means: the file was fetched and its headings read; **no value was compared**)
 | data | size | terms | state |
 |---|---|---|---|
-| ERA5 climatology, WeatherBench 2, 1.5°: q 1.67, T 1.27, ω 1.98 GB; 2 m dew point, surface pressure, evaporation: about 1 GB together (not looked up) | read as a stream, only monthly means kept (< 0.2 GB) | Copernicus licence | file list and one block fetched, 6 MB/s |
+| ERA5 climatology, WeatherBench 2, 1.5°: q 1.67, T 1.27, ω 1.98 GB; surface pressure and evaporation 0.24 GB (2 m dew point is in the list but empty) | read as a stream, only monthly means kept (< 0.2 GB) | Copernicus licence | file list and three blocks fetched, 6 MB/s |
 | IGRA v2.2 monthly vapour pressure and temperature | 0.18 GB, fetched | NOAA, public | months counted: usable islands 15 (deep tropics), 8 and 8 (trades), 3 (north) and 2 (south storm track) |
 | NCEP R1 q and T by level | on disk | NOAA, public | used before |
 | NOCS v2.0 at 10 m | on disk (`tcm-wt-veg/out/surface-heat`) | open | used before |
