@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Weather input for the column test on drying bare soil (test D of docs/plans/land-soil-resistance.md,
+"""Weather input for the column test on drying bare soil (the test lives on branch land-soil-resistance; test D of docs/plans/land-soil-resistance.md,
 sections 6, 7 and 10; the rules there were fixed before the test).
 
     python3 -I tools/bare_soil_forcing.py out/bare-soil OUTDIR

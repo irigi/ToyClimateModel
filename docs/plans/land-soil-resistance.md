@@ -2,7 +2,9 @@
 
 Branch `land-soil-resistance`, 2026-12-24. Owner's ruling (question 239): a resistance for wet land, "judged only on
 bare and sparsely covered ground. The plants' part waits for the vegetation work and is recorded as such."
-*State of 2026-12-24, evening:* built behind the key, off by default, and tested on the column: **not passed (undecided)**, section 13. No 3-D run, no fit.
+*State of 2026-12-24, evening:* built behind a key, off by default, and tested on the column: **not passed (undecided)**, section 13. No 3-D run, no fit.
+**The scheme and its key live on branch `land-soil-resistance` (98ed5c6) only; they are not in main.** Every key, test, module and code file of the scheme named below is
+meant there; main holds this plan, the entries in `docs/progress.md` and the reading tools (`tools/bare_soil_*.py`, `tools/bare_ground_share.py`, `tools/potential_evaporation_share.py`).
 
 ## 1. The answer first
 - **Over a year the scheme will do next to nothing to the evaporation of bare ground.** Bare ground is mostly dry, and dry
@@ -344,3 +346,8 @@ Three faults of the new code, mended; the output of D and of the diagnosis is th
 - Ground without any water (W = 0) took up no dew, because β = 0 leaves no flux whose sign could be read. The skin is then compared with the air.
 - A store with TEW − REW smaller than one step's evaporation could be overdrawn. The keys now need TEW − REW ≥ 3 kg m⁻² (default 11).
 - The viewer did not look up a `bare_fraction` map under its data folder.
+
+## 16. For the record (2026-12-24, asked for by the coordinator)
+- The model's wet rate, 1.17 times FAO's upper limit, is inside the band of 0.8–1.2 but at its edge, and the formula longwave that went in is 18 W m⁻² too high. No action.
+- "Not passed" is partly the test's fault: the lysimeters stood at 0.63 of FAO's limit on day 1, so hardly any scheme could have met D0. A fair second test needs a new rule, fixed beforehand, and other data.
+- The land's default roughness on bare ground: `bare-ground-roughness.md` (question 265).
