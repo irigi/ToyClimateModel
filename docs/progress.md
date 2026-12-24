@@ -12022,6 +12022,14 @@ Branch `rain-bursts`, 74e80dc, question 278; method and limits first (a3be491). 
 - **Ruled:** one longer pair of runs, final, judged on its new days only, limits unchanged. The limitation is entered now. No repair of the trigger proposed.
 - *Until then:* absolute rain rows, the convective share, the verdicts on the rain forms and the cloud tuning hold for a step of 15 min. Differences between steps of the ladder stay valid. Comparisons across different steps (Merlis and Schneider T42 at 10 and 15 min; T21 at 20 against T42 at 15 min) are the most exposed.
 
+## 2026-12-24 (45) — Scoring tools reviewed only during the runs; one small error found before the sea year is read (coordinator; branch `coord-rulings-2026-12-24`)
+
+The owner asked whether code reviews came before the runs. **The model code of the sea option was reviewed before; the scoring tools of the sea year and of the rain bursts were not. That was the coordinator's omission.** A separate reviewer has now read both, without opening any result.
+- **`ladder_sheet.py`: the control lost its first half day in the "every step" rows** (rain 3.3947 instead of 3.3989 mm/day; r of the rain 0.015 too low), and the net heat into the sea was not split into shortwave and longwave as the plan asks. Both are repaired and committed before anybody reads year 8. Limits, bounds and predictions stay unchanged. No other fault found.
+- **Rain bursts, long pair: the tool computes what the rule says.** Its error will probably be too large for a clear answer (estimates of 2e: 0.17 to 0.34 mm/day against a limit of about 0.22). The rule is not changed.
+- *For the reading:* the sea prediction itself may be off by about 1 W m⁻² (0.1 in r), because the offline law gives less latent heat than the model.
+- **Rule from now on:** tools that score a run are reviewed before the run starts, like model code.
+
 ## Open questions for the owner
 
 **Decided by the owner on 2026-12-24 (entry "2026-12-24 (24)"): option (a); 237, 238, 239 yes; 149 a better limit yes. Closed the same day: 241, 251, 254c, 262 (entry (34)). Open: 253 (lysimeter authors), 264 (E4n in the tuning's score), 265 and 275 (roughness of bare ground and of snow), 249 (heat from the sea in light wind), and later the switching on and the tuning.** The list as it was put to the owner:
