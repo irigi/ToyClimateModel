@@ -252,3 +252,12 @@ All columns, the locked world and one Earth (E21), with the same rows and limits
 
 ### 7.6 Order
 Build, tests, columns, code review; the timing of section 5 as soon as the machine is quiet (coordinator's word); 3-D only after a second go. `cre_split` stays on in every step of the ladder. At most 3 threads until the sea year is over.
+
+### 7.7 How the columns are read (fixed before the first column ran)
+- Every column writes every step. **The run with Δt/2 is read at the sun positions of the run with Δt** (every second sample), so that R is the model's own time-step error and not a shift of the bins. Net sunlight at the ground = `rsds` × (1 − 0.3), C1's ground reflectivity;
+  net longwave = `rlds` − `rlus`, with the implicit change of the same step.
+- C1–C3: each day (its real length) gives its maximum and minimum; the mean over the judged days is compared. The 24 bins are 1/24 of the day each; the row takes the verdict of its worst bin. "Temperature of any layer": the worst layer.
+- A row's verdict is the worst of its parts in the order fail, undecided, cannot be judged (2e > L), pass.
+- C6 is read on logarithms: d = mean over the 8 starts of ln(N / reference), limit ln 1.25 or ln 1.5. "No growth": the standard deviation of the last 50 days over that of the first 50, in the N run divided by the same in the reference (the start itself changes much, in both). Rain = convective + large-scale.
+- C5: the deck's state is given for each step; the runs with Δt/2 get the same times. Phases shift the deck by 0 … 3 steps against the calls. The random decks have fixed seeds, the same in every run.
+- C2, C6: e is the larger of R (from the mean of the 8 starts) and the standard error of the 8 differences.
