@@ -609,7 +609,7 @@ CO₂ alone, 60 dry `fit` columns, same one-temperature layers, new form minus l
 **By the written criterion B is taken** (rms 17 % smaller, at least 10 % asked; forcing unchanged).
 
 **Warning: with these strengths the form would probably miss part 3, and may miss part 4.** Nobody has judged it: these are `fit` columns, without vapour, 45 or 60 of them.
-- *Part 3* allows ± 0.5 W m⁻² in the mean for a doubling. At the tropopause it is +0.55 here; +0.85 at 0.3 bar, +0.68 at 1 bar, +0.12 at 3 bar; **+1.03 in the ten columns most like a dry Earth** (1 bar, ground 230–300 K).
+- *Part 3* allows ± 0.5 W m⁻² in the mean for a doubling. At the tropopause it is +0.55 here; +0.85 at 0.3 bar, +0.68 at 1 bar, +0.12 at 3 bar; **+1.03 in the columns most like a dry Earth** (1 bar, ground 230–300 K: ten columns, eight of them with a tropopause).
   Vapour will hide part of it in the moist columns; how much is not known. No CO₂ constant is fitted, so no fit round can mend it.
 - *Part 4* allows 0.5 K/day rms and ± 0.5 in the mean of each height group: 1.06 and −0.96 (< 5 hPa) here, 0.49 rms in the ten columns above. The largest errors are in warm one-temperature columns (280–320 K at 1 hPa).
 - *Cause* (`out/lwfix/strengths/why.py`, six columns, a diagnosis that chose nothing). Forcing error at the tropopause:
@@ -625,3 +625,43 @@ CO₂ alone, 60 dry `fit` columns, same one-temperature layers, new form minus l
 
   **It is the small number of strengths, not the pressure and temperature law and not the arithmetic** (at 3 bar something else as well, not found). Each class is a wide range of absorption put into one number.
 - *What follows is not mine to choose* (the recipe may still be changed before round 1 only by the coordinator's ruling; the limit is 24 terms, B has 23).
+
+### 10.9 Second recipe for the CO₂ strengths (coordinator's ruling of 2026-12-24 on question 243, after the advisor); written and committed before any candidate was computed
+**This is a departure.** Section 10.1 allowed only the comparison of A and B before round 1. This is a **second choice of recipe, made after seeing errors on `fit` columns.** Allowed once. No form was
+compared with `held` or `earth`. Strengths fitted to fluxes are not open here. The owner's rule is unchanged in every part.
+
+**Why 0.95 was left at 3 bar, even with 27 classes** (`fit` columns, a diagnosis; error of the forcing at the tropopause, 500–850 cm⁻¹, W m⁻² per doubling, against lines with the same single path of 1.66):
+
+| column | as in 10.8 | (i) CO₂ continuum off in both | (ii) sorted at 1000 hPa, 280 K | (ii) sorted at the column's tropopause | **path of optical depth one** | the same, sorted at the tropopause |
+|---|---|---|---|---|---|---|
+| 3 bar, 300 K, cold top | +0.85 | +0.91 | +0.33 | +0.33 | **+0.01** | −0.08 |
+| 3 bar, 300 K | +0.93 | +0.96 | +0.32 | +0.16 | **−0.01** | 0.00 |
+| 3 bar, 270 K | +0.58 | +0.59 | +0.23 | +0.08 | **−0.20** | −0.02 |
+| 3 bar, 260 K | +0.67 | +0.69 | +0.36 | +0.07 | **−0.18** | −0.02 |
+| 1 bar, 300 K | +0.50 | +0.52 | +0.32 | +0.45 | **−0.06** | −0.09 |
+| 1 bar, 270 K | +0.36 | +0.37 | +0.28 | +0.14 | **−0.06** | −0.04 |
+| 0.3 bar, 300 K | +0.21 | +0.21 | +0.99 | +0.30 | **−0.02** | −0.02 |
+
+- **(i) Not the continuum.** (iii) Not the Planck weight (≤ 0.05 per interval in 500–1250) nor the edges. Sorting every layer anew changes ≤ 0.01: strong wavenumbers do stay strong.
+- **It is the path in my rule of 10.1:** all the gas above the layer. That is far too long for the stronger lines; the mean transmission is then set by the weakest wavenumbers of the class, and it comes out too weak.
+- (ii) Another sorting state helps at 3 bar only because it makes classes narrower there; it is worse at 0.3 bar, and with the right path it is not needed.
+- *Outside the CO₂ band two errors nearly cancel at 300 K, 3 bar:* one strength each in 850–1250 cm⁻¹ gives about +1.0, and the missing CO₂ bands in 1250–1450 and 1700–3000 cm⁻¹ about −0.9 (dry air; vapour hides much of both). Named as a limitation; **not** changed by this ruling.
+
+**So no addition to the recipe:** no gray continuum term, no other sorting state (two were allowed). The path of optical depth one is in the candidates by the ruling.
+
+**The recipe, the same for all candidates:**
+1. Five intervals 500–850 cm⁻¹; wavenumbers taken by their absorption at 100 hPa, 230 K, CO₂ in N₂ at 400 ppm. The highest value of the interval is the upper edge of the strongest class; each next edge is lower by the factor **r = 16, 8 or 4**. No other r.
+2. Weight = share of the interval's wavenumbers in the class. Empty classes do not exist.
+3. *Merging at the weak end only:* classes that at 3 bar and 3200 ppm (g = 9.81, slant path 1.66, absorption of the sorting state) have an optical depth of the whole column below **0.3** are one class.
+4. Strength κ = the value that reproduces the class's mean transmission at the path 1/κ.
+5. Reference state: the pressure where the class has optical depth one from above at 400 ppm, between 1 and 1000 hPa. Temperature there: 230 K down to 100 hPa, below that 230 + 18.2 ln(p/100 hPa) K (it goes through the 250 K at 300 hPa of 10.1).
+6. m, α, β as in 10.1, each κ by point 4. Everything outside 500–850 cm⁻¹ as frozen in 10.7.
+
+**Terms:** at most **36** in all (the 24 was the plan's limit, not the owner's), 9 of them outside the band. Cost = 1 + (terms − 3) × 2.3 to 4.5 ms ÷ base step (78 ms today, estimate; 49 ms before 18 December).
+
+**Gate**, dry `fit` columns, CO₂ alone, same layers, the numbers of 10.8:
+- forcing per doubling at the **tropopause**, mean: within 0.3 over all columns that have one; within 0.4 in each pressure group (0.3, 1, 3 bar); within 0.5 in the Earth-like columns (the ten of 10.8, eight with a tropopause);
+- at the **top**, mean within 0.3; rms of both within 0.7;
+- **cooling above 50 hPa:** rms within 0.5 K/day in the ten Earth-like columns and over all; mean within ± 0.5 in each height group (< 5, 5–10, 10–20, 20–50 hPa), in both sets.
+
+The candidate with the **fewest terms** that meets all is taken. If one misses only the cooling over all columns, that is **not passed**: stop and report. If none meets the gate: stop, it goes to the owner. In every case stop before round 1.
