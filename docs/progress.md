@@ -12058,6 +12058,14 @@ The owner asked whether code reviews came before the runs. **The model code of t
 - **Cost, estimate:** 2.0 to 2.9 times today's step. **Limit of the table:** CO₂ as a trace gas in N₂ or air; another background gas needs a new table.
 - **Ruled: go** for the 9 vapour constants, at most 3 rounds on `fit` columns, fit and judging tools reviewed first; stop before the one judging. Two judged columns of 101 so far have an estimated reference error above 0.5 (above 1.1 bar).
 
+## 2026-12-24 (48) — Vapour fit done in three rounds; the high cooling would probably be missed where the high air is wet (coordinator; branch `coord-rulings-2026-12-24`)
+
+Branch `lw-dry-repair`, 8469c62, plan 10.13 and 10.14; settings of each round committed before it, tools reviewed before round 1. Practice (`fit`) columns only; tables read, not recomputed. **`held` and `earth` not compared; nothing judged.**
+- **Round 3 is the best.** In moist air the outgoing longwave is off by 2.2 W m⁻² rms (today 8.8), the flux to the ground by 5.0 (today 10.6). The CO₂ warming holds with vapour present: +0.24 per doubling at the tropopause. Parts 1 to 3 of the owner's rule would probably be met.
+- **Cooling above 50 hPa: 3.1 K/day rms in moist practice columns, limit 0.5.** It is not CO₂: vapour has one strength per interval, and the strong line centres that cool thin air are missing. It is bad only where the high air is wet: 0.51 at 3–8 mg/kg (today 1.43), 4.74 above 120 (today 8.64). All 160 Earth columns have at most 2 mg/kg there.
+- **Expected in the judging: about 0.8 against 0.5, so part 4 would probably be missed,** because of the 9 to 31 wettest generic columns. Written down before the judging.
+- **Question 243d, for the owner after the advisor's answer:** (1) judge now and record the probable miss; (2) give vapour computed strengths for the line centres as well, with a gate of its own, more cost and new rounds: beyond the plan's three rounds; (3) a stated range with little vapour up high, which weakens part 4. Told to the owner the same hour.
+
 ## Open questions for the owner
 
 **Decided by the owner on 2026-12-24 (entry "2026-12-24 (24)"): option (a); 237, 238, 239 yes; 149 a better limit yes. Closed the same day: 241, 251, 254c, 262 (entry (34)). Open: 253 (lysimeter authors), 264 (E4n in the tuning's score), 265 and 275 (roughness of bare ground and of snow), 249 (heat from the sea in light wind), and later the switching on and the tuning.** The list as it was put to the owner:
