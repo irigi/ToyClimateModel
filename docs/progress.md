@@ -10941,6 +10941,11 @@ Worker's entry "2026-12-24 (20) — Why the gate Earth's surface …" on branch 
 - All parts are offline estimates; none says what a repair would give.
 - **Questions 238 (ocean roughness for heat) and 239 (resistance of wet land) are the owner's:** both change SPEC.md or add physics. No run and no build until then.
 
+**Addition to (21), 2026-12-24 01:10: the advisor's order of work (advice, for the owner's decision), and one reading fixed before its numbers.**
+- Build side by side, add to Earth one at a time. Stage 1, offline and in columns: longwave; heat roughness over sea (238, a change of SPEC.md); land resistance (239). Stage 2, gate years on the frozen sea surface, one change per step, each read with the same sheet: control, + longwave, + sea heat, + land resistance, + each rain form. Question 149 at any time. Then the tuning decision. Weeks, not days.
+- For 239: a soil resistance alone cannot bring the evaporative fraction of all land to 0.44, because most of the difference is plants. To be judged on bare and sparse land only; the plants belong to the vegetation milestone. First to open: Sakaguchi and Zeng (2009), doi:10.1029/2008JD010834; Swenson and Lawrence (2014), doi:10.1002/2014JD022314. The bucket does have Manabe's own factor (full evaporation from three quarters of field capacity).
+- **Reading, before the numbers:** the vapour budget of the lowest level and of the low layer over ice-free sea, 60° S–60° N, gate year 7, from the saved `mean_qlev1_*` and `mean_qlow_*` (boundary layer, convection, large-scale rain); the mean flow is the remainder. A process that takes out at least two thirds of what is removed is **named as the main remover**; below that, none stands out. It says who removes the vapour, **not** that this process is wrong: there is no observed budget beside it.
+
 ## Open questions for the owner
 
 Latest ruling each; history in [open-questions.md](progress/open-questions.md), closed ones in
