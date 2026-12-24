@@ -117,6 +117,7 @@ def rows(spread_file, path):
         lines.append("  %-9s %-92s %8s " % (block, name[:92], limit) + " ".join("%+9.3f" % v for v in vals) + f"  {st}{note}")
         if st not in ("met", "MISSED", "near the line"):
             st += "" if not limit[0].isdigit() or "-" in limit or abs(vals[-1]) <= float(limit) else ", OUTSIDE THE LIMIT"
+            st += note if "OUTSIDE" not in st else ""
             aside.append(f"{block}: {name} {vals[-1]:+.3f}, limit {limit}: {st}")
             return
         (bad if st == "MISSED" else near if st == "near the line" else []).append(f"{block}: {name} {vals[-1]:+.3f}, limit {limit}{note}")
@@ -194,7 +195,7 @@ def rows(spread_file, path):
         bad.append("exact tests: " + j.message(x))
     print("PRACTICE, seen columns, no judging:", path, "\n  %-102s %8s %9s %9s %9s" % ("", "limit", "today", "round 5", "new"))
     print("\n".join(lines))
-    print("\nPRACTICE LIMITS " + ("MET" if not bad and not near else f"NOT MET: {len(bad)} rows missed, {len(near)} near the line") + f"; {len(aside)} count neither way, {sum('OUTSIDE' in x for x in aside)} of them outside their limit (listed)")
+    print("\nPRACTICE LIMITS " + ("MET, where the reference can judge" if not bad and not near else f"NOT MET: {len(bad)} rows missed, {len(near)} near the line") + f"; {len(aside)} count neither way, {sum('OUTSIDE' in x for x in aside)} of them outside their limit (listed)")
     print("\n".join(["  missed        " + x for x in bad] + ["  near the line " + x for x in near] + ["  counts neither way: " + x for x in aside]))
 
 

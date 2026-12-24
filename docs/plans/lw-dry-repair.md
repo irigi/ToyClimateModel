@@ -1424,3 +1424,4 @@ By the rules of 10.23; every cost in `docs/plans/lw-vapour-choice.txt`, the layo
 | 1700-3000 | 2: 60 % | 3: 40, 70 % |
 
 K falls from 9.08 (36 terms) to 0.749 (54) and 0.632 (64). More than half of what is left are the three intervals of 10-500 cm-1, which already have four classes: try 2 can gain little there. The two rows named in 10.23 for part 4 hang on them.
+*How "cannot be judged" counts on practice* (written before try 1's numbers): as in the judging, where the reference's own error is larger than the limit a row counts neither way. Such rows are listed with value, limit and limit less spread, and marked if outside. Known: `earth` down at 10-20 kg m-2 (limit 1.28, error of the reference 1.5), dry down mean, and two bins of the 104.
