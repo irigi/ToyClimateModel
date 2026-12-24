@@ -234,6 +234,11 @@ def split_error(full, eff, rfull, reff):
     return E, T
 
 
+def joint(full, eff_none, rfull, rnone):
+    """Error of self and foreign continuum left out together, (n, 14)."""
+    return (full - eff_none) - (rfull - rnone)
+
+
 def taken(before, after):
     return 1 - abs(after) / abs(before)
 
@@ -280,15 +285,19 @@ def compare_rows(title, forms, z, R, limit=None):
         warnings.simplefilter("ignore", RuntimeWarning)
         rows = [j.run(f, j.Today(), z, R, limit).r for f in forms.values()]
     print("\n" + title + "\n  %-104s %8s" % ("", "limit") + "".join("%18s" % n for n in forms))
-    out, seen = {}, set()
+    out, n, shown = {}, 0, 0
     for rs in zip(*rows):
         assert len({(r["part"], r["name"].split(" (reference")[0]) for r in rs}) == 1
         key = (rs[0]["part"], rs[0]["name"].split(" (")[0])
         out[key] = [r["value"] for r in rs]
-        if rs[0]["part"].startswith(("T ", "B ", "C ")) or "against the true" in rs[0]["name"]:
+        if rs[0]["part"].startswith("T "):
             continue
-        if rs[0]["part"].startswith(("2 ", "4 ", "D ")) or len({r["state"] for r in rs}) > 1 or any(r["state"] == "MISS" for r in rs) or any(abs(r["value"] - rs[0]["value"]) > 0.2 * r["limit"] for r in rs):
-            print("  %-104s %8.2f" % ((rs[0]["part"][:44] + " | " + rs[0]["name"])[:104], rs[0]["limit"]) + "".join("%+10.3f %-7s" % (r["value"], {"cannot be judged": "(n.j.)", "missing": "none"}.get(r["state"], r["state"])) for r in rs))
+        n += 1
+        worse = any(abs(r["value"]) > abs(rs[0]["value"]) + 0.02 * r["limit"] for r in rs[1:]) if "ratio" not in rs[0]["name"] else any(abs(r["value"] - 1) > abs(rs[0]["value"] - 1) + 0.01 for r in rs[1:])
+        if worse or rs[0]["part"].startswith(("2 ", "4 ", "D ")) or len({r["state"] for r in rs}) > 1 or any(r["state"] == "MISS" for r in rs) or any(abs(r["value"] - rs[0]["value"]) > 0.2 * r["limit"] for r in rs):
+            print("  %-104s %8.2f" % ((rs[0]["part"][:44] + " | " + rs[0]["name"])[:104], rs[0]["limit"]) + "".join("%+10.3f %-7s" % (r["value"], {"cannot be judged": "(n.j.)", "missing": "none"}.get(r["state"], r["state"])) for r in rs) + ("  worse" if worse else ""))
+            shown += 1
+    print(f"  ({n - shown} rows more: met before and after, no worse by more than 2 % of the limit)")
     return out
 
 
@@ -318,6 +327,8 @@ def report():
     print("\nA. EARTH COLUMNS, flux to the ground at 400 ppm, form of round 5 - line by line (%d columns)" % len(total))
     show_split("earth, down", E, T, groups)
     table_lines("earth, down: effects themselves, form | line by line", [n for n, _ in groups], [x for t in (*TERMS, "strong") for x in [(t + ", form", [eff[t][a, 1].sum(1).mean() for _, a in groups])] + ([(t + ", lbl", [reff[t][a, 1].sum(1).mean() for _, a in groups])] if t in reff else [])])
+    J = joint(full[:, 1], ends(Swapped(y["ph"], y["t"], y["q"], y["ts"], y["g"], strengths, off=("cont", "foreign")), c, 4e-4)[:, 1], rfull[:, 1], Q("nocont")[:, 1])
+    table_lines("self and foreign left out TOGETHER: error of the joint effect (the rule uses the sum of the two single ones)", [n for n, _ in groups], [("%d-%d" % BANDS[b], [J[a, b].mean() for _, a in groups]) for b in range(14)] + [("ALL, together", [J[a].sum(1).mean() for _, a in groups]), ("ALL, sum of the two", [(T["self"] + T["foreign"])[a].sum(1).mean() for _, a in groups])])
     ms = np.mean(total**2)
     table_lines("rms row: share of the mean square", ["share"], [("%d-%d" % BANDS[b], [np.mean(total * E[:, b]) / ms]) for b in range(14)] + [(t, [np.mean(total * x.sum(1)) / ms]) for t, x in T.items()])
     # d: the sources
@@ -340,6 +351,10 @@ def report():
     less = total - (T["self"] + T["foreign"]).sum(1)
     a = [rms(less)] + [less[groups[i][1]].mean() for i in (0, 1, 4)]
     ways = {"a, split": [taken(x, y) for x, y in zip(v[:, 0], a)], "b1, mean coefficient": [taken(*x) for x in v[:, [0, 1]]], "b2, mean transmission": [taken(*x) for x in v[:, [0, 2]]]}
+    lj = total - J.sum(1)
+    aj = [rms(lj)] + [lj[groups[i][1]].mean() for i in (0, 1, 4)]
+    table_lines("beside the rule: way a with the continua left out together", ["rms", "3-5", "5-10", "40-"], [("taken away", [taken(x, y) for x, y in zip(v[:, 0], aj)]), ("the rows", aj)], "%+.2f")
+    print("  the answer would then be: " + rule(ways | {"a, split": [taken(x, y) for x, y in zip(v[:, 0], aj)]})[0])
     table_lines("THE RULE: share of the four missed rows taken away (1 - |after| / |before|)", ["rms", "3-5", "5-10", "40-"], list(ways.items()), "%+.2f")
     table_lines("the rows themselves", ["rms", "3-5", "5-10", "40-"], [("round 5", v[:, 0]), ("a, split", a), ("b1", v[:, 1]), ("b2", v[:, 2])])
     answer, ok = rule(ways)
@@ -362,6 +377,8 @@ def report():
     for i, n in enumerate(cols):
         E, T = split_error(full[:, i], {k: v[:, i] for k, v in eff.items()}, rfull[:, i], {k: v[:, i] for k, v in reff.items()})
         show_split("P3 hot, " + n, E, T, groups)
+        J = joint(full[:, i], ends(Swapped(x["ph"], x["t"], x["q"], x["ts"], x["g"], strengths, off=("cont", "foreign")), c, x["co2"])[:, i], rfull[:, i], Q("nocont")[:, i])
+        table_lines(f"P3 hot, {n}: self and foreign left out together", [g for g, _ in groups], [("ALL, together", [J[a].sum(1).mean() for _, a in groups]), ("ALL, sum of the two", [(T["self"] + T["foreign"])[a].sum(1).mean() for _, a in groups])])
         d4 = (Q("411") - rfull)[:, i].sum(1)
         lbl = rfull[:, i].sum(1) + (outside if i == 0 else 0)
         new = {k: ends(Swapped(x["ph"], x["t"], x["q"], x["ts"], x["g"], strengths, table=t), c, x["co2"])[:, i].sum(1) + (outside if i == 0 else 0) for k, t in ((("round 5", None),) + tuple(tabs.items()))}
