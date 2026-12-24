@@ -258,6 +258,18 @@ Small departures from section 10: the window is 365.25 days, a model year like t
 
 - **So today's main no longer repeats the gate bit for bit.** Not an effect of this branch. Saved at every step, old and new binary agree after step 1; after step 2 they differ in the last digit of the saved single-precision numbers (1·10⁻⁷), then convection's switches make it grow. That is the size of round-off, not of a changed formula; which change did it was not looked for.
   The ladder's tool knew it already ("made after a rebuild, so another course of the weather"). For the reading it means: the year is another course of the weather, which the error from the gate's five years covers. The twin at 15 min runs with the new binary.
+  The coordinator, 2026-12-24: the run goes on; the vegetation folder's worker traces the change. **For the trace** (P = `/home/blue-whale/Projects`):
+
+  | binary | commit | sha256 | threads | day 5 against the gate |
+  |---|---|---|---|---|
+  | `P/ToyClimateModel/out/q56/toyclim_new` | 6e2bdde511f5-dirty | 4f712c5e6a12 | gate 8, repeat 3 | the same |
+  | `P/ToyClimateModel/out/q56/toyclim_defaults` | e1153d64ab0a | a8949e9b930e | 3 | not run for 5 days; the reference of the 3 h below; `toyclim_view` (e1153d64ab0a-dirty) equals it there |
+  | `P/tcm-wt-physfix3/out/bursts/toyclim_main` | 847eb37dba95 | 5cb135557f3f | 3 | different |
+  | `P/tcm-wt-physfix3/out/globe-step/toyclim_control` | 5eef70d4ebe9 | 2ceeb5bee156 | 3 | different, equal to `toyclim_main` |
+
+  So the change lies between e1153d64ab0a and 847eb37dba95. Commands, from `P/tcm-wt-physfix3/out/globe-step/cwd` (links to `reference` of the main folder and to the cases of this branch) with `RAYON_NUM_THREADS=3 RUST_LOG=warn OPENBLAS_NUM_THREADS=1`:
+  `BINARY run --config cases/bench/q56/t42_earth_default.toml --out OUT --length 5day` (`toyclim_new`: `cases/bench/q56/t42_gate_x81.toml`, the same numbers written out), then `python3 tools/globe_step_year.py same P/ToyClimateModel/out/q56/t42_gate_x81 OUT`.
+  Step by step: `BINARY run --config ../early.toml --out ../early_NAME --length 3h` (the default case with output of 11 fields at every step); compare `fields/*_000001.npy` (equal) and `*_000002.npy` (first difference, T 1·10⁻⁷ of the largest value).
 - **Review (medium): three findings.** Two on `same` (restarts of different steps compared; missing files passed over in silence): right, repaired. The third (error of longwave and sunlight taken from snapshots, too large): right in the matter, said beside the number now; its figures were not (0.40 and 0.73 in section 10 are the ranges of the five years, not ± errors).
 - Found while testing the tool on the gate itself: the drift of the sunlit half named in the table above.
 
