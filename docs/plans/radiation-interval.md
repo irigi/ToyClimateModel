@@ -278,3 +278,18 @@ No 3-D run. It waits for the quiet-machine timing and the advisor, then the owne
 - **Review (medium), four findings, all right, all repaired:** a repeated try now runs beside its block's reference, and each ratio uses the reference nearest in time; every derived number carries "not clean" where its tries do; the check of section 5, point 4 (parts against the total, 5 %) is printed; after an hour without quiet
   the same command goes on with what is missing. Tested with made-up times, with disturbed tries and a stop in the middle.
 - Expected: about 2 h 45 min, not the 50 minutes of section 5, because of the wait between tries. Block 1 alone, the main answer, about 30 minutes. A rehearsal on 1 thread on the busy machine tested the script; its numbers are no measurement.
+
+### 7.10 Timing begun and postponed, 2026-12-24: **not complete, no verdict**
+Started 20:09, stopped at 21:05 between two tries on the coordinator's order: the machine was busy, and speed waits until the owner is content with the accuracy of the model. Postponed, not cancelled. The four tries that count (8 threads, T42, 20 model days each):
+
+| try | variant | ms per step | other work, mean (peak) in cores | counts |
+|---|---|---|---|---|
+| 0 | radiation at every step | 84.40 | 0.20 (0.45) | yes |
+| 1 | N = 2 | 64.23 | 0.20 (0.60) | yes |
+| 2 | N = 2 | 64.57 | 0.27 (1.13) | no, peak |
+| 3 | every step | 83.17 | 0.10 (0.26) | yes |
+| 4 | every step | 83.10 | 0.11 (0.23) | yes |
+| 5 | N = 2 | 74.25 | 2.05 (2.46) | no |
+
+- Every step: median 83.17, range 1.6 %, clean. **N = 2: one try instead of three.** The share 0.76 (64.23 / 83.17 = 0.77 by the medians, 0.761 against the nearest reference) is a first sight, not a result. T21, one thread and the cost per longwave term have no try at all, so there is no estimate for the new longwave form either.
+- The record is in `out/radint/timing/measured` (`tries.jsonl`, logs), local only. **To go on:** `python3 tools/radiation_timing.py run out/radint/timing/toyclim_timing out/radint/timing/cwd out/radint/timing/measured` does what is missing. If weeks lie between, start block 1 anew in a new folder: another state of the machine is not the same measurement.
