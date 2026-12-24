@@ -11999,6 +11999,10 @@ The longwave worker found that MT_CKD has a published CO₂ continuum for the fa
 - **Ruled: the owner's rule does not move, and the form is not fitted as it is.** Whether the recipe for the strengths changes, once and by a criterion written first, or the form stops: after the advisor's answer. `held` and `earth` stay unlooked at.
 - Told to the owner the same hour. Merged: #163 (2560bb1), #165 (fe06d51).
 
+**Ruling after the advisor's answer (same day):** the recipe for the CO₂ strengths is changed **once**. *This departs from the plan* (10.1 allowed only the one comparison before round 1): it is a second choice of recipe, made after errors were seen on `fit` columns; `held` and `earth` stay unlooked at, so the judging stays blind.
+- Candidates fixed: classes equally spaced in the logarithm of the absorption, factor 16, 8 or 4; nothing fitted to fluxes. The cause at 3 bar is looked for first. Limit of terms 24 → 36 (the plan's own, not the owner's), roughly 1.9 to 2.9 times today's step at 36, an estimate.
+- **A gate before any fit,** on dry `fit` columns: forcing at the tropopause within 0.3 in the mean, 0.4 in each pressure group, 0.5 in the ten Earth-like columns; at the top within 0.3; rms within 0.7; cooling above 50 hPa within 0.5 K/day rms, in the Earth-like and in all columns. The smallest number of terms that meets it is taken. None: the form stops and the owner is asked. **The owner's rule is unchanged.**
+
 ## Open questions for the owner
 
 **Decided by the owner on 2026-12-24 (entry "2026-12-24 (24)"): option (a); 237, 238, 239 yes; 149 a better limit yes. Closed the same day: 241, 251, 254c, 262 (entry (34)). Open: 253 (lysimeter authors), 264 (E4n in the tuning's score), 265 and 275 (roughness of bare ground and of snow), 249 (heat from the sea in light wind), and later the switching on and the tuning.** The list as it was put to the owner:
