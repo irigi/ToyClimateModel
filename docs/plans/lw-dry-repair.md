@@ -1423,4 +1423,4 @@ By the rules of 10.23; every cost in `docs/plans/lw-vapour-choice.txt`, the layo
 | 1450-1700 | 2: 20 % | 4: 0.5, 5, 40 % |
 | 1700-3000 | 2: 60 % | 3: 40, 70 % |
 
-K falls from 7.7 (36 terms) to 0.749 (54) and 0.632 (64). More than half of what is left are the three intervals of 10-500 cm-1, which already have four classes: try 2 can gain little there. The two rows named in 10.23 for part 4 hang on them.
+K falls from 9.08 (36 terms) to 0.749 (54) and 0.632 (64). More than half of what is left are the three intervals of 10-500 cm-1, which already have four classes: try 2 can gain little there. The two rows named in 10.23 for part 4 hang on them.
