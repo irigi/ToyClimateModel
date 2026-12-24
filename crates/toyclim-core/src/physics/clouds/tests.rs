@@ -433,3 +433,34 @@ fn conv_probe_memory() {
         }
     }
 }
+
+/// `conv_probe` is a duration, needs `cre_split`, the model step and radiation at every step.
+#[test]
+fn conv_probe_keys() {
+    use crate::config::SchemeConfig;
+    use crate::physics::{build_world, RadiationEnv};
+    let w = Condensable::water();
+    let build = |clouds: &str, radiation: &str, step: f64| {
+        let pc = crate::config::PhysicsConfig {
+            radiation: SchemeConfig::new("semigray", radiation.parse().unwrap()),
+            boundary_layer: SchemeConfig::new("kprofile", toml::Table::new()),
+            convection: None,
+            condensation: None,
+            clouds: Some(SchemeConfig::new("diagnostic", clouds.parse().unwrap())),
+        };
+        let env = RadiationEnv {
+            step,
+            ..Default::default()
+        };
+        build_world(&pc, None, Some(&w), &env).map(|_| ())
+    };
+    let on = "cre_split = true\nconv_probe = \"2h\"";
+    build(on, "", 900.0).unwrap();
+    assert!(build("conv_probe = \"2h\"", "", 900.0).is_err());
+    assert!(build(on, "", 0.0).is_err());
+    assert!(build(on, "interval = \"30min\"", 900.0).is_err());
+    for bad in ["2.0", "\"0h\"", "\"-1h\"", "\"soon\"", "true"] {
+        let keys = format!("cre_split = true\nconv_probe = {bad}");
+        assert!(build(&keys, "", 900.0).is_err(), "{bad}");
+    }
+}

@@ -1214,7 +1214,11 @@ fn run_model(config: &Config, out: &Path, restart_dir: Option<&Path>) -> Result<
         None => None,
     };
     let mut step_stats = None;
-    if let Some(c) = config.climatology.as_ref().and_then(|c| c.step_stats.as_ref()) {
+    if let Some(c) = config
+        .climatology
+        .as_ref()
+        .and_then(|c| c.step_stats.as_ref())
+    {
         let n = c.every.seconds() / config.dt.seconds();
         if (n - n.round()).abs() > 1e-9 {
             bail!("climatology step_stats: every must be a multiple of dt");

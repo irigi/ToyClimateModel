@@ -136,13 +136,7 @@ impl StepStats {
         Ok(Some(block))
     }
 
-    fn add(
-        &mut self,
-        rain: &[Real],
-        cloud: &[Real],
-        exits: &[Vec<Real>],
-        fields: &[Vec<Real>],
-    ) {
+    fn add(&mut self, rain: &[Real], cloud: &[Real], exits: &[Vec<Real>], fields: &[Vec<Real>]) {
         for (p, run) in self.run.iter_mut().enumerate() {
             if rain[p] > 0.0 {
                 self.sums[0][p] += 1.0;
@@ -166,7 +160,10 @@ impl StepStats {
                 self.sums[1][p] += 1.0;
             }
         }
-        for (s, f) in self.sums[SHOWERS.len() + exits.len()..].iter_mut().zip(fields) {
+        for (s, f) in self.sums[SHOWERS.len() + exits.len()..]
+            .iter_mut()
+            .zip(fields)
+        {
             for (a, &b) in s.iter_mut().zip(f) {
                 *a += b as f64;
             }

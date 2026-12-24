@@ -397,7 +397,8 @@ impl ColumnScheme for SimplifiedBettsMiller {
             "conv_exit_rh",
         ];
         const EXITS: [&str; 9] = [
-            NAMES[0], NAMES[1], NAMES[2], NAMES[3], NAMES[4], NAMES[6], NAMES[7], NAMES[8], NAMES[9],
+            NAMES[0], NAMES[1], NAMES[2], NAMES[3], NAMES[4], NAMES[6], NAMES[7], NAMES[8],
+            NAMES[9],
         ];
         match (self.release_cape > 0.0, self.exit_probe) {
             (false, false) => &NAMES[..5],
