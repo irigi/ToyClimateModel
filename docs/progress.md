@@ -11828,6 +11828,8 @@ Weak points, stated: the truth is assumed to lie between the two satellite produ
 
 **Merge order, 2026-12-24 (coordinator):** #160 (`cloud-water-limit`, head 56bd08d): the frozen limit E4n, its tables, reading script and test; documents and tools only; `docs/tuning.md`, SPEC.md and every criterion in force unchanged; checks green, script test run again by the coordinator. Merge commit (the frozen commit must stay in the history), branch kept.
 
+**Branches deleted on GitHub, 2026-12-24 (owner's yes; local copies kept):** 14 whose work is in main, with the commit each stood at: `cold-co2` f18196aba, `night-coupling` 911823290, `surface-heat-split` ba75e31c5, `p10-g2c` 88707f218, `detail-d2` 6c74721e6, `fable-detail-play` 4ce9bf326, `fable-detail-rain` 66463a9e4, `fable-plates-stuck` a6ef86b80, `fable-plates-suture` fa02b3bb0, `fable-storm` dbe2fa06f, `q56-coupled-viewer` 10ec2fbcb, `worktree-agent-a76f635ab53b57462` c7a6f2611, `q91-scratch` d323531bd, `review-29-33` 323f995c1. Merged branches with a pull request had been removed on GitHub earlier the same day, not by the coordinator. Kept without a pull request: `q56-view-binary`, `regress-ref-p5-freeze`, `cloud-water-146`, and four plate prototypes not in main (`fable-plates-activity`, `-cover`, `-crust`, `-rift`), whose deletion is the owner's choice.
+
 ## Open questions for the owner
 
 **Decided by the owner on 2026-12-24 (entry "2026-12-24 (24)"): option (a); 237, 238, 239 yes; 149 a better limit yes. Open: 241, the second judgment of #65, and later the switching on and the tuning.** The list as it was put to the owner:
