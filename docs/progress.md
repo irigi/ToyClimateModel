@@ -12615,6 +12615,12 @@ Whether the total rain changes with the time step stays open: a first short test
 - **T21 reading of the mixing depth (branch `mixing-depth-reading`, 32e156a): plan and rule accepted,** nothing read yet; step 1 (unchanged runs) then step 2 without a stop, once the timing is over. Four slips a review found in this file and the ladder plan are corrected (rain forms, showers in 3-D, steps of other planets).
 - **Column test of the two convection switches (branch `convection-switch`, bf6d4f1): plan, limits and code ready and reviewed,** nothing compiled or run; starts after the timing. The unchanged model is read first and the limits frozen on it.
 
+## 2026-12-24 (52) — The owner lets the advisor answer the open questions (coordinator; branch `coord-rulings-2026-12-24b`)
+
+**Owner, 2026-12-24, evening, word for word:** "Please ask all your questions to Fable session and take the answers as if they are mine"
+- Put to the advisor as decisions: 243d (longwave A or B); whether the formula may take the ladder's radiation step if it misses only in wet high air; 286 (1) and (2) (smooth snow); 288 (wording of `surface_pressure` in SPEC.md). The answers are recorded here as the owner's decisions, given through the advisor, and marked so.
+- The coordinator's reading: what the owner reserved by name (switching anything on for good, the tuning, #65, deleting run output, writing to outside authors) is not decided this way unless the owner says so.
+
 ## Open questions for the owner
 
 **Radiation less often than every step (2026-12-24, `radiation-interval`; plan `docs/plans/radiation-interval.md`; answers to 243b):**
