@@ -12819,7 +12819,7 @@ The clouds of these showers blink on and off with them. How the clouds would loo
 - Europe in April (130 against 38 W m⁻²): net radiation is right (94 against 91); the ground is nearly full from winter rain about twice the observed, and mild air supplies most of the heat. The resistance would take a third to a half of it; the rest belongs to the mild, wet winters (question 196).
 - Goes to the owner with the tuning decision.
 
-**Merge order, 2026-12-24:** #173 merged (3127ad2, checks passed). #174 (head afe4703) ordered: smooth snow, option off, NOT PASSED; the option by the owner (entry 46), the B2 wording by the owner through the advisor (entry 52). #175 next, main and #174 already merged into it (00f349b).
+**Merge order, 2026-12-24:** #173 merged (3127ad2, checks passed). #174 (head afe4703) ordered: smooth snow, option off, NOT PASSED; the option by the owner (entry 46), the B2 wording by the owner through the advisor (entry 52). #174 merged (9b63892). #175 (head 00f349b) ordered: documents, test code, tool; no model behaviour.
 
 ## Open questions for the owner
 
