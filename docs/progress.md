@@ -11940,6 +11940,7 @@ Plan, sources and pass rule: [radiation-interval.md](plans/radiation-interval.md
 step, and energy closes in every step. Missing: (1) the slant of the sunbeam is that of the start of the interval; (2) the air neither absorbs the ground's extra emission nor sends more back; (3) clouds are one moment's sample;
 (4) the interval is in Earth hours; (5) the shortwave is also solved in the dark. The key was never run in 3-D.
 **Coding error, column model only, reported and not repaired:** with an interval that is no multiple of the step, calls are missed (`held.rs`, `is_call`: `time − dt/2` is right for the 3-D leapfrog only). No case is affected.
+Coordinator, 2026-12-24: it is repaired with the build, with a test that fails before the repair.
 
 **Computed** (by hand arithmetic and from the saved gate year, no model run):
 - Slant at the start of the interval, calls every 15° of sun travel, beam only: up to −56 W m⁻² in the worst local hour, mornings −14, afternoons +9 (optical depth 0.3). With the mean over the sunlit steps ahead: −4, −1, −1.
@@ -11961,12 +11962,16 @@ shows one face to its star, and on one with a 6-hour day, with limits written do
 ## Open questions for the owner
 
 **Radiation less often than every step (2026-12-24, `radiation-interval`; plan `docs/plans/radiation-interval.md`; answers to 243b):**
-- **270. Build the extended key (off by default, about 165 lines)?** The other choices: test the key as it is (it skews mornings and afternoons), or leave radiation at every step. *Recommended: build the extension, columns first.*
+- **270. Build the extended key (off by default, about 165 lines)?** The other choices: test the key as it is (it skews mornings and afternoons), or leave radiation at every step. *Recommended: build the extension, columns first.* **Coordinator, 2026-12-24 (270, 271, 272): the advisor is asked first; no code until then.**
+  Under review: "cannot be judged" allowed for a quarter of the rows of a world may be too generous.
 - **271. Tie the interval to model steps and to the sun's travel (at most 15°), not to hours?** On Earth at 15-minute steps that is one hour; with a 6 h day it is every step. SPEC.md already says `every = N`; the code says `interval`.
   *Recommended: yes; the old key stays readable.* A line in SPEC.md would need the owner, only after a pass.
 - **272. Are the limits accepted as written (plan, section 4), and may the runs take about 30 h at 4 threads?** Several limits are my own choice and marked so. *Recommended: yes, columns first; the 3-D runs only after a second go.*
 - **273. Turn the diagnostic `cre_split` off in long coupled runs?** It changes no climate and solves the cloudy radiation a second time. *Recommended: yes, for new long runs; gates keep it.*
+  **Coordinator, 2026-12-24: not decided here.** Most of our readings need the cloud effects. Noted only as a way to save time in long coupled runs.
+  Fact from the code, for that decision: the total cloud effects (`olr_cs`, `asr_cs`) do not need the key; only the split into convective and layer cloud (`olr_nc`, `asr_nc`) does.
 - **274. Correct the cost statement in the longwave plan (× 2.7) now, or after the measurement on a quiet machine?** *Recommended: name both base steps now, the final number after the measurement.*
+  **Coordinator, 2026-12-24: yes,** through the longwave plan's own worker, not on this branch.
 
 **Cloud-water limit, blind proposal (2026-12-24, `cloud-water-limit`; plan `docs/plans/cloud-water-limit.md`):**
 - **259. Adopt E4n as the cloud-water limit?** The old E4 would stay in `docs/tuning.md` for the record.

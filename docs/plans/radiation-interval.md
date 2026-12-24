@@ -44,6 +44,7 @@ Marks: **[read]** in the code or a source, **[computed]** from saved output or b
    much of the gain (section 5).
 6. **Small coding error, single-column model only** (reported, not repaired): `is_call` takes "one step ago" as `time − dt/2`, right for the 3-D leapfrog and wrong in the
    column model, whose `dt` is the whole step. If the interval is not a multiple of the step, calls are missed (step 900 s, interval 1000 s: none at 1800 s). No case is affected.
+   It is repaired with the build, with a test that fails before the repair (coordinator, 2026-12-24).
 7. Its comment cites ECMWF Memo 9930 as Hogan & Bozzo; that file is Hogan & Hirahara. The comment names an older IFS version.
 
 **By situation.** Hot days: ground emission right, air above lags, morning/afternoon light skewed. Nights: ground right, downward flux from the air frozen. Terminator of a locked planet: the sun
@@ -186,7 +187,9 @@ shortwave was made about 31 % faster, never measured idle in the model. The colu
 | night not skipped, as the key is now: today | – | 78 | 57 |
 
 So the longwave repair would cost about × 1.6–2.1 of **today's** step, not × 2.7, and N = 4 would bring it below today's. With the key as it is, N = 2 would save nothing.
-**Also:** the gate and coupled cases carry `cre_split = true`, a diagnostic that solves the cloudy radiation a second time at every step. Turning it off in long runs changes no climate and costs nothing but that diagnostic.
+**Also:** the gate and coupled cases carry `cre_split = true`, a diagnostic that solves the cloudy radiation a second time at every step. Turning it off changes no climate. It is only noted as a way
+to save time in long coupled runs; nothing is decided (coordinator, 2026-12-24, question 273). From the code: the total shortwave and longwave cloud effects (`olr_cs`, `asr_cs`) are written without it; only the split into
+convective and layer cloud (`olr_nc`, `asr_nc`) would be lost.
 
 **Measurement (quiet machine, about 50 minutes).** No code change: `toyclim bench` prints ms per step and the share per scheme.
 1. Rules of question 29: no other process above 30 % of a core, 1-minute load below 1.0 twice, 30 s apart, before each try; 3 valid tries of 20 days at 8 threads, 2 of 1 day at 1 thread; T42 and T21; one frozen release binary; median and range.
