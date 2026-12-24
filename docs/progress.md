@@ -12745,6 +12745,9 @@ The clouds of these showers blink on and off with them. How the clouds would loo
 
 **Longwave, correction (worker, 24 December, late evening):** "parts 1 to 3 met on the practice columns" was too strong; it rested on 10 dry columns. Over all 60, the row "dry, down, largest" is 30.9 W m⁻² against 12, by one column (dry, 3 bar, 320 K throughout, 1600 ppm; the next largest error is 8.0; today's scheme is off by 104 there). Cause: one CO₂ strength per interval in 850–1250 cm⁻¹; the vapour change cannot mend it. Found because every gate row is now tried on the present form first. How the gate treats it: with the advisor; told to the owner.
 
+**Mixing depth over the Southern Ocean, read at T21 (branch `mixing-depth-reading`, 9bcfe7e, #173; step 1 committed before step 2): "only below".** Less mixing (`ri_crit` 0.25 for 1) cools the lowest air in all 11 pairs, by 0.8–1.1 K at 60 m, half to two thirds of the warm error. The cold air above 1 km does not change beyond the noise and probably needs its own cause. No repair: the same setting made low cloud and the rain pattern worse. Goes on the list of causes for the tuning.
+**Ordered, 21:06: the new longwave form in Rust,** key off by default, tables as data so that the vapour class can still be added (branch `lw-few-band`; not judged, not in an Earth run).
+
 ## Open questions for the owner
 
 288. **The model's air has 1 % less mass than the Earth's: mean surface pressure 975 hPa, ERA5 986** (open; found in question 284, 2026-12-24; nothing changed).
