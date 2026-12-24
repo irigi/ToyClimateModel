@@ -16,6 +16,7 @@ import math
 import os
 import pathlib
 import sys
+import warnings
 
 for _v in ("OMP_NUM_THREADS", "OPENBLAS_NUM_THREADS", "MKL_NUM_THREADS"):
     os.environ.setdefault(_v, "1")
@@ -153,7 +154,7 @@ def model():
         days = np.array([31, 28.25, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31]) / 365.25
         clwvi = 1e3 * np.load(path / "climatology/mean_clwvi.npy").astype(float).ravel()
         t0, dt = cw.seconds(meta["config"]["climatology"]["start"]), cw.seconds(meta["config"]["dt"])
-        steps = [n for n in sorted(int(f.stem.split("_")[1]) for f in (path / "fields").glob("cl_[0-9]*.npy")) if n * dt >= t0 - 1]
+        steps = [n for n in sorted(int(f.stem.split("_")[1]) for f in (path / "fields").glob("cl_[0-9]*.npy")) if n * dt >= t0 - 1 and abs((n * dt + 1) % meta["output_interval_s"]) < 2]  # the regular ones, as in E4n
         acc = {k: np.zeros(12) for k in ar}
         for n in steps:
             c, p, t = (np.load(path / f"fields/{v}_{n:06d}.npy").astype(float).reshape(-1, 64 * 128) for v in ("cl", "cldwp", "t"))
@@ -192,6 +193,7 @@ def observed():
     import netCDF4
 
     table, ar = areas()
+    warnings.filterwarnings("ignore", message=".*cannot be safely cast|Mean of empty", category=Warning)
     d = netCDF4.Dataset(RAW / "ceres_ebaf/CERES_EBAF_Ed4.1_2001-2020.nc")
     assert d["lat"][0] < 0 and 0 <= d["lon"][0] < 1
     days = np.array([31, 28.25, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31]) / 365.25
@@ -260,7 +262,7 @@ def read():
             o, x = obs[k], mod[run][k]
             if run == "today":
                 want = e4n[tuple(k.split("|"))]
-                assert abs(x["L"] / want - 1) < 2e-3, (k, x["L"], want)
+                assert abs(x["L"] / want - 1) < 2e-3, (k, x["L"], want)  # the water of the E4n reading
             m = with_h(-x["cre"] / x["S"], x["a"], x["C"], x["L"], x["I"], kl(10.0), ki(30.0))
             f0 = fac(o)
             d0 = shapley(m, f0)
