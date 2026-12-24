@@ -11894,6 +11894,8 @@ Both laws on the gate year's saved hourly air (every fifth hour), ice-free sea, 
 
 **Limits of the option:** the viscosity is that of air for every gas (C_H about 1.5 % off in CO₂, 5 % in H₂); in light wind and unstable air still too little heat; nothing measured beyond 20 m/s.
 
+**Checks.** `scripts/check` in release: OK (533 passed, none failed; 45 ignored, B6 among them). `scripts/regress --against origin/main` (3ff7b6b) with the key off: PASS, six cases, 1 and 3 threads, every file identical. #160, merged afterwards, changes no model code.
+
 Reproduce: `cargo test --release -p toyclim-core --lib ocean_`; `tools/sea_heat_roughness_refs.py a4 <folder of NOAA's COARE code> | predict K N | predict-report N | storms`.
 
 **In plain words.** The new rule for the sea is built and switched off. It passed every test but one. That one asked whether the exchange changes smoothly; it missed by a hair, and today's rule misses it in the same place by the same amount. The larger news: the rule will hardly add warmth over the sea. What it changes is evaporation, about a tenth less, and with it perhaps up to 7 or 8 per cent less rain on the globe.
