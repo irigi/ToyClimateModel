@@ -12095,10 +12095,6 @@ Branch `lw-dry-repair`, 8469c62, plan 10.13 and 10.14; settings of each round co
 
 **Merge order, 16:35:** #166 at 38f3efa (sheet, script, case file, documents; checks green; nothing reserved to the owner).
 
-## Open questions for the owner
-
-**Decided by the owner on 2026-12-24 (entry "2026-12-24 (24)"): option (a); 237, 238, 239 yes; 149 a better limit yes. Closed the same day: 241, 251, 254c, 262 (entry (34)). Open: 253 (lysimeter authors), 264 (E4n in the tuning's score), 265 and 275 (roughness of bare ground and of snow), 249 (heat from the sea in light wind), and later the switching on and the tuning.** The list as it was put to the owner:
-
 ## 2026-12-24 (land-soil-resistance) — Drying bare soil: proposal and pass rule; it will hardly change a year's evaporation (stage 1, line 3)
 
 Proposal and rule: `docs/plans/land-soil-resistance.md`. Tool: `tools/bare_soil_events.py` (observations only). **Nothing built, no model run, nothing fitted; the new form was not computed on any event.**
@@ -12540,7 +12536,7 @@ The prediction may be off by the order of 1 W m⁻², 0.1 in r: offline, the law
 - **261. Fetch the published microwave climatology (MAC-LWP) as well?** It needs a free NASA account, which only the owner
   can open. Its source data and correction are already used. *Recommended: no.* **Coordinator, 2026-12-24: no.**
 
-**For the owner's decision of 26 December (coordinator, 2026-12-24; nothing of it is started):**
+**Decided by the owner on 2026-12-24 (entry "2026-12-24 (24)"): option (a); 237, 238, 239 yes; 149 a better limit yes. Closed the same day: 241, 251, 254c, 262 (entry (34)). Open: 253 (lysimeter authors), 264 (E4n in the tuning's score), 265 and 275 (roughness of bare ground and of snow), 249 (heat from the sea in light wind), and later the switching on and the tuning.** The list as it was put to the owner:
 - **Order of work (questions 146, 237).** (a) *Recommended by coordinator and advisor:* repair first, one change at a time, the tuning afterwards as a decision of its own; weeks. Stage 1, offline and single-column: longwave of dry air and doubled CO₂ (four-part pass rule fixed before the fit), and what is chosen under 238 and 239. Stage 2: gate years, one change per step, the two rain forms last, each judged again by the unchanged rule. (b) Tune now with the present physics; a second tuning after the repair. (c) Leave Earth frozen and work on the planets only.
 - **238:** separate roughness for heat over the sea (changes SPEC.md §9.4.2). **239:** resistance of drying soil, judged on bare and sparse land only; the plants' part waits for the vegetation milestone.
 - **149, not urgent:** a better definition of the cloud-water limit E4, and whether #65 may then be judged once more on its saved year (not blind).
