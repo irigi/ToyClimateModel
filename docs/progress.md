@@ -5,7 +5,7 @@
 **Start at P7** (question 39 and the scouting list, `docs/scouting/p7_scouting_2026-12-13.md`). The standing owner
 rules are in [docs/owner-rules.md](owner-rules.md).
 
-**Owner decision of 2026-12-24 (entry "2026-12-24 (24)"), the current order of work:** repair first, tune afterwards; three repairs (longwave of dry air, heat over the sea, wet bare land), each off by default with its pass rule first; then Earth years one repair at a time. Earth stays frozen, no tuning.
+**Owner decision of 2026-12-24 (entry "2026-12-24 (24)"), the order of work:** repair first, tune afterwards; three repairs (longwave of dry air, heat over the sea, wet bare land), each off by default with its pass rule first; then Earth years one repair at a time. Earth stays frozen, no tuning. **Changed the same day (entry (34)):** the Earth years are a ladder that starts with the sea; wet land did not pass, stays off and gets no Earth year; #65 waits for the longwave repair. Order and reading sheet: [earth-ladder.md](plans/earth-ladder.md).
 
 **Owner decision of 2026-12-15 on questions 39 and 40** (entry of that name): **P6b is closed** with four rows recorded as not
 met (gyre size, east–west contrast, equatorial Pacific contrast, southern sea ice; the last from too much absorbed sunlight south
@@ -11964,9 +11964,22 @@ Go given after checking case, checksums, start script and code identity with mai
 
 **Merged (2026-12-24):** #161 as 847eb37, #162 as 8274383. #163 conflicts in this file since then; its worker takes main in. The sea year runs since shortly after 11:05.
 
+## 2026-12-24 (39) — Snow on land: a gap in the code since P2, minor for the known errors, large on the ice sheets (coordinator; branch `coord-rulings-2026-12-24`)
+
+Branch `snow-roughness`, ba2b6b1, PR #165; saved data only, limits committed first (ea438ac). Order of commits checked by the coordinator, numbers not recomputed.
+- **A gap, not a decision:** land got its snow in P2 (2026-11-16) without the 1 mm of SPEC.md §9.4.2; no record of a choice.
+- **At most 7 % of the heat missing north of 50° N, 5 % of the warm nights, 0.3 % of the missing day-night range** if ice sheets and open snow were smooth and forest unchanged; 15, 6 and 0.6 % with all snow smooth. All "minor" (limit 20 %), all in the right direction.
+- **Ice sheets:** +15 to +18 W m⁻² of heat left in the air and a surface colder by 3 to 4 K, with the air held; no reference read there, so whether that is better is not known.
+- **Open with the owner, not urgent:** (a) leave it, recorded as a known departure from the plan; (b) ice sheets and open snow smooth, as an option off by default and a later step of its own, recommended by the worker; (c) all snow smooth, advised against, wrong under trees.
+- The sheet's second closure check for the fluxes was written after the first numbers; stated in the plan.
+
+**Sheet of the ladder, corrected before year 8 existed** (run at day 2280 at 11:39): r > 1.25 now has its own words, and step 2 runs over years 7 to 9 so that step 3 has its control. Both were found by a review of this branch.
+
+**Merge order:** #163 (head 04beb45), then #165 (ba2b6b1, contains #163); documents and tools only, checks green. #164 conflicts; its worker takes main in later.
+
 ## Open questions for the owner
 
-**Decided by the owner on 2026-12-24 (entry "2026-12-24 (24)"): option (a); 237, 238, 239 yes; 149 a better limit yes. Open: 241, the second judgment of #65, and later the switching on and the tuning.** The list as it was put to the owner:
+**Decided by the owner on 2026-12-24 (entry "2026-12-24 (24)"): option (a); 237, 238, 239 yes; 149 a better limit yes. Closed the same day: 241, 251, 254c, 262 (entry (34)). Open: 253 (lysimeter authors), 264 (E4n in the tuning's score), 265 and 275 (roughness of bare ground and of snow), 249 (heat from the sea in light wind), and later the switching on and the tuning.** The list as it was put to the owner:
 - **Order of work (questions 146, 237).** (a) *Recommended by coordinator and advisor:* repair first, one change at a time, the tuning afterwards as a decision of its own; weeks. Stage 1, offline and single-column: longwave of dry air and doubled CO₂ (four-part pass rule fixed before the fit), and what is chosen under 238 and 239. Stage 2: gate years, one change per step, the two rain forms last, each judged again by the unchanged rule. (b) Tune now with the present physics; a second tuning after the repair. (c) Leave Earth frozen and work on the planets only.
 - **238:** separate roughness for heat over the sea (changes SPEC.md §9.4.2). **239:** resistance of drying soil, judged on bare and sparse land only; the plants' part waits for the vegetation milestone.
 - **149, not urgent:** a better definition of the cloud-water limit E4, and whether #65 may then be judged once more on its saved year (not blind).

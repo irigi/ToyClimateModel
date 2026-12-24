@@ -16,7 +16,7 @@ not; the owner does not want the ladder to wait. The land step is dropped: the s
 compared with the step before it. If the radiation does not pass, the owner is asked before anything goes on top of step 1.
 
 ## 2. Runs
-Same case, start (`out/q56/t42_gate_x81/restart`), output and stations as step 0. **Two model years: year 7 is discarded, year 8 is read** (as for #65).
+Same case, start (`out/q56/t42_gate_x81/restart`), output and stations as step 0. **Two model years (step 2: three, see section 5): year 7 is discarded, year 8 is read** (as for #65).
 4 threads, once. **Binary:** each step has its own release build, frozen; its commit and checksum are written here before the start, with the proof that with the keys of this step off it gives the step before
 bitwise (short run or `scripts/regress`). No second run and no other choice after the result. Exit code other than 0, or a run cut: stop, tell the owner.
 
@@ -54,11 +54,12 @@ switched on is the owner's decision.
 Prediction with today's air held fixed (`docs/plans/sea-heat-roughness.md`): latent heat of the open sea 116.3 → 104.0 W m⁻²; sensible 2.9 → 3.4; the globe's rain −0.24 mm/day from the
 open sea alone (−7 %), −0.28 with coastal water (−8 %), from 3.40.
 
-Real change of the globe's rain ΔP = year 8 of step 1 − step 0. With r = ΔP / (−0.28 mm/day):
+Real change of the globe's rain ΔP = year 8 of step 1 − step 0. With r = ΔP / (−0.28 mm/day) (the top row was added on 2026-12-24 at 11:45, when the run was at day 2280 and year 8, from day 2556.75, did not exist yet; before, ≥ 0.75 had no upper end):
 
 | r | reading |
 |---|---|
-| ≥ 0.75 | the air hardly resists: about as predicted |
+| > 1.25 | more than predicted: the air strengthens it |
+| 0.75 to 1.25 | the air hardly resists: about as predicted |
 | 0.25 to 0.75 | the air makes up part of it |
 | 0 to 0.25 | the air makes up most of it |
 | < 0 | the opposite of the prediction |
@@ -81,6 +82,6 @@ The construction of "Question 142 (ii)" (docs/progress.md) stays word for word; 
   "Moved, not removed", "contributes" and "not the main cause" (less than 20 % of E) as written there. The number 233 mm/yr is not used any more.
 - 0.024 is the measured range of single years of the frozen Earth; step 2 has too few years to measure it anew, so the width stays and only the level is new.
 - If E is smaller than twice the chance error of the difference, there is nothing left to judge: "not judgeable on this control".
-Three years as before, year 7 discarded, years 8 and 9 read, with the record |ln(rain / GPCP)| beside the verdict. Step 2 gets the same years 8 and 9 as control. The numbers are written down before
+Three years as before, year 7 discarded, years 8 and 9 read, with the record |ln(rain / GPCP)| beside the verdict. Step 2 is therefore run once over years 7 to 9: year 8 is read against step 1 (section 2), years 8 and 9 are the control of step 3. The numbers are written down before
 the runs of step 3 start.
 If the radiation does not pass, there is no step 2; then, and only on the owner's word, the rain forms are judged on step 1 by this same construction.
