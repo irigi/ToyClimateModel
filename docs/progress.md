@@ -12046,6 +12046,8 @@ The owner asked whether code reviews came before the runs. **The model code of t
 - **275: (b).** First a plan with its pass rule, then the option, off by default. The ladder gets a step 4: open snow and ice sheets smooth, after 3a and 3b.
 - **Known limitation:** snow under forest keeps the land's roughness (0.1 m), against the words of SPEC.md §9.4.2, because 1 mm would be wrong under trees (owner, 2026-12-24).
 
+**Snow option, plan in (branch `snow-smooth-option`, 12e866d; nothing built):** 1 mm for wind, 0.1 mm for heat on the snow-covered part of ground without trees; trees from the vegetation scheme, else from an optional map, else none. Questions 279–283 wait for the advisor. **Warning from a measurement, told to the owner:** at Summit, Greenland, about 20 W m⁻² are drawn from the air with the sun down (Miller et al. 2017, as reported by the worker); the gate year gives 24, the option would take away about half. There it may lead away from the measurement. The ladder's sheet needs rows for the ice sheets before step 4 starts.
+
 ## Open questions for the owner
 
 **Decided by the owner on 2026-12-24 (entry "2026-12-24 (24)"): option (a); 237, 238, 239 yes; 149 a better limit yes. Closed the same day: 241, 251, 254c, 262 (entry (34)). Open: 253 (lysimeter authors), 264 (E4n in the tuning's score), 265 and 275 (roughness of bare ground and of snow), 249 (heat from the sea in light wind), and later the switching on and the tuning.** The list as it was put to the owner:
