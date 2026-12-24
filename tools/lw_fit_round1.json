@@ -1,0 +1,9 @@
+{
+ "note": "docs/plans/lw-dry-repair.md, 10.13; order k_rot k_vr l_rot l_vr1 l_vr2 k_cnt1 k_cnt2 sigma a_w",
+ "weights": {"olr": 2.0, "down": 4.0, "forcing": 0.4, "cooling_high": 0.4, "cooling_low": 0.3},
+ "start": [37.0, 5.0, 56.0, 37.0, 52.0, 0.004, 0.0002, 0.02, 0.0],
+ "lower": [18.5, 2.5, 28.0, 18.5, 26.0, 0.002, 0.0001, 0.01, -0.02],
+ "upper": [74.0, 10.0, 112.0, 74.0, 104.0, 0.008, 0.0004, 0.04, 0.04],
+ "random_starts": 8,
+ "seed": 20261226
+}
