@@ -349,5 +349,6 @@ Three faults of the new code, mended; the output of D and of the diagnosis is th
 
 ## 16. For the record (2026-12-24, asked for by the coordinator)
 - The model's wet rate, 1.17 times FAO's upper limit, is inside the band of 0.8–1.2 but at its edge, and the formula longwave that went in is 18 W m⁻² too high. No action.
-- "Not passed" is partly the test's fault: the lysimeters stood at 0.63 of FAO's limit on day 1, so hardly any scheme could have met D0. A fair second test needs a new rule, fixed beforehand, and other data.
+- "Not passed" is partly the test's fault: the lysimeters stood at 0.63 of FAO's limit on day 1, and **no scheme that lets wet ground evaporate at the potential rate could have met D0, because the lysimeters' surface was at 0.63 of that rate on the first day**. (At FAO's upper limit, 6.82 mm, the ratio would be 1.59; the rule allowed 1.20.) A fair second test needs a new rule, fixed beforehand, and other data.
+- **Owner's decision, 2026-12-24:** off, recorded as not passed, no Earth year. The code stays on its branch; only this plan with its results, the tools and the diagnosis are merged. No soil line in SPEC.md (question 251 closed).
 - The land's default roughness on bare ground: `bare-ground-roughness.md` (question 265).
