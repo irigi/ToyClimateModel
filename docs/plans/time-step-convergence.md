@@ -262,3 +262,5 @@ Small departures from section 10: the window is 365.25 days, a model year like t
 - Found while testing the tool on the gate itself: the drift of the sunlit half named in the table above.
 
 **Rules of the run**: at most 4 threads, up to 8 if the machine is otherwise idle; at most 23 h; stop below 10 GB free disk; end marker with the exit code. If it is cut or ends non-zero: stop and report. No second run after the result.
+
+**Started 2026-12-24 21:25:12**, after the controls and the review. Binary of 5eef70d, sha256 2ceeb5be…1caab5; case `year_7.toml` (sha256 f199b899…689d74), then the twin `twin_15.toml` (96211673…7e24f82). 6 threads; its own process is held to 4 processors while the machine's load is above 16. All in `out/globe-step` (`run.sh`, `run.log`, `year_7.done`, `twin_15.done`).
