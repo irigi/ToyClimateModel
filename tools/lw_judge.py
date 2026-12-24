@@ -13,7 +13,7 @@ missing or failed number: such a row has no value, is named, and the verdict can
 Error = scheme - line-by-line, layers of one temperature in both; `solver` beside it = the same number for (one temperature - temperature
 varying inside the layer) of the line-by-line code itself. Today's scheme is compared with MT_CKD 4.1.1 plus RRTMG's effect of CH4 and N2O
 in part 2 and in addition D (its constants hold both), the new one with MT_CKD 4.3."""
-import hashlib, json, pathlib, sys
+import hashlib, json, pathlib, sys, traceback
 import numpy as np
 HERE = pathlib.Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
@@ -255,8 +255,8 @@ def additions(rows, z, F, R, S, new, m):
             stat(rows, "A absorbers one by one [added]", f"earth O3 against RRTMG, effect on {q} (reference {mean(r[:, i, j]):+.2f})", (x - r)[:, i, j], no, np.ones(e.sum(), bool), mean, max(lim, 0.15 * abs(mean(r[:, i, j]))))
             stat(rows, "CH4 + N2O (missing unless given; 10.2)", f"earth, joint effect on {q} (RRTMG {mean(t[:, i, j]):+.2f})", (xt - t)[:, i, j], no, np.ones(e.sum(), bool), mean, max(1.0, 0.3 * abs(mean(t[:, i, j]))), own=False)
     x = new.fluxes(z, 0.0, h2o=0.0, n2=0.0)
-    worst = max(np.max(np.abs(x[:, 0, 0] / (SB * z["ts"] ** 4) - 1)), np.max(np.abs(x[:, 1])))
-    rows.add("A' nothing baked in [added]", "all absorbers zero: OLR = sigma Ts^4, nothing down", worst, 1e-9, n=len(z["ts"]))
+    worst = max(np.max(np.abs(x[m, 0, 0] / (SB * z["ts"][m] ** 4) - 1)), np.max(np.abs(x[m, 1])))
+    rows.add("A' nothing baked in [added]", "all absorbers zero: OLR = sigma Ts^4, nothing down", worst, 1e-9, n=m.sum())
     p, dp = 0.5 * (z["ph"][:, 1:] + z["ph"][:, :-1]), np.diff(z["ph"], axis=1)
     h = lambda q: np.sqrt((cooling(q, z["ph"], z["g"]) ** 2 * dp * (p >= 50e2)).sum(1) / (dp * (p >= 50e2)).sum(1))
     stat(rows, "D heating below 50 hPa [added]", "dry, mean of the columns' rms", h(F[400] - R["c400_iso"]), h(S[400]), m & (z["pw"] < 0.01), mean, 0.3)
@@ -307,7 +307,8 @@ def run(new, today, z, R, limit=None):
     part3(rows, z, F, ref, S, m)
     part4(rows, z, F[400], ref[400], m)
     part4(rows, z, F[400], R["c400_lev"], m, own=False, reading="against the true reference: ")
-    old400 = today.fluxes(z, 4e-4)
+    old400 = np.full(ref[400].shape, np.nan)  # today's scheme only where it is shown: in the judged range
+    old400[m] = today.fluxes({k: v[m] for k, v in z.items()}, 4e-4)
     part4(rows, z, old400, ref[400], m, "T today's scheme, part 4", own=False)
     q = high_vapour(z)
     for n, lo, hi in VAPOUR:
@@ -396,10 +397,11 @@ def consequence(rows, exact):
     group = {n: [r for r in rows.r if r["part"] == f"G part 4, vapour above 50 hPa {n} mg/kg" and not r["name"].startswith("against")] for n, _, _ in VAPOUR}
     bad = {n: any(r["state"] == "MISS" for r in g) for n, g in group.items()}
     dry, wet = VAPOUR[0][0], [n for n, _, _ in VAPOUR[1:]]
-    if any(r["state"] == "missing" for r in own) or any(r["state"] == "missing" for g in group.values() for r in g) or not all(group.values()) or absent(rows, OWNER):
-        return "NO STEP: rows without numbers; back to the coordinator"
+    holes = sum(r["state"] == "missing" for r in own + [r for g in group.values() for r in g]) + sum(not g for g in group.values()) + len(absent(rows, OWNER))
     if exact is not None or set(lost) & set("123"):
-        return "NO STEP: " + "; ".join([f"part(s) {', '.join(x for x in lost if x in '123')} missed"] * bool(set(lost) & set("123")) + ["exact test missed"] * (exact is not None)) + "; back to the owner"
+        return "NO STEP: " + "; ".join([f"part(s) {', '.join(x for x in lost if x in '123')} missed"] * bool(set(lost) & set("123")) + ["exact test missed"] * (exact is not None) + [f"and {holes} rows without numbers"] * bool(holes)) + "; back to the owner"
+    if holes:
+        return "NO STEP: rows without numbers; back to the coordinator"
     if blind_parts(rows):
         return "NO STEP: more than a third of the columns not judged in part " + ", ".join(blind_parts(rows)) + "; back to the owner"
     if bad[dry]:
@@ -408,7 +410,8 @@ def consequence(rows, exact):
         return f"parts 1 to 4 met as far as run here: the verdict of section 4 applies (additions decide; {OPEN})"
     if not any(bad[n] for n in wet):
         return "NO STEP: part 4 missed over all columns but in no single group, a case the ruling does not name; back to the coordinator"
-    return 'LADDER STEP 2 ALLOWED as "not passed: part 4 missed in wet high air", off by default (missed in: ' + ", ".join(n for n in wet if bad[n]) + " mg/kg)"
+    unjudged = [f"{r['part'][0]}: {r['name']} {r['value']:+.2f}" for r in own if r["state"] == "cannot be judged"]
+    return 'LADDER STEP 2 ALLOWED as "not passed: part 4 missed in wet high air", off by default (missed in: ' + ", ".join(n for n in wet if bad[n]) + f" mg/kg), PROVIDED the tests that need the Rust key are met too ({OPEN})" + ("; not judged: " + "; ".join(unjudged)) * bool(unjudged)
 
 
 def sha(path):
@@ -474,17 +477,27 @@ def trial(cols, full, limit, ref):
 
 
 # what the judging reads, all of it to be in the freeze file: paths in the repository, or full paths outside it
-TOOLS = ["tools/" + f for f in ("lw_judge.py", "lw_fewband.py", "lw_strengths.py", "lw_strengths3.json", "earth_dry_lw.py", "ben1_lbl.py", "lbl_columns.py", "lbl_ref.py", "lbl_dry.py", "calibrate_radiation.py")]
+TOOLS = ["tools/" + f for f in ("lw_judge.py", "lw_fewband.py", "lw_strengths.py", "lw_strengths3.json", "earth_dry_lw.py", "ben1_lbl.py", "lbl_columns.py", "lbl_ref.py", "lbl_dry.py", "calibrate_radiation.py",
+                               "ben1_columns.py", "ben1_budget.py", "restart_regrid.py")] + ["crates/toyclim-core/src/primitive/vertical.rs"]
+SITE = old.ROOT / ".rrtmg/lib/python3.12/site-packages"
+OUTSIDE = [str(old.BIN), *(str(SITE / f) for f in ("climlab_rrtmg/rrtmg_lw/_rrtmg_lw.cpython-312-x86_64-linux-gnu.so", "climlab/radiation/radiation.py", "climlab/radiation/rrtm/rrtmg_lw.py")),
+           str(pathlib.Path.home() / ".cache/pooch/0e7ac27a9b97c3a843dcfdd7cd89a9b7-apeozone_cam3_5_54.nc")]
 
 
 def needed(fr):
     c, r = fr["columns"], fr["ref"]
-    return [*TOOLS, fr["constants"], *(f"{c}/{s}.npz" for s in ("held", "earth", "limit")), *(f"{r}/{s}" for s in ("held", "earth", "limit")), "out/lwfix/hitran/N2-N2_2021.cia", str(old.BIN)]
+    return [*TOOLS, fr["constants"], *(f"{c}/{s}.npz" for s in ("held", "earth", "limit")), *(f"{r}/{s}" for s in ("held", "earth", "limit")), "out/lwfix/hitran/N2-N2_2021.cia", *OUTSIDE]
 
 
 def not_as_frozen(fr, root):
     f = fr["files"]
     return [f"{x} (not in the freeze file)" for x in needed(fr) if x not in f] + [f"{x} (other sha256)" for x, h in f.items() if not (root / x).exists() or sha(root / x) != h]
+
+
+def loaded_unlisted():
+    """Modules of this repository that are loaded but not in the list."""
+    f = {pathlib.Path(m.__file__).resolve() for m in list(sys.modules.values()) if getattr(m, "__file__", None)}
+    return sorted(str(x.relative_to(HERE.parent)) for x in f if x.is_relative_to(HERE) and str(x.relative_to(HERE.parent)) not in TOOLS)
 
 
 def message(x):
@@ -504,32 +517,53 @@ def old_half():
     return cal.l26_half()
 
 
-def preflight():
-    """The outside codes (today's binary, RRTMG, ozone) answer with finite numbers on one made-up column."""
-    y, out = made_up(), []
-    for n, f in (("today's scheme", lambda: Today().fluxes(y, 4e-4)), ("RRTMG", lambda: rrtmg(y, 4e-4)), ("RRTMG with ozone", lambda: rrtmg(y, 4e-4, trace=False, o3=old.ozone_profile(y["ph"])))):
-        try:
-            if not np.isfinite(f()).all():
-                out.append(f"{n}: not finite")
-        except Exception as x:
-            out.append(f"{n}: {type(x).__name__} {x}")
+def preflight(z=None):
+    """The outside codes (today's binary, RRTMG, ozone) answer with finite numbers on one made-up column and on the judged columns of `z`,
+    the moist ones 1 K warmer too. The new form is not computed and no number is shown."""
+    def finite(x):
+        x = np.isfinite(x).all((1, 2))
+        if not x.all():
+            raise ValueError(f"not finite in {(~x).sum()} columns: {', '.join(map(str, np.nonzero(~x)[0][:20]))}")
+    sets = [("a made-up column", made_up(), True)]
+    if z is not None:
+        cut = lambda y, m: {k: v[m] for k, v in y.items()}
+        ps = z["ph"][:, -1]
+        m = (ps >= 0.3e5 * 0.9999) & (ps <= 3e5 * 1.0001)
+        k = m & (z["pw"] >= 3)
+        sets += [("judged columns, today's scheme only", cut(z, m), None), ("moist columns", cut(z, k), False), ("moist columns, 1 K warmer", cut(warmer(z, z["q1"]), k), False), ("earth columns", cut(z, m & (z["set"] == "earth")), True)]
+    out = []
+    for n, y, o3 in sets:
+        jobs = [("today's scheme", lambda: Today().fluxes(y, 4e-4))]
+        if o3 is not None:
+            jobs += [("RRTMG", lambda: rrtmg(y, 4e-4)), ("RRTMG without CH4, N2O", lambda: rrtmg(y, 4e-4, trace=False))]
+        if o3:
+            jobs += [("RRTMG with ozone", lambda: rrtmg(y, 4e-4, trace=False, o3=old.ozone_profile(y["ph"])))]
+        for name, f in jobs:
+            try:
+                finite(f())
+            except Exception as x:
+                out.append(f"{name}, {n}: {type(x).__name__} {x}")
     return out
 
 
-def form_nan(new, z):
+def form_nan(new, z, limit=None):
     """Columns in which the form itself gives no finite number: (inside 0.3-3 bar, outside), over all the variants the rule asks of it."""
     w = warmer(z, z["q1"])
     bad = np.zeros(len(z["ts"]), bool)
     for a in AMOUNTS:
         bad |= ~np.isfinite(new.fluxes(z, a * 1e-6)).all((1, 2)) | ~np.isfinite(new.fluxes(z, a * 1e-6, h2o=0.0)).all((1, 2))
-    for k in (dict(n2=0.0), dict(o3=True), dict(ch4=1.65e-6, n2o=0.306e-6)):
-        bad |= ~np.isfinite(new.fluxes(z, 4e-4, **k)).all((1, 2))
+    for a, k in ((4e-4, dict(n2=0.0)), (4e-4, dict(o3=True)), (4e-4, dict(ch4=1.65e-6, n2o=0.306e-6)), (0.0, dict(h2o=0.0, n2=0.0))):
+        bad |= ~np.isfinite(new.fluxes(z, a, **k)).all((1, 2))
     moist = z["pw"] >= 3
     bad[moist] |= ~np.isfinite(new.fluxes({k: v[moist] for k, v in w.items()}, 4e-4)).all((1, 2))
     ps = z["ph"][:, -1]
     m = (ps >= 0.3e5 * 0.9999) & (ps <= 3e5 * 1.0001)
     name = lambda a: [f"{z['set'][k]} {z['index'][k]}" for k in np.nonzero(a)[0]]
-    return name(bad & m), name(bad & ~m)
+    inside, outside = name(bad & m), name(bad & ~m)
+    if limit is not None:  # the moist limit: judged up to 310 K
+        x, hot = ~np.isfinite(new.fluxes(limit, 4e-4)).all((1, 2)), limit["ts"] > 310.01
+        inside, outside = inside + [f"limit {t:.0f} K" for t in limit["ts"][x & ~hot]], outside + [f"limit {t:.0f} K" for t in limit["ts"][x & hot]]
+    return inside, outside
 
 
 def judge(freeze):
@@ -537,33 +571,40 @@ def judge(freeze):
     fr, root = json.load(open(freeze)), HERE.parent
     out = root / fr["verdict"]
     if out.exists():
-        sys.exit(f"NOT STARTED: {out} exists; the judging is done once")
-    if wrong := not_as_frozen(fr, root):
+        sys.exit(f"NOT STARTED: the judging is done once, and {out} exists; its first line: {out.read_text().splitlines()[0]}")
+    if wrong := not_as_frozen(fr, root) + [f"{x} (loaded, but not in the list)" for x in loaded_unlisted()]:
         sys.exit("NOT STARTED: not as frozen:\n  " + "\n  ".join(wrong))
     d, ref = root / fr["columns"], root / fr["ref"]
     seen, faults = census(d, ref)
     if faults:
         sys.exit("NOT STARTED, no scheme compared: reference columns not complete\n  " + "\n  ".join(faults))
-    if faults := preflight():
-        sys.exit("NOT STARTED, no scheme compared: outside codes do not answer\n  " + "\n  ".join(faults))
-    with open(out, "x") as f:
-        f.write("STARTED, NOT FINISHED: if this line stays, the run broke off and nothing was printed from it\n")
     c = json.load(open(root / fr["constants"]))["constants"]
     z, R = join([load(d / f"{s}.npz", ref / s, s) for s in ("held", "earth")])
-    exact = None
+    lim, new = load(d / "limit.npz", ref / "limit", "limit")[0], New(c)
+    if faults := preflight(z):
+        sys.exit("NOT STARTED, no scheme compared: outside codes do not answer\n  " + "\n  ".join(faults))
+    with open(out, "x") as f:
+        f.write("STARTED, NOT FINISHED (still running, or killed)\n")
     try:
-        exact_tests(np.array([c[n] for n in NAMES]))
-    except AssertionError as x:
-        exact = message(x)
-    inside, outside = form_nan(New(c), z)
-    if inside:  # the form's own failure is a miss, not a missing number
-        exact = "; ".join([exact] * (exact is not None) + [f"NaN from the form in {len(inside)} columns: " + ", ".join(inside)])
-    rows = run(New(c), Today(), z, R, (d / "limit.npz", ref))
-    v = verdict(rows, exact)
-    lines = [v[0], v[1], "WHAT FOLLOWS (fixed before): " + consequence(rows, exact), "", *v[2:], *[f"  NaN from the form outside 0.3-3 bar (its block does not join the range): {', '.join(outside)}"] * bool(outside), "",
-             "Columns (all complete, none left out for a missing number):", *("  " + x for x in seen), "", *rows.lines(), "", "Frozen files (sha256):", *(f"  {h}  {f}" for f, h in fr["files"].items())]
+        exact = None
+        try:
+            exact_tests(np.array([c[n] for n in NAMES]))
+        except AssertionError as x:
+            exact = message(x)
+        inside, outside = form_nan(new, z, lim)
+        if inside:  # the form's own failure is a miss, not a missing number
+            exact = "; ".join([exact] * (exact is not None) + [f"NaN from the form in {len(inside)} columns: " + ", ".join(inside)])
+        rows = run(new, Today(), z, R, (d / "limit.npz", ref))
+        v = verdict(rows, exact)
+        lines = [v[0], v[1], "WHAT FOLLOWS (fixed before): " + consequence(rows, exact), "", *v[2:], *[f"  NaN from the form outside the judged range: {', '.join(outside)}"] * bool(outside), "",
+                 "Columns (all complete, none left out for a missing number):", *("  " + x for x in seen), "", *rows.lines(), "", "Frozen files (sha256):", *(f"  {h}  {f}" for f, h in fr["files"].items())]
+    except Exception:
+        out.write_text("BROKE OFF, NO NUMBER WAS SHOWN. A new start needs the coordinator's word: this file is then renamed, not deleted.\n\n" + traceback.format_exc())
+        sys.exit(f"the judging broke off, no number was shown; cause in {out}")
+    tmp = out.with_suffix(".tmp")  # file first, screen second
+    tmp.write_text("\n".join(lines) + "\n")
+    tmp.replace(out)
     print("\n".join(lines), flush=True)
-    out.write_text("\n".join(lines) + "\n")
 
 
 class Fake:
@@ -625,7 +666,7 @@ def small_tests():
     assert sha(d / "ref/held") != a
     # the freeze list: a file left out or changed is refused
     fr = dict(constants="c.json", columns="held_dir", ref="ref", files={})
-    assert len(not_as_frozen(fr, d)) == len(needed(fr)) == len(TOOLS) + 9
+    assert len(not_as_frozen(fr, d)) == len(needed(fr)) == len(TOOLS) + 8 + len(OUTSIDE)
     (d / "c.json").write_text("{}")
     fr["files"] = {"c.json": sha(d / "c.json")}
     assert not any("c.json" in x for x in not_as_frozen(fr, d))
@@ -666,6 +707,9 @@ def small_tests():
     assert consequence(r, None).startswith("NO STEP: rows without")
     r = table("4", (wet,))
     r.add("1 dry air", "z", 1, 2, ref_error=3, n=5, cols=np.arange(5) >= 0)
+    assert loaded_unlisted() == [], loaded_unlisted()
+    both = table("4", (wet,), True)
+    assert consequence(both, "NaN").startswith("NO STEP: exact test missed; and 1 rows") and "PROVIDED" in consequence(table("4", (wet,)), None)
     assert consequence(r, None).startswith("NO STEP: more than a third") and "NOT JUDGED" in verdict(r, None)[1]
     print("census, frozen files, consequence: all made-up cases as expected")
 

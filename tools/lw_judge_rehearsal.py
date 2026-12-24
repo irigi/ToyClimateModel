@@ -32,4 +32,10 @@ a = run()
 assert a.returncode == 0 and (d / "verdict.txt").read_text() == a.stdout, a.stderr[-3000:]
 b = run()
 assert b.returncode != 0 and "done once" in b.stderr and b.stdout == ""
-print("REHEARSAL ON PRACTICE COLUMNS, NOT THE JUDGING\n" + a.stdout[:6000] + "\n...\nrehearsal: finished, file written once, second run refused")
+# a crash after the start must leave its cause and refuse a silent restart: `run` is made to fail
+fr["verdict"] = str(d / "broken.txt")
+(d / "freeze2.json").write_text(json.dumps(fr))
+code = f"import sys; sys.path.insert(0, {str(root / 'tools')!r}); import lw_judge as j; j.run = lambda *a: 1 / 0; j.loaded_unlisted = lambda: []; j.judge({str(d / 'freeze2.json')!r})"
+b = subprocess.run([sys.executable, "-c", code], capture_output=True, text=True)
+assert b.returncode != 0 and b.stdout == "" and (d / "broken.txt").read_text().startswith("BROKE OFF") and "ZeroDivisionError" in (d / "broken.txt").read_text(), b.stderr[-2000:]
+print("REHEARSAL ON PRACTICE COLUMNS, NOT THE JUDGING\n" + a.stdout[:6000] + "\n...\nrehearsal: finished, file written once, second run refused, a crash leaves its cause")
