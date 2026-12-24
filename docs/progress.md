@@ -11740,6 +11740,21 @@ Code review of the combined branch `p7-measurements-1224` found two errors in th
 
 **Merge order, 2026-12-24 (coordinator):** #157 (`p7-measurements-1224`, head 099ac38): records, figures, cases and tools of the night's three measurements; no model code, default, criterion, SPEC.md or `docs/tuning.md`; all headings and questions of the three branches and main found again; GitHub's checks green. Merge commit, branch kept.
 
+## 2026-12-24 (sea-air-dryness) — Why is the air over the sea too dry? Two readings planned, rule fixed (branch `sea-air-dryness`, worktree `tcm-wt-physfix3`) — CHECKPOINT
+
+Stage 1, line 4: a measurement, not a repair. Plan, cause table and rule: [docs/plans/sea-air-dryness.md](plans/sea-air-dryness.md). No model run, no build, nothing in the model changed; no humidity was compared.
+
+- **Reading A, saved output only:** humidity and temperature by height over the ice-free sea, trades, deep tropics and storm tracks apart, from the budget year of the gate (`tcm-wt-maps/out/q141/year`: all 26 levels, vapour by process). Reference ERA5 at 1.5°, its error from soundings on small islands (IGRA), NCEP R1 as a second reference that must give the same verdict. Outcomes: lifted, dry throughout, only at the bottom, undecided.
+- **Reading B, one column:** the trade-wind case BOMEX (Siebesma et al. 2003, opened), judged against the band of the 11 published large-eddy models, whose files hold the vapour flux at every height. Outcomes: too deep, right, too shallow, undecided.
+- **BOMEX cannot be run with the existing keys**: no given profile, no sinking motion, no given cooling, no given surface fluxes. A driver program of its own can do it without a key (question 255).
+- **The advisor's statement that there is no shallow-cumulus scheme, checked:** right for the gate run; the code holds two forms of Frierson (2007), off by default since 2026-11-22 (question 13). The gap in SPEC.md §9.4.4 is recorded as open in `registry.rs`. The scheme's absence alone would make the bottom too moist, not too dry.
+- **Not blind:** the records of P4 and P6 (T21, older states, against NCEP) already show air too dry below 920 hPa and too moist above. "Lifted too high" is the expected outcome of A; B is the independent test.
+- **Known already against two candidates:** a too weak exchange law (evaporation is too large, not too small) and rain that does not evaporate (both rain forms leave the dryness as it is).
+- **Fetched:** IGRA monthly means (0.18 GB), the 11 BOMEX files (2.7 MB; no licence stated, not committed); in `out/sea-air/ref`, not in git. **Still to be read as a stream:** ERA5, about 6 GB, of which under 0.2 GB is kept.
+- **Not found or not used:** ERA5 at 950 and 900 hPa in an open small copy; profile files of RICO; a published error of ERA5's vertical motion over the sea (the limit of a quarter is an assumption).
+
+**In plain words.** The model's air just above the sea is too dry. Either the sea's moisture is stirred up too high, or dry air from above comes down too much, or something else. The first check looks at how the moisture is spread with height and compares it with weather analyses and balloons. The second puts one column of our model into a well-observed trade-wind day and compares it with detailed simulations. What each result would mean is now written down, before anyone has looked.
+
 ## Open questions for the owner
 
 **For the owner's decision of 26 December (coordinator, 2026-12-24; nothing of it is started):**
@@ -11757,6 +11772,10 @@ Latest ruling each; history in [open-questions.md](progress/open-questions.md), 
      R2 and R3 are ready to be written and take under 2 hours. R4 (Earth, hourly lowest level) also looks at the day, outside the order. Proposed: R2 and R3, not R1; R4 only if the day is to be looked at.
 234. **For the owner, with the tuning decision of 26 December: is anything to be repaired in how heat reaches the ground at night?** (entry "2026-12-23 (14)", table "Possible repairs".) Measured: no single exchange law can repair both the locked planet and Earth's nights; for items 1 and 9 the larger fault is in the air, not at the ground.
      No recommendation, as ordered.
+
+255. **May the BOMEX column be driven by a small program of its own?** (for the coordinator; entry "2026-12-24 (sea-air-dryness)".) `crates/toyclim-core/examples/bomex.rs` would set the profile and add the printed forcing between the steps of the unchanged column. No key, no change of the model. The other ways are new keys for the single-column mode, or no column test. **Proposed: yes, the program.**
+256. **The storm tracks have no column case** (for the coordinator; same entry). BOMEX speaks for the trades only. **Proposed: accept that the finding for the storm tracks rests on the profiles alone and is called "supported", not "shown".**
+257. **Should the column also be run with other values of the mixing's critical Richardson number (existing key), if B says "too deep"?** (for the coordinator; same entry.) It would show whether the depth is the lever, and it would also be the first step of choosing a constant by its effect. **Proposed: no, not in this check.**
 
 238. **For the owner: the ocean's roughness for heat** (entry "2026-12-24 (20)", A). The model uses the roughness of the waves for heat and vapour too (SPEC.md §9.4.2, not a coding error). Two published formulas on the same air give 3.6–5.7 W m⁻² more sensible heat over the sea. Options: **(a)** leave it, record it as a known limitation; **(b)** a separate roughness for heat and vapour behind a key, off by default, single-column tests, then one Earth year beside the gate; **(c)** the same as part of the next tuning. My recommendation: (b), since the size measured offline is an upper estimate.
 239. **For the owner: wet land evaporates like open water** (entry "2026-12-24 (20)", C). Manabe's bucket is built as published; it has no resistance of plants or soil. Evaporative fraction 0.76 against 0.44, and 80 % of the excess is not from the rain. Options: **(a)** leave it; **(b)** first separate, from a run with hourly land output, the missing resistance from the warm air that feeds it; **(c)** a published surface resistance behind a key. My recommendation: (b) before (c).
