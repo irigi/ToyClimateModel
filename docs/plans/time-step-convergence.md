@@ -10,7 +10,7 @@ So for this column the series is expected to shrink. That row is no blind test.
 **The column and the globe do not mean the same by "15 min".** The column steps plainly forward: physics over Δt. The globe steps by leapfrog: physics is computed from the time level n − 1 and applied over **2 Δt**, in two interleaved chains that only the time filter ties together (`primitive/physics_step.rs`).
 At 15 min the globe's physics therefore takes steps of 30 min. In question 278 the forward column at 30 min was in another, much cloudier state than at 15 min. So two ways of stepping are read:
 - **F**, the column as it is;
-- **L**, the globe's way in the column (test code): two levels, physics from n − 1 over 2 Δt, the globe's filter (ν 0.1, α 0.53 per step) on temperature, humidity and wind; the ground takes fluxes × Δt, as in the globe.
+- **L**, the globe's way in the column (test code): two levels, physics from n − 1 over 2 Δt, the globe's filter (ν 0.1, α 0.53 per step) on temperature, humidity and wind (after it the column's vapour mass is restored, as the globe restores its own); the ground takes fluxes × Δt, as in the globe.
 
 L is the reference for all statements on the globe. It still has no dynamics: no transport, no waves, no semi-Lagrangian scheme, no diffusion, no fixers.
 
@@ -23,7 +23,7 @@ All L26, wind 5 m/s, sun constant, 300 days, **last 200 read**, 8 starts 0.01 K 
 | **S2** | S1 with the sea fixed at 290 K | moist, convected at 290 K in question 278, no feedback through the sea |
 | **S3** | S1 without clouds | separates the clouds |
 | **D** | S1's sun and radiation over dry land (one layer, 2·10⁵ J m⁻² K⁻¹, albedo 0.3), no water at all, dry convection | dry |
-| **H** | strong-sun benchmark `ks15_s2000_p2_t21.toml` (gray, `sbm`, 1 m slab, albedo 0.35), taken at the equator: sun 2000/4 × 1.2 = 600 W m⁻² | hot; no clouds in that benchmark. The 3 bar cases of the same benchmark have no convection, so they cannot serve here |
+| **H** | strong-sun benchmark `ks15_s2000_p2_t21.toml` (gray, `sbm`, 1 m slab, albedo 0.35), taken at the equator: sun 2000/4 × (1 + 1.2/4) = 650 W m⁻² (`system/orbit.rs`; the first version of this plan had 600) | hot; no clouds in that benchmark. The 3 bar cases of the same benchmark have no convection, so they cannot serve here |
 
 If a column does not convect in the noise runs (S1, S2, S3, H), it is named and replaced once: S2 by S1 with wind 2.5 m/s, H by the same benchmark at 1360 W m⁻².
 
@@ -79,3 +79,7 @@ The column has no dynamics: transport, waves, vertical motion, diffusion and fix
 
 ## 7. Then
 List of what is written per step instead of per second, with file and line (section 9), and the design of the 3-D reading of the balance at the top (section 10). No 3-D run.
+
+## 8. Before the first number was read
+Code and tool were reviewed (`/code-review`, medium): eight findings, all right, all repaired; the noise runs made before that were not read and are made again. The main ones: the leapfrog's filter lost or made vapour; the sun of column H was wrong; for profiles every level must be judged, not only the one with the largest change; the error of a share counted the common runs twice.
+Conservation: every way of stepping closes energy to 1e-8 W m⁻² and water to 1e-16 kg m⁻² s⁻¹ in every step. Over snow and ice "boundary layer twice" and "physics twice with leapfrog" are not used: there my handing of the two halves' mean flux to the ground does not close (0.16 W m⁻², melting snow), while the schemes themselves do when the halves follow each other. No column of this plan has snow or ice.

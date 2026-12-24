@@ -43,6 +43,8 @@ struct Out {
     diag: Vec<f64>,
     energy: f64,
     water: f64,
+    /// Heat the time filter puts into its two levels \[W m⁻²\] (0 without a filter).
+    filter: f64,
     /// Temperature tendency of each scheme \[K s⁻¹\], `[scheme][lev]`.
     heating: Vec<Vec<f64>>,
 }
@@ -371,8 +373,10 @@ impl Stepper {
                 new.v[k] = vg - sn * a + c * b;
             }
         }
+        let mut filter = 0.0;
         if let Some((nu, alpha)) = self.way.leap {
             let mut mid = s.state.clone();
+            let unfiltered = new.t.clone();
             if self.prev.is_some() {
                 // the globe's filter; its humidity takes the classic form (α = 1)
                 let run = |p: &[f64], c: &mut [f64], n: &mut [f64], a: f64| {
@@ -385,7 +389,21 @@ impl Stepper {
                 run(&old.t, &mut mid.t, &mut new.t, alpha);
                 run(&old.u, &mut mid.u, &mut new.u, alpha);
                 run(&old.v, &mut mid.v, &mut new.v, alpha);
+                let was = mid.q.clone();
                 run(&old.q, &mut mid.q, &mut new.q, 1.0);
+                // the globe restores the vapour mass the filter changed; here the column's
+                let mass = |q: &[f64]| q.iter().zip(&s.dp).map(|(q, d)| q * d).sum::<f64>();
+                let (m0, m1) = (mass(&was), mass(&mid.q));
+                if m1 > 0.0 {
+                    mid.q.iter_mut().for_each(|x| *x *= m0 / m1);
+                }
+                // what the filter does to the heat of the two levels, per step
+                let heat = |a: &ColumnState, b: &[f64]| -> f64 {
+                    (a.t.iter().zip(b).zip(&s.dp))
+                        .map(|((x, y), d)| s.planet.cp * (x - y) * d / s.planet.gravity)
+                        .sum()
+                };
+                filter = (heat(&mid, &s.state.t) + heat(&new, &unfiltered)) / dt;
             }
             self.prev = Some(mid);
         }
@@ -395,6 +413,7 @@ impl Stepper {
             diag,
             energy,
             water,
+            filter,
             heating,
         }
     }
@@ -544,13 +563,12 @@ fn leapfrog_follows_the_plain_column() {
 }
 
 /// Not a test: runs every `*.toml` in the folder `STEP_DIR` (the way of stepping in `*.way`
-/// beside it) and writes means over blocks of 20 days of the last `STEP_DAYS` days (200) to
-/// `*.f64`, names in `*.names`.
+/// beside it) and writes means over blocks of 20 days, without the first 100 days, to `*.f64`,
+/// names in `*.names`.
 #[test]
 #[ignore = "runs the columns of docs/plans/time-step-convergence.md; needs STEP_DIR"]
 fn columns_of_the_time_step() {
     let dir = std::path::PathBuf::from(std::env::var("STEP_DIR").unwrap());
-    let days: f64 = std::env::var("STEP_DAYS").map_or(200.0, |x| x.parse().unwrap());
     let mut cases: Vec<_> = std::fs::read_dir(&dir)
         .unwrap()
         .map(|e| e.unwrap().path())
@@ -565,8 +583,8 @@ fn columns_of_the_time_step() {
         let dt = r.s.settings.dt;
         let steps = (cfg.length.0 / dt).round() as usize;
         let block = (20.0 * 86400.0 / dt).round() as usize;
-        let blocks = (days / 20.0).round() as usize;
-        assert!(blocks * block <= steps);
+        let blocks = ((cfg.length.0 / 86400.0 - 100.0) / 20.0).round() as usize;
+        assert!(blocks > 0 && blocks * block <= steps);
         let l = r.s.state.nlev;
         let ns = r.s.schemes.len();
         let nd = r.s.names.len();
@@ -612,7 +630,7 @@ fn columns_of_the_time_step() {
             add(o.water);
             add(f64::from(u8::from(on)));
             add(f64::from(u8::from(start)));
-            add(1.0);
+            add(o.filter);
             for k in 0..l {
                 add(s.state.t[k]);
             }
@@ -641,7 +659,7 @@ fn columns_of_the_time_step() {
         let mut n: Vec<String> = r.s.names.iter().map(|n| n.to_string()).collect();
         n.extend(
             [
-                "ts", "pw", "liquid", "ice", "energy", "water", "on", "starts", "one",
+                "ts", "pw", "liquid", "ice", "energy", "water", "on", "starts", "filter",
             ]
             .map(String::from),
         );
