@@ -275,4 +275,6 @@ No 3-D run. It waits for the quiet-machine timing and the advisor, then the owne
   Temperature, throttling count and power settings are written beside each try and judged by nobody: at 8 threads this laptop probably throttles in every try.
 - **Reading:** median and range of three tries that count. A range above 5 % of the median: "not clean", said beside the number. Main number: step time at N = 2 as a share of today's. With the new longwave form only an [estimate] is possible: 22 terms at the measured cost per term.
 - **Not in it:** cost of a run with output; the climate of the 20 days differs a little between the variants.
+- **Review (medium), four findings, all right, all repaired:** a repeated try now runs beside its block's reference, and each ratio uses the reference nearest in time; every derived number carries "not clean" where its tries do; the check of section 5, point 4 (parts against the total, 5 %) is printed; after an hour without quiet
+  the same command goes on with what is missing. Tested with made-up times, with disturbed tries and a stop in the middle.
 - Expected: about 2 h 45 min, not the 50 minutes of section 5, because of the wait between tries. Block 1 alone, the main answer, about 30 minutes. A rehearsal on 1 thread on the busy machine tested the script; its numbers are no measurement.

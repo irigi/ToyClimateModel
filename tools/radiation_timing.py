@@ -6,7 +6,8 @@
     tools/radiation_timing.py rehearse BINARY CWD OUT   short runs on 1 thread, no rule of quiet: tests the script only
     tools/radiation_timing.py read OUT                  the table
 
-CWD is a folder with `reference` and `cases` in it (the cases name their data from there). OUT must not exist for `run`.
+`run` on an OUT that exists goes on with what is missing there (same binary and cases only).
+CWD is a folder with `reference` and `cases` in it (the cases name their data from there).
 Every try is one line of OUT/tries.jsonl, also those that do not count. Nothing is deleted.
 """
 import fcntl
@@ -70,7 +71,7 @@ def once(text, pattern, new):
 
 def write_cases(out):
     d = out / "cases"
-    d.mkdir(parents=True)
+    d.mkdir(parents=True, exist_ok=True)
     paths = {}
     for i, (name, (base, change, _, _)) in enumerate(VARIANTS.items()):
         t = (ROOT / base).read_text()
@@ -87,6 +88,7 @@ def write_cases(out):
         if "split_off" in change:
             t = once(t, r"^cre_split = true$", "cre_split = false")
         paths[name] = d / f"{i:02d}.toml"
+        assert not paths[name].exists() or paths[name].read_text() == t, f"{paths[name]} differs from this run's case"
         paths[name].write_text(t)
     return paths
 
@@ -198,13 +200,23 @@ def measure(binary, cwd, out, rehearsal):
     assert (cwd / "reference/derived/t42").is_dir() and (cwd / "cases").is_dir(), "CWD lacks reference or cases"
     lock = open("/tmp/toyclim_timing.lock", "w")
     fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
-    out.mkdir(parents=True)
-    cases = write_cases(out)
+    again = out.exists()
+    assert not (again and rehearsal), "OUT exists"
+    out.mkdir(parents=True, exist_ok=True)
     sha = subprocess.run(["sha256sum", str(binary)], capture_output=True, text=True, check=True).stdout.split()[0]
-    (out / "about.json").write_text(json.dumps({"binary": str(binary), "sha256": sha, "rehearsal": rehearsal,
-                                                "started": time.strftime("%F %T"), "machine": machine()}, indent=1))
+    old = []
+    if again:
+        about = json.loads((out / "about.json").read_text())
+        assert about["sha256"] == sha and not about["rehearsal"], "OUT belongs to another binary or to a rehearsal"
+        if (out / "tries.jsonl").exists():
+            old = [json.loads(x) for x in (out / "tries.jsonl").read_text().splitlines()]
+        print(f"going on after {len(old)} tries")
+    cases = write_cases(out)
+    if not again:
+        (out / "about.json").write_text(json.dumps({"binary": str(binary), "sha256": sha, "rehearsal": rehearsal,
+                                                    "started": time.strftime("%F %T"), "machine": machine()}, indent=1))
     deadline = time.time() + TOTAL
-    k = 0
+    k = max([r["k"] for r in old], default=-1) + 1
 
     def go(block, name):
         nonlocal k
@@ -230,15 +242,27 @@ def measure(binary, cwd, out, rehearsal):
         for name in VARIANTS:
             go(0, name)
         return
-    got = {}
-    todo = order()
-    for b in range(len(BLOCKS)):
-        for name in [n for c, n in todo if c == b]:
-            got[b, name] = got.get((b, name), 0) + go(b, name)
-        for _ in range(EXTRA):  # repeat what did not count, each variant with its block's reference
-            missing = [n for n in BLOCKS[b] if got[b, n] < TRIES]
-            for name in missing:
-                got[b, name] += go(b, name)
+    got, made = {}, {}
+    for r in old:
+        key = (r["block"], r["name"])
+        made[key] = made.get(key, 0) + 1
+        got[key] = got.get(key, 0) + r["valid"]
+    skip = dict(made)
+
+    def once_more(b, name):
+        made[b, name] = made.get((b, name), 0) + 1
+        got[b, name] = got.get((b, name), 0) + go(b, name)
+
+    for b, names in enumerate(BLOCKS):
+        for name in [n for c, n in order() if c == b]:
+            if skip.get((b, name), 0) > 0:
+                skip[b, name] -= 1
+            else:
+                once_more(b, name)
+        # repeat what did not count, always beside the block's reference (its first variant)
+        while missing := [n for n in names if got[b, n] < TRIES and made[b, n] < TRIES + EXTRA]:
+            for name in dict.fromkeys([names[0], *missing]):
+                once_more(b, name)
     print("all blocks done")
 
 
@@ -267,10 +291,17 @@ def read(out):
             print(f"{b} {name:26s}{med[b, name]:12.2f}{min(ms):9.2f}-{max(ms):<8.2f}{len(ms):6d}{phys:9.2f}{rad:9.1f}%{hot:12.0f}"
                   f"{'' if clean[b, name] else '  NOT CLEAN'}")
 
+    def mark(*names):
+        return "" if all(clean.get(n) for n in names) else "  (NOT CLEAN)"
+
     def ratio(b, a, c, label):
-        if (b, a) in med and (b, c) in med:
-            flag = "" if clean[b, a] and clean[b, c] else "  (not clean)"
-            print(f"  {label:44s} {med[b, a] / med[b, c]:.3f}{flag}")
+        """Each try of `a` over the try of `c` nearest in time; the median of these."""
+        if (b, a) not in med or (b, c) not in med:
+            return
+        ref = [x for x in use if x["name"] == c and (x["block"] == b or about["rehearsal"])]
+        q = [x["ms"] / min(ref, key=lambda y: abs(y["k"] - x["k"]))["ms"]
+             for x in use if x["name"] == a and (x["block"] == b or about["rehearsal"])]
+        print(f"  {label:44s} {statistics.median(q):.3f} ({min(q):.3f}-{max(q):.3f}){mark((b, a), (b, c))}")
 
     print("\nStep time as a share of radiation at every step")
     ratio(0, "T42 N=2", "T42 every step", "N = 2, T42, 8 threads")
@@ -278,24 +309,35 @@ def read(out):
     ratio(3, "T42 N=2, 1 thread", "T42 every step, 1 thread", "N = 2, T42, 1 thread")
     ratio(1, "T42 N=4 (timing only)", "T42 every step", "N = 4, T42, 8 threads (closed; for the fit)")
     ratio(1, "T42 N=2 no cre_split", "T42 no cre_split", "N = 2 without cre_split")
-    need = ["T42 every step", "T42 night", "T42 +3 lw terms", "T42 no cre_split"]
-    if (0, "T42 N=2") not in med or any((1, n) not in med for n in need):
+    main_pair = [(0, "T42 every step"), (0, "T42 N=2")]
+    ref, night, terms, nosplit, four = ((1, n) for n in BLOCKS[1] if n != "T42 N=2 no cre_split")
+    if any(n not in med for n in (*main_pair, ref, night, terms, nosplit)):
         return
-    one, two = med[0, "T42 every step"], med[0, "T42 N=2"]
+    one, two = (med[n] for n in main_pair)
     call = 2 * (one - two)
     rest = one - call
-    base = med[1, "T42 every step"]
-    term = (med[1, "T42 +3 lw terms"] - base) / CO2_TERMS
-    print(f"\nFit step = rest + call / N from N = 1 and 2: call {call:.1f} ms, rest {rest:.1f} ms")
-    if (1, "T42 N=4 (timing only)") in med:
-        got = med[1, "T42 N=4 (timing only)"] / base
-        print(f"  N = 4 by the fit {(rest + call / 4) / one:.3f}, measured {got:.3f} of the step")
-    print(f"Shortwave solve (day minus night) {base - med[1, 'T42 night']:.1f} ms; one longwave term {term:.2f} ms; "
-          f"cre_split {base - med[1, 'T42 no cre_split']:.1f} ms")
+    base = med[ref]
+    term = (med[terms] - base) / CO2_TERMS
+    print(f"\nFit step = rest + call / N from N = 1 and 2: call {call:.1f} ms, rest {rest:.1f} ms{mark(*main_pair)}")
+    if four in med:
+        print(f"  N = 4 by the fit {(rest + call / 4) / one:.3f}, measured {med[four] / base:.3f} of the step{mark(*main_pair, ref, four)}")
+    sun = base - med[night]
+    print(f"Shortwave solve (every step minus no sun) {sun:.1f} ms{mark(ref, night)}; one longwave term {term:.2f} ms"
+          f"{mark(ref, terms)}; cre_split {base - med[nosplit]:.1f} ms{mark(ref, nosplit)}")
+    # section 5, point 4. Shortwave and term costs hold their part of cre_split already: it was on in both runs.
+    own = [x for x in use if x["name"] == ref[1] and (x["block"] == 1 or about["rehearsal"])]
+    outside = statistics.median(x["ms"] - x["phases"]["physics"] * x["schemes"]["two_stream_radiation"] / 100 for x in own)
+    total = outside + sun + OLD_TERMS * term
+    off = total / base - 1
+    print(f"Check: rest without radiation {outside:.1f} + shortwave {sun:.1f} + {OLD_TERMS} longwave terms {OLD_TERMS * term:.1f} = "
+          f"{total:.1f} ms, step {base:.1f} ms: {100 * off:+.1f} %{mark(ref, night, terms)}")
+    if abs(off) > 0.05:
+        print("  MORE THAN 5 %: the parts are not reliable; a timer around each half is needed (section 5, point 4)")
     more = (NEW_TERMS - OLD_TERMS) * term
     n1, n2 = rest + call + more, rest + (call + more) / 2
     print(f"[estimate] with {NEW_TERMS} longwave terms: every step {n1:.0f} ms ({n1 / one:.2f} of today), N = 2 {n2:.0f} ms "
-          f"({n2 / one:.2f} of today, {n2 / n1:.2f} of every step)")
+          f"({n2 / one:.2f} of today, {n2 / n1:.2f} of every step){mark(*main_pair, ref, terms)}"
+          f"{'  (parts off by more than 5 %)' if abs(off) > 0.05 else ''}")
 
 
 def main():
