@@ -1464,3 +1464,9 @@ The four rows missed in the judging of round 5: down rms 4.63 -> **1.61** (limit
 | 122 (humidity 100 %) | 102.2 / 54.7 | **+39.5** | -8.0 |
 
 So the 34 W m-2 come from the vapour above 95.6 hPa, where RRTMG changes to its tables for the upper atmosphere: it sees little more than half of its effect. RRTMG is there outside what it was made for; it cannot judge these 12 columns.
+
+**Fixed before any practice number of try 2** (coordinator's order, 2026-12-25, about 0:45; the 64-term table is still being computed, I have seen no practice number of it):
+> "If the owner should allow a judging although the practice limits are missed, the form judged is the smaller one (54 terms), unless 64 terms meets a counting practice row that 54 misses. No other ground for choosing."
+
+This allows nothing yet. The rule "missed after two tries = no judging, the formula put aside, back to the owner" stands.
+Also reported with try 2, for both forms: how safely the two rows near the line would hold (tool `lw_practice.py margin`: the draws of 10.23; the share of draws in which the row misses, the limit redrawn from today's scheme with it), and part 4 on seen `earth` + `held` by layer.
