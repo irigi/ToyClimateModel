@@ -12611,6 +12611,7 @@ Whether the total rain changes with the time step stays open: a first short test
 - **Question 289, read (branch `convection-switch`, 17e333b; code lines checked): two switches, not one.** (1) Where convection would give no rain, Frierson's scheme goes on mixing without rain; ours does nothing, by the owner's choice of 2026-11-22, because the Hadley cell collapsed. Probably (a guess) behind "no shallow cumulus" and BOMEX. (2) The 85 % humidity trigger is SPEEDY's switch without SPEEDY's strength, which goes to zero at the threshold; ours starts at full strength. It makes the one-step showers in the column.
   The dry air near the sea belongs to neither. The source of our cloud formula (Slingo 1987) averages the rain over 3 h; ours takes one step.
   - Ordered: a column test of the two switches (plan and limits first, nothing run yet); the year at 7.5 min also counts which exit stops the convection. No repair.
+- **Merge order:** #169 at cc1140e (Southern Ocean reading), then #170 at 19ba879 (time step in the column, test code only); green, nothing reserved to the owner.
 
 ## Open questions for the owner
 
