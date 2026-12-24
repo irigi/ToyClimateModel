@@ -155,6 +155,11 @@ def read_sea(d, col, change):
     return dict(word=word, exit=where, runs=runs)
 
 
+def shows_showers(r):
+    """'Does not cure' because it showers, not because convection is gone."""
+    return r["word"] == NOT and all(x.showers["on"] > 0 for runs in r["runs"].values() for x in runs)
+
+
 # ---------------------------------------------------------------- BOMEX
 def bomex_word(flux, rain, lo, hi):
     """Plan, section 3: fluxes at 1605 and 2538 m [1e-5 m/s], rain [mm/day], the band at 1605 m."""
@@ -181,8 +186,8 @@ def bomex_numbers(f, dt, L):
     flux = 1e5 * np.mean(flux, 0)
     q = []
     for h in a[5:7]:
-        w = np.where(h["z_low"] < z[0] - 1, h["p"] / h["theta"] * (np.concatenate([[np.inf], h["z_low"][:-1]]) - h["z_low"]), 0)
-        q.append(1e3 * (w * h["q"]).sum() / w.sum())
+        w = (h["p"] / h["theta"])[-2:] * (h["z_low"][-3:-1] - h["z_low"][-2:])  # the two lowest layers, wherever they end
+        q.append(1e3 * (w * h["q"][-2:]).sum() / w.sum())
     k = int(np.abs(a[6]["z_mid"] - 1243).argmin())
     us = float(t["ustar"][:, 0].mean())
     rain = float(t["rain"][:, 0].mean()) * 86400
@@ -231,13 +236,13 @@ def origin(w):
     for a, b in (("T", "M"), ("M", "T")):
         if cures(a, SHOWERS) and fails(a, ("BOMEX",)) and cures(b, ("BOMEX",)) and fails(b, SHOWERS):
             return f"REFUTED: {a} cures the showers only, {b} BOMEX only"
-    for fault, cols in (("the showers", SHOWERS), ("BOMEX", ("BOMEX",))):
-        if all(fails(c, cols) for c in ("T", "M", "TM")):
-            return f"REFUTED IN PART: no switch cures {fault}"
-    for fault, cols in (("the showers", SHOWERS), ("BOMEX", ("BOMEX",))):
-        if cures("TM", cols) and fails("T", cols) and fails("M", cols):
-            return f"UNDECIDED: {fault} cured only by both together"
-    return "UNDECIDED"
+    faults = (("the showers", SHOWERS), ("BOMEX", ("BOMEX",)))
+    none = [n for n, cols in faults if all(fails(c, cols) for c in ("T", "M", "TM"))]
+    pair = [n for n, cols in faults if cures("TM", cols) and not any(cures(a, (c,)) for a in ("T", "M") for c in cols)]
+    also = f"; only both together cure {' and '.join(pair)}" if pair else ""
+    if none:
+        return f"REFUTED IN PART: no switch cures {' or '.join(none)}{also}"
+    return "UNDECIDED" + also
 
 
 def check_rules():
@@ -266,7 +271,9 @@ def check_rules():
     assert origin(table(BOMEX=(c, n, c), S5=(c, n, c), S2=(c, n, c))).startswith("SHOWN")
     assert origin(table(BOMEX=(n, c, c), S5=(c, n, c), S2=(c, n, c))).startswith("REFUTED:")
     assert origin(table(BOMEX=(n, n, n), S5=(c, n, c), S2=(c, n, c))).startswith("REFUTED IN PART")
-    assert origin(table(BOMEX=(n, n, c), S5=(c, n, c), S2=(c, n, c))).startswith("UNDECIDED: BOMEX")
+    assert origin(table(BOMEX=(n, n, n), S5=(n, n, n), S2=(n, n, n))).endswith("the showers or BOMEX")
+    assert origin(table(BOMEX=(n, u, u), S5=(c, n, c), S2=(c, n, c))) == "UNDECIDED"
+    assert origin(table(BOMEX=(u, n, c), S5=(c, n, c), S2=(c, n, c))) == "UNDECIDED; only both together cure BOMEX"
     assert origin(table(BOMEX=(n, c, c), S5=(c, n, c), S2=(u, n, c))) == "UNDECIDED"
 
 
@@ -296,8 +303,8 @@ def read(what, d, ref):
         old = [float(f"{v:.2f}") for v in (x["q"], *x["flux"])]
         models = models_through_the_rule(L, x["z"])
         rows = {
-            "S5 shows the showers": res["S5"]["as is"]["word"] == NOT and res["S5"]["as is"]["runs"][15][0].showers["on"] > 0,
-            "S2 shows the showers": res["S2"]["as is"]["word"] == NOT and res["S2"]["as is"]["runs"][15][0].showers["on"] > 0,
+            "S5 shows the showers, every start, both steps": shows_showers(res["S5"]["as is"]),
+            "S2 shows the showers, every start, both steps": shows_showers(res["S2"]["as is"]),
             "BOMEX has no flux at 1605 m, both steps": res["BOMEX"]["as is"]["word"] == NOT,
             "BOMEX at 15 min is B1 to the byte": (d / f"{name('BOMEX', 'as is', 15)}.csv").read_bytes() == (ref / "out/sea-air/bomex/B1.csv").read_bytes(),
             f"the numbers of B1 come out again {old}": old == [16.72, 4.75, 4.52, 0.0, 0.0],

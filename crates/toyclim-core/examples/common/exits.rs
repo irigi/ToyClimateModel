@@ -47,7 +47,10 @@ impl Asker {
         for k in ["bl_trigger_rh", "deep_requires_pt", "shallow =", "release"] {
             assert!(!case.contains(k), "the case itself sets {k}");
         }
-        assert!(!keys.contains("release"), "the release is not told apart");
+        for line in keys.lines().map(str::trim).filter(|l| !l.is_empty()) {
+            let known = line.starts_with("bl_trigger_rh") || line.starts_with("shallow");
+            assert!(known, "{line:?}: the asked schemes would not know it");
+        }
         let build = |k: &str| {
             let cfg = Config::parse(&with_keys(case, k)).expect("case");
             Scm::from_config(&cfg).expect("column")

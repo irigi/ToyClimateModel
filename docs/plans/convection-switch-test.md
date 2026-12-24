@@ -71,8 +71,8 @@ Mean of hours 3–6. Band of the 11 large-eddy models at the layer limit near 16
 |---|---|
 | **shown** | one and the same single change, T or M, cures BOMEX, S5 and S2 |
 | **refuted** | one single change cures S5 and S2 but does not cure BOMEX, and the other cures BOMEX but does not cure S5 and S2 |
-| **refuted in part** | neither T, M nor TM cures one of the two faults: these switches are not its origin |
-| **only together** | a fault is cured by TM and by neither alone: named, counted as undecided |
+| **refuted in part** | T, M and TM all read "does not cure" for one of the two faults (or both): these switches are not its origin. An "undecided" among them refutes nothing |
+| **only together** | TM cures all columns of a fault, and neither T nor M cures any of them: named, counted as undecided |
 | **undecided** | else, also if S5 and S2 disagree, or if the exit named in section 2 speaks against the cure (example: BOMEX cured by T while the trigger was never its exit) |
 
 "Origin" means here: in these three columns.
@@ -84,6 +84,8 @@ Standing step since 2026-12-24: every row is tried on the unchanged model before
 2. The BOMEX run at 15 min must repeat the stored B1 to the byte (`out/sea-air/bomex/B1.csv` of the folder `tcm-wt-physfix3`), and the reading tool its numbers (16.72; 4.75, 4.52, 0.00, 0.00).
 3. The rule must be able to say "cured": the 11 large-eddy models go through the BOMEX rule one by one. For the showers there is no such reference; the word is tried on made-up series in the tool's own test.
 4. Exits and indicators agree in every step.
+
+*The tools were reviewed on 2026-12-24 before anything was compiled or run (`/code-review`, medium): five findings, all right, all repaired. Two concern this plan: an "undecided" can no longer count as "does not cure" in section 4, and rows S5 and S2 above must show showers in every start at both steps, not merely "convection gone".*
 
 Then the limits are frozen in a commit, and only then the changed columns run.
 
