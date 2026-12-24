@@ -62,6 +62,13 @@
 //! call (at the terminator of a locked planet these two are the whole error); the slant of the
 //! beam is one mean per interval.
 //!
+//! **Hourly calls fail in this model, because clouds are held** (n = 4 at 15 min, columns of
+//! 2026-12-24, docs/plans/radiation-interval.md 7.8): the clouds are diagnosed anew in every
+//! step, and with one moment's cloud held for an hour the ground under broken or passing cloud
+//! gets the wrong sunlight and longwave (−1.9 W m⁻² of net sunlight in the mean over damp land;
+//! up to 2.7 K under a deck that comes and goes every 1.5 h). Clear columns pass. That other
+//! models call their radiation hourly is no argument here. n = 2 is undecided.
+//!
 //! A warning is given once when n Δt exceeds 1 / b in some layer, b = the change per kelvin of
 //! its emission through both faces / its heat capacity: half the limit 2 / b at which held
 //! cooling becomes unstable (Pauluis & Emanuel 2004, Mon. Wea. Rev. 132, 673).
