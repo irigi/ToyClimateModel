@@ -1428,3 +1428,30 @@ K falls from 9.08 (36 terms) to 0.749 (54) and 0.632 (64). More than half of wha
 
 ### 10.26 Try 1: 54 terms
 **The table** (`tools/lw_strengths_full54.json`, committed before any practice number; test `out/lwfix/table54.txt`): grid points equal the direct computation in all 14 intervals. Between grid points: pressure 1.3 % rms, largest -11 %; temperature 1.6 %, largest +14 %; vapour share 2.3 %, largest +7 %. Above 10 %: 6 of 1512, all inside 580-850 cm-1 or below 220 K.
+**Practice, try 1: NOT MET. 5 rows missed, 4 near the line.** Every row, with today's scheme and round 5: `docs/plans/lw-practice-try1.txt`. By the rule try 2 (64 terms) follows; nothing else is changed.
+
+| missed | columns | limit | today | round 5 | **54 terms** |
+|---|---|---|---|---|---|
+| addition E, moist tropical 1600 -> 3200 ppm, top | seen `earth` + `held` | 0.70 | -0.23 | +0.54 | **+0.711** |
+| the same, top / tropopause | the 104 | 0.70 | +0.60 / +0.51 | +1.00 / +1.02 | **+1.04 / +1.09** |
+| part 4, rms / 0-5 hPa mean, K/day | the 104 | 0.5 | 3.27 / -3.47 | 1.00 / -0.90 | **0.66 / -0.65** |
+
+| near the line (met in the judging's sense): down, W m-2 | limit | asked | today | round 5 | **54 terms** |
+|---|---|---|---|---|---|
+| `earth` 20-40 / above 40 kg m-2 | 1.51 / 2.08 | 0.60 / 1.16 | +0.51 / +1.08 | +1.21 / +7.69 | **-1.30 / +1.52** |
+| `warm` 20-40 / above 40 | 1.51 / 2.08 | 0.60 / 1.16 | +0.83 / +1.58 | +1.36 / +5.95 | **-0.95 / +1.28** |
+
+The four rows missed in the judging of round 5: down rms 4.63 -> **1.61** (limit 2.70); 3-5: +5.21 -> **-0.92**; 5-10: +3.63 -> **-1.28**; above 40: +7.69 -> **+1.52**. `earth` 10-20 is -1.98 of 1.28, but the reference cannot judge it (its error 1.5). All of parts 1 to 3 that can be judged are met, part 4 on seen `earth` + `held` too (0.36 of 0.5).
+*Worse than round 5:* OLR of moist air, too high by 2.0 to 3.8 W m-2 in the bins (round 5: -2.4 to +0.5; today -3.7 to -7.0); met.
+
+**P3 criterion 2** (rms W m-2, OLR | down, limit 8):
+
+| | against RRTMG (the criterion) | without the 12 | against line by line | without the 12 |
+|---|---|---|---|---|
+| today's scheme | 3.60 / 6.71 | 3.39 / 6.75 | 8.73 / 6.83 | 7.45 / 6.93 |
+| round 5 | 8.97 / 4.15 | 6.17 / 4.20 | 2.22 / 6.77 | 2.18 / 6.82 |
+| **54 terms** | **9.79** / 5.88 | **8.06** / 5.97 | **2.96 / 2.78** | 2.98 / 2.76 |
+| 54 terms with CH4, N2O | **9.04** / 5.47 | 7.10 / 5.56 | - | - |
+| **line by line itself** | **8.35** / 5.73 | 5.83 / 5.79 | 0 | 0 |
+
+**The line-by-line code itself misses criterion 2 (8.35 of 8, OLR).** No form that agrees with line by line can be expected to pass it. The new form misses it also without the 12, by 0.06 without CH4 and N2O and not with them (RRTMG has both gases); so the case "missed only through the 12" is not clean and goes to the owner as it is.
