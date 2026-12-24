@@ -12608,6 +12608,9 @@ Whether the total rain changes with the time step stays open: a first short test
 - For the owner: a limitation now; whether it becomes a fourth repair is put to them after the year.
 - **Question 284, follow-ups (cc1140e):** the "−4.7 W m⁻² left at the top" is frictional heating, no heat is lost; the heat carried down through 900 hPa is 49 to 54 W m⁻² instead of "about 54". `u` is written from ladder step 2 on. A reading of the old T21 runs with a smaller critical Richardson number is planned, not started: can shallower mixing cool the lowest air there?
 - **Question 288, answered (cc1140e; formula seen in `primitive/setup.rs`):** 1000 hPa is put at height zero, the mountains take 25 hPa away. The formula is intended, SPEC.md's description ("global-mean dry") is wrong. **For the owner, not urgent:** correct the description (*recommended*); the pressure itself only together with the tuning, since it would change the frozen Earth. With high ground the share grows (about 11 % for 1 km mean height in Earth's air).
+- **Question 289, read (branch `convection-switch`, 17e333b; code lines checked): two switches, not one.** (1) Where convection would give no rain, Frierson's scheme goes on mixing without rain; ours does nothing, by the owner's choice of 2026-11-22, because the Hadley cell collapsed. Probably (a guess) behind "no shallow cumulus" and BOMEX. (2) The 85 % humidity trigger is SPEEDY's switch without SPEEDY's strength, which goes to zero at the threshold; ours starts at full strength. It makes the one-step showers in the column.
+  The dry air near the sea belongs to neither. The source of our cloud formula (Slingo 1987) averages the rain over 3 h; ours takes one step.
+  - Ordered: a column test of the two switches (plan and limits first, nothing run yet); the year at 7.5 min also counts which exit stops the convection. No repair.
 
 ## Open questions for the owner
 
