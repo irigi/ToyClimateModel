@@ -109,3 +109,9 @@ For each layer, optical depth of a term (before the solver's diffusivity 1.66, w
 - **Checksum:** over the text of the file after its first line instead of over the numbers. It covers more (texts and thresholds too).
 - **ln strengths are written with 9 decimals** (relative rounding 1e-9).
 - **Where the start warnings go:** to the notes of the tested range (`docs/tested-range.md`), so they are in the log and in the run-health record.
+- **Threads:** `scripts/regress` at 1 and 4 threads instead of 1 and 8 (the machine is shared; the limit for this work is 4).
+- **Existing tests:** two test columns (`tests_thick.rs`, `star_bands_tests.rs`) had to name the two new optional inputs of the offline column as `None`. Nothing else in existing tests was touched.
+
+*Written after the first numbers:*
+- The table had no rule for vapour above 0.1 kg/kg, although the form's stated range ends there. Found through part D (12 of the RRTMG columns lie outside), added.
+- The unit test against the reference first missed (0.049 W/m2). The cause was the test: it took the model's own layer pressures; the reference has the mean of the half levels. The two differ by up to 2 % near the top.

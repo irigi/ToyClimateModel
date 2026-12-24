@@ -1,4 +1,4 @@
-{"fnv1a64": "4ead2140d96a2fa1",
+{"fnv1a64": "65a04af6f7b87277",
 "about": "Few-band longwave, written by tools/lw_few_band_table.py; do not edit. The first line is the FNV-1a (64 bit) of all bytes after it.",
 "sources": {"lw_fewband_round3.json": "89ee80313ec5e3ee7aac320c82d5fd5ac5fb912cb47cb6d38ed01cd15a8ff92c", "lw_strengths3.json": "2a2f0752f24fc260e460e9a1abe4d93f1a4cb3761fc41a31c40671bf4425c94d", "lw_fewband.py": "9a9e7245911d9a69b15121c3a1c1cf1a4a2c6c98617c044db9a6580115f67046", "N2-N2_2021.cia": "f0525f75c667802e8dbbfd7054a0a7e07863d8a4ffdb449fe80666bc658c849d"},
 "constants": {"k_rot": 147.99999999999994, "k_vr": 8.113361512799159, "l_rot": 51.106450291346476, "l_vr1": 36.073439711909, "l_vr2": 207.99999999999997, "k_cnt1": 0.0062766271533497816, "k_cnt2": 0.0007999999999999995, "sigma": 0.0398540844551022, "a_w": 0.017735436630896616},
@@ -73,6 +73,7 @@
 {"text": "CO2 above 3200 ppm", "all": [{"quantity": "co2_ppm", "is": "above", "value": 3200.0}]},
 {"text": "CH4 above 10 times the 1.9 ppm its strengths were made for", "all": [{"quantity": "ch4_ppm", "is": "above", "value": 19.3}]},
 {"text": "N2O above 10 times the 0.33 ppm its strengths were made for", "all": [{"quantity": "n2o_ppm", "is": "above", "value": 3.35}]},
+{"text": "a layer with more than 0.1 kg of vapour per kg of air", "all": [{"quantity": "humidity", "is": "above", "value": 0.1}]},
 {"text": "a layer colder than 150 K", "all": [{"quantity": "temperature", "is": "below", "value": 150.0}]},
 {"text": "a layer warmer than 320 K", "all": [{"quantity": "temperature", "is": "above", "value": 320.0}]}],
 "tables": [

@@ -40,6 +40,7 @@ def limits(f, r):
     for g, name in (("ch4", "CH4"), ("n2o", "N2O")):
         made = max(x["u"] for x in r if x["gas"] == g) / n * 1e6
         rule(f"{name} above {TRACE_LIMIT} times the {made:.2g} ppm its strengths were made for", (f"{g}_ppm", "above", float("%.3g" % (TRACE_LIMIT * made))))
+    rule("a layer with more than 0.1 kg of vapour per kg of air", ("humidity", "above", 0.1))
     rule("a layer colder than 150 K", ("temperature", "below", 150.0))
     rule("a layer warmer than 320 K", ("temperature", "above", 320.0))
     return out
@@ -152,13 +153,13 @@ def p3(f):
     """OLR and flux to the ground against RRTMG on the columns of docs/radiation/calibration.json (RRTMG has CH4 and N2O)."""
     rows, half = json.load(open(ROOT / "docs/radiation/calibration.json"))["lw_rows"], f.cal.l26_half()
     cols = [f.cal.column(*f.cal.moist_adiabat(r["ts"], r["ps"], r["rh"], half), r["ts"], r["co2"]) for r in rows]
-    ps = np.array([r["ps"] for r in rows])
+    ps, q = np.array([r["ps"] for r in rows]), np.array([max(c["q"]) for c in cols])
     rms = lambda x: np.sqrt(np.mean(np.square(x)))
     print("rms (mean) in W m-2 against RRTMG; the criterion is 8 at 0.3-1 bar")
     for name, k in (("semigray", ""), ("few_band, CH4 1.9, N2O 0.33 ppm", knobs(f, **TRACES)), ("few_band alone", knobs(f))):
         r = run(cols, k)
         e = dict(OLR=r[:, 0, 0] - [x["olr_ref"] for x in rows], down=r[:, 1, -1] - [x["lw_down_sfc_ref"] for x in rows])
-        for label, m in (("0.3-1 bar", ps <= 1e5), ("2 and 3 bar", ps > 1e5)):
+        for label, m in (("0.3-1 bar", ps <= 1e5), ("  q <= 0.1", (ps <= 1e5) & (q <= 0.1)), ("2 and 3 bar", ps > 1e5)):
             print("  %-34s %-12s %d columns: " % (name, label, m.sum()) + ", ".join("%s %.2f (%+.2f)" % (n, rms(x[m]), x[m].mean()) for n, x in e.items()))
 
 
