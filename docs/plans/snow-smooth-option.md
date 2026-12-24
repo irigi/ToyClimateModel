@@ -3,6 +3,9 @@
 Branch `snow-smooth-option`, 2026-12-24. The owner chose (b) on that day: smooth snow on ice sheets and open ground, as an option, off by default, with an Earth year of its own after the radiation and rain steps; **snow under forest stays as it is.**
 **Plan only. Nothing is built.** Case for it: `docs/plans/snow-roughness.md`. It follows the plan and the sources; it is not meant to mend a known error (at most 7 % of any).
 
+**Accepted by the coordinator on 2026-12-24 (questions 279–283), with five additions, entered and committed before any code:** the bias of the logarithms (section 1), A4 (section 3), the station reading (section 4a), the prediction from the air of the
+step before (section 4), and what replaces this option later (section 7). Draft rows for the ladder's sheet: section 4b.
+
 ## 1. The form
 **Values: 1 mm for wind, 0.1 mm for heat and vapour.** These are the model's present `z0_ice` and `z0h_ratio`, used for sea ice and named "sea-ice and snow roughness" in `docs/tuning.md`. No new number.
 
@@ -29,7 +32,9 @@ Branch `snow-smooth-option`, 2026-12-24. The owner chose (b) on that day: smooth
 - *A tile of its own for snow, fluxes added by area:* what ECMWF does. It needs a second skin and soil temperature in every land cell: a new surface scheme, not an option of one line.
 - *Mean of the coefficients* over one skin: nearer to ECMWF, but there is then no single z₀ for the 2 m temperature and the 10 m wind.
 - ***Logarithms* (proposed, question 280):** what the vegetation scheme already does with trees, grass and bare ground. One z₀ serves the fluxes and the diagnostics. It makes a half-covered cell up to 20 % smoother in its exchange than the mean of the
-  coefficients. On the saved year the difference was 0.8 of 6.1 W m⁻² north of 50° N and at most 0.3 elsewhere. No source was opened for it; it is a convention of this model.
+  coefficients. On the saved year the difference was 0.8 of 6.1 W m⁻² north of 50° N and at most 0.3 elsewhere. No source was opened for it.
+  **It is a convention with a known bias, not a neutral choice:** rough patches carry more than their share of the drag, so the true value lies above it (advisor). The mean of the coefficients is printed beside it in the prediction and in the reading of the
+  Earth year. If the convention is ever changed, then for trees and grass in the same step.
 
 **Thin snow over rough ground.** Snow smooths the ground only when it buries it. Two rules are possible:
 - burial d/(10 z₀ + d), d = depth of the snow, the form behind the 8.8 kg m⁻² (BATS, `docs/tuning.md`) and behind the trees' snow cover in the code. With the default ground of 100 mm it would ask for a metre of snow for half the effect.
@@ -66,6 +71,7 @@ One order, no word about Earth in it (question 281):
 | A1 | neutral C_D and C_H at 10 m, full cover, no trees | C_D between Gromke's and CLM5's (1.41–2.30), C_H within 15 % of both ECMWF and Miller | the span of the sources; 15 % is the largest printed error for heat used for the sea. Known: 1.89; −5 and +10 % |
 | A2 | the code against values worked by hand: Louis (1979) with 1 / 0.1 mm at Ri = −1, −0.1, 0, 0.05, 0.1, 0.3, 1 and z = 10, 60 m | relative error ≤ 1e-12 | transcription |
 | A3 | stable air against the stable functions of IFS Cy43r1 (section 3.2) at the winter quartiles of Ri | printed, **no verdict** | the Louis function is not changed here; a miss would belong to it |
+| A4 | the wind at which the snow comes loose: wind of the steepest change of the skin temperature in the column runs of C1 (winds 1–14 m s⁻¹, steps of 0.5), 100 and 1 mm, beside two published values brought to the lowest level's height | printed, **no verdict** | van de Wiel et al. 2012, eq. 9: U = [(27/4) α g (Q − G)/(θ κ² ρ c_p) · z ln²(z/z₀)]^⅓, α = 5 (from its Table 1), z = 40 m, Q − G = the net loss at the air's temperature; Dome C: 3–7 m s⁻¹ at 10 m (van de Wiel et al. 2017, Fig. 6a). To the level's height by the neutral logarithm, which gives a lower bound in stable air |
 | B1 | off = as before | key absent and `"land"`: all tests; a 30-day column over land with snow, sea ice, sea, a mixed cell, and with vegetation; `scripts/regress`: bitwise | the option must not touch anything |
 | B2 | on, but no snow; on, all trees; sea and sea ice beside it | bitwise as off | "snow under forest unchanged" is the owner's word |
 | B3 | mixing | f_s from 0 to 1, w = 0, 0.3, 1, grounds 100, 20, 4 and 0.5 mm: z₀ never rises with f_s, never above the ground's own; z₀ = 1 mm at f_s = 1, w = 0 (ground ≥ 1 mm) to 1e-12 | the form of section 1 |
@@ -105,10 +111,11 @@ Does the surface run away in very stable air? `tools/snow_cold_night.py`: air he
   surface need not be the better one. Radiation measurements of the station were not looked up.
 - **A warning from Summit.** Measured: about 20 W m⁻² drawn from the air when the sun is below the horizon. The gate year: 24 in the dark hours. The option takes away about half (air held). **There it may lead away from the measurement.** At the
   South Pole the gate gives 53 in the dark; no measured value was opened. The gate's mean 10 m wind in the dark at Summit is 2.1 m/s; whether that is right was not checked, and it matters as much as the roughness.
-- Proposed (question 283): these stations are a *reading* beside the Earth year, with the comparison fixed before the run, and no part of the pass rule.
+- *Later on the same day more was found:* see section 4a.
+- Ruled (question 283): these stations are a *reading* beside the Earth year, with the comparison fixed before the run, and no part of the pass rule.
 
 ## 4. Prediction, to be made before the Earth year
-From the saved air of the step the option is set on (not from the gate, if the radiation or rain has changed it), with `tools/snow_roughness.py`, which holds the air and lets the skin answer. Written down and committed before the run. From the gate year it would read:
+From the saved air of **the step the option is set on, so after the radiation step** (never from the gate), with `tools/snow_roughness.py`, which holds the air and lets the skin answer. Written down and committed before the run. From the gate year it would read:
 
 | row of the ladder's sheet | expected | from the gate year |
 |---|---|---|
@@ -124,6 +131,34 @@ From the saved air of the step the option is set on (not from the gate, if the r
 **How it is read:** r = real change / prediction, for the sensible heat over Antarctica, Greenland and open land north of 50° N, with the classes of section 4 of the ladder. **Expected: r below 1,** because the air above cools less, warms, and gives part of the heat back; a guess, no limit.
 Two land years do not bring the deep snow into balance; that is recorded.
 
+## 4a. Station reading, Summit and South Pole, dark hours (fixed on 2026-12-24, before any of the measured means was computed)
+**Dark** = sun at or below the horizon: zenith ≥ 90° in the measurements, sunlight at the top = 0 in the model. Measured years 2011, 2012, 2013. Hourly or half-hourly values → month means (a month of a year counts with at least 40 % of its dark hours) →
+one mean with the model's number of dark hours in each month as weight. "Range" = smallest to largest of the three single years.
+
+| quantity | Summit | South Pole | model |
+|---|---|---|---|
+| heat drawn from the air | "Surface energy budget at Summit" (Shupe & Miller, doi:10.18739/A2Z37J, **CC BY 4.0, looked up**): eddy measurement, gaps filled by formula, as its authors do; each also alone | **no direct measurement open.** Estimate: net longwave loss of the snow; heat from the ground and vapour left out ("a few W m⁻²", Town & Walden, abstract) | −`shf` |
+| skin temperature | the same file, from the longwave (emissivity 0.985) | from up- and downward longwave, NOAA GML baseline radiation, the same emissivity | `ts` |
+| 2 m temperature, 10 m wind | the same file (NOAA GML tower) | NOAA GML hourly meteorology | `tas`, `sfcwind` |
+| longwave down | the same file | NOAA GML baseline radiation | `rlds` |
+
+NOAA GML's data are free to use; it asks to be told and offered a part before a *publication*. Used here inside the project only; no data are committed.
+**Height:** the model's ground is at 2585 m at Summit (3210 m in nature) and 2758 m at the Pole (2835 m). So temperatures are read as skin − 2 m; their own values are printed only.
+
+**First, the wind check of the gate year.** The model's mean 10 m wind in the dark is "too low" ("too high") if it is more than 25 % below (above) the range of the three years. If so, the heat at that station gives **no verdict on the roughness**: the wind's error is as large as what is read.
+
+**Reading of the Earth year,** for each quantity: distance to the measured mean before and after. "Toward", "away", or "not to be told apart" if the change is smaller than the measured range or if both lie inside it. **A move away is reported as such.** It says something about the exchange in very stable
+air and is no verdict against the measured roughness of snow. 100 mm may have done, by accident, the work of mixing the model does not have.
+
+## 4b. Draft rows for the ladder's sheet (for the coordinator to enter)
+> **D. Ice sheets and snow (every step from the radiation step on; year mean and the dark half-year, W m⁻², K, m s⁻¹):**
+> 1. Sensible heat, latent heat, net longwave at the ground, over: Greenland's ice (cells ≥ 0.99 land, at least half ice in the Copernicus map), Antarctica (land south of 60° S), open land north of 50° N (forest < 0.2), forest north of 50° N (forest ≥ 0.5).
+> 2. Skin and 2 m temperature and their difference, the same four areas; share of the snow hours with the lowest level more than 5 K warmer than the skin.
+> 3. 10 m wind and stress over Greenland and Antarctica.
+> 4. Snow on the ground in kg m⁻² and cover, north of 50° N, by month; date of the snow's end.
+> 5. Summit and South Pole, dark hours: section 4a of `snow-smooth-option.md`.
+> At step 4 only: r = change / prediction for the sensible heat of the first three areas; the prediction with the mean of the coefficients and with burial by depth beside it. For the forest: predicted 0.
+
 ## 5. Draft for SPEC.md §9.4.2 (not entered; goes to the owner with the result of the tests)
 The line "Roughness: ocean Charnock, …" stays. After the option for open water, a new item:
 
@@ -134,13 +169,19 @@ The line "Roughness: ocean Charnock, …" stays. After the option for open water
 >   area. z_0h = z_0m / 10. Trees: the tree cover of the vegetation scheme, else the map
 >   `[surface.land] forest`, else none. Earth cases without the vegetation scheme must name the map. Limits:
 >   plants and stones that stick out of thin snow, bare glacier ice and the rougher melting snow are not
->   treated. *(Owner, 2026-12-24: added as an option; the default changes only by the owner's decision.)*
+>   treated. The logarithms give somewhat too little exchange over patchy ground. Nearly the whole effect sits
+>   in a narrow range of wind (about 5 to 12 m s⁻¹ at the lowest level), in which the snow comes loose from
+>   the air at a stronger wind than before. *(Owner, 2026-12-24: added as an option; the default changes only by the owner's decision.)*
 > - Known departure: by default snow on land has the roughness of the land, not the 1e-3 m of the line above;
 >   under trees it is meant to (IFS Cy43r1, section 8: snow under high vegetation has the vegetation's roughness).
 
 ## 6. Sources
 Opened: Brock et al. 2006 (J. Glaciol.); Gromke et al. 2011 (Boundary-Layer Meteorol.); IFS Documentation Cy43r1 Part IV, sections 3 and 8; CLM5 technical note; Meier et al. 2022 (GMD); Miller et al. 2017 (The Cryosphere 11, 497);
-Town & Walden, EGU2009-11966 (abstract); PROMICE readme; Zenodo record 3939050. **Not opened:** Town & Walden 2009 (refused); Andreas 1987 on heat over snow; anything on mixing roughness by logarithms.
+Town & Walden, EGU2009-11966 (abstract); PROMICE readme; Zenodo record 3939050; van de Wiel et al. 2012 (J. Atmos. Sci. 69, 3116) and 2017 (74, 1057); Summit data set (metadata); NOAA GML readmes. **Not opened:** Vignon et al. 2017, doi:10.1002/qj.2998
+(abstract only: two regimes at Dome C, abrupt, set by a threshold of the 10 m wind, in agreement with the theory of van de Wiel); Taylor 1987 and Mason 1988 (named by the advisor); Town & Walden 2009 (refused); Andreas 1987 on heat over snow; anything on mixing roughness by logarithms.
+
+## 7. Not the final form
+Once the vegetation work gives every cell a roughness of its own (question 265), burial by depth should replace both the forest map and f_s here: snow smooths what it covers. Today that rule fails only because 100 mm is a default and no property of the ground.
 
 ## In plain words
 Snow on open ground and on the ice sheets would become as smooth as the plan says; snow in forests stays as it is. The model learns where trees are from its own plants, or from a map, and on a planet without either there are no trees. The wind then rubs less on the ice, and the ice takes less heat from the air.
