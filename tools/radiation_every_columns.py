@@ -82,7 +82,10 @@ def write(d):
     put("c1", land, 900.0, 30)
     put("c3a", spin(land, 21600.0), 225.0, 30)
     put("c3b", spin(land, 10800.0), 112.5, 30)
-    put("c7", sub(land, "beta = 0.0", "beta = 0.0\nsnow = 20.0"), 900.0, 10)
+    # with water in the case: without a condensable there is no latent heat and snow never melts
+    snow = sub(land, "beta = 0.0", "beta = 0.0\nsnow = 20.0")
+    snow = block(block(snow, "convection", 'scheme = "sbm"'), "moisture", 'condensable = "water"')
+    put("c7", snow, 900.0, 10)
     wet = sub(land, "beta = 0.0", "beta = 0.5")
     wet = block(wet, "convection", 'scheme = "sbm"')
     wet = block(wet, "moisture", 'condensable = "water"')

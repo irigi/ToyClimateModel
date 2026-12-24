@@ -756,7 +756,7 @@ fn every_follows_the_present_temperatures() {
     }
     let ground = |dt: f64| {
         let mut s = ocean(298.0 + dt, [0.1, 0.2]);
-        let mut other = s.tiles[0].clone();
+        let mut other = s.tiles[0];
         s.tiles[0].frac = 0.6;
         other.frac = 0.4;
         other.ts = 280.0 + 0.5 * dt;

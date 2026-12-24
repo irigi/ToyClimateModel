@@ -11959,6 +11959,43 @@ would bring the new form to about 57–68 ms. To be measured on a quiet machine;
 high. Better models correct for this. I propose the same correction, plus one so that the air feels a hot or cold ground at once. Whether the result is as good as working it out every time is tested on Earth, on a planet that always
 shows one face to its star, and on one with a 6-hour day, with limits written down now. If it passes, long runs could become affordable even with the new heat-radiation formula.
 
+## 2026-12-24 (radiation-interval-build) — Radiation less often: built and tested in columns; every 4th step FAILS, every 2nd step undecided (questions 270–272, 275, 276)
+
+Branch `radiation-interval-build`. Plan, limits and reading rules (all committed before the code or before the first column): [radiation-interval.md](plans/radiation-interval.md), section 7. No 3-D climate run, no default, criterion, SPEC.md or `docs/tuning.md` change.
+
+**Built, off by default:** `[radiation] every = N`, `max_sun_angle` (degrees), and the output `heating_below_sigma`. The old `interval` keeps its meaning. Repaired: in the column model `interval` missed calls (10 of 21 in 6 h at a step of 900 s and an interval of 1000 s); the test fails without the repair.
+**Tests:** keys absent = `every = 1` = an `every` shortened to one step by the sun's angle, bitwise (4 columns × 10 days; 3-D 4 days). A ground warmed by 25 K with the air unchanged gives the fluxes of a full solve to 1e-9 W m⁻². Restart in the middle of an interval and 2 / 5 threads: bitwise.
+
+**Columns** (504 runs, `tools/radiation_every_columns.py`; reference: radiation at every step). d ± 2e against the limit:
+
+| | limit | N = 4 (15°) | N = 2 (7.5°) |
+|---|---|---|---|
+| energy, largest residual | 1e-6 W m⁻² | 6e-9 | 6e-9 |
+| C1, C3 clear land, days of 24, 6, 3 h: worst daily maximum or minimum | 0.5 K | −0.06 ± 0.02 (C1: −0.03 ± 0.16) | −0.01 ± 0.02 (C1: ± 0.16) |
+| the same, net sunlight, worst hour / mean | 10 / 1.5 W m⁻² | −4.5 / −0.29 | −0.6 / −0.05 |
+| C2 damp land with clouds: daily maximum of the ground | 0.5 K | −0.41 ± 0.08 | −0.14 ± 0.08 |
+| **C2 mean net sunlight** | 1.5 W m⁻² | **−1.86 ± 0.31 FAIL** | −0.75 ± 0.31 |
+| C4 fixed low sun, 1 and 0.1 bar: ground | 0.5 K | < 0.01 | < 0.01 |
+| **C5 cloud on 1.5 h, off 1.5 h**, night / low sun, worst phase | 0.5 K / 1 W m⁻² | **2.7 K / 3.7 W m⁻² FAIL** | pass |
+| C5 periods of 6 and 12 h, random clouds | same | pass | pass |
+| **C6 rain power at the call periods** | ratio 1.5 | **4.1 (÷× 2.5) FAIL** | 1.4 and 2.2, **cannot be judged** |
+| C6 variance of 3-hourly rain | 1.56 (= 1.25²) | 0.96, cannot be judged | 0.96, cannot be judged |
+
+**Verdict by the rule: N = 4 fails** in three columns (12 of 147 rows), all through clouds held for an hour; clear air passes everywhere. **N = 2: no row fails, but C6 must be judgeable and is not, so "undecided".** The one continuation of the rule is for the 3-D runs; a longer column would not help.
+For comparison, the old key: at 1 h it fails the worst hour of sunlight in all four land columns (−12 W m⁻²) and the same cloud rows; at 30 min it fails none.
+
+**Why C6 cannot be judged: a property of the present model, reported, not changed.** Over the 2 m sea the column rains in single steps of about 52 mm/day every 14 steps, whatever the step: every 3.5 h at 15 min, every 1.8 h at 7.5 min, with radiation at every step. Outgoing longwave differs by 2 W m⁻² between the two.
+So the reference has no rain rhythm of its own at these periods. Judged by the scatter of the 8 starts alone, N = 2 would exceed the limit of 1.5 (rain 2.2, heating of the low layers 1.8); this is information, not the rule. Its ground is 0.20 K colder (N = 4: 0.47 K) and layers up to 0.50 K (1.06 K); the rule has no temperature row for C6.
+Also: `clt` in this row is the cover the radiation used, a staircase when held; its power ratios say little.
+
+**One case corrected:** C7 had no water, so its snow could not melt. With water all 20 kg m⁻² melt; largest residual 1.7e-9 W m⁻². Only its energy is judged.
+
+**Against main before the change** (847eb37d), 3-D, 3 threads: `testworld_t21` 60 days, 348 files identical; the T21 gate with clouds 10 days, 492 files identical; the same with `interval = "1h"`, 492 identical (and different from the run without the key). `scripts/check`: OK.
+**Not done, because a column failed and the order was to stop:** the 3-D cases, `/code-review`, the quiet-machine timing.
+
+**In plain words.** Working out the radiation once an hour instead of every 15 minutes is good enough under a clear sky, for fast and slow days, but not where clouds come and go: the ground then gets too little sun, and a cloud that lasts an hour and a half is
+seen for too long or too short a time. Every half hour passes all tests that could be decided. One test could not: in our single column rain falls in short bursts whose timing depends on the model's step, so there is no steady reference to compare with.
+
 ## Open questions for the owner
 
 **Radiation less often than every step (2026-12-24, `radiation-interval`; plan `docs/plans/radiation-interval.md`; answers to 243b):**
@@ -11972,6 +12009,10 @@ shows one face to its star, and on one with a 6-hour day, with limits written do
   Fact from the code, for that decision: the total cloud effects (`olr_cs`, `asr_cs`) do not need the key; only the split into convective and layer cloud (`olr_nc`, `asr_nc`) does.
 - **274. Correct the cost statement in the longwave plan (× 2.7) now, or after the measurement on a quiet machine?** *Recommended: name both base steps now, the final number after the measurement.*
   **Coordinator, 2026-12-24: yes,** through the longwave plan's own worker, not on this branch.
+
+- **275. What about N = 2 (radiation every 30 min on Earth)?** By the rule it is undecided, because of C6 alone. (a) Stop here: radiation stays at every step. (b) Go on to 3-D with N = 2 only; its two rows for false oscillations must then be judgeable, with a twin run. (c) First a new column for false rain, whose reference does not depend on the step.
+  The gain is about half of that hoped for: estimated 57 instead of 78 ms per step today. *Recommended: (b), but only after the quiet-machine timing shows the gain is real.*
+- **276. Rain in the column comes in single-step bursts every 14 steps, at any step length. Look for the cause?** It may be the same in 3-D, not tested. *Recommended: yes, as its own item: first a cheap reading, whether the 3-D tropics do it too.*
 
 **Cloud-water limit, blind proposal (2026-12-24, `cloud-water-limit`; plan `docs/plans/cloud-water-limit.md`):**
 - **259. Adopt E4n as the cloud-water limit?** The old E4 would stay in `docs/tuning.md` for the record.

@@ -196,7 +196,7 @@ impl TwoStream {
             return true;
         }
         if self.calls > 1 {
-            return self.step_number(ctx.time) % self.calls == 0;
+            return self.step_number(ctx.time).is_multiple_of(self.calls);
         }
         let i = self.interval;
         (ctx.time / i).floor() != ((ctx.time - self.step) / i).floor()
