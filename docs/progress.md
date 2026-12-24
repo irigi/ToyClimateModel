@@ -11414,6 +11414,118 @@ R = real change of T_s / change with the air frozen, for gustiness 1 → 6.3 m/s
 We had estimated how much warmer the dark ground would get if the wind stirred more heat down to it, while pretending that the air stays as warm as before. Now we let the air react. It cools as it gives its heat away, and on the dark side the ground warmed by roughly half of the estimate, at the pole by less. The weather there varies so much that 500 days do not
 give a firm number. What can be said: stirring the lowest air harder is, if anything, less help for the cold dark side than we had written, and the cold air itself remains the larger open question.
 
+## 2026-12-24 (20) — Why the gate Earth's surface gives so little sensible heat (branch `surface-heat-split`; saved data only, nothing repaired)
+
+Plan with its limits: `docs/plans/surface-heat-split.md` (committed before the numbers; the reference of part B was fixed after part A and before its values were opened). Tool: `tools/surface_heat_split.py`; data under `out/surface-heat/` (not committed).
+
+### Where the heat is missing (measured; W m⁻², gate year 7)
+| class | share of the globe | sensible | latent | adds to the global sensible |
+|---|---|---|---|---|
+| ice-free sea | 0.559 | 2.90 | 121.5 | 1.62 |
+| sea with ice | 0.052 | −2.45 | 19.3 | −0.13 |
+| land (land fraction ≥ 0.99) | 0.208 | 13.97 | 56.5 | 2.90 |
+| coast (mixed cells, not split) | 0.182 | 9.48 | 97.5 | 1.73 |
+
+Global 6.12 and 98.38. With coast cells shared by their land fraction: land 13.1 / 63.7, water 3.4 / 112.0.
+
+### A. Sea: the exchange law
+- **From the code:** over open water heat and vapour get the same coefficient (`surface_flux.rs`, `z₀h = z₀m`), so the ratio H/LE is set by the air's state alone; the law sets only the size of both.
+- **Closure:** the model's law, rebuilt outside the model from the saved hourly 2 m / 10 m state, gives 2.8 against the saved 2.8 (heat) and 117.4 against 122.7 (vapour, −4.3 %), 60° S–60° N; limits 1 W m⁻² and 5 %, met. In 60–40° S it is 5.6 % low for vapour.
+- **Published laws on the same state** (60° S–60° N): heat 8.5 (CAM 3.0, NCAR/TN-464 §4.10.2) and 6.4 (COARE 3.5, sea surface taken as skin; 4.3 with the cool skin computed); vapour 123.3 and 116.9. **The model's vapour flux is reproduced, its heat flux is 3.6–5.7 lower than the published laws give.**
+- **Where:** in stable air (23 % of the time, 60 % in 60–40° S), where the sea takes heat from the air. Stable part of the mean: model −8.3, CAM 3.0 −3.4, COARE −5.6; unstable part 11.0, 11.8, 12.0. Putting the CAM 3.0 roughness for heat (Large & Pond) into the model's law moves the stable part from −8.3 to −4.1; putting its stability functions in moves it only to −7.7. So the ingredient is `z₀h = z₀m`: the roughness of the waves is also used for heat, and in strong wind that carries too much heat down.
+
+### Code read against its sources (step 2; nothing changed)
+No coding error found. Differences by design:
+1. Ocean `z₀h = z₀m` from Charnock (SPEC.md §9.4.2). CAM 3.0: 2.2e-9 m stable, 4.9e-5 m unstable, vapour 9.5e-5 m. COARE 3.5: min(1.6e-4, 5.8e-5/Rr^0.72). Neither grows with the waves.
+2. Louis' stable function never reaches zero (long tail); CAM 3.0 uses 1 + 5ζ. Small here (−8.3 → −7.7).
+3. Louis (1979) divides the heat coefficient by R = 0.74; the model does not (stated in the module doc). Louis' paper is behind Springer, **not opened this time**; the constants were not checked again.
+4. The prescribed bulk sea surface temperature is used as the skin; COARE's cool skin would lower heat by 2.1 and vapour by 6.4.
+5. Constant gustiness 1 m s⁻¹; COARE ties it to convection.
+6. Vapour: 0.98 for salt, as in COARE. Same in the published laws here.
+7. Land: Manabe (1969), opened: β = W/(0.75 W_FC), W_FC = 15 cm, eqs. 19–20, transcribed correctly. There is no resistance of leaves or soil: β = 1 already at three quarters of the bucket.
+
+### B. Sea: the state of the air beside ship observations
+NOCS v2.0 (Berry & Kent; ICOADS ships, bias corrected, 10 m, 1997–2006), same cells, same height. Bias errors in its files: air ± 0.2 K, sea ± 0.19 K, humidity ± 0.2 g/kg, wind ± 0.2 m s⁻¹.
+
+| year mean, 10 m; model / NOCS | sea − air [K] | q_s − q [g/kg] | wind [m s⁻¹] | sensible | latent |
+|---|---|---|---|---|---|
+| 60° S–60° N | 0.90 / 1.13 | 4.67 / 3.73 | 7.3 / 7.8 | 2.8 / 10.8 | 122.7 / 105.7 |
+| 40° S–60° N | 1.23 / 1.20 | 5.37 / 4.33 | 6.8 / 7.4 | 8.1 / 11.2 | 131.7 / 120.1 |
+| 20° S–20° N | 1.17 / 1.20 | 6.37 / 5.06 | 6.5 / 6.9 | 7.1 / 9.8 | 143.3 / 133.0 |
+| **60–40° S** | **−0.46 / 0.81** | 1.83 / 1.29 | 9.6 / 9.4 | **−18.8 / 9.0** | 85.8 / 47.1 |
+| **40–60° N** | **0.33 / 0.90** | 2.10 / 1.61 | 8.3 / 9.1 | **−0.3 / 12.2** | 87.8 / 59.5 |
+
+- **The air over the sea is too dry**, by 0.9 g/kg at 10 m, at every latitude; four times the bias error. Raw ICOADS agrees in sign (0.7 at 10 m). With the observed air the same sea would give 19 W m⁻² less vapour.
+- **The air is too warm over the storm-track seas of both hemispheres**: warmer than the water south of 42° S, where ships find it 0.8 K colder. Elsewhere the temperature difference is right on the mean (too large near 25°, right at the equator). The two references differ by 0.4 K from each other (raw ICOADS 0.71 over 60° S–60° N), so outside the storm tracks nothing can be said.
+- **Terms of the sea gap, 8.0 W m⁻² against NOCS (60° S–60° N):** law +4.7 ± 1.1 (58 %), state +3.6 ± 3.2 (45 %, error 5–85 %). **By the plan's rule: undecided**, because the state's error covers both limits. The law term is outside its error, the state term just barely.
+- **The gap is regional:** 60–40° S alone makes 3.0 of the 4.4 W m⁻² (global mean) that the open sea lacks against NOCS. There the ships are few: 24 of 10 602 cell–months carry the good quality flag. In the well-flagged cells (nearly all north of 40° S) the gap is 4.1, law +3.4, state +1.1 ± 3.2.
+- Not observations, for orientation: NCEP/NCAR reanalysis has 12.2 and 105.1 over the same sea.
+- The terms are offline: a law that takes less heat out of the air leaves the air warmer, so a repaired law would close less than 4.7.
+
+Figure `docs/figures/surface_heat_sea.png` (opened): by latitude, the model's sea–air temperature difference falls below zero in 42–60° S and 44–50° N where both ship sets stay positive; its humidity difference lies above both everywhere; its sensible heat follows; the published laws on the model's state halve the dip but do not remove it.
+
+### C. Land: evaporation and the soil
+Reference: evaporation FLUXCOM X-BASE 2003–2012 (Nelson et al. 2024, opened; tower fluxes spread by machine learning, CC BY 4.0), capped by GPCP rain because the paper itself says it evaporates more than the rain in deserts; net radiation CERES EBAF Ed4.1; sensible heat is the remainder. 1309 pure land cells without Antarctica, 0.186 of the globe. Independent check: L'Ecuyer et al. (2015, opened), Table 4, continents without Antarctica: sensible 43 ± 7, latent 42.
+
+| year, model / reference | R_n | latent | sensible | rain (as heat) | evaporative fraction |
+|---|---|---|---|---|---|
+| all land | 82 / 87 | 63 / 39 | **19.5 / 48.3** | 90 / 62 | **0.76 / 0.44** |
+| north of 50° N | 34 / 46 | 55 / 22 | **−21 / 24** | 79 / 45 | **1.62 / 0.47** |
+| Europe | 57 / 64 | 76 / 37 | −19 / 27 | 95 / 69 | 1.32 / 0.57 |
+| eastern US | 89 / 98 | 90 / 55 | −2 / 43 | 107 / 98 | 1.02 / 0.56 |
+| India | 116 / 112 | 94 / 57 | 22 / 56 | 149 / 83 | 0.81 / 0.50 |
+| Amazon | 115 / 145 | 97 / 95 | 19 / 50 | 163 / 196 | 0.84 / 0.65 |
+| Sahara | 92 / 55 | 18 / 3 | 74 / 52 | 19 / 3 | 0.20 / 0.06 |
+| Australia | 99 / 99 | 34 / 21 | 65 / 78 | 35 / 24 | 0.35 / 0.21 |
+
+- **Too evaporative by the plan's rule:** fraction +0.32 (limit 0.10); +0.27 against L'Ecuyer. Of it the model's own excess rain explains +0.06, the scheme +0.24 (80 %; limit two thirds): **scheme**. The 29 W m⁻² of missing sensible heat are 27.7 partition and 1.1 net radiation.
+- **Wet land is wrong, dry land is right:** where net radiation is more than about 3 times the rain's heat the model lies on the reference's curve; there the excess is all rain (Sahara, southern Africa). Wetter than that it rises above it, and past 1 where the reference stays below 0.65.
+- **Season:** the excess is in spring. Europe in April 130 against 38, boreal Asia in May 99 against 29; in July–August Europe is right or below (67 / 86), because its soil is then empty (β 0.2). The bucket evaporates like open water as soon as it is three quarters full: nothing stands for dormant plants, leaf pores or a drying top layer.
+- **North of 50° N the surface takes heat from the air** in 81 % of the cell–months, in winter always. That is the same sign as over the storm-track seas (part B). "Scheme" here means everything that is not rain: how much is the missing resistance and how much the warm air that feeds it is **not separated**.
+- Against a published wet-surface rate (Priestley & Taylor 1972, opened, α = 1.26, times the model's own β): the model evaporates 62, the formula 35.
+- Limits of the reference: X-BASE is not corrected for the towers' missing energy (makes its latent low, the remainder high); little snow evaporation in winter; monthly values contain ground heat and are only shown.
+- **Soil wetness:** SoMo.ml layer 10–30 cm (O & Orth; three years, 2003, 2007, 2011; its paper not opened, no licence stated on its page). Only the season can be compared. Correlation of the twelve months: Europe 0.93, Amazon 0.89, southern Africa 0.89, SW US 0.86, India 0.85, central Asia 0.82, eastern US 0.60; none in Congo, Australia, the deserts and the boreal boxes. Whether the soil is too wet in absolute terms: **not known**.
+
+Figure `docs/figures/surface_heat_land.png` (opened): left, model and reference curves meet beyond a dryness of 3 and part below it, many wet cells above 1; right, all 13 regions lie above the reference, the four of the northern middle and high latitudes past 1.
+
+### The two runs with evaporation of falling rain (years 8–9)
+| | gate | first form (q142) | second form (q146) | reference |
+|---|---|---|---|---|
+| sensible, sea 60° S–60° N | 2.8 | 6.7 | 10.4 | 10.8 (NOCS) |
+| sea − air at 10 m [K] | 0.90 | 1.18 | 1.36 | 1.13 |
+| the same, 60–40° S | −0.46 | −0.10 | 0.35 | 0.81 |
+| q_s − q at 10 m [g/kg] | 4.67 | 4.61 | 4.58 | 3.73 |
+| law term | +4.7 | +3.7 | +2.4 | 0 |
+| sensible, pure land | 19.5 | 25.9 | 29.6 | 48.3 |
+| evaporative fraction, land | 0.76 | 0.68 | 0.63 | 0.44 |
+| part of it not from rain | +0.24 | +0.20 | +0.16 | 0 |
+| land north of 50° N, sensible | −21 | −17 | −15 | 24 |
+
+Changes: the air near the sea is cooler, so sea heat rises to the ships' value, but in the subtropics by a too large temperature difference. Does not change: the dry air over the sea, the ocean's heat roughness, the over-evaporation of wet land, the downward heat north of 50° N.
+
+### D. What accounts for the missing 17.9 W m⁻² (6.1 against 24 ± 7)
+Published split (L'Ecuyer et al. 2015, Table 4): oceans 19.1 ± 3.5, continents 38.1 ± 6.3. Coast cells shared by land fraction, the model has 3.4 and 13.1. So **water lacks 11.3 ± 2.5 and land 7.0 ± 1.8 W m⁻² of the global mean**.
+
+| part of the global mean, W m⁻² | |
+|---|---|
+| open sea, exchange law (roughness for heat) | 2.6 ± 0.6 |
+| open sea, state (air too warm over the storm tracks) | 2.0 ± 1.8 |
+| pure land, partition not from rain | about 4.1 |
+| pure land, from too much rain | about 1.0 |
+| pure land, net radiation | 0.2 |
+| coastal land, not split | about 1.7 |
+| **left over** | **about 6.3** |
+
+The error of the land lines together is about ± 1.3. **Most of what is left over is a disagreement between the references**, not a finding about the model: ships give 10.8 over the sea where the budget paper needs 19.1. If the ships are right for all water, the Earth's sensible heat would be about 18, at the lower edge of 24 ± 7, and the model would lack 12, not 18. The terms are offline and do not add up to what a repair would give.
+
+### Not known, not done
+- Why the lower air is too warm over the storm-track seas and the northern land, and too dry over the sea. One cause for both places is a guess, not tested.
+- What any change would do: that needs a run. None was made; nothing built, changed or tuned.
+- Not opened: Louis (1979), Berry & Kent (2009, 2011; error values taken from the data files and abstract), Fairall et al. (2003; NOAA's code used instead), Wild et al. (2015; damaged copy, not used). OAFlux not used (certificate).
+- One model year against multi-year references; the gate's year-to-year spread of these fluxes was not measured.
+
+**In plain words.** The model's surface sheds its heat as steam rather than as warmth, for two separate reasons. On land, wet ground evaporates like a lake, worst in spring, when real plants are still asleep; in the north it even draws heat out of the air to do so. At sea, the model lets waves stir heat down out of warm air too easily, and its air over the stormy seas is itself too warm. Dry deserts behave correctly for the rain they get. About a third of the missing heat is a quarrel between the measurements themselves.
+
 ## Open questions for the owner
 
 Latest ruling each; history in [open-questions.md](progress/open-questions.md), closed ones in
@@ -11424,6 +11536,10 @@ Latest ruling each; history in [open-questions.md](progress/open-questions.md), 
      R2 and R3 are ready to be written and take under 2 hours. R4 (Earth, hourly lowest level) also looks at the day, outside the order. Proposed: R2 and R3, not R1; R4 only if the day is to be looked at.
 234. **For the owner, with the tuning decision of 26 December: is anything to be repaired in how heat reaches the ground at night?** (entry "2026-12-23 (14)", table "Possible repairs".) Measured: no single exchange law can repair both the locked planet and Earth's nights; for items 1 and 9 the larger fault is in the air, not at the ground.
      No recommendation, as ordered.
+
+238. **For the owner: the ocean's roughness for heat** (entry "2026-12-24 (20)", A). The model uses the roughness of the waves for heat and vapour too (SPEC.md §9.4.2, not a coding error). Two published formulas on the same air give 3.6–5.7 W m⁻² more sensible heat over the sea. Options: **(a)** leave it, record it as a known limitation; **(b)** a separate roughness for heat and vapour behind a key, off by default, single-column tests, then one Earth year beside the gate; **(c)** the same as part of the next tuning. My recommendation: (b), since the size measured offline is an upper estimate.
+239. **For the owner: wet land evaporates like open water** (entry "2026-12-24 (20)", C). Manabe's bucket is built as published; it has no resistance of plants or soil. Evaporative fraction 0.76 against 0.44, and 80 % of the excess is not from the rain. Options: **(a)** leave it; **(b)** first separate, from a run with hourly land output, the missing resistance from the warm air that feeds it; **(c)** a published surface resistance behind a key. My recommendation: (b) before (c).
+
 143. **Should convective rain evaporate as well?** (for the coordinator; entry "2026-12-22 — P7: evaporation of falling rain"). CAM 3.0 lets it evaporate with a smaller constant of its own. **Proposed: no, large-scale rain and snow only.** The simplified Betts–Miller scheme already takes the
     vapour for the layers it moistens from its own rain, so a second evaporation would count part of it twice; CAM's convective constant belongs to another convection scheme, and the report prints several values for it (0.2e-5 in the text, 1e-6 to 3e-6 in appendix C). In the driest class
     below 60° convective rain is 27 of 314 mm/yr, so the choice hardly matters for this test. **Ruled 2026-12-22 (coordinator, 5fc3c83, before the run): large-scale rain and snow only, as built.** The humidity rise is
