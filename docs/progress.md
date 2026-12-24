@@ -11881,6 +11881,14 @@ One call, script and tables of 56bd08d, runs and windows as written beforehand (
 **New known limitation of the frozen Earth, question 263 (candidate, cause not known):** today's clouds have the right shortwave effect with 0.26–0.63 of the observed liquid over the scored sea, so they reflect too much per unit of water, or cover too much. Droplet size, the optical-depth law and cloud cover are the candidates. The right brightness is therefore no evidence that the clouds are right, and on planets no tuning hides it. A cheap reading from saved data could separate the three (cover against observations, shortwave effect per g m⁻² of liquid, control and #65); planned when a worker is free, no run.
 **For the owner, before the tuning decision and not inside it (question 264):** does E4n replace E4 in the tuning's score? By E4n the frozen Earth misses its cloud-water line by 4.17 against 1; by the old E4 it passes with 0.68.
 
+## 2026-12-24 (31) — Soil repair: not passed ("undecided"), the reason for the missed control found (coordinator; branch `coord-rulings-2026-12-24`)
+
+Branch `land-soil-resistance`, 98ed5c6 (plan sections 12–15, entry "(land-soil-resistance, 3)"). Verdict file read by the coordinator; judged once; the repeat after the code review gives the same D lines.
+- **A, B, C1–C4, E met. D0 missed (1.87, limit 0.80–1.20), so D is undecided and the repair counts as NOT PASSED.** D1 1.26, D2 1.49, D3 0.69 missed, D4 met (1.26 mm against 2.14). Had D0 been met, D1 and D2 would have made it a fail.
+- **Why D0 missed (limits first):** mainly the lysimeters: on the first day their surface gave only 0.63 of FAO-56's upper limit for wet bare soil (6.82 mm), the model held wet 1.17 of it. That side is 69 % of the gap (limit for "main" 50 %). The control asked the wrong thing; the verdict stands and the Bushland events, now seen, cannot judge again.
+- **New known limitation (question 265):** at the land's default roughness of 0.1 m, wet bare soil in this weather evaporates 16.8 mm a day in the driver column, 2.5 times FAO's limit; the paper read gives bare soil 0.01–10 mm (Meier et al. 2022). In the full model the air would damp this; by how much is not measured. Nothing changed.
+- **Question 254c is the owner's:** (a) key stays off, recorded as not passed, no Earth year for it (worker's and coordinator's proposal; one bare land cell of the grid is wet); (b) a new rule with other field data; (c) drop the key.
+
 ## Open questions for the owner
 
 **Decided by the owner on 2026-12-24 (entry "2026-12-24 (24)"): option (a); 237, 238, 239 yes; 149 a better limit yes. Open: 241, the second judgment of #65, and later the switching on and the tuning.** The list as it was put to the owner:
