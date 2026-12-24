@@ -610,6 +610,182 @@ def b_report(run, good=False):
     json.dump(out, open(f"{OUT}/b_{run}{'_good' if good else ''}.json", "w"), indent=1)
 
 
+# --- C ----------------------------------------------------------------------------------------
+RAW = "/home/blue-whale/Projects/ToyClimateModel/reference/raw"
+# the first six are the boxes of tools/dry_rain.py; the others were fixed before their values were read
+BOXES = [("Sahara", 18, 30, -10, 30), ("Arabia", 18, 28, 42, 55), ("central Asia", 36, 48, 52, 80),
+         ("Australia", -30, -20, 120, 140), ("SW US", 30, 40, -120, -105), ("southern Africa", -30, -18, 14, 28),
+         ("Amazon", -12, 2, -72, -52), ("Congo", -6, 5, 14, 30), ("India", 10, 28, 74, 88), ("Europe", 44, 56, 0, 40),
+         ("eastern US", 32, 46, -95, -78), ("boreal Asia", 55, 68, 60, 130), ("boreal America", 52, 65, -125, -80)]
+
+
+def land_ref():
+    """Monthly reference on the T42 grid: evaporation X-BASE 2003-2012 [W m-2], net radiation CERES EBAF
+    Ed4.1, rain GPCP 1991-2020 [W m-2 of latent heat]."""
+    import netCDF4
+
+    f = f"{OUT}/land_t42.npz"
+    if os.path.exists(f):
+        return dict(np.load(f))
+    st = []
+    for y in range(2003, 2013):
+        d = netCDF4.Dataset(f"{OUT}/ref/xbase/ET_{y}.nc")
+        st.append(np.ma.filled(d["ET"][:].astype(float), np.nan))
+        la, lo = d["lat"][:].data.astype(float), d["lon"][:].data.astype(float)
+    et, cov = to_t42(np.nanmean(st, axis=0) / 3600 * LV, la, lo)
+    d = netCDF4.Dataset(glob.glob(f"{RAW}/ceres_ebaf/*.nc")[0])
+    g = lambda v: to_t42(np.ma.filled(d[v][:].astype(float), np.nan), d["lat"][:].data.astype(float), d["lon"][:].data.astype(float))[0]
+    rn = g("sfc_net_tot_all_mon")
+    d = netCDF4.Dataset(f"{RAW}/gpcp/precip.mon.ltm.1991-2020.nc")
+    p, _ = to_t42(np.ma.filled(d["precip"][:].astype(float), np.nan) / 86400 * LV, d["lat"][:].data.astype(float), d["lon"][:].data.astype(float))
+    r = dict(le=et, cov=cov, rn=rn, p=p)
+    np.savez_compressed(f, **r)
+    return r
+
+
+def land_state(run):
+    h, e = clim(run, "shf"), clim(run, "lhf")
+    return dict(h=h, le=e, rn=clim(run, "sfc_net") + h + e, p=clim(run, "precip") * LV, w=clim(run, "mrso"), snw=clim(run, "snw"))
+
+
+def dryness_curve(ef, phi, w, x):
+    """EF as a function of ln(dryness): weighted means in 16 equal-count bins, linear between."""
+    o = np.argsort(phi)
+    b = np.array_split(o, 16)
+    cx = np.array([np.average(np.log(phi[i]), weights=w[i]) for i in b])
+    cy = np.array([np.average(ef[i], weights=w[i]) for i in b])
+    return np.interp(np.log(x), cx, cy), cx, cy
+
+
+def land_report(run):
+    r, m = land_ref(), land_state(run)
+    lat, lon = latlon()
+    lo = (lon + 180) % 360 - 180
+    A = weights()
+    ok = (static(run, "land") >= 0.99) & (r["cov"].mean(0) > 0.5) & (lat > -60)[:, None] & np.isfinite(r["le"].mean(0))
+    y = {k: v.mean(0) for k, v in m.items()}
+    o = {k: v.mean(0) for k, v in r.items()}
+    raw = o["le"].copy()
+    o["le"] = np.minimum(raw, o["p"])  # X-BASE evaporates more than the rain in deserts (Nelson et al. 2024)
+    rel = {}
+    use = ok & (o["rn"] > 20) & (y["rn"] > 20)
+    phi_o, phi_m = o["rn"] / np.maximum(o["p"], 0.5), y["rn"] / np.maximum(y["p"], 0.5)
+    x = np.full((2, 64, 128), np.nan)
+    for i, ph in enumerate((phi_o, phi_m)):
+        x[i][use], cx, cy = dryness_curve((o["le"] / o["rn"])[use], phi_o[use], (A * o["rn"])[use], ph[use])
+    print(f"{run}: land cells {ok.sum()} ({A[ok].sum():.3f} of the globe), of them with net radiation > 20 W m-2 in both {use.sum()}; W m-2, year")
+    print("region               share |  Rn mod  ref |  LE mod  ref (uncapped) |  H mod  ref |  P mod  ref | EF mod  ref | dEF: rain, scheme | H gap: partition, energy | wet beta")
+    beta = np.clip(m["w"] / 112.5, 0, 1).mean(0)
+    reg = [("all land", ok)] + [(f"{a}..{b}", ok & ((lat > a) & (lat <= b))[:, None]) for a, b in ((50, 90), (25, 50), (0, 25), (-25, 0), (-60, -25))]
+    reg += [(n, ok & ((lat >= s) & (lat <= t))[:, None] & ((lo >= w) & (lo <= e))[None]) for n, s, t, w, e in BOXES]
+    out = {}
+    for n, k in reg:
+        M = lambda q, k=k: float(np.average(q[k], weights=A[k]))
+        ku = k & use
+        U = lambda q: float(np.average(q[ku], weights=A[ku]))
+        em, eo = M(y["le"]) / (M(y["le"]) + M(y["h"])), M(o["le"]) / M(o["rn"])
+        er_o, er_m = U(x[0] * o["rn"]) / U(o["rn"]), U(x[1] * y["rn"]) / U(y["rn"])
+        eum = U(y["le"]) / (U(y["le"]) + U(y["h"]))
+        eu_o = U(o["le"]) / U(o["rn"])
+        rno = M(o["rn"])
+        rnm = M(y["le"]) + M(y["h"])
+        part, en = (em - eo) * rno, (1 - em) * (rno - rnm)
+        out[n] = dict(share=float(A[k].sum()), rn=[rnm, rno], le=[M(y["le"]), M(o["le"]), M(raw)], h=[M(y["h"]), rno - M(o["le"])], p=[M(y["p"]), M(o["p"])], ef=[em, eo],
+                      d_rain=er_m - er_o, d_scheme=eum - er_m, d_curve=er_o - eu_o, part=part, energy=en, beta=M(beta))
+        q = out[n]
+        print(f"{n:16s} {k.sum():4d} {q['share']:.4f} | {rnm:5.1f} {rno:5.1f} | {q['le'][0]:5.1f} {q['le'][1]:5.1f} ({q['le'][2]:5.1f}) | {q['h'][0]:5.1f} {q['h'][1]:5.1f} | {q['p'][0]:5.1f} {q['p'][1]:5.1f} | {em:.2f} {eo:.2f} | {q['d_rain']:+.2f} {q['d_scheme']:+.2f} ({q['d_curve']:+.2f}) | {part:+5.1f} {en:+5.1f} | {q['beta']:.2f}")
+    json.dump(out, open(f"{OUT}/c_{run}.json", "w"), indent=1)
+    return x, use, phi_o, phi_m, o, y, A, (cx, cy)
+
+
+def land_months(run):
+    r, m = land_ref(), land_state(run)
+    lat, lon = latlon()
+    lo = (lon + 180) % 360 - 180
+    A = weights()
+    ok = (static(run, "land") >= 0.99) & (r["cov"].mean(0) > 0.5) & (lat > -60)[:, None]
+    print(run, "by month, model / reference: EF = LE/(LE+H) model, LE/Rn reference (ground heat inside); beta of the bucket")
+    S = {}
+    if glob.glob(f"{OUT}/ref/somo/*.npz"):
+        z = [np.load(f) for f in glob.glob(f"{OUT}/ref/somo/*.npz")]
+        S["s"], _ = to_t42(np.mean([q["m"] for q in z], axis=0).astype(float), z[0]["la"].astype(float), z[0]["lo"].astype(float))
+    for n, s, t, w, e in BOXES:
+        k = ok & ((lat >= s) & (lat <= t))[:, None] & ((lo >= w) & (lo <= e))[None]
+        M = lambda q: (q[:, k] * A[k]).sum(1) / A[k].sum()
+        lm, hm, lo_, rn = M(m["le"]), M(m["h"]), M(r["le"]), M(r["rn"])
+        f = lambda v, d=0: " ".join(f"{x:5.{d}f}" for x in v)
+        print(f"{n}\n  LE mod {f(lm)}\n  LE ref {f(lo_)}\n  EF mod {f(np.where(lm+hm > 20, lm/(lm+hm), np.nan), 2)}\n  EF ref {f(np.where(rn > 20, lo_/rn, np.nan), 2)}\n  beta   {f(M(np.clip(m['w']/112.5, 0, 1)), 2)}")
+        if S:
+            q, b = M(np.nan_to_num(S["s"])), M(m["w"])
+            print(f"  SoMo   {f(q, 3)}   month of max/min: model {b.argmax()+1}/{b.argmin()+1}, SoMo {q.argmax()+1}/{q.argmin()+1}, r {np.corrcoef(b, q)[0, 1]:+.2f}")
+
+
+def wet_limit(run):
+    """The model's land evaporation beside what a wet surface gives after Priestley & Taylor (1972):
+    alpha s/(s + gamma) R_n, alpha = 1.26, times the bucket's beta. No warm-air supply in it."""
+    m = land_state(run)
+    ta, ts = clim(run, "tas"), clim(run, "ts")
+    ps = clim(run, "ps")
+    lat, _ = latlon()
+    A = weights()
+    ok = (static(run, "land") >= 0.99) & (lat > -60)[:, None]
+    slope = (qsat(ta + 0.5, ps) - qsat(ta - 0.5, ps)) * LV / CP  # s/gamma
+    pt = 1.26 * slope / (1 + slope) * np.maximum(m["rn"], 0)
+    fs = m["snw"] / (m["snw"] + 8.8)
+    beta = np.clip(m["w"] / 112.5, 0, 1)
+    be = fs + (1 - fs) * beta
+    print(run, "land, W m-2: LE model | wet-surface rate x beta | LE model where H < 0, share of area-months with H < 0 | T_s - T_2m")
+    for n, a, b in (("land", -60, 90), ("50N..90N", 50, 90), ("25..50N", 25, 50), ("0..25N", 0, 25), ("25S..0", -25, 0), ("60S..25S", -60, -25)):
+        w = A * (ok & ((lat > a) & (lat <= b))[:, None])
+        for q, mo in (("year", range(12)), ("Jun-Aug", (5, 6, 7)), ("Dec-Feb", (11, 0, 1))):
+            mo = list(mo)
+            M = lambda x: float((x[mo] * w).sum() / (w.sum() * len(mo)))
+            print(f"  {n:9s} {q:8s} Rn {M(m['rn']):6.1f} LE {M(m['le']):6.1f} | {M(pt * be):6.1f} | H {M(m['h']):6.1f}, H<0 {M((m['h'] < 0) * 1.0):.2f}, LE there {M(m['le'] * (m['h'] < 0)):5.1f} | {M(ts - ta):+.2f}  beta {M(be):.2f}")
+
+
+def figure_land():
+    import matplotlib
+
+    matplotlib.use("Agg")
+    import matplotlib.pyplot as plt
+
+    _, use, po, pm, o, y, A, (cx, cy) = land_report("gate")
+    plt.rcParams.update({"font.size": 9, "axes.spines.top": False, "axes.spines.right": False, "axes.edgecolor": "#8a8984", "text.color": "#191919"})
+    f, ax = plt.subplots(1, 2, figsize=(10, 4.4), facecolor="#ffffff")
+    a = ax[0]
+    em = y["le"] / (y["le"] + y["h"])
+    a.scatter(pm[use], em[use], s=6, color="#257de0", alpha=0.25, lw=0)
+    _, mx, my = dryness_curve(em[use], pm[use], (A * y["rn"])[use], np.ones(1))
+    a.plot(np.exp(mx), my, color="#257de0", lw=2, label="model")
+    a.plot(np.exp(cx), cy, color="#f47230", lw=2, label="reference (X-BASE, CERES, GPCP)")
+    a.set_xscale("log")
+    a.set_xlim(0.3, 20)
+    a.set_ylim(0, 1.8)
+    a.set_xticks([0.5, 1, 2, 5, 10, 20], ["0.5", "1", "2", "5", "10", "20"])
+    a.set_xlabel("dryness: net radiation / (L x rain)")
+    a.axhline(1, color="#8a8984", lw=0.8)
+    a.set_title("Evaporative fraction of land, year", loc="left", fontsize=10)
+    a.legend(frameon=False, loc="upper right")
+    c = json.load(open(f"{OUT}/c_gate.json"))
+    n = [b[0] for b in BOXES][::-1]
+    a = ax[1]
+    i = np.arange(len(n))
+    for k in i:
+        a.plot(c[n[k]]["ef"], [k, k], color="#c9c8c2", lw=2, zorder=1)
+    a.scatter([c[q]["ef"][0] for q in n], i, s=50, color="#257de0", zorder=2, label="model")
+    a.scatter([c[q]["ef"][1] for q in n], i, s=50, color="#f47230", zorder=2, label="reference")
+    a.set_yticks(i, n)
+    a.set_xlim(0, 1.7)
+    a.axvline(1, color="#8a8984", lw=0.8)
+    a.set_title("Evaporative fraction by region, year", loc="left", fontsize=10)
+    a.legend(frameon=False, loc="lower center", bbox_to_anchor=(0.5, -0.25), ncol=2)
+    for a in ax:
+        a.grid(color="#e6e5e0", lw=0.6)
+        a.set_axisbelow(True)
+    f.tight_layout()
+    f.savefig(f"{ROOT}/docs/figures/surface_heat_land.png", dpi=110)
+
+
 if __name__ == "__main__":
     a = sys.argv[1:]
     if a[0] == "sea":
@@ -620,6 +796,10 @@ if __name__ == "__main__":
         sea_report(a[1])
     elif a[0] in ("icoads", "ledger", "laws"):
         {"icoads": icoads_report, "ledger": ledger, "laws": laws_report}[a[0]](a[1])
+    elif a[0] in ("land", "land-months", "wet"):
+        {"land": land_report, "land-months": land_months, "wet": wet_limit}[a[0]](a[1])
+    elif a[0] == "fig-land":
+        figure_land()
     elif a[0] == "ncep":
         ncep_report()
     elif a[0] == "fig-sea":
