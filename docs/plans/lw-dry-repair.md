@@ -409,7 +409,7 @@ rows will be "cannot be judged". By surface pressure alone (nothing else of the 
 6. **Oxygen** absorbs near 1550 cm⁻¹; in air without vapour that is about 2–3 W m⁻² at the ground. Neither form has it. Named as missing, like ozone's rest.
 
 **Cost, better figure from records** (no build): idle machine, gate Earth: 49.3 ms per step with 3 longwave terms, 58.4 with 5, the latter with aerosol too. So at
-most 4.5 ms per term and step, and the work is linear in the number of terms. **22 terms: about × 2.7 per step at most.** (Section 2 said × 1.8 for 14; by this figure it is × 2.0.)
+most 4.5 ms per term and step, and the work is linear in the number of terms. **22 terms: about × 2.7 per step at most** (against today's dearer step × 1.6–2.1, see 10.5)**.** (Section 2 said × 1.8 for 14; by this figure it is × 2.0.)
 To be measured on a quiet machine once it exists. Reference columns: about 5 s each on the finer grid, so 7000 take 10 core hours, 2.5–3 h on 4
 threads; no new tables (4.4 GB, remade in 15 minutes).
 
@@ -497,8 +497,13 @@ The default line stays word for word. The option's text:
   part of this repair. For the true reference the temperature at a layer's edge is interpolated linearly in p, at the bottom extrapolated from the two lowest layers.
 - **High pressure (245b):** covered by "cannot be judged"; the owner is told before the fit.
 - **Stated range**, in addition: **no O₂ absorption** (about 2–3 W m⁻² at the ground in dry air with 21 % O₂), no halocarbons.
-- **Cost:** the implementation computes the Planck values once per interval; test: agreement to rounding with the plain way. × 2.7 stands as an upper estimate until
-  measured on a quiet machine. 243b is a line of its own, later, not in this repair.
+- **Cost:** the implementation computes the Planck values once per interval; test: agreement to rounding with the plain way. **The factor depends on the base step; all numbers are
+  estimates, the measurement on a quiet machine is still owed** (the owner wants it in the SPEC.md text):
+
+  | base step, T42, 8 threads | 22 terms |
+  |---|---|
+  | 49 ms: measured 10–11 December, before the 22-band shortwave became the default (18 December) | up to × 2.7 |
+  | about 78 ms: today's default, scaled from records (`docs/plans/radiation-interval.md`, section 5, branch `radiation-interval`) | × 1.6 (2.3 ms per term) to × 2.1 (4.5 ms per term) | 243b is a line of its own, later, not in this repair.
 
 **The far wings of CO₂, checked at the source (LBLRTM v12.17, `contnm.f90`, `oprop.f90`, release notes; not GPL).** MT_CKD **has** a CO₂ continuum made for lines cut at
 25 cm⁻¹, and **our code did not have it**. Three things belong together: (1) from each CO₂ line, inside ± 25 cm⁻¹, (2 − Δ²/625) times its value at the cut is taken off;
