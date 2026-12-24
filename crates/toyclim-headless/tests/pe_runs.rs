@@ -650,6 +650,80 @@ fn energy_flux_is_neutral_and_restarts() {
     std::fs::remove_file(&on).ok();
 }
 
+/// Question 293: a true continuation goes on with the sums of `moisture_budget.json`. One day and
+/// one more against two days in one run: every sum equal to 1e-12 of the largest (round-off). A file
+/// that does not end at the restart is refused before anything is written.
+#[test]
+fn moisture_budget_continues() {
+    let cfg = tmp("qb.toml");
+    let text = MOIST
+        .replace("\"6day\"", "\"2day\"")
+        .replace("output_every = \"2day\"", "output_every = \"1day\"")
+        .replace("\"spectral\"", "\"semi_lagrangian\"")
+        .replace("start = \"2day\"", "start = \"6hour\"");
+    std::fs::write(&cfg, text + "moisture_budget = true\n").unwrap();
+    let (a, c, keep) = (tmp("qb_a"), tmp("qb_c"), tmp("qb_r"));
+    let file = |d: &Path| d.join("climatology/moisture_budget.json");
+    let read = |d: &Path| -> serde_json::Value {
+        serde_json::from_str(&std::fs::read_to_string(file(d)).unwrap()).unwrap()
+    };
+    run(&cfg, &a, "2", &[]);
+    run(&cfg, &c, "2", &["--length", "1day"]);
+    let first = std::fs::read(file(&c)).unwrap();
+    assert_eq!(read(&c)["steps"], 36);
+    std::fs::rename(c.join("restart"), &keep).unwrap();
+
+    // an old file that stops before the restart
+    let mut short = read(&c);
+    short["steps"] = 30.into();
+    std::fs::write(file(&c), short.to_string()).unwrap();
+    let time = |f: &str| std::fs::metadata(c.join(f)).unwrap().modified().unwrap();
+    let before = (time("meta.json"), time("diagnostics.csv"));
+    let refused = Command::new(env!("CARGO_BIN_EXE_toyclim"))
+        .args(["run", "--config", cfg.to_str().unwrap()])
+        .args(["--out", c.to_str().unwrap()])
+        .args(["--restart", keep.to_str().unwrap()])
+        .output()
+        .unwrap();
+    let err = String::from_utf8_lossy(&refused.stderr);
+    assert!(!refused.status.success());
+    assert!(err.contains("it holds 30 steps, but 36 lie"), "{err}");
+    assert_eq!(before, (time("meta.json"), time("diagnostics.csv")));
+
+    // the true continuation
+    std::fs::write(file(&c), first).unwrap();
+    run(&cfg, &c, "2", &["--restart", keep.to_str().unwrap()]);
+    let (x, y) = (read(&a), read(&c));
+    assert_eq!((&x["steps"], &y["steps"]), (&84.into(), &84.into()));
+    fn numbers(v: &serde_json::Value) -> Vec<f64> {
+        match v.as_array() {
+            Some(a) => a.iter().flat_map(numbers).collect(),
+            None => vec![v.as_f64().unwrap()],
+        }
+    }
+    for key in ["sums", "mass"] {
+        let (p, q) = (numbers(&x[key]), numbers(&y[key]));
+        assert_eq!(p.len(), q.len());
+        let big = p.iter().fold(0.0f64, |m, v| m.max(v.abs()));
+        let worst = p
+            .iter()
+            .zip(&q)
+            .fold(0.0f64, |m, (u, v)| m.max((u - v).abs()));
+        eprintln!(
+            "{key}: largest difference {:.1e} of the largest value",
+            worst / big
+        );
+        assert!(
+            big > 0.0 && worst <= 1e-12 * big,
+            "{key}: {worst:e} of {big:e}"
+        );
+    }
+    for d in [&a, &c, &keep] {
+        std::fs::remove_dir_all(d).ok();
+    }
+    std::fs::remove_file(&cfg).ok();
+}
+
 /// `[climatology] heat_budget` changes nothing: a moist run with it on has every output and
 /// restart array of the run without it, bit for bit, and writes its arrays.
 #[test]

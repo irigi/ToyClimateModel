@@ -13029,9 +13029,22 @@ After taking in main with #174 to #176 (6c938a5) the Earth case again: identical
 **In plain words.** The tool that builds our programs can hand out yesterday's model under today's name. We checked every program we still have: it never happened to one that counted. The script that could have been fooled now builds each version in a clean room and checks the label and the content. And from now on every change is also held against the same fixed Earth, not only against the day before.
 
 
+## 2026-12-24 (moisture-budget-continue) — The moisture budget goes on through a continuation (question 293 closed; branch `moisture-budget-continue`)
+
+A bug, ordered by the coordinator: after a true continuation `moisture_budget.json` held the last part only, under the `start_day` of the whole.
+
+- **Now** the old sums are loaded at a restart into the same folder (`Primitive::continue_moisture_budget`, `primitive/qbudget.rs`), as the climatology does with its own.
+- **Loaded only if they fit:** same processes, levels, latitudes, step and `start_day`, and exactly as many steps as lie between the start and the restart. Otherwise the run is **refused before anything is written**; the message gives both counts and the way out (a new `--out`, or move the file away).
+  Refused, not begun anew, because a new beginning would overwrite the old part.
+- **Tests:** new `moisture_budget_continues`, T21, 1 + 1 day against 2 days, start after 6 hours: 84 steps in both. Limit 10⁻¹² of the largest value; **measured 0, every number the same**. A file with 30 of 36 steps is refused.
+- **A run without a restart is bit for bit as before:** the 2-day case against the program before, NFILES; and REGRESS.
+- **What to know:** a folder whose first run was itself started from a restart, later than the climatology's `start`, has a budget from its own first step. In such a new folder the program now warns that the earlier steps are missing. A continuation there is refused, because the file cannot cover what its `start_day` promises. The four vegetation runs of this kind are finished and were each written in one go.
+
+**In plain words.** A run that is stopped and continued now keeps its whole moisture budget. If the old file does not fit, the program says so and touches nothing.
+
 ## Open questions for the owner
 
-293. **Did a shared build folder give a wrong program anywhere?** (coordinator; entry "2026-12-24 (bitwise-repeat, 2)".) No, in none of the 169 saved ones; `scripts/regress` repaired. *Open:* whether a run into a folder that already goes past its restart shall be refused (proposal there).
+293. **Did a shared build folder give a wrong program anywhere?** (coordinator; entries "2026-12-24 (bitwise-repeat, 2)", "(run-folder-guard)", "(moisture-budget-continue)".) No, in none of the 169 saved ones; `scripts/regress` repaired. **Closed 2026-12-24:** a restart into a folder that already goes past it is refused, and the moisture budget is continued.
 
 292. **Would a resistance of plants lower the year's evaporation of land?** (coordinator; entry "2026-12-24 (plant-resistance-year)".) Offline: by 5 to 14 of the 24 W m⁻² excess at 67 s/m; "undecided" by the rule fixed before. *Open:* whether it becomes a repair of its own.
 
