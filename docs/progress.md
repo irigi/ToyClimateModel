@@ -12560,11 +12560,11 @@ The prediction may be off by the order of 1 W m⁻², 0.1 in r: offline, the law
 - #166 merged (61631b0), main's checks passed. #167 (entries 24 to 49 and the ladder plan, documents only) ordered at 0d81688 and **withdrawn within minutes:** my merge had left the open-questions heading twice. Repaired in c74982d; ordered again when its checks are green.
 - The laptop slept 16:44–19:10; no program was cut. The reference columns of the longwave judging are complete (`held` 336 of 336, `earth` 160); not compared with the fit. The last rain-burst pair ended at 19:13.
 - **Rain bursts, last pair (question 278; branch `rain-bursts`, 0c6a18c; numbers compared with the tool's own table):** 65 new days per run, tropical sea, 7.5 against 15 min. **Rain +0.01 ± 0.37 mm/day (limit 0.20): undecided, final;** the 9 % less of the first 15 days did not come back. **Outgoing longwave +3.9 ± 1.8 W m⁻² (limit 1): depends on the step,** in both pairs; why is not known (shortwave, clear sky, cloud water not saved).
-  - Ruled: limitations 8 and 9 accepted. The balance at the top is to be read at both steps **before any new Earth tuning;** time and form to be fixed, no run ordered, advisor asked. Whether the rain forms (step 3) are read at 7.5 min too stays open until question 285 is answered. Differences between ladder steps stay valid, all use 15 min.
+  - Ruled: limitations 8 and 9 accepted. The balance at the top is to be read at both steps **before any new Earth tuning;** time and form to be fixed, no run ordered, advisor asked. Whether the rain forms (step 3) are read at 7.5 min too stayed open here; ruled in entry (51): no. Differences between ladder steps stay valid, all use 15 min.
   - The timing of N = 2 (question 277) is prepared, not started: the machine is not quiet.
 - **Question 285, ordered 19:25 after the advisor's answer: does the physics converge as the time step shrinks?** First in the column: 15, 7.5, 3.75, 1.875 min; dynamics and physics apart; each scheme alone called twice; a list of what is written per step instead of per second. Plan and limits before the numbers. No repair. For the 3-D balance at the top only a design. Then to the owner, with the cause.
   - The match of the outgoing longwave with CERES (240.5 against 240.4 W m⁻²) is a match at 15 min.
-  - Other planets run at 5 to 10 min: the model used there is not quite the one tuned on Earth. To be put to the owner with the series.
+  - Other planets run at other steps, most T21 cases at 20 min, a few at 5 to 10 min (corrected; before: "at 5 to 10 min"): the model used there is not quite the one tuned on Earth at 15 min. To be put to the owner with the series.
 - #167 merged (41511f1). **Merge order, about 19:40:** #168 at 37feea6 (rain bursts), then #164 at 6f3a47d (radiation interval, documents); green, nothing reserved to the owner.
 - The timing of N = 2 needs about 2 h 45 min on a quiet machine on mains power (`radiation-interval-build`, 1056719); not started.
 - **Smooth open snow, the rest (branch `snow-smooth-option`, 942f2da):** `scripts/regress` with the key absent bitwise in all six T21 cases, so B1 is met. In all 15 cold-night runs evaporation and heat given to the air make up the whole shortfall; that is so by construction and shows the cause, not that the exchange is right. Tree maps made, not committed. The prediction tool works.
@@ -12603,7 +12603,7 @@ Whether the total rain changes with the time step stays open: a first short test
 
 **Rulings, 20:11, after the advisor's answer.**
 - **The 3-D year at 7.5 min is ordered** as designed (30 + 365 days, 5.5–7 h, after the timing), limits frozen, with three outputs more: how often convection and its cloud are there; the radiation without the convective cloud; and with that cloud made from the 2 h mean of the rain (instantaneous, a sketch). State unchanged, off by default.
-- **Rain forms are not read again at 7.5 min:** a shower keeps its rate at half the step. Instead a condition is written into section 5 of the ladder plan.
+- **Rain forms are not read again at 7.5 min:** the rate while it showers is the same at half the step (3-D: 63 against 61 mm/day; the amount of convective rain is a third less). Instead a condition is written into section 5 of the ladder plan.
 - **Question 289, a reading of code, papers and records:** how the convection switches off, whether the published scheme does the same, and whether recorded limitations (no shallow cumulus, BOMEX, sea air dry below and moist at 850 hPa) could share that origin. The advisor's hypothesis, not a finding.
 - For the owner: a limitation now; whether it becomes a fourth repair is put to them after the year.
 - **Question 284, follow-ups (cc1140e):** the "−4.7 W m⁻² left at the top" is frictional heating, no heat is lost; the heat carried down through 900 hPa is 49 to 54 W m⁻² instead of "about 54". `u` is written from ladder step 2 on. A reading of the old T21 runs with a smaller critical Richardson number is planned, not started: can shallower mixing cool the lowest air there?
@@ -12612,6 +12612,7 @@ Whether the total rain changes with the time step stays open: a first short test
   The dry air near the sea belongs to neither. The source of our cloud formula (Slingo 1987) averages the rain over 3 h; ours takes one step.
   - Ordered: a column test of the two switches (plan and limits first, nothing run yet); the year at 7.5 min also counts which exit stops the convection. No repair.
 - **Merge order:** #169 at cc1140e (Southern Ocean reading), then #170 at 19ba879 (time step in the column, test code only); green, nothing reserved to the owner.
+- **T21 reading of the mixing depth (branch `mixing-depth-reading`, 32e156a): plan and rule accepted,** nothing read yet; step 1 (unchanged runs) then step 2 without a stop, once the timing is over. Four slips a review found in this file and the ladder plan are corrected (rain forms, showers in 3-D, steps of other planets).
 
 ## Open questions for the owner
 
