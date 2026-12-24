@@ -28,6 +28,7 @@ beforehand (section 4) is a finding beyond one range already. The land's soil wa
 **Step 1, entered before the start (2026-12-24):** binary from commit 2f0b206c6131 (model code identical to main 847eb37), sha256 7762c585cbe85353f8472ddbe8cae5781e60106a7c47842548a7638ff1e6c133. Key off: three days
 bitwise equal to the control's binary in every array, table and restart. Case `cases/bench/ladder/gate_sea_t42.toml` (branch `ladder-sea`, ab4b436): the control's case but for the key, the length and the two windows on year 8.
 Script `tools/ladder_sheet.py`, ranges `docs/plans/earth-ladder-ranges.json`, both committed there before the start. Time limit 14 h (estimate 4.7 to 7.8 h).
+**Output added from step 2 on (2026-12-24, before step 2):** the wind `u` in the snapshots, so that the depth of the mixed layer can be computed in the model and in ERA5 by the same definition (bulk Richardson number 0.25; question 284). Output only.
 **Rows without a known range** (surface heat split, net heat into the sea, stations, 10 m state, storms: single years never saved them): the change is given beside the difference of the two equal years the script prints, as
 information; the words "marginal" and "finding" are not used for them, except that the predicted rows of section 4 are read by r.
 

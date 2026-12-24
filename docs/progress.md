@@ -12606,6 +12606,8 @@ Whether the total rain changes with the time step stays open: a first short test
 - **Rain forms are not read again at 7.5 min:** a shower keeps its rate at half the step. Instead a condition is written into section 5 of the ladder plan.
 - **Question 289, a reading of code, papers and records:** how the convection switches off, whether the published scheme does the same, and whether recorded limitations (no shallow cumulus, BOMEX, sea air dry below and moist at 850 hPa) could share that origin. The advisor's hypothesis, not a finding.
 - For the owner: a limitation now; whether it becomes a fourth repair is put to them after the year.
+- **Question 284, follow-ups (cc1140e):** the "−4.7 W m⁻² left at the top" is frictional heating, no heat is lost; the heat carried down through 900 hPa is 49 to 54 W m⁻² instead of "about 54". `u` is written from ladder step 2 on. A reading of the old T21 runs with a smaller critical Richardson number is planned, not started: can shallower mixing cool the lowest air there?
+- **Question 288, answered (cc1140e; formula seen in `primitive/setup.rs`):** 1000 hPa is put at height zero, the mountains take 25 hPa away. The formula is intended, SPEC.md's description ("global-mean dry") is wrong. **For the owner, not urgent:** correct the description (*recommended*); the pressure itself only together with the tuning, since it would change the frozen Earth. With high ground the share grows (about 11 % for 1 km mean height in Earth's air).
 
 ## Open questions for the owner
 
