@@ -12785,6 +12785,9 @@ The clouds of these showers blink on and off with them. How the clouds would loo
 - **Question 291, open, a trace ordered:** main no longer repeats the gate's saved day 5 from its cold start bit for bit; the gate's binary of 17 December does. The two agree after step 1 and differ in the last saved digit after step 2, which looks like rounding; which change did it is not known yet. The run goes on: it is compared with the spread of five gate years, not bit for bit.
 - *Probable cause of 291, already on record:* PR #72 (the Sun's longitude on a tilted planet, merged 2026-12-18 after the freeze; a real, accepted correction, sunlight per latitude at most 7·10⁻⁴ W m⁻² over the year; ruled then: no rerun). Whether it is the only change is being tested on the full-precision state.
 
+**Vegetation and the tuning, advisor's view (advice; the choice is the owner's):** it withdraws the held map on its own. Order of preference: (a) plant resistance as a repair with its own rule and rung, vegetation scheme off, cover as an input map; then tune; (b) tune without, vegetation later, a second tuning accepted; (c) held map without resistance; (d) responding vegetation. (a) goes to the owner only if an offline test shows that it moves the year's sum; otherwise (b), with the land excess recorded as a limitation.
+- **Question 292, ordered, offline only:** the bucket of question 254b with the published 67 s/m, and what makes the spring excess (Europe in April 130 against 38 W m⁻², too much for this resistance).
+
 ## Open questions for the owner
 
 288. **The model's air has 1 % less mass than the Earth's: mean surface pressure 975 hPa, ERA5 986** (open; found in question 284, 2026-12-24; nothing changed).
