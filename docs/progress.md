@@ -12839,7 +12839,120 @@ Reading only. Plan with its rule, committed before any temperature was read: `do
 - Frame: one extra computed class per interval for the strongest vapour lines, only in intervals without CO₂ classes, at most 44 terms; change and gate written first (part 4 by vapour group on the practice columns, every earlier gate row and parts 1–3 still met); at most two fit rounds; gate missed: the judging follows on the form as it then is; the verdict's first lines carry the full count of changes made after seeing errors.
 - The freeze of 345a810 is kept as a record, not used. The gate goes to the advisor before anything is computed.
 
+**Speed later, by the owner in person** (to the advisor, about 21:00, word for word): "ok, let's wait and try to optimize once we are happy with the model accuracy". So no speed work as a line of its own; cost is still measured with every repair, and the missed cost row stays missed.
+- **Ruled, 21:05:** the timing of N = 2 is stopped and postponed; it was stalled on the busy machine and held up four lines. Tries that count so far: 84.4, 83.2, 83.1 ms per step (every step) against one of 64.2 (every second): no verdict. Started instead: mixing-depth reading, switch test, smooth-snow tests, preparation of the year at 7.5 min.
+- **Clean-up on the owner's request:** worktree `scratchpad/wtA` (its uncommitted changes archived in `out/archived-worktrees/wtA`, restored once as a check) and two old regress copies removed. The protected outputs are all there.
+
+**Longwave, correction (worker, 24 December, late evening):** "parts 1 to 3 met on the practice columns" was too strong; it rested on 10 dry columns. Over all 60, the row "dry, down, largest" is 30.9 W m⁻² against 12, by one column (dry, 3 bar, 320 K throughout, 1600 ppm; the next largest error is 8.0; today's scheme is off by 104 there). Cause: one CO₂ strength per interval in 850–1250 cm⁻¹; the vapour change cannot mend it. Found because every gate row is now tried on the present form first. How the gate treats it: with the advisor; told to the owner.
+
+**Mixing depth over the Southern Ocean, read at T21 (branch `mixing-depth-reading`, 9bcfe7e, #173; step 1 committed before step 2): "only below".** Less mixing (`ri_crit` 0.25 for 1) cools the lowest air in all 11 pairs, by 0.8–1.1 K at 60 m, half to two thirds of the warm error. The cold air above 1 km does not change beyond the noise and probably needs its own cause. No repair: the same setting made low cloud and the rain pattern worse. Goes on the list of causes for the tuning.
+**Ordered, 21:06: the new longwave form in Rust,** key off by default, tables as data so that the vapour class can still be added (branch `lw-few-band`; not judged, not in an Earth run).
+
+**Gate of path B: the advisor's wording, waits for the owner's yes in person** (plan 10.18, 9ee8a80, otherwise sound). (1) Rows on columns without vapour must come out equal to the present form's to rounding, since the change cannot move them; a difference is a fault. (2) Such a row that is already missed is named with its cause and counts neither for nor against the gate; in the judging it counts as written. (3) Every row with vapour stays as written.
+- *Refined by the worker, accepted:* 3 of the 60 "dry" practice columns hold a trace of vapour (0.004 kg m⁻²). Equality is asked of the 57 with exactly none; a row missed only there counts neither way; over the 3 others it counts as written.
+- Before the fit every row is printed for the present form over its full set. The weak corner (hot, dry air with much CO₂ in the column) is named by column amount and temperature now; the judging prints part 1 with and without it; no column leaves the judging.
+- **Now possible: part 1 is missed on the unseen columns.** Then no ladder step, back to the owner. The worker also expects the gate to be missed above 120 mg/kg (five practice columns at 0.3 bar).
+- #171 and #172 are not merged: the merger session has the owner's direct instruction to ask them when a criterion or SPEC.md changes, and waits for their yes.
+
+**Owner, 2026-12-24, late evening, word for word:** "yes, delete the old build files too. direct any questions about the rulings to Fable (also in the future)"
+- *Standing rule:* questions about rulings go to the advisor marked "DECISION"; the answer is recorded as the owner's decision, given through the advisor. The matters the owner reserved by name still go to the owner.
+- *Gate of path B:* it was the question open at that moment; the advisor's wording above, with the refinement, therefore holds. The fit is free once the full row table is committed and no row with vapour is already missed.
+- *Deleted:* `ToyClimateModel/target/p1fix`, `wt`, `wt_de09870`, `tcm-wt-fable-cloudwater/target` (12 GB, build files only; the saved year of #65 is untouched).
+- *Confirmed by the owner to the advisor directly, 21:13, word for word:* "Yes please, answer orchestrator's question on regular basis. I will ask you from time to time about the status. (Where are we heading, what is missing, how long until we reach our goal)." The advisor's reservation on entry (52) is lifted. It sends back to the owner what weakens a criterion of the owner's own rule, changes a default or cannot be undone; the opening of the unseen longwave columns goes to the owner too. Standing status list for both: `tcm-mail/STATUS.md`.
+
+**Question 289, column test (branch `convection-switch`, aa8af13; limits frozen in f11bf4b before the changed columns): a common origin is REFUTED.** Humidity trigger off cures the one-step showers (rain at every step) and not BOMEX; the non-raining mixing on cures BOMEX and not the showers.
+- *Read after the result, no verdict:* the two are still linked. With the trigger on, the mixing too runs in one-step pulses counted in steps (flux 4.32 at 15 min, 2.15 at 7.5 min, one pulse in the judged hours); with both changed it runs steadily.
+- *Cost in the column:* trigger off fills S2 with convective cloud for good (sunlight −105, longwave −26 W m⁻²), since the cloud numbers were tuned with the cloud there one step in sixteen; the mixing dries the lowest 400 m further. The Hadley collapse of 22 November was seen with the mixing on and the trigger not yet built, so it belongs to the pair; the mixing with the trigger has never run in 3-D.
+- No repair, no proposal now: first the year at 7.5 min, with the exits counted on the globe.
+- *Advisor, for after that year (advice; any repair is the owner's to order):* one at a time, column first. (1) The trigger's strength as in its source (zero at the threshold) for the on/off switch; judged on convergence with the time step, rain statistics and budgets, not on Earth's radiation, since frequent convection needs the convective cloud tuned anew. (2) Slingo's 3 h mean only if the cloud still blinks. (3) The non-raining mixing last, with a rule of its own and a 3-D check.
+
+**Correction, vegetation and land evaporation (advisor, checked against SPEC.md §9.4.10):** it was said, also to the owner, that the excess evaporation of land (0.735 of its heat against 0.445) belongs to the vegetation milestone. PV as specified sets albedo, snow masking, roughness, bucket capacity and the bare-soil part of β; it has **no resistance of plants or canopy**, so it would probably not cure it. That would be an addition to the plan, the owner's to order.
+- **Question 290, a reading, ordered:** published resistance forms without Earth plant types; whether the cover can be held at a map during the tuning, and what that costs; four ways side by side. Steps 8–10 stay paused.
+
+**Owner to the merger session, reported by it at about 21:20, word for word:** "Please listen to orchestrator the next time it wants something merged". It takes the coordinator's order as sufficient from now on, also where a criterion, SPEC.md, a default or the tuning is touched; #65 only with the owner's release named in the order. *The coordinator's own duty is unchanged:* a default, the tuning and #65 go to the owner first; questions about rulings and wordings to the advisor; every order names what it touches and whose decision it is.
+
+**Longwave path B, result (branch `lw-dry-repair`, c320da1, plan 10.19): better, but the gate is MISSED after both rounds,** 8 of 139 rows (before 16), all in part 4 above 10 hPa in wet high air. Practice columns, rms of the cooling, limit 0.5 K/day: up to 8 mg/kg 0.35 (met), 8–120 0.91 (before 1.12), above 120 2.96 (4.74). Round 5 stands by the rule, 42 terms; no further change of form.
+- By the owner's frame the one judging follows on this form. Rehearsal and freeze are ordered; **the go to open the unseen columns is asked of the owner in person,** since it cannot be repeated. Expected: part 4 missed, part 1 open (three unseen columns in the hot, CO₂-rich corner, by inputs), parts 2 and 3 met.
+
+**Smooth snow (PR #174, acc99cc): NOT PASSED, ready as an option switched off.** C4 on record is 0.010 and 0.039 W m⁻², not 0.03 (rounding slip in the worker's record, same runs; the word stays "undecided"). For its Earth year both years compared must write `tauu_sea` and `tauv_sea`; entered in `docs/plans/earth-ladder.md` for every year from step 2 on. Convection switch test: PR #175.
+
+**Question 290 answered (branch `vegetation-tuning-reading`, c05296a; reading, no recommendation).** No resistance of plants is planned or built. In the records the vegetation **raises** the latent heat of land, 62 → 73 W m⁻² (X-BASE 39), rain 89 → 101 as heat (GPCP 62); it makes this fault larger, not smaller.
+- Smallest published form: one resistance in series on the same bucket (Milly & Shmakin 2002; 67 s/m for all plants, fitted to river runoff). Its effect over a year in our model is not known (the soil re-wets, question 254b).
+- A held cover map: the code reads a map but has no "hold"; about 30 lines (estimate); the map file must be made (Copernicus 2019, CC BY 4.0). With the model's own map the net balance moves by +2.6 W m⁻² and global rain to 3.42–3.44 mm/day (filter 3.4).
+- Four ways side by side in section 4 there; the choice goes to the owner with the tuning decision.
+
+**Year at 7.5 min started 2026-12-24 21:25** (`globe-step-year`, binary from 5eef70d, 30 + 365 days, 6 threads; end expected between 02:45 and 06:00, then a 60-day twin at 15 min). New keys on against off: bit for bit.
+- **Question 291, open, a trace ordered:** main no longer repeats the gate's saved day 5 from its cold start bit for bit; the gate's binary of 17 December does. The two agree after step 1 and differ in the last saved digit after step 2, which looks like rounding; which change did it is not known yet. The run goes on: it is compared with the spread of five gate years, not bit for bit.
+- *Probable cause of 291, already on record:* PR #72 (the Sun's longitude on a tilted planet, merged 2026-12-18 after the freeze; a real, accepted correction, sunlight per latitude at most 7·10⁻⁴ W m⁻² over the year; ruled then: no rerun). Whether it is the only change is being tested on the full-precision state.
+
+**Vegetation and the tuning, advisor's view (advice; the choice is the owner's):** it withdraws the held map on its own. Order of preference: (a) plant resistance as a repair with its own rule and rung, vegetation scheme off, cover as an input map; then tune; (b) tune without, vegetation later, a second tuning accepted; (c) held map without resistance; (d) responding vegetation. (a) goes to the owner only if an offline test shows that it moves the year's sum; otherwise (b), with the land excess recorded as a limitation.
+- **Question 292, ordered, offline only:** the bucket of question 254b with the published 67 s/m, and what makes the spring excess (Europe in April 130 against 38 W m⁻², too much for this resistance).
+
+**Longwave, freeze ready (d84c017, plan 10.20): round 5, 42 terms, 28 files with sums, no verdict file, unseen fluxes unopened.** Rehearsal on practice columns: 39 rows by the `judge` command and 54 rows by its reading and rules agree with the gate; *not* compared this way: CO₂ gate, exact tests, rows only the gate has. The coordinator read the first lines and the list of files. Waits only for the owner's go, asked for in person at about 21:30.
+- **Owner, 2026-12-24, in person, word for word:** "Yes, open the unseen cases and run the final judgment." Ordered at once, one run, exactly as frozen.
+
+**Merge order, 2026-12-24:** #173 (head e252d91), sent to the merger; reading, tool and progress only. #171 and #172 were merged on the owner's direct yes (main 9e8435c, checks passed).
+
+**LONGWAVE, THE ONE JUDGING: FAILED (149f8c5; full text `docs/plans/lw-dry-repair-verdict.txt` on `lw-dry-repair`; read by the coordinator). The owner's part 2, "moist air no worse than today", is missed.** Run once, as frozen, exit 0, every column complete.
+
+| part | result | key row |
+|---|---|---|
+| 1 dry air | met | down, largest 6.3 W m⁻² (limit 12); met with and without columns 30, 37, 43 |
+| **2 moist air no worse than today** | **MISSED, 4 rows** | all are heat radiation to the ground on the `earth` columns |
+| 3 CO₂ warming | met, every row | – |
+| 4 cooling above 50 hPa | met, narrowly | rms 0.475 K/day (limit 0.5; today 2.23); by group still outside above 8 mg/kg |
+
+- The four rows [W m⁻²: new, limit, today]: rms of all moist 4.63, 2.70, 2.50; mean at vapour 3–5 kg m⁻² +5.21, 3.98, 2.98; 5–10 +3.63, 2.30, 1.30; above 40 +7.69, 2.08, 1.08. The means are too much radiation to the ground.
+- Met in part 2: outgoing radiation, rms 1.30 on `earth` (today 5.28), 1.78 on `held` (11.32); radiation to the ground on `held` 5.66 (10.30).
+- **Consequence, fixed beforehand:** no ladder step; back to the owner in person. No repair, fit or explaining run until then.
+- *The forecast was wrong:* part 4 missed and part 2 met were expected, the reverse came. The practice rows had shown an error of the same size (5.63), but its limit there was 10.8, because today's scheme is poor on those columns. The rule "no worse than today" thus had little force on the practice columns; nobody saw it beforehand, the coordinator included.
+- **Advisor's view (advice; the way on is the owner's in person, asked 2026-12-24 at about 21:45):** the form is better than today nearly everywhere and worse in one flux on one kind of column. The practice set held no Earth-like warm moist air; the advisor names its own share in not seeing that.
+  A. Diagnosis on the columns now seen, nothing fitted: the error split by interval, term and vapour, and the fitted continuum replaced by the reference's own. *Its guess, to be tested:* the fitted continuum is too strong in warm wet air.
+  B. Then one more version, one change (the continuum computed from its source in place of fitted), practice columns with Earth-like air and limits in W m⁻², new unseen columns drawn before the fit, the owner's rule unchanged, one judging, written beforehand as the last for this form.
+  C. No Earth year with the failed form now. D. The smooth-snow year could go first, on top of step 1, if the owner allows the change of order.
+  *Honest beside it:* the reference's own flux to the ground differs by about 5 W m⁻² in the wettest air between two versions of the published continuum. The rule fixed the reference beforehand; the verdict stands.
+
+**Question 291 closed (branch `bitwise-repeat`, e7a9020): PR #72 is the only cause.** Main with only `orbit.rs` turned back repeats the gate's saved fields over 5 days bit for bit (54 of 54 files; 2 steps in double precision 257 of 257). A change of value, not rounding: absorbed sunlight by up to 0.016 W m⁻² at step 2; accepted and ruled on 2026-12-18.
+- **Question 293, open, repair of a tool ordered:** cargo can return an old program when several source trees share one target folder, and `scripts/regress` builds its references that way. No wrong past result is known. First the programs of the running year and of the sea year are checked against clean builds; then one folder per reference and an Earth anchor case of 12 steps.
+
+**Question 292 (branch `vegetation-tuning-reading`, cdd3f72; limits before the first number): a plant resistance is UNDECIDED by its rule,** though not without effect. Offline, 67 s/m takes 4.6 to 13.7 W m⁻² off the land's year of evaporation, out of an excess of 24 (rule for "worth a repair": at least 6 in all four variants; one has 4.6). Dry land hardly changes.
+- Europe in April (130 against 38 W m⁻²): net radiation is right (94 against 91); the ground is nearly full from winter rain about twice the observed, and mild air supplies most of the heat. The resistance would take a third to a half of it; the rest belongs to the mild, wet winters (question 196).
+- Goes to the owner with the tuning decision.
+
+**Merge order, 2026-12-24:** #173 merged (3127ad2, checks passed). #174 (head afe4703) ordered: smooth snow, option off, NOT PASSED; the option by the owner (entry 46), the B2 wording by the owner through the advisor (entry 52). #174 merged (9b63892). #175 (head 00f349b) ordered: documents, test code, tool; no model behaviour.
+- *293, step 1:* the running year's program equals a clean build bit for bit (new keys on, off, and the year's own case); the sea year's program too with its key on, off still running. All 169 saved programs found come from one source tree each.
+- *Seen on the way:* a run started twice into the same folder doubles its climatology sums and its table without a warning (a control folder of the 7.5 min year; the year's own folder was written once, checked by the coordinator). Not repaired; a refusal or a warning would be the cure.
+
+## 2026-12-24 (vegetation-tuning-reading) — Vegetation, land evaporation and the tuning: plants have no resistance in plan or code; vegetation makes the land evaporate more (question 290; branch `vegetation-tuning-reading`)
+
+A reading: code, records, saved output, papers. Nothing built or run; steps 8–10 stay paused. All of it: `docs/plans/vegetation-tuning-reading.md`; tool `tools/vegetation_evaporation.py`.
+
+- **Plan and code have no resistance of plants to evaporation.** The cover sets albedo, snow cover, roughness and the size of the water store.
+- **With vegetation on, latent heat over pure land rises 62 → 73 W m⁻²** (X-BASE 39), rain 89 → 101 (GPCP 62). The evaporative fraction cannot be given: those runs did not save sensible heat.
+- **Smallest published form:** r_a/(r_a + r_s) on Manabe's bucket (Milly & Shmakin 2002, eq. 25); one value for all plants, 67 s/m, fitted there to river runoff. By hand it takes 20 to 45 % off a wet surface at 10 to 20 °C, land of today to forest. What is left of that over a year is not known, because the soil re-wets.
+- **Held map:** maps can be read today; holding one needs a trick (`years` longer than the run) or a small new switch. The map file does not exist. From the code, not tried.
+- **What a tuning would feel** (records, the model's own map): net balance +2.6 W m⁻², cloud effect on sunlight −2.0, global rain 3.42–3.44 mm/day against the filter's upper limit 3.4.
+- The four ways (without vegetation; held map; responding; resistance first) stand side by side in the plan, facts only. **The choice is the owner's.**
+
+**In plain words.** In our model plants drink from a deeper store but never close their pores. So a green Earth evaporates even more than our bare one, and the bare one already evaporates too much. A simple published brake exists. How much it would help over a whole year, we do not know yet.
+
+## 2026-12-24 (plant-resistance-year) — A resistance of plants would lower the year's evaporation of land, by 5 to 14 of an excess of 24 W m⁻²: by the rule "undecided" (question 292; branch `vegetation-tuning-reading`)
+
+Offline bucket on the saved gate year; no model run, no model code. Plan with limits committed before the first number (f779fb1), tool reviewed: `docs/plans/plant-resistance-year.md`, `tools/plant_resistance_year.py`, `tools/europe_spring.py`.
+
+- **Validation met** (r_s = 0, limits 5 % and 0.05 of question 254b, nine groups): all land 62.9 → 64.0 W m⁻², runoff share 0.28 → 0.29. Worst: 60–20° S, +5.0 %.
+- **67 s/m, all land:** −8.2 W m⁻² with the air held, −4.6 with a rough answer of warmer, drier air; with r_a halved (day, unstable air) −13.7 and −6.0. Reading: a quarter (6) in all four = worth it, below a tenth (2.4) in all four = not. So **undecided**.
+- **Runoff share of land rain** 0.29 → 0.34 to 0.44; reference 0.37. It falls on wet land (−8 to −23) and north of 50° N (−8 to −20), hardly on dry land (about −1 to −2).
+- **Left out:** less recycled rain would enlarge the fall; a stronger pull of warmer, drier air would shrink it. No bound in either direction. No dormancy in winter.
+- **Europe in April, 130 against 38:** net radiation is right (94 against 91). The bucket is full (β 0.95), from twice the observed winter rain, not from snowmelt. 82 of the wet demand of 133 come from the air: it is warmer than the ground and gives it 38 W m⁻², at 86 % relative humidity, so it is mild, not dry. The resistance takes 29 to 52 of the excess of 92 (r_a 75 s/m). Question 196 has the mild, wet winters.
+
+**In plain words.** A brake on the plants would help, but it would not cure. Over a year it removes roughly a fifth to a half of the surplus evaporation, mostly on wet and northern land, and that water would run into the rivers as it should. In Europe's spring the larger part of the surplus comes from winters that are too mild and too wet, and a brake on plants does not repair those.
+
 ## Open questions for the owner
+
+292. **Would a resistance of plants lower the year's evaporation of land?** (coordinator; entry "2026-12-24 (plant-resistance-year)".) Offline: by 5 to 14 of the 24 W m⁻² excess at 67 s/m; "undecided" by the rule fixed before. *Open:* whether it becomes a repair of its own.
+
+290. **What does the vegetation plan do about land evaporation, and could the tuning use a held vegetation map?** (for the owner, through the coordinator; entry "2026-12-24 (vegetation-tuning-reading)".) Read: no plant resistance planned or built; vegetation raises land evaporation, away from the reference; four ways set side by side in `docs/plans/vegetation-tuning-reading.md`, section 4, without a recommendation. *Open:* which way.
 
 288. **The model's air has 1 % less mass than the Earth's: mean surface pressure 975 hPa, ERA5 986** (open; found in question 284, 2026-12-24; nothing changed).
      **Decided 2026-12-24 (owner, through the advisor; entry (52)): (a), correct the description in SPEC.md, no number changed; own PR, merged after the owner's yes to the merger session.** The pressure itself goes on the list for the tuning.
