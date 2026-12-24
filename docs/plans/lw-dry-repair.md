@@ -878,7 +878,7 @@ Additions met, except E: 1600 → 3200 ppm in moist tropical air +1.21 (top) and
 > **CORRECTION, 2026-12-24, about 21:20:** "part 1 met" was too strong. It rested on 10 dry columns. On all 60 dry `fit` columns one row of part 1 is **missed**: the largest error of the flux to the ground is **+30.9 W m⁻², limit 12**.
 > It is one column (no. 73: dry, 3 bar, 320 K throughout, 1600 ppm CO₂; at 400 ppm +4.1). The next largest error in dry columns is 8.0. The other rows of part 1 are met on the 60 columns (one cannot be judged).
 > Cause: 850–1250 cm⁻¹ has one CO₂ strength per interval (+35 W m⁻² there, −4 elsewhere), the limit named in 10.9. Vapour has no part in it; no round of the fit could change it. Today's scheme is off by 104 W m⁻² in that column.
-> I had printed only the 400 ppm mean and rms of the 60 columns (−0.60 / 2.00) after each round, not this row. **So whether part 1 passes in the judging is open.** From the inputs of `held` alone: no dry column above 310 K at 2–3 bar; one at 305 K and 2.1 bar; one above 310 K at 1–2 bar.
+> I had printed only the 400 ppm mean and rms of the 60 columns (−0.60 / 2.00) after each round, not this row. **So whether part 1 passes in the judging is open.** (*This count overlooked gravity; see "A limit named before the judging" in 10.18: three columns.*) From the inputs of `held` alone: no dry column above 310 K at 2–3 bar; one at 305 K and 2.1 bar; one above 310 K at 1–2 bar.
 
 **Where the cooling miss sits** (all 104 `fit` columns, by largest vapour above 50 hPa; rms, new / today, K/day):
 
@@ -1090,3 +1090,23 @@ One class of a fixed share also weakens with falling pressure, only less than th
 **Tools for it** (written with the plan; reviewed (medium): six findings, all mended. The worst: the gate could have said "met" with a forcing row missed. Self-tests pass, among them the full one of the judging tool; run on the present form only): `tools/lw_vapour_class.py` (share, table, tests, gate, round 5), `tools/lw_fewband.py` (the class in the solver, cooling by vapour group in the fit), `tools/lw_fit_round4.json` (round 4),
 `tools/lw_judge.py` (strengths file and first lines come from the freeze file; the rulings on additions; rows for `earth` alone).
 **Order when the machine is free:** self-tests of the three tools → gate rows of the present form → share → table and its tests → commit both → round 4 → gate → round 5 only by the rule → commit → stop and report.
+
+**A limit named before the judging: hot dry air with much CO₂ in the column** (2026-12-24, from the practice columns, before any flux of the new form; `out/lwfix/hot_co2.py`).
+What counts is the mass of CO₂ above the ground (pressure × mixing ratio / gravity) and the temperature, not ppm. Error of the flux to the ground, W m⁻², present form; in brackets kg CO₂ m⁻²:
+
+| practice column | 0 ppm | 400 | 1600 | 10 000 (outside part 1) |
+|---|---|---|---|---|
+| 73: 3 bar, 320 K | +11.5 (0) | +4.1 (19) | +30.8 (74) | +63.1 (465) |
+| 38: 1 bar, 320 K | −1.0 (0) | −8.0 (6) | −5.9 (25) | +36.1 (155) |
+| 4: 0.3 bar, 320 K | −0.8 (0) | −5.1 (2) | −5.2 (7) | +7.1 (46) |
+| 84: 3 bar, 299 K | +3.9 (0) | +0.4 (19) | −0.6 (74) | +21.6 (465) |
+| 72: 3 bar, 280 K | +5.1 (0) | +1.4 (19) | +6.4 (74) | +31.3 (465) |
+| 37: 1 bar, 280 K | −0.6 (0) | −2.5 (6) | −2.9 (25) | +9.1 (155) |
+| 71: 3 bar, 240 K | +2.4 (0) | +1.5 (19) | +1.0 (74) | +8.1 (465) |
+
+- **The corner, fixed from this table:** air at the ground **above 300 K** and, at 1600 ppm, **more than 25 kg CO₂ m⁻²**. Rule: just beyond the last practice points that are good (299 K with 74 kg; 320 K with 25 kg). Between them and the bad one (320 K, 74 kg: +30.8) no practice column says where it turns bad.
+  Far more CO₂ is bad in cooler air too: at 465 kg already from 280 K. That is outside part 1.
+- **Cause:** 850–1250 cm⁻¹ has one CO₂ strength per interval. At 1600 ppm in column 73 this gives +35 of the +31. (Its +11.5 without any CO₂ is a different, smaller error.) **Addition E, 1600 → 3200 ppm in warm moist air (+1.2 of 0.7), is the same weakness seen from the side of the CO₂ warming.** It is not mended now.
+- **`held` columns in this corner, from inputs alone: 30** (1.4 bar, 313 K, g 4.6, 76 kg), **37** (1.9 bar, 305 K, g 6.7, 69 kg) **and 43** (2.1 bar, 305 K, g 19.8, 26 kg), all without vapour. Just outside: 50 (297 K, 109 kg) and 20 (295 K, 32 kg).
+  **Column 30 has as much CO₂ above it as the practice column that fails, and is 7 K cooler. So the row "dry, down, largest" may well be missed in the judging, and with it part 1.** *This corrects 10.14*, which looked at pressure only and overlooked that weak gravity puts more gas above the ground.
+- The judging tool prints part 1 also without these columns, and for them alone (`hot_co2`, reported only). **No column leaves the judging and no limit changes.** The corner was fixed when the inputs of `held` had been looked at; their fluxes were not.
