@@ -559,7 +559,8 @@ def report():
 
 def flux_up(shf, heating, mass):
     """Heat carried upward by the mixing through the top of every layer [W m-2], from the flux of the surface and the heating
-    [K/s] and mass [kg/m2] of the layers, top layer first."""
+    [K/s] and mass [kg/m2] of the layers, top layer first. The heating of the model's scheme holds the frictional heating too, so a
+    downward flux comes out too large by the friction below the level, at most by what is left at the top of the column."""
     return shf - np.cumsum((CP * heating * mass)[::-1], axis=0)[::-1]
 
 
@@ -615,7 +616,7 @@ def after():
         p("  level, hPa | heating by mixing, K/day | heat carried up through the top of the layer, W m-2 (year; DJF; JJA)")
         for k in range(25, 15, -1):
             p(f"  {sig[k] * B(ps) / 100:6.0f} {86400 * B(mix[k]):+6.2f}   {B(up[k]):+6.1f} {band(up[k], m, months=[11, 0, 1]):+6.1f} {band(up[k], m, months=[5, 6, 7]):+6.1f}")
-        p(f"  left at the top of the column {B(up[0]):+.2f} W m-2 (0 if the mixing conserves heat); surface {B(r.get('shf')):+.1f}")
+        p(f"  left at the top of the column {B(up[0]):+.2f} W m-2: minus the frictional heating of the whole column, which the scheme adds as heat (boundary_layer.rs); surface {B(r.get('shf')):+.1f}")
     (OUT / "after.txt").write_text("\n".join(out) + "\n")
 
 
