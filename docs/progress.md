@@ -5,6 +5,8 @@
 **Start at P7** (question 39 and the scouting list, `docs/scouting/p7_scouting_2026-12-13.md`). The standing owner
 rules are in [docs/owner-rules.md](owner-rules.md).
 
+**Owner decision of 2026-12-24 (entry "2026-12-24 (24)"), the current order of work:** repair first, tune afterwards; three repairs (longwave of dry air, heat over the sea, wet bare land), each off by default with its pass rule first; then Earth years one repair at a time. Earth stays frozen, no tuning.
+
 **Owner decision of 2026-12-15 on questions 39 and 40** (entry of that name): **P6b is closed** with four rows recorded as not
 met (gyre size, east–west contrast, equatorial Pacific contrast, southern sea ice; the last from too much absorbed sunlight south
 of 30° S, an atmosphere limitation; no cloud tuning, the low-cloud rule stays). Question 39: offline sizing of the two red-star
@@ -11740,9 +11742,46 @@ Code review of the combined branch `p7-measurements-1224` found two errors in th
 
 **Merge order, 2026-12-24 (coordinator):** #157 (`p7-measurements-1224`, head 099ac38): records, figures, cases and tools of the night's three measurements; no model code, default, criterion, SPEC.md or `docs/tuning.md`; all headings and questions of the three branches and main found again; GitHub's checks green. Merge commit, branch kept.
 
+## 2026-12-24 (24) — Owner's decision: repair first, tune afterwards; three repairs, each switched off, each with its pass rule first (coordinator; branch `coord-rulings-2026-12-24`)
+
+**The owner's words (given 2026-12-24, ahead of the 26th):**
+> Decision 1: option A. Repair first, tune afterwards. Earth stays frozen meanwhile; vegetation steps 8-10 stay paused.
+>
+> Decision 2: all three repairs, each built switched off, each with its pass rule written down before it is tested.
+> - Dry air and CO2 (heat radiation): yes, first. The pass rule covers dry air, moist air no worse than today, the CO2 warming at the top of the atmosphere and at the top of the weather layer, and the cooling of the high atmosphere. It is fitted to generic reference columns, never to the TRAPPIST-1e test.
+> - Heat over the sea: yes. I approve adding the new formula to the project plan as an option, switched off. The plan's default line changes only when I decide to switch it on.
+> - Wet land: yes, judged only on bare and sparsely covered ground. The plants' part waits for the vegetation work and is recorded as such.
+> Also include the open check of why the air over the sea is too dry (the mixing at the top of the lowest layer).
+>
+> Then add the repairs to Earth one at a time, in an order and with a reading sheet fixed before the first run: heat radiation, sea, land, then both rain versions judged again by the same rule. No two repairs in one run. No tuning. Whether anything is switched on for good, and the tuning itself, come back to me as separate decisions.
+>
+> Decision 3: yes to a better cloud-water limit, fixed before anything is read again. Then bring me the question whether #65 is judged once more on the saved year. No new cloud run until then.
+>
+> Other planets: measurements may continue in the gaps, with no repairs and no changed defaults. Bring me findings, not fixes.
+>
+> Please give me a short status once a week with what passed, what failed and the current time estimate, and tell me at once if any repair fails its own pass rule.
+
+**What this answers:** 146 and 237 (option A; longwave repair yes), 238 (yes, as an option, off), 239 (yes, on bare and sparse land only). 149: a better limit yes; the second judgment of #65 stays open with the owner. 234: not mentioned, so no repair is started there.
+
+**Stage 1, five lines, each on its own branch from main; every line stops at a checkpoint with its proposal and pass rule committed, before anything is built, fitted or tested:**
+
+| line | branch | folder | questions |
+|---|---|---|---|
+| longwave of dry air and CO₂ | `lw-dry-repair` | `tcm-wt-physfix` | 242–246 |
+| heat roughness over the sea | `sea-heat-roughness` | `tcm-wt-maps` | 247–250 |
+| resistance of drying soil | `land-soil-resistance` | `tcm-wt-veg` | 251–254 |
+| why the sea air is too dry (a check, no repair) | `sea-air-dryness` | `tcm-wt-physfix3` | 255–258 |
+| cloud-water limit E4 (definition only, saved year not opened) | `cloud-water-limit` | `tcm-wt-fable-cloudwater` | 259–261 |
+
+Stage 2 (Earth years) starts only after the columns have passed, with order and reading sheet committed before the first run. The advisor is consulted on each scheme and pass rule before the ruling.
+
+**Question 241 (for the owner, not urgent, before the first Earth year): what does "no two repairs in one run" mean for the second step?** (a) A ladder: each run adds one repair to those already in, so the sea step is read against the longwave step; the rain forms are judged on the repaired model. (b) Each repair alone beside the unchanged control. The coordinator reads it as (a), because the rain forms are to be judged again on the repaired model.
+
+**Merge order record:** #158 (`coord-rulings-2026-12-23`, head 2387157), this log only, merged on 2026-12-24 as 2095b6d.
+
 ## Open questions for the owner
 
-**For the owner's decision of 26 December (coordinator, 2026-12-24; nothing of it is started):**
+**Decided by the owner on 2026-12-24 (entry "2026-12-24 (24)"): option (a); 237, 238, 239 yes; 149 a better limit yes. Open: 241, the second judgment of #65, and later the switching on and the tuning.** The list as it was put to the owner:
 - **Order of work (questions 146, 237).** (a) *Recommended by coordinator and advisor:* repair first, one change at a time, the tuning afterwards as a decision of its own; weeks. Stage 1, offline and single-column: longwave of dry air and doubled CO₂ (four-part pass rule fixed before the fit), and what is chosen under 238 and 239. Stage 2: gate years, one change per step, the two rain forms last, each judged again by the unchanged rule. (b) Tune now with the present physics; a second tuning after the repair. (c) Leave Earth frozen and work on the planets only.
 - **238:** separate roughness for heat over the sea (changes SPEC.md §9.4.2). **239:** resistance of drying soil, judged on bare and sparse land only; the plants' part waits for the vegetation milestone.
 - **149, not urgent:** a better definition of the cloud-water limit E4, and whether #65 may then be judged once more on its saved year (not blind).
