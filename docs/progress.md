@@ -11932,6 +11932,27 @@ one uses two kinds of satellites where both work, and lets the model be off by n
 by a factor of 2 fails there. This covers 16 % of the tropical sea and two thirds of the Southern Ocean belt. Where it
 rains, and for ice, only wide bounds are possible.
 
+## 2026-12-24 (ladder-sea) — The Earth ladder, step 1: prepared, not started (branch `ladder-sea`, worktree `tcm-wt-maps`)
+
+Sheet: `docs/plans/earth-ladder.md` (coordinator's branch, c8f2faf). No run of the year was made; it waits for the coordinator's go.
+
+**Case.** `cases/bench/ladder/gate_sea_t42.toml` = the control's `cases/bench/q141/gate_budget_t42.toml` plus `ocean_scalar_roughness = "smooth"`, length 2922 days, climatology and weather stream from day 2556.75, and the description. The resolved configuration of the smoke run beside the control year's `meta.json`: the key, the length and the description differ, nothing else.
+
+**Binary.** Commit 2f0b206c6131, `out/ladder/sea/bin/toyclim_ladder_sea`, sha256 7762c585cbe85353f8472ddbe8cae5781e60106a7c47842548a7638ff1e6c133. The model code is that of main after #161.
+- **Key off = the control:** three days from the gate's restart, the control's case. Every array, the diagnostics table and the restart are the same bytes as the control binary's three-day run (614 files; only the commit in `meta.json` and a new entry `end_day` in two budget headers differ, and one new map is written). Against the control year itself: 37 station files, 26 weather files and the three daily rows of the diagnostics table are the same.
+- **Key on:** two days, exit 0, the same kinds of files, no non-finite value except in the monthly maps of months the two days do not hold.
+
+**Scoring script** `tools/ladder_sheet.py`, self-test `tools/test_ladder_sheet.py`; ranges of years 2–6 in `docs/plans/earth-ladder-ranges.json`, computed before the run. Rain, evaporation, net balance and runoff come from running totals (rain of the globe: range 0.016 mm/day). The others come from 73 snapshots a year, so their ranges are rather too wide. The surface heat split, the net heat into the sea, the 35 stations, the 10 m state and the storms were never saved by single years: "range not known".
+- *Control against itself:* every change 0.
+- *Two years 7 of the same model* (viewer year and control): no finding, three rows "marginal" (cloud water, liquid, August snow). Of the rows without a range: latent heat of the open sea 0.5 W m⁻² apart, net heat into it 0.5, single 10° bands up to 11.5.
+- *The first rain form* (years 8–9): the numbers on record come back: heat budget 173.9, 72.5, 10.2, 90.2 W m⁻²; driest class 181 mm/yr; India 24.3 mm/day.
+
+**The coordinator's arithmetic for the net heat into the sea is right:** +11.7 W m⁻² over the open sea (+11.8 from the rounded numbers), +6.6 over the globe. By band: 60–40° S +10.6, 40–20° S +12.4, 20° S–20° N +11.0, 20–40° N +13.8, 40–60° N +14.1; least 0–10° N +7.5 and 60–50° S +6.2, most 10–20° N +17.2.
+
+**To know when reading:** the predicted net heat holds only the two turbulent fluxes; the real change also holds the radiation at the surface, which the clouds change (in the rain pair −5.2 of +0.2). The sheet prints that part beside r. The split of r moves the control's hourly air by the difference of the monthly means at the lowest level (about 60 m), not at 10 m; what is left over is named "rest" (−1.9 of −9.3 in the rain pair).
+
+**In plain words.** Everything for the first step is ready and checked, and nothing has been started. The new program with the switch off repeats the old Earth to the last digit. The table that will read the result was tried on years whose answers were known, and it gave them back.
+
 ## Open questions for the owner
 
 **Cloud-water limit, blind proposal (2026-12-24, `cloud-water-limit`; plan `docs/plans/cloud-water-limit.md`):**
