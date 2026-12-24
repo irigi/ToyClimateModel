@@ -11833,7 +11833,7 @@ Plan, pass rule and the SPEC.md draft: `docs/plans/sea-heat-roughness.md`. Tool:
 
 `[boundary_layer] ocean_scalar_roughness = "smooth"` (default `"momentum"`), SPEC.md §9.4.2 option text entered (approved by the owner on 2026-12-24 as an option, off; the default line is word for word). Rule: `docs/plans/sea-heat-roughness.md`, frozen before the code (d10da7d). No 3-D run, no default changed, no constant changed after a test.
 
-**Verdict: all but B6 passed; B6 missed, with the owner.**
+**Verdict: all but B6 passed; B6 missed, with the owner.** (The frozen rule says "Fail: any of them fails". Read by its letter, one missed test makes the whole a fail; only the owner can decide otherwise, question 250.)
 
 | test | limit | measured | |
 |---|---|---|---|
