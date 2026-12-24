@@ -241,8 +241,17 @@ fn tile_exchange(
 /// the skin temperature without vapour flux, so it does not depend on β.)
 fn tile_solve(t: &mut Tile, ch: f64, near: &NearAir, air: &TileAir) -> TileSolve {
     let r = tile_balance(t, ch, air);
+    // with β = 0 (no water at all) there is no flux to read; the balance is then already the one
+    // without vapour, and its skin is compared with the air
+    let dew = r.e < 0.0
+        || t.beta <= 0.0
+            && near.cond.is_some_and(|c| {
+                let qs = c.qsat(near.planet, t.ts, near.ps);
+                let slope = c.dqsat_dt(near.planet, qs, t.ts, near.ps);
+                t.qsat_factor * (qs + slope * r.dts) < near.q
+            });
     match &mut t.bare {
-        Some(b) if r.e < 0.0 && !b.dew => b.dew = true,
+        Some(b) if dew && !b.dew => b.dew = true,
         _ => return r,
     }
     set_bare_beta(t, near.exchange(ch));

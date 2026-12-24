@@ -338,3 +338,9 @@ within 8 %; the gap is large on windy or dry days (2011 day 124: 14.9 against 6.
   **The verdict stays undecided.** A new control would be a new rule and a second reading; that is not mine to decide.
 - **For the owner's list, not a repair:** with the land default z₀ = 0.1 m (z₀h 0.01 m) a wet bare soil under this weather evaporates 16.8 mm a day, 2.5 times R and 2.1 times the 4 mm
   value. Bare soil in the literature read here has 0.01–10 mm. In the 3-D model the air would answer and damp this; how much was not measured.
+
+## 15. Review after the verdict (2026-12-24)
+Three faults of the new code, mended; the output of D and of the diagnosis is the same to the last printed digit afterwards (D's program was run again for this check only).
+- Ground without any water (W = 0) took up no dew, because β = 0 leaves no flux whose sign could be read. The skin is then compared with the air.
+- A store with TEW − REW smaller than one step's evaporation could be overdrawn. The keys now need TEW − REW ≥ 3 kg m⁻² (default 11).
+- The viewer did not look up a `bare_fraction` map under its data folder.

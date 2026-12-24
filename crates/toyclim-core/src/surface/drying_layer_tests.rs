@@ -214,6 +214,33 @@ fn b_dew_is_decided_by_the_flux() {
     let dew = |m: f64| Column::new(ts, 75.0, soil(1.0, m)).step(&w, 0.0, 0.0, 900.0);
     assert!(dew(0.0) < 0.0);
     assert!((dew(0.0) / dew(20.0) - 1.0).abs() < 0.01);
+    // ground without any water: β is 0 before the dew is seen
+    let mut dry = Column::new(ts, 0.0, soil(1.0, 0.0));
+    let e = dry.step(&w, 0.0, 0.0, 900.0);
+    assert!((e / dew(20.0) - 1.0).abs() < 0.01, "dew on dry ground: {e}");
+    assert!((dry.sfc.bucket[0] + e * 900.0).abs() < 1e-12);
+    let mut sunny = w;
+    sunny.sw = 900.0;
+    let e = Column::new(ts, 0.0, soil(1.0, 0.0)).step(&sunny, 0.0, 0.0, 900.0);
+    assert_eq!(e, 0.0);
+}
+
+/// B: the smallest store the keys allow is not overdrawn by hourly steps in strong sun.
+#[test]
+fn b_the_smallest_store_is_not_overdrawn() {
+    let p = DryingParams {
+        tew: 5.0,
+        rew: 2.0,
+        ..DryingParams::default()
+    };
+    assert!(p.check(150.0).is_ok());
+    assert!(DryingParams { rew: 4.9, ..p }.check(150.0).is_err());
+    let mut c = Column::new(300.0, 3.01, Some((p, 1.0, 3.01)));
+    for i in 0..240 {
+        let w = clear_day((i as f64 + 12.0) * 3600.0, 300.0, 8.0, 0.2, 900.0);
+        c.step(&w, 0.0, 0.0, 3600.0); // asserts 0 ≤ m ≤ W
+    }
+    assert!(c.residual[0] <= 1e-6 && c.residual[1] <= 1e-9);
 }
 
 /// B: the coupled single column (surface solve, implicit air, rain of the model) closes too.

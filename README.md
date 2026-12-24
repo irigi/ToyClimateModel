@@ -275,6 +275,11 @@ ocean area, m), `snw` (land snow, kg m⁻²), `mrso` / `bucket` (soil water), `m
 `ice_cap_flux`, `land`. `tools/scorecard.py out/<run>` prints global means and the energy and
 water closures of atmosphere and surface.
 
+`[surface.land] soil_evaporation = "drying_layer"` (default `"bucket"`; **not passed** in its column test, see
+`docs/plans/land-soil-resistance.md`) lets bare ground dry through a thin top store and a dry crust. It needs
+`bare_fraction` (0–1, or a `.npy` map); knobs `evaporable_water`, `readily_evaporable`, `dry_layer`,
+`vapour_diffusivity`. Not with prognostic vegetation or a dry model.
+
 Settings outside the supported envelope (SPEC.md §9.2 P-5) are logged as warnings. Then:
 
 ```bash

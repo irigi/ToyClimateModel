@@ -64,11 +64,15 @@ pub fn tortuosity() -> f64 {
     air * air * (air / phi).powf(3.0 / b)
 }
 
+/// Smallest TEW − REW \[kg m⁻²\]: the ground evaporates like water down to this store, so it must
+/// hold more than one step can take (1000 W m⁻² for an hour are 1.4 kg m⁻² of water).
+const MIN_FALLING: f64 = 3.0;
+
 impl DryingParams {
-    /// 0 < REW < TEW ≤ the bucket's capacity, δ and D_v positive.
+    /// 0 < REW, REW + [`MIN_FALLING`] ≤ TEW ≤ the bucket's capacity, δ and D_v positive.
     pub fn check(&self, capacity: f64) -> Result<(), String> {
         let ok = self.rew > 0.0
-            && self.tew > self.rew
+            && self.tew - self.rew >= MIN_FALLING
             && self.tew <= capacity
             && self.depth > 0.0
             && self.diffusivity > 0.0
@@ -78,8 +82,8 @@ impl DryingParams {
             Ok(())
         } else {
             Err(
-                "[surface.land] drying_layer needs 0 < readily_evaporable < evaporable_water <= \
-                 bucket_capacity and positive dry_layer and vapour_diffusivity"
+                "[surface.land] drying_layer needs 0 < readily_evaporable, evaporable_water at \
+                 least 3 kg/m2 above it and not above bucket_capacity, and positive dry_layer and vapour_diffusivity"
                     .into(),
             )
         }
@@ -172,6 +176,7 @@ impl BareTile {
     pub fn bare_beta(&self, x: &Exchange, ts: f64) -> (f64, f64) {
         let qs = x.cond.qsat(x.planet, ts, x.ps);
         let k = self.params.wetness(self.top);
+        // wet ground holds at least TEW − REW, more than a step can take (`check`)
         if self.dew || k >= 1.0 {
             return (1.0, 0.0);
         }

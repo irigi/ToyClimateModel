@@ -115,6 +115,15 @@ pub fn resolve(cfg: &mut Config, config_path: &Path, data_root: Option<&Path>) -
             p,
         ));
     }
+    if let Some(toml::Value::String(p)) = sc.bare_fraction.as_mut() {
+        slots.push((
+            Input {
+                key: "bare_fraction",
+                folder: false,
+            },
+            p,
+        ));
+    }
     if let Some(p) = sc
         .wind_ocean
         .as_mut()
@@ -200,6 +209,16 @@ mod tests {
         // without the data root the heightmap is missing too
         let mut cfg = Config::from_file(&path).unwrap();
         assert_eq!(resolve(&mut cfg, &path, None).len(), 2);
+        // a map of the bare ground is looked up in the same way, a number is left alone
+        cfg.surface.as_mut().unwrap().bare_fraction = Some("reference/h.npy".into());
+        assert_eq!(resolve(&mut cfg, &path, Some(&data)).len(), 1);
+        let b = cfg.surface.as_ref().unwrap().bare_fraction.clone().unwrap();
+        assert_eq!(
+            PathBuf::from(b.as_str().unwrap()),
+            data.join("reference/h.npy")
+        );
+        cfg.surface.as_mut().unwrap().bare_fraction = Some(1.0.into());
+        assert_eq!(resolve(&mut cfg, &path, Some(&data)).len(), 1);
         let _ = std::fs::remove_dir_all(&tmp);
     }
 }
