@@ -12764,6 +12764,7 @@ The clouds of these showers blink on and off with them. How the clouds would loo
 - *Read after the result, no verdict:* the two are still linked. With the trigger on, the mixing too runs in one-step pulses counted in steps (flux 4.32 at 15 min, 2.15 at 7.5 min, one pulse in the judged hours); with both changed it runs steadily.
 - *Cost in the column:* trigger off fills S2 with convective cloud for good (sunlight −105, longwave −26 W m⁻²), since the cloud numbers were tuned with the cloud there one step in sixteen; the mixing dries the lowest 400 m further. The Hadley collapse of 22 November was seen with the mixing on and the trigger not yet built, so it belongs to the pair; the mixing with the trigger has never run in 3-D.
 - No repair, no proposal now: first the year at 7.5 min, with the exits counted on the globe.
+- *Advisor, for after that year (advice; any repair is the owner's to order):* one at a time, column first. (1) The trigger's strength as in its source (zero at the threshold) for the on/off switch; judged on convergence with the time step, rain statistics and budgets, not on Earth's radiation, since frequent convection needs the convective cloud tuned anew. (2) Slingo's 3 h mean only if the cloud still blinks. (3) The non-raining mixing last, with a rule of its own and a 3-D check.
 
 ## Open questions for the owner
 
