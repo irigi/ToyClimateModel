@@ -1455,3 +1455,12 @@ The four rows missed in the judging of round 5: down rms 4.63 -> **1.61** (limit
 | **line by line itself** | **8.35** / 5.73 | 5.83 / 5.79 | 0 | 0 |
 
 **The line-by-line code itself misses criterion 2 (8.35 of 8, OLR).** No form that agrees with line by line can be expected to pass it. The new form misses it also without the 12, by 0.06 without CH4 and N2O and not with them (RRTMG has both gases); so the case "missed only through the 12" is not clean and goes to the owner as it is.
+
+**RRTMG in the hot, wet columns: the cause is shown** (`tools/lbl_columns2.py cause`; OLR, W m-2; same column with and without the vapour above 95.6 hPa):
+
+| P3 column (310 K, 0.3 bar, 400 ppm) | that vapour lowers OLR: line by line / RRTMG | RRTMG - line by line with it | without it |
+|---|---|---|---|
+| 116 (humidity 75 %) | 91.5 / 52.2 | **+30.0** | -9.3 |
+| 122 (humidity 100 %) | 102.2 / 54.7 | **+39.5** | -8.0 |
+
+So the 34 W m-2 come from the vapour above 95.6 hPa, where RRTMG changes to its tables for the upper atmosphere: it sees little more than half of its effect. RRTMG is there outside what it was made for; it cannot judge these 12 columns.
