@@ -1,5 +1,5 @@
 {
- "result": "MISSED: 16 of 137 rows, 6 count neither way",
+ "result": "MISSED: 16 of 139 rows, 6 count neither way",
  "rows": [
   [
    "G1 all",
@@ -891,6 +891,24 @@
    "7.000",
    true,
    10
+  ],
+  [
+   "G3, 40 columns",
+   "1 addition: between",
+   "between OLR rms",
+   2.449505304791885,
+   "4.000",
+   true,
+   7
+  ],
+  [
+   "G3, 40 columns",
+   "1 addition: between",
+   "between down rms",
+   4.981634667891883,
+   "6.000",
+   true,
+   7
   ],
   [
    "G3, 40 columns",

@@ -19,6 +19,7 @@ from lw_strengths import kappa, own, ranked
 SHARES = (0.002, 0.005, 0.01, 0.02, 0.05, 0.1, 0.2)
 LEVELS = np.array([0.0, 0.5, 1, 2, 5, 10, 20, 50]) * 100  # Pa
 AMOUNTS_Q, T0, G = (3e-6, 3e-5, 3e-4), 230.0, 9.81
+PRESENT = "lw_fewband_round3.json"
 LP, TT = np.linspace(np.log(0.1e2), np.log(3000e2), 19), np.linspace(150.0, 320.0, 11)  # the grid of the CO2 table
 
 
@@ -188,7 +189,7 @@ def gate_rows(path):
     y, Q = j.load(cols, ref / "fitfull", "fit", only=True)
     assert len(y["ts"]) == 40
     rows = j.run(new, j.Today(), y, Q, (root / "columns/limit.npz", ref))
-    want = lambda r: r["own"] and r["part"].startswith(("1 dry", "2 ", "3 "))
+    want = lambda r: r["own"] and r["part"].startswith(("1 dry", "1 addition", "2 ", "3 "))
     take(rows, "G3, 40 columns", want)
     none = y["q"].max(1) == 0
     parts = [j.run(new, j.Today(), {k: v[a] for k, v in y.items()}, {k: v[a] for k, v in Q.items()}) for a in (none, ~none)]
@@ -219,7 +220,8 @@ def decide(rows, split):
     out, trace = [], []
     for r in rows:
         a, b = split.get((r[0], plain(r[2])), (None, None))
-        if r[5] is False and a and (not b or b[1] is True):
+        only = a and not b and a[2] == r[6]  # every column of the row is without vapour
+        if r[5] is False and a and a[1] is False and np.isfinite([r[3], a[0]]).all() and (only or (b and b[1] is True)):
             r = (*r[:5], None, r[6])
         out.append(r)
         if a and b and r[1].startswith("1 dry"):
@@ -235,11 +237,14 @@ def result(rows):
 
 
 def gate(paths):
-    all_ = [gate_rows(p) for p in paths.split(",")]
+    paths = paths.split(",")
+    if pathlib.Path(paths[0]).name != PRESENT:  # the present form is always the first column and the base of the equality test
+        paths.insert(0, str(HERE / PRESENT))
+    all_ = [gate_rows(p) for p in paths]
     key = lambda r: (r[0], r[1] if "part 4" not in r[1] else "", r[2].split(" (today")[0].split(" (|today")[0])
     assert all([key(r) for r in a[0]] == [key(r) for r in all_[0][0]] for a in all_), "the rows differ between the forms"
     for _, _, h in all_[1:]:  # columns without vapour: equal to the first form (give the present form first), or the tool is wrong
-        d = max(float(np.max(np.abs(h["F"][c][h["zero"]] - all_[0][2]["F"][c][h["zero"]]))) for c in h["F"])
+        d = float(np.max(np.abs(np.stack([h["F"][c][h["zero"]] - all_[0][2]["F"][c][h["zero"]] for c in h["F"]]))))  # NaN stays NaN and fails
         assert d < 1e-9, f"TOOL FAULT, stop: a column without vapour changed by {d:.2e} W m-2"
         print(f"columns without vapour ({len(h['zero'])}): fluxes equal to the first form's, largest difference {d:.1e} W m-2")
     if len(all_) > 1:
@@ -305,6 +310,9 @@ def selftest():
     assert [x[5] for x in a] == [False, False]
     assert [x[5] for x in decide(k(True), sp((1.0, True, 57), (13.0, False, 3)))] == [True, False]
     assert [x[5] for x in decide(k(False), sp((30.9, False, 57), (5.2, None, 3)))] == [False, None]
+    assert [x[5] for x in decide(k(False), sp((np.nan, False, 57), (5.2, True, 3)))] == [False, True]  # no number: a miss
+    assert [x[5] for x in decide(k(False, "4 cooling"), sp((30.9, False, 57), None))] == [False]  # 3 columns with vapour, but no row for them
+    assert [x[5] for x in decide(k(False, "4 cooling"), sp((30.9, False, 60), None))] == [None]
     assert [x[5] for x in decide(k(False, "4 cooling"), sp(None, (13.0, False, 3)))] == [False]
     rng = np.random.default_rng(5)
     # the steps of the transmission: one gray absorption, by hand

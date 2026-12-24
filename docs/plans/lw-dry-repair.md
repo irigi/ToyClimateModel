@@ -1063,6 +1063,7 @@ Cannot be judged: "dry, down, mean" (60 columns; again on 10), the flux to the g
 4. **The judging itself is untouched:** there every row counts as written.
 
 **Present form under this rule: 16 of 137 rows missed, all in part 4** (16 rows more than above: the trace columns). 6 count neither way: "dry, down, largest" (+30.9 from column 73, zero vapour; over the 3 trace columns 5.2, met) and five the reference cannot judge.
+*Two rows added before the first number of the new form:* "between, OLR and down, rms" also over the 7 *between* columns with all variants (139 rows in all).
 **No row of G3 is missed because of a column with vapour.** Close to its limit: dry, down, mean over the 3 trace columns −2.99 of 3 (cannot be judged).
 
 **A group with few columns.** Above 120 mg/kg there are 5 columns, all at 0.3 bar: 60 layers above 50 hPa, 15 of them above 5 hPa. No allowance: one row missed there is a missed gate, even through a single column. The rows are also printed with each of the five left out in turn, so that the report can say whether one column does it; this changes no verdict.
