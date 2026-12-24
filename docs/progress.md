@@ -11845,7 +11845,41 @@ one uses two kinds of satellites where both work, and lets the model be off by n
 by a factor of 2 fails there. This covers 16 % of the tropical sea and two thirds of the Southern Ocean belt. Where it
 rains, and for ice, only wide bounds are possible.
 
+## 2026-12-24 (radiation-interval) — Radiation less often than every step: what the key does, proposal and test (question 243b; plan only)
+
+Plan, sources and pass rule: [radiation-interval.md](plans/radiation-interval.md). Nothing built, no model run, no default, criterion, SPEC.md or `docs/tuning.md` change.
+
+**Read in the code.** `[radiation] interval` holds the longwave between calls and scales the shortwave with the present sunlight. The ground's own emission already follows the present ground temperature at every
+step, and energy closes in every step. Missing: (1) the slant of the sunbeam is that of the start of the interval; (2) the air neither absorbs the ground's extra emission nor sends more back; (3) clouds are one moment's sample;
+(4) the interval is in Earth hours; (5) the shortwave is also solved in the dark. The key was never run in 3-D.
+**Coding error, column model only, reported and not repaired:** with an interval that is no multiple of the step, calls are missed (`held.rs`, `is_call`: `time − dt/2` is right for the 3-D leapfrog only). No case is affected.
+
+**Computed** (by hand arithmetic and from the saved gate year, no model run):
+- Slant at the start of the interval, calls every 15° of sun travel, beam only: up to −56 W m⁻² in the worst local hour, mornings −14, afternoons +9 (optical depth 0.3). With the mean over the sunlit steps ahead: −4, −1, −1.
+- The ground's emission in the Sahara changes by 10 W m⁻² in one hour on average (99 %: 32), 20 in two, 29 in three.
+- Chance error between single years of the gate, for the limits: global fluxes 0.2–0.3 W m⁻², daily maximum at single stations 0.02–1.0 K.
+
+**Cost: the factor 2.7 of the longwave plan starts from an old step** (49 ms, before the costly shortwave became the default on 18 December). Against today's step, about 78 ms, it is about × 1.6–2.1 (estimate). Calls every 4th step
+would bring the new form to about 57–68 ms. To be measured on a quiet machine; the plan says how. The gate and coupled cases also carry a diagnostic (`cre_split`) that solves the cloudy radiation twice.
+
+**Proposed:** extend the key: `every = N` steps with a limit on the sun's travel (15°), the slant from the sunlit steps ahead, and the ground's and air's changed emission followed at every step without a fitted number. About 165 lines.
+**Test:** columns (24, 6 and 3 h days, locked planet with moving clouds, false oscillation), then 3-D: Earth T21, a locked planet, a 6 h day, Earth T42; about 30 h at 4 threads, longest run 4.5 h. Limits, pass / fail / undecided fixed.
+
+**State.** Measured: only what "Computed" lists. Expected: the costs, the hours, the size. Not done: any code, run or timing. Not opened: the CAM5 technical note, Manners et al. (2009), Morcrette (2000). Questions 270–274.
+
+**In plain words.** The model works out sunlight and heat radiation every 15 minutes, and that is its most expensive part. It can already do so less often, but then it treats the morning sun as too low and the afternoon sun as too
+high. Better models correct for this. I propose the same correction, plus one so that the air feels a hot or cold ground at once. Whether the result is as good as working it out every time is tested on Earth, on a planet that always
+shows one face to its star, and on one with a 6-hour day, with limits written down now. If it passes, long runs could become affordable even with the new heat-radiation formula.
+
 ## Open questions for the owner
+
+**Radiation less often than every step (2026-12-24, `radiation-interval`; plan `docs/plans/radiation-interval.md`; answers to 243b):**
+- **270. Build the extended key (off by default, about 165 lines)?** The other choices: test the key as it is (it skews mornings and afternoons), or leave radiation at every step. *Recommended: build the extension, columns first.*
+- **271. Tie the interval to model steps and to the sun's travel (at most 15°), not to hours?** On Earth at 15-minute steps that is one hour; with a 6 h day it is every step. SPEC.md already says `every = N`; the code says `interval`.
+  *Recommended: yes; the old key stays readable.* A line in SPEC.md would need the owner, only after a pass.
+- **272. Are the limits accepted as written (plan, section 4), and may the runs take about 30 h at 4 threads?** Several limits are my own choice and marked so. *Recommended: yes, columns first; the 3-D runs only after a second go.*
+- **273. Turn the diagnostic `cre_split` off in long coupled runs?** It changes no climate and solves the cloudy radiation a second time. *Recommended: yes, for new long runs; gates keep it.*
+- **274. Correct the cost statement in the longwave plan (× 2.7) now, or after the measurement on a quiet machine?** *Recommended: name both base steps now, the final number after the measurement.*
 
 **Cloud-water limit, blind proposal (2026-12-24, `cloud-water-limit`; plan `docs/plans/cloud-water-limit.md`):**
 - **259. Adopt E4n as the cloud-water limit?** The old E4 would stay in `docs/tuning.md` for the record.

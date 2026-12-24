@@ -1,0 +1,204 @@
+# Radiation less often than every step: what the model can do, and a test fixed beforehand (question 243b)
+
+Stage 1, plan only. Written 2026-12-24 on branch `radiation-interval`, **before anything was built, changed or run**. No default, criterion,
+SPEC.md or `docs/tuning.md` change is asked for. The line is on **today's** radiation scheme; it does not touch the longwave repair.
+Marks: **[read]** in the code or a source, **[computed]** from saved output or by hand arithmetic, **[estimate]** not measured, **[ours]** my choice.
+
+## 1. What the key does today (`[radiation] interval`, `physics/radiation/held.rs`) [read]
+
+| question | answer |
+|---|---|
+| When is the radiation computed? | In the first physics step after ⌊t / interval⌋ changes, for all columns at once. Else held numbers are used. Only `semigray` (two-stream) knows the key; the gray scheme refuses it. |
+| What is held, longwave | Flux difference across each layer (W m⁻², so energy closes when the layer's mass changes), downward flux at the ground, outgoing flux, the emission the call saw. |
+| What is held, shortwave | The same **per unit of incoming sunlight**, times the present incoming sunlight at every step. |
+| Sun's angle | The **amount** of light follows the sun at every step. The **slant** of the beam stays that of the moment of the call, not below cos z = 0.05. |
+| Ground's own emission | **Already follows the present ground temperature at every step**, also in the implicit surface solve. But the extra emission goes straight to space: the air never feels it, and the downward flux does not answer. |
+| Reflectivity of the ground | Present value; the difference goes to space. |
+| Clouds | Those of the step before the call, frozen until the next call. |
+| Energy | Closes by construction in every step; unit test to 1e-6 W m⁻² (3 h, 1 h interval). The held block is in the restart. |
+
+**So the usual worry (nights lag because the ground's emission is frozen) does not apply to our key.** Hogan & Bozzo (2015) tested exactly our form as their
+"simple longwave" (Met Office at the time): better than holding everything, but clearly worse than their full form (their Figs. 7 and 8).
+
+**Use so far.** One archived case (`t21_check_rad1h.toml`), never run; no active case. "Untested in 3-D" (P5.md, step 2). Only the unit test exists.
+
+### What is missing or wrong
+1. **The slant of the beam is taken at the start of the interval.** Morning light is treated as too slanted, afternoon light as too steep. Beam only, equator, equinox, no
+   scattering, 15-minute steps, all longitudes [computed]:
+
+   | calls every | optical depth | slant at the call: worst local hour / morning / afternoon / day | slant averaged over the sunlit steps ahead |
+   |---|---|---|---|
+   | 4 steps (15° of sun travel) | 0.05 | −31 / −6.5 / +3.2 / −1.7 W m⁻² | −2.3 / −0.4 / −0.4 / −0.4 |
+   | 4 steps | 0.3 | **−56** / −13.7 / +9.4 / −2.1 | −4.4 / −1.0 / −1.0 / −1.0 |
+   | 4 steps | 1.0 | −36 / −10.2 / +8.4 / −0.9 | −2.7 / −0.7 / −0.7 / −0.7 |
+   | 2 steps (7.5°) | 0.3 | −16 / −4.2 / +3.6 / −0.3 | −0.9 / −0.2 / −0.2 / −0.2 |
+
+   An upper bound: scattered light softens it. What misses the ground is partly absorbed too high up: Hogan & Hirahara (2016) found 3.4 K too warm at 10 hPa with 3 h.
+2. **Air above a fast-changing ground** neither absorbs its extra emission nor sends more back. On the gate Earth (saved hourly year 7) the emission changes by 10 W m⁻² in one hour
+   on average in the Sahara (99 %: 32), 20 in two hours, 29 in three; the downward flux by 2 to 7 [computed].
+3. **Clouds are a sample, not a mean.** Tropical land: convective rain 1.7 mm/day, mean change from one hour to the next 3.1 mm/day [computed]: the clouds that go with it flicker, and the
+   radiation holds one moment's clouds. The time lag can also drive false oscillations (section 2).
+4. **The interval is in Earth hours** and knows nothing of the planet's day or the model step. "1h" is 15° of sun on Earth, 60° on a planet with a 6 h day. SPEC.md §9.4.1 describes
+   `every = N` steps instead; code and SPEC.md differ.
+5. **Night is not skipped.** A call solves the shortwave with a unit beam in every column, also in the dark, where the normal path skips it. With today's costly shortwave this eats
+   much of the gain (section 5).
+6. **Small coding error, single-column model only** (reported, not repaired): `is_call` takes "one step ago" as `time − dt/2`, right for the 3-D leapfrog and wrong in the
+   column model, whose `dt` is the whole step. If the interval is not a multiple of the step, calls are missed (step 900 s, interval 1000 s: none at 1800 s). No case is affected.
+7. Its comment cites ECMWF Memo 9930 as Hogan & Bozzo; that file is Hogan & Hirahara. The comment names an older IFS version.
+
+**By situation.** Hot days: ground emission right, air above lags, morning/afternoon light skewed. Nights: ground right, downward flux from the air frozen. Terminator of a locked planet: the sun
+stands still, so slant and amount are exact; only clouds and air lag. Fast rotators: wrong by any amount, because nothing ties the interval to the day.
+
+## 2. Sources
+
+**Opened and read.**
+- **IFS Documentation Cy49r1, Part IV, sections 2.4 and 2.6.** Radiation hourly by default. Shortwave per unit light × present light; the slant is the mean over the sunlit part of the radiation
+  interval; a further correction of the direct beam (Manners et al. 2009). Longwave: ground emission from the present skin temperature, its effect in the air by the held profile ∂F↑/∂F↑(ground); downward change = 0.2 × upward change.
+- **Hogan & Bozzo (2015)**, doi:10.1002/2015MS000455. With 3 h, net longwave at a desert ground was off by up to nearly 100 W m⁻², with their update "typically no more than 10"; skin 1–2 K too cold at night before. The factor 0.2 is
+  **fitted** to their Earth forecasts (0 and 0.4 were worse, but better than none). The update costs 2 % of the radiation.
+- **Hogan & Hirahara (2016)**, doi:10.1002/2015GL066868. 3 h: stratosphere 3–5 K too warm, false pattern with 8 waves around the tropics of 1.6 W m⁻² at the top. "This problem disappears if the radiation scheme is called every
+  1 h or shorter", or largely with the sunlit mean (left: < 0.5 K in much of the stratosphere, 0.7 W m⁻² absorption).
+- **Pauluis & Emanuel (2004)**, Mon. Wea. Rev. 132, 673. The delay can drive a false oscillation. Damped system: unstable at intervals above 2 / b (b: radiative damping rate) or about half a natural
+  period. With wind: interval < Δx / U. Their column was stable up to 4 h, but their 2-D model showed a false rain oscillation already at 30 min, about 20 % of the mean rain at 2 h. "While single-column tests can be indicative, they do not ensure the stability of a GCM." They warn against averaging the clouds: it adds delay.
+- **CAM source code** (`radiation.F90`, ESCOMP/CAM, Apache 2.0; the parts on calls): `iradsw`, `iradlw` count steps (or hours); heating is held as Q·Δp for energy; option to average the sun's angle over the interval.
+- **THAI, Turbet et al. (2022)**, Table 3: locked planet TRAPPIST-1e: three models call radiation every 1 h, one every 15 / 7.5 min. No test of the interval is reported there. **Amundsen et al. (2016)**: hot Jupiter, every 5th step (150 s) after trying 1 to 10.
+
+**Not opened:** the CAM5 technical note (server gives a web page), Manners et al. (2009, doi:10.1002/qj.385) and Morcrette (2000); used only as quoted above. I found no published test of the
+interval for terminator clouds. No GPL code was opened.
+
+## 3. Proposal: extend, in one key, general for any planet
+
+The key as it is should not be used for climate runs: fault 1 alone skews mornings and afternoons at 15°. Proposed (names open, question 270), off by default, off = bitwise as today:
+
+```toml
+[radiation]
+every = 4              # physics steps between full calls; 1 = as today (the form SPEC.md already has)
+max_sun_angle = 15.0   # the sun may move at most this many degrees between calls; shortens `every` where needed
+```
+
+**Interval.** N = max(1, min(`every`, ⌊`max_sun_angle` · solar day / 360° / Δt⌋)) steps, printed at the start. No Earth hour in it.
+- 15° is where the published problem disappears (1 h on Earth). Earth T42 (15 min): N ≤ 4. A 6 h day at 15 min: N = 1, so the key does nothing there, which is right.
+- No day (locked planet) or daily-mean sun: only `every` counts. Why steps suit it: Pauluis & Emanuel's Δx/U and the model's own step limit are the same thing. With Δx = πa/M, N < π / C, C the
+  spectral Courant number of the wind that carries the clouds. At C = 0.76 (coupled Earth, jet at the top) N < 4.1; with their safety factor 2, N ≤ 2. So **N = 4 lies inside the limit without the safety factor, and N = 2 with it.** Larger N is not proposed.
+- Guard: a warning when N·Δt exceeds 1 / b_k in any layer (half of 2 / b), b_k = the layer's emission change per kelvin / its heat capacity. This concerns thin or hot air.
+
+**Three additions to the physics**
+1. *Slant:* the call uses the mean cos z over the **sunlit** steps ahead of it, from the orbit itself (any orbit). All dark: no shortwave solve (repairs fault 5).
+2. *Longwave, ground:* the call also stores which share of the ground's emission reaches each level (from the solver's own transmissions, clouds included). Extra emission then heats the layers that absorb it; the rest goes to space.
+3. *Longwave, air:* instead of ECMWF's fitted 0.2, the call stores for each layer how much its emission to the **ground** and to **space** changes per kelvin. Each step uses the layer's real temperature change since the call: ground and space get it, the layer
+   pays for it. No fitted number; in thin dry air it becomes small by itself. Exchange between layers stays held.
+
+Energy closes exactly in all three. *Check by hand:* extra emission E, share D₀ to space; layer change ΔT_k with J_k to the ground, K_k to space: air gains (1−D₀)E − Σ(J+K)ΔT, ground ΣJΔT − E, top −D₀E − ΣKΔT; the first two add up to the third.
+
+**Not repaired:** clouds and vapour stay frozen between calls; exchange between layers; the direct-beam correction of Manners et al. The present flux of the ground-reflectivity change stays as it is.
+**Size** [estimate]: about 165 lines (solver 35, held block 90, sun and step count 40) and 150 lines of tests; memory +4 numbers per layer and column.
+**Numbers from Earth data in it:** none. 15° and N are numerical choices from the sources above.
+
+## 4. The test, limits fixed beforehand
+
+**Judged:** two settings, N at 15° and N at 7.5° (on Earth at 15-minute steps N = 4 and 2). **Reference: the same build with N = 1.** Today's key as it is (`interval = "1h"`) runs along in the columns only, as information.
+**Which one is offered:** the largest N that passes. Never the one with the nicer climate; no comparison with observations is made.
+**What was known when the limits were set:** all numbers of sections 1 and 5 and table 4.2. Nothing of the extended key exists.
+
+### 4.1 Verdict for each row
+- d = difference to the reference, e = its chance error, L = limit. **Pass:** |d| + 2e ≤ L. **Fail:** |d| − 2e > L. **Undecided:** else.
+- Columns have no chance error; there e is the reference's own time-step error: half the difference between the reference at Δt and at Δt/2 (in the reference N = 1 in both). Where 2e > L the row "cannot be judged" and counts neither way.
+- 3-D: e from blocks: the standard deviation of the block differences / √blocks. **A twin** of the reference (start changed by 1e-6 K) is read by the same rule. A row in which the twin fails is "cannot be judged".
+- **Whole:** *pass* = every core row passes or cannot be judged, and at most a quarter of the core rows of each world cannot be judged. *Fail* = any core row fails. *Undecided* = else.
+- Undecided 3-D rows: the same runs are continued **once** to twice the length; then final. "Undecided" is not a pass; the owner decides. A failed N is not repaired and retried; the smaller N is what is left.
+- With 2e about one row in twenty misleads by chance. A single 3-D failure with |d| − 2e < 0.2 L is called "narrow" and also continued once.
+
+### 4.2 Chance error known from saved runs (gate Earth T42, years 2–6; prescribed sea) [computed]
+Standard deviation between single years: absorbed sunlight 0.31, outgoing longwave 0.18, sunlight at the ground 0.26, longwave at the ground down / up 0.25 / 0.26, latent 0.25, sensible 0.19 W m⁻²; clouds 0.002.
+Mean daily maximum / minimum at single stations: Sahara 0.55 / 0.58 K, Prague 0.47 / 0.52, Delhi 0.97 / 0.46. **Single places are useless as rows** within a few years; hence area means. First harmonic of convective rain over tropical land: 0.37 mm/day, peak at 4.5 h local (one year; chance error 0.045); of all rain over
+tropical sea 0.36 (0.021). Waves around the tropics (15° S–15° N, one year), number 24: sunlight at the ground 0.65, absorbed sunlight 0.14, outgoing longwave 0.31 W m⁻².
+
+### 4.3 Columns (seconds each; first, in this order; a failure here stops that N)
+Each 30 days, last 10 judged; day lengths 24, 6 and 3 h with steps chosen so that N = 4 is 15° and N = 2 is 7.5°.
+
+| | column | why |
+|---|---|---|
+| C1 | dry land, clear, 20° N (`dry_land_diurnal`, but two-stream radiation), 24 h day | hot day, cold night |
+| C2 | the same with vapour and the diagnostic clouds, wet soil | damp air sends more back |
+| C3 | C1 with a 6 h day; with a 3 h day | is the sun's angle the right measure? |
+| C4 | locked, fixed cos z = 0.02, 0.05, 0.1, 0.3; dry N₂ + CO₂ at 1 and at 0.1 bar | terminator; thin air |
+| C5 | night ground under a cloud that comes and goes: 3, 6, 12 h periods and at random (seed fixed) with mean life 1 and 3 h; the same at cos z = 0.1 | moving clouds; prescribed clouds need test code (about 80 lines), no change to the model |
+| C6 | radiative–convective column over sea, 100 days, 8 slightly different starts | false oscillation |
+| C7 | C1 with ground reflectivity changing (snow melt) and the unit test extended | energy |
+
+| row | limit | reason |
+|---|---|---|
+| energy, each step | 1e-6 W m⁻² (radiation alone); whole column no worse than the reference | SPEC.md §9.4.1, test 1 |
+| daily maximum and minimum, ground and lowest layer (C1–C3) | 0.5 K | half the smaller error (1–2 K) that the published update was made to cure |
+| net longwave at the ground, mean of each 1/24 of the day (C1–C3) | 10 W m⁻² | Hogan & Bozzo: "typically no more than 10" |
+| net sunlight at the ground, the same | 10 W m⁻² | the same figure [ours]; section 1 gives −4 for the beam, −56 without the repair |
+| daily mean net sunlight at the ground | 1.5 W m⁻² | their tropical bias at 3 h with the sunlit mean, 1.49 |
+| temperature of any layer, mean (C1–C4) | 0.5 K | Hogan & Hirahara, what they accept |
+| C4, C5: mean ground temperature; mean net longwave | 0.5 K; 1 W m⁻² | as above; C5 random clouds: chance error from 8 seeds |
+| C6: standard deviation of 3-hourly rain, ratio to the reference | 0.8–1.25 | false rain oscillations were 20 % at 2 h; must stay below. Chance error from the 8 starts |
+| C6: no growth: last 50 days against the 50 before, the same ratio | 0.8–1.25 | the same |
+
+C4 at 0.1 bar also tests the guard: it must warn before the column oscillates.
+
+### 4.4 3-D runs (only for N that pass the columns; one after the other)
+Two things are easy to get wrong: (1) **our climatologies sample every 6 h, always on a call step**, where the held radiation is exact. All means here are taken **at every step** (`every` = Δt), the hourly rows from every step as well. (2) with even N the calls fall always on the same half of the leapfrog; row 9 looks for that.
+
+| world | case | runs | length each | threads | hours each [estimate] |
+|---|---|---|---|---|---|
+| E21 Earth | T21 gate (`t21_gate_a_both` with the frozen cloud numbers), Δt 15 min | reference, twin, N = 4, N = 2 | 1 month + 5 years | 4 | 3.5, 3.5, 2.5, 3 |
+| L locked | THAI Hab 1 (`q46/hab1_keys_both`), from its saved end | reference, twin, N = 4, N = 2 | 1464 days (first 244 dropped, 20 blocks of 61) | 4 | 1, 1, 0.7, 0.8 |
+| F fast | T21, 6 h day, land and sea of `testworld`, two-stream, clouds; Δt 5 min: 15° = 3 steps, 7.5° = 1 step, so only N = 3 | reference, twin, N = 3 | 60 + 300 days | 4 | 2, 2, 1.5 |
+| E42 Earth | T42 gate, from its saved restart, `cre_split` off in all | reference and the chosen N | 1 month + 2 years | 4 | 4.5, 3 |
+
+**Total about 30 h of machine time at 4 threads; the longest run about 4.5 h.** If the 15° setting fails early, about 5 h less. Based on 30 min per T21 year and 2 h per T42 year at 4 threads on the shared machine, from older records; the first run of each world corrects them.
+Blocks: E21 the 5 years for global rows, 60 months for the daily-cycle rows (difference month against month); E42 the 24 months; F 10 × 30 days.
+
+| | core row | worlds | limit | reason |
+|---|---|---|---|---|
+| 1 | energy of the air; heat residual of the system | all | 0.5 W m⁻² (P5); difference to the reference 0.1 | existing criterion; 0.1 [ours] |
+| 2 | global absorbed sunlight, outgoing longwave, net sunlight and net longwave at the ground | all | 1 W m⁻² | published biases at 3 h, 0.4–1.1; more would be a bad scheme |
+| 3 | land mean (E: 60° S–60° N; F: all) of the daily maximum and minimum of the 2 m and ground temperature | E, F | 0.5 K | as in 4.3 |
+| 4 | the same land, by local hour (24 bins): net sunlight, net longwave, latent + sensible heat | E, F | 10 W m⁻² in every bin | as in 4.3 |
+| 5 | first harmonic of convective rain over tropical land, and of all rain over tropical sea (20° S–20° N): length of the difference vector | E, F | 26 % of the reference's amplitude | = a shift of one hour in 24, the interval itself |
+| 6 | shortwave and longwave cloud effect; cloud cover | all | 1 W m⁻²; 0.01 | as row 2; 0.01 [ours], about 5 times the year-to-year spread |
+| 7 | false waves, 15° S–15° N: amplitude at the wave number of the calls (360° / angle; folded onto the grid where it is too fine), sunlight absorbed and at the ground | E, F | 0.5 W m⁻² | a third of the published 1.6 |
+| 8 | temperature of the zonal mean, each level, 30° bands | all | 0.5 K; from 50 hPa (or σ 0.05) up and below | as in 4.3 |
+| 9 | false oscillation: tropical (L: within 40° of the substellar point) standard deviation of 3-hourly rain; root mean square of the step-to-step zigzag of the lowest layer's temperature; ratios | all | 0.8–1.25 | as in 4.3 |
+| 10 | terminator belt (sun within 15° of the horizon, both sides apart): ground temperature, net longwave at the ground, cloud cover | L | 1 K; 2 W m⁻²; 0.02 | [ours]: twice the global limits; the four THAI models differ by many kelvin |
+| 11 | day side and night side: ground temperature | L | 1 K | [ours] |
+
+Information only: single stations, rain maps, jets, global temperature, ice, heat into the sea, and the climate change per CO₂ doubling, which is **not** tested here though Morcrette (2000) saw it change (as quoted by Hogan & Bozzo).
+E42 is judged by rows 1–4, 6–9 with the chance error from 24 months; it has no twin, the saved year-to-year numbers of 4.2 stand in for it.
+
+**What each result would mean.** *Pass:* the option may be offered with that N and angle, off by default, for long runs; the owner decides where. It says nothing about the new longwave form: with that form the columns C1–C6 are repeated.
+*Fail at both:* radiation stays at every step and coupled centuries need another way. *Undecided:* owner.
+
+## 5. Cost: today's numbers, and a clean measurement
+
+**The factor 2.7 of the longwave plan starts from an old step.** It uses 49.3 ms, measured on 10–11 December with the cheap shortwave. Since 18 December the default has the costly shortwave (22 bands). Idle, 8 threads, T42, 16 December: **97 ms**, radiation 79 % of the physics; afterwards the
+shortwave was made about 31 % faster, never measured idle in the model. The column timing gives about 1 µs per longwave term, and 44 µs (before the speed-up) for the shortwave of a cloudy day column.
+
+| [estimate], ms per T42 step, 8 threads | every step | N = 2 | N = 4 |
+|---|---|---|---|
+| today | 78 | 57 | 46 |
+| with 22 longwave terms at 2.3 ms each (column timing, scaled) | 122 (× 1.6) | 79 | 57 |
+| the same at 4.5 ms each (that plan's upper figure) | 164 (× 2.1) | 100 | 68 |
+| night not skipped, as the key is now: today | – | 78 | 57 |
+
+So the longwave repair would cost about × 1.6–2.1 of **today's** step, not × 2.7, and N = 4 would bring it below today's. With the key as it is, N = 2 would save nothing.
+**Also:** the gate and coupled cases carry `cre_split = true`, a diagnostic that solves the cloudy radiation a second time at every step. Turning it off in long runs changes no climate and costs nothing but that diagnostic.
+
+**Measurement (quiet machine, about 50 minutes).** No code change: `toyclim bench` prints ms per step and the share per scheme.
+1. Rules of question 29: no other process above 30 % of a core, 1-minute load below 1.0 twice, 30 s apart, before each try; 3 valid tries of 20 days at 8 threads, 2 of 1 day at 1 thread; T42 and T21; one frozen release binary; median and range.
+2. *Rest without radiation* = total − radiation share. *Shortwave* = T42 case minus the same case with `instellation = 0` and `allow_inconsistent = true` (the solver then
+   skips the shortwave; the runs are short, so the climate has little time to change; the shortwave's gas optics are still computed and stay in the rest). *Longwave per term* = case with the optional `lw_co2_strat` minus without, / number of added terms.
+   *`cre_split`* = on minus off.
+3. *Per call:* N = 1, 2, 4 fitted as step = rest + call / N; the update between calls = what is left over (expected a few per cent of a call).
+4. Check: rest + shortwave + longwave must give the total within 5 %; otherwise a timer around each half is put in (output only) and the parts are measured directly.
+5. Result: a table for today's and later the new longwave form; these are the numbers for the option's line in SPEC.md.
+
+## 6. Open, and what I am least sure of
+- Whether frozen clouds alone break rows 5, 6 or 9. Nothing in the proposal cures that; Pauluis & Emanuel saw trouble at 30 min in their model.
+- Row 5 over land may stay undecided even with 5 years.
+- The run hours: old records, shared machine. The fast world has never run with clouds and land at a 6 h day.
+- The costs: scaled from column timings.
