@@ -64,8 +64,9 @@ def n2_table(hitran=HITRAN):
 
 class Form:
     """Columns with everything that does not depend on the nine constants worked out once."""
-    def __new__(cls, ph=None, t=None, q=None, ts=None, g=None, strengths=None):
+    def __new__(cls, ph=None, t=None, q=None, ts=None, g=None, strengths=None, *a, **k):
         if cls is Form and "_full" in pathlib.Path(strengths or "").name:  # all vapour computed (plan, 10.23)
+            assert __name__ == "lw_fewband", "use this tool through its import, not as a script, with a computed-vapour file"
             from lw_vapour_full import Full
             return object.__new__(Full)
         return object.__new__(cls)

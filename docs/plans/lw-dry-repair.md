@@ -1365,3 +1365,19 @@ Old files and the old verdict stay. Known shifts (stored - direct, 10.22), OLR: 
 **What I expect, before any number.** Parts 1 and 3: met. Part 2: rms, 3-5, 5-10 clearly better than round 5; above 40 kg m-2 near the line, since diffusivity 1.66 and one-strength CO2 remain. Part 4 on the 104: open, more likely missed at 54 terms. Criterion 2 of P3: missed through the 12.
 
 **Time** (until the freeze is ready): see the progress entry; it rests on 170 s per `held` and 70-100 s per `earth` column and thread, measured in December's runs.
+
+**The hot corner with much CO2 in the new unseen columns** (2026-12-24, 23:45; from the inputs only, no scheme run, no flux looked at). Bounds unchanged, as fixed in 10.18 from practice columns: air at the ground above 300 K, more than 25 kg m-2 of CO2 at 1600 ppm.
+21 of the 240 judged `held` columns lie in it, **6 of them dry: 14, 19, 21, 22, 32, 47** (first set: 19, dry 30, 37, 43); none in `earth`.
+
+| unseen `held` | kind | pressure, bar | air at the ground, K | CO2 at 1600 ppm, kg m-2 |
+|---|---|---|---|---|
+| **14** | one temperature | 2.74 | 310 | **141** |
+| **19** | one temperature | 1.65 | 309 | **133** |
+| 21 | dry adiabat | 0.71 | 316 | 27 |
+| 22 | dry adiabat | 1.27 | 318 | 33 |
+| 32 | dry adiabat | 0.39 | 314 | 31 |
+| 47 | dry adiabat | 0.94 | 301 | 37 |
+| *practice 73, for comparison* | one temperature | 3.0 | 320 | 74: error down +30.9 of 12 W m-2 |
+
+**So part 1, "dry, down, largest", will very probably be missed in the judging, through columns 14 and 19, whatever the vapour does:** the CO2 part is frozen. The columns stay as drawn; no cure is sought in the CO2 part. Whether to judge with this known risk is decided by the owner before the opening.
+In the judging part 1 is printed with the corner, without it, and for the corner alone, as the last time; the verdict rests on all columns as written.

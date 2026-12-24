@@ -20,6 +20,7 @@ sys.path.insert(0, str(HERE))
 import earth_dry_lw as old
 from lw_fewband import CP, GROUPS, NAMES, SB, STRENGTHS, VAPOUR, Form, constants, cooling, exact_tests, forcing
 from lw_fewband import high_vapour as largest_above
+import lw_vapour_full  # the form with computed vapour: loaded here so that the check of the frozen files sees it
 
 FIRST = "(first lines of the verdict: from the freeze file; plan, 10.18)"
 AMOUNTS = (0, 200, 400, 800, 1600, 3200)
@@ -498,7 +499,7 @@ def trial(cols, full, limit, ref):
 
 
 # what the judging reads, all of it to be in the freeze file: paths in the repository, or full paths outside it
-TOOLS = ["tools/" + f for f in ("lw_judge.py", "lw_fewband.py", "lw_strengths.py", "lw_strengths3.json", "earth_dry_lw.py", "ben1_lbl.py", "lbl_columns.py", "lbl_ref.py", "lbl_dry.py", "calibrate_radiation.py",
+TOOLS = ["tools/" + f for f in ("lw_judge.py", "lw_fewband.py", "lw_vapour_full.py", "lw_strengths.py", "lw_strengths3.json", "earth_dry_lw.py", "ben1_lbl.py", "lbl_columns.py", "lbl_ref.py", "lbl_dry.py", "calibrate_radiation.py",
                                "ben1_columns.py", "ben1_budget.py", "restart_regrid.py")] + ["crates/toyclim-core/src/primitive/vertical.rs"]
 SITE = old.ROOT / ".rrtmg/lib/python3.12/site-packages"
 OUTSIDE = [str(old.BIN), *(str(SITE / f) for f in ("climlab_rrtmg/rrtmg_lw/_rrtmg_lw.cpython-312-x86_64-linux-gnu.so", "climlab/radiation/radiation.py", "climlab/radiation/rrtm/rrtmg_lw.py")),

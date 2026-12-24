@@ -195,6 +195,7 @@ def choose(tab, hitran, out):
     V, res = Vapour(tab, hitran), {}
     for kind in ("own", "mean"):
         res[kind] = [candidates(V, b, kind) for b in range(14)]
+        json.dump(res, open(str(out) + ".all", "w"), indent=1)
         for b, r in enumerate(res[kind]):
             print("%-4s %4d-%4d" % (kind, *BANDS[b]), " | ".join("%d: K %.4f e1 %.2f e2 %.2f cuts %s" % (m, x[0], x[2], x[3], x[1]) for m, x in r.items()), flush=True)
     lay = {}
@@ -256,6 +257,7 @@ def smooth(V, b, cuts, kind):
 
 def tabulate(tab, hitran, layout, total, out, part):
     i, n = map(int, part.split("/"))
+    pathlib.Path(f"{out}.{i}").unlink(missing_ok=True)
     V, L = Vapour(tab, hitran), json.load(open(layout))
     res = []
     order = sorted(range(14), key=lambda b: -(BANDS[b][1] - BANDS[b][0]) * (5 if b in INSIDE else 1))
@@ -269,12 +271,14 @@ def tabulate(tab, hitran, layout, total, out, part):
         for y, f, s, r in zip(res[-K[0].shape[2]:], F, S, R):
             y.update(emission=f, ln_self=s, ln_foreign=r)
         print("%d-%d, %d classes done" % (*BANDS[b], K[0].shape[2]), flush=True)
-        json.dump(res, open(f"{out}.{i}", "w"))
+        json.dump(dict(total=int(total), layout=L[total], kind=L["kind"], res=res), open(f"{out}.{i}", "w"))
 
 
 def join(out, n, const):
-    r = sum((json.load(open(f"{out}.{i}")) for i in range(int(n))), [])
-    r.sort(key=lambda x: (x["lo"], x["cls"]))
+    parts = [json.load(open(f"{out}.{i}")) for i in range(int(n))]
+    assert all({k: x[k] for k in ("total", "layout", "kind")} == {k: parts[0][k] for k in ("total", "layout", "kind")} for x in parts), "parts of different layouts"
+    r = sorted(sum((x["res"] for x in parts), []), key=lambda x: (x["lo"], x["cls"]))
+    assert len(r) == parts[0]["total"] and all(x["cuts"] == parts[0]["layout"][BANDS.index((x["lo"], x["hi"]))]["cuts"] for x in r), "not the layout"
     assert {(x["lo"], x["hi"]) for x in r} == set(BANDS)
     json.dump(json.load(open(HERE / STRENGTHS)) + r, open(out, "w"))
     json.dump(dict(note="docs/plans/lw-dry-repair.md, 10.23: no fitted constant; the nine numbers are not used", strengths=pathlib.Path(out).name, constants={k: 0.0 for k in NAMES}), open(const, "w"), indent=1)
