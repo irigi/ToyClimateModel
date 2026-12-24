@@ -484,7 +484,7 @@ The default line stays word for word. The option's text:
 >   (in one interval perhaps four) absorption strengths in the five intervals of the 15 µm band, computed from line-by-line spectra (scaling after Chou et al. 2001).
 >   Vapour, CO₂, N₂–N₂, and CH₄ and N₂O if given, each absorb only where they absorb; no constant without a named gas. Judged by
 >   `docs/plans/lw-dry-repair.md`, sections 4 and 10. **Stated limits:** fitted to the vapour description MT_CKD 4.3 (February 2024), a dated choice; no absorption by O₂ or
->   halocarbons; CO₂ warming at surface pressures above about 1.1 bar reported but not tested, for want of a trustworthy reference; cost per step: *[to be measured on a quiet machine]*.
+>   halocarbons; CO₂ warming tested up to 3 bar against our own reference only; above about 1.1 bar no independent check exists; cost per step: *[to be measured on a quiet machine]*.
 
 ### 10.5 Second rulings (coordinator, 2026-12-24, after the advisor), written before the numbers they concern
 - **Continuum (242b): decided.** The new form is fitted and judged against the line-by-line code with MT_CKD **4.3**. Today's scheme, in "no worse than today", against the
@@ -541,7 +541,7 @@ OLR and the flux to the ground move by at most 0.15 in these 19 columns (31 othe
 2. Beside it stands: above 1.1 bar the reference rests on an estimate scaled from 1 bar; no independent code checks it; the worst check column is at about 0.6, above the limit. Number of judged
    columns above 0.5: *[being computed, same ratio 0.86; entered before fit round 1]*.
 3. The reference with the new CO₂ parts holds for both schemes, today's too.
-4. In the draft for SPEC.md (10.4) the owner's sentence stays word for word until the owner says otherwise. **Possible new sentence beside it:** "CO₂ warming tested up to 3 bar against our own reference only;
+4. In the draft for SPEC.md (10.4) the owner's sentence stays word for word until the owner says otherwise. **(Done 2026-12-24: the owner took the new sentence, entry (46); 10.4 has it.)** **Possible new sentence beside it:** "CO₂ warming tested up to 3 bar against our own reference only;
    above about 1.1 bar no independent check exists."
 
 ### 10.7 The computed strengths, frozen (`tools/lw_strengths.py`, numbers in `tools/lw_strengths.json`)
@@ -714,4 +714,31 @@ So neither more classes nor a better law for pressure and temperature mends it: 
 
 **For the owner's decision:** the error is confined to the topmost layer(s) of the model. Three ways, none chosen here: (1) stop the form; (2) accept a stated miss of part 4 above 5 hPa: that **changes
 the owner's own rule** ("cooling of the high atmosphere"); (3) one more recipe, in which the classes are formed at low pressure as well: a third choice, and it was not ordered.
+
+### 10.11 Third and last recipe: a table of class strengths (owner's decision of 2026-12-24, entry "(46)", question 243c); written and committed before any of it was computed
+**There is no fourth attempt.** A miss ends the recipe changes, whatever nearly passes. The final verdict begins with: **"recipe chosen in three steps after seeing errors on the practice (`fit`) columns".**
+Nothing is fitted. `held` and `earth` are not compared with any new form. This departs from the plan's "no tables in pressure and temperature"; the owner knows.
+
+**Sources.** Lacis and Oinas (1991) and Fu and Liou (1992) **could not be opened** (no free copy; publisher and institute refuse). Opened instead: Mlawer et al. (1997, RRTM), which uses and cites the method, and Grossman and Grant
+(1993), which describe Lacis and Oinas. Both sort the absorption anew in each homogeneous layer; the class is the same share of the ranked wavenumbers everywhere. Mlawer et al. keep strengths for 59 pressures, equally
+spaced in ln p, and interpolate linearly in ln p and T. They also name our second recipe ("a single fixed mapping … for all atmospheric layers"): it has no correlation error, but a wider spread of absorption inside each class.
+*Difference:* they take the plain mean over a class; Lacis and Oinas, as cited there, weight by transmission, as our rule does. **Nothing contradicts the recipe.**
+
+**The recipe:**
+1. **Two candidates only:** the shares of r = 16 (30 terms) and r = 8 (36 terms), taken unchanged from `tools/lw_strengths2.json`. Order: strongest class first.
+2. **Table:** at each grid point the wavenumbers of the interval are ranked by their absorption **at that pressure and temperature**. The class is the same share of the ranking. Its strength κ is the value that reproduces its mean transmission at the path 1/κ (rule 4 of 10.9).
+3. **Grid.** Pressure: 10 points equally spaced in ln p, 0.1 hPa to 3000 hPa (factor 3.14, two per decade). Temperature: 150, 184, 218, 252, 286, 320 K.
+4. **Between points:** linear in ln p and in T for ln κ. **Outside:** the value at the edge (below 0.1 hPa the width no longer depends on pressure; above 3 bar and outside 150–320 K is outside the stated range).
+5. **Spectra:** CO₂ in N₂ (air widths), 0.0005 cm⁻¹, with coupling, pedestal and continuum: the reference's own tables, and the direct computation below their lowest pressure of 0.5 hPa.
+6. **Empty classes** cannot occur, since the shares are fixed; a class holds at least one wavenumber. **Opaque and transparent classes** get no special treatment. Absorption has the reference's floor against negative values.
+7. Outside 500–850 cm⁻¹: everything as frozen in 10.7.
+
+**Grid accuracy, settled before the gate and not by any flux:** the interpolated strength is compared with the direct one half-way between the points in p, in T and in both. If the largest error exceeds 10 %, the
+spacing of the direction that causes it is halved, once.
+
+**Tests before the gate:** values at the grid points equal the direct computation; the error between points; an interval with one gray absorption gives the exact answer; outside the grid the edge value. Then a code review, findings mended;
+then the strengths are committed; then the gate of 10.9 is read **once**, every row and number unchanged. The candidate with the fewest terms that meets **all** rows is taken. Pass or miss: stop and report.
+
+**The limitation, named:** the ranking assumes that a wavenumber keeps its rank from layer to layer (correlated absorption). Where lines of different kinds overlap, or widths change much, it does not.
+In 10.9 this cost ≤ 0.01 W m⁻² per interval in the forcing at the tropopause (exact ranking with every wavenumber its own class).
 
