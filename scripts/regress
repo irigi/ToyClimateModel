@@ -64,6 +64,10 @@ need_case() { # tree path side -> stop unless the tree has the case at that path
   fi
 }
 
+# the build directory in use, removed also when the script is stopped
+BUILD_DIR=""
+trap '[ -z "$BUILD_DIR" ] || rm -rf "$BUILD_DIR"' EXIT
+
 build_ref() { # sha binary-copy: worktree target/regress/src-<sha>, build in a new directory, copy the binary
   local sha=$1 src=$ROOT/target/regress/src-$1 tgt ok
   mkdir -p "$ROOT/target/regress"
@@ -71,10 +75,12 @@ build_ref() { # sha binary-copy: worktree target/regress/src-<sha>, build in a n
     git worktree add --detach "$src" "$sha" >/dev/null || exit 2
   fi
   tgt=$(mktemp -d "$ROOT/target/regress/build-$sha.XXXXXX") || exit 2
+  BUILD_DIR=$tgt
   echo "== building reference $sha"
   (cd "$src" && cargo build -q --release -p toyclim-headless --target-dir "$tgt") && cp "$tgt/release/toyclim" "$2"
   ok=$?
   rm -rf "$tgt" # made by the mktemp above, nobody else's
+  BUILD_DIR=""
   [ $ok = 0 ] || exit 2
   check_built "$2" "$sha" "$src" reference
 }
@@ -87,7 +93,7 @@ check_built() { # binary commit tree side -> stop unless the binary is that comm
   if [ $rc = 3 ] && [ "$4" = reference ]; then
     echo "   (no record of the source tree in this old or stripped build; it was built in a new, empty directory)"
   elif [ $rc != 0 ]; then
-    echo "the $4 binary $1 is not what it should be; nothing compared. A stale build directory: cargo clean -p toyclim-core -p toyclim-terrain"
+    echo "the $4 binary $1 is not what it should be; nothing compared. A stale build directory: cargo clean --release -p toyclim-core -p toyclim-terrain -p toyclim-headless"
     exit 2
   fi
 }
@@ -120,6 +126,7 @@ against() {
   # Snapshot the binaries so rebuilds during the run cannot mix builds.
   build_ref "$sha" "$d/toyclim_ref"
   echo "== building working tree"
+  touch crates/toyclim-headless/build.rs # so that the embedded commit is today's also after a reset
   cargo build -q --release -p toyclim-headless || exit 2
   cp "$ROOT/target/release/toyclim" "$d/toyclim_new"
   local newbin=$d/toyclim_new
@@ -178,8 +185,17 @@ against() {
       done
       echo "case $(case_name "$earth") compared against the Earth anchor $anchor ($(basename "$ANCHOR_FILE"))"
       cases+=("$EARTH_CASE")
+      # a reviewed sed patch for the reference copy, as for the other cases (output only: the Earth itself needs a new anchor)
+      local pr=$earth patch
+      patch=$ROOT/scripts/regress_ref_patches/$(case_name "$earth").sed
+      if [ -f "$patch" ]; then
+        sed -f "$patch" "$asrc/$earth" > "$asrc/$earth.regress.toml"
+        if cmp -s "$asrc/$earth" "$asrc/$earth.regress.toml"; then echo "patch $patch did not change $earth"; exit 2; fi
+        pr=$earth.regress.toml
+        echo "anchor case patched with $(basename "$patch")"
+      fi
       for t in $threads; do
-        echo "ref $asrc $abin $EARTH_CASE $t $(case_name "$earth")" >> "$jobsfile"
+        echo "ref $asrc $abin $pr ${EARTH_CASE##* } $t $(case_name "$earth")" >> "$jobsfile"
         echo "new $ROOT $newbin $EARTH_CASE $t $(case_name "$earth")" >> "$jobsfile"
       done
     fi

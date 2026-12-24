@@ -31,7 +31,7 @@ sed -n '/^build_ref() {/,/^}/p; /^check_built() {/,/^}/p' "$script" > "$tmp/func
 source "$tmp/functions"
 bad=0
 step() { # name commit expected
-  build_ref "$2" "$OUT/toyclim_$1" > "$OUT/log_$1" 2>&1 || { cat "$OUT/log_$1"; exit 2; }
+  (build_ref "$2" "$OUT/toyclim_$1") > "$OUT/log_$1" 2>&1 || { cat "$OUT/log_$1"; exit 2; }
   local got; got=$("$OUT/toyclim_$1")
   if [ "$got" = "$3" ]; then echo "$1: reference $2 gives $got, right"; else echo "$1: reference $2 gives $got, but its source says $3: WRONG PROGRAM"; bad=1; fi
 }

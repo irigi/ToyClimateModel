@@ -38,10 +38,12 @@ def parts(program):
     return trees
 
 
-def commit(program):
-    """The commit that build.rs put into the program, with -dirty if so (it stands before the name of meta.json); None if not found."""
-    m = re.search(rb"([0-9a-f]{12}(?:-dirty)?)f(?:64|32)meta\.json", open(program, "rb").read())
-    return m and m[1].decode()
+def commit(program, wanted=None):
+    """The commit that build.rs put into the program, with -dirty if so. It usually stands before the name of meta.json; the
+    compiler need not put it there, so a `wanted` commit is also looked for anywhere. None if not found."""
+    b = open(program, "rb").read()
+    m = re.search(rb"([0-9a-f]{12}(?:-dirty)?)f(?:64|32)meta\.json", b) or (wanted and re.search(b"(" + wanted.encode() + b"(?:-dirty)?)", b))
+    return m[1].decode() if m else None
 
 
 def main():
@@ -54,11 +56,13 @@ def main():
     bad = 0
     for p in a.program:
         t = parts(p)
-        h = commit(p)
+        h = commit(p, a.commit)
         dirs = set().union(*t.values()) if t else set()
         verdict = "no record" if "toyclim-core" not in t else "one tree" if len(dirs) == 1 else "MIXED"
         if a.tree and dirs != {os.path.realpath(a.tree)}:
             verdict, bad = (f"NOT built from {a.tree}", 1) if dirs else ("no record of the source tree", bad or 3)
+        elif a.tree and "toyclim-core" not in t:
+            bad = bad or 3
         if a.commit and h not in (a.commit, a.commit + "-dirty" * a.dirty_ok):
             verdict, bad = f"{verdict}; NOT commit {a.commit}", 1
         print(f"{p}: {h or 'commit unknown'}; " + ", ".join(f"{k[8:]} from {' + '.join(sorted(v))}" for k, v in sorted(t.items())) + f"; {verdict}")
