@@ -12596,12 +12596,12 @@ Whether the total rain changes with the time step stays open: a first short test
 
 **Question 285, column series (branch `time-step-convergence`, db4d571): accepted.** The globe's "15 min" is 30 min for the physics (leapfrog). Showers go per step in every convecting column. Without clouds 15 against 7.5 min changes the radiation by less than 1 W m⁻²; with clouds not proven (slab column: longwave +4.7 ± 1.4, net −1.9 ± 1.1 W m⁻² at 7.5 min). Cause: the step of the physics, no single scheme.
 - **Question 287, new:** convective cloud is made from the rain of the single step (`physics/clouds/mod.rs`, `convective`), so it exists only in the 6–8 % of steps with convection, at every step length. In one column an averaged rain changes sunlight by −98 W m⁻²; the globe is not measured. A reading only, no repair.
-- The 3-D year at 7.5 min (5.5–7 h) is designed, **not ordered;** the advisor is asked first. The timing of N = 2 started about 20:20 on the quiet machine.
+- The 3-D year at 7.5 min (5.5–7 h) is designed, **not ordered;** the advisor is asked first. The timing of N = 2 was ordered about 20:10 on the quiet machine.
 
 **Question 284 (branch `southern-ocean-air`, 8bd784f, #169): accepted.** Open sea 60–40° S: the missing sensible heat is the model's error (NOCS, ERA5 and a moored buoy agree: about +9; model −18.4, with the sea repair −11.7 W m⁻²). About three quarters come from air 1.0 K too warm at 2 m; above 1.5 km the air is 2–4 K too cold. Too deep mixing is a candidate, not shown.
 - **Question 288, new:** the model's mean surface pressure is 975 hPa, ERA5's 986 (air mass recounted by the coordinator: 5.069e18 kg). SPEC.md calls the key "global-mean dry surface pressure", set to 1000 hPa. Slip, limitation or intended: being read.
 
-**Rulings, 20:35, after the advisor's answer.**
+**Rulings, 20:11, after the advisor's answer.**
 - **The 3-D year at 7.5 min is ordered** as designed (30 + 365 days, 5.5–7 h, after the timing), limits frozen, with three outputs more: how often convection and its cloud are there; the radiation without the convective cloud; and with that cloud made from the 2 h mean of the rain (instantaneous, a sketch). State unchanged, off by default.
 - **Rain forms are not read again at 7.5 min:** a shower keeps its rate at half the step. Instead a condition is written into section 5 of the ladder plan.
 - **Question 289, a reading of code, papers and records:** how the convection switches off, whether the published scheme does the same, and whether recorded limitations (no shallow cumulus, BOMEX, sea air dry below and moist at 850 hPa) could share that origin. The advisor's hypothesis, not a finding.
