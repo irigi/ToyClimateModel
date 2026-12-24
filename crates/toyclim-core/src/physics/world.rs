@@ -307,11 +307,11 @@ pub(crate) fn lw_form(p: &toml::Table) -> Result<Option<radiation::few_band::Few
                 x if (0.0..=1e6).contains(&x) => Ok(x),
                 x => Err(format!("[radiation] {k} = {x} must be in 0-1e6 ppm")),
             };
-            Ok(Some(radiation::few_band::FewBand {
-                table: radiation::few_band::Table::built_in()?,
-                ch4_ppm: amount("ch4_ppm")?,
-                n2o_ppm: amount("n2o_ppm")?,
-            }))
+            Ok(Some(radiation::few_band::FewBand::new(
+                radiation::few_band::Table::built_in()?,
+                amount("ch4_ppm")?,
+                amount("n2o_ppm")?,
+            )))
         }
         other => Err(format!(
             "[radiation] lw_form {other:?}: expected \"semigray\" (default) or \"few_band\""

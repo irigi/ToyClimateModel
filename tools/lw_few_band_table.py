@@ -7,6 +7,7 @@
     .rrtmg/bin/python tools/lw_few_band_table.py p3 CONSTANTS.json            SPEC.md P3 criterion 2 for both forms (plan, part D)
 
 `--ref DIR` names the folder of the reference tools (lw_fewband.py with its strengths file and out/lwfix/hitran beside it); default: this folder.
+The reference comes from branch `lw-dry-repair`; the committed table was made from its commit 9ee8a80 (SHA-256 of every input in the table).
 Every number comes from the reference's own functions. `compare` takes only a file called fit.npz."""
 import argparse, hashlib, json, pathlib, subprocess, sys, tempfile
 import numpy as np
@@ -209,7 +210,10 @@ if __name__ == "__main__":
     a.add_argument("fit", nargs="?")
     a = a.parse_args()
     sys.path.insert(0, a.ref)
-    import lw_fewband as F
+    try:
+        import lw_fewband as F
+    except ModuleNotFoundError as e:
+        sys.exit(f"{e}: the reference tools of branch lw-dry-repair (commit 9ee8a80) are needed; name their folder with --ref")
     if a.what in ("make", "check"):
         s = text(table(F, a.constants))
         if a.what == "make":

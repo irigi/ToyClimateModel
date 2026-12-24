@@ -15,11 +15,7 @@ fn data() -> Data {
     Table::built_in().unwrap().data.clone()
 }
 fn form_of(d: Data) -> FewBand {
-    FewBand {
-        table: Arc::new(Table::new(d).unwrap()),
-        ch4_ppm: 0.0,
-        n2o_ppm: 0.0,
-    }
+    FewBand::new(Arc::new(Table::new(d).unwrap()), 0.0, 0.0)
 }
 /// The form without N₂–N₂ absorption.
 fn no_n2() -> FewBand {
@@ -181,11 +177,7 @@ fn with_vapour_classes() -> FewBand {
 fn equals_the_python_reference() {
     let r: Ref = serde_json::from_str(include_str!("testdata/few_band_ref.json")).unwrap();
     let forms = [
-        FewBand {
-            table: Table::built_in().unwrap(),
-            ch4_ppm: 0.0,
-            n2o_ppm: 0.0,
-        },
+        FewBand::new(Table::built_in().unwrap(), 0.0, 0.0),
         with_vapour_classes(),
     ];
     let col = |c: &super::super::offline::Column, co2_ppm: f64| {
@@ -523,6 +515,25 @@ fn limits_warn() {
     let ctx = c.geo.ctx(&planet, None, 1.0);
     form.watch(&ctx, &state(&c.t, &c.q), 400.0);
     assert!(texts(&c, 400.0).is_empty());
+}
+
+/// The start warnings reach every kind of model that uses the form, and only those.
+#[test]
+fn start_notes_of_a_single_column() {
+    let src = include_str!("../../../../../cases/scm/ocean_diurnal.toml")
+        .replace("CO2 = 0.0004", "CO2 = 0.0005")
+        .replace("surface_pressure = 100000.0", "surface_pressure = 500000.0")
+        .replace("latitude_dependence = true", "");
+    let few = src.replace("\"gray\"", "\"semigray\"\nlw_form = \"few_band\"");
+    assert_ne!(few, src);
+    let notes = |s: &str| {
+        crate::config::Config::parse(s)
+            .unwrap()
+            .tested_range_notes()
+    };
+    let n = notes(&few);
+    assert!(n.len() == 1 && n[0].contains("above 3 bar"), "{n:?}");
+    assert!(notes(&few.replace("few_band", "semigray")).is_empty());
 }
 
 /// Part D, printed for both forms; judged for the copy only where the form is not in question.

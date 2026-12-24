@@ -192,15 +192,14 @@ pub struct Data {
     pub tables: Vec<Vec<Vec<f64>>>,
 }
 
-/// The data, checked, with the strengths in the order the layers read them, the Planck shares
-/// of the intervals and the warnings already given.
+/// The data, checked, with the strengths in the order the layers read them and the
+/// Planck shares of the intervals.
 #[derive(Debug)]
 pub struct Table {
     pub data: Data,
     /// ln κ `[(ln p, T), table]`: all tables of a grid point side by side.
     strengths: Vec<f64>,
     planck: Vec<IntervalTable>,
-    warned: Vec<AtomicBool>,
 }
 
 /// FNV-1a, 64 bit.
@@ -314,11 +313,9 @@ impl Table {
         let planck = (d.intervals.iter())
             .map(|v| IntervalTable::new(vec![[0.01 / v.hi, 0.01 / v.lo.max(1e-9)]]))
             .collect();
-        let warned = d.limits.iter().map(|_| AtomicBool::new(false)).collect();
         Ok(Table {
             strengths,
             planck,
-            warned,
             data,
         })
     }
@@ -353,6 +350,8 @@ pub struct FewBand {
     /// knows neither gas and refuses them, so an amount cannot be given twice.
     pub ch4_ppm: f64,
     pub n2o_ppm: f64,
+    /// The limits of the table that this scheme (and its copies) has warned about.
+    warned: Arc<Vec<AtomicBool>>,
 }
 
 /// What the semi-gray scheme adds to the gases.
@@ -365,6 +364,16 @@ pub struct Extras<'a> {
 }
 
 impl FewBand {
+    pub fn new(table: Arc<Table>, ch4_ppm: f64, n2o_ppm: f64) -> Self {
+        let n = table.data.limits.len();
+        FewBand {
+            table,
+            ch4_ppm,
+            n2o_ppm,
+            warned: Arc::new((0..n).map(|_| AtomicBool::new(false)).collect()),
+        }
+    }
+
     /// Solver bands: the terms (one more for each that ozone splits) and the gas-free rest.
     pub fn bands(&self, ozone: bool) -> usize {
         let d = &self.table.data;
@@ -507,7 +516,7 @@ impl FewBand {
     fn broken_in_run(&self, ctx: &ColumnCtx, st: &ColumnState, co2_ppm: f64) -> Vec<usize> {
         let limits = &self.table.data.limits;
         let open: Vec<usize> = (0..limits.len())
-            .filter(|&i| !limits[i].at_start() && !self.table.warned[i].load(Ordering::Relaxed))
+            .filter(|&i| !limits[i].at_start() && !self.warned[i].load(Ordering::Relaxed))
             .collect();
         if open.is_empty() {
             return open;
@@ -530,10 +539,10 @@ impl FewBand {
             .collect()
     }
 
-    /// Warn once in the program's life for each limit of the run.
+    /// Warn in the log, once per model for each limit of the run.
     fn watch(&self, ctx: &ColumnCtx, st: &ColumnState, co2_ppm: f64) {
         for i in self.broken_in_run(ctx, st, co2_ppm) {
-            if !self.table.warned[i].swap(true, Ordering::Relaxed) {
+            if !self.warned[i].swap(true, Ordering::Relaxed) {
                 log::warn!("{}", self.table.data.limits[i].message());
             }
         }
