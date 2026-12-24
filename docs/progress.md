@@ -10777,6 +10777,56 @@ The open status cells in its `docs/benchmarks.md` are filled from the ruling abo
 - The cloud worker brings the pass rule of the one-year check to the coordinator **before the year starts**; it is fixed here first. The untuned prototype is known to be too bright on Earth, so the rule has to say what counts as a pass without tuning.
 - No run is added after a result is seen. Neither scheme is run on an exoplanet benchmark in these days. The two are not combined in one run without a ruling.
 
+## 2026-12-24 (20) — Why the gate Earth's surface gives so little sensible heat (branch `surface-heat-split`; saved data only, nothing repaired)
+
+Plan with its limits: `docs/plans/surface-heat-split.md` (committed before the numbers; the reference of part B was fixed after part A and before its values were opened). Tool: `tools/surface_heat_split.py`; data under `out/surface-heat/` (not committed).
+
+### Where the heat is missing (measured; W m⁻², gate year 7)
+| class | share of the globe | sensible | latent | adds to the global sensible |
+|---|---|---|---|---|
+| ice-free sea | 0.559 | 2.90 | 121.5 | 1.62 |
+| sea with ice | 0.052 | −2.45 | 19.3 | −0.13 |
+| land (land fraction ≥ 0.99) | 0.208 | 13.97 | 56.5 | 2.90 |
+| coast (mixed cells, not split) | 0.182 | 9.48 | 97.5 | 1.73 |
+
+Global 6.12 and 98.38. With coast cells shared by their land fraction: land 13.1 / 63.7, water 3.4 / 112.0.
+
+### A. Sea: the exchange law
+- **From the code:** over open water heat and vapour get the same coefficient (`surface_flux.rs`, `z₀h = z₀m`), so the ratio H/LE is set by the air's state alone; the law sets only the size of both.
+- **Closure:** the model's law, rebuilt outside the model from the saved hourly 2 m / 10 m state, gives 2.8 against the saved 2.8 (heat) and 117.4 against 122.7 (vapour, −4.3 %), 60° S–60° N; limits 1 W m⁻² and 5 %, met. In 60–40° S it is 5.6 % low for vapour.
+- **Published laws on the same state** (60° S–60° N): heat 8.5 (CAM 3.0, NCAR/TN-464 §4.10.2) and 6.4 (COARE 3.5, sea surface taken as skin; 4.3 with the cool skin computed); vapour 123.3 and 116.9. **The model's vapour flux is reproduced, its heat flux is 3.6–5.7 lower than the published laws give.**
+- **Where:** in stable air (23 % of the time, 60 % in 60–40° S), where the sea takes heat from the air. Stable part of the mean: model −8.3, CAM 3.0 −3.4, COARE −5.6; unstable part 11.0, 11.8, 12.0. Putting the CAM 3.0 roughness for heat (Large & Pond) into the model's law moves the stable part from −8.3 to −4.1; putting its stability functions in moves it only to −7.7. So the ingredient is `z₀h = z₀m`: the roughness of the waves is also used for heat, and in strong wind that carries too much heat down.
+
+### Code read against its sources (step 2; nothing changed)
+No coding error found. Differences by design:
+1. Ocean `z₀h = z₀m` from Charnock (SPEC.md §9.4.2). CAM 3.0: 2.2e-9 m stable, 4.9e-5 m unstable, vapour 9.5e-5 m. COARE 3.5: min(1.6e-4, 5.8e-5/Rr^0.72). Neither grows with the waves.
+2. Louis' stable function never reaches zero (long tail); CAM 3.0 uses 1 + 5ζ. Small here (−8.3 → −7.7).
+3. Louis (1979) divides the heat coefficient by R = 0.74; the model does not (stated in the module doc). Louis' paper is behind Springer, **not opened this time**; the constants were not checked again.
+4. The prescribed bulk sea surface temperature is used as the skin; COARE's cool skin would lower heat by 2.1 and vapour by 6.4.
+5. Constant gustiness 1 m s⁻¹; COARE ties it to convection.
+6. Vapour: 0.98 for salt, as in COARE. Same in the published laws here.
+7. Land: Manabe (1969), opened: β = W/(0.75 W_FC), W_FC = 15 cm, eqs. 19–20, transcribed correctly. There is no resistance of leaves or soil: β = 1 already at three quarters of the bucket.
+
+### B. Sea: the state of the air beside ship observations
+NOCS v2.0 (Berry & Kent; ICOADS ships, bias corrected, 10 m, 1997–2006), same cells, same height. Bias errors in its files: air ± 0.2 K, sea ± 0.19 K, humidity ± 0.2 g/kg, wind ± 0.2 m s⁻¹.
+
+| year mean, 10 m; model / NOCS | sea − air [K] | q_s − q [g/kg] | wind [m s⁻¹] | sensible | latent |
+|---|---|---|---|---|---|
+| 60° S–60° N | 0.90 / 1.13 | 4.67 / 3.73 | 7.3 / 7.8 | 2.8 / 10.8 | 122.7 / 105.7 |
+| 40° S–60° N | 1.23 / 1.20 | 5.37 / 4.33 | 6.8 / 7.4 | 8.1 / 11.2 | 131.7 / 120.1 |
+| 20° S–20° N | 1.17 / 1.20 | 6.37 / 5.06 | 6.5 / 6.9 | 7.1 / 9.8 | 143.3 / 133.0 |
+| **60–40° S** | **−0.46 / 0.81** | 1.83 / 1.29 | 9.6 / 9.4 | **−18.8 / 9.0** | 85.8 / 47.1 |
+| **40–60° N** | **0.33 / 0.90** | 2.10 / 1.61 | 8.3 / 9.1 | **−0.3 / 12.2** | 87.8 / 59.5 |
+
+- **The air over the sea is too dry**, by 0.9 g/kg at 10 m, at every latitude; four times the bias error. Raw ICOADS agrees in sign (0.7 at 10 m). With the observed air the same sea would give 19 W m⁻² less vapour.
+- **The air is too warm over the storm-track seas of both hemispheres**: warmer than the water south of 42° S, where ships find it 0.8 K colder. Elsewhere the temperature difference is right on the mean (too large near 25°, right at the equator). The two references differ by 0.4 K from each other (raw ICOADS 0.71 over 60° S–60° N), so outside the storm tracks nothing can be said.
+- **Terms of the sea gap, 8.0 W m⁻² against NOCS (60° S–60° N):** law +4.7 ± 1.1 (58 %), state +3.6 ± 3.2 (45 %, error 5–85 %). **By the plan's rule: undecided**, because the state's error covers both limits. The law term is outside its error, the state term just barely.
+- **The gap is regional:** 60–40° S alone makes 3.0 of the 4.4 W m⁻² (global mean) that the open sea lacks against NOCS. There the ships are few: 24 of 10 602 cell–months carry the good quality flag. In the well-flagged cells (nearly all north of 40° S) the gap is 4.1, law +3.4, state +1.1 ± 3.2.
+- Not observations, for orientation: NCEP/NCAR reanalysis has 12.2 and 105.1 over the same sea.
+- The terms are offline: a law that takes less heat out of the air leaves the air warmer, so a repaired law would close less than 4.7.
+
+Figure `docs/figures/surface_heat_sea.png` (opened): by latitude, the model's sea–air temperature difference falls below zero in 42–60° S and 44–50° N where both ship sets stay positive; its humidity difference lies above both everywhere; its sensible heat follows; the published laws on the model's state halve the dip but do not remove it.
+
 ## Open questions for the owner
 
 Latest ruling each; history in [open-questions.md](progress/open-questions.md), closed ones in

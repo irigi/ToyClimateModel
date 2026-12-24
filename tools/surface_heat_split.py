@@ -164,6 +164,37 @@ def model_law(ts, tas, huss, u10, ps, n=25):
     return dict(h=rho * CP * wt, le=rho * LV * wq, thl=thl, ql=ql, ul=ul, za=za, us=us, il=il, ch=ch * w)
 
 
+def law_variants(ts, s, ps):
+    """The model's law on the lowest-level state with one ingredient exchanged at a time: `lp` =
+    the thermal roughness of Large & Pond (CAM 3.0) in place of z0h = z0m, Louis kept; `mo` = the
+    Monin-Obukhov functions of CAM 3.0 in place of Louis (1979), z0h = z0m kept. Sensible, latent."""
+    qs = SALT * qsat(ts, ps)
+    za, ul, q = s["za"], s["ul"], s["ql"]
+    tl = s["thl"] - G * za / CP
+    w = np.sqrt(ul * ul + 1)
+    rho = ps * SIGMA_L / (RD * tl * (1 + 0.608 * q))
+    z0 = np.maximum(1.5e-5, 0.018 * s["us"] ** 2 / G)
+    sva, svs = CP * tl * (1 + 0.608 * q) + G * za, CP * ts * (1 + 0.608 * qs)
+    ri = G * za * (sva - svs) / (svs * w * w)
+    lm = np.log(za / z0)
+    f = louis(ri, (K / lm) ** 2, za / z0, 5.3)
+    lh = np.log(za / np.where(ri > 0, 2.2e-9, 4.9e-5))
+    lq = np.log(za / 9.5e-5)
+    a = rho * w * K * K * f / lm
+    lp = (a / lh * CP * (ts - s["thl"]), a / lq * LV * (qs - q))
+    zet = np.zeros_like(ts)
+    for _ in range(12):
+        x = (1 - 16 * np.minimum(zet, 0)) ** 0.25
+        pm = np.where(zet < 0, 2 * np.log(0.5 * (1 + x)) + np.log(0.5 * (1 + x * x)) - 2 * np.arctan(x) + np.pi / 2, -5 * zet)
+        ph = np.where(zet < 0, 2 * np.log(0.5 * (1 + x * x)), -5 * zet)
+        sm, sh = K / (lm - pm), K / (lm - ph)
+        us = np.maximum(sm * w, 1e-3)
+        b = -(sh * (ts - s["thl"]) + 0.608 * tl * sh * (qs - q)) / (tl * (1 + 0.608 * q))
+        zet = np.clip(0.5 * zet + 0.5 * K * G * za * b / us**2, -10, 10)
+    c = rho * w * sm * sh
+    return lp, (c * CP * (ts - s["thl"]), c * LV * (qs - q))
+
+
 def model_profile(s, ts, qs, z):
     """Air temperature, humidity and wind of the model at height z from its own functions."""
     z0 = np.maximum(1.5e-5, 0.018 * s["us"] ** 2 / G)
@@ -234,7 +265,8 @@ def sst_at(run, days):
 
 NAMES = ["h_mod", "le_mod", "h_cam2", "le_cam2", "h_camL", "le_camL", "h_co0", "le_co0", "h_co1", "le_co1",
          "dt2", "dt10", "dt20", "dtL", "dq2", "dq10", "dq20", "dqL", "u10", "u20", "uL", "za", "ch",
-         "udt10", "udq10", "stable"]
+         "udt10", "udq10", "stable", "h_lp", "le_lp", "h_mo", "le_mo",
+         "h_mod_s", "h_cam2_s", "h_co0_s", "h_lp_s", "h_mo_s", "le_mod_s", "le_cam2_s", "le_co0_s"]
 
 
 def sea(run, k, n):
@@ -280,6 +312,9 @@ def sea(run, k, n):
         tl = s["thl"] - G * s["za"] / CP
         r["dtL"], r["dqL"], r["uL"] = ts - tl, qs - s["ql"], s["ul"]
         r["h_camL"], r["le_camL"] = cam3_law(ts, tl, s["ql"], s["ul"], s["za"], ps)
+        (r["h_lp"], r["le_lp"]), (r["h_mo"], r["le_mo"]) = law_variants(ts, s, ps)
+        for x in ("h_mod", "h_cam2", "h_co0", "h_lp", "h_mo", "le_mod", "le_cam2", "le_co0"):
+            r[x + "_s"] = r[x] * r["stable"]
         flat = np.ravel_multi_index((mon[idx[0]], idx[1], idx[2]), cnt.shape)
         good = np.all([np.isfinite(r[x]) for x in NAMES], axis=0)
         cnt += np.bincount(flat[good], minlength=cnt.size).reshape(cnt.shape)
@@ -333,6 +368,248 @@ def sea_report(run):
         print("          " + " ".join(f"{x}={mean(r[x], w) * (1e3 if x.startswith('dq') else 1):.2f}" for x in ("dt2", "dt10", "dt20", "dtL", "dq2", "dq10", "dq20", "dqL", "u10", "uL", "za", "stable")))
 
 
+# --- B ----------------------------------------------------------------------------------------
+YEARS = range(1997, 2007)
+
+
+def to_t42(a, la, lo, w=None):
+    """Area means over the T42 cells of [month, la, lo] values on a regular grid (nan = missing).
+    Each fine cell goes to the T42 cell its centre lies in. Returns mean and covered share."""
+    lat, lon = latlon()
+    edge = np.concatenate([[90], (lat[1:] + lat[:-1]) / 2, [-90]])
+    i = np.clip(np.searchsorted(-edge, -la, side="right") - 1, 0, 63)
+    j = np.round((lo % 360) / 2.8125).astype(int) % 128
+    ii, jj = np.meshgrid(i, j, indexing="ij")
+    f = (ii * 128 + jj).ravel()
+    ca = np.repeat(np.cos(np.radians(la))[:, None], len(lo), 1).ravel()
+    out, cov = np.full((len(a), 8192), np.nan), np.zeros((len(a), 8192))
+    tot = np.bincount(f, ca, 8192)
+    for m in range(len(a)):
+        x = a[m].ravel()
+        ok = np.isfinite(x)
+        n = np.bincount(f[ok], ca[ok], 8192)
+        with np.errstate(all="ignore"):
+            out[m] = np.bincount(f[ok], ca[ok] * x[ok], 8192) / n
+            cov[m] = n / tot
+    return out.reshape(-1, 64, 128), cov.reshape(-1, 64, 128)
+
+
+def nocs():
+    """Monthly climatology 1997-2006 of NOCS v2.0 on the T42 grid. Fluxes made positive upward."""
+    import netCDF4
+
+    f = f"{OUT}/nocs_t42.npz"
+    if os.path.exists(f):
+        return dict(np.load(f))
+    raw = {}
+    for v in ("at", "sst", "qair", "wspd", "shf", "lhf"):
+        for k in (v, v + "_err_bias", v + "_qflag"):
+            st = []
+            for y in YEARS:
+                d = netCDF4.Dataset(f"{OUT}/ref/nocs/nocs_v2_0_{v}_{y}.nc")
+                x = np.ma.filled(d[k][:].astype(float), np.nan)
+                x[np.abs(x) > 1e4] = np.nan
+                st.append(x)
+                la, lo = d["lat"][:].data.astype(float), d["lon"][:].data.astype(float)
+            raw[k] = np.nanmean(st, axis=0) if not k.endswith("flag") else np.nanmean(st, axis=0)
+    ps = 1.013e5
+    raw["qs"] = 1e3 * SALT * qsat(raw["sst"] + 273.15, ps)
+    raw["dt"], raw["dq"] = raw["sst"] - raw["at"], raw["qs"] - raw["qair"]
+    raw["shf"], raw["lhf"] = -raw["shf"], -raw["lhf"]
+    r = {}
+    for k, x in raw.items():
+        r[k], c = to_t42(x, la, lo)
+        r["cov"] = np.minimum(r.get("cov", 1), c)
+    np.savez_compressed(f, **r)
+    return r
+
+
+def icoads():
+    """ICOADS 2 degree enhanced, 1991-2020 monthly climatology on the T42 grid; a 2 degree cell
+    counts in a calendar month if at least 5 of the 30 years have a value."""
+    import netCDF4
+
+    f = f"{OUT}/icoads_t42.npz"
+    if os.path.exists(f):
+        return dict(np.load(f))
+    r, raw = {}, {}
+    for v in ("smina", "qsminq", "wspd", "sflx", "lflx"):
+        d = netCDF4.Dataset(f"{OUT}/ref/icoads/{v}.mean.nc")
+        k = 12 * 191  # January 1991
+        t = netCDF4.num2date(d["time"][k], d["time"].units)
+        assert (t.year, t.month) == (1991, 1), t
+        name = [x for x in d.variables if d.variables[x].ndim == 3][0]
+        x = np.ma.filled(d[name][k : k + 360].astype(float), np.nan).reshape(30, 12, 90, 180)
+        n = np.isfinite(x).sum(0)
+        raw[v] = np.where(n >= 5, np.nanmean(x, axis=0), np.nan)
+        la, lo = d["lat"][:].data.astype(float), d["lon"][:].data.astype(float)
+    ok = np.all([np.isfinite(x) for x in raw.values()], axis=0)
+    for v, x in raw.items():
+        r[v], r["cov"] = to_t42(np.where(ok, x, np.nan), la, lo)
+    np.savez_compressed(f, **r)
+    return r
+
+
+def icoads_report(run):
+    r, cnt = sea_load(run)
+    o = icoads()
+    m = classes(run)["sea"] & (cnt > 0) & (o["cov"] > 0.3)
+    wt = weights() / 12
+    print(f"{run}: model at 2, 10, 20 m, lowest level | ICOADS 1991-2020, ship height; same cells and months")
+    for nm, a, b, c, d in REGIONS:
+        w = wt * m * region(a, b, c, d)
+        M = lambda x: mean(x, w)
+        print(f"{nm:8s} area {w.sum():.3f} SST-T " + " ".join(f"{M(r[x]):5.2f}" for x in ("dt2", "dt10", "dt20", "dtL")) + f" |{M(o['smina']):5.2f}   qs-q "
+              + " ".join(f"{1e3*M(r[x]):5.2f}" for x in ("dq2", "dq10", "dq20", "dqL")) + f" |{M(o['qsminq']):5.2f}   U10, U20 {M(r['u10']):5.2f} {M(r['u20']):5.2f} |{M(o['wspd']):5.2f}"
+              + f"   U dT {M(r['udt10']):5.1f} |{M(o['sflx']):5.1f}  U dq {1e3*M(r['udq10']):5.1f} |{M(o['lflx']):5.1f}")
+
+
+def ledger(run):
+    cl = classes(run)
+    wt = weights() / 12
+    shf, lhf = clim(run, "shf"), clim(run, "lhf")
+    print(run, "class, share of the globe, sensible and latent mean, contribution to the global mean")
+    for k, m in cl.items():
+        w = wt * m
+        print(f"  {k:6s} {w.sum():.3f}  H {mean(shf, w):6.2f}  LE {mean(lhf, w):6.2f}   {np.sum(shf*w):6.2f} {np.sum(lhf*w):6.2f}")
+    fl = static(run, "land")
+    a = 12 * (wt * fl).sum()
+    print(f"  global H {np.sum(shf*wt):.2f} LE {np.sum(lhf*wt):.2f}; weighted by land fraction (coast flux shared alike): land {np.sum(shf*wt*fl)/a:.2f} / {np.sum(lhf*wt*fl)/a:.2f}, water {np.sum(shf*wt*(1-fl))/(1-a):.2f} / {np.sum(lhf*wt*(1-fl))/(1-a):.2f}, land share {a:.4f}")
+
+
+def ncep(name):
+    """NCEP/NCAR reanalysis flux, monthly 1991-2020, on the T42 grid (a model product). Upward positive."""
+    import netCDF4
+
+    raw = "/home/blue-whale/Projects/ToyClimateModel/reference/raw"
+    d = netCDF4.Dataset(glob.glob(f"{raw}/ncep_{name}/*.nc")[0])
+    return to_t42(np.ma.filled(d[name][:].astype(float), np.nan), d["lat"][:].data.astype(float), d["lon"][:].data.astype(float))[0]
+
+
+def ncep_report(run="gate"):
+    h, e = ncep("shtfl"), ncep("lhtfl")
+    wt, fl = weights() / 12, static(run, "land")
+    print("NCEP/NCAR (reanalysis, not observed): global H", round(mean(h, wt * np.ones_like(h)), 1), "LE", round(mean(e, wt * np.ones_like(e)), 1))
+    for k, m in classes(run).items():
+        print(f"  {k:6s} H {mean(h, wt * m):6.1f} LE {mean(e, wt * m):6.1f}")
+    m = classes(run)["sea"] * region(-60, 60)
+    print(f"  sea 60S-60N H {mean(h, wt * m):6.1f} LE {mean(e, wt * m):6.1f}")
+
+
+def figure_sea():
+    import matplotlib
+
+    matplotlib.use("Agg")
+    import matplotlib.pyplot as plt
+
+    r, cnt = sea_load("gate")
+    o, ic = nocs(), icoads()
+    m = classes("gate")["sea"] & (cnt > 0) & (o["cov"] > 0.5)
+    mi = m & (ic["cov"] > 0.3)
+    lat, _ = latlon()
+    z = lambda x, k=m: np.array([np.nanmean(np.where(k, x, np.nan)[:, j][k[:, j]]) if k[:, j].sum() > 60 else np.nan for j in range(64)])
+    C = {"model": "#257de0", "nocs": "#f47230", "ic": "#00b894", "law": "#f2a600"}
+    plt.rcParams.update({"font.size": 9, "axes.spines.top": False, "axes.spines.right": False, "axes.edgecolor": "#8a8984", "text.color": "#0b0b0b"})
+    f, ax = plt.subplots(2, 2, figsize=(10, 7), sharex=True, facecolor="#ffffff")
+    law_h, law_e = (r["h_cam2"] + r["h_co0"]) / 2, (r["le_cam2"] + r["le_co0"]) / 2
+    P = [("Sea surface minus air temperature, 10 m [K]", [(r["dt10"], "model", m, "-"), (o["dt"], "nocs", m, "-"), (ic["smina"], "ic", mi, "--")]),
+         ("Saturation minus air humidity, 10 m [g/kg]", [(1e3 * r["dq10"], "model", m, "-"), (o["dq"], "nocs", m, "-"), (ic["qsminq"], "ic", mi, "--")]),
+         ("Sensible heat, upward [W m$^{-2}$]", [(clim("gate", "shf"), "model", m, "-"), (o["shf"], "nocs", m, "-"), (law_h, "law", m, "-.")]),
+         ("Latent heat, upward [W m$^{-2}$]", [(clim("gate", "lhf"), "model", m, "-"), (o["lhf"], "nocs", m, "-"), (law_e, "law", m, "-.")])]
+    L = {"model": "model (gate Earth, year 7)", "nocs": "NOCS v2.0, ships, corrected, 10 m, 1997-2006", "ic": "ICOADS, raw, ship height, 1991-2020",
+         "law": "published laws (CAM 3.0, COARE 3.5) on the model's state"}
+    seen = {}
+    for a, (t, ls) in zip(ax.flat, P):
+        a.set_facecolor("#ffffff")
+        for x, k, mm, st in ls:
+            seen[k] = a.plot(lat, z(x, mm), st, color=C[k], lw=2)[0]
+        a.axhline(0, color="#8a8984", lw=0.8)
+        a.grid(color="#e6e5e0", lw=0.6)
+        a.set_title(t, loc="left", fontsize=10)
+        a.set_xlim(-60, 60)
+        a.set_xticks(range(-60, 61, 20), ["60S", "40S", "20S", "0", "20N", "40N", "60N"])
+    f.suptitle("Ice-free open sea, year mean by latitude", x=0.01, ha="left", fontsize=11)
+    f.legend([seen[k] for k in L], [L[k] for k in L], loc="lower center", ncol=2, frameon=False)
+    f.tight_layout(rect=(0, 0.07, 1, 1))
+    f.savefig(f"{ROOT}/docs/figures/surface_heat_sea.png", dpi=110)
+
+
+def laws_report(run):
+    """Law term by stability, and the model's law with one ingredient exchanged."""
+    r, cnt = sea_load(run)
+    m = classes(run)["sea"] & (cnt > 0)
+    wt = weights() / 12
+    print(run, "H by stability (contribution to the regional mean; stable share first) and variants of the model's law")
+    for nm, a, b, c, d in REGIONS:
+        w = wt * m * region(a, b, c, d)
+        M = lambda x: mean(r[x], w)
+        print(f"{nm:8s} stable {M('stable'):.2f}  stable part: model {M('h_mod_s'):6.1f} CAM3 {M('h_cam2_s'):6.1f} COARE {M('h_co0_s'):6.1f} | L&P roughness {M('h_lp_s'):6.1f} MO functions {M('h_mo_s'):6.1f}"
+              f"   unstable part: model {M('h_mod')-M('h_mod_s'):5.1f} CAM3 {M('h_cam2')-M('h_cam2_s'):5.1f} COARE {M('h_co0')-M('h_co0_s'):5.1f} | L&P {M('h_lp')-M('h_lp_s'):5.1f} MO {M('h_mo')-M('h_mo_s'):5.1f}"
+              f"   LE model {M('le_mod'):.1f} L&P {M('le_lp'):.1f} MO {M('le_mo'):.1f}")
+
+
+REGIONS = [("60S-60N", -60, 60, 0, 360), ("60S-40S", -60, -40, 0, 360), ("40S-20S", -40, -20, 0, 360),
+           ("20S-20N", -20, 20, 0, 360), ("20N-40N", 20, 40, 0, 360), ("40N-60N", 40, 60, 0, 360),
+           ("40S-60N", -40, 60, 0, 360)]
+
+
+def region(a, b, c=0, d=360):
+    lat, lon = latlon()
+    return ((lat > a) & (lat < b))[:, None] & ((lon >= c) & (lon < d))[None, :]
+
+
+def two_laws(ts, t, q, u, ps, rs, rl):
+    """Mean of the CAM 3.0 formula and COARE 3.5 (sea surface taken as skin) at 10 m, and half
+    their difference."""
+    m = np.isfinite(ts + t + q + u)
+    o = np.full((4,) + ts.shape, np.nan)
+    a = [np.broadcast_to(x, ts.shape)[m].astype(float) for x in (ts, t, q, u, ps, rs, rl)]
+    o[0][m], o[1][m] = cam3_law(*a[:4], 10.0, a[4])
+    o[2][m], o[3][m] = coare_law(*a[:4], 10.0, a[4], a[5], a[6], 0)
+    return o
+
+
+def b_report(run, good=False):
+    r, cnt = sea_load(run)
+    o = nocs()
+    m = classes(run)["sea"] & (cnt > 0) & (o["cov"] > 0.5)
+    if good:
+        m &= np.all([o[f"{v}_qflag"] >= 0.5 for v in ("at", "sst", "qair", "wspd")], axis=0)
+    wt = weights() / 12
+    shf, lhf, ts = clim(run, "shf"), clim(run, "lhf"), clim(run, "ts")
+    ps, rs, rl = clim(run, "ps"), clim(run, "rsds"), clim(run, "rlds")
+    qs = SALT * qsat(ts, ps)
+    dt, dq, u = r["dt10"], r["dq10"], r["u10"]
+    # observed differences put on the model's own sea surface, so that only the state above it differs
+    T = lambda d: ts - d
+    laws = {
+        "model": two_laws(ts, T(dt), qs - dq, u, ps, rs, rl),
+        "obs": two_laws(ts, T(o["dt"]), qs - o["dq"] / 1e3, o["wspd"], ps, rs, rl),
+        "dT": two_laws(ts, T(o["dt"]), qs - dq, u, ps, rs, rl),
+        "dq": two_laws(ts, T(dt), qs - o["dq"] / 1e3, u, ps, rs, rl),
+        "U": two_laws(ts, T(dt), qs - dq, o["wspd"], ps, rs, rl),
+        "dT+err": two_laws(ts, T(o["dt"] + 0.28), qs - o["dq"] / 1e3, o["wspd"], ps, rs, rl),
+    }
+    print(f"{run}: sea cells with NOCS v2.0 values (1997-2006){', flagged good only' if good else ''}; 10 m; model | NOCS")
+    out = {}
+    for nm, a, b, c, d in REGIONS:
+        w = wt * m * region(a, b, c, d)
+        M = lambda x: mean(x, w)
+        h = {k: (M(v[0]) + M(v[2])) / 2 for k, v in laws.items()}
+        e = {k: (M(v[1]) + M(v[3])) / 2 for k, v in laws.items()}
+        law_h = [M(r["h_cam2"]) - M(shf), M(r["h_co0"]) - M(shf)]
+        law_e = [M(r["le_cam2"]) - M(lhf), M(r["le_co0"]) - M(lhf)]
+        out[nm] = dict(area=float(w.sum()), dt=[M(dt), M(o["dt"])], dq=[1e3 * M(dq), M(o["dq"])], u=[M(u), M(o["wspd"])],
+                       sst=[M(ts) - 273.15, M(o["sst"])], h=[M(shf), M(o["shf"])], le=[M(lhf), M(o["lhf"])],
+                       law_h=law_h, law_e=law_e, state_h=h["obs"] - h["model"], state_e=e["obs"] - e["model"],
+                       state_h_err=h["dT+err"] - h["obs"], parts_h={k: h[k] - h["model"] for k in ("dT", "dq", "U")},
+                       parts_e={k: e[k] - e["model"] for k in ("dT", "dq", "U")})
+        x = out[nm]
+        print(f"{nm:8s} area {x['area']:.3f} SST-T {x['dt'][0]:5.2f} |{x['dt'][1]:5.2f}  qs-q {x['dq'][0]:5.2f} |{x['dq'][1]:5.2f} U {x['u'][0]:5.2f} |{x['u'][1]:5.2f}  SST {x['sst'][0]:.2f} |{x['sst'][1]:.2f}  H {x['h'][0]:6.1f} |{x['h'][1]:6.1f}  LE {x['le'][0]:6.1f} |{x['le'][1]:6.1f}")
+        print(f"         law term H {law_h[0]:+.1f} (CAM3) {law_h[1]:+.1f} (COARE), LE {law_e[0]:+.1f} {law_e[1]:+.1f}; state term H {x['state_h']:+.1f} +- {x['state_h_err']:.1f} (dT {x['parts_h']['dT']:+.1f} dq {x['parts_h']['dq']:+.1f} U {x['parts_h']['U']:+.1f}), LE {x['state_e']:+.1f} (dT {x['parts_e']['dT']:+.1f} dq {x['parts_e']['dq']:+.1f} U {x['parts_e']['U']:+.1f})")
+    json.dump(out, open(f"{OUT}/b_{run}{'_good' if good else ''}.json", "w"), indent=1)
+
+
 if __name__ == "__main__":
     a = sys.argv[1:]
     if a[0] == "sea":
@@ -341,3 +618,11 @@ if __name__ == "__main__":
         station()
     elif a[0] == "sea-report":
         sea_report(a[1])
+    elif a[0] in ("icoads", "ledger", "laws"):
+        {"icoads": icoads_report, "ledger": ledger, "laws": laws_report}[a[0]](a[1])
+    elif a[0] == "ncep":
+        ncep_report()
+    elif a[0] == "fig-sea":
+        figure_sea()
+    elif a[0] == "nocs":
+        b_report(a[1], len(a) > 2)
