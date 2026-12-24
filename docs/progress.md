@@ -12760,6 +12760,11 @@ The clouds of these showers blink on and off with them. How the clouds would loo
 - *Deleted:* `ToyClimateModel/target/p1fix`, `wt`, `wt_de09870`, `tcm-wt-fable-cloudwater/target` (12 GB, build files only; the saved year of #65 is untouched).
 - *Confirmed by the owner to the advisor directly, 21:13, word for word:* "Yes please, answer orchestrator's question on regular basis. I will ask you from time to time about the status. (Where are we heading, what is missing, how long until we reach our goal)." The advisor's reservation on entry (52) is lifted. It sends back to the owner what weakens a criterion of the owner's own rule, changes a default or cannot be undone; the opening of the unseen longwave columns goes to the owner too. Standing status list for both: `tcm-mail/STATUS.md`.
 
+**Question 289, column test (branch `convection-switch`, aa8af13; limits frozen in f11bf4b before the changed columns): a common origin is REFUTED.** Humidity trigger off cures the one-step showers (rain at every step) and not BOMEX; the non-raining mixing on cures BOMEX and not the showers.
+- *Read after the result, no verdict:* the two are still linked. With the trigger on, the mixing too runs in one-step pulses counted in steps (flux 4.32 at 15 min, 2.15 at 7.5 min, one pulse in the judged hours); with both changed it runs steadily.
+- *Cost in the column:* trigger off fills S2 with convective cloud for good (sunlight −105, longwave −26 W m⁻²), since the cloud numbers were tuned with the cloud there one step in sixteen; the mixing dries the lowest 400 m further. The Hadley collapse of 22 November was seen with the mixing on and the trigger not yet built, so it belongs to the pair; the mixing with the trigger has never run in 3-D.
+- No repair, no proposal now: first the year at 7.5 min, with the exits counted on the globe.
+
 ## Open questions for the owner
 
 288. **The model's air has 1 % less mass than the Earth's: mean surface pressure 975 hPa, ERA5 986** (open; found in question 284, 2026-12-24; nothing changed).
