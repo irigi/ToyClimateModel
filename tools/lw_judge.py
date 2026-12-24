@@ -2,19 +2,27 @@
 
     .rrtmg/bin/python tools/lw_judge.py selftest                      made-up errors must give the verdicts they should
     .rrtmg/bin/python tools/lw_judge.py trial FIT.npz FULL_DIR LIMIT.npz REF_DIR      today's scheme on `fit` columns, to try the tool
-    .rrtmg/bin/python tools/lw_judge.py judge CONSTANTS.json COLUMNS_DIR REF_DIR      ONCE, on `held` + `earth`, by the coordinator's word
+    .rrtmg/bin/python tools/lw_judge.py selftest quick                the same, first cases only (seconds)
+    .rrtmg/bin/python tools/lw_judge.py judge tools/lw_judge_freeze.json VERDICT.txt      ONCE, on `held` + `earth`, by the coordinator's word
+
+`judge` starts only if VERDICT.txt does not exist, every frozen file has its frozen sha256, and every reference column has every ordered
+variant with finite numbers (`census`); otherwise it stops before any scheme is computed. After that no row leaves a column out because of a
+missing or failed number: such a row has no value, is named, and the verdict cannot be a pass.
 
 Error = scheme - line-by-line, layers of one temperature in both; `solver` beside it = the same number for (one temperature - temperature
 varying inside the layer) of the line-by-line code itself. Today's scheme is compared with MT_CKD 4.1.1 plus RRTMG's effect of CH4 and N2O
 in part 2 and in addition D (its constants hold both), the new one with MT_CKD 4.3."""
-import json, pathlib, sys
+import hashlib, json, pathlib, sys
 import numpy as np
 HERE = pathlib.Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 import earth_dry_lw as old
 from lw_fewband import CP, GROUPS, NAMES, SB, Form, cooling, exact_tests, forcing
 
-FIRST = "recipe chosen in three steps after seeing errors on the practice (`fit`) columns"
+FIRST = """The recipe of the CO2 strengths was chosen in three steps after seeing errors on the practice (`fit`) columns.
+The nine vapour constants were fitted in three rounds on the same practice columns; round 3 is the one judged.
+A miss of part 4 was expected and written down beforehand: about 0.8 K/day against the limit 0.5 (plan, 10.14)."""
+VAPOUR = (("up to 8", -1.0, 8.0), ("8 to 120", 8.0, 120.0), ("above 120", 120.0, np.inf))  # largest vapour above 50 hPa [mg/kg]; fixed before the judging (plan, 10.15)
 AMOUNTS = (0, 200, 400, 800, 1600, 3200)
 rms = lambda x: float(np.sqrt(np.mean(np.square(x))))
 mean = lambda x: float(np.mean(x))
@@ -91,13 +99,17 @@ class Rows:
         state = "missing" if n == 0 or not np.isfinite(value) else "cannot be judged" if ref_error > limit else "ok" if good else "MISS"
         self.r.append(dict(part=part, name=name, value=float(value), limit=float(limit), solver=float(solver), state=state, n=int(n), own=own, ref_error=float(ref_error), cols=frozenset() if cols is None else frozenset(np.nonzero(cols)[0].tolist())))
 
-    def show(self):
-        last = None
+    def lines(self):
+        last, out = None, []
         for r in self.r:
             if r["part"] != last:
-                print(f"--- {r['part']}")
+                out.append(f"--- {r['part']}")
                 last = r["part"]
-            print("  %-74s n %4d  %+8.3f  limit %7.3f  solver %+6.2f  %s%s" % (r["name"], r["n"], r["value"], r["limit"], r["solver"], r["state"], "" if r["own"] else " (reported)"))
+            out.append("  %-74s n %4d  %+8.3f  limit %7.3f  solver %+6.2f  %s%s" % (r["name"], r["n"], r["value"], r["limit"], r["solver"], r["state"], "" if r["own"] else " (reported)"))
+        return out
+
+    def show(self):
+        print("\n".join(self.lines()))
 
     def misses(self, part, state="MISS"):
         return [r for r in self.r if r["part"].startswith(part) and r["own"] and r["state"] == state]
@@ -221,7 +233,6 @@ def additions(rows, z, F, R, S, new, m):
                 rows.add("A absorbers one by one [added]", f"{s} {n}", np.nan, 0, n=0)
                 continue
             r, sl = R["c400_iso"] - R[key + "_iso"], R["c400_iso"] - R["c400_lev"] - R[key + "_iso"] + R[key + "_lev"]
-            b = b & np.isfinite(r[:, 0, 0])
             for q, i, j, lim in (("OLR", 0, 0, 2.0), ("down", 1, -1, 4.0)):
                 ref = mean(r[b, i, j]) if b.any() else np.nan
                 stat(rows, "A absorbers one by one [added]", f"{s} {n}, effect on {q} (reference {ref:+.2f})", (x - r)[:, i, j], sl[:, i, j], b, mean, max(lim, 0.15 * abs(ref)))
@@ -256,7 +267,9 @@ def additions(rows, z, F, R, S, new, m):
                 stat(rows, "E doublings [added]", f"{g}: {c} to {2 * c}, {lev}, mean", fo(F) - fo(rr), fo(S), k, mean, 0.7)
                 if f"nh2o{c}_iso" in R and f"nh2o{2 * c}_iso" in R:
                     ro, no = fo(rr) - fo({x: R[f"nh2o{x}_iso"] for x in (c, 2 * c)}), fo(F) - fo(dry)
-                    b = k & (np.abs(np.nan_to_num(ro)) > 0.5)
+                    if not np.isfinite((ro + no)[k & (z["pw"] > 0)]).all():
+                        wrong = np.nan  # a number is missing: the row has no value (a column without vapour has no such case)
+                    b = k & (z["pw"] > 0) & (np.abs(ro) > 0.5)
                     total, wrong = total + b.sum(), wrong + (b & (np.sign(no) != np.sign(ro))).sum()
             rows.add("E doublings [added]", f"{g}, {lev}: vapour taken out, wrong sign in ({total} cases)", wrong, 0, n=max(total, 1))
 
@@ -267,6 +280,12 @@ def moist_limit(rows, new, cols, ref):
     for i in range(len(ts) - 1):
         if abs(ts[i + 1] - ts[i] - 5) < 1e-6:
             rows.add("F moist limit [added]", f"OLR step {ts[i]:.0f} to {ts[i + 1]:.0f} K (reference {r[i + 1] - r[i]:+.2f})", (x[i + 1] - x[i]) - (r[i + 1] - r[i]), 3, n=1, own=ts[i + 1] <= 310.01)
+
+
+def high_vapour(z):
+    """Largest vapour of a column in its layers above 50 hPa [mg/kg]."""
+    p = 0.5 * (z["ph"][:, 1:] + z["ph"][:, :-1])
+    return np.where(p < 50e2, z["q"], 0.0).max(1) * 1e6
 
 
 def run(new, today, z, R, limit=None):
@@ -280,6 +299,14 @@ def run(new, today, z, R, limit=None):
     part3(rows, z, F, ref, S, m)
     part4(rows, z, F[400], ref[400], m)
     part4(rows, z, F[400], R["c400_lev"], m, own=False, reading="against the true reference: ")
+    old400 = today.fluxes(z, 4e-4)
+    part4(rows, z, old400, ref[400], m, "T today's scheme, part 4", own=False)
+    q = high_vapour(z)
+    for n, lo, hi in VAPOUR:
+        a = m & (q > lo) & (q <= hi)
+        part4(rows, z, F[400], ref[400], a, f"G part 4, vapour above 50 hPa {n} mg/kg", own=False)
+        part4(rows, z, F[400], R["c400_lev"], a, f"G part 4, vapour above 50 hPa {n} mg/kg", own=False, reading="against the true reference: ")
+        part4(rows, z, old400, ref[400], a, f"T today's scheme, part 4, {n} mg/kg", own=False)
     additions(rows, z, F, R, S, new, m)
     if limit:
         moist_limit(rows, new, *limit)
@@ -290,7 +317,7 @@ def run(new, today, z, R, limit=None):
             part4(rows, z, F[400], ref[400], a, f"B block {n}: part 4", own=False)
     for c in (10000, 30000, 100000):
         if f"c{c}_iso" in R:
-            a = m & np.isfinite(R[f"c{c}_iso"][:, 0, 0])
+            a = m & (z["set"] != "earth")  # not ordered for `earth` (tools/lbl_columns.py)
             f, r, s = new.fluxes(z, c * 1e-6), R[f"c{c}_iso"], R[f"c{c}_iso"] - R[f"c{c}_lev"]
             part1(rows, z, {c: f - r}, {c: s}, None, a, f"B block CO2 {c} ppm: part 1", own=False, amounts=(c,))
             d = np.log2(c / 400)
@@ -325,17 +352,93 @@ def verdict(rows, exact):
         head = "OWNER'S PARTS PASSED, ADDITIONS NOT: " + ", ".join(p.strip() for p in extra if lost[p])
     else:
         head = "PASSED"
+    if gone and head.startswith("FAILED"):
+        head += f"; and NOT COMPLETE: {len(gone)} rows without numbers"
     if blind and not head.startswith(("FAILED", "NOT")):
         head += " where it could be judged; not judged: part " + ", ".join(blind)
     low, high = ([r for r in rows.r if r["part"].startswith("3 ") and w in r["name"] and r["state"] == "MISS"] for w in ("up to 1.1 bar", "above 1.1 bar"))
     if bool(low) != bool(high):
         head += f" | part 3 differs: up to 1.1 bar {'missed' if low else 'met'}, above 1.1 bar {'missed' if high else 'met'}"
-    lines += [f"({FIRST})", head] + ["  MISS: %s | %s: %+.3f, limit %.3f" % (r["part"], r["name"], r["value"], r["limit"]) for v in lost.values() for r in v]
+    lines += [FIRST, head] + ["  MISS: %s | %s: %+.3f, limit %.3f" % (r["part"], r["name"], r["value"], r["limit"]) for v in lost.values() for r in v]
     lines += ["  cannot be judged (error of the reference %.2f): %s | %s: %+.3f, limit %.3f%s" % (r["ref_error"], r["part"], r["name"], r["value"], r["limit"], "" if abs(r["value"]) <= r["limit"] else "  <- OUTSIDE THE LIMIT") for r in unjudged]
     lines += ["  without numbers: %s | %s" % (r["part"], r["name"]) for r in gone]
     lines += ["  exact tests of the form (Python): " + (exact or "met"), "  not run here, need the Rust key: exact tests in the model, offline tests 2, 4, 5 and the 8 W m-2 of SPEC.md P3 (part 2), addition H",
               "  above 1.1 bar the reference's CO2 error is an estimate scaled from 1 bar; no independent code checks it (plan, 10.6)"]
     return lines
+
+
+def consequence(rows, exact):
+    """What follows for the Earth ladder; fixed by the coordinator before the judging (plan, 10.15). It rests on parts 1 to 4 only."""
+    own = [r for r in rows.r if r["own"] and r["part"].startswith(("1 dry", "2 ", "3 ", "4 "))]
+    lost = sorted({r["part"][0] for r in own if r["state"] == "MISS"})
+    group = {n: [r for r in rows.r if r["part"] == f"G part 4, vapour above 50 hPa {n} mg/kg" and not r["name"].startswith("against")] for n, _, _ in VAPOUR}
+    bad = {n: any(r["state"] == "MISS" for r in g) for n, g in group.items()}
+    dry, wet = VAPOUR[0][0], [n for n, _, _ in VAPOUR[1:]]
+    if any(r["state"] == "missing" for r in own) or any(r["state"] == "missing" for r in group[dry]) or not group[dry]:
+        return "NO STEP: rows without numbers; back to the coordinator"
+    if exact or set(lost) & set("123"):
+        return "NO STEP: " + "; ".join([f"part(s) {', '.join(x for x in lost if x in '123')} missed"] * bool(set(lost) & set("123")) + ["exact test missed"] * bool(exact)) + "; back to the owner"
+    if bad[dry]:
+        return "NO STEP: part 4 missed in the group with up to 8 mg/kg; back to the owner"
+    if "4" not in lost:
+        return "parts 1 to 4 met: the verdict of section 4 applies (additions decide)"
+    if not any(bad[n] for n in wet):
+        return "NO STEP: part 4 missed over all columns but in no single group, a case the ruling does not name; back to the coordinator"
+    return 'LADDER STEP 2 ALLOWED as "not passed: part 4 missed in wet high air", off by default (missed in: ' + ", ".join(n for n in wet if bad[n]) + " mg/kg)"
+
+
+def sha(path):
+    """sha256 of a file, or of a folder's *.npz files: that of the lines `name sha256`, sorted by name."""
+    path = pathlib.Path(path)
+    if path.is_dir():
+        return hashlib.sha256("".join(f"{f.name} {sha(f)}\n" for f in sorted(path.glob("*.npz"))).encode()).hexdigest()
+    return hashlib.sha256(path.read_bytes()).hexdigest()
+
+
+def census(cols, ref):
+    """Every column of the three sets has every ordered variant, right in shape and finite. Returns (lines to print, faults); compares nothing."""
+    from lbl_columns import variants
+    lines, faults = [], []
+    for s in ("held", "earth", "limit"):
+        z = np.load(pathlib.Path(cols) / f"{s}.npz")
+        z = {k: z[k] for k in z.files}
+        n, half, count = len(z["ts"]), z["ph"].shape[1], 0
+        for k in range(n):
+            f = pathlib.Path(ref) / s / f"{k}.npz"
+            bad = [a for a in ("ph", "t", "q", "ts", "g", "pw") if not np.isfinite(z[a][k]).all()]
+            if bad:
+                faults.append(f"{s} {k}: not finite in the column itself: {', '.join(bad)}")
+            if not f.exists():
+                faults.append(f"{s} {k}: no file")
+                continue
+            w, want = float(z["pw"][k]), set()
+            for v in variants(s, w, float(z["ts"][k])):
+                want |= {f"{v}_iso", f"{v}_lev"}
+            if s != "limit" and w >= 3:
+                want |= {"warm_43_iso", "warm_43_lev", "warm_411_iso", "warm_411_lev", "warm_q"}
+            try:
+                with np.load(f) as d:
+                    for v in sorted(want):
+                        shape = (half - 1,) if v == "warm_q" else (2, half)
+                        x = d[v] if v in d.files else None
+                        if x is None or x.shape != shape or not np.isfinite(x).all():
+                            faults.append(f"{s} {k}: {v} " + ("missing" if x is None else f"has shape {x.shape}" if x.shape != shape else "not finite"))
+            except Exception as x:
+                faults.append(f"{s} {k}: cannot be read ({type(x).__name__})")
+            count += len(want)
+        extra = sorted(f.name for f in (pathlib.Path(ref) / s).glob("*.npz") if f.name not in {f"{k}.npz" for k in range(n)})
+        faults += [f"{s}: file {x} belongs to no column" for x in extra]
+        line = f"{s}: {n} columns, {count} ordered variants"
+        if s != "limit":
+            p, ps, pw = 0.5 * (z["ph"][:, 1:] + z["ph"][:, :-1]), z["ph"][:, -1], z["pw"]
+            m = (ps >= 0.3e5 * 0.9999) & (ps <= 3e5 * 1.0001)
+            q = high_vapour(z)
+            deep = m & ((p < 50e2).sum(1) >= 3)
+            line += (f"; judged (0.3-3 bar) {m.sum()}: dry {(m & (pw < 0.01)).sum()}, between {(m & (pw >= 0.01) & (pw < 3)).sum()}, moist {(m & (pw >= 3)).sum()}; the other {(~m).sum()} only in the blocks outside the range"
+                     f"; left out by the rule itself: {(m & (z['trop'] <= 0)).sum()} without a tropopause (its rows only), {(m & ~deep).sum()} with fewer than 3 layers above 50 hPa (part 4 only), {(m & (pw < 0.01) & (z['kind'] == 'iso')).sum()} dry of one temperature (OLR of part 1 only)"
+                     f"; part 4 by vapour: " + ", ".join(f"{(deep & (q > a) & (q <= b)).sum()} {n}" for n, a, b in VAPOUR) + " mg/kg")
+        lines.append(line)
+    return lines, faults
 
 
 def trial(cols, full, limit, ref):
@@ -346,17 +449,36 @@ def trial(cols, full, limit, ref):
     print("\n".join(["TRIAL OF THE TOOL, today's scheme on `fit` columns; no verdict on the repair"] + verdict(rows, None)[1:]))
 
 
-def judge(const, cols, ref):
-    c, d = json.load(open(const)), pathlib.Path(cols)
-    z, R = join([load(d / f"{s}.npz", pathlib.Path(ref) / s, s) for s in ("held", "earth")])
-    rows = run(New(c["constants"]), Today(), z, R, (d / "limit.npz", ref))
+def judge(freeze, out):
+    """freeze: {"files": {path in the repository: sha256}, "constants", "columns", "ref": paths in the repository}."""
+    fr, root, out = json.load(open(freeze)), HERE.parent, pathlib.Path(out)
+    if out.exists():
+        sys.exit(f"NOT STARTED: {out} exists; the judging is done once")
+    wrong = [f for f, h in fr["files"].items() if not (root / f).exists() or sha(root / f) != h]
+    need = {str(pathlib.Path(f)) for f in ("tools/lw_judge.py", "tools/lw_fewband.py", "tools/lw_strengths3.json", fr["constants"])}
+    if wrong or not need <= set(fr["files"]):
+        sys.exit("NOT STARTED: not as frozen: " + ", ".join(wrong or sorted(need - set(fr["files"]))))
+    d, ref = root / fr["columns"], root / fr["ref"]
+    seen, faults = census(d, ref)
+    if faults:
+        sys.exit("NOT STARTED, no scheme computed: reference columns not complete\n  " + "\n  ".join(faults))
+    c = json.load(open(root / fr["constants"]))["constants"]
+    z, R = join([load(d / f"{s}.npz", ref / s, s) for s in ("held", "earth")])
+    exact = None
     try:
-        exact_tests(np.array([c["constants"][n] for n in NAMES]))
-        exact = None
+        exact_tests(np.array([c[n] for n in NAMES]))
     except AssertionError as x:
         exact = f"{x or 'see exact_tests in lw_fewband.py'}"
-    print("\n".join(verdict(rows, exact)))
-    rows.show()
+    nan = [f"{z['set'][k]} {z['index'][k]}" for k in np.nonzero(~np.isfinite([New(c).fluxes(z, a * 1e-6) for a in AMOUNTS]).all((0, 2, 3)))[0]]
+    if nan:  # the form's own failure is a miss, not a missing number
+        exact = "; ".join([exact] * bool(exact) + [f"NaN from the form in {len(nan)} columns: " + ", ".join(nan)])
+    rows = run(New(c), Today(), z, R, (d / "limit.npz", ref))
+    v = verdict(rows, exact)
+    lines = [v[0], v[1], "WHAT FOLLOWS (fixed before): " + consequence(rows, exact), "", *v[2:], "", "Columns (all complete, none left out for a missing number):", *("  " + x for x in seen), "",
+             *rows.lines(), "", "Frozen files (sha256):", *(f"  {h}  {f}" for f, h in fr["files"].items())]
+    with open(out, "x") as f:
+        f.write("\n".join(lines) + "\n")
+    print("\n".join(lines))
 
 
 class Fake:
@@ -381,10 +503,66 @@ class Fake:
         return self.R[key][i] + self.f(z, co2, h2o, n2, warm) + (trace_effect(z, co2) if self.trace else 0)
 
 
-def selftest():
-    """Made-up reference with a known offset in every variant; one made-up error per row of the rule must hit the rows it belongs to and no other."""
+def small_tests():
+    """Census, frozen files, consequence: made-up cases, less than a second."""
+    import tempfile
+    from lbl_columns import variants
+    d = pathlib.Path(tempfile.mkdtemp())
+    ph = np.linspace(0, 1e5, 28)[None, 1:] * np.ones((3, 1))
+    good = dict(ph=ph, t=np.full((3, 26), 250.0), q=np.full((3, 26), 1e-6), ts=np.array([240.0, 300.0, 280.0]), g=np.full(3, 9.81), pw=np.array([0.0, 40.0, 1.0]), trop=np.array([5, 5, -1]), kind=np.array(["iso", "a", "a"]))
+    for s in ("held", "earth", "limit"):
+        np.savez(d / f"{s}.npz", **good)
+        (d / "ref" / s).mkdir(parents=True)
+    def fill(s, k, drop=None, change=None):
+        w = float(good["pw"][k])
+        x = {f"{v}_{a}": np.ones((2, 27)) for v in variants(s, w, float(good["ts"][k])) for a in ("iso", "lev")}
+        if s != "limit" and w >= 3:
+            x |= {f"warm_{v}_{a}": np.ones((2, 27)) for v in ("43", "411") for a in ("iso", "lev")} | {"warm_q": np.ones(26)}
+        x.pop(drop, None)
+        np.savez(d / "ref" / s / f"{k}.npz", **(x | (change or {})))
+    def whole():
+        for s in ("held", "earth", "limit"):
+            for k in range(3):
+                fill(s, k)
+    whole()
+    assert census(d, d / "ref")[1] == [] and "judged (0.3-3 bar) 3: dry 1, between 1, moist 1" in census(d, d / "ref")[0][0]
+    hole = np.ones((2, 27))
+    hole[1, 3] = np.nan
+    for do, want in ((lambda: (d / "ref/held/1.npz").unlink(), "held 1: no file"), (lambda: fill("held", 1, "nh2o3200_iso"), "held 1: nh2o3200_iso missing"), (lambda: fill("earth", 1, "c400_411_iso"), "earth 1: c400_411_iso missing"),
+                     (lambda: fill("held", 0, change={"c100000_lev": hole}), "held 0: c100000_lev not finite"), (lambda: fill("earth", 1, "warm_q"), "earth 1: warm_q missing"), (lambda: fill("limit", 2, change={"c400_iso": np.ones((2, 5))}), "limit 2: c400_iso has shape (2, 5)"),
+                     (lambda: (d / "ref/earth/0.npz").write_bytes(b"x"), "earth 0: cannot be read"), (lambda: np.savez(d / "ref/earth/7.npz", a=1), "earth: file 7.npz belongs to no column")):
+        whole()
+        do()
+        got = census(d, d / "ref")[1]
+        assert len(got) == 1 and got[0].startswith(want), (want, got)
+    a = sha(d / "ref/held")
+    fill("held", 2, change={"c0_iso": 2 * np.ones((2, 27))})
+    assert sha(d / "ref/held") != a
+    def table(miss, group, gone=False):
+        r = Rows()
+        for p in ("1 dry air", "2 moist", "3 CO2", "4 cooling"):
+            r.add(p, "x", 9 if p[0] in miss else 1, 2, n=1)
+        for n, _, _ in VAPOUR:
+            r.add(f"G part 4, vapour above 50 hPa {n} mg/kg", "rms", 9 if n in group else 1, 2, n=1, own=False)
+            r.add(f"G part 4, vapour above 50 hPa {n} mg/kg", "against the true reference: rms", 9, 2, n=1, own=False)
+        r.add("E", "x", np.nan if gone else 1, 2, n=1)
+        if gone:
+            r.add("2 moist", "y", np.nan, 2, n=1)
+        return r
+    dry, mid, wet = (n for n, _, _ in VAPOUR)
+    for miss, group, exact, gone, want in (("", (), None, 0, "parts 1 to 4 met"), ("4", (wet,), None, 0, "LADDER STEP 2 ALLOWED"), ("4", (mid, wet), None, 0, "LADDER STEP 2 ALLOWED"), ("4", (dry, wet), None, 0, "NO STEP: part 4 missed in the group"),
+                                           ("", (dry,), None, 0, "NO STEP: part 4 missed in the group"), ("34", (wet,), None, 0, "NO STEP: part(s) 3 missed"), ("1", (), None, 0, "NO STEP: part(s) 1 missed"), ("4", (wet,), "NaN", 0, "NO STEP: exact"),
+                                           ("4", (), None, 0, "NO STEP: part 4 missed over all"), ("4", (wet,), None, 1, "NO STEP: rows without")):
+        assert consequence(table(miss, group, gone), exact).startswith(want), (miss, group, consequence(table(miss, group, gone), exact))
+    assert "NOT COMPLETE: 2 rows" in verdict(table("4", (wet,), True), None)[1]
+    print("census, frozen files, consequence: all made-up cases as expected")
+
+
+def selftest(quick=""):
+    """`quick`: only the first cases. Made-up reference with a known offset in every variant; one made-up error per row of the rule must hit the rows it belongs to and no other."""
     import tempfile
     from lw_fewband import WILLIAMS
+    small_tests()
     import calibrate_radiation as cal
     rng, n = np.random.default_rng(3), 120
     ps = np.exp(rng.uniform(np.log(0.31e5), np.log(2.9e5), n))
@@ -394,6 +572,8 @@ def selftest():
     t = np.maximum(ts[:, None] * (p / ps[:, None]) ** 0.2, 190.0)
     q = np.minimum(np.where(np.arange(n) % 3 == 0, 0, 0.8)[:, None] * cal.qsat(t, p), 0.05)
     q[p < 100e2] = np.minimum(q[p < 100e2], 3e-6)
+    q[(p < 100e2) & (np.arange(n) % 7 == 1)[:, None]] = 5e-5  # wet high air: 50 and 500 mg/kg
+    q[(p < 100e2) & (np.arange(n) % 7 == 2)[:, None]] = 5e-4
     q[(p < 100e2) & (np.arange(n) % 3 == 0)[:, None]] = 0
     z = dict(ph=ph, t=t, q=q, ts=ts, g=np.full(n, 9.81), trop=np.full(n, 8), kind=np.full(n, "moist"), pw=(q * np.diff(ph, axis=1)).sum(1) / 9.81, index=np.arange(n), set=np.where(np.arange(n) % 2 == 0, "held", "earth"))
     z["q1"] = q * cal.qsat(t + 1, p) / cal.qsat(t, p)
@@ -461,6 +641,7 @@ def selftest():
         ("CO2 warming + 0.6 per doubling", lambda y, co2, h2o, n2, warm: shift(-0.6 * max(dbl(co2), 0), 0), 0, {"3"}, "400 to"),
         ("the same only in dry held", lambda y, co2, h2o, n2, warm: shift(-0.6 * max(dbl(co2), 0), 0) * (dry(y) & (y["set"] == "held")[:, None, None]), 0, {"3"}, "dry held"),
         ("cooling + 0.7 above 50 hPa", lambda y, *a: np.stack([np.zeros(y["ph"].shape), 0.7 * high(y, 0, 50e2)], 1), 0, {"4", "D"}, ""),
+        ("cooling + 3 above 50 hPa where vapour > 8 mg/kg", lambda y, *a: np.stack([np.zeros(y["ph"].shape), 3.0 * high(y, 0, 50e2)], 1) * (high_vapour(y) > 8)[:, None, None], 0, {"4", "D"}, ""),
         ("cooling + 0.8 only at 10-20 hPa", lambda y, *a: np.stack([np.zeros(y["ph"].shape), 0.8 * high(y, 10e2, 20e2)], 1), 0, {"4"}, "10-20"),
         ("CO2 taken out wrongly by 20, moist", lambda y, co2, h2o, n2, warm: shift(-20.0 * (co2 == 0 and h2o == 1), 0) * wet(y), 0, {"A"}, ""),
         ("vapour taken out wrongly by 40", lambda y, co2, h2o, n2, warm: shift(-40.0 * (isinstance(h2o, float) and h2o == 0), 0), 0, {"A"}, ""),
@@ -471,11 +652,15 @@ def selftest():
         ("200 to 400 ppm + 0.8 in moist tropical air", lambda y, co2, h2o, n2, warm: shift(0.8 * (abs(co2 - 2e-4) < 1e-9), 0) * ((y["ts"] > 295) & (y["pw"] > 30))[:, None, None], 0, {"E"}, ""),
         ("vapour raises the CO2 warming (wrong sign)", lambda y, co2, h2o, n2, warm: shift(9.0 * max(dbl(co2), -1) * (isinstance(h2o, float) and h2o == 0 and n2 == 1), 0) * wet(y), 0, {"E"}, ""),
         ("moist limit: OLR rises 0.7 per K more", zero, 0.7, {"F"}, "")]
+    if quick:
+        cases = [c for c in cases if c[0].startswith("cooling")]
+    step = {"cooling + 0.7 above 50 hPa": "NO STEP: part 4 missed in the group", "cooling + 3 above 50 hPa where vapour > 8 mg/kg": "LADDER STEP 2 ALLOWED"}
     for name, f, slope, want, word in cases:
         rows, got = misses(f, slope, 0.01 * (name == "something baked in"))
         parts = {a for a, _ in got}
         assert parts == want, (name, want, got)
         assert all(word in b for a, b in got if a in "1234") and (not want or got), (name, word, got)
+        assert consequence(rows, None).startswith(step.get(name, "")), (name, consequence(rows, None))
         print("%-46s misses %-12s %2d rows | %s" % (name, sorted(parts), len(got), verdict(rows, None)[1][:70]))
     # the verdict itself
     a, b = np.arange(10) < 5, np.arange(10) >= 5
