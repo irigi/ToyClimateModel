@@ -11839,6 +11839,15 @@ The cause is that we give vapour only one "shade" per colour range, and thin air
 
 *In plain words.* Before the exam we may improve one thing: water vapour gets a second, very dark shade for its strongest lines, so that thin wet air can cool as it should. How dark it is comes from laboratory data, not from fitting. We wrote down first what must come out. **It helped by about a third, but not enough:** the thinnest wet air at the very top still cools too little. We stop changing it here, as agreed; next is the exam, when we are told.
 
+**Eighth part, 2026-12-24, 21:38: the one judging of the longwave repair. FAILED: part 2 missed. No step; back to the owner.** On the owner's go in person; run once, as frozen at d84c017. Plan, 10.16; full text `docs/plans/lw-dry-repair-verdict.txt`.
+
+- **Met:** part 1 dry air; part 3 CO₂ warming; part 4 cooling above 50 hPa (rms 0.475 of 0.5 K/day, today 2.23); all additions; exact tests.
+- **Missed: part 2, "moist air no worse than today", in four rows, all the flux to the ground on the `earth` columns:** rms 4.63 (limit 2.70, today 2.50); mean at 3–5 kg m⁻² of vapour +5.21 (3.98); at 5–10 +3.63 (2.30); above 40 +7.69 (2.08).
+- **My expectation was wrong in the main point:** I expected part 4 missed and part 2 met. It is the other way round.
+- No default, criterion, SPEC.md or `docs/tuning.md` change. No repair, fit or explaining run was made after the verdict.
+
+*In plain words.* The new heat formula failed its exam in one of four parts. High up it is much better than the old one. Near moist ground on Earth it sends too much heat down, and there the old one is better. The owner decides what comes next.
+
 ## Open questions for the owner
 
 **For the owner's decision of 26 December (coordinator, 2026-12-24; nothing of it is started):**

@@ -949,37 +949,75 @@ Run so far (the machine is timing something else): the short self-test, seconds.
 
 The column sets are the ones committed before the fit: the sums of section 3 (made from the rounded numbers, not from the file) were computed again and agree. A folder's sum is that of its files' names and sums. For the sums the reference files were read as bytes only.
 
-### 10.16 Verdict (SKELETON, to be filled from the tool's output; nothing here is a result)
-> **The form was changed four times after errors were seen on the practice (`fit`) columns:** three times for CO₂ (a fourth class; classes in equal steps; tabulated strengths) and once for vapour (a class for its strongest lines).
-> **The nine vapour constants were fitted in five rounds on the same columns,** three before and two after the last change; round 5 is judged (42 terms).
-> **The gate of 10.18 on the practice columns was missed in 8 of 139 rows,** all in part 4: too little cooling at pressures below 10 hPa where the air there holds more than 8 mg/kg of vapour.
-> **Already missed on the practice columns, and not counted in that gate:** "dry, down, largest", +30.9 of 12 W m⁻², through column 73 (3 bar, 320 K, 1600 ppm: hot dry air with much CO₂). Here the row counts as written.
->
-> **Verdict:** *[PASSED / OWNER'S PARTS PASSED, ADDITIONS NOT / FAILED: part(s) … / NOT COMPLETE]*. *[Part 3 differs up to and above 1.1 bar: yes / no.]*
-> **What follows (fixed before, 10.15):** *[ladder step 2 as "not passed: part 4 missed in wet high air" / no step, back to the owner]*.
+### 10.16 Verdict of the one judging (2026-12-24, 21:38, on the owner's go in person: "Yes, open the unseen cases and run the final judgment.")
+Run once, exactly as frozen at d84c017 (10.20). The tool's opening text, unchanged; **all 636 lines unchanged in `docs/plans/lw-dry-repair-verdict.txt`** (sha256 `4de667b689264a2da223c5964bd2dc790ccf1784ec2e876e6375b96b23ad6093`):
+```text
+The form was changed FOUR times after errors were seen on the practice columns: three times for CO2 (a fourth class; classes in equal steps; tabulated strengths) and once for vapour (a class for its strongest lines).
+The nine vapour constants were fitted in FIVE rounds on the same columns, three before and two after the last change; round 5 is judged (42 terms).
+The gate on the practice columns (plan, 10.18) was MISSED in 8 of 139 rows, all in part 4: too little cooling at pressures below 10 hPa where the air there holds more than 8 mg/kg of vapour.
+Already missed on the practice columns and not counted in that gate: 'dry, down, largest', +30.9 of 12 W m-2, through column 73 (3 bar, 320 K, 1600 ppm: hot dry air with much CO2). Here the row counts as written.
+Expected beforehand: part 4 missed; part 1 open (held columns 30, 37, 43 lie in that hot corner; part 1 is printed with and without them, the verdict rests on all); parts 2 and 3 met; addition E missed.
+Anything but 'parts 1 to 3 met and part 4 missed only above 8 mg/kg' goes back to the owner in person.
+FAILED: owner's part(s) missed: 2
+WHAT FOLLOWS (fixed before): NO STEP: part(s) 2 missed; back to the owner
 
-| owner's part | worst row | value | limit | solver's own error | today's scheme | met |
+  MISS: 2 moist air no worse than today [owner] | earth down rms (today 2.50 + 0.2): +4.628, limit 2.703
+  MISS: 2 moist air no worse than today [owner] | earth down mean, vapour 3-5 (|today| 2.98 + 1): +5.206, limit 3.978
+  MISS: 2 moist air no worse than today [owner] | earth down mean, vapour 5-10 (|today| 1.30 + 1): +3.628, limit 2.300
+  MISS: 2 moist air no worse than today [owner] | earth down mean, vapour 40- (|today| 1.08 + 1): +7.692, limit 2.083
+  cannot be judged (error of the reference 5.00): 1 dry air [owner] | dry down mean, CO2 0/400/1600: -0.704, limit 3.000
+  cannot be judged (error of the reference 1.50): 2 moist air no worse than today [owner] | earth down mean, vapour 10-20 (|today| 0.28 + 1): +1.161, limit 1.280
+  exact tests of the form (Python): met
+  not run here, need the Rust key: exact tests in the model, offline tests 2, 4, 5 and the 8 W m-2 of SPEC.md P3 (part 2) still open; addition H
+  above 1.1 bar the reference's CO2 error is an estimate scaled from 1 bar; no independent code checks it (plan, 10.6)
+
+Columns (all complete, none left out for a missing number):
+  held: 336 columns, 8774 ordered variants; judged (0.3-3 bar) 240: dry 111, between 53, moist 76; the other 96 only in the blocks outside the range; left out by the rule itself: 20 without a tropopause (its rows only), 0 with fewer than 3 layers above 50 hPa (part 4 only), 20 dry of one temperature (OLR of part 1 only); part 4 by vapour: 209 up to 8, 22 8 to 120, 9 above 120 mg/kg
+  earth: 160 columns, 3858 ordered variants; judged (0.3-3 bar) 160: dry 0, between 70, moist 90; the other 0 only in the blocks outside the range; left out by the rule itself: 0 without a tropopause (its rows only), 0 with fewer than 3 layers above 50 hPa (part 4 only), 0 dry of one temperature (OLR of part 1 only); part 4 by vapour: 160 up to 8, 0 8 to 120, 0 above 120 mg/kg
+  limit: 10 columns, 20 ordered variants
+```
+**Verdict: FAILED, owner's part 2 missed. What follows, fixed before: no step; back to the owner in person.** Parts 1, 3 and 4 are met, and all additions.
+
+| owner's part | row nearest to or beyond its limit | value | limit | solver's own error | today's scheme | met |
 |---|---|---|---|---|---|---|
-| 1 dry air | *[ ]* | | | | (part 2 and 4 only) | |
-| 2 moist air no worse than today | *[ ]* | | | | | |
-| 3 CO₂ warming, top and tropopause | *[ ]* | | | | | |
-| 4 cooling above 50 hPa | *[ ]* | | | | | |
+| 1 dry air | OLR, largest (91 columns) | 4.26 W m⁻² | 8 | 0.77 | not printed | **yes** |
+| 2 moist air no worse than today | `earth`, flux to the ground, vapour above 40 kg m⁻² (20 columns) | **+7.69** | 2.08 | −1.67 | 1.08 | **NO** |
+| 3 CO₂ warming, top and tropopause | moist `held`, 400 → 1600, top, rms (76) | 0.48 | 1.40 | 0.15 | not printed | **yes** |
+| 4 cooling above 50 hPa | rms (400) | 0.475 K/day | 0.5 | – | 2.23 | **yes** |
+
+**The four missed rows, all in part 2, all the flux to the ground on the `earth` columns** (all of these have at most 8 mg/kg of vapour above 50 hPa):
+
+| row | columns | value, W m⁻² | limit | today |
+|---|---|---|---|---|
+| rms, all moist `earth` columns | 90 | +4.63 | 2.70 | 2.50 |
+| mean, vapour 3–5 kg m⁻² | 10 | +5.21 | 3.98 | 2.98 |
+| mean, vapour 5–10 kg m⁻² | 20 | +3.63 | 2.30 | 1.30 |
+| mean, vapour above 40 kg m⁻² | 20 | +7.69 | 2.08 | 1.08 |
+
+The sign says: too much heat radiation to the ground. The other rows of part 2 are met, among them OLR on `earth` 1.30 (today 5.28) and on `held` 1.78 (11.32), and the flux to the ground on `held` 5.66 (10.30).
 
 | part 4, K/day | all | up to 8 mg/kg | 8 to 120 | above 120 |
 |---|---|---|---|---|
 | columns `held` + `earth` | 400 | 369 | 22 | 9 |
-| rms (limit 0.5), new / today | | | | |
-| mean 0–5, 5–10, 10–20, 20–50 hPa (± 0.5) | | | | |
-| ratio to the reference (0.7–1.4) | | | | |
-| rms against the true reference (reported) | | | | |
+| rms (limit 0.5), new / today | 0.475 / 2.23 | 0.31 / 1.77 | **0.92** / 2.26 | **1.63** / 7.58 |
+| mean 0–5 hPa (± 0.5) | −0.42 | −0.29 | **−1.47** | **−1.90** |
+| mean 5–10 | −0.29 | −0.25 | **−0.69** | **−1.02** |
+| mean 10–20 | −0.21 | −0.22 | −0.33 | +0.09 |
+| mean 20–50 | −0.10 | −0.10 | −0.07 | −0.18 |
+| ratio 0–5 / 5–10 / 10–20 / 20–50 (0.7–1.4) | 0.79 / 0.86 / 0.91 / 0.94 | 0.83 / 0.87 / 0.91 / 0.93 | **0.67** / 0.73 / 0.85 / 0.95 | **0.69** / 0.85 / 1.01 / 0.98 |
+| rms against the true reference (reported) | 0.498 | 0.28 | **0.88** | **2.00** |
 
-- **Expected beforehand (fixed 2026-12-24, before the opening):** part 4 missed; part 1 open (three `held` columns in the hot corner: 30, 37, 43); parts 2 and 3 met; addition E missed (1600 → 3200 ppm in warm moist air). **Found:** *[ ]*
-- **Part 1 with and without columns 30, 37, 43** (the verdict rests on all): "dry, down, largest" all *[ ]*, without *[ ]*, those three alone *[ ]*.
-- **Not judged, with values:** dry, down, mean *[ ]* (limit 3, reference error 5); *[others the tool names]*.
-- **Part 3 three ways:** all *[ ]*, up to 1.1 bar *[ ]*, above 1.1 bar *[ ]*. Above 1.1 bar the reference rests on an estimate; no independent code checks it.
-- **Additions:** between *[ ]*, A *[ ]*, A′ *[ ]*, D *[ ]*, E *[ ]*, F *[ ]*. **Blocks outside the range:** *[which join]*.
+Bold = outside the limit. The verdict of part 4 rests on "all". Against the true reference (reported only) the mean of 0–5 hPa would be missed: −0.54 of 0.5.
+
+- **Expected beforehand against found:** part 4 missed → **met**, narrowly. Part 1 open → met. **Part 2 met → MISSED.** Part 3 met → met. Addition E missed → met (+0.54 and +0.45 of 0.7). Parts 2 and 4 and E came out opposite to what I expected; only part 3 was as expected.
+  *Read from the rows, no new computing:* the new form's error of the flux to the ground was as large on the practice columns (rms 5.63) as on `earth` (4.63). The limit there was 10.8, because today's scheme is bad on them; on `earth` today's scheme has 2.50. The practice columns could not show this miss.
+- **Part 1 with and without columns 30, 37, 43** (the verdict rests on all): "dry, down, largest" 6.3 of 12 with all, 6.3 without, 5.6 for the three alone. Dry OLR rms 1.00, 0.89, 2.74 (limit 3). For the three alone one row is outside: OLR mean +2.22 of 2. Part 1 is met either way.
+- **Not judged, with values:** dry, down, mean −0.70 (limit 3, reference error 5); `earth`, down, mean, vapour 10–20 kg m⁻² +1.16 (limit 1.28, reference error 1.5).
+- **Part 3 three ways:** all, up to 1.1 bar, and above 1.1 bar: every row met. Above 1.1 bar the reference rests on an estimate; no independent code checks it.
+- **Additions, all met:** between (OLR 0.98 of 4, down 4.77 of 6), A, A′, D, E, F. On `earth` alone: every row of A met, A′ 0.000, D 0.250 of 0.362.
+- **Blocks outside the range (reported):** 3–10 bar misses parts 1 and 3; 0.1–0.3 bar misses part 4; from 1 % CO₂ on, rows of parts 1, 3 and 4 are missed.
 - **Not run in this judging:** the exact tests in the model, offline tests 2, 4, 5 and the 8 W m⁻² of SPEC.md P3, addition H. They need the Rust key.
-- *In plain words:* *[ ]*
+- *In plain words:* the new heat formula passed three of the four parts of the exam. It cools the high air properly now, which the old one does not. But over moist ground on Earth it sends about 4 to 8 W/m² too much heat down, and there the old one is better. The rule said "no worse than today", so it has not passed. Nothing goes further until the owner decides.
 
 ### 10.17 Draft for SPEC.md §9.4.1 (not entered; goes to the coordinator with the verdict)
 The default line stays word for word. *Brought to the form of round 5 on 2026-12-24.* The option's text:
