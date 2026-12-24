@@ -3,10 +3,11 @@
     .rrtmg/bin/python tools/lw_judge.py selftest                      made-up errors must give the verdicts they should
     .rrtmg/bin/python tools/lw_judge.py trial FIT.npz FULL_DIR LIMIT.npz REF_DIR      today's scheme on `fit` columns, to try the tool
     .rrtmg/bin/python tools/lw_judge.py selftest quick                the same, first cases only (seconds)
-    .rrtmg/bin/python tools/lw_judge.py judge tools/lw_judge_freeze.json VERDICT.txt      ONCE, on `held` + `earth`, by the coordinator's word
+    .rrtmg/bin/python tools/lw_judge.py judge tools/lw_judge_freeze.json      ONCE, on `held` + `earth`, by the coordinator's word
 
-`judge` starts only if VERDICT.txt does not exist, every frozen file has its frozen sha256, and every reference column has every ordered
-variant with finite numbers (`census`); otherwise it stops before any scheme is computed. After that no row leaves a column out because of a
+`judge` starts only if the verdict file named in the freeze file does not exist, every frozen file has its frozen sha256, every reference column
+has every ordered variant with finite numbers (`census`), and the outside codes answer (`preflight`); otherwise it stops before any scheme is
+compared. Then it takes the verdict file, so that a second run is refused. After that no row leaves a column out because of a
 missing or failed number: such a row has no value, is named, and the verdict cannot be a pass.
 
 Error = scheme - line-by-line, layers of one temperature in both; `solver` beside it = the same number for (one temperature - temperature
@@ -96,7 +97,7 @@ class Rows:
     def add(self, part, name, value, limit, solver=np.nan, ref_error=0.0, n=0, own=True, ok=None, cols=None):
         """own: counts for the verdict; ref_error above the limit: cannot be judged. ok: for rows that are no plain |value| <= limit."""
         good = (abs(value) <= limit) if ok is None else bool(ok)
-        state = "missing" if n == 0 or not np.isfinite(value) else "cannot be judged" if ref_error > limit else "ok" if good else "MISS"
+        state = "missing" if n == 0 or not np.isfinite([value, limit, ref_error]).all() else "cannot be judged" if ref_error > limit else "ok" if good else "MISS"
         self.r.append(dict(part=part, name=name, value=float(value), limit=float(limit), solver=float(solver), state=state, n=int(n), own=own, ref_error=float(ref_error), cols=frozenset() if cols is None else frozenset(np.nonzero(cols)[0].tolist())))
 
     def lines(self):
@@ -157,9 +158,10 @@ def part1(rows, z, E, S, ref, m, part="1 dry air [owner]", own=True, amounts=(0,
 def part2(rows, z, R, new, today, m):
     moist = m & (z["pw"] >= 3)
     k = np.nonzero(moist)[0]
+    part = "2 moist air no worse than today [owner]"
     if not len(k):
-        return
-    y, part = {a: v[k] for a, v in z.items()}, "2 moist air no worse than today [owner]"
+        return rows.add(part, "no moist column", np.nan, 0, n=0)
+    y = {a: v[k] for a, v in z.items()}
     w = warmer(y, y["q1"])
     r = {n: R[n][k] for n in ("c400_iso", "c400_lev", "c400_411_iso", "warm_43_iso", "warm_411_iso")}
     tr, trw = trace_effect(y, 4e-4), trace_effect(w, 4e-4)
@@ -176,7 +178,9 @@ def part2(rows, z, R, new, today, m):
         for lo, hi in ((3, 5), (5, 10), (10, 20), (20, 40), (40, 1e9)) if s != "held" else ():
             b = a & (y["pw"] >= lo) & (y["pw"] < hi)
             for q, i, j in (("OLR", 0, 0), ("down", 1, -1)):
-                if b.any():
+                if not b.any():
+                    rows.add(part, f"{s} {q} mean, vapour {lo}-{hi if hi < 1e9 else ''}: no column", np.nan, 1, n=0)
+                else:
                     lim = abs(mean(et[b, i, j])) + 1
                     stat(rows, part, f"{s} {q} mean, vapour {lo}-{hi if hi < 1e9 else ''} (|today| {lim - 1:.2f} + 1)", en[:, i, j], sol[:, i, j], b, mean, lim, ref_error=err[q.lower()])
     p, dp = 0.5 * (y["ph"][:, 1:] + y["ph"][:, :-1]), np.diff(y["ph"], axis=1)
@@ -215,7 +219,9 @@ def part4(rows, z, F, R, m, part="4 cooling above 50 hPa [owner]", own=True, rea
     rows.add(part, f"{reading}rms over layers and columns", rms(e[s]), 0.5, n=a.sum(), ref_error=0.1, own=own, cols=a)
     for lo, hi in GROUPS:
         b = a[:, None] & (p >= lo) & (p < hi)
-        if b.any():
+        if not b.any():
+            rows.add(part, f"{reading}{lo}-{hi} hPa mean: no layer", np.nan, 0.5, n=0, own=own)
+        else:
             rows.add(part, f"{reading}{lo}-{hi} hPa mean (reference {mean(r[b]):+.2f})", mean(e[b]), 0.5, n=b.any(1).sum(), ref_error=0.1, own=own)
             if mean(r[b]) > 0.5:
                 q = 1 + mean(e[b]) / mean(r[b])
@@ -277,6 +283,8 @@ def additions(rows, z, F, R, S, new, m):
 def moist_limit(rows, new, cols, ref):
     z, R = load(cols, pathlib.Path(ref) / "limit", "limit")
     x, r, ts = new.fluxes(z, 4e-4)[:, 0, 0], R["c400_iso"][:, 0, 0], z["ts"]
+    if not {280, 285, 290, 295, 300, 305, 310} <= set(np.round(ts).astype(int)):
+        rows.add("F moist limit [added]", "a step between 280 and 310 K is missing", np.nan, 3, n=0)
     for i in range(len(ts) - 1):
         if abs(ts[i + 1] - ts[i] - 5) < 1e-6:
             rows.add("F moist limit [added]", f"OLR step {ts[i]:.0f} to {ts[i + 1]:.0f} K (reference {r[i + 1] - r[i]:+.2f})", (x[i + 1] - x[i]) - (r[i + 1] - r[i]), 3, n=1, own=ts[i + 1] <= 310.01)
@@ -331,38 +339,52 @@ def run(new, today, z, R, limit=None):
     return rows
 
 
-def verdict(rows, exact):
-    """exact: None, or the message of the exact test that failed."""
-    owner, lines = ("1 dry", "2 ", "3 ", "4 "), []
-    extra = ("1 addition", "A ", "A' ", "D ", "E ", "F ")
-    lost = {p: rows.misses(p) for p in owner + extra}
-    gone = [r for r in rows.r if r["own"] and r["state"] == "missing"]
-    unjudged = [r for r in rows.r if r["own"] and r["state"] == "cannot be judged"]
-    blind = []
-    for p in owner:  # columns that no judged row of the part sees; more than a third: the part is not judged (10.3)
+OWNER, ADDED = ("1 dry", "2 ", "3 ", "4 "), ("1 addition", "A ", "A' ", "D ", "E ", "F ")
+OPEN = "exact tests in the model, offline tests 2, 4, 5 and the 8 W m-2 of SPEC.md P3 (part 2) still open"
+
+
+def absent(rows, parts=OWNER + ADDED):
+    """Parts of the rule without a single row."""
+    return [p.strip() for p in parts if not any(r["own"] and r["part"].startswith(p) for r in rows.r)]
+
+
+def blind_parts(rows):
+    """Owner's parts of which more than a third of the columns are in no judged row: the part is not judged (10.3)."""
+    out = []
+    for p in OWNER:
         mine = [r for r in rows.r if r["own"] and r["part"].startswith(p)]
         every, seen = (frozenset().union(*(r["cols"] for r in mine if r["state"] in w)) for w in (("ok", "MISS", "cannot be judged"), ("ok", "MISS")))
         if every and 3 * len(every - seen) > len(every):
-            blind.append(p.strip())
-    if any(lost[p] for p in owner) or exact:
-        head = "FAILED: " + "; ".join(["owner's part(s) missed: " + ", ".join(p.strip() for p in owner if lost[p])] * any(lost[p] for p in owner) + [f"exact test missed: {exact}"] * bool(exact))
-    elif gone:
-        head = "NOT COMPLETE: rows without numbers"
+            out.append(p.strip())
+    return out
+
+
+def verdict(rows, exact):
+    """exact: None, or the message of the exact test that failed (any text, also an empty one, is a failure)."""
+    owner, extra, lines = OWNER, ADDED, []
+    lost = {p: rows.misses(p) for p in owner + extra}
+    gone = [r for r in rows.r if r["own"] and r["state"] == "missing"]
+    unjudged = [r for r in rows.r if r["own"] and r["state"] == "cannot be judged"]
+    blind, no = blind_parts(rows), absent(rows)
+    holes = "; ".join([f"{len(gone)} rows without numbers"] * bool(gone) + ["parts without any row: " + ", ".join(no)] * bool(no))
+    failed = ["owner's part(s) missed: " + ", ".join(p.strip() for p in owner if lost[p])] * any(lost[p] for p in owner) + [f"exact test missed: {exact}"] * (exact is not None)
+    if failed:
+        head = "FAILED: " + "; ".join(failed + [f"and NOT COMPLETE: {holes}"] * bool(holes))
+    elif holes:
+        head = "NOT COMPLETE: " + holes
     elif any(lost[p] for p in extra):
-        head = "OWNER'S PARTS PASSED, ADDITIONS NOT: " + ", ".join(p.strip() for p in extra if lost[p])
+        head = "OWNER'S PARTS PASSED, ADDITIONS NOT: " + ", ".join(p.strip() for p in extra if lost[p]) + f" (as far as run here; {OPEN})"
     else:
-        head = "PASSED"
-    if gone and head.startswith("FAILED"):
-        head += f"; and NOT COMPLETE: {len(gone)} rows without numbers"
-    if blind and not head.startswith(("FAILED", "NOT")):
-        head += " where it could be judged; not judged: part " + ", ".join(blind)
+        head = f"PASSED AS FAR AS RUN HERE ({OPEN})"
+    if blind:
+        head += " | where it could be judged; NOT JUDGED, more than a third of the columns: part " + ", ".join(blind)
     low, high = ([r for r in rows.r if r["part"].startswith("3 ") and w in r["name"] and r["state"] == "MISS"] for w in ("up to 1.1 bar", "above 1.1 bar"))
     if bool(low) != bool(high):
         head += f" | part 3 differs: up to 1.1 bar {'missed' if low else 'met'}, above 1.1 bar {'missed' if high else 'met'}"
     lines += [FIRST, head] + ["  MISS: %s | %s: %+.3f, limit %.3f" % (r["part"], r["name"], r["value"], r["limit"]) for v in lost.values() for r in v]
     lines += ["  cannot be judged (error of the reference %.2f): %s | %s: %+.3f, limit %.3f%s" % (r["ref_error"], r["part"], r["name"], r["value"], r["limit"], "" if abs(r["value"]) <= r["limit"] else "  <- OUTSIDE THE LIMIT") for r in unjudged]
     lines += ["  without numbers: %s | %s" % (r["part"], r["name"]) for r in gone]
-    lines += ["  exact tests of the form (Python): " + (exact or "met"), "  not run here, need the Rust key: exact tests in the model, offline tests 2, 4, 5 and the 8 W m-2 of SPEC.md P3 (part 2), addition H",
+    lines += ["  exact tests of the form (Python): " + ("met" if exact is None else f"MISSED: {exact}"), f"  not run here, need the Rust key: {OPEN}; addition H",
               "  above 1.1 bar the reference's CO2 error is an estimate scaled from 1 bar; no independent code checks it (plan, 10.6)"]
     return lines
 
@@ -374,14 +396,16 @@ def consequence(rows, exact):
     group = {n: [r for r in rows.r if r["part"] == f"G part 4, vapour above 50 hPa {n} mg/kg" and not r["name"].startswith("against")] for n, _, _ in VAPOUR}
     bad = {n: any(r["state"] == "MISS" for r in g) for n, g in group.items()}
     dry, wet = VAPOUR[0][0], [n for n, _, _ in VAPOUR[1:]]
-    if any(r["state"] == "missing" for r in own) or any(r["state"] == "missing" for r in group[dry]) or not group[dry]:
+    if any(r["state"] == "missing" for r in own) or any(r["state"] == "missing" for g in group.values() for r in g) or not all(group.values()) or absent(rows, OWNER):
         return "NO STEP: rows without numbers; back to the coordinator"
-    if exact or set(lost) & set("123"):
-        return "NO STEP: " + "; ".join([f"part(s) {', '.join(x for x in lost if x in '123')} missed"] * bool(set(lost) & set("123")) + ["exact test missed"] * bool(exact)) + "; back to the owner"
+    if exact is not None or set(lost) & set("123"):
+        return "NO STEP: " + "; ".join([f"part(s) {', '.join(x for x in lost if x in '123')} missed"] * bool(set(lost) & set("123")) + ["exact test missed"] * (exact is not None)) + "; back to the owner"
+    if blind_parts(rows):
+        return "NO STEP: more than a third of the columns not judged in part " + ", ".join(blind_parts(rows)) + "; back to the owner"
     if bad[dry]:
         return "NO STEP: part 4 missed in the group with up to 8 mg/kg; back to the owner"
     if "4" not in lost:
-        return "parts 1 to 4 met: the verdict of section 4 applies (additions decide)"
+        return f"parts 1 to 4 met as far as run here: the verdict of section 4 applies (additions decide; {OPEN})"
     if not any(bad[n] for n in wet):
         return "NO STEP: part 4 missed over all columns but in no single group, a case the ruling does not name; back to the coordinator"
     return 'LADDER STEP 2 ALLOWED as "not passed: part 4 missed in wet high air", off by default (missed in: ' + ", ".join(n for n in wet if bad[n]) + " mg/kg)"
@@ -449,36 +473,97 @@ def trial(cols, full, limit, ref):
     print("\n".join(["TRIAL OF THE TOOL, today's scheme on `fit` columns; no verdict on the repair"] + verdict(rows, None)[1:]))
 
 
-def judge(freeze, out):
-    """freeze: {"files": {path in the repository: sha256}, "constants", "columns", "ref": paths in the repository}."""
-    fr, root, out = json.load(open(freeze)), HERE.parent, pathlib.Path(out)
+# what the judging reads, all of it to be in the freeze file: paths in the repository, or full paths outside it
+TOOLS = ["tools/" + f for f in ("lw_judge.py", "lw_fewband.py", "lw_strengths.py", "lw_strengths3.json", "earth_dry_lw.py", "ben1_lbl.py", "lbl_columns.py", "lbl_ref.py", "lbl_dry.py", "calibrate_radiation.py")]
+
+
+def needed(fr):
+    c, r = fr["columns"], fr["ref"]
+    return [*TOOLS, fr["constants"], *(f"{c}/{s}.npz" for s in ("held", "earth", "limit")), *(f"{r}/{s}" for s in ("held", "earth", "limit")), "out/lwfix/hitran/N2-N2_2021.cia", str(old.BIN)]
+
+
+def not_as_frozen(fr, root):
+    f = fr["files"]
+    return [f"{x} (not in the freeze file)" for x in needed(fr) if x not in f] + [f"{x} (other sha256)" for x, h in f.items() if not (root / x).exists() or sha(root / x) != h]
+
+
+def message(x):
+    """Text of a failed test; a bare assert has none."""
+    return str(x) or "see exact_tests in lw_fewband.py"
+
+
+def made_up():
+    ph = old_half()[None] * 1e5
+    p = 0.5 * (ph[:, 1:] + ph[:, :-1])
+    t = 285.0 * (p / 1e5) ** 0.19
+    return dict(ph=ph, t=np.maximum(t, 200.0), q=np.full(t.shape, 1e-3), ts=np.array([288.0]), g=np.array([9.81]))
+
+
+def old_half():
+    import calibrate_radiation as cal
+    return cal.l26_half()
+
+
+def preflight():
+    """The outside codes (today's binary, RRTMG, ozone) answer with finite numbers on one made-up column."""
+    y, out = made_up(), []
+    for n, f in (("today's scheme", lambda: Today().fluxes(y, 4e-4)), ("RRTMG", lambda: rrtmg(y, 4e-4)), ("RRTMG with ozone", lambda: rrtmg(y, 4e-4, trace=False, o3=old.ozone_profile(y["ph"])))):
+        try:
+            if not np.isfinite(f()).all():
+                out.append(f"{n}: not finite")
+        except Exception as x:
+            out.append(f"{n}: {type(x).__name__} {x}")
+    return out
+
+
+def form_nan(new, z):
+    """Columns in which the form itself gives no finite number: (inside 0.3-3 bar, outside), over all the variants the rule asks of it."""
+    w = warmer(z, z["q1"])
+    bad = np.zeros(len(z["ts"]), bool)
+    for a in AMOUNTS:
+        bad |= ~np.isfinite(new.fluxes(z, a * 1e-6)).all((1, 2)) | ~np.isfinite(new.fluxes(z, a * 1e-6, h2o=0.0)).all((1, 2))
+    for k in (dict(n2=0.0), dict(o3=True), dict(ch4=1.65e-6, n2o=0.306e-6)):
+        bad |= ~np.isfinite(new.fluxes(z, 4e-4, **k)).all((1, 2))
+    moist = z["pw"] >= 3
+    bad[moist] |= ~np.isfinite(new.fluxes({k: v[moist] for k, v in w.items()}, 4e-4)).all((1, 2))
+    ps = z["ph"][:, -1]
+    m = (ps >= 0.3e5 * 0.9999) & (ps <= 3e5 * 1.0001)
+    name = lambda a: [f"{z['set'][k]} {z['index'][k]}" for k in np.nonzero(a)[0]]
+    return name(bad & m), name(bad & ~m)
+
+
+def judge(freeze):
+    """freeze: {"files": {path: sha256}, "constants", "columns", "ref", "verdict": paths in the repository}."""
+    fr, root = json.load(open(freeze)), HERE.parent
+    out = root / fr["verdict"]
     if out.exists():
         sys.exit(f"NOT STARTED: {out} exists; the judging is done once")
-    wrong = [f for f, h in fr["files"].items() if not (root / f).exists() or sha(root / f) != h]
-    need = {str(pathlib.Path(f)) for f in ("tools/lw_judge.py", "tools/lw_fewband.py", "tools/lw_strengths3.json", fr["constants"])}
-    if wrong or not need <= set(fr["files"]):
-        sys.exit("NOT STARTED: not as frozen: " + ", ".join(wrong or sorted(need - set(fr["files"]))))
+    if wrong := not_as_frozen(fr, root):
+        sys.exit("NOT STARTED: not as frozen:\n  " + "\n  ".join(wrong))
     d, ref = root / fr["columns"], root / fr["ref"]
     seen, faults = census(d, ref)
     if faults:
-        sys.exit("NOT STARTED, no scheme computed: reference columns not complete\n  " + "\n  ".join(faults))
+        sys.exit("NOT STARTED, no scheme compared: reference columns not complete\n  " + "\n  ".join(faults))
+    if faults := preflight():
+        sys.exit("NOT STARTED, no scheme compared: outside codes do not answer\n  " + "\n  ".join(faults))
+    with open(out, "x") as f:
+        f.write("STARTED, NOT FINISHED: if this line stays, the run broke off and nothing was printed from it\n")
     c = json.load(open(root / fr["constants"]))["constants"]
     z, R = join([load(d / f"{s}.npz", ref / s, s) for s in ("held", "earth")])
     exact = None
     try:
         exact_tests(np.array([c[n] for n in NAMES]))
     except AssertionError as x:
-        exact = f"{x or 'see exact_tests in lw_fewband.py'}"
-    nan = [f"{z['set'][k]} {z['index'][k]}" for k in np.nonzero(~np.isfinite([New(c).fluxes(z, a * 1e-6) for a in AMOUNTS]).all((0, 2, 3)))[0]]
-    if nan:  # the form's own failure is a miss, not a missing number
-        exact = "; ".join([exact] * bool(exact) + [f"NaN from the form in {len(nan)} columns: " + ", ".join(nan)])
+        exact = message(x)
+    inside, outside = form_nan(New(c), z)
+    if inside:  # the form's own failure is a miss, not a missing number
+        exact = "; ".join([exact] * (exact is not None) + [f"NaN from the form in {len(inside)} columns: " + ", ".join(inside)])
     rows = run(New(c), Today(), z, R, (d / "limit.npz", ref))
     v = verdict(rows, exact)
-    lines = [v[0], v[1], "WHAT FOLLOWS (fixed before): " + consequence(rows, exact), "", *v[2:], "", "Columns (all complete, none left out for a missing number):", *("  " + x for x in seen), "",
-             *rows.lines(), "", "Frozen files (sha256):", *(f"  {h}  {f}" for f, h in fr["files"].items())]
-    with open(out, "x") as f:
-        f.write("\n".join(lines) + "\n")
-    print("\n".join(lines))
+    lines = [v[0], v[1], "WHAT FOLLOWS (fixed before): " + consequence(rows, exact), "", *v[2:], *[f"  NaN from the form outside 0.3-3 bar (its block does not join the range): {', '.join(outside)}"] * bool(outside), "",
+             "Columns (all complete, none left out for a missing number):", *("  " + x for x in seen), "", *rows.lines(), "", "Frozen files (sha256):", *(f"  {h}  {f}" for f, h in fr["files"].items())]
+    print("\n".join(lines), flush=True)
+    out.write_text("\n".join(lines) + "\n")
 
 
 class Fake:
@@ -538,14 +623,31 @@ def small_tests():
     a = sha(d / "ref/held")
     fill("held", 2, change={"c0_iso": 2 * np.ones((2, 27))})
     assert sha(d / "ref/held") != a
+    # the freeze list: a file left out or changed is refused
+    fr = dict(constants="c.json", columns="held_dir", ref="ref", files={})
+    assert len(not_as_frozen(fr, d)) == len(needed(fr)) == len(TOOLS) + 9
+    (d / "c.json").write_text("{}")
+    fr["files"] = {"c.json": sha(d / "c.json")}
+    assert not any("c.json" in x for x in not_as_frozen(fr, d))
+    (d / "c.json").write_text("{ }")
+    assert "c.json (other sha256)" in not_as_frozen(fr, d)
+    # a bare assert is a failure too; a limit without a number is no miss
+    try:
+        assert False
+    except AssertionError as x:
+        assert message(x)
+    r = Rows()
+    r.add("2 moist", "x", 1.0, np.nan, n=1)
+    assert r.r[0]["state"] == "missing"
     def table(miss, group, gone=False):
         r = Rows()
+        for p in ADDED:
+            r.add(p, "x", 1, 2, n=1)
         for p in ("1 dry air", "2 moist", "3 CO2", "4 cooling"):
             r.add(p, "x", 9 if p[0] in miss else 1, 2, n=1)
         for n, _, _ in VAPOUR:
             r.add(f"G part 4, vapour above 50 hPa {n} mg/kg", "rms", 9 if n in group else 1, 2, n=1, own=False)
             r.add(f"G part 4, vapour above 50 hPa {n} mg/kg", "against the true reference: rms", 9, 2, n=1, own=False)
-        r.add("E", "x", np.nan if gone else 1, 2, n=1)
         if gone:
             r.add("2 moist", "y", np.nan, 2, n=1)
         return r
@@ -554,7 +656,17 @@ def small_tests():
                                            ("", (dry,), None, 0, "NO STEP: part 4 missed in the group"), ("34", (wet,), None, 0, "NO STEP: part(s) 3 missed"), ("1", (), None, 0, "NO STEP: part(s) 1 missed"), ("4", (wet,), "NaN", 0, "NO STEP: exact"),
                                            ("4", (), None, 0, "NO STEP: part 4 missed over all"), ("4", (wet,), None, 1, "NO STEP: rows without")):
         assert consequence(table(miss, group, gone), exact).startswith(want), (miss, group, consequence(table(miss, group, gone), exact))
-    assert "NOT COMPLETE: 2 rows" in verdict(table("4", (wet,), True), None)[1]
+    assert "NOT COMPLETE: 1 rows" in verdict(table("4", (wet,), True), None)[1]
+    assert verdict(table("", ()), "")[1].startswith("FAILED: exact") and consequence(table("4", (wet,)), "").startswith("NO STEP: exact") and verdict(table("", ()), None)[1].startswith("PASSED AS FAR AS RUN HERE")
+    r = table("", ())
+    r.r = [x for x in r.r if not x["part"].startswith("F ")]
+    assert verdict(r, None)[1] == "NOT COMPLETE: parts without any row: F"
+    r = table("4", (wet,))
+    r.r = [x for x in r.r if not x["part"].startswith("2")]
+    assert consequence(r, None).startswith("NO STEP: rows without")
+    r = table("4", (wet,))
+    r.add("1 dry air", "z", 1, 2, ref_error=3, n=5, cols=np.arange(5) >= 0)
+    assert consequence(r, None).startswith("NO STEP: more than a third") and "NOT JUDGED" in verdict(r, None)[1]
     print("census, frozen files, consequence: all made-up cases as expected")
 
 
@@ -665,17 +777,31 @@ def selftest(quick=""):
     # the verdict itself
     a, b = np.arange(10) < 5, np.arange(10) >= 5
     r = Rows()
+    for p in ("2 x", "3 x", "4 x", *ADDED):
+        r.add(p, "x", 1, 2, n=1)
     r.add("1 dry", "x", 1, 2, n=5, cols=a), r.add("1 dry", "y", 1, 2, ref_error=3, n=5, cols=a)
-    assert verdict(r, None)[1] == "PASSED" and any("cannot be judged" in v for v in verdict(r, None)) and verdict(r, "NaN")[1] == "FAILED: exact test missed: NaN"
+    assert verdict(r, None)[1].startswith("PASSED AS FAR") and "NOT JUDGED" not in verdict(r, None)[1] and any("cannot be judged" in v for v in verdict(r, None)) and verdict(r, "NaN")[1] == "FAILED: exact test missed: NaN"
     r.add("1 dry", "z", 9, 2, ref_error=3, n=5, cols=b)
-    assert verdict(r, None)[1] == "PASSED where it could be judged; not judged: part 1 dry" and any("OUTSIDE" in v for v in verdict(r, None))
+    assert verdict(r, None)[1].endswith("NOT JUDGED, more than a third of the columns: part 1 dry") and any("OUTSIDE" in v for v in verdict(r, None))
     r.add("A x", "y", 3, 2, n=1)
     assert verdict(r, None)[1].startswith("OWNER'S PARTS PASSED, ADDITIONS NOT: A")
     r.add("3 x", "above 1.1 bar", 3, 2, n=1)
     assert verdict(r, None)[1].startswith("FAILED: owner's part(s) missed: 3") and "part 3 differs" in verdict(r, None)[1]
-    r = Rows()
-    r.add("1 dry", "x", 1, 2, n=1), r.add("4 x", "z", np.nan, 2, n=0)
-    assert verdict(r, None)[1].startswith("NOT COMPLETE")
+    # the form's own NaN: inside the range a miss, outside named only
+    class Broken(Limited):
+        def fluxes(self, y, co2, **k):
+            x = super().fluxes(y, co2, **k)
+            x[y["index"] == self.at] = np.nan
+            return x
+    w = Broken(z, R, zero)
+    z3 = z | dict(ph=np.where(np.arange(n)[:, None] == 4, ph * 5e5 / ps[:, None], ph))
+    w.at = 4
+    assert form_nan(w, z)[0] == ["held 4"] and form_nan(w, z)[1] == [] and form_nan(w, z3)[1] == ["held 4"] and form_nan(w, z3)[0] == []
+    # a verdict without today's numbers is not complete, not a miss
+    y = Fake(z, R, lambda *a: np.nan, ckd="411", trace=True)
+    rows = run(Limited(z, R, zero), y, z, R, (d / "limit.npz", d))
+    assert not rows.misses("2 ") and verdict(rows, None)[1].startswith("NOT COMPLETE") and consequence(rows, None).startswith("NO STEP: rows without")
+    assert preflight() == []
     print("judging tool: all made-up cases as expected")
 
 
