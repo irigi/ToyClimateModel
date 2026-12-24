@@ -2,6 +2,7 @@
 
     .rrtmg/bin/python tools/lw_diagnose.py selftest TAB HITRAN          made-up cases; the stored line-by-line fluxes of three columns again
     .rrtmg/bin/python tools/lw_diagnose.py lines TAB HITRAN i/n         line-by-line runs with parts of the vapour absorption left out (resumable; out/lwfix/diag)
+    .rrtmg/bin/python tools/lw_diagnose.py share TAB HITRAN             the older reference columns with a vapour share above 0.1
     .rrtmg/bin/python tools/lw_diagnose.py report                       the tables and the answer by the rule
 
 Continuum: MT_CKD 4.3 (Mlawer et al. 2012, doi:10.1098/rsta.2011.0295; 2024, doi:10.1029/2024JD041366), read from its file."""
@@ -13,7 +14,7 @@ import calibrate_radiation as cal
 import lw_judge as j
 from lbl_columns import BANDS as EDGE, Columns
 from lbl_dry import C2, KB, NA, SB, cia_on, planck
-from lbl_ref import SEG, XS, interp_t
+from lbl_ref import SEG, XS, Gas, interp_t
 from lw_fewband import BANDS, D, MW, NAMES, Form, constants
 
 ROOT = HERE.parent
@@ -28,7 +29,11 @@ label = lambda b: "%d-%s" % (b[0], b[1] if b[1] < 1e9 else "")
 
 # ---- line by line -------------------------------------------------------------------------------------------------------------------
 class Parts(Columns):
-    """The reference with switches for the parts of the vapour absorption. One temperature per layer. Fluxes at the top and at the ground by interval."""
+    """The reference with switches for the parts of the vapour absorption. One temperature per layer. Fluxes at the top and at the ground by interval.
+    Layers with a vapour share above `far` (0.1): lines computed at their own share. The tables' straight line in the share is made for 0 to 0.1;
+    beyond it the absorption at line centres comes out too low, from about 0.15 on negative."""
+    far, wet = XS, None  # (`direct` is taken by the parent class)
+
     def split(self, ph, t, q, ts, g, variants):
         """variants: name -> dict(co2, self=1, foreign=1, lines=1, h2o=1, n2=1, ckd="43"); returns name -> (2, 14): OLR and down at the ground."""
         L, p, air = len(t), 0.5 * (ph[1:] + ph[:-1]), np.diff(ph) / g
@@ -57,8 +62,9 @@ class Parts(Columns):
                         if x is not None:
                             kc1[k] = (x - kc0[k]) / XS
                     if q[k] > 0:
-                        h = self.base("h", s, t[k], p[k], sl, 0)
-                        x = self.base("h", s, t[k], p[k], sl, 1) if vm[k] > 1e-5 else None
+                        own = vm[k] > self.far
+                        h = self.wet.k(nu, t[k], p[k], vm[k]).astype(np.float32) if own else self.base("h", s, t[k], p[k], sl, 0)
+                        x = self.base("h", s, t[k], p[k], sl, 1) if vm[k] > 1e-5 and not own else None
                         if x is not None:
                             h += (x - h) * np.float32(vm[k] / XS)
                         li[k] = h * nw[k]
@@ -103,7 +109,9 @@ def p3_columns():
 
 
 def reference(tab, hitran):
-    return Parts(tab, hitran, pathlib.Path(hitran).parent / "judge/ckd411/a.nc")
+    R = Parts(tab, hitran, pathlib.Path(hitran).parent / "judge/ckd411/a.nc")
+    R.wet = Gas(hitran, "h")
+    return R
 
 
 def jobs():
@@ -133,6 +141,7 @@ def lines(tab, hitran, part):
             for m in same:
                 a = z["co2"][m]
                 v |= {f"{m}_{n}": dict(co2=a, **x) for n, x in PARTS.items()} | {f"{m}_noco2": dict(co2=0.0), f"{m}_non2": dict(co2=a, n2=0), f"{m}_411": dict(co2=a, ckd="411")}
+        R.far = 0.0 if kind == "p3" else XS  # the hot, wet columns: every layer direct (`share` shows why)
         r = R.split(c["ph"][k], c["t"][k], c["q"][k], float(c["ts"][k]), float(c["g"][k]), v)
         tmp = OUT / f"{kind}_{k}.part.npz"
         np.savez(tmp, **r)
@@ -335,6 +344,8 @@ def report():
     dE = (B("c400_411_bands") - rfull)[:, 1]
     table_lines("D. MT_CKD 4.1.1 - 4.3, line by line, down, by interval", [n for n, _ in groups], [("%d-%d" % BANDS[b], [dE[a, b].mean() for _, a in groups]) for b in range(14)] + [("ALL", [dE[a].sum(1).mean() for _, a in groups]), ("rms", [rms(dE[a].sum(1)) for _, a in groups])])
     # b: the substitution
+    print("\nNOTE for B: simplifications of the stored reference in very wet, hot air (`share`):")
+    print("  " + (FIX / "diag_share.txt").read_text().strip().replace("\n", "\n  "))
     forms = {"round 5": New(c, strengths)} | {n: New(c, strengths, t) for n, t in tabs.items()}
     held = j.load(FIX / "columns/held.npz", FIX / "ref/held", "held")
     rows = compare_rows("B. SUBSTITUTION, rows of the judging on `held` + `earth` (seen columns, NO judging)", forms, *j.join([held, (z, R)]), (FIX / "columns/limit.npz", FIX / "ref"))
@@ -366,6 +377,7 @@ def report():
     x, S = {k: v[hot] for k, v in z.items()}, {}
     for f in OUT.glob("p3_*.npz"):
         S |= dict(np.load(f))
+    assert all(np.isfinite(v).all() and v.min() > -1e-6 for v in S.values()), "a broken reference column"
     Q = lambda n: np.stack([S[f"{m}_{n}"] for m in hot])
     rfull = Q("full")
     reff = dict(lines=rfull - Q("nolines"), self=rfull - Q("noself"), foreign=rfull - Q("nofor"), co2=rfull - Q("noco2"), n2=rfull - Q("non2"))
@@ -442,8 +454,27 @@ def selftest(tab, hitran):
         d = {n: float(abs(r[n] - np.load(FIX / f"ref/earth/{k}.npz")[n + "_bands"]).max()) for n in r if n != "dry"}
         print("earth", k, "largest difference to the stored fluxes by interval [W m-2]:", {n: "%.1e" % x for n, x in d.items()})
         assert max(d.values()) < 0.01 and abs(r["dry"] - r["nh2o400"]).max() < 1e-9
+    R.far = 0.01  # the direct lines against the tables where both hold (shares 0.01 to 0.03)
+    k = ks[2]
+    r = R.split(earth["ph"][k], earth["t"][k], earth["q"][k], float(earth["ts"][k]), float(earth["g"][k]), dict(c400=dict(co2=4e-4)))["c400"]
+    d = float(abs(r - np.load(FIX / f"ref/earth/{k}.npz")["c400_bands"]).max())
+    print("earth %d, lines of the wet layers computed directly instead of from the tables: largest difference by interval %.3f W m-2" % (k, d))
+    assert d < 0.1
     print("diagnosis tool: made-up cases and stored fluxes as expected")
 
 
+def share_check(tab, hitran):
+    """Simplifications of the stored reference in very wet air: stored - direct lines, 400 ppm [W m-2]; direct where the vapour share is above 0.1,
+    and direct in every layer (the tables have no self-broadening above 100 hPa and below 230 K)."""
+    R = reference(tab, hitran)
+    for kind, k in (("held", 220), ("fit", 33), ("limit", 8), ("limit", 9), ("earth", 150), ("earth", 155)):
+        z, out = np.load(FIX / f"columns/{kind}.npz"), []
+        for R.far in (XS, 0.0):
+            r = R.split(z["ph"][k], z["t"][k], z["q"][k], float(z["ts"][k]), float(z["g"][k]), dict(c400=dict(co2=4e-4)))["c400"]
+            d = np.load(FIX / f"ref/{kind}/{k}.npz")["c400_bands"] - r
+            out.append("OLR %+.3f, down %+.3f" % tuple(d.sum(1)))
+        print("%s %d (largest share %.3f): above 0.1 direct: %s | all direct: %s" % (kind, k, (z["q"][k] / 0.622 / (1 + z["q"][k] * (1 / 0.622 - 1))).max(), *out), flush=True)
+
+
 if __name__ == "__main__":
-    {"selftest": selftest, "lines": lines, "report": report}[sys.argv[1]](*sys.argv[2:])
+    {"share": share_check, "selftest": selftest, "lines": lines, "report": report}[sys.argv[1]](*sys.argv[2:])

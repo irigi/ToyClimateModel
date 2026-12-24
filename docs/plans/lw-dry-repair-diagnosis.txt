@@ -1,0 +1,852 @@
+MT_CKD 4.3 by interval at 260 K, 500 hPa [cm2 molecule-1] per unit of vapour share (self) and of dry air (foreign); the fitted continuum in the same unit
+
+
+                            self b1  self b2  for. b1  for. b2   fitted
+  10-200                    2.7e-20  2.7e-20  1.5e-21  1.5e-21  4.5e-22
+  200-350                   1.3e-20  1.3e-20  4.8e-22  4.0e-22  4.5e-22
+  350-500                   4.3e-21  4.2e-21  4.2e-23  3.5e-23  4.5e-22
+  500-580                   1.9e-21  1.9e-21  9.4e-24  9.1e-24  4.5e-22
+  580-630                   1.2e-21  1.2e-21  3.8e-24  3.7e-24  4.5e-22
+  630-700                   7.8e-22  7.7e-22  1.8e-24  1.7e-24  4.5e-22
+  700-760                   5.2e-22  5.2e-22  9.9e-25  9.8e-25  4.5e-22
+  760-850                   3.8e-22  3.8e-22  5.8e-25  5.7e-25  4.5e-22
+  850-980                   2.4e-22  2.4e-22  2.6e-25  2.5e-25  4.5e-22
+  980-1080                  1.4e-22  1.4e-22  1.2e-25  1.2e-25  4.5e-22
+  1080-1250                 1.1e-22  1.1e-22  2.1e-25  1.6e-25  4.5e-22
+  1250-1450                 4.6e-22  3.5e-22  1.9e-23  9.3e-24  4.5e-22
+  1450-1700                 4.2e-21  3.9e-21  2.7e-22  2.6e-22  4.5e-22
+  1700-3000                 1.1e-21  6.7e-22  5.9e-23  2.9e-23  5.3e-23
+
+A. EARTH COLUMNS, flux to the ground at 400 ppm, form of round 5 - line by line (90 columns)
+
+earth, down, by interval [W m-2]
+                                3-5     5-10    10-20    20-40      40-      all
+  10-200                      +0.00    +0.00    +0.00    +0.00    +0.00    +0.00
+  200-350                     +0.02    +0.01    +0.00    +0.00    -0.00    +0.00
+  350-500                     +3.32    +1.48    +0.30    +0.09    +0.02    +0.79
+  500-580                     +4.35    +3.46    +1.05    +0.33    +0.11    +1.58
+  580-630                     +0.19    +0.42    +0.36    +0.19    +0.10    +0.26
+  630-700                     +0.01    +0.01    +0.01    +0.01    +0.01    +0.01
+  700-760                     +0.02    +0.09    +0.28    +0.35    +0.17    +0.20
+  760-850                     -1.34    -1.83    -2.40    -2.39    -1.28    -1.90
+  850-980                     -0.36    -0.48    -0.71    -1.11    +0.17    -0.51
+  980-1080                    -0.01    +0.16    +0.81    +1.73    +3.79    +1.44
+  1080-1250                   -1.20    -1.67    -2.11    -1.82    +1.40    -1.07
+  1250-1450                   -1.17    +0.39    +1.63    +1.43    +0.82    +0.82
+  1450-1700                   +0.03    +0.01    +0.00    +0.00    +0.00    +0.01
+  1700-3000                   +1.35    +1.59    +1.93    +2.39    +2.39    +2.00
+  sum of the positive         +9.28    +7.60    +6.38    +6.52    +8.98    +7.10
+  sum of the negative         -4.07    -3.97    -5.21    -5.31    -1.28    -3.48
+  ALL                         +5.21    +3.63    +1.16    +1.21    +7.69    +3.62
+
+earth, down, by term (effect in the form - effect line by line)
+                                3-5     5-10    10-20    20-40      40-      all
+  lines                      +89.75  +104.75  +117.08  +114.20   +76.14  +101.57
+  self                        -0.28    +0.75    +5.18   +11.72   +24.48    +9.33
+  foreign                     -5.99    -5.36    -4.38    -4.25    -3.67    -4.59
+  co2                         +1.40    -0.85    -3.49    -3.39    -1.67    -1.93
+  n2                          -0.09    -0.08    -0.09    -0.13    -0.14    -0.11
+  overlap                    -79.59   -95.58  -113.13  -116.95   -87.45  -100.65
+  self + foreign              -6.27    -4.61    +0.80    +7.47   +20.81    +4.74
+  ALL                         +5.21    +3.63    +1.16    +1.21    +7.69    +3.62
+
+earth, down, 3-5: interval by term
+                              lines     self  foreign      co2       n2  overlap      ALL
+  10-200                      +3.62    -0.00    -0.00    +0.00    -0.00    -3.62    +0.00
+  200-350                    +27.97    -0.00    -0.01    +0.00    -0.00   -27.94    +0.02
+  350-500                    +34.37    -0.53    -2.54    -0.00    -0.03   -27.95    +3.32
+  500-580                    +12.88    -0.68    -1.88    -0.15    -0.01    -5.81    +4.35
+  580-630                     +0.60    -0.09    -0.22    -0.87    +0.00    +0.77    +0.19
+  630-700                     -0.00    -0.00    -0.00    +1.60    +0.00    -1.58    +0.01
+  700-760                     -0.04    -0.00    -0.08    +1.28    +0.00    -1.14    +0.02
+  760-850                     -0.66    +0.06    -0.39    -0.16    +0.00    -0.19    -1.34
+  850-980                     -0.35    +0.27    -0.23    -0.01    +0.00    -0.04    -0.36
+  980-1080                    -0.17    +0.26    -0.06    -0.02    +0.00    -0.01    -0.01
+  1080-1250                   -1.40    +0.37    -0.12    -0.01    +0.00    -0.04    -1.20
+  1250-1450                   +2.25    +0.07    -0.31    -0.01    +0.00    -3.18    -1.17
+  1450-1700                   +7.00    -0.00    -0.06    -0.00    +0.00    -6.91    +0.03
+  1700-3000                   +3.68    -0.01    -0.09    -0.24    -0.04    -1.95    +1.35
+
+earth, down, 5-10: interval by term
+                              lines     self  foreign      co2       n2  overlap      ALL
+  10-200                      +3.45    -0.00    -0.00    +0.00    -0.00    -3.45    +0.00
+  200-350                    +28.18    -0.00    -0.01    +0.00    -0.00   -28.17    +0.01
+  350-500                    +39.94    -0.48    -1.42    -0.00    -0.01   -36.55    +1.48
+  500-580                    +16.93    -1.02    -1.69    -0.12    -0.01   -10.64    +3.46
+  580-630                     +1.27    -0.18    -0.24    -1.99    +0.00    +1.56    +0.42
+  630-700                     -0.00    -0.00    -0.00    +0.37    +0.00    -0.36    +0.01
+  700-760                     +0.08    -0.03    -0.12    +1.39    +0.00    -1.24    +0.09
+  760-850                     -0.70    +0.13    -0.64    -0.14    +0.00    -0.47    -1.83
+  850-980                     -0.58    +0.65    -0.41    -0.01    +0.00    -0.13    -0.48
+  980-1080                    -0.33    +0.67    -0.12    -0.03    +0.00    -0.04    +0.16
+  1080-1250                   -2.28    +0.99    -0.21    -0.02    +0.00    -0.14    -1.67
+  1250-1450                   +5.38    +0.04    -0.35    -0.01    +0.00    -4.67    +0.39
+  1450-1700                   +8.50    -0.00    -0.04    -0.00    +0.00    -8.44    +0.01
+  1700-3000                   +4.92    -0.02    -0.11    -0.31    -0.06    -2.84    +1.59
+
+earth, down, 10-20: interval by term
+                              lines     self  foreign      co2       n2  overlap      ALL
+  10-200                      +3.17    -0.00    -0.00    +0.00    -0.00    -3.17    +0.00
+  200-350                    +26.38    -0.00    -0.00    +0.00    -0.00   -26.38    +0.00
+  350-500                    +42.60    -0.25    -0.28    -0.00    -0.00   -41.77    +0.30
+  500-580                    +21.32    -1.03    -0.74    -0.03    -0.00   -18.47    +1.05
+  580-630                     +2.05    -0.31    -0.16    -1.62    +0.00    +0.40    +0.36
+  630-700                     -0.00    -0.00    -0.00    -2.05    +0.00    +2.06    +0.01
+  700-760                     +0.50    -0.24    -0.17    +0.80    +0.00    -0.62    +0.28
+  760-850                     +0.17    -0.01    -1.07    -0.05    +0.00    -1.45    -2.40
+  850-980                     -1.02    +1.76    -0.79    +0.00    +0.00    -0.66    -0.71
+  980-1080                    -0.79    +2.09    -0.25    -0.04    +0.00    -0.19    +0.81
+  1080-1250                   -4.36    +3.39    -0.42    -0.03    +0.00    -0.70    -2.11
+  1250-1450                   +9.17    -0.16    -0.38    -0.00    +0.00    -7.00    +1.63
+  1450-1700                  +10.43    -0.00    -0.02    -0.00    +0.00   -10.41    +0.00
+  1700-3000                   +7.44    -0.06    -0.11    -0.47    -0.09    -4.77    +1.93
+
+earth, down, 20-40: interval by term
+                              lines     self  foreign      co2       n2  overlap      ALL
+  10-200                      +2.70    -0.00    -0.00    +0.00    -0.00    -2.70    +0.00
+  200-350                    +22.59    -0.00    -0.00    +0.00    -0.00   -22.59    +0.00
+  350-500                    +38.21    -0.12    -0.05    -0.00    -0.00   -37.95    +0.09
+  500-580                    +21.29    -0.63    -0.19    -0.01    -0.00   -20.13    +0.33
+  580-630                     +2.26    -0.29    -0.06    -0.57    -0.00    -1.16    +0.19
+  630-700                     -0.00    -0.00    -0.00    -1.98    -0.00    +1.99    +0.01
+  700-760                     +0.96    -0.70    -0.16    -0.10    +0.00    +0.35    +0.35
+  760-850                     +2.36    -1.16    -1.21    +0.06    +0.00    -2.43    -2.39
+  850-980                     -1.15    +3.03    -1.08    +0.01    +0.00    -1.91    -1.11
+  980-1080                    -1.39    +4.29    -0.39    -0.07    +0.00    -0.71    +1.73
+  1080-1250                   -6.67    +7.75    -0.63    -0.04    +0.00    -2.22    -1.82
+  1250-1450                  +10.74    -0.31    -0.34    -0.00    +0.00    -8.65    +1.43
+  1450-1700                  +11.58    -0.00    -0.01    -0.00    +0.00   -11.57    +0.00
+  1700-3000                  +10.72    -0.13    -0.12    -0.68    -0.13    -7.26    +2.39
+
+earth, down, 40-: interval by term
+                              lines     self  foreign      co2       n2  overlap      ALL
+  10-200                      +1.69    -0.00    -0.00    +0.00    -0.00    -1.69    +0.00
+  200-350                    +13.12    -0.00    -0.00    -0.00    -0.00   -13.12    -0.00
+  350-500                    +22.76    -0.06    -0.01    -0.00    -0.00   -22.66    +0.02
+  500-580                    +13.37    -0.27    -0.03    -0.00    -0.00   -12.96    +0.11
+  580-630                     +1.77    -0.21    -0.02    -0.09    -0.00    -1.35    +0.10
+  630-700                     +0.00    -0.01    -0.00    -0.48    -0.00    +0.50    +0.01
+  700-760                     +0.99    -1.19    -0.10    -0.19    +0.00    +0.67    +0.17
+  760-850                     +3.56    -2.54    -0.87    +0.08    +0.00    -1.52    -1.28
+  850-980                     -0.81    +6.05    -1.06    -0.03    +0.00    -3.99    +0.17
+  980-1080                    -1.70    +8.05    -0.49    -0.14    +0.00    -1.93    +3.79
+  1080-1250                   -7.61   +15.27    -0.75    -0.05    +0.00    -5.46    +1.40
+  1250-1450                   +7.95    -0.36    -0.22    -0.00    +0.00    -6.55    +0.82
+  1450-1700                   +8.67    -0.00    -0.00    -0.00    +0.00    -8.66    +0.00
+  1700-3000                  +12.37    -0.23    -0.11    -0.77    -0.14    -8.74    +2.39
+
+earth, down, all: interval by term
+                              lines     self  foreign      co2       n2  overlap      ALL
+  10-200                      +2.85    -0.00    -0.00    +0.00    -0.00    -2.85    +0.00
+  200-350                    +23.17    -0.00    -0.00    +0.00    -0.00   -23.16    +0.00
+  350-500                    +35.71    -0.26    -0.68    -0.00    -0.01   -33.98    +0.79
+  500-580                    +17.64    -0.73    -0.80    -0.05    -0.00   -14.47    +1.58
+  580-630                     +1.70    -0.23    -0.13    -1.04    -0.00    -0.04    +0.26
+  630-700                     -0.00    -0.00    -0.00    -0.74    -0.00    +0.76    +0.01
+  700-760                     +0.56    -0.48    -0.13    +0.57    +0.00    -0.31    +0.20
+  760-850                     +1.13    -0.79    -0.88    -0.03    +0.00    -1.33    -1.90
+  850-980                     -0.83    +2.58    -0.77    -0.01    +0.00    -1.49    -0.51
+  980-1080                    -0.96    +3.38    -0.28    -0.07    +0.00    -0.64    +1.44
+  1080-1250                   -4.80    +6.13    -0.46    -0.03    +0.00    -1.90    -1.07
+  1250-1450                   +7.64    -0.17    -0.32    -0.00    +0.00    -6.33    +0.82
+  1450-1700                   +9.48    -0.00    -0.02    -0.00    +0.00    -9.46    +0.01
+  1700-3000                   +8.29    -0.10    -0.11    -0.52    -0.10    -5.46    +2.00
+
+earth, down: effects themselves, form | line by line
+                                3-5     5-10    10-20    20-40      40-      all
+  lines, form               +120.80  +133.23  +141.39  +138.66   +96.86  +126.79
+  lines, lbl                 +31.04   +28.47   +24.31   +24.46   +20.72   +25.22
+  self, form                  +2.53    +6.14   +19.19   +40.47   +73.92   +31.33
+  self, lbl                   +2.81    +5.39   +14.01   +28.75   +49.45   +22.00
+  foreign, form               +0.00    +0.00    +0.00    +0.00    +0.00    +0.00
+  foreign, lbl                +5.99    +5.36    +4.38    +4.25    +3.67    +4.59
+  co2, form                  +33.61   +28.08   +16.13    +8.29    +2.91   +16.05
+  co2, lbl                   +32.21   +28.93   +19.63   +11.68    +4.58   +17.98
+  n2, form                    +0.01    +0.00    +0.00    +0.00    +0.00    +0.00
+  n2, lbl                     +0.10    +0.08    +0.09    +0.13    +0.14    +0.11
+  strong, form               +13.00   +13.50   +13.40   +12.35    +7.88   +11.92
+
+self and foreign left out TOGETHER: error of the joint effect (the rule uses the sum of the two single ones)
+                                3-5     5-10    10-20    20-40      40-      all
+  10-200                      -0.00    -0.00    -0.00    -0.00    -0.00    -0.00
+  200-350                     -0.02    -0.01    -0.00    -0.00    -0.00    -0.00
+  350-500                     -3.67    -2.70    -1.17    -0.46    -0.16    -1.41
+  500-580                     -2.84    -3.35    -2.93    -1.82    -0.81    -2.30
+  580-630                     -0.33    -0.48    -0.59    -0.50    -0.36    -0.46
+  630-700                     -0.00    -0.00    -0.00    -0.00    -0.01    -0.00
+  700-760                     -0.09    -0.16    -0.48    -1.03    -1.68    -0.75
+  760-850                     -0.35    -0.61    -1.53    -3.69    -6.48    -2.77
+  850-980                     +0.03    +0.20    +0.72    +1.12    +2.83    +1.08
+  980-1080                    +0.20    +0.55    +1.79    +3.73    +7.06    +2.94
+  1080-1250                   +0.25    +0.77    +2.92    +6.95   +14.08    +5.52
+  1250-1450                   -0.24    -0.33    -0.59    -0.77    -0.77    -0.57
+  1450-1700                   -0.07    -0.05    -0.03    -0.02    -0.01    -0.03
+  1700-3000                   -0.11    -0.13    -0.19    -0.29    -0.39    -0.23
+  ALL, together               -7.23    -6.30    -2.08    +3.22   +13.31    +1.01
+  ALL, sum of the two         -6.27    -4.61    +0.80    +7.47   +20.81    +4.74
+
+rms row: share of the mean square
+                              share
+  10-200                      +0.00
+  200-350                     +0.00
+  350-500                     +0.16
+  500-580                     +0.28
+  580-630                     +0.03
+  630-700                     +0.00
+  700-760                     +0.02
+  760-850                     -0.25
+  850-980                     -0.02
+  980-1080                    +0.36
+  1080-1250                   +0.00
+  1250-1450                   +0.07
+  1450-1700                   +0.00
+  1700-3000                   +0.34
+  lines                      +14.87
+  self                        +2.27
+  foreign                     -0.76
+  co2                         -0.18
+  n2                          -0.02
+  overlap                    -15.18
+
+D. MT_CKD 4.1.1 - 4.3, line by line, down, by interval
+                                3-5     5-10    10-20    20-40      40-      all
+  10-200                      +0.00    +0.00    +0.00    +0.00    +0.00    +0.00
+  200-350                     +0.00    +0.00    +0.00    +0.00    +0.00    +0.00
+  350-500                     +0.00    +0.00    +0.00    +0.00    +0.00    +0.00
+  500-580                     +0.00    +0.00    +0.00    +0.00    +0.00    +0.00
+  580-630                     +0.00    +0.00    +0.00    +0.00    -0.00    +0.00
+  630-700                     +0.00    +0.00    +0.00    -0.00    -0.00    -0.00
+  700-760                     -0.01    +0.00    +0.03    +0.04    +0.04    +0.02
+  760-850                     -0.04    +0.02    +0.29    +0.51    +0.62    +0.32
+  850-980                     -0.02    +0.07    +0.48    +1.08    +1.69    +0.73
+  980-1080                    +0.01    +0.06    +0.36    +0.96    +1.78    +0.70
+  1080-1250                   -0.03    -0.00    +0.24    +0.84    +1.71    +0.62
+  1250-1450                   -0.05    -0.07    -0.08    -0.04    +0.00    -0.05
+  1450-1700                   +0.00    +0.00    +0.00    +0.00    +0.00    +0.00
+  1700-3000                   +0.00    +0.00    +0.00    +0.00    +0.00    +0.00
+  ALL                         -0.14    +0.08    +1.32    +3.39    +5.84    +2.35
+  rms                         +0.15    +0.25    +1.49    +3.60    +5.86    +3.32
+
+NOTE for B: simplifications of the stored reference in very wet, hot air (`share`):
+  held 220 (largest share 0.133): above 0.1 direct: OLR -0.001, down +0.009 | all direct: OLR +1.000, down +0.007
+  fit 33 (largest share 0.123): above 0.1 direct: OLR -0.002, down +0.014 | all direct: OLR +1.743, down -0.010
+  limit 8 (largest share 0.107): above 0.1 direct: OLR +0.000, down +0.000 | all direct: OLR +0.203, down +0.000
+  limit 9 (largest share 0.137): above 0.1 direct: OLR -0.000, down +0.001 | all direct: OLR +0.523, down +0.001
+  earth 150 (largest share 0.028): above 0.1 direct: OLR +0.000, down -0.000 | all direct: OLR +0.007, down -0.013
+  earth 155 (largest share 0.023): above 0.1 direct: OLR -0.000, down +0.000 | all direct: OLR +0.007, down -0.016
+
+B. SUBSTITUTION, rows of the judging on `held` + `earth` (seen columns, NO judging)
+                                                                                                              limit           round 5                b1                b2
+  1 addition: between | between down rms                                                                       6.00    +4.769 ok         +7.242 MISS       +6.699 MISS     worse
+  C part 1 WITHOUT the hot corner with much CO | between down rms                                              6.00    +4.769 ok         +7.242 MISS       +6.699 MISS     worse
+  C part 1, the hot corner alone | dry OLR mean, CO2 0/400/1600                                                2.00    +2.222 MISS       +2.222 MISS       +2.222 MISS   
+  2 moist air no worse than today [owner] | earth OLR rms (today 5.28 + 0.2)                                   5.48    +1.298 ok         +1.705 ok         +1.126 ok       worse
+  2 moist air no worse than today [owner] | earth down rms (today 2.50 + 0.2)                                  2.70    +4.628 MISS       +4.417 MISS       +4.443 MISS   
+  2 moist air no worse than today [owner] | earth OLR change for +1 K rms (today 0.172 + 0.02)                 0.19    +0.138 ok         +0.076 ok         +0.065 ok     
+  2 moist air no worse than today [owner] | earth OLR mean, vapour 3-5 (|today| 4.74 + 1)                      5.74    +0.456 ok         -1.426 ok         -0.940 ok       worse
+  2 moist air no worse than today [owner] | earth down mean, vapour 3-5 (|today| 2.98 + 1)                     3.98    +5.206 MISS       +7.857 MISS       +6.922 MISS     worse
+  2 moist air no worse than today [owner] | earth OLR mean, vapour 5-10 (|today| 4.28 + 1)                     5.28    +0.131 ok         -2.010 ok         -1.370 ok       worse
+  2 moist air no worse than today [owner] | earth down mean, vapour 5-10 (|today| 1.30 + 1)                    2.30    +3.628 MISS       +4.523 MISS       +3.818 MISS     worse
+  2 moist air no worse than today [owner] | earth OLR mean, vapour 10-20 (|today| 3.68 + 1)                    4.68    -0.230 ok         -1.900 ok         -1.219 ok       worse
+  2 moist air no worse than today [owner] | earth down mean, vapour 10-20 (|today| 0.28 + 1)                   1.28    +1.161 (n.j.)     -1.433 (n.j.)     -1.900 (n.j.)   worse
+  2 moist air no worse than today [owner] | earth OLR mean, vapour 20-40 (|today| 4.26 + 1)                    5.26    -0.640 ok         -1.646 ok         -0.868 ok       worse
+  2 moist air no worse than today [owner] | earth down mean, vapour 20-40 (|today| 0.51 + 1)                   1.51    +1.206 ok         -3.886 MISS       -4.551 MISS     worse
+  2 moist air no worse than today [owner] | earth OLR mean, vapour 40- (|today| 7.01 + 1)                      8.01    -2.380 ok         -0.603 ok         +0.300 ok     
+  2 moist air no worse than today [owner] | earth down mean, vapour 40- (|today| 1.08 + 1)                     2.08    +7.692 MISS       -3.603 MISS       -4.474 MISS   
+  2 moist air no worse than today [owner] | held OLR rms (today 11.32 + 0.2)                                  11.52    +1.778 ok         +1.943 ok         +1.562 ok     
+  2 moist air no worse than today [owner] | held down rms (today 10.30 + 0.2)                                 10.50    +5.660 ok         +4.682 ok         +4.824 ok     
+  2 moist air no worse than today [owner] | held OLR change for +1 K rms (today 0.303 + 0.02)                  0.32    +0.122 ok         +0.059 ok         +0.060 ok     
+  D heating below 50 hPa [added] | moist, mean of the columns' rms (today 0.355 + 0.02)                        0.38    +0.265 ok         +0.306 ok         +0.299 ok       worse
+  D heating below 50 hPa [added] | earth alone: moist, mean of the columns' rms (today 0.342 + 0.02)           0.36    +0.250 ok         +0.302 ok         +0.293 ok       worse
+  3 CO2 warming [owner] | earth columns: 400 to 800, top, mean                                                 0.50    -0.080 ok         -0.104 ok         -0.103 ok       worse
+  3 CO2 warming [owner] | earth columns: 400 to 800, top, rms                                                  0.70    +0.100 ok         +0.126 ok         +0.125 ok       worse
+  3 CO2 warming [owner] | earth columns: 400 to 1600, top, mean                                                1.00    -0.078 ok         -0.106 ok         -0.103 ok       worse
+  3 CO2 warming [owner] | earth columns: 400 to 800, tropopause, mean                                          0.50    -0.091 ok         -0.117 ok         -0.116 ok       worse
+  3 CO2 warming [owner] | earth columns: 400 to 800, tropopause, rms                                           0.70    +0.101 ok         +0.129 ok         +0.128 ok       worse
+  3 CO2 warming [owner] | earth columns: 400 to 1600, tropopause, mean                                         1.00    -0.136 ok         -0.167 ok         -0.164 ok       worse
+  3 CO2 warming [owner] | earth columns: 400 to 1600, tropopause, rms                                          1.40    +0.147 ok         +0.184 ok         +0.181 ok       worse
+  3 CO2 warming [owner] | earth columns, up to 1.1 bar: 400 to 800, top, mean                                  0.50    -0.080 ok         -0.104 ok         -0.103 ok       worse
+  3 CO2 warming [owner] | earth columns, up to 1.1 bar: 400 to 800, top, rms                                   0.70    +0.100 ok         +0.126 ok         +0.125 ok       worse
+  3 CO2 warming [owner] | earth columns, up to 1.1 bar: 400 to 1600, top, mean                                 1.00    -0.078 ok         -0.106 ok         -0.103 ok       worse
+  3 CO2 warming [owner] | earth columns, up to 1.1 bar: 400 to 800, tropopause, mean                           0.50    -0.091 ok         -0.117 ok         -0.116 ok       worse
+  3 CO2 warming [owner] | earth columns, up to 1.1 bar: 400 to 800, tropopause, rms                            0.70    +0.101 ok         +0.129 ok         +0.128 ok       worse
+  3 CO2 warming [owner] | earth columns, up to 1.1 bar: 400 to 1600, tropopause, mean                          1.00    -0.136 ok         -0.167 ok         -0.164 ok       worse
+  3 CO2 warming [owner] | earth columns, up to 1.1 bar: 400 to 1600, tropopause, rms                           1.40    +0.147 ok         +0.184 ok         +0.181 ok       worse
+  3 CO2 warming [owner] | moist held: 400 to 1600, top, rms                                                    1.40    +0.481 ok         +0.501 ok         +0.510 ok       worse
+  3 CO2 warming [owner] | moist held: 400 to 800, tropopause, mean                                             0.50    +0.004 ok         -0.055 ok         -0.051 ok       worse
+  3 CO2 warming [owner] | moist held: 400 to 800, tropopause, rms                                              0.70    +0.150 ok         +0.167 ok         +0.168 ok       worse
+  3 CO2 warming [owner] | moist held: 400 to 1600, tropopause, rms                                             1.40    +0.456 ok         +0.483 ok         +0.491 ok       worse
+  3 CO2 warming [owner] | moist held, above 1.1 bar: 400 to 800, top, mean                                     0.50    -0.013 ok         -0.043 ok         -0.038 ok       worse
+  3 CO2 warming [owner] | moist held, above 1.1 bar: 400 to 800, top, rms                                      0.70    +0.180 ok         +0.211 ok         +0.213 ok       worse
+  3 CO2 warming [owner] | moist held, above 1.1 bar: 400 to 1600, top, rms                                     1.40    +0.659 ok         +0.709 ok         +0.722 ok       worse
+  3 CO2 warming [owner] | moist held, above 1.1 bar: 400 to 800, tropopause, mean                              0.50    -0.040 ok         -0.072 ok         -0.067 ok       worse
+  3 CO2 warming [owner] | moist held, above 1.1 bar: 400 to 800, tropopause, rms                               0.70    +0.193 ok         +0.226 ok         +0.227 ok       worse
+  3 CO2 warming [owner] | moist held, above 1.1 bar: 400 to 1600, tropopause, rms                              1.40    +0.626 ok         +0.677 ok         +0.688 ok       worse
+  3 CO2 warming [owner] | all columns: 400 to 800, top, mean                                                   0.50    -0.055 ok         -0.077 ok         -0.076 ok       worse
+  3 CO2 warming [owner] | all columns: 400 to 1600, top, mean                                                  1.00    -0.049 ok         -0.077 ok         -0.074 ok       worse
+  3 CO2 warming [owner] | all columns: 400 to 800, tropopause, mean                                            0.50    -0.071 ok         -0.095 ok         -0.093 ok       worse
+  3 CO2 warming [owner] | all columns: 400 to 1600, tropopause, mean                                           1.00    -0.096 ok         -0.126 ok         -0.123 ok       worse
+  3 CO2 warming [owner] | all columns, up to 1.1 bar: 400 to 800, top, mean                                    0.50    -0.045 ok         -0.071 ok         -0.070 ok       worse
+  3 CO2 warming [owner] | all columns, up to 1.1 bar: 400 to 1600, top, mean                                   1.00    -0.039 ok         -0.075 ok         -0.072 ok       worse
+  3 CO2 warming [owner] | all columns, up to 1.1 bar: 400 to 800, tropopause, mean                             0.50    -0.064 ok         -0.091 ok         -0.090 ok       worse
+  3 CO2 warming [owner] | all columns, up to 1.1 bar: 400 to 800, tropopause, rms                              0.70    +0.110 ok         +0.125 ok         +0.124 ok       worse
+  3 CO2 warming [owner] | all columns, up to 1.1 bar: 400 to 1600, tropopause, mean                            1.00    -0.093 ok         -0.131 ok         -0.128 ok       worse
+  3 CO2 warming [owner] | all columns, above 1.1 bar: 400 to 800, top, mean                                    0.50    -0.080 ok         -0.092 ok         -0.090 ok       worse
+  3 CO2 warming [owner] | all columns, above 1.1 bar: 400 to 1600, top, rms                                    1.40    +0.517 ok         +0.540 ok         +0.546 ok       worse
+  3 CO2 warming [owner] | all columns, above 1.1 bar: 400 to 800, tropopause, mean                             0.50    -0.091 ok         -0.104 ok         -0.102 ok       worse
+  3 CO2 warming [owner] | all columns, above 1.1 bar: 400 to 1600, tropopause, rms                             1.40    +0.522 ok         +0.545 ok         +0.550 ok       worse
+  4 cooling above 50 hPa [owner] | rms over layers and columns                                                 0.50    +0.475 ok         +0.497 ok         +0.493 ok       worse
+  4 cooling above 50 hPa [owner] | 0-5 hPa mean (reference +2.00)                                              0.50    -0.424 ok         -0.421 ok         -0.421 ok     
+  4 cooling above 50 hPa [owner] | 0-5 hPa ratio to the reference (0.7-1.4)                                    1.40    +0.788 ok         +0.789 ok         +0.789 ok     
+  4 cooling above 50 hPa [owner] | 5-10 hPa mean (reference +2.00)                                             0.50    -0.289 ok         -0.281 ok         -0.282 ok     
+  4 cooling above 50 hPa [owner] | 5-10 hPa ratio to the reference (0.7-1.4)                                   1.40    +0.855 ok         +0.859 ok         +0.859 ok     
+  4 cooling above 50 hPa [owner] | 10-20 hPa mean (reference +2.47)                                            0.50    -0.212 ok         -0.191 ok         -0.193 ok     
+  4 cooling above 50 hPa [owner] | 10-20 hPa ratio to the reference (0.7-1.4)                                  1.40    +0.914 ok         +0.923 ok         +0.922 ok     
+  4 cooling above 50 hPa [owner] | 20-50 hPa mean (reference +1.71)                                            0.50    -0.104 ok         -0.077 ok         -0.079 ok     
+  4 cooling above 50 hPa [owner] | 20-50 hPa ratio to the reference (0.7-1.4)                                  1.40    +0.939 ok         +0.955 ok         +0.954 ok     
+  4 cooling above 50 hPa [owner] | against the true reference: rms over layers and columns                     0.50    +0.498 ok         +0.511 MISS       +0.508 MISS     worse
+  4 cooling above 50 hPa [owner] | against the true reference: 0-5 hPa mean (reference +2.11)                  0.50    -0.537 MISS       -0.534 MISS       -0.534 MISS   
+  4 cooling above 50 hPa [owner] | against the true reference: 0-5 hPa ratio to the reference (0.7-1.4)        1.40    +0.745 ok         +0.747 ok         +0.747 ok     
+  4 cooling above 50 hPa [owner] | against the true reference: 5-10 hPa mean (reference +1.99)                 0.50    -0.282 ok         -0.275 ok         -0.275 ok     
+  4 cooling above 50 hPa [owner] | against the true reference: 5-10 hPa ratio to the reference (0.7-1.4)       1.40    +0.858 ok         +0.862 ok         +0.862 ok     
+  4 cooling above 50 hPa [owner] | against the true reference: 10-20 hPa mean (reference +2.35)                0.50    -0.094 ok         -0.072 ok         -0.074 ok     
+  4 cooling above 50 hPa [owner] | against the true reference: 10-20 hPa ratio to the reference (0.7-1.4)      1.40    +0.960 ok         +0.969 ok         +0.969 ok     
+  4 cooling above 50 hPa [owner] | against the true reference: 20-50 hPa mean (reference +1.68)                0.50    -0.069 ok         -0.042 ok         -0.044 ok     
+  4 cooling above 50 hPa [owner] | against the true reference: 20-50 hPa ratio to the reference (0.7-1.4)      1.40    +0.959 ok         +0.975 ok         +0.974 ok     
+  G part 4, vapour above 50 hPa 8 to 120 mg/kg | rms over layers and columns                                   0.50    +0.916 MISS       +0.912 MISS       +0.913 MISS   
+  G part 4, vapour above 50 hPa 8 to 120 mg/kg | 0-5 hPa mean (reference +4.48)                                0.50    -1.467 MISS       -1.465 MISS       -1.465 MISS   
+  G part 4, vapour above 50 hPa 8 to 120 mg/kg | 0-5 hPa ratio to the reference (0.7-1.4)                      1.40    +0.672 MISS       +0.673 MISS       +0.673 MISS   
+  G part 4, vapour above 50 hPa 8 to 120 mg/kg | 5-10 hPa mean (reference +2.50)                               0.50    -0.685 MISS       -0.679 MISS       -0.679 MISS   
+  G part 4, vapour above 50 hPa 8 to 120 mg/kg | against the true reference: rms over layers and columns       0.50    +0.883 MISS       +0.879 MISS       +0.880 MISS   
+  G part 4, vapour above 50 hPa 8 to 120 mg/kg | against the true reference: 0-5 hPa mean (reference +4.39     0.50    -1.375 MISS       -1.372 MISS       -1.373 MISS   
+  G part 4, vapour above 50 hPa 8 to 120 mg/kg | against the true reference: 0-5 hPa ratio to the referenc     1.40    +0.687 MISS       +0.687 MISS       +0.687 MISS   
+  G part 4, vapour above 50 hPa 8 to 120 mg/kg | against the true reference: 5-10 hPa mean (reference +2.5     0.50    -0.736 MISS       -0.730 MISS       -0.730 MISS   
+  G part 4, vapour above 50 hPa above 120 mg/k | rms over layers and columns                                   0.50    +1.630 MISS       +1.830 MISS       +1.798 MISS     worse
+  G part 4, vapour above 50 hPa above 120 mg/k | 0-5 hPa mean (reference +6.03)                                0.50    -1.896 MISS       -1.823 MISS       -1.828 MISS   
+  G part 4, vapour above 50 hPa above 120 mg/k | 0-5 hPa ratio to the reference (0.7-1.4)                      1.40    +0.686 MISS       +0.698 MISS       +0.697 MISS   
+  G part 4, vapour above 50 hPa above 120 mg/k | 5-10 hPa mean (reference +6.84)                               0.50    -1.018 MISS       -0.700 MISS       -0.724 MISS   
+  G part 4, vapour above 50 hPa above 120 mg/k | 10-20 hPa mean (reference +9.08)                              0.50    +0.091 ok         +0.733 MISS       +0.676 MISS     worse
+  G part 4, vapour above 50 hPa above 120 mg/k | 10-20 hPa ratio to the reference (0.7-1.4)                    1.40    +1.010 ok         +1.081 ok         +1.074 ok       worse
+  G part 4, vapour above 50 hPa above 120 mg/k | 20-50 hPa mean (reference +9.58)                              0.50    -0.176 ok         +0.558 MISS       +0.520 MISS     worse
+  G part 4, vapour above 50 hPa above 120 mg/k | 20-50 hPa ratio to the reference (0.7-1.4)                    1.40    +0.982 ok         +1.058 ok         +1.054 ok       worse
+  G part 4, vapour above 50 hPa above 120 mg/k | against the true reference: rms over layers and columns       0.50    +1.995 MISS       +2.097 MISS       +2.074 MISS     worse
+  G part 4, vapour above 50 hPa above 120 mg/k | against the true reference: 0-5 hPa mean (reference +6.41     0.50    -2.268 MISS       -2.195 MISS       -2.200 MISS   
+  G part 4, vapour above 50 hPa above 120 mg/k | against the true reference: 0-5 hPa ratio to the referenc     1.40    +0.646 MISS       +0.657 MISS       +0.657 MISS   
+  G part 4, vapour above 50 hPa above 120 mg/k | against the true reference: 5-10 hPa mean (reference +7.0     0.50    -1.250 MISS       -0.932 MISS       -0.956 MISS   
+  G part 4, vapour above 50 hPa above 120 mg/k | against the true reference: 10-20 hPa mean (reference +9.     0.50    -0.084 ok         +0.558 MISS       +0.501 MISS     worse
+  G part 4, vapour above 50 hPa above 120 mg/k | against the true reference: 10-20 hPa ratio to the refere     1.40    +0.991 ok         +1.060 ok         +1.054 ok       worse
+  G part 4, vapour above 50 hPa above 120 mg/k | against the true reference: 20-50 hPa mean (reference +9.     0.50    -0.334 ok         +0.400 ok         +0.362 ok       worse
+  A absorbers one by one [added] | earth H2O, effect on OLR (reference -46.59)                                 6.99    -1.124 ok         -1.923 ok         -1.466 ok       worse
+  A absorbers one by one [added] | earth CO2, effect on OLR (reference -18.53)                                 2.78    -0.010 ok         +0.472 ok         +0.463 ok       worse
+  A absorbers one by one [added] | earth CO2, effect on down (reference +23.07)                                4.00    -0.285 ok         -1.993 ok         -1.965 ok       worse
+  A absorbers one by one [added] | held H2O, effect on OLR (reference -55.74)                                  8.36    -0.813 ok         -1.715 ok         -1.160 ok       worse
+  A absorbers one by one [added] | held CO2, effect on OLR (reference -20.41)                                  3.06    +0.063 ok         +0.420 ok         +0.413 ok       worse
+  A absorbers one by one [added] | held CO2, effect on down (reference +27.38)                                 4.11    -0.873 ok         -1.633 ok         -1.618 ok       worse
+  A absorbers one by one [added] | earth O3 against RRTMG, effect on OLR (reference -3.96)                     2.00    -0.005 ok         -0.150 ok         -0.151 ok       worse
+  CH4 + N2O (missing unless given; 10.2) | earth, joint effect on OLR (RRTMG -2.38)                            1.00    +0.595 ok         +0.691 ok         +0.632 ok       worse
+  CH4 + N2O (missing unless given; 10.2) | earth, joint effect on down (RRTMG +1.66)                           1.00    -0.461 ok         -0.503 ok         -0.443 ok       worse
+  D heating below 50 hPa [added] | dry, mean of the columns' rms                                               0.30    +0.021 ok         +0.020 ok         +0.020 ok     
+  E doublings [added] | moist tropical (ground > 295 K, w > 30): 200 to 400, top, mean                         0.70    -0.075 ok         -0.179 ok         -0.176 ok       worse
+  E doublings [added] | moist tropical (ground > 295 K, w > 30): 400 to 800, top, mean                         0.70    -0.058 ok         -0.111 ok         -0.106 ok       worse
+  E doublings [added] | moist tropical (ground > 295 K, w > 30): 800 to 1600, top, mean                        0.70    +0.111 ok         +0.141 ok         +0.149 ok       worse
+  E doublings [added] | moist tropical (ground > 295 K, w > 30): 1600 to 3200, top, mean                       0.70    +0.543 ok         +0.705 MISS       +0.719 MISS     worse
+  E doublings [added] | moist tropical (ground > 295 K, w > 30): 200 to 400, tropopause, mean                  0.70    -0.060 ok         -0.165 ok         -0.161 ok       worse
+  E doublings [added] | moist tropical (ground > 295 K, w > 30): 400 to 800, tropopause, mean                  0.70    -0.029 ok         -0.084 ok         -0.079 ok       worse
+  E doublings [added] | moist tropical (ground > 295 K, w > 30): 800 to 1600, tropopause, mean                 0.70    +0.078 ok         +0.106 ok         +0.114 ok       worse
+  E doublings [added] | moist tropical (ground > 295 K, w > 30): 1600 to 3200, tropopause, mean                0.70    +0.447 ok         +0.606 ok         +0.619 ok       worse
+  F moist limit [added] | OLR step 280 to 285 K (reference +9.52)                                              3.00    -0.471 ok         +0.431 ok         +0.461 ok     
+  F moist limit [added] | OLR step 285 to 290 K (reference +8.50)                                              3.00    -0.852 ok         +0.510 ok         +0.560 ok     
+  F moist limit [added] | OLR step 290 to 295 K (reference +7.15)                                              3.00    -1.322 ok         +0.450 ok         +0.512 ok     
+  F moist limit [added] | OLR step 295 to 300 K (reference +5.88)                                              3.00    -1.526 ok         +0.292 ok         +0.339 ok     
+  F moist limit [added] | OLR step 300 to 305 K (reference +5.24)                                              3.00    -1.337 ok         +0.028 ok         +0.037 ok     
+  F moist limit [added] | OLR step 305 to 310 K (reference +4.91)                                              3.00    -0.821 ok         -0.072 ok         -0.096 ok     
+  B block 0.1-0.3 bar: part 1, between | between down rms                                                      6.00    +2.688 ok         +3.541 ok         +3.322 ok       worse
+  B block 0.1-0.3 bar: part 3 | moist held: 400 to 800, top, mean                                              0.50    +0.191 ok         +0.049 ok         +0.051 ok     
+  B block 0.1-0.3 bar: part 3 | moist held: 400 to 1600, top, mean                                             1.00    +0.370 ok         +0.100 ok         +0.104 ok     
+  B block 0.1-0.3 bar: part 3 | moist held: 400 to 800, tropopause, mean                                       0.50    +0.151 ok         +0.037 ok         +0.039 ok     
+  B block 0.1-0.3 bar: part 3 | moist held: 400 to 1600, tropopause, mean                                      1.00    +0.305 ok         +0.090 ok         +0.093 ok     
+  B block 0.1-0.3 bar: part 4 | rms over layers and columns                                                    0.50    +1.271 MISS       +1.314 MISS       +1.291 MISS     worse
+  B block 0.1-0.3 bar: part 4 | 0-5 hPa mean (reference +4.45)                                                 0.50    -0.961 MISS       -0.803 MISS       -0.813 MISS   
+  B block 0.1-0.3 bar: part 4 | 5-10 hPa mean (reference +4.73)                                                0.50    -0.341 ok         -0.000 ok         -0.022 ok     
+  B block 0.1-0.3 bar: part 4 | 10-20 hPa mean (reference +4.85)                                               0.50    -0.157 ok         +0.222 ok         +0.198 ok       worse
+  B block 0.1-0.3 bar: part 4 | 10-20 hPa ratio to the reference (0.7-1.4)                                     1.40    +0.968 ok         +1.046 ok         +1.041 ok       worse
+  B block 0.1-0.3 bar: part 4 | 20-50 hPa mean (reference +3.95)                                               0.50    -0.057 ok         +0.126 ok         +0.112 ok       worse
+  B block 0.1-0.3 bar: part 4 | 20-50 hPa ratio to the reference (0.7-1.4)                                     1.40    +0.985 ok         +1.032 ok         +1.028 ok       worse
+  B block 3-10 bar: part 1 | dry OLR rms, CO2 0/400/1600                                                       3.00    +6.205 MISS       +6.207 MISS       +6.206 MISS   
+  B block 3-10 bar: part 1 | dry OLR mean, CO2 0/400/1600                                                      2.00    -4.008 MISS       -4.026 MISS       -4.023 MISS   
+  B block 3-10 bar: part 1 | dry OLR largest, CO2 0/400/1600                                                   8.00   +18.609 MISS      +18.609 MISS      +18.609 MISS   
+  B block 3-10 bar: part 1 | dry OLR rms, 1-3 bar                                                              4.00    +6.205 MISS       +6.207 MISS       +6.206 MISS   
+  B block 3-10 bar: part 1 | dry OLR rms, CO2 0                                                                4.00    +6.847 MISS       +6.850 MISS       +6.850 MISS   
+  B block 3-10 bar: part 1 | dry OLR rms, CO2 400                                                              4.00    +4.740 MISS       +4.743 MISS       +4.742 MISS   
+  B block 3-10 bar: part 1 | dry OLR rms, CO2 1600                                                             4.00    +6.793 MISS       +6.794 MISS       +6.794 MISS   
+  B block 3-10 bar: part 1 | dry down rms, CO2 0/400/1600                                                      5.00   +13.148 MISS      +13.160 MISS      +13.158 MISS   
+  B block 3-10 bar: part 1 | dry down mean, CO2 0/400/1600                                                     3.00    +7.145 (n.j.)     +7.246 (n.j.)     +7.232 (n.j.)   worse
+  B block 3-10 bar: part 1 | dry down largest, CO2 0/400/1600                                                 12.00   +66.394 MISS      +66.394 MISS      +66.394 MISS   
+  B block 3-10 bar: part 1 | dry down rms, 1-3 bar                                                             7.00   +13.148 MISS      +13.160 MISS      +13.158 MISS   
+  B block 3-10 bar: part 1 | dry down rms, CO2 0                                                               7.00    +8.927 MISS       +8.949 MISS       +8.945 MISS   
+  B block 3-10 bar: part 1 | dry down rms, CO2 400                                                             7.00   +11.701 MISS      +11.714 MISS      +11.711 MISS   
+  B block 3-10 bar: part 1 | dry down rms, CO2 1600                                                            7.00   +17.379 MISS      +17.385 MISS      +17.384 MISS   
+  B block 3-10 bar: part 1, between | between OLR rms                                                          4.00    +0.887 ok         +2.118 ok         +1.841 ok       worse
+  B block 3-10 bar: part 1, between | between down rms                                                         6.00    +4.063 ok         +6.303 MISS       +5.972 ok       worse
+  B block 3-10 bar: part 3 | dry held: 400 to 800, top, rms                                                    0.70    +0.710 MISS       +0.710 MISS       +0.710 MISS   
+  B block 3-10 bar: part 3 | dry held: 400 to 1600, top, rms                                                   1.40    +2.263 MISS       +2.263 MISS       +2.263 MISS   
+  B block 3-10 bar: part 3 | dry held: 400 to 800, tropopause, rms                                             0.70    +0.720 MISS       +0.721 MISS       +0.721 MISS   
+  B block 3-10 bar: part 3 | dry held: 400 to 1600, tropopause, rms                                            1.40    +2.319 MISS       +2.320 MISS       +2.320 MISS   
+  B block 3-10 bar: part 3 | moist held: 400 to 800, top, mean                                                 0.50    +0.743 MISS       +0.539 MISS       +0.571 MISS   
+  B block 3-10 bar: part 3 | moist held: 400 to 800, top, rms                                                  0.70    +1.388 MISS       +1.087 MISS       +1.127 MISS   
+  B block 3-10 bar: part 3 | moist held: 400 to 1600, top, mean                                                1.00    +2.548 MISS       +2.063 MISS       +2.147 MISS   
+  B block 3-10 bar: part 3 | moist held: 400 to 1600, top, rms                                                 1.40    +3.713 MISS       +3.020 MISS       +3.129 MISS   
+  B block 3-10 bar: part 3 | moist held: 400 to 800, tropopause, mean                                          0.50    +0.608 MISS       +0.413 ok         +0.443 ok     
+  B block 3-10 bar: part 3 | moist held: 400 to 800, tropopause, rms                                           0.70    +1.075 MISS       +0.807 MISS       +0.847 MISS   
+  B block 3-10 bar: part 3 | moist held: 400 to 1600, tropopause, mean                                         1.00    +2.210 MISS       +1.741 MISS       +1.821 MISS   
+  B block 3-10 bar: part 3 | moist held: 400 to 1600, tropopause, rms                                          1.40    +3.179 MISS       +2.529 MISS       +2.636 MISS   
+  B block 3-10 bar: part 3 | all columns: 400 to 800, top, rms                                                 0.70    +0.968 MISS       +0.821 MISS       +0.840 MISS   
+  B block 3-10 bar: part 3 | all columns: 400 to 1600, top, mean                                               1.00    +1.035 MISS       +0.858 ok         +0.888 ok     
+  B block 3-10 bar: part 3 | all columns: 400 to 1600, top, rms                                                1.40    +2.720 MISS       +2.398 MISS       +2.447 MISS   
+  B block 3-10 bar: part 3 | all columns: 400 to 800, tropopause, rms                                          0.70    +0.827 MISS       +0.700 MISS       +0.718 MISS   
+  B block 3-10 bar: part 3 | all columns: 400 to 1600, tropopause, rms                                         1.40    +2.509 MISS       +2.207 MISS       +2.255 MISS   
+  B block CO2 10000 ppm: part 1 | dry OLR largest, CO2 10000                                                   8.00   +10.841 MISS      +10.841 MISS      +10.841 MISS   
+  B block CO2 10000 ppm: part 1 | dry down rms, CO2 10000                                                      5.00    +5.148 MISS       +5.132 MISS       +5.133 MISS   
+  B block CO2 10000 ppm: part 1 | dry down largest, CO2 10000                                                 12.00   +26.267 MISS      +26.267 MISS      +26.267 MISS   
+  B block CO2 10000 ppm: part 1, between | between OLR rms                                                     4.00    +1.015 ok         +1.183 ok         +0.990 ok       worse
+  B block CO2 10000 ppm: part 1, between | between down rms                                                    6.00    +5.511 ok         +7.362 MISS       +6.866 MISS     worse
+  B block CO2 10000 ppm: part 3 | moist held: 400 to 10000, per doubling, top, mean                            0.50    +0.790 MISS       +0.828 MISS       +0.838 MISS     worse
+  B block CO2 10000 ppm: part 3 | moist held: 400 to 10000, per doubling, top, rms                             0.70    +1.082 MISS       +1.133 MISS       +1.146 MISS     worse
+  B block CO2 10000 ppm: part 3 | moist held: 400 to 10000, per doubling, tropopause, mean                     0.50    +0.713 MISS       +0.750 MISS       +0.759 MISS     worse
+  B block CO2 10000 ppm: part 3 | moist held: 400 to 10000, per doubling, tropopause, rms                      0.70    +0.999 MISS       +1.051 MISS       +1.063 MISS     worse
+  B block CO2 10000 ppm: part 3 | all: 400 to 10000, per doubling, top, mean                                   0.50    +0.274 ok         +0.285 ok         +0.288 ok       worse
+  B block CO2 10000 ppm: part 3 | all: 400 to 10000, per doubling, top, rms                                    0.70    +0.674 ok         +0.700 ok         +0.706 MISS     worse
+  B block CO2 10000 ppm: part 3 | all: 400 to 10000, per doubling, tropopause, mean                            0.50    +0.252 ok         +0.263 ok         +0.266 ok       worse
+  B block CO2 10000 ppm: part 3 | all: 400 to 10000, per doubling, tropopause, rms                             0.70    +0.652 ok         +0.679 ok         +0.686 ok       worse
+  B block CO2 10000 ppm: part 4 | rms over layers and columns                                                  0.50    +0.770 MISS       +0.804 MISS       +0.800 MISS     worse
+  B block CO2 10000 ppm: part 4 | 0-5 hPa mean (reference +10.78)                                              0.50    -0.930 MISS       -0.926 MISS       -0.926 MISS   
+  B block CO2 10000 ppm: part 4 | 10-20 hPa mean (reference +3.04)                                             0.50    +0.000 ok         +0.034 ok         +0.031 ok       worse
+  B block CO2 10000 ppm: part 4 | 10-20 hPa ratio to the reference (0.7-1.4)                                   1.40    +1.000 ok         +1.011 ok         +1.010 ok       worse
+  B block CO2 30000 ppm: part 1 | dry OLR rms, CO2 30000                                                       3.00    +4.606 MISS       +4.605 MISS       +4.605 MISS   
+  B block CO2 30000 ppm: part 1 | dry OLR largest, CO2 30000                                                   8.00   +21.235 MISS      +21.235 MISS      +21.235 MISS   
+  B block CO2 30000 ppm: part 1 | dry OLR rms, 1-3 bar                                                         4.00    +5.649 MISS       +5.648 MISS       +5.648 MISS   
+  B block CO2 30000 ppm: part 1 | dry OLR rms, CO2 30000                                                       4.00    +4.606 MISS       +4.605 MISS       +4.605 MISS   
+  B block CO2 30000 ppm: part 1 | dry down rms, CO2 30000                                                      5.00   +10.310 MISS      +10.301 MISS      +10.302 MISS   
+  B block CO2 30000 ppm: part 1 | dry down largest, CO2 30000                                                 12.00   +42.010 MISS      +42.010 MISS      +42.010 MISS   
+  B block CO2 30000 ppm: part 1 | dry down rms, 0.3-1 bar                                                      7.00    +7.698 MISS       +7.680 MISS       +7.681 MISS   
+  B block CO2 30000 ppm: part 1 | dry down rms, 1-3 bar                                                        7.00   +12.488 MISS      +12.485 MISS      +12.485 MISS   
+  B block CO2 30000 ppm: part 1 | dry down rms, CO2 30000                                                      7.00   +10.310 MISS      +10.301 MISS      +10.302 MISS   
+  B block CO2 30000 ppm: part 1, between | between OLR rms                                                     4.00    +1.816 ok         +2.701 ok         +2.449 ok       worse
+  B block CO2 30000 ppm: part 1, between | between down rms                                                    6.00    +8.518 MISS      +10.275 MISS       +9.781 MISS     worse
+  B block CO2 30000 ppm: part 3 | dry held: 400 to 30000, per doubling, top, rms                               0.70    +0.762 MISS       +0.762 MISS       +0.762 MISS   
+  B block CO2 30000 ppm: part 3 | dry held: 400 to 30000, per doubling, tropopause, rms                        0.70    +0.775 MISS       +0.775 MISS       +0.775 MISS   
+  B block CO2 30000 ppm: part 3 | moist held: 400 to 30000, per doubling, top, mean                            0.50    +1.508 MISS       +1.595 MISS       +1.609 MISS     worse
+  B block CO2 30000 ppm: part 3 | moist held: 400 to 30000, per doubling, top, rms                             0.70    +1.802 MISS       +1.888 MISS       +1.905 MISS     worse
+  B block CO2 30000 ppm: part 3 | moist held: 400 to 30000, per doubling, tropopause, mean                     0.50    +1.391 MISS       +1.477 MISS       +1.490 MISS     worse
+  B block CO2 30000 ppm: part 3 | moist held: 400 to 30000, per doubling, tropopause, rms                      0.70    +1.679 MISS       +1.767 MISS       +1.784 MISS     worse
+  B block CO2 30000 ppm: part 3 | all: 400 to 30000, per doubling, top, mean                                   0.50    +0.643 MISS       +0.669 MISS       +0.673 MISS     worse
+  B block CO2 30000 ppm: part 3 | all: 400 to 30000, per doubling, top, rms                                    0.70    +1.148 MISS       +1.191 MISS       +1.199 MISS     worse
+  B block CO2 30000 ppm: part 3 | all: 400 to 30000, per doubling, tropopause, mean                            0.50    +0.626 MISS       +0.654 MISS       +0.658 MISS     worse
+  B block CO2 30000 ppm: part 3 | all: 400 to 30000, per doubling, tropopause, rms                             0.70    +1.112 MISS       +1.158 MISS       +1.167 MISS     worse
+  B block CO2 30000 ppm: part 4 | rms over layers and columns                                                  0.50    +0.885 MISS       +0.913 MISS       +0.909 MISS     worse
+  B block CO2 30000 ppm: part 4 | 0-5 hPa mean (reference +15.75)                                              0.50    -0.869 MISS       -0.865 MISS       -0.865 MISS   
+  B block CO2 100000 ppm: part 1 | dry OLR rms, CO2 100000                                                     3.00    +7.447 MISS       +7.447 MISS       +7.447 MISS   
+  B block CO2 100000 ppm: part 1 | dry OLR mean, CO2 100000                                                    2.00    -3.787 MISS       -3.793 MISS       -3.793 MISS   
+  B block CO2 100000 ppm: part 1 | dry OLR largest, CO2 100000                                                 8.00   +29.703 MISS      +29.703 MISS      +29.703 MISS   
+  B block CO2 100000 ppm: part 1 | dry OLR rms, 0.3-1 bar                                                      4.00    +8.015 MISS       +8.014 MISS       +8.014 MISS   
+  B block CO2 100000 ppm: part 1 | dry OLR rms, 1-3 bar                                                        4.00    +6.847 MISS       +6.846 MISS       +6.846 MISS   
+  B block CO2 100000 ppm: part 1 | dry OLR rms, CO2 100000                                                     4.00    +7.447 MISS       +7.447 MISS       +7.447 MISS   
+  B block CO2 100000 ppm: part 1 | dry down rms, CO2 100000                                                    5.00   +13.373 MISS      +13.366 MISS      +13.367 MISS   
+  B block CO2 100000 ppm: part 1 | dry down largest, CO2 100000                                               12.00   +46.014 MISS      +46.014 MISS      +46.014 MISS   
+  B block CO2 100000 ppm: part 1 | dry down rms, 0.3-1 bar                                                     7.00   +14.279 MISS      +14.268 MISS      +14.269 MISS   
+  B block CO2 100000 ppm: part 1 | dry down rms, 1-3 bar                                                       7.00   +12.344 MISS      +12.343 MISS      +12.343 MISS   
+  B block CO2 100000 ppm: part 1 | dry down rms, CO2 100000                                                    7.00   +13.373 MISS      +13.366 MISS      +13.367 MISS   
+  B block CO2 100000 ppm: part 1, between | between OLR rms                                                    4.00    +4.951 MISS       +6.046 MISS       +5.771 MISS     worse
+  B block CO2 100000 ppm: part 1, between | between down rms                                                   6.00   +14.227 MISS      +15.918 MISS      +15.426 MISS     worse
+  B block CO2 100000 ppm: part 3 | dry held: 400 to 100000, per doubling, top, rms                             0.70    +0.943 MISS       +0.943 MISS       +0.943 MISS   
+  B block CO2 100000 ppm: part 3 | dry held: 400 to 100000, per doubling, tropopause, mean                     0.50    +0.506 MISS       +0.506 MISS       +0.506 MISS   
+  B block CO2 100000 ppm: part 3 | dry held: 400 to 100000, per doubling, tropopause, rms                      0.70    +0.969 MISS       +0.969 MISS       +0.969 MISS   
+  B block CO2 100000 ppm: part 3 | moist held: 400 to 100000, per doubling, top, mean                          0.50    +2.142 MISS       +2.267 MISS       +2.282 MISS     worse
+  B block CO2 100000 ppm: part 3 | moist held: 400 to 100000, per doubling, top, rms                           0.70    +2.329 MISS       +2.455 MISS       +2.473 MISS     worse
+  B block CO2 100000 ppm: part 3 | moist held: 400 to 100000, per doubling, tropopause, mean                   0.50    +2.036 MISS       +2.160 MISS       +2.176 MISS     worse
+  B block CO2 100000 ppm: part 3 | moist held: 400 to 100000, per doubling, tropopause, rms                    0.70    +2.223 MISS       +2.348 MISS       +2.366 MISS     worse
+  B block CO2 100000 ppm: part 3 | all: 400 to 100000, per doubling, top, mean                                 0.50    +0.991 MISS       +1.029 MISS       +1.034 MISS     worse
+  B block CO2 100000 ppm: part 3 | all: 400 to 100000, per doubling, top, rms                                  0.70    +1.494 MISS       +1.555 MISS       +1.564 MISS     worse
+  B block CO2 100000 ppm: part 3 | all: 400 to 100000, per doubling, tropopause, mean                          0.50    +1.016 MISS       +1.058 MISS       +1.063 MISS     worse
+  B block CO2 100000 ppm: part 3 | all: 400 to 100000, per doubling, tropopause, rms                           0.70    +1.476 MISS       +1.541 MISS       +1.551 MISS     worse
+  B block CO2 100000 ppm: part 4 | rms over layers and columns                                                 0.50    +0.868 MISS       +0.901 MISS       +0.897 MISS     worse
+  B block CO2 100000 ppm: part 4 | 0-5 hPa mean (reference +22.33)                                             0.50    -0.609 MISS       -0.605 MISS       -0.606 MISS   
+  B block CO2 100000 ppm: part 4 | 20-50 hPa mean (reference +1.44)                                            0.50    +0.040 ok         +0.072 ok         +0.070 ok       worse
+  B block CO2 100000 ppm: part 4 | 20-50 hPa ratio to the reference (0.7-1.4)                                  1.40    +1.027 ok         +1.050 ok         +1.048 ok       worse
+  (265 rows more: met before and after, no worse by more than 2 % of the limit)
+
+B. SUBSTITUTION, the 104 practice columns
+                                                                                                              limit           round 5                b1                b2
+  1 dry air [owner] | dry down largest, CO2 0/400/1600                                                        12.00   +30.850 MISS      +30.850 MISS      +30.850 MISS   
+  1 addition: between | between down rms                                                                       6.00    +4.535 ok         +6.898 MISS       +6.400 MISS     worse
+  C part 1 WITHOUT the hot corner with much CO | between down rms                                              6.00    +4.535 ok         +6.898 MISS       +6.400 MISS     worse
+  C part 1, the hot corner alone | dry down rms, CO2 0/400/1600                                                5.00   +19.158 MISS      +19.158 MISS      +19.158 MISS   
+  C part 1, the hot corner alone | dry down largest, CO2 0/400/1600                                           12.00   +30.850 MISS      +30.850 MISS      +30.850 MISS   
+  C part 1, the hot corner alone | dry down rms, 1-3 bar                                                       7.00   +19.158 MISS      +19.158 MISS      +19.158 MISS   
+  C part 1, the hot corner alone | dry down rms, CO2 0                                                         7.00   +11.531 MISS      +11.531 MISS      +11.531 MISS   
+  C part 1, the hot corner alone | dry down rms, CO2 1600                                                      7.00   +30.850 MISS      +30.850 MISS      +30.850 MISS   
+  2 moist air no worse than today [owner] | fit OLR rms (today 8.77 + 0.2)                                     8.97    +2.023 ok         +1.842 ok         +1.426 ok     
+  2 moist air no worse than today [owner] | fit down rms (today 10.61 + 0.2)                                  10.81    +5.625 ok         +4.190 ok         +4.389 ok     
+  2 moist air no worse than today [owner] | fit OLR change for +1 K rms (today 0.435 + 0.02)                   0.46    +0.118 ok         +0.062 ok         +0.063 ok     
+  2 moist air no worse than today [owner] | fit OLR mean, vapour 3-5 (|today| 5.32 + 1)                        6.32    -0.474 ok         -3.231 ok         -2.495 ok       worse
+  2 moist air no worse than today [owner] | fit down mean, vapour 3-5 (|today| 0.98 + 1)                       1.98    +4.222 (n.j.)     +6.804 (n.j.)     +6.063 (n.j.)   worse
+  2 moist air no worse than today [owner] | fit OLR mean, vapour 5-10 (|today| 5.31 + 1)                       6.31    +0.838 ok         -1.793 ok         -1.096 ok       worse
+  2 moist air no worse than today [owner] | fit down mean, vapour 5-10 (|today| 1.39 + 1)                      2.39    +1.199 (n.j.)     +3.624 (n.j.)     +2.892 (n.j.)   worse
+  2 moist air no worse than today [owner] | fit OLR mean, vapour 10-20 (|today| 4.92 + 1)                      5.92    +0.103 ok         -2.954 ok         -2.058 ok       worse
+  2 moist air no worse than today [owner] | fit down mean, vapour 10-20 (|today| 7.25 + 1)                     8.25    -2.996 ok         -1.282 ok         -1.882 ok     
+  2 moist air no worse than today [owner] | fit OLR mean, vapour 20-40 (|today| 5.98 + 1)                      6.98    +0.307 ok         -1.234 ok         -0.340 ok       worse
+  2 moist air no worse than today [owner] | fit down mean, vapour 20-40 (|today| 7.93 + 1)                     8.93    +2.417 ok         -2.026 ok         -2.826 ok       worse
+  2 moist air no worse than today [owner] | fit OLR mean, vapour 40- (|today| 5.03 + 1)                        6.03    -1.380 ok         -0.316 ok         +0.756 ok     
+  2 moist air no worse than today [owner] | fit down mean, vapour 40- (|today| 6.48 + 1)                       7.48    +3.115 ok         -2.586 ok         -3.445 ok       worse
+  D heating below 50 hPa [added] | moist, mean of the columns' rms (today 0.426 + 0.02)                        0.45    +0.308 ok         +0.306 ok         +0.300 ok     
+  3 CO2 warming [owner] | fit columns: 400 to 1600, top, mean                                                  1.00    -0.097 ok         -0.126 ok         -0.123 ok       worse
+  3 CO2 warming [owner] | fit columns: 400 to 1600, tropopause, mean                                           1.00    -0.127 ok         -0.155 ok         -0.152 ok       worse
+  3 CO2 warming [owner] | fit columns, up to 1.1 bar: 400 to 1600, top, mean                                   1.00    -0.041 ok         -0.081 ok         -0.080 ok       worse
+  3 CO2 warming [owner] | fit columns, up to 1.1 bar: 400 to 1600, tropopause, mean                            1.00    -0.067 ok         -0.106 ok         -0.105 ok       worse
+  3 CO2 warming [owner] | all columns: 400 to 1600, top, mean                                                  1.00    -0.097 ok         -0.126 ok         -0.123 ok       worse
+  3 CO2 warming [owner] | all columns: 400 to 1600, tropopause, mean                                           1.00    -0.127 ok         -0.155 ok         -0.152 ok       worse
+  3 CO2 warming [owner] | all columns, up to 1.1 bar: 400 to 1600, top, mean                                   1.00    -0.041 ok         -0.081 ok         -0.080 ok       worse
+  3 CO2 warming [owner] | all columns, up to 1.1 bar: 400 to 1600, tropopause, mean                            1.00    -0.067 ok         -0.106 ok         -0.105 ok       worse
+  4 cooling above 50 hPa [owner] | rms over layers and columns                                                 0.50    +1.001 MISS       +1.031 MISS       +1.026 MISS     worse
+  4 cooling above 50 hPa [owner] | 0-5 hPa mean (reference +3.93)                                              0.50    -0.904 MISS       -0.861 MISS       -0.864 MISS   
+  4 cooling above 50 hPa [owner] | 0-5 hPa ratio to the reference (0.7-1.4)                                    1.40    +0.770 ok         +0.781 ok         +0.780 ok     
+  4 cooling above 50 hPa [owner] | 5-10 hPa mean (reference +2.44)                                             0.50    -0.252 ok         -0.195 ok         -0.200 ok     
+  4 cooling above 50 hPa [owner] | 5-10 hPa ratio to the reference (0.7-1.4)                                   1.40    +0.897 ok         +0.920 ok         +0.918 ok     
+  4 cooling above 50 hPa [owner] | 10-20 hPa mean (reference +2.38)                                            0.50    -0.112 ok         -0.033 ok         -0.037 ok     
+  4 cooling above 50 hPa [owner] | 10-20 hPa ratio to the reference (0.7-1.4)                                  1.40    +0.953 ok         +0.986 ok         +0.985 ok     
+  4 cooling above 50 hPa [owner] | 20-50 hPa mean (reference +1.83)                                            0.50    -0.023 ok         +0.034 ok         +0.029 ok       worse
+  4 cooling above 50 hPa [owner] | 20-50 hPa ratio to the reference (0.7-1.4)                                  1.40    +0.988 ok         +1.018 ok         +1.016 ok     
+  4 cooling above 50 hPa [owner] | against the true reference: rms over layers and columns                     0.50      +nan none         +nan none         +nan none   
+  4 cooling above 50 hPa [owner] | against the true reference: 0-5 hPa mean (reference +nan)                   0.50      +nan none         +nan none         +nan none   
+  4 cooling above 50 hPa [owner] | against the true reference: 5-10 hPa mean (reference +nan)                  0.50      +nan none         +nan none         +nan none   
+  4 cooling above 50 hPa [owner] | against the true reference: 10-20 hPa mean (reference +nan)                 0.50      +nan none         +nan none         +nan none   
+  4 cooling above 50 hPa [owner] | against the true reference: 20-50 hPa mean (reference +nan)                 0.50      +nan none         +nan none         +nan none   
+  G part 4, vapour above 50 hPa 8 to 120 mg/kg | rms over layers and columns                                   0.50    +0.908 MISS       +0.906 MISS       +0.906 MISS   
+  G part 4, vapour above 50 hPa 8 to 120 mg/kg | 0-5 hPa mean (reference +4.42)                                0.50    -1.577 MISS       -1.574 MISS       -1.575 MISS   
+  G part 4, vapour above 50 hPa 8 to 120 mg/kg | 0-5 hPa ratio to the reference (0.7-1.4)                      1.40    +0.643 MISS       +0.644 MISS       +0.644 MISS   
+  G part 4, vapour above 50 hPa 8 to 120 mg/kg | 5-10 hPa mean (reference +2.71)                               0.50    -0.691 MISS       -0.684 MISS       -0.685 MISS   
+  G part 4, vapour above 50 hPa above 120 mg/k | rms over layers and columns                                   0.50    +2.956 MISS       +3.076 MISS       +3.055 MISS     worse
+  G part 4, vapour above 50 hPa above 120 mg/k | 0-5 hPa mean (reference +11.17)                               0.50    -2.871 MISS       -2.482 MISS       -2.509 MISS   
+  G part 4, vapour above 50 hPa above 120 mg/k | 5-10 hPa mean (reference +12.51)                              0.50    -0.252 ok         +0.912 MISS       +0.813 MISS     worse
+  G part 4, vapour above 50 hPa above 120 mg/k | 5-10 hPa ratio to the reference (0.7-1.4)                     1.40    +0.980 ok         +1.073 ok         +1.065 ok       worse
+  G part 4, vapour above 50 hPa above 120 mg/k | 10-20 hPa mean (reference +10.56)                             0.50    +0.150 ok         +0.943 MISS       +0.904 MISS     worse
+  G part 4, vapour above 50 hPa above 120 mg/k | 10-20 hPa ratio to the reference (0.7-1.4)                    1.40    +1.014 ok         +1.089 ok         +1.086 ok       worse
+  G part 4, vapour above 50 hPa above 120 mg/k | 20-50 hPa mean (reference +10.81)                             0.50    +0.008 ok         +0.608 MISS       +0.557 MISS     worse
+  G part 4, vapour above 50 hPa above 120 mg/k | 20-50 hPa ratio to the reference (0.7-1.4)                    1.40    +1.001 ok         +1.056 ok         +1.052 ok       worse
+  G part 4, vapour above 50 hPa above 120 mg/k | against the true reference: rms over layers and columns       0.50    +2.754 MISS       +2.778 MISS       +2.763 MISS     worse
+  G part 4, vapour above 50 hPa above 120 mg/k | against the true reference: 0-5 hPa mean (reference +11.7     0.50    -3.441 MISS       -3.052 MISS       -3.079 MISS   
+  G part 4, vapour above 50 hPa above 120 mg/k | against the true reference: 5-10 hPa mean (reference +12.     0.50    -0.503 MISS       +0.661 MISS       +0.562 MISS     worse
+  G part 4, vapour above 50 hPa above 120 mg/k | against the true reference: 5-10 hPa ratio to the referen     1.40    +0.961 ok         +1.052 ok         +1.044 ok       worse
+  G part 4, vapour above 50 hPa above 120 mg/k | against the true reference: 10-20 hPa mean (reference +10     0.50    +0.013 ok         +0.805 MISS       +0.767 MISS     worse
+  G part 4, vapour above 50 hPa above 120 mg/k | against the true reference: 10-20 hPa ratio to the refere     1.40    +1.001 ok         +1.075 ok         +1.072 ok       worse
+  G part 4, vapour above 50 hPa above 120 mg/k | against the true reference: 20-50 hPa mean (reference +11     0.50    -0.258 ok         +0.342 ok         +0.291 ok       worse
+  A absorbers one by one [added] | fit CO2, effect on OLR (reference -17.53)                                   2.63    +0.107 ok         +0.376 ok         +0.371 ok       worse
+  A absorbers one by one [added] | fit CO2, effect on down (reference +31.88)                                  4.78    -0.854 ok         -1.384 ok         -1.374 ok       worse
+  A absorbers one by one [added] | earth O3 against RRTMG, effect on OLR (reference -3.39)                     2.00    -0.079 ok         -0.162 ok         -0.163 ok       worse
+  D heating below 50 hPa [added] | dry, mean of the columns' rms                                               0.30    +0.025 ok         +0.024 ok         +0.024 ok     
+  E doublings [added] | moist tropical (ground > 295 K, w > 30): 200 to 400, top, mean                         0.70    +0.030 ok         -0.110 ok         -0.104 ok       worse
+  E doublings [added] | moist tropical (ground > 295 K, w > 30): 1600 to 3200, top, mean                       0.70    +0.997 MISS       +1.081 MISS       +1.107 MISS     worse
+  E doublings [added] | moist tropical (ground > 295 K, w > 30): 200 to 400, tropopause, mean                  0.70    -0.004 ok         -0.122 ok         -0.115 ok       worse
+  E doublings [added] | moist tropical (ground > 295 K, w > 30): 800 to 1600, tropopause, mean                 0.70    +0.387 ok         +0.396 ok         +0.413 ok       worse
+  E doublings [added] | moist tropical (ground > 295 K, w > 30): 1600 to 3200, tropopause, mean                0.70    +1.016 MISS       +1.137 MISS       +1.165 MISS     worse
+  B block CO2 10000 ppm: part 1 | dry down rms, CO2 10000                                                      5.00   +11.835 MISS      +11.833 MISS      +11.834 MISS   
+  B block CO2 10000 ppm: part 1 | dry down largest, CO2 10000                                                 12.00   +63.133 MISS      +63.133 MISS      +63.133 MISS   
+  B block CO2 10000 ppm: part 1 | dry down rms, 1-3 bar                                                        7.00   +18.579 MISS      +18.579 MISS      +18.579 MISS   
+  B block CO2 10000 ppm: part 1 | dry down rms, CO2 10000                                                      7.00   +11.835 MISS      +11.833 MISS      +11.834 MISS   
+  B block CO2 10000 ppm: part 1, between | between OLR rms                                                     4.00    +1.304 ok         +1.674 ok         +1.477 ok       worse
+  B block CO2 10000 ppm: part 1, between | between down rms                                                    6.00    +6.055 MISS       +7.932 MISS       +7.446 MISS     worse
+  B block CO2 10000 ppm: part 4 | rms over layers and columns                                                  0.50    +1.272 MISS       +1.311 MISS       +1.306 MISS     worse
+  B block CO2 10000 ppm: part 4 | 0-5 hPa mean (reference +11.83)                                              0.50    -1.337 MISS       -1.294 MISS       -1.297 MISS   
+  B block CO2 10000 ppm: part 4 | 5-10 hPa mean (reference +6.04)                                              0.50    +0.048 ok         +0.104 ok         +0.099 ok       worse
+  B block CO2 10000 ppm: part 4 | 20-50 hPa mean (reference +2.07)                                             0.50    +0.001 ok         +0.041 ok         +0.036 ok       worse
+  B block CO2 10000 ppm: part 4 | 20-50 hPa ratio to the reference (0.7-1.4)                                   1.40    +1.000 ok         +1.020 ok         +1.018 ok       worse
+  (156 rows more: met before and after, no worse by more than 2 % of the limit)
+
+earth, down, after b1, by interval
+                                3-5     5-10    10-20    20-40      40-      all
+  10-200                      +0.00    +0.00    +0.00    +0.00    +0.00    +0.00
+  200-350                     +0.02    +0.01    +0.00    +0.00    -0.00    +0.00
+  350-500                     +3.33    +1.48    +0.30    +0.09    +0.02    +0.79
+  500-580                     +5.03    +3.64    +1.08    +0.34    +0.12    +1.71
+  580-630                     +0.43    +0.62    +0.43    +0.22    +0.12    +0.36
+  630-700                     +0.01    +0.01    +0.01    +0.01    +0.01    +0.01
+  700-760                     +0.13    +0.28    +0.63    +0.73    +0.43    +0.48
+  760-850                     -1.03    -1.23    -0.65    +0.99    +1.93    +0.12
+  850-980                     -0.47    -0.82    -1.47    -1.41    -0.00    -0.88
+  980-1080                    -0.24    -0.45    -1.06    -1.76    -1.81    -1.15
+  1080-1250                   -1.46    -2.40    -4.64    -7.06    -7.69    -5.01
+  1250-1450                   +0.72    +1.77    +1.99    +1.56    +0.88    +1.46
+  1450-1700                   +0.03    +0.01    +0.00    +0.00    +0.00    +0.01
+  1700-3000                   +1.35    +1.59    +1.93    +2.39    +2.39    +2.00
+  ALL                         +7.86    +4.52    -1.43    -3.88    -3.60    -0.10
+
+earth, down, after b1, by term
+                                3-5     5-10    10-20    20-40      40-      all
+  lines                       +1.20    -4.08   -11.00   -14.12   -13.73    -9.41
+  self                        -1.19    -1.70    -1.42    +0.28    +3.24    -0.04
+  foreign                     -2.58    -2.24    -1.04    -0.02    +0.63    -0.88
+  co2                         -1.00    -4.11    -7.05    -5.94    -2.58    -4.48
+  n2                          -0.09    -0.08    -0.09    -0.13    -0.14    -0.11
+  overlap                    +11.52   +16.74   +19.16   +16.04    +8.97   +14.82
+
+earth, down, after b2, by interval
+                                3-5     5-10    10-20    20-40      40-      all
+  10-200                      +0.00    +0.00    +0.00    +0.00    +0.00    +0.00
+  200-350                     +0.02    +0.01    +0.00    +0.00    -0.00    +0.00
+  350-500                     +3.33    +1.48    +0.30    +0.09    +0.02    +0.79
+  500-580                     +5.01    +3.64    +1.08    +0.34    +0.12    +1.71
+  580-630                     +0.43    +0.62    +0.43    +0.22    +0.12    +0.36
+  630-700                     +0.01    +0.01    +0.01    +0.01    +0.01    +0.01
+  700-760                     +0.13    +0.28    +0.63    +0.73    +0.43    +0.47
+  760-850                     -1.04    -1.25    -0.70    +0.92    +1.88    +0.07
+  850-980                     -0.48    -0.85    -1.57    -1.61    -0.27    -1.01
+  980-1080                    -0.24    -0.45    -1.07    -1.79    -1.88    -1.18
+  1080-1250                   -1.49    -2.47    -4.80    -7.36    -8.15    -5.23
+  1250-1450                   -0.13    +1.20    +1.85    +1.51    +0.86    +1.19
+  1450-1700                   +0.03    +0.01    +0.00    +0.00    +0.00    +0.01
+  1700-3000                   +1.35    +1.59    +1.93    +2.39    +2.39    +2.00
+  ALL                         +6.92    +3.82    -1.90    -4.55    -4.47    -0.81
+
+earth, down, after b2, by term
+                                3-5     5-10    10-20    20-40      40-      all
+  lines                       +6.00    +1.01    -6.64   -11.13   -12.28    -5.79
+  self                        -1.20    -1.72    -1.51    +0.12    +3.19    -0.11
+  foreign                     -3.47    -2.88    -1.36    -0.41    +0.16    -1.38
+  co2                         -0.96    -4.05    -7.00    -5.90    -2.56    -4.44
+  n2                          -0.09    -0.08    -0.09    -0.13    -0.14    -0.11
+  overlap                     +6.64   +11.54   +14.69   +12.90    +7.15   +11.02
+
+beside the rule: way a with the continua left out together
+                                rms      3-5     5-10      40-
+  taken away                  -0.56    -1.39    -1.74    +0.27
+  the rows                    +7.21   +12.44    +9.93    -5.61
+  the answer would then be: ELSEWHERE
+
+THE RULE: share of the four missed rows taken away (1 - |after| / |before|)
+                                rms      3-5     5-10      40-
+  a, split                    -0.95    -1.21    -1.27    -0.71
+  b1, mean coefficient        +0.05    -0.51    -0.25    +0.53
+  b2, mean transmission       +0.04    -0.33    -0.05    +0.42
+
+the rows themselves
+                                rms      3-5     5-10      40-
+  round 5                     +4.63    +5.21    +3.63    +7.69
+  a, split                    +9.03   +11.48    +8.24   -13.12
+  b1                          +4.42    +7.86    +4.52    -3.60
+  b2                          +4.44    +6.92    +3.82    -4.47
+
+ANSWER BY THE RULE (10.21): ELSEWHERE | a, split: no, b1, mean coefficient: no, b2, mean transmission: no
+
+C. THE 12 HOT, WET P3 COLUMNS
+
+P3 hot, OLR, by interval [W m-2]
+                            rh 0.75  rh 1.00   all 12
+  10-200                      +0.12    +0.14    +0.13
+  200-350                     -0.07    +0.07    +0.00
+  350-500                     +0.56    +1.00    +0.78
+  500-580                     +2.08    +2.27    +2.18
+  580-630                     +1.32    +1.37    +1.35
+  630-700                     +0.70    +0.75    +0.73
+  700-760                     +0.91    +0.81    +0.86
+  760-850                     +0.83    +0.45    +0.64
+  850-980                     -1.53    -1.92    -1.72
+  980-1080                    -3.09    -3.24    -3.17
+  1080-1250                   -3.80    -4.29    -4.05
+  1250-1450                   +2.50    +2.26    +2.38
+  1450-1700                   +0.37    +0.43    +0.40
+  1700-3000                   -3.75    -3.33    -3.54
+  sum of the positive         +9.38    +9.56    +9.44
+  sum of the negative        -12.23   -12.77   -12.47
+  ALL                         -2.85    -3.22    -3.03
+
+P3 hot, OLR, by term (effect in the form - effect line by line)
+                            rh 0.75  rh 1.00   all 12
+  lines                      -35.03   -28.97   -32.00
+  self                       -11.51   -14.54   -13.02
+  foreign                     +1.12    +0.88    +1.00
+  co2                         -0.92    -0.68    -0.80
+  n2                          +0.01    +0.01    +0.01
+  overlap                    +43.49   +40.07   +41.78
+  self + foreign             -10.39   -13.65   -12.02
+  ALL                         -2.85    -3.22    -3.03
+
+P3 hot, OLR, rh 0.75: interval by term
+                              lines     self  foreign      co2       n2  overlap      ALL
+  10-200                      -2.25    +0.04    +0.04    -0.00    +0.00    +2.28    +0.12
+  200-350                     -7.35    +0.36    +0.15    -0.00    +0.00    +6.77    -0.07
+  350-500                     -9.02    +2.57    +0.16    +0.00    -0.00    +6.85    +0.56
+  500-580                     -2.67    +2.14    +0.08    -0.00    -0.00    +2.54    +2.08
+  580-630                     -0.52    +1.12    +0.03    -0.21    -0.00    +0.90    +1.32
+  630-700                     +0.17    +0.28    +0.01    -1.41    -0.00    +1.64    +0.70
+  700-760                     +0.12    +0.69    +0.03    -0.39    +0.00    +0.46    +0.91
+  760-850                     +0.34    -0.38    +0.06    -0.01    +0.00    +0.82    +0.83
+  850-980                     +0.49    -3.66    +0.07    -0.00    +0.00    +1.57    -1.53
+  980-1080                    +0.50    -4.59    +0.04    +0.03    +0.00    +0.92    -3.09
+  1080-1250                   +2.81   -10.51    +0.09    +0.02    +0.00    +3.80    -3.80
+  1250-1450                   +1.05    -0.53    +0.14    +0.01    +0.00    +1.83    +2.50
+  1450-1700                   -6.54    +0.16    +0.12    +0.00    +0.00    +6.63    +0.37
+  1700-3000                  -12.18    +0.82    +0.09    +1.04    +0.01    +6.47    -3.75
+
+P3 hot, OLR, rh 1.00: interval by term
+                              lines     self  foreign      co2       n2  overlap      ALL
+  10-200                      -2.03    +0.05    +0.03    -0.00    +0.00    +2.10    +0.14
+  200-350                     -6.54    +0.41    +0.13    +0.00    -0.00    +6.07    +0.07
+  350-500                     -7.56    +2.77    +0.13    +0.00    -0.00    +5.65    +1.00
+  500-580                     -1.89    +2.16    +0.06    -0.00    -0.00    +1.95    +2.27
+  580-630                     -0.30    +1.11    +0.03    -0.19    -0.00    +0.74    +1.37
+  630-700                     +0.19    +0.29    +0.01    -1.22    -0.00    +1.49    +0.75
+  700-760                     +0.17    +0.58    +0.02    -0.26    +0.00    +0.29    +0.81
+  760-850                     +0.34    -0.72    +0.04    +0.00    +0.00    +0.79    +0.45
+  850-980                     +0.40    -4.41    +0.04    +0.01    +0.00    +2.04    -1.92
+  980-1080                    +0.41    -5.09    +0.03    +0.03    +0.00    +1.38    -3.24
+  1080-1250                   +2.34   -12.02    +0.07    +0.01    +0.00    +5.31    -4.29
+  1250-1450                   +1.61    -0.84    +0.11    +0.00    +0.00    +1.37    +2.26
+  1450-1700                   -5.13    +0.17    +0.10    +0.00    +0.00    +5.30    +0.43
+  1700-3000                  -10.95    +1.01    +0.07    +0.94    +0.01    +5.60    -3.33
+
+P3 hot, OLR, all 12: interval by term
+                              lines     self  foreign      co2       n2  overlap      ALL
+  10-200                      -2.14    +0.04    +0.04    -0.00    +0.00    +2.19    +0.13
+  200-350                     -6.94    +0.38    +0.14    -0.00    +0.00    +6.42    +0.00
+  350-500                     -8.29    +2.67    +0.15    +0.00    -0.00    +6.25    +0.78
+  500-580                     -2.28    +2.15    +0.07    -0.00    -0.00    +2.25    +2.18
+  580-630                     -0.41    +1.11    +0.03    -0.20    -0.00    +0.82    +1.35
+  630-700                     +0.18    +0.28    +0.01    -1.32    -0.00    +1.57    +0.73
+  700-760                     +0.15    +0.64    +0.03    -0.32    +0.00    +0.37    +0.86
+  760-850                     +0.34    -0.55    +0.05    -0.00    +0.00    +0.80    +0.64
+  850-980                     +0.45    -4.03    +0.06    +0.00    +0.00    +1.81    -1.72
+  980-1080                    +0.46    -4.84    +0.03    +0.03    +0.00    +1.15    -3.17
+  1080-1250                   +2.57   -11.27    +0.08    +0.01    +0.00    +4.55    -4.05
+  1250-1450                   +1.33    -0.69    +0.13    +0.01    +0.00    +1.60    +2.38
+  1450-1700                   -5.84    +0.16    +0.11    +0.00    +0.00    +5.96    +0.40
+  1700-3000                  -11.57    +0.91    +0.08    +0.99    +0.01    +6.03    -3.54
+
+P3 hot, OLR: self and foreign left out together
+                            rh 0.75  rh 1.00   all 12
+  ALL, together               -7.45   -10.36    -8.90
+  ALL, sum of the two        -10.39   -13.65   -12.02
+
+P3 hot, OLR: mean and rms of the difference
+                               mean      rms
+  round 5 - lbl               -3.03    +3.09
+  b1 - lbl                    +2.00    +2.00
+  b2 - lbl                    +3.00    +3.00
+  a, split - lbl              +8.99    +9.13
+  round 5 - RRTMG            -36.71   +37.04
+  b1 - RRTMG                 -31.68   +32.06
+  b2 - RRTMG                 -30.68   +31.07
+  RRTMG - lbl                +33.68   +34.03
+  lbl 4.1.1 - 4.3             -4.75    +4.75
+  today - RRTMG               -7.30    +7.64
+  taken away (rms against line by line): a -1.96, b1 +0.35, b2 +0.03
+
+P3 hot, down, by interval [W m-2]
+                            rh 0.75  rh 1.00   all 12
+  10-200                      +0.00    +0.00    +0.00
+  200-350                     -0.00    -0.00    -0.00
+  350-500                     +0.00    +0.00    +0.00
+  500-580                     +0.01    +0.00    +0.00
+  580-630                     -0.01    -0.01    -0.01
+  630-700                     -0.02    -0.02    -0.02
+  700-760                     -0.13    -0.10    -0.11
+  760-850                     -0.51    -0.28    -0.39
+  850-980                     -0.00    -0.11    -0.06
+  980-1080                    +1.93    +0.68    +1.30
+  1080-1250                   +2.90    +1.20    +2.05
+  1250-1450                   +0.11    +0.06    +0.09
+  1450-1700                   +0.00    +0.00    +0.00
+  1700-3000                   +2.16    +1.67    +1.91
+  sum of the positive         +7.11    +3.61    +5.36
+  sum of the negative         -0.67    -0.52    -0.59
+  ALL                         +6.44    +3.09    +4.76
+
+P3 hot, down, by term (effect in the form - effect line by line)
+                            rh 0.75  rh 1.00   all 12
+  lines                      +15.40   +10.48   +12.94
+  self                       +32.69   +33.67   +33.18
+  foreign                     -0.30    -0.11    -0.20
+  co2                         -0.86    -0.66    -0.76
+  n2                          -0.02    -0.01    -0.02
+  overlap                    -40.47   -40.28   -40.37
+  self + foreign             +32.39   +33.56   +32.97
+  ALL                         +6.44    +3.09    +4.76
+
+P3 hot, down, rh 0.75: interval by term
+                              lines     self  foreign      co2       n2  overlap      ALL
+  10-200                      +0.21    -0.00    -0.00    -0.00    -0.00    -0.21    +0.00
+  200-350                     +0.82    -0.00    -0.00    +0.00    +0.00    -0.82    -0.00
+  350-500                     +1.55    -0.03    -0.00    -0.00    -0.00    -1.52    +0.00
+  500-580                     +1.04    -0.13    -0.00    -0.00    -0.00    -0.89    +0.01
+  580-630                     +0.39    -0.21    -0.00    +0.00    +0.00    -0.19    -0.01
+  630-700                     +0.07    -0.09    -0.00    +0.07    +0.00    -0.08    -0.02
+  700-760                     +0.23    -2.89    -0.00    +0.10    +0.00    +2.43    -0.13
+  760-850                     +0.27    -4.10    -0.01    +0.02    +0.00    +3.31    -0.51
+  850-980                     -0.17    +8.05    -0.04    -0.01    +0.00    -7.82    -0.00
+  980-1080                    -0.58    +8.65    -0.06    -0.07    +0.00    -6.01    +1.93
+  1080-1250                   -3.23   +24.84    -0.13    -0.03    +0.00   -18.55    +2.90
+  1250-1450                   +1.03    -0.45    -0.01    -0.00    +0.00    -0.46    +0.11
+  1450-1700                   +1.51    -0.00    -0.00    +0.00    +0.00    -1.51    +0.00
+  1700-3000                  +12.25    -0.95    -0.03    -0.94    -0.02    -8.16    +2.16
+
+P3 hot, down, rh 1.00: interval by term
+                              lines     self  foreign      co2       n2  overlap      ALL
+  10-200                      +0.09    -0.00    -0.00    +0.00    -0.00    -0.09    +0.00
+  200-350                     +0.35    -0.00    +0.00    +0.00    +0.00    -0.35    -0.00
+  350-500                     +0.69    -0.02    -0.00    -0.00    -0.00    -0.67    +0.00
+  500-580                     +0.48    -0.08    -0.00    -0.00    -0.00    -0.40    +0.00
+  580-630                     +0.21    -0.13    -0.00    +0.00    +0.00    -0.09    -0.01
+  630-700                     +0.05    -0.07    -0.00    +0.05    +0.00    -0.05    -0.02
+  700-760                     +0.11    -2.50    -0.00    +0.05    +0.00    +2.24    -0.10
+  760-850                     +0.09    -5.42    -0.00    +0.01    +0.00    +5.06    -0.28
+  850-980                     -0.06    +8.73    -0.01    -0.00    +0.00    -8.76    -0.11
+  980-1080                    -0.22    +8.89    -0.02    -0.02    +0.00    -7.95    +0.68
+  1080-1250                   -1.43   +25.65    -0.05    -0.01    +0.00   -22.96    +1.20
+  1250-1450                   +0.55    -0.28    -0.01    -0.00    +0.00    -0.21    +0.06
+  1450-1700                   +0.76    -0.00    -0.00    +0.00    +0.00    -0.76    +0.00
+  1700-3000                   +8.80    -1.10    -0.02    -0.74    -0.01    -5.27    +1.67
+
+P3 hot, down, all 12: interval by term
+                              lines     self  foreign      co2       n2  overlap      ALL
+  10-200                      +0.15    -0.00    -0.00    -0.00    -0.00    -0.15    +0.00
+  200-350                     +0.58    -0.00    -0.00    +0.00    +0.00    -0.58    -0.00
+  350-500                     +1.12    -0.02    -0.00    -0.00    -0.00    -1.09    +0.00
+  500-580                     +0.76    -0.11    -0.00    -0.00    -0.00    -0.65    +0.00
+  580-630                     +0.30    -0.17    -0.00    +0.00    +0.00    -0.14    -0.01
+  630-700                     +0.06    -0.08    -0.00    +0.06    +0.00    -0.06    -0.02
+  700-760                     +0.17    -2.70    -0.00    +0.08    +0.00    +2.34    -0.11
+  760-850                     +0.18    -4.76    -0.01    +0.01    +0.00    +4.19    -0.39
+  850-980                     -0.12    +8.39    -0.03    -0.00    +0.00    -8.29    -0.06
+  980-1080                    -0.40    +8.77    -0.04    -0.05    +0.00    -6.98    +1.30
+  1080-1250                   -2.33   +25.25    -0.09    -0.02    +0.00   -20.76    +2.05
+  1250-1450                   +0.79    -0.36    -0.01    -0.00    +0.00    -0.33    +0.09
+  1450-1700                   +1.14    -0.00    -0.00    +0.00    +0.00    -1.14    +0.00
+  1700-3000                  +10.53    -1.02    -0.02    -0.84    -0.02    -6.72    +1.91
+
+P3 hot, down: self and foreign left out together
+                            rh 0.75  rh 1.00   all 12
+  ALL, together              +22.85   +23.04   +22.95
+  ALL, sum of the two        +32.39   +33.56   +32.97
+
+P3 hot, down: mean and rms of the difference
+                               mean      rms
+  round 5 - lbl               +4.76    +5.05
+  b1 - lbl                    +1.53    +1.53
+  b2 - lbl                    +1.37    +1.38
+  a, split - lbl             -28.21   +28.45
+  round 5 - RRTMG             +1.89    +1.96
+  b1 - RRTMG                  -1.35    +1.80
+  b2 - RRTMG                  -1.51    +1.96
+  RRTMG - lbl                 +2.88    +3.09
+  lbl 4.1.1 - 4.3             +2.79    +3.00
+  today - RRTMG               -5.06    +5.07
+  taken away (rms against line by line): a -4.63, b1 +0.70, b2 +0.73
+
+P3 criterion 2 [W m-2 rms against RRTMG, limit 8 at 0.3-1 bar], without CH4 and N2O | with 1.9 and 0.33 ppm
+  round 3 (8.88 / 4.98 and 8.33 / 5.24 in Rust)    without   378 columns: OLR 8.88, down 4.98 | without the 12: OLR 6.59, down 5.05 | 2 and 3 bar: OLR 4.84, down 9.38
+  round 3 (8.88 / 4.98 and 8.33 / 5.24 in Rust)    with      378 columns: OLR 8.33, down 5.23 | without the 12: OLR 5.78, down 5.31 | 2 and 3 bar: OLR 7.39, down 10.42
+  round 5                                          without   378 columns: OLR 8.97, down 4.15 | without the 12: OLR 6.17, down 4.20 | 2 and 3 bar: OLR 4.81, down 8.22
+  round 5                                          with      378 columns: OLR 8.40, down 4.63 | without the 12: OLR 5.27, down 4.69 | 2 and 3 bar: OLR 7.34, down 9.98
+  round 5, b1                                      without   378 columns: OLR 7.89, down 7.99 | without the 12: OLR 5.54, down 8.11 | 2 and 3 bar: OLR 5.30, down 9.92
+  round 5, b1                                      with      378 columns: OLR 7.46, down 8.14 | without the 12: OLR 4.86, down 8.27 | 2 and 3 bar: OLR 8.82, down 11.22
+  round 5, b2                                      without   378 columns: OLR 8.10, down 8.10 | without the 12: OLR 6.01, down 8.23 | 2 and 3 bar: OLR 5.36, down 9.73
+  round 5, b2                                      with      378 columns: OLR 7.56, down 8.21 | without the 12: OLR 5.21, down 8.34 | 2 and 3 bar: OLR 8.50, down 11.04

@@ -11848,6 +11848,18 @@ The cause is that we give vapour only one "shade" per colour range, and thin air
 
 *In plain words.* The new heat formula failed its exam in one of four parts. High up it is much better than the old one. Near moist ground on Earth it sends too much heat down, and there the old one is better. The owner decides what comes next.
 
+**Ninth part, 2026-12-24, 23:40: diagnosis of the missed part 2. By the rule fixed beforehand: "elsewhere" than the continuum. Stopped.** Plan, 10.21 (owner's terms, rule) and 10.22 (result); all tables `docs/plans/lw-dry-repair-diagnosis.txt`.
+
+- **Owner, in person to the advisor:** "One last version of the formula, and yes to the snow year." The six terms stand word for word in 10.21. Only step 1 was done; nothing fitted, no change of the form.
+- **The right continuum (MT_CKD 4.3) in place of the fitted one** takes away 0.05 of the rms row, −0.51 and −0.25 (worse) at 3–5 and 5–10 kg m⁻², +0.53 above 40. Needed was one half in three of four rows.
+- **Where the error sits:** dry side: 350–580 cm⁻¹, fitted lines too strong (+7.7 W m⁻² at 3–5 kg m⁻²). Wet side: 980–1250 cm⁻¹, fitted continuum too strong, hiding lines that are too weak. All of it is water vapour, but not the continuum alone.
+- **P3 criterion 2:** in the 12 hot, wet columns the form is 3 W m⁻² from line by line in OLR; **RRTMG is 34 W m⁻² from it.** The miss there (8.97 of 8) is mostly the distance between the two references.
+- **Two versions of MT_CKD differ by 5.8 W m⁻² at the ground above 40 kg m⁻²;** the missed limit there is 2.1.
+- Found on the way: the line-by-line tables lack self-broadening above 100 hPa; up to 1.7 W m⁻² in OLR in the hottest, wettest columns, nothing on `earth`.
+- No default, criterion, SPEC.md or `docs/tuning.md` change.
+
+*In plain words.* We looked for the place where the formula sends too much heat to the ground. It is the water vapour, but not only the part we suspected. Two parts of the vapour were fitted, and each hides the other's fault. Putting the right value into only one of them does not help. The work stops here until it is decided whether both may be replaced by computed values.
+
 ## Open questions for the owner
 
 **For the owner's decision of 26 December (coordinator, 2026-12-24; nothing of it is started):**

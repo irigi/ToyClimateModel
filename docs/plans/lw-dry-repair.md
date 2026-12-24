@@ -1235,3 +1235,81 @@ Then every row of the judging tool on `earth` + `held` and on the 104 practice c
 - What gets worse elsewhere is reported in full and does not change the answer. Known weakness of b, named now: the nine constants were fitted together with the fitted continuum, so lines may have balanced its fault; after the substitution alone such a balance is gone. That can only make "points at the continuum" harder to reach.
 
 **What I expect** (I know the four rows and the form's equations, nothing by interval): above 40 kg m⁻² the continuum carries more than half; at 3 to 10 kg m⁻² less than half, because little vapour has little self continuum. So by the rule rather "elsewhere".
+
+### 10.22 Result of the diagnosis: by the rule "elsewhere" (2026-12-24, 23:40; seen columns, no judging)
+All tables unchanged: `docs/plans/lw-dry-repair-diagnosis.txt`. Tool `tools/lw_diagnose.py`, reviewed (medium, medium, low): three findings, mended or stated.
+
+**Answer by the rule of 10.21: ELSEWHERE. The continuum alone does not carry the miss.** So by term 2: stop, back to the coordinator, no change. Share of each missed row taken away (needed: 0.5 in three of four, the last among them, in all three ways):
+
+| way | rms | 3–5 kg m⁻² | 5–10 | above 40 | passes |
+|---|---|---|---|---|---|
+| a, continuum error of the split taken off | −0.95 | −1.21 | −1.27 | −0.71 | no |
+| b1, MT_CKD 4.3, mean of the coefficient | +0.05 | −0.51 | −0.25 | **+0.53** | no |
+| b2, MT_CKD 4.3, mean of the transmission | +0.04 | −0.33 | −0.05 | +0.42 | no |
+
+| the row itself, W m⁻² | rms | 3–5 | 5–10 | above 40 |
+|---|---|---|---|---|
+| round 5 | 4.63 | +5.21 | +3.63 | +7.69 |
+| b1 / b2 | 4.42 / 4.44 | +7.86 / +6.92 | +4.52 / +3.82 | −3.60 / −4.47 |
+| limit | 2.70 | 3.98 | 2.30 | 2.08 |
+
+Way a with self and foreign left out together instead of one by one: −0.56, −1.39, −1.74, +0.27: the same answer.
+
+**Error of the flux to the ground by interval** (W m⁻², `earth`; intervals not named are within ±0.02 in every bin):
+
+| cm⁻¹ | 3–5 | 5–10 | 10–20 | 20–40 | above 40 | above 40 after b1 |
+|---|---|---|---|---|---|---|
+| 350–500 | **+3.32** | +1.48 | +0.30 | +0.09 | +0.02 | +0.02 |
+| 500–580 | **+4.35** | **+3.46** | +1.05 | +0.33 | +0.11 | +0.12 |
+| 580–630 | +0.19 | +0.42 | +0.36 | +0.19 | +0.10 | +0.12 |
+| 700–760 | +0.02 | +0.09 | +0.28 | +0.35 | +0.17 | +0.43 |
+| 760–850 | −1.34 | −1.83 | −2.40 | −2.39 | −1.28 | +1.93 |
+| 850–980 | −0.36 | −0.48 | −0.71 | −1.11 | +0.17 | −0.00 |
+| 980–1080 | −0.01 | +0.16 | +0.81 | +1.73 | **+3.79** | −1.81 |
+| 1080–1250 | −1.20 | −1.67 | −2.11 | −1.82 | +1.40 | **−7.69** |
+| 1250–1450 | −1.17 | +0.39 | +1.63 | +1.43 | +0.82 | +0.88 |
+| 1450–1700 | +0.03 | +0.01 | +0.00 | +0.00 | +0.00 | +0.00 |
+| 1700–3000 | +1.35 | +1.59 | +1.93 | +2.39 | **+2.39** | +2.39 |
+| positive / negative parts | +9.3 / −4.1 | +7.6 / −4.0 | +6.4 / −5.2 | +6.5 / −5.3 | +9.0 / −1.3 | |
+| **all** | **+5.21** | **+3.63** | +1.16 | +1.21 | **+7.69** | −3.60 |
+
+**What this shows**
+1. **3 to 10 kg m⁻²: the miss sits at 350–580 cm⁻¹, the flank of the rotation band** (+7.7 and +4.9), partly hidden by −4 elsewhere. The right continuum does not lower it (350–580 after b1: +8.4 and +5.1). So the **fitted vapour lines** are too strong there.
+2. **Above 40 kg m⁻²: the fitted continuum is too strong in the window,** 980–1250 cm⁻¹. It has one value for 13 intervals; MT_CKD at 260 K falls from 2.4 · 10⁻²² (850–980) to 1.1 · 10⁻²² (1080–1250) against 4.5 · 10⁻²². With the right one, 1080–1250 turns to −7.7: **the fitted lines are too weak there** and the strong continuum had hidden it.
+3. **1700–3000 cm⁻¹: +1.4 to +2.4 in every bin,** not moved by the continuum: lines again.
+4. The rows between, 10 to 40 kg m⁻², are met only because errors of ±2 per interval cancel.
+5. CO₂ and N₂ carry little. *Care with the split by term:* in intervals that are nearly opaque the single effects and their overlap are large and opposite (lines +102, overlap −101 on average), so it says little there. The table by interval and the substitution say more. The form has no foreign continuum (line by line: 4 to 6 W m⁻² at the ground).
+
+**So: "elsewhere" than the continuum, but not elsewhere than water vapour.** Fitted lines and fitted continuum balance each other's faults. That is my reading, not part of the rule.
+
+**What the substitution makes worse:** `earth` mean at 20–40 kg m⁻² from +1.21 to −3.89 / −4.55 (met → missed); *between* columns, down rms 4.77 → 7.24 / 6.70 of 6 (met → missed; practice columns the same: 4.54 → 6.90 / 6.40); addition E 1600 → 3200 ppm 0.54 → 0.71 / 0.72 of 0.7 (met → missed). Cooling above 50 hPa 0.475 → 0.497 / 0.493 of 0.5 (met).
+**Better:** OLR change for +1 K (0.138 → 0.076 / 0.065), `held` down rms 5.66 → 4.68 / 4.82, the OLR steps of the moist limit.
+
+**The 12 hot, wet P3 columns.** *Here a premise of the terms does not hold:*
+
+| W m⁻², mean of the 12 | OLR | down |
+|---|---|---|
+| form of round 5 − line by line | **−3.0** | +4.8 |
+| after b1 / b2 − line by line | +2.0 / +3.0 | +1.5 / +1.4 |
+| **RRTMG − line by line** | **+33.7** | +2.9 |
+| form of round 5 − RRTMG | −36.7 | +1.9 |
+| today's scheme − RRTMG | −7.3 | −5.1 |
+
+- **The miss of criterion 2 (8.97 of 8 with round 5; 8.88 was round 3) is mostly the distance between RRTMG and our line-by-line code, not an error of the form against line by line.** The 12 columns are wet up to the top (5 % vapour at 20 hPa).
+  *Likely cause, not proven:* above 95.6 hPa RRTMG changes to its tables for the upper atmosphere, which hold no vapour in several bands, among them 820–980 cm⁻¹ (its source, `rrtmg_lw_setcoef.f90`, `rrtmg_lw_taumol.f90`). The 34 W m⁻² are not split by band.
+- **What follows for criterion 2:** a form that agreed exactly with line by line would still have about 34 W m⁻² in these 12 columns, 6.1 of the 8 W m⁻² by themselves. It could pass only with at most 5.3 rms in the other 366 (round 5: 6.2; b1: 5.5; b2: 6.0).
+- Criterion 2 over the 378, OLR / down: round 5 8.97 / 4.15; b1 7.89 / 7.99; b2 8.10 / 8.10. With CH₄ and N₂O: 8.40 / 4.63; 7.46 / 8.14; 7.56 / 8.21. So the substitution moves the miss from OLR to the ground.
+- By the same measure as the rule (OLR rms against line by line): a −1.96, b1 +0.35, b2 +0.03: "elsewhere" too. For the flux to the ground b takes away 0.70 / 0.73.
+
+**What the sources allow: MT_CKD 4.1.1 − 4.3, flux to the ground:** −0.14, +0.08, +1.32, +3.39, **+5.84** W m⁻² in the five bins, rms 3.32. **Above 40 kg m⁻² two versions of the same source differ by almost three times the limit of that row (2.08).** At 3–10 kg m⁻² they agree within 0.15. Term 3 asks for absolute limits: in the wettest bin they should not be tighter than this.
+
+**A fault found on the way, not mended in the old reference:** the line-by-line tables leave out self-broadening above 100 hPa. In very hot, wet columns the stored OLR is too high: 1.0 W m⁻² (`held` 220), 1.7 (`fit` 33), 0.2 and 0.5 (the two hottest of `limit`). On `earth` at most 0.02; nothing at the ground anywhere. The four missed rows are not concerned; one of 76 moist `held` columns is. New columns of that kind need direct lines, as the P3 columns got here.
+
+**Expectation against found:** above 40 the continuum carries more than half (only with b1, 0.53; b2 0.42); at 3 to 10 less than half (right: nothing); by the rule "elsewhere" (right).
+
+**Draft of the one change (nothing built, nothing decided)**
+- **A. Continuum only,** MT_CKD 4.3 by interval and temperature: no more terms (42), 2 × 14 values by temperature. **By the numbers above it does not mend part 2** (three of the four rows get no better or worse, a fifth is lost). The lines would have to be fitted again around it. I do not propose it.
+- **B. All vapour absorption computed, nothing fitted:** lines ranked and tabulated by pressure and temperature as for CO₂ and as the strong class already is, plus MT_CKD 4.3. The nine constants go. Vapour inside the 15 µm intervals: one computed strength per interval, added to the 27 CO₂ classes.
+  *Terms:* 9 intervals outside × 3 classes + 27 = **54** (4 classes: 63; now 42). Cost by the old estimate per term: about × 2.6–4.1 of a 78 ms step (42: × 2.2–3.3); not timed. The limit of 44 terms belonged to path B and would have to go.
+  It is one change in the sense of term 2 ("water-vapour absorption computed in place of fitted"), but **larger than the continuum**, and the rule has said "elsewhere". Not tested: how many classes are enough, and whether one strength per 15 µm interval is. Both could be chosen from spectra alone.
+- **To be decided by coordinator and owner:** whether B is still the "one change"; how criterion 2 is to be read where RRTMG and line by line differ by 34 W m⁻²; absolute limits in the wettest bin.
