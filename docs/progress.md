@@ -12513,6 +12513,43 @@ Tools: `tools/snow_roughness.py`, `tools/forest_share.py`; they use `tools/bare_
 **In plain words:** Snow is smooth, and the plan says so, but the model treats snowy land as rough as fields. This was overlooked when snow was added, not decided. Making open snow smooth would hardly mend the known errors in Siberia
 and Canada or the warm nights. It would matter on Greenland and Antarctica: the snow there would be some degrees colder and take about half as much heat from the air. Under trees the plan's number would be wrong.
 
+## 2026-12-24 (snow-smooth-option, decided) — Smooth open snow stays "not passed" and may take its Earth year; B2 reworded after the result (question 286; branch `snow-smooth-option`)
+
+The owner's decisions, given through the advisor (entry "2026-12-24 (52)"). Plan, section 3b. All tests of the option run as recorded.
+
+- **C1 stays missed, limit unchanged, verdict "not passed".** The code now has a test that applies the rule as written and asserts the recorded miss (8 of 15 runs, worst 0.779 K against 0.5). Green there means "missed as recorded".
+- **B2 reworded after the result:** "same roughness and same exchange coefficient at given air; bitwise where no open snowy land is in the cell". Old wording and numbers (water 6e-6 K, ice −0.019 K) stay in the plan.
+- **C4:** its rule says "undecided, not failed". The test is pinned to the two calm runs on record, 0.010 and 0.039 W m⁻² (coordinator). The 0.03 written before was a rounding slip in the record, not a change of the runs.
+- **Known side effect:** the model keeps one friction velocity per cell and makes the water's roughness from it, so smooth snow also changes the water beside it from the second step on. Size unknown; the Earth year gets a row for coastal water north of 50° N and round Antarctica.
+- **Clearings in forest cells become smooth too** (trial +1.9 W m⁻²); "snow under forest stays as it is" means under the trees. SPEC.md: draft only, with "not passed" in it.
+
+**In plain words:** The switch for smooth snow did not pass its own test, and that stays written down, in the text and in the code. It may still be tried for one model year. One other test asked for something impossible, that water beside snow does not feel the changed air at all; it now asks for what was meant.
+
+## 2026-12-24 (snow-smooth-option, built) — Smooth open snow: code and tests, off by default; the pass rule is NOT passed (branch `snow-smooth-option`, worktree `tcm-wt-veg`)
+
+Plan with all results: `docs/plans/snow-smooth-option.md`, sections 3a and 4a. Code: `surface/snow_roughness.rs`; key `[boundary_layer] snow_roughness`, map `[surface.land] forest`. No 3-D run, no default changed, no SPEC.md change.
+
+- **Off is bitwise the code before the key** in five columns over 30 days, and in the six T21 cases of `scripts/regress --against bb51e50` (1 and 2 threads, every file identical).
+- **Missed, C1 (cold night):** 8 of 15 runs with 1 mm lie more than 0.5 K below the rule's floor (worst 0.78 K); with today's 100 mm 9 of 15 (worst 1.14 K). The floor left out evaporation and heat given to colder air; with them the shortfall is 0.0000 K in all 15 runs, by construction (it is the model's own surface balance). No runaway.
+- **Missed, one part of B2:** in a mixed cell water and ice move by 6e-6 and 0.019 K in the first step, because all tiles share the lowest air. Their roughness is unchanged; alone they are bitwise.
+- **Undecided, C4:** two runs at 1 m/s, by 0.010 and 0.039 W/m2 (0.03 written first was a rounding slip). All other tests passed. In the full suite nothing else fails.
+- **Stations, gate year, dark hours:** Summit's 10 m wind is 2.1 m/s against 6.1–6.8 measured: no verdict on roughness from its heat. South Pole: 53 W/m2 drawn from the air against about 18 estimated.
+- **Ruled (coordinator):** C1 and B2 are not reworded; that is the owner's alone. Verdict "not passed", both tests stay red, so `scripts/check` as a whole is red too.
+- **Tree maps** T21 and T42 made by the recipe, not committed. **Trial of the prediction tool on the gate year (not the prediction):** Greenland +14.9, Antarctica +15.8, open land north of 50° N +4.6, forest cells +1.9 W/m2 sensible heat; my draft row "forest: 0" was wrong and is corrected.
+
+**In plain words:** The switch for smooth snow is built and does what the sources say. When it is off, nothing changes. By the letter of our own rule it did not pass: the test for "does the snow get impossibly cold" forgot that snow also cools by evaporating. The model of today fails that test more clearly than the new option.
+We did not change the rule afterwards; the owner and the coordinator decide. A comparison with real stations shows that the model's wind on top of Greenland is only a third of the real one, and that at the South Pole the model takes three times too much heat from the air.
+
+## 2026-12-24 (snow-smooth-option) — Open snow and ice sheets smooth: plan and pass rule, nothing built (question 275 (b); branch `snow-smooth-option`, worktree `tcm-wt-veg`; checkpoint)
+
+Plan: `docs/plans/snow-smooth-option.md`; tool for the cold night: `tools/snow_cold_night.py`. No model code, no run.
+- **Form:** 1 mm for wind, 0.1 mm for heat (the present `z0_ice`; ECMWF has 1.3 / 0.13) on the snow-covered part of the land without trees; cover f_s as the albedo has it; mixed by logarithms, as the vegetation scheme does. Forest keeps today's value.
+- **Trees:** the vegetation scheme's cover, else a map, else none. Earth cases must name the map (Copernicus 2019, CC BY 4.0; the recipe goes into the repository, not the map).
+- **Cold night, air held:** no runaway; the skin stops at the temperature of radiation alone. It comes loose from the air today below about 5 m/s, and would do so at winds about 2 m/s higher; at 8 m/s the snow is then 8–14 K colder than today. One steady state at each wind.
+- **Warning:** at Summit about 20 W m⁻² are measured in the dark; the gate has 24, the option would take about half away.
+
+**In plain words:** The rule for smooth snow is written down, with the tests it must pass. Nothing is built yet. It holds for any planet. One measurement on Greenland says it could go too far there.
+
 ## 2026-12-24 (ladder-sea, 2) — The Earth ladder, step 1: the year with the new sea formula (branch `ladder-sea`)
 
 **For the owner, first:**
@@ -12828,6 +12865,11 @@ Latest ruling each; history in [open-questions.md](progress/open-questions.md), 
 250. **Does the miss of B6 count?** (for the owner; entry "2026-12-24 (sea-heat-roughness-2)".) The smoothness test of the new sea rule gave 0.604 against a limit of 0.6. The rule had not said which step to use; today's law gives the same number at the same place, and with finer steps both come to 0.50. **Coordinator, 2026-12-24:** recorded as missed, not turned into a pass afterwards.
      **Decided 2026-12-24 (owner): it does not block the sea repair, if the remaining tests pass.** The limit stays as written, the result stays a miss. Reasons: the present law gives the same number at the same place; with finer steps 0.50; the rule did not fix the step.
 
+279. **Smooth snow: the key** `[boundary_layer] snow_roughness = "land" | "smooth"` and the map `[surface.land] forest`. (coordinator; entry "2026-12-24 (snow-smooth-option)", as 280–283)
+280. **Smooth snow: how a partly covered cell is mixed.** Proposed: logarithms, by the albedo's snow cover. Other ways: mean of the coefficients (up to 20 % more exchange at half cover); burial by depth (acts far less).
+281. **Smooth snow: a planet with neither vegetation nor a map has no trees.** Proposed, with a line in the log; Earth cases must name the map.
+282. **Smooth snow: the forest map.** Proposed: only the recipe and the source line in the public repository, although CC BY 4.0 would allow the map.
+283. **Smooth snow: polar stations as a reading beside the Earth year, not in the pass rule.** To fetch: PROMICE / GC-Net, Summit (licence to be looked up). Summit warns that the option may take away too much heat.
 275. **Snow on land has the land's roughness of 0.1 m, SPEC.md §9.4.2 says 1 mm.** (for the owner; entry "2026-12-24 (snow-roughness)".) A gap since P2, not a decision. Minor for the known errors (at most 7 % of the winter heat
      error north of 50° N, 5 % of the warm nights with option (b)), large on the ice sheets (about 15 W m⁻², snow 3–4 K colder, air held).
      - (a) leave it, and record it as a known departure from the plan;

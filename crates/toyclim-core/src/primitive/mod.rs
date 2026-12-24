@@ -643,6 +643,19 @@ impl Model for Primitive {
         if let Some(g) = &self.vegetation {
             v["vegetation"] = g.report();
         }
+        if let Some(r) = self
+            .surface
+            .as_ref()
+            .and_then(|s| s.snow_roughness.as_ref())
+        {
+            v["snow_roughness"] = if self.vegetation.is_some() {
+                "smooth; trees from the vegetation scheme".into()
+            } else if r.trees.is_empty() {
+                format!("smooth; {}", crate::surface::snow_roughness::NO_TREES).into()
+            } else {
+                "smooth; trees from [surface.land] forest".into()
+            };
+        }
         Some(v)
     }
     fn enable_moisture_budget(&mut self, start: f64) -> Result<(), String> {
