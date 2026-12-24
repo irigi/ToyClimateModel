@@ -54,7 +54,7 @@ switched on is the owner's decision.
 Prediction with today's air held fixed (`docs/plans/sea-heat-roughness.md`): latent heat of the open sea 116.3 → 104.0 W m⁻²; sensible 2.9 → 3.4; the globe's rain −0.24 mm/day from the
 open sea alone (−7 %), −0.28 with coastal water (−8 %), from 3.40.
 
-Real change of the globe's rain ΔP = year 8 of step 1 − step 0. With r = ΔP / (−0.28 mm/day) (the top row was added on 2026-12-24 at 11:45, when the run was at day 2280 and year 8, from day 2556.75, did not exist yet; before, ≥ 0.75 had no upper end):
+Real change of the globe's rain ΔP = year 8 of step 1 − step 0. With r = ΔP / (−0.28 mm/day) (the top row was added on 2026-12-24 at 11:40, when the run was at day 2280 and year 8, from day 2556.75, did not exist yet; before, ≥ 0.75 had no upper end):
 
 | r | reading |
 |---|---|
