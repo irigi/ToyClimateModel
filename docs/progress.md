@@ -12927,6 +12927,16 @@ Reading only. Plan with its rule, committed before any temperature was read: `do
 - **One more miss of the form, not of the copy:** the standing P3 criterion 2 of SPEC.md (within 8 W m⁻² rms of RRTMG over 378 columns) reads 8.88 for outgoing radiation, 8.33 with CH₄ and N₂O; today's scheme 3.60. It comes from 12 columns at 310 K with more than 0.1 kg/kg of vapour, outside the form's stated range; without them 6.59. Recorded as missed; a next version is read against it before its judging.
 - Rough cost: T21 with 36 terms 16.0 s against 11.7 s for 2 days, one try on a busy machine; no fair timing yet.
 
+**OWNER'S DECISION, 2026-12-24, late evening, in person to the advisor, word for word: "One last version of the formula, and yes to the snow year."** The terms they were shown (advisor's wording):
+1. Diagnosis first on the columns now seen, and on the 12 hot, wet P3 columns; reported before the form is changed.
+2. One last version, one change: vapour absorption in warm, wet air computed in place of fitted. If the diagnosis points elsewhere, back to the advisor before any other change.
+3. Practice columns include Earth-like warm, moist air; practice limits are absolute (W m⁻²).
+4. Before the judging: read against the standing P3 criterion 2 and the Earth columns now seen; every row first run on today's model.
+5. Freshly drawn unseen columns; the owner's four conditions unchanged; one judging; the opening needs the owner's go in person.
+6. **If it fails, the formula is put aside.** No Earth year with the failed form meanwhile. Told to the owner: roughly 3 to 5 days.
+
+The smooth-snow year runs now, on top of step 1, still "not passed" by its own rule. Not chosen: Earth years with the failed form; putting the longwave aside now. Both ordered at 22:50.
+
 ## 2026-12-24 (vegetation-tuning-reading) — Vegetation, land evaporation and the tuning: plants have no resistance in plan or code; vegetation makes the land evaporate more (question 290; branch `vegetation-tuning-reading`)
 
 A reading: code, records, saved output, papers. Nothing built or run; steps 8–10 stay paused. All of it: `docs/plans/vegetation-tuning-reading.md`; tool `tools/vegetation_evaporation.py`.

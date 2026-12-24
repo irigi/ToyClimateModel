@@ -16,6 +16,9 @@ run.** Nothing is tuned, no default changes. The frozen gate Earth (T42, prescri
 not; the owner does not want the ladder to wait. The land step is dropped: the soil repair did not pass its column rule. Each step is
 compared with the step before it. If the radiation does not pass, the owner is asked before anything goes on top of step 1.
 
+**Order changed again on 2026-12-24, late evening (owner, word for word: "One last version of the formula, and yes to the snow year."):** the radiation failed its judging (part 2). The smooth snow (step 4) runs next, on top of step 1 (sea), as "not passed". Later steps are compared with the step before them **as run**: if one last version of the radiation passes, it is set on sea + snow. Two years, year 8 read.
+*Known gap, before the start:* step 1's year did not save `tauu_sea` and `tauv_sea`, so the stress on coastal water has no year to be compared with in this step; step 1 is not run again.
+
 ## 2. Runs
 Same case, start (`out/q56/t42_gate_x81/restart`), output and stations as step 0. **Two model years (step 2: three, see section 5): year 7 is discarded, year 8 is read** (as for #65).
 4 threads, once. **Binary:** each step has its own release build, frozen; its commit and checksum are written here before the start, with the proof that with the keys of this step off it gives the step before
