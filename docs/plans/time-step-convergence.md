@@ -100,3 +100,41 @@ A pilot at 15 min only (one start, F and L, 49 columns: sea fixed at 285 to 303 
 | **G** | H at 325 W m⁻² (S 1000 W m⁻²), so the gray benchmark physics, but no longer a strong sun | convects, near balance (+2 W m⁻²), 301 K |
 
 This choice departs from the replacement rule of section 2 and was made after seeing F beside L at 15 min, so the size of that one difference was known; no series number was. The counted convecting columns are S2, S3, S4, S5, G. **No warm sea (295 K and more, fixed) convects in this column at any of the winds tried**; the warm tropical sea of the globe has no steady counterpart here.
+
+## 8b. Result of the series
+576 cases (72 per column; 30, 15, 7.5, 3.75, 1.875 min; `out/timestep/series.txt`), largest energy residual 6e-8 W m⁻².
+
+**1. The showers belong to the step, not to the clock, in every column that convects.** Convection is on for one step (in L of S2 and S4 for two: one in each of the two chains) and comes back after a nearly fixed *number of steps*. Halving the step doubles the showers per day and halves the water of each:
+
+| column, F | 30 min | 15 | 7.5 | 3.75 | 1.875 |
+|---|---|---|---|---|---|
+| S5: spacing in steps | 11.9 | 12.4 | 12.5 | 12.6 | 12.6 |
+| S5: showers per day | 4.0 | 7.7 | 15.3 | 30.5 | 60.8 |
+| S5: water per shower, mm | 0.488 | 0.243 | 0.121 | 0.061 | 0.030 |
+| S3: showers per day | 2.8 | 5.5 | 11.0 | 21.8 | 43.5 |
+| S4: showers per day | 3.0 | 6.8 | 13.5 | 26.9 | 53.6 |
+
+There is no shower length or spacing to converge to. The share of steps with convection stays near 0.06 to 0.08, so the rain of a day hardly notices.
+
+**2. The means, by the frozen rules** (d₁ = 15 min minus 7.5 min):
+
+| column | verdict | sizes |
+|---|---|---|
+| D, dry | all does not matter | balance 0.03 W m⁻² |
+| S5, clear, sea fixed | does not matter (10 of 11 in L); humidity at σ 0.085 converges, too coarse | longwave 0.4 W m⁻² in L |
+| S3, clear, slab | radiation and rain do not matter; vapour, T_s, upper T and RH undecided in L (they shrink by 1.3 and 2.3, not clearly by 2 each time) | longwave +0.51, +0.55, +0.24 W m⁻² |
+| H, hot, no convection | does not matter, but for humidity at σ 0.433: does not converge in L (0.002, −0.018, −0.010), undecided in F | |
+| S4, clouds, slab | **L: longwave −4.7 ± 1.4, sunlight −2.8 ± 0.5, vapour, T_s, T converge, 15 min too coarse.** Net at the top +1.9 ± 1.1, undecided. Cover and high cloud do not converge, by small amounts (0.01, 0.02) | the largest effect 15 → 7.5 min of all counted columns |
+| S2, clouds, sea fixed | does not matter from 15 to 7.5 min (longwave +0.23, sunlight +0.53, net +0.30 in L), but **sunlight, net, ice, liquid, cloud by level do not converge**: at the short end the changes grow (net +0.3, +1.0, +2.6) | |
+| G, gray | same from 15 to 7.5 min (0.16 W m⁻²), then **convection dies**: in F at 3.75 min in 2 of 8 starts and at 1.875 min in all; in L at 1.875 min in 2 of 8. The dead state is about 15 K warmer at the ground | jump into another state |
+| S1 | not counted | |
+
+**3. Leapfrog at step Δt is the plain column at step 2 Δt.** Longwave of L(Δt) and F(2 Δt) agrees within 0.4 W m⁻² in the clear columns and D, H, G, and G dies at the same physics step. With clouds it is off by up to 2.7 (S4) and 2.1 (S2) W m⁻². So the globe's physics works with 30 min.
+
+**In short:** without clouds, and while the column stays in one state, 15 min is good enough for radiation, rain and temperature. With clouds it is not proven: one of two counted columns changes its longwave by 4.7 W m⁻². Below 7.5 min some columns move into another state, and there a finer step does not lead to a settled answer.
+
+**Weak points of this reading.**
+- The 8 starts 0.01 K apart are not 8 independent runs: they follow nearly the same track (S4: longwave within 0.2 W m⁻²). The noise test in 8a therefore showed that the *starts* do not matter, not how far two states may wander. The error over 20-day blocks is the one that counts, and it is large where a column changes its state (S4 in L at 7.5 min jumps near day 180 from 210 to 217 W m⁻²).
+- The size −4.7 of S4 holds part of such a jump. In the 60 days before it, the difference is −3.0; at the end of the run −2.5.
+- The jump rule of section 4 looks at cloud cover only. It did not mark G, which has no clouds; it is marked here by hand.
+- S4 resembles the 3-D number of question 278 (+3.9 ± 1.8 when halving; here +4.7 ± 1.4). That is one column of two, chosen for being steady, so it is an agreement in size and not a proof.
