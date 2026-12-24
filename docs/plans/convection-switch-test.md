@@ -105,6 +105,35 @@ All events are one step long. Largest residuals 1e-9 W m⁻² and 9e-18 kg m⁻�
 - *Corrected:* section 3 says that the showers of S2 are 12.5 steps apart too. They are 16 apart. The trap of the 3 h window stays the same: it leaves gaps at 15 min (4.1 h) and closes them at 7.5 min (2.0 h).
 - **Seen before the freeze, so not blind:** the tool's own test prints the exits of the changed settings over the first 20 days at 15 min. There M alone gave the same counts as "as is" in both columns, and T gave raining convection in 36 % (S2) and 65 % (S5) of the steps, the rest "no warming". No limit was touched after that.
 
+### 5b. Result (2026-12-24, limits of 5a unchanged)
+**Common origin, by the rule of section 4: REFUTED.** T cures the showers and not BOMEX; M cures BOMEX and not the showers. The exits agree: the showers stop at the trigger, BOMEX at "no rain".
+
+| | as is | T | M | TM |
+|---|---|---|---|---|
+| **S5**, no clouds | showers | **cured**: rains at every step | does not cure; bit for bit "as is" | cured, bit for bit T |
+| **S2**, clouds | showers | **cured**: rains at every step | does not cure; bit for bit "as is" | cured, bit for bit T |
+| **BOMEX** | no flux | does not cure | **cured** | does not cure: it rains |
+| flux at 1605 m, 15 / 7.5 min (band 0.31–4.36, with T 0.28–4.6) | 0.00 / 0.00 | 0.03 / 0.03 | 4.32 / 2.15 | 1.74 / 6.42 |
+| rain, hours 3–6 [mm/day] | 0 | 0 | 0 | 1.46 / 0.57 |
+| q, 0–397 m [g/kg] (band 16.80–17.16) | 16.72 / 16.72 | 16.47 / 16.44 | **16.13 / 16.26** | 15.41 / 15.64 |
+| q at 1243 m (large-eddy 11.74–12.04) | 12.56 / 12.55 | 11.85 / 11.91 | 12.17 / 12.27 | 11.00 / 11.10 |
+
+In S2 and S5 "no rain" never comes up as an exit in the 200 days, so M has nothing to do there. That is why it changes no bit.
+
+**The rule says "refuted", but "separate faults" would be too simple. Read after the result, without a verdict:**
+- **The cure of BOMEX by M is made of the same one-step pulses.** The mixing acts for one step, then the column has P_q > 0, and **the trigger blocks it** for the next 13–18 steps at 15 min and 11–19 at 7.5 min. The pulses are 3.5–4.75 h apart at 15 min and 1.5–2.5 h at 7.5 min: again counted in steps.
+  Hours 3–6 hold one pulse at both steps, so the mean flux there halves with the step (4.32, 2.15), and 4.32 lies only just inside the band. The rule did not ask for a steady flux; that was a gap in it.
+- **With both changed the mixing runs steadily**, at every step from hour 7 to 24, without rain; the flux at 1605 m is then 3.7–4.2 · 10⁻⁵ kg m⁻² s⁻¹ from hour 10 on at both steps, steady and of the size of the models' band. TM misses because raining convection fires in the first hours, up to and into the judged ones.
+- So: *what starts* the fault is separate in each case (as the rule found), but the trigger also decides *whether the mixing can be steady* once it exists.
+- **M dries the lowest 400 m further from the models** (16.72 → 16.13), as expected from the records. "Air too dry at 10 m" would get worse, in this column.
+
+**What the cures cost in the column.** T in S2 fills the sky for good with convective cloud: longwave −26, sunlight −105 W m⁻², net from +44 to −34 W m⁻² (the sea is fixed). The convective cloud's numbers were tuned while it was there in one step of sixteen. In S5, without clouds, T changes longwave by +5 W m⁻² and rain from 2.06 to 2.28 mm/day.
+
+**R, clouds from 3 h of rain (S2):** the showers stay. Longwave −39 / −46, sunlight −92 / −108, net −53 / −61 W m⁻² at 15 / 7.5 min; steps with convective cloud 6 % → 74 / 100 %. Same size as with 2 h (−41, −98). The difference between the two steps was expected (section 3).
+The total cloud cover hardly moves (0.98 → 1.00): the column was overcast already, only thinner.
+
+**What it says about the globe: nothing yet.** Output: `out/convswitch` (not in git), 62 MB; table `changed.txt`.
+
 ## 6. What the changes make worse, from the records
 **A column cannot see any of this**, and a "cured" here outweighs none of it.
 
