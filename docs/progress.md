@@ -12771,6 +12771,9 @@ The clouds of these showers blink on and off with them. How the clouds would loo
 
 **Owner to the merger session, reported by it at about 21:20, word for word:** "Please listen to orchestrator the next time it wants something merged". It takes the coordinator's order as sufficient from now on, also where a criterion, SPEC.md, a default or the tuning is touched; #65 only with the owner's release named in the order. *The coordinator's own duty is unchanged:* a default, the tuning and #65 go to the owner first; questions about rulings and wordings to the advisor; every order names what it touches and whose decision it is.
 
+**Longwave path B, result (branch `lw-dry-repair`, c320da1, plan 10.19): better, but the gate is MISSED after both rounds,** 8 of 139 rows (before 16), all in part 4 above 10 hPa in wet high air. Practice columns, rms of the cooling, limit 0.5 K/day: up to 8 mg/kg 0.35 (met), 8–120 0.91 (before 1.12), above 120 2.96 (4.74). Round 5 stands by the rule, 42 terms; no further change of form.
+- By the owner's frame the one judging follows on this form. Rehearsal and freeze are ordered; **the go to open the unseen columns is asked of the owner in person,** since it cannot be repeated. Expected: part 4 missed, part 1 open (three unseen columns in the hot, CO₂-rich corner, by inputs), parts 2 and 3 met.
+
 ## Open questions for the owner
 
 288. **The model's air has 1 % less mass than the Earth's: mean surface pressure 975 hPa, ERA5 986** (open; found in question 284, 2026-12-24; nothing changed).
