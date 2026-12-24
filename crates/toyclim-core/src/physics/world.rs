@@ -486,22 +486,49 @@ pub fn build_world(
     }
     // 5. large-scale condensation
     let reevaporation = match &pc.condensation {
-        None => false,
+        None => None,
         Some(c) => {
-            check_keys("[condensation]", c, &["reevaporation"])?;
-            boolean(c, "reevaporation", false)?
+            check_keys(
+                "[condensation]",
+                c,
+                &["reevaporation", "reevaporation_form"],
+            )?;
+            let form = match c.get("reevaporation_form") {
+                None => None,
+                Some(v) => Some(EvaporationForm::parse(
+                    v.as_str()
+                        .ok_or("[condensation] reevaporation_form must be a string")?,
+                )?),
+            };
+            match boolean(c, "reevaporation", false)? {
+                true => Some(form.unwrap_or_default()),
+                false if form.is_some() => {
+                    return Err(
+                        "[condensation] reevaporation_form needs reevaporation = true".into(),
+                    )
+                }
+                false => None,
+            }
         }
     };
-    if reevaporation && moisture.is_none() {
+    if reevaporation.is_some() && moisture.is_none() {
         return Err("[condensation] reevaporation needs a [moisture] block".into());
+    }
+    if reevaporation == Some(EvaporationForm::IfsCy41r2) && diagnostic.is_none() {
+        return Err(
+            "[condensation] reevaporation_form \"ifs_cy41r2\" needs [clouds] scheme \"diagnostic\" \
+             (it spreads rain over the cloud fraction above)"
+                .into(),
+        );
     }
     if probe_sigma.is_some() {
         schemes.push(probe(budget::ProbeStage::Convection)?);
     }
     if let Some(cond) = moisture {
         schemes.push(Box::new(LargeScaleCondensation { cond: cond.clone() }));
-        if reevaporation {
-            schemes.push(Box::new(RainEvaporation { cond: cond.clone() }));
+        if let Some(form) = reevaporation {
+            let cond = cond.clone();
+            schemes.push(Box::new(RainEvaporation { cond, form }));
         }
         // the last probe sees all of the physics' humidity change (the fall scheme makes none)
         if probe_sigma.is_some() {

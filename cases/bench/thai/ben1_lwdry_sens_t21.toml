@@ -1,0 +1,71 @@
+# SENSITIVITY RUN R2, not a benchmark case and not a proposal for a default (docs/progress.md, entry "2026-12-23 — THAI Ben 1: the
+# longwave in cold dry air", questions 236-237). ben1_land_t21.toml with one change: the dry longwave constants match a line-by-line
+# calculation (CO2 lines + N2-N2) of GENERIC dry 1 bar, 400 ppm columns (tools/ben1_sensitivity_fit.py --co2-strat); Ben 1's own
+# temperatures were not used. All keys exist already. Control: out/bench/thai_ben1_accept (same start, length and mean).
+# Expected, written before the run: T_s falls on the night half (by up to 20 K if the air did not change), much less on the day half;
+# globe 228.3 K -> 213-225 K. Reading (globe, R2 minus control): <= -2.4 K the gas longwave is the main cause of the 4.8 K; > -1 K it is not;
+# between: undecided. Does not count toward the benchmark in any case. Cost: about 65 min on 2 threads (the control: 3829 s).
+schema = 2
+description = "Sensitivity R2, dry longwave from line-by-line columns: THAI Ben 1 (TRAPPIST-1e dry land planet, N2 + 400 ppm CO2), T21 L26"
+model = "primitive"
+truncation = 21
+levels = "L26"
+length = "1098day"
+output_every = "61day"
+output_fields = ["ts", "olr", "asr", "ps"]
+initial_condition = { case = "isothermal", temperature = 300.0 }
+
+[star]
+t_eff = 2600.0
+luminosity = 5.6693e-4
+mass = 0.0900
+
+[orbit]
+semi_major_axis = 0.02928
+eccentricity = 0.0
+obliquity = 0.0
+spin = "synchronous"
+substellar_lon = 180.0
+months = ["all"]
+instellation = 900.0
+year = "6.1day"
+
+[planet]
+preset = "earth"
+name = "trappist-1e"
+radius = 5798000.0
+gravity = 9.12
+
+[atmosphere]
+surface_pressure = 100000.0
+composition = { N2 = 0.9996, CO2 = 0.0004 }
+
+[radiation]
+scheme = "semigray"
+lw_rest = [0.000335662, 24.6202, 518.083, 0.0]
+lw_rest_strong = [1.0, 30.9345, 19261.6, 0.0]
+lw_strong_share = 0.858562
+lw_window = [0.0, 346.427, 2046.88, 0.820704]
+lw_n = 2.0
+lw_co2_strat = [10.4, 71.3735, 1000.0]
+
+[boundary_layer]
+scheme = "kprofile"
+z0_land = 0.01
+z0h_ratio = 0.1
+
+[convection]
+scheme = "dry"
+
+[surface]
+geography = "all_land"
+
+[surface.land]
+albedo = 0.3
+soil_heat_capacity = 2.0e6
+soil_conductivity = 2.0
+
+[climatology]
+start = "366day"
+every = "6h"
+maps = ["ts", "tas", "olr", "asr", "rsdt", "t850", "u850", "v850", "u200", "shf", "lhf", "rlus", "rlds", "sfc_net"]

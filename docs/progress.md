@@ -10777,6 +10777,770 @@ The open status cells in its `docs/benchmarks.md` are filled from the ruling abo
 - The cloud worker brings the pass rule of the one-year check to the coordinator **before the year starts**; it is fixed here first. The untuned prototype is known to be too bright on Earth, so the rule has to say what counts as a pass without tuning.
 - No run is added after a result is seen. Neither scheme is run on an exoplanet benchmark in these days. The two are not combined in one run without a ruling.
 
+## 2026-12-23 (9) — P7: evaporation of falling rain with air density, diffusion and heat conduction, a second form, off by default; three years prepared (question 146) (branch `rain-evap-general`, worktree `tcm-wt-maps`; stops at the checkpoint before the run)
+(Entry number (9): (7) and (8) are the coordinator's.)
+
+Order: owner's decision of 2026-12-23 on question 146 (entry (8), PR #155). Off by default, no constant adjusted, rule, limits, control and length of "Question 142 (ii)" unchanged.
+
+### Sources
+| source | opened? | used for |
+|---|---|---|
+| IFS documentation Cy41r2, part IV (local copy; pages looked at as images) | yes | everything: pp. 96–97, 104–107 |
+| Abel and Boutle (2012), doi:10.1002/qj.1949 | **no** (closed access, refused) | nothing; only as cited by ECMWF |
+| IFS documentation Cy47r1, Cy49r1, Cy50r1, part IV | yes (public) | same equations; from Cy47r1 (p. 111) rain itself falls with the mass-weighted speed of the same drops (Cy49r1 eq. 7.45, p. 123) |
+| ECMWF's published cloud code, `dwarf-p-cloudsc` (Apache 2.0) | yes | values the documentation does not print (K_a, μ, p_0) and a check of a misprint |
+
+### Every constant
+| constant | value | source | kind |
+|---|---|---|---|
+| ventilation | 0.78, 0.31 | eq. 7.72, p. 106 | general, measured in air |
+| Schmidt number | 0.6 | p. 106 | property of air |
+| diffusivity × pressure | 2.21 Pa m² s⁻¹ | p. 106 | vapour in air near 0 °C; no temperature dependence is printed |
+| heat conductivity, viscosity at 273 K, and their change with temperature | 0.024 W m⁻¹ K⁻¹, 1.717e-5 kg m⁻¹ s⁻¹, (T/273)^1.5 · 393/(T + 120) | **not printed**; ECMWF's code | property of air |
+| drop sizes n_a, n_b | 0.22, 2.2 | table 7.1, p. 97 (Abel and Boutle) | **Earth fit** |
+| drop mass | π/6 × density of the liquid, 3 | table 7.2 (density left out there) | geometry |
+| fall speed c, d; reference density | 386.8, 0.67; 1 kg m⁻³ | table 7.3, eq. 7.20 | **Earth fit** |
+| snow α_1, α_2, α_3 (Kessler) | 5.44e-4, 5.09e-3, 0.5777 | p. 106 | **Earth fit** |
+| p_0 of the snow form | surface pressure | not printed; ECMWF's code | convention of that fit |
+| least precipitation fraction | 0.1 | p. 105 | **Earth choice** (weather model's cells) |
+| humidity above which nothing evaporates | 0.7 + 0.3 × share of the clear part that is rained on | eq. 7.77 | **Earth choice** |
+
+- **Fall speed:** contains the air density (ρ^−½), **not gravity**. Drop sizes do not know gravity either.
+- **Gas:** density, heat capacity and saturation humidity follow the planet's gas. Diffusivity, conductivity, viscosity and Schmidt number are those of air whatever the gas.
+- **Another condensate:** latent heat, gas constant, saturation curve and liquid density enter by its own values; drop sizes and fall speed are those of water. Not supported by the source.
+- **Snow is not treated by the drop physics in the source:** p. 107 uses Kessler's rain formula with the deficit to ice. Built so. Snow stays an Earth fit, and with p_0 the surface pressure its loss hardly depends on the thickness of the atmosphere.
+
+### Can a flux of rain drive the equations without a closure of our own? **Yes**
+The source carries rain water, we have only the flux. With the source's own drop numbers, masses and fall speeds the flux is an integral over the drops, and it fixes the one unknown, the slope Λ. No constant is added. ECMWF uses the same mean fall speed since Cy47r1. Cy41r2 itself lets rain fall at 4 m/s for numerical
+reasons (p. 104); with that the rate would be 2 to 9 % lower at 0.9 to 86 mm/day (285 K, 900 hPa).
+
+**For the coordinator to check: eq. 7.76 cannot be used as printed.** Its first term has Γ(2 − 2.2)/Λ², which is negative (weak rain would grow in dry air), and 1/ρ appears twice (also in 7.75). The same print stands in Cy47r1 to Cy50r1. Built instead: the integral of the printed eqs. 7.71–7.74 over the printed drops
+(7.14–7.20), which gives Γ(2) Λ^0.2 and one 1/ρ; a test does the integral numerically. ECMWF's code has the same first term. Elsewhere that code differs from its documentation (a factor 0.5 on the rate, no 1/ρ, density exponent 0.4, a mass six times larger in Λ, a limit at 80 % humidity); **not used**, because the order is the
+documentation's equations. So this form evaporates about twice what ECMWF's own code would from the factor 0.5 alone.
+
+**Our readings, where the page leaves a choice:** precipitation starts with the cloud fraction of the layer where it forms (at least 0.1); the humidity of the cell drives rain, that of its clear part drives snow; rain and snow share the room below the limit; the cloud is that of the previous step, as in the first form.
+**A difference to the first form:** the source spreads rain over a fraction of the cell. This matters much, because the loss changes only with about the 0.26th power of the rain rate.
+
+### Built
+- `[condensation] reevaporation_form = "cam3"` (default) or `"ifs_cy41r2"`, read only with `reevaporation = true` (refused otherwise). `physics/rain_evaporation_ifs.rs` with the equations and constants; the fall, the latent heats and the budgets are those of the first form. Large-scale rain and snow only.
+- Column tests (9 new for the form, 1 for the key): rate against the numerical integral over drops (1e-5) at 255 to 320 K and 0.1 to 10 bar; layers and snow by hand (1e-9); water and energy over 48 columns (0.1, 1, 10 bar; 9.8 and 3.7 m s⁻²; 255 to 320 K; with and without convective rain): worst **6e-19 kg m⁻² s⁻¹** and **7e-10 W m⁻²**
+  (limits 1e-9 and 1e-6); never above saturation (1e-9), never more than falls, no negative water, for rain from 1e-12 to 100 kg m⁻² s⁻¹; saturated air, full cloud, air above the limit and no rain change nothing, bitwise.
+- Step size: two hours of strong rain at steps of 3600, 1800, 900, 450, 112.5 s evaporate 5.94, 6.11, 6.09, 6.05, 6.02 kg/m².
+- **Found on the way, not changed:** the first form's bound is a tangent. In air so thin and hot that the vapour pressure passes half the air pressure the saturation curve is capped, and the tangent fails: at 0.1 bar and 310 K, with an unphysical rain of 100 kg m⁻² s⁻¹, a layer ended far above saturation. At 1 and 10 bar it held in all
+  cases tried. The second form checks the result and halves the interval. The first form must stay bitwise, so it is left.
+
+### Beside the first form: share of a steady rain lost on the way down (σ 0.35 to the ground, air of one temperature at 80 % humidity, cloud over the whole cell; first / second form)
+| T, g | rain [mm/day] | 0.1 bar | 1 bar | 10 bar |
+|---|---|---|---|---|
+| 285 K, 9.8 | 10 | 0.16 / 1.00 | 0.99 / 1.00 | 1.00 / 1.00 |
+| 285 K, 9.8 | 100 | 0.05 / 1.00 | 0.47 / 0.71 | 1.00 / 0.74 |
+| 285 K, 3.7 | 100 | 0.14 / 1.00 | 0.94 / 1.00 | 1.00 / 1.00 |
+| 285 K, 9.8 | 2592 (to see the trend) | 0.01 / 0.36 | 0.10 / 0.38 | 0.79 / 0.33 |
+| 255 K (snow), 9.8 | 100 | 0.05 / 0.46 | 0.47 / 0.45 | 1.00 / 0.45 |
+
+With pressure the second form hardly changes, as expected from Loftus and Wordsworth (2021); the first changes in proportion to the air's mass. In one layer (285 K, 900 hPa, 50 % humidity) the second form's rate is 37, 14 and 6 times the first's at 0.9, 8.6 and 86 mm/day over the raining part: the first form's constant has the cell's rain-free part in it.
+
+### The expected loss, committed before any 3-D run with the scheme: **87 % of the large-scale rain of the driest class below 60° evaporates on its way down** (first form: 57 % expected, 51 % measured)
+Method unchanged (`tools/rain_evap_general.py offline` calls the pair's own code with the second form): 0.870 ± 0.010 (sampling only). Sahara 97, dry class below 60° 75, wetter land 67, all land **68** (first form 33). The air does not take up the vapour here, so these are upper-side numbers, not the drop to expect at the ground.
+For the weight of the raining fraction: 60 % if rain always covered a tenth of the cell, 92 % if always all of it. These two are not proposals.
+**What that means for the run:** twice the first form's loss over all land. The class may well pass the rain limit and the deserts already too dry with the first form (Sahara, south-west US) get drier still. The first form raised the humidity by +0.017 (limit +0.024); more evaporation may raise it further. This is expectation, not measurement.
+
+### The three years, prepared and **not started**
+- `cases/bench/q146/gate_rainevap_ifs_t42.toml`: the q142 case with one more key, `reevaporation_form = "ifs_cy41r2"`, and texts.
+- `out/q146/years.sh` (4 threads, nice 10, limit 16 h; refuses if the checksum or an existing run folder is in the way), binary `out/q146/bin/toyclim_q146`. Scoring: `tools/rain_evap_general.py score out/q146/years`, which calls the pair's unchanged rule and writes its own files.
+
+### Smoke run (5 days, T42, 4 threads; frozen binary `toyclim_q146`, commit da72cfa, sha256 edaa6375…; runs `out/q146/s_*`, not in git; after the expected loss was committed)
+- **Key off: the control's path, bitwise.** Against the binary of the control year (`toyclim_q141`) and that of the finished pair: 749 common files, among them state and restart; three JSON files differ, by the git hash and by an `end_day` line in the budgets that main has added since (with one new file, `heat_ps.npy`). The control
+  year's own snapshot of day 2195 (27 fields) is identical too.
+- **First form on: bitwise as the finished pair's binary**, with the same three exceptions.
+- Second form on: exit 0, no warnings, largest spectral Courant number 0.56 (off 0.57), vertical 0.34 (off 0.36). Atmosphere energy closure −0.016 W/m² (off −0.013), water −2e-4 mm/day (off −3e-4). Budgets close to 2e-17 K/s and 2e-22 s⁻¹; the evaporation term is nowhere negative; heat taken 2.55e6 J per kg. Humidity nowhere negative.
+- For information, not climate (global, mm/day; off, first, second form): large-scale formed 2.74, 2.65, 2.59; evaporated 0, 0.61, **1.39**; convective 0.48, 0.97, **1.73**. Convective rain, which does not evaporate, grows again.
+- 18.6 s per day (off 18.3, first form 19.6): three years about 6 h on a machine as free as now, 9 h as the finished run had it.
+- Checks: `scripts/check` OK (518 passed, 0 failed, 44 ignored and not run); `tools/test_rain_evap_general.py` and `test_rain_evap_pair.py` pass. The scorer called on the finished run returns its known numbers. Two separate codes (Rust and Python) agree to 1e-5 on one mixed column. The code review came later, see below.
+
+### Code review during the run (high; Rust and Python), after the coordinator's rulings on 144 and 145
+Four findings. The first two could change the running result; ruled by the coordinator (entry (10)): the run goes on, neither is changed, also not after the result. Sizes offline from the control year, before any result of the three years:
+
+| expected loss of large-scale rain | driest class below 60° | all land |
+|---|---|---|
+| as built and running | 0.870 | 0.677 |
+| (1) humidity of the clear part drives rain, in place of the cell's | 0.871 | 0.679 |
+| (2) rain that forms where the previous step had no cloud starts on the whole cell, in place of a tenth | 0.902 | 0.794 |
+| (1), and the whole cell wherever rain forms | 0.905 | 0.806 |
+
+- **(2) is the one that counts, as an uncertainty of the coming result:** the print has the tenth where there is no cloud above (p. 105), but this model forms large-scale rain only in a saturated cell. The scheme may evaporate too little, mostly outside the driest class. Probably an upper estimate: offline 22 % of the class's rain (24 % over land) forms at
+  cloud 0, but there rain is placed by monthly profiles against the cloud of a snapshot. The model's own share is not measured.
+- (3), repaired: with `saturation = "liquid"` the vapour pressure followed another relation than the model's saturation humidity. (4), repaired: where the saturation curve is capped (vapour pressure above half the air pressure) the threshold humidity was passed. Each has a column test that failed before the repair. Neither case occurs in the Earth run.
+- The form is now refused at load without the diagnostic cloud scheme: every rain would fall on a tenth of the cell.
+- **The repairs do not touch the Earth case:** five days with the repaired code (built into `target`, runs `out/q146/after/s_*`) against the frozen binary's, second form on and key off: 750 of 750 files compared each, only the git hash in `meta.json` differs. So the running three years are what the repaired code would give.
+- Checks after merging main (#155): `scripts/check` OK (520 passed, 0 failed, 44 ignored and not run); both self-tests of the tools pass.
+
+### Not done, not known
+- Abel and Boutle's paper was not read; whether its own evaporation equation agrees with ECMWF's print is not known.
+- No exoplanet run. The form is not tested for gases other than air: its four gas properties do not change.
+- No default, criterion, SPEC.md, docs/tuning.md or rule changed; nothing tuned. No figure made.
+
+### Questions for the coordinator (both ruled yes on 2026-12-23, entry (10); the three years were started at 17:31)
+- **144.** Is the integral of the printed equations accepted in place of the misprinted eq. 7.76? Without it the form cannot run at all as printed. Recommended: yes.
+- **145.** May the three years start? The expected loss is high and could be read as a reason to change something first; the order forbids that, and nothing was changed after it was seen.
+
+### In plain language
+The first rule for drying rain was a single number fitted on Earth. The new one follows the drops: how big they are, how fast they fall in air of a given density, how quickly vapour and heat move around them. It should hold in thin and thick air. It is not free of Earth: drop sizes, fall speed and the whole treatment of snow are
+still measured on Earth, gravity is not in it, and the gas is taken to be air. It dries rain much faster than the first rule: from the saved year we expect most desert rain never to reach the ground, and twice as much loss over all land. Three model years will show what the climate makes of it.
+
+## 2026-12-24 — P7: evaporation of falling rain, second form (drops), result of the three years: "Moved, not removed" (question 146) (branch `rain-evap-general`, worktree `tcm-wt-maps`)
+
+Run `out/q146/years` (T42, model years 7–9, year 7 discarded; frozen binary of da72cfa; not in git): exit 0 on 2026-12-24, 00:25, 6 h 54 min, no warnings, largest spectral Courant number 0.80, largest vertical 0.43. Rule ("Question 142 (ii)"), limits, control and scorer (`tools/rain_evap_general.py`, unchanged since before the run) as fixed. One run; nothing changed after it.
+The key stays off.
+
+### Verdict by the rule: **"Moved, not removed"** — "the rain meets that limit but the humidity rises by more. Not a repair."
+| driest class below 60° | control of the rule | first form | **second form** | limit |
+|---|---|---|---|---|
+| rain, 6-hourly means [mm/yr] | 349 | 181 | **232.7** (every step 232.1; years 216, 248) | ≤ 233 |
+| share of the excess over GPCP (116) that goes | – | 0.72 | **0.50 ± 0.11** | ≥ 0.5 |
+| column humidity on rainless days (24 h) | 0.328 | 0.345 (+0.017) | **0.379, +0.051** (years 0.375, 0.384) | rise ≤ 0.024 |
+| verdict | | Main cause | **Moved, not removed** | |
+
+- **The rain limit is met by 0.3 mm/yr, with an expected chance error of 25.** Half a millimetre more would have read "Contributes". So which of these two words applies is chance; **that it is not "Main cause" is not**: the humidity is over its limit by 0.027, in both years.
+- The two forms get different verdicts; by entry "2026-12-23 (10)" both stand and the choice belongs to the owner's tuning decision.
+
+### Expected before the run and found
+| share of large-scale rain lost on its way | expected | found | first form: expected, found |
+|---|---|---|---|
+| driest class below 60° | 0.87 | **0.80** | 0.57, 0.51 |
+| all land | 0.68 | **0.58** | 0.33, 0.25 |
+
+- **The loss itself came out below the expectation**, by 7 and 10 points, as for the first form (6 and 8): the estimate leaves the air unchanged, in the run it becomes damper.
+- **Where the expectation failed: more loss did not give drier deserts.** The entry before the run expected the Sahara and the south-west US to get drier still; both got **wetter** than with the first form (57 against 37, 241 against 165 mm/yr). The driest class as a whole gets 233 against 181. What dried instead are Australia and southern Africa, which the entry did not name.
+- The reason is visible in the kinds of rain: the evaporated water comes back as **convective rain, which does not evaporate in the scheme**. More convective rain and more humidity were listed as risks before the run; their size was not estimated.
+
+### Kind of rain at the ground [mm/yr, every step]: control, first form, second form
+| | large-scale formed | large-scale at the ground | convective |
+|---|---|---|---|
+| driest below 60° | 287, 284, 341 | 287, 138, **69** | 27, 43, **163** |
+| Arabia | 271, 222, 403 | 271, 92, 71 | 17, 46, **423** |
+| all land | 801, 759, 693 | 801, 569, 294 | 294, 430, 610 |
+| globe | 1056, 998, 925 | 1056, 760, 411 | 186, 382, **693** |
+
+Convective rain is now 63 % of all rain (control 15, first form 33 %) and 70 % in the driest class (control 9, first form 24 %). Global rain 3.028 mm/day (3.398, 3.128; limit 3.4 met).
+
+### Regions, and the record |ln(rain/GPCP)| of entry "2026-12-23 (12)" (no limit, no weight in the verdict; smaller is nearer to the observed rain; 6-hourly means)
+| | rain [mm/yr]: control, first, second | GPCP | abs. ln: control, first, **second** | single years, second form | seven years without the key |
+|---|---|---|---|---|---|
+| **driest below 60°** | 316, 181, 233 | 116 | 1.00, 0.44, **0.69** | 216, 248 | 313–395 |
+| **all land** | 1096, 1002, 906 | 769 | 0.35, 0.26, **0.16** | 904, 904 | 1094–1145 |
+| dry below 60° | 691, 581, 518 | 380 | 0.60, 0.42, 0.31 | 518, 515 | 659–827 |
+| rest of the land | 1604, 1500, 1334 | 1182 | 0.30, 0.24, 0.12 | 1334, 1328 | 1596–1655 |
+| Sahara | 172, 37, 57 | 55 | 1.15, 0.38, 0.04 | 27, 84 | 172–270 |
+| Arabia | 288, 143, **510** | 93 | 1.13, 0.43, **1.70** | 572, 415 | 259–548 |
+| central Asia | 576, 443, 410 | 291 | 0.68, 0.42, 0.34 | 362, 455 | 515–633 |
+| Australia | 533, 380, **180** | 314 | 0.53, 0.19, **0.56** | 228, 127 | 258–887 |
+| south-west US | 362, 165, 241 | 307 | 0.16, 0.62, 0.24 | 278, 191 | 277–555 |
+| southern Africa | 489, 381, **161** | 395 | 0.21, 0.04, **0.89** | 195, 114 | 478–766 |
+
+(The control column is year 7. The control of the rule, the seven-year mean 349, gives 1.10 for the driest class. The last column mixes 5-daily snapshot means of six years with the 6-hourly year 7. Single years are from every step.)
+**Worse than the control year:** Arabia, Australia, southern Africa, south-west US. **Worse than the first form:** the driest class, Arabia, Australia, southern Africa.
+- **Arabia** (18 cells) gets 5.5 times GPCP. Against the seven years without the key it is not unusual (259–548), so it is "not repaired" rather than shown to be worse; against the first form (115 and 161 in its two years) it clearly is.
+- **Australia and southern Africa are now too dry**, below every year without the key: 0.57 and 0.41 times GPCP.
+- **Better than both:** the Sahara (57 against 55, but 27 and 84 in the two years, so the match is luck), central Asia, all land and the wetter classes.
+
+### India (10–25° N, 70–90° E) [mm/day]
+| | June–August | December–February | difference (P5 row) | South Asia, June–August |
+|---|---|---|---|---|
+| control | 12.5 | 2.1 | 10.4 | 10.8 |
+| first form | 24.3 | 2.9 | 21.4 | 11.5 |
+| **second form** | **18.6** | 2.0 | **16.6** | 10.2 |
+| GPCP | 8.8 | 0.6 | 8.2 | 6.7 |
+
+Less wrong than the first form, more than the control: 2.1 times GPCP in summer. The kind has turned over: of the difference, convective rain now brings 13 to 15 mm/day (control 1.3, first form 5 to 7). From every step the difference is 15.5, from the 6-hourly maps 16.6: the 6-hourly sampling overstates it here.
+
+### P5 rain rows and energy rows, control | first | second: **all pass in all three**
+| | control | first | second |
+|---|---|---|---|
+| zonal correlation (≥ 0.85) | 0.885 | 0.901 | **0.871** |
+| tropical peak [mm/day] | 6.97 | 6.17 | 5.79 |
+| subtropical minima north, south [mm/day] (< 2.5) | 2.32, 2.21 | 1.95, 1.87 | 1.98, 1.73 |
+| map correlation (≥ 0.60) | 0.764 | 0.784 | 0.767 |
+| monsoon [mm/day] (≥ 3, no upper limit) | 10.42 | 21.38 | 16.61 |
+| G (≤ 2) | 1.73 | 1.56 | 1.65 |
+| albedo | 0.284 | 0.296 | 0.296 |
+| OLR; net at the top [W/m²] | 240.6; +3.05 | 236.8; +2.88 | 237.5; **+2.13** |
+| cloud effect shortwave; longwave [W/m²] | −45.6; +23.2 | −49.7; +25.6 | −49.6; +25.0 |
+| cloud cover | 0.566 | 0.583 | 0.573 |
+
+Zonal correlation is the only one of these rows that is lower than in the control; it passes by 0.02. Closure: water 2.5e-6 mm/day, energy 0.017 W/m². Temperature near the surface over the driest class +0.9 K against the control (first form +0.7), globe −0.2 K (sea surface prescribed).
+Tropical belt: maximum at 6.8° N (control 7.2, first 6.6), centroid 1.84° N (1.69, 1.57).
+
+### Desert area and climate classes (Beck et al. 2018; 133.8 million km²)
+| | desert [million km²] | of Beck's desert found | model desert that is right | desert in the wrong place | main class | all 30 |
+|---|---|---|---|---|---|---|
+| **second form, years 8–9** | **22.4** | **0.66** | 0.83 | **3.9** | 0.752 | 0.505 |
+| first form, years 8–9 | 18.8 | 0.59 | 0.87 | 2.4 | 0.756 | 0.483 |
+| without, years 2–3; 2–6 | 12.1; 11.3 | 0.42; 0.40 | 0.97; 0.99 | 0.4; 0.2 | 0.738; 0.734 | 0.455; 0.469 |
+| *single:* second form, 8; 9 | 22.3; 23.0 | 0.65; 0.64 | 0.82; 0.78 | 3.9; 5.1 | 0.742; 0.749 | 0.486; 0.473 |
+| *single:* control year 7 | 12.6 | 0.43 | 0.96 | 0.5 | 0.724 | 0.429 |
+| Beck | 28.0 | 1 | 1 | 0 | 1 | 1 |
+
+Share of the land that is desert, second / first / without (years 2–3) / Beck: Sahara 0.99 / 1.00 / 0.97 / 1.00; **Arabia 0.61 / 0.94 / 0.72 / 1.00**; central Asia 0.27 / 0.19 / 0 / 0.69; **Australia 0.96 / 0.15 / 0 / 1.00**; south-west US 0.27 / 0.42 / 0.27 / 0.49; **southern Africa 0.91 / 0.43 / 0.24 / 0.47**.
+By class Australia looks best with the second form, because Beck has desert there; by rain it is too dry. Both are true.
+
+**Figure** `docs/figures/P7/rain_evap_forms_koppen.png` (opened): left all classes, right desert (red) and steppe (orange) with the six boxes; from top to bottom second form, first form, without (years 2–3, also a two-year mean), Beck. With the second form central Australia and nearly all of southern Africa are red, the latter
+far more than in Beck; the southern edge of the Sahara lies further north than with the first form and closer to Beck; a gap opens in Arabia; a false desert strip in South America stays; inner Asia east of the Aral Sea is still not desert.
+
+![Climate classes with the two forms of rain evaporation](figures/P7/rain_evap_forms_koppen.png)
+
+### Not known
+- **Whether three years are enough.** Two scored years per form. Between single years without the key the driest class varies by 24 to 32 mm/yr (standard deviation; the first without, the second with sampling error), so the difference between the two forms, 52 mm/yr, is about two standard errors. All land: 19, so its 96 mm/yr is firm. **Single regions are not firm:** standard deviations of 34
+  (Sahara), 47 (central Asia), 89 (south-west US), 112 (Arabia), 114 (southern Africa) and 213 mm/yr (Australia); in the seven years without the key. The noise with a form on is not known, only its two years.
+- **Uncertain in the form, all written down before the run and not taken up now:** ECMWF's own code halves the rate without saying so (this run may evaporate twice as fast as theirs); rain without cloud above starts on 10 % of the cell, where a full cell would mean more loss (expected 0.90 for the driest class, 0.79 for all land); drop sizes, fall speed and snow are Earth fits. In which direction any
+  of them would move the verdict is not measured.
+- **What is behind the convective rain** (the vapour left low down, or the missing evaporation of convective rain) is not measured. Prescribed sea surface; nothing retuned with the key on.
+
+### Done and not done
+Records: `tools/rain_evap_forms.py` (new, only reads the runs), printout `out/q146/forms.txt`, score `out/q146/score.txt`. No second run, no constant, default, criterion, SPEC.md or docs/tuning.md changed. Day–night range not repeated (not ordered).
+
+**Before the pull request:** code review (medium), one finding, repaired: in very thin air just below freezing (268 K, 825 Pa) only the curve over liquid is capped, and the threshold humidity was passed (0.93 instead of 0.73); the new column test failed before the repair. The branch acts only where the vapour pressure at saturation passes half the air pressure. That is not
+expected where rain falls on Earth, but it was **not** shown by a new 5-day run (no model run was allowed); the bitwise proof of entry "2026-12-23 (9)" is for the code before this repair. With the key off the scheme is not in the list, so nothing changes there. `scripts/check` OK (521 passed, 0 failed, 44 ignored), self-tests of the four rain tools pass.
+
+### In plain language
+We tried the more physical rule for drying falling rain. It dries the rain more than the first rule did, a little less than we had estimated. But the water does not disappear: the air gets damper and gives it back as thunderstorm-like rain, which in this model does not dry on its way down. So the driest land gets less rain than before, but more than with the simple rule, and the air there is too damp.
+By the rule fixed beforehand the fault was moved, not removed. Over all land the amount of rain is the best so far; Arabia is far too wet, and Australia and southern Africa are now too dry.
+
+## 2026-12-23 — THAI Ben 1: the longwave in cold dry air and the day–night contrast (branch `cold-co2`, questions 236–237)
+
+Owner's order: entry "2026-12-23 (13)" on branch `coord-rulings-2026-12-23`. A measurement; no repair, no default, criterion or constant changed.
+
+**Plan, committed before any number was computed** (known before: Turbet et al. 2022 Table 4 and text; the archived numbers of `out/bench/thai_ben1_accept`; the
+model's longwave formulas; the advisor's note of the same day, used as advice).
+
+*Expectation from reading the code, before measuring.* The dry part of the longwave is a constant optical depth over the whole "rest" of the spectrum outside 8–14 µm (weak part 0.53, strong part
+7.8 at 1 bar), fitted to columns that all held water vapour. Real dry N₂ + 400 ppm CO₂ absorbs near 15 µm only. So I expect too much absorption in dry air, too low OLR and too much longwave to the ground.
+
+*Quantities.* (1) Budget: absorbed starlight, OLR, T_s of the globe, of the day and of the night half (area-weighted time means, the star above / below the horizon), beside **each** of the four models, from their time-mean files
+in the THAI archive (CC-BY), and their spread. (2) Prescribed values: albedo, heat capacity, conductivity, roughness, gravity, flux, spectrum, N₂–N₂ absorption against Fauchez et al. (2020) and Turbet et al. (2022) Table 3.
+(3) Longwave on our own columns (day mean, night mean, substellar, terminator, night with its inversion) and on isothermal-shifted copies with air 180–300 K: OLR, downward at the ground, heating by level. N₂–N₂ on and off, separately.
+(4) Our longwave on the published models' own columns against the fluxes these models saved for them.
+
+*References and their error.* RRTMG (climlab): its validity below about 250 K near the ground is checked first in its own source; outside its temperature tables it is shown, not used. Line-by-line: written here from HITRAN lines (CO₂) and HITRAN CIA (N₂–N₂),
+no scattering, checked against RRTMG where RRTMG is valid and against the published models' saved fluxes. Error taken as the largest of: line-wing choice (25 cm⁻¹ cut or none), grid halving, layer refinement, and those two checks. If its error exceeds 3 W m⁻², question A is "undecided".
+The published models are references with their own error: their spread.
+
+*From W m⁻² to kelvin.* (i) Exact identity for the mean T_s: σ⟨T_s⁴⟩ = OLR + G, and ⟨T_s⟩ = ⟨T_s⁴⟩^¼ − C, with G the greenhouse and C the contrast term. Ours minus each model is split into absorbed starlight, imbalance, G and C (average over orders of replacement).
+(ii) The gas part: all our columns are shifted by one common ΔT until the reference OLR equals our absorbed starlight; −ΔT is the longwave's share. This keeps the contrast and the lapse rates fixed; it is an estimate, not a run.
+(iii) The ground: change of the downward flux divided by 4σT_s³, day and night separately; an upper limit, since the air also couples by turbulence.
+
+*What each outcome would mean* (for the 4.8 K above the widened range; the distance to the models' mean is 11.8 K).
+- Gas longwave: **main cause** if its share is ≥ 2.4 K after subtracting its error; **not the cause** if < 1 K or of the other sign; **undecided** between, or if no reference is valid.
+- Contrast: main cause if the term C explains ≥ 2.4 K of the difference to every model; not the cause if < 1 K to the models' mean; else undecided. Day agrees and night is warmer: night-side coupling. Both warmer alike: greenhouse.
+- Starlight: share from the difference in absorbed starlight, same limits.
+- Shares are not independent (more longwave to the ground also narrows the contrast); if (i) and (ii) disagree by more than 2 K, the split is "undecided" and only a run can decide.
+
+*Short runs, only after the coordinator's go* (each ≤ 2 h, ≤ 4 threads): R1, control, a repeat of the case continued from the restart, 200 days; R2, the same with the existing keys that hold the longwave's dry terms (`lw_rest`, `lw_rest_strong`, `lw_window`)
+set so that the dry columns of step (3) match the reference, in a case of its own. R2 is a sensitivity run and never a proposal for a default: the values would be derived from the line-by-line columns, not from Ben 1's temperature. R2 starts only if (3) finds a difference above the reference error.
+
+**CHECKPOINT, results (2026-12-23, saved data and offline columns only; no run, no build).** Tools `tools/ben1_budget.py`, `ben1_columns.py`, `lbl_dry.py`, `ben1_lbl.py`, `ben1_share.py`, `ben1_fig.py`, `ben1_sensitivity_fit.py`; numbers in `out/cold_co2/`
+(git-ignored); figures `docs/figures/P7/ben1_day_night.png`, `ben1_longwave_heating.png` (both opened). THAI data obtained from https://ckan.emac.gsfc.nasa.gov/organization/thai, a data repository of the Sellers Exoplanet Environments Collaboration (SEEC), funded in part by NASA.
+
+*C. Day and night* (published: the values printed in Turbet et al. 2022, Fig. 8; ours: time mean, cells on the terminator counted half in each half; the 260.3 K of `docs/benchmarks.md` counts them otherwise).
+
+| T_s [K] | ours | ExoCAM | LMD-G | ROCKE-3D | UM |
+|---|---|---|---|---|---|
+| globe (Table 4) | 228.3 | 220 | 217 | 216 | 213 |
+| day half | 262.4 | 260 | 262 | 265 | 260 |
+| night half | **194.2** | 184 | 175 | 166 | 166 |
+| longwave down at the ground, day / night [W m⁻²] (archive) | 100 / 72 | 76 / 50 | 70 / 44 | 91 / 37 | – |
+| absorbed starlight, globe [W m⁻²] (archive) | 165.5 | 161.5 | 160.3 | 163.9 | 161.1 |
+
+The day agrees; the night is 10 K above the warmest model and 28 K above the coldest. The models differ among themselves by 18 K at night, 5 K by day, 7 K on the globe. The same averaging applied to the archive files gives 257.3 / 259.9 / 265.4 K by day, so the day carries a definition error of up to 3 K, the night none.
+Neither UM file of the archive reproduces the paper's 213 K (206.3 and 209.6 K, nights 151 and 159 K); the time-mean file is the one with 15 bands, the paper names 12. The UM's temperatures are therefore taken from the paper only; its files are used for radiation.
+
+*Prescribed values:* albedo, heat capacity, conductivity (inertia 2000), depth (3.6 m, "at least 3 m"), roughness, gravity, radius, flux, rotation, composition and start agree with Fauchez et al. (2020), Tables 1–2. Different: the star is a 2600 K blackbody, not BT-Settl; N₂–N₂ absorption, which the protocol asks for, has no term of its own in ours.
+The published models deviate more (ExoCAM inertia 4000, ROCKE-3D roughness 0.041 m and inertia 1200, UM one ground layer; ROCKE-3D and UM have no N₂–N₂).
+
+*Reference.* **RRTMG is not valid on the night half near the ground:** its tables reach down to 264 K at 1054 hPa, 249 K at 706, 220 K at 388, 186 K at 117 hPa and are extrapolated below (`rrtmg_lw_setcoef.f90`, `tref`, `jt`); only 52 % of the mass of our mean night column lies inside. The advisor's note expected the opposite.
+**And it does contain N₂** (minor gas in bands 1 and 15, `rrtmg_lw_taumol.f90`), against this task's premise. The line-by-line calculation (HITRAN lines, HITRAN N₂–N₂ of 2021, tabulated 70–400 K) is the reference. Its checks: LMD-G's own columns, same physics: OLR +0.4, down −2.1 W m⁻² against LMD-G's saved fluxes;
+UM columns without N₂–N₂ against the UM's 9-band file: −0.3 and +1.2; RRTMG inside its tables: OLR within 2, down within 4; no line cut at 25 cm⁻¹: OLR −1.3 (day; +0.7 night), down +2.4; halved grid 0.0; doubled layers 0.4. Outside this: ExoCAM is 12 W m⁻² more opaque downward than the reference, ROCKE-3D's day 15. **Error taken: 2 W m⁻² in OLR, 5 downward.**
+
+*A. Our longwave on our own columns* (256 cells of the last state, day 1098; our scheme offline reproduces the saved OLR field to 0.09 W m⁻² rms; temperatures by level are saved only there, and that state is 0.7 K colder than the mean).
+
+| W m⁻² | globe ours / reference | day | night |
+|---|---|---|---|
+| OLR | 165.3 / 172.4 (**−7.1**) | 233.6 / 255.2 (−21.6) | 97.0 / 89.6 (+7.4) |
+| down at the ground | 85.8 / 52.0 (**+33.8**) | 100.3 / 66.3 (+34.0) | 71.3 / 37.8 (+33.6) |
+
+Heating: we cool the troposphere about twice as fast (night, 700 hPa: −1.15 against −0.62 K/day; day −0.79 against −0.54) and the air above 50 hPa 3 to 14 times too slowly (2 hPa, night: −0.11 against −0.98).
+Temperature dependence, isothermal column, share of the ground's emission sent back down, ours / reference: 180 K 0.52 / 0.26; 220 K 0.46 / 0.27; 260 K 0.41 / 0.27; 300 K 0.39 / 0.27, i.e. +15 W m⁻² at 180 K and +54 at 300 K.
+**So the error is that of dry air, not of cold air:** it is there at every temperature, relatively largest in the cold. Cause in the scheme: the dry terms are a constant absorption over all wavelengths outside 8–14 µm, fitted only to columns with vapour; dry N₂ + CO₂ is transparent over most of that range. The published models' own columns say the same: our scheme sends 23 to 60 W m⁻² more to the ground than theirs.
+
+*B. N₂–N₂* on our columns: downward +15.5 W m⁻² (day +16.7, night +14.5); OLR +0.8 on the globe (day −2.5, night +4.1, because the warm air above the cold ground radiates). Ours has no term for it; through the fit to RRTMG part of it is contained in the dry constants, and the sum is far too large already. ExoCAM and LMD-G have it, ROCKE-3D and the UM do not (Turbet et al., Table 3).
+With it the two would send about 16–17 W m⁻² more to the ground (on their own columns), so their nights are probably too cold for the protocol (expected, not measured).
+
+*D. The 4.8 K, and the 11.8 K to the models' mean (216.5 K).*
+- Starlight: we absorb 1.6 to 5.3 W m⁻² more: **0.5 to 1.8 K, mean 1.2 K** (exact split). Our air absorbs 21.8 W m⁻² of it against 9.8 to 15.0 in the models; blackbody or absorption is not separated. By the plan (limit 1 K, 2.4 K): undecided, small.
+- Split of the difference to the three models whose files reproduce Table 4 (ExoCAM / LMD-G / ROCKE-3D; sum 7.6 / 11.0 / 12.4 K): greenhouse 4.1 / 3.8 / 0.9 K, day–night contrast 1.9 / 5.4 / 10.7 K. The contrast is the larger part against two of three, below 2.4 K against ExoCAM: **undecided by the plan's rule**, and it is a description, not a cause.
+- Gas longwave: with the pattern of temperatures kept, the reference would put the globe **2.6 ± 0.8 K** colder; ≥ 2.4 K after subtracting the error is not reached: **undecided by the plan's rule**. This leaves out its effect on the contrast: the night ground gets 33.6 W m⁻² too much, up to 20 K if the air did not respond (upper limit; about 10 K on the globe).
+- *Corrected and added after review (2026-12-23):* the share in kelvin stays **undecided**; 2.6 K is a rough estimate with fixed temperature pattern and is not to be quoted as "half of the error". The constants of the sensitivity run R2 were fitted at 1 bar and 400 ppm CO₂; Ben 1 is at both (its pressure varies by a few per cent), so they are not used outside their range, and must not be used for any other case.
+- *Starlight absorbed by our air:* 21.8 W m⁻² against 9.8–15.0 in the models; the split by star spectrum and absorption is in the entry "2026-12-23 (2)", part "starlight".
+- **What is certain:** the longwave error exists, is 7 times its uncertainty at the ground, and has the sign and the place (night) of the temperature error. **What is not:** how many of the 4.8 K vanish when it is removed, because the air and the winds respond. The two candidate causes of `docs/benchmarks.md` are not independent: (a) feeds (b).
+
+*Amendment of the planned runs, written before any run.* R1 as planned is dropped: the accepted run is the control (same start, length, mean); instead a 61-day start of the unchanged case with the binary built from main is compared with it (4 min, must be identical). R2 is the full 1098 days (about 65 min on 2 threads), case
+`cases/bench/thai/ben1_lwdry_sens_t21.toml`, expectation and reading in its header. The three keys named in the plan could not match both OLR and downward flux, so the existing key `lw_co2_strat` joins them. The values match generic dry columns (OLR rms 0.7, down 2.4 W m⁻², defaults 23.9 and 33.1); on our Ben 1 cells, not used in the fit, they are +2.5 and +1.6 from the reference.
+They would be wrong for moist air: a sensitivity run, no candidate for anything.
+
+*Possible repairs, named only.* (1) Refit the dry constants with dry columns in the set, perhaps with the existing CO₂ band key: about a day offline; touches every planet and Earth, whose tuning would have to be redone. (2) A separate N₂–N₂ term and a CO₂ band in place of the constant dry absorption: a new scheme with column tests, some days, then the same retuning.
+(3) Correlated-k tables (`docs/plans/paused/co2-atmospheres.md`, needs the owner's word). On Earth the same constants act where air is very dry (polar winter, high deserts); whether it matters there is measured in the entry "2026-12-23 (2)".
+
+*Not done:* no run; heating of the published models not compared level by level; both the shortwave check against BT-Settl and Earth's dry columns followed in the entry "2026-12-23 (2)".
+
+*In plain words.* Our planet's day side is as warm as in the four published models; its night side is too warm. We compared our treatment of heat radiation with an exact calculation. In air without any water vapour, ours holds back far too much heat: the night ground receives almost twice the heat radiation it should. Our formula was adjusted to air that always holds some vapour, and it keeps part of that blanket when the vapour is gone.
+This fits the error we see, but only a run of about an hour can show how much of it this explains.
+
+236. **May the sensitivity run R2 of THAI Ben 1 start after both long runs have ended?** (for the coordinator; this entry.) About 65 min on 2 threads plus a 4 min check and a release build. It decides how much of the 4.8 K the dry-air longwave explains. **Proposed: yes.** **Answered: yes; run on 2026-12-24, result in the entry of that date (−15.4 K, main cause).**
+237. **For the owner, with the decision of 26 December: is the dry-air longwave to go on the list of repairs?** (this entry.) It changes the general model and so Earth; options and cost above. No recommendation is given here.
+
+## 2026-12-23 (2) — P7: the dry-air longwave error on the model Earth (branch `cold-co2`, saved data only; coordinator's order after ruling 236)
+
+**Plan, committed before any number of this measurement** (known before: the Ben 1 entry above; `docs/radiation/calibration.md`: residuals of the fit on moist columns, 1 bar, rms 4.9 W m⁻² OLR and 5.3 down; surface downward longwave at 35 stations −3.4 W m⁻² against CERES).
+
+*Columns.* Gate Earth `out/q56/gate_view` (year 7, T42, read only): `t`, `q`, `ps`, `ts` by level are saved every 5 days. Used: the 12 snapshots nearest the 15th of each month, every 4th longitude (staggered by latitude), all latitudes; for the small boxes every cell. The snapshots are all at one time of day, so each longitude has one local time: no diurnal mean.
+Clear sky: clouds, ozone and aerosol left out on both sides. Our scheme is run offline with the run's longwave keys and checked against the saved `olr_cs`.
+
+*Bins of water vapour path [kg m⁻²]:* < 0.5, 0.5–1, 1–2, 2–5, 5–10, 10–20, 20–40, > 40; area share of each.
+*Regions:* Antarctic winter (land south of 70° S, June–August), Arctic winter (north of 70° N, December–February), Tibet (30–38° N, 78–100° E; year and December–February), Sahara, Arabia, central Asia (the boxes of `tools/dry_rain.py`), the driest class (land below 60° with less than 250 mm/yr of GPCP rain, as there), all land, globe.
+
+*Reference.* (R) RRTMG with the gases of the fit (400 ppm CO₂, climlab's CH₄ and N₂O, N₂, vapour, no ozone) on every column; the mass share inside its temperature tables is given by bin. (L) The line-by-line code of Ben 1 with water vapour added (HITRAN H₂O lines, MT_CKD 4.3 continuum), on about 8 columns per bin drawn evenly, without CH₄ and N₂O, compared with RRTMG without them.
+Reference error by bin: the mean |L − R| of these columns, at least 2 W m⁻² in OLR and 3 at the ground. Where less than 90 % of the mass is inside the tables, ours is judged against R corrected by the bin's mean L − R. If L and R differ by more than 8 W m⁻² in a bin inside the tables, L is not trusted and the bin is "undecided".
+CH₄ + N₂O and ozone are given separately (RRTMG with and without): the Earth cases carry none of them in their composition.
+
+*What counts* (Δ = ours − reference, clear sky; "after the error" = |Δ| minus the reference error).
+- **Matters for the Earth tuning** if either: columns with < 5 kg m⁻² contribute ≥ 0.5 W m⁻² (OLR) or ≥ 1 W m⁻² (ground) to the global mean Δ, after the error; or Δ over all land or over the driest class is ≥ 3 W m⁻² (OLR) or ≥ 5 (ground) after the error.
+- **Does not matter** if both contributions are < 0.25 / < 0.5 W m⁻² and both regions < 1.5 / < 2.5 W m⁻² with the error added.
+- Else **undecided**. Polar winter, Tibet and the desert boxes are judged by themselves (limits 3 / 5 after the error) and reported as "matters there"; they do not decide the global verdict.
+- An error in the driest class that is as large in moist columns is a general misfit, not the dry-air error; it is named as such: the dry-air error is the part of Δ that grows from the 10–20 bin to the driest bins.
+
+*Beside it, not mixed in:* clouds and CERES. *Repair options of question 237:* from the formulas, and by switching the dry constants offline (a = 0; no fit) to see in which bins the fluxes move.
+
+**Addition to the plan (coordinator's three additions; committed before any number of either part).** Order A, C, B, starlight. Known before from old entries: a single column at 290 K gave 4.91 (ours) against 4.12 W m⁻² (RRTMG) for doubled CO₂ in the P3 calibration; the fit's CO₂ terms were later left unchanged.
+- **A, curve and nights.** Δ by water vapour bin over all columns; the bin above which |Δ| stays below the reference error is reported (none, if it never does). The land cells of the 35 stations of the day-night entries: the mean over all 74 snapshots in which the sun is below the horizon at the cell.
+  *Candidate for the too warm nights:* mean Δ down at these cells ≥ +5 W m⁻² after the error; *not a candidate:* below 0, or below +2 with the error added; else undecided. The comparison with CERES is all-sky and day and night, so the clouds' share is only stated.
+- **C, item 7.** Run `out/bench/lin15_def_o54_t21` and its continuation `_c1` (not equilibrated). Temperature and humidity by level exist only in the two restarts, both at the northern spring equinox: the north pole is then at the end of its winter, the south pole at the end of its summer. **There is no saved column of midwinter or midsummer.** Measured: Δ for rows poleward of 80° in both and within 10° of the equator, clear sky.
+  If `tools/tilt_budget.py` can hand over its monthly estimated columns, their midwinter and midsummer values are given as an estimate. The clouds' +27 W m⁻² is a pole − equator contrast of the greenhouse effect at the top (entry 2026-12-22 (4)), so the like quantity is the contrast of −Δ(OLR), poles minus equator.
+  *Rival cause:* contrast ≥ 9 W m⁻² (a third of 27) after the reference error, warming the poles; *not a rival:* < 4 with the error added or the other sign; else undecided. The ground's contrast is given beside it with no verdict.
+- **B, doubled CO₂.** The globe's columns of A, 400 → 800 ppm, temperature, vapour and surface fixed, clear sky, no stratospheric adjustment: change of the net downward longwave at the top (instantaneous) and at a tropopause fixed as p = 300 − 200 cos(latitude) hPa. Reference RRTMG, checked with the line-by-line code on the same subset; error the larger of 0.2 W m⁻² and their mean difference.
+  *Part of the sensitivity's excess is forcing:* ours larger by ≥ 0.4 W m⁻² at the tropopause after the error; *not:* |difference| < 0.2 with the error added, or ours smaller; else undecided. No new sensitivity value is derived.
+
+**Plan for the starlight column (committed before its numbers; those of A, B and C were known).** The protocol's own spectrum file is not in the THAI archive (listing opened 2026-12-23; the old address is closed). Used instead, if it can be fetched: BT-Settl (CIFIST), 2600 K, solar metallicity, from the open SVO theory server; log g as near 5.2 as the grid has. One Ben 1 day-side column (area mean of the day half), 400 ppm CO₂, albedo 0.3, global mean by integrating over the sun's height (diffuse return at diffusivity 1.66). E = ours − line-by-line with BT-Settl.
+Share of the star spectrum: line-by-line with the 2600 K blackbody minus with BT-Settl. Share of our absorption formula: ours − line-by-line with the blackbody. A share is **the main cause** if it is ≥ 2/3 of E and ≥ 2 W m⁻²; else both are named. Lines beyond 2200 cm⁻¹ from HITRAN, cut at 25 cm⁻¹, no scattering, no collision-induced bands (stated as missing).
+
+### Results (2026-12-23; saved data and offline columns, no run, no build)
+
+Tools: `tools/lbl_moist.py`, `tools/earth_dry_lw.py`, `tools/earth_dry_lw_report.py`, `tools/ben1_starlight.py`. Checks: our offline scheme against the saved clear-sky OLR of the same 24 576 cells rms 0.47 W m⁻² (133 cells differ by more than 2, largest 15.6, not followed up); RRTMG in batches equals climlab to all digits.
+
+**Verdicts by the fixed limits**
+
+| question | verdict |
+|---|---|
+| Does the dry-air error matter for Earth's global mean? | **undecided**: columns below 5 kg m⁻² (10 % of the globe) add −0.46 ± 0.20 to the global OLR and −0.01 ± 0.30 to the longwave at the ground |
+| … in polar winter? | **matters there, at the top**: OLR −6.7 ± 2.0 in Antarctic winter; Arctic winter −5.0 ± 2.0, on the limit of 3. At the ground no (−2.0, +2.5; error 3) |
+| Tibet, Sahara, Arabia, central Asia, driest class | below the limits (largest at the ground: Arabia +8.2 ± 5.5, Sahara +7.6 ± 4.7) |
+| A. Candidate for the too warm nights? | **undecided**: +3.6 ± 4.9 at 32 station cells [corrected 2026-12-24: +4.0 ± 4.9, same verdict] |
+| C. Rival of the clouds in item 7? | **undecided**: contrast +5.9 of the clouds' +27 (+3.7 against RRTMG alone); and not a dry-air error |
+| B. Is part of the sensitivity's excess forcing? | **yes**, clear sky and without stratospheric adjustment |
+
+**A. By water vapour, ours minus reference, clear sky [W m⁻²]** (figure `docs/figures/P7/earth_clear_longwave_error.png`, opened: two panels, means with the spread of 80 % of the columns over the grey band of the reference's error)
+
+| vapour kg m⁻² | area | OLR | error | down at ground | error | same columns, vapour removed: OLR / down |
+|---|---|---|---|---|---|---|
+| < 0.5 | 1.1 % | −6.2 | 2.0 | −4.7 | 3.0 | −6.4 / +22.6 |
+| 0.5–1 | 0.9 % | −4.9 | 2.0 | −4.3 | 3.0 | −9.3 / +24.0 |
+| 1–2 | 2.1 % | −4.5 | 2.0 | +0.5 | 3.0 | −11.6 / +25.6 |
+| 2–5 | 6.0 % | −4.3 | 2.0 | +1.1 | 3.0 | −14.8 / +25.9 |
+| 5–10 | 12.5 % | −2.7 | 2.0 | −0.2 | 3.0 | −17.3 / +26.5 |
+| 10–20 | 24.4 % | −2.1 | 2.1 | −0.6 | 3.8 | −18.0 / +27.9 |
+| 20–40 | 34.6 % | −3.3 | 3.3 | −1.3 | 6.7 | −19.8 / +29.2 |
+| > 40 | 18.4 % | −5.7 | 4.4 | +0.3 | 8.9 | −21.2 / +29.8 |
+
+- **Where it falls under the reference's error:** at the ground from 1 kg m⁻² of vapour upwards; at the top only around 10–40 kg m⁻² (equal to the error), above 40 it is larger again. Globe: OLR −3.5 ± 2.9, down −0.6 ± 5.5. All land −3.3 / +2.8, driest land below 60° −2.1 / +5.8.
+- **The last column was added after seeing the others** (a diagnostic, no limit fixed; against RRTMG). With the vapour taken away the same columns show the error of Ben 1 at once: +23 to +30 W m⁻² at the ground. About 0.3 kg m⁻² of vapour is enough to hide it, because the vapour terms were fitted together with the dry ones and make up for them. **The dry-air error is in the scheme for Earth too, but Earth's air is nowhere dry enough to show it at the ground.** It shows at the top in polar winter.
+- *Nights.* 32 of the 36 stations with a record have a snapshot with the sun down (all snapshots but one are at 00 UTC; that one is left out, as are Darwin, Alice Springs, Kunming and Beijing). Mean +3.6 W m⁻² [corrected 2026-12-24: +4.0; range and the 9 above +5 unchanged; Darwin, Alice Springs, Denver and Fairbanks are left out, Beijing and Kunming are in; the four driest −4 to +3], from −3.9 (South Pole) to +11.2 (Riyadh); 9 above +5, among them Riyadh, Bamako, Tamanrasset, Niamey, Delhi. The four driest cells have −4 to +2: **if it warms the nights, it is not through dry air** but through the fit in warm, dry-ish subtropical air.
+- *With CERES, beside it.* CERES is all-sky, day and night: ours −3.4 W m⁻² at 35 stations. The two do not contradict each other: a clear-sky scheme error of about +3 to +4 (if the day is like the night) would mean that clouds and the model's own temperature and vapour together give about −6 to −7 [corrected 2026-12-24: about +4, so about −7]. Not measured separately.
+- *Other gases, global OLR / down:* CH₄ + N₂O −3.5 / +1.5 (in the fit reference); ozone −7.1 / +2.1 (neither in ours nor in the reference). So "ours − reference" is no comparison with the real sky.
+
+**C. Item 7, 54° (not equilibrated).** The saved columns are those of the northern spring equinox; midwinter and midsummer are estimates. Ours − RRTMG, OLR / down: north pole (end of winter) −5.6 / −3.9, south pole (end of summer) −2.1 / −0.2, equator −0.2 / −2.3; corrected by the line-by-line difference of each class −9.1 / +5.2, −8.6 / +7.0, −3.0 / +2.4.
+Contrast poles − equator of the greenhouse effect **+5.9 W m⁻²** (+3.7 with RRTMG alone; reference error about 3 to 6), at the ground +3.7. It has the sign of the excess (poles too warm) and about a fifth of the clouds' +27. Estimated months, RRTMG alone: June +3.5 and December +3.3, year +3.5.
+**The winter pole is not dry:** 298 K and about 21 kg m⁻² of vapour in midwinter (estimate), 17.5 at its end (saved). The dry-air error cannot be the rival; what remains is the error in warm, moist air. No change of the item's status.
+
+**B. Doubled CO₂, 400 → 800 ppm, clear sky, globe [W m⁻²]**
+
+| | ours | RRTMG | line-by-line − RRTMG (80 columns) |
+|---|---|---|---|
+| at the top, instantaneous | 4.32 | 3.39 | −0.35 |
+| at the fixed tropopause | 12.7 | 5.3 | −0.38 |
+
+- Ours is larger by 0.9 at the top and by 7.4 at the tropopause, beyond the error at both. **Part of the excess sensitivity belongs to forcing**; how much of the 4.91 K is not derived. Entry P4 had 3.78 against 3.45 at the top with older constants.
+- *Why the tropopause value is so large:* our CO₂ term, ln(CO₂/360) with one constant depth per unit of pressure, is almost zero at 400 ppm and large at 800 ppm, so the stratosphere goes from nearly transparent to strongly emitting (down at 92 hPa in the moist tropics 7.8 → 15.3 W m⁻²; RRTMG 9.1 → 10.2). In a run the stratosphere cools and takes much of this back; the adjusted forcing was **not** computed, so 12.7 must not be quoted as the forcing.
+- In columns with less than 2 kg m⁻² doubling CO₂ gives a **negative** change at the top in ours (−1.5 to −0.2; RRTMG −0.6 to +0.7).
+
+**Repair options of question 237: which columns would move** (from the formulas and by switching the dry constants a to 0 offline; nothing fitted, none recommended)
+- *(1) Refitting the dry constants: changes the moist columns too.* With a = 0 the OLR rises by 4 W m⁻² in the driest and by **8 to 10 in every bin above 5 kg m⁻²** (globe +9.0), because the air above about 400 hPa is dry everywhere. At the ground it falls by 9 in the driest bin and by less than 0.5 above 5 kg m⁻². The vapour terms would have to be refitted with it, since they now make up for the dry ones, and Earth's tuning redone.
+- *(2) A CO₂ band and an N₂–N₂ term in place of the constant:* the same; the constant goes, so all columns change at the top and the vapour terms must be refitted.
+- *(3) Correlated-k tables:* replace everything; all columns change.
+- *A change that acts only where vapour is nearly absent* (below about 0.3 kg m⁻²) would leave Earth's ground almost untouched, but there is no such term in the formulas today; it would be a new scheme and is only named here.
+- So no existing option changes only dry columns. What a repair does to Earth is decided at the top of the atmosphere, not at the ground.
+
+**Starlight of Ben 1.** The protocol's own spectrum file is not in the THAI archive; used was BT-Settl (CIFIST) 2600 K from the SVO server, log g 5.0 and 5.5. Absorbed by the air, global mean: ours 22.0 (the run: 21.8), line-by-line with a 2600 K blackbody 14.0, with BT-Settl 10.1 / 9.8 W m⁻² (the models: 9.8–15.0).
+Of the excess of 12 W m⁻², 8.0 is our absorption formula and 3.9 to 4.2 the blackbody: 67 and 66 %, on the limit of 2/3, so **both are named**, the formula being the larger. No error estimate was made for the starlight; collision-induced bands are missing in the line-by-line values.
+
+**Expected and found.** Expected: a small effect on Earth, largest in polar winter: found at the top, not at the ground. Not expected: that a trace of vapour hides an error of 25 W m⁻², and the size of the CO₂ change in our stratosphere.
+
+**Not done.** R2 (waits for the go); midwinter and midsummer columns of the 54° run (not saved); adjusted CO₂ forcing; clouds over the CO₂ forcing; the daytime error at the stations.
+*Weak point:* my line-by-line code sends 5 to 8 W m⁻² less to the ground than RRTMG in moist air. It leaves out the lines' self-broadening and everything beyond 2200 cm⁻¹, which act in that direction; I did not test whether they are enough. It enters as the reference's error, which is why the moist bins and the nights stay undecided. Above 40 kg m⁻² the difference at the ground (8.2) passes the limit of 8, so that bin is undecided by itself.
+
+*In plain words.* Our formula for heat radiation goes badly wrong in perfectly dry air. On Earth this hardly shows at the ground, because even a trace of water vapour hides it; only the polar winter loses too little heat to space. It does not explain the warm nights through dry air. The tilted planet's winter pole is warm and moist, so dry air is not its problem either.
+Two other things came out: our air reacts too strongly to a doubling of CO₂ in clear sky, so part of the high climate sensitivity comes from there; and the formula cannot be repaired for dry planets without also shifting Earth's radiation to space and its tuning.
+
+## 2026-12-24 — THAI Ben 1, sensitivity run R2: the dry-air longwave is the main cause of the warm globe (branch `cold-co2`, question 236)
+
+Allowed by the ruling on question 236 and the coordinator's go of 2026-12-24. No default, criterion or constant of the model changed. **R2 does not count toward the benchmark, and its values are no candidate for a default** (they are wrong for moist air). The benchmark stays at 228.3 K, outside the range.
+
+**Runs.** Release build of the branch; its model code is identical to main (de9205a). *Control:* the unchanged case for 61 days (`out/q236/start61`) is bitwise identical to `out/bench/thai_ben1_accept` (8 fields and all rows of `diagnostics.csv`). *R2:* `cases/bench/thai/ben1_lwdry_sens_t21.toml` unchanged, 1098 days, mean of days 366–1098, 2 threads, 47 min, `out/q236/r2`; closure of the air's energy −0.02 W m⁻².
+
+**Expected** (case header, before the run): globe 213–225 K, night colder by up to 20 K, day much less. Limits: R2 minus control ≤ −2.4 K main cause, > −1 K not, between undecided.
+
+**Found: globe 228.3 → 212.9 K, −15.4 K. By the fixed limit the dry-air longwave is the main cause.** The answer is far from the limit, and larger than expected: the globe ends 0.1 K below the expected span, the night falls by 28 K instead of at most 20.
+
+Beside it, no verdict (area-weighted halves; W m⁻², T_s in K):
+
+| | control | R2 | R2 − control | ExoCAM | LMD-G | ROCKE-3D | UM (9 / 15 bands) |
+|---|---|---|---|---|---|---|---|
+| T_s globe | 228.3 | 212.9 | −15.4 | 220.7 | 217.3 | 215.9 | 206.3 / 209.6 |
+| T_s day | 262.4 | 259.3 | −3.1 | 257.3 | 259.9 | 265.4 | 261.3 / 260.5 |
+| T_s night | 194.2 | 166.6 | −27.6 | 184.0 | 174.7 | 166.4 | 151.3 / 158.7 |
+| coldest / warmest cell | 176.3 / 311.9 | 158.0 / 317.2 | −18.3 / +5.3 | 168.9 / 306.3 | 153.2 / 309.1 | 150.4 / 320.6 | 146.2 / 318.1; 154.2 / 317.6 |
+| longwave down, globe | 86.1 | 55.4 | −30.7 | 63.1 | 56.9 | 63.8 | 41.3 / 45.6 |
+| longwave down, day / night | 100.2 / 71.9 | 72.2 / 38.6 | −28.1 / −33.3 | 75.9 / 50.4 | 69.8 / 43.9 | 90.7 / 37.0 | 54.8 / 27.8; 59.0 / 32.2 |
+| OLR, globe | 166.2 | 167.0 | +0.8 | 161.3 | 160.8 | 163.7 | 160.2 / 160.9 |
+| OLR, day / night | 234.1 / 98.3 | 262.9 / 71.2 | +28.8 / −27.1 | 238.1 / 84.6 | 249.4 / 72.3 | 263.8 / 63.6 | 270.2 / 50.2; 264.0 / 57.8 |
+| absorbed starlight | 165.5 | 165.5 | 0.0 | 161.5 | 160.3 | 163.9 | 160.8 / 161.1 |
+
+- **Would 209.5–223.5 K hold?** 212.9 lies inside. It is 0.1 K below the published span itself (213–220). Not a pass: this is no benchmark run.
+- **The run is still cooling slightly:** the snapshots end at 211.3–212.3 K, and 1.5 W m⁻² more leaves at the top than comes in (control 0.7).
+- The night's longwave and temperature are now among the published ones; day and night differ by 93 K (control 68; models 73, 85, 99, 110 / 102). Exact split of the −15.4 K: contrast −9.2, greenhouse −6.5, imbalance +0.3 K. The starlight plays no part.
+- **15 K is three times the 4.8 K that were to be explained.** R2 is now 2.9 to 7.8 K *colder* than the three models whose files reproduce Table 4, although it absorbs 1.7 to 5.3 W m⁻² more starlight. So removing this error leaves a smaller one of the other sign.
+- The offline estimate of 2.6 K in the entry "2026-12-23" kept the temperature pattern fixed and was far too small, as that entry warned.
+
+**Not known.** Where the remaining cold difference comes from (the heat brought to the night side is a candidate, not measured). The constants were checked against the line-by-line code on generic columns and on the control's cells, not on R2's own, colder state. Whether a repair that also holds in moist air would give the same 15 K. What it would do to Earth: only the offline numbers of the entry "2026-12-23 (2)" exist. No second run with other values was made.
+
+*In plain words.* We ran this dry planet once more, with only the heat radiation of dry air set to what an exact calculation gives. The planet became 15 degrees colder, almost all of it on the night side; the day side changed by 3 degrees. So the false blanket of our dry air is the main reason why the planet was too warm.
+With it gone the planet lies in the published range, near its cold end, and now slightly colder than most of the other models: another, smaller error had been hidden. This was a test, not a repair: the values used would be wrong for Earth.
+
+## 2026-12-23 (14) — P7: how heat reaches the ground under stable air: items 1 and 9 and Earth's nights, from saved data (questions 233, 234; branch `night-coupling`, worktree `tcm-wt-physfix3`) — CHECKPOINT
+
+Owner's order: entry "2026-12-23 (13)" (branch `coord-rulings-2026-12-23`). Plan with references, reading errors and outcomes, committed before any number (a520e99):
+[docs/plans/night-coupling-plan.md](plans/night-coupling-plan.md). **A measurement: no run, no build, no default, constant, criterion or benchmark status changed.**
+"Louis" = the model's exchange law; "Frierson" = the law printed in Frierson et al. (2006, eqs. 13–14), with the model's roughness. "Frozen air" = air, wind and LW↓ held, only the ground answers.
+
+### Answers
+- **A and B, item 1 (fast).** At the coldest point (88° N, 227.8 K) the ground gains 99.7 W m⁻² from longwave and 52.0 from turbulence and emits 153.1. It is **not** cut off: Ri 0.05–0.12 poleward of 80°, exchange coefficient half the neutral one.
+  237 K needs 26 W m⁻² more. The air over the pole is colder than the paper's: 227 against about 236 K at σ 0.79, 236 against about 241 near the ground (± 3). With the paper's air and our law the row at 88° warms by 5.9 K (3.5 to 8.2 within the reading error) [corrected 2026-12-24: 6.0 K, 3.5 to 8.4];
+  with our air and Frierson's law by 1.2 K [corrected 2026-12-24: 0.8 K], the coldest point by 2.9. Missing: 9.2 K. So **cold air is the larger part (share 0.64, range 0.38–0.89), the exchange law small or a part (0.13–0.32)** [corrected 2026-12-24: 0.65, range 0.38–0.91; 0.09–0.32]. Which of them is "main" by the plan's limits: undecided.
+  **The two shares are not additive:** each was found with the other left as it is, both with frozen air, and the air's temperature and the exchange act on each other. Changed together in the same balance they give +7.6 K at 88° (5.9 and 1.2 apart) [corrected 2026-12-24: +7.2 K; 6.0 and 0.8]. They are not parts of one whole.
+- **A and B, item 9.** The polar ground is **warmer** than the air above it (by 0.6 K at 1 bar, 0.4 at 3 bar) and loses heat to it. No stable layer, so no law of stable exchange matters: no exchange at all or unlimited exchange moves T_s by at most 0.4 K; about 3 K are missing.
+- **A and B, Earth.** Night ground at the 23 all-land stations: LW↓ 323, emission −374, turbulence +31, evaporation −16, from the soil and snow +36 W m⁻² [corrected 2026-12-24: 322, −372, +31, −15, +35]. The minimum is too warm by 0.5 K on calm, 1.1 on middle and 1.2 on windy nights [corrected 2026-12-24: 0.5, 1.0 and 1.3].
+  The planned test (calm minus windy) gives **−0.72 K [−1.37, −0.10]** [corrected 2026-12-24: −0.84 K [−1.50, −0.20], same verdict]: *not* the classic "too much mixing on calm nights". What makes the nights too warm is not settled: exchange in windy, weakly stable air and heat from the soil both remain possible.
+- **C. No.** Items 1 and 9 do not share this process: one has an inversion of 6 K over its pole, the other none.
+- **D. No, not by one law of exchange depending on stability.** At the same Ri it would have to be too weak on the locked planet and too strong on Earth: the distributions of Ri overlap by 0.84 (whole night side) and 0.50 (poleward of 80°, where the minimum lies); the plan's limit is 0.5, so the
+  second is on the line. Independent of that: Frierson's law warms both (locked pole +1.2 to +2.9 K, Earth's night ground +0.7 K) [corrected 2026-12-24: +0.8 to +2.9 K; +0.75 K], so it helps one and harms the other. A common factor cannot do it either; more exchange warms every ground colder than its air.
+
+**Tested on 2026-12-24 with the air free to answer (entry of that date, T21): undecided by the fixed limits, but the real gain was smaller than the frozen one. Read the exchange share 0.13–0.32 [corrected 2026-12-24: 0.09–0.32] as not confirmed, not as a lower bound.**
+
+### Item 1, numbers (T42, paper's set-up, days 3500–4000; W m⁻², + warms the ground)
+
+| region (fast) | T_s | LW↓ | −LW↑ | −H | −LE |
+|---|---|---|---|---|---|
+| night side | 240.3 | 170.7 | −189.9 | +19.6 | −0.2 |
+| antisolar 0–20° | 237.5 | 176.6 | −180.4 | +4.1 | −0.4 |
+| antisolar 30–50° | 237.5 | 169.8 | −180.5 | +11.4 | +0.2 |
+| antisolar 60–90° | 242.7 | 136.8 | −198.0 | +60.3 | +0.5 |
+| night, poleward of 80° | 231.1 | 105.0 | −162.2 | +55.6 | 0.0 |
+| coldest point | 227.8 | 99.7 | −153.1 | +52.0 | +0.1 |
+| **slow:** night side | 238.9 | 184.4 | −184.7 | +0.3 | 0.0 |
+
+- The rest of each row (−1.6 to +0.9) is slab storage and noise of the 500 days. In the slow case longwave carries 99.8 % of the gain; unlimited exchange would add 1.1 K.
+- Exchange in the end state (one instant), fast night side: C_H 0.58e-3 (neutral 1.11, Frierson 0.81), Ri median 0.10, 5 % of the area above 1. Poleward of 80°: 0.60e-3 (Frierson 0.94), T_L − T_s +5.8 K, wind 13 m/s.
+- Unlimited exchange with the lowest level: at 88° the air is 235.9 K in the time mean, 236.4 as the ground would feel it, still below 237. A ceiling for this level only; mixing from above could add more.
+- Without turbulence the polar ground would be 23 K colder. It is the exchange that holds it up, not what lets it down.
+- **Optical depth:** code and paper's eqs. 2.2–2.3 agree within 1.7e-4 at every level. LW↓ recomputed from the T21 mean state with the paper's formula agrees within 0.03 W m⁻² (slow) and 0.5 (fast night mean; up to 1.7 near the poles, where the
+  mean state hides variability; the planned limit of 1 is passed everywhere else). Radiation is not misplaced.
+- **At T21 with the older set-up it was different:** coldest point T_L − T_s +9.6 K (mean), Ri 0.59 at the end, Frierson's law +12.8 K there. How much the exchange matters depends on resolution and set-up; the T42 pair judges the item.
+
+### Item 9, numbers (1 → 3 bar, both hemispheres)
+
+| | T_s | ΔLW↓ | Δ(−H) | Δ(−LE) | the same in K |
+|---|---|---|---|---|---|
+| 0–20° | +5.64 | +32.3 | −3.8 | +8.8 | +4.9, −0.6, +1.3 |
+| 60–90° | +5.42 | +22.6 | −3.6 | +6.1 | +4.6, −0.7, +1.3 |
+| last row (86°) | +5.47 | +20.5 | −0.1 | +1.6 | +4.6, 0.0, +0.4 |
+
+- Paper: pole +8.5 ± 1.4 K. **The model's pole is uncertain by itself:** the two poles warm by 4.1 (north) and 6.9 K (south) although the case is symmetric. The "+4 K" of the older entries is the north alone; the mean is +5.5 K.
+- **Heat is carried, but not brought down.** Largest poleward eddy flux 7.0 → 8.4 PW (+1.4; paper 5.6 → 7.1, +1.5); at 60° 4.0 → 4.6 PW (+0.6). The additional heat warms the polar air by 12–15 K at σ 0.2–0.4 but only 4–6 K at σ 0.6–0.99, and leaves as longwave to space (+20 W m⁻² poleward of 60°).
+  Ground and lower air warm together. So the fault lies in the depth of the polar air and in the vertical placing of the heat, not at the ground.
+- Already at 1 bar our pole is 266.3 K against the paper's 258.5, and our eddy flux at 60° about twice the paper's (4.0 against 2.1 PW).
+- **Correction of the plan:** its reading of Fig. 14a at 60° (2.2 → 2.9 PW) was wrong. Enlarged, the page gives 2.1 → 2.3 (± 0.1). This was seen after the model's number. Against it the model's rise at 60° (+0.6) is larger than the paper's (+0.2) instead of equal; "carried" holds with both.
+
+### Earth, numbers
+
+| nights by wind, 34 stations | calm | middle | windy |
+|---|---|---|---|
+| 10 m wind, model / ISD [m/s] | 2.1 / 1.3 | 3.8 / 2.4 | 5.9 / 4.1 |
+| fall from 18–20 h to the minimum, model / ISD [K] | 5.7 / 6.5 | 4.7 / 6.1 | 4.1 / 5.7 |
+| *the same, corrected 2026-12-24* | **4.8** / 6.5 | **3.9** / 6.1 | **3.4** / 5.7 |
+| error of the minimum [K], 95 % interval | +0.5 [−0.5, +1.5] | +1.1 [+0.2, +2.0] | +1.2 [+0.4, +2.1] |
+| *the same, corrected 2026-12-24* | +0.5 [−0.5, +1.5] | +1.0 [+0.1, +2.0] | +1.3 [+0.5, +2.2] |
+| *error of the fall [K], corrected (before)* | −1.6 [−2.1, −1.2] (−0.8) | −2.2 [−2.6, −1.7] (−1.4) | −2.2 [−2.6, −1.8] (−1.6) |
+
+- The model cools too little after sunset on all nights, most on windy ones. Weakness of the test: the model's calm and windy nights differ more in wind (3.8 m/s) than the observed ones (2.8), which by itself pushes the result the way it came out. South Pole left out (5 common months). ISD has no
+  cloud; in the model alone clear nights fall 5.8 K, cloudy ones 3.7 [corrected 2026-12-24: 4.9 and 3.1].
+- Land cells at night (74 fields, 36 950 cell-times): T_L − T_s +2.4 K, H −22 W m⁻², Ri median 0.13 (10–90 %: 0.04–0.72). Frozen air, change of T_s: Frierson +0.7 K, no exchange −1.9, unlimited +3.0 [corrected 2026-12-24: 41 996 cell-times; +2.5 K; −23; Ri 0.13, 0.04–0.78; +0.75, −1.95, +3.15; only about 45° W to 75° E, since the fields are at 00 UTC]. At 2 m about 0.6 of these. Curing +0.9 K by exchange alone would mean switching most of it off, so it is hardly the only cause.
+- Soil: with the model's thermal inertia a surplus of 1 W m⁻² held for 10 h warms the ground by 0.15 K, so 0.9 K corresponds to 6 of the 36 W m⁻² the soil gives [corrected 2026-12-24: of 35]. No observed soil flux or inertia is at hand: neither supported nor excluded.
+- LW↓ is 3.4 W m⁻² too low against CERES (known), night evaporation cools: both have the wrong sign to explain warm nights.
+- The night H of −31 W m⁻² lies at the edge of the −5 to −30 observed in one night of CASES-99 (Svensson et al. 2011, p. 189–190, opened). Another place and season: an order of magnitude, no comparison.
+
+### What differs between the cases
+
+| | locked fast pole | locked slow night | KS15 pole | Earth's land nights |
+|---|---|---|---|---|
+| wind at the lowest level [m/s] | 13 | 2 | 4 | 6.6 |
+| Ri, median | 0.08 | 0.38 | −0.2 / −0.0 | 0.13 |
+| T_L − T_s [K] | +5.8 | +0.6 | −0.6 / −0.4 (means) | +2.4 |
+| turbulent share of the ground's gain | 35 % | 0.2 % | none (loss) | 8 % |
+| length of the night against the ground | endless; slab 15 days (radiation alone) | endless | no night, steady sun | about 12 h; ground still cooling |
+| radiation | gray | gray | gray | bands, clouds |
+
+On Earth the soil's stored heat is as large as the turbulence; on the locked planet storage is zero in the mean. This process exists on one side only, so it can at most explain Earth.
+
+### Code against its sources (read, nothing changed)
+Already listed in [merlis_schneider2010.md](papers/merlis_schneider2010.md) and confirmed here from the opened papers: stable side Louis (1979) instead of Frierson's (1 − Ri)² with cutoff; gustiness in quadrature, papers "additive"; same height rule, same profile, zero above. M&S and O'Gorman & Schneider (2008) print no
+stability function; Kaspi & Showman (p. 4) name Frierson et al. (2006) and "Monin–Obukhov", no formula. New: at the locked pole and on Earth the code's C_H is 0.6 of Frierson's in the area mean. The soil has fixed conductivity and capacity, whatever its water.
+
+### How far the method can be trusted
+u* recomputed from the end states agrees with the saved one within 2–4 % (median). On Earth 6 % (u*), but H comes out 15 % low: the run saved no zonal wind at the lowest level, so its speed was found from the 10 m wind (check against the saved v: 7 % low, r 0.997). The plan asked for 10 % in a flux or u*: met by u*, not by H.
+Exchange numbers of the gray runs are one instant. Frozen air ignores that air which gives heat away cools (real gains are smaller) and that mixing brings warmer air from above (they are larger). The air test with the paper's profile was **added after the first numbers**; the paper's air was shaped by its own exchange, so the two shares are not independent.
+
+### Possible repairs, named only (no recommendation; for 26 December)
+
+| what | would touch | would do | cost |
+|---|---|---|---|
+| another stable exchange law | every planet; Earth would have to be tuned again | item 1 +1 to +3 K at most of 9, probably less (R3); Earth's nights 0.7 K warmer, the wrong way | small key, column tests, then new Earth runs |
+| less exchange in weakly stable air | the same | Earth's nights cooler; item 1 colder | the same |
+| soil capacity and conductivity by soil water | land on all planets; items 1 and 9 untouched | size unknown | new scheme, a source and observations |
+| finding why the polar air is cold (item 1) or warmed aloft (item 9) | dynamics, resolution, convection | the larger part of item 1, all of item 9 | long runs (T85, virtual temperature: P11) |
+
+### Which short runs would still decide something (question 233)
+**Ruled (coordinator, entry "2026-12-23 (15)"): R2 and R3 yes, after both long runs have ended; R1 and R4 no.** Plan with fixed limits and the ten case files committed before any run: [plan](plans/night-coupling-plan.md), "R2 and R3". Gustiness 6.3 m/s for the changed runs, from the difference of the two exchange laws.
+Run on 2026-12-24, see the next entry.
+- **R1 (GABLS1): cannot be run with existing keys.** The single-column mode has no falling prescribed ground temperature, and a new key may only write output. Of Beare et al. (2006) only a 3-page conference version was opened, not the article.
+- **R2** (column with a free ground, four winds): shows at what wind the ground decouples. Minutes. Record without a reference.
+- **R3** (item 1 fast, T21, stronger gustiness against a control): tests frozen air when the air may cool. By the 9639 s of the 4000-day T21 run on 2 threads, two runs of 700 days take under an hour together.
+- **R4** (gate Earth, two months with hourly lowest-level temperature): splits the day's −2.17 K and separates soil from exchange at night. Whether the station output takes the lowest-level fields was not tested.
+
+### Figure (opened): `docs/figures/P7/night_ground_budgets.png`
+Three panels, one scale (W m⁻², to the right = warms the ground), bars for the six terms. Left, locked planet, night poleward of 80°: longwave +105 and turbulence +56 stand against an emission of −162; the rest is within 2. Middle, item 9's pole, 1 bar blue and 3 bar orange:
+longwave +223 / +244 and sunlight +76 against emission; turbulence is a small loss (−2), so the bar points the other way than at left and right. Right, Earth's land stations: the largest longwave and emission (+323, −374), then stored heat +36 and turbulence +31, evaporation −16 [corrected 2026-12-24: +322, −372; +35, +31, −15; figure redrawn]. Drawn by `tools/night_coupling_fig.py`.
+The 6 K in the left title is the end state (one instant), the 2.4 K at right is for all land cells at night [corrected 2026-12-24: 2.5 K], not the stations.
+
+### Not done
+Short runs: the next entry. Cause of the cold polar air (item 1) and of the warming aloft (item 9) not looked for. Observed soil heat, inversions and turbulent fluxes at the stations: none available. The 71 % of Earth's range error that belongs to the day is outside this entry. Read of `docs/progress.md`: the entries named in the order, not the whole file.
+
+### Correction of 2026-12-24 (code review of the three measurements; coordinator's ruling the same day)
+
+The old numbers stay in the text and are marked. **No verdict and no limit changes.**
+- **Local clock.** The night tools counted local time with days of 86 400 s. The run's solar day is 86 401.37 s, so in year 7 its sun stands 0.8–1.0 h later: the clock was that much ahead (centre of the daily sunlight at the stations at 13.16 h by the old clock, 12.26 by the new one, with values saved once an hour).
+  Now the run's own solar day is used (`tools/night_coupling.py`, `solar_hours`; the equation of time, up to 0.27 h, is left out, as in the stations' clock).
+  The largest change: **the model cools after sunset by 1.6 / 2.2 / 2.2 K too little on calm / middle / windy nights, not 0.8 / 1.4 / 1.6**; the calm nights now show it nearly as much as the windy ones. The planned test is −0.84 K [−1.50, −0.20]: still not "too much mixing on calm nights".
+- **Overlap of the Ri distributions** (question D, limit 0.5): recomputed with 27 classes 0.848 → 0.836 and 0.508 → 0.501 (0.84 and 0.50 in the text): still on the line. The answer rests on the sign of Frierson's law, which stays.
+- **Item 1, air test.** Half of the row at 88° is lit; the 8.1 W m⁻² of sunlight its ground absorbs were missing. With them: paper's air +6.0 K (3.5 to 8.4), Frierson's law +0.8 K, both +7.2 K. The coldest point (+2.9 K) and all night regions have no sun and do not change. The run R3 used night regions only.
+- **Clear-sky longwave at the stations** (entry "2026-12-23 (2)"): +3.6 → +4.0 W m⁻² at night, still undecided.
+- `tools/surface_heat_split.py` does not sort by local time: nothing to repeat. The plain-language paragraphs hold no number that changed.
+- *Other tools that count days of 86 400 s* (looked at, not repaired): question 240.
+
+### Reproduce
+`NC_OUT=out/night_coupling python tools/night_coupling_gray.py item1 RUN...`, `... item9 RUN_1BAR RUN_3BAR`, `tools/night_coupling_earth.py`; shared code `tools/night_coupling.py`. The overlap of the Ri distributions (25 logarithmic classes from 0.01 to 10, one for Ri < 0, one above) was computed from the `*_ri.npz` files these write.
+
+### In plain language
+On a planet that always shows its star the same side, the ground at the dark pole is too cold mainly because the air above it is too cold; the wind there does bring heat down, and it is a third of what the ground receives. On the planet with three times more air, the pole's ground is not under a cold layer at all: the extra
+heat arrives, but high up, and escapes to space. On Earth the nights are a little too warm, and more so when it is windy, not when it is calm. No single rule for how the wind stirs the lowest air can repair both the locked planet and Earth: what helps one harms the other.
+
+## 2026-12-24 — P7: does the frozen-air estimate hold when the air may answer? Runs R2 and R3 (question 233; branch `night-coupling`, worktree `tcm-wt-physfix3`)
+
+Plan, cases and limits: [night-coupling-plan.md](plans/night-coupling-plan.md), "R2 and R3", committed before any run (ad03136) and not changed. Go: coordinator, 2026-12-24. **A sensitivity: no benchmark, default, constant or criterion changed; neither run counts toward item 1.**
+R = real change of T_s / change with the air frozen, for gustiness 1 → 6.3 m/s.
+
+### Result
+- **R3, by the fixed limits: undecided.** Night side R = 0.59 [0.21, 0.97]; night poleward of 80° 0.14 [−0.56, 0.84]. Both intervals cross 0.7.
+- What the intervals do exclude: R ≥ 1. In this run frozen air gave **too much** warming, not too little; by how much is not known. So the exchange share of item 1 (0.13–0.32 [corrected 2026-12-24: 0.09–0.32]) is **not confirmed**, and nothing here points to a larger one.
+- Reason seen: over the pole the air cools when it gives more heat away. Poleward of 80° T_L falls by 2.8 K and the longwave to the ground by 1.5 W m⁻²; the ground gains 0.7 K instead of 4.5. On the antisolar meridian at 60–90° the ground even becomes 2.0 K **colder** (R −0.68 [−1.66, 0.30], class "below 0.7").
+- **R2 gives no single class:** 0.84 at 4 and 16 m/s (holds), 1.52 and 1.81 at 2 and 8 m/s (frozen air too small). By the plan R3 counts for item 1; the difference is the part of the circulation, which the column lacks.
+- **For question D of entry "2026-12-23 (14)":** the answer stays no. But "Frierson's law helps the locked pole" rested on frozen air, and is now weaker: the help may be small or none. The Earth estimate (+0.7 K) was not tested by these runs.
+
+### R3, numbers (T21, days 4200–4700, W m⁻² and K; change = gustiness 6.3 minus 1)
+
+| region | T_s control | ΔT_s | ΔT_L | ΔLW↓ | Δ(−H) | frozen ΔT_s | R, mean of 5 blocks [95 %] | class |
+|---|---|---|---|---|---|---|---|---|
+| night side | 237.1 | +0.99 | +0.05 | +1.9 | +2.0 | +1.88 | 0.59 [0.21, 0.97] | undecided |
+| night, poleward of 80° | 218.8 | +0.68 | −2.82 | −1.5 | +3.1 | +4.46 | 0.14 [−0.56, 0.84] | undecided |
+| antisolar 0–20° | 234.7 | +1.24 | +1.05 | +4.5 | +0.5 | +0.30 | 5.5 [−1.0, 12.0] | undecided |
+| antisolar 30–50° | 225.9 | +3.09 | +0.78 | +2.3 | +6.2 | +3.39 | 0.90 [0.60, 1.20] | undecided |
+| antisolar 60–90° | 226.5 | −1.99 | −4.52 | −4.8 | −1.4 | +3.66 | −0.68 [−1.66, 0.30] | below 0.7 |
+| coldest point of control | 214.6 | +2.46 | −2.08 | −0.5 | +5.7 | +4.44 | 0.19 [−1.03, 1.42] | undecided |
+
+- With the 500-day means instead of the snapshots R is 0.53 (night side) and 0.15 (poleward of 80°).
+- **Planet not changed by the plan's test:** global T_s +0.29 K (limit 1), evaporation +3.8 % (limit 10). Not nothing, though: the global sensible heat flux halves (7.1 → 3.5) and the lowest-level wind falls by 9 %.
+- Night minimum 214.6 → 216.2 K. The T21 case lies far below the paper's 240 K with either value.
+- Runs: rc 0 both, 700 days in 1758 and 1760 s on 2 threads each; largest spectral Courant number 0.70 and 0.70, none above 0.8; energy closure −0.02 and −0.03 W m⁻². Binary `out/night_coupling/toyclim_night` (sha256 cd92d240…), built once at ad03136.
+
+### R2, numbers (days 3–10; days 15–20 beside them)
+
+| geostrophic wind | gustiness | T_L − T_s | Ri | turbulent share of the gain | class | R, days 3–10 | R, days 15–20 |
+|---|---|---|---|---|---|---|---|
+| 2 m/s | 1 | +19.6 | 9.5 | 0.000 | decoupled | | |
+| | 6.3 | +4.6 | 0.26 | 0.089 | weakly coupled | 1.52 | 0.59 |
+| 4 m/s | 1 | +16.9 | 2.4 | 0.007 | decoupled | | |
+| | 6.3 | +2.1 | 0.11 | 0.096 | weakly coupled | 0.84 | 0.18 |
+| 8 m/s | 1 | +2.3 | 0.12 | 0.097 | weakly coupled | | |
+| | 6.3 | +2.0 | 0.06 | 0.164 | weakly coupled | 1.81 | 10.6 |
+| 16 m/s | 1 | +1.7 | 0.03 | 0.246 | coupled | | |
+| | 6.3 | +1.4 | 0.02 | 0.250 | coupled | 0.84 | 1.77 |
+
+- **With the default gustiness the ground of this column lets go of its air between 4 and 8 m/s**: 17 K of inversion at 4, 2 K at 8. A record without a reference; it says nothing about whether that is right.
+- R in days 15–20 is of little use: T_L − T_s has shrunk below 1 K in most columns and the frozen change with it. Exchange recomputed from the profiles equals the model's H within 1 %.
+- The column has no steady state (nothing heats it); T_s falls from 240 to 203–214 K.
+
+### Expected, found, not known
+- **Expected** before the runs: no value; the plan only said what each would mean. **Found:** a real response of about half the frozen one on the night side and still less at the pole, with intervals too wide to class.
+- **Not known:** R at T42, which judges item 1; R for the real Frierson law, as gustiness acts mostly where wind is weak, and also on the day side; how much of the polar cooling is the circulation's answer. Five blocks of 100 days are few, and the blocks need not be independent.
+  The frozen balance starts 1.1 K (night side) and 1.7 K (pole) below the control's real T_s, because it takes each snapshot as steady.
+- **Not done:** no longer run to narrow the interval (none was planned, and none is added after a result). No figure: two tables say it. No Rust code was changed, so tests and lint were not run; the ten cases were parsed by the model and tried for one or two model hours before the runs.
+
+### Reproduce
+`out/night_coupling/r3.sh`; columns: `toyclim scm --config cases/scm/night/X.toml --out OUT/X`, and cut at day N with `--length Nday --out OUT/X_dN`; `tools/night_coupling_runs.py r3 CONTROL GUST` and `r2 OUT`.
+
+### In plain language
+We had estimated how much warmer the dark ground would get if the wind stirred more heat down to it, while pretending that the air stays as warm as before. Now we let the air react. It cools as it gives its heat away, and on the dark side the ground warmed by roughly half of the estimate, at the pole by less. The weather there varies so much that 500 days do not
+give a firm number. What can be said: stirring the lowest air harder is, if anything, less help for the cold dark side than we had written, and the cold air itself remains the larger open question.
+
+## 2026-12-24 (20) — Why the gate Earth's surface gives so little sensible heat (branch `surface-heat-split`; saved data only, nothing repaired)
+
+Plan with its limits: `docs/plans/surface-heat-split.md` (committed before the numbers; the reference of part B was fixed after part A and before its values were opened). Tool: `tools/surface_heat_split.py`; data under `out/surface-heat/` (not committed).
+
+### Where the heat is missing (measured; W m⁻², gate year 7)
+| class | share of the globe | sensible | latent | adds to the global sensible |
+|---|---|---|---|---|
+| ice-free sea | 0.559 | 2.90 | 121.5 | 1.62 |
+| sea with ice | 0.052 | −2.45 | 19.3 | −0.13 |
+| land (land fraction ≥ 0.99) | 0.208 | 13.97 | 56.5 | 2.90 |
+| coast (mixed cells, not split) | 0.182 | 9.48 | 97.5 | 1.73 |
+
+Global 6.12 and 98.38. With coast cells shared by their land fraction: land 13.1 / 63.7, water 3.4 / 112.0.
+
+### A. Sea: the exchange law
+- **From the code:** over open water heat and vapour get the same coefficient (`surface_flux.rs`, `z₀h = z₀m`), so the ratio H/LE is set by the air's state alone; the law sets only the size of both.
+- **Closure:** the model's law, rebuilt outside the model from the saved hourly 2 m / 10 m state, gives 2.8 against the saved 2.8 (heat) and 117.4 against 122.7 (vapour, −4.3 %), 60° S–60° N; limits 1 W m⁻² and 5 %, met. In 60–40° S it is 5.6 % low for vapour.
+- **Published laws on the same state** (60° S–60° N): heat 8.5 (CAM 3.0, NCAR/TN-464 §4.10.2) and 6.4 (COARE 3.5, sea surface taken as skin; 4.3 with the cool skin computed); vapour 123.3 and 116.9. **The model's vapour flux is reproduced, its heat flux is 3.6–5.7 lower than the published laws give.**
+- **Where:** in stable air (23 % of the time, 60 % in 60–40° S), where the sea takes heat from the air. Stable part of the mean: model −8.3, CAM 3.0 −3.4, COARE −5.6; unstable part 11.0, 11.8, 12.0. Putting the CAM 3.0 roughness for heat (Large & Pond) into the model's law moves the stable part from −8.3 to −4.1; putting its stability functions in moves it only to −7.7. So the ingredient is `z₀h = z₀m`: the roughness of the waves is also used for heat, and in strong wind that carries too much heat down.
+
+### Code read against its sources (step 2; nothing changed)
+No coding error found. Differences by design:
+1. Ocean `z₀h = z₀m` from Charnock (SPEC.md §9.4.2). CAM 3.0: 2.2e-9 m stable, 4.9e-5 m unstable, vapour 9.5e-5 m. COARE 3.5: min(1.6e-4, 5.8e-5/Rr^0.72). Neither grows with the waves.
+2. Louis' stable function never reaches zero (long tail); CAM 3.0 uses 1 + 5ζ. Small here (−8.3 → −7.7).
+3. Louis (1979) divides the heat coefficient by R = 0.74; the model does not (stated in the module doc). Louis' paper is behind Springer, **not opened this time**; the constants were not checked again.
+4. The prescribed bulk sea surface temperature is used as the skin; COARE's cool skin would lower heat by 2.1 and vapour by 6.4.
+5. Constant gustiness 1 m s⁻¹; COARE ties it to convection.
+6. Vapour: 0.98 for salt, as in COARE. Same in the published laws here.
+7. Land: Manabe (1969), opened: β = W/(0.75 W_FC), W_FC = 15 cm, eqs. 19–20, transcribed correctly. There is no resistance of leaves or soil: β = 1 already at three quarters of the bucket.
+
+### B. Sea: the state of the air beside ship observations
+NOCS v2.0 (Berry & Kent; ICOADS ships, bias corrected, 10 m, 1997–2006), same cells, same height. Bias errors in its files: air ± 0.2 K, sea ± 0.19 K, humidity ± 0.2 g/kg, wind ± 0.2 m s⁻¹.
+
+| year mean, 10 m; model / NOCS | sea − air [K] | q_s − q [g/kg] | wind [m s⁻¹] | sensible | latent |
+|---|---|---|---|---|---|
+| 60° S–60° N | 0.90 / 1.13 | 4.67 / 3.73 | 7.3 / 7.8 | 2.8 / 10.8 | 122.7 / 105.7 |
+| 40° S–60° N | 1.23 / 1.20 | 5.37 / 4.33 | 6.8 / 7.4 | 8.1 / 11.2 | 131.7 / 120.1 |
+| 20° S–20° N | 1.17 / 1.20 | 6.37 / 5.06 | 6.5 / 6.9 | 7.1 / 9.8 | 143.3 / 133.0 |
+| **60–40° S** | **−0.46 / 0.81** | 1.83 / 1.29 | 9.6 / 9.4 | **−18.8 / 9.0** | 85.8 / 47.1 |
+| **40–60° N** | **0.33 / 0.90** | 2.10 / 1.61 | 8.3 / 9.1 | **−0.3 / 12.2** | 87.8 / 59.5 |
+
+- **The air over the sea is too dry**, by 0.9 g/kg at 10 m, at every latitude; four times the bias error. Raw ICOADS agrees in sign (0.7 at 10 m). With the observed air the same sea would give 19 W m⁻² less vapour.
+- **The air is too warm over the storm-track seas of both hemispheres**: warmer than the water south of 42° S, where ships find it 0.8 K colder. Elsewhere the temperature difference is right on the mean (too large near 25°, right at the equator). The two references differ by 0.4 K from each other (raw ICOADS 0.71 over 60° S–60° N), so outside the storm tracks nothing can be said.
+- **Terms of the sea gap, 8.0 W m⁻² against NOCS (60° S–60° N):** law +4.7 ± 1.1 (58 %), state +3.6 ± 3.2 (45 %, error 5–85 %). **By the plan's rule: undecided**, because the state's error covers both limits. The law term is outside its error, the state term just barely.
+- **The gap is regional:** 60–40° S alone makes 3.0 of the 4.4 W m⁻² (global mean) that the open sea lacks against NOCS. There the ships are few: 24 of 10 602 cell–months carry the good quality flag. In the well-flagged cells (nearly all north of 40° S) the gap is 4.1, law +3.4, state +1.1 ± 3.2.
+- Not observations, for orientation: NCEP/NCAR reanalysis has 12.2 and 105.1 over the same sea.
+- The terms are offline: a law that takes less heat out of the air leaves the air warmer, so a repaired law would close less than 4.7.
+
+Figure `docs/figures/surface_heat_sea.png` (opened): by latitude, the model's sea–air temperature difference falls below zero in 42–60° S and 44–50° N where both ship sets stay positive; its humidity difference lies above both everywhere; its sensible heat follows; the published laws on the model's state halve the dip but do not remove it.
+
+### C. Land: evaporation and the soil
+Reference: evaporation FLUXCOM X-BASE 2003–2012 (Nelson et al. 2024, opened; tower fluxes spread by machine learning, CC BY 4.0), capped by GPCP rain because the paper itself says it evaporates more than the rain in deserts; net radiation CERES EBAF Ed4.1; sensible heat is the remainder. 1309 pure land cells without Antarctica, 0.186 of the globe. Independent check: L'Ecuyer et al. (2015, opened), Table 4, continents without Antarctica: sensible 43 ± 7, latent 42.
+
+| year, model / reference | R_n | latent | sensible | rain (as heat) | evaporative fraction |
+|---|---|---|---|---|---|
+| all land | 82 / 87 | 63 / 39 | **19.5 / 48.3** | 90 / 62 | **0.76 / 0.44** |
+| north of 50° N | 34 / 46 | 55 / 22 | **−21 / 24** | 79 / 45 | **1.62 / 0.47** |
+| Europe | 57 / 64 | 76 / 37 | −19 / 27 | 95 / 69 | 1.32 / 0.57 |
+| eastern US | 89 / 98 | 90 / 55 | −2 / 43 | 107 / 98 | 1.02 / 0.56 |
+| India | 116 / 112 | 94 / 57 | 22 / 56 | 149 / 83 | 0.81 / 0.50 |
+| Amazon | 115 / 145 | 97 / 95 | 19 / 50 | 163 / 196 | 0.84 / 0.65 |
+| Sahara | 92 / 55 | 18 / 3 | 74 / 52 | 19 / 3 | 0.20 / 0.06 |
+| Australia | 99 / 99 | 34 / 21 | 65 / 78 | 35 / 24 | 0.35 / 0.21 |
+
+- **Too evaporative by the plan's rule:** fraction +0.32 (limit 0.10); +0.27 against L'Ecuyer. Of it the model's own excess rain explains +0.06, the scheme +0.24 (80 %; limit two thirds): **scheme**. The 29 W m⁻² of missing sensible heat are 27.7 partition and 1.1 net radiation.
+- **Wet land is wrong, dry land is right:** where net radiation is more than about 3 times the rain's heat the model lies on the reference's curve; there the excess is all rain (Sahara, southern Africa). Wetter than that it rises above it, and past 1 where the reference stays below 0.65.
+- **Season:** the excess is in spring. Europe in April 130 against 38, boreal Asia in May 99 against 29; in July–August Europe is right or below (67 / 86), because its soil is then empty (β 0.2). The bucket evaporates like open water as soon as it is three quarters full: nothing stands for dormant plants, leaf pores or a drying top layer.
+- **North of 50° N the surface takes heat from the air** in 81 % of the cell–months, in winter always. That is the same sign as over the storm-track seas (part B). "Scheme" here means everything that is not rain: how much is the missing resistance and how much the warm air that feeds it is **not separated**.
+- Against a published wet-surface rate (Priestley & Taylor 1972, opened, α = 1.26, times the model's own β): the model evaporates 62, the formula 35.
+- Limits of the reference: X-BASE is not corrected for the towers' missing energy (makes its latent low, the remainder high); little snow evaporation in winter; monthly values contain ground heat and are only shown.
+- **Soil wetness:** SoMo.ml layer 10–30 cm (O & Orth; three years, 2003, 2007, 2011; its paper not opened, no licence stated on its page). Only the season can be compared. Correlation of the twelve months: Europe 0.93, Amazon 0.89, southern Africa 0.89, SW US 0.86, India 0.85, central Asia 0.82, eastern US 0.60; none in Congo, Australia, the deserts and the boreal boxes. Whether the soil is too wet in absolute terms: **not known**.
+
+Figure `docs/figures/surface_heat_land.png` (opened): left, model and reference curves meet beyond a dryness of 3 and part below it, many wet cells above 1; right, all 13 regions lie above the reference, the four of the northern middle and high latitudes past 1.
+
+### The two runs with evaporation of falling rain (years 8–9)
+| | gate | first form (q142) | second form (q146) | reference |
+|---|---|---|---|---|
+| sensible, sea 60° S–60° N | 2.8 | 6.7 | 10.4 | 10.8 (NOCS) |
+| sea − air at 10 m [K] | 0.90 | 1.18 | 1.36 | 1.13 |
+| the same, 60–40° S | −0.46 | −0.10 | 0.35 | 0.81 |
+| q_s − q at 10 m [g/kg] | 4.67 | 4.61 | 4.58 | 3.73 |
+| law term | +4.7 | +3.7 | +2.4 | 0 |
+| sensible, pure land | 19.5 | 25.9 | 29.6 | 48.3 |
+| evaporative fraction, land | 0.76 | 0.68 | 0.63 | 0.44 |
+| part of it not from rain | +0.24 | +0.20 | +0.16 | 0 |
+| land north of 50° N, sensible | −21 | −17 | −15 | 24 |
+
+Changes: the air near the sea is cooler, so sea heat rises to the ships' value, but in the subtropics by a too large temperature difference. Does not change: the dry air over the sea, the ocean's heat roughness, the over-evaporation of wet land, the downward heat north of 50° N.
+
+### D. What accounts for the missing 17.9 W m⁻² (6.1 against 24 ± 7)
+Published split (L'Ecuyer et al. 2015, Table 4): oceans 19.1 ± 3.5, continents 38.1 ± 6.3. Coast cells shared by land fraction, the model has 3.4 and 13.1. So **water lacks 11.3 ± 2.5 and land 7.0 ± 1.8 W m⁻² of the global mean**.
+
+| part of the global mean, W m⁻² | |
+|---|---|
+| open sea, exchange law (roughness for heat) | 2.6 ± 0.6 |
+| open sea, state (air too warm over the storm tracks) | 2.0 ± 1.8 |
+| pure land, partition not from rain | about 4.1 |
+| pure land, from too much rain | about 1.0 |
+| pure land, net radiation | 0.2 |
+| coastal land, not split | about 1.7 |
+| **left over** | **about 6.3** |
+
+The error of the land lines together is about ± 1.3. **Most of what is left over is a disagreement between the references**, not a finding about the model: ships give 10.8 over the sea where the budget paper needs 19.1. If the ships are right for all water, the Earth's sensible heat would be about 18, at the lower edge of 24 ± 7, and the model would lack 12, not 18. The terms are offline and do not add up to what a repair would give.
+
+### Not known, not done
+- Why the lower air is too warm over the storm-track seas and the northern land, and too dry over the sea. One cause for both places is a guess, not tested.
+- What any change would do: that needs a run. None was made; nothing built, changed or tuned.
+- Not opened: Louis (1979), Berry & Kent (2009, 2011; error values taken from the data files and abstract), Fairall et al. (2003; NOAA's code used instead), Wild et al. (2015; damaged copy, not used). OAFlux not used (certificate).
+- One model year against multi-year references; the gate's year-to-year spread of these fluxes was not measured.
+
+**In plain words.** The model's surface sheds its heat as steam rather than as warmth, for two separate reasons. On land, wet ground evaporates like a lake, worst in spring, when real plants are still asleep; in the north it even draws heat out of the air to do so. At sea, the model lets waves stir heat down out of warm air too easily, and its air over the stormy seas is itself too warm. Dry deserts behave correctly for the rain they get. About a third of the missing heat is a quarrel between the measurements themselves.
+
 ## 2026-12-23 (10) — Coordinator rulings on questions 144 and 145: the second form of rain evaporation accepted, go for its three years (branch `coord-rulings-2026-12-23`; written before the run exists)
 
 Built on branch `rain-evap-general` (9734f7b, pushed), off by default; the worker's entry there is "2026-12-23 (9)".
@@ -10980,6 +11744,26 @@ Code review of the combined branch `p7-measurements-1224` found two errors in th
 
 Latest ruling each; history in [open-questions.md](progress/open-questions.md), closed ones in
 [closed-questions.md](progress/closed-questions.md).
+
+233. **Which short runs of the night measurement are still wanted?** (for the coordinator; entry "2026-12-23 (14)".) R1 (GABLS1) cannot be run with existing keys: may a key that prescribes a falling ground temperature in the single-column mode be added, off by default, although it is more than output?
+     **Ruled 2026-12-23 (coordinator): R2 and R3 yes, R1 and R4 no** (entry "2026-12-23 (15)"). **Both run on 2026-12-24:** R3 undecided (R 0.59 [0.21, 0.97] on the night side), entry "2026-12-24".
+     R2 and R3 are ready to be written and take under 2 hours. R4 (Earth, hourly lowest level) also looks at the day, outside the order. Proposed: R2 and R3, not R1; R4 only if the day is to be looked at.
+234. **For the owner, with the tuning decision of 26 December: is anything to be repaired in how heat reaches the ground at night?** (entry "2026-12-23 (14)", table "Possible repairs".) Measured: no single exchange law can repair both the locked planet and Earth's nights; for items 1 and 9 the larger fault is in the air, not at the ground.
+     No recommendation, as ordered.
+
+238. **For the owner: the ocean's roughness for heat** (entry "2026-12-24 (20)", A). The model uses the roughness of the waves for heat and vapour too (SPEC.md §9.4.2, not a coding error). Two published formulas on the same air give 3.6–5.7 W m⁻² more sensible heat over the sea. Options: **(a)** leave it, record it as a known limitation; **(b)** a separate roughness for heat and vapour behind a key, off by default, single-column tests, then one Earth year beside the gate; **(c)** the same as part of the next tuning. My recommendation: (b), since the size measured offline is an upper estimate.
+239. **For the owner: wet land evaporates like open water** (entry "2026-12-24 (20)", C). Manabe's bucket is built as published; it has no resistance of plants or soil. Evaporative fraction 0.76 against 0.44, and 80 % of the excess is not from the rain. Options: **(a)** leave it; **(b)** first separate, from a run with hourly land output, the missing resistance from the warm air that feeds it; **(c)** a published surface resistance behind a key. My recommendation: (b) before (c).
+
+240. **Other tools that turn model time into a local hour with days of 86 400 s: repair them?** (for the coordinator; entry "2026-12-23 (14)", correction of 2026-12-24.) The sun slips by 1.37 s per model day: 0.8–1.0 h in year 7, 1.0–1.3 h in years 8 and 9 (less than 1 h in runs shorter than 7 years).
+    | place | published number that depends on it | likely size |
+    |---|---|---|
+    | `tools/dtr_causes.py:131` (local days), `:140` (night 0–5 h, midday 11–15 h) | entry "2026-12-21 — DTR" | tried on the gate year: range error −3.08 → −3.03 K, maximum −2.17 → −2.18, minimum +0.90 → +0.84, day's share 0.71 → 0.72, skin − 2 m at midday 2.34 → 2.43; at one station at most 0.11 K |
+    | `tools/dtr_causes.py:238` (which stations have night at 00 UTC) | same entry, "16 stations" and their inversion | stations near the ends of 23–5 h may change; not computed |
+    | `tools/step9_stations.py:264` (used at `:382`) | P8 step 9: diurnal range and its pass counts | up to 0.11 K per station in the annual mean; a station close to the limit could change; not computed |
+    | `tools/q194_sampling.py:166`, `tools/rain_evap_climate.py:94` | question 194; station tables of the rain-evaporation runs | the same 0.1 K; both sides of a comparison are shifted alike |
+    | `tools/dry_rain.py:348–353` (rain by local hour) | entry with "largest at 2 h local … 19 h" | these hours are about 1 h too late; amounts unchanged |
+    | `tools/scorecard.py:429` (days cut at 00 UTC, no local hour) | diurnal range Sahara and tropical Pacific | the slip only moves the cut by about 1 h; not computed; the limits are wide (10–22 and 1.5 K) |
+    Not affected: `tools/tilt_budget.py` and the Rust code (own orbit); the viewer (`godot/`), which shows no local hour. Observed series (ISD) are right as they are. **Proposed: repair `dtr_causes.py` and `step9_stations.py` with the shared function before their numbers are used again, and mark the entry of 2026-12-21; leave the rest.**
 
 143. **Should convective rain evaporate as well?** (for the coordinator; entry "2026-12-22 — P7: evaporation of falling rain"). CAM 3.0 lets it evaporate with a smaller constant of its own. **Proposed: no, large-scale rain and snow only.** The simplified Betts–Miller scheme already takes the
     vapour for the layers it moistens from its own rain, so a second evaporation would count part of it twice; CAM's convective constant belongs to another convection scheme, and the report prints several values for it (0.2e-5 in the text, 1e-6 to 3e-6 in appendix C). In the driest class

@@ -99,6 +99,13 @@ fn ifs_esat(t: f64) -> (f64, f64) {
     }
 }
 
+/// The surface over which vapour is saturated.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum SaturationOver {
+    Liquid,
+    Ice,
+}
+
 fn default_t_freeze() -> f64 {
     273.15
 }
@@ -159,6 +166,53 @@ impl Condensable {
     /// Saturation vapour pressure of the liquid curve, e₀ exp(−L/R_v (1/T − 1/T₀)) \[Pa\].
     fn esat_liquid(&self, t: f64) -> f64 {
         self.e0 * (-(self.latent_heat / self.r_vapor) * (1.0 / t - 1.0 / self.t0)).exp()
+    }
+
+    fn tetens(phase: SaturationOver, t: f64) -> (f64, f64) {
+        match phase {
+            SaturationOver::Ice if t < IFS_T0 => IFS_I,
+            _ => IFS_W,
+        }
+    }
+
+    /// e_sat \[Pa\] over one phase: the Tetens curves of the module doc with `ifs_mixed`, else the one
+    /// (liquid) curve of this condensable for both. Above T₀ `Ice` is the curve over water too, as in ECMWF's code
+    /// (`cloudsc.F90`): a melting surface.
+    pub fn esat_over(&self, phase: SaturationOver, t: f64) -> f64 {
+        if !self.ifs_mixed {
+            return self.esat_liquid(t);
+        }
+        let (a3, a4) = Self::tetens(phase, t);
+        IFS_A1 * (a3 * (t - IFS_T0) / (t - a4)).exp()
+    }
+
+    /// Vapour pressure \[Pa\] of humidity `q` at pressure `p`, by the relation that [`Self::qsat`] uses: the exact one,
+    /// or e = q p/ε on the dilute curve.
+    pub fn vapour_pressure(&self, planet: &Planet, q: f64, p: f64) -> f64 {
+        let eps = self.epsilon(planet);
+        if self.general_slope() {
+            q * p / (eps + (1.0 - eps) * q)
+        } else {
+            q * p / eps
+        }
+    }
+
+    /// q_sat and dq_sat/dT over one phase, with the relation between e_sat and q_sat that
+    /// [`Self::qsat`] uses.
+    pub fn saturation(&self, phase: SaturationOver, planet: &Planet, t: f64, p: f64) -> (f64, f64) {
+        if !self.ifs_mixed {
+            let qs = self.qsat(planet, t, p);
+            return (qs, self.dqsat_dt(planet, qs, t, p));
+        }
+        let (a3, a4) = Self::tetens(phase, t);
+        let (eps, e) = (self.epsilon(planet), self.esat_over(phase, t));
+        let q = |e: f64| eps * e / (p - (1.0 - eps) * e);
+        if e >= 0.5 * p {
+            return (q(0.5 * p), 0.0);
+        }
+        let dlne = a3 * (IFS_T0 - a4) / ((t - a4) * (t - a4));
+        let qs = q(e);
+        (qs, qs * dlne * (1.0 + (1.0 - eps) * qs / eps))
     }
 
     /// Whether q_sat is not simply proportional to e_sat/p, so that schemes must take its
