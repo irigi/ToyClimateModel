@@ -12812,6 +12812,13 @@ The clouds of these showers blink on and off with them. How the clouds would loo
   C. No Earth year with the failed form now. D. The smooth-snow year could go first, on top of step 1, if the owner allows the change of order.
   *Honest beside it:* the reference's own flux to the ground differs by about 5 W m⁻² in the wettest air between two versions of the published continuum. The rule fixed the reference beforehand; the verdict stands.
 
+**Question 291 closed (branch `bitwise-repeat`, e7a9020): PR #72 is the only cause.** Main with only `orbit.rs` turned back repeats the gate's saved fields over 5 days bit for bit (54 of 54 files; 2 steps in double precision 257 of 257). A change of value, not rounding: absorbed sunlight by up to 0.016 W m⁻² at step 2; accepted and ruled on 2026-12-18.
+- **Question 293, open, repair of a tool ordered:** cargo can return an old program when several source trees share one target folder, and `scripts/regress` builds its references that way. No wrong past result is known. First the programs of the running year and of the sea year are checked against clean builds; then one folder per reference and an Earth anchor case of 12 steps.
+
+**Question 292 (branch `vegetation-tuning-reading`, cdd3f72; limits before the first number): a plant resistance is UNDECIDED by its rule,** though not without effect. Offline, 67 s/m takes 4.6 to 13.7 W m⁻² off the land's year of evaporation, out of an excess of 24 (rule for "worth a repair": at least 6 in all four variants; one has 4.6). Dry land hardly changes.
+- Europe in April (130 against 38 W m⁻²): net radiation is right (94 against 91); the ground is nearly full from winter rain about twice the observed, and mild air supplies most of the heat. The resistance would take a third to a half of it; the rest belongs to the mild, wet winters (question 196).
+- Goes to the owner with the tuning decision.
+
 ## Open questions for the owner
 
 288. **The model's air has 1 % less mass than the Earth's: mean surface pressure 975 hPa, ERA5 986** (open; found in question 284, 2026-12-24; nothing changed).
