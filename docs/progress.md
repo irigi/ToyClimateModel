@@ -12739,6 +12739,31 @@ The clouds of these showers blink on and off with them. How the clouds would loo
 - Frame: one extra computed class per interval for the strongest vapour lines, only in intervals without CO₂ classes, at most 44 terms; change and gate written first (part 4 by vapour group on the practice columns, every earlier gate row and parts 1–3 still met); at most two fit rounds; gate missed: the judging follows on the form as it then is; the verdict's first lines carry the full count of changes made after seeing errors.
 - The freeze of 345a810 is kept as a record, not used. The gate goes to the advisor before anything is computed.
 
+## 2026-12-24 (bitwise-repeat) — Main no longer repeats the gate's saved day 5: PR #72 (the Sun's longitude) is the only cause (question 291; branch `bitwise-repeat`)
+
+Trace only, nothing repaired; own builds and runs under `out/bitwise`, no frozen binary touched.
+
+- **It is a real change of a value, not rounding, and it is already decided.** #72 (merged 2026-12-18, "not bitwise by design") moves the Sun on a tilted planet by up to 10 minutes of time. The frozen Earth stays on the old binary by the owner's ruling (entry "2026-12-18 (Q56-5)": the year's sunlight per latitude within 7·10⁻⁴ W m⁻²). Nothing new touches the frozen Earth.
+- **Shown by taking #72 out of today's main** (9e8435c with only `orbit.rs` turned back; compared with `out/q56/toyclim_defaults`):
+
+| compared with the old binary | files with the same bits |
+|---|---|
+| own build of the frozen commit e1153d6, compiler of today, 2 steps | 257 of 257 |
+| main, 2 steps | 69 of 257 |
+| **main without #72**, 2 steps, restart in double precision | **257 of 257** |
+| main without #72, 12 steps | 367 of 367 |
+| main without #72, 5 days, against the gate's own saved fields (single precision) | 54 of 54 |
+
+- So compiler, dependencies and thread count (2 and 1 here, 8 in the gate) are ruled out, and every other merge up to 9e8435c leaves this Earth case bit for bit, over these 5 days.
+- **Size after 2 steps, double precision:** temperature coefficients 6.6·10⁻⁷ K, ground 1.2·10⁻⁴ K, absorbed sunlight up to 0.016 W m⁻² in half of all cells, the sunlit half. Far more than rounding (10⁻¹⁵), as the coordinator suspected. It fits by hand: after one step noon has moved by 1.6·10⁻⁵ rad, times 1361 W m⁻² is 0.021 W m⁻² before reflection. Step 1 agrees because the new term is zero at the start.
+- **Why no test raised it:** none had to. `scripts/regress` does react (`gray_aquaplanet_t21` differs after 2 hours; `tidally_locked_gray_t21`, without tilt, does not), but it compares a branch with the main before it, and the change was wanted there. Later branches were neutral against a main that already held #72. Nothing compares main with the frozen Earth.
+- **Proposal, not built: one more regress case**, `t42_earth_default` over 12 steps with restart, against a **fixed** anchor commit instead of the last main. Two steps take 1.5 s. It would also cover what no regress case has now: Earth's radiation, clouds, given sea surface and land. The anchor must be a main after #72, and moves only when a change of Earth is decided. It needs the reference files, so it runs locally, not in CI.
+- **A trap found on the way (open):** my first five builds shared one target folder and came out as one and the same program. Cargo takes a tree whose files are older than the last build as already built. A second try showed it plainly: main without #72, built after main in the same folder, gave main's results without any warning.
+  `scripts/regress` builds all its references in one shared folder too. Going back to a reference that was checked out before the last build could give the wrong program there. *Not tried in the script itself, and no past result is known to be wrong.* Cure: one target folder per reference.
+- **Not shown:** other cases than Earth's default, and longer runs than 5 days. `testworld_t21` was not compared (its map was missing in my folder).
+
+**In plain words.** The old Earth does not come back because the Sun was put right a week ago: noon now falls up to ten minutes earlier or later. That was known, wanted and decided. When this one change is taken out, today's program repeats the old Earth to the last digit.
+
 ## Open questions for the owner
 
 288. **The model's air has 1 % less mass than the Earth's: mean surface pressure 975 hPa, ERA5 986** (open; found in question 284, 2026-12-24; nothing changed).
