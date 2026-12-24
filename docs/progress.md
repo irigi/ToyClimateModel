@@ -11877,6 +11877,10 @@ One call, script and tables of 56bd08d, runs and windows as written beforehand (
 
 #65 is about 9 W m⁻² too bright, untuned; in the balance it is about as far below the observed value as today's clouds are above it. **The result alone allows neither a merge nor a new run (owner). Question 262, for the owner: what follows for #65?** (a) It keeps waiting; looked at again once the longwave repair is done, since that shifts the balance the clouds must close (coordinator's proposal). (b) It is given up. (c) Work on its ice and brightness starts now, beside the repairs.
 
+**Addition to (30), the advisor's answer (advice):** agrees with (a) for question 262 and with the reading. If #65 is ever read again, save 6-hourly snapshots for that year; the frozen rule is not changed.
+**New known limitation of the frozen Earth, question 263 (candidate, cause not known):** today's clouds have the right shortwave effect with 0.26–0.63 of the observed liquid over the scored sea, so they reflect too much per unit of water, or cover too much. Droplet size, the optical-depth law and cloud cover are the candidates. The right brightness is therefore no evidence that the clouds are right, and on planets no tuning hides it. A cheap reading from saved data could separate the three (cover against observations, shortwave effect per g m⁻² of liquid, control and #65); planned when a worker is free, no run.
+**For the owner, before the tuning decision and not inside it (question 264):** does E4n replace E4 in the tuning's score? By E4n the frozen Earth misses its cloud-water line by 4.17 against 1; by the old E4 it passes with 0.68.
+
 ## Open questions for the owner
 
 **Decided by the owner on 2026-12-24 (entry "2026-12-24 (24)"): option (a); 237, 238, 239 yes; 149 a better limit yes. Open: 241, the second judgment of #65, and later the switching on and the tuning.** The list as it was put to the owner:
