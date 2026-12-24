@@ -10931,6 +10931,16 @@ Worker's entry "2026-12-24" on branch `night-coupling` (9118232), by the plan co
 - No further run on this. T21 only; T42 judges item 1. Why the polar air is too cold is not known.
 - **#156 merged** as b48ff23.
 
+## 2026-12-24 (21) — Why the surface gives too little sensible heat: accepted as a measurement; questions 238 and 239 go to the owner (coordinator; branch `coord-rulings-2026-12-23`)
+
+Worker's entry "2026-12-24 (20) — Why the gate Earth's surface …" on branch `surface-heat-split` (ba75e31); limits committed before the numbers (c39a46e, 8b03a3d). No coding error found, nothing changed.
+**Checked by the coordinator:** `z₀h = z₀m` over open water in `surface_flux.rs`, as SPEC.md §9.4.2 has it; land 50–70° N from the raw maps with a crude mask (coasts included): sensible −17, latent 56 W m⁻² (worker, pure land north of 50° N: −21, 55). Not recomputed: the published formulas, the reference products.
+- **Land, the clearer finding:** evaporative fraction 0.76 against 0.44; 80 % of the excess is not from the rain. Manabe's bucket is coded as published and has no resistance of plants or soil: wet ground evaporates like open water, worst in spring. Dry land is right for the rain it gets. **Not separated:** the missing resistance and the warm air that feeds the evaporation north of 50° N.
+- **Sea:** law 4.7 ± 1.1 of the 8.0 W m⁻² missing against ships, state 3.6 ± 3.2: undecided which is larger. The air over the sea is 0.9 g/kg too dry at every latitude; cause not known.
+- About a third of the missing 17.9 W m⁻² is a disagreement between the published references (ships 10.8 over the sea, L'Ecuyer et al. 2015 19.1).
+- All parts are offline estimates; none says what a repair would give.
+- **Questions 238 (ocean roughness for heat) and 239 (resistance of wet land) are the owner's:** both change SPEC.md or add physics. No run and no build until then.
+
 ## Open questions for the owner
 
 Latest ruling each; history in [open-questions.md](progress/open-questions.md), closed ones in
