@@ -10963,6 +10963,9 @@ Worker's entry "2026-12-24" on branch `cold-co2` (f18196a). **Checked from the r
 - **Not a pass.** The values are wrong for moist air and no candidate for a default. Ben 1 stays failed at 228.3 K; four failures remain and P8 stays blocked. Were a real repair to bring Ben 1 inside, three would remain, still more than the two allowed.
 - With this both measurements ordered on 2026-12-23 are finished, before their date. Question 237 (repair of the longwave) is the owner's.
 
+**Addition to (22), 2026-12-24 01:20, the advisor's remarks.** "Overshoots" and "a smaller error of the other sign was hidden" are too strong: the paper's four globes are 213–220 K, the UM's 213 K among them, and R2 gives 212.9; the night (167 K) equals ROCKE-3D and the UM as printed (166). R2 is colder than three of the four models; whether a further error is hidden is **open**. Candidate, listed only: our air absorbs 21.8 W m⁻² of the starlight against 9.8–15.0 (entry (17): about 8 from our formula, 4 from the blackbody star).
+Sea air: the 96 % of the lowest level says little, because vapour always leaves it by mixing; the 71 % of the layer below σ 0.87 is the useful number. Candidate for "too dry": depth and strength of the mixing at the top of the boundary layer; a column test belongs to stage 1, if the owner orders it.
+
 ## Open questions for the owner
 
 Latest ruling each; history in [open-questions.md](progress/open-questions.md), closed ones in
