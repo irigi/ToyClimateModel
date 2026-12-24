@@ -887,11 +887,14 @@ The last line was counted from the columns' vapour alone; no scheme was compared
 
 **Cannot be judged, needs a ruling before the judging:** "dry, down, mean" (limit 3) always, because the reference's own error is 5 W m⁻²; two narrow vapour bins of part 2 likewise (3–5 and 5–10 kg m⁻²; in the first the value 5.5 is outside its limit 2.0, two columns). All these columns are also in rows that can be judged, so no part becomes "not judged".
 
-### 10.15 Freeze before the one judging (2026-12-24; written before `held` and `earth` were compared with the form)
-**Question 243d is decided: path A.** The form is judged as it stands: strengths variant `r8`, 36 terms, vapour constants of round 3. (Coordinator, on the advisor's answer; the owner wrote this evening:
+### 10.15 Freeze before the one judging — **NOT USED, kept as a record** (2026-12-24; written before `held` and `earth` were compared with the form)
+> **Withdrawn the same evening.** The owner decided question 243d in person, 20:55: "Tell the orchestrator to improve the vapour first." So path B, 10.18. `held` and `earth` were never opened for this freeze (345a810).
+> **What carries over to the new freeze:** the rule, the vapour groups, the handling of missing columns, the four hardenings of the ladder step and the ruling on the additions (below).
+
+**Question 243d was decided: path A.** The form is judged as it stands: strengths variant `r8`, 36 terms, vapour constants of round 3. (Coordinator, on the advisor's answer; the owner wrote this evening:
 "Please ask all your questions to Fable session and take the answers as if they are mine".) A strength for the vapour's line centres may come later, as a repair of its own with its own rule and newly drawn columns.
 
-**What is frozen:** `tools/lw_judge_freeze.json` holds the sha256 of every file the judging reads: constants, strengths, tools, columns and reference columns. The tool compares them before it starts. Commit and the main sums: table at the end of this section.
+**What is frozen:** `tools/lw_judge_freeze_not_used.json` (then `lw_judge_freeze.json`) holds the sha256 of every file the judging reads: constants, strengths, tools, columns and reference columns. The tool compares them before it starts. Commit and the main sums: table at the end of this section.
 **Nothing in the rule changes:** limits, rows, columns and "cannot be judged" (10.3) as written. *"Dry, down, mean"* (limit 3 W m⁻², error of the reference 5) is not judged and is named with its value; the rms rows of the same columns are judged.
 
 **Part 4 is printed for all columns and by vapour group** (largest vapour of the column above 50 hPa: up to 8, 8 to 120, above 120 mg/kg; 209, 22 and 9 of the 240 `held` columns in range, and all 160 `earth` columns in the first).
@@ -904,9 +907,12 @@ The verdict rests on the rule as written, over all columns. The groups explain i
 | part 4 missed in the group up to 8 mg/kg too, or any of parts 1–3 missed, or an exact test missed | no step; back to the owner |
 | rows without numbers, or part 4 missed over all columns but in no single group | no step; back to the coordinator |
 
-*Added by the worker, to be confirmed by the coordinator with the word for the judging:* the clause "provided … Rust key", the third line, the exact test in the second line, and item 6 below. They only make a step harder.
+*Added by the worker, **confirmed by the coordinator on 2026-12-24:*** the clause "provided … Rust key", the third line, the exact test in the second line, and item 6 below. They only make a step harder.
 This amends the sentence of section 4 "the key … does not go into an Earth run" for the first line only. "Missed in a group" means: any of the rows of part 4 (rms, four means, their ratios), with the same limits, on that group.
-The ruling says nothing about the additions. They are printed and named. **One is expected to be missed: E, 1600 → 3200 ppm in moist tropical air** (+1.2 of 0.7 on the practice columns).
+**Additions (ruling of the coordinator, 2026-12-24):** any addition missed is named in the verdict's first block but does not block ladder step 2: that year runs at one fixed CO₂ amount and in today's range, so a miss at 1600 to 3200 ppm says nothing about it.
+For everything else (offering the option, the SPEC.md text) section 4 stays: "owner's parts passed, additions not", owner and coordinator decide.
+*Exception:* a miss of A, A′ or D on the `earth` columns goes to the coordinator before the step. A′ and the moist row of D were pooled over `held` and `earth`; both get a row for `earth` alone, which counts only for this exception (`earth` has no dry columns). A row without a number counts here like a miss.
+**One is expected to be missed: E, 1600 → 3200 ppm in moist tropical air** (+1.2 of 0.7 on the practice columns).
 
 **Failed or missing columns: none is left out silently.**
 1. *Before any scheme is computed* the tool counts: every column of `held`, `earth` and `limit` must have its file, every ordered variant in it, the right shape and only finite numbers. One fault stops it with a list ("NOT STARTED"). The one judging is then not used up.
@@ -921,7 +927,7 @@ The ruling says nothing about the additions. They are printed and named. **One i
 a part judged for less than two thirds could have allowed the ladder step; a crash or a full disk could have used up the one run. The mend of the last finding (six lines, as the review proposed) was not reviewed again.
 Run so far (the machine is timing something else): the short self-test, seconds. **Owed before the judging, when the timing is over: the full self-test (22 made-up errors) and a rehearsal of the whole `judge` on practice columns** (`tools/lw_judge_rehearsal.py`), about a minute or two together. If either finds a fault, the tool is mended, the freeze renewed and that is disclosed.
 
-**Frozen at commit `8cd80e11e09a`** (all 27 sums: `tools/lw_judge_freeze.json`)
+**Frozen at commit `8cd80e11e09a`** (all 27 sums: `tools/lw_judge_freeze_not_used.json`)
 
 | what | file | sha256 |
 |---|---|---|
@@ -937,9 +943,9 @@ Run so far (the machine is timing something else): the short self-test, seconds.
 The column sets are the ones committed before the fit: the sums of section 3 (made from the rounded numbers, not from the file) were computed again and agree. A folder's sum is that of its files' names and sums. For the sums the reference files were read as bytes only.
 
 ### 10.16 Verdict (SKELETON, to be filled from the tool's output; nothing here is a result)
-> **The recipe of the CO₂ strengths was chosen in three steps after seeing errors on the practice (`fit`) columns.**
-> **The nine vapour constants were fitted in three rounds on the same practice columns; round 3 is the one judged.**
-> **A miss of part 4 was expected and written down beforehand: about 0.8 K/day against the limit of 0.5 (10.14).**
+> **The form was changed four times after seeing errors on the practice (`fit`) columns:** three times for CO₂ (a fourth class; classes in equal steps; tabulated strengths) and once for vapour (a class for its strongest lines).
+> **The nine vapour constants were fitted in** *[four / five]* **rounds on the same columns, three of them before the last change;** *[which]* **is judged.**
+> **The gate of 10.18 on the practice columns was** *[met / missed in …]*. *[What was expected for part 4 before the judging.]*
 >
 > **Verdict:** *[PASSED / OWNER'S PARTS PASSED, ADDITIONS NOT / FAILED: part(s) … / NOT COMPLETE]*. *[Part 3 differs up to and above 1.1 bar: yes / no.]*
 > **What follows (fixed before, 10.15):** *[ladder step 2 as "not passed: part 4 missed in wet high air" / no step, back to the owner]*.
@@ -967,10 +973,82 @@ The column sets are the ones committed before the fit: the sums of section 3 (ma
 - *In plain words:* *[ ]*
 
 ### 10.17 Draft for SPEC.md §9.4.1 (not entered; goes to the coordinator with the verdict)
-The default line stays word for word. The option's text:
+The default line stays word for word. *Written for 36 terms; if 10.18 is used: 42 terms, and "vapour has one more, tabulated strength for its strongest lines in six intervals".* The option's text:
 > - Longwave option `[radiation] lw_form = "few_band"` (default `"semigray"`, unchanged; **switched off**): 14 wavenumber intervals with 36 absorption terms, after Williams (2026).
 >   27 terms sit in the five intervals of the 15 µm band (500–850 cm⁻¹); their CO₂ strengths come from a table by pressure and temperature, computed from line-by-line spectra. Vapour has one strength per
 >   interval, with nine constants fitted to line-by-line columns. Vapour, CO₂, N₂–N₂, and CH₄ and N₂O if given, each absorb only where they absorb; no constant without a named gas.
 >   Rule and verdict: `docs/plans/lw-dry-repair.md`, sections 4 and 10. *[One line with the verdict.]*
 >   **Stated limits:** fitted to the vapour description MT_CKD 4.3, a dated choice; no oxygen absorption (and no halocarbons); CO₂ warming tested up to 3 bar against our own reference only;
 >   above about 1.1 bar no independent check exists; *[if part 4 is missed: too little cooling above 50 hPa where the air there holds more than 8 mg/kg of vapour]*; cost per step: *[to be entered once measured on a quiet machine]*.
+
+### 10.18 One more class for the strongest vapour lines (path B; owner's decision of 2026-12-24, 20:55, question 243d); written and committed before anything of it is computed
+**This is the fourth change of form after errors were seen on the practice columns** (`fit`), and the last. The four: (1) a fourth class in 630–700 cm⁻¹ (10.8); (2) classes in equal steps (10.9); (3) tabulated strengths (10.11); (4) this one.
+Frame, as told to the owner: one computed class per interval, only in intervals without CO₂ classes, at most 44 terms; a gate on practice columns; at most two fit rounds; a missed gate means path A; then one judging on the coordinator's word.
+`held` and `earth` stay unopened. No default, criterion, SPEC.md or `docs/tuning.md` change. The CO₂ table stays frozen.
+
+**Which intervals.** Nine lie outside the CO₂ classes; 36 + 9 = 45 would be over the 44. Taken are the **six that hold no CO₂ strength at all: 10–200, 200–350, 350–500, 1250–1450, 1450–1700, 1700–3000 cm⁻¹**: 36 + 6 = **42 terms**.
+Reason: they are the vapour's own bands (rotation, and vibration at 6.3 µm). The three left out, 850–1250 cm⁻¹, are the window: one weak CO₂ strength each, and ozone splits one of them; an extra vapour class there would need an assumption on how it overlaps with those gases.
+The vapour lines inside the CO₂ band (500–850) keep one strength; what they miss stays missed.
+
+**The class.** The share s of the interval's wavenumbers with the strongest vapour absorption. Rule as for CO₂ (10.11):
+1. At each grid point the spectrum is ranked **at that pressure and temperature**; the class is always the same share of the ranking. Its strength reproduces its mean transmission at the path 1/κ.
+2. Grid as for CO₂: 19 pressures (0.1–3000 hPa) × 11 temperatures (150–320 K); between points linear in ln p and T for ln κ; outside, the edge value.
+3. Spectra: the reference's own vapour lines at their own grid (0.0025 cm⁻¹), widths of air; below 0.5 hPa the direct computation. Vapour's own broadening is left out: it matters only where vapour is several % of the air.
+4. The class absorbs by the table, plus the vapour continuum and N₂–N₂ like the rest of its interval. **The rest (share 1 − s) keeps the line curve of Williams with the fitted constants, unchanged in form.**
+
+**How the share is chosen, before its effect on any column is seen.** From spectra alone: no flux, no practice column, no temperature profile.
+- Air of 230 K (the sorting state of 10.9), 9.81 m s⁻², vapour the same at all heights: **3, 30 and 300 mg/kg**, one for each vapour group.
+- For each interval: transmission from each level to space at 0.5, 1, 2, 5, 10, 20 and 50 hPa, line by line and with two classes (the strong one, and the rest with its own ranked strength).
+- What cools a layer to space is the *step* of this transmission across it. J(s) = sum over the 7 layers and the 3 amounts of (step with two classes − step line by line)².
+- Shares tried: 0.2, 0.5, 1, 2, 5, 10, 20 %. **The smallest J is taken, interval by interval;** at equal J (to 1 %) the smaller share. If the end of the list wins, that is reported and kept. J is printed for all shares.
+- In the form the rest is fitted, not computed; so the chosen share is best for the spectrum, not proven best for the form. It is not changed afterwards.
+
+**What stays fitted:** the nine vapour constants of 10.13, on `fit` only. Nothing in the new class is fitted.
+- **Round 4.** Start: round 3's constants, Williams' values and 8 random starts (seed 20261227). Bounds as in round 3. Weights as in round 1, with one change: cooling above 50 hPa counts by the three **vapour groups** instead of *between* and *moist*, each group like one of the other groups (13 mean squares instead of 12). The factor 0.02 of rounds 2 and 3 is gone, since the quantity can now be reached at least in part.
+- **Round 5, only if round 4 misses the gate.** One mechanical change: each group × quantity with a missed gate row counts 4 times. Nothing else, no other bounds.
+  (Part 4 by group → cooling above 50 hPa of that group, a miss over all columns → all three groups; part 1's *between* and part 2 → OLR or down of that group; part 3 → the forcing at that level of both groups.) If only dry or CO₂ rows are missed, no weight can help: no round 5.
+
+**The gate. Practice columns only; every row must be met.**
+
+| rows | limit | columns | present form (round 3), known already |
+|---|---|---|---|
+| **G1** part 4, for all columns and for each vapour group: rms | 0.5 K/day | 104: 82 up to 8 mg/kg, 17 from 8 to 120, 5 above | all 40 with variants **2.31**; by finer groups: none 0.38, < 3 0.17, 3–8 0.51; 8–30 **1.00**, 30–120 **1.28**; > 120 **4.74** |
+| … mean of 0–5, 5–10, 10–20, 20–50 hPa | ± 0.5 K/day | same | 0–5 hPa: none −0.44, < 3 −0.16, 3–8 **−0.94**, 8–30 **−1.57**, 30–120 **−1.89**, > 120 **−6.19**; all 40: **−2.27**, −0.39, −0.23, −0.14 |
+| … ratio to the reference, where its mean is above 0.5 | 0.7–1.4 | same | all 40: **0.54**, 0.89, 0.94, 0.96 |
+| **G2** CO₂ gate of 10.9, all 18 rows | as in 10.9 | 60 dry, CO₂ alone | met (10.12); cannot change, the CO₂ table is the same file content; computed again all the same |
+| **G3** part 1, dry: OLR and down, all rows of section 4 | as there | 60 dry; 10 with all variants | met (400 ppm, 60 columns: OLR +0.25 / 0.67, down −0.60 / 2.00) |
+| … part 1, *between*: OLR / down rms | 4 / 6 W m⁻² | 21 | 2.07 / 4.87 |
+| … part 2, moist: OLR / down rms | 8.97 / 10.81 W m⁻² | 23 | 2.15 / 4.99 |
+| … part 2, + 1 K; vapour bins | 0.455 W m⁻² K⁻¹; today + 1 | 23 | 0.146; met, two bins cannot be judged |
+| … part 3, 400 → 800 / → 1600 ppm, top and tropopause: mean, rms | 0.5 and 0.7 / 1.0 and 1.4 | 40 with all variants | largest: → 800 +0.10 and 0.20; → 1600 +0.28 and 0.56 |
+| … part 3 on *moist* and *between* apart, → 1600 ppm: mean, rms | 1.0, 1.4 | 23, 21 | moist +0.54, 0.73; between −0.13, 0.21 |
+| **G4** exact tests of the form | hold | – | met |
+
+- The present form's numbers for exactly these three groups on all 104 columns were never printed together; the gate tool prints them first, beside the new ones (standing rule: every row once on the unchanged form).
+- **Printed, not part of the gate** (they are outside the frame): the additions (E misses 1600 → 3200 ppm today, +1.21 and +1.23 of 0.7), the rows *moist* and *between* of part 4, part 4 against the true reference, 1 % CO₂. An addition met today and missed then is named in the report.
+
+**A group with few columns.** Above 120 mg/kg there are 5 columns, all at 0.3 bar: 60 layers above 50 hPa, 15 of them above 5 hPa. No allowance: one row missed there is a missed gate, even through a single column. The rows are also printed with each of the five left out in turn, so that the report can say whether one column does it; this changes no verdict.
+
+**What I expect, written before any number.** Up to 8 mg/kg: met. 8–120: about even. **Above 120 mg/kg: probably missed.** The reference cools there by 11 K/day on average, so 0.5 means an accuracy of 5 %, and one more class has to cover a range of 100 in pressure.
+One class of a fixed share also weakens with falling pressure, only less than the present one. The gate is stricter than the owner's rule: that one pools all 400 columns (9 above 120), and could be met with the gate missed.
+
+**Stopping rule, and what "the form as it then is" means:**
+1. Round 4 meets the gate: that is the form. No round 5.
+2. Round 5 meets it: that is the form.
+3. **Neither meets it: path A. No further change of any kind.** Judged is the better of rounds 4 and 5 by the measure of 10.13 (its 22 rows: fewest above 1, then the smallest rms of the ratios).
+   *Only if both are worse than round 3 by that same measure* the class has brought nothing: then the form of round 3 with 36 terms is judged, and that is said in the first lines.
+4. In every case: stop, report, new freeze, and the one judging on the coordinator's word.
+
+**Tests before the gate is read, limits fixed now.** A miss stops the work and is reported; nothing is tuned to it.
+- Grid points equal the direct computation (10⁻⁹). Half-way between points: largest and rms error printed; no further halving, as for CO₂.
+- Spectral grid: strengths from the reference's 0.0025 cm⁻¹ against 0.0005 cm⁻¹, at 1, 5, 20 and 100 hPa, 230 K, within **10 %**. Above about 20 hPa the vapour lines are narrower than 0.0025 cm⁻¹; the reference samples them by their large number. A miss here would be a fault of the reference in wet high air, not only of the class.
+- An interval with one gray absorption gives the exact answer; with the class's table set equal to the rest, the fluxes equal those of 36 terms; the CO₂ entries are the same as in the frozen file.
+
+**Cost** (estimate, nothing timed): 42 terms: × 2.2–3.3 of a 78 ms step, × 2.8–4.6 of 49 ms (36 terms: 2.0–2.9 and 2.5–4.0). With ozone on, 43 terms. The table grows by 6 × 19 × 11 = 1254 numbers.
+**How general it is:** the table is per molecule of vapour in air or N₂; gravity, pressure, temperature and amount are free. Another main gas needs a new table. Nothing in it comes from Earth, a climate or a benchmark.
+
+**First lines of the verdict from now on** (10.16 is changed in this point): the form was changed **four times** after seeing errors on the practice columns (the four named above); the vapour constants were fitted in three rounds before and one or two after the last change; whether the gate was met.
+
+**Tools for it** (written with the plan, not run yet; review before the first number): `tools/lw_vapour_class.py` (share, table, tests, gate, round 5), `tools/lw_fewband.py` (the class in the solver, cooling by vapour group in the fit), `tools/lw_fit_round4.json` (round 4),
+`tools/lw_judge.py` (strengths file and first lines come from the freeze file; the rulings on additions; rows for `earth` alone).
+**Order when the machine is free:** self-tests of the three tools → gate rows of the present form → share → table and its tests → commit both → round 4 → gate → round 5 only by the rule → commit → stop and report.

@@ -18,12 +18,10 @@ import numpy as np
 HERE = pathlib.Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 import earth_dry_lw as old
-from lw_fewband import CP, GROUPS, NAMES, SB, Form, cooling, exact_tests, forcing
+from lw_fewband import CP, GROUPS, NAMES, SB, STRENGTHS, VAPOUR, Form, constants, cooling, exact_tests, forcing
+from lw_fewband import high_vapour as largest_above
 
-FIRST = """The recipe of the CO2 strengths was chosen in three steps after seeing errors on the practice (`fit`) columns.
-The nine vapour constants were fitted in three rounds on the same practice columns; round 3 is the one judged.
-A miss of part 4 was expected and written down beforehand: about 0.8 K/day against the limit 0.5 (plan, 10.14)."""
-VAPOUR = (("up to 8", -1.0, 8.0), ("8 to 120", 8.0, 120.0), ("above 120", 120.0, np.inf))  # largest vapour above 50 hPa [mg/kg]; fixed before the judging (plan, 10.15)
+FIRST = "(first lines of the verdict: from the freeze file; plan, 10.18)"
 AMOUNTS = (0, 200, 400, 800, 1600, 3200)
 rms = lambda x: float(np.sqrt(np.mean(np.square(x))))
 mean = lambda x: float(np.mean(x))
@@ -46,11 +44,11 @@ class Today:
 class New:
     name = "few-band form"
 
-    def __init__(self, c):
-        self.c = np.array([c[n] for n in NAMES])
+    def __init__(self, c, strengths=None):
+        self.c, self.strengths = np.array([c[n] for n in NAMES]), strengths
 
     def fluxes(self, z, co2, **k):
-        return Form(z["ph"], z["t"], z["q"], z["ts"], z["g"]).fluxes(self.c, co2, **k)
+        return Form(z["ph"], z["t"], z["q"], z["ts"], z["g"], self.strengths).fluxes(self.c, co2, **k)
 
 
 def rrtmg(z, co2, **k):
@@ -187,6 +185,10 @@ def part2(rows, z, R, new, today, m):
     h = lambda e: np.sqrt((cooling(e, y["ph"], y["g"]) ** 2 * dp * (p >= 50e2)).sum(1) / (dp * (p >= 50e2)).sum(1))
     lim = mean(h(et)) + 0.02
     stat(rows, "D heating below 50 hPa [added]", f"moist, mean of the columns' rms (today {lim - 0.02:.3f} + 0.02)", h(en), h(sol), np.ones(len(k), bool), mean, lim)
+    e = y["set"] == "earth"  # `earth` alone: decides nothing in the verdict, but a miss comes before ladder step 2 (plan, 10.15)
+    if e.any():
+        lim = mean(h(et)[e]) + 0.02
+        stat(rows, "D heating below 50 hPa [added]", f"earth alone: moist, mean of the columns' rms (today {lim - 0.02:.3f} + 0.02)", h(en), h(sol), e, mean, lim, own=False)
 
 
 def part3(rows, z, F, R, S, m, part="3 CO2 warming [owner]", own=True, three_ways=True):
@@ -255,7 +257,10 @@ def additions(rows, z, F, R, S, new, m):
             stat(rows, "A absorbers one by one [added]", f"earth O3 against RRTMG, effect on {q} (reference {mean(r[:, i, j]):+.2f})", (x - r)[:, i, j], no, np.ones(e.sum(), bool), mean, max(lim, 0.15 * abs(mean(r[:, i, j]))))
             stat(rows, "CH4 + N2O (missing unless given; 10.2)", f"earth, joint effect on {q} (RRTMG {mean(t[:, i, j]):+.2f})", (xt - t)[:, i, j], no, np.ones(e.sum(), bool), mean, max(1.0, 0.3 * abs(mean(t[:, i, j]))), own=False)
     x = new.fluxes(z, 0.0, h2o=0.0, n2=0.0)
-    worst = max(np.max(np.abs(x[m, 0, 0] / (SB * z["ts"][m] ** 4) - 1)), np.max(np.abs(x[m, 1])))
+    far = lambda a: max(np.max(np.abs(x[a, 0, 0] / (SB * z["ts"][a] ** 4) - 1)), np.max(np.abs(x[a, 1])))
+    worst, e = far(m), m & (z["set"] == "earth")
+    if e.any():
+        rows.add("A' nothing baked in [added]", "earth alone: all absorbers zero", far(e), 1e-9, n=e.sum(), own=False)
     rows.add("A' nothing baked in [added]", "all absorbers zero: OLR = sigma Ts^4, nothing down", worst, 1e-9, n=m.sum())
     p, dp = 0.5 * (z["ph"][:, 1:] + z["ph"][:, :-1]), np.diff(z["ph"], axis=1)
     h = lambda q: np.sqrt((cooling(q, z["ph"], z["g"]) ** 2 * dp * (p >= 50e2)).sum(1) / (dp * (p >= 50e2)).sum(1))
@@ -291,9 +296,7 @@ def moist_limit(rows, new, cols, ref):
 
 
 def high_vapour(z):
-    """Largest vapour of a column in its layers above 50 hPa [mg/kg]."""
-    p = 0.5 * (z["ph"][:, 1:] + z["ph"][:, :-1])
-    return np.where(p < 50e2, z["q"], 0.0).max(1) * 1e6
+    return largest_above(0.5 * (z["ph"][:, 1:] + z["ph"][:, :-1]), z["q"])
 
 
 def run(new, today, z, R, limit=None):
@@ -406,12 +409,19 @@ def consequence(rows, exact):
         return "NO STEP: more than a third of the columns not judged in part " + ", ".join(blind_parts(rows)) + "; back to the owner"
     if bad[dry]:
         return "NO STEP: part 4 missed in the group with up to 8 mg/kg; back to the owner"
-    if "4" not in lost:
-        return f"parts 1 to 4 met as far as run here: the verdict of section 4 applies (additions decide; {OPEN})"
-    if not any(bad[n] for n in wet):
+    if "4" in lost and not any(bad[n] for n in wet):
         return "NO STEP: part 4 missed over all columns but in no single group, a case the ruling does not name; back to the coordinator"
+    # additions do not block the step, but A, A' or D missed on the `earth` columns goes to the coordinator first
+    text = lambda r: f"{r['part'].split(' [')[0]}: {r['name']} {r['value']:+.2f} (limit {r['limit']:.2f})"
+    added = [text(r) for r in rows.r if r["own"] and r["part"].startswith(ADDED) and r["state"] != "ok"]
+    first = [text(r) for r in rows.r if r["part"].startswith(("A ", "A' ", "D ")) and r["name"].startswith("earth") and r["state"] != "ok"]
+    named = "; additions not met, named and not blocking the step: " + "; ".join(added) if added else ""
+    if first:
+        return "LADDER STEP 2 WAITS FOR THE COORDINATOR: addition not met on the `earth` columns: " + "; ".join(first) + ("; part 4 missed in wet high air" if "4" in lost else "; parts 1 to 4 met as far as run here") + named
+    if "4" not in lost:
+        return f"parts 1 to 4 met as far as run here: the step is not blocked; whether the option is offered follows section 4 ({OPEN})" + named
     unjudged = [f"{r['part'][0]}: {r['name']} {r['value']:+.2f}" for r in own if r["state"] == "cannot be judged"]
-    return 'LADDER STEP 2 ALLOWED as "not passed: part 4 missed in wet high air", off by default (missed in: ' + ", ".join(n for n in wet if bad[n]) + f" mg/kg), PROVIDED the tests that need the Rust key are met too ({OPEN})" + ("; not judged: " + "; ".join(unjudged)) * bool(unjudged)
+    return 'LADDER STEP 2 ALLOWED as "not passed: part 4 missed in wet high air", off by default (missed in: ' + ", ".join(n for n in wet if bad[n]) + f" mg/kg), PROVIDED the tests that need the Rust key are met too ({OPEN})" + ("; not judged: " + "; ".join(unjudged)) * bool(unjudged) + named
 
 
 def sha(path):
@@ -567,7 +577,7 @@ def form_nan(new, z, limit=None):
 
 
 def judge(freeze):
-    """freeze: {"files": {path: sha256}, "constants", "columns", "ref", "verdict": paths in the repository}."""
+    """freeze: {"files": {path: sha256}, "constants", "columns", "ref", "verdict": paths in the repository, "first": the first lines of the verdict}."""
     fr, root = json.load(open(freeze)), HERE.parent
     out = root / fr["verdict"]
     if out.exists():
@@ -578,9 +588,13 @@ def judge(freeze):
     seen, faults = census(d, ref)
     if faults:
         sys.exit("NOT STARTED, no scheme compared: reference columns not complete\n  " + "\n  ".join(faults))
-    c = json.load(open(root / fr["constants"]))["constants"]
+    if not fr.get("first") or not all(isinstance(x, str) and x.strip() for x in fr["first"]):
+        sys.exit("NOT STARTED: the freeze file has no first lines for the verdict")
+    c, strengths = constants(root / fr["constants"])
+    if f"tools/{strengths}" not in fr["files"]:
+        sys.exit(f"NOT STARTED: not as frozen:\n  tools/{strengths} (not in the freeze file)")
     z, R = join([load(d / f"{s}.npz", ref / s, s) for s in ("held", "earth")])
-    lim, new = load(d / "limit.npz", ref / "limit", "limit")[0], New(c)
+    lim, new = load(d / "limit.npz", ref / "limit", "limit")[0], New(dict(zip(NAMES, c)), strengths)
     if faults := preflight(z):
         sys.exit("NOT STARTED, no scheme compared: outside codes do not answer\n  " + "\n  ".join(faults))
     with open(out, "x") as f:
@@ -588,7 +602,7 @@ def judge(freeze):
     try:
         exact = None
         try:
-            exact_tests(np.array([c[n] for n in NAMES]))
+            exact_tests(c, strengths)
         except AssertionError as x:
             exact = message(x)
         inside, outside = form_nan(new, z, lim)
@@ -596,7 +610,7 @@ def judge(freeze):
             exact = "; ".join([exact] * (exact is not None) + [f"NaN from the form in {len(inside)} columns: " + ", ".join(inside)])
         rows = run(new, Today(), z, R, (d / "limit.npz", ref))
         v = verdict(rows, exact)
-        lines = [v[0], v[1], "WHAT FOLLOWS (fixed before): " + consequence(rows, exact), "", *v[2:], *[f"  NaN from the form outside the judged range: {', '.join(outside)}"] * bool(outside), "",
+        lines = [*fr["first"], v[1], "WHAT FOLLOWS (fixed before): " + consequence(rows, exact), "", *v[2:], *[f"  NaN from the form outside the judged range: {', '.join(outside)}"] * bool(outside), "",
                  "Columns (all complete, none left out for a missing number):", *("  " + x for x in seen), "", *rows.lines(), "", "Frozen files (sha256):", *(f"  {h}  {f}" for f, h in fr["files"].items())]
     except Exception:
         out.write_text("BROKE OFF, NO NUMBER WAS SHOWN. A new start needs the coordinator's word: this file is then renamed, not deleted.\n\n" + traceback.format_exc())
@@ -711,6 +725,14 @@ def small_tests():
     r = table("4", (wet,))
     r.add("1 dry air", "z", 1, 2, ref_error=3, n=5, cols=np.arange(5) >= 0)
     assert loaded_unlisted() == [], loaded_unlisted()
+    r = table("4", (wet,))
+    r.add("E doublings", "moist tropical", 9, 2, n=1), r.add("D heating", "moist", 9, 2, n=1), r.add("CH4 + N2O", "earth, joint", 9, 2, n=1, own=False), r.add("A absorbers", "held CO2", 9, 2, n=1)
+    assert consequence(r, None).startswith("LADDER STEP 2 ALLOWED") and "not blocking the step: E doublings: moist tropical +9.00" in consequence(r, None)
+    for part, own in (("A absorbers", True), ("A' nothing", False), ("D heating", False)):
+        for miss, value, want in (("4", 9, "LADDER STEP 2 WAITS"), ("", np.nan, "LADDER STEP 2 WAITS"), ("3", 9, "NO STEP")):
+            r = table(miss, (wet,) if miss == "4" else ())
+            r.add(part, "earth x", value, 2, n=1, own=own)
+            assert consequence(r, None).startswith(want), (part, miss, consequence(r, None))
     both = table("4", (wet,), True)
     assert consequence(both, "NaN").startswith("NO STEP: exact test missed; and 1 rows") and "PROVIDED" in consequence(table("4", (wet,)), None)
     assert consequence(r, None).startswith("NO STEP: more than a third") and "NOT JUDGED" in verdict(r, None)[1]
@@ -813,7 +835,7 @@ def selftest(quick=""):
         ("moist limit: OLR rises 0.7 per K more", zero, 0.7, {"F"}, "")]
     if quick:
         cases = [c for c in cases if c[0].startswith("cooling")]
-    step = {"cooling + 0.7 above 50 hPa": "NO STEP: part 4 missed in the group", "cooling + 3 above 50 hPa where vapour > 8 mg/kg": "LADDER STEP 2 ALLOWED"}
+    step = {"cooling + 0.7 above 50 hPa": "NO STEP: part 4 missed in the group", "cooling + 3 above 50 hPa where vapour > 8 mg/kg": "LADDER STEP 2 WAITS"}
     for name, f, slope, want, word in cases:
         rows, got = misses(f, slope, 0.01 * (name == "something baked in"))
         parts = {a for a, _ in got}

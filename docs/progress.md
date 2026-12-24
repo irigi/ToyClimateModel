@@ -11821,6 +11821,16 @@ The cause is that we give vapour only one "shade" per colour range, and thin air
 
 *In plain words.* The exam is ready but not opened: formula, questions and marking tool are sealed with a checksum. We wrote down beforehand what each result will mean, and that we expect one part to fail where the high air is very wet.
 
+**Seventh part, 2026-12-24, 21:00: no judging; first one more class for the strongest vapour lines — plan and gate written, nothing computed.** Plan, 10.18.
+
+- **Owner, 20:55, in person:** "Tell the orchestrator to improve the vapour first." The freeze of the sixth part (345a810) is kept as a record and **not used**. `held` and `earth` stay unopened.
+- **The change (the fourth of the form after errors were seen on the practice columns, and the last):** in six intervals without any CO₂ strength, the strongest share of the vapour spectrum gets a strength of its own, tabulated in pressure and temperature like CO₂. 42 terms. The share comes from spectra alone.
+- **Gate on the practice columns:** part 4 for all columns and in each vapour group, the CO₂ gate, parts 1 to 3, the exact tests. At most two fit rounds. If it is missed: no further change, the better round is judged.
+- **Expected:** met up to 8 mg/kg, about even from 8 to 120, probably missed above 120 mg/kg (5 columns, reference cooling 11 K/day, limit 0.5).
+- No default, criterion, SPEC.md or `docs/tuning.md` change.
+
+*In plain words.* Before the exam we may improve one thing: water vapour gets a second, very dark shade for its strongest lines, so that thin wet air can cool as it should. How dark it is comes from laboratory data, not from fitting. We wrote down first what must come out.
+
 ## Open questions for the owner
 
 **For the owner's decision of 26 December (coordinator, 2026-12-24; nothing of it is started):**
@@ -11866,6 +11876,7 @@ Latest ruling each; history in [open-questions.md](progress/open-questions.md), 
      **Decided 2026-12-24 (owner, entry "(46)"): (3), one last attempt.** Done the same day: the gate is met with 36 terms (plan, 10.12). Fit round 1 waits for the coordinator.
 243d. **Longwave repair: the vapour part cannot cool wet air above 50 hPa. Judge as it is, or change the form first?** (coordinator, and the owner: it touches part 4 of the owner's rule and "3 rounds, one judging, no fallback"; plan, 10.14.) (1) Judge now; part 4 will probably be recorded as missed. (2) **Proposed:** before `held` is looked at, give vapour a second, computed strength for its strong line centres in the vapour intervals, from the line data as for CO₂, with its own gate on `fit` columns; more terms and cost, and new fit rounds. (3) State a range (little vapour above 50 hPa); this weakens the owner's rule. Nothing is started.
      Also for the coordinator: may "dry, down, mean" (limit 3, reference error 5 W m⁻²) be listed as "cannot be judged" without changing the verdict of part 1?
+     **Decided 2026-12-24, 20:55, by the owner in person: improve the vapour first (path B; plan, 10.18).** This replaces the decision of the next line.
      **Decided 2026-12-24 (coordinator, on the advisor's answer, which the owner lets stand for their own): path A, (1).** "Dry, down, mean" is not judged and is named with its value. What follows each result: plan, 10.15.
 243b. **Radiation less often than every step?** (a numerical question of its own, not part of the repair.) The key `interval` exists. It would pay for the dearer longwave, but the error for the daily cycle and for fast-turning planets has to be measured first. No proposal yet.
      **2026-12-24 (coordinator):** a line of its own, later.

@@ -1,10 +1,11 @@
 {
+ "status": "NOT USED. Path A was withdrawn on 2026-12-24, 20:55 (owner: improve the vapour first); kept as a record. held and earth were never opened for it. See docs/plans/lw-dry-repair.md, 10.18.",
  "note": "docs/plans/lw-dry-repair.md, 10.15; written before held and earth were compared with the form. Folders: sha256 of the lines 'name sha256' of their *.npz, sorted",
  "tools_commit": "8cd80e11e09aaeaede2dc3ff70564e359e87fe4e",
  "constants": "tools/lw_fewband_round3.json",
  "columns": "out/lwfix/columns",
  "ref": "out/lwfix/ref",
- "verdict": "out/lwfix/verdict.txt",
+ "verdict": "not to be written",
  "files": {
   "tools/lw_judge.py": "2566b0176a238f7975fedc334aedf312d0802ac590d095b498363a3dcfc83437",
   "tools/lw_fewband.py": "6c7d682124a0c011af7a0786e97e1aff04afd8357255c7f8964ccd6c167e04c9",

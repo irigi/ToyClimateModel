@@ -1,12 +1,13 @@
 """Rehearsal of the whole `judge` of lw_judge.py on practice columns, in a temporary folder: does it start, finish, write its file once and refuse a second run?
 
-    .rrtmg/bin/python tools/lw_judge_rehearsal.py
+    .rrtmg/bin/python tools/lw_judge_rehearsal.py [CONSTANTS.json]
 
 `earth` = the 40 `fit` columns with all variants; `held` = the same ones, their 1, 3 and 10 % CO2 variants copied from 3200 ppm (the 10 % numbers mean nothing).
 The real `held` and `earth` are not opened. Its verdict is not a verdict on the repair."""
 import json, pathlib, shutil, subprocess, sys, tempfile
 import numpy as np
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
+from lw_fewband import constants
 from lw_judge import needed, sha
 
 root = pathlib.Path(__file__).resolve().parent.parent
@@ -24,8 +25,8 @@ for s in ("held", "earth"):
         np.savez(d / "ref" / s / f"{i}.npz", **x)
 shutil.copy(root / "out/lwfix/columns/limit.npz", d)
 shutil.copytree(root / "out/lwfix/ref/limit", d / "ref/limit")
-fr = dict(constants="tools/lw_fewband_round3.json", columns=str(d), ref=str(d / "ref"), verdict=str(d / "verdict.txt"), files={})
-fr["files"] = {f: sha(root / f) for f in needed(fr)}
+fr = dict(constants=sys.argv[1] if len(sys.argv) > 1 else "tools/lw_fewband_round3.json", columns=str(d), ref=str(d / "ref"), verdict=str(d / "verdict.txt"), first=["REHEARSAL, no verdict"], files={})
+fr["files"] = {f: sha(root / f) for f in [*needed(fr), "tools/" + constants(root / fr["constants"])[1]]}
 (d / "freeze.json").write_text(json.dumps(fr))
 run = lambda: subprocess.run([sys.executable, str(root / "tools/lw_judge.py"), "judge", str(d / "freeze.json")], capture_output=True, text=True)
 a = run()
