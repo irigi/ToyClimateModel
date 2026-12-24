@@ -237,6 +237,10 @@ struct Night {
     air: f64,
     /// Largest shortfall of the skin below the temperature of radiation and ground heat \[K\].
     below: f64,
+    /// The same with the evaporation and the heat exchanged with the air added (printed only:
+    /// the cause of the misses, no test), and `below` over the last 5 days.
+    below_all: f64,
+    below_late: f64,
     /// Mean |second difference| of the skin over the last 5 days \[K\].
     flutter: f64,
     /// Heat drawn from the air, mean of the 10 days \[W m⁻²\].
@@ -248,6 +252,8 @@ fn ten_days(s: &mut Scm, name: &str) -> Night {
     let (lw, h) = (s.diag_index("rlds").unwrap(), s.diag_index("shf").unwrap());
     let mut skin = Vec::with_capacity(n);
     let (mut below, mut drawn, mut air) = (f64::NEG_INFINITY, 0.0, 0.0);
+    let (mut below_all, mut below_late) = (f64::NEG_INFINITY, f64::NEG_INFINITY);
+    let le = s.diag_index("lhf").unwrap();
     for i in 0..n {
         let r = s.step();
         assert!(
@@ -260,6 +266,11 @@ fn ten_days(s: &mut Scm, name: &str) -> Night {
         let t = &s.sfc.tiles[0];
         let floor = ((r.diag[lw] - t.ground).max(0.0) / STEFAN_BOLTZMANN).powf(0.25);
         below = below.max(floor - t.ts_new);
+        let all = r.diag[lw] - t.ground - r.diag[h] - r.diag[le] - t.fusion * t.evap;
+        below_all = below_all.max((all.max(0.0) / STEFAN_BOLTZMANN).powf(0.25) - t.ts_new);
+        if i >= n / 2 {
+            below_late = below_late.max(floor - t.ts_new);
+        }
         drawn -= r.diag[h] / n as f64;
         skin.push(t.ts_new);
         if i >= n / 2 {
@@ -276,6 +287,8 @@ fn ten_days(s: &mut Scm, name: &str) -> Night {
         skin: late.iter().sum::<f64>() / late.len() as f64,
         air,
         below,
+        below_all,
+        below_late,
         flutter,
         drawn,
     }
@@ -300,6 +313,11 @@ fn cold_night_on_deep_snow() {
                  {:.2} ({:.2}) W/m2",
                 on.skin, off.skin, on.air, off.air, on.below, off.below, on.flutter, off.flutter,
                 half.0, half.1, on.drawn, off.drawn
+            );
+            eprintln!(
+                "F {t} K, {u:4.1} m/s: below the rule's floor {:+.3} ({:+.3}) K, last 5 days {:+.3} \
+                 ({:+.3}); below the floor with evaporation and air {:+.4} ({:+.4}) K",
+                on.below, off.below, on.below_late, off.below_late, on.below_all, off.below_all
             );
             for (test, bad) in [
                 ("C1", on.below > 0.5),

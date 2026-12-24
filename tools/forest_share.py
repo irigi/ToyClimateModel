@@ -3,7 +3,7 @@
 model's T42 cells; reads the map as tools/bare_ground_share.py does. For docs/plans/snow-roughness.md, and the tree maps for
 `[surface.land] forest` (docs/plans/snow-smooth-option.md, section 2). The recipe is here, the maps are not committed.
 
-    python3 -I tools/forest_share.py MAP.tif OUT.npz [--maps reference/derived]      (needs numpy; three processes)
+    .venv/bin/python -I tools/forest_share.py MAP.tif OUT.npz [--maps reference/derived]      (needs numpy; three processes)
 
 MAP.tif: https://zenodo.org/records/3939050, PROBAV_LC100_global_v3.0.1_2019-nrt_Discrete-Classification-map_EPSG-4326.tif,
 md5 6898fbe3fb46a1110cd65e3a81ed7624 (1.7 GB). Buchhorn et al. (2020), doi:10.5281/zenodo.3939050, CC BY 4.0: name the source with any copy.

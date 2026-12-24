@@ -121,7 +121,7 @@ Does the surface run away in very stable air? `tools/snow_cold_night.py`: air he
 | A2 | pass: largest relative error 2e-16 |
 | A3 | printed: model over IFS at the quartiles of Ri, C_D / C_H: ice sheets 1.02 / 0.98, 1.12 / 1.07, 0.84 / 0.94; open snow 1.00 / 0.97, 1.08 / 1.03, 0.97 / 1.01 |
 | A4 | printed: steepest change at 10.8 / 11.3 / 12.3 m s⁻¹ with 100 mm and 0.5 higher with 1 mm (start 220 / 250 / 270 K), 0.3–1.0 K per 0.5 m s⁻¹; van de Wiel 2012 at the same height 5.6 / 6.9 / 7.8 and 8.2 / 9.9 / 11.1; Dome C 3.5–9.6. In this column the air cools with the snow, so the snow never comes loose sharply; the table says little about the threshold |
-| B1 | columns pass: absent key, `"land"` and the code before the key give the same bits on all five surfaces over 30 days. **`scripts/regress` not run** (stopped at the miss) |
+| B1 | columns pass: absent key, `"land"` and the code before the key give the same bits on all five surfaces over 30 days. `scripts/regress --against bb51e50` (the code before the key), six T21 cases, 1 and 2 threads: every file identical |
 | B2 | no snow, all trees (map, scheme), sea alone, ice alone: pass. **Mixed cell: miss.** With snowy land beside them, water and ice get the same roughness as before, but their temperature moves in the first step (water 6e-6 K, ice −0.019 K): the tiles share the lowest layer of air, solved together |
 | B3, B5 | pass |
 | B4 | pass: at most 6e-9 W m⁻² and 2e-17 kg m⁻² s⁻¹; 0.1, 1, 10 bar; the last snow going, snowfall. The scene for the last snow was mended twice (at first the snow grew instead of going); no limit was touched |
@@ -134,6 +134,30 @@ Does the surface run away in very stable air? `tools/snow_cold_night.py`: air he
 **Why C1 misses.** The floor of the rule knows longwave and heat from the ground only. The snow also loses heat by evaporation and, when the air above has become colder than the snow, to the air. With both added the shortfall is 0.001 K or less at the worst step of each run
 looked at (six cases, three time steps, 1 and 100 mm). So the snow does not run away; the floor was written incompletely. A second weakness: with shorter steps the first minutes over 270 K snow lie further below (3.4 K with 1 mm, 8.1 K with 100 mm at 12 m s⁻¹ and 60 s), by evaporation.
 **The rule is not rewritten here, after the result:** that is for the coordinator and the owner. The two tests stay red on the branch.
+
+**All 15 runs of C1** (information on the cause, asked for by the coordinator, no test). Largest amount by which the skin lies below the floor, K; bold = above the limit of 0.5:
+
+| start K | wind | rule's floor, 1 mm | 100 mm | last 5 days, 1 mm | 100 mm | with evaporation and air, 1 mm | 100 mm |
+|---|---|---|---|---|---|---|---|
+| 220 | 1 | +0.413 | **+0.565** | +0.413 | +0.565 | 0.0000 | 0.0000 |
+| 220 | 3 | +0.469 | +0.453 | +0.469 | +0.453 | 0.0000 | 0.0000 |
+| 220 | 5 | +0.270 | +0.251 | +0.270 | +0.251 | 0.0000 | 0.0000 |
+| 220 | 8 | −0.395 | −0.714 | −0.395 | −0.714 | 0.0000 | 0.0000 |
+| 220 | 12 | −1.476 | −2.409 | −1.476 | −2.409 | 0.0000 | 0.0000 |
+| 250 | 1 | **+0.644** | **+0.886** | +0.644 | +0.886 | 0.0000 | 0.0000 |
+| 250 | 3 | **+0.537** | **+0.775** | +0.537 | +0.775 | 0.0000 | 0.0000 |
+| 250 | 5 | **+0.779** | **+0.908** | +0.779 | +0.908 | 0.0000 | 0.0000 |
+| 250 | 8 | +0.451 | +0.396 | +0.451 | +0.396 | 0.0000 | 0.0000 |
+| 250 | 12 | −0.245 | −0.670 | −0.245 | −0.670 | 0.0000 | 0.0000 |
+| 270 | 1 | **+0.527** | **+0.784** | +0.527 | +0.784 | 0.0000 | 0.0000 |
+| 270 | 3 | **+0.549** | **+0.619** | +0.549 | +0.619 | 0.0000 | 0.0000 |
+| 270 | 5 | **+0.674** | **+0.838** | +0.674 | +0.838 | 0.0000 | 0.0000 |
+| 270 | 8 | **+0.550** | **+1.028** | +0.418 | +0.432 | 0.0000 | 0.0000 |
+| 270 | 12 | **+0.711** | **+1.135** | −0.156 | −0.353 | 0.0000 | 0.0000 |
+
+The last two columns are zero **by construction**: with all terms the floor is the model's own balance at the surface. They show that evaporation and air explain the whole shortfall, and that nothing else is lost; they do not show that the exchange is right.
+
+**Ruled 2026-12-24 (coordinator):** neither C1 nor B2 is reworded by the coordinator or this session; that is the owner's alone. The verdict stays "not passed", both tests stay red.
 
 **Reviewed** (`/code-review` medium): no fault in the model code; three in the station tool, mended before any measured mean was computed. One more was found by its numbers: without a skin temperature the Summit file holds formula values above 1000 W m⁻²; these hours are left out (heat 12.5 → 17.7 W m⁻²).
 
@@ -153,6 +177,22 @@ From the saved air of **the step the option is set on, so after the radiation st
 **Added rows, ice sheets apart:** sensible heat, skin and 2 m temperature, 10 m wind over Greenland, Antarctica and open land north of 50° N, by month. The sheet has none for them. They are to be entered in `earth-ladder.md` before the step starts, by the coordinator.
 **How it is read:** r = real change / prediction, for the sensible heat over Antarctica, Greenland and open land north of 50° N, with the classes of section 4 of the ladder. **Expected: r below 1,** because the air above cools less, warms, and gives part of the heat back; a guess, no limit.
 Two land years do not bring the deep snow into balance; that is recorded.
+
+**Trial on the gate year, not the prediction** (2026-12-24; the tool with the map a run would read): it works, and (b) gives the numbers of the reading. Skin answering, W m⁻² sensible / latent, K:
+
+| | logarithms (the option) | mean of the coefficients | burial by depth |
+|---|---|---|---|
+| Greenland | +14.9 / −2.4, −3.18 | +14.7 / −2.4, −3.15 | +12.0 / −2.0, −2.58 |
+| Antarctica | +15.8 / −1.8, −4.26 | +15.5 / −1.8, −4.16 | +10.2 / −1.7, −2.47 |
+| open land north of 50° N | +4.6 / −2.4, −0.43 | +3.8 / −2.1, −0.35 | +1.0 / −0.6, −0.08 |
+| forest cells north of 50° N | +1.9 / −1.1, −0.13 | +1.1 / −0.7, −0.07 | +0.3 / −0.2, −0.02 |
+| all land | +2.6 / −0.7, −0.52 | +2.3 / −0.6, −0.49 | +1.3 / −0.3, −0.28 |
+
+- **Forest cells do change:** they hold 23 % of ground without trees in the mean, and that part gets smooth. The draft row of section 4b said 0; corrected.
+- The way of mixing hardly matters on the ice sheets, and by a fifth on open land. Burial by depth takes away a third in Antarctica and three quarters on open land, mostly because it takes 100 mm for the ice's own roughness.
+- *Limits as in the reading:* 74 snapshots, air held; the first closure is met for Greenland only, the second (snow only) for all six regions.
+
+**Tree maps made** (not committed; `out/snow-smooth/maps/t21` and `t42`): the T42 counts equal those of the reading. sha256: T21 f6b95640…, T42 7f39cc49….
 
 ## 4a. Station reading, Summit and South Pole, dark hours (fixed on 2026-12-24, before any of the measured means was computed)
 **Dark** = sun at or below the horizon: zenith ≥ 90° in the measurements, sunlight at the top = 0 in the model. Measured years 2011, 2012, 2013. Hourly or half-hourly values → month means (a month of a year counts with at least 40 % of its dark hours) →
@@ -194,7 +234,7 @@ air and is no verdict against the measured roughness of snow. 100 mm may have do
 > 3. 10 m wind and stress over Greenland and Antarctica.
 > 4. Snow on the ground in kg m⁻² and cover, north of 50° N, by month; date of the snow's end.
 > 5. Summit and South Pole, dark hours: section 4a of `snow-smooth-option.md`.
-> At step 4 only: r = change / prediction for the sensible heat of the first three areas; the prediction with the mean of the coefficients and with burial by depth beside it. For the forest: predicted 0.
+> At step 4 only: r = change / prediction for the sensible heat of the first three areas; the prediction with the mean of the coefficients and with burial by depth beside it. For cells with forest: small, from their ground without trees (trial on the gate year: +1.9 W m⁻²), not 0.
 
 ## 5. Draft for SPEC.md §9.4.2 (not entered; goes to the owner with the result of the tests)
 The line "Roughness: ocean Charnock, …" stays. After the option for open water, a new item:
