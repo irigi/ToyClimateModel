@@ -11912,6 +11912,27 @@ Branch `sea-heat-roughness`, PR #161. By its own rule ("any one fails: fail") th
 
 **Corrections to entries 28 and 31 after the same review:** the soil rule has a "fail" clause as well; with D0 missed it reads "undecided" by the worker and the coordinator, and either way it is not passed. Standard errors of D1–D3: 0.07, 0.07, 0.10. **Open with the owner now:** 241 (ladder or single), 251 and the longwave option line (SPEC.md), 253 (lysimeter authors), 254c (soil), 262 (#65), 264 (E4n in the tuning's score).
 
+## 2026-12-24 (34) — Owner's decisions: the ladder starts with the sea; the longwave option goes into SPEC.md; soil closed; #65 waits (coordinator; branch `coord-rulings-2026-12-24`)
+
+**The owner's words:**
+> Yes to all four, with these additions:
+>
+> 1. Ladder: yes. Do not wait for the heat-radiation formula; run the sea year now against the frozen Earth, and keep the rule that each step is compared with the step before it. Record that the order of the steps changed and why.
+>
+> 2. Heat-radiation formula in the project plan as an option, switched off: yes. Put its stated limits into the same text: the vapour description it was fitted to, no oxygen absorption, CO2 warming above about 1.1 bar reported but not tested, and its cost per step once measured on a quiet machine.
+>
+> 3. Wet land: yes, off, recorded as not passed, no Earth year. Say in the record that the control test could not have been met by any scheme. Leave the scheme's code on its branch; merge only the plan with its results, the measurement tool and the diagnosis. Put the bare-ground roughness on the list of limitations with its own question number and do the cheap reading.
+>
+> 4. #65 waits until the heat-radiation repair is finished: yes.
+>
+> Also: keep the missing heat from the sea in light winds open as its own item, and tell me when the sea year is in how the real drop in rain compares with the predicted 7 to 8 %.
+
+- **Closed:** 241 (a ladder), 251 (no option line for the soil in SPEC.md; the scheme does not come to main), 254c (a), 262 (a). **243** may be built: the option line for SPEC.md §9.4.1 with the four stated limits is approved.
+- **Order of the steps changed:** sea first, then heat radiation, then the rain forms; before: radiation, sea, land, rain. Reason: the sea option is ready, the radiation is not fitted yet, and the owner does not want the ladder to wait. The land step is dropped because the soil repair did not pass. Order, runs and reading sheet: [earth-ladder.md](plans/earth-ladder.md), written before the first run.
+- **Soil, on the control test:** no scheme that lets wet ground evaporate at the potential rate could have met D0, because the lysimeters' surface was at 0.63 of that rate on the first day.
+- **Question 249, open as its own item:** the missing heat from the sea in light wind and unstable air. Today's law gives 25–40 % less than three published laws at 2–3 m/s, mostly from Louis' function; the sea option removes only part of it.
+- **Question 265:** the roughness of bare ground, limitation; reading under way.
+
 ## Open questions for the owner
 
 **Decided by the owner on 2026-12-24 (entry "2026-12-24 (24)"): option (a); 237, 238, 239 yes; 149 a better limit yes. Open: 241, the second judgment of #65, and later the switching on and the tuning.** The list as it was put to the owner:
