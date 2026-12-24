@@ -11740,6 +11740,20 @@ Code review of the combined branch `p7-measurements-1224` found two errors in th
 
 **Merge order, 2026-12-24 (coordinator):** #157 (`p7-measurements-1224`, head 099ac38): records, figures, cases and tools of the night's three measurements; no model code, default, criterion, SPEC.md or `docs/tuning.md`; all headings and questions of the three branches and main found again; GitHub's checks green. Merge commit, branch kept.
 
+## 2026-12-24 (sea-heat-roughness) — A roughness of its own for heat and vapour over open water: proposal and pass rule (branch `sea-heat-roughness`, worktree `tcm-wt-maps`; stage 1, line 2; stops at the checkpoint)
+
+Plan, pass rule and the SPEC.md draft: `docs/plans/sea-heat-roughness.md`. Tool: `tools/sea_heat_roughness_refs.py` (published formulas and the present law only). **Nothing built, no run, SPEC.md not edited, no default touched.**
+
+- **Proposed, as an option, off:** z₀h = 0.40 ν/u*, z₀q = 0.62 ν/u* (IFS Documentation Cy41r2, eq. 3.26, after Brutsaert 1982): the thickness of the still film of air on the water. ν from the model's own air (temperature, density), with a planet key for the viscosity of other gases, default air.
+- **Why this one:** it has no number with a unit. COARE 3.0/3.5 and CAM 3.0 hold lengths in metres, so they are Earth's. Two other forms without units exist; one is about 9 % off below 10 m/s, the other (Fairall et al. 2003, eq. 35) follows the ship data better inside its range but collapses beyond it (30 m/s, or dense air).
+- **Measured offline, neutral, vapour, against COARE 3.0:** present law 18 % rms off at 1–10 m/s and 53 % at 11–20 m/s; proposed form 3.2 % and 6.5 %. In stratified air the present law lies 0.27 (stable) and 0.23 (unstable) in ln outside the three published laws; the proposed form was **not** computed there, so that part of the rule is blind. The neutral part is not.
+- **Expected, not measured:** exchange at 30 m/s about half of today's; weaker storms; 2 m values over the sea change even for the same air. What Earth does with it is not known.
+- **Against it:** ECMWF replaced this form in 2024 (Cy49r1) by one with waves and a tuning coefficient.
+- **Seen, not changed, no coding error:** the momentum floor 1.5e-5 m is an Earth length (question 248); in light wind and unstable air the present law gives 25–40 % less heat than all three published laws, mostly from the Louis function, which this repair does not touch (question 249).
+- Not opened: Brutsaert (1975, 1982), Zeng et al. (1998), Edson et al. (2013), DeCosmo et al. (1996; abstract only), Louis (1979).
+
+**In plain words.** The model lets high waves carry heat as well as they carry the push of the wind. Really a thin still film of air on the water slows the heat down. The new rule uses that film; it holds in thin and dense air alike. Up to 20 m/s it comes close to what ships measured. It stays switched off, and nothing is built until the rule is accepted.
+
 ## Open questions for the owner
 
 **For the owner's decision of 26 December (coordinator, 2026-12-24; nothing of it is started):**
@@ -11751,6 +11765,10 @@ Code review of the combined branch `p7-measurements-1224` found two errors in th
 
 Latest ruling each; history in [open-questions.md](progress/open-questions.md), closed ones in
 [closed-questions.md](progress/closed-questions.md).
+
+247. **The form and its pass rule** (for the coordinator; entry "2026-12-24 (sea-heat-roughness)"). Is the smooth-surface form accepted, and the rule of `docs/plans/sea-heat-roughness.md` section 4? *Recommended:* yes. To decide with open eyes: a limit of 5 % on every single wind would be missed at 3 m/s (−5.1 %), so the rule uses the paper's own statistic (rms); this was known when it was written.
+248. **The least roughness for the wind's push, 1.5e-5 m, is an Earth length** (for the owner, not urgent). Sources use 0.11 ν/u*, ten times more at 0.1 bar. It changes momentum, which this repair must not. *Recommended:* record it; no change now.
+249. **Too little heat in light wind and unstable air** (for the coordinator). The Louis function, not the roughness, is the larger part. *Recommended:* record it as a limit of this repair; no second repair in this line.
 
 233. **Which short runs of the night measurement are still wanted?** (for the coordinator; entry "2026-12-23 (14)".) R1 (GABLS1) cannot be run with existing keys: may a key that prescribes a falling ground temperature in the single-column mode be added, off by default, although it is more than output?
      **Ruled 2026-12-23 (coordinator): R2 and R3 yes, R1 and R4 no** (entry "2026-12-23 (15)"). **Both run on 2026-12-24:** R3 undecided (R 0.59 [0.21, 0.97] on the night side), entry "2026-12-24".
