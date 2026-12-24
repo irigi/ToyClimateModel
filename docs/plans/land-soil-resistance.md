@@ -178,8 +178,8 @@ about 2 h 20 min on 4 threads.
 The form and the rule of 932194c are accepted. C2 stays as it is. Added:
 
 - **C4, vapour path alone** (counts like C1–C3). Skin held at 25 °C, air at 25 °C and 50 % humidity, m = 0, 100 mm below, bare share 1.
-  (i) Evaporation within **2 %** of ρ(q_s − q_a)/(r + 1/(C_H|V|)), r worked out by hand from the CLM5 equations: 487.5, 4875 and 48 750 s/m at 0.1, 1 and
-  10 bar; at 1 bar that is 0.20 mm/day. (ii) All of it comes from the water below, m stays 0, the total is closed as in B.
+  (i) Evaporation within **2 %** of ρ(q_s − q_a)/(r + 1/(C_H|V|)), r worked out by hand from the CLM5 equations: 483, 4835 and 48 350 s/m at 0.1, 1 and
+  10 bar; at 1 bar that is 0.21 mm/day. (ii) All of it comes from the water below, m stays 0, the total is closed as in B.
   The Bushland events are also run with the vapour path alone and with the liquid path alone; **printed, not judged.**
 - **Downward longwave for D: named now, not changed whatever D0 does.** The lysimeter data sets (…/1526333, …/1528684, …/1528074) hold measured downward longwave
   for parts of the windows: 2 % of the time in 2011, 22 % in 2016, 5 % in 2019, none in 2009. A 15-minute value between 100 and 600 W m⁻² is used where
