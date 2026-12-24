@@ -11958,6 +11958,10 @@ Branch `cloud-brightness`, 8ad72d4, PR #162, question 263, limits first (ff647d0
 
 **Added the same day, after the advisor read the plan in full:** questions 270–272, ruled: build and columns go ahead, off by default, no 3-D run yet. Changes to the plan, before any code: shares per absorption term; the exact Planck difference for the ground; N = 1 and "key absent" bitwise as today; a spectral row for false oscillations at the periods N dt and 2 N dt (ratio at most 1.5), because the first rows would have averaged them out; **energy, global fluxes, both oscillation rows, land's daily maximum and minimum and the locked world's terminator and day/night rows must be judgeable for a pass**; all columns, the locked world and one Earth are repeated if the new longwave comes. The SPEC.md line is the owner's, after a pass. `cre_split` stays on in every step of the ladder. #161 is merged (847eb37).
 
+## 2026-12-24 (38) — The sea year starts (ladder step 1) (coordinator; branch `coord-rulings-2026-12-24`)
+
+Go given after checking case, checksums, start script and code identity with main; the bitwise test with the key off is the worker's report. Sheet completed before the start ([earth-ladder.md](plans/earth-ladder.md), section 2). Folder `tcm-wt-maps/out/ladder/sea/years`, 4 threads, one run, limit raised from 9 h to 14 h before the start because the smoke test on a busy machine pointed to 7.8 h. The other lines together stay at 10 threads or fewer.
+
 ## Open questions for the owner
 
 **Decided by the owner on 2026-12-24 (entry "2026-12-24 (24)"): option (a); 237, 238, 239 yes; 149 a better limit yes. Open: 241, the second judgment of #65, and later the switching on and the tuning.** The list as it was put to the owner:

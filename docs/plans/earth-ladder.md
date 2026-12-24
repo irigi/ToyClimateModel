@@ -24,6 +24,12 @@ bitwise (short run or `scripts/regress`). No second run and no other choice afte
 not known". (Two single years of the same climate differ by more than such a range in about one row of ten.) So: beyond one range **"marginal"**, beyond two ranges **a finding**. A row predicted
 beforehand (section 4) is a finding beyond one range already. The land's soil water and snow have had one year to settle, not equilibrium. The range of each row is computed and committed before the run ends. Step 0 is itself year 7 of the same model.
 
+**Step 1, entered before the start (2026-12-24):** binary from commit 2f0b206c6131 (model code identical to main 847eb37), sha256 7762c585cbe85353f8472ddbe8cae5781e60106a7c47842548a7638ff1e6c133. Key off: three days
+bitwise equal to the control's binary in every array, table and restart. Case `cases/bench/ladder/gate_sea_t42.toml` (branch `ladder-sea`, ab4b436): the control's case but for the key, the length and the two windows on year 8.
+Script `tools/ladder_sheet.py`, ranges `docs/plans/earth-ladder-ranges.json`, both committed there before the start. Time limit 14 h (estimate 4.7 to 7.8 h).
+**Rows without a known range** (surface heat split, net heat into the sea, stations, 10 m state, storms: single years never saved them): the change is given beside the difference of the two equal years the script prints, as
+information; the words "marginal" and "finding" are not used for them, except that the predicted rows of section 4 are read by r.
+
 ## 3. Reading sheet, the same at every step
 **A. Must hold (a miss stops the ladder):** exit 0; no abort, no non-finite value; energy closure of the air ≤ 0.5 W m⁻² and water closure as in the P5
 gate; humidity fixer ≤ 1 % per day; grid-point storm index as in the P5 gate; spectral and vertical Courant numbers < 1.
@@ -62,7 +68,9 @@ If |ΔP| is within the range of years 2–6: "no change beyond the year-to-year 
 **Net heat into the sea, the same r:** latent −12.3 and sensible +0.5 give **+11.8 W m⁻² over the open sea, +6.6 as a mean over the globe** (open sea is 0.559 of it), coastal water left out. This is the most
 consequential number of the step: on a prescribed sea surface the heat only shows in the budget; **a coupled Earth with this option would warm until it is paid back, so the option could not be switched on there without a new tuning.**
 
-**What explains r,** over the open sea: the change of evaporation at the old air (the prediction) and the part from the changed air, split into 10 m humidity, air–sea temperature difference and 10 m wind, by putting the new air's terms one by one into the new law.
+r for the net heat mixes two things: the prediction holds latent and sensible heat only, the real change also the radiation that changed clouds and air alter. The parts (latent, sensible, shortwave, longwave) are given beside it.
+
+**What explains r,** over the open sea: the change of evaporation at the old air (the prediction) and the part from the changed air, split into 10 m humidity, air–sea temperature difference and 10 m wind, by putting the new air's terms one by one into the new law. It is done at the lowest level (about 60 m), not at 10 m, from monthly mean differences; what is left over is shown as "rest". A loss of rain alone does not show the cause: the first rain form gave −0.27 mm/day too.
 **Water:** change of global rain against change of global evaporation, sea and land apart.
 **Warmth (row C2), expected:** less condensation in the air with the same loss by radiation must be met by more sensible heat, or the air cools and radiates less. Which of the two happens is stated; no number is predicted.
 **Expected by the coordinator:** r between 0.25 and 0.75, because drier, unchanged sea air raises evaporation again. An expectation, no limit.
