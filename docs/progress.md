@@ -11993,6 +11993,12 @@ The longwave worker found that MT_CKD has a published CO₂ continuum for the fa
 - **Question 245b, ruled anew before any fit:** the rule fixed first applies, 0.35 is below 0.5, **so the columns up to 3 bar are judged.** That is the owner's original rule, and the stricter side. Results are shown apart for air up to and above 1.1 bar.
 - **For the owner, before the option enters SPEC.md:** the ordered sentence "reported but not tested" would no longer be true; proposed: "tested up to 3 bar against our own reference only; above about 1.1 bar no independent check exists". The ordered sentence stands in the draft until the owner says otherwise.
 
+## 2026-12-24 (42) — Early warning on the longwave repair: too few CO₂ strengths (coordinator; branch `coord-rulings-2026-12-24`)
+
+**Not judged, nothing fitted.** On 60 dry `fit` columns with CO₂ alone (`docs/plans/lw-dry-repair.md`, 10.8, branch `lw-dry-repair`, 12cf403; tables read by the coordinator, not recomputed) the new form, variant B with 23 terms, warms by 0.55 W m⁻² per doubling too much at the tropopause (the owner's limit 0.5), by 1.03 in the ten columns most like a dry Earth (today's scheme is 7.6 too high on Earth columns); at the top +0.17. Cooling above 50 hPa: 1.06 K/day rms (limit 0.5), mostly above 5 hPa in warm air. Cause: two to four strengths per interval are too few; at 3 bar something else as well, not found. No CO₂ constant is fitted, so a fit cannot mend it.
+- **Ruled: the owner's rule does not move, and the form is not fitted as it is.** Whether the recipe for the strengths changes, once and by a criterion written first, or the form stops: after the advisor's answer. `held` and `earth` stay unlooked at.
+- Told to the owner the same hour. Merged: #163 (2560bb1), #165 (fe06d51).
+
 ## Open questions for the owner
 
 **Decided by the owner on 2026-12-24 (entry "2026-12-24 (24)"): option (a); 237, 238, 239 yes; 149 a better limit yes. Closed the same day: 241, 251, 254c, 262 (entry (34)). Open: 253 (lysimeter authors), 264 (E4n in the tuning's score), 265 and 275 (roughness of bare ground and of snow), 249 (heat from the sea in light wind), and later the switching on and the tuning.** The list as it was put to the owner:
