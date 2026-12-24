@@ -10946,6 +10946,15 @@ Worker's entry "2026-12-24 (20) — Why the gate Earth's surface …" on branch 
 - For 239: a soil resistance alone cannot bring the evaporative fraction of all land to 0.44, because most of the difference is plants. To be judged on bare and sparse land only; the plants belong to the vegetation milestone. First to open: Sakaguchi and Zeng (2009), doi:10.1029/2008JD010834; Swenson and Lawrence (2014), doi:10.1002/2014JD022314. The bucket does have Manabe's own factor (full evaporation from three quarters of field capacity).
 - **Reading, before the numbers:** the vapour budget of the lowest level and of the low layer over ice-free sea, 60° S–60° N, gate year 7, from the saved `mean_qlev1_*` and `mean_qlow_*` (boundary layer, convection, large-scale rain); the mean flow is the remainder. A process that takes out at least two thirds of what is removed is **named as the main remover**; below that, none stands out. It says who removes the vapour, **not** that this process is wrong: there is no observed budget beside it.
 
+**Result of the reading (coordinator, 2026-12-24 01:15).** The saved maps are cumulative along the order of the schemes; the shares are their differences (`physics/budget.rs`). Ice-free sea 60° S–60° N, 10⁻⁶ kg m⁻² s⁻¹ (1 = 2.5 W m⁻²):
+
+| | evaporation | mixing | convection | large-scale rain | mean flow (remainder) |
+|---|---|---|---|---|---|
+| lowest level | +51.1 | −49.3 | −0.2 | 0.0 | −1.6 |
+| low layer (`budget_sigma`) | +51.1 | −36.3 | −2.5 | −0.6 | −11.8 |
+
+**The boundary-layer mixing is the main remover** (96 % of what leaves the lowest level, 71 % of the low layer; limit two thirds); the same between 20° S and 20° N. The convection scheme is not the one that keeps the lowest sea air dry in this budget. Mixing carries vapour upward in nature too, so this does **not** show that it is too strong; there is no observed budget beside it. Next possible reading, not ordered: humidity by level over the sea against a reanalysis or soundings.
+
 ## Open questions for the owner
 
 Latest ruling each; history in [open-questions.md](progress/open-questions.md), closed ones in
