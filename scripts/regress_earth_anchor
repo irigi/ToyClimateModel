@@ -1,0 +1,7 @@
+# The commit against which `scripts/regress --against <any ref>` compares today's Earth (t42_earth_default, 12 steps).
+# It stays the same from pull request to pull request, so that a change of the Earth cannot slip in between two of them
+# (question 291: PR #72 changed the Earth on purpose, and a week later nobody expected it).
+#
+# One line per anchor, the LAST line counts: commit, date, reason. A new anchor is a new line below the old ones, never an
+# edit of an old one, and only after a decided change of the Earth; the reason names that decision. No reason, no run.
+1088db40db1f 2026-12-24 First anchor: merge of PR #72 (the Sun's right ascension), the first main with the Earth of today; the frozen gate binary e1153d6 is the same Earth without #72 (question 291)

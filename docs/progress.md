@@ -12948,7 +12948,76 @@ Offline bucket on the saved gate year; no model run, no model code. Plan with li
 
 **In plain words.** A brake on the plants would help, but it would not cure. Over a year it removes roughly a fifth to a half of the surplus evaporation, mostly on wet and northern land, and that water would run into the rivers as it should. In Europe's spring the larger part of the surplus comes from winters that are too mild and too wet, and a brake on plants does not repair those.
 
+## 2026-12-24 (bitwise-repeat) — Main no longer repeats the gate's saved day 5: PR #72 (the Sun's longitude) is the only cause (question 291; branch `bitwise-repeat`)
+
+Trace only, nothing repaired; own builds and runs under `out/bitwise`, no frozen binary touched.
+
+- **It is a real change of a value, not rounding, and it is already decided.** #72 (merged 2026-12-18, "not bitwise by design") moves the Sun on a tilted planet by up to 10 minutes of time. The frozen Earth stays on the old binary by the owner's ruling (entry "2026-12-18 (Q56-5)": the year's sunlight per latitude within 7·10⁻⁴ W m⁻²). Nothing new touches the frozen Earth.
+- **Shown by taking #72 out of today's main** (9e8435c with only `orbit.rs` turned back; compared with `out/q56/toyclim_defaults`):
+
+| compared with the old binary | files with the same bits |
+|---|---|
+| own build of the frozen commit e1153d6, compiler of today, 2 steps | 257 of 257 |
+| main, 2 steps | 69 of 257 |
+| **main without #72**, 2 steps, restart in double precision | **257 of 257** |
+| main without #72, 12 steps | 367 of 367 |
+| main without #72, 5 days, against the gate's own saved fields (single precision) | 54 of 54 |
+
+- So compiler, dependencies and thread count (2 and 1 here, 8 in the gate) are ruled out, and every other merge up to 9e8435c leaves this Earth case bit for bit, over these 5 days.
+- **Size after 2 steps, double precision:** temperature coefficients 6.6·10⁻⁷ K, ground 1.2·10⁻⁴ K, absorbed sunlight up to 0.016 W m⁻² in half of all cells, the sunlit half. Far more than rounding (10⁻¹⁵), as the coordinator suspected. It fits by hand: after one step noon has moved by 1.6·10⁻⁵ rad, times 1361 W m⁻² is 0.021 W m⁻² before reflection. Step 1 agrees because the new term is zero at the start.
+- **Why no test raised it:** none had to. `scripts/regress` does react (`gray_aquaplanet_t21` differs after 2 hours; `tidally_locked_gray_t21`, without tilt, does not), but it compares a branch with the main before it, and the change was wanted there. Later branches were neutral against a main that already held #72. Nothing compares main with the frozen Earth.
+- **Proposal, not built: one more regress case**, `t42_earth_default` over 12 steps with restart, against a **fixed** anchor commit instead of the last main. Two steps take 1.5 s. It would also cover what no regress case has now: Earth's radiation, clouds, given sea surface and land. The anchor must be a main after #72, and moves only when a change of Earth is decided. It needs the reference files, so it runs locally, not in CI.
+- **A trap found on the way (open):** my first five builds shared one target folder and came out as one and the same program. Cargo takes a tree whose files are older than the last build as already built. A second try showed it plainly: main without #72, built after main in the same folder, gave main's results without any warning.
+  `scripts/regress` builds all its references in one shared folder too. Going back to a reference that was checked out before the last build could give the wrong program there. *Not tried in the script itself, and no past result is known to be wrong.* Cure: one target folder per reference.
+- **Not shown:** other cases than Earth's default, and longer runs than 5 days. `testworld_t21` was not compared (its map was missing in my folder).
+
+**In plain words.** The old Earth does not come back because the Sun was put right a week ago: noon now falls up to ten minutes earlier or later. That was known, wanted and decided. When this one change is taken out, today's program repeats the old Earth to the last digit.
+
+## 2026-12-24 (bitwise-repeat, 2) — The build trap: no saved program is affected; `scripts/regress` repaired; today's Earth has a fixed anchor (question 293; branch `bitwise-repeat`)
+
+**The trap.** Cargo takes a source tree whose files are older than the last build in the same target folder as already built. The top part, which carries the commit, is compiled anew, but the model below it can stay the one of the other tree. So the commit in `meta.json` does not prove which model ran.
+
+**1. The running year and the sea year are right.** Each was built again from a clean checkout into a new, empty target folder and compared file by file:
+
+| program | keys on, 2 days | keys off | its own case |
+|---|---|---|---|
+| year at 7.5 min, `out/globe-step/toyclim_year` (5eef70d) | 2171 files the same | 2 days: 1955 the same | first 6 h: 473 the same |
+| sea year, ladder step 1, `toyclim_ladder_sea` (2f0b206) | 614 the same | 3 days: 614 the same | – |
+
+**2. All saved programs, without a rerun.** The debug information names the folder in which each part was compiled (`scripts/built_from`; it recognises the wrong program I had made by accident). Found and read: 169 saved `toyclim` programs in all work folders and the archive.
+- **None is mixed:** in all 169 the model and the program on top come from one and the same tree.
+- 112 were built from the folder they lie in; 34 belong to regress runs. **23 come from a second tree:**
+  - 11 from a folder named after its commit (`src-<commit>`), and name and commit agree. Used for judging: `q146/bin/toyclim_main`, `lw-few-band/toyclim_old`, `bursts/toyclim_main`, `p2/toyclim_main_65a5f5d`, `p4/toyclim_662f27f` and `_f34d016`, `q39b/runs/toyclim_fda7d84`, `p7/toyclim_main`.
+  - 12 from other work folders: `globe-step/toyclim_year` and `_control` (also by point 1), `q56/toyclim_view` (also by its 2-day comparison and checksum), `physfix/bin/toyclim_bench`, `_main_9938585`, `_main_abfcd17`, `t42rel/bin/toyclim_q53_8e9c899` (also bitwise the gate with its key off), `p5/toyclim_de09870`, `q26/bin/toyclim_main`, `q32/bin/toyclim_defaults`, `p7/toyclim_fix`, one build folder.
+- In all 28 programs built in a `src-<commit>` folder (17 of them references of regress), folder name and commit agree.
+- **Not covered:** programs that no longer exist, test programs and the viewer. The method cannot tell two states of the *same* folder apart; there cargo sees the new file dates.
+
+**3. `scripts/regress` repaired.** Shown first: `scripts/test_regress_build` takes the build function out of a given script and builds A, then B, then A again in a tiny repository. **The old script gives B's program for the second A; the new one gives A.**
+- One new, empty target folder per reference, removed after the program is copied, also when the script is stopped. Cost: 0.5 GB while it exists and 3 to 4 minutes per reference with 2 jobs on the busy machine. Before, an unchanged reference cost nothing the second time.
+- Both programs are checked for commit and source tree before anything is compared; a wrong one stops the script.
+- The six cases, their lengths and the comparison are unchanged.
+
+**4. The Earth of today against a fixed anchor.** `t42_earth_default`, 12 steps with restart, runs in every `scripts/regress --against`, whatever the reference. The anchor is in `scripts/regress_earth_anchor`: 1088db4, the merge of #72, the first main with today's Earth. A new anchor is a new line with date and reason; without a reason the script stops. Where the reference files are missing it prints "SKIPPED" and names them.
+
+**Run (2026-12-24, 22:04 to 22:30, 2 threads):** `scripts/regress --against origin/main` (9b63892): **PASS**, the six cases and the Earth against its anchor identical (498 files). So today's Earth is bit for bit that of the merge of #72.
+After taking in main with #174 to #176 (6c938a5) the Earth case again: identical at 1 and 2 threads. `scripts/check`: OK. The guards were tried: with the frozen commit e1153d6 (before #72) as anchor the case **fails**, as it must; an anchor without a reason stops the script; a missing reference file gives the "SKIPPED" line.
+
+**Reviewed** (`/code-review` medium): seven findings, all mended (among them: the advice after a wrong build did not clean the release build; an interrupted build left its folder; a missing record of the model part passed).
+
+### Proposal only: a second run into a folder that already holds output
+- **What happens.** `run_model` (`crates/toyclim-headless/src/main.rs`): with `--restart` and an existing folder, `climatology::read_into` (`io/climatology.rs`) loads the old sums and counts and adds to them, and `diagnostics.csv` is continued. Nobody compares the time. If the first run already went past the restart, those days count twice, without a warning. Without `--restart` nothing is doubled.
+- **Stations and weather are safe:** they drop samples later than the restart. The heat and vapour budgets refuse. Only sums, zonal means and `diagnostics.csv` are open.
+- **A deliberate continuation relies on it:** SPEC.md wants a run that is continued into the same folder to extend it. There the old output ends exactly at the restart, because the model writes a restart only at the end of a run or at a crash.
+- **Smallest safe refusal:** after the restart is read and before anything is written: if the last `time_s` in `diagnostics.csv` is later than the restart's time and the case has a climatology, stop with "holds output after the restart: use a new --out"; without a climatology only warn. About ten lines and one test. A real continuation passes. The likely victim is a run that was killed and started again from its first restart into the same folder.
+  *From reading the code, not tried:* `moisture_budget.json` has the opposite fault. A true continuation starts it anew, so it holds the last part only.
+- **Runs on record:** 1122 saved `diagnostics.csv` read: time goes back in **one**, the control `out/globe-step/on` (two scripts wrote it). The same one holds 10 samples where 5 fit. Among 1068 saved climatologies no other run has too many (39 folders of cut single years carry the whole run's count on purpose; they are made by the scoring tools). **So no judged run was written twice.** Its fields and restart are right; its sums should not be used.
+
+**In plain words.** The tool that builds our programs can hand out yesterday's model under today's name. We checked every program we still have: it never happened to one that counted. The script that could have been fooled now builds each version in a clean room and checks the label and the content. And from now on every change is also held against the same fixed Earth, not only against the day before.
+
+
 ## Open questions for the owner
+
+293. **Did a shared build folder give a wrong program anywhere?** (coordinator; entry "2026-12-24 (bitwise-repeat, 2)".) No, in none of the 169 saved ones; `scripts/regress` repaired. *Open:* whether a run into a folder that already goes past its restart shall be refused (proposal there).
 
 292. **Would a resistance of plants lower the year's evaporation of land?** (coordinator; entry "2026-12-24 (plant-resistance-year)".) Offline: by 5 to 14 of the 24 W m⁻² excess at 67 s/m; "undecided" by the rule fixed before. *Open:* whether it becomes a repair of its own.
 
