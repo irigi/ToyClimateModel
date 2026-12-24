@@ -11,6 +11,9 @@ RULE (written with the test, 2026-12-24):
    with T + 1 K: undecided; snapshots 6 % off the map: undecided even where a region fails; 4 % off: no effect.
 3. Ends: a value exactly on a limit passes; the next number above fails.
 4. No reading: missing field, snapshot, window not the run's own, window not whole years, other grid, NaN.
+5. The made-up files have the model's names: every key and file name the script reads is found in the Rust code that
+   writes them. (Added after the code review of 2026-12-24: the first version of script and test used a key "start"
+   that the model does not write.)
 
 Usage: .venv/bin/python -I tools/test_cloud_water_limit.py
 """
@@ -57,7 +60,7 @@ def write(root, li, lat=LAT, lon=LON, warm=290.0, scale=None, map_factor=1.0, na
         for v, x in (("cl", cl), ("cldwp", p.astype("f4")), ("t", t)):
             np.save(root / "fields" / f"{v}_{n:06d}.npy", x)
     np.save(root / "climatology/mean_clwvi.npy", ((liq + ice) * 1e-3 * s.mean() * map_factor).astype("f4"))
-    (root / "climatology/sums.json").write_text(json.dumps({"count": 1462, "start": START * 86400}))
+    (root / "climatology/sums.json").write_text(json.dumps({"count": 1461, "start_s": START * 86400, "every_steps": 24}))
     (root / "meta.json").write_text(json.dumps({
         "grid": {"lat": np.radians(lat).tolist(), "lon": np.radians(lon).tolist()}, "output_interval_s": 432000.0,
         "config": {"dt": DT, "length": END * 86400, "climatology": {"start": START * 86400, "every": 21600.0},
@@ -186,6 +189,25 @@ def main():
         (p / "meta.json").write_text(json.dumps(m))
     refuses("whole years", spoil=cut, end=600.0)
     print("4 refusals ok")
+
+    # 5 names as in the writer's code
+    src = cw.ROOT / "crates"
+    for f, names in {"toyclim-core/src/io/climatology.rs": ('"count": c.count', '"start_s": c.start', '"sums.json"',
+                                                            'format!("mean_{name}.npy")'),
+                     "toyclim-core/src/io/meta.rs": ("pub output_interval_s: f64", "pub grid: &'a GaussianGrid",
+                                                     "pub config: serde_json::Value"),
+                     "toyclim-core/src/grid.rs": ("pub lat: Vec<f64>", "pub lon: Vec<f64>"),
+                     "toyclim-core/src/config/mod.rs": ("pub dt: Duration", "pub length: Duration",
+                                                        "pub moisture: Option<", "pub climatology: Option<"),
+                     "toyclim-core/src/config/blocks.rs": ("pub start: Duration", "pub every: Duration",
+                                                           "pub condensable: String", "pub phases: Option<String>"),
+                     "toyclim-core/src/config/duration.rs": ("s.serialize_f64(self.0)",),
+                     "toyclim-core/src/primitive/levels.rs": ('"cl" | "cldwp" =>', '"t" =>'),
+                     "toyclim-headless/src/main.rs": ('format!("{f}_{:06}.npy", model.step_count())',)}.items():
+        text = (src / f).read_text()
+        for n in names:
+            assert n in text, (f, n)
+    print("5 names ok")
 
     d = dict(cw.values(dat)[0])
     assert d and cw.information(dat, MASKS)

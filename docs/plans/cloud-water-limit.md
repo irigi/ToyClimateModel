@@ -204,6 +204,9 @@ and case file.** Whether the files are on disk was not looked at.
 9. E4n is not part of J. Neither E4 nor E4n is used for a tuning until the owner decides.
 10. The rows for information may not be cited for or against the verdict.
 
+Before any reading the code review found one wrong key name in the script (`start` for the model's `start_s`); it was
+repaired and the frozen commit is the one after it. The limits and the rule did not change.
+
 Script: `tools/cloud_water_limit.py`; test: `tools/test_cloud_water_limit.py` (made-up fields only). Two rows of
 information planned in section 6 step 7 are left out: the view from above over land (the saved output does not say which
 columns are in daylight) and the old E4 (`tools/water_path.py` prints its numbers). They had no weight.

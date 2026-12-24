@@ -108,8 +108,8 @@ def read(run, start, end, masks):
         raise NoReading(f"the window is {years:.3f} years, not whole years")
     s = json.loads(need[2].read_text())
     want = (end - start) * DAY / seconds(cfg["climatology"]["every"])
-    if abs(s["start"] / DAY - start) > 1e-6 or abs(s["count"] - want) > 1.5:
-        raise NoReading(f"the clwvi map holds {s['count']} samples from day {s['start'] / DAY}, expected {want:.0f}")
+    if abs(s["start_s"] / DAY - start) > 1e-6 or abs(s["count"] - want) > 1.5:
+        raise NoReading(f"the clwvi map holds {s['count']} samples from day {s['start_s'] / DAY}, expected {want:.0f}")
     dt, every = seconds(cfg["dt"]), float(meta["output_interval_s"])
     n0, n1 = int(np.ceil(start * DAY / every - 1e-9)), int(np.floor(end * DAY / every + 1e-9))
     steps = [round(n * every / dt) for n in range(n0, n1 + 1)]
