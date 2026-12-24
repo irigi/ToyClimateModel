@@ -835,3 +835,7 @@ In every case I stop after the last round and report, with the constants committ
 
 **After each round, as information only:** the rows of the CO₂ gate (10.9) in the moist and in the between `fit` columns.
 
+
+**Review of the two tools (medium) before round 1:** seven findings, all mended, none of them in the form or in the numbers of the CO₂ gate.
+- Judging tool: (1) the "more than a third cannot be judged" rule of 10.3 was missing; it now counts columns per owner's part. (2) Part 2 used one reference error (1.5 W m⁻²) for both fluxes and could have called a miss "cannot be judged"; every row now takes the error of table 9.2 for its own columns, and a value outside its limit is marked even where it cannot be judged. (3) The exact tests were not run by `judge`; now they are, and a failure fails the verdict. (4, 5) The self-test could not notice a mixed-up reference; now each variant has its own offset, and 21 made-up errors must each hit exactly the parts they belong to. (7) The blocks with 1, 3, 10 % CO₂ now show rms and groups too.
+- Fit tool: (6) the recovery test cannot find a wrong formula, because it uses the same one twice; one layer's optical depth and all residuals are now compared with values worked out separately. They agree.

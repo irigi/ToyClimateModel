@@ -168,7 +168,7 @@ class Problem:
         out = []
         for name, (v, rel) in self.quantities(c).items():
             for g, m in self.groups.items():
-                if not m.any():
+                if not m.any() or (rel is not None and not rel[m].any()):
                     continue
                 r = np.ones_like(v[m]) if rel is None else rel[m]
                 out.append((v[m] * np.sqrt(r / r.sum() * self.w.get("share", {}).get(f"{g}.{name}", 1.0))).ravel())
@@ -280,9 +280,9 @@ def score(res, cols, ref, full):
         print("  %-16s tropopause %+.2f / %.2f, top %+.2f / %.2f; " % (g, a.mean(), rms(a), b.mean(), rms(b)) + ", ".join("%s %+.2f" % (n.replace(g + " cooling ", ""), v) for n, v, _ in rows_cooling(E[400], z, m, g)))
 
 
-def selftest():
+def exact_tests(c):
+    """Limits that need no reference, with the constants c (plan, section 4, G); AssertionError if one fails."""
     from lw_strengths import scheme, terms
-    rng = np.random.default_rng(1)
     half = cal.l26_half()
     ph = np.stack([half * ps for ps in (0.3e5, 1e5, 3e5, 1e5, 1e5)])
     p = 0.5 * (ph[:, 1:] + ph[:, :-1])
@@ -291,7 +291,6 @@ def selftest():
     q = np.array([0.3, 0.7, 0.5, 0.9, 0.5])[:, None] * cal.qsat(t, p)
     q[p < 100e2] = np.minimum(q[p < 100e2], 3e-6)
     f = Form(ph, t, q, ts, 9.81)
-    c = WILLIAMS
     F = f.fluxes(c, 4e-4)
     # CO2 alone: the same numbers as the solver that read the gate
     d = Form(ph, t, 0 * q, ts, 9.81)
@@ -315,7 +314,7 @@ def selftest():
     # much vapour: the flux to the ground is that of the lowest layer in every interval
     thick = Form(ph[1:2], t[1:2], q[1:2], ts[1:2], 9.81).fluxes(c, 4e-4, h2o=1000.0)
     assert abs(thick[0, 1, -1] / f.B[1, :, -1].sum() - 1) < 1e-3
-    # gravity acts only through the mass: twice the gravity at the same pressures halves every line term and leaves N2-N2 per mass alone
+    # gravity acts only through the mass: twice the gravity at the same pressures halves every optical depth
     a, b = f.tau(c, 4e-4)[0], Form(ph, t, q, ts, 19.62).tau(c, 4e-4)[0]
     assert abs(b / a - 0.5).max() < 1e-12
     # no NaN at the edges
@@ -325,7 +324,64 @@ def selftest():
     # heating of the column = difference of the net fluxes
     net = F[:, 1] - F[:, 0]
     assert abs((cooling(F, ph, 9.81) * np.diff(ph, axis=1)).sum(1) / 86400 * CP / 9.81 - (net[:, -1] - net[:, 0])).max() < 1e-9
-    print("exact limits hold; terms", len(f.terms), "e_ref %.1f Pa" % E_REF, "line strengths", np.array2string(line_strengths(c), precision=3))
+
+
+def by_hand():
+    """One layer and the fit's residuals against values worked out here step by step, without the code's own helpers."""
+    ph, t, q, ps = np.array([[0.0, 600e2, 800e2]]), np.array([[220.0, 280.0]]), np.array([[0.0, 0.01]]), 9.81
+    c = np.array([40.0, 6.0, 50.0, 40.0, 60.0, 0.005, 0.0003, 0.03, 0.01])
+    tau, idx, _ = Form(ph, t, q, [285.0], ps).tau(c, 0.0)
+    m, e = 200e2 / 9.81, 700e2 * (0.01 / 0.622) / (1 + 0.01 * (1 / 0.622 - 1))
+    e_ref = 610.78 * np.exp(-(2.5e6 / 461.5) * (1 / 260.0 - 1 / 273.16))
+    cont = lambda k: k * e / e_ref * np.exp(0.03 * (260 - 280))
+    line = 700.0 / 500.0 * np.exp(0.01 * 20)
+    h, kb, cl = 6.62607015e-34, 1.380649e-23, 2.99792458e10
+    def strength(lo, hi, f):  # Planck-weighted mean of ln k at 260 K, plain sum
+        nu = np.arange(lo + 0.05, hi, 0.1)
+        w = nu**3 / np.expm1(h * cl * nu / (kb * 260.0))
+        return np.exp(np.sum(w * f(nu)) / np.sum(w))
+    n_air = m * 0.99 / 28.965e-3 * 6.02214076e23 / 1e4
+    dens = 700e2 * (1 - e / 700e2) / (kb * 280.0) / 1e6
+    tn, kn = n2_table()
+    want = {0: 40.0 * line * m * 0.01 + cont(0.005) * m * 0.01 + np.interp(280.0, tn, kn[0]) * dens * n_air,
+            1: strength(200, 350, lambda v: np.log(40.0) - (v - 200) / 50) * line * m * 0.01 + cont(0.005) * m * 0.01 + np.interp(280.0, tn, kn[1]) * dens * n_air,
+            11: strength(1250, 1450, lambda v: np.log(6.0) - (1450 - v) / 40) * line * m * 0.01 + cont(0.005) * m * 0.01,
+            12: 6.0 * line * m * 0.01 + cont(0.005) * m * 0.01,
+            13: strength(1700, 2500, lambda v: np.log(6.0) - (v - 1700) / 60) * line * m * 0.01 + cont(0.0003) * m * 0.01 + np.interp(280.0, tn, kn[13]) * dens * n_air}
+    for b, v in want.items():
+        got = tau[0, idx == b, 1]
+        assert np.allclose(got, 1.66 * v, rtol=2e-4, atol=0), (BANDS[b], got, 1.66 * v)
+    assert kn[0, 10] > 0 and 1e-45 < kn[0, 10] < 1e-42 and (kn[6:13] == 0).all() and (kn[13] > 0).all()  # cm5: rotational band and the 4.3 um band; HITRAN has nothing in 700-1700
+    # residuals: one between and one moist column, flux errors set by hand
+    ph = np.stack([cal.l26_half() * 1e5] * 2)
+    p = 0.5 * (ph[:, 1:] + ph[:, :-1])
+    f = Form(ph, np.maximum(280 * (p / 1e5) ** 0.2, 200), np.full((2, 26), 1e-5), [280.0, 285.0], 9.81)
+    base = {x: f.fluxes(c, x * 1e-6) for x in AMOUNTS}
+    off = {0: 1.0, 100: 2.0, 400: 5.0, 1600: 3.0}  # OLR too high by this, everywhere up; the same number down is x 2 at the ground only
+    R = {x: base[x] - np.stack([np.full(ph.shape, off[x]), np.where(ph == ph[:, -1:], 2 * off[x], 0.0)], 1) for x in AMOUNTS}
+    pr = Problem(f, R, np.array([8, -1]), np.array([1.0, 10.0]), dict(olr=2.0, down=4.0, forcing=0.4, cooling_high=0.4, cooling_low=0.3))
+    Q = pr.quantities(c)
+    assert np.allclose(Q["olr"][0], [[0.5, 1.0, 2.5, 1.5]] * 2) and np.allclose(Q["down"][0], [[0.5, 1.0, 2.5, 1.5]] * 2)
+    for n in ("forcing_top", "forcing_trop"):  # net down changes by -(5 - 2) and -(3 - 5) over two doublings each
+        assert np.allclose(Q[n][0], [[-3 / 2 / 0.4, 2 / 2 / 0.4]] * 2), Q[n][0]
+    assert (Q["forcing_trop"][1] == [[1, 1], [0, 0]]).all()
+    low = Q["cooling_low"]
+    dp = ph[0, -1] - ph[0, -2]
+    assert np.allclose(low[0].reshape(2, 4, 26)[0, 2, -1], 10.0 / dp * 9.81 / 1004.64 * 86400 / 0.3) and np.allclose(low[1].reshape(2, 4, 26)[0, 2, -1], dp / 1e5)
+    assert (low[1].reshape(2, 4, 26)[0, 0][p[0] < 50e2] == 0).all() and (Q["cooling_high"][1].reshape(2, 4, 26)[0, 0] == (p[0] < 50e2)).all()
+    total = 0.0
+    for g in (0, 1):  # every group and quantity counts the same: the sum of the 12 mean squares
+        total += 2 * np.mean([0.25, 1, 6.25, 2.25]) + np.mean([14.0625, 6.25]) * (2 if g == 0 else 1)
+        total += np.sum(low[1][g] * low[0][g] ** 2) / np.sum(low[1][g])
+    got = np.sum(pr.residuals(c) ** 2)
+    assert abs(got - total) < 1e-6 * total, (got, total)
+
+
+def selftest():
+    exact_tests(WILLIAMS)
+    by_hand()
+    print("exact limits hold, one layer and the residuals equal the values by hand; e_ref %.1f Pa, line strengths" % E_REF, np.array2string(line_strengths(WILLIAMS), precision=3))
+    rng, half = np.random.default_rng(1), cal.l26_half()
     # recovery of known constants from made-up fluxes
     n = 40
     ps, ts = np.exp(rng.uniform(np.log(0.3e5), np.log(3e5), n)), rng.uniform(230, 310, n)
