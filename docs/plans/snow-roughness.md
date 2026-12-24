@@ -118,7 +118,7 @@ In (b)'s −0.048 K the nine others together give 0.019 K (2 %). Stations with s
 - **Open snow: 1 mm is right in size, rather high for cold snow.** Fresh snow 0.24 ± 0.05 mm (Gromke et al. 2011, wind tunnel, without drifts or sastrugi). Brock et al. (2006, Table 1): seasonal and glacier snow of middle latitudes
   0.2–6 mm, polar snow 0.004–1 mm, melting snow in Greenland 6.8 mm. Other models: ECMWF Cy43r1 1.3 mm and 0.13 mm for heat; CLM5 2.4 mm, lowered to 0.78 mm by Meier et al. (2022).
 - **Snow under trees: 1 mm is wrong.** ECMWF: "the snow under high vegetation tile has the roughness length of the high vegetation", 2.0 m for needle-leaved forest (IFS Cy43r1, section 8, text and Table 8.3). So today's 0.1 m
-  is itself too *smooth* for a forest by this source, with or without snow; that is the vegetation work, not this question.
+  is itself too *smooth* for a forest by this source, with or without snow (its table was calibrated on 10 m wind errors, so it is no pure measurement); that is the vegetation work, not this question.
 - **A partly covered cell:** ECMWF gives each surface its own tile, with its own fluxes. The line in SPEC.md says nothing on partly covered cells or trees. Read with these sources it should mean: 1 mm on the snow-covered part of
   the ground that has no trees above the snow. Low shrubs and grass that stick out of thin snow are not treated by any number here.
 - **Area:** of the land north of 50° N 60 % is forest in this map (closed 50 %); 40 % is open. Averaged over the year snow covers 28 % of that land. Ice sheets are 10 % of all land cells used and carry about two thirds of (b).
