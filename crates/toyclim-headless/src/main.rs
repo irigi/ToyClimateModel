@@ -1070,7 +1070,8 @@ fn last_output_time(diagnostics: &Path) -> Result<Option<f64>> {
 /// A restart into a folder that already holds output later than the restart: the climatology's
 /// sums would count those days twice (question 293), so it is refused; without a climatology only
 /// the rows of `diagnostics.csv` repeat, which is a warning. A true continuation, whose old output
-/// ends at the restart, passes.
+/// ends at the restart, passes. On the safe side: the rows can be newer than the saved sums (a run
+/// killed before its next `output_every`), and then the refusal is stricter than necessary.
 fn check_run_folder(out: &Path, restart_time: f64, climatology: bool) -> Result<()> {
     let Some(last) = last_output_time(&out.join("diagnostics.csv"))? else {
         return Ok(());

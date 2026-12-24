@@ -12948,6 +12948,20 @@ Offline bucket on the saved gate year; no model run, no model code. Plan with li
 
 **In plain words.** A brake on the plants would help, but it would not cure. Over a year it removes roughly a fifth to a half of the surplus evaporation, mostly on wet and northern land, and that water would run into the rivers as it should. In Europe's spring the larger part of the surplus comes from winters that are too mild and too wet, and a brake on plants does not repair those.
 
+## 2026-12-24 (run-folder-guard) — A restart into a folder that already goes past it is refused (question 293; branch `run-folder-guard`)
+
+- **Built** (`check_run_folder` in `crates/toyclim-headless/src/main.rs`): after the restart is read and before anything is written, the last time in `diagnostics.csv` is compared with the restart's. If it is later and the case has a climatology, the run stops: "already holds output up to day …, later than the restart …: its climatology would count these days twice; use a new --out". Without a climatology it only warns. A last line cut off by a kill does not count.
+- **Tests:** new `restart_into_a_folder_with_later_output`: refused with no byte of the old output changed; only a warning without a climatology; the cut line passes. The true continuation, whose old output ends exactly at the restart, stays bit for bit (existing tests, `pe_bitwise_across_threads_and_restart` and others like it). `scripts/check`: OK.
+- **Not touched:** runs without `--restart`, runs into a new folder, and every tool that only reads, so also the 39 cut years of the scoring tools. The check lives in `toyclim run` alone.
+- **What now needs a new folder:** a killed run started again from its first restart. Stations and weather could cut their later samples, the climatology never could.
+- **Stricter than necessary in one case** (code review, low, its only finding; kept as ordered): rows of `diagnostics.csv` can be newer than the saved sums, which are written only every `output_every`. A continuation killed before its first output is refused although nothing would count twice yet. No wrong number comes of it; the days since the restart are lost anyway, and the way out is to remove the later rows by hand.
+  An exact check needs the time of the last write in `sums.json`, one more entry in an output file that `scripts/regress` compares. Not built.
+- **`moisture_budget.json` after a true continuation holds the last part only: tried and true.** Smallest run (T21, 1 + 1 day against 2 days): 48 of 96 steps, while `sums.json`, the maps and `diagnostics.csv` are those of the whole run. `start_day` still names the start of the whole. The code says so in its description (`primitive/qbudget.rs`); the file does not.
+  Of the 103 saved budgets none lost a part this way: each covers its folder from the start of the climatology or from the folder's first row.
+  *Proposal, not built:* load the old sums at a restart, as the climatology does; first and last part add up to the whole within 9·10⁻¹⁶ of the largest value. The smaller way: refuse, as the heat and vapour budgets do.
+
+**In plain words.** If someone starts a run again into a folder that already holds later days, the program now says no, in place of counting those days twice in silence. Real continuations go on as before. One side file, the moisture budget, forgets its first part when a run is continued; so far this has hurt no saved result.
+
 ## Open questions for the owner
 
 292. **Would a resistance of plants lower the year's evaporation of land?** (coordinator; entry "2026-12-24 (plant-resistance-year)".) Offline: by 5 to 14 of the 24 W m⁻² excess at 67 s/m; "undecided" by the rule fixed before. *Open:* whether it becomes a repair of its own.
