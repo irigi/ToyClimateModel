@@ -1,9 +1,11 @@
 //! `[boundary_layer] snow_roughness`: the column tests of the pass rule of
 //! docs/plans/snow-smooth-option.md (section 3: B1, B2, B4, C1–C5 and the printed A4), fixed
-//! before the code, and the refused combinations.
+//! before the code, and the refused combinations. **The option did not pass: C1 is missed.** B2
+//! was reworded after the result (owner's decision, question 286; plan, section 3b).
 
 use super::*;
 use crate::physics::radiation::STEFAN_BOLTZMANN;
+use crate::physics::surface_flux::{tile_exchange, ExchangeParams, LowestLevel, SnowOnLand};
 use crate::surface::TileKind;
 
 const SNOW: &str = include_str!("../../../../cases/scm/snow_melt.toml");
@@ -79,11 +81,12 @@ fn off_is_bitwise_the_absent_key() {
     }
 }
 
-/// B2: with the option on, land without snow, land all under trees (by the map and by the
-/// scheme), sea and sea ice stay bitwise as without it over 10 days; in the mixed cell one step
-/// changes the land tile only.
+/// B2, second half of the wording of question 286 (plan, section 3b): bitwise as without the option
+/// where no open snowy land is in the cell. Land without snow, land all under trees (by the map and
+/// by the scheme), sea and sea ice over 10 days; the mixed cell with all its land under trees over
+/// 10 days, and without snow on its land until the first snow falls there.
 #[test]
-fn trees_bare_ground_sea_and_ice_are_untouched() {
+fn bitwise_where_no_open_snowy_land_is() {
     type Prepare = fn(&mut Scm);
     let bare: Prepare = |s| s.surface.snow[0] = 0.0;
     let map: Prepare = |s| {
@@ -111,14 +114,72 @@ fn trees_bare_ground_sea_and_ice_are_untouched() {
         let (ra, rb) = (run(&mut a, days), run(&mut b, days));
         assert_eq!(bits(&a, &ra), bits(&b, &rb), "{name}");
     }
-    let (_, mut a) = columns("").pop().unwrap();
-    let (_, mut b) = columns(SMOOTH).pop().unwrap();
+    let (mut a, mut b) = mixed_cells();
+    map(&mut b);
+    let (ra, rb) = (run(&mut a, 10), run(&mut b, 10));
+    assert_eq!(bits(&a, &ra), bits(&b, &rb), "mixed cell, all trees");
+    let (mut a, mut b) = mixed_cells();
+    bare(&mut a);
+    bare(&mut b);
+    let mut steps = 0;
+    while a.surface.snow[0] == 0.0 && steps < 480 {
+        let (ra, rb) = (a.step(), b.step());
+        assert_eq!(bits(&a, &ra), bits(&b, &rb), "mixed cell, no snow on land");
+        steps += 1;
+    }
+    eprintln!("B2 mixed cell without snow on land: {steps} steps");
+    assert!(steps > 0);
+}
+
+/// The mixed cell of [`columns`] without and with the option.
+fn mixed_cells() -> (Scm, Scm) {
+    let of = |line| columns(line).pop().unwrap().1;
+    (of(""), of(SMOOTH))
+}
+
+/// B2, first half of the wording of question 286: beside open snowy land, water and ice keep the
+/// same roughness and the same exchange coefficients *at given air* (the friction velocity kept from
+/// the step before belongs to it: the water's Charnock roughness is made from it). Before the
+/// rewording their temperatures had to stay bitwise too; they move through the shared lowest air, and
+/// are printed here.
+#[test]
+fn water_and_ice_keep_their_exchange_at_given_air() {
+    let (mut a, mut b) = mixed_cells();
     a.step();
     b.step();
     assert_eq!(a.sfc.tiles.len(), 3);
+    let off = ExchangeParams::default();
+    let on = ExchangeParams {
+        snow_on_land: SnowOnLand::Smooth,
+        ..ExchangeParams::default()
+    };
+    let g = a.planet.gravity;
     for (x, y) in a.sfc.tiles.iter().zip(&b.sfc.tiles) {
-        let same = x.ts_new.to_bits() == y.ts_new.to_bits() && x.evap.to_bits() == y.evap.to_bits();
-        assert_eq!(same, x.kind != TileKind::Land, "{:?}", x.kind);
+        assert_eq!(x.kind, y.kind);
+        let land = x.kind == TileKind::Land;
+        for ri in [-1.0, -0.1, 0.0, 0.05, 0.3, 1.0] {
+            for (wind, ustar) in [(1.0, 0.0), (6.0, 0.2), (20.0, 0.9)] {
+                let air = LowestLevel {
+                    z: 60.0,
+                    wind,
+                    t: 270.0,
+                    rho: 1.3,
+                };
+                let p = tile_exchange(&off, x.kind, x.z0, ustar, g, air, ri);
+                let q = tile_exchange(&on, y.kind, y.z0, ustar, g, air, ri);
+                if land {
+                    assert!(q.z0m < p.z0m && q.ch < p.ch, "the snow is not smoother");
+                } else {
+                    // exact: the same numbers go in, the same come out
+                    assert_eq!(p, q, "{:?} at Ri {ri}, {wind} m/s", x.kind);
+                }
+            }
+        }
+        eprintln!(
+            "B2 mixed cell, first step, {:?}: temperature {:+.1e} K",
+            x.kind,
+            y.ts_new - x.ts_new
+        );
     }
 }
 
@@ -297,10 +358,54 @@ fn ten_days(s: &mut Scm, name: &str) -> Night {
 const WINDS: [f64; 5] = [1.0, 3.0, 5.0, 8.0, 12.0];
 const AIRS: [f64; 3] = [220.0, 250.0, 270.0];
 
-/// C1–C4: the cold night with the option on and off and with half the time step.
+/// **C1 is MISSED, and this test says so; it is no pass.** The rule: in no run may the skin lie more
+/// than 0.5 K below the temperature at which its emission equals the longwave down plus the heat from
+/// the ground. With the option 8 of 15 runs do, by up to 0.78 K. Cause: that floor leaves out what the
+/// snow loses by evaporation and to colder air (with both the shortfall is zero, plan, section 3a);
+/// today's 100 mm misses more often. The rule and its limit stand as written (owner's decision, question
+/// 286), and the verdict on the option stays "not passed". The test fails if the miss changes, for better
+/// or worse: then the record has to be changed with it.
+#[test]
+fn c1_stays_missed_as_recorded() {
+    const LIMIT: f64 = 0.5;
+    const RECORDED: [(f64, f64); 8] = [
+        (250.0, 1.0),
+        (250.0, 3.0),
+        (250.0, 5.0),
+        (270.0, 1.0),
+        (270.0, 3.0),
+        (270.0, 5.0),
+        (270.0, 8.0),
+        (270.0, 12.0),
+    ];
+    let (mut missed, mut worst) = (Vec::new(), f64::NEG_INFINITY);
+    for t in AIRS {
+        for u in WINDS {
+            let below = ten_days(&mut night(SMOOTH, t, u, "15min", ""), "C1").below;
+            worst = worst.max(below);
+            if below > LIMIT {
+                eprintln!("C1 MISSED at {t} K, {u} m/s: {below:.3} K below the floor");
+                missed.push((t, u));
+            }
+        }
+    }
+    assert_eq!(
+        missed, RECORDED,
+        "the runs that miss C1 are not those on record"
+    );
+    assert!(
+        (worst - 0.779).abs() < 0.005,
+        "worst {worst:.3} K, on record 0.779"
+    );
+}
+
+/// C2–C4: the cold night with the option on and off and with half the time step; what concerns C1 is
+/// printed. C4 is undecided by its own rule ("a miss is a finding …: undecided, not failed") in the two
+/// calm runs on record, where a smoother surface sends less heat up into colder air: 0.01 and 0.03 W m⁻²
+/// more drawn. Those two are named; any other fails.
 #[test]
 fn cold_night_on_deep_snow() {
-    let mut missed = Vec::new();
+    let (mut missed, mut undecided) = (Vec::new(), Vec::new());
     for t in AIRS {
         for u in WINDS {
             let go = |line, dt| ten_days(&mut night(line, t, u, dt, ""), &format!("{t} K {u} m/s"));
@@ -320,18 +425,22 @@ fn cold_night_on_deep_snow() {
                 on.below, off.below, on.below_late, off.below_late, on.below_all, off.below_all
             );
             for (test, bad) in [
-                ("C1", on.below > 0.5),
                 ("C2", on.flutter > 0.1 && on.flutter > off.flutter),
                 ("C3", half.0 > 0.5),
-                ("C4", on.skin > off.skin + 0.1 || on.drawn > off.drawn),
+                ("C4, skin", on.skin > off.skin + 0.1),
             ] {
                 if bad {
                     missed.push(format!("{test} at {t} K, {u} m/s"));
                 }
             }
+            if on.drawn > off.drawn {
+                undecided.push((t, u));
+                assert!(on.drawn - off.drawn < 0.05, "C4 at {t} K, {u} m/s");
+            }
         }
     }
     assert!(missed.is_empty(), "missed: {missed:?}");
+    assert_eq!(undecided, [(220.0, 1.0), (250.0, 1.0)], "C4, heat drawn");
 }
 
 /// C5: the cold night at 0.1 and 10 bar and at g = 3.7 and 24 m s⁻²: finite, closed.

@@ -12088,6 +12088,18 @@ Tools: `tools/snow_roughness.py`, `tools/forest_share.py`; they use `tools/bare_
 **In plain words:** Snow is smooth, and the plan says so, but the model treats snowy land as rough as fields. This was overlooked when snow was added, not decided. Making open snow smooth would hardly mend the known errors in Siberia
 and Canada or the warm nights. It would matter on Greenland and Antarctica: the snow there would be some degrees colder and take about half as much heat from the air. Under trees the plan's number would be wrong.
 
+## 2026-12-24 (snow-smooth-option, decided) — Smooth open snow stays "not passed" and may take its Earth year; B2 reworded after the result (question 286; branch `snow-smooth-option`)
+
+The owner's decisions, given through the advisor (entry "2026-12-24 (52)"). Plan, section 3b. **Tests written, not yet compiled or run** (quiet machine).
+
+- **C1 stays missed, limit unchanged, verdict "not passed".** The code now has a test that applies the rule as written and asserts the recorded miss (8 of 15 runs, worst 0.779 K against 0.5). Green there means "missed as recorded".
+- **B2 reworded after the result:** "same roughness and same exchange coefficient at given air; bitwise where no open snowy land is in the cell". Old wording and numbers (water 6e-6 K, ice −0.019 K) stay in the plan.
+- **C4:** its rule says "undecided, not failed", but the test was red for it. The two calm runs (0.01 and 0.03 W m⁻²) are now named in the test, any other fails. For the coordinator to check.
+- **Seen, not measured:** water beside snowy land gets a slightly other roughness from the second step on, because the model keeps one friction velocity per cell.
+- **Clearings in forest cells become smooth too** (trial +1.9 W m⁻²); "snow under forest stays as it is" means under the trees. SPEC.md: draft only, with "not passed" in it.
+
+**In plain words:** The switch for smooth snow did not pass its own test, and that stays written down, in the text and in the code. It may still be tried for one model year. One other test asked for something impossible, that water beside snow does not feel the changed air at all; it now asks for what was meant.
+
 ## 2026-12-24 (snow-smooth-option, built) — Smooth open snow: code and tests, off by default; the pass rule is NOT passed (branch `snow-smooth-option`, worktree `tcm-wt-veg`)
 
 Plan with all results: `docs/plans/snow-smooth-option.md`, sections 3a and 4a. Code: `surface/snow_roughness.rs`; key `[boundary_layer] snow_roughness`, map `[surface.land] forest`. No 3-D run, no default changed, no SPEC.md change.

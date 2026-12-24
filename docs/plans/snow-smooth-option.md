@@ -1,7 +1,7 @@
 # Open snow and ice sheets smooth: plan of an option, switched off (question 275 (b); questions 279–283)
 
 Branch `snow-smooth-option`, 2026-12-24. The owner chose (b) on that day: smooth snow on ice sheets and open ground, as an option, off by default, with an Earth year of its own after the radiation and rain steps; **snow under forest stays as it is.**
-**Built on 2026-12-24, off by default; the results of the tests stand in section 3a.** Case for it: `docs/plans/snow-roughness.md`. It follows the plan and the sources; it is not meant to mend a known error (at most 7 % of any).
+**Built on 2026-12-24, off by default. NOT PASSED (C1); results in section 3a, decisions after them in 3b.** Case for it: `docs/plans/snow-roughness.md`. It follows the plan and the sources; it is not meant to mend a known error (at most 7 % of any).
 
 **Accepted by the coordinator on 2026-12-24 (questions 279–283), with five additions, entered and committed before any code:** the bias of the logarithms (section 1), A4 (section 3), the station reading (section 4a), the prediction from the air of the
 step before (section 4), and what replaces this option later (section 7). Draft rows for the ladder's sheet: section 4b.
@@ -73,7 +73,7 @@ One order, no word about Earth in it (question 281):
 | A3 | stable air against the stable functions of IFS Cy43r1 (section 3.2) at the winter quartiles of Ri | printed, **no verdict** | the Louis function is not changed here; a miss would belong to it |
 | A4 | the wind at which the snow comes loose: wind of the steepest change of the skin temperature in the column runs of C1 (winds 1–14 m s⁻¹, steps of 0.5), 100 and 1 mm, beside two published values brought to the lowest level's height | printed, **no verdict** | van de Wiel et al. 2012, eq. 9: U = [(27/4) α g (Q − G)/(θ κ² ρ c_p) · z ln²(z/z₀)]^⅓, α = 5 (from its Table 1), z = 40 m, Q − G = the net loss at the air's temperature; Dome C: 3–7 m s⁻¹ at 10 m (van de Wiel et al. 2017, Fig. 6a). To the level's height by the neutral logarithm, which gives a lower bound in stable air |
 | B1 | off = as before | key absent and `"land"`: all tests; a 30-day column over land with snow, sea ice, sea, a mixed cell, and with vegetation; `scripts/regress`: bitwise | the option must not touch anything |
-| B2 | on, but no snow; on, all trees; sea and sea ice beside it | bitwise as off | "snow under forest unchanged" is the owner's word |
+| B2 | on, but no snow; on, all trees; sea and sea ice beside it | bitwise as off **(reworded after the result, section 3b)** | "snow under forest unchanged" is the owner's word |
 | B3 | mixing | f_s from 0 to 1, w = 0, 0.3, 1, grounds 100, 20, 4 and 0.5 mm: z₀ never rises with f_s, never above the ground's own; z₀ = 1 mm at f_s = 1, w = 0 (ground ≥ 1 mm) to 1e-12 | the form of section 1 |
 | B4 | conservation | the model's own column limits, each scheme and the chain: energy 1e-6 W m⁻², water 1e-9 kg m⁻² s⁻¹; with snowfall, melting, the last snow going, mixed cell, vegetation on; at 0.1, 1 and 10 bar | as for the sea |
 | B5 | the two ways to give trees | same w from the map and from the scheme with equal z₀: same number to 1e-12; map and vegetation together refused; map of wrong size or outside 0…1 refused | one model |
@@ -157,9 +157,28 @@ looked at (six cases, three time steps, 1 and 100 mm). So the snow does not run 
 
 The last two columns are zero **by construction**: with all terms the floor is the model's own balance at the surface. They show that evaporation and air explain the whole shortfall, and that nothing else is lost; they do not show that the exchange is right.
 
-**Ruled 2026-12-24 (coordinator):** neither C1 nor B2 is reworded by the coordinator or this session; that is the owner's alone. The verdict stays "not passed", both tests stay red.
+**Ruled 2026-12-24 (coordinator):** neither C1 nor B2 is reworded by the coordinator or this session; that is the owner's alone. The verdict stays "not passed", both tests stay red. *(Decided since: section 3b.)*
 
 **Reviewed** (`/code-review` medium): no fault in the model code; three in the station tool, mended before any measured mean was computed. One more was found by its numbers: without a skin temperature the Summit file holds formula values above 1000 W m⁻²; these hours are left out (heat 12.5 → 17.7 W m⁻²).
+
+## 3b. Decided after the result (question 286, 2026-12-24)
+**The owner's decisions, given through the advisor** (`docs/progress.md`, entry "2026-12-24 (52)": the owner let the advisor answer the open questions).
+1. **C1 stays MISSED on record, with its cause (section 3a). Its row and its limit in section 3 are unchanged. The verdict stays "not passed".** With that label the option may take its Earth year (step 4 of the ladder).
+   In the code the miss is an active test, `c1_stays_missed_as_recorded`: it applies the rule and its 0.5 K as written and asserts the recorded outcome, 8 of 15 runs, worst 0.779 K. *Chosen over an ignored test,* because it runs every time and names the miss; an ignored one is forgotten. That it is green means "missed as recorded", not "passed".
+2. **B2 is REWORDED AFTER THE RESULT.**
+
+   | | |
+   |---|---|
+   | old wording (section 3, kept there) | "on, but no snow; on, all trees; sea and sea ice beside it: bitwise as off" |
+   | result by the old wording | **missed** in the mixed cell: water 6e-6 K, ice −0.019 K in the first step, through the shared lowest air |
+   | **new wording** | **"same roughness and same exchange coefficient at given air; bitwise where no open snowy land is in the cell"** |
+
+   - *"Given air" includes the friction velocity kept from the step before.* The water's roughness (Charnock) is made from it, and the model keeps one for the whole cell. So from the second step on, smoother snow beside water also changes the water's roughness a little, by way of the wind stress. That is how the model joins its surfaces, today too; seen while the test was written, size not measured.
+   - Tests: `water_and_ice_keep_their_exchange_at_given_air`, `bitwise_where_no_open_snowy_land_is` (new in it: the mixed cell with all its land under trees, and with no snow on it).
+3. **Forest cells.** "Snow under forest stays as it is" means **under the trees**. The ground without trees inside a forest cell becomes smooth like any open ground (trial on the gate year: +1.9 W m⁻² sensible heat north of 50° N). The owner is told this once more, in case the whole cell was meant.
+4. The text for SPEC.md (section 5) stays a draft, with "not passed" in it; it is not entered.
+
+**Not decided there, done here for the coordinator to check:** C4 stood in the same test as C1 and made it red in two calm runs (0.01 and 0.03 W m⁻² more heat drawn), although its rule says "undecided, not failed". The test now names these two runs and fails for any other or for 0.05 W m⁻² and more. The skin half of C4 is a hard test as before.
 
 ## 4. Prediction, to be made before the Earth year
 From the saved air of **the step the option is set on, so after the radiation step** (never from the gate), with `tools/snow_roughness.py`, which holds the air and lets the skin answer. Written down and committed before the run. From the gate year it would read:
@@ -242,13 +261,14 @@ The line "Roughness: ocean Charnock, …" stays. After the option for open water
 > - **Option, off by default:** smooth snow on land without trees (`[boundary_layer] snow_roughness = "smooth"`;
 >   default `"land"`: snow-covered land keeps the roughness of the land). On the part of the land without
 >   trees ln z_0m = f_s ln min(1e-3 m, z_0,ground) + (1 − f_s) ln z_0,ground, with f_s = S/(S + S_c), the snow
->   cover of the albedo; the part with trees keeps its roughness; both joined by logarithms, weighted by
->   area. z_0h = z_0m / 10. Trees: the tree cover of the vegetation scheme, else the map
+>   cover of the albedo; the part with trees keeps its roughness, the open ground of a forest cell does not; both joined by
+>   logarithms, weighted by area. z_0h = z_0m / 10. Trees: the tree cover of the vegetation scheme, else the map
 >   `[surface.land] forest`, else none. Earth cases without the vegetation scheme must name the map. Limits:
 >   plants and stones that stick out of thin snow, bare glacier ice and the rougher melting snow are not
 >   treated. The logarithms give somewhat too little exchange over patchy ground. Nearly the whole effect sits
 >   in a narrow range of wind (about 5 to 12 m s⁻¹ at the lowest level), in which the snow comes loose from
->   the air at a stronger wind than before. *(Owner, 2026-12-24: added as an option; the default changes only by the owner's decision.)*
+>   the air at a stronger wind than before. **Status: not passed** (`docs/plans/snow-smooth-option.md`: the cold-night test C1 is missed, 0.78 K
+>   against 0.5; the test's floor leaves out evaporation and colder air). *(Owner, 2026-12-24: added as an option; the default changes only by the owner's decision.)*
 > - Known departure: by default snow on land has the roughness of the land, not the 1e-3 m of the line above;
 >   under trees it is meant to (IFS Cy43r1, section 8: snow under high vegetation has the vegetation's roughness).
 
@@ -261,5 +281,5 @@ Town & Walden, EGU2009-11966 (abstract); PROMICE readme; Zenodo record 3939050; 
 Once the vegetation work gives every cell a roughness of its own (question 265), burial by depth should replace both the forest map and f_s here: snow smooths what it covers. Today that rule fails only because 100 mm is a default and no property of the ground.
 
 ## In plain words
-Snow on open ground and on the ice sheets would become as smooth as the plan says; snow in forests stays as it is. The model learns where trees are from its own plants, or from a map, and on a planet without either there are no trees. The wind then rubs less on the ice, and the ice takes less heat from the air.
+Snow on open ground and on the ice sheets would become as smooth as the plan says; snow under trees stays as it is, clearings between them become smooth. The model learns where trees are from its own plants, or from a map, and on a planet without either there are no trees. The wind then rubs less on the ice, and the ice takes less heat from the air.
 On calm nights the snow comes loose from the air above, as it does today, but already in somewhat stronger wind. It cannot cool without end. One measurement on Greenland warns that the change may go too far there. It stays switched off until the owner decides.
