@@ -13090,7 +13090,7 @@ The smooth-snow year runs now, on top of step 1, still "not passed" by its own r
 
 **Longwave information year: started 18:27:07** on the coordinator's word after both rain runs had ended (exit code 0): 6 threads, limit 20 h, 38 s per model day, end expected about 02:30 to 03:30 on 26 Dec [estimate]. Program sha256 d42bd3fe…, built from a673e03, whose code is that of 531c819 (as the worker reports).
 
-**Longwave information year: a layer fell below 150 K, outside the form's stated range (warning of 2026-12-25, 19:53:37, model days 2360 to 2365); the run is stable and goes on (coordinator, 19:58).**
+**Longwave information year: a layer fell below 150 K, outside the form's stated range (warning of 2026-12-25, 19:53:37, model days 2360 to 2365); the run is stable and goes on (coordinator, 19:55).**
 - *Where (worker's reading of the snapshots):* the top layer, about 2.4 hPa, at 74 to 77° S in the polar night. Coldest cell 166.0 K at day 2300 and 151.5 K at day 2360; step 1 had 183.8 and 174.1 K. Below 150 K the form takes its values at 150 K; the result there is untested.
 - *Predicted too warm:* 168 K for the coldest latitude, single days some 10 K colder.
 - **Ruling: go on.** The frozen text expects the case ("that is named in the reading") and stops only an unstable run. An earlier line of the coordinator's brief ("stop and report if the form leaves its range") was written before that text; the worker reported and asked.
