@@ -24,7 +24,7 @@ Ordered 2026-12-25 (decision 1 of 09:08, `docs/progress.md`). **The form is NOT 
 
 ## 3. How it is read
 - Tool `tools/lw_info_sheet.py`, ranges `lw-info-ranges.json`, predictions `lw-info-prediction.json` (from `tools/lw_info_predict.py`), all committed with this text.
-- **Change = this year minus step 1's year.** Beside it: the range (largest minus smallest) of the gate's years 2-6, and the difference of two equal years. "Beyond both" only says that the change is larger than the weather of single years. The two equal years are one pair only.
+- **Change = this year minus step 1's year.** Beside it: the range (largest minus smallest) of the gate's years 2-6, and the difference of two equal years. "Beyond both" only says that the change is larger than the weather of single years. The two equal years are one pair only. Where one of the two is missing the sheet says "one measure only"; a "yes" from the one pair alone is weak, since two years can lie close together by chance (heat into the ground of land: 0.01).
 - "Sign as predicted: NO" is named; it is no failure.
 - **Source of a row:** rain, evaporation, net at the top and net heat into the ground, each for the globe, are read from every step (`diagnostics.csv`, as in the ladder's sheet); their value from the maps (6-hourly samples) stands beside them and is not the row. Low, middle and high cloud: hourly stream. All others: maps. *(Every-step rows: coordinator's change, 2026-12-25, before any 3-D number.)*
 - Land at least 0.99 land, sea at most 0.01 (with sea ice unless "open"), tropics 20S-20N. "Clear-sky longwave by band" is read as bands of latitude; the model saves no longwave by wavenumber.

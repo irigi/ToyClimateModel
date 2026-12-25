@@ -203,6 +203,15 @@ def noise(k, z):
     return (None if r is None else r["range"]), (None if p is None else abs(p))
 
 
+def beyond(change, r, e):
+    """Is the change larger than the range of years and than the difference of two equal years? Says so when only one of them is known."""
+    known = [x for x in (r, e) if x is not None]
+    if not known:
+        return "not known"
+    word = "yes" if abs(change) > max(known) else "no"
+    return word if len(known) == 2 else f"{word}, one measure only ({'range' if e is None else 'one pair'})"
+
+
 show = lambda x, n=2: "-" if x is None else f"{x:.{n}f}"  # noqa: E731
 
 
@@ -246,10 +255,9 @@ def sheet(test, control):
         if k not in a:
             continue
         c, (r, e) = a[k] - b[k], noise(k, z)
-        known = [x for x in (r, e) if x is not None]
         q = p.get(k)
         sign = "-" if not q or q[0][0] not in "+-" else "yes" if (c > 0) == (q[0][0] == "+") else "NO"
-        print(f"| {k} | {source(k)} | {a[k]:.2f} | {b[k]:.2f} | {c:+.2f} | {show(r)} | {show(e)} | {'not known' if not known else 'yes' if abs(c) > max(known) else 'no'} | {q[0] if q else '-'} | {sign} |")
+        print(f"| {k} | {source(k)} | {a[k]:.2f} | {b[k]:.2f} | {c:+.2f} | {show(r)} | {show(e)} | {beyond(c, r, e)} | {q[0] if q else '-'} | {sign} |")
     x, y = watch(ls.Run(test)), watch(ls.Run(control))
     print("\n| dynamics to watch | this run | step 1 |\n|---|---|---|")
     for k in x:
@@ -271,6 +279,7 @@ def selftest():
     assert abs(at_pressure(t, ps, sig, 70)[3, 4] - (200 + 10 * np.log(3.5))) < 1e-9
     assert abs(d["coldest layer 40-300 hPa, tropics"] - (200 + 10 * np.log(2.5))) < 1e-9
     assert [band(*x) for x in BANDS] == ["90S-60S", "60S-30S", "30S-0", "0-30N", "30N-60N", "60N-90N"]
+    assert [beyond(*x) for x in ((-3, 1, 2), (1.5, 1, 2), (3, None, 1), (0.5, 1, None), (3, None, None))] == ["yes", "no", "yes, one measure only (one pair)", "no, one measure only (range)", "not known"]
     # wind from temperatures: T falling by 1 K per degree of latitude toward the north pole, the same at all levels
     a = 1 / np.radians(1)
     u = balanced_wind((250 - a * np.radians(ls.LAT))[None] * np.ones((6, 1)), np.full(64, 1e5), np.zeros(64), sig)
