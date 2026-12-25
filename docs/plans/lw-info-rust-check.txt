@@ -1,0 +1,66 @@
+== out/lwfix/columns/fit.npz
+104 columns; largest differences Rust - reference: flux [W m-2] up / down, heating [K/day]; in brackets the flux with the model's own gas constants
+  CO2     0 ppm                              1.1e-04 / 2.4e-04, 1.3e-04 (2.2e-03)  worst: column 68, level 26  ok
+  CO2   100 ppm                              1.1e-04 / 2.4e-04, 1.2e-04 (1.9e-03)  worst: column 68, level 26  ok
+  CO2   400 ppm                              1.1e-04 / 2.4e-04, 1.2e-04 (1.4e-02)  worst: column 68, level 26  ok
+  CO2  1600 ppm                              1.2e-04 / 2.4e-04, 1.1e-04 (9.3e-02)  worst: column 68, level 26  ok
+  CO2 10000 ppm                              1.3e-04 / 2.4e-04, 1.1e-04 (4.6e-01)  worst: column 68, level 26  ok
+  CO2   400 ppm ch4 n2o                      1.2e-04 / 2.4e-04, 1.2e-04 (1.8e-02)  worst: column 68, level 26  ok
+  CO2   400 ppm o3                           1.1e-04 / 2.4e-04, 1.2e-04 (1.3e-02)  worst: column 68, level 26  ok
+  CO2   400 ppm ch4 n2o o3                   1.2e-04 / 2.4e-04, 1.2e-04 (1.7e-02)  worst: column 68, level 26  ok
+limits 0.005 W m-2 and 0.01 K/day: all met
+rc=0
+== out/lwfix/columns/held.npz
+336 columns; largest differences Rust - reference: flux [W m-2] up / down, heating [K/day]; in brackets the flux with the model's own gas constants
+  CO2     0 ppm                              1.3e-04 / 2.5e-04, 1.9e-04 (2.3e-03)  worst: column 333, level 26  ok
+  CO2   100 ppm                              1.3e-04 / 2.5e-04, 1.8e-04 (2.0e-03)  worst: column 333, level 26  ok
+  CO2   400 ppm                              1.3e-04 / 2.5e-04, 1.8e-04 (1.6e-02)  worst: column 333, level 26  ok
+  CO2  1600 ppm                              1.4e-04 / 2.5e-04, 1.7e-04 (8.7e-02)  worst: column 333, level 26  ok
+  CO2 10000 ppm                              1.5e-04 / 2.4e-04, 1.6e-04 (4.4e-01)  worst: column 211, level 25  ok
+  CO2   400 ppm ch4 n2o                      1.4e-04 / 2.5e-04, 1.8e-04 (1.8e-02)  worst: column 333, level 26  ok
+  CO2   400 ppm o3                           1.4e-04 / 2.5e-04, 1.8e-04 (1.5e-02)  worst: column 333, level 26  ok
+  CO2   400 ppm ch4 n2o o3                   1.4e-04 / 2.5e-04, 1.8e-04 (1.8e-02)  worst: column 333, level 26  ok
+limits 0.005 W m-2 and 0.01 K/day: all met
+rc=0
+== out/lwfix/columns/earth.npz
+160 columns; largest differences Rust - reference: flux [W m-2] up / down, heating [K/day]; in brackets the flux with the model's own gas constants
+  CO2     0 ppm                              8.3e-05 / 2.0e-04, 6.0e-05 (1.6e-03)  worst: column 148, level 26  ok
+  CO2   100 ppm                              8.2e-05 / 2.0e-04, 5.5e-05 (1.5e-03)  worst: column 148, level 26  ok
+  CO2   400 ppm                              8.4e-05 / 2.0e-04, 5.2e-05 (1.7e-03)  worst: column 148, level 26  ok
+  CO2  1600 ppm                              8.5e-05 / 2.0e-04, 4.9e-05 (7.6e-03)  worst: column 148, level 26  ok
+  CO2 10000 ppm                              8.7e-05 / 2.0e-04, 4.6e-05 (1.2e-01)  worst: column 148, level 26  ok
+  CO2   400 ppm ch4 n2o                      8.4e-05 / 2.0e-04, 5.2e-05 (2.0e-03)  worst: column 148, level 26  ok
+  CO2   400 ppm o3                           8.5e-05 / 2.0e-04, 5.2e-05 (1.6e-03)  worst: column 148, level 26  ok
+  CO2   400 ppm ch4 n2o o3                   8.6e-05 / 2.0e-04, 5.2e-05 (1.9e-03)  worst: column 148, level 26  ok
+limits 0.005 W m-2 and 0.01 K/day: all met
+rc=0
+== out/lwfix/practice/warm.npz
+40 columns; largest differences Rust - reference: flux [W m-2] up / down, heating [K/day]; in brackets the flux with the model's own gas constants
+  CO2     0 ppm                              8.1e-05 / 2.1e-04, 5.1e-05 (1.7e-03)  worst: column 20, level 26  ok
+  CO2   100 ppm                              7.9e-05 / 2.0e-04, 4.8e-05 (1.5e-03)  worst: column 20, level 26  ok
+  CO2   400 ppm                              7.9e-05 / 2.0e-04, 4.6e-05 (1.8e-03)  worst: column 20, level 26  ok
+  CO2  1600 ppm                              8.0e-05 / 2.0e-04, 4.4e-05 (8.1e-03)  worst: column 20, level 26  ok
+  CO2 10000 ppm                              8.1e-05 / 2.1e-04, 4.1e-05 (1.4e-01)  worst: column 20, level 26  ok
+  CO2   400 ppm ch4 n2o                      8.0e-05 / 2.0e-04, 4.6e-05 (2.1e-03)  worst: column 20, level 26  ok
+  CO2   400 ppm o3                           8.1e-05 / 2.0e-04, 4.6e-05 (1.8e-03)  worst: column 20, level 26  ok
+  CO2   400 ppm ch4 n2o o3                   8.1e-05 / 2.0e-04, 4.6e-05 (2.1e-03)  worst: column 20, level 26  ok
+limits 0.005 W m-2 and 0.01 K/day: all met
+rc=0
+
+== single column, 10 days, few_band with CH4 1.9 and N2O 0.33 ppm: largest residual of energy [W m-2] and water [kg m-2 s-1] over all steps
+ocean_diurnal 6.56e-09 3.53e-18 | dry_land_diurnal 3.25e-10 0 | stiff_land 1.31e-09 0 | sea_ice 4.08e-09 1.97e-18 | snow_melt 4.31e-10 1.32e-17
+today's form: 6.69e-09 2.84e-18 | 4.67e-10 0 | 1.42e-09 0 | 3.98e-09 1.93e-18 | 4.42e-10 1.34e-17
+
+== SPEC.md P3 criterion 2
+rms (mean) in W m-2 against RRTMG; the criterion is 8 at 0.3-1 bar
+  semigray                           0.3-1 bar    378 columns: OLR 3.60 (-1.49), down 6.71 (-1.74)
+  semigray                             q <= 0.1   366 columns: OLR 3.39 (-1.30), down 6.75 (-1.63)
+  semigray                           2 and 3 bar  252 columns: OLR 15.57 (-13.47), down 9.84 (+7.36)
+  few_band, CH4 1.9, N2O 0.33 ppm    0.3-1 bar    378 columns: OLR 9.04 (+4.12), down 5.47 (-3.77)
+  few_band, CH4 1.9, N2O 0.33 ppm      q <= 0.1   366 columns: OLR 7.09 (+5.30), down 5.55 (-3.90)
+  few_band, CH4 1.9, N2O 0.33 ppm    2 and 3 bar  252 columns: OLR 6.42 (-3.24), down 7.52 (+4.60)
+  few_band alone                     0.3-1 bar    378 columns: OLR 9.78 (+5.30), down 5.88 (-4.42)
+  few_band alone                       q <= 0.1   366 columns: OLR 8.06 (+6.52), down 5.97 (-4.57)
+  few_band alone                     2 and 3 bar  252 columns: OLR 5.75 (+2.38), down 6.18 (+2.52)
+
+== key off, step 1 case of the Earth (T42, 2 days, 4 threads, climatology and weather from the first day), program of main 97523e3 against a673e03: 614 files identical, meta.json differs in the commit alone

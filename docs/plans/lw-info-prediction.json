@@ -1,0 +1,197 @@
+{
+ "about": "tools/lw_info_predict.py predict; W m-2, mm/day, K; fixed before any 3-D number",
+ "rows": {
+  "outgoing longwave, globe": [
+   "+3.8",
+   "saved state +7.2, high air -3.3"
+  ],
+  "net at the top, down, globe": [
+   "-3.8",
+   "the same; clouds and sunlight held"
+  ],
+  "clear-sky outgoing longwave, globe": [
+   "+5.9",
+   "saved state +9.3, high air -3.3"
+  ],
+  "longwave cloud effect, globe": [
+   "+2.1",
+   "saved state, clouds held"
+  ],
+  "longwave loss of the air, globe": [
+   "+1.6",
+   "saved state +5.0, high air -3.3"
+  ],
+  "rain, globe": [
+   "+0.06",
+   "if condensation pays all of the air's loss (28.9 W m-2 per mm/day); less if sensible heat pays part"
+  ],
+  "evaporation, globe": [
+   "+0.06",
+   "if condensation pays all of the air's loss (28.9 W m-2 per mm/day); less if sensible heat pays part"
+  ],
+  "outgoing longwave, tropics": [
+   "+4.8",
+   "saved state +8.7, high air -3.9"
+  ],
+  "net at the top, down, tropics": [
+   "-4.8",
+   "the same; clouds and sunlight held"
+  ],
+  "clear-sky outgoing longwave, tropics": [
+   "+7.6",
+   "saved state +11.5, high air -3.9"
+  ],
+  "longwave cloud effect, tropics": [
+   "+2.8",
+   "saved state, clouds held"
+  ],
+  "longwave loss of the air, tropics": [
+   "+2.2",
+   "saved state +6.1, high air -3.9"
+  ],
+  "clear-sky outgoing longwave, 90S-60S": [
+   "+3.9",
+   "saved state +7.1, high air -3.2"
+  ],
+  "clear-sky outgoing longwave, 60S-30S": [
+   "+5.4",
+   "saved state +8.2, high air -2.8"
+  ],
+  "clear-sky outgoing longwave, 30S-0": [
+   "+6.4",
+   "saved state +10.3, high air -3.8"
+  ],
+  "clear-sky outgoing longwave, 0-30N": [
+   "+7.3",
+   "saved state +11.1, high air -3.8"
+  ],
+  "clear-sky outgoing longwave, 30N-60N": [
+   "+5.2",
+   "saved state +8.0, high air -2.8"
+  ],
+  "clear-sky outgoing longwave, 60N-90N": [
+   "+4.2",
+   "saved state +6.9, high air -2.7"
+  ],
+  "longwave down at the ground, globe": [
+   "-2.2",
+   "saved state"
+  ],
+  "net longwave loss of the ground, globe": [
+   "+2.2",
+   "saved state"
+  ],
+  "longwave down at the ground, land": [
+   "-2.8",
+   "saved state; colder air over land makes it larger"
+  ],
+  "net longwave loss of the ground, land": [
+   "+2.8",
+   "saved state; a colder ground makes it smaller"
+  ],
+  "longwave down at the ground, sea": [
+   "-1.9",
+   "saved state"
+  ],
+  "net longwave loss of the ground, sea": [
+   "+1.9",
+   "saved state"
+  ],
+  "longwave down at the ground, tropics": [
+   "-2.6",
+   "saved state"
+  ],
+  "net longwave loss of the ground, tropics": [
+   "+2.6",
+   "saved state"
+  ],
+  "longwave down at the ground, tropical land": [
+   "-3.7",
+   "saved state; colder air over land makes it larger"
+  ],
+  "net longwave loss of the ground, tropical land": [
+   "+3.7",
+   "saved state; a colder ground makes it smaller"
+  ],
+  "longwave down at the ground, tropical sea": [
+   "-2.3",
+   "saved state"
+  ],
+  "net longwave loss of the ground, tropical sea": [
+   "+2.3",
+   "saved state"
+  ],
+  "net heat into the ground, sea": [
+   "-1.9",
+   "longwave only; more evaporation makes it more negative"
+  ],
+  "net heat into the ground, tropical sea": [
+   "-2.3",
+   "longwave only; more evaporation makes it more negative"
+  ],
+  "heat into the open sea": [
+   "-1.9",
+   "longwave only; more evaporation makes it more negative"
+  ],
+  "heat into the open sea, 20S-20N": [
+   "-2.3",
+   "longwave only; more evaporation makes it more negative"
+  ],
+  "T 20 hPa, globe": [
+   "-30.7",
+   "column, high air answers alone, other heating held"
+  ],
+  "T 20 hPa, tropics": [
+   "-32.2",
+   "column, high air answers alone, other heating held"
+  ],
+  "T 50 hPa, globe": [
+   "-8.9",
+   "column, high air answers alone, other heating held"
+  ],
+  "T 50 hPa, tropics": [
+   "-11.8",
+   "column, high air answers alone, other heating held"
+  ],
+  "T 100 hPa, globe": [
+   "+5.3",
+   "column, high air answers alone, other heating held"
+  ],
+  "T 100 hPa, tropics": [
+   "+2.4",
+   "column, high air answers alone, other heating held"
+  ],
+  "T 200 hPa, globe": [
+   "+1.3",
+   "column, high air answers alone, other heating held"
+  ],
+  "coldest layer 40-300 hPa, tropics": [
+   "+2.1",
+   "column, high air answers alone, other heating held"
+  ],
+  "evaporation, land": [
+   "- (sign only)",
+   "less net radiation"
+  ],
+  "sensible heat, land": [
+   "- (sign only)",
+   "less net radiation"
+  ],
+  "2 m temperature, land": [
+   "- (sign only)",
+   "less radiation down"
+  ],
+  "2 m temperature, tropical land": [
+   "- (sign only)",
+   "less radiation down"
+  ],
+  "T 850 hPa, open sea": [
+   "- (sign only)",
+   "the air near 850 hPa cools 0.1 K/day more"
+  ],
+  "evaporation, sea": [
+   "+ (sign only)",
+   "the air loses more heat"
+  ]
+ }
+}
