@@ -11872,7 +11872,7 @@ The cause is that we give vapour only one "shade" per colour range, and thin air
 - 496 new unseen columns are drawn; their references are still being computed. Not opened.
 - No default, criterion, SPEC.md or `docs/tuning.md` change; no Rust code.
 
-*In plain words.* We replaced every fitted number for water vapour by a computed one. This removed most of the error at the ground that failed the last time. But we had set strict practice limits beforehand, and some are still missed: a little too little heat reaches the ground in warm, moist air, and the highest, thinnest air cools too fast in a few hot, wet columns. Both allowed tries are used. So the formula is not judged, and the owner decides what happens to it.
+*In plain words.* We replaced every fitted number for water vapour by a computed one. This removed most of the error at the ground that failed the last time. But we had set strict practice limits beforehand, and some are still missed: a little too little heat reaches the ground in warm, moist air, and the highest, thinnest air cools too slowly, mostly in a few hot, wet columns. Both allowed tries are used. So the formula is not judged, and the owner decides what happens to it.
 
 ## Open questions for the owner
 
