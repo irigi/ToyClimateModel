@@ -13224,6 +13224,42 @@ A bug, ordered by the coordinator: after a true continuation `moisture_budget.js
 
 **In plain words.** With smooth snow the wind over the ice blows much faster, now a little too fast at the South Pole and closer to the measurements on Greenland. The faster wind probably brings much of the heat back that the smooth snow should have saved. So the ice takes only a little less heat from the air than before, still far too much at the South Pole. The snow surface there now gets too cold compared with the air just above it. The rest of the Earth hardly notices.
 
+## 2026-12-25 (ladder-rain) — Ladder steps 3a and 3b on step 1 prepared: control years 8 and 9 complete, limits written, neither run started (branch `ladder-rain`)
+
+Everything stands in `docs/plans/earth-ladder.md`, sections 5a (base, forms, prediction) and 5b (limits). Base: step 1, sea on, snow off (decision through the advisor, 2026-12-25, 09:15).
+- **Year 9 of step 1:** exit code 0, 1 h 57 min with 4 threads, `tcm-wt-maps/out/ladder/sea/year9`; same program and physics as step 1. Continuation proved on three days: state and all shared arrays bit for bit.
+- **E = 187 mm/yr** (rain 303: 306 and 301; GPCP 116), chance error 31: judgeable. "Main cause" at most 210 mm/yr with a humidity rise of at most 0.024 from 0.3225; "not the main cause" above 266.
+- **Program for 3a and 3b:** e4853206f9bf, sha256 587780fe…; both keys off, three days equal step 1's program bit for bit (615 files, only the commit in `meta.json` differs).
+- **Predicted before year 9 was read:** first form "Main cause" with the humidity limit near; second form not "Main cause". Tropical outgoing longwave about −7 W m⁻² with both, more than the time step does (3.0).
+- **Tools:** `tools/ladder_rain.py` (rule and limits), `tools/ladder_sheet.py` (control in two folders, `--rain`). The sheets of steps 1 and 4 come out the same byte for byte. Code review: four findings, all repaired before the limits were computed.
+- **Condition on both verdicts:** they hold for convection that makes 15 % of the globe's rain in showers of one or two steps; without the humidity trigger it is 63 % (PR #185).
+
+**In plain words.** The model's driest land gets 303 mm of rain a year, where 116 are observed. The next two runs test whether rain that dries up while falling explains this. The passing marks were calculated from the two finished years and written down before the runs. The runs wait for the word to start.
+
+## 2026-12-25 (ladder-rain, 2) — Ladder step 3a, first rain form on step 1: "Main cause" (branch `ladder-rain`)
+
+Years 8 and 9 against step 1's; exit code 0, all "must hold" rows met. Rule and limits fixed before the start. `docs/plans/earth-ladder.md` 5c; sheet `docs/plans/earth-ladder-step3a-sheet.md`. Option stays off.
+- **Driest class below 60°:** 303 → 166 mm/yr (limit 210, GPCP 116), 0.73 ± 0.17 of the excess goes. Humidity on rainless days +0.019 (limit +0.024; second year alone +0.0235).
+- **Globe:** rain 3.29 → 3.02 mm/day, convective share 0.14 → 0.33, outgoing longwave −4.4, absorbed sunlight −4.8, net −0.37 W m⁻² (within the range). 20° S–20° N longwave −7.7, more than the step does alone (3.0).
+- **|ln(rain/GPCP)|:** driest class 0.96 → 0.36, all land 0.32 → 0.20. Southern Africa moves away (0.09 → 0.44), the Sahara is now too dry (35 against 55 mm/yr).
+- **Prediction:** met in every row but one: the south-west US is hardly too dry (272 against 307).
+
+## 2026-12-25 (ladder-rain, 3) — Ladder step 3b, second rain form on step 1: "Contributes" (branch `ladder-rain`)
+
+Exit code 0, all "must hold" rows met; opened after 3a was pushed. `docs/plans/earth-ladder.md` 5d; sheet `docs/plans/earth-ladder-step3b-sheet.md`. Option stays off.
+- **Driest class below 60°:** 303 → 239.5 mm/yr (limits 210 and 266), 0.34 ± 0.17 of the excess goes; less than one chance error from both limits. Humidity on rainless days +0.060 (limit +0.024), in both years: not "Main cause", and that is no chance.
+- **Why:** 80 % of the class's large-scale rain evaporates, but convective rain there rises from 21 to 173 mm/yr, and that does not evaporate.
+- **Globe:** rain −0.35 mm/day, convective share 0.14 → 0.63, outgoing longwave −3.3, absorbed sunlight −4.3, net −0.96 W m⁻². All land comes nearest to GPCP (|ln| 0.32 → 0.14); Arabia (435 against 93 mm/yr) and Australia (146 against 314) move away.
+- **Prediction:** met but for the Sahara, which is as dry as with the first form.
+
+| step 1 → | 3a, first form | 3b, second form |
+|---|---|---|
+| verdict | **Main cause** | **Contributes** |
+| share of the excess that goes | 0.73 ± 0.17 | 0.34 ± 0.17 |
+| humidity rise (limit 0.024) | +0.019 | +0.060 |
+
+**In plain words.** Rain that dries up while it falls explains most of the surplus rain in the driest lands if the simple published rule is used. With the more detailed rule even more rain dries up, but the water stays in the air there and comes back as showers, which the model does not let dry up. So the deserts get less relief. Both results hold only for the showers the model makes today. Nothing is switched on.
+
 ## Open questions for the owner
 
 294. **What is "the strength of the trigger as in the source" inside our convection, and is it still wanted?** (`docs/plans/convection-trigger.md`; entries "2026-12-25 (convection-trigger)".) **Decided 2026-12-25 by the advisor in the owner's place: the repair is NOT built, no form R1 to R3, no rule.** Reason: in the cloudy column the upper layer closes the trigger, and for that layer the source has an on/off too. **Read since (section 7, no switch proposed):** with the trigger off the cloudy column loses 105 W/m² of sunlight, and the convective cloud carries all of it; without that cloud nothing is lost (+9). Two published candidates are listed with their risks: a cover linear in the strength of convection (GA8), a slower boundary layer in convection (Betts & Miller 1993). **Decided 2026-12-25 (advisor in the owner's place): no repair now, neither of the two; "showers and convective cloud" goes to the owner with the tuning decision.** **Size on the globe (section 8, 60 days without the trigger):** convective cloud takes −14 W/m² of sunlight, the other clouds give +14 to +16 back; net −0.9 ± 1.4 and −0.5 ± 0.8 at 15 and 7.5 min, within chance. Convective rain 0.5 → 2.1 mm/day. Showers become hours long but still shorten with the time step.

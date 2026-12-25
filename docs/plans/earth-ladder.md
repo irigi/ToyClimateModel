@@ -98,6 +98,129 @@ If the radiation does not pass, there is no step 2; then, and only on the owner'
 
 **Output, added 2026-12-24 before any run of step 2:** every year from step 2 on also writes `tauu_sea` and `tauv_sea` (stress on the water alone, off by default), so that the smooth snow of step 4 can be compared over coastal water with the year before it. Output only; no limit changes.
 
+### 5a. Steps 3a and 3b on step 1 (amended 2026-12-25, before any number of year 9 and before either run)
+**Base: step 1, sea on, snow off.** The longwave form failed, so there is no step 2; the owner let the advisor decide (docs/progress.md, "DECISIONS" of 2026-12-25, 09:15). "Step 2" in section 5 now reads "step 1". "Compared with the step before" means the last step that is kept; the snow year is a side reading.
+**Control: years 8 and 9 of step 1.** Step 1 ran to the end of year 8; year 9 continues it with the same program (sha256 7762c585…) from a copy of its restart, into a folder of its own: case `cases/bench/ladder/gate_sea_y9_t42.toml`, other windows and three more output fields only. Proof before the start: three days on from day 2922
+with step 1's own case and with this one give the same 224 restart arrays, fields, tables and streams bit for bit; only lists of names and start days differ; snow, soil water and sea ice of the restart equal the last snapshot of year 8.
+**The construction is not changed.** What follows from it here: chance error of the difference of two two-year means 31 · √(1/2 + 1/2) = **31 mm/yr** (31 is the scatter of seven single years of the frozen Earth, kept like the 0.024 because step 1 has too few years); judgeable if E ≥ 62; limits in whole mm/yr as in the first rule.
+The conditions of section 5 stay, among them: **both verdicts hold for convective rain that falls in showers of one or two steps.** The trigger that cuts the showers is not repaired (question 294); if it ever is, both forms are judged again.
+How much hangs on it: two 60-day globe runs (PR #185, `docs/plans/convection-trigger.md`, section 8) give convection 15 % of all rain on the globe as the model stands and 63 % without the humidity trigger, at the same total (3.3 mm/day). Both forms are judged with the 15 %. No limit changes by this.
+**New, 20° S–20° N:** a change smaller than what the time step alone does (15 → 7.5 min, `docs/plans/time-step-convergence.md`, section 12) is read as **"within what the step alone does"**: outgoing longwave +3.0 ± 0.9 W m⁻² (the ruling); in the same way, by their own numbers there, clear-sky longwave +1.5 ± 0.3 and absorbed sunlight +2.7 ± 1.9. The size counts, not the sign.
+
+| | 3a | 3b |
+|---|---|---|
+| key, `[condensation]` | `reevaporation = true` (form `"cam3"`, the default form) | `reevaporation = true`, `reevaporation_form = "ifs_cy41r2"` |
+| source | NCAR/TN-464+STR (CAM 3.0), eq. 4.139, k_e = 1e-5 | IFS Documentation Cy41r2, part IV, eqs. 7.71–7.77 after Abel and Boutle (2012, not read); eq. 7.76 is misprinted, its integral is built |
+| code | `physics/rain_evaporation.rs`, 58f066c, PR #151 | `physics/rain_evaporation_ifs.rs`, da72cfa and the review's repairs, PR #156 |
+| in main | yes, off by default | yes, off by default |
+| tests | rate and bounds by hand, water and energy closure, never above saturation, off = bitwise | the same, the integral over drops, step size, against the offline tool |
+| earlier verdict on the gate Earth (PR #151, #156) | "Main cause": 349 → 181 mm/yr, share 0.72 ± 0.11, humidity +0.017 | "Moved, not removed": 232.7 (limit 233), share 0.50 ± 0.11, humidity +0.051 |
+
+Neither treats convective rain. Cases `cases/bench/ladder/gate_sea_rain_cam3_t42.toml` and `gate_sea_rain_ifs_t42.toml`: step 1's case, one form each, years 7 to 9 from the same start, plus `u`, `tauu_sea`, `tauv_sea`. Rule and limits: `tools/ladder_rain.py`; the ladder's sheet against the mean of years 8 and 9: `tools/ladder_sheet.py sheet RUN CONTROL8+CONTROL9 --rain`.
+
+**Prediction, against step 1.** From the finished pair of the gate Earth (test minus its control), since the sea option changed the land's rain little; the loss offline on the air of step 1's year 8 (`tools/ladder_rain.py offline`), less the 6 and 7 points by which the runs came out below such an estimate:
+
+| | 3a, first form | 3b, second form |
+|---|---|---|
+| large-scale rain of the driest class lost on its way (offline 0.61, 0.90) | 0.55 | 0.83 |
+| the same, all land (offline 0.33, 0.67) | 0.25 | 0.57 |
+| rain, driest class below 60° | falls; 0.6 to 0.8 of E goes | falls; 0.3 to 0.7 of E goes |
+| humidity on rainless days there | +0.02 (0.01 to 0.03) | +0.05 (0.03 to 0.07) |
+| **expected word** | "Main cause"; the humidity limit is near | not "Main cause": "Moved, not removed" or "Contributes", which of the two is near chance |
+| rain and evaporation of the globe, mm/day (latent heat, W m⁻²) | −0.26 (−7.5) | −0.36 (−10.5) |
+| rain, all land, mm/day | −0.25 | −0.5 |
+| convective share of the globe's rain | 0.14 → 0.3 | 0.14 → 0.6 |
+| outgoing longwave, W m⁻²: globe; 20° S–20° N | −4; −7 (beyond the step's 3.0) | −3; −7 |
+| absorbed sunlight, globe (clouds reflect more) | −4 | −4 |
+| net at the top | within ±0.5 | within −1 to 0 |
+| south-west US and Sahara | too dry | wetter than with 3a; Australia and southern Africa too dry, Arabia wetter |
+
+A row of the sheet predicted here with a number is a finding beyond one range; all others by section 2. No limit follows from this table.
+**Program for both:** release build of e4853206f9bf (model code of main 97523e3; source tree proved with `scripts/built_from`), sha256 587780fec22a863f15a111ee3ab3b1b824963b934913158f0a3397520f167bb2. Both keys off: three days from the same start equal step 1's program bit for bit in 614 of 615 files; `meta.json` differs in the commit only.
+With each key on: three days, exit code 0, no warnings, all new fields written.
+**Order:** 3a, then 3b, each once, on the coordinator's word. The limits are written into section 5b from years 8 and 9 before either starts.
+
+### 5b. The limits, from years 8 and 9 of step 1 (2026-12-25, before either run starts; `docs/plans/earth-ladder-rain-limits.json`)
+Year 9: exit code 0, all rows of A met. Driest class below 60°, 6-hourly means:
+
+| | year 8 | year 9 | mean |
+|---|---|---|---|
+| rain, mm/yr | 306 | 301 | **303** (GPCP 116) |
+| humidity on rainless days (24 h) | 0.320 | 0.325 | **0.3225** |
+
+- **E = 187 mm/yr, chance error of the difference 31** (17 % of E): six times the error, so **judgeable**.
+- **"Main cause":** rain ≤ **210** mm/yr and humidity rise ≤ 0.024 (at most 0.3465). **"Moved, not removed":** rain ≤ 210, humidity higher. **"Contributes":** 210 < rain ≤ 266. **"Not the main cause":** rain > **266**.
+- |ln(rain / GPCP)| of step 1: driest class 0.96, all land 0.32. Rain of the globe 3.29 mm/day; 20° S–20° N outgoing longwave 260.8 W m⁻² (years 260.8, 260.9).
+- *Known when this was written:* while testing the scorer on finished runs, the first form's old run on the gate Earth (PR #151) was read once against year 8 of step 1: 181 mm/yr, humidity 0.345. No limit or prediction was changed by it; it shows how near the humidity limit is (0.3465).
+
+### 5c. Step 3a, first form: result (2026-12-25; written and pushed before any number of 3b was opened)
+Exit code 0 after 6 h 32 min, no warnings, all of A met. Whole sheet and score: `docs/plans/earth-ladder-step3a-sheet.md`.
+
+**Verdict by 5b: "Main cause".**
+
+| driest class below 60° | step 1 | 3a | limit |
+|---|---|---|---|
+| rain, mm/yr | 303 | **166** | ≤ 210 |
+| share of E that goes | – | **0.73 ± 0.17** | ≥ 0.5 |
+| humidity on rainless days | 0.3225 | **0.341, +0.019** (years 0.336, 0.346) | ≤ +0.024 |
+
+The rain limit is met by 44 mm/yr, 1.4 chance errors. The humidity limit is met by 0.005; the second year alone lies at +0.0235, just inside.
+
+| prediction (5a) | predicted | real |
+|---|---|---|
+| large-scale rain lost on its way: driest class; all land | 0.55; 0.25 | 0.52; 0.26 |
+| share of E that goes | 0.6 to 0.8 | 0.73 |
+| humidity there | +0.02 (0.01 to 0.03) | +0.019 |
+| rain and evaporation of the globe, mm/day (latent heat, W m⁻²) | −0.26 (−7.5) | −0.27, finding (−7.8) |
+| rain, all land, mm/day | −0.25 | −0.32, finding |
+| convective share of the globe's rain | 0.3 | 0.33 (from 0.14), finding |
+| outgoing longwave, W m⁻²: globe; 20° S–20° N | −4; −7 | −4.4, finding; −7.7 |
+| absorbed sunlight, globe | −4 | −4.8, finding |
+| net at the top (every step) | within ±0.5 | −0.37, within the range |
+| too dry | Sahara, south-west US | Sahara yes (35 against 55 mm/yr); **south-west US hardly** (272 against 307) |
+
+- **Tropical rule, 20° S–20° N:** outgoing longwave −7.7, clear-sky longwave −3.1, absorbed sunlight −9.0 W m⁻². All larger than what the step alone does (3.0, 1.5, 2.7).
+- **Rain by region, mm/yr, step 1 → 3a (GPCP), with \|ln(rain/GPCP)\|:** driest class 303 → 166 (116) 0.96 → 0.36; all land 1055 → 938 (769) 0.32 → 0.20; Sahara 188 → 35 (55) 1.24 → 0.43; Arabia 292 → 88 (93) 1.15 → 0.05; south-west US 385 → 272 (307) 0.22 → 0.12; Australia 417 → 288 (314) 0.28 → 0.09; **southern Africa 360 → 255 (395) 0.09 → 0.44, away.**
+- **Clouds, findings:** shortwave cloud effect −45.0 → −49.8 (CERES −45.2, away), longwave 23.1 → 25.8 (25.8, toward), cloud cover 0.560 → 0.582 (0.674), cloud water +15 %. Sunlight and longwave both lose 4 to 5 W m⁻², so the net hardly moves.
+- **Water and heat:** evaporation over the open sea 118 → 109 W m⁻², over land 60 → 52 (X-BASE 39). Net heat into the open sea 10.9 → 10.6, within the difference of two equal years (0.5).
+- **Stations:** mean +0.1 K, day-night range −0.04 K: nothing beyond two equal years.
+- **What it does not say:** convective rain does not evaporate in this form; the verdict holds for the convection of today (15 % of the rain, showers of one or two steps); the constant is an Earth value. Switching it on is the owner's.
+
+### 5d. Step 3b, second form: result (2026-12-25; opened after 5c was pushed as 744cf66)
+Exit code 0 after 6 h 35 min, no warnings, all of A met. Whole sheet and score: `docs/plans/earth-ladder-step3b-sheet.md`.
+
+**Verdict by 5b: "Contributes".**
+
+| driest class below 60° | step 1 | 3a | 3b | limits |
+|---|---|---|---|---|
+| rain, mm/yr | 303 | 166 | **239.5** | 210 and 266 |
+| share of E that goes | – | 0.73 | **0.34 ± 0.17** | 0.5 and 0.2 |
+| humidity on rainless days | 0.3225 | 0.341 | **0.382, +0.060** (years 0.386, 0.379) | +0.024 |
+
+The rain lies less than one chance error (31) from both limits, so the word could by chance have been the one beside it. **That it is not "Main cause" is not chance:** the humidity rises by two and a half times the limit in both years. The effect itself is two chance errors from nothing.
+
+| prediction (5a) | predicted | real |
+|---|---|---|
+| large-scale rain lost on its way: driest class; all land | 0.83; 0.57 | 0.80; 0.57 |
+| share of E that goes | 0.3 to 0.7 | 0.34, at the lower edge |
+| humidity there | +0.05 (0.03 to 0.07) | +0.060, finding |
+| rain and evaporation of the globe, mm/day (latent heat, W m⁻²) | −0.36 (−10.5) | −0.35, finding (−10.1) |
+| rain, all land, mm/day | −0.5 | −0.48, finding |
+| convective share of the globe's rain | 0.6 | 0.63 (from 0.14), finding |
+| outgoing longwave, W m⁻²: globe; 20° S–20° N | −3; −7 | −3.3, finding; −6.2 |
+| absorbed sunlight, globe | −4 | −4.3, finding |
+| net at the top (every step) | −1 to 0 | −0.96, finding |
+| regions | south-west US and Sahara wetter than with 3a; Australia and southern Africa too dry; Arabia wetter | south-west US yes (328 against 272); **Sahara not** (33 against 35); Australia too dry (146, GPCP 314); southern Africa too dry (312, GPCP 395) but wetter than with 3a; Arabia yes (435, GPCP 93) |
+
+- **Tropical rule, 20° S–20° N:** outgoing longwave −6.2, clear-sky longwave −2.8, absorbed sunlight −7.9 W m⁻²: all larger than what the step alone does (3.0, 1.5, 2.7).
+- **Why less goes than with 3a although more evaporates:** 273 of 340 mm/yr of the class's large-scale rain never arrive, but convective rain, which does not evaporate in the scheme, rises there from 21 to 173 mm/yr (3a: 33). Arabia: 13 to 377.
+- **\|ln(rain/GPCP)\|, step 1, 3a, 3b:** driest class 0.96, 0.36, 0.72; all land 0.32, 0.20, **0.14**; Sahara 1.24, 0.43, 0.51; Arabia 1.15, 0.05, **1.54**; south-west US 0.22, 0.12, 0.06; Australia 0.28, 0.09, **0.76**; southern Africa 0.09, 0.44, 0.24.
+- **Clouds, findings:** shortwave cloud effect −49.3 (away), longwave 25.0, cover 0.569, cloud water +19 %.
+- **Heat:** evaporation over land 60 → 50 W m⁻² (X-BASE 39), sensible heat over the globe 8.0 → 14.3 (Stephens 24 ± 7). Net heat into the open sea 10.9 → 9.6.
+- **Stations:** mean +0.2 K (nights +0.3), day-night range −0.10 K, away from the 10.3 K observed; two equal years differ by 0.1 and 0.08.
+
+**Both forms beside the first pair (gate Earth):** 3a "Main cause" again (share 0.72 then, 0.73 now). 3b then "Moved, not removed" at 0.50, now "Contributes" at 0.34; the two shares differ by 0.16, less than their errors together (0.20). **What both verdicts hang on:** the convection of today, whose humidity trigger alone decides between 15 and 63 % of the rain (section 5a). With 3b the convective share is 63 % with the trigger in place. Neither form is switched on; the choice is the owner's.
+
 ## 6. Step 4 on step 1, smooth snow: entered before the start (2026-12-24)
 **Program:** release build of commit 6c938a54a26a (main; source tree proved with `scripts/built_from` of PR #177), sha256 4792acd1485287de8f28e7afda0c8a1a20649a81a6de5afaf649b05be8449760. Snow key off, sea key on: three days from the same restart
 bitwise equal to step 1's program in all 615 files but `meta.json`, which differs in the commit alone. **Case** `cases/bench/ladder/gate_sea_snow_t42.toml`: step 1's case plus `snow_roughness = "smooth"` and the map of trees (sha256 7f39cc49…); output only: `u` in the snapshots,
