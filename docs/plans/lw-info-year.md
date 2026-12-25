@@ -1,18 +1,19 @@
 # One Earth year with the 54-term longwave, as information only
 
 Ordered 2026-12-25 (decision 1 of 09:08, `docs/progress.md`). **The form is NOT PASSED and stays put aside (`lw-dry-repair.md`, 10.27).** 54 terms were chosen after the result, for a use that gives no verdict; their agreement in the ground flux at 20-40 kg m-2 is partly cancelling errors. No ladder step, nothing is tuned or measured on this year, no row passes or fails. Key off by default. The new unseen columns stay sealed.
-**Written before any 3-D number of this form. To be frozen by the advisor; the year starts only on the coordinator's word.**
+**Written before any 3-D number of this form. Reading and prediction FROZEN by the advisor, 2026-12-25 (text of dab3868), with the additions marked "advisor"; no prediction was changed by them.** The year comes last on the machine (after ladder year 9, 3a, 3b), only if the timing gives less than 24 h, and only on the coordinator's word.
 
 ## 1. The run
 - Case `cases/bench/ladder/gate_sea_lwinfo_t42.toml`: step 1's case (sea on, snow off) with `lw_form = "few_band"`, `ch4_ppm = 1.9`, `n2o_ppm = 0.33`. Same start (gate restart, day 2191.5), length (day 2922), year 7 discarded, year 8 read. Compared with step 1's year 8, `out/ladder/sea/years` (commit 2f0b206c6131).
-- **CH4 and N2O are on: my proposal, to be confirmed with this text.** Today's constants already hold both gases (they were fitted to RRTMG with them), so leaving them out would change two things at once. Without them the outgoing longwave would rise by another 2.1 W m-2 (columns below).
+- **CH4 and N2O are on: confirmed (advisor).** Today's constants already hold both gases (they were fitted to RRTMG with them), so leaving them out would change two things at once. Without them the outgoing longwave would rise by another 2.1 W m-2 (columns below).
 - Output added, no physics: `u` in the snapshots, `tauu_sea`, `tauv_sea` (as in every year after step 1).
+- **Stop rule (advisor):** if the run becomes unstable it is stopped and reported. No change of time step or damping to carry it through.
 - The longwave ozone band is off in both forms, as in step 1.
 
 ## 2. Rust against Python (all numbers: `lw-info-rust-check.txt`)
 | check | result |
 |---|---|
-| fluxes, 640 seen columns (104 `fit`, 336 `held`, 160 `earth`, 40 `warm`), 8 gas mixtures | largest difference **0.00025 W m-2** (limit of the plan 0.005), heating 0.0002 K/day |
+| fluxes, 640 seen columns (104 `fit`, 336 `held`, 160 `earth`, 40 `warm`), 8 gas mixtures | largest difference **0.00025 W m-2** (limit of the plan 0.005); among the mixtures the one of this run, 400 ppm with CH4 1.9 and N2O 0.33 ppm: 0.00025 too, heating 0.0002 K/day |
 | optical depth, made-up columns | 8e-10 relative |
 | single column, 5 cases, 10 days | energy closes within 7e-9 W m-2, water within 1.4e-17 kg m-2 s-1; today's form the same |
 | **key off** | step 1's Earth case, 2 days, main 97523e3 against this branch: 614 files bit for bit, `meta.json` but for the commit; `scripts/regress` against main, six cases at 1 and 8 threads: PASS |
@@ -30,11 +31,16 @@ Ordered 2026-12-25 (decision 1 of 09:08, `docs/progress.md`). **The form is NOT 
 - **Is one year enough for the high air?** By the column estimate yes: at 50 and 20 hPa 99 % of the change is there after 180 days, all of it after 365. But the circulation answers too, and that is not in the estimate. So the trend is read in any case: this run minus step 1 at the same dates, in ten parts of 73 days; last 146 days against the first 146 of year 8. Not above the range of years = settled; else "still moving", and the row carries that word.
 - **Rows without a base value in step 1's year: none** (30 rows have no range of years, because the gate saved no ground fluxes; there only the pair of equal years stands beside the change. The temperatures have a range but no pair.)
 
+- **Dynamics to watch (advisor), second table of section 5:** steps above the Courant limit, largest Courant numbers, strongest winds (whole run, `run_health.json`; strongest wind of the year once a day). In the main table: the **polar night jet**, winter mean of the zonal wind (December-February north, June-August south), strongest between 50 and 10 hPa and 50 to 85 degrees, and the wind at 60 degrees and 10 hPa.
+  *Step 1 saved no `u` above 200 hPa by season.* So for both years, and for the range of the gate's years, the wind is made the same way from the temperatures and the wind at 200 hPa (thermal wind). Checked on the ladder's snow year, which has `u`: jet 31.3 against 28.7 and 38.0 against 35.8 m/s, same place; at 60 degrees and 10 hPa 10.1 against 9.3 and 13.7 against 13.3. So up to 3 m/s too strong. The new year's own `u` stands beside it.
+  *Known beforehand:* in step 1 the strongest wind of this box lies at its lower, equatorward corner. The model has hardly a polar night jet of its own today.
+- **Hypothesis (advisor's wording), not a result: "today's weak longwave cooling hides weak ozone heating".** The row that can contradict it: **T 20 hPa, globe.** At or above **219.9 K** (ERA5 221.1 less the range of single years, 1.2) it is contradicted: the high air is then warm enough with the right cooling. Below that it is only not contradicted; a circulation that differs from the real one could do the same. A cold high air in the year is read as predicted, not as discovered.
+
 ## 4. Prediction, from columns only
 Method: both forms on step 1's saved year 8 (12 snapshots, 24576 columns, clouds as saved; offline against saved outgoing longwave +0.08 W m-2), then the air above the tropopause answers alone while sunlight and motion there are held (clear sky, year mean). `lw-info-prediction.txt`.
 
 1. **Outgoing longwave rises:** +7.2 W m-2 at the saved state, +3.8 once the high air has cooled. Step 1 has 240.5, CERES 240.4: it will look worse there, because clouds and today's longwave were tuned together. **Net at the top falls by about as much,** from +3.4 to about -0.4 (every step).
-2. **The high air changes most:** -9 K at 50 hPa, -31 K at 20 hPa, +5 K at 100 hPa (tropics -12, -32, +2.4). The temperature rise above the tropopause nearly disappears. ERA5 (globe / tropics): 20 hPa 221 / 222, 50 hPa 211 / 207, 100 hPa 205 / 194, 200 hPa 219 / 220 K; step 1: 233 / 229, 215 / 210, 201 / 192, 213 / 216. So 100 hPa would move toward ERA5, 50 hPa overshoot, 20 hPa end about 20 K too cold. **What that would say:** today's longwave cools the high air much too little (0.17 of line by line above 5 hPa on seen columns, 54 terms 0.84), and that hides how weak the sunlight taken up by ozone is up there: the model puts ozone in one simple layer centred at 64 hPa (`docs/tuning.md`, P3), and has no longwave ozone. A finding to look at, not a cure to try; no default changes.
+2. **The high air changes most:** -9 K at 50 hPa, -31 K at 20 hPa, +5 K at 100 hPa (tropics -12, -32, +2.4). The temperature rise above the tropopause nearly disappears. ERA5 (globe / tropics): 20 hPa 221 / 222, 50 hPa 211 / 207, 100 hPa 205 / 194, 200 hPa 219 / 220 K; step 1: 233 / 229, 215 / 210, 201 / 192, 213 / 216. So 100 hPa would move toward ERA5, 50 hPa overshoot, 20 hPa end about 20 K too cold. **Hypothesis to go with it (section 3):** today's longwave cools the high air much too little (0.17 of line by line above 5 hPa on seen columns, 54 terms 0.84), and that hides a too weak ozone heating up there: the model puts ozone in one simple layer centred at 64 hPa (`docs/tuning.md`, P3), and has no longwave ozone. A finding to look at, not a cure to try; no default changes.
 3. **Less longwave reaches the ground:** -1.9 over sea, -2.8 over land. On the held sea the heat into the open sea falls by at least 1.9 W m-2.
 4. **Rain hardly changes:** the air loses 1.6 W m-2 more, at most +0.06 mm/day. Longwave cloud effect +2.1 (clouds held).
 5. Signs only: land evaporates less, warms the air less and is colder; 850 hPa over the open sea slightly colder.
@@ -120,6 +126,25 @@ W m-2, mm/day, K, %. "-" = not known, or no prediction.
 | T 850 hPa, open sea | maps | 281.32 | 0.07 | - | - (sign only) | the air near 850 hPa cools 0.1 K/day more |
 | T 850 hPa, tropical open sea | maps | 288.02 | 0.07 | - | - | no prediction |
 | T 850 hPa, land | maps | 282.19 | 0.29 | - | - | no prediction |
+| polar night jet north | maps | 31.44 | 3.55 | - | - | no prediction |
+| polar night jet north, latitude | maps | 51.63 | 0.00 | - | - | no prediction |
+| polar night jet north, pressure hPa | maps | 49.42 | 0.00 | - | - | no prediction |
+| polar night jet north, at 60 degrees and 10 hPa | maps | 10.90 | 2.25 | - | - | no prediction |
+| polar night jet south | maps | 37.49 | 3.95 | - | - | no prediction |
+| polar night jet south, latitude | maps | -51.63 | 0.00 | - | - | no prediction |
+| polar night jet south, pressure hPa | maps | 49.42 | 0.00 | - | - | no prediction |
+| polar night jet south, at 60 degrees and 10 hPa | maps | 14.19 | 1.79 | - | - | no prediction |
 | low cloud, % | hourly | 35.57 | 0.33 | 0.03 | - | no prediction |
 | middle cloud, % | hourly | 19.03 | 0.19 | 0.00 | - | no prediction |
 | high cloud, % | hourly | 36.61 | 0.54 | 0.09 | - | no prediction |
+
+| dynamics to watch | step 1, days 2191.5-2922 |
+|---|---|
+| steps above the Courant limit | 0 of 70128 |
+| vertical steps above the limit | 0 |
+| longest row of steps above it (abort at 24) | 0 |
+| largest Courant number | 0.732 (sigma 0.163, 46 N, day 2602) |
+| largest vertical Courant number | 0.709 (sigma 0.192, 7 N, day 2705) |
+| strongest wind at the place of the largest Courant number, m/s | 121.9 |
+| strongest wind of the top level, m/s | 24.8 (35 N, day 2567) |
+| strongest wind anywhere in the year read, once a day, m/s | 121.2 |
