@@ -151,3 +151,25 @@ W m-2, mm/day, K, %. "-" = not known, or no prediction.
 | strongest wind at the place of the largest Courant number, m/s | 121.9 |
 | strongest wind of the top level, m/s | 24.8 (35 N, day 2567) |
 | strongest wind anywhere in the year read, once a day, m/s | 121.2 |
+
+## 6. Added after the start (coordinator and advisor, evening of 2026-12-25)
+*Nothing above is changed: no row, range or prediction. The year started at 18:27; the layer below 150 K was reported at 19:54, and the run goes on by the frozen text (section 2, last rows).*
+
+1. **Layers below 150 K** are counted by `tools/lw_info_cold.py`, year 7 and year 8 apart: days, places, cells, share of area and mass, and the fluxes with those layers held at 150 K. Snapshots every 5 days can miss cells; the log warns once only. The counts go into the first lines of the reading. First case: day 2365, top layer (sigma 0.0024, about 2.4 hPa), 71 to 77 N, **polar day**, 14 cells, coldest 148.7 K.
+2. **Missed prediction:** "coldest latitude 168 K, single days some 10 K colder". The coldest place is the summer pole, and it is colder than 168 K also as a zonal mean (155.6 K at 80 N on day 2370). The final number stands in the reading.
+3. **Rows fed by such layers** are marked "outside the tested range", where the snapshots show it, by hemisphere and season.
+4. **What the form does below 150 K** (read in the code): the strengths of every gas and the share of each term inside its interval are held at 150 K. Total emission, the share of each interval and the density in the N2 term follow the real temperature.
+5. **Does that make the layer too cold?** `tools/lw_info_edge.py`, numbers `lw-info-edge.json`: four saved columns, only the top layer set to 135-170 K, line by line (tables from 130 K) against the form, clear sky, no CH4 and N2O. Heating rate of that layer by longwave, K/day (it is so cold that longwave **warms** it), column at 74 N of day 2365:
+
+   | top layer | line by line | form | form less line by line |
+   |---|---|---|---|
+   | 170 K | -0.214 | -0.188 | +0.026 |
+   | 160 K | +0.095 | +0.086 | -0.009 |
+   | 150 K | +0.325 | +0.289 | -0.036 |
+   | 148.7 K | +0.350 | +0.313 | -0.037 |
+   | 145 K | +0.414 | +0.373 | -0.041 |
+   | 135 K | +0.548 | +0.506 | -0.043 |
+
+   Sign: the form warms the layer too little, so it makes it **slightly too cold**. Nearly all of that is there at 150 K already; going below the edge adds 0.001 K/day at 148.7 K and 0.005 at 145 K, the same in all four columns. Held edge and ordinary error of the form are not separated in this small part.
+6. **Possible reason for the cold summer pole** (not proven): the top layer gets hardly any sunlight in the model. Its ozone is one simple layer centred at 64 hPa. Offline and in clear sky, the layer above 4.8 hPa got 0.07 K/day from ozone against 7.0 in RRTMG (`docs/progress/P6.md`, question 25, 3a). In step 1's saved heating rates for June at 74 N the top layer has sunlight +0.19 and rising air -0.58 K/day. Step 1 has its coldest cell at the same place (173.5 K on day 2365).
+7. **The sheet tool's hemispheres are right**, checked on step 1's year by an independent sum: all six bands of latitude agree, row 0 is north (sunlight in January is zero there), the winter months of both jets are right. The mix-up of north and south was in one hand-made check, not in a tool.

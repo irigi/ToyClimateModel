@@ -37,7 +37,7 @@ def radiate(cols, knobs, chunk=2048):
             if r.returncode:
                 raise SystemExit(r.stderr)
             return np.array([[x["lw_up"], x["lw_down"]] for x in json.loads(r.stdout)])
-    with ThreadPoolExecutor(4) as ex:
+    with ThreadPoolExecutor(int(os.environ.get("LW_JOBS", 4))) as ex:
         out = list(ex.map(one, jobs))
     return np.concatenate(out)
 
