@@ -107,7 +107,7 @@ The lines of the first table are differences of the model's own radiation calls:
 
 **Only fits, not shown:**
 - That the cloud is too bright rather than too frequent. Convective cloud has the full water of every layer it passes, down to σ 0.97, while low large-scale cloud is thinned to 320 m. How much of the 131 W/m² comes from those low layers was not separated.
-- That the globe does the same. **What is on record points to a much smaller effect there:**
+- That the globe does the same. **(Measured since, section 8.5: on the globe the convective cloud grows strongly too, but there the other clouds shrink by as much. The guess of "much smaller" in 7.1 and 7.5 was wrong for the convective cloud and right for the sum.)** What was on record when this was written:
   - Cloud from the 2 h mean rain instead of one step's rain: sunlight **−2.4**, net −1.7 W/m² on the globe (`docs/plans/time-step-convergence.md`, question 285, 3c), against −98 in S2, about 40 times less. Limit of that number: at one instant, with the trigger on and no feedback; it is not a run with the trigger off.
   - Over the tropical sea convection rains in 0.9 % of the steps (S2: 6 %), and in 69 % of the steps it is "no rain" that keeps it off, the trigger in 28 % (3a, 3d there). So "trigger off" need not mean rain in every step on the globe.
   - In the P5 sweep the trigger *raised* cover (0.558 → 0.591) and lowered the net balance (+11.0 → +9.9 W/m²), the opposite sign to S2; that was with other cloud constants.
@@ -201,3 +201,67 @@ Basis: the runs of 2026-11-26 without a trigger (convection in 33 % of samples a
 - **Tool:** last night's reading of the old pair comes again, 70 of 70 lines letter for letter. The new rows agree with the old tool's to 1e-13; the parts add up to the sums. The step differences of section 12 of `time-step-convergence.md` come again (+1.60 ± 1.04, +1.16 ± 0.80, −0.11 ± 0.04).
 - **Dry run:** the old pair read against itself gives zeros.
 - **Review** (`/code-review` medium, before the runs): four findings, all repaired: one scatter for each quantity instead of one for all, the southern cell's own limit, the caution on shower length, and a check that each run folder holds the run its name claims, from the settings the binary wrote down.
+
+### 8.5 Result (read once, 2026-12-25)
+Both runs ended with exit code 0 (20 and 40 min, 4 threads); largest Courant number 2.7 and 1.3 (partner at 15 min: 3.0). Full table: `out/globe-step/trigger/reading.txt` (local). Below: trigger off minus on, days 2200–2250, ± 2 standard errors.
+
+**1. Radiation at the top: two large changes that cancel.**
+
+| [W/m²] | globe, 15 min | globe, 7.5 min | tropical sea, 15 / 7.5 | tropical land, 15 / 7.5 |
+|---|---|---|---|---|
+| **sunlight absorbed** | +1.6 ± 1.1 | −0.3 ± 1.0 | +4.2 ± 4.8 / −2.9 ± 2.7 | +8.0 ± 4.6 / +4.6 ± 3.8 |
+| clear sky | −0.1 | −0.2 | −0.1 / −0.1 | −0.4 / −0.1 |
+| cloud from humidity | **+16.0 ± 0.5** | **+14.4 ± 0.7** | +27.6 / +21.9 | +34.1 / +31.2 |
+| convective cloud | **−14.3 ± 0.8** | **−14.6 ± 0.6** | −23.3 / −24.7 | −25.8 / −26.5 |
+| **longwave out** | +2.5 ± 1.3 | +0.1 ± 0.7 | +6.2 ± 4.2 / +1.6 ± 2.7 | +4.2 ± 4.1 / +1.4 ± 4.2 |
+| clear sky | +1.6 | +0.4 | +4.1 / +2.3 | +2.0 / +0.1 |
+| cloud from humidity | +4.0 | +2.6 | +7.2 / +4.4 | +6.8 / +5.4 |
+| convective cloud | −3.1 | −2.9 | −5.1 / −5.1 | −4.6 / −4.2 |
+| **net** | **−0.9 ± 1.4** | **−0.5 ± 0.8** | −2.0 ± 2.0 / −4.5 ± 1.7 | +3.8 ± 1.8 / +3.2 ± 2.3 |
+
+- The parts are far outside chance and the same at both steps. **The sums for the globe are not:** net and sunlight lie within the scatter of another weather (1.9 and 4.3); longwave is above its 1.6 at one step only.
+- Column S2 had −131 (convective) and +26 (humidity). **The globe has about a ninth of the first and more than half of the second**, so the column's loss of 105 W/m² does not appear there.
+- Why the other clouds shrink (15 min pair, globe): the air is drier. Vapour 22.9 → 21.3 mm; relative humidity −0.05 to −0.06 between σ 0.79 and 0.87, −0.04 at σ 0.6 to 0.7, unchanged above σ 0.37 (ten maps).
+- Tropical sea and land move in opposite directions in the net. The scatter by another weather was not worked out for them, so the size is uncertain.
+
+**2. Rain and showers**
+
+| | globe, 15 min | globe, 7.5 min | tropical sea, 15 min | tropical sea, 7.5 min |
+|---|---|---|---|---|
+| steps with convection [%] | 1.3 → 20.9 | 1.1 → 20.5 | 0.9 → 22.0 | 0.6 → 23.1 |
+| **shower length [min]** | 30 → **208** | 16 → **121** | 23 → 165 | 12 → 94 |
+| the same in steps | 2.0 → 13.9 | 2.1 → 16.1 | 1.6 → 11.0 | 1.5 → 12.5 |
+| showers that end after 1 or 2 steps [%] | 92 → 62 | 93 → 65 | 95 → 70 | 97 → 72 |
+| convective rain [mm/day] | 0.50 → 2.08 | 0.38 → 2.02 | 0.55 → 2.90 | 0.38 → 3.03 |
+| all rain [mm/day] | 3.28 → 3.32 | 3.37 → 3.33 | 3.86 → 3.82 | 3.99 → 4.04 |
+| convective cover [%] | 0.5 → 6.8 | 0.5 → 6.7 | 0.4 → 8.5 | 0.3 → 9.0 |
+| total cover [%] | 57.1 → 52.6 | 56.6 → 53.5 | 59.4 → 51.8 | 57.9 → 53.9 |
+| of it added by convective cloud, one step's rain | 0.2 → 3.0 | 0.1 → 2.8 | 0.1 → 3.3 | 0.1 → 3.3 |
+| the same from the 2 h mean rain | 0.4 → 3.7 | 0.3 → 3.5 | 0.2 → 4.0 | 0.2 → 4.1 |
+
+Tropical land: steps 3.2 → 17.1 % and 2.7 → 16.7 %; length 28 → 114 and 14 → 74 min; convective rain 2.07 → 4.26 and 1.70 → 4.08 mm/day.
+- The amount of rain stays; who makes it changes: convective share on the globe 15 → 63 % and 11 → 61 %.
+- Rain without a break over a 5-day block covers 0.7 % of the globe at most, so the shower lengths are hardly inflated by it.
+
+**3. What stops convection now** (share of the stops, 15 / 7.5 min). Tropical sea: "no rain" 82 / 84 % (before 1 / 1), "no warming" 13 / 12 %. Tropical land: "no warming" 63 / 69 %, "no rain" 29 / 27 %. Of all steps on the globe, the trigger's 28 % went to "ran" (+19.5), "no buoyancy" (+6) and "no warming" (+3).
+
+**4. Hadley cells** N / S [10¹⁰ kg/s]: with the trigger 18.3 / 1.2 and 17.3 / 2.1, without it 14.6 / 3.7 and 17.2 / 3.0. All changes are within the scatter (5.5 / 3.2). **60 days do not show it.**
+
+**5. Is the trigger the whole of the step dependence?** 7.5 minus 15 min, globe:
+
+| | with the trigger | without it |
+|---|---|---|
+| steps with convection | −15 % of their number | −2 % (−0.3 ± 0.6 points) |
+| convective rain | −23 % (−0.11 ± 0.04 mm/day) | −3 % (−0.06 ± 0.06) |
+| **shower length** | −48 % | **−42 %** |
+| sunlight [W/m²] | +1.2 ± 0.8 | −0.7 ± 1.1 |
+| longwave out [W/m²] | +1.6 ± 1.0 | −0.8 ± 0.5 |
+| net [W/m²] | −0.4 ± 1.0 | +0.0 ± 0.8 |
+
+- **For how much convection there is, nearly all of it.** Without the trigger, share of steps and convective rain hardly depend on the step.
+- **For the length of a shower, no.** It still halves nearly with the step, in the tropical sea too (165 → 94 min), and two thirds of the showers still last one or two steps. The other on/off tests take over the stopping. That they are the cause is likely, not shown.
+- **For the radiation, not to be settled:** the difference changes its sign and is of the size of its error.
+
+**6. The prediction (8.3) against this.** Right: convective rain, all rain, cover, net and the sum of sunlight within the range, two thirds of the trigger's steps to "ran". **Wrong:** shower length is not the same in minutes; both cloud parts are about twice the guess (convective −14 at the edge of the range, humidity +15 against +8); the rest of the trigger's steps did not go to "no rain"; tropical sea and land differ in sign; the northern Hadley cell is not stronger.
+
+**Not learnt:** the climate without the trigger (prescribed sea, 60 days, one season), and whether either state is nearer to nature. The cloud constants were chosen with the trigger on.
