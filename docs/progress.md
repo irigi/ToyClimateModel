@@ -12978,6 +12978,8 @@ The smooth-snow year runs now, on top of step 1, still "not passed" by its own r
 
 - *Repaired:* the four rows that failed the judging, ground flux on seen `earth`: rms 4.63 → 1.46, above 40 kg m⁻² +7.69 → +0.61 (64 terms). Part 4 on seen `earth` + `held` 0.34 of 0.5 (today 2.23). Against line by line over the 378 P3 columns: outgoing 1.8 to 3.0 W m⁻², today's scheme 8.7.
 - **The rule of 00:35 for which form would be judged gives 64 terms** (it meets one counting row that 54 misses, by 0.03). That form already misses an owner's row on the seen columns; in 59 to 93 % of resampled draws it would miss it again. The coordinator does not change that rule after the result. So a judging would now probably be a judging known to fail, which is not what was in view at 00:35.
+- **Advisor (01:27; advice, the word is the owner's in person):** no judging; its picking rule of 00:35 forgot rows lost, it stands and is not mended afterwards. The new unseen columns stay sealed; their references go on computing. The question of the hot CO₂ corner falls away.
+  To put to the owner: (i) put aside entirely; (ii) *a change of the owner's own term 6:* one Earth year as information, a side branch and no ladder step, nothing measured or tuned on it, never called passed, only to learn whether a better longwave moves the Earth's known faults; (iii) a new line later with its own rule. Both lean to (ii), and only if (iii) is open at all. For (ii) the form (54 or 64 terms) is the owner's choice, recorded as made after the result.
 
 ## 2026-12-24 (vegetation-tuning-reading) — Vegetation, land evaporation and the tuning: plants have no resistance in plan or code; vegetation makes the land evaporate more (question 290; branch `vegetation-tuning-reading`)
 
